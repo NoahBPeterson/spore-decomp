@@ -24,7 +24,7 @@ void __fastcall FUN_00678f70(char* p);
 void __fastcall FUN_00679120(char* p);
 
 // ---- HUD anchor/animate helpers -------------------------------------------
-extern "C" void* __cdecl FUN_00816ca0();                                   // 0x00816ca0
+struct CalloutBox { void* FUN_00816ca0(); };                                // 0x00816ca0 (thiscall: finds a window by id in the box layout)
 extern "C" void __cdecl AnchorWindowToWindow(void* target, void* anchor, int flags, int zero); // 0x00807340
 extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* w, char flags);              // 0x00808d20
 extern "C" void __cdecl FUN_00808230(void* w, float* v);                    // 0x00808230
@@ -176,13 +176,13 @@ void __fastcall FUN_006792f0(char* p) {
 }
 
 // ---- 0x00679340 : assign an intrusive refcount vector (complete) -----
-extern int* FUN_00679020(unsigned n, int* src, int* end);
-extern void FUN_00b007f0(void* first, void* last);
 extern int* FUN_006782c0(void* dst, void* src, void* end);
 extern void FUN_00829110(void* out, void* a, void* b, void* c, void* d);
 struct RefVec {
     int* mpBegin; int* mpEnd; int* mpCapacity; char pad[4]; int* mpInline;
     void Assign(int* first, int* last, int* extra);
+    int* FUN_00679020(unsigned n, int* src, int* end);   // 0x00679020 (thiscall, three arguments)
+    void FUN_00b007f0(void* first, void* last);          // 0x00b007f0 (thiscall, two arguments)
 };
 // @ 0x00679340
 void RefVec::Assign(int* first, int* last, int* extra) {
@@ -320,7 +320,7 @@ void __stdcall FUN_006783c0(char* p) {
     if (*(int*)(p + 0xac) == 0) return;
     if (target == 0) return;
 
-    void* win = FUN_00816ca0();
+    void* win = ((CalloutBox*)*(void**)(p + 0xac))->FUN_00816ca0();
     AnchorWindowToWindow(win, target, 0x300, 0);
 
     float rect[4];
@@ -387,7 +387,7 @@ void FUN_00678670(char* p) {
     if (p) ((FnV1)((VObj*)p)->vt[1])(p);
     char* q = p + 0x3c;
     if (*(char*)(p + 0x3c) != 0 && *(int*)(q + 0xb4) != 0 && *(int*)(q + 0xac) != 0 &&
-        FUN_00816ca0() != 0) {
+        ((CalloutBox*)*(void**)(q + 0xac))->FUN_00816ca0() != 0) {
         AutoRefText* text = (AutoRefText*)(p + 0x194);
         *text = FUN_0082f6e0();
         if ((*(int*)(q + 0xdc) - *(int*)(q + 0xd8)) >> 1 != 0) {
@@ -443,7 +443,7 @@ void FUN_00678910(char* p, int arg2, int ts) {
     if (p) ((FnV1)((VObj*)p)->vt[1])(p);
     char* q = p + 0x3c;
     if (*(char*)(p + 0x3c) != 0 && *(int*)(q + 0xb4) != 0 && *(int*)(q + 0xac) != 0 &&
-        FUN_00816ca0() != 0) {
+        ((CalloutBox*)*(void**)(q + 0xac))->FUN_00816ca0() != 0) {
         void* fB4 = *(void**)(q + 0xb4);
         if (*(int*)(q + 0xb0) != 0) {
             float rect[4];
