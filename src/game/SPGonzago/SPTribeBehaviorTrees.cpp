@@ -1184,8 +1184,6 @@ typedef void* (__thiscall *Fn_ac)(void*);
 struct Vec3_s00da_bdf0
 {
     float x, y, z;
-
-    void FUN_00c8ef20();         // in-place normalize, this = vector
 };
 struct Citizen_s00da_bdf0;
 struct CTribe;
@@ -1208,6 +1206,8 @@ struct CTool
     int      m12c;               // +0x12c
     char     pad130[0x21c - 0x130];
     int      m21c;               // +0x21c
+
+    void FUN_00c8ef20(Vec3_s00da_bdf0* out);   // 0x00c8ef20 (ret 4)
 };
 struct CSelf34
 {
@@ -1278,7 +1278,7 @@ struct Citizen_s00da_bdf0 : CreatureBase, CLoco
     void    MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00da_bdf0* point,
                                         const Vec3_s00da_bdf0* facing, float s1, float s2);
     int     FUN_00c22820();
-    void    PlayAnimationWithTarget(unsigned anim, void* target, int a, int b);
+    void    PlayAnimationWithTargetObj(unsigned anim, void* target, int a, int b);   // 0x00c14940
     bool    WaitForAnimEventOrEnd(unsigned id, bool* out, int a, int b, int c);
     bool    AnimationFinished(int a);
     void    PlayAnimation(unsigned anim, int a, int b);
@@ -1326,7 +1326,7 @@ struct LayoutMgr_s00da_bdf0
 };
 struct CXY
 {
-    void FUN_00cc5170();
+    void FUN_00cc5170(Citizen_s00da_bdf0* event);   // 0x00cc5170 RunEvent (ret 4)
 };
 struct EatTickState
 {
@@ -1346,8 +1346,8 @@ struct HiveState
 };
 CBehaviour* FUN_00b3d2b0_s00da_bdf0();                        // cdecl, no args
 bool        FUN_00da6270(Citizen_s00da_bdf0* self, int a);    // cdecl
-CXY*        FUN_00cc8b10(Citizen_s00da_bdf0* self);           // __stdcall
-LayoutMgr_s00da_bdf0*  FUN_00af13b0(Citizen_s00da_bdf0* self, int a, int b); // __stdcall
+CXY*        FUN_00cc8b10();                                   // 0x00cc8b10 (cdecl, no arguments)
+LayoutMgr_s00da_bdf0*  __stdcall FUN_00af13b0(Citizen_s00da_bdf0* self, int a, int b); // 0x00af13b0 (its arguments are LookupB's: ret 12 there)
 extern "C" void* __stdcall FUN_00b3d310_s00da_bdf0(CLoco* p);
 Vec3_s00da_bdf0 normalized_safe(const Vec3_s00da_bdf0& v);               // struct return (hidden ptr)
 struct C580Ref
@@ -8127,7 +8127,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
             break;
         {
             int u = self->FUN_00c22820();
-            self->PlayAnimationWithTarget(0x2796b31, &target->m34, -1, u);
+            self->PlayAnimationWithTargetObj(0x2796b31, &target->m34, -1, u);
             st->mi08 = 2;
             return true;
         }
@@ -8332,7 +8332,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
             if (DAT_01687a00 <= f)
             {
                 if (!self->FUN_00c0b770())
-                    FUN_00cc8b10(self)->FUN_00cc5170();
+                    FUN_00cc8b10()->FUN_00cc5170(self);
 
                 CTribe* t = self->GetTribe();
                 Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
@@ -8351,7 +8351,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, EatT
                 return true;
 
             if (!self->FUN_00c0b770())
-                FUN_00cc8b10(self)->FUN_00cc5170();
+                FUN_00cc8b10()->FUN_00cc5170(self);
 
             CTribe* t = self->GetTribe();
             Vec3_s00da_bdf0*  p = (Vec3_s00da_bdf0*)((Fn_p)VT(&t->m120, 0x2c))(&t->m120);
@@ -8649,8 +8649,8 @@ bool FUN_00dac7e0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, Hive
                 float s = ((Fn_f)VT(loco, 0x74))(loco);
 
                 Vec3_s00da_bdf0 v;
-                Vec3_s00da_bdf0* r = (Vec3_s00da_bdf0*)((Fn_p1)VT(t, 0xac))(t, &v);
-                r->FUN_00c8ef20();
+                CTool* tl = (CTool*)((Fn_ac)VT(t, 0xac))(t);
+                tl->FUN_00c8ef20(&v);
 
                 self->MoveToPointAtSpeed(2, &v, s + s, s + s);
                 st->mi08 = 6;
