@@ -47,7 +47,7 @@ public:
 };
 class cStarManager {
 public:
-    cCivData* GetCivData();                                     // 0x00ba6d80
+    cCivData* GetCivData(uint32_t nSystem);                     // 0x00ba6d80
 };
 class cTradeRouteData;
 class cStreamInterface;
@@ -83,7 +83,7 @@ public:
     uint8_t mPad004[0xa10];                                     // 0x004
 };
 uint32_t cSPLivingUniverse_GetPlayerEmpireID();                 // 0x01021090
-cStarManager* StarManager(uint32_t nSystem);                    // 0x00b3d2a0
+cStarManager* StarManager();                                    // 0x00b3d2a0
 void EA_IO_WriteUint32(void* pStream, const uint32_t* pValue,
                        int nCount, int nFlags);                 // 0x0093aa70
 void EA_IO_ReadInt32(void* pStream, uint32_t* pValue,
@@ -357,28 +357,29 @@ bool cSpaceTradeRouteManager::Write(cStreamHandle* pStream)
 }
 
 // @ 0x01037c30
+#pragma float_control(precise, off, push)
 bool __stdcall TradeRoute_UpdateProximity(cTradeRouteData* pRoute, float fX, float fY, float fZ)
 {
-    cCivData* pCiv = StarManager(pRoute->mnSystemA)->GetCivData();
+    cCivData* pCiv = StarManager()->GetCivData(pRoute->mnSystemA);
     if (pCiv != 0) {
         const Vec3* pCity = pCiv->GetCities();
         float fDX = pCity->mX - fX;
         float fDY = pCity->mY - fY;
         float fDZ = pCity->mZ - fZ;
-        float fDistance = fDX * fDX + fDY * fDY + fDZ * fDZ;
+        float fDistance = (float)sqrt((double)(fDX * fDX + fDY * fDY + fDZ * fDZ));
         if (fDistance <= gCityRadius) {
             pRoute->mbReachable = 1;
             return true;
         }
     }
 
-    pCiv = StarManager(pRoute->mnSystemB)->GetCivData();
+    pCiv = StarManager()->GetCivData(pRoute->mnSystemB);
     if (pCiv != 0) {
         const Vec3* pCity = pCiv->GetCities();
         float fDX = pCity->mX - fX;
         float fDY = pCity->mY - fY;
         float fDZ = pCity->mZ - fZ;
-        float fDistance = fDX * fDX + fDY * fDY + fDZ * fDZ;
+        float fDistance = (float)sqrt((double)(fDX * fDX + fDY * fDY + fDZ * fDZ));
         if (fDistance <= gCityRadius) {
             pRoute->mbReachable = 1;
             return true;
@@ -388,6 +389,7 @@ bool __stdcall TradeRoute_UpdateProximity(cTradeRouteData* pRoute, float fX, flo
     pRoute->mbReachable = 0;
     return false;
 }
+#pragma float_control(pop)
 
 // @ 0x01037ce0
 bool SP_SerializeTradeRouteList(void* pSerializer, cTradeRouteTree* pRoutes)

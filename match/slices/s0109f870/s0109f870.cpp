@@ -79,7 +79,7 @@ hkMotion* hkRigidBody_createMotion(int motionType, const hkVector4& position, co
 class hkWorld;
 class hkSimulationIsland;
 struct hkAgentNnEntry;
-struct hkConstraintInstance;
+struct hkConstraintInstance { void fixNullEntities(); };   // 0x0108BFF0 (thiscall): empty entity slot := world's fixed rigid body
 class hkAction;
 class hkEntity;
 
@@ -156,6 +156,7 @@ class hkAction
 
 class hkSimulationIsland : public hkSimpleConstraintOwner { public:
 	void internalAddEntity(hkEntity* e);                 // 0x010A2250
+	void removeAction(hkAction* a);                      // 0x010A20B0 (thiscall)
 	void construct(hkWorld* world);                      // 0x010A2810 (placement ctor)
 	hkWorld* m_world;                                   // +0x1c
 	hkUint16 m_storageIndex;                            // +0x20
@@ -238,13 +239,11 @@ struct hkWorldCallbackUtil
 	static void fireIslandActivated(hkWorld* world, hkSimulationIsland* i);    // 0x0109F300
 	static void fireIslandDeactivated(hkWorld* world, hkSimulationIsland* i);  // 0x0109F450
 };
-void hkConstraintInstance_fixNullEntities(hkConstraintInstance* c);            // 0x0108BFF0 (name inferred): empty entity slot := world's fixed rigid body
 extern hkVector4 g_hkVector4Zero;                                              // 0x016E42D0 (static zero vector, set up elsewhere)
 
 // hkSimulationIsland methods implemented elsewhere (names: 0x010A2040 is named in the binary, the other two inferred).
 void hkSimulationIsland_internalAddEntity(hkSimulationIsland* island, hkEntity* e);   // 0x010A2250 (thiscall)
 void hkSimulationIsland_internalRemoveEntity(hkSimulationIsland* island, hkEntity* e);// 0x010A2040 (thiscall)
-void hkSimulationIsland_removeAction(hkSimulationIsland* island, hkAction* a);        // 0x010A20B0 (thiscall, name inferred)
 void hkSimulationIsland_construct(void* mem, hkWorld* world);                          // 0x010A2810 (ctor, thiscall)
 
 // ---- hkWorldOperationUtil ---------------------------------------------------------------------------------------------
@@ -321,7 +320,7 @@ void hkSimpleConstraintOwner::subConstraintInfo(hkConstraintInstance*, hkConstra
 // @ 0x0109f930
 hkConstraintInstance* hkWorldOperationUtil::addConstraintImmediately(hkWorld* world, hkConstraintInstance* constraint, int fireCallbacks)
 {
-	hkConstraintInstance_fixNullEntities(constraint);
+	constraint->fixNullEntities();
 	if (world->m_criticalOperationsLockCount == 0)
 	{
 		HK_INLINE_ENTER_CRITICAL(world);
@@ -455,7 +454,7 @@ void hkWorldOperationUtil::removeAttachedActionsFromFixedIsland(hkWorld* world, 
 			actionsToBeMoved.m_data[actionsToBeMoved.m_size] = action;
 			actionsToBeMoved.m_size = actionsToBeMoved.m_size + 1;
 			((hkReferencedObject*)action)->addReference();
-			hkSimulationIsland_removeAction(world->m_fixedIsland, action);
+			world->m_fixedIsland->removeAction(action);
 			world->m_fixedIsland->m_splitCheckRequested = 1;
 			hkSimulationIsland* fixedIsland = world->m_fixedIsland;
 			if (fixedIsland->m_dirtyListIndex == 0xffff)

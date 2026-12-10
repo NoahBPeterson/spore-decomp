@@ -29,7 +29,6 @@ extern "C" void H_f2d260();   // 0x00F2D260 element construct (0x27e0)
 extern "C" void H_f2d330();   // 0x00F2D330 element construct (0x534)
 extern "C" void H_f2d7e0();   // 0x00F2D7E0 element read (this+1 arg)
 extern "C" void H_f2e230();   // 0x00F2E230 Vec238::set_capacity
-extern "C" void H_f2e5d0();   // 0x00F2E5D0 Vec238::Insert(pos,value)
 extern "C" void H_f2e750();   // 0x00F2E750 copy range (3 args cdecl)
 extern "C" void H_f2e330();   // 0x00F2E330 move range backward (3 args cdecl)
 extern "C" void H_dfedb0();   // 0x00DFEDB0 element assign (this+1 arg)
@@ -48,6 +47,7 @@ extern "C" void H_6a1c40();   // 0x006A1C40 cPropertyList ctor
 typedef void (__thiscall *TC0)(void*);
 typedef void (__thiscall *TC1)(void*, void*);
 typedef void (__thiscall *TC2)(void*, void*, void*);
+typedef void* (__thiscall *TC2r)(void*, void*, void*);
 typedef void (__thiscall *TC1i)(void*, unsigned);
 
 extern "C" long _InterlockedExchange(volatile long*, long);
@@ -164,6 +164,7 @@ struct V238 {
     int f14; int f18;
     void Clear();                       // 0x00F2ECD0
     void PushConst();                   // 0x00F2EB30
+    void Insert(void* pos, void* value);   // 0x00F2E5D0
     int  AssignAt(void* value);         // 0x00F2ED20
 };
 
@@ -188,7 +189,7 @@ void V238::PushConst()
     } else {
         char tmp[0x238];
         *(int*)tmp = 0x80000000;
-        ((void(__stdcall*)(void*, void*))H_f2e5d0)(mpEnd, tmp);
+        Insert(mpEnd, tmp);
         ((TC0)H_dfcc40)(tmp);
     }
 }
@@ -219,7 +220,7 @@ int V238::AssignAt(void* value)
         void* dst = (char*)el + 4;
         if (dst) ((TC1)H_dfdff0)(dst, tmp + 4);
         FreeBlock(*(void**)tmp);
-        ((void(__cdecl*)(void*, void*))H_dfb850)(tmp, *(void**)(tmp + 4));
+        ((void(__stdcall*)(void*, void*))H_dfb850)(tmp, *(void**)(tmp + 4));
         FreeBlock(*(void**)tmp);
     }
     if (*(unsigned*)((char*)this + 0x14) > (unsigned)ret)
@@ -480,29 +481,30 @@ void FUN_00f2f6c0(VObj* owner, V27e8* vec)
     ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(w, &count, 1, 0);
     vec->set_capacity(count);
     for (unsigned i = 0; i < count; ++i) {
-        char tmp[0x27e8];
-        ((TC0)H_f2d260)(tmp);
+        char elem[0x27e0];
+        ((TC0)H_f2d260)(elem);
         int key = 0;
         VObj* s2 = owner->V20();
         ((bool(__cdecl*)(void*, void*, int, int))H_93a780)(s2->V18(), &key, 1, 0);
         owner->V1c();
-        ((TC1)H_f27430)(tmp, owner);
+        ((TC1)H_f27430)(elem, owner);
         owner->V1c();
-        *(int*)(tmp + 0x20) = key;
-        ((TC2)H_dff1a0)((char*)tmp, (char*)tmp, (char*)tmp + 4);
+        struct KeyedElem { int key; int pad; char value[0x27e0]; } pair;   // 0x27e8
+        pair.key = key;
+        ((TC1)H_dff1a0)(pair.value, elem);
         char* end = (char*)vec->mpEnd;
         char* pos = (char*)((void*(__cdecl*)(void*, void*, void*, int))H_ed29b0)
-                              (vec->mpBegin, end, tmp + 0x20, *(unsigned char*)((char*)vec + 0x14));
+                              (vec->mpBegin, end, &pair.key, *(unsigned char*)((char*)vec + 0x14));
         bool inserted;
-        if (pos == end || *(int*)(tmp + 0x20) < *(int*)pos) {
-            ((void(__cdecl*)(void*, void*))H_ed3740)(pos, tmp + 0x20);
+        if (pos == end || pair.key < *(int*)pos) {
+            pos = (char*)((TC2r)H_ed3740)(vec, pos, &pair);
             inserted = true;
         } else {
             inserted = false;
         }
-        ((TC0)H_dfce90)(tmp + 4);
-        if (!inserted) ((TC0)H_dfee80)(tmp + 4);
-        ((TC0)H_dfce90)(tmp);
+        ((TC0)H_dfce90)(pair.value);
+        if (!inserted) ((TC1)H_dfee80)(pos + 8, elem);
+        ((TC0)H_dfce90)(elem);
     }
     owner->V1c();
 }
