@@ -76,7 +76,11 @@ static const float kNegEight = -8.0f;                               // 0x01437c8
 static const float kEight = 8.0f;                                   // 0x013eeda0
 
 extern wchar_t gEmptyString_008eb250[];                             // 0x01667bac
-typedef eastl::basic_string<wchar_t, eastl::allocator> MarkerWString;
+struct MarkerWString : eastl::basic_string<wchar_t, eastl::allocator> {
+    MarkerWString* Assign(const wchar_t* pSrc);                         // 0x005c3d90
+    void PushBack(wchar_t c);                                           // 0x004f6510
+    void Append(const wchar_t* pFirst, const wchar_t* pLast);           // 0x00429580
+};
 struct MarkerWString_008eb250 : MarkerWString {
     MarkerWString_008eb250() {
         mpBegin = gEmptyString_008eb250;
@@ -84,9 +88,6 @@ struct MarkerWString_008eb250 : MarkerWString {
         mpCapacity = gEmptyString_008eb250 + 1;
     }
 };
-MarkerWString* WStr_Assign(MarkerWString* pStr, const wchar_t* pSrc);                   // 0x005c3d90
-void WStr_PushBack(MarkerWString* pStr, wchar_t c);                                     // 0x004f6510
-void WStr_Append(MarkerWString* pStr, const wchar_t* pFirst, const wchar_t* pLast);     // 0x00429580
 void WStr_Format(MarkerWString* pStr, const wchar_t* pFmt, ...);                        // 0x0041e050
 
 namespace EA {
@@ -344,7 +345,7 @@ bool __stdcall UpdateThrottle(cThrottleOwner* o)
 // @ 0x008eafa0
 void EA::XHTML::Layout::ListItem::Place(EA::XHTML::Layout::RenderingContext& ctx, Style::StyleState& style)
 {
-    PlaceContent(ctx, style);
+    Block::PlaceContent(ctx, style);
     mLineY = ctx.mFirstLineBaseline;
     mLineHeight = ctx.mFirstLineHeight;
 }
@@ -425,13 +426,13 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
     switch (mListStyleType) {
     case 0:
     case 1:
-        WStr_Assign(pStr, kStr_None);
+        pStr->Assign(kStr_None);
         return;
     case 2:
-        WStr_Assign(pStr, kStr_Disc);
+        pStr->Assign(kStr_Disc);
         return;
     case 3:
-        WStr_Assign(pStr, kStr_Circle);
+        pStr->Assign(kStr_Circle);
         return;
     case 4:
         WStr_Format(pStr, kStr_DecimalFmt, index);
@@ -452,12 +453,12 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
                 const wchar_t* pCurEnd = pCur;
                 while (*pCurEnd)
                     pCurEnd++;
-                WStr_Append(pStr, pCur, pCurEnd);
+                pStr->Append(pCur, pCurEnd);
                 index -= pSizes[i];
             }
             pTable++;
         }
-        WStr_PushBack(pStr, L'.');
+        pStr->PushBack(L'.');
         return;
     }
     case 7:
@@ -469,8 +470,8 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
             mMarkerText.mpEnd = pBegin;
         }
         wchar_t baseChar = (mListStyleType == 7) ? 0x60 : 0x40;
-        WStr_PushBack(pStr, (index - 1 < 0x1a) ? static_cast<wchar_t>(index + baseChar) : L'?');
-        WStr_PushBack(pStr, L'.');
+        pStr->PushBack((index - 1 < 0x1a) ? static_cast<wchar_t>(index + baseChar) : L'?');
+        pStr->PushBack(L'.');
         return;
     }
     default:

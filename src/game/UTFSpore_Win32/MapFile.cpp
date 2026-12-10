@@ -208,11 +208,11 @@ struct Vec12;
 struct Vec16;
 void  MemCopy(void* d, int c, unsigned n);                  // 0x011e073e (memset)
 void  MemMove(void* d, const void* s, unsigned n);          // 0x011e0744
-void  StrRangeInit(void* s, unsigned n);                    // 0x00475ab0
 struct StrObj {
     char* a; char* b; char* c;
     void* Init(const char* p);                      // 0x0057cb10
     void  AssignRange(const char* b, const char* e); // 0x00942e50
+    void  RangeInit(unsigned n);                    // 0x00475ab0
 };
 void  RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
 struct RbtreeVal { u32 mKey; void* mData; u32 mExtra; };
@@ -223,7 +223,9 @@ struct MapRBTreeIter {   // eastl::rbtree_iterator (non-POD: returned through a 
 struct MapRBTree {   // eastl::rbtree<u32 key, 12-byte value>: anchor at +4, size at +0x14
     MapRBTreeIter DoInsertValueImpl(u8* parent, const u32* value, bool side);   // 0x0091bf80
 };
-void  StackAllocCtor(void* s, void* p, u32 n, void* a, void* b, void* c); // 0x00928cd0
+struct StackAllocStandIn {
+    void Init(void* p, u32 n, void* a, void* b, void* c);   // 0x00928cd0 (constructor, thiscall)
+};
 struct MapNode { void* vtable; char pad[4]; void* DoCreateNode(const void* src); }; // 0x0091c140
 extern "C" u16  g_emptyW16[];          // 0x01667bac
 struct Vec12 { u32* mpBegin; u32* mpEnd; u32* mpCap;
@@ -364,7 +366,7 @@ u8* Fn91c140(u8* self, const u8* src)
     *(u32*)(s0 + 4) = 0;
     *(u32*)(s0 + 8) = 0;
     u32 len0 = *(u32*)(src + 0xc) - *(u32*)(src + 8);
-    StrRangeInit(s0, len0 + 1);
+    reinterpret_cast<StrObj*>(s0)->RangeInit(len0 + 1);
     char* p0 = *(char**)s0;
     MemMove(p0, *(void**)(src + 8), len0);
     *(char**)(s0 + 4) = p0 + len0;
@@ -375,7 +377,7 @@ u8* Fn91c140(u8* self, const u8* src)
     *(u32*)(s1 + 4) = 0;
     *(u32*)(s1 + 8) = 0;
     u32 len1 = *(u32*)(src + 0x20) - *(u32*)(src + 0x1c);
-    StrRangeInit(s1, len1 + 1);
+    reinterpret_cast<StrObj*>(s1)->RangeInit(len1 + 1);
     char* p1 = *(char**)s1;
     MemMove(p1, *(void**)(src + 0x1c), len1);
     *(char**)(s1 + 4) = p1 + len1;
@@ -409,7 +411,7 @@ u8* MapCtorBig(u8* self)
         if (++rounds == 0x4000) break;
     }
     *(u8**)(self + 0x1c) = end;
-    StackAllocCtor(self + 0x2c, 0, 0x10000, 0, 0, 0);
+    reinterpret_cast<StackAllocStandIn*>(self + 0x2c)->Init(0, 0x10000, 0, 0, 0);
     *(u32*)(self + 0x50) = 0;
     *(u32*)(self + 0x54) = 0;
     return self;

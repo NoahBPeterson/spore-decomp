@@ -19,20 +19,20 @@ static inline void st8 (char* b, u32 off, u8 v) { *(u8*)(b + off) = v; }
 static inline float ldf(char* b, u32 off) { return *(float*)(b + off); }
 static inline void stf (char* b, u32 off, float v) { *(float*)(b + off) = v; }
 char* GetStyleManager(int a);                                        // 0x00885bd0
-const void* GetStyle(char* mgr, u32 id, void* base);                 // 0x00894670
-float GetTextLayoutMetrics(char* layout, const void* a, int len,
-                           const void* style, void* out);            // 0x00890cc0
-void  Obj962a10_f(char* p);                                          // 0x00962a10  base ctor
-void  Obj962740_f(char* p);                                          // 0x00962740  base dtor
-void  RenderCtx_End2D(char* ctx);                                    // 0x0095bb20
-char* RenderCtx_Begin2D(char* ctx, void* mode);                      // 0x0095bc10
-void  StyleManager_RemoveStyle(char* mgr, const void* st);           // 0x00894970 family
-void  WindowLayoutInit(char* layout);                                // 0x00890f50
-void  Win_SetFlag(char* win, u32 flag, u8 on);                       // 0x00961760  ?SetFlag@Win
-void  Layout_SetStyle(char* layout, const void* style, int a, int b); // 0x0088ffa0
-void  TextStyle_ctor(void* ts);                                      // 0x008941d0
+const void* __fastcall GetStyle(char* mgr, int unusedEdx, u32 id, void* base);              // 0x00894670
+float __fastcall GetTextLayoutMetrics(char* layout, int unusedEdx, const void* a, int len,
+                           const void* style, void* out);           // 0x00890cc0
+void  __fastcall Obj962a10_f(char* p);                                         // 0x00962a10  base ctor
+void  __fastcall Obj962740_f(char* p);                                         // 0x00962740  base dtor
+void  __fastcall RenderCtx_End2D(char* ctx);                                   // 0x0095bb20
+char* __fastcall RenderCtx_Begin2D(char* ctx, int unusedEdx, void* mode);                     // 0x0095bc10
+void  __fastcall StyleManager_RemoveStyle(char* mgr, int unusedEdx, const void* st);          // 0x00894970 family
+void  __fastcall WindowLayoutInit(char* layout);                               // 0x00890f50
+void  __fastcall Win_SetFlag(char* win, int unusedEdx, u32 flag, u8 on);                      // 0x00961760  ?SetFlag@Win
+void  __fastcall Layout_SetStyle(char* layout, int unusedEdx, const void* style, int a, int b); // 0x0088ffa0
+void  __fastcall TextStyle_ctor(void* ts);                                     // 0x008941d0
 void  TextStyle_AssignFamily(void* ts, const u16* family);           // family-name copy
-void  StyleManager_AddStyle(char* mgr, u32 id, const void* style);   // 0x00894970
+void  __fastcall StyleManager_AddStyle(char* mgr, int unusedEdx, u32 id, const void* style);  // 0x00894970
 struct TextStyleLocal { u8 raw[0x278];
     float& mfSize()   { return *(float*)(raw + 0x4); }      // base_FontStyle.mfSize
     float& mfWeight() { return *(float*)(raw + 0x8); }      // base_FontStyle.mfWeight
@@ -87,7 +87,7 @@ void* __fastcall WatchWindow_ctor(char* self, int)
     WindowLayoutInit(self + 0x5a0);                     // FUN_00890f50
     st32(self, 0x91c, 0x863d517fu);
     st32(self, 0x920, 0x6e8a9dc4u);
-    Win_SetFlag(win, 0x10, 1);
+    Win_SetFlag(win, 0, 0x10, 1);
     char* mgr = GetStyleManager(1);
     if (mgr) {
         TextStyleLocal ts;                              // local_278 (TextStyle)
@@ -99,14 +99,14 @@ void* __fastcall WatchWindow_ctor(char* self, int)
         ts.mSmooth()  = 1;
         ts.mTextWrap() = 0;
         ts.mColor()   = 0xffa7b8ffu;
-        if (!GetStyle(mgr, 0x6fb342b7u, 0)) StyleManager_AddStyle(mgr, 0x6fb342b7u, &ts);
+        if (!GetStyle(mgr, 0, 0x6fb342b7u, 0)) StyleManager_AddStyle(mgr, 0, 0x6fb342b7u, &ts);
         ts.mHAlign() = 0;
         ts.mColor()  = 0xffffffffu;
-        if (!GetStyle(mgr, 0x6fb342b8u, 0)) StyleManager_AddStyle(mgr, 0x6fb342b8u, &ts);
-        Layout_SetStyle(self + 0x224, GetStyle(mgr, 0x6fb342b7u, 0), 0, 0);   // FUN_0088ffa0
-        Layout_SetStyle(self + 0x5a0, GetStyle(mgr, 0x6fb342b8u, 0), 0, 0);
+        if (!GetStyle(mgr, 0, 0x6fb342b8u, 0)) StyleManager_AddStyle(mgr, 0, 0x6fb342b8u, &ts);
+        Layout_SetStyle(self + 0x224, 0, GetStyle(mgr, 0, 0x6fb342b7u, 0), 0, 0);   // FUN_0088ffa0
+        Layout_SetStyle(self + 0x5a0, 0, GetStyle(mgr, 0, 0x6fb342b8u, 0), 0, 0);
     }
-    Win_SetFlag(win, 8, 1);
+    Win_SetFlag(win, 0, 8, 1);
     return self;
 }
 
@@ -153,9 +153,9 @@ void __fastcall WatchWindow_UpdateSize(char* self)
     float rx = r[0], ry = r[1];
     (void)rx;
 
-    const void* style = GetStyle(mgr, 0x6fb342b7u, 0);
+    const void* style = GetStyle(mgr, 0, 0x6fb342b7u, 0);
     u8 metrics[16];
-    GetTextLayoutMetrics(self + 0x224, (const void*)0x13fa1d4, 1, style, metrics);
+    GetTextLayoutMetrics(self + 0x224, 0, (const void*)0x13fa1d4, 1, style, metrics);
     stf(self, 0x214, *(float*)(metrics + 0xc) - *(float*)(metrics + 0x10));
 
     u32 count = 0;
@@ -172,7 +172,7 @@ void __fastcall WatchWindow_UpdateSize(char* self)
         u16* s = (u16*)ld32(obj, 0xc);
         u16* q = s;
         while (*q) ++q;
-        float w = GetTextLayoutMetrics(self + 0x224, s, (int)(q - s), style, metrics);
+        float w = GetTextLayoutMetrics(self + 0x224, 0, s, (int)(q - s), style, metrics);
         if (w > maxW) maxW = w;
         char* nx = *(char**)(obj + 4);
         (void)nx;
@@ -191,7 +191,7 @@ void __fastcall WatchWindow_UpdateSize(char* self)
 // @ 0x00992aa0
 u8 __fastcall FUN_00992aa0(char* self, int, char* ctx)
 {
-    char* batch = RenderCtx_Begin2D(ctx, 0);
+    char* batch = RenderCtx_Begin2D(ctx, 0, 0);
     (*(void(__fastcall**)(char*, u32))(*(u32*)batch + 4))(batch, ld32(self, 0x91c));
 
     float dy = ldf(self, 0xa4) - ldf(self, 0x9c);
@@ -208,8 +208,8 @@ u8 __fastcall FUN_00992aa0(char* self, int, char* ctx)
 
     char* mgr = GetStyleManager(1);
     if (mgr) {
-        const void* st1 = GetStyle(mgr, 0x6fb342b7u, 0);
-        const void* st2 = GetStyle(mgr, 0x6fb342b8u, 0);
+        const void* st1 = GetStyle(mgr, 0, 0x6fb342b7u, 0);
+        const void* st2 = GetStyle(mgr, 0, 0x6fb342b8u, 0);
         float rowH = ldf(self, 0x214);
         float gap  = 10.0f;    // [0x1486110]
         char* ring = self + 0x20c;
