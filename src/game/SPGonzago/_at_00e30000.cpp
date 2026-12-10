@@ -29,6 +29,8 @@ extern "C" char g_13f6b3c[];
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
+class cSPUIShaderProxy;
+cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
@@ -201,7 +203,6 @@ void* __cdecl operator_new(unsigned, const char*, int, int, int, int);        //
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
 void  __cdecl EA_RemoveHandler(int, int, int, int, int);                       // 0x571db0
 int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
-void* __cdecl SPUIShader_AcquireShaderProxy(void);                             // 0x82f630
 void* __cdecl FUN_00e2e8a0(void*, void*, void*, int);                          // 0xe2e8a0
 void  __cdecl FUN_00ac9480(void*, void**);                                     // 0xac9480
 struct TC {
@@ -1629,7 +1630,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
         if (pm->get((int)c, (const wchar_t*)0x689fa1a, (void**)&prop)) {
             FrameValue* fv = (FrameValue*)this->ht.find_or_add(&c);
             fv->mDelay = 0x1388;
-            fv->mText.assign(SPUIShader_AcquireShaderProxy());
+            fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
             FUN_00ac9480(&fv->mProp, (void**)&prop);
             applyFrame(fv);

@@ -20,6 +20,7 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cViewer.h"
 #include <math.h>
 #include <stdlib.h>
+void* FUN_00762b70(int, int, int, void*);  // 0x00762b70
 int FUN_007c3af0(char const*);  // 0x007c3af0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
@@ -81,7 +82,6 @@ struct VertexBufferRaw {
 struct IndexBufferRaw {
     void Unlock(void* out);   // 0x011f4fd0
 };
-extern "C" void* FUN_00762b70(...);
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 struct MeshElement {

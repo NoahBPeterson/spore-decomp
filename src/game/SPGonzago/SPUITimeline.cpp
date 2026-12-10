@@ -38,6 +38,9 @@ using SP::cPropertyList;
 using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
+float FUN_00cdb8b0();  // 0x00cdb8b0
+unsigned int GetGameModeHash();  // 0x00e36c80
+unsigned int GetGameModeIndex(unsigned int);  // 0x00e36f50
 float RandomRange(float, float);  // 0x00572a10
 float FUN_00d386a0();  // 0x00d386a0
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -728,7 +731,6 @@ AnimRaw_s00e3_8ce0*     __cdecl SPUICreateWindowAnimationTargetPosition(AnimRaw_
 void         __cdecl FUN_00571e80(void* stopwatch);            // 0x00571e80
 s32   __cdecl Time_Current();        // 0x00e5c520
 float __cdecl Time_SourceLevel();    // 0x00e5c530
-float __cdecl Time_TimelineSpace();  // 0x00cdb8b0
 struct Vec3 { float x, y, z; };
 struct Vec4_s00e3_8ce0 { float x, y, z, w; };
 struct AnimRaw_s00e3_8ce0 { u32 w[0x1a]; };
@@ -947,7 +949,6 @@ struct cTerrainEditor {
 };
 cTerrainEditor* NounManager();                     // 0x00b3d300
 uint32_t FUN_00556440(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00556440
-int32_t  TerrainKeyToIndex(uint32_t key);           // 0x00e36f50
 void     FUN_00e39420(ChangeMessage* msg, int index, void* pOut);        // 0x00e39420
 template<class T>
 struct Vec {
@@ -3011,7 +3012,6 @@ struct SixDwords {
     uint32_t d; uint32_t e; uint32_t f;
 };
 extern "C" int   __cdecl IsWorldLayoutFlagSet_s00e3_dca0(int flag);                             // 0x00685520
-extern "C" void* __cdecl GetGameModeHash_s00e3_dca0();                                          // 0x00e36c80
 struct Builder { void Init(int n, SixDwords v); };                                   // 0x00e3d9e0 __thiscall, ret 0x1c
 extern "C" void* __cdecl WStr_Ctor(void* pOut, const char16* pSrc);                  // 0x0041df50
 struct RandomLCG { uint32_t RandomUint32Uniform(uint32_t n); };                      // 0x00a68fb0 __thiscall
@@ -4306,7 +4306,7 @@ IVec* FUN_00e398e0(u32 id, Vec3* p2, Vec3* p3, Vec3* p4, u32 v1, u32 v2, u32 v3)
     first->resize(0x1b);
 
     ((IVec*)first)->data[0] = id;
-    float t = b1 ? Time_TimelineSpace() : RandomRange(-0.15f, 0.15f);
+    float t = b1 ? FUN_00cdb8b0() : RandomRange(-0.15f, 0.15f);
     *(float*)&((IVec*)first)->data[1] = t;
     ((IVec*)first)->data[2] = NowMs();
 
@@ -4560,7 +4560,7 @@ Image* cBigEditorObject::GetTerrainImage(uint32_t key, bool bRecompute)
                                  pSphere->mField1104, pSphere->mField1108);
     }
     if (index) {
-        int32_t n = TerrainKeyToIndex(key);
+        int32_t n = GetGameModeIndex(key);
         if (void* pMem = operator new(0xa0, "UI", 0, 0, 0, 0)) {
             Image* pNewImage = ((Image*)pMem)->Init();
             if (pNewImage)
@@ -5405,7 +5405,7 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
     name.mpEnd   = gEmptyString16;
     name.mpCap   = gEmptyString16 + 1;
 
-    if ((uintptr_t)GetGameModeHash_s00e3_dca0() == 0x2db6dad3u) {
+    if ((uintptr_t)GetGameModeHash() == 0x2db6dad3u) {
         void* pEmpire = GetPlayerEmpire();
         if (pEmpire) {
             uint32_t* pCities = (uint32_t*)GetCities(pEmpire);
@@ -5428,7 +5428,7 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
             cString_Ctor(&cstr);
             IAssetRecord* pRec = hRes
                 ? (IAssetRecord*)((IRefCounted*)hRes)->ObjC((void*)0x30bdee3) : 0;
-            uintptr_t mode = (uintptr_t)GetGameModeHash_s00e3_dca0();
+            uintptr_t mode = (uintptr_t)GetGameModeHash();
             if (mode == 0xbeb528cbu) {                 // -0x414ad735
                 char16 nm[4];
                 const char16* pName = pRec->GetName();

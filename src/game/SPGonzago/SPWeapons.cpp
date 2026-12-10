@@ -63,6 +63,7 @@ char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
 #include "SP/cAttachment.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_00cbcc40(float, float, float, float, float, float, void*);  // 0x00cbcc40
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -1229,7 +1230,6 @@ extern "C" IObj*  FUN_00b3d240();
 extern "C" char   FUN_00cbd620(IObj*, IObj*, VecList*, float, float, float);
 extern "C" char   FUN_00cbcde0(float, float, float, float, float, float, VecList*);
 extern "C" void   FUN_0044d4f0(Vec3*);
-extern "C" void   FUN_00cbcc40(float, float, float, float, float, float, VecList*);
 extern "C" char   FUN_00b35bf0(IObj*, Vec3*, Vec3*, Vec3*);
 extern "C" void   FUN_004b5ad0(Vec3*, Vec3*);      // eastl::vector<Vec3>::DoInsertValue
 extern "C" void   Matrix3FromQuaternion(float*, Vec3*);

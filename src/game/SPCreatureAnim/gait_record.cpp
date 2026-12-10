@@ -20,6 +20,7 @@ extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 #include "nSPCreatureAnim/gait_record.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
 #include "EA/Text/AnalysisInfo.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using EA::Text::AnalysisInfo;
 
 // ---- Shared declarations and unified retail gait types
@@ -294,7 +295,6 @@ double WrapRange(float delta, float period);        // 0x009b3c10
 double iat_floor(double x);                         // 0x011e0906
 float __stdcall CurveClamp2(float* v);              // 0x009dc7a0
 void* CreateByName(const uint32 key);               // 0x00a08a20
-uint32 HashName(const char* s, uint32 basis, int one);  // 0x00932e80 FNV-1a
 
 void CopyGaitA(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc0f0
 void CopyGaitC(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0x009dc1d0
@@ -1763,7 +1763,7 @@ void* __stdcall FindOrCreate(const char* name, uint32 hash)
 // 0x009e18c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009e18c0/s009e18c0.cpp
 bool nSPCreatureAnim::gait_record::LoadGaitFile(char const* name, nSPCreatureAnim::dynamics_phasegroup* a1, int a2)
 {
-    uint32 h = HashName(name, 0x811c9dc5u, 1);
+    uint32 h = EA::Hash::FNV1_String8(name, 0x811c9dc5u, 1);
     return FindOrCreate(name, h) != 0;
 }
 

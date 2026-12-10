@@ -13,6 +13,8 @@ extern "C" void* __cdecl FUN_011e073e(void* p, int nVal, unsigned int nSize);
 #include "EA/XHTML/DOM/IFormControlMgr.h"
 #include "EA/IO/FileStream.h"
 #include <intrin.h>
+double iat_floor(double);  // 0x011e0906
+namespace Style { unsigned int BlendColor(unsigned int, unsigned int); }  // 0x008fb7e0
 using EA::XHTML::DOM::Document;
 
 // ---- items of slice s008fb7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -347,7 +349,6 @@ typedef void (__cdecl* GatherCallback)(const u16*, const u16*, void*);
 
 // ---- items of slice s008fc670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern "C" double __cdecl floor(double);
 extern "C" int __cdecl strcmp(const char*, const char*);
 #pragma function(memcpy)
 #pragma intrinsic(strcmp)
@@ -455,7 +456,6 @@ template <typename T> inline const T& Clamp(const T& v, const T& lo, const T& hi
 {
     return (v > hi) ? hi : ((lo > v) ? lo : v);
 }
-unsigned __cdecl BlendColor(unsigned c, unsigned d);            // 0x8fb7e0
 struct TextStyle_s008f_c670 {
     TextStyle_s008f_c670* parent;          // +0
     int pad4;
@@ -699,7 +699,7 @@ void Form::Reset()
 
 // @ 0x008fb7e0
 namespace Style {
-unsigned __cdecl BlendColor(unsigned c, unsigned d)
+unsigned __cdecl Style::BlendColor(unsigned c, unsigned d)
 {
     unsigned a = c >> 24;
     int rb = (int)((c >> 16) & 0xff) - (int)((d >> 16) & 0xff);
@@ -1011,7 +1011,7 @@ void TextStyle_s008f_c670::Update()
         if (m288 == 10)
             sz = base.v[0];
         else
-            sz = (float)floor((double)u284.Resolve(base.v[0], &base) + 0.5f);
+            sz = (float)iat_floor((double)u284.Resolve(base.v[0], &base) + 0.5f);
         float lineSz;
         if (m29c == 10)
             lineSz = 12.0f;
@@ -1040,14 +1040,14 @@ void TextStyle_s008f_c670::Update()
                 fo->Release();
             }
         }
-        f278 = (float)floor((double)u2cc.Resolve(base.v[0], &base));
-        f27c = (float)floor((double)u2c4.Resolve(base.v[0], &base));
-        f280 = (float)floor((double)u290.Resolve(base.v[0], &base));
+        f278 = (float)iat_floor((double)u2cc.Resolve(base.v[0], &base));
+        f27c = (float)iat_floor((double)u2c4.Resolve(base.v[0], &base));
+        f280 = (float)iat_floor((double)u290.Resolve(base.v[0], &base));
         dirty = 0;
     }
     unsigned c = color;
     if ((c >> 24) != 0xff)
-        c = BlendColor(c, color2);
+        c = Style::BlendColor(c, color2);
     color2 = c;
     if (parent) {
         HItA it = tbl3fc.begin();

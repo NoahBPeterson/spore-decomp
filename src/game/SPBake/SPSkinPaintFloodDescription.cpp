@@ -12,6 +12,7 @@
 #include "EA/ArgScript/cState.h"
 #include "cSPTransform.h"
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+bool NotEqual(void const*, void const*);  // 0x0041dd90
 #pragma intrinsic(strlen)
 
 // ---- items of slice s00534cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -105,7 +106,6 @@ struct cSPTransform_s0053_6d40 {
     void Compound(const cSPTransform_s0053_6d40& x);                                      // @ 0x00537f40
 };
 int VectorNotEqual(const float* a, const float* b);   // 0x0041dd30
-int RotationNotEqual(const float* a, const float* b);// 0x0041dd90
 cSPTransform_s0053_6d40& cSPTransform_s0053_6d40::operator=(const cSPTransform_s0053_6d40& x)
 {
     bool bCopy = false;
@@ -115,7 +115,7 @@ cSPTransform_s0053_6d40& cSPTransform_s0053_6d40::operator=(const cSPTransform_s
         bCopy = true;
     else if (!(mScale == x.mScale))
         bCopy = true;
-    else if ((mFlags & 2) != 0 && RotationNotEqual(mRotation, x.mRotation))
+    else if ((mFlags & 2) != 0 && NotEqual(mRotation, x.mRotation))
         bCopy = true;
     if (bCopy) {
         mModCount = mModCount + 1;

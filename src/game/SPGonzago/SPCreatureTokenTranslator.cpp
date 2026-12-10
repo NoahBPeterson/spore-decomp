@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t kTokenError[];      // 0x0147ae78 L"*TOKEN ERROR*"
@@ -51,7 +52,6 @@ public:
 extern const wchar_t kTokenError[];      // 0x0147ae78 L"*TOKEN ERROR*"
 extern const wchar_t kTokenNumberSep[];  // 0x013ec468 number prefix text
 void __cdecl SetNumberString(int64_t value, wchar_t* buf, int cch);          // 0x00881ae0
-void __cdecl FormatNumberDouble(double value, wchar_t* buf, int cch, int flags); // 0x00881ea0
 static inline void AssignWideLiteral(WString* out, const wchar_t* s)
 {
     const wchar_t* end = s;
@@ -104,7 +104,7 @@ bool cCreatureTokenTranslator::TranslateToken(const wchar_t* token, WString* out
 
     case 0xe976268a:                        // float value
         out->assign(kTokenNumberSep);
-        FormatNumberDouble((double)mValue2c, buf, 0x40, 0);
+        EA::Locale::SetNumberString((double)mValue2c, buf, 0x40, 0);
         buf[0x3f] = 0;
         out->assign(buf);
         return true;

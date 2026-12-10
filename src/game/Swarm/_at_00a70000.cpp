@@ -9,9 +9,10 @@
 #include "EA/IO/IStream.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
-float FastSine(float);  // 0x00a78c80
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+float FastSine(float);  // 0x00a78c80
+namespace EA { namespace IO { class IStream; } }
 using EA::IO::IStream;
 
 // ---- items of slice s00a75000 begin (TODO(rewrite): local stubs, replace by canonical classes)

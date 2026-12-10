@@ -17,6 +17,10 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/vector.h"
+namespace EA { namespace XHTML { namespace Style { class Rule; } } }
+namespace EA { namespace XHTML { namespace Style { class StyleState; } } }
+namespace EA { namespace XHTML { namespace Style { void ComputeStyle(void*, ::EA::XHTML::Style::Rule**, unsigned int, ::EA::XHTML::Style::StyleState*); } } }  // 0x008eae80
+double iat_floor(double);  // 0x011e0906
 
 namespace EA {
 template <typename T>
@@ -509,10 +513,8 @@ GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn>
                                               GenericIterator<const TableColumn> last,
                                               GenericIterator<TableColumn> dst,
                                               FalseType);                                                        // 0x008f05f0
-void ComputeElementStyle(DOM::Element* pElement, Style::Rule** rules, uint32_t count, Style::StyleState* style); // external
 void DestroyIntrusiveList(eastl::intrusive_list<Item>* list);                                                    // 0x00620230
 
-extern double iat_floor(double);                                                                                 // 0x011e0906
 extern "C" void* operator_new(uint32_t size, const char* name, int a, int b, const char* file, int line);
 extern "C" void operator_delete(void* p);
 
@@ -1204,7 +1206,7 @@ void StackingContext::FlushLines(int count)
         float h = static_cast<float>(ceil(static_cast<double>(line.mLineMetrics.mfBaseline)));
         float descent = line.mLineMetrics.mfDescent;
         AddFloats(&line);
-        mYPos += h - static_cast<float>(EA::XHTML::Layout::iat_floor(static_cast<double>(descent)));
+        mYPos += h - static_cast<float>(iat_floor(static_cast<double>(descent)));
         Block** pp = &mpFloatsHead;
         bool changed = false;
         while (*pp != 0) {
@@ -1237,7 +1239,7 @@ void StackingContext::FlushAllLines()
         float h = static_cast<float>(ceil(static_cast<double>(line.mLineMetrics.mfBaseline)));
         float descent = line.mLineMetrics.mfDescent;
         AddFloats(&line);
-        mYPos += h - static_cast<float>(EA::XHTML::Layout::iat_floor(static_cast<double>(descent)));
+        mYPos += h - static_cast<float>(iat_floor(static_cast<double>(descent)));
         Block** pp = &mpFloatsHead;
         bool changed = false;
         while (*pp != 0) {
@@ -1741,7 +1743,7 @@ void TableCell::MeasureCell(SizingContext* ctx, EA::XHTML::Style::StyleState* st
     float base = ctx->mEnclosingWidth;
     if (local.mDisplay != 0) {
         if (mpElement != 0)
-            EA::XHTML::Layout::ComputeElementStyle(mpElement, mStyleRules, mnRuleCount, &local);
+            EA::XHTML::Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &local);
         local.Resolve();
         SetUpBox(*ctx, local);
         ctx->Clear();

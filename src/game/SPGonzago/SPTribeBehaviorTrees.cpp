@@ -40,8 +40,11 @@ using EA::UTFWin::Image;
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
-float RandomRange(float, float);  // 0x00572a10
+unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
+void UpdateCreatureToolInteractions(void*);  // 0x00c238b0
 int FUN_00921340(unsigned int);  // 0x00921340
+void FUN_00d9aa20(void*);  // 0x00d9aa20
+float RandomRange(float, float);  // 0x00572a10
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -833,7 +836,6 @@ void*  __cdecl FUN_00b5b800(void);                    // 0x00b5b800 SP::GetCurre
 void*  __cdecl FUN_00ffbe50(void);                    // 0x00ffbe50 SP::GetUFOSimulator
 void*  __cdecl FUN_00a1ad60(void* self);              // 0x00a1ad60 GetPlayerInventory (thiscall)
 s32    __cdecl FUN_00c38990(void* self, u32 a);       // 0x00c38990 (thiscall)
-void   __cdecl FUN_00c238b0(void* self);              // 0x00c238b0 UpdateCreatureToolInteractions
 void*  __cdecl FUN_010407c0(void);                    // 0x010407c0 SP::GetSpaceRelationshipTuning
 s32    __cdecl FUN_00b1fbf0(void* self);              // 0x00b1fbf0 (thiscall) predicate
 // ---- items of slice s00da9600 end
@@ -844,7 +846,6 @@ extern void*  __cdecl FUN_00d99420(void* owner, uint32_t v);   // 0x00d99420
 extern void*  __cdecl FUN_00d99500(void* a);                   // 0x00d99500
 extern void*  __cdecl FUN_00d99a10(void* a);                   // 0x00d99a10
 extern void*  __cdecl FUN_00b3d4d0(void);                      // 0x00b3d4d0 GetTriggerMgr
-extern long long __cdecl FUN_00da6090(uint32_t v);             // 0x00da6090
 #define PVN(n) virtual void pv##n();
 struct behavior_stimuli_s00da_a530 {
     int32_t  mStimulusID;        // +0x00
@@ -4282,7 +4283,6 @@ bool __cdecl TRIBE_NPC_GIFT_Activate(Citizen_s00db_0130* c, int p2, int p3, int 
 Vec3_s00db_0130* __cdecl Vector3_Normalize(Vec3_s00db_0130* out, const Vec3_s00db_0130* in);   // 0x436CE0
 IRef* __cdecl FUN_00d998d0_s00db_0130(void* obj, uint32_t id);
 float __cdecl GetPropertyFloat(void* props, unsigned id, float def);   // 0x004e1c70
-void __cdecl FUN_00d9aa20(EffectCircle* e);
 static inline Vec3_s00db_0130 operator-(const Vec3_s00db_0130& a, const Vec3_s00db_0130& b) { return Vec3_s00db_0130(a.x - b.x, a.y - b.y, a.z - b.z); }
 static inline Vec3_s00db_0130 operator*(const Vec3_s00db_0130& a, float k) { return Vec3_s00db_0130(a.x * k, a.y * k, a.z * k); }
 static inline void AssignRef(IRef*& slot, IRef* p)
@@ -7521,7 +7521,7 @@ F10 __cdecl FUN_00daa070(void* p, u32, u32, u32 nFlags)
   float diff = (float)((float)fOtherRadius - (float)fSelfRadius);
   if (diff * diff < ((fSelfZ - fOtherZ) * (fSelfZ - fOtherZ) + (fSelfY - fOtherY) * (fSelfY - fOtherY)) +
                         (fSelfX - fOtherX) * (fSelfX - fOtherX)) {
-    FUN_00c238b0(p);
+    UpdateCreatureToolInteractions(p);
   }
   u32* pFlags = (u32*)(*(int*)((char*)p + 0xb4c) + 0x5fc);
   *pFlags = *pFlags & 0xffffff7f;
@@ -7815,7 +7815,7 @@ uint8_t __cdecl FUN_00daac00(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_
     out->mFlag08 = 1;
     int32_t* pPending = (int32_t*)c->mpB4C->FirstPending();
     long long r = 0;
-    if (pPending != 0) r = FUN_00da6090((uint32_t)*pPending);
+    if (pPending != 0) r = FUN_00da6090_s00da_5900((uint32_t)*pPending);
     if (pPending == 0 || r != out->mVal10) {
         c->mpB4C->mStimuli.ClearAll(lVal10Lo, lVal10Hi);
     } else {

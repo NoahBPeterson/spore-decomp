@@ -3,10 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void pd_send_bang(unsigned int, unsigned int);  // 0x00a67210
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int); } } }  // 0x00a48a30
-void pd_send_bang(unsigned int, unsigned int);  // 0x00a67210
 
 namespace EA {
 namespace Audio {

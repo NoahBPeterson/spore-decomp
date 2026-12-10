@@ -28,6 +28,7 @@ extern "C" char g_143f3e0[];
 #include <intrin.h>
 #include "EA/IO/FileStream.h"
 #include "eastl/list.h"
+void EncodeFormURL(char const*, void*);  // 0x00941e80
 using eastl::ListNodeBase;
 
 // unnamed retail callees and globals (address in the comment)
@@ -308,7 +309,6 @@ struct StrStub {
 }
 namespace EA {
 namespace Internet {
-void __cdecl EncodeFormURL(const char* s, eastl::StrStub* out);
 }
 }
 namespace EA {

@@ -14,6 +14,7 @@
 #include "SP/cString.h"
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const*, wchar_t*); } }  // 0x00932220
 
 // ---- items of slice s005f8fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gSlashStr[];  // 0x013fa030
@@ -3514,7 +3515,6 @@ struct SysInfoBlock {  // 0xd8-byte CBig-style block filled by GetSystemInfo
   ~SysInfoBlock();              // 0x005f8910
 };
 void __stdcall GetSystemInfoBlock(SysInfoBlock* out);                              // 0x006b8680
-int __cdecl GetDriveSerialNumber(const wchar_t* drive, wchar_t* out);              // 0x00932220
 void __cdecl StringCtorW(void* out, int alloc, const void* lit, const void* src);  // 0x00473020
 extern "C" char kDriveString[];                                                    // 0x013f3da0
 extern void* g_15fd918;                                                            // 0x015fd918
@@ -3530,7 +3530,7 @@ bool cImportExportCtor::Init(unsigned char useFirst)
   struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; } drive;
   StringCtorW(&drive, 0, kDriveString, 0);
   wchar_t serial[0x20];
-  if (GetDriveSerialNumber(drive.mpBegin, serial) == 10)
+  if (EA::IO::GetDriveSerialNumber(drive.mpBegin, serial) == 10)
     mnMachineID = EA::Hash::FNV1_String16(serial, mnMachineID, 0);
 
   mFlag184 = useFirst;

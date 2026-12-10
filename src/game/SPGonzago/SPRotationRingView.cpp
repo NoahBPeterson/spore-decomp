@@ -17,9 +17,11 @@ extern "C" char g_1486b1c[];
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { class cIModelWorld; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using SP::cRotationRing;
 
@@ -30,7 +32,6 @@ extern float g_defB;            // 0x016c5a68
 extern float g_k13ebc68;        // 0x013ebc68  (1.0f)
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
-float __cdecl GetPropertyF(uint32_t group, int a, uint32_t prop, float def);  // 0x00bcea30
 void* __cdecl FUN_0067de30();                                       // 0x0067de30
 void  __cdecl FUN_006bb5e0();                                       // 0x006bb5e0
 void  __cdecl FUN_006bb600();                                       // 0x006bb600
@@ -352,7 +353,7 @@ void cViewA::Update_916a0(int a, int b)
 
     uint32_t p1 = id((const char*)0x1486ae4);
     uint32_t p0 = id((const char*)0x146868c);
-    float fv = GetPropertyF(p0, 0, p1, g_k13ebc68);
+    float fv = FUN_00bcea30(p0, 0, p1, g_k13ebc68);
     (void)fv;
 
     float colr = g_defR;
@@ -534,20 +535,20 @@ float cRotationRingView_s00e9_1ce0::GetRingAnimationPercentage(float param)
                 obj = other;
         }
         if (obj != 0) {
-            float scale = GetPropertyF(id("CommunityEditor"), 0,
+            float scale = FUN_00bcea30(id("CommunityEditor"), 0,
                                        id("CityRotationHandleRadiusScaleFactor"),
                                        *(float*)0x1486b88);
             void* pi = (void*)VC0(void*, obj, 0x70);
             if (pi != 0) {
                 if (VC1(int, pi, 0xc, uint32_t, 0x4f396a66) != 0)
-                    scale = GetPropertyF(id("CommunityEditor"), 0,
+                    scale = FUN_00bcea30(id("CommunityEditor"), 0,
                                          id("TribeRotationHandleRadiusScaleFactor"),
                                          *(float*)0x1486b5c);
             }
             return VC0(float, obj, 0x68) * scale;
         }
     }
-    return GetPropertyF(id("CommunityEditor"), 0,
+    return FUN_00bcea30(id("CommunityEditor"), 0,
                         id("RotationHandleRadiusDefault"), *(float*)0x13fe160);
 }
 
@@ -566,7 +567,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     }
     *(uint32_t*)((char*)mModel + 4) |= 1u;
 
-    float ringScale = GetPropertyF(id("CommunityEditor"), 0,
+    float ringScale = FUN_00bcea30(id("CommunityEditor"), 0,
                                    id("CityRotationRingScaleFactor"), f_13ebc68);
     V3 ringOffset;
     GetPropertyV3a(&ringOffset, id("CommunityEditor"), 0,
@@ -575,7 +576,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     if (GetCurrentGameMode() != (void*)0x01654c10) {
         void* pi = (void*)VC0(void*, mpObject, 0x70);
         if (pi != 0 && VC1(int, pi, 0xc, uint32_t, 0x4f396a66) != 0) {
-            ringScale = GetPropertyF(SPIDFromName("CommunityEditor"), 0,
+            ringScale = FUN_00bcea30(SPIDFromName("CommunityEditor"), 0,
                                      SPIDFromName("TribeRotationRingScaleFactor"),
                                      f_147b9f0);
             GetPropertyV3a(&ringOffset, SPIDFromName("CommunityEditor"), 0,

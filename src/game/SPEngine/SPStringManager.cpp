@@ -8,6 +8,7 @@
 #include <string.h>
 #include <intrin.h>
 #include <ctype.h>
+void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 
 // ---- items of slice s006b5770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -93,7 +94,6 @@ namespace SP {
 template <> void SPVector<Pair8>::erase(Pair8* first, Pair8* last);   // 0x00530c80 (out of line)
 }
 namespace SP {
-Pair8* __cdecl UninitCopy8(Pair8* first, Pair8* last, Pair8* dest);   // 0x004554f0
 }
 namespace SP {
 struct IdOffset { uint32_t id; uint32_t offset; };
@@ -422,7 +422,7 @@ template <> void SPVector<Pair8>::reserve(uint32_t n)
 {
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
         Pair8* pNew = n ? (Pair8*)EASTL_ALLOC(n * 8) : 0;
-        UninitCopy8(mpBegin, mpEnd, pNew);
+        DoFreeNodes(mpBegin, mpEnd, pNew);
         if (mpBegin)
             delete[] (char*)mpBegin;
         uint32_t sz = mpEnd - mpBegin;

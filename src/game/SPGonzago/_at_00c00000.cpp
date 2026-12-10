@@ -11,9 +11,9 @@
 #include "rw/math/vpu/Quaternion.h"
 #include "SPGonzago/NodePool.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
-void* GetTableValue(void*);  // 0x00b532b0
 bool FUN_00c0be70(int);  // 0x00c0be70
 bool FUN_00c0bea0(int);  // 0x00c0bea0
+void* GetTableValue(void*);  // 0x00b532b0
 void NoOp();  // 0x00c2e4e0
 using rw::math::vpu::Quaternion;
 

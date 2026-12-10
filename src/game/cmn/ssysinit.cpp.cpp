@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+int F_01140760();  // 0x01140760
+bool FUN_011330e0();  // 0x011330e0
+int F_01140780();  // 0x01140780
 
 // ---- items of slice s0113ec90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define A8(a)  (*(unsigned char*)(a))
@@ -10,9 +13,6 @@
 #define A32(a) (*(unsigned int*)(a))
 #define Af(a)  (*(float*)(a))
 #define Ap(a)  (*(void**)(a))
-int   __cdecl Sub_1140760(void);                       // 0x1140760
-void  __cdecl Sub_1140780(void);                       // 0x1140780
-int   __cdecl Sub_11330e0(void);                       // 0x11330e0
 void  __cdecl Sub_1156380(void);                       // 0x1156380
 void  __cdecl Sub_1142690(void);                       // 0x1142690
 void  __cdecl SNDPLATFORM_restore(void);               // 0x1140870
@@ -73,7 +73,7 @@ int F_0113eda0(unsigned* out)
         A8(0x16e7bfd) = 0x19;
         A8(0x16e7bff) = 5;
         A8(0x16e7c00) = 1;
-        A32(0x16e7be8) = Sub_1140760();
+        A32(0x16e7be8) = F_01140760();
         A32(0x16e7c0c) = A32(0x16e7bf4);
         A32(0x16e7c10) = A32(0x16e7bf8);
         A32(0x16e7c14) = A32(0x16e7bfc);
@@ -107,7 +107,7 @@ int F_0113ee40(unsigned* p)
     unsigned short ax = A8(0x16e7bfa);
     A16(0x16e7c20) = ax;
     if (ax > 0xff) A16(0x16e7c20) = 0xff;
-    Sub_1140780();
+    F_01140780();
     A32(0x16e7c0c) = A32(0x16e7bf4);
     A32(0x16e7c18) = A32(0x16e7c00);
     Af(0x16e6264) = 10.0f;
@@ -120,7 +120,7 @@ int F_0113ee40(unsigned* p)
 namespace  {
 int SNDSYS_restore()
 {
-    if (Sub_11330e0() == 0) return -14;
+    if (FUN_011330e0() == 0) return -14;
     if (Ap(0x16e7c68) != 0) ((void(__cdecl*)())Ap(0x16e7c68))();
     if (Ap(0x16e7c6c) != 0) ((void(__cdecl*)())Ap(0x16e7c6c))();
     if (Ap(0x16e7c74) != 0) ((void(__cdecl*)())Ap(0x16e7c74))();

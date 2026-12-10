@@ -11,6 +11,7 @@ namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {

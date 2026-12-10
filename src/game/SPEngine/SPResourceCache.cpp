@@ -15,6 +15,8 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 
 using EA::IO::IStream;
 using EA::IO::MemoryStream;
@@ -51,7 +53,6 @@ void* ZoneAlloc(unsigned size, const char* name, int, int, int, int); // 0x00926
 long long __stdcall __allmul(int, int, int, int);                             // 0x011e0a90
 void  IO_WriteUint32(void* stream, void* src, int n, int flags);    // 0x0093aa70
 void  IO_WriteUint64(void* stream, void* src, int n, int flags);    // 0x0093ab10
-bool  IO_ReadInt32(void*, void*, int, int);                         // 0x0093a780
 void* __fastcall MemStreamGetData(void* self, int);                 // 0x0093ba70
 __int64 __fastcall AtomicRead64(__int64* p);                        // 0x0068c140
 }
@@ -354,8 +355,8 @@ void ResourceCache::AppendToStream(void* s)
     st->SetPosition(0, EA::IO::kPositionTypeBegin);
     unsigned total = st->GetSize();
     if (total >= 8 && (total & 3) == 0 &&
-        IO_ReadInt32(st, &hdr, 1, 0) && hdr == 0x4c525531 &&
-        IO_ReadInt32(st, &size, 1, 0) &&
+        EA::IO::ReadInt32(st, &hdr, 1, 0) && hdr == 0x4c525531 &&
+        EA::IO::ReadInt32(st, &size, 1, 0) &&
         size >= 8 && (unsigned)(size + 4) <= total && (size & 3) == 0) {
         // header looks valid: keep `size`
     } else {
@@ -373,7 +374,7 @@ void ResourceCache::AppendToStream(void* s)
     if (size != 0 && (unsigned)(msize + 0xc) > (unsigned)size) {
         st->SetPosition(size, EA::IO::kPositionTypeBegin);
         int extra = 0;
-        if (IO_ReadInt32(st, &extra, 1, 0) && (extra & 3) == 0 &&
+        if (EA::IO::ReadInt32(st, &extra, 1, 0) && (extra & 3) == 0 &&
             (unsigned)(extra + size) <= total)
             pos = extra + size + 4;
     }

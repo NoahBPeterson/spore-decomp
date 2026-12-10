@@ -19,8 +19,10 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
-void ShutdownShaders();  // 0x006fd7b0
+void ReadVSFragments(void*);  // 0x006ff3f0
 namespace SP { void ClearPSFragment(int); }  // 0x006fc6a0
+void FUN_006bb1c0(char const*, unsigned int, unsigned int, char const*);  // 0x006bb1c0
+void ShutdownShaders();  // 0x006fd7b0
 
 using EA::ResourceMan::Resource;
 using EA::Stopwatch;
@@ -160,11 +162,9 @@ void __cdecl ClearVertexFragmentInfo(int idx);  // 0x006ff680
 void FUN_006f43e0(void** first, void** last, void** dest);
 
 extern "C" {
-int FUN_006bb1c0(const char* msg, int a, int b, int c);
 void FUN_006e5bd0(void* p);
 void* FUN_006e57d0();
 void* FUN_006fd280();
-void FUN_006ff3f0(void* stream);
 void FUN_006fc1f0(void* stream);
 }
 
@@ -2588,7 +2588,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
         ((FragShaderRaw*)obj)->Release();
     }
 
-    FUN_006ff3f0(stream);
+    ReadVSFragments(stream);
     FUN_006fc1f0(stream);
 
     // ---- trailing shader-cache blob (version > 3) ----

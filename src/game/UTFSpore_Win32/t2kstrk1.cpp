@@ -3,8 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-int util_FixMul(int, int);  // 0x008d1590
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
+int util_FixMul(int, int);  // 0x008d1590
 
 // unnamed retail callees and globals (address in the comment)
 

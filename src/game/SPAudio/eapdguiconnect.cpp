@@ -5,12 +5,15 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
-void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int); } } }  // 0x00a48a30
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 
 // ---- items of slice s00a4e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {

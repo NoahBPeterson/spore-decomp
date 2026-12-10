@@ -10,6 +10,9 @@
 #include "EA/UTFWin/Transform.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+struct Vec3;
+bool FUN_00af4870(Vec3 const*, Vec3 const*, float, float, void*, float*);  // 0x00af4870
+namespace SP { class cIModelWorld; }
 using EA::UTFWin::Transform;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 // no <math.h>: slice s00cb2480 supplies its own inline `sqrtf`, which <math.h> also declares (C2084);
@@ -179,7 +182,6 @@ void __cdecl FUN_00af7c60(const Vec3* origin, const Vec3* dir, float radius, flo
                           SweepOut* out, float* t);
 void __cdecl FUN_00af3e50(const Vec3* origin, const Vec3* dir, float radius, float a, float b, float c,
                           SweepOut* out, float* t, int zero);
-void __cdecl FUN_00af4870(const Vec3* origin, const Vec3* dir, float radius, float a, SweepOut* out, float* t);
 typedef void* (__thiscall* FnPtr1)(void*, unsigned);
 typedef Vec3* (__thiscall* FnVec0)(void*);
 typedef float (__thiscall* FnF0)(void*);

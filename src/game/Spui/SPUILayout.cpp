@@ -30,7 +30,14 @@
 #include "EA/XML/TokenIOContext.h"
 #include <intrin.h>
 #include <new>
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { ::eastl::rbtree_node_base* RBTreeDecrement(::eastl::rbtree_node_base const*); }  // 0x009215c0
+void FUN_006adc60(int, int);  // 0x006adc60
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { unsigned int StreamCopy(::EA::IO::IStream*, ::EA::IO::IStream*, unsigned int); } }  // 0x0093a610
 namespace SP { void FlushCache(int); }  // 0x006ad7c0
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*); }  // 0x00921880
 
 using EA::COM::InterfaceId;
 
@@ -78,13 +85,10 @@ extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);   
 extern EA::ResourceMan::Manager *__cdecl GetResourceManager();         // 0x008de1a0
 extern EA::Messaging::Server *__cdecl EA_Messaging_GetServer();        // 0x00883860
 extern eastl::rbtree_node_base *__cdecl eastl_RBTreeIncrement(eastl::rbtree_node_base *); // 0x00921580
-extern eastl::rbtree_node_base *__cdecl eastl_RBTreeDecrement(eastl::rbtree_node_base *); // 0x009215c0
 extern void __cdecl eastl_RBTreeInsert(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int); // 0x009216a0
-extern void __cdecl eastl_RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); // 0x00921880
 extern int  __cdecl eastl_CompareBytes(const void *, const void *, int); // 0x005f7870
 extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
 extern void __cdecl ResetChildWindowCache();                           // 0x00962be0
-extern int  __cdecl SP_SetLRUCacheSize(int, int);                      // 0x006adc60
 extern void __cdecl CopyBackwardPtrs(void *, void *, void *);          // 0x005c1dc0
 extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
 extern void __cdecl InsertObjectCollectionNode(void *, void *, const void *); // 0x00810c20
@@ -93,7 +97,6 @@ extern void *__cdecl AllocAndCopyPtrRange(u32, void *, void *);        // 0x0081
 extern bool __cdecl BuildLayoutBinaryStream(cSPUILayoutResource *);    // 0x0082e1d0
 extern u8   __cdecl ReadTokenList(IStream *);                          // 0x00902d40
 extern bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); // 0x00902fc0
-extern int  __cdecl StreamCopy(IStream *dst, IStream *src, u32 size);  // 0x0093a610
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern void __cdecl InsertStringMapNode(void *, void *, void *, int);  // 0x00812280
@@ -655,7 +658,7 @@ bool cSPUILayoutResourceFactory::WriteResource(Resource *pa, Record *pb, void *t
                 if (IStream *st = x->mpBinaryStream.mpObject) {
                     st->SetPosition(0, EA::IO::kPositionTypeBegin);
                     IStream *dst = x->mpBinaryStream.mpObject;
-                    StreamCopy(dst, pb->GetStream(), ~0u);
+                    EA::IO::StreamCopy(dst, pb->GetStream(), ~0u);
                     ok = true;
                 }
             }
@@ -1199,8 +1202,8 @@ bool __thiscall LayoutManagerOps::InitMessaging()
     sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0x22568e7);
     sv = EA_Messaging_GetServer();
     sv->AddHandler(static_cast<EA::Messaging::IHandlerRC *>(this), 0xf62ade);
-    SP_SetLRUCacheSize(6, 0x40);
-    SP_SetLRUCacheSize(8, 0x20);
+    FUN_006adc60(6, 0x40);
+    FUN_006adc60(8, 0x20);
     extern WorldInitEntry g_defaultWorlds[20]; // 0x01544cc0
     for (int off = 0xe4; off > -0xc; off -= 0xc) {
         WorldInitEntry *e = reinterpret_cast<WorldInitEntry *>(
@@ -1504,7 +1507,7 @@ RBTreeIter1 __thiscall RBTree1::eraseSys(RBTreeIter1 position)
     StringMapNode *node = position.mpNode;
     count--;
     position.mpNode = static_cast<StringMapNode *>(eastl_RBTreeIncrement(node));
-    eastl_RBTreeErase(node, &mAnchor);
+    eastl::RBTreeErase(node, &mAnchor);
     char *data = node->mKey.begin;
     if (node->mCap - data > 1 && data)
         operator_delete__(data);
@@ -1535,7 +1538,7 @@ void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
         if (last == mAnchor.mpNodeLeft)
             useUpper = 1;
         else
-            cand = static_cast<StringMapNode *>(eastl_RBTreeDecrement(last));
+            cand = static_cast<StringMapNode *>(eastl::RBTreeDecrement(last));
     }
     if (!useUpper) {
         bool lt = CompareStringSlices(&cand->mKey, key);

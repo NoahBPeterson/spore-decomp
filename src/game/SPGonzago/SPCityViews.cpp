@@ -30,10 +30,10 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;

@@ -20,6 +20,7 @@ static const float kZeroPoint1 = 0.1f;                           // 0x01488874  
 #include "SP/cSpatialObject.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* SP_GetGameTerrainCursor();  // 0x00b30d70
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::Swarm::cIVisualEffect;
 using SP::cGonzagoTimer;
@@ -41,7 +42,6 @@ extern const Vec3     kDefaultOffset;                        // 0x016c5c70
 float* Matrix3FromQuaternion(float* out, const Quat* q);     // 0x0059c190
 void*  GonzagoModelWorld(void* model, const Vec3* color);    // 0x00b3d520
 void*  GetCurrentGameMode();                                 // 0x00b5b800
-void*  GetGameTerrainCursor();                               // 0x00b30d70
 Vec3*  FUN_00b6f0c0(void* obj);                              // 0x00b6f0c0
 namespace SP {
 class cSpatialObjectView;
@@ -449,7 +449,7 @@ void cTribeView::UpdateHighlight(cTribe_s00e9_3c60* param_2)
     if (mode == &gGameModeSentinel && e != 0)
     {
         bool cursor = false;
-        void* cur = GetGameTerrainCursor();
+        void* cur = SP_GetGameTerrainCursor();
         if (cur != 0)
             cursor = (*(bool (__thiscall**)(void*))(*(uint32_t*)cur + 0xa8))(cur);
         sel = sel & (cursor == false);

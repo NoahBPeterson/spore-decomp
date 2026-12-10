@@ -9,6 +9,7 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
@@ -142,7 +143,6 @@ struct SpaceInv
 	void* GetRootWindow();                                // 0x00828100
 };
 void __cdecl SetWindowParent(void* w, void* root, int flag);   // 0x00808B20
-void __cdecl CalloutMessageBox(void* where, const void* what); // 0x00809DB0
 struct TextZoomName
 {
 	void Activate(int a);     // 0x00834A00
@@ -1028,7 +1028,7 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
             GetMessageServer()->Send(0x53dd093, 0, 0);
         } else {
             if (view->mWinShare) view->mWinShare->SetFlag(1, true);
-            CalloutMessageBox(0, kShareMessageText);
+            FUN_00809db0(0, kShareMessageText);
         }
         break;
     }
@@ -1326,7 +1326,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 				void* v = ((FnSlot4c)VT(src74)[4])(src74, 0);
 				target->Apply34(v);
 			}
-			CalloutMessageBox((char*)this + 8, kCalloutText);
+			FUN_00809db0((char*)this + 8, kCalloutText);
 			return true;
 		}
 		case 0x54acb9f1:

@@ -14,6 +14,10 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
+namespace EA { namespace IO { namespace File { unsigned int GetSize(wchar_t const*); } } }  // 0x00932060
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
 
 // External retail globals and C runtime imports
 extern const unsigned int kTimeoutNone; // 0x01436624 (EA::Thread::kTimeoutNone)
@@ -42,7 +46,6 @@ extern "C" void _ReadWriteBarrier(void);
 
 // External retail helper functions (retail VA in comments)
 void  FixPoolInit(void* pPool, EA::Allocator::ICoreAllocator* pAllocator, unsigned int nNodeSize, unsigned int nNodeCount);
-void  Memset32(void* pDst, unsigned int nValue, unsigned int nCount);                                    // 0x0092cb00
 void  EAOperatorDelete(void* p);                                                                        // 0x00f47380
 void  EnsureTrailingBackslash(eastl::string16* pPath);                                                  // 0x00931770
 void* RBTreeIncrement(void* pNode);                                                                     // 0x00921580
@@ -66,9 +69,6 @@ static inline void SetObjectVtable(void* pObj, void* pVtbl)
 namespace EA {
 namespace IO {
 
-bool     ExistsDirectory(const wchar_t* pPath);                                          // 0x009322b0
-bool     Remove(const wchar_t* pPath);                                                   // 0x00931fd0
-unsigned GetSize(const wchar_t* pPath);                                                  // 0x00932060
 unsigned ConcatenatePathComponents(wchar_t* pDst, const wchar_t* pDir, const wchar_t* pFile); // 0x0092fe60
 int      StripPathComponent(wchar_t* pPath, int nCount);                                 // 0x0092fee0
 unsigned SplitDirectory(const wchar_t* pPath, wchar_t* pOut, unsigned int a, unsigned int b); // 0x009302b0
@@ -1141,7 +1141,7 @@ bool DatabaseDirectoryFiles::DeleteRecord(const Key& key)
             {
                 wchar_t path[260];
                 EA::IO::ConcatenatePathComponents(path, msDirectory.mpBegin, pValue->mName.mpBegin);
-                if (EA::IO::Remove(path))
+                if (EA::IO::File::Remove(path))
                 {
                     mRecordDataMap.EraseRecord(&pNode, pNode);
                     bRemoved = true;
@@ -1400,7 +1400,7 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(int nFlags)
 {
     int nUpdated = 0;
 
-    if (mbInitialized && EA::IO::ExistsDirectory(msDirectory.mpBegin))
+    if (mbInitialized && EA::IO::Directory::Exists(msDirectory.mpBegin))
     {
         ReadExtensionToTypeMapFile();
 
@@ -1546,7 +1546,7 @@ bool DatabaseDirectoryFiles::OpenRecord(const Key& key, int nArg2, uint32_t nArg
         EA::IO::ConcatenatePathComponents(full, msDirectory.mpBegin, name);
         ppFileRef[3] = 0;
         ppFileRef[0] = 0;
-        unsigned nSize = EA::IO::GetSize(full);
+        unsigned nSize = EA::IO::File::GetSize(full);
         ppFileRef[1] = reinterpret_cast<void*>(static_cast<size_t>(nSize));
         ppFileRef[2] = reinterpret_cast<void*>(static_cast<size_t>(nSize));
     }

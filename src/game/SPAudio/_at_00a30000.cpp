@@ -21,9 +21,9 @@ extern "C" char g_1453948[];
 #include "EA/Audio/System.h"
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 bool NotEqual(void const*, void const*);  // 0x0041dd90
-namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {

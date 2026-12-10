@@ -31,6 +31,7 @@
 #include "EA/Swarm/cDistributeEffect.h"
 #include "EA/RefCountTemplate.h"
 #include "sse_helpers.h"
+double RandomRange(float, float);  // 0x007d45d0
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 #pragma intrinsic(_InterlockedExchange)
 
@@ -108,7 +109,6 @@ extern const uint8_t kCubeFaceAxisTable[];                   // 0x014582d4
 extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl OperatorDelete(void* p);                                                               // 0x00f47380
 extern "C" void* __cdecl MemMove(void* dst, const void* src, unsigned n);                                       // 0x011e0744
-extern "C" double RandomRange(float lo, float hi);                                                              // 0x007d45d0
 
 static const char* const kEASTLFile = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char* const kEASTLTag  = "EASTL";

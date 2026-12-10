@@ -21,6 +21,13 @@
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::Audio::Allocator;
 
@@ -52,7 +59,6 @@ inline void* operator new(size_t n, const char* name, int f, unsigned d, const c
     return operator new[](n, name, f, d, file, line);
 }
 inline void* operator new(size_t, void* p) { return p; }
-void* EASTL_Allocate(Allocator* alloc, uint32_t n, uint32_t align, uint32_t offset); // 0x0042dee0
 
 inline float Sqrt(float x) { volatile float r = static_cast<float>(sqrt(x)); return r; }
 inline const float& Vec3Component(const cSPVector3& v, int index) { return (&v.x)[index]; }
@@ -140,14 +146,9 @@ void __fastcall InitCommandBaseThiscall(void* self);                        // 0
 bool ReadInt32(EA::IO::IStream*, int32_t*, size_t, int);                    // 0x0093a780
 bool ReadFloat32(EA::IO::IStream*, float*, size_t, int);                    // 0x0093a780
 bool ReadUInt32(EA::IO::IStream*, uint32_t*, size_t, int);                  // 0x0093a780
-bool ReadUInt8(EA::IO::IStream*, uint8_t*, size_t);                         // 0x0093a6c0
-bool ReadSInt8(EA::IO::IStream*, char*, size_t);                            // 0x0093a6c0
-bool ReadUInt16(EA::IO::IStream*, uint16_t*, size_t, int);                  // 0x0093a700
 bool WriteUInt32(EA::IO::IStream*, const uint32_t*, size_t, int);           // 0x0093aa70
 bool WriteInt32(EA::IO::IStream*, const int32_t*, size_t, int);             // 0x0093aa70
 bool WriteFloat32(EA::IO::IStream*, const float*, size_t, int);             // 0x0093aa70
-void WriteUInt8(EA::IO::IStream*, const uint8_t*, size_t);                  // 0x0093a9a0
-void WriteSInt8(EA::IO::IStream*, const char*, size_t);                     // 0x0093a9a0
 bool WriteUInt16(EA::IO::IStream*, const uint16_t*, size_t, int);
 
 // ---- Vector out-of-line assignment/resize adapters over canonical eastl::vector ----
@@ -830,9 +831,9 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
         ReadFloat32(stream, &mod.mVec.x, 1, 0);
         ReadFloat32(stream, &mod.mVec.y, 1, 0);
         ReadFloat32(stream, &mod.mVec.z, 1, 0);
-        ReadUInt8(stream, &mod.mModType, 1);
-        ReadUInt8(stream, &mod.mVariable, 1);
-        ReadUInt16(stream, &mod.mCurveBegin, 1, 0);
+        EA::IO::ReadBytes(stream, &mod.mModType, 1);
+        EA::IO::ReadBytes(stream, &mod.mVariable, 1);
+        EA::IO::ReadUint16(stream, &mod.mCurveBegin, 1, 0);
     }
     ReadInt32(stream, &count, 1, 0);
     EvalResizeEntries(&list->mEntries, count);
@@ -842,10 +843,10 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
         ReadFloat32(stream, &entry.mRangeMax, 1, 0);
         ReadFloat32(stream, &entry.mValueMin, 1, 0);
         ReadFloat32(stream, &entry.mValueMax, 1, 0);
-        ReadUInt8(stream, &entry.mVariable, 1);
-        ReadUInt8(stream, &entry.mVarModIdx, 1);
-        ReadUInt8(stream, &entry.mApplyMode, 1);
-        ReadUInt8(stream, &entry.mEdgeMode, 1);
+        EA::IO::ReadBytes(stream, &entry.mVariable, 1);
+        EA::IO::ReadBytes(stream, &entry.mVarModIdx, 1);
+        EA::IO::ReadBytes(stream, &entry.mApplyMode, 1);
+        EA::IO::ReadBytes(stream, &entry.mEdgeMode, 1);
     }
     ReadInt32(stream, &count, 1, 0);
     EvalResizeCurveData(&list->mCurveData, count);
@@ -864,8 +865,8 @@ EA::IO::IStream* WriteEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEva
         WriteFloat32(stream, &mod.mVec.x, 1, 0);
         WriteFloat32(stream, &mod.mVec.y, 1, 0);
         WriteFloat32(stream, &mod.mVec.z, 1, 0);
-        WriteUInt8(stream, &mod.mModType, 1);
-        WriteUInt8(stream, &mod.mVariable, 1);
+        EA::IO::StreamWrite(stream, &mod.mModType, 1);
+        EA::IO::StreamWrite(stream, &mod.mVariable, 1);
         WriteUInt16(stream, &mod.mCurveBegin, 1, 0);
     }
     count = static_cast<uint32_t>(list->mEntries.mpEnd - list->mEntries.mpBegin);
@@ -876,10 +877,10 @@ EA::IO::IStream* WriteEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEva
         WriteFloat32(stream, &entry.mRangeMax, 1, 0);
         WriteFloat32(stream, &entry.mValueMin, 1, 0);
         WriteFloat32(stream, &entry.mValueMax, 1, 0);
-        WriteUInt8(stream, &entry.mVariable, 1);
-        WriteUInt8(stream, &entry.mVarModIdx, 1);
-        WriteUInt8(stream, &entry.mApplyMode, 1);
-        WriteUInt8(stream, &entry.mEdgeMode, 1);
+        EA::IO::StreamWrite(stream, &entry.mVariable, 1);
+        EA::IO::StreamWrite(stream, &entry.mVarModIdx, 1);
+        EA::IO::StreamWrite(stream, &entry.mApplyMode, 1);
+        EA::IO::StreamWrite(stream, &entry.mEdgeMode, 1);
     }
     count = static_cast<uint32_t>(list->mCurveData.mpEnd - list->mCurveData.mpBegin);
     WriteUInt32(stream, &count, 1, 0);
@@ -895,10 +896,10 @@ void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescri
     ReadInt32(stream, &desc->mChainId, 1, 0);
     ReadUInt32(stream, &desc->mFlags, 1, 0);
     stream->Read(&desc->mUserColorHSV, sizeof(desc->mUserColorHSV));
-    ReadSInt8(stream, &desc->mUserColorIndex, 1);
-    ReadUInt8(stream, &desc->mAlignment, 1);
-    ReadUInt8(stream, &desc->mInitialDirection, 1);
-    ReadUInt8(stream, &desc->mAttraction, 1);
+    EA::IO::ReadBytes(stream, &desc->mUserColorIndex, 1);
+    EA::IO::ReadBytes(stream, &desc->mAlignment, 1);
+    EA::IO::ReadBytes(stream, &desc->mInitialDirection, 1);
+    EA::IO::ReadBytes(stream, &desc->mAttraction, 1);
     stream->Read(&desc->mAlignTarget, sizeof(desc->mAlignTarget));
     stream->Read(&desc->mInitialDirTarget, sizeof(desc->mInitialDirTarget));
     stream->Read(&desc->mAttractTarget, sizeof(desc->mAttractTarget));
@@ -909,9 +910,9 @@ void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescri
     ReadFloat32(stream, &desc->mLifeMax, 1, 0);
     ReadUInt32(stream, &desc->mInheritMask, 1, 0);
     ReadEvalList(stream, &desc->mEvalList);
-    ReadUInt8(stream, &desc->mDiffuseBlend, 1);
-    ReadUInt8(stream, &desc->mSpecularBlend, 1);
-    ReadUInt8(stream, &desc->mBumpBlend, 1);
+    EA::IO::ReadBytes(stream, &desc->mDiffuseBlend, 1);
+    EA::IO::ReadBytes(stream, &desc->mSpecularBlend, 1);
+    EA::IO::ReadBytes(stream, &desc->mBumpBlend, 1);
 }
 
 // 0x0053aea0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053aea0/s0053aea0.cpp
@@ -921,10 +922,10 @@ void WriteParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescr
     WriteInt32(stream, &desc->mChainId, 1, 0);
     WriteUInt32(stream, &desc->mFlags, 1, 0);
     stream->Write(&desc->mUserColorHSV, sizeof(desc->mUserColorHSV));
-    WriteSInt8(stream, &desc->mUserColorIndex, 1);
-    WriteUInt8(stream, &desc->mAlignment, 1);
-    WriteUInt8(stream, &desc->mInitialDirection, 1);
-    WriteUInt8(stream, &desc->mAttraction, 1);
+    EA::IO::StreamWrite(stream, &desc->mUserColorIndex, 1);
+    EA::IO::StreamWrite(stream, &desc->mAlignment, 1);
+    EA::IO::StreamWrite(stream, &desc->mInitialDirection, 1);
+    EA::IO::StreamWrite(stream, &desc->mAttraction, 1);
     stream->Write(&desc->mAlignTarget, sizeof(desc->mAlignTarget));
     stream->Write(&desc->mInitialDirTarget, sizeof(desc->mInitialDirTarget));
     stream->Write(&desc->mAttractTarget, sizeof(desc->mAttractTarget));
@@ -935,9 +936,9 @@ void WriteParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescr
     WriteFloat32(stream, &desc->mLifeMax, 1, 0);
     WriteUInt32(stream, &desc->mInheritMask, 1, 0);
     WriteEvalList(stream, &desc->mEvalList);
-    WriteUInt8(stream, &desc->mDiffuseBlend, 1);
-    WriteUInt8(stream, &desc->mSpecularBlend, 1);
-    WriteUInt8(stream, &desc->mBumpBlend, 1);
+    EA::IO::StreamWrite(stream, &desc->mDiffuseBlend, 1);
+    EA::IO::StreamWrite(stream, &desc->mSpecularBlend, 1);
+    EA::IO::StreamWrite(stream, &desc->mBumpBlend, 1);
 }
 
 // @ 0x0053b160

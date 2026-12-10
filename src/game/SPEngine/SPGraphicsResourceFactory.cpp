@@ -48,13 +48,16 @@
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
-bool FUN_006ae2f0(char*, void*);  // 0x006ae2f0
-void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
-void* FUN_00761650(int);  // 0x00761650
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
+void* FUN_00761650(int);  // 0x00761650
+void* FUN_00761840(int);  // 0x00761840
+void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
+bool SetCachingType(int, void*);  // 0x006ac040
+int tableLookup(unsigned short);  // 0x00778050
+void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
+bool FUN_006ae2f0(char*, void*);  // 0x006ae2f0
 namespace EA { namespace IO { class IStream; } }
 bool ReadRasterTriplet(::EA::IO::IStream*, int*, int);  // 0x00763340
-void* FUN_00761840(int);  // 0x00761840
 
 using EA::AutoRefCount;
 using EA::COM::IUnknown32;
@@ -137,12 +140,10 @@ bool __cdecl F_11e3940(void* scope);
 void __cdecl F_11e2690(void* scope);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
 int __cdecl FUN_011f06c0(void* a, void* b);
-void __cdecl DoFreeNodes(void* b, void* e, void* n);                              // 0x004554f0
 void* __cdecl memcpy_t(void* dst, const void* src, uint32_t n);
 void __cdecl sub_6c20b0(void* p);
 void __cdecl sub_6c2060(void* p, int a, int b);
 void __cdecl sub_6c20e0(void* p);
-void __cdecl sub_6ac040(int a, void* b);
 void __cdecl sub_6ac0a0(int a, void* b);
 void __cdecl sub_11eff60(void* p);
 void __cdecl cLocalLightInfo_dtor(void* alloc, void* obj);
@@ -222,7 +223,6 @@ void __cdecl EAString_sprintf(void* s, const char* fmt, ...);                   
 void __cdecl MsvcrSprintf(char* dst, const char* fmt, ...);
 bool __cdecl SetCachingType(int type, void* obj);
 bool __cdecl WriteUint32(void* s, const uint32_t* p, uint32_t n, int endian);
-uint32_t __cdecl FUN_778050(uint32_t t);
 void __cdecl Job7651a0(void*);
 void __cdecl Job7651b0(void*);
 void __cdecl Job7651c0(void*);
@@ -2272,7 +2272,7 @@ bool __stdcall WriteMaterialRefs(StreamIf* s, MeshVec* o)
         s->Write(&t, 4);
         if (t != 0x20d) {
             MeshChunk** pp = o->begin + i;
-            s->Write((*pp)->p8, FUN_778050(t));
+            s->Write((*pp)->p8, tableLookup(t));
         } else {
             MeshChunk* m = o->begin[i];
             uint32_t n = m->cnt;
@@ -2602,11 +2602,11 @@ bool __stdcall AllocateGraphicsResource(void** out, uint32_t type, int sub)
         } else if (type == 0xe6bce5) {
             void* p = EA_New(0x140, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) GameModelResStub() : 0;
-            sub_6ac040(4, ref.p);
+            SetCachingType(4, ref.p);
         } else if (type == 0x1c135da) {
             void* p = EA_New(0x2c, "RenderAsset", 0, 0, 0, 0);
             ref = p ? (void*)new (p) EditorResStub() : 0;
-            sub_6ac040(4, ref.p);
+            SetCachingType(4, ref.p);
         } else {
             return false;
         }
@@ -3497,7 +3497,7 @@ bool cGraphicsResourceFactory::ReadResourceGameModel_Main(EA::IO::IStream* strea
             FreeMatNames(names);
             return false;
         }
-        sub_6ac040(2, hit);
+        SetCachingType(2, hit);
         FUN_004535d0(&model->mKDTreeSource, 0, hit);
         ReleaseVt(resObj);
     }

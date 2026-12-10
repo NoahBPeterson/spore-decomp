@@ -9,6 +9,8 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
+struct BitCache;
+unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s00fc8450 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -125,7 +127,6 @@ struct DcNeighbour {
     unsigned short mType;    // +0x08
     short          mDc;      // +0x0a
 };
-extern "C" int  FUN_00fcf080(BitCache* r, int n);            // 0xfcf080  get n bits
 extern "C" byte FUN_00fd36c0(int p, short* dst, int flag,
                              byte* a4, byte* a5);            // 0xfd36c0  plain PCM
 // Quantizer table index (luma 0, chroma 1) of each of a macroblock's six blocks.
@@ -534,18 +535,18 @@ byte FUN_00fcf330(int p, short* out, int ch)
             return *(byte*)(p + 0x268);
 
         if (i == 0) {
-            int x = FUN_00fcf080(r, 2) + 1;
+            int x = ReadCachedBits(r, 2) + 1;
             if (x == 3) {
-                *count = FUN_00fcf080(r, 1) + 2;
+                *count = ReadCachedBits(r, 1) + 2;
                 ret = 0;
             }
             else {
                 if (x == 4 && ReadCachedBit(r) != 0) {
-                    *count = FUN_00fcf080(r, 6) + 10;
+                    *count = ReadCachedBits(r, 6) + 10;
                 }
                 else {
                     if (x == 4)
-                        x = FUN_00fcf080(r, 2) + 7;
+                        x = ReadCachedBits(r, 2) + 7;
                     *count = x - 1;
                 }
                 ret = 0;
@@ -555,7 +556,7 @@ byte FUN_00fcf330(int p, short* out, int ch)
             unsigned val = (unsigned)kDctTokenBaseValue[i];
             if (i > 4) {
                 int neb = (i > 9) ? 11 : i - 4;
-                val += (unsigned)FUN_00fcf080(r, neb);
+                val += (unsigned)ReadCachedBits(r, neb);
             }
             int sgn = ReadCachedBit(r);
             *out = (short)((-sgn ^ (int)val) + sgn);
@@ -581,14 +582,14 @@ byte FUN_00fcf330(int p, short* out, int ch)
         if (v == 0xb) {
             if (i != 1)
                 return *(byte*)(p + 0x267 + i);
-            int x = FUN_00fcf080(r, 2) + 1;
+            int x = ReadCachedBits(r, 2) + 1;
             if (x == 3)
-                x = FUN_00fcf080(r, 2) + 3;
+                x = ReadCachedBits(r, 2) + 3;
             else if (x == 4) {
                 if (ReadCachedBit(r) != 0)
-                    x = FUN_00fcf080(r, 6) + 0xb;
+                    x = ReadCachedBits(r, 6) + 0xb;
                 else
-                    x = FUN_00fcf080(r, 2) + 7;
+                    x = ReadCachedBits(r, 2) + 7;
             }
             *(int*)(p + 0x3798 + ch * 4) = x - 1;
             return *(byte*)(p + 0x267 + i);
@@ -600,14 +601,14 @@ byte FUN_00fcf330(int p, short* out, int ch)
             if (j < 8)
                 k += j;
             else
-                k += FUN_00fcf080(r, 6) + 8;
+                k += ReadCachedBits(r, 6) + 8;
             ret = 0;
         }
         else {
             unsigned val = (unsigned)kDctTokenBaseValue[v];
             if (v > 4) {
                 int neb = (v > 9) ? 11 : v - 4;
-                val += (unsigned)FUN_00fcf080(r, neb);
+                val += (unsigned)ReadCachedBits(r, neb);
             }
             unsigned bit;
             if (r->count != 0) {

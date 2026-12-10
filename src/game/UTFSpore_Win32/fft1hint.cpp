@@ -9,8 +9,8 @@
 extern "C" void* tsi_AllocMem(void* mem, unsigned size);          // 0x008d1260
 #include <intrin.h>
 #include <string.h>
-int util_FixMul(int, int);  // 0x008d1590
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
+int util_FixMul(int, int);  // 0x008d1590
 
 // ---- items of slice s008a7400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;

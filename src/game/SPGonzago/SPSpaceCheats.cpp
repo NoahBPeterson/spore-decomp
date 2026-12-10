@@ -27,9 +27,9 @@ using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 unsigned int SPIDFromName(char const*);  // 0x00571cf0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
 unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
-namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 

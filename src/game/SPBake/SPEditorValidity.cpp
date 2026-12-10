@@ -29,10 +29,12 @@ using eastl::sp_vector_allocator;
 using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+struct Model;
+struct ValidityBits_s004e_e9b0;
+bool TestLimbs(Model*, ValidityBits_s004e_e9b0*);  // 0x004ed320
 typedef hkMonitorStreamAnalyzer::Node Node;
 
 extern int g_15daa00;                        // 0x015daa00 (property group of the editor's lists)
-int RemapTypeIdG4f(int id);                  // 0x00432f10
 
 struct Vec3G4f { float x, y, z; };
 struct Mat3G4f { float m[9]; };
@@ -1163,7 +1165,6 @@ void TestMissingPacks(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de
 void TestUnloadableBlocks(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);     // @ 0x4ee3b0
 void TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);   // @ 0x4ecec0
 void TestSymmetry(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);             // @ 0x4ed7f0
-void TestParents(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);              // @ 0x4ed320
 void TestLimbs(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);                // @ 0x4ee9b0
 void TestScales(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0& validity);               // @ 0x4ee560
 void TestParts(SP::cEditorModel_s004f_3de0* model, uint32_t partsListID, ValidityBits_s004f_3de0& validity);  // @ 0x4ef880
@@ -1796,7 +1797,7 @@ struct PropHolderG4e {                      // owning pointer to a property list
 void FUN_004e9ca0(Vec* out)
 {
     PropHolderG4e holder;
-    int modelType = RemapTypeIdG4f((int)0xdfad9f51);
+    int modelType = SP::Editor::GetConfigFromModelType((int)0xdfad9f51);
     ((PropMgr*)PropertyManager())->GetResource(modelType, g_15daa00, holder.Reset());
     if (holder.mp) {
         DeclareParam key;
@@ -1926,7 +1927,7 @@ void AddSpecialPaints(int id, VSet* out, int flag)
     bool special = false;
     SpecialListHolder list(0);
     if (flag == 0)
-        flag = RemapTypeIdG4f(id);
+        flag = SP::Editor::GetConfigFromModelType(id);
     ((PropMgr*)PropertyManager())->GetResource(flag, g_15daa00, list.Reset());
     if (list.mp) {
         IRef* l = list.mp;
@@ -3043,7 +3044,7 @@ bool FUN_004f2210(int a, Flags128* flags)
     EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
     int value = 0;
     PropListPtrG4f list(0);
-    GetPropMgrG4f()->GetList(RemapTypeIdG4f(typeId), g_15daa00, &list);
+    GetPropMgrG4f()->GetList(SP::Editor::GetConfigFromModelType(typeId), g_15daa00, &list);
     if (list.mp) {
         PropListG4f* l = list.mp;
         if (l) {
@@ -3454,7 +3455,7 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
             return validity;
     }
     if (tests.test(kValidityInvalidParents)) {
-        TestParents(model, validity);
+        TestLimbs(model, validity);
         if (validity.test(kValidityInvalidParents) && bStopOnFirstFailure)
             return validity;
     }

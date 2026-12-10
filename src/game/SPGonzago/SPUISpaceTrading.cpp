@@ -22,9 +22,9 @@ extern "C" char g_149c590[];
 #include "cSPUIAnimator.h"
 #include "SP/cPlayerViews.h"
 void* FUN_010666a0();  // 0x010666a0
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void SetGlobalProperty(int, float);  // 0x005ca880
 int GetRecorderState();  // 0x00435e90
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0

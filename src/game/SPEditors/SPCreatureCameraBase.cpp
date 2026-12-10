@@ -35,6 +35,8 @@
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
 typedef SP::cCreatureCameraBase::tCameraData tCameraData;
 
 // ---- items of slice s00623f90 begin (TODO(rewrite): local stubs, replace by canonical classes)

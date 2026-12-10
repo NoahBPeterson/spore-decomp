@@ -62,15 +62,18 @@ int gGameMode;                    // 4 == in-game
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
-void FUN_00d491b0(char);  // 0x00d491b0
-void FUN_00f20440();  // 0x00f20440
-bool VerbTray_HandleKeyPress(int);  // 0x00d4a4a0
-int GetRecorderState();  // 0x00435e90
-void FUN_00f20fe0();  // 0x00f20fe0
+int FUN_00921340(unsigned int);  // 0x00921340
 void FUN_00f24390();  // 0x00f24390
+void FUN_00f20440();  // 0x00f20440
+void ScenarioTutorials_Teardown(char);  // 0x00f039a0
+bool FUN_00efcfb0(char*);  // 0x00efcfb0
+namespace SP { void LoadCreatureGameplayTuning(unsigned int, unsigned int); }  // 0x00d3d870
+int GetRecorderState();  // 0x00435e90
+void FUN_00d491b0(char);  // 0x00d491b0
+void FUN_00f20fe0();  // 0x00f20fe0
+bool VerbTray_HandleKeyPress(int);  // 0x00d4a4a0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 void fn24d30();  // 0x00f24d30
-namespace SP { void LoadCreatureGameplayTuning(unsigned int, unsigned int); }  // 0x00d3d870
 void fn24d90();  // 0x00f24d90
 void* __fastcall ZeroLocalInputState(void*);  // 0x00697960
 namespace EA { namespace ResourceMan { class Key; } }
@@ -345,7 +348,6 @@ extern "C" void   __fastcall FUN_00b0f6f0(void* r);                     // 0xb0f
 void InitButtonTable();  // 0xd48a00
 extern "C" void   FUN_00f084a0();                                       // 0xf084a0
 extern "C" void   FUN_00ebfc20();                                       // 0xebfc20
-extern "C" void   FUN_00f039a0(int a);                                  // 0xf039a0
 extern "C" void   __fastcall FUN_00b18dd0(void* m);                     // 0xb18dd0
 struct SAvatarObj;
 extern "C" void   FUN_00f31830(void* out, void* a, void* b);            // 0xf31830
@@ -2359,7 +2361,6 @@ struct prime_rehash_policy_s00ef_8dc0 : prime_rehash_policy_data {
 };
 }
 namespace eastl {
-uint32_t __cdecl GetPrevBucketCountOnly(uint32_t n);                // 0x00921340
 }
 namespace eastl {
 struct Link { Link* mpNext; };
@@ -3233,7 +3234,6 @@ struct Res {                                      // object returned by Owner::F
   bool F253e0();                                  // 0x00f253e0
   bool F255d0();                                  // 0x00f255d0
 };
-bool __cdecl IsInState2or10(void* p);             // 0x00efcfb0 (ScenarioTutorials_IsInState2or10)
 struct InputMgr { virtual void i0(); virtual void i1(); virtual void i2(); virtual void i3(); virtual void i4(); virtual void i5(); virtual bool IsKey(unsigned k); };
 InputMgr* GameInputManager_s00ef_d020();                     // 0x00b3d250
 bool __cdecl FUN_00f212c0(int v);                 // 0x00f212c0
@@ -3892,7 +3892,7 @@ void __thiscall Strategy::FUN_00ef0c80()
     mp10->Eda9a0();
     FUN_00f20440();
     FUN_00ebfc20();
-    FUN_00f039a0(0);
+    ScenarioTutorials_Teardown(0);
     IInputMgr* gm = SP::GameInputManager();
     gm->mEnterCount -= 1;
 }
@@ -7540,7 +7540,7 @@ void FUN_00ef9830(void* param_1, int param_2, char param_3)
 // @ 0x00ef9880
 StepSetBig::StepSetBig(const HashFn& h, const EqFn& e)
 {
-    HashSetCtor(eastl::GetPrevBucketCountOnly(0x41), h, e,
+    HashSetCtor(FUN_00921340(0x41), h, e,
                 eastl::fixed_hashtable_allocator(mNodes, 0x200, 8, mBuckets));
     set_max_load_factor(10000.0f);
 }
@@ -7550,7 +7550,7 @@ StepSetSmall::StepSetSmall(const HashFn& h, const EqFn& e)
 {
     {
         eastl::fixed_hashtable_allocator a(mNodes, 0x80, 8, mBuckets);
-        HashSetCtor(eastl::GetPrevBucketCountOnly(0x11), h, e, a);
+        HashSetCtor(FUN_00921340(0x11), h, e, a);
     }
     set_max_load_factor(10000.0f);
 }
@@ -8565,7 +8565,7 @@ void CtlQ::Update()
         flag4 = true;
       if (!b6 && r) {
         int idx = g->idx;
-        if (IsInState2or10(*(char**)((char*)r + 0x70) + idx * 0x4e0)) {
+        if (FUN_00efcfb0(*(char**)((char*)r + 0x70) + idx * 0x4e0)) {
           H = p;
           ((Setter_s00ef_d020*)g->setter30)->F68d70((char*)q + 4, *(char**)((char*)q + 0x28) + idx * 0x34 + 0x1c);
         } else if (r->F253e0()) {

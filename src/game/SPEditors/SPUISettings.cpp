@@ -34,9 +34,10 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+wchar_t const* FindLastOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x005728f0
 int GetRecorderState();  // 0x00435e90
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
@@ -1148,7 +1149,6 @@ struct WString {
   void RangeInitialize(const wchar_t* pBegin);            // 0x00579a90
   void erase(uint32_t position, uint32_t n);              // 0x004228e0
 };
-const wchar_t* FindEnd(const wchar_t* a, const wchar_t* b, const wchar_t* c, const wchar_t* d);   // 0x005728f0
 namespace SP {
 class cString_s0060_1fd0 {
  public:
@@ -1229,7 +1229,7 @@ static __forceinline uint32_t RFind(WString& s, const wchar_t* lit) {
   uint32_t length = (uint32_t)(s.mpEnd - s.mpBegin);
   if (length) {
     const wchar_t* pSearchEnd = s.mpBegin + (length - 1) + 1;
-    const wchar_t* r = FindEnd(pSearchEnd, s.mpBegin, lit, pEnd);
+    const wchar_t* r = FindLastOf(pSearchEnd, s.mpBegin, lit, pEnd);
     if (r != s.mpBegin) return (uint32_t)(r - s.mpBegin) - 1;
   }
   return (uint32_t)-1;

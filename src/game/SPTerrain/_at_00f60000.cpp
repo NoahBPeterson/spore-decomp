@@ -16,6 +16,7 @@ extern const uint8_t g_swizzle[16];                    // 0x01491464
 #include <new>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+double RandomRange(float, float);  // 0x007d45d0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s00f63a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -242,7 +243,6 @@ struct TerrainFace {
 // ---- items of slice s00f66f80 end
 
 // ---- items of slice s00f6c940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" double FUN_007d45d0(float lo, float hi);
 typedef unsigned char u8;
 typedef unsigned int  u32;
 struct Vector3 {
@@ -662,7 +662,7 @@ void DecalProjector::BuildDecal(const Vector3* pos, const Quaternion* orient, fl
     Vector3 axisU = DAT_015b0df8;
     Vector3 axisV = DAT_015b0e04;
     if (decal->noRandomSpin == 0 && spinRange != 0.0f) {
-        float half = FUN_007d45d0(0.0f, spinRange) * 0.017453292f * 0.5f;
+        float half = RandomRange(0.0f, spinRange) * 0.017453292f * 0.5f;
         float s = sinf(half);
         Quaternion spin;
         spin.x = s * DAT_015b0e10.x;

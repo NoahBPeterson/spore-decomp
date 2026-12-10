@@ -5,6 +5,7 @@
 #include <string.h>
 struct Quad16;
 Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*);  // 0x00705250
+struct Quad16;
 
 // Retail callees with no canonical header yet (addresses in the comments).
 extern "C" __declspec(dllimport) double __cdecl strtod(const char*, char**);

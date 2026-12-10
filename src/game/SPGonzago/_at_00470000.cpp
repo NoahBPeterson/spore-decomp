@@ -10,6 +10,7 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 #include <stdarg.h>
 #include <math.h>
 #include <new>
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 #pragma intrinsic(strlen)
 
 // ---- items of slice s00472b80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -283,7 +284,6 @@ typedef unsigned int uint;
 typedef unsigned char uchar;
 struct DefaultRefCounted { void Release(); };
 void operator_delete_alloc(void* p, void* a, void* alloc, uint n);
-void* Alloc(void* alloc, uint bytes, uint align, uint flags);   // @ 0x0042dee0 (thiscall on allocator)
 struct RefVec {
     DefaultRefCounted** mpBegin;
     DefaultRefCounted** mpEnd;
@@ -504,7 +504,7 @@ VecD8::~VecD8()
 void FixedVecInt::reserve(uint n)
 {
     if ((uint)(mpCapacity - mpBegin) < n) {
-        int* pNew = n ? (int*)Alloc(mAllocator, n << 2, 2, 0) : 0;
+        int* pNew = n ? (int*)EASTL_Allocate(mAllocator, n << 2, 2, 0) : 0;
         CopyInts(mpBegin, mpEnd, pNew);
         if (mpBegin && mpBegin != mpFixedBuffer)
             operator_delete_alloc(mpBegin, pNew, this, (uint)(mpCapacity - mpBegin));
@@ -540,7 +540,7 @@ int Vec32::size() const
 void Vec32::reserve(uint n)
 {
     if ((uint)((mpCapacity - mpBegin) >> 5) < n) {
-        char* pNew = n ? (char*)Alloc(mAllocator, n << 5, 4, 0) : 0;
+        char* pNew = n ? (char*)EASTL_Allocate(mAllocator, n << 5, 4, 0) : 0;
         Move32(mpBegin, mpEnd, pNew);
         if (mpBegin && *(int*)(mpBegin - 4) != 0)
             operator_delete_alloc(mpBegin, pNew, this, (uint)((mpCapacity - mpBegin) >> 5));
@@ -625,7 +625,7 @@ void Vec8::push_backA(uint* v)
 void VecBits::reserve(uint n)
 {
     if ((uint)((mpCapacity - mpBegin) >> 3) < n) {
-        void* pNew = n ? Alloc(mAllocator, n << 3, 8, 0) : 0;
+        void* pNew = n ? EASTL_Allocate(mAllocator, n << 3, 8, 0) : 0;
         DoInsertValue(pNew, mpBegin, (int)(mpEnd - mpBegin));
         if (mpBegin && *(int*)(mpBegin - 4) != 0)
             operator delete[](mpBegin); // 0x00f47380

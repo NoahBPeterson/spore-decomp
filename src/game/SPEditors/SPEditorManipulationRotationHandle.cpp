@@ -18,6 +18,9 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
+bool AdjacentDir(int, int, unsigned char);  // 0x004a7ea0
+namespace SP { float DifferenceBetweenAnglesRad(float, float); }  // 0x00699730
+float Stub_005b4f20(float);  // 0x005b4f20
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 using rw::math::vpu::Quaternion;
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
@@ -370,9 +373,7 @@ Matrix3 OrientationFromDirection(const Vector3& dir, const Vector3& up); // 0x00
 Matrix3 Transpose(const Matrix3& m);                                     // 0x0041ded0
 Matrix3 MatMul(const Matrix3& a, const Matrix3& b);                      // 0x0041de20
 float   WrapAngleToPi(float a);                                          // 0x0059c030
-float   AngleDelta(float target, float current);                         // 0x00699730
 float   ApproachAngle(float current, float target, float step);          // 0x0069b840
-float   SnapRollAngle(float a);                                          // 0x005b4f20
 bool    IntersectRayPlane(const Vector3* origin, const Vector3* dir, const Plane* plane, float* t);  // 0x0044e640
 bool    IntersectRaySphere(const Vector3* origin, const Vector3* dir, const Vector3* center,
                            float radius, float* t);                      // 0x005a9c40
@@ -535,7 +536,6 @@ namespace SP {
 void UpdatePile(cSPEditorBlock_s005b_5a30* block, PileList* pile, int a, int b, int c, int d, int e, int f);   // 0x004a6d20
 }
 namespace SP {
-bool CanPlaceSymmetric(int pinned, int sign, bool hasSymmetric);       // 0x004a7ea0
 }
 namespace SP {
 class cSPEditorManipulationRotationHandle {
@@ -1075,7 +1075,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
 
         float oldRoll = mActualRoll;
         mTargetRoll = mTargetRoll * 0.017453292f;
-        float delta = AngleDelta(mTargetRoll, oldRoll);
+        float delta = SP::DifferenceBetweenAnglesRad(mTargetRoll, oldRoll);
         float newRoll = ApproachAngle(mActualRoll, mTargetRoll, delta * speed * dt);
         mActualRoll = newRoll;
         if (oldRoll != newRoll) {
@@ -1142,7 +1142,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         newOrientation = xf.mRotation;
 
         Vector3 side = Cross(delta, up);
-        float volume = fabsf(SnapRollAngle(SignedAngle(&delta, &up, &side)) / kPi);
+        float volume = fabsf(Stub_005b4f20(SignedAngle(&delta, &up, &side)) / kPi);
         eastl::string sound(mBlock->mRotateSoundString);
         if (!(sound == "")) {
             SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, sound.c_str());
@@ -1183,7 +1183,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
     mBlock->SetSymmetrySign(sign);
     if (!symmetryOk)
         return;
-    if (!CanPlaceSymmetric(pinned, sign, mBlock->HasSymmetricBlock(0)))
+    if (!AdjacentDir(pinned, sign, mBlock->HasSymmetricBlock(0)))
         return;
 
     if (sign == 0)

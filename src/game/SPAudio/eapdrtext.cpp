@@ -6,7 +6,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
+namespace EA { namespace Audio { namespace Eapd { int glist_isselected(::EA::Audio::Eapd::t_glist*, ::EA::Audio::Eapd::t_gobj*); } } }  // 0x00a4c710
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
+namespace EA { namespace Audio { namespace Eapd { void binbuf_gettext(::EA::Audio::Eapd::t_binbuf*, char**, int*); } } }  // 0x00a47080
 
 // ---- items of slice s00a4e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -173,7 +178,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      binbuf_gettext(t_binbuf* b, void* a, void* c);               // 0xa47080
 }
 }
 }
@@ -194,7 +198,6 @@ void      SetSerializer(const char* fmt, ...);                         // 0xc2e4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-int*      glist_isselected(t_glist* x, t_gobj* y);                      // 0xa4c710
 }
 }
 }
@@ -380,7 +383,7 @@ t_rtext* rtext_new(t_glist* x, t_text* ob)
     rt->rt_active = 0;
     rt->rt_selectto = 0;
     rt->rt_selectfrom = 0;
-    binbuf_gettext(ob->te_binbuf, pbuf, &rt->rt_bufsize);
+    EA::Audio::Eapd::binbuf_gettext(ob->te_binbuf, pbuf, &rt->rt_bufsize);
     x->gl_editor->e_rtextlist = rt;
     sprintf(rt->rt_tag, ".x%lx.t%lx", (unsigned)(size_t)glist_getcanvas(rt->rt_glist),
             (unsigned)(size_t)rt);
@@ -530,7 +533,7 @@ static void rtext_senditup(t_rtext* x, int action, int* widthp, int* heightp, in
     newheight = fontheight * nlines + 4;
 
     if (action == 1) {
-        const char* color = glist_isselected(x->rt_glist, (t_gobj*)x->rt_glist) ? "blue" : "black";
+        const char* color = EA::Audio::Eapd::glist_isselected(x->rt_glist, (t_gobj*)x->rt_glist) ? "blue" : "black";
         int fontid = sys_fontweight(font, color);
         SetSerializer("pdtk_text_new .x%lx.c %s %f %f {%.*s} %d %s\n",
                       canvas, x->rt_tag,
@@ -573,7 +576,7 @@ void rtext_retext(t_rtext* x)
     int len;
 
     EA::Audio::Eapd::freebytes(x->rt_buf, x->rt_bufsize);
-    binbuf_gettext(ob->te_binbuf, &x->rt_buf, &x->rt_bufsize);
+    EA::Audio::Eapd::binbuf_gettext(ob->te_binbuf, &x->rt_buf, &x->rt_bufsize);
     if ((short)ob->te_width >= 1 && (ob->te_type & 3) == 3 &&
         x->rt_bufsize > (short)ob->te_width) {
         len = x->rt_bufsize;

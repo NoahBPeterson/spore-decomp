@@ -126,9 +126,10 @@ public:
 #include "sse_helpers.h"
 using SP::cSPTimer;
 #include "EA/COM/IRefCount.h"
-void* FUN_01021370();  // 0x01021370
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+void* FUN_01021370();  // 0x01021370
+namespace SP { class cRelationshipManager; }
 using EA::COM::IRefCount;
 extern float g_k1000;                 // 0x013ec5b4 1000.0f
 extern void* g_vtbl_013eb384;         // 0x013eb384 ??_7cListenerBase@@6B@

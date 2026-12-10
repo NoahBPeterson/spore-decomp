@@ -32,6 +32,7 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+namespace EA { namespace Trace { int DisplayTraceDialog(char const*, char const*); } }  // 0x00925100
 void* AppendSprintf(void*, char const*, ...);  // 0x00923dc0
 
 using EA::Allocator::ICoreAllocator;
@@ -88,7 +89,6 @@ void* GetTracer();               // 0x009250f0
 void* GetTraceHelperTable();     // 0x009250e0
 void* GetServer();
 void  UpdateLogFilters();
-void  EA_DisplayTraceDialog(const char* title, const char* msg);            // 0x925100
 void  ServerRefreshAsserts(void* self);  // 0x697bb0
 
 extern char g_vtbl_LogFilterGroupLevels[];  // 0x0143dd9c
@@ -723,7 +723,7 @@ void EA::Trace::LogReporterOps::ShowAlert(const EA::Trace::LogRecord* rec)
     const char* name = rec->GetLevelName();
     if (name == 0)
         name = "Alert";
-    EA_DisplayTraceDialog(name, fmt);
+    EA::Trace::DisplayTraceDialog(name, fmt);
 }
 
 // @ 0x00923aa0

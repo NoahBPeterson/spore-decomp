@@ -4,10 +4,14 @@
 #include "game/types.h"
 #include <string.h>
 struct GlyphClass;
-void Delete_GlyphClass(GlyphClass*);  // 0x008b0280
-struct GlyphClass;
 void glyph_CloseContour(GlyphClass*);  // 0x008afde0
+struct GlyphClass;
+void glyph_AddPoint(GlyphClass*, int, int, unsigned char);  // 0x008b0320
+struct GlyphClass;
+void Delete_GlyphClass(GlyphClass*);  // 0x008b0280
 int util_FixMul(int, int);  // 0x008d1590
+struct GlyphClass;
+struct GlyphClass;
 
 typedef uint8_t  uint8;
 typedef int8_t   int8;
@@ -389,7 +393,6 @@ extern "C" void   tsi_Error(tsiMemObject* mem, int32 code);                     
 extern "C" void   PrimeT2KInputStream(InputStream* in);                                  // 0x008cc0b0
 extern "C" void   Seek_InputStream(InputStream* in, int pos);                            // 0x008cc580
 extern "C" void   PeekInt16(InputStream* in, void* dst, int n);                          // 0x008cc220
-extern "C" void   glyph_AddPoint(GlyphClass* g, int x, int y, int onCurve);              // 0x008b0320
 static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d); // 0x008b1db0
 // @ 0x008b1db0 (retail: this in esi, a in eax, b in ecx, c / d on the stack)
 static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d)

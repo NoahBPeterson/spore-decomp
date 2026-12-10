@@ -16,6 +16,7 @@ extern "C" EA::ResourceMan::Key g_1529058;  // 0x01529058
 #include "SP/cVarListSerializer.h"
 #include <wchar.h>
 #include "SP/cSPEditorModelValidity.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
@@ -184,7 +185,6 @@ int  __cdecl Sprintf16T(wchar_t* dst, const wchar_t* fmt, ...);               //
 void __cdecl GetDataPathT(unsigned id, TWStr* out, int flag);                 // 0x00688830
 TWStr* __cdecl ConvertToString16T(TWStr* out, const char* s, int n);          // 0x0093c5a0
 TCStr* __cdecl ConvertToString8T(TCStr* out, const TWStr* s);                 // 0x0093c570
-unsigned __cdecl FNV1_String8T(const char* s, unsigned basis, int flag);      // 0x00932e80
 inline void AssignLit(TWStr& s, const wchar_t* lit) { const wchar_t* p = lit; while (*p) ++p; s.assign(lit, lit + (p - lit)); }
 struct Detokenizer_s0067_4640 {
     char    pad0[0x60];
@@ -738,7 +738,7 @@ bool Detokenizer_s0067_4640::TranslateToken(const wchar_t* token, TWStr& out)
             }
             tmp.Destroy();
             TVar* v = vars.mpEnd - 1;
-            v->id = FNV1_String8T(list.mpBegin[idx], 0x811c9dc5, 1);
+            v->id = EA::Hash::FNV1_String8(list.mpBegin[idx], 0x811c9dc5, 1);
             int count;
             const char** vals = args.OptionArguments(list.mpBegin[idx], &count, 0, 0x7fffffff);
             for (int j = 0; j < count; ++j) {

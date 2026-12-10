@@ -10,6 +10,11 @@
 #include "EA/Allocator/StackAllocator.h"
 #include "eastl/string.h"
 #include "rw/graphics/ActiveState.h"
+int FUN_00777a10();  // 0x00777a10
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(::EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 void FUN_006fd730(int, int, int);  // 0x006fd730
 void ResetVertexShaderCache();  // 0x006fefa0
 void ReleaseVertexShaders();  // 0x006fefe0
@@ -51,17 +56,15 @@ namespace EA {
 namespace IO {
 bool __cdecl WriteUint32(IStream* s, const uint32_t* v, uint32_t count, int endian);  // 0x0093aa70
 bool __cdecl WriteUint16(IStream* s, const uint16_t* v, uint32_t count, int endian);  // 0x0093a9d0
-bool __cdecl WriteBool8(IStream* s, const bool* v, uint32_t count);                   // 0x0093a9a0
 bool __cdecl WriteCString(IStream* s, const char* p, int count, int endian);          // 0x0093adb0
 bool __cdecl ReadInt32(IStream* s, void* p, int n, int endian);                       // 0x0093a780
-bool __cdecl ReadUInt16(IStream* s, void* p, int n, int endian);                      // 0x0093a700
 bool __cdecl ReadBytes(IStream* s, void* p, unsigned n);                              // 0x0093a6c0
 }
 }
 
 inline bool WriteU32(EA::IO::IStream* s, uint32_t v) { return EA::IO::WriteUint32(s, &v, 1, 0); }
 inline bool WriteU16(EA::IO::IStream* s, uint16_t v) { return EA::IO::WriteUint16(s, &v, 1, 0); }
-inline bool WriteB8(EA::IO::IStream* s, uint8_t v) { return EA::IO::WriteBool8(s, (const bool*)&v, 1); }
+inline bool WriteB8(EA::IO::IStream* s, uint8_t v) { return EA::IO::StreamWrite(s, (const bool*)&v, 1); }
 inline bool WriteStr(EA::IO::IStream* s, const char* p, int n) { return EA::IO::WriteCString(s, p, n, 0); }
 
 // ---- Shader & fragment data structures ----
@@ -395,7 +398,6 @@ extern "C" {
   void __cdecl ResetVSAttributeState();                                              // 0x011f7850
   void __cdecl ResetPSState();                                                       // 0x011f6920
   void* __cdecl GetShaderDataManager();                                              // 0x0067dd60
-  int __cdecl GetShaderCount();                                                      // 0x00777a10
   void __cdecl FragDeclVectorInit(void* vec, unsigned n, const void* alloc);         // 0x006fa730
 }
 
@@ -1071,7 +1073,7 @@ cPixelFragmentInfo& cPixelFragmentInfo::operator=(const cPixelFragmentInfo& o)
 }
 
 inline bool WriteBytesStream(EA::IO::IStream* s, const void* p, unsigned n) {
-  return EA::IO::WriteBool8(s, (const bool*)p, n);
+  return EA::IO::StreamWrite(s, (const bool*)p, n);
 }
 
 // @ 0x006fbf70
@@ -1143,10 +1145,10 @@ void ReadShaderCache(EA::IO::IStream* s)
     EA::IO::ReadInt32(s, &e->mCount, 1, 0);
     FragDecl* decls = (FragDecl*)g_stackAlloc.Alloc((unsigned)e->mCount * sizeof(FragDecl));
     for (int j = 0; j < e->mCount; j++) {
-      EA::IO::ReadUInt16(s, &decls[j].mDataID, 1, 0);
-      EA::IO::ReadUInt16(s, &decls[j].mSourceID, 1, 0);
-      EA::IO::ReadUInt16(s, &decls[j].mNumConst, 1, 0);
-      EA::IO::ReadUInt16(s, &decls[j].mOffset, 1, 0);
+      EA::IO::ReadUint16(s, &decls[j].mDataID, 1, 0);
+      EA::IO::ReadUint16(s, &decls[j].mSourceID, 1, 0);
+      EA::IO::ReadUint16(s, &decls[j].mNumConst, 1, 0);
+      EA::IO::ReadUint16(s, &decls[j].mOffset, 1, 0);
       EA::IO::ReadInt32(s, &decls[j].mFlags, 1, 0);
       e->mpFrag[j] = &decls[j];
     }
@@ -1237,10 +1239,10 @@ void ReadFragmentTable(EA::IO::IStream* io)
         uint32_t ln = 0;
         if (EA::IO::ReadInt32(io, &ln, 1, 0) != 0)
           ReadIntoStringField(io, elem->mDecl, ln);
-        EA::IO::ReadUInt16(io, &elem->mDataID, 1, 0);
-        EA::IO::ReadUInt16(io, &elem->mSourceID, 1, 0);
-        EA::IO::ReadUInt16(io, &elem->mNumConst, 1, 0);
-        EA::IO::ReadUInt16(io, &elem->mOffset, 1, 0);
+        EA::IO::ReadUint16(io, &elem->mDataID, 1, 0);
+        EA::IO::ReadUint16(io, &elem->mSourceID, 1, 0);
+        EA::IO::ReadUint16(io, &elem->mNumConst, 1, 0);
+        EA::IO::ReadUint16(io, &elem->mOffset, 1, 0);
         EA::IO::ReadInt32(io, &elem->mFlags, 1, 0);
       }
     }
@@ -1358,7 +1360,7 @@ int FilterFragmentRegions(int count, void* records, char* out)
       break;
     case 0xb:
       if (g_shaderEnabled != 0) {
-        int sc = GetShaderCount();
+        int sc = FUN_00777a10();
         if (sc > 0) {
           matched = true;
           add = (char)(sc - 1);

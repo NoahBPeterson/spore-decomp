@@ -51,9 +51,11 @@ extern void* kVtbl13fc52c[];
 #include "SP/Pollen/cUserMatchTransaction.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
-void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+int Sprintf8(char*, char const*, ...);  // 0x00938470
 bool SetCachingType(int, void*);  // 0x006ac040
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(wcscmp)
@@ -1375,7 +1377,6 @@ struct HeaderMap {
 }
 namespace SP {
 namespace Pollen {
-int Sprintf8(char* dst, const char* fmt, ...);  // 0x00938470
 }
 }
 namespace SP {
@@ -3199,7 +3200,6 @@ namespace Pollen {
 }
 namespace SP {
 namespace Pollen {
-unsigned FNV1_String16(const wchar_t* s, unsigned seed, int flag);     // 0x932f30 cdecl
 }
 }
 namespace SP {
@@ -5460,7 +5460,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
             vv.mpFixed = vv.buf; vv.mpFixedEnd = vv.buf + sizeof(vv.buf); vv.mpCapacity = vv.buf + sizeof(vv.buf);
             char* ap = (char*)PI(entry, 0x78);
             while (ap != (char*)PI(entry, 0x7c)) {
-              unsigned h = FNV1_String16(*(const wchar_t**)ap, 0x811c9dc5, 1);
+              unsigned h = EA::Hash::FNV1_String16(*(const wchar_t**)ap, 0x811c9dc5, 1);
               Variant* v = (Variant*)vv.Index(&h);
               *v = *(Variant*)(ap + 0x20);
               ap += 0x34;

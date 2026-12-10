@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { void pd_vmess(::EA::Audio::Eapd::t_class**, ::EA::Audio::Eapd::t_symbol, char const*, ...); } } }  // 0x00a487f0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a49670 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -306,7 +309,6 @@ void  pd_typedmess(void* x, t_symbol s, int argc, t_atom* argv); // 0xa48100
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  pd_vmess(void* x, t_symbol s, const char* fmt, ...);       // 0xa487f0
 }
 }
 }
@@ -414,7 +416,7 @@ namespace Eapd {
 void inlet_symbol(t_inlet* x, t_symbol s)
 {
     if (x->i_symfrom == gSymbolSymbol)
-        pd_vmess(x->i_dest, x->u.i_symto, "s", s);
+        EA::Audio::Eapd::pd_vmess(x->i_dest, x->u.i_symto, "s", s);
     else if (x->i_symfrom == gEmptySymbol)
         pd_symbol(x->i_dest, s);
 }
@@ -453,7 +455,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void inlet_bang(t_inlet* x)
 {
     if (x->i_symfrom == gBangSymbol)
-        pd_vmess(x->i_dest, x->u.i_symto, "");
+        EA::Audio::Eapd::pd_vmess(x->i_dest, x->u.i_symto, "");
     else if (x->i_symfrom == gEmptySymbol)
         pd_bang(x->i_dest);
 }
@@ -464,7 +466,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void inlet_float(t_inlet* x, float f)
 {
     if (x->i_symfrom == gFloatSymbol)
-        pd_vmess(x->i_dest, x->u.i_symto, "f", (double)f);
+        EA::Audio::Eapd::pd_vmess(x->i_dest, x->u.i_symto, "f", (double)f);
     else if (x->i_symfrom == gEmptySymbol)
         outlet_float(x->i_dest, f);
 }

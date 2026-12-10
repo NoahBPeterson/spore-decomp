@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00d40000.obj.
 
 #include "game/types.h"
+void F_d1fe00(unsigned int);  // 0x00d1fe00
 void* FUN_00d1e610();  // 0x00d1e610
 
 // Local stand-ins for classes that have no canonical header yet. Each one names the retail address it describes.
@@ -11,7 +12,6 @@ void operator delete(void* p);                                              // 0
 void* operator new(uint32_t size, const char* name, int, int, int, int);   // 0x00f473a0
 int GetCurrentGameMode();                                                   // 0x00b5b800
 void UseAbility(void* user, int index);                                     // 0x00d1e930
-void ActivateAbilityTarget(int index);                                      // 0x00d1fe00
 
 // Game modes compared in InitButtonTable and SelectAbility.
 enum
@@ -150,5 +150,5 @@ void SelectAbility(int index)
         return;
     }
     if (GetCurrentGameMode() == kGameModeTribeStage)
-        ActivateAbilityTarget(index - count);
+        F_d1fe00(index - count);
 }

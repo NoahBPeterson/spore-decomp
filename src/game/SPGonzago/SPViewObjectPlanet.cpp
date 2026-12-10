@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include <math.h>
 #include "rw/math/fpu/VectorTemplates.h"
+float FUN_01034630(int, float, char);  // 0x01034630
+bool c8b920(void*, int);  // 0x00c8b920
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00e972b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -394,10 +396,8 @@ virtual void v9();
     cModelInstance* GetSecondaryModel();                                          // 0x00c71460 (name guessed)
 };
 int   __cdecl GetCreatureMode(cCreature_s00e9_7bf0* c);                          // 0x01034680 (name guessed)
-float __cdecl GetCreatureDrawScale(int mode, float dist, bool flag);  // 0x01034630 (name guessed)
 void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
 void  __cdecl SetModelBasis(cTransform* t, const Matrix33* m);        // 0x0073a850 (name guessed)
-bool  __cdecl IsPlayerCreature(cOwner* owner, int empireID);          // 0x00c8b920 (name guessed)
 void  __cdecl Vector3_Normalize(Vector3* out, const Vector3* in);     // 0x00436ce0
 void  __cdecl EraseEffects(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest);   // 0x0042f530 (name guessed)
 int   __cdecl GetUniverseContext_s00e9_7bf0();                                   // 0x01021080
@@ -784,7 +784,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     delta.y = camPos.y - cp->y;
     delta.z = camPos.z - cp->z;
     int mode = GetCreatureMode(mpCreature);
-    float distScale = GetCreatureDrawScale(mode, sqrtf((delta.x * delta.x + delta.z * delta.z) + delta.y * delta.y),
+    float distScale = FUN_01034630(mode, sqrtf((delta.x * delta.x + delta.z * delta.z) + delta.y * delta.y),
                                            GetUniverseContext_s00e9_7bf0() == 0);
     const Vector3* pos = mpCreature->GetPosition();
     Matrix33 quatMatrix;
@@ -870,7 +870,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     if (modelB && ((modelB->mFlags >> 15) & 1))
         SetModelTransform(modelB, pos, rot, scale);
 
-    if (IsPlayerCreature(mpCreature->mpOwner, GetPlayerEmpireID()) && GetUniverseContext_s00e9_7bf0() == 1)
+    if (c8b920(mpCreature->mpOwner, GetPlayerEmpireID()) && GetUniverseContext_s00e9_7bf0() == 1)
     {
         bool have = mSelectedEffect.mp != 0;
         if (!have)

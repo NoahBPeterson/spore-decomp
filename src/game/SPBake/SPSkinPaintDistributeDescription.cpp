@@ -34,9 +34,11 @@ class RefCountTemplate<int> {
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/Swarm/cDescription.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBool8(::EA::IO::IStream*, bool*); } }  // 0x0093ac80
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
-void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;
@@ -76,7 +78,6 @@ void operator delete(void* p);                                           // 0x00
 bool ReadInt32(IStream* s, int32_t* p, uint32_t count, int endian);             // 0x0093a780
 bool ReadUint32(IStream* s, uint32_t* p, uint32_t count, int endian);           // 0x0093a780
 bool ReadFloat32(IStream* s, float* p, uint32_t count, int endian);             // 0x0093a780
-bool ReadBool8(IStream* s, bool* p);                                            // 0x0093ac80
 bool WriteUint32(IStream* s, const uint32_t* p, uint32_t count, int endian);    // 0x0093aa70
 bool WriteFloat32Array(IStream* s, const float* p, uint32_t count, int endian); // 0x0093aa70
 
@@ -665,10 +666,10 @@ void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistrib
     ReadFloat32(stream, &d->mBackCutoff, 1, 0);
     ReadFloat32(stream, &d->mBellyCutoff, 1, 0);
     stream->Read(&d->mSpineRange.x, 8);
-    ReadBool8(stream, &d->mInvertRegions);
-    ReadBool8(stream, &d->mCenterOnly);
-    ReadBool8(stream, &d->mExtraCover);
-    ReadBool8(stream, &d->mNonRandom);
+    EA::IO::ReadBool8(stream, &d->mInvertRegions);
+    EA::IO::ReadBool8(stream, &d->mCenterOnly);
+    EA::IO::ReadBool8(stream, &d->mExtraCover);
+    EA::IO::ReadBool8(stream, &d->mNonRandom);
     if (version < 2) {
         d->mParticleSelect.erase(d->mParticleSelect.mpBegin, d->mParticleSelect.mpEnd);
         d->mParticleSelectIndependent = false;
@@ -681,7 +682,7 @@ void ReadDistributeDescription(IStream* stream, int version, cSPSkinPaintDistrib
             ReadInt32(stream, &p->first, 1, 0);
             ReadFloat32(stream, &p->second, 1, 0);
         }
-        ReadBool8(stream, &d->mParticleSelectIndependent);
+        EA::IO::ReadBool8(stream, &d->mParticleSelectIndependent);
     }
 }
 

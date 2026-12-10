@@ -15,13 +15,17 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
+struct RCObjN;
+RCObjN* SetGlobalProvider(RCObjN*);  // 0x008fe930
 void InitSkinPaintCommands();  // 0x00525ce0
 struct Drawable;
 void SetGlobalAppearance(Drawable*);  // 0x00621c80
 namespace SP { class cSPUIAssetBrowser; }
-namespace SP { ::SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
 namespace SP { class cSPUIAssetBrowser; }
-namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 void* FUN_0092ac90(void*);  // 0x0092ac90
 
 // ---- items of slice s005d53e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -403,7 +407,6 @@ cEditorBakeQueue* EditorBakeQueue();    // 0x00621C70
 namespace SP {
 }
 namespace SP {
-void SetResourceProvider(void*);        // 0x008FE930
 }
 namespace SP {
 }
@@ -1118,7 +1121,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
     }
     if (EA::XHTML::Resource::IResourceProvider* pProvider = EA::XHTML::Resource::GetResourceProvider()) {
         pProvider->Shutdown();
-        SP::SetResourceProvider(0);
+        SetGlobalProvider(0);
     }
     FUN_0092ac90(0);
     hkBaseSystem_quit();

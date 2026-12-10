@@ -12,6 +12,8 @@
 #include "SP/cSPPlayModeAnimPanelInfo.h"
 #include "SP/cSPPlayModeBGMgr.h"
 #include "Spui/SPUIHelpers.h"
+struct UIWindowInterface;
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);  // 0x008068d0
 using SP::cString;
 
 // unnamed retail callees and globals (address in the comment)
@@ -242,7 +244,6 @@ bool GetPropertyAsKeyInstance(IPropertyList* l, uint32_t id, uint32_t* out);   /
 bool GetPropertyAsText(IPropertyList* l, uint32_t id, cString* out);           // 0x006a1360
 bool GetPropertyAsKeys(IPropertyList* l, uint32_t id, ResourceKey** keys, int* count);  // 0x006a0ae0
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // EA allocator
-void FUN_008068d0(UIWindowInterface* w, RefObj* image, int index);
 void FUN_00806aa0(UIWindowInterface* w, RefObj* image, int v);
 void FUN_00806b20(UIWindowInterface* w, const void* data, int n);
 void FUN_00807840(uint32_t type, uint32_t group, uint32_t instance, RefObj** out, int a, int b, int c);
@@ -398,7 +399,7 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
       UIWindowInterface* w = mUI->FindPlayModeUIWindow(kAnimPanelIconMap[panelIdx]);
       if (image != 0) { RefObj* o = image; image = 0; o->AddRef(); }
       FUN_00807840(0x2f7d0004, 0x100d977c, panel->mIconID, &image, 0, -1, -1);
-      FUN_008068d0(w, image, 0);
+      SetWindowDrawableImage(w, image, 0);
       if (image != 0) image->AddRef();
     }
     panel = *(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off);
@@ -407,7 +408,7 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
       UIWindowInterface* w = mUI->FindPlayModeUIWindow(kAnimPanelIconShadowMap[cur]);
       if (image != 0) { RefObj* o = image; image = 0; o->AddRef(); }
       FUN_00807840(0x2f7d0004, 0x100d977c, panel->mIconShadowID, &image, 0, -1, -1);
-      FUN_008068d0(w, image, 0);
+      SetWindowDrawableImage(w, image, 0);
       if (image != 0) image->AddRef();
     }
     panel = *(cSPPlayModeAnimPanelInfo**)((char*)mAnimPanelInfo.mpBegin + off);
@@ -425,7 +426,7 @@ void cSPPlayModeAnimation_s0062_e7e0::UpdateButtonImages()
         for (int k = 0; k < 4; k++, img++) {
           RefObj* image = 0;
           FUN_00807840(0x2f7d0004, 0x100d977c, *img, &image, 0, -1, -1);
-          FUN_008068d0(w, image, k);
+          SetWindowDrawableImage(w, image, k);
           if (image != 0) image->AddRef();
         }
         RefObj* icon = 0;

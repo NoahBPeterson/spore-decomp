@@ -25,7 +25,6 @@ struct ThisCall {
     void  FUN_00bd9ea0(int a, int b, int c);       // 0xbd9ea0
     void* FUN_00bd9480(void* out);                 // 0xbd9480
     void  FUN_00af9cf0(void* center, float radius, void* facing, float altitude); // 0xaf9cf0 SetAtCenter
-    void  FUN_00afdfe0(float radius);              // 0xafdfe0 EmitRing
     void  FUN_00bc3170();                          // 0xbc3170
     void* FUN_00bc97f0(unsigned a, unsigned b, float c, unsigned d); // 0xbc97f0
     int   FUN_008e7f80();                          // 0x8e7f80
@@ -112,6 +111,10 @@ using SP::cSPTimer;
 using EA::Stopwatch;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
+void __fastcall FUN_00afdfe0(void*, float);  // 0x00afdfe0
+void* FUN_00d598d0(void*, void*, void*);  // 0x00d598d0
+void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
@@ -1137,7 +1140,6 @@ public:
 };
 void __cdecl MoveBackwardSlots(CitySlot* pPos, CitySlot* pFirst, CitySlot* pLast);  // 0x00d5bf50
 CitySlot* __cdecl UninitializedCopySlots(CitySlot* pFirst, CitySlot* pLast, CitySlot* pOut);    // 0x00d59890
-void __cdecl DestroyRangeSlots(CitySlot* pFirst, CitySlot* pLast, CitySlot* pOut);              // 0x00d598d0
 class SlotVector {
 public:
     void Insert(CitySlot* pPos, const CitySlot* pValue);    // 0x00d5e5c0
@@ -4209,7 +4211,6 @@ void  __cdecl FUN_00d592e0(int* first, void* comp, int len, int hole, IntrusiveP
 void  __cdecl FUN_00d59820(int* first, int* last, Vec3 origin);        // 0x00d59820 sort_heap
 void  __cdecl FUN_00edba80(void* first, void* last, void* dst);        // 0x00edba80 copy_backward (ret 0xc)
 void* __cdecl FUN_00d577b0(void* first, void* last, void* dst);        // 0x00d577b0 16-byte copy loop
-void* __cdecl FUN_004554f0(void* first, void* last, void* dst);        // 0x004554f0 8-byte copy loop
 struct Elem8;
 struct Elem16_s00d5_9b00;
 struct VecHeader {
@@ -4454,7 +4455,6 @@ struct Vec3SlotsTemp {                           // the grown copy DoInsertGrow 
     void* DoInsertGrow(unsigned n, const Vec3* value, void* alloc);     // 0x00d596a0
 };
 void  FillVec3Range(void* first, void* last, const Vec3* value);        // 0x00a177f0
-void  CopyVec12(void* dst, unsigned count, const void* src);            // 0x006a4100
 void  CopyVec3Range(void* dst, unsigned n, const Vec3* value);          // 0x00cca0e0
 // ---- items of slice s00d5b0c0 end
 
@@ -5360,7 +5360,6 @@ void* __cdecl FUN_00bd9e80(void* self, u32 idx);       // 0x00bd9e80 (thiscall; 
 void  __cdecl FUN_00bd9ea0(void* self, int a, int b, int c);  // 0x00bd9ea0 (thiscall)
 void* __cdecl FUN_00bd9480(void* self, void* out);     // 0x00bd9480 (thiscall)
 void  __cdecl FUN_00af9cf0(void* pos, float r, void* f, float alt); // 0x00af9cf0 SetAtCenter
-void  __cdecl FUN_00afdfe0(void* self, float r);       // 0x00afdfe0 EmitRing (thiscall)
 void  __cdecl FUN_00bc3170(void* p);                   // 0x00bc3170
 
 // @ 0x00d57b50
@@ -6499,10 +6498,10 @@ void* VecHeader::Insert8(Elem8* pos, const Elem8* pValue)
             pNew = (Elem8*)operator_new(n * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
         else
             pNew = 0;
-        Elem8* p = (Elem8*)FUN_004554f0(mpBegin, pos, pNew);
+        Elem8* p = (Elem8*)DoFreeNodes(mpBegin, pos, pNew);
         if (p)
             *p = *pValue;
-        p = (Elem8*)FUN_004554f0(pos, mpEnd, p + 1);
+        p = (Elem8*)DoFreeNodes(pos, mpEnd, p + 1);
         if (mpBegin != 0 && mpBegin != mpInline)
             operator delete[](mpBegin);
         mpBegin = pNew;
@@ -7981,13 +7980,13 @@ void SlotVector::Insert(CitySlot* pPos, const CitySlot* pValue)
 
     CitySlot* pPrevBegin = mpBegin;
     CitySlot* pGapEnd = UninitializedCopySlots(pPrevBegin, pPos, pNew);
-    DestroyRangeSlots(pPrevBegin, pPos, pNew);
+    FUN_00d598d0(pPrevBegin, pPos, pNew);
     if (pGapEnd != nullptr)
         pGapEnd->FUN_00d59630(pValue);
 
     CitySlot* pPrevEnd = mpEnd;
     CitySlot* pNewEnd = UninitializedCopySlots(pPos, pPrevEnd, pGapEnd + 1);
-    DestroyRangeSlots(pPos, pPrevEnd, pGapEnd + 1);
+    FUN_00d598d0(pPos, pPrevEnd, pGapEnd + 1);
 
     if (mpBegin != nullptr && *(int32_t*)((uint8_t*)mpBegin - 4) != 0)
         operator delete[](mpBegin);

@@ -55,8 +55,9 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
+char FUN_008476b0(void*, void*);  // 0x008476b0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 using SP::cPropertyManager;
 using SP::cPropertyList;
@@ -734,7 +735,6 @@ IResMgr* __cdecl GetResourceManager_Res();               // 0x0067dcd0
 ICheatMgr* __cdecl CheatManager();                       // 0x0067de20
 IParser* __cdecl CreateParser();                         // 0x008408d0
 IFileParser* __cdecl CreateFileParser();                 // 0x00840940
-void __cdecl ParseHashDefault(IParser* parser, Key* key); // 0x008476b0
 unsigned* __cdecl RBTreeIncrement(void* node);           // 0x00921580
 
 struct HashHolder {
@@ -2932,7 +2932,7 @@ bool cPropertyManager::Init()
         hashKey.mInstance = 0x658b0ab2;
         hashKey.mType = 0x24a0e52;
         hashKey.mGroup = 0;
-        ParseHashDefault(parser, &hashKey);
+        FUN_008476b0(parser, &hashKey);
     }
     mParsingAndTree[0] = 0;
 

@@ -94,11 +94,12 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 namespace SP { struct cMeshData; }
 namespace SP { int GetFormatIndex(::SP::cMeshData const*, int, int); }  // 0x0071e040
 namespace SP { class cPropertyList; }
-namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 
 namespace eastl {
 struct fixed_alloc_tag {

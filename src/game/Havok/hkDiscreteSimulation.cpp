@@ -13,6 +13,7 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+void NoOp();  // 0x00c2e4e0
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -227,7 +228,6 @@ public:
     char m_isFixedOrKeyframed;                 // +0x9a
 };
 void hkWorldOperationUtil_cleanupDirtyIslands(hkWorld_s0109_8e50* world);                       // 0x010a07c0
-void stepInputWakeUpContacts();                                                      // 0x00c2e4e0
 void hkBuildAndSolve(void* stepInfo, void* dynamicsStepInfo, const void* stepInput, void* island,
                      void* entities, int numEntities);                               // 0x010a5070
 void hkWorldCallbackUtil_fireIslandPostIntegrateCallback(hkWorld_s0109_8e50* world, void* island,
@@ -323,7 +323,7 @@ void hkDiscreteSimulation::stepIntegrate(hkWorld_s0109_8e50* world, const hkStep
     *(float*)((char*)world + 0x1a8) = frameDelta * gravityZ;
     *(float*)((char*)world + 0x1ac) = frameDelta * gravityW;
 
-    stepInputWakeUpContacts();                                // 0x00c2e4e0
+    NoOp();                                // 0x00c2e4e0
 
     hkWorldOperationUtil_cleanupDirtyIslands(world);
 

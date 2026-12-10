@@ -26,6 +26,7 @@
 #include <intrin.h>
 #include <new>
 #include <stdio.h>
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 
@@ -45,7 +46,6 @@ namespace SP {
 bool Vector3_NotEqual(const cSPVector3& a, const cSPVector3& b);  // 0x0041dd30
 bool Matrix3_NotEqual(const cSPMatrix3& a, const cSPMatrix3& b);  // 0x0041dd90
 bool CollectPartsRec(cSPEditorBlock* block, void* parts);         // 0x0048ccf0
-uint32_t HashModelType(uint32_t modelType);                       // 0x004bb860
 
 // Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mUniformScale (+0x1d8),
 // mSocketConnector (+0x33c), and mFlags (+0xdc8) shifted relative to SP/cSPEditorBlock.h.
@@ -785,7 +785,7 @@ void cSPEditorSkinManager::UpdatePaintedSkin()
     RetailSkinPart* completePart = AsRetailSkinPart(mCompleteSkin.mpObject);
     RetailPaintRequest* paintReq = AsRetailPaintRequest(mPaintRequest.mpObject);
 
-    uint32_t modelTypeHash = HashModelType(static_cast<uint32_t>(completePart->mResource->mModel.mModelType));
+    uint32_t modelTypeHash = FUN_004bb860(static_cast<uint32_t>(completePart->mResource->mModel.mModelType));
     uint8_t tag = 7;
     if (modelTypeHash == 0x438f6347)
         tag = 5;

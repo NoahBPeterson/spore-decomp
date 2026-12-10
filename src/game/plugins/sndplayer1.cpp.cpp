@@ -15,8 +15,8 @@
 #include <emmintrin.h>
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/TimerManager.h"
-void* FUN_0113abb0();  // 0x0113abb0
 namespace rw { namespace audio { namespace core { void* FUN_01138f70(); } } }  // 0x01138f70
+void* FUN_0113abb0();  // 0x0113abb0
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 

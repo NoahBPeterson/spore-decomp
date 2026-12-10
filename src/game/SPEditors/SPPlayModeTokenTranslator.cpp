@@ -15,8 +15,8 @@
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
-namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using SP::cStringTokenTranslator;
 
 // ---- items of slice s00634490 begin (TODO(rewrite): local stubs, replace by canonical classes)

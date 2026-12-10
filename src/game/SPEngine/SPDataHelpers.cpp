@@ -8,6 +8,10 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "SP/cDirectPropertyList.h"
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
+unsigned int FUN_006b8ca0(unsigned int);  // 0x006b8ca0
 using SP::cDirectPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
@@ -126,7 +130,6 @@ bool __cdecl GetPropertyAsUint32Array(cPropertyList*, uint32_t id, int* count, u
 uint32_t* __cdecl FindU32(uint32_t* first, uint32_t* last, const uint32_t& v);     // 0x005c1cc0
 uint32_t __cdecl SPIDFromName(const char*);                                        // 0x00571cf0
 void __cdecl FullPath(wchar_t* out, const wchar_t* in, int a, int b);              // 0x00930670
-uint32_t __cdecl DriveHash(uint32_t drive);                                        // 0x006b8ca0
 bool __cdecl RegGetU32(uint32_t root, const wchar_t* path, const wchar_t* name, uint32_t* out); // 0x006ab6c0
 bool __cdecl ISteamApps(uint32_t appId);                                           // 0x006b4f40
 int* __cdecl MessageServer();                                                      // 0x0067dcc0
@@ -234,7 +237,7 @@ bool ReadPropRecords(void* src, int dflt) {
                                         FullPath(buf, ((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src), 0, 4);
                                         uint32_t seed = 0x811c9dc5;
                                         if (buf[1] == 0x3a && (buf[2] == 0x5c || buf[2] == 0x2f))
-                                            seed = DriveHash(*(uint32_t*)buf);
+                                            seed = FUN_006b8ca0(*(uint32_t*)buf);
                                         uint32_t h = EA::Hash::FNV1_String16(S1.mpBegin, EA::Hash::FNV1_String16(S2.mpBegin, seed, 0), 0) ^ u32;
                                         uint32_t bid;
                                         if (RegGetU32(0x80000002, S1.mpBegin, L"BlessID", &bid))
@@ -325,11 +328,8 @@ extern "C" char __cdecl FUN_00685710(const wchar_t*, void*);       // 0x0685710
 extern "C" int  g_count;                    // 0x0152b348
 extern "C" char* g_array;                   // 0x015fea00
 extern "C" char* g_arrayEnd;                // 0x015fea04
-extern "C" void* GetDefaultAllocatorX();                           // 0x00925cb0
 extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" void  FUN_00685770(void*, const wchar_t*, int);         // 0x00685770
-extern "C" const wchar_t* GetDirFromID(uint32_t);                  // 0x006886b0
-extern "C" bool  Directory_Exists(const wchar_t*);                 // 0x009322b0
 extern "C" wchar_t g_emptyW[];   // 0x01667bac (shared 1-wchar empty buffer)
 typedef char (__cdecl *PkgFilter)(const wchar_t*, void*);
 extern "C" int  __cdecl RegisterPackages(void*, const void*, PkgFilter, void*, int); // 0x06872f0
@@ -371,7 +371,7 @@ struct DirDeque {
         mnPtrArraySize = 0;
         mItBegin.mpCurrent = mItBegin.mpBegin = mItBegin.mpEnd = mItBegin.mpCurrentArrayPtr = 0;
         mItEnd.mpCurrent = mItEnd.mpBegin = mItEnd.mpEnd = mItEnd.mpCurrentArrayPtr = 0;
-        mAlloc = GetDefaultAllocatorX();
+        mAlloc = EA::Trace::GetDefaultAllocatorX();
         mAllocCtx = 0;
         Init(0);
     }
@@ -783,10 +783,10 @@ extern "C" int SetupResources(const wchar_t* base, void* p2, void* p3, char flag
     }
 
     g_propList->GetDescription(0xce1c9372);
-    const wchar_t* dir = GetDirFromID(0xa0214f);
+    const wchar_t* dir = SP::GetDirFromID(0xa0214f);
     n += 100;
 
-    if (Directory_Exists(dir)) {
+    if (EA::IO::Directory::Exists(dir)) {
         DatabaseDirectoryFiles* ddf =
             (DatabaseDirectoryFiles*)ZoneObject_new(0x168, "App", 0, 0, 0, 0);
         if (ddf) ddf->Construct(dir, 0);

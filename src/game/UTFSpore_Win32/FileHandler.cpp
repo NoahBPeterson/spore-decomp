@@ -10,6 +10,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" int __cdecl strcmp(const char*, const char*);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned);
 #include <intrin.h>
+wchar_t* ComponentAt(wchar_t*, wchar_t*, int);  // 0x00920da0
 #pragma function(memcpy)
 #pragma intrinsic(strcmp)
 
@@ -63,7 +64,6 @@ struct WStr {
         }
     }
 };
-wchar_t* __cdecl PathComponentEnd(wchar_t* first, wchar_t* last, int n);    // 0x920da0
 struct FStr96 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -138,13 +138,13 @@ struct FileHandler {
 // @ 0x008fcbd0
 void __cdecl StripLeadingDotComponents(WStr* s)
 {
-    wchar_t* pos = PathComponentEnd(s->mpBegin, s->mpEnd, 0);
+    wchar_t* pos = ComponentAt(s->mpBegin, s->mpEnd, 0);
     while (pos != s->mpEnd) {
         const size_type idx = (size_type)(pos - s->mpBegin);
         if (s->compare(0, idx, L".") != 0 && s->compare(0, idx, L"..") != 0 && s->compare(0, idx, L"") != 0)
             return;
         s->erase(s->mpBegin, pos + 1);
-        pos = PathComponentEnd(s->mpBegin, s->mpEnd, 0);
+        pos = ComponentAt(s->mpBegin, s->mpEnd, 0);
     }
 }
 

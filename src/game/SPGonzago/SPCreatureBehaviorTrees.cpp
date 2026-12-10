@@ -27,7 +27,9 @@
 using EA::COM::IRefCount;
 using SP::cTribe;
 #include "EA/Text/GlyphLayoutInfo.h"
+void* CopyVec12(void*, unsigned int, void const*);  // 0x006a4100
 void SetGlobalProperty(int, float);  // 0x005ca880
+void FUN_00d9aa20(void*);  // 0x00d9aa20
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
@@ -650,7 +652,6 @@ virtual void v9c();
 void   F4797a0(void* self, void* a, void* b, void* c, const void* d); // 0x004797a0
 void   Fabced0(void* a, void* b, void* c);                      // 0x00abced0 copy_backward
 void   Fa177f0(void* a, void* b, const void* c);                // 0x00a177f0 fill
-void   F6a4100(void* a, int n, const void* v);                  // 0x006a4100 CopyVec12
 void*  F7ec550(void* a, void* b, void* c);                      // 0x007ec550 find
 void Fd9d9a0(void* first, int hole, int len, int extra, int a, int b, int c, int d,
              int e, int f, int g, int h, CompareFn cmp);    // 0x00d9d9a0
@@ -1502,7 +1503,6 @@ struct Effect {                                      // object embedded at +0x17
     void Init(const Vec3* pos, float f, const Vec3* dir, float g);   // 0x00af9cf0 (thiscall, ret 0x10)
     void SetMode(int mode, float v);                                 // 0x00afef10 (thiscall, ret 8)
 };
-void __cdecl EffectStart(Effect* e);                 // 0x00d9aa20 (cdecl)
 struct MarkerRef : IRef {
     void Reset();                                    // 0x00e31550 (thiscall)
     void SetMode(int mode);                          // 0x00e311b0 (thiscall, ret 4)
@@ -3152,7 +3152,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
         if (newcap <= count + n)
             newcap = count + n;
         Vec3Data* nb = (Vec3Data*)F7ec550(self->mpBegin, pos, 0);
-        F6a4100(nb, n, value);
+        CopyVec12(nb, n, value);
         Vec3Data* nc = (Vec3Data*)F7ec550(pos, self->mpEnd, nb + n);
         self->mpBegin = 0;
         self->mpEnd = nc;
@@ -3171,7 +3171,7 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
             return;
         }
         unsigned int extra = n - elems;
-        F6a4100(cur, extra, &tmp);
+        CopyVec12(cur, extra, &tmp);
         self->mpEnd += extra;
         Vec3Data* out;
         F4797a0(&out, pos, cur, self->mpEnd, pos);
@@ -3627,7 +3627,7 @@ void CommunityApproach::Start(Community* comm, Object2* o2, Entity* ent, Entity*
     mid.z = mTarget.z - (mDir.z * len1) * 0.5f;
     mEffect.Init(&mid, 45.0f, &mDir, 0.0f);
     mEffect.SetMode(0, r * 1.5f);
-    EffectStart(&mEffect);
+    FUN_00d9aa20(&mEffect);
 
     MessageServer()->Post(this, 0x41638ca);
 

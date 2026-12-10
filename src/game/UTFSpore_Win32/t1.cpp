@@ -3,10 +3,14 @@
 
 #include "game/types.h"
 struct GlyphClass;
-void glyph_StartLine(GlyphClass*, int, int);  // 0x008b0440
-struct GlyphClass;
 void glyph_CloseContour(GlyphClass*);  // 0x008afde0
+struct GlyphClass;
+void glyph_AddPoint(GlyphClass*, int, int, unsigned char);  // 0x008b0320
+struct GlyphClass;
+void glyph_StartLine(GlyphClass*, int, int);  // 0x008b0440
 int util_FixMul(int, int);  // 0x008d1590
+struct GlyphClass;
+struct GlyphClass;
 
 typedef uint8_t uint8;
 typedef int16_t int16;
@@ -70,7 +74,6 @@ struct GlyphClass {
 };
 
 extern "C" {
-void glyph_AddPoint(GlyphClass* g, int x, int y, int onCurve);      // 0x008b0320
 }
 
 struct T1Outline {

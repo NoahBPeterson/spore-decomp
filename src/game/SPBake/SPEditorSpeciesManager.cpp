@@ -66,8 +66,11 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
-namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+struct ResKey;
+ResKey* InvalidEditorModelKey(ResKey*, unsigned int);  // 0x0068c700
+void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 namespace eastl {
 struct Vector3F {
     float x, y, z;
@@ -724,7 +727,6 @@ struct ObjAB {
     void Init();                   // 0x004e07d0
     ObjAB() { SubTag t; SubInit(t); Init(); }
 };
-void BadModelKey(ResKey* k, int n);   // 0x0068c700
 struct VerbIconList {
     virtual void v0();
     virtual void Release();           // +4
@@ -1938,7 +1940,6 @@ void* LockVertexBuffer(uint32_t handle);             // 0x011FD7E0
 
 // ---- items of slice s004ce310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memmove(void* dst, const void* src, unsigned int count);  // @ 0x013cc480
-extern void* Elem8Copy(void* first, void* last, void* dst);                          // @ 0x004554f0
 extern void  Elem8FillN(void* dst, unsigned int n, void* value, int* flag);          // @ 0x0052c8f0
 extern void* MovePtr8(void* first, void* last, void* dst);                           // @ 0x004d0960
 extern void  MoveTail8(int* holder, void* first, void* last, void* dst, int flag);   // @ 0x00541450
@@ -2904,9 +2905,9 @@ void VecE8::DoInsertValuesE8(Elem8* position, unsigned int n, Elem8 const& value
         else
             pNewData = (Elem8*)EASTL_Allocate(&mAlloc, nWant << 3, 4, 0);
 
-        Elem8* p = (Elem8*)Elem8Copy(mpBegin, position, pNewData);
+        Elem8* p = (Elem8*)DoFreeNodes(mpBegin, position, pNewData);
         Elem8FillN(p, n, (void*)&value, 0);
-        Elem8* pNewEnd = (Elem8*)Elem8Copy(position, mpEnd, &p[n]);
+        Elem8* pNewEnd = (Elem8*)DoFreeNodes(position, mpEnd, &p[n]);
 
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
@@ -3929,7 +3930,7 @@ cSpeciesProfile::cSpeciesProfile(const ResKey& key, bool flag)
     animatedCreatureKey = key;
     animatedBabyKey = key;
     if (key.instanceID != 0 && IsEditorGroup(animatedBabyKey.groupID))
-        BadModelKey(&animatedBabyKey, 1);
+        InvalidEditorModelKey(&animatedBabyKey, 1);
 }
 
 // 0x004d44e0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004d44e0/s004d44e0_lifted.cpp
@@ -3987,7 +3988,7 @@ bool cSpeciesProfile::SetAnimatedKey(const ResKey* key)
     animatedCreatureKey = *key;
     animatedBabyKey = *key;
     if (IsEditorGroup(animatedBabyKey.groupID))
-        BadModelKey(&animatedBabyKey, 1);
+        InvalidEditorModelKey(&animatedBabyKey, 1);
     bool updated = UpdateFromIcons(icons);
     if (icons)
         icons->Release();

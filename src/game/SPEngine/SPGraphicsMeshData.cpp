@@ -12,6 +12,9 @@ using SP::cFaceCluster;
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "SP/MeshDataFunctions.h"
+void Obj15_20070(void*);  // 0x00720070
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 
 // ---- items of slice s0071e390 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_PrimTab5c[10];         // 0x0140cf5c
@@ -64,7 +67,6 @@ struct Mesh {
 };
 bool WriteUint16(IStream* s, const void* data, unsigned count, int endian);   // 0x0093a9d0
 void WriteUint32(IStream* s, const void* data, unsigned count, int endian);   // 0x0093aa70
-void WriteBytes(IStream* s, const void* data, unsigned count);                // 0x0093a9a0 (operator<<)
 void WriteHandle(IStream* s, const void* handle);                             // 0x0071dbf0
 struct PrimCursor {
     RefCounted* mpMesh;             // +0x00
@@ -240,7 +242,6 @@ bool __cdecl ReadInt32(void* s, void* p, int n, int flags);     // 0x0093a780
 bool __cdecl ReadUint16(void* s, uint16_t* p, int n, int flags); // 0x0093a700
 bool __cdecl ReadBytes(void* s, void* p, uint32_t n);           // 0x0093a6c0
 bool __cdecl HasRoom(void* s, int elemSize, int count);         // 0x0093a890
-void __cdecl Obj15_Init(void* p);                               // 0x00720070
 // ---- items of slice s0071d550 end
 
 // @ 0x0071dbf0
@@ -514,7 +515,7 @@ char __cdecl Obj13_e290(void* stream, void* self)
             p[1] = 0;
             if (count > 0) {
                 if (HasRoom(stream, *format, count)) {
-                    Obj15_Init(p);
+                    Obj15_20070(p);
                     uint32_t c = (uint32_t)p[0];
                     uint32_t n = (uint32_t)*format;
                     self = (void*)p[1];
@@ -543,7 +544,7 @@ char __cdecl Obj13_e320(void* stream, void* self)
         uint16_t* format = (uint16_t*)(p + 2);
         if (!HasRoom(stream, *format, count))
             return 0;
-        Obj15_Init(p);
+        Obj15_20070(p);
         uint32_t c = (uint32_t)p[0];
         uint32_t n = (uint32_t)*format;
         self = (void*)p[1];
@@ -575,13 +576,13 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
         do {
             char* v = mesh->mpVertBegin + off;
             local_1c = *(unsigned char*)v;
-            WriteBytes(stream, &local_1c, 1);
+            EA::IO::StreamWrite(stream, &local_1c, 1);
             local_1c = *(unsigned char*)(v + 4);
-            WriteBytes(stream, &local_1c, 1);
+            EA::IO::StreamWrite(stream, &local_1c, 1);
             local_1c = *(unsigned char*)(v + 8);
-            WriteBytes(stream, &local_1c, 1);
+            EA::IO::StreamWrite(stream, &local_1c, 1);
             local_1c = *(unsigned char*)(v + 0xc);
-            WriteBytes(stream, &local_1c, 1);
+            EA::IO::StreamWrite(stream, &local_1c, 1);
             WriteHandle(stream, v + 0x10);
             off += 0x20;
             --local_c;
@@ -600,10 +601,10 @@ bool WriteMesh(IStream* stream, Mesh* mesh)
             local_8 = *(int*)(e + 0x10);
             WriteUint32(stream, &local_8, 1, 0);
             local_1c = (unsigned char)((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2);
-            WriteBytes(stream, &local_1c, 1);
+            EA::IO::StreamWrite(stream, &local_1c, 1);
             WriteUint16(stream, (void*)*(int*)(e + 0x14), ((*(int*)(e + 0x18) - *(int*)(e + 0x14)) >> 2) * 2, 0);
             local_1c = (unsigned char)((*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4);
-            WriteBytes(stream, &local_1c, 1);
+            EA::IO::StreamWrite(stream, &local_1c, 1);
             int n16 = (*(int*)(e + 0x48) - *(int*)(e + 0x44)) >> 4;
             if (n16 > 0) {
                 int o16 = 0;

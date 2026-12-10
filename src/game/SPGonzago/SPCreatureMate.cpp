@@ -8,6 +8,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/SPUISpaceFuncs.h"
+int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
 void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 
 // unnamed retail callees and globals (address in the comment)
@@ -16,7 +17,6 @@ extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00b3d300();                                   // 0xb3d300 SP::NounManager
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
-extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
 extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
 extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
 extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
@@ -42,7 +42,6 @@ extern float DAT_01582f8c;   // 0x01582f8c  broken-path radius 2
 extern void*        __cdecl   FUN_00b3d300();                                   // 0xb3d300 SP::NounManager
 extern void*        __cdecl   FUN_00d51660();                         // 0xd51660
 extern void*        __cdecl   FUN_00d99980(void* stim);                         // 0xd99980 SP::GetAnimalFromStimulus
-extern void*        __cdecl   FUN_00d40b40(int a);                              // 0xd40b40 SP::GetDesiredAvatarHerd
 extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
 extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
 extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
@@ -523,7 +522,7 @@ char __cdecl FUN_00d6d460(void* c, int p2, int p3, int p4, int p5, void* state, 
     st->mAnim = 0;
     short b9 = cr->mFlags.mBit9;
     if (b9 != 0) {
-        Herd* herd = (Herd*)FUN_00d40b40(1);
+        Herd* herd = (Herd*)GetDesiredAvatarHerd(1);
         if (herd != 0) {
             void* member = herd->mpMember;
             if (member != 0) {

@@ -23,6 +23,7 @@ extern "C" char g_13ec458[];
 #include <stddef.h>
 #include "rw/math/fpu/VectorTemplates.h"
 bool FUN_010423d0();  // 0x010423d0
+void FUN_00799320(float*, float*);  // 0x00799320
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -1388,7 +1389,6 @@ extern "C" char __cdecl FUN_00b181d0(void*, float*);                  // 0xb181d
 extern "C" void __cdecl FUN_00b16490(void*, float);                   // 0xb16490
 extern "C" void __cdecl FUN_00b16450(void*, void*);                   // 0xb16450
 extern "C" void __cdecl FUN_00b16e50(void*, void*);                   // 0xb16e50
-extern "C" void __cdecl FUN_00799320(float* out, const float* in);       // 0x799320
 namespace SP {
 struct cShapeQuery {
     Vec3_s0101_c780 origin;        // +0x00

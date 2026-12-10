@@ -58,11 +58,11 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
-int GetRecorderState();  // 0x00435e90
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-int FUN_00b6e290(int);  // 0x00b6e290
-void SetGlobalProperty(int, float);  // 0x005ca880
 int FUN_00b6e270(int);  // 0x00b6e270
+void SetGlobalProperty(int, float);  // 0x005ca880
+int FUN_00b6e290(int);  // 0x00b6e290
+int GetRecorderState();  // 0x00435e90
 using SP::cString;
 extern SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
 

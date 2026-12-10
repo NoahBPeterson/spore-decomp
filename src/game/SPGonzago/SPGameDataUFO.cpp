@@ -45,6 +45,7 @@ using EA::Messaging::IHandler;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/list.h"
+bool FUN_0102af80(void*, void*);  // 0x0102af80
 double RandomRange(float);  // 0x0059da80
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 int GetRecorderState();  // 0x00435e90
@@ -1098,7 +1099,6 @@ namespace SP {
 cMission* GetMissionByID(int id);                           // 0xb67700
 }
 namespace SP {
-bool  ToolCanTarget(cSpaceToolData* tool, cGameData_s00c3_cd60* target);   // 0x102af80
 }
 namespace SP {
 void  DropLoot(Vector3_s00c3_cd60 position, cSPGameDataUFO_s00c3_cd60* ufo);      // 0x102ba30
@@ -3313,7 +3313,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
         if (pAttacker) {
             cSpaceToolData* activeTool = SpaceGameGet_s00c3_cd60()->GetPlayerInventory()->GetActiveTool();
             cUFOSimulator* sim = GetUFOSimulator_s00c3_cd60();
-            if (!sim->ffc320() && !sim->ffc2d0() && ToolCanTarget(activeTool, pAttacker->ToGameData()))
+            if (!sim->ffc320() && !sim->ffc2d0() && FUN_0102af80(activeTool, pAttacker->ToGameData()))
                 sim->ffd710(activeTool, pAttacker);
         }
     }

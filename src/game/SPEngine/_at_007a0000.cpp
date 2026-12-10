@@ -24,6 +24,8 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+void pushShaderDataNull();  // 0x00777bf0
+void FUN_00777c10();  // 0x00777c10
 void FUN_007a0410(void*);  // 0x007a0410
 void FUN_007a0360(void*, void*);  // 0x007a0360
 using rw::graphics::CompiledState;
@@ -389,8 +391,6 @@ struct B {  // builder / destination
 // ---- items of slice s007a1740 end
 
 // ---- items of slice s007a3260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl pushShaderDataNull();                 // 0x00777bf0
-extern "C" void __cdecl pushShaderDataPop();                  // 0x00777c10
 extern "C" void __cdecl D3D9Sync();                           // 0x011f21a0
 extern "C" int __cdecl VertexDescriptorAreEqual(int a, int b);// 0x011f2e70
 extern "C" void __fastcall FUN_011f2bc0(int desc);            // applies the vertex descriptor
@@ -941,7 +941,7 @@ void cStaticBuffer::Dispatch(DrawStats* stats, ShaderData* sd)
         }
     }
     if (sd)
-        pushShaderDataPop();
+        FUN_00777c10();
 }
 
 // @ 0x007a41a0

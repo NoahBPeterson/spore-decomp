@@ -20,6 +20,9 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <stddef.h>
 #include <math.h>
 void* ReadIntVector(void*, void*);  // 0x007d27d0
+struct Vec3Vec;
+void ScaleVec3Vec(float, Vec3Vec*);  // 0x007ecc30
+void* ReadIntVector(void*, void*);  // 0x007d27d0
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned int  u32;
@@ -184,7 +187,6 @@ struct FloatVec {
 };
 
 void __cdecl ScaleVec3Vec(float scale, Vec3Vec* vec);            // 0x007ecc30
-void __cdecl ApplyCurveAlpha(float value, Vec3Vec* curve);       // 0x007ecc30
 
 struct EffectDesc {
     void*    vt;           // +0x00
@@ -881,9 +883,8 @@ extern "C" void ReadEffect(Archive* reader, void* unused, char* dst)
     reader->Read(dst + 0x38, 8);
     EA::IO::ReadInt32(reader, dst + 0x40, 1, 0);
     ReadVec3Vec(reader, (Vec3Vec*)(dst + 0x44));
-    extern void ReadPlaneVec(void*, void*); // 0x007d27d0
-    ReadPlaneVec(reader, dst + 0x58);
-    ReadPlaneVec(reader, dst + 0x6c);
+    ReadIntVector(reader, dst + 0x58);
+    ReadIntVector(reader, dst + 0x6c);
 }
 
 // @ 0x00a6e600
@@ -1592,7 +1593,7 @@ void cCloudAlphaCommand::Execute(const cArguments_s00f5_4af0& args)
     }
     const char* text = args[0];
     if (StrStr(text, "255"))
-        ApplyCurveAlpha(kCloudAlphaScale, &mEffect->mCurve);
+        ScaleVec3Vec(kCloudAlphaScale, &mEffect->mCurve);
 }
 }} // namespace EA::ArgScript
 

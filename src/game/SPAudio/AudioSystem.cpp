@@ -65,6 +65,8 @@ using rw::core::filesys::DeviceDriver;
 using EA::Messaging::IHandlerRC;
 using EA::Audio::Submix;
 #include "EA/IO/IStream.h"
+namespace EA { namespace Text { bool GetToken(char*, char*, char, char**, char**, char**); } }  // 0x0093d110
+bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 using EA::IO::IStream;
 
 // unnamed retail callees and globals (address in the comment)
@@ -3823,7 +3825,6 @@ extern const float   g_fQuadVal;   // 0x01470f1c
 extern const float   g_fSurroundVal; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
-bool  WideEquals(void* ws, const wchar_t* lit);        // 0x006ab760
 struct Key12 { unsigned a, b, c; };
 struct Key16 { unsigned a, b, c, d; };
 struct PairU { unsigned first; void* second; };
@@ -4199,7 +4200,6 @@ struct ARVector {
                          (((u32)(x) << 8) & 0xff0000) | ((u32)(x) << 24))))
 extern void* g_pSystem_s00a2_af30;                                       // 0x0166d9f4
 unsigned int __cdecl ReadLine(void* s, char* b, int n);       // 0x0093a8b0
-bool __cdecl TokLine(char* a, char* b, int d, char** x, char** y, char** z); // 0x0093d110
 u32  __cdecl FNV1_String8(const char* s, u32 seed, int len);  // 0x00932e80
 float __cdecl ParseFloat8(const char* s);                     // 0x00838740
 void* __cdecl ConvertToString8Impl(void* out, const void* w, int n); // 0x0093c440
@@ -8503,13 +8503,13 @@ bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
         WString ws;
         ws.RangeInit((const wchar_t*)modeStr);
         float v;
-        if (WideEquals(&ws, g_wMono))
+        if (FUN_006ab760(&ws, g_wMono))
             v = 0.0f;
-        else if (WideEquals(&ws, g_wStereo))
+        else if (FUN_006ab760(&ws, g_wStereo))
             v = 1.0f;
-        else if (WideEquals(&ws, g_wQuad))
+        else if (FUN_006ab760(&ws, g_wQuad))
             v = g_fQuadVal;
-        else if (WideEquals(&ws, g_wSurround))
+        else if (FUN_006ab760(&ws, g_wSurround))
             v = g_fSurroundVal;
         else
             v = 1.0f;
@@ -8840,7 +8840,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
 
     char *tb = 0, *te = 0, *cur = buf;
     char* end = buf + len;
-    if (TokLine(buf, end, ' ', &tb, &te, &cur)) {
+    if (EA::Text::GetToken(buf, end, ' ', &tb, &te, &cur)) {
         do {
             ((Vec12_s00a2_af30*)((char*)out + 0x14))->pushEmpty();
             u8* rec = *(u8**)((char*)out + 0x18) - 0xc;
@@ -8860,13 +8860,13 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
                 tmp[n2] = 0;
                 *(u32*)(rec + 8) = (u32)((int(__thiscall*)(void*, char*))VFN(sys, 0xf4))(sys, tmp);
             }
-        } while (TokLine(cur, end, ' ', &tb, &te, &cur));
+        } while (EA::Text::GetToken(cur, end, ' ', &tb, &te, &cur));
     }
 
     len = (int)ReadLine((void*)stream, buf, 0x400);
     while (len > 0) {
         char* e2 = buf + len;
-        if (!TokLine(buf, e2, '=', &tb, &te, &cur)) return true;
+        if (!EA::Text::GetToken(buf, e2, '=', &tb, &te, &cur)) return true;
         u32 hash;
         {
             u8 c = (u8)*te; *te = 0;
@@ -8874,7 +8874,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
             *te = (char)c;
         }
         cur += 1;
-        if (!TokLine(cur, e2, ':', &tb, &te, &cur)) return true;
+        if (!EA::Text::GetToken(cur, e2, ':', &tb, &te, &cur)) return true;
         char tmp[1024];
         int n = (int)(te - tb);
         strncpy(tmp, tb, n);
@@ -8884,7 +8884,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
         memcpy(&key, tmp, 4);
         key = BSWAP(key);
         cur += 1;
-        if (!TokLine(cur, e2, ',', &tb, &te, &cur)) return true;
+        if (!EA::Text::GetToken(cur, e2, ',', &tb, &te, &cur)) return true;
         u32 num;
         {
             u8 c = (u8)*te; *te = 0;
@@ -8898,7 +8898,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
         *(u32*)(rec + 0x08) = key;
         *(u32*)(rec + 0x0c) = id;
         cur += 1;
-        if (TokLine(cur, e2, ',', &tb, &te, &cur)) {
+        if (EA::Text::GetToken(cur, e2, ',', &tb, &te, &cur)) {
             u8 c = (u8)*te; *te = 0;
             *(float*)(rec + 0x10) = ParseFloat8(tb);
             *(u32*)(rec + 0x14) |= 1;

@@ -64,6 +64,7 @@ using SP::cSPGameDataUFO;
 #include "rw/math/fpu/VectorTemplates.h"
 void* FUN_01021370();  // 0x01021370
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+int Grid_VisitNode(void*, int*, unsigned int*);  // 0x00bc8810
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
@@ -1760,7 +1761,6 @@ struct RandomMersenneTwister
 };
 inline void* operator new(unsigned int, void* p) { return p; }
 extern RandomMersenneTwister g_0168AB80;   // 0x0168AB80 shared generator
-int   __cdecl AssignOrder(Node_s00bc_8ff0* node, int* counter, uint32_t* maxChildren);                                  // 0x00bc8810
 void  __cdecl ResetFrames(int p4, double t, int p7, Node_s00bc_8ff0* node, Frame* frame);                                 // 0x00bc85b0
 float __cdecl EvalNode(Node_s00bc_8ff0* node, int a, int idx, int p4, double t, Ctx* ctx, FlagWord* flagOut);            // 0x00bc8970
 void  __cdecl ApplyEval(uint32_t flag, Node_s00bc_8ff0* node, Ctx* ctx, int p4, double t);                               // 0x00bc87b0
@@ -5417,7 +5417,7 @@ bool __cdecl WalkTree(float f1, double t, Node_s00bc_8ff0* node, int p4, Cursor*
 	{
 		int counter = 0;
 		uint32_t maxChildren = 0;
-		AssignOrder(node, &counter, &maxChildren);
+		Grid_VisitNode(node, &counter, &maxChildren);
 	}
 	// function-local static RandomMersenneTwister (-1), spelled out with its storage and guard word
 	if (!(g_0168B548 & 1))

@@ -5,8 +5,8 @@
 #include "game/types.h"
 #include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
-void InitSplitModelDescriptions();  // 0x007e09a0
 void AbilityRegister();  // 0x007d7f40
+void InitSplitModelDescriptions();  // 0x007e09a0
 using EA::Random::RandomLinearCongruential;
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);

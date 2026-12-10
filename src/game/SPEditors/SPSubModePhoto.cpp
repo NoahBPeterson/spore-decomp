@@ -34,11 +34,13 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
-namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(::EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 int GetRecorderState();  // 0x00435e90
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
+namespace EA { namespace UTFWin { class IWindow; } }
 using EA::UTFWin::IWindow;
 using SP::cString;
 
@@ -702,12 +704,10 @@ namespace Audio {
 IAudioSystem* GetSystemAT_s0064_04f0();        // 0x00A206F0
 }
 }
-void PlayAudio(uint32_t soundID, uint32_t state);                         // 0x00435ED0 (cdecl)
 bool TryGetUIntProperty(void* propList, uint32_t id, uint32_t* out);      // 0x00410370 (cdecl)
 class cUIHints { public: void SetEnabled(bool on, bool b); };                    // 0x0067C420
 cUIHints* UIHints();                                                      // 0x0067CAC0
 namespace UI {
- void CalloutMessageBox(void* config, void* text);   // 0x00809DB0
 }
 // ---- items of slice s006404f0 end
 
@@ -1131,51 +1131,51 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         }
         if (mUI->mbLayoutInit) {
             UIHints()->SetEnabled(false, true);
-            UI::CalloutMessageBox(g_CalloutConfig, g_CalloutTakeFull);
+            FUN_00809db0(g_CalloutConfig, g_CalloutTakeFull);
             mDialogInProgress = 8;
             return true;
         }
         break;
 
     case 0x3eab260:
-        PlayAudio(0xceaee5e8, GetRecorderState());
+        RecordEvent2(0xceaee5e8, GetRecorderState());
         mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200());
         return true;
     case 0x3f15ea8:
-        PlayAudio(0xceaee5e8, GetRecorderState());
+        RecordEvent2(0xceaee5e8, GetRecorderState());
         mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 1);
         return true;
     case 0x3f15ef8:
-        PlayAudio(0xceaee5e8, GetRecorderState());
+        RecordEvent2(0xceaee5e8, GetRecorderState());
         mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 2);
         return true;
     case 0x3f6c0e8:
-        PlayAudio(0xceaee5e8, GetRecorderState());
+        RecordEvent2(0xceaee5e8, GetRecorderState());
         mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 3);
         return true;
     case 0x3f6c188:
-        PlayAudio(0xceaee5e8, GetRecorderState());
+        RecordEvent2(0xceaee5e8, GetRecorderState());
         mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 4);
         return true;
     case 0x3f6c1b4:
-        PlayAudio(0xceaee5e8, GetRecorderState());
+        RecordEvent2(0xceaee5e8, GetRecorderState());
         mPhotoBrowser.SendPhoto(mPhotoBrowser.FUN_006c0200() + 5);
         return true;
 
     case 0x3f42784:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         mPhotoBrowser.NextPage();
         return true;
     case 0x3f42804:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         mPhotoBrowser.PrevPage();
         return true;
     case 0x3f692bc:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         break;
 
     case 0x3f67720:
-        PlayAudio(0xe00ad270, GetRecorderState());
+        RecordEvent2(0xe00ad270, GetRecorderState());
         if (mPhotoBrowser.FUN_00632e40() || !mPhotoBrowser.FUN_00633430()) {
             mPhotoBrowser.ClearPhotoList();
             CloseSendPhotoWindow();
@@ -1185,11 +1185,11 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             Pollen::cAuthManager_s0064_04f0* auth = Pollen::AuthManager();
             if (!auth->IsLoggedIn()) {
                 mDialogInProgress = 7;
-                UI::CalloutMessageBox(g_CalloutConfig, g_CalloutLogin);
+                FUN_00809db0(g_CalloutConfig, g_CalloutLogin);
                 mUI->SetSendEmailDialogVisibility(false);
             } else if (auth->IsRegistrationNeeded()) {
                 mDialogInProgress = 6;
-                UI::CalloutMessageBox(g_CalloutConfig, g_CalloutRegister);
+                FUN_00809db0(g_CalloutConfig, g_CalloutRegister);
                 mUI->SetSendEmailDialogVisibility(false);
             } else {
                 SendPhoto();
@@ -1198,7 +1198,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         return true;
 
     case 0x3fc4334:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         {
             uint32_t babyEvent = mBabyEventIDs[0];
             volatile float pose = mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[0], 0, 1, 0);
@@ -1210,7 +1210,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
     default:
         break;
     case 0x3fc433c:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         {
             uint32_t babyEvent = mBabyEventIDs[1];
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[1], 0, 1, 0);
@@ -1220,7 +1220,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         }
         break;
     case 0x3fc4344:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         {
             uint32_t babyEvent = mBabyEventIDs[2];
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[2], 0, 1, 0);
@@ -1230,7 +1230,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         }
         break;
     case 0x3fc4350:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         {
             uint32_t babyEvent = mBabyEventIDs[3];
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[3], 0, 1, 0);
@@ -1240,7 +1240,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         }
         break;
     case 0x3fc4358:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         {
             uint32_t babyEvent = mBabyEventIDs[4];
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[4], 0, 1, 0);
@@ -1250,7 +1250,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         }
         break;
     case 0x3fc435c:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         {
             uint32_t babyEvent = mBabyEventIDs[5];
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[5], 0, 1, 0);
@@ -1272,14 +1272,14 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
     case 0x41a3be8: mPhotoBrowser.ExitMoveMode(); return true;
 
     case 0x4463e78:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         UIHints()->SetEnabled(false, true);
-        UI::CalloutMessageBox(g_CalloutConfig, g_CalloutActions);
+        FUN_00809db0(g_CalloutConfig, g_CalloutActions);
         mDialogInProgress = 3;
         return true;
 
     case 0x447b968:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         if (mPhotoBrowser.FUN_00632e40()) {
             mPhotoBrowser.ClearPhotoList();
             CloseSendPhotoWindow();
@@ -1288,7 +1288,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         mPhotoBrowser.FUN_00634520();
         return true;
     case 0x447b980:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         if (mPhotoBrowser.FUN_00632e40()) {
             mPhotoBrowser.ClearPhotoList();
             CloseSendPhotoWindow();
@@ -1297,7 +1297,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         mPhotoBrowser.FUN_00634570();
         return true;
     case 0x447c040:
-        PlayAudio(0x5ff7c871, GetRecorderState());
+        RecordEvent2(0x5ff7c871, GetRecorderState());
         if (mPhotoBrowser.FUN_00632e40()) {
             mPhotoBrowser.ClearPhotoList();
             CloseSendPhotoWindow();
@@ -1306,11 +1306,11 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         mPhotoBrowser.FUN_0062ff80(0);
         UIHints()->SetEnabled(false, true);
         mUI->SetSendEmailDialogVisibility(false);
-        UI::CalloutMessageBox(g_CalloutConfig, g_CalloutDeleteAll);
+        FUN_00809db0(g_CalloutConfig, g_CalloutDeleteAll);
         mDialogInProgress = 2;
         return true;
     case 0x447c4e8:
-        PlayAudio(0xa03e74b2, GetRecorderState());
+        RecordEvent2(0xa03e74b2, GetRecorderState());
         if (mPhotoBrowser.FUN_00632e40()) {
             mPhotoBrowser.ClearPhotoList();
             CloseSendPhotoWindow();
@@ -1319,7 +1319,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         mPhotoBrowser.FUN_0062ff80(2);
         UIHints()->SetEnabled(false, true);
         mUI->SetSendEmailDialogVisibility(false);
-        UI::CalloutMessageBox(g_CalloutConfig, g_CalloutDelete);
+        FUN_00809db0(g_CalloutConfig, g_CalloutDelete);
         mDialogInProgress = 2;
         return true;
 

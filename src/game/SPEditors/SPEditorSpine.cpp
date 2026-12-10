@@ -21,8 +21,11 @@
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+namespace SP { namespace EditorUtils { float GetExactSkinRadiusFromVertebra(float); } }  // 0x004a5b70
+void FUN_010c25a0(void*);  // 0x010c25a0
 namespace SP { int AddTwo(int); }  // 0x005efd70
 void HavokAlignedRoutine(void*, void*);  // 0x004a92c0
+namespace SP { int AddTwo(int); }  // 0x005efd70
 
 // ---- items of slice s005ccc90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -64,8 +67,6 @@ class cSpine {
   float mFloat11c;  // +0x11c
   unsigned int MakeVertKey(float a, int b);  // 0x005cdb30
 };
-unsigned int GetKey(int index);                // 0x005efd70 (cdecl free function, arg stays on the stack)
-float GetExactSkinRadiusFromVertebra(float a);  // 0x004a5b70
 struct __declspec(align(16)) hkVector4_s005c_cc90 {
   float x, y, z, w;
   hkVector4_s005c_cc90() {}
@@ -127,7 +128,6 @@ struct hkTransform_s005c_cc90 {
 };
 namespace SP {
 namespace EditorUtils {
-float GetExactSkinRadiusFromVertebra(float scale);  // 0x004a5b70
 }
 }
 namespace SP {
@@ -698,7 +698,6 @@ namespace SP {
 void* CreateAxialConstraintData(int unused);                            // 0x005ce0c0
 }
 namespace SP {
-void HavokAlignedRoutine(void* src, void* dst);  // 0x004a92c0
 }
 namespace SP {
 void SpineBigStub(void* a, void* b);             // 0x005cd670
@@ -1691,8 +1690,8 @@ void cSPEditorSpine_s005c_cc90::RemoveVertebraFromWorld(int* info)
 // @ 0x005cdb30
 unsigned int cSpine::MakeVertKey(float a, int b)
 {
-  unsigned int key = GetKey(b);
-  float radius = GetExactSkinRadiusFromVertebra(a);
+  unsigned int key = SP::AddTwo(b);
+  float radius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(a);
   int scaled = (int)((radius * -0.5f) / ((mFloat11c * 2.0f) * 0.25f + mFloat11c));
   return (mInt74 - scaled) * 0x400 | ((mInt34 << 0xb) | key) << 5 | 2;
 }
@@ -2231,7 +2230,6 @@ struct SPSpineCollisionFilter : hkReferencedSpine {
   void disableCollisionsUsingBitfield(int a, int b);          // 0x005effa0
   void enableCollisionsBetween(int a, int b);                 // 0x005eff70
 };
-void FUN_010c25a0(void* agentRegistry);   // 0x010c25a0 (cdecl)
 void* FUN_006abeb0(int size);             // 0x006abeb0 (cdecl)
 
 // @ 0x005d0ea0
@@ -2669,7 +2667,7 @@ void cSpine76::FUN_005d1d40()
     cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
     info->mOrderInSpine = order;
     int group = SP::AddTwo(order);
-    float radius = GetExactSkinRadiusFromVertebra(block->mField1d8);
+    float radius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(block->mField1d8);
     float half = mVertebraHalfWidth;
     int rounded = (int)((radius * g_13ec488) / ((half + half) * g_13f8950 + half));
     unsigned int filter = (((unsigned int)((mField34 << 11) | group)) << 5) | (unsigned int)((mField74 - rounded) << 10) | 2u;

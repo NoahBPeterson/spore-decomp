@@ -5,15 +5,23 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <intrin.h>
-namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { float glist_dpixtodx(::EA::Audio::Eapd::t_glist*, float); } } }  // 0x00a4e260
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_outlet* outlet_new(::EA::Audio::Eapd::t_object*, ::EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d30
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outconnect; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_outconnect* obj_connect(::EA::Audio::Eapd::t_object*, int, ::EA::Audio::Eapd::t_object*, int); } } }  // 0x00a49f70
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { float glist_dpixtody(::EA::Audio::Eapd::t_glist*, float); } } }  // 0x00a4e2a0
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
-namespace EA { namespace Audio { namespace Eapd { float glist_dpixtodx(::EA::Audio::Eapd::t_glist*, float); } } }  // 0x00a4e260
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -375,7 +383,6 @@ void obj_disconnect(t_object* source, int outno, t_object* sink, int inno);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* obj_connect(t_object* source, int outno, t_object* sink, int inno);
 }
 }
 }
@@ -977,7 +984,7 @@ void canvas_connect(t_glist* x, float fwhoout, float foutno, float fwhoin, float
             nIn = obj_ninlets(objsink);
         }
     }
-    void* oc = obj_connect(objsrc, (int)foutno, objsink, (int)finno);
+    void* oc = EA::Audio::Eapd::obj_connect(objsrc, (int)foutno, objsink, (int)finno);
     if (oc && glist_isvisible(x)) {
         sys_gui(".x%lx.c create line %d %d %d %d -width %d -tags l%lx\n", glist_getcanvas(x), 0, 0, 0, 0, 1, oc);
         canvas_fixlinesfor(x, objsrc);

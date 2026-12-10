@@ -72,13 +72,13 @@ using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_00c004a0();  // 0x00c004a0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" extern double sqrt(double);
-extern "C" void  __cdecl FUN_00c004a0(void);                          // 0x00c004a0
 extern "C" void  __fastcall FUN_00b638b0(void* ecx_this);              // 0x00b638b0 cGonzagoTimer dtor
 extern "C" void* __cdecl FUN_00b3d350();                              // 0x00b3d350 SP::PlanetModel
 extern "C" void* __cdecl FUN_00b3d300();                              // 0x00b3d300 SP::NounManager
@@ -102,7 +102,6 @@ typedef unsigned char u8;
 struct Float3 { float x, y, z; };
 struct cCity;
 extern "C" extern double sqrt(double);
-extern "C" void  __cdecl FUN_00c004a0(void);                          // 0x00c004a0
 extern "C" void  __fastcall FUN_00b638b0(void* ecx_this);              // 0x00b638b0 cGonzagoTimer dtor
 extern "C" void* __cdecl FUN_00b3d350();                              // 0x00b3d350 SP::PlanetModel
 extern "C" void* __cdecl FUN_00b3d300();                              // 0x00b3d300 SP::NounManager

@@ -6,12 +6,14 @@
 #include <math.h>
 #include <string.h>
 #include <new>
-namespace EA { namespace Audio { namespace Eapd { void clock_setftime(double); } } }  // 0x00a492c0
+int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Audio { namespace Eapd { bool conf_init(); } } }  // 0x00a495e0
-namespace EA { namespace Audio { namespace Eapd { bool sys_close(); } } }  // 0x00a480b0
-namespace EA { namespace Audio { namespace Eapd { bool clearallclasses(); } } }  // 0x00a47e30
-namespace EA { namespace Audio { namespace Eapd { bool g_editor_free(); } } }  // 0x00a4d070
 namespace EA { namespace Audio { namespace Eapd { double clock_getlogicaltimeafter(float); } } }  // 0x00a49240
+namespace EA { namespace Audio { namespace Eapd { bool g_editor_free(); } } }  // 0x00a4d070
+namespace EA { namespace Audio { namespace Eapd { void sched_tick(float); } } }  // 0x00a492e0
+namespace EA { namespace Audio { namespace Eapd { bool clearallclasses(); } } }  // 0x00a47e30
+namespace EA { namespace Audio { namespace Eapd { void clock_setftime(double); } } }  // 0x00a492c0
+namespace EA { namespace Audio { namespace Eapd { bool sys_close(); } } }  // 0x00a480b0
 
 #define NOINLINE __declspec(noinline)
 
@@ -27,10 +29,8 @@ extern "C" extern char  g_vtbl_1455808[];         // 0x01455808  overflow alloca
 extern "C" extern char  g_vtbl_145581c[];         // 0x0145581c  init allocator name
 extern "C" extern char  g_vtbl_1455828[];         // 0x01455828  Eapd::System vftable
 
-extern "C" void     EapdSetLookAhead(float f);             // 0x00a492e0
 extern "C" void     EapdStubCall(void* p);                 // 0x00a5ecb0
 extern "C" uint32_t EapdSymbolHash(const char* s);         // 0x00a66970
-extern "C" uint32_t EapdPrimeBelow(uint32_t n);            // 0x00921340
 extern "C" void     EapdSetErrorCallback(int p);           // 0x00a646e0
 extern "C" void     EapdSetPlayConfig(int p);              // 0x00a53300
 
@@ -246,7 +246,6 @@ Symbol*      atom_gensym(Symbol* out, void* atom);
 Symbol*      gensym(Symbol* out, const char* s);
 void         getSymbol(Symbol* out);                                 // 0x00a635d0
 AssetLoader* getEapdSystemData();                                    // 0x00a67d20
-int          roundLog2(unsigned n);                                  // 0x00921340
 NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name); // 0x00a53310
 
 }  // namespace Eapd
@@ -931,7 +930,7 @@ NOINLINE bool FixedHashtableAllocator::InitBuckets(unsigned count, InitAllocator
     if (nb < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = roundLog2(nb) + 1;
+        mnBucketCount = FUN_00921340(nb) + 1;
     if (mnBucketCount * 4 == 0x18)
         return Init(0x18, count + 1, p1, p2);
     if (Init(0x18, count, p1, p2)) {
@@ -1156,7 +1155,7 @@ NOINLINE bool FixedHashtableAllocator::Initialize(unsigned n, int a2, int a3)
     if (buckets < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = EapdPrimeBelow(buckets) + 1;
+        mnBucketCount = FUN_00921340(buckets) + 1;
     uint32_t bytes = mnBucketCount * 4;
     if (bytes == 0x10)
         return Init(0x10, n + 1, (InitAllocator*)a2, (InitAllocator*)a3);
@@ -1221,7 +1220,7 @@ void EapdSystemImpl::Update(double t)
         n->mpValue->Update(t);
     }
     mCallbackManager.Update();
-    EapdSetLookAhead(mfLookAhead);
+    EA::Audio::Eapd::sched_tick(mfLookAhead);
 }
 
 // @ 0x00a680c0
@@ -1233,7 +1232,7 @@ void EapdSystemImpl::UpdateNoTime()
         n->mpValue->Update(voice);
     }
     mCallbackManager.Update();
-    EapdSetLookAhead(mfLookAhead);
+    EA::Audio::Eapd::sched_tick(mfLookAhead);
 }
 
 // @ 0x00a68140

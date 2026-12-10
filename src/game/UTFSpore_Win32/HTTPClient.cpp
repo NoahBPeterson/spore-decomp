@@ -7,10 +7,10 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+__int64 GetTime64();  // 0x00941bb0
 int Sprintf8(char*, char const*, ...);  // 0x00938470
 bool Sockets_IPIsValid(char const*);  // 0x0094c190
 unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
-__int64 GetTime64();  // 0x00941bb0
 
 #pragma intrinsic(strlen)
 

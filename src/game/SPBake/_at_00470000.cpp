@@ -7,6 +7,7 @@ using rw::math::vpu::Vector3;
 #include "SP/cPropertyList.h"
 namespace SP { class cSPEditorTuning; }
 namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
+namespace SP { class cSPEditorTuning; }
 using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)

@@ -41,6 +41,7 @@ char gBrushVarListTable[0xec];
 #include "SP/cVehicleData.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SPEditors/EditorHelpers.h"
+void RefreshNumbers_72b0();  // 0x00fe72b0
 bool c8b520(int);  // 0x00c8b520
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -295,7 +296,6 @@ void* FUN_00b3d300(void);                                              // 0xb3d3
 void* SP_MessageServer(void);                                          // 0x67dcc0
 void* SP_App(void);                                                    // 0x67dd10
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
-void  FUN_00fe72b0();                                                  // 0xfe72b0
 void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
 void __cdecl RefreshPips_74a0();  // 0xfe74a0
 int   FUN_005bf0e0(void* owner, void** out);                           // 0x5bf0e0 GetEditorPropertyList
@@ -1169,7 +1169,7 @@ void CBr::f76d0(int p)
         ((Fns*)f2c)->f17b00(v);
     }
     ((Fns*)this)->f16fd0();
-    FUN_00fe72b0();
+    RefreshNumbers_72b0();
     RefreshNumbers_73c0();
     RefreshPips_74a0();
 

@@ -57,6 +57,9 @@ using SP::cPropertyList;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "EA/Allocator/GlobalOperators.h"
+int GetDesiredAvatarHerd(unsigned char);  // 0x00d40b40
+void* FUN_01021370();  // 0x01021370
+void UnregisterCell(void*, int);  // 0x00b530e0
 float RandomRange(float, float);  // 0x00572a10
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::COM::IRefCount;
@@ -2840,7 +2843,6 @@ void* __cdecl FUN_00b3d310();                             // 0x00b3d310
 void  __cdecl FUN_00b453a0();                             // 0x00b453a0 (reads ecx + stack slot)
 void  __cdecl FUN_00b57bf0(void* bundleA, void* bundleB, float f);  // 0x00b57bf0
 void  __cdecl FUN_00b54300(void* bundleA, void* obj);     // 0x00b54300
-void  __cdecl FUN_00b530e0(void* obj, int a);             // 0x00b530e0
 cObj* __cdecl FUN_00d998d0_s00d8_5ad0(cAnimNode* node, unsigned id); // 0x00d998d0
 cObj* __cdecl FUN_00d7cf70(void* holder);                 // 0x00d7cf70, ret 4
 cObj* __cdecl FUN_00d7cf90(void* holder);                 // 0x00d7cf90, ret 4
@@ -4079,7 +4081,6 @@ extern "C" bool  __cdecl FUN_0041dd30(void* a, void* b);
 extern "C" bool  __cdecl FUN_004232c0(void* a, void* b);
 extern "C" int   __cdecl FUN_00a1ad10();
 extern "C" void  __cdecl FUN_00d7a070(void* a, void* b);
-extern "C" void* __cdecl FUN_00d40b40(int a);
 extern "C" void* __cdecl FUN_00ac80d0_s00d8_e8d0(u32 a);
 extern "C" int   __cdecl FUN_00d99980_s00d8_e8d0(void* a);
 extern "C" int   __cdecl FUN_00d39f70(u32 tag, void* out);
@@ -4777,7 +4778,6 @@ extern cSimulatorUniverse*   g_016dc798;     // 0x016dc798 (cSimulatorUniverse::
 cSPSimulatorSpaceGame*  GetUFOSimulator();           // 0x00ffbe50
 cSPMissionManager*      GetMissionManager();         // 0x00feb9f0
 cEmpire*                GetPlayerEmpire();           // 0x01021300
-cPlanetRef*             GetPlayerHomePlanet();       // 0x01021370
 cTerrainEditor*         NounManager_s00ae_d700();               // 0x00b3d300
 RelationshipManager*    GetRelationshipManager();    // 0x00b3d2c0
 cStarManager*           StarManager();               // 0x00b3d2a0
@@ -6759,7 +6759,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
             out[1] |= 0x1000;
         else
             out[1] &= ~0x1000u;
-        if (a == player && planet == GetPlayerHomePlanet()) {
+        if (a == player && planet == FUN_01021370()) {
             if (GetMissionManager()->CountA())
                 out[4] |= 0x800000;
             if (GetMissionManager()->CountB())
@@ -12025,7 +12025,7 @@ void __cdecl FUN_00d86940(Citizen* c, void*, void*, void*, void*, StateDig* st)
 {
     c->mpBehavior->mHead.ClearAll(0, 0x40000);
     if (st->m0 == 2) {
-        FUN_00b530e0(st->mp8, 0);
+        UnregisterCell(st->mp8, 0);
         st->mp8->mb70 = 0;
         if (st->mp8 != 0) {
             cInteractiveOrnament* o = (cInteractiveOrnament*)st->mp8->Query(0x3a25119);
@@ -15224,7 +15224,7 @@ u32 __cdecl SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u8 fl
         void* strategy = FUN_00d38840_s00d8_e8d0();
         if ((c->mnFlags >> 9 & 1) != 0 && st->mb1C != 0 && strategy != 0 &&
             (flags & 8) != 0) {
-            Herd* herd = (Herd*)FUN_00d40b40(0);
+            Herd* herd = (Herd*)GetDesiredAvatarHerd(0);
             void* pos = herd->GetPosition();
             u32 src[3];
             src[0] = ((u32*)pos)[0];
