@@ -2569,7 +2569,8 @@ struct EditorMenuItem {
     uint32_t mField00;                   // +0x00
     uint8_t mPad04[0x14];
     uint32_t mField18;                   // +0x18
-    uint8_t mPad1C[0x4c];
+    uint8_t mPad1C[0x48];
+    int32_t mField64;                    // +0x64
     int32_t mKind;                       // +0x68
     uint8_t mPad6C[4];
 };
@@ -2983,7 +2984,9 @@ public:
     NameString_s00df_fc80 FUN_00defc00();
     void MakeRandomName();  // 0x00defc80 (SP::cGalaxyGameEntryUIStateMachine::MakeRandomName)
     void SetStateSummaryText(int32_t nField, uint32_t nKey, const wchar_t* pText); // 0x00defd10
-    void SelectTheme();  // 0x00defdd0 (SP::cGalaxyGameEntryUIStateMachine::SelectTheme)
+    void SelectTheme(int nIndex);  // 0x00defdd0 (SP::cGalaxyGameEntryUIStateMachine::SelectTheme)
+    void ResetThemeIcons();  // 0x00ded390
+    void FUN_00dee800(uint32_t nWindowID, const Key* pKey);  // 0x00dee800
     void FillComboBoxes();  // 0x00df00b0 (SP::cGalaxyGameEntryUIStateMachine::FillComboBoxes)
     void UpdateSpecialitySummaryText();  // 0x00df0190 (SP::cGalaxyGameEntryUIStateMachine::UpdateSpecialitySummaryText)
 };  // namespace SP
@@ -14766,10 +14769,81 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SetStateSummaryText(
 }
 }  // namespace SP
 
+enum NotEqualConstraint { kNotEqual = 0 };
+struct cThemeConstraint {                                       // a functional-match constraint (0x24 bytes)
+    uint32_t mnData[9];
+    cThemeConstraint(int32_t nSentinel);                            // 0x00558830
+    cThemeConstraint(uint32_t nKey, NotEqualConstraint eMode, int32_t nValue);   // 0x00558a20
+    cThemeConstraint(int32_t nKey, int32_t nMode, int32_t nValue);  // 0x00558960
+    void Destroy();                                                 // 0x006066f0
+};
+struct cThemeModel {                                            // the object at this+0x628
+    uint8_t mPad00[0xb0];
+    int32_t mnTheme;                                            // +0xb0
+};
+template <class T> inline const T& ThemeMin(const T& a, const T& b) { return (a < b) ? a : b; }
+
 // @ 0x00defdd0
 namespace SP {
-void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SelectTheme()
+void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SelectTheme(int nIndex)
 {
+    cThemeModel* const* ppModel = (cThemeModel* const*)((char*)this + 0x628);
+    SPUILayout_s00df_9650* pLayout = (SPUILayout_s00df_9650*)((char*)this + 0x28);
+    if (nIndex == 0) {
+        (*ppModel)->mnTheme = 0;
+        ResetThemeIcons();
+        cString_s00df_00b0 title(0x2b7a0311, 0x5b08761, 0);
+        SetStateSummaryText(6, 0x5b08741, title.c_str());
+        pLayout->FindWindowByID(0x57f74f6, 1)->Slot7C(1, 0);
+        pLayout->FindWindowByID(0x5beb40d, 1)->Slot7C(1, 1);
+        return;
+    }
+    pLayout->FindWindowByID(0x57f74f6, 1)->Slot7C(1, 1);
+    pLayout->FindWindowByID(0x5beb40d, 1)->Slot7C(1, 0);
+    --nIndex;
+    EditorMenuItem* pItems = 0;
+    EditorMenuItem* pItemsEnd = 0;
+    EditorMenuSource* pSource = (EditorMenuSource*)FUN_0067cb30();
+    int32_t nCount = (int32_t)(pSource->mpItemsCC - pSource->mpItemsC8);
+    if ((uint32_t)nIndex >= (uint32_t)nCount) {
+        nIndex -= nCount;
+        pSource = (EditorMenuSource*)FUN_0067cb30();
+        pItems = pSource->mpItemsB4;
+        pItemsEnd = pSource->mpItemsB8;
+    } else {
+        pItems = pSource->mpItemsC8;
+        pItemsEnd = pSource->mpItemsCC;
+    }
+    if (pItems != pItemsEnd) {
+        EditorMenuItem* pItem = &pItems[nIndex];
+        SetStateSummaryText(6, 0x5b08741, (const wchar_t*)(pItem->mKind == 2 ? pItem->mField00 : pItem->mField18));
+        (*ppModel)->mnTheme = pItem->mField64;
+    }
+    if ((*ppModel)->mnTheme != 0) {
+        KeyVec results;
+        results.mpBegin = nullptr;
+        results.mpEnd = nullptr;
+        results.mpCap = nullptr;
+        cObjectTemplateDB* pDatabase = ObjectTemplateDB();
+        cThemeConstraint sentinel(0);
+        cThemeConstraint notEqual(0x2dd90afu, kNotEqual, 0x366a930d);
+        cThemeConstraint theme(0x3cc89b1, 0, (*ppModel)->mnTheme);
+        pDatabase->mpVtbl->mpfnFindMatches(pDatabase, &results, theme, notEqual, sentinel);
+        theme.Destroy();
+        notEqual.Destroy();
+        sentinel.Destroy();
+        if (results.mpBegin != results.mpEnd) {
+            ResetThemeIcons();
+            const uint32_t nResults = (uint32_t)(results.mpEnd - results.mpBegin);
+            for (uint32_t i = 0; i < ThemeMin(nResults, gThemeIconCount); ++i) {
+                Key key = results.mpBegin[i % nResults];
+                key.mnB = 0x2f7d0004;
+                FUN_00dee800(0x57f74f6 + i, &key);
+            }
+        }
+        if (results.mpBegin != nullptr && ((uint32_t*)results.mpBegin)[-1] != 0)
+            operator_delete_array(results.mpBegin);
+    }
 }
 }  // namespace SP
 
