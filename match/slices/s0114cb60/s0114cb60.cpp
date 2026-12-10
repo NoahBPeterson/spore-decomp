@@ -15,6 +15,7 @@
 // The original routes both block copies through the real memcpy import; keep it a call
 // instead of letting cl emit an inlined rep-movs.
 #pragma function(memcpy)
+#pragma function(memset)
 
 typedef float f32;
 typedef int s32;
@@ -467,15 +468,15 @@ public:
     f32* WrapCursor(const ChannelPointers* pPtrs, s32 backOffset) const; // 0x0114da40
 
     // helpers used by ReverbModel1::Process (reference DelayLine.cpp)
-    void SetFilter(void* pFilter) { mpFilter = pFilter; }
-    void SetLocalBuffer(f32* p, s32 n) { mpLocalBuffer = p; miLocalBufferSamples = n; }
+    __declspec(noinline) void SetFilter(void* pFilter) { mpFilter = pFilter; }                       // 0x00fccdd0
+    __declspec(noinline) void SetLocalBuffer(f32* p, s32 n) { mpLocalBuffer = p; miLocalBufferSamples = n; }   // 0x0115d5e0
     s32  ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const;
     void WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const;
     f32* LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const;
     void IncrementalClean(s32 count, s32 offset, TapContext* c) const;
     s32  MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c);
     void UnmarshalDelayData(s32 channel, s32 count, TapContext* c);
-    void ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src);
+    __declspec(noinline) void ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src);   // 0x0115d990
 };
 
 // @ 0x0114d730

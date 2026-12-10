@@ -721,6 +721,6 @@ void Ctx::FUN_0113ce00()
     ((Ctx*)W(this, 0x24))->C1154ca0(&g_16e7b80);
     W((uint8_t*)P(this, 4), 0xcc) = W((uint8_t*)W(this, 0x24), 0x3001c);
     uint8_t* s2 = (uint8_t*)P(this, 4);
-    *(double*)(s2 + 8) = (double)(F(s2, 0xbc) + (float)*(double*)(s2 + 8));
+    *(double*)(s2 + 8) += (double)F(s2, 0xbc);
     g_16e7ba8 = 1;
 }
