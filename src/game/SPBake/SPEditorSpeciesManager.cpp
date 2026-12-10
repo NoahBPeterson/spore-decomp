@@ -55,7 +55,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s004d06e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kSkinLevelValues[7];                             // 0x0150C890
-extern uint32_t gEditorConfigGroup;                                  // 0x015D9950
+extern uint32_t gSpeciesEditorConfigGroup;                                  // 0x015D9950
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 void EASTLFree(void* p);                                             // 0x00F47380
 namespace eastl {
@@ -3435,7 +3435,7 @@ uint32_t GetEditorConfigValue(uint32_t modelType)
 {
     uint32_t nID = RemapTypeId(modelType);
     App::PropertyListPtr_s004d_06e0 pProp;
-    PropertyManager_s004d_06e0()->GetPropertyList(nID, gEditorConfigGroup, pProp.reset_get());
+    PropertyManager_s004d_06e0()->GetPropertyList(nID, gSpeciesEditorConfigGroup, pProp.reset_get());
     if (pProp) {
         const uint32_t kID = 0x5deb6a5;
         uint32_t val;

@@ -247,13 +247,13 @@ struct VerbOwner {
 };
 bool __cdecl IsVerbUsable(VerbData* v);                                       // 0x004e57f0
 void __cdecl AddVerbIcons(PropertyList* pl, IconVec* out, VerbFlags* flags);  // 0x004e5960
-struct RefVec {
+struct SpineRefVec {
     void* mBegin;
     void* mEnd;
     void* mCap;
     uint32_t mAlloc[2];                  // allocator storage; vector size is 0x14
-    RefVec() { mBegin = 0; mEnd = 0; mCap = 0; }
-    ~RefVec();                           // 0x004b5440
+    SpineRefVec() { mBegin = 0; mEnd = 0; mCap = 0; }
+    ~SpineRefVec();                           // 0x004b5440
 };
 struct VerbSink {
     virtual void v00();
@@ -261,9 +261,9 @@ struct VerbSink {
     virtual void v02();
     virtual void v03();
     virtual void v04();
-    virtual void Deliver(RefVec* v); // vtable +0x14
+    virtual void Deliver(SpineRefVec* v); // vtable +0x14
 };
-void FillRefVec_004e6a10(void* owner, RefVec* out); // 0x004e6a10
+void FillRefVec_004e6a10(void* owner, SpineRefVec* out); // 0x004e6a10
 void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 // ---- items of slice s004e5d00 end
 
@@ -820,7 +820,7 @@ void Collect6720(VerbOwner* owner, IconVec* out)
 void BuildDispatch6c10(void* owner, VerbSink* sink)
 {
     if (owner != 0) {
-        RefVec vec;
+        SpineRefVec vec;
         FillRefVec_004e6a10(owner, &vec);
         sink->Deliver(&vec);
         // Preserve the unused inline-helper frame storage.

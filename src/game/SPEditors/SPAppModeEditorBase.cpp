@@ -4820,7 +4820,7 @@ struct TokenTranslator {
     void SetOldModelName(const wchar_t* n);   // 0x005D6090
     void FUN_005d60c0(const wchar_t* n);      // 0x005D60C0
 };
-extern TokenTranslator* gTokenTranslator;     // 0x015EEBEC
+extern TokenTranslator* gEditorTokenTranslator;     // 0x015EEBEC
 struct CreatureMgr {   // cSPEditorAnimatedCreatureManager
     void RemoveCreature(uint id);                                    // 0x0059C6E0
     void SetCreaturePreserveHeight(uint id, int v);                  // 0x0059CF60
@@ -13094,8 +13094,8 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
             np->SetC(tags.mb);
         }
         ((Naming*)M(void*, 0x358))->SetDataProvider(np);
-        gTokenTranslator->SetOldModelName(np->GetA());
-        TokenTranslator* tt = gTokenTranslator;
+        gEditorTokenTranslator->SetOldModelName(np->GetA());
+        TokenTranslator* tt = gEditorTokenTranslator;
         tt->FUN_005d60c0(np->GetA());
         if (meta) ((IRef4*)meta)->Release();
         newModel = model;

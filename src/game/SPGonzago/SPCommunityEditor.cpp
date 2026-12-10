@@ -4340,28 +4340,52 @@ void cCivilization::CreateVehicleFromModelType(uint32_t modelType, const Resourc
     }
 
     int nLevel = (int)modelType;
-    int levelOne = 1;
-    switch (modelType) {
-    case 0x1f2a25b6: case 0x9ad7d4aa: case 0x449c040f:
-        nLevel = levelOne;
-        break;
-    case 0xf670aa43: case 0x1a4e0708: case 0x2a5147a9:
-        nLevel = levelOne + 1;
-        break;
-    case 0xc0b74287: case 0x8f963dcb: case 0x441cd3e6: case 0x7d433fad:
-        nLevel = 0;
-        break;
-    }
-
     int nKind = 0;
     switch (modelType) {
-    case 0x1a4e0708: case 0x449c040f: case 0x2090a11b: case 0x441cd3e6:
-        nKind = 2;
+    case 0x1f2a25b6:
+        nLevel = 1;
+        nKind = 1;
         break;
-    case 0xc0b74287: case 0x9ad7d4aa: case 0xbc1041e6: case 0xf670aa43: case 0x7d433fad:
+    case 0x9ad7d4aa:
+        nLevel = 1;
         nKind = 0;
         break;
-    case 0x8f963dcb: case 0xc15695da: case 0x1f2a25b6: case 0x2a5147a9:
+    case 0x449c040f:
+        nLevel = 1;
+        nKind = 2;
+        break;
+    case 0xf670aa43:
+        nLevel = 2;
+        nKind = 0;
+        break;
+    case 0x1a4e0708:
+        nLevel = 2;
+        nKind = 2;
+        break;
+    case 0x2a5147a9:
+        nLevel = 2;
+        nKind = 1;
+        break;
+    case 0xc0b74287:
+        nLevel = 0;
+        nKind = 0;
+        break;
+    case 0x8f963dcb:
+        nLevel = 0;
+        nKind = 1;
+        break;
+    case 0x441cd3e6:
+        nLevel = 0;
+        nKind = 2;
+        break;
+    case 0x7d433fad:
+        nLevel = 0;
+        nKind = 0;
+        break;
+    case 0x2090a11b:
+        nKind = 2;
+        break;
+    case 0xc15695da:
         nKind = 1;
         break;
     }

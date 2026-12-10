@@ -2800,4 +2800,3 @@ void SP::cConfigManager::ParseConfigFile()
     }
     cmdLine.fini();
 }
-
