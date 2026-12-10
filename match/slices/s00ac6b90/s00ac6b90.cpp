@@ -60,7 +60,7 @@ extern float kf_1459f10;  // 0x01459f10 (== 255.0f)
 extern float kf_1565bfc;  // 0x01565bfc
 
 extern "C" void* __cdecl FUN_0067dd50();             // 0x0067dd50 (returns an object pointer)
-extern "C" void* __cdecl FUN_007c40f0(void*, void*); // 0x007c40f0
+struct ViewerThis { void FUN_007c40f0(void* pTransform); };   // 0x007c40f0 (ret 4)
 extern "C" char __cdecl cViewer_Update(void*);       // 0x007c4fd0
 extern "C" void __cdecl FUN_007c3c10(void*);         // 0x007c3c10
 extern "C" void __cdecl FUN_006dde30(int, int, void*); // 0x006dde30
@@ -456,7 +456,7 @@ void cPathBuffer::buildMesh(void* a1, void* a2, void* a3, cPathCtx* ctx)
     tmp.mat.Assign((const Matrix3*)kM_167a2dc);
 
     void* viewer = *(void**)a3;
-    FUN_007c40f0(viewer, &tmp);
+    ((ViewerThis*)viewer)->FUN_007c40f0(&tmp);
     i1c = *(int*)&tmp.x;
     i20 = *(int*)&tmp.y;
     i24 = *(int*)&tmp.z;
