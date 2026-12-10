@@ -121,7 +121,7 @@ void  gobj_vis(t_gobj* x, t_glist* parent, int flag);           // 0x00A4C6D0
 void  FUN_00a4c670(t_gobj* x, t_glist* parent, int flag);       // 0x00A4C670
 t_glist* glist_getcanvas(t_glist* x);                           // 0x00A4D410
 int   pd_checkobject(t_class** x);                              // 0x00A4A1C0
-int   canvas_new(int a, t_symbol* s, t_symbol* c, int n, void* argv); // 0x00A4B8C0
+int   canvas_new(int a, t_symbol* s, t_symbol* c, int n, t_atom* argv); // 0x00A4B8C0
 void  gfxstub_deleteforkey(void* key);                          // 0x00A4C170
 void  stub_get_ext_d2i(void* obj);                              // 0x00A4C1E0
 void  canvas_rename_method(t_glist* c, void* s, t_atom* argv, int unused); // 0x00A4B540
