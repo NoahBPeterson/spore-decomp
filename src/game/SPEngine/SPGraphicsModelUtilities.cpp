@@ -121,7 +121,7 @@ extern "C" void     __cdecl eh_vec_dtor(void* p, unsigned sz, unsigned n, void* 
 void InitModelVariantA(void*);                                                       // 0x007387f0
 void InitModelVariantB(void*, int);                                                  // 0x007389c0
 void FinalizeModelVariant(void*);                                                    // 0x00738900
-void PrepareModelFallback(void*, void*, int, int);                                   // 0x006b4b60
+char PrepareModelFallback(void*, void*, int, int);                                   // 0x006b4b60
 char FindEltArrayIndices(int, int, void*, void*, void*, void*, int);                 // 0x0071ded0
 void UpdateModelElement(int, int, void*);                                            // 0x00738610
 void VariantSet(void* self, int, int, const void*, int, int);                        // 0x0093dd80
@@ -622,13 +622,48 @@ struct CreateModelInstanceJob {
     bool AttemptToCreateJob(cJob* job);
 };
 
+// a texture of a model: the count of its users is the third dword
+struct ModelTexture {
+    void* mpVtbl;
+    int mReserved04;
+    volatile long mnRefCount;      // +0x08
+    void AddRef() { _InterlockedIncrement(&mnRefCount); }
+    void Release() { _InterlockedDecrement(&mnRefCount); }
+};
+
+// the texture list a ModelTextureBatch owns (a plain pointer vector)
+struct ModelTextureVec {
+    ModelTexture** mpBegin;   // +0x0c
+    ModelTexture** mpEnd;     // +0x10
+    ModelTexture** mpCap;     // +0x14
+    void DoInsertValue(ModelTexture** pos, ModelTexture* const& value);  // 0x00425a80
+};
+
+// scratch list of the textures one mesh uses: sixteen inline slots, the vector library spills to the heap beyond them
+struct ModelTextureScratch {
+    ModelTexture** mpBegin;
+    ModelTexture** mpEnd;
+    ModelTexture** mpCap;
+    ModelTexture* mInline[16];
+    ModelTextureScratch() : mpBegin(mInline), mpEnd(mInline), mpCap(mInline + 16) { mInline[0] = 0; }
+    ~ModelTextureScratch();
+    void DestroyRange(ModelTexture** first, ModelTexture** last) throw();   // 0x0070f520
+    void Clear();
+};
+ModelTexture** CopyTextureRange(ModelTexture** first, ModelTexture** last, ModelTexture** dest);   // 0x006f43e0
+void CollectTextures(void* material, ModelTextureScratch* out, bool (*filter)(void*));            // 0x007140e0
+
+struct ModelTextureBatch;
+void __cdecl TextureBatchStep(cJob* job, ModelTextureBatch* self);   // 0x00753fa0
+
 struct ModelTextureBatch {
     char mOpaque[0xc];
-    uint32_t* mpBegin;  // +0x0c
-    uint32_t* mpEnd;    // +0x10
-    char mOpaque14[0x64 - 0x14];
+    ModelTextureVec mTextures;   // +0x0c
+    char mOpaque18[0x64 - 0x18];
     void* mTarget;      // +0x64
-    void ProcessSlot(cJob* job);
+    cGameModelResource* mModel;  // +0x68
+    void ProcessSlot(cJob* job);               // 0x00754c20
+    bool GatherTextures(cJob* job);            // 0x007555d0
 };
 
 struct BehaviorMessage {
@@ -1836,12 +1871,12 @@ bool CreateModelInstance(unsigned int instanceId, unsigned int groupId, cModelIn
 void ModelTextureBatch::ProcessSlot(cJob* job)
 {
     uint32_t slot = job->mSlot;
-    uint32_t n = (uint32_t)(mpEnd - mpBegin);
+    uint32_t n = (uint32_t)(mTextures.mpEnd - mTextures.mpBegin);
     if (slot < n) {
         void* srv = GetTextureManager();
-        if (!(mTarget && srv) || (char)vc3(srv, 0x44, (int)mpBegin[slot], (int)mTarget, 1)) {
+        if (!(mTarget && srv) || (char)vc3(srv, 0x44, (int)mTextures.mpBegin[slot], (int)mTarget, 1)) {
             job->mSlot = slot + 1;
-            job->Continuation((bool(__cdecl*)(cJob&, void*))0x753fa0, this);
+            job->Continuation((bool(__cdecl*)(cJob&, void*))&TextureBatchStep, this);
         }
     } else {
         job->Continuation((bool(__cdecl*)(cJob&, void*))0x754300, this);
@@ -2022,9 +2057,58 @@ void RefPtrVector::Resize(unsigned int newSize, int fillValue)
 }
 
 // @ 0x007555d0
-void ModelNoop(void* self)
+bool ModelTextureBatch::GatherTextures(cJob* job)
 {
-    (void)self;
+    cGameModelResource* model = mModel;
+    if (model->mKDTreeSource.mpObject && !PrepareModelFallback(model->mKDTreeSource.mpObject, mTarget, 0, 0))
+        return false;
+
+    ModelTextureScratch found;
+    const int count = (int)(model->mMaterialInfo.mpEnd - model->mMaterialInfo.mpBegin);
+    for (int i = 0; i < count; i++) {
+        SP::cMaterialInfo* material = model->mMaterialInfo.mpBegin[i].mpObject;
+        if (!material)
+            continue;
+        found.Clear();
+        CollectTextures(material, &found, 0);
+        for (ModelTexture** it = found.mpBegin; it != found.mpEnd; ++it) {
+            ModelTexture* tex = *it;
+            ModelTexture** at = mTextures.mpBegin;
+            while (at != mTextures.mpEnd && *at != tex)
+                ++at;
+            if (at != mTextures.mpEnd)
+                continue;
+            if (tex)
+                tex->AddRef();
+            if (mTextures.mpEnd < mTextures.mpCap) {
+                ModelTexture** slot = mTextures.mpEnd++;
+                if (slot) {
+                    *slot = tex;
+                    if (tex)
+                        tex->AddRef();
+                }
+            } else {
+                mTextures.DoInsertValue(mTextures.mpEnd, tex);
+            }
+            if (tex)
+                tex->Release();
+        }
+    }
+    job->mSlot = 0;
+    return job->Continuation((bool(__cdecl*)(cJob&, void*))&TextureBatchStep, this);
+}
+
+void ModelTextureScratch::Clear()
+{
+    ModelTexture** newEnd = CopyTextureRange(mpEnd, mpEnd, mpBegin);
+    DestroyRange(newEnd, mpEnd);
+    mpEnd = mpBegin + (newEnd - mpBegin);
+}
+
+ModelTextureScratch::~ModelTextureScratch()
+{
+    DestroyRange(mpBegin, mpEnd);
+    FreeBuffer(mpBegin);
 }
 
 struct MeshRefVecOps {
