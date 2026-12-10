@@ -832,7 +832,6 @@ void  SPUIHelpers_AnchorWindowToWindow(void*, void*);  // 0x00807340
 EaPair* FUN_00e264b0(EaPair*, EaPair*);       // 0x00e264b0  partition
 void  FUN_00e26530(EaPair*, EaPair*, EaPair*, void*);   // 0x00e26530  insertion sort
 void* FUN_00e23ee0(void*, void*, void*, int); // 0x00e23ee0  lower_bound on cControlValue map
-void* FUN_00b97140();                         // 0x00b97140  map insert (thiscall)
 double FUN_009360d0();                        // 0x009360d0  random double (thiscall)
 double   g_randMul;              // 0x01480fe8  = 29.0
 double   g_randMax;              // 0x0140ba0  = 30.0
@@ -845,6 +844,7 @@ struct cControlValue {                 // value half of the map's pair<>
     uint32_t updateTick;               // +0x0c
 };
 struct ControlValueMap {
+    void* Insert(void* pHint, uint32_t* pKey);   // 0x00b97140
     void*   mpBegin;                   // +0x00
     void*   mpEnd;                     // +0x04
     void*   mpCapacity;                // +0x08
@@ -887,6 +887,7 @@ struct COps
 class cSPUILayout_s00e2_7310
 {
 public:
+    cSPUILayout_s00e2_7310* Construct();             // 0x00810000 (cSPUILayout::cSPUILayout)
     bool  Init(const void* key, bool a, u32 b);       // 0x008120d0
     void* FindWindowByID(u32 id, bool recurse);       // 0x008105b0
     u8    pad[0x18];
@@ -993,12 +994,13 @@ public:
 
     void FUN_00e23de0();                     // 0x00e23de0
     void toggle_select_all();                // 0x00e23d50
-    i32  FUN_00e23250();                     // 0x00e23250
+    i32  FUN_00e23250();                     // 0x00e23250 (GetAudioCount)
     u8   OnCtrlActivated(void* ctrl, u32 a2, u32 id, u32 a4);  // 0x00e27b20
     void SetCaptionText(const u16* text);                      // 0x00e27c50
 };
 struct cSPUIAnimator_s00e2_7310
 {
+    cSPUIAnimator_s00e2_7310* Construct();   // 0x007f83e0 (MissionCardAnimator::MissionCardAnimator)
     void AddAnimation(void* target, void* win, u32 id);   // 0x007f8d10
 };
 class cSPUIPosseItemTribeBaby : public cSPUIPosseItem_s00e2_7310
@@ -1071,8 +1073,6 @@ extern "C" EA::AutoRefCount<EA::Trace::ILogReporter>* __cdecl FUN_006782c0(EA::A
     EA::AutoRefCount<EA::Trace::ILogReporter>* last, EA::AutoRefCount<EA::Trace::ILogReporter>* dest);  // eastl::copy
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl operator_delete__(void*);
-extern "C" void  __cdecl FUN_00e255c0_dlg(void*);
-extern "C" void* __cdecl FUN_007f83e0(void*);
 class cSPUIPosseItemTribe_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemTribeBaby_s00e2_5710 : public cSPUIPosseItemBase { public: void* ctor(int a2); };
 class cSPUIPosseItemCiv : public cSPUIPosseItemBase { public: void* ctor(int a2); };
@@ -1312,7 +1312,7 @@ void __cdecl FUN_00e243f0(void* base, s32 top, s32 hole, Pair value, TPred pred)
 
 // ---- items of slice s00e253c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef bool   (__cdecl   *TPred_s00e2_53c0)(void*, void*);
-void* __cdecl FUN_00e23e80(void* self, void** src);   // 0x00e23e80 pair assign
+void* __fastcall FUN_00e23e80(void* self, void* dummy, void** src);   // 0x00e23e80 pair assign (thiscall)
 struct IPtr_s00e2_53c0 {
   void* p;
   IPtr_s00e2_53c0(const IPtr_s00e2_53c0& o) : p(o.p) { if (p) ((TFv)(*(void***)p)[0])(p); }
@@ -2495,24 +2495,52 @@ u8 __fastcall FUN_00e23ca0(void* self, void* dummy)
   return 1;
 }
 
+class IPosseAudio_hn {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual uint32_t GetRecorderState();           // +0x20
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void SetValue(int nValue);             // +0x38
+    virtual void v3c();
+    virtual void SetParam(uint32_t nKey, uint32_t nValue);   // +0x40
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void Commit();                         // +0x58
+};
+IPosseAudio_hn* __cdecl GetSystemAT_hn();   // 0x00a206f0
+
 // @ 0x00e23d50
 void __fastcall FUN_00e23d50(void* self, void* dummy)
 {
   (void)dummy;
-  void* sys = FUN_00e23250();
-  void** vt = *(void***)self;
+  cSPUIPosse_s00e2_7310* posse = (cSPUIPosse_s00e2_7310*)self;
   void (*cb)(void) = FUN_00e21720;
-  if (sys != 0) cb = FUN_00e21700;
+  if (posse->FUN_00e23250() != 0) cb = FUN_00e21700;
+  void** vt = *(void***)self;
   ((TFvpp)vt[0xa0 / 4])(self, (void*)cb, 0);
-  void* at = FUN_00a206f0();
+  IPosseAudio_hn* at = GetSystemAT_hn();
   u32 uVar3 = 0;
-  if (at != 0) uVar3 = ((TFu)(*(void***)at)[0x20 / 4])(at);
-  at = FUN_00a206f0();
+  if (at != 0) uVar3 = at->GetRecorderState();
+  at = GetSystemAT_hn();
   if (at) {
-    ((TFvi)(*(void***)at)[0x38 / 4])(at, 0x3475365);
-    ((TFvp)(*(void***)at)[0x40 / 4])(at, (void*)(u32)0xa715736e);
-    ((TFvp)(*(void***)at)[0x40 / 4])(at, (void*)uVar3);
-    ((TFv)(*(void***)at)[0x58 / 4])(at);
+    at->SetValue(0x3475365);
+    at->SetParam(0x3475381, 0xa715736e);
+    at->SetParam(0x3475385, uVar3);
+    at->Commit();
   }
 }
 
@@ -3328,7 +3356,7 @@ cSPUIPosse* cSPUIPosse::PosseCtor()
   *(void**)(s + 0xa8) = pbc;
   *(void**)(s + 0xa4) = pbc;
   *(void**)(s + 0xac) = pbc + 0x100;
-  FUN_00e255c0_dlg(s + 0x1bc);
+  ((cSPUILayout_s00e2_7310*)(s + 0x1bc))->Construct();
   *(unsigned char*)(s + 0x1d4) = 1;
   *(float*)(s + 0x1d8) = 0.0f;
   *(float*)(s + 0x1dc) = 1.0f;
@@ -3343,7 +3371,7 @@ cSPUIPosse* cSPUIPosse::PosseCtor()
   *(int*)(s + 0x1fc) = 0x1667bac;
   *(int*)(s + 0x200) = 0x1667bae;
   void* a = operator_new(0x20, (const char*)0x13f6b3c, 0, 0, 0, 0);
-  *(void**)(s + 0x208) = a ? FUN_007f83e0(a) : 0;
+  *(void**)(s + 0x208) = a ? ((cSPUIAnimator_s00e2_7310*)a)->Construct() : 0;
   return this;
 }
 
@@ -3885,7 +3913,7 @@ uint8_t cSPUIPosseItem_s00e2_6680::SetControlValue(uint32_t id, float value, boo
 
     void* it = FUN_00e23ee0(mControlValues.mpBegin, end, &key, mControlValues.mPoolTag);
     if (it == end || id < *(uint32_t*)it)
-        it = ((void*(__thiscall*)(ControlValueMap*, void*, uint32_t*)) FUN_00b97140)(&mControlValues, it, &key);
+        it = mControlValues.Insert(it, &key);
 
     cControlValue* cv = (cControlValue*)((char*)it + 4);
     cv->value       = value;
