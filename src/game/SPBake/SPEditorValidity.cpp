@@ -1421,7 +1421,8 @@ Vector3_s004e_88a0   FUN_00499b40(Vector3_s004e_88a0 a, Vector3_s004e_88a0 b, Ve
 Matrix33* FUN_00499f10(Matrix33* out, Vector3_s004e_88a0 a, Vector3_s004e_88a0 b, Vector3_s004e_88a0 c);         // 0x00499f10
 void*     __fastcall FUN_004363d0(void* self, int, void* arg);                  // 0x004363d0
 void      FUN_49ef80(void* tracker, void* vec);                                 // 0x0049ef80
-void      __fastcall FUN_004e95e0(void* self, int, void* out1, void* out2);     // 0x004e95e0
+float*    MulVectorScalar(float* out, const float* v, const float* s);          // 0x0041dca0
+float*    AddVectors(float* out, const float* a, const float* b);               // 0x0041dc10
 struct RWXform {
     RenderObj* mp00;   // +0x00  (render object)
     void*      mp04;   // +0x04  (refcounted object)
@@ -1434,6 +1435,7 @@ struct RWXform {
     RWXform();                                                                              // @ 0x004e8f70
     void Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void* a5, void* a6);  // @ 0x004e9050
     char Attach(RenderObj* a0, int a1, char a2);                                            // @ 0x004e9500
+    void GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat);                        // @ 0x004e95e0
 };
 // ---- items of slice s004e88a0 end
 
@@ -1444,7 +1446,8 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
     Matrix33 local_b0, local_cc, local_54;
     Matrix33 local_fc, local_120, local_148, local_154, local_160, local_16c, local_178;
     float    local_124;
-    Vector3_s004e_88a0  local_30, local_24;
+    Vector3_s004e_88a0  local_30;
+    Matrix33            local_24;
     Vector3_s004e_88a0  vf;
 
     mp00 = a0;
@@ -1510,7 +1513,7 @@ void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void*
         mVec08.z = g_015da590;
     }
 
-    FUN_004e95e0(this, 0, &local_30, &local_24);
+    GetPlacement(&local_30, &local_24);
     FUN_0041db10(&local_178.m[0], &local_30.x, &a0->mVec48.x);
     local_30.x = local_178.m[0];
     local_30.y = local_178.m[1];
@@ -1538,9 +1541,43 @@ char RWXform::Attach(RenderObj* a0, int a1, char a2)
 }
 
 // @ 0x004e95e0
-void FUN_004e95e0(int* self, void* out1, void* out2)
+void RWXform::GetPlacement(Vector3_s004e_88a0* outPos, Matrix33* outMat)
 {
-    (void)self; (void)out1; (void)out2;
+    if (mp00 == 0 || mp04 == 0)
+        return;
+    float scale = mp00->mf1d8;
+    Matrix33 basis;
+    ((RefObj*)mp04)->mVtbl->mGetBasis(mp04, &basis);
+    float xf[14];                    // cSPTransform, 0x38 bytes
+    void* tracker = FUN_004363d0(mp00, 0, xf);
+    FUN_49ef80(tracker, &basis.m[0]);
+
+    float* c0 = &basis.m[0];
+    float* c1 = &basis.m[3];
+    float* c2 = &basis.m[6];
+    float t2[3], t1[3], t0[3], s0[3], s1[3];
+    MulVectorScalar(t2, c2, &mVec14.z);
+    MulVectorScalar(t1, c1, &mVec14.y);
+    MulVectorScalar(t0, c0, &mVec14.x);
+    float* partial = AddVectors(s0, t0, t1);
+    float* sum = AddVectors(s1, partial, t2);
+    float q[3];
+    q[0] = sum[0];
+    q[1] = sum[1];
+    q[2] = sum[2];
+
+    Matrix33 orient;
+    FUN_00499f10(&orient, Row3(basis, 0), Row3(basis, 1), Row3(basis, 2));
+    Matrix33 product;
+    *outMat = *MulMatrixMatrix(&product, &mMat20, &orient);
+
+    float scaled[3], result[3];
+    float rotated[3];
+    MulVectorScalar(scaled, MulVectorMatrix(rotated, &mVec08.x, &orient.m[0]), &scale);
+    float* r = AddVectors(result, q, scaled);
+    outPos->x = r[0];
+    outPos->y = r[1];
+    outPos->z = r[2];
 }
 
 // @ 0x004e9950

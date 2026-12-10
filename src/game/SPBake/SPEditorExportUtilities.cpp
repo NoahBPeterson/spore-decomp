@@ -3177,8 +3177,71 @@ bool BuildModelResource(uint32_t instance, uint32_t type, Creature* pHolder, Bui
 }
 }
 
+// ---- 0x00467ef0 types ----
+struct CleanupTransform {
+    char mData[0x38];
+    CleanupTransform();                            // 0x00409930
+};
+struct CleanupElem7c {                             // 0x7c-byte element of the vector at +0x1b4
+    CleanupTransform mA;
+    CleanupTransform mB;
+    int   mField;
+    void* mpRef;
+    void* mpHolder;
+    CleanupElem7c(int n) : mField(n), mpRef(0), mpHolder(0) {}
+    ~CleanupElem7c();                              // 0x0041f2d0
+};
+struct CleanupElemVec {
+    char mBytes[0x10];
+    void push_back(const CleanupElem7c& e);        // 0x0041f650
+};
+struct CleanupU32Vec {
+    char mBytes[0x14];
+    void push_back(const uint32_t& v);             // 0x00454860
+};
+struct CleanupArg {
+    char pad0[0x1c];
+    int  m1c;                                      // +0x1c
+};
+struct cUploadCleanup {
+    char pad0[0x10];
+    cUploadHolder* mpHolder;                       // +0x10
+    char pad14[0xe4 - 0x14];
+    int  mCount;                                   // +0xe4
+    int  mCountCopy;                               // +0xe8
+    CleanupU32Vec mPartRanges;                     // +0xec
+    char pad100[0x124 - 0xec - 0x14];
+    CleanupU32Vec mVertexCounts;                   // +0x124
+    char pad138[0x1b4 - 0x124 - 0x14];
+    CleanupElemVec mElems;                         // +0x1b4
+
+    bool Cleanup(CleanupArg* arg);                 // 0x00467ef0
+};
+bool __fastcall CleanupArgFinish(CleanupArg* arg, int unusedEdx, cUploadCleanup* owner);   // 0x00475580
+
 // @ 0x00467ef0
-void MeshUploadCleanupStub() {}
+bool cUploadCleanup::Cleanup(CleanupArg* arg)
+{
+    cRetailCreatureBlock* blocks = mpHolder->mElems.mpBegin;
+    int count = mpHolder->mElems.size();
+    mCount = count;
+    for (int i = count - 1; i >= 0; i--) {
+        if (blocks[i].mBlockType != SP::cRuntimeCreatureBlock::kTypeDetail)
+            break;
+        mCount = mCount - 1;
+    }
+    mCountCopy = mCount;
+    CleanupElem7c elem(mCount);
+    mElems.push_back(elem);
+    uint32_t zero = 0;
+    mVertexCounts.push_back(zero);
+    uint32_t zero2 = 0;
+    mPartRanges.push_back(zero2);
+    if (arg == 0)
+        return true;
+    arg->m1c = 0;
+    return CleanupArgFinish(arg, 0, this);
+}
 
 // @ 0x004680c0
 #define ADD_UPLOAD_STREAM_ORIG(VEC, STRIDE, USAGE, IDX, TYPE, SLOT)                               \

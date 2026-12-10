@@ -2503,13 +2503,14 @@ void cSkinPainterPipeline::ExecutePipeline()
 
 // @ 0x0051c470
 cSkinpaintTextureExtractor::cSkinpaintTextureExtractor(int kind, unsigned int instance, unsigned int group,
-                                                       bool dropMip, int dxtQuality, bool save)
+                                                       bool progressive, int dxtQuality, bool dropMip, bool save)
     : mInstance(instance)
     , mGroup(group)
     , mSourceRaster(0)
     , mDXTQuality(dxtQuality)
     , mDropMipLevel(dropMip)
     , mSave(save)
+    , mProgressive(progressive)
     , mDXTJobsComplete(0)
 {
     mMips.mpObject = 0;

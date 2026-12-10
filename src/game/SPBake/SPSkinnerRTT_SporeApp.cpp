@@ -19,7 +19,7 @@ extern uint32_t g_15dea68;
 extern uint32_t* g_dec10;   // 0x015dec10
 extern uint32_t g_softStateDirty;      // 0x016f9528
 extern uint32_t g_transformType;       // 0x016f96a0
-extern void*    g_transform;           // 0x016fa380
+extern __m128*  g_transform;           // 0x016fa380; points at g_transformLocal once set
 extern float    g_transformLocal[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -248,9 +248,13 @@ void EffectsDispatch(Matrix44f* m, uint32_t type)
 {
     g_softStateDirty |= 1;
     g_transformType = type;
-    g_transform = g_transformLocal;
-    for (int i = 0; i < 16; ++i)
-        g_transformLocal[i] = m->m[i];
+    g_transform = (__m128*)g_transformLocal;
+    __m128* dst = g_transform;
+    const __m128* src = (const __m128*)m;
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[3] = src[3];
 }
 
 // @ 0x00529280
@@ -311,7 +315,7 @@ uint32_t nSPSkinner::cRTTBuffer_s0052_88f0::ClampAndStream(uint32_t requested)
 }
 
 // @ 0x005295b0
-void WriteBuffer(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
+void cQuadWriter::EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d)
 {
     uint32_t* p = g_dec10;
     p[0] = a[0]; p[1] = a[1]; p[2] = 0;

@@ -455,10 +455,10 @@ struct RBSink {
 inline bool KeyLess(int a, int b) { return a < b; }
 namespace eastl {
     void RBTreeInsert(void* node, void* parent, void* header, int side); // 0x009216a0
+    void* RBTreeDecrement(const void* node);                              // 0x009215c0
 }
 void  __fastcall FUN_005673e0(void* dst, int, const void* src);                            // 0x005673e0
 void  __fastcall FUN_00422c50(void* it, int);                                              // 0x00422c50
-void  __fastcall FUN_004e8da0(void* self, int, void* out, const Key5* value, char flag);   // 0x004e8da0
 void* __fastcall FUN_004e8980(void* self, int, void* out, RBNode* pos, const Key5* value); // 0x004e8980
 struct RBTree {
     int      pad0;    // +0
@@ -472,6 +472,7 @@ struct RBTree {
     int     FindOrInsert(const int* key);                                           // @ 0x004e88a0
     void*   InsertUnique(void* result, RBNode* pos, const Key5* value, int unused); // @ 0x004e8a80
     RBSink* InsertNode(RBSink* result, RBNode* pos, const Key5* value, char flag);  // @ 0x004e8be0
+    void*   InsertUniqueKey(void* out, const Key5* value, char flag);               // @ 0x004e8da0
 };
 // ---- items of slice s004e88a0 end
 
@@ -1030,7 +1031,7 @@ void* RBTree::InsertUnique(void* result, RBNode* pos, const Key5* value, int unu
             InsertNode((RBSink*)result, (RBNode*)mAnchor, value, 0);
         } else {
             RBSink n;
-            FUN_004e8da0(this, 0, &n, value, 0);
+            InsertUniqueKey(&n, value, 0);
             FUN_005673e0(result, 0, &n);
         }
     } else {
@@ -1044,7 +1045,7 @@ void* RBTree::InsertUnique(void* result, RBNode* pos, const Key5* value, int unu
                 InsertNode((RBSink*)result, before.mNode, value, 1);
         } else {
             RBSink n;
-            FUN_004e8da0(this, 0, &n, value, 0);
+            InsertUniqueKey(&n, value, 0);
             FUN_005673e0(result, 0, &n);
         }
     }
@@ -1067,7 +1068,39 @@ RBSink* RBTree::InsertNode(RBSink* result, RBNode* pos, const Key5* value, char 
 }
 
 // @ 0x004e8da0
-void Body8da0(void* a, void* b, void* c)
+void* RBTree::InsertUniqueKey(void* out, const Key5* value, char)
 {
-    (void)a; (void)b; (void)c;
+    RBNode* cur = mRoot;
+    RBNode* parent = (RBNode*)((char*)this + 4);
+    bool goLeft = true;
+    while (cur != 0) {
+        goLeft = value->m0 < cur->mKey;
+        parent = cur;
+        if (goLeft)
+            cur = cur->mRight;
+        else
+            cur = cur->mLeft;
+    }
+    RBNode* before = parent;
+    if (goLeft) {
+        if (parent == (RBNode*)mAnchor2) {
+            RBSink inserted;
+            InsertNode(&inserted, parent, value, 0);
+            FUN_005673e0(out, 0, &inserted);
+            ((char*)out)[4] = 1;
+            return out;
+        }
+        parent = (RBNode*)eastl::RBTreeDecrement(parent);
+    }
+    if (parent->mKey < value->m0) {
+        RBSink inserted;
+        InsertNode(&inserted, before, value, 0);
+        FUN_005673e0(out, 0, &inserted);
+        ((char*)out)[4] = 1;
+        return out;
+    }
+    RBSink existing;
+    FUN_005673e0(out, 0, existing.Init(parent));
+    ((char*)out)[4] = 0;
+    return out;
 }

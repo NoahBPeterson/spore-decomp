@@ -312,7 +312,7 @@ public:
     void  GetPeakUsage(uint32_t* a, uint32_t* b, uint32_t* c);                           // 0xa66c90
     bool  ClearClasses();                                                                // 0xa66d60
     bool  FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out);                         // 0xa66de0
-    bool  Unbind(uint32_t key, void* value);                                             // 0xa66e30
+    bool  Unbind(uint32_t key, const char*, void* value);                                          // 0xa66e30
     void  VguiBind(uint32_t a, uint32_t b, uint32_t c);                                  // 0xa66e30 (3-arg wrapper)
     __declspec(noinline) void* BindX(EA::Audio::Eapd::t_symbol s);                       // 0xa66ec0
     __declspec(noinline) EA::Audio::Eapd::t_pd* FindByClass(uint32_t key, const char* name, EA::Audio::Eapd::t_class* cls); // 0xa66f10
@@ -1256,7 +1256,7 @@ bool SymbolManager::FindSym(uint32_t key, EA::Audio::Eapd::t_symbol* out)
 }
 
 // @ 0x00a66e30
-bool SymbolManager::Unbind(uint32_t key, void* value)
+bool SymbolManager::Unbind(uint32_t key, const char*, void* value)
 {
     Hashtable& h = mBindings;
     HashRange r;
