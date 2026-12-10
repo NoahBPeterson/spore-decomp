@@ -2124,7 +2124,7 @@ int   __fastcall FUN_00c37030(int this_);                          // 0x00c37030
 int   __fastcall FUN_009d3530(int this_);                          // 0x009d3530
 float __fastcall FUN_009ce700(float x);                            // 0x009ce700
 void  __fastcall FUN_009d00a0(int this_, int dummy, void* out, void* param); // 0x009d00a0
-void  __fastcall FUN_009b3970(void* p);                            // 0x009b3970
+float FUN_009b3970(__m128 v);                                      // 0x009b3970
 namespace nSPCreatureAnim {
 struct vector_3 { float x, y, z; };
 }
@@ -2344,7 +2344,7 @@ extern const float g_1485720;  // 1.0f               0x01485720
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
-void  __cdecl FUN_009b39e0(float v);                                     // 0x009b39e0
+__m128 FUN_009b39e0(float v);                                      // 0x009b39e0
 void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
 int   __cdecl FUN_009d0460(void* out, float a);                          // 0x009d0460
 double __cdecl FUN_009d3530(void* g);                                    // 0x009d3530
@@ -3123,8 +3123,69 @@ struct creature_instance_data {
 // ---- items of slice s009c56c0 end
 
 // @ 0x009b3180
+// creature_body_static_data::Clear: reset to the default (identity, no parent, no children) body.
 void __fastcall FUN_009b3180(void* self)
-{ (void)self; }
+{
+    nSPCreatureAnim::creature_body_static_data_s009b_3e40* d = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)self;
+    d->name[0] = 0;
+    d->group_id = 0;
+    d->instance_id = 0;
+    d->f10c[0] = 0.0f;
+    d->f10c[1] = 0.0f;
+    d->f10c[2] = 0.0f;
+    d->f10c[8] = 0.0f;
+    d->f10c[9] = 0.0f;
+    d->f10c[10] = g_1485720;
+    d->f10c[7] = 0.0f;
+    d->f10c[3] = 0.0f;
+    d->f10c[4] = d->f10c[8];
+    d->f10c[5] = d->f10c[9];
+    d->f10c[6] = d->f10c[10];
+    d->f10c[11] = 0.0f;
+    d->f10c[12] = 0.0f;
+    d->f10c[13] = 0.0f;
+    d->f10c[14] = 0.0f;
+    d->f10c[15] = 0.0f;
+    d->f10c[16] = 0.0f;
+    uint32_t caps[0x2a];
+    nSPCreatureAnim::FUN_011e073e(caps, 0, sizeof(caps));
+    d->w1f8[5] = 0;
+    d->w1f8[4] = 0;
+    d->w1f8[6] = 0;
+    d->w1f8[8] = 0;
+    d->w1f8[7] = 0;
+    *(uint8_t*)d->w220 = 0;
+    d->w1f8[3] = (uint32_t)-1;
+    d->w1f8[2] = (uint32_t)-1;
+    d->w1f8[1] = (uint32_t)-1;
+    d->w1f8[0] = (uint32_t)-1;
+    d->w1f8[9] = (uint32_t)-1;
+    for (int i = 0; i < 0x2a; i++)
+        d->w150[i] = caps[i];
+    for (int i = 0; i < 6; i++)
+        d->f324[i] = 0.0f;
+    d->u33c = (uint32_t)-1;
+    d->b340 = 0;
+    for (int i = 0; i < 11; i++)
+        d->f344[i] = 0.0f;
+    d->b370 = 0;
+    d->b371 = 0;
+    d->f374[0] = 0.0f;
+    d->f374[1] = 0.0f;
+    d->f374[2] = 0.0f;
+    d->w380[0] = 0;
+    d->u428 = (uint32_t)-1;
+    d->b42c = 0;
+    d->u424 = (uint32_t)-1;
+    d->u430 = (uint32_t)-1;
+    d->f434[0] = 0.0f;
+    d->f434[1] = 0.0f;
+    d->f434[2] = 0.0f;
+    d->u444 = (uint32_t)-1;
+    d->u440 = (uint32_t)-1;
+    for (int i = 0; i < 7; i++)
+        d->f448[i] = 0.0f;
+}
 
 // @ 0x009b3460
 namespace nSPCreatureAnim {
@@ -3159,13 +3220,65 @@ void TargetFrame::Set(const float* a, const float* b)
 }
 }  // namespace nSPCreatureAnim
 
+// Constants and lazy-init statics of the power-curve helpers below (placed at their retail addresses).
+extern const float g_1550d4c;     // 0x01550d4c  curve exponent (2.3f)
+extern const float g_1550d50;     // 0x01550d50  input scale (10.0f)
+extern const float g_1550d54;     // 0x01550d54  curve exponent (2.3f)
+extern const float g_144725c;     // 0x0144725c  initial value of the static at 0x0166c270
+extern const float g_14471f8;     // 0x014471f8  initial value of the static at 0x0166c27c
+extern const float g_1447260;     // 0x01447260  initial value of the static at 0x0166c278
+extern const float g_1485378;     // 0x01485378  0.0f
+extern const float g_1485720;     // 0x01485720  1.0f (declared as g_1485720 above)
+extern float g_1471064;     // 0x01471064  0.5f
+extern const __m128 g_13eb8b0;    // 0x013eb8b0  sign-bit mask
+extern float g_166c270;           // 0x0166c270
+extern unsigned g_166c274;        // 0x0166c274  init flags of the static above
+extern float g_166c278;           // 0x0166c278
+extern float g_166c27c;           // 0x0166c27c
+extern unsigned g_166c280;        // 0x0166c280  init flags (bit 0: 0x166c27c, bit 1: 0x166c278)
+
 // @ 0x009b3970
-void __fastcall FUN_009b3970(void* self)
-{ (void)self; }
+// Power curve of a length: input arrives in xmm0 (retail's whole-program calling convention).
+float FUN_009b3970(__m128 v)
+{
+    float t = _mm_cvtss_f32(v) / g_1550d50;
+    float L;
+    if (t > 0.0f)
+        L = (t > g_1485720) ? g_1485720 : t;
+    else
+        L = 0.0f;
+    if (!(g_166c274 & 1)) {
+        g_166c270 = g_144725c;
+        g_166c274 |= 1;
+    }
+    return (float)((1.0 - pow((double)(1.0f - L), (double)g_1550d4c)) * g_166c270);
+}
 
 // @ 0x009b39e0
-void __fastcall FUN_009b39e0(void* self)
-{ (void)self; }
+// Signed power curve of an angle: argument on the stack, result (with sign restored) in xmm0.
+__m128 FUN_009b39e0(float x)
+{
+    float a = fabsf(x);
+    if (!(g_166c280 & 1)) {
+        g_166c27c = g_14471f8;
+        g_166c280 |= 1;
+    }
+    float t = a / g_166c27c;
+    float L;
+    if (t > 0.0f)
+        L = (t > g_1485720) ? g_1485720 : t;
+    else
+        L = t;
+    if (!(g_166c280 & 2)) {
+        g_166c278 = g_1447260;
+        g_166c280 |= 2;
+    }
+    float r = (float)((1.0 - pow((double)(1.0f - L), (double)g_1550d54)) * g_166c278);
+    __m128 out = _mm_set_ss(r);
+    if (x > g_1485378)
+        out = _mm_xor_ps(out, g_13eb8b0);
+    return out;
+}
 
 // @ 0x009b3ab0
 namespace nSPCreatureAnim {
@@ -3205,8 +3318,16 @@ void __cdecl FUN_009b3bc0(int obj)
 }  // namespace nSPCreatureAnim
 
 // @ 0x009b3c10
-void __fastcall FUN_009b3c10(void* self)
-{ (void)self; }
+// Wraps a into (-c/2, c/2] by whole periods of c.
+float FUN_009b3c10(float a, float c)
+{
+    float half = c * g_1471064;
+    if (a > half)
+        return a - (float)(int)((half + a) / c) * c;
+    if (-half >= a)
+        return a - (float)(int)((a - half) / c) * c;
+    return a;
+}
 
 // @ 0x009b3c80
 namespace nSPCreatureAnim {
@@ -3229,8 +3350,29 @@ Transform30& Transform30::operator=(const Transform30& src)
 }  // namespace nSPCreatureAnim
 
 // @ 0x009b3cd0
-void __fastcall FUN_009b3cd0(void* self)
-{ (void)self; }
+// Default-initialises the model-space block of a body (zero vectors, two identity quaternions); returns it.
+void* __fastcall FUN_009b3cd0(void* self)
+{
+    nSPCreatureAnim::creature_body_static_data_s009b_3e40* d = (nSPCreatureAnim::creature_body_static_data_s009b_3e40*)self;
+    const float one = g_1485720;
+    d->f10c[2] = d->f10c[1] = d->f10c[0] = 0.0f;
+    d->f10c[5] = d->f10c[4] = d->f10c[3] = 0.0f;
+    d->f10c[6] = one;
+    d->f10c[9] = d->f10c[8] = d->f10c[7] = 0.0f;
+    d->f10c[10] = one;
+    d->f10c[13] = d->f10c[12] = d->f10c[11] = 0.0f;
+    nSPCreatureAnim::FUN_011e073e(d->w150, 0, 0xa8);
+    d->f10c[16] = d->f10c[15] = d->f10c[14] = 0.0f;
+    d->f324[2] = d->f324[1] = d->f324[0] = 0.0f;
+    d->f324[5] = d->f324[4] = d->f324[3] = 0.0f;
+    d->f344[2] = d->f344[1] = d->f344[0] = 0.0f;
+    d->f344[5] = d->f344[4] = d->f344[3] = 0.0f;
+    d->f344[8] = d->f344[7] = d->f344[6] = 0.0f;
+    d->w380[0] = 0;
+    d->f448[2] = d->f448[1] = d->f448[0] = 0.0f;
+    d->f448[6] = d->f448[5] = d->f448[4] = 0.0f;
+    return self;
+}
 
 // @ 0x009b3e40
 nSPCreatureAnim::creature_body_static_data_s009b_3e40& nSPCreatureAnim::creature_body_static_data_s009b_3e40::operator=(const nSPCreatureAnim::creature_body_static_data_s009b_3e40& o)
@@ -3598,11 +3740,36 @@ void Bone_ComputeSegment(Solver* self, Solver* other)
 }
 
 // @ 0x009b4ef0
-void Solver_UpdateSegment(Solver* self, void* unk, Solver* a)
+// Retail takes the creature's static data in eax (custom register convention); here it is a normal first argument.
+// Picks the body that continues the chain after `a`, records it, and stores the offset between their joints.
+void Solver_UpdateSegment(nSPCreatureAnim::creature_static_data_s009b_3e40* self, nSPCreatureAnim::creature_body_static_data_s009b_3e40* a)
 {
-    int n = FUN_009b4d90();
-    int i = (int)(char*)a->mBones + 0x444;
-    (void)i;
+    typedef nSPCreatureAnim::creature_body_static_data_s009b_3e40 Body;
+    uint32_t n = FUN_009b4d90(self, a);
+    uint32_t prev = a->u440;
+    a->u444 = n;
+    Body* next = self->Bodies + n;
+    Body* base = self->Bodies + prev;
+    Bone_ComputeSegment((Solver*)a, (Solver*)next);
+    Bone_ComputeSegment((Solver*)next, (Solver*)base);
+    // next->cross = next->dir x a->dir
+    float ay = a->f448[1], az = a->f448[2], ax = a->f448[0];
+    float by = next->f448[1], bz = next->f448[2], bx = next->f448[0];
+    next->f448[4] = az * by - ay * bz;
+    next->f448[5] = ax * bz - bx * az;
+    next->f448[6] = bx * ay - ax * by;
+    float tmp[3];
+    float* p = (float*)FUN_0099c1a0(tmp, (void*)&a->f10c[3], (void*)&a->f344[0]);
+    float v0 = p[0] + a->f10c[0];
+    float v1 = a->f10c[1] + p[1];
+    float v2 = a->f10c[2] + p[2];
+    float* q = (float*)FUN_0099c1a0(tmp, (void*)&base->f10c[3], (void*)&base->f344[0]);
+    float w0 = q[0] + base->f10c[0];
+    float w1 = base->f10c[1] + q[1];
+    float w2 = base->f10c[2] + q[2];
+    a->f448[4] = w0 - v0;
+    a->f448[5] = w1 - v1;
+    a->f448[6] = w2 - v2;
 }
 
 // @ 0x009b5080
@@ -5010,7 +5177,7 @@ float* nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9250(float* p
         param_2[2] = 0.0f;
         return param_2;
     }
-    FUN_009b3970(&len);
+    FUN_009b3970(_mm_set_ss(len));
     float s = (float)sin(len);
     float c = (float)cos(len);
     float k = gAniDynGains.lateralGain;
