@@ -47,7 +47,6 @@ struct cErr16 { void* p0; void* p1; void* p2; void* p3; };     // 16-byte cError
 struct TreeInsertA_t { void insert(void** out, void* hint, const void* value, uint32 flag); }; // 0x009fd230 thiscall ret 0x10
 struct TreeInsertB_t { void insert(void** out, void* hint, const void* value, uint32 flag); }; // 0x009fd300 thiscall ret 0x10
 extern void   ElemRangeInitialize(void* self, uint32 n);        // 0x00475ab0  thiscall
-extern void   VecDeformResize(void* self, int n);               // 0x009fd530  thiscall ret 4
 
 // globals
 extern float  g_1550b84;   // 0x01550b84  threshold
@@ -128,6 +127,7 @@ struct Desc16 { uint32 f0, f4, f8, fc; };
 struct DescVec16 {
     Desc16* begin; Desc16* end; Desc16* cap;
     void DoInsertValues(Desc16* pos, uint32 n, const Desc16& value);
+    void FUN_009fd530(uint32 n);            // 0x009fd530 (ret 4)
 };
 
 // @ 0x009fcc10
@@ -424,7 +424,7 @@ void cDeformBlockCommand::Execute(ArgArgs* args)
         int r = ((Fn_iv)VT(*(void**)((char*)this + 4))[0x2c / 4])(*(void**)((char*)this + 4));
         uint32* a = (uint32*)args->MainArguments(4 + (r >= 3));
         DescVec16* v = *(DescVec16**)((char*)(*(void**)((char*)this + 0xc)) + 8);
-        VecDeformResize(v, (int)(((char*)v->end - (char*)v->begin) >> 4) + 1);
+        v->FUN_009fd530((uint32)(((char*)v->end - (char*)v->begin) >> 4) + 1);
         Desc16* d = (Desc16*)((char*)(*(DescVec16**)((char*)(*(void**)((char*)this + 0xc)) + 8))->end - 0x10);
         d->f0 = FNV1String8((const char*)a[0], 0x811c9dc5, 1);
         int i = 1;
