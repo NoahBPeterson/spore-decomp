@@ -119,4 +119,3 @@ extern "C" unsigned char __cdecl FUN_00c16100(int a4)
     t1049 = false;
     return (unsigned char)(t1049);
 }
-
