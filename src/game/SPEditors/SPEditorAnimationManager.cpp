@@ -318,11 +318,10 @@ void SP::cSPEditorAnimationManager_s0059_d300::Init()
         char ok = ((V2C)(*(void***)pm)[0x2c / 4])(pm, key0, key2, &temp);
         if (ok != 0) {
             // mAnimations.push_back(AutoRefCount(temp))
-            void** pend = (void**)((char*)this + 0x10);
-            if (*pend < *(void**)((char*)this + 0x14)) {
-                void** slot = (void**)*pend;
-                *(void**)((char*)this + 0x10) =
-                    (void*)((char*)slot + 4);
+            AnimVecS* v = &mAnimations;
+            if (v->mpEnd < v->mpCapacity) {
+                void** slot = (void**)v->mpEnd;
+                v->mpEnd = (void*)(slot + 1);
                 if (slot != 0) {
                     *slot = temp;
                     if (temp != 0) {
@@ -330,7 +329,7 @@ void SP::cSPEditorAnimationManager_s0059_d300::Init()
                     }
                 }
             } else {
-                mAnimations.DoInsertValue(*pend, &temp);
+                v->DoInsertValue(v->mpEnd, &temp);
             }
         }
         if (temp != 0) {
