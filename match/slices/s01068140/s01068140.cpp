@@ -118,4 +118,3 @@ extern "C" unsigned char __fastcall FUN_01068140(char* self, int edx_unused)
     t1054 = (unsigned char)(t1032);
     return (unsigned char)(t1054);
 }
-
