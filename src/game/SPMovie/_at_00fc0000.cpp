@@ -93,7 +93,7 @@ struct BitCache {
     u32 cache;      // +0x04
     const u8* p;    // +0x08
 };
-extern u32 g_bitMask[];    // 0x14923e8
+extern "C" u32 g_14923e8[];    // 0x14923e8
 // ---- items of slice s00fce1e0 end
 
 // ---- items of slice s00fcf130 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -156,15 +156,13 @@ struct Vp6Ctx
     u32  mFiltD;                // +0x24
     u32  mPredA;                // +0x28
     u32  mPredB;                // +0x2c
-    u16  mEdges30[8];           // +0x30 (2 shorts per slot, 4 slots)
-    u16  mEdge3c[2];            // +0x3c
-    u16  mEdge40[2];            // +0x40
-    u16  mEdge44[2];            // +0x44
+    u16  mEdges30[12];          // +0x30 (2 shorts per slot, 6 slots; slot 3 is +0x3c, slot 4 +0x40, slot 5 +0x44)
     u16  mEdge48[2];            // +0x48
     u16  mEdge4c[2];            // +0x4c
+    u32  mCount50;              // +0x50
     u16  mEdge54[2];            // +0x54
     u16  mEdge58[2];            // +0x58
-    u32  pad5c[(0x60 - 0x5c) / 4];   // +0x5c
+    u32  mCount5c;              // +0x5c
     u32  mStride60;             // +0x60
     u32  pad64;                 // +0x64
     u32  mRowOff68;             // +0x68
@@ -191,14 +189,11 @@ struct Vp6Ctx
     u8   mQuant330;             // +0x330
     u8   pad331[(0x350 - 0x331)];
     u32  mCoeff350;             // +0x350
+    u32  pad354;                // +0x354
     u32  mRows358;              // +0x358
     u8   pad35c[(0x3b62 - 0x35c)];
     u8   mDecode3b62;           // +0x3b62
 };
-u32 FUN_00fcf600(Vp6Ctx* c);
-u32 FUN_00fcf660(Vp6Ctx* c, u32 prev, u32 tok);
-void FUN_00fcf770(Vp6Ctx* c, void* out, int n);
-void FUN_00fcf9a0(Vp6Ctx* c, int plane, u32 x, int n, void* out);
 // ---- items of slice s00fcfe60 end
 
 // @ 0x00fc85b0
@@ -375,7 +370,7 @@ int DecodeBitProb(BitState* s)
 // @ 0x00fcf080
 u32 ReadCachedBits(BitCache* s, int count)
 {
-    s->cache &= g_bitMask[s->count];
+    s->cache &= g_14923e8[s->count];
     u32 cache = s->cache;
     int shift = count - s->count;
     u32 out = 0;
@@ -518,12 +513,10 @@ byte FUN_00fcf330(int p, short* out, int ch)
     BitCache* r = (BitCache*)(p + 0x13c);
     int* count = (int*)(p + 0x3790 + ch * 4);
     int  n = *count;
-    byte ret;
     int  k = 0;
 
     if (n > 0) {
         *count = n - 1;
-        ret = 0;
     }
     else {
         int base = p + 0x2390 + ch * 0x80;
@@ -536,20 +529,15 @@ byte FUN_00fcf330(int p, short* out, int ch)
         if (i == 0) {
             int x = FUN_00fcf080(r, 2) + 1;
             if (x == 3) {
-                *count = FUN_00fcf080(r, 1) + 2;
-                ret = 0;
+                x = FUN_00fcf080(r, 2) + 3;
             }
-            else {
-                if (x == 4 && ReadCachedBit(r) != 0) {
-                    *count = FUN_00fcf080(r, 6) + 10;
-                }
-                else {
-                    if (x == 4)
-                        x = FUN_00fcf080(r, 2) + 7;
-                    *count = x - 1;
-                }
-                ret = 0;
+            else if (x == 4) {
+                if (ReadCachedBit(r) != 0)
+                    x = FUN_00fcf080(r, 6) + 0xb;
+                else
+                    x = FUN_00fcf080(r, 2) + 7;
             }
+            *count = x - 1;
         }
         else {
             unsigned val = (unsigned)kDctTokenBaseValue[i];
@@ -559,8 +547,7 @@ byte FUN_00fcf330(int p, short* out, int ch)
             }
             int sgn = ReadCachedBit(r);
             *out = (short)((-sgn ^ (int)val) + sgn);
-            ret = (val > 1) ? 2 : 1;
-            k = ret;
+            k = (val > 1) ? 2 : 1;
         }
     }
 
@@ -596,12 +583,12 @@ byte FUN_00fcf330(int p, short* out, int ch)
 
         if (v == 0) {
             int g = (i >= 6) ? 1 : 0;
-            int j = FUN_00fcf230(p + 0x3690 + g * 0x80, r, p + 0x21b0 + g * 0xa8);
+            unsigned j = (unsigned)FUN_00fcf230(p + 0x3690 + g * 0x80, r, p + 0x21b0 + g * 0xa8);
             if (j < 8)
-                k += j;
+                i += (int)j;
             else
-                k += FUN_00fcf080(r, 6) + 8;
-            ret = 0;
+                i += FUN_00fcf080(r, 6) + 8;
+            k = 0;
         }
         else {
             unsigned val = (unsigned)kDctTokenBaseValue[v];
@@ -621,10 +608,10 @@ byte FUN_00fcf330(int p, short* out, int ch)
                           ((unsigned)q[2] << 8) | (unsigned)q[3];
                 r->p = q + 4;
                 r->count = 0x1f;
-                bit = (unsigned)(q[0] >> 7);
+                bit = r->cache >> 31;
             }
             out[*(byte*)(p + 0x1e8 + i)] = (short)((-(int)bit ^ (int)val) + (int)bit);
-            ret = (val > 1) ? 2 : 1;
+            k = (val > 1) ? 2 : 1;
         }
 
         i++;
@@ -718,13 +705,19 @@ void FUN_00fcf770(int p, short* out, int gr)
         }
         else {
             int b = p + i * 8;
-            v = FUN_00fcef00(r, *(byte*)(b + 0x37b2)) +
-                FUN_00fcef00(r, *(byte*)(b + 0x37b3)) * 2 +
-                FUN_00fcef00(r, *(byte*)(b + 0x37b4)) * 4;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b9)) * 0x80;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b8)) * 0x40;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b7)) * 0x20;
-            v += FUN_00fcef00(r, *(byte*)(b + 0x37b6)) * 0x10;
+            int b0 = FUN_00fcef00(r, *(byte*)(b + 0x37b2));
+            int b1 = FUN_00fcef00(r, *(byte*)(b + 0x37b3));
+            v = b0 + b1 * 2;
+            int b2 = FUN_00fcef00(r, *(byte*)(b + 0x37b4));
+            v += b2 * 4;
+            int b7 = FUN_00fcef00(r, *(byte*)(b + 0x37b9));
+            v += b7 * 0x80;
+            int b6 = FUN_00fcef00(r, *(byte*)(b + 0x37b8));
+            v += b6 * 0x40;
+            int b5 = FUN_00fcef00(r, *(byte*)(b + 0x37b7));
+            v += b5 * 0x20;
+            int b4 = FUN_00fcef00(r, *(byte*)(b + 0x37b6));
+            v += b4 * 0x10;
             if (v & 0xf0)
                 v += FUN_00fcef00(r, *(byte*)(b + 0x37b5)) * 8;
             else
@@ -764,6 +757,7 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
         }
     }
 
+    int first = i;
     for (i = i + 1; i < 0xc; i++) {
         int j = *(int*)(p + 0x2e8 + i * 4) + idx;
         if (kRefFrameForMode[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
@@ -778,14 +772,14 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
     }
 
     if (sel != 1) {
-        *(int*)(p + 0x5c) = i;
-        *(int*)(p + 0x54) = i;
+        *(int*)(p + 0x5c) = first;
+        *(int*)(p + 0x54) = first;
         *(int*)(p + 0x58) = diffs;
     }
     else {
         *out = flag;
-        *(int*)(p + 0x50) = i;
-        *(int*)(p + 0x48) = i;
+        *(int*)(p + 0x50) = first;
+        *(int*)(p + 0x48) = first;
         *(int*)(p + 0x4c) = diffs;
     }
 }
@@ -868,7 +862,7 @@ void FUN_00fcfbb0(int p, int ch)
 }
 
 // @ 0x00fcfc70
-void FUN_00fcfc70(int p, int gr, int ch)
+void FUN_00fcfc70(int p, int /*unused*/, int /*unused*/, int gr)
 {
     int    off = gr * 0x80;
     int    band;
@@ -934,70 +928,105 @@ void FUN_00fcfc70(int p, int gr, int ch)
 // @ 0x00fcfe60
 void FUN_00fcfe60(Vp6Ctx* c, int x, int y)
 {
-    u32 local;
-    FUN_00fcf9a0(c, 0, (u32)x, 1, &local);
-    u32 tok = FUN_00fcf660(c, c->mTokens1a0, local);
+    int local;
+    FUN_00fcf9a0((int)c, x, y, 1, &local);
+    int tok = FUN_00fcf660((int)c, (int)c->mTokens1a0, local);
     c->mTokens1a0 = tok;
     ((u8*)(c->mCoeff350))[c->mStride1ac * x + y] = (u8)tok;
     c->mLastToken = tok;
 
-    u16 v0 = 0, v1 = 0;
     if (tok != 7) {
+        short v0, v1;
         switch (tok) {
-        case 2:  FUN_00fcf770(c, &local, 2); v0 = (u16)local; v1 = (u16)(local >> 16); break;
-        case 3:  v0 = c->mEdge48[0]; v1 = c->mEdge48[1]; break;
-        case 4:  v0 = c->mEdge4c[0]; v1 = c->mEdge4c[1]; break;
-        case 6:  FUN_00fcf9a0(c, 0, (u32)x, 2, &local); FUN_00fcf770(c, &local, 6);
-                 v0 = (u16)local; v1 = (u16)(local >> 16); break;
-        case 8:  FUN_00fcf9a0(c, 0, (u32)x, 2, &local);
-                 v0 = c->mEdge54[0]; v1 = c->mEdge54[1]; break;
-        case 9:  FUN_00fcf9a0(c, 0, (u32)x, 2, &local);
-                 v0 = c->mEdge58[0]; v1 = c->mEdge58[1]; break;
-        default: v0 = 0; v1 = 0; break;
+        case 2:
+            FUN_00fcf770((int)c, (short*)&local, 2);
+            v0 = (short)local;
+            v1 = (short)((unsigned)local >> 16);
+            break;
+        case 3:
+            v0 = c->mEdge48[0];
+            v1 = c->mEdge48[1];
+            break;
+        case 4:
+            v0 = c->mEdge4c[0];
+            v1 = c->mEdge4c[1];
+            break;
+        case 6:
+            FUN_00fcf9a0((int)c, x, y, 2, &local);
+            FUN_00fcf770((int)c, (short*)&local, 6);
+            v0 = (short)local;
+            v1 = (short)((unsigned)local >> 16);
+            break;
+        case 8:
+            FUN_00fcf9a0((int)c, x, y, 2, &local);
+            v0 = c->mEdge54[0];
+            v1 = c->mEdge54[1];
+            break;
+        case 9:
+            FUN_00fcf9a0((int)c, x, y, 2, &local);
+            v0 = c->mEdge58[0];
+            v1 = c->mEdge58[1];
+            break;
+        default:
+            v0 = 0;
+            v1 = 0;
+            break;
         }
-        int slot = c->mStride1ac * x + y;
-        u16* rows = (u16*)c->mRows358;
-        rows[slot * 2 + 0] = v0;
-        rows[slot * 2 + 1] = v1;
+        s16* rows = (s16*)c->mRows358;
+        rows[(c->mStride1ac * x + y) * 2 + 0] = v0;
+        rows[(c->mStride1ac * x + y) * 2 + 1] = v1;
         for (int i = 0; i < 6; ++i) {
             c->mEdges30[i * 2 + 0] = v0;
             c->mEdges30[i * 2 + 1] = v1;
-            ((u32*)&c->mEdges30[i * 2])[-0xd] = tok;
+            (&c->mFiltA)[i] = tok;
         }
         return;
     }
 
-    c->mFiltA = FUN_00fcf600(c);
-    c->mFiltB = FUN_00fcf600(c);
-    c->mFiltC = FUN_00fcf600(c);
-    c->mFiltD = FUN_00fcf600(c);
+    c->mFiltA = FUN_00fcf600((int)c);
+    c->mFiltB = FUN_00fcf600((int)c);
+    c->mFiltC = FUN_00fcf600((int)c);
+    c->mFiltD = FUN_00fcf600((int)c);
     c->mPredA = 7;
     c->mPredB = 7;
 
     int sumA = 0, sumB = 0;
     for (int i = 0; i < 4; ++i) {
         u32 f = (&c->mFiltA)[i];
-        u16 a = 0, b = 0;
-        if (f == 3) { a = c->mEdge48[0]; b = c->mEdge48[1]; sumA += (s16)a; sumB += (s16)b; }
-        else if (f == 4) { a = c->mEdge4c[0]; b = c->mEdge4c[1]; sumA += (s16)a; sumB += (s16)b; }
-        else if (f == 2) {
-            u32 l; FUN_00fcf770(c, &l, 2);
-            a = (u16)l; b = (u16)(l >> 16);
-            sumA += (s16)a; sumB += (s16)b;
+        if (f == 0) {
+            c->mEdges30[i * 2 + 0] = 0;
+            c->mEdges30[i * 2 + 1] = 0;
         }
-        c->mEdges30[i * 2 + 0] = a;
-        c->mEdges30[i * 2 + 1] = b;
+        else if (f == 3) {
+            c->mEdges30[i * 2 + 0] = c->mEdge48[0];
+            c->mEdges30[i * 2 + 1] = c->mEdge48[1];
+            sumA += (s16)c->mEdge48[0];
+            sumB += (s16)c->mEdge48[1];
+        }
+        else if (f == 4) {
+            c->mEdges30[i * 2 + 0] = c->mEdge4c[0];
+            c->mEdges30[i * 2 + 1] = c->mEdge4c[1];
+            sumA += (s16)c->mEdge4c[0];
+            sumB += (s16)c->mEdge4c[1];
+        }
+        else if (f == 2) {
+            int l;
+            FUN_00fcf770((int)c, (short*)&l, 2);
+            c->mEdges30[i * 2 + 0] = (u16)l;
+            c->mEdges30[i * 2 + 1] = (u16)((unsigned)l >> 16);
+            sumA += (s16)l;
+            sumB += (s16)((unsigned)l >> 16);
+        }
     }
 
-    int slot = c->mStride1ac * x + y;
-    u16* rows = (u16*)c->mRows358;
-    rows[slot * 2 + 0] = c->mEdge3c[0];
-    rows[slot * 2 + 1] = c->mEdge3c[1];
+    s16* rows = (s16*)c->mRows358;
+    rows[(c->mStride1ac * x + y) * 2 + 0] = c->mEdges30[6];
+    rows[(c->mStride1ac * x + y) * 2 + 1] = c->mEdges30[7];
 
-    u16 r0 = (u16)(((sumA >> 31) + 1 + sumA) >> 2);
-    u16 r1 = (u16)(((sumB >> 31) + 1 + sumB) >> 2);
-    c->mEdge40[0] = r0;
-    c->mEdge40[1] = r1;
-    c->mEdge44[0] = r0;
-    c->mEdge44[1] = r1;
+    u16 r0 = (u16)((sumA + 1 + (sumA >= 0)) >> 2);
+    u16 r1 = (u16)((sumB + 1 + (sumB >= 0)) >> 2);
+    c->mEdges30[8] = r0;
+    c->mEdges30[9] = r1;
+    c->mEdges30[10] = r0;
+    c->mEdges30[11] = r1;
 }
