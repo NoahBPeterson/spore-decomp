@@ -502,6 +502,7 @@ struct EaStringW {                     // eastl::basic_string<wchar_t>
 struct MapBase {                        // rbtree map initialised at +4
     uint mData_00[7];               // +0x00 .. +0x1b
     void  init(uint a, uint b);         // 0x00b72080
+    void  Clear();                      // 0x00743b50  ?VecClear@cModelWorld
     void* find(uint key);               // 0x00b721d0
     void  Destroy();                    // 0x00b720e0
     void  SetSerializer();              // 0x00c2e4e0
@@ -1757,12 +1758,21 @@ void cMyMagicCommand_s00e4_ba40::Execute(void* args)
     *(uint*)((char*)this + 8) -= 4;
 }
 
+extern "C" void* FUN_008de1a0(void);     // 0x008de1a0 ObjectError
+extern "C" char g_13effa8[];             // 0x013effa8 vtbl_Resource::PFRecordRead
+extern "C" char g_1482500[];             // 0x01482500
+extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
+#pragma intrinsic(_InterlockedExchange)
+
 // @ 0x00e4c8c0
 void FUN_00e4c8c0(void)
 {
     cSPAppDataGlobals_s00e4_ba40* g = (cSPAppDataGlobals_s00e4_ba40*)EAAllocate(0x58, g_allocSim, 0, 0, 0, 0);
     if (g != 0) {
-        g->mPoolList_44.clear();
+        g->mMap_04.Clear();
+        g->mFieldMap_28.mAnchorR_08 = 0;
+        g->mFieldMap_28.mRoot_0c   = 0;
+        *(int*)&g->mFieldMap_28.mColor_10 = 0;   // the node's colour dword (colour byte + 3 pad bytes)
         g->mFieldMap_28.mAnchorL_04 = &g->mFieldMap_28.mAnchorL_04;
         g->mFieldMap_28.mAnchorR_08 = &g->mFieldMap_28.mAnchorL_04;
         g->mFieldMap_28.mRoot_0c   = 0;
@@ -1775,16 +1785,25 @@ void FUN_00e4c8c0(void)
         g = 0;
     }
     gspAppDataGlobals_s00e4_ba40 = g;
-    g->mpParser_20 = 0;
-    (void)ZoneObjectNew(8, "App", 0, 0, 0, 0);
-    void* ps = CreateParser();
-    g->mpParser_20 = ps;
-    (*(void(__thiscall**)(void*))(*(int*)ps))(ps);
-    (*(void(__thiscall**)(void*))(*(int*)ps + 8))(ps);
-    (*(void(__thiscall**)(void*, int))(*(int*)ps + 0x10))(ps, 0);
-    FUN_00e4bd70();
-    void* ms = MessageServer();
-    (*(void(__thiscall**)(void*, void*, int, int, int))(*(int*)ms + 0x28))(ms, (void*)FUN_00e4c330, 0, 0x4a4e97f, 0);
+    g->mMap_04.init(0x10, 2);
+    void** obj = (void**)ZoneObjectNew(8, "App", 0, 0, 0, 0);
+    obj = obj ? (obj[0] = g_13effa8, _InterlockedExchange((volatile long*)&obj[1], 0), obj[0] = g_1482500, obj) : 0;
+    gspAppDataGlobals_s00e4_ba40->mpResource_00 = obj;
+    void* node = FUN_008de1a0();
+    (*(void(__thiscall**)(void*, int, void*, int))(*(int*)node + 0x44))(node, 1, gspAppDataGlobals_s00e4_ba40->mpResource_00, 0);
+    gspAppDataGlobals_s00e4_ba40->mpParser_20 = 0;
+    if (FUN_00e4b870()) {
+        void* ps = CreateParser();
+        gspAppDataGlobals_s00e4_ba40->mpParser_20 = ps;
+        (*(void(__thiscall**)(void*))(*(int*)ps))(ps);
+        ps = gspAppDataGlobals_s00e4_ba40->mpParser_20;
+        (*(void(__thiscall**)(void*))(*(int*)ps + 8))(ps);
+        ps = gspAppDataGlobals_s00e4_ba40->mpParser_20;
+        (*(void(__thiscall**)(void*, int))(*(int*)ps + 0x10))(ps, 0);
+        FUN_00e4bd70();
+        void* ms = MessageServer();
+        (*(void(__thiscall**)(void*, void*, int, int, int, int))(*(int*)ms + 0x28))(ms, (void*)FUN_00e4c330, 0, 0x4a4e97f, 0, 0);
+    }
     FUN_00e82490();
 }
 

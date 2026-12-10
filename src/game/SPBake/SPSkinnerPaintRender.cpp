@@ -1106,47 +1106,50 @@ char** __cdecl FillCharRange(char** out, char* first, unsigned count, char* valu
     return out;
 }
 
+int* __cdecl FUN_004c6b30(int* out, void* first, void* last, void* dst);   // 0x004c6b30
+
 // @ 0x005151b0
 void ByteVec::Insert(uint8_t* position, uint32_t n, const uint8_t& value)
 {
-    const uint32_t count = mpEnd - mpBegin;
-    if (n > count) {
-        const uint32_t newCap = count ? count * 2 : 1;
-        const uint32_t newCount = (count + n < newCap) ? newCap : (count + n);
-        uint8_t* newBegin = newCount ? static_cast<uint8_t*>(EASTL_Allocate(&mAlloc, newCount, 1, 0)) : 0;
-        uint8_t* newPos = CopyRange(newBegin, mpBegin, position);
-        memset(newPos, value, n);
-        uint8_t* newEnd = CopyRange(newPos + n, position, mpEnd);
-        if (mpBegin) {
-            uint32_t* allocHeader = static_cast<uint32_t*>(static_cast<void*>(mpBegin)) - 1;
-            if (*allocHeader)
-                AllocatorDeallocate(mpBegin);
+    if (n <= static_cast<uint32_t>(mpCap - mpEnd)) {
+        if (n == 0)
+            return;
+        uint8_t valueSaved = value;
+        const uint32_t nAfter = mpEnd - position;
+        uint8_t* pOldEnd = mpEnd;
+        if (n < nAfter) {
+            int out1;
+            FUN_004c6b30(&out1, pOldEnd - n, pOldEnd, pOldEnd);
+            mpEnd += n;
+            memmove(pOldEnd - ((pOldEnd - n) - position), position, (pOldEnd - n) - position);
+            memset(position, valueSaved, (position + n) - position);
+        } else {
+            char* fillEnd;
+            FillCharRange(&fillEnd, reinterpret_cast<char*>(mpEnd), n - nAfter, reinterpret_cast<char*>(&valueSaved));
+            mpEnd += n - nAfter;
+            int out2;
+            FUN_004c6b30(&out2, position, pOldEnd, mpEnd);
+            mpEnd += nAfter;
+            memset(position, valueSaved, pOldEnd - position);
         }
-        mpBegin = newBegin;
-        mpEnd = newEnd;
-        mpCap = newBegin + newCount;
         return;
     }
-    if (n == 0)
-        return;
-
-    const uint8_t valueSaved = value;
-    const uint32_t nAfter = mpEnd - position;
-    uint8_t* pOldEnd = mpEnd;
-    if (n < nAfter) {
-        uint8_t* p = pOldEnd - n;
-        CopyRange(pOldEnd, p, pOldEnd);
-        mpEnd = pOldEnd + n;
-        memmove(position + n, position, p - position);
-        memset(position, valueSaved, n);
-    } else {
-        const uint32_t nExtra = n - nAfter;
-        memset(mpEnd, valueSaved, nExtra);
-        mpEnd += nExtra;
-        CopyRange(mpEnd, position, pOldEnd);
-        mpEnd = pOldEnd + n;
-        memset(position, valueSaved, pOldEnd - position);
+    const uint32_t count = mpEnd - mpBegin;
+    const uint32_t newCap = count ? count * 2 : 1;
+    const uint32_t newCount = (newCap > count + n) ? newCap : (count + n);
+    uint8_t* newBegin = newCount ? static_cast<uint8_t*>(EASTL_Allocate(&mAlloc, newCount, 1, 0)) : 0;
+    uint8_t* newPos = CopyRange(newBegin, mpBegin, position);
+    char* fillEnd;
+    FillCharRange(&fillEnd, reinterpret_cast<char*>(newPos), n, reinterpret_cast<char*>(const_cast<uint8_t*>(&value)));
+    uint8_t* newEnd = CopyRange(newPos + n, position, mpEnd);
+    if (mpBegin) {
+        uint32_t* allocHeader = static_cast<uint32_t*>(static_cast<void*>(mpBegin)) - 1;
+        if (*allocHeader)
+            AllocatorDeallocate(mpBegin);
     }
+    mpBegin = newBegin;
+    mpEnd = newEnd;
+    mpCap = newBegin + newCount;
 }
 
 // @ 0x00516ac0

@@ -5297,19 +5297,49 @@ SoundElem* VecInsert44::insert(SoundElem* position, const SoundElem& value)
 // @ 0x00e646d0
 void* __fastcall FUN_00e646d0(void* self)
 {
-    *(int*)self = 0;
-    FUN_00743b50_s00e6_3ac0((char*)self + 0x1c);
-    FUN_00743b50_s00e6_3ac0((char*)self + 0x38);
-    FUN_00743b50_s00e6_3ac0((char*)self + 0x54);
-    *(int*)((char*)self + 0x74) = (int)((char*)self + 0x74);
-    *(int*)((char*)self + 0x78) = (int)((char*)self + 0x74);
-    *(int*)((char*)self + 0x7c) = 0;
-    *(uint8_t*)((char*)self + 0x80) = 0;
-    *(int*)((char*)self + 0x84) = 0;
-    FUN_00743b50_s00e6_3ac0((char*)self + 0x8c);
-    FUN_00743b50_s00e6_3ac0((char*)self + 0xa8);
-    FUN_00743b50_s00e6_3ac0((char*)self + 0xc4);
-    FUN_00743b50_s00e6_3ac0((char*)self + 0x168);
+    char* b = (char*)self;
+#define F32_AT(off) (*(int*)(b + (off)))
+    F32_AT(0) = 0;
+    FUN_00743b50_s00e6_3ac0(b + 0x1c);
+    FUN_00743b50_s00e6_3ac0(b + 0x38);
+    FUN_00743b50_s00e6_3ac0(b + 0x54);
+    char* node = b + 0x74;
+    F32_AT(0x78) = 0;
+    F32_AT(0x7c) = 0;
+    F32_AT(0x80) = 0;
+    F32_AT(0x74) = (int)node;
+    F32_AT(0x78) = (int)node;
+    F32_AT(0x7c) = 0;
+    *(uint8_t*)(b + 0x80) = 0;
+    F32_AT(0x84) = 0;
+    FUN_00743b50_s00e6_3ac0(b + 0x8c);
+    FUN_00743b50_s00e6_3ac0(b + 0xa8);
+    FUN_00743b50_s00e6_3ac0(b + 0xc4);
+    char* pool = b + 0xf8;
+    F32_AT(0xf0) = (int)pool;
+    F32_AT(0xe4) = (int)pool;
+    F32_AT(0xe0) = (int)pool;
+    F32_AT(0xe8) = (int)(pool + 0x4000);
+    char* pool2 = b + 0x4140;
+    F32_AT(0x4138) = (int)pool2;
+    F32_AT(0x412c) = (int)pool2;
+    F32_AT(0x4128) = (int)pool2;
+    F32_AT(0x4130) = (int)(pool2 + 0x1000);
+    F32_AT(0x5164) = 0;
+    char* node2 = b + 0x5174;
+    F32_AT(0x5178) = 0;
+    F32_AT(0x517c) = 0;
+    F32_AT(0x5180) = 0;
+    F32_AT(0x5178) = (int)node2;
+    F32_AT(0x517c) = 0;
+    *(uint8_t*)(b + 0x5180) = 0;
+    F32_AT(0x5184) = 0;
+    F32_AT(0x5174) = (int)node2;
+    F32_AT(0x5190) = 0;
+    F32_AT(0x519c) = 0;
+    F32_AT(0x51a0) = 0;
+    F32_AT(0x51a4) = 0;
+#undef F32_AT
     return self;
 }
 
