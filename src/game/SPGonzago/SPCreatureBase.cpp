@@ -5180,9 +5180,9 @@ struct Quaternion_s00c1_4350 {
     float x, y, z, w;
 };
 struct cGameData_s00c1_4350 {
-    PV8 PV8 PV8 PV8 PV8 PV2 PV
-    virtual void* GetStream();                       // +0x20  (returns object whose +0x18 is the reader)
-    PV8 PV8 PV2 PV2 PV2 PV2 PV4
+    PV8
+    virtual IWriterS* GetStream();                   // +0x20  (returns object whose +0x18 is the reader)
+    PV4 PV2
     virtual uint32_t GetID();                        // +0x3c
 };
 struct cContentValidationSummarizer {
@@ -5265,6 +5265,24 @@ struct cCreatureProfile {
     uint32_t pad69C;
     uint32_t mField6A0;                              // +0x6a0
 };
+struct WString_s00c1_4350 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    WString_s00c1_4350& FUN_00423650(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00423650 (Assign)
+};
+struct cNameSource_s00c1_4350 {
+    const WString_s00c1_4350* FUN_005ecf80();   // 0x005ecf80 (GetName)
+};
+cNameSource_s00c1_4350* __cdecl FUN_004010a0(WString_s00c1_4350* pOut, unsigned id);   // 0x004010a0
+extern const wchar_t* g_151ac94;   // 0x0151ac94
+extern char g_1571798[];   // 0x01571798
+struct cVarListSerializer_s00c1_4350 {
+    cVarListSerializer_s00c1_4350(void* self, const void* attributes, unsigned id);   // 0x00692f90
+    bool FUN_00693e10(void* stream);   // 0x00693e10 (Serialize)
+    uint32_t pad00[0xa18 / 4 - 2];
+};
 struct CreatureBase_s00c1_4350 {
     PV8 PV8 PV8 PV8 PV8 PV2 PV
     virtual void* Cast(uint32_t type);               // +0x20
@@ -5277,9 +5295,12 @@ struct CreatureBase_s00c1_4350 {
     virtual void V78(int a);                         // +0x78
     PV8 PV8
 
-    uint8_t  pad04[(0xb0 - 0x04)];                   // 0x04..0xb0
+    uint8_t  pad04[(0x34 - 0x04)];                   // 0x04..0x34
+    uint8_t  mSub34[(0xb0 - 0x34)];                  // +0x34 sub-object read by FUN_00cee440
     int32_t  mAttackTimer;                           // +0xb0
-    uint8_t  padB4[(0xc0 - 0xb4)];
+    uint8_t  padB4[(0xbd - 0xb4)];
+    uint8_t  mbBD;                                   // +0xbd
+    uint8_t  padBE[(0xc0 - 0xbe)];
     uint8_t  mSpatial[(0x2b0 - 0xc0)];               // +0xc0 cSpatialObject sub-object (opaque here)
     int32_t  mLocomotionState;                       // +0x2b0
     uint8_t  pad2B4[(0x328 - 0x2b4)];
@@ -5289,13 +5310,21 @@ struct CreatureBase_s00c1_4350 {
     uint8_t  pad5AC[(0xb20 - 0x5ac)];
     cCreatureProfile* mpSpeciesProfile;              // +0xb20
     uint8_t  padB24[(0xb38 - 0xb24)];
-    wchar_t* mpDefinitionName;                       // +0xb38
-    uint8_t  padB3C[(0xb54 - 0xb3c)];
+    WString_s00c1_4350 mName;                        // +0xb38
+    uint8_t  padB48[(0xb4c - 0xb48)];
+    void*    mpB4C;                                  // +0xb4c
+    uint8_t  padB50[(0xb54 - 0xb50)];
     cAnimatedCreature_s00c1_4350* mpAnimatedCreature;           // +0xb54
     uint16_t padB58;
     uint8_t  padB5A[(0xb5e - 0xb5a)];
     uint8_t  mbB5E;                                  // +0xb5e
-    uint8_t  padB5F[(0xe38 - 0xb5f)];
+    uint8_t  padB5F[(0xbec - 0xb5f)];
+    uint32_t mBitsBEC[3];                            // +0xbec
+    uint32_t mBitsBF8[3];                            // +0xbf8
+    uint8_t  padC04[(0xc10 - 0xc04)];
+    uint32_t mMaskC10[2];                            // +0xc10 (64-bit mask)
+    uint32_t mMaskC18[2];                            // +0xc18 (64-bit mask)
+    uint8_t  padC20[(0xe38 - 0xc20)];
     uint8_t  mbE38;                                  // +0xe38
     uint8_t  padE39[(0xf98 - 0xe39)];
     int32_t  mLocomotionStateF98;                    // +0xf98
@@ -5320,6 +5349,7 @@ struct CreatureBase_s00c1_4350 {
     bool DetachBodyEffectById(void* handle, void* slotArg2);
     void DetachAllBodyEffects();
     void SetBodyEffectParam(uint32_t param);
+    bool ReadGameData(cGameData_s00c1_4350* stream);                   // 0x00c14aa0
 
     // external callees that are thiscall on the creature
     int  PlayAnimation(uint32_t id, int slotArg, int slotArg2);        // 0x00c12190
@@ -5338,6 +5368,11 @@ bool   FUN_00cee440(void* self, void* stream);                                  
 bool   FUN_00c43c10(void* self, void* stream);                                                // 0x00c43c10
 bool   FUN_00bfc540(void* self, void* stream);                                                // 0x00bfc540
 void   FUN_00bc9ac0(void* stream);                                                            // 0x00bc9ac0
+bool   __fastcall FUN_00b18600(void* self, int unused, void* stream);                        // 0x00b18600  cGameData::Read
+bool   __fastcall FUN_00cee440(void* self, int unused, void* stream);                        // 0x00cee440
+bool   __fastcall FUN_00c43c10(void* self, int unused, void* stream);                        // 0x00c43c10
+bool   __fastcall FUN_00bfc540(void* self, int unused, void* stream);                        // 0x00bfc540
+void   __fastcall FUN_00bc9ac0(void* self, int unused, void* stream);                        // 0x00bc9ac0
 void   FUN_00c0c4b0(void* self, float f);                                                     // 0x00c0c4b0  QuatHalf
 bool   FUN_00a02b40(void* self, int a);                                                       // 0x00a02b40
 int    FUN_00a01f10(void* a, int b);                                                          // 0x00a01f10
@@ -11161,36 +11196,46 @@ void* GetGlobalNameList()
 }
 
 // @ 0x00c14aa0
-bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
+bool CreatureBase_s00c1_4350::ReadGameData(cGameData_s00c1_4350* stream)
 {
-    // stream->vt[0x20]() then result->vt[0x18]() -> reader; read one int32.
-    void* a = (*(void*(**)(void*))stream)(stream);
-    EA::IO::IStream* reader = (*(EA::IO::IStream*(**)(void*))a)(a);
     int32_t v0 = 0;
-    EA::IO::ReadInt32(reader, &v0, 1, 0);
+    EA::IO::ReadInt32(stream->GetStream()->GetStream_18(), &v0, 1, 0);
 
-    bool ok;
-    if (!FUN_00b18600(self, stream))
-        ok = false;
-    else if (!FUN_00cee440((char*)self + 0x34, stream))
-        ok = false;
-    else if (!FUN_00c43c10((char*)self + 0xc0, stream))
-        ok = false;
-    else if (!FUN_00bfc540((char*)self + 0x5a8, stream))
-        ok = false;
-    else
-        ok = true;
+    bool ok = FUN_00b18600(this, 0, stream)
+           && FUN_00cee440(mSub34, 0, stream)
+           && FUN_00c43c10(mSpatial, 0, stream)
+           && FUN_00bfc540(&mCombatantVptr, 0, stream);
 
-    void* b = (*(void*(**)(void*))stream)(stream);
-    EA::IO::IStream* reader2 = (*(EA::IO::IStream*(**)(void*))b)(b);
     int32_t v1 = 0;
-    EA::IO::ReadInt32(reader2, &v1, 1, 0);
-    *(uint8_t*)((char*)self + 0xbd) = v1 != 0;
+    EA::IO::ReadInt32(stream->GetStream()->GetStream_18(), &v1, 1, 0);
+    mbBD = v1 != 0;
 
-    FUN_00bc9ac0(stream);
-    FUN_00c3c10Serializer(self, stream);
-    uint32_t ver = self->GetID();
-    (void)ver;
+    FUN_00bc9ac0(mpB4C, 0, stream);
+    cVarListSerializer_s00c1_4350 ser(this, g_1571798, 0x1a80d26);
+    ok = ser.FUN_00693e10(stream) & ok;
+
+    if (stream->GetID() < 0x250001) {
+        for (int i = 0; i < 0x40; ++i) {
+            uint64_t bit = (uint64_t)1 << i;
+            if ((((uint64_t)mMaskC10[1] << 32) | mMaskC10[0]) & bit) {
+                if ((unsigned)i < 0x58)
+                    mBitsBEC[(unsigned)i >> 5] |= 1u << ((unsigned)i & 0x1f);
+            }
+            if ((((uint64_t)mMaskC18[1] << 32) | mMaskC18[0]) & bit) {
+                if ((unsigned)i < 0x58)
+                    mBitsBF8[(unsigned)i >> 5] |= 1u << ((unsigned)i & 0x1f);
+            }
+        }
+    }
+
+    if (wcscmp(mName.mpBegin, g_151ac94) == 0) {
+        WString_s00c1_4350 local;
+        const WString_s00c1_4350* pName = FUN_004010a0(&local, 0x51aa76bb)->FUN_005ecf80();
+        if (pName != &mName)
+            mName.FUN_00423650(pName->mpBegin, pName->mpEnd);
+        if (((int)(local.mpCapacity - local.mpBegin) & ~1) > 2 && local.mpBegin)
+            EAFree(local.mpBegin);
+    }
     return ok;
 }
 
