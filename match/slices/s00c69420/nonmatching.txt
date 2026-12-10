@@ -1,4 +1,3 @@
 00c69420 ~2 schedule: the 'mov byte ptr [esp+0xf], 0' initialising the bool sits between 'mov ecx, esi' and the call in retail; ours puts it before or after the call setup
 00c6a100 ~4 schedule: retail pushes edi after 'lea esi, [eax + 0x34]', ours before it (quick check: equivalent by register renaming / order of independent instructions)
-00c69ee0 ~6 schedule: the 'add esp, 8' after the FUN_00ba5df0 call sits between the third load and the stores in retail; ours puts it before the stores (quick check: equivalent)
 00c6a180 ~60 inline: retail unrolls the float scan by four and keeps the running value in a stack slot; our plain loop computes the same result without the unrolling

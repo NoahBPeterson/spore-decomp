@@ -11066,8 +11066,9 @@ void CreatureBase_s00c1_4350::UpdateLocomotion(int useStopMode)
 bool ReleaseEffectRef(uint32_t* self)
 {
     bool result = false;
-    if (self[0xf] != 0) {
-        IRefCountedQuery* obj = (IRefCountedQuery*)self[0xf];
+    uint32_t* slot = self + 0xf;
+    if (*slot != 0) {
+        IRefCountedQuery* obj = (IRefCountedQuery*)*slot;
         cEffectMgr* mgr = (cEffectMgr*)obj->Query(0xce9f6639);
         if (mgr != 0 && self != 0) {
             if (self[2] != 0) {

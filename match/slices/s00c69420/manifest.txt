@@ -4,3 +4,4 @@ slices/s00c69420/s00c69420.cpp  ?ReadCombat@cSimObject@@QAEDPAX@Z  00c69af0  /O2
 slices/s00c69420/s00c69420.cpp  ?RefreshTree@cSimObject@@QAEXXZ  00c69600  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c69420/s00c69420.cpp  ?ResetTree@cSimObject@@QAEXXZ  00c69540  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c69420/s00c69420.cpp  ?Create@cDroneFactory@@QAEPAUcDroneView@@PAX@Z  00c69880  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c69420/s00c69420.cpp  ?Validate@cSpeciesObject@@QAEDXZ  00c69ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
