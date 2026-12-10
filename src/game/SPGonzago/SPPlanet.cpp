@@ -4515,115 +4515,51 @@ void InsertionSortVec3Pointers_FromRange(Vec3** pFirst, Vec3** pLast, float refX
     }
 }
 
+// squared distance from a reference point; retail evaluates it again at each comparison
+template <class T>
+static __forceinline float DistanceSquared(const T* pObject, float refX, float refY, float refZ)
+{
+    float dx = refX - pObject->mX;
+    float dy = refY - pObject->mY;
+    float dz = refZ - pObject->mZ;
+    return dx * dx + dy * dy + dz * dz;
+}
+template <class T>
+static __forceinline T** PickOfThree(T** ppA, T** ppB, T** ppC, float refX, float refY, float refZ)
+{
+    if (DistanceSquared(*ppB, refX, refY, refZ) <= DistanceSquared(*ppA, refX, refY, refZ)) {
+        if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppA, refX, refY, refZ))
+            return ppA;
+        if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppB, refX, refY, refZ))
+            return ppC;
+        return ppB;
+    }
+    if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppB, refX, refY, refZ))
+        return ppB;
+    if (DistanceSquared(*ppC, refX, refY, refZ) > DistanceSquared(*ppA, refX, refY, refZ))
+        return ppC;
+    return ppA;
+}
+
 // @ 0x00b00cd0
 cPositionedObject** NearestOfThree_Positioned(cPositionedObject** ppA, cPositionedObject** ppB, cPositionedObject** ppC, const Vec3* pReference)
 {
-    cPositionedObject* pA = *ppA;
-    cPositionedObject* pB = *ppB;
-    cPositionedObject* pC = *ppC;
-
     float refX = pReference->mX;
     float refY = pReference->mY;
     float refZ = pReference->mZ;
-
-    float ax = refX - pA->mX;
-    float ay = refY - pA->mY;
-    float az = refZ - pA->mZ;
-    float bx = refX - pB->mX;
-    float by = refY - pB->mY;
-    float bz = refZ - pB->mZ;
-    float cx = refX - pC->mX;
-    float cy = refY - pC->mY;
-    float cz = refZ - pC->mZ;
-
-    float distA = ax * ax + ay * ay + az * az;
-    float distB = bx * bx + by * by + bz * bz;
-    float distC = cx * cx + cy * cy + cz * cz;
-
-    if (distB <= distA) {
-        if (distA < distC)
-            return ppA;
-        if (distB < distC)
-            return ppC;
-    } else {
-        if (distC <= distB) {
-            if (distC <= distA)
-                return ppA;
-            return ppC;
-        }
-    }
-    return ppB;
+    return PickOfThree(ppA, ppB, ppC, refX, refY, refZ);
 }
 
 // @ 0x00b00f50
 cNode** NearestOfThree_Node(cNode** ppA, cNode** ppB, cNode** ppC, float refX, float refY, float refZ)
 {
-    cNode* pA = *ppA;
-    cNode* pB = *ppB;
-    cNode* pC = *ppC;
-
-    float ax = refX - pA->mX;
-    float ay = refY - pA->mY;
-    float az = refZ - pA->mZ;
-    float bx = refX - pB->mX;
-    float by = refY - pB->mY;
-    float bz = refZ - pB->mZ;
-    float cx = refX - pC->mX;
-    float cy = refY - pC->mY;
-    float cz = refZ - pC->mZ;
-
-    float distA = ax * ax + ay * ay + az * az;
-    float distB = bx * bx + by * by + bz * bz;
-    float distC = cx * cx + cy * cy + cz * cz;
-
-    if (distB <= distA) {
-        if (distA < distC)
-            return ppA;
-        if (distB < distC)
-            return ppC;
-    } else {
-        if (distC <= distB) {
-            if (distC <= distA)
-                return ppA;
-            return ppC;
-        }
-    }
-    return ppB;
+    return PickOfThree(ppA, ppB, ppC, refX, refY, refZ);
 }
 
 // @ 0x00b011f0
 Vec3** NearestOfThreeVec3(Vec3** ppA, Vec3** ppB, Vec3** ppC, float refX, float refY, float refZ)
 {
-    Vec3* pA = *ppA;
-    Vec3* pB = *ppB;
-    Vec3* pC = *ppC;
-
-    float ax = refX - pA->mX;
-    float ay = refY - pA->mY;
-    float az = refZ - pA->mZ;
-    float bx = refX - pB->mX;
-    float by = refY - pB->mY;
-    float bz = refZ - pB->mZ;
-    float cx = refX - pC->mX;
-    float cy = refY - pC->mY;
-    float cz = refZ - pC->mZ;
-
-    float distA = ax * ax + ay * ay + az * az;
-    float distB = bx * bx + by * by + bz * bz;
-    float distC = cx * cx + cy * cy + cz * cz;
-
-    if (distB <= distA) {
-        if (distA < distC)
-            return ppA;
-        if (distC <= distB)
-            return ppB;
-    } else {
-        if (distB < distC)
-            return ppB;
-        if (distC <= distA)
-            return ppA;
-    }
-    return ppC;
+    return PickOfThree(ppA, ppB, ppC, refX, refY, refZ);
 }
 
 // @ 0x00b01470
