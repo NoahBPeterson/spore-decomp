@@ -1626,14 +1626,14 @@ void* MapRoot34::FUN_006612b0(void* key)
 }
 
 // @ 0x00661390
-Vec34* Vec34::FUN_00661390(Vec34* o)
+__declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
 {
     if (o != this) {
         unsigned n = (unsigned)(o->end - o->begin);
         unsigned cap = (unsigned)(this->cap - begin);
         if (cap < n) {
             E34* buf = AllocCopy(n, o->begin, o->end);
-            DestroyRange(begin, end);
+            FUN_00646d70(begin, end);
             if (begin && *(int*)((char*)begin - 4) != 0) EASTL_allocator_deallocate(begin);
             end = buf + n; begin = buf; this->cap = buf + n;
             return this;
@@ -1647,14 +1647,14 @@ Vec34* Vec34::FUN_00661390(Vec34* o)
             return this;
         }
         E34* last = (E34*)Fun0066_0d70(o->begin, o->end, begin);
-        DestroyRange(last, end);
+        FUN_00646d70(last, end);
         end = begin + n;
     }
     return this;
 }
 
 // @ 0x006614d0
-E34* Vec34::FUN_006614d0(E34* pos, E34* value)
+__declspec(noinline) E34* Vec34::FUN_006614d0(E34* pos, E34* value)
 {
     Vec34* v = this;
     E34* end = v->end;
@@ -1720,7 +1720,7 @@ void Vec34::FUN_00661670()
 }
 
 // @ 0x00661700
-void Vec34::FUN_00661700()
+__declspec(noinline) void Vec34::FUN_00661700()
 {
     Vec34* v = this;
     E34* begin = v->begin;
