@@ -146,7 +146,7 @@ void Vec8Stub::InsertOne(void* pos, void* value) {
         }
         char* end2 = (char*)FUN_004554f0(pos, *(void**)(self + 4), (char*)p + 8);
         if (*(void**)(self) != 0)
-            FUN_004e1780(*(void**)(self));
+            EASTL_allocator_deallocate(*(void**)(self));
         *(void**)(self) = mem;
         *(void**)(self + 4) = end2;
         *(void**)(self + 8) = mem + (grow << 3);
