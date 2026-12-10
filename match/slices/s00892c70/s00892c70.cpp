@@ -1,7 +1,6 @@
 // Slice s00892c70: look one record up in the object's small hash map and, when the key is
 // present, hand the record to a virtual on the owning object while its critical section is held.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-// NO MATCH yet: see notes.txt for what the code shape has to do with the pair the lookup returns.
 //
 // The owner's layout is not known from a header yet; the offsets are the ones the function
 // touches: a vtable at +0x00, the section at +0x28, counters at +0x104..+0x124 and the map
@@ -19,11 +18,19 @@ struct CriticalSection {
     uint32_t d[6];
 };
 
-// Chain node of the hash map: a 16-bit key, then the next node.
+// Chain node of the hash map: a 16-bit key, then the value.
 struct MapEntry {
     uint16_t mKey;
     uint16_t mPad;
-    MapEntry* mpNext;
+    uint32_t mValue;                                // +0x04
+};
+
+// What the lookup hands back (an eastl hashtable_iterator, so it comes back through a hidden pointer):
+// the entry (or the bucket end marker) and the bucket slot.
+struct FindResult {
+    MapEntry* mpEntry;
+    MapEntry** mpSlot;
+    FindResult() : mpEntry(0), mpSlot(0) {}
 };
 
 // The map proper, as far as the lookup needs it.
@@ -31,28 +38,7 @@ struct MapLookup {
     uint32_t m00;
     MapEntry** mpBuckets;                           // +0x04
     uint32_t mnBuckets;                             // +0x08
-};
-
-// What the lookup hands back: the entry (or the bucket end marker) and the bucket slot.
-struct FindResult {
-    MapEntry* mpEntry;
-    MapEntry** mpSlot;
-};
-
-FindResult FindEntry(MapLookup* map, const uint16_t* key); // 0x00892970
-
-// A flat three-dword sequence (begin, used count, data) at +0x12c.
-struct FlatSection {
-    uint32_t mBegin;                                // +0x00
-    uint32_t mCount;                                // +0x04
-    uint32_t* mpData;                               // +0x08
-};
-
-extern "C" int _ftol2_sse(double);
-
-// The item handed to the virtual: only its address is used here.
-struct LookupItem {
-    uint32_t d[5];
+    FindResult find(const uint16_t& key);           // 0x00892970
 };
 
 // The virtual called inside the section, through its vtable slot.
@@ -70,48 +56,43 @@ struct LookupVirtuals {
     virtual void v28();
     virtual void v2C();
     virtual void v30();
-    virtual void Start(LookupItem* item, CriticalSection* cs);      // +0x34
+    virtual void Start(uint16_t key, void* pValue);                 // +0x34  ret 8
 };
 
 struct LookupOwner : LookupVirtuals {
     uint32_t pad04[(0x28 - 0x04) / 4];
     CriticalSection mSection;                       // +0x28
     uint32_t pad40[(0x104 - 0x40) / 4];
-    float mField104;                                // +0x104
-    void** mpField108;                              // +0x108
-    void** mpField10C;                              // +0x10C
-    float mField110;                                // +0x110
+    int mCount104;                                  // +0x104
+    int mCount108;                                  // +0x108
+    float mValue10C;                                // +0x10C
+    float mValue110;                                // +0x110
     uint32_t pad114[(0x120 - 0x114) / 4];
-    MapEntry* mpEntry;                              // +0x120
+    uint32_t* mpValue;                              // +0x120
     int mnFlags;                                    // +0x124
-    uint32_t pad128[(0x12c - 0x128) / 4];
-    FlatSection mVec;                               // +0x12c
-    uint32_t pad138[(0x150 - 0x138) / 4];
+    uint32_t pad128[(0x150 - 0x128) / 4];
     MapLookup mMap;                                 // +0x150
 
-    bool Add(LookupItem* item);
+    bool Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5);   // 0x00892C70  ret 0x14
 };
 
 // @ 0x00892c70
-bool LookupOwner::Add(LookupItem* item)
+bool LookupOwner::Add(int** ppOut, uint16_t key, int unused3, int unused4, int unused5)
 {
     EnterCriticalSection(&mSection);
 
-    FindResult found = FindEntry(&mMap, (const uint16_t*)item);
+    FindResult found = mMap.find(key);
     if (found.mpEntry == mMap.mpBuckets[mMap.mnBuckets]) {
         LeaveCriticalSection(&mSection);
         return false;
     }
-    Start(item, &mSection);
+    Start(key, &mValue10C);
 
-    // The vector's used count grows by one; a fixed-point copy of a float already covers it, so
-    // the original keeps the two spills (fp control word, then the int64 result).
-    mVec.mCount = _ftol2_sse((double)mField110);
-    mpField10C = (void**)&mField104;
+    mCount104 = (int)mValue10C;
     mnFlags = 0x20;
-    mpEntry = found.mpEntry;
-    *(uint32_t*)&mField104 = _ftol2_sse((double)mField110 + 0.0f);
-    mpField108 = (void**)&mField104;
+    mpValue = &found.mpEntry->mValue;
+    mCount108 = (int)mValue110;
+    *ppOut = &mCount104;
     LeaveCriticalSection(&mSection);
     return true;
 }
