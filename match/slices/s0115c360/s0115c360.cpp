@@ -46,7 +46,7 @@ public:
     int GetBitsB(int n);                                             // 0x01134A60 (thiscall, ret 4)
 
     // decoder entry points (same object; the retail class is the layer-III decoder)
-    int FUN_0115cbb0(unsigned v);                                  // 0x0115CBB0 (ret 4)
+    __declspec(noinline) int SetGranuleInfo(unsigned v);                                  // 0x0115CBB0 (ret 4)
     int InitFrame(void* data, int unused);                           // 0x0115CC60 (ret 8)
     int DecodeFrame(int* chanOffsets);                               // 0x0115CCB0 (ret 4)
 
@@ -319,7 +319,7 @@ void FUN_0115cfb0(DequantCtx* d, float* in, unsigned n)
 }
 
 // @ 0x0115CBB0
-int HELPER_CMpegLayer3B::FUN_0115cbb0(unsigned v)
+int HELPER_CMpegLayer3B::SetGranuleInfo(unsigned v)
 {
     unsigned r0 = (v >> 6) & 3;
     unsigned r1 = (v >> 4) & 3;
@@ -368,7 +368,7 @@ int HELPER_CMpegLayer3B::DecodeFrame(int* chanOffsets)
 {
     mBase = mPtr;
     unsigned hdr = GetBitsB(8);
-    FUN_0115cbb0(hdr);
+    SetGranuleInfo(hdr);
 
     char small[12];
     __declspec(align(16)) char a10[2304];
