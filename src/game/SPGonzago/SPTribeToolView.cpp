@@ -367,22 +367,21 @@ void*    GetGameTerrainCursor();                      // 0x00b30d70
 void*    GameTimeManager();                           // 0x00b3d380
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
 float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
-float    bfc490(void* p);                             // 0x00bfc490
-float    c104bdb0();                                  // 0x0104bdb0
-float    ce6920();                                    // 0x00ce6920
-void*    sub_c9d9e0(void* p);                         // 0x00c9d9e0
-bool     sub_c9cfc0(void* p);                         // 0x00c9cfc0
+struct SimNodes { float bfc490(); };                  // 0x00bfc490
+struct GameTuning_s01581208 { float c104bdb0(); float ce6920(); };   // 0x0104bdb0, 0x00ce6920
+extern GameTuning_s01581208 g_1581208;
+struct ToolGameData { void* sub_c9d9e0(); bool sub_c9cfc0(); };   // 0x00c9d9e0, 0x00c9cfc0
 void*    sub_c9cec0(void* p);                         // 0x00c9cec0
-bool     ae3d40(void* self, void* a);                 // 0x00ae3d40
 class SimSingleton {
 public:
     SimSingleton();                                   // 0x00ae5c30
+    bool ae3d40(void* a);                             // 0x00ae3d40
 };
 void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
                    const char* file, int line);         // 0x00f473a0
-void     Matrix3Assign(void* dst, const void* src);   // 0x0041cb40
+struct Mat3Ref { void Matrix3Assign(const void* src); };   // 0x0041cb40
 float*   b6f0c0(void* p);                             // 0x00b6f0c0
-uint8_t* GetPropertyBool(void* p);                    // 0x0041e920
+struct PropRef { uint8_t* GetPropertyBool(); };            // 0x0041e920
 void*    g_pSimSingleton;                             // 0x0167a60c
 float    gLightDamageMinHealth;                                   // 0x016c5b94  (computed on first use)
 float    gModerateDamageMinHealth;                                   // 0x016c5b98  (computed on first use)
@@ -458,7 +457,7 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
 
     if (gameData) {
         void* g = (void*)VC1(void*, gameData, 0x0c, uint32_t, 0x116d858);
-        void* h = g ? sub_c9d9e0(g) : 0;
+        void* h = g ? ((ToolGameData*)g)->sub_c9d9e0() : 0;
         if (h) {
             float* v = b6f0c0(*(void**)((char*)h + 0x234));
             view->mColor.x = v[0];
@@ -481,7 +480,7 @@ cSpatialObjectView* cTribeToolView_s00e9_2ca0::MakeView(void* gameData)
         if (p) {
             int16_t* out = 0;
             if (VC2(bool, p, 0x24, uint32_t, 0x4245bb4, int16_t**, &out) && *(int16_t*)((char*)out + 0x12) == 1)
-                b = *GetPropertyBool(out);
+                b = *((PropRef*)out)->GetPropertyBool();
         }
         view->mbDrawPerimeter = b;
     }
@@ -495,7 +494,7 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
     if (mpObject)
         obj = (void*)VC1(void*, mpObject, 0xb8, uint32_t, 0x116d858);
 
-    if (sub_c9cfc0(obj)) {
+    if (((ToolGameData*)obj)->sub_c9cfc0()) {
         if (!mpObject->GetEffect(0x4a6b8058)) {
             mpObject->sub_b1a0(0x4a6b8058);
             cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEffectRaw(0x4a6b8058);
@@ -506,7 +505,7 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             msg.mTranslation.y = *(float*)0x016c5c04;
             msg.mTranslation.z = *(float*)0x016c5c08;
             msg.mScale = 1.0f;
-            Matrix3Assign(&msg.mRotation, (void*)0x016c5bdc);
+            ((Mat3Ref*)&msg.mRotation)->Matrix3Assign((void*)0x016c5bdc);
             float* pos = (float*)((void*(__thiscall*)(void*))VS((char*)obj + 0x34, 0x2c))((char*)obj + 0x34);
             float inv = 1.0f / sqrtf(pos[0]*pos[0] + pos[1]*pos[1] + pos[2]*pos[2] + 1e-08f);
             Vec3 dir;
@@ -533,21 +532,21 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             msg.mModCount++;
             VC1(void, e, 0x18, void*, &msg);
         }
-    } else if (!sub_c9cfc0(obj)) {
+    } else if (!((ToolGameData*)obj)->sub_c9cfc0()) {
         if (mpObject->GetEffect(0x4a6b8058))
             mpObject->KillEffect(0x4a6b8058, 1);
     }
 
     if ((gDamageThresholdInitFlags & 1) == 0) {
         gDamageThresholdInitFlags |= 1;
-        gModerateDamageMinHealth = c104bdb0();
+        gModerateDamageMinHealth = g_1581208.c104bdb0();
     }
     if ((gDamageThresholdInitFlags & 2) == 0) {
         gDamageThresholdInitFlags |= 2;
-        gLightDamageMinHealth = ce6920();
+        gLightDamageMinHealth = g_1581208.ce6920();
     }
 
-    float health = bfc490((char*)obj + 0x120);
+    float health = ((SimNodes*)((char*)obj + 0x120))->bfc490();
     int state;
     if (health <= 0.0f)
         state = 5;
@@ -595,7 +594,7 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
     if (GetCurrentGameMode_s00e9_2ca0() == 0x1654c04) {
         if (g_pSimSingleton == 0)
             g_pSimSingleton = new("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
-        if (ae3d40(g_pSimSingleton, sub_c9d9e0(obj)))
+        if (((SimSingleton*)g_pSimSingleton)->ae3d40(((ToolGameData*)obj)->sub_c9d9e0()))
             changed = false;
     }
 
@@ -652,7 +651,7 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
     if (g == 0)
         return;
 
-    void* h = sub_c9d9e0(g);
+    void* h = ((ToolGameData*)g)->sub_c9d9e0();
     (void)h;
     UpdateDamageState();
 
@@ -682,7 +681,7 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
     if (((FU32(t, 4) >> 0xf) & 1) == 0)
         return;
 
-    if (FU8(sub_c9d9e0(g), 0x556) != 0) {
+    if (FU8(((ToolGameData*)g)->sub_c9d9e0(), 0x556) != 0) {
         int v = VC0(int, g, 0x58);
         void* p = VC0(void*, g, 0xb0);
         if (v == 10)

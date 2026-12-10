@@ -406,7 +406,7 @@ void*     FUN_01002bd0();                              // 0x01002bd0  SpaceGameG
 void      FUN_00e3c6f0(int a, int b);                  // 0x00e3c6f0
 void* __stdcall FUN_00b3d3f0(int a);                   // 0x00b3d3f0
 void* __stdcall FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 EventLog
-void* __stdcall FUN_0067de90(int a);                   // 0x0067de90
+void* FUN_0067de90();                                 // 0x0067de90
 void*     FUN_00572020(void* p, int v);                // 0x00572020
 void*     FUN_00435ed0(uint32 id, void* p);            // 0x00435ed0  KillSetiEffects
 void      FUN_00e009f0();                              // 0x00e009f0  on_ban_content_button
@@ -426,7 +426,7 @@ void  __fastcall FUN_00e190c0(void* self);             // 0x00e190c0  (thiscall)
 void  __fastcall FUN_00dd8640(void* self);             // 0x00dd8640  PostFeedbackEvent
 struct HintsSink { void Set(void* a); };               // 0x0067ca50
 struct WinProc   { void* ctor(void* owner); };         // 0x00e010c0
-struct Telemetry { void Flush(); };                    // 0x007ebce0
+struct Telemetry { void Flush(unsigned a); };                    // 0x007ebce0
 typedef void   (__thiscall *VF0)(void*);
 typedef void   (__thiscall *VF1)(void*, int);
 typedef void   (__thiscall *VF2)(void*, int, int);
@@ -542,7 +542,6 @@ extern "C" void* __cdecl memcpy_(void*, const void*, unsigned); // 0x11e0744
 extern "C" int   __cdecl FUN_00685520(int);                     // 0x00685520 IsWorldLayoutFlagSet
 extern "C" void* __cdecl FUN_0067de40();                        // 0x0067de40
 extern "C" void* __cdecl FUN_0067de20();                        // 0x0067de20
-extern "C" void* __cdecl FUN_008105b0(int, int, int);           // 0x008105b0
 extern "C" void* __cdecl FUN_0067dd20();                        // 0x0067dd20
 extern "C" void* __cdecl FUN_0067dcc0();                        // 0x0067dcc0 MessageServer
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
@@ -716,14 +715,13 @@ extern "C" void  __cdecl FUN_00b32220();
 extern "C" void  __cdecl FUN_00e3c6f0();
 extern "C" bool  __cdecl FUN_006035d0(void* mode);   // ShowSettingsWindow
 extern "C" void  __cdecl FUN_006a17e0();
-extern "C" void* __stdcall FUN_0080fee0(uint32_t tag);
 extern "C" void* __cdecl FUN_00810620();
 extern "C" float __cdecl FUN_00805080();
 extern "C" void  __cdecl FUN_006b5770();
 extern "C" void  __cdecl FUN_006b5240();
 extern "C" void  __cdecl FUN_00808230(void* obj, void* p);   // 0x808230 (cdecl, 2 args)
 extern "C" double __cdecl cos(double);
-extern "C" void* __stdcall FUN_00805070(uint32_t tag);     // 0x00805070 curator lookup
+extern "C" void* __cdecl FUN_00805070();     // 0x00805070 curator lookup
 #pragma intrinsic(cos)
 typedef void  (__thiscall* VFnV)(void*);
 typedef char  (__thiscall* VFnC)(void*);
@@ -745,7 +743,7 @@ struct TC {
     char  F_01065e20();                 // 0x01065e20
     void* F_00bfc5f0();                 // 0x00bfc5f0
     char  F_00ed9e60(int a);            // 0x00ed9e60
-    void* F_00810620();                 // 0x00810620 CurMgr lookup
+    void* F_00810620(uint32_t key);     // 0x00810620 CurMgr lookup
 };
 void* g_16c7aa4;
 int g_15fd918;
@@ -866,7 +864,7 @@ int MenuKind()
 char FUN_00e00ac0_impl()
 {
     char r = 0;
-    void* w = ((TC*)FUN_0080fee0(0x5f1bfc10))->F_00810620();
+    void* w = ((TC*)FUN_0080fee0())->F_00810620(0x5f1bfc10);
     if (w != 0) {
         void* a = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x615b50d, 1);
         if (a != 0)
@@ -879,7 +877,7 @@ char FUN_00e00ac0_impl()
 char FUN_00e00b00_impl()
 {
     char r = 0;
-    void* w = ((TC*)FUN_0080fee0(0x5f1bfc10))->F_00810620();
+    void* w = ((TC*)FUN_0080fee0())->F_00810620(0x5f1bfc10);
     if (w != 0) {
         void* a = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x615b50d, 1);
         if (a != 0 && (((VFnC)VSLOT(a, 0x28))(a) & 1)) {
@@ -888,7 +886,7 @@ char FUN_00e00b00_impl()
             if (g != 0 && ((VFnI)VSLOT(g, 0x1c))(g) == 0x6318e78) {
                 return 1;
             }
-            void* w2 = ((TC*)FUN_00805070(0x5b598f7))->F_00810620();
+            void* w2 = ((TC*)FUN_00805070())->F_00810620(0x5b598f7);
             if (w2 != 0) {
                 void* a2 = ((VFnPUI)VSLOT(w2, 0xf0))(w2, 0x43c8b98, 0);
                 if (a2 != 0 && (((VFnC)VSLOT(a2, 0x28))(a2) & 1)) {
@@ -1277,7 +1275,7 @@ char FUN_00e014a0_impl()
         bl = 1;
     } else {
         bl = 0;
-        void* w = ((TC*)FUN_0080fee0(0x5f1bfc10))->F_00810620();
+        void* w = ((TC*)FUN_0080fee0())->F_00810620(0x5f1bfc10);
         if (w != 0) {
             void* a = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x615b50d, 1);
             if (a != 0) {
@@ -2146,7 +2144,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             return 0;
         }
         case 0x10f366d:
-            ((Telemetry*)FUN_0067de90(-1))->Flush();
+            ((Telemetry*)FUN_0067de90())->Flush(-1);
             FUN_00e009f0();
             FUN_00572020(&g147f0a8, 1);
             FUN_00435ed0(0x6d719e97, &g147f0a8);
@@ -2172,7 +2170,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
                 return 0;
             }
         case 0x10f366e:
-            ((Telemetry*)FUN_0067de90(-1))->Flush();
+            ((Telemetry*)FUN_0067de90())->Flush(-1);
             FUN_00e009f0();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
@@ -2768,7 +2766,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
     if (msg <= 0x05d1536c) {
         if (msg == 0x05d1536c) {
             if (this->mpOptions != 0 && this->mpOptions->miType != 0) {
-                void* w = FUN_008105b0(this->mpOptions->miType, 0x44ea79e, 1);
+                void* w = ((Layout*)this->mpOptions->miType)->FindWindowByID(0x44ea79e, 1);
                 if (w != 0) {
                     void* b = ((TFnPI)VT(w, 0x0c))(w, (int)0x8ed27e7a);
                     if (b != 0)
@@ -2835,7 +2833,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
             }
         } else if (msg == 0x06202731) {
             if (this->mpOptions != 0 && this->mpOptions->miType != 0) {
-                void* w = FUN_008105b0(this->mpOptions->miType, 0x62025f9, 1);
+                void* w = ((Layout*)this->mpOptions->miType)->FindWindowByID(0x62025f9, 1);
                 void* b = (void*)((TC_P)0x005ca960)(w);
                 if (b != 0)
                     ((TFnVII)VT(b, 0x28))(b, 4, 0);
