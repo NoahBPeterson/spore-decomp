@@ -34,6 +34,9 @@ uint32_t FixedPoolAllocBuckets(uint32_t count);                                 
 void* AllocPrimitiveObject(uint32_t size);                                               // 0x00a17090
 void* ConstructPrimitiveObject(void* obj, void* owner);                                  // 0x00a17100
 void  __stdcall GrowUint32Vector(void* end, const void* value);                          // 0x00899480
+void* InsertPointerVector(void* pos, const void* value);                                 // 0x00a80dd0
+void* __fastcall AssignCopyOnWriteVec(void* self, int, uint32_t count, void* alloc);     // 0x00a69430 (thiscall: ecx = self, 2 stack args)
+void* __fastcall AssignSoundCellVec(void* self, int, const void* src);                   // 0x00a1e520 (thiscall: ecx = self, 1 stack arg)
 void  SetPrimitiveCurveGain(void* prim, float value);                                    // 0x00a16fd0
 void  BindPrimitiveAggregate(void* prim, void* agg);                                     // 0x00a16a90
 void  SetPrimitiveKey(void* prim, uint32_t key);                                         // 0x00fccdd0
@@ -560,9 +563,7 @@ struct CopyOnWriteVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-
-    void SwapRoutedSounds(CopyOnWriteVec* other);                                    // 0x00a1f3e0
-    void* InitCapacity(uint32_t count, void* alloc);                                 // 0x00a69430
+    void swap(CopyOnWriteVec* other);   // 0x00a1f3e0
 };
 
 struct IRetailSoundTickable {
@@ -2367,7 +2368,7 @@ void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* str)
 }
 
 // @ 0x00a1f3e0
-void CopyOnWriteVec::SwapRoutedSounds(CopyOnWriteVec* other)
+void CopyOnWriteVec::swap(CopyOnWriteVec* other)
 {
     CopyOnWriteVec* self = this;
     uint32_t* a = self->mpBegin;
@@ -2384,10 +2385,13 @@ void CopyOnWriteVec::SwapRoutedSounds(CopyOnWriteVec* other)
 
     CopyOnWriteVec temp;
     int bytes = (int)((char*)self->mpEnd - (char*)self->mpBegin);
-    temp.InitCapacity((uint32_t)bytes >> 2, &self->mpCapacity + 1);
-    MemCopyBytes(&temp, self->mpBegin, (uint32_t)bytes);
-    ((SoundCellVec*)self)->Assign(*(SoundCellVec*)other);
-    ((SoundCellVec*)other)->Assign(*(SoundCellVec*)&temp);
+    AssignCopyOnWriteVec(&temp, 0, (uint32_t)bytes >> 2, &self->mpCapacity + 1);
+    uint32_t* tempBegin = temp.mpBegin;
+    int bytes2 = (int)((char*)self->mpEnd - (char*)self->mpBegin);
+    uint32_t* copied = (uint32_t*)MemCopyBytes(tempBegin, self->mpBegin, (uint32_t)bytes2);
+    temp.mpEnd = copied + (bytes2 >> 2);
+    AssignSoundCellVec(self, 0, other);
+    AssignSoundCellVec(other, 0, &temp);
     if (temp.mpBegin != 0 && ((int*)temp.mpBegin)[-1] != 0)
         EastlFree(temp.mpBegin);
 }
@@ -2465,7 +2469,7 @@ void RetailAudioSound::CopyStateFromImpl(RetailAudioSound* src)
 
     mPauseCount = src->mPauseCount;
     MemCopyBytes(mPauseCounts, src->mPauseCounts, mNumPauseCounters * 4);
-    ((CopyOnWriteVec*)&mRoutedSounds)->SwapRoutedSounds((CopyOnWriteVec*)&src->mRoutedSounds);
+    ((CopyOnWriteVec*)&mRoutedSounds)->swap((CopyOnWriteVec*)&src->mRoutedSounds);
 
     if (mpEmitter)
         mpEmitter->SetConfiguration(&mConfiguration);

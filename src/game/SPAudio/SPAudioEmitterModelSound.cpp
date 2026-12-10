@@ -45,6 +45,7 @@ struct IAudioEmitter {
     virtual char ShouldTick() = 0;                                // +0x48
 };
 
+struct AudioEmitterIdRecord { uint32_t mId; uint32_t mPad[2]; };   // 12-byte config record
 struct IAudioConfig {
     virtual void AddRef() = 0;                                    // +0x00
     virtual void Release() = 0;                                   // +0x04
@@ -65,7 +66,7 @@ struct IAudioConfig {
     virtual void Slot40() = 0;
     virtual void Slot44() = 0;
     virtual void Slot48() = 0;
-    virtual bool GetUInt32(uint32_t key, uint32_t* out) = 0;      // +0x4c
+    virtual bool GetRecords(uint32_t key, uint32_t* count, const AudioEmitterIdRecord** records) = 0;   // +0x4c
 };
 
 struct IAudioSystem {
@@ -193,7 +194,7 @@ struct EmBase4 {
     void ReadTuningValues();                                      // 0xa383f0
     int  ShouldTick();                                            // 0xa38490
     bool CreateEmitter(uint32_t key, void* p, IAudioEmitter** out); // 0xa38900
-    bool Create(uint32_t a, uint32_t b);                          // 0xa38a50
+    bool Create();                                                // 0xa38a50 (no stack arguments; the ids come from the configuration)
 };
 
 class EmitterModelSoundView : public EmIface0, public EmBase4, public EmRC {
@@ -570,28 +571,28 @@ bool EmBase4::CreateEmitter(uint32_t key, void* p, IAudioEmitter** out)
 
 // @ 0x00a38a50
 namespace SP { namespace Audio {
-bool EmBase4::Create(uint32_t a, uint32_t b)
+bool EmBase4::Create()
 {
-    (void)b;
     EmitterModelSoundView* self = Owner();
-    uint32_t tmp = 0;
-    if (!self->mConfig.p->GetUInt32(0x701ed91e, &tmp))
+    uint32_t count;
+    const AudioEmitterIdRecord* records;
+    if (!self->mConfig.p->GetRecords(0x701ed91e, &count, &records))
         return false;
-    if (tmp == 0) return false;
+    if (count == 0) return false;
 
     IAudioSystem* at = GetSystemAT();
     self->mModel1 = at->CreateModel();
     if (self->mEmitter1.p)
         self->mEmitter1.Reset();
-    if (!CreateEmitter(a, self->mModel1, &self->mEmitter1.p))
+    if (!CreateEmitter(records[0].mId, self->mModel1, &self->mEmitter1.p))
         return false;
 
-    if (tmp == 2) {
+    if (count == 2) {
         at = GetSystemAT();
         self->mModel2 = at->CreateModel();
         if (self->mEmitter2.p)
             self->mEmitter2.Reset();
-        if (!CreateEmitter(a, self->mModel2, &self->mEmitter2.p))
+        if (!CreateEmitter(records[1].mId, self->mModel2, &self->mEmitter2.p))
             return false;
     }
     return true;

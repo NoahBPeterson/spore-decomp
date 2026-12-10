@@ -96,6 +96,13 @@ static __forceinline void hkTimerCommand_s010c_3860(const char* name)
         TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
     }
 }
+// 0x010c4000: vertex storage whose vertices start 0x10 bytes in; indices are byte offsets into m_data
+struct hkVertexBlock
+{
+    char m_header[0x10];
+    char m_data[1];
+    void expandIndices(const uint16_t* idx, unsigned count, void* outp);   // 0x010c4000
+};
 class hkBool_s010c_3860
 {
 public:
@@ -172,7 +179,7 @@ public:
     virtual hkBool_s010c_3860 isCollisionEnabled(const hkCollisionInput_s010c_3860& input, const hkCdBody_s010c_3860& bodyA,
                                       const hkCdBody_s010c_3860& bodyB, const hkShapeCollection& collection,
                                       uint32_t filterInfo) const;                          // 0x010c3df0
-    hkBool_s010c_3860 testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key);   // 0x010c3bf0
+    hkBool_s010c_3860* testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key);   // 0x010c3bf0 (4 stack args, returns out in eax)
     hkGroupFilter* destroy(char flags);                                                    // 0x010c3ef0
     void enableCollisionsBetween(int a, int b);   // 0x010c3c20
     uint16_t m_refCount;                // +4
@@ -258,7 +265,7 @@ inline void hkReferencedObjectRemoveReference_s010c_44d0(hkReferencedObject_s010
         --self->m_referenceCount;
         if (self->m_referenceCount == 0) {
             void** vt = *(void***)self;
-            ((void(__thiscall*)(hkReferencedObject_s010c_44d0*, int))vt[0])(self, 1);
+            ((void(__fastcall*)(hkReferencedObject_s010c_44d0*, int, int))vt[0])(self, 0, 1);
         }
     }
 }
@@ -567,7 +574,6 @@ extern "C" void* FUN_0107f4a0(void* arr, int n, int elem);                // hkA
 extern "C" void  FUN_010e49c0(int a, int b, void* cp, void* c1, void* c2);
 extern "C" void  FUN_010e4d50(int a, int b, int c, void* collector);
 extern "C" void FUN_01103bc0(void* p);                                    // hkAgent1nMachine::Create
-extern "C" __declspec(dllimport) void* __stdcall TlsSetValue_s010c_ea90(unsigned idx, void* v);
 struct HkMemory {
     virtual void v0();
     virtual void v1();
@@ -644,15 +650,16 @@ struct ContactPoint {
     V4 p;   // +0x00
     V4 n;   // +0x10
 };
-static void monMark(int tag)
+extern const char g_hkTagMultiRayCvx[];   // 0x014a4478 "TtmultiRay-cvx"
+static __forceinline void monMark(const char* tag)
 {
-    void* end = TlsGetValue(0x016e42a8);
-    void* cur = TlsGetValue(0x016e42a4);
+    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
     if (cur < end) {
-        int* p = (int*)TlsGetValue(0x016e42a4);
-        p[0] = tag;
+        int* p = (int*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        p[0] = (int)tag;
         p[1] = (int)__rdtsc();
-        TlsSetValue_s010c_ea90(0x016e42a4, p + 3);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
     }
 }
 struct QueryResult {
@@ -670,8 +677,8 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
     float* ray;
     int i;
 
-    monMark(0x14a4478);   // "TtmultiRay-cvx"
-    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
+    monMark(g_hkTagMultiRayCvx);   // "TtmultiRay-cvx"
+    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
@@ -717,7 +724,7 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
         }
         ray += 8;
     }
-    monMark(0x149cc34);
+    monMark(hkMonitorTimerEndTag);
 }
 // ---- items of slice s010cea90 end
 
@@ -838,12 +845,12 @@ hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s0
 }
 
 // @ 0x010c3bf0
-hkBool_s010c_3860 hkGroupFilter::testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key)
+hkBool_s010c_3860* hkGroupFilter::testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key)
 {
     typedef uint32_t (__stdcall *FilterInfoFn)(uint32_t);
     uint32_t fi = ((FilterInfoFn)(*(void***)collection)[0x2c / 4])(key);
     ((hkGroupFilterBase*)((char*)this - 0x10))->testEnabled(out, *(uint32_t*)((char*)body + 0x20), fi);
-    return *out;
+    return out;
 }
 
 // @ 0x010c3df0
@@ -931,7 +938,7 @@ hkGroupFilter* hkGroupFilter::destroy(char flags)
 }
 
 // @ 0x010c4000
-void hkShape__expandIndices(const uint16_t* idx, char* verticesBase, unsigned count, void* outp)
+void hkVertexBlock::expandIndices(const uint16_t* idx, unsigned count, void* outp)   // thiscall: ecx = vertex block, 3 stack args
 {
     float* out = (float*)outp;
     int remaining = (int)count - 1;
@@ -942,22 +949,22 @@ void hkShape__expandIndices(const uint16_t* idx, char* verticesBase, unsigned co
         do
         {
             unsigned e0 = idx[0];
-            const float* v0 = (const float*)(verticesBase + e0 + 0x10);
+            const float* v0 = (const float*)(m_data + e0);
             out[0] = v0[0]; out[1] = v0[1]; out[2] = v0[2]; out[3] = v0[3];
             *(unsigned*)(out + 3) = e0 | 0x3f000000u;
 
             unsigned e1 = idx[1];
-            const float* v1 = (const float*)(verticesBase + e1 + 0x10);
+            const float* v1 = (const float*)(m_data + e1);
             out[4] = v1[0]; out[5] = v1[1]; out[6] = v1[2]; out[7] = v1[3];
             *(unsigned*)(out + 7) = e1 | 0x3f000000u;
 
             unsigned e2 = idx[2];
-            const float* v2 = (const float*)(verticesBase + e2 + 0x10);
+            const float* v2 = (const float*)(m_data + e2);
             out[8] = v2[0]; out[9] = v2[1]; out[10] = v2[2]; out[11] = v2[3];
             *(unsigned*)(out + 11) = e2 | 0x3f000000u;
 
             unsigned e3 = idx[3];
-            const float* v3 = (const float*)(verticesBase + e3 + 0x10);
+            const float* v3 = (const float*)(m_data + e3);
             out[12] = v3[0]; out[13] = v3[1]; out[14] = v3[2]; out[15] = v3[3];
             *(unsigned*)(out + 15) = e3 | 0x3f000000u;
 
@@ -971,7 +978,7 @@ void hkShape__expandIndices(const uint16_t* idx, char* verticesBase, unsigned co
         do
         {
             unsigned e = idx[k];
-            const float* v = (const float*)(verticesBase + e + 0x10);
+            const float* v = (const float*)(m_data + e);
             out[k * 4 + 0] = v[0];
             out[k * 4 + 1] = v[1];
             out[k * 4 + 2] = v[2];
@@ -1646,7 +1653,7 @@ void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
     self->vtbl = (void*)0x14a43f8;
     if (((unsigned)cap >> 31) == 0)
     {
-        void* tm = TlsGetValue(*(unsigned*)0x016e4174);
+        void* tm = TlsGetValue(g_hkThreadMemoryTls);
         THREADMEM(tm)->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
     }
     self->vtbl = (void*)0x13ef094;
@@ -1835,7 +1842,7 @@ void __fastcall FUN_010cf0d0(int, int, int* bodyA, int* bodyB, int* input, int* 
 }
 
 // @ 0x010cf470
-void __stdcall FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
+void __cdecl FUN_010cf470(int* bodyA, int* bodyB, int* input, int* collector)
 {
     mrClosestPoints(bodyA, bodyB, input, collector);
 }
@@ -1880,8 +1887,8 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
     float* ray;
     int i;
 
-    monMark(0x14a4478);
-    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
+    monMark(g_hkTagMultiRayCvx);
+    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
@@ -1931,7 +1938,7 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
         }
         ray += 8;
     }
-    monMark(0x149cc34);
+    monMark(hkMonitorTimerEndTag);
 }
 
 struct MRayAgentInit {

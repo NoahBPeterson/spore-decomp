@@ -793,38 +793,37 @@ AddRefObjView_a41710::~AddRefObjView_a41710()
 }
 
 // @ 0x00a417b0
+struct AddRefObjHold
+{
+    AddRefObj* mp;
+    explicit AddRefObjHold(AddRefObj* p) : mp(p) { if (mp != 0) mp->AddRef(); }
+    ~AddRefObjHold() { if (mp != 0) mp->Release(); }
+};
+
 char FactoryObj::Run(int key, int* out, int a, int b)
 {
-    if (out == 0) return 0;
     char result = 0;
-    AddRefObj* obj = 0;
-    __try {
-        obj = (AddRefObj*)operator new(0x20, "Audio", 0, 0, 0, 0);
-        if (obj == 0) {
-            obj = 0;
+    if (out == 0) return 0;
+    AddRefObj* raw = (AddRefObj*)operator new(0x20, "Audio", 0, 0, 0, 0);
+    if (raw != 0) {
+        raw->CTor();
+        *(int*)raw = (int)PTR_AddRef_01453c30;
+    }
+    AddRefObjHold obj(raw);
+    if (obj.mp != 0) {
+        bool store = false;
+        if (key == 0) {
+            result = 1;
+            store = true;
         } else {
-            obj->CTor();
-            *(int*)obj = (int)PTR_AddRef_01453c30;
-        }
-        if (obj != 0) obj->AddRef();
-        if (obj != 0) {
-            bool store = false;
-            if (key == 0) {
-                result = 1;
+            result = Create(key, (int*)obj.mp, a, b);
+            if (result != 0)
                 store = true;
-            } else {
-                result = Create(key, (int*)obj, a, b);
-                if (result != 0)
-                    store = true;
-            }
-            if (store) {
-                *out = (int)obj;
-                obj->AddRef();
-            }
         }
-        if (obj != 0) obj->Release();
-    } __except (1) {
-        result = 0;
+        if (store) {
+            *out = (int)obj.mp;
+            obj.mp->AddRef();
+        }
     }
     return result;
 }

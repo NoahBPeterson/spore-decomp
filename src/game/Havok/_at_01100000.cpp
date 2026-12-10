@@ -471,8 +471,9 @@ struct hkCollideTriangleUtil {
 };
 extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps_s0110_7270(const float* a, float ra, const float* b, float rb,
                                                        hkContactPointF* out);
-#define EDGE_END(i)   (*(const signed char*)(0x014a5e70 + (i)))
-#define EDGE_START(i) (*(const signed char*)(0x014a5e72 + (i)))
+extern const signed char g_triEdgeTable[];   // 0x014a5e70 (end vertices at [i], start vertices at [i + 2])
+#define EDGE_END(i)   (g_triEdgeTable[(i)])
+#define EDGE_START(i) (g_triEdgeTable[(i) + 2])
 // ---- items of slice s01107270 end
 
 // ---- items of slice s01108460 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -502,12 +503,6 @@ static void hkSetBitIfClear(unsigned int* bits, unsigned int bit)
     if ((*bits & (bit << 1)) == 0)
         *bits |= bit;
 }
-struct hkFeaturePointList {
-    uint8_t  m_rec[1];    // variable: record[i].class@+4*i, .feature@+4*i+1
-    uint8_t  pad20;
-    uint8_t  m_count;     // +0x21  number of records
-    uint8_t  m_valid;     // +0x22
-};
 struct hkSignBytes {
     uint8_t m_lo;
     uint8_t m_hi;
@@ -1239,8 +1234,6 @@ static inline void memCpy4(void* dst, const void* src, int numWords)
 
 // ---- items of slice s01105630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const signed char g_triRegionVertex[];    // 0x014a5e60 (index 0..13 -> vertex id, -1 = edge case)
-extern const signed char g_triEdgeStart[];       // 0x014a5e70
-extern const signed char g_triEdgeOther[];       // 0x014a5e72
 extern const signed char g_triVertexEdgeStart[]; // 0x014a5e78
 extern const signed char g_triVertexEdgeEnd[];   // 0x014a5e7a
 #define HK_ALIGN16 __declspec(align(16))
@@ -2431,26 +2424,38 @@ void buildSelectedBit(unsigned int value, unsigned int* bits)
 }
 
 // @ 0x01108550
-void hkFeatureBits(unsigned int* bitsLo, unsigned int* bitsHi, unsigned int count, hkFeaturePointList* list)
+void hkBoxBoxCollisionDetection_s0110_b3a0::checkCompleteness(hkBoxBoxManifold_s0110_b3a0& manifold, int maskA, int maskB) const
 {
-    (void)count;
-    unsigned int a = 0, b = 0;
-    for (unsigned int i = 0; i < list->m_count; ++i) {
-        const unsigned int cls = list->m_rec[i * 4];
-        const unsigned int val = list->m_rec[i * 4 + 1];
+    if (manifold.m_numPoints < 3)
+        return;
+    if (manifold.m_faceVertexFeatureCount >= 4)
+    {
+        manifold.m_isComplete.m_bool = 1;
+        return;
+    }
+
+    const int shiftedA = maskA >> 4;
+    const int selA = (shiftedA & 8) ? 0 : ((shiftedA & 4) ? 1 : 2);
+    const int shiftedB = maskB >> 4;
+    const int selB = (shiftedB & 8) ? 0 : ((shiftedB & 4) ? 1 : 2);
+
+    unsigned int bitsLo = 0;
+    unsigned int bitsHi = 0;
+    for (int i = 0; i < manifold.m_numPoints; ++i)
+    {
+        const unsigned int cls = manifold.m_contactPoints[i].m_featureIdA;
+        const unsigned int val = manifold.m_contactPoints[i].m_featureIdB;
         if (cls <= 2)
-            buildSectionBits(val, bitsHi, (int)cls);
+            buildSectionBits(val, &bitsHi, selB);
         else if (cls <= 6)
-            buildSectionBits(val, bitsLo, (int)cls - 3);
-        else {
-            buildSelectedBit(cls, bitsLo);
-            buildSelectedBit(val, bitsHi);
+            buildSectionBits(val, &bitsLo, selA);
+        else
+        {
+            buildSelectedBit(cls, &bitsLo);
+            buildSelectedBit(val, &bitsHi);
         }
     }
-    a = *bitsLo;
-    b = *bitsHi;
-    list->m_valid = (uint8_t)(!((a & 0x555555u) || (b & 0x555555u)) ? 0 : 1);
-    (void)a; (void)b;
+    manifold.m_isComplete.m_bool = ((bitsLo & 0x555555u) || (bitsHi & 0x555555u)) ? 0 : 1;
 }
 
 // @ 0x01108750
