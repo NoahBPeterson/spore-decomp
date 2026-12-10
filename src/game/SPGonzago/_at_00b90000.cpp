@@ -12,10 +12,6 @@ extern "C" char g_14659e8[];
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 extern "C" void* __cdecl PropertyManager(void);                                            // 0x0067de30
 extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
-extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
-extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
-extern "C" void* __cdecl FUN_00b1f9c0(void* item);                                         // 0x00b1f9c0
-extern "C" float* __cdecl FUN_0041ea70(void* prop);                                        // 0x0041ea70
 #include <intrin.h>
 #include <stddef.h>
 #include <math.h>
@@ -43,11 +39,31 @@ using EA::Random::RandomLinearCongruential;
 extern "C" void* __cdecl EastlNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 extern "C" void* __cdecl PropertyManager(void);                                            // 0x0067de30
 extern "C" void  __cdecl FUN_006a1250(void* src, unsigned int id, void* out);              // 0x006a1250
-extern "C" void* __cdecl FUN_00401090(void* key);                                          // 0x00401090
-extern "C" void* __cdecl FUN_004df440(void* mgr, void* key);                               // 0x004df440
-extern "C" void* __cdecl FUN_00b1f9c0(void* item);                                         // 0x00b1f9c0
-extern "C" float* __cdecl FUN_0041ea70(void* prop);                                        // 0x0041ea70
 inline void* VFn(void* o, int byteoff) { return (*(void***)o)[byteoff / 4]; }
+struct ThisCalls_b9 {
+  float* FUN_0041ea70();                       // 0x0041ea70 Property::GetFloat
+  void* FUN_00b1f9c0();                        // 0x00b1f9c0
+  void* FUN_00b8de30();                        // 0x00b8de30 SortBanners
+  int   FUN_00b1fdb0();                        // 0x00b1fdb0 GetAvatar
+  void  FUN_0097d160(int avatar);              // 0x0097d160 SetElementSize
+  void  FUN_009879d0(int width);               // 0x009879d0 SetWidth
+  void  FUN_00bfc460(int state);               // 0x00bfc460 SetDamageState
+  void  FUN_00ff0380(unsigned int hash);       // 0x00ff0380
+  void  FUN_00ff2c70(void* cityData);          // 0x00ff2c70 AddRecord
+  void  FUN_00b8eec0(void* civData);           // 0x00b8eec0
+  void  FUN_00b8ef00(void* tribeData);         // 0x00b8ef00
+  void* FUN_00ff34c0(float wealth);            // 0x00ff34c0
+  void* FUN_00ff1cb0();                        // 0x00ff1cb0
+  void* FUN_00ff3440();                        // 0x00ff3440
+  void  FUN_00ff3190(void* keyMap);            // 0x00ff3190
+  void* FUN_00ba9370(int avatar);              // 0x00ba9370 GetEmpireByID
+  void  FUN_00c352f0(void* out);               // 0x00c352f0
+  void  FUN_009a9600(void* node);              // 0x009a9600 DoNukeSubtree
+  int   FUN_00885c90();                        // 0x00885c90
+  void* FUN_00ff0df0(void* v, int a, int b);   // 0x00ff0df0
+  void  FUN_00ff2d20(void* vehicleData);       // 0x00ff2d20
+  void* FUN_00ff06a0(int a, int b);            // 0x00ff06a0 cTribeData ctor
+};
 struct TreeNode {
   TreeNode* right;
   TreeNode* left;
@@ -103,7 +119,7 @@ namespace SP {
 int __cdecl WrapCubeFace(int n, int* face, int* x, int* y, int a, int b);  // @ 0x684ca0
 }
 int __cdecl CubeSpan(int n, int* abf, int radius, void* rects);    // @ 0x685450 -> rect count (stride 5 ints)
-void __cdecl CubeWrap3(int n, int* face, int* x, int* y);          // @ 0x6906f0 (FUN_00b906f0)
+void __cdecl CubeWrap3(int n, int* face, int* x, int* y);          // @ 0xb906f0 (FUN_00b906f0)
 struct Region {
   char valid;       // +0
   char face;        // +1
@@ -117,14 +133,14 @@ struct Region {
 struct Cell {
   Region* owner;    // +0
   unsigned int flags;  // +4
-  int pad;
+  float mDist;      // +8
 };
 struct cCubeGrid {
   char pad0[0x24];
   int mN;                      // +0x24 cells per face edge
   char pad1[4];
   unsigned short* mHeights;    // +0x2c
-  char pad2[4];
+  unsigned int* mCellInfo;     // +0x30 (top byte of each entry: a 0..255 weight)
   Cell* mCells;                // +0x34
   int mStrideA;                // +0x38
   int mStrideB;                // +0x3c
@@ -135,11 +151,15 @@ struct cCubeGrid {
 
   bool IsCellFree(int idx, int face, int x, int y);   // @ 0xb907f0
   Cell* GetCell(int face, int x, int y);              // @ 0xb90750
+  unsigned int GetCellFlags(int face, int x, int y);  // @ 0xb907a0
   bool CheckCell(int face, int x, int y);
   void MarkSphere(const Vec3* dir, float radius, unsigned int flag);
   void GrowRegion(const int* seed, Region* r);
   float GetHeight(const int* p);
-  bool GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out);
+  bool GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out);   // 0x00b920b0
+  bool CheckAngle(const Vec3* dir, unsigned int limit);                     // 0x00b92280
+  bool RingSearch(unsigned int mask, int face, int xlo, int xhi, int ylo, int yhi, int minRing, int maxRing, Vec3* dir); // 0x00b95630
+  bool FaceDistance(unsigned int mask, const int* cell, float rmin, float rmax, unsigned int lim);                         // 0x00b95900
 
   // wrap (face,x,y) onto the cube and return the cell
   Cell& CellAt(int f, int x, int y) {
@@ -177,7 +197,7 @@ extern "C" void* FUN_00bd8750(void* out, void* pos);             // 0x00bd8750
 extern "C" int   FUN_00ae2e40(int* self, int* stream);           // 0x00ae2e40
 extern "C" int   EA_IO_WriteUint32(void* s, void* p, int n, int z); // 0x0093aa70
 extern "C" int   EA_IO_StreamWrite(void* s, void* p, int n);     // 0x0093a9a0
-extern "C" void  SP_GetPropertyAsKey(void* obj, int key, void* out3); // 0x006a1250
+extern "C" unsigned char SP_GetPropertyAsKey(void* obj, int key, void* out3); // 0x006a1250
 extern "C" void* FUN_006bb5e0();                                 // 0x006bb5e0
 extern "C" int   FUN_00b90b10(int* arr, int top, int index, int* elem,
                               float kx, float ky, float kz);      // 0x00b90b10
@@ -222,7 +242,9 @@ struct PlanetModelStub {
     char  FUN_00b7e3e0(void* pos);                                       // 0x00b7e3e0 ret 4
     void* FUN_00b7f250(void* out, void* pos, void* up);                  // 0x00b7f250 ret 0xc
     void* FUN_00b7f190(void* out, void* pos);                            // 0x00b7f190 ret 8
-    char  FUN_00b8bb70(int handle);                                      // 0x00b8bb70 ret 4
+    char  FUN_00b8bb70(void* pos, float radius, void* out);              // 0x00b8bb70 ret 0xc
+    char  FUN_00b8bb70_h(int handle);                                    // 0x00b8bb70 (proved-equivalent row: the pushes of the previous call are this call's arguments)
+    float FUN_00b7ec50();                                                // 0x00b7ec50
 };
 struct Sub34 {
 virtual int v00();
@@ -236,7 +258,7 @@ virtual int v1c();
 virtual int v20();
 virtual int v24();
 virtual int v28();
-    virtual int v2c(float range, float* out);   // 0x2c
+    virtual void* v2c();                        // 0x2c (position)
 virtual int v30();
 virtual int v34();
     virtual int v38(void* pos);                 // 0x38
@@ -332,7 +354,7 @@ struct cPlanetModel {
   char raw[0x400];
   float* FUN_00b7ee70(void* dest, void* src);            // 0xb7ee70
   char   FUN_00b832d0(float* pos, float v);              // 0xb832d0
-  void*  FUN_00b81a40(void* dest, void* src);            // 0xb81a40
+  void*  FUN_00b81a40(void* dest, void* src, float a, float b);   // 0xb81a40
   void*  BuildSurfaceOrientation(void* dest, void* src); // 0xb7f190
   void*  BuildSurfaceOrientation2(void* out, void* pos, void* dir); // 0xb7f250
 };
@@ -419,24 +441,17 @@ extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, i
 extern "C" void  operator_delete(void* p);                                                    // 0xf47380
 extern const char g_str_Simulator[];   // 0x13f09b4 ("Simulator")
 extern void* g_allocator_13ebb38;      // 0x13ebb38 (EASTL allocator)
-extern void __stdcall HeapFixdown(void* base, int i, int n, int extra);   // 0xb93a90
-extern void __stdcall SwapElems(void* a, void* b);   // 0xb2af00
-extern unsigned char __stdcall SP_GetPropertyAsKey(void* p); // 0x6a1250
+extern void __cdecl SwapElems(void* a, void* b);   // 0xb2af00
 extern void* __stdcall EA_ResourceMan_GetManager();      // 0x67dcd0
 extern void* gEmptyString16;   // 0x1667bac
 extern void* g_vtbl_1465a58;    // 0x1465a58
 extern void* g_vtbl_13ec458;    // 0x13ec458
 extern void __cdecl CopyElems16(void* srcFirst, void* srcLast, void* dst);  // 0xc7ea30
-extern unsigned char __stdcall Func_ac0730(void* a, void* b);   // 0xac0730
-extern void __stdcall HeapFixdown2(void* base, int a, int b, int c);  // 0xb93a90
-extern void __stdcall HeapMake2(void* base, void* end, unsigned int a, unsigned int b, unsigned int c); // 0xb951d0
+extern "C" void __cdecl FUN_00b951d0(void** first, void** last, float a, float b, float c); // 0x00b951d0
 extern void __cdecl SwapElems2(void* a, void* b);   // 0xb2af00
-extern "C" int __stdcall SP_WrapCubeFace(int face, unsigned int* a, int* b, int* c, int d, int e); // 0x684ca0
 extern "C" void __stdcall SP_GridFaceTransform(int* a, int* b, int* c);                            // 0xb906f0
 extern "C" unsigned int __stdcall SP_GridFaceMask(int a, int b, int c);                            // 0xb907a0
-extern int g_156c084int;   // 0x156c084
-extern int g_156c060;   // 0x156c060
-extern void* __stdcall SP_CellRecord(int face, int x, int y);  // 0xb90750
+extern cCubeGrid g_156c060;   // 0x156c060 (its mN is at 0x156c084)
 typedef void* (__thiscall* Thiscall0)(void*);
 typedef void* (__thiscall* Thiscall2)(void*, int, int);
 inline void HandleAddRef(void* p)
@@ -512,22 +527,6 @@ struct HashTable {
 struct RandomLCG {
     unsigned int Uniform(unsigned int n);   // 0xa68fb0 (thiscall)
 };
-struct TerrainGrid {
-    char  pad0[0x24];
-    int   m_res;          // +0x24
-    char  pad1[0x0c];
-    void* m_faces;        // +0x34
-    char  pad2[0x14];
-    float m_cellScale;    // +0x4c
-
-    float SampleFaceUV(int* cell);                                        // 0xb917b0
-    int   RingSearch(unsigned int mask, int* cell, float rmin, float rmax,
-                     int f2, int f3, int f4, int f5, int lim, float* dir); // 0xb95630
-    int   MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
-    int   CheckAngle(float* dir, int limit);                              // 0xb92280
-    int   FaceDistance(int* cell, float rmin, float rmax, float f2, float f3,
-                       float f4, int lim, unsigned int mask, int a, int b);// 0xb95900
-};
 // ---- items of slice s00b95160 end
 
 // ---- items of slice s00b96180 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -535,7 +534,9 @@ extern int   DAT_01688888;
 extern int   DAT_01688884;
 extern float DAT_01688880;
 extern float DAT_0168887c;
-extern char  DAT_01688890;
+extern Vec3 DAT_01688890;
+extern "C" char FUN_0041dd30(const Vec3* a, const Vec3* b);   // 0x0041dd30
+#include "sse_helpers.h"
 extern char  _sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A;
 extern const char kAllocFile[];
 #pragma warning(disable: 4100)
@@ -563,7 +564,6 @@ void FUN_007f25c0(const char* name, float v);
 void FUN_007f2500();
 float FUN_007f2590(const char* name);
 void FUN_007f1d90();
-void* FUN_00401090();
 int  cTribeData_ctor(void* p, int a, int b);
 void FUN_00b8ef00(int a);
 unsigned RandomUint32Uniform(void* rng, unsigned n);
@@ -951,6 +951,7 @@ struct cArithmeticaProgram {
     void  Reset();                             // 0x007f2500
     float GetVar(const char* name);            // 0x007f2590
     void  Destroy();                           // 0x007f1d90
+  void  SetVar(const char* name, float v);   // 0x007f25c0
 };
 extern "C" bool __cdecl LoadArithmeticaFile_s00b9_bed0(void* a, void* b,
                                             cArithmeticaProgram* prog);   // 0x007f2240
@@ -1387,6 +1388,7 @@ struct SpawnRecord {                 // the small value kept per placed definiti
 };
 struct SpawnRbtreeIterator {
     eastl::rbtree_node_base_s00b9_caa0* mpNode;
+    SpawnRbtreeIterator() {}                                       // non-trivial: retail returns it through a hidden pointer (ret 8)
 };
 struct SpawnRbtreePair {
     eastl::rbtree_node_base_s00b9_caa0* first;
@@ -1847,8 +1849,12 @@ struct NounMgr {
     TerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
     void RemoveNoun(int id);                      // 0x00b225d0
 };
+struct SpeciesArch;
 struct Settings {
     SpeciesProfile* GetAvatarProfile();           // 0x004df420
+    void* FUN_004df440(void* key);                // 0x004df440 GetPlantProfile
+    int FUN_004dfff0(int* out, SpeciesArch* arch, int a, int b, int c);  // 0x004dfff0 GetMatchingCreatureKeys
+    SpeciesArch* FUN_004e0050(int a, int b);      // 0x004e0050 GetSpeciesArchetype
 };
 struct CityInfo {
     int mField0;                                  // +0x00
@@ -1975,10 +1981,6 @@ struct SpeciesArch {
     char pad0[0x14];
     int m_field14;                                // +0x14
 };
-__declspec(noinline) int* FUN_00401090_s00b9_9ed0(int a, int b);                  // 0x00401090
-__declspec(noinline) SpeciesArch* FUN_004e0050(int* key);              // 0x004e0050
-__declspec(noinline) int* FUN_00401090_s00b9_9ed0(int* out, int* arch, int a, int b, int c);
-__declspec(noinline) int FUN_004dfff0(int* out, int* arch, int a, int b, int c); // 0x004dfff0
 __declspec(noinline) int FUN_00b96220_s00b9_9ed0(int* out, int a, int b, int* key, unsigned char c); // 0x00b96220
 __declspec(noinline) void FUN_00b98230(int* out, int* key);            // 0x00b98230
 __declspec(noinline) void FUN_004cd3c0(int value);                     // 0x004cd3c0
@@ -2075,29 +2077,6 @@ virtual void v57();
     virtual void Notify(void* value, int count);  // +0x58
 };
 cObjectTemplateDB2* ObjectTemplateDB2();          // 0x0067cb40
-int* FUN_00401090_s00b9_9ed0(int a, int b)
-{
-    static int key[2];
-    key[0] = a;
-    key[1] = b;
-    return key;
-}
-SpeciesArch* FUN_004e0050(int* key)
-{
-    static SpeciesArch arch;
-    arch.m_field14 = key ? key[0] : 0;
-    return &arch;
-}
-int* FUN_00401090_s00b9_9ed0(int* out, int* arch, int a, int b, int c)
-{
-    (void)arch; (void)a; (void)b; (void)c;
-    return out;
-}
-int FUN_004dfff0(int* out, int* arch, int a, int b, int c)
-{
-    (void)out; (void)arch; (void)a; (void)b; (void)c;
-    return 0;
-}
 int FUN_00b96220_s00b9_9ed0(int* out, int a, int b, int* key, unsigned char c)
 {
     (void)a; (void)b; (void)key; (void)c;
@@ -2185,25 +2164,25 @@ void S::FUN_00b900a0(void* speciesProfile)
         unsigned propOut = 0;
         char c1 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x4057881, &propOut);
         if (c1 && *(short*)(propOut + 0x12) == 0xd) {
-          float* f = FUN_0041ea70((void*)propOut);
+          float* f = ((ThisCalls_b9*)propOut)->FUN_0041ea70();
           *(float*)(keybuf + 0x90) = *f;
         }
         if (local_obj != 0) {
           char c2 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf89, &propOut);
           if (c2 && *(short*)(propOut + 0x12) == 0xd) {
-            float* f = FUN_0041ea70((void*)propOut);
+            float* f = ((ThisCalls_b9*)propOut)->FUN_0041ea70();
             *(float*)(keybuf + 0x94) = *f;
           }
           if (local_obj != 0) {
             char c3 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf8f, &propOut);
             if (c3 && *(short*)(propOut + 0x12) == 0xd) {
-              float* f = FUN_0041ea70((void*)propOut);
+              float* f = ((ThisCalls_b9*)propOut)->FUN_0041ea70();
               *(float*)(keybuf + 0x98) = *f;
             }
             if (local_obj != 0) {
               char c4 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf97, &propOut);
               if (c4 && *(short*)(propOut + 0x12) == 0xd) {
-                float* f = FUN_0041ea70((void*)propOut);
+                float* f = ((ThisCalls_b9*)propOut)->FUN_0041ea70();
                 *(float*)(keybuf + 0x9c) = *f;
               }
             }
@@ -2225,7 +2204,7 @@ void S::FUN_00b900a0(void* speciesProfile)
     } else {
       pc = 0;
     }
-    void* id = FUN_00b1f9c0(keybuf);
+    void* id = ((ThisCalls_b9*)keybuf)->FUN_00b1f9c0();
     int* slot = (int*)FUN_00b90010(id);
     void* oldv = (void*)*slot;
     if (pc != oldv) {
@@ -2252,10 +2231,9 @@ void* S::FUN_00b90410(void* key)
   for (;;) {
     if ((char*)v != end) return *(void**)(v + 0x1c);
     if (*(char*)(self + 0x38) == 0) return 0;
-    void* mgr = FUN_00401090(key);
-    void* prof = FUN_004df440(mgr, key);
+    void* prof = FUN_00401090_s00b9_9ed0()->FUN_004df440(key);
     if (prof == 0) return 0;
-    ((void (__thiscall*)(void*, void*))0x00b900a0)(this, prof);
+    FUN_00b900a0(prof);
     found = (char*)((void* (__thiscall*)(void*, void*, int**))0x00a21dc0)(self + 0x1c, key, &slotOut);
     v = *(int*)found;
   }
@@ -2858,7 +2836,7 @@ int* FUN_00b93ba0(int* begin, int* end)
         float out[3];
         void** vt = *(void***)(obj + 0x34);
         int handle = ((TCI_fp)vt[0x2c / 4])((void*)(obj + 0x34), DAT_01465960, out);
-        char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
+        char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70_h(handle);
         if (c == 0)
             break;
         ++p;
@@ -2874,8 +2852,7 @@ int* FUN_00b93bf0(int* begin, int* end, int* out)
             float tmp[3];
             int elem = *begin;
             Sub34* sub = (Sub34*)(elem + 0x34);
-            int handle = sub->v2c(DAT_01465960, &tmp[0]);
-            char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(handle);
+            char c = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b8bb70(sub->v2c(), DAT_01465960, &tmp[0]);
             if (c != 0) {
                 *out = *begin;
                 ++out;
@@ -3130,9 +3107,9 @@ void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
     float f1 = (float)r1;
     float f0 = (float)r0;
     char* sub = (char*)tribe + 0x120;
-    void* pos = (*(FnPtrFF*)(*(char**)sub + 0x2c))(sub, f1, f0);
+    void* pos = (*VtP(sub, 0x2c))(sub);
     char buf[0x40];
-    pm->FUN_00b81a40(buf, pos);
+    pm->FUN_00b81a40(buf, pos, f1, f0);
 
     char* toolSub = (char*)tool + 0x34;
     (*VtVP(toolSub, 0x38))(toolSub, buf);
@@ -3323,7 +3300,7 @@ CB::~CB()
 {}
 
 // @ 0x00b95160
-void HeapMake(void** base, void** end, unsigned int a3, unsigned int a4, unsigned int a5)
+void HeapMake(void** base, void** end, float a3, float a4, float a5)
 {
     int n = (int)((char*)end - (char*)base) >> 2;
     if (n > 1) {
@@ -3331,12 +3308,8 @@ void HeapMake(void** base, void** end, unsigned int a3, unsigned int a4, unsigne
         do {
             --i;
             void* p = base[i];
-            if (p) {
-                void** vt = *(void***)p;
-                ((Thiscall2)vt[0xbc / 4])(p, (int)a4, (int)a5);
-                (void)a3;
-            }
-            HeapFixdown(base, i, n, i);
+            HandleAddRef(p);
+            FUN_00b93a90((int*)base, i, n, i, (int*)p, a3, a4, a5);
         } while (i != 0);
     }
 }
@@ -3419,14 +3392,15 @@ void* Partition4(void** first, void** last, void* pred, int (*cmp)(void*, void*)
 {
     for (;;) {
         while (cmp(*first, pred)) ++first;
-        while (cmp(pred, *(last - 1))) --last;
+        --last;
+        while (cmp(pred, *last)) --last;
         if (first >= last) break;
         SwapElems(first, last);
         ++first;
     }
     // functor destructor
     if (pred) {
-        HandleRelease(pred);
+        ((Thiscall0)(*(void***)pred)[4 / 4])(pred);
     }
     return first;
 }
@@ -3440,8 +3414,8 @@ void cTerrainResourceManager_GetPlanetInfo(void* self)
     if (!((Thiscall0)((void**)*(void**)p)[8 / 4])(p)) return;
 
     unsigned int a = 0, b = 0, c = 0;
-    void* r = ((Thiscall2)((void**)*(void**)p)[8 / 4])(p, 0x3d03f84, (int)&a);
-    if (!SP_GetPropertyAsKey(r)) return;
+    void* r = ((Thiscall0)((void**)*(void**)p)[8 / 4])(p);
+    if (!SP_GetPropertyAsKey(r, 0x3d03f84, &a)) return;
 
     void* mgr = EA_ResourceMan_GetManager();
     unsigned int k3 = (unsigned int)&gEmptyString16;
@@ -3453,127 +3427,111 @@ void cTerrainResourceManager_GetPlanetInfo(void* self)
 }
 
 // @ 0x00b95630
-int TerrainGrid::RingSearch(unsigned int mask, int* cell, float rmin, float rmax, int f2, int f3, int f4, int f5, int lim, float* dir)
+bool cCubeGrid::RingSearch(unsigned int mask, int face, int xlo, int xhi, int ylo, int yhi, int minRing, int maxRing, Vec3* dir)
 {
-    int  res = m_res;
-    bool ok  = true;
-    int  radius = 0;
-    int  lo = f3;
-    int  hi = f5;
-    int  row = f2;
-    int  col = f4;
-    int  r2  = lim;
-
+    bool ok = true;
+    int ring = 0;
     for (;;) {
-        ++lo;
-        --r2;
-        int inner = r2;
-        while (r2 <= hi) {
-            int face = res;
-            int a = row, b = r2, c = inner;
-            while (SP_WrapCubeFace(face, (unsigned int*)&a, &b, &c, 0, 0)) { /* remap */ }
-            int idx = (res * a + c) * res + b;
-            unsigned int* rec = (unsigned int*)((char*)m_faces + 4 + idx * 0xc);
-            if (*rec & mask)
-                return MarkSphere(mask, row, r2, inner, dir);
-            ++inner;
+        ++xhi;
+        --xlo;
+        for (int y = ylo; y <= yhi; ++y) {
+            if (CellAt(face, xlo, y).flags & mask)
+                return GetCellDir(mask, face, xlo, y, dir);
+            if (CellAt(face, xhi, y).flags & mask)
+                return GetCellDir(mask, face, xhi, y, dir);
         }
-
-        --r2;
-        ++hi;
-        int outer = r2;
-        if (r2 <= lo) {
-            do {
-                int face = res;
-                int a = row, b = inner, c = lo;
-                while (SP_WrapCubeFace(face, (unsigned int*)&a, &c, &b, 0, 0)) { /* remap */ }
-                int idx = (res * a + b) * res + c;
-                unsigned int* rec = (unsigned int*)((char*)m_faces + 4 + idx * 0xc);
-                if (*rec & mask)
-                    return MarkSphere(mask, row, inner, lo, dir);
-                ++inner;
-            } while (inner <= lo);
+        --ylo;
+        ++yhi;
+        for (int x = xlo; x <= xhi; ++x) {
+            if (CellAt(face, x, ylo).flags & mask)
+                return GetCellDir(mask, face, x, ylo, dir);
+            if (CellAt(face, x, yhi).flags & mask)
+                return GetCellDir(mask, face, x, yhi, dir);
         }
-
-        ++radius;
-        if (col < 1) {
-            if (r2 <= radius) return 1;
-        } else {
-            ok = (radius <= col);
+        ++ring;
+        if (maxRing > 0) {
+            ok = ring <= maxRing;
+        } else if (ring >= minRing) {
+            return true;
         }
-        if (!ok) return 0;
-        (void)rmin; (void)rmax; (void)r2; (void)outer; (void)cell;
+        if (!ok) return false;
     }
 }
 
 // @ 0x00b95900
-int TerrainGrid::FaceDistance(int* cell, float rmin, float rmax, float f2, float f3, float f4, int lim, unsigned int mask, int a, int b)
+bool cCubeGrid::FaceDistance(unsigned int mask, const int* cell, float rmin, float rmax, unsigned int lim)
 {
-    void* rec = SP_CellRecord(cell[2], cell[0], cell[1]);
-    float d = *(float*)((char*)rec + 8);
-    if (d < 0.0f) {
-        float dir[4];
-        dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 0.0f; dir[3] = 0.0f;
-        if ((mask & *(unsigned int*)((char*)rec + 4)) == 0) {
-            float scale = (float)m_res / m_cellScale;
-            int cx = (int)((float)cell[0] * 1.0f);
-            int cy = (int)((float)cell[1] * 1.0f);
-            int hit = RingSearch(mask, cell, (float)cell[2], (float)cell[0],
-                                 (float)cell[1], cell[1], cx, cy, lim, dir);
-            if (rmax > 0.0f && hit) {
-                float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
-                float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
-                float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-                float t = SampleFaceUV(cell);
-                dir[0] = uv0 * t - dir[0];
-                dir[1] = uv1 * t - dir[1];
-                dir[2] = uv2 * t - dir[2];
-                float dist = dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]);
-                *(float*)((char*)rec + 8) = dist;
-                if (dist < rmin) return 0;
-                return 1;
-            }
-        } else {
-            if (MarkSphere(mask, cell[2], cell[0], cell[1], dir) == 0) return 0;
-            float scale = (float)m_res / m_cellScale;
-            float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
-            float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
-            float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-            float t = SampleFaceUV(cell);
-            dir[0] = uv0 * t - dir[0];
-            dir[1] = uv1 * t - dir[1];
-            dir[2] = uv2 * t - dir[2];
-            float dist = dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]);
-            *(float*)((char*)rec + 8) = dist;
-            if (lim != 0 && CheckAngle(dir, lim) == 0) return 0;
+    Cell* rec = GetCell(cell[2], cell[0], cell[1]);
+    float d = rec->mDist;
+    if (d >= 0.0f) {
+        if (d == 3.402823466e+38f) return false;
+        if (d < rmin) return false;
+        return rmax <= 0.0f || d <= rmax;
+    }
+    Vec3 dir = DAT_01688890;
+    bool ok;
+    bool fullCheck = true;
+    if ((mask & rec->flags) == 0) {
+        float scale = (float)mN / mBias;
+        int ringMin = SseCeilToInt(scale * rmin);
+        int ringMax = SseCeilToInt(scale * rmax);
+        ok = RingSearch(mask, cell[2], cell[0], cell[0], cell[1], cell[1], ringMin, ringMax, &dir);
+        if (!(0.0f < rmax)) {
+            if (!ok) return false;
+            if (!FUN_0041dd30(&dir, &DAT_01688890)) return ok;
+            fullCheck = false;
         }
-    } else if (d == 3.4028235e+38) {
-        return 0;
+    } else {
+        ok = GetCellDir(mask, cell[2], cell[0], cell[1], &dir);
     }
-    if (rmin <= d) {
-        if (rmax <= 0.0f || d <= rmax) return 1;
-    }
-    (void)f2; (void)f3; (void)f4; (void)a; (void)b;
-    return 0;
+    if (!ok) return false;
+    float s = 1.0f / (float)mN;
+    float u = (((float)cell[1] + 0.5f) * s) * 2.0f - 1.0f;
+    float v = (((float)cell[0] + 0.5f) * s) * 2.0f - 1.0f;
+    float w = 1.0f / (float)sqrt((u * u + v * v) + 1.0f);
+    float z = w;
+    if (cell[2] & 1) z = -w;
+    const unsigned char* t = &g_cubeAxes[(cell[2] >> 1) * 4];
+    float p[3];
+    p[t[0]] = z * v;
+    p[t[1]] = w * u;
+    p[t[2]] = z;
+    float h = GetHeight(cell);
+    float dz = p[2] * h - dir.z;
+    float dy = p[1] * h - dir.y;
+    float dx = p[0] * h - dir.x;
+    d = (float)sqrt((dz * dz + dy * dy) + dx * dx);
+    rec->mDist = d;
+    if (!fullCheck) return !(d < rmin);
+    if (lim > 0 && !CheckAngle(&dir, lim)) return false;
+    if (d < rmin) return false;
+    return rmax <= 0.0f || d <= rmax;
 }
 
 // @ 0x00b95d50
-int TerrainGrid_FaceSample(int* cell, float zmin, float zmax, float dmin, float dmax, float ang, int f7, unsigned int mask, int f9, int f10)
+bool TerrainGrid_FaceSample(const int* cell, float weightMin, float weightMax, float heightMin, float heightMax, float rmin, float rmax, unsigned int mask, int f9, unsigned int lim)
 {
-    int local2 = cell[2];
-    int local0 = cell[0];
-    int local1 = cell[1];
-    SP_GridFaceTransform(&local2, &local0, &local1);
-    int l4 = local2, l0 = local0, l8 = local1;
-    unsigned int m = SP_GridFaceMask(l4, l0, l8);
-    if (mask != 0 && (mask & m) != 0) return 0;
+    int c[3];
+    c[0] = cell[0];
+    c[1] = cell[1];
+    c[2] = cell[2];
+    CubeWrap3(g_156c060.mN, &c[2], &c[0], &c[1]);
+    unsigned int flags = g_156c060.GetCellFlags(c[2], c[0], c[1]);
+    if (mask != 0 && (mask & flags) != 0) return false;
 
-    float v = (float)((g_156c084int * l0) + (unsigned int)(g_156c084int * l8) +
-                      (unsigned int)(g_156c084int * l4));
-    if (v < zmin || v > zmax) return 0;
-
-    (void)dmin; (void)dmax; (void)ang; (void)f7; (void)f9; (void)f10; (void)g_156c060;
-    return 1;
+    unsigned int n = (unsigned int)g_156c060.mN;
+    unsigned int idx = (unsigned int)(g_156c060.mStrideA * c[0]) / n + (unsigned int)(g_156c060.mStrideB * c[1]) / n +
+                       g_156c060.mBase + g_156c060.mStrideB * c[2];
+    float weight = (float)(unsigned char)(g_156c060.mCellInfo[idx] >> 24) * 0.39215690f;
+    if (weightMin > weight) return false;
+    if (weight > weightMax) return false;
+    float h = g_156c060.GetHeight(c);
+    if (heightMin > h) return false;
+    if (h > heightMax) return false;
+    if (rmin >= 0.0f) {
+        if (!g_156c060.FaceDistance(1, c, rmin, rmax, lim)) return false;
+    }
+    return true;
 }
 
 // @ 0x00b95e90
@@ -3619,27 +3577,11 @@ HashTableIter HashTable::Find(const unsigned int* key)
 }
 
 // @ 0x00b95fe0
-void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsigned int a6)
+void HeapOps(void** first, void** mid, void** last, float a4, float a5, float a6)
 {
-    // make-heap (variant that also inlines the same helper)
-    {
-        int n = (int)((char*)last - (char*)first) >> 2;
-        if (n > 1) {
-            int i = ((n - 2) >> 1) + 1;
-            do {
-                --i;
-                void* p = first[i];
-                if (p) {
-                    void** vt = *(void***)p;
-                    ((Thiscall2)vt[0xbc / 4])(p, (int)a5, (int)a6);
-                }
-                HeapFixdown2(first, i, n, i);
-            } while (i != 0);
-        }
-    }
-
-    for (void** it = last; it < first; ++it) {
-        if (Func_ac0730(*it, *first)) {
+    HeapMake(first, mid, a4, a5, a6);
+    for (void** it = mid; it < last; ++it) {
+        if (((CmpStub*)(void*)&a4)->FUN_00ac0730(*it, *first)) {
             void* saved = *it;
             HandleAddRef(saved);
             void* old = *it;
@@ -3649,11 +3591,12 @@ void HeapOps(void** first, void** last, unsigned int a4, unsigned int a5, unsign
                 *it = nv;
                 HandleRelease(old);
             }
+            HandleAddRef(saved);
+            FUN_00b93a90((int*)first, 0, (int)((char*)mid - (char*)first) >> 2, 0, (int*)saved, a4, a5, a6);
             HandleRelease(saved);
-            HeapFixdown2(first, 0, (int)((char*)last - (char*)first) >> 2, 0);
         }
     }
-    HeapMake2(first, last, a4, a5, a6);
+    FUN_00b951d0(first, mid, a4, a5, a6);
 }
 
 // @ 0x00b96130
@@ -3936,165 +3879,128 @@ int FUN_00b96940(int param_1, int param_2, int param_3)
 // @ 0x00b969e0
 void FUN_00b969e0(void)
 {
-    char local_94[0x94];
-    cArithmeticaProgram_ctor(local_94);
-    LoadArithmeticaFile(0x18657795, 0x24a4f5a, local_94);
-    FUN_00401090();
-    float fVar1 = FUN_00b7ec50();
-    FUN_007f25c0("water_fraction", fVar1);
-    FUN_007f2500();
-    DAT_01688888 = (int)FUN_007f2590("population_min");
-    DAT_01688884 = (int)FUN_007f2590("population_max");
-    DAT_01688880 = FUN_007f2590("wealth_min");
-    DAT_0168887c = FUN_007f2590("wealth_max");
-    FUN_007f1d90();
+    cArithmeticaProgram prog;
+    prog.Construct();
+    LoadArithmeticaFile_s00b9_bed0((void*)0x18657795, (void*)0x24a4f5a, &prog);
+    prog.SetVar("water_fraction", ((PlanetModelStub*)SP_PlanetModel())->FUN_00b7ec50());
+    prog.Reset();
+    DAT_01688888 = (int)prog.GetVar("population_min");
+    DAT_01688884 = (int)prog.GetVar("population_max");
+    DAT_01688880 = prog.GetVar("wealth_min");
+    DAT_0168887c = prog.GetVar("wealth_max");
+    prog.Destroy();
 }
 
 // @ 0x00b96aa0
-void FUN_00b96aa0(int param_1)
+void FUN_00b96aa0(void* self)
 {
-    char local_94[0x94];
-    cArithmeticaProgram_ctor(local_94);
-    LoadArithmeticaFile(0xa1ed6e3c, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    int iVar1 = (int)FUN_007f2590("num_tribes");
-    float fVar4 = FUN_007f2590("tribe_pop");
-    float fVar5 = FUN_007f2590("tribe_food");
-    if (0 < iVar1) {
-        do {
-            void* pcVar2 = (void*)operator_new(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
-            int uVar3;
-            if (pcVar2 == 0)
-                uVar3 = 0;
-            else
-                uVar3 = cTribeData_ctor(pcVar2, (int)fVar4, (int)fVar5);
-            FUN_00b8ef00(uVar3);
-            iVar1 = iVar1 + -1;
-        } while (iVar1 != 0);
+    cArithmeticaProgram prog;
+    prog.Construct();
+    LoadArithmeticaFile_s00b9_bed0((void*)0xa1ed6e3c, (void*)0x24a4f5a, &prog);
+    prog.Reset();
+    int numTribes = (int)prog.GetVar("num_tribes");
+    int tribePop = (int)prog.GetVar("tribe_pop");
+    int tribeFood = (int)prog.GetVar("tribe_food");
+    for (; numTribes > 0; --numTribes) {
+        void* mem = (void*)operator_new(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
+        void* tribe = 0;
+        if (mem != 0)
+            tribe = ((ThisCalls_b9*)mem)->FUN_00ff06a0(tribePop, tribeFood);
+        ((ThisCalls_b9*)self)->FUN_00b8ef00(tribe);
     }
-    FUN_007f1d90();
+    prog.Destroy();
 }
 
 // @ 0x00b96b80
-void FUN_00b96b80(int param_1)
+void FUN_00b96b80(void* self)
 {
-    char local_94[0x94];
-    cArithmeticaProgram_ctor(local_94);
-    LoadArithmeticaFile(0x18657795, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    int local_a8 = (int)FUN_007f2590("num_cities");
-    float fVar7 = FUN_007f2590("wealth_min");
-    float fVar8 = FUN_007f2590("wealth_max");
-    if (0 < local_a8) {
-        int local_9c = (int)ROUND(fVar8 - fVar7);
+    cArithmeticaProgram prog;
+    prog.Construct();
+    LoadArithmeticaFile_s00b9_bed0((void*)0x18657795, (void*)0x24a4f5a, &prog);
+    prog.Reset();
+    int numCities = (int)prog.GetVar("num_cities");
+    float wealthMin = prog.GetVar("wealth_min");
+    float wealthMax = prog.GetVar("wealth_max");
+    if (numCities > 0) {
+        int span = (int)(wealthMax - wealthMin);
         do {
-            unsigned iVar1 = RandomUint32Uniform(&_sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A, local_9c + 1);
-            int iVar2 = operator_new(0x50, "Simulator/cCivData", 0, 0, 0, 0);
-            undefined4 uVar3;
-            if (iVar2 == 0)
-                uVar3 = 0;
-            else
-                uVar3 = FUN_00ff34c0((float)iVar1 + fVar7);
-            iVar1 = operator_new(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
-            void* pVVar4;
-            if (iVar1 == 0)
-                pVVar4 = 0;
-            else
-                pVVar4 = (void*)FUN_00ff1cb0();
-            VideoEncoder_Jpeg_SetWidth(pVVar4, 4);
-            unsigned uVar5 = RandomUint32Uniform(&_sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A, 3);
-            uVar5 = FUN_00bef920(uVar5);
-            FUN_00bfc460(uVar5);
-            unsigned uVar6 = RandomUint32Uniform(&_sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A, 3);
-            uVar5 = GetClassId(uVar5, uVar6);
-            FUN_00ff0380(uVar5);
-            FUN_00ff2c70(pVVar4);
-            FUN_00b8eec0((void*)uVar3);
-            local_a8 = local_a8 + -1;
-        } while (local_a8 != 0);
-        FUN_007f1d90();
-        return;
+            unsigned int r = sMathRandom.RandomUint32Uniform(span + 1);
+            float wealth = (float)(int)r + wealthMin;
+            void* mem = (void*)operator_new(0x50, "Simulator/cCivData", 0, 0, 0, 0);
+            void* civ = 0;
+            if (mem != 0)
+                civ = ((ThisCalls_b9*)mem)->FUN_00ff34c0(wealth);
+            mem = (void*)operator_new(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
+            ThisCalls_b9* city = 0;
+            if (mem != 0)
+                city = (ThisCalls_b9*)((ThisCalls_b9*)mem)->FUN_00ff1cb0();
+            city->FUN_009879d0(4);
+            int state = FUN_00bef920(sMathRandom.RandomUint32Uniform(3));
+            city->FUN_00bfc460(state);
+            unsigned int classId = GetClassId(state, sMathRandom.RandomUint32Uniform(3));
+            city->FUN_00ff0380(classId);
+            ((ThisCalls_b9*)civ)->FUN_00ff2c70(city);
+            ((ThisCalls_b9*)self)->FUN_00b8eec0(civ);
+            --numCities;
+        } while (numCities != 0);
     }
-    FUN_007f1d90();
+    prog.Destroy();
 }
 
 // @ 0x00b96d40
-void FUN_00b96d40(undefined4 param_1)
+void FUN_00b96d40(void* self)
 {
-    char local_94[0x94];
-    char local_b0[12];
-    undefined4 local_a4;
-    cArithmeticaProgram_ctor(local_94);
-    LoadArithmeticaFile(0x9dd95c4, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    char cVar1 = FUN_00c6fe50(param_1);
-    float fVar8;
-    if (cVar1 == '\0')
-        fVar8 = FUN_007f2590("num_cities_in_colony");
+    cArithmeticaProgram prog;
+    prog.Construct();
+    LoadArithmeticaFile_s00b9_bed0((void*)0x9dd95c4, (void*)0x24a4f5a, &prog);
+    prog.Reset();
+    int numCities;
+    if (FUN_00c6fe50((int)self))
+        numCities = (int)prog.GetVar("num_cities_in_home_planet");
     else
-        fVar8 = FUN_007f2590("num_cities_in_home_planet");
-    int local_b4 = (int)fVar8;
-    undefined4 uVar9 = 0x100;
-    undefined4 uVar2 = (undefined4)FUN_00b8d8f0(0x100);
-    FUN_00b3d2a0(uVar2);
-    FUN_00ba6d80(uVar2);
-    cVar1 = FUN_00bb9af0(uVar9);
-    if (cVar1 != '\0')
-        local_b4 = 1;
-    int iVar3 = operator_new(0x50, "Simulator/cCivData", 0, 0, 0, 0);
-    void* pSVar4;
-    if (iVar3 == 0)
-        pSVar4 = 0;
-    else
-        pSVar4 = (void*)FUN_00ff3440();
-    void* pcVar5 = BioProtectorSort_op();
-    uVar2 = (undefined4)cGameNounManager_GetAvatar(pcVar5);
-    rw_SList_SetElementSize(pSVar4, uVar2);
-    pcVar5 = BioProtectorSort_op();
-    if (pcVar5 != 0) {
-        uVar2 = (undefined4)cGameNounManager_GetAvatar(pcVar5);
-        FUN_00b3d2a0(uVar2);
-        iVar3 = FUN_00ba9370(uVar2);
-        if (iVar3 != 0) {
-            FUN_00c352f0(local_b0);
-            FUN_00ff3190(local_b0);
-            DoNukeSubtree((void*)local_a4);
+        numCities = (int)prog.GetVar("num_cities_in_colony");
+    {
+        void* banner = (void*)((StarManagerStub*)SP_StarManager())->FUN_00ba6d80(((Sub13C*)self)->FUN_00b8d8f0());
+        if (((BannerStub*)banner)->FUN_00bb9af0(0x100))
+            numCities = 1;
+    }
+    void* mem = (void*)operator_new(0x50, "Simulator/cCivData", 0, 0, 0, 0);
+    ThisCalls_b9* civ = 0;
+    if (mem != 0)
+        civ = (ThisCalls_b9*)((ThisCalls_b9*)mem)->FUN_00ff3440();
+    civ->FUN_0097d160(((ThisCalls_b9*)((ThisCalls_b9*)self)->FUN_00b8de30())->FUN_00b1fdb0());
+    ThisCalls_b9* banners = (ThisCalls_b9*)((ThisCalls_b9*)self)->FUN_00b8de30();
+    if (banners != 0) {
+        int avatar = banners->FUN_00b1fdb0();
+        void* empire = ((ThisCalls_b9*)SP_StarManager())->FUN_00ba9370(avatar);
+        if (empire != 0) {
+            int keyMap[7];
+            ((ThisCalls_b9*)empire)->FUN_00c352f0(keyMap);
+            civ->FUN_00ff3190(keyMap);
+            ((ThisCalls_b9*)keyMap)->FUN_009a9600((void*)keyMap[2]);
         }
     }
-    if (0 < local_b4) {
-        do {
-            iVar3 = operator_new(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
-            void* pVVar6;
-            if (iVar3 == 0)
-                pVVar6 = 0;
-            else
-                pVVar6 = (void*)FUN_00ff1cb0();
-            uVar9 = 0x100;
-            uVar2 = (undefined4)FUN_00b8d8f0(0x100);
-            FUN_00b3d2a0(uVar2);
-            FUN_00ba6d80(uVar2);
-            cVar1 = FUN_00bb9af0(uVar9);
-            if (cVar1 == '\0') {
-                VideoEncoder_Jpeg_SetWidth(pVVar6, 4);
-                ((VideoEncoder_Jpeg*)pVVar6)->mFramesPerSecond = 2.10195e-43f;
-            } else {
-                VideoEncoder_Jpeg_SetWidth(pVVar6, 2);
-            }
-            pcVar5 = BioProtectorSort_op();
-            iVar3 = cGameNounManager_GetAvatar(pcVar5);
-            FUN_00b3d2a0(iVar3);
-            int iVar7 = FUN_00885c90();
-            if (iVar3 == iVar7)
-                uVar2 = 0x280852f1;
-            else
-                uVar2 = 0xfd701f6f;
-            FUN_00ff0380(uVar2);
-            FUN_00ff2c70(pVVar6);
-            local_b4 = local_b4 + -1;
-        } while (local_b4 != 0);
+    for (int i = numCities; i > 0; --i) {
+        mem = (void*)operator_new(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
+        ThisCalls_b9* city = 0;
+        if (mem != 0)
+            city = (ThisCalls_b9*)((ThisCalls_b9*)mem)->FUN_00ff1cb0();
+        void* banner = (void*)((StarManagerStub*)SP_StarManager())->FUN_00ba6d80(((Sub13C*)self)->FUN_00b8d8f0());
+        if (((BannerStub*)banner)->FUN_00bb9af0(0x100)) {
+            city->FUN_009879d0(2);
+        } else {
+            city->FUN_009879d0(4);
+            *(int*)((char*)city + 0x2c) = 0x96;
+        }
+        int avatarId = ((ThisCalls_b9*)((ThisCalls_b9*)self)->FUN_00b8de30())->FUN_00b1fdb0();
+        if (avatarId == ((ThisCalls_b9*)SP_StarManager())->FUN_00885c90())
+            city->FUN_00ff0380(0x280852f1);
+        else
+            city->FUN_00ff0380(0xfd701f6f);
+        civ->FUN_00ff2c70(city);
     }
-    FUN_00b8eec0(pSVar4);
-    FUN_007f1d90();
+    ((ThisCalls_b9*)self)->FUN_00b8eec0(civ);
+    prog.Destroy();
 }
 
 // @ 0x00b96f40
@@ -4103,13 +4009,13 @@ void FUN_00b96f40(int param_1, int param_2)
     if (param_1 != 0) {
         switch (param_2) {
         case 2:
-            FUN_00b96aa0(param_1);
+            FUN_00b96aa0((void*)param_1);
             break;
         case 4:
-            FUN_00b96b80(param_1);
+            FUN_00b96b80((void*)param_1);
             break;
         case 5:
-            FUN_00b96d40(param_1);
+            FUN_00b96d40((void*)param_1);
             break;
         }
         ((S96f40*)param_1)->Notify(1);
@@ -4117,40 +4023,31 @@ void FUN_00b96f40(int param_1, int param_2)
 }
 
 // @ 0x00b96fa0
-void FUN_00b96fa0(void)
+void FUN_00b96fa0(void* container)
 {
-    char local_94[0x94];
-    cArithmeticaProgram_ctor(local_94);
-    LoadArithmeticaFile(0x18657795, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    FUN_007f2590("num_harvesters");
-    float fVar7 = FUN_007f2590("num_offensive_vehicles");
-    int local_9c = 0;
-    int* piVar2 = FUN_00c71000();
-    int iVar6 = piVar2[1] - *piVar2 >> 2;
-    if (0 < iVar6) {
-        do {
-            int iVar3 = FUN_00c71030(local_9c);
-            if ((*(int*)(iVar3 + 0x40) - *(int*)(iVar3 + 0x3c) & 0xfffffffcU) != 0) {
-                undefined4 uVar1 = *(undefined4*)(**(int**)(iVar3 + 0x3c) + 0x34);
-                iVar3 = (int)fVar7;
-                if (0 < (int)fVar7) {
-                    do {
-                        int iVar4 = operator_new(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
-                        undefined4 uVar5;
-                        if (iVar4 == 0)
-                            uVar5 = 0;
-                        else
-                            uVar5 = FUN_00ff0df0(&DAT_01688890, 2, uVar1);
-                        FUN_00ff2d20(uVar5);
-                        iVar3 = iVar3 + -1;
-                    } while (iVar3 != 0);
-                }
+    cArithmeticaProgram prog;
+    prog.Construct();
+    LoadArithmeticaFile_s00b9_bed0((void*)0x18657795, (void*)0x24a4f5a, &prog);
+    prog.Reset();
+    prog.GetVar("num_harvesters");
+    int vehicleCount = (int)prog.GetVar("num_offensive_vehicles");
+    int* range = ((ElemArray*)container)->FUN_00c71000();
+    int n = (range[1] - range[0]) >> 2;
+    for (int i = 0; i < n; ++i) {
+        ThisCalls_b9* group = (ThisCalls_b9*)((ElemArray*)container)->FUN_00c71030(i);
+        int* members = (int*)group;
+        if (((members[0x40 / 4] - members[0x3c / 4]) & 0xfffffffc) != 0) {
+            int owner = *(int*)(**(int**)(members + 0x3c / 4) + 0x34);
+            for (int k = vehicleCount; k > 0; --k) {
+                void* mem = (void*)operator_new(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+                void* vd = 0;
+                if (mem != 0)
+                    vd = ((ThisCalls_b9*)mem)->FUN_00ff0df0(&DAT_01688890, 2, owner);
+                group->FUN_00ff2d20(vd);
             }
-            local_9c = local_9c + 1;
-        } while (local_9c < iVar6);
+        }
     }
-    FUN_007f1d90();
+    prog.Destroy();
 }
 
 // @ 0x00b970c0
@@ -4733,8 +4630,7 @@ int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
     int chosen = 0;
     unsigned char flag = 0;
 
-    int* key = FUN_00401090_s00b9_9ed0(arg2, arg3);
-    SpeciesArch* arch = FUN_004e0050(key);
+    SpeciesArch* arch = FUN_00401090_s00b9_9ed0()->FUN_004e0050(arg2, arg3);
     int archField = arch->m_field14;
 
     if (arg1 != 0) {
@@ -4754,17 +4650,14 @@ int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag)
         key2[0] = 0;
         key2[1] = 0;
         FUN_004cd3c0(1);
-        int* archKey = FUN_00401090_s00b9_9ed0(arg2, arg3);
-        SpeciesArch* arch2 = FUN_004e0050(archKey);
+        SpeciesArch* arch2 = FUN_00401090_s00b9_9ed0()->FUN_004e0050(arg2, arg3);
         if (arch2 != 0) {
             int* begin = (int*)&storage;
             int* end = begin;
-            if (FUN_00401090_s00b9_9ed0(begin, (int*)arch2, 1, arg4, 0) &&
-                FUN_004dfff0(begin, (int*)arch2, 1, arg4, 0) > 0) {
+            if (FUN_00401090_s00b9_9ed0()->FUN_004dfff0(begin, arch2, 1, arg4, 0) > 0) {
                 chosen = *begin;
             } else {
-                if (FUN_00401090_s00b9_9ed0(begin, (int*)arch2, 1, arg4, 1) &&
-                    FUN_004dfff0(begin, (int*)arch2, 1, arg4, 1) > 0) {
+                if (FUN_00401090_s00b9_9ed0()->FUN_004dfff0(begin, arch2, 1, arg4, 1) > 0) {
                     flag = 1;
                     chosen = *begin;
                 }
