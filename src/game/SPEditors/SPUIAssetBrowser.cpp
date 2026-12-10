@@ -198,18 +198,12 @@ struct WebBrowser { void SetActive(bool a); void Navigate(uint32_t a, uint32_t b
 struct SubA { void Set(uint32_t a); void Fn_e720(); void Fn_ef30(uint32_t a, uint32_t b); };
 struct Browser {
     void SetWebBrowserVisibility(char vis, uint32_t x);
-    void Fn_c50(char vis, uint32_t a, uint32_t b);
-    void Fn_d10(char vis, int x);
     int IsA();
-    int IsB();
     int CanSporepediaShowSporeGuide();
-    void Fn_e20(char flag);
     void Fn_eb0();
     void PreloadTextures();
     void Fn_160();
     void Fn_260();
-    uint32_t Get_c();
-    uint32_t Get_10();
     void SetCallToActionMessage(const short* msg);
     uint8_t Query(const Key3* in, Key3* out);
 };
@@ -2032,7 +2026,7 @@ void SP::cSPUIAssetBrowser::SetWebBrowserVisibility(bool vis, unsigned int x)
 }
 
 // @ 0x00644c50
-void Browser::Fn_c50(char vis, uint32_t a, uint32_t b)
+void SP::cSPUIAssetBrowser::Fn_c50(char vis, uint32_t a, uint32_t b)
 {
     void* am = AuthManager();
     uint8_t bl = ((Fn_b0)VSLOT(am, 0x24))(am);
@@ -2055,7 +2049,7 @@ void Browser::Fn_c50(char vis, uint32_t a, uint32_t b)
 }
 
 // @ 0x00644d10
-void Browser::Fn_d10(char vis, int x)
+void SP::cSPUIAssetBrowser::Fn_d10(char vis, int x)
 {
     void* am = AuthManager();
     uint8_t bl = ((Fn_b0)VSLOT(am, 0x24))(am);
@@ -2089,7 +2083,7 @@ int Browser::IsA()
 }
 
 // @ 0x00644dd0
-int Browser::IsB()
+int SP::cSPUIAssetBrowser::IsB()
 {
     void* p = AT(void*, 0x90);
     if (p) {
@@ -2107,7 +2101,7 @@ int Browser::CanSporepediaShowSporeGuide()
 }
 
 // @ 0x00644e20
-void Browser::Fn_e20(char flag)
+void SP::cSPUIAssetBrowser::Fn_e20(char flag)
 {
     void* w = AT(void*, 0x80);
     if (w && AT(void*, 0x5c)) {
@@ -2234,7 +2228,7 @@ void Browser::Fn_260()
 }
 
 // @ 0x006452c0
-uint32_t Browser::Get_c()
+uint32_t SP::cSPUIAssetBrowser::Get_c()
 {
     VecEnt20& v = AT(VecEnt20, 0xcc);
     Ent20* begin = v.mpBegin;
@@ -2249,7 +2243,7 @@ uint32_t Browser::Get_c()
 }
 
 // @ 0x00645300
-uint32_t Browser::Get_10()
+uint32_t SP::cSPUIAssetBrowser::Get_10()
 {
     VecEnt20& v = AT(VecEnt20, 0xcc);
     Ent20* begin = v.mpBegin;

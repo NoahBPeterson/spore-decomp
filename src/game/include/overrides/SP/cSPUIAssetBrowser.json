@@ -1,0 +1,13 @@
+{
+  "SP::cSPUIAssetBrowser": {
+    "add_methods": [
+      "void Fn_c50(char, unsigned int, unsigned int); // 0x00644c50",
+      "void Fn_d10(char, int); // 0x00644d10",
+      "int IsB(); // 0x00644dd0",
+      "void Fn_e20(char); // 0x00644e20",
+      "unsigned int Get_c(); // 0x006452c0",
+      "unsigned int Get_10(); // 0x00645300"
+    ],
+    "evidence": "retail 0x00644c50, 0x00644d10, 0x00644dd0, 0x00644e20, 0x006452c0 and 0x00645300 are byte-exact thiscall members that read this-relative fields of the asset browser (the same object as SetWebBrowserVisibility at 0x00644b90); the development build names none of them"
+  }
+}
