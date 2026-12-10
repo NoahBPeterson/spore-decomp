@@ -46,8 +46,6 @@ void EA_IO_WriteUint64(void*, const void*, void*, void*);                     //
 extern "C" bool EA_IO_ReadInt32(void* io, void* p, int n, int f);             // 0x0093a780
 extern "C" bool EA_IO_ReadUint8(void* io, void* p, int n);                    // 0x0093a6c0
 extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
-extern "C" void* __fastcall AutoRef_assign(void* dst, void* src);             // 0x00b5f950
-extern "C" void AutoRef_assignRef(void* a, void* b);                          // 0x00ac9480
 extern "C" void operator_delete_arr(void* p);                                 // 0x00f47380
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
 extern "C" void* EASTL_alloc6(unsigned sz, const char* name, int a, int b,
@@ -357,6 +355,7 @@ struct ProfileNode {
 struct HashIter {
   void* mpNode;
   void** mpBucket;
+  HashIter() {}                  // non-POD like eastl::hashtable_iterator: returned through a hidden pointer
   bool operator==(const HashIter& x) const { return mpNode == x.mpNode; }
 };
 struct HashPair { unsigned first; ProfileNode* second; };
@@ -781,21 +780,21 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
 extern "C" void __fastcall C3_Destroy(C3* self)
 {
   self->vtbl = g_vtbl_1403970;
-  if (self->p8) {
-    void* p = self->p8;
+  if (self->p8.mp) {
+    void* p = self->p8.mp;
     if (((VFnB)((*(void***)p)[6]))(p))
       ((VFn)((*(void***)p)[5]))(p);
   }
-  if (self->p8) {
-    void* t = self->p8;
-    self->p8 = 0;
+  if (self->p8.mp) {
+    void* t = self->p8.mp;
+    self->p8.mp = 0;
     ((VFn)((*(void***)t)[1]))(t);
   }
-  if (self->p4) {
-    void* t = self->p4;
-    self->p4 = 0;
+  if (self->p4.mp) {
+    void* t = self->p4.mp;
+    self->p4.mp = 0;
     ((VFn)((*(void***)t)[1]))(t);
-    *(volatile void**)&self->p4 = 0;
+    *(volatile void**)&self->p4.mp = 0;
   }
 }
 
@@ -812,14 +811,14 @@ int C3::bindA(IC3Target* obj, void* a, void* b, void* c)
       if (!out->IsBound()) {
         obj->ReleaseOutA(out);
       } else {
-        AutoRef_assign(&p4, obj);
-        AutoRef_assignRef(&p8, &out);
+        p4.assign(obj);
+        p8.assignRef(&out);
       }
     }
     if (out)
       out->Release();
   }
-  return (p4 != 0 && p8 != 0) ? 1 : 0;
+  return (p4.mp != 0 && p8.mp != 0) ? 1 : 0;
 }
 
 // @ 0x00693aa0
@@ -835,14 +834,14 @@ int C3::bindB(IC3Target* obj, void* a, void* b, void* c)
       if (!out->IsBound()) {
         obj->ReleaseOutB(out);
       } else {
-        AutoRef_assign(&p4, obj);
-        AutoRef_assignRef(&p8, &out);
+        p4.assign(obj);
+        p8.assignRef(&out);
       }
     }
     if (out)
       out->Release();
   }
-  return (p4 != 0 && p8 != 0) ? 1 : 0;
+  return (p4.mp != 0 && p8.mp != 0) ? 1 : 0;
 }
 
 // @ 0x00693b90
