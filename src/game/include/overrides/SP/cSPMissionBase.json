@@ -1,0 +1,8 @@
+{
+  "SP::cSPMissionBase": {
+    "append": [
+      {"name": "mRetailTimer58", "desc": "struct:SP::cGonzagoTimer", "size": 32}
+    ],
+    "evidence": "retail cSPMission data starts at +0x78 (mMissionID, see SetMissionID 0x00c470f0). cGameData is 0x34, IHandlerRC at +0x34, the feedback timer at +0x38 (StartCompletedFeedbackTimer 0x00c47440), and a second 0x20-byte timer at +0x58 that the dev PDB lacks."
+  }
+}

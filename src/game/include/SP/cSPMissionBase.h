@@ -18,7 +18,7 @@ namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; str
 
 namespace SP {
 
-// dev size 0x50 -> retail size 0x50 (re-laid from the PDB, unverified in retail)
+// dev size 0x50 -> retail size 0x78 (overrides/SP/cSPMissionBase.json)
 #pragma pack(push, 8)
 class cSPMissionBase : public SP::cGameData /* +0x0 */, public EA::Messaging::IHandlerRC /* +0x2c */ {
  public:
@@ -64,10 +64,11 @@ class cSPMissionBase : public SP::cGameData /* +0x0 */, public EA::Messaging::IH
   cSPMissionBase();                                                      // dev only
 
  public:  // data (retail offsets)
-  SP::cGonzagoTimer mCompletedFeedbackTimer;                   // 0x030 relaid
+  SP::cGonzagoTimer mCompletedFeedbackTimer;                   // 0x038 (retail; ctor timer at +0x38)
+  SP::cGonzagoTimer mRetailTimer58;                            // 0x058 (retail only)
 };
 #pragma pack(pop)
-// sizeof(cSPMissionBase) expected 0x50 (unverified)
+typedef char sizeof_check_SP_cSPMissionBase[(sizeof(cSPMissionBase) == 0x78) ? 1 : -1];
 
 }  // namespace SP
 
