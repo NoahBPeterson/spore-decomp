@@ -141,4 +141,3 @@ extern "C" float __cdecl FUN_00ec11c0(int a4, int a8, int a12, int a16, int a20,
     }
     return (float)((float)0);
 }
-
