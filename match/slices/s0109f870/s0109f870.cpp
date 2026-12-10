@@ -58,7 +58,7 @@ class hkMotion
 	virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
 	virtual void getMotionStateAndVelocities(hkMotion* motionOut) const;     // 30 (+0x78)
 
-	char m_pad8[0x10 - 8];
+	// the vfptr takes the first 16-byte block (hkMotionState is 16-aligned), so no padding before it
 	hkMotionState m_motionState;     // +0x10
 	float getMass() const;           // 0x01088270 (hkRigidMotion::getMass: 0 if inverse mass is 0, else 1/inverseMass)
 	// members behind the motion state (inverse mass at +0xc0, saved motion at +0xf0, ...) are read through the
