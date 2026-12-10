@@ -5205,36 +5205,89 @@ cAppModeSpace_s00fd_bd60::cAppModeSpace_s00fd_bd60()
 }
 
 // @ 0x00fdcba0
+struct DtorVObj_s00fd_cba0 {                           // objects released through their vtable
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+};
+struct DtorListNode_s00fd_cba0 { DtorListNode_s00fd_cba0* pNext; };
+struct DtorOwner_s00fd_cba0 { virtual void v00(); };    // slots up to 0x170
+struct DtorRefObj_s00fd_cba0 {                         // a counted object kept by its owner
+    void*    mpOwner;                                  // +0x00
+    unsigned mFlags;                                   // +0x04
+    uint8_t  pad08[0x40 - 8];
+    int      mRefCount;                                // +0x40
+};
 cAppModeSpace_s00fd_bd60::~cAppModeSpace_s00fd_bd60()
 {
-    gSpaceAppMode = nullptr;
+    char* self = (char*)this;
+    DAT_016d9938 = 0;
 
-    if (mpGameMode != nullptr) {
-        ReleaseModeStrategy();
-        mpGameMode->Release();
+    DtorVObj_s00fd_cba0* pObj188 = *(DtorVObj_s00fd_cba0**)(self + 0x188);
+    if (pObj188 != 0)
+        pObj188->v08();
+
+    DtorListNode_s00fd_cba0* pHead = (DtorListNode_s00fd_cba0*)(self + 0x17c);
+    DtorListNode_s00fd_cba0* pNode = pHead->pNext;
+    while (pNode != pHead) {
+        DtorListNode_s00fd_cba0* pFree = pNode;
+        pNode = pNode->pNext;
+        operator_delete__(pFree);
+    }
+    pNode = ((DtorListNode_s00fd_cba0*)(self + 0x170))->pNext;
+    pHead = (DtorListNode_s00fd_cba0*)(self + 0x170);
+    while (pNode != pHead) {
+        DtorListNode_s00fd_cba0* pFree = pNode;
+        pNode = pNode->pNext;
+        operator_delete__(pFree);
     }
 
-    void* pNode = mpListHead;
-    while (pNode != mpListHead) {
-        void* pNext = *(void**)pNode;
-        operator_delete__(pNode);
-        pNode = pNext;
+    DtorVObj_s00fd_cba0* pObj160 = *(DtorVObj_s00fd_cba0**)(self + 0x160);
+    if (pObj160 != 0)
+        pObj160->v0c();
+    DtorVObj_s00fd_cba0* pObj15c = *(DtorVObj_s00fd_cba0**)(self + 0x15c);
+    if (pObj15c != 0)
+        pObj15c->v08();
+
+    ModelVector* pModels = (ModelVector*)(self + 0x144);
+    pModels->DoDestroyValues(pModels->mpBegin, pModels->mpEnd);
+    if (pModels->mpBegin != 0 && ((int*)pModels->mpBegin)[-1] != 0)
+        operator_delete__(pModels->mpBegin);
+
+    DtorRefObj_s00fd_cba0* pRef = *(DtorRefObj_s00fd_cba0**)(self + 0x140);
+    if (pRef != 0) {
+        if (pRef->mRefCount > 1) {
+            pRef->mRefCount = pRef->mRefCount - 1;
+        } else {
+            unsigned char bFlag = (unsigned char)((pRef->mFlags >> 31) & 1);
+            ((void (__thiscall*)(void*, void*, int))(*(void***)pRef->mpOwner)[0x170 / 4])(pRef->mpOwner, pRef, bFlag);
+        }
     }
 
-    if (mpUISpace != nullptr)
-        ((cPropertyList*)mpUISpace)->Release();
+    DtorVObj_s00fd_cba0* pObj134 = *(DtorVObj_s00fd_cba0**)(self + 0x134);
+    if (pObj134 != 0)
+        pObj134->v04();
 
-    if (mpHandler != nullptr)
-        ((cPropertyList*)mpHandler)->Release();
+    ((SP::cGonzagoTimer*)(self + 0xa8))->SP::cGonzagoTimer::~cGonzagoTimer();
 
-    if (mpGameMode != nullptr)
-        ((cPropertyList*)mpGameMode)->Release();
+    DtorVObj_s00fd_cba0* pObjA0 = *(DtorVObj_s00fd_cba0**)(self + 0xa0);
+    if (pObjA0 != 0)
+        pObjA0->v04();
 
-    if (mpGonzagoAsset != nullptr)
-        ((cPropertyList*)mpGonzagoAsset)->Release();
+    EA::Messaging::Server* pServer = *(EA::Messaging::Server**)(self + 0x8c);
+    if (pServer != 0) {
+        EA::Messaging::IHandler* pHandler = *(EA::Messaging::IHandler**)(self + 0x90);
+        const unsigned int* pIds = *(const unsigned int**)(self + 0x94);
+        unsigned int count = *(unsigned int*)(self + 0x98);
+        int priority = *(int*)(self + 0x9c);
+        *(EA::Messaging::Server**)(self + 0x8c) = 0;
+        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
+    }
 
-    if (mpEmpire != nullptr)
-        ((cPropertyList*)mpEmpire)->Release();
+    void* pList = *(void**)(self + 0x68);
+    if (pList != 0 && ((int*)pList)[-1] != 0)
+        operator_delete__(pList);
 }
 
 // @ 0x00fdcd40
