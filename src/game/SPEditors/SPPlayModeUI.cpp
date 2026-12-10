@@ -635,7 +635,7 @@ struct cSPPlayModeUI_s0063_73e0 {
     void GetYTUsername(eastl::string_s0063_73e0* out);                   // 0x00637800
     void GetYTPassword(eastl::string_s0063_73e0* out);                   // 0x00637830
     void ShowSendEmailDialog();                               // 0x00637860
-    void SendVideoURLInfoToServer();                          // 0x00637C90
+    char SendVideoURLInfoToServer();                          // 0x00637C90
     void ResetSendEmailWindow();                              // 0x00635520
     void HideYouTubeLoginDialog();                            // 0x00636260
 };
@@ -2019,11 +2019,77 @@ void cSPPlayModeUI_s0063_73e0::SetYTPassword(const eastl::string_s0063_73e0& s)
     };
     Local::Set(FindPlayModeUIWindow(0x5650500), EA::ConvertToString16(s));}
 
+#include <ctype.h>
+#undef isalpha
+#undef isalnum
+// An eastl string with the real copy constructor (0x0057CB10); FindParentDir2 takes one by value and destroys it.
+struct EmailStr_s0063_75e0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    EmailStr_s0063_75e0() : mpBegin(eastl::gEmptyString8), mpEnd(eastl::gEmptyString8), mpCapacity(eastl::gEmptyString8 + 1) {}
+    EmailStr_s0063_75e0(const EmailStr_s0063_75e0& x);                      // 0x0057CB10
+    ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete(mpBegin); }
+    int sprintf(const char* fmt, ...);                                      // 0x00472FE0
+    void erase(u32 pos, u32 n);                                             // 0x0061E200
+};
+
 // @ 0x006375e0
-char FindParentDir2(int a, int b, int c)
+char FindParentDir2(EmailStr_s0063_75e0 name)
 {
-    (void)a; (void)b; (void)c;
-    return 0;
+    char ok = 1;
+    const u32 pos = ((EStr*)&name)->find_last_of(".", (u32)-1);
+    if (pos != (u32)-1 && pos < (u32)(name.mpEnd - name.mpBegin) - 1) {
+        u32 i = pos + 1;
+        for (; i < (u32)(name.mpEnd - name.mpBegin); ++i) {
+            if (!isalpha((unsigned char)name.mpBegin[i])) { ok = 0; break; }
+        }
+        if (ok) name.erase(pos, (u32)-1);
+    } else {
+        ok = 0;
+    }
+
+    const u32 len = (u32)(name.mpEnd - name.mpBegin);
+    u32 nUse = (u32)-1;
+    if (len != 0) {
+        const u32 position = (u32)-1;
+        const u32 cap = len - 1;
+        const u32 use = MinRef(position, cap);
+        const char* const pAt = RFindFirstOf(name.mpBegin + use + 1, name.mpBegin, "@", "@" + 1);
+        if (pAt != name.mpBegin) nUse = (u32)(pAt - name.mpBegin) - 1;
+    }
+
+    if (ok && nUse != (u32)-1 && nUse < len - 1) {
+        for (u32 i = nUse + 1; i < (u32)(name.mpEnd - name.mpBegin); ++i) {
+            const char c = name.mpBegin[i];
+            if (!isalnum((unsigned char)c) && c != '.' && c != '-') { ok = 0; break; }
+        }
+        if (ok) {
+            const u32 n = (u32)(name.mpEnd - name.mpBegin) - nUse;
+            const u32 npos = (u32)-1;
+            char* const pSrc = name.mpBegin + nUse + MinRef(n, npos);
+            char* const pDst = name.mpBegin + nUse;
+            if (pDst != pSrc) {
+                memmove(pDst, pSrc, (u32)(name.mpEnd - pSrc) + 1);
+                name.mpEnd += pDst - pSrc;
+            }
+            if (name.mpEnd != name.mpBegin) {
+                for (u32 i = 0; i < (u32)(name.mpEnd - name.mpBegin); ++i) {
+                    const char c = name.mpBegin[i];
+                    if (!isalnum((unsigned char)c) && c != '.' && c != '-' && c != '+' && c != '_' && c != '%') {
+                        ok = 0;
+                        break;
+                    }
+                }
+            } else {
+                ok = 0;
+            }
+        }
+    } else {
+        ok = 0;
+    }
+    return ok;
 }
 
 // @ 0x006377d0
@@ -2053,9 +2119,81 @@ void SP::cSPPlayModeUI::Show()
 {
 }
 
+// Four request strings sent to the server; destroyed by one out-of-line call (0x00637570) rather than
+// four inline destructors.
+struct RawString_s0063_7c90 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    RawString_s0063_7c90() : mpBegin(eastl::gEmptyString8), mpEnd(eastl::gEmptyString8), mpCapacity(eastl::gEmptyString8 + 1) {}
+    int sprintf(const char* fmt, ...);   // 0x00472FE0
+};
+struct cFourStrings_s0063_7c90 {
+    RawString_s0063_7c90 a, b, c, d;
+    ~cFourStrings_s0063_7c90() { Destroy(); }
+    void Destroy();                      // 0x00637570
+};
+struct cErrorHost_s0063_7c90 {
+    void ShowErrorDialog(uint32_t id, const wchar_t* msg);   // 0x0063EB30
+};
+struct IVideoSource_s0063_7c90 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual const wchar_t** GetURL();                        // +0x14
+};
+IVideoSource_s0063_7c90* GetVideoSource();                   // 0x0067DE40
+namespace EA {
+eastl::string_s0063_73e0 ConvertToString8Impl(const wchar_t* p, int length);   // 0x0093C440
+}
+
 // @ 0x00637c90
-void cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
+char cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
 {
+    cFourStrings_s0063_7c90 strings;
+    EmailStr_s0063_75e0 field;
+    bool bFailed = false;
+
+    IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x4581d50);
+    field.sprintf("%ls", w->GetText());
+    char valid = 0;
+    if ((field.mpEnd - field.mpBegin) != 0) valid = FindParentDir2(field);
+    if (!valid) {
+        w = mpEditor->mpEditorUI->FindWindowByID(0x5b9cdb0);
+        w->SetFlag(1, 0);
+        IWindow_s0063_73e0* const dlg = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
+        BeginProfScope(1, 1)->End();
+        EndModal(dlg, 0, 0);
+        ((cErrorHost_s0063_7c90*)((char*)mpPlayMode + 0x1e8))->ShowErrorDialog(0x4585f1f, L"*My email invalid*");
+        bFailed = true;
+    }
+    strings.a.sprintf("%s", field.mpBegin);
+
+    w = mpEditor->mpEditorUI->FindWindowByID(0x4581d78);
+    field.sprintf("%ls", w->GetText());
+    if (!bFailed) {
+        char valid2 = 0;
+        if ((field.mpEnd - field.mpBegin) != 0) valid2 = FindParentDir2(field);
+        if (!valid2) {
+            w = mpEditor->mpEditorUI->FindWindowByID(0x5b9cdb0);
+            w->SetFlag(1, 0);
+            IWindow_s0063_73e0* const dlg = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
+            BeginProfScope(1, 1)->End();
+            EndModal(dlg, 0, 0);
+            ((cErrorHost_s0063_7c90*)((char*)mpPlayMode + 0x1e8))->ShowErrorDialog(0x4585f49, L"*Recipients email invalid*");
+            bFailed = true;
+        }
+    }
+    strings.b.sprintf("%s", field.mpBegin);
+
+    w = mpEditor->mpEditorUI->FindWindowByID(0x4581d90);
+    field.sprintf("%ls", w->GetText());
+    strings.c.sprintf("%s", field.mpBegin);
+
+    const wchar_t* const pUrl = *GetVideoSource()->GetURL();
+    strings.d.sprintf("%s", EA::ConvertToString8Impl(pUrl, -1));
+
+    if (!bFailed) SP::MessageServer()->PostMSG(0x56cd8c4, (uint32_t)&strings, 0);
+    return bFailed;
 }
 
 // @ 0x00638430
