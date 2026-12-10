@@ -606,9 +606,9 @@ ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook t
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_IO_ReadInt32(void* stream, void* out, int, int);          // (0x93a780)
 extern void* EA_IO_ReadString16(void* stream, void* out);                 // (0x5302b0)
-extern void FUN_00a97830();                                               // (0xa97830)
-extern void FUN_00a78e90();                                               // (0xa78e90)
-extern void FUN_006e95a0();                                               // (0x6e95a0)
+struct EmitterUpdateOps { void Update(float dt); };                       // 0x00a97830 (thiscall, ret 4)
+struct XformInverseOps { void InverseTransformDir(void* dir) const; };    // 0x00a78e90 (thiscall, ret 4)
+struct BoundsXformOps { void Apply(void* xform); };                       // 0x006e95a0 (thiscall, ret 4)
 extern void  FUN_00a983d0();                                              // (0xa983d0)
 extern void* FUN_00a98480(void* stream, int version);                     // (0xa98480)
 float g_fBoundsInit = 3.40282346e+38f;  // (0x1565198) bound-initialisation magnitude
@@ -863,7 +863,7 @@ Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
 extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
-extern "C" void  __cdecl ClearElements(void* begin, void* end);              // 0x00a87300
+extern "C" void  __stdcall ClearElements(void* begin, void* end);             // 0x00a87300
 inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
     float x, y, z;
@@ -968,7 +968,6 @@ struct Rec7 {
 };
 extern "C" Rec7* __cdecl CopyRec7(Rec7* first, Rec7* last, Rec7* out);       // 0x00a78e30
 extern "C" void  __cdecl Rec7_ShiftBack(Rec7* first, Rec7* last, Rec7* out); // 0x006fd250
-extern "C" void  __cdecl DestroyRangeRec7(Rec7* first, Rec7* last);          // 0x00d73090
 extern "C" void  __cdecl FillRec7(Rec7* first, Rec7* last, const Rec7* v);   // 0x006fd140
 extern "C" Rec7  __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
 extern "C" Rec7* __cdecl AllocCopy(Rec7* dst, uint32_t n, const Rec7* v, Rec7* pos); // 0x00a99240
@@ -981,6 +980,7 @@ struct RecVec {
     uint32_t capacity() const { return (uint32_t)((char*)mpCap - (char*)mpBegin) / 0x1c; }
 
     void    reserve(uint32_t n, const void* tag);            // 0x00a05830
+    void    erase(Rec7* first, Rec7* last);                   // 0x00d73090
     void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v); // 0x00a99410
     Rec7*   AllocCopyN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a250
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
@@ -1041,9 +1041,8 @@ extern "C" void __cdecl FUN_00a9a870(EA::IO::IStream* s, void* out);            
 extern "C" void __cdecl FUN_00a9a8d0(EA::IO::IStream* s, void* out);                 // 0xa9a8d0
 struct cRWState {
     void Update(void* p);       // 0xa790a0
+    void Init(const void* key, const Vec3_s00a9_a630* v, bool flag);   // 0xa79430
 };
-extern "C" void __cdecl FUN_00a79430(void* state, const void* key,
-                                     const Vec3_s00a9_a630* v, bool flag);              // 0xa79430
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s00a9_a630 {
@@ -1406,8 +1405,10 @@ struct FxFactory {
     FxObj* Create(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // FUN_00a714f0
 };
 struct FxSub_s00a9_ddd0 { uint32_t w[13]; };                // 0x34 bytes (desc+0x200 array)
-struct FxState_s00a9_ddd0 { uint32_t w[6]; };               // 0x18 bytes (particle+0x4c array)
-void FxStateInit(FxState_s00a9_ddd0* st, FxSub_s00a9_ddd0* sub, Vec3_s00a9_ddd0* dir, int flag);   // FUN_00a79430 (thiscall, see below)
+struct FxState_s00a9_ddd0 {                                  // 0x18 bytes (particle+0x4c array)
+    uint32_t w[6];
+    void Init(FxSub_s00a9_ddd0* sub, Vec3_s00a9_ddd0* dir, int flag);   // 0x00a79430 (cRWState::Init)
+};
 struct Desc {
     uint32_t pad0[2];
     uint32_t flags[2];       // +0x08 (64-bit bitset: low word, high word)
@@ -2750,7 +2751,7 @@ LAB_ae9:
 		mPos.y = tC0 * vF0 + mPos.y;
 		mPos.z = tC4 * vF0 + mPos.z;
 
-		((void(__thiscall*)(void*, void*))FUN_00a78e90)(&mXform, &mPos);
+		reinterpret_cast<XformInverseOps*>(&mXform)->InverseTransformDir(&mPos);
 
 		p = mp1c;
 		mPos.y = p->mfE8 + mPos.y;
@@ -2827,9 +2828,9 @@ LAB_ae9:
 	}
 
 	if (mb0d == 0)
-		((void(__thiscall*)(void*, float))FUN_00a97830)((void*)((char*)this - 4), dt);
+		reinterpret_cast<EmitterUpdateOps*>((char*)this - 4)->Update(dt);
 
-	((void(__thiscall*)(void*, void*))FUN_006e95a0)(&mBoundsMin, &mXform);
+	reinterpret_cast<BoundsXformOps*>(&mBoundsMin)->Apply(&mXform);
 
 	if (mn184 >= 0) {
 		float fv = mXform.mf10;
@@ -3193,8 +3194,7 @@ void RecVec::resize(uint32_t n)
         Rec7 tmp;
         UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);   // erase moves mpEnd itself
     }
 }
 
@@ -3206,8 +3206,7 @@ void RecVec::resizeZero(uint32_t n)
         tmp.w0=0; tmp.w1=0; tmp.w2=0; tmp.w3=0; tmp.w4=0; tmp.w5=0; tmp.w6=0;
         insert(mpEnd, n - size(), tmp);
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);   // erase moves mpEnd itself
     }
 }
 
@@ -3582,7 +3581,7 @@ reset:
             char* st = m_d8;
             do {
                 char* base = *(char**)((char*)this + 0xc);
-                FUN_00a79430(base + 0x200 + i, &v, (const Vec3_s00a9_a630*)st, flag);
+                reinterpret_cast<cRWState*>(st)->Init(base + 0x200 + i, &v, flag);
                 i += 0x34;
                 st += 0x18;
             } while (i < 0x68);
@@ -4184,7 +4183,7 @@ store_vel:
     if (!fromVolume && Bit(desc->flags[0], 0x14)) {
         int f = (desc->flags[0] >> 0x15) & 1;
         for (int i = 0; i < 2; i++)
-            FxStateInit(&p->st[i], &desc->subs[i], &dir, f);
+            p->st[i].Init(&desc->subs[i], &dir, f);
     }
     return true;
 }
