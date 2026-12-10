@@ -23,13 +23,13 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CheckTargetB@cCreatureBase@Simulator@@QAE_NPAX@Z  00c0b810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CheckTargetC@cCreatureBase@Simulator@@QAE_NPAX@Z  00c0b860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CheckTargetD@cCreatureBase@Simulator@@QAE_NPAX@Z  00c0b8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBase.cpp  ?GetStrengthRating@cCreatureBase@Simulator@@QBEHXZ  00c0b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBase.cpp  ?TimerDelta@cCreatureBase@Simulator@@QAEHPAU12@@Z  00c0b8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?GetStrengthRating@cSPCreatureBase@SP@@QBEHXZ  00c0b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?GetStrengthDelta@cSPCreatureBase@SP@@QBEHPBV12@@Z  00c0b8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?SetLastInteractionEffect@cCreatureBase@Simulator@@QAEXI@Z  00c0b910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ForgetUpdateInteractionEffect@cCreatureBase@Simulator@@QAE_NXZ  00c0b930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0b950@@YIXPAUcCreatureBase@Simulator@@@Z  00c0b950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?func90h@cCreatureBase@Simulator@@QAEXXZ  00c0b9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBase.cpp  ?ClampHunger@cCreatureBase@Simulator@@QAEXM@Z  00c0b9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?SetHunger@cSPCreatureBase@SP@@QAEXM@Z  00c0b9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0ba10@@YIXPAUcCreatureBase@Simulator@@@Z  00c0ba10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0ba30@@YI_NPAUcCreatureBase@Simulator@@@Z  00c0ba30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0ba70@@YI_NPAUcCreatureBase@Simulator@@@Z  00c0ba70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

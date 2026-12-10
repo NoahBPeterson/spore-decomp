@@ -1571,9 +1571,6 @@ struct cCreatureBase {
   bool CheckTargetB(void*);
   bool CheckTargetC(void*);
   bool CheckTargetD(void*);
-  int  GetStrengthRating() const;
-  int  TimerDelta(cCreatureBase*);
-  void ClampHunger(float);
   void SetHunger(float);
   void ResetHunger();
   void TickCooldowns();
@@ -7534,16 +7531,15 @@ bool __thiscall CB::CheckTargetD(void* argp)
 }
 
 // @ 0x00c0b8d0
-int Simulator::cCreatureBase::GetStrengthRating() const
+int SP::cSPCreatureBase::GetStrengthRating() const
 {
   return mStrengthRating;
 }
 
 // @ 0x00c0b8e0
-int __thiscall CB::TimerDelta(CB* other)
+int SP::cSPCreatureBase::GetStrengthDelta(SP::cSPCreatureBase const* other) const
 {
-  CB* self = this;
-  return self->mStrengthRating - other->mStrengthRating;
+  return mStrengthRating - other->mStrengthRating;
 }
 
 // @ 0x00c0b910
@@ -7581,10 +7577,10 @@ void __thiscall Simulator::cCreatureBase::func90h()
 // ClampF: the vetted SseClamp in sse_helpers.h
 
 // @ 0x00c0b9d0
-void __thiscall CB::ClampHunger(float value)
+void SP::cSPCreatureBase::SetHunger(float value)
 {
   value = SseClamp(value, g_1687a04, g_1687a00);
-  this->m_bBC = value;
+  mHunger = value;
 }
 
 // @ 0x00c0ba10
