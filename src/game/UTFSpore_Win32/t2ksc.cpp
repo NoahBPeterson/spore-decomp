@@ -99,7 +99,7 @@ long   util_FixMul(long a, long b);                                     // 0x008
 extern tsiScanConv* gOutlineOut;                                        // ebx in ComputeOutlineBBox
 extern long*        gOutlineRows;                                       // second coordinate array
 
-T2KInterSectType* AllocFreeNodes(tsiScanConv* sc);                      // 0x008c77d0
+__declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc);   // 0x008c77d0
 void ComputeScanBBox(tsiScanConv* t);                                   // 0x008c79c0
 void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
                               long x0, long y0, long x1, long y1,
@@ -210,7 +210,7 @@ static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
 }
 
 // @ 0x008c77d0
-T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
+__declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
 {
     (void)sc;
     return 0;
@@ -254,9 +254,8 @@ void KeepComputeOutlineBBox_008c7be0(tsiScanConv* out, long* x, long* y, long la
 }
 
 // @ 0x008c7c40
-void __fastcall drawLine(void* unused, tsiScanConv* sc, long x0, long y0, long x1, long y1)
+static __declspec(noinline) void drawLine(tsiScanConv* sc, long x0, long y0, long x1, long y1)
 {
-    (void)unused;
     long startX = 0;
     long startY = 0;
     long endX = 0;
@@ -460,7 +459,7 @@ void drawParabola(tsiScanConv* sc, long x0, long y0, long x1, long y1, long x2, 
             x0 = midX;
             y0 = midY;
         }
-        drawLine(sc->onCurve, sc, x2, y2, x0, y0);
+        drawLine(sc, x2, y2, x0, y0);
         if (fp <= frame)
             break;
         level = fp[-1];
@@ -526,7 +525,7 @@ void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
             x3 = splitX;
             y3 = splitY;
         }
-        drawLine(sc->onCurve, sc, x0, y0, x3, y3);
+        drawLine(sc, x0, y0, x3, y3);
         if (fp <= frame)
             break;
         level = fp[-1];
@@ -659,7 +658,7 @@ void Make3rdDegreeEdgeList(tsiScanConv* sc)
                 curX = endBezierX;
                 curY = endBezierY;
             } else {
-                drawLine(onCurve, sc, curX, curY, nextX, nextY);
+                drawLine(sc, curX, curY, nextX, nextY);
                 remaining--;
                 curX = nextX;
                 curY = nextY;
