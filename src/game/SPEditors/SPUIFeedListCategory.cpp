@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIFeedListCategory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -220,8 +221,6 @@ static void AssignRef(AutoRefCountT& slot, FeedItem* p) {
 // ---- items of slice s00663be0 end
 
 // ---- items of slice s00664c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-extern "C" void  EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void  EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e);
 extern "C" void* SP_PropertyManager();
 extern "C" void __stdcall FUN_00601b40(void* pos, void* val);
@@ -853,7 +852,7 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     void* h = *(void**)(p + 0xbc);
     if (h) { *(void**)(p + 0xbc) = 0; EA_Messaging_RemoveHandler(h, *(void**)(p + 0xc0), *(void**)(p + 0xc4), *(void**)(p + 0xc8), *(void**)(p + 0xcc)); }
     a = *(void**)(p + 0xb8); if (a) (*(FnP)Vslot(a, 4))(a);
-    a = *(void**)(p + 0xa0); if (a && *(int*)((char*)a - 4) != 0) EASTL_allocator_deallocate(a);
+    a = *(void**)(p + 0xa0); if (a && *(int*)((char*)a - 4) != 0) operator delete[](a);
     ((ChildListStore*)(p + 0x88))->Run();
     a = *(void**)(p + 0x84); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x80); if (a) (*(FnP)Vslot(a, 4))(a);
@@ -865,7 +864,7 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
     a = *(void**)(p + 0x68); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x64); if (a) (*(FnP)Vslot(a, 8))(a);
     a = *(void**)(p + 0x60); if (a) (*(FnP)Vslot(a, 4))(a);
-    { char* b = *(char**)(p + 0x18); int d = *(int*)(p + 0x20) - (int)b; d &= ~1; if (d > 2 && b) EASTL_allocator_deallocate(b); }
+    { char* b = *(char**)(p + 0x18); int d = *(int*)(p + 0x20) - (int)b; d &= ~1; if (d > 2 && b) operator delete[](b); }
     *(void**)(p + 0xc) = &gVtC;
     *(void**)(p + 4) = &gVtH;
     *(void**)(p + 0) = &gVtB;
@@ -942,7 +941,7 @@ void VecAutoRef4::FUN_006650c0(void* pos, void* value)
     int n = (int)(end - *(char**)p) >> 2;
     int nc = n ? n * 2 : 1;
     void* buf = 0;
-    if (nc) buf = EASTL_allocator_allocate(nc * 4, "Editor", 0, 0, (const char*)0x13ebb38, 0xd1);
+    if (nc) buf = operator new[](nc * 4, "Editor", 0, 0, (const char*)0x13ebb38, 0xd1);
     if (buf) {
         char* begin = *(char**)p;
         char* posc = (char*)pos;
@@ -951,7 +950,7 @@ void VecAutoRef4::FUN_006650c0(void* pos, void* value)
         for (char* s = begin; s < posc; s += 4, d += 4) *(void**)d = *(void**)s;
         { void* v = *(void**)value; *(void**)d = v; if (v) (*(FnP)Vslot(v, 0))(v); d += 4; }
         for (char* s = posc; s < e; s += 4, d += 4) *(void**)d = *(void**)s;
-        if (begin && *(int*)(begin - 4) != 0) EASTL_allocator_deallocate(begin);
+        if (begin && *(int*)(begin - 4) != 0) operator delete[](begin);
         *(char**)(p + 4) = (char*)buf + (int)(end - begin);
         *(void**)p = buf;
         *(char**)(p + 8) = (char*)buf + nc * 4;

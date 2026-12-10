@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPJobManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -60,8 +61,6 @@ void* GetThreadId();                                                // 0x00921cc
 }
 unsigned int GetCurrentThreadTime();                                // 0x00921d70
 
-void* EAAllocate(size_t size, const char* name, int, int, int, int); // 0x00f473a0
-void  EADeallocate(void* p);                                         // 0x00f47380
 void* operator new(size_t, const char* name, int, unsigned, const char* file, int line); // 0x00f473a0
 void  EASTL_allocator_deallocate(void* p);                           // 0x00f47380
 
@@ -585,7 +584,7 @@ JobWaitNode* cJobManagerExt::GetFreeWaitNode()
         }
         return static_cast<JobWaitNode*>(pNode);
     }
-    JobWaitNode* pNode = (JobWaitNode*)EAAllocate(sizeof(JobWaitNode), "App/cJobManager/WaitNode", 0, 0, 0, 0);
+    JobWaitNode* pNode = (JobWaitNode*)operator new[](sizeof(JobWaitNode), "App/cJobManager/WaitNode", 0, 0, 0, 0);
     if (pNode) {
         pNode->mpPrev = 0;
         pNode->mpNext = 0;
@@ -689,7 +688,7 @@ void ProfHashTable::DoRehash(unsigned int nNewBucketCount)
             *pOld = (ProfHashNode*)mpFreeList;
             mpFreeList = pOld;
         } else {
-            EADeallocate(pOld);
+            operator delete[](pOld);
         }
     }
     mpBuckets = pNew;
@@ -746,7 +745,7 @@ bool cJobManagerExt::GetFreeJob(cJob** ppOut)
         pNode->mpNext = 0;
         pJob = static_cast<cJobData*>(pNode);
     } else {
-        void* pMem = EAAllocate(sizeof(cJobData), "App/cJobManager/cJob", 0, 0, 0, 0);
+        void* pMem = operator new[](sizeof(cJobData), "App/cJobManager/cJob", 0, 0, 0, 0);
         pJob = pMem ? new (pMem) cJobData : 0;
     }
     cJob* pOut = 0;
@@ -848,7 +847,7 @@ cJobLink* cJobManagerExt::GetFreeLink()
     cJobLink* link = 0;
     intrusive_list_node* pAnchor = &mFreeLinks.mAnchor;
     if (IsListEmpty(pAnchor)) {
-        link = (cJobLink*)EAAllocate(sizeof(cJobLink), "App/cJobManager/cJobLink", 0, 0, 0, 0);
+        link = (cJobLink*)operator new[](sizeof(cJobLink), "App/cJobManager/cJobLink", 0, 0, 0, 0);
         if (link == 0)
             return link;
     } else {
@@ -949,7 +948,7 @@ void cJobManager::Shutdown()
             if (pJob != 0) {
                 ClearList(&pJob->mDependents.mAnchor);
                 ClearList(&pJob->mDependencies.mAnchor);
-                EADeallocate(pJob);
+                operator delete[](pJob);
             }
         }
     }
@@ -959,7 +958,7 @@ void cJobManager::Shutdown()
         pNode->mpPrev->mpNext = pList;
         pList->mpPrev = pNode->mpPrev;
         if (pNode != pList) { pNode->mpPrev = 0; pNode->mpNext = 0; }
-        EADeallocate(pNode);
+        operator delete[](pNode);
     }
     pList = &mFreeWaitNodes.mAnchor;
     while (!IsListEmpty(pList)) {
@@ -969,7 +968,7 @@ void cJobManager::Shutdown()
         if (pNode != pList) { pNode->mpPrev = 0; pNode->mpNext = 0; }
         if (pNode != 0) {
             static_cast<JobWaitNode*>(pNode)->mSemaphore.~Semaphore();
-            EADeallocate(pNode);
+            operator delete[](pNode);
         }
     }
 }

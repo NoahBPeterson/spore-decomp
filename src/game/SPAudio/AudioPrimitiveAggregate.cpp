@@ -2,6 +2,7 @@
 // Object file: SPAudio/AudioPrimitiveAggregate.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/PrimitiveAggregate.h"
@@ -31,7 +32,6 @@ struct AggVec {
 };
 int       FUN_00899480(void*, void*);
 void*     FUN_006abeb0(u32 size);
-void      __cdecl op_delete(void*);      // 0x00f47380
 extern "C" void* g_freeList_6d900;
 extern "C" char  g_alloc_166d8f0;
 struct IPrimitive {
@@ -150,7 +150,6 @@ void   __fastcall DestroyAutoRefVec(void* self);                                
 void   __cdecl    copyImpl(void* a, void* b, void* c);                              // 0x6782c0
 void   __cdecl    fAC97A0(void* a, void* b, void* c);                               // 0xac97a0
 void*  __cdecl    VecDoInsertValue(void* self, void* src, int nbytes);              // 0x11e0744
-void*  __cdecl    EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
 void   __cdecl    opDelete(void* p);                                                // 0xf47380
 namespace EA {
 namespace Audio {
@@ -279,7 +278,7 @@ void* PAgg::Destroy(u8 flags)
     _ReadWriteBarrier();
     void* p = (void*)mpBegin;
     if (p != 0 && p != m20)
-        op_delete(p);
+        operator delete[](p);
     vtbl2 = &paBaseVtbl2;
     vtbl1 = &paBaseVtbl1;
     vtbl0 = &paBaseVtbl0;
@@ -447,7 +446,7 @@ void S106::vecInsert(void** pos, void** value)
     else newcap = count * 2;
     int* buf = 0;
     if (newcap != 0)
-        buf = (int*)EAAllocate((u32)(newcap * 4), c_013f2150, 0, 0, c_013ebb38, 0xd1);
+        buf = (int*)operator new[]((u32)(newcap * 4), c_013f2150, 0, 0, c_013ebb38, 0xd1);
     int before = (int)((char*)pos - (char*)begin);
     void* r1 = VecDoInsertValue(buf, begin, before);
     int* mid = (int*)((char*)r1 + before);

@@ -2,6 +2,7 @@
 // Object file: SPBake/_at_004b0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include <new>
@@ -21,7 +22,6 @@ struct Vec24 {
     void Other(void* a, void** b);        // 0x4b2030
 };
 void* AllocatorAllocate(const void* allocator, unsigned size, unsigned align, unsigned flags); // 0x42dee0
-void AllocatorDeallocate(void* p);                                                             // 0xf47380
 struct AutoRef {
     void* mpObject;   // +0x0
     AutoRef* Set(void* v);
@@ -295,7 +295,7 @@ void AutoRefVector::DoInsertValues(AutoRef* position, unsigned n, const AutoRef*
         AutoRef* pNewEnd = (AutoRef*)memcpy(pNewPos + n, position,
             (unsigned)((char*)mpEnd - (char*)position)) + (mpEnd - position);
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            AllocatorDeallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -359,7 +359,7 @@ void FloatVector::DoInsertValues(float* position, unsigned n, const float* value
         float* pNewEnd = (float*)memcpy(pNewPos + n, position,
             (unsigned)((char*)mpEnd - (char*)position)) + (mpEnd - position);
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            AllocatorDeallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -397,7 +397,7 @@ Record1d8Vector& Record1d8Vector::Assign(const Record1d8Vector& other)
             for (Elem1d8* p = mpBegin; p < mpEnd; ++p) {
             }
             if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                AllocatorDeallocate(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNewData;
             mpCapacity = mpBegin + n;
         } else if ((unsigned)((mpEnd - mpBegin) / (int)sizeof(Elem1d8)) < (unsigned)n) {

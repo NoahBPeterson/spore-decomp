@@ -1,5 +1,6 @@
 // src/game/SPAudio/SPAudioSystem.cpp -- Audio system implementation (SPAudio/SPAudioSystem.obj)
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/System.h"
 #include "EA/Audio/Command.h"
@@ -43,8 +44,6 @@ namespace {
 extern "C" {
 void*   SP_MessageServer();                                                     // 0x0067dcc0
 void*   EA_ResourceMan_GetManager();                                            // 0x0067dcd0
-void*   operator_new6(int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-void    operator_delete(void* p);                                               // 0x00f47380
 void*   ZoneObject_operator_new6(int size, const char* name, int a, int b, int c, int d); // 0x00926020
 void    SP_Pixie_Register();                                                    // 0x00a3edb0
 void    SP_Mixer_Register();                                                    // 0x00a3d380
@@ -67,7 +66,6 @@ int     Eapd_InitSystem(void* dest, struct EapdConfig cfg);                     
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
 void    __fastcall SystemDtor_Destroy(void*);                                   // 0x00a32550
 void    __cdecl    Msg_RemoveHandler(int, int, int, int, int);                  // 0x00571db0
-void    __cdecl    EASTL_deallocate(void* p);                                   // 0x00f47380
 }
 
 void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned int debugFlags = 0,
@@ -1954,7 +1952,7 @@ bool cAudioSystem::InitAT()
     for (EA::ResourceMan::Key* p = list.mpBegin; p != list.mpEnd; ++p)
         AddSymbolList(p->mInstance);
 
-    cEventModifier* em = (cEventModifier*)operator_new6(0x38, "Audio", 0, 0, 0, 0);
+    cEventModifier* em = (cEventModifier*)operator new[](0x38, "Audio", 0, 0, 0, 0);
     if (em) em = (cEventModifier*)SP_ConstructcEmitterSndPlayer(em);
     mSystem.mpEventModifier = em;
     cEventModifier_Init(mSystem.mpEventModifier.mpObject);
@@ -1972,7 +1970,7 @@ bool cAudioSystem::InitAT()
         nodeFields[1] = fns[i];
     }
 
-    VoiceManager* vm = (VoiceManager*)operator_new6(0x2c, "Audio", 0, 0, 0, 0);
+    VoiceManager* vm = (VoiceManager*)operator new[](0x2c, "Audio", 0, 0, 0, 0);
     if (vm) vm = (VoiceManager*)SPAudioVoiceManagerEAPD_ctor(vm);
     VoiceManager* oldVm = mSystem.mpVoiceManager;
     if (vm != oldVm) {
@@ -2032,7 +2030,7 @@ bool cAudioSystem::InitAT()
             }
             Eapd_Debug_ObjectError()->d44(1, mSystem.mpFactoryBinaryEAPD, 0);
 
-            DatagramSocketObj* sock = (DatagramSocketObj*)operator_new6(0x84, "Audio", 0, 0, 0, 0);
+            DatagramSocketObj* sock = (DatagramSocketObj*)operator new[](0x84, "Audio", 0, 0, 0, 0);
             if (sock) sock = (DatagramSocketObj*)UTF_Sockets_DatagramSocket_ctor(sock);
             DatagramSocketObj* oldSock = mSystem.mpSocket;
             if (sock != oldSock) {
@@ -2045,7 +2043,7 @@ bool cAudioSystem::InitAT()
             if (list.mpBegin) {
                 AllocBlockHeader* hdr = (AllocBlockHeader*)list.mpBegin - 1;
                 if (hdr->mRefCount != 0)
-                    operator_delete(list.mpBegin);
+                    operator delete[](list.mpBegin);
             }
             return true;
         }
@@ -2053,7 +2051,7 @@ bool cAudioSystem::InitAT()
     if (list.mpBegin) {
         AllocBlockHeader* hdr = (AllocBlockHeader*)list.mpBegin - 1;
         if (hdr->mRefCount != 0)
-            operator_delete(list.mpBegin);
+            operator delete[](list.mpBegin);
     }
     return false;
 }
@@ -2174,7 +2172,7 @@ void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
     while (msg[n]) n++;
     mSystem.mpSocket->mSub80.SendTo(msg, n + 1, &sa, 0);
     if (str.mpBegin != 0 && (int)(str.mpCapEnd - str.mpBegin) > 1 && str.mpBegin != str.mBuf) {
-        operator_delete(str.mpBegin);
+        operator delete[](str.mpBegin);
     }
 }
 
@@ -2259,9 +2257,9 @@ cAudioSystem::~cAudioSystem()
     mSystem.mPlaying.DoFreeNodes(mSystem.mPlaying.mpBucketArray, mSystem.mPlaying.mnBucketCount);
     mSystem.mPlaying.mnElementCount = 0;
     if (mSystem.mPlaying.mnBucketCount > 1)
-        EASTL_deallocate(mSystem.mPlaying.mpBucketArray);
+        operator delete[](mSystem.mPlaying.mpBucketArray);
     if ((((uintptr_t)mSystem.mAppDir.mpCapacity - (uintptr_t)mSystem.mAppDir.mpBegin) & ~1u) > 2 && mSystem.mAppDir.mpBegin)
-        EASTL_deallocate(mSystem.mAppDir.mpBegin);
+        operator delete[](mSystem.mAppDir.mpBegin);
     FixedHashtable* ht = (FixedHashtable*)mSystem.mModelSoundIds;
     ht->DoFreeNodes((void**)ht->mpBucketArray, ht->mBucketCount);
     void* d = ht->mpBucketArray;
@@ -2269,7 +2267,7 @@ cAudioSystem::~cAudioSystem()
     if ((unsigned int)ht->mBucketCount > 1 && d != ht->mPool) {
         FixedPoolBase* pool = (FixedPoolBase*)((char*)ht + 0x70);
         if (d < pool->mpBlock || pool->mpBlockEnd <= d) {
-            EASTL_deallocate(d);
+            operator delete[](d);
         } else {
             *(void**)d = pool->mpHead;
             pool->mpHead = d;

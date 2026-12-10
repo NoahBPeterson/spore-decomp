@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/MapFile.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/map.h"
 #include "EA/Dasm/DisassemblerX86.h"
@@ -205,8 +206,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 struct Vec12;
 struct Vec16;
-void* EAAllocate(u32 size, const char* tag, int a, int b, const char* path, int line); // 0x00f473a0
-void* OpDelete(void* p);                                    // 0x00f47380
 void  MemCopy(void* d, int c, unsigned n);                  // 0x011e073e (memset)
 void  MemMove(void* d, const void* s, unsigned n);          // 0x011e0744
 void  StrRangeInit(void* s, unsigned n);                    // 0x00475ab0
@@ -308,7 +307,7 @@ MapRBTreeIter MapRBTree::DoInsertValueImpl(u8* parent, const u32* value, bool si
         dir = 0;   // left
     else
         dir = 1;   // right
-    u8* node = (u8*)EAAllocate(0x1c, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
+    u8* node = (u8*)operator new[](0x1c, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
     u8* slot = node + 0x10;
     if (slot != 0) {
         *(u32*)slot = value[0];
@@ -338,10 +337,10 @@ void MapFile::FreeStringsA()
 {
     u8* a = (u8*)mpStr1;
     if ((int)((u32)mpStr1Cap - (u32)a) > 1 && a != 0)
-        OpDelete(a);
+        operator delete[](a);
     u8* b = (u8*)mpStream;
     if ((int)((u32)mpStr0End - (u32)b) > 1 && b != 0)
-        OpDelete(b);
+        operator delete[](b);
 }
 
 // @ 0x0091c100
@@ -349,10 +348,10 @@ void MapFile::FreeStringsB()
 {
     u8* a = (u8*)mpStr1End;
     if ((int)(*(u32*)((u8*)this + 0x28) - (u32)a) > 1 && a != 0)
-        OpDelete(a);
+        operator delete[](a);
     u8* b = (u8*)mpStr0;
     if ((int)((u32)mpStr0Cap - (u32)b) > 1 && b != 0)
-        OpDelete(b);
+        operator delete[](b);
 }
 
 // @ 0x0091c140
@@ -387,7 +386,7 @@ u8* Fn91c140(u8* self, const u8* src)
 // @ 0x0091c210
 u8* MapCtorBig(u8* self)
 {
-    u8* mem = (u8*)EAAllocate(0x40000, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
+    u8* mem = (u8*)operator new[](0x40000, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
     *(void**)(self) = (void*)g_vtbl_mapfile;
     *(u8*)(self + 4) = 0;
     *(void**)(self + 8) = g_emptyW16;
@@ -445,7 +444,7 @@ void* MapFile::RbtreeValCtor(u32* key, const void* src)
 void* MapFile::ListPushString(const char* s)
 {
     u8* p = (u8*)this;
-    u8* n = (u8*)EAAllocate(0x18, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
+    u8* n = (u8*)operator new[](0x18, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
     u8* str = (u8*)n + 8;
     void* r = (void*)n;
     if (str != 0)
@@ -470,8 +469,8 @@ void MapFile::ListClear()
         u8* a = *(u8**)(cur + 8);
         u8* c = *(u8**)(cur + 0x10);
         if ((int)(c - a) > 1 && a != 0)
-            OpDelete(a);
-        OpDelete(cur);
+            operator delete[](a);
+        operator delete[](cur);
     } while (n != p);
 }
 
@@ -513,7 +512,7 @@ void* StrStub::AllocCopy(u32 n, const char* src, u32 unused)
 {
     char* buf;
     if (n != 0)
-        buf = (char*)EAAllocate(n, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
+        buf = (char*)operator new[](n, g_s_eastl, 0, 0, g_s_srcpath, 0xd1);
     else
         buf = 0;
     mpBegin = buf;

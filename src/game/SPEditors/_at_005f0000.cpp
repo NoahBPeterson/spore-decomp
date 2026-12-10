@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_005f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
@@ -20,7 +21,6 @@
 #include "SP/cString.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 #include <new>
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/ResourceMan/Key.h"
@@ -245,8 +245,6 @@ extern "C++" void RBTreeInsert(eastl::rbtree_node_base_s005f_07e0* pNode, eastl:
 eastl::rbtree_node_base_s005f_07e0* RBTreeIncrement(const eastl::rbtree_node_base_s005f_07e0* pNode);       // 0x00921580
 eastl::rbtree_node_base_s005f_07e0* RBTreeDecrement(const eastl::rbtree_node_base_s005f_07e0* pNode);       // 0x009215c0
 void RBTreeErase(eastl::rbtree_node_base_s005f_07e0* pNode, eastl::rbtree_node_base_s005f_07e0* pNodeAnchor);  // 0x00921880
-void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                               const char* file, int line);
 namespace eastl {
 struct true_type {};
 }
@@ -350,14 +348,14 @@ class rbtree_s005f_07e0 {
   void DoNukeSubtree(node_type* pNode);  // out of line
 
   node_type* DoCreateNode(const value_type& value) {
-    node_type* const pNode = (node_type*)EASTL_allocator_allocate(
+    node_type* const pNode = (node_type*)operator new[](
         sizeof(node_type), "Editor", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
     ::new (&pNode->mValue) value_type(value);
     return pNode;
   }
   void DoFreeNode(node_type* pNode) {
     pNode->mValue.~value_type();
-    EASTL_allocator_deallocate(pNode);
+    operator delete[](pNode);
   }
   iterator DoInsertValueImpl(rbtree_node_base_s005f_07e0* pNodeParent, const value_type& value, bool bForceToLeft);
   iterator erase(iterator position) {

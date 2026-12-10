@@ -473,7 +473,6 @@ extern uint8_t g_15ad328[];       // 0x015ad328 (ScenarioTutorialsPlacement inst
 extern float   g_f16c7b98;        // 0x016c7b98
 extern float   g_f16c7b9c;        // 0x016c7b9c
 extern float   g_f16c7ba0;        // 0x016c7ba0
-extern "C" void* __cdecl operator_new6(unsigned, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  __cdecl operator_delete_(void*);          // 0x00f47380
 extern "C" void* __fastcall FUN_00f31fd0(void* self); // 0x00f31fd0
 extern "C" void* __cdecl FUN_00efc830(void*);               // 0x00efc830
@@ -1816,7 +1815,7 @@ PL* PL::ctor_2cd0()
     *(void**)((char*)self + 8) = 0;
     *(void**)((char*)self + 0xc) = 0;
     *(void**)((char*)self + 0x10) = 0;
-    void* m = operator_new6(0x10, g_148b76c, 0, 0, 0, 0);
+    void* m = operator new[](0x10, g_148b76c, 0, 0, 0, 0);
     *(void**)((char*)self + 0xc) = m ? FUN_00f31fd0(m) : 0;
     self->f02670();
     return self;

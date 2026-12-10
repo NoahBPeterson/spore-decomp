@@ -2,6 +2,7 @@
 // Object file: SPBake/SPEditorStats.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/eVerbIconCategory.h"
 #include "SP/cSPEditorVerbIconData.h"
@@ -429,7 +430,6 @@ bool __cdecl IsDietCategory(int category);                                      
 // ---- items of slice s004e7990 end
 
 // ---- items of slice s004e88a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void AllocFree(void* p); // 0x00f47380
 struct Key5 {
     int m0, m1, m2, m3, m4;
 };
@@ -1017,7 +1017,7 @@ void FreeCtx::FreeNodes(void* p)
         void* next;
         void* tmp = ((void**)p)[1];
         next = p;
-        AllocFree(next);
+        operator delete[](next);
         p = tmp;
     }
 }

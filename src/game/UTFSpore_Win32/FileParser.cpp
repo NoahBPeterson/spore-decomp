@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/FileParser.cpp
 // Object file: UTFSpore_Win32/FileParser.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/Server.h"
 #include "game/types.h"
 extern "C" void _ReadWriteBarrier(void);
@@ -11,8 +12,6 @@ extern "C" void _ReadWriteBarrier(void);
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 void* __cdecl FPStrCopy(void* dst, const void* src, unsigned n); // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, unsigned);
@@ -183,7 +182,7 @@ struct FileNotifyKeyBuf {
     __forceinline ~FileNotifyKeyBuf()
     {
         if ((mCap - mBegin) > 1 && mBegin)
-            EASTL_allocator_deallocate((void*)mBegin);
+            operator delete[]((void*)mBegin);
     }
 };
 
@@ -511,7 +510,7 @@ int* __cdecl UninitCopySpecs(int* first, int* last, int* dst)
                 dst[1] = (int)gEmptyString;
                 dst[2] = (int)(gEmptyString + 1);
             } else {
-                int p = (int)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
+                int p = (int)operator new[](n, g_allocName, 0, 0, g_allocFile, 0xd1);
                 dst[0] = p; dst[1] = p; dst[2] = p + n;
             }
             memcpy((void*)dst[0], s, n - 1);
@@ -621,7 +620,7 @@ void __stdcall DoFreeNodesFileNotify(char** bucketArray, unsigned bucketCount)
             char* cur = node;
             node = *(char**)(node + 0x14);
             ((FileNotifyHashNode*)cur)->~FileNotifyHashNode();
-            EASTL_allocator_deallocate(cur);
+            operator delete[](cur);
         }
         *(char**)((char*)bucketArray + i * 4) = 0;
     }
@@ -688,7 +687,7 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
     int nPrevSize = (int)(end - (char*)self[0]) / 0x14;
     int nNewSize = nPrevSize ? nPrevSize * 2 : 1;
     char* pNewData = nNewSize
-        ? (char*)EASTL_allocator_allocate(nNewSize * 0x14, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
+        ? (char*)operator new[](nNewSize * 0x14, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
     int* pNewEnd = UninitCopySpecs((int*)self[0], (int*)pos, (int*)pNewData);
     DestroySpecsRange((int*)self[0], (int*)pos);
     InputFileSpecCopy((void**)pNewEnd, 0, (void**)val);
@@ -696,7 +695,7 @@ void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
     pNewEnd = UninitCopySpecs((int*)pos, (int*)self[1], pNewEnd2);
     DestroySpecsRange((int*)pos, (int*)self[1]);
     if (self[0] && *(int*)((char*)self[0] - 4))
-        EASTL_allocator_deallocate((void*)self[0]);
+        operator delete[]((void*)self[0]);
     self[1] = (int)pNewEnd;
     self[0] = (int)pNewData;
     self[2] = (int)(pNewData + nNewSize * 0x14);
@@ -769,7 +768,7 @@ void __fastcall FileParser_ClearFilePaths(int* self)
     while (p < stop) {
         char* b = (char*)p[0];
         if (p[2] - (int)b > 1 && b)
-            EASTL_allocator_deallocate(b);
+            operator delete[](b);
         p += 5;
     }
     fp->mpSpecEnd += (((int)end - (int)first) / -0x14) * 0x14;
@@ -791,7 +790,7 @@ struct FPStr8 : eastl::string8 {
         unsigned n = len + 1;
         char* b2;
         if (n > 1) {
-            b = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
+            b = (char*)operator new[](n, g_allocName, 0, 0, g_allocFile, 0xd1);
             mpCapacity = (char*)(n + (unsigned)b);
             b2 = b;
             mpBegin = b;
@@ -815,7 +814,7 @@ struct FPStr8 : eastl::string8 {
         unsigned n = (unsigned)(last - p) + 1;
         char* b;
         if (n > 1)
-            b = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
+            b = (char*)operator new[](n, g_allocName, 0, 0, g_allocFile, 0xd1);
         else
             b = gEmptyString;
         mpBegin = b;
@@ -828,7 +827,7 @@ struct FPStr8 : eastl::string8 {
     ~FPStr8()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -840,7 +839,7 @@ struct FPWStr16 {
     ~FPWStr16()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 FPWStr16 __cdecl FP_ConvertToString16(FPStr8* src); // 0x0093c6d0
@@ -859,11 +858,11 @@ struct FPWatcherObj {
     FPWatcherObj() { Construct(); mpVtbl = &g_vtbl_141b838; mRefCount = 0; }
     static void* operator new(unsigned n, const char* name, int a, int b, const char* file, int line)
     {
-        return EASTL_allocator_allocate(n, name, a, b, file, line);
+        return operator new[](n, name, a, b, file, line);
     }
     static void operator delete(void* p, const char*, int, int, const char*, int)
     {
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
     }
     void Setup();                          // 0x008de220
     void SetOwner(void* cb, void* owner);  // 0x0092f5d0

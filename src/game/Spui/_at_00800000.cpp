@@ -7,6 +7,7 @@ extern "C" char g_1417cac[];
 extern "C" char g_1417cb0[];
 extern "C" char g_1417cb4[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
@@ -24,7 +25,6 @@ extern char dv_a[], dv_b[];
 void* __stdcall f_9512c0();
 void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
 void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
-extern void __cdecl operator_delete__(void* p);   // 0x00f47380
 void  __fastcall f_800060_base(void* p);
 struct IFactoryObj {
   virtual void v0();
@@ -52,10 +52,8 @@ struct C_802890 { void* f(void* want); };
 // ---- items of slice s008019f0 end
 
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void efree(void* p); // 0x00f47380
 extern int g_15446cc, g_15446d0, g_15446d4;
 extern char g_obj_15446c8;
-extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void*  GetUTFManager();                         // 0x00957f30
 extern "C" void*  GetUIAllocator();                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
@@ -481,7 +479,6 @@ typedef unsigned int   u32;
 typedef int            i32;
 typedef float          f32;
 void* __cdecl  GameAlloc(size_t size, const char* name, int, int, const char* file, int line);
-void  __cdecl  GameFree(void* p);
 void  __stdcall ArrayCopy(void* dst, const void* src, unsigned elemSize, int count, void* copyfn);
 void  __fastcall ElemCopy28(void* dst, const void* src);
 void* __fastcall LayoutCtor(void* self);              // 0x810000
@@ -790,7 +787,7 @@ bool __fastcall Sub_8028e0(void* self)
 // @ 0x00809db0
 char __cdecl FUN_00809db0(void* where, const void* key)
 {
-    MsgBox* mem = (MsgBox*)dbgnew(0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
+    MsgBox* mem = (MsgBox*)operator new[](0x78, "UI/cSPUIMessageBox", 0, 0, 0, 0);
     MsgBox* box;
     if (mem)
         box = mem->ctor(where);
@@ -825,7 +822,7 @@ Holder* Holder::DeleteThis(unsigned char flags)
     ComObj* q = m8;
     if (q) q->Release();
     if (flags & 1)
-        efree(this);
+        operator delete[](this);
     return this;
 }
 
@@ -996,7 +993,7 @@ WinRec* WinRecOps::DeletingDtor(unsigned int flags)
     }
     if (self->win) self->win->Release();
     if ((flags & 1) != 0)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 
@@ -1094,7 +1091,7 @@ void __fastcall Vec34Dtor(int* v)
         p->Fn(0);
     int d = v[0];
     if (d != 0 && d != v[4])
-        efree((void*)d);
+        operator delete[]((void*)d);
 }
 
 // @ 0x0080b930
@@ -1106,7 +1103,7 @@ void __fastcall Vec42CDtor(int* v)
         p->Fn(0);
     int d = v[0];
     if (d != 0 && d != v[4])
-        efree((void*)d);
+        operator delete[]((void*)d);
 }
 
 extern void* g_01417cb0[];   // 0x01417cb0 Big3 vftable
@@ -1125,7 +1122,7 @@ void* Big3::DeletingDtor(char flags)
         layout->v2();
     Vec34Dtor((int*)&records.begin);
     if (flags & 1)
-        efree(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1173,7 +1170,7 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
     VecRec* p2 = UninitCopy(pos, e, mid + 1);
     DestroyRange(pos, e, mid + 1);
     if (begin != 0 && begin != inlineBuf)
-        efree(begin);
+        operator delete[](begin);
     begin = mem;
     end = p2;
     cap = mem + newCap;
@@ -1188,7 +1185,7 @@ void RecVec::Assign(const VecRec* first, VecRec* last, const void* owner)
         for (VecRec* p = begin; p < end; ++p)
             p->Destroy(0);
         if (begin != 0 && begin != inlineBuf)
-            efree(begin);
+            operator delete[](begin);
         begin = mem;
         end = mem + count;
         cap = end;
@@ -1271,7 +1268,7 @@ void Big3::FUN_0080bd50(float offset)
         r->ref->w70(acc, rc[1]);
     }
     if (list.begin != 0 && list.begin != list.inlineBuf)
-        efree(list.begin);
+        operator delete[](list.begin);
 }
 
 // @ 0x0080bfb0
@@ -1380,9 +1377,9 @@ bool Big3::FUN_0080bfb0(float width)
         all = shrunk == group.Count();
     }
     if (group.begin != 0 && group.begin != group.inlineBuf)
-        efree(group.begin);
+        operator delete[](group.begin);
     if (vis.begin != 0 && vis.begin != vis.inlineBuf)
-        efree(vis.begin);
+        operator delete[](vis.begin);
     return all;
 }
 
@@ -1581,7 +1578,7 @@ void __thiscall InfoVec::Insert(cSPUIInfoLine* pos, const cSPUIInfoLine* val)
     cSPUIInfoLine* e = end;
     u8* p2 = (u8*)VecCopyCtor(pos, e, q);
     VecDestroy(pos, e, q);
-    if (begin && begin != (cSPUIInfoLine*)alloc) GameFree(begin);
+    if (begin && begin != (cSPUIInfoLine*)alloc) operator delete[](begin);
     begin = (cSPUIInfoLine*)mem;
     end = (cSPUIInfoLine*)p2;
     cap = (cSPUIInfoLine*)(mem + newCap * 0x42c);}
@@ -1631,7 +1628,7 @@ void* __thiscall cSPUIInfoLineTray::ScalarDeletingDtor(u8 flags)
     VecDtorVec(&mVec);
     if (mLayout) ((VF0v)VT(mLayout)[2])(mLayout);
     if (mCurrent) ((VF0v)VT(mCurrent)[1])(mCurrent);
-    if (flags & 1) GameFree(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

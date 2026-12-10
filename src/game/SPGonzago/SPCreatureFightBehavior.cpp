@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1601760[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cCombatant.h"
@@ -681,8 +682,6 @@ struct FieldHolder {        // object owning a dword at +0x3f8
     U8  mPad00[0x3f8];
     U32 mField3F8;
 };
-void* operator_new(U32 size, const char* category, int a, int b, const char* file, int line);
-void  operator_delete_array(void* p);
 void* __cdecl memcpy(void* dst, const void* src, U32 n);
 extern "C" U32   FUN_00b5b800();
 struct FnNukeTree { void __thiscall f(void* node); };
@@ -2182,7 +2181,7 @@ void SlotPool::reserve(U32 newCapacity)
     U32 current = (U32)(mpCapacity - mpBegin);
     if (newCapacity > current) {
         Slot* newBuffer = (newCapacity != 0)
-            ? (Slot*)operator_new(
+            ? (Slot*)operator new[](
                   newCapacity * 0x18, "Simulator", 0, 0,
                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                   0xd1)
@@ -2195,7 +2194,7 @@ void SlotPool::reserve(U32 newCapacity)
         }
         FUN_00d661a0(b, e, newBuffer);
         if (mpBegin != 0) {
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         }
         U32 moved = (U32)(mpEnd - mpBegin);
         mpBegin    = newBuffer;
@@ -2228,7 +2227,7 @@ void SlotPool::insert_impl(Slot* position, Slot* value)
     }
     Slot* newBuffer = 0;
     if (newCapacity != 0) {
-        newBuffer = (Slot*)operator_new(
+        newBuffer = (Slot*)operator new[](
             newCapacity * 0x18, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
@@ -2239,7 +2238,7 @@ void SlotPool::insert_impl(Slot* position, Slot* value)
     }
     newEnd = FUN_00d661a0(position, mpEnd, (char*)newEnd + 0x18);
     if (mpBegin != 0) {
-        operator_delete_array(mpBegin);
+        operator delete[](mpBegin);
     }
     mpEnd      = (Slot*)newEnd;
     mpBegin    = newBuffer;

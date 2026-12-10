@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPLoadSaveHelp.cpp
 // Object file: SPEngine/SPLoadSaveHelp.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cDataSerializationInfo.h"
 #include "SP/cDataSerializerGeneric.h"
@@ -46,12 +47,7 @@ void EA_IO_WriteUint64(void*, const void*, void*, void*);                     //
 extern "C" bool EA_IO_ReadInt32(void* io, void* p, int n, int f);             // 0x0093a780
 extern "C" bool EA_IO_ReadUint8(void* io, void* p, int n);                    // 0x0093a6c0
 extern "C" void Str_DoInsertValue(char* dest, const char* src, int n);        // 0x011e0744
-extern "C" void operator_delete_arr(void* p);                                 // 0x00f47380
 extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
-extern "C" void* EASTL_alloc6(unsigned sz, const char* name, int a, int b,
-                              const char* file, int line);                    // 0x00f473a0
-void* EASTL_alloc(size_t sz, const char* name, int a, int b,
-                  const char* file, int line);                                // 0x00f473a0
 void* operator new(unsigned int size, const char* name, int flags,
                    unsigned int dflags, const char* file, int line);          // 0x00f473a0
 
@@ -161,7 +157,7 @@ struct Obj60 { Hdr15 h; u32 x; Str16 s1; Str16 s2; };
 
 struct StrBuf {
   char* begin; char* end; char* cap; void* mAlloc;
-  ~StrBuf() { if ((cap - begin) > 1 && begin) operator_delete_arr(begin); }
+  ~StrBuf() { if ((cap - begin) > 1 && begin) operator delete[](begin); }
   void assign(const char* b, const char* e);
 };
 extern "C" StrBuf EA_ConvertToString8(void* v);
@@ -293,7 +289,7 @@ struct Vec60b {
   SerializerFieldRecord* mpEnd;
   SerializerFieldRecord* mpCapacity;
   SerializerFieldRecord* DoAllocate(unsigned n) {
-    return n ? (SerializerFieldRecord*)EASTL_alloc6(
+    return n ? (SerializerFieldRecord*)operator new[](
         n * 0x60, "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
   }
@@ -903,10 +899,10 @@ extern "C" void __fastcall DestroyObjPairStrings(char* self)
 {
   char* p = *(char**)(self + 0x50);
   if ((*(char**)(self + 0x58) - p) > 1 && p != 0)
-    operator_delete_arr(p);
+    operator delete[](p);
   p = *(char**)(self + 0x40);
   if ((*(char**)(self + 0x48) - p) > 1 && p != 0)
-    operator_delete_arr(p);
+    operator delete[](p);
 }
 
 // @ 0x00693e10
@@ -1127,7 +1123,7 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
         case 17:
           v->mFlags = 0;
           v->mTypeId = 0;
-          operator_delete_arr(v->mPointer.mpData);
+          operator delete[](v->mPointer.mpData);
           bResult = false;
           break;
         case 16:
@@ -1189,10 +1185,10 @@ extern "C" char* DestroyObj60Range(char* first, char* last, char* out)
   while (first != last) {
     char* p = *(char**)(first + 0x50);
     if ((*(char**)(first + 0x58) - p) > 1 && p != 0)
-      operator_delete_arr(p);
+      operator delete[](p);
     p = *(char**)(first + 0x40);
     if ((*(char**)(first + 0x48) - p) > 1 && p != 0)
-      operator_delete_arr(p);
+      operator delete[](p);
     first += 0x60;
     out += 0x60;
   }
@@ -1293,7 +1289,7 @@ ProfileNode* ProfileParent::GetOrCreate(unsigned key, const wchar_t* name)
   HashIter it = gNodeTable.find(key);
   ProfileNode* node;
   if (it == gNodeTable.end()) {
-    ProfileNode* mem = (ProfileNode*)EASTL_alloc(0x74, "Simulator", 0, 0, 0, 0);
+    ProfileNode* mem = (ProfileNode*)operator new[](0x74, "Simulator", 0, 0, 0, 0);
     node = mem ? mem->init(key) : 0;
     WStr suffix;
     suffix.sprintf(L" @ 0x%08x", key);
@@ -1338,7 +1334,7 @@ void* Sorter::run(char* first)
 void Vec60::reserve(unsigned int n)
 {
   if ((unsigned)(cap - begin) < n) {
-    SerializerFieldRecord* p = n ? (SerializerFieldRecord*)EASTL_alloc6(
+    SerializerFieldRecord* p = n ? (SerializerFieldRecord*)operator new[](
         n * sizeof(SerializerFieldRecord), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     SerializerFieldRecord* oldbegin = begin;
@@ -1346,7 +1342,7 @@ void Vec60::reserve(unsigned int n)
     UninitCopy60(oldbegin, oldend, p);
     DestroyObj60Range((char*)oldbegin, (char*)oldend, (char*)p);
     if (oldbegin != 0 && *((int*)oldbegin - 1) != 0)
-      operator_delete_arr(oldbegin);
+      operator delete[](oldbegin);
     begin = p;
     end = p + (oldend - oldbegin);
     cap = p + n;
@@ -1374,7 +1370,7 @@ void Vec60b::DoInsertValue(SerializerFieldRecord* position, const SerializerFiel
     SerializerFieldRecord* pNewEnd = UninitCopy60(position, mpEnd, pNewPosition + 1);
     UninitFill60(position, mpEnd, pNewPosition + 1);
     if (mpBegin && ((int*)mpBegin)[-1])
-      operator_delete_arr(mpBegin);
+      operator delete[](mpBegin);
     mpEnd = pNewEnd;
     mpBegin = pNewData;
     mpCapacity = pNewData + nNewSize;

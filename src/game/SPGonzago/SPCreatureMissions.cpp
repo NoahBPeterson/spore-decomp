@@ -23,6 +23,7 @@ extern "C" char g_1572560[];
 extern "C" char g_1572960[];
 extern "C" char g_1572a18[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cPropertyList.h"
@@ -32,7 +33,6 @@ extern "C" char g_1572a18[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __fastcall FUN_00c45140(void*);  // base dtor
-extern "C" void  operator_delete(void*);         // 0x00f47380 ??3@YAXPAX@Z
 extern "C" void* SP_PropertyManager();           // 0x0067de30
 extern "C" void* EA_ResourceMan_GetManager();    // 0x0067dcd0 ::EA::ResourceMan::GetManager
 struct SpeciesMgr_00c2e7b0 {
@@ -1337,7 +1337,7 @@ int* Mission::FUN_00c2fcc0(unsigned int flags)
     self[0xd] = VT_BASE_3;
     FUN_00c45140(self);
     if (flags & 1)
-        operator_delete(self);
+        operator delete[](self);
     return self;
 }
 
@@ -1514,7 +1514,7 @@ int* Mission::FUN_00c300a0(unsigned int flags)
     self[0xd] = VT_BASE_3;
     FUN_00c45140(self);
     if (flags & 1)
-        operator_delete(self);
+        operator delete[](self);
     return self;
 }
 

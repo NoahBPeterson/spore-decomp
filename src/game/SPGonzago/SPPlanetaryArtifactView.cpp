@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPPlanetaryArtifactView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -25,8 +26,6 @@ extern float g_k13f26dc;        // 0x013f26dc
 struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
-void* __cdecl operator_new_sp(unsigned int size, const char* pName,
-                              int a, int b, int c, int d);              // 0x00f473a0
 void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
 struct PlanetModelOps {
     void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)
@@ -287,7 +286,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
 // @ 0x00e91060
 cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
 {
-    cSubView1* v = (cSubView1*)operator_new_sp(0x34, "Simulator/cView1", 0, 0, 0, 0);
+    cSubView1* v = (cSubView1*)operator new[](0x34, "Simulator/cView1", 0, 0, 0, 0);
     if (v != 0) {
         v->BaseInit();
         V3 c;
@@ -353,7 +352,7 @@ void cDamageView::HandleSimulationUpdate_91190(int a, int b)
 // @ 0x00e911f0
 cSpatialObjectView* cSpatialObjectView::MakeView_911f0(void* gamedata)
 {
-    cSubView2* v = (cSubView2*)operator_new_sp(0x34, "Simulator/cView2", 0, 0, 0, 0);
+    cSubView2* v = (cSubView2*)operator new[](0x34, "Simulator/cView2", 0, 0, 0, 0);
     if (v != 0) {
         v->BaseInit();
         V3 c;

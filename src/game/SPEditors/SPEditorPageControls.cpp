@@ -2,6 +2,7 @@
 // SP::cSPEditorPageControls: the page-number control under the palette category UI (prev/next page buttons and "n/m" text).
 // Object file: SPEditors/SPEditorPageControls.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
@@ -13,7 +14,6 @@
 #include "cSPUILayout.h"
 
 // Unnamed retail callees and globals (address in the comment).
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 namespace eastl {
 extern wchar_t gEmptyString[2];
@@ -49,7 +49,7 @@ class wstring {
   wstring(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   ~wstring() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   void RangeInitialize(const wchar_t* p);
   wstring& trim();

@@ -12,6 +12,7 @@ extern "C" char kPieMenuRefCountVtable[];        // 0x01418f94
 extern "C" char kPieMenuWinProcVtable[];         // 0x01418fa4
 extern "C" char kWindowIWindowVtable[];          // 0x014431f8
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include <math.h>
@@ -47,7 +48,6 @@ EA::COM::IUnknown32* GetWindowImage(void* win, int index);                      
 char SetWindowImage(PieWindow* win, EA::COM::IUnknown32* image, int index);             // 0x00806aa0
 void* GetUTFWinAllocator();                                                             // 0x009512c0
 void* UTFWinAllocate(unsigned size, unsigned align, const char* name, void* alloc);     // 0x009512d0
-void* EASTLAllocateNamed(unsigned size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 void EASTLFree(void* p);                                                                // 0x00f47380
 void OnPieMenuLayoutReload(void*, cSPUILayout*, bool);                                  // 0x00c2e4e0
 void UpdateMouseFocus(int);                                                             // 0x00804f50
@@ -331,7 +331,7 @@ cPieMenuItemInfo* __cdecl DestroyPieItemsAdv(cPieMenuItemInfo* first, cPieMenuIt
 void __stdcall DestroyPieItemRange(cPieMenuItemInfo* first, cPieMenuItemInfo* last);                                // 0x00819f10
 
 static inline cPieMenuItemInfo* AllocPieItems(int cap) {
-    return cap ? static_cast<cPieMenuItemInfo*>(EASTLAllocateNamed(
+    return cap ? static_cast<cPieMenuItemInfo*>(operator new[](
         cap * sizeof(cPieMenuItemInfo), kEASTLAllocName, 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)) : 0;
 }

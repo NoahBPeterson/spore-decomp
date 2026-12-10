@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/Raster.h"
@@ -5,7 +6,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl operator_new(unsigned int size, const char* name, int a, int b, int c, int d);
-extern "C" void  __cdecl operator_delete_(void* p);
 extern "C" void  __cdecl opnew3(void* p, int a, unsigned int n);           // @ 0x11e073e
 extern "C" void* __cdecl FUN_011f34a0(void* p, int a, int b);             // @ 0x11f34a0
 extern "C" void* __cdecl FUN_011f9a90(void* p, int a);                    // @ 0x11f9a90
@@ -237,7 +237,7 @@ void* __cdecl FUN_00761b40()
         row += 0x100;
     } while (y < 0x100);
     ((Raster*)r)->D3D9GetStreamedMipLevelSize(buf, 0);
-    operator_delete_(buf);
+    operator delete[](buf);
     return r;
 }
 

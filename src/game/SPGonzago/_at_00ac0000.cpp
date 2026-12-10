@@ -378,7 +378,6 @@ public:
 extern "C" void  __cdecl FUN_00401090(void*);              // 0x401090 GetSetting9
 typedef unsigned int  u32;
 typedef unsigned char u8;
-extern "C" void* __cdecl operator_new(unsigned int, const char*, int, int, const char*, int); // 0xf473a0 (EASTL allocator.h form)
 #define VTBL_01459c6c  ((void*)g_1459c6c)
 #define VTBL_01459c90  ((void*)g_1459c90)
 #define VTBL_01459c98  ((void*)g_1459c98)
@@ -503,7 +502,6 @@ struct CAnim {
 // ---- items of slice s00ac7ab0 end
 
 // ---- items of slice s00ac8d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void operator_delete(void* p);                                    // 0xf47380
 extern "C" void* FUN_006bb5d0(void);                          // 0x6bb5d0
 extern int DAT_0164dc58;
 extern "C" void SP_cVarListSerializer_ctor(void* self, void* a, void* b, int c);  // 0x692f90
@@ -728,7 +726,7 @@ String16 __cdecl FUN_0093c5a0(const char* s, int len);   // EA::ConvertToString1
 String16 __cdecl FUN_00579a90(const wchar_t* s);         // RangeInitialize(empty)
 static void destroy16(String16& s) {
     if (s.mpBegin && (((char*)s.mpEnd - (char*)s.mpBegin) & ~1) > 2)
-        operator_delete(s.mpBegin);
+        operator delete[](s.mpBegin);
     s.mpBegin = 0; s.mpEnd = 0; s.mpCapacity = 0;
 }
 struct Archive {
@@ -1268,7 +1266,7 @@ struct CargoClone_ac0bb0 {
         FUN_00ac0b00(&data);
     }
     void* operator new(unsigned int sz, const char* name, int a, int b, const char* c, int d) {
-        return operator_new(sz, name, a, b, c, d);
+        return operator new[](sz, name, a, b, c, d);
     }
     void operator delete(void*, const char*, int, int, const char*, int) {}
 };
@@ -1317,7 +1315,7 @@ void __fastcall FUN_00ac0cb0(int self, int speciesKey, int count, void** out)
     int profile = (int)FUN_004df550_((void*)speciesKey);
     if (profile == 0)
         return;
-    CargoItem* p = (CargoItem*)operator_new(0x80, STR_1459d0c, 0, 0, 0, 0);
+    CargoItem* p = (CargoItem*)operator new[](0x80, STR_1459d0c, 0, 0, 0, 0);
     if (p == 0)
         p = 0;
     else
@@ -1930,7 +1928,7 @@ void Vec::FUN_00ac9d90()
     }
     void* base = mpBegin;
     if (base && *(int*)((char*)base - 4) != 0) {
-        operator_delete(base);
+        operator delete[](base);
     }
 }
 
@@ -2118,7 +2116,7 @@ int FUN_00aca2f0(uchar* p, uchar* end, int out)
                 b->Destroy(0);
             uchar* base = (uchar*)v->mpBegin;
             if (base && *(int*)(base - 4) != 0)
-                operator_delete(base);
+                operator delete[](base);
             out += 0x20;
             p += 0x20;
             v = (Vec_s00aca2f0*)((char*)v + 0x20);
@@ -2310,7 +2308,7 @@ void __stdcall FUN_00aca7b0(uchar* first, uchar* last)
             b->Destroy(0);
         uchar* base = (uchar*)p->mpBegin;
         if (base && *(int*)(base - 4) != 0)
-            operator_delete(base);
+            operator delete[](base);
     }
 }
 
@@ -2324,7 +2322,7 @@ void __stdcall FUN_00aca820(int* p, int* end)
             if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
         }
         int b = p[1];
-        if (b && *(int*)(b - 4) != 0) operator_delete((void*)b);
+        if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
         void* o = (void*)*p;
         if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
     }
@@ -2368,7 +2366,7 @@ int* FUN_00acaab0(int* p, int* end, int* out)
                 if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
                 int n = (p[2] - p[1]) >> 2;
                 int mem = 0;
-                if (n) mem = (int)operator_new(n * 4, "Simulator", 0, 0,
+                if (n) mem = (int)operator new[](n * 4, "Simulator", 0, 0,
                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
                 cur[1] = mem;
                 cur[2] = mem;
@@ -2394,7 +2392,7 @@ int FUN_00acab70(int* p, int* end, int out)
             if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
         }
         int b = p[1];
-        if (b && *(int*)(b - 4) != 0) operator_delete((void*)b);
+        if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
         void* o = (void*)*p;
         if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
         out += 0x18;
@@ -2552,7 +2550,7 @@ void* FourVecDtorStub::FUN_00acb150(uchar flags)
     FUN_00ae6970((uchar*)self + 0x3c);
     FUN_00ae6970((uchar*)self + 0x28);
     FUN_00ae6970((uchar*)self + 0x14);
-    if (flags & 1) operator_delete(self);
+    if (flags & 1) operator delete[](self);
     return self;
 }
 
@@ -2667,13 +2665,13 @@ void VO::FUN_00acb680(uchar* pos, uchar* val)
     }
     int n = (int)(cur - (uchar*)v[0]) / 0x14;
     int cap = n ? n * 2 : 1;
-    uchar* mem = cap ? (uchar*)operator_new(cap * 0x14, "Simulator", 0, 0,
+    uchar* mem = cap ? (uchar*)operator new[](cap * 0x14, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     uchar* p1 = (uchar*)FUN_00f9b050((void*)v[0], pos, mem);
     if (p1) memcpy(p1, val, 0x14);
     uchar* p2 = (uchar*)FUN_00f9b050(pos, (void*)v[1], p1 + 0x14);
     void* old = (void*)v[0];
-    if (old && *(int*)((char*)old - 4) != 0) operator_delete(old);
+    if (old && *(int*)((char*)old - 4) != 0) operator delete[](old);
     v[0] = (int)mem;
     v[1] = (int)p2;
     v[2] = (int)(mem + cap * 0x14);
@@ -2709,13 +2707,13 @@ void VO::FUN_00acb810(uchar* pos, uchar* val)
     }
     int n = (int)((uchar*)v[1] - (uchar*)v[0]) / 0x2c;
     int cap = n ? n * 2 : 1;
-    uchar* mem = cap ? (uchar*)operator_new(cap * 0x2c, "Simulator", 0, 0,
+    uchar* mem = cap ? (uchar*)operator new[](cap * 0x2c, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     uchar* p1 = (uchar*)FUN_00ac96b0((void*)v[0], pos, mem);
     if (p1) ((Elem2c*)p1)->FUN_00ac9200((Elem2c*)val);
     uchar* p2 = (uchar*)FUN_00ac96b0(pos, (void*)v[1], p1 + 0x2c);
     void* old = (void*)v[0];
-    if (old && *(int*)((char*)old - 4) != 0) operator_delete(old);
+    if (old && *(int*)((char*)old - 4) != 0) operator delete[](old);
     v[0] = (int)mem;
     v[1] = (int)p2;
     v[2] = (int)(mem + cap * 0x2c);
@@ -2733,7 +2731,7 @@ void VO::FUN_00acb930(int a2, int a3, int a4)
         int cap  = size ? size * 2 : 1;
         int want = size + n;
         int newcap = cap > want ? cap : want;
-        RefPtr_s00ac_b1b0* mem = newcap ? (RefPtr_s00ac_b1b0*)operator_new(newcap * 4, "Simulator", 0, 0,
+        RefPtr_s00ac_b1b0* mem = newcap ? (RefPtr_s00ac_b1b0*)operator new[](newcap * 4, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         memcpy(mem, (void*)v[0], (char*)pos - (char*)v[0]);
         RefPtr_s00ac_b1b0* it = (RefPtr_s00ac_b1b0*)((char*)mem + ((char*)pos - (char*)v[0]));
@@ -2741,7 +2739,7 @@ void VO::FUN_00acb930(int a2, int a3, int a4)
         it += n;
         memcpy(it, pos, (char*)v[1] - (char*)pos);
         it = (RefPtr_s00ac_b1b0*)((char*)it + ((char*)v[1] - (char*)pos));
-        if (v[0] && *(int*)(v[0] - 4) != 0) operator_delete((void*)v[0]);
+        if (v[0] && *(int*)(v[0] - 4) != 0) operator delete[]((void*)v[0]);
         v[0] = (int)mem;
         v[1] = (int)it;
         v[2] = (int)(mem + newcap);
@@ -2856,7 +2854,7 @@ int* VO::FUN_00acbd90(int* other)
             int mem = (int)FUN_00acaa50(n2, (void*)src0, (void*)other[1]);
             FUN_00ac8930((void*)*v, (void*)v[1]);
             int old = *v;
-            if (old && *(int*)(old - 4) != 0) operator_delete((void*)old);
+            if (old && *(int*)(old - 4) != 0) operator delete[]((void*)old);
             v[2] = mem + n2 * 0xc;
             *v = mem;
             v[1] = mem + n2 * 0xc;
@@ -2903,13 +2901,13 @@ void VO::FUN_00acbf30(int a2, uint a3, int a4)
         if (cap == 0) cap = 1;
         int want = size + n;
         int newcap = cap > want ? cap : want;
-        ElemC* mem = newcap ? (ElemC*)operator_new(newcap * 0xc, "Simulator", 0, 0,
+        ElemC* mem = newcap ? (ElemC*)operator new[](newcap * 0xc, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         ElemC* it = (ElemC*)FUN_00ac95a0((void*)v[0], pos, mem);
         FUN_00ac9560(it, n, val);
         ElemC* after = (ElemC*)((char*)it + n * 0xc);
         ElemC* stop  = (ElemC*)FUN_00ac95a0(pos, (void*)v[1], after);
-        if (v[0] && *(int*)(v[0] - 4) != 0) operator_delete((void*)v[0]);
+        if (v[0] && *(int*)(v[0] - 4) != 0) operator delete[]((void*)v[0]);
         v[0] = (int)mem;
         v[1] = (int)stop;
         v[2] = (int)(mem + newcap * 0xc);
@@ -2975,7 +2973,7 @@ void VO_s00ac_c140::FUN_00acc140(uchar* pos, uchar* val)
     }
     int n = (int)(cur - (uchar*)p[0]) / 0xc;
     int cap = n ? n * 2 : 1;
-    uchar* mem = cap ? (uchar*)operator_new(cap * 0xc, "Simulator", 0, 0,
+    uchar* mem = cap ? (uchar*)operator new[](cap * 0xc, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     int old = p[0];
     void* e1 = FUN_00ac95a0((void*)old, pos, mem);
@@ -2990,7 +2988,7 @@ void VO_s00ac_c140::FUN_00acc140(uchar* pos, uchar* val)
     int oldend = p[1];
     void* e2 = FUN_00ac95a0(pos, (void*)oldend, (uchar*)e1 + 0xc);
     FUN_00ac89a0(pos, (void*)oldend, (uchar*)e1 + 0xc);
-    if (old && *(int*)(old - 4) != 0) operator_delete((void*)old);
+    if (old && *(int*)(old - 4) != 0) operator delete[]((void*)old);
     p[1] = (int)e2;
     p[0] = (int)mem;
     p[2] = (int)(mem + cap * 0xc);
@@ -3222,29 +3220,29 @@ void FUN_00accd70(int arr, uint n)
                 if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
             }
             int b = *(int*)(node + 0x54);
-            if (b && *(int*)(b - 4) != 0) operator_delete((void*)b);
+            if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
             e = *(int**)(node + 0x44);
             for (int* it = *(int**)(node + 0x40); it < e; it++) {
                 void* o = (void*)*it;
                 if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
             }
             b = *(int*)(node + 0x40);
-            if (b && *(int*)(b - 4) != 0) operator_delete((void*)b);
+            if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
             e = *(int**)(node + 0x30);
             for (int* it = *(int**)(node + 0x2c); it < e; it++) {
                 void* o = (void*)*it;
                 if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
             }
             b = *(int*)(node + 0x2c);
-            if (b && *(int*)(b - 4) != 0) operator_delete((void*)b);
+            if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
             e = *(int**)(node + 0x1c);
             for (int* it = *(int**)(node + 0x18); it < e; it++) {
                 void* o = (void*)*it;
                 if (o) ((void (__thiscall*)(void*))vc(o, 4))(o);
             }
             b = *(int*)(node + 0x18);
-            if (b && *(int*)(b - 4) != 0) operator_delete((void*)b);
-            operator_delete((void*)node);
+            if (b && *(int*)(b - 4) != 0) operator delete[]((void*)b);
+            operator delete[]((void*)node);
             node = next;
         }
         *(int*)(arr + i * 4) = 0;

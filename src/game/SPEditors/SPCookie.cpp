@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPCookie.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/Pollen/CookieHandler.h"
 #include "EA/Thread/Futex.h"
@@ -17,9 +18,6 @@
 #include "EA/COM/AutoRefCount.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);
 extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -67,7 +65,7 @@ struct basic_string_s0060_a720 {
     if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   basic_string_s0060_a720& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0
   __forceinline basic_string_s0060_a720& operator=(const basic_string_s0060_a720& x) {
@@ -384,7 +382,7 @@ struct basic_string_s0060_9790 {
     if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   size_type length() const { return (size_type)(mpEnd - mpBegin); }
   const T* c_str() const { return mpBegin; }
@@ -572,9 +570,9 @@ bool CookieHandler_s0060_a720::Filter(HTTPRequest* pRequest)
       }
       pRequest->mHeaders.SetHeaderEntry(0x36, header.mpBegin);
       if ((header.mpCapacity - header.mpBegin) > 1 && header.mpBegin && header.mpBegin != header.mpPoolBegin)
-        EASTL_allocator_deallocate(header.mpBegin);
+        operator delete[](header.mpBegin);
     }
-    if (matches.mpBegin && matches.mpBegin != matches.mpPoolBegin) EASTL_allocator_deallocate(matches.mpBegin);
+    if (matches.mpBegin && matches.mpBegin != matches.mpPoolBegin) operator delete[](matches.mpBegin);
   }
   return true;
 }
@@ -606,7 +604,7 @@ void CookieHandler_s0060_a720::AddCookie(const char* pHeader, const char* pURL)
         }
       }
       ListNodeBase_s0060_a720* const pFirst = mCookies.mNode.mpNext;
-      CookieNode* const pNode = (CookieNode*)EASTL_allocator_allocate(sizeof(CookieNode), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+      CookieNode* const pNode = (CookieNode*)operator new[](sizeof(CookieNode), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
       if (&pNode->mValue) {
         pNode->mValue.mpObject = pNew;
         pNew->AddRef();
@@ -621,7 +619,7 @@ void CookieHandler_s0060_a720::AddCookie(const char* pHeader, const char* pURL)
         pLast->mpPrev->mpNext = pLast->mpNext;
         pLast->mpNext->mpPrev = pLast->mpPrev;
         pLast->mValue.~CookiePtr();
-        EASTL_allocator_deallocate(pLast);
+        operator delete[](pLast);
         --mNumCookies;
       }
     }

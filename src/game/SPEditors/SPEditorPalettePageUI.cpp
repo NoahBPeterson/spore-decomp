@@ -2,11 +2,11 @@
 // Object file: SPEditors/SPEditorPalettePageUI.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern float g_one;  // 0x01485720
 #include <new>
 #include "SP/cSPPalettePageUI.h"
@@ -120,7 +120,7 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
  public:
   cSPPalettePageUI();
   virtual ~cSPPalettePageUI() {}
-  static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+  static void operator delete(void* p) { operator delete[](p); }
   virtual cRefObj* GetRef(int a, int b, int c, int d);  // +0x20
 
   AutoRefCount_s005c_85d0<cSPUILayout> mLayout;      // +0xc
@@ -347,7 +347,7 @@ cRefVector::~cRefVector()
       (*p)->Release();
   }
   if (mpBegin && ((int*)mpBegin)[-1] != 0)
-    EASTL_allocator_deallocate(mpBegin);
+    operator delete[](mpBegin);
 }
 
 // @ 0x005c9010
@@ -370,7 +370,7 @@ cSPPalettePageUI_s005c_9070* cSPPalettePageUI_s005c_9070::ScalarDeletingDestruct
     mRefCountVtable = cRC_vtable;
     mWinProcVtable = ITracerBase_vtable;
     if (flags & 1)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace SP

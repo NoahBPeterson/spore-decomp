@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/XmlParser.cpp
 // EA::XHTML::DOM::XmlParser: Expat-backed XHTML DOM parser.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include <stddef.h>
 #include <string.h>
@@ -72,7 +73,6 @@ typedef void (*XML_CdataSectionHandler)(void);
 typedef int (*XML_ExternalEntityRefHandler)(void* parser, void* context, const char* base, const char* systemId, int publicId);
 typedef void (*XML_SkippedEntityHandler)(EA::XHTML::DOM::XmlParser* userData, int entityName, unsigned int isParamEntity);
 
-extern "C" void  operator_delete__(void* p);
 extern "C" void* XML_ParserCreate(const char* encoding);                        // 0x0090af20
 extern "C" void  XML_ParserReset(void* parser, const char* encoding);           // 0x0090a870
 extern "C" void* XML_ExternalEntityParserCreate(void* parser, void* context, const char* encoding); // 0x0090ac10
@@ -385,7 +385,7 @@ XmlParser::~XmlParser()
     int byteSpan = static_cast<const char*>(static_cast<const void*>(cap))
                  - static_cast<const char*>(static_cast<const void*>(b));
     if ((byteSpan & ~1) > 2 && b != 0 && b != mTextBuffer.mpPoolBegin) {
-        operator_delete__(b);
+        operator delete[](b);
     }
     mpVtbl = sParserBaseVtable;
 }

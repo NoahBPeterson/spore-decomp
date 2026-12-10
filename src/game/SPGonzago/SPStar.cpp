@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPStar.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cBuilding.h"
 #include "SP/cCombatant.h"
@@ -55,7 +56,6 @@ struct FloatMap {                // eastl::map<u32, float>
   float*    Find(const u32& key);
 };
 MapNodeF* __cdecl RBTreeIncrement(MapNodeF* node);            // 0x00921580
-void      __cdecl operator_delete_array(void* p);             // 0x00f47380
 struct StarPartVtbl {
   void* mSlot_00;
   void* mSlot_04;                // Release
@@ -237,7 +237,6 @@ float* FloatMap::Insert(const u32& key)
 extern RandomLCG gMathRandom;                    // 0x01601760
 
 // ---- items of slice s00c8aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new(int size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 extern "C" int __cdecl FUN_00801920(void* a, void* b);
 static const float g_13ec4d0 = 100.0f;   // 0x013ec4d0 = 100.0f
 struct Sub48 {
@@ -492,7 +491,7 @@ void Obj48_s00c8_aa60::sub_b6d0(void* param)
 void Owner40::sub_b700()
 {
     if (mpSolar) return;
-    void* p = operator_new(0x54, "Simulator/cSolarSystem", 0, 0, 0, 0);
+    void* p = operator new[](0x54, "Simulator/cSolarSystem", 0, 0, 0, 0);
     cSolarSystem* n = p ? ((cSolarSystem*)p)->ctor() : 0;
     cSolarSystem* old = mpSolar;
     if (n != old) {
@@ -814,7 +813,7 @@ void SP_GenerateNewStarName(cStar* star)
       star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
     int n = (int)((u32)ref2.mpEnd_08 - (u32)ref2.mpBegin_00);
     if ((n & ~1) > 2 && ref2.mpBegin_00)
-      operator_delete_array(ref2.mpBegin_00);
+      operator delete[](ref2.mpBegin_00);
     return;
   }
   case 2: {
@@ -824,7 +823,7 @@ void SP_GenerateNewStarName(cStar* star)
       star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
     int n = (int)((u32)ref.mpEnd_08 - (u32)ref.mpBegin_00);
     if ((n & ~1) > 2 && ref.mpBegin_00)
-      operator_delete_array(ref.mpBegin_00);
+      operator delete[](ref.mpBegin_00);
     return;
   }
   case 1: {

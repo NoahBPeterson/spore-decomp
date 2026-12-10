@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPResourceCache.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cJob.h"
 #include "EA/Thread/Mutex.h"
@@ -24,8 +25,6 @@ using SP::cJob;
 #pragma intrinsic(_ReadWriteBarrier)
 
 // Retail callees and globals
-extern void*  EAlloc(uint32_t, const char*, int, int, const char*, int); // 0x00f473a0
-extern void   EAFree(void* p);                                           // 0x00f47380
 extern void   SetStreamOption(int, float);                               // 0x0093bb40
 extern void   gJobFunc(void);                                            // 0x006b0890
 
@@ -221,7 +220,7 @@ struct ResourceCache {
 
 struct EaHeader { uint32_t mRefCount; };
 static inline void FreeOwned(void* p) {
-    if (p != 0 && ((EaHeader*)p)[-1].mRefCount != 0) EAFree(p);
+    if (p != 0 && ((EaHeader*)p)[-1].mRefCount != 0) operator delete[](p);
 }
 
 struct CacheEntrySerializer {
@@ -544,7 +543,7 @@ void LockFreeQueue::ClearFreeList()
         LockFreeNode* p = (LockFreeNode*)(int)AtomicRead64(&h);
         mFreeList.lo = p->mNext.lo;
         mFreeList.hi = p->mNext.hi;
-        EAFree((void*)(int)AtomicRead64(&h));
+        operator delete[]((void*)(int)AtomicRead64(&h));
     }
 }
 
@@ -819,7 +818,7 @@ void* CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
         side = 1;
     else
         side = 0;
-    char* node = (char*)EAlloc(0x20, "App", 0, 0, kEastlAllocFile, 0xd1);
+    char* node = (char*)operator new[](0x20, "App", 0, 0, kEastlAllocFile, 0xd1);
     unsigned* dst = (unsigned*)(node + 0x10);
     if (dst != 0) {
         dst[0] = key[0];
@@ -835,7 +834,7 @@ void* CacheKeyMap::Insert(void** out, char* pos, unsigned* key, char flag)
 // @ 0x006b0530
 void* __stdcall FUN_006b0530(void* src)
 {
-    LockFreeNode* p = (LockFreeNode*)EAlloc(0x20, "App", 0, 0, 0, 0);
+    LockFreeNode* p = (LockFreeNode*)operator new[](0x20, "App", 0, 0, 0, 0);
     if (src != 0) {
         if (p == 0)
             return 0;
@@ -928,7 +927,7 @@ struct LruNode {
 };
 void* __stdcall FUN_006b08a0(void* a, void* b)
 {
-    void* p = EAlloc(0x128, "App/Resource/LRUCache", 0, 0, 0, 0);
+    void* p = operator new[](0x128, "App/Resource/LRUCache", 0, 0, 0, 0);
     if (p)
         return new (p) LruNode(a, b);
     return 0;
@@ -1087,14 +1086,14 @@ void ResourceCache::ReleaseArea(AreaListNode* it)
     --map.size;
     RBTreeIncrement(node);
     RBTreeErase(node, &map.head);
-    EAFree(node);
+    operator delete[](node);
   }
   AreaListNode* p = it->mpNext->mpPrev;
   p->mpPrev->mpNext = p->mpNext;
   p->mpNext->mpPrev = p->mpPrev;
-  EAFree(p);
+  operator delete[](p);
   FreeOwned(area->mpBuf);
-  EAFree(area);
+  operator delete[](area);
   mb15 = 1;
 }
 

@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/text1.cpp -- migrated from slice(s) s009886d0, s008337d0, s00832790 by tools/migrate/rewrite.py
 // Object file: UTFSpore_Win32/text1.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include "EA/AutoRefCount.h"
@@ -51,7 +52,6 @@ extern "C" void* __cdecl GetUTFWinAllocator(void);                              
 extern "C" void* __cdecl AllocUTFWin(int size, int align, const char* name, void* al); // 0x009512d0
 extern "C" EA::Messaging::Server* __cdecl GetMessagingServer(void);                    // 0x00883860
 extern "C" TextStyleManager* __cdecl GetTextStyleManager(int createIfMissing);         // 0x00885bd0
-extern "C" void* __cdecl AllocEastl(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 
 class IWindowBase;
 class IWinTextBase;
@@ -427,7 +427,7 @@ bool Subtitles::SetWindow(IWinTextBase* window)
 
         EA::Messaging::IHandlerRC* handler = static_cast<EA::Messaging::IHandlerRC*>(this);
         GetMessagingServer()->AddHandler(handler, 0x61dd1b7);
-        SubtitleMessage* msg = new (AllocEastl(sizeof(SubtitleMessage), &g_allocTag, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
+        SubtitleMessage* msg = new (operator new[](sizeof(SubtitleMessage), &g_allocTag, 0, 0, 0, 0)) SubtitleMsgCtorHelper();
         msg->mpOwner = this;
         EA::Messaging::Server* srv = GetMessagingServer();
         srv->MessagePost(0x61dd1b7, reinterpret_cast<EA::Messaging::IMessageRC*>(msg), 0, 0);

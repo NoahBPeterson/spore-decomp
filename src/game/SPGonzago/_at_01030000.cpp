@@ -8,6 +8,7 @@ extern "C" char g_15b7844[];
 extern "C" char g_15b79b8[];
 float gLastAnimationPosition[3] = {0.0f, 0.0f, 0.0f};
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 
@@ -138,7 +139,6 @@ struct Vec3 { float x, y, z; };
 #define G_STR_15B79B8    ((void*)g_15b79b8)
 #define G_STR_15B7844    ((void*)g_15b7844)
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
-void  operator_delete_array(void* p);                                        // 0x00f47380
 void* FUN_01021260();                                                        // 0x01021260
 void* GetUniverseContext();                                                  // 0x01021080
 int   GetTerraformPlanetType(float value);                                   // 0x00fc1fd0
@@ -409,7 +409,7 @@ void* BigThing::FUN_010347a0(uint8_t del)
     mSub004.FUN_007c4000();
     mVt = G_VT_ITRACERBASE;
     if ((del & 1) != 0) {
-        operator_delete_array(this);
+        operator delete[](this);
     }
     return this;
 }

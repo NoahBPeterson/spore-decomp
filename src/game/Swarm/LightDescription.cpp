@@ -2,6 +2,7 @@
 // Object file: Swarm/LightDescription.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include <string.h>
@@ -17,7 +18,7 @@ extern void* EA_ArgScript_OptionArguments();                               // (0
 extern void AppPropsFields_ctor();                                         // (0x83cdd0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
-static const float g_realOne = 1.0f;             // (0x1485720)
+extern float   g_realOne;             // (0x1485720)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
 extern char vtable_Light1[];          // (0x1458848)
@@ -36,6 +37,7 @@ extern void* EA_ArgScript_OptionArguments();                               // (0
 extern void AppPropsFields_ctor();                                         // (0x83cdd0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
+extern float   g_realOne;             // (0x1485720)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern u16     gEmptyString16Cap[];   // (0x1667bad)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
@@ -159,8 +161,7 @@ extern const char g_str_LightEffect[];       // 0x014589a0
 extern const char g_str_GroupLight[];        // 0x01458988
 extern const char g_str_ambient[];           // 0x01565248 (table->name)
 extern const char g_str_penumbra[];          // 0x014589b8
-static const char g_str_Swarm[] = "Swarm";             // 0x013f1fdc
-extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
+extern const char g_str_Swarm[];             // 0x013f1fdc
 extern void* g_vtbl_LightType;      // 0x01458870
 extern void* g_vtbl_LightLife;      // 0x01458888
 extern void* g_vtbl_LightColor;     // 0x014588a0
@@ -178,7 +179,7 @@ void* __stdcall ArgScript_OptionArguments(const void* args, const char* name, in
 unsigned char __stdcall ArgScript_ParseEnum(const char* s, const void* tbl); // 0x840bb0
 inline void* EAAlloc(unsigned int n, const char* name)
 {
-    return EAAllocate(n, name, 0, 0, 0, 0);
+    return operator new[](n, name, 0, 0, 0, 0);
 }
 template<class P>
 struct CurveIter_ea0 {
@@ -510,12 +511,12 @@ void ArgCommand::OnRegister(void* parser, void* state)
 // @ 0x00a98990
 void AddToScript(void* state, void* parser)
 {
-    unsigned char* le = (unsigned char*)EAAllocate(0xa0, g_str_LightEffect, 0, 0, 0, 0);
+    unsigned char* le = (unsigned char*)operator new[](0xa0, g_str_LightEffect, 0, 0, 0, 0);
     if (le) ((CtorHost*)le)->ctor();          // ArgScript::LightEffect::LightEffect (0xa98670)
     else    le = 0;
     ((IVtScript*)parser)->AddCommand(gLightScriptKeywords[0], le, state);
 
-    unsigned char* cmd = (unsigned char*)EAAllocate(0x10, g_str_GroupLight, 0, 0, 0, 0);
+    unsigned char* cmd = (unsigned char*)operator new[](0x10, g_str_GroupLight, 0, 0, 0, 0);
     if (cmd) {
         ((CtorHost*)cmd)->ctor();             // cCommandBase::cCommandBase (0x83c800)
         *(void**)cmd = (void*)g_vtbl_GroupLight;

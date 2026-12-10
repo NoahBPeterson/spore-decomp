@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIAssetView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cSPUIAssetView.h"
@@ -13,7 +14,6 @@
 using SP::cPropertyList;
 
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EA_operator_new(int size, const char* name, int a, int b, int c, int d);
 extern "C" void __cdecl SPUIHelpers_UpdateMouseFocus(int v);
 int __cdecl GetSetting3();   // 0x00401030
 static inline void* SP_AssetBrowser() { return (void*)GetSetting3(); }
@@ -392,7 +392,6 @@ extern SpVec g_sporeVec;  // 0x15fa018
 // ---- items of slice s0065a070 end
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* operator_new_ea(unsigned int size, const char* tag, int, int, int, int);
 extern void** g_15fa018;
 extern void** g_15fa01c;
 struct ResourceKey {
@@ -462,7 +461,6 @@ struct RefHolder {
     unsigned GetE();   // 0x008332D0
 };
 void* DbgNew(int n, const char* szFile, int a, int b, int c, int d);
-void  operator_delete_(void* p);
 struct PaletteCategoryStub {
     void* GetPage(int index);   // 0x005C1CE0
 };
@@ -746,7 +744,7 @@ void cSPUIAssetView::m57640(void* a1, void* a2, void* a3, void* a4, void* a5, vo
         ((void(__thiscall*)(void*, void*, void*, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(pm, a4, a6, &v);
         vec_reserve(v, 0x4aa3838, &x, &y);
     }
-    void* obj = EA_operator_new(0x54, "Sporepedia", 0, 0, 0, 0);
+    void* obj = operator new[](0x54, "Sporepedia", 0, 0, 0, 0);
     void* made = 0;
     if (obj) {
         made = FUN_005e8920(obj);
@@ -884,7 +882,7 @@ void cSPUIAssetView::SelectAsset(int a, char b, int c, char d, char e)
             if (q) ((void(__thiscall*)(void*, void*))&FUN_00654e20)(q, this);
         }
     }
-    void* obj = EA_operator_new(0x1c, g_13f6b3c, 0, 0, 0, 0);
+    void* obj = operator new[](0x1c, g_13f6b3c, 0, 0, 0, 0);
     C64e740* made = obj ? ((C64e740*)obj)->Construct(this, a, c, d, e) : 0;
     if (made) vc0(made, 4);
     void* srv = SP_MessageServer();
@@ -1540,7 +1538,7 @@ void FUN_00659ec0(void* pSelf)
             }
         }
         if (pBegin && *(int*)((char*)pBegin - 4) != 0)
-            operator_delete_(pBegin);
+            operator delete[](pBegin);
     }
 
     void* pRollover = *(void**)(self + 0x64);
@@ -1876,7 +1874,7 @@ void SiblingWin::FUN_0065af90(bool active, int)
     }
     m1c = 1;
   } else {
-    void* obj = operator_new_ea(0x18, "Sporepedia", 0, 0, 0, 0);
+    void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
     ILayoutObj* pNew = obj ? (ILayoutObj*)((LayoutCtorStub*)obj)->Ctor() : 0;
     ILayoutObj* pOld = mpLayout;
     if (pNew != pOld) {

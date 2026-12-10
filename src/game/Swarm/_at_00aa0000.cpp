@@ -9,6 +9,7 @@ extern "C" char g_1458c38[];
 extern "C" char g_1458c3c[];
 extern "C" char g_1565550[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -118,8 +119,6 @@ struct Vector2 {
     Vector2() {}
     Vector2(const Vector2& v) : x(v.x), y(v.y) {}
 };
-void* __cdecl EAAllocate(uint32_t size, const char* name, int flags, int align,
-                         const char* file, int line);                            // 0x00f473a0
 struct cAnimationCurve;
 template<class P>
 struct CurveIterator {
@@ -736,7 +735,7 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        cAnimationCurve* const pNewData = (cAnimationCurve*)EAAllocate(nNewSize * 0x28, g_eastlName, 0, 0, g_eastlFile, 0xd1);
+        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, g_eastlFile, 0xd1);
         cAnimationCurve* pNewEnd = uninitialized_move_curves(mpBegin, position, pNewData);
         uninit_fill_n_curves(pNewEnd, n, &value);
         pNewEnd = uninitialized_move_curves(position, mpEnd, pNewEnd + n);

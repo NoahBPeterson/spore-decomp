@@ -4,6 +4,7 @@
 // Feature vectors (an eastl::vector_map of cID -> weight) and the similarity operators that compare them:
 // the set-membership Manhattan distance, the blend operators, and the vector reallocation helpers.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/Traits/cFeatureVector.h"
 #include <new>
@@ -126,7 +127,6 @@ bool __cdecl IntersectWeights(const cFeatureVector* a, const WeightVector* b);  
 
 // ---- vector reallocation helpers (slice s005718f0)
 void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x42dee0
-void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
 struct Key12_s0057_18f0 {
     uint32_t mA;
     uint32_t mB;
@@ -161,7 +161,7 @@ struct KeyVector_s0057_18f0 {
     }
     inline void deallocate(void* p, uint32_t n) {
         void* q = p;
-        AllocatorDeallocate(q);
+        operator delete[](q);
     }
     inline void DoFree(Key12_s0057_18f0* p, uint32_t n) {
         if (p)

@@ -13,6 +13,7 @@ extern "C" char g_148b850[];
 extern "C" char g_148b858[];
 extern "C" char g_148b864[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
 #include "EA/Stopwatch.h"
@@ -1797,7 +1798,6 @@ extern "C" void _ReadWriteBarrier(void);
 extern uint32_t*      gField_016c7aa4;            // 0x016C7AA4
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(_ReadWriteBarrier)
-void* __cdecl EAAllocate(uint32_t size, const char* tag, int a, int b, int c, int d);  // 0x00F473A0
 namespace eastl {
 template <typename T> struct EmptyStr_s00f0_4140;
 }
@@ -2126,7 +2126,6 @@ using Simulator::cScenarioYouTube;
 
 // ---- items of slice s00f05110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const char gEmptyString16[];              // 0x1667bac
-extern "C" void __cdecl operator_delete(void* p);    // 0xf47380
 extern "C" void* __cdecl Audio_GetSystemAT();                      // 0xa206f0
 extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
 extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
@@ -2210,7 +2209,7 @@ inline EaStr16::EaStr16()
 inline EaStr16::~EaStr16()
 {
     if (((int)(mpCap - mpBegin) & ~1) > 2 && mpBegin != 0)
-        operator_delete(mpBegin);
+        operator delete[](mpBegin);
 }
 struct RectF
 {
@@ -3933,14 +3932,14 @@ void Simulator::cScenarioYouTube::FUN_00f04bd0()
 // @ 0x00f04d10
 void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
 {
-    void* mem = EAAllocate(0x60, "Simulator/cPlayModeTokenTranslator", 0, 0, 0, 0);
+    void* mem = operator new[](0x60, "Simulator/cPlayModeTokenTranslator", 0, 0, 0, 0);
     cPlayModeTokenTranslator* tt = mem ? ((cPlayModeTokenTranslator*)mem)->ctor() : 0;
 
     gTokenTranslator = (RefB*)tt;
 
     UISystem()->GetSub()->v1c(gTokenTranslator.mpObject);
 
-    void* lmem = EAAllocate(0x18, "UI/cSPUILayout", 0, 0, 0, 0);
+    void* lmem = operator new[](0x18, "UI/cSPUILayout", 0, 0, 0, 0);
     cSPUILayout_s00f0_4140* layout = lmem ? (cSPUILayout_s00f0_4140*)((CSPUILayoutCtor*)lmem)->ctor() : 0;
     cSPUILayout_s00f0_4140* oldLayout = mLayout;
     if (layout != oldLayout) {
@@ -4118,7 +4117,7 @@ void Movie::SaveUploadSettings()
      ((void**)*(void**)pm)[0x2c / 4])(pm, 0x3a39cb0d, 0x11ac192, &pl);
 
     if (pl == 0) {
-        void* mem = EAAllocate(0x38, (const char*)0x148b8a4, 0, 0, 0, 0);
+        void* mem = operator new[](0x38, (const char*)0x148b8a4, 0, 0, 0, 0);
         pl = mem != 0 ? ((CPropList*)mem)->init() : 0;
         at<int>(pl, 8)  = 0x3a39cb0d;
         at<int>(pl, 0xc) = 0xb1b104;
@@ -4369,7 +4368,7 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
         void* b = *((void**) (msg + 0x68));
         void* e = *((void**) (msg + 0x6c));
         if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator_delete(b);
+            operator delete[](b);
     }
     sprintfA(msg + 0x60, "%s", *((void**) (msg + 0x68)));
 
@@ -4382,13 +4381,13 @@ void SP::cSPPlayModeSubModeMovie_s00f0_5ee0::PostRecordingDone()
         void* b = *((void**) (msg + 0x28));
         void* e = *((void**) (msg + 0x2c));
         if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator_delete(b);
+            operator delete[](b);
     }
     {
         void* b = *((void**) (wbuf + 0x0a));
         void* e = *((void**) (wbuf + 0x0c));
         if ((int) ((char*) e - (char*) b) > 1 && (char*) b != 0)
-            operator_delete(b);
+            operator delete[](b);
     }
 }
 
@@ -4413,7 +4412,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
         void* b = *((void**) (tmpB + 4));
         void* e = *((void**) (tmpB + 8));
         if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator_delete(b);
+            operator delete[](b);
     }
 
     bool failed = false;
@@ -4440,7 +4439,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
         void* b = *((void**) (tmpB + 4));
         void* e = *((void**) (tmpB + 8));
         if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator_delete(b);
+            operator delete[](b);
     }
     sprintfA(s2, "%s", *((void**) (tmpA + 4)));
 
@@ -4459,7 +4458,7 @@ bool SP::cSPPlayModeSubModeMovie_s00f0_5ee0::CheckRecordingPreconditions()
         void* b = *((void**) (s1 + 4));
         void* e = *((void**) (s1 + 8));
         if ((int) ((char*) e - (char*) b) > 1 && b)
-            operator_delete(b);
+            operator delete[](b);
     }
     ((FourStrings_s00f0_5ee0*) s2)->Dtor_00637570();
     return failed;

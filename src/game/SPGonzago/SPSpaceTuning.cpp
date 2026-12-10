@@ -2,6 +2,7 @@
 //
 // Space-stage tuning values, read from the game's property-list store.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
@@ -128,7 +129,6 @@ class IMessageServer {
 IMessageServer* MessageManager();   // 0x0067dcc0
 void RemoveHandler(void* pServer, void* pHandler, uint32_t* pIdArray, int nIdCount,
                    int nPriority);   // 0x00571db0
-void EastlDeallocate(void* pBlock);          // 0x00f47380
 namespace SP {
 
 // The space-relationship tuning object, seen from its message-handling slice:
@@ -219,7 +219,7 @@ class cTuningEntryVector {
   ~cTuningEntryVector() { FreeBuffer(); }
   void FreeBuffer() {
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-      EastlDeallocate(mpBegin);
+      operator delete[](mpBegin);
   }
 };
 
@@ -470,7 +470,7 @@ void* cTuningEntrySet::ScalarDeletingDestructor(unsigned char nFlags)
   }
   CMessageHandlerBase::~CMessageHandlerBase();
   if (nFlags & 1)
-    EastlDeallocate(this);
+    operator delete[](this);
   return this;
 }
 }  // namespace SP

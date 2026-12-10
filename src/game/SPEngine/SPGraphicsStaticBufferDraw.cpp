@@ -73,7 +73,6 @@ extern "C" void  EXT_762a00(...);
 extern "C" void  EXT_762a30(...);
 extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
-extern "C" void  EXT_f47380(...);
 extern "C" void* EXT_f473a0(...);
 
 struct VertexBufferRaw {
@@ -100,7 +99,7 @@ struct MeshVector {
   MeshElement* mpCapacity;  // +0x08
 
   MeshVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~MeshVector() { if (mpBegin) EXT_f47380(mpBegin); }
+  ~MeshVector() { if (mpBegin) operator delete[](mpBegin); }
   void grow(MeshElement* at, MeshElement* src);  // 0x007a44b0
   void push_back(MeshElement* src);              // 0x007a4600
 };
@@ -118,7 +117,7 @@ struct cStaticBufferVectorA {
   u32         mUnk14;             // +0x14
   u32         mUnk18;             // +0x18
   cStaticBufferVectorA() : mUnk08(0), mUnk0c(0), mUnk10(0) {}
-  ~cStaticBufferVectorA() { if (mUnk0c) EXT_f47380((void*)mUnk0c); }
+  ~cStaticBufferVectorA() { if (mUnk0c) operator delete[]((void*)mUnk0c); }
 };
 struct cStaticBuffer : cStaticBufferRefCount {
   virtual void sb00();  // +0x00
@@ -188,10 +187,10 @@ cStaticBuffer::~cStaticBuffer()
     mDrawVector.mpBegin[i].v0 = 0;
   }
   if (mDrawVector.mpCapacity != 0) {
-    EXT_f47380(mDrawVector.mpCapacity);
+    operator delete[](mDrawVector.mpCapacity);
   }
   if (mVertexBuffers.mpBegin != 0) {
-    EXT_f47380(mVertexBuffers.mpBegin);
+    operator delete[](mVertexBuffers.mpBegin);
   }
 }
 
@@ -284,7 +283,7 @@ void MeshVector::grow(MeshElement* at, MeshElement* src)
   }
   MeshElement* const newEnd = (MeshElement*)EXT_720200(at, mpEnd, ins + 6);
   if (mpBegin != 0) {
-    EXT_f47380(mpBegin);
+    operator delete[](mpBegin);
   }
   mpBegin = fresh;
   mpEnd = newEnd;

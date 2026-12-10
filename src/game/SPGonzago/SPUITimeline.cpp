@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cTelemetry.h"
@@ -1180,7 +1181,6 @@ struct cUIManager
 // ---- items of slice s00e3b9e0 end
 
 // ---- items of slice s00e40700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EA_Alloc(uint32_t size, const char* tag, int a, int b, int c, int d);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
 extern "C" const char g_key_timeline[];               // DAT_015a59b8
 extern "C" const char g_key_atlased[];                // DAT_015a59c4
@@ -1254,7 +1254,7 @@ class cSPUILayout_s00e4_0700 : public Object_s00e4_0700 { public:
 };
 struct RefVec { Object_s00e4_0700** begin; Object_s00e4_0700** end; Object_s00e4_0700** cap; };
 static void* EANew(uint32_t size, const char* tag) {
-    return EA_Alloc(size, tag, 0, 0, 0, 0);
+    return operator new[](size, tag, 0, 0, 0, 0);
 }
 template <class T>
 static void Assign(T*& slot, T* p) {
@@ -1985,7 +1985,6 @@ bool     SP_GetPropertyAsKeyInstance(Property* pProp, uint32_t prop,
                                      uint32_t* pOut);             // 0x006a12a0
 float*   SPUIHelpers_GetBoundingScreenRect(float* pRect, IWin_s00e3_eca0* pWin,
                                            char bFlag);           // 0x00808d20
-void     operator_delete(void* p);                                // 0x00f47380
 uint32_t g_layoutKeyGroup;                                        // 0x015a5930
 void cSPUILayoutManager_s00e3_eca0::ResetTree(ModelTree& tree)
 {
@@ -2655,7 +2654,6 @@ static __forceinline void TintWindow(cSPUILayout_s00e4_4200* layout, uint32_t id
 // ---- items of slice s00e44200 end
 
 // ---- items of slice s00e3dca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl operator_delete_arr(void* p);                // 0x00f47380 operator delete[]
 extern "C" void __cdecl EA_Messaging_RemoveHandler(void* server, void* a, void* b, void* c, void* d); // 0x00571db0
 extern char gVt_1481eb4[], gVt_1481e98[], gVt_1481e48[], gVt_1481e44[], gVt_1481e2c[];
 extern char gVt_13eb938[], gVt_13eb394[];
@@ -2698,7 +2696,7 @@ struct string16 {
     ~string16() {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator_delete_arr(mpBegin);
+                operator delete[](mpBegin);
         }
     }
 };
@@ -2740,7 +2738,7 @@ struct StrHashtable {                                                           
     ~StrHashtable() {
         clear();
         if (mnBucketCount > 1)
-            operator_delete_arr(mpBucketArray);
+            operator delete[](mpBucketArray);
     }
 };
 struct Obj3c4 { uint32_t pad[4]; IRel4 sec; };                                  // released via secondary base at +0x10
@@ -2845,7 +2843,7 @@ struct KeyMap {
 static inline void FreeCounted(char* p) {
     if (p) {
         if (((int*)p)[-1] != 0)
-            operator_delete_arr(p);
+            operator delete[](p);
     }
 }
 static inline void ReleaseAll(IRel4* (&a)[10]) {
@@ -5460,7 +5458,7 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
 
     pWin->SetText(name.mpBegin);
     if ((int)(((const char*)name.mpEnd - (const char*)name.mpCap) & 0xfffffffeu) > 2 && name.mpCap)
-        operator_delete_arr((void*)name.mpCap);
+        operator delete[]((void*)name.mpCap);
 }
 
 // @ 0x00e3ea00
@@ -5691,7 +5689,7 @@ void cSPUILayoutManager_s00e3_eca0::PreloadModelBounds()
     layout.~cSPUILayout_s00e3_eca0();
 
     if (models.mpBegin != 0 && ((uint32_t*)models.mpBegin)[-1] != 0)
-        operator_delete(models.mpBegin);
+        operator delete[](models.mpBegin);
 }
 
 // @ 0x00e3f2a0
@@ -5806,7 +5804,7 @@ bool __fastcall FUN_00e3f2a0(cSPUILayoutManager_s00e3_eca0* pThis, int, ModelSel
     if (pProp != 0)
         pProp->Release();
     if (modelsC.mpBegin != 0 && ((uint32_t*)modelsC.mpBegin)[-1] != 0)
-        operator_delete(modelsC.mpBegin);
+        operator delete[](modelsC.mpBegin);
     return true;
 }
 

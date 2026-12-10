@@ -2,6 +2,7 @@
 // Object file: SPEditors/_at_005c0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 #include <intrin.h>
 #include "EA/AutoRefCount.h"
@@ -91,7 +92,6 @@ class cSPPaletteCategory_s005c_0c00 { public:
 // ---- items of slice s005c0c00 end
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 0x011e0744 (static memmove)
 namespace EA {
 template <typename T>
@@ -134,7 +134,7 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T* begin() { return mpBegin; }
@@ -628,7 +628,7 @@ class sp_trivial_vector {
   sp_trivial_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_trivial_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
 };
 }

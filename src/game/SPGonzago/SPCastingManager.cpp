@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCastingManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "hkVector4.h"
 #include <string.h>
@@ -56,12 +57,11 @@ float* __fastcall VariantGetFloat(const EA::Variant* pVariant);
 
 // ---- items of slice s00432830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchange, _InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
-void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct EditorResource {
     virtual void v0();
     virtual void v1();
     virtual ~EditorResource() {}
-    void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    void operator delete(void* p) { operator delete[](p); }
 };
 struct BakeSprites : EditorResource {
     virtual void v0();
@@ -290,7 +290,7 @@ struct AutoRefCount_s0047_2b80 {
     Counted* mpObject;
     AutoRefCount_s0047_2b80() : mpObject(0) {}
     ~AutoRefCount_s0047_2b80() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 template<class T> struct ResizeHoles { enum { N = 6 }; };
 template<> struct ResizeHoles<AutoRefCount_s0047_2b80> { enum { N = 15 }; };
@@ -824,7 +824,7 @@ void StrWriter::Free()
         begin = mBegin;
         if (begin != mInline) {
             p = begin;
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
         }
         (void)tmp;
     }
@@ -908,7 +908,7 @@ FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
             uint32_t* pOld = mpBegin;
             if (pOld && pOld != mpInlineBuffer) {
                 uint32_t* pFree = pOld;
-                EASTL_allocator_deallocate(pFree);
+                operator delete[](pFree);
             }
             (void)oldCapacity;
             mpBegin = pNew;

@@ -2,6 +2,7 @@
 // Object file: SPGonzago/Interaction.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cInteraction.h"
 #include "SP/cInteractionAgent.h"
@@ -204,7 +205,6 @@ SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector*
 extern BlockAllocator* g_pAllocator_16c8b44;
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete_array(void* pBlock);                                                          // 0x00f47380
 bool  __cdecl FUN_00abece0(void* pVector, void* ppObject);       // 0x00abece0 slot vector contains
 struct AgentFilterRange_s00ab_f0b0;
 const uint32_t kFreeSentinel   = 0x3fffffff;
@@ -885,10 +885,10 @@ cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
     EmptyTag tag;
     (mAgents.*((DestroyAgentTagFn)&tSlotVector<cInteractionAgent_s00ab_f0b0>::Destroy))(tag);
     if (mAgents.mpDir != 0)
-        operator_delete_array(mAgents.mpDir);
+        operator delete[](mAgents.mpDir);
     (mTargets.*((DestroyTargetTagFn)&tSlotVector<cInteractionTarget_s00ab_f0b0>::Destroy))(tag);
     if (mTargets.mpDir != 0)
-        operator_delete_array(mTargets.mpDir);
+        operator delete[](mTargets.mpDir);
 }
 
 // @ 0x00abf210

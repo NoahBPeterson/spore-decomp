@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_00710000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -24,11 +25,10 @@ using SP::cMDPrimitive;
 // ---- items of slice s00714f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-void  __cdecl ea_free(void* p);
 static inline void ea_del(void* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
-        ea_free(p);
+        operator delete[](p);
 }
 struct cMeshBuilder {
     void*    mVtbl;        // +0x000

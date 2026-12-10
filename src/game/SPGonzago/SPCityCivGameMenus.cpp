@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCityCivGameMenus.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include "SP/cGameNounManager.h"
@@ -68,7 +69,6 @@ struct WStr {
     void  assign(const void* begin, const void* end);           // 0x00423650
     WStr* copy(const WStr* src);                                // 0x00b7cfa0
 };
-void  operator_delete__(void* p);                               // 0x00f47380
 extern short gEmptyString16[];                                  // 0x01667bac
 struct WStrVec {
     WStr* mpBegin;
@@ -103,7 +103,7 @@ void __fastcall FUN_00b7d2e0(void* self, int /*edx unused*/, short* name, int a3
     }
     int d = ((int)local.mpCap - (int)local.mpBegin) & 0xfffffffe;
     if (d > 2 && local.mpBegin)
-        operator_delete__(local.mpBegin);
+        operator delete[](local.mpBegin);
 }
 
 // @ 0x00ce8160

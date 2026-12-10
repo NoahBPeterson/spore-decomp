@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00e20000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
 
@@ -244,7 +245,6 @@ struct Key64 { uint32 lo, hi; };
 Key64 __cdecl MakeKey(uint32 hi, uint32 lo);   // 0x00593980
 const uint32* __cdecl LookupKeyTriple(uint32 i);   // 0x00c9cec0
 void __cdecl SortEntries(Entry* b, Entry* e, uint32 n);   // 0x00e1fa90
-void __cdecl FreeNode(void* p);                    // 0xf47380 operator delete
 void __cdecl SetWindowImage(Window* w, void* img, int idx);  // 0x00807bb0
 struct Dispatcher {
     void Post(uint32 a, uint32 b, uint32 c, uint32 d, uint32 e);  // 0x00e30e20 (ret 0x14)
@@ -267,7 +267,7 @@ static inline void EraseNode(LNode* n) {
     LNode* x = n->next->prev;
     x->prev->next = x->next;
     x->next->prev = x->prev;
-    FreeNode(x);
+    operator delete[](x);
 }
 void TestWin::Refresh()
 {
@@ -435,7 +435,7 @@ void TestWin::Refresh()
     PLink* p = list.next;
     while (p != &list) {
         PLink* nx = p->next;
-        FreeNode(p);
+        operator delete[](p);
         p = nx;
     }
     group->Release();
@@ -475,7 +475,7 @@ struct WBlob {
     void  RangeInit(const void* src);  // 0x00579a90 eastl::wstring::range_initialize
     ~WBlob() {
         if ((int)((uint32)((char*)mpEnd - (char*)mpBegin) & 0xfffffffe) > 2 && mpBegin) {
-            FreeNode(mpBegin);
+            operator delete[](mpBegin);
         }
     }
 };
@@ -1003,7 +1003,6 @@ public:
 };
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void operator_delete__(void* pMemory);
 void* MessageServer();
 void* GetPropertyAsFloat();
 void* GetPropertyAsKeyArray();
@@ -1141,21 +1140,21 @@ void* PatchElem::Destroy(unsigned flags)
             --e;
             if ((int)((uint32)((char*)e->vec1End - (char*)e->vec1Begin) & 0xfffffffe) > 2 &&
                 e->vec1Begin)
-                FreeNode(e->vec1Begin);
+                operator delete[](e->vec1Begin);
             if ((int)((uint32)((char*)e->vec0End - (char*)e->vec0Begin) & 0xfffffffe) > 2 &&
                 e->vec0Begin)
-                FreeNode(e->vec0Begin);
+                operator delete[](e->vec0Begin);
         }
         if (flags & 1)
-            FreeNode(base);
+            operator delete[](base);
         return base;
     }
     if ((int)((uint32)((char*)vec1End - (char*)vec1Begin) & 0xfffffffe) > 2 && vec1Begin)
-        FreeNode(vec1Begin);
+        operator delete[](vec1Begin);
     if ((int)((uint32)((char*)vec0End - (char*)vec0Begin) & 0xfffffffe) > 2 && vec0Begin)
-        FreeNode(vec0Begin);
+        operator delete[](vec0Begin);
     if (flags & 1)
-        FreeNode(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1613,7 +1612,7 @@ void TransactionDeque_e2fd40::pop_front()
         if (*p != 0)
             (*p)->Release();
         if (mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         value_type** pNew = mpCurrentArrayPtr + 1;
         mpCurrentArrayPtr = pNew;
         mpBegin = *pNew;

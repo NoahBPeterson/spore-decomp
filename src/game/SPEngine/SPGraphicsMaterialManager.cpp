@@ -66,14 +66,10 @@ extern void __cdecl ActiveState_SetTexture(int slot, int tex);
 extern void __cdecl FUN_011f7850();
 extern void __cdecl FUN_011f6920();
 extern void* __cdecl AllocatorAllocate(unsigned int n, const char* name, int flags, int dflags, const char* file, int line);
-void* __cdecl EAlloc(size_t n, const char* name, int a, unsigned b, const char* file, int line);
 void* __cdecl EAlloc8(size_t n, unsigned a, int b, int c, const char* d, int e, int f, int g);
-void __cdecl EFree2(void* p);
 void __cdecl EFree(void* p) throw();
-void* __cdecl EastlNew(uint32_t n, const char* name, int flags, int dbg, const char* file, int line);
 void __cdecl EastlFree(void* p) throw();
 void __cdecl operator delete[](void*);
-void operator_delete(void*);
 void* __cdecl operator new(size_t n, const char* name, int a, int b, int c, int d);
 
 void* __cdecl PropertyManager(void);
@@ -445,7 +441,7 @@ struct VecFixed {
     void DoFree(AutoRef14Copy* p, uint32_t) { if (p && ((int32_t*)p)[-1] != 0) EastlFree(p); }
     uint32_t GetNewCapacity(uint32_t c) { return (c > 0) ? (c * 2) : 1; }
     AutoRef14Copy* DoAllocate(uint32_t n) {
-        return n ? (AutoRef14Copy*)EastlNew(n * sizeof(AutoRef14Copy), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
+        return n ? (AutoRef14Copy*)operator new[](n * sizeof(AutoRef14Copy), "Graphics", 0, 0, ALLOC_FILE, 0xd1) : 0;
     }
     void DoInsertValue(AutoRef14Copy* position, const AutoRef14Copy& value);
 };
@@ -990,7 +986,7 @@ int __fastcall ShaderState_Release(ShaderState* self)
     ShaderStateUnlockHook();
     if (n == 0) {
         ShaderState_Destroy(self);
-        operator_delete(self);
+        operator delete[](self);
     }
     return n;
 }
@@ -1308,14 +1304,14 @@ void RebuildResources2(int self)
             {
                 void** vt = *(void***)g_device;
                 ((void(__thiscall*)(void*, void*, void*))vt[0x16c / 4])(g_device, a, p - 0x40);
-                EFree2(a);
+                operator delete[](a);
             }
             void* b = *(void**)p;
             if (b != 0)
             {
                 void** vt = *(void***)g_device;
                 ((void(__thiscall*)(void*, void*, void*))vt[0x1a8 / 4])(g_device, b, p);
-                EFree2(b);
+                operator delete[](b);
             }
             p += 4;
         }
@@ -1336,7 +1332,7 @@ struct HashNodePtr {
 
 // @ 0x0070e6b0
 void** __stdcall MakeHashNode(void** src)
-{    void** p = (void**)EAlloc(0xc, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+{    void** p = (void**)operator new[](0xc, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
     new (p) HashNodePtr(src);
     p[2] = 0;
     return p;}
@@ -1785,7 +1781,7 @@ void __fastcall Vec16_Insert(Vec16* self, int, char* pos, unsigned n, void* valu
         unsigned grow = prev ? prev * 2 : 1;
         unsigned nw = prev + n;
         if (nw < grow) nw = grow;
-        char* nd = (nw == 0) ? 0 : (char*)EAlloc(nw << 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+        char* nd = (nw == 0) ? 0 : (char*)operator new[](nw << 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
         char* p = nd;
         p = (char*)MemCopyThunk(p, self->mpBegin, pos - self->mpBegin);
         CopyBackwardIntrusive(value, value, p);
@@ -1917,7 +1913,7 @@ void __fastcall VecARef_Insert(VecARef* self, int, void** pos, unsigned n, void*
         unsigned grow = prev ? prev * 2 : 1;
         unsigned nw = prev + n;
         if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)EAlloc(nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
         void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
         p = (void**)((char*)p + ((pos - self->mpBegin)));
         // construct n copies of *value
@@ -1961,7 +1957,7 @@ void __fastcall VecBRef_Insert(VecARef* self, int, void** pos, unsigned n, void*
         unsigned grow = prev ? prev * 2 : 1;
         unsigned nw = prev + n;
         if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)EAlloc(nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
         void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
         p = (void**)((char*)p + ((pos - self->mpBegin)));
         for (unsigned i = 0; i < n; i++)
@@ -2004,7 +2000,7 @@ void __fastcall VecAtom_Insert(VecARef* self, int, void** pos, unsigned n, void*
         unsigned grow = prev ? prev * 2 : 1;
         unsigned nw = prev + n;
         if (nw < grow) nw = grow;
-        void** nd = (nw == 0) ? 0 : (void**)EAlloc(nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+        void** nd = (nw == 0) ? 0 : (void**)operator new[](nw * 4, "Graphics", 0, 0, ALLOC_FILE, 0xd1);
         void** p = (void**)MemCopyThunk(nd, self->mpBegin, (char*)pos - (char*)self->mpBegin);
         p = (void**)((char*)p + ((pos - self->mpBegin)));
         for (unsigned i = 0; i < n; i++) { *p = *value; if (*p) ++*(volatile long*)((char*)*p + 8); ++p; }
@@ -2085,7 +2081,7 @@ void VecIns::DoInsertValues(void* position, uint32_t n, const void* value)
         if (nPrevSize == 0) nGrowSize = 1;
         uint32_t nNewSize = nPrevSize + n;
         if (nNewSize < nGrowSize) nNewSize = nGrowSize;
-        void* pNewData = nNewSize ? EastlNew(nNewSize * 4, "Graphics", 0, 0,
+        void* pNewData = nNewSize ? operator new[](nNewSize * 4, "Graphics", 0, 0,
                                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
                                   : 0;
         void* pNewEnd = (char*)MemMove(pNewData, mpBegin, (uint32_t)((char*)position - (char*)mpBegin)) + ((char*)position - (char*)mpBegin);

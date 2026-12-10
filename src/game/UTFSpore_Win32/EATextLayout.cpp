@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/EATextLayout.cpp -- EA::Text::Layout and FontSelection helpers.
 // Object file: UTFSpore_Win32/EATextLayout.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Text/AnalysisInfo.h"
 #include "EA/Text/Font.h"
@@ -15,7 +16,6 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/VAlignment.h"
 
-extern "C" void FreeRawBlock(void* p);      // 0x00f47380
 extern "C" double __cdecl iat_floor(double); // 0x011e0906
 extern "C" void* EA_Text_GetFontServer(int bSomething); // 0x00885a60
 
@@ -644,7 +644,7 @@ void FontSelection::DoNukeSubtree(Node* pNode)
 
         if ((pNode < mpPoolBegin) || (pNode >= mpPoolEnd))
         {
-            FreeRawBlock(pNode);
+            operator delete[](pNode);
         }
         else
         {

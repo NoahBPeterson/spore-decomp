@@ -6,6 +6,7 @@
 extern "C" char g_1455648[];
 extern "C" char g_1486c00[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
 #include "SP/cRotationRing.h"
@@ -42,8 +43,6 @@ using SP::cGonzagoTimer;
 struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
-void* __cdecl operator_new_sp(unsigned int size, const char* pName,
-                              int a, int b, int c, int d);               // 0x00f473a0
 void* __cdecl GonzagoModelWorld();                                       // 0x00b3d520
 struct cSim_s00b4_8110 { void Fn_00b48770(void* obj, bool b); };       // 0x00b48770
 cSim_s00b4_8110* FUN_00b3d310();                                         // 0x00b3d310
@@ -1207,7 +1206,7 @@ cSpatialObjectView::cSpatialObjectView()
 // @ 0x00e92b50
 cSpatialObjectView* cSpatialObjectView::MakeView_92b50(void* gamedata)
 {
-    cSpatialObjectView* v = (cSpatialObjectView*)operator_new_sp(
+    cSpatialObjectView* v = (cSpatialObjectView*)operator new[](
         0x34, "Simulator/cSpatialObjectView", 0, 0, 0, 0);
     if (v != 0) {
         v->mField08 = 0;

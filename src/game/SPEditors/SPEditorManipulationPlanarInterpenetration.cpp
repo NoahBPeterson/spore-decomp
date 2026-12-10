@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorManipulationPlanarInterpenetration.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cViewer.h"
@@ -66,7 +67,6 @@ class cSPEditorAnimatedEventInfo_s005b_4170 : public IObject_s005b_4170 {
                    float f);   // 0x0059d840
 };
 }  // namespace SP
-void* EAAllocate(unsigned n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 struct NoUnwind {};   // a placement tag without a matching operator delete: the constructor call adds no unwind state, as in retail
 inline void* operator new(size_t, void* p, NoUnwind) { return p; }
 namespace {
@@ -245,7 +245,7 @@ inline RefA** RemoveBlockFromPile(RefA** first, RefA** last, RefA* const& block)
 __forceinline void PlanarInter::PostEvent(uint32_t id)
 {
   using namespace PM;
-  void* mem = EAAllocate(sizeof(SP::cSPEditorAnimatedEventInfo_s005b_4170), "Editor", 0, 0, 0, 0);
+  void* mem = operator new[](sizeof(SP::cSPEditorAnimatedEventInfo_s005b_4170), "Editor", 0, 0, 0, 0);
   SP::cSPEditorAnimatedEventInfo_s005b_4170* msg = mem ? new (mem, NoUnwind()) SP::cSPEditorAnimatedEventInfo_s005b_4170() : 0;
   if (msg)
     msg->AddRef();

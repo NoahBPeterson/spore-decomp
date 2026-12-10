@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/Grid.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWinControls/WinGrid.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -311,8 +312,6 @@ struct VObj {
 struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
 RBNode* __cdecl RBTreeIncrement(RBNode*);   // 0x921580
 RBNode* __cdecl RBTreeDecrement(RBNode*);   // 0x9215c0
-void* __cdecl operator_new_ea(unsigned size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
-void  __cdecl operator_delete_ea(void* p);                                                               // 0xf47380
 struct RBTree {
     int alloc;
     RBNode anchor;      // right = rightmost, left = leftmost (begin), parent = root
@@ -391,12 +390,12 @@ static inline ListIter ListErase1(ListIter position)
     ListNode* n = position.mpNode->prev;
     n->prev->next = n->next;
     n->next->prev = n->prev;
-    operator_delete_ea(n);
+    operator delete[](n);
     return position;
 }
 static inline void DoInsertValue(ListNode* pos, const CellCoord& v)
 {
-    ListNode* n = (ListNode*)operator_new_ea(0x10, "EASTL", 0, 0,
+    ListNode* n = (ListNode*)operator new[](0x10, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     ::new (&n->value) CellCoord(v);
     n->next = pos;
@@ -636,7 +635,7 @@ static __forceinline void EraseCell(SparseMatrixCells_s0097_8df0* m, int col, in
     --outer->inner.size;
     RBTreeIncrement(&in->b);
     RBTreeErase(&in->b, &outer->inner.anchor);
-    operator_delete_ea(in);
+    operator delete[](in);
     --m->cellCount;
     if (outer->inner.size == 0) {
         --m->t.size;
@@ -646,10 +645,10 @@ static __forceinline void EraseCell(SparseMatrixCells_s0097_8df0* m, int col, in
         while (p) {
             outer->inner.DoNukeSubtree(p->right);
             RBNode* next = p->left;
-            operator_delete_ea(p);
+            operator delete[](p);
             p = next;
         }
-        operator_delete_ea(outer);
+        operator delete[](outer);
     }
 }
 namespace SP {
@@ -660,7 +659,7 @@ template <class T> struct SimpleVector     // eastl::vector<T, sp_vector_allocat
     T* mpCapacity;
     int mAllocator;
     SimpleVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SimpleVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_ea(mpBegin); }
+    ~SimpleVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     void DoInsertValue(T* position, const T& value);        // 0x4558a0 (unsigned) / 0xa80dd0 (pointers)
     void push_back(const T& value) {
         if (mpEnd < mpCapacity)
@@ -679,7 +678,7 @@ ListIter_s0097_8df0* __stdcall ListErase(ListIter_s0097_8df0* ret, ListIter_s009
 void __stdcall ListInsertRange(ListNode_s0097_8df0* pos, ListIter_s0097_8df0 first, ListIter_s0097_8df0 last, int tag);    // 0x973d60
 static __forceinline void ListPushBack(ListHead_s0097_8df0* h, const CellCoord_s0097_8df0& v)
 {
-    ListNode_s0097_8df0* n = (ListNode_s0097_8df0*)operator_new_ea(0x10, "EASTL", 0, 0,
+    ListNode_s0097_8df0* n = (ListNode_s0097_8df0*)operator new[](0x10, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     ::new (&n->value) CellCoord_s0097_8df0(v);
     n->next = (ListNode_s0097_8df0*)h;
@@ -707,7 +706,7 @@ static __forceinline void ListClear(ListHead_s0097_8df0* h)
     ListNode_s0097_8df0* n = h->next;
     while (n != (ListNode_s0097_8df0*)h) {
         ListNode_s0097_8df0* next = n->next;
-        operator_delete_ea(n);
+        operator delete[](n);
         n = next;
     }
 }
@@ -2431,11 +2430,9 @@ void operator delete(void* p);
 extern void* g_serTypeTable[];                                             // 0x154eea0
 void    __cdecl RBTreeInsert(RBNode*, RBNode*, RBNode*, int);              // 0x9216a0
 RBNode* __cdecl RBTreeDecrement(const RBNode*);                            // 0x9215c0
-void*   __cdecl EAlloc(unsigned, const char*, int, int, const char*, int);// 0xf473a0
-void    __cdecl EFree(void*);                                              // 0xf47380
 RBNode* __stdcall CreateNodeCopy40(const RBNode*, RBNode*);                // 0x972dd0
 struct ComparatorStr { int fn(const wchar_t* s); };   // 0x614950, ecx = CellData.pCellData
-#define EA_ALLOC(sz) EAlloc(sz, "EASTL", 0, 0, \
+#define EA_ALLOC(sz) operator new[](sz, "EASTL", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 struct V28 { int f[7]; };
 struct V40 { int f[16]; };
@@ -3245,7 +3242,6 @@ struct TreeHdr {
 }
 }
 extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl EaFree(void* p);                                   // 0x00f47380 (operator delete)
 namespace EA {
 namespace UTFWinControls {
 void RBTreeInsert(RBN* node, RBN* hint, RBN* anchor, int bSide);           // 0x009216a0
@@ -5488,7 +5484,7 @@ void EA::UTFWinControls::CellList::clear()
     while (pFirst != (EA::UTFWinControls::CellNode*)this) {
         EA::UTFWinControls::CellNode* pNode = pFirst;
         pFirst = pFirst->mpLeft;
-        EaFree(pNode);
+        operator delete[](pNode);
     }
     mpHead = (EA::UTFWinControls::CellNode*)this;
     mpTail = (EA::UTFWinControls::CellNode*)this;
@@ -5536,7 +5532,7 @@ EA::UTFWinControls::CellNode* EA::UTFWinControls::CellRbtree::AllocateNode(const
 // @ 0x00972e30
 RBNode* RBTree_s0097_3dd0::CreateNodeCopy(const RBNode* src, RBNode* parent)
 {
-    RBNode* n = (RBNode*)operator_new_ea(0x1c, "EASTL", 0, 0,
+    RBNode* n = (RBNode*)operator new[](0x1c, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     int* dst = &n->color + 1;                 // the value, right after the node header
     if (dst) {
@@ -5651,7 +5647,7 @@ void EA::UTFWinControls::WinGrid::ClearSelection()
         while (n != head) {
             RBNode* cur = n;
             n = n->right;
-            operator_delete_ea(cur);
+            operator delete[](cur);
         }
         VObj* win = (VObj*)(self - 0x208);
         head->right = head;
@@ -6368,7 +6364,7 @@ void EA::UTFWinControls::WinGrid::DoWindowRemoval(int nRow, int nCol, EA::UTFWin
         tree->size--;
         RBTreeIncrement(n);
         RBTreeErase(n, (RBNode*)((char*)tree + 4));
-        EFree(n);
+        operator delete[](n);
         ((VWin*)((char*)this + 4))->s0xe0(pWindow);
     }}
 
@@ -7044,7 +7040,7 @@ void MergeSortShell(int* first, int* last, void* alloc, SortPack ctx)
         *p = 0;
 
     MergeSortWork(first, last, buf, ctx);
-    EaFree(buf);
+    operator delete[](buf);
 }
 
 // @ 0x00976390
@@ -7075,10 +7071,10 @@ void CellsMatrix::DoNukeSubtree(EA::UTFWinControls::RBN* node)
         while (inner) {
             row->f(*(void**)inner);                        // 0x009a9600
             EA::UTFWinControls::RBN* suiv = inner->left;
-            EaFree(inner);
+            operator delete[](inner);
             inner = suiv;
         }
-        EaFree(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -7191,7 +7187,7 @@ void CellsMatrix::EraseRow(EA::UTFWinControls::RBN** out, EA::UTFWinControls::RB
     EA::UTFWinControls::RBTreeErase(node, &anchor);                            // 0x00921880
     RowNode* rn = (RowNode*)node;
     rn->row.f(rn->row.anchor.parent);                      // 0x009a9600
-    EaFree(node);
+    operator delete[](node);
     *out = next;
 }
 
@@ -7214,7 +7210,7 @@ bool CellsMatrix::RemoveCell(int col, int row, EA::UTFWinControls::CellData_s009
     --rnode->row.mnSize;
     EA::UTFWinControls::RBTreeIncrement(inner);
     EA::UTFWinControls::RBTreeErase(inner, &rnode->row.anchor);
-    EaFree(inner);
+    operator delete[](inner);
     --mnTotalCells;
     if (rnode->row.mnSize == 0)
         EraseRow(&rn, rn);
@@ -7247,10 +7243,10 @@ bool CellsMatrix::RemoveRow(int start, int count)
         while (inner) {
             rn->row.f(*(void**)inner);
             ColNode* suiv = (ColNode*)inner->base.left;
-            EaFree(inner);
+            operator delete[](inner);
             inner = suiv;
         }
-        EaFree(cand);
+        operator delete[](cand);
     }
     return true;
 }
@@ -7278,7 +7274,7 @@ bool CellsMatrix::RemoveCol(int start, int count)
             --rnode->row.mnSize;
             EA::UTFWinControls::RBTreeIncrement(cand);
             EA::UTFWinControls::RBTreeErase(cand, &rnode->row.anchor);
-            EaFree(cand);
+            operator delete[](cand);
             --mnTotalCells;
         }
         EA::UTFWinControls::RBN* next;
@@ -7290,10 +7286,10 @@ bool CellsMatrix::RemoveCol(int start, int count)
             while (inner) {
                 rnode->row.f(*(void**)inner);
                 ColNode* suiv = (ColNode*)inner->base.left;
-                EaFree(inner);
+                operator delete[](inner);
                 inner = suiv;
             }
-            EaFree(rn);
+            operator delete[](rn);
         } else {
             next = EA::UTFWinControls::RBTreeIncrement(rn);
         }
@@ -7337,7 +7333,7 @@ bool IWinGridIface::ClearCellFormat(int col, int row)
                 void* font = fmt->mpFont;
                 if (font)
                     bHadFont = true;
-                EaFree(font);
+                operator delete[](font);
                 cell->pad10 = 0;
                 if (cell->pad14 == 0) {
                     mCells.RemoveCell(col, row, 0);
@@ -7368,7 +7364,7 @@ bool WinGrid_s0097_5ea0::DisposeOfAllCellData()
                 p += 3;
             } while (--count);
         }
-        EaFree(list);
+        operator delete[](list);
     }
     mIface.mCells.DoNukeSubtree(mIface.mCells.anchor.parent);
     mIface.mCells.anchor.left = &mIface.mCells.anchor;
@@ -7481,7 +7477,7 @@ void WinGrid_s0097_6f90::Dtor(unsigned flags)
     *(void**)(B(this) + 0x20c) = (void*)0x1442bd0;
     RecalcAll(this);
     if (flags & 1)
-        EaFree(this);
+        operator delete[](this);
 }
 
 // @ 0x009777c0

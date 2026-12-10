@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPMissionExplore.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cPlanet.h"
@@ -92,7 +93,6 @@ struct Rec20fVec { Rec20f* mpBegin; Rec20f* mpEnd; };
 // ---- items of slice s00c4fe60 end
 
 // ---- items of slice s00c5b9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl operator_delete_array(void* p);                            // 0x00f47380
 struct SPVecU32 {
   u32* begin; u32* end; u32* cap;
   void DoInsertValue(u32* pos, const u32* val);      // 0x004558a0
@@ -367,10 +367,10 @@ void* __fastcall FUN_00c5bd00(cRaidPlunderEvent* self, void* dummy, u32 flags)
 {
   (void)dummy;
   if (self->f214 != 0 && ((u32*)self->f214)[-1] != 0)
-    operator_delete_array((void*)self->f214);
+    operator delete[]((void*)self->f214);
   self->Destroy();
   if ((flags & 1) != 0)
-    operator_delete_array(self);
+    operator delete[](self);
   return self;
 }
 

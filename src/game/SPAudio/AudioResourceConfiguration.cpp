@@ -1,6 +1,7 @@
 // src/game/SPAudio/AudioResourceConfiguration.cpp -- EA::Audio::ResourceConfiguration & FactoryConfiguration
 // Object file: SPAudio/AudioResourceConfiguration.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/IConfiguration.h"
 #include "EA/Audio/IPrimitive.h"
@@ -28,7 +29,6 @@
 typedef eastl::pair<unsigned int, EA::Variant> PropertyEntry;
 
 // Retail external functions and globals.
-void* __cdecl EAAllocate(uint32_t size, const char* tag, int a, int b, const char* file, uint32_t line); // 0x00f473a0
 void FreeAudioMem(void* p) throw();                                                                      // 0x00f47380
 void* __cdecl RBTreeIncrement(void* node);                                                               // 0x00921580
 void __cdecl RBTreeInsert(void* node, void* parent, void* head, int side);                               // 0x009216a0
@@ -530,7 +530,7 @@ void** ConfigurationPropertySet::DoInsertValue(void** out, ConfigurationProperty
 {
     int side = (!forceLeft && parent != &mAnchor &&
                 *key >= static_cast<ConfigurationPropertyNode*>(parent)->mValue) ? 1 : 0;
-    ConfigurationPropertyNode* node = new (EAAllocate(sizeof(ConfigurationPropertyNode),
+    ConfigurationPropertyNode* node = new (operator new[](sizeof(ConfigurationPropertyNode),
         "EASTL", 0, 0, kAllocatorFile, 0xd1)) ConfigurationPropertyNode;
     uint32_t* value = &node->mValue;
     if (value != 0)
@@ -622,7 +622,7 @@ bool EA::Audio::FactoryConfiguration::CreateResource(EA::ResourceMan::Record* re
 {
     ScopedMutexLock lock(&mMutex);
     ResourceConfigCtor* mem = static_cast<ResourceConfigCtor*>(
-        EAAllocate(sizeof(EA::Audio::ResourceConfiguration), "audio", 0, 0, 0, 0));
+        operator new[](sizeof(EA::Audio::ResourceConfiguration), "audio", 0, 0, 0, 0));
     ScopedResourceConfigRef obj(mem ? mem->Construct() : 0);
     if (obj.mpObject) {
         obj.mpObject->mKey = record->GetKey();
@@ -1317,7 +1317,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
             ok2 = false;
         }
         uint32_t totalBytes = v.mPointer.mElementCount * v.mPointer.mElementSize;
-        void* arr = EAAllocate(totalBytes, "Audio/EAVariant/kfCArray", 0, 0, 0, 0);
+        void* arr = operator new[](totalBytes, "Audio/EAVariant/kfCArray", 0, 0, 0, 0);
         uint32_t stride = v.mPointer.mElementSize;
         char* p = static_cast<char*>(arr);
         char* end = p + totalBytes;

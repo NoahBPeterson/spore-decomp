@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -14,7 +15,6 @@ struct VObj { void** vt; };
 typedef void* (__thiscall *FnVp0)(void*);
 typedef int   (__thiscall *FnVp0i)(void*);
 typedef char  (__thiscall *FnVp0c)(void*);
-void  __cdecl operator_delete_array(void* p);   // 0x00f47380
 struct CFileCountHolder {
     int __thiscall GetFileCount();   // 0x008e7f80
 };
@@ -208,7 +208,7 @@ void* __thiscall cColonySimulator::scalarDeletingDtor(char flags)
     mTimer.dtor();
     mpVtbl = &g_vtbl_cContentValidation;
     if ((flags & 1) != 0)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 

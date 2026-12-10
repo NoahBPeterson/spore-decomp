@@ -1,6 +1,7 @@
 // src/game/SPBake/SPSkinPaintParticleDescription.cpp -- cSPSkinPaintParticleDescription, ArgScript commands, and serialization.
 // Object file: SPBake/SPSkinPaintParticleDescription.obj. Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPVector3.h"
 #include "cSPSkinPaintParticleDescription.h"
@@ -51,8 +52,6 @@ inline void* operator new(size_t n, const char* name, int f, unsigned d, const c
     return operator new[](n, name, f, d, file, line);
 }
 inline void* operator new(size_t, void* p) { return p; }
-void __cdecl EASTL_allocator_deallocate(void* p);                           // 0x00f47380
-void* EASTL_allocator_allocate(size_t, const char*, int, unsigned, const char*, int); // 0x00f473a0
 void* EASTL_Allocate(Allocator* alloc, uint32_t n, uint32_t align, uint32_t offset); // 0x0042dee0
 
 inline float Sqrt(float x) { volatile float r = static_cast<float>(sqrt(x)); return r; }
@@ -189,7 +188,7 @@ struct StringStorage : public eastl::basic_string<char, eastl::allocator> {
     static __forceinline void Deallocate(char* p, size_t) {
         if (p) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
     ~StringStorage() {
@@ -668,13 +667,13 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args
 // 0x00539ed0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00539ed0/s00539ed0.cpp
 void SWARM_SPSkinPaintParticleAddCommands(EA::ArgScript::cIBlockCommand* blockReg, ArgScriptParserRetail* parserReg)
 {
-    void* mem = EASTL_allocator_allocate(0x54, "ArgScript/SPSkinPaintParticleEffectBlock", 0, 0, 0, 0);
+    void* mem = operator new[](0x54, "ArgScript/SPSkinPaintParticleEffectBlock", 0, 0, 0, 0);
     cSPSkinPaintParticleEffectBlockCommand* block =
         mem ? new (mem) cSPSkinPaintParticleEffectBlockCommand() : 0;
     parserReg->AddBlock(kParticleKeyword, block);
 
     PaintCommandObject* addCmd = static_cast<PaintCommandObject*>(
-        EASTL_allocator_allocate(0x10, "ArgScript/SPSkinPaintParticleEffect", 0, 0, 0, 0));
+        operator new[](0x10, "ArgScript/SPSkinPaintParticleEffect", 0, 0, 0, 0));
     if (addCmd) {
         InitCommandBase(addCmd);
         addCmd->mpVtbl = &g_vtbl_PaintCommandInit;
@@ -1018,7 +1017,7 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
 {
     for (int i = 0; i < 0x13; ++i) {
         PaintCommandObject* mem = static_cast<PaintCommandObject*>(
-            EASTL_allocator_allocate(0x14, "ArgScript/PaintVariable", 0, 0, 0, 0));
+            operator new[](0x14, "ArgScript/PaintVariable", 0, 0, 0, 0));
         PaintCommandObject* cmd = mem ? ConstructPaintCompat(mem) : 0;
         if (cmd) {
             cmd->mpVtbl = &g_vtbl_PaintVariableCommand;
@@ -1027,7 +1026,7 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
         RegisterPaintVar(cmds, kInheritNames[i], cmd);
     }
     PaintCommandObject* mod = static_cast<PaintCommandObject*>(
-        EASTL_allocator_allocate(0x34, "ArgScript/PaintVarModifier", 0, 0, 0, 0));
+        operator new[](0x34, "ArgScript/PaintVarModifier", 0, 0, 0, 0));
     if (mod) {
         new (mod) EA::ArgScript::PaintVarModifier();
         mod->mpVtbl = &g_vtbl_PaintVarModifierCommand;
@@ -1039,7 +1038,7 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
     };
     for (int i = 0; i < 4; ++i) {
         PaintCommandObject* mem = static_cast<PaintCommandObject*>(
-            EASTL_allocator_allocate(0x14, "ArgScript/PaintVariable", 0, 0, 0, 0));
+            operator new[](0x14, "ArgScript/PaintVariable", 0, 0, 0, 0));
         PaintCommandObject* cmd = mem ? ConstructPaintCompat(mem) : 0;
         if (cmd) {
             cmd->mpVtbl = &g_vtbl_PaintVariableCommand;
@@ -1048,14 +1047,14 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
         RegisterPaintVar(cmds, extras[i].name, cmd);
     }
     PaintCommandObject* cmpNormal = static_cast<PaintCommandObject*>(
-        EASTL_allocator_allocate(0x10, "ArgScript/PaintCompat", 0, 0, 0, 0));
+        operator new[](0x10, "ArgScript/PaintCompat", 0, 0, 0, 0));
     if (cmpNormal) {
         ConstructPaintCompat(cmpNormal);
         cmpNormal->mpVtbl = &g_vtbl_CompareNormalCommand;
     }
     RegisterPaintVar(cmds, "compareNormal", cmpNormal);
     PaintCommandObject* cmpPos = static_cast<PaintCommandObject*>(
-        EASTL_allocator_allocate(0x10, "ArgScript/PaintCompat", 0, 0, 0, 0));
+        operator new[](0x10, "ArgScript/PaintCompat", 0, 0, 0, 0));
     if (cmpPos) {
         ConstructPaintCompat(cmpPos);
         cmpPos->mpVtbl = &g_vtbl_ComparePositionCommand;
@@ -1116,7 +1115,7 @@ void PaintEntryVector::insert(PaintEvalEntry* position, uint32_t n, const PaintE
         if (mpBegin) {
             uint32_t* header = static_cast<uint32_t*>(static_cast<void*>(mpBegin)) - 1;
             if (*header != 0)
-                EASTL_allocator_deallocate(mpBegin);
+                operator delete[](mpBegin);
         }
         mpBegin = newBegin;
         mpEnd = next;

@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPSaveAreas.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <new>
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
@@ -21,7 +22,6 @@ extern void  FUN_006acfe0(void*, void*);        // 0x006acfe0
 extern uint32_t FUN_006b4b60(void*, void*, int, int);  // 0x006b4b60
 
 // ---- items of slice s006b18c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void EAFree(void* p);                    // 0x00f47380
 extern "C" void* ZoneObject_new(int size, const char* area, int a, int b, int c, int d);  // 0x00926020
 struct SaveAreaMap {
   uint32_t  f0;       // +0x00
@@ -122,7 +122,7 @@ struct RefPairCopy {
 };
 struct EaHeader { uint32_t mRefCount; };            // 4 bytes in front of every EA allocation
 static inline void FreeOwned(void* p) {
-  if (p != 0 && ((EaHeader*)p)[-1].mRefCount != 0) EAFree(p);
+  if (p != 0 && ((EaHeader*)p)[-1].mRefCount != 0) operator delete[](p);
 }
 struct Variant {
   void*    mpData;      // +0x00 array payload
@@ -270,7 +270,6 @@ virtual void s6c();
 extern SaveAreaMap g_saveAreas;
 
 // ---- items of slice s006b27f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void EFree5(void*);                 // 0x00f47380
 extern const wchar_t* GetDirFromID(uint32_t id);                 // 0x006886b0
 extern void EnsureDirectoryExists(const wchar_t* dir);           // 0x00932ae0
 extern void ReadExtensionMappingsFromPropFile(uint32_t group, void* db);   // 0x006b2110
@@ -768,7 +767,7 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
         pFiles->ref.AddRef();
         pFiles->ref.Release();
         if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
-          EAFree(path.mpBegin);
+          operator delete[](path.mpBegin);
         }
         return true;
       }
@@ -780,7 +779,7 @@ bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** 
     pFiles->ref.Release();
   }
   if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
-    EAFree(path.mpBegin);
+    operator delete[](path.mpBegin);
   }
   return false;
 }
@@ -848,7 +847,7 @@ void SaveMap5::Nuke(RBNode5* n)
     Nuke(n->left);
     RBNode5* right = n->right;
     ((RefPairView5*)&n->val)->~RefPairView5();
-    EFree5(n);
+    operator delete[](n);
     n = right;
   }
 }

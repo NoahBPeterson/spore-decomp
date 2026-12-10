@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPPlayModePhotoBrowser.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPPlayModePhotoBrowser.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
@@ -157,7 +158,6 @@ struct LocaleMsg : LocaleMsgBase { // native vtable 0x013fe50c
 // ---- items of slice s0062f6e0 end
 
 // ---- items of slice s00630750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
 extern "C" void  __cdecl FUN_00f47380(void*);   // 0x00f47380 operator delete[]
 extern void* gVt13fe518;    // 0x13fe518
 extern void* gVt13fe528;    // 0x13fe528
@@ -249,7 +249,6 @@ typedef void (__thiscall *TF0)(void*);
 extern wchar_t sEmptyWStr[];   // 0x01667bac, the shared empty string
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement)
 extern "C" void* memcpy(void*, const void*, size_t);   // 0x011e0744
-void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct wstring16_s0063_2780 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -261,7 +260,7 @@ struct wstring16_s0063_2780 {
     wstring16_s0063_2780(NoInit) {}
     ~wstring16_s0063_2780() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 void WStr_Format(wstring16_s0063_2780* out, const wchar_t* fmt, ...);   // 0x0041e050
@@ -917,7 +916,7 @@ void __fastcall FUN_006307a0(void* self, int, unsigned* val, int* pos, int* out,
     b = 1;
   else
     b = 0;
-  char* node = (char*)EA_Allocate(0x24, "Editor", 0, 0,
+  char* node = (char*)operator new[](0x24, "Editor", 0, 0,
                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   if (node + 0x10 != 0) {
     *(unsigned*)(node + 0x10) = val[0];
@@ -1048,7 +1047,7 @@ void __fastcall FUN_00630b30(void* self, int, int* pos, int* val)
   if (cap == 0) cap = 1; else cap *= 2;
   int* dst;
   if (cap == 0) dst = 0;
-  else dst = (int*)EA_Allocate(cap * 4, "Editor", 0, 0,
+  else dst = (int*)operator new[](cap * 4, "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   unsigned n1 = (unsigned)((char*)pos - (char*)v[0]);
   memcpy(dst, (void*)v[0], n1);
@@ -1372,7 +1371,7 @@ static __forceinline void CloneWStr(WStrI* dst, const WStrI* src)   // a by-valu
     unsigned n = (unsigned)(src->end - src->begin);
     ++n;
     if (n > 1) {
-        short* p = (short*)EA_Allocate(n * 2, kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
+        short* p = (short*)operator new[](n * 2, kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
         unsigned bytes = (unsigned)(src->end - src->begin) * 2;
         memcpy(p, src->begin, bytes);
         short* e = (short*)((char*)p + bytes);
@@ -2218,7 +2217,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
     resources->GetPathForKey(&key, &path);
     wstring16_s0063_2780 full((wstring16_s0063_2780::NoInit()));
     OperatorPlus(&full, area->GetPath(), &path);
-    FileStream* mem = (FileStream*)EA_Allocate(0x22c, kEditorAllocName, 0, 0, 0, 0);
+    FileStream* mem = (FileStream*)operator new[](0x22c, kEditorAllocName, 0, 0, 0, 0);
     IFileStream* fs = 0;
     if (mem) {
         fs = (IFileStream*)new (mem) EA::IO::FileStream((const char*)0);
@@ -2230,7 +2229,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
         CapturePixels(fs, index, guid);
     IMessageServer* server = MessageServer();
     if (server && info->target) {
-        PhotoSavedMsg* msg = (PhotoSavedMsg*)EA_Allocate(0x38, kEditorAllocName, 0, 0, 0, 0);
+        PhotoSavedMsg* msg = (PhotoSavedMsg*)operator new[](0x38, kEditorAllocName, 0, 0, 0, 0);
         if (msg) {
             msg->f28 = 0;
             msg->vptr = &vtbl_013eb90c;
@@ -2301,7 +2300,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
         if (count >= 0x63)
             return;
         cPlayModePhoto_s0063_2780* p;
-        void* mem = EA_Allocate(0x3c, "Editor", 0, 0, 0, 0);
+        void* mem = operator new[](0x3c, "Editor", 0, 0, 0, 0);
         if (mem)
             p = new (mem) cPlayModePhoto_s0063_2780();
         else
@@ -2376,7 +2375,7 @@ void SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync(EA::ResourceMan::Key& key, 
         WStr_Format(&file, L"CRE_%s-%08x_sml.jpg", dir.mpBegin, guid);
         GetSaveArea(0x11ac196)->WriteFile(file.mpBegin, k);
     }
-    ThumbnailLoadJob* job = (ThumbnailLoadJob*)EA_Allocate(0x30, kEditorAllocName, 0, 0, 0, 0);
+    ThumbnailLoadJob* job = (ThumbnailLoadJob*)operator new[](0x30, kEditorAllocName, 0, 0, 0, 0);
     if (job) {
         job->vptr = &vtbl_013f1ab0;
         job->vptr2 = &vtbl_013ef094;

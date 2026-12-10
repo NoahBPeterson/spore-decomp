@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAStar.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Stopwatch.h"
 #include "EA/Variant.h"
@@ -39,10 +40,8 @@ static inline uint64_t GetStopwatchCycleInline()
 extern void* gpEmptyBucketArray[2];   // 0x0154DF28
 extern wchar_t gEmptyString16[];       // 0x01667BAC  eastl::gEmptyString16
 extern char    g_bWriteTypeAttribute;  // 0x015D8B51
-void EAFree(void* p);                                                            // 0x00F47380
-void* EAAllocate(unsigned int n, const char* name, int a, int b, const char* file, int line); // 0x00F473A0
-static const char g_editorAllocName_13eb430[] = "Editor";      // ?kEditorAllocName@@3QBDB
-static const char g_eastlAllocatorFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // ".../EASTL/allocator.h"
+extern "C" const char g_editorAllocName_13eb430[];      // ?kEditorAllocName@@3QBDB
+extern "C" const char g_eastlAllocatorFile_13ebb38[];   // ".../EASTL/allocator.h"
 struct HashInsertResult {
     void* mpNode;     // +0x00
     void* mpBucket;   // +0x04
@@ -99,7 +98,7 @@ struct UIntHashTable {
     {
         clear();
         if (mnBucketCount > 1)
-            EAFree(mpBucketArray);
+            operator delete[](mpBucketArray);
     }
 };
 struct IPropStream {
@@ -155,7 +154,7 @@ struct TWString {
     void Release()
     {
         if ((unsigned)((char*)mpCap - (char*)mpBegin) > 2 && mpBegin != 0)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 TWString* __cdecl ConvertToString16W(TWString* pOut, const char* pSrc, int nLen);          // 0x0093C5A0
@@ -198,7 +197,7 @@ HashInsertResult* UIntHashTable::DoInsertValue(HashInsertResult* pResult, const 
     RehashResult rehashResult;
     ((PrimeRehashPolicy*)(void*)((char*)this + 0x10))->GetNextBucketCount(&rehashResult, nBucketCount, mnElementCount, 1);
 
-    uint32_t* pNew = (uint32_t*)EAAllocate(8, g_editorAllocName_13eb430, 0, 0, g_eastlAllocatorFile_13ebb38, 0xd1);
+    uint32_t* pNew = (uint32_t*)operator new[](8, g_editorAllocName_13eb430, 0, 0, g_eastlAllocatorFile_13ebb38, 0xd1);
     if (pNew != 0)
         pNew[0] = *pKey;     // read again after the call
     pNew[1] = 0;
@@ -291,7 +290,7 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     unsigned nNewSize = (nSize != 0) ? nSize * 2 : 1;
     Elem16*  pNewBegin = 0;
     if (nNewSize != 0)
-        pNewBegin = (Elem16*)EAAllocate(nNewSize * 0x10, g_editorAllocName_13eb430, 0, 0,
+        pNewBegin = (Elem16*)operator new[](nNewSize * 0x10, g_editorAllocName_13eb430, 0, 0,
                                         g_eastlAllocatorFile_13ebb38, 0xd1);
 
     Elem16* pMid = UninitialisedCopy16(mpBegin, pPos, pNewBegin);
@@ -300,7 +299,7 @@ void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
     Elem16* pNewEnd = UninitialisedCopy16(pPos, mpEnd, pMid + 1);
 
     if (mpBegin != 0)
-        EAFree(mpBegin);
+        operator delete[](mpBegin);
     mpEnd   = pNewEnd;
     mpCap   = pNewBegin + nNewSize;
     mpBegin = pNewBegin;

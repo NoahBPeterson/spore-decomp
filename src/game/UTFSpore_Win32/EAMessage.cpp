@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/EAMessage.cpp
 // Object file: UTFSpore_Win32/EAMessage.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -23,8 +24,6 @@ typedef eastl::deque<Message, eastl::allocator, 8> MessageDequeBase;
 typedef eastl::DequeIterator<Message, Message*, Message&, 8> MessageDequeIterBase;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* EASTLAlloc(int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-extern void  FreeMemory(void* p);                                                             // 0x00f47380
 extern void* CopyHandlerInfoRange(void* first, void* last, void* dst);                        // 0x00951bb0
 extern void  MoveHandlerInfoBackward(void* dst, void* first, void* last);                     // 0x00c50ad0
 extern void* CopyPtrArray(void* dst, void* first, void* last);                                // 0x011e0744
@@ -404,7 +403,7 @@ void DequeCopyBackward(MessageDequeIter* out, MessageDequeIter first, MessageDeq
 // @ 0x00883d30
 void __stdcall HandlerList_Init(HandlerListNode* list, const HandlerInfo* info)
 {
-    HandlerListNode* node = static_cast<HandlerListNode*>(EASTLAlloc(sizeof(HandlerListNode), "EASTL", 0, 0, kAllocFile, 0xd1));
+    HandlerListNode* node = static_cast<HandlerListNode*>(operator new[](sizeof(HandlerListNode), "EASTL", 0, 0, kAllocFile, 0xd1));
     if (&node->mValue != 0)
         CopyHandlerInfo(node->mValue, *info);
     node->mpNext = list;
@@ -441,13 +440,13 @@ void MessageDeque::grow(unsigned int n, int side)
     } else {
         unsigned int maxv = cap > n ? cap : n;
         unsigned int newCap = maxv + cap + 2;
-        Message** arr = static_cast<Message**>(EASTLAlloc((int)(newCap * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
+        Message** arr = static_cast<Message**>(operator new[]((int)(newCap * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
         int extra = (side == 0) ? (int)n : 0;
         dest = arr + (int)(first - this->mpPtrArray) + extra;
         if (this->mpPtrArray != 0)
             CopyPtrArray(dest, first, last);
         if (this->mpPtrArray != 0)
-            FreeMemory(this->mpPtrArray);
+            operator delete[](this->mpPtrArray);
         this->mpPtrArray = arr;
         this->mnPtrArraySize = newCap;
     }
@@ -471,11 +470,11 @@ void MessageDeque::init(int n)
     const unsigned int* pcap = (c > eight) ? &c : &eight;
     this->mnPtrArraySize = *pcap;
 
-    this->mpPtrArray = static_cast<Message**>(EASTLAlloc((int)(this->mnPtrArraySize * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
+    this->mpPtrArray = static_cast<Message**>(operator new[]((int)(this->mnPtrArraySize * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
     Message** p = this->mpPtrArray + ((this->mnPtrArraySize - k) >> 1);
     Message** pe = p + k;
     for (Message** q = p; q < pe; ++q)
-        *q = static_cast<Message*>(EASTLAlloc(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
+        *q = static_cast<Message*>(operator new[](0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
 
     this->mItBegin.mpCurrentArrayPtr = p;
     this->mItBegin.mpBegin = *p;
@@ -523,7 +522,7 @@ unsigned int EA::Messaging::Server::ProcessQueue(unsigned int threshold, unsigne
 // @ 0x00884260
 HandlerListIter MessageDeque::insertNode(HandlerListIter position, const HandlerInfo& info)
 {
-    HandlerListNode* node = static_cast<HandlerListNode*>(EASTLAlloc(sizeof(HandlerListNode), "EASTL", 0, 0, kAllocFile, 0xd1));
+    HandlerListNode* node = static_cast<HandlerListNode*>(operator new[](sizeof(HandlerListNode), "EASTL", 0, 0, kAllocFile, 0xd1));
     if (&node->mValue != 0)
         CopyHandlerInfo(node->mValue, info);
     node->mpNext = position.mpNode;
@@ -540,7 +539,7 @@ void MessageDeque::pushFrontAux(const Message* value)
     CopyMessage(v, *value);
     if (this->mItBegin.mpCurrentArrayPtr == this->mpPtrArray)
         this->grow(1, 0);
-    Message* node = static_cast<Message*>(EASTLAlloc(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
+    Message* node = static_cast<Message*>(operator new[](0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
     this->mItBegin.mpCurrentArrayPtr[-1] = node;
     static_cast<MessageDequeIter&>(this->mItBegin).SetSubarray(this->mItBegin.mpCurrentArrayPtr - 1);
     this->mItBegin.mpCurrent = this->mItBegin.mpEnd - 1;
@@ -562,7 +561,7 @@ void MessageDeque::pushBackAux(const Message* value)
     CopyMessage(v, *value);
     if ((int)(this->mItEnd.mpCurrentArrayPtr - this->mpPtrArray) + 1 >= (int)this->mnPtrArraySize)
         this->grow(1, 1);
-    Message* node = static_cast<Message*>(EASTLAlloc(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
+    Message* node = static_cast<Message*>(operator new[](0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
     this->mItEnd.mpCurrentArrayPtr[1] = node;
     Message* cur = this->mItEnd.mpCurrent;
     if (cur != 0)
@@ -591,7 +590,7 @@ bool EA::Messaging::MessageQueue::GetNextMessage(Message& out)
             return true;
         }
         if (this->mQueue.mItBegin.mpBegin != 0)
-            FreeMemory(this->mQueue.mItBegin.mpBegin);
+            operator delete[](this->mQueue.mItBegin.mpBegin);
         Message** a = this->mQueue.mItBegin.mpCurrentArrayPtr + 1;
         this->mQueue.mItBegin.mpCurrentArrayPtr = a;
         Message* nb = a[0];
@@ -633,16 +632,16 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                     eastl::ListNodeBase* dead = p->mpPrev;
                     dead->mpPrev->mpNext = dead->mpNext;
                     dead->mpNext->mpPrev = dead->mpPrev;
-                    FreeMemory(dead);
+                    operator delete[](dead);
                     if (head->mpNext == head) {
                         _ReadWriteBarrier();
                         eastl::ListNodeBase* q = head->mpNext;
                         while (q != head) {
                             eastl::ListNodeBase* cur = q;
                             q = q->mpNext;
-                            FreeMemory(cur);
+                            operator delete[](cur);
                         }
-                        FreeMemory(list);
+                        operator delete[](list);
                         tbl->eraseKey(&id);
                     }
                 }
@@ -810,7 +809,7 @@ bool EA::Messaging::Server::Shutdown()
                 info.mpHandlerFunctionContext = p->mValue.mpHandlerFunctionContext;
                 p->mpPrev->mpNext = p->mpNext;
                 p->mpNext->mpPrev = p->mpPrev;
-                FreeMemory(p);
+                operator delete[](p);
                 if (this->mbRefCountEnabled && (char)info.mbRefCounted) {
                     if (info.mpHandler != 0)
                         static_cast<EA::Messaging::IHandlerRC*>(info.mpHandler)->Release();
@@ -824,9 +823,9 @@ bool EA::Messaging::Server::Shutdown()
             while (q != head) {
                 eastl::ListNodeBase* cur = q;
                 q = q->mpNext;
-                FreeMemory(cur);
+                operator delete[](cur);
             }
-            FreeMemory(head);
+            operator delete[](head);
         }
     }
 
@@ -878,7 +877,7 @@ void EA::Messaging::Server::AddHandlerInternal(HandlerInfo& info, unsigned int k
         node = it.mpNode;
     }
     if (node == ht->end().mpNode) {
-        HandlerInfoList* mem = static_cast<HandlerInfoList*>(EASTLAlloc(sizeof(HandlerInfoList), "Messaging/HIList", 0, 0, 0, 0));
+        HandlerInfoList* mem = static_cast<HandlerInfoList*>(operator new[](sizeof(HandlerInfoList), "Messaging/HIList", 0, 0, 0, 0));
         HandlerInfoList* list;
         if (mem != 0) {
             mem->mNode.mpNext = &mem->mNode;
@@ -927,14 +926,14 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
     int count = (n == 0) ? 1 : (int)(n * 2);
     HandlerInfo* fresh = 0;
     if (count != 0)
-        fresh = static_cast<HandlerInfo*>(EASTLAlloc(count * sizeof(HandlerInfo), "EASTL", 0, 0, kAllocFile, 0xd1));
+        fresh = static_cast<HandlerInfo*>(operator new[](count * sizeof(HandlerInfo), "EASTL", 0, 0, kAllocFile, 0xd1));
 
     HandlerInfo* mid = static_cast<HandlerInfo*>(CopyHandlerInfoRange(this->mpBegin, pos, fresh));
     if (mid != 0)
         *mid = *val;
     HandlerInfo* nend = static_cast<HandlerInfo*>(CopyHandlerInfoRange(pos, this->mpEnd, mid + 1));
     if (this->mpBegin != 0 && this->mpBegin != this->mpStackBase)
-        FreeMemory(this->mpBegin);
+        operator delete[](this->mpBegin);
     this->mpBegin = fresh;
     this->mpEnd = nend;
     this->mpCapacity = fresh + count;
@@ -950,7 +949,7 @@ void ServerDtorHelper::dtor_impl()
     ht->allocateBuckets(ht->mpBucketArray, ht->mnBucketCount);
     ht->mnElementCount = 0;
     if (ht->mnBucketCount > 1)
-        FreeMemory(ht->mpBucketArray);
+        operator delete[](ht->mpBucketArray);
     this->mQueueMutex.~Mutex();
     static_cast<MessageDeque&>(this->mQueue.mQueue).destroy();
 }
@@ -1096,7 +1095,7 @@ void EA::Messaging::Server::MessageSend(unsigned int id, void* arg, EA::Messagin
         }
     }
     if (handlers.mpBegin != 0 && handlers.mpBegin != array)
-        FreeMemory(handlers.mpBegin);
+        operator delete[](handlers.mpBegin);
 }
 
 // @ 0x00885610
@@ -1257,7 +1256,7 @@ int* HashTableEraser::eraseNode(int* out, HashNodeBase* self, HashNodeBase* root
         }
         r->mpNext = e->mpNext;
     }
-    FreeMemory(self);
+    operator delete[](self);
     this->mnElementCount = this->mnElementCount - 1;
     return out;
 }

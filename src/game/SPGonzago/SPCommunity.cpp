@@ -7,6 +7,7 @@ extern "C" char g_1469ca8[];  // 0x01469ca8  (s00c011c0's constructor installs g
 char gEmptyBubbleVarList[0xf0];
 char gLanePayloadVarList[0xb8];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cLaneInfo.h"
 #include "cSPVector3.h"
@@ -195,9 +196,6 @@ virtual void s6();
     virtual IStreamHolder* Open();                             // slot 8 (+0x20)
 };
 void ReadInt32(void* stream, uint32_t* value, int count, int flags);  // 0x0093a780
-void FreeAllocBlock(void* block);                                     // 0x00f47380
-void* EAAllocate(unsigned int size, const char* name, int a, int b,
-                 const char* file, int line);                         // 0x00f473a0
 struct cVarListSerializer_s00c0_15e0 {
     uint8_t mStorage[0xa14];
     void Construct(void* record, uint32_t key, uint32_t type);  // 0x00692f90
@@ -1016,7 +1014,7 @@ void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
         unsigned int newCount = count > 0 ? count * 2 : 1;
         LaneRec* newBegin;
         if (newCount != 0)
-            newBegin = (LaneRec*)EAAllocate(newCount * 0x20, "LaneRec", 0, 0,
+            newBegin = (LaneRec*)operator new[](newCount * 0x20, "LaneRec", 0, 0,
                                             "SPCommunity.cpp", 209);
         else
             newBegin = 0;
@@ -1034,7 +1032,7 @@ void LaneRecVec::DoInsertPoint(LaneRec* pos, const LaneRec* value)
         }
         LaneRec* newEnd = CopyLaneRange(pos, end(), mid + 1);
         if (mpBegin != 0 && ((uint32_t*)mpBegin)[-1] != 0)
-            FreeAllocBlock(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newBegin;
         mpCap = newBegin + newCount;
         mpEnd = newEnd;
@@ -1338,7 +1336,7 @@ void cCommunity::UpdateLanes()
     }
 
     if (points.mpBegin != 0)
-        FreeAllocBlock(points.mpBegin);
+        operator delete[](points.mpBegin);
 }
 
 // @ 0x00c024f0
@@ -1376,7 +1374,7 @@ void FUN_00c024f0(ISerializableObject* object, LaneRecVec* vec)
             vec->DoInsertNode(vec->mpEnd, &value);
         }
         if (value.mpData != 0 && ((AllocBlockHeader*)value.mpData)[-1].mRefCount != 0)
-            FreeAllocBlock(value.mpData);
+            operator delete[](value.mpData);
     }
     object->Close();
 }

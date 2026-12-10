@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCommunityEditor.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Random/RandomLinearCongruential.h"
@@ -1203,7 +1204,6 @@ class cEditorBehaviorMessage3 : public cMessageHeader, public cBehaviorMessage_s
 // ---- items of slice s00d0c010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kEastlAllocatorHeader[];
 #pragma warning(disable : 4100)
-void* operator_new(size_t nSize, const char* pName, int a, int b, const void* pFile, int nLine);
 inline void* operator new(size_t, void* pWhere) { return pWhere; }
 namespace SP {
 class IRefCounted_s00d0_c010 {
@@ -1384,7 +1384,6 @@ struct CE {
 // ---- items of slice s00d0d0e0 end
 
 // ---- items of slice s00d0e170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p);      // 0x00f47380
 extern const uint32_t kCommunityEditorMessageIDs[26];     // 0x01479158
 extern bool g_bCommunityEditorFirstActivate;              // 0x0158236c
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
@@ -1400,7 +1399,7 @@ template <class T> struct sp_vector_s00d0_e170 {                     // vector<T
     sp_vector_s00d0_e170() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~sp_vector_s00d0_e170() {                                        // sp_vector_allocator::deallocate
         if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     T& operator[](int i) { return mpBegin[i]; }
@@ -3572,7 +3571,6 @@ int __fastcall   FUN_00bd7f60(void* p);                       // 0x00BD7F60
 // ---- items of slice s00d0def0 end
 
 // ---- items of slice s00d0fcc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl operator_delete_array(void* p);   // 0x00f47380 (operator delete[])
 struct WStr {
   wchar_t* mb;
   wchar_t* me;
@@ -3582,7 +3580,7 @@ struct WStr {
   WStr(const wchar_t* p) { mb = 0; me = 0; mc = 0; RangeInit(p); }
   ~WStr() {
     if ((((char*)mc - (char*)mb) & ~1) > 2) {
-      if (mb) operator_delete_array(mb);
+      if (mb) operator delete[](mb);
     }
   }
 };
@@ -5776,7 +5774,7 @@ void __fastcall FUN_00d0c970(cMapInsert* this_, int unused, tTreeNode** ppResult
     else
         right = 0;
 
-    tTreeNode* pNode = (tTreeNode*)operator_new(
+    tTreeNode* pNode = (tTreeNode*)operator new[](
         0x20, "Simulator", 0, 0, kEastlAllocatorHeader, 0xd1);
     new (&pNode->mValue) tMapValue(*pKey);
 
@@ -5822,7 +5820,7 @@ tTreeNode** __fastcall FUN_00d0ca00(cMapInsert* this_, int unused, tTreeNode** p
     else
         right = 0;
 
-    TreeNode2* pNode = (TreeNode2*)operator_new(
+    TreeNode2* pNode = (TreeNode2*)operator new[](
         0x44, "Simulator", 0, 0, kEastlAllocatorHeader, 0xd1);
     new (&pNode->mValue) Key2Value(*pKeyValue);
 
@@ -6558,7 +6556,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   }
   if (sellback != 0) {
     VCALL0(void, sellback, 4);
-    operator_delete_array(sellback);
+    operator delete[](sellback);
     sellback = 0;
     editorUIvft = 0;
   }
@@ -6606,7 +6604,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
         for (; pc < pe; ++pc)
           if (*pc) VCALL0(void, *pc, 4);
         Any** pb = vec.mpBegin;
-        if (pb && pb != vec.mpPool) operator_delete_array(pb);
+        if (pb && pb != vec.mpPool) operator delete[](pb);
       }
     }
   }

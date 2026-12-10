@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/XmlTokenReader.cpp
 // Object file: UTFSpore_Win32/XmlTokenReader.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ContextCoreAllocator.h"
 #include "EA/Allocator/ICoreAllocator.h"
@@ -13,8 +14,6 @@
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern "C" size_t wcslen(const wchar_t*);
-extern "C" void* __cdecl EA_operator_new(unsigned int nSize, const char* pName, int a,
-                                         int b, const char* pFile, int nLine); // 0xf473a0
 extern "C" unsigned int __cdecl FNV1_String16(const wchar_t* pStr, unsigned int a,
                                               unsigned int b);                 // 0x932f30
 extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned int c, int type);
@@ -29,7 +28,6 @@ extern "C" int  io_WriteUint32(EA::IO::IStream* s, const void* src, int count, i
 extern "C" int  io_WriteUint16(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93a9d0
 extern "C" int  io_WriteUInt64(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93ab10
 extern "C" int  io_WriteBytes(EA::IO::IStream* s, const void* src, int count);              // 0x93a9a0
-void EA_operator_delete(void* p);                                                           // 0xf47380
 void StackAllocCallback();                                                                  // 0x925bf0
 void StackFreeCallback();                                                                   // 0x925c20
 
@@ -142,7 +140,7 @@ struct FixedWStr256 {
     ~FixedWStr256()
     {
         if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin != 0 && mpBegin != mpPoolBegin) {
-            EA_operator_delete(mpBegin);
+            operator delete[](mpBegin);
         }
     }
     void Append(const wchar_t* first, const wchar_t* last); // 0x42f9d0
@@ -280,7 +278,7 @@ inline void ClearHashtable(Hashtable* h)
         h->DoAllocateBuckets(h->mpBucket, h->mnBucketCount);
         h->mnElementCount = 0;
         if (h->mnBucketCount > 1)
-            EA_operator_delete(h->mpBucket);
+            operator delete[](h->mpBucket);
     }
 }
 
@@ -308,7 +306,7 @@ bool __cdecl EA::XML::IsWhiteSpace(const wchar_t* s)
 void HashA::DoRehash(unsigned int nBucketCount)
 {
     size_t size = nBucketCount * 4;
-    void* pDst = EA_operator_new(size + 4, "EASTL", 0, 0,
+    void* pDst = operator new[](size + 4, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     MemSet(pDst, 0, size);
@@ -325,7 +323,7 @@ void HashA::DoRehash(unsigned int nBucketCount)
         }
     }
     if (mnBucketCount > 1)
-        EA_operator_delete(mpBucket);
+        operator delete[](mpBucket);
     mnBucketCount = nBucketCount;
     mpBucket = (void**)pDst;
 }
@@ -378,7 +376,7 @@ InsertRet HashA::DoInsertValue(const StrIdPair& value, InsertTag t)
     }
     RehashPolicy::Result rr;
     mPolicy.GetBucketCount(&rr, cnt, mnElementCount, 1);
-    HashNode* pNew = (HashNode*)EA_operator_new(0xc, "EASTL", 0, 0,
+    HashNode* pNew = (HashNode*)operator new[](0xc, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     if (pNew != 0) {
@@ -448,7 +446,7 @@ void TokenIOContext::ClearStrings()
         h->DoAllocateBuckets(h->mpBucket, h->mnBucketCount);
         h->mnElementCount = 0;
         if (h->mnBucketCount > 1)
-            EA_operator_delete(h->mpBucket);
+            operator delete[](h->mpBucket);
     }
     {
         Hashtable* n = (Hashtable*)mAllocator.Allocate(0x20);
@@ -461,7 +459,7 @@ void TokenIOContext::ClearStrings()
         h->DoAllocateBuckets(h->mpBucket, h->mnBucketCount);
         h->mnElementCount = 0;
         if (h->mnBucketCount > 1)
-            EA_operator_delete(h->mpBucket);
+            operator delete[](h->mpBucket);
     }
     {
         Hashtable* n = (Hashtable*)mAllocator.Allocate(0x20);

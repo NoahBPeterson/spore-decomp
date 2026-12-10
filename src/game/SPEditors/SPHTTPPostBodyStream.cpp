@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPHTTPPostBodyStream.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Internet/HTTPMultipartRelatedPostBodyStream.h"
 #include "EA/Internet/HTTPMultipartFormDataPostBodyStream.h"
@@ -283,8 +284,6 @@ class HTTPMultipartRelatedPostBodyStream_s0060_b730 : public IHTTPPostBodyStream
 // ---- items of slice s0060b730 end
 
 // ---- items of slice s0060c780 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 namespace eastl {
@@ -711,7 +710,7 @@ bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormData(const char* pNam
     WriteToStream("\r\n", mpMemStream);
     if (mpMemStream->GetState() == 0 && CommitTextSegment()) {
       StreamRef<IO::IStream_s0060_c780> ref(pStream);
-      IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)EASTL_allocator_allocate(sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+      IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)operator new[](sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
       if (&pNode->mpStream) {
         pNode->mpStream = ref.mpObject;
         if (ref.mpObject) ref.mpObject->AddRef();
@@ -760,7 +759,7 @@ bool HTTPMultipartRelatedPostBodyStream_s0060_c780::AddFormDataVideo(const char*
     if (mpMemStream->GetState() == 0 && CommitTextSegment()) {
       {
         StreamRef<IO::IStream_s0060_c780> ref(pStream);
-        IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)EASTL_allocator_allocate(sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+        IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)operator new[](sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
         if (&pNode->mpStream) {
           pNode->mpStream = ref.mpObject;
           if (ref.mpObject) ref.mpObject->AddRef();
@@ -801,7 +800,7 @@ bool HTTPMultipartRelatedPostBodyStream_s0060_c780::CommitTextSegment()
       {
         StreamRef<IO::IStream_s0060_c780> pTemp(pObj);
         ListNodeBase* const pHead = &mFormDataList.mNode;
-        IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)EASTL_allocator_allocate(sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        IStreamNode_s0060_c780* const pNode = (IStreamNode_s0060_c780*)operator new[](sizeof(IStreamNode_s0060_c780), "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if (&pNode->mpStream) {
           pNode->mpStream = pObj;
           if (pTemp.mpObject) pTemp.mpObject->AddRef();

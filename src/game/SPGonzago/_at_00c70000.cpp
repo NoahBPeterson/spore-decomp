@@ -6,6 +6,7 @@
 extern "C" char g_1473324[];
 extern "C" char g_1473354[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cCombatant.h"
@@ -324,7 +325,6 @@ struct AutoRef {
 };
 void* __cdecl  LowerBoundU32(u32* first, u32* last, const u32* key, u8 flag); // 0x00555a20
 void* __cdecl  MemCpy(void* dst, const void* src, unsigned n);                // 0x011e0744 (msvcr90 memcpy thunk)
-void __cdecl  FreeMem(void* p);                                               // 0x00f47380
 struct AutoVec {
     void* begin; void* end; void* cap;
     void dtor();                                // 0x00ad92d0
@@ -843,14 +843,14 @@ cTargetList::~cTargetList()
     void* old = m49c;
     *(void**)this = (void*)g_1473324;
     if (old)
-        FreeMem(old);
+        operator delete[](old);
     m49c = 0;
     ((AutoVec*)((char*)this + 0x280))->dtor();
     ((AutoVec*)((char*)this + 0x68))->dtor();
-    if (m50) FreeMem(m50);
-    if (m38) FreeMem(m38);
+    if (m50) operator delete[](m50);
+    if (m38) operator delete[](m38);
     char* p = (char*)mp04;
-    if (p && *(int*)(p - 4)) FreeMem(p);
+    if (p && *(int*)(p - 4)) operator delete[](p);
 }
 
 // @ 0x00c7d6d0

@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_007b0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cTexturePreload.h"
 #include "SP/cIRTTManager.h"
@@ -14,9 +15,7 @@
 #pragma pack(pop)
 
 // ---- items of slice s007b19c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl eastl_alloc(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00F473A0
-static inline void* shallow_new_layout(unsigned size) { return eastl_alloc(size, "Graphics", 0, 0, 0, 0); }
-void  __cdecl eastl_dealloc(void* p);                                                    // 0x00F47380
+static inline void* shallow_new_layout(unsigned size) { return operator new[](size, "Graphics", 0, 0, 0, 0); }
 void  __cdecl operator_delete__(void* p);                                                // 0x00F47380
 void* __cdecl operator_new__(void* dst, int val, int count);                             // 0x011E073E
 void __cdecl ConvertDXT1ToARGB8888(unsigned int*, int, unsigned short*, int, int, int);  // 0x007C2880
@@ -160,7 +159,7 @@ void* FUN_007b1f40(RasterHdr* r)
         ConvertDXT1ToARGB8888((unsigned int*)p, (int)(width * 4),
             (unsigned short*)q, (int)(((width + 3) >> 2) * 8),
             (int)width, (int)height);
-        eastl_dealloc(q);
+        operator delete[](q);
         return p;
     }
     if (fourcc == FORMAT_DXT3) {
@@ -171,7 +170,7 @@ void* FUN_007b1f40(RasterHdr* r)
         ConvertDXT3ToARGB8888((unsigned char*)p, (int)(width * 4),
             (unsigned char*)q, (int)(((width + 3) >> 2) * 16),
             (int)width, (int)height);
-        eastl_dealloc(q);
+        operator delete[](q);
         return p;
     }
     if (fourcc == FORMAT_DXT5) {
@@ -182,7 +181,7 @@ void* FUN_007b1f40(RasterHdr* r)
         ConvertDXT5ToARGB8888((unsigned char*)p, (int)(width * 4),
             (unsigned char*)q, (int)(((width + 3) >> 2) * 16),
             (int)width, (int)height);
-        eastl_dealloc(q);
+        operator delete[](q);
         return p;
     }
 
@@ -272,7 +271,7 @@ bool FUN_007b2380(void* mgr, RasterFace* r)
         void* dst = 0;
 
         if (depth == 0x20) {
-            dst = eastl_alloc(rows * pitch * 4, "Graphics", 0, 0, 0, 0);
+            dst = operator new[](rows * pitch * 4, "Graphics", 0, 0, 0, 0);
             if (rows != 0) {
                 unsigned char* p = (unsigned char*)dst + 2;
                 unsigned char* rowStart = p;
@@ -298,7 +297,7 @@ bool FUN_007b2380(void* mgr, RasterFace* r)
                 operator_delete__(src);
             }
         } else if (depth == 8) {
-            dst = eastl_alloc(rows * pitch, "Graphics", 0, 0, 0, 0);
+            dst = operator new[](rows * pitch, "Graphics", 0, 0, 0, 0);
             unsigned char* p = (unsigned char*)dst;
             if (rows != 0) {
                 unsigned nrows = rows;

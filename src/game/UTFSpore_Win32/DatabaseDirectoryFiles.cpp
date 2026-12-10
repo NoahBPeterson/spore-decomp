@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp
 // Object file: UTFSpore_Win32/DatabaseDirectoryFiles.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/IO/FileStream.h"
@@ -42,7 +43,6 @@ extern "C" void _ReadWriteBarrier(void);
 // External retail helper functions (retail VA in comments)
 void  FixPoolInit(void* pPool, EA::Allocator::ICoreAllocator* pAllocator, unsigned int nNodeSize, unsigned int nNodeCount);
 void  Memset32(void* pDst, unsigned int nValue, unsigned int nCount);                                    // 0x0092cb00
-void* EAAllocate(unsigned int nSize, const char* pName, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
 void  EAOperatorDelete(void* p);                                                                        // 0x00f47380
 void  EnsureTrailingBackslash(eastl::string16* pPath);                                                  // 0x00931770
 void* RBTreeIncrement(void* pNode);                                                                     // 0x00921580
@@ -564,7 +564,7 @@ void ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, b
     for (ListRefNode* p = pFirst; p != pLast; p = static_cast<ListRefNode*>(p->mpNext))
     {
         ListRefNode* pNew = static_cast<ListRefNode*>(
-            EAAllocate(0xc, "EASTL", 0, 0,
+            operator new[](0xc, "EASTL", 0, 0,
                        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                        0xd1));
 

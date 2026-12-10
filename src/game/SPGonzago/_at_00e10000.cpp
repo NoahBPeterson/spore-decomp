@@ -140,7 +140,6 @@ extern char vtbl_1480160[], vtbl_1480110[], vtbl_148010c[], vtbl_1480104[],
 extern char vtbl_13ec458[], vtbl_13eb394[], vtbl_13eb938[];
 void* operator new(unsigned size, const char* name, int flags, int line, const char* file, int line2); // EA 0xf473a0
 inline void* operator new(unsigned, void* p) { return p; }
-void  operator_delete__(void* p);                       // 0x00f47380
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s00e1_8d40 { public:
     void* FindWindowByID(int id, int flag);             // 0x008105b0  (ret 8)
@@ -1194,7 +1193,7 @@ cPanel::~cPanel()
     while (node != sent) {
         void* cur = node;
         node = *(void**)node;
-        operator_delete__(cur);
+        operator delete[](cur);
     }
     if (mMsgServer) {
         void* server = mMsgServer;
@@ -1545,7 +1544,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 caption.RangeInitialize(pCard->GetCaption());
                 FUN_00eebf90(pList, &caption);
                 if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
-                    operator_delete__(caption.mpBegin);
+                    operator delete[](caption.mpBegin);
 
                 ((cMessageServer_e1dc80*)FUN_0067dcc0())->Post(0x73e46f6, &key, 0);
                 ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(FUN_01021300(), &key);
@@ -1615,7 +1614,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
             }
         }
         if ((int)(((char*)range.mpCapacity - (char*)range.mpBegin) & 0xfffffffe) > 2 && range.mpBegin)
-            operator_delete__(range.mpBegin);
+            operator delete[](range.mpBegin);
         return 0;
     }
     if (kind != 0x9b1552d8)
@@ -1639,7 +1638,7 @@ uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
     if (check)
         check->SetChecked(2, lo != s.mpEnd);
     if ((int)(((char*)s.mpCapacity - (char*)lo) & 0xfffffffe) > 2 && lo)
-        operator_delete__(lo);
+        operator delete[](lo);
     return 0;
 }
 

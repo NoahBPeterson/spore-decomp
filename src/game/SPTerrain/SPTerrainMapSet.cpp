@@ -2,6 +2,7 @@
 // Object file: SPTerrain/SPTerrainMapSet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cTerrainMapBase.h"
 #include "SP/cTerrainMapSet.h"
@@ -14,8 +15,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern const uint8_t kNibbleScatter[16];                               // 0x01491464  nibble-expansion table
 void* __cdecl operator new[](unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int);         // 0x00f473a0
-void __cdecl op_delete(void*);                                                             // 0x00f47380
 extern cSPVector3 gDefaultNormal;                                      // 0x016c9c08
 extern cSPVector3 gNormalBias;                                         // 0x015b0fa4
 
@@ -52,7 +51,7 @@ class cHeightRanges {
     HRCell* mpData;                                                    // +0x18
 
     cHeightRanges();                                                   // 0x00f92540
-    ~cHeightRanges() { op_delete(mpData); mpData = 0; }
+    ~cHeightRanges() { operator delete[](mpData); mpData = 0; }
     unsigned short* At(int, int, int, int);                            // 0x00f63da0
     int  Merge(int level, int index, int x0, int y0, int x1, int y1);  // 0x00f925b0
     void Build(cTerrainMapU16*, int, int, int, int, int);              // 0x00f92e30
@@ -216,7 +215,7 @@ cTerrainMapSet::cTerrainMapSet()
     mMaxCliffGradient = 0.0f;
     mHeightRange.x = -1.0f;
     mHeightRange.y = 1.0f;
-    void* p = EAAllocate(0x1c, "Terrain/TerrainMapSet/cHeightRanges", 0, 0, 0, 0);
+    void* p = operator new[](0x1c, "Terrain/TerrainMapSet/cHeightRanges", 0, 0, 0, 0);
     mHeightRanges = p ? new (p) cHeightRanges : 0;
 }
 
@@ -225,9 +224,9 @@ cTerrainMapSet::~cTerrainMapSet()
 {
     cHeightRanges* hr = mHeightRanges;
     if (hr != 0) {
-        op_delete(hr->mpData);
+        operator delete[](hr->mpData);
         hr->mpData = 0;
-        op_delete(hr);
+        operator delete[](hr);
     }
     mHeightRanges = 0;
 

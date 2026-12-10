@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_007e0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
@@ -17,7 +18,6 @@ extern const float gOne;             // 0x01485720
 
 // ---- items of slice s007e06b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-void  __cdecl EFree(void* p);                       // 0x00f47380 EASTL_allocator_deallocate
 struct VtblObj;
 struct cSPTransform_s007e_06b0 {
     uint16_t mFlags;        // +0x00
@@ -355,7 +355,7 @@ struct SplitControllerDtorView : SplitDtorMid {
 SplitControllerDtorView::~SplitControllerDtorView()
 {
     if (vecBegin && *(int*)((char*)vecBegin - 4))
-        EFree(vecBegin);
+        operator delete[](vecBegin);
     if (mpState)
         mpState->Release();
 }
@@ -369,7 +369,7 @@ void MyVector8::resize(unsigned n)
                     : 0;
         FUN_0099efa0(mpBegin, mpEnd, p);
         if (mpBegin && *(int*)((char*)mpBegin - 4))
-            EFree(mpBegin);
+            operator delete[](mpBegin);
         int count = ((int)mpEnd - (int)mpBegin) >> 3;
         char* cap = (char*)p + n * 8;
         mpBegin = p;

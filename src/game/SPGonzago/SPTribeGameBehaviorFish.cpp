@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPTribeGameBehaviorFish.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cInteractionAgent.h"
@@ -35,8 +36,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef unsigned char byte;
 void operator delete(void* p) throw();        // 0x00f47380
 void operator delete[](void* p) throw();      // 0x00f47380
-void* EAAllocate(unsigned size, const char* name, unsigned a, unsigned b,
-                 const char* file, int line);   // 0x00f473a0
 namespace SP {
 struct cSPVector3 {
     float x, y, z;
@@ -921,7 +920,7 @@ void* SP::AgentInfoMap::InsertNode(void** out, void* parent, uint32_t* key, char
     } else
         insertSide = 0;
 
-    void* node = EAAllocate(0x48, "Simulator", 0, 0, g_13ebb38, 0xd1);
+    void* node = operator new[](0x48, "Simulator", 0, 0, g_13ebb38, 0xd1);
     if ((char*)node + 0x10 != 0)
         memcpy((char*)node + 0x10, key, 0x38);
     SP::RBTreeInsert(node, parent, (char*)this + 4, insertSide);
@@ -990,7 +989,7 @@ void SP::CellVector::reserve(unsigned n)
         if (n == 0)
             mem = 0;
         else
-            mem = (byte*)EAAllocate(n * 0x1c, (const char*)0x013f09b4u, 0, 0,
+            mem = (byte*)operator new[](n * 0x1c, (const char*)0x013f09b4u, 0, 0,
                                     (const char*)0x013ebb38u, 0xd1);
         SP_CopyCells(mpBegin, mpEnd, mem);
         if (mpBegin != 0 && *(int*)(mpBegin - 4) != 0)

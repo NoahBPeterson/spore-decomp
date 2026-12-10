@@ -2,6 +2,7 @@
 // Object file: SPTerrain/_at_00fa0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cTerrainSphereDecal.h"
 
@@ -96,8 +97,6 @@ struct cDecalHost {
     void         MergeFaceBox(Vector4 box, int index);
 };
 extern const Matrix33 kMat_16ca604;                  // 0x16ca604
-extern "C" void* EAAllocate(u32 size, const char* name, int flags, u32 align,
-                            const char* file, int line);
 void operator delete(void* p);
 struct cTerrainSphereDecal {
     void*       m_vtbl;         // +0x000
@@ -790,7 +789,7 @@ void DecalEntryVector::DoGrow(DecalEntry* pos, const DecalEntry* value)
             newCap = 1;
         DecalEntry* newBuf;
         if (newCap)
-            newBuf = (DecalEntry*)EAAllocate(newCap * 0x14, "Simulator", 0, 0,
+            newBuf = (DecalEntry*)operator new[](newCap * 0x14, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
         else

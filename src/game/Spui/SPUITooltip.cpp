@@ -2,6 +2,7 @@
 // Object file: Spui/SPUITooltip.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "cSPUITooltipWinProc.h"
@@ -76,8 +77,6 @@ static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
-void* __cdecl operator_new6(uint32_t, const void*, int, int, const char*, int);
-void  __cdecl operator_delete__(void*);
 void  __cdecl FUN_00808b20(void*, void*, int);            // 0x808b20
 void  __cdecl FUN_00805fe0(void*, void*);                 // 0x805fe0
 void  __cdecl SPUI_UpdateMouseFocus(int);                 // 0x804f50
@@ -97,7 +96,7 @@ struct WString {
 };
 void WString::DeallocateSelf() {
     if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin) {
-        operator_delete__(mpBegin);
+        operator delete[](mpBegin);
     }
 }
 static unsigned int CharStrlen(const wchar_t* p) {
@@ -395,7 +394,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
         void* w = mpTooltipWindow;
         if (!w || mLayoutKey[0] != pRect[0] || mLayoutKey[1] != pRect[1] ||
             mLayoutKey[2] != pRect[2]) {
-            void* pMem = operator_new6(0x18, "UI/Tooltip Layout", 0, 0, 0, 0);
+            void* pMem = operator new[](0x18, "UI/Tooltip Layout", 0, 0, 0, 0);
             cSPUILayout* p = pMem ? new (pMem) cSPUILayout() : 0;
             cSPUILayout* oldLayout = (cSPUILayout*)mpTooltipLayout;
             if (p != oldLayout) {

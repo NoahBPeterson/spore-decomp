@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/_at_00a00000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <string.h>
@@ -220,7 +221,6 @@ void  __cdecl FUN_009cb760(void*);
 void  __cdecl FUN_009a7f10(uint, void*, void*, uint, float);
 void  __cdecl FUN_009ff880(void*, void*);
 char  __cdecl FUN_009ffa00(void*, void*);
-void* __cdecl operator_new(size_t, const char*, int, int, int, int);
 // Recycled "Anim/aid" objects: [0] = begin, [1] = end of the pointer stack (empty: allocate a new one).
 uint* gAnimObjectFreeList;
 extern "C" uint DAT_0166cbe8;
@@ -447,7 +447,7 @@ AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint ha
     AnimCommand* c = &b->mCommands[idx];
     ((XC*)c)->FUN_00a00490();
     if (gAnimObjectFreeList[0] == gAnimObjectFreeList[1]) {
-        void* p = operator_new(0xe0, "Anim/aid", 0, 0, 0, 0);
+        void* p = operator new[](0xe0, "Anim/aid", 0, 0, 0, 0);
         void* nv = p ? ((XC*)p)->FUN_009a34a0() : 0;
         void* old = c->mAnim;
         if (nv != old) {

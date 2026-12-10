@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGraphicsMorphModel.cpp
 // Object file: SPEngine/SPGraphicsMorphModel.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <stddef.h>
@@ -22,8 +23,6 @@ extern char g_vtbl_cCreatureAbility[];  // 0x013ef094
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
 __declspec(dllimport) void __cdecl memmove(void*, const void*, unsigned);
-void* __cdecl EAAlloc(unsigned size, const char* name, int, int, const char* file, int line); // 0x00f473a0
-void __cdecl operator_delete_arr(void* p);                                                   // 0x00f47380
 void* __cdecl operator new(unsigned size, const char* name, int, int, int, int);
 void __cdecl operator delete(void* p, const char* name, int, int, int, int);
 
@@ -164,7 +163,7 @@ struct IVec {
   int mAlloc[2];
   __forceinline IVec(const IVec& x) {
     int n = (int)(x.mpEnd - x.mpBegin);
-    int* p = n ? (int*)EAAlloc(n * 4, "Graphics", 0, 0, g_EASTLAllocFile, 0xd1) : 0;
+    int* p = n ? (int*)operator new[](n * 4, "Graphics", 0, 0, g_EASTLAllocFile, 0xd1) : 0;
     mpBegin = p;
     mpEnd = p;
     mpCap = p + n;
@@ -673,13 +672,13 @@ void IntVec::Insert(int* pos, unsigned n, int* val)
     unsigned newcap = old ? (old * 2) : 1;
     if (newcap <= old + n)
       newcap = old + n;
-    int* nb = newcap ? (int*)EAAlloc(newcap * 4, "Graphics", 0, 0, g_EASTLAllocFile, 0xd1) : 0;
+    int* nb = newcap ? (int*)operator new[](newcap * 4, "Graphics", 0, 0, g_EASTLAllocFile, 0xd1) : 0;
     int* pe = (int*)memcpy(nb, mBegin, (unsigned)(pos - mBegin) * 4) + (pos - mBegin);
     for (unsigned i = 0; i < n; ++i)
       pe[i] = *val;
     int* ne = (int*)memcpy(pe + n, pos, (unsigned)(mEnd - pos) * 4) + (mEnd - pos);
     if (mBegin && ((int*)mBegin)[-1] != 0)
-      operator_delete_arr(mBegin);
+      operator delete[](mBegin);
     mBegin = nb;
     mEnd = ne;
     mCap = nb + newcap;
@@ -712,7 +711,7 @@ Elem14* Elem14::OpAssign(Elem14* o)
       int* nb = DoInit((unsigned)n, o->begin, o->end);
       int* old = begin;
       if (old && old[-1] != 0)
-        operator_delete_arr(old);
+        operator delete[](old);
       begin = nb;
       cap = nb + n;
       end = nb + n;
@@ -873,7 +872,7 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
   rv.me = 0;
   rv.mc = 0;
   CollectMeshParts(param, &rv);
-  int* obj = (int*)EAAlloc(0x140, "Graphics", 0, 0, 0, 0);
+  int* obj = (int*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
   if (obj)
     obj = ((Obj140b*)obj)->Ctor();
   void* holder = CreateMorphDynamicDraw((int*)&rv);
@@ -919,13 +918,13 @@ void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
     self->d.clear(0);
   }
   if (self->d.mBegin && ((int*)self->d.mBegin)[-1] != 0)
-    operator_delete_arr(self->d.mBegin);
+    operator delete[](self->d.mBegin);
   if (self->c.begin && ((int*)self->c.begin)[-1] != 0)
-    operator_delete_arr(self->c.begin);
+    operator delete[](self->c.begin);
   if (self->b.begin && ((int*)self->b.begin)[-1] != 0)
-    operator_delete_arr(self->b.begin);
+    operator delete[](self->b.begin);
   if (self->a.begin && ((int*)self->a.begin)[-1] != 0)
-    operator_delete_arr(self->a.begin);
+    operator delete[](self->a.begin);
 }
 
 // @ 0x00759e80

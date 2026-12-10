@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIAssetWebBrowser.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
@@ -12,7 +13,6 @@
 #include "EA/Messaging/IHandler.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" char g_13ffea8[], g_13ffe9c[], g_13ffe94[], g_13ffe84[];  // final cSPUIAssetWebBrowser vftables (+0/+4/+8/+0xc)
 extern "C" char g_13ec458[], g_13eb394[], g_13eb938[];                // teardown vftables (+0xc/+8/+0), as in Spui/*.cpp
 extern "C" char g_1667bac[];                                          // 0x01667bac eastl empty string storage
@@ -20,7 +20,6 @@ extern "C" void FUN_00623f40();                                       // 0x00623
 extern "C" unsigned int __cdecl strlen(const char* p);
 uint32_t gWebBrowserLayoutGroup = 0x41464100;   // resource group the browser layout is loaded from
 const wchar_t* gWebFrameName = L"WebFrame";      // frame the browser content window is taken from
-extern "C" void* operator_new_ea(unsigned int size, const char* tag, int, int, int, int);
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t* g_user;      // 0x152658c
@@ -59,7 +58,7 @@ class cstring {
   }
   __declspec(nothrow) void DoFree(char* p) {
     if (p)
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
   // @ 0x0065b8c0
   unsigned int rfind(const char* p, unsigned int position, unsigned int n) const;
@@ -114,7 +113,7 @@ class wstring {
   }
   __declspec(nothrow) void DoFree(wchar_t* p) {
     if (p)
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 }
@@ -562,7 +561,7 @@ __declspec(noinline) const char* CharTypeStringRSearch(const char* p1Begin, cons
 // @ 0x0065b5f0
 void cSPUIAssetWebBrowser::FUN_0065b5f0()
 {
-  void* obj = operator_new_ea(0x18, "Sporepedia", 0, 0, 0, 0);
+  void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
   cSPUILayout* pNew = obj ? new (obj) cSPUILayout() : 0;
   cSPUILayout* pOld = mpLayout;
   if (pNew != pOld) {
@@ -716,7 +715,7 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
   }
   if (!mpParentWin)
     return false;
-  void* obj = operator_new_ea(0x50, (const char*)0x13f6b3c, 0, 0, 0, 0);
+  void* obj = operator new[](0x50, (const char*)0x13f6b3c, 0, 0, 0, 0);
   FeedList* fl = obj ? (FeedList*)FUN_005feff0() : 0;
   FeedList* oldfl = mpFeedList;
   if (fl != oldfl) {

@@ -289,7 +289,6 @@ struct cSPVector3_s00cd_5550 { float x, y, z; };
 extern unsigned char g_vt14774c4_s00cd_5550;      // 0x014774c4 element vtable
 extern const cSPVector3_s00cd_5550 g_v3_169b360;  // 0x0169b360
 extern const cSPVector3_s00cd_5550 g_v3_169b36c;  // 0x0169b36c
-void* EA_operator_new(uint32_t size, const char* tag, int a, int b, int c, int d); // 0x00f473a0
 void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d);  // 0x00571db0
 void* PropertyManager();                             // 0x0067de30
 void* GonzagoModelWorld();                           // 0x00b3d520
@@ -537,7 +536,6 @@ struct HashElem {
 // ---- items of slice s00cd6680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
 typedef unsigned int  u32;
-void __cdecl operator_delete_array(void* p);   // 0x00f47380
 struct cWString {
     void* mpBegin;                 // 0x00
     void* mpEnd;                   // 0x04
@@ -1170,7 +1168,7 @@ struct KeyVec {
     void Destroy()
     {
         if (BlockIsAllocated(mpBegin))
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 void SortKeys(Key3* pFirst, Key3* pLast);                        // 0x004f6b70
@@ -1513,7 +1511,7 @@ struct String16 {
     ~String16()
     {
         if (mpCap - mpBegin > 1 && mpBegin != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct cSpeciesProfile {
@@ -3821,7 +3819,6 @@ extern char VT_14775f0[];
 extern char VT_14775e8[];
 extern char VT_13eb938[];
 extern char VT_13eb394[];
-void __cdecl operator_delete_00f47380(void* p);
 inline void Release1(void* p)
 {
     ((void (__thiscall*)(void*))(*(void***)p)[1])(p);
@@ -5593,7 +5590,7 @@ bool cTribeModeStrategy::F_cd5e40()
     if (mb_228 != 0) {
         mb_228 = 0;
         if (gpSimSingleton == 0) {
-            void* p = EA_operator_new(0x100, g_StrSimSingleton, 0, 0, 0, 0);
+            void* p = operator new[](0x100, g_StrSimSingleton, 0, 0, 0, 0);
             gpSimSingleton = p ? ((SimSingleton*)p)->Init() : 0;
         }
         ((void(__thiscall*)(void*)) (*(void***)gpSimSingleton)[0x20 / 4])(gpSimSingleton);
@@ -5885,7 +5882,7 @@ cPosseInfo* DestroyRange(cPosseInfo* first, cPosseInfo* last, cPosseInfo* dst)
         u8* p = (u8*)first->mName.mpBegin;
         int cap = (int)first->mName.mpCap;
         if (((cap - (int)p) & -2) > 2 && p != 0)
-            operator_delete_array(p);
+            operator delete[](p);
         ++first;
         ++dst;
     }
@@ -6177,7 +6174,7 @@ void __stdcall DoDestroyValues(cPosseInfo* first, cPosseInfo* last)
         u8* p = (u8*)first->mName.mpBegin;
         int cap = (int)first->mName.mpCap;
         if (((cap - (int)p) & -2) > 2 && p != 0)
-            operator_delete_array(p);
+            operator delete[](p);
     }
 }
 
@@ -6363,7 +6360,7 @@ cTribeModeStrategy_s00cd_7d90::~cTribeModeStrategy_s00cd_7d90()
     {
         void* p = mVec304.mpBegin;
         if (p && ((uint32_t*)p)[-1] != 0)
-            operator_delete_00f47380(p);
+            operator delete[](p);
     }
 
     // the two twenty-slot arrays of refcounted pointers; the second one starts
@@ -6409,7 +6406,7 @@ cTribeModeStrategy_s00cd_7d90::~cTribeModeStrategy_s00cd_7d90()
         container->mSize = 0;
         if (container->mCapacity > 1 && p != container->mpInline) {
             if ((uint32_t)p < (uint32_t)container->mpPoolBegin || (uint32_t)p >= (uint32_t)container->mpPoolEnd) {
-                operator_delete_00f47380(p);
+                operator delete[](p);
             } else {
                 *(void**)p = container->mpFreeList;
                 container->mpFreeList = p;
@@ -6419,7 +6416,7 @@ cTribeModeStrategy_s00cd_7d90::~cTribeModeStrategy_s00cd_7d90()
 
     mObj94.dtor_00ae6970();
 
-    if (mp7c) operator_delete_00f47380(mp7c);
+    if (mp7c) operator delete[](mp7c);
 
     mTimer.dtor_00b638b0();
 
@@ -6430,7 +6427,7 @@ cTribeModeStrategy_s00cd_7d90::~cTribeModeStrategy_s00cd_7d90()
     {
         void* p = mVec2c.mpBegin;
         if (p && ((uint32_t*)p)[-1] != 0)
-            operator_delete_00f47380(p);
+            operator delete[](p);
     }
 
     ((Obj0c*)((char*)this + 0x0c))->dtor_00b5b9a0();
@@ -7649,9 +7646,9 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
             FUN_00c82f80(pSiteOwner);
 
             if (BlockIsAllocated(params.mPoints_34.mpBegin))
-                operator_delete_array(params.mPoints_34.mpBegin);
+                operator delete[](params.mPoints_34.mpBegin);
             if (BlockIsAllocated(params.mKeys_20.mpBegin))
-                operator_delete_array(params.mKeys_20.mpBegin);
+                operator delete[](params.mKeys_20.mpBegin);
         }
     } else if (newMode == 0x1654c02 && previousMode == 0xdbdba1) {
         cPoly* pInput = GameInputManager();
@@ -7858,7 +7855,7 @@ void cTribeModeStrategy_s00cd_d500::ContinueLoading()
             VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), pEntry, 0x04)(pEntry);
     }
     if (BlockIsAllocated(scratch.mpBegin))
-        operator_delete_array(scratch.mpBegin);
+        operator delete[](scratch.mpBegin);
 }
 
 // @ 0x00cde160

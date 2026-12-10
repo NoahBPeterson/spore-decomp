@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1525ba4[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIAssetComments.h"
 #include "SP/cSPEditorNaming.h"
@@ -49,7 +50,6 @@ extern "C" void  __cdecl FUN_809db0(void*, void*);           // FUN_00809db0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
 extern uint32_t g_sporeprofileLen;     // 0x015f9a28
-void* __cdecl EASTL_deallocate(void*);                     // FUN_00f47380
 extern char g_vtbl_cSPUIAssetComments_primary[];    // 0x013ff9fc
 extern char g_vtbl_cSPUIAssetComments_secondary[];  // 0x013ff9ec
 extern char g_vtbl_cSPUIAssetComments_base[];       // 0x013ec458
@@ -99,7 +99,7 @@ void* SP::cSPUIAssetComments_s0064_dbd0::deleting_dtor(unsigned flags)
     *(void**)((char*)this + 4) = g_vtbl_cSPUIAssetComments_base;
     *(void**)this = g_vtbl_cEditorResource;
     if (flags & 1)
-        EASTL_deallocate(this);
+        operator delete[](this);
     return this;
 }
 

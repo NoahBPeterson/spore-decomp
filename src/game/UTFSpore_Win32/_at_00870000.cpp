@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include <stddef.h>
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 #pragma intrinsic(wcslen)
@@ -20,7 +21,6 @@ extern const int g_01424d00[];   // base_dist     0x1424d00
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-void  operator_delete__(void* p);                                            // 0xf47380
 bool  FUN_0087cc80(void* file, char* out, int n);   // 0x0087cc80
 void* FUN_0087cd10(const char* name);               // 0x0087cd10
 void* FUN_0087cd80(const char* name);               // 0x0087cd80
@@ -455,7 +455,7 @@ void* Stream::ScalarDeleteA(unsigned flags)
         if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
         file = 0;
     }
-    if (flags & 1) operator_delete__(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -468,7 +468,7 @@ void* Stream::ScalarDeleteB(unsigned flags)
         if (file) ((void(__thiscall*)(void*))((void**)*(void**)file)[2])(file);
         file = 0;
     }
-    if (flags & 1) operator_delete__(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

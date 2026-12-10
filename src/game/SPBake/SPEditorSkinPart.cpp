@@ -6,6 +6,7 @@
 extern "C" char g_13ef094[];
 extern "C" char g_13f05a8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorModel.h"
@@ -18,7 +19,7 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
+extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
 #pragma pack(push, 4)
 
 // ---- items of slice s004ca6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -577,10 +578,9 @@ struct BlockVec {
 // ---- items of slice s004ca430 end
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void*    FUN_00f473a0(uint32_t size, const char* name,
-                                 int, int, int, int);                    // 0x00f473a0 operator new (editor)
-static const float g_014854c8 = 2.2f;                                                 // 0x014854c8
-static const float g_013ec434 = 0.4f;                                                 // 0x013ec434
+extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
+extern float g_014854c8;                                                 // 0x014854c8
+extern float g_013ec434;                                                 // 0x013ec434
 extern const float kSkinPartRadiusBias = 0.08f;                          // 0x013ef550
 extern const float kSkinUVChartPadding = 0.006f;                         // 0x013f059c
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const& pMilliseconds); } }  // 0x00921df0
@@ -1123,7 +1123,7 @@ int SP::cSkinObject_s004c_b340::BuildBones()
         }
         d = d * g_013ec434 + kSkinPartRadiusBias;
 
-        SkinBuildData* p = (SkinBuildData*)FUN_00f473a0(0x94, kEditorAllocName, 0, 0, 0, 0);
+        SkinBuildData* p = (SkinBuildData*)operator new[](0x94, kEditorAllocName, 0, 0, 0, 0);
         if (p != 0)
             p->SkinBuildData::SkinBuildData();
         p->mIndex = (uint32_t)partCount;

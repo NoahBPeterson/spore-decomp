@@ -28,6 +28,7 @@ extern "C" char g_1480e10[];
 extern "C" char sPosseUIProperties[];  // 0x015a5524
 extern "C" char g_16ac2c8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "cSPUILayout.h"
@@ -656,7 +657,6 @@ typedef u8     (__thiscall *TFuii)(void*, u32, void**);
 typedef void*  (__thiscall *TFpp)(void*, void**);   // FUN_00e23e80(ecx, pair*)
 typedef void   (__thiscall *TFvpp)(void*, void*, int);
 unsigned GetModifierState();  // 0x008d2db0 GetModifierState
-void   __cdecl FUN_00f47380(void* p);              // 0x00f47380 operator_delete_array
 struct SPUILayoutC {
   void* FindWindowByID(u32 id, int b);
   u8 Init(u32 key, int a, u32 b);
@@ -2850,7 +2850,7 @@ void __fastcall FUN_00e24630(void* self, void* dummy)
   Ref r = *(Ref*)((char*)self + 0x13c);
   if (r) ((TFv)(*(void***)r)[1])(r);
   void* arr = *(void**)((char*)self + 0x124);
-  if (arr) FUN_00f47380(arr);
+  if (arr) operator delete[](arr);
   ((Vec2bC*)((char*)self + 0x100))->Free();
   ((Vec2bC*)((char*)self + 0xd4))->Free();
   Ref s = *(Ref*)((char*)self + 0x9c);
@@ -3861,7 +3861,7 @@ void EaVec8::insertRange(EaPair* first, EaPair* last, void* extra)
         EaPair* const p = (EaPair*)grow((size_t)n, first, last);
         commit(mpBegin, mpEnd);
         if (mpBegin != 0 && mpBegin != mpPool)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = p;
         mpEnd = p + n;
         mpCapacity = mpEnd;

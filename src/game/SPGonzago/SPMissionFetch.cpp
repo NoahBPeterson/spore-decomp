@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPMissionFetch.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cPlanet.h"
 #include "SP/cPropertyList.h"
@@ -27,7 +28,6 @@ struct cKeyVector {                    // eastl::vector<EA::ResourceMan::Key>-li
 // ---- items of slice s00c52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
 typedef unsigned int  u32;
-void __cdecl operator_delete_array(void* p);      // 0x00f47380
 struct cProperty {
     u8    mPad0000[0x12];
     unsigned short mType12;        // 0x12  property data type (1 = bool, 0xd = float)
@@ -1003,12 +1003,12 @@ Object_s00c5_2fa0::Object_s00c5_2fa0()
 cSPMissionFetch* cSPMissionFetch::Destroy(char flags)
 {
     if (mpData250 != 0 && AllocSize(mpData250) != 0)
-        operator_delete_array(mpData250);
+        operator delete[](mpData250);
     if (mpData234 != 0 && AllocSize(mpData234) != 0)
-        operator_delete_array(mpData234);
+        operator delete[](mpData234);
     this->~cSPMissionFetch();
     if ((flags & 1) != 0)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 

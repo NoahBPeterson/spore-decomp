@@ -1,6 +1,7 @@
 // src/game/Spui/SPHints.cpp
 // Object file: Spui/SPHints.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <new>
@@ -16,7 +17,6 @@ using SP::cString;
 
 extern "C" {
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-void* __cdecl EASTL_deallocate(void*); // 0x00f47380
 int* __cdecl EASTL_alloc16(unsigned int, const char*, int, int, const char*, int); // 0x00f473a0
 void* __cdecl DoInsertValueVec(int*, void*, unsigned int); // 0x011e0744
 void __cdecl CopyHintRefs(void*, void*, void*); // 0x00a690d0
@@ -512,7 +512,7 @@ char* Vec16::insert(char* pos, unsigned short v) {
   char* newEnd = p + 2 + (end - pos);
   *reinterpret_cast<unsigned short*>(newEnd) = 0;
   if (begin && static_cast<int>((cap - begin) & 0xfffffffe) > 2) {
-    EASTL_deallocate(begin);
+    operator delete[](begin);
   }
   begin = mem;
   end = newEnd;
@@ -551,13 +551,13 @@ cHint* cHint::init() {
 void cHint::dtor() {
   mText.~cString();
   if (mCancelList.mpBegin && reinterpret_cast<int*>(mCancelList.mpBegin)[-1] != 0) {
-    EASTL_deallocate(mCancelList.mpBegin);
+    operator delete[](mCancelList.mpBegin);
   }
   if (mAbsentList.mpBegin && reinterpret_cast<int*>(mAbsentList.mpBegin)[-1] != 0) {
-    EASTL_deallocate(mAbsentList.mpBegin);
+    operator delete[](mAbsentList.mpBegin);
   }
   if (mPresentList.mpBegin && reinterpret_cast<int*>(mPresentList.mpBegin)[-1] != 0) {
-    EASTL_deallocate(mPresentList.mpBegin);
+    operator delete[](mPresentList.mpBegin);
   }
   mpVtable = kHintBaseVtbl;
 }
@@ -632,7 +632,7 @@ void VecRef::insert(int* pos, int** value) {
   }
   unsigned tail = static_cast<unsigned>(reinterpret_cast<char*>(end) - reinterpret_cast<char*>(pos));
   int* newEnd = static_cast<int*>(DoInsertValueVec(p + 1, pos, tail)) + (tail >> 2);
-  if (begin && begin[-1] != 0) EASTL_deallocate(begin);
+  if (begin && begin[-1] != 0) operator delete[](begin);
   begin = mem;
   end = newEnd;
   cap = mem + capNew;

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef52c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "cSPMatrix3.h"
@@ -4964,7 +4965,6 @@ class cSPEditorLimbStructure_s0048_a4e0 { public:
 
 // ---- items of slice s004aa760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EASTL_Allocate(void* alloc, int size, int align, int flags); // 0x42dee0
-extern void  FreeRawBlock(void* p);                       // 0xf47380
 struct V3_s004a_a760 {  // copy ctor 0x4098a0
     float x, y, z;
     V3_s004a_a760(const V3_s004a_a760& src);
@@ -11998,7 +11998,7 @@ void VecOP::Insert(OrientedPoint_s004a_a760* position, const OrientedPoint_s004a
         pNewEnd = pNewEnd + 1;
         pNewEnd = CopyOrientedRange(position, end, pNewEnd);
         if (begin != 0 && *(int*)((char*)begin - 4) != 0) {
-            FreeRawBlock(begin);
+            operator delete[](begin);
         }
         begin = pNewData;
         end = pNewEnd;
@@ -12045,7 +12045,7 @@ void VecTK::Insert(TransformKey* position, const TransformKey& value)
         pNewEnd = (TransformKey*)CopyBig34Range(
             (Big34*)position, (Big34*)end, (Big34*)pNewEnd);
         if (begin != 0 && *(int*)((char*)begin - 4) != 0) {
-            FreeRawBlock(begin);
+            operator delete[](begin);
         }
         begin = pNewData;
         end = pNewEnd;
@@ -12088,7 +12088,7 @@ void VecM33::Insert(cSPMatrix3_s004a_a760* position, const cSPMatrix3_s004a_a760
         pNewEnd = (cSPMatrix3_s004a_a760*)CopyM36Range(
             (M36*)position, (M36*)end, (M36*)pNewEnd);
         if (begin != 0 && *(int*)((char*)begin - 4) != 0) {
-            FreeRawBlock(begin);
+            operator delete[](begin);
         }
         begin = pNewData;
         end = pNewEnd;
