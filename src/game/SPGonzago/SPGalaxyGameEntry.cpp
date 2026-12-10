@@ -2284,7 +2284,7 @@ virtual void w24();
     virtual uint32_t GetFlags();                                // 0x02c
 virtual void w30();
 virtual void w34();
-virtual void w38();
+    virtual const float* GetColor();                            // 0x038
 virtual void w3c();
     virtual void OnCommand(int32_t nCommand);                   // 0x040
     virtual void SelectPanel(int32_t nIndex, int32_t nParam);   // 0x044
@@ -2294,10 +2294,10 @@ virtual void w50();
 virtual void w54();
 virtual void w58();
 virtual void w5c();
-virtual void w60();
+    virtual void SetCaption(const wchar_t* pText, int32_t nFlags); // 0x060
 virtual void w64();
 virtual void w68();
-virtual void w6c();
+    virtual void SetColor(const float* pColor);                 // 0x06c
 virtual void w70();
 virtual void w74();
 virtual void w78();
@@ -2346,7 +2346,8 @@ public:
 cUICommHost* __cdecl GetUiCtl();                                // 0x00b3d490
 class cEditorModel {
 public:
-    uint8_t mPad000[0x4c];                                      // 0x000
+    const wchar_t* mpName;                                      // 0x000
+    uint8_t mPad004[0x48];                                      // 0x004
     Key mKey4C;                                                 // 0x04c
     uint8_t mPad058[0x0c];                                      // 0x058
     Key mKey64;                                                 // 0x064
@@ -2354,12 +2355,26 @@ public:
     uint8_t mPad07C[0x28];                                      // 0x07c
     int32_t mnFieldA4;                                          // 0x0a4
     int32_t mnFieldA8;                                          // 0x0a8
+    uint8_t mPad0AC[0x04];                                      // 0x0ac
+    int32_t mnFieldB0;                                          // 0x0b0
+};
+struct Hashtable {
+    uint32_t mHash;                   // +0x00
+    void**   mTable;                  // +0x04
+    uint32_t mnBucketCount;           // +0x08
+    void*    find_(void* outIter, const void* key);   // 0x00645ed0
+};
+struct HashPair {
+    uint32_t key;                     // +0x00
+    uint32_t value;                   // +0x04
 };
 class cNewGameModePanel {
 public:
     uint8_t mPad000[0x10];                                      // 0x000
     int32_t mnField10;                                          // 0x010
-    uint8_t mPad014[0x60];                                      // 0x014
+    uint8_t mPad014[0x0c];                                      // 0x014
+    Hashtable mStateHash;                                       // 0x020
+    uint8_t mPad02C[0x48];                                      // 0x02c
     uint32_t* mpValuesBegin;                                    // 0x074
     uint32_t* mpValuesEnd;                                      // 0x078
     uint8_t mPad07C[0x14];                                      // 0x07c
@@ -2412,6 +2427,10 @@ namespace SP {
 class cGalaxyGameEntryUIStateMachine_s00de_c7c0 {
 public:
     void MakeNewAsset(uint32_t nAssetType);                     // 0x00dec7c0
+    void ShowPanel(uint32_t nPanel);                            // 0x00df0280
+    bool PopulateContextMenu();                                 // 0x00ded5a0
+    void SetStateSummaryText(int32_t nField, uint32_t nKey, const wchar_t* pText); // 0x00defd10
+    void UpdateSpecialitySummaryText();                         // 0x00df0190
     void LoadAsset(uint32_t nAssetType);                        // 0x00dec940
     void ShowAssetButtonsForLevel(int32_t nLevel);              // 0x00decad0
     void SetupStartState();                                     // 0x00dece10
@@ -2432,7 +2451,8 @@ public:
 
     uint8_t mPad000[0x28];                                      // 0x000
     cSPUILayout_s00de_c7c0 mLayout;                                        // 0x028
-    uint8_t mPad05C[0x1c];                                      // 0x05c
+    uint8_t mPad05C[0x18];                                      // 0x05c
+    int32_t mnCurrentState;                                     // 0x074
     int32_t mnRolloverCount;                                    // 0x078
     uint32_t* mpRolloverWindowIDs;                              // 0x07c
     uint8_t mPad080[0x04];                                      // 0x080
@@ -2756,16 +2776,6 @@ char      CreateImageFromResource2(void* a, void** b, char c, int d, int e); // 
 void      RemoveHandler(void* a, unsigned b, unsigned c, unsigned d, unsigned e); // 0x00571db0
 void*     RbtreeFind(void* outIter, const void* key, void* tree);  // 0x00e39fb0
 void*     memcpy_(void* d, const void* s, unsigned n);       // import
-struct Hashtable {
-    uint32_t mHash;                   // +0x00
-    void**   mTable;                  // +0x04
-    uint32_t mnBucketCount;           // +0x08
-    void*    find_(void* outIter, const void* key);   // 0x00645ed0
-};
-struct HashPair {
-    uint32_t key;                     // +0x00
-    uint32_t value;                   // +0x04
-};
 struct Layout_s00de_e450 {                       // cSPUILayout (at GalaxyUI + 0x28)
     void*    FindWindowByID(uint32_t id, int b);      // 0x008105b0
     char     mPad[0x18];
@@ -3004,7 +3014,6 @@ public:
 namespace SP {
 class cGalaxyGameEntryUIStateMachine_s00df_0280 {
 public:
-    void ShowPanel();  // 0x00df0280 (SP::cGalaxyGameEntryUIStateMachine::ShowPanel)
     __declspec(noinline) void SetCurrentState(int32_t state);  // 0x00df0670 (SP::cGalaxyGameEntryUIStateMachine::SetCurrentState)
     void FUN_00df0980();  // 0x00df0980 (SP::cGalaxyGameEntryUIStateMachine::FUN_00df0980)
 
@@ -14881,8 +14890,84 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::UpdateSpecialitySumma
 }  // namespace SP
 
 // @ 0x00df0280
-void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::ShowPanel()
+void SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0::ShowPanel(uint32_t nPanel)
 {
+    mnField5EC = nPanel;
+    for (uint32_t i = 0; i < 11; ++i) {
+        if (mLayout.FindWindowByID(gWindowIdTable[i], 1))
+            mLayout.FindWindowByID(gWindowIdTable[i], 1)->Show(1, false);
+    }
+    mLayout.FindWindowByID(0x5812792, 1)->Show(1, true);
+    cUIWindow* pWindow = mLayout.FindWindowByID(0x5944300, 1);
+    if (nPanel == 0x5385d73) {
+        pWindow->Show(1, false);
+        mLayout.FindWindowByID(0x5944089, 1)->Show(1, false);
+    } else {
+        pWindow->Show(1, true);
+    }
+    if (nPanel != 0x66108e1) {
+        cUIWindow* pButton = mLayout.FindWindowByID(0x669f710, 1);
+        if (pButton)
+            pButton->Show(1, false);
+    }
+
+    switch (nPanel) {
+    case 0x5385d5b:
+        if (mpModel->mnFieldB0 == 0) {
+            PopulateContextMenu();
+            cString_s00df_00b0 title(0x2b7a0311, 0x5b08761, 0);
+            SetStateSummaryText(6, 0x5b08741, title.c_str());
+        }
+        break;
+    case 0x5385d73:
+    case 0x5942b08:
+        ResetButtons();
+        break;
+    case 0x5385dc7:
+        UpdateSpecialitySummaryText();
+        break;
+    case 0x5385e09: {
+        cUIWindow* pName = mLayout.FindWindowByID(0x5400fa5, 1);
+        if (pName) {
+            cUIWindow* pChild = pName->FindChild(0xcf428691);
+            if (pChild)
+                pChild->SetCaption(mpModel->mpName, 0);
+        }
+        SetStateSummaryText(4, 0x5b08740, mpModel->mpName);
+        break;
+    }
+    case 0x5945038:
+        ShowAssetButtonsForLevel(mpModel->mnFieldA4);
+        break;
+    case 0x66108e1:
+        ShowAssetButtonsForLevel(mpModel->mnFieldA4);
+        FUN_00decd10(mpModel->mnFieldA4);
+        break;
+    case 0x6775b6a:
+        FUN_00decd10(mpModel->mnFieldA4);
+        break;
+    }
+
+    cUIWindow* pHome = mLayout.FindWindowByID(0x5385d73, 1);
+    cUIWindow* pTarget = mLayout.FindWindowByID(nPanel, 1);
+    if (pHome != pTarget) {
+        const float* pColor = pHome->GetColor();
+        const float color[4] = { pColor[0], pColor[1], pColor[2], pColor[3] };
+        pTarget->SetColor(color);
+    }
+    mLayout.FindWindowByID(nPanel, 1)->Show(1, true);
+
+    if (mpModel != 0 && mpModel->mnFieldA8 != 6) {
+        cNewGameModePanel& rPanel = maModePanels[mpModel->mnFieldA8];
+        struct { HashPair* pNode; void* pEnd; } it;
+        const int32_t nState = mnCurrentState;
+        rPanel.mStateHash.find_(&it, &nState);
+        if (it.pNode != (HashPair*)rPanel.mStateHash.mTable[rPanel.mStateHash.mnBucketCount]) {
+            HighlightPanelButton(it.pNode->value);
+            return;
+        }
+    }
+    HighlightPanelButton(0);
 }
 
 // @ 0x00df0670
