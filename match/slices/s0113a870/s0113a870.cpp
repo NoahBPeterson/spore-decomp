@@ -208,6 +208,13 @@ int FUN_0113ba40(PlayerCommand* cmd)
 	p->m_p150 = 0;
 	p->m_p154 = 0;
 	*((unsigned char*)p + 0x152) = 4;
+	QueuedNode* first = p->m_head;
+	if (first != 0) {
+		p->m_head = first->m_next;
+		if (p->m_head == 0)
+			p->m_tail = 0;
+		first->m_next = 0;
+	}
 	while (p->m_head != 0) {
 		QueuedNode* n = p->m_head;
 		p->m_head = n->m_next;
