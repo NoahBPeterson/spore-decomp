@@ -436,6 +436,9 @@ void cGonzagoMode::FUN_00b5d430(int mode)
     ((void (__thiscall*)(void*, void*, void*, void*))g_vfn(o2, 0x3c))(o2, bs, out3, out4);
 }
 
+// base-class pointer adjust: a null instance stays null
+static inline void* AdjustBase(void* p, int off) { return p ? (char*)p + off : 0; }
+
 // @ 0x00b5d540
 bool cGonzagoMode::FUN_00b5d540()
 {
@@ -451,31 +454,31 @@ bool cGonzagoMode::FUN_00b5d540()
     }
 
     {   // SP::cCreatureModeStrategy::Instance() + 8
-        void* o = (char*)cCreatureModeStrategy_d38840() + 8;
+        void* o = AdjustBase(cCreatureModeStrategy_d38840(), 8);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // SP::cTribeModeStrategy::Instance() + 0xc
-        void* o = (char*)cTribeModeStrategy_cd40b0() + 0xc;
+        void* o = AdjustBase(cTribeModeStrategy_cd40b0(), 0xc);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // SP::cCivModeStrategy::Get() + 4
-        void* o = (char*)cCivModeStrategy_cf74c0() + 4;
+        void* o = AdjustBase(cCivModeStrategy_cf74c0(), 4);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // FUN_00fd9c60() + 8
-        void* o = (char*)FUN_fd9c60() + 8;
+        void* o = AdjustBase(FUN_fd9c60(), 8);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // GetEditSelection() + 8
-        void* o = (char*)GetEditSelection_d1bf00() + 8;
+        void* o = AdjustBase(GetEditSelection_d1bf00(), 8);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
