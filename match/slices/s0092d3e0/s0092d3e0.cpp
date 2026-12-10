@@ -535,10 +535,9 @@ long double __cdecl FUN_0092dc50(const char* nptr, const char** endptr)
             long double frac = scale;
             do {
                 frac = frac * 0.1;
-                d = (int)(signed char)*s;
-                ++s;
                 value = (long double)(d - 0x30) * frac + value;
                 d = (int)(signed char)*s;
+                ++s;
             } while ((unsigned int)(d - 0x30) < 10);
         }
     }

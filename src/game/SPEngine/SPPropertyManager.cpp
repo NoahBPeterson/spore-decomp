@@ -874,6 +874,7 @@ struct HMap {
     uint32_t mAlloc;          // +0x1c
 
     void Find(void* out, const void* key);              // 0x007e2ea0
+    HIter* FindRet(void* out, const void* key);         // 0x007e2ea0 (same function; callers that read eax)
     void Find2(void* out, const void* key);             // 0x0041fb20
     void Find2(const void* key);                        // 0x006a43b0 (one stack arg)
     HIter* Erase(HIter* ret, HIter pos);                // 0x006a4450 (hidden return slot pushed explicitly)
@@ -1733,17 +1734,17 @@ bool cPropertyManager::GetIDFromNameLocal(const char* name, unsigned int* out)
         *out = (uint32_t)strtoul(name, 0, 0);
         return true;
     }
-    void* iter = 0;
+    HIter it;
     HMap* localMap = (HMap*)&mLocalPropertyNameToIDMap;
-    localMap->Find(&iter, &mLCName);
-    if (iter != localMap->mpBuckets[localMap->mnBucketCount]) {
-        *out = ((uint32_t*)iter)[4];
+    localMap->Find(&it, &mLCName);
+    if (it.node != localMap->mpBuckets[localMap->mnBucketCount]) {
+        *out = ((uint32_t*)it.node)[4];
         return true;
     }
     HMap* globalMap = (HMap*)&mPropertyNameToIDMap;
-    globalMap->Find(&iter, &mLCName);
-    if (iter != globalMap->mpBuckets[globalMap->mnBucketCount]) {
-        *out = ((uint32_t*)iter)[4];
+    it = *globalMap->FindRet(&it, &mLCName);
+    if (it.node != globalMap->mpBuckets[globalMap->mnBucketCount]) {
+        *out = ((uint32_t*)it.node)[4];
         return true;
     }
     return false;
