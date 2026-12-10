@@ -7,6 +7,7 @@
 
 #include "game/types.h"
 
+#include <intrin.h>
 namespace rw
 {
 namespace audio
@@ -105,8 +106,11 @@ int BitStreamReader::Next()
     int value;
     if (mRemaining <= 0)
     {
-        int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-        *mppData += used;
+        {
+            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
+            _ReadWriteBarrier();
+            *mppData += used;
+        }
         mRemaining = value + 1;
         mbValid = 1;
         if (value < 0)
@@ -116,15 +120,21 @@ int BitStreamReader::Next()
         }
         if (mbValid != 0)
         {
-            used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
+            {
+            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
+            _ReadWriteBarrier();
             *mppData += used;
+        }
             mValue += value;
         }
     }
     if (mbValid == 0)
     {
-        int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
-        *mppData += used;
+        {
+            int used = Unpack0::UnpackInt32(*mppData, (unsigned int*)&value);
+            _ReadWriteBarrier();
+            *mppData += used;
+        }
         mValue += value;
     }
     --mRemaining;
@@ -155,11 +165,12 @@ struct SampleRegions
 // @ 0x0114c470
 bool SampleRegions::ScanPacked(const unsigned char* pData, unsigned int length)
 {
-    unsigned int target = length - mBlockSize;
-    if ((int)target < 1)
+    const unsigned char* pCur = pData;
+    int target = (int)(length - mBlockSize);
+    if (target <= 0)
         target = 0;
 
-    BitStreamReader r0(&pData), r1(&pData), r2(&pData), r3(&pData);
+    BitStreamReader r0(&pCur), r1(&pCur), r2(&pCur), r3(&pCur);
     int step = r0.Next();
     int offset = r1.Next();
     int len = r2.Next();
@@ -171,7 +182,7 @@ bool SampleRegions::ScanPacked(const unsigned char* pData, unsigned int length)
 
     while (len >= 0)
     {
-        if ((pos <= (int)target && (int)target < pos + len) || last == 1)
+        if ((pos <= target && target < pos + len) || last == 1)
         {
             if (offset == 0)
                 mStart = 0;

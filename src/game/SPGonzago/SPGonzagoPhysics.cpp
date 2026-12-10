@@ -75,6 +75,8 @@ typedef T2 second_type;
 typedef eastl::pair_s0056_5760<uint32_t, uint32_t> UIntPair;
 // ---- items of slice s00565760 end
 
+extern const float g_1471064;   // 0x01471064 0.5f
+
 // @ 0x00409dd0
 void BoundingBox::TransformBy(const Transform& t)
 {
@@ -83,7 +85,7 @@ void BoundingBox::TransformBy(const Transform& t)
         extent = max - min;
         Vector3 sum;
         sum = max + min;
-        float half = t.GetScale() * 0.5f;
+        float half = t.GetScale() * g_1471064;
         Matrix3Raw absRot;
         Matrix3_Abs(t.mRot, absRot);
         extent *= half;
