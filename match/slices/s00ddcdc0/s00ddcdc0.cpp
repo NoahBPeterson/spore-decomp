@@ -505,7 +505,7 @@ char __fastcall FUN_00dddca0(cGUIHandler* self)
 }
 
 // ---- FUN_00ddcdc0 support -------------------------------------------------------------------------
-extern "C" void* __cdecl FUN_00ddc4a0();                        // 0x00ddc4a0
+struct cSwarm { void* FUN_00ddc4a0(); };                           // 0x00ddc4a0 (thiscall, ecx = the swarm)
 extern "C" double __cdecl FUN_009360d0(void* rng);              // 0x009360d0 ended up __fastcall
 #include <math.h>
 extern const float  gF1000;     // 0x13ec5b4 = 1000.0f
@@ -582,9 +582,9 @@ inline double ClampD(double x, double lo, double hi)
 }
 
 // @ 0x00ddcdc0
-void FUN_00ddcdc0()
+void __fastcall FUN_00ddcdc0(cSwarm* self)   // retail receives the swarm in ecx
 {
-    cSimState* s = (cSimState*)FUN_00ddc4a0();
+    cSimState* s = (cSimState*)self->FUN_00ddc4a0();
     if (!s)
         return;
 
