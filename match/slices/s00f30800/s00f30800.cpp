@@ -10,47 +10,65 @@
 
 // --- direct callees (address comments; call targets are relocations) --------
 void  __cdecl FUN_00f30800_impl(void*, void*);                 // 0x00F30800 (payload copy, thiscall)
-void  __cdecl FUN_00f308d0_impl(void*, void*);                 // 0x00F308D0 (range destroy)
 void* __cdecl FUN_00f30910_impl(void*, void*);                 // 0x00F30910 (element assign)
 void* __cdecl FUN_00f30980_impl(void*, void*, void*);          // 0x00F30980 (range destroy -> dst)
 void* __cdecl FUN_00f30a10_impl(void*, void*, void*);          // 0x00F30A10 (range move-destroy)
-void* __cdecl FUN_00f30b20_impl(void*, void*);                 // 0x00F30B20 (elem construct)
 void* __cdecl FUN_00f30b60_impl(void*, void*, void*);          // 0x00F30B60 (range construct)
 void* __cdecl FUN_00f309d0_impl(void*, void*, void*);          // 0x00F309D0 (range shift)
-void* __cdecl FUN_00f31040_impl(void*, void*);                 // 0x00F31040 (grow insert)
-void* __cdecl FUN_00f31190_impl(void*);                        // 0x00F31190 (push-back)
 
 void  __fastcall SP_cGonzagoSimulator_ctor(void*);              // 0x00B5B6C0 (ecx, ret)
 void  __cdecl SP_cGonzagoSimulator_a(void*);                   // 0x00B5B6F0 (pushed)
 void  __cdecl SP_cGonzagoSimulator_b(void*);                   // 0x00B5B690
 void  __cdecl operator_delete__(void*);                        // 0x00F47380
-void* __cdecl FUN_00f3f950(void*);                            // 0x00F3F950
-int   __cdecl FUN_00c7d070(void*);                             // 0x00C7D070
-bool  __cdecl FUN_00c7d6d0(void*, void*);                      // 0x00C7D6D0
-int   __cdecl FUN_006c0200(void*);                             // 0x006C0200
-bool  __cdecl FUN_00bfc480(void*);                             // 0x00BFC480
-int   __cdecl Resource_GetFileCount(void*);                    // 0x008E7F80
+struct SimRows {
+    void* FUN_00f3f950(void* a);                                   // 0x00F3F950
+};
+struct TargetListH {
+    void* Beg();                                                   // 0x00C7D070
+    bool  Has(unsigned* id);                                       // 0x00C7D6D0
+};
+struct CivDataH {
+    int*  FUN_006c0200();                                          // 0x006C0200
+};
+struct ByteGetterH {
+    bool  FUN_00bfc480();                                          // 0x00BFC480
+};
+struct FileCountH {
+    int   GetFileCount();                                          // 0x008E7F80
+};
 void* __cdecl FUN_00ac80d0(void*, void*, void*, void*, void*, void*, void*, void*, void*, void*, void*); // 0x00AC80D0
 void* __cdecl FUN_01021260(void);                              // 0x01021260
 float __cdecl FUN_00c70a20(void*);                             // 0x00C70A20
 void* __cdecl FUN_01049a10(void);                              // 0x01049A10
 float __cdecl cTerraformTuning_GetLavaThreshold(void*);        // 0x01049BF0
-void* __cdecl SP_PlanetModel(void);                            // 0x00B3D350
-float __cdecl cPlanetModel_GetWaterHeight(void*);              // 0x00B7E390
-bool  __cdecl FUN_00b7e3e0(void*, void*);                      // 0x00B7E3E0
-void* __cdecl SP_NounManager(void);                            // 0x00B3D300
-void* __cdecl cGameNounManager_GetGameDataVector(void*, void*, void*, void*, void*, void*); // 0x00B21340
-void* __cdecl FUN_00b3d320(void*, int);                        // 0x00B3D320
-void* __cdecl TerrainMgr_Fn1(void*);                           // 0x00B1DAF0
+struct PlanetModelH {
+    float GetWaterHeight();                                        // 0x00B7E390
+    bool  FUN_00b7e3e0(void* pos);                                 // 0x00B7E3E0
+};
+PlanetModelH* __cdecl SP_PlanetModel(void);                        // 0x00B3D350
+struct NounManagerH {
+    void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00B21340
+};
+NounManagerH* __cdecl SP_NounManager(void);                        // 0x00B3D300
+struct TerrainMgrH {
+    void* Fn1(void* a, int b);                                     // 0x00B1DAF0
+};
+TerrainMgrH* __cdecl FUN_00b3d320(void);                        // 0x00B3D320
 bool  __cdecl SP_GetPropertyAsFloatArray(void*, unsigned, void*, void*); // 0x006A08B0
-void  __cdecl SpVectorM_resize(void*, int);                    // 0x004AFC80
+struct SpVecM {
+    float* mpBegin; float* mpEnd; float* mpCap;
+    void resize(int n);                                            // 0x004AFC80
+};
 void  __cdecl FUN_00f23d20(void*, void*, void*);               // 0x00F23D20
-void* __cdecl FUN_00bc97f0(int, int, int, int);                // 0x00BC97F0
-void* __cdecl FUN_00f30210(void*, void*, void*, void*);        // 0x00F30210 PairBlock::ctor
+struct OrderQueueH {
+    void* PlayEx(int a, int b, float c, int d);                    // 0x00BC97F0
+};
 void  __cdecl FUN_00f30290(void*, void*);                      // 0x00F30290 Scenario_TouchDamage
 void  __cdecl FUN_00f305d0(void*, void*, void*, void*, void*, void*, void*, void*, void*, void*, void*); // 0x00F305D0 Scenario_Impact
 void  __cdecl FUN_00f307e0(void*);                             // 0x00F307E0 PairBlock::dtor
-float __cdecl FUN_00c03250(void*);                             // 0x00C03250
+struct CreatureRadiusH {
+    float FUN_00c03250();                                          // 0x00C03250
+};
 void  __cdecl FUN_00b1e500(void);                              // 0x00B1E500
 void  __cdecl FUN_00ace0f0(void);                              // 0x00ACE0F0
 void  __cdecl FUN_00d3d420(void);                              // 0x00D3D420
@@ -107,11 +125,14 @@ struct PairBlock {
 
     PairBlock* __thiscall Assign(const PairBlock* s);       // 0x00F30910
     PairBlock* __thiscall Construct(const PairBlock* s);    // 0x00F30B20
+    PairBlock* __thiscall Init(void* a, void* b, void* ev); // 0x00F30210
 };
 
 // The impact-list vector itself (only the ops that live in this slice).
 struct ImpactList {
     void __thiscall DestroyRange(PairBlock* first, PairBlock* last);  // 0x00F308D0
+    void* __thiscall GrowInsert(void* pos, PairBlock* v);             // 0x00F31040
+    void* __thiscall PushBack(PairBlock* v);                          // 0x00F31190
 };
 
 // Vtable-slot helpers --------------------------------------------------------
@@ -292,9 +313,8 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
     void* cis = (*(void*(__thiscall**)(void*, unsigned))(*(char**)mgr + 0x5c))(mgr, 0x7b3a16f);
     if (!cis) return 0;
 
-    int mg = g_16c7aa4;
     void* a = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0xc))(mgr);
-    void* ctx = FUN_00f3f950(a);
+    void* ctx = (*(SimRows**)(g_16c7aa4 + 0x74))->FUN_00f3f950(a);
     void* b = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0xc))(mgr);
     unsigned ownerId = (*(unsigned(__thiscall**)(void*))(*(char**)b + 0x4c))(b);
     int stateId = -1;
@@ -305,7 +325,7 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
     float* pos = (float*)(*(void*(__thiscall**)(void*))(*(char**)c + 0x2c))(c);
     float px = pos[0], py = pos[1], pz = pos[2];
 
-    void* v = (void*)FUN_00c7d070((void*)cis);
+    void* v = ((TargetListH*)cis)->Beg();
     unsigned* it = *(unsigned**)v;
     unsigned* end = *(unsigned**)((char*)v + 4);
 
@@ -318,7 +338,7 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
         if (!e) continue;
         void* cbt = (*(void*(__thiscall**)(void*, void*))(*(char**)e + 0xb8))(e, (void*)&g_13f94d4);
         if (!cbt) continue;
-        if (Resource_GetFileCount(cbt) == 2) continue;
+        if (((FileCountH*)cbt)->GetFileCount() == 2) continue;
         unsigned v25 = (*(unsigned(__thiscall**)(void*))(*(char**)cbt + 0x10))(cbt);
         if (v25 == ownerId) continue;
         void* cx = (*(void*(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
@@ -331,12 +351,13 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
         float dist = SqrtFF((f6 - pz) * (f6 - pz) + (f5 - py) * (f5 - py) + (f4 - px) * (f4 - px));
         dist -= rad;
 
-        (*(int(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
-        bool b29 = FUN_00c7d6d0((void*)((char*)mgr + 0xc), 0);
+        void* cy = (*(void*(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
+        unsigned tid = *(unsigned*)((char*)cy + 0x24);
+        bool b29 = ((TargetListH*)((char*)mgr + 0xc))->Has(&tid);
         bool b11 = false;
         if (stateId != -1) {
             void* cz = (*(void*(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
-            int* q = (int*)FUN_006c0200(cz);
+            int* q = ((CivDataH*)cz)->FUN_006c0200();
             if (q && *q == stateId) b11 = true;
         }
         bool b12 = !(ownerId > 4 || v25 > 4);
@@ -350,7 +371,7 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
         }
         void* cw = (*(void*(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
         int kind2 = (*(int(__thiscall**)(void*))(*(char**)cw + 0x20))(cw);
-        bool accept = ((kind2 != 0x70703b3 || !((b11 || b12) && !FUN_00bfc480(cbt)))
+        bool accept = ((kind2 != 0x70703b3 || !((b11 || b12) && !((ByteGetterH*)cbt)->FUN_00bfc480()))
                        && (!b29 || b13)
                        && (b11 || !b10)
                        && (b9 || !hasBest)
@@ -377,10 +398,8 @@ void __cdecl ImpactList_Clear(void)
     int iVar3 = g_16c84dc;
     g_16c8480 = 0;
     void* u = FUN_00f309d0_impl((void*)g_16c84e0, (void*)g_16c84e0, (void*)g_16c84dc);
-    FUN_00f308d0_impl(u, (void*)g_16c84e0);
-    int d = iVar1 - iVar3;
-    d = (int)((long long)d * -0x3e0f83e1 >> 32);
-    d = (d >> 5) + ((unsigned)d >> 31);
+    ((ImpactList*)&g_16c84dc)->DestroyRange((PairBlock*)u, (PairBlock*)g_16c84e0);
+    int d = (iVar1 - iVar3) / 0x84;
     g_16c84e0 += d * 0x84;
 }
 
@@ -397,13 +416,13 @@ void __cdecl Simulator_OnEvent(int* p)
     if (kind == 0) {
         if (!ia) return;
         PairBlock tmp;
-        FUN_00f30210(&tmp, a, b, p);
+        PairBlock* tp = tmp.Init(a, b, p);
         if (g_16c84e0 < g_16c84e4) {
             int e = g_16c84e0;
             g_16c84e0 = e + 0x84;
-            if (e) FUN_00f30b20_impl((void*)e, &tmp);
+            if (e) ((PairBlock*)e)->Construct(tp);
         } else {
-            FUN_00f31040_impl((void*)g_16c84e0, &tmp);
+            ((ImpactList*)&g_16c84dc)->GrowInsert((void*)g_16c84e0, tp);
         }
         Release(tmp.p1);
         Release(tmp.p0);
@@ -419,27 +438,27 @@ void __cdecl Simulator_OnEvent(int* p)
         }
         if (b0b) {
             PairBlock tmp;
-            FUN_00f30210(&tmp, a, b, p);
-            FUN_00f31190_impl(&tmp);
+            PairBlock* tp = tmp.Init(a, b, p);
+            ((ImpactList*)&g_16c84dc)->PushBack(tp);
             Release(tmp.p1);
             Release(tmp.p0);
         } else if ((ia || ib) && ((char*)p)[0x78] == 0 && ((char*)p)[0x79] == 0) {
             PairBlock tmp;
-            FUN_00f30210(&tmp, a, b, p);
-            FUN_00f31190_impl(&tmp);
+            PairBlock* tp = tmp.Init(a, b, p);
+            ((ImpactList*)&g_16c84dc)->PushBack(tp);
             Release(tmp.p1);
             Release(tmp.p0);
         }
     } else if (kind == 3) {
         if (!ia && !ib) return;
         PairBlock tmp;
-        FUN_00f30210(&tmp, a, b, p);
+        PairBlock* tp = tmp.Init(a, b, p);
         if (g_16c84e0 < g_16c84e4) {
             int e = g_16c84e0;
             g_16c84e0 = e + 0x84;
-            if (e) FUN_00f30b20_impl((void*)e, &tmp);
+            if (e) ((PairBlock*)e)->Construct(tp);
         } else {
-            FUN_00f31040_impl((void*)g_16c84e0, &tmp);
+            ((ImpactList*)&g_16c84dc)->GrowInsert((void*)g_16c84e0, tp);
         }
         Release(tmp.p1);
         Release(tmp.p0);
@@ -468,54 +487,60 @@ void __cdecl Simulator_OnEvent(int* p)
 }
 
 // ---------------------------------------------------------------------------
+// The simulator singleton's tuning table lives at +0x10 (a lazily filled vector<float>).
+struct Simulator {
+    char pad[0x10];
+    SpVecM mTuning;
+    float __thiscall GetTuningValue(int unused, unsigned idx);        // 0x00F31500
+};
+
 // @ 0x00f31500
-float __cdecl Simulator_GetTuningValue(int self, int unused, unsigned idx)
+float __thiscall Simulator::GetTuningValue(int unused, unsigned idx)
 {
-    int* vec = (int*)(self + 0x10);
-    if (*(int*)(self + 0x10) == *(int*)(self + 0x14)) {
-        void* terrain = FUN_00b3d320((void*)&g_1654c10, 0);
-        void* t = TerrainMgr_Fn1(terrain);
+    SpVecM* vec = &mTuning;
+    if (vec->mpBegin == vec->mpEnd) {
+        TerrainMgrH* terrain = FUN_00b3d320();
+        void* t = terrain->Fn1(&g_1654c10, 0);
         if (t) {
             int n = 0, ptr = 0;
             bool ok = SP_GetPropertyAsFloatArray(t, 0xc0b3b39a, &n, &ptr);
             if (ok) {
-                SpVectorM_resize(vec, n);
+                vec->resize(n);
                 for (int i = 0; i < n; ++i)
-                    ((float*)*vec)[i] = ((float*)ptr)[i];
+                    vec->mpBegin[i] = ((float*)ptr)[i];
             }
         }
     }
-    unsigned nCount = (unsigned)((vec[1] - *vec) >> 2);
+    unsigned nCount = (unsigned)(vec->mpEnd - vec->mpBegin);
     if (idx >= nCount)
         return 1.0f;
-    return ((float*)*vec)[idx];
+    return vec->mpBegin[idx];
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x00f315a0
 void __cdecl Simulator_PlaceEffect(float* pos, float radius, int a, int b)
 {
-    void* nm = SP_NounManager();
-    void* vec = cGameNounManager_GetGameDataVector(nm, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                                   (void*)FUN_00ace0f0, (void*)FUN_00b1e500,
-                                                   (void*)&g_18eb45e);
+    void* vec = SP_NounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                    (void*)FUN_00ace0f0, (void*)FUN_00b1e500,
+                                                    (void*)&g_18eb45e);
     unsigned* end = *(unsigned**)((char*)vec + 8);
     for (unsigned* it = *(unsigned**)((char*)vec + 4); it != end; ++it) {
         void* o = (void*)*it;
         if ((*(char(__thiscall**)(void*))(*(char**)o + 0x2c))(o)) continue;
-        if (Resource_GetFileCount((void*)((char*)o + 0x5a8)) == 2) continue;
+        if (((FileCountH*)((char*)o + 0x5a8))->GetFileCount() == 2) continue;
         void* q = (void*)((char*)o + 0xc0);
         float* op = (float*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q);
         float dx = op[0] - pos[0], dy = op[1] - pos[1], dz = op[2] - pos[2];
         float dist = SqrtFF(dx * dx + dy * dy + dz * dz);
-        if (!(dist < FUN_00c03250(q) + radius)) continue;
+        if (!(dist < ((CreatureRadiusH*)o)->FUN_00c03250() + radius)) continue;
         int sel = a;
         if (b != -1 &&
             (*(int(__thiscall**)(void*))(*(char**)o + 0x4c))(o) != b) {
             if (a == 0) sel = 1;
             else if (a == 1) sel = 0;
         }
-        void* r = FUN_00bc97f0(0, 0x80000, *(int*)&g_13eb8a0, 0);
+        void* r = ((OrderQueueH*)(*(char**)((char*)o + 0xb4c) + 8))->PlayEx(0, 0x80000, *(float*)&g_13eb8a0, 0);
         *(float*)((char*)r + 0xc) = pos[0];
         *(float*)((char*)r + 0x10) = pos[1];
         *(float*)((char*)r + 0x14) = pos[2];
@@ -525,27 +550,26 @@ void __cdecl Simulator_PlaceEffect(float* pos, float radius, int a, int b)
 
 // ---------------------------------------------------------------------------
 // @ 0x00f316d0
-void __cdecl DebugDraw3DTerraformBullseye(float scale)
+void __stdcall DebugDraw3DTerraformBullseye(float scale)
 {
     void* lu = FUN_01021260();
     float lava = FUN_00c70a20(lu);
     void* tt = FUN_01049a10();
     if (!(cTerraformTuning_GetLavaThreshold(tt) < lava)) return;
 
-    void* pm = SP_PlanetModel();
-    float water = cPlanetModel_GetWaterHeight(pm);
-    void* nm = SP_NounManager();
-    void* vec = cGameNounManager_GetGameDataVector(nm, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                                   (void*)FUN_00ace0f0, (void*)FUN_00b1e500,
-                                                   (void*)&g_18eb45e);
+    PlanetModelH* pm = SP_PlanetModel();
+    float water = pm->GetWaterHeight();
+    void* vec = SP_NounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                    (void*)FUN_00ace0f0, (void*)FUN_00b1e500,
+                                                    (void*)&g_18eb45e);
     unsigned* end = *(unsigned**)((char*)vec + 8);
     for (unsigned* it = *(unsigned**)((char*)vec + 4); it != end; ++it) {
         void* o = (void*)*it;
         if ((*(char(__thiscall**)(void*))(*(char**)o + 0x2c))(o)) continue;
         void* res = (void*)((char*)o + 0x5a8);
-        if (Resource_GetFileCount(res) == 2) continue;
+        if (((FileCountH*)res)->GetFileCount() == 2) continue;
         void* q = (void*)((char*)o + 0xc0);
-        if (!FUN_00b7e3e0(pm, (void*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q))) continue;
+        if (!pm->FUN_00b7e3e0((*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q))) continue;
         float* op = (float*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q);
         float len = SqrtFF(op[0] * op[0] + op[1] * op[1] + op[2] * op[2]) - water;
         if (!(*(float*)&g_15b0124 < len)) continue;
