@@ -312,7 +312,7 @@ void hkSweptTransformUtil::freezeMotionState(float time, hkMotionState& ms)
 
 // ================================================================== 0x0120a880
 // void hkSweptTransformUtil::warpTo(const hkVector4&, const hkQuaternion&, hkMotionState&)
-// @ 0x0120a880
+// @ 0x0120a880 ?warpTo@hkSweptTransformUtil@@SAXABUhkVector4@@ABUhkQuaternion@@AAUhkMotionState@@@Z
 void hkSweptTransformUtil::warpTo(const hkVector4& p, const hkQuaternion& q,
                                   hkMotionState& ms)
 {
@@ -365,7 +365,7 @@ void hkSweptTransformUtil::warpTo(const hkVector4& p, const hkQuaternion& q,
 
 // ================================================================== 0x0120a9a0
 // void hkSweptTransformUtil::warpTo(const hkTransform&, hkMotionState&)
-// @ 0x0120a9a0
+// @ 0x0120a9a0 ?warpTo@hkSweptTransformUtil@@SAXABUhkTransform@@AAUhkMotionState@@@Z
 void hkSweptTransformUtil::warpTo(const hkTransform& t, hkMotionState& ms)
 {
     hkSweptTransform& s = ms.m_swept;
