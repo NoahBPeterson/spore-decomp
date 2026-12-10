@@ -21,9 +21,11 @@ void* FUN_00e56d40(void* out, void* v);                 // 0x00e56d40
 void  FUN_00a7c3d0(int n);                              // 0x00a7c3d0
 float FUN_00a7c350();                                   // 0x00a7c350
 void  FUN_00e84e40(const char* fmt, ...);               // 0x00e84e40
-void  FUN_00743b50(void* p);                            // 0x00743b50
+struct cVecLocal {                                      // the 4-byte local vector (thiscall, ecx = &local; no stack arguments)
+    void FUN_00743b50();                                // 0x00743b50 VecClear
+    void FUN_00e82130();                                // 0x00e82130 destructor
+};
 void* thunk_FUN_00e823a0(void* a, void* b);             // 0x00e823a0
-void  FUN_00e82130(void* p);                            // 0x00e82130
 char  FUN_00a02b40(void* p);                            // 0x00a02b40
 void  FUN_00a04ce0(int a);                              // 0x00a04ce0
 void  FUN_00a04d00(int a);                              // 0x00a04d00
@@ -271,24 +273,24 @@ float FUN_00e4f040(int* self, int arg)
         return f;
     }
     char local[4];
-    FUN_00743b50(local);
+    ((cVecLocal*)local)->FUN_00743b50();
     int* r = (int*)thunk_FUN_00e823a0((void*)self[5], local);
     int n = *(int*)((char*)r + 0x18);
     int i = 0;
     if (n > 0) {
         int* p = (int*)((char*)self + 0x2c);
         int* q = (int*)(*(int*)((char*)r + 0x14) + 4);
+        bool bFound = true;
         while (!(*q == 3 && *p != 0)) {
             ++i; ++p; q += 10;
-            if (i >= n) goto done;
+            if (i >= n) { bFound = false; break; }
         }
-        {
+        if (bFound) {
             float f = (*(float(__thiscall**)(void*, void*))((char*)Vt((void*)*p) + 0x60))((void*)*p, &arg);
-            if (f != 0.0f) { FUN_00e82130(local); return f; }
+            if (f != 0.0f) { ((cVecLocal*)local)->FUN_00e82130(); return f; }
         }
     }
-done:
-    FUN_00e82130(local);
+    ((cVecLocal*)local)->FUN_00e82130();
     return 1.0f;
 }
 
@@ -383,105 +385,125 @@ void FUN_00e4e8d0(int param_1)
 // =====================================================================
 // @ 0x00e4f100
 // =====================================================================
-struct cGfxObj {
-    void* slot8(void* p, void* a);
-    void* slotc(void* p, void* a);
-    void* slot14(void* p, void* a);
-    void* slot18(void* p);
-    void* slot1c(void* p, void* a);
-    void* slot24(void* p, void* a);
-    void* slot28(void* p, void* a);
-    void* slot2c(void* p, void* a);
-    void* slot30(void* p, void* a);
-    void* slot34(void* p, void* a);
-    void* slot3c(void* p, void* a);
+extern float g_13eb1bc;                                 // 0x013eb1bc 0.0f
+extern float g_13ec5b4;                                 // 0x013ec5b4 1000.0f
+struct cGfxObj {                                        // virtual, every slot thiscall; h is the handle slot8 returns
+    virtual void v00();                                 // +0x00
+    virtual void v04();                                 // +0x04
+    virtual int  slot8(int arg, int b);                 // +0x08 (ret 8)
+    virtual void slotc(int h, int mode);                // +0x0c
+    virtual void slot10(int h, int flag);               // +0x10
+    virtual void slot14(int h, float f);                // +0x14
+    virtual void slot18(int h);                         // +0x18
+    virtual void slot1c(int h, float f);                // +0x1c
+    virtual void slot20(int h, int v);                  // +0x20
+    virtual void slot24(int h, float f);                // +0x24
+    virtual void slot28(int h, float f);                // +0x28
+    virtual void slot2c(int h, float f);                // +0x2c
+    virtual void slot30(int h, float f);                // +0x30
+    virtual void slot34(int h, float f);                // +0x34
+    virtual void v38();                                 // +0x38
+    virtual void slot3c(int h, int v);                  // +0x3c
+    char FUN_00a02b40(int arg);                         // 0x00a02b40 QueryA (thiscall, ret 4)
 };
-void FUN_00e4f100(int* self, void* arg, void* p3, void* p4)
+struct cCellGfx {
+    char     pad00[0x14];
+    void*    mp14;                                      // +0x14
+    char     pad18[0x24 - 0x18];
+    cGfxObj* mpMain;                                    // +0x24
+    char     pad28[0x2c - 0x28];
+    cGfxObj* mpItems[1];                                // +0x2c (open array)
+    void FUN_00e4f100(int arg, float f2, char flag, int p4);                       // 0x00e4f100 (ret 16)
+    void FUN_00e4f330(int arg, float f2, float f3, float f4, int flag);            // 0x00e4f330 (ret 20)
+};
+void cCellGfx::FUN_00e4f100(int arg, float f2, char flag, int p4)
 {
     char local[4];
-    FUN_00743b50(local);
-    int* r = (int*)thunk_FUN_00e823a0((void*)self[5], local);
+    ((cVecLocal*)local)->FUN_00743b50();
+    int* r = (int*)thunk_FUN_00e823a0(mp14, local);
     int n = *(int*)((char*)r + 0x18);
     int i = 0;
     if (n > 0) {
-        int* items = (int*)((char*)self + 0x2c);
+        cGfxObj** items = mpItems;
         int* q = (int*)(*(int*)((char*)r + 0x14) + 4);
         do {
-            if (*q == 3 && *items != 0 && !(*(char(__thiscall**)(void*, void*))((char*)Vt((void*)*items) + 0x20))((void*)*items, arg)) {
-                cGfxObj* o = (cGfxObj*)*items;
-                void* h = o->slot8(o, arg);
-                o->slotc(o, (void*)2);
-                o->slot14(o, (void*)0);
-                o->slot18(o);
-                o->slot34(o, p3);
-                o->slot28(o, (void*)0);
-                o->slot2c(o, (void*)0);
-                o->slot30(o, (void*)0);
-                o->slot24(o, 0);
-                o->slot1c(o, (void*)0x447a0000);
-                o->slot3c(o, p4);
+            cGfxObj* o = *items;
+            if (*q == 3 && o != 0 && !o->FUN_00a02b40(arg)) {
+                int h = o->slot8(arg, 0);
+                o->slotc(h, 2);
+                o->slot14(h, 0.0f);
+                o->slot18(h);
+                o->slot34(h, f2);
+                o->slot28(h, 0.0f);
+                o->slot2c(h, 0.0f);
+                o->slot30(h, 0.0f);
+                o->slot24(h, flag ? g_13eb1bc : 1.0f);
+                o->slot1c(h, g_13ec5b4);
+                o->slot3c(h, p4);
             }
             ++i; ++items; q += 10;
         } while (i < n);
     }
-    if (self[9]) {
-        cGfxObj* o = (cGfxObj*)self[9];
-        void* h = o->slot8(o, arg);
-        o->slotc(o, (void*)2);
-        o->slot14(o, (void*)0);
-        o->slot18(o);
-        o->slot34(o, p3);
-        o->slot28(o, (void*)0);
-        o->slot2c(o, (void*)0);
-        o->slot30(o, (void*)0);
-        o->slot24(o, 0);
-        o->slot1c(o, (void*)0x447a0000);
+    cGfxObj* o = mpMain;
+    if (o != 0 && !o->FUN_00a02b40(arg)) {
+        int h = o->slot8(arg, 0);
+        o->slotc(h, 2);
+        o->slot14(h, 0.0f);
+        o->slot18(h);
+        o->slot34(h, f2);
+        o->slot28(h, 0.0f);
+        o->slot2c(h, 0.0f);
+        o->slot30(h, 0.0f);
+        o->slot24(h, flag ? g_13eb1bc : 1.0f);
+        o->slot1c(h, g_13ec5b4);
     }
-    FUN_00e82130(local);
+    ((cVecLocal*)local)->FUN_00e82130();
 }
 
 // =====================================================================
 // @ 0x00e4f330
 // =====================================================================
-void FUN_00e4f330(int* self, void* arg, void* p3, int flag)
+void cCellGfx::FUN_00e4f330(int arg, float f2, float f3, float f4, int flag)
 {
     char local[4];
-    FUN_00743b50(local);
-    int* r = (int*)thunk_FUN_00e823a0((void*)self[5], local);
+    ((cVecLocal*)local)->FUN_00743b50();
+    int* r = (int*)thunk_FUN_00e823a0(mp14, local);
     int n = *(int*)((char*)r + 0x18);
     int i = 0;
     if (n > 0) {
-        int* items = (int*)((char*)self + 0x2c);
+        cGfxObj** items = mpItems;
         int* q = (int*)(*(int*)((char*)r + 0x14) + 4);
         do {
-            if (*q == 3 && *items != 0) {
-                cGfxObj* o = (cGfxObj*)*items;
-                void* h = o->slot8(o, arg);
-                o->slotc(o, (void*)1);
-                o->slot14(o, p3);
-                o->slot18(o);
-                o->slot34(o, p3);
-                o->slot28(o, (void*)0);
-                o->slot2c(o, (void*)0);
-                o->slot30(o, (void*)h);
-                if (flag) { o->slot24(o, (void*)1); o->slot24(o, (void*)0xbf800000); }
+            cGfxObj* o = *items;
+            if (*q == 3 && o != 0) {
+                int h = o->slot8(arg, 0);
+                o->slotc(h, 1);
+                o->slot14(h, f4);
+                o->slot10(h, flag);
+                o->slot18(h);
+                o->slot34(h, f2);
+                o->slot28(h, 0.0f);
+                o->slot2c(h, 0.0f);
+                o->slot30(h, f3);
+                if ((char)flag) { o->slot20(h, 1); o->slot24(h, g_13eb1bc); }
             }
             ++i; ++items; q += 10;
         } while (i < n);
     }
-    if (self[9]) {
-        cGfxObj* o = (cGfxObj*)self[9];
-        void* h = o->slot8(o, arg);
-        o->slotc(o, (void*)1);
-        o->slot14(o, p3);
-        o->slot18(o);
-        o->slot34(o, p3);
-        o->slot28(o, (void*)0);
-        o->slot2c(o, (void*)0);
-        o->slot30(o, (void*)0);
-        if (flag) { o->slot24(o, (void*)1); o->slot24(o, (void*)0xbf800000); }
+    cGfxObj* o = mpMain;
+    if (o != 0) {
+        int h = o->slot8(arg, 0);
+        o->slotc(h, 1);
+        o->slot14(h, f4);
+        o->slot10(h, flag);
+        o->slot18(h);
+        o->slot34(h, f2);
+        o->slot28(h, 0.0f);
+        o->slot2c(h, 0.0f);
+        o->slot30(h, f3);
+        if ((char)flag) { o->slot20(h, 1); o->slot24(h, g_13eb1bc); }
     }
-    FUN_00e82130(local);
+    ((cVecLocal*)local)->FUN_00e82130();
 }
 
 // =====================================================================
