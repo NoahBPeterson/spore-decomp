@@ -24,8 +24,8 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?SetIfType@TypeTagger@@QAEXPAX@Z  00ba8160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Free@TwoArrayOwner@@QAEXXZ  00ba8220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?DestroyBucketRange@@YGXPAD0@Z  00ba8340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ba0000.cpp  ?GetEmpireByID@cStarManager_s00ba_8830@@QAEHI@Z  00ba9370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ba0000.cpp  ?GetByFieldID@cStarManager_s00ba_8830@@QAEPAXXZ  00ba93b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?GetEmpireByID@cStarManager@SP@@QBEPAVcEmpire@2@I@Z  00ba9370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?GetGrobEmpire@cStarManager@SP@@QBEPAVcEmpire@2@XZ  00ba93b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba9400@@YAXPAX@Z  00ba9400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba9470@@YAXPAX@Z  00ba9470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?EraseKey@cFeedbackTree@@QAEHI@Z  00baa110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

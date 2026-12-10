@@ -114,7 +114,7 @@ class cStarManager : public SP::cGonzagoSubsystem /* +0x0 */, public EA::Messagi
   virtual void EndPostGameModeTransition();                              // slot 18, 0x00b5b8c0, inherited from SP::cGonzagoSubsystem
   virtual void PreLoad();                                                // slot 19, 0x00b5b8e0
 
-  SP::cEmpire * GetGrobEmpire() const;                                   // dev only
+  SP::cEmpire * GetGrobEmpire() const;                                   // 0x00ba93b0
   SP::cStarRecord * FindStarByName(wchar_t const *);                     // 0x00ba81b0
   void GenerateStarField(void *);                                        // 0x00ba8830
   void BuildPlanet(void *, void *, float, float, void *);                // 0x00ba8c40
@@ -153,7 +153,7 @@ class cStarManager : public SP::cGonzagoSubsystem /* +0x0 */, public EA::Messagi
   void GenerateOrbit(SP::cStarRecord *, SP::cEllipticalOrbit &, float, float, SP::cPlanetRecord const *); // dev only, private
   void GenerateRotation(SP::cPlanetRecord *);                            // dev only, private
   void DeactivateStar(SP::cStarRecord *);                                // dev only
-  SP::cEmpire * GetEmpireByID(unsigned int) const;                       // dev only
+  SP::cEmpire * GetEmpireByID(unsigned int) const;                       // 0x00ba9370
   void InitTerraforming(SP::cPlanetRecord *, SP::cStarRecord *, SP::cPlanetRecord *); // dev only, private
   void GenerateWormholes();                                              // dev only, private
   void GeneratePlanetRecordsForHomeSystem(SP::cStarRecord *);            // dev only, private

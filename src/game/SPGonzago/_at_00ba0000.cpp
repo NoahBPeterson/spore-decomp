@@ -20,6 +20,21 @@ extern "C" char g_1465dc8[];
 #include "SP/cStarClue.h"
 #include "SP/cStarRecord.h"
 #include "SP/cStarManager.h"
+// retail's iterator over the empire map is not trivially copyable, so find() returns it through a hidden pointer
+namespace eastl {
+template <>
+struct rbtree_iterator<pair<const unsigned int, EA::AutoRefCount<SP::cEmpire> > > {
+  typedef pair<const unsigned int, EA::AutoRefCount<SP::cEmpire> > V;
+  rbtree_node<V>* mpNode;
+  rbtree_iterator() : mpNode(0) {}
+  explicit rbtree_iterator(rbtree_node_base* n) : mpNode((rbtree_node<V>*)n) {}
+  rbtree_iterator(const rbtree_iterator& o) : mpNode(o.mpNode) {}
+  V& operator*() const { return mpNode->mValue; }
+  V* operator->() const { return &mpNode->mValue; }
+  bool operator==(const rbtree_iterator& o) const { return mpNode == o.mpNode; }
+  bool operator!=(const rbtree_iterator& o) const { return mpNode != o.mpNode; }
+};
+}
 #include "SP/cTerrainSphere.h"
 #include "SP/cTelemetry.h"
 #include <math.h>
@@ -1188,46 +1203,6 @@ extern "C" void  __fastcall FUN_00fe8450(void* out, int);              // 0xfe84
 extern float g_RandomTurns;                     // 0x1689c4c
 #pragma warning(disable: 4100)
 #pragma intrinsic(sin, cos, sqrt)
-struct RBNodeBase {
-    RBNodeBase* mpNodeLeft;   // +0x00
-    RBNodeBase* mpNodeRight;  // +0x04
-    RBNodeBase* mpNodeParent; // +0x08
-    uint8_t     mColor;       // +0x0c
-    uint8_t     pad[3];
-};
-struct RBNode_s00ba_8830 {
-    RBNode_s00ba_8830* mpNodeLeft;   // +0x00
-    RBNode_s00ba_8830* mpNodeRight;  // +0x04
-    RBNode_s00ba_8830* mpNodeParent; // +0x08
-    uint8_t mColor;       // +0x0c
-    uint8_t pad[3];
-    uint32_t first;       // +0x10  (pair.first)
-    void*    second;      // +0x14  (pair.second, first dword of value)
-};
-struct TreeIterator {
-    RBNode_s00ba_8830* mpNode;
-    TreeIterator(RBNode_s00ba_8830* p = 0) : mpNode(p) {}
-    TreeIterator(const TreeIterator& o);
-    RBNode_s00ba_8830* operator->() const { return mpNode; }
-    bool operator!=(const TreeIterator& o) const { return mpNode != o.mpNode; }
-};
-struct UnsignedVoidMap {
-    char mCompare[4];       // +0x00
-    RBNodeBase mAnchor;     // +0x04
-    uint32_t mnSize;        // +0x14
-    char mAllocator;        // +0x18
-    TreeIterator find(const uint32_t& key) const;       // out-of-line
-    TreeIterator end() const { return TreeIterator((RBNode_s00ba_8830*)&mAnchor); }
-};
-struct cStarManager_s00ba_8830 {
-    char pad_0000[0x150];
-    UnsignedVoidMap mEmpires;  // +0x150
-    char pad_016c[0x1d8 - 0x16c];
-    int mEmpireID;             // +0x1d8
-
-    int   GetEmpireByID(unsigned int empireID);
-    void* GetByFieldID();
-};
 extern "C" void* __cdecl RBTreeIncrement_s00ba_8830(void* node);                  // 0x921580
 struct WStr {
     wchar_t* mpBegin;     // +0x00
@@ -4198,24 +4173,26 @@ void FUN_00ba91b0(void* self, void* star)
 }
 
 // @ 0x00ba9370
-int cStarManager_s00ba_8830::GetEmpireByID(unsigned int empireID)
+SP::cEmpire* SP::cStarManager::GetEmpireByID(unsigned int empireID) const
 {
     if (empireID != 0xffffffffu) {
-        RBNode_s00ba_8830* n = mEmpires.find(empireID).mpNode;
-        if (n != mEmpires.end().mpNode)
-            return (int)n->second;
+        SP::cStarManager* self = const_cast<SP::cStarManager*>(this);
+        eastl::rbtree_node<eastl::map<unsigned int, EA::AutoRefCount<SP::cEmpire>, eastl::less<unsigned int>, eastl::allocator>::value_type>* node = self->mEmpires.find(empireID).mpNode;
+        if (node != self->mEmpires.end().mpNode)
+            return node->mValue.second.get();
     }
     return 0;
 }
 
 // @ 0x00ba93b0
-void* cStarManager_s00ba_8830::GetByFieldID()
+SP::cEmpire* SP::cStarManager::GetGrobEmpire() const
 {
-    uint32_t key = (uint32_t)mEmpireID;
+    unsigned int key = mGrobID;
     if (key != 0xffffffffu) {
-        RBNode_s00ba_8830* n = mEmpires.find(key).mpNode;
-        if (n != mEmpires.end().mpNode)
-            return n->second;
+        SP::cStarManager* self = const_cast<SP::cStarManager*>(this);
+        eastl::rbtree_node<eastl::map<unsigned int, EA::AutoRefCount<SP::cEmpire>, eastl::less<unsigned int>, eastl::allocator>::value_type>* node = self->mEmpires.find(key).mpNode;
+        if (node != self->mEmpires.end().mpNode)
+            return node->mValue.second.get();
     }
     return 0;
 }
