@@ -9,7 +9,7 @@
 ../src/game/SPEditors/SPEditorUI.cpp  ?HandleRequestedPostSaveAction@cSPEditorUI_s005d_bd20@SP@@QAEXI@Z  005dc4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SelectKeyA@cSPEditorUI_s005d_bd20@SP@@QAEXXZ  005dc560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SelectKeyB@cSPEditorUI_s005d_bd20@SP@@QAEXXZ  005dc580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorUI.cpp  ?EnableUIButton@cSPEditorUI_s005d_bd20@SP@@QAEXI_N@Z  005dc610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?EnableUIButton@cSPEditorUI@SP@@QAEXI_N@Z  005dc610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ??1cSPEditorUI_s005d_bd20@SP@@UAE@XZ  005dc6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?UpdateSaveButtons@cSPEditorUI_s005d_bd20@SP@@QAEXXZ  005dc800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?EnableUndoRedo@cSPEditorUI_s005d_bd20@SP@@QAEX_N@Z  005dc970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -20,8 +20,8 @@
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetShowPublish@cSPEditorUI_s005d_bd20@SP@@QAEX_N@Z  005dcc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetShowLoad@cSPEditorUI_s005d_bd20@SP@@QAEX_N@Z  005dcc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetUIDisabled@cSPEditorUI_s005d_cd80@SP@@QAEX_N@Z  005dcd80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorUI.cpp  ?EnableRedoButton@cSPEditorUI_s005d_cd80@SP@@QAEX_N@Z  005dce40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorUI.cpp  ?EnableUndoButton@cSPEditorUI_s005d_cd80@SP@@QAEX_N@Z  005dceb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?EnableRedoButton@cSPEditorUI@SP@@QAEX_N@Z  005dce40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?EnableUndoButton@cSPEditorUI@SP@@QAEX_N@Z  005dceb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetSelected@cSPEditorUI_s005d_cd80@SP@@QAEXI_N0@Z  005dcf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?EnablePlayModeButton@cSPEditorUI_s005d_cd80@SP@@QAEX_N@Z  005dcf90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?Hide@cSPEditorUI@SP@@QAEXXZ  005dd050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
