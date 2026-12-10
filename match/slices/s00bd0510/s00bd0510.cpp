@@ -420,11 +420,11 @@ extern char cBuildingHouse_vtable5[];         // 0x014675e0
 
 // Destructor / sub-destructor helpers.
 void __fastcall dtor_cGonzagoTimer(void* p);      // 0x00b638b0 (this in ecx)
-void Func_004aa120(void* p);                      // 0x004aa120  deque<T>::~deque
-void dtor_cCombatant(void* p);                    // 0x00bfcd00
-void dtor_cInteractionTarget(void* p);            // 0x00ac0520
-void dtor_cSpatialObject(void* p);                // 0x00c8a420
-void dtor_cGameData(void* p);                     // 0x00b184c0
+void __fastcall Func_004aa120(void* p);                      // 0x004aa120  deque<T>::~deque
+void __fastcall dtor_cCombatant(void* p);                    // 0x00bfcd00
+void __fastcall dtor_cInteractionTarget(void* p);            // 0x00ac0520
+void __fastcall dtor_cSpatialObject(void* p);                // 0x00c8a420
+void __fastcall dtor_cGameData(void* p);                     // 0x00b184c0
 void operator_delete__(void* p);                  // 0x00f47380
 void __fastcall Func_00bcddc0(void* p);           // 0x00bcddc0  cGameData::RemoveOwner (this in ecx)
 

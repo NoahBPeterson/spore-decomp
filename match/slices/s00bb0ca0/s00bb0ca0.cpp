@@ -42,11 +42,11 @@ void*       __cdecl FUN_00ba95f0(void* b, void* e, void* v, u8 f);     // 0xba95
 int         __cdecl FUN_005e9260(void* a0, void* a1, void* b0, void* b1); // 0x5e9260
 void        __cdecl FUN_011e0744(void* dst, void* src, int size);      // 0x11e0744
 void        __cdecl FUN_00693890(void* s);                             // 0x693890
-void*       __cdecl FUN_005e9de0(void* out, void* val, unsigned a);    // 0x5e9de0
+struct WStrIntMap { void* DoInsertValue(void* out, void* val, unsigned a); }; // 0x5e9de0
 void*       __cdecl FUN_007c8b70(void* a, void* b, void* c);           // 0x7c8b70
 void        __cdecl FUN_00693c70(void* s);                             // 0x693c70
 void*       __cdecl FUN_0084ab40(void* a, void* b, void* c);           // 0x84ab40
-void*       __cdecl FUN_00e5c780(void* tree, void* key);               // 0xe5c780
+struct UIntTree { void** find(void** ret, const void* key); };        // 0xe5c780
 
 // ---- helper stubs (thiscall modelled as member functions) ------------------
 
@@ -59,7 +59,7 @@ struct IRef {
 // Object that carries the star-list vector helpers.
 struct RefCounted {
   int   AddRef();                       // 0x801920
-  void* GetCities(void* civ);           // 0x5c65e0
+  void* GetCities();                    // 0x5c65e0
   int   GetItemInstanceID();            // 0xc87040
 };
 
@@ -320,7 +320,7 @@ void StarGrid::FUN_00bb1200(float* pos, float radius, StarVec* out) {
     void* obj = *p;
     int refs = ((RefCounted*)obj)->AddRef();
     if (refs <= 3) continue;
-    void* cities = ((RefCounted*)obj)->GetCities(pos);
+    void* cities = ((RefCounted*)obj)->GetCities();
     float score = FUN_010434c0(pos, cities);
     if (score > thr) continue;
 
@@ -380,7 +380,8 @@ void* StarGrid::FUN_00bb1340(void* nounMgr) {
   }
   if (avatar != -1) {
     void** node = (void**)((char*)this + 0x150);
-    void* hit = FUN_00e5c780(node, &avatar);
+    void* retIt;
+    void* hit = ((UIntTree*)node)->find(&retIt, &avatar);
     if (*(void**)hit != (char*)this + 0x154) {
       void* emp = *(void**)(*(int*)hit + 0x14);
       if (emp) return emp;
@@ -388,7 +389,8 @@ void* StarGrid::FUN_00bb1340(void* nounMgr) {
   }
   {
     void** node = (void**)((char*)this + 0x12c);
-    void* hit = FUN_00e5c780(node, &avatar);
+    void* retIt;
+    void* hit = ((UIntTree*)node)->find(&retIt, &avatar);
     void* item;
     if (*(void**)hit == (char*)this + 0x130 ||
         (item = *(void**)(*(int*)hit + 0x14)) == 0) {
@@ -534,7 +536,7 @@ void FUN_00bb1660(void* reader, void* map) {
     node.mpEnd = key[1];
     node.mpCap = key[2];
     node.mValue = val;
-    FUN_005e9de0(&node, &key, i);
+    ((WStrIntMap*)map)->DoInsertValue(&node, &key, i);
   }
   ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
 }
