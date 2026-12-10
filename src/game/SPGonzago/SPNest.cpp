@@ -18,6 +18,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cEgg.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
+#include <string.h>
 #include "SP/cSpatialObject.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cCombatant.h"
@@ -68,15 +69,23 @@ struct cHerd {
 extern "C" void  __cdecl FUN_00c6a100(void* egg);                     // 0x00c6a100 egg effect refresh
 extern "C" void* __cdecl FUN_00b530e0(void* p, int a);                // 0x00b530e0
 extern "C" void* __cdecl FUN_00401090();                              // returns the species manager
-extern "C" void* __stdcall FUN_00b3d4c0(void* a, int b, int c);
-extern "C" int   __cdecl FUN_00ba3f90(void* a, int b, int c);
+extern "C" void* __cdecl FUN_00b3d4c0();                               // returns a global manager
+struct cDramaStub {
+    void* FUN_00ff0420();                                              // 0x00ff0420 (thiscall)
+};
+struct cGoalMgr {
+    int Resolve(const void* a, void* b, void* c);                      // 0x00ba3f90 (thiscall, ret 12)
+};
 extern "C" void* __cdecl PlanetModel();                               // 0x00b3d350
 extern "C" void* __cdecl TerraformingManager();                       // 0x00b3d430
 extern "C" void* __cdecl NounManager();                               // 0x00b3d300
 extern "C" void* __stdcall FUN_00b18460(int id);
 extern "C" void* __cdecl FUN_00d51660();                              // 0x00d51660
-extern "C" void* __cdecl FUN_00c099e0(void* a, int b, int c, int d, int e);
-extern "C" void  __cdecl FUN_00bc97f0(int a, int key, float f, int b);
+extern "C" void* __cdecl FUN_00c099e0(void* pos, int key, int b, void* herd, int c, int d);
+struct cStimuliMgr {
+    void FUN_00bc97f0(unsigned a, unsigned key, float f, void* target);   // 0x00bc97f0 (thiscall, ret 16)
+};
+inline cStimuliMgr* StimuliOf(void* obj) { return (cStimuliMgr*)(*(char**)((char*)obj + 0xb4c) + 8); }
 extern "C" void* __cdecl FUN_00d99500(void* noun);
 extern "C" void  __cdecl FUN_00c02c20(void* a, int b);
 extern "C" void  __cdecl FUN_00ae2e40(void* stream, const void* key);
@@ -89,11 +98,17 @@ extern "C" void* __cdecl FUN_00b1fdb0(void* nounManager);             // GetAvat
 extern "C" void  __cdecl FUN_00c09fa0(void* pos, int key, int count, float f, void* herd);  // SpawnHerdAnimals
 extern "C" char  __cdecl FindClosestWater(void* planet, const void* pos, float dist, void* out);  // 0xb8bb70
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
-extern "C" void* __cdecl FUN_00b7f250(void* planet, void* out, const void* p1, const void* p2);  // BuildSurfaceOrientation2
+struct cPlanetStub {
+    void* BuildSurfaceOrientation2(void* out, const void* v, const void* n);   // 0x00b7f250 (thiscall, ret 12)
+};
 extern "C" void  __cdecl FUN_00449c20(void* out, const void* in);     // normalized_safe
 extern "C" void* __cdecl FUN_0067dd10();                              // SP::App
-extern "C" void  __cdecl FUN_007c3d30(void* viewer, void* a, void* b, void* c, void* d);  // GetCameraLocationInfo
-extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   // SetLocalExtents
+struct cViewerStub {
+    void GetCameraLocationInfo(void* a, void* b, void* c, void* d) const;   // 0x007c3d30 (thiscall, ret 16)
+};
+struct cSOStub {
+    void SetLocalExtents(const float* ext, float scale);                    // 0x00c89160 (thiscall, ret 8)
+};
 extern float gHalf;              // 0x01471064  0.5f
 extern float gEpsilon;           // 0x014718ec  1.52587890625e-05f
 extern float gZeroF;             // 0x01485378  0.0f
@@ -113,6 +128,32 @@ bool WriteUint32(void* sink, const void* src, int count, int flags);       // 0x
 struct cSpeciesMgr {
 void* GetProfile(const void* key);              // 0x4df550
 void* GetAvatarProfile();                       // 0x4df420
+void* GetSpeciesArchetype(u32 a, u32 b);        // 0x4e0050 (ret 8)
+};
+struct cNounMgrStub {
+    void* CreateNoun(u32 id);                       // 0x00b20c60 (ret 4)
+    void  RemoveNoun(void* noun);                   // 0x00b225d0 (ret 4)
+    void* CreateDebugNoun(const void* pos, void* owner);   // 0x00b20e40 (ret 8)
+};
+struct cRefVecStub {                                // the vector at +0x54 of a herd
+    u32* mpBegin;                                   // +0x00
+    u32* mpEnd;                                     // +0x04
+    void FUN_00b06d90(u32 n);                       // 0x00b06d90 (ret 4) resize
+    void FUN_00babb70(u32* pos, u32 n, const u32* value);   // 0x00babb70 (ret 12) insert
+    void* FUN_00e25bd0(u32* first, u32* last);      // 0x00e25bd0 (ret 8) erase
+};
+struct cKeyVecStub {
+    void FUN_004e3e10(void* pos, const void* value);   // 0x004e3e10 (ret 8) DoInsertValue
+};
+struct cHerdStub {
+    void FUN_00c6e200(void* archetype, int b);      // 0x00c6e200 (ret 8) UpdateFromArchetype
+    u8 FUN_00b18400(void* def, void* keys, void* pos);   // 0x00b18400 (ret 12) Init
+};
+struct cAutoRefStub {
+    void* FUN_00b5f950(void* p);                    // 0x00b5f950 (ret 4) operator=
+};
+struct cPlanetRadiusStub {
+    float FUN_00b7ef70(const float* pos);           // 0x00b7ef70 (ret 4) GetRadiusAt
 };
 extern u32   gViewerData[3];     // 0x01693e40..0x01693e48
 namespace SP {
@@ -377,21 +418,8 @@ typedef          int   s32;
 void* __cdecl SP_NounManager();                  // 0x00b3d300 SP::NounManager()
 void* __cdecl FUN_00b3d300();                    // 0x00b3d300 (alias)
 void* __cdecl FUN_00b3d350();                    // 0x00b3d350 (alias)
-void* __cdecl FUN_00b20c60(void* self, u32 id);  // 0x00b20c60 cGameNounManager::CreateNoun
-void  __cdecl FUN_00b225d0(void* self, void* noun); // 0x00b225d0 cGameNounManager::RemoveNoun
-void* __cdecl FUN_00b20e40(void* self, void*, void*); // 0x00b20e40 cGameNounManager::CreateDebugNoun
-void* __cdecl FUN_00b5f950(void* self, void*);    // 0x00b5f950 AutoRefCount::operator=<IWinText>
-void  __cdecl FUN_00b06d90(void* self, u32 n);    // 0x00b06d90 RefVec::resize
-void  __cdecl FUN_00babb70(void* end, u32 n, void* value); // 0x00babb70 vector::insert(end,n,value)
-void* __cdecl FUN_00e25bd0(void* a, void* b);     // 0x00e25bd0 eastl::vector::erase
 float __cdecl FUN_00c6a180(float x);              // 0x00c6a180 herd-scale helper
-void  __cdecl FUN_00b18400(void* self, int, void*, void*, void*); // 0x00b18400 cGameData::Init
 void* __cdecl FUN_00b9a750(u32 id, void* a, int b, int c, void* out); // 0x00b9a750 create-object helper
-void* __cdecl FUN_00401090(u32 a, u32 b);         // 0x00401090 GetSetting9
-void* __cdecl FUN_004e0050(void* self, u32 a);    // 0x004e0050 SpeciesManager::GetSpeciesArchetype
-void* __cdecl FUN_00c6e200(void* self, void*, int); // 0x00c6e200 cHerd::UpdateFromArchetype
-void  __cdecl FUN_004e3e10(void* self, void* value); // 0x004e3e10 vector<Key>::DoInsertValue
-float __cdecl FUN_00b7ef70(void* self, void* pos);  // 0x00b7ef70 cPlanetModel::GetRadiusAt
 extern const u8 kAxisPermutations[24] = {0,1,2,0, 1,2,0,0, 2,0,1,0, 0,1,2,0, 2,0,1,0, 1,2,0,0};   // 0x014718b8 component order per dominant axis
 // ---- items of slice s00c6e710 end
 
@@ -400,8 +428,11 @@ extern "C" void  __fastcall FUN_00c6b5b0(void* ecxHerd);            // 0x00c6b5b
 extern "C" float __cdecl FUN_00694fe0(void* out, const void* vec2); // 0x00694fe0 cTypedValueToStringT<Vector2>::Write
 extern "C" void* __cdecl FUN_0093c5a0(void* out, int name, int n);  // 0x0093c5a0 EA::ConvertToString16
 extern "C" void* __cdecl FUN_0093c6d0(void* out, const void* in);   // 0x0093c6d0 EA::ConvertToString16
-extern "C" void  __cdecl FUN_0056e2d0(void* dst, const void* src);  // 0x0056e2d0 eastl::wstring copy ctor
-extern "C" void  __cdecl FUN_00579a90(void* self, int n);           // 0x00579a90 eastl::wstring::range_initialize
+struct WStr {                                                       // eastl::wstring
+    wchar_t* begin; wchar_t* end; wchar_t* cap;
+    void FUN_0056e2d0(const void* src);                             // 0x0056e2d0 copy constructor (thiscall, ret 4)
+    void FUN_00579a90(const wchar_t* p);                            // 0x00579a90 range_initialize (thiscall, ret 4)
+};
 extern "C" char  __cdecl FUN_00ac8050(void* ser, int nameChar, void* elem);   // 0x00ac8050 write list<ref>
 extern "C" char  __cdecl FUN_00ae5530(void* ser, int nameChar, void* elem, const wchar_t* cls); // 0x00ae5530 write list<Key>
 extern u8    gUnknownFlag;  // 0x015d8b55
@@ -1351,7 +1382,9 @@ void __fastcall FUN_00c6a7f0(void* ecx_this, void* edx, const float* ext, int fl
     e[3] = ext[3];
     e[4] = ext[4];
     e[5] = (float)fabs(ext[2]) + ext[5];
-    ((void*(__thiscall*)(void*, const void*, int))FUN_00c89160)(ecx_this, e, flag);
+    float fScale;
+    memcpy(&fScale, &flag, sizeof(fScale));        // retail passes a float in this slot
+    ((cSOStub*)ecx_this)->SetLocalExtents(e, fScale);
     *(float*)((char*)ecx_this + 0x5c) = *(float*)((char*)ecx_this + 0x4c) * gHalf;
 }
 }  // namespace SP
@@ -1430,8 +1463,7 @@ bool SP::cNest_s00c6_a550::CanSpawn()
     int prof = (int)((cSpeciesMgr*)FUN_00401090())->GetAvatarProfile();
     if (h->mSpeciesKey != (u32)prof && !((cHerd_s00c6_a550*)mpOwner128)->mb191 &&
         !((cHerd_s00c6_a550*)mpOwner128)->mbEnabled) {
-        void* p = FUN_00b3d4c0((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0);
-        if (((int(__thiscall*)(void*))FUN_00ba3f90)(p) != 4)
+        if (((cGoalMgr*)FUN_00b3d4c0())->Resolve((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0) != 4)
             return false;
     }
     return true;
@@ -1710,11 +1742,10 @@ void SP::cEgg_s00c6_a550::Update(int dt)
         cam.y = gViewerOrigin[1];
         cam.z = gViewerOrigin[2];
         if (viewer) {
-            float zero = 0.0f;
-            FUN_007c3d30(viewer, &cam, &zero, &zero, &zero);
+            ((cViewerStub*)viewer)->GetCameraLocationInfo(&cam, 0, 0, 0);
         }
         void* node = FUN_00d51660();
-        int parent = (*(int(__thiscall**)(void*))(*(char**)node + 0x1c))(node);
+        int parent = (int)((cDramaStub*)node)->FUN_00ff0420();
         Quat orient;
         if (parent == 0) {
             Vec3 dir;
@@ -1723,7 +1754,7 @@ void SP::cEgg_s00c6_a550::Update(int dt)
             dir.z = cam.z - v.z;
             Vec3 n;
             FUN_00449c20(&n, &dir);
-            *(Quat*)&orient = *(Quat*)FUN_00b7f250(planet, &orient, &v, &n);
+            *(Quat*)&orient = *(Quat*)((cPlanetStub*)planet)->BuildSurfaceOrientation2(&orient, &v, &n);
         } else {
             ISpatial* isp = (ISpatial*)((char*)parent + 0xc0);
             const Vec3* ip = isp->GetPosition();
@@ -1733,23 +1764,22 @@ void SP::cEgg_s00c6_a550::Update(int dt)
             dir.z = ip->z - v.z;
             Vec3 n;
             FUN_00449c20(&n, &dir);
-            *(Quat*)&orient = *(Quat*)FUN_00b7f250(planet, &orient, &v, &n);
+            *(Quat*)&orient = *(Quat*)((cPlanetStub*)planet)->BuildSurfaceOrientation2(&orient, &v, &n);
         }
         void* hatch = mpToHatch;
         ISpatial* tgt = (ISpatial*)((char*)hatch + 0xc0);
         (*(void(__thiscall**)(ISpatial*, const Vec3*, const Quat*))(*(char**)tgt + 0x44))(tgt, &v, &orient);
         *(u32*)((char*)hatch + 0xb58) &= ~0x800;
         *(u8*)((char*)hatch + 0x135) = 1;
-        FUN_00bc97f0(0, 0x1000000, gFiveF, 0);
+        StimuliOf(hatch)->FUN_00bc97f0(0, 0x1000000, gFiveF, 0);
         return;
     }
 
     void* herd = mpHerd;
     u32 key = *(u32*)((char*)herd + 0xa4);
     const Vec3* pos = Spatial()->GetPosition();
-    void* egg = FUN_00c099e0((void*)pos, 0, 0, (int)herd, key);
-    (void)egg;
-    FUN_00bc97f0(0, 0x1000000, gFiveF, 0);
+    void* egg = FUN_00c099e0((void*)pos, key, 0, herd, 0, 1);
+    StimuliOf(egg)->FUN_00bc97f0(0, 0x1000000, gFiveF, 0);
 }
 }  // namespace SP
 
@@ -1909,7 +1939,6 @@ SP::Vec3* SP::cHerd_s00c6_b660::GetWateringHolePosition()
 // @ 0x00c6bf20
 u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
 {
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     WStr A;
     A.begin = (wchar_t*)0x1667bac;
     A.end   = (wchar_t*)0x1667bac;
@@ -1926,7 +1955,7 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
             FUN_0093c5a0(&B, name, -1);
         }
         WStr C;
-        FUN_0056e2d0(&C, &B);
+        C.FUN_0056e2d0(&B);
         if (noName && ((char*)B.cap - (char*)B.begin & ~1) > 2 && B.begin)
             operator delete[](B.begin);
         if (!noName && ((char*)B.cap - (char*)B.begin & ~1) > 2 && B.begin)
@@ -1971,7 +2000,6 @@ u8 __cdecl FUN_00c6bf20(void** serializer, int name, const void* vec2, int elem)
 // @ 0x00c6c390
 u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
 {
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
         return 1;
 
@@ -1979,12 +2007,12 @@ u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
     WStr N;
     if (noName) {
         N.begin = 0; N.end = 0; N.cap = 0;
-        FUN_00579a90(&N, 0);
+        N.FUN_00579a90(0);
     } else {
         FUN_0093c5a0(&N, name, -1);
     }
     WStr C;
-    FUN_0056e2d0(&C, &N);
+    C.FUN_0056e2d0(&N);
     if (noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
         operator delete[](N.begin);
     if (!noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
@@ -2009,7 +2037,6 @@ u8 __cdecl FUN_00c6c390(void** serializer, int name, void** list)
 // @ 0x00c6c4e0
 u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
 {
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     if (list[0] == list[1])
         return 1;
 
@@ -2017,12 +2044,12 @@ u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
     WStr N;
     if (noName) {
         N.begin = 0; N.end = 0; N.cap = 0;
-        FUN_00579a90(&N, 0);
+        N.FUN_00579a90(0);
     } else {
         FUN_0093c5a0(&N, name, -1);
     }
     WStr C;
-    FUN_0056e2d0(&C, &N);
+    C.FUN_0056e2d0(&N);
     if (noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
         operator delete[](N.begin);
     if (!noName && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
@@ -2047,7 +2074,6 @@ u8 __cdecl FUN_00c6c4e0(void** serializer, int name, void** list)
 // @ 0x00c6c630
 u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
 {
-    struct WStr { wchar_t* begin; wchar_t* end; wchar_t* cap; };
     u8 ok = 1;
     WStr N;
     if (list[0] != list[1]) {
@@ -2057,11 +2083,11 @@ u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
             flags = 1;
         } else {
             N.begin = 0; N.end = 0; N.cap = 0;
-            ((void(__thiscall*)(void*, int))FUN_00579a90)(&N, 0);
+            N.FUN_00579a90(0);
             flags = 2;
         }
         WStr C;
-        ((void(__thiscall*)(void*, const void*))FUN_0056e2d0)(&C, &N);
+        C.FUN_0056e2d0(&N);
         if ((flags & 2) && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
             operator delete[](N.begin);
         if ((flags & 1) && ((char*)N.cap - (char*)N.begin & ~1) > 2 && N.begin)
@@ -2171,11 +2197,11 @@ void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
         *(float*)(arche + 0x558) * *(float*)(arche + 0x558) +
         *(float*)(arche + 0x55c) * *(float*)(arche + 0x55c));
     (void)scale;
-    FUN_00b06d90(p + 0x54, count);
+    ((cRefVecStub*)(p + 0x54))->FUN_00b06d90(count);
     if (cur < (s32)count) {
       u32 idx = (u32)cur;
       do {
-        char* noun = (char*)FUN_00b20c60(mgr, 0x02a034cd);
+        char* noun = (char*)((cNounMgrStub*)mgr)->CreateNoun(0x02a034cd);
         if (noun != 0) {
           ((void(__thiscall*)(void*))(*(void***)noun)[0 / 4])(noun);
         }
@@ -2220,7 +2246,7 @@ void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
         *(u32*)(noun + 0x218) = 0;
         ((void(__thiscall*)(void*))(*(void***)r2)[4 / 4])(r2);
       }
-      FUN_00b225d0(mgr, noun);
+      ((cNounMgrStub*)mgr)->RemoveNoun(noun);
       i++;
     } while ((s32)i < cur);
     u32* vec = *(u32**)(p + 0x54);
@@ -2228,10 +2254,10 @@ void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)
     if ((u32)((end - vec) >> 2) < count) {
       u32 n = count - (u32)((end - vec) >> 2);
       u32 zero = 0;
-      FUN_00babb70(end, n, &zero);
+      ((cRefVecStub*)(p + 0x54))->FUN_00babb70(end, n, &zero);
       return;
     }
-    FUN_00e25bd0(vec + count, end);
+    ((cRefVecStub*)(p + 0x54))->FUN_00e25bd0(vec + count, end);
   }
 }
 
@@ -2288,14 +2314,12 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
   local[1] = dir[1];
   local[2] = dir[2];
   void* pm = FUN_00b3d350();
-  float radius = FUN_00b7ef70(pm, local);
+  float radius = ((cPlanetRadiusStub*)pm)->FUN_00b7ef70(local);
   local[0] = local[0] * radius;
   local[1] = local[1] * radius;
   local[2] = local[2] * radius;
 
-  extern u8 FUN_00b18400_ret(void);
-  u8 ok = ((u8(__thiscall*)(void*, void*, void*, void*))FUN_00b18400)(
-      self, def, keys, local);
+  u8 ok = ((cHerdStub*)self)->FUN_00b18400(def, keys, local);
   if (ok == 0) return ok;
 
   void* defv = def;
@@ -2311,8 +2335,8 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
     *(u32*)(p + 0x15c) = *(u32*)(k + 0x10);
     if (*(u32*)(k + 0x14) == 0 && defv != 0) {
       void* nm = FUN_00b3d300();
-      void* dbg = FUN_00b20e40(nm, defv, local);
-      FUN_00b5f950(p + 0x160, dbg);
+      void* dbg = ((cNounMgrStub*)nm)->CreateDebugNoun(local, self);
+      ((cAutoRefStub*)(p + 0x160))->FUN_00b5f950(dbg);
     }
     *(u32*)(p + 0x8c) = *(u32*)k;
     if (*(float*)(k + 0x18) > 0.0f) *(float*)(p + 0x150) = *(float*)(k + 0x18);
@@ -2332,8 +2356,8 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
   u8 localFlag = 0;
   void* obj = FUN_00b9a750(idA, (void*)defArg, 0, 0, &localFlag);
   *(void**)(p + 0xa4) = obj;
-  void* arch = FUN_004e0050(FUN_00401090(defArg, 0), 0);
-  FUN_00c6e200(self, arch, 0);
+  void* arch = ((cSpeciesMgr*)FUN_00401090())->GetSpeciesArchetype(defArg, *(u32*)(p + 0xf0));
+  ((cHerdStub*)self)->FUN_00c6e200(arch, 0);
   if (*(void**)(p + 0xa4) == 0) return 0;
 
   char* o = *(char**)(p + 0xa4);
@@ -2359,7 +2383,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
       end[2] = *(u32*)(src2 + 8);
     }
   } else {
-    FUN_004e3e10(p + 0xa8, src2);
+    ((cKeyVecStub*)(p + 0xa8))->FUN_004e3e10(end, src2);
   }
   (void)beg;
 
@@ -2386,7 +2410,7 @@ u8 __fastcall FUN_00c6e8f0(void* self, void* /*edx*/, void* def, void* keys, cha
           e2[2] = *(u32*)(s3 + 8);
         }
       } else {
-        FUN_004e3e10(p + 0xa8, s3);
+        ((cKeyVecStub*)(p + 0xa8))->FUN_004e3e10(e2, s3);
       }
       idx++;
     } while (idx < n);
