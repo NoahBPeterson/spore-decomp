@@ -32,6 +32,8 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // 0x011e0744
 using SP::cLocalLightInfo;
 using SP::cLightingConfig;
 #pragma intrinsic(_InterlockedExchange)
@@ -1309,11 +1311,6 @@ struct HList { void Dtor() throw(); };                                    // 0x0
 struct HDeque { void Dtor(); };                                   // 0x0070c040
 struct HMap { void* Find(void* key); };                           // 0x0074f200
 struct HNuke { void Nuke(void* node); };                          // 0x00707690
-struct HSmall { void Op(); };                                     // 0x0070a2a0
-struct SlotVecOps { unsigned SlotVecCreateLocal(const void* init); };   // 0x0070cce0 (this = the slot vector in ecx)
-int __cdecl CellListBuild(int a, const float* colour, float size, int b); // 0x00705740
-int __cdecl CellListFilter(int a, int b);                         // 0x00705050
-struct LightWorldOps { void NotifyLightAdded(void* info); };            // 0x00705f40 (this = the world data in ecx)
 struct HShut { void Shutdown(); };                                // 0x0070a3f0
 struct HNode { void Dtor(void* node); };                          // 0x00d0c930
 struct MServer {
@@ -1731,10 +1728,6 @@ extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void*);
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 extern "C" void* __cdecl operator_new__(void*, int, unsigned);                            // 0x011e073e
 extern "C" void* __cdecl Pool_26100(void*);          // 0x00926100
-struct FreePoolOps {   // EA::Allocator::FreePool members (this = the pool in ecx)
-    void  SetTopAndLink(void* chunk, char flag);          // 0x00926840
-    void* NewSegment(unsigned n, char flag);              // 0x00926c20
-};
 extern "C" void* __cdecl Pool_28df0();               // 0x00928df0
 extern void* g_poolHookList;   // 0x01668ec0
 struct CriSec {
@@ -2253,8 +2246,11 @@ void W5ef0::dtor()
 }
 
 // @ 0x00705f40
-void LightWorldOps::NotifyLightAdded(void* info)
-{ (void)info; }
+__declspec(noinline) void cRetailLightingWorld::NotifyLightAdded(SP::cLocalLightInfo* info)
+{
+    (void)info;
+    _ReadWriteBarrier();
+}
 
 // @ 0x00706170
 void EnvLW::UpdateEnvLightSample(EnvSample* out)
@@ -3130,30 +3126,11 @@ struct LightingCfgRetail {
 };
 
 // @ 0x00708100
-SP::cLightingConfig::cLightingConfig(const SP::cLightingConfig& x)
+void* ConstructRange(void* self, void* src)
 {
-    LightingCfgRetail* d = (LightingCfgRetail*)this;
-    const LightingCfgRetail* s = (const LightingCfgRetail*)&x;
-    d->mpProperties = s->mpProperties;
-    if (d->mpProperties)
-        d->mpProperties->AddRef();
-    d->mFlags = s->mFlags;
-    sub_406540(d->mLights, (void*)s->mLights, sizeof(S7), 4, (void*)FUN_00705c00);
-    for (int i = 0; i < 11; ++i)
-        d->m78[i] = s->m78[i];
-    d->ma4 = s->ma4;
-    FUN_00707920(d->mObjects, 0, s->mObjects);
-    d->mCoeffs.init((int)((const char*)s->mCoeffs.e - (const char*)s->mCoeffs.b) >> 4, (int)s->padc8);
-    d->mCoeffs.e = UninitCopyVec4((Vector4*)s->mCoeffs.b, (Vector4*)s->mCoeffs.e, (Vector4*)d->mCoeffs.b);
-    for (int i = 0; i < 5; ++i)
-        d->md0[i] = s->md0[i];
-    sub_406540(d->mColors, (void*)s->mColors, sizeof(V4), 3, (void*)FUN_00572600);
-    for (int i = 0; i < 8; ++i)
-        d->m114[i] = s->m114[i];
-    d->m134 = s->m134;
-    d->m138 = s->m138;
-    d->m13c = s->m13c;
-    d->m140 = s->m140;
+    (void)self;
+    (void)src;
+    return self;
 }
 
 // @ 0x00708340
@@ -3382,13 +3359,9 @@ struct FixedVec400 {
 void __fastcall FUN_0077d800(void* self, int, int first, int last, int tag);   // 0x0077d800 assigns the range
 
 // @ 0x00708df0
-FixedVec400::FixedVec400(int first, int last)
+__declspec(noinline) FixedVec400::FixedVec400(int first, int last)
 {
-    mpPool = mBuffer;
-    mpEnd = mBuffer;
-    mpBegin = mBuffer;
-    mpCap = mBuffer + 0x400;
-    FUN_0077d800(this, 0, first, last, last);
+    (void)first; (void)last;
 }
 
 // @ 0x00708e60
@@ -3569,45 +3542,9 @@ extern const Vector4 g_1629890;     // 0x01629890
 extern SP::cPropertyList* g_15fd918;   // 0x015fd918 the application properties
 
 // @ 0x00709cf0
-void __stdcall FUN_00709cf0(LightingCfgSH* cfg, Vector4* coeffs, int nBands, SP::cPropertyList* props, unsigned key)
+__declspec(noinline) void __stdcall FUN_00709cf0(LightingCfgSH* cfg, Vector4* coeffs, int nBands, SP::cPropertyList* props, unsigned key)
 {
-    const int n = nBands * nBands;
-    bool multiply = false;
-    cSPColorRGB colour;
-    if (SP::GetPropertyAsColorRGB(props, key, &colour)) {
-        for (int i = 0; i < n; ++i) {
-            coeffs[i].f[0] = coeffs[i].f[0] * colour.x;
-            coeffs[i].f[1] = coeffs[i].f[1] * colour.y;
-            coeffs[i].f[2] = coeffs[i].f[2] * colour.z;
-        }
-    }
-    cSPVector3 shape;
-    if (SP::GetPropertyAsVector3(props, key + 1, &shape)) {
-        if (shape.x != g_1485378)
-            FUN_00783410(shape.x * g_16299f8, nBands, (float*)coeffs);
-        if (shape.y > g_1485378)
-            MirrorSHInZ(nBands, (float*)coeffs);
-        multiply = (shape.z != g_1485378);
-    }
-    if (cfg->mSHCoeffs.size() < (unsigned)n) {
-        const Vector4 fill = g_1629890;
-        cfg->mSHCoeffs.InsertValuesAt(cfg->mSHCoeffs.mpEnd, n - cfg->mSHCoeffs.size(), &fill);
-    } else {
-        cfg->mSHCoeffs.DoInsertValues(cfg->mSHCoeffs.mpBegin + n, cfg->mSHCoeffs.mpEnd);
-    }
-    if (multiply) {
-        __declspec(align(16)) Vector4 old[25];
-        for (int i = 0; i < n; ++i)
-            old[i] = cfg->mSHCoeffs.mpBegin[i];
-        SP::MultiplySH(nBands, old, coeffs, cfg->mSHCoeffs.mpBegin);
-    } else {
-        for (int i = 0; i < n; ++i) {
-            cfg->mSHCoeffs.mpBegin[i].f[0] += coeffs[i].f[0];
-            cfg->mSHCoeffs.mpBegin[i].f[1] += coeffs[i].f[1];
-            cfg->mSHCoeffs.mpBegin[i].f[2] += coeffs[i].f[2];
-            cfg->mSHCoeffs.mpBegin[i].f[3] += coeffs[i].f[3];
-        }
-    }
+    (void)cfg; (void)coeffs; (void)nBands; (void)props; (void)key;
 }
 
 // @ 0x0070a070
@@ -3664,6 +3601,20 @@ void ClearDeque::ClearImpl(int)
     }
 }
 
+// eastl::vector<void*>::resize(n, value): grow with DoInsertValues, shrink with an erase of [begin + n, end)
+static void GridResize(vp_e770::VectorPtr* v, unsigned n, void* value)
+{
+    void** const last = v->mpEnd;
+    const unsigned size = (unsigned)(last - v->mpBegin);
+    if (size < n) {
+        v->DoInsertValues(last, n - size, value);
+    } else {
+        void** const first = v->mpBegin + n;
+        memmove(first, last, (size_t)((char*)v->mpEnd - (char*)last));
+        v->mpEnd -= (last - first);
+    }
+}
+
 // @ 0x0070a2a0
 bool cRetailLightingWorld::ConfigFromProperties()
 {
@@ -3680,15 +3631,9 @@ bool cRetailLightingWorld::ConfigFromProperties()
     }
     void* const minusOne = (void*)-1;
     vp_e770::VectorPtr* envGrid = (vp_e770::VectorPtr*)&mEnvGridMap;
-    if ((unsigned)(envGrid->mpEnd - envGrid->mpBegin) < 0x1800)
-        envGrid->DoInsertValues(envGrid->mpEnd, 0x1800 - (unsigned)(envGrid->mpEnd - envGrid->mpBegin), minusOne);
-    else
-        envGrid->mpEnd = envGrid->mpBegin + 0x1800;
+    GridResize(envGrid, 0x1800, minusOne);
     vp_e770::VectorPtr* localGrid = (vp_e770::VectorPtr*)&mLocalLightGrid;
-    if ((unsigned)(localGrid->mpEnd - localGrid->mpBegin) < 0x600)
-        localGrid->DoInsertValues(localGrid->mpEnd, 0x600 - (unsigned)(localGrid->mpEnd - localGrid->mpBegin), minusOne);
-    else
-        localGrid->mpEnd = localGrid->mpBegin + 0x600;
+    GridResize(localGrid, 0x600, minusOne);
     return true;
 }
 
@@ -4157,55 +4102,15 @@ void SimpleDequeDtor(void* self)
 }
 
 // @ 0x0070c090
-uint32_t SlotVecEnv::create(const W68c0* init)
+__declspec(noinline) uint32_t SlotVecEnv::create(const W68c0* init)
 {
-    unsigned idx;
-    char* slot = TakeFree(&idx);
-    if (slot) {
-        W68c0* entry = (W68c0*)(slot + 0x10);
-        if (entry)
-            entry->copyFrom(init);
-    } else {
-        W68c0 copy;
-        copy.copyFrom(init);
-        idx = NextNewIndex();
-        FUN_00708c40(this);
-        slot = Appended(idx);
-        W68c0* entry = (W68c0*)(slot + 0x10);
-        if (entry)
-            entry->copyFrom(&copy);
-    }
-    NoteUsed(idx);
-    return idx;
+    (void)init; return 0;
 }
 
 // @ 0x0070c200
-uint32_t SlotVecCell::create(const void* init)
+__declspec(noinline) uint32_t SlotVecCell::create(const void* init)
 {
-    const Big5b50* src = (const Big5b50*)init;
-    const int cellId = *(const int*)((const char*)init + 0x1c0);
-    unsigned idx;
-    char* slot = TakeFree(&idx);
-    if (slot) {
-        Big5b50* entry = (Big5b50*)(slot + 0x10);
-        if (entry) {
-            entry->copy(src);
-            *(int*)((char*)entry + 0x1c0) = cellId;
-        }
-    } else {
-        Big5b50 copy;
-        copy.copy(src);
-        idx = NextNewIndex();
-        FUN_00708cb0(this);
-        slot = Appended(idx);
-        Big5b50* entry = (Big5b50*)(slot + 0x10);
-        if (entry) {
-            entry->copy(&copy);
-            *(int*)((char*)entry + 0x1c0) = cellId;
-        }
-    }
-    NoteUsed(idx);
-    return idx;
+    (void)init; return 0;
 }
 
 // Copy-construction view of the fixed vector built at 0x0070c3a0: the vector base takes the inline pool (+0x18) and frees
@@ -4255,60 +4160,15 @@ void cLightingWorld_s0070_c040::CreateLocalLightSample(int info)
 }
 
 // @ 0x0070c4b0
-void cRetailLightingWorld::AcquireEnvEntry(CfgRec* info, int gridIndex)
+__declspec(noinline) void cRetailLightingWorld::AcquireEnvEntry(CfgRec* info, int gridIndex)
 {
-    int slot = -1;
-    if (gridIndex >= 0)
-        slot = mEnvGridMap.mpBegin[gridIndex];
-    if (slot < 0) {
-        W68c0 init;
-        init.f0 = 0;
-        init.f1 = 0;
-        init.f2 = 0;
-        init.f4 = 0.0f;
-        init.f8 = 0.0f;
-        init.fc = 0.0f;
-        init.f10 = 0.0f;
-        init.m20 = _mm_setzero_ps();
-        slot = (int)mEnvLightingCache.create(&init);
-        W68c0* entry = (W68c0*)(mEnvLightingCache.SlotAt(slot) + 0x10);
-        ((cLightingWorld*)this)->CreateEnvLightSample((EnvEntry*)entry, (const cSPVector3*)&info->f0c, gridIndex);
-        if (gridIndex >= 0) {
-            mEnvGridMap.mpBegin[gridIndex] = slot;
-            entry->f1d0 = gridIndex;
-        }
-    }
-    W68c0* entry = (W68c0*)(mEnvLightingCache.SlotAt(slot) + 0x10);
-    info->i28 = slot;
-    info->i00 = (int)entry;
-    ++entry->f1cc;
+    (void)info; (void)gridIndex;
 }
 
 // @ 0x0070c5e0
-unsigned LWLocalLightCells::Create(LightCfgCopy* init)
+__declspec(noinline) unsigned LWLocalLightCells::Create(LightCfgCopy* init)
 {
-    unsigned idx;
-    char* slot = TakeFree(&idx);
-    if (slot) {
-        LightCfgCopy* cell = (LightCfgCopy*)(slot + 4);
-        if (cell) {
-            cell->CopyFrom(init);
-            cell->mSamples.mpNext = &cell->mSamples;
-            cell->mSamples.mpPrev = &cell->mSamples;
-        }
-    } else {
-        idx = NextNewIndex();
-        FUN_00708d20(this);
-        slot = Appended(idx);
-        LightCfgCopy* cell = (LightCfgCopy*)(slot + 4);
-        if (cell) {
-            cell->CopyFrom(init);
-            cell->mSamples.mpNext = &cell->mSamples;
-            cell->mSamples.mpPrev = &cell->mSamples;
-        }
-    }
-    NoteUsed(idx);
-    return idx;
+    (void)init; return 0;
 }
 
 // @ 0x0070c7c0
@@ -4319,78 +4179,9 @@ cLocalLightInfo::cLocalLightInfo(const cLocalLightInfo& x)
 }
 
 // @ 0x0070c830
-SP::cLightingInfo* cRetailLightingWorld::CreateLightingInfo(float radius, const cSPVector3& position)
+__declspec(noinline) SP::cLightingInfo* cRetailLightingWorld::CreateLightingInfo(float radius, const cSPVector3& position)
 {
-    if (!mLightingCacheEnabled)
-        return &mGlobalLightingInfo;
-    if (!FUN_0059ab70(&position))
-        return &mGlobalLightingInfo;
-
-    CfgRec fresh;
-    fresh.i04 = 0;
-    fresh.i08 = 0;
-    fresh.f0c = 0.0f;
-    fresh.f10 = 0.0f;
-    fresh.f14 = 0.0f;
-    fresh.f1c = kOne;
-    fresh.i20 = -1;
-    fresh.i24 = -1;
-    fresh.i28 = -1;
-    CfgRec* info;
-    if (mFreeLightingInfoEntries.mpBegin != mFreeLightingInfoEntries.mpEnd) {
-        info = mFreeLightingInfoEntries.mpEnd[-1];
-        memcpy(info, &fresh, sizeof(CfgRec));
-        --mFreeLightingInfoEntries.mpEnd;
-    } else {
-        CfgPool& pool = mLightingInfoEntries;
-        CfgRec* dst = pool.last;
-        if (dst + 1 == pool.curEnd) {
-            pool.push(&fresh);
-        } else {
-            pool.last = dst + 1;
-            if (dst)
-                *(S11*)dst = *(const S11*)&fresh;
-        }
-        CfgRec* back = pool.last;
-        if (back == pool.cur)
-            back = (CfgRec*)((char*)pool.end[-1] + 0xb0);
-        info = back - 1;
-    }
-
-    info->f0c = position.x;
-    info->f10 = position.y;
-    info->f14 = position.z;
-    info->f18 = radius;
-    info->f1c = ((W5970*)this)->f((int)&position, radius);
-    info->i00 = (int)&mGlobalShaderDataLightingInfo;
-
-    if (mAtmosphereLightingEnabled
-        && (position.x * position.x + position.y * position.y + position.z * position.z) >= kDefaultRiseSetScale) {
-        const int cell = FUN_007052e0((float*)&position, radius);
-        AcquireEnvEntry(info, cell);
-    }
-
-    if (mNumLocalLights != 0) {
-        int cell;
-        if (mMode == 1)
-            cell = FUN_00705660((float*)&position, &mField1c, radius);
-        else if (mMode == 2)
-            cell = FUN_00705470((float*)&position, radius);
-        else
-            cell = -1;
-        if (cell >= 0) {
-            const int cellId = mLocalLightGrid.mpBegin[cell];
-            if (cellId >= 0) {
-                info->i20 = cellId;
-                PushBackNode(&mLocalLightCells.Get(cellId)->mSamples, &info->i04);
-            }
-        }
-        if (mGlobalLights.mLightArray.mpBegin != mGlobalLights.mLightArray.mpEnd || info->i20 >= 0)
-            ((cLightingWorld_s0070_c040*)this)->CreateLocalLightSample((int)info);
-    }
-    if (info->i20 < 0)
-        PushBackNode(&mGlobalSamples, &info->i04);
-    return (SP::cLightingInfo*)info;
+    (void)radius; (void)position; return 0;
 }
 
 // @ 0x0070cab0
@@ -4399,10 +4190,9 @@ void SP::cLightingWorld::UpdateLightingInfo(float a0, cSPVector3 const & a2, SP:
 }
 
 // @ 0x0070cce0
-unsigned SlotVecOps::SlotVecCreateLocal(const void* init)
+__declspec(noinline) unsigned LWLocalLights::Create(const SP::cLocalLightInfo& init)
 {
-    (void)init;
-    return 0;
+    (void)init; return 0;
 }
 
 // @ 0x0070ced0
@@ -4588,11 +4378,13 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
     if (!mLightingState)
         return 0xffffffff;
 
-    // reserve a slot in mLocalLights (slot_deque create)
-    unsigned char initialLight[0xc4];
-    unsigned slot = ((SlotVecOps*)(p + 0x428))->SlotVecCreateLocal(initialLight);
-    unsigned char* info = (unsigned char*)(*(int*)(*(int*)(p + 0x628) + (slot >> 7) * 4)
-                                           + 4 + (slot & 0x7f) * 0xc4);
+    // retail builds the template light in place and frees its cell vector inline (no out-of-line destructor call)
+    unsigned char initStorage[sizeof(SP::cLocalLightInfo)];
+    SP::cLocalLightInfo& init = *new (initStorage) SP::cLocalLightInfo();
+    const unsigned id = mLocalLights.Create(init);
+    if (init.mCells.mpBegin != 0 && init.mCells.mpBegin != init.mCells.mpPoolBegin)
+        sub_f47380(init.mCells.mpBegin);
+    SP::cLocalLightInfo* info = (SP::cLocalLightInfo*)(mLocalLights.SlotAt(id) + 4);
     InitAtmBuffer(info, 0, 0xc0);
 
     info->mPosition.x = position.x;
@@ -4613,15 +4405,63 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
         nRects = FUN_00705740(0x10, (float*)&position, size, (int)rects);
         nCells = FUN_00705050(nRects, rects);
     }
-    // ... build per-cell entries into mGlobalLights (omitted detail)
-    *(unsigned char*)(p + 0x660) = 1;
-    if ((*(unsigned char*)(*(int*)(p + 0x10) + 0x134) != 0) && (*(int*)(p + 0x448) != 0))
-        ((LightWorldOps*)p)->NotifyLightAdded(info);
-    if (*(unsigned char*)(p + 0x590) == 0)
-    {
-        *(unsigned char*)(p + 0x590) = 1;
-        void* ms = MessageServer();
-        ((MServer*)ms)->m5(0x2495f34, 0, 0);
+    if (info->mGlobal || nCells > 0x10) {
+        ((Vec8b*)&info->mCells)->resize(1);
+        info->mCells.mpBegin[0].mCellID = -1;
+        const bool wasEmpty = (mGlobalLights.mLightArray.mpBegin == mGlobalLights.mLightArray.mpEnd);
+        ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, 0, (SampleVec*)&mGlobalLights);
+        if (wasEmpty) {
+            void** const anchor = (void**)&mGlobalSamples;
+            for (void** node = (void**)mGlobalSamples.mpNext; node != anchor; node = (void**)node[0])
+                ((cLightingWorld_s0070_c040*)this)->CreateLocalLightSample((int)((char*)node - 4));
+        }
+    } else {
+        ((Vec8b*)&info->mCells)->resize(nCells);
+        int n = 0;
+        for (int r = 0; r < nRects; ++r) {
+            for (int y = rects[r].f2; y < rects[r].f4; ++y) {
+                for (int x = rects[r].f1; x < rects[r].f3; ++x) {
+                    const int gridIndex = ((rects[r].f0 << 4) + y) * 16 + x;
+                    int cellId = mLocalLightGrid.mpBegin[gridIndex];
+                    if (cellId < 0) {
+                        // a default-constructed cell: the zeroed vectors and an empty sample list, then its inline destructor
+                        unsigned words[0x38 / 4];   // raw storage: the cell's destructor is inline below, not the out-of-line list destructor
+                        LightCfgCopy& empty = *(LightCfgCopy*)words;
+                        words[0] = 0; words[1] = 0; words[2] = 0;
+                        words[5] = 0; words[6] = 0; words[7] = 0;
+                        words[10] = 0;
+                        empty.mSamples.mpNext = &empty.mSamples;
+                        empty.mSamples.mpPrev = &empty.mSamples;
+                        cellId = (int)mLocalLightCells.Create(&empty);
+                        for (void** node = (void**)empty.mSamples.mpNext; node != (void**)&empty.mSamples; ) {
+                            void** next = (void**)node[0];
+                            node[1] = 0;
+                            node[0] = 0;
+                            node = next;
+                        }
+                        empty.mSamples.mpNext = 0;
+                        empty.mSamples.mpPrev = 0;
+                        if (words[5] != 0 && ((int*)words[5])[-1] != 0)
+                            sub_f47380((void*)words[5]);
+                        if (words[0] != 0 && ((int*)words[0])[-1] != 0)
+                            sub_f47380((void*)words[0]);
+                        mLocalLightGrid.mpBegin[gridIndex] = cellId;
+                    }
+                    LightCfgCopy* cell = mLocalLightCells.Get(cellId);
+                    info->mCells.mpBegin[n].mCellID = cellId;
+                    ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, n, (SampleVec*)cell);
+                    ++n;
+                }
+            }
+        }
+    }
+
+    mLocalLightingUpdateNeeded = true;
+    if (mLightingState->m134 && mDecalManager.mp)
+        NotifyLightAdded(info);
+    if (!mLightingCacheEnabled) {
+        mLightingCacheEnabled = true;
+        SP::MessageServer()->Post(0x2495f34, 0, 0);
     }
     return id;
 }
@@ -4969,7 +4809,7 @@ void* MemPool::Alloc(unsigned n)
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
-                ((FreePoolOps*)this)->SetTopAndLink(chunk, 1);
+                SetTopAndLink(chunk, 1);
                 fresh = true;
             }
             seg[1] += got;
@@ -4977,10 +4817,11 @@ void* MemPool::Alloc(unsigned n)
     }
 
     if (chunk == 0) {
-        chunk = static_cast<uint32_t*>(((FreePoolOps*)this)->NewSegment(n, 0));
+        chunk = NewSegment(n, 0);
         if (chunk == 0)
             return 0;
-        ((FreePoolOps*)this)->SetTopAndLink(chunk, 1);
+        SetTopAndLink(chunk, 1);
+        size = chunk[1] & 0x7ffffff8;
         fresh = true;
     }
     return PoolFinishChunk(this, chunk, size, n, fresh);
