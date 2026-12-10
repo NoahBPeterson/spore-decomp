@@ -10,6 +10,7 @@ extern "C" char g_15bae30[];
 extern "C" char g_15bae48[];
 
 #include "types.h"
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------------------
 // Globals and helpers
@@ -231,7 +232,7 @@ void __cdecl FUN_01136c60(int param_1)
 			int core = *(int*)(*(int*)(param_1 + 0x3c) + i * 4);
 			((DecoderCoreVt*)core)->FUN_call(0);
 		}
-		sys_of(param_1)->Free((void*)arr[0], 0);
+		sys_of(param_1)->Free((void*)(*(int**)(param_1 + 0x3c))[0], 0);
 	}
 }
 
@@ -601,9 +602,8 @@ void DecoderThunk::FUN_01137450(int param_2)
 	if (param_2 != 0)
 	{
 		*(uint8_t*)(param_1[3] + 0x8f) = 1;
-		int n = *(uint8_t*)(param_1[3] + 0x21);
 		int off = 0x34;
-		for (int i = 0; i < n; i++)
+		for (int i = 0; i < *(uint8_t*)(param_1[3] + 0x21); i++)
 		{
 			*(float*)(param_1[3] + off) += *(float*)(param_2 - 0x34 + off);
 			off += 4;
@@ -810,10 +810,10 @@ int DecoderThunk::FUN_011378a0(uint8_t param_2)
 int __cdecl FUN_01137910(int* param_1)
 {
 	int iVar1;
-	if (*param_1 == 0)
-		iVar1 = 1;
+	if (*param_1 != 0)
+		iVar1 = SseRoundToInt(*(float*)*param_1);
 	else
-		iVar1 = Cvtss2si(*(float*)*param_1);
+		iVar1 = 1;
 	return (((uint32_t)*(uint8_t*)(param_1 + 2) * 4 + 0x1d7) & ~7) + iVar1 * 0x30;
 }
 
@@ -822,36 +822,35 @@ int __cdecl FUN_01137910(int* param_1)
 // ---------------------------------------------------------------------------
 void __fastcall FUN_01137950(int param_1)
 {
-	char* pc = (char*)(param_1 + 0x69);
+	uint8_t* pc = (uint8_t*)(param_1 + 0x69);
 	for (int count = 0x14; count != 0; count--)
 	{
 		if (*pc == 2)
 		{
-			int iVar3 = *(int*)((uint32_t)(uint8_t)pc[1] * 0x30 + 8 +
+			int iVar3 = *(int*)((uint32_t)pc[1] * 0x30 + 8 +
 			                    (uint32_t)*(uint16_t*)(param_1 + 0x1c4) + param_1);
-			int iVar2 = *(int*)(iVar3 + 0x24) + (uint32_t)(uint8_t)pc[-1] * 0x14;
+			int iVar2 = *(int*)(iVar3 + 0x24) + (uint32_t)pc[-1] * 0x14;
 			int iVar4 = *(int*)(iVar2 + 0xc + iVar3);
 			if (iVar4 != 0)
 			{
-				int base;
 				if (pc[-1] == *(uint8_t*)(iVar3 + 0x31))
-					base = *(int*)(iVar3 + 0x1c);
+					iVar4 -= *(int*)(iVar3 + 0x1c);
 				else
-					base = *(int*)(iVar2 + iVar3 + 8);
-				if (iVar4 != base)
-					goto next;
+					iVar4 -= *(int*)(iVar2 + iVar3 + 8);
 			}
-			*pc = 0;
-			if (*(int*)(pc - 0xd) != 0)
+			if (iVar4 == 0)
 			{
-				int* pi = (int*)((uint32_t)(uint8_t)pc[1] * 0x50 + *(int*)(param_1 + 0x58) + 0x18);
-				*pi -= *(int*)(*(int*)(pc - 0xd) + 4);
-				if (*(int*)(pc - 9) != 0)
-					((MixSlotFree*)*(int*)(pc - 9))->FUN_011e7c70(*(int*)(pc - 0xd));
-				*(int*)(pc - 0xd) = 0;
+				*pc = 0;
+				if (*(int*)(pc - 0xd) != 0)
+				{
+					int* pi = (int*)((uint32_t)pc[1] * 0x50 + *(int*)(param_1 + 0x58) + 0x18);
+					*pi -= *(int*)(*(int*)(pc - 0xd) + 4);
+					if (*(int*)(pc - 9) != 0)
+						((MixSlotFree*)*(int*)(pc - 9))->FUN_011e7c70(*(int*)(pc - 0xd));
+					*(int*)(pc - 0xd) = 0;
+				}
 			}
 		}
-	next:
 		pc += 0x10;
 	}
 }
