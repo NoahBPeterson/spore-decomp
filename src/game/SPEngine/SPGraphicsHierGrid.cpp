@@ -88,7 +88,7 @@ struct CellMap : public CellHashMap {
     CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
     HashIterator* Erase(HashIterator* out, CellNode* node, CellNode** bucket);            // 0x007028e0
     void* CloneEntry(CellNode* src);                                                      // 0x00702980
-    void CopyConstruct(const CellMap& src);                                               // 0x00702a10
+    CellMap* CopyConstruct(const CellMap& src);                                           // 0x00702a10
     CellMap& Assign(const CellMap& src);                                                  // 0x00702f60
     SP::cCellInfo* Index(unsigned* key);                                                  // 0x00703360
     void SwapWith(CellMap* other);                                                        // 0x00dc8ba0
@@ -310,7 +310,6 @@ void __cdecl GridAssignFill(SP::cGrid* first, SP::cGrid* last, const SP::cGrid* 
 SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* last, const SP::cGrid* dst); // 0x007030a0
 void __cdecl GridFillN(SP::cGrid* dst, unsigned n, const SP::cGrid* value);               // 0x00703160
 SP::cGrid* __cdecl GridCopyConstructRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst); // 0x00703210
-void __cdecl GridFillCount(unsigned n, SP::cGrid* dst, const SP::cGrid* value);          // 0x00703160
 SP::cGrid* __cdecl GridDestroyRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* ended); // 0x007032e0
 
 // @ 0x00700b70
@@ -1019,7 +1018,7 @@ void* __thiscall CellMap::CloneEntry(CellNode* src)
 }
 
 // @ 0x00702a10
-void __thiscall CellMap::CopyConstruct(const CellMap& src)
+CellMap* __thiscall CellMap::CopyConstruct(const CellMap& src)
 {
     mFunctors = src.mFunctors;
     mnBucketCount = src.mnBucketCount;
@@ -1050,6 +1049,7 @@ void __thiscall CellMap::CopyConstruct(const CellMap& src)
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
+    return this;
 }
 
 // @ 0x00702af0
@@ -1242,7 +1242,7 @@ void __cdecl GridFillN(SP::cGrid* dst, unsigned n, const SP::cGrid* value)
 // @ 0x007032e0
 SP::cGrid* __cdecl GridDestroyRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* ended)
 {
-    for (; first != last; first += 1)
+    for (; first != last; first += 1, ended += 1)
         AsGridAccess(first)->Destroy();
     return ended;
 }
@@ -1454,30 +1454,48 @@ SP::cGrid* __thiscall GridVector::Erase(SP::cGrid* first, SP::cGrid* last)
 // @ 0x00703df0
 void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value)
 {
-    unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
     if (n > static_cast<unsigned>(mpCapacity - mpEnd)) {
-        SP::cGrid* newBegin = static_cast<SP::cGrid*>(operator new((have + n) * sizeof(SP::cGrid), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
+        unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
+        unsigned doubled = have * 2;
+        if (have == 0)
+            doubled = 1;
+        unsigned newCap = have + n;
+        if (doubled > newCap)
+            newCap = doubled;
+        SP::cGrid* newBegin = 0;
+        if (newCap != 0)
+            newBegin = static_cast<SP::cGrid*>(operator new(newCap * sizeof(SP::cGrid), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
         SP::cGrid* p = GridCopyConstructRange(mpBegin, pos, newBegin);
-        SP::cGrid* q = GridUninitCopy(&p, pos, mpEnd, 0);
-        GridFillCount(n, p, value);
-        GridDestroyRange(mpBegin, pos, 0);
-        GridDestroyRange(pos, mpEnd, 0);
+        GridDestroyRange(mpBegin, pos, newBegin);
+        GridFillN(p, n, value);
+        SP::cGrid* q = GridCopyConstructRange(pos, mpEnd, p + n);
+        GridDestroyRange(pos, mpEnd, p + n);
+        if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+            operator delete(mpBegin);
         mpBegin = newBegin;
-        mpEnd = q + n;
-        mpCapacity = newBegin + have + n;
-    } else {
-        unsigned tail = static_cast<unsigned>(mpEnd - pos);
+        mpEnd = q;
+        mpCapacity = newBegin + newCap;
+    } else if (n != 0) {
+        // The value may live inside this vector, so work from a copy of it.
+        __declspec(align(4)) char tmpStorage[sizeof(SP::cGrid)];
+        SP::cGrid* tmp = reinterpret_cast<SP::cGrid*>(tmpStorage);
+        AsGridAccess(tmp)->CopyConstruct(*value);
+        SP::cGrid* oldEnd = mpEnd;
+        unsigned tail = static_cast<unsigned>(oldEnd - pos);
+        SP::cGrid* scratch;
         if (n < tail) {
-            GridCopyConstructRange(mpEnd - n, mpEnd, mpEnd);
-            GridAssignBackward(pos, mpEnd - n, mpEnd);
-            GridAssignFill(pos, pos + n, value);
+            GridUninitCopy(&scratch, oldEnd - n, oldEnd, oldEnd);
             mpEnd += n;
+            GridAssignBackward(pos, oldEnd - n, oldEnd);
+            GridAssignFill(pos, pos + n, tmp);
         } else {
-            GridUninitCopy(&mpEnd, pos, mpEnd, value);
-            GridFillN(mpEnd, n - tail, value);
-            mpEnd += n;
-            GridAssignFill(pos, pos + tail, value);
+            GridFillN(oldEnd, n - tail, tmp);
+            mpEnd += n - tail;
+            GridUninitCopy(&scratch, pos, oldEnd, mpEnd);
+            mpEnd += tail;
+            GridAssignFill(pos, oldEnd, tmp);
         }
+        AsGridAccess(tmp)->Destroy();
     }
 }
 
@@ -1516,7 +1534,9 @@ void __thiscall GridVector::Resize(unsigned n)
 {
     unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
     if (n > have) {
-        SP::cGrid value;
+        // cGrid::cGrid() is not in retail: Resize builds its fill value in place, field by field.
+        __declspec(align(4)) char valueStorage[sizeof(SP::cGrid)];
+        SP::cGrid& value = *reinterpret_cast<SP::cGrid*>(valueStorage);
         value.mCellSize = 0.0f;
         value.mHalfCellSize = 0.0f;
         value.mInvCellSize = 0.0f;
@@ -1524,9 +1544,16 @@ void __thiscall GridVector::Resize(unsigned n)
         value.mCentreOrigin.x = 0.0f;
         value.mCentreOrigin.y = 0.0f;
         value.mCentreOrigin.z = 0.0f;
+        value.mCells.mRehashPolicy.mfMaxLoadFactor = 1.0f;
+        value.mCells.mRehashPolicy.mfGrowthFactor = 2.0f;
+        value.mCells.mpBucketArray = reinterpret_cast<CellNode**>(gEmptyBucket);
+        value.mCells.mnBucketCount = 1;
+        value.mCells.mnElementCount = 0;
+        value.mCells.mRehashPolicy.mnNextResize = 0;
         value.mMask = 0;
         value.mChildMask = 0;
         Insert(mpEnd, n - have, &value);
+        value.~cGrid();
     } else {
         Erase(mpBegin + n, mpEnd);
     }
@@ -1540,6 +1567,7 @@ bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int maxLevel, int
     mSize = size;
     mInvSize = 1.0f / size;
     mMaxLevel = maxLevel;
+    const float halfDiagonal = static_cast<float>(sqrt(3.0) * 0.5);   // cell radius over cell size, before the +1
     if (maxLevel < 1 || maxLevel > 6)
         mMaxLevel = 6;
     mNumObjects = 0;
@@ -1547,17 +1575,20 @@ bool SP::cHierGrid::Init(const cSPVector3& origin, float size, int maxLevel, int
     mLeafLevel = 0;
     static_cast<GridVector*>(&mGrids)->Resize(static_cast<unsigned>(mMaxLevel + 1));
     for (int i = 0; i <= mMaxLevel; i++) {
-        float cells = static_cast<float>(1 << (i & 0x1f));
+        float cells = static_cast<float>(1 << i);
         float cs = mSize / cells;
+        mGrids.mpBegin[i].mCellSize = cs;
+        mGrids.mpBegin[i].mHalfCellSize = cs * 0.5f;
+        mGrids.mpBegin[i].mInvCellSize = cells / mSize;
+        mGrids.mpBegin[i].mCellRadius = (halfDiagonal + 1.0f) * cs;
         SP::cGrid* g = mGrids.mpBegin + i;
-        g->mCellSize = cs;
-        g->mHalfCellSize = cs * 0.5f;
-        g->mInvCellSize = cells / mSize;
-        g->mCellRadius = (1.7392710f + 1.0f) * cs;
         float r = g->mHalfCellSize;
         g->mCentreOrigin.x = mOrigin.x + r;
         g->mCentreOrigin.y = mOrigin.y + r;
         g->mCentreOrigin.z = mOrigin.z + r;
     }
+    // The root cell (id 0) always exists: create it in the coarsest grid and clear its octant flags.
+    unsigned rootCell = 0;
+    AsCellMap(mGrids.mpBegin->mCells)->Index(&rootCell)->mOctantFlags = 0;
     return true;
 }

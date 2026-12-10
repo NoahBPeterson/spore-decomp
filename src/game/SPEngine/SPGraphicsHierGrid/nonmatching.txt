@@ -13,7 +13,6 @@
 00702af0 565 SP::cHierGrid::Clear; complete (slot free-list unlink, mask propagation, level trim) but register allocation and local-slot layout differ throughout. equiv WEAK: 695 valid, 25.5% coverage, no mismatch (exact source vs original, /O2 /MD /Gy /EHsc /TP /arch:SSE)
 007030a0 91 uninitialized_copy of cGrid range; complete, destination-pointer iteration differs
 00703160 89 fill_n of cGrid; complete, loop/register shape differs
-007032e0 87 destroy range of cGrid; complete, register allocation differs
 00703360 253 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; CellMap::Index (the hash map's operator[]: find, else insert value_type(key, cCellInfo()) through 0x00702ea0): complete; with the header PR that inlines cCellInfo's constructor and destructor (SP/cCellInfo.h), the same calls as retail (find, the list copy constructor 0x00701170, insert, two inline list teardowns) and size 282 vs 271 (on main without it: 216 bytes, with calls to the bodyless cCellInfo constructor once and destructor twice): retail stores no EH state after the insert, keeps the hit test as `lea`/`mov` and walks each list with the next pointer in esi, and its tag argument spill stores an immediate 0 where we use ebx
 00703470 228 slot_vector_base::create; complete, register allocation differs
 00703690 159 assign-copy cGrid range backwards; complete, register allocation differs

@@ -4049,6 +4049,18 @@ struct RefCountVTemplateInt_s007c_13f0 {
 };
 }
 namespace SPL {
+// Retail vtables of the two handler classes. Their virtual functions live at fixed retail addresses, so the
+// constructors point the object's two vtable pointers (primary at +0, ref-count base at +4) straight at them.
+extern "C" char g_140ffe0[];    // cAmbOccDoneHandler : IHandlerPrimary
+extern "C" char g_140ffd0[];    // cAmbOccDoneHandler : RefCountVTemplate<int>
+extern "C" char g_1410000[];    // cTimelineJobHandler : IHandlerPrimary
+extern "C" char g_140fff0[];    // cTimelineJobHandler : RefCountVTemplate<int>
+inline void SetHandlerVtables(void* object, const void* primary, const void* refCountBase)
+{
+    void** slots = static_cast<void**>(object);
+    slots[0] = const_cast<void*>(primary);
+    slots[1] = const_cast<void*>(refCountBase);
+}
 struct cAmbOccDoneHandler : IHandlerPrimary, RefCountVTemplateInt_s007c_13f0 {
     int  mField0c;                      // +0x0c
     int  mField10;                      // +0x10
@@ -4061,7 +4073,10 @@ struct cAmbOccDoneHandler : IHandlerPrimary, RefCountVTemplateInt_s007c_13f0 {
     int  mField30;                      // +0x30
     cAmbOccDoneHandler()
         : mField0c(0), mField10(0), mField14(0), mbField20(false),
-          mField24(0), mField28(0), mField2c(0), mField30(0) {}
+          mField24(0), mField28(0), mField2c(0), mField30(0)
+    {
+        SetHandlerVtables(this, g_140ffe0, g_140ffd0);
+    }
 };
 }
 namespace SPL {
@@ -4080,7 +4095,10 @@ struct cTimelineJobHandler : IHandlerPrimary, RefCountVTemplateInt_s007c_13f0 {
     char pad44[0x54 - 0x44];            // +0x44
     cTimelineJobHandler()
         : mField0c(0), mField10(0), mField14(0), mField20(0), mField24(0), mField28(0),
-          mField38(-1), mField3c(-1), mbField40(false) {}
+          mField38(-1), mField3c(-1), mbField40(false)
+    {
+        SetHandlerVtables(this, g_1410000, g_140fff0);
+    }
 };
 }
 namespace SPL {
