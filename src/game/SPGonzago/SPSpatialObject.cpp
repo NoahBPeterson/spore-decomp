@@ -82,9 +82,6 @@ namespace IO {
 bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endian);  // 0x0093aa70
 }
 }
-struct cSpatialObject {
-    void Write(SP::cIObjectDatabaseOStream* pStream);
-};
 // ---- items of slice s00c87be0 end
 
 // ---- items of slice s00c88e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -414,14 +411,14 @@ Attribute gSpatialObjectAttributes[25];
 // ---- items of slice s01353d90 end
 
 // @ 0x00c88a90
-void cSpatialObject::Write(SP::cIObjectDatabaseOStream* pStream)
+bool SP::cSpatialObject::Write(SP::cIObjectDatabaseOStream& stream) const
 {
-    VObj174* __restrict writer = ((VObj174*)pStream)->v020();
+    VObj174* __restrict writer = ((VObj174*)&stream)->v020();
     uint32_t type = 0x1186577;
     VObj174* pIo = writer->v018();
     EA::IO::WriteUint32(pIo, &type, 1, 0);
     SP::cVarListSerializer serializer(this, kSpatialObjectSerializerList, 0x1a80d26);
-    serializer.Serialize(*pStream);
+    return serializer.Serialize(stream);
 }
 
 // @ 0x00c88e30
