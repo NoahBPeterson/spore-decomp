@@ -21,7 +21,7 @@ const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
 void* __cdecl operator_new6(uint32_t, const void*, int, int, const char*, int);
 void  __cdecl operator_delete__(void*);                                    // 0x00f47380
 void  __cdecl VectorBool_DoInsertValue(void*, const void*, uint32_t);
-extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);   // 0x013cc480 msvcr90!memmove
+__declspec(dllimport) void* __cdecl ImportedMemmove(void*, const void*, unsigned int);   // 0x013cc480 msvcr90!memmove (the CRT import)
 void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 void  __cdecl EncodeBase64String(const void* src, void* dst);              // 0x00941a10
 extern "C" char           g_emptyStr_s0083_6910[];      // 0x01667bac  shared empty eastl string storage
@@ -445,7 +445,7 @@ RawFixed* RawFixed::Assign(const void* first, const void* last)
         uint8_t* newEnd = mBegin + size;
         uint8_t* curEnd = mEnd;
         if (newEnd != curEnd) {
-            memmove(newEnd, curEnd, curEnd - curEnd + 1);
+            ImportedMemmove(newEnd, curEnd, curEnd - curEnd + 1);
             mEnd += (int)(newEnd - curEnd);
         }
     } else {

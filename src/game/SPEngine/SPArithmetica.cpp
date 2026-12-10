@@ -15,7 +15,7 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 // ---- items of slice s007f2340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*    __cdecl sub_f473a0(int size, const char* app, int a, int b, const char* file, int line);
 extern "C" void     __cdecl sub_f47380(void* p);
-void* operator new[](size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 extern "C" void     __cdecl sub_93a780(void* reader, int* out, int a, int b);   // EA::IO::ReadInt32
 extern "C" void     __cdecl sub_705250(void* a, void* b, void* c);
 extern "C" void     __cdecl sub_d018d0(void* a, void* b);
@@ -602,7 +602,7 @@ bool __cdecl ArithReadThing(void* self, void* reader)
 {
   int count = 0;                   // written by ReadInt32
   sub_93a780(reader, &count, 1, 0);
-  uint32_t* buf = new ("App", 0, 0, 0, 0) uint32_t[count];   // the overflow-checked size is new[]'s own
+  uint32_t* buf = new ("App", 0, 0, (const char*)0, 0) uint32_t[count];   // the overflow-checked size is new[]'s own
   ((void(__thiscall*)(void*, void*, int))VSLOT(reader, 0x30))(reader, buf, count * 4);
   ((VarMap*)self)->LoadProgram((const uint32_t* const*)&buf);
   sub_f47380(buf);
