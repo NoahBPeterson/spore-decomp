@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00900370  149  other: sniff encoding from stream is complete; the pad vs truncate insert shape differs (memcpy of an empty range, inlined DoInsertValues argument setup), 158 vs 151 bytes flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
-00900410 200 regalloc: StylesheetFactory::CreateResource: complete (type check, Stylesheet alloc, stream read, encoding detect/convert, CSSParser parse, goto-free); cl spills the sheet pointer to a frame slot and keeps the dead pSize slot unused where retail reuses it for this+8 (508 vs 503 bytes) flags: /O2 /MD /Gy /EHsc /TP

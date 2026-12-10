@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "sse_helpers.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cStarManager.h"
@@ -124,15 +123,6 @@ public:
     void ShuffleEvents();       // 0x00baac30
     u8   MergeFeedback();       // 0x00baad00
 };
-struct SerReaderVT {
-    virtual void r00();
-    virtual void r04();
-    virtual void r08();
-    virtual void r0c();
-    virtual void r10();
-    virtual void r14();
-    virtual void* r18();                                                // the stream to read from
-};
 struct SerializerVT {
     virtual void v00();
     virtual void v04();
@@ -142,45 +132,18 @@ struct SerializerVT {
     virtual void v14();
     virtual void v18();
     virtual void v1c();
-    virtual SerReaderVT* v20();
+    virtual void* v20();
     virtual void v24();
     virtual void v28(u32 key, void** out, int b);
 };
-extern "C" void __cdecl FUN_0093a780(void* stream, void* dst, int count, int flag);   // 0x0093a780 EA::IO::ReadInt32
-struct SerRefObj {                                                      // intrusive reference-counted object
-    virtual void AddRef() = 0;                                          // +0x00
-    virtual void Release() = 0;                                         // +0x04
-};
-struct SerTreeBase {                                                    // eastl rbtree_node_base
-    SerTreeBase* mpNodeRight;                                           // +0x00
-    SerTreeBase* mpNodeLeft;                                            // +0x04
-    SerTreeBase* mpNodeParent;                                          // +0x08
-    u8           mColor;                                                // +0x0c
-};
-struct SerRefNode : SerTreeBase {                                       // rbtree_node<pair<uint, intrusive_ptr>>
-    u32          mKey;                                                  // +0x10
-    SerRefObj*   mpValue;                                               // +0x14
-};
-struct SerMapNode : SerTreeBase {                                       // rbtree_node<pair<uint, uint>>
-    u32          mKey;                                                  // +0x10
-    u32          mValue;                                                // +0x14
-};
-struct SerInsertRef  { SerRefNode* mpNode; bool mbInserted; };
-struct SerInsertMap  { SerMapNode* mpNode; bool mbInserted; };
-struct SerRefPair    { u32 mKey; SerRefObj* mpValue; };
-struct SerMapPair    { u32 mKey; u32 mValue; };
-struct SerRefTree {                                                     // eastl::map<uint, intrusive_ptr>
-    u32         mCompare;                                               // +0x00
-    SerTreeBase mAnchor;                                                // +0x04 (right, left, parent = root, color)
-    u32         mnSize;                                                 // +0x14
-    void FreeSubtree(SerRefNode* pNode);                                // 0x00d0c930
-    void Insert(SerInsertRef* pResult, SerRefPair* pValue, bool bHint); // 0x00dd6740
-};
-struct SerMapTree {                                                     // eastl::map<uint, uint>
-    u32         mCompare;                                               // +0x00
-    SerTreeBase mAnchor;                                                // +0x04
-    u32         mnSize;                                                 // +0x14
-    void Insert(SerInsertMap* pResult, SerMapPair* pValue, bool bHint); // 0x00579bd0
+struct SerReaderVT {
+    virtual void r00();
+    virtual void r04();
+    virtual void r08();
+    virtual void r0c();
+    virtual void r10();
+    virtual void r14();
+    virtual void r18(void* out, int n, int b);
 };
 struct WriterVT {
     virtual void Begin(const wchar_t* name);
@@ -265,8 +228,7 @@ int FUN_00ba6ab0(int* p);                               // 0xba6ab0
 struct Obj440 {
     char pad0[0x28];
     int  m28;                                           // +0x28 (3/4/5)
-    uint32_t m2c;                                       // +0x2c flags
-    char pad30[0xbc - 0x30];
+    char pad2c[0xbc - 0x2c];
     KeyVec_s00ba_c830 mBc;                                         // +0xbc
     char padC8[0xd0 - 0xc8];
     KeyVec_s00ba_c830 mD0;                                         // +0xd0
@@ -285,64 +247,6 @@ struct Cfg440 {
 static inline int ClampHi(int v, int hi) { return (v > hi) ? hi : v; }
 struct Self440 {                            // incoming ecx: unused `this` (thiscall)
     void FUN_00bad440(Obj440* param_1, Cfg440* param_2);
-};
-struct VisSystem { float FUN_00c84d40(int32_t nIndex); };             // 0x00c84d40 (ret 4)
-struct VisStar {
-    VisSystem* GetSolarSystem();                                    // 0x00c8b770
-    void* AddRefStar();                                             // 0x00801920
-};
-struct VisPlanet { float FUN_00c70f90(int32_t nOne); };             // 0x00c70f90 (ret 4)
-struct VisOffset { char pad[0x44]; Vector3 mOffset; };              // +0x44
-struct VisBoolVec { void EraseAll(); };                             // 0x005810a0
-struct VisObj {                                                     // cPlanetModel's retail layout, as far as used
-    char     pad0[0x28];
-    int32_t  mnState;                                               // +0x28
-    uint32_t mnFlags;                                               // +0x2c
-    bool     mbLoaded;                                              // +0x30
-    char     pad31[0x44 - 0x31];
-    Vector3  mOffset;                                               // +0x44
-    char     pad50[0xb0 - 0x50];
-    float    mfScaleA;                                              // +0xb0
-    float    mfScaleB;                                              // +0xb4
-    char     padb8[0xbc - 0xb8];
-    KeyVec_s00ba_c830 mVecBc;                                       // +0xbc
-    char     padc8[0xd0 - 0xc8];
-    KeyVec_s00ba_c830 mVecD0;                                       // +0xd0
-    char     padDc[0x15c - 0xdc];
-    VisBoolVec mBoolA;                                              // +0x15c
-    char     pad15d[0x170 - 0x15d];
-    VisBoolVec mBoolB;                                              // +0x170
-    char     pad171[0x194 - 0x171];
-    int32_t  mnDirty;                                               // +0x194
-};
-float __cdecl FUN_00c84c60(void* pObject, int32_t nIndex);          // 0x00c84c60
-extern const float g_1471064;                                       // 0.5f
-extern const float g_1485720;                                       // 1.0f
-extern const float g_1470f1c;
-extern EA::Random::RandomLinearCongruential g_1601760;
-struct Tree1c { char pad[0x14]; int mnSize; };            // +0x14 element count
-struct SpeciesMgr6b { Tree1c* FUN_006b42e0(); };          // 0x006b42e0 (lea eax, [ecx + 0x1c])
-struct SlotItem {
-    uint32_t GetItemInstanceID();                         // 0x00c87040
-    bool FUN_00bb9af0(int32_t nFlags);                    // 0x00bb9af0 (ret 4)
-};
-struct CfgOps {                                           // the local configuration used by UpdateItem
-    char    pad0[0x0c];
-    uint8_t m0c;                                          // +0x0c
-    char    pad0d[3];
-    int     m10;                                          // +0x10
-    int     m14;                                          // +0x14
-    int     m18;                                          // +0x18
-    int     m1c;                                          // +0x1c
-    char    pad20[0x48 - 0x20];                           // two key vectors
-    CfgOps* Reset();                                      // 0x00ba7bd0
-    void CopyFrom(const void* pOther);                    // 0x00bab010 (ret 4)
-    void Free();                                          // 0x00ba8220
-};
-struct StarMgrSlots { SlotItem* FUN_00ba6d80(uint32_t nId); };   // 0x00ba6d80 (ret 4)
-struct ItemObj440 : Obj440 {
-    uint32_t FUN_00b8d8f0();                              // 0x00b8d8f0
-    int32_t FUN_00b8dab0();                               // 0x00b8dab0
 };
 // ---- items of slice s00bac830 end
 
@@ -504,8 +408,8 @@ public:
     void Reset();                                           // 0x00bad810
     void Shutdown();                                        // 0x00bad8d0
     void LoadFromObject(void* pObject);                     // 0x00bad940
-    void UpdateVisibility(void* pObject, void* pUnused, void* pOther, void* pStar,
-                          void* pPlanet);                   // 0x00badae0 (ret 0x14)
+    void UpdateVisibility(void* pStar, void* pPlanet, float fNear, float fFar,
+                          const Vector3* pOffset);          // 0x00badae0
     void UpdateItem(void* pItem, void* pConfig);            // 0x00badd10
     void Cheat(void* pArguments);                           // 0x00bae130
 
@@ -1527,111 +1431,73 @@ cClassInfo& cClassInfo::operator=(const cClassInfo& other)
 }
 
 // @ 0x00bab080
-void FUN_00bab080(SerializerVT* ser, SerRefTree* tree)
+void FUN_00bab080(SerializerVT* ser, void* tree)
 {
-    tree->FreeSubtree((SerRefNode*)tree->mAnchor.mpNodeParent);
-    SerTreeBase* anchor = &tree->mAnchor;
-    anchor->mpNodeRight = anchor;
-    tree->mAnchor.mpNodeLeft = anchor;
-    tree->mAnchor.mpNodeParent = 0;
-    tree->mAnchor.mColor = 0;
-    tree->mnSize = 0;
+    u8* t = (u8*)tree;
+    DoNukeSubtree(*(void**)((char*)t + 0xc));
+    u32 anchor = (u32)((char*)t + 4);
+    *(u32*)((char*)t + 4)  = anchor;
+    *(u32*)((char*)t + 8)  = anchor;
+    *(u32*)((char*)t + 0xc)  = 0;
+    *(u8*)((char*)t + 0x10)  = 0;
+    *(u32*)((char*)t + 0x14) = 0;
 
     u32 count = 0;
-    FUN_0093a780(ser->v20()->r18(), &count, 1, 0);
+    {
+        void* a = ser->v20();
+        ((SerReaderVT*)a)->r18(&count, 1, 0);
+    }
     for (u32 i = 0; i < count; i++) {
-        SerRefObj* ref = 0;
-        u32 key;
-        FUN_0093a780(ser->v20()->r18(), &key, 1, 0);
+        void* ref = 0;
+        u32 key = 0;
+        {
+            void* a = ser->v20();
+            ((SerReaderVT*)a)->r18(&key, 1, 0);
+        }
         ser->v1c();
         if (ref != 0) {
-            SerRefObj* old = ref;
             ref = 0;
-            old->Release();
         }
-        ser->v28(0x3e4353bu, (void**)&ref, 0);
+        ser->v28(0x3e4353bu, &ref, 0);
         ser->v1c();
-        SerRefPair pair;
-        pair.mKey = key;
-        pair.mpValue = ref;
-        if (ref != 0) {
-            ref->AddRef();
-        }
-        SerInsertRef res;
-        tree->Insert(&res, &pair, false);
-        if (pair.mpValue != 0) {
-            pair.mpValue->Release();
-        }
-        if (!res.mbInserted) {
-            SerRefObj* old = res.mpNode->mpValue;
-            if (ref != old) {
-                if (ref != 0) {
-                    ref->AddRef();
-                }
-                res.mpNode->mpValue = ref;
-                if (old != 0) {
-                    old->Release();
-                }
-            }
-        }
-        if (ref != 0) {
-            ref->Release();
-        }
+        u32 packed = 0;
+        FUN_00dd6740(&tree, &key, packed);
     }
     ser->v1c();
 }
 
 // @ 0x00bab200
-void FUN_00bab200(SerializerVT* ser, SerRefTree* tree)
+void FUN_00bab200(SerializerVT* ser, void* tree)
 {
-    tree->FreeSubtree((SerRefNode*)tree->mAnchor.mpNodeParent);
-    SerTreeBase* anchor = &tree->mAnchor;
-    anchor->mpNodeRight = anchor;
-    tree->mAnchor.mpNodeLeft = anchor;
-    tree->mAnchor.mpNodeParent = 0;
-    tree->mAnchor.mColor = 0;
-    tree->mnSize = 0;
+    u8* t = (u8*)tree;
+    DoNukeSubtree(*(void**)((char*)t + 0xc));
+    u32 anchor = (u32)((char*)t + 4);
+    *(u32*)((char*)t + 4)  = anchor;
+    *(u32*)((char*)t + 8)  = anchor;
+    *(u32*)((char*)t + 0xc)  = 0;
+    *(u8*)((char*)t + 0x10)  = 0;
+    *(u32*)((char*)t + 0x14) = 0;
 
     u32 count = 0;
-    FUN_0093a780(ser->v20()->r18(), &count, 1, 0);
+    {
+        void* a = ser->v20();
+        ((SerReaderVT*)a)->r18(&count, 1, 0);
+    }
     for (u32 i = 0; i < count; i++) {
-        SerRefObj* ref = 0;
-        u32 key;
-        FUN_0093a780(ser->v20()->r18(), &key, 1, 0);
+        void* ref = 0;
+        u32 key = 0;
+        {
+            void* a = ser->v20();
+            ((SerReaderVT*)a)->r18(&key, 1, 0);
+        }
         ser->v1c();
         if (ref != 0) {
-            SerRefObj* old = ref;
             ref = 0;
-            old->Release();
         }
-        ser->v28(0x1805e75u, (void**)&ref, 0);
+        ser->v28(0x1805e75u, &ref, 0);
         ser->v1c();
-        SerRefPair pair;
-        pair.mKey = key;
-        pair.mpValue = ref;
-        if (ref != 0) {
-            ref->AddRef();
-        }
-        SerInsertRef res;
-        tree->Insert(&res, &pair, false);
-        if (pair.mpValue != 0) {
-            pair.mpValue->Release();
-        }
-        if (!res.mbInserted) {
-            SerRefObj* old = res.mpNode->mpValue;
-            if (ref != old) {
-                if (ref != 0) {
-                    ref->AddRef();
-                }
-                res.mpNode->mpValue = ref;
-                if (old != 0) {
-                    old->Release();
-                }
-            }
-        }
-        if (ref != 0) {
-            ref->Release();
-        }
+        u32 packed = 0;
+        FUN_00dd6740(&tree, &key, packed);
     }
     ser->v1c();
 }
@@ -1739,33 +1605,39 @@ u8 FUN_00bab4d0(char* self, int arg1, int* list)
 }
 
 // @ 0x00bab620
-void FUN_00bab620(SerializerVT* ser, SerMapTree* tree)
+void FUN_00bab620(SerializerVT* ser, void* tree)
 {
-    DoNukeSubtree(tree->mAnchor.mpNodeParent);
-    SerTreeBase* anchor = &tree->mAnchor;
-    anchor->mpNodeRight = anchor;
-    tree->mAnchor.mpNodeLeft = anchor;
-    tree->mAnchor.mpNodeParent = 0;
-    tree->mAnchor.mColor = 0;
-    tree->mnSize = 0;
+    u8* t = (u8*)tree;
+    DoNukeSubtree(*(void**)((char*)t + 0xc));
+    u32 anchor = (u32)((char*)t + 4);
+    *(u32*)((char*)t + 4)  = anchor;
+    *(u32*)((char*)t + 8)  = anchor;
+    *(u32*)((char*)t + 0xc)  = 0;
+    *(u8*)((char*)t + 0x10)  = 0;
+    *(u32*)((char*)t + 0x14) = 0;
 
     u32 count = 0;
-    FUN_0093a780(ser->v20()->r18(), &count, 1, 0);
+    {
+        void* a = ser->v20();
+        ((SerReaderVT*)a)->r18(&count, 1, 0);
+    }
     for (u32 i = 0; i < count; i++) {
-        u32 key;
-        u32 val;
-        FUN_0093a780(ser->v20()->r18(), &key, 1, 0);
-        ser->v1c();
-        FUN_0093a780(ser->v20()->r18(), &val, 1, 0);
-        ser->v1c();
-        SerMapPair pair;
-        pair.mKey = key;
-        pair.mValue = val;
-        SerInsertMap res;
-        tree->Insert(&res, &pair, false);
-        if (!res.mbInserted) {
-            res.mpNode->mValue = val;
+        u32 key = 0, val = 0;
+        {
+            void* a = ser->v20();
+            ((SerReaderVT*)a)->r18(&key, 1, 0);
         }
+        ser->v1c();
+        {
+            void* a = ser->v20();
+            ((SerReaderVT*)a)->r18(&val, 1, 0);
+        }
+        ser->v1c();
+        u32 kv[2];
+        kv[0] = key;
+        kv[1] = val;
+        FUN_00579bd0(&tree, kv, 0);
+        *(u32*)((char*)tree + 0x14) = val;
     }
     ser->v1c();
 }
@@ -2241,129 +2113,119 @@ void cStarManager::LoadFromObject(void* pObject)
 }
 
 // @ 0x00badae0
-void cStarManager::UpdateVisibility(void* pObject, void* pUnused, void* pOther, void* pStar, void* pPlanet)
+void cStarManager::UpdateVisibility(void* pStar, void* pPlanet, float fNear, float fFar, const Vector3* pOffset)
 {
-    VisObj* obj = (VisObj*)pObject;
-    if ((obj->mnFlags >> 2 & 1) == 0 && obj->mnState != 2)
+    if ((mnFlags >> 2 & 1) == 0 && mnState != 2)
         return;
 
     float fOuter;
     float fInner;
-    float fLength;
     if (pStar != nullptr && pPlanet != nullptr) {
-        VisSystem* pSystem = ((VisStar*)pStar)->GetSolarSystem();
-        fOuter = pSystem->FUN_00c84d40(1);
-        fInner = pSystem->FUN_00c84d40(2);
-        fLength = ((VisPlanet*)pPlanet)->FUN_00c70f90(1);
-    } else if (pStar != nullptr && !obj->mbLoaded) {
-        void* pRef = ((VisStar*)pStar)->AddRefStar();
-        fOuter = FUN_00c84c60(pRef, 1);
-        fInner = FUN_00c84c60(pRef, 2);
-        fLength = VectorLength(pOther != nullptr ? &((VisOffset*)pOther)->mOffset : &obj->mOffset);
-    } else {
-        return;
-    }
-
-    if (fOuter > fLength) {
-        obj->mfScaleB = g_1485720;
-    } else if (fLength > fInner) {
-        obj->mfScaleB = 0.0f;
-    } else {
-        if (obj->mnState != 2)
+        void* pSystem = cStar_GetSolarSystem(pStar);
+        fOuter = cStar_GetOrbitRadius(pSystem, 1, 1);
+        fInner = cStar_GetOrbitRadius(pSystem, 2, 1);
+        SetVisible(pPlanet, 1);
+    } else if (pStar != nullptr && !mbLoaded) {
+        IGameObject* pObject = (IGameObject*)AddRefObject(pStar);
+        fOuter = cPlanet_GetOrbitRadius(pObject, 1, 1);
+        fInner = cPlanet_GetOrbitRadius(pObject, 2, 1);
+        float fLength = VectorLength(pOffset != nullptr ? pOffset : &mOffset);
+        if (fLength < fOuter) {
+            mbVisible = true;
+            if (mOffset.x > 0.0f)
+                mOffset.x = (float)RandomUint32Uniform(3) * gRandomScale;
+            else
+                mOffset.x = (float)(int32_t)(mOffset.x * gRandomScale2) * gRandomScale;
+        } else if (fLength > fInner) {
+            mbVisible = false;
+            if (mOffset.x > 0.0f)
+                mOffset.x = (float)(int32_t)(mOffset.x * gRandomScale2) * gRandomScale;
+            else
+                mOffset.x = (float)RandomUint32Uniform(3) * gRandomScale;
+        } else if (mnState != 2) {
             return;
-        obj->mfScaleB = g_1471064;
-        if (0.0f > obj->mfScaleA)
-            obj->mfScaleA = (float)(int32_t)g_1601760.RandomUint32Uniform(2);
-        else if (g_1471064 > obj->mfScaleA)
-            obj->mfScaleA = 0.0f;
-        else
-            obj->mfScaleA = g_1485720;
+        } else {
+            mbVisible = gRealOne;
+            if (mOffset.x > 0.0f)
+                mOffset.x = (float)RandomUint32Uniform(3) * gRandomScale;
+            else if (mOffset.x < 0.0f)
+                mOffset.x = 0.0f;
+            else
+                mOffset.x = gRealOne;
+        }
+        return;
+    } else {
         return;
     }
 
-    int32_t nPick;
-    if (0.0f > obj->mfScaleA)
-        nPick = (int32_t)g_1601760.RandomUint32Uniform(3);
-    else
-        nPick = SseRoundToInt(obj->mfScaleA * g_1470f1c);
-    obj->mfScaleA = (float)nPick * g_1471064;
-
-    if (obj->mnState != 2) {
-        obj->mnState = 2;
-        obj->mnDirty = 1;
-        obj->mVecBc.clear();
-        obj->mVecD0.clear();
-        obj->mBoolA.EraseAll();
-        obj->mBoolB.EraseAll();
+    if (fNear > fOuter) {
+        (void)fInner;
     }
 }
 
 // @ 0x00badd10
 void cStarManager::UpdateItem(void* pItem, void* pConfig)
 {
-    if (FUN_00b3d420() == nullptr)
-        return;
-    if (((SpeciesMgr6b*)FUN_00b3d420())->FUN_006b42e0()->mnSize == 0)
+    FUN_00b3d420();
+    if (FUN_00b3d420(), *(int32_t*)((uint8_t*)FUN_006b42e0(nullptr) + 0x14) == 0)
         return;
 
-    ItemObj440* item = (ItemObj440*)pItem;
-    uint32_t nFlags = item->m2c;
+    uint32_t nFlags = mnFlags;
     if ((nFlags & 8) != 0)
         return;
-    item->m2c = nFlags | 8;
+    mnFlags = nFlags | 8;
 
-    SlotItem* pSlot = ((StarMgrSlots*)this)->FUN_00ba6d80(item->FUN_00b8d8f0());
-    CfgOps cfg;
-    CfgOps* ops = &cfg;
+    uint8_t* pObject = (uint8_t*)pItem;
+    void* pSlot = FUN_00ba6d80(FUN_00b8d8f0());
+    uint32_t nId = GetItemInstanceID(pSlot);
 
-    if ((pSlot->GetItemInstanceID() & 1) != 0) {
-        ops->Reset();
+    if ((nId & 1) != 0) {
+        FUN_00ba7bd0(pObject);
         if (pConfig != nullptr)
-            ops->CopyFrom(pConfig);
-        switch (item->m28) {
+            FUN_00bab010(pObject, pConfig);
+        switch (mnState) {
         case 3:
-            cfg.m0c = 0;
-            cfg.m10 = 1;
-            cfg.m14 = 4;
-            cfg.m18 = 1;
-            cfg.m1c = 1;
+            pObject[0x0c] = 0;
+            pObject[0x10] = 1;
+            pObject[0x14] = 4;
+            pObject[0x18] = 1;
             break;
         case 4:
-            cfg.m0c = 0;
-            cfg.m10 = 2;
-            cfg.m14 = 8;
-            cfg.m18 = 4;
-            cfg.m1c = 2;
+            pObject[0x0c] = 0;
+            pObject[0x10] = 2;
+            pObject[0x14] = 8;
+            pObject[0x18] = 4;
             break;
         case 5:
-            cfg.m0c = 1;
-            cfg.m10 = 8;
-            cfg.m14 = 8;
-            cfg.m18 = 4;
-            cfg.m1c = 2;
+            pObject[0x0c] = 1;
+            pObject[0x10] = 8;
+            pObject[0x14] = 8;
+            pObject[0x18] = 4;
+            pObject[0x1c] = 2;
             break;
         }
     } else {
-        if (item->FUN_00b8dab0() < 2) {
-            ((Self440*)this)->FUN_00bad440(item, (Cfg440*)pConfig);
+        if (FUN_00b8dab0() < 2) {
+            FUN_00bad440(this, pItem, pConfig);
             return;
         }
-        ops->Reset();
+        FUN_00ba7bd0(pObject);
         if (pConfig != nullptr)
-            ops->CopyFrom(pConfig);
-        if (item->FUN_00b8dab0() < 5) {
-            cfg.m0c = 1;
+            FUN_00bab010(pObject, pConfig);
+        if (FUN_00b8dab0() < 5) {
+            pObject[0x0c] = 1;
         } else {
-            cfg.m10 &= 0xfffffffe;
-            if (cfg.m10 == 0)
-                cfg.m10 |= 2;
-            if (!pSlot->FUN_00bb9af0(0x100))
-                cfg.m0c = 1;
+            uint32_t nValue = *(uint32_t*)(pObject + 0x10) & 0xfffffffe;
+            if (nValue == 0)
+                nValue |= 2;
+            *(uint32_t*)(pObject + 0x10) = nValue;
+            if (!FUN_00bb9af0(pSlot, 0x100))
+                pObject[0x0c] = 1;
         }
     }
 
-    ((Self440*)this)->FUN_00bad440(item, (Cfg440*)&cfg);
-    ops->Free();
+    FUN_00bad440(this, pItem, pObject);
+    FUN_00ba8220(pObject);
 }
 
 // @ 0x00badea0

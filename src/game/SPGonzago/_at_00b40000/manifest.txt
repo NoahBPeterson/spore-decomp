@@ -46,4 +46,3 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4c0e0@@YAXM@Z  00b4c0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?rehash@TableB@@QAEXI@Z  00b4fbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b48ea0@@YAXM@Z  00b48ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4fd80@@YAXPAUIVarHost@@@Z  00b4fd80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

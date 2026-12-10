@@ -27,13 +27,12 @@ extern wchar_t gEmptyString16[];  // 0x1667bac
 
 // ---- external callees ------------------------------------------------------
 void        __stdcall FUN_00ba7100(float* pos, int* outx, int* outy); // 0xba7100
-bool        __cdecl FUN_00ba6bb0(void* a, void* b, void* c, void* d); // 0xba6bb0 (returns al only)
+int         __cdecl FUN_00ba6bb0(void* a, void* b, void* c, void* d); // 0xba6bb0
 int         __stdcall FUN_00ba6e80(int* vec, void* civ, float thr, int maxGroups); // 0xba6e80
 void        __cdecl FUN_00f47380(void* p);                             // 0xf47380
 void*       __cdecl FUN_00f473a0(u32 size, const char* name, int a, int b,
                                  const char* file, int line);          // 0xf473a0
 int         __cdecl atexit(void (__cdecl*)(void));                     // 0x11e07ef
-extern "C" void __cdecl FUN_013c2f50(void);                           // 0x13c2f50 static-vector destructor
 float       __cdecl FUN_010434c0(void* civ, void* cities);             // 0x10434c0
 void*       __cdecl FUN_00b3d2a0();                                    // 0xb3d2a0
 void*       __cdecl FUN_0102f810();                                    // 0x102f810
@@ -42,10 +41,10 @@ void        __cdecl FUN_00babb70(void* a, int n, void* v);             // 0xbabb
 void*       __cdecl FUN_00ba95f0(void* b, void* e, void* v, u8 f);     // 0xba95f0
 int         __cdecl FUN_005e9260(void* a0, void* a1, void* b0, void* b1); // 0x5e9260
 void        __cdecl FUN_011e0744(void* dst, void* src, int size);      // 0x11e0744
-void        __cdecl FUN_00693890(void* stream, void* pString);         // 0x693890 (reads a wstring)
+void        __cdecl FUN_00693890(void* s);                             // 0x693890
 void*       __cdecl FUN_005e9de0(void* out, void* val, unsigned a);    // 0x5e9de0
 void*       __cdecl FUN_007c8b70(void* a, void* b, void* c);           // 0x7c8b70
-void        __cdecl FUN_00693c70(void* stream, void* pString);         // 0x693c70 (reads a string)
+void        __cdecl FUN_00693c70(void* s);                             // 0x693c70
 void*       __cdecl FUN_0084ab40(void* a, void* b, void* c);           // 0x84ab40
 void*       __cdecl FUN_00e5c780(void* tree, void* key);               // 0xe5c780
 
@@ -98,8 +97,8 @@ struct Helper {
   void NukeSubtree(void* n);             // 0x934460
   void CopyAssign(void* a, void* b);     // 0x6a4950
   void CopyAssignW(void* a, void* b);    // 0x547e50
-  void ClearVec(u32 n);                  // 0xb22de0 (reserve n elements)
-  void ClearVecW(u32 n);                 // 0xbae000 (reserve n elements)
+  void ClearVec(void* v);                // 0xb22de0
+  void ClearVecW(void* v);               // 0xbae000
 };
 
 // Non-trivial 8-byte result so MSVC returns it through a hidden sret pointer.
@@ -129,24 +128,7 @@ struct WNode {
   void* mpBegin;   // +0x10
   void* mpEnd;     // +0x14
   void* mpCap;     // +0x18
-  u32   mAlloc;    // +0x1c
   int   mValue;    // +0x20
-};
-
-// pair<wstring, int> as the map stores it: the string (begin, end, capacity, allocator), then the value.
-struct WStrPair {
-  void* mpBegin;   // +0x00
-  void* mpEnd;     // +0x04
-  void* mpCap;     // +0x08
-  u32   mAlloc;    // +0x0c
-  int   mValue;    // +0x10
-};
-struct WInsertResult {
-  WNode* node;     // +0x00
-  u8     inserted; // +0x04
-};
-struct WMapOps {
-  void DoInsertValue(WInsertResult* pOut, WStrPair* pValue, bool bUnique);   // 0x5e9de0 (ret 0xc)
 };
 
 // The star grid manager (`this` of the grid helpers).
@@ -204,23 +186,21 @@ void StarGrid::FUN_00bb0ca0(float* pos, int range, char flag, EAVec* out) {
 // are mapped and every cell in between is appended.
 // ---------------------------------------------------------------------------
 void StarGrid::FUN_00bb0d80(float* pos, float radius, EAVec* out) {
-  float corner[3];                 // FUN_00ba7100 is given a 3-vector (z = 0) both times
+  float lo[2];
   int x0, y0, x1, y1;
-  corner[0] = pos[0] - radius;
-  corner[1] = pos[1] - radius;
-  corner[2] = 0.0f;
-  FUN_00ba7100(corner, &x0, &y0);
-  corner[0] = pos[0] + radius;
-  corner[1] = pos[1] + radius;
-  corner[2] = 0.0f;
-  FUN_00ba7100(corner, &x1, &y1);
+  lo[0] = pos[0] - radius;
+  lo[1] = pos[1] - radius;
+  FUN_00ba7100(lo, &x0, &y0);
+  float hi[2];
+  hi[0] = pos[0] + radius;
+  hi[1] = pos[1] + radius;
+  FUN_00ba7100(hi, &x1, &y1);
   for (int x = x0; x <= x1; ++x) {
-    if (y0 > y1) continue;
+    if (y0 > y1) break;
     int idx = (y0 * 0x40 + x) * 0x14;
     int n = y1 - y0 + 1;
     do {
-      // the cell's first two words (vector begin, end) are passed by value
-      out->Insert(out->mpEnd, *(void**)((char*)mGrid + idx), *(void**)((char*)mGrid + idx + 4), x);
+      out->Insert(out->mpEnd, &mGrid[idx], &mGrid[idx + 4], x);
       idx += 0x500;
     } while (--n);
   }
@@ -291,13 +271,13 @@ void StarGrid::FUN_00bb1080(float* pos, void* crit, EAVec* out) {
     g_1689e24 = 0;
     g_1689e28 = 0;
     g_1689e2c = 0;
-    atexit(FUN_013c2f50);
+    atexit((void (__cdecl*)(void))0x13c2f50);
   }
   ((EAVec*)&g_1689e24)->Erase(g_1689e24, g_1689e28);
   FUN_00bb0d80(pos, radius, (EAVec*)&g_1689e24);
 
   int n = (int)((char*)g_1689e28 - (char*)g_1689e24) >> 2;
-  if (c->m14 > g_1485378) n = FUN_00ba6e80((int*)&g_1689e24, pos, c->m14 * c->m14, c->m18);
+  if (c->m14 > 0.0f) n = FUN_00ba6e80((int*)&g_1689e24, pos, c->m14 * c->m14, c->m18);
 
   for (int i = 0; i < n; ++i) {
     void* obj = ((void**)g_1689e24)[i];
@@ -521,7 +501,7 @@ bool FUN_00bb15d0(void* prop, void* out, u32 type, FloatVec* vec) {
 // ---------------------------------------------------------------------------
 void FUN_00bb1660(void* reader, void* map) {
   char* m = (char*)map;
-  ((Helper*)map)->NukeSubtree(*(void**)(m + 0xc));
+  ((Helper*)reader)->NukeSubtree(m);
   *(void**)(m + 8) = m + 4;
   *(void**)(m + 0xc) = 0;
   *(void**)(m + 4) = m + 4;
@@ -534,13 +514,13 @@ void FUN_00bb1660(void* reader, void* map) {
   FUN_0093a780(r, &count, 1, 0);
 
   for (u32 i = 0; i < count; ++i) {
-    WStrPair key;                                   // the key, an empty wstring
-    key.mpBegin = gEmptyString16;
-    key.mpEnd = gEmptyString16;
-    key.mpCap = gEmptyString16 + 1;
+    void* key[3];
+    key[0] = gEmptyString16;
+    key[1] = gEmptyString16;
+    key[2] = gEmptyString16 + 1;
     s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
     r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693890(r, &key);
+    FUN_00693890(r);
     ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
 
     s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
@@ -549,33 +529,12 @@ void FUN_00bb1660(void* reader, void* map) {
     FUN_0093a780(r, &val, 1, 0);
     ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
 
-    // pair<wstring, int>: a copy of the key string and the value
-    WStrPair copy;
-    int len = (int)(((char*)key.mpEnd - (char*)key.mpBegin) >> 1);
-    int cap = len + 1;
-    if (cap > 1) {
-      copy.mpBegin = FUN_00f473a0(cap * 2, "Simulator", 0, 0,
-                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                  0xd1);
-      copy.mpCap = (char*)copy.mpBegin + cap * 2;
-    } else {
-      copy.mpBegin = gEmptyString16;
-      copy.mpCap = gEmptyString16 + 1;
-    }
-    FUN_011e0744(copy.mpBegin, key.mpBegin, len * 2);
-    copy.mpEnd = (char*)copy.mpBegin + len * 2;
-    *(short*)copy.mpEnd = 0;
-    copy.mValue = val;
-
-    WInsertResult res;
-    ((WMapOps*)map)->DoInsertValue(&res, &copy, false);
-
-    if ((((char*)copy.mpCap - (char*)copy.mpBegin) & ~1) > 2 && copy.mpBegin)
-      FUN_00f47380(copy.mpBegin);
-    if (!res.inserted)
-      res.node->mValue = val;
-    if ((((char*)key.mpCap - (char*)key.mpBegin) & ~1) > 2 && key.mpBegin)
-      FUN_00f47380(key.mpBegin);
+    WNode node;
+    node.mpBegin = key[0];
+    node.mpEnd = key[1];
+    node.mpCap = key[2];
+    node.mValue = val;
+    FUN_005e9de0(&node, &key, i);
   }
   ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
 }
@@ -595,16 +554,16 @@ void FUN_00bb1830(void* reader, EAVec* vec) {
   void* s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
   void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
   FUN_0093a780(r, &count, 1, 0);
-  ((Helper*)vec)->ClearVec(count);
+  ((Helper*)vec)->ClearVec(vec);
 
   for (u32 i = 0; i < count; ++i) {
     void* key[3];
     key[0] = gEmptyString16;
     key[1] = gEmptyString16;
-    key[2] = (char*)gEmptyString16 + 1;      // a narrow string's empty capacity is one byte
+    key[2] = gEmptyString16 + 1;
     s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
     r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693c70(r, key);
+    FUN_00693c70(r);
 
     if ((char*)vec->mpEnd < (char*)vec->mpCap) {
       char* slot = (char*)vec->mpEnd;
@@ -617,7 +576,7 @@ void FUN_00bb1830(void* reader, EAVec* vec) {
         if (n <= 1) {
           *(void**)slot = gEmptyString16;
           *(void**)(slot + 4) = gEmptyString16;
-          *(void**)(slot + 8) = (char*)gEmptyString16 + 1;
+          *(void**)(slot + 8) = gEmptyString16 + 1;
         } else {
           void* pp = FUN_00f473a0(n, "Simulator", 0, 0,
                                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
@@ -656,7 +615,7 @@ void FUN_00bb19d0(void* reader, EAVec* vec) {
   void* s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
   void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
   FUN_0093a780(r, &count, 1, 0);
-  ((Helper*)vec)->ClearVecW(count);
+  ((Helper*)vec)->ClearVecW(vec);
 
   for (u32 i = 0; i < count; ++i) {
     void* key[3];
@@ -665,7 +624,7 @@ void FUN_00bb19d0(void* reader, EAVec* vec) {
     key[2] = gEmptyString16 + 1;
     s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
     r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693890(r, key);
+    FUN_00693890(r);
 
     if ((char*)vec->mpEnd < (char*)vec->mpCap) {
       char* slot = (char*)vec->mpEnd;

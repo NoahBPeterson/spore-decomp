@@ -81,7 +81,7 @@ struct Frame {
 };
 class cSpatialObjectView {
 public:
-    cSpatialObjectView();                       // 0x00e92af0
+    cSpatialObjectView();
     ~cSpatialObjectView();
 
     void* mpVftable;                            // 0x00
@@ -119,7 +119,8 @@ void* CreateModelInstance(uint32_t nType, uint32_t nGroup, uint32_t nFlags);
 void LoadModelFile(void* pModel);
 void SetCreatureAttachments(cAnimatingCreature* pCreature, void* pModel);
 void* CreateObject(size_t nSize, const char* pName);
-extern "C" char g_148657c[];   // 0x0148657c  vtbl_Simulator::cGamePlantView
+extern void* gVtableGamePlant;
+extern void* g_vtable_0148657c;
 struct PlantComponent { void FUN_00c3e800(void* model); };
 void* GetEffectManager_00b33f40();
 // ---- items of slice s00e8d0e0 end
@@ -127,32 +128,28 @@ void* GetEffectManager_00b33f40();
 // @ 0x00e8d0e0
 cGamePlantView::cGamePlantView()
 {
-    mpVftable = (void*)g_148657c;
+    mpVftable = &gVtableGamePlant;
     mpAnimated = nullptr;
 
-    Vec3 color;
-    color.mX = 0.0f;
-    color.mY = 1.0f;
-    color.mZ = 0.0f;
-    mColor = color;
+    mColor.mX = 0.0f;
+    mColor.mY = 1.0f;
+    mColor.mZ = 0.0f;
 
     mKey.mType = 0xc602cd31;
     mKey.mInstance = 0;
     mKey.mGroup = 0x5c4fce4c;
 
-    _ReadWriteBarrier();
-    cAnimatingCreature* pOld = mpAnimated;
-    if (pOld != nullptr) {
+    if (mpAnimated != nullptr) {
         mpAnimated = nullptr;
-        pOld->FUN_00a05270();
+        ReleaseEffect(mpAnimated);
     }
-    mpObjectLegacy = nullptr;
+    mpObject = nullptr;
 }
 
 // @ 0x00e8d160
 cGamePlantView::~cGamePlantView()
 {
-    mpVftable = (void*)g_148657c;
+    mpVftable = &g_vtable_0148657c;
     _ReadWriteBarrier();
     if (mpObject != nullptr) {
         PlantComponent* component = (PlantComponent*)mpObject->GetComponent(0xaeb336b4);

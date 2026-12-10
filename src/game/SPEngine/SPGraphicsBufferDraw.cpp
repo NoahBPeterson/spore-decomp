@@ -28,20 +28,20 @@ struct ID3D9Shader {
 struct ID3D9Device {
   void* mpVtable;
   void SetStreamSource(int stream, void* vb, int offset, int stride) {
-    typedef void (__stdcall* Fn)(void*, int, void*, int, int);
+    typedef void (__thiscall* Fn)(void*, int, void*, int, int);
     ((Fn*)mpVtable)[400 / 4](this, stream, vb, offset, stride);
   }
   void SetIndices(void* ib) {
-    typedef void (__stdcall* Fn)(void*, void*);
+    typedef void (__thiscall* Fn)(void*, void*);
     ((Fn*)mpVtable)[0x1a0 / 4](this, ib);
   }
   void DrawPrimitive(int primType, uint32_t startVertex, int primCount) {
-    typedef void (__stdcall* Fn)(void*, int, uint32_t, int);
+    typedef void (__thiscall* Fn)(void*, int, uint32_t, int);
     ((Fn*)mpVtable)[0x144 / 4](this, primType, startVertex, primCount);
   }
   void DrawIndexedPrimitive(int primType, int baseVertexIndex, uint32_t minVertexIndex,
                             int numVertices, int startIndex, int primCount) {
-    typedef void (__stdcall* Fn)(void*, int, int, uint32_t, int, int, int);
+    typedef void (__thiscall* Fn)(void*, int, int, uint32_t, int, int, int);
     ((Fn*)mpVtable)[0x148 / 4](this, primType, baseVertexIndex, minVertexIndex,
                                numVertices, startIndex, primCount);
   }
@@ -197,19 +197,27 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
     gActiveIndexBuffer = d3dIB;
   }
 
+  int primType = 0;
+  uint32_t startVertex = 0;
+  bool bDrawNonIndexed = false;
+
   switch (mPrimitiveType) {
   case 0:
     dev->DrawPrimitive(1, mVertexDrawPos[mActiveSlot], vertexCount);
     break;
   case 1:
-    dev->DrawPrimitive(2, mVertexDrawPos[mActiveSlot], vertexCount / 2);
+    startVertex = mVertexDrawPos[mActiveSlot];
+    primType = 2;
+    bDrawNonIndexed = true;
     break;
   case 2:
     if (d3dIB != 0) {
       dev->DrawIndexedPrimitive(4, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
                                 (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount / 3);
     } else {
-      dev->DrawPrimitive(4, mVertexDrawPos[mActiveSlot], vertexCount / 3);
+      startVertex = mVertexDrawPos[mActiveSlot];
+      primType = 4;
+      bDrawNonIndexed = true;
     }
     break;
   case 3:
@@ -222,7 +230,9 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
       dev->DrawIndexedPrimitive(5, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
                                 (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
     } else {
-      dev->DrawPrimitive(5, mVertexDrawPos[mActiveSlot], vertexCount - 2);
+      startVertex = mVertexDrawPos[mActiveSlot];
+      primType = 5;
+      bDrawNonIndexed = true;
     }
     break;
   case 5:
@@ -230,12 +240,17 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
       dev->DrawIndexedPrimitive(6, (int)mVertexDrawPos[mActiveSlot], 0, vertexCount,
                                 (int)mpIndexBuffer->m_base + mIndexDrawPos, indexCount - 2);
     } else {
-      dev->DrawPrimitive(6, mVertexDrawPos[mActiveSlot], vertexCount - 2);
+      startVertex = mVertexDrawPos[mActiveSlot];
+      primType = 6;
+      bDrawNonIndexed = true;
     }
     break;
   default:
     break;
   }
+
+  if (bDrawNonIndexed)
+    dev->DrawPrimitive(primType, startVertex, (int)(size_t)d3dVB);
 
   stats->mVertexCount += vertexCount;
   stats->mIndexCount += indexCount;

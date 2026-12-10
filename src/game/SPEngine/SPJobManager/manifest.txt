@@ -27,5 +27,3 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?DestroyJobThread@cJobManager@SP@@UAEXPAVcJobThread@2@@Z  00692430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FailJob@cJobManager@SP@@QAEXAAVcJobData@2@@Z  00690f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?RunUnderLock@cJobManagerExt@@QAE_NPAUMutexScopedLock@@PAVcJobThread@SP@@PAUTimeBudget@@_N@Z  00691f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?PromoteJobPriorityUnderLock@cJobManager@SP@@QAEXAAVcJobData@2@H@Z  006908a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?IsAffinityInUse@cJobManagerExt@@QAE_NI@Z  0068fed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

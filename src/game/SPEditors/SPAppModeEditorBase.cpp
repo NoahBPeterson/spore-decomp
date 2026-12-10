@@ -4726,8 +4726,7 @@ public:
     bool mb4b4;                          // +0x4b4
     char pad4b5[0x4d8 - 0x4b5];
     cBitVec_s0058_5d40 mBits;            // +0x4d8
-    int m4ec;                            // +0x4ec
-    int mSlotInts[6];                    // +0x4f0
+    char pad4ec[0x508 - 0x4ec];
     cBitVec_s0058_5d40 mSlotBits[6];     // +0x508
 
     void InitializeUndoList();                              // 0x00586690
@@ -12596,15 +12595,14 @@ void cAppModeEditorBase_s0058_4070::FUN_00584070()
     mCaptureTotal = n * n;
     mCaptureGroup = 0;
     mCaptureStride = 1;
-    SPVector_s0058_4070<uint32_t>* order = &mFrameOrder;
-    order->clear();
+    mFrameOrder.clear();
     mPendingFrames.clear();
     mCaptureBase = 0;
     for (uint32_t i = 0; i < mCaptureTotal; ++i) {
-        if (order->mpEnd < order->mpCapacity)
-            ::new ((void*)order->mpEnd++) uint32_t(i);
+        if (mFrameOrder.mpEnd < mFrameOrder.mpCapacity)
+            ::new ((void*)mFrameOrder.mpEnd++) uint32_t(i);
         else
-            order->DoInsertValueI(order->mpEnd, i);
+            mFrameOrder.DoInsertValueI(mFrameOrder.mpEnd, i);
     }
 }
 
@@ -12883,6 +12881,28 @@ void SP::cAppModeEditorBase_s0058_5d40::InitializeUndoList()
     mDevUI->UpdateUIBasedOnModelSaveability();
 }
 
+// @ 0x00586700
+void SP::cAppModeEditorBase_s0058_5d40::FUN_00586700()
+{
+    uint8_t* bitsA = (uint8_t*)this + 0x4d8;
+    for (int i = 0; i < 0x23; ++i)
+        bitsA[i] = 0;
+    for (int s = 0; s < 6; ++s) {
+        *(int*)((char*)this + 0x4f0 + s * 4) = 0;
+        uint8_t* slot = (uint8_t*)this + 0x50c + s * 0x14;
+        for (int i = 0; i < 0x23; ++i)
+            slot[i] = 0;
+    }
+}
+
+namespace n586800 {
+struct cVarListSerializer {
+    uint32_t mData[0x285];
+    cVarListSerializer* Ctor(const void* owner, const void* desc, uint32_t id);   // 0x00692f90
+    bool Serialize(void* stream);                                                  // 0x00693e10
+};
+extern char g_150d100[];                                                           // 0x0150d100
+}
 // Grow or shrink a byte vector to exactly 0x23 elements (eastl::vector<uint8_t>).
 static __forceinline void ResizeBits_586800(SP::cBitVec_s0058_5d40* v)
 {
@@ -12898,40 +12918,6 @@ static __forceinline void ResizeBits_586800(SP::cBitVec_s0058_5d40* v)
     }
 }
 
-// @ 0x00586700
-void SP::cAppModeEditorBase_s0058_5d40::FUN_00586700()
-{
-    cBitVec_s0058_5d40* v = &mBits;
-    ResizeBits_586800(v);
-    int k = 0;
-    do {
-        v->mpBegin[k] = 0;
-        ++k;
-    } while (k < 0x23);
-    m4ec = 0;
-    int* pInt = mSlotInts;
-    cBitVec_s0058_5d40* slot = mSlotBits;
-    for (int s = 0; s < 6; ++s) {
-        *pInt = 0;
-        ResizeBits_586800(slot);
-        int i = 0;
-        do {
-            slot->mpBegin[i] = 0;
-            ++i;
-        } while (i < 0x23);
-        ++pInt;
-        ++slot;
-    }
-}
-
-namespace n586800 {
-struct cVarListSerializer {
-    uint32_t mData[0x285];
-    cVarListSerializer* Ctor(const void* owner, const void* desc, uint32_t id);   // 0x00692f90
-    bool Serialize(void* stream);                                                  // 0x00693e10
-};
-extern char g_150d100[];                                                           // 0x0150d100
-}
 // @ 0x00586800
 uint8_t SP::cAppModeEditorBase_s0058_5d40::FUN_00586800(void* a)
 {

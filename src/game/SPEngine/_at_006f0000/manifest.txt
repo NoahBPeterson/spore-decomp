@@ -33,5 +33,3 @@
 ../src/game/SPEngine/_at_006f0000.cpp  ?GetRange@cRenderInstanceSet@@QAEXPAH@Z  006f4190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?FUN_006f4450@@YAPAPAXPAPAX00@Z  006f4450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?RenderRange@cRenderInstanceSet@@QAEPAUcViewer@@PAX@Z  006f41e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_006f0000.cpp  ?Tick154@cRenderInstanceSet@@QAEXH@Z  006f4020  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/_at_006f0000.cpp  ?UpdateEffects@cRenderInstanceSet@@QAEXH@Z  006f4280  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

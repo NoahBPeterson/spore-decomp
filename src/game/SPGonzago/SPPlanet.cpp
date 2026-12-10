@@ -1658,7 +1658,6 @@ struct TribeDataOps {
     void* Init(int v);  // 0x00ff0610 (ecx=allocation, ret 4)
 };
 struct VecDtorOps {
-    void RangeDestroy(void* first, void* last);  // 0x00533500 (thiscall, pops 8)
     void Destroy();  // 0x004b5440
 };
 struct GameDataDtorOps {
@@ -1686,7 +1685,8 @@ struct VecH_004e3e10 {
     void GrowAndAppend(void* pos, const void* v);  // 0x004e3e10
 };
 struct EaVec3 { void* begin; void* end; void* cap; void erase(void* first, void* last); };
-void  __fastcall FUN_00c8a420(void* self);                          // 0x00c8a420 (tail-jumped to with ecx = this)
+void  FUN_00533500(void* a, void* b);                               // 0x00533500
+void  FUN_00c8a420(void);                                           // 0x00c8a420
 void  FUN_00c72d00(void* a, void* b);                               // 0x00c72d00
 void  WStr_Assign(void* vec3, const uint16_t* src);                 // helper (not a slice VA)
 void  FUN_00c8ea30(void* p, void* d);                               // 0x00c8ea30
@@ -1695,8 +1695,8 @@ struct PlanetMap_00c729b0 {
     void find_00c729b0(void* out, void* key);  // 0x00c729b0 (ecx=this)
 };
 void  FUN_00705250(void* dst, void* end, void* src);                // 0x00705250
-void  __fastcall FUN_00c723d0(void* self);                          // 0x00c723d0
-void  __fastcall FUN_00c8b2e0_00(void* self);                       // 0x00c8b2e0 (tail-jumped to with ecx = this)
+void  FUN_00c723d0_local(void* self);                               // 0x00c723d0
+void  FUN_00c8b2e0_00(void);                                        // 0x00c8b2e0
 void* FUN_00d01260(void* a, void* b, void* c, int d);               // 0x00d01260
 // ---- items of slice s00c72c60 end
 
@@ -6339,20 +6339,19 @@ void __cdecl node_free_walk(void* self, void* node)
     }
 }
 
-extern "C" char g_1411b88[];   // 0x01411b88
-
 // @ 0x00b04520
 void* PoolOwner::rbcontainer_copy(void* src)
 {
-    char* other = (char*)src;
-    *(void**)this = (void*)g_1411b88;
-    *(uint8*)((char*)this + 4) = *(uint8*)(other + 4);
+    *(void**)this = (void*)0x01411b88;
+    *(uint8*)((char*)this + 4) = *(uint8*)((char*)src + 4);
     ((VecRangeAssign*)((char*)this + 8))->Assign(
-        (int)((*(char**)(other + 0xc) - *(char**)(other + 8)) >> 3), other + 0x14);
-    FUN_0076ffd0(&src, *(void**)(other + 8), *(void**)(other + 0xc), *(void**)((char*)this + 8), other);
-    *(void**)((char*)this + 0x0c) = src;
-    *(uint32*)((char*)this + 0x1c) = *(uint32*)(other + 0x1c);
-    *(uint32*)((char*)this + 0x20) = *(uint32*)(other + 0x20);
+        (int)((*(char**)((char*)src + 0xc) - *(char**)((char*)src + 8)) >> 3), (char*)src + 0x14);
+    void* pEnd;
+    FUN_0076ffd0(&pEnd, *(void**)((char*)src + 8), *(void**)((char*)src + 0xc),
+                 *(void**)((char*)this + 8), src);
+    *(void**)((char*)this + 0x0c) = pEnd;
+    *(uint32*)((char*)this + 0x1c) = *(uint32*)((char*)src + 0x1c);
+    *(uint32*)((char*)this + 0x20) = *(uint32*)((char*)src + 0x20);
     return this;
 }
 
@@ -6607,9 +6606,7 @@ void VVec::reserve(uint n)
 }
 
 // @ 0x00b04e00
-// cdecl with four stack arguments (the first and third are unused); it ends by jumping into the stream's
-// vtable slot 0x1c, whose result it returns.
-bool __cdecl FUN_00b04e00(void* unused1, int* vec, void* unused3, SP::cIObjectDatabaseIStream* pObj)
+void __stdcall FUN_00b04e00(void* unused, int* vec, SP::cIObjectDatabaseIStream* pObj)
 {
     void* first = (void*)vec[0];
     void* last  = (void*)vec[1];
@@ -6622,8 +6619,8 @@ bool __cdecl FUN_00b04e00(void* unused1, int* vec, void* unused3, SP::cIObjectDa
     EA::IO::ReadInt32(s2, &count, 1, 0);
     ((SPUIntVec*)vec)->reserve(count);
 
-    uint32_t i = 0;
-    while (i < (uint32_t)count) {
+    int32_t i = 0;
+    while (i < count) {
         EA::ResourceMan::Record* t = pObj->GetRecord();
         EA::IO::IStream* t2 = t->GetStream();
         int32_t v;
@@ -6638,7 +6635,7 @@ bool __cdecl FUN_00b04e00(void* unused1, int* vec, void* unused3, SP::cIObjectDa
         }
         ++i;
     }
-    return pObj->IsGood();
+    pObj->IsGood();
 }
 
 // @ 0x00b04ed0
@@ -9462,14 +9459,14 @@ void PlanetCls::FUN_00c733b0()
         void* o = *it;
         ((void(__thiscall*)(void*, int))(*(void***)o)[0xc / 4])(o, 1);
     }
-    ((VecDtorOps*)&m170)->RangeDestroy(m170, m174);
-    FUN_00c723d0(this);
+    FUN_00533500(m170, m174);
+    FUN_00c723d0_local(this);
     if (m100 != 0) {
         RefCountedA* pOld = m100;
         m100 = 0;
         pOld->Release();
     }
-    FUN_00c8b2e0_00(this);
+    FUN_00c8b2e0_00();
 }
 
 // @ 0x00c73520
@@ -9558,14 +9555,14 @@ void PlanetCls::FUN_00c73680()
         if (m[0x40 / 4] > 1) {
             m[0x40 / 4] -= 1;
             ((GameDataDtorOps*)&mpVtblD4)->DtorBody();
-            FUN_00c8a420(this);
+            FUN_00c8a420();
             return;
         }
         unsigned f = (unsigned)m[1] >> 31;
         ((void(__thiscall*)(void*, unsigned))(*(void***)m)[0x170 / 4])(m, f);
     }
     ((GameDataDtorOps*)&mpVtblD4)->DtorBody();
-    FUN_00c8a420(this);
+    FUN_00c8a420();
 }
 
 // @ 0x00c737a0

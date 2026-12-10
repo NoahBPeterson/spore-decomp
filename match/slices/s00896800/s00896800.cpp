@@ -28,118 +28,33 @@
 #include <stdlib.h>
 #include <math.h>
 
-// ---- retail helpers (each names its address) --------------------------------------------------
-extern "C" int  FUN_0093cf60(uint16_t* pDest, int nDestCapacity, const char* pSrc, int nSrcLength);   // GetCharacterAsUTF16 (cdecl)
-extern "C" int  FUN_0092cb30(void* pDest, const char* pSrc, unsigned nCapacity);                        // AppendNarrow (cdecl)
-extern "C" void FUN_00f47380(void* p);                                                                  // operator delete
-extern "C" int  g_1667a34;                                                                              // SkipCommand's static state
-extern "C" unsigned g_1667a38;                                                                          // its init-guard bits
-extern "C" const char g_1549518[];                                                                      // property-name table (27)
+// ---- retail helpers from the same translation unit (resolved elsewhere in the image) -----------
+int      GetCharacterAsUTF16(uint16_t* pDest, int nDestCapacity, const char* pSrc, int nSrcLength);
+uint32_t MakeColor(uint32_t r, uint32_t g, uint32_t b, uint32_t a);
+uint32_t __stdcall TextStyleReaderSkipCommand(int* pState);
+void     AppendNarrow(void* pDest, const char* pSrc, unsigned nCount);
 
-// eastl pieces the name->id map constructor-initialiser calls (retail addresses)
-struct FixedPoolBase
-{
-    void* mpHead;
-    void init(void* pBuffer, unsigned nBufferSize, unsigned nNodeSize, unsigned nAlignment,
-              unsigned nAlignmentOffset);                              // 0x00921260 (ret 0x14)
-};
-unsigned GetPrevBucketCountOnly(unsigned nHint);                       // 0x00921340 (cdecl)
-struct PrimeRehashPolicy
-{
-    float    mfMaxLoadFactor;
-    float    mfGrowthFactor;
-    unsigned mnNextResize;
-    unsigned GetBucketCount(unsigned nMinBucketCount) const;           // 0x009213c0 (ret 4)
-};
-// The fixed_hashtable_allocator the hashtable constructor takes by reference (6 dwords).
-struct FixedHashAllocatorArg
-{
-    void*    mpHead;
-    void*    mpUnused;
-    void*    mpPoolBegin;
-    void*    mpPoolEnd;
-    unsigned mnNodeSize;
-    void*    mpOverflow;
-};
-extern "C" const float g_13f0620;                                      // max load factor
-extern "C" const float g_1470f1c;                                      // growth factor
-void  NameStringMapDoRehash(void* pMap, uint32_t nNewBuckets);         // 0x008950f0
+// name->id map / hashtable instantiations living in sibling slices
+void**   NameStringMapFind(void* pMap, const void* pKey);
+uint32_t* NameStringMapSubscript(void* pMap, const void* pKey);
+void     FixedStringSet(void* pDest, const char* pBegin, const char* pEnd);
+void     OperatorDelete(void* p);
+const void* StyleManagerGetStyle(uint32_t pManager, uint32_t nId, void* pStyle);
 
-// The reporter entry points are entered with the reader in ecx and one stack argument (ret 4).
+// helpers only referenced from the name->id map constructor-initialiser
+void* FixedPoolInit(void* pPool, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);
+void* AllocBootstrap(uint32_t nBytes);
+void  NameStringMapBuild(void* pState, ...);
+uint32_t RehashPrime(uint32_t n);
+void  NameStringMapDoRehash(void* pMap, uint32_t nNewBuckets);
+
+// The retail reporter entry points are entered with the reader in ecx and one stack argument
+// (ret 4), i.e. the same shape as a member call.  Declaring them as one keeps the call sequence
+// identical while the definitions live outside this translation unit.
 struct TextStyleReaderReporter
 {
-    void BeginToken(const void* pToken);               // 0x00894c50
-    void EndToken(const void* pToken);                 // 0x00894ca0
-    unsigned SkipToTerminator(int* pState);            // 0x00895040
-};
-
-// The sorted-table lookups retail instantiated by table length (ecx = reader, ret 8).
-struct SymbolMatcher
-{
-    bool MatchProperty(const void* pTable, int* pValue);        // 0x00896390  (27 entries)
-    bool Match3(const void* pTable, int* pValue);               // 0x008964b0  (3 entries)
-    bool Match6(const void* pTable, int* pValue);               // 0x00896510  (6 entries)
-    bool Match4(const void* pTable, int* pValue);               // 0x00896570  (4 entries)
-    bool Match7(const void* pTable, int* pValue);               // 0x008965d0  (7 entries)
-    bool Match5(const void* pTable, int* pValue);               // 0x00896630  (5 entries)
-    bool Match2(const void* pTable, int* pValue);               // 0x00896690  (2 entries)
-    bool MatchFloat4(const void* pTable, float* pValue);        // 0x008963f0
-    bool MatchUShort4(const void* pTable, unsigned short* pValue);   // 0x00896450
-};
-extern "C" const char g_15495f0[];   // font-style (3)
-extern "C" const char g_1549608[];   // font-weight (4, float)
-extern "C" const char g_1549628[];   // font-variant (2)
-extern "C" const char g_1549638[];   // font-pitch (2)
-extern "C" const char g_1549648[];   // text-decoration (4, ushort)
-extern "C" const char g_1549668[];   // vertical alignment (3)
-extern "C" const char g_1549680[];   // horizontal alignment (4)
-extern "C" const char g_15496a0[];   // text wrap (7)
-extern "C" const char g_15496d8[];   // smoothing (3)
-extern "C" const char g_1549718[];   // justify (6)
-extern "C" const char g_1549748[];   // overflow (3)
-extern "C" const char g_1549760[];   // emphasis style (5)
-extern "C" const char g_1549788[];   // emphasis position (2)
-extern "C" const char g_1549798[];   // digit substitution (5)
-extern "C" const char g_15497c0[];   // password mode (2)
-
-// eastl::fixed_string<char,12,1> as the name map keys it (0x20 bytes).
-struct FixedString12
-{
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    unsigned mPad0c;
-    char* mpOverflowBuffer;
-    char  mBuffer[12];
-
-    void assignRange(const char* pBegin, const char* pEnd);    // 0x00942e50 (ret 8)
-
-    void Init()
-    {
-        mpBegin          = mBuffer;
-        mpEnd            = mBuffer;
-        mpCapacity       = mBuffer + 12;
-        mpOverflowBuffer = mBuffer;
-        mBuffer[0]       = 0;
-    }
-    void Release()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0 && mpBegin != mpOverflowBuffer)
-            FUN_00f47380(mpBegin);
-    }
-};
-
-// The map's find result.
-struct NameMapIter
-{
-    void*  mpNode;
-    void** mpBucket;
-};
-
-struct StyleManagerView
-{
-    const void* GetStyle(unsigned nId, void* pStyleOut) const;   // 0x00894670 (ret 8)
-    unsigned    AddStyle(unsigned nId, const void* pStyle);      // 0x00894970 (ret 8)
+    void BeginToken(const void* pToken);
+    void EndToken(const void* pToken);
 };
 
 // The image's shared empty UTF-16 string sentinel (eastl::gEmptyString16 at 0x01667bac, its
@@ -169,26 +84,6 @@ struct ReaderBaseView
 };
 
 namespace EA { namespace Text {
-
-// The reader's name -> style id map (a fixed_hash_map with a 0x258-byte node pool): 0x33c bytes.
-struct NameStringMap
-{
-    uint32_t mPad00;
-    void**   mpBucketArray;     // +0x04
-    unsigned mnBucketCount;     // +0x08
-    uint8_t  mRest[0x33c - 0x0c];
-
-    void* Init(const void* pHash, const void* pEqual);   // 0x00897460 (ret 8)
-    NameMapIter* find(NameMapIter* pResult, const FixedString12& key);   // 0x008953b0 (ret 8)
-    unsigned* operator[](const FixedString12& key);                       // 0x00896210 (ret 4)
-};
-
-// The hashtable constructor (this in ecx, seven stack arguments, ret 0x1c).
-struct NameStringMapBase
-{
-    void* Construct(unsigned nBuckets, const void* pHash, const void* pEqual, const void* pExtract,
-                    const void* pValue, const void* pRef, const void* pAllocator);   // 0x00894f90
-};
 
 using namespace EA::Text::Lexer;
 
@@ -319,12 +214,9 @@ enum
     kMaxFamilyChars  = 0x20
 };
 
-// Retail TextStyle (0x278 bytes); the members the parser names, at their retail offsets.
+// Retail TextStyle is a fixed-layout struct; only the members the parser names are declared.
 struct TextStyle
 {
-    TextStyle();                                    // 0x008941d0
-    TextStyle& operator=(const TextStyle&);         // 0x00894280
-
     uint8_t  mFontName[0x200];      // 0x000
     float    mfFontSize;            // 0x200
     int32_t  mFontStyle;            // 0x204
@@ -340,22 +232,20 @@ struct TextStyle
     uint32_t mShadowColor;          // 0x22c
     uint32_t mUnderlineColor;       // 0x230
     uint32_t mOverlineColor;        // 0x234
-    uint32_t mDecoration;           // 0x238
-    int32_t  mDirection;            // 0x23c
-    int32_t  mOrientation;          // 0x240
-    int32_t  mHAlignment;           // 0x244
-    int32_t  mVerticalAlign;        // 0x248
-    int32_t  mJustify;              // 0x24c
-    int32_t  mTextWrap;             // 0x250
-    int32_t  mTextOverflow;         // 0x254
+    int32_t  mDecoration;           // 0x238
+    int32_t  mTextWrap;             // 0x244
+    int32_t  mJustify;              // 0x248
+    int32_t  mHAlignment;           // 0x24c
+    int32_t  mTextOverflow;         // 0x250
+    int32_t  mVerticalAlign;        // 0x254
     int32_t  mEmphasisStyle;        // 0x258
     int32_t  mEmphasisPosition;     // 0x25c
     int32_t  mDigitSubstitution;    // 0x260
     int32_t  mPasswordMode;         // 0x264
-    float    mfStretch;             // 0x268
-    float    mfLetterSpacing;       // 0x26c
-    float    mfWordSpacing;         // 0x270
-    float    mfLineSpacing;         // 0x274
+    float    mfLineHeight;          // 0x268
+    float    mfTextIndent;          // 0x26c
+    float    mfLetterSpacing;       // 0x270
+    float    mfWordSpacing;         // 0x274
 };
 
 // ---- reader ------------------------------------------------------------------------------------
@@ -376,7 +266,7 @@ public:
     position_type   mTokenPos;          // 0x30
     string_type     mTokenValue;        // 0x34
 
-    NameStringMap   mStyleNames;        // 0x44  (hash_map + pool + rehash policy)
+    uint8_t         mStyleNames[0x338]; // 0x44  NameStringMap (hash_map + pool + rehash policy)
 
     void*           mpCallback;         // 0x380
     void*           mpCallbackContext;  // 0x384
@@ -401,6 +291,7 @@ public:
 
     bool ParseFontEffect(TextStyle* pStyle);
     bool ParseProperty(TextStyle* pStyle);
+    uint32_t LookupStyleId();
     bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle* pStyle);
     bool ReadStyles();
 
@@ -458,13 +349,11 @@ bool TextStyleReader::ParseFontEffect(TextStyle* pStyle)
 // @ 0x00896900  EA::Text::TextStyleReader::ParseProperty
 bool TextStyleReader::ParseProperty(TextStyle* pStyle)
 {
-    SymbolMatcher* const pMatch = reinterpret_cast<SymbolMatcher*>(this);
-    TextStyleReaderReporter* const pReport = reinterpret_cast<TextStyleReaderReporter*>(this);
+    int property;
 
-    int nProperty;
-    if (!pMatch->MatchProperty(g_1549518, &nProperty))
+    if (!MatchSymbol<int, 3>(sPropertyTable, &property))
     {
-        pReport->BeginToken((const void*)0x02600008);
+        reinterpret_cast<TextStyleReaderReporter*>(this)->BeginToken((const void*)0x02600008);
         return false;
     }
 
@@ -474,169 +363,186 @@ bool TextStyleReader::ParseProperty(TextStyle* pStyle)
     swap(mTokenValue, mMatchText);
     Advance();
 
-    switch ((unsigned)nProperty)
+    switch (property)
     {
-        case 0:   // background-color
+        case PropertyColor:
             return MatchColor(&pStyle->mBackgroundColor);
 
-        case 1:   // color
+        case PropertyBackgroundColor:
             return MatchColor(&pStyle->mColor);
 
-        case 2:   // digit-substitution
-            return pMatch->Match5(g_1549798, &pStyle->mDigitSubstitution);
+        case PropertyEmphasisStyle:
+            return MatchSymbol<int, 5>(sDigitSub, &pStyle->mDigitSubstitution);
 
-        case 3:   // font
+        case PropertyFont:
             for (;;)
             {
-                if (pMatch->Match3(g_15495f0, &pStyle->mFontStyle))
+                if (MatchSymbol<int, 6>(sJustify, &pStyle->mFontStyle))
                     continue;
-                if (pMatch->Match2(g_1549628, &pStyle->mFontVariant))
+                if (MatchSymbol<int, 2>(sPassword, &pStyle->mFontVariant))
                     continue;
-                if (pMatch->MatchFloat4(g_1549608, &pStyle->mfFontWeight))
+                if (MatchSymbol<float, 4>(sFontWeight, &pStyle->mfFontWeight))
                     continue;
-                break;
-            }
-            if (!ParseFontSize((intptr_t)pStyle))
-                return false;
-            return ParseFontFamilies((intptr_t)pStyle);
 
-        case 4:   // font-effect
+                if (!ParseFontSize((intptr_t)pStyle))
+                    return false;
+
+                return ParseFontFamilies((intptr_t)pStyle);
+            }
+
+        case PropertyFontEffect:
             return ParseFontEffect(pStyle);
 
-        case 5:   // font-emphasis-position
-            return pMatch->Match2(g_1549788, &pStyle->mEmphasisPosition);
+        case PropertyEmphasisPosition:
+            return MatchSymbol<int, 2>(sEmphasisPosition, &pStyle->mEmphasisPosition);
 
-        case 6:   // font-emphasis-style
-            return pMatch->Match5(g_1549760, &pStyle->mEmphasisStyle);
+        case PropertyFontVariant:
+            return MatchSymbol<int, 5>(sEmphasisStyle, &pStyle->mEmphasisStyle);
 
-        case 7:   // font-family
+        case PropertyFontFamily:
             return ParseFontFamilies((intptr_t)pStyle);
 
-        case 8:   // (pitch)
-            return pMatch->Match2(g_1549638, &pStyle->mPitch);
+        case PropertyFontPitch:
+            return MatchSymbol<int, 2>(sPitch, &pStyle->mPitch);
 
-        case 9:   // font-size
+        case PropertyFontSize:
             return ParseFontSize((intptr_t)pStyle);
 
-        case 10:  // font-smooth
-            return pMatch->Match3(g_15496d8, &pStyle->mSmooth);
+        case PropertyFontSmooth:
+            return MatchSymbol<int, 6>(sJustify, &pStyle->mSmooth);
 
-        case 11:  // font-stretch
-            return MatchLength(&pStyle->mfStretch, 1.0f);
+        case PropertyLineHeight:
+            return MatchLength(&pStyle->mfLineHeight, 1.0f);
 
-        case 12:  // font-style
-            return pMatch->Match3(g_15495f0, &pStyle->mFontStyle);
+        case PropertyFontStyle:
+            return MatchSymbol<int, 6>(sJustify, &pStyle->mFontStyle);
 
-        case 13:  // font-variant
-            return pMatch->Match2(g_1549628, &pStyle->mFontVariant);
+        case PropertyFontWeight:
+            return MatchSymbol<int, 2>(sPassword, &pStyle->mFontVariant);
 
-        case 14:  // font-weight
+        case PropertyFontSizeAdjust:
             if (MatchFloat(&pStyle->mfFontWeight))
                 return true;
-            return pMatch->MatchFloat4(g_1549608, &pStyle->mfFontWeight);
+            return MatchSymbol<float, 4>(sFontWeight, &pStyle->mfFontWeight);
 
-        case 15:  // letter-spacing
-            return MatchLength(&pStyle->mfLetterSpacing, 0.0f);
+        case PropertyTextIndent:
+            return MatchLength(&pStyle->mfTextIndent, 0.0f);
 
-        case 16:  // line-spacing
-            return MatchLength(&pStyle->mfLineSpacing, 0.0f);
+        case PropertyWordSpacing:
+            return MatchLength(&pStyle->mfWordSpacing, 0.0f);
 
-        case 17:  // password-mode
-            return pMatch->Match2(g_15497c0, &pStyle->mPasswordMode);
-
-        case 18:  // text-align
-            return pMatch->Match4(g_1549680, &pStyle->mHAlignment);
-
-        case 19:  // text-decoration
+        case PropertyTextDecoration:
         {
-            unsigned short nFlag;
-            if (pMatch->MatchUShort4(g_1549648, &nFlag))
+            unsigned short value = 0;
+
+            if (MatchSymbol<unsigned short, 4>(sDecoration, &value))
             {
-                do
+                for (;;)
                 {
-                    if (nFlag != 0)
-                        pStyle->mDecoration |= nFlag;
+                    if (value != 0)
+                        pStyle->mDecoration |= value & 0xffff;
                     else
                         pStyle->mDecoration = 0;
-                } while (pMatch->MatchUShort4(g_1549648, &nFlag));
+
+                    if (!MatchSymbol<unsigned short, 4>(sDecoration, &value))
+                        break;
+                }
             }
             return true;
         }
 
-        case 20:  // text-justify
-            return pMatch->Match6(g_1549718, &pStyle->mJustify);
+        case PropertyTextAlignment:
+            return MatchSymbol<int, 4>(sHAlign, &pStyle->mHAlignment);
 
-        case 21:  // text-overflow-mode
-            return pMatch->Match3(g_1549748, &pStyle->mTextOverflow);
+        case PropertyTextTransform:
+            return MatchSymbol<int, 6>(sJustify, &pStyle->mVerticalAlign);
 
-        case 22:  // text-valign
-            return pMatch->Match3(g_1549668, &pStyle->mVerticalAlign);
+        case PropertyTextWrap:
+            return MatchSymbol<int, 6>(sJustify, &pStyle->mJustify);
 
-        case 23:  // word-spacing
-            return MatchLength(&pStyle->mfWordSpacing, 0.0f);
+        case PropertyLetterSpacing:
+            return MatchSymbol<int, 2>(sPitch, &pStyle->mPasswordMode);
 
-        case 24:  // wrap-option
-            return pMatch->Match7(g_15496a0, &pStyle->mTextWrap) != 0;
+        case PropertyVerticalAlign:
+            return MatchSymbol<int, 7>(sTextWrap, &pStyle->mTextWrap);
+
+        case PropertyTextOverflow:
+            return MatchSymbol<int, 3>(sTextOverflow, &pStyle->mTextOverflow);
+
+        case PropertyWhiteSpace:
+            return MatchLength(&pStyle->mfLetterSpacing, 0.0f);
     }
 
-    pReport->BeginToken((const void*)0x02600008);
+    reinterpret_cast<TextStyleReaderReporter*>(this)->BeginToken((const void*)0x02600008);
     return false;
+}
+
+// ReadStyle (0x00896d60) inlined block -- build the fixed_string key from mTokenValue and look its
+// id up in the reader's name map.
+uint32_t TextStyleReader::LookupStyleId()
+{
+    NameKey key;
+    key.mpBegin    = mTokenValue.c_str();
+    key.mpEnd      = mTokenValue.c_str() + mTokenValue.length();
+    key.mpCapacity = (void*)key.mpBegin;
+
+    void** pSlot = NameStringMapFind(mStyleNames, &key);
+    return *(uint32_t*)((uint8_t*)*pSlot + 0x20);
 }
 
 // @ 0x00896d60  EA::Text::TextStyleReader::ReadStyle
 bool TextStyleReader::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle* pStyle)
 {
-    TextStyleReaderReporter* const pReport = reinterpret_cast<TextStyleReaderReporter*>(this);
-    ReaderBaseView* const pBase = reinterpret_cast<ReaderBaseView*>(this);
-    uint16_t       familyChars[0x100];
-    const uint16_t* families[kMaxFontFamilies];
+    uint16_t familyNames[kMaxFontFamilies][kMaxFamilyChars];
 
-    // '@' family lists
     while (mToken == TokenAt)
     {
         swap(mTokenValue, mMatchText);
         Advance();
 
-        uint16_t* pCur = familyChars;
-        int       nFamilies = 0;
+        int i = 0;
+        uint8_t* pCur   = (uint8_t*)familyNames;
+        uint8_t* pLimit = (uint8_t*)&familyNames[kMaxFontFamilies][0];
 
         while (mToken != TokenSemicolon)
         {
-            if (mToken != TokenIdent && mToken != TokenString)
+            if (mToken == TokenIdent || mToken == TokenString)
             {
-                if (mpErrorCallback != 0)
-                    ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600007, mTokenLine, mpErrorContext);
-                mResult = 0x02600007;
-                return false;
+                swap(mTokenValue, mMatchText);
+                Advance();
+
+                uint8_t* pNext = pCur + (mTokenValue.length() + 1) * 2;
+                if (pNext < pLimit && i < kMaxFontFamilies)
+                {
+                    GetCharacterAsUTF16((uint16_t*)pCur, (int)((pLimit - pCur) >> 1),
+                                        mTokenValue.c_str(), -1);
+                    pCur = pNext;
+                    ++i;
+                }
+                continue;
             }
 
-            swap(mTokenValue, mMatchText);
-            Advance();
-
-            uint16_t* const pNext = pCur + (mTokenValue.length() + 1);
-            if (pNext < familyChars + 0x100 && nFamilies < kMaxFontFamilies)
-            {
-                FUN_0093cf60(pCur, (int)((familyChars + 0x100) - pCur), mTokenValue.c_str(), -1);
-                families[nFamilies] = pCur;
-                ++nFamilies;
-                pCur = pNext;
-            }
+            if (mpErrorCallback != 0)
+                ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600007, mTokenLine, mpErrorContext);
+            mResult = 0x02600002;
+            return false;
         }
 
         swap(mTokenValue, mMatchText);
         Advance();
 
         if (mpCallback != 0)
-            ((void(__cdecl*)(int, const uint16_t**, void*))mpCallback)(nFamilies, families, mpCallbackContext);
+            ((void(__cdecl*)(int, void*, void*))mpCallback)(i, familyNames, mpCallbackContext);
     }
 
-    // the style's own name, with an optional "(id)"
     pName[0] = 0;
-    if (mToken == TokenIdent || mToken == TokenString)
+
+    if (mToken == TokenIdent)
     {
         swap(mTokenValue, mMatchText);
         Advance();
-        FUN_0092cb30(pName, mTokenValue.c_str(), nNameCapacity);
+
+        AppendNarrow(pName, mTokenValue.c_str(), nNameCapacity);
 
         if (mToken == TokenOpenParen)
         {
@@ -645,166 +551,141 @@ bool TextStyleReader::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* p
 
             if (!MatchInteger(pId))
             {
-                pReport->EndToken((const void*)0x02600005);
+                reinterpret_cast<TextStyleReaderReporter*>(this)->EndToken((const void*)0x02600005);
                 return false;
             }
             if (!MatchToken(TokenCloseParen))
             {
-                pReport->EndToken((const void*)0x02600005);
+                reinterpret_cast<TextStyleReaderReporter*>(this)->EndToken((const void*)0x02600005);
                 return false;
             }
         }
     }
+    else if (mToken == TokenString)
+    {
+        swap(mTokenValue, mMatchText);
+        Advance();
 
-    // ": parent"
-    bool bHaveParent = false;
-    uint32_t nParent = 0;
+        AppendNarrow(pName, mTokenValue.c_str(), nNameCapacity);
+    }
+
     if (mToken == TokenColon)
     {
         swap(mTokenValue, mMatchText);
         Advance();
 
-        bool bByName = false;
+        uint32_t id = 0;
+        bool     haveId = false;
+
         if (mToken == TokenIdent)
         {
             swap(mTokenValue, mMatchText);
             Advance();
-            bByName = true;
+            id = LookupStyleId();
+            haveId = true;
         }
         else if (MatchToken(TokenString))
         {
-            bByName = true;
+            id = LookupStyleId();
+            haveId = true;
+        }
+        else if (MatchInteger(&id))
+        {
+            haveId = true;
         }
 
-        if (bByName)
+        if (haveId)
         {
-            FixedString12 key;
-            key.Init();
-            key.assignRange(mTokenValue.c_str(), mTokenValue.c_str() + mTokenValue.length());
-
-            NameMapIter found;
-            NameMapIter* const pFound = mStyleNames.find(&found, key);
-            void* const pNode = pFound->mpNode;
-            key.Release();
-
-            if (pNode == mStyleNames.mpBucketArray[mStyleNames.mnBucketCount])
+            if (StyleManagerGetStyle(mpManager, id, pStyle) == 0)
             {
-                pReport->EndToken((const void*)0x02600006);
+                reinterpret_cast<TextStyleReaderReporter*>(this)->EndToken((const void*)0x02600006);
                 return false;
             }
-            nParent = *(uint32_t*)((uint8_t*)pNode + 0x20);
-            bHaveParent = true;
         }
-        else if (MatchInteger(&nParent))
+        else
         {
-            bHaveParent = true;
-        }
-    }
-
-    if (bHaveParent)
-    {
-        if (reinterpret_cast<StyleManagerView*>(mpManager)->GetStyle(nParent, pStyle) == 0)
-        {
-            pReport->EndToken((const void*)0x02600006);
-            return false;
+            *pStyle = TextStyle();
         }
     }
     else
     {
-        TextStyle defaultStyle;
-        *pStyle = defaultStyle;
+        *pStyle = TextStyle();
     }
 
-    if (mToken != TokenOpenBrace)
+    if (mToken == TokenOpenBrace)
     {
-        if (mToken == 0)
-            return false;
-        pReport->EndToken((const void*)0x02600002);
+        swap(mTokenValue, mMatchText);
+        Advance();
+
+        if (reinterpret_cast<ReaderBaseView*>(this)->mScanPos < reinterpret_cast<ReaderBaseView*>(this)->mScanEnd)
+        {
+            do
+            {
+                if (mToken == TokenCloseBrace)
+                {
+                    swap(mTokenValue, mMatchText);
+                    Advance();
+
+                    if (pName[0] != 0)
+                    {
+                        NameKey key;
+                        key.mpBegin    = pName;
+                        key.mpEnd      = pName + strlen(pName);
+                        key.mpCapacity = (void*)pName;
+
+                        uint32_t* pSlot = NameStringMapSubscript(mStyleNames, &key);
+                        *pSlot = *pId;
+
+                        FixedStringSet(pName, pName, pName + strlen(pName));
+                    }
+                    return true;
+                }
+
+                if (!ParseProperty(pStyle))
+                {
+                    ++mWarningCount;
+                    if (mpErrorCallback != 0)
+                        ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600009, mTokenLine, mpErrorContext);
+                    mResult = 0x02600009;
+
+                    SkipCommand();
+
+                    ++mWarningCount;
+                    if (mpErrorCallback != 0)
+                        ((void(__cdecl*)(int, int, void*))mpErrorCallback)(0x02600009, mTokenLine, mpErrorContext);
+                    mResult = 0x02600009;
+                }
+                else if (mToken == TokenSemicolon)
+                {
+                    swap(mTokenValue, mMatchText);
+                    Advance();
+                }
+                else if (mToken != TokenCloseBrace)
+                {
+                    reinterpret_cast<TextStyleReaderReporter*>(this)->BeginToken((const void*)0x02600009);
+                    SkipCommand();
+                }
+            } while (reinterpret_cast<ReaderBaseView*>(this)->mScanPos < reinterpret_cast<ReaderBaseView*>(this)->mScanEnd);
+        }
+
         return false;
     }
 
-    swap(mTokenValue, mMatchText);
-    Advance();
-
-    const unsigned kBadStatement = 0x02600009;
-    if (pBase->mScanPos >= pBase->mScanEnd)
-    {
-        pReport->EndToken((const void*)kBadStatement);
-        return false;
-    }
-
-    do
-    {
-        if (mToken == TokenCloseBrace)
-        {
-            swap(mTokenValue, mMatchText);
-            Advance();
-
-            if (strlen(pName) != 0)
-            {
-                FixedString12 key;
-                key.Init();
-                key.assignRange(pName, pName + strlen(pName));
-                *mStyleNames.operator[](key) = *pId;
-                key.Release();
-            }
-            return true;
-        }
-
-        if (!ParseProperty(pStyle))
-        {
-            pReport->BeginToken((const void*)kBadStatement);
-            if (!(g_1667a38 & 1))
-                g_1667a38 |= 1;
-            if (mToken != TokenSemicolon)
-            {
-                pReport->SkipToTerminator(&g_1667a34);
-                if (pBase->mScanPos < pBase->mScanEnd && *pBase->mScanPos == ';')
-                    ++pBase->mScanPos;
-            }
-            Advance();
-            pReport->BeginToken((const void*)kBadStatement);
-        }
-        else if (mToken == TokenSemicolon)
-        {
-            swap(mTokenValue, mMatchText);
-            Advance();
-        }
-        else if (mToken != TokenCloseBrace)
-        {
-            pReport->BeginToken((const void*)kBadStatement);
-            SkipCommand();
-        }
-    } while (pBase->mScanPos < pBase->mScanEnd);
-
-    pReport->EndToken((const void*)kBadStatement);
-    return false;
+    return true;
 }
 
 // @ 0x00897350  EA::Text::TextStyleReader::ReadStyles
 bool TextStyleReader::ReadStyles()
 {
-    ReaderBaseView* const pBase = reinterpret_cast<ReaderBaseView*>(this);
     TextStyle style;
     uint32_t  id = 0xfffffffe;
 
-    while (pBase->mScanPos < pBase->mScanEnd)
+    while (reinterpret_cast<ReaderBaseView*>(this)->mScanPos < reinterpret_cast<ReaderBaseView*>(this)->mScanEnd)
     {
         char name[kMaxFamilyChars];
 
         if (!ReadStyle(name, kMaxFamilyChars, &id, &style))
             return false;
-
-        id = reinterpret_cast<StyleManagerView*>(mpManager)->AddStyle(id, &style);
-
-        if (strlen(name) != 0)
-        {
-            FixedString12 key;
-            key.Init();
-            key.assignRange(name, name + strlen(name));
-            *mStyleNames.operator[](key) = id;
-            key.Release();
-        }
     }
 
     return true;
@@ -812,30 +693,23 @@ bool TextStyleReader::ReadStyles()
 
 // @ 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor-initialiser
 // Entered with the map (this) in ecx and two allocator parameters on the stack (ret 8).
-void* NameStringMap::Init(const void* pHash, const void* pEqual)
+void* TextStyleReaderNameMapInit(void* pMap, void* pPoolBase, void* pParamB)
 {
-    uint8_t* pThis = (uint8_t*)this;
+    uint8_t* pThis = (uint8_t*)pMap;
 
-    FixedHashAllocatorArg alloc;
-    alloc.mpHead = 0;
-    ((FixedPoolBase*)&alloc)->init(pThis + 0x78, 0x258, 0x28, 4, 0);
-    alloc.mpPoolBegin = pThis + 0x78;
-    alloc.mpPoolEnd   = pThis + 0x78 + 0x258;
-    alloc.mnNodeSize  = 0x28;
-    alloc.mpOverflow  = pThis + 0x34;
+    FixedPoolInit(pThis + 0x78, 0x258, 0x28, 4, 0, 0);
 
-    const unsigned nBuckets = GetPrevBucketCountOnly(0x10);
-    ((NameStringMapBase*)this)->Construct(nBuckets, pHash, &pEqual, &pEqual, pEqual, &pEqual, &alloc);
+    AllocBootstrap(0x10);
 
-    PrimeRehashPolicy policy;
-    policy.mfMaxLoadFactor = g_13f0620;
-    policy.mfGrowthFactor  = g_1470f1c;
-    policy.mnNextResize    = 0;
-    *(PrimeRehashPolicy*)(pThis + 0x10) = policy;
+    NameStringMapBuild(pPoolBase, pParamB, pThis + 0x78 + 0x258, pThis + 0x34, pThis + 0x78);
 
-    const unsigned nWanted = policy.GetBucketCount(*(uint32_t*)(pThis + 0xc));
-    if (nWanted > *(uint32_t*)(pThis + 8))
-        NameStringMapDoRehash(pThis, nWanted);
+    *(uint32_t*)(pThis + 0x10) = 0x461c4000;
+    *(uint32_t*)(pThis + 0x14) = 0x40000000;
+    *(uint32_t*)(pThis + 0x18) = 0;
+
+    uint32_t n = RehashPrime(*(uint32_t*)(pThis + 0xc));
+    if (*(uint32_t*)(pThis + 8) < n)
+        NameStringMapDoRehash(pThis, n);
 
     return pThis;
 }
@@ -865,7 +739,7 @@ TextStyleReader* TextStyleReader::Construct(uint32_t pManager, const char* pBegi
     reinterpret_cast<StringView*>(&mTokenValue)->mpEnd      = pEmpty;
     reinterpret_cast<StringView*>(&mTokenValue)->mpCapacity = (void*)(pEmpty + 1);
 
-    mStyleNames.Init(&pBegin, &pBegin);
+    TextStyleReaderNameMapInit(mStyleNames, (void*)pBegin, (void*)pEnd);
 
     mpCallback        = 0;
     mpCallbackContext = 0;

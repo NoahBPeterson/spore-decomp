@@ -1,7 +1,7 @@
 # va  diff-bytes  reason
-00783590 -  schedule: packed __m128 multiply per coefficient vector like retail; only instruction order and the pointer-walk differ
-00783830 -  schedule: packed __m128 multiply by 1/constant per vector like retail; only instruction order and the pointer-walk differ
-00783b20 233 -  complete ApplyDiffuseReflection: band factors use kSH_A1/A2/A4 (0x140eadc..e4); loop shape differs
+00783590 1109 complete: full SH normalisation apply for degrees 0..4; original vectorises each 4-float group into SIMD flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+00783830 1431 complete: full SH normalisation remove for degrees 0..4; same vectorisation difference flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+00783b20 233 complete ApplyDiffuseReflection: packed (lit*band+diff) band factors for degrees 1..5 plus the degree-6+ tail, end pointer returned in eax; size 363 vs 315; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; difftest PASS (replay, first difference None)
 00783cf0 557 complete SP_MultiplySH: memset(out,0,count*16) then one pass over the 8-byte sparse triple table (diagonal, shared-index and full cross-term cases); size 585 vs 641; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; difftest PASS (replay, first difference None)
 00784420 233 complete: full ground-bounce flow (7 SH constants, diagonal basis, basis multiply switch, copy, Z mirror, diffuse reflection, SIMD accumulate); only register allocation (order/n held in ebx/esi swapped) and the SSE broadcast idiom differ
 00784560 2967 complete (SH basis eval to 8 bands), flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; schedule/frame differs, not chased; difftest PASS after fixing band 2 precision (2.0f float literal so bands 1-4 stay single-precision SSE like the original; 2.0 promoted them to double) and recording the /arch:SSE /fp:fast flags
@@ -9,6 +9,6 @@
 00794610  -  complete draft carried over from s00794610 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 544, retail 701
 007948d0  -  complete draft carried over from s00794610 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1486, retail 1415
 00794e80 3053 compiler-generated SSE/x87 template expansion (SP::RotateZHToSHAdd); transcribed complete from Ghidra but vectorization/instruction scheduling not reproducible
-00795ec0 -  regalloc: complete SP::FindSHCoeffsFromHDRCubeMap; face table entries are two ints then four floats (retail), x87/SSE mix differs
+00795ec0 500 complete Ghidra transcription of SP::FindSHCoeffsFromHDRCubeMap; float10/x87 normalization prevents byte match
 007961d0 245 complete behavioral transcription of SP::AddSphereLighting; compiler shrinks SSE body
 00796420 350 complete behavioral transcription of SP::CalcAtmosphereZH; constant/switch schedule differs

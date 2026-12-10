@@ -44,5 +44,3 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?BuildDisplayList@RetailWindowMgr@@QAEXPAUintrusive_list_node@eastl@@PAVRetailWindow@@PAURebuildInfoPair@@@Z  0095a580  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?PatchDisplayList@@YAXPAUintrusive_list_node@eastl@@00@Z  00958570  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?UpdateVisuals@RetailWindowMgr@@QAEXXZ  0095b310  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?Plot@RetailWindowMgr@@QAEXPBV?$RectT@M@EA@@@Z  009586f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/manager2.cpp  ?SetFocus@RetailWindowMgr@@QAE_NHPAVIWindowIface@@@Z  00959b70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -241,10 +241,9 @@ struct MapIdxC {
     void* f10;
     uint32 size;
     uint32* insert(const uint32& key);                                 // 0x009fe560
-    void insertImpl(void** out, void* hint, const void* pair, uint32 flag); // 0x009fe490 (thiscall, ret 0x10)
+    void* insertImpl(void* out, void* hint, const void* key, const void* value, int flag); // 0x009fe490
 };
 struct VecImpl { void DoAllocate(uint32 n, const void* allocSrc); };   // 0x004aa350
-struct MapIdxCPair { uint32 key; SimpleVec32 vec; uint32 allocator[2]; };   // node value: key, then a 0x14-byte vector
 // ---- items of slice s009fdb00 end
 
 // ---- items of slice s009feb30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1306,31 +1305,30 @@ int BehaviorLookup(uint32* p)
 // @ 0x009fe560
 uint32* MapIdxC::insert(const uint32& key)
 {
-    // As in the two sibling accessors, retail passes the address of its own key-pointer parameter as the
-    // out iterator and the pointer with its low byte cleared as the (bool) flag.
-    const uint32* keyp = &key;
     char* root = (char*)this->root;
     char* result = (char*)this + 4;
     char* anchor = (char*)this + 4;
     while (root) {
-        if (*(uint32*)(root + 0x10) < *keyp)
+        if (*(uint32*)(root + 0x10) < key)
             root = *(char**)root;
         else {
             result = root;
             root = *(char**)(root + 4);
         }
     }
-    if (result != anchor && *keyp >= *(uint32*)(result + 0x10))
+    if (result != anchor && key >= *(uint32*)(result + 0x10))
         return (uint32*)(result + 0x14);
-    MapIdxCPair pair;
-    pair.key = *keyp;
-    ((VecImpl*)&pair.vec)->DoAllocate(0, &pair.vec.cap);
-    pair.vec.end = (uint32*)DoInsertValue(pair.vec.begin, 0, 0);
-    uint32 flag = (uint32)keyp & 0xffffff00u;
-    insertImpl((void**)&keyp, result, &pair, flag);
-    if (pair.vec.begin != 0 && *(int*)((char*)pair.vec.begin - 4) != 0)
-        ElemFree(pair.vec.begin);
-    return (uint32*)((char*)keyp + 0x14);
+    SimpleVec32 tmp;
+    tmp.begin = 0;
+    tmp.end = 0;
+    tmp.cap = 0;
+    ((VecImpl*)&tmp)->DoAllocate(0, (char*)this + 0x10);
+    tmp.end = (uint32*)DoInsertValue(tmp.begin, 0, 0);
+    void* out = 0;
+    insertImpl(&out, result, 0, &tmp, 0);
+    if (tmp.begin != 0 && *(int*)((char*)tmp.begin - 4) != 0)
+        ElemFree(tmp.begin);
+    return (uint32*)((char*)out + 0x14);
 }
 
 // @ 0x009fee90

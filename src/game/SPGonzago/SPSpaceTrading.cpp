@@ -3010,44 +3010,35 @@ void FUN_0103b640(int* first, int* last, int extra)
         FUN_0103b1b0(a, i, n, i, a[i], (int (*)(int, int))extra);
     } while (i != 0);}
 
-extern "C" char g_13eb384[];   // 0x013eb384
-extern "C" char g_1499b30[];   // 0x01499b30
-extern "C" char g_1499b2c[];   // 0x01499b2c
-extern "C" char g_1499b1c[];   // 0x01499b1c
-struct GonzagoBaseCtor { void Ctor(); };   // 0x00b5b960 (thiscall)
-
 // @ 0x0103b690
 SP::cSPSpaceTrading_s0103_b3e0::cSPSpaceTrading_s0103_b3e0()
 {
-    ((GonzagoBaseCtor*)this)->Ctor();
-    *(void* volatile*)&mpVtblIHandler = (void*)g_13eb384;
-    mpVtbl00 = (void*)g_1499b30;
-    mpVtbl04 = (void*)g_1499b2c;
-    mpVtblIHandler = (void*)g_1499b1c;
+    SP::cGonzagoSubsystem_ctor((cGonzagoSubsystem*)this);
+    mpVtblIHandler = (void*)0x1499b1c;
+    mNPCStore.mpCapacity = mNPCStore.Buffer() + 5;
+    mNPCStore.mpEnd = mNPCStore.Buffer();
+    mNPCStore.mpBegin = mNPCStore.Buffer();
+    mNPCStore.mpPoolBegin = mNPCStore.Buffer();
+    mRareMap.mpAllocator = 0;
+    mRareMap.mpLeft = 0;
+    mRareMap.mpParent = 0;
+    mRareMap.mColor = 0;
+    mRareMap.mSize = 0;
+    mLastNPCStoreIndex = 0;
+    mRareMap.mpLeft = (void*)&mRareMap.mpRight;
+    mRareMap.mpRight = (void*)&mRareMap.mpRight;
     mpCommodityA = 0;
     mpCommodityAEnd = 0;
     mpCommodityACap = 0;
     mpCommodityB = 0;
     mpCommodityBEnd = 0;
     mpCommodityBCap = 0;
-    mNPCStore.mpPoolBegin = mNPCStore.Buffer();
-    mNPCStore.mpEnd = mNPCStore.Buffer();
-    mNPCStore.mpBegin = mNPCStore.Buffer();
-    mNPCStore.mpCapacity = mNPCStore.Buffer() + 5;
     mUserItems.mpBegin = 0;
     mUserItems.mpEnd = 0;
     mUserItems.mpCapacity = 0;
     mNPCItems.mpBegin = 0;
     mNPCItems.mpEnd = 0;
     mNPCItems.mpCapacity = 0;
-    mRareMap.mpLeft = 0;
-    mRareMap.mpParent = 0;
-    mRareMap.mColor = 0;
-    mRareMap.mpParent = 0;
-    *(uint8_t*)&mRareMap.mColor = 0;
-    mRareMap.mSize = 0;
-    mRareMap.mpLeft = (void*)&mRareMap.mpRight;
-    mRareMap.mpRight = (void*)&mRareMap.mpRight;
     mRareGroups.mpBegin = 0;
     mRareGroups.mpEnd = 0;
     mRareGroups.mpCapacity = 0;
@@ -3059,6 +3050,9 @@ SP::cSPSpaceTrading_s0103_b3e0::cSPSpaceTrading_s0103_b3e0()
     mpStoreArray = 0;
     mPadE8 = 0;
     mPadEC = 0;
+    mpVtblIHandler = (void*)0x13eb384;
+    mpVtbl00 = (void*)0x1499b30;
+    mpVtbl04 = (void*)0x1499b2c;
 }
 
 // @ 0x0103b7c0
@@ -3569,9 +3563,6 @@ void SP::cSPSpaceTrading_s0103_c3a0::BuildSpiceCommodities()
         pProps->Release();
 }
 
-class PropertyList;
-bool GetFloatProperty(PropertyList* pList, unsigned int id, float& out);   // 0x0040cf10
-
 // @ 0x0103ca40
 void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s0103_c3a0* planet, bool bForce)
 {
@@ -3587,65 +3578,61 @@ void SP::cSPSpaceTrading_s0103_c3a0::ChooseNPCSpices(cPlanetRef_s0103_c3a0* plan
 
     float fLimit = (float)gRandom_s0103_c3a0.RandomDouble();
     float fSum = 0.0f;
-    // retail keeps these two across iterations (a failed lookup leaves the previous element's value)
-    float fValue = 0.0f;
-    uint32_t rareTag = 0;
     ResourceKey_s0103_c3a0* pKey = mFoodCommodities.mpBegin;
     for (int i = 0; i < nCommodities; ++i, ++pKey) {
-        PropertyList_s0103_c3a0* props = 0;
-        PropertyManager_Get_s0103_c3a0()->GetPropertyList(pKey->instance, 0x34d97fa, &props);
+        AutoRefCount<PropertyList_s0103_c3a0> props;
+        PropertyManager_Get_s0103_c3a0()->GetPropertyList(pKey->instance, 0x34d97fa, props.AsOutParam());
 
+        union { int mInt; float mFloat; } value;
+        value.mInt = 0;
         switch (situation) {
         case 0:
         case 5:
         case 6:
         case 7:
             if (bTradePost)
-                GetFloatProperty((PropertyList*)props, 0x68b657e, fValue);
+                GetPropertyT_int(props.get(), 0x68b657e, &value.mInt);
             else
-                GetFloatProperty((PropertyList*)props, 0x68b657d, fValue);
+                GetPropertyT_int(props.get(), 0x68b657d, &value.mInt);
             break;
         case 1:
         case 3:
         case 4:
             if (bTradePost)
-                GetFloatProperty((PropertyList*)props, 0x68b657a, fValue);
+                GetPropertyT_int(props.get(), 0x68b657a, &value.mInt);
             else
-                GetFloatProperty((PropertyList*)props, 0x68b6579, fValue);
+                GetPropertyT_int(props.get(), 0x68b6579, &value.mInt);
             break;
         default: {
             Property_s0103_c3a0* pProp = 0;
-            if (props != 0) {
+            if (props.get() != 0) {
                 if (bTradePost) {
                     if (props->GetProperty(0x68b657c, &pProp) && pProp->mType == 0x0d)
-                        fValue = *pProp->GetFloatPtr();
+                        value.mFloat = *pProp->GetFloatPtr();
                 } else {
                     if (props->GetProperty(0x68b657b, &pProp) && pProp->mType == 0x0d)
-                        fValue = *pProp->GetFloatPtr();
+                        value.mFloat = *pProp->GetFloatPtr();
                 }
             }
             break;
         }
         }
 
-        fSum += fValue;
+        fSum += value.mFloat;
         bool bTake;
         if (!bForce) {
             bTake = (fSum >= fLimit);
         } else {
+            uint32_t rareTag = 0;
             Property_s0103_c3a0* pProp = 0;
-            if (props != 0 && props->GetProperty(0x58cbb75, &pProp) && pProp->mType == 0x0a)
+            if (props.get() != 0 && props->GetProperty(0x58cbb75, &pProp) && pProp->mType == 0x0a)
                 rareTag = *pProp->GetUIntPtr();
             bTake = (rareTag == 0xcd3700);
         }
         if (bTake) {
             planet->SetSpiceKey(*pKey);
-            if (props != 0)
-                props->Release();
             return;
         }
-        if (props != 0)
-            props->Release();
     }
 }
 
@@ -4605,7 +4592,6 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040220()
     if (n > 0) {
         for (int pass = 0; pass < 2; pass++) {
             int key = (pass == 0) ? (int)0x7ecbe6f5 : (int)0xeb1a8062;
-            int val;   // left as is when the lookup fails, as retail does (the slot keeps the previous element's value)
             for (int i = 0; i < n; i++) {
                 uint8_t* elem = (uint8_t*)mVec34.mBegin + i * 0xc;
                 uint32_t elemId = *(uint32_t*)elem;
@@ -4619,6 +4605,7 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040220()
                 FUN_006a1250(local_4c, 0x34f1a4f, local_30);
                 if (local_30[0] != key) continue;
 
+                int val = 0;
                 if (local_4c != 0) {
                     void* tmp = 0;
                     char c = ((char(__thiscall*)(void*, int, void**))VFN(local_4c, 0x24))(local_4c, 0x3c72dc6, &tmp);
@@ -4642,16 +4629,14 @@ void __thiscall cSPSpaceTrading_s0103_fe90::FUN_01040220()
                         if (mVecBC.mEnd < mVecBC.mCap) {
                             mVecBC.mEnd = base + 0x24;
                         } else {
-                            struct ItemTmp { uint32_t w0, w4, w8, wc; void* v10; uint32_t w14, w18, w1c, w20; } tmpItem;
-                            tmpItem.w0 = 0;
-                            tmpItem.w4 = 0;
-                            tmpItem.w8 = 0;
-                            tmpItem.v10 = 0;
-                            tmpItem.w14 = 0;
-                            tmpItem.w18 = 0;
-                            mVecBC.FUN_01040090(mVecBC.mEnd, &tmpItem);
-                            if (tmpItem.v10 != 0 && ArrayCapacity(tmpItem.v10) != 0)
-                                operator delete[](tmpItem.v10);
+                            uint8_t tmpItem[0x24];
+                            *(uint32_t*)(tmpItem + 0x00) = 0;
+                            *(uint32_t*)(tmpItem + 0x04) = 0;
+                            *(uint32_t*)(tmpItem + 0x08) = 0;
+                            *(uint32_t*)(tmpItem + 0x10) = 0;
+                            *(uint32_t*)(tmpItem + 0x14) = 0;
+                            *(uint32_t*)(tmpItem + 0x18) = 0;
+                            mVecBC.FUN_01040090(mVecBC.mEnd, tmpItem);
                             base = (uint8_t*)mVecBC.mEnd - 0x24;
                         }
                         *(uint32_t*)(base + 0x00) = 0;

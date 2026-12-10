@@ -8,7 +8,6 @@
 #include <math.h>
 #include <string.h>
 #include <xmmintrin.h>
-#include "sse_helpers.h"
 #include "EA/Messaging/Server.h"
 #include "EA/RectT.h"
 #include "EA/UTFWin/IWindow.h"
@@ -51,17 +50,6 @@ extern "C" char sVtblModelsRenderer1[];                                     // 0
 extern "C" char sVtblModelsRenderer0[];                                     // 0x01417e18
 extern "C" char sVtblLayeredObject[];                                       // 0x01417dc4
 extern "C" char sVtblCustomRendererBase0[];                                 // 0x014426a0
-extern "C" char sVtblObjectWinProc0[];                                      // 0x01417d6c
-extern "C" char sVtblObjectWinProc1[];                                      // 0x014188c0
-extern "C" float g_13eecd4;                                                 // 0x013eecd4 (1/255)
-extern "C" float g_13f1cac;                                                 // 0x013f1cac (field of view)
-extern "C" float g_13eb960;                                                 // 0x013eb960 (near plane)
-extern "C" float g_164cd08;                                                 // 0x0164cd08
-extern "C" float g_164cd0c;                                                 // 0x0164cd0c
-extern "C" float g_164cd10;                                                 // 0x0164cd10
-extern "C" float g_1485720;                                                 // 0x01485720 (1.0f)
-extern "C" char g_164ce30[];                                                // 0x0164ce30 (identity Matrix3)
-struct Matrix3Assign { void Assign(const void* src); };                     // 0x0041cb40
 extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
 
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
@@ -82,6 +70,7 @@ void __fastcall ViewerSetFov(cViewer* viewer, void* unused, float fov);     // 0
 void __fastcall ViewerSetNearFar(cViewer* viewer, void* unused, float d);   // 0x007c4ba0
 void __fastcall ViewerSnapshot(cViewer* viewer, void* unused, cSPTransform* state); // 0x007c40f0
 void __fastcall ViewerSubmit(cViewer* viewer, void* unused, cSPTransform* state);   // 0x007c4d00
+void __cdecl TransformInit(cSPTransform* state);                            // 0x00409930
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
 void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10
@@ -534,7 +523,7 @@ void cSPUILayeredObject::SetViewerAutoUpdate(bool autoUpdate, bool onlyViewport)
 }
 
 // @ 0x0080d7e0
-__declspec(noinline) int __cdecl PointsDiffer(float* a, float* b)
+int __cdecl PointsDiffer(float* a, float* b)
 {
     if (a[0] == b[0] && a[1] == b[1]) return 0;
     return 1;
@@ -855,7 +844,7 @@ bool LayeredObject::RenderBegin(int id)
     float cb = 0.0f, cg = 0.0f, cr = 0.0f, ca = 0.0f;
     if (mbApplyWindowColor) {
         uint32_t c = mpWindow->GetShadeColor();
-        const float k = g_13eecd4;
+        const float k = 0.0039215689f;
         cb = ((c >> 16) & 0xff) * k;
         cg = ((c >> 8) & 0xff) * k;
         cr = (c & 0xff) * k;
@@ -906,10 +895,10 @@ bool LayeredObject::RenderBegin(int id)
 
     if (!changed) return true;
 
-    int iw = SseRoundToInt(mLastRect.mRight - mLastRect.mLeft);
-    int ih = SseRoundToInt(mLastRect.mBottom - mLastRect.mTop);
-    int ix = SseRoundToInt(mLastRect.mLeft);
-    int iy = SseRoundToInt(mLastRect.mTop);
+    int iw = mLastRect.mRight - mLastRect.mLeft;
+    int ih = mLastRect.mBottom - mLastRect.mTop;
+    int ix = mLastRect.mLeft;
+    int iy = mLastRect.mTop;
 
     ViewerSetViewport(mpViewer, 0, ix, iy, iw, ih);
     float fw = iw;
@@ -917,14 +906,15 @@ bool LayeredObject::RenderBegin(int id)
     ViewerSetAspect(mpViewer, 0, fw / fh);
     if (mbOnlyUpdateViewport) return true;
 
-    ViewerSetFov(mpViewer, 0, g_13f1cac);
-    ViewerSetNearFar(mpViewer, 0, g_13eb960);
+    ViewerSetFov(mpViewer, 0, 50.0f);
+    ViewerSetNearFar(mpViewer, 0, 0.01f);
 
     float camPos[3];
     float zoom;
     CameraLocZoom(camPos, &zoom);
 
     cSPTransform cs;
+    TransformInit(&cs);
     ViewerSnapshot(mpViewer, 0, &cs);
     cs.mFlags |= 4;
     ++cs.mModificationCount;
@@ -998,11 +988,10 @@ LayeredObject* LayeredObject::ctor()
     mpExtra28 = 0;
     mModelTransform.mModificationCount = 0;
     mModelTransform.mFlags = 0;
-    mModelTransform.mTranslation.x = g_164cd08;
-    mModelTransform.mTranslation.y = g_164cd0c;
-    mModelTransform.mTranslation.z = g_164cd10;
-    mModelTransform.mScale = g_1485720;
-    ((Matrix3Assign*)&mModelTransform.mRotation)->Assign(g_164ce30);
+    mModelTransform.mTranslation.x = 0.0f;
+    mModelTransform.mTranslation.y = 0.0f;
+    mModelTransform.mTranslation.z = 0.0f;
+    mModelTransform.mScale = 1.0f;
     mLastRect.mLeft = 0.0f;
     mLastRect.mTop = 0.0f;
     mLastRect.mRight = 0.0f;
@@ -1017,18 +1006,9 @@ LayeredObject* LayeredObject::ctor()
     ViewerInit(mpViewer, 0, 0);
     ObjectWinProc* wp = static_cast<ObjectWinProc*>(GameAlloc(sizeof(ObjectWinProc), "UI/cObjectWindowWinProc", 0, 0, 0, 0));
     if (wp) {
-        wp->mProcHeader[0] = (uint32_t)(void*)sVtblRefCountBase;
-        wp->mProcHeader[1] = 0;
-        *(void**)wp = sVtblObjectWinProc0;
-        wp->mProcHeader[0] = (uint32_t)(void*)sVtblObjectWinProc1;
         wp->mpOwner = this;
     }
-    ObjectWinProc* old = mpWinProc;
-    if (wp != old) {
-        if (wp) wp->AddRef();
-        mpWinProc = wp;
-        if (old) old->Release();
-    }
+    mpWinProc = wp;
     return this;
 }
 

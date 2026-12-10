@@ -49,4 +49,3 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Shutdown@MaterialManagerCore@@QAE_NXZ  007123a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?DestroyRange@VecBase@@QAEXPAPAX0@Z  0070f520  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?MakeFixedArray@FixedArrayMaker@@QAE?AUResDesc4@@XZ  0070e480  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?GetTexturesFromMaterial@@YGXPAXPAUTextureVec@@P6A_N0@Z@Z  00711400  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -8,6 +8,7 @@
 007469b0 232 cModelWorld::SetWorldBounds approximated (hiergrid math/rounding)
 00746cf0 154 cModelManager::DebugPick approximated (pick protocol guessed)
 00746e50 222 load-entry constructor incomplete
+007471f0  70 cLoadingModel::cLoadingModel incomplete (member offsets) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
 00747340 373 load-queue slot refresh approximated
 00747640  88 deque entry lookup approximated (helper arg list guessed)
 00747980 175 deque push_back approximated (block allocator details)

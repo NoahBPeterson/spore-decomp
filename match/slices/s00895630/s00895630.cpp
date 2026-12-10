@@ -614,20 +614,20 @@ bool TextStyleReader::Advance()
         {
             switch (c)
             {
-                case '#': mToken = TokenPound;      mMatchText.push_back(c); return true;
-                case '%': mToken = TokenPercent;    mMatchText.push_back(c); return true;
-                case '(': mToken = TokenOpenParen;  mMatchText.push_back(c); return true;
-                case ')': mToken = TokenCloseParen; mMatchText.push_back(c); return true;
-                case '+': mToken = TokenPlus;       mMatchText.push_back(c); return true;
-                case ',': mToken = TokenComma;      mMatchText.push_back(c); return true;
-                case ':': mToken = TokenColon;      mMatchText.push_back(c); return true;
-                case ';': mToken = TokenSemicolon;  mMatchText.push_back(c); return true;
-                case '@': mToken = TokenAt;         mMatchText.push_back(c); return true;
-                case '{': mToken = TokenOpenBrace;  mMatchText.push_back(c); return true;
-                case '}': mToken = TokenCloseBrace; mMatchText.push_back(c); return true;
+                case '#': mToken = TokenPound;      mTokenValue.push_back(c); return true;
+                case '%': mToken = TokenPercent;    mTokenValue.push_back(c); return true;
+                case '(': mToken = TokenOpenParen;  mTokenValue.push_back(c); return true;
+                case ')': mToken = TokenCloseParen; mTokenValue.push_back(c); return true;
+                case '+': mToken = TokenPlus;       mTokenValue.push_back(c); return true;
+                case ',': mToken = TokenComma;      mTokenValue.push_back(c); return true;
+                case ':': mToken = TokenColon;      mTokenValue.push_back(c); return true;
+                case ';': mToken = TokenSemicolon;  mTokenValue.push_back(c); return true;
+                case '@': mToken = TokenAt;         mTokenValue.push_back(c); return true;
+                case '{': mToken = TokenOpenBrace;  mTokenValue.push_back(c); return true;
+                case '}': mToken = TokenCloseBrace; mTokenValue.push_back(c); return true;
                 default:
                     reinterpret_cast<TextStyleReaderReporter*>(this)->EndToken((const void*)0x02600001);
-                    mMatchText.push_back(c);
+                    mTokenValue.push_back(c);
                     return true;
             }
         }

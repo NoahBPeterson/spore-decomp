@@ -210,8 +210,14 @@ bool Exists(const wchar_t* path)
 // @ 0x009322e0
 bool DirectoryCreate(const wchar_t* path)
 {
-    // retail measures the path and tests its last character, but both branches make the same call
-    if (*path != 0)
+    wchar_t tmp[260];
+    if (*path != 0) {
+        unsigned last = path[wcslen(path) - 1];
+        if (last == '\\' || last == '/' || last == ':') {
+            tmp[wcslen(path)] = 0;
+            return CreateDirectoryW(path, 0) != 0;
+        }
         return CreateDirectoryW(path, 0) != 0;
+    }
     return false;
 }
