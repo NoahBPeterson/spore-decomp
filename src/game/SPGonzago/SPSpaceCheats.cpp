@@ -1433,8 +1433,8 @@ public:
     uint32_t mTypeID;
     uint32_t mGroupID;
     cTypeGroupFilter(uint32_t typeID, uint32_t groupID);  // 0x01022990
-    ~cTypeGroupFilter() { vftable = gFilterBaseVftable; }
-    static void* gFilterBaseVftable;                      // 0x013EB394
+    ~cTypeGroupFilter() { vftable = (void*)gFilterBaseVftable; }
+    static void* gFilterBaseVftable[];                    // 0x013EB394 (the base filter's vftable: its address is stored)
 };
 }
 namespace SP {
