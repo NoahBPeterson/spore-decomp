@@ -64,8 +64,12 @@ void* SP_TimeOfDayInstance();                                                   
 void* __cdecl GetSystemAT();                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
 void* __cdecl EAAllocate(u32, const char*, int, int, int, int);                       // 0x00f473a0
-struct PackedFileRef { u32 GetAccessFlags(); };                                      // 0x00ff0420
-struct DbHandleRef { PackedFileRef* GetPackedFile(); };                               // 0x00a0f9f0
+struct PackedFileRef {
+    u32 GetAccessFlags();   // 0x00ff0420
+};
+struct DbHandleRef {
+    PackedFileRef* GetPackedFile();   // 0x00a0f9f0
+};
 void* __cdecl MemCopyBytes(void*, const void*, u32);                                  // 0x011e0744
 
 struct SettingObj {

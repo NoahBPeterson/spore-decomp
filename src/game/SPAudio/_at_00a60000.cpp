@@ -133,7 +133,9 @@ namespace Eapd {
 void      DoInsertValue(void* vec, void* val, int off);               // 0x011e0744
 }
 namespace Eapd {
-struct RandomLC { void SetSeed(uint seed); };                         // 0x00936090
+struct RandomLC {
+    void SetSeed(uint seed);   // 0x00936090
+};
 }
 namespace Eapd {
 uint      GetRandomSeed();                                            // 0x00a5eca0

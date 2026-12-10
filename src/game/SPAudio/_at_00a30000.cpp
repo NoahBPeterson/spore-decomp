@@ -472,7 +472,9 @@ inline void operator delete(void*, void*) {}
 void SetGlobalProperty(int a, float b);
 int  FNV1_String8(const char* s, unsigned seed, int flag);          // 0x00932e80
 int  FUN_00a67d00(void);
-struct HTable28Ctor { void ctor(int* a, int* b); };   // 0x00a144c0 (HTable28::HTable28)
+struct HTable28Ctor {
+    void ctor(int* a, int* b);   // 0x00a144c0
+};
 void FUN_00fccdd0(int a);
 void FUN_00a16fd0(int a);
 int  FUN_00a17090(int n);

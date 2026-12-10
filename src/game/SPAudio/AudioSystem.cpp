@@ -1822,7 +1822,9 @@ struct FHMapBase {
     void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // FUN_00a23b60
     void Rehash(uint n);                                                              // FUN_00a22110
 };
-struct PrimePolicy { uint GetBucketCount(uint n); };                                  // 0x009213c0
+struct PrimePolicy {
+    uint GetBucketCount(uint n);   // 0x009213c0
+};
 struct FixedHashMap {
     uint32_t pad0[2];
     uint32_t mnBucketCount;     // +8
@@ -2583,7 +2585,9 @@ struct EaTable {                        // eastl node container: allocator word,
     void FindInt(HashIter_s00a3_1170* out, const uint32_t& key);   // 0x00645ed0 (ret 8)
     void* Sentinel() { return ((void**)mpBegin)[(int)(intptr_t)mpEnd]; }
 };
-struct LogReporterList { void Destroy(); };                          // 0x00926410 (list-node release)
+struct LogReporterList {
+    void Destroy();   // 0x00926410 (list-node release)
+};
 struct EaVec {                          // eastl vector / id ring storage
     void* mpBegin;                      // +0x00
     void* mpEnd;                        // +0x04

@@ -213,7 +213,7 @@ struct FixedPoolB {
     void init(void* begin, u32 n, u32 size, u32 align, u32 flags);   // 0x00921260
 };
 struct PrimePolicyH {
-    u32 GetBucketCount(u32 n);                                       // 0x009213c0
+    u32 GetBucketCount(u32 n);   // 0x009213c0
 };
 struct SoundList {
     unsigned* mpBegin;      // +0x00
