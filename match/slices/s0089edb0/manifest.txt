@@ -1,0 +1,7 @@
+slices/s0089edb0/s0089edb0.cpp  ?ReadHead@OTF@Text@EA@@QAE_NXZ  0089eed0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s0089edb0/s0089edb0.cpp  ?GetGlyphClass@OTFClassDef@Text@EA@@QBEIG@Z  0089ef10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s0089edb0/s0089edb0.cpp  ??1OTF@Text@EA@@QAE@XZ  0089f3c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s0089edb0/s0089edb0.cpp  ?IsScriptSupported@OTF@Text@EA@@QBE_NPBD0@Z  0089f400  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s0089edb0/s0089edb0.cpp  ?ReadClassDef@OTF@Text@EA@@QAE_NAAUOTFClassDef@23@I@Z  0089f4b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s0089edb0/s0089edb0.cpp  ?ReadCoverage@OTF@Text@EA@@QAE_NAAUOTFCoverage@23@I@Z  0089f600  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+slices/s0089edb0/s0089edb0.cpp  ?ReadGsub@OTF@Text@EA@@QAE_NXZ  008a0ef0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast
