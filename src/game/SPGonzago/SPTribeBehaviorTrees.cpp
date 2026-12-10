@@ -1249,7 +1249,7 @@ struct Citizen_s00da_bdf0 : CreatureBase, CLoco
     CB54Obj*   mpB54;            // +0xb54
     int        mB58;             // +0xb58
 
-    CTribe* GetTribe();
+    CTribe* GetTribe();                                // 0x00c22f50
     void    FUN_00c14750(int a);
     void    FUN_00c0ba10();
     bool    FUN_00c25480(int a, int b);
@@ -7217,7 +7217,8 @@ float10 f00da9390(Citizen_s00da_bdf0* self, int a2, int a3, unsigned flags, Stim
 }
 
 // @ 0x00da94c0
-void* F8ea70(unsigned id);   // 0x00c8ea70
+void* FUN_00c8ea70(unsigned id);   // 0x00c8ea70 (defined as F8ea70 in SPTribe.cpp)
+extern "C" void* __cdecl memset(void*, int, size_t);   // 0x011e073e
 float10 f00da94c0(Citizen_s00da_bdf0* self, int a2, int a3, unsigned flags, Stimuli* stimuli, char* out)
 {
     if ((flags & 0x21) == 0) {
@@ -7232,7 +7233,7 @@ float10 f00da94c0(Citizen_s00da_bdf0* self, int a2, int a3, unsigned flags, Stim
         void* tribeData = *(void**)((char*)tribe + 0x550);
         CTool* tool = 0;
         if (tribeData != 0) {
-            const float* wanted = (const float*)((char*)F8ea70((unsigned)tribeData) + 0x58);
+            const float* wanted = (const float*)((char*)FUN_00c8ea70((unsigned)tribeData) + 0x58);
             const float inverseCount = 1.0f / (float)(unsigned)(members->mEnd - members->mBegin);
             for (unsigned type = 1; type <= 9; ++type, ++wanted) {
                 if (*wanted > (float)counts[type] * inverseCount) {

@@ -1530,7 +1530,7 @@ public:
 // ---- items of slice s00c92a90 end
 
 // ---- items of slice s00c93a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete__(void* p);
+extern "C" void  __cdecl operator_delete__(void* p);   // 0x00f47380
 extern const char g_EastlAllocator[];          // 0x013ebb38 (only its address is used)
 extern const char g_SimulatorName[];           // 0x013f09b4
 extern "C" void* __cdecl FUN_00cd40b0();                                 // 0x00cd40b0
@@ -2902,7 +2902,9 @@ void  __cdecl FUN_0067de30();                     // 0x67de30  PropertyManager
 }
 unsigned __cdecl FUN_00c9cec0(int id);                      // 0xc9cec0
 extern "C" char g_1601760[];
-struct cRandomLcg { unsigned RandomUint32Uniform(unsigned n); };   // 0x00a68fb0
+struct cRandomLcg {
+    unsigned RandomUint32Uniform(unsigned n);   // 0x00a68fb0
+};
 namespace SP {
 class cTribe_s00c9_5980 {
  public:
