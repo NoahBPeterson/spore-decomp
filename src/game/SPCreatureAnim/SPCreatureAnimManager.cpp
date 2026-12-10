@@ -183,12 +183,6 @@ extern "C" void  __cdecl    qb_add(anim_qb* qb, anim_query* q, int a, int b);
 extern "C" anim_query* __cdecl qb_get(anim_qb* qb, int id);
 extern "C" void  __cdecl    qb_get2(anim_query** out, anim_qb* qb, int id);
 extern "C" void  __cdecl    f_99e110(float a, void* b, RefObj* c, int d, int e, int f);
-class cAnimatingCreature {
-public:
-    char pad[0x1000];
-    bool IsOrientStartAnim(uint32_t animID);
-    bool IsOrientStopAnim(uint32_t animID);
-};
 // ---- items of slice s00a01810 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -2088,7 +2082,7 @@ void  __cdecl FUN_009a2cc0(uint, uint);
 // ---- items of slice s00a00980 end
 
 // ---- items of slice s00a027a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool   __stdcall IsOrientStopAnim(uint32 id);                 // 0x00a02740
+bool   __stdcall IsOrientIdleAnim(uint32 id);                 // 0x00a027a0 (SP::cAnimatingCreature::IsOrientIdleAnim; called without a creature here)
 void*  __cdecl   FindSlot(void* table, uint32 v);             // 0x009ff6f0
 void*  __cdecl   RootSlot(void* table);                       // 0x009ff750
 bool   __cdecl   QuerySlotA(void* table, int v, int flags);   // 0x009ff7c0
@@ -4396,7 +4390,7 @@ extern "C" int __cdecl RaySlab(float* p, float* d, float* o, float* m, float ex,
 }
 
 // @ 0x00a02710
-bool cAnimatingCreature::IsOrientStartAnim(uint32_t animID) // @ 0xa02710
+bool SP::cAnimatingCreature::IsOrientStartAnim(unsigned int animID) // @ 0xa02710
 {
     if (animID == 0x4866d8e || animID == 0x452b634 || animID == 0x5cb2176)
         return true;
@@ -4404,7 +4398,7 @@ bool cAnimatingCreature::IsOrientStartAnim(uint32_t animID) // @ 0xa02710
 }
 
 // @ 0x00a02740
-bool cAnimatingCreature::IsOrientStopAnim(uint32_t animID) // @ 0xa02740
+bool SP::cAnimatingCreature::IsOrientStopAnim(unsigned int animID) // @ 0xa02740
 {
     if (animID == 0x4866db9 || animID == 0x4866dc3 || animID == 0x4866dcb || animID == 0x4866dd4 ||
         animID == 0x5cb21ae || animID == 0x5cb21af || animID == 0x5cb21b0 || animID == 0x452b651 ||
@@ -4414,7 +4408,7 @@ bool cAnimatingCreature::IsOrientStopAnim(uint32_t animID) // @ 0xa02740
 }
 
 // @ 0x00a027a0
-bool __stdcall IsOrientIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsOrientIdleAnim(unsigned int id)
 {
     if (id != 0x4866d8e && id != 0x452b634 && id != 0x5cb2176) {
         if (!IsOrientStopAnim(id) &&
@@ -4426,7 +4420,7 @@ bool __stdcall IsOrientIdleAnim(uint32 id)
 }
 
 // @ 0x00a02800
-bool __stdcall IsRestIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsRestIdleAnim(unsigned int id)
 {
     if (id != 0x2481de5 && id != 0x27844ad && id != 0x4330667 && id != 0x5b6ddae) {
         if (!IsOrientIdleAnim(id))
@@ -4436,7 +4430,7 @@ bool __stdcall IsRestIdleAnim(uint32 id)
 }
 
 // @ 0x00a02840
-bool __stdcall IsMoveIdleAnim(uint32 id)
+bool SP::cAnimatingCreature::IsMoveIdleAnim(unsigned int id)
 {
     if (id == 0x2481de6 || id == 0x354559b || id == 0x35455a4 ||
         id == 0x4485a08 || id == 0x4485a0f)
