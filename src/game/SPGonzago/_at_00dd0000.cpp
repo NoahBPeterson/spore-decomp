@@ -1289,14 +1289,6 @@ extern uint8_t gInterfaceVtable[0x40];
 extern "C" char g_0147dae8[];
 extern "C" char g_0147dad8[];
 extern "C" char g_0147dad4[];
-extern "C" float g_01485720;
-extern "C" float g_013f9428;
-extern "C" float g_0147da90;
-extern "C" float g_0147da8c;
-extern "C" float g_013f6a2c;
-extern "C" float g_01485378;
-extern "C" float g_0147da9c;
-extern "C" float g_0147da80;
 extern float gViewTargetX;                                        // 0x016a10c0
 extern float gViewTargetY;                                        // 0x016a10bc
 extern float gViewSpeedX;                                         // 0x015a300c
@@ -2659,20 +2651,20 @@ cInterfaceState::cInterfaceState(cDispatchObject* pTarget)
     mpTarget = (IRef*)pTarget;
     if (pTarget != nullptr)
         mpTarget->AddRef();
-    mfValue14 = g_01485720;
+    mfValue14 = 1.0f;
     mfValue20 = 0.0f;
     mfValue24 = 0.0f;
-    mfStart38 = gMinusOneFloat;
-    mfStart3c = gMinusOneFloat;
-    mfValue2c = gMinusOneFloat;
-    mfValue28 = gMinusOneFloat;
-    mfTolerance = g_013f9428;
+    mfStart38 = -1.0f;
+    mfStart3c = -1.0f;
+    mfValue2c = -1.0f;
+    mfValue28 = -1.0f;
+    mfTolerance = 0.001f;
     mbFlag40 = 0;
-    mnValue30 = SseRoundToInt(g_0147da90);
-    gInterfaceDamping = g_0147da8c;
+    mnValue30 = SseRoundToInt(20.0f);
+    gInterfaceDamping = 0.01f;
     gInterfaceCameraA = gZeroTranslation;
     gInterfaceCameraB = gZeroTranslation;
-    gInterfaceCameraTimer = SseRoundToInt(g_0147da90);
+    gInterfaceCameraTimer = SseRoundToInt(20.0f);
     if (mpTarget != nullptr)
         LoadDefaultsAndProperties();
 }
@@ -2698,17 +2690,17 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
         gInterfaceNotifier->OnUpdate(nElapsed, pViewer);
 
     float fTime = (float)nElapsed;
-    mfValue20 = ((gViewTargetX - mfValue20) * fTime) * g_013f9428 + mfValue20;
-    mfValue24 = ((gViewTargetY - mfValue24) * fTime) * g_0147da8c + mfValue24;
+    mfValue20 = ((gViewTargetX - mfValue20) * fTime) * 0.001f + mfValue20;
+    mfValue24 = ((gViewTargetY - mfValue24) * fTime) * 0.01f + mfValue24;
 
     if (mbFlag40 != 0) {
-        gViewAlpha = ((gViewTargetX - mfValue20) * gViewSpeedX) * g_013f6a2c;
-        gViewBeta = -(((gViewTargetY - mfValue24) * gViewSpeedY) * g_013f6a2c);
+        gViewAlpha = ((gViewTargetX - mfValue20) * gViewSpeedX) * 0.0025f;
+        gViewBeta = -(((gViewTargetY - mfValue24) * gViewSpeedY) * 0.0025f);
     }
 
     float fRatio = fabsf(gViewRatioNum) / gViewRatioDen;
-    if (fRatio > g_01485720)
-        fRatio = g_01485720;
+    if (fRatio > 1.0f)
+        fRatio = 1.0f;
 
     IAudioAT_s00dd_fbe0* pAudio = GetSystemAT();
     if (pAudio != nullptr) {
@@ -2718,13 +2710,13 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
         pAudio->Commit();
     }
 
-    if (mfValue28 > g_01485378)
-        pViewer->SetViewAngle(mfValue28 * g_0147da9c);
+    if (mfValue28 > 0.0f)
+        pViewer->SetViewAngle(mfValue28 * 57.29578f);
     float fYaw = mfStart38;
-    if (fYaw > g_01485378)
+    if (fYaw > 0.0f)
         pViewer->SetYaw(fYaw);
     float fRoll = mfStart3c;
-    if (fRoll > g_01485378)
+    if (fRoll > 0.0f)
         pViewer->SetRoll(fRoll);
 
     Transform_s00dd_fbe0 xform;
@@ -2733,19 +2725,19 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
     xform.mTranslation[0] = gZeroTranslation.mX;
     xform.mTranslation[1] = gZeroTranslation.mY;
     xform.mTranslation[2] = gZeroTranslation.mZ;
-    xform.mScale = g_01485720;
+    xform.mScale = 1.0f;
     xform.mRotation.Assign(gIdentityRotation);
     if (gInterfaceNotifier != nullptr)
         gInterfaceNotifier->OnTransform(&xform);
     pViewer->SetBasis(&xform);
 
     float fCurrent = mfValue28;
-    if (fCurrent == gMinusOneFloat && mfValue2c > g_01485378) {
+    if (fCurrent == -1.0f && mfValue2c > 0.0f) {
         mfValue28 = mfValue2c;
         return;
     }
     float fTarget = mfValue2c;
-    if (fTarget == gMinusOneFloat && fCurrent > g_01485378) {
+    if (fTarget == -1.0f && fCurrent > 0.0f) {
         mfValue2c = fCurrent;
         return;
     }
@@ -2754,7 +2746,7 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
         mfValue28 = fTarget;
         return;
     }
-    mfValue28 = fDelta * g_0147da80 + fCurrent;
+    mfValue28 = fDelta * 0.1f + fCurrent;
 }
 
 // @ 0x00ddfef0
