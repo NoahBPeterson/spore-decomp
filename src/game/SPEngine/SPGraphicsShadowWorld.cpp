@@ -44,6 +44,10 @@ extern const float g_13ef61c;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
 extern const float g_1488874;       // 0x01488874
 extern const float g_140e968;       // 0x0140e968
+extern const float g_140e964;       // 0x0140e964  1/32
+extern const float g_153a108;       // 0x0153a108  pi
+extern const float g_13eb95c;       // 0x013eb95c  3.0
+extern const float g_13f8698;       // 0x013f8698  7.0
 extern const float g_1471064;       // 0x01471064
 extern float g_140e8f8;             // 0x0140e8f8
 
@@ -1169,13 +1173,10 @@ Elem12* __cdecl FUN_0077fb10(Elem12* first, Elem12* last, Elem12* dst)
 // @ 0x0077fbb0
 void __cdecl FUN_0077fbb0()
 {
-    static const float kPi = 3.1415927410125732f;
-    static const float kT  = 1.9875000715255737f;
     static const unsigned int kRasterName = 0x7543c109u;
-    static const unsigned int kRasterArg  = 0x40202100u;
 
     ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create(kRasterName, kRasterArg, 0x40, 2, 1, 8, 0x15, 0);
+    RasterRef* ref = mgr->create(kRasterName, (unsigned int)g_153a2e8, 0x40, 2, 1, 8, 0x15, 0);
 
     if (ref)
         _InterlockedIncrement(&ref->mRefCount);
@@ -1190,24 +1191,24 @@ void __cdecl FUN_0077fbb0()
         unsigned int* row0 = (unsigned int*)locked.pixelData;
         unsigned int* row1 = (unsigned int*)((char*)locked.pixelData + 0x100);
         for (unsigned int i = 0; i < 0x40; ++i) {
-            float t = ((float)i + 0.5f) * kT;
-            float a = kPi * t;
-            float b = a * 3.0f;
+            float t = ((float)(int)i + g_1471064) * g_140e964;
+            float a = g_153a108 * t;
+            float b = a * g_13eb95c;
 
             float c0[4];
-            c0[0] = (cosf(a) + 1.0f) * 0.5f;
-            c0[1] = (cosf(b) + 1.0f) * 0.5f;
-            c0[2] = (sinf(a) + 1.0f) * 0.5f;
-            c0[3] = (sinf(b) + 1.0f) * 0.5f;
+            c0[0] = (cosf(a) + 1.0f) * g_1471064;
+            c0[1] = (cosf(b) + 1.0f) * g_1471064;
+            c0[2] = (sinf(a) + 1.0f) * g_1471064;
+            c0[3] = (sinf(b) + 1.0f) * g_1471064;
             row0[i] = SP::ColorRGBAToU32(c0);
 
-            float d = a * 5.0f;
-            float e = a * 7.0f;
+            float d = a * g_1486110;
+            float e = a * g_13f8698;
             float c1[4];
-            c1[0] = (cosf(d) + 1.0f) * 0.5f;
-            c1[1] = (cosf(e) + 1.0f) * 0.5f;
-            c1[2] = (sinf(d) + 1.0f) * 0.5f;
-            c1[3] = (sinf(e) + 1.0f) * 0.5f;
+            c1[0] = (cosf(d) + 1.0f) * g_1471064;
+            c1[1] = (cosf(e) + 1.0f) * g_1471064;
+            c1[2] = (sinf(d) + 1.0f) * g_1471064;
+            c1[3] = (sinf(e) + 1.0f) * g_1471064;
             row1[i] = SP::ColorRGBAToU32(c1);
         }
 

@@ -24,6 +24,7 @@ extern "C" char g_140e698[];
 #include "SP/cILayer.h"
 #include "EA/RefCountTemplate.h"
 #include <math.h>
+#include "sse_helpers.h"
 using rw::graphics::CompiledState;
 
 // ---- items of slice s0076fdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -557,8 +558,8 @@ extern "C" void              __cdecl operator_delete__(void* p);   // 0xf47380
 extern char g_matDesc[];                 // 0x1631058
 extern float g_xfInit[3];                // 0x1630df8
 extern float g_vec4[4];                   // 0x1539bc8
-extern float g_one;                       // 0x1485720 (1.0f)
-extern float g_two;                       // 0x1470f1c (2.0f)
+extern float g_one;                           // 0x1485720 (1.0f)
+extern float g_two;                           // 0x1470f1c (2.0f)
 extern float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
 struct Matrix3_s0077_6730 {
@@ -581,8 +582,8 @@ struct cTextureInstance { void* tex; uint32_t pad; volatile long refCount; };
 struct TexPtr {
     cTextureInstance* p;
     TexPtr() : p(0) {}
-    TexPtr(const TexPtr& o) : p(o.p) { if (p) _InterlockedExchangeAdd(&p->refCount, 1); }
-    ~TexPtr() {
+    __forceinline TexPtr(const TexPtr& o) : p(o.p) { if (p) _InterlockedExchangeAdd(&p->refCount, 1); }
+    __forceinline ~TexPtr() {
         if (p) {
             _InterlockedExchangeAdd(&p->refCount, -1);
             long n = _InterlockedExchangeAdd(&p->refCount, 0);
@@ -613,6 +614,7 @@ struct ActiveState {
     static void SetTexture(int slot, void* tex);   // 0x11f1280
 };
 extern "C" void __cdecl FUN_00761f90(CompiledState* cs, const void* vec, uint32_t flags);
+__declspec(noinline) float* __fastcall FUN_0077d170(float* p);   // 0x0077d170 (ShConst constructor)
 struct ShConst {
     char data[0x100];
     ShConst();                                                  // 0x77d170
@@ -741,17 +743,22 @@ extern Matrix3_s0077_6730 g_identity3;               // 0x1630ff4
 struct AGap { float vec[4]; uint32_t key[2]; uint16_t mode; uint8_t has; uint8_t flagB; cViewer* viewer; };
 struct BGap { uint32_t key[2]; uint16_t mode; uint16_t pad; float vec[4]; uint8_t flagA; uint8_t flagB; uint16_t pad2; };
 struct cShaderBase : cRefObjBase, cListenerBase {
-    ShConst  sh;                          // +0x0c
+    char     shRaw[0x100];                // +0x0c  ShConst, constructed by InitMembers
+    ShConst& sh() { return *(ShConst*)shRaw; }
     SlotVec  slots;                       // +0x10c
     uint32_t pad118[2];
     union { AGap a; BGap b; } g;          // +0x120
     TexHash  hash;                        // +0x140
     TexPtrVec texVec;                     // +0x160
 
-    cShaderBase() {
+    cShaderBase() {}
+    __forceinline void InitHead() {
+        FUN_0077d170((float*)shRaw);
         slots.mpBegin = 0; slots.mpEnd = 0; slots.mpCap = 0;
-        hash.mpBuckets = g_emptyBuckets; hash.mnBuckets = 1; hash.mnCount = 0;
-        hash.mfLoad = g_one; hash.mfGrow = g_two; hash.mnRehash = 0;
+    }
+    __forceinline void InitTail() {
+        hash.mfLoad = g_one; hash.mfGrow = g_two;
+        hash.mnBuckets = 1; hash.mpBuckets = g_emptyBuckets; hash.mnCount = 0; hash.mnRehash = 0;
         texVec.mpBegin = 0; texVec.mpEnd = 0; texVec.mpCap = 0;
     }
     bool LoadTexture(ResKey key);         // 0x777290
@@ -806,10 +813,8 @@ struct cShaderPreviewB : cShaderBase {
     virtual void r0();
     virtual void l0();
 };
-static inline float Clamp01(float t) {
-    if (t <= 0.0f) t = 0.0f;
-    if (t >= 1.0f) t = 1.0f;
-    return t;
+static __forceinline float Clamp01(float t) {
+    return SseClamp(t, 0.0f, 1.0f);   // maxss then minss: a NaN becomes 0, as in retail
 }
 // ---- items of slice s00776730 end
 
@@ -957,7 +962,7 @@ struct D3D9Vtbl { void* slots[112]; };
 typedef void (__stdcall *PFN_SetConstF)(void* self, unsigned reg, const float* data, unsigned count);
 #define SETVS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[94]))((dev), (reg), (data), (n)))
 #define SETPS(dev, reg, data, n) (((PFN_SetConstF)(((D3D9Vtbl*)(*(void**)(dev)))->slots[109]))((dev), (reg), (data), (n)))
-struct LightRow { char pad[0x10]; float px, py, pz; float cx, cy, cz, cw; };
+struct LightRow { char pad[0x10]; float px, py, pz; float pw; float cx, cy, cz, cw; };   // cx at +0x20 (retail loads the 16 bytes at +0x20)
 struct __declspec(align(16)) Vec4f { float x, y, z, w; };
 extern LightRow* g_lights[];    // 0x16f8914
 namespace rw {
@@ -1921,9 +1926,11 @@ void ShaderPreviewB::Destroy()
 // @ 0x00776730
 cShaderPreviewA::cShaderPreviewA()
 {
+    InitHead();
     g.a.vec[0] = g_vec4[0]; g.a.vec[1] = g_vec4[1]; g.a.vec[2] = g_vec4[2]; g.a.vec[3] = g_vec4[3];
     g.a.key[0] = 0xffffffff; g.a.key[1] = 0xffffffff;
     g.a.has = 0; g.a.flagB = 0; g.a.viewer = 0; g.a.mode = 0;
+    InitTail();
     imgRes.p = 0; scaleFlags = 0; pad17a = 0;
     v17c[0] = g_vec3[0]; v17c[1] = g_vec3[1]; v17c[2] = g_vec3[2];
     scale = g_one;
@@ -1937,10 +1944,12 @@ cShaderPreviewA::cShaderPreviewA()
 // @ 0x00776920
 cShaderPreviewB::cShaderPreviewB()
 {
+    InitHead();
     g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
     g.b.mode = 0;
     g.b.vec[0] = g_one; g.b.vec[1] = g_one; g.b.vec[2] = g_one; g.b.vec[3] = g_one;
     g.b.flagA = 0; g.b.flagB = 0;
+    InitTail();
     flag174 = 0; res178 = 0; res17c = 0;
 }
 
@@ -1949,17 +1958,16 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
 {
     (void)unused;
     if (!g.a.has) return;
-    cViewer* viewer = g.a.viewer;
-    viewer->Copy(*pViewerArg, 0, 0);
+    g.a.viewer->Copy(*pViewerArg, 0, 0);
     if (scale != 1.0f || (scaleFlags & 6)) {
         Xform xf;
         xf.a = 0; xf.b = 0;
         xf.pos[0] = g_xfInit[0]; xf.pos[1] = g_xfInit[1]; xf.pos[2] = g_xfInit[2];
         xf.one = 1.0f;
         xf.m.Assign(&g_identityB);
-        viewer->GetXform(&xf);
+        g.a.viewer->GetXform(&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
-        viewer->SetXform(&xf);
+        g.a.viewer->SetXform(&xf);
     }
     uint16_t mode = g.a.mode;
     CompiledState* cs = slots.mpBegin[mode]->cs;
@@ -1992,7 +2000,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
             if (m == 2) {
                 f10 = 80.0f;
             } else {
-                viewer->GetXform(&tf);
+                g.a.viewer->GetXform(&tf);
                 float len = VectorLength(tf.pos);
                 aux = len;
                 if (m == 0) {
@@ -2006,17 +2014,17 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
                 }
             }
         }
-        sh.SetIndexed(0, f1b8, f10, aux, 0.0f);
-        sh.SetIndexed(2, w, h, invW, invH);
+        sh().SetIndexed(0, f1b8, f10, aux, 0.0f);
+        sh().SetIndexed(2, w, h, invW, invH);
     }
-    if (viewer->Update()) {
+    if (g.a.viewer->Update()) {
         cs->Dispatch();
         if (tex) {
             ActiveState::SetTexture(0, tex);
             g_rasterDelta |= 1;
         }
         FUN_00761f90(cs, &g.a.vec, flags);
-        viewer->Finish();
+        g.a.viewer->Finish();
     }
 }
 
@@ -2580,22 +2588,25 @@ void FUN_00779130(unsigned reg, unsigned p2, int isVS)
 // @ 0x00779290
 void FUN_00779290(unsigned reg, unsigned count, int isVS)
 {
+    int lightCount = g_lightsCount;
     int target = (int)((count + 1) >> 1);
-    int n = g_lightsCount;
-    if (target < n)
-        n = target;
-    float buf[256];
+    const int* pn = target < lightCount ? &target : &lightCount;   // eastl::min on references, as retail
+    int n = *pn;
+    __declspec(align(16)) float buf[60];
     for (int i = 0; i < n; ++i) {
         LightRow* L = g_lights[i];
-        float* o = buf + i * 8;
-        o[0] = -L->cx;
-        o[1] = -L->cy;
-        o[2] = -L->cz;
-        o[3] = 0.0f;
-        o[4] = L->px;
-        o[5] = L->py;
-        o[6] = L->pz;
-        o[7] = 1.0f;
+        __declspec(align(16)) float c[4];
+        _mm_store_ps(c, _mm_load_ps(&L->cx));
+        // retail negates as 0 - x (so a zero component stays +0), then packs {-x, -y, -z, 0} and {px, py, pz, 1}
+        __m128 zero = _mm_setzero_ps();
+        __m128 nz = _mm_sub_ps(zero, _mm_set1_ps(c[2]));
+        __m128 ny = _mm_sub_ps(zero, _mm_set1_ps(c[1]));
+        __m128 nx = _mm_sub_ps(zero, _mm_set1_ps(c[0]));
+        __m128 row0 = _mm_unpacklo_ps(_mm_unpacklo_ps(nx, nz), _mm_unpacklo_ps(ny, zero));
+        __m128 row1 = _mm_unpacklo_ps(_mm_unpacklo_ps(_mm_load_ss(&L->px), _mm_load_ss(&L->pz)),
+                                      _mm_unpacklo_ps(_mm_load_ss(&L->py), _mm_load_ss(&g_one)));
+        _mm_store_ps(buf + i * 8, row0);
+        _mm_store_ps(buf + i * 8 + 4, row1);
     }
     if (n < target)
         memset(buf + n * 8, 0, (target - n) * 0x20);
@@ -2714,27 +2725,28 @@ void rw::graphics::RWShader_SetShConst_projector(unsigned reg, unsigned count, i
     if (obj != 0) {
         v[0] = (float)*(unsigned short*)(*(int*)(obj + 0x40) + 0xc);
         v[1] = (float)*(unsigned short*)(*(int*)(obj + 0x40) + 0xe);
-        v[2] = 1.0f / v[0];
-        v[3] = 1.0f / v[1];
+        v[2] = g_one / v[0];
+        v[3] = g_one / v[1];
         if (count > 1) {
             float pw = (float)*(unsigned short*)(obj + 0x80);
             float ph = (float)*(unsigned short*)(obj + 0x84);
-            float angle = (float)atan2(*(float*)(obj + 0x5c), 1.0f);
+            float angle = (float)atan2(*(float*)(obj + 0x5c), g_one);
             v[4] = pw;
             v[5] = ph;
-            v[6] = 1.0f / pw;
-            v[7] = 1.0f / ph;
+            v[6] = g_one / pw;
+            v[7] = g_one / ph;
             v[8] = *(float*)(obj + 0x70);
             v[9] = *(float*)(obj + 0x74);
             v[10] = (360.0f / gPi) * angle;
         }
-        v[11] = 1.0f;
+        v[11] = g_one;
     } else {
-        v[1] = gFallbackShaderVec4[0];  v[2] = gFallbackShaderVec4[1];  v[3] = gFallbackShaderVec4[2];
-        v[4] = gFallbackShaderVec4[3];
-        v[5] = gFallbackShaderVec4[0];  v[6] = gFallbackShaderVec4[1];  v[7] = gFallbackShaderVec4[2];
-        v[8] = gFallbackShaderVec4[3];
-        v[9] = gFallbackShaderVec4[0];  v[10] = gFallbackShaderVec4[1]; v[11] = gFallbackShaderVec4[2];
+        v[0] = gFallbackShaderVec4[0];  v[1] = gFallbackShaderVec4[1];  v[2] = gFallbackShaderVec4[2];
+        v[3] = gFallbackShaderVec4[3];
+        v[4] = gFallbackShaderVec4[0];  v[5] = gFallbackShaderVec4[1];  v[6] = gFallbackShaderVec4[2];
+        v[7] = gFallbackShaderVec4[3];
+        v[8] = gFallbackShaderVec4[0];  v[9] = gFallbackShaderVec4[1];  v[10] = gFallbackShaderVec4[2];
+        v[11] = gFallbackShaderVec4[3];
     }
     if (isVS)
         SETVS(g_pDevice, reg, v, count);
@@ -3194,21 +3206,21 @@ WireObj* WireObj::CopyWire(const WireObj* src)
 void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
 {
     Vec4* end = this->end;
-    unsigned freeSlots = (unsigned)((char*)this->cap - (char*)end) >> 4;
+    unsigned freeSlots = (unsigned)(this->cap - end);
     if (n > freeSlots) {
         Vec4* begin = this->begin;
-        unsigned oldCount = (unsigned)((char*)end - (char*)begin) >> 4;
+        unsigned oldCount = (unsigned)(end - begin);
         unsigned newCap = oldCount * 2;
         if (oldCount == 0)
             newCap = 1;
         if (newCap <= oldCount + n)
             newCap = oldCount + n;
-        Vec4* buf = newCap ? (Vec4*)operator new[](newCap * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
+        Vec4* buf = newCap ? (Vec4*)gfxAlloc(newCap * 16, kAllocName, 0, 0, (void*)kAllocFile, 0xd1) : 0;
         Vec4* mid = (Vec4*)FUN_0047c1c0(begin, pos, buf);
         FUN_0047cae0(mid, n, value, pos);
         Vec4* newEnd = (Vec4*)FUN_0047c1c0(pos, end, mid + n);
         if (begin && begin != this->fixedBuf)
-            operator delete[](begin);
+            gfxFree(begin);
         this->begin = buf;
         this->end = newEnd;
         this->cap = buf + newCap;
@@ -3217,7 +3229,7 @@ void Vec4Vector::DoInsertValues(Vec4* pos, unsigned n, const Vec4* value)
     if (n == 0)
         return;
     Vec4 tmp = *value;
-    unsigned after = (unsigned)((char*)end - (char*)pos) >> 4;
+    unsigned after = (unsigned)(end - pos);
     if (n >= after) {
         unsigned extra = n - after;
         FUN_0047cae0(end, extra, &tmp, pos);
