@@ -154,7 +154,16 @@ struct cAnimatingCreature {
     int  Release();                         // 0xa05270
 };
 struct cSPUIModelsAndEffectsRenderer {
+    int  AddRef();                          // 0x80df50
     int  Release();                         // 0x80df80
+    void Register(int id, uint32_t tag, void* obj);  // 0x80fa00 (thiscall, ret 0xc)
+    void Enable(int on);                    // 0x80d5c0 (thiscall, ret 4)
+    void* MakeArg18();                      // 0x80db90 (thiscall)
+    void* MakeArg1c(int a, int b, int c, int d);     // 0x80db70 (thiscall, ret 0x10)
+    void* Query(void* obj, int a, int b);   // 0x80d5a0 (thiscall, ret 0xc)
+};
+struct CommResult {
+    void Apply();                           // 0x80f360 (thiscall, no stack arguments)
 };
 
 struct eGameMode {
@@ -271,13 +280,6 @@ Gonzago* Gonzago::Destroy()
 void* SP_LightingManager();                 // 0x67dd90
 void* SP_LayerManager();                    // 0x67cb20
 void* FUN_0080ed50();                       // 0x80ed50
-void  FUN_0080df50(void* p);                // 0x80df50
-void  FUN_0080fa00(int id, uint32_t tag, void* obj);   // 0x80fa00
-void  FUN_0080d5c0(int on);                 // 0x80d5c0
-void* FUN_0080db90();                       // 0x80db90
-void* FUN_0080db70(int a, int b, int c, int d);  // 0x80db70
-void* FUN_0080d5a0(void* obj, int a, int b);     // 0x80d5a0
-void  FUN_0080f360(void* obj, void* a, void* b);// 0x80f360
 
 struct CommCtl {                            // the renderer objects (vtbl at +0)
     virtual void v00();                     // +0x00
@@ -349,6 +351,14 @@ static void AssignUiSlot(void** slot, void* v)
         ((RefCountTemplate*)old)->Release();       // slot +0x04
 }
 
+// A game-mode handle: +0 points at the owner object, whose vtable slot 0x170 releases the handle (this = owner).
+static void ReleaseMode(eGameMode* m)
+{
+    void* owner = (void*)m->mpVtbl;
+    void** vt = *(void***)owner;
+    ((void(__thiscall*)(void*, eGameMode*, bool))vt[0x170 / 4])(owner, m, ((m->mWord4 >> 31) & 1) != 0);
+}
+
 // @ 0x00ae8070
 void Gonzago::InitCommScreen()
 {
@@ -366,7 +376,7 @@ void Gonzago::InitCommScreen()
         void* old = mpA1c;
         if (v != old) {
             if (v)
-                ((AddRefApi*)v)->AddRef();
+                ((cSPUIModelsAndEffectsRenderer*)v)->AddRef();
             mpA1c = (cSPUIModelsAndEffectsRenderer*)v;
             if (old)
                 ((cSPUIModelsAndEffectsRenderer*)old)->Release();
@@ -377,32 +387,32 @@ void Gonzago::InitCommScreen()
         void* old = mpA20;
         if (v != old) {
             if (v)
-                ((AddRefApi*)v)->AddRef();
+                ((cSPUIModelsAndEffectsRenderer*)v)->AddRef();
             mpA20 = (cSPUIModelsAndEffectsRenderer*)v;
             if (old)
                 ((cSPUIModelsAndEffectsRenderer*)old)->Release();
         }
     }
-    FUN_0080fa00(0x17f40c6, 0x5df87d7, r0);
-    FUN_0080fa00(0x17f40c9, 0x5df87d8, r1);
-    FUN_0080d5c0(1);
-    FUN_0080d5c0(1);
+    mpA1c->Register(0x17f40c6, 0x5df87d7, r0);
+    mpA20->Register(0x17f40c9, 0x5df87d8, r1);
+    mpA1c->Enable(1);
+    mpA20->Enable(1);
 
     {
         CommUiObj* w0 = GetLayerMgr()->Find(L"CommScreen-0");
         AssignUiSlot(&mpA24, w0);
         CommUiObj* w = (CommUiObj*)mpA24;
-        w->Slot18(FUN_0080db90());
-        w->Slot1c(FUN_0080db70(1, 1, 1, 0));
-        FUN_0080f360(mpA24, FUN_0080d5a0(mpA24, 0xe, 0), 0);
+        w->Slot18(mpA1c->MakeArg18());
+        w->Slot1c(mpA1c->MakeArg1c(1, 1, 1, 0));
+        ((CommResult*)mpA1c->Query(mpA24, 0xe, 0))->Apply();
     }
     {
         CommUiObj* w1 = GetLayerMgr()->Find(L"CommScreen-1");
         AssignUiSlot(&mpA28, w1);
         CommUiObj* w = (CommUiObj*)mpA28;
-        w->Slot18(FUN_0080db90());
-        w->Slot1c(FUN_0080db70(1, 1, 1, 0));
-        FUN_0080f360(mpA28, FUN_0080d5a0(mpA28, 0xe, 0), 0);
+        w->Slot18(mpA20->MakeArg18());
+        w->Slot1c(mpA20->MakeArg1c(1, 1, 1, 0));
+        ((CommResult*)mpA20->Query(mpA28, 0xe, 0))->Apply();
     }
 
     if (mpA2c) {
@@ -440,7 +450,7 @@ void Gonzago::InitCommScreen()
             if (m->mRefCount40 > 1) {
                 --m->mRefCount40;
             } else {
-                ((void(*)(eGameMode*, uint32_t))m->mpVtbl[0x170 / 4])(m, m->mWord4 >> 31);
+                ReleaseMode(m);
             }
         }
     }
@@ -451,7 +461,7 @@ void Gonzago::InitCommScreen()
             if (m->mRefCount40 > 1) {
                 --m->mRefCount40;
             } else {
-                ((void(*)(eGameMode*, uint32_t))m->mpVtbl[0x170 / 4])(m, m->mWord4 >> 31);
+                ReleaseMode(m);
             }
         }
     }
