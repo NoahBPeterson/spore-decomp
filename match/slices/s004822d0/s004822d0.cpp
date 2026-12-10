@@ -37,4 +37,3 @@ int D_004822d0::FUN_004822d0(int a4)
     ((C_0041cb40*)a4)->FUN_0041cb40((unsigned int)(int)&v_l40_h);
     return a4;
 }
-
