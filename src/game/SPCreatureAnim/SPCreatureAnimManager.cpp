@@ -910,18 +910,20 @@ namespace Text {
 void __cdecl StrncpyUTF8ToUTF16(char* pDest, int destSize, const wchar_t* pSrc, int srcLen);   // 0x0093cf10
 }
 }
-static void saCopyText16(saText16* pDest, const saText16* pSrc)
+extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern const char g_eastlName_13f2150[];   // 0x013f2150 "EASTL"
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy)
+static __forceinline void saCopyText16(saText16* pDest, const saText16* pSrc)
 {
-    uint32_t count = (uint32_t)(pSrc->mpEnd - pSrc->mpBegin);
-    if (count != 0 && pSrc->mpBegin)
+    const uint16_t* pChars = pSrc->mpBegin;
+    uint32_t count = (uint32_t)(pSrc->mpEnd - pChars);
+    uint32_t capacity = count + 1;
+    if (capacity > 1)
     {
-        uint16_t* pNew = (uint16_t*)operator_new((count + 1) * 2, "EASTL", 0, 0, 0, 0xd1);
-        for (uint32_t i = 0; i < count; ++i)
-            pNew[i] = pSrc->mpBegin[i];
-        pNew[count] = 0;
+        uint16_t* pNew = (uint16_t*)operator_new(capacity * 2, g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
         pDest->mpBegin = pNew;
-        pDest->mpEnd = pNew + count;
-        pDest->mpCapacityEnd = pNew + count + 1;
+        pDest->mpEnd = pNew;
+        pDest->mpCapacityEnd = pNew + capacity;
     }
     else
     {
@@ -929,30 +931,37 @@ static void saCopyText16(saText16* pDest, const saText16* pSrc)
         pDest->mpEnd = g_saEmptyText16;
         pDest->mpCapacityEnd = g_saEmptyText16 + 1;
     }
+    uint16_t* pText = pDest->mpBegin;
+    FUN_011e0744(pText, pChars, count * 2);
+    pText += count;
+    pDest->mpEnd = pText;
+    *pText = 0;
 }
-static void saCopyClip(saClip* pDest, const saClip* pSrc)
+static __forceinline void saCopyClip(saClip* pDest, const saClip* pSrc)
 {
     uint32_t count = (uint32_t)(pSrc->mpEnd - pSrc->mpBegin);
-    if (count != 0 && pSrc->mpBegin)
+    saTrackKey* pNew = 0;
+    if (count != 0)
+        pNew = (saTrackKey*)operator_new(count * sizeof(saTrackKey), g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
+    pDest->mpBegin = pNew;
+    pDest->mpEnd = pNew;
+    pDest->mpCapacityEnd = pNew + count;
+    saTrackKey* pOut = pNew;
+    const saTrackKey* pEnd = pSrc->mpEnd;
+    for (const saTrackKey* pIn = pSrc->mpBegin; pIn != pEnd; ++pIn, ++pOut)
     {
-        saTrackKey* pNew = (saTrackKey*)operator_new(count * sizeof(saTrackKey), "EASTL", 0, 0, 0, 0xd1);
-        for (uint32_t i = 0; i < count; ++i)
+        if (pOut)
         {
-            pNew[i].mTime = pSrc->mpBegin[i].mTime;
-            pNew[i].mValue = pSrc->mpBegin[i].mValue;
-            pNew[i].mFlags = pSrc->mpBegin[i].mFlags;
-            saCopyText16(&pNew[i].mName, &pSrc->mpBegin[i].mName);
+            pOut->mTime = pIn->mTime;
+            pOut->mValue = pIn->mValue;
+            pOut->mFlags = pIn->mFlags;
+            pOut->mName.mpBegin = 0;
+            pOut->mName.mpEnd = 0;
+            pOut->mName.mpCapacityEnd = 0;
+            saCopyText16(&pOut->mName, &pIn->mName);
         }
-        pDest->mpBegin = pNew;
-        pDest->mpEnd = pNew + count;
-        pDest->mpCapacityEnd = pNew + count;
     }
-    else
-    {
-        pDest->mpBegin = 0;
-        pDest->mpEnd = 0;
-        pDest->mpCapacityEnd = 0;
-    }
+    pDest->mpEnd = pOut;
     pDest->mWeight = pSrc->mWeight;   // retail copies only the keys and the weight (+0x14)
 }
 struct saKeyVector;
