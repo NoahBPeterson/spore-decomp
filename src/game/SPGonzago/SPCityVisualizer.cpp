@@ -1193,11 +1193,6 @@ template <class R, class A, class B> static inline R VC2(void* o, int slot, A a,
     typedef R(__thiscall * Fn)(void*, A, B);
     return ((Fn)(*(void***)o)[slot])(o, a, b);
 }
-struct Timer {
-    bool IsRunning();              // 0xfeba90
-    u64 GetElapsedTime();          // 0xbc3190
-    void Restart();                // 0xbc3130
-};
 struct StimSet_s00d5_fb60 {                   // the Stimuli at creature+0xb4c -> +8 (0xbc9980 has no name yet)
     int FUN_00bc9980(float dt);                               // 0xbc9980
 };
@@ -4252,10 +4247,6 @@ template <class R, class A> static inline R VC1_s00d5_b0c0(void* o, int slot, A 
     typedef R(__thiscall * Fn)(void*, A);
     return ((Fn)(*(void***)o)[slot])(o, a);
 }
-struct Timer_s00d5_b0c0 {
-    u64  GetElapsedTime();          // 0x00bc3190
-    void Restart();                 // 0x00bc3130
-};
 extern const float g_14853e0;                   // 0x014853e0  decal scale
 struct AudioSystem {
 virtual void v00();
@@ -6989,15 +6980,15 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         if (delta > 2.0f) {
             F<int>(this, 0xb20) = 5;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         } else if (delta < -2.0f) {
             F<int>(this, 0xb20) = 6;
             F<u32>(this, 0xb48) = 3000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         } else if (F<int>(this, 0x38c) != 0) {
             F<int>(this, 0xb20) = 7;
             F<u32>(this, 0xb48) = 2000;
-            ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+            ((cSPTimer*)((char*)this + 0xb28))->Restart();
         }
         if (CITY->FUN_00c004c0(0)) noise = 4;
     }
@@ -7059,7 +7050,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         bool indoors = (mode == 1 || mode == 2);
         F<int>(this, 0xb20) = F<int>(CITY, 0x29c) + 8;
         F<u32>(this, 0xb48) = 10000;
-        ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->Restart();
+        ((cSPTimer*)((char*)this + 0xb28))->Restart();
         AudioSystem* at = GetSystemAT();
         u32 nh = at ? at->Create() : 0;
         F<u32>(this, 0xb50) = nh;
@@ -7072,7 +7063,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         }
     }
 
-    u64 elapsed = ((Timer_s00d5_b0c0*)((char*)this + 0xb28))->GetElapsedTime();
+    u64 elapsed = ((cSPTimer*)((char*)this + 0xb28))->GetElapsedTime();
     if (elapsed < (u64)F<u32>(this, 0xb48) && F<int>(this, 0xb20) != 0)
         noise = F<int>(this, 0xb20);
     else
@@ -8289,7 +8280,7 @@ void Viz::Update(u64 t)
         char* vecs = (char*)this + 0xa7c;
         for (int k = 0; k < 4; k++, gate += 0x198, vecs += 0x14) {
             if (F<int>(gate, -8) < F<int>(gate, -4)) {
-                Timer* tm = (Timer*)(gate + 4);
+                cSPTimer* tm = (cSPTimer*)(gate + 4);
                 if (tm->IsRunning()) {
                     u64 el = tm->GetElapsedTime();
                     if (el <= (u64)F<u32>(gate, 0)) continue;
@@ -8567,7 +8558,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     City_s00d6_0ce0* c = F<City_s00d6_0ce0*>(this, 0xaf0);
     u32 want = c->GetCreatureCount();
     F<float>(this, 0xb58) = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd7d00();
-    ((Timer*)((char*)this + 0xb28))->Restart();
+    ((cSPTimer*)((char*)this + 0xb28))->Restart();
     F<u32>(this, 0xb20) = 0;
     ((CountVec*)((char*)this + 0x364))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->GetMembers());
     ((CountVec*)((char*)this + 0x378))->FUN_01011cc0(F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd8130());
@@ -8575,7 +8566,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     F<u32>(this, 0xa28) = 0;
     F<u32>(this, 0xa30) = 0;
     F<u32>(this, 0xc38) = 1;
-    ((Timer*)((char*)this + 0xc40))->Restart();
+    ((cSPTimer*)((char*)this + 0xc40))->Restart();
     F<char>(this, 0xa40) = 0;
     FUN_00d5c8c0();
     F<u32>(this, 0x158) = g_PosX_s00d6_0ce0;
@@ -8610,7 +8601,7 @@ void Viz_s00d6_0ce0::SetCity(City_s00d6_0ce0* city)
     UpdateSlotCircles();
     SetupVignetteSpots(0);
     UpdateArtifacts();
-    ((Timer*)((char*)this + 0xc68))->Restart();
+    ((cSPTimer*)((char*)this + 0xc68))->Restart();
     FUN_00d5c720();
 
     {
