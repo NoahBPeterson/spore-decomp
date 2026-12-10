@@ -137,6 +137,8 @@ extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 // ---- items of slice s00e18d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char vtbl_1480160[], vtbl_1480110[], vtbl_148010c[], vtbl_1480104[],
             vtbl_14800f4[], vtbl_1480080[], vtbl_14426a0[];
+extern "C" void __fastcall FUN_0083c800(void* self, int);   // 0x83c800 cCommandBase ctor
+extern "C" char g_13f6b3c[];   // allocator name string
 extern char vtbl_13ec458[], vtbl_13eb394[], vtbl_13eb938[];
 void* operator new(unsigned size, const char* name, int flags, int line, const char* file, int line2); // EA 0xf473a0
 inline void* operator new(unsigned, void* p) { return p; }
@@ -1258,23 +1260,24 @@ cPanel::cPanel()
     *(void**)this = vtbl_14426a0;
     SP::cGonzagoSubsystem_s00e1_8d40* g = (SP::cGonzagoSubsystem_s00e1_8d40*)((char*)this + 4);
     new (g) SP::cGonzagoSubsystem_s00e1_8d40();
-    *(void**)((char*)this + 0x20) = vtbl_1480104;
-    *(void**)((char*)this + 0x24) = vtbl_14800f4;
+    *(void* volatile*)((char*)this + 0x20) = vtbl_13eb394;
+    *(void* volatile*)((char*)this + 0x24) = vtbl_13ec458;
+    *(int*)((char*)this + 0x28) = 0;
     *(void**)this = vtbl_1480160;
     *(void**)((char*)this + 4) = vtbl_1480110;
     *(void**)((char*)this + 8) = vtbl_148010c;
     *(void**)((char*)this + 0x20) = vtbl_1480104;
     *(void**)((char*)this + 0x24) = vtbl_14800f4;
     mMode = -1;
+    mLayout = 0;
     mHolder = 0;
     mScrollRoot = 0;
-    mTree.m00 = 0;
     mTree.mAnchor = (char*)this + 0x40;
     mTree.mRoot = (char*)this + 0x40;
     mTree.mSize = 0;
+    *(int*)((char*)this + 0x4c) = 0;      // retail clears the flag's whole dword (the sentinel's fourth word), then the byte
     mTree.mFlag = 0;
     mTree.mSize2 = 0;
-    *(void**)((char*)this + 0x54) = 0;
     mBlurEffect = 0;
     mWinMgr = 0;
     mMsgServer = 0;
@@ -1351,81 +1354,80 @@ void cPanel::FUN_00e19830(int a, int b)
 // @ 0x00e19850
 bool cPanel::FUN_00e19850(int mode)
 {
+    bool ok = true;
     FUN_00e19780();
     mMode = mode;
-    int id;
     switch (mode) {
     case (int)0x1654c00:
         FUN_00e188b0(0x375e8335);
         {
-            void* o = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
         }
-        id = -0xf;
+        FUN_00e18cb0(-0xf);
         break;
     case (int)0x1654c01:
         FUN_00e188b0(0x2a843c80);
         {
-            void* o = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o2 = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o2 = o2 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o2);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     case (int)0x1654c02:
         FUN_00e188b0(0x71b4193f);
         {
-            void* o = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o2 = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o2 = o2 ? FUN_00e1f390() : 0;
             FUN_00e19590(0x6722bd6, o2);
-            void* o3 = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o3 = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o3 = o3 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o3);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     case (int)0x1654c04:
         FUN_00e188b0(0x5f7781f5);
         {
-            void* o = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     case (int)0x1654c05:
         FUN_00e188b0(0xd9b09d9d);
         {
-            void* o = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o);
-            void* o2 = operator new(0xd8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o2 = operator new(0xd8, g_13f6b3c, 0, 0, 0, 0);
             o2 = o2 ? FUN_01064a30() : 0;
             FUN_00e19590(-0xd, o2);
-            void* o3 = operator new(0x150, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o3 = operator new(0x150, g_13f6b3c, 0, 0, 0, 0);
             o3 = o3 ? FUN_0107ae70() : 0;
             FUN_00e19590(-0xb, o3);
-            void* o4 = operator new(0x1b0, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o4 = operator new(0x1b0, g_13f6b3c, 0, 0, 0, 0);
             o4 = o4 ? FUN_01063360() : 0;
             FUN_00e19590(-0xc, o4);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     default:
         return false;
     }
-    FUN_00e18cb0(id);
     if (SP_CheatManager()) {
-        void* cmd = operator new(0x10, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        void* cmd = operator new(0x10, g_13f6b3c, 0, 0, 0, 0);
         if (cmd) {
-            (*(void(__thiscall**)(void*))0x0083c800)(cmd);
+            FUN_0083c800(cmd, 0);
             *(void**)cmd = vtbl_1480080;
         }
     }
@@ -1440,7 +1442,7 @@ bool cPanel::FUN_00e19850(int mode)
         }
     }
     ((cWinMgr*)mWinMgr)->FUN_00e2f370();
-    return true;
+    return ok;
 }
 
 // @ 0x00e19c40

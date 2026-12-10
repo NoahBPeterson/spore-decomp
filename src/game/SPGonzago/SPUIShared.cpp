@@ -11,6 +11,7 @@
 #include "SP/cSPAssetData.h"
 #include "SP/cSPUIAssetView.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern char   g_szStripLayout[];        // 0x01481838 "UI/cSPUIRelationshipStripLayout"
@@ -311,49 +312,57 @@ public:
     void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
 
     uint8_t mPad14[0x0c];               // 0x14
-    void* mpMessageTarget;              // 0x20
+    float mfTuning20;                   // 0x20
     uint8_t mPad24[0x08];               // 0x24
     cSPUIAssetDiscoveryCard** mpCardsBegin;   // 0x2c
     cSPUIAssetDiscoveryCard** mpCardsCur;     // 0x30
     cSPUIAssetDiscoveryCard** mpCardsEnd;     // 0x34
     cSPUIAssetDiscoveryCard** mpCardsCap;     // 0x38
     cSPUIAssetDiscoveryCard* mpCurrentCard;   // 0x3c
+    uint8_t mPad40[0x20];               // 0x40
     cSPUIAssetDiscoveryCard* mpSelectedCard;  // 0x50
     int mnPaused;                       // 0x54
     int mnAnimationState;               // 0x58
     cSPUIAnimator_s00e2_f6e0* mpAnimator;          // 0x5c
     uint64_t mnElapsed;                 // 0x60
-    int mnSlideInStart;                 // 0x68
-    int mnSlideOutStart;                // 0x6c
-    int mnRotateStart;                  // 0x70
-    int mnZoomStart;                    // 0x74
-    int mnStopLow;                      // 0x78
-    int mnStopHigh;                     // 0x7c
-    int mnScaleLow;                     // 0x80
-    int mnScaleHigh;                    // 0x84
-    int mnRotateLow;                    // 0x88
-    int mnRotateHigh;                   // 0x8c
-    int mnZoomLow;                      // 0x90
-    int mnZoomHigh;                     // 0x94
-    int mnFinalLow;                     // 0x98
-    int mnFinalHigh;                    // 0x9c
+    float mfSlideIn;                    // 0x68
+    float mfSlideOut;                   // 0x6c
+    float mfRotate;                     // 0x70
+    float mfZoom;                       // 0x74
+    int64_t mmsSlideIn;                 // 0x78
+    int64_t mmsSlideOut;                // 0x80
+    int64_t mmsRotate;                  // 0x88
+    int64_t mmsStop;                    // 0x90
+    int64_t mmsZoom;                    // 0x98
     float mFinalScale;                  // 0xa0
-    float mTimeStart;                   // 0xa4
-    float mTimeScaleBack;               // 0xa8
-    float mTimeRotate;                  // 0xac
-    float mTimeStop;                    // 0xb0
-    float mTime;                        // 0xb4
+    float mPadA4[5];                    // 0xa4
     int mCount;                         // 0xb8
-    int64_t mTimeStopMS;                // 0xbc
-    int64_t mTimeStartMS;               // 0xc4
-    int64_t mTimeScaleBackMS;           // 0xcc
-    int64_t mTimeRotateMS;              // 0xd4
-    int64_t mTimeMS;                    // 0xdc
 };
-void* PropertyManager();
-bool QueryTuningFloat(void* pDefinition, uint32_t nKey, float* pOut);
-bool QueryTuningInt(void* pDefinition, uint32_t nKey, int* pOut);
-bool QueryDefinition(void* pPropertyManager, uint32_t nKey, void** ppOut);
+struct Property {
+    uint8_t mPad[0x12];
+    uint16_t mType;                     // 0xd = float
+    float* GetFloat();                  // 0x0041ea70
+};
+struct IPropList {
+    virtual void v0();
+    virtual void Release();
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(); virtual void v8();
+    virtual bool GetProperty(uint32_t nKey, Property** ppOut);      // slot 9, +0x24
+};
+struct IPropMgr {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11();
+    virtual bool GetPropertyList(uint32_t nKey, IPropList** ppOut); // slot 12, +0x30
+};
+IPropMgr* PropertyManager();            // 0x0067de30
+static inline void TuningFloat(IPropList* pList, uint32_t nKey, float* pOut, Property*& pProp)
+{
+    if (pList->GetProperty(nKey, &pProp) && pProp->mType == 0xd) {
+        *pOut = *pProp->GetFloat();
+    }
+}
 void* CenterWindowInRect(void* pLayout, void* pArea);
 void GetMainWindowArea(Rect* pOut);
 void* CreateAssetData(int nKind);
@@ -852,35 +861,32 @@ void cSPUIAssetDiscoveryCard::Init()
 // @ 0x00e2f980
 void cSPUIAssetDiscoveryManager::ReloadTuning()
 {
-    void* pPropertyManager = PropertyManager();
-    void* pDefinition = nullptr;
-
-    if (QueryDefinition(pPropertyManager, 0x5c770db7u, &pDefinition)) {
-        uint32_t nFlags = 0;
-        int nValue = 0;
-
-        if (QueryTuningFloat(pDefinition, 0x2b12f9ecu, &mTimeStart))
-            nFlags = 1;
-        if (QueryTuningFloat(pDefinition, 0xa6f83fb3u, &mTimeScaleBack))
-            nFlags = 1;
-        if (QueryTuningFloat(pDefinition, 0x907d189du, &mTimeRotate))
-            nFlags = 1;
-        if (QueryTuningInt(pDefinition, 0xfd338528u, &nValue))
-            mCount = nValue;
-        if (QueryTuningFloat(pDefinition, 0x56e50a98u, &mTime))
-            nFlags = 1;
-        if (QueryTuningInt(pDefinition, 0x74cff359u, &nValue))
-            mCount = nValue;
-        if (QueryTuningInt(pDefinition, 0x7a927f57u, &nValue))
-            mCount = nValue;
-
-        mTimeStopMS = (int64_t)(mTimeStart * 1000.0f + 0.5f);
-        mTimeStartMS = (int64_t)(mTimeScaleBack * 1000.0f + 0.5f);
-        mTimeScaleBackMS = (int64_t)(mTimeRotate * 1000.0f + 0.5f);
-        mTimeRotateMS = (int64_t)((float)nValue * 1000.0f + 0.5f);
-        mTimeMS = (int64_t)(mTime * 1000.0f + 0.5f);
-        (void)nFlags;
+    IPropList* pList = nullptr;
+    IPropMgr* pMgr = PropertyManager();
+    if (pList != nullptr) {
+        IPropList* pOld = pList;
+        pList = nullptr;
+        pOld->Release();
     }
+    float fStop;                                 // local: the fourth tuning value has no member
+    Property* pProp;
+    if (pMgr->GetPropertyList(0x5c770db7u, &pList)) {
+        if (pList != nullptr) TuningFloat(pList, 0x2b12f9ecu, &mfSlideIn, pProp);
+        if (pList != nullptr) TuningFloat(pList, 0xa6f83fb3u, &mfSlideOut, pProp);
+        if (pList != nullptr) TuningFloat(pList, 0x907d189du, &mfRotate, pProp);
+        if (pList != nullptr) TuningFloat(pList, 0xfd338528u, &fStop, pProp);
+        if (pList != nullptr) TuningFloat(pList, 0x56e50a98u, &mfZoom, pProp);
+        if (pList != nullptr) TuningFloat(pList, 0x74cff359u, &mFinalScale, pProp);
+        if (pList != nullptr) TuningFloat(pList, 0x7a927f57u, &mfTuning20, pProp);
+        mmsSlideIn  = X87RoundToInt64(mfSlideIn * 1000.0f);
+        mmsSlideOut = X87RoundToInt64(mfSlideOut * 1000.0f);
+        mmsRotate   = X87RoundToInt64(mfRotate * 1000.0f);
+        fStop *= 1000.0f;
+        mmsStop     = X87RoundToInt64(fStop);
+        mmsZoom     = X87RoundToInt64(mfZoom * 1000.0f);
+    }
+    if (pList != nullptr)
+        pList->Release();
 }
 
 // 0x00e2fc40: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fc40/s00e2fc40.cpp
