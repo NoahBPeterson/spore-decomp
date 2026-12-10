@@ -357,7 +357,6 @@ bool Stream::OpenByIdA(int type, int* pResult)
     } else {
         void* found = 0;
         int best;
-        bool assign = true;
         if ((type == 0x33 || type == 0x34)) {
             u8 tmp[8];
             if (FUN_0087cc80(file, (char*)tmp, 8))
@@ -369,18 +368,17 @@ bool Stream::OpenByIdA(int type, int* pResult)
                 int r = ((int(__stdcall*)(void*))e[3])(file);
                 if (r > best) { best = r; found = e; }
             }
-            if (!found) assign = false;
         }
-        if (assign)
+        if (found)
             fmt = found;
     }
-    if (fmt) {
-        int r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f10)(&handle, file, 0, 1);
-        *pResult = r;
-        open = (handle != 0);
-        return open;
-    }
-    return false;
+    if (!fmt)
+        return false;
+    int r = ((int(__stdcall*)(int*, void*, int, int))((FmtTable*)fmt)->f10)(&handle, file, 0, 1);
+    *pResult = r;
+    bool opened = (handle != 0);
+    open = opened;
+    return opened;
 }
 
 // @ 0x0087d1c0

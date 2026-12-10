@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-#include "SP/NoOp.h"
+extern "C" void FUN_00c2e4e0(void);   // 0x00c2e4e0 shared empty function (png error/warning callback)
 
 #include "game/types.h"
 
@@ -292,10 +292,10 @@ int __stdcall PNG_check_sig(void* h)
 // @ 0x0084dfa0
 int __stdcall PNG_ropen(int** out, int io, int a3, int a4)
 {
-    PngHandle* h = (PngHandle*)galloc(sizeof(PngHandle));
     PngPair* pair;
-
+    PngHandle* h;
     int result = 0;
+    h = (PngHandle*)galloc(sizeof(PngHandle));
 
     if (h == 0)
         return result;
@@ -309,7 +309,7 @@ int __stdcall PNG_ropen(int** out, int io, int a3, int a4)
     h->pair = pair;
     if (pair == 0)
         return result;
-    pair->png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)NoOp, 0,
+    pair->png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)FUN_00c2e4e0, 0,
                                          PNGREAD_malloc, PNGREAD_free);
     if (pair->png == 0)
         return result;
@@ -496,7 +496,7 @@ int __stdcall PNG_read_rgba(PngHandle* ph, GimexInfo* gimex, unsigned char* pixe
     png_info_def* info;
     int r = 0;
 
-    png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)NoOp, 0,
+    png = png_create_read_struct_2("1.2.25", 0, 0, (png_error_ptr)FUN_00c2e4e0, 0,
                                    PNGREAD_malloc, PNGREAD_free);
     if (png != 0) {
         info = (png_info_def*)png_create_info_struct(png);
