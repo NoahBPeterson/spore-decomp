@@ -7,6 +7,8 @@ extern "C" char g_13ef094[];
 extern "C" char g_1494cd4[];
 extern "C" char g_1494d04[];
 extern "C" char g_1494d08[];
+extern "C" const float g_1440738;   // 0x01440738 (-1000.0f)
+extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -776,17 +778,19 @@ float __fastcall FUN_00ff35f0(ImageModifier* ecx_this, void* edx, const float* p
 // @ 0x00ff3810
 ImageModifier* __fastcall FUN_00ff3810(ImageModifier* ecx_this, void* edx, cCubeImage* pImage, float fA, float fB)
 {
-    ecx_this->mpVtbl1 = (void*)0x13ef094;
+    ecx_this->mpVtbl1 = (void*)g_13ef094;
     ecx_this->mField08 = 0;
-    ecx_this->mMinX = -1000.0f;
-    ecx_this->mMinY = -1000.0f;
-    ecx_this->mMinZ = -1000.0f;
-    ecx_this->mMaxX = 1000.0f;
-    ecx_this->mMaxY = 1000.0f;
-    ecx_this->mMaxZ = 1000.0f;
+    float lo = g_1440738;
+    ecx_this->mMinX = lo;
+    ecx_this->mMinY = lo;
+    ecx_this->mMinZ = lo;
+    float hi = g_13ec5b4;
+    ecx_this->mMaxX = hi;
+    ecx_this->mMaxY = hi;
+    ecx_this->mMaxZ = hi;
     ecx_this->mField24 = 0;
-    ecx_this->mpVtbl0 = (void*)0x1494d08;
-    ecx_this->mpVtbl1 = (void*)0x1494d04;
+    ecx_this->mpVtbl0 = (void*)g_1494d08;
+    ecx_this->mpVtbl1 = (void*)g_1494d04;
     ecx_this->mpImage = pImage;
     if (pImage != 0) {
         ++pImage->mRefCount;

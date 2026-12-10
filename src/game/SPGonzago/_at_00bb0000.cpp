@@ -173,6 +173,9 @@ extern "C" void FUN_00401090(void* a, ...);
 extern "C" int  FUN_004df550(void* p);
 extern "C" float g_kOne;          // 0x01485720
 extern "C" float g_kTwoThirds2;   // 0x01470f1c
+extern "C" char g_1466670[];      // 0x01466670
+extern "C" char g_146666c[];      // 0x0146666c
+extern "C" char g_154df28[];  // 0x0154df28
 #pragma pack(push, 4)
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -1464,13 +1467,13 @@ void* SimSaveGame::FUN_00bbf1f0()
     ((ViewGonzago*)p)->ctor();
     float kOne = g_kOne;
     float kTwo = g_kTwoThirds2;
-    *(void**)p = (void*)0x01466670;
-    *(void**)(p + 4) = (void*)0x0146666c;
+    *(void**)p = (void*)g_1466670;
+    *(void**)(p + 4) = (void*)g_146666c;
     *(float*)(p + 0x2c) = kOne;
     *(float*)(p + 0x30) = kTwo;
     *(int*)(p + 0x28) = 0;
     *(int*)(p + 0x34) = 0;
-    *(void**)(p + 0x20) = (void*)0x0154df28;
+    *(void**)(p + 0x20) = (void*)g_154df28;
     *(int*)(p + 0x24) = 1;
     *(uint8_t*)(p + 0x3c) = 1;
     *(uint8_t*)(p + 0x44) = 0;
