@@ -592,7 +592,7 @@ char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3
         result = pArg2->Run(pArg0, jsec, 0, key.type);
         if (result == 0)
             job->m44 = 0;
-        else if (job != 0)
+        else
             job->Complete();
         job->Release();
     }
@@ -643,7 +643,7 @@ bool JobBaseB::Complete()
         job1->mpCallback = (void*)&FUN_006b4720;
         job1->mpCallbackData = self;
         job1->SetResult(self);
-        job1->GetStatus();
+        job2->GetStatus();
         if (job2)
             job2->Release();
     } else {

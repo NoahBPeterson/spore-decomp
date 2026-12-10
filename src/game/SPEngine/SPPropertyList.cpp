@@ -57,7 +57,8 @@ void RemoveHandler(void* server, void* handler, void* msgId, void* arg3, void* a
 }  // namespace Messaging
 }  // namespace EA
 
-bool WriteVariant(EA::IO::IStream* stream, EA::Variant* value, int flags);    // 0x00694440
+extern "C" bool __cdecl FUN_00693390(EA::IO::IStream* stream, const EA::Variant* value, int flags);  // 0x00693390 SP::cVariant::Write
+extern "C" bool __cdecl FUN_00694440(EA::IO::IStream* stream, EA::Variant* value, int endian);        // 0x00694440 EA::Variant::Read
 EA::Variant& __fastcall VariantAssignCopy(EA::Variant* self, int reserved,
                                           const EA::Variant& o);              // 0x00542b80
 void __fastcall VariantCopyAssign(EA::Variant* dst, int unused,
@@ -1002,15 +1003,14 @@ void SP::cPropertyList::DeepAdd(SP::cPropertyList* src)
 // @ 0x006a1540
 bool SP::cPropertyList::Write(EA::IO::IStream* stream) const
 {
-  int nCount = (int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
-  bool bResult = EA::IO::WriteUint32(stream, &nCount, 1, 0);
+  unsigned int tmp = (unsigned int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
+  bool bResult = EA::IO::WriteUint32(stream, &tmp, 1, 0);
   int nLoop = (int)(mPropertyMap.mpEnd - mPropertyMap.mpBegin);
   for (int i = 0; i < nLoop; ++i) {
     if (bResult) {
-      unsigned int key = mPropertyMap.mpBegin[i].first;
-      bResult = EA::IO::WriteUint32(stream, &key, 1, 0);
-      if (bResult)
-        bResult = WriteVariant(stream, &mPropertyMap.mpBegin[i].second, 0) ? true : false;
+      tmp = mPropertyMap.mpBegin[i].first;
+      bResult = EA::IO::WriteUint32(stream, &tmp, 1, 0) &&
+                FUN_00693390(stream, &mPropertyMap.mpBegin[i].second, 0);
     }
   }
   return bResult;
@@ -1550,7 +1550,7 @@ bool SP::cPropertyList::Read(EA::IO::IStream* stream)
   for (PropPair* it = mPropertyMap.mpBegin; it != mPropertyMap.mpEnd; ++it) {
     if (!bResult) break;
     bResult = EA::IO::ReadInt32(stream, &it->first, 1, 0);
-    if (bResult) bResult = WriteVariant(stream, &it->second, 0) != 0;
+    if (bResult) bResult = FUN_00694440(stream, &it->second, 0) != 0;
   }
   return bResult;
 }

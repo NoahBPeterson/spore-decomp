@@ -368,6 +368,7 @@ struct CamInfo {
 extern "C" char g_1695244[];
 extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
 extern "C" void __cdecl sub_c8a890(void* self);
+extern "C" void __cdecl FUN_00c8a890(void* self);          // eastl vector<tEffectInfo>::erase(first, last)
 extern "C" float __cdecl EffectTime(void* self);            // 0x00c88d90
 extern "C" void* __cdecl EffectsManager();                  // 0x0067ddd0
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
@@ -683,8 +684,10 @@ void Simulator::cSpatialObject::UpdateEffects()
 // @ 0x00c8ad30
 void Simulator::cSpatialObject::DestroyEffect(int id, int transition)
 {
-    tEffectInfo* end = mEffects.pEnd;
-    for (tEffectInfo* it = mEffects.pBegin; it != end; it = (tEffectInfo*)((char*)it + 0x3c)) {
+    SpatialEffectVector* vec = &mEffects;
+    tEffectInfo* end = vec->pEnd;
+    tEffectInfo* it = vec->pBegin;
+    for (; it != end; it = (tEffectInfo*)((char*)it + 0x3c)) {
         if (it->mId != id) continue;
         SpatialEffect* pe = it->mpEffect;
         if (pe) {
@@ -832,9 +835,13 @@ void Simulator::cSpatialObject::CreateEffect1(void* a)
 void Simulator::cSpatialObject::DestroyAllEffects(int param)
 {
     int force = param;
-    for (tEffectInfo* it = mEffects.pBegin; it != mEffects.pEnd; it = (tEffectInfo*)((char*)it + 0x3c)) {
-        if (!it->mpEffect) continue;
-        char c = ((char(__thiscall*)(void*))(*(void***)it->mpEffect)[0x10 / 4])(it->mpEffect);
+    SpatialEffectVector* vec = &mEffects;
+    tEffectInfo* end = vec->pEnd;
+    tEffectInfo* it = vec->pBegin;
+    for (; it != end; it = (tEffectInfo*)((char*)it + 0x3c)) {
+        SpatialEffect* e = it->mpEffect;
+        if (!e) continue;
+        char c = ((char(__thiscall*)(void*))(*(void***)e)[0x10 / 4])(e);
         if (!c && !it->mFlag8) continue;
         unsigned long long id = ((unsigned long long(__thiscall*)(void*))(*(void***)it->mpEffect)[0x60 / 4])(it->mpEffect);
         if (id == 0x2abf6155ULL) {
@@ -845,7 +852,7 @@ void Simulator::cSpatialObject::DestroyAllEffects(int param)
         }
         ((void(__thiscall*)(void*, int))(*(void***)it->mpEffect)[0xc / 4])(it->mpEffect, force);
     }
-    ((void(__thiscall*)(void*, tEffectInfo*, tEffectInfo*))sub_c8a890)(&mEffects.pBegin, mEffects.pBegin, mEffects.pEnd);
+    ((void(__thiscall*)(void*, tEffectInfo*, tEffectInfo*))FUN_00c8a890)(vec, vec->pBegin, vec->pEnd);
 }
 
 // @ 0x00c8b130
