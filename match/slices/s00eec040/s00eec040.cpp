@@ -39,16 +39,12 @@ struct Lookup_s00ee_c040 {
 // @ 0x00eec040
 bool __thiscall Lookup_s00ee_c040::Resolve(Cache_s00ee_c040* cache)
 {
-    if (cache->Find(mpKey, (Record_s00ee_c040**)&cache)) {
-        Record_s00ee_c040* rec = (Record_s00ee_c040*)cache;
+    Record_s00ee_c040*& rec = *(Record_s00ee_c040**)&cache;
+    if (cache->Find(mpKey, &rec)) {
         if (rec->mType != 9 || !(rec->mFlags & 0x10))
             return false;
         mValue = (rec->mFlags & 0x30) ? rec->mValue : 1;
-        if (rec->mFlags & 0x30) {
-            mOwner = rec->mOwner;
-            return false;
-        }
-        mOwner = rec->mType ? (int)rec : 0;
+        mOwner = (rec->mFlags & 0x30) ? rec->mOwner : (rec->mType ? (int)rec : 0);
     }
     return false;
 }
