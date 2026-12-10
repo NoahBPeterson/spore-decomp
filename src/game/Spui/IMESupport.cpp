@@ -182,9 +182,12 @@ struct IMECompositionS {
     uint32_t      mWords8[0x80];    // +0x008..+0x207
     void*         mpWinBase208;     // +0x208
     IMECompWindow mAt20c;           // +0x20c
-    uint32_t      mWords210[0x112]; // +0x210..+0x657
+    uint32_t      mWords210[0xfc];  // +0x210..+0x5ff
+    uint8_t       mb600;            // +0x600
+    uint8_t       mPad601[3];
+    uint32_t      mWords604[0x15];  // +0x604..+0x657
     void*         mpVtbl658;        // +0x658
-    uint32_t      mUnused65c;       // +0x65c
+    void*         mpMessageServer;  // +0x65c
     uint8_t       mb660;            // +0x660
     uint32_t      m664;             // +0x664
     uint32_t      mWords668[8];     // +0x668..+0x687
@@ -203,6 +206,7 @@ struct IMECompositionS {
     uint32_t      mTail[0x11];      // +0x6bc..+0x6ff
 
     IMECompositionS* Construct();
+    bool Init(int unused);            // @ 0x7F33D0
     void Dtor();
     void SetFlag(int x);              // @ 0x7F4630
     void Helper(int param);           // @ 0x7F3BE0
@@ -329,12 +333,75 @@ void IMEProxyS::ShutdownCandidateListImpl()
     }
 }
 
-// @ 0x007f33d0
-void IMECompositionInit(void* self, int a, int b)
+extern "C" void* __cdecl GetStyleManager(bool create);                              // 0x00885bd0
+struct StyleManager { void* GetStyle(uint32_t id, void* defaultStyle); };            // 0x00894670
+struct WinTextEditInit { bool Init(); };                                            // 0x0098cc70
+void* __cdecl IME_MessageServer();                                                  // 0x0067dcc0
+template <int AddRefSlot, int ReleaseSlot>
+static void AssignRef(void** slot, void* value)
 {
-    (void)self;
-    (void)a;
-    (void)b;
+    void* old = *slot;
+    if (value != old) {
+        if (value)
+            ((void(__thiscall*)(void*))VSLOT(value, AddRefSlot))(value);
+        *slot = value;
+        if (old)
+            ((void(__thiscall*)(void*))VSLOT(old, ReleaseSlot))(old);
+    }
+}
+// @ 0x007f33d0
+bool IMECompositionS::Init(int unused)
+{
+    (void)unused;
+    if (mb660)
+        return true;
+    mb660 = 1;
+    mb600 = 1;
+    ((WinTextEditInit*)this)->Init();
+    mp6b8 = ((StyleManager*)GetStyleManager(true))->GetStyle(mWords8[0x2e], 0);
+    void* win = &mpVtbl4;
+    void* mgr = ((void*(__thiscall*)(void*))VSLOT(mpVtbl4, 0x14))(win);
+    void* focus = ((void*(__thiscall*)(void*, int))VSLOT(mgr, 0x48))(mgr, 0);
+    void* iface = 0;
+    if (focus) {
+        void* q = ((void*(__thiscall*)(void*, uint32_t))VSLOT(focus, 0xc))(focus, 0xeeee8218);
+        if (q)
+            iface = (char*)q - 4;
+    }
+    AssignRef<0, 4>(&mp688, iface);
+    if (mp688) {
+        void* owner = 0;
+        if (focus) {
+            void* q = ((void*(__thiscall*)(void*, uint32_t))VSLOT(focus, 0xc))(focus, 0xcf428691);
+            if (q)
+                owner = (char*)q - 0x20c;
+        }
+        AssignRef<0, 4>(&mp68c, owner);
+        if (!mp68c) {
+            mb660 = 0;
+            if (mp688) {
+                void* old = mp688;
+                mp688 = 0;
+                ((void(__thiscall*)(void*))VSLOT(old, 4))(old);
+            }
+            return false;
+        }
+        void* other = (char*)mp68c + 0x20c;
+        bool flag = ((char(__thiscall*)(void*, int))VSLOT(other, 0x48))(other, 0x80) != 0;
+        ((void(__thiscall*)(void*, int, int))VSLOT(*(void**)&mAt20c, 0x44))(&mAt20c, 0x80, flag);
+        if (flag)
+            ((void(__thiscall*)(void*, int))VSLOT(win, 0x5c))(win, 0);
+    }
+    ((void(__thiscall*)(void*))VSLOT(this, 0x90))(this);
+    ((void(__thiscall*)(void*))VSLOT(this, 0x8c))(this);
+    void* mgr2 = ((void*(__thiscall*)(void*))VSLOT(win, 0x14))(win);
+    ((void(__thiscall*)(void*, int, void*))VSLOT(mgr2, 0x4c))(mgr2, 0, win);
+    mpMessageServer = IME_MessageServer();
+    void* handler = &mpVtbl658;
+    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(mpMessageServer, 0x24))(mpMessageServer, handler, 0x2ac44c14);
+    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(mpMessageServer, 0x24))(mpMessageServer, handler, 0x2ac44c1a);
+    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(mpMessageServer, 0x24))(mpMessageServer, handler, 0x2ac44c1b);
+    return true;
 }
 
 // @ 0x007f35d0
