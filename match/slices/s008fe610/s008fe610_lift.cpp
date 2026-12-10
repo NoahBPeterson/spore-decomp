@@ -47,4 +47,3 @@ il2c_R D_008fe610::FUN_008fe610(int a8, int a12)
     }
     return il2c_R((t1016), (t1014), ((int)0));
 }
-
