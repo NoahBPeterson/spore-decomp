@@ -473,6 +473,10 @@ struct RendererImpl {
     void* LayerInfoAt(int idx);                                      // @ 0x0075e370
     void* LayerInfoAtIndex(int idx);                                 // @ 0x0075e3b0
     void  ExecuteJob(SP::RenderJobEntry* job, cRenderStats* stats);  // @ 0x0075e3f0
+    bool  InitRenderSubsystem();                                     // @ 0x0075e4f0
+    bool  InitRenderGlobals();                                       // @ 0x0075e830
+    void  DestroyRenderJobList();                                    // @ 0x0075f7e0
+    void* RenderJobListCtor();                                       // @ 0x0075f960
     bool  RemovePostRenderJob(unsigned int id);                      // @ 0x0075f8a0
     bool  RemovePreRenderJob(unsigned int id);                       // @ 0x0075f900
     bool  ClearLayer(unsigned int layerNumber);                      // @ 0x0075ff50
@@ -488,6 +492,81 @@ __forceinline cLayerInfo* FindLayerEntry(cLayerInfo* p, cLayerInfo* e, unsigned 
         ++p;
     return p;
 }
+
+// ---- externs for the render subsystem / globals / constructor bodies (retail addresses in comments)
+extern "C" void  __cdecl R13_011f0820();   // 0x011f0820
+extern "C" void  __cdecl R13_011ed9e0();   // 0x011ed9e0
+extern "C" void  __cdecl R13_011fa2a0();   // 0x011fa2a0
+extern "C" void  __cdecl R13_011f4250();   // 0x011f4250
+extern "C" void  __cdecl R13_006c12a0();   // 0x006c12a0
+extern "C" void  __cdecl R13_011fa280();   // 0x011fa280
+extern "C" void  __cdecl R13_011f3480();   // 0x011f3480
+extern "C" void  __cdecl R13_011f38c0();   // 0x011f38c0
+extern "C" void  __cdecl R13_011f4e70();   // 0x011f4e70
+extern "C" void  __cdecl R13_011f51b0();   // 0x011f51b0
+extern "C" void  __cdecl R13_011f9540();   // 0x011f9540
+extern "C" void  __cdecl R13_011fa210();   // 0x011fa210
+extern "C" void  __cdecl R13_01205800();   // 0x01205800
+extern "C" void  __cdecl R13_01200900();   // 0x01200900
+extern "C" void  __cdecl R13_012010a0();   // 0x012010a0
+extern "C" void  __cdecl R13_011fd950();   // 0x011fd950
+extern "C" void  __cdecl R13_01201010();   // 0x01201010
+extern "C" void  __cdecl R13_01200f60();   // 0x01200f60
+extern "C" void  __cdecl R13_01200a70();   // 0x01200a70
+extern "C" void  __cdecl R13_011fe710();   // 0x011fe710
+extern "C" void  __cdecl R13_007c56e0();   // 0x007c56e0
+extern "C" void  __cdecl R13_007c5720();   // 0x007c5720
+extern "C" void  __cdecl R13_007c57c0();   // 0x007c57c0
+extern "C" void  __cdecl R13_01200920();   // 0x01200920
+extern "C" void  __cdecl R13_012010c0();   // 0x012010c0
+extern "C" void  __cdecl R13_011fd970();   // 0x011fd970
+extern "C" void  __cdecl R13_01200a90();   // 0x01200a90
+extern "C" void  __cdecl R13_007c5700();   // 0x007c5700
+extern "C" void  __cdecl R13_007c5740();   // 0x007c5740
+extern "C" void  __cdecl R13_01201030();   // 0x01201030
+extern "C" void* __cdecl R13_AtomTable();                 // 0x011e3100
+extern "C" void  __cdecl R13_ArenaOpen(void* mem, unsigned size, void* atoms);   // 0x011e4130
+extern "C" void  __cdecl R13_ArenaClose();                // 0x011e43c0
+struct ArenaTypeHooks { void* mF0; void* mF4; void* mF8; void* mFc; };
+extern "C" ArenaTypeHooks* __cdecl R13_ArenaType(int id); // 0x011e22c0
+extern "C" void  __cdecl R13_01205740();   // 0x01205740
+extern "C" void  __cdecl R13_012056a0();   // 0x012056a0
+extern "C" void  __cdecl R13_012056f0();   // 0x012056f0
+extern "C" void  __cdecl R13_0075b830();   // 0x0075b830
+extern "C" void  __cdecl R13_011ff9f0(void* p);           // 0x011ff9f0
+extern "C" ArenaTypeHooks* __cdecl R13_011ffa40(int x);   // 0x011ffa40
+extern "C" char g_15d09c4[];               // 0x015d09c4
+extern "C" char g_15d09ac[];               // 0x015d09ac
+extern "C" void  __cdecl R13_005d60f0();   // 0x005d60f0
+extern "C" void  __cdecl R13_00900b10();   // 0x00900b10
+extern "C" void  __cdecl R13_00f47410();   // 0x00f47410
+extern "C" void  __cdecl R13_0075d920();   // 0x0075d920
+extern "C" void  __cdecl R13_011f8ae0(void* cb);          // 0x011f8ae0
+extern "C" int   __cdecl R13_DeviceInitialize();          // 0x011f84b0
+extern "C" void  __cdecl R13_012057a0();   // 0x012057a0
+extern "C" int   __cdecl R13_TryGetUInt(int* props, unsigned id, unsigned* out);  // 0x00410370
+extern "C" void* __cdecl R13_MessageServer();             // 0x0067dcc0
+extern "C" void  __cdecl R13_006926f0(void* p);           // 0x006926f0
+extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int);  // winmm
+extern "C" void* g_16f4ae4;                // 0x016f4ae4
+extern "C" void* g_16f4ae8;                // 0x016f4ae8
+extern "C" void* g_16f4aec;                // 0x016f4aec
+extern "C" char g_140dce8[];               // 0x0140dce8
+extern "C" char g_140dce4[];               // 0x0140dce4
+extern "C" char g_13ef094[];               // 0x013ef094
+extern "C" char g_13eb938[];               // 0x013eb938
+extern "C" float g_13eb1bc;                // 0x013eb1bc
+struct R13_StopwatchStart { void Start(); };              // 0x00435480 (Stopwatch::Start, called as a plain member)
+struct R13_JobListErase { void Erase(); };                // 0x0075f3f0
+struct R13_LayerVecView {                                 // fixed_vector header: begin, end, capacity, pad, inline buffer
+    SP::RefObj** mpBegin;
+    SP::RefObj** mpEnd;
+    void* mpCapacity;
+    void* mPad0c;
+    void* mpInline;
+    void Destroy();                                       // 0x0075eda0
+};
+struct R13_DbgNodeInit { void Init(int* props, unsigned id, float v); };   // 0x0075ee10
 
 // ---- Functions ----
 
@@ -879,10 +958,53 @@ int RenderLayerInfo(int a, int b)
 }
 
 // @ 0x0075e4f0
-int InitRenderSubsystem()
+bool RendererImpl::InitRenderSubsystem()
 {
-    return 1; // partial placeholder
+    mArenaMem = g_pAllocPool->LockedAligned(0x400, 0x10, 0, 0, 0, 0, 0, 0);
+    R13_ArenaOpen(mArenaMem, 0x400, R13_AtomTable());
+    R13_011f0820();
+    R13_011ed9e0();
+    R13_011fa2a0();
+    R13_011f4250();
+    R13_006c12a0();
+    R13_011fa280();
+    R13_011f3480();
+    R13_011f38c0();
+    R13_011f4e70();
+    R13_011f51b0();
+    R13_011f9540();
+    R13_011fa210();
+    R13_01205800();
+    R13_01205800();
+    ArenaTypeHooks* t = R13_ArenaType(0x80003);
+    t->mFc = (void*)R13_01205740;
+    R13_01200900();
+    R13_012010a0();
+    R13_011fd950();
+    R13_01201010();
+    R13_01200f60();
+    R13_01200a70();
+    R13_011fe710();
+    R13_011ff9f0(g_15d09c4);
+    R13_011ff9f0(g_15d09ac);
+    ArenaTypeHooks* u = R13_011ffa40(1);
+    u->mF4 = (void*)R13_0075b830;
+    R13_007c56e0();
+    R13_007c5720();
+    R13_007c57c0();
+    R13_01200920();
+    R13_012010c0();
+    R13_011fd970();
+    R13_01200a90();
+    R13_007c5700();
+    R13_007c5740();
+    R13_01201030();
+    ArenaTypeHooks* v = R13_ArenaType(0x80003);
+    v->mF4 = (void*)R13_012056a0;
+    v->mF8 = (void*)R13_012056f0;
+    return true;
 }
+
 
 // @ 0x0075e620
 bool RenderStageReady(int a)
@@ -903,10 +1025,38 @@ void* MakeRenderSubObject(int a)
 }
 
 // @ 0x0075e830
-bool InitRenderGlobals()
+bool RendererImpl::InitRenderGlobals()
 {
-    return true; // partial placeholder
+    if (mInitialized)
+        return false;
+
+    g_16f4ae4 = (void*)R13_005d60f0;
+    g_16f4ae8 = (void*)R13_00900b10;
+    g_16f4aec = (void*)R13_00f47410;
+
+    if (!InitRenderSubsystem())
+        return false;
+
+    R13_011f8ae0((void*)R13_0075d920);
+    if (R13_DeviceInitialize() != 0) {
+        R13_012057a0();
+        mInitialized = true;
+        R13_TryGetUInt(g_AppProperties, 0x2a82464, (unsigned*)&mRenderJobBudget);
+        mDefaultRenderJobBudget = mRenderJobBudget;
+        mMessageServer = R13_MessageServer();
+        R13_006926f0((void*)__readfsdword(0x18));
+        timeBeginPeriod(1);
+        reinterpret_cast<R13_StopwatchStart*>(&mTimer)->Start();
+        return true;
+    }
+    if (mArenaMem) {
+        R13_ArenaClose();
+        g_pAllocPool->Free(mArenaMem);
+        mArenaMem = 0;
+    }
+    return false;
 }
+
 
 // @ 0x0075e900
 int BuildRenderTree(int a)
@@ -927,10 +1077,16 @@ void* CopyRenderNode(void* dst, void* src)
 }
 
 // @ 0x0075eda0
-void FreeRenderNodeArray(void* p)
+void R13_LayerVecView::Destroy()
 {
-    (void)p; // partial placeholder
+    for (SP::RefObj** p = mpBegin; p < mpEnd; p += 5) {
+        if (*p)
+            (*p)->Release();
+    }
+    if (mpBegin && mpBegin != mpInline)
+        EASTL_deallocate(mpBegin);
 }
+
 
 // @ 0x0075ee10
 void* InitRenderNode(void* p, int a, int b)
@@ -954,16 +1110,52 @@ Elem* Elem::Copy(Elem* src)
 }
 
 // @ 0x0075eed0
-void* CopyElemRange(void* dst, void* first, void* last)
+void* CopyElemRange(void* first, void* last, void* dest)
 {
-    (void)first; (void)last; return dst; // partial placeholder
+    Elem* f = (Elem*)first;
+    Elem* l = (Elem*)last;
+    Elem* d = (Elem*)dest;
+    for (; f != l; ++f, ++d) {
+        if (d) {
+            RNode* p = f->p;
+            d->p = p;
+            if (p)
+                p->AddRef();
+            d->b = f->b;
+            d->c = f->c;
+            d->d = f->d;
+            d->f = f->f;
+        }
+    }
+    return d;
 }
 
+
 // @ 0x0075ef80
-void ConstructElemArrayImpl()
+void* ConstructElemArrayImpl(void* pDst, void* first, void* last, void* mem)
 {
-    // partial placeholder
+    Elem** pd = (Elem**)pDst;
+    Elem* f = (Elem*)first;
+    Elem* l = (Elem*)last;
+    *pd = (Elem*)mem;
+    while (f != l) {
+        Elem* d = *pd;
+        if (d) {
+            RNode* p = f->p;
+            d->p = p;
+            if (p)
+                p->AddRef();
+            d->b = f->b;
+            d->c = f->c;
+            d->d = f->d;
+            d->f = f->f;
+        }
+        *pd += 1;
+        ++f;
+    }
+    return pd;
 }
+
 
 // @ 0x0075f030
 bool RegisterRenderProperties()
@@ -1043,10 +1235,22 @@ void* __stdcall AllocElemArray(unsigned count, void* dst, void* src)
 }
 
 // @ 0x0075f7e0
-void* DestroyRenderJobList(void* self)
+void RendererImpl::DestroyRenderJobList()
 {
-    return self; // partial placeholder
+    mVtable0 = g_140dce8;
+    mVtable4 = g_140dce4;
+    SP::RefObj* dbg = *(SP::RefObj**)((char*)this + 0x63c);
+    if (dbg)
+        dbg->Release();
+    ((R13_LayerVecView*)((char*)this + 0x34c))->Destroy();
+    ((R13_JobListErase*)&mPreRenderJobs)->Erase();
+    ((R13_JobListErase*)&mPostRenderJobs)->Erase();
+    ((R13_LayerVecView*)((char*)this + 0x8c))->Destroy();
+    mMutex.~Mutex();
+    mVtable4 = g_13ef094;
+    mVtable0 = g_13eb938;
 }
+
 
 // @ 0x0075f8a0
 bool RendererImpl::RemovePostRenderJob(unsigned int id)
@@ -1089,9 +1293,104 @@ bool RendererImpl::RemovePreRenderJob(unsigned int id)
 }
 
 // @ 0x0075f960
-void* RenderJobListCtor(void* self)
+void* RendererImpl::RenderJobListCtor()
 {
-    return self; // partial placeholder
+    struct View {                        // retail layout of the regions RendererImpl does not model
+        char pad0[0x8c];
+        void* mFixedBegin;               // +0x8c
+        void* mFixedEnd;                 // +0x90
+        void* mFixedCap;                 // +0x94
+        void* mFixedPad;                 // +0x98
+        void* mFixedInline;              // +0x9c
+        char pada0[0x4];
+        char mBuf[0x280];                // +0xa4
+        char pad324[0x34c - 0x324];
+        void* mFrameBegin;               // +0x34c
+        void* mFrameEnd;                 // +0x350
+        void* mFrameCap;                 // +0x354
+        void* mFramePad;                 // +0x358
+        void* mFrameInline;              // +0x35c
+        char pad360[4];
+        char mFrameBuf[0x280];           // +0x364
+    };
+    View* v = (View*)this;
+    mVtable4 = g_13ef094;
+    mRefCount = 0;
+    mVtable0 = g_140dce8;
+    mVtable4 = g_140dce4;
+    mInitialized = false;
+    mDeviceStarted = false;
+    mRenderJobBudget = 5;
+    mDefaultRenderJobBudget = 5;
+    mDumpShaderData = false;
+    mDisableFill = false;
+    mFlushGPUPipeline = false;
+    mShaderStateDirty = false;
+    mDeviceReadyLatch = false;
+    mArenaMem = 0;
+    new (&mMutex) Mutex(0, true);
+    mMessageServer = 0;
+    mScreenW = 0;
+    mScreenH = 0;
+    mCursorX = 0;
+    mCursorY = 0;
+    mHasCanvas = false;
+    mScreenId = 0;
+    mAspectRatio = 0;
+    mPixelAspectRatio = 0;
+    v->mFixedInline = v->mBuf;
+    v->mFixedEnd = v->mBuf;
+    v->mFixedBegin = v->mBuf;
+    v->mFixedCap = v->mBuf + 0x280;
+    mPostRenderJobs.mpNext = (SP::RenderJobNode*)&mPostRenderJobs;
+    mPostRenderJobs.mpPrev = (SP::RenderJobNode*)&mPostRenderJobs;
+    mPreRenderJobs.mpNext = (SP::RenderJobNode*)&mPreRenderJobs;
+    mPreRenderJobs.mpPrev = (SP::RenderJobNode*)&mPreRenderJobs;
+    v->mFrameInline = v->mFrameBuf;
+    v->mFrameEnd = v->mFrameBuf;
+    v->mFrameBegin = v->mFrameBuf;
+    v->mFrameCap = v->mFrameBuf + 0x280;
+    new (&mTimer) Stopwatch(4, false);
+    mLastFrameMS = 0.0f;
+    mSmoothedLastFrameMS = 0.0f;
+    mStats.mMsPerFrame = 0.0f;
+    mStats.mFPS = 0.0f;
+    mStats.mSmoothedMsPerFrame = 0.0f;
+    mStats.mSmoothedFPS = 0.0f;
+    mStats.mRenderTime = 0.0f;
+    mStats.mLayers = 0;
+    mStats.mJobs = 0;
+    mStats.mJobsQueued = 0;
+    mStats.mVertices = 0;
+    mStats.mIndices = 0;
+    mStats.mPrimitives = 0;
+    *((char*)this + 0x634) = 0;
+    *((char*)this + 0x635) = 0;
+    *((char*)this + 0x636) = 0;
+    ((R13_DbgNodeInit*)((char*)this + 0x638))->Init(g_AppProperties, 0x48e2cb7, 1.0f);
+    *(int*)((char*)this + 0x64c) = 0;
+    *(int*)((char*)this + 0x654) = 0;
+    *(int*)((char*)this + 0x658) = 0;
+    *(int*)((char*)this + 0x65c) = 0;
+    *(float*)((char*)this + 0x650) = g_13eb1bc;
+    *(int*)((char*)this + 0x648) = 0;
+    mScreenW = 0;
+    mScreenH = 0;
+    mCursorX = 0;
+    mCursorY = 0;
+    mHasCanvas = false;
+    mScreenId = 0;
+    mAspectRatio = 0;
+    mPixelAspectRatio = 0;
+    mViewers[0] = 0;
+    mViewers[1] = 0;
+    mViewers[2] = 0;
+    mViewers[3] = 0;
+    mFrameViewers[0] = 0;
+    mFrameViewers[1] = 0;
+    mFrameViewers[2] = 0;
+    mFrameViewers[3] = 0;
+    return this;
 }
 
 // @ 0x0075fc70

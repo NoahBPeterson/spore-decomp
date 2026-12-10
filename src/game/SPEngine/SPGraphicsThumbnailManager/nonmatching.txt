@@ -31,3 +31,12 @@
 007bd750  -  complete draft carried over from s007bced0 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1552, retail 1558
 007c13f0  -  complete draft carried over from s007c13f0 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1749, retail 1881
 007c1b70  -  complete draft carried over from s007c13f0 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: bytes differ
+007b2600  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b3090  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b4cd0  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b4d70  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b4ee0  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b5090  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b8700  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b8780  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+007b9b00  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice

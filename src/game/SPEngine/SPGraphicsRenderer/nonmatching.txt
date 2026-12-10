@@ -6,3 +6,9 @@
 0075dff0 139 complete; cRenderer::SubRender layer walk + virtual draw, argument/register layout differs
 007600d0 179 Shutdown: list clears abstracted to a helper (inlined 2-loop release/erase in original)
 00760450 1175 cRenderer::Render (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast): complete; register allocation differs (bool in memory, CSE'd +0x648) and the two tail list dtors call clear() out of line instead of inlining
+0075e830  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+0075eda0  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+0075eed0  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+0075ef80  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+0075f7e0  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
+0075f960  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice
