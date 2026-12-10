@@ -2425,13 +2425,13 @@ cSPSpaceInventoryItem* cSPSpaceToolData_s0104_e060::Clone() const
 {
     cSPSpaceToolData_s0104_e060* pTool = (cSPSpaceToolData_s0104_e060*)
         (intptr_t)operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
-    if (pTool != nullptr) {
+    if (pTool != nullptr)
         pTool = ConstructToolData(pTool);
-        if (pTool != nullptr)
-            pTool->CopyFrom(const_cast<cSPSpaceToolData_s0104_e060*>(this));
-        return pTool;
-    }
-    return nullptr;
+    else
+        pTool = nullptr;
+    if (pTool != nullptr)
+        pTool->CopyFrom(const_cast<cSPSpaceToolData_s0104_e060*>(this));
+    return pTool;
 }
 
 // @ 0x0104ea80
