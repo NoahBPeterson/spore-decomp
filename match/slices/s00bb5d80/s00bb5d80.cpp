@@ -39,12 +39,14 @@ struct cStarRecord : RefObj {
     const Vector3& GetPosition();               // 0x005c65e0
     uint   GetFlags();                          // 0x00c87040
     void   FUN_00bb9ab0(Vector3* pos);          // 0x00bb9ab0 (thiscall, ret 4)
+    cStarRecord* Ctor();                        // 0x00bba130
+    char   FUN_00bb9af0(int v);                 // 0x00bb9af0 (thiscall, ret 4)
+    void   FUN_00bbac80(cStarRecord* star, int v); // 0x00bbac80 (thiscall, ret 8)
     void   FUN_00bb9ad0(int v);                 // 0x00bb9ad0 (thiscall, ret 4)
     void   FUN_00bb9b00(uint mask, int on);     // 0x00bb9b00 (thiscall, ret 8)
     void*  FUN_00bbaa60(int v);                 // 0x00bbaa60 (thiscall, ret 4)
     void   SetRootWindowId(uint id);            // 0x00c87bc0 (thiscall, ret 4)
 };
-cStarRecord* cStarRecord_ctor(cStarRecord* self);   // 0x00bba130
 
 template <class T> struct AutoRefCount {
     T* mpObject;
@@ -106,6 +108,8 @@ struct VecRows {
     VecRows() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~VecRows();                                              // 0x00ae6970
     void resize(uint n);                                     // 0x00bb6740
+    void FUN_00bb1bd0(void* end, uint n, VecRows& tmp);      // 0x00bb1bd0
+    void FUN_00bb1b80(void* first, void* last);              // 0x00bb1b80
 };
 
 // ---- allocator / operators -------------------------------------------------
@@ -122,6 +126,7 @@ struct EALCG {
 // ---- free callees ----------------------------------------------------------
 void* ObjectTemplateDB();                                    // 0x0067cb40
 void* SP_GetSaveArea(uint id);                               // 0x006b1f90
+void __cdecl FUN_00b96130(void* first, void* last, void* rnd); // 0x00b96130 (Shuffle4)
 void* MessageServer();                                       // 0x0067dcc0
 void* GetManager();                                          // 0x0067dcd0
 void* FUN_00f48a80();                                        // 0x00f48a80
@@ -129,16 +134,13 @@ void  FUN_004010a0();                                        // 0x004010a0
 char  FUN_00c8b520(int mode);                                // 0x00c8b520
 void  FUN_00b3d360();                                        // 0x00b3d360
 void  FUN_00b7dec0();                                        // 0x00b7dec0
-void  FUN_00c34140(void* node);                              // 0x00c34140
+struct EmpireNode { void Reset_34140(); };                  // 0x00c34140
 void  FUN_00a16a90(int v);                                   // 0x00a16a90
-void  FUN_00bbac80(cStarRecord* rec, int v);                 // 0x00bbac80
-void  FUN_00ba8340(void* a, void* b);                        // 0x00ba8340
-void  FUN_00c77a00(int v);                                   // 0x00c77a00
+void  __stdcall FUN_00ba8340(void* a, void* b);             // 0x00ba8340
+struct EntryVec20 { void Reserve(uint n); };                // 0x00c77a00
 void* FUN_00baa8b0(void* a, void* b, void* c);               // 0x00baa8b0
 void  FUN_00bb14a0(void* self, StarVector* out);             // 0x00bb14a0
 void  FUN_00bb1df0(void* self, StarVector* out);             // 0x00bb1df0
-void  __stdcall FUN_00bb1bd0(void* end, uint n, VecRows& tmp);  // 0x00bb1bd0
-void  __stdcall FUN_00bb1b80(void* first, void* last);       // 0x00bb1b80
 
 // eastl string-ish 3-dword local.
 struct EString3 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; };
@@ -164,7 +166,6 @@ extern uint  g_1601760;      // 0x01601760  (EA random LCG singleton)
 struct cStarManager {
     // thiscall helpers (ecx = this).
     void FUN_00ba7100(Vector3* pos, int* out1, int* out2);   // 0x00ba7100
-    char FUN_00bb9af0(cStarRecord* rec, int v);              // 0x00bb9af0
     void FUN_00ba8830(cStarRecord* rec);                     // 0x00ba8830
     cStarRecord* FUN_00bb3c70();                             // 0x00bb3c70
     char FUN_00bb2330(cStarRecord* rec, int v);              // 0x00bb2330
@@ -175,7 +176,6 @@ struct cStarManager {
     void FUN_00bb59b0(void* a, int b);                       // 0x00bb59b0
     void FUN_00bb6700(cStarRecord* rec, int arg2);           // 0x00bb6700
     void FUN_00bac150();                                     // 0x00bac150
-    void FUN_00b96130(void* a, void* b, void* rnd);          // 0x00b96130
 };
 
 // raw field accessors (avoid modelling every offset).
@@ -213,7 +213,7 @@ bool __cdecl FUN_00bb5d80(uint unused, StarInput* p, int mode)
         sm->FUN_00ba7100(&pos, &outB, &outA);
 
         cStarRecord* rec = (cStarRecord*)EAAllocate(0xb0, "Simulator/cStarRecord", 0, 0, 0, 0);
-        rec = rec ? cStarRecord_ctor(rec) : 0;
+        rec = rec ? rec->Ctor() : 0;
 
         rec->FUN_00bb9ab0(&pos);
         rec->SetRootWindowId((uint)mode);
@@ -260,9 +260,8 @@ void __fastcall FUN_00bb6040(cStarManager* self)
         uint n = (uint)((char*)P(self, 0xe0) - (char*)P(self, 0xdc)) >> 2;
         for (uint i = 0; i < n; ++i) {
             cStarRecord* civ = (cStarRecord*)PV(self, 0xdc)[i];
-            const Vector3* c = ((const Vector3* (__cdecl*)(void*))0x005c65e0)(civ);
-            civs.push_back(*c);
-            if (!self->FUN_00bb9af0(civ, 2)) ++missing;
+            civs.push_back(civ->GetPosition());
+            if (!civ->FUN_00bb9af0(2)) ++missing;
         }
         int have = (int)((char*)P(self, 0xf4) - (char*)P(self, 0xf0)) >> 2;
         int total = have + missing;
@@ -270,7 +269,7 @@ void __fastcall FUN_00bb6040(cStarManager* self)
             int room = (int)g_156c508 - missing;
             if (room > 0) {
                 if (room > (int)g_156c518 - total) room = (int)g_156c518 - total;
-                self->FUN_00b96130(P(self, 0x118), P(self, 0x11c), &g_1601760);
+                FUN_00b96130(P(self, 0x118), P(self, 0x11c), &g_1601760);
                 bool changed = false;
                 for (int k = 0; k < room; ++k) {
                     cStarRecord* rec = 0;
@@ -290,7 +289,7 @@ void __fastcall FUN_00bb6040(cStarManager* self)
                         if (P(self, 0xa0) != P(self, 0xa4)) {
                             uint r = ((EALCG*)0x1601760)->RandomUint32Uniform(
                                 (uint)((char*)P(self, 0xa4) - (char*)P(self, 0xa0)) >> 2);
-                            FUN_00bbac80((cStarRecord*)PV(self, 0xa0)[r], 0);
+                            rec->FUN_00bbac80((cStarRecord*)PV(self, 0xa0)[r], 0);
                             PV(self, 0xa0)[r] = PV(self, 0xa4)[-1];
                             P(self, 0xa4) = (char*)P(self, 0xa4) - 4;
                         }
@@ -320,7 +319,7 @@ void __fastcall FUN_00bb6390(cStarManager* self)
     FUN_00b7dec0();
     for (void* it = P(self, 0x158); it != (char*)self + 0x154;
          it = ((void* (__cdecl*)(void*))0x00921580)(it)) {
-        FUN_00c34140(*(void**)((char*)it + 0x14));
+        ((EmpireNode*)*(void**)((char*)it + 0x14))->Reset_34140();
     }
     ((void (__fastcall*)(void*, int))0x00d0c930)((char*)self + 0x154, 0);
     P(self, 0x154) = (char*)self + 0x154;
@@ -480,7 +479,7 @@ void __cdecl FUN_00bb67d0(cStarManager* self, StarVector* rows)
     void* io = ((void* (__fastcall*)(void*, int))VSLOT(self, 0x20))(self, 0);
     void* rd = ((void* (__fastcall*)(void*, int))VSLOT(io, 0x18))(io, 0);
     ((void (__cdecl*)(void*, int*, int, int))0x0093a780)(rd, &count, 1, 0);
-    FUN_00c77a00(count);
+    ((EntryVec20*)rows)->Reserve(count);
 
     for (int i = 0; i < count; ++i) {
         StarVector tmp;
