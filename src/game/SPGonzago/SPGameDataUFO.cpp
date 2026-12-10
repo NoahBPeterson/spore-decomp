@@ -1024,13 +1024,15 @@ class cSpaceTokenTranslator { public: uint32_t pad[0x30 / 4]; cGameData_s00c3_cd
 }
 namespace SP {
 struct cMessageData {
-    cMessageData(cLocomotiveObject_s00c3_cd60* obj, int);              // 0xad7a30
+    cMessageData(cLocomotiveObject_s00c3_cd60* obj);        // 0xad7a30 ret 4
     ~cMessageData();                                        // 0xad7ad0
     uint32_t pad[8];
 };
 }
 namespace SP {
-struct cMessageRouter { void Post(uint32_t id, const cMessageData& data); };   // 0xae09b0
+struct cMessageRouter {
+    void Post(uint32_t id, const cMessageData& data, int nFlag);   // 0xae09b0 ret 12
+};
 }
 namespace SP {
 void* GetCurrentGameMode();                                 // 0xb5b800
@@ -1185,17 +1187,24 @@ static __forceinline void PlayEmpireDestroyedSound(cEmpire_s00c3_cd60* empire)
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl GetUniverseContext();                            // 0x01021080 SP::cSPLivingUniverse::GetUniverseContext
 void  __stdcall FUN_00c3c810(void*, void*);                    // 0x00c3c810
-void* __cdecl FUN_00b20c60(void*, int);                        // 0x00b20c60 cGameNounManager::CreateNoun
+struct cGameNounManager_s00c3_dba0 {
+    void* CreateNoun(int classId);                                // 0x00b20c60 (thiscall, ret 4)
+};
 void* __cdecl GetSpaceCombatTuning();                          // 0x01029940
 int   __cdecl FUN_01021240();                                  // 0x01021240 cSPMission::IsArchived
-float* __cdecl FUN_005c65e0(void*);                            // 0x005c65e0 cCivData::GetCities
-int   __cdecl FUN_0102a360(void*, void*, void*, void*);        // 0x0102a360 cSPSpaceCombatTuning::GetWeaponLevel
-int   __cdecl FUN_00c317a0(void*);                             // 0x00c317a0 cEmpire::GetWeaponryLevel
+struct cCivData_s00c3_dba0 {
+    float* GetCities();                                           // 0x005c65e0
+};
+struct cSPSpaceCombatTuning_s00c3_dba0 {
+    int   GetWeaponLevel(float x, float y, float z);              // 0x0102a360 (thiscall, ret 12)
+    float GetUFOHealth(int ufoType, int level);                   // 0x0102a630 (thiscall, ret 8)
+};
+int   __fastcall FUN_00c317a0(void*);                             // 0x00c317a0 cEmpire::GetWeaponryLevel
 double __cdecl FUN_0059da80(float);                            // 0x0059da80 RandomRange
-float __cdecl FUN_0102a630(void*, float, int);                 // 0x0102a630 cSPSpaceCombatTuning::GetUFOHealth
-void  __cdecl FUN_00c3a220(int, float, void*);                 // 0x00c3a220 enableWeapon
-void* __cdecl FUN_00c463d0(void*);                             // 0x00c463d0
-void  __cdecl FUN_00b3d390(void*, void*);                      // 0x00b3d390 eastl vector erase
+void  __cdecl FUN_00c3a220(int, int, void*);                   // 0x00c3a220 enableWeapon
+void* __fastcall FUN_00c463d0(void*);                          // 0x00c463d0 ReleaseRefMember
+extern "C" char k_abduct_0168e0a4[];                              // 0x0168e0a4
+extern "C" char k_uberturretmissiles_0168e230[];                  // 0x0168e230
 struct Fn455d60 { void __thiscall append(const char*, const char*); };  // 0x00455d60 eastl string::append
 void* __cdecl FUN_005f9450(void*, const char*, ...);           // 0x005f9450 append_sprintf
 void  __cdecl FUN_00563de0(void*, void*);                      // 0x00563de0
@@ -1209,7 +1218,7 @@ struct FnC43fe0 { void* __thiscall f(void*); };                // 0x00c43fe0
 struct Fn3be70 { void __thiscall f(void*); };                  // 0x00c3be70
 struct Fn37e60 { void __thiscall f(); };                       // 0x00c37e60 PopToDestination
 struct Fn3bfe0 { void __thiscall f(void*); };                  // 0x00c3bfe0 SetDestination
-struct Fn3f160 { void __thiscall f(float); };                  // 0x00c3f160
+struct Fn3f160 { void __thiscall f(int effectId, float fScale); };   // 0x00c3f160 SetEffectId
 struct Fn3f1b0 { void __thiscall f(float, float); };           // 0x00c3f1b0
 struct Fn3f2d0 { void __thiscall f(void*); };                  // 0x00c3f2d0
 struct Fn385d0 { void __thiscall f(); };                       // 0x00c385d0
@@ -1728,8 +1737,6 @@ class cConfigNode;
 void* GetTriggerMgr();                                               // 0x00b3d4d0
 cPlanetModel* PlanetModel_s0105_b960();                                         // 0x00b3d350 (getter)
 cApp* App();                                                          // 0x0067dd10
-int  FUN_00c70880(cSpaceToolData_s0105_b960* pTool);                             // 0x00c70880
-bool FUN_00c71540(cSpaceToolData_s0105_b960* pTool);                             // 0x00c71540
 void* FUN_00c37360();                                                 // 0x00c37360 (sim tuning block)
 float FUN_01017030(int which);                                        // 0x01017030
 float FUN_01017070(int which);                                        // 0x01017070
@@ -1838,6 +1845,8 @@ virtual void v2d();
 };
 class cSpaceToolData_s0105_b960 {
 public:
+    int  GetPlanetType();                                         // 0x00c70880
+    bool FUN_00c71540();                                          // 0x00c71540
 virtual void v00();
 virtual void v01();
 virtual void v02();
@@ -3358,7 +3367,7 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
                 if (GetPoliticalID() != GetPlayerEmpireID()) {
                     if (!NounManager_s00c3_cd60()->GetCurrentTerrainSphere()->HasFlag(0xfce7461)) {
                         gpSpaceTokenTranslator->mpDestroyedUFO = this;
-                        MessageRouter()->Post(0x39c4d972, cMessageData(this, 0));
+                        MessageRouter()->Post(0x39c4d972, cMessageData(this), 0);
                         TriggerTutorialEvent("SPG_PlayerDestroyedPossee", 0xfce7461, 1);
                     }
                     int politicalID = GetPoliticalID();
@@ -3478,13 +3487,12 @@ void UFO::func3db50(void* a, void* b)
 // @ 0x00c3dba0
 void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
 {
-    int param_2_v = (int)param_2;
     char* self = (char*)this;
     char* ctx = (char*)GetUniverseContext();
     char bUniv0 = (ctx == 0) ? 1 : 0;
 
     void* nm = NounManager();
-    void* noun = FUN_00b20c60(nm, 0x2e72cae);
+    void* noun = ((cGameNounManager_s00c3_dba0*)nm)->CreateNoun(0x2e72cae);
     char* npc;
     if (noun != 0) {
         typedef void* (__thiscall* M)(void*, int);
@@ -3516,7 +3524,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     typedef float(__thiscall* G)(void*);
     float rr = ((G)(*(void**)((char*)sub + 0x34)))(sp34);
 
-    ((Fn3f160*)(*(void**)(self + 0x7d8)))->f(rr * fA);
+    ((Fn3f160*)(*(void**)(self + 0x7d8)))->f((int)&gF_168df74, rr * fA);
     ((Fn3f1b0*)(*(void**)(self + 0x7d8)))->f(fB, 3.402823466e+38F);
     ((Fn3f2d0*)(*(void**)(self + 0x7d8)))->f(self);
 
@@ -3525,24 +3533,24 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     else        radius = (float)FUN_00b7e4d0(PlanetModel());
 
     void* tune = GetSpaceCombatTuning();
-    int level = param_2_v;
+    int level = param_3;
+    void* empire = (void*)param_2;
     if (level == -1) {
-        void* empire = ctx;
         if (empire != 0) {
             level = FUN_00c317a0(empire);
         } else {
             if (GetSpaceCombatTuning() != 0 && FUN_01021240() != 0) {
                 void* cities = (void*)(int)FUN_01021240();
-                float* c = FUN_005c65e0(cities);
+                float* c = ((cCivData_s00c3_dba0*)cities)->GetCities();
                 float v0 = c[0], v1 = c[1], v2 = c[2];
-                level = FUN_0102a360(GetSpaceCombatTuning(), &v0, &v1, &v2);
+                level = ((cSPSpaceCombatTuning_s00c3_dba0*)GetSpaceCombatTuning())->GetWeaponLevel(v0, v1, v2);
             } else {
                 level = 0;
             }
         }
     }
 
-    float hp = FUN_0102a630(tune, param_3, level);
+    float hp = ((cSPSpaceCombatTuning_s00c3_dba0*)tune)->GetUFOHealth(*(int*)(self + 0x714), level);
     *(float*)(self + 0x534) = hp;
     *(float*)(self + 0x540) = hp;
     *(int*)(self + 0x7fc) = level;
@@ -3560,33 +3568,33 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     case 0:  // 0x00c3dd6e
         *(float*)(self + 0x768) = radius + gF_13f7670;
         ((Fn3be70*)self)->f(self + 0x750);
-        FUN_00c3a220(0x6170e8b, param_3, self + 0x7a0);
-        FUN_00c3a220(0x6170e8d, param_3, self + 0x794);
+        FUN_00c3a220(0x6170e8b, level, self + 0x7a0);
+        FUN_00c3a220(0x6170e8d, level, self + 0x794);
         *(uint8_t*)(self + 0x690) = 1;
         return;
     case 1:  // 0x00c3ddca
         *(float*)(self + 0x768) = (float)(FUN_0059da80(gF_13eecd8) + (double)radius) + gF_13f7670;
         ((Fn3be70*)self)->f(self + 0x750);
-        FUN_00c3a220(0x578e8f0, param_3, self + 0x798);
-        FUN_00c3a220(0x616df37, param_3, self + 0x79c);
-        FUN_00c3a220(0x616df39, param_3, self + 0x7a0);
-        FUN_00c3a220(0x578ec56, param_3, self + 0x794);
+        FUN_00c3a220(0x578e8f0, level, self + 0x798);
+        FUN_00c3a220(0x616df37, level, self + 0x79c);
+        FUN_00c3a220(0x616df39, level, self + 0x7a0);
+        FUN_00c3a220(0x578ec56, level, self + 0x794);
         return;
     case 2:  // 0x00c3de4f
         *(float*)(self + 0x768) = (float)(FUN_0059da80(gF_1473c70) + (double)radius) + gF_13f7670;
         ((Fn3be70*)self)->f(self + 0x750);
         {
             void* tool = FUN_00c463d0(self + 0x7a4);
-            FUN_00b3d390((void*)0x168e0a4, tool);
+            FUN_00b3d390()->CreateToolFromToolID(k_abduct_0168e0a4, tool);
         }
         return;
     case 3:  // 0x00c3dea6
         *(float*)(self + 0x768) = radius + gF_13f7670;
         ((Fn3be70*)self)->f(self + 0x750);
-        FUN_00c3a220(0x578f417, param_3, self + 0x798);
-        FUN_00c3a220(0x6170e66, param_3, self + 0x79c);
-        FUN_00c3a220(0x6170e68, param_3, self + 0x7a0);
-        FUN_00c3a220(0x6171707, param_3, self + 0x794);
+        FUN_00c3a220(0x578f417, level, self + 0x798);
+        FUN_00c3a220(0x6170e66, level, self + 0x79c);
+        FUN_00c3a220(0x6170e68, level, self + 0x7a0);
+        FUN_00c3a220(0x6171707, level, self + 0x794);
         return;
     case 4:  // 0x00c3df1f
         *(float*)(self + 0x768) = radius + gF_13f7670;
@@ -3596,7 +3604,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
     case 5:  // 0x00c3df59
         {
             void* tool = FUN_00c463d0(self + 0x798);
-            FUN_00b3d390((void*)0x168e230, tool);
+            FUN_00b3d390()->CreateToolFromToolID(k_uberturretmissiles_0168e230, tool);
         }
         return;
     case 6:  // 0x00c3df80
@@ -3604,7 +3612,7 @@ void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
         ((Fn3a2b0*)self)->f((int)ctx);
         return;
     case 7:  // 0x00c3dfa1
-        FUN_00c3a220(0x578e8f0, param_3, self + 0x798);
+        FUN_00c3a220(0x578e8f0, level, self + 0x798);
         *(float*)(self + 0x768) = radius + gF_13f7670;
         ((Fn3be70*)self)->f(self + 0x750);
         return;
@@ -3682,7 +3690,7 @@ void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
     float radius;
     int mode = *(int*)((char*)GetTriggerMgr() + 0x2c);
     if (mode == 1 || mode == 2) {
-        float editorScale = FUN_00c70880(pTool) == 1 ? g_scale12 : g_scale6;
+        float editorScale = pTool->GetPlanetType() == 1 ? g_scale12 : g_scale6;
         radius = (t + 1.0f) * editorScale;
     } else {
         float base = TagFloat(App()->GetModeHolder()->GetSubNode(), 0x303154cc, g_radius10);
@@ -3702,9 +3710,9 @@ void FUN_0105c3d0(Vector3_s0105_b960* out, cSpaceToolData_s0105_b960* pTool, flo
             ratio = maxScale;
         float mid = (tuning[0x138 / 4] - tuning[0x134 / 4]) * ratio + tuning[0x134 / 4];
         float scale;
-        if (FUN_00c70880(pTool) == 1)
+        if (pTool->GetPlanetType() == 1)
             scale = g_scale15;
-        else if (FUN_00c71540(pTool))
+        else if (pTool->FUN_00c71540())
             scale = g_scale2p4;
         else
             scale = g_scale6;
