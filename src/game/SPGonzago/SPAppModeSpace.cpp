@@ -41,6 +41,7 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -4058,7 +4059,7 @@ void __thiscall cAppModeSpace::FUN_00fda9f0()
         case -1:
             return;
         case 0:
-            ((cSPSpaceGameState*)mpSpaceState)->FUN_0100a960();
+            ((SP::cSPSimulatorSpaceGame*)mpSpaceState)->PlanetContextDeactivate();
             break;
         case 1:
             ((cSPSpaceGameState*)mpSpaceState)->FUN_01009470(0, 0, 1);
@@ -4069,7 +4070,7 @@ void __thiscall cAppModeSpace::FUN_00fda9f0()
             break;
         case 2:
             ((cSPSpaceGameState*)mpSpaceState)->FUN_01009470(0, 0, 1);
-            ((cSPSpaceGameState*)mpSpaceState)->FUN_01003620();
+            ((SP::cSPSimulatorSpaceGame*)mpSpaceState)->FUN_01003620();
             break;
         }
     }
@@ -4576,7 +4577,7 @@ void cAppModeSpace_s00fd_bd60::EnterSpaceGame()
 {
     InitSpaceGame();
     GetEffectsMgr()->Play(0x1103192);
-    ((cSPSpaceGameState*)mpGameMode)->FUN_01003490();
+    ((SP::cSPSimulatorSpaceGame*)mpGameMode)->GalaxyContextActivate();
 
     void* inventory = ((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();
     Vector3 position;
@@ -5109,7 +5110,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
         if (a1 == 0x1654c10) {
             void* host = DAT_016c7aa4;
             if (host != 0 && ((cD0*)host)->mD0 == 2 && msg == 0x2ccd1d2) {
-                ((cSelf_s00fd_cd40*)mpSpace154)->FUN_01003230();
+                ((SP::cSPSimulatorSpaceGame*)mpSpace154)->FUN_01003230();
                 ((cSelf_s00fd_cd40*)((cHostHdr*)this - 1))->FUN_00fdc980();
             }
         }
@@ -5302,7 +5303,7 @@ void cAppModeSpace_s00fd_cd40::TransitionFromPlanetToSolar(void* a1, int a2)
         FUN_010219b0(FUN_01021240(), r);
 
     void* planet = FUN_01021260();
-    ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_01003a50();
+    ((SP::cSPSimulatorSpaceGame*)mpSpaceState)->FUN_01003a50();
     ((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c79fa0(a1);
 
     void* e = ((V38b*)((V50*)FUN_0067dd10())->GetModeManager())->Get38();
@@ -5335,8 +5336,8 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
 
     ((V50x*)FUN_0067dd50())->X50(0x17);
 
-    ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_01003620();
-    ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_01003a50();
+    ((SP::cSPSimulatorSpaceGame*)mpSpaceState)->FUN_01003620();
+    ((SP::cSPSimulatorSpaceGame*)mpSpaceState)->FUN_01003a50();
     ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_01009470(1, (void*)1, 0);
     ((cSelf_s00fd_cd40*)mpSpaceState)->FUN_010077e0();
 
@@ -6216,7 +6217,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fe0160()
     pmodel->FUN_00b88420();
     ((cSelf_fe0160*)FUN_00ffbe50())->FUN_00ffd390();
     MessageServer_s00fe_0570__g7()->Post(0x279a5da, 0, 0);
-    ((cSelf_fe0160*)mp_15c)->FUN_01003690();
+    ((SP::cSPSimulatorSpaceGame*)mp_15c)->FUN_01003690();
     FUN_00fdf9f0();
 
     SlotMessage_00fdc710 msg;
