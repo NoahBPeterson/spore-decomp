@@ -37,19 +37,34 @@ def jobs_by_source(fps, only):
         for src, sym, va, fl in RA.read_rows([m], ""):
             rank = 0 if src.startswith("../src/game") else 1 if src.startswith("slices/") else 2
             rows[va].append((rank, src, sym, fl))
-    mark = {}
-    pat = re.compile(r"(?mi)^//\s*@\s*0x0*([0-9a-f]{6,8})\b(?![^\n]*\(source in )")
-    for f in TASK.sources():
-        for x in pat.findall(open(f, errors="replace").read()):
-            mark.setdefault(int(x, 16), f)
+    # sources for a function no row matches, best first: a `// @ 0x` marker at a line start (src/game before
+    # match/slices), one after code, then the file whose notes list it
+    mark = collections.defaultdict(list)
+    first = re.compile(r"(?mi)^//\s*@\s*0x0*([0-9a-f]{6,8})\b(?![^\n]*\(source in )")
+    later = re.compile(r"(?i)\S[^\n]*//[^\n]*@\s*0x0*([0-9a-f]{6,8})\b")
+    texts = [(f, open(f, errors="replace").read()) for f in TASK.sources()]
+    for pat in (first, later):
+        for f, t in texts:
+            for x in pat.findall(t):
+                if f not in mark[int(x, 16)]:
+                    mark[int(x, 16)].append(f)
+    for n in sorted(glob.glob(os.path.join(ROOT, "src/game/*/*/*.txt")) + glob.glob(os.path.join(ROOT, "match/slices/*/*.txt"))):
+        if os.path.basename(n) not in ("nonmatching.txt", "partial.txt"):
+            continue
+        d = os.path.dirname(n)
+        f = d + ".cpp" if os.sep + "src" + os.sep in n else os.path.join(d, os.path.basename(d) + ".cpp")
+        if os.path.isfile(f):
+            for va, _x, _y in S.read_rows(n):
+                if f not in mark[va]:
+                    mark[va].append(f)
     out = collections.defaultdict(list)
     nosrc = []
     for va in sorted(only or fps):
         r = [x[1:] for x in sorted(rows.get(va, []), key=lambda x: x[0])]
         if r:
             out[r[0][0]].append((va, r, mark.get(va)))
-        elif va in mark:
-            out[mark[va]].append((va, r, mark[va]))
+        elif mark.get(va):
+            out[mark[va][0]].append((va, r, mark[va]))
         else:
             nosrc.append(va)
     return out, nosrc
@@ -145,17 +160,35 @@ class Emitter:
         if not hasattr(self, "_ff"):
             self._ff = {}
             c = collections.defaultdict(collections.Counter)
-            for m in glob.glob(os.path.join(ROOT, "src", "game", "**", "manifest.txt"), recursive=True):
+            for m in G.all_manifests():
                 for s_, _sym, _va, f in RA.read_rows([m], ""):
                     c[os.path.normpath(os.path.join(ROOT, "match", s_))][" ".join(f)] += 1
             self._ff = {k: v.most_common(1)[0][0] for k, v in c.items()}
         return self._ff.get(os.path.normpath(src))
 
+    def row(self, va, row):
+        """a manifest row's function although its bytes are not retail's here"""
+        src, sym, fl = row
+        path = os.path.normpath(os.path.join(ROOT, "match", src))
+        obj, _log = build(path, fl)
+        if obj is None:
+            return None
+        c, (_secs, syms) = coff(obj)
+        fs = c.by_name.get(RA.resolve(syms, sym))
+        if fs is None or not fs.defined:
+            return None
+        self.context()
+        r = self.ctx["res"].resolve(c, fs, va, self.annots(path, ident(path)))
+        return self.pack(va, c, fs, dict(r.addr), set(r.local_sections) | {fs.secno - 1}, None, "other", src)
+
     def other(self, va, src):
         self.context()
         sid = ident(src)
         fl = self.file_flags(src)
-        t = self.E.prepare(sid, va, src=src, flags_override=fl, log=lambda *a, **k: None)
+        game = os.sep + os.path.join("src", "game") + os.sep in src
+        t = self.E.prepare(sid, va, src=src, flags_override=fl if game else None, log=lambda *a, **k: None)
+        if fl and not getattr(t, "fsym", None):         # the other choice of flags
+            t = self.E.prepare(sid, va, src=src, flags_override=None if game else fl, log=lambda *a, **k: None)
         if not getattr(t, "res", None) or not getattr(t, "fsym", None):
             return None, getattr(t, "reason", "no object")
         try:
@@ -199,7 +232,7 @@ class Emitter:
                 elif si in addr:
                     tgt = ("V", addr[si], s.name)
                 elif s.defined:
-                    tgt = ("S", s.secno - 1, s.value)
+                    tgt = ("S", s.secno - 1, s.value) + ((s.name,) if s.name.startswith("??_7") else ())
                     todo.append(s.secno - 1)
                 else:
                     tgt = ("N", s.name, bool(s.is_func) or typ == REL_REL32)
@@ -229,10 +262,26 @@ def work(job):
                 e = _E.exact(va, r)
                 if e:
                     break
-            if e is None and mark:
-                e, why = _E.other(va, mark)
-            elif e is None:
-                why = "row does not build retail's bytes"
+            whys = []
+            for f in (mark or []) if e is None else []:
+                try:
+                    e, why = _E.other(va, f)
+                except Exception as x:
+                    why = "%s: %s" % (type(x).__name__, str(x)[:120])
+                    if "exhausted" in why:              # the resolver's placeholder addresses ran out: start afresh
+                        _E.E._ctx.clear()
+                        _E.ctx = None
+                        try:
+                            e, why = _E.other(va, f)
+                        except Exception as x:
+                            why = "%s: %s" % (type(x).__name__, str(x)[:120])
+                if e:
+                    break
+                whys.append("%s: %s" % (os.path.basename(f), why))
+            if e is None and rows:
+                e = _E.row(va, rows[0])
+            if e is None:
+                why = " / ".join(whys) or "row does not build retail's bytes"
         except Exception as x:
             why = "%s: %s" % (type(x).__name__, str(x)[:120])
             if os.environ.get("LINK_DEBUG"):
@@ -244,6 +293,50 @@ def work(job):
     with open(os.path.join(OUT, "%05d.pickle" % n), "wb") as f:
         pickle.dump(out, f, protocol=4)
     return len(out), fails, collections.Counter(x["kind"] for x in out)
+
+
+LIBS = {        # symbols/lib_names.txt's library -> (source directories, flags)
+    "lib_png": (["src/libpng-1.2.25"], ["/Iwork/third_party/src/zlib-1.2.3"]),
+    "lib_zlib": (["src/zlib-1.2.3"], []),
+    "lib_jpeg": (["build/jpeg-6a-retail"], ["/Iwork/third_party/build/jpeg-6a-inc"]),
+    "lib_openssl": (["build/openssl-0.9.8g-d2110920/crypto", "build/openssl-0.9.8g-d2110920/crypto/*",
+                     "build/openssl-0.9.8g-d2110920/ssl"],
+                    ["/Iwork/third_party/build/openssl-0.9.8g-d2110920/include",
+                     "/Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto", "/Iwork/third_party/build/openssl-0.9.8g-d2110920",
+                     "/DOPENSSL_SYSNAME_WIN32", "/DWIN32_LEAN_AND_MEAN", "/DL_ENDIAN", "/DDSO_WIN32", "/DOPENSSL_THREADS",
+                     "/D_CRT_SECURE_NO_DEPRECATE", "/DOPENSSL_NO_CAMELLIA", "/DOPENSSL_NO_RC5", "/DOPENSSL_NO_MDC2"])}
+
+
+def libraries(missing):
+    """emissions for the published libraries' functions no manifest row builds, from the libraries' own sources"""
+    want = collections.defaultdict(dict)
+    for line in open(os.path.join(ROOT, "symbols", "lib_names.txt")):
+        p = line.split()
+        if len(p) > 1 and re.fullmatch("[0-9a-f]{8}", p[0]) and "::" in p[1]:
+            lib, name = p[1].split("::", 1)
+            if lib in LIBS and int(p[0], 16) in missing:
+                want[lib][name] = int(p[0], 16)
+    out, e = [], Emitter(fingerprints())
+    for lib, names in want.items():
+        dirs, flags = LIBS[lib]
+        base = ["/O2", "/arch:SSE", "/MD", "/Gy", "/TC", "/GS-"] + flags
+        files = [f for d in dirs for f in sorted(glob.glob(os.path.join(ROOT, "work/third_party", d, "*.c")))]
+        for f in files:
+            here = [n for n in names if re.search(r"\b%s\b" % re.escape(n), open(f, errors="replace").read())]
+            if not here:
+                continue
+            obj, _log = build(f, base + ["/I" + os.path.relpath(os.path.dirname(f), ROOT)])
+            if obj is None:
+                continue
+            c = Coff(obj)
+            c.path = obj
+            for n in here:
+                fs = c.by_name.get("_" + n)
+                if n in names and fs is not None and fs.defined and fs.is_func:
+                    va = names.pop(n)
+                    out.append(e.pack(va, c, fs, {}, set(), None, "library", os.path.relpath(f, ROOT)))
+        print("%s: no source found for %d functions: %s" % (lib, len(names), " ".join(sorted(names)[:12])))
+    return out
 
 
 def main():
@@ -272,6 +365,12 @@ def main():
             if i % 200 == 0 or i == len(todo):
                 print("%d/%d jobs, %d functions, %d failed, %.0fs" % (i, len(todo), done, len(fails), time.time() - t0),
                       flush=True)
+    if not a.only:
+        miss = set(nosrc) | {int(f[0], 16) for f in fails}
+        libs = libraries(miss)
+        with open(os.path.join(OUT, "libs.pickle"), "wb") as f:
+            pickle.dump(libs, f, protocol=4)
+        kinds["library"] = len(libs)
     json.dump({"kinds": kinds, "fails": fails, "nosrc": ["%08x" % v for v in nosrc]},
               open(os.path.join(ROOT, "work", "link", "emit.json"), "w"), indent=0)
     print(dict(kinds))

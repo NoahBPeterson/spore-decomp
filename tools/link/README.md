@@ -1,6 +1,7 @@
 # tools/link: link SporeApp.exe from our source
 
     .venv/bin/python tools/link/emit.py --jobs 16    # compile every function and find what each reference points at
+    .venv/bin/python tools/link/align.py             # place more names by the order of references
     .venv/bin/python tools/link/link.py              # work/link/SporeApp.exe, SporeApp.map and report.json
 
 Needs the toolchain, the open-source libraries (`tools/ci/setup_oss.sh`, which also makes `work/match`) and your own

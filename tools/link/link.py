@@ -126,6 +126,11 @@ def main():
             n = p[1][9:]
             libnames[int(p[0], 16)] = next((x for x in (n, "_" + n, "__" + n) if x in crt), None)
 
+    libva = {}                  # a published library's own function names -> where retail has them
+    for line in open(os.path.join(ROOT, "symbols", "lib_names.txt")):
+        p = line.split()
+        if len(p) >= 2 and "::" in p[1] and not p[1].startswith(("lib_crt", "lib_cblock")):
+            libva.setdefault("_" + p[1].split("::", 1)[1], int(p[0], 16))
     ems = {}
     for f in sorted(glob.glob(os.path.join(W, "emit", "*.pickle"))):
         for e in pickle.load(open(f, "rb")):
@@ -247,6 +252,9 @@ def main():
     def learn(name, src):
         """a retail address for a name emit.py could not place, or None"""
         key = os.path.basename(src)
+        if name in libva:
+            learned["library name"] += 1
+            return libva[name]
         c = bysrc.get((key, name))
         if c:
             learned["same file"] += 1
@@ -263,12 +271,18 @@ def main():
         if c and (len(c) == 1 or c.most_common(1)[0][1] > 0.7 * sum(c.values())):
             learned["other file"] += 1
             return c.most_common(1)[0][0]
+        a = aligned.get(key + " " + name)
+        if a:
+            learned["call order"] += 1
+            return int(a, 16)
         q = byqual.get(qual(name))
         if q and len(q) == 1:
             learned["same class and name"] += 1
             return next(iter(q))
         return None
 
+    p = os.path.join(W, "aligned.json")
+    aligned = json.load(open(p)) if os.path.exists(p) else {}
     shared = set()
     out, n, count = Obj(), 0, 0
 
@@ -304,6 +318,10 @@ def main():
             buf, rl = out.secs[sn - 1][2], out.secs[sn - 1][3]
             for off, typ, t in rel:
                 cur = struct.unpack_from("<I", buf, off)[0] if off + 4 <= len(buf) else 0
+                if t[0] == "S" and len(t) > 3:          # a vtable no name places: what this file's functions prove
+                    a_ = learn(t[3], e["src"])
+                    if a_ is not None and lo <= a_ < hi:
+                        t = ("V", a_, t[3])
                 if t[0] == "S":
                     struct.pack_into("<I", buf, off, (cur + t[2]) & 0xFFFFFFFF)
                     rl.append((off, place[t[1]][1], typ))
