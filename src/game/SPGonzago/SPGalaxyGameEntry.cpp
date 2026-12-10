@@ -1631,10 +1631,23 @@ virtual void v7();
 virtual void v8();
     virtual int AddHandler(void* obj, uint32_t id);                   // +0x24
 };
+class tTriggerSub {                                                       // the sub-object at trigger manager +4
+public:
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
+    virtual void Fire(int nA, int nB);                                // +0x38
+};
 class DBCheck {
 public:
     DBCheck();                                                        // 0x0060b220
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
     virtual void Prepare();                                           // +0x10
+    virtual void v5();
     virtual void Show();                                              // +0x18
 };
 void* __cdecl EAAllocate(uint32_t size, const char* pFile, int a, int b, int c, int d); // 0x00f473a0
@@ -1653,9 +1666,10 @@ struct ModalShim { void SetModal(int a); };            // 0x00ad7e40  thiscall, 
 char  __cdecl FUN_00805180();                          // 0x00805180
 void* __cdecl FUN_00401090();                          // 0x00401090
 char  __cdecl FUN_00e01380();                          // 0x00e01380
-void  __cdecl FUN_00dea560();                          // 0x00dea560
-void  __cdecl FUN_00dea730();                          // 0x00dea730
-void  __fastcall FUN_00dea7b0(void* self, void* list); // 0x00dea7b0  ret 4, self in ecx
+void  __fastcall FUN_00dea560(void* self);             // 0x00dea560  this in ecx
+struct AppPropsList;
+extern AppPropsList* g_15fd918;                         // 0x015fd918
+bool __cdecl FUN_006a0ae0(void* pObj, uint32_t id, int* pCount, void** ppArray); // 0x006a0ae0
 void* __cdecl FUN_00e00630_s00de_a870();                          // 0x00e00630
 void* __cdecl FUN_0060b3c0();                          // 0x0060b3c0 -> UI::DBCheck*
 void  __cdecl FUN_0060b3e0(DBCheck*);                  // 0x0060b3e0
@@ -1676,7 +1690,7 @@ void* __fastcall FUN_00f67d90(void* self);             // 0x00f67d90
 void* __cdecl FUN_00810000_s00de_a870(void* mem);                 // 0x00810000 cConnectionDialog ctor
 void  __cdecl FUN_00807bb0(void* wnd, const void* pRect, int a); // 0x00807bb0 SetWindowImage
 void  __cdecl FUN_004df310(void* self, const void* key); // 0x004df310
-void* __cdecl FUN_0041ea70(void* pProp);               // 0x0041ea70 GetPropertyAsFloat
+float* __fastcall FUN_0041ea70(void* pProp);           // 0x0041ea70 GetPropertyAsFloat (this in ecx)
 struct CbObj;
 struct cTitleSeqStep {                                  // one step of the title sequence
     uint32_t mPanelID;                                  // +0x00
@@ -1736,7 +1750,7 @@ virtual void vf3();
     uint32_t mKey4c[3];            // +0x4c
     uint32_t mu58;                 // +0x58
 };
-void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self); // 0x00deaad0
+void __fastcall cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self); // 0x00deaad0
 class cFxMan {
 public:
 virtual void v0();
@@ -1751,7 +1765,7 @@ virtual void v8();
 virtual void v9();
 virtual void v10();
 virtual void v11();
-    virtual bool Register(const void* pKey, uint32_t id, void** ppOut); // +0x30
+    virtual bool Register(uint32_t id, void** ppOut); // +0x30
 };
 class cFxObj {
 public:
@@ -1770,6 +1784,7 @@ class cRandomLC {
 public:
     void SetSeed(uint32_t s);                          // 0x00936090
     uint32_t RandomUint32Uniform(uint32_t n);          // 0x00a68fb0
+    uint32_t mnSeed;                                   // +0x00
 };
 struct MovieDesc {
     uint32_t mId;      // +0x00
@@ -12392,28 +12407,26 @@ bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int para
 }
 
 // @ 0x00deaad0
-void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self)
+void __fastcall cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self)
 {
     (void)self;
     cRandomLC rng;
     rng.SetSeed(0xffffffff);
     cFxObj* pFx = 0;
+    int nCount = 0;
     cFxMan* pMgr = (cFxMan*)FUN_0067de30();
     if (pFx != 0) {
         cFxObj* dead = pFx;
         pFx = 0;
         dead->Release();
     }
-    if (pMgr->Register(0, 0xeadc458c, (void**)&pFx)) {
-        float fVal;
-        cFxObj* pObj = pFx;
-        fVal = 0.0f;
-        if (pObj != 0) {
-            void* pProp = 0;
-            if (pObj->GetProp(0x435ba69, (void**)&pProp)) {
-                if (*(uint16_t*)((char*)pProp + 0x12) == 0xd)
-                    fVal = *(float*)FUN_0041ea70(pProp);
-            }
+    if (pMgr->Register(0xeadc458c, (void**)&pFx)) {
+        char* pArray;
+        union { void* pProp; float fVal; } u;
+        FUN_006a0ae0(pFx, 0x424e4df, &nCount, (void**)&pArray);
+        if (pFx != 0 && pFx->GetProp(0x435ba69, &u.pProp)) {
+            if (*(uint16_t*)((char*)u.pProp + 0x12) == 0xd)
+                u.fVal = *FUN_0041ea70(u.pProp);
         }
         MovieDesc desc;
         desc.mId = 0;
@@ -12423,11 +12436,11 @@ void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self
         desc.mF3 = 0.0f;
         desc.mB0 = 0;
         desc.mB1 = 1;
-        uint32_t r = rng.RandomUint32Uniform(0xffffffff);
-        desc.mF0 = fVal;
-        desc.mF1 = 4.0f;
-        *(uint32_t*)((char*)pFx + r * 12 + 4) = 0x376840d7;
-        ((cMovieSystem*)FUN_0067cb10())->PlayMovie((void*)((char*)pFx + r * 12), &desc);
+        uint32_t r = rng.RandomUint32Uniform(nCount - 1);
+        desc.mF2 = u.fVal;
+        desc.mF3 = 4.0f;
+        *(uint32_t*)(pArray + r * 12 + 4) = 0x376840d7;
+        ((cMovieSystem*)FUN_0067cb10())->PlayMovie(pArray + r * 12, &desc);
     }
     if (pFx != 0)
         pFx->Release();
@@ -12436,39 +12449,34 @@ void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self
 // @ 0x00deac20
 void __fastcall FUN_00deac20(cGalaxyGameEntryImpl_s00de_a870* self)
 {
-    AppPropsList* pProps = *(AppPropsList**)0x15fd918;
-    FlagPair local;
+    cWatcherBase local;
+    AppPropsList* pProps = g_15fd918;
     AppPropsList* pKeep = pProps;
-    local.mFlag = 0;
+    local.mb00 = 0;
     local.mp04 = pProps;
     if (pProps != 0)
         pProps->vf0();
-    local.mId08 = 0xc14680ef;
-    local.mId0c = 0;
+    local.mn08 = 0xc14680ef;
+    local.mn0c = 0;
     if (pKeep != 0)
-        FUN_00dea7b0(&local, pKeep);
-    FUN_00dea730();
-    if (local.mFlag) {
+        local.FUN_00dea7b0((cProperty*)pKeep);
+    local.FUN_00dea730();
+    if (local.mb00) {
         cGalaxyGameEntryImpl_PlayOpeningMovie(self);
         g_kPanelIDs->mn1ec = 2;
     } else {
-        FUN_00dea560();
+        FUN_00dea560(self);
         g_kPanelIDs->mn1ec = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
     }
-    if (pKeep != 0) {
-        AppPropsList* p = *(AppPropsList**)&local.mp04;
-        if (p != 0) {
-            p->Release();
-        }
-    }
+    if (local.mp04 != 0)
+        ((AppPropsList*)local.mp04)->Release();
 }
 
 // @ 0x00deacd0
 void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
 {
-    cSPUILayout_s00de_a870* ui = self->mp14;
-    if (ui == 0)
+    if (self->mp14 == 0)
         return;
     switch (g_kPanelIDs->mn200) {
     case 1: {
@@ -12481,16 +12489,20 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             return;
         g_kPanelIDs->mb1f2 = 0;
         {
-            EA::UTFWin::IWindow* w = ui->FindWindowByID(
+            EA::UTFWin::IWindow* w = self->mp14->FindWindowByID(
                 g_kPanelIDs->mSteps[self->mb24].mPanelID, 1);
-            if (w != 0)
-                w->SetFlag(1, self->mb24 != 2);
+            if (w != 0) {
+                if (self->mb24 == 2)
+                    w->SetFlag(1, 0);
+                else
+                    w->SetFlag(1, 1);
+            }
         }
         if (self->mb24 == 0) {
-            EA::UTFWin::IWindow* w = ui->FindWindowByID(0x67763d0, 1);
+            EA::UTFWin::IWindow* w = self->mp14->FindWindowByID(0x67763d0, 1);
             w->SetFlag(1, 1);
         } else if (self->mb24 == 2) {
-            EA::UTFWin::IWindow* w = ui->FindWindowByID(0x67763d0, 1);
+            EA::UTFWin::IWindow* w = self->mp14->FindWindowByID(0x67763d0, 1);
             w->SetFlag(1, 0);
         }
         if (self->mb24 == 5)
@@ -12502,7 +12514,7 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
         uint8_t step;
         if (g_kPanelIDs->mb1f4) {
             if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying()) {
-                FUN_00dea560();
+                FUN_00dea560(self);
                 g_kPanelIDs->mn200 = 0;
             }
         }
@@ -12514,7 +12526,7 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
         if (step >= 6)
             break;
         if (step != 0) {
-            EA::UTFWin::IWindow* w = ui->FindWindowByID(
+            EA::UTFWin::IWindow* w = self->mp14->FindWindowByID(
                 g_kPanelIDs->mSteps[step].mPanelID, 1);
             if (w != 0)
                 w->SetFlag(1, 0);
@@ -12539,7 +12551,7 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
         uint8_t step;
         if (self->mb24 == 6) {
             if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying()) {
-                FUN_00dea560();
+                FUN_00dea560(self);
                 g_kPanelIDs->mn200 = 0;
                 return;
             }
@@ -12553,7 +12565,7 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
         if (step == 1)
             self->mf20 = 1.0f;
         if (step == 5) {
-            EA::UTFWin::IWindow* w = ui->FindWindowByID(0x5bfe3a8, 1);
+            EA::UTFWin::IWindow* w = self->mp14->FindWindowByID(0x5bfe3a8, 1);
             if (w != 0)
                 w->SetFlag(1, 0);
             FUN_00deac20(self);
@@ -12569,15 +12581,14 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
 // @ 0x00deafc0
 void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
 {
-    uint32_t oldState;
     FUN_00deacd0(self, dt);
-    oldState = PI(0x1ec);
+    uint32_t oldState = PI(0x1ec);
     if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying() && oldState == 6) {
         if (!self->mb11) {
             if (FUN_0060b3c0() == 0) {
                 DBCheck* p = (DBCheck*)EAAllocate(0x18, "UI/DBCheck", 0, 0, 0, 0);
                 if (p != 0)
-                    p->DBCheck::DBCheck();
+                    p = new (p) DBCheck();
                 p->Prepare();
                 FUN_0060b3e0(p);
             }
@@ -12588,12 +12599,9 @@ void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             self->mb0d = 1;
         }
     }
-    {
-        void* mgr = FUN_00b3d4d0();
-        int ms = (int)(dt * 1000.0f);
-        typedef void (__thiscall *FNFire)(void*, int, int);
-        ((FNFire)*(void**)(*(char**)mgr + 0x38))((char*)mgr + 4, ms, ms);
-    }
+    tTriggerSub* pSub = (tTriggerSub*)((char*)FUN_00b3d4d0() + 4);
+    int ms = (int)(dt * 1000.0f);
+    pSub->Fire(ms, ms);
 }
 
 // @ 0x00deb0b0
