@@ -17,15 +17,15 @@ typedef long           LONG;
 // Spore calls every one of these through the IAT (call dword ptr [0x13cc1xx]),
 // so they are declared as imported function pointers, not as plain functions.
 extern "C" {
-    extern HANDLE (__stdcall *CreateSemaphoreA)(void* sa, LONG max, LONG initial, const char* name);
-    extern DWORD (__stdcall *WaitForSingleObject)(HANDLE h, DWORD ms);
-    extern BOOL (__stdcall *ReleaseSemaphore)(HANDLE h, LONG count, LONG* prev);
-    extern BOOL (__stdcall *CloseHandle)(HANDLE h);
-    extern LONG (__stdcall *InterlockedIncrement)(volatile LONG* p);
-    extern LONG (__stdcall *InterlockedDecrement)(volatile LONG* p);
-    extern LONG (__stdcall *InterlockedExchange)(volatile LONG* p, LONG v);
-    extern LONG (__stdcall *InterlockedExchangeAdd)(volatile LONG* p, LONG v);
-    extern LONG (__stdcall *InterlockedCompareExchange)(volatile LONG* p, LONG exch, LONG comp);
+    __declspec(dllimport) HANDLE __stdcall CreateSemaphoreA(void* sa, LONG initial, LONG max, const char* name);
+    __declspec(dllimport) DWORD __stdcall WaitForSingleObject(HANDLE h, DWORD ms);
+    __declspec(dllimport) BOOL __stdcall ReleaseSemaphore(HANDLE h, LONG count, LONG* prev);
+    __declspec(dllimport) BOOL __stdcall CloseHandle(HANDLE h);
+    __declspec(dllimport) LONG __stdcall InterlockedIncrement(volatile LONG* p);
+    __declspec(dllimport) LONG __stdcall InterlockedDecrement(volatile LONG* p);
+    __declspec(dllimport) LONG __stdcall InterlockedExchange(volatile LONG* p, LONG v);
+    __declspec(dllimport) LONG __stdcall InterlockedExchangeAdd(volatile LONG* p, LONG v);
+    __declspec(dllimport) LONG __stdcall InterlockedCompareExchange(volatile LONG* p, LONG exch, LONG comp);
 }
 extern "C" int __cdecl strncpy_s_dummy(void);
 
@@ -66,7 +66,6 @@ class Semaphore { public:
 };
 
 DWORD GetThreadTime(void);                                        // 0x011ec7f0
-void  RwSemaphoreData_UpdateCancelCount(RwSemaphoreData* d, int n); // 0x011ed350
 void __fastcall CloseHandleIfSet(HANDLE* h);                      // 0x011ed3f0
 
 } } }
@@ -76,7 +75,7 @@ int   StringCopyBounded(char* dst, const char* src);              // 0x011e8b20
 char* BuildStateLookupShader(char* p);                            // 0x011fa000
 void* ArenaIdToObject(void* arena, uint id);                      // 0x011e2300
 void  FixupThing1(void* a, char* b);                              // 0x011f2e10
-ushort MapShaderHandle(void* arena, ushort h);                    // 0x011f42c0
+ushort MapShaderHandle(uint handle, void* arena);                 // 0x011f42c0  (cdecl: handle, serializer)
 
 // ---------------------------------------------------------------------------
 // 0x011ecf70: rw::core::stdc::ConvertU32ToA
@@ -328,29 +327,28 @@ uint* rw::core::stdc::Memset32(uint* dst, uint value, uint size)
 // 0x011ed350: rw::core::thread::RwSemaphoreData::UpdateCancelCount
 // ---------------------------------------------------------------------------
 // @ 0x011ed350
-void rw::core::thread::RwSemaphoreData_UpdateCancelCount(RwSemaphoreData* d, int n)
+void rw::core::thread::Semaphore::UpdateCancelCount(int n)
 {
     if (n <= 0)
         return;
-    LONG cur = d->mnCount;
-    if (cur >= 0)
-        goto tail;
-    for (;;) {
-        LONG want = cur + n;
-        if (want > 0)
-            want = 0;
-        LONG got = InterlockedCompareExchange(&d->mnCount, want, cur);
-        if (got == cur) {
-            n = n + (got - want);
-            break;
+    LONG cur = mSemaphoreData.mnCount;
+    if (cur < 0) {
+        for (;;) {
+            LONG want = cur + n;
+            if (want > 0)
+                want = 0;
+            LONG got = InterlockedCompareExchange(&mSemaphoreData.mnCount, want, cur);
+            if (got == cur) {
+                n = n + (got - want);
+                break;
+            }
+            cur = got;
+            if (got >= 0)
+                break;
         }
-        cur = got;
-        if (got >= 0)
-            break;
     }
-tail:
     if (n > 0)
-        InterlockedExchangeAdd(&d->mnCancelCount, n);
+        InterlockedExchangeAdd(&mSemaphoreData.mnCancelCount, n);
 }
 
 // ---------------------------------------------------------------------------
@@ -379,14 +377,14 @@ byte rw::core::thread::Semaphore::Init(const void* p)
                 mSemaphoreData.mnCount = 0;
             byte intra = *(const byte*)(pp + 4);
             mSemaphoreData.mbIntraProcess = intra;
-            if (intra != 0) {
-                mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0x3fffffff, 0, 0);
-            } else {
-                const char* nm = pp + 5;
-                const char* name = (*nm != 0) ? nm : 0;
-                mSemaphoreData.mhSemaphore =
-                    CreateSemaphoreA(0, 0x3fffffff, mSemaphoreData.mnCount, name);
+            LONG initial = 0;
+            const char* name = 0;
+            if (intra == 0) {
+                initial = mSemaphoreData.mnCount;
+                if (pp[5] != 0)
+                    name = pp + 5;
             }
+            mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, initial, 0x3fffffff, name);
             result = mSemaphoreData.mhSemaphore != 0;
         }
     }
@@ -503,58 +501,74 @@ class EmbeddedState { public:
 
 extern "C" {
     void  __fastcall EmbeddedState_DestroyShader(void* p);           // 0x011f3130
-    void  __fastcall EmbeddedState_Fixup(void* a, char* b);          // 0x011f2e10
-    void* __fastcall Arena_IdToObject(void* arena, uint id);         // 0x011e2300
+    bool  __cdecl VertexDescriptor_CreateWrapper(char* desc, void* serializer);   // 0x011f2e10
 }
 
-// __cdecl, C++ linkage (also declared above)
-ushort MapShaderHandle(void* arena, ushort h);                       // 0x011f42c0
+// The arena object the serializer keeps at +0x78; IdToObject is a __thiscall on it.
+struct RwArenaObject {
+    uint IdToObject(uint id);     // 0x011e2300
+};
+// The arena serializer (only the arena pointer is used here).
+struct RwArenaSerializer {
+    char          pad00[0x78];
+    RwArenaObject* mpArena;       // +0x78
+};
+// One 32-byte record per shader handle: the default object (+0) and the fixup callback (+0xc).
+struct ShaderTableEntry {
+    void*  mpDefault;                                    // +0x00
+    char   pad04[8];
+    void   (__cdecl* mpFixup)(char* data, void* arena);  // +0x0c
+    char   pad10[16];
+};
+extern "C" ShaderTableEntry g_16fa5f4[];                 // 0x016fa5f4
 
 // ---------------------------------------------------------------------------
 // 0x011ed690: rw::graphics::EmbeddedState fixup
 // ---------------------------------------------------------------------------
 // @ 0x011ed690
-void EmbeddedStateFixup(char* state, void* arena)
+int EmbeddedStateFixup(char* state, void* arenaArg)
 {
-    if (*(void**)(state + 0x18) != 0) {
-        *(void**)(state + 0x18) = BuildStateLookupShader(*(char**)(state + 0x18));
-    }
+    RwArenaSerializer* arena = (RwArenaSerializer*)arenaArg;
+    if (*(char**)(state + 0x18) != 0)
+        *(char**)(state + 0x18) = BuildStateLookupShader(*(char**)(state + 0x18));
     uint flags = *(uint*)(state + 8);
-    char* p = (char*)(((uint)(state + 0x2b)) & 0xfffffff0u);
+    char* p = (char*)(((uint)state + 0x2b) & 0xfffffff0u);
     if (flags != 0) {
         if (flags & 1) {
-            if (flags & 2)
+            if (flags & 2) {
+                *(uint*)p = arena->mpArena->IdToObject(*(uint*)p);
                 p += 4;
-            else
+            } else {
                 p += 0x40;
+            }
         }
-        if (flags & 0x100000) {
-            EmbeddedState_Fixup(p, (char*)arena);
+        if (*(uint*)(state + 8) & 0x100000) {
+            VertexDescriptor_CreateWrapper(p, arena);
             p += (*(ushort*)(p + 0xc) + 2) * 0xc;
         }
-        if (flags & 8) {
-            for (;;) {
-                char* e = p;
-                uint h = *(ushort*)e;
-                p += 8;
-                if (h == 0)
-                    break;
-                void* obj;
+        if (*(byte*)(state + 8) & 8) {
+            char* e = p;
+            p += 8;
+            uint h = MapShaderHandle(*(ushort*)e, arena);
+            *(ushort*)e = (ushort)h;
+            while ((ushort)h != 0) {
                 if (*(ushort*)(e + 4) != 0) {
-                    uint n = *(ushort*)(e + 2);
-                    uint sz = *(ushort*)(e + 4);
-                    void** slot = (void**)((char*)0x16fa600 + h * 32);
-                    if (*slot != 0)
-                        ((void(*)(void*, char*))*slot)(arena, p + n);
-                    p += n + sz;
+                    p += *(ushort*)(e + 2);
+                    void (__cdecl* fn)(char*, void*) = g_16fa5f4[(ushort)h].mpFixup;
+                    if (fn != 0)
+                        fn(p, arena);
+                    p += *(ushort*)(e + 4);
                 } else {
-                    *((ushort*)e) = MapShaderHandle(arena, (ushort)h);
-                    void* o = Arena_IdToObject(arena, *(uint*)p);
+                    uint o = arena->mpArena->IdToObject(*(uint*)p);
+                    *(uint*)p = o;
                     if (o == 0)
-                        o = *(void**)((char*)0x16fa5f4 + h * 32);
-                    *(void**)p = o;
+                        *(void**)p = g_16fa5f4[(ushort)h].mpDefault;
                     p += 4;
                 }
+                e = p;
+                p += 8;
+                h = MapShaderHandle(*(ushort*)e, arena);
+                *(ushort*)e = (ushort)h;
             }
         }
         flags = *(uint*)(state + 8);
@@ -562,22 +576,23 @@ void EmbeddedStateFixup(char* state, void* arena)
             p += 0x10;
         if (flags & 0x20)
             p += 0xc;
-        if ((flags & 0x3fc0) != 0) {
-            int i = 6;
+        uint mask = flags & 0x3fc0;
+        if (mask != 0) {
+            uint i = 6;
             do {
                 uint bit = 1u << i;
-                if (bit > (flags & 0x3fc0))
+                if (bit > mask)
                     break;
-                if (flags & bit) {
-                    void* o = Arena_IdToObject(arena, *(uint*)p);
-                    if (o != 0) {
-                        *(void**)p = o;
+                if (*(uint*)(state + 8) & bit) {
+                    uint o = arena->mpArena->IdToObject(*(uint*)p);
+                    *(uint*)p = o;
+                    if (o != 0)
                         p += 4;
-                    }
                 }
                 i++;
-            } while ((uint)(i - 6) < 8);
+            } while (i - 6 < 8);
         }
+        flags = *(uint*)(state + 8);
         if (flags & 0x8000)
             p += 0x11;
         if (flags & 0xf0000) {
@@ -593,6 +608,63 @@ void EmbeddedStateFixup(char* state, void* arena)
             }
         }
     }
+    uint hd = *(uint*)(state + 0x14);
+    if (hd != 0) {
+        if (hd & 0x20000)
+            p += 0x1c;
+        if (hd & 0x40000)
+            p += 0x44;
+        if (hd & 0x80000)
+            p += 0x44;
+    }
+    uint flags2 = *(uint*)(state + 0x10);
+    uint* q = (uint*)p;
+    if (flags2 & 0x20000) {
+        q += 1;
+        uint v;
+        do {
+            q += 1;
+            do {
+                v = q[1];
+                q += 2;
+            } while (v != 0xffffffffu);
+            v = *q;
+            q += 1;
+        } while (v != 0xffffffffu);
+    }
+    if (flags2 & 0x100000) {
+        if (*q != 0xffffffffu)
+            *q = arena->mpArena->IdToObject(*q);
+    }
+    if (*(uint*)(state + 0x10) & 0xdffff) {
+        q += 2;
+        uint v;
+        do {
+            if (*q != 0xffffffffu)
+                *q = arena->mpArena->IdToObject(*q);
+            v = q[1];
+            q += 2;
+            if (v != 0) {
+                q += 1;
+                do {
+                    v = q[1];
+                    q += 2;
+                } while (v != 0xffffffffu);
+            }
+            v = *q;
+            q += 1;
+            if (v != 0) {
+                q += 1;
+                do {
+                    v = q[1];
+                    q += 2;
+                } while (v != 0xffffffffu);
+            }
+            v = *q;
+            q += 1;
+        } while (v != 0xffffffffu);
+    }
+    return 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -775,7 +847,9 @@ void rw::graphics::EmbeddedState::GetDeviceState(uint key, uint value)
             if (k == -1)
                 break;
         }
-        if (*(int*)p == -1)
+        int t = *(int*)p;
+        p += 4;
+        if (t == -1)
             return;
     }
 }
