@@ -89,3 +89,5 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetHealthFraction@cVehicle@@QAEMXZ  00c9e7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetMode@cVehicle@@QAEHXZ  00c9eaf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Write@cVehicle@@QAE_NPAUcArchive@@@Z  00c9e9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?SortClosestLoop@@YAXPAPAURefCounted@@0HUSortKey@@@Z  00ca9e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?SortClosest@@YAXPAPAURefCounted@@0USortKey@@@Z  00caa0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

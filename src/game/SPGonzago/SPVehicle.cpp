@@ -1561,6 +1561,7 @@ struct cActionCircle {
 };
 struct NounManager_s00ca_6630 {
     void* __thiscall FindNoun(unsigned int id);                      // 0xb25f40
+    void __thiscall RemoveNoun(void* pNoun);                         // 0xb225d0
 };
 struct NounContainer {
     void* mpBegin;                                                   // +0x00
@@ -1752,6 +1753,15 @@ struct Opaque {
     void FUN_00ca43e0();   // 0x00ca43e0 dtor at +0xc64
     void FUN_00ae6930();   // 0x00ae6930 dtor at +0xb8c
     void FUN_00ca09f0(int); // 0x00ca09f0 deque init at +0xb2c
+    void FUN_00bfc720();   // 0x00bfc720 release slots at +0x508
+    void FUN_00abf710();   // 0x00abf710 notify behavior manager at +0x5d0
+    void FUN_00ac0450();   // 0x00ac0450 reset at +0x638
+    void FUN_00c43f90();   // 0x00c43f90 shut down at +0x34
+    void FUN_00c7dba0();   // 0x00c7dba0 clear all targets at +0x650
+    void FUN_00ae6e70(uint32_t first, uint32_t last);   // 0x00ae6e70 erase range at +0xb8c
+    void FUN_00ca9cc0(uint32_t first, uint32_t last);   // 0x00ca9cc0 erase range at +0xc64
+    void FUN_00ca0430();   // 0x00ca0430 clear creature
+    int  FUN_00c9f250();   // 0x00c9f250
 };
 struct OpaqueInit { void FUN_00ca09f0(int n); };
 struct ContainerB68 { uint32_t m[5]; };  // size 0x14 (+0xb68)
@@ -1842,12 +1852,21 @@ struct IReleaseAtC0 {
     virtual void vbc();
     virtual void Release();
 };
+struct IReleaseAt4Ex : IReleaseAt4 {
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool v2c();
+    void FUN_00be2420(void* pCombatant);   // 0x00be2420
+};
 class cVehicle_s00ca_75e0 {
 public:
     // +0x000
     void** mpVtbl000;
     void** mpVtbl004;
-    uint8_t mPad008[0x2c];
+    uint8_t mPad008[0x24];
+    IReleaseAt4* mP02c;        // +0x02c
+    uint8_t mPad030[4];
     void** mpVtbl034;          // +0x034 locomotor sub-object vptr
     uint8_t mPad038[0x50];
     int32_t mI088;             // +0x088
@@ -1895,7 +1914,7 @@ public:
     uint32_t mUb28;            // +0xb28
     UIntDeque mEvents;         // +0xb2c
     float mFb58;               // +0xb58
-    IReleaseAt4* mPb5c;               // +0xb5c
+    IReleaseAt4Ex* mPb5c;             // +0xb5c
     IReleaseAt8* mPb60;               // +0xb60
     IReleaseAt8* mPb64;               // +0xb64
     ContainerB68 mContainerB68; // +0xb68
@@ -1967,6 +1986,7 @@ public:
     ~cVehicle_s00ca_75e0();
 
     void FUN_00ca72a0();
+    void FUN_00caa1c0();
     void FUN_00ca80e0(uint32_t v);
     void ContinueAngryCrowdAttack(bool force);  // 0x00ca8120 (cVehicle::ContinueAngryCrowdAttack)
     void EndAngryCrowdAttack();  // 0x00ca8180 (cVehicle::EndAngryCrowdAttack)
@@ -6422,19 +6442,128 @@ void __cdecl FUN_00ca9d20()
 {
 }
 
+// Vec4 comparison key passed by value to the sort helpers (a user copy constructor makes the
+// caller build it in place with movss)
+struct SortKey {
+    float x, y, z, w;
+    SortKey(const SortKey& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+// a pivot reference passed by value: the copy takes a reference, the callee releases it
+struct SortPivot {
+    RefCounted* p;
+    SortPivot(RefCounted* q) : p(q) { if (p) p->AddRef(); }
+    SortPivot(const SortPivot& o) : p(o.p) { if (p) p->AddRef(); }
+    ~SortPivot() { if (p) p->Release(); }
+};
+RefCounted** FUN_00ca0c70(RefCounted** a, RefCounted** b, RefCounted** c, SortKey key);                 // 0x00ca0c70 (median of three)
+RefCounted** FUN_00ca8920(RefCounted** first, RefCounted** last, SortPivot pivot, SortKey key);         // 0x00ca8920 (unguarded partition)
+void SortClosestRun(RefCounted** first, RefCounted** last, SortKey key);                                // 0x00ca0ad0 (insertion sort)
+void SortClosestTail(RefCounted** first, RefCounted** last, SortKey key);                               // 0x00ca0ba0 (unguarded insertion sort)
+void SortClosestPartial(RefCounted** first, RefCounted** middle, RefCounted** last, SortKey key);       // 0x00ca89b0 (partial sort)
+
 // @ 0x00ca9e90
-void __cdecl FUN_00ca9e90()
+void __cdecl SortClosestLoop(RefCounted** first, RefCounted** last, int nDepth, SortKey key)
 {
+    while ((last - first) > 28 && nDepth > 0) {
+        RefCounted** cut = FUN_00ca8920(first, last,
+            SortPivot(*FUN_00ca0c70(first, first + (last - first) / 2, last - 1, key)), key);
+        --nDepth;
+        SortClosestLoop(cut, last, nDepth, key);
+        last = cut;
+    }
+    if (nDepth == 0)
+        SortClosestPartial(first, last, last, key);
+}
+
+static __forceinline int SortDepthLimit(int nCount)
+{
+    int nBits = 0;
+    while (nCount != 0) {
+        nCount >>= 1;
+        ++nBits;
+    }
+    return 2 * nBits - 2;
 }
 
 // @ 0x00caa0c0
-void __cdecl FUN_00caa0c0()
+void __cdecl SortClosest(RefCounted** first, RefCounted** last, SortKey key)
 {
+    if (first != last) {
+        SortClosestLoop(first, last, SortDepthLimit((int)(last - first)), key);
+        if ((last - first) > 28) {
+            SortClosestRun(first, first + 28, key);
+            SortClosestTail(first + 28, last, key);
+        } else {
+            SortClosestRun(first, last, key);
+        }
+    }
 }
 
+extern "C" void __cdecl FUN_00dc6370(void* pVehicle);   // 0x00dc6370
+
 // @ 0x00caa1c0
-void __cdecl FUN_00caa1c0()
+void Simulator::cVehicle_s00ca_75e0::FUN_00caa1c0()
 {
+    ((Opaque*)this)->FUN_00c9f250();
+    ((Opaque*)&mContainerC64)->FUN_00ca9cc0(mContainerC64.m[0], mContainerC64.m[1]);
+    if (mPb60) {
+        IReleaseAt8* p = mPb60;
+        mPb60 = 0;
+        p->Release();
+    }
+    FUN_00dc6370(this);
+    ((Opaque*)&mpVtbl508)->FUN_00bfc720();
+    ((Opaque*)&mpVtbl5D0)->FUN_00abf710();
+    ((Opaque*)&mpVtbl638)->FUN_00ac0450();
+    ((Opaque*)&mpVtbl034)->FUN_00c43f90();
+    if (mP02c) {
+        IReleaseAt4* p = mP02c;
+        mP02c = 0;
+        p->Release();
+    }
+    ((Opaque*)&mBase650)->FUN_00c7dba0();
+    if (mPb5c) {
+        if (!mPb5c->v2c())
+            mPb5c->FUN_00be2420(&mpVtbl508);
+    }
+    if (mPb5c) {
+        IReleaseAt4Ex* p = mPb5c;
+        mPb5c = 0;
+        p->Release();
+    }
+    mUd08 = 0;
+    mUd0c = 0;
+    if (mPb7c) {
+        IReleaseAtC0* p = mPb7c;
+        mPb7c = 0;
+        p->Release();
+    }
+    if (mPbc0) {
+        IReleaseAt4* p = mPbc0;
+        mPbc0 = 0;
+        p->Release();
+    }
+    ((Opaque*)&mB8C)->FUN_00ae6e70(mB8C.m[0], mB8C.m[1]);
+    if (mPcfc) {
+        if (SP_NounManager())
+            SP_NounManager()->RemoveNoun(mPcfc);
+        IReleaseAt4* p = mPcfc;
+        mPcfc = 0;
+        if (p)
+            p->Release();
+    }
+    if (mUd04) {
+        ((Opaque*)this)->FUN_00ca0430();
+        mUd04 = 0;
+    }
+    if (mPd94) {
+        SP_NounManager()->RemoveNoun(mPd94);
+        IReleaseAt4* p = mPd94;
+        if (p) {
+            mPd94 = 0;
+            p->Release();
+        }
+    }
 }
 
 // @ 0x00caa360
