@@ -24,6 +24,7 @@ extern float    g_16e6380[];                // 0x16e6380  channel gain matrix
 extern float    g_14c2f6c[];                // 0x14c2f6c  allowed sample rates (22050...)
 extern int      g_14c2f88[];                // 0x14c2f88  device ordinal table
 extern uint8_t  g_14c2fa0[];                // 0x14c2fa0  [ordinal] -> max channels
+extern uint32_t g_14c2fb8[4];               // 0x14c2fb8  KSDATAFORMAT_SUBTYPE_PCM GUID (WAVEFORMATEXTENSIBLE SubFormat)
 extern uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
 extern uint8_t  g_16e7ba0[];                // 0x16e7ba0 (object lives at this address)
 
@@ -35,11 +36,26 @@ extern "C" int __stdcall DS_Ordinal9(void*, void*);       // DSOUND ordinal 9
 extern "C" int __stdcall DS_Ordinal1(void*, void*, int);  // DSOUND ordinal 1
 void  ReChannelGainWrite(float**, float**, float, unsigned int, unsigned int, int); // 0x112d590
 uint64_t FUN_0113ccf0(uint8_t*);                          // 0x113ccf0
-void  M1155330(void*, void*, int, int);                   // 0x1155330
-void  M11552a0(void*, float, float, int);                 // 0x11552a0
-void  M11551d0(void*, void*, int);                        // 0x11551d0
-void  M1155110(void*, void*, int);                        // 0x1155110
+void  FUN_01155330(void*, void*, int, int);                   // 0x1155330
+void  FUN_011552a0(void*, float, float, int);                 // 0x11552a0
+void  FUN_011551d0(void*, void*, int);                        // 0x11551d0
+void  FUN_01155110(void*, void*, int);                        // 0x1155110
 
+struct WaveFmtExt {                                  // WAVEFORMATEXTENSIBLE (0x28 bytes)
+    uint16_t wFormatTag, nChannels;
+    uint32_t nSamplesPerSec, nAvgBytesPerSec;
+    uint16_t nBlockAlign, wBitsPerSample, cbSize, wValidBits;
+    uint32_t dwChannelMask;
+    uint32_t guid[4];
+};
+
+// COM call through a vtable slot, read into a register before the call (retail: mov eax,[ecx+N]; call eax).
+template <class FT> static inline FT Slot(void* obj, unsigned slot)
+{
+    void** vt = *(void***)obj;
+    FT volatile f = (FT)vt[slot];
+    return f;
+}
 static inline uint8_t&  B(void* p, unsigned o) { return *(uint8_t*)((char*)p + o); }
 static inline uint16_t& W16(void* p, unsigned o) { return *(uint16_t*)((char*)p + o); }
 static inline uint32_t& W(void* p, unsigned o) { return *(uint32_t*)((char*)p + o); }
@@ -83,8 +99,8 @@ struct Ctx {
     bool     FUN_0113d3a0(int, int, int);
     int      FUN_0113d5d0();
     void     FUN_0113d710();
-    void     FUN_0113d7b0();
-    bool     FUN_0113d930();
+    bool     FUN_0113d7b0();                  // 0x0113d7b0  (built from src/game/plugins/dac.cpp.cpp)
+    bool     FUN_0113d930();                  // 0x0113d930  (built from src/game/plugins/dac.cpp.cpp)
     void     FUN_0113d9f0();
     void     FUN_0113dae0(int);
     void     FUN_0113db70();
@@ -184,13 +200,13 @@ void Ctx::FUN_0113cff0(void* param_2, int param_3)
         W(o, 0x30010) = W(o, 0x3000c);
         W(o, 0x3000c) = t;
     }
-    M1155330(g_16e6380, (void*)W((uint8_t*)W(this, 0x24), 0x3000c), g_16e6305, 0x100);
-    M11552a0(g_16e6380, -1.0f, 1.0f, (uint32_t)g_16e6305 << 8);
+    FUN_01155330(g_16e6380, (void*)W((uint8_t*)W(this, 0x24), 0x3000c), g_16e6305, 0x100);
+    FUN_011552a0(g_16e6380, -1.0f, 1.0f, (uint32_t)g_16e6305 << 8);
     uint8_t b = g_16e6305;
     if (g_16e6304 != 0) {
         float ramp = 0.0f;
         uint32_t stride = g_16e6305;
-        uint8_t* end = (uint8_t*)g_16e6380 + stride * 0x80;
+        uint8_t* end = (uint8_t*)g_16e6380 + stride * 0x200;
         for (uint8_t* q = (uint8_t*)g_16e6380; q < end; q += stride * 4) {
             for (uint32_t i = 0; i < stride; i++) {
                 *(float*)(q + i * 4) = (ramp * 0.0078125f) * *(float*)(q + i * 4);
@@ -202,9 +218,9 @@ void Ctx::FUN_0113cff0(void* param_2, int param_3)
         g_16e6304 = 0;
     }
     if (B(this, 0x44) != 0)
-        M11551d0(param_2, g_16e6380, (uint32_t)b << 8);
+        FUN_011551d0(param_2, g_16e6380, (uint32_t)b << 8);
     else
-        M1155110(param_2, g_16e6380, (uint32_t)b << 8);
+        FUN_01155110(param_2, g_16e6380, (uint32_t)b << 8);
 }
 
 // @ 0x0113d200
@@ -213,9 +229,8 @@ void Ctx::FUN_0113d200(int nBytesIn)
     if (B(this, 0x9c) != 0)
         return;
     uint8_t* buf = (uint8_t*)P(this, 0x50);
-    int local_4 = (int)0xcccccccc, local_8 = (int)0xcccccccc;
-    void** vt = *(void***)buf;
-    int ok = ((int(__stdcall*)(void*, int*, int*))vt[4])(buf, &local_8, &local_4);
+    int local_4, local_8;
+    int ok = (Slot<int(__stdcall*)(void*, int*, int*)>(buf, 4))(buf, &local_8, &local_4);
     if (ok < 0) {
         ((Ctx*)this)->FUN_0113cf70();
         return;
@@ -242,7 +257,7 @@ void Ctx::FUN_0113d200(int nBytesIn)
                 float v = F(this, 0x54) - (t2 - 5.0f) * 0.5f;
                 F(this, 0x54) = v;
                 if (v < 25.0f)
-                    F(this, 0x54) = 50.0f;
+                    F(this, 0x54) = 25.0f;
             }
             F(this, 0x58) = 1000.0f;
         }
@@ -259,69 +274,59 @@ void Ctx::FUN_0113d200(int nBytesIn)
 // @ 0x0113d3a0
 bool Ctx::FUN_0113d3a0(int ch, int rate, int is3d)
 {
-    uint8_t desc[0x24];
-    memset(desc, 0, sizeof(desc));
-    ((uint32_t*)desc)[0] = 0x24;
-    ((uint32_t*)desc)[1] = 1;
+    // DSBUFFERDESC (0x24 bytes) for the primary buffer
+    uint32_t desc[9];
+    for (int i = 0; i < 9; i++) desc[i] = 0;
+    desc[0] = 0x24;
+    desc[1] = 1;                                 // DSBCAPS_PRIMARYBUFFER
     uint8_t* ds = (uint8_t*)P(this, 0x48);
-    int r = ((int(__stdcall*)(void*, void*, void*))((void**)ds)[3])(ds, desc, (char*)this + 0x4c);
-    if (r < 0)
-        goto fail;
-
-    {
-        int16_t fmtCh, bits;
-        if (is3d == 1) { fmtCh = 4; bits = 0x20; }
-        else { fmtCh = 2; bits = 0x10; }
-        uint16_t blockAlign = (uint16_t)(fmtCh * ch);
-        uint8_t wf[0x28];
-        memset(wf, 0, sizeof(wf));
-        *(uint16_t*)(wf + 0x00) = 0xfffe;
-        *(uint16_t*)(wf + 0x02) = (uint16_t)ch;
-        *(uint32_t*)(wf + 0x04) = (uint32_t)rate;
-        *(uint32_t*)(wf + 0x08) = (uint32_t)blockAlign * (uint32_t)rate;
-        *(uint16_t*)(wf + 0x0c) = blockAlign;
-        *(uint16_t*)(wf + 0x0e) = bits;
-        *(uint16_t*)(wf + 0x10) = 0x16;
-        *(uint16_t*)(wf + 0x12) = (uint16_t)(fmtCh * ch);
-        *(uint32_t*)(wf + 0x14) = 0x3f;
-        *(uint32_t*)(wf + 0x18) = 1;
-        *(uint32_t*)(wf + 0x1c) = 0x100000;
-        *(uint32_t*)(wf + 0x20) = 0xaa000080;
-        *(uint32_t*)(wf + 0x24) = 0x719b3800;
-        if (ch == 6) *(uint32_t*)(wf + 0x14) = 0x3f;
-        else if (ch == 4) *(uint32_t*)(wf + 0x14) = 0x33;
-        else if (ch == 2) *(uint32_t*)(wf + 0x14) = 3;
-        else if (ch == 1) *(uint32_t*)(wf + 0x14) = 4;
+    int r = (Slot<int(__stdcall*)(void*, void*, void*, int)>(ds, 3))(ds, desc, (char*)this + 0x4c, 0);
+    if (r >= 0) {
+        int fmtBytes = (is3d == 1) ? 4 : 2;
+        int bits     = (is3d == 1) ? 0x20 : 0x10;
+        WaveFmtExt wf;
+        wf.nBlockAlign = (uint16_t)(fmtBytes * ch);
+        wf.wFormatTag = 0xfffe;
+        wf.nChannels = (uint16_t)ch;
+        wf.nSamplesPerSec = (uint32_t)rate;
+        wf.nAvgBytesPerSec = (uint32_t)wf.nBlockAlign * (uint32_t)rate;
+        wf.wBitsPerSample = (uint16_t)bits;
+        wf.cbSize = 0x16;
+        wf.wValidBits = (uint16_t)bits;
+        wf.guid[0] = g_14c2fb8[0];
+        wf.guid[1] = g_14c2fb8[1];
+        wf.guid[2] = g_14c2fb8[2];
+        wf.guid[3] = g_14c2fb8[3];
+        if (wf.nChannels == 6) wf.dwChannelMask = 0x3f;
+        else if (wf.nChannels == 4) wf.dwChannelMask = 0x33;
+        else if (wf.nChannels == 2) wf.dwChannelMask = 3;
+        else if (wf.nChannels == 1) wf.dwChannelMask = 4;
         if (ch < 3 && is3d == 0) {
-            *(uint16_t*)(wf + 0x00) = 1;
-            *(uint16_t*)(wf + 0x10) = 0;
+            wf.wFormatTag = 1;
+            wf.cbSize = 0;
         }
-        B(this, 0x89) = (uint8_t)blockAlign;
-        r = ((int(__stdcall*)(void*, void*))((void**)ds)[0xe])(ds, wf);
-        if (r < 0)
-            goto fail;
-
-        uint32_t bytes = ((uint32_t)rate * 500 / 1000 + 0xff) & ~0xffu;
-        W(this, 0x64) = bytes >> 1;
-        W(this, 0x60) = bytes;
-        uint8_t desc2[0x24];
-        memset(desc2, 0, sizeof(desc2));
-        *(uint32_t*)(desc2 + 0x00) = 0x24;
-        *(uint32_t*)(desc2 + 0x04) = 0x18000;
-        *(uint32_t*)(desc2 + 0x10) = (uint32_t)wf;
-        r = ((int(__stdcall*)(void*, void*, void*, int))((void**)ds)[3])(ds, desc2, (char*)this + 0x50, 0);
-        if (r < 0)
-            goto fail;
+        B(this, 0x89) = (uint8_t)wf.nBlockAlign;
+        uint8_t* prim = (uint8_t*)P(this, 0x4c);
+        r = (Slot<int(__stdcall*)(void*, void*)>(prim, 0xe))(prim, &wf);   // SetFormat
+        if (r >= 0) {
+            uint32_t bytes = ((uint32_t)wf.nSamplesPerSec * 500u / 1000u + 0xff) & 0xffffff00u;
+            for (int i = 0; i < 9; i++) desc[i] = 0;
+            desc[0] = 0x24;
+            desc[1] = 0x18000;
+            desc[2] = (uint32_t)wf.nBlockAlign * bytes;
+            desc[4] = (uint32_t)&wf;
+            W(this, 0x64) = (uint32_t)((int)bytes / 2);
+            W(this, 0x60) = bytes;
+            ds = (uint8_t*)P(this, 0x48);
+            r = (Slot<int(__stdcall*)(void*, void*, void*, int)>(ds, 3))(ds, desc, (char*)this + 0x50, 0);
+            if (r >= 0)
+                return true;
+        }
     }
-    return true;
-
-fail:
-    {
-        void* p = P(this, 0x50);
-        if (p != 0) { Release(p); W(this, 0x50) = 0; }
-        p = P(this, 0x4c);
-        if (p != 0) { Release(p); W(this, 0x4c) = 0; }
-    }
+    void* p = P(this, 0x50);
+    if (p != 0) { Release(p); W(this, 0x50) = 0; }
+    p = P(this, 0x4c);
+    if (p != 0) { Release(p); W(this, 0x4c) = 0; }
     return false;
 }
 
@@ -332,27 +337,28 @@ int Ctx::FUN_0113d5d0()
         return 0;
     if (B(this, 0x9c) == 0) {
         uint8_t* buf = (uint8_t*)P(this, 0x50);
-        int local_8 = 0;
-        uint32_t local_c = 0;
-        int ok = ((int(__stdcall*)(void*, int*, uint32_t*))((void**)buf)[4])(buf, &local_8, &local_c);
+        int playPos = 0;
+        uint32_t writePos = 0;
+        // IDirectSoundBuffer::GetCurrentPosition(buf, &play, &write)
+        int ok = (Slot<int(__stdcall*)(void*, int*, uint32_t*)>(buf, 4))(buf, &playPos, &writePos);
         if (ok >= 0) {
             uint32_t ch = B(this, 0x89);
             int total = W(this, 0x60);
-            uint32_t target = (uint32_t)((int)(F(this, 0x54) * 0.001f * F(this, 0x30)) + 0xff
-                                         + (int)((uint32_t)local_8 / ch)) & ~0xffu;
+            float lead = F(this, 0x54) * 0.001f * F(this, 0x30);
+            uint32_t target = (uint32_t)(_mm_cvt_ss2si(_mm_set_ss(lead)) + (int)(writePos / ch) + 0xff) & ~0xffu;
             if ((int)target >= total)
                 target -= total;
-            int delta = (int)target - (int)W(this, 0x5c);
             int half = (int)W(this, 0x64);
+            int delta = (int)target - (int)W(this, 0x5c);
             if (delta < 0) {
-                if (delta <= -half || delta > half)
+                if (delta > -half)
                     delta = 0;
-                else if (delta < 0)
+                else
                     delta = total - (int)W(this, 0x5c) + (int)target;
             } else if (delta > half) {
                 delta = 0;
             }
-            int off = (int)W(this, 0x5c) - (int)(local_c / ch);
+            int off = (int)W(this, 0x5c) - playPos / (int)ch;
             if (off < 0)
                 off += total;
             F(this, 0x38) = (float)off / F((uint8_t*)P(this, 4), 0xc0);
@@ -401,111 +407,32 @@ int FUN_0113d770(uint32_t* rec)
     return 8;
 }
 
-// @ 0x0113d7b0
-void Ctx::FUN_0113d7b0()
-{
-    uint8_t desc[0x60];
-    memset(desc, 0, sizeof(desc));
-    ((uint32_t*)desc)[0] = 0x60;
-    uint8_t* buf = (uint8_t*)P(this, 0x48);
-    int r = ((int(__stdcall*)(void*, void*))((void**)buf)[4])(buf, desc);
-    g_16e633c = 0;
-    if (r < 0) {
-        g_16e6306 = 0;
-        B(this, 0x44) = 0;
-        return;
-    }
-    uint8_t maxCh = 0;
-    for (int i = 0; i < 6; i++) {
-        int ord = g_14c2f88[i];
-        uint8_t mc = g_14c2fa0[ord];
-        if (((Ctx*)this)->FUN_0113d3a0(mc, 0xac44, 0)) {
-            if (maxCh < mc) maxCh = mc;
-            uint32_t idx = g_16e633c++;
-            g_16e6308[idx] = (void*)ord;
-            void* p = P(this, 0x50);
-            if (p) { Release(p); W(this, 0x50) = 0; }
-            p = P(this, 0x4c);
-            if (p) { Release(p); W(this, 0x4c) = 0; }
-        }
-    }
-    float lo = (float)(int)((uint32_t*)desc)[1];
-    float hi = (float)(int)((uint32_t*)desc)[2];
-    g_16e6306 = 0;
-    for (int i = 0; i < 7; i++) {
-        float rate = g_14c2f6c[i];
-        if (!(rate < lo) && !(hi < rate)) {
-            if (((Ctx*)this)->FUN_0113d3a0(maxCh, (int)rate, 0)) {
-                uint32_t idx = g_16e6306++;
-                g_16e6320[idx] = rate;
-                void* p = P(this, 0x50);
-                if (p) { Release(p); W(this, 0x50) = 0; }
-                p = P(this, 0x4c);
-                if (p) { Release(p); W(this, 0x4c) = 0; }
-            }
-        }
-    }
-    B(this, 0x44) = 0;
-}
-
-// @ 0x0113d930
-bool Ctx::FUN_0113d930()
-{
-    uint8_t local_10[16];
-    if (DS_Ordinal9(g_14f8eb4, local_10) < 0)
-        goto fail;
-    if (DS_Ordinal1(local_10, (char*)this + 0x48, 0) < 0) {
-        W(this, 0x48) = 0;
-        goto fail;
-    }
-    {
-        uint8_t* ds = (uint8_t*)W(this, 0x48);
-        void* hwnd = GetForegroundWindow();
-        if (hwnd == 0)
-            hwnd = GetDesktopWindow();
-        if (((int(__stdcall*)(void*, void*, int))((void**)ds)[6])(ds, hwnd, 2) < 0)
-            goto fail;
-    }
-    if (!((Ctx*)W(this, 0x40))->FUN_0113cd80(local_10))
-        ((Ctx*)this)->FUN_0113d7b0();
-    {
-        uint64_t v = FUN_0113ccf0(local_10);
-        ((Ctx*)((char*)W(this, 0x40) + 8))->M68c1b0((uint32_t)v, (uint32_t)(v >> 32));
-        ((Ctx*)W(this, 0x40))->M11547e0();
-    }
-    return true;
-fail:
-    {
-        void* p = P(this, 0x48);
-        if (p) { Release(p); W(this, 0x48) = 0; }
-    }
-    return false;
-}
-
 // @ 0x0113d9f0
 void Ctx::FUN_0113d9f0()
 {
-    if (!((Ctx*)this)->FUN_0113d930() || g_16e633c == 0)
-        goto fail;
-    if (!((Ctx*)this)->FUN_0113d3a0(g_16e6305, (int)F(this, 0x30), B(this, 0x44) != 0))
-        goto fail;
-    {
+    if (((Ctx*)this)->FUN_0113d930() && g_16e633c != 0 &&
+        ((Ctx*)this)->FUN_0113d3a0(g_16e6305, _mm_cvt_ss2si(_mm_set_ss(F(this, 0x30))), B(this, 0x44) != 0)) {
         uint8_t* buf = (uint8_t*)P(this, 0x50);
         uint32_t size = (uint32_t)B(this, 0x89) * W(this, 0x60);
-        uint32_t local_c = 0, local_8 = 0;
-        int r = ((int(__stdcall*)(void*, int, uint32_t, uint32_t*, uint32_t*, int, int, int))
-                 ((void**)buf)[0xb])(buf, 0, size, &local_c, &local_8, 0, 0, 0);
-        if (r < 0) goto fail;
-        memset((void*)local_c, 0, size);
-        r = ((int(__stdcall*)(void*, uint32_t, uint32_t, int, int))((void**)buf)[0x13])
-            (buf, local_c, size, 0, 0);
-        if (r < 0) goto fail;
-        r = ((int(__stdcall*)(void*, int, int, int))((void**)buf)[0xc])(buf, 0, 0, 1);
-        if (r < 0) goto fail;
-        B(this, 0x9c) = 0;
-        return;
+        void* ptr1;
+        uint32_t bytes1;
+        // IDirectSoundBuffer::Lock(offset 0, size, &ptr1, &bytes1, 0, 0, 0)
+        int r = (Slot<int(__stdcall*)(void*, int, uint32_t, void**, uint32_t*, int, int, int)>(buf, 0xb))
+                (buf, 0, size, &ptr1, &bytes1, 0, 0, 0);
+        if (r >= 0) {
+            memset(ptr1, 0, size);
+            // Unlock(ptr1, size, 0, 0)
+            r = (Slot<int(__stdcall*)(void*, void*, uint32_t, int, int)>(buf, 0x13))(buf, ptr1, size, 0, 0);
+            if (r >= 0) {
+                // Play(0, 0, DSBPLAY_LOOPING)
+                r = (Slot<int(__stdcall*)(void*, int, int, int)>(buf, 0xc))(buf, 0, 0, 1);
+                if (r >= 0) {
+                    B(this, 0x9c) = 0;
+                    return;
+                }
+            }
+        }
     }
-fail:
     ((Ctx*)this)->FUN_0113cf70();
 }
 
