@@ -353,7 +353,7 @@ public:
 // ---- items of slice s00fe4be0 end
 
 // ---- items of slice s00fe5a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cCommMgr_s00fe_6490 { bool IsActive(); };                              // 0xae9390
+struct cCommMgr_s00fe_6490 { bool FUN_00ae9390(); };                          // 0x00ae9390 (CommScreen::IsActive)
 struct cSubObj_s00fe_6490 {
     bool FUN_01075500();                                                      // 0x01075500
     bool FUN_00d09660();                                                      // 0x00d09660
@@ -1374,8 +1374,9 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
     int data = 0;
     EnumRequirements(reqs, 0x2cc641b, &count, &data);
     float total = 0.0f;
-    for (int i = 0; i < count; ++i) {
-        uint32 reqId = (uint32)((int*)data)[i * 3];
+    uint8* pReq = (uint8*)data;
+    for (int i = 0; i < count; ++i, pReq += 0xc) {
+        uint32 reqId = *(uint32*)pReq;
         int have = reqs ? reqs->Amount(reqId) : 0;
         int repl = replReqs ? replReqs->Amount(reqId) : 0;
         if (have <= 0)
@@ -1406,7 +1407,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
 // @ 0x00fe6490
 void cSPBadgeManager_s00fe_5a20::OnTick(int delta)
 {
-    if (TickProbe0()->IsActive())                         // 0xb3d4a0 -> 0xae9390
+    if (TickProbe0()->FUN_00ae9390())                         // 0xb3d4a0 -> 0xae9390
         return;
     cSpaceGameView_s00fe_6490* sg = (cSpaceGameView_s00fe_6490*)SpaceGameGet();
     if (sg->mp18->FUN_01075500())

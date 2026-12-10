@@ -253,11 +253,11 @@ struct cVt8Obj {
 };
 struct cCiv {
     void* mVtbl;
-    void FUN_00bf02b0(int value, Vector3 pos);      // 0x00bf02b0 (ret 0x10)
+    void FUN_00bf02b0();      // 0x00bf02b0 (pops the 16 bytes pushed for GetCivilization)
 };
 struct cCity {
     void* mVtbl;
-    cCiv* GetCivilization();                       // 0x00bd9bf0
+    cCiv* GetCivilization(int uVar5, Vector3 v);   // 0x00bd9bf0 (args are popped by FUN_00bf02b0, ret 0x10)
     void  FUN_00c00b00(int a, int b);              // 0x00c00b00 (ret 8)
 };
 struct cBuilding {
@@ -2600,8 +2600,8 @@ void cBuilding::FUN_00bce660(void* param_2)
     cVt8Obj* r2 = VC0(cVt8Obj*, param_2, 8);
     Vector3* pv = VC0(Vector3*, r2, 0x2c);
 
-    cCiv* civ = mp100->GetCivilization();
-    civ->FUN_00bf02b0(uVar5, *pv);
+    cCiv* civ = mp100->GetCivilization(uVar5, *pv);
+    civ->FUN_00bf02b0();
     mp100->FUN_00c00b00(0, uVar5);
 }
 
