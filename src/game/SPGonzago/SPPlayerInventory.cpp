@@ -303,7 +303,9 @@ struct cSPPlayerInventory : cSpaceInvBase {
     cItemVec  mInventoryItems;      // +0x34
     u8        pad40[0x4c - 0x40];
     cItemVec  mToolSet;             // +0x4c
-    u8        pad58[0x74 - 0x58];
+    u8        pad58[0x60 - 0x58];
+    cItemVec  mTransitionRewards;   // +0x60
+    u8        pad6c[0x74 - 0x6c];
     cFillVec  mFillStack;           // +0x74
     u8        pad80[0x88 - 0x80];
     cAutoRef  mTool88;              // +0x88
@@ -354,30 +356,11 @@ struct ToolVector {
     cRefCounted* mpEnd;                                      // +0x04
     cRefCounted* mpCapacity;                                 // +0x08
     cRefCounted* __thiscall erase(cRefCounted* first, cRefCounted* last); // 0x005c2170
-    void __thiscall Append(cRefCounted* tool);               // 0x00f14270
 };
 struct cRefCounted {
     virtual void Dtor();                 // vt[0]
     virtual void AddRef();               // vt[4]
     virtual void Release();              // vt[8]
-};
-struct cPropertyList {
-    void** mpVtbl;                                       // +0x00
-    char   pad04[0x38 - 0x04];
-    cRefCounted* mItems;                                 // +0x38
-    cRefCounted* mItemsEnd;                              // +0x3c
-    cRefCounted* mItemsCap;                              // +0x40
-
-    bool __thiscall HasProperty(int key);                // vt[0x1c]
-    cPropertyList* __thiscall GetSubList(int key);       // vt[0x28]
-    void __thiscall QueryKeys(cPropertyList** out, int a, int b); // vt[0x2c]
-    void __thiscall Release();                           // vt[0]
-};
-struct cSPToolManager {
-    void** mpVtbl;                                              // +0x00
-    bool __thiscall CreateToolFromToolID(cRefCounted** out, cRefCounted* spec); // 0x0104e340
-    cPropertyList* __thiscall TakePropertyList(cPropertyList* p);               // 0x00b3d390
-    void __thiscall QueryKeys(cPropertyList** out, int a, int b);               // vt[0x2c]
 };
 struct cPlayerInventory_s00ff_4d50 {
     void*  mpVtbl0;                       // +0x00
@@ -1077,35 +1060,78 @@ void cSPPlayerInventory::UseToolSet(u32 set)
     }
 }
 
+// Creates a tool for every id the property lists under `key` and appends it to `vec` (one inlined loop per list).
+static __forceinline void AppendToolsFor(cToolMgr* tm, cProperty* prop, u32 key, cItemVec* vec, bool bReserve, bool bMarkNew)
+{
+    cSSO* list = (cSSO*)prop->p28_(key);
+    u16 f = list->mFlags;
+    cFillEntry* data;
+    int count;
+    if ((f & 0x30) != 0) {
+        data = (cFillEntry*)list->mpHeapBegin;
+        count = list->mSize;
+    } else {
+        data = list->mSSOCount ? (cFillEntry*)list : 0;
+        count = list->mSSOCount ? 1 : 0;
+    }
+    if (bReserve)
+        vec->FUN_00d01790(count);
+    void* out = 0;
+    for (; count > 0; --count, ++data) {
+        cFillEntry entry;
+        entry.m0 = *(void**)data;
+        entry.m4 = 0;
+        entry.m8 = 0;
+        if (out != 0) {
+            cInvItem* old = (cInvItem*)out;
+            out = 0;
+            old->v08();
+        }
+        tm->CreateToolFromToolID(&entry, &out);
+        if (out != 0) {
+            cInvItem* made = (cInvItem*)out;
+            made->v04();
+            if (vec->mEnd < vec->mCap) {
+                cInvItem** slot = vec->mEnd;
+                vec->mEnd = slot + 1;
+                if (slot != 0) {
+                    *slot = made;
+                    made->v04();
+                }
+            } else {
+                vec->FUN_00f14270(vec->mEnd, &made);
+            }
+            if (made != 0) made->v08();
+            if (bMarkNew)
+                ((cInvItem*)out)->m28 = 1;
+        }
+    }
+    if (out != 0)
+        ((cInvItem*)out)->v08();
+}
+
 // @ 0x00ff4d50
 void __thiscall cPlayerInventory_s00ff_4d50::LoadToolData()
 {
-    cPropertyList* pToolList = 0;
-    cSPToolManager* toolMgr = (cSPToolManager*)SP_PropertyManager();
-    toolMgr->QueryKeys(&pToolList, 0x59252ee9, 0x30608f0b);
-    pToolList = toolMgr->TakePropertyList(pToolList);
-    if (pToolList == 0)
-        return;
+    cSPPlayerInventory* self = (cSPPlayerInventory*)this;
+    cProperty* prop = 0;
+    void* pm = SP_PropertyManager();
+    if (prop != 0) {
+        cProperty* old = prop;
+        prop = 0;
+        old->p04();
+    }
+    ((cPropMgr*)pm)->q2c(0x59252ee9, 0x30608f0b, (void**)&prop);
+    cToolMgr* tm = (cToolMgr*)SP_ToolManager();
+    if (tm != 0) tm->r00();
 
-    if (pToolList->HasProperty(0xf0609ec3)) {
-        cPropertyList* ids = pToolList->GetSubList(0x63aa10b);
-        cRefCounted* created = 0;
-        toolMgr->CreateToolFromToolID(&created, (cRefCounted*)ids);
-        mUnlockableTools.Append(created);
+    if (prop != 0 && prop->p1c(0xf0609ec3)) {
+        AppendToolsFor(tm, prop, 0x63aa10b, &self->mInventoryItems, false, true);
+        AppendToolsFor(tm, prop, 0x2c08e1e, &self->mToolSet, true, false);
+        AppendToolsFor(tm, prop, 0x4ed333f, &self->mTransitionRewards, true, false);
     }
-    if (pToolList->HasProperty((int)0x2c08e1e)) {
-        cPropertyList* ids = pToolList->GetSubList(0x4ed333f);
-        cRefCounted* created = 0;
-        toolMgr->CreateToolFromToolID(&created, (cRefCounted*)ids);
-        mTransitionRewardTools.Append(created);
-    }
-    if (pToolList->HasProperty(0x30608f0b)) {
-        cPropertyList* ids = pToolList->GetSubList(0x59252ee9);
-        cRefCounted* created = 0;
-        toolMgr->CreateToolFromToolID(&created, (cRefCounted*)ids);
-        mDecorationTools.Append(created);
-    }
-    pToolList->Release();
+    if (tm != 0) tm->r04();
+    if (prop != 0) prop->p04();
 }
 
 // @ 0x00ff50f0
