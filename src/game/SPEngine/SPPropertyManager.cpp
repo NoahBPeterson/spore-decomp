@@ -10,6 +10,7 @@
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Factory.h"
+#include "EA/ResourceMan/Manager.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
@@ -46,6 +47,7 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/hash_map.h"
+#include <new>
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -798,16 +800,39 @@ void SortDefault(void*, void*);                          // 0x0050f0d0
 void* Unique(void*, void*);                              // 0x0050e4b0
 void BoolVec_DoInsertValue(void* dst, void* src, int count);
 
+struct RehashResult {
+    bool first;
+    unsigned int second;
+    RehashResult() {}
+    RehashResult(const RehashResult& x) { first = x.first; second = x.second; }
+};
+struct PrimeRehashPolicy {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    RehashResult GetRehashRequired(unsigned int nBucketCount, unsigned int nElementCount, unsigned int nElementAdd); // 0x00921440
+};
+struct IDInsRes { void* node; void** bucket; bool inserted; };
+struct FalseTag { uint8_t v; FalseTag() : v(0) {} };
+struct NameIDPair { String8Local first; int second; };
+struct NameIDNode {
+    String8Local first;        // +0x00
+    int second;                // +0x10
+    NameIDNode* mpNext;        // +0x14
+};
+bool __cdecl StringEqual(const String8Local& a, const String8Local& b);       // 0x00554fb0
 struct MapNameToID {
     uint32_t mFunctors;
     void**   mpBucketArray;    // +4
     uint32_t mnBucketCount;    // +8
     uint32_t mnElementCount;   // +0xc
-    uint32_t mPolicy[3];       // +0x10
+    PrimeRehashPolicy mPolicy; // +0x10
     uint32_t mAlloc;           // +0x1c
-    void  find(void* out, const String8Local* key);                            // 0x007e2ea0
+    void  find(IDInsRes* out, const String8Local* key);                        // 0x007e2ea0
     void* makeDefault(const String8Local* key, String8Local* out, int flag);   // 0x006a3f40
-    void  insertDefault(void** out, const void* value, int flag);              // 0x006a5c50
+    void  insertDefault(IDInsRes* out, const NameIDPair& value, FalseTag flag); // 0x006a5c50
+    NameIDNode* DoAllocateNode(const NameIDPair& value);                       // 0x006a4850
+    void  DoRehash(unsigned int nBucketCount);                                 // 0x006a3fd0
     int& operator[](const String8Local& key);                                  // 0x006a8340
 };
 struct WStrEmpty {
@@ -815,14 +840,12 @@ struct WStrEmpty {
     WStrEmpty() { mpBegin = eastl::gEmptyString.mEmpty8; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     ~WStrEmpty() { if (mpCapacity - mpBegin > 1 && mpBegin) OperatorDelete_00f47380(mpBegin); }
 };
-struct IDInsRes { void* node; void** bucket; bool inserted; };
 struct IDNamePair {
     uint32_t key;
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAlloc;
     IDNamePair(const uint32_t& k, const WStrEmpty& v);                          // 0x00b209f0
     ~IDNamePair() { if (mpCapacity - mpBegin > 1 && mpBegin) OperatorDelete_00f47380(mpBegin); }
 };
-struct FalseTag { uint8_t v; FalseTag() : v(0) {} };
 struct MapIDToName {
     uint32_t mFunctors;
     void**   mpBucketArray;    // +4
@@ -863,6 +886,15 @@ struct VMap {
     void DoNukeSubtree(VMapNode* p);                           // 0x068a0f0 (thiscall)
     void clear() { DoNukeSubtree(aParent); aRight = (VMapNode*)&aRight; aLeft = (VMapNode*)&aRight; aParent = 0; aColor = 0; mnSize = 0; }
 };
+struct HKey64 { uint32_t lo, hi; };
+struct HNode {
+    uint32_t mKeyLo;           // +0x00
+    uint32_t mKeyHi;           // +0x04
+    void* mpValue;             // +0x08
+    uint32_t mPad0c;
+    HNode* mpNext;             // +0x10
+};
+struct IReleasable { virtual void v0(); virtual void Release(); };
 struct HIter { void* node; void** bucket; HIter() {} HIter(const HIter& o) { void** b = o.bucket; node = o.node; bucket = b; } };
 struct KeyAndIter { unsigned long long key; HIter iter; };
 struct HMap {
@@ -876,7 +908,7 @@ struct HMap {
     void Find(void* out, const void* key);              // 0x007e2ea0
     HIter* FindRet(void* out, const void* key);         // 0x007e2ea0 (same function; callers that read eax)
     void Find2(void* out, const void* key);             // 0x0041fb20
-    void Find2(const void* key);                        // 0x006a43b0 (one stack arg)
+    uint32_t EraseKey(const unsigned __int64* key);     // 0x006a43b0
     HIter* Erase(HIter* ret, HIter pos);                // 0x006a4450 (hidden return slot pushed explicitly)
     void DoFreeNodesH(void** b, uint32_t n);       // 0x06a85b0 (thiscall)
     void DoFreeNodesSound(void** b, uint32_t n);   // 0x0a39c20 (thiscall)
@@ -1098,16 +1130,72 @@ bool SP::cPropertyManager::GetPropertyGroupID(int idx, unsigned int * out)
     return false;
 }
 
+struct PropertyListRefView {
+    void* vftable;
+    volatile long mRefCount;              // +0x04
+};
+const Key* __cdecl GetDefaultKey();       // 0x006bb640
+
+struct cPropertyManagerOps : public cPropertyManager {
+    void ApplyParentProperty(SP::cPropertyList* list);   // 0x006a3dd0
+    bool AnyPropertyListInUse(int count, const Key* keys); // 0x006a42d0
+    void FUN_006a59f0(int* v);
+    void FUN_006a5a90(int a, int count, int* p);
+    void FUN_006a5b80(int count, int* p);
+    void FUN_006a61c0(SP::cPropertyList* obj, unsigned a, unsigned b);
+};
+
+// The array-name string the property parser keeps at cPropertyManager+0x1d8 (the generated header lays it out at 0x1d9).
+struct ParserStringView {
+    char* mpBegin;
+    char* mpEnd;
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+};
+struct cPropertyManagerParseView {
+    char mPad[0x1d8];
+    ParserStringView mArrayName;
+};
+
+EA::ResourceMan::Manager* __cdecl GetManager();       // 0x0067dcd0
+
+// "propertyList <name>" ... "endList" in a property file
+struct cPropertyListCommand {
+    void* vftable;                                    // +0x00
+    void* mOwner;                                     // +0x04
+    void* mField08;                                   // +0x08
+    cPropertyManagerParseView* mManager;              // +0x0c
+    EA::AutoRefCount<SP::cPropertyList> mPropList;    // +0x10
+    void Execute(cArguments* args);                   // 0x006a3ac0
+    void OnEndParse(bool bFailed);                    // 0x006a3c30
+};
+
 // @ 0x006a3ac0
-void FUN_006a3ac0(void* args)
+void cPropertyListCommand::Execute(cArguments* args)
 {
-    (void)args;
+    const char* const* argv = args->MainArguments(1);
+    SP::cPropertyList* pList = (SP::cPropertyList*)EA_Alloc(sizeof(SP::cPropertyList), "App", 0, 0, 0, 0);
+    if (pList)
+        pList = new (pList) SP::cPropertyList(argv[0]);
+    mPropList = pList;
+    Key key;
+    SPKeyFromName(&key, argv[0], 0xb1b104, 0);
+    mPropList.mpObject->mKey = key;
+    mManager->mArrayName.clear();
+    ((void (__thiscall*)(void*, void*, const char*))VFN(mOwner, 0x90))(mOwner, this, "endList");
 }
 
 // @ 0x006a3c30
-void FUN_006a3c30(int b)
+void cPropertyListCommand::OnEndParse(bool bFailed)
 {
-    (void)b;
+    if (!bFailed) {
+        ++mPropList.mpObject->mModificationCount;
+        EA::ResourceMan::Manager* pManager = GetManager();
+        EA::AutoRefCount<SP::cPropertyList> existing;
+        if (pManager->GetLoadedResource(mPropList.mpObject->mKey, (EA::ResourceMan::Resource**)&existing.mpObject))
+            VariantRelease((int*)existing.mpObject);
+        VariantHold((int*)mPropList.mpObject);
+    }
+    mPropList.Reset();
 }
 
 // @ 0x006a3ce0
@@ -1140,12 +1228,6 @@ void* FeedbackCmd::Get(int key)
     } else {
         return mOwner.s10(key);
     }
-}
-
-// @ 0x006a3dd0
-void FUN_006a3dd0(int* p)
-{
-    (void)p;
 }
 
 // @ 0x006a3f00
@@ -1217,17 +1299,71 @@ unsigned int __stdcall FUN_006a4190(void* a, ArgParserView* p)
     return FnvHashEh(s.mpBegin, 0x811c9dc5u, 1);
 }
 
-// @ 0x006a4240
-bool FUN_006a4240(cPropertyManager* self, int a, int b)
+// @ 0x006a3dd0
+void cPropertyManagerOps::ApplyParentProperty(SP::cPropertyList* list)
 {
-    (void)self; (void)a; (void)b;
-    return false;
+    if (list == 0)
+        return;
+    if (!list->HasProperty(0xb2cccb)) {
+        if (list->mParent.mpObject)
+            list->SetParent(0);
+        return;
+    }
+    const EA::Variant& v = list->GetProperty(0xb2cccb);
+    const Key* pKey;
+    if (v.mTypeId == 0x20 || v.mTypeId == 0x10) {
+        if (v.mFlags & 0x30)
+            pKey = *(const Key**)v.mGeneric.mData;
+        else
+            pKey = (const Key*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
+    } else {
+        pKey = GetDefaultKey();
+    }
+    Key key = *pKey;
+    unsigned int group = key.mGroup ? key.mGroup : list->mKey.mGroup;
+    SP::cPropertyList* current = list->mParent.mpObject;
+    if (current && current->mKey.mInstance == key.mInstance && current->mKey.mType == 0xb1b104 &&
+        current->mKey.mGroup == group)
+        return;
+    EA::AutoRefCount<SP::cPropertyList> parent;
+    if (GetPropertyList(key.mInstance, group, parent.AsPPTypeParam()))
+        list->SetParent(parent.mpObject);
+}
+
+// @ 0x006a4240
+bool cPropertyManager::HasPropertyList(unsigned int instanceID, unsigned int groupID)
+{
+    unsigned __int64 key64 = (unsigned __int64)instanceID | ((unsigned __int64)groupID << 32);
+    HMap* lists = (HMap*)&mPropertyLists;
+    HIter iter;
+    lists->Find2(&iter, &key64);
+    if (iter.node != lists->mpBuckets[lists->mnBucketCount])
+        return static_cast<HNode*>(iter.node)->mpValue != 0;
+    Key key;
+    key.mInstance = instanceID;
+    key.mType = 0xb1b104;
+    key.mGroup = groupID;
+    return mResourceManager->GetResource(key, 0, 0, 0, 0, 0);
 }
 
 // @ 0x006a42d0
-bool FUN_006a42d0(cPropertyManager* self, int n, const void* values)
+bool cPropertyManagerOps::AnyPropertyListInUse(int count, const Key* keys)
 {
-    (void)self; (void)n; (void)values;
+    HMap* lists = (HMap*)&mPropertyLists;
+    void* endNode = lists->mpBuckets[lists->mnBucketCount];
+    for (int i = 0; i < count; ++i, ++keys) {
+        unsigned __int64 key64 = (unsigned __int64)keys->mInstance | ((unsigned __int64)keys->mGroup << 32);
+        HIter iter;
+        lists->Find2(&iter, &key64);
+        if (iter.node != endNode) {
+            PropertyListRefView* list = static_cast<PropertyListRefView*>(static_cast<HNode*>(iter.node)->mpValue);
+            if (list) {
+                long refs = _InterlockedExchangeAdd(&list->mRefCount, 0);
+                if (((refs >> 1) - 1) > 1)
+                    return true;
+            }
+        }
+    }
     return false;
 }
 
@@ -1247,31 +1383,61 @@ String8Local& String8Local::assign(const char* p)
 }
 
 // @ 0x006a43b0
-int FUN_006a43b0(HMap* self, const uint32_t* key)
+uint32_t HMap::EraseKey(const unsigned __int64* key)
 {
-    uint32_t before = self->mnElementCount;
-    uint32_t b = key[0] % self->mnBucketCount;
-    uint32_t** slot = (uint32_t**)&self->mpBuckets[b];
-    while (*slot) {
-        uint32_t* node = *slot;
-        if (node[0] == key[0] && node[1] == key[1]) {
-            *slot = *(uint32_t**)((char*)node + 0x10);
-            if (node[2])
-                CallVSlot0<void>((void*)node[2]);
-            EA_Dealloc(node);
-            --self->mnElementCount;
-            break;
+    const uint32_t before = mnElementCount;
+    const HKey64* pKey = reinterpret_cast<const HKey64*>(key);
+    const uint32_t lo = pKey->lo;
+    const uint32_t hi = pKey->hi;
+    HNode** pLink = (HNode**)&mpBuckets[lo % mnBucketCount];
+    if (*pLink) {
+        while (!((*pLink)->mKeyLo == lo && (*pLink)->mKeyHi == hi)) {
+            HNode* node = *pLink;
+            pLink = &node->mpNext;
+            if (!node->mpNext)
+                break;
         }
-        slot = (uint32_t**)((char*)node + 0x10);
+        while (*pLink) {
+            HNode* node = *pLink;
+            if (!(node->mKeyLo == lo && node->mKeyHi == hi))
+                break;
+            *pLink = node->mpNext;
+            if (node->mpValue)
+                static_cast<IReleasable*>(node->mpValue)->Release();
+            OperatorDelete_00f47380(node);
+            --mnElementCount;
+        }
     }
-    return (int)(before - self->mnElementCount);
+    return before - mnElementCount;
 }
 
 // @ 0x006a4450
-void* FUN_006a4450(char* tree, void** it, int node, void** root)
+HIter* HMap::Erase(HIter* ret, HIter pos)
 {
-    (void)tree; (void)it; (void)node; (void)root;
-    return it;
+    HNode* node = static_cast<HNode*>(pos.node);
+    ret->bucket = pos.bucket;
+    ret->node = node->mpNext;
+    while (!ret->node) {
+        ++ret->bucket;
+        ret->node = *ret->bucket;
+    }
+    HNode** pBucket = (HNode**)pos.bucket;
+    if (*pBucket == node) {
+        *pBucket = node->mpNext;
+    } else {
+        HNode* prev = *pBucket;
+        HNode* cur = prev->mpNext;
+        while (cur != node) {
+            prev = cur;
+            cur = cur->mpNext;
+        }
+        prev->mpNext = cur->mpNext;
+    }
+    if (node->mpValue)
+        static_cast<IReleasable*>(node->mpValue)->Release();
+    OperatorDelete_00f47380(node);
+    --mnElementCount;
+    return ret;
 }
 
 // @ 0x006a44d0
@@ -1504,14 +1670,6 @@ void GetVariantTypeDescription(const VariantLocal& v, String8Local& out)
         out.append(" array", "");
 }
 
-struct cPropertyManagerOps : public cPropertyManager {
-    void FUN_006a3dd0(void* list);        // 0x006a3dd0 (thiscall, ret 4)
-    void FUN_006a59f0(int* v);
-    void FUN_006a5a90(int a, int count, int* p);
-    void FUN_006a5b80(int count, int* p);
-    void FUN_006a61c0(SP::cPropertyList* obj, unsigned a, unsigned b);
-};
-
 // @ 0x006a58a0
 bool cPropertyManager::HandleMessage(uint32_t msg, void* data)
 {
@@ -1525,9 +1683,9 @@ bool cPropertyManager::HandleMessage(uint32_t msg, void* data)
         HMap* lists = (HMap*)&mPropertyLists;
         lists->Find2(&f.iter, &f.key);
         if (f.iter.node != lists->mpBuckets[lists->mnBucketCount]) {
-            void* list = ((void**)f.iter.node)[2];
+            SP::cPropertyList* list = (SP::cPropertyList*)static_cast<HNode*>(f.iter.node)->mpValue;
             if (list)
-                ((cPropertyManagerOps*)this)->FUN_006a3dd0(list);
+                ((cPropertyManagerOps*)this)->ApplyParentProperty(list);
             else
                 lists->Erase(&f.iter, f.iter);
         }
@@ -1553,7 +1711,7 @@ void cPropertyManagerOps::FUN_006a59f0(int* v)
     if (ok)
         VariantRelease((int*)held.p);
     unsigned long long key = (unsigned long long)(unsigned)args[0] | ((unsigned long long)(unsigned)args[2] << 32);
-    ((HMap*)&mPropertyLists)->Find2(&key);
+    ((HMap*)&mPropertyLists)->EraseKey(&key);
 }
 
 // @ 0x006a5a90
@@ -1572,7 +1730,7 @@ void cPropertyManagerOps::FUN_006a5a90(int a, int count, int* p)
                 mResourceManager, &key, &held.p))
             VariantRelease((int*)held.p);
         unsigned __int64 k2 = ((unsigned __int64)key.mGroup << 32) | key.mInstance;
-        ((HMap*)&mPropertyLists)->Find2(&k2);
+        ((HMap*)&mPropertyLists)->EraseKey(&k2);
     }
 }
 
@@ -1589,19 +1747,45 @@ void cPropertyManagerOps::FUN_006a5b80(int count, int* p)
                     mResourceManager, p, &held.p))
                 VariantRelease((int*)held.p);
             unsigned __int64 key = ((unsigned __int64)(unsigned)p[2] << 32) | (unsigned)p[0];
-            table->Find2(&key);
+            table->EraseKey(&key);
             p += 3;
         } while (--n);
     }
 }
 
 // @ 0x006a5c50
-void FUN_006a5c50(int* out, void* key)
+void MapNameToID::insertDefault(IDInsRes* out, const NameIDPair& value, FalseTag)
 {
-    (void)key;
-    out[0] = 0;
-    out[1] = 0;
-    *((uint8_t*)(out + 2)) = 0;
+    unsigned int hash = 0x811c9dc5u;
+    const char* pChar = value.first.mpBegin;
+    unsigned int c = (unsigned char)*pChar;
+    while (c) {
+        hash = (hash * 0x1000193u) ^ c;
+        ++pChar;
+        c = (unsigned char)*pChar;
+    }
+    unsigned int index = hash % mnBucketCount;
+    void** pBucket = &mpBucketArray[index];
+    for (NameIDNode* node = static_cast<NameIDNode*>(*pBucket); node; node = node->mpNext) {
+        if (StringEqual(value.first, node->first)) {
+            out->node = node;
+            out->bucket = pBucket;
+            out->inserted = false;
+            return;
+        }
+    }
+    RehashResult rehash = mPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    NameIDNode* node = DoAllocateNode(value);
+    if (rehash.first) {
+        index = hash % rehash.second;
+        DoRehash(rehash.second);
+    }
+    node->mpNext = static_cast<NameIDNode*>(mpBucketArray[index]);
+    mpBucketArray[index] = node;
+    ++mnElementCount;
+    out->node = node;
+    out->bucket = &mpBucketArray[index];
+    out->inserted = true;
 }
 
 // @ 0x006a5e10
@@ -2234,15 +2418,15 @@ void SP::cPropertyManager::PreloadPropertyLists()
 // @ 0x006a8340
 int& MapNameToID::operator[](const String8Local& key)
 {
-    void* iter = 0;
+    IDInsRes iter;
     find(&iter, &key);
-    if (iter != mpBucketArray[mnBucketCount])
-        return *(int*)((char*)iter + 0x10);
+    if (iter.node != mpBucketArray[mnBucketCount])
+        return static_cast<NameIDNode*>(iter.node)->second;
 
     String8Local temp;
-    void* v = makeDefault(&key, &temp, 0);
-    insertDefault(&iter, v, 0);
-    return *(int*)((char*)iter + 0x10);
+    const NameIDPair* v = static_cast<const NameIDPair*>(makeDefault(&key, &temp, 0));
+    insertDefault(&iter, *v, FalseTag());
+    return static_cast<NameIDNode*>(iter.node)->second;
 }
 
 // @ 0x006a8410 ??AMapIDToName@@QAEPAUString8Local@@ABI@Z

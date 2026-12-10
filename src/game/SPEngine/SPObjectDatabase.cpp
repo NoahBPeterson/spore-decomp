@@ -396,7 +396,8 @@ CComSer* cCOMSerializer_Ctor(CComSer* self, void* param);          // 0x0069f840
 // ---- items of slice s0069e3a0 end
 
 // ---- items of slice s0069f950 begin
-extern uint32_t kMaxCRCDataLength;   // 0x014084ec (1000000)
+extern const uint32_t kMaxCRCDataLength = 1000000;   // 0x014084ec
+template <class T> inline const T& MinRef(const T& a, const T& b) { return (b < a) ? b : a; }
 extern char g_vtbl_14085f0[]; extern char g_vtbl_13f1ab0[]; extern char g_vtbl_1408500[]; extern char g_vtbl_14084f0[];
 extern char g_vtbl_13ec458[]; extern char g_vtbl_14086e8[]; extern char g_vtbl_1408698[]; extern char g_vtbl_1408688[];
 void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
@@ -1447,7 +1448,7 @@ bool SerICOMSerializer::SaveClassObjects()
                                 EA::IO::WriteUint32(stream.mp->GetIO()->GetRaw(), &size, 1, 0);
                                 io->GetRaw()->SetPosition(start + 8, 0);
                                 uint32_t len = size - 8;
-                                uint32_t n = (len > kMaxCRCDataLength) ? kMaxCRCDataLength : len;
+                                uint32_t n = MinRef(len, kMaxCRCDataLength);
                                 uint32_t crc = 0;
                                 FULL(this)->ComputeCRC(io->GetRaw(), n, &crc);
                                 io->GetRaw()->SetPosition(start + 4, 0);
@@ -1564,7 +1565,7 @@ bool SerCOMSerializer::loadSingleObject(ISerObject* obj, uint32_t id, uint32_t c
                 int storedCRC;
                 EA::IO::ReadInt32(stream.mp->GetIO()->GetRaw(), &storedCRC, 1, 0);
                 uint32_t len = size - 8;
-                uint32_t n = (len > kMaxCRCDataLength) ? kMaxCRCDataLength : len;
+                uint32_t n = MinRef(len, kMaxCRCDataLength);
                 uint32_t crc = 0;
                 if (ComputeCRC(io->GetRaw(), n, &crc)) {
                     ok = ((uint32_t)storedCRC == crc);

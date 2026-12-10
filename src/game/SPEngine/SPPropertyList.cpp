@@ -876,14 +876,16 @@ bool cPropertyBag::GetFloat(uint32_t key, float* pOut)
   if (it != itEnd) {
     if (pOut) {
       const EA::Variant& v = it->second;
+      const float* pSrc;
       if (v.mTypeId == 0xd || v.mTypeId == 0x10) {
         if (v.mFlags & 0x30)
-          *pOut = **(float**)v.mGeneric.mData;
+          pSrc = *(float**)v.mGeneric.mData;
         else
-          *pOut = *(const float*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
+          pSrc = (const float*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
       } else {
-        *pOut = kDefaultFloat;
+        pSrc = &kDefaultFloat;
       }
+      *pOut = *pSrc;
     }
     return true;
   }
@@ -900,14 +902,16 @@ bool cPropertyBag::GetInt32(uint32_t key, int32_t* pOut)
   if (it != itEnd) {
     if (pOut) {
       const EA::Variant& v = it->second;
+      const int* pSrc;
       if (v.mTypeId == 9 || v.mTypeId == 0x10) {
         if (v.mFlags & 0x30)
-          *pOut = **(int**)v.mGeneric.mData;
+          pSrc = *(int**)v.mGeneric.mData;
         else
-          *pOut = *(const int*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
+          pSrc = (const int*)(v.mTypeId ? (const void*)v.mGeneric.mData : 0);
       } else {
-        *pOut = kDefaultInt;
+        pSrc = &kDefaultInt;
       }
+      *pOut = *pSrc;
     }
     return true;
   }
