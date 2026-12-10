@@ -109,15 +109,44 @@ struct cSPTransform_s0074_3b20 {
     float      mMatrix30;      // +0x38
     uint32_t   mData3C;        // +0x3c
 };
+struct cCookie {
+  virtual void* DeletingDtor(int flags);
+  int mRefCount;
+  char pad8[0xa8 - 8];
+  float mV0[3];          // +0xa8
+  float mV1[3];          // +0xb4
+  float mScale;          // +0xc0
+  char padc4[0xcc - 0xc4];
+  uint8_t mFlagCC;       // +0xcc
+  void FUN_0073ab40(uint32_t v);   // 0x0073ab40
+  void FUN_0073ab40(void* controller);   // 0x0073ab40 (CtrlHolder::SetController)
+};
+struct CookieRef {
+  cCookie* p;
+  CookieRef() : p(0) {}
+  ~CookieRef() {
+    if (p) {
+      int n = p->mRefCount - 1;
+      p->mRefCount = n;
+      if (n == 0) {
+        p->mRefCount = 1;
+        p->DeletingDtor(1);
+      }
+    }
+  }
+  CookieRef& operator=(const CookieRef& o);   // 0x00609ea0 AutoRefCount<cCookie>::operator=
+};
 struct cMWModelInternal : intrusive_node, Model {
     void* mpField9c;                  // abs +0x9c
     void* mpFieldA0;                  // +0xa0
     void* mpFieldA4;                  // +0xa4
     void* mpFieldA8;                  // +0xa8
-    void* mpFieldAC;                  // +0xac
+    CookieRef mHull;                  // +0xac
     void* mpFieldB0;                  // +0xb0
     cModelInstance* mAnim[6];         // +0xb4
-    char    pad_cc[0x138 - 0xcc];
+    char    pad_cc[0xd0 - 0xcc];
+    uint8_t mActiveAnim;              // +0xd0
+    char    pad_d1[0x138 - 0xd1];
     uint32_t mFlags138;               // +0x138
 };
 struct cLoadQueue_s0074_3b20 { void StallUntilLoaded(uint32_t); };
@@ -159,6 +188,7 @@ struct cModelWorld : IModelWorld {
     void* GetNumAnimationGroups(Model*);
     void  GetModelResourceIDs(Model*, uint32_t*, uint32_t*);
     void  StallUntilLoaded2(Model*, uint32_t);
+    void  GetHull(Model*, struct HullQuery*);   // 0x00746360
     void  AnimAction(Model*, int, int, float, int);
     void  MoveToTime(Model*, int, float, int);
     void  SetWeight(Model*, int, float, int);
@@ -1393,32 +1423,6 @@ virtual void pv10();
   virtual bool GetPropertyList(uint32_t id, uint32_t group, IRefObj** out);   // +0x2c
 };
 IPropMgr* __cdecl PropertyManager();                                          // 0x0067de30
-struct cCookie {
-  virtual void* DeletingDtor(int flags);
-  int mRefCount;
-  char pad8[0xa8 - 8];
-  float mV0[3];          // +0xa8
-  float mV1[3];          // +0xb4
-  float mScale;          // +0xc0
-  char padc4[0xcc - 0xc4];
-  uint8_t mFlagCC;       // +0xcc
-  void FUN_0073ab40(uint32_t v);   // 0x0073ab40
-};
-struct CookieRef {
-  cCookie* p;
-  CookieRef() : p(0) {}
-  ~CookieRef() {
-    if (p) {
-      int n = p->mRefCount - 1;
-      p->mRefCount = n;
-      if (n == 0) {
-        p->mRefCount = 1;
-        p->DeletingDtor(1);
-      }
-    }
-  }
-  CookieRef& operator=(const CookieRef& o);   // 0x00609ea0 AutoRefCount<cCookie>::operator=
-};
 struct cB4Obj {
   uint32_t first;
   char pad[0x18 - 4];
@@ -2550,7 +2554,6 @@ struct NodeRunThunk {
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void FUN_007760a0(int a, int b, int c, int d, int e, void* f);        // 0x007760a0
-int  SP_CreateModelInstance(unsigned a, int b, void* c);              // 0x00754ba0
 int  FUN_007454f0(int x);                                            // 0x007454f0
 int  FUN_007434b0(int x);                                            // 0x007434b0
 void FUN_0073b980(void* a, void* b, void* c, void* d, void* e, void* f, void* g); // 0x0073b980
@@ -4502,40 +4505,58 @@ void __fastcall FUN_007462b0(void* self, int unused, void* handle, MaterialCommi
     }
 }
 
+struct Variant;
+void* __fastcall VariantTypeTraits_Key_GetTPTR(Variant* v);   // 0x00454b10
+
 // @ 0x00746360
-void cModelWorld_GetHull(void* self, HullQuery* out)
+void cModelWorld::GetHull(Model* model, HullQuery* out)
 {
-    (*(void(__thiscall**)(void*, HullQuery*))((char*)(*(void**)self) + 0x58))(self, out);
-    unsigned char* p = (unsigned char*)out - 8;
-    out->mKey = 0;
+    StallUntilLoaded(model);
+    cMWModelInternal* m = model ? static_cast<cMWModelInternal*>(model) : 0;
     out->mType = 0;
-    out->m0 = 0;
+    out->mKey = 0;
     out->m1 = 0;
+    out->m0 = 0;
     out->m2 = 0;
     out->m3 = 0;
-    if (out->mInst) {
-        void* q = out->mInst;
+    if (void* old = out->mInst) {
         out->mInst = 0;
-        (*(void(__thiscall**)(void*, int))((char*)(*(void**)q) + 4))(q, 1);
+        (*(void(__thiscall**)(void*))((char*)(*(void**)old) + 4))(old);
     }
-    if (*(void**)(p + 0xac) == 0 && *(void**)(p + 0x98) != 0) {
-        VariantKey variant;
-        memset(&variant, 0, sizeof(variant));
-        int ok = (*(int(__thiscall**)(void*, uint32_t, void*))
-                  ((char*)(**(void***)(p + 0x98)) + 0x24))(*(void**)(p + 0x98), 0xf9efc0, &variant);
-        if (ok) {
-            // resolved resource key
-            SP_CreateModelInstance(variant.a, variant.c == -1 ? 0 : variant.c, (void*)FUN_007454f0(0));
+    if (!m->mHull.p && m->mpField90) {
+        void* variant;
+        if (((PropHolder*)m->mpField90)->Find(0xf9efc0, &variant)) {
+            const uint32_t* key = (const uint32_t*)VariantTypeTraits_Key_GetTPTR((Variant*)variant);
+            uint32_t modelKey = key[0];
+            uint32_t instKey = key[2];
+            if (instKey == 0xffffffff)
+                instKey = 0;
+            CookieRef res;
+            CreateModelInstance(modelKey, instKey, (CookieRef*)((AutoRef*)&res)->Release(), 0);
+            if (res.p) {
+                int slot = 0;
+                while (slot < 6 && m->mAnim[slot])
+                    ++slot;
+                if (slot == 6)
+                    return;
+                m->mHull = res;
+                FactoryNew((void**)((AutoRef*)&m->mAnim[slot])->Release(), res.p, m->mFlags138);
+                res.p->FUN_0073ab40((void*)m->mAnim[slot]);
+                m->mActiveAnim = (uint8_t)slot;
+            }
         }
     }
-    if (*(void**)(p + 0xac) != 0 || *(void**)(p + 0x9c) != 0) {
-        FUN_007434b0(0);
-        if (out->mInst) {
-            void* q = out->mInst;
+    MaterialCommitInstance* inst = (MaterialCommitInstance*)m->mHull.p;
+    if (!inst)
+        inst = (MaterialCommitInstance*)m->mpField9c;
+    if (inst) {
+        inst->Reset(0);
+        if (void* old = out->mInst) {
             out->mInst = 0;
-            (*(void(__thiscall**)(void*, int))((char*)(*(void**)q) + 4))(q, 1);
+            (*(void(__thiscall**)(void*))((char*)(*(void**)old) + 4))(old);
         }
-        FUN_0073b980(&out->mKey, &out->mType, &out->m0, &out->m1, &out->m2, &out->m3, &out->mInst);
+        inst->Commit((void**)&out->mKey, (void**)&out->mType, (unsigned*)&out->m0, &out->m1, &out->m2,
+                     &out->m3, (MaterialCommitOwner**)&out->mInst);
     }
 }
 
