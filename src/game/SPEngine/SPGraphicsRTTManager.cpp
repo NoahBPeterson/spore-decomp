@@ -284,7 +284,21 @@ struct CursorObj {
 IRTTResolver* __cdecl GetRTTResolver();           // 0x0067dd60
 IRTTMgrLock* __cdecl CursorManager();             // 0x0067dd50 (SP::CursorManager)
 IIDGenerator* __cdecl SP_IDGenerator();           // 0x0067de60
-void __cdecl RectClearJob_Init(void* arg);        // 0x0076d8e0 (SP::cRectClearJob::Init)
+struct CaptureJobMsg;
+// the 0x18-byte rect-clear job object RegisterCaptureJob builds (a member function: thiscall, the capture rect on the stack)
+struct RectClearJob {
+    virtual void AddRef();                              // +0x00
+    virtual void Release();                             // +0x04
+    virtual void v2(); virtual void v3();
+    virtual void* MakeJob(int slot, CaptureJobMsg* m);  // +0x10
+    void Init(void* arg);                               // 0x0076d8e0 (SP::cRectClearJob::Init)
+};
+// the 0x18-byte reference holder that carries the job into the manager
+struct RectClearHolder {
+    virtual void v0();
+    virtual void AddRef();                              // +0x04
+    virtual void Release();                             // +0x08
+};
 
 struct cRTTManager {
     void* mVtbl;                  // +0x00
@@ -624,7 +638,7 @@ PageRecord* __cdecl CopyPageRecords(PageRecord* first, PageRecord* last, PageRec
 }
 
 // @ 0x0076dee0
-void __cdecl RegisterCaptureJob(void* arg)
+void __stdcall RegisterCaptureJob(void* arg)
 {
     CObj18* a = (CObj18*)EASTL_allocator_allocate(0x18, "Graphics", 0, 0, 0, 0);
     if (a) {
@@ -635,10 +649,12 @@ void __cdecl RegisterCaptureJob(void* arg)
         a->fc = 0;
         a->f10 = -1;
         a->f14 = -1;
-        ((void (__thiscall*)(void*))((void**)a)[0])(a);
     }
+    RectClearJob* job = (RectClearJob*)a;
+    if (job)
+        job->AddRef();
 
-    RectClearJob_Init(arg);
+    job->Init(arg);
 
     CObj18* b = (CObj18*)EASTL_allocator_allocate(0x18, "Graphics", 0, 0, 0, 0);
     if (b) {
@@ -646,8 +662,10 @@ void __cdecl RegisterCaptureJob(void* arg)
         b->vt = (void*)0x13eb90c;
         _InterlockedExchange((volatile long*)&b->f4, 0);
         b->vt = (void*)0x1452a38;
-        ((void (__thiscall*)(void*))((void**)b)[1])(b);
     }
+    RectClearHolder* holder = (RectClearHolder*)b;
+    if (holder)
+        holder->AddRef();
 
     b->f8 = (int)(size_t)a;
 
@@ -655,12 +673,12 @@ void __cdecl RegisterCaptureJob(void* arg)
     msg.f00 = 1; msg.f04 = 0; msg.f08 = 0; msg.f0c = 0; msg.f10 = 0;
     msg.f14 = 0x3d037f1; msg.f18 = b; msg.f1c = 0; msg.f20 = 0; msg.f24 = 0; msg.f28 = 0;
 
-    void* r = ((void* (__thiscall*)(void*, int, void*))((void**)a)[0x10 / 4])(a, 0, &msg);
-    CursorManager()->AddJob(r);
+    IRTTMgrLock* mgr = CursorManager();
+    mgr->AddJob(job->MakeJob(0, &msg));
 
-    if (b)
-        ((void (__thiscall*)(void*))((void**)b)[2])(b);
-    ((void (__thiscall*)(void*))((void**)a)[1])(a);
+    if (holder)
+        holder->Release();
+    job->Release();
 }
 
 // @ 0x0076e040
