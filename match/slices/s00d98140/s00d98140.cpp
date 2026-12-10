@@ -50,8 +50,17 @@ struct Transform {
 
 extern cSPVector3 sZeroVector;      // 0x0169f28c
 extern cSPMatrix3 sIdentityMatrix;  // 0x0169f268
+// Reads the matrix one float at a time (retail loads each element of the static).
+inline cSPMatrix3 LoadMatrix3(const cSPMatrix3& s)
+{
+    cSPMatrix3 r;
+    r.m[0] = s.m[0]; r.m[1] = s.m[1]; r.m[2] = s.m[2];
+    r.m[3] = s.m[3]; r.m[4] = s.m[4]; r.m[5] = s.m[5];
+    r.m[6] = s.m[6]; r.m[7] = s.m[7]; r.m[8] = s.m[8];
+    return r;
+}
 inline Transform::Transform(InlineInit)
-    : mnFlags(0), mnTransformCount(0), mOffset(sZeroVector), mfScale(1.0f), mRotation(sIdentityMatrix) {}
+    : mnFlags(0), mnTransformCount(0), mOffset(sZeroVector), mfScale(1.0f), mRotation(LoadMatrix3(sIdentityMatrix)) {}
 
 cSPMatrix3 RotationFromTo(const cSPVector3& from, const cSPVector3& to);   // 0x0069b1c0
 
@@ -170,6 +179,7 @@ namespace CitizenTree {
 
 enum { kNumPoints = 32 };
 
+// @ 0x00d98140
 void UpdateStream(CitizenStream* s, float dt)
 {
     bool created = false;
