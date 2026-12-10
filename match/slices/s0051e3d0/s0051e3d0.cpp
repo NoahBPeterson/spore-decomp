@@ -153,20 +153,22 @@ inline void ResetJob(JobHandle* h)
     }
 }
 
-extern AllocT g_FixedAlloc;                 // 0x015de2a0
+extern AllocT g_15de2a0;                 // 0x015de2a0
 extern char g_015de470;                     // 0x015de470
 extern unsigned g_015de57c;                 // 0x015de57c
-void* operator_new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
-MsgServer* GetMessageServer();              // 0x0067dcc0
-FxMgr* GetEffectsManager();                 // 0x0067ddd0
-JobMgr* GetJobMgr();                        // 0x0068f4d0
+void* FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EAAllocate)
+MsgServer* FUN_0067dcc0();              // 0x0067dcc0
+FxMgr* FUN_0067ddd0();                      // 0x0067ddd0 (effects manager singleton)
+JobMgr* FUN_0068f4d0();                     // 0x0068f4d0 (job manager singleton)
 void __fastcall FUN_00516d30(void* self);   // 0x00516d30 (AOR::Unload)
 void __fastcall FUN_009265b0(void* self);   // 0x009265b0
 struct FixedCfg { void __thiscall ShutdownCfg(int arg); };  // 0x005264d0
 void __cdecl FUN_00541600(void*);   // 0x00541600
 void __cdecl FUN_00541660(void*);   // 0x00541660
-extern char ParticleTickJobCallback[];      // 0x005248a0
-extern char BuildMeshJobCallback[];         // 0x00524a50
+void FUN_005248a0();                        // 0x005248a0 ParticleTickJobCallback
+void FUN_00524a50();                        // 0x00524a50 BuildMeshJobCallback
+extern "C" const char g_13f116c[];          // 0x013f116c "Skinner"
+extern "C" const char g_13f1c84[];          // 0x013f1c84 "Skinner/MeshAORender"
 
 inline void SetRC(RCObj** slot, RCObj* p)
 {
@@ -223,15 +225,15 @@ struct PS {
 void PS::DeviceRestore()
 {
     void* mem1; void* mem2; void* mem3; void* mem4;
-    g_FixedAlloc.Init(0x50, 0, 200, 0, 0, (void*)FUN_00541600, (void*)FUN_00541660, 0);
+    g_15de2a0.Init(0x50, 0, 200, 0, 0, (void*)FUN_00541600, (void*)FUN_00541660, 0);
     SetRC(&m10, 0);
     m20 = 0;
     {
-        mem1 = operator_new(0x414, "Skinner", 0, 0, 0, 0);
+        mem1 = FUN_00f473a0(0x414, g_13f116c, 0, 0, 0, 0);
         SetRC(&m0c, mem1 ? (RCObj*)((Rc1*)mem1)->Ctor() : 0);
     }
     {
-        mem2 = operator_new(0x350, "Skinner", 0, 0, 0, 0);
+        mem2 = FUN_00f473a0(0x350, g_13f116c, 0, 0, 0, 0);
         SetRC(&m18, mem2 ? (RCObj*)((Rc2*)mem2)->Ctor() : 0);
     }
     m60 = 0; m61 = 0; m62 = 0; m7b = 0;
@@ -243,35 +245,35 @@ void PS::DeviceRestore()
     Vec8* v = &m94;
     v->erase(v->first, v->last);
     mec = 0;
-    GetMessageServer()->Subscribe(this, 0x44edd9c);
-    GetMessageServer()->Subscribe(this, 0x247ca7b);
-    SetV(&mf4, GetEffectsManager()->CreateEffect(0x37f23d0, 0));
+    FUN_0067dcc0()->Subscribe(this, 0x44edd9c);
+    FUN_0067dcc0()->Subscribe(this, 0x247ca7b);
+    SetV(&mf4, FUN_0067ddd0()->CreateEffect(0x37f23d0, 0));
     mf4->S3(4);
     {
-        mem3 = operator_new(0x14, "Skinner/MeshAORender", 0, 0, 0, 0);
+        mem3 = FUN_00f473a0(0x14, g_13f1c84, 0, 0, 0, 0);
         SetV(&m14, mem3 ? ((AOR*)mem3)->Ctor() : 0);
     }
     m14->AddRef();
     ((AOR*)m14.mp)->Setup(0x46e92e0, g_015de57c);
-    GetJobMgr()->Schedule(mf8.Reset());
+    FUN_0068f4d0()->Schedule(mf8.Reset());
     JobSlot* a1 = mf8.slot;
     JobSlot* a2 = mf8.slot;
-    a2->fn = ParticleTickJobCallback;
+    a2->fn = (void*)FUN_005248a0;
     a2->owner = this;
     JobSlot* a3 = mf8.slot;
     a3->flag = 1;
-    JobMgr* jm2 = GetJobMgr();
+    JobMgr* jm2 = FUN_0068f4d0();
     JobHandle* h = &mfc;
     if (h->p) { JobSlot* t = h->slot; h->p = 0; ((Job*)t)->Done(); }
     jm2->Schedule(h);
     JobSlot* b1 = mfc.slot;
     JobSlot* b2 = mfc.slot;
-    b2->fn = BuildMeshJobCallback;
+    b2->fn = (void*)FUN_00524a50;
     b2->owner = this;
     JobSlot* b3 = mfc.slot;
     b3->flag = 1;
     {
-        mem4 = operator_new(0x1d0, "Skinner", 0, 0, 0, 0);
+        mem4 = FUN_00f473a0(0x1d0, g_13f116c, 0, 0, 0, 0);
         SetRC(&m104, mem4 ? (RCObj*)((Rc3*)mem4)->Ctor() : 0);
     }
 }
@@ -316,9 +318,9 @@ void PS::Shutdown()
     SetRC(&m18, 0);
     SetRC(&m0c, 0);
     SetV(&mf4, 0);
-    GetEffectsManager()->Func50(0x37f23d0);
-    FUN_009265b0(&g_FixedAlloc);
+    FUN_0067ddd0()->Func50(0x37f23d0);
+    FUN_009265b0(&g_15de2a0);
     ((FixedCfg*)(void*)&g_015de470)->ShutdownCfg(0);
-    GetMessageServer()->Unsubscribe(this, 0x44edd9c, 0xffffd8f1);
-    GetMessageServer()->Unsubscribe(this, 0x247ca7b, 0xffffd8f1);
+    FUN_0067dcc0()->Unsubscribe(this, 0x44edd9c, 0xffffd8f1);
+    FUN_0067dcc0()->Unsubscribe(this, 0x247ca7b, 0xffffd8f1);
 }

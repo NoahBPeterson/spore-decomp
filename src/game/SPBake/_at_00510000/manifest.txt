@@ -3,3 +3,4 @@
 ../src/game/SPBake/_at_00510000.cpp  ?dtor@ThreadedRes@@QAEXXZ  0051e100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?AddRef@RefHolder@@QAEHXZ  0051e340  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ??0Bitmap@@QAE@HHH@Z  0051d690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00510000.cpp  ??0PaintSystemObj@@QAE@XZ  0051e180  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

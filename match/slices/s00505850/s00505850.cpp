@@ -245,10 +245,10 @@ struct cCreatureAbility {
 
     __forceinline void InitCache()
     {
+        char dead[0x30];
         char empty[2];
-        empty[0] = 0;
+        empty[0] = char();
         mCache.Init(&empty[0], &empty[1]);
-        char dead[0x38];
     }
 };
 
@@ -266,26 +266,34 @@ void* CreateRTT(int param)
     return 0;
 }
 
+extern "C" char g_13ef094[];            // 0x013ef094 vtable (base)
+extern "C" char g_13f188c[];            // 0x013f188c vtable (cCreatureAbility)
+extern "C" const char g_13f116c[];      // 0x013f116c "Skinner"
+extern "C" const char g_13f187c[];      // 0x013f187c "V2FC4BC4BT2FT1F"
+extern "C" const float g_1471064;       // 0x01471064 0.5f
+extern "C" const float g_1485720;       // 0x01485720 1.0f
+extern "C" const float g_13eecd8;       // 0x013eecd8 20.0f
+
 // @ 0x005062f0  (constructor)
 cCreatureAbility* __fastcall cCreatureAbility_ctor(cCreatureAbility* self)
 {
     int i;
-    self->mVtbl = (void*)0x13ef094u;
+    self->mVtbl = (void*)g_13ef094;
     self->mField4 = 0;
-    self->mVtbl = (void*)0x13f188cu;
-    self->mObj = new ("Skinner", 0, 0, 0, 0) Owner54();
-    self->mObj2 = new ("Skinner", 0, 0, 0, 0) Owner54();
+    self->mVtbl = (void*)g_13f188c;
+    self->mObj = new (g_13f116c, 0, 0, 0, 0) Owner54();
+    self->mObj2 = new (g_13f116c, 0, 0, 0, 0) Owner54();
     self->mParam = 0;
-    self->mF20 = 0.5f;
-    self->mF24 = 1.0f;
-    self->mF28 = 20.0f;
-    self->mF2c = 1.0f;
-    self->mF30 = 1.0f;
+    self->mF20 = g_1471064;
+    self->mF24 = g_1485720;
+    self->mF28 = g_13eecd8;
+    self->mF2c = g_1485720;
+    self->mF30 = g_1485720;
     self->InitCache();
     for (i = 0; i < 3; ++i) {
         self->mSlots[i] = 0;
     }
-    self->mKey = HashName("V2FC4BC4BT2FT1F");
+    self->mKey = HashName(g_13f187c);
     self->mHandle = Lookup(self->mKey, 0x8ca1, 1, 0);
     return self;
 }

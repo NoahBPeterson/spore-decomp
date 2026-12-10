@@ -832,12 +832,12 @@ static inline void AutoRefAssignNull(PropList*& l) {
   PropList* old = l;
   if (old) { l = 0; old->Release(); }
 }
-static inline bool PropBool(PropList* l, uint32_t id, bool def) {
+static inline uint8_t PropBool(PropList* l, uint32_t id, uint8_t def) {   // retail stores the raw byte
   Property* p;
   if (l && l->GetProperty(id, &p) && p->type == 1) {
     char* d = (char*)p;
     if (p->flags & 0x30) d = *(char**)p;
-    return *d != 0;
+    return (uint8_t)*d;
   }
   return def;
 }
@@ -1242,8 +1242,9 @@ void cSPNameGenerator::LoadStringList(const ResKey* keyIn, WStrVec* out, bool lo
         p = buf.b + 3;
 
     if (p != buf.e) {
-        wchar_t ws[3];
-        ws[0] = 0x20; ws[1] = 9; ws[2] = 0;
+        struct WsSet { wchar_t a, b, c; } wsSet;   // a struct, not an array: retail has no /GS cookie here
+        wsSet.a = 0x20; wsSet.b = 9; wsSet.c = 0;
+        const wchar_t* ws = &wsSet.a;
         do {
             char* lineBegin = p;
             char* q = p;
@@ -1556,9 +1557,8 @@ MapNode** U16Map::insert(MapNode** ret, MapIter position, const MapValueType* v,
         if (bPositionLessThanValue) {
             const bool bValueLessThanNext = KeyLessOOL(v->key, itNext.node->value.key);
             if (bValueLessThanNext) {
-                if (position.node->right)
-                    return DoInsertValueImpl(ret, itNext.node, v, true);
-                return DoInsertValueImpl(ret, position.node, v, false);
+                const bool bForceToLeft = (position.node->right != 0);
+                return DoInsertValueImpl(ret, bForceToLeft ? itNext.node : position.node, v, bForceToLeft);
             }
         }
         InsertResult r;
@@ -1660,6 +1660,8 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
     n = nx;
   }
 }
+
+extern "C" const char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
 
 // @ 0x005ec370
 WStr_s005e_c030* cSPNameGenerator_s005e_c030::FUN_005ec370(WStr_s005e_c030* out, NameGenData* data, StrSet* excluded, StrVec* subs, StrVec* fallback, bool allowDup)
@@ -1781,8 +1783,7 @@ WStr_s005e_c030* cSPNameGenerator_s005e_c030::FUN_005ec370(WStr_s005e_c030* out,
   if (cap < 2) {
     out->b = g_EmptyWStr; out->e = g_EmptyWStr; out->c = g_EmptyWStr + 1;
   } else {
-    wchar_t* p = (wchar_t*)operator new(cap * 2, "Editor", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\internal\\string.h", 0xd1);
+    wchar_t* p = (wchar_t*)operator new(cap * 2, "Editor", 0, 0, g_13ebb38, 0xd1);
     out->b = p; out->e = p; out->c = p + cap;
   }
   wchar_t* ob = out->b;
@@ -1840,8 +1841,8 @@ void cSPNameGenerator_s005e_c030::Init()
     int tag;
     dup->Insert(dup->b, arr, arr + cnt, tag);
   }
-  FLD(bool, 0x244) = true;
-  FLD(bool, 0x244) = PropBool(list, 0x0302842a, true);
+  FLD(uint8_t, 0x244) = 1;
+  FLD(uint8_t, 0x244) = PropBool(list, 0x0302842a, 1);
   if (FLD(bool, 0x244)) {
 #define NG_CLAMP_VEC(flag, vec, data)                                      \
     if (FLD(bool, flag)) {                                                  \
@@ -1891,53 +1892,53 @@ void cSPNameGenerator_s005e_c030::Init()
 void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
 {
   char* const o = (char*)out;
-  do {
-  if ((int)key < 0x7e1310b) {
-    if (key == 0x7e1310a) {
+  const int k = (int)key;
+  if (k > 0x7e1310a) {
+    if (k == 0x51aa76bb) {
       if (!mFlag244) {
-        CreateRandomName(o, &mVec3a4, true);
+        CreateRandomName(o, &mVec3c, false);
         return out;
       }
-      if (mFlag3b8)
-        PickName(o, &mVec270, &mVec388, &mVec3a4, this, true);
+      if (mFlag3bb)
+        PickName(o, &mVec2c0, &mVec388, &mVec3a4, &mVec3c, false);
       else
-        CreateRandomCompoundName(o, &mVec270, &mVecA0, &mVec388, &mVec3a4, this, true);
+        CreateRandomCompoundName(o, &mVec2c0, &mVec190, &mVec388, &mVec3a4, &mVec3c, false);
       return out;
     }
-    if ((int)key < 0x3dee115) {
-      if (key == 0x3dee114) {
-        if (!mFlag244) {
-          CreateRandomName(o, &mVec8c, false);
-          return out;
-        }
-        if (mFlag3bf)
-          PickName(o, &mVec360, &mVec388, &mVec3a4, &mVec8c, false);
-        else
-          CreateRandomCompoundName(o, &mVec360, &mVec208, &mVec388, &mVec3a4, &mVec8c, false);
+    if (k == 0x58f4c251) {
+      if (!mFlag244) {
+        CreateRandomName(o, &mVec64, false);
         return out;
       }
-      if (key == 0xba1fd5ac) {
-        if (!mFlag244) {
-          CreateRandomName(o, &mVec78, false);
-          return out;
-        }
-        if (mFlag3be)
-          PickName(o, &mVec338, &mVec388, &mVec3a4, &mVec78, false);
-        else
-          CreateRandomCompoundName(o, &mVec338, &mVec1cc, &mVec388, &mVec3a4, &mVec78, false);
-        return out;
-      }
-      if (key == 0xdeb2d943) {
-        if (!mFlag244) {
-          CreateRandomName(o, &mVec28, false);
-          return out;
-        }
-        PickName(o, &mVec298, &mVec388, &mVec3a4, &mVec28, false);
-        return out;
-      }
-      break;
+      if (mFlag3bd)
+        PickName(o, &mVec310, &mVec388, &mVec3a4, &mVec64, false);
+      else
+        CreateRandomCompoundName(o, &mVec310, &mVec154, &mVec388, &mVec3a4, &mVec64, false);
+      return out;
     }
-    if (key == 0x55ea490) {
+    if (k == 0x7cab064c) {
+      if (!mFlag244) {
+        CreateRandomName(o, &mVec14, true);
+        return out;
+      }
+      if (mFlag3b9)
+        PickName(o, &mVec248, &mVec388, &mVec3a4, &mVec14, true);
+      else
+        CreateRandomCompoundName(o, &mVec248, &mVecDc, &mVec388, &mVec3a4, &mVec14, true);
+      return out;
+    }
+  } else if (k == 0x7e1310a) {
+    if (!mFlag244) {
+      CreateRandomName(o, this, true);
+      return out;
+    }
+    if (mFlag3b8)
+      PickName(o, &mVec270, &mVec388, &mVec3a4, this, true);
+    else
+      CreateRandomCompoundName(o, &mVec270, &mVecA0, &mVec388, &mVec3a4, this, true);
+    return out;
+  } else if (k > 0x3dee114) {
+    if (k == 0x55ea490) {
       if (!mFlag244) {
         CreateRandomName(o, &mVec50, false);
         return out;
@@ -1948,43 +1949,34 @@ void* cSPNameGenerator_s005e_cf80::GetName(void* out, unsigned int key)
         CreateRandomCompoundName(o, &mVec2e8, &mVec118, &mVec388, &mVec3a4, &mVec50, false);
       return out;
     }
-    break;
-  }
-  if (key == 0x51aa76bb) {
+  } else if (k == 0x3dee114) {
     if (!mFlag244) {
-      CreateRandomName(o, &mVec3c, false);
+      CreateRandomName(o, &mVec8c, false);
       return out;
     }
-    if (mFlag3bb)
-      PickName(o, &mVec2c0, &mVec388, &mVec3a4, &mVec3c, false);
+    if (mFlag3bf)
+      PickName(o, &mVec360, &mVec388, &mVec3a4, &mVec8c, false);
     else
-      CreateRandomCompoundName(o, &mVec2c0, &mVec190, &mVec388, &mVec3a4, &mVec3c, false);
+      CreateRandomCompoundName(o, &mVec360, &mVec208, &mVec388, &mVec3a4, &mVec8c, false);
     return out;
-  }
-  if (key == 0x58f4c251) {
+  } else if (k == (int)0xba1fd5ac) {
     if (!mFlag244) {
-      CreateRandomName(o, &mVec64, false);
+      CreateRandomName(o, &mVec78, false);
       return out;
     }
-    if (mFlag3bd)
-      PickName(o, &mVec310, &mVec388, &mVec3a4, &mVec64, false);
+    if (mFlag3be)
+      PickName(o, &mVec338, &mVec388, &mVec3a4, &mVec78, false);
     else
-      CreateRandomCompoundName(o, &mVec310, &mVec154, &mVec388, &mVec3a4, &mVec64, false);
+      CreateRandomCompoundName(o, &mVec338, &mVec1cc, &mVec388, &mVec3a4, &mVec78, false);
     return out;
-  }
-  if (key == 0x7cab064c) {
+  } else if (k == (int)0xdeb2d943) {
     if (!mFlag244) {
-      CreateRandomName(o, &mVec14, true);
+      CreateRandomName(o, &mVec28, false);
       return out;
     }
-    if (mFlag3b9)
-      PickName(o, &mVec248, &mVec388, &mVec3a4, &mVec14, true);
-    else
-      CreateRandomCompoundName(o, &mVec248, &mVecDc, &mVec388, &mVec3a4, &mVec14, true);
+    PickName(o, &mVec298, &mVec388, &mVec3a4, &mVec28, false);
     return out;
   }
-
-  } while (0);
   {
     eastl::basic_string_s005e_cf80<wchar_t>* s = (eastl::basic_string_s005e_cf80<wchar_t>*)o;
     s->mpBegin = 0;
