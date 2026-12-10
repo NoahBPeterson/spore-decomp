@@ -2208,6 +2208,8 @@ struct Panel_s00ed_6720;
 struct PanelBase {                                   // sub-object at Panel+0x10
     virtual void b0();                               // +0x00
     virtual bool DoBadgeMessage(int key, void* data);   // +0x04 (ret 8)
+    char         pad04[0x40];
+    uint32_t     mCalloutKey;                           // +0x44 (Panel +0x54, Panel::mKey4c.c)
     Panel_s00ed_6720* panel() { return (Panel_s00ed_6720*)((char*)this - 0x10); }
 };
 struct Panel_s00ed_6720 {                                       // primary object (cSPUIBadges)
@@ -5338,7 +5340,7 @@ bool PanelBase::DoBadgeMessage(int key, void* data)
         }
         void* where = (p != 0) ? (char*)p + 0xc : 0;
         UI_CalloutMessageBox(where, &g_15ac184);
-        p->mKey4c.c = g_15ac184.a;
+        mCalloutKey = g_15ac184.a;
         return false;
     }
 

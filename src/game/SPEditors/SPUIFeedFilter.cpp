@@ -465,6 +465,15 @@ struct MapNode24 {
     uint32_t   mKey;    // +0x10
     MapVal20   mVal;    // +0x14
 };
+struct Vec12Stub {
+    void* erase(void* first, void* last);   // 0x0050f740
+};
+struct AreaRecStub {
+    void* AssignChecked(const void* key, const void* src);   // 0x006603d0
+};
+struct MapInsertStub {
+    void DoInsertValue(void** out, MapNode24* hint, MapEntry24* value, uint32_t key);   // 0x00660ca0
+};
 struct MapRoot34 {
     void*      pAlloc;  // +0x00
     MapNode24* pHead;   // +0x04  sentinel/anchor node

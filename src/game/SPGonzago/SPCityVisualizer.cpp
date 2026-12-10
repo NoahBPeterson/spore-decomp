@@ -5356,18 +5356,25 @@ void CCitizenManager::ApplyToAll(CCitizen* pTemplate, CCitizenInfo* pInfo)
         }
     }}
 
+void* __cdecl FUN_00bd9e80(void* self, u32 idx);       // 0x00bd9e80 (thiscall; kept in the old cdecl spelling for 0x00d57b50)
+void  __cdecl FUN_00bd9ea0(void* self, int a, int b, int c);  // 0x00bd9ea0 (thiscall)
+void* __cdecl FUN_00bd9480(void* self, void* out);     // 0x00bd9480 (thiscall)
+void  __cdecl FUN_00af9cf0(void* pos, float r, void* f, float alt); // 0x00af9cf0 SetAtCenter
+void  __cdecl FUN_00afdfe0(void* self, float r);       // 0x00afdfe0 EmitRing (thiscall)
+void  __cdecl FUN_00bc3170(void* p);                   // 0x00bc3170
+
 // @ 0x00d57b50
 void __fastcall FUN_00d57b50(void* self, void* /*edx*/, char flag)
 {
   char* p = (char*)self;
   char* esi = p + 0x488;
   for (int i = 0; i < 4; ++i) {
-    char* e = (char*)((ThisCall*)*(void**)(p + 0xaf0))->FUN_00bd9e80((u32)i);
+    char* e = (char*)FUN_00bd9e80(*(void**)(p + 0xaf0), (u32)i);
     if (*(int*)(e + 0x78) != 0) {
       float* o = (float*)(*(float*(__thiscall**)(void*))(*(void***)*(void**)(e + 0x78) + 0x2c / 4))(*(void**)(e + 0x78));
       float cx = o[0], cy = o[1], cz = o[2];
       u8 tmp[12];
-      float* b = (float*)((ThisCall*)*(void**)(p + 0xaf0))->FUN_00bd9480(tmp);
+      float* b = (float*)FUN_00bd9480(*(void**)(p + 0xaf0), tmp);
       float dx = cx - b[0];
       float dy = cy - b[1];
       float dz = cz - b[2];
@@ -5378,15 +5385,15 @@ void __fastcall FUN_00d57b50(void* self, void* /*edx*/, char flag)
       float px = nx * -5.0f + cx;
       float py = ny * -5.0f + cy;
       float pz = nz * -5.0f + cz;
-      ((ThisCall*)esi)->FUN_00af9cf0(&px, 3.0f, &nx, 0.0f);
-      ((ThisCall*)esi)->FUN_00afdfe0(1.5f);
+      FUN_00af9cf0(&px, 3.0f, &nx, 0.0f);
+      FUN_00afdfe0(esi, 1.5f);
       px = nx * -7.0f + px;
       py = ny * -7.0f + py;
       pz = nz * -7.0f + pz;
-      ((ThisCall*)(esi - 0x64))->FUN_00af9cf0(&px, 7.0f, &nx, 0.0f);
-      ((ThisCall*)(esi - 0x64))->FUN_00afdfe0(1.5f);
+      FUN_00af9cf0(&px, 7.0f, &nx, 0.0f);
+      FUN_00afdfe0(esi - 0x64, 1.5f);
 
-      ((ThisCall*)*(void**)(p + 0xaf0))->FUN_00bd9ea0((u32)i,
+      FUN_00bd9ea0(*(void**)(p + 0xaf0), (u32)i,
                    (*(int*)(esi - 0x14) - *(int*)(esi - 0x18)) / 0x18,
                    (*(int*)(esi + 0x54) - *(int*)(esi + 0x50)) / 0x18);
 
@@ -5405,9 +5412,9 @@ void __fastcall FUN_00d57b50(void* self, void* /*edx*/, char flag)
       *(u32*)(esi - 0xf8) = 0;
       *(u32*)(esi - 0xf0) = 0;
       *(u32*)(esi - 0xec) = 0;
-      ((ThisCall*)(esi - 0xe8))->FUN_00bc3170();
-      ((ThisCall*)(esi - 0xc8))->FUN_00af9cf0(&px, 7.0f, &nx, 0.0f);
-      ((ThisCall*)(esi - 0xc8))->FUN_00afdfe0(1.5f);
+      FUN_00bc3170(esi - 0xe8);
+      FUN_00af9cf0(&px, 7.0f, &nx, 0.0f);
+      FUN_00afdfe0(esi - 0xc8, 1.5f);
     }
     esi += 0x198;
   }

@@ -6010,9 +6010,7 @@ void cCity_s00bd_91e0::UpdateTurretLayout(void* pOwner)
 {
     float fRadius = mpCityWalls->mRadius;
     Vector3 facing;
-    Vector3* pFacing = mSpatial.v5c(&facing);
-    Vector3* pCenter = mSpatial.GetPosition();
-    mTurretsLayout.SetAtCenter(pCenter, fRadius, pFacing, 0.0f);
+    mTurretsLayout.SetAtCenter(mSpatial.GetPosition(), fRadius, mSpatial.v5c(&facing), 0.0f);
     mTurretsLayout.EmitCopy(pOwner, kEmitScale);
     int32_t nCount = (int32_t)mTurrets.size();
     for (int32_t i = 0; i < nCount; ++i) {
@@ -7754,8 +7752,8 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
     // scan the civilization's city list for the viewer city
     bool hasKind0 = false, hasKind1 = false;
     CityKind* chosen = 0;
-    void** pb = civ->cities.b;
-    void** pe = civ->cities.e;
+    void** pb = ((CivView*)mpCivilization)->cities.b;
+    void** pe = ((CivView*)mpCivilization)->cities.e;
     for (void** it = pb; it != pe; ++it) {
         CityObj* c = (CityObj*)*it;
         if (!c)
@@ -7789,7 +7787,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
             flag2 = false;
     }
 
-    CivVec* list = civ->FUN_00bef6c0();
+    CivVec* list = ((CivView*)mpCivilization)->FUN_00bef6c0();
     int count = (int)((char*)list->e - (char*)list->b) / 4;
     for (int i = 0; i < count; ++i) {
         CityObj* c = (CityObj*)list->b[i];
@@ -7800,8 +7798,8 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
         if (flag2) {
             Vector3 posA;
             Vector3 posB;
-            int cb = PlanetModel()->GetContinent(c->mSpatial120.v58(&posB));
-            int ca = PlanetModel()->GetContinent(mSpatial120.v58(&posA));
+            int cb = PlanetModel()->GetContinent(((SpaceObj*)c)->v58(&posB));
+            int ca = PlanetModel()->GetContinent(((SpaceObj*)this)->v58(&posA));
             near = (ca == cb);
         } else {
             near = !(c->posX == kEmpty3[0] && c->posY == kEmpty3[1] &&
@@ -7821,7 +7819,7 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
     }
 
     if (pBestCity) {
-        int rank = civ->field298;
+        int rank = ((CivView*)mpCivilization)->field298;
         int which;
         if (rank >= 2 && !flag2) {
             which = 1;
@@ -7837,22 +7835,22 @@ int* cCity_s00bd_de70::FUN_00bde4a0()
             if (!pBestCity->FUN_00bdb880(which))
                 return 0;
         }
-        float fv = civ->FUN_00bf2170(spec, which);
-        if (civ->field4b0 < fv)
+        float fv = ((CivView*)mpCivilization)->FUN_00bf2170(spec, which);
+        if (((CivView*)mpCivilization)->field4b0 < fv)
             return 0;
-        int add = civ->FUN_00bf2100(pBestCity->specialty);
+        int add = ((CivView*)mpCivilization)->FUN_00bf2100(pBestCity->specialty);
         if (add <= 0)
             return 0;
         int spec2 = pBestCity->specialty;
         Key3 key;
-        int* kp = civ->FUN_00bf9770(RadiusTableValue(spec2, which));
+        int* kp = ((CivView*)mpCivilization)->FUN_00bf9770(RadiusTableValue(spec2, which));
         key.a = kp[0]; key.b = kp[1]; key.c = kp[2];
         int isTag = (GetCurrentGameMode_s00bd_de70() == (int)(long)&gAppNameTag);
         int* city = pBestCity->FUN_00bddda0(spec2, which, key, isTag);
         if (!city)
             return 0;
         ((CityObj*)city)->FUN_00cac000(this, 7, 0);
-        civ->field4b0 -= (float)(int)bestScore;
+        ((CivView*)mpCivilization)->field4b0 -= (float)(int)bestScore;
     }
     return (int*)pBestCity;
 }
