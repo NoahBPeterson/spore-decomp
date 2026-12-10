@@ -130,18 +130,66 @@ void __cdecl Fn00957c20(int a, int b)
     ((ImageTable*)GetGlobalImageTable())->Add((void*)a, (uchar)b);
 }
 
+extern "C" void* __cdecl FPMemCopy(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
+extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);                  // 0x00f47380
+
+// A texture entry is a tagged pointer: bit 0 picks which of the two virtuals runs before Release.
+struct PendingEntry {
+    virtual void v00();
+    virtual void Release();                                  // slot 1, +0x04
+    virtual void v08();
+    virtual void v0c();
+    virtual void RunTagged();                                // slot 4, +0x10
+    virtual void RunUntagged();                              // slot 5, +0x14
+};
+
+// eastl::vector of tagged entries (OTFLookup pointers) with the member the retail copy uses.
+struct LookupPtrVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    unsigned  mPad0c;
+    void*     mpFixedBuffer;
+    void AssignRange(const unsigned* first, const unsigned* last, unsigned allocator);   // 0x008a1db0
+};
+struct PendingSnapshot {
+    unsigned        mAllocator;   // passed by value to AssignRange
+    LookupPtrVector mVec;
+    unsigned        mBuffer[64];
+};
+
 // @ 0x00957c40
 char __fastcall Fn00957c40(void* self)
 {
-    ((Ext*)self)->Lock((const void*)0x14405d0);
-    int* src = *(int**)(B(self) + 0x30);
-    int* end = *(int**)(B(self) + 0x34);
-    char result = 0;
-    if (src != end) {
-        result = 1;
-        *(int**)(B(self) + 0x34) = src;
+    PendingSnapshot snap;
+    snap.mVec.mpBegin = snap.mBuffer;
+    snap.mVec.mpEnd = snap.mBuffer;
+    snap.mVec.mpCapacity = snap.mBuffer + 64;
+    snap.mVec.mpFixedBuffer = snap.mBuffer;
+    ((Ext*)self)->Lock(g_14405d0);
+    ImageTable* table = (ImageTable*)self;
+    if (table->begin != table->end) {
+        snap.mVec.AssignRange(table->begin, table->end, snap.mAllocator);
+        unsigned* last = table->end;
+        unsigned* first = table->begin;
+        FPMemCopy(first, last, (unsigned)((char*)table->end - (char*)last));
+        table->end -= last - first;
     }
     Mutex_Unlock(self);
+    unsigned* it = snap.mVec.mpBegin;
+    unsigned* itEnd = snap.mVec.mpEnd;
+    for (; it != itEnd; ++it) {
+        unsigned tagged = *it;
+        PendingEntry* entry = (PendingEntry*)(tagged & ~1u);
+        if (tagged & 1)
+            entry->RunTagged();
+        else
+            entry->RunUntagged();
+        entry->Release();
+    }
+    char result = (it != itEnd);
+    if (snap.mVec.mpBegin && snap.mVec.mpBegin != snap.mVec.mpFixedBuffer)
+        EASTL_allocator_deallocate(snap.mVec.mpBegin);
     return result;
 }
 

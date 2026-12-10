@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+008e5480 14 regalloc: Fn8e5480 complete: std::equal_range over the 8-byte {name,value} entity table (lower_bound Fn8e53a0 on the left half, upper_bound Fn8e5410 on the right) writing {lower,upper} to out and returning out in eax (so the return type is void*, the symbols row ?Fn8e5480@@YAXPAXPBX11@Z is stale); retail keeps the count in edi and the key in esi, ours swaps them

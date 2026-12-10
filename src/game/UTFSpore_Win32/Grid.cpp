@@ -3550,6 +3550,7 @@ struct FmtTree_s0097_6f90 {
     int  mnMinRow;               // +0x28
     int  mnMaxRow;               // +0x2c
     void Find(RBN_s0097_6f90** out, const int* key);                    // 0x00e39fb0
+    bool InsertCell(int col, int row, const FmtExtra* value, FmtExtra* out);  // 0x00976dd0, ret 0x10
 };
 void  RowTreeInsertCD(RBN_s0097_6f90** out, const int* key, const void* value); // 0x00976b90
 bool  InsertCellFmt(FmtTree_s0097_6f90* self, int col, int row, const FmtExtra* value, FmtExtra* out); // 0x00976dd0
@@ -3580,6 +3581,7 @@ struct WinGrid_s0097_6f90 {
     bool     SetColumnWidth(int start, int count, float width);                      // 0x00977d10
 };
 inline byte* B(void* p) { return (byte*)p; }
+extern const float g_zero_13eb1bc; // 0x013eb1bc (0.0f)
 // ---- items of slice s00976f90 end
 
 // ---- items of slice s00979bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7570,22 +7572,137 @@ bool WinGrid_s0097_6f90::SetDefaultTextColorByColumns(uint index, int start, int
     return ok;
 }
 
-// @ 0x00977970
-bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByRows(unsigned int index, unsigned int start, int count, int color)
+// Inlined eastl::rbtree::find on the SparseMatrix node trees: lower_bound, then "end" unless the key is present.
+static __forceinline RBN_s0097_6f90* FindFmtNodeKeyLeft(TreeHdr_s0097_6f90* tree, RBN_s0097_6f90* anchor, int key)
 {
-    return SetDefaultTextColorByColumns(index, start, count, color);
+    RBN_s0097_6f90* node = tree->anchor.parent;
+    RBN_s0097_6f90* cand = anchor;
+    while (node) {
+        if (((RowNode_s0097_6f90*)node)->key >= key) {
+            cand = node;
+            node = node->left;
+        } else {
+            node = node->right;
+        }
+    }
+    RBN_s0097_6f90* result = cand;
+    if (cand == anchor || key < ((RowNode_s0097_6f90*)cand)->key)
+        result = anchor;
+    return result;
+}
+static __forceinline RBN_s0097_6f90* FindFmtNodeKeyRight(TreeHdr_s0097_6f90* tree, RBN_s0097_6f90* anchor, int key)
+{
+    RBN_s0097_6f90* node = tree->anchor.parent;
+    RBN_s0097_6f90* cand = anchor;
+    while (node) {
+        if (((RowNode_s0097_6f90*)node)->key >= key) {
+            cand = node;
+            node = node->left;
+        } else {
+            node = node->right;
+        }
+    }
+    RBN_s0097_6f90* result = cand;
+    if (cand == anchor || ((RowNode_s0097_6f90*)cand)->key > key)
+        result = anchor;
+    return result;
+}
+
+// Default cell format extra (0x38 bytes) the grid default setters build for an unset row or column.
+struct DefaultCellFmt_977970 {
+    int           mf00;
+    unsigned      mColor[8];   // +0x04
+    unsigned char mb24;        // +0x24
+    unsigned char mb25;        // +0x25
+    unsigned char mb26;        // +0x26
+    int           mf28;
+    int           mf2c;
+    float         mf30;
+    float         mf34;
+    DefaultCellFmt_977970(unsigned char b25, unsigned char b26)
+        : mf00(0), mb24(0xff), mb25(b25), mb26(b26), mf28(0), mf2c(0), mf30(g_zero_13eb1bc), mf34(g_zero_13eb1bc)
+    {
+        for (int i = 0; i < 8; ++i)
+            mColor[i] = 0;
+    }
+};
+
+// @ 0x00977970
+bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByRows(unsigned int color, unsigned int index, int start, int count)
+{
+    if (index >= 8)
+        return false;
+    bool ok = true;
+    int end = start + count;
+    FmtTree_s0097_6f90* fmt = (FmtTree_s0097_6f90*)mMatrixDefaultRowFormatting;
+    for (int row = start; row < end; ++row) {
+        RBN_s0097_6f90* end = &fmt->anchor;
+        RBN_s0097_6f90* outer = FindFmtNodeKeyLeft((TreeHdr_s0097_6f90*)fmt, end, row);
+        if (outer != end) {
+            RBN_s0097_6f90* it;
+            count = 0;
+            ((TreeHdr_s0097_6f90*)((RowNode_s0097_6f90*)outer)->row)->Find(&it, &count);
+            if (it != (RBN_s0097_6f90*)(B(outer) + 0x1c)) {
+                *(unsigned*)(B(it) + 0x1c + index * 4) = color;
+                continue;
+            }
+        }
+        DefaultCellFmt_977970 v(0, 0);
+        v.mColor[index] = color;
+        if (!fmt->InsertCell(0, row, (const FmtExtra*)&v, 0))
+            ok = false;
+    }
+    return ok;
 }
 
 // @ 0x00977ab0
-bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByColumns(int index, int start, int count, int value)
+bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByColumns(int start, int count, int hAlign, int vAlign)
 {
-    return SetDefaultTextColorByColumns(index, start, count, value);
+    bool ok = true;
+    int end = start + count;
+    FmtTree_s0097_6f90* fmt = (FmtTree_s0097_6f90*)mMatrixDefaultColumnFormatting;
+    for (int col = start; col < end; ++col) {
+        RBN_s0097_6f90* end = &fmt->anchor;
+        RBN_s0097_6f90* outer = FindFmtNodeKeyRight((TreeHdr_s0097_6f90*)fmt, end, 0);
+        if (outer != end) {
+            RBN_s0097_6f90* iend = (RBN_s0097_6f90*)(B(outer) + 0x1c);
+            RBN_s0097_6f90* inner = FindFmtNodeKeyLeft((TreeHdr_s0097_6f90*)((RowNode_s0097_6f90*)outer)->row, iend, col);
+            if (inner != iend) {
+                B(inner)[0x25 + 0x18] = (unsigned char)hAlign;
+                B(inner)[0x26 + 0x18] = (unsigned char)vAlign;
+                continue;
+            }
+        }
+        DefaultCellFmt_977970 v((unsigned char)hAlign, (unsigned char)vAlign);
+        if (!fmt->InsertCell(col, 0, (const FmtExtra*)&v, 0))
+            ok = false;
+    }
+    return ok;
 }
 
 // @ 0x00977be0
-bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByRows(int index, int start, int count, int value)
+bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByRows(int start, int count, int hAlign, int vAlign)
 {
-    return SetDefaultTextColorByColumns(index, start, count, value);
+    bool ok = true;
+    int end = start + count;
+    FmtTree_s0097_6f90* fmt = (FmtTree_s0097_6f90*)mMatrixDefaultRowFormatting;
+    for (int row = start; row < end; ++row) {
+        RBN_s0097_6f90* end = &fmt->anchor;
+        RBN_s0097_6f90* outer = FindFmtNodeKeyLeft((TreeHdr_s0097_6f90*)fmt, end, row);
+        if (outer != end) {
+            RBN_s0097_6f90* iend = (RBN_s0097_6f90*)(B(outer) + 0x1c);
+            RBN_s0097_6f90* inner = FindFmtNodeKeyRight((TreeHdr_s0097_6f90*)((RowNode_s0097_6f90*)outer)->row, iend, 0);
+            if (inner != iend) {
+                B(inner)[0x25 + 0x18] = (unsigned char)hAlign;
+                B(inner)[0x26 + 0x18] = (unsigned char)vAlign;
+                continue;
+            }
+        }
+        DefaultCellFmt_977970 v((unsigned char)hAlign, (unsigned char)vAlign);
+        if (!fmt->InsertCell(0, row, (const FmtExtra*)&v, 0))
+            ok = false;
+    }
+    return ok;
 }
 
 // @ 0x00977d10

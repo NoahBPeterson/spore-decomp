@@ -69,13 +69,55 @@ char* Fn8e5410(char* begin, char* end, const void* key)
 }
 
 // @ 0x008e5480
-__declspec(noinline) void Fn8e5480(void* result, const void* first, const void* last, const void* value) // __cdecl
+__declspec(noinline) void* Fn8e5480(void* result, const void* first, const void* last, const void* value) // __cdecl
 {
-    (void)first; (void)last; (void)value;
-    *(void**)result = *(void**)first;
-    *((void**)result + 1) = *(void**)last;
+    // std::equal_range over the 8-byte {name, value} entity table, ordered by the name's wide characters
+    int count = (int)((const char*)last - (const char*)first) >> 3;
+    if (count > 0) {
+        const wchar16* key = *(const wchar16* const*)value;
+        do {
+            int half = count >> 1;
+            const char* mid = (const char*)first + half * 8;
+            const wchar16* name = *(const wchar16* const*)mid;
+            // entry < key
+            const wchar16* n = name;
+            const wchar16* k = key;
+            wchar16 a = *n;
+            while (a != 0 && a == *k) {
+                ++n;
+                ++k;
+                a = *n;
+            }
+            if (*n < *k) {
+                first = mid + 8;
+                count -= half + 1;
+                continue;
+            }
+            // key < entry
+            k = key;
+            n = name;
+            a = *k;
+            while (a != 0 && a == *n) {
+                ++k;
+                ++n;
+                a = *k;
+            }
+            if (*k < *n) {
+                count = half;
+                last = mid;
+                continue;
+            }
+            const char* upper = Fn8e5410((char*)mid + 8, (char*)last, value);
+            const char* lower = Fn8e53a0((char*)first, (char*)mid, value);
+            ((const char**)result)[0] = lower;
+            ((const char**)result)[1] = upper;
+            return result;
+        } while (count > 0);
+    }
+    ((const void**)result)[0] = first;
+    ((const void**)result)[1] = first;
+    return result;
 }
-
 
 struct EntityDef_8e5580 { const wchar_t* mpName; wchar_t mValue; };
 struct EntityRange_8e5580 {
