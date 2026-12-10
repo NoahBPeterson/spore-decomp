@@ -2218,6 +2218,9 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
 
 namespace SP {
 extern float g_1485720;   // 0x01485720
+extern float g_1471064;   // 0x01471064 (0.5f)
+extern float g_13ec488;   // 0x013ec488 (-0.5f)
+extern float g_13f8950;   // 0x013f8950 (0.25f)
 extern float g_1485378;   // 0x01485378
 extern float g_15180c0;   // 0x015180c0
 extern float g_15180d0;   // 0x015180d0 vertebra half width
@@ -2681,7 +2684,7 @@ __declspec(noinline) void cSpine76::FUN_005d1ba0()
       cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
       next = (cSPEditorBlock_s005d_1f30*)FUN_004a5970(block);
       if (mVertebrae.Find((unsigned int)(size_t)next)) {
-        float t = ((next->mField1d8 + block->mField1d8) * 0.5f) / mSpineHingeMinFlexFactor;
+        float t = ((next->mField1d8 + block->mField1d8) * g_1471064) / mSpineHingeMinFlexFactor;
         t = SseClamp(t, 0.0f, 1.0f);
         float strength = (mSpineHingeMaxAngleLimit - mSpineHingeMinAngleLimit) * (1.0f - t) + mSpineHingeMinAngleLimit;
         SpineHingeData* data = ((SpineHingeInstance*)info->mpHingeConstraint)->mpData;
@@ -2711,7 +2714,7 @@ void cSpine76::FUN_005d1d40()
     int group = FUN_005efd70(order);
     float radius = GetExactSkinRadiusFromVertebra(block->mField1d8);
     float half = mVertebraHalfWidth;
-    int rounded = (int)((radius * -0.5f) / ((half + half) * 0.25f + half));
+    int rounded = (int)((radius * g_13ec488) / ((half + half) * g_13f8950 + half));
     unsigned int filter = (((unsigned int)((mField34 << 11) | group)) << 5) | (unsigned int)((mField74 - rounded) << 10) | 2u;
     ((SpineRigidBodyFilter*)info->mpRigidBody)->mCollisionFilterInfo = (int)filter;
     ++order;
@@ -2728,9 +2731,10 @@ __declspec(noinline) void cSpine76::FUN_005d1e70()
   if (mpChain) {
     unsigned int key = (unsigned int)(size_t)mFirstVertebra;
     while (key) {
-      RBNodeBase* anchor = &mVertebrae.mAnchor;
+      VertebraMap* vm = &mVertebrae;
+      RBNodeBase* anchor = &vm->mAnchor;
       RBNodeBase* hit = anchor;
-      for (RBNodeBase* n = mVertebrae.mAnchor.mpNodeParent; n;) {
+      for (RBNodeBase* n = vm->mAnchor.mpNodeParent; n;) {
         if (((RBNode*)n)->mKey < key)
           n = n->mpNodeRight;
         else {
@@ -2740,7 +2744,7 @@ __declspec(noinline) void cSpine76::FUN_005d1e70()
       }
       if (hit != anchor && key < ((RBNode*)hit)->mKey)
         hit = anchor;
-      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &mVertebrae.mAnchor) ? &mVertebrae.At(key) : 0;
+      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &vm->mAnchor) ? &vm->At(key) : 0;
       if (info->mpHingeConstraint) {
         char removed;
         mpHavokWorld_14->removeConstraint(&removed, info->mpHingeConstraint);
