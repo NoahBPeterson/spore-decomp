@@ -41,7 +41,9 @@ extern "C" int  sub_eece20(void*);
 extern "C" void  __cdecl FUN_00720200(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00f25ea0(void* a, void* b, void* c);
 typedef unsigned int uint;
-struct CBase { void dtor(); };  // 0x006b5240 base destructor
+struct CBase {
+    void dtor();  // 0x006b5240 base destructor
+};
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 struct CS {
   char _pad[0x14];
@@ -660,7 +662,9 @@ typedef unsigned int  u32;
 typedef unsigned short u16;
 struct Float3 { float x, y, z; };
 struct Float4 { float x, y, z, w; };
-struct CityThreatOps { void SetThreatLevel(float f, int arg); };   // 0x00ff08b0 (ecx=city data, ret 8)
+struct CityThreatOps {
+    void SetThreatLevel(float f, int arg);  // 0x00ff08b0 (ecx=city data, ret 8)
+};
 struct VecHolder;
 struct CityVehicle;
 struct TileEntity;

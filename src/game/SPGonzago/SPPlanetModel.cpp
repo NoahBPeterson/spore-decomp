@@ -553,15 +553,23 @@ void  FUN_00f47380(void*);                                                  // 0
 void* FUN_00b850c0(void*, void*, void*);                                    // 0x00b850c0 uninitialized_copy
 void  FUN_00b7f6d0(void*, void*, void*);                                    // 0x00b7f6d0 destroy-after-move
 void  FUN_00b86390(void*, void*, void*);                                    // 0x00b86390 copy_backward
-struct Vec3VecOps { void CopyConstruct(void* pSrc); };                      // 0x00473460 (ecx=destination, ret 4)
-struct CityOps { void* GetWallsCenter(void* pOut); };                       // 0x00bd9480 (ecx=city, ret 4)
-struct NounMgrOps { void* GetGameDataVector(void*, void*, void*, void*, void*); };  // 0x00b21340 (ecx=noun manager, ret 0x14)
+struct Vec3VecOps {
+    void CopyConstruct(void* pSrc);  // 0x00473460 (ecx=destination, ret 4)
+};
+struct CityOps {
+    void* GetWallsCenter(void* pOut);  // 0x00bd9480 (ecx=city, ret 4)
+};
+struct NounMgrOps {
+    void* GetGameDataVector(void*, void*, void*, void*, void*);  // 0x00b21340 (ecx=noun manager, ret 0x14)
+};
 void* FUN_00b3d300(void);                                                   // 0x00b3d300 SP::NounManager
 void FUN_00cd7d10(void);   // 0x00cd7d10
 void FUN_00d3d420(void);   // 0x00d3d420
 void FUN_00acdff0(void);   // 0x00acdff0
 void FUN_00b1e500(void);   // 0x00b1e500
-struct Vec3 { float x, y, z; };   // 0x0c
+struct Vec3 {
+    float x, y, z;  // 0x0c
+};
 class Vec3Vec {
  public:
     Vec3* mpBegin;        // +0x00
@@ -1246,7 +1254,9 @@ struct sp_vector_allocator_s0047_2b80 {
     uint32_t mDummy;
     void deallocate(void* p, uint32_t) { void* q = p; EASTL_allocator_deallocate(q); }
 };
-struct Counted { void Release(); };                                  // 0x40f360
+struct Counted {
+    void Release();  // 0x40f360
+};
 struct AutoRefCount {
     Counted* mpObject;
     AutoRefCount() : mpObject(0) {}

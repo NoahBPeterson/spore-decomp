@@ -28,15 +28,23 @@ static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 void* __cdecl operator_new_sp(unsigned int size, const char* pName,
                               int a, int b, int c, int d);              // 0x00f473a0
 void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
-struct PlanetModelOps { void* DirectionToSurfacePosition(const void* pDir, const void* pPos); };   // 0x00b815a0 (ecx=planet model, ret 8)
+struct PlanetModelOps {
+    void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)
+};
 void* __cdecl FUN_00b3d350();                                       // 0x00b3d350
 void* __cdecl FUN_00b3d380();                                       // 0x00b3d380
-struct GameTimeOps { unsigned __int64 GetTime(); };                 // 0x00b316c0 (ecx=game time manager)
+struct GameTimeOps {
+    unsigned __int64 GetTime();  // 0x00b316c0 (ecx=game time manager)
+};
 void* __cdecl FUN_00fd9c60();                                       // 0x00fd9c60
 void* __cdecl FUN_0067dd10();                                       // 0x0067dd10
 void* __cdecl FUN_01021300();                                       // 0x01021300
-struct EmpireOps { V3 GetColor(); };                                // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
-struct ViewerOps { void GetCameraLocationInfo(void* pLoc, void* p1, void* p2, void* p3) const; };   // 0x007c3d30 (ret 16)
+struct EmpireOps {
+    V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
+};
+struct ViewerOps {
+    void GetCameraLocationInfo(void* pLoc, void* p1, void* p2, void* p3) const;  // 0x007c3d30 (ret 16)
+};
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct cModel {
     void*    mpObj;        // +0x00

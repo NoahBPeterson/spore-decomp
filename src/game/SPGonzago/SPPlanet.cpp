@@ -450,7 +450,9 @@ extern const char gTreeClumpType; // 0x01567428
 extern const wchar_t gTreeClumpName[]; // 0x0145c4b0
 void operator_delete__(void* pMemory);
 typedef unsigned int       u32;
-struct CRBTreeFind { void find(u32* out, const u32* key); };             // 0x00e5c780
+struct CRBTreeFind {
+    void find(u32* out, const u32* key);  // 0x00e5c780
+};
 #define RBF(p) ((CRBTreeFind*)(p))
 // ---- items of slice s00b00520 end
 
@@ -461,7 +463,9 @@ typedef signed int         i32;
 typedef float              f32;
 void* op_new(u32 size, const char* a, int b, int c, const char* d, int e); // 0x00f473a0
 void  op_delete_array(void* p);                                          // 0x00f47380
-struct CMatrix3Ops { void Assign(const void* src); };                    // 0x0041cb40
+struct CMatrix3Ops {
+    void Assign(const void* src);  // 0x0041cb40
+};
 #define M3(p) ((CMatrix3Ops*)(p))
 void  FUN_00c3f9b0(void);                                                // 0x00c3f9b0
 void  FUN_00c3f9a0(u32);                                                 // 0x00c3f9a0
@@ -474,12 +478,16 @@ void* SP_cInteractionTarget_ctor(void* p);                               // 0x00
 void* SP_EffectsManager(void);                                           // 0x0067ddd0
 void* SP_GetCurrentGameMode(void);                                       // 0x00b5b800
 void* SP_NounManager(void*);                                             // 0x00b3d300
-struct GameModeMgr { void* Fn1(int nKey, bool bFlag); };                // 0x00b1daf0: this in ecx, ret 8
+struct GameModeMgr {
+    void* Fn1(int nKey, bool bFlag);  // 0x00b1daf0: this in ecx, ret 8
+};
 GameModeMgr* FUN_00b3d320(void);                                         // 0x00b3d320
 void* SP_GetActiveTerrainSphere(void);                                   // 0x00f48aa0
 u32   SP_cHierGrid_CreateEntry(void* self, const void* v, float f);      // 0x00703d50
 void  SP_HierGridStub_Remove(void* self, u32 i);                         // 0x00702da0
-struct TreeApplyTarget { void SetKey(u32 id, float key); };              // 0x00a887b0
+struct TreeApplyTarget {
+    void SetKey(u32 id, float key);  // 0x00a887b0
+};
 void  FUN_00a057f0(void* a, const void* b);                              // 0x00a057f0
 struct cPropertyAccess {
     bool*  GetBool();                                                    // 0x0041e920
@@ -1223,7 +1231,9 @@ struct ScatterE {
     u32     mPad04;  // +0x0004
     Scatter mBody;   // +0x0008
 };
-struct TreeDataOps { void CopyConstruct(const void *pSrc); };                 // 0x00b03680 (cTreeData::cTreeData(void*), ret 4)
+struct TreeDataOps {
+    void CopyConstruct(const void *pSrc);  // 0x00b03680 (cTreeData::cTreeData(void*), ret 4)
+};
 struct TreeData {
     u32   mPad00;     // +0x00  (vtable in the original; never dereferenced here)
     u32   mPad04[3];  // +0x04
@@ -1594,16 +1604,30 @@ void  StrAppendSprintf(void* s, const char* fmt, ...);               // 0x005f94
 void* FUN_00ecdba0(void* p);                                        // 0x00ecdba0
 int   FUN_00b8dab0(void* p);                                        // 0x00b8dab0
 void* SP_StarManager_00b3d2a0();                                    // 0x00b3d2a0
-struct VecSlot_00ac9200 { void Insert(void* v); };                        // 0x00ac9200 ecx=slot
-struct VecBase_00acb810 { void GrowInsert(void* pos, void* v); };         // 0x00acb810 ecx=vector base
-struct StarManagerOps { void Erase(int nKey); };                           // 0x00ba70d0 (ecx=star manager, ret 4)
+struct VecSlot_00ac9200 {
+    void Insert(void* v);  // 0x00ac9200 ecx=slot
+};
+struct VecBase_00acb810 {
+    void GrowInsert(void* pos, void* v);  // 0x00acb810 ecx=vector base
+};
+struct StarManagerOps {
+    void Erase(int nKey);  // 0x00ba70d0 (ecx=star manager, ret 4)
+};
 void* cEmpire_DebugArchetype_00c30eb0(void* e);                     // 0x00c30eb0
 extern "C" void* EASTL_allocator_allocate(uint32 size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 void* FUN_00c72540(void* a, void* b, void* c, int d);               // 0x00c72540
-struct CivCitiesOps { void* GetCities(); };                               // 0x00bef6c0 (ecx=civ data)
-struct SpatialSnapshotOps { void* Init(int v); };                          // 0x00ff0db0 (ecx=allocation, ret 4)
-struct CityDataOps { void* Init(int v); };                                 // 0x00ff23b0 (ecx=allocation, ret 4)
-struct CivDataOps { void* Init(void* a, void* b, void* c); };              // 0x00ff3220 (ecx=allocation, ret 12)
+struct CivCitiesOps {
+    void* GetCities();  // 0x00bef6c0 (ecx=civ data)
+};
+struct SpatialSnapshotOps {
+    void* Init(int v);  // 0x00ff0db0 (ecx=allocation, ret 4)
+};
+struct CityDataOps {
+    void* Init(int v);  // 0x00ff23b0 (ecx=allocation, ret 4)
+};
+struct CivDataOps {
+    void* Init(void* a, void* b, void* c);  // 0x00ff3220 (ecx=allocation, ret 12)
+};
 void  FUN_00bd81e0(void* p);                                        // 0x00bd81e0
 void* FUN_00bd81f0(void* p);                                        // 0x00bd81f0
 void  FUN_00a110b0(void* p, void* q);                               // 0x00a110b0
@@ -1619,19 +1643,39 @@ struct PlanetDataOps {
     void  RebuildCivs();                                                   // 0x00b8de60
     void  RebuildCivs2();                                                  // 0x00b8df20
 };
-struct FieldSetOps { void Set(int nValue); };                              // 0x00a16a90 (ret 4)
-struct TribeDataOps { void* Init(int v); };                                // 0x00ff0610 (ecx=allocation, ret 4)
-struct VecDtorOps { void Destroy(); };                                     // 0x004b5440
-struct GameDataDtorOps { void DtorBody(); };                               // 0x00b184c0
-struct GonzagoTimerOps { void Dtor(); };                                   // 0x00b638b0
-struct CommRef_00ce6950 { void* GetCommContext(); };                // 0x00ce6950 (ecx=self)
-struct TerrainSphere_00f67d90 { void* GetCurrentTerrainSphere(); }; // 0x00f67d90 (ecx=nounmgr)
-struct CivData_005c65e0 { void* GetCities(); };                     // 0x005c65e0 (ecx=civ)
+struct FieldSetOps {
+    void Set(int nValue);  // 0x00a16a90 (ret 4)
+};
+struct TribeDataOps {
+    void* Init(int v);  // 0x00ff0610 (ecx=allocation, ret 4)
+};
+struct VecDtorOps {
+    void Destroy();  // 0x004b5440
+};
+struct GameDataDtorOps {
+    void DtorBody();  // 0x00b184c0
+};
+struct GonzagoTimerOps {
+    void Dtor();  // 0x00b638b0
+};
+struct CommRef_00ce6950 {
+    void* GetCommContext();  // 0x00ce6950 (ecx=self)
+};
+struct TerrainSphere_00f67d90 {
+    void* GetCurrentTerrainSphere();  // 0x00f67d90 (ecx=nounmgr)
+};
+struct CivData_005c65e0 {
+    void* GetCities();  // 0x005c65e0 (ecx=civ)
+};
 struct PtrPair { int* begin; int* end; };
 void  DoInsertValue_00ac9200(void* a);                              // 0x00ac9200
 void  FUN_00acb810(void* cur, void* v);                             // 0x00acb810
-struct VecH_00b96600 { void Push(void* cur, const void* v); };            // 0x00b96600
-struct VecH_004e3e10 { void GrowAndAppend(void* pos, const void* v); };   // 0x004e3e10
+struct VecH_00b96600 {
+    void Push(void* cur, const void* v);  // 0x00b96600
+};
+struct VecH_004e3e10 {
+    void GrowAndAppend(void* pos, const void* v);  // 0x004e3e10
+};
 struct EaVec3 { void* begin; void* end; void* cap; void erase(void* first, void* last); };
 void  FUN_00533500(void* a, void* b);                               // 0x00533500
 void  FUN_00c8a420(void);                                           // 0x00c8a420
@@ -1639,7 +1683,9 @@ void  FUN_00c72d00(void* a, void* b);                               // 0x00c72d0
 void  WStr_Assign(void* vec3, const uint16_t* src);                 // helper (not a slice VA)
 void  FUN_00c8ea30(void* p, void* d);                               // 0x00c8ea30
 void  FUN_00b8ef00(void* p, void* d);                               // 0x00b8ef00
-struct PlanetMap_00c729b0 { void find_00c729b0(void* out, void* key); };  // 0x00c729b0 (ecx=this)
+struct PlanetMap_00c729b0 {
+    void find_00c729b0(void* out, void* key);  // 0x00c729b0 (ecx=this)
+};
 void  FUN_00705250(void* dst, void* end, void* src);                // 0x00705250
 void  FUN_00c723d0_local(void* self);                               // 0x00c723d0
 void  FUN_00c8b2e0_00(void);                                        // 0x00c8b2e0
@@ -1655,7 +1701,9 @@ void* FUN_00ba5650(void* key, int n);                                      // 0x
 void* FUN_00ba5a60(void* x, int n);                                        // 0x00ba5a60
 void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void  NotifyScannedCreatureSpecies(void* key, int flag);                   // 0x01058460
-struct VecEraser { void eraseElem(void* p); };                            // 0x00eeee40
+struct VecEraser {
+    void eraseElem(void* p);  // 0x00eeee40
+};
 struct Notifier { void Notify(); };
 struct EaMap {
     void*         begin;          // +0x00
@@ -2260,7 +2308,9 @@ extern SimAttribute gPlanetAttributes[12];   // 0x01578890
 
 // ---- items of slice s00b03820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-struct TinyCopyT { void Copy(const void* src); };                  // 0x00b01cb0 (thiscall, 1 arg)
+struct TinyCopyT {
+    void Copy(const void* src);  // 0x00b01cb0 (thiscall, 1 arg)
+};
 struct BigElem   { void Ctor(void* src); };                        // 0x00b03680 (thiscall, 1 arg)
 struct BigElemD  { void Dtor(); void Dtor2(void* src); };          // 0x00b03740 (thiscall)
 // The 0x80-byte element the range helpers at 0x00b03ca0 / 0x00b03f10 copy (same shape as
@@ -2276,7 +2326,9 @@ void  __cdecl FUN_00b02a40(void*, int, int, int, void*, float, float, float);
 void  __cdecl FUN_00b02a40(void*, int, int, int, void*, HeapPos);
 void  __cdecl FUN_00ac8050_ish(void* a, const char* b, int c);      // per-node visitor
 void  __cdecl FUN_00921880(void* node, void* head);                 // eastl::RBTreeErase
-struct VecRangeAssign { void Assign(int n, void* src); };             // 0x00ac20d0: vector range assign, this in ecx, ret 8
+struct VecRangeAssign {
+    void Assign(int n, void* src);  // 0x00ac20d0: vector range assign, this in ecx, ret 8
+};
 void  __cdecl FUN_0076ffd0(void** out, void* b, void* c, void* d, void* e);     // eastl::copy
 typedef void (__thiscall* RefVtSlot0)(void*);
 inline void RefObjCall0(void* obj)
@@ -2541,8 +2593,12 @@ virtual void pv5();
     uint32_t GetKind();                              // 0xb8f860
     Model* GetModelWorld();                          // 0xad2830 (returns [this+0xa0])
 };
-struct SpeciesMgr { Species* GetSpeciesFromID(uint32_t id); };   // 0xb90410 (ret 4)
-struct IdLookup   { uint32_t Lookup(Req* req); };                // 0xb2b1e0 (ret 4)
+struct SpeciesMgr {
+    Species* GetSpeciesFromID(uint32_t id);  // 0xb90410 (ret 4)
+};
+struct IdLookup {
+    uint32_t Lookup(Req* req);                       // 0xb2b1e0 (ret 4)
+};
 struct XformListener
 {
 virtual void pv0();
@@ -2571,7 +2627,9 @@ struct PlanetModel
     void     FUN_00b88420();                                                 // 0xb88420
     uint32_t GetAverageRadius(const Vector3* v);                             // 0xb7e840 (ret 4)
 };
-struct NounManager_s00b0_7980 { void RemoveNoun(Plant* p); };   // 0xb225d0 (ret 4)
+struct NounManager_s00b0_7980 {
+    void RemoveNoun(Plant* p);  // 0xb225d0 (ret 4)
+};
 struct RBNode { uint32_t pad[6]; Plant* value; };    // value at +0x18
 struct Range  { RBNode* begin; RBNode* end; };
 struct Triple { void* key; uint32_t kind; Plant* plant; };
@@ -2703,7 +2761,9 @@ struct SlotOwner {                                   // the object behind the sl
 struct RecordTail {                                  // EffectRec+0x14
     void  F07d4590(void* key);                       // 0x007d4590 (ret 4)
 };
-struct XformOps { Xform* Assign(const void* src); };  // 0x537dc0
+struct XformOps {
+    Xform* Assign(const void* src);  // 0x537dc0
+};
 void* __cdecl translateTransform(void* out, void* src, void* xform);   // 0x6271a0
 struct Mgr_s00b0_7980
 {
@@ -8139,9 +8199,15 @@ Scatter::Scatter(const Scatter &src)
 
 // ---- F09740 / Place from slice s00b09570 (landed by hand: the module spells the callees differently)
 extern "C" Mgr  *FUN_00b3d440_p9();
-struct PtrVecOps { void DoInsertValue(void *pPos, void *const *ppValue); };   // 0x00aea5d0 (ret 8, this in ecx)
-struct HavokSysOps { void FUN_00b5a260(void *a, void *b); };               // 0x00b5a260 (ret 8, this in ecx)
-struct ModelStateOps { void SetModelState(int nState, bool bFlag); };      // 0x00c3f8b0 (ret 8, this in ecx)
+struct PtrVecOps {
+    void DoInsertValue(void *pPos, void *const *ppValue);  // 0x00aea5d0 (ret 8, this in ecx)
+};
+struct HavokSysOps {
+    void FUN_00b5a260(void *a, void *b);  // 0x00b5a260 (ret 8, this in ecx)
+};
+struct ModelStateOps {
+    void SetModelState(int nState, bool bFlag);  // 0x00c3f8b0 (ret 8, this in ecx)
+};
 extern "C" void *FUN_00b3d310_p9();
 extern "C" void  FUN_00b065c0_p9(void *pDst, void *pSrc);
 extern "C" void *EA__Audio__GetSystemAT_p9();
@@ -10267,7 +10333,9 @@ void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self, int level) {
 // ===========================================================================
 
 // base sub-object stubs whose only observable behaviour here is their ctor
-struct GameDataBase { void ctor(); };              // 0xb18660
+struct GameDataBase {
+    void ctor();  // 0xb18660
+};
 struct SpatialBase  { void ctor(); };              // 0xc89630
 struct CombatantBase{ void ctor(); };              // 0xbfd4e0
 struct IntTargetBase{ void ctor(); };              // 0xac03d0
