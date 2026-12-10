@@ -15,7 +15,7 @@
 00651f30 116 complete; float height subss operand load order and branch layout differ
 00651ff0 835 complete; xmm/Vec2 temp slot layout and register scheduling differ
 006524a0 5 complete; xmm0/xmm1 register choice in (r-l)+l; difftest WEAK (186 valid, 19% coverage, no mismatch) after fixing the checker's symbol lookup: the in-class '// @ 0x006524a0' comment made it test the constructor, so symbols/slices/s006515a0.txt now names cSPUIAssetGrid::UpdateScrollRegion
-006528f0 216 SP::cSPUIAssetGrid::UpdateStatsText: every path/call translated (cString Load/c_str, WString_Assign, scrollbar); helper signatures approximated flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+006528f0 24 regalloc: StatsGrid::UpdateStatsText: same calls, stores and branches as retail (three wide strings + one cString, Layout 0x64e980 with the three text pointers and the flag); retail keeps the first string's begin in esi across the Layout call, cl reloads it (519 vs 515 bytes) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00652ba0 123 eastl::vector<GridEntry>::operator=(const vector&): realloc/grow/shrink paths all present; helper scheduling and copy-ctor anchor differ; equiv: WEAK (40.2% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00652c90 333 eastl::vector<GridEntry>::DoInsertValues: all paths present; helper scheduling / temp slots differ from the original flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00653510 80 eastl::vector<GridEntry>::swap: both allocator-equal and fallback paths present; temp/register schedule differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

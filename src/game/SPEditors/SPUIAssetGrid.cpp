@@ -837,7 +837,7 @@ struct StatsGrid {
     unsigned int mA;                 // +0x1ac
     unsigned int mB;                 // +0x1b0
     unsigned int mCount;             // +0x1b4
-    void Scrollbar(unsigned a, unsigned b, unsigned c, unsigned d);  // 0x0064e980
+    void Layout(const wchar_t* a, const wchar_t* b, const wchar_t* c, bool flag);   // 0x0064e980
     void UpdateStatsText();
 };
 // ---- items of slice s006525d0 end
@@ -3313,6 +3313,23 @@ void cSPUIAssetGrid_s0065_15a0::UpdateScrollRegion()
     FUN_650470();
 }
 
+extern "C" wchar_t g_1667bac[];   // 0x01667bac shared empty wide string
+extern "C" wchar_t g_13ec468[];   // 0x013ec468 L""
+struct StatsWStr {                // eastl::basic_string<wchar_t> (begin, end, capacity, allocator)
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAlloc;
+    StatsWStr() { mpBegin = g_1667bac; mpEnd = g_1667bac; mpCapacity = g_1667bac + 1; }
+    ~StatsWStr() {
+        int n = (int)((char*)mpCapacity - (char*)mpBegin) & ~1;
+        if (n > 2 && mpBegin)
+            operator_delete(mpBegin);
+    }
+    void Assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
+    void AppendSz(const wchar_t* s);                   // 0x005c3d90
+};
+
 // @ 0x006528f0
 void StatsGrid::UpdateStatsText()
 {
@@ -3321,41 +3338,45 @@ void StatsGrid::UpdateStatsText()
     if (!AssetBrowser())
         return;
 
-    cString msg;
+    StatsWStr text;
+    StatsWStr extra;
+    StatsWStr selectedText;
+    SP::cString cs;
     *(unsigned int*)((char*)g_uiCtx + 0x28) = mA;
     *(unsigned int*)((char*)g_uiCtx + 0x2c) = mB;
     if (mA == mB)
-        msg.Load(0x21671745, 0x30003, L"*Displaying n items.*");
+        cs.Load(0x21671745, 0x30003, L"*Displaying n items.*");
     else
-        msg.Load(0x21671745, 0x30005, L"*Displaying n of n items.*");
+        cs.Load(0x21671745, 0x30005, L"*Displaying n of n items.*");
 
-    const wchar_t* p = msg.c_str();
+    const wchar_t* p = cs.c_str();
     const wchar_t* e = p;
     while (*e)
         ++e;
-    msg.Assign(p, e);
+    int len = (int)(e - p);
+    text.Assign(p, p + len);
 
-    if (mCount == 0) {
-        msg = L"";
+    if (mCount > 0) {
+        if (extra.mpBegin != extra.mpEnd) {
+            *extra.mpBegin = 0;
+            extra.mpEnd = extra.mpBegin;
+        }
+    } else {
+        extra.AppendSz(g_13ec468);
     }
 
-    unsigned int selected = 0;
-    void* browser = AssetBrowser();
-    unsigned int browserFlags = *(unsigned int*)((char*)browser + 0x20);
-    void* items = FUN_00644a70(browser);
+    int browserFlags = *(int*)((char*)AssetBrowser() + 0x20);
+    void* items = FUN_00644a70(AssetBrowser());
     int num = (*(int*)((char*)items + 4) - *(int*)items) / 0x14;  // element size 0x14
+    bool flag = false;
     if (browserFlags != 1 && num > 0) {
         *(unsigned int*)((char*)g_uiCtx + 0x34) = (unsigned int)num;
-        cString sel;
-        sel.Load(0x6f5943eb, 0x2000002, L"*Selected n items.*");
-        msg = sel.c_str();
-        if (browserFlags > 1 && (unsigned int)num > browserFlags)
-            selected = 1;
-        else
-            selected = 0;
+        cs.Load(0x6f5943eb, 0x2000002, L"*Selected n items.*");
+        selectedText.AppendSz(cs.c_str());
+        flag = browserFlags > 1 && num > browserFlags;
     }
-    Scrollbar(mA, mB, selected, 0);
-    msg.c_str();
+    const wchar_t* tb = text.mpBegin;
+    Layout(tb, extra.mpBegin, selectedText.mpBegin, flag);
 }
 
 // @ 0x00652ba0
