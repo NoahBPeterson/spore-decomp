@@ -10,4 +10,3 @@
 01693efc gZeroVec3
 015673a8 gPlanetBeamEffectKey
 015673c0 gPlanetEffectKeys
-01601760 SP::sMathRandom

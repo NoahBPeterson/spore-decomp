@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "cSPUILayout.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cString.h"
 #include <intrin.h>
@@ -23,7 +22,7 @@ void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
-float g_fMilliToSeconds = 0.001f;  // 0x013f9428  0.001f
+extern float g_fMilliToSeconds;  // 0x013f9428  0.001f
 
 // ---- items of slice s00c2f830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __stdcall FUN_00401090(void*);  // species profile lookup (setting)
@@ -262,7 +261,7 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 // ---- items of slice s00c31960 end
 
 // ---- items of slice s00c33ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* g_16dda8c = 0;   // 0x016dda8c
+extern void*    g_16dda8c;   // 0x016dda8c
 extern void*    g_16e0d08;   // 0x016e0d08
 extern char     g_13ebb38[]; // 0x013ebb38  allocator name
 extern const float g_1471064;   // 0x01471064  (0.5f)
@@ -554,6 +553,11 @@ class E30Obj
 public:
     void Method_e30a60(int v);
 };
+class CLayout
+{
+public:
+    void* FindWindowByID(int id, int flag);
+};
 class CFeedItem
 {
 public:
@@ -615,7 +619,7 @@ public:
     void*       mpVtbl2;        // +0x0c
     char        mPad10[4];      // +0x10
     int         m14;            // +0x14
-    cSPUILayout* mpLayout;       // +0x18
+    CLayout*    mpLayout;       // +0x18
     char        mPad1c[0x34 - 0x1c];
     FilterNode  mFilterHead;    // +0x34
     char        mb40;           // +0x40
@@ -667,6 +671,8 @@ extern float g_13f1cac;    // 0x013f1cac
 extern "C" char g_1667bac[];  // 0x01667bac  eastl::gEmptyString16
 extern char  g_13ef094[];  // 0x013ef094  base vtable
 extern char  g_13eb938[];  // 0x013eb938  base vtable
+extern char  g_1444434[];  // 0x01444434  cEmpire vtable (Simulator)
+extern char  g_13eb8fc[];  // 0x013eb8fc  L"unknown"
 extern char  g_146b768[];  // 0x0146b768
 extern char  g_146b764[];  // 0x0146b764
 extern char  g_146b748[];  // 0x0146b748
@@ -697,12 +703,12 @@ struct EVec_s00c3_2980 {                       // eastl vector header (0x14 byte
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
 struct cSPColorRGB_s00c3_2980 { float r, g, b; };
-float g_1572b54 = 0.35f;
-float g_1572b58 = 0.0f;
-float g_1572b5c = 0.25f;
-float g_168de78 = 0.0f;
-float g_168de7c = 0.0f;
-float g_168de80 = 0.0f;
+extern float g_1572b54;
+extern float g_1572b58;
+extern float g_1572b5c;
+extern float g_168de78;
+extern float g_168de7c;
+extern float g_168de80;
 struct RBNode {                       // eastl red-black tree node
     RBNode* mpNodeRight;            // +0x00
     RBNode* mpNodeLeft;             // +0x04
@@ -1061,9 +1067,9 @@ void Mission::FUN_00c30890()
 }
 
 // @ 0x00c308b0
-bool SP::cEmpire::IsPlayerCurrentStar()
+bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self)
 {
-    return SP_StarManager()->m_885c90() == (int)this->mPoliticalID;
+    return SP_StarManager()->m_885c90() == (int)self->mEmpireID;
 }
 
 // @ 0x00c308e0
@@ -1076,10 +1082,10 @@ int cEmpire::FUN_00c308e0(Obj* p)
 }
 
 // @ 0x00c30910
-bool SP::cEmpire::IsScannable() const
+void __fastcall cEmpireFUN_00c30910(cEmpire* self)
 {
-    uint id = this->mPoliticalID;
-    return SP_NounManager()->m_f67d90()->m_c7a710(id);
+    uint id = self->mEmpireID;
+    SP_NounManager()->m_f67d90()->m_c7a710(id);
 }
 
 // @ 0x00c30930
@@ -1403,11 +1409,11 @@ cCivData* __fastcall cEmpireFindNearestCity(cEmpire* self, Vec3 pos)
 }
 
 // @ 0x00c31470
-bool SP::cEmpire::HasColonizedStar(const SP::cStarRecord* c) const
+bool cEmpire::FUN_00c31470(cCivData* c)
 {
-    EA::AutoRefCount<SP::cStarRecord>* end = this->mStars.mpEnd;
-    EA::AutoRefCount<SP::cStarRecord>* p = this->mStars.mpBegin;
-    while (p != end && p->mpObject != c)
+    cCivData** end = this->mCitiesEnd;
+    cCivData** p = this->mCitiesBegin;
+    while (p != end && *p != c)
         p++;
     return p != end;
 }
@@ -1683,11 +1689,12 @@ void* __fastcall FUN_00c31b50(void* self, void* dummy, u8 filter)
 }
 
 // @ 0x00c31bc0
-bool SP::cEmpire::IsEmpireAnAlly(SP::cEmpire* target) const
+bool __fastcall FUN_00c31bc0(void* self, void* dummy, void* target)
 {
-  EA::AutoRefCount<SP::cEmpire>* end = this->mAllies.mpEnd;
-  EA::AutoRefCount<SP::cEmpire>* p = this->mAllies.mpBegin;
-  while (p != end && p->mpObject != target) p++;
+  (void)dummy;
+  void* end = (void*)*(int*)((char*)self + 0x74);
+  void* p = (void*)*(int*)((char*)self + 0x70);
+  while (p != end && *(void**)p != target) p = (char*)p + 4;
   return p != end;
 }
 
@@ -2816,19 +2823,19 @@ void EVec::Resize_34710(uint32_t n, void* value)
 // @ 0x00c34830
 SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
 {
-    mpVtbl = (void*)0x1444434;
-    mpVtbl2 = (void*)0x13ef094;
+    mpVtbl = g_1444434;
+    mpVtbl2 = g_13ef094;
     mnRefCount = 0;
     mIdentity.Construct();
-    mpVtbl = (void*)0x146b768;
-    mpVtbl2 = (void*)0x146b764;
-    mIdentity.mpVtbl = (void*)0x146b748;
+    mpVtbl = g_146b768;
+    mpVtbl2 = g_146b764;
+    mIdentity.mpVtbl = g_146b748;
     {
         MC* s = (MC*)mEmpireName;
         *(void**)((char*)mEmpireName + 0) = 0;
         *(void**)((char*)mEmpireName + 4) = 0;
         *(void**)((char*)mEmpireName + 8) = 0;
-        s->f_00579a90(L"unknown");
+        s->f_00579a90((const wchar_t*)g_13eb8fc);
     }
     mFlags = 0;
     mTrait = 0;
@@ -2845,11 +2852,12 @@ SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
     mEmpireMoney = 0;
     mTravelDistance = 3;
     mFieldD8 = 0xffffffff;
-    mFieldDC = g_13eb1bc;
-    mFieldE0 = g_13eb1bc;
-    mFieldE4 = g_13eb1bc;
-    mFieldE8 = g_13eb1bc;
-    mFieldEC = g_13eb1bc;
+    float fNone = g_13eb1bc;
+    mFieldDC = fNone;
+    mFieldE0 = fNone;
+    mFieldE4 = fNone;
+    mFieldE8 = fNone;
+    mFieldEC = fNone;
     mFieldF0.mBegin = 0; mFieldF0.mEnd = 0; mFieldF0.mCapacity = 0;
     mpCityMusic = 0;
     ((MC*)mCultureSet)->f_00bf2c60();
@@ -2858,12 +2866,15 @@ SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
     mAdventureList.mpPrev = &mAdventureList;
 
     uint32_t sz = (uint32_t)(((char*)mFieldF0.mEnd - (char*)mFieldF0.mBegin) >> 2);
-    float v = -1.0f;
+    float v = fNone;
     if (sz < 0xc) {
         ((MC*)&mFieldF0)->f_004b0a10(mFieldF0.mEnd, (int)(0xc - sz), &v);
     } else {
-        memcpy((char*)mFieldF0.mBegin + 0x30, mFieldF0.mEnd, 0);
-        mFieldF0.mEnd = (char*)mFieldF0.mBegin + 0x30;
+        // eastl::vector::erase(begin + 12, end)
+        char* first = (char*)mFieldF0.mBegin + 0x30;
+        char* last = (char*)mFieldF0.mEnd;
+        memcpy(first, last, (char*)mFieldF0.mEnd - last);
+        mFieldF0.mEnd = (char*)mFieldF0.mEnd - ((last - first) >> 2) * 4;
     }
     mIdentity.mIDColorID = 0x53dbcf2;
 }

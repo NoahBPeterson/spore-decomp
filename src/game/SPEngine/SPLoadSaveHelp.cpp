@@ -32,7 +32,7 @@ extern void* g_RegVtbl;
 extern char gEmptyString[];                                                   // 0x01667bac
 extern "C" char gA[];                                                         // 0x01667bac
 extern "C" char gB[];                                                         // 0x01667bae
-extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
+extern "C" char g_bTextFlag;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
 
 __declspec(noinline) long long ParseInt64Str(const char*, int, int);          // 0x0092d6f0
@@ -82,12 +82,13 @@ struct FieldReport;
 struct VarListSerializer : SP::cVarListSerializer {
   VarListSerializer(const void* object, SP::cDataSerializerGeneric* list, unsigned int signature)
       : SP::cVarListSerializer(object, list, signature) {}
+  int Execute(FieldReport* report);                                           // 0x00695770
   int GetFields(FieldVec& out);                                               // 0x00695960
 };
 
 // Sort / Blob / RegList helpers
 struct SortRec { unsigned int f[15]; };
-cRegNode* g_pRegList = 0;                                                  // 0x01600c58
+extern cRegNode* g_pRegList;                                                  // 0x01600c58
 
 struct Elem {
   unsigned int m0;
@@ -1377,7 +1378,7 @@ void Vec60b::DoInsertValue(SerializerFieldRecord* position, const SerializerFiel
 }
 
 // @ 0x00695770
-int SP::cVarListSerializer::Execute(FieldReport* report)
+int VarListSerializer::Execute(FieldReport* report)
 {
   if (g_bTextFlag)
     report->mTexts.Reserve(mSerializableVarCount);
@@ -1433,7 +1434,7 @@ bool ProfileParent::AddChild(unsigned obj, const void* desc, const wchar_t* name
   HashIter it = gNodeTable.find(obj);
   if (it == gNodeTable.end()) {
     ProfileNode* node = GetOrCreate(obj, name);
-    SP::cVarListSerializer local((void*)obj, (SP::cDataSerializerGeneric*)desc, 0x1a80d26);
+    VarListSerializer local((void*)obj, (SP::cDataSerializerGeneric*)desc, 0x1a80d26);
     return local.Execute((FieldReport*)node) != 0;
   }
   HashPair* entry = (HashPair*)it.mpNode;

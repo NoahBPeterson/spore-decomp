@@ -18,7 +18,6 @@ extern "C" char g_145c748[];
 #include "SP/cVarListSerializer.h"
 #include <intrin.h>
 #include "SP/cPlanet.h"
-#include "SP/cPlanetRecord.h"
 #include "SP/cVisiblePlanet.h"
 #include "SP/cCivData.h"
 #include "SP/cCombatant.h"
@@ -39,17 +38,13 @@ extern "C" char g_145c748[];
 #include "EA/ResourceMan/Record.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace SP { class cStarManager; }
-namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 
 // ---- items of slice s00afef10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint8_t gVarListDataFruit[];     // 0x01567860
 extern uint8_t gVarListDataGame[];      // 0x0167b858
 extern uint8_t gStateData[];            // 0x01567410
-uint32_t gFruitMessageIds[4] = { 0x25630b7, 0x477c00d, 0x2e9977e, 0x2f3fc35 };     // 0x0145c6b0
-uint32_t gNextFruitId = 0;           // 0x0167af58
+extern uint32_t gFruitMessageIds[];     // 0x0145c6b0
+extern uint32_t gNextFruitId;           // 0x0167af58
 #define VSLOT(n) virtual void _v##n();
 class cVector2 {
 public:
@@ -452,7 +447,7 @@ struct cTreeClumpVector {
 void DestroyTreeClumpData(cTreeClumpData* pClump, const void* pType, const wchar_t* pName);
 struct TreeClumpArchive { bool AddChild(void* data, const void* type, const wchar_t* name); };
 extern const char gTreeClumpType; // 0x01567428
-extern const wchar_t gTreeClumpName[] = L"cTreeClumpData"; // 0x0145c4b0
+extern const wchar_t gTreeClumpName[]; // 0x0145c4b0
 void operator_delete__(void* pMemory);
 typedef unsigned int       u32;
 struct CRBTreeFind {
@@ -1324,11 +1319,14 @@ struct Stream {
     static void __cdecl ReadTreeRefVector(Stream *pStream, TreeVec_s00b0_a310 *pVec);  // 0x00b0a310
 };
 extern "C" Mgr  *FUN_00b3d440_s00b0_9570();
-#include "EA/Random/RandomLinearCongruential.h"
-extern EA::Random::RandomLinearCongruential g_167bbe0;                   // 0x0167bbe0: the Random in use here
-#define RAND_LCG g_167bbe0
-namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
-using SP::sMathRandom;
+struct RandomLCG {
+    void   SetSeed(u32 nSeed);                                           // 0x00936090
+    double RandomDoubleUniform();                                        // 0x009360d0
+    u32    RandomUint32Uniform(u32 n);                                   // 0x00a68fb0
+};
+extern "C" char g_167bbe0[];                                             // 0x0167bbe0: the Random in use here
+extern "C" char g_1601760[];                                             // 0x01601760: cRandomGlobal
+#define RAND_LCG ((RandomLCG *)g_167bbe0)
 extern "C" int    ReadInt32_s00b0_9570(void *pIO, u32 *pOut, u32 n, u32 z);
 extern "C" void *SP__NounManager(u32 h);
 extern "C" void  SP__cGameNounManager__RemoveNoun(void *pThis, u32 h);
@@ -1614,6 +1612,7 @@ extern void* vtbl_CPlanet_d8_01472570;
 void  StrAppendSprintf(void* s, const char* fmt, ...);               // 0x005f9450
 void* FUN_00ecdba0(void* p);                                        // 0x00ecdba0
 int   FUN_00b8dab0(void* p);                                        // 0x00b8dab0
+void* SP_StarManager_00b3d2a0();                                    // 0x00b3d2a0
 struct VecSlot_00ac9200 {
     void Insert(void* v);  // 0x00ac9200 ecx=slot
 };
@@ -2126,22 +2125,22 @@ namespace Simulator {
 extern uint64_t sFruitDefault;        // 0x0167bab8
 }
 namespace Simulator {
-uint32_t sSeqIdDefault = 0;        // 0x0167bac0
+extern uint32_t sSeqIdDefault;        // 0x0167bac0
 }
 namespace Simulator {
-uint32_t sSeqIndexDefault = 0;     // 0x0167bac4
+extern uint32_t sSeqIndexDefault;     // 0x0167bac4
 }
 namespace Simulator {
 extern uint32_t sSizeBracketDefault;  // 0x0167bac8
 }
 namespace Simulator {
-float sBaseRadiusDefault = 0.0f;      // 0x0167badc
+extern float sBaseRadiusDefault;      // 0x0167badc
 }
 namespace Simulator {
-float sCanopyRadiusDefault = 0.0f;    // 0x0167bae0
+extern float sCanopyRadiusDefault;    // 0x0167bae0
 }
 namespace Simulator {
-float sHeightDefault = 0.0f;          // 0x0167bae4
+extern float sHeightDefault;          // 0x0167bae4
 }
 namespace Simulator {
 extern uint8_t sRemovedDefault;       // 0x0167bae8
@@ -2399,7 +2398,7 @@ extern "C" void   FUN_005f4e10(void* first, void* last, void* dst);      // 4-by
 extern "C" void   FUN_006782c0(void* first, void* last, void* dst);      // 4-byte copy-back
 extern "C" void   FUN_011e0744(void* self, void* value, int n);          // vector<bool>::DoInsertValue
 extern float g_156741c;                          // default orientation
-uint32_t g_15673b8 = 864;                       // list capacity limit
+extern uint32_t g_15673b8;                       // list capacity limit
 template<class T> static inline T& At(void* p, unsigned o) { return *(T*)((char*)p + o); }
 struct Vector3 {
     float x, y, z;
@@ -2815,9 +2814,9 @@ RBNode* __cdecl RBTreeIncrement(RBNode* n);             // 0x921580
 // ---- items of slice s00b07980 end
 
 // ---- items of slice s00b08670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t g_15673a4 = 50000;                 // 0x015673a4 (state-2 timeout)
-uint32_t g_167b550 = 0;                 // 0x0167b550 (state-4 timeout)
-uint32_t g_167afa8 = 0;                 // 0x0167afa8
+extern uint32_t g_15673a4;                 // 0x015673a4 (state-2 timeout)
+extern uint32_t g_167b550;                 // 0x0167b550 (state-4 timeout)
+extern uint32_t g_167afa8;                 // 0x0167afa8
 extern const float g_1485720;              // 0x01485720 (_HK_REAL_ONE)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 #define CAT2_(a, b) a##b
@@ -3844,7 +3843,7 @@ struct PaintMgr {
 // ---- items of slice s00c6f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int    DAT_01578890;
 int gVisiblePlanetReadWriteSerializers[30];            // 0x01578ba0
-extern cSPVector3 DAT_015787f0;                        // default rotation axis
+extern void*  DAT_015787f0;                            // default rotation axis
 typedef unsigned char  uchar;
 void* __cdecl FUN_00c884f0(void* id);                 // 0xc884f0  Simulator::cSpatialObject::Cast
 void* __cdecl FUN_00b18460(void* id);                 // 0xb18460  (class-id dispatch)
@@ -3883,8 +3882,15 @@ struct SimPlanet {
     uchar        pad_140[0x54];
     int          mTechLevel_194; // 0x194
 
+    int   GetPlanetType() const;                 // 0x00c70880
     void* GetOrbit() const;                      // 0x00c708a0
     void  SetOrbit(void* pOrbit);                // 0x00c708c0
+    bool  IsRotationNull() const;                // 0x00c708f0
+    void  SetRotationNull(bool val);             // 0x00c70910
+    void* GetRotationAxis() const;               // 0x00c70930
+    void  SetRotationAxis(Vector3* axis);           // 0x00c70950
+    float GetRotationPeriod() const;             // 0x00c70980
+    void  SetRotationPeriod(float v);            // 0x00c709b0
 
     void* GetNameRow(bool wantCol0) const;       // 0x00c707f0
     void  Func70860();                           // 0x00c70860
@@ -8347,7 +8353,7 @@ void Mgr::UpdateFruit(int period)
     float dt = (float)period * 0.001f;
     if ((*(u32 *)0x0167bbe4 & 1) == 0) {
         *(u32 *)0x0167bbe4 |= 1;
-        RAND_LCG.SetSeed(0xffffffff);
+        RAND_LCG->SetSeed(0xffffffff);
     }
     char buf[0x100];
     int *pAnchors[3] = { (int *)buf, (int *)buf, (int *)buf + 0x40 };
@@ -8380,12 +8386,12 @@ void Mgr::UpdateFruit(int period)
             float v = *(float *)(e + 0x150) - dt;
             *(float *)(e + 0x150) = v;
             if (v < 0.0f) {
-                RAND_LCG.SetSeed(0xffffffff);
-                float f = (float)(sMathRandom.RandomDoubleUniform() * 2.0 - 1.0);
+                RAND_LCG->SetSeed(0xffffffff);
+                float f = (float)(((RandomLCG *)g_1601760)->RandomDoubleUniform() * 2.0 - 1.0);
                 if (f > 1.0f) f = 1.0f;
                 if (f < -1.0f) f = -1.0f;
                 *(float *)(e + 0x150) = f + gElementTimerBase;
-                int *pVec = (RAND_LCG.RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
+                int *pVec = (RAND_LCG->RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
                                                            : (int *)(e + 0x9c);
                 if (*pVec != pVec[1]) {
                     int cnt = (pVec[1] - *pVec) >> 2;
@@ -8396,7 +8402,7 @@ void Mgr::UpdateFruit(int period)
                     bool found = false;
                     while (left != 0) {
                         left--;
-                        u32 r = RAND_LCG.RandomUint32Uniform((u32)cnt);
+                        u32 r = RAND_LCG->RandomUint32Uniform((u32)cnt);
                         t = *(int *)(*pVec + r * 4);
                         lo = *(u32 *)(t + 0x48);
                         hi = *(u32 *)(t + 0x4c);
@@ -8444,9 +8450,9 @@ void Mgr::UpdateFruit(int period)
             float v = *(float *)(e + 0x14c) - dt;
             *(float *)(e + 0x14c) = v;
             if (v < 0.0f) {
-                RAND_LCG.SetSeed(0xffffffff);
+                RAND_LCG->SetSeed(0xffffffff);
                 *(float *)(e + 0x14c) = FUN_00b00000f();
-                int *pVec = (RAND_LCG.RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
+                int *pVec = (RAND_LCG->RandomDoubleUniform() >= 0.5) ? (int *)(e + 0xf4)
                                                            : (int *)(e + 0x9c);
                 int cnt = (pVec[1] - *pVec) >> 2;
                 int left = cnt;
@@ -8454,7 +8460,7 @@ void Mgr::UpdateFruit(int period)
                 bool found = false;
                 while (left != 0) {
                     left--;
-                    u32 r = RAND_LCG.RandomUint32Uniform((u32)cnt);
+                    u32 r = RAND_LCG->RandomUint32Uniform((u32)cnt);
                     t = *(int *)(*pVec + r * 4);
                     if (*(u32 *)(t + 0x48) != 0) {
                         found = true;
@@ -9105,9 +9111,9 @@ void SimPlanet::Func70860()
 }
 
 // @ 0x00c70880
-SP::ePlanetType SP::cPlanet::GetPlanetType() const
+int SimPlanet::GetPlanetType() const
 {
-    return mPlanetRecord ? mPlanetRecord->type : (SP::ePlanetType)2;
+    return mRecord_13c ? mRecord_13c->mType_28 : 2;
 }
 
 // @ 0x00c708a0
@@ -9126,41 +9132,41 @@ void SimPlanet::SetOrbit(void* pOrbit)
 }
 
 // @ 0x00c708f0
-bool SP::cPlanet::IsRotationNull() const
+bool SimPlanet::IsRotationNull() const
 {
-    return mPlanetRecord ? mPlanetRecord->rotationIsNull : true;
+    return mRecord_13c ? mRecord_13c->mRotationIsNull_98 : true;
 }
 
 // @ 0x00c70910
-void SP::cPlanet::SetRotationNull(bool val)
+void SimPlanet::SetRotationNull(bool val)
 {
-    if (mPlanetRecord) mPlanetRecord->rotationIsNull = val;
+    if (mRecord_13c) mRecord_13c->mRotationIsNull_98 = val;
 }
 
 // @ 0x00c70930
-cSPVector3 const & SP::cPlanet::GetRotationAxis() const
+void* SimPlanet::GetRotationAxis() const
 {
-    if (mPlanetRecord) return mPlanetRecord->rotationAxis;
-    return DAT_015787f0;
+    if (mRecord_13c) return (uchar*)mRecord_13c + 0x9c;
+    return &DAT_015787f0;
 }
 
 // @ 0x00c70950
-void SP::cPlanet::SetRotationAxis(cSPVector3 const & axis)
+void SimPlanet::SetRotationAxis(Vector3* axis)
 {
-    if (!mPlanetRecord) return;
-    mPlanetRecord->rotationAxis = axis;
+    if (!mRecord_13c) return;
+    mRecord_13c->mRotationAxis_9c = *axis;
 }
 
 // @ 0x00c70980
-float SP::cPlanet::GetRotationPeriod() const
+float SimPlanet::GetRotationPeriod() const
 {
-    return mPlanetRecord ? mPlanetRecord->rotationPeriod : 1.0f;
+    return mRecord_13c ? mRecord_13c->mRotationPeriod_a8 : 1.0f;
 }
 
 // @ 0x00c709b0
-void SP::cPlanet::SetRotationPeriod(float v)
+void SimPlanet::SetRotationPeriod(float v)
 {
-    if (mPlanetRecord) mPlanetRecord->rotationPeriod = v;
+    if (mRecord_13c) mRecord_13c->mRotationPeriod_a8 = v;
 }
 
 // @ 0x00c72c60
@@ -9174,7 +9180,7 @@ void SP::cPlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator> * str
     if (pd != 0 && ((Op*)pd)->Mb8dab0() == 5) {
         void* gd = (void*)(s + 0xd4);
         void* id = (*(void*(__thiscall**)(void*))((char*)vtbl(gd) + 0x4c))(gd);
-        void* sm = ((Op*)SP::StarManager())->Mba9370(id);
+        void* sm = ((Op*)SP_StarManager_00b3d2a0())->Mba9370(id);
         if (sm != 0)
             StrAppendSprintf(str, "\nArchetype: %s\n", ((Op*)sm)->Mc30eb0());
     }
@@ -9518,7 +9524,7 @@ void PlanetCls::FUN_00c73680()
     mpVtbl = &vtbl_CPlanet_014725d8;
     mpVtblD4 = &vtbl_CPlanet_gd_01472580;
     mpVtblD8 = &vtbl_CPlanet_d8_01472570;
-    void* sm = SP::StarManager();
+    void* sm = SP_StarManager_00b3d2a0();
     ((StarManagerOps*)sm)->Erase((int)this);
     FUN_00c733b0();
 
@@ -9564,7 +9570,7 @@ void FUN_00c737a0(void* self, void* a, void* b)
 {
     void* gd = ((PlanetDataOps*)self)->GetWorldObj();
     ((FieldSetOps*)gd)->Set((int)a);
-    void* sm = ((Op*)SP::StarManager())->Mba9370(a);
+    void* sm = ((Op*)SP_StarManager_00b3d2a0())->Mba9370(a);
     (void)sm;
     (void)b;
 }
@@ -9924,8 +9930,9 @@ struct SimCivObject_c7 {
     int   Func705c0(int amount);                             // 0x00c705c0
     void  SetPlanetTechLevel(int level);                     // 0x00c706d0
 };
-float DAT_013f4fd0_c7 = 4.2949673e+09f;                            // 4294967296.0f (uint->float bias)
+extern float  DAT_013f4fd0_c7;                            // 4294967296.0f (uint->float bias)
 extern void*  DAT_0167a60c_c7;                            // SimSingleton singleton
+void* __cdecl FUN_0067dcc0_c7();                         // 0x67dcc0  MessageServer
 struct SimSingletonOps {
     void* Construct();                                       // 0x00ae5c30  SimSingleton::SimSingleton
     bool  Head();                                            // 0x00ae3740
@@ -10120,7 +10127,7 @@ void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self, int level) {
     }
     if (pActive != 0) {
         if ((int)FUN_00b5b800_c7() == 0x1654c05) {
-            void* pMsg = SP::MessageServer();
+            void* pMsg = FUN_0067dcc0_c7();
             ((void (__thiscall*)(void*, int, int, int, int))vc_c7(pMsg, 0x18))(pMsg, 0x490d429, 0, 0, 0);
         }
     }
