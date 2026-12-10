@@ -644,7 +644,7 @@ bool Pixie::ReadSlot(XmlReader* r)
                 out16.mpBegin = reinterpret_cast<char*>(gEmptyString16);
                 out16.mpEnd = reinterpret_cast<char*>(gEmptyString16);
                 out16.mpCapacity = reinterpret_cast<char*>(gEmptyString16) + 1;
-                while (GetToken(&sValue, &out16)) {
+                while (GetToken(reinterpret_cast<int*>(&sValue), reinterpret_cast<int*>(&out16))) {
                     it->v.push_back(zeroAtom);
                     Atom* at = it->v.mpEnd - 1;
                     bool numeric = true;
