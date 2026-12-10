@@ -1870,15 +1870,17 @@ struct TribeObj : GObj {
 struct StateFlee { int32_t mMode; float mTimer; uint8_t mFlag8; };
 RelMgr_s00da_e980*   RelationshipManager();                           // 0x00b3d2c0 (cdecl)
 NounMgrX* NounManager();                                   // 0x00b3d300 (cdecl)
-void*     NounByTag(int, float);                           // 0x00b3d300 with args
 void*     FUN_00b3d2b0_s00da_e980();                                  // 0x00b3d2b0 (cdecl)
 void      FUN_00da63e0(void*, void*);                      // 0x00da63e0 (cdecl)
 float     GetPropertyT(int, int, float);                   // 0x004e1c70 (cdecl)
 Vec3*     normalized_safe(Vec3*, Vec3*);                   // 0x00449c20 (cdecl)
 Vec3*     FUN_0059aed0(Vec3*, Vec3*, Vec3*);               // 0x0059aed0 (cdecl)
 float     RandomFloatRange(float, float);                  // 0x00572a10 (cdecl)
-Vec3*     MakeRandomWorldPosition(Vec3*, void*, float, float);   // 0x00b81780
-Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
+struct PlanetModel_s00da_e980 {
+    Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float a, float b);   // 0x00b81780 (ret 16)
+    Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in);                      // 0x00b815a0 (ret 8)
+};
+PlanetModel_s00da_e980* PlanetModel_s00da_e980_Get();                                 // 0x00b3d350 (cdecl)
 #define RAND_1601760 ((RandObj*)0x1601760)
 // ---- items of slice s00dae980 end
 
@@ -9638,7 +9640,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
         Vec3 wpos;
         if (tribe->m556 == 0) {
             float ang = self->mC0.Slot29f() + radius;
-            MakeRandomWorldPosition(&wpos, tribe->m120.Slot11(), radius, ang);
+            PlanetModel_s00da_e980_Get()->MakeRandomWorldPosition(&wpos, tribe->m120.Slot11(), radius, ang);
         } else {
             Vec3* pSelfPos = self->mC0.Slot11();
             Vec3* pTribePos = tribe->m120.Slot11();
@@ -9670,7 +9672,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
             dirpos.x = pSelfPos->x + rot.x * radius;
             dirpos.y = pSelfPos->y + rot.y * radius;
             dirpos.z = pSelfPos->z + rot.z * radius;
-            DirectionToSurfacePosition(&wpos, &dirpos);
+            PlanetModel_s00da_e980_Get()->DirectionToSurfacePosition(&wpos, &dirpos);
         }
         self->MoveToPointAtSpeed(3, &wpos, 1.0f, g_1470f1c);
 
