@@ -3550,10 +3550,10 @@ bool  __cdecl FUN_005f2350(const float* v);                             // 0x005
 Obj*  __cdecl FUN_00dd9190();                                           // 0x00dd9190
 void  __fastcall FUN_00ddb760(Obj* p);                                  // 0x00ddb760 (this in ecx)
 void  __fastcall FUN_00de9ec0(Obj* p);                                  // 0x00de9ec0 (this in ecx)
-struct Quat { float v[4]; };
+struct Quat { float v[3]; };
 char   __fastcall FUN_007c4510(void* app, float a, float b, const float* qa, const float* qb); // 0x007c4510 (ret 0x10)
 float  __cdecl FUN_00698b30(const float* a, const float* b, const float* out);               // 0x00698b30 (ret 0xc)
-void   __fastcall FUN_007c4180(void* app, const float* in, float* out);                       // 0x007c4180 (ret 8)
+void   __fastcall FUN_007c4180(void* app, float* out, const float* in);                       // 0x007c4180 (ret 8)
 struct WinTextRef {
     void* m_p;                                          // +0x00
     WinTextRef& operator=(void* p);                     // 0x00b5f950 (ret 4)
@@ -16129,14 +16129,14 @@ bool cDownloadDialog::FUN_00df6140(Obj* a, float x, float y)
         x = x - (a2 - a0) * DAT_01471064;
         y = y - (a3 - a1) * DAT_01471064;
         if (*(char*)((char*)a + 0xac) != 0) {
-            float ty = (area.z - area.x) - DAT_016a0ec8;
-            float tx = (area.w - area.y) - DAT_016a0ea8;
+            float ty = (area.w - area.y) - DAT_016a0ec8;
+            float tx = (area.z - area.x) - DAT_016a0ea8;
             float limx = DAT_016a0e98;
             float limy = DAT_016a0eb8;
-            if (y <= ty) { /* keep y */ } else y = ty;
-            if (limy <= y) y = limy;
-            if (x <= tx) { /* keep x */ } else x = tx;
-            if (limx <= x) x = limx;
+            if (y > ty) y = ty;
+            if (limy > y) y = limy;
+            if (x > tx) x = tx;
+            if (limx > x) x = limx;
         }
         if (fabsf(p0 - x) > DAT_014853e0 || fabsf(p1 - y) > DAT_014853e0) {
             w->v64(x, y);
@@ -16200,8 +16200,9 @@ void cDownloadDialog::FUN_00df6330(uint id, void* p, uint b)
 // @ 0x00df64c0
 int cDownloadDialog::FUN_00df64c0(float a, float b, float c)
 {
+    typedef void* (__thiscall *AppCtxFn)(Obj*);
     Obj* app = SP_App();
-    void* ctx = (*(void*(**)())(*(int*)app + 0x58))();
+    void* ctx = ((AppCtxFn)(*(void***)app)[0x58 / 4])(app);
     Quat qa, qb;
     if (!FUN_007c4510(ctx, a, b, qa.v, qb.v))
         return 0;
@@ -16209,19 +16210,20 @@ int cDownloadDialog::FUN_00df64c0(float a, float b, float c)
     char* best = 0;
     float bestd = c;
     if (n != 0) {
-        char* base = (char*)mpVal_08;
         for (int i = 0; i < n; i++) {
-            char* e = base + i * 0xbc;
+            char* e = (char*)mpVal_08 + i * 0xbc;
             float d = FUN_00698b30((const float*)(e + 0x80), qa.v, qb.v);
             if (d < bestd) {
                 bestd = d;
                 best = e;
             }
+            n = (int)((char*)m_entryEnd - (char*)mpVal_08) / 0xbc;
         }
         if (best != 0) {
+            Quat out;
             Obj* app2 = SP_App();
-            void* ctx2 = (*(void*(**)())(*(int*)app2 + 0x58))();
-            FUN_007c4180(ctx2, (const float*)(best + 0x80), qa.v);
+            void* ctx2 = ((AppCtxFn)(*(void***)app2)[0x58 / 4])(app2);
+            FUN_007c4180(ctx2, out.v, (const float*)(best + 0x80));
         }
     }
     return (int)best;
