@@ -78,6 +78,7 @@ class CVectorEntryArray {
   void* mpAllocName;             // +0x10
 
   void Insert(CVectorEntry* pPos, const CVectorEntry& value);   // 0x008a1a10
+  void Erase(CVectorEntry* pFirst, CVectorEntry* pLast);        // 0x00d018d0
 };
 }
 namespace EA {
@@ -111,12 +112,6 @@ struct LineLayout_s008a_1a10 {
   char mPad34[0x40 - 0x34];
   SP::CVectorEntryArray mShapedGlyphs;   // +0x40
 };
-}
-}
-namespace EA {
-namespace Text {
-void EraseShapedGlyphs(LineLayout_s008a_1a10* pLineLayout, SP::CVectorEntry* pFirst,
-                       SP::CVectorEntry* pLast);                      // 0x00d018d0
 }
 }
 namespace EA {
@@ -666,8 +661,8 @@ void SubstituteGlyphs2(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition, u
   memcpy(pDst, pSrc, (uint32_t)(pLineLayout->mpCodesEnd - pSrc) * sizeof(uint16_t));
   pLineLayout->mpCodesEnd = pDst + (pLineLayout->mpCodesEnd - pSrc);
 
-  EraseShapedGlyphs(pLineLayout, pLineLayout->mShapedGlyphs.mpBegin + nPosition + 1,
-                    pLineLayout->mShapedGlyphs.mpBegin + nPosition + nCount);
+  pLineLayout->mShapedGlyphs.Erase(pLineLayout->mShapedGlyphs.mpBegin + nPosition + 1,
+                                   pLineLayout->mShapedGlyphs.mpBegin + nPosition + nCount);
 
   pCodes[nPosition] = glyph;
 
