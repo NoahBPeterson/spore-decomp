@@ -53,6 +53,7 @@ extern "C" __declspec(dllimport) int   __stdcall DeleteDC(void*);
 extern "C" __declspec(dllimport) int   __stdcall QueryPerformanceCounter(__int64*); // @ 0x13cc2b8
 
 struct MONITORINFO { unsigned int cbSize; long rc[4]; long rcWork[4]; unsigned int dwFlags; };
+struct MONITORINFOEXA : MONITORINFO { char szDevice[32]; };
 extern "C" __declspec(dllimport) int __stdcall GetMonitorInfoA(void*, MONITORINFO*); // @ user32
 
 // External retail callees
@@ -77,9 +78,11 @@ extern void  GetFormats(unsigned int* out, int count);                          
 extern void* SP_MessageServer();                                                     // @ 0x0067dcc0
 extern void  ReleaseDevice();                                                        // @ 0x011f81d0
 extern float ScreenAspectRatio(int);                                                 // @ 0x0075d9e0
-struct PropertyRaw {
-    float* GetFloat();   // 0x0041ea70
-    bool*  GetBool();    // 0x0041e920
+struct PropertyData {
+    char   pad00[0x12];
+    short  mType;                                                                    // +0x12
+    float* GetFloat();                                                               // @ 0x0041ea70
+    bool*  GetBool();                                                                // @ 0x0041e920
 };
 extern void  Canvas_GetRect(int*, int*);                                             // @ 0x008d2f30
 extern int*  SP_Canvas();                                                            // @ 0x0067dcf0
@@ -623,15 +626,14 @@ void PaintSystemInit()
 // @ 0x0075d9e0
 float ScreenAspectRatio(float fallbackAspect)
 {
-    MONITORINFO mi;
-    float result = fallbackAspect;
-    mi.cbSize = 0;
-    void* vt = *(void**)g_D3D9DeviceB;
-    void* mon = ((void*(__thiscall*)(void*, float))((void**)vt)[0x3c / 4])(vt, fallbackAspect);
+    float result = 0.0f;
+    MONITORINFOEXA mi;
+    void* device = (void*)g_D3D9DeviceB;
+    void* vt = *(void**)device;
+    void* mon = ((void*(__stdcall*)(void*, unsigned))((void**)vt)[0x3c / 4])(device, *(unsigned*)&fallbackAspect);
     mi.cbSize = 0x48;
     GetMonitorInfoA(mon, &mi);
-    char buf[40];
-    void* dc = CreateDCA(buf, buf, 0, 0);
+    void* dc = CreateDCA(mi.szDevice, mi.szDevice, 0, 0);
     if (dc != 0) {
         int x = GetDeviceCaps(dc, 4);
         int y = GetDeviceCaps(dc, 6);
@@ -806,6 +808,9 @@ bool MergeLocalLights(int adapterIdx, int w, int h, int fmt)
     return found;
 }
 
+extern "C" const float g_1485378;  // 0.0f, the constant retail compares against
+extern "C" const float g_1485720;  // 1.0f
+
 // @ 0x0075de80
 void RendererImpl::RenderSettings(char useProps)
 {
@@ -813,11 +818,11 @@ void RendererImpl::RenderSettings(char useProps)
     if (useProps) {
         bool hasAspect = false;
         if (props != 0) {
-            void* prop;
-            bool ok = ((bool(__thiscall*)(void*, int, void**))(*(void***)props)[0x24 / 4])(props, 0xc3b4b152, &prop);
-            if (ok && *(short*)((char*)prop + 0x12) == 0xd) {
-                float f = *((PropertyRaw*)prop)->GetFloat();
-                if (f > 0.0f) {
+            PropertyData* prop;
+            bool ok = ((bool(__thiscall*)(void*, int, PropertyData**))(*(void***)props)[0x24 / 4])(props, 0xc3b4b152, &prop);
+            if (ok && prop->mType == 0xd) {
+                float f = *prop->GetFloat();
+                if (f > g_1485378) {
                     mAspectRatio = f;
                     hasAspect = true;
                 }
@@ -827,16 +832,16 @@ void RendererImpl::RenderSettings(char useProps)
             mAspectRatio = ScreenAspectRatio(mScreenId);
     }
     if (props != 0) {
-        void* prop;
-        bool ok = ((bool(__thiscall*)(void*, int, void**))(*(void***)props)[0x24 / 4])(props, 0x54d9bc3, &prop);
-        if (ok && *(short*)((char*)prop + 0x12) == 1) {
-            if (*((PropertyRaw*)prop)->GetBool() && mHasCanvas && mAspectRatio > 0.0f) {
+        PropertyData* prop;
+        bool ok = ((bool(__thiscall*)(void*, int, PropertyData**))(*(void***)props)[0x24 / 4])(props, 0x54d9bc3, &prop);
+        if (ok && prop->mType == 1) {
+            if (*prop->GetBool() && mHasCanvas && mAspectRatio > g_1485378) {
                 mPixelAspectRatio = mAspectRatio / ((float)mScreenW / (float)mScreenH);
                 return;
             }
         }
     }
-    mPixelAspectRatio = 1.0f;
+    mPixelAspectRatio = g_1485720;
 }
 
 // @ 0x0075df60

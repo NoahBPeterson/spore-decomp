@@ -98,6 +98,8 @@ IResAreaMgr* __cdecl ResourceManager();                                         
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
 bool __cdecl SaveResource(void* res, void* area, int flags);                    // @ 0x006b1d50
+extern "C" char g_1411380[];
+extern "C" char g_1411308[];
 void* __cdecl FormatString(int idx, const char* fmt, const char* arg);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
@@ -114,8 +116,13 @@ void* __cdecl InsertAutoRef(void* out, void* src);                              
 void __cdecl ThrowBadPropListName();
 bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0068d5a0
 void* __cdecl VecDoInsertValue();                                               // @ 0x011e0744
-void* __stdcall VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
-void __stdcall VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
+void* __cdecl MemCopy_011e0744(void* dst, const void* src, unsigned n);        // @ 0x011e0744
+void __cdecl FUN_0042f5b0(void* first, void* last, void* result);               // @ 0x0042f5b0 copy_backward of intrusive pointers
+void __cdecl FUN_007cde80(void* first, void* last, void* result);               // @ 0x007cde80 copy_backward of 0x10-byte refs
+void* __cdecl FUN_007cd9d0(void* first, void* last, void* dest);                // @ 0x007cd9d0 uninitialized copy of 0x10-byte refs
+void* __cdecl FUN_007cddf0(void* first, void* last, void* dest);                // @ 0x007cddf0 destroys 0x10-byte refs
+void* __cdecl VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
+void __cdecl VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
 void* __cdecl VecCopyImpl(void*, void*, void*);                                 // @ 0x006782c0
 void __cdecl VecUninitCopy(void*, void*, void*, void*, void*);                  // @ 0x007c7d70
 void* __cdecl VecCopyRange(void*, void*, void*);                                // @ 0x007c7e10
@@ -212,6 +219,8 @@ struct Vec4 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCap;
+    int mOverflowAlloc;
+    uint32_t* mpInline;
     void InsertOne(uint32_t* pos, uint32_t* value);             // @ 0x007c99e0
     void InsertN(uint32_t* pos, int n, uint32_t* value);        // @ 0x007c9bc0
 };
@@ -430,6 +439,21 @@ public:
     void deallocate(void* p, unsigned int) { if (p && p != mpPoolBegin) EASTL_allocator_deallocate(p); }
 };
 
+// Retail's sp_vector_allocator (EastlAllocator here): the block header word at p[-1] says whether the block is owned.
+extern "C" char g_13ebb38[];
+
+template <typename A> struct EastlFreeBlock {
+    static void Free(A&, void* p) { if (p) EA_Free(p); }
+};
+template <> struct EastlFreeBlock<EastlAllocator> {
+    static void Free(EastlAllocator&, void* p) { if (p && ((int*)p)[-1]) EA_Free(p); }
+};
+template <int NodeSize, int NodeCount, int Alignment, int AlignmentOffset, bool bEnableOverflow>
+struct EastlFreeBlock<EastlFixedVectorAllocator<NodeSize, NodeCount, Alignment, AlignmentOffset, bEnableOverflow> > {
+    static void Free(EastlFixedVectorAllocator<NodeSize, NodeCount, Alignment, AlignmentOffset, bEnableOverflow>& a, void* p)
+    { if (p && p != a.mpPoolBegin) EA_Free(p); }
+};
+
 template <int B, typename Tag> struct EastlCopyImpl {
     template <typename In, typename Out>
     static Out do_copy(In first, In last, Out result) {
@@ -482,6 +506,13 @@ struct EastlVector : EastlVectorBase<T, A> {
 
     EastlVector() { this->mpBegin = 0; this->mpEnd = 0; this->mpCapacity = 0; }
     EastlVector(void* p) { this->mAllocator.mpPoolBegin = p; }
+    // deep copy, as retail's copy constructor of the vector (0x007c8af0 for the vector map of RefPtr pairs)
+    EastlVector(const EastlVector& x) {
+        const size_type n = x.size();
+        this->mpBegin = DoAllocate(n);
+        this->mpCapacity = this->mpBegin + n;
+        this->mpEnd = EastlUninitCopyPtr(x.mpBegin, x.mpEnd, this->mpBegin);
+    }
     ~EastlVector();
 
     size_type size() const { return (size_type)(this->mpEnd - this->mpBegin); }
@@ -492,9 +523,9 @@ struct EastlVector : EastlVectorBase<T, A> {
     }
     T* DoAllocate(size_type n) {
         if (n == 0) return 0;
-        return (T*)EA_New((unsigned int)(n * sizeof(T)), "App", 0, 0, 0, 0xd1);
+        return (T*)EA_New((unsigned int)(n * sizeof(T)), "App", 0, 0, g_13ebb38, 0xd1);
     }
-    void DoFree(T* p, size_type) { if (p) EA_Free(p); }
+    void DoFree(T* p, size_type) { EastlFreeBlock<A>::Free(this->mAllocator, p); }
     T* DoRealloc(size_type n, const T* first, const T* last) {
         T* p = DoAllocate(n);
         EastlUninitCopyPtr(first, last, p);
@@ -703,6 +734,8 @@ EastlFixedVector<T, N, B>::EastlFixedVector(const EastlFixedVector& x) : base_ty
 }
 
 typedef EastlVector<PropPair, EastlAllocator> PropVec;
+void __fastcall FUN_007cef60(void* self);  // @ 0x007cef60 destroys the elements and frees the block
+template <> inline EastlVector<PropPair, EastlAllocator>::~EastlVector() { FUN_007cef60(this); }
 typedef EastlVectorMap<uint64_t, RefPtr<PropList>, eastl::less<uint64_t>, EastlAllocator, PropVec> PropMap;
 typedef EastlFixedVector<RefPtr<PropList>, 4, true> PropFixVec;
 typedef EastlFixedVector<PropMap, 4, true> MapFixVec;
@@ -1240,12 +1273,12 @@ void ConfigStateView::DumpAll(void* args)
     __declspec(align(64)) char buf[92];
     for (int i = 0; i < 0x21; i++) {
         FormatDouble((double)mConfigNumbers[i], buf, 0x1f, 6, 0);
-        void* s = FormatString(i, "cpuSpeed", buf);
+        void* s = FormatString(i, g_1411380, buf);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
     Str16* p = mConfigStrings;
     for (int off = 0, j = 0; off < 0xe0; off += 0x10, p++, j++) {
-        void* s = FormatString(j, "userName", p->mpBegin);
+        void* s = FormatString(j, g_1411308, p->mpBegin);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
 }
@@ -1925,35 +1958,46 @@ void Vec4::InsertOne(uint32_t* pos, uint32_t* value)
 {
     uint32_t* end = mpEnd;
     if (end != mpCap) {
-        if (pos <= value && value < end)
+        if (!(value < pos) && value < end)
             value++;
-        uint32_t last = 0;
-        if (end)
-            last = *(end - 1);
         if (end) {
+            uint32_t last = end[-1];
             *end = last;
             if (last)
                 ((RC*)last)->AddRef();
         }
-        VecCopyRange(pos, end - 1, end);
-        uint32_t old = *value;
-        uint32_t cur = *pos;
-        if (old != cur) {
-            if (old)
-                ((RC*)old)->AddRef();
-            *pos = old;
-            if (cur)
-                ((RC*)cur)->Release();
+        FUN_0042f5b0(pos, end - 1, end);
+        uint32_t nv = *value;
+        uint32_t ov = *pos;
+        if (nv != ov) {
+            if (nv)
+                ((RC*)nv)->AddRef();
+            *pos = nv;
+            if (ov)
+                ((RC*)ov)->Release();
         }
         mpEnd = end + 1;
         return;
     }
-    int count = (int)(end - mpBegin) >> 2;
-    unsigned cap = count ? (unsigned)count * 2 : 1;
-    uint32_t* buf = cap ? (uint32_t*)EA_New(cap * 4, "App", 0, 0, 0, 0xd1) : 0;
-    (void)VecDoInsertValue();
-    (void)value;
+    unsigned count = (unsigned)(end - mpBegin);
+    unsigned cap = count ? count * 2 : 1;
+    uint32_t* buf = cap ? (uint32_t*)EA_New(cap * 4, "App", 0, 0, g_13ebb38, 0xd1) : 0;
+    int pre = (int)((char*)pos - (char*)mpBegin);
+    uint32_t* mid = (uint32_t*)((char*)MemCopy_011e0744(buf, mpBegin, pre) + (pre >> 2) * 4);
+    if (mid) {
+        uint32_t nv = *value;
+        *mid = nv;
+        if (nv)
+            ((RC*)nv)->AddRef();
+    }
+    int suf = (int)((char*)mpEnd - (char*)pos);
+    uint32_t* nend = (uint32_t*)((char*)MemCopy_011e0744(mid + 1, pos, suf) + (suf >> 2) * 4);
+    uint32_t* ob = mpBegin;
+    if (ob && ob != mpInline)
+        EA_Free(ob);
+    mpEnd = nend;
     mpBegin = buf;
+    mpCap = buf + cap;
 }
 
 // @ 0x007c9bc0
@@ -1978,7 +2022,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
 {
     AutoRef* end = mpEnd;
     if (end != mpCap) {
-        if (pos <= value && value < end)
+        if (!(value < pos) && value < end)
             value++;
         if (end) {
             end->m0 = end[-1].m0;
@@ -1987,7 +2031,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
             if (end->mRC)
                 end->mRC->AddRef();
         }
-        VecCopyRange(pos, end - 1, end);
+        FUN_007cde80(pos, end - 1, end);
         pos->m0 = value->m0;
         pos->m4 = value->m4;
         RC* s = value->mRC;
@@ -2000,12 +2044,25 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
         mpEnd = end + 1;
         return;
     }
-    int count = (int)(end - mpBegin);
-    unsigned cap = count ? (unsigned)count * 2 : 1;
-    AutoRef* buf = cap ? (AutoRef*)EA_New(cap * 0x10, "App", 0, 0, 0, 0xd1) : 0;
-    (void)VecDoInsertValue();
-    (void)value;
+    unsigned count = (unsigned)(end - mpBegin);
+    unsigned cap = count ? count * 2 : 1;
+    AutoRef* buf = cap ? (AutoRef*)EA_New(cap * 0x10, "App", 0, 0, g_13ebb38, 0xd1) : 0;
+    AutoRef* mid = (AutoRef*)FUN_007cd9d0(mpBegin, pos, buf);
+    FUN_007cddf0(mpBegin, pos, buf);
+    if (mid) {
+        mid->m0 = value->m0;
+        mid->m4 = value->m4;
+        mid->mRC = value->mRC;
+        if (mid->mRC)
+            mid->mRC->AddRef();
+    }
+    AutoRef* nend = (AutoRef*)FUN_007cd9d0(pos, mpEnd, mid + 1);
+    FUN_007cddf0(pos, mpEnd, mid + 1);
+    if (mpBegin)
+        EA_Free(mpBegin);
     mpBegin = buf;
+    mpEnd = nend;
+    mpCap = buf + cap;
 }
 
 

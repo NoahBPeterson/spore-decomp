@@ -1300,17 +1300,31 @@ cOptionsSpec* CopyBackwardOptionsRange(cOptionsSpec* first, cOptionsSpec* last, 
 
 // @ 0x0083a9f0
 cArgumentSpec::cArgumentSpec(bool respectHelp)
-    : mCommandName()
-    , mBriefDescription()
-    , mFullDescription()
-    , mDefaultArguments()
-    , mOptions()
-    , mEnumSpecs()
-    , mRespectHelp(respectHelp)
-    , mFlags(0)
-    , mVectorArgs()
-    , mErrorString()
+    : mVectorArgs()
 {
+    mCommandName.mpBegin = gEmptyString;
+    mCommandName.mpEnd = gEmptyString;
+    mCommandName.mpCapacity = gEmptyString + 1;
+    mBriefDescription.mpBegin = gEmptyString;
+    mBriefDescription.mpEnd = gEmptyString;
+    mBriefDescription.mpCapacity = gEmptyString + 1;
+    mFullDescription.mpBegin = gEmptyString;
+    mFullDescription.mpEnd = gEmptyString;
+    mFullDescription.mpCapacity = gEmptyString + 1;
+    mDefaultArguments.mpBegin = 0;
+    mDefaultArguments.mpEnd = 0;
+    mDefaultArguments.mpCapacity = 0;
+    mOptions.mpBegin = 0;
+    mOptions.mpEnd = 0;
+    mOptions.mpCapacity = 0;
+    mEnumSpecs.mpBegin = 0;
+    mEnumSpecs.mpEnd = 0;
+    mEnumSpecs.mpCapacity = 0;
+    mRespectHelp = respectHelp;
+    mFlags = 0;
+    mErrorString.mpBegin = gEmptyString;
+    mErrorString.mpEnd = gEmptyString;
+    mErrorString.mpCapacity = gEmptyString + 1;
 }
 
 // @ 0x0083aaa0
