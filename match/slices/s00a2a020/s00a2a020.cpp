@@ -10,6 +10,9 @@ typedef unsigned int  u32;
 void* operator new(unsigned int);
 void  operator_delete__(void*);          // 0x00f47380
 
+extern float g_013f0620;   // 0x013f0620  default max load factor
+extern float g_01470f1c;   // 0x01470f1c  2.0f growth factor
+
 // --- unresolved externals referenced by the originals -----------------------
 unsigned int __cdecl FUN_00921340(unsigned int);                 // 0x00921340
 unsigned int __stdcall FUN_009213c0(unsigned int);               // 0x009213c0
@@ -17,7 +20,10 @@ void __cdecl FUN_00a136f0(void*, void*, void*);                  // 0x00a136f0
 
 struct FixedPoolBase {
     void* mpHead;          // +0x0  (free list head; set by init)
-    void* pad0[4];         // +0x4  .. +0x13 (init fills mpNext/mpCapacity/nodeSize)
+    void* mpReserved;      // +0x4
+    void* mpNext;          // +0x8  pool start, stored by the container constructor
+    void* mpCapacity;      // +0xc  pool end
+    u32   mnNodeSize;      // +0x10 node size
     void* mpBucketArray;   // +0x14 bucket array of the owning hash map
     void* pad1[2];         // +0x18 .. +0x1f
     void init(void* base, u32 size, u32 nodeSize, u32 align, u32 flags);  // 0x00921260
@@ -157,13 +163,16 @@ int FixedMap::NAME(void* a2, void* a3)                                          
     FixedPoolBase fb;                                                            \
     fb.mpHead = 0;                                                               \
     fb.init((char*)this + (POOLOFF), (POOLSIZE), (NODE), 4, 0);                  \
+    fb.mpNext = (char*)this + (POOLOFF);                                         \
+    fb.mpCapacity = (char*)this + (POOLOFF) + (POOLSIZE);                        \
+    fb.mnNodeSize = (NODE);                                                      \
     fb.mpBucketArray = (char*)this + 0x34;                                       \
     u32 v = FUN_00921340(MAXARG);                                                \
     ((HashBase*)this)->CTOR(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,     \
                             (void*)&a3, &fb);                                    \
     RehashPolicy pol;                                                            \
-    pol.mfMaxLoadFactor = 10000.0f;                                              \
-    pol.mfGrowthFactor  = 2.0f;                                                  \
+    pol.mfMaxLoadFactor = g_013f0620;                                            \
+    pol.mfGrowthFactor  = g_01470f1c;                                            \
     pol.mnNextResize    = 0;                                                     \
     h.mfMaxLoadFactor = pol.mfMaxLoadFactor;                                     \
     h.mfGrowthFactor  = pol.mfGrowthFactor;                                      \
@@ -174,13 +183,20 @@ int FixedMap::NAME(void* a2, void* a3)                                          
     return (int)this;                                                            \
 }
 
-FIXED_CTOR(a210, 0x35c,  0x960,   0xc, 0xc9,  ctorA, rehashA)   // @ 0x00a2a210
-FIXED_CTOR(a310, 0x3ebc, 0x75300, 0xc, 0xfa1, ctorB, rehashA)   // @ 0x00a2a310
-FIXED_CTOR(a410, 0x64,   0x78,    0xc, 0xb,   ctorC, rehashA)   // @ 0x00a2a410
-FIXED_CTOR(a570, 0xfdc,  0x1f40,  8,   0x3e9, ctorD, rehashB)   // @ 0x00a2a570
-FIXED_CTOR(a670, 0x1cc,  0x320,   8,   0x65,  ctorE, rehashB)   // @ 0x00a2a670
-FIXED_CTOR(a770, 0xfdc,  0x1d4c0, 0xc, 0x3e9, ctorF, rehashA)   // @ 0x00a2a770
-FIXED_CTOR(a870, 0x1cc,  0x4b0,   0xc, 0x65,  ctorG, rehashA)   // @ 0x00a2a870
+// @ 0x00a2a210
+FIXED_CTOR(a210, 0x35c,  0x960,   0xc, 0xc9,  ctorA, rehashA)
+// @ 0x00a2a310
+FIXED_CTOR(a310, 0x3ebc, 0x75300, 0xc, 0xfa1, ctorB, rehashA)
+// @ 0x00a2a410
+FIXED_CTOR(a410, 0x64,   0x78,    0xc, 0xb,   ctorC, rehashA)
+// @ 0x00a2a570
+FIXED_CTOR(a570, 0xfdc,  0x1f40,  8,   0x3e9, ctorD, rehashB)
+// @ 0x00a2a670
+FIXED_CTOR(a670, 0x1cc,  0x320,   8,   0x65,  ctorE, rehashB)
+// @ 0x00a2a770
+FIXED_CTOR(a770, 0xfdc,  0x1d4c0, 0xc, 0x3e9, ctorF, rehashA)
+// @ 0x00a2a870
+FIXED_CTOR(a870, 0x1cc,  0x4b0,   0xc, 0x65,  ctorG, rehashA)
 #undef FIXED_CTOR
 
 // @ 0x00a2a970
@@ -190,13 +206,16 @@ int FixedMap::a970(void* a2, void* a3)
     FixedPoolBase fb;
     fb.mpHead = 0;
     fb.init((char*)this + 0x104, 0x190, 8, 4, 0);
+    fb.mpNext = (char*)this + 0x104;
+    fb.mpCapacity = (char*)this + 0x104 + 0x190;
+    fb.mnNodeSize = 8;
     fb.mpBucketArray = (char*)this + 0x34;
     u32 v = FUN_00921340(0x33);
     ((HashBase*)this)->ctorH(v, a2, (void*)&a3, (void*)&a3, (u32)(size_t)a3,
                              (void*)&a3, &fb);
     RehashPolicy pol;
-    pol.mfMaxLoadFactor = 10000.0f;
-    pol.mfGrowthFactor  = 2.0f;
+    pol.mfMaxLoadFactor = g_013f0620;
+    pol.mfGrowthFactor  = g_01470f1c;
     pol.mnNextResize    = 0;
     h.mfMaxLoadFactor = pol.mfMaxLoadFactor;
     h.mfGrowthFactor  = pol.mfGrowthFactor;
