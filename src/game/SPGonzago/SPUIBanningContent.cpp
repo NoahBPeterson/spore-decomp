@@ -337,9 +337,10 @@ namespace SP {
 extern cDirectPropertyList_s00dd_1280* gAppProperties;             // 0x015fd918
 }
 namespace SP {
-struct cUIPropertyList {                                // 0x18 bytes, built on the stack
+struct cUIPropertyList {                                // 0x24 bytes, built on the stack
     uint32_t mPropertyId;                              // +0x00
     uint8_t  pad04[0x14];
+    tUiKey   mKey;                                     // +0x18  the object the asset browser opens on
 };
 }
 namespace SP {
@@ -401,6 +402,7 @@ AutoRefCount<IWinX> gBanContentWindowRef;
 }
 namespace SP {
 AutoRefCount<IWinX> gBanDialogWindowRef;                // 0x015a2908
+void __fastcall FUN_00b5f950(AutoRefCount<IWinX>* pRef, int unused, IWinX* pObject);   // 0x00b5f950 (AutoRefCount::operator=)
 }
 namespace SP {
 void* __cdecl GetCurrentGameMode();                     // 0x00b5b800
@@ -466,7 +468,6 @@ virtual void t10();
 virtual void t14();
 virtual void t18();
 virtual void t1c();
-    virtual void t20();
     virtual struct cSentence* GetSomething();           // +0x20
 };
 }
@@ -513,7 +514,7 @@ struct cUIBanningContent : IBanBase0, IBanBase1, IBanMessageHandler {
     static bool GetBannability(IQueryable* pObject);
     static int  GetBanMode(int* pKey);
     static const wchar_t* GetName(IQueryable* pObject);
-    void ShowConfirmationDialog(IQueryable* pObject);
+    static void ShowConfirmationDialog(IQueryable* pObject);
 };
 }
 namespace SP {
@@ -1003,10 +1004,9 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
         cUIPropertyList list;
         FUN_00644b10(&list);
         list.mPropertyId = 0x578c04fa;
-        tUiKey subKey;
-        subKey.mId = (uint32_t)pKey[0];
-        subKey.mGroup = (uint32_t)pKey[1];
-        subKey.mName = (uint32_t)pKey[2];
+        list.mKey.mId = (uint32_t)pKey[0];
+        list.mKey.mGroup = (uint32_t)pKey[1];
+        list.mKey.mName = (uint32_t)pKey[2];
         FUN_0064a990(&list);
         FUN_00644b60(&list);
         return;
@@ -1025,7 +1025,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
 
         if (!CalloutMessageBox(&gBanDialogTitle, pMessage))
             gBanModeState = 0x5107b19;
-        gBanDialogWindowRef.mpObject = (IWinX*)pObject;
+        FUN_00b5f950(&gBanDialogWindowRef, 0, (IWinX*)pObject);
     } else {
         tUiKey* pMessage = (state == 3) ? &gBanMaxReached : &gBanNotAllowed;
         CalloutMessageBox(&gBanDialogTitle, pMessage);
