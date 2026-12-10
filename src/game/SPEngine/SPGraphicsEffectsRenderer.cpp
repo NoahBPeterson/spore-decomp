@@ -4817,54 +4817,47 @@ void S8::m0c0(int a, int b, int c, int d, int e, void* f)
 }
 
 // @ 0x006ec260
-void VecC::DoInsert(int* pos, int* v)
+void VecC::DoInsert(int* posArg, int* valArg)
 {
-    int* end = e;
-    if (end != cap) {
+    struct C12 { int a, b, c; };   // the vector's element: three words
+    C12* pos = (C12*)posArg;
+    C12* v = (C12*)valArg;
+    C12* end = (C12*)e;
+    if (end != (C12*)cap) {
         if (pos <= v && v < end)
-            v += 3;
-        if (end) {
-            end[0] = end[-3];
-            end[1] = end[-2];
-            end[2] = end[-1];
+            v += 1;
+        if (end)
+            *end = end[-1];
+        C12* d = (C12*)e;
+        C12* s = d - 1;
+        while (s != pos) {
+            --s;
+            --d;
+            *d = *s;
         }
-        int* d = e;
-        int* s = e;
-        while (s - 3 != pos) {
-            d[-3] = s[-6];
-            d[-2] = s[-5];
-            d[-1] = s[-4];
-            d -= 3;
-            s -= 3;
-        }
-        pos[0] = v[0];
-        pos[1] = v[1];
-        pos[2] = v[2];
-        e = e + 3;
+        *pos = *v;
+        e = (int*)((C12*)e + 1);
         return;
     }
-    int n = ((int)end - (int)b) / 0xc;
+    int n = (int)(end - (C12*)b);
     if (n == 0)
         n = 1;
     else
         n = n * 2;
-    int* dst = 0;
+    C12* dst = 0;
     if (n != 0) {
-        dst = (int*)EA_AllocGraphics(n * 0xc, "Graphics", 0, 0,
+        dst = (C12*)EA_AllocGraphics(n * sizeof(C12), "Graphics", 0, 0,
                 (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     }
-    int* mid = (int*)FUN_00a11310(b, pos, dst);
-    if (mid) {
-        mid[0] = v[0];
-        mid[1] = v[1];
-        mid[2] = v[2];
-    }
-    int* ne = (int*)FUN_00a11310(pos, end, mid + 3);
+    C12* mid = (C12*)FUN_00a11310(b, pos, dst);
+    if (mid)
+        *mid = *v;
+    C12* ne = (C12*)FUN_00a11310(pos, end, mid + 1);
     if (b != 0 && b != (int*)mInlineStorage)
         operator delete[](b);
-    b = dst;
-    e = ne;
-    cap = dst + n * 3;
+    b = (int*)dst;
+    e = (int*)ne;
+    cap = (int*)(dst + n);
 }
 
 // @ 0x006ec4a0
