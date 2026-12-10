@@ -1308,7 +1308,7 @@ struct Transform {
     Vector3_s00fe_2ec0 mOffset;
     float mfScale;
     Matrix3 mRotation;
-    Transform();
+    Transform();                            // 0x00434040
     void SetOffset(const Vector3_s00fe_2ec0& v) { mnFlags |= 4; mnTransformCount++; mOffset = v; }
     void SetRotation(const Matrix3& m) { mRotation = m; mnFlags |= 2; mnTransformCount++; }
 };
