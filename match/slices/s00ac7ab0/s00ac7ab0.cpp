@@ -62,7 +62,6 @@ struct COrder {                                // citizen/order object (vptr at 
     int   FUN_00ac7ab0(float amount, COrder* order, int kind);
     void  Cleanup(COrder* order, void* noun);   // 0x00ac79e0: remove the noun registered at +0x128
     float FUN_00ac7d10(float amount, int list, int node);
-    bool  FUN_00ac7de0(COrder* order);
     void  FUN_00ac7eb0(COrder* order, COrder* target);
     bool  FUN_00ac7ef0(int a, int b);
     void  FUN_00ac7f80();
@@ -74,6 +73,11 @@ struct CSub {                                  // object at COrder::m128
     virtual int  e14(int id);
     virtual void e18();
     virtual void e1c();
+    void FUN_00cee650(COrder* node);           // 0x00cee650
+};
+// The order manager the helper is called on (its `this` is not read).
+struct COrderMgr {
+    bool FUN_00ac7de0(COrder* node, COrder* container);   // 0x00ac7de0
 };
 
 extern "C" void  ReadBool(void* stream, int value);                       // 0x93ac80
@@ -131,12 +135,10 @@ extern "C" int   FUN_00cee370(void* self);                                // 0xc
 extern "C" float FUN_00cee380(void* self);                                // 0xcee380
 extern "C" void* FUN_00cee330(void* self);                                // 0xcee330
 extern "C" void  FUN_00cee820(void* self, void* p);                       // 0xcee820
-extern "C" void  FUN_00cee650(void* self, void* p);                       // 0xcee650
 // The +0x134 node is a refcounted object whose time setter is a __thiscall member.
 struct CTimeNode {
     void FUN_00c35b40(float v);                                       // 0xc35b40
 };
-extern "C" void FUN_00c35b40(void* self, float v);   // 0xc35b40 (cdecl form used by FUN_00ac7de0)
 extern "C" void  FUN_00c35b20(void* self, int a, float b);                // 0xc35b20
 extern "C" int __stdcall FUN_00ac7790(int* self, float amount, int kind); // 0xac7790 (ret 0xc)
 extern "C" void  FUN_00ac79e0(int* self, void* p);                        // 0xac79e0
@@ -241,24 +243,24 @@ float COrder::FUN_00ac7d10(float amount, int list, int node)
 // ===========================================================================
 // @ 0x00ac7de0
 // ===========================================================================
-bool COrder::FUN_00ac7de0(COrder* order)
+bool COrderMgr::FUN_00ac7de0(COrder* node, COrder* container)
 {
-    if (!order) return false;
-    if (FUN_00cee370(this) < order->field1c) {
-        CSub* sub = (CSub*)this->m128;
+    if (!container) return false;
+    if (((CThisThunk*)container)->FUN_00cee370() < container->field1c) {
+        CSub* sub = (CSub*)node->m128;
         if (sub) {
             sub->e18();
-            sub->e0c(this);
-            FUN_00cee650(this, this);
+            sub->e0c(node);
+            sub->FUN_00cee650(node);
         }
-        float cap = this->m134;
-        float was = FUN_00cee380(this);
-        float cur = order->d40();
+        float cap = node->m134;
+        float was = ((CThisThunk*)container)->FUN_00cee380();
+        float cur = container->d40();
         if (cur < was + cap) {
-            FUN_00c35b40(this, cur - was);
+            ((CTimeNode*)node)->FUN_00c35b40(cur - was);
         }
-        FUN_00cee820(this, this);
-        order->d08((int)this);
+        ((CThisThunk*)container)->FUN_00cee820(node);
+        container->d08((int)node);
         if (sub) {
             sub->e1c();
         }
