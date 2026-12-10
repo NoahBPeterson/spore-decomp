@@ -3787,7 +3787,8 @@ virtual void ls26();
 virtual void ls27();
 virtual void ls28();
 virtual void ls29();
-    virtual void* GetListenerTransform(unsigned surf);         // slot 30 (+0x7c)
+    virtual void ls30();
+    virtual void* GetListenerTransform(unsigned surf);         // slot 31 (+0x7c)
 };
 extern ListenerObj* g_audioSys;                                          // 0x0166d9f4
 struct ResponseCurve {
@@ -6735,8 +6736,9 @@ void AudioSystem_s00a2_5c40::Update(float dt)
     ++mX_15b6b4;
     if (!mQueue_214.FUN_00a0f980() && !mbX_3f4) {
         UpdIter_25c40 it;
-        mMap_13f4.begin(&it);
-        void* end = mMap_13f4.mpBucketArray[mMap_13f4.mnBucketCount];
+        HTable* map = &mMap_13f4;
+        map->begin(&it);
+        void* end = map->mpBucketArray[map->mnBucketCount];
         while ((void*)it.mpNode != end) {
             UpdObj_25c40* obj = *(UpdObj_25c40**)((uchar*)it.mpNode + 4);
             obj->Step(dt, mX_15b6b4);
@@ -7816,11 +7818,13 @@ void Sys_s00a2_8120::MaintainLRU()
                     HIter_s00a2_8120 it;
                     if (act->findKey12(&it, k)->node == end) {
                         mLRUBytes += layers.mpObject->size;
-                        LruPair_s00a2_8120 pair(k, layers.mpObject);
-                        InsertRes_s00a2_90b0 out;
-                        Tag tag;
-                        tag.b = false;
-                        act->InsertPair16(&out, &pair, tag);
+                        {
+                            LruPair_s00a2_8120 pair(k, layers.mpObject);
+                            InsertRes_s00a2_90b0 out;
+                            Tag tag;
+                            tag.b = false;
+                            act->InsertPair16(&out, &pair, tag);
+                        }
                         mLRUIterNode = act->mpBuckets[act->mnBuckets];
                         mLRUIterBucket = &act->mpBuckets[act->mnBuckets];
                     }
@@ -9163,7 +9167,8 @@ void Sys_s00a2_bfa0::Update()
 {
     char* self = (char*)this;
     char* obj  = *(void**)(self + 0x157438) ? (char*)(*(void**)(self + 0x157438)) - 0x10 : 0;
-    char* stop = self + 0x157438 - 0x10;
+    char* head = self + 0x157438;
+    char* stop = head ? head - 0x10 : 0;
 
     while (obj != stop) {
         if (((*(u8*)(obj + 0xce4) & 0x10) != 0) &&
