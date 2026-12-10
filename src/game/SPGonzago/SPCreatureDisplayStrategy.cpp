@@ -1520,9 +1520,11 @@ SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
 {
     cFixedTableAllocator allocator;
     allocator.mpHead = 0;
-    allocator.init(mNodes, sizeof(mNodes), 0x18, 4, 0);
-    allocator.mpPoolBegin = mNodes;
-    allocator.mpPoolEnd = mNodes + sizeof(mNodes);
+    uint8_t* nodes = mNodes;
+    allocator.init(nodes, sizeof(mNodes), 0x18, 4, 0);
+    allocator.mpPoolBegin = nodes;
+    nodes += sizeof(mNodes);
+    allocator.mpPoolEnd = nodes;
     allocator.mnNodeSize = 0x18;
     allocator.mpBucketBuffer = mBuckets;
     Base((uint32_t)FUN_00921340(8), hash, &equal, &equal, equal, &equal, &allocator);
@@ -1635,16 +1637,18 @@ SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
 {
     cFixedTableAllocator allocator;
     allocator.mpHead = 0;
-    allocator.init(mNodes, sizeof(mNodes), 0xc, 4, 0);
-    allocator.mpPoolBegin = mNodes;
-    allocator.mpPoolEnd = mNodes + sizeof(mNodes);
+    uint8_t* nodes = mNodes;
+    allocator.init(nodes, sizeof(mNodes), 0xc, 4, 0);
+    allocator.mpPoolBegin = nodes;
+    nodes += sizeof(mNodes);
+    allocator.mpPoolEnd = nodes;
     allocator.mnNodeSize = 0xc;
     allocator.mpBucketBuffer = mBuckets;
     Base((uint32_t)FUN_00921340(0x11), hash, &equal, &equal, equal, &equal, &allocator);
 
     cRehashPolicy policy;
-    policy.mfMaxLoadFactor = 10000.0f;
-    policy.mfGrowthFactor = 2.0f;
+    policy.mfMaxLoadFactor = gDefaultMax;
+    policy.mfGrowthFactor = gDefaultMin;
     policy.mnNextResize = 0;
     mRehashPolicy = policy;
     uint32_t count = policy.GetBucketCount(mnElementCount);

@@ -1095,6 +1095,7 @@ struct ChartRowVector : ChartRowVecBase {
     void push_back(const ChartRow& value);
 };
 
+uint32_t* CopyFloats(const uint32_t* first, const uint32_t* last, uint32_t* result);   // 0x00511f70
 struct FloatVec {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -1937,12 +1938,17 @@ FloatVec& FloatVec::operator=(const FloatVec& x)
         uint32_t n = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
         if (n > static_cast<uint32_t>(mpCapacity - mpBegin)) {
             uint32_t* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
             if (mpBegin != 0 && mpBegin[-1] != 0)
                 ea_delete(mpBegin);
             mpBegin = pNew;
             mpCapacity = mpBegin + n;
+        } else if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {
+            uint32_t* pMiddle = x.mpBegin + (mpEnd - mpBegin);
+            CopyFloats(x.mpBegin, pMiddle, mpBegin);
+            CopyFloats(pMiddle, x.mpEnd, mpEnd);
         } else {
-            memcpy(mpBegin, x.mpBegin, n * sizeof(uint32_t));
+            CopyFloats(x.mpBegin, x.mpEnd, mpBegin);
         }
         mpEnd = mpBegin + n;
     }
