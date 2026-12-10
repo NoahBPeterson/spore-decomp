@@ -202,17 +202,19 @@ void TutCmds::Build_00f2a6a0()
         rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
         push8(v, &rec);
     }
+    bool needsTarget = true;
     if (*(int*)(self + 0x4b4) == 2) {
         rec.d[3] = 4; rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = 0; rec.d[7] = -1;
     } else if (*(int*)(self + 0x4b0) == 3) {
         rec.d[3] = 3; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
         rec.d[6] = 2; rec.d[7] = *(int*)(self + 0x4c0);
     } else {
-        goto tail;
+        needsTarget = false;
     }
-    rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-    push8(v, &rec);
-tail:
+    if (needsTarget) {
+        rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
+        push8(v, &rec);
+    }
     rec.d[4] = -1; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
     rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
     switch (*(int*)(self + 0x4b8)) {

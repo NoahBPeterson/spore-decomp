@@ -3526,4 +3526,3 @@ void ClustererLife::Free()
     }
     ((void**)this)[0] = (void*)g_13ef094;
 }
-

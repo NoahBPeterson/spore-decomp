@@ -298,6 +298,7 @@ unsigned ReadLine(IOStream* s, char* buf) {
     if (buf == 0)
         alloc = s->v24(0);
     char ch = 0;
+    bool atLineEnd = false;
     if (s->v30(&ch, 1) == 1) {
         do {
             ++n;
@@ -308,17 +309,16 @@ unsigned ReadLine(IOStream* s, char* buf) {
                     r = s->v30(&ch2, 1);
                 if (r == 1 && ch2 != '\n')
                     s->v28(-1, 1);
-                goto done;
+                atLineEnd = true;
+                break;
             }
             if (buf != 0 && len < 0xffffffffu)
                 *buf++ = ch;
             ++len;
         } while (s->v30(&ch, 1) == 1);
-        if (n != 0)
-            goto done;
     }
-    len = 0xfffffffe;
-done:
+    if (!atLineEnd && n == 0)
+        len = 0xfffffffe;
     if (buf == 0) {
         s->v28((int)alloc, 0);
         return len;
