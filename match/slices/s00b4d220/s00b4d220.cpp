@@ -258,9 +258,14 @@ void* __fastcall FUN_00b4d540(char* self)
 // ==================================================================================================
 // 0x00b4d5d0  7-arg init of a 0x74-byte record (vec3 header + scalars, rest zero)
 // ==================================================================================================
+struct Rec74 {
+    Rec74* FUN_00b4d5d0(char* a, u32 b, float c, u32 d, u32 e, u32 f);  // 0x00b4d5d0 (ret 0x18)
+};
+
 // @ 0x00b4d5d0
-void* __fastcall FUN_00b4d5d0(char* self, char* a, u32 b, float c, u32 d, u32 e, u32 f)
+Rec74* Rec74::FUN_00b4d5d0(char* a, u32 b, float c, u32 d, u32 e, u32 f)
 {
+    char* self = (char*)this;
     st32(self, 0x0, ld32(a, 0));
     st32(self, 0x4, ld32(a, 4));
     st32(self, 0x8, ld32(a, 8));
@@ -287,7 +292,7 @@ void* __fastcall FUN_00b4d5d0(char* self, char* a, u32 b, float c, u32 d, u32 e,
     stf(self, 0x68, 0.0f);
     stf(self, 0x6c, 0.0f);
     st32(self, 0x70, e);
-    return self;
+    return this;
 }
 
 // ==================================================================================================
