@@ -350,7 +350,7 @@ struct Property_s0104_cf20 {
     short type;   // 1 bool, 9 int, 0xa uint, 0xd float
     bool* GetBool();
     int* GetInt();  // 0x0041e990 (Property::GetInt)
-    uint32_t* GetUInt();
+    uint32_t* GetUInt();   // 0x0041ea00 (Property::GetUInt)
     float* GetFloat();
 };
 struct PropertyList {
@@ -696,8 +696,8 @@ public:
     cSPToolManager* mpToolManager;              // 0x00
     cSpatialObject* mpToolTarget;               // 0x04
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
+void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
+void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void operator_delete__(void* pMemory);
 void* PropertyManager();
 void* App();

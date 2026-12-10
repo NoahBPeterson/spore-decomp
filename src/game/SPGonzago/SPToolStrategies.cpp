@@ -3120,7 +3120,7 @@ bool cSPDefaultBeamTool::UpdateBeam(cSPToolStrategy_s0105_6160* pTool, float* pP
     if (pTool->mpBeamProjectile != nullptr) {
     IToolTarget* pItem = (IToolTarget*)pTool->mpTargetItem;
     Vec3 scratch;
-    IToolPosition* pLocated = pItem != nullptr ? pItem->Query((const void*)&g_13f94d4) : nullptr;
+    IToolPosition* pLocated = pItem != nullptr ? pItem->Query((const void*)0x13f94d4) : nullptr;
     Vec3* pSrc;
     if (pLocated != nullptr)
         pSrc = pLocated->GetPosition(&scratch);
@@ -3161,7 +3161,7 @@ bool cSPDefaultAoETool::UpdateArea(cSPToolStrategy_s0105_6160* pTool, int nUnuse
     if (pTool->mpAreaEffect != nullptr) {
         IToolTarget* pItem = (IToolTarget*)pTool->mpTargetItem;
         Vec3 scratch;
-        IToolPosition* pLocated = pItem != nullptr ? pItem->Query((const void*)&g_13f94d4) : nullptr;
+        IToolPosition* pLocated = pItem != nullptr ? pItem->Query((const void*)0x13f94d4) : nullptr;
         Vec3* pSrc;
         if (pLocated != nullptr)
             pSrc = pLocated->GetPosition(&scratch);
