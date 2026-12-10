@@ -281,7 +281,7 @@ struct RandomLCG {
 struct CommCtx {
     float   FUN_00ce6900();                             // 0x00ce6900
     int32_t FUN_00ce6950();                             // 0x00ce6950
-    int32_t FUN_005f33f0(float v);                      // 0x005f33f0
+    int32_t FUN_005f33f0();                           // 0x005f33f0 (field getter: no stack arguments)
 };
 
 #define COMMCTX ((CommCtx*)0x1581208)
@@ -653,7 +653,7 @@ LAB_00dab0ff:
     {
         int32_t iVar10 = COMMCTX->FUN_00ce6950();
         float f1 = (float)iVar10 * g_f13f9428;
-        int32_t iVar12 = COMMCTX->FUN_005f33f0(f1);
+        int32_t iVar12 = COMMCTX->FUN_005f33f0();
         out->m08 = FUN_00572a10((float)iVar12 * g_f13f9428, f1);
     }
     {
