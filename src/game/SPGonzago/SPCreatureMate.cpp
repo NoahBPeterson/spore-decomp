@@ -19,8 +19,8 @@ extern void*        __cdecl   FUN_00d40b40(int a);                              
 extern void         __cdecl   FUN_00571f80(int key, int state, float x, float y, float z); // 0x571f80 Start3dSoundByName
 extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
 extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
-extern void*        __stdcall FUN_00b3d310(void* a);                            // 0xb3d310
-extern void*        __stdcall FUN_00b3d4d0(int key);                            // 0xb3d4d0 GetTriggerMgr
+extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
+extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 
 extern void* __cdecl GetNounSimulator(); // 0x00b3d310
 
@@ -46,23 +46,23 @@ extern void*        __cdecl   FUN_00d40b40(int a);                              
 extern void         __cdecl   FUN_00571f80(int key, int state, float x, float y, float z); // 0x571f80 Start3dSoundByName
 extern void*        __cdecl   FUN_0067dd80();                                   // 0x67dd80 SP::ModelManager
 extern void*        __cdecl   FUN_0067dcc0();                                   // 0x67dcc0 MessageServer
-extern void*        __stdcall FUN_00b3d310(void* a);                            // 0xb3d310
-extern void*        __stdcall FUN_00b3d4d0(int key);                            // 0xb3d4d0 GetTriggerMgr
+extern void*        __cdecl   FUN_00b3d310();                                   // 0xb3d310
+extern void*        __cdecl   FUN_00b3d4d0();                                   // 0xb3d4d0 GetTriggerMgr
 struct Engine {
     void*  FUN_00b1fdb0();              // 0xb1fdb0 cGameNounManager::GetAvatar
     void*  FUN_00b1f9c0();              // 0xb1f9c0 cSpaceInventoryItem::GetItemID
     void   FUN_00d4b180(int mate);      // 0xd4b180 cSPDramaManager::MatedWith
     void*  FUN_00c6cf10(void* pos, void* v, int z);  // 0xc6cf10 cHerd::AddEggInNest
     float* FUN_00c6acc0();              // 0xc6acc0 cNearNoun::GetPosition
-    void   FUN_00b48770(int a);         // 0xb48770
-    void   FUN_00b45410();              // 0xb45410
+    void   FUN_00b48770(void* pObject, int a);   // 0xb48770
+    void   FUN_00b45410(void* pObject); // 0xb45410
     void   FUN_00b453a0(void* spatialObject);              // 0xb453a0
-    void   FUN_00ae09b0(void* target);  // 0xae09b0 cTriggerMgr::PostAction
+    void   FUN_00ae09b0(int key, void* target, int c);  // 0xae09b0 cTriggerMgr::PostAction
     void   FUN_00bd0bcbc8(void* a, int b, int c);  // message-server slot 0x14
     void   FUN_00b5f950(void* p, int ref);         // 0xb5f950
 };
 struct ActionTarget {
-    ActionTarget* FUN_00ad7a30(void* a, int b);   // 0xad7a30 ctor
+    ActionTarget* FUN_00ad7a30(void* a);          // 0xad7a30 ctor
     void          FUN_00ad7ad0();                 // 0xad7ad0 dtor
 };
 struct Container { uint32_t* mBegin; uint32_t* mEnd; };
@@ -384,16 +384,16 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                 ((StateNode*)st->mEgg.mpObj)->mFlags84 |= 8;
                 void* nodeSub = (char*)st->mEgg.mpObj + 0x34;
                 ((VFn_vi)VSLOT(nodeSub, 0xa0))(nodeSub, (int)res);
-                ((Engine*)FUN_00b3d310(st->mEgg.mpObj))->FUN_00b48770(1);
+                ((Engine*)FUN_00b3d310())->FUN_00b48770(st->mEgg.mpObj, 1);
                 void* sub34 = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
-                ((Engine*)FUN_00b3d310(sub34))->FUN_00b45410();
+                ((Engine*)FUN_00b3d310())->FUN_00b45410(sub34);
 
                 short b9b = cr->mFlags.mBit9;
                 if (b9b) {
                     void* actSub = (st->mEgg.mpObj != 0) ? (char*)st->mEgg.mpObj + 0x34 : 0;
                     ActionTarget target_;
-                    ActionTarget* pat = target_.FUN_00ad7a30(actSub, 0);
-                    ((Engine*)FUN_00b3d4d0(0x28930a2c))->FUN_00ae09b0(pat);
+                    ActionTarget* pat = target_.FUN_00ad7a30(actSub);
+                    ((Engine*)FUN_00b3d4d0())->FUN_00ae09b0(0x28930a2c, pat, 0);
                     target_.FUN_00ad7ad0();
                     void* ms = FUN_0067dcc0();
                     ((VFn_viii)VSLOT(ms, 0x14))(ms, 0x445f729, 0, 0);
