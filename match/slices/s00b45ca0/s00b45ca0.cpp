@@ -16,8 +16,6 @@
 void*   __cdecl PlanetModel();                                          // 0x00b3d350
 void*   __cdecl Vector3Normalize(void* pOut, const void* pIn);          // 0x00436ce0
 void*   __cdecl Matrix3FromQuaternion(void* pOut, const void* pQuat);   // 0x0059c190
-void*   __cdecl FUN_00b81630(void* pOut, const void* pIn);              // 0x00b81630
-void*   __cdecl BuildSurfaceOrientation2(void* pDst, void* pA, void* pB); // 0x00b7f1f0
 void    __cdecl ApplyPlanetCorrection(void* pOut, void* pPhysics);      // 0x00b444c0
 
 // ---------------------------------------------------------------------------------------------
@@ -51,6 +49,8 @@ public:
     void*   GetNormalAt(void* pOut, const void* pIn);       // 0x00b7e3b0
     float   GetWaterHeight();                               // 0x00b7e390
     float   GetRadiusAt(const void* pIn);                   // 0x00b7ef70
+    void*   FUN_00b81630(void* pOut, const void* pIn);      // 0x00b81630
+    void*   BuildSurfaceOrientation2(void* pDst, void* pA, void* pB); // 0x00b7f1f0
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -69,7 +69,7 @@ public:
     virtual void     v20();
     virtual void     v24();
     virtual void     v28();
-    virtual void*    v2c(void* pOut);                       // +0x2c
+    virtual void*    v2c();                       // +0x2c
     virtual void     v30();
     virtual void     v34();
     virtual void     v38(const void* pIn);                  // +0x38
@@ -296,10 +296,9 @@ lab_ea4:
             if (!mbFlag34)
                 goto lab_c2;
         }
-        void* pOutA = FUN_00b81630(afQ, afPos);
+        void* pOutA = pPlanet->FUN_00b81630(afQ, afPos);
         mpPhys->v38(pOutA);
-        void* pOutB = mpPhys->v2c(afQ);
-        pOutB = BuildSurfaceOrientation2(afBounds, pOutB, afQ);
+        void* pOutB = pPlanet->BuildSurfaceOrientation2(afBounds, mpPhys->v2c(), afQ);
         mpPhys->v3c(pOutB);
         if (g_fSmall54 < (mfVelX * mfVelX + mfVelY * mfVelY) + mfVelZ * mfVelZ
             || g_fSmall54 < (mfPosX * mfPosX + mfPosY * mfPosY) + mfPosZ * mfPosZ)

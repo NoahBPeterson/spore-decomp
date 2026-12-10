@@ -355,78 +355,87 @@ struct StyleHTNode {                  // node of eastl hashtable<u32, ...>
 };
 
 struct StyleHTIter { StyleHTNode* node; void* bucket; };
+struct StyleMapPair { void* a; void* b; };
+struct StyleMapInsert { StyleHTNode* node; void* bucket; bool inserted; };   // pair<iterator, bool>
+struct true_type_t {};
 struct StyleMap {                     // eastl::hashtable<u32, pair<u32,void*>>
+    unsigned      mRehashBase;        // +0x00
+    StyleHTNode** mpBucketArray;      // +0x04
     unsigned      mBucketCount;       // +0x08
-    StyleHTNode** mpBucketArray;      // +0x0c
+    unsigned      mElementCount;      // +0x0c
     void Find(StyleHTIter* out, const unsigned* key);   // 0x00645ed0
+    StyleMapInsert DoInsertValue(const StyleMapPair& value, true_type_t t);   // 0x007c3990
     StyleHTNode* End() { return mpBucketArray[mBucketCount]; }
 };
 extern StyleMap g_StyleMap;           // 0x0152d69c
 
-struct ContVec {                      // simple pointer vector (begin at +4)
-    void*  mpFirst;                   // +0x00
-    void** mpEnd;                     // +0x08 - 4
-    void** mpCap;                     // +0x0c - 4
+struct PtrVec {                       // eastl::vector<void*>
+    void** mpBegin;                   // +0x00
+    void** mpEnd;                     // +0x04
+    void** mpCap;                     // +0x08
+    void DoInsertValue(void** pos, void* const& value);   // 0x00690b80
+};
+struct ContHolder {                   // the vector sits at +4
+    void*  mpPad;                     // +0x00
+    PtrVec mVec;                      // +0x04
 };
 
 struct WObj {
     char    mPad00[0x18];
-    ContVec mList18;                  // +0x18
+    PtrVec  mList18;                  // +0x18
     char    mPad24[0x08];
     void*   mpStr;                    // +0x2c (eastl::wstring)
 };
+struct Big2Ops { void* Big2_Init(void* arg); };                         // 0x00694e60
+struct WStrOps { void WStr_Append(const wchar_t* a, const wchar_t* b); };   // 0x00429580
 
-void* __cdecl Big2_Init(void* self, void* arg);                        // 0x00694e60
 void* __cdecl WStr_Format(void* dst, const wchar_t* fmt, void* arg);   // 0x0041e050
-void __cdecl WaitingList1_Insert(void* end, void* value);              // 0x00690b80
-void __cdecl WStr_Append(const wchar_t* a, const wchar_t* b);          // 0x00429580
-void __cdecl WorldObjInsert(StyleHTNode** iter, void* pair, unsigned flag);   // 0x007c3990
 
 // @ 0x00b5e0b0
-unsigned __fastcall FUN_00b5e0b0(void** self, int dummy, ContVec* pVec)
+unsigned __fastcall FUN_00b5e0b0(void** self, int dummy, ContHolder* pVec)
 {
     StyleHTIter it;
     g_StyleMap.Find(&it, (const unsigned*)self);
     StyleHTNode* iter = it.node;
     if (iter != g_StyleMap.End()) {
         WObj* obj = (WObj*)iter->mpValue;
-        if (pVec->mpEnd < pVec->mpCap) {
-            *pVec->mpEnd = obj;
-            pVec->mpEnd += 1;
+        if (pVec->mVec.mpEnd < pVec->mVec.mpCap) {
+            *pVec->mVec.mpEnd = obj;
+            pVec->mVec.mpEnd += 1;
         } else {
-            WaitingList1_Insert(pVec->mpEnd, obj);
+            pVec->mVec.DoInsertValue(pVec->mVec.mpEnd, obj);
         }
         if (obj->mList18.mpEnd < obj->mList18.mpCap) {
             *obj->mList18.mpEnd = pVec;
             obj->mList18.mpEnd += 1;
         } else {
-            WaitingList1_Insert(obj->mList18.mpEnd, pVec);
+            obj->mList18.DoInsertValue(obj->mList18.mpEnd, pVec);
         }
         return 1;
     }
     WObj* obj = (WObj*)sim_operator_new(0x74, "Simulator", 0, 0, 0, 0);
     if (obj != 0)
-        obj = (WObj*)Big2_Init(obj, self);
+        obj = (WObj*)((Big2Ops*)obj)->Big2_Init(self);
     else
         obj = 0;
     WStr_Format(&obj->mpStr, L"cGonzagoSubsystemContainer @ 0x%08x", self);
-    if (pVec->mpEnd < pVec->mpCap) {
-        *pVec->mpEnd = obj;
-        pVec->mpEnd += 1;
+    if (pVec->mVec.mpEnd < pVec->mVec.mpCap) {
+        *pVec->mVec.mpEnd = obj;
+        pVec->mVec.mpEnd += 1;
     } else {
-        WaitingList1_Insert(pVec->mpEnd, obj);
+        pVec->mVec.DoInsertValue(pVec->mVec.mpEnd, obj);
     }
     if (obj->mList18.mpEnd < obj->mList18.mpCap) {
         *obj->mList18.mpEnd = pVec;
         obj->mList18.mpEnd += 1;
     } else {
-        WaitingList1_Insert(obj->mList18.mpEnd, pVec);
+        obj->mList18.DoInsertValue(obj->mList18.mpEnd, pVec);
     }
     {
-        struct Pair2 { void* a; void* b; } pair;
+        StyleMapPair pair;
         pair.a = self;
         pair.b = obj;
-        WorldObjInsert(&it.node, &pair, 0);
+        g_StyleMap.DoInsertValue(pair, true_type_t());
     }
     if (*self != 0) {
         typedef void (__fastcall *Vfn)(void*, int, void*);
@@ -438,7 +447,7 @@ unsigned __fastcall FUN_00b5e0b0(void** self, int dummy, ContVec* pVec)
         const wchar_t* s = L" No subsystem!";
         const wchar_t* e = s;
         while (*e) ++e;
-        WStr_Append(s, e);
+        ((WStrOps*)&obj->mpStr)->WStr_Append(s, e);
     }
     return 1;
 }
@@ -463,8 +472,8 @@ struct TimeMgr {                                 // eastl vector<float> at +0x10
 void* __stdcall PropertyManager();                                  // 0x0067de30
 void* __stdcall GetPropMgrB();                                      // 0x0067dd40
 void* __stdcall GetUniverse2();                                     // 0x01021080
-int   __cdecl  Prop_GetAsFloatArray(void* val, unsigned key);       // 0x006a08b0
-float* __cdecl Prop_GetFloat(void* props, unsigned key, void** out); // 0x0041ea70
+void  __cdecl  Prop_GetAsFloatArray(void* val, unsigned key, int* outCount, float** outArray);   // 0x006a08b0
+struct PropValue { float* GetFloat(); };                             // 0x0041ea70
 void* __stdcall TimeOfDay_Instance();                               // 0x00bc30b0
 void  __fastcall TimeOfDay_SetDayLength(void* self, int dummy, float v);  // 0x00bc2830
 double __fastcall Sky_A(void* self);                                // 0x00b3ce80
@@ -472,10 +481,15 @@ double __fastcall Sky_B(void* self);                                // 0x00b3cec
 double __fastcall Sky_C(void* self);                                // 0x00b3cf00
 void __cdecl Shader_SetConst3(unsigned id, void* data, int n);      // 0x00777ae0
 void* __stdcall Sky_Get(void);                                      // 0x00b3d470
-void __cdecl  Sky_Apply(void* self);                                // 0x010346b0
+struct SkyOps { void Sky_Apply(float a, float b, float c); };       // 0x010346b0
 void __cdecl MemCopy(void* dst, void* src, unsigned n);             // 0x011e0744
-unsigned __stdcall VecReserve(void* v, int n);                      // 0x004e0880
-void __cdecl VecPushBack3(void* v, void* p);                        // 0x00455660
+struct FloatVec {
+    float* mpBegin;                                                  // +0x00
+    float* mpEnd;                                                    // +0x04
+    float* mpCap;                                                    // +0x08
+    void reserve(unsigned n);                                        // 0x004e0880
+    void DoInsertValue(float* pos, const float& v);                  // 0x00455660
+};
 
 // @ 0x00b5e3f0
 void __fastcall FUN_00b5e3f0(TimeMgr* self, int dummy, unsigned mode)
@@ -496,15 +510,24 @@ void __fastcall FUN_00b5e3f0(TimeMgr* self, int dummy, unsigned mode)
     else if (mode == 0x01654c04) aKey = 0x34ee1d6;
     else if (mode == 0x01654c05) aKey = 0x34ee1d9;
     else                         aKey = 0x22cfea6;
-    int count = Prop_GetAsFloatArray(props, aKey);
+    int count = 0;
+    float* values;
+    Prop_GetAsFloatArray(props, aKey, &count, &values);
     void* tm = TimeOfDay_Instance();
     float* beg = *(float**)((char*)tm + 0x10);
     float* end = *(float**)((char*)tm + 0x14);
     MemCopy(beg, end, (unsigned)(end - beg));
     *(int*)((char*)tm + 0x14) += (int)((end - beg) * -4) / 4 * 4 - (end - beg) + (int)(end - beg);
-    VecReserve((char*)tm + 0x10, count);
-    for (int i = 0; i < count; ++i)
-        VecPushBack3((char*)tm + 0x10, &beg[i]);
+    FloatVec* vec = (FloatVec*)((char*)tm + 0x10);
+    vec->reserve(count);
+    for (int i = 0; i < count; ++i) {
+        if (vec->mpEnd < vec->mpCap) {
+            *vec->mpEnd = values[i];
+            vec->mpEnd++;
+        } else {
+            vec->DoInsertValue(vec->mpEnd, values[i]);
+        }
+    }
     float f18 = 0.0f;
     float f1c = 0.0f;
     float f20 = 0.0f;
@@ -570,33 +593,33 @@ void __fastcall FUN_00b5e3f0(TimeMgr* self, int dummy, unsigned mode)
             if (p != 0) {
                 void* v;
                 if (((PropObj*)p)->Query(0x6380a3b, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *Prop_GetFloat(p, 0x6380a3b, &v);
+                    f20 = *((PropValue*)v)->GetFloat();
                 if (p != 0) {
                     void* v2c;
                     if (((PropObj*)p)->Query(0x6380a40, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *Prop_GetFloat(p, 0x6380a40, &v2c);
+                        f1c = *((PropValue*)v2c)->GetFloat();
                 }
             }
         } else if (mode == 0x01654c04) {
             if (p != 0) {
                 void* v;
                 if (((PropObj*)p)->Query(0x6380a44, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *Prop_GetFloat(p, 0x6380a44, &v);
+                    f20 = *((PropValue*)v)->GetFloat();
                 if (p != 0) {
                     void* v2c;
                     if (((PropObj*)p)->Query(0x6380a54, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *Prop_GetFloat(p, 0x6380a54, &v2c);
+                        f1c = *((PropValue*)v2c)->GetFloat();
                 }
             }
         } else if (mode == 0x01654c05 || mode == 0x01654c10) {
             if (p != 0) {
                 void* v;
                 if (((PropObj*)p)->Query(0x6380a5a, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *Prop_GetFloat(p, 0x6380a5a, &v);
+                    f20 = *((PropValue*)v)->GetFloat();
                 if (p != 0) {
                     void* v2c;
                     if (((PropObj*)p)->Query(0x6380a61, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *Prop_GetFloat(p, 0x6380a61, &v2c);
+                        f1c = *((PropValue*)v2c)->GetFloat();
                 }
             }
         }
@@ -629,8 +652,7 @@ void __fastcall FUN_00b5e3f0(TimeMgr* self, int dummy, unsigned mode)
                 }
             }
         }
-        Sky_Apply(Sky_Get());
-        (void)g20; (void)g18; (void)g1c;
+        ((SkyOps*)Sky_Get())->Sky_Apply(g20, g18, g1c);
     }
     if (p != 0) {
         /* release p (vtable slot +4) */

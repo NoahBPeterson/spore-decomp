@@ -90,21 +90,26 @@ void __cdecl FUN_00b93c60(...);                             // 0x00b93c60
 void __cdecl FUN_00829110(...);                             // 0x00829110
 void __cdecl FUN_00f47380(void* p);                      // 0x00f47380  operator delete
 int __cdecl SP_GetCurrentGameMode();                     // 0x00b5b800
-int __cdecl FUN_00ba3f90(int, int*, int);                // 0x00ba3f90
+struct Goal {
+    int  Resolve(int a, int* b, int c);                   // 0x00ba3f90
+    uint Field4(int a);                                   // 0x00ba4270
+    void Clear0c(int a);                                  // 0x00ba4330
+    int  AddCount(int a, void* b);                        // 0x00ba4290
+};
+struct CreatureBaseOps { char IsEpic(); };                // 0x00c0c0e0
+struct CreatureGetOps { void* Get(); };                   // 0x00c04590
+struct AgentOrderMgrOps { int FindSlot(int a, int b, int c, int d); };   // 0x00bca0c0
+struct AchievementsCtl { void AutoTest(uint id, int n); };               // 0x00676e90
+struct IRefCountPtr {
+    void* mp;
+    IRefCountPtr(void* p);                                // 0x00572660
+};
 void* __cdecl FUN_00c0c1a0(void* self);                  // 0x00c0c1a0
-char __cdecl FUN_00c0c0e0(void* self);                   // 0x00c0c0e0
-uint __cdecl FUN_00ba4270(int);                          // 0x00ba4270
 void __cdecl FUN_00ba4600(void* self);                   // 0x00ba4600
-void __cdecl FUN_00ba4330(int);                          // 0x00ba4330
-int __cdecl FUN_00ba4290(int, void*);                    // 0x00ba4290
 char __cdecl FUN_00ba46f0(void* self, int);              // 0x00ba46f0
-void __cdecl FUN_00ba3860(void* self);                   // 0x00ba3860
+void __stdcall FUN_00ba3860(void* self);                 // 0x00ba3860
 void __cdecl FUN_00ba5e10(void* self, int);              // 0x00ba5e10
-void __cdecl FUN_00572660(void* self);                   // 0x00572660
-void* __cdecl FUN_00675250(uint, int);                   // 0x00675250
-void __cdecl AutoTest(void* self, uint, uint);           // 0x00675830
-void* __cdecl FUN_00c04590(void* self);                  // 0x00c04590
-int __cdecl FUN_00bca0c0(int, int, int, int);            // 0x00bca0c0
+void* __cdecl FUN_00675250();                            // 0x00675250 AchievementsController
 void* __cdecl FUN_00d37cb0();                            // 0x00d37cb0
 void* __cdecl FUN_00cd3440();                            // 0x00cd3440
 void* __cdecl COMInterfaceCast(void*);                   // 0x00ac8960
@@ -127,7 +132,8 @@ void* __cdecl SP_GameTimeManager();                      // 0x00b3d380
 unsigned __int64 __cdecl FUN_00b316c0(void* self);       // 0x00b316c0
 void* __cdecl FUN_00c71e30(void* self);                  // 0x00c71e30
 void* __cdecl GetCommContext(void* self);                // 0x00ce6950
-void __cdecl FUN_00b3d4c0(void*);                        // 0x00b3d4c0
+void* __cdecl FUN_00b3d4c0();                            // 0x00b3d4c0 the goal manager
+void* __cdecl FUN_01021260();                            // 0x01021260
 void __cdecl FUN_00b3d4f0(void*);                        // 0x00b3d4f0
 void __cdecl FUN_00e30d20(void*);                        // 0x00e30d20
 void __cdecl FUN_00675370();                             // 0x00675370
@@ -173,7 +179,7 @@ void CModeObj::Update(int* key) {
 // @ 0x00BA48B0
 void CModeObj::Method(int a, uint b, void* c) {
     void* self = this;
-    int st = FUN_00ba3f90(b, (int*)c, 0);
+    int st = ((Goal*)this)->Resolve(b, (int*)c, 0);
     void* mode = (void*)SP_GetCurrentGameMode();
     if (mode == &DAT_01654c10) {
         if (c) {
@@ -189,12 +195,12 @@ void CModeObj::Method(int a, uint b, void* c) {
             return;
         if (nx == st)
             return;
-        FUN_00572660(c);
-        int* slot = (int*)((GoalVecOwner*)self)->GetSlot((int*)&a);
+        IRefCountPtr ref(c);
+        int* slot = (int*)((GoalVecOwner*)self)->GetSlot((int*)&ref.mp);
         *slot = nx;
-        if (!a)
+        if (!ref.mp)
             return;
-        ((void(__thiscall*)(void*))((void**)*(void**)a)[1])((void*)a);
+        ((void(__thiscall*)(void*))((void**)*(void**)ref.mp)[1])(ref.mp);
         return;
     }
     uint flag2 = 0;
@@ -217,8 +223,8 @@ void CModeObj::Method(int a, uint b, void* c) {
         ((CModeObj*)self)->Update((int*)&b);
         if (!c)
             goto def;
-        if (FUN_00c0c0e0(c) && (void*)SP_GetCurrentGameMode() == &DAT_01654c01) {
-            AutoTest((void*)FUN_00675250(0x343100cc, 1), 0x343100cc, 1);
+        if (((CreatureBaseOps*)c)->IsEpic() && (void*)SP_GetCurrentGameMode() == &DAT_01654c01) {
+            ((AchievementsCtl*)FUN_00675250())->AutoTest(0x343100cc, 1);
         }
         {
             int* st2 = ((StateBlock*)((char*)self + 0x20))->Get((int*)&b);
@@ -227,7 +233,7 @@ void CModeObj::Method(int a, uint b, void* c) {
             if ((uint)st2[3] < *(uint*)((char*)cm + 0x400)) {
                 void* cm2 = FUN_00c0c1a0(c);
                 if (*(uint*)((char*)cm2 + 0x3fc) <= (uint)st2[3] &&
-                    (FUN_00ba4270(b) > 1 || (nx = 1, st == 5)))
+                    (((Goal*)self)->Field4(b) > 1 || (nx = 1, st == 5)))
                     goto lab_b07;
             } else {
                 FUN_00ba4600(c);
@@ -238,7 +244,7 @@ void CModeObj::Method(int a, uint b, void* c) {
         }
     case 1:
         ((CModeObj*)self)->Update((int*)&b);
-        if (FUN_00ba4270(b) > 1 || st == 5)
+        if (((Goal*)self)->Field4(b) > 1 || st == 5)
             goto lab_b86;
         nx = 2;
         break;
@@ -251,14 +257,14 @@ void CModeObj::Method(int a, uint b, void* c) {
     case 3: {
         void* animal = COMInterfaceCast(c);
         if (animal) {
-            void* s = FUN_00c04590(animal);
+            void* s = ((CreatureGetOps*)animal)->Get();
             *((char*)s + 0x85) = 0;
         }
-        int r = FUN_00bca0c0(2, 1, 0, 0);
+        int r = ((AgentOrderMgrOps*)*(void**)((char*)c + 0xb48))->FindSlot(2, 1, 0, 0);
         if (st == 5 && r == -1)
             break;
-        FUN_00ba4330(b);
-        nx = FUN_00ba4290(b, c);
+        ((Goal*)self)->Clear0c(b);
+        nx = ((Goal*)self)->AddCount(b, c);
         flag2 = 1;
         break;
     }
@@ -278,7 +284,7 @@ lab_b07:
 lab_b0c: {
         void* animal = COMInterfaceCast(c);
         if (animal) {
-            void* s = FUN_00c04590(animal);
+            void* s = ((CreatureGetOps*)animal)->Get();
             *((char*)s + 0x85) = 0;
         }
         break;
@@ -416,11 +422,11 @@ char* GoalVec::FindOrAdd(uint* key) {
 // ---------------------------------------------------------------- 0x00ba4f30
 // @ 0x00BA4F30
 int __cdecl FUN_00ba4f30(int* obj) {
-    SP_GetActivePlanet();
+    void* planetObj = FUN_01021260();
     if (obj) {
         void* p = (void*)((int(__thiscall*)(void*, uint))((void**)*obj)[3])(obj, 0xd0036e08);
         if (p) {
-            void* s = FUN_00c04590(p);
+            void* s = ((CreatureGetOps*)p)->Get();
             if (s && *(int*)((char*)s + 0x160))
                 *(uint*)(*(int*)((char*)s + 0x160) + 0x124) |= 1;
         }
@@ -433,15 +439,15 @@ int __cdecl FUN_00ba4f30(int* obj) {
     if (mode == &DAT_01654c10)
         return 0;
     char c = (char)((int(__thiscall*)(void*))((void**)*(void**)((char*)obj + 0xc0))[0x16])((char*)obj + 0xc0);
-    int st = FUN_00ba3f90((int)obj, obj, 0);
     void* terr = SP_GetTerrainSphere(SP_NounManager());
-    ((GoalVec*)&st)->FindOrAdd((uint*)&terr);
+    void* commKey = ((CommRef*)*(void**)((char*)planetObj + 0x13c))->GetCommContext();
+    ((GoalVec*)((char*)terr + 0x11c0))->FindOrAdd((uint*)&commKey);
     void* p2 = FUN_00c0bc00();
     char* f = (char*)FUN_00ba4520(p2);
     *f = 1;
     void* p3 = FUN_00c0bc00();
-    FUN_00b3d4c0(p3);
-    int state = FUN_00ba3f90((int)p3, obj, 0);
+    Goal* goal = (Goal*)FUN_00b3d4c0();
+    int state = goal->Resolve((int)p3, obj, 0);
     void* mode2 = (void*)SP_GetCurrentGameMode();
     if (mode2 == &DAT_01654c10) {
         ((void(__thiscall*)(void*))((void**)*obj)[0xb])(obj);
@@ -450,13 +456,13 @@ int __cdecl FUN_00ba4f30(int* obj) {
         if (d == 0) {
             if (FUN_00c0c1a0(p3)) {
                 if (state == 3) {
-                    int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)&p3);
+                    int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)p3);
                     s[3] = 0;
                 } else if (state == 4) {
-                    int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)&p3);
+                    int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)p3);
                     s[1]++;
                 }
-                int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)&p3);
+                int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)p3);
                 *s = state;
                 FUN_00ba5e10(obj, 5);
                 void* mode3 = (void*)SP_GetCurrentGameMode();
@@ -469,7 +475,7 @@ int __cdecl FUN_00ba4f30(int* obj) {
                 }
             }
         } else {
-            int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)&p3);
+            int* s = ((StateBlock*)((char*)obj + 0x20))->Get((int*)p3);
             *s = state;
             FUN_00ba5e10(obj, 7);
         }
@@ -480,7 +486,7 @@ int __cdecl FUN_00ba4f30(int* obj) {
     FUN_00e30d20(p3);
     void* mode4 = (void*)SP_GetCurrentGameMode();
     if (mode4 == &DAT_01654c01) {
-        FUN_00675250(0xd35d68dd, 1);
+        FUN_00675250();
         FUN_00675370();
         if (!FUN_00675e80(0xd35d68dd)) {
             void* q = FUN_00c0bc00();

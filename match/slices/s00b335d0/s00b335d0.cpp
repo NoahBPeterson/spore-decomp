@@ -301,24 +301,28 @@ void* __cdecl FUN_00fd9c60();
 void* __cdecl FUN_0067dd40();
 
 // thiscall methods on those singletons (declared cdecl, called through a cast).
-void FUN_00dd6d70();   // cSPUIEventLog::clear_events
-void FUN_00e30680();   // cSPUIAssetDiscoveryManager::Reset
-void FUN_00b225b0();   // cGameNounManager::Dummy225b0
 void FUN_00d00440();
-void FUN_00b28990();   // GameModeSave
-void FUN_01035900();   // cSPSpaceGfx::InitForGame
-void FUN_00e15b70();   // cUIMissionCardPanel::ShowAllCards
 void FUN_00e15b60();
-void FUN_00b1dfc0();
 void FUN_00b5a390();
-void FUN_00fdf8e0();   // cAppModeSpace::ExitPlanetTransition
 void FUN_00b18dd0();
-void FUN_00e44200();
-void FUN_00b72640();
-void FUN_00bc20e0();   // CityDisplayOwner::SetSubject
 void FUN_00b2f680();
 void FUN_00801400();   // SimTicker byte getter
-void FUN_010829f0();
+
+// Retail thiscall members of the singletons reached above (ecx = the object).
+struct SingletonOps {
+    void FUN_00dd6d70();            // 0x00dd6d70 cSPUIEventLog::clear_events
+    void FUN_00e30680();            // 0x00e30680 cSPUIAssetDiscoveryManager::Reset
+    void FUN_00b225b0();            // 0x00b225b0 cGameNounManager::Dummy225b0
+    void FUN_00b28990();            // 0x00b28990 GameModeSave
+    void FUN_01035900();            // 0x01035900 cSPSpaceGfx::InitForGame
+    void FUN_00e15b70();            // 0x00e15b70 cUIMissionCardPanel::ShowAllCards
+    void FUN_00b1dfc0();            // 0x00b1dfc0 RefHolder::Reset
+    void FUN_00fdf8e0();            // 0x00fdf8e0 cAppModeSpace::ExitPlanetTransition
+    void FUN_00e44200(int);         // 0x00e44200 cSPUITimeline::Show
+    void FUN_00b72640(void*);       // 0x00b72640 cModeTuning::UpdateFromGameMode
+    void FUN_00bc20e0(void*);       // 0x00bc20e0 CityDisplayOwner::SetSubject
+    void FUN_010829f0(int);         // 0x010829f0
+};
 
 #define TC1(fn, T)  ((T)(fn))
 #define TCV(fn)     ((void (__thiscall*)(void*))(fn))
@@ -418,27 +422,27 @@ void __cdecl FUN_00b335d0(void* from, void* to)
 
     FUN_00b32970(from, to);
     if (FUN_00b3d3e0() != 0)
-        TCV(FUN_00dd6d70)(FUN_00b3d3e0());
-    TCV(FUN_00e30680)(FUN_00b3d4f0());
-    TCV(FUN_00b225b0)(FUN_00b3d300());
-    TCV(FUN_00b225b0)(FUN_00b3d300());
+        ((SingletonOps*)FUN_00b3d3e0())->FUN_00dd6d70();
+    ((SingletonOps*)FUN_00b3d4f0())->FUN_00e30680();
+    ((SingletonOps*)FUN_00b3d300())->FUN_00b225b0();
+    ((SingletonOps*)FUN_00b3d300())->FUN_00b225b0();
     if (fromv != 0xdbdba1 && tov != 0xdbdba1)
         TCV(FUN_00d00440)(FUN_00b3d4b0());
     if (tov == 0x1654c08)
-        TCV(FUN_00b28990)(FUN_00b3d340());
+        ((SingletonOps*)FUN_00b3d340())->FUN_00b28990();
     if (fm1) {
-        TCV(FUN_01035900)(FUN_00b3d470());
+        ((SingletonOps*)FUN_00b3d470())->FUN_01035900();
         FUN_00bca6f0();
     }
     if (f14)
-        TCV(FUN_00e15b70)(FUN_00b3d400());
+        ((SingletonOps*)FUN_00b3d400())->FUN_00e15b70();
     if (f18)
-        TCV(FUN_00b1dfc0)(FUN_00b3d320());
+        ((SingletonOps*)FUN_00b3d320())->FUN_00b1dfc0();
     if (f8)
         FUN_00b33540();
     if (f9) {
         TCV(FUN_00b5a390)(FUN_00b3d310());
-        TCV(FUN_00fdf8e0)(FUN_00fd9c60());
+        ((SingletonOps*)FUN_00fd9c60())->FUN_00fdf8e0();
     }
     if (fe)
         FUN_00b33130(to);
@@ -451,7 +455,7 @@ void __cdecl FUN_00b335d0(void* from, void* to)
     if (fd)
         FUN_00b32ce0(from);
     if (ff) {
-        TCVp(FUN_00bc20e0)(FUN_00b3d430(), to);
+        ((SingletonOps*)FUN_00b3d430())->FUN_00bc20e0(to);
         TCVp(FUN_00b2f680)(FUN_00b3d3b0(), to);
         if (tov == 0x1654c00) {
             // unreachable in practice; the original still emitted this branch
@@ -465,7 +469,7 @@ void __cdecl FUN_00b335d0(void* from, void* to)
     g = (FlagObj*)FUN_00b3d320();
     g->m29 = 0;
     u8 tick = ((u8 (__thiscall*)(void*))FUN_00801400)(FUN_00b3d330());
-    TCVi(FUN_010829f0)(FUN_00b3d330(), tick);
+    ((SingletonOps*)FUN_00b3d330())->FUN_010829f0(tick);
 }
 
 // @ 0x00b33970
@@ -501,8 +505,8 @@ void __cdecl FUN_00b33970(void* from, void* to)
 
     FUN_00b32a10(from, to);
     FUN_00b328e0(to);
-    TCVi(FUN_00e44200)(FUN_00b3d410(), 0);
-    TCVp(FUN_00b72640)(FUN_00b3d3c0(), to);
+    ((SingletonOps*)FUN_00b3d410())->FUN_00e44200(0);
+    ((SingletonOps*)FUN_00b3d3c0())->FUN_00b72640(to);
     TCV(FUN_00b18dd0)(FUN_00b3d250());
     if (fromv == -1)
         FUN_00b338f0();
@@ -560,13 +564,16 @@ struct ViewerHost {
     void*    mpExtra;                  // +0x108
 };
 
-void FUN_007c50b0();   // cViewer::Copy
-void FUN_007c3ce0();   // cViewer::SetRenderType
-void FUN_007c3c50();   // cViewer::Clear
-void FUN_007c3cc0();   // cViewer::Clear variant
-void FUN_007c3c20();   // cViewer::SetClearColor
-void FUN_007c4be0();   // cViewer::SetRaster
 void __cdecl FUN_011f21a0();  // rw::graphics::GlobalState::D3D9Sync
+
+struct ViewerOps {
+    void FUN_007c50b0(void*, int, int);   // 0x007c50b0 cViewer::Copy
+    void FUN_007c3ce0(int, int);          // 0x007c3ce0 cViewer::SetRenderType
+    void FUN_007c3c50(unsigned);          // 0x007c3c50 cViewer::Clear
+    void FUN_007c3cc0(unsigned);          // 0x007c3cc0 cViewer::Clear variant
+    void FUN_007c3c20(const void*);       // 0x007c3c20 cViewer::SetClearColor
+    void FUN_007c4be0(int*, int);         // 0x007c4be0 cViewer::SetRaster
+};
 
 #define TV4(fn) ((void (__thiscall*)(void*, void*, int, int))(fn))
 #define TV2i(fn) ((void (__thiscall*)(void*, int, int))(fn))
@@ -580,8 +587,8 @@ typedef void (__stdcall* DevStateFn)(void*, unsigned, unsigned);
 void __fastcall FUN_00b33f50(ViewerHost* self, int dummy, int flags, int code, Color4* color, void* arg4)
 {
     if (code == 0xf) {
-        TV4(FUN_007c50b0)(self->mpViewerA, color->mpViewer, 0, 0);
-        TV2i(FUN_007c3ce0)(self->mpViewerA, 0xf, 0);
+        ((ViewerOps*)self->mpViewerA)->FUN_007c50b0(color->mpViewer, 0, 0);
+        ((ViewerOps*)self->mpViewerA)->FUN_007c3ce0(0xf, 0);
         Color4 local;
         local.mpViewer = self->mpViewerA;
         local.m1 = color->m1;
@@ -597,17 +604,17 @@ void __fastcall FUN_00b33f50(ViewerHost* self, int dummy, int flags, int code, C
         if (world != 0) {
             VSLOT(world, 0x0, void(__thiscall*)(void*))(world);
             if (self->mpViewerB != 0) {
-                TV4(FUN_007c50b0)(self->mpViewerB, color->mpViewer, 0, 0);
+                ((ViewerOps*)self->mpViewerB)->FUN_007c50b0(color->mpViewer, 0, 0);
                 int raster[2];
                 raster[0] = -1;
                 raster[1] = -1;
                 void* o = FUN_0067dd40();
                 VSLOT(o, 0xa8, void(__thiscall*)(void*, int, int*, int))(o, 1, raster, 0);
-                TVr(FUN_007c4be0)(self->mpViewerB, raster, 1);
-                TV1u(FUN_007c3cc0)(self->mpViewerB, self->mClear);
+                ((ViewerOps*)self->mpViewerB)->FUN_007c4be0(raster, 1);
+                ((ViewerOps*)self->mpViewerB)->FUN_007c3cc0(self->mClear);
                 float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-                TV1p(FUN_007c3c20)(self->mpViewerB, clear);
-                TV1u(FUN_007c3c50)(self->mpViewerB, 7);
+                ((ViewerOps*)self->mpViewerB)->FUN_007c3c20(clear);
+                ((ViewerOps*)self->mpViewerB)->FUN_007c3c50(7);
                 Color4 local;
                 local.mpViewer = self->mpViewerB;
                 local.m1 = color->m1;
@@ -638,7 +645,7 @@ void __fastcall FUN_00b33f50(ViewerHost* self, int dummy, int flags, int code, C
             void* dev = g_016f89d0;
             ((DevStateFn)VSLOT(dev, 0xe4, void*))(dev, 0x13, 0xe);
             ((DevStateFn)VSLOT(dev, 0xe4, void*))(dev, 0x14, 0xf);
-            TV1u(FUN_007c3c50)(color->mpViewer, 6);
+            ((ViewerOps*)color->mpViewer)->FUN_007c3c50(6);
             unsigned modFlags = ((unsigned)flags & 0xfffff7ffu) | 0x7700u;
             void* r = VSLOT(world, 0x13c, void*(__thiscall*)(void*))(world);
             VSLOT(r, 0xc, void(__thiscall*)(void*, int, int, Color4*, void*))(r, (int)modFlags, 0x1a, color, arg4);
@@ -679,7 +686,7 @@ struct DrawEnt {
 
 float __cdecl FUN_004885d0(const float*);            // SP::Dot3
 void* __cdecl FUN_0059aed0(float*, float*, void*);
-void  FUN_00c446d0();
+struct MarkerOps { void FUN_00c446d0(float*, int); };   // 0x00c446d0 cMarkerOwner::AddMarker
 void* __cdecl FUN_00b33e40(void*);
 void* __cdecl FUN_00b33e60(void*);
 void* __cdecl FUN_00ae66f0(void*);                   // CastCreature
@@ -721,7 +728,7 @@ void __cdecl FUN_00b34380(int* self, float dt)
                     void* obj = VSLOT(r, 0x30, void*(__thiscall*)(void*))(r);
                     float out[3];
                     FUN_0059aed0(out, v, obj);
-                    ((void (__thiscall*)(void*, float*, int))FUN_00c446d0)(c, out, 1);
+                    ((MarkerOps*)c)->FUN_00c446d0(out, 1);
                     *(int*)((char*)c + 0x1f0) = 3;
                 }
             }

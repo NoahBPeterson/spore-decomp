@@ -45,7 +45,10 @@ extern "C" void  operator_delete_proxy(void*);
 extern "C" void  FUN_00692f90(void*, void*, const char*, unsigned);
 extern "C" void  FUN_00692900(void*, void*);
 extern "C" char  FUN_00693e10(void*, void*);
-extern "C" int   FUN_00574570();
+struct LaunchModeOps {
+    int FUN_00574570();                   // 0x00574570 cAppModeEditorBase::GetLaunchSelectedIndex
+};
+extern LaunchModeOps* g_015e4ef0;         // 0x015e4ef0 active UI root object
 extern "C" char  FUN_00dd18d0(int);
 extern "C" void* FUN_00b3d220();
 
@@ -808,7 +811,7 @@ bool FUN_00b5ca70()
         if (m == 0x1654c10 && *(int*)(0x16c7aa4 + 0xd0) == 2) return true;
         if (m == 0xdbdba1)
         {
-            m = FUN_00574570();
+            m = g_015e4ef0->FUN_00574570();
             if (m == -1) return false;
             continue;
         }

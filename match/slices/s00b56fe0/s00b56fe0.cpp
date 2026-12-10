@@ -579,7 +579,13 @@ uint32_t g_167ecd0;      // 0x0167ecd0
 uint8_t g_167ecdb;       // 0x0167ecdb
 
 void* __cdecl FUN_00b3d310();                        // 0x00b3d310
-void __cdecl FUN_01083110(void* temp, void* value);  // 0x01083110
+struct HkWorldOps {
+    void FUN_01083110(uint8_t* temp, void* entity);   // 0x01083110 hkWorld::removeEntity (hidden hkBool result, entity)
+};
+struct HkEntityRef {
+    char m_pad00[8];
+    HkWorldOps* m_world;                              // +0x08 the entity's world
+};
 void* __cdecl memcpy(void* dst, const void* src, unsigned size);
 
 // @ 0x00b57a50
@@ -597,7 +603,7 @@ void __cdecl FUN_00b57a50()
     uint8_t temp;
     while (node != endNode) {
         if (node->m_value != 0)
-            FUN_01083110(&temp, node->m_value);
+            ((HkEntityRef*)node->m_value)->m_world->FUN_01083110(&temp, node->m_value);
         node->m_value = 0;
         node = node->m_next;
         while (node == 0) {
@@ -611,7 +617,7 @@ void __cdecl FUN_00b57a50()
 
     for (void** p = g_1569b68.m_begin; p != g_1569b68.m_end; ++p) {
         if (*p != 0)
-            FUN_01083110(&temp, *p);
+            ((HkEntityRef*)*p)->m_world->FUN_01083110(&temp, *p);
     }
     g_1569b68.m_end = g_1569b68.m_begin;
 
