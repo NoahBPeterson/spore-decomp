@@ -10206,11 +10206,12 @@ void cPropertyTableTriple::LoadStringPairs(uint32_t nObject, uint32_t nProperty)
         uint32_t* pValues = 0;
         nCount = 0;
         SP::GetPropertyAsUint32Array(props.mpObject, nProperty, &nCount, &pValues);
+        sHashTable* pTable = &mTable2;
         for (int32_t i = 0; i < nCount; i += 2) {
             SP::cString_s00de_23a0 name(0x2b7a0311, pValues[i + 1], 0);
             sStringKeyValue pair(pValues[i], name);
             sInsertResult result;
-            mTable2.InsertString(&result, &pair, false);
+            pTable->InsertString(&result, &pair, false);
         }
     }
     if (props.mpObject)
