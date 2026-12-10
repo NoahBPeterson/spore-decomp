@@ -781,7 +781,7 @@ struct Int64ListVector {
     int64* mpEnd;                                           // +0x04
     int64* mpCapacity;                                      // +0x08
 
-    void InsertList(int64* pos, ListIterator first, ListIterator last, ListIterator first2); // 0x00f143c0
+    void InsertList(int64* pos, ListNode* first, ListNode* last, ListNode* first2); // 0x00f143c0 (retail pops four arguments)
     void AssignFromList(ListIterator first, ListIterator last, int tag);   // 0x00f16280
 };
 struct Element {
@@ -4796,8 +4796,13 @@ void fixed_vector_int64_32::DoInsertValue(int64_t* position, const int64_t& valu
 }  // namespace eastl
 
 // @ 0x00f143c0
-extern "C" void FUN_00f143c0(char* self, uint32_t* pos, uint32_t* first, uint32_t* last)
+void Int64ListVector::InsertList(int64* pos_, ListNode* first_, ListNode* last_, ListNode* first2)
 {
+    (void)first2;
+    char* self = (char*)this;
+    uint32_t* pos = (uint32_t*)pos_;
+    uint32_t* first = (uint32_t*)first_;
+    uint32_t* last = (uint32_t*)last_;
     if (first == last)
         return;
     unsigned n = 0;
@@ -5348,7 +5353,7 @@ void Int64ListVector::AssignFromList(ListIterator first, ListIterator last, int 
         CopyRange64(lastPos, mpEnd, p);
         mpEnd -= lastPos - p;
     } else {
-        InsertList(mpEnd, first, last, first);
+        InsertList(mpEnd, first.mpNode, last.mpNode, first.mpNode);
     }
 }
 
