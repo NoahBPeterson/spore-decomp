@@ -8,8 +8,6 @@
 
 // --- direct callees (address comments; call targets are relocations) --------
 // cVarListSerializer over `this`.
-void* __cdecl cVarListSerializer_Construct(void* dst, void* owner, void* desc, unsigned id); // 0x00692F90
-bool  __cdecl cVarListSerializer_Serialize(void* self, void* stream);                        // 0x00693E10
 void* __cdecl cVarListSerializer_ctorA(void*, void*, void*, void*, void*);                   // 0x00693CD0
 void  __cdecl cVarListSerializer_a(void*);                                                   // 0x00692EC0
 void  __cdecl cVarListSerializer_b(void*);                                                   // 0x00692EA0
@@ -26,14 +24,8 @@ void* __cdecl cObjectDatabase_ctor(void*, void*);                      // 0x0069
 void* __cdecl byte_vector_ctor(void*, void*);                          // 0x006B73E0
 
 // Container ops.
-void  __cdecl set_capacity_27e8(void*, unsigned);       // 0x00F2EC10
-void  __cdecl set_capacity_18(void*, unsigned);         // 0x00F2ADA0
-void  __cdecl Erase27e0(void*, void*, void*);           // 0x00F2F2E0
-void  __cdecl elem_reset(void*, void*);                 // 0x00DFEE80
-void* __cdecl map_lookup_lhs(void*, void*, void*);      // 0x00ED37C0 (map,key,el) -> element
-void  __cdecl elem_copy_44(void*, void*);               // 0x00DFCB00 vector<0x44>::operator=
 void* __cdecl eastl_copy(void*, void*, void*);          // 0x00DFB930
-void  __cdecl pod_array_dtor(void*, void*, unsigned);   // 0x00DFAAF0
+void  __stdcall pod_array_dtor(void*, unsigned);        // 0x00DFAAF0
 bool  __cdecl check_something(void*);                   // 0x00F278F0
 struct B3D8C0 { void __thiscall init(); };              // 0x00B3D8C0 (some ctor)
 float __cdecl SqrtF(float);                             // inlined sqrt (x87 fsqrt)
@@ -63,7 +55,27 @@ static inline char& RB(int p, int off) { return *(char*)((char*)p + off); }
 static inline void* vfn(void* obj, int off) { return (void*)((char*)(*(void**)obj) + off); }
 
 // The serializer block used locally (0x34 bytes on stack).
-struct VarListSerializer { char pad[0x34]; };
+struct VarListSerializer {
+    char pad[0x34];
+    void* Construct(void* owner, void* desc, unsigned id);   // 0x00692f90
+    bool  Serialize(void* stream);                           // 0x00693e10
+};
+struct RecordMapH {
+    void* Find(void* key);                                   // 0x00ed37c0
+};
+struct ElemB {
+    void CopyCtor(void* src);                                // 0x00dfee80
+};
+struct Vec44H {
+    void assignFrom(void* src);                              // 0x00dfcb00
+};
+struct Vec27e0H {
+    void set_capacity(unsigned n);                           // 0x00f2ec10
+    void Erase(void* first, void* last);                     // 0x00f2f2e0
+};
+struct Vec38H {
+    void resize(unsigned n);                                 // 0x00f2ada0
+};
 
 struct PairBlock;
 
@@ -79,25 +91,24 @@ bool Scenario::SerializeAll(void* stream)
 {
     char* self = (char*)this;
     VarListSerializer v;
-    cVarListSerializer_Construct(&v, self, &g_15af500, 0x1a80d26);
-    char ok = (char)cVarListSerializer_Serialize(&v, stream);
+    v.Construct(self, &g_15af500, 0x1a80d26);
+    char ok = (char)v.Serialize(stream);
 
     if (RI(self, 0x2bf4) == RI(self, 0x2bf8)) {
-        set_capacity_27e8((char*)self + 0x2c6c,
+        ((Vec27e0H*)(self + 0x2c6c))->set_capacity(
                           (unsigned)((RI(self, 0x2c70) - RI(self, 0x2c6c)) / 0x27e0));
         int n = (RI(self, 0x2c70) - RI(self, 0x2c6c)) / 0x27e0;
         int count = 0;
         for (; count < n; ++count) {
             int el = count * 0x27e0 + RI(self, 0x2c6c);
-            void* slot = map_lookup_lhs((char*)self + 0x2bf4, &count, (void*)el);
-            elem_reset(slot, (void*)el);
+            ((ElemB*)((RecordMapH*)(self + 0x2bf4))->Find(&count))->CopyCtor((void*)el);
         }
-        Erase27e0((char*)self + 0x2c6c, (void*)RI(self, 0x2c6c), (void*)RI(self, 0x2c70));
+        ((Vec27e0H*)(self + 0x2c6c))->Erase((void*)RI(self, 0x2c6c), (void*)RI(self, 0x2c70));
     }
 
     if (RI(self, 0x178) == RI(self, 0x17c) &&
         RI(self, 0x2c80) != RI(self, 0x2c84)) {
-        set_capacity_18((char*)self + 0x2c80,
+        ((Vec38H*)(self + 0x178))->resize(
                         (unsigned)((RI(self, 0x2c84) - RI(self, 0x2c80)) / 0xc));
         int n = (RI(self, 0x2c84) - RI(self, 0x2c80)) / 0xc;
         int dst = 0;
@@ -123,10 +134,9 @@ bool Scenario::SerializeAll(void* stream)
                 if ((RI(obj, 0x88) - RI(obj, 0x84)) / 0x188 == j) break;
                 int* e = (int*)(RI(obj, 0x84) + off);
                 if (*e == 2) {
-                    void* m = (void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0);
+                    void* m = (void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1);
                     if (!check_something((void*)(RI(m, 0x70) + d1 + 0x170))) {
-                        elem_copy_44((void*)(d1 + 0x170 + RI((void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0), 0x70)),
-                                     e + 6);
+                        ((Vec44H*)(d1 + 0x170 + RI(((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70)))->assignFrom(e + 6);
                     }
                 }
                 ++j; off += 0x188;
@@ -146,15 +156,15 @@ bool Scenario::SerializeAll(void* stream)
                 if ((RI(obj, 0x88) - RI(obj, 0x84)) / 0x188 == j) break;
                 int* e = (int*)(RI(obj, 0x84) + off);
                 if (*e == 2) {
-                    void* m = (void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0);
+                    void* m = (void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1);
                     if (!check_something((void*)(RI(m, 0x70) + d1 + 0x170))) {
-                        unsigned* dst = (unsigned*)(RI((void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0), 0x70) + d1 + 0x170);
-                        elem_copy_44(dst, e + 6);
-                        unsigned* q = (unsigned*)(RI((void*)map_lookup_lhs((char*)self + 0x2bf4, e + 1, 0), 0x70) + d1 + 0x170);
+                        unsigned* dst = (unsigned*)(RI((void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70) + d1 + 0x170);
+                        ((Vec44H*)dst)->assignFrom(e + 6);
+                        unsigned* q = (unsigned*)(RI((void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70) + d1 + 0x170);
                         unsigned lo = q[0];
                         unsigned hi = q[1];
                         unsigned* ne = (unsigned*)eastl_copy((void*)hi, (void*)hi, (void*)lo);
-                        pod_array_dtor(q, ne, q[1]);
+                        pod_array_dtor(ne, q[1]);
                         q[1] += ((q[1] - lo) / 0x44) * 0x44;
                     }
                 }
