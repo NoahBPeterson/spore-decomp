@@ -246,8 +246,7 @@ void* FUN_01021240();                                          // 0x01021240  ac
 void* FUN_01021260();                                          // 0x01021260  GetActivePlanet
 void* FUN_01021300();                                          // 0x01021300  GetPlayerEmpire
 int   FUN_01021090();                                          // 0x01021090  GetPlayerEmpireID
-void* __stdcall FUN_00b3d300(int id);                          // 0x00b3d300  NounManager(id)
-void* __stdcall FUN_00b3d2a0(void* avatar);                      // 0x00b3d2a0
+void* FUN_00b3d2a0();                                          // 0x00b3d2a0  star manager (no arguments: pushed values belong to the method called on it)
 void* FUN_00b3d2c0(void* a, void* b, ...);                     // 0x00b3d2c0  (2 or 3 args)
 void* FUN_00b3d390(void* p);                                   // 0x00b3d390
 void* FUN_00b3d470();                                          // 0x00b3d470
@@ -256,9 +255,7 @@ void* FUN_00b3d250();                                          // 0x00b3d250
 void* FUN_00b3d380();                                          // 0x00b3d380  game noun manager
 void* FUN_00b3d240();                                          // 0x00b3d240
 void* FUN_00b3d3c0();                                          // 0x00b3d3c0
-void* __stdcall FUN_00b3d3e0(int, int, int, int, int, int);    // 0x00b3d3e0  (6 dwords)
-void* __stdcall FUN_00b3d3e0f(float, float);                   // 0x00b3d3e0  (2 floats)
-void* __stdcall FUN_00b3d4d0(int id, void* buf, int n);        // 0x00b3d4d0
+void* FUN_00b3d3e0();                                          // 0x00b3d3e0  event log (no arguments)
 void* FUN_0067cab0();                                          // 0x0067cab0  cheat manager (edit)
 void* FUN_0067de20();                                          // 0x0067de20  cheat manager (install)
 void* FUN_0067dd10();                                          // 0x0067dd10  App()
@@ -301,7 +298,10 @@ void* __stdcall FUN_01002bd0ii(int a, int b);                  // 0x01002bd0  (2
 void** FUN_00fdb230(void** out, uint32_t* begin, uint32_t* end, const uint32_t* key);  // 0x00fdb230
 void  FUN_00fdb0c0(void* out);                                 // 0x00fdb0c0
 void  FUN_00571db0(void* a, void* b, void* c, void* d, void* e);  // 0x00571db0
-void  FUN_0057cc10(void* a, void* b, void* c, void* d);        // 0x0057cc10
+struct Str16 {                                                 // eastl string object, 16 bytes
+    uint32_t a, b, c, d;
+    void RangeInitialize(const char* s);                        // 0x0057cc10 (ecx = the string, ret 4)
+};
 void* FUN_00fdd200();                                          // 0x00fdd200
 void* FUN_00b3d4d0();                                          // 0x00b3d4d0  (default context)
 void* FUN_01014a80(int a, int b);                              // 0x01014a80  (ecx = global)
@@ -338,12 +338,12 @@ struct cSelf
     void*     FUN_010097f0();        // 0x010097f0  StartSetiAmbush
     void*     FUN_01001b60();        // 0x01001b60
     void*     FUN_00f67d90();        // 0x00f67d90
-    bool      FUN_00c772c0();        // 0x00c772c0
-    void*     FUN_00c77bf0();        // 0x00c77bf0
+    bool      FUN_00c772c0(void* a); // 0x00c772c0 (ret 4)
+    void*     FUN_00c77bf0(uint32_t a); // 0x00c77bf0 (ret 4)
     void*     FUN_00c75740();        // 0x00c75740
     int       FUN_00ba9370();        // 0x00ba9370
     void      FUN_00c37e60();        // 0x00c37e60  PopToDestination
-    void*     FUN_00ae09b0();        // 0x00ae09b0
+    void*     FUN_00ae09b0(int a, void* b, int c); // 0x00ae09b0 (ret 12)
     bool      FUN_00d01fb0();        // 0x00d01fb0
     float     FUN_00d00a10();        // 0x00d00a10
     float     FUN_01040820();        // 0x01040820
@@ -395,7 +395,7 @@ struct cSelf
     void  FUN_00c50300(void* a, void* b);            // 0x00c50300
 
     // ---- additional callees for the transition helpers (ecx = this only) ----
-    void*     FUN_00ba6f20();                        // 0x00ba6f20
+    void*     FUN_00ba6f20(void* a);                 // 0x00ba6f20 (ret 4)
     void*     FUN_00c7a160(void* a);                 // 0x00c7a160
     void      FUN_00c7ba90(void* a);                 // 0x00c7ba90
     void      FUN_00c7ad40(void* a);                 // 0x00c7ad40
@@ -409,7 +409,7 @@ struct cSelf
     bool      FUN_00c44c80();                        // 0x00c44c80
     int       FUN_01030e10();                        // 0x01030e10
     int       FUN_00970b30i();                       // 0x00970b30  (integer form)
-    void      FUN_00bb5b70(void* a);                 // 0x00bb5b70
+    void      FUN_00bb5b70(void* a, void* b);        // 0x00bb5b70 (ret 8)
     bool      FUN_00bb9bd0();                        // 0x00bb9bd0
     bool      FUN_00d09660();                        // 0x00d09660
     void      FUN_00d100b0(int a, int b);            // 0x00d100b0
@@ -429,7 +429,7 @@ struct cSelf
     void      FUN_004e0880(int a);                   // 0x004e0880
     int       FUN_00801920();                        // 0x00801920
     void      FUN_00bbe910(void* a, void* b);        // 0x00bbe910
-    void*     FUN_00bb1340();                        // 0x00bb1340
+    void*     FUN_00bb1340(void* a);                 // 0x00bb1340 (ret 4)
     void*     FUN_00bfc5f0();                        // 0x00bfc5f0
     void      FUN_00fe5430();                        // 0x00fe5430
     void      FUN_00b5cde0();                        // 0x00b5cde0
@@ -441,7 +441,7 @@ struct cSelf
     void      FUN_01048e00x();                       // 0x01048e00
     int       FUN_0103ac40(void* a);                 // 0x0103ac40
     int       FUN_0103fba0(void* a, void* b);        // 0x0103fba0
-    void      FUN_00dd8640i();                       // 0x00dd8640
+    void      FUN_00dd8640i(int a, int b, int c, int d, int e, int f); // 0x00dd8640 (ret 24)
 
     // ---- callees receiving their object in ecx, reached through a stored pointer ----
     void*     FUN_01003070();                        // 0x01003070
@@ -458,7 +458,7 @@ struct cSelf
     void      FUN_006a17e0m(int a, int b);           // 0x006a17e0  (ecx = app property list)
     void      FUN_0101be60();                        // 0x0101be60
     void      FUN_0101bd10();                        // 0x0101bd10
-    bool      FUN_0100a7c0m();                       // 0x0100a7c0
+    bool      FUN_0100a7c0m(Str16 name, int a, int b); // 0x0100a7c0 (ret 24)
     void      FUN_00fdc980();                        // 0x00fdc980  (host object)
     void      FUN_00fdc9e0();                        // 0x00fdc9e0  (host object)
     void      FUN_00fda9f0();                        // 0x00fda9f0  (host object)
@@ -912,7 +912,7 @@ void cAppModeSpace::TransitionFromPlanetToSolar(void* a1, int a2)
 
     void* planet = FUN_01021260();
     ((cSelf*)mpSpaceState)->FUN_01003a50();
-    ((cSelf*)((cSelf*)FUN_00b3d300((int)(intptr_t)a1))->FUN_00f67d90())->FUN_00c79fa0(a1);
+    ((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c79fa0(a1);
 
     void* e = ((V38b*)((V50*)FUN_0067dd10())->GetModeManager())->Get38();
     if (e != 0) {
@@ -935,7 +935,7 @@ void cAppModeSpace::TransitionFromPlanetToSolar(void* a1, int a2)
 void cAppModeSpace::TransitionThroughWormhole()
 {
     void* g = FUN_01021240();
-    void* v = ((cSelf*)FUN_00b3d2a0(g))->FUN_00ba6f20();
+    void* v = ((cSelf*)FUN_00b3d2a0())->FUN_00ba6f20(g);
     if (v == 0)
         return;
 
@@ -970,7 +970,7 @@ void cAppModeSpace::TransitionFromGalaxyToSolar()
 
     ((cSPSpaceGameState*)mpSpaceState)->mFlags |= 8u;
 
-    ((cSelf*)((cSelf*)FUN_00b3d300(0x574ac69))->FUN_00f67d90())->FUN_00c77bf0();
+    ((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c77bf0(0x574ac69);
 
     ((V50x*)FUN_0067dd50())->X50(0x17);
 
@@ -980,7 +980,7 @@ void cAppModeSpace::TransitionFromGalaxyToSolar()
     ((cSelf*)mpSpaceState)->FUN_010077e0();
 
     if (((cSelf*)anm)->FUN_00bb9ae0() == 5) {
-        void* ship = ((cSelf*)FUN_00b3d2a0(anm))->FUN_00bb1340();
+        void* ship = ((cSelf*)FUN_00b3d2a0())->FUN_00bb1340(anm);
         if (ship != 0) {
             ((cSelf*)ship)->FUN_00c31c30(1);
             ((cSelf*)DAT_016dc798)->FUN_01014a80i((int)(intptr_t)((c28*)ship)->p84, 3);
@@ -1000,7 +1000,7 @@ void cAppModeSpace::TransitionFromGalaxyToSolar()
 
     Vector3 v0;
     v0.x = 0.0f; v0.y = 0.0f; v0.z = 0.0f;
-    ((cSelf*)FUN_00b3d2a0(anm))->FUN_00bb5b70(&v0);
+    ((cSelf*)FUN_00b3d2a0())->FUN_00bb5b70(anm, &v0);
 
     void* planet = FUN_01021260();
     if (planet == 0) {
@@ -1062,12 +1062,12 @@ void cAppModeSpace::TransitionFromGalaxyToSolar()
         if (((cSelf*)reg)->FUN_0103ac40(&key) != 1) {
             IdKey key2 = key;
             ((cSelf*)reg)->FUN_0103fba0(&key2, (void*)(intptr_t)1);
-            void* g = FUN_00b3d3e0(0x8ab22514, 0x131a9f54, 0, 0, 1, 0);
-            ((cSelf*)g)->FUN_00dd8640i();
+            void* g = FUN_00b3d3e0();
+            ((cSelf*)g)->FUN_00dd8640i(0x8ab22514, 0x131a9f54, 0, 0, 1, 0);
         }
     }
 
-    ((cSelf*)((cSelf*)FUN_00b3d300((int)(intptr_t)anm))->FUN_00f67d90())->FUN_00c79fa0(anm);
+    ((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c79fa0(anm);
 
     if (((cSelf*)anm)->FUN_00801920() == 1) {
         void* g = FUN_00675250(0xf88c1342, 1);
@@ -1100,8 +1100,8 @@ void FUN_00fdda10(cVector* list, int id1, int id2, void* arg4, void* arg5)
     if (mode == 1 || mode == 2)
         return;
 
-    void* nm = ((cSelf*)FUN_00b3d300((int)(intptr_t)arg5))->FUN_00f67d90();
-    if (((cSelf*)nm)->FUN_00c772c0())
+    void* nm = ((cSelf*)FUN_00b3d300())->FUN_00f67d90();
+    if (((cSelf*)nm)->FUN_00c772c0(arg5))
         return;
 
     uint32_t* it = (uint32_t*)list->begin;
@@ -1111,10 +1111,10 @@ void FUN_00fdda10(cVector* list, int id1, int id2, void* arg4, void* arg5)
         if (((cSelf*)e)->FUN_01030e10() == id1 &&
             ((cSelf*)e)->FUN_00970b30i() == id2 &&
             ((cSelf*)e)->FUN_00c44c80()) {
-            Vec3Pad v;
-            v.tag = 0; v.x = 0.0f; v.y = 0.0f; v.z = 0.0f;
-            FUN_0057cc10(&v, arg4, (void*)0, arg5);
-            if (((cSelf*)FUN_01002bd0())->FUN_0100a7c0m()) {
+            Str16 name;
+            name.a = 0; name.b = 0; name.c = 0;
+            name.RangeInitialize((const char*)arg4);
+            if (((cSelf*)FUN_01002bd0())->FUN_0100a7c0m(name, (int)(intptr_t)arg5, 0)) {
                 bool keep = false;
                 if (e != 0 && ((V0c*)e)->Query(0x2f9998c) != 0)
                     keep = true;
@@ -1127,7 +1127,7 @@ void FUN_00fdda10(cVector* list, int id1, int id2, void* arg4, void* arg5)
                     ((cSelf*)&pc)->FUN_00ad79d0(&pa, &pb);
                     uint32_t buf[4];
                     buf[0] = 0; buf[1] = 0;
-                    ((cSelf*)FUN_00b3d4d0(0x9eb74bbc, &buf[0], 0))->FUN_00ae09b0();
+                    ((cSelf*)FUN_00b3d4d0())->FUN_00ae09b0(0x9eb74bbc, &buf[0], 0);
                     ((cSelf*)&buf[0])->FUN_00ad7ad0();
                 }
             }
