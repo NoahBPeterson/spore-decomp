@@ -20,7 +20,7 @@ extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs); 
 extern "C" int   __cdecl FUN_008d11f0(char* name);                              // 0x008d11f0
 extern "C" void* __cdecl FUN_008cc4b0(int res, void* obj, int cb, void* a, void* b); // 0x008cc4b0
 extern "C" int   __cdecl FUN_00891b10(void* self, int mode);                    // 0x00891b10
-extern "C" void  __cdecl FUN_008a1600(void* view, void* doc);                   // 0x008a1600
+extern "C" void __fastcall FUN_008a1600(void* view, int, void* doc);                   // 0x008a1600
 
 struct Doc {
     virtual void* f0();       // +0x00
@@ -65,7 +65,7 @@ bool Panel::Attach(Doc* src, int mode)
                 src->f4();
                 ok = true;
                 if (mFlag164 != 0) {
-                    FUN_008a1600(mView168, mDoc);
+                    FUN_008a1600(mView168, 0, mDoc);
                     LeaveCriticalSection(mCs);
                     return ok;
                 }

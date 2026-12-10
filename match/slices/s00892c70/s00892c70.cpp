@@ -39,7 +39,7 @@ struct FindResult {
     MapEntry** mpSlot;
 };
 
-FindResult FindEntry(MapLookup* map, const uint16_t* key); // 0x00892970
+FindResult* __fastcall FindEntry(MapLookup* map, int, FindResult* out, const uint16_t* key); // 0x00892970 (hashtable::find; the result goes through a hidden pointer)
 
 // A flat three-dword sequence (begin, used count, data) at +0x12c.
 struct FlatSection {
@@ -97,7 +97,8 @@ bool LookupOwner::Add(LookupItem* item)
 {
     EnterCriticalSection(&mSection);
 
-    FindResult found = FindEntry(&mMap, (const uint16_t*)item);
+    FindResult found;
+    FindEntry(&mMap, 0, &found, (const uint16_t*)&item);
     if (found.mpEntry == mMap.mpBuckets[mMap.mnBuckets]) {
         LeaveCriticalSection(&mSection);
         return false;

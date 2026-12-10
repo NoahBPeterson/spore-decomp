@@ -341,8 +341,8 @@ public:
 };
 
 extern "C" {
-bool IsSameFamilyName(const Char* pFamilyName1, const Char* pFamilyName2);  // 0x0088b500
-FaceSource* CreateFaceSource(const FontDescription* pFontDescription);      // 0x0088e5a0
+bool __fastcall IsSameFamilyName(const FontDescription* self, int, const FontDescription* pOther);  // 0x0088b500 FontDescription::operator==
+FaceSource* __fastcall CreateFaceSource(void* pSourceList, int, const FontDescription* pFontDescription);      // 0x0088e5a0 FaceSourceList::DoCreateNode
 void* EA_Text_GetFontServer(int bSomething);                                // 0x00885a60
 }
 
@@ -437,13 +437,13 @@ bool EA::Text::FontServer::AddFaceSource(const FontDescription* pFontDescription
             for (FaceSource* pSource = pFace->mSourceListHead.mpNext;
                  pSource != &pFace->mSourceListHead; pSource = pSource->mpNext)
             {
-                if (IsSameFamilyName(pFamilyName, pSource->mFontDescription.mpFamilyName))
+                if (IsSameFamilyName(pFontDescription, 0, &pSource->mFontDescription))
                     bFound = true;
             }
 
             if (!bFound)
             {
-                FaceSource* const pNewSource = CreateFaceSource(pFontDescription);
+                FaceSource* const pNewSource = CreateFaceSource(&pFace->mSourceListHead, 0, pFontDescription);
                 pNewSource->mpNext = &pFace->mSourceListHead;
                 pNewSource->mpPrev = pFace->mSourceListHead.mpPrev;
                 pFace->mSourceListHead.mpPrev->mpNext = pNewSource;
