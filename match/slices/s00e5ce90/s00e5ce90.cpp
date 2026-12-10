@@ -26,10 +26,10 @@ extern "C" {
   int       __cdecl FUN_00e87260(int id, void* a, int b, void* out, int n, int f);
   void      __cdecl FUN_00e53660(int a, int b);
   void      __cdecl FUN_00e539c0();
-  void      __cdecl FUN_00e50450(int key);
+  void      __cdecl FUN_00e50450(int key, void* value = 0);   // 0x00e50450 (the cell-mate callout passes g_15a8434)
   unsigned  __cdecl FNV1_String8(const char* s, unsigned basis, int len);
   int       __cdecl SPIDFromName(const char* s);
-  void      __cdecl FUN_00e4fac0(char* state);
+  void      __cdecl FUN_00e4fac0(char* items, int* table);   // 0x00e4fac0 (retail takes items in edi)
   void      __cdecl FUN_00e83430(int id);
   void      __cdecl FUN_00e82d10(int id);
   void      __cdecl FUN_00e82690(int id, float v);
@@ -41,8 +41,8 @@ extern "C" {
   void      __cdecl FUN_00e50020(float* a, float* b);
   float     __cdecl FUN_00e4ffe0();
   bool      __cdecl FUN_00e53280();
-  void*     __cdecl FUN_00b3d400(int a);
-  void*     __cdecl FUN_00b3d3f0(int a);
+  void*     __cdecl FUN_00b3d400();
+  void*     __cdecl FUN_00b3d3f0();
   void      __cdecl FUN_00e14d00(int a, int b, int c);
   void      __cdecl FUN_00e51580();
   void      __cdecl FUN_00e19350(int a, int b);
@@ -61,7 +61,7 @@ extern "C" {
   void      __cdecl FUN_00e84e40(char* msg);                     // 0x00e84e40 warning reporter
   void      __cdecl FUN_00e83430(int a);                         // 0x00e83430
   void      __cdecl FUN_00e82690(int a, float b);                // 0x00e82690
-  int       __cdecl FUN_00e82620(int a, void* b);                // 0x00e82620 SP::PatchSoundStart?
+  int       __cdecl FUN_00e82620(const char* name, void* b);     // 0x00e82620 SP::PatchSoundStart?
   double    __cdecl FUN_01041cd0(int a, int b, int c);           // 0x01041cd0 x87 float helper (st0 result)
   float     __cdecl FUN_00e4ffe0();
   int       __cdecl FUN_009360d0();                              // 0x009360d0 RandomDouble
@@ -79,6 +79,17 @@ extern "C" float g_16b3c9c;    // 0x016b3c9c
 extern "C" int   g_15a83a4;    // 0x015a83a4
 extern "C" int   g_15a83a8;    // 0x015a83a8
 extern "C" int   g_15a83ac;    // 0x015a83ac
+extern "C" char  g_15a8434[];  // 0x015a8434
+extern "C" float g_14763b0;    // 0x014763b0
+extern "C" float g_1483f64;    // 0x01483f64
+extern "C" float g_1486110;    // 0x01486110
+extern "C" int   g_150d6d8;    // 0x0150d6d8
+// 0x01483e98: twelve (slot, key) pairs
+struct sSlotKey { int mSlot; int mKey; };
+struct sKey3 { int mId; int mGroup; int mInstance; };
+struct cMissionCardPanel19 { void SetPanelArea(sKey3 k); void Refresh(); };   // 0x00e14d00 / 0x00e17df0
+struct cPanel19 { void FUN_00e19350(int a, int b); };                         // 0x00e19350
+extern "C" sSlotKey g_1483e98[12];
 
 static inline void** Vt(void* p) { return *(void***)p; }
 
@@ -372,15 +383,15 @@ static void ReleaseSmart(PickupCtx* self) {
 }
 
 // @ 0x00e5d7b0  mission slot tick
+static inline int* MissionState() { return *(int**)(g_16b3c04 + 0x5190); }   // per-slot state block
 void FUN_00e5d7b0(int slot, int arg4) {
   (void)arg4;
-  char* game = g_16b3c04;
-  int*  st   = *(int**)(game + 0x5190);       // per-slot state block
+  int* st = MissionState();
 
   if (*(char*)((char*)st + 0x69) == 0) {
-    *(float*)(game + 0x51d0) = *(float*)0x014763b0;
-    *(float*)(game + 0x51cc) = *(float*)0x01483f64;
-    void* h = 0;                              // intrusive handle local (arg slot reuse)
+    *(float*)(g_16b3c04 + 0x51d0) = g_14763b0;
+    *(float*)(g_16b3c04 + 0x51cc) = g_1483f64;
+    void* h;                                  // intrusive handle local
     FUN_00743b50(&h);
     char* res = (char*)FUN_00e4ce40(&h);
     int   v   = *(int*)(res + 0xdc);
@@ -388,65 +399,61 @@ void FUN_00e5d7b0(int slot, int arg4) {
     if (v == 1) {
       FUN_00e53660(2, 1);
       g_16b3c0c[0x938] = 1;
-      FUN_00e50450((int)FNV1_String8("Callout_CLG_Mate", 0x811c9dc5, 1));
+      FUN_00e50450((int)FNV1_String8("Callout_CLG_Mate", 0x811c9dc5, 1), g_15a8434);
     }
   }
 
-  st = *(int**)(game + 0x5190);
+  st = MissionState();
   if (*(int*)((char*)st + 0x90) != 1) {
     *(int*)((char*)st + 0x90) = 1;
     *(int*)((char*)st + 0x94) = 0;
     *(int*)((char*)st + 0x98) = 0;
-    *(int*)((char*)st + 0x9c) = 0;
+    *(float*)((char*)st + 0x9c) = 0.0f;
   }
 
-  st = *(int**)(game + 0x5190);
+  st = MissionState();
   if (*(int*)((char*)st + 0x90) == 1) {
     int* counter = (int*)((char*)st + 0x94);
     if (*counter != 6) {
       int n = *counter + 1;
       *counter = n;
-      int clamped = (n > 6) ? 6 : *counter;
-      *counter = clamped;
-      if (clamped == 6) {
+      const int six = 6;
+      const int* clamped = (n > 6) ? &six : counter;
+      *counter = *clamped;
+      if (*counter == 6) {
         FUN_00e82690(0xc1fa4704, 1.0f);
-        FUN_00e82620((int)0x014853c0, 0);      // "ui_mission_complete"
-        *(int*)((char*)st + 0x90) = 3;
-        *(float*)((char*)st + 0x9c) = *(float*)0x01486110;
+        FUN_00e82620("ui_mission_complete", 0);
+        *(int*)((char*)MissionState() + 0x90) = 3;
+        *(float*)((char*)MissionState() + 0x9c) = g_1486110;
       }
     }
   }
 
-  st = *(int**)(game + 0x5190);
-  *(char*)((char*)st + 0x69) = 1;
-  st = *(int**)(game + 0x5190);
-  *(char*)((char*)st + 0x68) = 1;
-  st = *(int**)(game + 0x5190);
-  *(int*)((char*)st + 0x34 + slot * 4) = 2;
+  *(char*)((char*)MissionState() + 0x69) = 1;
+  *(char*)((char*)MissionState() + 0x68) = 1;
+  *(int*)((char*)MissionState() + 0x34 + slot * 4) = 2;
 
   int key = 0;
   for (int i = 0; i < 0xc; ++i) {
-    if (*(int*)(0x01483e98 + i * 8) == slot) {
-      key = *(int*)(0x01483e9c + i * 8);
+    if (g_1483e98[i].mSlot == slot) {
+      key = g_1483e98[i].mKey;
       break;
     }
   }
 
   FUN_00e83430(key);
-  void* card = ((void* (__cdecl*)())FUN_00b3d400)();
-  ((void (__thiscall*)(void*, int, int, int))FUN_00e14d00)
-      (card, 0, 0x00b1b104, *(int*)0x0150d6d8);
+  sKey3 area = { key, 0x00b1b104, g_150d6d8 };
+  ((cMissionCardPanel19*)FUN_00b3d400())->SetPanelArea(area);
   FUN_00e51580();
   if (FUN_00e530e0() < 1)
     FUN_00e82d10((int)0x83932384);
 
-  FUN_00e4fac0((char*)(*(int*)(game + 0x5190) + 0x34));
-  void* panel = ((void* (__cdecl*)())FUN_00b3d3f0)();
-  ((void (__thiscall*)(void*, int, int))FUN_00e19350)(panel, -0xf, key);
+  FUN_00e4fac0(*(char**)(g_16b3c04 + 0x5164), (int*)((char*)MissionState() + 0x34));
+  ((cPanel19*)FUN_00b3d3f0())->FUN_00e19350(-0xf, key);
 
-  void* refresh = ((void* (__cdecl*)())FUN_00b3d400)();
+  void* refresh = FUN_00b3d400();
   if (refresh != 0)
-    ((void (__thiscall*)(void*))FUN_00e17df0)(refresh);
+    ((cMissionCardPanel19*)refresh)->Refresh();
 }
 
 // @ 0x00e5ce90  creature/box pickup builder
