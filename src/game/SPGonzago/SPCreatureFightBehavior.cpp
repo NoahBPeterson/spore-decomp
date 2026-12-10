@@ -52,13 +52,18 @@ typedef int (__thiscall* FnI)(void*);
 typedef int (__thiscall* FnIi)(void*, int);
 void   FUN_00d99e20(int a, int b);                     // 0x00d99e20
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
-void*  FUN_00c13c60(int a, int b, int c);              // 0x00c13c60
-int    FUN_00c0f8f0(int x);                            // 0x00c0f8f0
-int    FUN_00bc97f0(int a, int b, int c, void* d);     // 0x00bc97f0
-char   FUN_00c0c0e0();                                 // 0x00c0c0e0
+char   __fastcall FUN_00c13c60(void* pCreature, int nEdx, int a, int b, int c);   // 0x00c13c60
+int    __fastcall FUN_00c0f8f0(void* pCreature, int nEdx, int nCombatant);          // 0x00c0f8f0
+struct OrderQueueEx {
+  uint32_t mPad00[3];
+  int      mFieldC;                                                                    // +0x0c
+  void* PlayEx(uint32_t lo, uint32_t hi, float f, void* pTarget);                   // 0x00bc97f0
+};
+extern "C" const float g_1486110;                                                    // 0x01486110
+char   __fastcall FUN_00c0c0e0(void* pCreature);       // 0x00c0c0e0
 void*  SP_NounManager();                               // SP::NounManager
 void*  SP_PlanetModel();                               // 0xb3d350
-int    FUN_00c30c60(void* x);                          // 0x00c30c60
+int    __fastcall FUN_00c30c60(void* x);               // 0x00c30c60
 CreatureStrategy* __stdcall CreatureStrategy_Instance(uint32_t id, StrategyCtx* ctx); // 0xd38840
 // ---- items of slice s00d65250 end
 
@@ -449,10 +454,13 @@ extern "C" void* FUN_00d661a0(void* first, void* last, void* dest);
 extern "C" void* FUN_00d66210(void* first, void* last, void* destEnd);
 extern "C" void  FUN_00d66250(void* out, void* obj, float value);
 extern "C" void* FUN_00bc9b00();
-extern "C" void* FUN_00bca620(void* self, int key, void* fn, void* pair);
+struct cOrderMgr_s00d6_7700 {
+    void* FindNode(int key, void* fn, void* pair);                // 0x00bca620
+    void* Insert(int key, uint32_t a, uint32_t b, const char* name);   // 0x00bcb0b0
+};
 extern "C" int   FUN_00d99470(void* p);
 extern "C" void* FUN_00d99a10(void* p);
-extern "C" int   FUN_008e7f80(void* self);
+extern "C" int __fastcall FUN_008e7f80(void* self);
 extern "C" void* SP_GetAnimalFromStimulus(void* s);
 extern "C" void* SP_GetCreatureFromStimulus(void* s);
 extern "C" void* SP_GetSpeciesProfile(void* creature);
@@ -672,7 +680,6 @@ struct FieldHolder {        // object owning a dword at +0x3f8
 void* operator_new(U32 size, const char* category, int a, int b, const char* file, int line);
 void  operator_delete_array(void* p);
 void* __cdecl memcpy(void* dst, const void* src, U32 n);
-extern "C" void* FUN_00bcb0b0(void* self, int key, U32 b, U32 c, const char* name);
 extern "C" U32   FUN_00b5b800();
 struct FnNukeTree { void __thiscall f(void* node); };
 struct FnClearSlot { void __thiscall f(const void* src); };
@@ -701,7 +708,7 @@ struct FnPlay2      { void* __thiscall f(int a, int b); };
 struct FnSetStealth2{ void __thiscall f(int a, int b); };
 SlotPayload* FUN_00d66320(U32 slot);
 SlotPayload* FUN_00d67660();
-int FUN_00d678d0(FightAction* self, U8 param);
+int __fastcall FUN_00d678d0(FightAction* self, int nEdx, U8 param);
 void __cdecl FUN_00d67300(Creature* c, int a2, int a3, int a4, int a5, FightAction* fa);
 void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightAction* fa);
 struct FindKey {
@@ -933,7 +940,7 @@ namespace SP {
 struct KeyPair { int a, b; };
 }
 namespace SP {
-struct HandleSet { KeyPair insert(const int& key); }; // 0xa18440
+struct HandleSet { KeyPair* insert(KeyPair* pOut, const int& key); }; // 0xa18440
 }
 namespace SP {
 struct Tuning { char pad[0x58c]; float m58c; };
@@ -1316,8 +1323,8 @@ virtual void s27();
     int      m130;
     bool  FUN_00c0b000();
     float GetBound(int);                               // TuningObj::GetBound
-    void  FUN_00aca360();
-    void  FUN_00acd2d0();
+    void  FUN_00aca360(int handle);                    // 0x00aca360
+    void  FUN_00acd2d0(int handle);                    // 0x00acd2d0
 };
 }
 namespace SP {
@@ -1468,7 +1475,7 @@ namespace SP {
 Obj*     CheckForNewTarget(cSPCreatureBase_s00d6_97a0* c, Obj* o, int hint);
 }
 namespace SP {
-Obj*     FUN_00b3d480(int handle);
+Obj*     FUN_00b3d480();                                   // 0x00b3d480
 }
 namespace SP {
 void     FUN_00d66e10(cSPCreatureBase_s00d6_97a0* c, int slot);
@@ -1647,7 +1654,7 @@ uint32_t FIGHT_Tick(int self, void* creature, int* param3)
   }
 
   if (*(int*)(self + 0x3c) == 0) {
-    char can = FUN_00c0c0e0();
+    char can = FUN_00c0c0e0(creature);
     if (can != 0) {
       (void)param3;
       *(int*)(self + 0x40) = 0;
@@ -1664,7 +1671,7 @@ uint32_t FIGHT_Tick(int self, void* creature, int* param3)
     (void)param3;
   }
 
-  if (*(char*)(self + 0x44) != 0 && FUN_00c0c0e0() == 0 &&
+  if (*(char*)(self + 0x44) != 0 && FUN_00c0c0e0(creature) == 0 &&
       *(int*)(self + 0x18) != 0) {
     return 0;
   }
@@ -1675,24 +1682,24 @@ uint32_t FIGHT_Tick(int self, void* creature, int* param3)
 uint32_t FUN_00d65fe0(int self, uint32_t arg2, int* actor, float lo, float hi)
 {
   int data = ((FnI)(*(void***)actor)[8 / 4])(actor);
-  char ok = FUN_00c0c0e0();
+  void* creature = (void*)arg2;
+  char ok = FUN_00c0c0e0(creature);
   if (ok != 0 && data != 0) {
-    void* obj = (void*)FUN_00c13c60(data, 0, 1);
-    if (obj != 0) {
-      int picked = FUN_00c0f8f0((int)obj);
+    if (FUN_00c13c60(creature, 0, data, 0, 1) != 0) {
+      int picked = FUN_00c0f8f0(creature, 0, data);
       if (picked < 0) {
         float mid = *(float*)(self + 0x1c);
         if (mid <= hi && lo <= mid) {
           void* v = (void*)((FnI)(*(void***)actor)[0xc / 4])(actor);
-          int created = FUN_00bc97f0(0, 0x40000, 0x40a00000, v);
+          OrderQueueEx* queue = (OrderQueueEx*)(*(uint8_t**)((uint8_t*)creature + 0xb4c) + 8);
+          OrderQueueEx* created = (OrderQueueEx*)queue->PlayEx(0, 0x40000, g_1486110, v);
           if (created != 0) {
-            *(int*)(created + 0xc) = 4;
+            created->mFieldC = 4;
             return 1;
           }
         }
       }
     }
-    (void)arg2;
   }
   return 0;
 }
@@ -2283,7 +2290,7 @@ void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightActi
         void* o = ((FnC0EE60*)c)->f();
         if (o != 0) {
             void* r = ((VT*)o)->q03(0);
-            SP::FUN_00b3d480((int)r);
+            SP::FUN_00b3d480();
             ((FnACA360*)r)->f();
         }
     }
@@ -2393,14 +2400,14 @@ void FindGroup(Creature* creature)
     key.mpObject = objA;
     key.mpCreature = creature;
 
-    void* group = FUN_00bca620(manager, 0x60995fc, (void*)&FUN_00d995c0, &key);
+    void* group = ((cOrderMgr_s00d6_7700*)manager)->FindNode(0x60995fc, (void*)&FUN_00d995c0, &key);
     if (group != 0) {
         if (((FnBC9B50*)group)->f() == 0) {
             return;
         }
     }
 
-    group = FUN_00bcb0b0(manager, 0x60995fc, 0x20, 0xce9f6639, "Fight");
+    group = ((cOrderMgr_s00d6_7700*)manager)->Insert(0x60995fc, 0x20, 0xce9f6639, "Fight");
 
     SlotPayload* slot = FUN_00d67660();
     ((FightGroup_s00d6_7140*)group)->mSlot1A4 = slot->mToken;
@@ -2420,7 +2427,7 @@ void FindGroup(Creature* creature)
 }
 
 // @ 0x00d678d0
-int FUN_00d678d0(FightAction* self, U8 param)
+int __fastcall FUN_00d678d0(FightAction* self, int nEdx, U8 param)
 {
     Creature* creature = (Creature*)self->mpCreature;
     ((FnD670E0*)self)->f();
@@ -2599,7 +2606,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
     fa->mF58 = 0.0f;
 
     U8 arg = (flag != 0 || ((c->mFlagsB58 >> 8) & 1) != 0) ? 1 : 0;
-    FUN_00d678d0(fa, arg);
+    FUN_00d678d0(fa, 0, arg);
 
     fa->mByte44 = 1;
     c->mSubSys.q59();
@@ -2732,7 +2739,8 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                 if (((self->mStateFlags >> 9) & 1) || ((self->mStateFlags >> 8) & 1) || !(self->mFlags330 & 0x21))
                     break;
                 int h = target->GetHandle()->m24;
-                self->mSeenHandles.insert(h);
+                KeyPair inserted;
+                self->mSeenHandles.insert(&inserted, h);
                 if (self->FUN_00c04750()->mUseOtherTargeting)
                     newTarget = FUN_00ae6740(self->mTargetSrc.FUN_00c7d930());
                 else
@@ -3146,8 +3154,8 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 Obj* newT = CheckForNewTarget(self, targetObj, st->mHintArg);
                 if (newT) {
                     if (self->mLoco.IsMovingFast()) {
-                        FUN_00b3d480(targetObj->GetHandle())->FUN_00aca360();
-                        FUN_00b3d480(newT->GetHandle())->FUN_00acd2d0();
+                        FUN_00b3d480()->FUN_00aca360(targetObj->GetHandle());
+                        FUN_00b3d480()->FUN_00acd2d0(newT->GetHandle());
                     }
                     self->SetTarget(newT, 1, 1);
                     st->mB24 = false;
