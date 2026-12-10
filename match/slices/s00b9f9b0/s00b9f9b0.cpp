@@ -503,7 +503,8 @@ struct iRefCounted
 void __cdecl FUN_00829110(StarList* out, StarRec** begin, StarRec** end,
                           StarRec** all, int numCities);       // 0x00829110
 void __cdecl FUN_00b96130(StarRec** a, StarRec** b, void* pos); // 0x00b96130
-char __cdecl FUN_00b907a0(int region, int i, int j);            // 0x00b907a0
+struct CubeGridOps { char FUN_00b907a0(int region, int i, int j); };   // 0x00b907a0 (this = the planet cube grid)
+extern CubeGridOps g_156c060;                                   // 0x0156c060
 void __cdecl FUN_00b94090(float* pos, unsigned shape, unsigned a, unsigned b,
                           int c, float* dist, int flag);        // 0x00b94090
 bool __cdecl FUN_00b9d640(int* slot, unsigned* tag, int* counter, int flag); // 0x00b9d640
@@ -606,7 +607,7 @@ void FUN_00b9fa40()
         if (j == g_numTiles)
             j--;
 
-        if ((FUN_00b907a0(region, i, j) & 0x77) != 0)
+        if ((g_156c060.FUN_00b907a0(region, i, j) & 0x77) != 0)
             continue;
 
         float dist = 0.0f;
