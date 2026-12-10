@@ -651,13 +651,14 @@ void Vec8b::resize(uint n) {
 }
 
 // ===========================================================================
-// @ 0x009a17d0  slot copy-construct
+// slot copy-construct (0x009a17d0, below)
 // ===========================================================================
 static inline int* CopyInts_009a17d0(const int* first, const int* last, int* result) {
   int bytes = (int)((const char*)last - (const char*)first);
   return (int*)memcpy(result, first, (uint)bytes) + (last - first);
 }
 
+// @ 0x009a17d0
 SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
   mState = o->mState;
   mBlock = o->mBlock;
