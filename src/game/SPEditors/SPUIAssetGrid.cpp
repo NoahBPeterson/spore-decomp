@@ -1480,6 +1480,21 @@ struct EntryVec {
     void  InsertAt(void* pos, void* value, void* out);   // 0x00653de0 (thiscall)
     void* Erase(void* it);                                // 0x006534c0 (thiscall)
 };
+struct GridLocalEntry {          // the stack copy retail builds before inserting an entry (0x20 bytes)
+    float    x, y, z;
+    void*    pSub;           // +0x0c  object whose +0x10 interface is reference counted
+    void*    pView;          // +0x10  reference counted
+    uint32_t pad14[2];
+    uint8_t  mFlag1c;        // +0x1c
+    uint8_t  mFlag1d;        // +0x1d
+    uint8_t  pad1e[2];
+    void Release()
+    {
+        if (pView) (*(void(__thiscall**)(void*))((char*)*(void**)pView + 4))(pView);
+        if (pSub) (*(void(__thiscall**)(void*))((char*)*(void**)((char*)pSub + 0x10) + 4))((char*)pSub + 0x10);
+    }
+};
+extern "C" wchar_t g_1667bac[];   // eastl empty string storage (begin, end; capacity is one past)
 struct GridEntries {
     void* mpBegin;                   // +0
     void* mpEnd;                     // +4
@@ -2322,7 +2337,7 @@ void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, 
 // ---- items of slice s0064fa20 (scrolling, pending card, message handling) begin
 struct PropertyHolder;
 float GetPropertyFloat(PropertyHolder* props, int key, float def);       // 0x004e1c70 SP::GetPropertyT<float>
-int   GetGlobal_15f9f40();                                              // 0x006573e0
+extern "C" int FUN_006573e0();                                            // 0x006573e0
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);                 // 0x00435ed0
 void  SporepediaVecSetSize(int n);                                       // 0x0065aed0
 extern "C" char g_13ff800[];   // 0x013ff800
@@ -2452,14 +2467,18 @@ void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition
     first[position] = value;
 }
 
+extern "C" const float g_147b9f0;   // default scroll speed (6.0f)
+extern "C" const float g_13f9428;   // milliseconds to seconds (0.001f)
+extern "C" const float g_1485720;   // 1.0f
+
 // @ 0x0064fa20
 void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
 {
-    float step = 6.0f;
+    float step = g_147b9f0;
     int minArg = 0x96;
     int maxArg = 8;
     if (GetAssetBrowser() && GetAssetBrowser()->mpTool) {
-        step = GetPropertyFloat((PropertyHolder*)GetAssetBrowser()->mpTool, 0xac40f7e5, 6.0f);
+        step = GetPropertyFloat((PropertyHolder*)GetAssetBrowser()->mpTool, 0xac40f7e5, g_147b9f0);
         minArg = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xdfcb730e, 0x96);
         maxArg = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xdf8c884d, 8);
     }
@@ -2467,7 +2486,7 @@ void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
     mfScrollTarget = SseClamp(mfScrollTarget, 0.0f, mfScrollMax);
 
     if (mpWinFeedHeader && mpGridBegin != mpGridEnd && mfScrollTarget != mfScrollActual) {
-        float c = SseClamp((float)delta * step * 0.001f, 0.0f, 1.0f);
+        float c = SseClamp((float)delta * step * g_13f9428, 0.0f, g_1485720);
         mnScrollDir = (mfScrollTarget > mfScrollActual) ? 1 : 0;
         ScrollFrame_fa20* sf = mpScrollFrame;
         float na = (mfScrollTarget - mfScrollActual) * c + mfScrollActual;
@@ -2534,7 +2553,7 @@ bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
                 float d = mfScrollActual - mfCellSpacingY;
                 view->SetPos(0.0f, d > 0.0f ? d : 0.0f, false);
             }
-            if (GetGlobal_15f9f40() > total)
+            if (FUN_006573e0() > total)
                 FUN_64fc40();
         }
     }
@@ -3766,7 +3785,6 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
     }
     s[0x100] = 0;
 
-    char placeholder[0x20] = {};   // stand-in for retail's local cSPAssetGridEntry
     // --- if the header widget (+0x2c) and feedItem are both live, rebuild the entry vector ---
     if (*(void**)(s + 0x2c) != 0 && feedItem != 0) {
         ((GridHelper*)self)->Clear();
@@ -3775,24 +3793,32 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
                               : (s[0x1b8] != 0 && *((char*)f2 + 0x16) != 0);
         if (want) {
             GridEntries* vec = (GridEntries*)(s + 0xe8);
+            GridLocalEntry le;
+            le.x = 0; le.y = 0; le.z = 0; le.pSub = 0; le.pView = 0;
+            le.mFlag1c = 1; le.mFlag1d = 0;
             if (vec->mpEnd < vec->mpCapacity) {
                 void* slot = vec->mpEnd;
                 vec->mpEnd = (char*)slot + 0x20;
-                vec->ConstructInto(slot, &placeholder);
+                vec->ConstructInto(slot, &le);
             } else {
-                vec->DoInsertValue(vec->mpEnd, &placeholder);
+                vec->DoInsertValue(vec->mpEnd, &le);
             }
+            le.Release();
         }
         // second (empty) placeholder entry
         {
             GridEntries* vec = (GridEntries*)(s + 0xe8);
+            GridLocalEntry le;
+            le.x = 0; le.y = 0; le.z = 0; le.pSub = 0; le.pView = 0;
+            le.mFlag1c = 0; le.mFlag1d = 1;
             if (vec->mpEnd < vec->mpCapacity) {
                 void* slot = vec->mpEnd;
                 vec->mpEnd = (char*)slot + 0x20;
-                vec->ConstructInto(slot, &placeholder);
+                vec->ConstructInto(slot, &le);
             } else {
-                vec->DoInsertValue(vec->mpEnd, &placeholder);
+                vec->DoInsertValue(vec->mpEnd, &le);
             }
+            le.Release();
         }
         {
             GridEntries* vec = (GridEntries*)(s + 0xe8);
@@ -3811,22 +3837,33 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
                     void* entry = ((AssetBrowser_s0065_53b0*)browser)->GetViewFor((AssetData*)sub);
                     (*(void(__thiscall**)(void*))((char*)*(void**)entry))(entry);   // AddRef
                     {
-                        // build a cSPAssetGridEntry from {sub keys, sub, entry} then insert
+                        // build a grid entry from {node keys, sub, entry}, place the view, then insert
+                        GridLocalEntry le;
+                        le.x = *(float*)(node + 0x10); le.y = *(float*)(node + 0x14); le.z = *(float*)(node + 0x18);
+                        (*(void(__thiscall**)(void*))((char*)*(void**)(sub + 0x10)))(sub + 0x10);   // AddRef
+                        le.pSub = sub;
+                        (*(void(__thiscall**)(void*))((char*)*(void**)entry))(entry);   // AddRef
+                        le.pView = entry;
+                        (*(void(__thiscall**)(void*, void*, char*, int, int))((char*)*(void**)entry + 0x1c))(
+                            entry, *(void**)(s + 0x2c), sub, 0, 1);
+                        le.mFlag1c = 0; le.mFlag1d = 0;
                         GridEntries* vec = (GridEntries*)(s + 0xe8);
                         if (vec->mpEnd < vec->mpCapacity) {
                             void* slot = vec->mpEnd;
                             vec->mpEnd = (char*)slot + 0x20;
-                            vec->ConstructInto(slot, &placeholder);
+                            vec->ConstructInto(slot, &le);
                         } else {
-                            vec->DoInsertValue(vec->mpEnd, &placeholder);
+                            vec->DoInsertValue(vec->mpEnd, &le);
                         }
+                        le.Release();
+                        (*(void(__thiscall**)(void*))((char*)*(void**)entry + 4))(entry);   // drop our reference
                     }
                 } else {
                     *(int*)(s + 0x1b4) += 1;
                 }
                 {
                     char* next = (char*)RBTreeIncrement(node);
-                    char* stop = (char*)feedItem + 0x4c + 0x4c;
+                    char* stop = (char*)feedItem + 0x4c;
                     node = next;
                     if (node == stop) break;
                 }
@@ -3852,7 +3889,7 @@ void AssetGrid::UpdateAssets(void* filter, void* feedItem)
     {
         void* headerWidget = *(void**)(s + 0x50);
         if (headerWidget && *(void**)(s + 0x19c) != 0) {
-            wchar_t* hdrText[3] = { 0, 0, 0 };   // retail: an empty eastl string built here
+            wchar_t* hdrText[3] = { g_1667bac, g_1667bac, g_1667bac + 1 };   // an empty eastl string
             if (((FeedItemHeader*)*(void**)(s + 0x19c))->FUN_00668be0((wchar_t*)hdrText)) {
                 void* w = *(void**)(s + 0x50);
                 (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, 0);
