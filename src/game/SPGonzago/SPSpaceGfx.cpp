@@ -224,8 +224,13 @@ public:
 };
 void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
 void  SetViewAngle(float angle);                       // 0x007c5350  cViewer::SetViewAngle
-void  FUN_007c46f0(void* a, void* b);                  // 0x007c46f0
-int   FUN_00c6ff90(void* p);                           // 0x00c6ff90
+struct cViewerGlobal {
+    void FUN_007c46f0(void* a, void* b);               // 0x007c46f0
+};
+extern cViewerGlobal g_15b7844;                        // 0x015b7844
+struct cStateComponent {
+    int FUN_00c6ff90();                                // 0x00c6ff90
+};
 extern const float kOne;              // 0x01485720  1.0f
 extern const float kColorScale;       // 0x013eecd4  1/255
 extern const Matrix3 kIdentityMatrix;  // 0x016df384
@@ -1256,7 +1261,7 @@ int FUN_01036e20()
 
     uint8_t scratch1[64];
     uint8_t scratch2[32];
-    FUN_007c46f0(scratch2, scratch1);
+    g_15b7844.FUN_007c46f0(scratch2, scratch1);
 
     cSearchSource* pSource2 = (cSearchSource*)GetSpaceGfx2();
     cSearchSource* pInner = pSource2->GetInner();
@@ -1276,7 +1281,7 @@ int FUN_01036e20()
             cFound* pFound = pElem->mp64;
             if (pFound != 0) {
                 void* pObj = pFound->FindName(0x3275872);
-                if (pObj != 0 && FUN_00c6ff90(pObj) == 2) {
+                if (pObj != 0 && ((cStateComponent*)pObj)->FUN_00c6ff90() == 2) {
                     if (pBegin != 0 && pBegin != pCap)
                         operator_delete_array(pBegin);
                     return (int)pObj;
