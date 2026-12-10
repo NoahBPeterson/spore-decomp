@@ -221,7 +221,7 @@ struct KeyVec {
 };
 void  __cdecl CopyOverlap(Key* first, Key* last, Key* dest);   // 0x00b84c80
 void  __cdecl UninitCopyPtr(void** out, void* first, void* last, void* dest, void* extra);  // 0x00512050
-Key*  __cdecl KeyVecAlloc(uint32_t n, Key* first, Key* last);  // 0x006604b0
+Key*  __stdcall KeyVecAlloc(uint32_t n, Key* first, Key* last);  // 0x006604b0
 struct FeedEntry {
     uint32_t m0;             // +0x00
     bool     m4;             // +0x04
@@ -409,19 +409,29 @@ struct TexTable {
 
 // ---- items of slice s00660dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  FUN_00d0c930(void* p);
-extern "C" void  FUN_00646d70(void* first, void* last);
+extern "C" void __stdcall FUN_00646d70(void* first, void* last);   // 0x00646d70
 extern "C" void* SP_PropertyManager(); // 0x0067de30
-extern "C" void  FUN_0066a5e0(void* self, int a, int b);
-extern "C" void* FUN_00660720(void* a, void* b);
+struct FlagKeyStub {
+    void* Set(unsigned char v, int n);   // 0x0066a5e0
+};
+extern "C" void __stdcall FUN_00660720(void* a, void* b);   // 0x00660720
 extern "C" void  EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e);
-extern "C" void  DoCopyKeys(void* first, void* last, void* dest);
+struct Vec12Stub {
+    void* erase(void* first, void* last);   // 0x0050f740
+};
 extern "C" void  Fun0066_0ad0(void* a, void* b, void* c, void* d, void* e);   // 0x00660ad0 (equiv t1)
 extern "C" void* Fun0066_0b30(void* a, void* b, void* c);   // 0x00660b30 (equiv t1)
 extern "C" void  Fun0066_0510(void* a, void* b, void* c);   // 0x00660510 (equiv t1)
 extern "C" void* Fun0066_0d70(void* a, void* b, void* c);   // 0x00660d70 (equiv t1)
-extern "C" void* Fun0066_0fc0(unsigned n, void* a, void* b);
-extern "C" void* FUN_006603d0();   // 0x006603d0  AreaRec::AssignChecked (__thiscall dst,key,src; ret 8)
-extern "C" void  FUN_00660ca0();   // 0x00660ca0  map node insert (__thiscall map,out,node,value,key; ret 0x10)
+extern "C" void* __stdcall Fun0066_0fc0(unsigned n, void* a, void* b);   // 0x00660fc0
+struct AreaRecStub {
+    void* AssignChecked(const void* key, const void* src);   // 0x006603d0
+};
+struct MapNode24;
+struct MapEntry24;
+struct MapInsertStub {
+    void DoInsertValue(void** out, MapNode24* hint, MapEntry24* value, uint32_t key);   // 0x00660ca0
+};
 extern "C" char  FUN_006a12a0(void* obj, int k, void* out);
 struct Blob14 { uint8_t x[0x14];
     void Assign(Blob14* src);        // 0x006609a0
@@ -1514,7 +1524,7 @@ void cSPUIFeedFilter::dtor()
     void* v = *(void**)(p + 0xf4);
     if (v) EASTL_allocator_deallocate(v);
     ((SubD8*)(p + 0xd8))->FUN_0065f9e0();
-    { typedef void* (__thiscall *FVec2)(void*, void*, void*);
+    { typedef void (__thiscall *FVec2)(void*, void*, void*);   // ecx is a scratch register for the stdcall callee
       ((FVec2)&FUN_00660720)(p + 0xb8, *(void**)(p + 0xbc), *(void**)(p + 0xc0)); }
     *(void**)(p + 0xc4) = 0;
     if (*(uint32_t*)(p + 0xc0) > 1) EASTL_allocator_deallocate(*(void**)(p + 0xbc));
@@ -1554,8 +1564,7 @@ void* cSPUIFeedFilter::ctor()
     *(char*)(p + 0x10) = 0;
     *(void**)(p + 0x1c) = 0; *(void**)(p + 0x20) = 0; *(void**)(p + 0x24) = 0;
     *(void**)(p + 0x30) = 0; *(void**)(p + 0x34) = 0; *(void**)(p + 0x38) = 0;
-    { typedef void (__thiscall *FCtor2)(void*, int, int);
-      ((FCtor2)&FUN_0066a5e0)(p + 0x44, 1, *(int*)0x140042c); }
+    ((FlagKeyStub*)(p + 0x44))->Set(1, *(int*)0x140042c);
     *(void**)(p + 0x64) = 0; *(void**)(p + 0x68) = 0; *(void**)(p + 0x6c) = 0;
     *(void**)(p + 0x70) = 0; *(void**)(p + 0x74) = 0; *(void**)(p + 0x78) = 0;
     *(void**)(p + 0x7c) = 0; *(void**)(p + 0x80) = 0; *(void**)(p + 0x84) = 0;
@@ -1583,7 +1592,7 @@ void* cSPUIFeedFilter::ctor()
 // @ 0x00661180
 char FUN_00661180(void* vec, void* key)
 {
-    DoCopyKeys(*(void**)((char*)vec + 0), *(void**)((char*)vec + 4), key);
+    ((Vec12Stub*)vec)->erase(*(void**)((char*)vec + 0), *(void**)((char*)vec + 4));
     void* pm = SP_PropertyManager();
     void* local = 0;
     (*(void(__thiscall*)(void*, int, void**))Vslot(pm, 0x2c))(pm, 0xcc489c6f, &local);
@@ -1612,11 +1621,9 @@ void* MapRoot34::FUN_006612b0(void* key)
     if (found == head || k < found->mKey) {
         MapVal20 src = {};                       // zero-initialised value source
         MapEntry24 tmp;                          // key + value built by AssignChecked
-        typedef void* (__thiscall *FAssign)(void*, const void*, const void*);
-        ((FAssign)&FUN_006603d0)(&tmp, key, &src);
+        ((AreaRecStub*)&tmp)->AssignChecked(key, &src);
         uint32_t masked = (uint32_t)(uintptr_t)key & 0xffffff00u;
-        typedef void (__thiscall *FInsert)(void*, void**, MapNode24*, MapEntry24*, uint32_t);
-        ((FInsert)&FUN_00660ca0)(p, &key, found, &tmp, masked);
+        ((MapInsertStub*)p)->DoInsertValue(&key, found, &tmp, masked);
         found = (MapNode24*)key;                 // the insert writes the new node back through arg0
         if (tmp.mVal.mp0) ((FnP)Vslot(tmp.mVal.mp0, 4))(tmp.mVal.mp0);
         if (src.mp0) ((FnP)Vslot(src.mp0, 4))(src.mp0);
