@@ -30,16 +30,7 @@ typedef char  (__thiscall *TCC0)(void*);
 // ---- globals addressed by absolute VA --------------------------------------
 #define DAT_0167e7a4 (*(int**)g_167e7a4)
 #define DAT_0167e898 (*(int**)g_167e898)
-#define F_0167e770   (*(float*)0x0167e770u)
-#define I_0167e76c   (*(int*)0x0167e76cu)
-#define I_0167e768   (*(int*)0x0167e768u)
 #define F_0167e74c   (*(float*)0x0167e74cu)
-#define F_0167e774   (*(float*)0x0167e774u)
-#define F_0167e778   (*(float*)0x0167e778u)
-#define F_0167e77c   (*(float*)0x0167e77cu)
-#define F_0167e7b4   (*(float*)0x0167e7b4u)
-#define F_0167e7b8   (*(float*)0x0167e7b8u)
-#define F_0167e7bc   (*(float*)0x0167e7bcu)
 
 struct Vector3 { float x, y, z; };
 struct Vector4 { float x, y, z, w; };
@@ -59,7 +50,8 @@ struct VarMap {
   void  SetVar(const char* name, float value);   // 0x007f25c0 (ret 8)
   float GetVar(const char* name);                // 0x007f2590 (ret 4)
 };
-#define g_VarMap ((VarMap*)0x0167e7e0u)
+extern "C" VarMap g_167e7e0;   // 0x0167e7e0
+#define g_VarMap (&g_167e7e0)
 
 // ---- free helpers ----------------------------------------------------------
 void* __cdecl FUN_0067ddc0();                    // 0x0067ddc0  ActiveCamera
@@ -78,8 +70,26 @@ char  __cdecl FUN_008d2f30(int*, int*);               // 0x008d2f30 GetCursorPos
 struct Timer {
   unsigned long long GetElapsedTime();             // 0x00bc3190 (ret 0)
 };
-#define TIMER ((Timer*)0x0167e7c0u)
-#define V_0167e774 (*(Vector3*)0x0167e774u)
+extern "C" Timer g_167e7c0;   // 0x0167e7c0
+#define TIMER (&g_167e7c0)
+struct CursorTravel {   // the cursor-travel statistics at 0x0167e768
+  int     mCursorY;     // +0x00 (0x0167e768)
+  int     mCursorX;     // +0x04 (0x0167e76c)
+  float   mTravel;      // +0x08 (0x0167e770)
+  Vector3 mDir;         // +0x0c (0x0167e774)
+};
+extern "C" CursorTravel g_167e768;   // 0x0167e768
+extern "C" Vector3 g_167e7b4;        // 0x0167e7b4  previous cursor position
+#define F_0167e770   (g_167e768.mTravel)
+#define I_0167e76c   (g_167e768.mCursorX)
+#define I_0167e768   (g_167e768.mCursorY)
+#define F_0167e774   (g_167e768.mDir.x)
+#define F_0167e778   (g_167e768.mDir.y)
+#define F_0167e77c   (g_167e768.mDir.z)
+#define F_0167e7b4   (g_167e7b4.x)
+#define F_0167e7b8   (g_167e7b4.y)
+#define F_0167e7bc   (g_167e7b4.z)
+#define V_0167e774   (g_167e768.mDir)
 
 typedef void (__thiscall *TF1)(void*, float);
 typedef void (__thiscall *TFV3)(void*, Vector3*, int, Vector3);
