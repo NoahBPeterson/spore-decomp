@@ -10,3 +10,6 @@ slices/s00a52080/s00a52080.cpp  ?FUN_00a527f0@@YAPAXUt_symbol@@@Z  00a527f0  /O2
 slices/s00a52080/s00a52080.cpp  ?FUN_00a52080@@YAPAXXZ  00a52080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00a52080/s00a52080.cpp  ?FUN_00a52170@@YAPAXXZ  00a52170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00a52080/s00a52080.cpp  ?FUN_00a52230@@YAPAXXZ  00a52230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a522f0@@YAPAXXZ  00a522f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a523b0@@YAPAXXZ  00a523b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s00a52080/s00a52080.cpp  ?FUN_00a52490@@YAPAXXZ  00a52490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
