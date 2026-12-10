@@ -6,6 +6,7 @@
 extern "C" char g_1452970[];
 
 #include "game/types.h"
+#include <intrin.h>
 #include "SP/cIReleaseCallback.h"
 #include "SP/cResourceBase.h"
 #include "EA/ResourceMan/Key.h"
@@ -2251,12 +2252,26 @@ namespace EA {
 struct Stopwatch_s00a3_2f20
 {
     Stopwatch_s00a3_2f20(int units, bool highRes);      // 0x0093a560
-    void Start();                            // inlined in the original
-    uint32_t mnUnits;                        // +0x00
-    uint32_t mnStartLo;                      // +0x04
-    uint32_t mnStartHi;                      // +0x08
-    uint32_t mnTotalLo;                      // +0x0c
-    uint32_t mnTotalHi;                      // +0x10
+    void Start()
+    {
+        unsigned __int64 now;
+        if (mnMode == 1) {
+            now = __rdtsc();
+        } else {
+            __int64 counter;
+            QueryPerformanceCounter(&counter);
+            now = (unsigned __int64)counter;
+        }
+        mnStartLo = (uint32_t)now;
+        mnStartHi = (uint32_t)(now >> 32);
+        mnTotalLo = 0;
+        mnTotalHi = 0;
+    }
+    uint32_t mnStartLo;                      // +0x00
+    uint32_t mnStartHi;                      // +0x04
+    uint32_t mnTotalLo;                      // +0x08
+    uint32_t mnTotalHi;                      // +0x0c
+    uint32_t mnMode;                         // +0x10  1 = time-stamp counter, otherwise QueryPerformanceCounter
 };
 }
 namespace EA {
@@ -2264,7 +2279,13 @@ struct LimitStopwatch_s00a3_2f20 : Stopwatch_s00a3_2f20
 {
     LimitStopwatch_s00a3_2f20(int units, bool highRes); // 0x0093a560
     void SetTimeLimit(uint32_t units, bool b);  // 0x0093a480
-    bool HasTimeLeft();                         // inlined in the original
+    bool HasTimeLeft()
+    {
+        __int64 now;
+        QueryPerformanceCounter(&now);
+        const __int64 end = ((__int64)mnEndHi << 32) | mnEndLo;
+        return end - now >= 0;
+    }
     uint32_t mnEndLo;                        // +0x14
     uint32_t mnEndHi;                        // +0x18
 };
@@ -3402,7 +3423,7 @@ static void* vc_s00a2_5c40(void* obj, int off) {
 // ---- items of slice s00a25c40 end
 
 // ---- items of slice s00a28120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_voiceVT;                                                 // 0x01452bac
+extern char g_voiceVT[];                                                // 0x01452bac
 struct Key4_s00a2_8120 { unsigned a, b, c, d; };
 struct Vec3_s00a2_8120 { float x, y, z; };
 struct SndA {
@@ -3492,7 +3513,7 @@ struct ENode_s00a2_8120 { unsigned pad[3]; void* owner; ENode_s00a2_8120* next; 
 struct KeyNode { unsigned pad[1]; void* value; };
 void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 struct Voice {
-    virtual void AddRef();                                   // slot 0
+    virtual void DestroyV(int flag);                         // slot 0 (deleting destructor)
     virtual void Release2();                                 // slot 1 (+0x4) r=1
 virtual void v02();
 virtual void v03();
@@ -3555,7 +3576,7 @@ virtual void v59();
 virtual void v60();
 virtual void v61();
 virtual void v62();
-    virtual void DestroyV(int flag);                         // (operator delete, +0x8c)
+    virtual void v63();
     int     rc;        // +0x04
     void*   f08;
     void*   f0c;
@@ -4532,7 +4553,7 @@ struct Submix_s00a2_f660 : IMixable, SecondaryBase, RefCountTemplate
 	u32  LoadFromResman(const char* resName, u32 flags, u32 extra);
 	void Tick(u32, u32);
 	u32  SetPerformanceData(int level, const void* a, u32 b);
-	void SetProperty(u32 id, u32 value);
+	void SetProperty(u32 id, float value, u32 unusedArg);   // 0x00a2fe30 (retail's callee pops 3 dwords)
 	u32  ConnectPrimitive(u32 id, IPrimitive* p);
 	void DisconnectPrimitive(u32 id, IPrimitive* p);  // 0x00a301f0 (Submix::DisconnectPrimitive)
 };
@@ -7823,10 +7844,10 @@ bool Sys_s00a2_8120::GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, 
             nv->f0c = (char*)nv + 0x20;
             nv->f08 = (char*)nv + 0x20;
             nv->f18 = (char*)nv + 0x20;
-            nv->f9c = nv->f0c;
+            nv->f10 = (char*)nv + 0x98;
             nv->f98 = 0;
-            nv->f10 = (char*)nv->f98 + 0x78;
-            *(void**)nv = g_voiceVT;            ++nv->rc;
+            nv->f9c = nv->f0c;
+            *(void**)nv = (void*)g_voiceVT;            ++nv->rc;
             v = nv;
         }
         if (!v->Init()) {
@@ -10375,48 +10396,57 @@ u32 Submix_s00a2_f660::SetPerformanceData(int level, const void* a, u32 b)
 }
 
 // @ 0x00a2fe30
-void Submix_s00a2_f660::SetProperty(u32 id, u32 value)
+void Submix_s00a2_f660::SetProperty(u32 id, float value, u32 unusedArg)
 {
-	if ((value & 0x7fffffff) == 0
-			|| (((value - 0x800000) & 0x7f800000) < 0x7f000000)
-			|| (((value & 0x7fffffff) - 1) < 0x7fffff)) {
-		void* const pPrim = (*(void*(__thiscall**)(u32))(*(char**)gEapdDebug + 0xf8))(id);
-		if (pPrim == 0) {
-			mVoiceContainer.SetProperty(id, value);
-			return;
-		}
+	(void)unusedArg;
+	union { float f; u32 u; } v;
+	v.f = value;
+	const u32 magnitude = v.u & 0x7fffffff;
+	if (!(magnitude == 0
+			|| (((v.u - 0x800000) & 0x7f800000) < 0x7f000000)
+			|| ((magnitude - 1) < 0x7fffff)))
+		return;
 
-		IPrimitiveNode* pFound;
-		((void(__thiscall*)(RegTable*, u32*, IPrimitiveNode**))FUN_00645ed0)(&mRegisters, &id, &pFound);
-
-		IPrimitive* pCreated = 0;
-		IPrimitiveNode* const pEnd =
-			*(IPrimitiveNode**)((char*)mRegisters.mpBucketArray + mRegisters.mnBucketCount * 4);
-
-		if (pFound == pEnd) {
-			IPrimitiveNode* const pStorage = (IPrimitiveNode*)FUN_00a17090(0x1c);
-			if (pStorage != 0)
-				pCreated = (IPrimitive*)FUN_00a17100(this);
-			if (pCreated != 0)
-				(*(void(__thiscall**)(IPrimitive*))(*(char**)pCreated + 0x00))(pCreated);
-
-			FUN_00fccdd0(id);
-			((void(__thiscall*)(IPrimitive*, u32))(void*)FUN_00a16fd0)(pCreated, value);
-			((void(__thiscall*)(RegTable*, IPrimitiveNode*, u32))FUN_00a26ce0)
-				(&mRegisters, (IPrimitiveNode*)&pStorage, value & 0xffffff00);
-			(*(void(__thiscall**)(Submix_s00a2_f660*, u32, IPrimitive*))(*(char**)this + 0x18))(this, id, pCreated);
-		} else {
-			IPrimitive* const pValue = pFound->mpValue;
-			if (pValue != 0) {
-				(*(void(__thiscall**)(IPrimitive*))(*(char**)pValue + 0x00))(pValue);
-				pCreated = pValue;
-			}
-			((void(__thiscall*)(IPrimitive*, u32))(void*)FUN_00a16fd0)(pCreated, value);
-		}
-
-		if (pCreated != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pCreated + 0x04))(pCreated);
+	void* const pPrim = ((void*(__thiscall*)(void*, u32))(*(void***)gEapdDebug)[0xf8 / 4])(gEapdDebug, id);
+	if (pPrim == 0) {
+		mVoiceContainer.SetProperty(id, v.u);
+		return;
 	}
+
+	IPrimitiveNode* pFound;
+	((void(__thiscall*)(RegTable*, IPrimitiveNode**, u32*))FUN_00645ed0)(&mRegisters, &pFound, &id);
+
+	IPrimitive* pCreated = 0;
+	IPrimitiveNode* const pEnd =
+		*(IPrimitiveNode**)((char*)mRegisters.mpBucketArray + mRegisters.mnBucketCount * 4);
+
+	if (pFound == pEnd) {
+		void* const pStorage = FUN_00a17090(0x1c);
+		if (pStorage != 0)
+			pCreated = ((IPrimitive*(__thiscall*)(void*, Submix_s00a2_f660*))(void*)FUN_00a17100)(pStorage, this);
+		if (pCreated != 0)
+			(*(void(__thiscall**)(IPrimitive*))(*(char**)pCreated + 0x00))(pCreated);
+
+		((void(__thiscall*)(IPrimitive*, u32))(void*)FUN_00fccdd0)(pCreated, id);
+		((void(__thiscall*)(IPrimitive*, float))(void*)FUN_00a16fd0)(pCreated, value);
+
+		struct { u32 key; IPrimitive* value; } entry;
+		entry.key = id;
+		entry.value = pCreated;
+		void* inserted;
+		((void(__thiscall*)(RegTable*, void*, void*, u32))FUN_00a26ce0)(&mRegisters, &inserted, &entry, v.u & 0xffffff00);
+		(*(void(__thiscall**)(Submix_s00a2_f660*, u32, IPrimitive*))(*(char**)this + 0x18))(this, id, pCreated);
+	} else {
+		IPrimitive* const pValue = pFound->mpValue;
+		if (pValue != 0) {
+			(*(void(__thiscall**)(IPrimitive*))(*(char**)pValue + 0x00))(pValue);
+			pCreated = pValue;
+		}
+		((void(__thiscall*)(IPrimitive*, float))(void*)FUN_00a16fd0)(pCreated, value);
+	}
+
+	if (pCreated != 0)
+		(*(void(__thiscall**)(IPrimitive*))(*(char**)pCreated + 0x04))(pCreated);
 }
 
 // @ 0x00a2ffe0
