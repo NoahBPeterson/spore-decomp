@@ -26,6 +26,9 @@ template <class T> struct RefCountTemplate {
 
 namespace Swarm {
 
+extern const float g_1485720;  // 0x01485720  1.0f
+extern const float g_1485378;  // 0x01485378  0.0f
+
 struct Vector3 {
   float x, y, z;
 };
@@ -180,7 +183,7 @@ void cVisualEffect::ApplyEffect(float timeScale, float dt, cComponentStats* stat
 
     if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpaceRigid)) {
       mRigidTransform.mModCount++;
-      mRigidTransform.mScale = 1.0f;
+      mRigidTransform.mScale = g_1485720;
       mRigidTransform.mRotation = mGlobalParams->mCameraOrientation;
       mRigidTransform.mFlags |= cTransform::kRotation;
       mRigidTransform.mModCount++;
@@ -191,7 +194,7 @@ void cVisualEffect::ApplyEffect(float timeScale, float dt, cComponentStats* stat
     }
     if (mDesc->mFlags.test(cVisualEffectDescription::kFlagInCameraSpace)) {
       mSourceTransform.mModCount++;
-      mSourceTransform.mScale = 1.0f;
+      mSourceTransform.mScale = g_1485720;
       mSourceTransform.mRotation = mGlobalParams->mCameraOrientation;
       mSourceTransform.mFlags |= cTransform::kRotation;
       mSourceTransform.mModCount++;
@@ -209,7 +212,7 @@ void cVisualEffect::ApplyEffect(float timeScale, float dt, cComponentStats* stat
       dirty = true;
 
     float lo = mLODSizeScale[0];
-    if (lo >= 0.0f) {
+    if (lo >= g_1485378) {
       float old = mSizeScaleLOD;
       mSizeScaleLOD = (mLODSizeScale[1] - lo) * dt + lo;
       if (dirty || mSizeScaleLOD != old)
