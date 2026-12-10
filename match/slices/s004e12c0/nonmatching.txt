@@ -1,0 +1,1 @@
+004e1a20  -  regalloc: complete body (variant holder to iterator, 0x30/0x10 type test, else calls 0x6bb5d0); this in ecx via __fastcall

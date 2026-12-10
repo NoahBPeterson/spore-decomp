@@ -40,6 +40,7 @@ extern const wchar_t* gAttrValue;       // 0x0155010c
 extern const wchar_t* gAttrName;        // 0x01550110
 extern const wchar_t* gAttrLabel;       // 0x01550114
 extern const wchar_t* gAttrChecked;     // 0x01550118
+extern const wchar_t* gAttrSelected;    // 0x01550120
 extern const wchar_t* gAttrDisabled;    // 0x0155011c
 extern const wchar_t* gAttrReadonly;    // 0x01550124
 extern const wchar_t* gAttrSize;        // 0x01550128
@@ -174,6 +175,7 @@ struct WindowMgrIface {
     virtual WindowIface* SendMsg(WindowIface* target, const int* msg, int flags); // 0x10
     VSLOT16 VSLOT1
     virtual void SetFocus(int context, WindowIface* window);                      // 0x58
+    virtual void ReleaseFocus(int context, WindowIface* window);                  // 0x5c
 };
 
 // EA::UTFWinControls::IWinComboBox slots (unnamed in dev IWinComboBox.h).
@@ -184,7 +186,7 @@ struct ComboBoxIface : public EA::COM::IUnknown32 {
     virtual void AddValue(const wchar_t* value);                                  // 0x20
     VSLOT4 VSLOT2 VSLOT1
     virtual int GetCurrentSelection();                            // 0x40
-    VSLOT1
+    virtual void SetCurrentSelection(unsigned int index, bool notify);            // 0x44
     virtual void SetColor(int index, uint32_t color);                             // 0x48
     VSLOT4 VSLOT1
     virtual void SetScrollbarDrawable(EA::UTFWinControls::IScrollbarDrawable* d); // 0x60
@@ -1647,19 +1649,106 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
     }
 }
 
+EA::UTFWinControls::IWinButton* IWinButton_Cast(WindowIface* window);              // 0x005ca960 (interface_cast<IWinButton>)
+
 // @ 0x00995b20
 void EA::UTFWinExtras::WinXHTML::SetFormControlValue(EA::XHTML::DOM::FormControl* formControl, wchar_t const* value)
 {
     DomFormControl* fc = AsFormControl(formControl);
-    if (!fc || !fc->mpControlObj)
+    EA::COM::IUnknown32* pCtrl = fc->mpControlObj;
+    if (!pCtrl)
         return;
-    void* win = fc->mpControlObj->AsInterface(ToIID(kIWindowIID));
+    WindowIface* win = static_cast<WindowIface*>(pCtrl->AsInterface(ToIID(kIWindowIID)));
     if (!win)
         return;
-    int type = fc->mElementType;  // 23 = Input, 24 = Select, 26 = Textarea
-    (void)type;
-    (void)value;
-    // incomplete
+
+    int type = fc->mElementType;
+    if (type == kDomElementInput) {
+        const wchar_t* pType = fc->GetAttrValue(gAttrType);
+        if (_wcsicmp(pType, gValText) != 0) {
+            if (_wcsicmp(pType, gValPassword) != 0) {
+                if (_wcsicmp(pType, gValCheckbox) == 0) {
+                    EA::UTFWinControls::IWinButton* pButton = IWinButton_Cast(win);
+                    if (!pButton)
+                        return;
+                    pButton->SetButtonStateFlag(4, value != 0);
+                    return;
+                }
+                if (_wcsicmp(pType, gValRadio) == 0) {
+                    EA::UTFWinControls::IWinButton* pButton = IWinButton_Cast(win);
+                    const wchar_t* pAttr = fc->GetAttrValue(gAttrValue);
+                    if (!pButton)
+                        return;
+                    bool match = false;
+                    if (value == 0) {
+                        match = (pAttr == 0);
+                    } else if (pAttr != 0) {
+                        match = (_wcsicmp(value, pAttr) == 0);
+                    }
+                    pButton->SetButtonStateFlag(4, match);
+                    return;
+                }
+                if (_wcsicmp(pType, gValHidden) != 0)
+                    return;
+            }
+        }
+        win->SetText(value);
+        return;
+    }
+    if (type == kDomElementSelect) {
+        int selIndex;
+        if (value[0] != 0) {
+            selIndex = 0;
+            int nRow = 0;
+            for (DomNodeList::Iter it = fc->mChildNodes.begin(); it != fc->mChildNodes.end(); ++it) {
+                DomNode* pNode = it.mpNode;
+                if (pNode->Type() == kDomNodeTypeElement && static_cast<DomElement*>(pNode)->mElementType == kDomElementOption) {
+                    DomElement* pOption = static_cast<DomElement*>(pNode);
+                    const wchar_t* pOptValue = pOption->GetAttrValue(gAttrValue);
+                    if (pOptValue) {
+                        if (_wcsicmp(pOptValue, value) == 0) {
+                            selIndex = nRow;
+                            break;
+                        }
+                    } else {
+                        WString16 sText;
+                        pOption->GetTextContent(sText);
+                        if (_wcsicmp(sText.c_str(), value) == 0) {
+                            selIndex = nRow;
+                            break;
+                        }
+                    }
+                    ++nRow;
+                }
+            }
+        } else {
+            selIndex = -1;
+            int nRow = 0;
+            for (DomNodeList::Iter it = fc->mChildNodes.begin(); it != fc->mChildNodes.end() && selIndex == -1; ++it) {
+                DomNode* pNode = it.mpNode;
+                if (pNode->Type() == kDomNodeTypeElement && static_cast<DomElement*>(pNode)->mElementType == kDomElementOption) {
+                    if (static_cast<DomElement*>(pNode)->GetAttrValue(gAttrSelected) != 0)
+                        selIndex = nRow;
+                    ++nRow;
+                }
+            }
+            if (selIndex == -1)
+                selIndex = 0;
+        }
+        ComboBoxIface* pCombo = static_cast<ComboBoxIface*>(win->AsInterface(ToIID(kIWinComboBoxIID)));
+        if (pCombo) {
+            pCombo->SetCurrentSelection(selIndex, false);
+            return;
+        }
+        EA::UTFWinControls::IWinGrid* pGrid = static_cast<EA::UTFWinControls::IWinGrid*>(win->AsInterface(ToIID(kIWinGridIID)));
+        if (!pGrid)
+            return;
+        pGrid->SetSelection(0, selIndex);
+        pGrid->MakeCellVisible(0, selIndex);
+        return;
+    }
+    if (type == kDomElementTextarea)
+        win->SetText(value);
 }
 
 // @ 0x00995ea0
@@ -1728,13 +1817,70 @@ void EA::UTFWinExtras::WinXHTML::GetFormControlValue(EA::XHTML::DOM::FormControl
     out.assign(pText, pText + (size_t)(pEnd - pText));
 }
 
+struct XHTMLLinkView {
+    const wchar_t* mpURI;                                                         // +0x00
+    const wchar_t* mpName;                                                        // +0x04
+};
+
+// eastl::fixed_string<wchar_t, 96> as the retail code lays it out on the stack.
+struct FixedWString96 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    wchar_t* mpFixedBuffer;
+    wchar_t mBuffer[96];
+    FixedWString96() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 96), mpFixedBuffer(mBuffer) {
+        mBuffer[0] = 0;
+    }
+    ~FixedWString96();                                                            // 0x0057cb80
+};
+void* XHTML_ResolveURL(FixedWString96* out, const wchar_t* base, const wchar_t* rel); // 0x008e3fa0
+
 // @ 0x009960b0
 bool EA::UTFWinExtras::WinXHTML::OnMouseUp(float x, float y, unsigned int button, unsigned int flags)
 {
     (void)x;
     (void)y;
     (void)button;
-    (void)flags;
-    // incomplete
-    return false;
+    WinXHTMLRetail* state = RetailView(this);
+
+    if (flags & 8)
+        return false;
+    state->mpWinMgr->ReleaseFocus(1, state->AsWindowIface());
+    if (state->mDragType == kDragTypeLink) {
+        XHTMLLinkView* link = static_cast<XHTMLLinkView*>(static_cast<void*>(state->mPage.mpActiveLink));
+        if (link) {
+            state->mPage.SetActiveLink(0, EA::XHTML::DOM::LinkState_Link);
+            state->mPage.Layout();
+            UpdateScrollbars();
+            state->AsWindowIface()->Invalidate();
+            if (!((state->mXHTMLFlags & 2) && static_cast<void*>(state->mpLastActivatedControl) == static_cast<void*>(link)
+                  && state->mAutoScrollTimer.GetElapsedTimeFloat() <= 0.75f)) {
+                if (link->mpURI) {
+                    FixedWString96 resolved;
+                    EA::UTFWinExtras::WinXHTML::BrowserMsgLocationChange loc;
+                    loc.mpURI = const_cast<wchar_t*>(link->mpURI);
+                    loc.mpName = const_cast<wchar_t*>(link->mpName);
+                    UTFWinMsg msg;
+                    msg.mType = EA::UTFWinExtras::WinXHTML::kBrowserMsgLocationChange;
+                    msg.mArg0 = state->AsWindowIface()->GetId();
+                    msg.mArg1 = 0;
+                    msg.mArg2 = 0;
+                    msg.mArg3Ptr = &loc;
+                    EA::XHTML::DOM::Document* doc = state->mPage.mpDocument.get();
+                    if (doc) {
+                        const wchar_t* base = doc->mpBaseURI ? doc->mpBaseURI : doc->mpDocumentURI;
+                        XHTML_ResolveURL(&resolved, base, loc.mpURI);
+                        loc.mpURI = resolved.mpBegin;
+                    }
+                    state->AsWindowIface()->Notify(&msg);
+                }
+            }
+            state->mpLastActivatedControl = static_cast<DomFormControl*>(static_cast<void*>(link));
+            state->mAutoScrollTimer.Restart();
+        }
+    }
+    state->mDragType = kDragTypeNone;
+    return true;
 }

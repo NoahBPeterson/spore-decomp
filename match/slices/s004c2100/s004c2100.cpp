@@ -150,10 +150,94 @@ void WideFixedStr_SwapHeap(eastl::WideFixedStr* self, eastl::WideFixedStr* other
     (void)self; (void)other;
 }
 
-// @ 0x004c2bc0  PARTIAL: SP::cSPEditorSkinManager::cSPEditorSkinManager()
-void cSPEditorSkinManager_ctor(void* self)
+// ---- cSPEditorSkinManager constructor (0x004c2bc0) ----
+// Retail vtables and constants, named by address.
+extern "C" char g_13eb938[];        // 0x013eb938 vtable of the first base (overwritten below)
+extern "C" char g_13f1ab0[];        // 0x013f1ab0 vtable
+extern "C" char g_13ec458[];        // 0x013ec458 EA::RefCountVTemplate<int> vtable
+extern "C" char g_13f032c[];        // 0x013f032c final vtable at +0x00
+extern "C" char g_13f031c[];        // 0x013f031c final vtable at +0x04
+extern "C" const float g_13f0318;   // 0x013f0318 (1.0f-style default resolution)
+extern "C" const float g_13ec478;   // 0x013ec478
+extern "C" const char kEditorAllocName[];                                          // 0x013eb430
+extern "C" void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
+
+struct SkinPartObj { SkinPartObj* Ctor(); };                  // 0x004cc190 (thiscall, returns this)
+struct SkinPartRef { virtual void AddRef(); };                // the IUnknown32 sub-object at +0xbc
+struct VecAllocInit { void Init(char* tag); };                // 0x00429360 (thiscall)
+struct SkinVec {
+    void* mpBegin; void* mpEnd; void* mpCapacity; unsigned char mAlloc[8];
+};
+
+struct SkinManagerRaw {
+    const void* mVtbl0;       // +0x00
+    const void* mVtbl4;       // +0x04
+    int mRefCount;            // +0x08
+    int pad0c;                // +0x0c
+    int m10;                  // +0x10
+    int m14;                  // +0x14
+    SkinPartObj* mTorsoSkin;  // +0x18
+    SkinPartObj* mCompleteSkin; // +0x1c
+    SkinVec mPrevTransforms;  // +0x20
+    SkinVec mPrevPointers;    // +0x34
+    SkinVec mLimbSkins;       // +0x48
+    int* mPaintRequest;       // +0x5c
+    unsigned mDefaultMaterial;// +0x60
+    int mTextureKey[3];       // +0x64
+    int* mDiffuseTex;         // +0x70
+    int* mNormalTex;          // +0x74
+    float mPaintResolution;   // +0x78
+    float mRealtimeResolution;// +0x7c
+    float mHighQualityResolution; // +0x80
+    bool mPaintEnabled;       // +0x84
+};
+
+// @ 0x004c2bc0  SP::cSPEditorSkinManager::cSPEditorSkinManager()
+void __fastcall cSPEditorSkinManager_ctor(void* self)
 {
-    (void)self;
+    SkinManagerRaw* m = (SkinManagerRaw*)self;
+    m->mVtbl0 = g_13eb938;
+    m->mVtbl0 = g_13f1ab0;
+    m->mVtbl4 = g_13ec458;
+    m->mRefCount = 0;
+    m->mVtbl0 = g_13f032c;
+    m->mVtbl4 = g_13f031c;
+    m->m10 = 0;
+    m->m14 = 0;
+
+    void* mem0 = EAAllocate(0x130, kEditorAllocName, 0, 0, 0, 0);
+    m->mTorsoSkin = mem0 ? ((SkinPartObj*)mem0)->Ctor() : 0;
+    if (m->mTorsoSkin)
+        ((SkinPartRef*)((char*)m->mTorsoSkin + 0xbc))->AddRef();
+    void* mem1 = EAAllocate(0x130, kEditorAllocName, 0, 0, 0, 0);
+    m->mCompleteSkin = mem1 ? ((SkinPartObj*)mem1)->Ctor() : 0;
+    if (m->mCompleteSkin)
+        ((SkinPartRef*)((char*)m->mCompleteSkin + 0xbc))->AddRef();
+
+    char tag0, tag1, tag2;
+    m->mPrevTransforms.mpBegin = 0; m->mPrevTransforms.mpEnd = 0; m->mPrevTransforms.mpCapacity = 0;
+    ((VecAllocInit*)m->mPrevTransforms.mAlloc)->Init(&tag0);
+    m->mPrevPointers.mpBegin = 0; m->mPrevPointers.mpEnd = 0; m->mPrevPointers.mpCapacity = 0;
+    ((VecAllocInit*)m->mPrevPointers.mAlloc)->Init(&tag1);
+    m->mLimbSkins.mpBegin = 0; m->mLimbSkins.mpEnd = 0; m->mLimbSkins.mpCapacity = 0;
+    ((VecAllocInit*)m->mLimbSkins.mAlloc)->Init(&tag2);
+
+    m->mPaintRequest = 0;
+    if (m->mPaintRequest) {
+        int* p = m->mPaintRequest;
+        p[1] = p[1] + 1;
+    }
+    m->mDefaultMaterial = 0xca9bb36f;
+    m->mTextureKey[0] = 0;
+    m->mTextureKey[1] = 0;
+    m->mTextureKey[2] = 0;
+    m->mDiffuseTex = 0;
+    m->mNormalTex = 0;
+    m->mPaintResolution = g_13f0318;
+    m->mRealtimeResolution = g_13ec478;
+    m->mHighQualityResolution = g_13f0318;
+    m->mPaintEnabled = false;
+    *((unsigned char*)m->mTorsoSkin + 0x12c) = 1;
 }
 
 // @ 0x004c2eb0  PARTIAL: SP::cSPEditorSkinManager::~cSPEditorSkinManager()

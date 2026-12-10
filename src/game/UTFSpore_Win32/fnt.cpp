@@ -34,7 +34,7 @@ typedef int (*TTSingleWidthFn)(TTExecCtx*);
 
 extern "C" int fnt_SuperRound(TTExecCtx* st, int d, int a);                // 0x008ac0b0
 extern "C" int fnt_Super45Round(TTExecCtx* st, int d, int a);              // 0x008ac100
-void fnt_SH_Common(TTExecCtx* ctx, int* a, int* b);                        // 0x008ad850
+TTZone* fnt_SH_Common(TTExecCtx* ctx, int* dx, int* dy, int* point);     // 0x008ad850
 static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy);                  // 0x008ad950
 static int fnt_GetCVTScale(TTExecCtx* s);                                  // 0x008ac370
 unsigned char* fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta); // 0x008ac1a0
@@ -724,19 +724,53 @@ void fnt_SFVTL(TTExecCtx* s)
 // @ 0x008adac0
 void fnt_SHE(TTExecCtx* c)
 {
-  int x = 0;
-  fnt_SH_Common(c, &x, &x);
+  int dx, dy, point;
+  TTZone* ref = fnt_SH_Common(c, &dx, &dy, &point);
   c->mStack -= 1;
   int idx = *c->mStack;
-  TTZone* z = &c->mZp2[idx];
+  TTZone* z = &c->mZp2Ref[idx];
   int n = z->mContourCount;
-  short* endPts = z->mEndPts;
-  short refY = endPts[n * 2 - 2];
-  short refX = *z->mStartPts;
-  if (static_cast<void*>(z) != static_cast<void*>(&x))
-    x = -1;
-  (void)refX;
-  (void)refY;
+  int end = z->mEndPts[n - 1];
+  int start = *z->mStartPts;
+  if (ref != z)
+    point = -1;
+  unsigned char touch = 0;
+  if (c->mSingleX != 0) {
+    int* p = z->mOrgX + start;
+    for (short k = static_cast<short>(point - start - 1); k >= 0; k--)
+      *p++ += dx;
+    short m;
+    if (point == -1) {
+      m = static_cast<short>(end - start);
+    } else {
+      m = static_cast<short>(end - point - 1);
+      p++;
+    }
+    for (; m >= 0; m--)
+      *p++ += dx;
+    touch = 1;
+  }
+  if (c->mSingleY != 0) {
+    unsigned char* f = z->mTouchFlags + start;
+    int* p = z->mOrgY + start;
+    for (short k = static_cast<short>(point - start - 1); k >= 0; k--) {
+      *p++ += dy;
+      *f++ |= touch;
+    }
+    short m;
+    if (point == -1) {
+      m = static_cast<short>(end - start);
+    } else {
+      m = static_cast<short>(end - point - 1);
+      p++;
+      f++;
+    }
+    touch |= 2;
+    for (; m >= 0; m--) {
+      *p++ += dy;
+      *f++ |= touch;
+    }
+  }
 }
 
 static __declspec(noinline) void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)

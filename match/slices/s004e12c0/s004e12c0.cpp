@@ -91,10 +91,25 @@ void ConstraintVectorPushBack(void* self, void* value)
 
 // @ 0x004e1a20
 // rbtree/hashtable iterator helper.
-void* ContainerIteratorHelper(void* self)
+struct VariantHolder {
+    void* mpData;
+    unsigned int pad[3];
+    unsigned short mFlags;
+    unsigned short mType;
+};
+extern "C" void* FUN_006bb5d0(void);   // 0x006bb5d0 (returns the default value)
+
+void* __fastcall ContainerIteratorHelper(void* self)
 {
-    (void)self;
-    return 0;
+    VariantHolder* v = (VariantHolder*)self;
+    if (v->mType == 0x30 || v->mType == 0x10) {
+        if (v->mFlags & 0x30)
+            return v->mpData;
+        if (v->mType != 0)
+            return v;
+        return 0;
+    }
+    return FUN_006bb5d0();
 }
 
 // @ 0x004e1a90
