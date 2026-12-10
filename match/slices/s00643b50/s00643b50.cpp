@@ -19,8 +19,10 @@ struct Profiler { virtual void v0(); virtual void v1(); virtual void v2(); virtu
 Profiler* GetProfiler();                                                           // FUN_0068f4d0
 
 typedef VecT<Entry> VecE;
-struct KVMap { RCRef* operator_idx(const Key3* k); };
-struct HubC { void Clear(); };
+template <> void VecT<Entry>::Reserve(uint32_t n);                       // 0x00642c70
+template <> void VecT<Entry>::DoInsertValue(Entry* pos, const Entry& v); // 0x006431b0
+struct KVMap { RCRef* operator_idx(const Key3* k); };   // 0x00643ac0
+struct HubC { void Clear(); };   // 0x00643940
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
