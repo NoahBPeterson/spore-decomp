@@ -1,0 +1,1 @@
+slices/s0075f7d0/s0075f7d0.cpp  ?erase_thunk@RenderJobList@@QAEPAXPAX@Z  0075f7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
