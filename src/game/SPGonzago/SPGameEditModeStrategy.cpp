@@ -9,6 +9,7 @@ extern "C" char g_13ebc58[];
 #include "SP/cGameEditInputStrategy.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoSubsystem.h"
+#include "SP/SpeciesManagerTypes.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cGameData.h"
 #include "SP/cRotationRing.h"
@@ -192,7 +193,7 @@ extern void* gListSrcC;              // 0x00ace070
 extern void* gListSrcD;              // 0x00b1e500
 extern void* FUN_00b3d230(void);                 // SP::NounManager / App
 extern void* FUN_00b3d240(void);
-extern void* FUN_00b3d320(void);
+extern void* FUN_00b3d320(void);                 // 0x00b3d320
 extern void  FUN_00b3d3b0(void);
 extern void  FUN_00b3d3b0v(void*);
 extern cObstacleManager* FUN_00b3d3c0(void);
@@ -215,8 +216,8 @@ extern void  FUN_00bc40f0(void*);
 extern void  FUN_00c83c90(void*, void*, void*);
 extern char  FUN_00dc6640(void*, void*);
 extern void  FUN_00bab900(void*, void*);
-extern void* SP_PlanetModel(void);
-extern void* SP_App(void);
+extern void* SP_PlanetModel(void);               // 0x00b3d350
+extern void* SP_App(void);                       // 0x0067dd10
 extern void* SP_GetCurrentGameMode(void);
 extern void* SP_GetGameDataVector(void*, void*, void*, void*, void*, int);
 extern void  FUN_00ba0770v(void*);
@@ -232,7 +233,7 @@ extern void* FUN_004df420(void);                 // 0x004df420
 extern void  FUN_004cea40(void*, int, void*);    // 0x004cea40
 extern int   FUN_004dff50(void*, int, int, int, int); // 0x004dff50
 extern void  FUN_00b8d8a0(void*, void*, void*);  // 0x00b8d8a0
-extern void* FUN_0067dd50(void);
+extern void* FUN_0067dd50(void);                 // 0x0067dd50
 extern void  SP_SetAvatarSpecies(void*, void*);
 extern void* SP_PlanetModelKey(void*);
 typedef unsigned int   uint;
@@ -243,6 +244,23 @@ typedef void   (__thiscall *VFn1) (void*, void*);
 typedef void*  (__thiscall *VFnR1)(void*, void*);
 typedef void   (__thiscall *VFn2) (void*, void*, void*);
 typedef int    (__thiscall *VFnI) (void*);
+typedef void   (__thiscall *VFn3) (void*, void*, void*, void*);
+typedef void   (__thiscall *VFnInt)(void*, int);
+struct SceneMessage_s00d1_d2e0 {      // message 0x3d7106a
+    u8   mPad00[0x08];
+    u32  mField08;                    // +0x08
+    u8   mPad0c[0x04];
+    u32  mGroup10;                    // +0x10
+    u8   mPad14[0x04];
+    u32  mInstance18;                 // +0x18
+};
+struct cPlanetModel_s00d1_d2e0 {      // 0x00b3d350
+    u8    mPad00[0x24];
+    void* mpInner24;                  // +0x24
+    bool  FUN_00b8d8a0(const EA::ResourceMan::Key* key, bool b, u32 n);   // 0x00b8d8a0
+    const EA::ResourceMan::Key& GetPlanetKey();                           // 0x00b7e380
+};
+static cPlanetModel_s00d1_d2e0* PlanetModelD2e0() { return (cPlanetModel_s00d1_d2e0*)SP_PlanetModel(); }
 #define VSLOT(o, off) (*(void**)((char*)(*(void**)(o)) + (off)))
 struct cGameEditModeStrategy_s00d1_cdf0 {
     u8    mPad_00[0x24];
@@ -935,43 +953,50 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dt)
 }
 
 // @ 0x00d1d2e0
-uint FUN_00d1d2e0(int id, void* msg)
+bool __stdcall FUN_00d1d2e0(int id, SceneMessage_s00d1_d2e0* msg)
 {
     if (id != 0x3d7106a)
-        return 0;
-    void* objA = (void*)(*(VFnR)VSLOT(FUN_00f48a80(), 0x18))(FUN_00f48a80());
-    (void)objA;
-    void* objB = FUN_00f48a80();
-    (*(VFn1)VSLOT(objB, 0x10))(objB, 0);
-    (*(VFn1)VSLOT(SP_App(), 0x28))(SP_App(), 0);
-    void* x = FUN_00b3d320();
-    *(void**)((char*)x + 0x24) = 0;
-    SP_PlanetModel();
-    FUN_00b8d8a0(0, 0, (void*)1);
-    void* pm = SP_PlanetModel();
-    void* inner = inner_24(pm);
-    (*(VFn1)VSLOT(inner, 0x8c))(inner, FUN_0067dd50());
-    gEditState_169dca4 = 1;
-    bool haveKey = false;
-    if (sLastLoadedScenario != 0) {
-        void* pk = SP_PlanetModelKey(SP_PlanetModel());
-        haveKey = pk != 0;
+        return false;
+
+    EA::ResourceMan::Key key;
+    key.mInstance = msg->mInstance18;
+    key.mType = 0x11989b7;
+    key.mGroup = msg->mGroup10 & 0xe0ffffff;
+    void* res = FUN_00f48a80();                                              // 0x00f48a80
+    (*(VFn1)VSLOT(res, 0x18))(res, &key);
+    key.mType = 0xb1b104;
+    res = FUN_00f48a80();                                                    // 0x00f48a80
+    (*(VFn3)VSLOT(res, 0x10))(res, &key, (void*)msg->mField08, (void*)msg->mGroup10);
+
+    void* app = SP_App();                                                    // 0x0067dd10
+    (*(VFnInt)VSLOT(app, 0x28))(app, 0x1654c06);
+    *(int*)((char*)FUN_00b3d320() + 0x24) = 0x1654c01;                       // 0x00b3d320
+
+    PlanetModelD2e0()->FUN_00b8d8a0(&key, false, 1);                         // 0x00b8d8a0
+    {
+        void* inner = PlanetModelD2e0()->mpInner24;
+        (*(VFn1)VSLOT(inner, 0x8c))(inner, FUN_0067dd50());                  // 0x0067dd50
     }
-    if (!haveKey) {
-        SP_PlanetModel();
-        FUN_00b8d8a0(0, 0, (void*)1);
-        void* pm2 = SP_PlanetModel();
-        void* inner2 = inner_24(pm2);
-        (*(VFn1)VSLOT(inner2, 0x8c))(inner2, FUN_0067dd50());
+    gEditState_169dca4 = 1;
+
+    bool sameKey = false;
+    if (g15826ac != g15826b0) {
+        FUN_00d1c610((int)FNV1_String16(g15826ac, 0x811c9dc5, 1), 1);        // 0x00d1c610
+        const EA::ResourceMan::Key& cur = PlanetModelD2e0()->GetPlanetKey();  // 0x00b7e380
+        sameKey = cur.mInstance == key.mInstance && cur.mType == key.mType && cur.mGroup == key.mGroup;
+    }
+    if (!sameKey) {
+        PlanetModelD2e0()->FUN_00b8d8a0(&key, false, 1);                     // 0x00b8d8a0
+        void* inner = PlanetModelD2e0()->mpInner24;
+        (*(VFn1)VSLOT(inner, 0x8c))(inner, FUN_0067dd50());                  // 0x0067dd50
         gEditState_169dca4 = 1;
     }
-    void* mgr = FUN_00401090();
-    void* sp = FUN_004df420();
-    if (sp == 0) {
-        void* buf = 0;
-        FUN_004cea40(&buf, 1, 0);
-        if (FUN_004dff50(0, 0xdada0591, 1, 0, 0) != 0)
-            SP_SetAvatarSpecies(mgr, buf);
+
+    SP::cSPEditorSpeciesManager_s004d_f2d0* mgr = (SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090();   // 0x00401090
+    if (mgr->GetAvatarProfile() == 0) {                                      // 0x004df420
+        SP::ProfileVector profiles;
+        if (mgr->GetMatchingCreatureKeys(profiles, 0xdada0591, 1, 0, false))  // 0x004dff50
+            mgr->SetAvatarSpecies(profiles[0]->mSpeciesKey);                 // 0x004df310
     }
-    return 0;
+    return false;
 }
