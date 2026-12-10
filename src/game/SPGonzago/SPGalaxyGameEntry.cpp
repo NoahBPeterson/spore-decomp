@@ -2968,14 +2968,51 @@ public:
 };
 }
 namespace SP {
+struct cUIWnd_s00df_0280 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
+    virtual void s70(); virtual void s74(); virtual void s78();
+    virtual void SetFlags(int32_t nA, int32_t nB);           // +0x7c
+};
+struct cUILayout_s00df_0280 {
+    uint8_t pad[0x4c];
+    cUIWnd_s00df_0280* FindWindowByID(uint32_t nId, int32_t nFlag);   // 0x008105b0
+};
+struct cMatrixStack_s00df_0280 {
+    void PushMatrix(uint32_t nKey);                          // 0x00ddfb50
+};
+struct cPanelBlock_s00df_0280 {
+    uint8_t pad[0x198];
+    cMatrixStack_s00df_0280* mpMatrixStack;                  // +0x198
+};
+struct cSelection_s00df_0280 {
+    uint8_t pad[0x80];
+    uint32_t mKey;                                           // +0x80
+};
+extern cPanelBlock_s00df_0280* gpPanelBlock_s00df_0280;      // 0x016a1344
 class cGalaxyGameEntryUIStateMachine_s00df_0280 {
 public:
-    void ShowPanel();  // 0x00df0280 (SP::cGalaxyGameEntryUIStateMachine::ShowPanel)
+    void ShowPanel(uint32_t nPanel);  // 0x00df0280 (SP::cGalaxyGameEntryUIStateMachine::ShowPanel)
     __declspec(noinline) void SetCurrentState(int32_t state);  // 0x00df0670 (SP::cGalaxyGameEntryUIStateMachine::SetCurrentState)
     void FUN_00df0980();  // 0x00df0980 (SP::cGalaxyGameEntryUIStateMachine::FUN_00df0980)
+    void SetupStartState();                                   // 0x00dece10
+    void ShowSkin(uint32_t nSkin);                            // 0x00dec6d0
+    void FillComboBoxes();                                    // 0x00df00b0
+    void UpdateSpecialitySummaryText();                       // 0x00df0190
+    void UpdateNavigationControls();                          // 0x00def8c0
 
     uint8_t              pad000[8];                          // +0x00 .. +0x07
     cGalaxyStateMachine* mpStateMachine;                     // +0x08
+    uint8_t              pad00c[0x28 - 0x0c];
+    cUILayout_s00df_0280 mLayout;                            // +0x28
+    int32_t              mState;                             // +0x74
+    uint8_t              pad078[0x628 - 0x78];
+    cSelection_s00df_0280* mpSelection;                      // +0x628
 };
 }
 // ---- items of slice s00df0280 end
@@ -8489,8 +8526,8 @@ virtual void v4c();
 virtual void v50();
 virtual void v54();
 virtual void v58();
-virtual void v5c();
-virtual void v60();
+    virtual void Slot5c(int nA);                           // 0x5c
+    virtual void Slot60(int nA, int nB);                   // 0x60
 virtual void v64();
     virtual void UpdateRollover();                         // 0x68
 
@@ -8500,6 +8537,7 @@ virtual void v64();
     void LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0
     void LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
     void SetupRolloverStarEffects();                        // 0x00df8330
+    void SetGameToEnter();                                  // 0x00df85e0
 
     sp_vector_s00df_8730<cGameInfo_s00df_8730> mGames;                           // +0x08
     uint32_t pad18[2];
@@ -14741,17 +14779,94 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FillComboBoxes()
 namespace SP {
 void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::UpdateSpecialitySummaryText()
 {
+    cString_s00df_00b0 text;
+    int nSpeciality = *(int*)(*(int*)((char*)this + 0x628) + 0x90);
+    switch (nSpeciality) {
+    case 0:
+        text = cString_s00df_00b0(0x2b7a0311, 0x5b08730, 0);
+        break;
+    case 1:
+        text = cString_s00df_00b0(0x2b7a0311, 0x5b08732, 0);
+        break;
+    case 2:
+        text = cString_s00df_00b0(0x2b7a0311, 0x5b08731, 0);
+        break;
+    }
+
+    int sel = *(int*)((char*)this + 0x628);
+    if (sel != 0) {
+        int nState = *(int*)(sel + 0xa8);
+        if (nState != 6)
+            SetStateSummaryText(7, *(uint32_t*)((char*)this + nState * 0xc0 + 0x110), text.c_str());
+    }
 }
 }  // namespace SP
 
 // @ 0x00df0280
-void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::ShowPanel()
+void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::ShowPanel(uint32_t nPanel)
 {
+    (void)nPanel;
 }
 
 // @ 0x00df0670
 void __thiscall SP::cGalaxyGameEntryUIStateMachine_s00df_0280::SetCurrentState(int32_t state)
 {
+    if (state == mState)
+        return;
+    mState = state;
+    if (mLayout.FindWindowByID(0x5b1ba99, 1))
+        mLayout.FindWindowByID(0x5b1ba99, 1)->SetFlags(1, 1);
+
+    switch (mState) {
+    case 0:
+        SetupStartState();
+        ShowSkin(0);
+        break;
+    case 1:
+        ShowPanel(0x5385d73);
+        ShowSkin(0);
+        if (mLayout.FindWindowByID(0x5b1ba99, 1))
+            mLayout.FindWindowByID(0x5b1ba99, 1)->SetFlags(1, 0);
+        break;
+    case 2:
+        ShowPanel(0x6775b6a);
+        break;
+    case 3:
+        ShowPanel(0x66108e1);
+        break;
+    case 4:
+        ShowPanel(0x5385e09);
+        break;
+    case 5:
+        ShowPanel(0x6148f13);
+        FillComboBoxes();
+        break;
+    case 6:
+        ShowPanel(0x5385d5b);
+        break;
+    case 7:
+        ShowPanel(0x5385dc7);
+        UpdateSpecialitySummaryText();
+        break;
+    case 8:
+        ShowPanel(0x5945038);
+        break;
+    case 9:
+        ShowPanel(0x5945038);
+        break;
+    case 10:
+        ShowPanel(0x7d258bb);
+        break;
+    case 11:
+        ShowPanel(0x5946370);
+        break;
+    case 12:
+        if (gpPanelBlock_s00df_0280->mpMatrixStack)
+            gpPanelBlock_s00df_0280->mpMatrixStack->PushMatrix((uint32_t)&mpSelection->mKey);
+        break;
+    }
+    if (mLayout.FindWindowByID(0x5384881, 1))
+        UpdateNavigationControls();
 }
 
 // @ 0x00df0830
@@ -14801,8 +14916,106 @@ void __cdecl FUN_00df0c00()
 }
 
 // @ 0x00df0f20
-void __cdecl FUN_00df0f20()
+extern "C" char g_147e6cc[];   // 0x0147e6cc
+extern "C" char g_147e6bc[];   // 0x0147e6bc
+extern "C" char g_147e6b8[];   // 0x0147e6b8
+extern "C" char g_147e6b4[];   // 0x0147e6b4
+extern "C" char g_13ef094[];   // 0x013ef094
+extern "C" char g_13eb394[];   // 0x013eb394
+extern "C" char g_13eb938[];   // 0x013eb938
+namespace SP {
+struct cRef_s00df_0f20 {
+    virtual void AddRef();       // +0x00
+    virtual void Release();      // +0x04
+    virtual void Destroy();      // +0x08
+};
+struct cTable_s00df_0f20 {
+    uint8_t pad0[0x0c];
+    void*   mpRoot;              // +0x0c
+    uint8_t pad10[0x0c];
+    void DestroyNodes(void* pRoot);   // 0x009a9600
+};
+struct cStateSlot_s00df_0f20 {
+    uint8_t pad[0xc0];
+};
+struct cOwned_s00df_0f20 {
+    void ReleaseOwned();         // 0x00dee3d0
+};
+struct cLayout_s00df_0f20 {
+    void Destroy();              // 0x00811fe0
+};
+struct cUIController_s00df_0f20 {
+    void  Destroy();             // 0x00df0f20 (destructor body)
+
+    void*                mpVtbl00;                       // +0x00
+    void*                mpVtbl04;                       // +0x04
+    void*                mpVtbl08;                       // +0x08
+    void*                mpVtbl0c;                       // +0x0c
+    uint8_t              pad10[4];
+    void*                mpHandler;                      // +0x14
+    uint32_t             mHandlerArg[4];                 // +0x18
+    cLayout_s00df_0f20   mLayout;                        // +0x28
+    uint8_t              pad2c[0x40 - 0x28 - sizeof(cLayout_s00df_0f20)];
+    cTable_s00df_0f20    mTable40;                       // +0x40
+    void*                mpArray5c;                      // +0x5c
+    uint8_t              pad60[0x84 - 0x60];
+    cStateSlot_s00df_0f20 mStates[6];                    // +0x84
+    uint8_t              pad504[0x520 - 0x504];
+    cTable_s00df_0f20    mTable520;                      // +0x520
+    cTable_s00df_0f20    mTable53c;                      // +0x53c
+    cTable_s00df_0f20    mTable558;                      // +0x558
+    cTable_s00df_0f20    mTable574;                      // +0x574
+    cTable_s00df_0f20    mTable590;                      // +0x590
+    cTable_s00df_0f20    mTable5ac;                      // +0x5ac
+    cTable_s00df_0f20    mTable5c8;                      // +0x5c8
+    uint8_t              pad5e4[0x608 - 0x5e4];
+    cOwned_s00df_0f20    mOwned;                         // +0x608
+    uint8_t              pad609[0x614 - 0x609];
+    cRef_s00df_0f20*     mpRef614;                       // +0x614
+    cRef_s00df_0f20*     mpRef618;                       // +0x618
+    cRef_s00df_0f20*     mpRef61c;                       // +0x61c
+    cRef_s00df_0f20*     mpRef620;                       // +0x620
+    cRef_s00df_0f20*     mpRef624;                       // +0x624
+};
+}
+void __thiscall SP::cUIController_s00df_0f20::Destroy()
 {
+    mpVtbl00 = (void*)g_147e6cc;
+    mpVtbl04 = (void*)g_147e6bc;
+    mpVtbl08 = (void*)g_147e6b8;
+    mpVtbl0c = (void*)g_147e6b4;
+    if (mpRef624)
+        mpRef624->Release();
+    if (mpRef620)
+        mpRef620->Release();
+    if (mpRef61c)
+        mpRef61c->Release();
+    if (mpRef618)
+        mpRef618->Release();
+    if (mpRef614)
+        mpRef614->Destroy();
+    mOwned.ReleaseOwned();
+    mTable5c8.DestroyNodes(mTable5c8.mpRoot);
+    mTable5ac.DestroyNodes(mTable5ac.mpRoot);
+    mTable590.DestroyNodes(mTable590.mpRoot);
+    mTable574.DestroyNodes(mTable574.mpRoot);
+    mTable558.DestroyNodes(mTable558.mpRoot);
+    mTable53c.DestroyNodes(mTable53c.mpRoot);
+    mTable520.DestroyNodes(mTable520.mpRoot);
+    for (int i = 5; i >= 0; --i)
+        ((cGalaxyGameEntryUIStateMachine_s00de_f400*)&mStates[i])->FUN_00def690();
+    if (mpArray5c && ((int*)mpArray5c)[-1] != 0)
+        operator delete[](mpArray5c);
+    mTable40.DestroyNodes(mTable40.mpRoot);
+    mLayout.Destroy();
+    if (mpHandler) {
+        void* pHandler = mpHandler;
+        mpHandler = 0;
+        RemoveHandler(pHandler, mHandlerArg[0], mHandlerArg[1], mHandlerArg[2], mHandlerArg[3]);
+    }
+    mpVtbl0c = (void*)g_13ef094;
+    mpVtbl04 = (void*)g_13eb394;
+    mpVtbl00 = (void*)g_13eb938;
 }
 
 // @ 0x00df1ba0
@@ -16768,8 +16981,27 @@ void __cdecl SetupRolloverStarEffects()
 }
 
 // @ 0x00df85e0
-void __cdecl SetGameToEnter()
+void cGalaxyGameEntryScreen_s00df_8730::SetGameToEnter()
 {
+    uint32_t nPayload = 0;
+    MessageServer_s00de_b840()->Send(0x80d7451, &nPayload, 0);
+    Slot5c(0);
+    Slot60(0, 1);
+
+    for (uint32_t i = 0; i < g_pGalaxyGameEntryUI->mWindows.size(); ++i)
+        g_pGalaxyGameEntryUI->mWindows[i]->v0c(1);
+    ((EffectPtrVector*)&g_pGalaxyGameEntryUI->mWindows)->DoFree(
+        (IRefObj**)g_pGalaxyGameEntryUI->mWindows.mpBegin, (IRefObj**)g_pGalaxyGameEntryUI->mWindows.mpEnd);
+
+    mHighlightIndex = -1;
+    for (uint32_t i = 0; i < mHighlightEffects.size(); ++i)
+        mHighlightEffects[i]->Stop(1);
+    EffectRef* first = mHighlightEffects.mpBegin;
+    EffectRef* last = mHighlightEffects.mpEnd;
+    for (EffectRef* p = copy(last, last, first); p < mHighlightEffects.mpEnd; ++p)
+        p->~EffectRef();
+    mHighlightEffects.mpEnd -= (last - first);
+    mHighlightTimer.Stop();
 }
 
 // @ 0x00df8730
@@ -18078,6 +18310,10 @@ void UI_s00df_a5c0::FUN_b470(int a)
 }
 
 // @ 0x00dfb5b0
+extern "C" void __cdecl WStr_Format_b5b0(WString_s00df_b5b0* out, const wchar_t* fmt, ...);   // 0x0041e050
+extern WString_s00df_b5b0 g_16a16ac;      // 0x016a16ac (function-local static)
+extern unsigned int       g_16a16bc;      // 0x016a16bc (its init guard)
+extern "C" void __cdecl FUN_013c6c00();   // 0x013c6c00 (its atexit destructor)
 void* __fastcall FUN_00dfb5b0(int state_obj)
 {
   const wchar_t* names[12];
@@ -18094,13 +18330,38 @@ void* __fastcall FUN_00dfb5b0(int state_obj)
   names[10] = L"ReadyToLaunchScenarioForPlay";
   names[11] = L"DoingModeSelectZoomIn";
 
-  WString_s00df_b5b0 result;
-  result.begin = &gEmptyA_1667bac;
-  result.end   = &gEmptyA_1667bac;
-  result.cap   = &gEmptyB_1667bae;
-  const wchar_t* n = names[*(int*)(state_obj + 0x20)];
-  result.RangeInitialize(n);
-  return &result;
+  const wchar_t* pState = names[*(int*)(state_obj + 0x20)];
+  WString_s00df_b5b0 label;
+  label.begin = &gEmptyA_1667bac;
+  label.end   = &gEmptyA_1667bac;
+  label.cap   = &gEmptyB_1667bae;
+  WString_s00df_b5b0 stateName;
+  stateName.begin = 0;
+  stateName.end   = 0;
+  stateName.cap   = 0;
+  stateName.RangeInitialize(pState);
+
+  const wchar_t* pLabel = L"Create Scenario";
+  const wchar_t* pLabelEnd = pLabel;
+  while (*pLabelEnd)
+    ++pLabelEnd;
+  label.Assign(pLabel, pLabel + (pLabelEnd - pLabel));
+
+  if (!(g_16a16bc & 1)) {
+    g_16a16bc |= 1;
+    g_16a16ac.begin = &gEmptyA_1667bac;
+    g_16a16ac.end   = &gEmptyA_1667bac;
+    g_16a16ac.cap   = &gEmptyB_1667bae;
+    atexit(&FUN_013c6c00);
+  }
+  WStr_Format_b5b0(&g_16a16ac, L"%s (%s)", label.begin, stateName.begin);
+  wchar_t* pResult = g_16a16ac.begin;
+
+  if (((char*)stateName.cap - (char*)stateName.begin & ~1) > 2 && stateName.begin)
+    ::operator delete(stateName.begin);
+  if (((char*)label.cap - (char*)label.begin & ~1) > 2 && label.begin)
+    ::operator delete(label.begin);
+  return pResult;
 }
 
 // @ 0x00dfb720
