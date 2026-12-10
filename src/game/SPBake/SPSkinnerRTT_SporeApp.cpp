@@ -19,7 +19,7 @@ extern uint32_t g_15dea68;
 extern uint32_t* g_dec10;   // 0x015dec10
 extern uint32_t g_softStateDirty;      // 0x016f9528
 extern uint32_t g_transformType;       // 0x016f96a0
-extern __m128*  g_transform;           // 0x016fa380; points at g_transformLocal once set
+extern void*    g_transform;           // 0x016fa380
 extern float    g_transformLocal[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -230,11 +230,18 @@ void cRTTBuffer_s0052_88f0::Destroy()
 }
 }  // namespace nSPSkinner
 
+inline uint32_t GetRenderStateWord(uint32_t index)
+{
+    return *(uint32_t*)((char*)g_16f91e0 + index * 4);
+}
 // Inlined render-state setters of the original (each marks the state dirty, then stores the value).
 inline void SetSrcBlendState(bool alpha)
 {
     ((uint32_t*)g_16fa38c)[0] |= 0x10000;
-    DAT_016f923c = alpha ? 4 : 8;
+    if (alpha)
+        DAT_016f923c = 4;
+    else
+        DAT_016f923c = 8;
 }
 inline void SetRasterDeltaState(int mode)
 {
@@ -258,7 +265,7 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
     DAT_015dea64 = DAT_016f9238;
     DAT_015dea5c = (DAT_016f923c == 4) ? 1 : 0;
     DAT_015dea58 = DAT_016f9218;
-    uint32_t stateA8 = ((uint32_t*)g_16f91e0)[0xa8];
+    uint32_t stateA8 = GetRenderStateWord(0xa8);
     DAT_015dea68 = stateA8;
     DAT_015dea60 = DAT_016f9244;
     ((uint32_t*)g_16fa38c)[0] |= 0x8000;
@@ -273,8 +280,8 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
     for (int i = 0; i < 16; ++i)
         mat.m[i] = 0.0f;
     mat.m[0] = 1.0f;
-    mat.m[6] = 1.0f;
-    mat.m[9] = 1.0f;
+    mat.m[5] = 1.0f;
+    mat.m[10] = 1.0f;
     EffectsDispatch(&mat, 4);
     return true;
 }
@@ -285,13 +292,9 @@ void EffectsDispatch(Matrix44f* m, uint32_t type)
 {
     g_softStateDirty |= 1;
     g_transformType = type;
-    g_transform = (__m128*)g_transformLocal;
-    __m128* dst = g_transform;
-    const __m128* src = (const __m128*)m;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-    dst[3] = src[3];
+    g_transform = g_transformLocal;
+    for (int i = 0; i < 16; ++i)
+        g_transformLocal[i] = ((const float*)m)[i];
 }
 
 // @ 0x00529280

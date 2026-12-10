@@ -80,6 +80,7 @@ public:
 
     bool      Init(uint32_t size, uint32_t a2, uint32_t a3);  // 0xa65f90
     bool      FlushAll();                                     // 0xa65fe0
+    bool      RemoveInstance(uint32_t id);                    // 0xa65cd0
     uint32_t  AddInstance(uint32_t glist);                    // 0xa66300
     void      Construct(void* a, void* b);                    // 0xa66780
     ~InstanceManager();                                       // 0xa66670

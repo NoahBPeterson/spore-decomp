@@ -17,6 +17,7 @@ extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840
 struct HashIter { void* node; void* other; };
 extern "C" void __fastcall HashFind_645ed0(void* self, int dummy, HashIter* out, const unsigned int* key); // 0x00645ed0
 extern "C" void  operator_delete(void*);
+extern "C" void  operator_delete__(void* p);   // 0x00f47380
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
@@ -418,12 +419,14 @@ struct CheatWString {                       // eastl::basic_string<wchar_t>, bui
     ~CheatWString()
     {
         if ((int)((char*)mpCapacity - (char*)mpBegin) > 2 && mpBegin != 0)
-            operator_delete(mpBegin);
+            operator_delete__(mpBegin);
     }
 };
 namespace EA {
 CheatWString* __cdecl ConvertToString16(CheatWString* out, const char* in, int len);   // 0x0093c5a0
 }
+extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
+extern "C" char g_14f9174[];                    // 0x014f9174 throw info of SP::cError
 struct CameraCheatError {                   // SP::cError, built by its printf-style constructor
     unsigned m0, m1, m2;
     CameraCheatError(const char* fmt, ...);                 // 0x0052df30
@@ -437,6 +440,8 @@ struct CameraApp_s007c_6750 {               // the object SP::App() returns
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
     virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9();
     virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13();
+    virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17();
+    virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21();
     virtual CameraViewer_s007c_6750* Viewer();              // slot 0x58
 };
 CameraApp_s007c_6750* __cdecl App_007c6750();               // 0x0067dd10
@@ -484,8 +489,9 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
     if (sel != 0) {
         if (isdigit((unsigned char)**sel) != 0) {
             // a number: the console turns it into a camera id
+            void** setSlot = *(void***)mgr + 0x34 / 4;   // SetActiveController(unsigned), slot 13
             unsigned id = ((HostParseFn)(*(void***)mpHost)[0xa0 / 4])(mpHost, *sel);
-            mgr->SetActiveController(id);
+            ((bool(__thiscall*)(void*, unsigned))*setSlot)(mgr, id);
         } else {
             CheatWString name;
             EA::ConvertToString16(&name, *sel, -1);
@@ -497,7 +503,10 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
                     break;
             }
             if (i == count)
-                throw CameraCheatError("No such camera: '%s'", *sel);
+            {
+                CameraCheatError err("No such camera: '%s'", *sel);
+                CxxThrowException_011e0912(&err, g_14f9174);
+            }
             mgr->SetActiveControllerByIndex(i);
             return;
         }
@@ -623,7 +632,7 @@ struct NameString_s007c_7270 {               // eastl::basic_string<wchar_t>
     ~NameString_s007c_7270()
     {
         if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
-            operator_delete(mpBegin);
+            operator_delete__(mpBegin);
     }
 };
 struct NamesVec_s007c_7270 {                 // vector<basic_string<wchar_t>, sp_vector_allocator>
@@ -635,10 +644,11 @@ extern wchar_t gEmptyName_007c7270[];              // 0x013ec468
 void cCameraManager_s007c_6750::RegisterController(int id, void* controller, const wchar_t* name)
 {
     HashIter found;
-    mapID.Find(&found, &id);
+    HTStub* map = &mapID;
+    map->Find(&found, &id);
     int* node = (int*)found.node;
-    int* bucketArray = (int*)mapID.mpBucketArray;
-    int* sentinel = (int*)bucketArray[mapID.mnBucketCount];
+    int* bucketArray = (int*)map->mpBucketArray;
+    int* sentinel = (int*)bucketArray[map->mnBucketCount];
     if (node != sentinel) {
         int idx = *(int*)((char*)node + 4);
         void* old = mControllersBegin[idx];
@@ -666,7 +676,7 @@ void cCameraManager_s007c_6750::RegisterController(int id, void* controller, con
         }
     } else {
         int count = (int)((char*)mControllersEnd - (char*)mControllersBegin) >> 2;
-        *mapID.OperatorIndex(&id) = count;
+        *map->OperatorIndex(&id) = count;
         void* ctl = controller;
         if (ctl != 0)
             (*(void (__thiscall**)(void*))((*(void***)ctl)[0]))(ctl);
