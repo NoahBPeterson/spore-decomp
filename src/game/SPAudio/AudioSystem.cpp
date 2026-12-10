@@ -5760,7 +5760,7 @@ void SList::merge(SList& x, bool (__cdecl* compare)(Snd*, Snd*))
             }
         }
         if (firstX != lastX) {
-            splice(SIter(last), x, SIter(firstX), SIter(lastX));
+            splice(last, x, firstX, lastX);
         }
     }
 }
@@ -6720,11 +6720,12 @@ uint AudioSystem_s00a2_5c40::RemovePrimitiveFromUpdate(void* p)
 {
     struct Str {
         char* begin; char* end; char* cap; int mAlloc;
+        Str(const wchar_t* src) { ConvertToString8Impl(this, src, 0xffffffff); }
         ~Str() { if ((cap - begin) > 1 && begin) operator_delete(begin); }
     };
-    Str s;
-    ConvertToString8Impl(&s, (const wchar_t*)p, 0xffffffff);
-    uint id = ((uint(__thiscall*)(void*, char*))vc_s00a2_5c40(this, 0xf4))(this, s.begin);
+    Str s((const wchar_t*)p);
+    typedef uint (AudioSystem_s00a2_5c40::*Fn)(char*);
+    uint id = (this->*( *(Fn*)((char*)*(void**)this + 0xf4) ))(s.begin);
     return id;
 }
 

@@ -381,16 +381,23 @@ struct hkPairwiseCollisionFilter {
 };
 
 // @ 0x01129360
+// Index of the pair (vmax, vmin) in the filter's list, or -1 when it has none.
+static inline int findPair(const hkPairwiseCollisionFilter* f, uint32_t vmax, uint32_t vmin)
+{
+    for (int i = 0; i < f->m_n; ++i) {
+        if (f->m_pairs[i].first == vmax && f->m_pairs[i].second == vmin)
+            return i;
+    }
+    return -1;
+}
+
 hkBool hkPairwiseCollisionFilter::isCollisionEnabled(const hkCollidable& a, const hkCollidable& b) const
 {
     uint32_t pa = (uint32_t)((const char*)&a + *(const int*)((const char*)&a + 0x10));
     uint32_t pb = (uint32_t)((const char*)&b + *(const int*)((const char*)&b + 0x10));
     uint32_t vmax, vmin;
-    if (pb < pa) { vmax = pa; vmin = pb; } else { vmax = pb; vmin = pa; }
-    int idx = -1;
-    for (int i = 0; i < m_n; ++i) {
-        if (m_pairs[i].first == vmax && m_pairs[i].second == vmin) { idx = i; break; }
-    }
+    if (pa > pb) { vmax = pa; vmin = pb; } else { vmax = pb; vmin = pa; }
+    int idx = findPair(this, vmax, vmin);
     return hkBool(idx < 0);
 }
 
