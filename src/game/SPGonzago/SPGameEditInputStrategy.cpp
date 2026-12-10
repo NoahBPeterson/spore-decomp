@@ -2798,83 +2798,78 @@ u32 __cdecl GetGameplayMarkerClassId(u32 classId)
 }
 
 // @ 0x00d15c00
-extern "C" void __cdecl FUN_00d15c00(char bForward)
+void __stdcall FUN_00d15c00(char bForward)
 {
-    Vec3 avg;
-    avg.x = DAT_0169dc28;
-    avg.y = DAT_0169dc2c;
-    avg.z = DAT_0169dc30;
-    int count = 0;
+    Vector3 avg = g_v169dc28;                                // 0x0169dc28
+    unsigned int count = 0;
 
-    void* selRaw = FUN_00d1bf00();
-    void** begin = *(void***)((char*)selRaw + 0x40);
-    void** end = *(void***)((char*)selRaw + 0x44);
+    cGameEditModeStrategy_s00d1_78a0* selection = GetEditSelection();   // 0x00d1bf00
+    cUiObject_s00d1_78a0** begin = selection->mSelectedBegin;
+    cUiObject_s00d1_78a0** end = selection->mSelectedEnd;
 
-    for (void** it = begin; it != end; ++it) {
-        if (*it != 0) {
-            Obj* m = (Obj*)((Fn_p_pi)VTSLOT(*it, 0xb8))(*it, 0x36be278);
-            if (m != 0) {
-                Obj* sub = (Obj*)((char*)m + 0x34);
-                if (((Fn_b_p)VTSLOT(sub, 0x50))(sub)) {
-                    Vec3* p = sub->m_position();
-                    avg.x += p->x;
-                    avg.y += p->y;
-                    avg.z += p->z;
-                    ++count;
-                }
-            }
-        }
+    for (cUiObject_s00d1_78a0** it = begin; it != end; ++it) {
+        cUiObject_s00d1_78a0* noun = *it;
+        if (noun == 0)
+            continue;
+        cMarkerInfo_s00d1_78a0* info = (cMarkerInfo_s00d1_78a0*)noun->vb8(0x36be278);
+        if (info == 0)
+            continue;
+        cSpatial_s00d1_78a0* sub = &info->mSub34;
+        if (!sub->v50())
+            continue;
+        Vector3* p = (Vector3*)sub->v2c();
+        avg.x += p->x;
+        avg.y += p->y;
+        avg.z += p->z;
+        ++count;
     }
 
     float inv = 1.0f / (float)count;
     float spin = bForward ? 1.0f : -1.0f;
-    float s = sinf(spin * kRotateStepAngle);
-    float c = cosf(spin * kRotateStepAngle);
-
-    Vec3 dir;
+    Vector3 dir;
     dir.x = inv * avg.x;
     dir.y = inv * avg.y;
     dir.z = inv * avg.z;
 
     float n = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + DAT_013ec4b8);
-    float qx = n * dir.x;
-    float qy = n * dir.y;
-    float qz = n * dir.z;
+    float angle = spin * kRotateStepAngle;
+    float s = sinf(angle);
+    float qx = n * dir.x * s;
+    float qy = n * dir.y * s;
+    float qz = n * dir.z * s;
+    float qw = cosf(angle);
 
-    // rotation components (the original synthesises a quaternion from the spin)
-    float r0 = c;
-    float r1 = s * qx;
-    float r2 = s * qy;
-    float r3 = s * qz;
+    for (cUiObject_s00d1_78a0** it = begin; it != end; ++it) {
+        cUiObject_s00d1_78a0* noun = *it;
+        if (noun == 0)
+            continue;
+        cMarkerInfo_s00d1_78a0* info = (cMarkerInfo_s00d1_78a0*)noun->vb8(0x36be278);
+        if (info == 0)
+            continue;
+        cSpatial_s00d1_78a0* sub = &info->mSub34;
+        if (!sub->v50())
+            continue;
 
-    for (void** it = begin; it != end; ++it) {
-        if (*it != 0) {
-            Obj* m = (Obj*)((Fn_p_pi)VTSLOT(*it, 0xb8))(*it, 0x36be278);
-            if (m != 0) {
-                Obj* sub = (Obj*)((char*)m + 0x34);
-                if (((Fn_b_p)VTSLOT(sub, 0x50))(sub)) {
-                    Vec3* p = sub->m_position();
-                    Vec3 out;
-                    out.x = (1.0f - (r2 * r2 + r3 * r3) * DAT_01470f1c) * p->x
-                          + (r1 * r2 - r0 * r3) * DAT_01470f1c * p->y
-                          + (r0 * r2 + r1 * r3) * DAT_01470f1c * p->z;
-                    out.y = (r1 * r2 + r0 * r3) * DAT_01470f1c * p->x
-                          + (1.0f - (r1 * r1 + r3 * r3) * DAT_01470f1c) * p->y
-                          + (r2 * r3 - r0 * r1) * DAT_01470f1c * p->z;
-                    out.z = (r1 * r3 - r0 * r2) * DAT_01470f1c * p->x
-                          + (r2 * r3 + r0 * r1) * DAT_01470f1c * p->y
-                          + (1.0f - (r1 * r1 + r2 * r2) * DAT_01470f1c) * p->z;
+        Vector3* p = (Vector3*)sub->v2c();
+        float xx = qx * qx, yy = qy * qy, zz = qz * qz;
+        float xy = qx * qy, xz = qx * qz, yz = qy * qz;
+        float wx = qw * qx, wy = qw * qy, wz = qw * qz;
+        cSPVector3 rotated;
+        rotated.x = (1.0f - (yy + zz) * DAT_01470f1c) * p->x
+                  + (xy - wz) * DAT_01470f1c * p->y
+                  + (xz + wy) * DAT_01470f1c * p->z;
+        rotated.y = (xy + wz) * DAT_01470f1c * p->x
+                  + (1.0f - (xx + zz) * DAT_01470f1c) * p->y
+                  + (yz - wx) * DAT_01470f1c * p->z;
+        rotated.z = (xz - wy) * DAT_01470f1c * p->x
+                  + (yz + wx) * DAT_01470f1c * p->y
+                  + (1.0f - (xx + yy) * DAT_01470f1c) * p->z;
 
-                    void* surf = SP_cPlanetModel_DirectionToSurfacePosition(
-                        SP_PlanetModel(), &out, &avg);
-                    ((Fn_v_pp)VTSLOT(sub, 0x38))(sub, surf);
+        cSPVector3 placed = ((SP::cPlanetModel*)PlanetModel_s00d1_78a0())->DirectionToSurfacePosition(rotated);   // 0x00b815a0
+        sub->v38(&placed);
 
-                    void* orient = SP_cPlanetModel_BuildSurfaceOrientation(
-                        SP_PlanetModel(), &avg, sub->m_position());
-                    ((Fn_v_pp)VTSLOT(sub, 0x3c))(sub, orient);
-                }
-            }
-        }
+        cSPQuaternion orient = ((SP::cPlanetModel*)PlanetModel_s00d1_78a0())->BuildSurfaceOrientation(*(cSPVector3*)sub->v2c());   // 0x00b7f190
+        sub->v3c(&orient);
     }
 }
 

@@ -241,7 +241,40 @@ public:
     void ShutdownOrnament();
     void AttachEffect(void* pEffect);
 };
-void* EffectsManager();
+void* EffectsManager();                                 // 0x0067ddd0
+void* __cdecl Matrix3FromQuaternion(void* pOut, const void* pQuat);   // 0x0059c190
+struct Matrix3_s00c3_ff10 {
+    float m[9];
+    Matrix3_s00c3_ff10& Assign(const Matrix3_s00c3_ff10& o);   // 0x0041cb40
+};
+extern "C" Vec3 g_168e64c;                              // 0x0168e64c  default effect offset
+extern "C" Matrix3_s00c3_ff10 g_168e628;                // 0x0168e628  identity
+struct EffectTransform_s00c3_ff10 {                     // layout of cSPTransform
+    uint16_t mFlags;                                    // +0x00
+    uint16_t mModificationCount;                        // +0x02
+    Vec3 mTranslation;                                  // +0x04
+    float mScale;                                       // +0x10
+    Matrix3_s00c3_ff10 mRotation;                       // +0x14
+};
+class IEffectInstance_s00c3_ff10 {
+public:
+    virtual void AddRef();                              // 0x00
+    virtual void Release();                             // 0x04
+    virtual void Start(int nFlags);                     // 0x08
+};
+class IEffectTarget_s00c3_ff10 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void SetTransform(const EffectTransform_s00c3_ff10* pTransform);   // 0x18
+};
+class IEffectsManager_s00c3_ff10 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateEffect(uint32_t nEffectId, int nFlags, IEffectInstance_s00c3_ff10** ppInstance);   // 0x2c
+};
 // Retail query views. Native construction puts the spatial base at +0x34;
 // the generated class layout still places it at +0x2c. Only base conversion
 // and direct game-data/spatial calls are needed here. The spatial view represents
@@ -284,8 +317,8 @@ class cSpatialObjectView {
 public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual const float* GetPosition();
+    virtual const float* GetRotation(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
@@ -297,7 +330,21 @@ public:
     virtual cModel* GetModel();                           // 0xb0
 };
 class cInteractableObject : public cGameData, public cSpatialObject {
-    uint8_t mPad38[0x12c - 0x38];
+    uint8_t mPad38[0x84 - 0x38];
+public:
+    uint32_t mFlags;          // 0x84
+private:
+    uint8_t mPad88[0xa5 - 0x88];
+public:
+    uint8_t mHidden;          // 0xa5
+private:
+    uint8_t mPadA6[0x108 - 0xa6];
+public:
+    IRefCounted* mpEffectRef; // 0x108
+    uint8_t mPad10c[4];
+    int mEffectKind;          // 0x110
+private:
+    uint8_t mPad114[0x12c - 0x114];
 public:
     uint8_t mModelReady;      // 0x12c
     uint8_t mModelStateIndex; // 0x12d
@@ -632,27 +679,28 @@ void cInteractiveOrnament::ShutdownOrnament()
 // @ 0x00c3ff10
 void cInteractiveOrnament::AttachEffect(void* pEffect)
 {
-    mHidden = 1;
-    mFlags |= 0x100u;
+    RetailInteractableObject::cInteractableObject* self = (RetailInteractableObject::cInteractableObject*)this;
+    self->mHidden = 1;
+    self->mFlags |= 0x100;
 
-    if (pEffect != *(void**)((uint8_t*)this + 0x108)) {
+    IRefCounted* pOldRef = self->mpEffectRef;
+    if (pEffect != (void*)pOldRef) {
         if (pEffect != nullptr)
             ((IRefCounted*)pEffect)->AddRef();
-        IRefCounted* pOld = *(IRefCounted**)((uint8_t*)this + 0x108);
-        *(void**)((uint8_t*)this + 0x108) = pEffect;
-        if (pOld != nullptr)
-            pOld->Release();
+        self->mpEffectRef = (IRefCounted*)pEffect;
+        if (pOldRef != nullptr)
+            pOldRef->Release();
     }
 
-    mModelStateIndex = 0;
-    if (mModelReady != 0 && GetModel() != nullptr) {
-        void* pModel = GetModel();
-        SetModelVariant(this, 0, 1, 0);
-        (void)pModel;
+    RetailInteractableObject::cSpatialObjectView* pSpatial = self->Spatial();
+    self->mModelStateIndex = 0;
+    if (self->mModelReady != 0 && pSpatial->GetModel() != nullptr) {
+        RetailInteractableObject::cModel* pModel = pSpatial->GetModel();
+        pModel->SetModelVariant(pSpatial->GetModelVariant(0, 1, 0));
     }
 
     uint32_t nEffectId;
-    switch (mEffectState) {
+    switch (self->mEffectKind) {
     case 1:
         nEffectId = 0x82d94ccd;
         break;
@@ -672,16 +720,36 @@ void cInteractiveOrnament::AttachEffect(void* pEffect)
         return;
     }
 
-    void* pEffects = EffectsManager();
-    void* pInstance = nullptr;
-    if (((ISerializer*)pEffects)->Serialize(&pInstance)) {
-        Vec3 position;
-        position.mX = 0.0f;
-        position.mY = 0.0f;
-        position.mZ = 0.0f;
-        (void)nEffectId;
-        (void)position;
+    IEffectInstance_s00c3_ff10* pInstance = nullptr;
+    IEffectsManager_s00c3_ff10* pEffects = (IEffectsManager_s00c3_ff10*)EffectsManager();   // 0x0067ddd0
+    if (pInstance != nullptr) {
+        IEffectInstance_s00c3_ff10* pStale = pInstance;
+        pInstance = nullptr;
+        pStale->Release();
+    }
+    if (pEffects->CreateEffect(nEffectId, 0, &pInstance)) {
+        EffectTransform_s00c3_ff10 transform;
+        transform.mTranslation.mX = g_168e64c.mX;
+        transform.mTranslation.mY = g_168e64c.mY;
+        transform.mTranslation.mZ = g_168e64c.mZ;
+        transform.mFlags = 0;
+        transform.mModificationCount = 0;
+        transform.mScale = 1.0f;
+        transform.mRotation.Assign(g_168e628);                    // 0x0041cb40
+        const float* pPosition = pSpatial->GetPosition();
+        transform.mTranslation.mX = pPosition[0];
+        transform.mTranslation.mY = pPosition[1];
+        transform.mTranslation.mZ = pPosition[2];
+        transform.mFlags |= 4;
+        transform.mModificationCount += 1;
+        Matrix3_s00c3_ff10 rotation;
+        Matrix3FromQuaternion(&rotation, pSpatial->GetRotation());   // 0x0059c190
+        transform.mRotation = rotation;
+        transform.mFlags |= 2;
+        transform.mModificationCount += 1;
+        ((IEffectTarget_s00c3_ff10*)pEffect)->SetTransform(&transform);
+        pInstance->Start(0);
     }
     if (pInstance != nullptr)
-        ((IRefCounted*)pInstance)->Release();
+        pInstance->Release();
 }

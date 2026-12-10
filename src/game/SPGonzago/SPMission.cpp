@@ -45,7 +45,8 @@ void Clue::Read(GenParams* src, int count, float value)
         mProc54[i * 0x18] = 0;
     }
 
-    m24 = (count < 0x80) ? count : kMaxClueCount;
+    const int* pCount = (count < 0x80) ? &count : &kMaxClueCount;     // 0x0146596c
+    m24 = *pCount;
     m28 = value;
 
     float scaled = src->m3c * kI16Scale;
@@ -1087,8 +1088,103 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c46b80()
 }  // namespace SP
 
 // @ 0x00c46e20
-void SP::cSPMission::GiveOnAcceptItems()
+struct GivenItem_s00c4_6e20 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Release();                             // 0x08
+    uint32_t mPad04[3];
+    int      mCount;                                    // +0x10
+};
+struct ItemSource_s00c4_6e20 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual void CreateItem(GivenItem_s00c4_6e20** ppItem);   // 0x24
+};
+struct ItemHolder_s00c4_6e20 {
+    ItemSource_s00c4_6e20* FUN_00b90410();              // 0x00b90410
+};
+struct SpeciesHolder_s00c4_6e20 {
+    void FUN_00ac0cb0();                                // 0x00ac0cb0
+};
+struct PlayerInventory_s00c4_6e20 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void AddItem(GivenItem_s00c4_6e20* pItem, int nA, int nB);   // 0x80
+    void FUN_00ff45e0(const ItemKey_s00c4_6ab0* pKey);  // 0x00ff45e0
+};
+struct SpaceGame_s00c4_6e20 {
+    PlayerInventory_s00c4_6e20* GetPlayerInventory();   // 0x00a1ad60
+};
+struct PlayerRelations_s00c4_6e20 {
+    int  FUN_00c30cb0();                                // 0x00c30cb0
+    void FUN_00c31a00(int nDelta);                      // 0x00c31a00
+};
+ItemHolder_s00c4_6e20* __stdcall FUN_00b3d420_s00c4_6e20(const ItemKey_s00c4_6ab0* pKey);   // 0x00b3d420
+SpeciesHolder_s00c4_6e20* __stdcall FUN_00b3d450_s00c4_6e20(GivenItem_s00c4_6e20** ppItem, const ItemKey_s00c4_6ab0* pKey, int nA, int nB);   // 0x00b3d450
+SpaceGame_s00c4_6e20* __cdecl SpaceGameGet_s00c4_6e20();   // 0x01002bd0
+PlayerRelations_s00c4_6e20* __cdecl FUN_01021300_s00c4_6e20_rel();   // 0x01021300
+void __cdecl NotifyScannedSpecies_s00c4_6e20(const ItemKey_s00c4_6ab0* pKey, int nFlags);   // 0x01058460
+
+void SP::cSPMission_s00c4_6ab0::GiveOnAcceptItems(bool bAll)
 {
+    int nItems = mGiveItems1bc.size();
+    for (int i = 0; i < nItems; i++) {
+        const ItemKey_s00c4_6ab0* pKey = &mGiveItems1bc.mpBegin[i];
+        if (pKey->mInstanceID == 0)
+            continue;
+        ItemSource_s00c4_6e20* pSource = FUN_00b3d420_s00c4_6e20(pKey)->FUN_00b90410();
+        if (pSource == 0)
+            continue;
+        GivenItem_s00c4_6e20* pItem = 0;
+        pSource->CreateItem(&pItem);
+        if (pItem == 0)
+            continue;
+        pItem->mCount = 10;
+        SpaceGameGet_s00c4_6e20()->GetPlayerInventory()->AddItem(pItem, 0, 1);
+        if (pItem != 0)
+            pItem->Release();
+    }
+
+    int nSpecies = mGiveSpecies1a8.size();
+    for (int i = 0; i < nSpecies; i++) {
+        const ItemKey_s00c4_6ab0* pKey = &mGiveSpecies1a8.mpBegin[i];
+        if (pKey->mInstanceID == 0)
+            continue;
+        GivenItem_s00c4_6e20* pItem = 0;
+        FUN_00b3d450_s00c4_6e20(&pItem, pKey, 1, 0)->FUN_00ac0cb0();
+        if (pItem == 0)
+            continue;
+        pItem->mCount = 10;
+        SpaceGameGet_s00c4_6e20()->GetPlayerInventory()->AddItem(pItem, 0, 1);
+        NotifyScannedSpecies_s00c4_6e20(pKey, 0);
+        if (pItem != 0)
+            pItem->Release();
+    }
+
+    if (mCargoCount190 > 0) {
+        PlayerRelations_s00c4_6e20* pRelations = FUN_01021300_s00c4_6e20_rel();
+        if (pRelations != 0)
+            pRelations->FUN_00c31a00(mCargoCount190);
+    }
+
+    int nReward = mRewardCount188;
+    bool bAffordable = nReward <= FUN_01021300_s00c4_6e20_rel()->FUN_00c30cb0();
+    if (bAll || bAffordable) {
+        int nTools = mGiveTools194.size();
+        for (int i = 0; i < nTools; i++) {
+            ItemKey_s00c4_6ab0 key = mGiveTools194.mpBegin[i];
+            SpaceGameGet_s00c4_6e20()->GetPlayerInventory()->FUN_00ff45e0(&key);
+        }
+        if (!bAll)
+            FUN_01021300_s00c4_6e20_rel()->FUN_00c31a00(-mRewardCount188);
+    }
 }
 
 // @ 0x00c47040

@@ -1194,7 +1194,7 @@ struct cSPMissionManager_s00fe_f140 {
     void* mpField_c4;                                    // +0xc4  refcounted
 
     void  CleanupArchive(void*);                         // 0x00fef140 (ret 4)
-    void  OnTick(void*);                                 // 0x00fef3b0 (ret 8)
+    void  OnTick(void*, void*);                          // 0x00fef3b0 (ret 8)
     void  ShutdownForGame();                             // 0x00fef5d0
 
     bool  FUN_00fee930(u32);                             // 0x00fee930 (ret 4)
@@ -3395,7 +3395,7 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
 }
 
 // @ 0x00fef3b0
-void cSPMissionManager_s00fe_f140::OnTick(void* param2)
+void cSPMissionManager_s00fe_f140::OnTick(void* param2, void* param3)
 {
     cGameNounManager_s00fe_f140* nm = (cGameNounManager_s00fe_f140*)FUN_00b3d300();
     cMissionVec* v = (cMissionVec*)nm->GetGameDataVector(

@@ -320,7 +320,19 @@ public:
     void FUN_00febde0(uint32_t a, void* b);             // 0x00febde0
 };
 }
-struct MissionKey;
+struct ItemKey_s00c4_6ab0 {                             // EA::ResourceMan::Key
+    uint32_t mInstanceID;                               // +0x00
+    uint32_t mTypeID;                                   // +0x04
+    uint32_t mGroupID;                                  // +0x08
+};
+struct ItemKeyVector_s00c4_6ab0 {                       // eastl::vector<Key>, 0x14 bytes
+    ItemKey_s00c4_6ab0* mpBegin;                        // +0x00
+    ItemKey_s00c4_6ab0* mpEnd;                          // +0x04
+    ItemKey_s00c4_6ab0* mpCapacity;                     // +0x08
+    void*    mpAllocator;                               // +0x0c
+    uint32_t mPad10;                                    // +0x10
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
 namespace SP {
 class cSPMission_s00c4_6ab0 {
 public:
@@ -415,10 +427,15 @@ virtual void m068();
     uint8_t      pad134[0x48];                          // +0x134 .. +0x17b
     cSPMission_s00c4_6ab0*  mpMissionManager;                      // +0x17c
     void*        mpMissionKey;                          // +0x180
-    uint8_t      pad184[0x8];                           // +0x184 .. +0x18b
+    uint8_t      pad184[0x4];                           // +0x184 .. +0x187
+    int          mRewardCount188;                       // +0x188
     bool         mVisibleInStarmap;                     // +0x18c
-    uint8_t      pad18d[0x57];                          // +0x18d .. +0x1e3
-    ISpaceObject* mpCommEntry1E4;                       // +0x1e4
+    uint8_t      pad18d[0x3];                           // +0x18d .. +0x18f
+    int          mCargoCount190;                        // +0x190
+    ItemKeyVector_s00c4_6ab0 mGiveTools194;             // +0x194
+    ItemKeyVector_s00c4_6ab0 mGiveSpecies1a8;           // +0x1a8
+    ItemKeyVector_s00c4_6ab0 mGiveItems1bc;             // +0x1bc
+    uint8_t      pad1d0[0x1e8 - 0x1d0];                 // +0x1d0 .. +0x1e7
     ISpaceObject* mpPlanet1E8;                          // +0x1e8
     uint8_t      pad1ec[0x318];                         // +0x1ec .. +0x503
     cSpeciesData mSpecies;                              // +0x504
@@ -430,7 +447,7 @@ virtual void m068();
     void UpdateHints(uint32_t param);                   // 0x00c45f90
     void FUN_00c46ab0();
     void FUN_00c46b80();
-    void GiveOnAcceptItems();  // 0x00c46e20 (SP::cSPMission::GiveOnAcceptItems)
+    void GiveOnAcceptItems(bool bAll);  // 0x00c46e20 (SP::cSPMission::GiveOnAcceptItems)
     uint32_t GetConversationFileID();  // 0x00c47040 (SP::cSPMission::GetConversationFileID)
     bool FUN_00c470a0();
     void SetMissionID(uint32_t missionId);  // 0x00c470f0 (SP::cSPMission::SetMissionID)

@@ -88,6 +88,18 @@ public:
     Vec3* GetCities();
     uint8_t mPad14[0x28];
 };
+struct cRaidProperty {
+    uint8_t mPad00[0x12];
+    uint16_t mType;                         // 0x12 (1 = bool)
+    bool* GetBool();                        // 0x0041e920
+};
+class cRaidPropertyList {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual bool GetProperty(uint32_t nKey, cRaidProperty** ppProperty);   // 0x24
+};
 class cSPMission : public cGameData {
 public:
     bool IsActive();                        // 0x00
@@ -119,7 +131,7 @@ public:
     uint8_t mPad224[0xc];                   // 0x224 .. 0x230
     int mTargetId;                          // 0x230
     int GenerateBomberCount();              // 0x00c5b530
-    bool Init(int a, int b, int c);         // 0x00c5b600
+    bool Init();                            // 0x00c5b600
     void Shutdown();                        // 0x00c5b660
     void ShutdownMissionStepState();        // thiscall on the mission
     uint32_t CheckDistanceCondition();      // 0x00c5b6c0
@@ -1555,21 +1567,30 @@ void cSPRaidPlunderEvent::BackgroundUpdate(int a)
 }
 
 // @ 0x00c5b600
-bool cSPRaidEvent::Init(int a, int b, int c)
+bool cSPRaidEvent::Init()
 {
     if (!cSPMission::Init())
         return false;
 
-    void* pDefinition = nullptr;
-    if (pDefinition != nullptr) {
-        if (((ISerializer*)pDefinition)->Serialize((void*)0x39787b4) && (c & 0x10000) != 0) {
-            uint8_t* pKeyArray = nullptr;
-            GetPropertyAsKeyArray(nullptr, 0x39787b4, nullptr);
-            (void)pKeyArray;
-        }
+    // the mission's retail layout (the local base classes above are narrower)
+    struct RaidInitLayout {
+        uint8_t mPad00[0x80];
+        int mRewardTime;                        // 0x80
+        uint8_t mPad84[0x180 - 0x84];
+        cRaidPropertyList* mpDefinition;        // 0x180
+        uint8_t mPad184[0x21c - 0x184];
+        bool mFlag21c;                          // 0x21c
+        uint8_t mPad21d[3];
+        uint32_t mEventId;                      // 0x220
+    };
+    RaidInitLayout* pSelf = (RaidInitLayout*)this;
+    if (pSelf->mpDefinition != nullptr) {
+        cRaidProperty* pProperty;
+        if (pSelf->mpDefinition->GetProperty(0x39787b4, &pProperty) && pProperty->mType == 1)
+            pSelf->mFlag21c = *pProperty->GetBool();
     }
-    (void)a;
-    (void)b;
+    pSelf->mRewardTime = 1000000;
+    pSelf->mEventId = 0;
     return true;
 }
 

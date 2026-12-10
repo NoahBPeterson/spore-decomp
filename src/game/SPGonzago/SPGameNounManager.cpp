@@ -191,7 +191,6 @@ extern int  __cdecl eastlCompare(const char*, const char*, unsigned n);  // 0x00
 extern bool __cdecl StringLess(const void*, const void*);               // 0x00812210
 extern void __cdecl RangeInitialize(void* self, unsigned n);           // 0x00475ab0
 extern void __cdecl DoInsertValueC(void* dst, const void* src, unsigned n);  // 0x011e0744
-extern void __cdecl FormatResize(void* self, unsigned n);  // 0xb20610
 extern void* __cdecl FUN_00920090();               // 0x00920090
 extern unsigned g_InstanceIDGen;                   // 0x0167be28
 #pragma intrinsic(memset, memmove, memcpy)
@@ -281,7 +280,8 @@ struct ByteString {
     void  __thiscall allocate(unsigned n);            // 0xb1ffd0
     void  __thiscall changeCapacity(unsigned n);      // 0xb230b0
     ByteString& __thiscall append(unsigned n, unsigned char c);     // 0xb1ff30
-    void  __thiscall resize(unsigned n);              // 0xb20610
+    __declspec(noinline) void __thiscall resize(unsigned n);   // 0xb20610
+    ByteString& __thiscall AppendFormatV(const char* fmt, char* args);   // 0xb20aa0
     void  Assign(const char* s);                      // 0x006a4380
     void  Assign(const char* b, const char* e);       // 0x00454cb0
 };
@@ -406,7 +406,7 @@ struct String4 {
     void* ctor(void* a, void* b);   // 0xb209f0
 };
 struct NodeDtor { void D(); };   // 0x00a21bf0
-extern int __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, va_list args);  // 0x00938400
+extern int __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, char* args);  // 0x00938400
 #define VA_START(ap, v) ((ap) = (va_list)((char*)&(v) + sizeof(v)))
 struct StringC {
     void* ctor(void* a);   // 0xb20b90
@@ -1795,7 +1795,6 @@ class cOrderRegistry {
 public:
     void FUN_00b1aba0(void* pName, const void* pValue, uint32_t nId);   // 0x00b1aba0
     void FUN_00b23020(void* pName, void* pValue, uint32_t nId);         // 0x00b23020
-    void FUN_00b23c60(uint32_t nId, const char* pName);                 // 0x00b23c60
 };
 cOrderRegistry g_orderRegistryA;                // 0x01568530
 cOrderRegistry g_orderRegistryB;                // 0x01568568
@@ -2495,6 +2494,34 @@ SmallObj* __stdcall AllocSmallObj(SmallObj* src)
     return p;
 }
 
+// @ 0x00b20aa0
+ByteString& __thiscall ByteString::AppendFormatV(const char* fmt, char* args)
+{
+    unsigned len = (unsigned)(mpEnd - mpBegin);
+    unsigned room = (mpBegin == &gEmptyChar) ? 0 : (unsigned)(mpCapacity - mpEnd);
+    int n = Vsnprintf8(mpEnd, room, fmt, args);                        // 0x00938400
+    if (n < (int)(mpCapacity - mpEnd)) {
+        if (n < 0) {
+            unsigned chosen = len * 2;
+            if (chosen <= 7)
+                chosen = 7;
+            while (chosen < 1000000) {
+                resize(chosen);                                          // 0x00b20610
+                n = Vsnprintf8(mpBegin + len, chosen - len + 1, fmt, args);
+                chosen *= 2;
+                if (n >= 0)
+                    break;
+            }
+        }
+    } else {
+        resize(n + len);                                                 // 0x00b20610
+        n = Vsnprintf8(mpBegin + len, n + 1, fmt, args);
+    }
+    if (n >= 0)
+        mpEnd = mpBegin + n + len;
+    return *this;
+}
+
 // @ 0x00b20610
 void __thiscall ByteString::resize(unsigned n)
 {
@@ -2646,38 +2673,6 @@ void __stdcall FreeBucketNodes(void** buckets, uint n)
         }
         buckets[i] = 0;
     }
-}
-
-// @ 0x00b20aa0
-void* __cdecl FormatAppend(void* self, const char* fmt, ...)
-{
-    va_list args;
-    int base = *(int*)((char*)self + 4);
-    int iVar3 = base - *(int*)self;
-    int cap = *(int*)self == (int)&gEmptyChar ? 0
-              : *(int*)((char*)self + 8) - base;
-    VA_START(args, fmt);
-    int n = Vsnprintf8((char*)base, (unsigned)cap, fmt, args);
-    if (n < *(int*)((char*)self + 8) - *(int*)((char*)self + 4)) {
-        if (n < 0) {
-            uint grow = 7;
-            uint cur = (uint)((*(int*)((char*)self + 4) - *(int*)self) * 2);
-            uint chosen = cur < 8 ? grow : cur;
-            for (;;) {
-                if (chosen >= 0xf4240) break;
-                FormatResize(self, chosen);
-                n = Vsnprintf8((char*)(*(int*)self + iVar3),
-                               (chosen - (uint)iVar3) + 1, fmt, args);
-                chosen *= 2;
-                if (n >= 0) break;
-            }
-        }
-    } else {
-        FormatResize(self, (unsigned)(n + iVar3));
-        n = Vsnprintf8((char*)(*(int*)self + iVar3), (unsigned)(n + 1), fmt, args);
-    }
-    if (n >= 0) *(int*)((char*)self + 4) = *(int*)self + n + iVar3;
-    return self;
 }
 
 // @ 0x00b20b90
@@ -3648,7 +3643,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
 }
 
 // @ 0x00b23c60
-void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
+void FUN_00b23c60(uint32_t nId, const char* pName)
 {
     cNamedString nameA;
     nameA.mpBegin = 0;
@@ -3663,7 +3658,7 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
     if (nLen + 1 > 1)
     {
         nameA.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
+                                                 gAllocatorName, 0xd1);
         pEndAlloc = nameA.mpBegin + nLen + 1;
     }
     else
@@ -3685,7 +3680,7 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
     if (nCopyLen + 1 > 1)
     {
         nameB.mpBegin = (uint8_t*)EASTL_allocate(nCopyLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
+                                                 gAllocatorName, 0xd1);
         nameB.mpEndAlloc = nameB.mpBegin + nCopyLen + 1;
     }
     else
@@ -3711,7 +3706,7 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
     if (nLen + 1 > 1)
     {
         nameC.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
+                                                 gAllocatorName, 0xd1);
         nameC.mpEndAlloc = nameC.mpBegin + nLen + 1;
     }
     else
