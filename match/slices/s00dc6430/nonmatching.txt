@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+00dc6430  4  schedule: retail sums the squared deltas as (dx*dx + dz*dz) + dy*dy sharing one x87 register; ours squares each term separately (-fp:fast reassociates both spellings the same); same calls and branches
