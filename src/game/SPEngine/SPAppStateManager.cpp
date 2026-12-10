@@ -65,15 +65,15 @@ extern "C" void* TransitionMapLookup_007e30f0(void* p);               // 0x007e3
 extern "C" void  cActionsDtor_007e5a30(void* p);                      // 0x007e5a30
 extern "C" unsigned int __cdecl strlen(const char* s);
 
+extern "C" char g_13ebb38[];   // 0x013ebb38: EASTL allocator.h path
 static const char kEaStlAllocH[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 namespace eastl {
-extern char gEmptyBuf[];
 extern wchar_t gEmptyString16[];
 }
 
-extern char gEmptyStringData[];      // 0x01667bac
+extern "C" char g_1667bac[];      // 0x01667bac (the empty-string sentinel)
 extern char gEmptyStringObj[];       // 0x013ec47c
 extern void* gVtbl_13eb384;
 extern void* gVtbl_13ef094;
@@ -184,7 +184,7 @@ struct EStringLocal {
     char* mpEnd;
     char* mpCapacity;
     void* mAllocator;
-    EStringLocal() : mpBegin(eastl::gEmptyBuf), mpEnd(eastl::gEmptyBuf), mpCapacity(eastl::gEmptyBuf + 1), mAllocator(0) {}
+    EStringLocal() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1), mAllocator(0) {}
     void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
     ~EStringLocal() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin); }
 };
@@ -982,10 +982,12 @@ AutoRef* AVec::assign(const AVec* o)
     AVec* self = this;
     if (o == self)
         return (AutoRef*)self;
-    unsigned n = (unsigned)((o->mpEnd - o->mpBegin));
+    AutoRef* const first = o->mpBegin;
+    AutoRef* const last = o->mpEnd;
+    unsigned n = (unsigned)(last - first);
     unsigned cap = (unsigned)((self->mpCapacity - self->mpBegin));
     if (n > cap) {
-        AutoRef* p = self->grow(n, o->mpBegin, o->mpEnd);
+        AutoRef* p = self->grow(n, first, last);
         self->destroy(self->mpBegin, self->mpEnd);
         if (self->mpBegin && *(int*)((char*)self->mpBegin - 4))
             EASTL_allocator_deallocate(self->mpBegin);
@@ -996,13 +998,13 @@ AutoRef* AVec::assign(const AVec* o)
     }
     unsigned have = (unsigned)(self->mpEnd - self->mpBegin);
     if (n > have) {
-        FUN_007e1b00(o->mpBegin, o->mpBegin + have, self->mpBegin);
-        AutoRef* out = self->mpEnd;
-        FUN_007e17a0(&out, o->mpBegin + (self->mpEnd - self->mpBegin), o->mpEnd, self->mpEnd, out);
+        FUN_007e1b00(first, first + have, self->mpBegin);
+        // retail reuses the dead argument slot of `o` as the iterator the helper advances, and still pushes the old `o`
+        FUN_007e17a0((AutoRef**)&o, o->mpBegin + (self->mpEnd - self->mpBegin), o->mpEnd, self->mpEnd, (AutoRef*)o);
         self->mpEnd = self->mpBegin + n;
         return (AutoRef*)self;
     }
-    AutoRef* e = FUN_007e1b00(o->mpBegin, o->mpEnd, self->mpBegin);
+    AutoRef* e = FUN_007e1b00(first, last, self->mpBegin);
     self->destroy(e, self->mpEnd);
     self->mpEnd = self->mpBegin + n;
     return (AutoRef*)self;
@@ -1036,7 +1038,7 @@ void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
     int n = (int)(mpEnd - mpBegin);
     int newCap = n ? n * 2 : 1;
     cActionMessage* newBegin = newCap
-        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, kEaStlAllocH, 0xd1)
+        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, g_13ebb38, 0xd1)
         : 0;
     cActionMessage* slot = (cActionMessage*)FUN_007e1830(mpBegin, pos, newBegin);
     FUN_007e18d0(mpBegin, pos, newBegin);
@@ -1208,14 +1210,38 @@ cActionsLocal* FUN_007e3e90(cActionsLocal* first, cActionsLocal* last, cActionsL
     return dstEnd;
 }
 
+// A temporary cActions whose default constructor is expanded in place (retail does that in cStateCommand::Execute);
+// the destructor is the out-of-line one at 0x007e2680.
+struct cActionsInline {
+    ActionVecView  mEntryMessages;
+    ActionVecView  mExitMessages;
+    ActionVecView  mHandler;
+    String8Assign  mName;
+    int            mNextState;
+    cActionsInline()
+    {
+        mEntryMessages.mpBegin = 0; mEntryMessages.mpEnd = 0; mEntryMessages.mpCapacity = 0;
+        mExitMessages.mpBegin = 0; mExitMessages.mpEnd = 0; mExitMessages.mpCapacity = 0;
+        mHandler.mpBegin = 0; mHandler.mpEnd = 0; mHandler.mpCapacity = 0;
+        mName.mpBegin = g_1667bac;
+        mName.mpEnd = g_1667bac;
+        mName.mpCapacity = g_1667bac + 1;
+        mNextState = -1;
+    }
+    ~cActionsInline() { ((cActionsLocal*)this)->~cActionsLocal(); }
+};
+
 // @ 0x007e3f00
 void cStateCommand::Execute(cArguments* args)
 {
-    if (mMgr->mCurrentName.mpBegin != mMgr->mCurrentName.mpEnd)
+    if (!mMgr->mCurrentName.empty())
         throw cError("can't nest states or transitions");
     const char* const* argv = args->MainArguments(1);
     mMgr->mCurrentName.assign(argv[0], argv[0] + strlen(argv[0]));
-    mMgr->mCurrentActions = cAppStateManager::cActions();
+    {
+        cActionsInline fresh;   // retail inlines the default constructor here
+        *(cActionsLocal*)&mMgr->mCurrentActions = *(cActionsLocal*)&fresh;
+    }
     mMgr->mCurrentActions.mDescription.assign(argv[0], argv[0] + strlen(argv[0]));
     const char* const* opt = args->OptionArguments("id", 1);
     uint32_t id;
@@ -1509,9 +1535,9 @@ void FUN_007e4f40(void* a, void* b)
 // @ 0x007e5220
 static __forceinline void InitEmptyString(eastl::string8& s)
 {
-    s.mpBegin = gEmptyStringData;
-    s.mpEnd = gEmptyStringData;
-    s.mpCapacity = gEmptyStringData + 1;
+    s.mpBegin = g_1667bac;
+    s.mpEnd = g_1667bac;
+    s.mpCapacity = g_1667bac + 1;
 }
 static __forceinline void InitEmptyVec(void* v)
 {

@@ -21,7 +21,7 @@ const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
 void* __cdecl operator_new6(uint32_t, const void*, int, int, const char*, int);
 void  __cdecl operator_delete__(void*);                                    // 0x00f47380
 void  __cdecl VectorBool_DoInsertValue(void*, const void*, uint32_t);
-void  __cdecl memmove_1(void*, const void*, uint32_t);                     // 0x013cc480 msvcr90!memmove
+__declspec(dllimport) void* __cdecl ImportedMemmove(void*, const void*, unsigned int);   // 0x013cc480 msvcr90!memmove (the CRT import)
 void* __cdecl EASTL_memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 void  __cdecl EncodeBase64String(const void* src, void* dst);              // 0x00941a10
 extern "C" char           g_emptyStr_s0083_6910[];      // 0x01667bac  shared empty eastl string storage
@@ -33,7 +33,7 @@ struct RawFixed {
     uint8_t* mBuffer;     // +0x10
 
     void Init(const RawFixed& other);                 // 0x00836850
-    void Assign(const void* first, const void* last); // 0x00836910
+    RawFixed* Assign(const void* first, const void* last); // 0x00836910
     void AppendRange(const void* first, const void* last); // 0x0045f430
     void AppendWide(const void* first, const void* last);  // 0x0042f9d0 (WideFixedBuf::append)
     void AssignStr(const wchar_t* first, const wchar_t* last); // 0x00672750
@@ -435,22 +435,24 @@ BoolVec* BoolVec::Init(const BoolVec& other)
 }
 
 // @ 0x00836910
-void RawFixed::Assign(const void* first, const void* last)
+RawFixed* RawFixed::Assign(const void* first, const void* last)
 {
     uint8_t* begin = mBegin;
     uint8_t* end = mEnd;
     uint32_t size = (uint32_t)((const uint8_t*)last - (const uint8_t*)first);
-    if ((uint32_t)(end - begin) < size) {
-        VectorBool_DoInsertValue(begin, first, (uint32_t)(end - begin));
-        AppendRange((const uint8_t*)first + (mEnd - mBegin), last);
-    } else {
-        VectorBool_DoInsertValue(begin, first, size);
-        uint8_t* newEnd = begin + size;
-        if (newEnd != end) {
-            memmove_1(newEnd, end, 1);
-            mEnd += (int)(newEnd - end);
+    if (size <= (uint32_t)(end - begin)) {
+        EASTL_memmove(begin, first, size);
+        uint8_t* newEnd = mBegin + size;
+        uint8_t* curEnd = mEnd;
+        if (newEnd != curEnd) {
+            ImportedMemmove(newEnd, curEnd, curEnd - curEnd + 1);
+            mEnd += (int)(newEnd - curEnd);
         }
+    } else {
+        EASTL_memmove(begin, first, (uint32_t)(end - begin));
+        AppendRange((const uint8_t*)first + (mEnd - mBegin), last);
     }
+    return this;
 }
 
 // @ 0x00836990
@@ -658,7 +660,7 @@ void RawFixed::Resize(uint32_t n)
         uint8_t* first = mBegin + n;
         uint8_t* last = mEnd;
         if (first != last) {
-            memmove(first, last, (size_t)((mEnd - last) + 1));
+            ImportedMemmove(first, last, (unsigned int)((mEnd - last) + 1));
             mEnd -= (last - first);
         }
     } else if (n > nLength) {
