@@ -250,14 +250,17 @@ struct cDirectPropertyList {
 };
 extern cDirectPropertyList* gAppProperties;   // 0x015fd918
 
-struct PtrRange { void** mpBegin; void** mpEnd; };
-void FUN_00b93c60(PtrRange* self, int count, void* pAlloc);                                   // 0x00b93c60
+struct PtrRange {
+    void** mpBegin;
+    void** mpEnd;
+    void FUN_00b93c60(int count, void** pAlloc);                                              // 0x00b93c60 vector init(count, allocator)
+};
 void FUN_00829110(PtrRange* pOut, void** first, void** last, void** a, void** b);             // 0x00829110
 uint32_t* FUN_00b90960(uint32_t* begin, uint32_t* end, uint32_t key);                         // 0x00b90960
 uint32_t* FUN_00b909a0(uint32_t* p, uint32_t* end, uint32_t* q, uint32_t key);                // 0x00b909a0
 void FUN_00d1bef0(int idx);                                                                   // 0x00d1bef0
 void* FUN_00b94150(const Vec3* pPos, uint32_t a, uint8_t b, int c);                           // 0x00b94150
-void FUN_00ae38f0(void* pEntry);                                                              // 0x00ae38f0
+struct IntrusiveSetOps { void FUN_00ae38f0(void* pObj); };                                  // 0x00ae38f0 intrusive_ptr assign
 void FUN_00cd7d10();
 void FUN_00d3d420();
 void FUN_00ace070();
@@ -539,7 +542,7 @@ void FUN_00b992c0()
     PtrRange range;
     range.mpBegin = 0;
     range.mpEnd = 0;
-    FUN_00b93c60(&range, (int)(pVec->mpEnd - pVec->mpBegin), pData->mpField10);
+    range.FUN_00b93c60((int)(pVec->mpEnd - pVec->mpBegin), &pData->mpField10);
     FUN_00829110(&range, pVec->mpBegin, pVec->mpEnd, range.mpBegin, range.mpEnd);
 
     for (void** p = range.mpBegin; p != range.mpEnd; ++p) {
@@ -693,7 +696,7 @@ void FUN_00b99760()
                 NounData* pCity = (NounData*)FindPlaceholder(pEntry->mID);
                 Vec3 pos = *pCity->mSub34.GetPosition();
                 void* pObj = FUN_00b94150(&pos, pEntry->mField28, pEntry->mByte31, 1);
-                FUN_00ae38f0(pEntry);
+                ((IntrusiveSetOps*)pEntry)->FUN_00ae38f0(pObj);
                 pEntry->mField44 = ((SpawnedObj*)pObj)->mField234;
             }
             offset += 0x64;
