@@ -5403,7 +5403,7 @@ bool EA::UTFWinControls::WinGrid::SetScrollBarValues()
         else {
             EA::RectT<int> used;
             GetCellUsedRange(used);
-            nRows = used.bottom + 1;
+            nRows = used.mBottom + 1;
         }
         pVertical->SetMinimumValue(0, false);
         pVertical->SetMaximumValue(nRows, false);
@@ -5421,7 +5421,7 @@ bool EA::UTFWinControls::WinGrid::SetScrollBarValues()
         else {
             EA::RectT<int> used;
             GetCellUsedRange(used);
-            nCols = used.right + 1;
+            nCols = used.mRight + 1;
         }
         pHorizontal->SetMinimumValue(0, false);
         pHorizontal->SetMaximumValue(nCols, false);
