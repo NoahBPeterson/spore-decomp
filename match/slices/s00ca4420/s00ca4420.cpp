@@ -1,4 +1,4 @@
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 // Vehicle serializer: write a deque<uint32_t> (count, then each element) to an object-database stream.
 #include "types.h"
 

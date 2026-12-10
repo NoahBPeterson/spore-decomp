@@ -1,4 +1,4 @@
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 // eastl adjust_heap over an array of reference-counted pointers (the vehicle's "closest objects"
 // set): sift the hole at `position` down to a leaf, then promote the value back up from there.
 #include "types.h"
