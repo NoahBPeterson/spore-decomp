@@ -812,18 +812,18 @@ public:
 
     void FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode);
 };
+class cSPUIMinimapWin_s00e1_00e0;
 class cSPUIMinimapWin_s00e0_f050 {
 public:
     void FUN_00e0f050();
     void FUN_00e0f100(float a1, float a2, uint32_t a3, uint32_t a4);
     void FUN_00e0f1a0();
-    void draw_civilization_borders();  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
+    void draw_civilization_borders(void* pCtx, cSPUIMinimapWin_s00e1_00e0* pMinimap);  // 0x00e0f2c0 (cSPUIMinimapWin::draw_civilization_borders)
     ~cSPUIMinimapWin_s00e0_f050();
     bool RemoveIcon(uint32_t iconId, int first, int flags);  // 0x00e0f9c0 (cSPUIMinimapWin::RemoveIcon)
     bool RemoveAllIcons();  // 0x00e0fb50 (cSPUIMinimapWin::RemoveAllIcons)
     void FUN_00e0fb90(uint32_t mask);
-    void CRG_Minimap();
-    void FUN_00e0ff80();
+    cSPUIMinimapWin_s00e0_f050* CRG_Minimap(int32_t nWidth, int32_t nHeight, const float* pVecA, const float* pVecB, float fBase, bool bFlag);   // 0x00e0fc90
 
     uint8_t         pad000[0x324];                       // +0x000 .. +0x323
     cIconNode*      mpFirstIcon;                         // +0x324
@@ -1734,7 +1734,7 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 // ---- items of slice s00e10e30 end
 
 // ---- items of slice s00e100e0_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_allocator;              // 0x013ebb38
+extern char g_allocator[];              // 0x013ebb38
 extern void* g_feedbackBegin;           // 0x016a204c
 extern void* g_feedbackEnd;             // 0x016a2050
 extern const float g_halfConst;         // 0x01471064 (=0.5f)
@@ -1812,7 +1812,6 @@ void  __cdecl FUN_01067e70(void* a, void* b);                   // 0x01067e70
 void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d);     // 0x00e2e8d0
 bool  __cdecl FUN_00950bb0(void* event);                        // 0x00950bb0
 void  __cdecl FUN_00e0b990(void* self, void* pos, u32 flags, int a, int b);   // 0x00e0b990
-void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
 void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
 void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
 void  __cdecl FUN_00b25f40(void* p);                            // 0x00b25f40
@@ -3254,11 +3253,6 @@ void __thiscall cIconTree::FUN_00e0f1a0(cIconNode** ppOut, cIconNode* pNode)
     *ppOut = pNext;
 }
 
-// @ 0x00e0f2c0
-void __thiscall cSPUIMinimapWin_s00e0_f050::draw_civilization_borders()
-{
-}
-
 // @ 0x00e0f810
 cSPUIMinimapWin_s00e0_f050::~cSPUIMinimapWin_s00e0_f050()
 {
@@ -3287,14 +3281,293 @@ void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0fb90(uint32_t mask)
     (void)mask;
 }
 
-// @ 0x00e0fc90
-void __thiscall cSPUIMinimapWin_s00e0_f050::CRG_Minimap()
+extern "C" float g_13ec434;            // 0x013ec434
+extern "C" float g_13f2100;            // 0x013f2100
+extern "C" float g_1470f1c;            // 0x01470f1c
+extern "C" float g_13f1164;            // 0x013f1164
+extern "C" float g_1427998;            // 0x01427998
+extern "C" void* __cdecl FUN_00b3d300();                                                  // 0x00b3d300 (SP::NounManager)
+void*  __fastcall FUN_00b25f40(void* pManager, int unused, u32 nEmpireId);                // 0x00b25f40 (FindNounByEmpireID, ret 4)
+int    __fastcall FUN_00b86590(void* pPlanet, int unused, void* pNoun, int nIndex, void* pPoints);   // 0x00b86590 (border points of a region, returns region count, ret 0xc)
+void*  __cdecl    FUN_00828e30(void* pCtx, void* pWin, void* ppWrap);                      // 0x00828e30 (BeginRender)
+void   __cdecl    FUN_00828ef0(void* pCtx, void* pWrap);                                   // 0x00828ef0 (EndRender)
+u32    __cdecl    FUN_007f5eb0(u32 nA, u32 nB, float fT);                                  // 0x007f5eb0 (Color::Lerp)
+void   __fastcall FUN_004b5ad0(void* pVec, int unused, void* pPos, const void* pValue);    // 0x004b5ad0 (SpVector<Vector3>::DoInsertValue, ret 8)
+struct BorderPoints {                  // SpVector<Vector3>
+    float* mpBegin;                    // +0x00
+    float* mpEnd;                      // +0x04
+    float* mpCap;                      // +0x08
+};
+struct BorderDrawer {                  // the object draw_civilization_borders is called on
+    u32    mnEmpireId;                 // +0x00
+    u8     mPad04[4];                  // +0x04
+    void*  mpRender;                   // +0x08 (ref counted wrapper filled by BeginRender)
+};
+
+// @ 0x00e0f2c0
+void cSPUIMinimapWin_s00e0_f050::draw_civilization_borders(void* pCtx, cSPUIMinimapWin_s00e1_00e0* pMinimap)
 {
+    BorderDrawer* self = (BorderDrawer*)this;
+    if (!SP_PlanetModel())
+        return;
+    void* pWinIface = pMinimap ? (char*)pMinimap + 4 : 0;
+    void* pOld = self->mpRender;
+    if (pOld) {
+        self->mpRender = 0;
+        VT_04_0(pOld);
+    }
+    void** pRender = (void**)FUN_00828e30(pCtx, pWinIface, &self->mpRender);
+    void* pPalette = *(void**)((char*)pMinimap + 0x244);   // retail reads a ref-counted object at +0x244
+    if (pPalette)
+        VT_00_0(pPalette);
+    float uv[4] = { 0.0f, 0.0f, g_1485720, g_1485720 };
+    void* pNoun = FUN_00b25f40(FUN_00b3d300(), 0, self->mnEmpireId);
+    if (pNoun)
+        VT_00_0(pNoun);
+    int r = (int)(*(float*)((char*)pNoun + 0xc4) * g_13f2100);
+    int g = (int)(*(float*)((char*)pNoun + 0xc8) * g_13f2100);
+    int b = (int)(*(float*)((char*)pNoun + 0xcc) * g_13f2100);
+    u32 nColor = (((((u32)r | 0xffffff00u) << 8) | (u8)g) << 8) | (u8)b;
+    nColor = FUN_007f5eb0(nColor, nColor | 0xffffff, g_13ec434);
+
+    BorderPoints pts = { 0, 0, 0 };
+    int nRegions = FUN_00b86590(SP_PlanetModel(), 0, pNoun, 0, &pts);
+    for (int iRegion = 0; iRegion < nRegions; ++iRegion) {
+        if (iRegion != 0)
+            FUN_00b86590(SP_PlanetModel(), 0, pNoun, iRegion, &pts);
+        unsigned nPoints = (unsigned)(pts.mpEnd - pts.mpBegin) / 3;
+        if (nPoints <= 1)
+            continue;
+        // close the loop: repeat the first point at the end
+        if (pts.mpEnd < pts.mpCap) {
+            float* pNew = pts.mpEnd;
+            pts.mpEnd += 3;
+            pNew[0] = pts.mpBegin[0];
+            pNew[1] = pts.mpBegin[1];
+            pNew[2] = pts.mpBegin[2];
+        } else {
+            FUN_004b5ad0(&pts, 0, pts.mpEnd, pts.mpBegin);
+        }
+        float prev[3] = { pts.mpBegin[0], pts.mpBegin[1], pts.mpBegin[2] };
+        float prev2d[2];
+        float rect[4];
+        // FUN_e0bcb0 projects a surface point to minimap coordinates
+        pMinimap->FUN_e0bcb0(prev, prev2d, 0);
+        ((void (__thiscall*)(void*, u32))(*(void***)pRender)[1])(pRender, nColor);
+        rect[0] = prev2d[0] - g_1470f1c;
+        rect[1] = prev2d[1] - g_1470f1c;
+        rect[2] = prev2d[0] + g_1470f1c;
+        rect[3] = prev2d[1] + g_1470f1c;
+        ((void (__thiscall*)(void*, void*, void*, void*))(*(void***)pRender)[0x58 / 4])(pRender, rect, pPalette, uv);
+        nPoints = (unsigned)(pts.mpEnd - pts.mpBegin) / 3;
+        for (unsigned i = 1; i < nPoints; ++i) {
+            const float* cur = pts.mpBegin + i * 3;
+            float dx = cur[0] - prev[0], dy = cur[1] - prev[1], dz = cur[2] - prev[2];
+            float len = sqrtf(dx * dx + dy * dy + dz * dz);
+            float step = 1.0f / len;
+            if (step > 1.0f)
+                step = g_1485720;
+            float t = 0.0f;
+            do {
+                float inv = g_1485720 - t;
+                float p[3] = { prev[0] * inv + cur[0] * t, prev[1] * inv + cur[1] * t, prev[2] * inv + cur[2] * t };
+                float p2d[2];
+                pMinimap->FUN_e0bcb0(p, p2d, 0);
+                float ex = p2d[0] - prev2d[0], ey = p2d[1] - prev2d[1];
+                if (ex * ex + ey * ey > g_13f1164) {
+                    prev2d[0] = p2d[0];
+                    prev2d[1] = p2d[1];
+                    ((void (__thiscall*)(void*, u32))(*(void***)pRender)[1])(pRender, nColor);
+                    rect[0] = p2d[0] - g_1470f1c;
+                    rect[1] = p2d[1] - g_1470f1c;
+                    rect[2] = p2d[0] + g_1470f1c;
+                    rect[3] = p2d[1] + g_1470f1c;
+                    ((void (__thiscall*)(void*, void*, void*, void*))(*(void***)pRender)[0x58 / 4])(pRender, rect, pPalette, uv);
+                }
+                t += step;
+            } while (g_1427998 > t);
+            prev[0] = cur[0];
+            prev[1] = cur[1];
+            prev[2] = cur[2];
+            nPoints = (unsigned)(pts.mpEnd - pts.mpBegin) / 3;
+        }
+    }
+    FUN_00828ef0(pCtx, self->mpRender);
+    if (pts.mpBegin && ((int*)pts.mpBegin)[-1] != 0)
+        operator_delete_array(pts.mpBegin);
+    if (pNoun)
+        VT_04_0(pNoun);
+    if (pPalette)
+        VT_04_0(pPalette);
 }
 
-// @ 0x00e0ff80
-void __thiscall cSPUIMinimapWin_s00e0_f050::FUN_00e0ff80()
+extern "C" char  g_147fce0[];          // 0x0147fce0 (vtbl_UI::CRG_Minimap)
+extern "C" char  g_147fbc0[];          // 0x0147fbc0
+extern "C" char  g_147fbb0[];          // 0x0147fbb0
+extern "C" char  g_147fba0[];          // 0x0147fba0
+extern "C" char  g_13ec458[];          // 0x013ec458
+extern "C" char  g_13eb384[];          // 0x013eb384
+extern "C" float g_1485720;            // 0x01485720
+extern "C" float g_13f0620;            // 0x013f0620
+extern "C" float g_1400a58;            // 0x01400a58
+extern "C" float g_15a4c00;            // 0x015a4c00
+extern "C" float g_13f4fd0;            // 0x013f4fd0
+extern "C" void* __fastcall FUN_00962a10(void* pThis);                         // 0x00962a10 (base constructor, no arguments)
+extern "C" void  __fastcall FUN_00961760(void* pWin, int unused, u32 flag, bool value);   // 0x00961760 (Win::SetFlag, ret 8)
+extern "C" void  __fastcall FUN_0093a560(void* pStopwatch, int unused, int units, bool start);   // 0x0093a560 (EA::Stopwatch::Stopwatch, ret 8)
+// Fields the CRG_Minimap constructor initialises (offsets from the object start).
+struct CRGMinimapFields {
+    void*    mpVtbl;                   // +0x000
+    void*    mpVtbl04;                 // +0x004
+    uint8_t  mPad008[0x204];           // +0x008
+    void*    mpVtbl20c;                // +0x20c
+    int32_t  mField210;                // +0x210
+    void*    mpVtbl214;                // +0x214
+    float    mScale218, mScale21c, mScale220;   // +0x218
+    int32_t  mField224[5];             // +0x224 .. +0x234
+    uint8_t  mbField238;               // +0x238
+    uint8_t  mbField239;               // +0x239
+    uint8_t  mPad23a[2];
+    int32_t  mnWidth;                  // +0x23c
+    int32_t  mnHeight;                 // +0x240
+    int32_t  mField244[6];             // +0x244 .. +0x258
+    uint8_t  mPad25c[4];
+    uint8_t  mStopwatch[0x18];         // +0x260
+    float    mField278;                // +0x278
+    int32_t  mField27c;                // +0x27c
+    uint8_t  mPad280[0xa0];            // +0x280
+    void*    mpIconRoot;               // +0x320 (tree header: self)
+    void*    mpIconFirst;              // +0x324
+    int32_t  mField328;                // +0x328
+    uint8_t  mbField32c;               // +0x32c
+    uint8_t  mPad32d[3];
+    int32_t  mField330;                // +0x330
+    uint8_t  mPad334[4];
+    float    mVecA[3];                 // +0x338
+    float    mVecB[3];                 // +0x344
+    float    mField350, mField354;     // +0x350
+    int32_t  mField358;                // +0x358
+    int32_t  mField35c, mField360;     // +0x35c
+    uint8_t  mbField364;               // +0x364
+    uint8_t  mPad365[3];
+    void*    mpField368;               // +0x368
+    void*    mpField36c;               // +0x36c
+    void*    mpField370;               // +0x370
+    uint8_t  mPad374[8];
+    int32_t  mField37c;                // +0x37c
+    uint8_t  mPad380[0x600];           // +0x380
+    int32_t  mField980[4];             // +0x980
+    float    mField990[5];             // +0x990
+};
+
+// @ 0x00e0fc90
+cSPUIMinimapWin_s00e0_f050* __thiscall cSPUIMinimapWin_s00e0_f050::CRG_Minimap(
+    int32_t nWidth, int32_t nHeight, const float* pVecA, const float* pVecB, float fBase, bool bFlag)
 {
+    CRGMinimapFields* p = (CRGMinimapFields*)this;
+    FUN_00962a10(this);
+    p->mpVtbl20c = g_13ec458;
+    p->mField210 = 0;
+    p->mpVtbl214 = g_13eb384;
+    p->mpVtbl = g_147fce0;
+    p->mpVtbl04 = g_147fbc0;
+    p->mpVtbl20c = g_147fbb0;
+    p->mpVtbl214 = g_147fba0;
+    p->mScale218 = g_1485720;
+    p->mScale21c = g_1485720;
+    p->mScale220 = g_1485720;
+    for (int i = 0; i < 5; ++i)
+        p->mField224[i] = 0;
+    p->mnWidth = nWidth;
+    p->mbField238 = 0;
+    p->mbField239 = bFlag;
+    p->mnHeight = nHeight;
+    for (int i = 0; i < 6; ++i)
+        p->mField244[i] = 0;
+    FUN_0093a560(p->mStopwatch, 0, 5, false);
+    p->mField278 = g_13f0620;
+    p->mField27c = 0;
+    void** pRoot = (void**)&p->mpIconRoot;
+    pRoot[1] = 0;
+    pRoot[2] = 0;
+    pRoot[3] = 0;
+    pRoot[0] = pRoot;
+    p->mpIconFirst = pRoot;
+    p->mField328 = 0;
+    p->mbField32c = 0;
+    p->mField330 = 0;
+    p->mVecA[0] = pVecA[0];
+    p->mVecA[1] = pVecA[1];
+    p->mVecA[2] = pVecA[2];
+    p->mVecB[0] = pVecB[0];
+    p->mVecB[1] = pVecB[1];
+    p->mVecB[2] = pVecB[2];
+    float fClamped = fBase;
+    if (fClamped < 0.0f)
+        fClamped = 0.0f;
+    if (fClamped > g_1485720)
+        fClamped = g_1485720;
+    p->mField350 = (g_1485720 - fClamped) * g_15a4c00;
+    p->mField354 = 0.0f;
+    p->mField358 = 10;
+    p->mField35c = 0;
+    p->mField360 = 0;
+    p->mbField364 = 0;
+    p->mField37c = 0;
+    p->mpField368 = p->mPad380;
+    p->mpField36c = p->mPad380;
+    p->mpField370 = p->mPad380 + 0x600;
+    for (int i = 0; i < 4; ++i)
+        p->mField980[i] = 0;
+    for (int i = 0; i < 5; ++i)
+        p->mField990[i] = 0.0f;
+    FUN_00961760((char*)this + 4, 0, 8, true);
+    FUN_00961760((char*)this + 4, 0, 0x20, true);
+    p->mScale218 = g_1400a58 / (float)p->mnHeight;
+    int nMode = p->mbField239 ? 0x100 - 0x80 : 0x100;
+    float fMode = (float)(u32)nMode;
+    p->mScale21c = fMode / (float)p->mnWidth;
+    p->mScale220 = (float)p->mnWidth / fMode;
+    return this;
+}
+
+// map<uint32_t, cIconInfo> node as laid out by the tree at IconTree_s00e1_00e0 +4 (header) / +0xc (root)
+struct IconMapNode {
+    IconMapNode* mpLeft;                // +0x00
+    IconMapNode* mpRight;               // +0x04
+    uint8_t      mPad08[8];             // +0x08
+    uint32_t     mKey;                  // +0x10
+    cIconInfo    mValue;                // +0x14
+};
+extern "C" IconMapNode** __fastcall FUN_00e0f1f0(void* pTree, int unused, IconMapNode** pOut,
+                                                  IconMapNode** pHint, const void* pPair, bool bFlag);   // 0x00e0f1f0 (insert with hint, ret 0x10)
+extern "C" float g_13eb1bc;             // 0x013eb1bc (0.0f)
+
+// @ 0x00e0ff80
+cIconInfo& IconTree_s00e1_00e0::At(const uint32_t& key)
+{
+    char* pBase = (char*)this;
+    IconMapNode* const pEnd = (IconMapNode*)(pBase + 4);
+    IconMapNode* pNode = pEnd;
+    for (IconMapNode* pCur = *(IconMapNode**)(pBase + 0xc); pCur != 0; ) {
+        if (pCur->mKey >= key) {
+            pNode = pCur;
+            pCur = pCur->mpRight;
+        } else {
+            pCur = pCur->mpLeft;
+        }
+    }
+    if (pNode == pEnd || key < pNode->mKey) {
+        u32 info[9] = { 0, 0, 0, 0, 1, 0, 0, 0, 0 };
+        info[3] = *(u32*)&g_13eb1bc;
+        u32 pair[10];
+        ((cRec28Copy*)pair)->Copy(&key, info);
+        IconMapNode* pOut;
+        IconMapNode* pHint = pNode;
+        FUN_00e0f1f0(this, 0, &pOut, &pHint, pair, false);
+        pNode = pOut;
+    }
+    return pNode->mValue;
 }
 
 // @ 0x00e100e0
@@ -3317,7 +3590,7 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
     cRec14_s00e1_00e0__g7* newBuf = 0;
     if (newCap != 0)
         newBuf = (cRec14_s00e1_00e0__g7*)operator_new_rec(newCap * 0x14, "Simulator", 0, 0,
-                                       g_allocator, 0xd1);
+                                       (void*)g_allocator, 0xd1);
     {
         cRec14_s00e1_00e0__g7* oldBegin = mpBegin;
         cRec14_s00e1_00e0__g7* mid = (cRec14_s00e1_00e0__g7*)CopyRecRange(oldBegin, pos, newBuf);
@@ -3343,8 +3616,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
         if (SP_PlanetModel()) {
             void* obj = event->mpObject;
             void* dir = (*(void* (__thiscall**)(void*))(*(u32*)obj + 0x1c))(obj);
-            void* v = &dir;
-            cIconInfo* info = (cIconInfo*)FUN_00e0ff80((char*)self + 0x31c, (const unsigned*)v, v);
+            cIconInfo* info = &((IconTree_s00e1_00e0*)((char*)self + 0x31c))->At((const uint32_t&)dir);
             void* p = (char*)info + 4;
             SP_PlanetModel_DirectionToSurfacePosition(SP_PlanetModel(), pos, (float*)p);
             u32 flags = (~(event->mFlags18 >> 2) & 2) | 0x3e8;
