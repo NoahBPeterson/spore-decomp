@@ -238,10 +238,11 @@ struct RefObj { virtual void v0(int); int mRef; };
 struct AutoRef { RefObj* mp; AutoRef* Release(); };
 struct Model_s0074_4ad0;
 struct cModelInstance_s0074_4ad0;
+#define EASTL_ALLOCATOR_H_PATH "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"   // 0x013ebb38
 void* __cdecl EA_New(unsigned, const char*, int, int, const char*, int);
 void  __cdecl EA_Free(void*);       // 0x00f47380
 void  __cdecl MemMove(void*, const void*, unsigned); // 0x13cc480 msvcr90!memmove
-int   __cdecl VecDoInsertValue();   // 0x011e0744
+void* __cdecl VecDoInsertValue(void* dst, const void* src, unsigned bytes);   // 0x011e0744 (memcpy)
 void  __cdecl PropertyGetFloatArray(void*, const char*, void*, void*); // 0x006a08b0
 bool  __cdecl RuntimeModelBuilder_GetRuntimeMeshes(cModelInstance_s0074_4ad0*, int, int, int, int); // 0x007763b0
 struct Model_s0074_4ad0 {
@@ -313,7 +314,6 @@ struct IModelWorld_s0074_4ad0 {
     virtual void  GetRegionList(Model_s0074_4ad0*, void*);
     virtual void  StallUntilLoaded(Model_s0074_4ad0*);
 };
-void DequeInsert(int* self, unsigned count, int flag);  // 0x007457a0 (defined below; used by a stub's inline body)
 struct cModelWorld_s0074_4ad0 : IModelWorld_s0074_4ad0 {
     int   Getb20(Model_s0074_4ad0*);
     int   GetNumAnimations(Model_s0074_4ad0*);  // 0x00744790 (cModelWorld::GetNumAnimations)
@@ -448,7 +448,8 @@ struct DrawRecord {
     bool  mB1;             // +0x5d
     int   mP0;             // +0x60
     int   mP1;             // +0x64
-    float mF0;             // +0x68
+    unsigned short mS0;    // +0x68
+    unsigned short mS1;    // +0x6a
     float mF1;             // +0x6c
     float mF2;             // +0x70
     float mF3;             // +0x74
@@ -459,6 +460,7 @@ struct DrawRecord {
     float mF8;             // +0x88
     float mF9;             // +0x8c
     int   mLast;           // +0x90
+    DrawRecord(void* owner);   // 0x00745f90
 };
 struct FrustumFilterArg {
     uint32_t mA;       // +0x00
@@ -603,13 +605,30 @@ struct DequeElem_7920 {                    // 0x1c
     int key;                                // +0x00
     RCObj_s0074_4ad0* obj;                  // +0x04
     int rest[5];                            // +0x08
+    DequeElem_7920(const DequeElem_7920& o) : key(o.key), obj(o.obj)
+    {
+        if (obj) obj->AddRef();
+        for (int i = 0; i < 5; ++i) rest[i] = o.rest[i];
+    }
+    ~DequeElem_7920() { if (obj) obj->Release(); }
 };
-struct Stub00747920 {
-    char pad00[0x18];
-    DequeElem_7920*  mpCurrent;             // +0x18
-    DequeElem_7920*  mpBegin;               // +0x1c
-    DequeElem_7920*  mpEnd;                 // +0x20
-    DequeElem_7920** mpCurrentArrayPtr;     // +0x24
+// eastl::deque<DequeElem_7920, EASTLAllocator, 8>: eight 0x1c-byte elements per 0xe0-byte block
+struct Deque1c {
+    DequeElem_7920** mpPtrArray;            // +0x00 block pointer array
+    unsigned mnPtrArraySize;                // +0x04
+    DequeElem_7920*  mItBeginCur;           // +0x08
+    DequeElem_7920*  mItBeginBegin;         // +0x0c
+    DequeElem_7920*  mItBeginEnd;           // +0x10
+    DequeElem_7920** mItBeginMap;           // +0x14
+    DequeElem_7920*  mItEndCur;             // +0x18
+    DequeElem_7920*  mItEndBegin;           // +0x1c
+    DequeElem_7920*  mItEndEnd;             // +0x20
+    DequeElem_7920** mItEndMap;             // +0x24
+    void Insert(unsigned count, int side);  // 0x007457a0
+    void Init(unsigned count);              // 0x007458d0
+    void PushBackSlow(const DequeElem_7920* value);   // 0x00747980
+};
+struct Stub00747920 : Deque1c {
     void F();
 };
 struct Mat3_s0074_7920 { float m[9]; Mat3_s0074_7920() {} Mat3_s0074_7920(const Mat3_s0074_7920& o) { for (int i = 0; i < 9; ++i) m[i] = o.m[i]; } };
@@ -2585,7 +2604,6 @@ int  FUN_007c4510(int a, float b, void* c, void* d);                           /
 void FUN_007453d0(void* p);                                                    // 0x007453d0
 int  FUN_007454f0(int a, int b);                                               // 0x007454f0
 int  SP_GetPropertyAsIntArray(void* props, uint32_t key, int* count, int* data); // 0x0051e5e0
-void DrawRecord_CtorProto(void* owner);
 // ---- items of slice s007469b0 end
 
 // ---- items of slice s00747920 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4118,65 +4136,62 @@ int* DequeIter::Advance(int n)
 }
 
 // @ 0x007457a0
-void DequeInsert(int* self, unsigned count, int flag)
+// eastl::deque<T, EASTLAllocator, 8>::DoReallocPtrArray / DoReserveSubarrays: make room for count more pointer slots
+// at the front (side 0) or the back (side 1) of the block-pointer array, recentring it when it is half empty.
+void Deque1c::Insert(unsigned count, int side)
 {
-    int* begin = (int*)self[5];
-    int n = (self[9] - (int)begin) >> 2;
-    int i6 = n + 1;
-    unsigned total = i6 + count;
-    unsigned cap = self[1];
-    if (total * 2 < cap) {
-        int* dst = (int*)(self[0] + ((cap - total >> 1) + (flag ? count : 0)) * 4);
-        if (dst < begin)
-            VecDoInsertValue();
+    unsigned used = (mItEndMap - mItBeginMap) + 1;
+    unsigned total = used + count;
+    unsigned bytes = (char*)mItEndMap - (char*)mItBeginMap + 4;
+    if (mnPtrArraySize > total * 2) {
+        DequeElem_7920** newBegin = mpPtrArray + ((mnPtrArraySize - total) >> 1) + (side == 0 ? count : 0);
+        if (newBegin < mItBeginMap)
+            VecDoInsertValue(newBegin, mItBeginMap, bytes);
         else
-            MemMove(dst + (i6 - (((int)(n * 4 + 4)) >> 2)), begin, n * 4 + 4);
+            MemMove(newBegin + (used - (bytes >> 2)), mItBeginMap, bytes);
+        mItBeginMap = newBegin;
     } else {
-        int newcap = i6 + 2 + cap;
-        int* p = (int*)EA_New(newcap * 4, "Graphics", 0, 0,
-                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        int* dst = (int*)((char*)p + (((int)begin - self[0]) / 4 + (flag ? count : 0)) * 4);
-        if (self[0])
-            VecDoInsertValue();
-        if (self[0])
-            EA_Free((void*)self[0]);
-        self[0] = (int)p;
-        self[1] = newcap;
-        self[5] = (int)dst;
-        int v = *dst;
-        self[3] = v;
-        self[4] = v + 0xe0;
-        self[9] = (int)(dst + n);
-        v = dst[n];
-        self[7] = v;
-        self[8] = v + 0xe0;
+        unsigned grow = (mnPtrArraySize < count) ? count : mnPtrArraySize;
+        unsigned newSize = grow + mnPtrArraySize + 2;
+        DequeElem_7920** newArray = (DequeElem_7920**)EA_New(newSize * 4, "Graphics", 0, 0,
+            EASTL_ALLOCATOR_H_PATH, 0xd1);
+        DequeElem_7920** newBegin = newArray + (mItBeginMap - mpPtrArray) + (side == 0 ? count : 0);
+        if (mpPtrArray)
+            VecDoInsertValue(newBegin, mItBeginMap, bytes);
+        if (mpPtrArray)
+            EA_Free(mpPtrArray);
+        mpPtrArray = newArray;
+        mnPtrArraySize = newSize;
+        mItBeginMap = newBegin;
     }
+    mItBeginBegin = *mItBeginMap;
+    mItBeginEnd = mItBeginBegin + 8;
+    mItEndMap = mItBeginMap + used - 1;
+    mItEndBegin = *mItEndMap;
+    mItEndEnd = mItEndBegin + 8;
 }
 
 // @ 0x007458d0
-void DequeInit(int* self, unsigned count)
+// eastl::deque::DoInit(n): allocate the block-pointer array and one 0xe0-byte block per eight elements.
+void Deque1c::Init(unsigned count)
 {
-    int i6 = (count >> 3) + 1;
-    unsigned a = (count >> 3) + 3;
-    unsigned b = 8;
-    unsigned cap = (a < 9) ? a : b;
-    self[1] = cap;
-    int* p = (int*)EA_New(cap * 4, "Graphics", 0, 0, (const char*)0x13ebb38, 0xd1);
-    int* first = (int*)((char*)p + ((cap - i6) >> 1) * 4);
-    int* last = first + i6;
-    self[0] = (int)p;
-    for (int* q = first; q < last; ++q)
-        *q = (int)EA_New(0xe0, "Graphics", 0, 0, (const char*)0x13ebb38, 0xd1);
-    self[5] = (int)first;
-    int v = *first;
-    self[3] = v;
-    self[4] = v + 0xe0;
-    self[2] = self[3];
-    self[9] = (int)(last - 1);
-    v = last[-1];
-    self[7] = v;
-    self[8] = v + 0xe0;
-    self[6] = self[7] + (count & 7) * 0x1c;
+    unsigned blocks = (count >> 3) + 1;
+    unsigned want = blocks + 2;
+    unsigned minSize = 8;
+    mnPtrArraySize = (want > minSize) ? want : minSize;
+    mpPtrArray = (DequeElem_7920**)EA_New(mnPtrArraySize * 4, "Graphics", 0, 0, EASTL_ALLOCATOR_H_PATH, 0xd1);
+    DequeElem_7920** first = mpPtrArray + ((mnPtrArraySize - blocks) >> 1);
+    DequeElem_7920** last = first + blocks;
+    for (DequeElem_7920** q = first; q < last; ++q)
+        *q = (DequeElem_7920*)EA_New(0xe0, "Graphics", 0, 0, EASTL_ALLOCATOR_H_PATH, 0xd1);
+    mItBeginMap = first;
+    mItBeginBegin = *first;
+    mItBeginEnd = mItBeginBegin + 8;
+    mItBeginCur = mItBeginBegin;
+    mItEndMap = last - 1;
+    mItEndBegin = *mItEndMap;
+    mItEndEnd = mItEndBegin + 8;
+    mItEndCur = mItEndBegin + (count & 7);
 }
 
 // @ 0x007459c0
@@ -4330,39 +4345,38 @@ void PromotePairLt(Pair8* first, int topPosition, int heapSize, int position,
 }
 
 // @ 0x00745f90
-DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
+DrawRecord::DrawRecord(void* owner)
 {
-    self->mOwner = owner;
-    self->mFlags = 0;
-    self->mA = 0;
-    self->mB = 0;
-    self->mPos.x = g_f162eb0c;
-    self->mPos.y = g_f162eb10;
-    self->mPos.z = g_f162eb14;
-    self->mScale = g_f1485720;
-    Matrix3_Assign(self->mRotation, &g_f162ec38);
-    self->mR0 = 0;
-    self->mR1 = 0;
-    self->mR2 = 0;
-    self->mDir.x = g_f1537ab0;
-    self->mDir.y = g_f1537ab4;
-    self->mDir.z = g_f1537ab8;
-    self->mDirScale = g_f1485720;
-    self->mB0 = false;
-    self->mB1 = false;
-    self->mP0 = 0;
-    self->mP1 = 0;
-    self->mF0 = g_f1485720;
-    self->mF1 = g_f13eb1bc;
-    self->mF2 = g_f13eb1bc;
-    self->mF3 = g_f13eb1bc;
-    self->mF4 = g_f1485720;
-    self->mF5 = g_f1485720;
-    self->mF6 = g_f1485720;
-    self->mF7 = g_f140d674;
-    self->mF8 = g_f140d674;
-    self->mLast = 0;
-    return self;
+    mOwner = owner;
+    mFlags = 0;
+    mA = 0;
+    mB = 0;
+    mPos.x = g_f162eb0c;
+    mPos.y = g_f162eb10;
+    mPos.z = g_f162eb14;
+    mScale = g_f1485720;
+    Matrix3_Assign(mRotation, &g_m162ec4c);
+    mR0 = 0;
+    mR1 = 0;
+    mR2 = 0;
+    mDir.x = g_f1537ab0;
+    mDir.y = g_f1537ab4;
+    mDir.z = g_f1537ab8;
+    mDirScale = g_f1485720;
+    mB0 = false;
+    mB1 = false;
+    mP0 = 0;
+    mP1 = 0;
+    mF1 = g_f1485720;
+    mF2 = g_f13eb1bc;
+    mF3 = g_f13eb1bc;
+    mF4 = g_f13eb1bc;
+    mF5 = g_f1485720;
+    mF6 = g_f1485720;
+    mF7 = g_f1485720;
+    mF8 = g_f140d674;
+    mF9 = g_f140d674;
+    mLast = 0;
 }
 
 // @ 0x007460b0
@@ -4795,38 +4809,68 @@ Rec48::Rec48()
     f = 1;
 }
 
+// A reference slot the compiler's vector constructor builds with 0x00743b50 and unwinds with 0x0073a820.
+struct EngineRefPtrDtor : EngineRefPtr {
+    ~EngineRefPtrDtor() { Release(); }
+};
+// The 0x13c-byte per-model draw entry: two words, the draw record, two arrays of six shader references,
+// then a second placement (translation, scale, rotation, scale) and the load state.
+struct DrawRecordHolder {
+    int          mField0;                   // +0x00
+    int          mField4;                   // +0x04
+    DrawRecord   mRecord;                   // +0x08
+    EngineRefPtrDtor mRefsA[6];             // +0x9c
+    EngineRefPtrDtor mRefsB[6];             // +0xb4
+    int          mCC;                       // +0xcc
+    short        mD0;                       // +0xd0
+    void*        mD4;                       // +0xd4
+    void*        mD8;                       // +0xd8
+    void*        mDC;                       // +0xdc
+    void*        mE0;                       // +0xe0
+    short        mE4;                       // +0xe4
+    short        mE6;                       // +0xe6
+    Vec3         mPos;                      // +0xe8
+    float        mScale;                    // +0xf4
+    float        mRotation[9];              // +0xf8
+    float        mScale2;                   // +0x11c
+    int          mState;                    // +0x120
+    float        mF124;                     // +0x124
+    bool         mB128;                     // +0x128
+    bool         mB129;                     // +0x129
+    short        mS12a;                     // +0x12a
+    int          mI12c, mI130, mI134, mI138; // +0x12c
+    DrawRecordHolder(void* owner);                 // 0x00746e50
+};
+
 // @ 0x00746e50
-void FUN_00746e50(void* self, void* owner)
+DrawRecordHolder::DrawRecordHolder(void* owner)
+    : mField0(0), mField4(0), mRecord(owner)
 {
-    unsigned char* b = (unsigned char*)self;
-    memset(b, 0, 8);
-    DrawRecord_CtorProto(owner);
-    // vector constructors at +0x9c and +0xb4 (6 RCObj refs each)
-    for (int i = 0; i < 6; ++i) { *(int*)(b + 0x9c + i * 4) = 0; *(int*)(b + 0xb4 + i * 4) = 0; }
-    *(void**)(b + 0xd4) = 0;
-    *(void**)(b + 0xd8) = 0;
-    *(void**)(b + 0xdc) = 0;
-    *(void**)(b + 0xe0) = 0;
-    *(short*)(b + 0xe6) = 0;
-    *(short*)(b + 0xe4) = 0;
-    *(float*)(b + 0xe8) = g_f162eb0c;
-    *(float*)(b + 0xec) = g_f162eb10;
-    *(float*)(b + 0xf0) = g_f162eb14;
-    *(float*)(b + 0xf4) = g_f1485720;
-    Matrix3_Assign(b + 0xf8, &g_f162ec38);
-    *(float*)(b + 0x11c) = g_f1485720;
-    *(int*)(b + 0x120) = -1;
-    *(unsigned char*)(b + 0x128) = 0;
-    *(unsigned char*)(b + 0x129) = 0;
-    *(short*)(b + 0x12a) = 0;
-    *(int*)(b + 0x124) = 0;
-    *(int*)(b + 0x12c) = 0;
-    *(int*)(b + 0x130) = 0;
-    *(int*)(b + 0x134) = 0;
-    *(int*)(b + 0x138) = 0;
-    *(int*)(b + 0x138) |= 0x80000;
-    *(int*)(b + 0xcc) = -1;
-    *(short*)(b + 0xd0) = (short)0xffff;
+    mD4 = 0;
+    mD8 = 0;
+    mDC = 0;
+    mE0 = 0;
+    mE6 = 0;
+    mE4 = 0;
+    mPos.x = g_f162eb0c;
+    mPos.y = g_f162eb10;
+    mPos.z = g_f162eb14;
+    mScale = g_f1485720;
+    Matrix3_Assign(mRotation, &g_m162ec4c);
+    mScale2 = g_f1485720;
+    mState = -1;
+    mB128 = false;
+    mB129 = false;
+    mF124 = 0.0f;
+    mS12a = 0;
+    mI12c = 0;
+    mI130 = 0;
+    mI134 = 0;
+    mI138 = 0;
+    mRecord.mS0 = 0;
+    mRecord.mFlags |= 0x80000;
+    mCC = -1;
+    mD0 = -1;
 }
 
 // @ 0x00746fc0
@@ -5172,51 +5216,36 @@ LoadQueueVectorDtorView::~LoadQueueVectorDtorView()
 // @ 0x00747920
 void Stub00747920::F()
 {
-    if (mpCurrent != mpBegin) {
-        --mpCurrent;
-        if (RCObj_s0074_4ad0* r = mpCurrent->obj)
+    if (mItEndCur != mItEndBegin) {
+        --mItEndCur;
+        if (RCObj_s0074_4ad0* r = mItEndCur->obj)
             r->Release();
     } else {
-        if (mpBegin) operator_delete_(mpBegin);
-        DequeElem_7920** pArray = mpCurrentArrayPtr - 1;
-        mpCurrentArrayPtr = pArray;
-        mpBegin = *pArray;
-        mpEnd = mpBegin + 8;
-        mpCurrent = mpEnd - 1;
-        if (RCObj_s0074_4ad0* r = mpCurrent->obj)
+        if (mItEndBegin) operator_delete_(mItEndBegin);
+        DequeElem_7920** pArray = mItEndMap - 1;
+        mItEndMap = pArray;
+        mItEndBegin = *pArray;
+        mItEndEnd = mItEndBegin + 8;
+        mItEndCur = mItEndEnd - 1;
+        if (RCObj_s0074_4ad0* r = mItEndCur->obj)
             r->Release();
     }
 }
 
 // @ 0x00747980
-void FUN_00747980(int* d, int* entry)
+// eastl::deque::DoPushBackSlow: the last block is full, so start a new one.
+void Deque1c::PushBackSlow(const DequeElem_7920* value)
 {
-    RCObj* o = (RCObj*)entry[1];
-    if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
-    if (d[1] <= (int)((unsigned)(d[9] - *d) >> 2) + 1)
-        DequeInsert(d, 1, 1);
-    void* blk = operator_new(0xe0, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    *(void**)(d[9] + 4) = blk;
-    int* slot = (int*)d[6];
-    if (slot) {
-        RCObj* o2 = (RCObj*)entry[1];
-        slot[0] = entry[0];
-        slot[1] = (int)o2;
-        if (o2) (*(void(__thiscall**)(RCObj*))(*(void**)o2))(o2);
-        slot[2] = entry[2];
-        slot[3] = entry[3];
-        slot[4] = entry[4];
-        slot[5] = entry[5];
-        slot[6] = entry[6];
-    }
-    int m = d[9];
-    d[9] = m + 4;
-    int nb = *(int*)(m + 4);
-    d[7] = nb;
-    d[8] = nb + 0xe0;
-    d[6] = d[7];
-    RelObj(o);
+    DequeElem_7920 copy(*value);
+    if ((int)((mItEndMap - mpPtrArray) + 1) >= (int)mnPtrArraySize)
+        Insert(1, 1);
+    mItEndMap[1] = (DequeElem_7920*)operator_new(0xe0, "Graphics", 0, 0, EASTL_ALLOCATOR_H_PATH, 0xd1);
+    if (mItEndCur)
+        new (mItEndCur) DequeElem_7920(copy);
+    ++mItEndMap;
+    mItEndBegin = *mItEndMap;
+    mItEndEnd = mItEndBegin + 8;
+    mItEndCur = mItEndBegin;
 }
 
 // 0x00747ac0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00747ac0/s00747ac0.cpp
