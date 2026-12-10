@@ -65,6 +65,7 @@ struct Transform {
 struct Matrix33T {
     void Assign(const void* src);           // 0x41cb40
     void Build(const float* pos, const float* dir);  // 0x6bac90
+    void BuildBasis(float* out);             // 0x6b9440 (BasisM::Build, ret 4)
 };
 // Matrix3FromQuaternion (0x59c190): out-param sret + 2 args
 void Matrix3FromQuaternion(Matrix33* out, const Vec3* axis, const Quaternion* q);  // 0x59c190
@@ -72,7 +73,6 @@ void Matrix3FromQuaternion(Matrix33* out, const Vec3* axis, const Quaternion* q)
 struct TransformInv { void Invert(); };     // 0x40efa0
 // helpers used by both setters
 void FUN_006bac90(const void* matrix, const float* dir);          // 0x6bac90
-void Basis3Build(float* out);                                     // 0x6b9440
 void FUN_00ac9480(void* dst, int* src);                           // 0xac9480
 
 struct cTerrainStateMgrLite {
@@ -186,7 +186,7 @@ void TerrainMgr::SetPosition(const Vec3& p)
     dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 1.0f;
 
     ((Matrix33T*)&t.mMat)->Build((const float*)&mPos34, dir);
-    Basis3Build((float*)&mBasis40);
+    ((Matrix33T*)&t.mMat)->BuildBasis((float*)&mBasis40);
 }
 
 // @ 0x00fbad70
@@ -225,7 +225,7 @@ void TerrainMgr::SetFromQuaternion(const Vec3& dir, const Quaternion& q)
     float d2[3];
     d2[0] = 0.0f; d2[1] = 0.0f; d2[2] = 1.0f;
     ((Matrix33T*)&t2.mMat)->Build((const float*)&mPos34, d2);
-    Basis3Build((float*)&mBasis40);
+    ((Matrix33T*)&t2.mMat)->BuildBasis((float*)&mBasis40);
 
     (void)qm;
 }
