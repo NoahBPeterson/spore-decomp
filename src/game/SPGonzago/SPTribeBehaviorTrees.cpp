@@ -2081,7 +2081,7 @@ extern "C" float FUN_0104bdb0(void);
 extern "C" void *FUN_00c9d9e0();
 extern "C" void *SP__cPlanetModel__MakeRandomWorldPosition(void *pThis, void *a, void *b, float f1, float f2);
 extern "C" void  cNavigationGoal__InitAt(void *pThis, void *pSrc);
-extern "C" void  FUN_007a41a0(void *pThis);
+extern "C" void  __fastcall FUN_007a41a0(void *pBlock);   // 0x007a41a0 (ecx = the array block)
 typedef void  (__thiscall *F0v)(void *);
 typedef void *(__thiscall *F0p)(void *);
 typedef void  (__thiscall *F1p)(void *, void *);
@@ -2135,12 +2135,12 @@ extern "C" void *TCAL SP__FUN_00c423c0(void *pThis, int d);
 extern "C" float TCAL SP__FUN_00bfc490(void *pThis, int d);
 extern "C" void  TCAL SP__FUN_00c9cf90(void *pThis, int d, int a);
 extern "C" void  TCAL SP__FUN_00c9bef0(void *pThis, int d, int a);
-extern "C" void *TCAL SP__FUN_00c986d0(void *pThis, int d, void *pOut, void *pB);
+extern "C" void *TCAL SP__FUN_00c986d0(void *pThis, int d, void *pA, void *pOut, void *pB);   // ret 12
 extern "C" void  TCAL SP__FindSpot(void *pThis, int d, int a, int b);
 extern "C" void  TCAL SP__FUN_00f924e0(void *pThis, int d, float f);
 extern "C" void *TCAL SP__FUN_00bca2c0(void *pThis, int d);
 // FUN_00bca2c0 is the /Ob1 clone of FUN_00b02b90 (same code, first arg = the 0 that FUN_00b02b90's clone keeps)
-extern "C" void *TCAL SP__FUN_00b02b90(void *pThis, int d, int a);
+extern "C" void *TCAL SP__FUN_00b02b90(void *pThis, int d, void *pOut, int a);   // ret 8
 static inline void *PlayIdleAnimation(void *p, u32 a, u32 b) { return SP__PlayIdleAnimation(p, 0, a, b); }
 static inline void  InterruptAnimation(void *p, u32 a, u32 b, u32 c) { SP__InterruptAnimation(p, 0, a, b, c); }
 static inline void  PlayAnimation(void *p, u32 a, u32 b, u32 c) { SP__PlayAnimation(p, 0, a, b, c); }
@@ -2157,11 +2157,11 @@ static inline void *FUN_00c423c0_s00db_2060(void *p) { return SP__FUN_00c423c0(p
 static inline float FUN_00bfc490_s00db_2060(void *p) { return SP__FUN_00bfc490(p, 0); }
 static inline void  FUN_00c9cf90(void *p, int a) { SP__FUN_00c9cf90(p, 0, a); }
 static inline void  FUN_00c9bef0(void *p, int a) { SP__FUN_00c9bef0(p, 0, a); }
-static inline void *FUN_00c986d0_s00db_2060(void *p, void *q, void *r) { return SP__FUN_00c986d0(p, 0, q, r); }
+static inline void *FUN_00c986d0_s00db_2060(void *tribe, void *a, void *q, void *r) { return SP__FUN_00c986d0(tribe, 0, a, q, r); }
 static inline void  FindSpot(void *p, int a, int b) { SP__FindSpot(p, 0, a, b); }
 static inline void  FUN_00f924e0(void *p, float f) { SP__FUN_00f924e0(p, 0, f); }
 static inline void *FUN_00bca2c0(void *p) { return SP__FUN_00bca2c0(p, 0); }
-static inline void *FUN_00b02b90(void *p, int a) { return SP__FUN_00b02b90(p, 0, a); }
+static inline void *FUN_00b02b90(void *p, void *pOut, int a) { return SP__FUN_00b02b90(p, 0, pOut, a); }
 extern "C" void *normalized_safe_s00db_2060(void *pOut, const void *pIn);
 struct EffectBlock {
     u32   mPad00[9];   // +0x00
@@ -4532,8 +4532,10 @@ struct TribeModeStrat_s00db_10d0 {
     char pad000[0x1c8];
     SoundSlots_s00db_10d0* mpSoundSlots;                        // +0x1c8
 };
-void* __cdecl FUN_005727b0(void* v);                   // 0x005727b0
-void  __cdecl Variant_SetInt(void* v, void* p);        // 0x00427fd0
+struct Variant_s00db_10d0 {
+    int*  FUN_005727b0();                              // 0x005727b0 Get (thiscall)
+    void* FUN_00427fd0(const int* v);                  // 0x00427fd0 SetInt (ret 4)
+};
 float __cdecl GetPropertyF(int holder, uint32_t id, float def);  // 0x004e1c70
 void* __stdcall GetSetting9(int a, int b);             // 0x00401090
 void* __fastcall GetSpeciesArchetype(void* p);         // 0x004e0050
@@ -10558,10 +10560,10 @@ char __cdecl FUN_00db1e70(Citizen_s00db_10d0* c, int, int, int, int, StDom* st)
     void* pend = OrderManager()->FirstPending();
     if (pend != 0 && *(int*)pend == 0x19) {
         if (*(uint16_t*)((char*)pend + 0x4b) == 0xa) {
-            st->m00 = *(int*)FUN_005727b0((char*)pend + 0x39);
+            st->m00 = *((Variant_s00db_10d0*)((char*)pend + 0x39))->FUN_005727b0();
             return 1;
         }
-        Variant_SetInt((char*)pend + 0x39, st);
+        ((Variant_s00db_10d0*)((char*)pend + 0x39))->FUN_00427fd0(&st->m00);
     }
     return 1;
 }
@@ -10841,7 +10843,7 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
     }
     case 1: {
         FUN_00c25480(pCreature, (!bl) + 0x13, 0);
-        float *pSpot = (float *)FUN_00c986d0_s00db_2060(pActive, &pCtx->mSpotIndex, pCreature);
+        float *pSpot = (float *)FUN_00c986d0_s00db_2060(pCtx->mpRefC, pActive, &pCtx->mSpotIndex, pCreature);
         if (pCtx->mSpotIndex < 0) {
             FUN_00da6270_s00db_2060(pCreature, 0x18);
             return 1;
@@ -10910,7 +10912,7 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
                                                                      distIn[1], 2.0f);
             char navGoal[0x80];
             cNavigationGoal__InitAt(navGoal, pWorld);
-            void *pGoal = ((F0p)VS(pLoco, 0xdc))(pLoco);
+            ((F1p)VS(pLoco, 0xdc))(pLoco, navGoal);
             FUN_007a41a0(navGoal);
             CCB_cff0(pCreature, 2);
             FindSpot(pActive, pCtx->mSpotIndex, 0);
@@ -11012,7 +11014,7 @@ void FUN_00db2c00(void *pThis)
             blk.mPad4c = *(u32 *)0x0169f43c;
 
             float base[3];
-            FUN_00b02b90(base, 0);
+            FUN_00b02b90(pObj, base, 0);
 
             float px = pObj->mX;
             float py = pObj->mY;
