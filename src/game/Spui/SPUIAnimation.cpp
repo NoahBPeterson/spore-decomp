@@ -1463,11 +1463,11 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
     return out;
 }
 
-struct AnimInfoCopyTag_007f8350 {};
-extern "C" AnimInfoStorage** __cdecl UninitializedCopyAnimInfo_007f8350(
+struct AnimInfoCopyTag_007f6e60 {};
+extern "C" AnimInfoStorage** __cdecl UninitializedCopyAnimInfo_007f6e60(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
-    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
-extern char g_eastlVectorName_007f8350[];                // 0x013f6b3c
+    AnimInfoStorage* dst, AnimInfoCopyTag_007f6e60 tag); // 0x007f6e60
+extern char g_13f6b3c[];                // 0x013f6b3c
 
 // @ 0x007f8350
 AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
@@ -1475,15 +1475,15 @@ AnimInfoVector* AnimInfoVector::CopyConstruct(const AnimInfoVector* src)
     int count = static_cast<int>(src->mpEnd - src->mpBegin);
     AnimInfoStorage* mem = count != 0
         ? static_cast<AnimInfoStorage*>(EASTLAllocatorAlloc(
-            count * static_cast<int>(sizeof(AnimInfoStorage)), g_eastlVectorName_007f8350, 0, 0,
+            count * static_cast<int>(sizeof(AnimInfoStorage)), g_13f6b3c, 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1))
         : 0;
     mpBegin = mem;
     mpEnd = mem;
     mpCapacity = mem + count;
     AnimInfoStorage* end;
-    AnimInfoCopyTag_007f8350 tag;
-    UninitializedCopyAnimInfo_007f8350(&end, src->mpBegin, src->mpEnd, mem, tag);
+    AnimInfoCopyTag_007f6e60 tag;
+    UninitializedCopyAnimInfo_007f6e60(&end, src->mpBegin, src->mpEnd, mem, tag);
     mpEnd = end;
     return this;
 }
@@ -1535,7 +1535,7 @@ extern "C" void __cdecl UninitializedFillNAnimInfoVoid(
     AnimInfoStorage* dst, uint32_t n, const AnimInfoStorage* value); // 0x007f7a30
 extern "C" void __cdecl UninitializedCopyAnimInfoTag(
     AnimInfoStorage** out, AnimInfoStorage* first, AnimInfoStorage* last,
-    AnimInfoStorage* dst, AnimInfoCopyTag_007f8350 tag); // 0x007f6e60
+    AnimInfoStorage* dst, AnimInfoCopyTag_007f6e60 tag); // 0x007f6e60
 
 // @ 0x007f85b0
 void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const AnimInfoStorage* value)
@@ -1549,7 +1549,7 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
             AnimInfoStorage* oldEnd = mpEnd;
             if (count < tail) {
                 AnimInfoStorage* mid = oldEnd - count;
-                AnimInfoCopyTag_007f8350 tag1;
+                AnimInfoCopyTag_007f6e60 tag1;
                 AnimInfoStorage* unusedOut1;
                 UninitializedCopyAnimInfoTag(&unusedOut1, mid, oldEnd, oldEnd, tag1);
                 mpEnd += count;
@@ -1558,7 +1558,7 @@ void AnimInfoVector::InsertValues(AnimInfoStorage* pos, uint32_t count, const An
             } else {
                 UninitializedFillNAnimInfoVoid(oldEnd, count - tail, &tmp);
                 mpEnd += count - tail;
-                AnimInfoCopyTag_007f8350 tag2;
+                AnimInfoCopyTag_007f6e60 tag2;
                 AnimInfoStorage* unusedOut2;
                 UninitializedCopyAnimInfoTag(&unusedOut2, pos, oldEnd, mpEnd, tag2);
                 mpEnd += tail;

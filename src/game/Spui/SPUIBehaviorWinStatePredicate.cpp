@@ -26,7 +26,6 @@ void* operator new(size_t, const char* name, int a, int b, int c, int d);
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
-void* __cdecl f_7ffa50();
 uint8_t __cdecl f_809700(void* a, void* b, void* c);
 class cSPUIBehaviorPredicateWinState { public:
   char pad0[0x14];
@@ -36,6 +35,7 @@ class cSPUIBehaviorPredicateWinState { public:
   uint32_t mQueryHexParam;    // +0x24
   char pad28[4];
   uint8_t Evaluate();
+  void* f_7ffa50();           // 0x007ffa50
 };
 // ---- items of slice s007ffc70 end
 
