@@ -203,9 +203,9 @@ struct XC {
     void  FUN_009a9b90(uint);
     void  FUN_00a008b0();
     void  FUN_009b9090();
-    float FUN_009ac2b0(float, float, int, uint);
-    float FUN_009afe90(float);
-    void  FUN_009ffb50();
+    float FUN_009ac2b0();                                     // baked_animation::GetScale (ret 0)
+    void  FUN_009afe90(float scale, uint creature, int one, float a, float b);   // ret 0x14
+    void  FUN_009ffb50(void* src);                            // AnimGoal::operator= (ret 4)
 };
 void  __cdecl FUN_009a1ad0(void*);
 uint  __cdecl FUN_009a4550(uint, uint);
@@ -558,8 +558,8 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     if (c->mAnim != 0 && c->mAnimBaked != 0 && c->mStatus != 0 &&
                         c->mWeight98 > 0.0f) {
                         float t = c->mWeight98 / mEaseTime;
-                        float r = ((XC*)c->mAnimBaked)->FUN_009ac2b0(1.0f - t, t, 1, (uint)mCreature);
-                        ((XC*)c->mAnimBaked)->FUN_009afe90(r * c->mBakeScale);
+                        XC* pBaked = (XC*)c->mAnimBaked;
+                        pBaked->FUN_009afe90(pBaked->FUN_009ac2b0() * c->mBakeScale, (uint)mCreature, 1, 1.0f - t, t);
                     }
                 }
                 p++;
@@ -669,7 +669,7 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
                     uint ni = FUN_00a009e0(this);
                     if (ni >= 0x10) return;
                     AnimCommand* nc = &mCommands[ni];
-                    ((XC*)nc)->FUN_009ffb50();
+                    ((XC*)nc)->FUN_009ffb50(c);
                     c->mCb2a = 0;
                     FUN_009ff880(c, nc);
                     uint k = 0;
