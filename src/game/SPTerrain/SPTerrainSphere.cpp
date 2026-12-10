@@ -4384,7 +4384,6 @@ struct cTerrainSphere_s00fa_9300 : cITerrainSphere {
     uint8_t mPad8A8[0xa48 - 0x8a8];
     int mState;                               // +0xa48
 
-    bool HandleMessage(uint32_t msgId, SlotMessage* msg);
     void SetModels();  // 0x00fa96d0 (cTerrainSphere::SetModels)
     void GenerateImpostorUpdate(void* a, void* b);           // 0x00fa8850
     void PinModelsToTerrain();                               // 0x00f99520
@@ -4415,7 +4414,7 @@ struct TerrainSphereHandler {
     int mState;                               // +0xa40 (sphere+0xa48)
 
     cTerrainSphere_s00fa_9300* Sphere() { return (cTerrainSphere_s00fa_9300*)((char*)this - 8); }
-    bool HandleMessage(uint32_t msgId, SlotMessage* msg);
+    bool HandleMessage(uint32_t msgId, SlotMessage* msg);   // 0x00fa9300
 };
 void GetPropertyAsKeyArray(PropList* list, uint32_t id, uint32_t* count, Key_s00fa_9300** out);              // 0x006a0ae0
 void GetPropertyAsTransformArray(PropList* list, uint32_t id, uint32_t* count, cSPTransform_s00fa_9300** o); // 0x006a0c30
@@ -10126,9 +10125,10 @@ void cTerrainSphere_s00fa_86c0::DoDeferredUpdate()
 }
 
 // @ 0x00fa9300
-bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
+bool TerrainSphereHandler::HandleMessage(uint32_t msgId, SlotMessage* msg)
 {
-    TerrainSphereHandler* h = (TerrainSphereHandler*)((char*)this + 8);
+    TerrainSphereHandler* h = this;
+    cTerrainSphere_s00fa_9300* sphere = Sphere();
     if (g_pTerrainSphere_s00fa_9300 == 0)
         return false;
     switch (msgId) {
@@ -10144,7 +10144,7 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
             h->mState = -1;
             return false;
         }
-        GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
+        sphere->GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
         return true;
     case 0x44edd9a:
         h->mState = -1;
@@ -10160,25 +10160,25 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
         h->mBackgroundJob = 0;
         j->Release();
     }
-    mF370 = 0;
+    h->mF368 = 0;
     if (h->mState != 0)
         return false;
     if (msg->mData10 != (uint32_t)g_TerrainInitCount)
         return false;
-    if ((cTerrainSphere_s00fa_9300*)msg->mData08 != this)
+    if ((cTerrainSphere_s00fa_9300*)msg->mData08 != sphere)
         return false;
-    if (mpPlanet == 0)
+    if (h->mpPlanet == 0)
         return false;
 
-    float f = mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
+    float f = h->mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
     int count = 0;
     for (int i = 0; i < 6; i++)
-        if (((RectT_s00fa_9300*)&mFaceRect[i])->Test())
+        if (((RectT_s00fa_9300*)&h->mFaceRect[i])->Test())
             count++;
 
     for (uint32_t i = 0; i < 6; i++) {
-        Vec4* p = &mFaceRect[i];
-        if (FaceVisible(1)) {
+        Vec4* p = &h->mFaceRect[i];
+        if (sphere->FaceVisible(1)) {
             float dx = p->z - p->x;
             float dy = p->w - p->y;
             float n0 = ((p->x + p->z) * 0.5f) * 2.0f - 1.0f;
@@ -10188,11 +10188,12 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
             float sz = sqrtf(dx * dx + dy * dy) * f * 0.5f;
             float v[3];
             unsigned k = i >> 1;
-            v[kFacePerm[k * 4 + 0]] = s * n0;
-            v[kFacePerm[k * 4 + 1]] = inv * n1;
-            v[kFacePerm[k * 4 + 2]] = s;
+            const unsigned char* perm = &kFacePerm[k * 4];
+            v[perm[0]] = s * n0;
+            v[perm[1]] = inv * n1;
+            v[perm[2]] = s;
             if (p->x != p->z && p->y != p->w) {
-                PinModelsToTerrain();
+                sphere->PinModelsToTerrain();
                 if (sz > 0.0f) {
                     SlotMessage* m = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
                     m = m ? m->Construct(0) : 0;
@@ -10208,21 +10209,21 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
                     m->mData2C = count;
                     MessageServer_s00fa_9300()->Post4(0x182c582, m, 0, 0);
                 }
-                FaceSub0(i, p);
-                FaceSub1(i, p);
-                FaceSub2(i, p);
+                sphere->FaceSub0(i, p);
+                sphere->FaceSub1(i, p);
+                sphere->FaceSub2(i, p);
             }
         }
-        mRectB[i].x = 0.0f;
-        mRectB[i].y = 0.0f;
-        mRectB[i].z = 1.0f;
-        mRectB[i].w = 1.0f;
+        sphere->mRectB[i].x = 0.0f;
+        sphere->mRectB[i].y = 0.0f;
+        sphere->mRectB[i].z = 1.0f;
+        sphere->mRectB[i].w = 1.0f;
         p->x = 0.0f;
         p->y = 0.0f;
         p->z = 0.0f;
         p->w = 0.0f;
     }
-    FaceBegin(1);
+    sphere->FaceBegin(1);
     return true;
 }
 
