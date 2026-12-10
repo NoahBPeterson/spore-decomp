@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
+#include "cSPUILayoutManager.h"
 #include "SP/cSpatialObject.h"
 using SP::cAnimatingCreature;
 
@@ -108,8 +109,7 @@ struct ModelRef {
 void* operator new(unsigned int nSize, const char* pName, int nA3, int nA4, int nA5, int nA6);
 void* GonzagoModelWorld(void* pFirst, void* pSecond);
 void* GonzagoModelWorld();
-void* GetLayoutManager(uint32_t nId);
-void* GetWorldMainWindow(void* pLayout);
+cSPUILayoutManager* GetLayoutManager();       // 0x00805070 (takes no argument)
 void* GetUUIManager();
 void* CreateFrame(uint32_t nSize, uint32_t nAlign, const char* pName, void* pManager);
 void* CreateWindow(uint32_t nSize, uint32_t nAlign, const char* pName, void* pManager);
@@ -179,8 +179,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate()
 
     if (((cDispatchObject*)mpAnimated)->CallChar(0xa8) == 0) {
         if (mpFrame != nullptr) {
-            void* pLayout = GetLayoutManager(0x5b598fa);
-            void* pWindow = GetWorldMainWindow(pLayout);
+            void* pWindow = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
             ((cDispatchObject*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
             if (mpFrame != nullptr) {
                 Frame* pOld = mpFrame;
@@ -222,8 +221,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate()
         ((cDispatchObject*)mpFrame)->Call(0xb0, pFrame);
         ((cDispatchObject*)mpFrame)->Call(0xac, PackColor(aColor2[2], fSize, aColor2[0],
                                                         aColor2[1]));
-        void* pLayout = GetLayoutManager(0x5b598fa);
-        void* pMain = GetWorldMainWindow(pLayout);
+        void* pMain = GetLayoutManager()->GetWorldMainWindow(0x5b598fa);
         ((cDispatchObject*)pMain)->Call(0xd8, (uint32_t)(intptr_t)mpFrame);
         if (mpFrame == nullptr)
             return;
