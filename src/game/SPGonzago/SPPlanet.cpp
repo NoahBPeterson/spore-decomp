@@ -18,6 +18,7 @@ extern "C" char g_145c748[];
 #include "SP/cVarListSerializer.h"
 #include <intrin.h>
 #include "SP/cPlanet.h"
+#include "SP/cPlanetRecord.h"
 #include "SP/cVisiblePlanet.h"
 #include "SP/cCivData.h"
 #include "SP/cCombatant.h"
@@ -3840,7 +3841,7 @@ struct PaintMgr {
 // ---- items of slice s00c6f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int    DAT_01578890;
 int gVisiblePlanetReadWriteSerializers[30];            // 0x01578ba0
-extern void*  DAT_015787f0;                            // default rotation axis
+extern cSPVector3 DAT_015787f0;                        // default rotation axis
 typedef unsigned char  uchar;
 void* __cdecl FUN_00c884f0(void* id);                 // 0xc884f0  Simulator::cSpatialObject::Cast
 void* __cdecl FUN_00b18460(void* id);                 // 0xb18460  (class-id dispatch)
@@ -3879,15 +3880,8 @@ struct SimPlanet {
     uchar        pad_140[0x54];
     int          mTechLevel_194; // 0x194
 
-    int   GetPlanetType() const;                 // 0x00c70880
     void* GetOrbit() const;                      // 0x00c708a0
     void  SetOrbit(void* pOrbit);                // 0x00c708c0
-    bool  IsRotationNull() const;                // 0x00c708f0
-    void  SetRotationNull(bool val);             // 0x00c70910
-    void* GetRotationAxis() const;               // 0x00c70930
-    void  SetRotationAxis(Vector3* axis);           // 0x00c70950
-    float GetRotationPeriod() const;             // 0x00c70980
-    void  SetRotationPeriod(float v);            // 0x00c709b0
 
     void* GetNameRow(bool wantCol0) const;       // 0x00c707f0
     void  Func70860();                           // 0x00c70860
@@ -9108,9 +9102,9 @@ void SimPlanet::Func70860()
 }
 
 // @ 0x00c70880
-int SimPlanet::GetPlanetType() const
+SP::ePlanetType SP::cPlanet::GetPlanetType() const
 {
-    return mRecord_13c ? mRecord_13c->mType_28 : 2;
+    return mPlanetRecord ? mPlanetRecord->type : (SP::ePlanetType)2;
 }
 
 // @ 0x00c708a0
@@ -9129,41 +9123,41 @@ void SimPlanet::SetOrbit(void* pOrbit)
 }
 
 // @ 0x00c708f0
-bool SimPlanet::IsRotationNull() const
+bool SP::cPlanet::IsRotationNull() const
 {
-    return mRecord_13c ? mRecord_13c->mRotationIsNull_98 : true;
+    return mPlanetRecord ? mPlanetRecord->rotationIsNull : true;
 }
 
 // @ 0x00c70910
-void SimPlanet::SetRotationNull(bool val)
+void SP::cPlanet::SetRotationNull(bool val)
 {
-    if (mRecord_13c) mRecord_13c->mRotationIsNull_98 = val;
+    if (mPlanetRecord) mPlanetRecord->rotationIsNull = val;
 }
 
 // @ 0x00c70930
-void* SimPlanet::GetRotationAxis() const
+cSPVector3 const & SP::cPlanet::GetRotationAxis() const
 {
-    if (mRecord_13c) return (uchar*)mRecord_13c + 0x9c;
-    return &DAT_015787f0;
+    if (mPlanetRecord) return mPlanetRecord->rotationAxis;
+    return DAT_015787f0;
 }
 
 // @ 0x00c70950
-void SimPlanet::SetRotationAxis(Vector3* axis)
+void SP::cPlanet::SetRotationAxis(cSPVector3 const & axis)
 {
-    if (!mRecord_13c) return;
-    mRecord_13c->mRotationAxis_9c = *axis;
+    if (!mPlanetRecord) return;
+    mPlanetRecord->rotationAxis = axis;
 }
 
 // @ 0x00c70980
-float SimPlanet::GetRotationPeriod() const
+float SP::cPlanet::GetRotationPeriod() const
 {
-    return mRecord_13c ? mRecord_13c->mRotationPeriod_a8 : 1.0f;
+    return mPlanetRecord ? mPlanetRecord->rotationPeriod : 1.0f;
 }
 
 // @ 0x00c709b0
-void SimPlanet::SetRotationPeriod(float v)
+void SP::cPlanet::SetRotationPeriod(float v)
 {
-    if (mRecord_13c) mRecord_13c->mRotationPeriod_a8 = v;
+    if (mPlanetRecord) mPlanetRecord->rotationPeriod = v;
 }
 
 // @ 0x00c72c60
