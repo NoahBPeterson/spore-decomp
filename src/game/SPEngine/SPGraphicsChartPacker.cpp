@@ -21,7 +21,6 @@ typedef unsigned short ushort;
 extern "C" long _InterlockedIncrement(volatile long*);
 extern "C" long _InterlockedDecrement(volatile long*);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void  FreeMem(void* p);                                                                           // 0xf47380
 extern "C" void* AllocMem(unsigned n, const char* name, int a, int b, const char* file, int line);           // 0xf473a0
 extern "C" void  VecPushBackSlow(void* end, const void* value);                                              // 0x6ec4a0
 struct SpanIntVec { void FUN_004746c0(unsigned n, const int& fill); };   // 0x004746c0 (this = the vector in ecx)
@@ -813,7 +812,7 @@ void __stdcall DestroyRange58(Elem58* first, Elem58* last)
     for (; first < last; ++first) {
         void* p = first->mpData;
         if (p && p != first->mpInline)
-            FreeMem(p);
+            operator delete[](p);
     }
 }
 
@@ -923,7 +922,7 @@ void Elem16Vector::Elem16VecInsert(int position, uint n, Elem16* value)
         newEnd += n;
         CopyElem16((Elem16*)position, *(Elem16**)(self + 1), newEnd);
         if (*self && *self != *(int*)(self + 4))
-            FreeMem((void*)*self);
+            operator delete[]((void*)*self);
         *(int*)(self + 1) = (int)(pNew + size + n);
         *self = (int)pNew;
         *(int*)(self + 2) = (int)(pNew + want);

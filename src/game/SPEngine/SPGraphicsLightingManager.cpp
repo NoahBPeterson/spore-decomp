@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsLightingManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cLightingManager.h"
 #include "SP/cShaderDataLightingInfo.h"
@@ -64,7 +65,6 @@ using SP::cShaderDataLightingInfo;
 // ---- items of slice s00705660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __stdcall sub_406540(void*, void*, int, int, void*); // EASTL fill/uninitialized helper
 void __fastcall sub_620230(void*);                // intrusive_list_base dtor
-void  sub_f47380(void*);                          // operator delete
 struct W5920 {
     uint32_t pad[4];        // 0x00
     int**    m10;           // 0x10
@@ -159,7 +159,6 @@ extern const float  g_f13ec5b4;           // 0x013ec5b4
 extern const float  g_f1471064;           // 0x01471064
 extern const float  g_f13f08c0;           // 0x013f08c0
 void* sub_f473d0(int, int, int, const char*, int, int, const char*, int);
-void* sub_f473a0(unsigned, const char*, int, int, int, int);
 void  sub_705b50(void);                           // copy-ctor body (0x00705b50)
 struct IVoid { virtual void v0(); virtual void v1(); };
 struct W6870 {
@@ -1293,7 +1292,6 @@ struct cLightingWorld_s0070_c040 {
 
 // ---- items of slice s0070ced0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* __cdecl EAlloc(size_t n, const char* name, int a, unsigned b, const char* file, int line); // 0x00f473a0
 void  __cdecl EFree(void* p) throw();                                                                    // 0x00f47380
 void* __cdecl GAlloc(size_t n, unsigned align, int a, const char* name, int b, int c, int d, int e); // 0x00f473d0
 void* operator new(size_t n, unsigned align, int a, const char* name, int b, int c, int d, int e); // 0x00f473d0
@@ -2176,12 +2174,12 @@ void CfgPool::ReallocPtrArray(unsigned nAdded, int side)
             memmove(pNewBegin + nOld - nCopy, frontNode, nCopy * sizeof(CfgRec*));
     } else {
         const unsigned nNewCap = (cap > nAdded ? cap : nAdded) + cap + 2;
-        CfgRec** pNewArray = (CfgRec**)sub_f473a0(nNewCap * sizeof(CfgRec*), s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
+        CfgRec** pNewArray = (CfgRec**)operator new[](nNewCap * sizeof(CfgRec*), s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
         pNewBegin = pNewArray + (frontNode - begin) + (side == 0 ? nAdded : 0);
         if (begin)
             memcpy(pNewBegin, frontNode, (unsigned)((end + 1) - frontNode) * sizeof(CfgRec*));
         if (begin)
-            sub_f47380(begin);
+            operator delete[](begin);
         begin = pNewArray;
         cap = nNewCap;
     }
@@ -2199,11 +2197,11 @@ void CfgPool::Init(unsigned nElements)
     const unsigned nNodes = (nElements >> 2) + 1;
     const unsigned want = nNodes + 2;
     cap = want > 8 ? want : 8;
-    begin = (CfgRec**)sub_f473a0(cap * sizeof(CfgRec*), s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
+    begin = (CfgRec**)operator new[](cap * sizeof(CfgRec*), s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
     CfgRec** pFirst = begin + ((cap - nNodes) >> 1);
     CfgRec** pEnd = pFirst + nNodes;
     for (CfgRec** p = pFirst; p < pEnd; ++p)
-        *p = (CfgRec*)sub_f473a0(0xb0, s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
+        *p = (CfgRec*)operator new[](0xb0, s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
     frontNode = pFirst;
     frontBegin = *pFirst;
     frontEnd = (CfgRec*)((char*)frontBegin + 0xb0);
@@ -2239,10 +2237,10 @@ void W5ef0::dtor()
     sub_620230((char*)this + 0x2c);
     void* q = buf14;
     if (q != 0 && *(int*)((char*)q - 4) != 0)
-        sub_f47380(q);
+        operator delete[](q);
     q = buf0;
     if (q != 0 && *(int*)((char*)q - 4) != 0)
-        sub_f47380(q);
+        operator delete[](q);
 }
 
 // @ 0x00705f40
@@ -2351,10 +2349,10 @@ W67f0::~W67f0()
 {
     void* p = pBC;
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        sub_f47380(p);
+        operator delete[](p);
     p = pA8;
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        sub_f47380(p);
+        operator delete[](p);
     void* q = *(void**)this;
     if (q != 0)
         ((IVoid*)q)->v1();
@@ -2476,7 +2474,7 @@ void CfgPool::push(const CfgRec* src)
     if ((int)(end - begin) + 1 >= cap)
         ReallocPtrArray(1, 1);
 
-    CfgRec* node = (CfgRec*)sub_f473a0(0xb0, s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
+    CfgRec* node = (CfgRec*)operator new[](0xb0, s_013eb8a4, 0, 0, (int)s_013ebb38, 0xd1);
     end[1] = node;
 
     CfgRec* dst = last;
@@ -2551,10 +2549,10 @@ int FUN_00706d60(E144* first, E144* last, int result)
         do {
             void* p = first->pBC;
             if (p != 0 && *(int*)((char*)p - 4) != 0)
-                sub_f47380(p);
+                operator delete[](p);
             p = first->pA8;
             if (p != 0 && *(int*)((char*)p - 4) != 0)
-                sub_f47380(p);
+                operator delete[](p);
             if (first->p0 != 0)
                 ((IVoid*)first->p0)->v1();
             first = (E144*)((char*)first + 0x144);
@@ -4216,7 +4214,7 @@ void ConfigVec::DoInsertValue(cLightingConfig* position, const cLightingConfig& 
         if (nNewSize == 0)
             pNewData = 0;
         else
-            pNewData = (cLightingConfig*)EAlloc(nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+            pNewData = (cLightingConfig*)operator new[](nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
 
         cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
         ConfigDestruct(mpBegin, position, pNewData);
@@ -4245,7 +4243,7 @@ void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLig
         if (nNewSize < nGrowSize)
             nNewSize = nGrowSize;
         cLightingConfig* pNewData = (nNewSize == 0)
-            ? 0 : (cLightingConfig*)EAlloc(nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+            ? 0 : (cLightingConfig*)operator new[](nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
 
         cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
         ConfigDestruct(mpBegin, position, pNewData);
@@ -4383,7 +4381,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
     SP::cLocalLightInfo& init = *new (initStorage) SP::cLocalLightInfo();
     const unsigned id = mLocalLights.Create(init);
     if (init.mCells.mpBegin != 0 && init.mCells.mpBegin != init.mCells.mpPoolBegin)
-        sub_f47380(init.mCells.mpBegin);
+        operator delete[](init.mCells.mpBegin);
     SP::cLocalLightInfo* info = (SP::cLocalLightInfo*)(mLocalLights.SlotAt(id) + 4);
     InitAtmBuffer(info, 0, 0xc0);
 
@@ -4442,9 +4440,9 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
                         empty.mSamples.mpNext = 0;
                         empty.mSamples.mpPrev = 0;
                         if (words[5] != 0 && ((int*)words[5])[-1] != 0)
-                            sub_f47380((void*)words[5]);
+                            operator delete[]((void*)words[5]);
                         if (words[0] != 0 && ((int*)words[0])[-1] != 0)
-                            sub_f47380((void*)words[0]);
+                            operator delete[]((void*)words[0]);
                         mLocalLightGrid.mpBegin[gridIndex] = cellId;
                     }
                     LightCfgCopy* cell = mLocalLightCells.Get(cellId);

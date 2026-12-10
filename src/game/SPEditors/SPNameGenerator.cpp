@@ -657,10 +657,9 @@ struct U16Map {
 // ---- items of slice s005ec030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyWStr[2];                                                   // @ 0x01667bac
 void* operator new(unsigned int, const char*, int, int, int, int);               // @ 0x00f473a0
-void operator_delete_array(void* p);                                             // @ 0x00f47380 (operator delete[])
 void* memcpy_thunk(void* d, const void* s, unsigned n);                          // @ 0x011e0744
 static inline void SpFree(void* p) {
-  if (p && ((int*)p)[-1] != 0) operator_delete_array(p);
+  if (p && ((int*)p)[-1] != 0) operator delete[](p);
 }
 struct WStr_s005e_c030 {  // eastl::basic_string<wchar_t>: begin, end, capacity, allocator (0x10 bytes)
   wchar_t* b;
@@ -674,7 +673,7 @@ struct WStr_s005e_c030 {  // eastl::basic_string<wchar_t>: begin, end, capacity,
   void assign(const wchar_t*, const wchar_t*);  // @ 0x00423650
   void append(const wchar_t*, const wchar_t*);  // @ 0x00429580
   void Free() {
-    if ((((int)c - (int)b) & ~1) > 2 && b) operator_delete_array(b);
+    if ((((int)c - (int)b) & ~1) > 2 && b) operator delete[](b);
   }
 };
 extern WStr_s005e_c030 g_EmptyWStrObj;  // @ 0x015f0a1c (shared empty string object)
@@ -1656,7 +1655,7 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
   for (NodeBase* n = counts.anchor.parent; n;) {
     counts.DoNukeSubtree(n->right);
     NodeBase* nx = n->left;
-    operator_delete_array(n);
+    operator delete[](n);
     n = nx;
   }
 }

@@ -617,7 +617,6 @@ void FUN_006dea60(int param_1, int param_2, int param_3, int param_4, Rec13 reco
 // ---- items of slice s006deee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedIncrement(volatile long*);
 extern "C" long _InterlockedDecrement(volatile long*);
-extern "C" void  FreeMem(void* p);                                                  // 0xf47380
 struct IRefObj {                        // vtable[0]=AddRef, vtable[1]=Release
     virtual void AddRef();
     virtual void Release();
@@ -1260,7 +1259,7 @@ struct Elem16VecStorage_6df3b0 {
     Elem16* mpCapacity; // +0x08
     void*   mpPad;      // +0x0c
     void*   mpInline;   // +0x10
-    ~Elem16VecStorage_6df3b0() { if (mpBegin && mpBegin != (Elem16*)mpInline) FreeMem(mpBegin); }
+    ~Elem16VecStorage_6df3b0() { if (mpBegin && mpBegin != (Elem16*)mpInline) operator delete[](mpBegin); }
 };
 struct RefCountObjRelease_6df3b0 { virtual void v0(); virtual void Release(); };
 struct Elem16VecView_6df3b0 : Elem16VecStorage_6df3b0 {

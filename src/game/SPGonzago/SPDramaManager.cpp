@@ -244,8 +244,6 @@ virtual void v1c();
 struct PairUR { u32 mKey; void* mValue; };                  // 8-byte vector_map entry
 struct VecMapU32 { u32* mpBegin; u32* mpEnd; u32* mpCap; }; // eastl::vector_map<u32,u32>
 PairUR* __cdecl LowerBound(PairUR* first, PairUR* last, const u32* key, bool flag); // 0x00d01260
-void* __cdecl operator_new(u32 n, const char* pName, int a, int b,
-                           const char* pFile, u32 line);      // 0x00f473a0
 struct RefMap {
     PairUR* mpBegin;                 // +0x00
     PairUR* mpEnd;                   // +0x04
@@ -2145,7 +2143,7 @@ void DElemVec::insert(DElem* pos, const DElem* value)
         int n = (int)(mpEnd - mpBegin);
         int cap = (n > 0) ? n * 2 : 1;
         DElem* buf = (cap != 0)
-            ? (DElem*)operator_new((u32)(cap * 8), "Simulator", 0, 0, "eastl/allocator.h", 0xd1)
+            ? (DElem*)operator new[]((u32)(cap * 8), "Simulator", 0, 0, "eastl/allocator.h", 0xd1)
             : 0;
         int idx = (int)(pos - mpBegin);
         for (int i = 0; i < idx; ++i) buf[i] = mpBegin[i];

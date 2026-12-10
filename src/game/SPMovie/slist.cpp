@@ -39,7 +39,6 @@ using rw::SList;
 
 // ---- items of slice s00fcc260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void MemFill8(void* dst, unsigned val, unsigned count);   // core::stdc::MemFill8
-extern "C" void operator_delete(void* p);                            // ??3@YAXPAX@Z
 namespace rw {
 class IListNode_s00fc_c260 { public:
     virtual void*        GetData();                                     // +0x00
@@ -671,7 +670,7 @@ void* SList_s00fc_c260::Dtor(unsigned flags)
     mHead = 0;
     vftable = (void*)g_1491e4c;
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace rw
@@ -773,7 +772,7 @@ void* SList_s00fc_c260::ScalarDeletingDtor(unsigned flags)
     Clear(0);
     vftable = (void*)g_1491e68;
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 }  // namespace rw

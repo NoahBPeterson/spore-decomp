@@ -377,7 +377,6 @@ class cSPEditorManipulationSpine : public cSPEditorManipulationObject_s005b_7460
 // ---- items of slice s005b7460 end
 
 // ---- items of slice s005bc0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct cSPVector3_s005b_c0f0 {
   float x, y, z;
   cSPVector3_s005b_c0f0() {}
@@ -426,7 +425,7 @@ class vector_s005b_c0f0 {
   T* mpCapacity;   // +0x8
   Alloc mAllocator;
 
-  ~vector_s005b_c0f0() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin); }
+  ~vector_s005b_c0f0() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
   T* erase(T* first, T* last);                                  // 0x00454280

@@ -1,5 +1,6 @@
 // src/game/SPEngine/SPAppSplitModelDescription.cpp -- Spore split-model kernel and controller ArgScript descriptions.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <new>
 #include "game/types.h"
 #include "cSPVector3.h"
@@ -38,8 +39,6 @@ extern int gSplitControllerFlagA;                   // 0x016763e8
 extern int gSplitControllerFlagB;                   // 0x016763ec
 
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-void __cdecl EFree(void* p);                                                                 // 0x00f47380
-void* __cdecl EAllocSwarm(int size, const char* name, int a, int b, int c, int d);           // 0x00f473a0
 
 namespace EA {
 namespace ArgScript {
@@ -298,17 +297,17 @@ void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser,
     SetUserData_00fd9450(this, 0, &mUnused34);
     EA::ArgScript::cIBlockCommand* block = (EA::ArgScript::cIBlockCommand*)this;
     block->RegisterCommand(gCmdKeySplitKernelType,
-        new (EAllocSwarm(sizeof(cSplitModelKernelTypeCommand), "ArgScript/SplitModelKernelType", 0, 0, 0, 0)) cSplitModelKernelTypeCommand());
+        new (operator new[](sizeof(cSplitModelKernelTypeCommand), "ArgScript/SplitModelKernelType", 0, 0, 0, 0)) cSplitModelKernelTypeCommand());
     block->RegisterCommand(gCmdKeySplitKernelOffset,
-        new (EAllocSwarm(sizeof(cSplitModelKernelOffsetCommand), "ArgScript/SplitModelKernelOffset", 0, 0, 0, 0)) cSplitModelKernelOffsetCommand());
+        new (operator new[](sizeof(cSplitModelKernelOffsetCommand), "ArgScript/SplitModelKernelOffset", 0, 0, 0, 0)) cSplitModelKernelOffsetCommand());
     block->RegisterCommand(gCmdKeySplitKernelRadius,
-        new (EAllocSwarm(sizeof(cSplitModelKernelRadiusCommand), "ArgScript/SplitModelKernelRadius", 0, 0, 0, 0)) cSplitModelKernelRadiusCommand());
+        new (operator new[](sizeof(cSplitModelKernelRadiusCommand), "ArgScript/SplitModelKernelRadius", 0, 0, 0, 0)) cSplitModelKernelRadiusCommand());
     block->RegisterCommand(gCmdKeySplitKernelNormal,
-        new (EAllocSwarm(sizeof(cSplitModelKernelNormalCommand), "ArgScript/SplitModelKernelNormal", 0, 0, 0, 0)) cSplitModelKernelNormalCommand());
+        new (operator new[](sizeof(cSplitModelKernelNormalCommand), "ArgScript/SplitModelKernelNormal", 0, 0, 0, 0)) cSplitModelKernelNormalCommand());
     block->RegisterCommand(gCmdKeySplitKernelDirection,
-        new (EAllocSwarm(sizeof(cSplitModelKernelDirectionCommand), "ArgScript/SplitModelKernelDirection", 0, 0, 0, 0)) cSplitModelKernelDirectionCommand());
+        new (operator new[](sizeof(cSplitModelKernelDirectionCommand), "ArgScript/SplitModelKernelDirection", 0, 0, 0, 0)) cSplitModelKernelDirectionCommand());
     block->RegisterCommand(gCmdKeySplitKernelOrigin,
-        new (EAllocSwarm(sizeof(cSplitModelKernelOriginCommand), "ArgScript/SplitModelKernelOrigin", 0, 0, 0, 0)) cSplitModelKernelOriginCommand());
+        new (operator new[](sizeof(cSplitModelKernelOriginCommand), "ArgScript/SplitModelKernelOrigin", 0, 0, 0, 0)) cSplitModelKernelOriginCommand());
 }
 
 // @ 0x007e0110
@@ -329,7 +328,7 @@ void SplitModelKernelDestroy()
 void cSplitControllerEffectCommand::OnEndBlock(bool atEnd)
 {
     if (!atEnd) {
-        cMapDescription* desc = new (EAllocSwarm(sizeof(cMapDescription), "Swarm", 0, 0, 0, 0)) cMapDescription();
+        cMapDescription* desc = new (operator new[](sizeof(cMapDescription), "Swarm", 0, 0, 0, 0)) cMapDescription();
         mpEffectsParser->InstallDescription(mName.mpBegin, 0x29, desc);
     }
 }
@@ -350,25 +349,25 @@ void SplitModelKernelEffectCommandDeletingDtor()
 void cSafeDynamicKernelStorage::SetKernelType(int type)
 {
     if (mKernelData.raw != 0) {
-        EFree(mKernelData.raw);
+        operator delete[](mKernelData.raw);
         mKernelData.raw = 0;
     }
     if (mKernelDataVariation.raw != 0) {
-        EFree(mKernelDataVariation.raw);
+        operator delete[](mKernelDataVariation.raw);
         mKernelDataVariation.raw = 0;
     }
     switch (type) {
     case 0:
-        mKernelData.raw = EAllocSwarm(sizeof(KernelPlaneData), "App", 0, 0, 0, 0);
-        mKernelDataVariation.raw = EAllocSwarm(sizeof(KernelPlaneData), "App", 0, 0, 0, 0);
+        mKernelData.raw = operator new[](sizeof(KernelPlaneData), "App", 0, 0, 0, 0);
+        mKernelDataVariation.raw = operator new[](sizeof(KernelPlaneData), "App", 0, 0, 0, 0);
         break;
     case 1:
-        mKernelData.raw = EAllocSwarm(sizeof(KernelSphereData), "App", 0, 0, 0, 0);
-        mKernelDataVariation.raw = EAllocSwarm(sizeof(KernelSphereData), "App", 0, 0, 0, 0);
+        mKernelData.raw = operator new[](sizeof(KernelSphereData), "App", 0, 0, 0, 0);
+        mKernelDataVariation.raw = operator new[](sizeof(KernelSphereData), "App", 0, 0, 0, 0);
         break;
     case 2:
-        mKernelData.raw = EAllocSwarm(sizeof(KernelCylinderData), "App", 0, 0, 0, 0);
-        mKernelDataVariation.raw = EAllocSwarm(sizeof(KernelCylinderData), "App", 0, 0, 0, 0);
+        mKernelData.raw = operator new[](sizeof(KernelCylinderData), "App", 0, 0, 0, 0);
+        mKernelDataVariation.raw = operator new[](sizeof(KernelCylinderData), "App", 0, 0, 0, 0);
         break;
     default:
         if (type < 0) {
@@ -430,11 +429,11 @@ cSafeDynamicKernelStorage& cSafeDynamicKernelStorage::operator=(const cSafeDynam
     if (kernelType != 0 && kernelType != 1) {
         if (kernelType != 2) {
             if (mKernelData.raw != 0) {
-                EFree(mKernelData.raw);
+                operator delete[](mKernelData.raw);
                 mKernelData.raw = 0;
             }
             if (mKernelDataVariation.raw != 0) {
-                EFree(mKernelDataVariation.raw);
+                operator delete[](mKernelDataVariation.raw);
                 mKernelDataVariation.raw = 0;
             }
             mKernelData.raw = 0;
@@ -536,11 +535,11 @@ void SplitControllerAddCommands(void* self, void* server)
 void* cSplitControllerEffectCommand::ScalarDeletingDestructor(unsigned int flags)
 {
     if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin)
-        EFree(mName.mpBegin);
+        operator delete[](mName.mpBegin);
     *reinterpret_cast<void***>(&mDesc) = EA::Swarm::kDescriptionVtable;
     DestroyBase();
     if (flags & 1)
-        EFree(this);
+        operator delete[](this);
     return this;
 }
 

@@ -35,7 +35,6 @@ extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned int codePage, unsigned long flags, const wchar_t* wide, int wideCount,
     char* multi, int multiCount, const char* defaultChar, int* usedDefault);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
-extern "C" void __cdecl operator_delete__(void* p);   // 0xf47380
 void* __cdecl operator new[](unsigned int size, const char* name, int a, int b,
                              const char* file, int line);
 namespace EA {
@@ -522,7 +521,7 @@ unsigned int ConvertEncoding(const wchar_t* pSource, unsigned int nSourceLength,
         unsigned int nResult = ConvertEncoding(pSource, nSourceLength, sourceEncoding, pBuffer,
                                                &nLength, 0x10);
         pDest->Append(pBuffer, pBuffer + nLength);
-        operator_delete__(pHeap);
+        operator delete[](pHeap);
         return nResult;
     }
 }

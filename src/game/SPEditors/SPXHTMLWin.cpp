@@ -24,7 +24,6 @@
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
                                           const char* file, int line);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
@@ -107,7 +106,7 @@ struct basic_string_s0062_2f20 {
       DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   void AllocateSelf(size_type n);  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
@@ -552,7 +551,7 @@ inline void FreeListNodes(XList* list) {
   while (p != end) {
     XListNode* cur = p;
     p = p->mpNext;
-    EASTL_allocator_deallocate(cur);
+    operator delete[](cur);
   }
 }
 }

@@ -1,6 +1,7 @@
 // src/game/Spui/SPUIPropertyEditor.cpp
 // Object file: Spui/SPUIPropertyEditor.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SP/cSPUIPropertyEditor.h"
@@ -81,7 +82,6 @@ float __cdecl ParseFloatW(const wchar_t* s);                            // 0x006
 Key* SPKeyFromName(Key* out, const wchar_t* name, unsigned type, unsigned group);  // 0x0068d840
 EA::UTFWinControls::IWinButton* CreateDefaultButton(int a, int b, int c);          // 0x009671c0
 EA::UTFWinControls::IWinTextEdit* CreateWinTextEdit();                  // 0x0098c110 (WinTextEdit ctor + IWinTextEdit subobject)
-void* __cdecl EASTL_allocator_allocate(size_t n, const char* name, int flags, int a, const char* file, int line);
 void __cdecl EASTL_allocator_deallocate(void* p);                       // 0x00f47380
 void* operator new(unsigned int size, const char* name, int, int, int, int);
 void operator delete(void* p);                                          // 0x00f47380
@@ -190,7 +190,7 @@ struct ManagedString16 : public eastl::string16 {
       while (*e) ++e;
       size_t n = static_cast<size_t>(e - s);
       if (n) {
-        wchar_t* p = static_cast<wchar_t*>(EASTL_allocator_allocate((n + 1) * 2, "EASTL", 0, 0, ALLOC_FILE, 0));
+        wchar_t* p = static_cast<wchar_t*>(operator new[]((n + 1) * 2, "EASTL", 0, 0, ALLOC_FILE, 0));
         memcpy(p, s, n * 2);
         p[n] = 0;
         mpBegin = p;
@@ -1226,7 +1226,7 @@ void PtrVec::DoInsertValue(void** position, void* const& value)
     uint32_t prevSize = static_cast<uint32_t>(mpEnd - mpBegin);
     uint32_t newSize = prevSize > 0 ? 2 * prevSize : 1;
     void** pNew = newSize
-        ? static_cast<void**>(EASTL_allocator_allocate(newSize * sizeof(void*), "Editor", 0, 0, ALLOC_FILE, 0xd1))
+        ? static_cast<void**>(operator new[](newSize * sizeof(void*), "Editor", 0, 0, ALLOC_FILE, 0xd1))
         : 0;
     ptrdiff_t countBefore = position - mpBegin;
     memcpy(pNew, mpBegin, static_cast<size_t>(countBefore) * sizeof(void*));

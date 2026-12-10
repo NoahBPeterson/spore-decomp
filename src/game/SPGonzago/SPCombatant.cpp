@@ -236,7 +236,6 @@ void*  MessageServer();                                         // 0x0067DCC0
 char   FUN_00bfc900(void* a);                                   // 0x00BFC900
 char   FUN_00b673c0(void* a);                                   // 0x00B673C0
 void   FUN_00b69930(void* a, float f);                          // 0x00B69930
-void   operator_delete__(void* p);                              // 0x00F47380
 void*  GetCurrentGameMode_s00bf_cc80();                                    // 0x00B5B800
 void*  SpaceGameGet();                                          // 0x01002BD0
 // `this` stand-in for retail thiscall functions whose class is not recovered yet (address in the member's comment)
@@ -698,9 +697,9 @@ void __fastcall Combatant_dtor(Combatant* self)
         begin += 0x28;
     }
     if (self->mVec84Begin != 0 && ((RcVecStore*)self->mVec84Begin)[-1].mElemCount != 0)
-        operator_delete__(self->mVec84Begin);
+        operator delete[](self->mVec84Begin);
     if (self->mHostileBegin58 != 0 && ((RcVecStore*)self->mHostileBegin58)[-1].mElemCount != 0)
-        operator_delete__(self->mHostileBegin58);
+        operator delete[](self->mHostileBegin58);
     void* p;
     if ((p = self->mField48) != 0)
         ((RcSlot*)p)->Release64();

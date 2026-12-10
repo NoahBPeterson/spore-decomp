@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPPollinatorTransactions.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "EA/ResourceMan/Key.h"
@@ -63,7 +64,6 @@ struct XML_ParserStruct_s0061_4f20;
 typedef XML_ParserStruct_s0061_4f20* XML_Parser;
 inline void* operator new(unsigned int, void* p) { return p; }
 void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EASTL allocate)
-void EASTL_free(void* p);
 struct ResourceKey { uint32_t instanceID, typeID, groupID; ResourceKey() : instanceID(0), typeID(0), groupID(0) {} };
 inline size_type CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -85,7 +85,7 @@ struct string16 {
     string16(const string16& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
     ~string16() {
         if ((mpCapacity - mpBegin) > 1) {
-            if (mpBegin) EASTL_free(mpBegin);
+            if (mpBegin) operator delete[](mpBegin);
         }
     }
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pResult) {
@@ -215,7 +215,7 @@ public:
         ~StrVec() {
             DoDestroyValues(mpBegin, mpEnd);
             if (mpBegin) {
-                if (((int*)mpBegin)[-1]) EASTL_free(mpBegin);
+                if (((int*)mpBegin)[-1]) operator delete[](mpBegin);
             }
         }
         void DoInsertValue(string16* pos, const string16& x);   // 0x00554c30
@@ -436,7 +436,6 @@ extern void* gFreeListC;   // 0x015f51d8 (cAssetUploadTransaction pool)
 extern void* gFreeListD;   // 0x015f5590 (cModelUploadTransaction pool)
 extern void JobFn68f5a0();                // 0x0068f5a0
 #pragma intrinsic(_InterlockedExchangeAdd)
-void* EASTL_alloc(unsigned size, const char* name, int flags, int a, const char* file, int line);
 struct ResourceKey_s0061_6360 { uint32_t instanceID, typeID, groupID; };
 struct IAddRef {                      // refcounted: AddRef at +0, Release at +4
     virtual int AddRef();
@@ -1066,7 +1065,6 @@ bool __cdecl CreateHTTPPostRequest(const char* url, void* body, void* image, HTT
 // ---- items of slice s00617130 end
 
 // ---- items of slice s00618150 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
                                           const char* file, int line);
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -1100,7 +1098,7 @@ struct basic_string_s0061_8150 {
     if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin);
   }
   void DoFree(T* p) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   __forceinline explicit basic_string_s0061_8150(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) {
     const size_type n = (size_type)strlen(p);
@@ -1525,7 +1523,7 @@ struct cMsgString8 : IMsgBaseA, IMsgBaseB {
   string8_s0061_8150 mString;  // +0xc
   virtual int AddRef();
   virtual int Release();
-  static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+  static void operator delete(void* p) { operator delete[](p); }
   virtual ~cMsgString8();
   cMsgString8(const char* s) : mString(string8_s0061_8150::CtorZero()) { mString.RangeInit(s); }
 };
@@ -1624,7 +1622,7 @@ namespace Pollen {
 struct OwnedBuffer {
   void* mp;
   ~OwnedBuffer() {
-    if (mp) EASTL_allocator_deallocate(mp);
+    if (mp) operator delete[](mp);
   }
 };
 }
@@ -1658,7 +1656,7 @@ struct hash_set_u64 {  // eastl::hash_set<uint64_t>, size 0x20
   }
   ~hash_set_u64() {
     clear();
-    if (mnBucketCount > 1) EASTL_allocator_deallocate(mpBucketArray);
+    if (mnBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
 }
@@ -1790,7 +1788,7 @@ struct basic_string_s0061_9150 {
   basic_string_s0061_9150(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(p); }
   ~basic_string_s0061_9150() {
     if ((mpCapacity - mpBegin) > 1) {
-      if (mpBegin) EASTL_allocator_deallocate(mpBegin);
+      if (mpBegin) operator delete[](mpBegin);
     }
   }
   void RangeInit(const T* p);  // 0x0057cc10
@@ -2299,7 +2297,7 @@ struct basic_string_s0061_a650 {
       DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   void AllocateSelf(size_type n);  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
@@ -2777,7 +2775,7 @@ struct basic_string_s0061_c350 {
       DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   void AllocateSelf(size_type n);  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
@@ -3309,7 +3307,7 @@ struct AtomEntryVec_s0061_d240 {
   }
   ~AtomEntryVec_s0061_d240() {
     DestroyRange(mpBegin, mpEnd);
-    if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
   }
 };
 class cFeedStateTransaction : public cITransaction_s0061_c350 {
@@ -3553,7 +3551,7 @@ cTripleObj* cTripleObj::Destroy(unsigned flags)
     if (m10) ((ReleasableIface*)m10)->ReleaseRef();
     v8 = kVtbl13ef094;
     v0 = kVtbl13eb938;
-    if (flags & 1) EASTL_free(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -3872,7 +3870,7 @@ void promote_heap(unsigned* first, int topPosition, int position, const unsigned
 void string8::AllocateSelf(size_type n)
 {
     if (n > 1) {
-        mpBegin = (char*)EASTL_alloc(n, "Editor", 0, 0, "UTFKernel\\EASTL\\string.h", 0xd1);
+        mpBegin = (char*)operator new[](n, "Editor", 0, 0, "UTFKernel\\EASTL\\string.h", 0xd1);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + n;
     } else {
@@ -4907,7 +4905,6 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
 }}  // namespace SP::Pollen
 
 // @ 0x0061a650
-extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (EASTL allocate)
 extern "C" void* __cdecl FUN_005f9450(void* str, const char* fmt, ...);   // 0x005f9450 (eastl::string::append_sprintf)
 namespace SP { namespace Pollen {
 // the in-memory stream a GET request writes its response body into
@@ -4928,7 +4925,7 @@ bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReq
   FUN_005f9450(&url, "%lld", *mpAssetMetadata->GetAssetID());
   EA::Internet::HTTPRequestRef request;
   if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, request.Reset())) return false;
-  void* const pResponseMem = FUN_00f473a0(0x60, "Pollinator", 0, 0, 0, 0);
+  void* const pResponseMem = operator new[](0x60, "Pollinator", 0, 0, 0, 0);
   cServerResponse_s0061_96c0* const pResponse = pResponseMem ? ::new (pResponseMem) cServerResponse_s0061_96c0 : 0;
   EA::RefPtr_s0061_96c0<cServerResponse_s0061_96c0> responsePtr(pResponse);
   pResponse->Open();
@@ -4996,7 +4993,7 @@ bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReque
   string8_s0061_96c0 url;
   MapLookup(0x5efa12b, &url);
   FUN_005f9450(&url, "%llu", mUserID);
-  void* const pMemory = FUN_00f473a0(8, "Pollinator", 0, 0, 0, 0);
+  void* const pMemory = operator new[](8, "Pollinator", 0, 0, 0, 0);
   MemoryStream_s0061_a650* const pStream = pMemory ? ((MemoryStream_s0061_a650*)pMemory)->Construct() : 0;
   EA::Internet::HTTPRequestRef request;
   if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.Reset())) return false;
@@ -5082,7 +5079,7 @@ void FixedString8::swap(FixedString8& x)
   if (&tmp != &x) x.assign(tmp.mpBegin, tmp.mpEnd);
   if ((tmp.mpCapacity - tmp.mpBegin) > 1 && tmp.mpBegin &&
       tmp.mpBegin != (char*)tmp.mAllocator.mpPoolBegin)
-    EASTL_allocator_deallocate(tmp.mpBegin);
+    operator delete[](tmp.mpBegin);
 }
 }}  // namespace SP::Pollen
 
@@ -5104,24 +5101,24 @@ void cContentValidationTransaction::Destroy()
   *(unsigned int* volatile*)this = (unsigned int*)g_13fc854;
   _ReadWriteBarrier();
   if ((mStr98.mpCapacity - mStr98.mpBegin) > 1 && mStr98.mpBegin)
-    EASTL_allocator_deallocate(mStr98.mpBegin);
+    operator delete[](mStr98.mpBegin);
   if ((mStr88.mpCapacity - mStr88.mpBegin) > 1 && mStr88.mpBegin)
-    EASTL_allocator_deallocate(mStr88.mpBegin);
+    operator delete[](mStr88.mpBegin);
   if ((mStr78.mpCapacity - mStr78.mpBegin) > 1 && mStr78.mpBegin)
-    EASTL_allocator_deallocate(mStr78.mpBegin);
+    operator delete[](mStr78.mpBegin);
   if ((((int)(mStr50.mpCapacity - mStr50.mpBegin) & ~1) > 2) && mStr50.mpBegin)
-    EASTL_allocator_deallocate(mStr50.mpBegin);
+    operator delete[](mStr50.mpBegin);
   char* p;
   char* e;
   e = (char*)mVec3c.mpEnd;
   for (p = (char*)mVec3c.mpBegin; p < e; p += 0x70) ((Rec70*)p)->~Rec70();
-  if (mVec3c.mpBegin && *((int*)mVec3c.mpBegin - 1) != 0) EASTL_allocator_deallocate(mVec3c.mpBegin);
+  if (mVec3c.mpBegin && *((int*)mVec3c.mpBegin - 1) != 0) operator delete[](mVec3c.mpBegin);
   e = (char*)mVec28.mpEnd;
   for (p = (char*)mVec28.mpBegin; p < e; p += 0x70) ((Rec70*)p)->~Rec70();
-  if (mVec28.mpBegin && *((int*)mVec28.mpBegin - 1) != 0) EASTL_allocator_deallocate(mVec28.mpBegin);
+  if (mVec28.mpBegin && *((int*)mVec28.mpBegin - 1) != 0) operator delete[](mVec28.mpBegin);
   e = (char*)mVec14.mpEnd;
   for (p = (char*)mVec14.mpBegin; p < e; p += 0x70) ((Rec70*)p)->~Rec70();
-  if (mVec14.mpBegin && *((int*)mVec14.mpBegin - 1) != 0) EASTL_allocator_deallocate(mVec14.mpBegin);
+  if (mVec14.mpBegin && *((int*)mVec14.mpBegin - 1) != 0) operator delete[](mVec14.mpBegin);
   mVtbl = (unsigned int*)g_13ec458;
 }
 }}  // namespace SP::Pollen
@@ -5193,7 +5190,7 @@ void FixedString8::set_capacity(unsigned int n)
     memcpy(dst, mpBegin, size);
     dst[size] = 0;
     if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != (char*)mAllocator.mpPoolBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
     mpBegin = dst;
     mpEnd = dst + size;
     mpCapacity = dst + n;
@@ -5217,7 +5214,7 @@ FixedPtrVector_s0061_c350& FixedPtrVector_s0061_c350::operator=(const FixedPtrVe
   const unsigned int n = (unsigned int)(pSrcEnd - pSrcBegin);
   if ((unsigned int)((uint64_t*)mpCapacity - pBegin) < n) {
     uint64_t* const pNew = DoRealloc(n, pSrcBegin, pSrcEnd);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     mpBegin = (void**)pNew;
     mpCapacity = (void**)(pNew + n);
     mpEnd = (void**)(pNew + n);

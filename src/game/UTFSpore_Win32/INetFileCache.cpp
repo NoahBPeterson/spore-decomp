@@ -582,7 +582,6 @@ inline ListNode* FindReverse(ListNode* first, ListNode* last, IStream* value) {
 // ---- items of slice s00948de0 end
 
 // ---- items of slice s00949cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator_delete___s0094_9cc0(void*);
 bool  __cdecl CreateDirectoryPath(const wchar_t*);
 bool  __cdecl Directory_Exists(const wchar_t*);
 void  __cdecl GetDriveFreeSpace(wchar_t*);
@@ -1476,6 +1475,6 @@ int EA::Internet::INetFileCache::Release()
     if (mRefCount > 1)
         return --mRefCount;
     this->~INetFileCache();
-    operator_delete___s0094_9cc0(this);
+    operator delete[](this);
     return 0;
 }

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/ArgScript/cArguments.h"
@@ -47,7 +48,6 @@ void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
 void operator delete(void* p); // 0x00f47380
 void operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
-void* __cdecl EAAllocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 
 namespace EA {
 namespace IO {
@@ -1599,11 +1599,11 @@ void cCloudAlphaCommand::Execute(const cArguments_s00f5_4af0& args)
 // @ 0x00f574c0
 void SWARM_CloudAddCommands(Registrar* p1, Registrar* p2)
 {
-    cCloudEffect* obj = (cCloudEffect*)EAAllocate(0x2c8, "ArgScript/CloudEffect", 0, 0, 0, 0);
+    cCloudEffect* obj = (cCloudEffect*)operator new[](0x2c8, "ArgScript/CloudEffect", 0, 0, 0, 0);
     obj = new (obj) cCloudEffect();
     p2->AddCommand(kCloudCommandName, obj);
 
-    cCloudGroup* grp = (cCloudGroup*)EAAllocate(0x10, "ArgScript/GroupCloud", 0, 0, 0, 0);
+    cCloudGroup* grp = (cCloudGroup*)operator new[](0x10, "ArgScript/GroupCloud", 0, 0, 0, 0);
     grp = new (grp) cCloudGroup();
     p1->AddGroup(kCloudCommandName, grp);
 }

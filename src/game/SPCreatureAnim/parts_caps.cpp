@@ -1,6 +1,7 @@
 // src/game/SPCreatureAnim/parts_caps.cpp
 // Object file: SPCreatureAnim/parts_caps.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
 #include <math.h>
@@ -22,10 +23,8 @@ extern void   DoInsertValue(void* dst, void* src, int size);                    
 extern void   RBTreeInsert(void* node, void* where, void* head, int left);            // 0x009216a0
 extern void*  g_CmdDeformName;                                                        // 0x01551774  "deform"
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
-extern void*  operator_new(uint32 size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern void   operator delete[](void* p);                                             // 0x00f47380
 extern "C" void __cdecl operator_delete__(void* p);                                   // 0x00f47380
-extern void   ElemFree(void* p);                                                      // 0x00f47380
 extern void   ErrorString(void* out, const char* fmt, ...);                           // 0x0052df30
 extern __declspec(noreturn) void __stdcall CxxThrowException(void* a, void* b);                 // 0x011e0912
 extern void*  g_TI_cError;                                                            // 0x014f9174
@@ -36,7 +35,6 @@ extern void*  g_CapabilityNameMap;                                              
 extern void*  g_DeformBlocksMap;                                                      // 0x0166c078
 extern void*  g_CapabilityExtraMap;                                                   // 0x0166c080
 extern void*  RBTreeIncrement(void* node);                                            // 0x00921580
-extern void*  EAAllocate(uint32 size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern uint32 FNV1String8(const char* s, uint32 seed, int a);                         // 0x00932e80
 extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
 extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
@@ -397,7 +395,7 @@ void cCmdObj::InitDeform(int a, int b)
 {
     this->f30 = b;
     this->SetAB(a, b);
-    void* cmd = operator_new(0x10, "ArgScript/Deform", 0, 0, 0, 0);
+    void* cmd = operator new[](0x10, "ArgScript/Deform", 0, 0, 0, 0);
     if (cmd) {
         ((CmdNew*)cmd)->mctor();
         *(void**)cmd = &vtbl_DeformCmd;
@@ -437,7 +435,7 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
 {
     RBTreeNode* whereNode = (RBTreeNode*)where;
     int left = (hint == 0 && where != mHead && *key >= whereNode->keys[0]) ? 1 : 0;
-    RBTreeNode* node = (RBTreeNode*)operator_new(0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
+    RBTreeNode* node = (RBTreeNode*)operator new[](0x1c, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
     uint32* dst = node->keys;
     if (dst) {
         dst[0] = key[0];
@@ -480,7 +478,7 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
             unsigned len = (unsigned)((char*)src->e - (char*)src->b);
             unsigned sz = len + 1;
             if (sz > 1) {
-                char* p = (char*)operator_new(sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
+                char* p = (char*)operator new[](sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
                 dst->b = p;
                 dst->e = p;
                 dst->c = p + sz;
@@ -510,7 +508,7 @@ Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
             unsigned len = (unsigned)((char*)a->e - (char*)a->b);
             unsigned sz = len + 1;
             if (sz > 1) {
-                char* p = (char*)operator_new(sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
+                char* p = (char*)operator new[](sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
                 c->b = p;
                 c->e = p;
                 c->c = p + sz;
@@ -601,7 +599,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         uint32 nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         CapName* pNewData = 0;
         if (nNewSize)
-            pNewData = (CapName*)EAAllocate(nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
+            pNewData = (CapName*)operator new[](nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
         CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)begin, (Elem14*)pos, (Elem14*)pNewData);
         ElemDestroy3(begin, pos, pNewData);
         ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value);
@@ -610,7 +608,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         CapName* pRes = (CapName*)ElemCopyRange((Elem14*)pos, (Elem14*)pOldEnd, (Elem14*)pTail);
         ElemDestroy3(pos, pOldEnd, pTail);
         if (begin != 0 && *(uint32*)((char*)begin - 4) != 0)
-            ElemFree(begin);
+            operator delete[](begin);
         begin = pNewData;
         end = pRes;
         cap = pNewData + nNewSize;
@@ -696,8 +694,8 @@ void cDeformBlocksEnabledCommand::Execute(bool enable)
     if (q != 0) {
         int* x = q->data;
         if (x != 0 && x[-1] != 0)
-            ElemFree(x);
-        ElemFree(q);
+            operator delete[](x);
+        operator delete[](q);
     }
     target->blocks = 0;
 }
@@ -761,8 +759,8 @@ void PurgeCapabilityTables()
             if (v != 0) {
                 int x = *v;
                 if (x != 0 && *(int*)(x - 4) != 0)
-                    ElemFree((void*)x);
-                ElemFree(v);
+                    operator delete[]((void*)x);
+                operator delete[](v);
             }
             node = (RawTreeNode*)RBTreeIncrement(node);
         }
@@ -771,7 +769,7 @@ void PurgeCapabilityTables()
             RawTreeNode* left = root->left;
             ((Nuke1*)t)->f(left);
             RawTreeNode* right = root->right;
-            ElemFree(root);
+            operator delete[](root);
             root = right;
         }
         t->color = 0;

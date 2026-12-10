@@ -56,7 +56,6 @@ extern float sDefaultModelTx, sDefaultModelTy, sDefaultModelTz;
 
 // Retail helpers and allocators
 void* __cdecl GameAlloc(size_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void __cdecl GameFree(void* ptr);                                           // 0x00f47380
 void __fastcall ViewerCtor(cViewer* viewer);                                // 0x007c3f70
 void __fastcall ViewerShutdown(cViewer* viewer);                            // 0x007c3ba0
 void __fastcall ViewerDtor(cViewer* viewer);                                // 0x007c4000
@@ -1057,7 +1056,7 @@ void LayerEntryVecBase::Destroy()
         if (obj) obj->Release();
     }
     LayerEntry* begin = mpBegin;
-    if (begin && begin != mpInline) GameFree(begin);
+    if (begin && begin != mpInline) operator delete[](begin);
 }
 
 // 0x0080ead0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0080ead0/s0080ead0.cpp
@@ -1068,7 +1067,7 @@ void LayeredObject::dtor()
     ViewerShutdown(mpViewer);
     if (mpViewer) {
         ViewerDtor(mpViewer);
-        GameFree(mpViewer);
+        operator delete[](mpViewer);
     }
     mpViewer = 0;
     if (mpWindow) {
@@ -1083,7 +1082,7 @@ void LayeredObject::dtor()
         wp->Release();
     }
     if (mpExtra28) mpExtra28->Release();
-    if (mModels.mpBegin) GameFree(mModels.mpBegin);
+    if (mModels.mpBegin) operator delete[](mModels.mpBegin);
     if (mpWinProc) mpWinProc->Release();
     if (mpWindow) mpWindow->Release();
     mVtbl = sVtblRefCountVTemplate;
@@ -1120,7 +1119,7 @@ CustomRenderer* CustomRenderer::VectorDtor(uint8_t flags)
     Destroy();
     mVtbl1Ptr = sVtblRefCountBase;
     mVtbl0 = sVtblRendererBase;
-    if (flags & 1) GameFree(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -1194,7 +1193,7 @@ cSPUILayerManager* cSPUILayerManager::VectorDtor(uint8_t flags)
     DestroyObjectVec(&mObjects);
     mVtbl1 = sVtblRefCountVTemplate;
     mVtbl0 = sVtblRendererBase;
-    if (flags & 1) GameFree(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

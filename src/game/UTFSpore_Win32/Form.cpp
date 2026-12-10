@@ -172,7 +172,6 @@ extern "C" char g_vtbl_element3[];      // 0x01436d60
 extern "C" void* g_pEmptyBuckets[2];    // 0x0154df28  eastl empty bucket array {0, -1}
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
-extern "C" void  operator_delete__(void* p);             // 0x00f47380
 #pragma intrinsic(wcscmp)
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -592,7 +591,7 @@ void Form::GatherControlValues(Element* elem, void* cb, void* ctx, void* arg4)
                 ((GatherCallback)cb)(elem->GetAttrValue(g_pAttrName), str.mpBegin, ctx);
         }
         if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
-            operator_delete__(str.mpBegin);
+            operator delete[](str.mpBegin);
     }
     {
         IntList* list = &elem->mChildNodes;
@@ -652,7 +651,7 @@ void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
             collect(elem, &str);
             mgr->SetValue(elem, str.mpBegin);
             if ((int)(((u32)str.mpCapacity - (u32)str.mpBegin) & 0xfffffffeu) > 2 && str.mpBegin != 0)
-                operator_delete__(str.mpBegin);
+                operator delete[](str.mpBegin);
             break;
         }
         }
@@ -695,7 +694,7 @@ void Form::Reset()
     map.DoFreeBuckets(map.mpBucketArray, map.mnBucketCount);
     map.mnElementCount = 0;
     if (map.mnBucketCount > 1)
-        operator_delete__(map.mpBucketArray);
+        operator delete[](map.mpBucketArray);
 }
 
 // @ 0x008fb7e0

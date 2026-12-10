@@ -28,7 +28,6 @@ struct AbilityBlockCopy {              // FUN_0041d7b0 body (copy two Vec4 rows)
     AbilityBlockCopy* CopyRows(const float* src);
 };
 extern void* vtbl_cCreatureAbility[];
-void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct cCreatureAbility {
     void*          vptr;      // 0
     unsigned short mId;       // 4
@@ -468,7 +467,7 @@ cCreatureAbility* cCreatureAbility::Destroy(unsigned flags)
 {
     vptr = vtbl_cCreatureAbility;
     if (flags & 1)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 

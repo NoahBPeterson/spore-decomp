@@ -84,7 +84,6 @@ Obj* __cdecl SP_GetSpaceRelationshipTuning();        // 0x010407c0
 Obj* __cdecl SP_GetSpaceCombatTuning();              // 0x01029940
 int  __cdecl SP_PlayerEmpireID();                    // 0x01021090
 int  __cdecl SP_UniverseContext();                   // 0x01021080
-void* __cdecl EA_Allocate(uint size, const char* owner, int a, int b, int c, int d);  // 0x00f473a0
 void  __cdecl FUN_0102c7f0(void* p, int v);                                            // 0x0102c7f0
 char  __cdecl FUN_00c70150(Obj* p, Obj* self, int b);                                  // 0x00c70150
 Obj*  __cdecl SP_FUN_01021300();                                                       // 0x01021300
@@ -265,9 +264,6 @@ extern char     g_13ebb38[]; // 0x013ebb38  allocator name
 extern const float g_1471064;   // 0x01471064  (0.5f)
 extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
-void* __cdecl operator_new_sp(unsigned size, const char* name,
-                              int a, int b, void* c, int d);   // 0x00f473a0
-void  __cdecl operator_delete_arr(void* p);                    // 0x00f47380
 void* __cdecl FUN_0067dcc0(void);                              // 0x0067dcc0  MessageServer
 void* __cdecl FUN_00b3d300(void);                              // 0x00b3d300  NounManager
 void* __cdecl FUN_00b3d3e0(void);                              // 0x00b3d3e0  EventLog
@@ -1360,7 +1356,7 @@ bool __fastcall cEmpireRead(cEmpire* self, IStream* p)
     if (*(void**)((char*)self + 0x104) != 0)
         return bl;
     if ((void*)self == (void*)SP_FUN_01021300()) {
-        void* pc = EA_Allocate(0x220, "Simulator", 0, 0, 0, 0);
+        void* pc = operator new[](0x220, "Simulator", 0, 0, 0, 0);
         void* nw;
         if (pc != 0)
             nw = ((Obj*)pc)->m_eb0ea0();
@@ -1379,10 +1375,10 @@ bool __fastcall cEmpireRead(cEmpire* self, IStream* p)
     int avatar = SP_StarManager()->m_885c90();
     void* obj;
     if (avatar == (int)self->mEmpireID) {
-        void* q = EA_Allocate(0x28, "Simulator", 0, 0, 0, 0);
+        void* q = operator new[](0x28, "Simulator", 0, 0, 0, 0);
         obj = (q != 0) ? ((Obj*)q)->m_eab410(4) : 0;
     } else {
-        void* q = EA_Allocate(0x28, "Simulator", 0, 0, 0, 0);
+        void* q = operator new[](0x28, "Simulator", 0, 0, 0, 0);
         obj = (q != 0) ? ((Obj*)q)->m_eab410(3) : 0;
     }
     ((WinTextRef*)((char*)self + 0x104))->m_assign(obj);
@@ -2523,10 +2519,10 @@ int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
             ListNode* del = node->mpNext->mpPrev;
             del->mpPrev->mpNext = del->mpNext;
             del->mpNext->mpPrev = del->mpPrev;
-            operator_delete_arr(del);
+            operator delete[](del);
         }
     }
-    ListNode* p = (ListNode*)operator_new_sp(0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
+    ListNode* p = (ListNode*)operator new[](0xc, "Simulator", 0, 0, g_13ebb38, 0xd1);
     if ((char*)p + 8 != 0) *(uint32_t*)((char*)p + 8) = (uint32_t)v;
     p->mpNext = anchor;
     p->mpPrev = anchor->mpPrev;
@@ -2541,7 +2537,7 @@ int SP::cEmpire_s00c3_3ab0::AddAdventure_33cc0(void* key, int)
         int out = (int)first->mValue;
         first->mpPrev->mpNext = first->mpNext;
         first->mpNext->mpPrev = first->mpPrev;
-        operator_delete_arr(first);
+        operator delete[](first);
         return out;
     }
     return 0;
@@ -2672,7 +2668,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
         ((MC*)b)->f_00fe5430(0xf, 1);
     }
 
-    RefMsg* p = (RefMsg*)operator_new_sp(0x40, "App", 0, 0, 0, 0);
+    RefMsg* p = (RefMsg*)operator new[](0x40, "App", 0, 0, 0, 0);
     if (p != 0) {
         p->mId = 0;
         p->mpVtbl = (void*)0x13eb90c;

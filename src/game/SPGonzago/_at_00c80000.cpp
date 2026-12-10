@@ -553,7 +553,6 @@ struct FloatMap {                // eastl::map<u32, float>
   float*    Find(const u32& key);
 };
 void      __cdecl DoNukeSubtree(MapNodeF* node);              // 0x009a9600
-void      __cdecl operator_delete_array(void* p);             // 0x00f47380
 struct cBuilding {
   s32    GetEmpireID();          // 0x00a1ad10
   double GetValue();             // 0x00b7e0a0
@@ -1243,7 +1242,7 @@ void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
       (*p)->Release();
   }
   if (kept.mpBegin_00 && kept.mpBegin_00[-1])
-    operator_delete_array(kept.mpBegin_00);
+    operator delete[](kept.mpBegin_00);
 }
 
 // @ 0x00c8c2a0
@@ -1267,7 +1266,7 @@ void FUN_00c8c2a0(cSim* sim)
         district->FUN_00ff2d80();
         if (district) {
           district->FUN_00ff2e30();
-          operator_delete_array(district);
+          operator delete[](district);
         }
       }
       memcpy(noun->mpDistricts_15c, noun->mpDistricts_160,
@@ -1279,7 +1278,7 @@ void FUN_00c8c2a0(cSim* sim)
         cFieldObject* field = noun->mpFields_170[f];
         if (field) {
           NoOp();
-          operator_delete_array(field);
+          operator delete[](field);
         }
       }
       memcpy(noun->mpFields_170, noun->mpFields_174,
@@ -1314,11 +1313,11 @@ cNoun* FUN_00c8c420(cSim* sim)
         (*p)->Release();
     }
     if (picked.mpBegin_00 && picked.mpBegin_00[-1])
-      operator_delete_array(picked.mpBegin_00);
+      operator delete[](picked.mpBegin_00);
     return noun;
   }
   if (picked.mpBegin_00 && picked.mpBegin_00[-1])
-    operator_delete_array(picked.mpBegin_00);
+    operator delete[](picked.mpBegin_00);
   return 0;
 }
 
@@ -1388,7 +1387,7 @@ float FUN_00c8c5d0(cSim* sim, s32* outKey)
   while (node) {
     DoNukeSubtree(node->mpRight_00);
     MapNodeF* next = node->mpLeft_04;
-    operator_delete_array(node);
+    operator delete[](node);
     node = next;
   }
   return result;
@@ -1431,7 +1430,7 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
   while (node) {
     DoNukeSubtree(node->mpRight_00);
     MapNodeF* next = node->mpLeft_04;
-    operator_delete_array(node);
+    operator delete[](node);
     node = next;
   }
   return result;
@@ -1531,7 +1530,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
                 ++pSlot;
             }
             if (pNew != 0 && ((int32_t*)pNew)[-1] != 0)
-                operator_delete_array(pNew);
+                operator delete[](pNew);
         }
         void** pSlot = pBegin;
         while (pSlot < pEnd)
@@ -1541,7 +1540,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
             ++pSlot;
         }
         if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator_delete_array(pBegin);
+            operator delete[](pBegin);
     }
     else
     {
@@ -1643,7 +1642,7 @@ void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         ++pSlot;
     }
     if (vec.mpBegin != 0 && ((int32_t*)vec.mpBegin)[-1] != 0)
-        operator_delete_array(vec.mpBegin);
+        operator delete[](vec.mpBegin);
 }
 
 // @ 0x00c8d000

@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/animation.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
@@ -201,7 +202,6 @@ extern const float kTwoPi;          // 0x01446dec (6.2831855f)
 // ---- items of slice s0099d460 end
 
 // ---- items of slice s0099e110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void FUN_f47380(void*);                 // operator delete(void*) cdecl
 extern int FUN_00a088e0(int);
 extern void FUN_11e073e(void*, int, int);
 extern void __stdcall FUN_401930(void*, int, int, void*);
@@ -216,7 +216,6 @@ struct S99ecb0 {
 struct S99ece0 {
   S99ece0* f();
 };
-void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 void operator delete(void* p);                                                        // 0xf47380
 void EA_Log(const char* fmt, ...);                                                    // 0xc2e4e0
 unsigned int ComputeAnimationStaticDataSizeBytesForVersion(void* data);                // 0x9a8670
@@ -246,7 +245,6 @@ static inline int Strlen(const char* s)
     while (*p++) {}
     return (int)(p - s - 1);
 }
-void* __cdecl operator_new(uint size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 struct AnimEvent {                              // 0x60 bytes
     uint32_t flags;                             // +0x00 (bits 6..7: kind; 1 and 2 carry a string)
     char pad04[0x3c];
@@ -300,7 +298,6 @@ struct AnimHeader_s0099_f0b0 {                             // 0x200 bytes
 struct FreedBlockHeader {
     uint32_t mFlags;                  // at buffer[-1]
 };
-void __cdecl FreeRawBlock(void* p);   // 0x00f47380
 struct PaintSource {
     struct PaintRec {
         uint32_t mFlags;              // +0x00
@@ -449,7 +446,6 @@ static inline int WrapIndex99(int v, int n) {
 // ---- items of slice s0099bf80 end
 
 // ---- items of slice s0099cf50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void   __cdecl FUN_00f47380(void*);                        // 0xf47380 operator delete
 typedef unsigned int   uintptr_t;
 #define F_s0099_cf50(o, off)  (*(uint32_t*)((uint8_t*)(o) + (off)))
 extern "C" void*  __cdecl FUN_009fc310(void*);                        // 0x9fc310 (BehaviorLookup)
@@ -459,7 +455,6 @@ extern "C" void*  __cdecl FUN_009fc310(void*);                        // 0x9fc31
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl _alloca(unsigned int);
 #pragma intrinsic(memset, memcpy)
-void operator_delete_array(void* p);                 // 0x00f47380 (operator delete[])
 namespace nSPCreatureAnim {
 struct animation_body_bind_record_s009a_1ee0                     // 0x10 bytes
 {
@@ -549,7 +544,7 @@ struct ULongVector
     ~ULongVector()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 }
@@ -968,7 +963,7 @@ extern "C" int __fastcall FUN_0099d060(uint32_t* self)
     F_s0099_cf50(self, 0x114) = (uint32_t)r;
     if (r <= 0) {
         F_s0099_cf50(self, 0x114) = 1;
-        FUN_00f47380(self);
+        operator delete[](self);
         r = 0;
     }
     return r;
@@ -1327,7 +1322,7 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
     int size = s->vSize();
     if (size <= 0)
         return 0;
-    void* src = EAAllocate((unsigned int)size, "Anim/Anim", 0, 0, 0, 0);
+    void* src = operator new[]((unsigned int)size, "Anim/Anim", 0, 0, 0, 0);
     s->vRead((char*)src, (unsigned int)size);
 
     unsigned int magic = *(unsigned int*)src;
@@ -1360,7 +1355,7 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
     data = src;
     unsigned int need = ComputeAnimationStaticDataSizeBytesForVersion(src);
     if ((unsigned int)size != need) {
-        data = EAAllocate(need, "Anim/Anim", 0, 0, 0, 0);
+        data = operator new[](need, "Anim/Anim", 0, 0, 0, 0);
         VecBoolInsert(data, src, (unsigned int)size);
     } else {
         src = 0;
@@ -1442,7 +1437,7 @@ void S99f050::f()
   do {
     --p;
     int v = p->v;
-    if (v && *(int*)(v - 4) != 0) FUN_f47380((void*)v);
+    if (v && *(int*)(v - 4) != 0) operator delete[]((void*)v);
   } while (--edi >= 0);}
 
 // @ 0x0099f090
@@ -1476,8 +1471,8 @@ int nSPCreatureAnim::RefBlock::Release()
     mRefCount = 1;
     _ReadWriteBarrier();
     if (mpBuffer != 0 && ((FreedBlockHeader*)mpBuffer)[-1].mFlags != 0)
-        FreeRawBlock(mpBuffer);
-    FreeRawBlock(this);
+        operator delete[](mpBuffer);
+    operator delete[](this);
     return 0;
 }
 
@@ -1568,7 +1563,7 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
     uint total = fixupAt + eventCount * 0x60 + stringBytes;
     uint pad = ((total + 3) & ~3u) - total;
     total += pad;
-    char* mem = (char*)operator_new(total, "Anim/Anim", 0, 0, 0, 0);
+    char* mem = (char*)operator new[](total, "Anim/Anim", 0, 0, 0, 0);
     memset(mem + total - pad, 0, pad);
     char* strCursor = mem + fixupAt + eventCount * 0x60;
     AnimHeader_s0099_f0b0* dst = (AnimHeader_s0099_f0b0*)mem;
@@ -2429,11 +2424,11 @@ __declspec(noinline) void S9a35b0::f()
   char* self = (char*)this;
   ((nSPCreatureAnim::SAnim*)self)->Reset(1);
   int v = *(int*)(self + 0xc8);
-  if (v && *(int*)(v - 4)) FUN_f47380((void*)v);
+  if (v && *(int*)(v - 4)) operator delete[]((void*)v);
   char* sub = self + 0x18;
   ((S9a1b00*)sub)->f(*(int*)sub, *(int*)(sub + 4));
   int v2 = *(int*)sub;
-  if (v2 && *(int*)(v2 - 4)) FUN_f47380((void*)v2);
+  if (v2 && *(int*)(v2 - 4)) operator delete[]((void*)v2);
   if (*(int*)(self + 8)) ((S99f0b0*)*(int*)(self + 8))->f();
   if (*(int*)(self + 4)) ((S9c4cc0*)*(int*)(self + 4))->f();
   if (*(int*)self) ((S99d060*)*(int*)self)->f();
@@ -2448,7 +2443,7 @@ __declspec(noinline) void S9a3c40::f(void* node_)
     char* next = *(char**)(node + 4);
     int ref = *(int*)(node + 0x14);
     if (ref) ((S99d060*)(size_t)ref)->f();
-    FUN_f47380(node);
+    operator delete[](node);
     node = next;
   }
 }

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_156ad88[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
@@ -78,9 +79,6 @@ public:
 };
 void* RBTreeIncrement(void* pNode);                      // 0x00921580
 void  RBTreeErase(void* pNode, void* pAnchor);           // 0x00921880
-void  operator_delete_array(void* pMem);                 // 0x00f47380
-void* operator_new(uint32_t nSize, const char* pName,
-                   int a, int b, int c, int d);          // 0x00f473a0
 struct cTreeNode
 {
     cTreeNode* mpNodeRight;               // +0x00
@@ -321,7 +319,7 @@ public:
     ~cSpVector()
     {
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 class cShortString16
@@ -333,7 +331,7 @@ public:
     ~cShortString16()
     {
         if (((uint32_t)(mpCapacity - mpBegin) << 1) > 2 && mpBegin)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct cResourceKey
@@ -1276,7 +1274,7 @@ void __declspec(noinline) cWorldMapReset()
     {
         gWorldMap.DoNukeSubtree(pNode->mpNodeRight);
         cWorldNode* pNext = pNode->mpNodeLeft;
-        operator_delete_array(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 
@@ -1292,7 +1290,7 @@ void __declspec(noinline) cTimerMap::Erase(cTimerNode** ppNext, cTimerNode* pNod
     pNode->mValue.mTimer.Destroy();
     if (pNode->mValue.Event())
         pNode->mValue.Event()->Release();
-    operator_delete_array(pNode);
+    operator delete[](pNode);
     *ppNext = (cTimerNode*)pNext;
 }
 
@@ -1306,7 +1304,7 @@ void __declspec(noinline) cTimerMap::NukeSubtree(cTimerNode* pNode)
         pNode->mValue.mTimer.Destroy();
         if (pNode->mValue.Event())
             pNode->mValue.Event()->Release();
-        operator_delete_array(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 }
@@ -1399,7 +1397,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cNpcTribeController* pTr
         if (dx * dx + dy * dy + dz * dz > (float)(dRadius * dRadius))
             continue;
 
-        cVertex3DVec* pVec = (cVertex3DVec*)operator_new(0x18, "Simulator", 0, 0, 0, 0);
+        cVertex3DVec* pVec = (cVertex3DVec*)operator new[](0x18, "Simulator", 0, 0, 0, 0);
         if (pVec)
         {
             pVec->mpBegin = 0;

@@ -53,7 +53,6 @@ struct CircXY {
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
 
 // ---- SPEditors token translator and module globals -------------------------
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 
 namespace eastl {
 // 0x10-byte wchar_t string: begin/end/capacity + a 4-byte allocator, the retail layout
@@ -68,7 +67,7 @@ class string16_s005d_53e0 {
   string16_s005d_53e0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   ~string16_s005d_53e0() {
     if (((mpCapacity - mpBegin) > 1) && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   void RangeInitialize(const wchar_t* p);         // 0x00579a90
   string16_s005d_53e0& operator=(const string16_s005d_53e0& x);         // 0x0057cb60
@@ -179,7 +178,7 @@ class sp_vector {
   }
   void DoFree(T* p) {
     if (p && ((int*)p)[-1] != 0)
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
   void DoInsertValue(T* position, const T& value);
   void push_back(const T& value);

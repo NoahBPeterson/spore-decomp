@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPPollinatorServerResponse.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/Pollen/cServerResponse.h"
 #include "SP/Pollen/cAssetDirectory.h"
@@ -31,8 +32,6 @@ extern "C" void XML_ParserFree(XML_Parser p);
 extern "C" int XML_GetErrorCode(XML_Parser p);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 inline void* operator new(unsigned int, void* p) { return p; }
-void* EASTL_alloc(unsigned size, const char* name, int flags, int a, const char* file, int line);
-void EASTL_free(void* p);
 void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00926020 (ZoneObject::operator new)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 struct IRefCounted {
@@ -96,7 +95,7 @@ struct string16 {
     }
     ~string16() {
         if ((mpCapacity - mpBegin) > 1) {
-            if (mpBegin) EASTL_free(mpBegin);
+            if (mpBegin) operator delete[](mpBegin);
         }
     }
     void AllocateSelf(size_type n);                      // 0x00429760
@@ -314,7 +313,7 @@ struct string16_s0061_4f20 {
     string16_s0061_4f20(const string16_s0061_4f20& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
     ~string16_s0061_4f20() {
         if ((mpCapacity - mpBegin) > 1) {
-            if (mpBegin) EASTL_free(mpBegin);
+            if (mpBegin) operator delete[](mpBegin);
         }
     }
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pResult) {
@@ -484,7 +483,7 @@ public:
         ~StrVec() {
             DoDestroyValues(mpBegin, mpEnd);
             if (mpBegin) {
-                if (((int*)mpBegin)[-1]) EASTL_free(mpBegin);
+                if (((int*)mpBegin)[-1]) operator delete[](mpBegin);
             }
         }
         void DoInsertValue(string16_s0061_4f20* pos, const string16_s0061_4f20& x);   // 0x00554c30
@@ -654,10 +653,10 @@ StrPair::~StrPair()
 void HandlerMap::DoReallocate(size_type n)
 {
     if (n > (size_type)(mpCapacity - mpBegin)) {
-        HandlerPair* p = n ? (HandlerPair*)EASTL_alloc(n * 16, "Editor", 0, 0, "UTFKernel\\EASTL\\vector.h", 0xd1) : 0;
+        HandlerPair* p = n ? (HandlerPair*)operator new[](n * 16, "Editor", 0, 0, "UTFKernel\\EASTL\\vector.h", 0xd1) : 0;
         extern void MoveRange(HandlerPair*, HandlerPair*, HandlerPair*);   // 0x00c7ea30
         MoveRange(mpBegin, mpEnd, p);
-        if (mpBegin) EASTL_free(mpBegin);
+        if (mpBegin) operator delete[](mpBegin);
         const int sz = (int)(mpEnd - mpBegin);
         mpBegin = p;
         mpEnd = p + sz;
@@ -702,7 +701,7 @@ StrMapIter StrMap::DoInsertValueImpl(RBNode* pNodeParent, const StrPair& value, 
         side = 0;
     else
         side = 1;
-    StrNode* n = (StrNode*)EASTL_alloc(0x30, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    StrNode* n = (StrNode*)operator new[](0x30, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (&n->mValue) new (&n->mValue) StrPair(value);
     RBTreeInsert(n, pNodeParent, &mAnchor, side);
     ++mnSize;
@@ -788,7 +787,7 @@ void StrMap_s0061_4f20::DoNukeSubtree(StrNode_s0061_4f20* pNode)
         DoNukeSubtree((StrNode_s0061_4f20*)pNode->right);
         StrNode_s0061_4f20* pNodeLeft = (StrNode_s0061_4f20*)pNode->left;
         pNode->mValue.~StrPair_s0061_4f20();
-        EASTL_free(pNode);
+        operator delete[](pNode);
         pNode = pNodeLeft;
     }
 }

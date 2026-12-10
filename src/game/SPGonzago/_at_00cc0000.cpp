@@ -214,7 +214,6 @@ void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
 // ---- items of slice s00ccece0 end
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
 void*  GetGameTerrainCursor_s00cc_fc20();                 // 0x00b30d70
 void*  FUN_00b3d240();                         // 0x00b3d240
 void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
@@ -490,7 +489,7 @@ void CInput::F_ccfc20(void* arg)
     }
 
     if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
-        rt_del_array(vec.mpBegin);
+        operator delete[](vec.mpBegin);
 }
 
 // 0x00ccfcf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ccfcf0/s00ccfcf0.cpp

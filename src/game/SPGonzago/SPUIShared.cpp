@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPUIShared.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cRelationshipManager.h"
 #include "cSPUILayout.h"
@@ -12,7 +13,6 @@
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
 extern char   g_szStripLayout[];        // 0x01481838 "UI/cSPUIRelationshipStripLayout"
 extern wchar_t g_szStripName[];         // 0x01481814 L"RelationshipStrip"
 extern void*  g_stripDtorVtable[];      // 0x01481858 the panel's vtable while it tears itself down
@@ -374,7 +374,7 @@ void cSPUIRelationshipStrip::Init(tIWindow* pParent)
     if (mp08 != 0)
         return;
 
-    void* pMem = operator_new(0x18, g_szStripLayout, 0, 0, 0, 0);
+    void* pMem = operator new[](0x18, g_szStripLayout, 0, 0, 0, 0);
     cSPUILayout_s00e2_e6e0* pNew = pMem != 0 ? ((cSPUILayout_s00e2_e6e0*)pMem)->FUN_00810000() : 0;
 
     cSPUILayout_s00e2_e6e0* pOld = mp08;
@@ -755,7 +755,7 @@ void cSPUIAssetDiscoveryCard::Init()
 {
     if (mpLayout == nullptr) {
         cSPUILayout_s00e2_f6e0* pLayout = nullptr;
-        void* pMemory = (void*)(intptr_t)operator_new(0x18, "UI/AssetDiscovery_Layout", 0, 0, 0, 0);
+        void* pMemory = (void*)(intptr_t)operator new[](0x18, "UI/AssetDiscovery_Layout", 0, 0, 0, 0);
         if (pMemory != nullptr) {
             Rect area;
             GetMainWindowArea(&area);
@@ -802,9 +802,9 @@ void cSPUIAssetDiscoveryCard::Init()
         uint32_t nMode = GetCurrentGameMode();
         void* pMemory = nullptr;
         if (nMode == 0 || (nMode + 0xfe9ab3fcu) < 2)
-            pMemory = (void*)(intptr_t)operator_new(0x9c, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
+            pMemory = (void*)(intptr_t)operator new[](0x9c, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
         else
-            pMemory = (void*)(intptr_t)operator_new(0xb0, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
+            pMemory = (void*)(intptr_t)operator new[](0xb0, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
 
         if (pMemory != nullptr)
             pData = (cSPAssetData*)CreateAssetData(0);
@@ -830,7 +830,7 @@ void cSPUIAssetDiscoveryCard::Init()
 
     if (mpAssetView == nullptr) {
         cSPUIAssetView* pView = nullptr;
-        void* pMemory = (void*)(intptr_t)operator_new(0x108, "UI/AssetDiscovery_View", 0, 0, 0, 0);
+        void* pMemory = (void*)(intptr_t)operator new[](0x108, "UI/AssetDiscovery_View", 0, 0, 0, 0);
         if (pMemory != nullptr)
             pView = (cSPUIAssetView*)CreateAssetView();
 

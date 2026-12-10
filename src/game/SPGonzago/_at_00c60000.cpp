@@ -342,7 +342,6 @@ typedef void (__thiscall* VTVFn)(void*);
 // ---- items of slice s00c61390 end
 
 // ---- items of slice s00c62880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl operator_delete__(void*);
 void  __cdecl FUN_00ebb720(int, int);                           // 0xebb720
 struct NounIdHelper { void* Dispatch(void* id); };                // 0xb18460
 static inline void** Vt(void* p){ return *(void***)p; }
@@ -1405,7 +1404,6 @@ extern float DAT_01693eac;   // 2*pi / segment
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef          int   s32;
-void  __cdecl operator_delete_array(void*);      // 0x00f47380
 void* __cdecl SP_NounManager();                  // 0x00b3d300 SP::NounManager()
 void* __cdecl FUN_00b3d350();                    // 0x00b3d350 (alias)
 float __cdecl FUN_00b7f250(void* self, void* out, void* dir, void* up); // 0x00b7f250 BuildSurfaceOrientation2
@@ -2180,11 +2178,11 @@ void* __fastcall cMissionUseTool_ctor(void* self, int _e)
 void* __fastcall cMissionUseTool_dtor(void* self, int _e, uint8_t del)
 {
   void* p = *(void**)((char*)self + 0x208);
-  if (p && *(int*)((char*)p - 4) != 0) operator_delete__(p);
+  if (p && *(int*)((char*)p - 4) != 0) operator delete[](p);
   p = *(void**)((char*)self + 0x1f4);
-  if (p && *(int*)((char*)p - 4) != 0) operator_delete__(p);
+  if (p && *(int*)((char*)p - 4) != 0) operator delete[](p);
   ((MissionBase*)self)->BaseDtor();
-  if (del & 1) operator_delete__(self);
+  if (del & 1) operator delete[](self);
   return self;
 }
 
@@ -2908,7 +2906,7 @@ void __fastcall FUN_00c653e0(void* self)
   *(void* volatile*)((char*)self + 0x118) = (void*)0x14711a8;
   *(void* volatile*)((char*)self + 0x118) = (void*)0x14711a4;
   void* p = *(void**)((char*)self + 0x148);
-  if (p && *(int*)((char*)p - 4) != 0) operator_delete__(p);
+  if (p && *(int*)((char*)p - 4) != 0) operator delete[](p);
   *(void**)self = (void*)0x1470eb8;
   *(void**)((char*)self + 4) = (void*)0x147112c;
   *(void**)sub = (void*)0x1470df0;
@@ -2953,7 +2951,7 @@ void __fastcall FUN_00c65540(void* self)
   *(void* volatile*)((char*)self + 0x118) = (void*)0x14712ec;
   *(void* volatile*)((char*)self + 0x118) = (void*)0x14711a4;
   void* p = *(void**)((char*)self + 0x148);
-  if (p && *(int*)((char*)p - 4) != 0) operator_delete__(p);
+  if (p && *(int*)((char*)p - 4) != 0) operator delete[](p);
   *(void**)self = (void*)0x1470eb8;
   *(void**)((char*)self + 4) = (void*)0x147112c;
   *(void**)sub = (void*)0x1470df0;
@@ -4446,7 +4444,7 @@ void* __fastcall FUN_00c6f590(void* self, void* /*edx*/, u32 flags)
   }
   ((void*(__thiscall*)(void*))FUN_00c87770)(self);
   if (flags & 1) {
-    operator_delete_array(self);
+    operator delete[](self);
   }
   return self;
 }

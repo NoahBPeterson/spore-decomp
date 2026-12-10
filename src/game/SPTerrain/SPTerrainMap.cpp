@@ -394,7 +394,6 @@ extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, flo
 
 extern "C" void* operator_new(int size, int align, int a3, const char* a4,
                               int a5, int a6, const char* file, int line);          // 0x00f473d0
-extern "C" void  operator_delete__(void* p);                                        // 0x00f47380
 extern "C" void  operator_new__(void* dst, const void* src, int len);               // 0x011e073e
 extern "C" void* eastl_fill(void* dst, const void* src, int nbytes);                // 0x011e0744
 extern "C" void  DoFill(void* first, void* last, const void* value);                // 0x00a177f0
@@ -2243,7 +2242,7 @@ void VecF::Insert(float* pos, unsigned int n, const float* pvalue)
         unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
         float* newEnd = static_cast<float*>(eastl_fill(dst + n, pos, static_cast<int>(tailCount * sizeof(float))));
         if (mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = newEnd + tailCount;
         mpCap = pNew + newCap;
@@ -2295,7 +2294,7 @@ void VecAI::Insert(Elem12* pos, unsigned int n, const Elem12* pvalue)
         unsigned int tailCount = static_cast<unsigned int>(mpEnd - pos);
         Elem12* newEnd = static_cast<Elem12*>(eastl_fill(dst + n, pos, static_cast<int>(tailCount * sizeof(Elem12))));
         if (mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = newEnd + tailCount;
         mpCap = pNew + newCap;
@@ -2338,7 +2337,7 @@ VecFAssign* VecFAssign::Assign(VecFAssign* other)
     if (static_cast<unsigned int>(mpCap - dstBeg) < n) {
         float* p = static_cast<float*>(Grow(static_cast<int>(n), srcBeg, srcEnd));
         if (mpBegin != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = p;
         mpCap = p + n;
         mpEnd = p + n;
@@ -2364,7 +2363,7 @@ void GmeListF::DtorF()
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
 }
 
@@ -2375,7 +2374,7 @@ void GmeListS::DtorH()
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
 }
 
@@ -2405,7 +2404,7 @@ void SimVec12::DtorB()
     eastl_fill((void*)begp, (void*)endp, 0);
     *(int*)((char*)this + 0x14) += begp - endp;
     if (*(int*)((char*)this + 0x10) != 0)
-        operator_delete__(*(void**)((char*)this + 0x10));
+        operator delete[](*(void**)((char*)this + 0x10));
     *(int*)this = 0x13ef094;
 }
 
@@ -2415,7 +2414,7 @@ void GmeListV3::DtorE()
     *(int*)this = 0x1490038;
     mVec.erase(mVec.mpBegin, mVec.mpEnd);
     if (mVec.mpBegin != 0)
-        operator_delete__(mVec.mpBegin);
+        operator delete[](mVec.mpBegin);
     *(int*)this = 0x13ef094;
 }
 
@@ -2426,10 +2425,10 @@ void* GmeListFB::DtorI(int freeFlag)
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2440,10 +2439,10 @@ void* GmeListSB::DtorC(int freeFlag)
     _ReadWriteBarrier();
     mData.erase(mData.mpBegin, mData.mpEnd);
     if (mData.mpBegin != 0)
-        operator_delete__(mData.mpBegin);
+        operator delete[](mData.mpBegin);
     mVtbl = kTerrainMapBaseVtbl;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2456,10 +2455,10 @@ void* SimVec12::DtorD(int freeFlag)
     eastl_fill((void*)begp, (void*)endp, 0);
     *(int*)((char*)this + 0x14) += begp - endp;
     if (*(int*)((char*)this + 0x10) != 0)
-        operator_delete__(*(void**)((char*)this + 0x10));
+        operator delete[](*(void**)((char*)this + 0x10));
     *(int*)this = 0x13ef094;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2469,10 +2468,10 @@ void* GmeListV3::DtorJ(int freeFlag)
     *(int*)this = 0x1490038;
     mVec.erase(mVec.mpBegin, mVec.mpEnd);
     if (mVec.mpBegin != 0)
-        operator_delete__(mVec.mpBegin);
+        operator delete[](mVec.mpBegin);
     *(int*)this = 0x13ef094;
     if (freeFlag & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 

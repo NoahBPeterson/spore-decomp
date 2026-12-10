@@ -321,7 +321,6 @@ struct RandomLinearCongruential_s00b9_4150 { double RandomDoubleUniform(); };   
 }
 extern EA::Random::RandomLinearCongruential_s00b9_4150 g_1601760;
 void* __cdecl SP_CreateTribe(void*, int, int, int, int, int);   // 0xc93160
-void  __cdecl operator_delete_(void*);                   // 0xf47380
 float* __cdecl Matrix3FromQuaternion(void* dest, const void* quat);      // 0x59c190
 char   __cdecl FUN_00b90cb0(float* pos, float r);                        // 0xb90cb0
 struct cSPTransformOps {
@@ -394,7 +393,7 @@ struct CA : VBaseA {
 template <class T> struct Ref {
   T* mp;
   Ref() : mp(0) {}
-  ~Ref() { if (mp && *(int*)((char*)mp - 4) != 0) operator_delete_(mp); }
+  ~Ref() { if (mp && *(int*)((char*)mp - 4) != 0) operator delete[](mp); }
 };
 struct VBaseB {
   virtual ~VBaseB() {}
@@ -415,8 +414,6 @@ struct CB : VBaseB {
 // ---- items of slice s00b94150 end
 
 // ---- items of slice s00b95160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
-extern "C" void  operator_delete(void* p);                                                    // 0xf47380
 extern const char g_str_Simulator[];   // 0x13f09b4 ("Simulator")
 extern void* g_allocator_13ebb38;      // 0x13ebb38 (EASTL allocator)
 extern void __stdcall HeapFixdown(void* base, int i, int n, int extra);   // 0xb93a90
@@ -544,7 +541,6 @@ typedef unsigned char undefined1;
 typedef unsigned int undefined4;
 #define ROUND(x) ((int)((x) + 0.5f))
 int  operator_new(int size, const char* n, int a, int b, const char* path, int line);
-void operator_delete__(void*);
 void RBTreeInsert(void* node, void* parent, void* header, unsigned isLeft);
 int FUN_00b95340(int a, int b, void* c, undefined4 d);
 int FUN_00b952e0(int a, int b, void* c, undefined4 d);
@@ -1515,7 +1511,7 @@ struct WStr {                 // eastl::basic_string<wchar_t>: begin, end, capac
 inline WStr::~WStr()
 {
     if ((cap - b) > 1 && b)
-        operator_delete__(b);
+        operator delete[](b);
 }
 struct RandomLCG_s00b9_9ed0 {
     uint32_t seed;
@@ -3202,7 +3198,7 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
     bl = 0;
 
   if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
+    operator delete[](arr.begin);
 
   return bl;
 }
@@ -3305,7 +3301,7 @@ bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, 
     result = 0;
 
   if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
+    operator delete[](arr.begin);
 
   return result != 0;
 }
@@ -3387,7 +3383,7 @@ Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int* key)
 // @ 0x00b953a0
 RbNode* RbClone(RbNode* src, RbNode* parent)
 {
-    RbNode* node = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
+    RbNode* node = (RbNode*)operator new[](0x14, g_str_Simulator, 0, 0, 0, 0);
     if (node) node->key = src->key;
     node->left = 0;
     node->right = 0;
@@ -3399,7 +3395,7 @@ RbNode* RbClone(RbNode* src, RbNode* parent)
     }
     RbNode* prev = node;
     for (RbNode* cur = src->right; cur != 0; cur = cur->right) {
-        RbNode* nn = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
+        RbNode* nn = (RbNode*)operator new[](0x14, g_str_Simulator, 0, 0, 0, 0);
         if (nn) nn->key = cur->key;
         nn->left = 0;
         nn->right = 0;
@@ -3583,11 +3579,11 @@ void* ContentValidationSummarizer::Destroy(unsigned char freeFlag)
     *pv = &g_vtbl_1465a58;
     _ReadWriteBarrier();
     void* p1 = *(void**)((char*)this + 0x1c);
-    if (p1 && *(int*)((char*)p1 - 4) != 0) operator_delete(p1);
+    if (p1 && *(int*)((char*)p1 - 4) != 0) operator delete[](p1);
     void* p2 = *(void**)((char*)this + 8);
-    if (p2 && *(int*)((char*)p2 - 4) != 0) operator_delete(p2);
+    if (p2 && *(int*)((char*)p2 - 4) != 0) operator delete[](p2);
     *(void**)this = &g_vtbl_13ec458;
-    if (freeFlag & 1) operator_delete(this);
+    if (freeFlag & 1) operator delete[](this);
     return this;
 }
 
@@ -3597,12 +3593,12 @@ void Vec16::Realloc(unsigned int n)
     if (n > (unsigned int)(((char*)cap - (char*)begin) >> 4)) {
         char* nb;
         if (n != 0) {
-            nb = (char*)EAAllocate(n << 4, g_str_Simulator, 0, 0, (int)&g_allocator_13ebb38, 0xd1);
+            nb = (char*)operator new[](n << 4, g_str_Simulator, 0, 0, (int)&g_allocator_13ebb38, 0xd1);
         } else {
             nb = 0;
         }
         CopyElems16(begin, end, nb);
-        if (begin) operator_delete(begin);
+        if (begin) operator delete[](begin);
         int cnt = (int)((Elem16*)end - (Elem16*)begin);
         begin = nb;
         end = nb + cnt * (int)sizeof(Elem16);
@@ -3775,7 +3771,7 @@ void S96360::fn(int param_2, int param_3, int param_4, int allocator)
         int iVar6 = FUN_00ac2130(iVar1, param_1[1], param_3);
         iVar1 = *param_1;
         if ((iVar1 != 0) && (*(int*)(iVar1 + -4) != 0))
-            operator_delete__((void*)iVar1);
+            operator delete[]((void*)iVar1);
         *param_1 = iVar3;
         param_1[1] = iVar6;
         param_1[2] = iVar3 + uVar5 * 0x3c;
@@ -3826,7 +3822,7 @@ void S96600::fn(undefined4* param_2, undefined4* param_3)
     pvVar5 = VectorInsert(puVar1 + 1, param_2, (unsigned)(iVar2 - (int)param_2));
     int iVar3 = *param_1;
     if ((iVar3 != 0) && (*(int*)(iVar3 + -4) != 0))
-        operator_delete__((void*)iVar3);
+        operator delete[]((void*)iVar3);
     *param_1 = (int)_Dst;
     param_1[1] = (int)((int)pvVar5 + (iVar2 - (int)param_2 >> 2) * 4);
     param_1[2] = (int)((int)_Dst + local_4 * 4);
@@ -3873,7 +3869,7 @@ void S96710::fn(undefined4* param_2, undefined4* param_3)
     }
     int iVar4 = (int)FUN_00c7ea30((int)param_2, (void*)param_1[1], (int)(puVar3 + 4));
     if (*param_1 != 0)
-        operator_delete__((void*)*param_1);
+        operator delete[]((void*)*param_1);
     param_1[1] = iVar4;
     param_1[2] = iVar1 * 0x10 + iVar2;
     *param_1 = iVar2;
@@ -3925,7 +3921,7 @@ int FUN_00b96940(int param_1, int param_2, int param_3)
         while (puVar2 != 0) {
             tree->DoNuke((void*)puVar2[0]);
             undefined4* puVar1 = (undefined4*)puVar2[1];
-            operator_delete__(puVar2);
+            operator delete[](puVar2);
             puVar2 = puVar1;
         }
         param_3 = param_3 + 0x34;
@@ -4171,7 +4167,7 @@ void __stdcall FUN_00b970f0(uint param_1, uint param_2)
         while (puVar2 != 0) {
             tree->DoNuke((void*)puVar2[0]);
             undefined4* puVar1 = (undefined4*)puVar2[1];
-            operator_delete__(puVar2);
+            operator delete[](puVar2);
             puVar2 = puVar1;
         }
     }
@@ -4280,13 +4276,13 @@ void cSpawnTable::DestroyBuckets(Node** buckets, u32 count)
                 ++p;
             }
             if (cur->mChildren.mpBegin && cur->mChildren.AllocFlagBefore() != 0)
-                operator_delete(cur->mChildren.mpBegin);
+                operator delete[](cur->mChildren.mpBegin);
 
             if (cur != mpSentinel)
             {
                 if (cur < mpPoolBegin || cur >= mpPoolEnd)
                 {
-                    operator_delete(cur);
+                    operator delete[](cur);
                 }
                 else
                 {
@@ -4537,12 +4533,12 @@ bool FUN_00b98f00(Vector3_s00b9_81a0* outPos, NounObject** chosen)
             *chosen = (NounObject*)objects.mpBegin[index];
 
         if (objects.mpBegin && objects.AllocFlagBefore() != 0)
-            operator_delete(objects.mpBegin);
+            operator delete[](objects.mpBegin);
         return true;
     }
 
     if (objects.mpBegin && objects.AllocFlagBefore() != 0)
-        operator_delete(objects.mpBegin);
+        operator delete[](objects.mpBegin);
     return false;
 }
 
@@ -4719,9 +4715,9 @@ void CleanupHolder::FUN_00b9a630()
 
     m_ptr2c = 0;
     m_ptr30 = 0;
-    operator_delete__(m_ptr34);
+    operator delete[](m_ptr34);
     m_ptr34 = 0;
-    operator_delete__(m_ptr54);
+    operator delete[](m_ptr54);
     m_ptr54 = 0;
     m_ptr50 = 0;
     m_flag4 = 0;

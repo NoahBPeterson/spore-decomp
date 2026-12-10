@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPID.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include "EA/ResourceMan/Key.h"
@@ -335,8 +336,6 @@ typedef unsigned int   uint32;
 typedef unsigned char  uint8;
 extern "C" __declspec(dllimport) char* __cdecl strchr_s0068_c330(const char* s, int c);
 extern "C" __declspec(dllimport) void* __cdecl memchr_s0068_c330(const void* s, int c, unsigned n);
-void* EAAllocate(unsigned size, const char* area, int a, int b, const char* file, int line); // 0x00F473A0
-void  EAFree(void* p);                                                                        // 0x00F47380
 void* GetManager();                                                                           // 0x0067DCD0
 void  WStr_Format(void* out, const wchar_t* fmt, ...);                                        // 0x0041E050
 void  Str_Format(void* out, const char* fmt, ...);                                            // 0x00472FE0
@@ -803,7 +802,7 @@ void PackStr::Insert(char* pos, const char* first, const char* last)
         const unsigned grow = (size > 8) ? size * 2 : 8;
         newCap = (need > grow ? need : grow) + 1;
     }
-    char* dst = (char*)EAAllocate(newCap, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
+    char* dst = (char*)operator new[](newCap, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
                                           "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
                                           "EASTL/allocator.h",
                                   0, 0, 0, 0xd1);
@@ -816,7 +815,7 @@ void PackStr::Insert(char* pos, const char* first, const char* last)
     mid[size - head + n] = 0;
     const char* newEnd = mid + (size - head) + n;
     if ((unsigned)(mpCapacity - oldBegin) > 1 && oldBegin != 0)
-        EAFree((void*)oldBegin);
+        operator delete[]((void*)oldBegin);
     mpBegin = dst;
     mpEnd = (char*)newEnd;
     mpCapacity = dst + newCap;
@@ -893,7 +892,7 @@ void PackStr::Swap(PackStr& other)
     if (&other != &tmp)
         ((PackStrOps*)&other)->Assign(tmp.mpBegin, tmp.mpEnd);
     if ((unsigned)(tmp.mpCapacity - tmp.mpBegin) > 2 && tmp.mpBegin != 0)
-        EAFree(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
 }
 
 // @ 0x0068d290
@@ -922,7 +921,7 @@ void PackStr::reserve(unsigned n)
     PackStr* self = this;
     if (n != 0xffffffffu && (unsigned)((self->mpEnd - self->mpBegin) >> 1) < n) {
         const unsigned newBytes = n * 2;
-        char* dst = (char*)EAAllocate(newBytes, "App", 0, 0,
+        char* dst = (char*)operator new[](newBytes, "App", 0, 0,
                                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
                                       "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
                                       "EASTL/allocator.h",
@@ -933,7 +932,7 @@ void PackStr::reserve(unsigned n)
         *(unsigned short*)newEnd = 0;
         char* old = self->mpBegin;
         if ((unsigned)(self->mpCapacity - old) > 2 && old != 0 && old != (char*)self->mEmptyRef)
-            EAFree(old);
+            operator delete[](old);
         self->mpBegin = dst;
         self->mpCapacity = dst + newBytes;
         self->mpEnd = newEnd;
@@ -946,7 +945,7 @@ void PackStr::reserve(unsigned n)
     self->Swap(tmp);
     char* b = tmp.mpBegin;
     if ((unsigned)((char*)tmp.mpCapacity - b) > 2 && b != 0 && b != (char*)tmp.mEmptyRef)
-        EAFree(b);
+        operator delete[](b);
 }
 
 // @ 0x0068d5a0

@@ -114,7 +114,6 @@ extern float g_c1_1485720;       // 0x01485720  1.0f
 extern float g_c10_1473c70;      // 0x01473c70  10.0f
 typedef unsigned int   uint;
 typedef unsigned char  u8;
-void  operator_delete_array(void* p);                     // 0x00f47380
 void __fastcall cGameData_ctor(void* self);         // 0x00b18660
 void __fastcall cSpatialObject_ctor(void* self);    // 0x00c89630
 void __fastcall cSpatialObject_dtor(void* self);    // 0x00c8a420
@@ -153,7 +152,7 @@ struct EaString {                // eastl::basic_string<char>
     void SetEmpty() { mpBegin_00 = gEmptyStr16; mpEnd_04 = gEmptyStr16; mpCap_08 = gEmptyStr16b; }
     void FreeIfOwned() {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
-            operator_delete_array(mpBegin_00);
+            operator delete[](mpBegin_00);
     }
     void assign(const char* first, const char* last);   // 0x00454cb0  (external)
 };
@@ -232,7 +231,6 @@ struct E207Obj {
     void* mpA;                                         // +0x04
     void* mpB;                                         // +0x08
 };
-void  __cdecl OpDelete(void* p);                    // 0x00f47380
 // ---- items of slice s00d1df40 end
 
 // ---- items of slice s00d1e930 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -631,7 +629,7 @@ void* __fastcall FUN_00d1e140(E207Obj* self, void* edx, unsigned int flags)
     void* p1 = self->mpA;
     if (p1) ((IRefS*)p1)->Slot8();
     if (flags & 1)
-        OpDelete(self);
+        operator delete[](self);
     return self;
 }
 

@@ -2,6 +2,7 @@
 // Object file: SPBake/_at_00510000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -13,7 +14,6 @@ extern "C" long _InterlockedExchangeAdd(long volatile*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s0051d300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* EA_alloc(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 void* Memset32(void* dst, int value, int count);                   // 0x0092cb00; returns dst
 extern void* g_vtblSimCreatureAbility;   // 0x013ef094
 extern void* g_vtblF1c6c;                // 0x013f1c6c
@@ -210,7 +210,7 @@ Bitmap::Bitmap(int w, int h, int fill)
 {
     *(void**)this = &g_vtblBca4;
     *(void**)((char*)this + 0x18) = &g_vtblBcb8;
-    void* buf = EA_alloc((unsigned)(w * h * 4), "Graphics", 0, 0, 0, 0);
+    void* buf = operator new[]((unsigned)(w * h * 4), "Graphics", 0, 0, 0, 0);
     *(void**)((char*)this + 0x28) = buf;
     *(int*)((char*)this + 0x24) = 2;
     Memset32(*(void**)((char*)this + 0x28), fill, w * h);

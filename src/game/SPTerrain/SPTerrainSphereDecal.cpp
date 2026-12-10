@@ -20,7 +20,6 @@
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // unnamed retail callees and globals (address in the comment)
-extern void FreeArr(void* p);                                         // 0x00f47380, operator delete[] (cdecl)
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern void* kVtblTerrainSphereDecal[];                               // 0x01491090
 extern void* kVtblRefCountTemplate[];                                 // 0x013ef094
@@ -141,7 +140,7 @@ void __fastcall DestroyTerrainSphereDecal(SP::cTerrainSphereDecal* self)
     }
     SP::cTerrainSphereDecal::tFaceInfo* faces = self->mFaceArray.mpBegin;
     if (faces != 0 && reinterpret_cast<int*>(faces)[-1] != 0)
-        FreeArr(faces);
+        operator delete[](faces);
     *vptr = kVtblRefCountTemplate;
 }
 

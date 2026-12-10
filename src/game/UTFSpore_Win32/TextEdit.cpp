@@ -3,6 +3,7 @@
 // src/game/include where retail layout agrees, with a retail-layout Window base where dev Window (0x1f8) differs from
 // retail Window (0x20c).  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -36,8 +37,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t* p);
 extern "C" unsigned __stdcall GetDoubleClickTime(void);
 
-void* operator_new(size_t size, const char* name, int flags, unsigned dbgFlags, const char* file, int line);  // 0x00f473a0
-void operator_delete__(void* p);                                                                               // 0x00f47380
 void* GetDefaultAllocator();                                                                                   // 0x009512c0
 void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);                              // 0x009512d0
 void VectorClear(void* begin, void* end, void* zero);                                                          // 0x011e0744
@@ -244,7 +243,7 @@ struct DequePtrBase : public DequeBase<void*, allocator, 64> {
             mItBegin.mpCurrent = p;
         } else {
             if (mItBegin.mpBegin)
-                operator_delete__(mItBegin.mpBegin);
+                operator delete[](mItBegin.mpBegin);
             mItBegin.mpBegin = *++mItBegin.mpCurrentArrayPtr;
             mItBegin.mpEnd = mItBegin.mpBegin + 64;
             mItBegin.mpCurrent = mItBegin.mpBegin;
@@ -1929,7 +1928,7 @@ void eastl::DequePtrBase::DoReallocPtrArray(unsigned nAdditionalCapacity, Side a
 
     if (!(mnPtrArraySize > (nUsedPtrCount + nAdditionalCapacity) * 2)) {
         const unsigned nNewPtrArraySize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditionalCapacity) + 2;
-        void*** const pNewPtrArray = static_cast<void***>(operator_new(
+        void*** const pNewPtrArray = static_cast<void***>(operator new[](
             nNewPtrArraySize * sizeof(void*), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
         pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) +
@@ -1937,7 +1936,7 @@ void eastl::DequePtrBase::DoReallocPtrArray(unsigned nAdditionalCapacity, Side a
         if (mpPtrArray)
             memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, nUsedPtrSpace);
         if (mpPtrArray)
-            operator_delete__(mpPtrArray);
+            operator delete[](mpPtrArray);
         mpPtrArray = pNewPtrArray;
         mnPtrArraySize = nNewPtrArraySize;
     } else {
@@ -1993,14 +1992,14 @@ void EA::UTFWinControls::ParagraphVector::reserve(unsigned n)
         if (n == 0) {
             mem = 0;
         } else {
-            mem = static_cast<Paragraph*>(operator_new(
+            mem = static_cast<Paragraph*>(operator new[](
                 n * sizeof(Paragraph), "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
         }
         ParagraphMoveUninitialized(mpBegin, mpEnd, mem);
         Paragraph* old = mpBegin;
         if (old != 0 && *(static_cast<int*>(static_cast<void*>(old)) - 1) != 0)
-            operator_delete__(old);
+            operator delete[](old);
         mpBegin = mem;
         mpEnd = mem + (mpEnd - old);
         mpCap = mem + n;
@@ -2014,7 +2013,7 @@ void eastl::DequePtrBase::PushFrontSlow(void* const& value)
     if (mItBegin.mpCurrentArrayPtr == mpPtrArray)
         DoReallocPtrArray(1, kSideFront);
 
-    void** block = static_cast<void**>(operator_new(
+    void** block = static_cast<void**>(operator new[](
         0x100, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
     void*** pa = mItBegin.mpCurrentArrayPtr;
@@ -2053,12 +2052,12 @@ EA::UTFWinControls::TextUndoAction* EA::UTFWinControls::TextUndoAction::scalar_d
     uint32_t* nB = reinterpret_cast<uint32_t*>(&mOldText);
     int ocnt = static_cast<int>(oB[2] - oB[0]) & 0xfffffffe;
     if (ocnt > 2 && oB[0] != 0)
-        operator_delete__(reinterpret_cast<void*>(oB[0]));
+        operator delete[](reinterpret_cast<void*>(oB[0]));
     int ncnt = static_cast<int>(nB[2] - nB[0]) & 0xfffffffe;
     if (ncnt > 2 && nB[0] != 0)
-        operator_delete__(reinterpret_cast<void*>(nB[0]));
+        operator delete[](reinterpret_cast<void*>(nB[0]));
     if (flags & 1)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2104,10 +2103,10 @@ void EA::UTFWinControls::WinTextEdit::TrimUndoList(unsigned n)
         TextUndoAction* a = static_cast<TextUndoAction*>(cur[-1]);
         if (a != 0) {
             if (a->mOldText.mpCapacity - a->mOldText.mpBegin > 1 && a->mOldText.mpBegin != 0)
-                operator_delete__(a->mOldText.mpBegin);
+                operator delete[](a->mOldText.mpBegin);
             if (a->mNewText.mpCapacity - a->mNewText.mpBegin > 1 && a->mNewText.mpBegin != 0)
-                operator_delete__(a->mNewText.mpBegin);
-            operator_delete__(a);
+                operator delete[](a->mNewText.mpBegin);
+            operator delete[](a);
         }
         void** c2 = mUndoList.mItEnd.mpCurrent;
         void** b2 = mUndoList.mItEnd.mpBegin;
@@ -2115,7 +2114,7 @@ void EA::UTFWinControls::WinTextEdit::TrimUndoList(unsigned n)
             mUndoList.mItEnd.mpCurrent = c2 - 1;
         } else {
             if (b2 != 0)
-                operator_delete__(b2);
+                operator delete[](b2);
             void*** ap2 = mUndoList.mItEnd.mpCurrentArrayPtr - 1;
             mUndoList.mItEnd.mpCurrentArrayPtr = ap2;
             void** b = *ap2;
@@ -2145,10 +2144,10 @@ void EA::UTFWinControls::WinTextEdit::TrimRedoList(unsigned n)
         TextUndoAction* a = static_cast<TextUndoAction*>(cur[-1]);
         if (a != 0) {
             if (a->mNewText.mpCapacity - a->mNewText.mpBegin > 1 && a->mNewText.mpBegin != 0)
-                operator_delete__(a->mNewText.mpBegin);
+                operator delete[](a->mNewText.mpBegin);
             if (a->mOldText.mpCapacity - a->mOldText.mpBegin > 1 && a->mOldText.mpBegin != 0)
-                operator_delete__(a->mOldText.mpBegin);
-            operator_delete__(a);
+                operator delete[](a->mOldText.mpBegin);
+            operator delete[](a);
         }
         void** c2 = mRedoList.mItEnd.mpCurrent;
         void** b2 = mRedoList.mItEnd.mpBegin;
@@ -2156,7 +2155,7 @@ void EA::UTFWinControls::WinTextEdit::TrimRedoList(unsigned n)
             mRedoList.mItEnd.mpCurrent = c2 - 1;
         } else {
             if (b2 != 0)
-                operator_delete__(b2);
+                operator delete[](b2);
             void***& ap2 = mRedoList.mItEnd.mpCurrentArrayPtr;
             void** b = *--ap2;
             mRedoList.mItEnd.mpBegin = b;
@@ -2198,7 +2197,7 @@ void EA::UTFWinControls::ParagraphVector::insert(Paragraph* pos, const Paragraph
 
     unsigned count = static_cast<unsigned>(mpEnd - mpBegin);
     unsigned cap = (count > 0) ? (count * 2) : 1;
-    Paragraph* mem = cap ? static_cast<Paragraph*>(operator_new(
+    Paragraph* mem = cap ? static_cast<Paragraph*>(operator new[](
         cap * sizeof(Paragraph), "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)) : 0;
     Paragraph* p = ParagraphMoveUninitialized(mpBegin, pos, mem);
@@ -2214,7 +2213,7 @@ void EA::UTFWinControls::ParagraphVector::insert(Paragraph* pos, const Paragraph
     Paragraph* e = ParagraphMoveUninitialized(pos, oldEnd, p + 1);
     Paragraph* old = mpBegin;
     if (old != 0 && *(static_cast<int*>(static_cast<void*>(old)) - 1) != 0)
-        operator_delete__(old);
+        operator delete[](old);
     mpBegin = mem;
     mpEnd = e;
     mpCap = mem + cap;
@@ -2360,7 +2359,7 @@ bool EA::UTFWinControls::TextEditIface::ReplaceText(unsigned start, unsigned cou
         return false;
     }
 
-    void* pRaw = operator_new(sizeof(TextUndoAction), "UTFWin/WinTextEdit/UndoAction", 0, 0, 0, 0);
+    void* pRaw = operator new[](sizeof(TextUndoAction), "UTFWin/WinTextEdit/UndoAction", 0, 0, 0, 0);
     TextUndoAction* u;
     if (pRaw != 0) {
         TextUndoAction* tmp = static_cast<TextUndoAction*>(pRaw);
@@ -2519,9 +2518,9 @@ EA::UTFWinControls::WinTextEdit::~WinTextEdit()
     mRedoList.Destroy();
     mUndoList.Destroy();
     if (mLineBreaks.mpBegin && *(static_cast<uint32_t*>(static_cast<void*>(mLineBreaks.mpBegin)) - 1) != 0)
-        operator_delete__(mLineBreaks.mpBegin);
+        operator delete[](mLineBreaks.mpBegin);
     if (mParagraphs.mpBegin && *(static_cast<uint32_t*>(static_cast<void*>(mParagraphs.mpBegin)) - 1) != 0)
-        operator_delete__(mParagraphs.mpBegin);
+        operator delete[](mParagraphs.mpBegin);
 }
 
 // @ 0x0098cc70

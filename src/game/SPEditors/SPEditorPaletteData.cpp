@@ -199,7 +199,6 @@ class cSPPalette_s005c_53c0 : public RefCountVTemplate, public IUnknown32 {
 // ---- items of slice s005c53c0 end
 
 // ---- items of slice s005c6340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p);                       // 0x00f47380
 #define PV(n) virtual void pv##n();
 namespace EA {
 template <typename T>
@@ -290,7 +289,7 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   T* begin() { return mpBegin; }
   T* end() { return mpEnd; }

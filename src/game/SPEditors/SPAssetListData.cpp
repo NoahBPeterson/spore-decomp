@@ -7,7 +7,6 @@
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s00642530 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void EASTL_allocator_deallocate(void*); // 0x00f47380
 struct IRC { virtual void AddRef(); virtual void Release(); };
 struct Key3;
 struct RCObj {
@@ -133,7 +132,7 @@ void KTree::DoNuke(KNode* n)
         DoNuke((KNode*)n->right);
         KNode* l = (KNode*)n->left;
         if (n->val.mp) n->val.mp->Release();
-        EASTL_allocator_deallocate(n);
+        operator delete[](n);
         n = l;
     }
 }
@@ -162,7 +161,7 @@ Hub3::~Hub3()
     t->DoNuke((KNode*)t->anchor.parent);
     ((PoolList*)&AT(char, 0x8c))->clearList();
     uint32_t* vb = (uint32_t*)AT(uint32_t, 0x78);
-    if (vb && ((int*)vb)[-1]) EASTL_allocator_deallocate(vb);
+    if (vb && ((int*)vb)[-1]) operator delete[](vb);
     void* h = (void*)AT(uint32_t, 0x64);
     if (h) {
         AT(uint32_t, 0x64) = 0;

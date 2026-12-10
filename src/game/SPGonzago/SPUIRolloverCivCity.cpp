@@ -363,7 +363,6 @@ void RelationshipAdjustHeap(uint32_t* first, int32_t hole, int32_t length,
     int32_t top, uint32_t value, RelMap less); // 0x00e2d220
 void SortEvents(unsigned* b, unsigned* e, RelMap cmp);        // FUN_00e2d5f0
 void* op_new(unsigned n, const char* name, int a, unsigned b, const char* file, int line);   // 0x00f473a0
-void op_delete(void* p);   // 0x00f47380
 void SetNumberString(long long v, wchar_t* buf, int n);   // 0x00881ae0
 void FUN_00808b20(IWindow* a, IWindow* b, int c);
 class cSPUIPropertyLayout_s00e2_d6a0 { public:
@@ -421,7 +420,7 @@ static __forceinline void SendText(cSPUIRolloverCivRelationship_s00e2_d6a0* t, i
     v.Set(0x13, 9, &s, 0x10, 1);
     t->SetProp(row + 0x4d186b0, &v, 1, 0);
     if (v.mFlags & 4) v.Destruct(0);
-    if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) op_delete(s.b);
+    if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) operator delete[](s.b);
     SetValueTextForRollover(t, row + 0x4d18700, value);
 }
 static __forceinline void AddRow(cSPUIRolloverCivRelationship_s00e2_d6a0* t, int row, const wchar_t* text, float value) {
@@ -669,7 +668,6 @@ struct cSPUIRolloverCivCityVehicleCtor {
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-void __cdecl ea_delete(void* p);                           // 0x00f47380
 struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
 {
     uint32_t d[5];
@@ -714,7 +712,7 @@ struct cStringVec
         for (cString_s00e2_b9d0* p = mpBegin; p < end; p = (cString_s00e2_b9d0*)((char*)p + 0x14))
             p->~cString_s00e2_b9d0();
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            ea_delete(mpBegin);
+            operator delete[](mpBegin);
     }
     cString_s00e2_b9d0* Erase(cString_s00e2_b9d0* first, cString_s00e2_b9d0* last);                    // 0x00e2c290
     void     Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2_b9d0* value);  // 0x00e2c2f0
@@ -883,7 +881,7 @@ namespace civroll {
 static __forceinline void WStr_Free(WStr_s00e2_b9d0& s)
 {
     if (((int)((char*)s.mpCapacity - (char*)s.mpBegin) & ~1) > 2 && s.mpBegin)
-        ea_delete(s.mpBegin);
+        operator delete[](s.mpBegin);
 }
 }
 namespace civroll {
@@ -1154,7 +1152,7 @@ void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2
         cString_s00e2_b9d0* q = F_aed430(pos, end, after);
         F_aed510(pos, end, after);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            ea_delete(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = q;
         mpBegin = buf;
         mpCapacity = (cString_s00e2_b9d0*)((char*)buf + total * 20);
@@ -1569,7 +1567,7 @@ struct RelMap_00e2d360 {
         while (n) {
             DoNukeSubtree(n->left);
             RelMapNode_00e2d360* r = n->right;
-            op_delete(n);
+            operator delete[](n);
             n = r;
         }
     }
@@ -1770,7 +1768,7 @@ void cSPUIRolloverCivRelationship_s00e2_d6a0::ShowRelationshipRollover(IWindow* 
         v.Set(0x13, 9, &s, 0x10, 1);
         SetProp(0x4d3f26b, &v, 1, 0);
         if (v.mFlags & 4) v.Destruct(0);
-        if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) op_delete(s.b);
+        if ((int)(((char*)s.cap - (char*)s.b) & ~1) > 2 && s.b) operator delete[](s.b);
     }
 
     IWindow* title = root->FindWindow(0x4d3f26b, 1);

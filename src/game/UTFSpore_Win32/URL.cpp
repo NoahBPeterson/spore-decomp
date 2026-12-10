@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/URL.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Internet/URL.h"
 #include "EA/Internet/INetFileCache.h"
@@ -203,8 +204,6 @@ static unsigned int FindChar(const Str* s, char ch) {
 // ---- items of slice s0094abe0 end
 
 // ---- items of slice s0094bb50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl operator_new(unsigned int size, const char* pName, int a3, int a4,
-                           const char* file, int line);                           // 0x00F473A0
 namespace eastl {
 class allocator_s0094_bb50 { public: int mAlloc; };
 }
@@ -259,7 +258,7 @@ static void EaStrAssign(eastl::string_s0094_bb50& s, const char* p) {
         s.mpBegin = (char*)0x01667bac;
         s.mpCapacity = (char*)0x01667bad;
     } else {
-        s.mpBegin = (char*)operator_new(size, "EASTL", 0, 0,
+        s.mpBegin = (char*)operator new[](size, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         s.mpCapacity = s.mpBegin + size;

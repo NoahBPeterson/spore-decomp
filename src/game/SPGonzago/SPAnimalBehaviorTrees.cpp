@@ -3461,7 +3461,6 @@ extern const float  kPointThree;    // 0x013eb8c8  0.3
 extern const float  kPointZeroOne;  // 0x013eb960  0.01
 extern const float  kFourHundred;   // 0x013f0e84  400.0
 extern const float  kEatFoodRate;   // 0x01687a44
-extern "C" void __cdecl OperatorDeleteArray(void* p);   // 0x00f47380
 class cRefObject {
 public:
     virtual void AddRef();                        // +0x00
@@ -3566,7 +3565,7 @@ inline void InitLocoEffectSpec(LocoEffectSpec* s)
 inline void FreeOwnedBuffer(void* p)
 {
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        OperatorDeleteArray(p);
+        operator delete[](p);
 }
 struct Citizen_s00d8_a2a0 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
@@ -5683,7 +5682,6 @@ extern "C" float DAT_0169f0f0;      // reloaded tummy values
 extern "C" float DAT_0169f0f4;
 extern "C" float DAT_0169f0f8;
 extern "C" float DAT_0169f0fc;
-extern "C" void operator_delete_array(void* p);         // 0x00f47380
 typedef unsigned short u16;
 typedef signed   int   i32;
 #define VFUNC(obj, off) ((*(void***)(obj))[(off) / 4])
@@ -5898,7 +5896,7 @@ struct cQueryInfo {
 static void SpReleaseVectorBuffer(void* pBuffer)
 {
     if (pBuffer != 0 && ((i32*)pBuffer)[-1] != 0)
-        operator_delete_array(pBuffer);
+        operator delete[](pBuffer);
 }
 static __forceinline float GetPropFloat(cModifiers* pModifiers, u32 hash, float dflt)
 {
@@ -6419,7 +6417,7 @@ static float    Spatial_Radius  (void* spatial) { return ((Fn_f_v )VTSLOT(spatia
 static void SpReleaseVectorBuffer_s00d8_f7a0(void* pBuffer)
 {
     if (pBuffer != 0 && ((i32*)pBuffer)[-1] == 0)
-        operator_delete_array(pBuffer);
+        operator delete[](pBuffer);
 }
 static void SP_ReleaseRef(void* p)
 {

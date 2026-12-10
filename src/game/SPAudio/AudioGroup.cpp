@@ -2,6 +2,7 @@
 // Object file: SPAudio/AudioGroup.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/Group.h"
 #include "EA/Audio/ResourceVoiceTemplate.h"
@@ -34,8 +35,6 @@ struct PHTable {
 
     PHNode* AllocNode(const NodePair* pair);   // 0x00a135c0
 };
-void* __cdecl EAAllocate(u32 size, const char* name, int flags, int align,
-                         const char* file, int line);  // 0x00f473a0
 struct Group {
     void* mVtbl;             // +0x00
     void* mRefVtbl;          // +0x04
@@ -342,7 +341,7 @@ static inline PHNode* alloc_00a135c0(PHTable* t)
         t->mpFreeList = (PHNode*)n->hash;
         return n;
     }
-    return (PHNode*)EAAllocate(t->m2c, "EASTL", 0, 0,
+    return (PHNode*)operator new[](t->m2c, "EASTL", 0, 0,
                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                0xd1);
 }

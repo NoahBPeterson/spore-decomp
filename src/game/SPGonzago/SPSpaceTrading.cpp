@@ -508,7 +508,6 @@ struct cSpaceEconomyTuning {
 };
 cSpaceEconomyTuning* SpaceEconomyTuning();                                   // 0x0102f810
 void* operator_new(int size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-void  operator_delete_array(void* p);                                        // 0x00f47380
 struct EAArrayBlock { uint32_t mnCapacity; uint32_t mData[]; };
 inline uint32_t& ArrayCapacity(void* data) { return ((EAArrayBlock*)data - 1)->mnCapacity; }
 void  FUN_00a11310(const void* first, const void* last, void* dst);          // 0x00a11310
@@ -1123,7 +1122,6 @@ virtual void m10();
     virtual void Unregister(int id, int key, IUnk** out);   // +0x2c
 };
 void* operator_new(int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
-void  operator_delete(void* p);                                                // 0x00f47380
 void* PropertyManager();                                                       // 0x0067de30
 void  GetPropertyAsKey(void* list, uint id, void* out);                        // 0x006a1250
 void  GetFloatProperty(void* list, uint id, void* out);                        // 0x0040cf10
@@ -2833,7 +2831,7 @@ void VecDtor::dtor()
         if (p) ((RefObj_s0103_a480*)p)->base.Release();
     }
     void* begin = mpBegin;
-    if (begin && begin != (void*)mpFixed) operator_delete(begin);
+    if (begin && begin != (void*)mpFixed) operator delete[](begin);
 }
 
 // @ 0x0103b100
@@ -2965,7 +2963,7 @@ void FUN_0103b4e0(vector_s0103_b3e0<ResourceKey>* self, uint32_t count)
         FUN_00a11310(self->mpBegin, self->mpEnd, newBegin);
         ResourceKey* oldBegin = self->mpBegin;
         if (oldBegin != 0 && oldBegin != (ResourceKey*)&self->mpAllocator)
-            operator_delete_array(oldBegin);
+            operator delete[](oldBegin);
         int keep = (int)(self->mpEnd - oldBegin);
         self->mpBegin = newBegin;
         self->mpEnd = newBegin + keep;
@@ -3064,7 +3062,7 @@ SP::cSPSpaceTrading_s0103_b3e0::~cSPSpaceTrading_s0103_b3e0()
     mpVtbl04 = (void*)0x1499b2c;
     mpVtblIHandler = (void*)0x1499b1c;
     if (mpStoreArray != 0 && ArrayCapacity(mpStoreArray) != 0)
-        operator_delete_array(mpStoreArray);
+        operator delete[](mpStoreArray);
     if (mpAutoServer != 0) {
         void* d = mpAutoIDs;
         uint32_t e = mAutoCount;
@@ -3074,15 +3072,15 @@ SP::cSPSpaceTrading_s0103_b3e0::~cSPSpaceTrading_s0103_b3e0()
     }
     mRareGroups.Destroy(mRareGroups.mpBegin, mRareGroups.mpEnd);
     if (mRareGroups.mpBegin != 0 && ArrayCapacity(mRareGroups.mpBegin) != 0)
-        operator_delete_array(mRareGroups.mpBegin);
+        operator delete[](mRareGroups.mpBegin);
     mRareMap.DoNukeSubtree((void*)mRareMap.mpParent);
     mNPCItems.DestroyAll();
     mUserItems.DestroyAll();
     mNPCStore.DestroyStore();
     if (mpCommodityB != 0 && ArrayCapacity(mpCommodityB) != 0)
-        operator_delete_array(mpCommodityB);
+        operator delete[](mpCommodityB);
     if (mpCommodityA != 0 && ArrayCapacity(mpCommodityA) != 0)
-        operator_delete_array(mpCommodityA);
+        operator delete[](mpCommodityA);
     mpVtblIHandler = (void*)0x13eb394;
     cGonzagoSubsystem_dtor(this);
 }

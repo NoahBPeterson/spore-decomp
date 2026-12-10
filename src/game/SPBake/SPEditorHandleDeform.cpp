@@ -37,7 +37,6 @@ extern const float kPreviewDelta;                          // 0x1471064 (0.5f)
 extern char gEmptyString[];                                // 0x1667bac
 
 // ---- items of slice s0047f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void  operator_delete_array(void* p);        // 0x00f47380, cdecl 1 arg
 extern void __fastcall cSPEditorHandle_Shutdown(void* self);   // 0x47e2c0 SP::cSPEditorHandle::Shutdown
 extern void __fastcall cSPEditorHandle_BaseDtor(void* self);   // 0x47d870 ~cSPEditorHandle
 extern void __fastcall cSPEditorHandle_BaseCtor(void* self);   // 0x47d6a0 ctor
@@ -360,7 +359,7 @@ void __fastcall cSPEditorHandleDeform_Dtor(cSPEditorHandle* self)
         ((IRefCounted*)held)->Release();
     if (d->mpSoundCap - d->mpSoundBegin > 1) {
         if (d->mpSoundBegin)
-            operator_delete_array(d->mpSoundBegin);
+            operator delete[](d->mpSoundBegin);
     }
     cSPEditorHandle_BaseDtor(self);
 }

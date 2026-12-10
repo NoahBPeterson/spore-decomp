@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/_at_00920000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Debug/ReportWriter.h"
 
@@ -14,8 +15,6 @@ extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 
 // ---- items of slice s0091f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_143d824[];
-void* __cdecl op_delete(void*);                       // 0x00f47380
-void* __cdecl op_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 struct Mgr {
     virtual void m00();                    // 0x00
     virtual void m04();                    // 0x04
@@ -106,8 +105,6 @@ extern unsigned g_boundLo[];   // 0x143d850
 extern unsigned g_boundHi[];   // 0x143dc50
 #pragma warning(disable:4035)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
-void* EASTL_allocator_allocate(uint32_t n, const char* name, int flags, unsigned dbg,
-                               const char* file, int line);   // 0x00f473a0
 struct EapdLock {
     int  mLockWord;                      // +0
     void Init(int count, int intra);     // 0x922500
@@ -326,12 +323,12 @@ void __fastcall HT_Destroy(HTNode** self)
     a->DoFreeNodes(a->buckets, a->bucketCount);
     a->count = 0;
     if (a->bucketCount > 1)
-        op_delete(a->buckets);
+        operator delete[](a->buckets);
     HTMap2* b = (HTMap2*)((char*)self + 0x108);
     b->DoFreeNodes(b->buckets, b->bucketCount);
     b->count = 0;
     if (b->bucketCount > 1)
-        op_delete(b->buckets);
+        operator delete[](b->buckets);
     ((RWMutex*)((char*)self + 8))->~RWMutex();
 }
 
@@ -344,7 +341,7 @@ HTNode* HTable::Insert(HTNode** out, uint32_t* key, int unused)
     if (rehash[0] != 0)
         self->EraseKey((HTNode*)*(uint32_t*)&rehash[4]);
     uint32_t first = key[0];
-    HTNode* node = (HTNode*)op_new(0x10, "EASTL", 0, 0,
+    HTNode* node = (HTNode*)operator new[](0x10, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     if (node) { node->k0 = key[0]; node->k1 = key[1]; node->k2 = key[2]; }
@@ -398,7 +395,7 @@ HashIter HashTable::insert(const HashValue& value, bool bFlag)
         c = *s;
     }
     const unsigned idx = h % mnBucketCount;
-    HashNode* n = (HashNode*)EASTL_allocator_allocate(0x14, "EASTL", 0, 0,
+    HashNode* n = (HashNode*)operator new[](0x14, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (n != 0) {
         n->mpName = value.mpName;

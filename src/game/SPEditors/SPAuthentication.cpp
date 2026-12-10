@@ -11,6 +11,7 @@ extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
   { 0x04b8cfd5u, 0x00b1b104u, 0x490f6945u },
 };
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/Pollen/cAuthManager.h"
 #include "SP/cSPPaletteItemUIOneClickPaint.h"
@@ -481,7 +482,6 @@ struct cAuthMessage {
 // ---- items of slice s006068c0 end
 
 // ---- items of slice s00607800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // s00607800 range copy
 extern "C" unsigned int __cdecl strlen(const char*);
@@ -534,7 +534,7 @@ struct basic_string_s0060_7800 {
       DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   void AllocateSelf(size_type n);  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
@@ -1038,8 +1038,6 @@ void FUN_006b8f00(const char* name, string16& out);
 // ---- items of slice s00607800 end
 
 // ---- items of slice s006087b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                                          const char* file, int line);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
@@ -1084,7 +1082,7 @@ struct basic_string_s0060_87b0 {
       DoFree(mpBegin, mpCapacity - mpBegin);
   }
   void DoFree(T* p, size_type) {
-    if (p) EASTL_allocator_deallocate(p);
+    if (p) operator delete[](p);
   }
   void AllocateSelf(size_type n);  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
@@ -1138,7 +1136,7 @@ struct basic_string_s0060_87b0 {
   bool empty() const { return (mpBegin == mpEnd); }
   size_type size() const { return (size_type)(mpEnd - mpBegin); }
   T* DoAllocate(size_type n) {
-    return (T*)EASTL_allocator_allocate(n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
     mpBegin = (T*)gEmptyString;

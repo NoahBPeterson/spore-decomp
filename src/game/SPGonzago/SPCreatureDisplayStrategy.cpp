@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCreatureDisplayStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cPlanet.h"
@@ -362,9 +363,6 @@ public:
     uint8_t mPad02c[0x04];                      // 0x02c
     void* mpSentinel;                           // 0x030
 };
-void* __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nFlags,
-                           int32_t nAlignment, const char* pFile, int32_t nLine);
-void __cdecl operator_delete_array(void* pBlock);
 void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
 void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
@@ -1099,7 +1097,7 @@ void cBucketTable::Rebuild(uint32_t nBucketCount)
             mpFreeHead = pOldBuckets;
         }
         else {
-            operator_delete_array(pOldBuckets);
+            operator delete[](pOldBuckets);
         }
     }
 
@@ -1294,7 +1292,7 @@ void cPool::Advance()
     uint8_t* pNext = mpCurrent + 8;
     if (pNext == mpBlockEnd) {
         if (mpBlock != nullptr)
-            operator_delete_array(mpBlock);
+            operator delete[](mpBlock);
 
         cPoolBlock** ppCursor = mppBlockCursor + 1;
         mppBlockCursor = ppCursor;
@@ -1340,7 +1338,7 @@ cListIterator* cNodeList::Erase(cListIterator* pOut, cListNode* pNode, cListNode
             mnCount--;
             return pOut;
         }
-        operator_delete_array(pNode);
+        operator delete[](pNode);
     }
 
     mnCount--;
@@ -1356,7 +1354,7 @@ void cAllocPool::Allocate(void** ppValue)
     if ((int32_t)(mppBlockCursor - mppBlockBase) + 1 >= mnCapacity)
         RaisePoolOverflow(1, 1);
 
-    void* pNewBlock = operator_new(0x100, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
+    void* pNewBlock = operator new[](0x100, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
     mppBlockCursor[1] = (cPoolBlock*)pNewBlock;
 
     if (mpFreeEntry != nullptr) {
@@ -1389,7 +1387,7 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
 
     AddPosseItem(pValueB);
 
-    cSPUIGlobalUI* pGlobal = (cSPUIGlobalUI*)operator_new(0x68, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
+    cSPUIGlobalUI* pGlobal = (cSPUIGlobalUI*)operator new[](0x68, "Simulator", 0, 0, gsAllocatorFile, 0xd1);
     pGlobal->Construct();
     mpGlobalUI = pGlobal;
 

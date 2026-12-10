@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_006c0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -123,7 +124,6 @@ struct RBNode {
   int key1;  // +0x14
 };
 void RBTreeInsert(RBNode* node, RBNode* hint, RBNode* header, int side); // 0x009216a0
-void* EASTL_alloc(int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 struct RBTree {
   char pad0[0x14];
   int count;       // +0x14
@@ -781,7 +781,7 @@ RBNode** RBTree::insert(RBNode** out, RBNode* hint, const int* key, bool flag)
     side = 1;
   else
     side = 0;
-  RBNode* node = (RBNode*)EASTL_alloc(0x18, "Graphics", 0, 0,
+  RBNode* node = (RBNode*)operator new[](0x18, "Graphics", 0, 0,
                                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
                                       "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
                                       "EASTL/allocator.h",

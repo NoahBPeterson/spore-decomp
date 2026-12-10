@@ -514,7 +514,6 @@ void DestroyIntrusiveList(eastl::intrusive_list<Item>* list);                   
 
 extern double iat_floor(double);                                                                                 // 0x011e0906
 extern "C" void* operator_new(uint32_t size, const char* name, int a, int b, const char* file, int line);
-extern "C" void operator_delete(void* p);
 
 extern void* sTableVftable[];   // 0x01437ed8 (EA::XHTML::Layout::Table vftable)
 extern void* sBlockVftable[];   // 0x01437c00 (EA::XHTML::Layout::Block vftable)

@@ -46,7 +46,6 @@ unsigned int FNVHash(const char* s, unsigned int seed, int lowercase);          
 unsigned int FNV1_String16(const wchar_t* s, unsigned int hash, int lowercase);  // 0x00932f30
 bool IsFeedFeatureEnabled(int index);                                            // 0x00685520
 eastl::string8* __cdecl String8_CtorSprintf(eastl::string8* self, int tag, const char* fmt, ...); // 0x00472f50
-void __cdecl EA_Free(void* p);                                                   // 0x00f47380
 void* EASTL_Allocate(void* alloc, unsigned int size, int align, int flags);      // 0x0042dee0
 
 namespace eastl {
@@ -299,7 +298,7 @@ void SP::Feed::AtomParserImageOps::StartImage(const wchar_t** attrs, int mode)
                     if (src != dst)
                         dst->assign(src->mpBegin, src->mpEnd);
                     if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin)
-                        EA_Free(local.mpBegin);
+                        operator delete[](local.mpBegin);
                 }
             }
         }

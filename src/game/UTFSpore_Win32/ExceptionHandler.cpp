@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/ExceptionHandler.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Debug/ReportWriter.h"
 #include "EA/Dasm/DisassemblerX86.h"
@@ -152,8 +153,6 @@ extern "C" __declspec(dllimport) void* __cdecl memset(void*, int, size_t);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
 extern "C" __declspec(dllimport) BOOL __stdcall TerminateProcess(HANDLE, UINT);
-void* EASTL_allocator_allocate(uint32_t n, const char* name, int flags, unsigned dbg,
-                               const char* file, int line);   // 0x00f473a0
 void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744
 struct CString {
@@ -552,7 +551,7 @@ ExceptionHandler_s0091_e650::ExceptionHandler_s0091_e650()
     DoInsertValue(dst, src, (unsigned)(src - src));
     mpEnd -= (src - dst);
     if (mpPlatformHandler == 0) {
-        void* mem = EASTL_allocator_allocate(0x88, "ExceptionHandlerWin32", 0, 0, 0, 0);
+        void* mem = operator new[](0x88, "ExceptionHandlerWin32", 0, 0, 0, 0);
         if (mem != 0) {
             ExceptionHandlerWin32_s0091_e650* w = new (mem) ExceptionHandlerWin32_s0091_e650(this);
             mpPlatformHandler = w;

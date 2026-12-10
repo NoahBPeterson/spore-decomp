@@ -198,7 +198,6 @@ extern void* g_vt_gon1;      // 0x14818d0
 extern void* g_vt_gon2;      // 0x14818c0
 #pragma intrinsic(sinf)
 void* __cdecl operator_new(unsigned, const char*, int, int, int, int);        // 0xf473a0
-void  __cdecl operator_delete(void*);                                          // 0xf47380
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
 void  __cdecl EA_RemoveHandler(int, int, int, int, int);                       // 0x571db0
 int   __cdecl SP_PropertyManager(void);                                        // 0x67de30
@@ -1374,7 +1373,7 @@ void Vec1c::insert_(Elem1c* pos, const Elem1c* val)
         *at = *val;                                  // slot for the new element
     Elem1c* ne = (Elem1c*)FUN_00847ff0(end, pos, nb + 1);
     if (begin && ((AllocHeader*)begin)[-1].mRefCount)
-        operator_delete(begin);
+        operator delete[](begin);
     end = ne;
     begin = nb;
     cap = nb + ncap;
@@ -1400,7 +1399,7 @@ void NodeList::destroy(void** a, unsigned n)
             if (o10) o10->Release();
             NodeObj_e308d0* o8 = node->o8;
             if (o8) o8->Release();
-            operator_delete(node);
+            operator delete[](node);
         }
         a[i] = 0;
     }

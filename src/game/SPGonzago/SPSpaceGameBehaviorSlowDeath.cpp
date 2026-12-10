@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPSpaceGameBehaviorSlowDeath.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cPlanetModel.h"
@@ -27,8 +28,6 @@ struct Vec3 { float x, y, z; };
 #define G_STR_SIMULATOR  ((void*)g_13f09b4)
 #define G_VT_BEHAVIOUR_A ((uint32_t)g_1499810)
 #define G_VT_BEHAVIOUR_B ((uint32_t)g_1499800)
-void* operator_new(uint32_t size, void* name, int a, int b, int c, int d);   // 0x00f473a0
-void  operator_delete_array(void* p);                                        // 0x00f47380
 struct PlanetModel {
     Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* pos);            // 0x00b815a0
 };
@@ -204,7 +203,7 @@ struct Behavior {                               // large behaviour/editor subjec
 // @ 0x01033de0
 void* FUN_01033de0()
 {
-    SlowDeathCore* p = (SlowDeathCore*)operator_new(0xa0, G_STR_SIMULATOR, 0, 0, 0, 0);
+    SlowDeathCore* p = (SlowDeathCore*)operator new[](0xa0, G_STR_SIMULATOR, 0, 0, 0, 0);
     if (p != 0) {
         p->baseCtor();
         p->mVt0 = G_VT_BEHAVIOUR_A;
@@ -225,7 +224,7 @@ void* SlowDeathCore::FUN_01033e60(uint8_t del)
     mTimer.dtor();
     baseDtor();
     if ((del & 1) != 0) {
-        operator_delete_array(this);
+        operator delete[](this);
     }
     return this;
 }

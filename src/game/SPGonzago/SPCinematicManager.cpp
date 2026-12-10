@@ -3,6 +3,7 @@
 // src/game/include where they exist; the local stand-ins below are kept until their canonical classes are migrated.
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <stdarg.h>
 #include <intrin.h>
@@ -82,8 +83,6 @@ struct WString {
 extern const char g_EditorName[];     // "Editor"
 extern const char g_AllocatorHdr[];   // ".../EASTL/include/EASTL/allocator.h"
 typedef uint16_t wchar16;
-void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags,
-                                       int align, const char* file, int line);
 extern wchar16    g_EmptyWStr[];      // shared 1-char empty string storage
 template <class T> static inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 static inline wchar16* WCopy(const wchar16* first, const wchar16* last, wchar16* dest)
@@ -93,7 +92,7 @@ static inline wchar16* WCopy(const wchar16* first, const wchar16* last, wchar16*
 }
 static inline wchar16* WAlloc(uint32_t n)
 {
-    void* p = EASTL_allocator_allocate(n * 2, g_EditorName, 0, 0, g_AllocatorHdr, 0xd1);
+    void* p = operator new[](n * 2, g_EditorName, 0, 0, g_AllocatorHdr, 0xd1);
     return (wchar16*)p;
 }
 static inline void Nop3() { volatile int u1, u2, u3; }
@@ -134,15 +133,13 @@ struct WString_s0042_f160 {
     void EraseRange(uint16_t* b, uint16_t* e);                 // 0x0042e2f0
     void AppendRange(const uint16_t* b, const uint16_t* e);    // 0x0042f9d0
 };
-void* EastlAllocate(uint32_t size, const char* name, uint32_t flags, uint32_t align,
-                    const char* file, int line);  // 0x00f473a0
 inline void DeadHelper()
 {
     uint32_t dead[3];
 }
 inline uint16_t* DoAllocate(uint32_t n)
 {
-    uint16_t* p = (uint16_t*)EastlAllocate(
+    uint16_t* p = (uint16_t*)operator new[](
         n * 2, "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
@@ -183,7 +180,6 @@ cAudioSystem* GetSystemAT();  // 0x00a206f0
 extern wchar_t gEmptyWString[];   // 0x01667BAC
 int __cdecl VsnprintfW(wchar_t* dst, unsigned n, const wchar_t* fmt, va_list args);       // 0x00939950
 wchar_t* __cdecl SearchW(wchar_t* b1, wchar_t* e1, const wchar_t* b2, const wchar_t* e2); // 0x004297f0
-void __cdecl DeallocateRaw(void* p);                                                      // EASTL allocator
 template <class T> inline const T& Max_s0042_3110(const T& a, const T& b) { return (a < b) ? b : a; }
 template <class T> inline const T& Min(const T& a, const T& b) { return (a < b) ? a : b; }
 // ---- items of slice s00423110 end
@@ -501,7 +497,7 @@ void WString::FreeBuffer()
         pData = mpBegin;
         if (pData) {
             pMem = pData;
-            DeallocateRaw(pMem);
+            operator delete[](pMem);
         }
     }
 }
@@ -565,7 +561,7 @@ WStr_s0042_92a0* WStr_s0042_92a0::Append(const wchar16* first, const wchar16* la
 void WStr_s0042_92a0::AllocateSelf(uint32_t n)
 {
     if (n > 1) {
-        void* p = EASTL_allocator_allocate(n * 2, g_EditorName, 0, 0, g_AllocatorHdr, 0xd1);
+        void* p = operator new[](n * 2, g_EditorName, 0, 0, g_AllocatorHdr, 0xd1);
         mBegin = (wchar16*)p;
         mEnd = mBegin;
         mCap = mBegin + n;

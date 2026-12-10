@@ -139,7 +139,6 @@ struct DWARF2File : B, FileStream {
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_ReadWriteBarrier)
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-void __cdecl EA_free(void* p);                                                          // 0x00f47380 operator delete[]
 struct StrBase {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator; char* mpPoolBegin;
     StrBase() {}
@@ -147,7 +146,7 @@ struct StrBase {
     void DeallocateSelf()                            // 0x00919a40
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
-            EA_free(mpBegin);
+            operator delete[](mpBegin);
     }
     ~StrBase() { DeallocateSelf(); }
     StrBase& assign(const char* first, const char* last);  // 0x009199c0

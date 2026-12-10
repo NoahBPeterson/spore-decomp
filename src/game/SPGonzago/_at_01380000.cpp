@@ -7,6 +7,7 @@ extern "C" char g_148ad9c[];
 char* gpSharedData;               // shared allocator block, null until a module creates it
 bool gOwnsSharedAllocator;        // set when this module created the shared allocator
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
@@ -146,7 +147,6 @@ bool wr_00ac88f0_g2(void*, void*);
 void wt_00694ee0_g1(char*, void*);
 void wt_00694fa0_g3(char*, void*);
 void wt_00694fc0_g2(char*, void*);
-void* operator_new(unsigned size, const char* name, int, int, int, int);   // 0x00f473a0
 void AtExit013c9070();                                                    // 0x013c9070
 struct SceneModeUI { void* Construct(); };        // 0x00f2aac0
 struct SceneModeAux { void  Init(); };            // 0x00f03290
@@ -488,7 +488,7 @@ void InitLimitStopwatch()
 // @ 0x013894f0
 void InitScenarioModeUI()
 {
-  SceneModeUI* p = (SceneModeUI*)operator_new(0x234, "Simulator/ScearioMode/UI", 0, 0, 0, 0);
+  SceneModeUI* p = (SceneModeUI*)operator new[](0x234, "Simulator/ScearioMode/UI", 0, 0, 0, 0);
   g_spScenarioModeUI = p ? p->Construct() : 0;
   ((SceneModeAux*)g_spScenarioModeAux)->Init();
   atexit(&AtExit013c9070);

@@ -24,6 +24,7 @@ extern "C" char g_1579db4[];
 extern "C" char g_1579df0[];
 extern "C" char g_1579e2c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -85,7 +86,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, uint32_t);
 #pragma intrinsic(_InterlockedIncrement)
 struct Allocator { const char* mpName; };
 void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // FUN_0042dee0
-void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
 struct Counted { char pad[0x40]; int mnRefCount; void Release(); };  // count at +0x40, plain; Release = FUN_0040f360
 typedef Counted* CountedPtr;
 struct ByteBuffer
@@ -490,8 +490,6 @@ struct cStarEffectHost {
 // ---- items of slice s00c830f0 end
 
 // ---- items of slice s00c84d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void __cdecl FreeRawBlock(void* block);                                        // 0x00f47380
-extern void* __cdecl FUN_00f473a0(uint32_t size, const char* name, int, int, int, int); // 0x00f473a0
 extern void* __cdecl FUN_00bd6410(void* memory, int kind);                            // 0x00bd6410
 extern void __cdecl FUN_00aea5d0(void* dst, void* src);                               // 0x00aea5d0
 extern float __cdecl GetStarRotationRate(void* star);                                 // 0x00c842a0
@@ -1364,7 +1362,7 @@ void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
         int oldCapacity = (int)(mCapacity - mBegin);
         (void)oldCapacity;
         if (mBegin && ((uint32_t*)mBegin)[-1])
-            AllocatorDeallocate(mBegin);
+            operator delete[](mBegin);
         mBegin = newBuf;
         mEnd = newEnd;
         mCapacity = newBuf + newCount;
@@ -1424,7 +1422,7 @@ void CountedPtrVector::DoInsertValue(CountedPtr* pos, CountedPtr* value)
         CountedPtr* newEnd = tail + (mEnd - pos);
 
         if (mBegin && ((uint32_t*)mBegin)[-1])
-            AllocatorDeallocate(mBegin);
+            operator delete[](mBegin);
         mBegin = newBuf;
         mEnd = newEnd;
         mCapacity = newBuf + newCount;
@@ -1830,7 +1828,7 @@ void SP::cSolarSystem_s00c8_4d60::InitBinarySystem(WString* name)
                 primary->mName.assign(joined->mpBegin, joined->mpEnd);
             if ((int)(((uint32_t)((uint8_t*)tmp.mpCap - (uint8_t*)tmp.mpBegin)) & 0xfffffffeu) > 2 &&
                 tmp.mpBegin)
-                FreeRawBlock(tmp.mpBegin);
+                operator delete[](tmp.mpBegin);
         }
 
         if (mpSecondary) {
@@ -1846,7 +1844,7 @@ void SP::cSolarSystem_s00c8_4d60::InitBinarySystem(WString* name)
                 secondary->mName.assign(joined->mpBegin, joined->mpEnd);
             if ((int)(((uint32_t)((uint8_t*)tmp.mpCap - (uint8_t*)tmp.mpBegin)) & 0xfffffffeu) > 2 &&
                 tmp.mpBegin)
-                FreeRawBlock(tmp.mpBegin);
+                operator delete[](tmp.mpBegin);
         }
     } else {
         if (mpPrimary && name != &mpPrimary->mName)
@@ -1895,7 +1893,7 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
 
     if (!mpPrimary) {
         cCelestialBody_s00c8_4d60* body =
-            (cCelestialBody_s00c8_4d60*)FUN_00f473a0(0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
+            (cCelestialBody_s00c8_4d60*)operator new[](0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
         if (body)
             body = (cCelestialBody_s00c8_4d60*)FUN_00bd6410(body, 0);
         cCelestialBody_s00c8_4d60* old = mpPrimary;
@@ -1924,7 +1922,7 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
 
     if (!mpSecondary) {
         cCelestialBody_s00c8_4d60* body =
-            (cCelestialBody_s00c8_4d60*)FUN_00f473a0(0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
+            (cCelestialBody_s00c8_4d60*)operator new[](0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
         if (body)
             body = (cCelestialBody_s00c8_4d60*)FUN_00bd6410(body, 0);
         cCelestialBody_s00c8_4d60* old = mpSecondary;

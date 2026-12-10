@@ -168,7 +168,6 @@ extern FragStackAllocator gFragAllocator; // 0x01628b98
 void* __cdecl FilterFragmentRegions(int n, void* first, int b);                     // 0x006fcb90
 void* __cdecl ZeroFillMem(void* p, int a, unsigned size);                           // 0x011e073e
 void* __cdecl CopyDwordRange(void* a, void* b, unsigned c);                         // 0x011e0744
-void  __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
 void* __cdecl EASTL_allocator_allocate(unsigned size, const char* area, int a, int b,
                                        void* allocator, int line);                  // 0x00f473a0
 char* __cdecl CopyBlock130Range(char* first, char* last, char* dst);                // 0x006fe2d0
@@ -210,7 +209,7 @@ inline void VecU8::resize(unsigned n) {
 }
 inline VecU8::~VecU8() {
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-        EASTL_allocator_deallocate(mpBegin);
+        operator delete[](mpBegin);
 }
 
 // @ 0x006fdb90
@@ -488,7 +487,7 @@ __declspec(noinline) void Vec130::Insert(char* pos, unsigned n, void* value)
         char* newEnd = CopyBlock130Range(pos, end, mid + n * 0x130);
         char* old = begin;
         if (old != 0 && ((int*)old)[-1] != 0)
-            EASTL_allocator_deallocate(old);
+            operator delete[](old);
         begin = p;
         end = newEnd;
         cap = p + total * 0x130;
@@ -544,11 +543,11 @@ void __fastcall DestroyVertexFragmentInfo(cVertexFragmentInfo* info)
     Vec130* v = (Vec130*)&info->vec;
     v->Destroy(v->begin, v->end);
     void* q = v->begin;
-    if (q && ((int*)q)[-1]) EASTL_allocator_deallocate(q);
+    if (q && ((int*)q)[-1]) operator delete[](q);
     q = info->uni.begin;
-    if ((int)(info->uni.cap - (char*)q) > 1 && q) EASTL_allocator_deallocate(q);
+    if ((int)(info->uni.cap - (char*)q) > 1 && q) operator delete[](q);
     q = info->name.begin;
-    if ((int)(info->name.cap - (char*)q) > 1 && q) EASTL_allocator_deallocate(q);
+    if ((int)(info->name.cap - (char*)q) > 1 && q) operator delete[](q);
 }
 
 struct ShaderWordVector {

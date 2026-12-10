@@ -49,7 +49,6 @@ typedef          int   s32;
 void* __cdecl FUN_0067ddd0();                        // 0x0067ddd0 SP::EffectsManager
 
 
-void  __cdecl operator_delete(void* pBlock);                                        // 0x00f47380
 char g_emptyString[2];                  // 0x01667bac ?gEmptyString16@eastl@@3PA_WA
 class cTuningString {
 public:
@@ -66,7 +65,7 @@ public:
     ~cTuningString()
     {
         if ((int32_t)mpEndAlloc - (int32_t)mpBegin > 1 && mpBegin != 0)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 namespace SP {

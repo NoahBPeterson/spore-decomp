@@ -36,7 +36,6 @@ extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char*);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 extern "C" __declspec(dllimport) int   __stdcall FreeLibrary(void*);
 extern "C" __declspec(dllimport) int   __cdecl sprintf(char*, const char*, ...);
-void* OpDelete(void* p);                                    // 0x00f47380
 void  MemCopy(void* d, const void* s, unsigned n);          // 0x011e073e
 extern "C" char g_vtbl_dasmx86[];      // 0x0143ce14
 extern "C" char g_vtbl_dasmbase[];     // 0x014a21fc
@@ -160,6 +159,6 @@ u8* DisassemblerX86::ScalarDtor(u8 flags)
         ((void (__cdecl*)())fn)();
     vftable = (void*)g_vtbl_dasmbase;
     if ((flags & 1) != 0)
-        OpDelete(this);
+        operator delete[](this);
     return (u8*)this;
 }

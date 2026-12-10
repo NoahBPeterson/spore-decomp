@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13fd3fc[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/UTFWinExtras/WinXHTML.h"
@@ -17,9 +18,6 @@ extern "C" char g_13ec458[];
 uint32_t __cdecl FUN_00a35070(void* a, void* b, void* c);                    // 0xa35070
 void* __cdecl FUN_008de1a0();                                                // 0x8de1a0 (resource manager)
 uint32_t __cdecl Hash_FNV1_String16(const void* s, uint32_t basis, int a);    // 0x932f30
-void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
-                          const char* file, int line);                       // 0xf473a0
-void  __cdecl EA_Free(void* p);                                              // 0xf47380
 static inline void** Vt(void* p) { return *(void***)p; }
 struct Drawable {
   virtual void dtor();     // +0x00 (slot 0)
@@ -46,7 +44,7 @@ struct cXHTMLControlAppearance {
 
   cXHTMLControlAppearance();                       // 0x621ee0
   virtual ~cXHTMLControlAppearance();              // 0x621f00 (the VA is the ??_G deleting dtor)
-  static void operator delete(void* p) { EA_Free(p); }
+  static void operator delete(void* p) { operator delete[](p); }
   void Apply(WinXHTML* w);                         // 0x621bf0
   bool CreateHitMaskFromResource(int* p1, int* p2, void** out);  // 0x621db0
 };
@@ -326,7 +324,7 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
   else cap = n * 2;
   ControlDrawable* newBuf = 0;
   if (cap != 0)
-    newBuf = (ControlDrawable*)EA_Allocate(cap * 8, "Editor", 0, 0,
+    newBuf = (ControlDrawable*)operator new[](cap * 8, "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   ControlDrawable* mid = UninitCopy(*pBegin, position, newBuf);
   UninitCopyBackward(*pBegin, position, newBuf);
@@ -337,7 +335,7 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
       ((void(__thiscall*)(Drawable*))Vt(mid->mpDrawable)[0])(mid->mpDrawable);
   }
   ControlDrawable* tail = UninitCopy(position, end, mid + 1);
-  if (*pBegin && *(int*)((char*)*pBegin - 4) != 0) EA_Free(*pBegin);
+  if (*pBegin && *(int*)((char*)*pBegin - 4) != 0) operator delete[](*pBegin);
   *pBegin = newBuf;
   *pEnd = tail;
   *pCap = newBuf + cap;

@@ -101,8 +101,6 @@ void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
                      const char* file, int line);
 void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset); // 0x0042dee0
 void* EASTL_Allocate(void* alloc, unsigned int n, unsigned int align, unsigned int offset);        // 0x0042dee0
-void  __cdecl AllocatorDeallocate(void* block);                      // 0x00f47380
-void  EASTL_allocator_deallocate(void* p);                           // 0x00f47380
 void* PoolAlloc(void* allocator, unsigned bytes, int align, int flags); // 0x00511810
 
 template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
@@ -332,7 +330,7 @@ struct RefPtrVec {
     {
         if (((uint32_t*)p)[-1]) {
             void* q = p;
-            AllocatorDeallocate(q);
+            operator delete[](q);
         }
     }
     inline void DoFree(TextureRefPtr* p, uint32_t n)
@@ -1120,7 +1118,7 @@ void ByteVec::Insert(uint8_t* position, uint32_t n, const uint8_t& value)
         if (mpBegin) {
             uint32_t* allocHeader = static_cast<uint32_t*>(static_cast<void*>(mpBegin)) - 1;
             if (*allocHeader)
-                AllocatorDeallocate(mpBegin);
+                operator delete[](mpBegin);
         }
         mpBegin = newBegin;
         mpEnd = newEnd;
@@ -2656,7 +2654,7 @@ void* EditorResource::deleting_dtor(unsigned flags)
     mRefVtbl = &g_vtblRefCountInt;
     mVtbl = &g_vtblEditorResource;
     if ((flags & 1) != 0)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2708,7 +2706,7 @@ void RCPtrVec::DoInsertValue(TextureRefPtr* pos, const TextureRefPtr* value)
         memcpy(ins, pos, tailCount * sizeof(TextureRefPtr));
         TextureRefPtr* tail = ins + tailCount;
         if (mBegin && mBegin != mFixedBuf)
-            AllocatorDeallocate(mBegin);
+            operator delete[](mBegin);
         mBegin = newBegin;
         mEnd = tail;
         mCap = newBegin + nNew;
@@ -2720,6 +2718,6 @@ void* SimAbility::deleting_dtor(unsigned flags)
 {
     mRefVtbl = &g_vtblRefCountInt;
     if ((flags & 1) != 0)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }

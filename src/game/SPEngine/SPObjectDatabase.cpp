@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPObjectDatabase.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
 #include "SP/cObjectDatabase.h"
@@ -283,8 +284,6 @@ struct S_e170 {
 // ---- items of slice s0069d090 end
 
 // ---- items of slice s0069e3a0 begin
-extern "C" void* EASTL_allocator_allocate(unsigned size, const char* name, int, int, const char* file, int line); // 0x00f473a0
-extern "C" void  EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern "C" unsigned HashCRC32(const void* data, unsigned len, unsigned seed, int flag); // 0x00932da0
 extern "C" void  ResizePointerBuffer(int);                         // 0x004c0410
 extern "C" void  RBTreeConstruct(void*);                           // 0x0069e880
@@ -401,7 +400,6 @@ template <class T> inline const T& MinRef(const T& a, const T& b) { return (b < 
 extern char g_vtbl_14085f0[]; extern char g_vtbl_13f1ab0[]; extern char g_vtbl_1408500[]; extern char g_vtbl_14084f0[];
 extern char g_vtbl_13ec458[]; extern char g_vtbl_14086e8[]; extern char g_vtbl_1408698[]; extern char g_vtbl_1408688[];
 void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned debugFlags = 0, const char* pFile = 0, int line = 0); // 0xf473a0
-void __cdecl operator_delete_array(void* p);   // 0x00f47380
 struct ISerObject {
     virtual void AddRef();                     // +0
     virtual void Release();                    // +4
@@ -1157,7 +1155,7 @@ struct ObjectDatabasePairCopy {
 // @ 0x0069e550
 RBNode* Tree::AllocA(P550* src)
 {
-    RBNode* n = (RBNode*)EASTL_allocator_allocate(0x18, "App", 0, 0, kEastlAllocH, 0xd1);
+    RBNode* n = (RBNode*)operator new[](0x18, "App", 0, 0, kEastlAllocH, 0xd1);
     new ((char*)n + 0x10) ObjectDatabasePairCopy(*src);
     return n;
 }
@@ -1221,7 +1219,7 @@ struct ObjectDatabaseMapCopy {
 // @ 0x0069ecc0
 RBNode* Tree::AllocB(P_ecc0* src)
 {
-    RBNode* n = (RBNode*)EASTL_allocator_allocate(0x38, "App", 0, 0, kEastlAllocH, 0xd1);
+    RBNode* n = (RBNode*)operator new[](0x38, "App", 0, 0, kEastlAllocH, 0xd1);
     new ((char*)n + 0x10) ObjectDatabaseMapCopy(*src);
     return n;
 }
@@ -1262,7 +1260,7 @@ void Tree::Nuke(RBNode* pNode)
         Nuke(pNode->mpNodeLeft);
         RBNode* pRight = pNode->mpNodeRight;
         reinterpret_cast<ClassTreeNode*>(pNode)->mValue.~ClassPair();
-        EASTL_allocator_deallocate(pNode);
+        operator delete[](pNode);
         pNode = pRight;
     }
 }
@@ -1272,7 +1270,7 @@ CComSerObj::~CComSerObj()
 {
     void* a = p54;
     if (a && *(int*)((char*)a - 4))
-        EASTL_allocator_deallocate(a);
+        operator delete[](a);
     if (p50)
         ((void(__thiscall*)(void*))(*(void***)p50)[4 / 4])(p50);
 }
@@ -1328,7 +1326,7 @@ struct CComSerVec_69f840 {
     CComSerVec_69f840() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~CComSerVec_69f840() {
         if (mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CComSerCtor_69f840 : CComSerBase0_69f840, CComSerBase1_69f840 {
@@ -1463,7 +1461,7 @@ bool SerICOMSerializer::SaveClassObjects()
                             RBTreeIncrement(idn);
                             RBTreeErase(idn, &ids.mAnchor);
                             if (inode->mValue.second.mpSerializable.mp) inode->mValue.second.mpSerializable.mp->Release();
-                            operator_delete_array(idn);
+                            operator delete[](idn);
                             if (!stream.mp->Flush()) {
                                 mpDatabase->CloseWrite(stream.mp);
                                 return false;

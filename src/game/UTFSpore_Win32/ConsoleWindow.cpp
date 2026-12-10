@@ -39,7 +39,6 @@ extern "C" int __cdecl IsByteSpace(unsigned char);                         // 0x
 extern "C" void* __cdecl GetDefaultAllocator();                            // 0x009512c0
 extern "C" void* __cdecl AllocAligned(int size, int align, const char* tag, void* allocator); // 0x009512d0
 extern int (*IsWideSpace)(unsigned short, int);                            // 0x00a63a70 (import slot)
-extern void operatorDeleteArray(void* p);                                  // 0x00f47380 operator delete[]
 
 extern "C" char g_vtbl_ConsoleWindow_ISerializable[];                      // 0x01441c18
 extern "C" char g_vtbl_ConsoleWindow_IWindow[];                            // 0x01441af8
@@ -206,7 +205,7 @@ struct ChannelColorMap {
     DoFreeNodes(mpBuckets, mnBucketCount);
     mnElementCount = 0;
     if (mnBucketCount > 1)
-      operatorDeleteArray(mpBuckets);
+      operator delete[](mpBuckets);
   }
 };
 

@@ -2,6 +2,7 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 // src/game/SPEngine/SPGraphicsModelInstance.cpp
 // Object file: SPEngine/SPGraphicsModelInstance.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cModelInstance.h"
 #include "SP/cMaterial.h"
@@ -50,8 +51,6 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 void __cdecl operator delete[](void* p);                                            // 0x00f47380
 void __cdecl operator delete(void* p, const char*, int, int, const char*, int);
-void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
-void __cdecl EASTL_allocator_deallocate(void* p);                                   // 0x00f47380
 void __cdecl operator_delete__(void* p) throw();                                    // 0x00f47380
 
 static const char* const kEastlAllocatorFile =
@@ -524,7 +523,7 @@ struct cFixedVec64 {
     cFixedVec64(uint32_t n, int value); // 0x00422740
     ~cFixedVec64() throw() {
         if (mpBegin && mpBegin != mpPool)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     void DoPushBackAux(int* pos, const int& v); // 0x004281d0
     void push_back(const int& v) {
@@ -3628,8 +3627,8 @@ void SP::cModelInstanceRetail::SetArray(cDynArray* p)
     if (old) {
         void* first = old->first;
         if (first && ((int*)first)[-1] != 0)
-            EASTL_allocator_deallocate(first);
-        EASTL_allocator_deallocate(old);
+            operator delete[](first);
+        operator delete[](old);
     }
     mHullRegionMap = (cHullData*)p;
 }
@@ -4069,7 +4068,7 @@ void cRefPairVector::DoInsertValue(cRefPair* pos, const cRefPair* v)
     unsigned n = (unsigned)(end - mpBegin);
     unsigned newCap = (n > 0) ? n * 2 : 1;
     cRefPair* newBegin = newCap ?
-        (cRefPair*)EASTL_allocator_allocate(newCap * sizeof(cRefPair), "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+        (cRefPair*)operator new[](newCap * sizeof(cRefPair), "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
     cRefPair* oldBegin = mpBegin;
     cRefPair* newPos = CopyPairs(oldBegin, pos, newBegin);
     ReleasePairs(oldBegin, pos, newBegin);
@@ -4084,7 +4083,7 @@ void cRefPairVector::DoInsertValue(cRefPair* pos, const cRefPair* v)
     cRefPair* newEnd = CopyPairs(pos, oldEnd, newPos + 1);
     ReleasePairs(pos, oldEnd, newPos + 1);
     if (mpBegin)
-        EASTL_allocator_deallocate(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = newBegin;
     mpEnd = newEnd;
     mpCapacity = newBegin + newCap;
@@ -4379,8 +4378,8 @@ bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
     }
     if (arr) {
         if (arr->a && ((int*)arr->a)[-1])
-            EASTL_allocator_deallocate((void*)arr->a);
-        EASTL_allocator_deallocate(arr);
+            operator delete[]((void*)arr->a);
+        operator delete[](arr);
     }
     return false;
 }

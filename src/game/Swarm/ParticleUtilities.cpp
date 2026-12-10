@@ -91,7 +91,6 @@ struct Xform {                                                    // 0x38
 extern "C" void FUN_007d0250(void* stream, void* obj);                       // 0x7d0250
 extern "C" void EA_WriteUint32(void* stream, const void* data, int count, int flags); // 0x93aa70
 extern "C" void EA_StreamWrite(void* stream, const void* data, int count);   // 0x93a9a0
-extern "C" void operator_delete__(void* p);   // 0xf47380
 extern const unsigned vtbl_ArgScript_Path[];   // (0x1457914) ArgScript::Path vtable
 struct V3 { float x, y, z; V3() {} V3(float a, float b, float c) { x = a; y = b; z = c; } };
 struct HKey {              // 0x1c bytes
@@ -706,16 +705,16 @@ void __fastcall FUN_00a7a4a0(PathCommandObj* self, void* dummy)
 {
     void* p = self->mField40;
     if (p != 0 && RefCountOf(p) != 0)
-        operator_delete__(p);
+        operator delete[](p);
     p = self->mField2c;
     if (p != 0 && RefCountOf(p) != 0)
-        operator_delete__(p);
+        operator delete[](p);
     p = self->mField18;
     if (p != 0 && RefCountOf(p) != 0)
-        operator_delete__(p);
+        operator delete[](p);
     p = self->mField04;
     if (p != 0 && RefCountOf(p) != 0)
-        operator_delete__(p);
+        operator delete[](p);
 }
 
 // @ 0x00a7a500

@@ -15,7 +15,6 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/VAlignment.h"
 
-extern "C" void FreeRawBlock(void* p);      // 0x00f47380
 extern "C" double __cdecl iat_floor(double); // 0x011e0906
 extern "C" void* EA_Text_GetFontServer(int bSomething); // 0x00885a60
 
@@ -644,7 +643,7 @@ void FontSelection::DoNukeSubtree(Node* pNode)
 
         if ((pNode < mpPoolBegin) || (pNode >= mpPoolEnd))
         {
-            FreeRawBlock(pNode);
+            operator delete[](pNode);
         }
         else
         {

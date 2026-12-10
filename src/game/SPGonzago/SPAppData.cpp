@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148256c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <string.h>
@@ -87,8 +88,6 @@ struct IntRbTree {
 // ---- items of slice s00e39ab0 end
 
 // ---- items of slice s00e4aa60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl operator_new(uint32_t size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-extern "C" void __cdecl operator_delete_array(void* p);                                                          // 0x00f47380
 extern char szNameSimulator[];   // 0x013f09b4 "Simulator"
 extern char szCatalogTxt[];      // 0x015a5c20 catalog file name
 extern char szCellGame[];        // 0x015a5c1c
@@ -133,7 +132,7 @@ struct string16 {
     void DoFree(wchar_t* p, uint32_t n)
     {
         if (p)
-            operator_delete_array(p);
+            operator delete[](p);
     }
     const wchar_t* c_str() const { return mpBegin; }
     void sprintf(const wchar_t* fmt, ...);   // 0x0041e050
@@ -151,7 +150,7 @@ struct string8 {
     void DoFree(char* p, uint32_t n)
     {
         if (p)
-            operator_delete_array(p);
+            operator delete[](p);
     }
     const char* c_str() const { return mpBegin; }
     void sprintf(const char* fmt, ...);      // 0x00472fe0
@@ -459,7 +458,6 @@ extern char g_def3v[];    // 0x016ad070  default 3-vector
 typedef unsigned int   uint;
 typedef unsigned char  u8;
 typedef unsigned short u16;
-void* EAAllocate(uint size, const char* cat, int a, int b, const char* file, int line); // 0x00f473a0
 void  memcpy_(void* d, const void* s, uint n);   // 0x011e0744
 void  memset_(void* d, int v, uint n);           // 0x011e073e
 uint  FNVHash(const void* s, uint seed, int mode); // 0x00932e80
@@ -486,7 +484,7 @@ struct EaString {
     // free the owned buffer when it is not the shared empty sentinel
     void  FreeIfOwned(void) {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
-            operator_delete_array(mpBegin_00);
+            operator delete[](mpBegin_00);
     }
 };
 struct EaStringW {                     // eastl::basic_string<wchar_t>
@@ -496,7 +494,7 @@ struct EaStringW {                     // eastl::basic_string<wchar_t>
     void  sprintf_w(const u16* fmt, ...);       // 0x0041e050  WStr_Format
     void  FreeIfOwned(void) {
         if (mpEnd_04 - mpBegin_00 > 2 && mpBegin_00 != 0)
-            operator_delete_array(mpBegin_00);
+            operator delete[](mpBegin_00);
     }
 };
 struct MapBase {                        // rbtree map initialised at +4
@@ -634,7 +632,6 @@ void* Matrix33FromEulerXYZ_fpu(Matrix33_s005f_4310* out, const void* euler);  //
 
 // ---- items of slice s00e49a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_014824ec[];      // 0x014824ec vtable of cRefHolder
-extern void  __cdecl FUN_00f47380(void* p);                                                 // 0x00f47380 operator_delete
 extern void* __cdecl FUN_00926020(int size, const char* tag, int a, int b, int c, int d);   // 0x00926020 ZoneObject_new
 struct cFieldDef_s00e4_9a40 {                                      // 0x28 bytes; mf08 == -1 ends the array
     uint32_t mf00;                                      // +0x00
@@ -805,7 +802,7 @@ void* cRefHolder::FUN_00e4a860(int deleteFlag)
         mpCallbacks->mpfn24(mpArg);
     FUN_008dde10();
     if (deleteFlag & 1)
-        FUN_00f47380(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1189,7 +1186,7 @@ void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
 cResManager* FUN_00e4b6c0(void* p1, void* p2)
 {
     cResManager* pManager;
-    void* pMem = operator_new(0x240, szNameSimulator, 0, 0, 0, 0);
+    void* pMem = operator new[](0x240, szNameSimulator, 0, 0, 0, 0);
     if (pMem) {
         pManager = ((cResManager*)pMem)->Construct();
     } else {
@@ -1244,9 +1241,9 @@ void cDescTree::Free(cDescNode* pNode)
         char* pName = pNode->mpName;
         if (pNode->mpNameCapacity - pName > 1) {
             if (pName)
-                operator_delete_array(pName);
+                operator delete[](pName);
         }
-        operator_delete_array(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 }
@@ -1300,9 +1297,9 @@ void* cMyMagicCommand_s00e4_ba40::Destroy(uint flags)
     this->mLock_1c.Release();
     void* buf = this->mpVecBegin_04;
     if (buf != 0 && *(int*)((char*)buf - 4) != 0)
-        operator_delete_array(buf);
+        operator delete[](buf);
     if (flags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1337,7 +1334,7 @@ void FUN_00e4bb10(void)
         AppDataObj* obj = (AppDataObj*)*p;
         void** b = obj->mpBegin;
         while (b != obj->mpEnd) {
-            operator_delete_array(*b);
+            operator delete[](*b);
             ++b;
         }
         obj->m9c = 0;
@@ -1364,7 +1361,7 @@ void FUN_00e4bc70(void)
 // @ 0x00e4bca0
 void FUN_00e4bca0(void* param_1, void* param_2)
 {
-    cMyMagicCommand_s00e4_ba40* cmd = (cMyMagicCommand_s00e4_ba40*)EAAllocate(0xa0, g_allocSim, 0, 0, 0, 0);
+    cMyMagicCommand_s00e4_ba40* cmd = (cMyMagicCommand_s00e4_ba40*)operator new[](0xa0, g_allocSim, 0, 0, 0, 0);
     if (cmd != 0) {
         cmd->mpVptr_00     = (void*)0x148256c;
         cmd->mpVecBegin_04 = 0;
@@ -1374,7 +1371,7 @@ void FUN_00e4bca0(void* param_1, void* param_2)
     } else {
         cmd = 0;
     }
-    void* item = EAAllocate(0x28, g_allocSim, 0, 0, 0, 0);
+    void* item = operator new[](0x28, g_allocSim, 0, 0, 0, 0);
     *(void**)((char*)item + 0x10) = param_2;
     *(uint*)((char*)item + 0x14) = 0;
     *(uint*)((char*)item + 0x08) = 0;
@@ -1444,7 +1441,7 @@ void* FUN_00e4be50(const char* s)
     uint len = (uint)(p - q);
     char* dst;
     if (len + 1 > 1) {
-        dst = (char*)EAAllocate(len + 1, g_allocEASTL, 0, 0, g_allocName, 0xd1);
+        dst = (char*)operator new[](len + 1, g_allocEASTL, 0, 0, g_allocName, 0xd1);
     } else {
         dst = g_emptyStr;
     }
@@ -1461,7 +1458,7 @@ void* FUN_00e4be50(const char* s)
         // assign the key into the map node's string
         ((EaString*)((char*)slot))->assign(dst, endp);
     }
-    if (len + 1 > 1 && dst != 0) operator_delete_array(dst);
+    if (len + 1 > 1 && dst != 0) operator delete[](dst);
     return (void*)hash;
 }
 
@@ -1760,7 +1757,7 @@ void cMyMagicCommand_s00e4_ba40::Execute(void* args)
 // @ 0x00e4c8c0
 void FUN_00e4c8c0(void)
 {
-    cSPAppDataGlobals_s00e4_ba40* g = (cSPAppDataGlobals_s00e4_ba40*)EAAllocate(0x58, g_allocSim, 0, 0, 0, 0);
+    cSPAppDataGlobals_s00e4_ba40* g = (cSPAppDataGlobals_s00e4_ba40*)operator new[](0x58, g_allocSim, 0, 0, 0, 0);
     if (g != 0) {
         g->mPoolList_44.clear();
         g->mFieldMap_28.mAnchorL_04 = &g->mFieldMap_28.mAnchorL_04;

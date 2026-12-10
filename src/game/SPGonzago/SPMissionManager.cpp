@@ -9,6 +9,7 @@ extern "C" char g_13fb19c[];
 extern "C" char g_14948dc[];
 extern "C" char g_15b49b0[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include "SP/cGameNounManager.h"
@@ -145,8 +146,6 @@ bool   __cdecl GetPropertyAsUint32Array(void* pProp, uint32_t nKey, int32_t* pnC
 bool   __cdecl GetPropertyAsKeyArray(void* pProp, uint32_t nKey, int32_t* pnCount, void** ppArray);         // 0x006a0ae0
 bool   __cdecl IsWorldLayoutFlagSet(uint32_t nFlag);            // 0x00685520
 void   __cdecl operator_delete_array(void* pBlock);             // 0x00f47380
-void*  __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
-                            const char* pFile, int32_t nLine);  // 0x00f473a0
 uint32_t* __fastcall FUN_00b8d8e0(void* pArg);                  // 0x00b8d8e0
 class cRefObj {
 public:
@@ -2037,7 +2036,7 @@ void cSPMissionManager_s00fe_c590::FUN_00fece20()
 void cTimerList::FUN_00fecfc0(const tTimerValue& rValue)
 {
     tTimerNode* pFirst = mpNext;
-    tTimerNode* pNode = (tTimerNode*)operator_new(0x40, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
+    tTimerNode* pNode = (tTimerNode*)operator new[](0x40, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
     tTimerValue* pv = &pNode->mValue;
     if (pv != 0)
         pv->CopyFrom(&rValue);
@@ -3490,7 +3489,7 @@ void cSPMissionManager_s00fe_f140::ShutdownForGame()
 void* FUN_00fef670()
 {
     if (sHttpRequest == 0) {
-        void* p = operator_new(4, "Simulator", 0, 0, 0, 0);
+        void* p = operator new[](4, "Simulator", 0, 0, 0, 0);
         if (p != 0) {
             *(u32*)p = (int)g_13fb19c;                        // vtbl_UTFInternet::HTTPRequest
             sHttpRequest = (IHTTPRequest*)p;

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f6b3c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
@@ -973,8 +974,6 @@ struct LayoutMgr {
   void Dtor();                                // 0x82c5a0
   bool ProcessTokens();                       // 0x82dc00
 };
-void* __cdecl NewMem(unsigned, void*, int, int, int, int);   // 0xf473a0
-void __cdecl DeleteMem(void*);                                // 0xf47380
 typedef void (__stdcall *DrawProc)(void*, void*, int*, int);
 // ---- items of slice s0082dc00 end
 
@@ -1286,7 +1285,7 @@ void LayerWinProcInit()
 bool __cdecl LayerProc1(char* p)
 {
   if (*(void**)(p + 0x1c)) {
-    void* m = NewMem(0x24, (void*)g_13f6b3c, 0, 0, 0, 0);
+    void* m = operator new[](0x24, (void*)g_13f6b3c, 0, 0, 0, 0);
     Stream* s = m ? ((Stream*)m)->Ctor(0, 0, (void*)"UTF/MemoryStream") : 0;
     if (s) s->AddRef();
     s->Set(1, 1.0f);
@@ -1309,7 +1308,7 @@ bool __cdecl LayerProc1(char* p)
     *(void**)(p + 0x1c) = 0;
     if (q) {
       q->Dispose();
-      DeleteMem(q);
+      operator delete[](q);
     }
     *(void**)(p + 0x20) = 0;
     if (s) s->Release();

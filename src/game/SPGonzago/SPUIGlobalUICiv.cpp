@@ -34,7 +34,6 @@ struct ISortKey {
 // ---- items of slice s00ba9810 end
 
 // ---- items of slice s00baa930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl operator_delete_array(void* p);            // 0x00f47380
 extern "C" void* __cdecl RBTreeIncrement(void* node);               // 0x00921580
 extern "C" void  __cdecl DoNukeSubtree(void* node);                 // 0x009a9600
 #pragma warning(disable: 4100)
@@ -156,7 +155,6 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
-void __cdecl FreeBlock(void* p);                        // 0xf47380  operator_delete_array
 struct KeyVec_s00ba_c830 {                                         // eastl::vector<Key, sp_vector_allocator>
     Key* mBegin;                                        // +0x00
     Key* mEnd;                                          // +0x04
@@ -168,7 +166,7 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
         else DoInsertValue(mEnd, v);
     }
     void clear() { erase(mBegin, mEnd); }
-    ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) FreeBlock(mBegin); }
+    ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
 };
 struct Species { uint32_t FUN_00b8f860(); };            // 0xb8f860 (this = species)
 struct SpeciesManager { Species* FUN_00b90410(const Key& id); };       // 0xb90410
@@ -199,7 +197,7 @@ struct IntVec {                                         // eastl::vector<int, sp
         for (int* p = pos; p + 1 != end; ++p) *p = *(p + 1);
         mEnd = end - 1;
     }
-    ~IntVec() { if (mBegin && ((int*)mBegin)[-1] != 0) FreeBlock(mBegin); }
+    ~IntVec() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
 };
 struct RefCount { virtual void v00(); virtual void Release(); };       // +0x04
 struct PropMgr {
@@ -365,7 +363,6 @@ public:
     uint8_t mPad00[0x40];       // +0x000
     IGameObject* mpOwner;       // +0x040
 };
-void __cdecl operator_delete(void* pBlock);                             // 0x00f47380
 cGameNounManager* __cdecl NounManager();                                // 0x00b3d300
 IGameObject* __cdecl SaveLoadManager();                                 // 0x00fd9c60
 void* __cdecl cStar_GetSolarSystem(void* pStar);                        // 0x00c8b770
@@ -660,7 +657,6 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
 
 // ---- items of slice s00e052d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define VSLOT(n) virtual void _v##n();
-void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct SimpleVectorU32 {
     uint32_t* mpBegin;      // +0x00
     uint32_t* mpEnd;        // +0x04
@@ -670,7 +666,7 @@ struct SimpleVectorU32 {
 void FUN_00555e80(uint32_t nModel, SimpleVectorU32* pOut);   // 0x00555e80
 void FreeSimpleVector(SimpleVectorU32* pVector) {
     if (pVector->mpBegin && ((int32_t*)pVector->mpBegin)[-1] != 0)
-        EASTL_allocator_deallocate(pVector->mpBegin);
+        operator delete[](pVector->mpBegin);
 }
 class cCivilization_s00e0_52d0;
 class cVehicle;
@@ -1527,11 +1523,11 @@ u8 FUN_00bab380(char* self, int arg1, int* list)
     }
     wstr_Ctor(&tmpB, &tmpA);
     if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
         flag &= ~2;
     }
     if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
     }
 
     const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
@@ -1549,7 +1545,7 @@ u8 FUN_00bab380(char* self, int arg1, int* list)
     const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
     w->End(name2);
     if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator_delete_array((void*)tmpB.mpBegin);
+        operator delete[]((void*)tmpB.mpBegin);
     }
     return ok;
 }
@@ -1577,11 +1573,11 @@ u8 FUN_00bab4d0(char* self, int arg1, int* list)
     }
     wstr_Ctor(&tmpB, &tmpA);
     if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
         flag &= ~2;
     }
     if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
     }
 
     const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
@@ -1599,7 +1595,7 @@ u8 FUN_00bab4d0(char* self, int arg1, int* list)
     const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"list" : (const wchar_t*)tmpB.mpBegin;
     w->End(name2);
     if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator_delete_array((void*)tmpB.mpBegin);
+        operator delete[]((void*)tmpB.mpBegin);
     }
     return ok;
 }
@@ -1664,11 +1660,11 @@ u8 FUN_00bab740(char* self, int* tree)
     }
     wstr_Ctor(&tmpB, &tmpA);
     if ((flag & 2) && (((int)((tmpA.mpEnd - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
         flag &= ~2;
     }
     if ((flag & 1) && (((int)((tmpA.mpCap - tmpA.mpBegin) & 0xfffffffeu)) > 2) && tmpA.mpBegin != 0) {
-        operator_delete_array((void*)tmpA.mpBegin);
+        operator delete[]((void*)tmpA.mpBegin);
     }
 
     const wchar_t* name = (tmpB.mpBegin == tmpB.mpEnd) ? L"map" : (const wchar_t*)tmpB.mpBegin;
@@ -1690,7 +1686,7 @@ u8 FUN_00bab740(char* self, int* tree)
     const wchar_t* name2 = (tmpB.mpBegin == tmpB.mpEnd) ? L"map" : (const wchar_t*)tmpB.mpBegin;
     w->End(name2);
     if (((int)((tmpB.mpCap - tmpB.mpBegin) & 0xfffffffeu)) > 2 && tmpB.mpBegin != 0) {
-        operator_delete_array((void*)tmpB.mpBegin);
+        operator delete[]((void*)tmpB.mpBegin);
     }
     return ok;
 }
@@ -1831,7 +1827,7 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
 
     if ((int)(ml.mEnd - ml.mBegin) > 0) {
         for (Key* p = ml.mBegin; p != ml.mEnd; ++p) out->push_back(*p);
-        if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) FreeBlock(ml.mBegin);
+        if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) operator delete[](ml.mBegin);
         return;
     }
 
@@ -1872,7 +1868,7 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
             vY.erase(chosen);
         }
     }
-    if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) FreeBlock(ml.mBegin);
+    if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) operator delete[](ml.mBegin);
 }
 
 // @ 0x00bad440
@@ -1984,7 +1980,7 @@ void cStarManager::EraseFeedback(void* pEvent)
         RBTreeErase(it.mpNode, mFeedback.mTree.mpAnchor);
         if (it.mpNode->mpValue != nullptr)
             it.mpNode->mpValue->Release();
-        operator_delete(it.mpNode);
+        operator delete[](it.mpNode);
     }
 }
 
@@ -2744,7 +2740,7 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
         --mCivToIndex.mnSize;
         RBTreeIncrement_s00e0_52d0(pNode);
         RBTreeErase(pAnchor, pNode);
-        EASTL_allocator_deallocate(pNode);
+        operator delete[](pNode);
     }
 
     bool bHasOther = false;

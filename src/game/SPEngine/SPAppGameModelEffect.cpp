@@ -36,7 +36,6 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 inline void* operator new(size_t, void* p) throw() { return p; }
 void  operator delete[](void* p) throw();
 void  operator delete(void* p) throw();
-void  ea_free(void* p);  // 0x00f47380
 
 typedef unsigned int size_type;
 
@@ -311,7 +310,7 @@ inline cSplitInstanceList::~cSplitInstanceList() {
     if (mDataArray.mpBegin != 0) {
         DestroyElementRange(mDataArray.mpBegin, mDataArray.mpEnd);
         if (((int*)mDataArray.mpBegin)[-1] != 0)
-            ea_free(mDataArray.mpBegin);
+            operator delete[](mDataArray.mpBegin);
     }
 }
 
@@ -1096,7 +1095,7 @@ void ListVector::DoInsertValues(cSplitInstanceList* position, size_type n, const
         DestroyElementRange((cElement*)mpBegin, (cElement*)position);
         DestroyElementRange((cElement*)position, (cElement*)mpEnd);
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            ea_free(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd2;
         mpCapacity = pNewData + nNewCapacity;
@@ -1237,7 +1236,7 @@ void cGameModelEffect::Init(int a, void* desc, int value)
             }
             if (ref != 0)
                 ReleaseRef(ref);
-            ea_free(made);
+            operator delete[](made);
         }
         for (; i < nDesc; ++i)
             HandleSplitCommand(a, desc, value, i, 0x7fffffff);

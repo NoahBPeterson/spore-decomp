@@ -414,7 +414,6 @@ int cRuntimeModelBuilder::setBoneB(int unused, const float* v, float w, int unus
     *(float*)((char*)this + 0x138) = w;
     return *(const int*)(v + 2);   // original leaves v[2] in eax (copied via a stack temp)
 }
-void operator_delete_array(void* p);                       // 0x00f47380 (operator delete[])
 struct RCObj { void** vptr; volatile long rc; };
 inline void RC_AddRef(RCObj* o) { _InterlockedExchangeAdd(&o->rc, 1); }
 struct GmeRefCount {
@@ -460,7 +459,6 @@ struct Inst {
     void sub_73ba50(void (*fn)());                            // ret 4
 };
 void FUN_0072c100(RefVec* meshes, void* obj, int a, int b);
-void* EAAllocate(size_t size, const char* name, int flags, int debugFlags, int file, int line);  // 0x00f473a0
 void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 struct EABlockCookie { int users; };                          // EAAllocate keeps its owner count just before a block
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
@@ -517,7 +515,7 @@ struct HtTable {
     void FreeAll() {
         DoFreeNodes(buckets, bucketCount);
         elementCount = 0;
-        if (bucketCount > 1) operator_delete_array(buckets);
+        if (bucketCount > 1) operator delete[](buckets);
     }
 };
 struct PtrVec {
@@ -525,7 +523,7 @@ struct PtrVec {
     void DestroyRange(void** begin, void** end);              // 0x0070f520
     void FreeAll() {
         DestroyRange(begin, end);
-        if (begin && EABlockInUse(begin)) operator_delete_array(begin);
+        if (begin && EABlockInUse(begin)) operator delete[](begin);
     }
 };
 struct ShaderPreview {
@@ -1828,7 +1826,7 @@ int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8)
     }
     int res = FUN_00775760(inst, &meshes, &out3, &out4, key, arg8);
     if (res == 0) {
-        MeshObj* obj = (MeshObj*)EAAllocate(0x140, "Graphics", 0, 0, 0, 0);
+        MeshObj* obj = (MeshObj*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
         if (obj) obj = obj->Init();
         if (obj) obj->AddRef();
         obj->field134 = 0.0f;
@@ -1903,7 +1901,7 @@ void ShaderPreviewA::Destroy()
     if (counted) counted->Release();
     meshes.FreeAll();
     table.FreeAll();
-    if (buffer10c && EABlockInUse(buffer10c)) operator_delete_array(buffer10c);
+    if (buffer10c && EABlockInUse(buffer10c)) operator delete[](buffer10c);
     vtbl8 = (void*)g_13eb394;
     vtbl0 = (void*)g_13ec458;
 }
@@ -1915,7 +1913,7 @@ void ShaderPreviewB::Destroy()
     vtbl8 = (void*)g_140e688;
     meshes.FreeAll();
     table.FreeAll();
-    if (buffer10c && EABlockInUse(buffer10c)) operator_delete_array(buffer10c);
+    if (buffer10c && EABlockInUse(buffer10c)) operator delete[](buffer10c);
     vtbl8 = (void*)g_13eb394;
     vtbl0 = (void*)g_13ec458;
 }

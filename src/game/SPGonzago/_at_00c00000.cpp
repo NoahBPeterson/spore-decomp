@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00c00000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cVarListSerializer.h"
@@ -88,7 +89,6 @@ void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
 void* __cdecl SP_NounManager();                         // 0xb3d300
 void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
-void  __cdecl operator_delete_(void*);                  // 0xf47380
 float __cdecl FUN_00c0b440(void*);                      // 0xc0b440
 float __cdecl FUN_00d2e800(void*);                      // 0xd2e800
 void  __cdecl FUN_00d2e580(void*);                      // 0xd2e580
@@ -204,7 +204,6 @@ void  __cdecl FUN_00bc9c90(void*);                           // 0x00bc9c90
 void  __cdecl FUN_00c04870(void);                            // 0x00c04870
 void  __cdecl FUN_00c048c0(void*, void*);                    // 0x00c048c0
 void  __cdecl FUN_00ac4060(void*, int, int, int);            // 0x00ac4060 (vector reserve)
-void* __cdecl operator_new_eastl(size_t, const char*, int, int, int, int); // 0x00f473a0
 void  __cdecl operator_delete__(void*);                      // 0x00f47380
 void* __cdecl RotateVector(void* out, const void* v, const void* q); // 0x0059aed0
 void* __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
@@ -511,7 +510,7 @@ void* __cdecl FUN_00c04820(void** first, void** last, bool (__cdecl* pred)(void*
 void __fastcall FUN_00c04870(void** p)
 {
   if (p[7])
-    operator_delete_(p[7]);
+    operator delete[](p[7]);
   void** q = (void**)((char*)p[9] - 4);
   p[9] = q;
   char* v = (char*)*q;
@@ -641,7 +640,7 @@ void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
     LocomotionRequest req;
     (*(FnVoid)(*(char**)loco + 0xdc))(loco);
     if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-      operator_delete_(req.mpData);
+      operator delete[](req.mpData);
   }
   if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
     FUN_00d2e580(this);
@@ -671,7 +670,7 @@ void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()
     LocomotionRequest req;
     (*(FnVoid)(*(char**)loco + 0xdc))(loco);
     if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-      operator_delete_(req.mpData);
+      operator delete[](req.mpData);
   }
   if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
     FUN_00d2e580(this);
@@ -1235,7 +1234,7 @@ void NodePool::Reset()
 void* __cdecl FUN_00c06000()
 {    void* s = sLocomotionStrategyTemplate;
     if (!s) {
-        void* p = operator_new_eastl(0x10, "Simulator/LocomotionStrategy_Template", 0, 0, 0, 0);
+        void* p = operator new[](0x10, "Simulator/LocomotionStrategy_Template", 0, 0, 0, 0);
         if (p) {
             *(void* volatile*)((char*)p + 8) = (void*)g_13ec458;
             *(void**)((char*)p + 0xc) = 0;
@@ -1259,7 +1258,7 @@ void NodePool::AllocChunk(void* param_2)
     int n = (((int)mppFreeListEnd - (int)mpBlocksBegin) >> 2) + 1;
     if (n >= mBlockCount)
         FUN_00ac4060(this, 1, 1, 0);
-    void* blk = operator_new_eastl(0xa0, "Simulator", 0, 0, 0x13ebb38, 0xd1);
+    void* blk = operator new[](0xa0, "Simulator", 0, 0, 0x13ebb38, 0xd1);
     *(void**)((char*)mppFreeListEnd + 4) = blk;
     if (mpPoolBegin) FUN_00c048c0(&scratch[0], 0);
     uint32_t** fl = mppFreeListEnd;

@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/creature_mesh_spore.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <xmmintrin.h>
@@ -304,8 +305,6 @@ void   CopyMeshRange(const void* first, const void* last, void* dst);           
 void*  DestroyMeshRange(const void* first, const void* last, void* dst);         // 0x009c6600
 void   MoveBoneDown(void* dst, const void* src, const void* end);                // 0x00714f70
 void   SetBoneRange(void* first, const void* last, const void* src);             // 0x00714850
-void*  EAAllocate(uint32_t n, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
-void   EADeallocate(void* p);                                                    // 0x00f47380
 void   BoneDefaultCtor(void* self);                                              // 0x011e073e
 struct TransformOps_s009c66a0 { TransformOps_s009c66a0* FUN_00537dc0(const TransformOps_s009c66a0* src); };   // 0x00537dc0 (ret 4)
 Mat9*  QuatMulMat(Mat9* out, const float* quat, const Mat9* m);                  // 0x0099c0b0
@@ -674,14 +673,14 @@ void BoneVector::insert_fill(bone* pos, uint32_t n, const bone* src)
             newCap = want;
         bone* buf = 0;
         if (newCap != 0)
-            buf = static_cast<bone*>(EAAllocate(newCap * sizeof(bone), "EASTL", 0, 0,
+            buf = static_cast<bone*>(operator new[](newCap * sizeof(bone), "EASTL", 0, 0,
                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                      0xd1));
         bone* mid = CopyBoneRange(mpBegin, pos, buf);
         FillBoneRange(mid, n, src);
         bone* newEnd = CopyBoneRange(pos, mpEnd, mid + n);
         if (mpBegin != 0 && *(reinterpret_cast<int*>(mpBegin) - 1) != 0)
-            EADeallocate(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = buf;
         mpEnd = newEnd;
         mpCapacity = buf + newCap;
@@ -749,7 +748,7 @@ void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32_t n, const body_mes
             newCap = want;
         body_mesh_data* buf = 0;
         if (newCap != 0)
-            buf = static_cast<body_mesh_data*>(EAAllocate(newCap * sizeof(body_mesh_data), "EASTL", 0, 0,
+            buf = static_cast<body_mesh_data*>(operator new[](newCap * sizeof(body_mesh_data), "EASTL", 0, 0,
                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                      0xd1));
         CopyMeshRange(mpBegin, pos, buf);
@@ -757,7 +756,7 @@ void BodyMeshVector::insert_fill(body_mesh_data* pos, uint32_t n, const body_mes
         CopyMeshRange(pos, mpEnd, buf + n);
         DestroyMeshRange(mpBegin, pos, 0);
         if (mpBegin != 0 && *(reinterpret_cast<int*>(mpBegin) - 1) != 0)
-            EADeallocate(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = buf + n + (mpEnd - pos);
         mpBegin = buf;
         mpCapacity = buf + newCap;

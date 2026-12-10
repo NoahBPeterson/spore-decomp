@@ -781,7 +781,6 @@ struct cSWsub {
 };
 
 void* EastlAllocate(unsigned int size, const char* name, int a, int b, const char* file, int line);
-void  EastlFree(void* p);
 void  FUN_0077fa70(void* out, void* first, void* last, void* dst, void* extra);
 void* FUN_00760ba0(void* first, void* last, void* dst);
 void __fastcall FUN_0077f6a0(void* self);
@@ -1620,7 +1619,7 @@ Vec12* Vec12::Assign(const Vec12& src)
         E12* fresh = Allocate(newCount, src.begin, src.end);
         DestroyRange(begin, end);
         if (begin && ((int*)begin)[-1] != 0)
-            EastlFree(begin);
+            operator delete[](begin);
         cap = fresh + newCount;
         begin = fresh;
         end = fresh + newCount;

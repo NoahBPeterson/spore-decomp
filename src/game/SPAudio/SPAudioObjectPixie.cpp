@@ -2,6 +2,7 @@
 // Object file: SPAudio/SPAudioObjectPixie.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 
@@ -94,7 +95,6 @@ int*  __fastcall String8Prefix(int* self, int, int* out, int n);                
 void  __fastcall eastl_string_assign(int* self, int, char* a, char* b);            // 0x00454cb0 (thiscall: self.assign(a, b))
 int*  __fastcall eastl_string_substr(int* self, int, char** out, int pos, int len); // 0x006082a0 (thiscall: string::substr(out, pos, len))
 void* __cdecl MemCopyRange(void* dst, const void* src, unsigned n);                // 0x011e0744
-void* __cdecl EAAllocate(uint32_t n, const char* tag, int a, int b, int file, int line); // 0x00f473a0
 void* __cdecl UninitCopyPixieSlots(void* first, void* last, void* dst);            // 0x00a3e040
 uint32_t* __cdecl CopyTItems(uint32_t* first, uint32_t* last, uint32_t* dst);      // 0x00a3f4d0
 int   __stdcall GetToken(int* str, int* out);                                        // 0x00a3d920
@@ -582,7 +582,7 @@ void VecPixieSlot::DoInsertValue(PixieSlot* pos, const PixieSlot& value)
     if (newSize == 0) {
         nd = 0;
     } else {
-        nd = static_cast<PixieSlot*>(EAAllocate(newSize * 0x28, kEastlTag, 0, 0, reinterpret_cast<int>(kEastlFile), 0xd1));
+        nd = static_cast<PixieSlot*>(operator new[](newSize * 0x28, kEastlTag, 0, 0, reinterpret_cast<int>(kEastlFile), 0xd1));
     }
     PixieSlot* pe = static_cast<PixieSlot*>(UninitCopyPixieSlots(mpBegin, pos, nd));
     DestroyPixieSlotRangeCount(reinterpret_cast<uint32_t*>(mpBegin), reinterpret_cast<uint32_t*>(pos), reinterpret_cast<int>(nd));

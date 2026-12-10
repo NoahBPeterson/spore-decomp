@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPAppGameModelDescription.cpp
 // Object file: SPEngine/SPAppGameModelDescription.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -38,14 +39,12 @@ extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
 extern "C" void __cdecl RBTreeInsert(void* node, void* parent, void* anchor, int f); // 0x009216a0
-void* __cdecl EAlloc(uint32_t, const char*, int, int, const char*, int);             // 0x00f473a0
 void* operator new[](size_t size);
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);
 void  operator delete(void* p, const char* pName, int a, int b, const char* file, int line);
 void  operator delete(void* p);                                                       // 0x00f47380
 void  operator delete[](void* p);
 void  EADelete(void* p) throw();                                                              // 0x00f47380
-void* EANew(int size, const char* name, int a, int b, int c, int d);                  // 0x00f473a0
 
 static float g_1485720 = 1.0f;
 static void* s_vt_1411f04[1];
@@ -516,7 +515,6 @@ void* sub_53bc90(void* stream, void* vec);
 void  sub_7d3670(void* vec, const void* elem);
 void  sub_455660(void* vec, const float* value);
 int   sub_a6eb60(const char* name, int n);
-void* sub_f47380(void* p);
 
 struct AnimVec {
     AnimCurve* mpBegin; AnimCurve* mpEnd; AnimCurve* mpCapacity; void* a1; void* a2;
@@ -643,7 +641,7 @@ struct cSplitTxf {
         while (node) {
             map.Nuke(*node);
             void** next = (void**)node[1];
-            sub_f47380(node);
+            operator delete[](node);
             node = next;
         }
     }
@@ -696,7 +694,7 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
         insertLeft = 1;
     else
         insertLeft = 0;
-    int* node = (int*)EAlloc(0x14, "App", 0, 0,
+    int* node = (int*)operator new[](0x14, "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if ((int*)((char*)node + 0x10) != 0)
         *(int*)((char*)node + 0x10) = *value;
@@ -883,7 +881,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
         return;
     }
 
-    cGameModelDescription* desc = (cGameModelDescription*)EANew(0x8c, "Swarm", 0, 0, 0, 0);
+    cGameModelDescription* desc = (cGameModelDescription*)operator new[](0x8c, "Swarm", 0, 0, 0, 0);
     if (desc != 0)
         desc = new (desc) cGameModelDescription();
     if (desc != 0)

@@ -48,7 +48,6 @@ struct ColourCfg {
 // ---- items of slice s0066bf70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
-void  __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
 void* __cdecl SP_AppSystem();                        // 0x0067dd00
 void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
@@ -972,7 +971,7 @@ struct Str8 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     Str8(int unused, const char* fmt, ...);                 // 0x00472f50
     ~Str8() {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin);   // 0x00f47380
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);   // 0x00f47380
     }
 };
 // The IHandlerRC sub-object (view + 4): the message server delivers messages through it.
@@ -1064,7 +1063,7 @@ Cb70* Cb70::FUN_0066cb70(unsigned flags)
     p = *(void**)((char*)this + 0xc);  if (p) ((RefObj_s0066_bf70*)p)->Release();
     p = *(void**)((char*)this + 8);    if (p) ((RefObj_s0066_bf70*)p)->Release();
     *(void**)this = &gVt13ef094;
-    if (flags & 1) EASTL_allocator_deallocate(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsMeshJoin.obj.  Function bodies keep the slice\x27s code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its \x27// @ 0xVA\x27 marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/AutoRefCount.h"
@@ -59,9 +60,6 @@ using SP::cMeshClusterer;
 #define EASTL_ALLOCATOR_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
-extern "C" void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b,
-                                                  const char* file, int line);  // 0x00f473a0
 extern "C" void* __cdecl operator_new(uint32_t size, const char* name, int a, int b,
                                       const char* file, int line);
 extern "C" void  __cdecl op_new_array(void* dst, int zero, uint32_t size);
@@ -117,11 +115,11 @@ public:
     }
     ~SpVector() {
         if (this->mpBegin && ((int*)this->mpBegin)[-1])
-            EASTL_allocator_deallocate(this->mpBegin);
+            operator delete[](this->mpBegin);
     }
     T* data() { return this->mpBegin; }
     T* DoAllocate(size_type n) {
-        return n ? (T*)EASTL_allocator_allocate(n * sizeof(T), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        return n ? (T*)operator new[](n * sizeof(T), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
     }
     void resize(size_type n);
     void DoInsertValues(T* position, size_type n, const T& value);
@@ -158,7 +156,7 @@ public:
     explicit SpFixedVector(int n);
     ~SpFixedVector() {
         if (this->mpBegin && this->mpBegin != (T*)this->mpPoolBegin)
-            EASTL_allocator_deallocate(this->mpBegin);
+            operator delete[](this->mpBegin);
     }
     int size() const { return (int)(this->mpEnd - this->mpBegin); }
     T& operator[](int i) { return this->mpBegin[i]; }
@@ -203,7 +201,7 @@ public:
         DoFreeNodes(this->mpBucketArray, this->mnBucketCount);
         this->mnElementCount = 0;
         if (this->mnBucketCount > 1)
-            EASTL_allocator_deallocate(this->mpBucketArray);
+            operator delete[](this->mpBucketArray);
     }
     iterator end() { return iterator(this->mpBucketArray + this->mnBucketCount); }
     iterator find(const K& k);
@@ -477,8 +475,8 @@ struct PairVec {
         mFlag3C = 1;
     }
     ~PairVec() {
-        if (mVerts.mpBegin && ((int*)mVerts.mpBegin)[-1] != 0) EASTL_allocator_deallocate(mVerts.mpBegin);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
+        if (mVerts.mpBegin && ((int*)mVerts.mpBegin)[-1] != 0) operator delete[](mVerts.mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     }
     void Insert(char* pos, uint32_t n, const void* val);                    // 0x00740b00
     void Erase(char* first, char* last);                                    // 0x00d018d0
@@ -524,11 +522,11 @@ int  FindSectionEltIndex(cMeshData* meshData, int section, int eltArrayIndex);  
 void CreateArray(const cIndexArrayRef& src, cIndexArrayRef& dst);        // 0x007201b0
 
 inline void* SpAllocate(uint32_t n) {
-    return EASTL_allocator_allocate(n, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    return operator new[](n, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
 }
 inline void SpFree(void* p) {
     if (p && ((int*)p)[-1] != 0)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
 }
 
 inline cSPVector2 operator-(const cSPVector2& a, const cSPVector2& b) { return cSPVector2(a.x - b.x, a.y - b.y); }
@@ -769,7 +767,7 @@ struct UVGenJobBase1 { virtual void Slot0(); int mRefCount; ~UVGenJobBase1() {} 
 struct UVGenRefVec { void* mBegin; void* mEnd; void* mCap; int pad[3]; ~UVGenRefVec(); };
 struct UVGenVec {
     void* mpBegin; int pad[4];
-    ~UVGenVec() { if (mpBegin && *((int*)mpBegin - 1) != 0) EASTL_allocator_deallocate(mpBegin); }
+    ~UVGenVec() { if (mpBegin && *((int*)mpBegin - 1) != 0) operator delete[](mpBegin); }
 };
 struct __declspec(novtable) UVGenJobInfoObj : UVGenJobBase0, UVGenJobBase1 {
     UVGenRefVec mJobs;
@@ -1179,11 +1177,11 @@ void __cdecl MinMaxIndices(const float* const* v, int* minOut, int* maxOut)
 void Element68::Dtor()
 {
     if (v48 != 0 && ((int*)v48)[-1] != 0)
-        EASTL_allocator_deallocate(v48);
+        operator delete[](v48);
     if (v34 != 0 && ((int*)v34)[-1] != 0)
-        EASTL_allocator_deallocate(v34);
+        operator delete[](v34);
     if (v14 != 0 && ((int*)v14)[-1] != 0)
-        EASTL_allocator_deallocate(v14);
+        operator delete[](v14);
 }
 
 // @ 0x00720b60
@@ -1191,7 +1189,7 @@ void HashTable::Grow(uint32_t newSize)
 {
     uint32_t size = newSize * 4;
     if (size == -4 && 0) {}
-    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
+    char* dst = (char*)operator new[](size + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     op_new_array(dst, 0, size);
     *(int*)(size + (int)dst) = -1;
@@ -1211,7 +1209,7 @@ void HashTable::Grow(uint32_t newSize)
         } while (i < mCount);
     }
     if (mCount > 1)
-        EASTL_allocator_deallocate(mBuckets);
+        operator delete[](mBuckets);
     mBuckets = (void**)dst;
     mCount = newSize;
 }
@@ -1222,11 +1220,11 @@ Element68* __cdecl DestroyRange68(Element68* first, Element68* last, Element68* 
     if (first != last) {
         do {
             if (first->v48 != 0 && ((int*)first->v48)[-1] != 0)
-                EASTL_allocator_deallocate(first->v48);
+                operator delete[](first->v48);
             if (first->v34 != 0 && ((int*)first->v34)[-1] != 0)
-                EASTL_allocator_deallocate(first->v34);
+                operator delete[](first->v34);
             if (first->v14 != 0 && ((int*)first->v14)[-1] != 0)
-                EASTL_allocator_deallocate(first->v14);
+                operator delete[](first->v14);
             first += 1;
             dst += 1;
         } while (first != last);
@@ -1573,7 +1571,7 @@ SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()
 void ChartHash::GrowF(uint32_t newSize)
 {
     uint32_t size = newSize * 4;
-    char* dst = (char*)EASTL_allocator_allocate(size + 4, "Graphics", 0, 0,
+    char* dst = (char*)operator new[](size + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     op_new_array(dst, 0, size);
     *(int*)(size + (int)dst) = -1;
@@ -1592,7 +1590,7 @@ void ChartHash::GrowF(uint32_t newSize)
         } while (i < mCapacity);
     }
     if (mCapacity > 1)
-        EASTL_allocator_deallocate(mBuckets);
+        operator delete[](mBuckets);
     mBuckets = (void**)dst;
     mCapacity = newSize;
 }
@@ -1602,11 +1600,11 @@ void __stdcall DestroyChartRange(Chart68* first, Chart68* last)
 {
     for (; first < last; first++) {
         if (first->v48 != 0 && ((int*)first->v48)[-1] != 0)
-            EASTL_allocator_deallocate(first->v48);
+            operator delete[](first->v48);
         if (first->v34 != 0 && ((int*)first->v34)[-1] != 0)
-            EASTL_allocator_deallocate(first->v34);
+            operator delete[](first->v34);
         if (first->v14 != 0 && ((int*)first->v14)[-1] != 0)
-            EASTL_allocator_deallocate(first->v14);
+            operator delete[](first->v14);
     }
 }
 
@@ -1614,9 +1612,9 @@ void __stdcall DestroyChartRange(Chart68* first, Chart68* last)
 void* __cdecl DeleteTwoVtbl(TwoVtbl* this_, uint32_t flags)
 {
     if (this_->p0c != 0 && ((int*)this_->p0c)[-1] != 0)
-        EASTL_allocator_deallocate(this_->p0c);
+        operator delete[](this_->p0c);
     if (flags & 1)
-        EASTL_allocator_deallocate(this_);
+        operator delete[](this_);
     return this_;
 }
 
@@ -1658,7 +1656,7 @@ void ChartHash::InsertF(int* out, float* key)
         }
         n = n->next;
     }
-    FChartNode* nn = (FChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
+    FChartNode* nn = (FChartNode*)operator new[](0x14, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (nn != 0) {
         nn->kx = key[0]; nn->ky = key[1]; nn->kz = key[2]; nn->f0c = *(int*)((char*)key + 0xc);
@@ -1713,7 +1711,7 @@ void ChartHash::InsertI(int* out, int* key)
         }
         n = n->next;
     }
-    IChartNode* nn = (IChartNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0,
+    IChartNode* nn = (IChartNode*)operator new[](0x14, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (nn != 0) {
         nn->k0 = key[0]; nn->k1 = key[1]; nn->k2 = key[2]; nn->f0c = key[3];
@@ -1772,7 +1770,7 @@ void __cdecl InitChartHash(ChartHash* this_)
 void __cdecl FreeChartThing(ChartHash* this_)
 {
     if (this_->mBuckets != 0 && ((int*)this_->mBuckets)[-1] != 0)
-        EASTL_allocator_deallocate(this_->mBuckets);
+        operator delete[](this_->mBuckets);
 }
 
 // @ 0x007221c0
@@ -1829,7 +1827,7 @@ void __thiscall VecAny::Assign(int n, int value, int dummy)
 {
     int* p;
     if (n != 0)
-        p = (int*)EASTL_allocator_allocate(n * 4, "Graphics", 0, 0,
+        p = (int*)operator new[](n * 4, "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     else
         p = 0;
@@ -1869,7 +1867,7 @@ Xform56* Vec56::AllocateAndCopy(uint32_t count, const Xform56* first, const Xfor
 {
     Xform56* destination;
     if (count != 0)
-        destination = static_cast<Xform56*>(EASTL_allocator_allocate(
+        destination = static_cast<Xform56*>(operator new[](
             count * sizeof(Xform56), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1));
     else
         destination = 0;
@@ -1948,7 +1946,7 @@ struct ZeroVecU32 {
     uint32_t* mpCapacity;
     int mAlloc[2];
     uint32_t* DoAllocate(unsigned n) {
-        return n ? (uint32_t*)EASTL_allocator_allocate(n * sizeof(uint32_t), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        return n ? (uint32_t*)operator new[](n * sizeof(uint32_t), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
     }
     __forceinline explicit ZeroVecU32(unsigned n) {
         uint32_t** pb = &mpBegin;
@@ -1962,7 +1960,7 @@ struct ZeroVecU32 {
     }
     ~ZeroVecU32() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -2161,7 +2159,7 @@ void Vec56::DoAssign(const Xform56* first, const Xform56* last, int)
     uint32_t n = (uint32_t)(last - first);
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
         Xform56* pNew = AllocateAndCopy(n, first, last);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = pNew;
         Xform56* pNewEnd = pNew + n;
         mpEnd = pNewEnd;
@@ -2452,7 +2450,7 @@ void __cdecl FUN_007247c0(const Pt2* pts, int n, Pt2Vec* out)
     memcpy(out->mpBegin, hull.mpBegin, (size_t)count * sizeof(Pt2));
 
     if (hull.mpBegin != 0 && hull.mpBegin != owner)
-        EASTL_allocator_deallocate(hull.mpBegin);
+        operator delete[](hull.mpBegin);
 }
 
 // @ 0x007249f0
@@ -3185,7 +3183,7 @@ UVGenJobInfoObj::~UVGenJobInfoObj()
 template <> eastl::vector<cSPVector2, eastl::sp_vector_allocator>::~vector()
 {
     if (this->mpBegin && ((int*)this->mpBegin)[-1])
-        EASTL_allocator_deallocate(this->mpBegin);
+        operator delete[](this->mpBegin);
 }
 inline cSPVector2::cSPVector2() {}
 inline SP::cClusterInfo::cClusterInfo()

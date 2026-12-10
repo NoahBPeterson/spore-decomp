@@ -11,6 +11,7 @@ extern "C" char g_1400e84[];
 extern "C" char g_1400e94[];
 extern "C" char g_1400ea4[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUISearchBox.h"
 #include "cSPUILayout.h"
@@ -52,8 +53,6 @@ void FUN_006b8f40(void* s);
 struct LayoutCtorStub {
   void* Ctor();   // 0x00810000
 };
-void* operator_new(size_t n, const char* name, int a, int b, int c, int d); // 0x00f473a0
-void operator_delete_(void* p);
 unsigned g_1528cf0;
 
 // Local view of SP::cSPUISearchBox for the functions the canonical header does not declare
@@ -176,7 +175,7 @@ void cSPUISearchBox::SetParentWindow(void* w)
     this->mWinParent = w;
     ReleaseObj(old);
   }
-  void* obj = operator_new(0x18, "Sporepedia", 0, 0, 0, 0);
+  void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
   if (obj) obj = ((LayoutCtorStub*)obj)->Ctor();
   void* oldL = this->mLayout;
   if (obj != oldL) {
@@ -245,7 +244,7 @@ cSPUISearchBox::~cSPUISearchBox()
   unsigned short* searchStringBegin = strBegin;
   // eastl::basic_string frees its buffer only when the capacity is heap-backed (capacity bytes > 2).
   if ((int)(((char*)strCap - (char*)searchStringBegin) & 0xfffffffe) > 2 && searchStringBegin) {
-    operator_delete_(searchStringBegin);
+    operator delete[](searchStringBegin);
   }
   if (mpServer) {
     void* server = mpServer; mpServer = 0;

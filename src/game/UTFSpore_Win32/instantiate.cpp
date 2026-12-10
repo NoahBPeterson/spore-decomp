@@ -30,8 +30,6 @@ __declspec(dllimport) void __cdecl memmove(void* dst, const void* src, unsigned 
 #pragma intrinsic(memmove)
 
 void* EASTL_Allocate(void* alloc, uint bytes, uint align, uint flags);        // 0x0042dee0
-void  EASTL_allocator_deallocate(void* p);                                    // 0x00f47380
-void  ea_delete(void* p);
 void  operator delete(void* p);                                               // 0x00f47380
 void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                    const char* pFile, int line);
@@ -110,7 +108,7 @@ struct AlignedPairVector {
     {
         if (p && static_cast<const int*>(static_cast<const void*>(p))[-1]) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
     void DoInsertValue(T* position, const T& value);
@@ -283,7 +281,7 @@ inline void eastl_sp_deallocate(void* p, unsigned n)
 {
     if (static_cast<const int*>(p)[-1]) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -350,7 +348,7 @@ struct FixedPairVector {
     {
         if (p && p != mpPoolBegin) {
             void* q = p;
-            EASTL_allocator_deallocate(q);
+            operator delete[](q);
         }
     }
     void DoInsertValue(T* position, const T& value);
@@ -892,7 +890,7 @@ struct AtlasVector : eastl::VectorBase<T, eastl::sp_vector_allocator> {
             storage = this->mpBegin;
             if (((int*)storage)[-1]) {
                 allocation = storage;
-                EASTL_allocator_deallocate(allocation);
+                operator delete[](allocation);
             }
         }
     }
@@ -959,7 +957,7 @@ template <int N> inline void ScratchPad() { unsigned int scratch[N]; }
 inline void DeleteElemConditional(void* p, int flags)
 {
     if (flags & 1)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
 }
 
 template <class In, class Out>
@@ -1013,7 +1011,7 @@ inline void DoFree8(P2* p, uint32_t n)
 {
     if (p && static_cast<const uint32_t*>(static_cast<const void*>(p))[-1]) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -1033,7 +1031,7 @@ inline void DoFree12(T12* p)
 {
     if (p && static_cast<const uint32_t*>(static_cast<const void*>(p))[-1]) {
         void* q = p;
-        EASTL_allocator_deallocate(q);
+        operator delete[](q);
     }
 }
 
@@ -1940,7 +1938,7 @@ FloatVec& FloatVec::operator=(const FloatVec& x)
             uint32_t* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
             if (mpBegin != 0 && mpBegin[-1] != 0)
-                ea_delete(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNew;
             mpCapacity = mpBegin + n;
         } else if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {

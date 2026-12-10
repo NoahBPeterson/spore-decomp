@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsRTTManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -26,8 +27,6 @@ extern "C" char g_140e374[];
 extern "C" char g_140e384[];
 extern "C" char g_140e398[];
 
-extern "C" void  EASTL_allocator_deallocate(void* p);  // 0x00f47380
-extern "C" void* EASTL_allocator_allocate(uint32_t n, const char* name, int a, int b, const char* f, int line);  // 0x00f473a0
 extern "C" long  __cdecl _InterlockedExchange(long volatile* p, long v);
 extern "C" long  _InterlockedExchangeAdd(volatile long* Addend, long Value);
 extern "C" long  _InterlockedIncrement(volatile long* Addend);
@@ -536,7 +535,7 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
             sub = h->mSub;
             if (sub != 0) {
                 sub->Cleanup();
-                EASTL_allocator_deallocate(sub);
+                operator delete[](sub);
             }
         }
         return true;
@@ -643,7 +642,7 @@ PageRecord* __cdecl CopyPageRecords(PageRecord* first, PageRecord* last, PageRec
 // @ 0x0076dee0
 void __stdcall RegisterCaptureJob(void* arg)
 {
-    CObj18* a = (CObj18*)EASTL_allocator_allocate(0x18, "Graphics", 0, 0, 0, 0);
+    CObj18* a = (CObj18*)operator new[](0x18, "Graphics", 0, 0, 0, 0);
     if (a) {
         a->f4 = (void*)0x13ec458;
         a->f8 = 0;
@@ -659,7 +658,7 @@ void __stdcall RegisterCaptureJob(void* arg)
 
     job->Init(arg);
 
-    CObj18* b = (CObj18*)EASTL_allocator_allocate(0x18, "Graphics", 0, 0, 0, 0);
+    CObj18* b = (CObj18*)operator new[](0x18, "Graphics", 0, 0, 0, 0);
     if (b) {
         b->f10 = 0;
         b->vt = (void*)0x13eb90c;
@@ -731,7 +730,7 @@ bool cRTTManager::AllocateNewPage(int pageId, int w, int h, int depth, void* pag
 void SpVec::DeallocateSelf()
 {
     if ((mCap - mBegin) > 1 && mBegin)
-        EASTL_allocator_deallocate(mBegin);
+        operator delete[](mBegin);
 }
 
 // @ 0x0076e2c0
@@ -747,10 +746,10 @@ void Rec3c::DestroyOne()
     }
     void* p = m14;
     if (p && *(int*)((char*)p - 4) != 0)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
     p = m00;
     if (p && *(int*)((char*)p - 4) != 0)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
 }
 
 // @ 0x0076e320
@@ -778,7 +777,7 @@ void __stdcall FreeElemArray(VecElem* first, VecElem* last)
 {
     for (; first < last; first += 1) {
         if ((first->v.mCap - first->v.mBegin) > 1 && first->v.mBegin)
-            EASTL_allocator_deallocate(first->v.mBegin);
+            operator delete[](first->v.mBegin);
     }
 }
 
@@ -792,7 +791,7 @@ void SomeObj3::Destroy()
     _ReadWriteBarrier();
     recs.DestroyValues(recs.mBegin, recs.mEnd);
     if (recs.mBegin && *(int*)((char*)recs.mBegin - 4) != 0)
-        EASTL_allocator_deallocate(recs.mBegin);
+        operator delete[](recs.mBegin);
     mVtbl[2] = (void*)vtbl_cContentValidationSummarizer;
     mVtbl[1] = (void*)vtbl_PaintSystem;
 }
@@ -800,7 +799,7 @@ void SomeObj3::Destroy()
 // @ 0x0076e610
 Obj2c* __cdecl CreateObj2c()
 {
-    volatile Obj2c* p = (volatile Obj2c*)EASTL_allocator_allocate(0x2c, "Graphics", 0, 0, 0, 0);
+    volatile Obj2c* p = (volatile Obj2c*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
     if (p) {
         p->vt4 = (void*)vtbl_IHandlerRC;
         p->mRefCount = 0;
@@ -860,16 +859,16 @@ void __stdcall DestroyBigRecArray(BigRec2* first, BigRec2* last)
         VecElem* b = first->mElemBeg;
         for (; b < e; b += 1) {
             if ((b->v.mCap - b->v.mBegin) > 1 && b->v.mBegin)
-                EASTL_allocator_deallocate(b->v.mBegin);
+                operator delete[](b->v.mBegin);
         }
         if (first->mElemBeg && *(int*)((char*)first->mElemBeg - 4) != 0)
-            EASTL_allocator_deallocate(first->mElemBeg);
+            operator delete[](first->mElemBeg);
         SpVec* v = &first->v10;
         if ((v->mCap - v->mBegin) > 1 && v->mBegin)
-            EASTL_allocator_deallocate(v->mBegin);
+            operator delete[](v->mBegin);
         v = &first->v00;
         if ((v->mCap - v->mBegin) > 1 && v->mBegin)
-            EASTL_allocator_deallocate(v->mBegin);
+            operator delete[](v->mBegin);
     }
 }
 
@@ -981,7 +980,7 @@ PageInfo* PageVec::erase(PageInfo* first, PageInfo* last)
 static BigRec3c* DoAllocate(uint32_t n) {
     if (n) {
         uint32_t bytes = n * sizeof(BigRec3c);
-        return (BigRec3c*)EASTL_allocator_allocate(bytes, "Graphics", 0, 0, kAllocH, 0xd1);
+        return (BigRec3c*)operator new[](bytes, "Graphics", 0, 0, kAllocH, 0xd1);
     }
     return 0;
 }
@@ -1024,7 +1023,7 @@ void BigVec::Insert(BigRec3c* position, BigRec3c* value)
     BigRec3c* newEnd = CopyBigRecRange(position, last, mid + 1);
     DestroyRecRange(position, last, mid + 1);
     if (mBegin && *(int*)((char*)mBegin - 4) != 0)
-        EASTL_allocator_deallocate(mBegin);
+        operator delete[](mBegin);
     mEnd = newEnd;
     mBegin = pNew;
     mCap = pNew + newCap;
@@ -1047,7 +1046,7 @@ bool cRTTManager::RTTCheatInit()
     }
     Cheat* cheat = CheatManager();
     if (cheat) {
-        void* mem = EASTL_allocator_allocate(0xdc, "Graphics", 0, 0, 0, 0);
+        void* mem = operator new[](0xdc, "Graphics", 0, 0, 0, 0);
         if (mem)
             new (mem) cRTTCheat(this);
     }

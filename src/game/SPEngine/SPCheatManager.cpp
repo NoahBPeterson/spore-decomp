@@ -265,7 +265,6 @@ extern "C" void __cdecl FUN_00690b80(void*, void*);
 
 // ---- items of slice s0067d550 begin (TODO(rewrite): local stubs, replace by canonical classes)
 
-extern "C" void __cdecl eaFree(void* p);
 extern bool __stdcall FlagCheckA(void* pObj);
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -505,7 +504,7 @@ struct PairBString {
     mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
     *mpEnd = 0;
   }
-  ~PairBString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) eaFree(mpBegin); }
+  ~PairBString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
   static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
     memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
@@ -775,7 +774,7 @@ class __declspec(novtable) ConsoleStreamDtorView_67ea40 : public EA::IO::IStream
 // @ 0x0067ea40
 ConsoleStreamDtorView_67ea40::~ConsoleStreamDtorView_67ea40()
 {
-  if ((mpCapacity - mpBegin) > 1 && mpBegin) eaFree(mpBegin);
+  if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
 }
 
 // @ 0x0067eab0

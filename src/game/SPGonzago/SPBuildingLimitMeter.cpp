@@ -2,11 +2,11 @@
 // Object file: SPGonzago/SPBuildingLimitMeter.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cRelationshipManager.h"
 #pragma warning(disable : 4100)
 
-void* __cdecl FUN_00f473a0(unsigned size, const char* pName, int a, int b, int c, int d);  // 0x00f473a0 (operator new[])
 extern "C" const char g_13eb430[];                                                          // 0x013eb430 (editor allocation name)
 void* __cdecl FUN_00b6f0c0(unsigned id);                                                    // 0x00b6f0c0 (GetColor)
 unsigned __cdecl FUN_00458a40(void* pColor);                                                // 0x00458a40 (ColorRGBToU32)
@@ -92,7 +92,7 @@ public:
 // @ 0x00d070f0
 bool SP::cBuildingLimitMeter::Init(UIWindow* pParent)
 {
-    void* pMem = FUN_00f473a0(0x18, g_13eb430, 0, 0, 0, 0);
+    void* pMem = operator new[](0x18, g_13eb430, 0, 0, 0, 0);
     cSPUILayout* pLayout = pMem ? ((cSPUILayout*)pMem)->FUN_00810000() : 0;
 
     cSPUILayout* pOld = mpLayout;

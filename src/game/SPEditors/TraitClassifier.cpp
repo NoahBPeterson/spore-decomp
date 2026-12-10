@@ -815,12 +815,11 @@ template eastl::pair_s0056_df80<SP::Traits::FactoryMap::iterator, SP::Traits::Fa
 // ---- items of slice s0056df80 end
 
 // ---- items of slice s0056fb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);
 struct Vec12 { uint32_t a, b, c; };
 struct Vec12Alloc {
     uint32_t mpName;
-    void deallocate(void* p, uint32_t n) { void* q = p; EASTL_allocator_deallocate(q); }
+    void deallocate(void* p, uint32_t n) { void* q = p; operator delete[](q); }
 };
 struct FalseTag { FalseTag() {} };
 Vec12* UninitCopy12(const Vec12* first, const Vec12* last, Vec12* dst);        // 0x00475ef0 (cdecl)
@@ -921,7 +920,7 @@ inline ElemI* CopyBackward(ElemI* first, ElemI* last, ElemI* result)
 }
 struct ElemAlloc {
     uint32_t mpName;
-    void deallocate(void* p, uint32_t n) { void* q = p; EASTL_allocator_deallocate(q); }
+    void deallocate(void* p, uint32_t n) { void* q = p; operator delete[](q); }
 };
 struct ElemVec {
     ElemI* mpBegin;                     // +0
@@ -954,7 +953,7 @@ struct HashNode {
     ~HashNode() { mValue.DoDestroyValues(); }
 };
 struct NodeAlloc {
-    void deallocate(void* p, uint32_t n) { void* q = p; EASTL_allocator_deallocate(q); }
+    void deallocate(void* p, uint32_t n) { void* q = p; operator delete[](q); }
 };
 struct HashTable {
     NodeAlloc mAllocator;

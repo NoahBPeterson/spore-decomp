@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIFeedList.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
@@ -104,7 +105,6 @@ struct FeedList {
 // ---- items of slice s00661d10 end
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void* SP_AssetBrowser(); // 0x00401030
 struct PropertyHolder;
 float GetPropertyFloat(PropertyHolder* props, int key, float def);   // 0x004e1c70 SP::GetPropertyT<float>
@@ -605,7 +605,7 @@ void FUN_00663680(char* p, int layout, char reload)
         (*(FnThVp)Vslot(*(void**)(p + 0x30), 0x104))(*(void**)(p + 0x30), p);
 
     {
-        void* mem = EASTL_allocator_allocate(0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
+        void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
         AssignRef((void**)(p + 0x34), mem ? ((ThSFV*)mem)->Ctor() : 0);
     }
     if (((ThSFV*)*(void**)(p + 0x34))->Create(0xaef7d6ba, 0, 0)) {
@@ -658,7 +658,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
 
     {
         // the layout's refcount slots are AddRef +4 / Release +8
-        void* mem = EASTL_allocator_allocate(0x18, "Sporepedia", 0, 0, 0, 0);
+        void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
         void* layout;
         if (mem)
             layout = ((ThDialog*)mem)->Ctor();

@@ -243,7 +243,6 @@ struct SymbolEngine {
     SymbolEngine();                               // @ 0091d7a0
     void* ScalarDeletingDtor(u8 flags);           // @ 0091d7d0
 };
-extern "C" void FreeRawBlock(void* p);            // 0x00f47380
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
 // ---- items of slice s0091d6b0 end
 
@@ -543,7 +542,7 @@ void* SymbolEngine::ScalarDeletingDtor(u8 flags)
     }
     *(void**)this = (void*)g_13f68c4;
     if (flags & 1)
-        FreeRawBlock(this);
+        operator delete[](this);
     return this;
 }
 

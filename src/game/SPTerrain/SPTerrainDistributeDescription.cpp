@@ -38,7 +38,6 @@ extern int g_vtblTerrainDistributeInfoRefCount;   // 0x0145fd8c secondary vtable
 
 void* __cdecl operator_new(int size, const char* tag, int a, int b, int c, int d);
 void* __cdecl operator_new(int size, const char* tag, int a, int b, const char* file, int line);
-void  __cdecl operator_del(void* ptr);
 void  __cdecl EA_IO_WriteUint32(void* writer, const void* src, int count, int flag);
 void  __cdecl io_ReadInt32(void* reader, void* dst, int count, int flag);       // 0x0093a780
 void  __cdecl io_ReadUint8(void* reader, void* dst, int flag);                  // 0x0093a6c0
@@ -322,7 +321,7 @@ void __fastcall SP_cTerrainDistributeDescription_dtor(SP::cTerrainDistributeDesc
         --level;
         SP::cCellEffectInfo* begin = level->mEffectInfo.mpBegin;
         if (begin != 0 && ((int*)begin)[-1] != 0)
-            operator_del(begin);
+            operator delete[](begin);
     }
     desc->mpVtbl = &g_vtblReferencedObject;
 }

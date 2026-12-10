@@ -501,7 +501,6 @@ public:
     void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340
 };
 cGameNounManager_s00dc_2720* NounManager();                              // 0x00b3d300
-void operator_delete_array(void* p);                          // 0x00f47380
 enum {
     kCreatureAnimalNoun = 0x18eb45e,   // cCreatureAnimal::NOUN_ID
     kUFOFollowTree      = 0x3704748,   // behaviour-tree id already driving the candidate
@@ -1464,7 +1463,7 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
     }
     if (entries.mpBegin != 0) {
         if (*((int*)entries.mpBegin - 1) != 0)
-            operator_delete_array(entries.mpBegin);
+            operator delete[](entries.mpBegin);
     }
     return true;
 }

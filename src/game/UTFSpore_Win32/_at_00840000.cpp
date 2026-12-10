@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/_at_00840000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <setjmp.h>
 #include <intrin.h>
@@ -44,7 +45,6 @@ struct WNDCLASSEXA {
     HICON  hIconSm;
 };
 extern "C" __declspec(dllimport) HICON __stdcall LoadIconA(HINSTANCE, LPCSTR);
-void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 void operator delete(void* p) throw();                                                   // 0x00f47380
 namespace eastl {
 class allocator_s0084_7200 { public: unsigned char pad[4]; };
@@ -519,7 +519,7 @@ char __cdecl FUN_008476b0(void* a1, void* a2)
             owner, a2, &local, 1, 6, 1, 0);
         if (ok) {
             void* stream = ((void*(__thiscall*)(void*))*(int*)(*(int*)local + 0x18))(local);
-            IncludeRecord* rec = (IncludeRecord*)EAAllocate(0x18, "IncludeRecord", 0, 0, 0, 0);
+            IncludeRecord* rec = (IncludeRecord*)operator new[](0x18, "IncludeRecord", 0, 0, 0, 0);
             if (rec) {
                 int* src = (int*)a2;
                 cCommandBase_ctor(rec);

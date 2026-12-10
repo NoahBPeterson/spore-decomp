@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
 #include "rw/graphics/VertexDescriptor.h"
@@ -1938,7 +1939,6 @@ void* LockVertexBuffer(uint32_t handle);             // 0x011FD7E0
 // ---- items of slice s004ce310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memmove(void* dst, const void* src, unsigned int count);  // @ 0x013cc480
 extern void* EASTL_Allocate(void* allocator, unsigned int n, int align, int flags);  // @ 0x0042dee0
-extern void  ElemFree(void* p);                                                      // @ 0x00f47380
 extern void* Elem8Copy(void* first, void* last, void* dst);                          // @ 0x004554f0
 extern void  Elem8FillN(void* dst, unsigned int n, void* value, int* flag);          // @ 0x0052c8f0
 extern void* MovePtr8(void* first, void* last, void* dst);                           // @ 0x004d0960
@@ -1993,11 +1993,9 @@ struct VecE34 {
 // ---- items of slice s004ce310 end
 
 // ---- items of slice s004ce770 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* EASTL_allocator_allocate(unsigned int n, const char* pName, int flags, unsigned int debugFlags,
-                               const char* pFile, int line);
 struct EASTLAllocator {
     inline void* allocate(unsigned int n, int flags = 0) {
-        void* p = EASTL_allocator_allocate(n, "Editor", flags, 0,
+        void* p = operator new[](n, "Editor", flags, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
         return p;
@@ -2697,7 +2695,7 @@ void VecF32::DoInsertValueF32(float* position, float const& value)
     float* pNewEnd2 = (float*)((char*)r + ((((char*)end - (char*)position) >> 2) * 4));
 
     if (mpBegin != 0 && mpBegin != mpInline)
-        ElemFree(mpBegin);
+        operator delete[](mpBegin);
 
     mpBegin = pNewData;
     mpEnd = pNewEnd2;
@@ -2738,7 +2736,7 @@ void VecU8::DoInsertValueU8(unsigned char* position, unsigned char const& value)
     unsigned char* pNewEnd2 = (unsigned char*)((char*)r + ((char*)end - (char*)position));
 
     if (mpBegin != 0 && mpBegin != mpInline)
-        ElemFree(mpBegin);
+        operator delete[](mpBegin);
 
     mpBegin = pNewData;
     mpEnd = pNewEnd2;
@@ -2912,7 +2910,7 @@ void VecE8::DoInsertValuesE8(Elem8* position, unsigned int n, Elem8 const& value
         Elem8* pNewEnd = (Elem8*)Elem8Copy(position, mpEnd, &p[n]);
 
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            ElemFree(mpBegin);
+            operator delete[](mpBegin);
 
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -2978,7 +2976,7 @@ void VecE34::DoInsertValuesE34(Elem34_s004c_e310* position, unsigned int n, Elem
         E34_MoveCommit(position, end, mid);
 
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            ElemFree(mpBegin);
+            operator delete[](mpBegin);
 
         mpBegin = pNewData;
         mpEnd = pNewEnd;

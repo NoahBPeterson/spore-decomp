@@ -2,6 +2,7 @@
 // Object file: Spui/SPUIShader.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include <math.h>
 #include <new>
@@ -79,9 +80,7 @@ extern wchar_t g_emptyW[];             // 0x1667bac
 extern u32vector g_layerVec;           // 0x154744c
 extern KeyVec g_keyVec;                // 0x164e9f8
 
-extern "C" void __cdecl EA_Free(void*);                                                 // 0xf47380
 extern "C" void __cdecl MultiHeapObject_operator_delete(void*);                         // 0x951330
-extern "C" void* __cdecl EA_Alloc(uint32_t, const void*, int, int, const char*, int);   // 0xf473a0
 extern "C" void* __cdecl msvc_memcpy(void*, const void*, uint32_t);                     // 0x11e0744
 extern "C" void* __cdecl msvc_memmove(void*, const void*, uint32_t);                    // 0x13cc480
 extern "C" void __cdecl operator_delete__(void*);                                       // 0xf47380
@@ -832,7 +831,7 @@ void* cSPUIMaterialWinProc::Destroy(unsigned flags)
         ((void (__thiscall*)(void*))vt[1])(w);
     }
     if ((((int)((char*)nameCap - (char*)nameBegin)) & ~1) > 2 && nameBegin)
-        EA_Free(nameBegin);
+        operator delete[](nameBegin);
     vptrSec = &g_vtblEditorResource;
     vptr    = &g_vtblEditorResource;
     if (flags & 1)
@@ -861,7 +860,7 @@ void u32vector::insert(uint32_t* pos, const uint32_t& val)
     size_t newcap = (nelem == 0) ? 1 : (nelem * 2);
     uint32_t* nbuf = 0;
     if (newcap != 0)
-        nbuf = (uint32_t*)EA_Alloc((uint32_t)(newcap * 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
+        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
     int prefix = (int)((char*)pos - (char*)mpBegin);
     uint32_t* p = (uint32_t*)msvc_memcpy(nbuf, mpBegin, (uint32_t)prefix);
     p = (uint32_t*)((char*)p + (size_t)(prefix >> 2) * 4);
@@ -871,7 +870,7 @@ void u32vector::insert(uint32_t* pos, const uint32_t& val)
     p = (uint32_t*)msvc_memcpy((char*)p + 4, pos, (uint32_t)suffix);
     uint32_t* newend = (uint32_t*)((char*)p + (size_t)(suffix >> 2) * 4);
     if (mpBegin && mpBegin != mpPool)
-        EA_Free(mpBegin);
+        operator delete[](mpBegin);
     mpBegin = nbuf;
     mpEnd   = newend;
     mpCap   = (uint32_t*)((char*)nbuf + newcap * 4);
@@ -897,13 +896,13 @@ void Vec4vector::insert(Vec4* pos, const Vec4& val)
     int newcap = (nelem == 0) ? 1 : (nelem * 2);
     Vec4* nbuf = 0;
     if (newcap != 0)
-        nbuf = (Vec4*)EA_Alloc((uint32_t)(newcap << 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
+        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), &g_allocTag, 0, 0, g_allocFile, 0xd1);
     Vec4* p = (Vec4*)CopyVec4Range(mpBegin, pos, nbuf);
     if (p)
         *p = val;
     Vec4* q = (Vec4*)CopyVec4Range(pos, mpEnd, (char*)p + 0x10);
     if (mpBegin && mpBegin != mpPool)
-        EA_Free(mpBegin);
+        operator delete[](mpBegin);
     mpEnd   = q;
     mpCap   = (Vec4*)((char*)nbuf + newcap * 0x10);
     mpBegin = nbuf;
@@ -977,10 +976,10 @@ static void DestroyShaderProxy(cSPUIShaderProxy* self)
     }
     FixedWString* name = (FixedWString*)self->mMaterialName;
     if ((((int)((char*)name->capacity - (char*)name->begin)) & ~1) > 2 && name->begin && name->begin != name->pool)
-        EA_Free(name->begin);
+        operator delete[](name->begin);
     ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
     if (pm->mpBegin && pm->mpBegin != (uint32_t*)pm->mWords[2])
-        EA_Free(pm->mpBegin);
+        operator delete[](pm->mpBegin);
     *(void**)self = &g_vtblEditorResource;
 }
 
@@ -1069,7 +1068,7 @@ bool Init2DSystem()
 
     g_fixedAlloc->Init(0x1c8, 4, 0x20, 0, 0, 0, 0, 0);
 
-    SPUIShader2D* o = (SPUIShader2D*)EA_Alloc(0xc6c, &g_allocTag, 0, 0, 0, 0);
+    SPUIShader2D* o = (SPUIShader2D*)operator new[](0xc6c, &g_allocTag, 0, 0, 0, 0);
     if (o) {
         o->flag0 = 0;
         o->mClipRect[0] = -1;
@@ -1114,7 +1113,7 @@ void Shutdown2DSystem()
         g_pShaderProxy = 0;
         q->Release();
     }
-    EA_Free(g_pShader2D);
+    operator delete[](g_pShader2D);
     g_pShader2D = 0;
     g_bShaderInited = 0;
     g_fixedAlloc->Shutdown();

@@ -13,12 +13,10 @@ typedef unsigned int uint;
 
 // unnamed retail callees and globals (address in the comment)
 extern void FUN_00799320(float* dst, const float* src);                                          // 0x00799320
-extern void __cdecl EASTL_free(void* p);                                                         // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" void operator_delete__(void* p);
 extern "C" void* operator_new(unsigned int size, const char* area, int a, int b,
                               const char* allocatorPath, int line);                              // 0x00f473a0
-extern "C" void operator_delete(void* p);                                                        // 0x00f47380
 extern "C" const char g_allocatorFile[];                                                         // 0x013ebb38
 extern "C" void* memmove_thunk_11e0744(void* dst, const void* src, unsigned n);                  // 0x011e0744
 extern unsigned g_sizeMask[];                                                                    // 0x0140f544
@@ -34,7 +32,7 @@ struct Vec4 { float x, y, z, w; };
 
 static inline void DoFree(void* p)
 {
-    if (p && ((int*)p)[-1] != 0) EASTL_free(p);
+    if (p && ((int*)p)[-1] != 0) operator delete[](p);
 }
 
 static inline bool spNeedsDelete(void* p)
@@ -1119,7 +1117,7 @@ void Tc::m_0079f8d0(int firstArg, int lastArg)
         }
         SplitInstanceSlot* moved = dst + 1;
         FUN_0799dc0((int)first, (int)v->mpEnd, (int)moved);
-        if (spNeedsDelete(v->mpBegin)) operator_delete(v->mpBegin);
+        if (spNeedsDelete(v->mpBegin)) operator delete[](v->mpBegin);
         v->mpEnd = moved + ((SplitInstanceSlot*)v->mpEnd - first);
         v->mpBegin = nb;
         v->mpCapacity = nb + cap;
@@ -1157,7 +1155,7 @@ void Tc::m_0079fa70(int pos, int n, int value)
         Elem14* dst = nb + pre;
         FUN_0079a8f0(n, value, (int)p);
         FUN_0799dc0((int)p, (int)end, (int)(dst + n));
-        if (spNeedsDelete(begin)) operator_delete(begin);
+        if (spNeedsDelete(begin)) operator delete[](begin);
         v->mpBegin = nb;
         v->mpEnd = dst + n + (end - p);
         v->mpCapacity = nb + newCap;
@@ -1317,7 +1315,7 @@ void Tc::m_007a0110(void* pos, int n, void* value)
         FUN_0079b2a0((int)dst, n, (int)value, (int)p);
         uint tailBytes = (uint)((char*)end - (char*)p);
         Elem14* moved = (Elem14*)FUN_011e0744(dst + n, p, tailBytes);
-        if (spNeedsDelete(begin)) operator_delete(begin);
+        if (spNeedsDelete(begin)) operator delete[](begin);
         v->mpBegin = nb;
         v->mpEnd = moved + (tailBytes / sizeof(Elem14));
         v->mpCapacity = nb + newCap;
@@ -1394,7 +1392,7 @@ void Tc::m_007a0600(void* pos, void* value)
     if (dst != 0) ((Tc*)dst)->m_0079a4a0((int)val);
     uint tailBytes = (uint)((char*)end - (char*)p);
     Elem14* moved = (Elem14*)FUN_011e0744(dst + 1, p, tailBytes);
-    if (spNeedsDelete(begin)) operator_delete(begin);
+    if (spNeedsDelete(begin)) operator delete[](begin);
     v->mpEnd = moved + (tailBytes / sizeof(Elem14));
     v->mpBegin = nb;
     v->mpCapacity = nb + cap;

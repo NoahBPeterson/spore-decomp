@@ -334,7 +334,6 @@ struct IndexVec {                                      // 4-byte-element vector
 };
 extern ushort gEmptyString;                            // 0x01667bac (shared empty buffer)
 int Vsnprintf8(char* dst, uint cap, const char* fmt, void* args);
-void* operator_new_eastl(uint size, const char* name, int flags, int dbg, const char* file, int line);
 namespace eastl {
 struct basic_string_s0047_4bd0 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -505,7 +504,6 @@ struct cSPTransform_s0047_b480 {                                   // 0x38 bytes
     float mRotation[9];                                 // +0x14
     cSPTransform_s0047_b480& operator=(const cSPTransform_s0047_b480& o);     // 0x00537dc0
 };
-void EAFreeArray(void* p);                                                              // 0x00f47380
 cSPTransform_s0047_b480* UninitializedCopy56(const cSPTransform_s0047_b480* first, const cSPTransform_s0047_b480* last,
                                   cSPTransform_s0047_b480* dest);                                  // 0x0042e510
 struct RandomAccessTag { };
@@ -538,7 +536,7 @@ struct TransformVec {                                   // begin, end, capacity,
     {
         if (p && ((int*)p)[-1] != 0) {
             void* q = p;
-            EAFreeArray(q);
+            operator delete[](q);
         }
     }
     void DoAssignFromIterator(const cSPTransform_s0047_b480* first, const cSPTransform_s0047_b480* last,
@@ -646,7 +644,6 @@ const SortKey& Median(const SortKey& a, const SortKey& b, const SortKey& c, KeyL
 // ---- items of slice s0047c400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 #pragma intrinsic(_InterlockedIncrement)
-void* EASTL_allocator_allocate(uint32_t n, const char* pName, int flags, int align, const char* pFile, int line);  // @ 0x00f473a0
 void* EASTL_memmove(void* pDest, const void* pSource, uint32_t n);                                                 // @ 0x011e0744
 struct FloatKeyPair {
     float x, y;
@@ -665,7 +662,7 @@ inline void sort_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess comp
         pop_heap(first, last, compare);
 }
 struct allocator {
-    void* allocate(uint32_t n) { void* const p = EASTL_allocator_allocate(n, "Editor", 0, 0, __FILE__, 0xd1); return p; }
+    void* allocate(uint32_t n) { void* const p = operator new[](n, "Editor", 0, 0, __FILE__, 0xd1); return p; }
 };
 template<class T> inline const T& max_alt(const T& a, const T& b) { return a < b ? b : a; }
 struct string {
@@ -698,7 +695,7 @@ struct string {
 // ---- items of slice s005300d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <class T> inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
 struct StrAllocator {
-    void* allocate(uint32_t n) { return EASTL_allocator_allocate(n, "Editor", 0, 0, __FILE__, 0xd1); }
+    void* allocate(uint32_t n) { return operator new[](n, "Editor", 0, 0, __FILE__, 0xd1); }
 };
 struct string_s0053_00d0 {
     char* mpBegin;
@@ -851,7 +848,7 @@ void basic_string_s0047_4bd0::RangeInitialize(uint n)
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     } else {
-        mpBegin = (char*)operator_new_eastl(n, "Editor", 0, 0,
+        mpBegin = (char*)operator new[](n, "Editor", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         mpEnd = mpBegin;
         mpCapacity = mpBegin + n;

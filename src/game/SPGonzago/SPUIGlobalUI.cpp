@@ -24,8 +24,6 @@ extern "C" char g_147f198[];
 class cEffectsManager;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl EA_Allocate(uint32_t size, const char* name, int a, int b,
-                                     int c, int d);              // 0xf473a0
 extern "C" void* __cdecl SP_GetCurrentGameMode();                // 0xb5b800
 extern "C" void* __cdecl SP_MessageServer();                     // 0x67dcc0
 extern "C" void* __cdecl SP_WindowManager();                     // 0x67caa0
@@ -536,7 +534,6 @@ extern "C" char g_147f288[];
 extern "C" char g_15a4854[];
 extern "C" char g_15a4860[];
 extern "C" char g_1667bac[];     // empty wide string (eastl gEmptyString)
-extern "C" void  __cdecl cof_delete(void*);                 // 0xf47380 operator_delete_array
 extern "C" void* __cdecl cof_new(unsigned, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void* __cdecl memcpy_(void*, const void*, unsigned); // 0x11e0744
 extern "C" int   __cdecl FUN_00685520(int);                     // 0x00685520 IsWorldLayoutFlagSet
@@ -705,7 +702,6 @@ static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(FUN_00b3d3
 // ---- items of slice s00e033d0 end
 
 // ---- items of slice s00e00760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl EA_Free(void* p);                       // 0xf47380
 extern "C" void* __cdecl FUN_00b3d4d0();                 // 0x00b3d4d0
 extern "C" void* __cdecl FUN_01015df0();                 // 0x01015df0 universe context
 extern "C" void* __cdecl FUN_00ffbe50();                 // 0x00ffbe50
@@ -1086,7 +1082,7 @@ void* OptObj::DelDtor(unsigned int flags)
     *(void**)self = (void*)g_147f198;
     *(void**)((char*)self + 4) = 0;
     if (flags & 1) {
-        EA_Free(self);
+        operator delete[](self);
     }
     return self;
 }
@@ -1390,7 +1386,7 @@ void* NetObj::DelDtor(unsigned int flags)
     *(void**)((char*)self + 4) = (void*)0x13ec458;
     *(void**)self = (void*)0x13eb938;
     if (flags & 1) {
-        EA_Free(self);
+        operator delete[](self);
     }
     return self;
 }
@@ -1464,7 +1460,7 @@ void cSPUIGlobalOptions::Update()
     cVtblObj* net = mLayout->FindWindowByID(0x10ed852u, 1);
     if (net) {
         if (mode == (uint32_t)kModeC00) net->v104(this);
-        void* obj = EA_Allocate(0x34, "UI/NetworkActivityProc", 0, 0, 0, 0);
+        void* obj = operator new[](0x34, "UI/NetworkActivityProc", 0, 0, 0, 0);
         if (obj) InitNetworkActivityProc((NetworkActivityProc*)obj);
         net->v104(obj);
         net = (cVtblObj*)net->v00c(0x8ed27e7a);
@@ -2290,7 +2286,7 @@ void CivPauseUI::Pause()
                 FUN_00809db0((void*)0x015a4878, (void*)0x015a4818);
                 if ((((unsigned)((char*)tmp.mpCap - (char*)tmp.mpBegin)) & 0xfffffffe) > 2 &&
                     tmp.mpBegin != 0)
-                    cof_delete(tmp.mpBegin);
+                    operator delete[](tmp.mpBegin);
             } else {
                 this->miState = 5;
                 FUN_00809db0((void*)0x015a4878, (void*)0x015a4824);
@@ -2484,15 +2480,15 @@ void BanContent::Dtor()
     list->DestroyRange(list->mpBegin, list->mpEnd);
     BanEntry* p = this->mTokens.mList.mpBegin;
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        cof_delete(p);
+        operator delete[](p);
 
     if ((((int)((char*)this->mTokens.mExtra.mpCap - (char*)this->mTokens.mExtra.mpBegin)) & ~1) > 2 &&
         this->mTokens.mExtra.mpBegin != 0)
-        cof_delete(this->mTokens.mExtra.mpBegin);
+        operator delete[](this->mTokens.mExtra.mpBegin);
 
     if ((((int)((char*)this->mTokens.mText.mpCap - (char*)this->mTokens.mText.mpBegin)) & ~1) > 2 &&
         this->mTokens.mText.mpBegin != 0)
-        cof_delete(this->mTokens.mText.mpBegin);
+        operator delete[](this->mTokens.mText.mpBegin);
 
     this->mTokens.DestroyTokens();
 }
@@ -2637,10 +2633,10 @@ BanEntry* BanVec::EraseLast(BanEntry* pos)
 
     if ((int)((unsigned)((char*)last->mText.mpCap - (char*)last->mText.mpBegin) & 0xfffffffe) > 2 &&
         last->mText.mpBegin != 0)
-        cof_delete(last->mText.mpBegin);
+        operator delete[](last->mText.mpBegin);
     if ((int)((unsigned)((char*)last->mName.mpCap - (char*)last->mName.mpBegin) & 0xfffffffe) > 2 &&
         last->mName.mpBegin != 0)
-        cof_delete(last->mName.mpBegin);
+        operator delete[](last->mName.mpBegin);
 
     return pos;
 }
@@ -2691,7 +2687,7 @@ BanEntry* BanVec::Insert(BanEntry* pos, const BanEntry& val)
     FUN_00e02cc0((Elem24*)pos, (Elem24*)oldEnd, (Elem24*)(mid + 1));
 
     if (this->mpBegin != 0 && *(int*)((char*)this->mpBegin - 4) != 0)
-        cof_delete(this->mpBegin);
+        operator delete[](this->mpBegin);
 
     this->mpEnd = newEnd;
     this->mpBegin = buf;
@@ -2742,10 +2738,10 @@ void BanContent::AddRow(int id, const wchar_t* name, const wchar_t* text)
 
     if ((int)((unsigned)((char*)tmp.mText.mpCap - (char*)tmp.mText.mpBegin) & 0xfffffffe) > 2 &&
         tmp.mText.mpBegin != 0)
-        cof_delete(tmp.mText.mpBegin);
+        operator delete[](tmp.mText.mpBegin);
     if ((int)((unsigned)((char*)tmp.mName.mpCap - (char*)tmp.mName.mpBegin) & 0xfffffffe) > 2 &&
         tmp.mName.mpBegin != 0)
-        cof_delete(tmp.mName.mpBegin);
+        operator delete[](tmp.mName.mpBegin);
 }
 
 // @ 0x00e03f40

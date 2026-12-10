@@ -1958,7 +1958,6 @@ static SortRef* Partition(SortRef* first, SortRef* last, SortCompare& comp) {
 
 // ---- items of slice s00d377f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl X_RBTreeIncrement(void*);             // 0x00921580
-extern "C" void  __cdecl X_FUN_00f47380(void*);                // 0x00f47380  operator_delete
 struct cSPVector3_s00d3_77f0 { float x, y, z; };
 typedef void  (__thiscall *FnV0)(void*);
 typedef void  (__thiscall *FnVI0)(void*, int);
@@ -3860,7 +3859,7 @@ void cScenarioEditModeInputStrategy::CleanUp()
     {
         void** next = (void**)p[1];
         mTree6c.DoNukeSubtree(p[0]);
-        X_FUN_00f47380(p);
+        operator delete[](p);
         p = next;
     }
     mTree6c.mSelf  = &mTree6c.mSelf;
@@ -4055,7 +4054,7 @@ void cScenarioEditModeInputStrategy::Destroy()
     if (mv->mpBegin != 0)
     {
         if (((u32*)mv->mpBegin)[-1] != 0)
-            X_FUN_00f47380(mv->mpBegin);
+            operator delete[](mv->mpBegin);
     }
 
     mpSubVtbl4c = (void*)g_013ec458;

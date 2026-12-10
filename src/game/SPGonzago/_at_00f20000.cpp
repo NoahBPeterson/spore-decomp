@@ -237,7 +237,6 @@ void  __cdecl   sub_f211f0(RefreshState* self); // 0x00f211f0
 void* __cdecl   sub_rbtinc(void* n);
 void  __cdecl   sub_c889c0(int e, int b);
 void* __cdecl   sub_6bb640();
-void* __cdecl   sub_new(int, const char*, int, int, int, int);
 void* __cdecl   sub_b3d300_id(int v);      // NounManager(nounId)
 void* __cdecl   sub_b3d300_0();            // NounManager()
 void* __cdecl   sub_planetmodel(void* v);
@@ -648,7 +647,6 @@ extern "C" void*        FUN_00f3e900(int a);                   // 0x00f3e900
 extern "C" int*         FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" char         FUN_00f22070(int* a);                  // 0x00f22070
 extern "C" char         FUN_00f20350(void* a);                 // 0x00f20350
-extern "C" void*        operator_delete(void* p);              // 0x00f47380
 extern "C" void*        RBTreeIncrement(void* node);           // 0x00921580
 extern "C" void         RBTreeInsert(void* node, void* a, void* b, int side);  // 0x009216a0
 extern "C" void         RBTreeErase(void* a, void* b);         // 0x00921880
@@ -1441,7 +1439,7 @@ void __cdecl FUN_00f20ef0(V4* self)
 // @ 0x00f20fe0
 void __cdecl FUN_00f20fe0(void)
 {
-    SimCtx* p = (SimCtx*)sub_new(0x1c, "Simulator", 0, 0, 0, 0);
+    SimCtx* p = (SimCtx*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
     SimCtx* s = p ? (p->ctor743b50(), p) : 0;
     g_pSimCtor = s;
     s->b72080(0x14, 0x80);
@@ -1807,7 +1805,7 @@ void EventTree::Destroy(int* node)
             p->Release();
         if (IRefCounted_f20d20* p = (IRefCounted_f20d20*)node[4])
             p->Release();
-        operator_delete(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -1911,7 +1909,7 @@ void FUN_00f24200(void)
                 ((void(__thiscall*)(void*))*(void**)(**(int**)(iVar4 + 0x14) + 4))(*(void**)&*(int**)(iVar4 + 0x14));
             if (*(int**)(iVar4 + 0x10) != 0)
                 ((void(__thiscall*)(void*))*(void**)(**(int**)(iVar4 + 0x10) + 4))(*(void**)&*(int**)(iVar4 + 0x10));
-            operator_delete((void*)iVar4);
+            operator delete[]((void*)iVar4);
             iVar5 = (int)iVarNext;
         }
         iVar4 = iVar5;

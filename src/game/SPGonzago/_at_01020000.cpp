@@ -253,7 +253,6 @@ extern cAppPropertyList* gAppProperties;               // 0x015fd918
 void           LayoutCreate(int key, Triple* out);     // 0x00bf4a60
 void           LayoutSet_dtor(void* s, int z);         // 0x0102c7f0
 void           EA_Messaging_RemoveHandler(void* h, int a, int b, int c, int d);  // 0x00571db0
-void           operator_delete_(void* p);              // 0x00f47380
 void*          MessageServer();                        // 0x0067dcc0
 struct cSPSpaceEconomyTuning {
     char pad0[8];
@@ -457,7 +456,7 @@ void cSlotPool_s0102_f0d0::f0102f340()
     while (n) {
         set.DoNukeSubtree(n->mpRight);
         KeyNode* next = n->mpLeft;
-        operator_delete_(n);
+        operator delete[](n);
         n = next;
     }
 }

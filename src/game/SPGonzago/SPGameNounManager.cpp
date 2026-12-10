@@ -11,6 +11,7 @@ extern "C" char g_145ef64[];
 extern "C" char g_145ef78[];
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cHerd.h"
@@ -199,9 +200,7 @@ typedef unsigned int  uint;
 typedef char          va_list;
 #define ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void* __cdecl opnew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-void  __cdecl opdel(void* p);                                                                     // 0x00f47380
-#define SPORE_NEW(n) opnew((n), "Simulator", 0, 0, ALLOC_FILE, 0xd1)
+#define SPORE_NEW(n) operator new[]((n), "Simulator", 0, 0, ALLOC_FILE, 0xd1)
 struct cGameData;
 struct cGameData {
     virtual int  AddRef();                 // +0x00
@@ -446,7 +445,6 @@ struct MgrHook { void Mark(void* p); };            // 0x00b201a0
 // ---- items of slice s00b1fd50 end
 
 // ---- items of slice s00b21e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* __cdecl SporeNew(unsigned size, const char* name, int a, int b, const char* file, int line);
 extern void __cdecl operator_delete__(void* p);   // 0x00f47380
 extern void* vtbl_cVehicleGroupOrder[];    // 0x0145ee58
 extern void* vtbl_cVehicleGroupOrder_1[];  // 0x0145ee44
@@ -1247,12 +1245,9 @@ struct ListSeg {
 // ---- items of slice s00b20fb0 end
 
 // ---- items of slice s00b230b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EASTL_allocate(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
-                             const char* pFile, int32_t nLine);                     // 0x00f473a0
 void* __cdecl operator new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                            const char* pFile, int32_t nLine);                       // 0x00f473a0
 void* __cdecl operator new(uint32_t nSize, void* pWhere);                           // placement new
-void  __cdecl operator_delete(void* pBlock);                                        // 0x00f47380
 void* __cdecl SP_memcpy(void* pDst, const void* pSrc, uint32_t nSize);              // 0x011e0744
 uint8_t g_vtableConvertOrderPrimary;    // 0x0145efe8 Simulator::cCulturalConvertCityOrder
 uint8_t g_vtableConvertOrderSecondary;  // 0x0145efd8 Simulator::cCulturalConvertCityOrder
@@ -1781,7 +1776,7 @@ public:
     ~cEAString8()
     {
         if (mpEnd - mpBegin > 1 && mpBegin != 0)
-            operator_delete((void*)mpBegin);
+            operator delete[]((void*)mpBegin);
     }
 
     const char* mpBegin;                                        // 0x00
@@ -2476,7 +2471,7 @@ void __thiscall ByteString::resize(unsigned n)
 // @ 0x00b20660
 cArtilleryProjectile* __cdecl cArtilleryProjectile::Create()
 {
-    cArtilleryProjectile* p = (cArtilleryProjectile*)opnew(0x540, "Simulator/cSpear", 0, 0, 0, 0);
+    cArtilleryProjectile* p = (cArtilleryProjectile*)operator new[](0x540, "Simulator/cSpear", 0, 0, 0, 0);
     if (p) {
         ((ArtCtorObj*)p)->Ctor();
         *(void**)((char*)p + 0x00) = &gArtVtbl0;
@@ -2496,14 +2491,14 @@ void __thiscall FlushMgr::Flush()
     RBNode* end = (RBNode*)((char*)this + 0xb8);
     for (RBNode* it = *(RBNode**)((char*)this + 0xbc); it != end; it = RBTreeIncrement(it)) {
         void* p = *(void**)((char*)it + 0x14);
-        if (p) opdel(p);
+        if (p) operator delete[](p);
     }
     RBNode* p = *(RBNode**)((char*)this + 0xc0);
     S9a9600* const tree = (S9a9600*)((char*)this + 0xb4);
     while (p) {
         tree->f(*(RBNode**)p);
         RBNode* next = *(RBNode**)((char*)p + 4);
-        opdel(p);
+        operator delete[](p);
         p = next;
     }
     char* base = (char*)this + 0xb4;
@@ -2602,7 +2597,7 @@ void __stdcall FreeBucketNodes(void** buckets, uint n)
                 char* cur = p;
                 p = *(char**)(cur + 0x18);
                 ((NodeDtor*)(cur + 8))->D();
-                opdel(cur);
+                operator delete[](cur);
             } while (p);
         }
         buckets[i] = 0;
@@ -2809,7 +2804,7 @@ ClsIter __thiscall ClsMap2::InsertValue(RBNode_s00b2_1e60* pos, ClsKV* v, bool b
 {
     int bLeft;
     if (!bForceLeft && pos != &anchor && !(v->key < ((ClsNode*)pos)->key)) bLeft = 1; else bLeft = 0;
-    ClsNodeAlloc* n = (ClsNodeAlloc*)SporeNew(0x24, "Simulator", 0, 0,
+    ClsNodeAlloc* n = (ClsNodeAlloc*)operator new[](0x24, "Simulator", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     ::new (&n->value) ClsKVCopy(*v);
     RBTreeInsert(n, pos, &anchor, bLeft);
@@ -3136,14 +3131,14 @@ void cEAString::FUN_00b230b0(uint32_t nSize)
 {
     if (nSize != 0xffffffff && nSize > (uint32_t)(mpEnd - mpBegin))
     {
-        uint8_t* pNew = (uint8_t*)EASTL_allocate(nSize, "Simulator", 0, 0,
+        uint8_t* pNew = (uint8_t*)operator new[](nSize, "Simulator", 0, 0,
                                                  "EASTL/allocator.h", 0xd1);
         uint32_t nOld = (uint32_t)(mpEnd - mpBegin);
         SP_memcpy(pNew, mpBegin, nOld);
         uint8_t* pNewEnd = pNew + nOld;
         *pNewEnd = 0;
         if ((int32_t)(mpEndAlloc - mpBegin) > 1 && mpBegin != 0 && mpBegin != mpInline)
-            operator_delete(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpEndAlloc = pNew + nSize;
@@ -3156,7 +3151,7 @@ void cEAString::FUN_00b230b0(uint32_t nSize)
     swap(tmp);
     if ((int32_t)(tmp.mpEndAlloc - tmp.mpBegin) > 1 && tmp.mpBegin != 0
         && tmp.mpBegin != tmp.mpInline)
-        operator_delete(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
 }
 
 // @ 0x00b231b0
@@ -3191,7 +3186,7 @@ cMilitaryAttackCityOrder* cMilitaryAttackCityOrder::FUN_00b23260(uint8_t nFlags)
         pRef->v04();
     DtorBody();
     if ((nFlags & 1) != 0)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -3553,7 +3548,7 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
     uint8_t* pEndAlloc;
     if (nLen + 1 > 1)
     {
-        nameA.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
+        nameA.mpBegin = (uint8_t*)operator new[](nLen + 1, "Simulator", 0, 0,
                                                  "EASTL/allocator.h", 0xd1);
         pEndAlloc = nameA.mpBegin + nLen + 1;
     }
@@ -3575,7 +3570,7 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
     uint32_t nCopyLen = (uint32_t)(nameA.mpEnd - nameA.mpBegin);
     if (nCopyLen + 1 > 1)
     {
-        nameB.mpBegin = (uint8_t*)EASTL_allocate(nCopyLen + 1, "Simulator", 0, 0,
+        nameB.mpBegin = (uint8_t*)operator new[](nCopyLen + 1, "Simulator", 0, 0,
                                                  "EASTL/allocator.h", 0xd1);
         nameB.mpEndAlloc = nameB.mpBegin + nCopyLen + 1;
     }
@@ -3590,9 +3585,9 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
 
     g_orderRegistryA.FUN_00b1aba0(&nameB, nameB.mpEnd, nId);
     if ((uint32_t)(nameB.mpEndAlloc - nameB.mpBegin) > 1 && nameB.mpBegin != g_emptyString)
-        operator_delete(nameB.mpBegin);
+        operator delete[](nameB.mpBegin);
     if ((uint32_t)(nameA.mpEndAlloc - nameA.mpBegin) > 1 && nameA.mpBegin != g_emptyString)
-        operator_delete(nameA.mpBegin);
+        operator delete[](nameA.mpBegin);
 
     cNamedString nameC;
     nameC.mpBegin = 0;
@@ -3601,7 +3596,7 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
     nameC.mpInline = (uint8_t*)&nameC.mPad0c;
     if (nLen + 1 > 1)
     {
-        nameC.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
+        nameC.mpBegin = (uint8_t*)operator new[](nLen + 1, "Simulator", 0, 0,
                                                  "EASTL/allocator.h", 0xd1);
         nameC.mpEndAlloc = nameC.mpBegin + nLen + 1;
     }
@@ -3617,7 +3612,7 @@ void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
     void* pValue = nameC.ctor(&nameC, &nameA);
     g_orderRegistryB.FUN_00b23020(&nameC, pValue, nId);
     if ((uint32_t)(nameC.mpEndAlloc - nameC.mpBegin) > 1 && nameC.mpBegin != g_emptyString)
-        operator_delete(nameC.mpBegin);
+        operator delete[](nameC.mpBegin);
 }
 
 // @ 0x00b23e60

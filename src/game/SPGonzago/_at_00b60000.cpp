@@ -8,6 +8,7 @@ extern "C" char g_16c7aa4[];
 extern "C" char g_146494c[];
 extern "C" char g_14613b8[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
@@ -1315,7 +1316,6 @@ cLivingUniverse*  SP_GetActivePlanet();                 // 0x01021260
 extern const wchar_t gEmptyStr[];       // 0x013EC468 (L"")
 extern void* gEmptyRep;                 // 0x01667BAC (shared empty string rep)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
-void  EAFree(void* p);                                                    // 0x00F47380
 struct cVar {
     uint32_t mData[0x58 / 4];
     cVar(const wchar_t* psz);            // 0x006743F0
@@ -1331,7 +1331,7 @@ struct Str12 {
     }
     ~Str12() {
         if ((((int)((char*)mpCapacityEnd - (char*)mpBegin)) & -2) > 2 && mpBegin)
-            EAFree(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 class cString_s00b6_baf0 {
@@ -1650,7 +1650,6 @@ struct UIMgr {
     int    CurrentKey();                                         // 0x00E31100
 };
 extern UIMgr* gUIMgr;                                            // 0x01687348
-void* SporeAlloc(int size, const wchar_t* pName, int a, int b, int c, int d);   // 0x00F473A0
 int   FindOrCreateKey(int key);                                                  // 0x00B687D0
 void  AnchorWindowToScreen(float* pRect, SimView* pWindow, int flags, int arg);  // 0x008070D0
 Vec3  GetSimulatorPos(VObj* pObj);                                               // 0x00B677E0
@@ -1752,7 +1751,6 @@ struct Obj_s00b6_d3c0 {                                                    // th
     PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
     virtual bool IsLabelAlive();                                // +0x2c
 };
-void __cdecl EA_Free(void* p);                                    // 0x00f47380 (operator delete[])
 struct WString_s00b6_d3c0 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -1761,7 +1759,7 @@ struct WString_s00b6_d3c0 {
     wchar_t  mBuffer[36];
     ~WString_s00b6_d3c0() {
         if ((int)(((unsigned)mpCapacity - (unsigned)mpBegin) & 0xfffffffe) > 2 && mpBegin && mpBegin != mBuffer)
-            EA_Free(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct cEmpire { Vec3 GetColor(); };                            // 0x00c32cd0 (sret, ret 4)
@@ -5315,7 +5313,7 @@ __declspec(noinline) static UICtx* ShowHealthBar(int key)
 
     if (!pCtx->mLayout)
     {
-        void* pMem = SporeAlloc(0x18, L"Simulator/HealthBar", 0, 0, 0, 0);
+        void* pMem = operator new[](0x18, L"Simulator/HealthBar", 0, 0, 0, 0);
         cSPUILayout_s00b6_baf0* pLayout = pMem ? ((cSPUILayout_s00b6_baf0*)pMem)->ctor() : 0;
         cSPUILayout_s00b6_baf0* pOld = pCtx->mLayout;
 

@@ -403,7 +403,6 @@ void* SP_GetSettingHost();                 // 0x00401090
 void* SP_GetSystemAT();                    // 0x00a206f0
 void* SP_GetPlayerEmpire();                // 0x01021300
 void* SP_GetStateManager();                // 0x00b3d3f0
-void  SP_DeleteArray(void* p);             // 0x00f47380 operator delete[]
 float FUN_00c72030(void* civ);             // 0x00c72030
 void  SetTooltipText(void* win, void* text, int a, int b);  // 0x00806de0
 void  SetImageFromKey(void* win, void* key);                // 0x00e2f5c0
@@ -633,7 +632,6 @@ public:
 // ---- items of slice s010678e0 end
 
 // ---- items of slice s01068800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl op_del_array(void* p);                 // 0x00f47380
 extern "C" void  __cdecl SP_SetImageFromKey(void* win, void* key); // 0x00e2f5c0
 extern "C" void* __stdcall SP_GetMissionManager(void* obj);     // 0x00feb9f0
 extern "C" void* __cdecl SP_PropertyManager();   // 0x0067de30
@@ -1802,7 +1800,6 @@ UISoundHelper* __cdecl GetUISoundHelper();   // 0x01015df0
 UIObj1046* __cdecl GetUIObj1046();       // 0x01046fc0
 float    __cdecl GetElapsedSeconds();    // 0x00805080
 void     __cdecl AudioGuiUpdate();       // 0x00c2e4e0 (empty in retail)
-void     __cdecl operator_delete_arr(void* p);   // 0x00f47380
 void SoundCb();                  // 0x010701e0
 struct Posse;
 namespace SP {
@@ -1856,7 +1853,7 @@ class cSPUISpace_s0107_43a0 { public:
         uint* next = mStartCur + 1;
         if (next == mStartLast) {
             if (mStartFirst)
-                operator_delete_arr(mStartFirst);
+                operator delete[](mStartFirst);
             ++mStartNode;
             mStartFirst = *mStartNode;
             mStartLast = mStartFirst + 0x40;
@@ -4749,9 +4746,6 @@ void __cdecl FUN_01077f70(int a, int b, int c, int d);
 void __cdecl FUN_01077f10(int a, int b, int c, int d, int e);
 void __cdecl FUN_01078060(int a, int b, int c);
 void __cdecl FUN_01078d30(int a, int b, int c);
-void* __cdecl operator_new_eastl(uint size, const char* file, int line, int a,
-                                 const char* allocator, int b);              // 0x00f473a0
-void __cdecl operator_delete_eastl(int p);                                   // 0x00f47380
 void*    __stdcall FUN_01077ae0(IWin* win);          // 0x01077ae0 (ret 4)
 void     __cdecl FUN_010799d0(void* buf, const char* fmt, uint n);   // 0x010799d0
 void*    __cdecl FUN_010666a0();                    // 0x010666a0
@@ -7861,7 +7855,7 @@ Blk28* Blk28::Destroy(u8 flags)
 {
     ObjRel* o = m08;
     if (o != 0) o->Release();
-    if (flags & 1) SP_DeleteArray(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -7944,7 +7938,7 @@ void __stdcall FUN_01068800(EA::UTFWin::IWindow* layout, u32 index, void* obj, u
         ((ObjV_01068800*)obj)->FillEarly(&sEarly);
         pEarlyText->SetText((const wchar_t*)sEarly.mpBegin);
         if ((s32)((sEarly.mpCap - sEarly.mpBegin) & 0xfffffffeu) > 2 && sEarly.mpBegin != 0)
-            op_del_array((void*)sEarly.mpBegin);
+            operator delete[]((void*)sEarly.mpBegin);
     }
 
     EA::UTFWin::IWindow* pImage = layout->GetChild(index + 0x1c22454, true);
@@ -7957,7 +7951,7 @@ void __stdcall FUN_01068800(EA::UTFWin::IWindow* layout, u32 index, void* obj, u
     }
 
     if ((s32)((sLate.mpCap - sLate.mpBegin) & 0xfffffffeu) > 2 && sLate.mpBegin != 0)
-        op_del_array((void*)sLate.mpBegin);
+        operator delete[]((void*)sLate.mpBegin);
 }
 
 // @ 0x01068970
@@ -12440,7 +12434,7 @@ void CellVec::F1079a60(UICell* pos, uint n, const UICell* val)
             room = newcap;
         UICell* buf = 0;
         if (room != 0)
-            buf = (UICell*)operator_new_eastl(room * 0xc, g_str_Simulator, 0, 0,
+            buf = (UICell*)operator new[](room * 0xc, g_str_Simulator, 0, 0,
                                               (const char*)g_alloc_13ebb38, 0xd1);
         UICell* endpos = pos;
         UICell* oldbegin = begin;
@@ -12452,7 +12446,7 @@ void CellVec::F1079a60(UICell* pos, uint n, const UICell* val)
         UICell* r = (UICell*)FUN_01077fb0((int)endpos, (int)oldend, (int)mid);
         FUN_010779a0((int)endpos, (int)oldend, (int)mid);
         if (begin != 0 && ((AllocHeader*)begin)[-1].mCookie != 0)
-            operator_delete_eastl((int)begin);
+            operator delete[]((int)begin);
         begin = buf;
         end   = r;
         cap   = buf + room;
@@ -12492,7 +12486,7 @@ INode* UISpace::F1079d10(cSPUILayout_s0107_9260* parent, uint index)
             child->v07c(1, mFlagE9);
             if ((int)(((int)buf.mpCap - (int)buf.mpBegin) & 0xfffffffe) > 2 &&
                 buf.mpBegin != 0 && buf.mpBegin != buf.mpInline)
-                operator_delete_eastl((int)buf.mpBegin);
+                operator delete[]((int)buf.mpBegin);
         }
     }
     return node;
@@ -12575,7 +12569,7 @@ void UISpace::F107a070(ISpaceWin* win)
             }
         }
 
-        cSPUILayout_s0107_9260* node = (cSPUILayout_s0107_9260*)operator_new_eastl(0x18, (const char*)g_key_13f6b3c,
+        cSPUILayout_s0107_9260* node = (cSPUILayout_s0107_9260*)operator new[](0x18, (const char*)g_key_13f6b3c,
                                                              0, 0, 0, 0);
         if (node != 0)
             node = node->Ctor();
@@ -12661,7 +12655,7 @@ void UISpace::F107a300()
         UICell* cell = mCells.begin + i;
         if (cell->mFlag != 0 && cell->mNode == 0 && mp74 != 0)
         {
-            cSPUILayout_s0107_9260* node = (cSPUILayout_s0107_9260*)operator_new_eastl(0x18, (const char*)g_key_13f6b3c,
+            cSPUILayout_s0107_9260* node = (cSPUILayout_s0107_9260*)operator new[](0x18, (const char*)g_key_13f6b3c,
                                                                  0, 0, 0, 0);
             cSPUILayout_s0107_9260* made;
             if (node != 0)

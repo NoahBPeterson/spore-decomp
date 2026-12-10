@@ -8,7 +8,6 @@
 #include "cSPUILayout.h"
 
 // ---- items of slice s008019f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl operator_delete(void* p);
 bool __stdcall Sub_8026b0(const wchar_t* name, void* info);
 struct C_802870 { unsigned f(unsigned arg); };
 unsigned C_802870::f(unsigned arg) {
@@ -64,7 +63,7 @@ uint8_t C_801d80::f(void* param_2, int param_3, int param_4)
       result = (uint8_t)Sub_8026b0((wchar_t*)pathbuf, param_2);
       File_Remove((wchar_t*)pathbuf);
       if (n && *(int*)(n - 4))
-        operator_delete((void*)n);
+        operator delete[]((void*)n);
     }
     ((FileStream*)fs)->Dtor();
   }

@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPGameViewManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cPlanetModel.h"
@@ -266,9 +267,8 @@ struct SceneA { void Fn(); void Fn2(); };                            // FUN_00b3
 struct SceneB {                                          // FUN_00b3d320 result
     PropList* Fn2();                                     // 0xb1de80
 };
-void* __cdecl operator_new(unsigned, const char*, int, int, int, int);
 inline void* operator new(unsigned n, const char* name, int a, int b, int c, int d) {
-    return operator_new(n, name, a, b, c, d);
+    return operator new[](n, name, a, b, c, d);
 }
 inline void operator delete(void*, const char*, int, int, int, int) {}
 World*       __cdecl GetGonzagoModelWorld();             // 0xb3d520

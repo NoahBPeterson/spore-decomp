@@ -27,7 +27,6 @@ extern void* g_vtbl_1446078;   // 0x01446078  WatchGraph::vftable
 extern void* g_vtbl_1445f58;   // 0x01445f58  WatchGraph::vftable (IWindow subobject)
 #pragma intrinsic(fabs)
 double __cdecl iat_floor(double x);                       // 0x011e0906
-void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void __cdecl FUN_011e0744(void* dst, void* src, unsigned int n);   // 0x011e0744 memset/memmove
 void* __fastcall FUN_00962a10(void* p);                         // 0x00962a10  base Window ctor (this in ecx)
 struct IWinSub { void SetFlag(unsigned int flag, unsigned char on); };  // 0x00961760  Window::SetFlag
@@ -221,7 +220,7 @@ void EA::UTFWinControls::WatchGraph::SetHistorySize(unsigned int n)
         if (n == 0) {
             *(void**)((char*)cur + 0x14) = 0;
         } else {
-            void* p = EAAllocate(n * 4, "WatchGraph/ChannelHistory", 0, 0, 0, 0);
+            void* p = operator new[](n * 4, "WatchGraph/ChannelHistory", 0, 0, 0, 0);
             *(void**)((char*)cur + 0x14) = p;
             FUN_011e0744(p, 0, n * 4);
         }

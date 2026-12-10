@@ -274,7 +274,6 @@ extern const wchar_t g_14369ac[];                 // 0x014369ac L"0x%08x!0x%08x.
 extern const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
 extern "C" void __cdecl FUN_0041e050(void* out, const wchar_t* format, ...);          // 0x0041e050 WStr_Format
 extern "C" void* __cdecl FUN_006309e0(void* out, const wchar_t* left, const void* right); // 0x006309e0 operator+
-extern "C" void __cdecl FUN_00f47380(void* p);                                        // 0x00f47380 operator delete
 
 // @ 0x008ddc80
 namespace EA {
@@ -314,13 +313,13 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
         WStr16* appended = (WStr16*)FUN_006309e0(&joined, g_13fe614, &text);
         result->append(appended->mpBegin, appended->mpEnd);
         if ((((char*)joined.mpEndCap - (char*)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
-            FUN_00f47380(joined.mpBegin);
+            operator delete[](joined.mpBegin);
     } else {
         if (&text != result)
             result->assign(text.mpBegin, text.mpEnd);
     }
     if ((((char*)text.mpEndCap - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
-        FUN_00f47380(text.mpBegin);
+        operator delete[](text.mpBegin);
 }
 }
 }  // namespace EA::ResourceMan

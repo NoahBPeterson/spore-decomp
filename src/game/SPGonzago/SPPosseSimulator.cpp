@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
@@ -31,9 +32,6 @@ extern "C" void* __cdecl FUN_00b3d300();                                 // 0xb3
 // ---- items of slice s00d522c0 end
 
 // ---- items of slice s00d52e90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EA_Allocate(uint32_t size, const char* name, int a, int b,
-                                     int c, int d);                 // 0xf473a0
-extern "C" void  __cdecl EA_Free(void* p);                          // 0xf47380
 extern "C" void* __cdecl SP_NounManager();                          // 0xb3d300
 extern "C" void* __cdecl SP_PropertyManager();                      // 0x67de30
 extern "C" void  __cdecl FUN_00b5b6c0();                            // SP::cGonzagoSimulator ctor
@@ -455,12 +453,12 @@ void* PosseSim::Dtor(unsigned int flags)
     gPosseSimulatorInstance = 0;
     Slot** e = *(Slot***)((char*)self + 0x20);
     if (e != 0 && e[-1] != 0) {
-        EA_Free(e);
+        operator delete[](e);
     }
     *(void**)((char*)self + 8) = (void*)g_13eb938;
     *(void**)self = (void*)g_13ec458;
     if (flags & 1) {
-        EA_Free(self);
+        operator delete[](self);
     }
     return self;
 }
@@ -477,7 +475,7 @@ void PosseSim::Shutdown()
         if (s->occupant.mp) {
             s->occupant.mp->Release();
         }
-        EA_Free(s);
+        operator delete[](s);
         mpEnd -= 1;
     }}
 
@@ -645,7 +643,7 @@ void PosseSim_InitPosse(PosseSim* self)
         float base = *(float*)0x1583d20;
         float scaled = base * 1.5f;
         for (unsigned int i = 0; i < 6; ++i) {
-            cPosseSlot* s = (cPosseSlot*)EA_Allocate(0xc, "Simulator/cPosseSlot", 0, 0, 0, 0);
+            cPosseSlot* s = (cPosseSlot*)operator new[](0xc, "Simulator/cPosseSlot", 0, 0, 0, 0);
             if (s != 0) {
                 s->occupant = (RefObj*)0;
                 s->angle = (float)(int)i * base + scaled;

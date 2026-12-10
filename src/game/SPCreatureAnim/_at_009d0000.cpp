@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/_at_009d0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -682,7 +683,6 @@ typedef unsigned int u32;
 #define GAIT_NAME "Anim/gait/untagged"
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);                          // 0x00f473a0
-void  __cdecl EastlFree(void* p);                                        // 0x00f47380
 void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);      // 0x011e0744 (game memcpy)
 #define GAIT_ALLOC(n) operator new((n), GAIT_NAME, 0, 0, EASTL_FILE, 0xd1)
 struct SA_s009d_63e0 {
@@ -767,12 +767,11 @@ extern const float g_01550b24, g_01550b28, g_01550b2c, g_01550b30, g_01550b34, g
 extern const float g_01550b44, g_01550b48, g_01550b4c, g_01550b50, g_01550b54, g_01550b58, g_01550b5c;
 extern const float g_01550b60, g_01550b64, g_01550b68, g_01471064;
 extern const float g_0166c024, g_0166c028, g_0166c02c, g_0166c038, g_0166c03c, g_0166c040, g_0166c044;
-void* __cdecl EastlAlloc(u32 size, const char* name, int flags, u32 align, const char* file, int line);
 void* __cdecl memcpy(void* d, const void* s, unsigned int n);   // 0x11e0744
 static inline void FreeArr(void* p)
 {
     if (p && ((int*)p)[-1])
-        EastlFree(p);
+        operator delete[](p);
 }
 struct Item;
 struct ItemVec;
@@ -867,7 +866,6 @@ struct ItemOps {
 // ---- items of slice s009d75b0 end
 
 // ---- items of slice s009d8720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl mem_copy(void* dst, const void* src, unsigned n);                        // 0x011e0744 (memcpy)
 struct Step;
 struct Gait;
@@ -2830,7 +2828,7 @@ void __cdecl FUN_009d6a70(char* first, char* last)
     for (; first != last; first += 0x38) {
         void* q = *(void**)(first + 4);
         if (q != 0 && *(int*)((char*)q - 4) != 0)
-            EastlFree(q);
+            operator delete[](q);
     }
 }
 
@@ -2932,7 +2930,7 @@ void VecU32::DoInsertValue(u32* pos, const u32& v)
         np = (u32*)FUN_011e0744(np, pos, (unsigned)n2);
         np += n2 >> 2;
         if (b && ((int*)b)[-1])
-            EastlFree(b);
+            operator delete[](b);
         b = nb;
         e = np;
         c = nb + n;
@@ -3309,7 +3307,7 @@ Item* __stdcall AllocCopyItems(u32 n, Item* first, Item* last)
 {
     Item* p;
     if (n)
-        p = (Item*)EastlAlloc(n * 0x38, "Anim/gait/untagged", 0, 0,
+        p = (Item*)operator new[](n * 0x38, "Anim/gait/untagged", 0, 0,
                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                               0xd1);
     else
@@ -3445,7 +3443,7 @@ void VectorStep::insert(Step* pos, const Step& value)
 
     u32 n = (u32)(end - begin);
     u32 ncap = (n == 0) ? 1 : n * 2;
-    Step* buf = ncap ? (Step*)EAAllocate(ncap * 0x38, "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1) : 0;
+    Step* buf = ncap ? (Step*)operator new[](ncap * 0x38, "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1) : 0;
 
     Step* mid = uninit_move_step(begin, pos, buf);
     destroy_move_step(begin, pos, buf);
@@ -3557,7 +3555,7 @@ void stable_sort_subcount(Step* first, Step* last, GaitCmp1 cmp)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
-        Step* buf = (Step*)EAAllocate((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1);
+        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1);
         Step  empty;
         Step* e = buf + n;
         for (Step* p = buf; p != e; ++p)
@@ -3573,7 +3571,7 @@ void stable_sort_key(Step* first, Step* last, GaitCmp2 cmp)
 {
     ptrdiff_t n = last - first;
     if (n > 1) {
-        Step* buf = (Step*)EAAllocate((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1);
+        Step* buf = (Step*)operator new[]((u32)(n * 0x38), "Anim/gait/untagged", 0, 0, 0x13ebb38, 0xd1);
         Step  empty;
         Step* e = buf + n;
         for (Step* p = buf; p != e; ++p)

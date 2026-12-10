@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorManipulationStackingSimple.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "hkVector4.h"
 #include "SP/cSPEditorBlock.h"
@@ -207,7 +208,6 @@ float GetAlignmentPosition_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pi
                                       cSPMatrix3_s005b_c0f0 m1);                                      // 0x00490a70
 }
 extern const float g_13eb1bc;   // -1.0f
-void* __cdecl EAAllocate(unsigned int n, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 extern const char kEditorAllocName[];   // 0x013eb430
 // ---- items of slice s005bc0f0 end
 
@@ -382,7 +382,7 @@ class cSPEditorManipulationStackingSimple_s005b_ccc0 {
 namespace SP {
 __forceinline void cSPEditorManipulationStackingSimple::PostEvent(uint32_t id)
 {
-  cSPEditorAnimatedEventInfo_s005b_c0f0* ev = new (EAAllocate(0x30, kEditorAllocName, 0, 0, 0, 0)) cSPEditorAnimatedEventInfo_s005b_c0f0();
+  cSPEditorAnimatedEventInfo_s005b_c0f0* ev = new (operator new[](0x30, kEditorAllocName, 0, 0, 0, 0)) cSPEditorAnimatedEventInfo_s005b_c0f0();
   if (ev)
     ev->AddRef();
   cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;

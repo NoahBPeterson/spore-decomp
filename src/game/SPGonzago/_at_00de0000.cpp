@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00de0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
 
@@ -98,7 +99,6 @@ public:
 };
 void* __cdecl RBTreeIncrement(void* node);
 void __cdecl RBTreeErase(void* a, void* b);
-void __cdecl freeNode(void* p);
 struct S00de6e80 {
     void FUN_00de6e80(int param_2);
 };
@@ -352,7 +352,6 @@ struct CStarManager {
     CBannerGroup* GetBannerGroup();             // 0xba6d80
 };
 CStarManager* __cdecl FUN_00b3d2a0(int);        // 0xb3d2a0
-void* __cdecl EA_ZoneObjectNew(int size, const char* zone, int, int, int, int);        // 0xf473a0
 void* __cdecl EA_ZoneObjectNewSim(int size, const char* zone, int, int, int, int);     // 0x926020
 struct CFeedbackStore {
     ERBTree      mTree00;      // +0x00
@@ -788,7 +787,6 @@ static void ReleaseSlot(RefObj*& pSlot, int nVTableSlot)
 }
 RbNode* RBTreeIncrement(RbNode* pNode);             // 0x00921580
 void    RBTreeErase(RbNode* pNode, RbNode* pHeader); // 0x00921880
-void    operator_delete__(void* p);                 // 0x00f47380
 // ---- items of slice s00de7200 end
 
 // ---- items of slice s00de81b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1435,7 +1433,7 @@ void S00de6e80::FUN_00de6e80(int param_2)
         *(int*)((char*)t + 0x14) -= 1;
         RBTreeIncrement(node);
         RBTreeErase(node, (char*)t + 4);
-        freeNode(node);
+        operator delete[](node);
     }
 }
 
@@ -1453,7 +1451,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     CPropertyList* source = group->GetList(0);
 
     CPropertyList* list = 0;
-    void* mem = EA_ZoneObjectNew(0x1b0, "Simulator/GGE", 0, 0, 0, 0);
+    void* mem = operator new[](0x1b0, "Simulator/GGE", 0, 0, 0, 0);
     if (mem != 0) {
         ((CPropertyList*)mem)->Construct();
         list = (CPropertyList*)mem;
@@ -1465,7 +1463,7 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     mTree1c.insert(it, pKey, flag.mDword);
 
     CGGEPlanet* planet = 0;
-    void* memPlanet = EA_ZoneObjectNew(0x1c8, "Simulator/GGE", 0, 0, 0, 0);
+    void* memPlanet = operator new[](0x1c8, "Simulator/GGE", 0, 0, 0, 0);
     if (memPlanet != 0) {
         ((CGGEPlanet*)memPlanet)->Construct();
         planet = (CGGEPlanet*)memPlanet;
@@ -1585,7 +1583,7 @@ void FeedbackMap::EraseUintKey(const uint32_t* pKey)
         --mCount;
         RBTreeIncrement(pFound);
         RBTreeErase(pFound, &mAnchor);
-        operator_delete__(pFound);
+        operator delete[](pFound);
     }
 
     mKeyTree.Find((void**)&pNode, (void*)pKey);

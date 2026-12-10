@@ -1,6 +1,7 @@
 // src/game/SPTerrain/SPTerrainResourceManager.cpp -- migrated from slice(s) s00f94660, s00f93790, s00f927c0
 // Object file: SPTerrain/SPTerrainResourceManager.obj. Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPVector3.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -29,8 +30,6 @@ extern int g_rdata1490158;
 extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-properties cDirectPropertyList*
 extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
 
-void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int); // 0x00f473a0
-void  __cdecl op_delete(void*);                            // 0x00f47380
 void* __cdecl SP_CreateTerrainSphere();                    // 0x00fa23a0
 void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
 void* __cdecl EA_ResourceMan_GetManager();                 // 0x0067dcd0
@@ -192,7 +191,7 @@ void* cTerrainResourceManager::Create(cPropertyList* props, int a3, int a4, floa
     void* sphere = SP_CreateTerrainSphere();
     if (sphere != 0)
         ((cRefCountedObj*)sphere)->AddRef();
-    void* stateMem = EAAllocate(0xc40, "Terrain/ResourceManager/cTerrainStateMgr", 0, 0, 0, 0);
+    void* stateMem = operator new[](0xc40, "Terrain/ResourceManager/cTerrainStateMgr", 0, 0, 0, 0);
     cTerrainStateMgr* state = (stateMem != 0) ? new (stateMem) cTerrainStateMgr((SP::cTerrainSphere*)sphere) : 0;
     *(cTerrainStateMgr**)((char*)sphere + 0x20c) = state;
     ((cRefCountedObj*)state)->SetState(0);
@@ -234,7 +233,7 @@ cTerrainResourceManager::~cTerrainResourceManager()
     for (;;) {
         void* d = (--q)->mpBegin;
         if (d != 0 && *(int*)((char*)d - 4) != 0)
-            op_delete(d);
+            operator delete[](d);
         if (--i < 0)
             break;
     }
@@ -360,14 +359,14 @@ extern "C" void SP_ClearSaveAreaPlanets(void* vec)
             ((VCallI1)(*(void***)sa)[0x40 / 4])(sa, base + i);
     }
     if (block[0] && *(unsigned int*)(block[0] - 4))
-        op_delete((void*)block[0]);
+        operator delete[]((void*)block[0]);
 }
 
 // @ 0x00f939b0
 void* __fastcall cTerrainResourceManager_ctor()
 {
     int zero = 0;
-    int* p = (int*)EAAllocate(0x68, "Terrain/ResourceManager/cTerrainResourceManager", zero, zero, zero, zero);
+    int* p = (int*)operator new[](0x68, "Terrain/ResourceManager/cTerrainResourceManager", zero, zero, zero, zero);
     if (p != 0) {
         p[2] = zero;
         p[1] = (int)&g_vtblGmeRefCount;
@@ -433,7 +432,7 @@ extern "C" void __fastcall SpVector12_Insert(void* self, int, int position, int 
         newCap = n + size;
     void* buf = 0;
     if (newCap != 0)
-        buf = EAAllocate(newCap * 0xc, (const char*)0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
+        buf = operator new[](newCap * 0xc, (const char*)0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
     CopyToNewStorage12((void*)v[0], (void*)position, buf);
     void* mid = (char*)buf + (unsigned int)(position - v[0]);
     unsigned int outC = 0;
@@ -443,7 +442,7 @@ extern "C" void __fastcall SpVector12_Insert(void* self, int, int position, int 
     void* finalEnd = (char*)newEnd + (unsigned int)(v[1] - position);
     unsigned int oldBegin = v[0];
     if (oldBegin && oldBegin != v[4])
-        op_delete((void*)oldBegin);
+        operator delete[]((void*)oldBegin);
     v[0] = (unsigned int)buf;
     v[1] = (unsigned int)finalEnd;
     v[2] = (unsigned int)buf + newCap * 0xc;
@@ -514,7 +513,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
         }
     }
     if ((((unsigned int)((char*)str[2] - (char*)str[0]) & ~1u) > 2) && str[0])
-        op_delete(str[0]);
+        operator delete[](str[0]);
     return result;
 }
 
@@ -562,7 +561,7 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
         if (var.mFlags & EA::Variant::kfDestruct)
             Variant_Destruct(&var, 0);
         if (ebeg && ebeg != extra + 24)
-            op_delete(ebeg);
+            operator delete[](ebeg);
     }
 
     unsigned int count = 0, ptr = 0;
@@ -582,7 +581,7 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
     }
 
     if (vbeg && vbeg != vecBuf)
-        op_delete(vbeg);
+        operator delete[](vbeg);
 }
 
 // @ 0x00f940a0
@@ -674,7 +673,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
             ((VCallI0)(*(void***)(void*)wv[1])[0x24 / 4])((void*)wv[1]);
         }
         if (wv[0] && *(unsigned int*)(wv[0] - 4))
-            op_delete((void*)wv[0]);
+            operator delete[]((void*)wv[0]);
     }
 
     ((VCallI0)(*(void***)self)[0x24 / 4])(self);
@@ -709,7 +708,7 @@ extern "C" cPropertyList* __fastcall cTerrainResourceManager_CreatePlanetProps(
         }
     }
 
-    void* listMem = EAAllocate(0x38, "Terrain/ResourceManager/cPropertyList", 0, 0, 0, 0);
+    void* listMem = operator new[](0x38, "Terrain/ResourceManager/cPropertyList", 0, 0, 0, 0);
     cPropertyList* cls = listMem ? PropertyList_ctor(listMem, "PlanetDefinition") : 0;
 
     cPropertyList* appProps = g_appProperties;
@@ -825,12 +824,12 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
 
     if (failed != 0) {
         if (vecA[0] && *(unsigned int*)((char*)vecA[0] - 4))
-            op_delete(vecA[0]);
+            operator delete[](vecA[0]);
         ((VCallV0)(*(void***)*(void**)((char*)db + 4))[4 / 4])(db);
         if (vecB[0])
-            op_delete(vecB[0]);
+            operator delete[](vecB[0]);
         if (strA[0])
-            op_delete(strA[0]);
+            operator delete[](strA[0]);
         return 0;
     }
 
@@ -857,15 +856,15 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
         ((VCallV1)(*(void***)self)[0x1c / 4])(self, (int)vecA[2]);
 
     if (strA[0] && strA[0] != (void*)0x1667bac)
-        op_delete(strA[0]);
+        operator delete[](strA[0]);
     if (strB[0] && strB[0] != (void*)0x1667bac)
-        op_delete(strB[0]);
+        operator delete[](strB[0]);
     if (strC[0])
-        op_delete(strC[0]);
+        operator delete[](strC[0]);
     if (vecA[0] && *(unsigned int*)((char*)vecA[0] - 4))
-        op_delete(vecA[0]);
+        operator delete[](vecA[0]);
     ((VCallV0)(*(void***)*(void**)((char*)db + 4))[4 / 4])(db);
     if (vecB[0])
-        op_delete(vecB[0]);
+        operator delete[](vecB[0]);
     return moved;
 }

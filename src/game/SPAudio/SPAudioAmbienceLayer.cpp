@@ -1,6 +1,7 @@
 // src/game/SPAudio/SPAudioAmbienceLayer.cpp -- migrated from slice(s) s00a35d20, s00a34e80 by tools/migrate/rewrite.py
 // Object file: SPAudio/SPAudioAmbienceLayer.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include <string.h>
@@ -9,8 +10,6 @@
 using EA::Allocator::FixedAllocatorBase;
 
 // External runtime and engine helpers used by SPAudioAmbienceLayer.
-void* __cdecl EastlAlloc(uint32_t size, const char* tag, int flags, int align,
-                         const char* file, int line);
 void  __cdecl EastlFree(void* ptr) throw();                                          // 0x00f47380
 void  __cdecl Memset32(void* dst, int value, int count);
 void* __cdecl MemCopyBytes(void* dst, const void* src, int bytes);                   // 0x011e0744
@@ -606,7 +605,7 @@ void AmbienceTagVector::DoInsertValue(AmbienceTag** pos, AmbienceTag** value)
                 break;
             }
         }
-        dst = (AmbienceTag**)EastlAlloc(
+        dst = (AmbienceTag**)operator new[](
             count * 4, "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
@@ -711,7 +710,7 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
     int newCap = (count == 0) ? 1 : (count * 2);
     AmbRefPair* dst = 0;
     if (newCap != 0) {
-        dst = (AmbRefPair*)EastlAlloc(
+        dst = (AmbRefPair*)operator new[](
             newCap * sizeof(AmbRefPair), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);

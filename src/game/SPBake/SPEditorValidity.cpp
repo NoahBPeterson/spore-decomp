@@ -2,6 +2,7 @@
 // Object file: SPBake/SPEditorValidity.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/IO/FileStream.h"
@@ -1768,7 +1769,6 @@ void UpgradeParts(DeclareParam param, Vec* out)
 
 // Palette objects used by the paint/part collectors (constructors and members are plain calls in retail).
 extern "C" const char kEditorAllocName[];   // 0x013eb430
-extern "C" void* EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 struct PaletteG4e {
     virtual void v0();
     virtual void AddRef();                  // +0x04
@@ -1807,13 +1807,13 @@ void FUN_004e9ca0(Vec* out)
         key.a = 0;
         key.b = 0;
         if (GetPropertyAsKey(holder.mp, 0xf5cbe065, &key)) {
-            void* palMem = EASTL_allocator_allocate(0x40, kEditorAllocName, 0, 0, 0, 0);
+            void* palMem = operator new[](0x40, kEditorAllocName, 0, 0, 0, 0);
             PaletteG4e* pal = palMem ? new (palMem) PaletteG4e() : 0;
             if (pal)
                 pal->AddRef();
             if (pal) {
                 if (pal->Init(&key, 0xdfad9f51, 0, 0, 0, 0, 0)) {
-                    void* curMem = EASTL_allocator_allocate(0x20, kEditorAllocName, 0, 0, 0, 0);
+                    void* curMem = operator new[](0x20, kEditorAllocName, 0, 0, 0, 0);
                     PaletteCursorG4e* cursor = curMem ? new (curMem) PaletteCursorG4e() : 0;
                     if (cursor)
                         cursor->AddRef();

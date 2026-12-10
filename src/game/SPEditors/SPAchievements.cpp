@@ -8,6 +8,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
 extern "C" char g_140116c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cString.h"
@@ -44,8 +45,6 @@ struct CVarList {
 
 // ---- items of slice s00679630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void   (__thiscall *FnV3pii)(void*, void*, int, int);
-void DeleteObj(void* p);              // 0x00f47380
-void* __cdecl OperatorNew(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 void* __cdecl MessageServer();        // 0x0067dcc0
 void  __fastcall FUN_00929c60(char* p);
 void  __fastcall FUN_00816990(char* p);
@@ -399,7 +398,6 @@ struct HM6e0 {
 
 // ---- items of slice s006755c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gpEmptyBucketArray[2];   // 0x0154DF28
-void EAFree(void* p);                                                            // 0x00F47380
 struct HashInsertResult {
     void* mpNode;     // +0x00
     void* mpBucket;   // +0x04
@@ -447,7 +445,7 @@ struct UIntHashTable {
     {
         clear();
         if (mnBucketCount > 1)
-            EAFree(mpBucketArray);
+            operator delete[](mpBucketArray);
     }
 };
 struct FourHashMaps {
@@ -673,14 +671,14 @@ void* __fastcall FUN_00676490(SubjectB* pThis, int, int nFlags)
     pThis->mpVtbl = (void*)g_140116c;
     pThis->mMaps.~FourHashMaps();
     if (pThis->mp0c != 0)
-        EAFree(pThis->mp0c);
+        operator delete[](pThis->mp0c);
     if (pThis->mp08 != 0)
         pThis->mp08->v1();
     if (pThis->mp04 != 0)
         pThis->mp04->v2();
     pThis->mpVtbl = (void*)g_13eb394;
     if ((nFlags & 1) != 0)
-        EAFree(pThis);
+        operator delete[](pThis);
     return pThis;
 }
 
@@ -689,13 +687,13 @@ void* __fastcall FUN_006764f0(SubjectA* pThis, int, int nFlags)
 {
     pThis->mMaps.~FourHashMaps();
     if (pThis->mu24 != 0)
-        EAFree((void*)pThis->mu24);
+        operator delete[]((void*)pThis->mu24);
     if (pThis->mu0c != 0)
-        EAFree((void*)pThis->mu0c);
+        operator delete[]((void*)pThis->mu0c);
     pThis->mpVtbl1 = (void*)g_13ef094;
     pThis->mpVtbl0 = (void*)g_13eb938;
     if ((nFlags & 1) != 0)
-        EAFree(pThis);
+        operator delete[](pThis);
     return pThis;
 }
 
@@ -744,7 +742,7 @@ void __fastcall FUN_00678f70(char* p)
     unsigned short* b = *(unsigned short**)(p + 0xd8);
     if ((((char*)(*(char**)(p + 0xe0)) - (char*)b) & ~1) > 2 && b &&
         b != *(unsigned short**)(p + 0xe8))
-        DeleteObj(b);
+        operator delete[](b);
     if (*(void**)(p + 0xb8)) { void* x = *(void**)(p + 0xb8); ((FnV1)((VObj*)x)->vt[1])(x); }
     if (*(void**)(p + 0xb4)) { void* x = *(void**)(p + 0xb4); ((FnV1)((VObj*)x)->vt[1])(x); }
     if (*(void**)(p + 0xb0)) { void* x = *(void**)(p + 0xb0); ((FnV1)((VObj*)x)->vt[1])(x); }
@@ -763,7 +761,7 @@ void __fastcall FUN_006792f0(char* p)
         return;
     }
     FUN_00678f70(elem);
-    if (*(int*)(p + 0xc)) DeleteObj(*(void**)(p + 0xc));
+    if (*(int*)(p + 0xc)) operator delete[](*(void**)(p + 0xc));
     int* q = (int*)(*(int*)(p + 0x14) + 4);
     *(int**)(p + 0x14) = q;
     int v = *q;
@@ -1110,7 +1108,7 @@ void __fastcall FUN_0067a120(char* p)
         int n = (int)elem + 0x134;
         if (n == *(int*)(p + 0x20)) {
             FUN_00678f70(elem);
-            if (*(int*)(p + 0x1c)) DeleteObj(*(void**)(p + 0x1c));
+            if (*(int*)(p + 0x1c)) operator delete[](*(void**)(p + 0x1c));
             int* q = (int*)(*(int*)(p + 0x24) + 4);
             *(int**)(p + 0x24) = q;
             int v = *q;
@@ -1134,7 +1132,7 @@ char Container::Update(Elem* elem)
     void* pm = SPPropertyManager();
     if (pProp) { IRefObj* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
-    void* boxmem = OperatorNew(0x78, "UI/CalloutMessageBox", 0, 0, 0, 0);
+    void* boxmem = operator new[](0x78, "UI/CalloutMessageBox", 0, 0, 0, 0);
     void* box = 0;
     if (boxmem)
         box = ((TCp_p)FUN_00816cb0)(boxmem, (char*)this + 0x170);
@@ -1198,7 +1196,7 @@ char Container::Update(Elem* elem)
                     ((TC1p)VS(elem->mpRef3, 0x104))(elem->mpRef3, (char*)this + 8);
                 ((void (__thiscall*)(void*, int))FUN_0092a7a0)(&this->mCb1b4, 1);
                 if ((((int)sl.mpCapacity - (int)sl.mpBegin) & 0xfffffffe) > 2 && sl.mpBegin)
-                    DeleteObj(sl.mpBegin);
+                    operator delete[](sl.mpBegin);
                 ((TC0)VS(t2, 4))(t2);
             }
         }

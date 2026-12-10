@@ -19,7 +19,6 @@
 
 using checkerlib::vector_3;
 
-extern "C" void EASTL_allocator_deallocate(void* p);                    // 0x00f47380
 extern "C" void* memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(sqrt, sin, cos, atan2, fabs)
@@ -103,7 +102,7 @@ struct EditorVectorAllocator {
   uint32_t mData[2];
   void deallocate(void* p, uint32_t) {
     if (*(static_cast<const int*>(p) - 1))
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 

@@ -202,7 +202,6 @@ extern "C" u8  g_1667bac;            // 0x01667bac  eastl gEmptyString16
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_RoadDefaultScale;             // 0x0169cb58
-void __cdecl operator_delete__(void* p);   // 0xf47380 (operator delete[])
 struct Vector3_s00c4_1360 {
     float x, y, z;
     Vector3_s00c4_1360() {}
@@ -223,7 +222,7 @@ struct sp_vector_allocator {
     sp_vector_allocator() {}
     void deallocate(void* p) {
         if (((uint32_t*)p)[-1])
-            operator_delete__(p);
+            operator delete[](p);
     }
 };
 template <class T> struct SpVector {

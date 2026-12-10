@@ -31,7 +31,6 @@ struct Wrapper {
 extern const float kOne;    // 0x01485720
 extern const float kTwo;    // 0x01470f1c
 extern unsigned int g_EmptyBuffer[];   // 0x0154df28
-void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct AtomicRefCounted {
     void* vtable;
     int pad;
@@ -102,7 +101,7 @@ struct BigVector {
 inline void UnusedTemp() { unsigned int p[14]; }
 void* memcpy(void*, const void*, unsigned int);
 void* AllocateAligned(void* allocator, unsigned int size, unsigned int align, unsigned int offset);  // 0x0042dee0
-inline void FreeBlock(void* p) { EASTL_allocator_deallocate(p); }
+inline void FreeBlock(void* p) { operator delete[](p); }
 struct PtrVector {
     void** mpBegin;
     void** mpEnd;
@@ -752,7 +751,6 @@ struct RecordEntry {
     PropertyRecord record;
     RecordEntry(const RecordEntry& o);
 };
-void DeallocateObject(void* p);  // 0x00F47380 (EASTL allocator deallocate)
 struct Deletable {
     void DestroyBody();  // 0x00421CF0
     Deletable* Destroy(uint32_t flags);
@@ -1637,7 +1635,7 @@ Deletable* Deletable::Destroy(uint32_t flags)
     uint32_t dead;
     DestroyBody();
     if (flags & 1)
-        DeallocateObject(this);
+        operator delete[](this);
     return this;
 }
 

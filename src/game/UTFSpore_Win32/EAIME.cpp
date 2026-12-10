@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAIME.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandler.h"
 using EA::Messaging::IHandler;
@@ -19,9 +20,6 @@ extern "C" HIMC __stdcall ImmGetContext(HWND);
 extern "C" BOOL __stdcall ImmReleaseContext(HWND, HIMC);
 extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 extern "C" LONG __stdcall ImmGetCompositionStringW(HIMC, DWORD, LPVOID, DWORD);
-void* EASTL_allocator_allocate(uint32_t n, const char* name, int flags, unsigned dbg,
-                               const char* file, int line);   // 0x00f473a0
-void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
 void  VecFill(unsigned n, const void* value);                  // 0x0068e8a0
 void* EA_Messaging_GetServer();                                // 0x00883860
@@ -43,7 +41,7 @@ inline void FreeWString(WString& s) {
     int n = (int)((char*)s.mpCapacity - (char*)s.mpBegin);
     if ((n & ~1) > 2) {
         if (s.mpBegin)
-            EASTL_allocator_deallocate(s.mpBegin);
+            operator delete[](s.mpBegin);
     }
 }
 struct ByteVector {      // eastl::vector<unsigned char>
@@ -63,7 +61,7 @@ struct WStringVector {   // eastl::vector<WString>
     ~WStringVector() {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && *(int*)((char*)mpBegin - 4))
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     void DoDestroyValues(WString* first, WString* last);   // @ 0084aad0
 };
@@ -71,7 +69,7 @@ struct PtrVector {       // eastl::vector<wchar_t*>
     void* mpBegin; void* mpEnd; void* mpCapacity;
     ~PtrVector() {
         if (mpBegin && *(int*)((char*)mpBegin - 4))
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct IMECompositionStringDataEx {
@@ -229,8 +227,6 @@ extern "C" __declspec(dllimport) int   __stdcall ImmDisableTextFrameService(unsi
 extern "C" __declspec(dllimport) long  __stdcall DefWindowProcA(void* hWnd, unsigned uMsg, unsigned wParam, long lParam);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, unsigned);
 typedef unsigned int   uint32;
-void* __cdecl EAAllocate(uint32 n, const char* pName, int a, int b, const char* pFile, int line); // 0x00f473a0
-void  __cdecl PoolFree(void* p);                                                               // 0x00f47380
 struct WString_s0084_af40 {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04
@@ -243,7 +239,7 @@ struct WString_s0084_af40 {
     {
         unsigned nAlloc = n + 1;
         if (nAlloc > 1) {
-            mpBegin = (wchar_t*)EAAllocate(nAlloc * 2, "EASTL", 0, 0,
+            mpBegin = (wchar_t*)operator new[](nAlloc * 2, "EASTL", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
             mpEnd = mpBegin + n;
@@ -409,7 +405,7 @@ bool IMEServerWin32::SetCandidateSelection(unsigned idx)
 IMECompositionStringDataEx::~IMECompositionStringDataEx()
 {
     if (mTextAttributeData.mpBegin && *(int*)((char*)mTextAttributeData.mpBegin - 4))
-        EASTL_allocator_deallocate(mTextAttributeData.mpBegin);
+        operator delete[](mTextAttributeData.mpBegin);
     FreeWString(mResultStringData);
     FreeWString(mStringData);
 }
@@ -452,7 +448,7 @@ void ConstructWStrings(WString** ppDst, const WString* first, const WString* las
                 d->mpCapacity = (wchar_t*)0x1667bae;
             } else {
                 unsigned bytes = (n + 1) * 2;
-                uint8_t* p = (uint8_t*)EASTL_allocator_allocate(bytes, "EASTL", 0, 0,
+                uint8_t* p = (uint8_t*)operator new[](bytes, "EASTL", 0, 0,
                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
                 d->mpBegin = (wchar_t*)p;
                 d->mpEnd = (wchar_t*)p;
@@ -485,7 +481,7 @@ void ConstructWStringsN(WString* dst, unsigned count, const WString* src)
                 p->mpCapacity = (wchar_t*)0x1667bae;
             } else {
                 unsigned bytes = (n + 1) * 2;
-                uint8_t* q = (uint8_t*)EASTL_allocator_allocate(bytes, "EASTL", 0, 0,
+                uint8_t* q = (uint8_t*)operator new[](bytes, "EASTL", 0, 0,
                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
                 p->mpBegin = (wchar_t*)q;
                 p->mpEnd = (wchar_t*)q;
@@ -518,7 +514,7 @@ WString* UninitializedCopyWStrings(const WString* first, const WString* last, WS
                 dst->mpCapacity = (wchar_t*)0x1667bae;
             } else {
                 unsigned bytes = (n + 1) * 2;
-                uint8_t* q = (uint8_t*)EASTL_allocator_allocate(bytes, "EASTL", 0, 0,
+                uint8_t* q = (uint8_t*)operator new[](bytes, "EASTL", 0, 0,
                     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
                 dst->mpBegin = (wchar_t*)q;
                 dst->mpEnd = (wchar_t*)q;
@@ -770,7 +766,7 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
             if (nSize == 0)
                 continue;
 
-            CANDIDATELIST* pList = (CANDIDATELIST*)EAAllocate(nSize, "EAApp/IME/pCandidateListData", 0, 0, 0, 0);
+            CANDIDATELIST* pList = (CANDIDATELIST*)operator new[](nSize, "EAApp/IME/pCandidateListData", 0, 0, 0, 0);
             memset(pList, 0, nSize);
             ImmGetCandidateListW(hIMC, i, pList, nSize);
 
@@ -791,7 +787,7 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
 
                 int nSpare = (int)((char*)string.mpCapacity - (char*)string.mpBegin) & 0xfffffffe;
                 if (nSpare > 2 && string.mpBegin != 0)
-                    PoolFree(string.mpBegin);
+                    operator delete[](string.mpBegin);
             } else {
                 ((IMECompositionStringDataEx_s0084_af40*)&mCandidateData.mCandidates)->ResizeCandidates(pList->dwCount);
 
@@ -806,12 +802,12 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
 
                     int nSpare = (int)((char*)string.mpCapacity - (char*)string.mpBegin) & 0xfffffffe;
                     if (nSpare > 2 && string.mpBegin != 0)
-                        PoolFree(string.mpBegin);
+                        operator delete[](string.mpBegin);
                 }
             }
 
             mCandidateData.mnSelectionPosition = pList->dwSelection;
-            PoolFree(pList);
+            operator delete[](pList);
         }
         ImmReleaseContext_s0084_af40(hWnd, hIMC);
     }

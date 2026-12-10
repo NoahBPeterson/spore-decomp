@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGameCommand.cpp
 // Object file: SPEngine/SPGameCommand.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <new>
 #include <string.h>
@@ -31,7 +32,6 @@ typedef wchar_t wch;
 extern "C" {
 int __cdecl atexit(void(__cdecl*)());
 void* MemcpyT(void* dst, const void* src, unsigned n);
-void EASTL_dealloc(void* p);
 void* EASTL_alloc6(unsigned sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 void RBTreeErase(void* node, void* anchor);
 unsigned ParseCmd(void* s, int n, int ch, void* out, unsigned f);
@@ -70,8 +70,6 @@ extern void* gDefaultWStr[3];
 
 void* RBTreeDecrement(void* node);
 void* RBTreeIncrement(void* node);
-void EAFree(void* p);
-void* EAAllocate(unsigned n, const char* name, int a, int b, const char* f, int l);   // 0x00f473a0
 void __fastcall FUN_00D167E0(void* pair);   // 0x00d167e0 destroys the (id, CommandInfo) pair
 void* FUN_0068A2E0();
 void* operator new(size_t sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
@@ -191,7 +189,7 @@ struct WStr {
         unsigned cap = n + 1;
         if (cap > 1) {
             unsigned bytes = cap * 2;
-            mpBegin = (wch*)EAAllocate(bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
+            mpBegin = (wch*)operator new[](bytes, gAllocTag, 0, 0, gEASTLFile, 0xd1);
             mpEndCap = (wch*)((char*)mpBegin + bytes);
         } else {
             mpBegin = (wch*)&gEmptyW;
@@ -208,7 +206,7 @@ struct WStr {
     }
     ~WStr() {
         if (((int)((char*)mpEndCap - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -283,7 +281,7 @@ struct VMap {
             VariantView* pv = &p->mValue;
             if (pv->mFlags & 4)
                 pv->Destruct(0);
-            EASTL_dealloc(p);
+            operator delete[](p);
             p = next;
         }
     }
@@ -367,7 +365,7 @@ struct GenStringVec {
     ~GenStringVec() {
         DestroyValues(mpBegin, mpEnd);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct IGenEmptySet { virtual void Slot0(); virtual void Release(); };
@@ -454,7 +452,7 @@ struct WVec16L {
     ~WVec16L() {
         DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EASTL_dealloc(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -534,7 +532,7 @@ public:
     uint16 m38;
     uint16 m3A;
 
-    void* operator new(unsigned s) { return EAAllocate(s, "App/cCommandParameterSet", 0, 0, 0, 0); }
+    void* operator new(unsigned s) { return operator new[](s, "App/cCommandParameterSet", 0, 0, 0, 0); }
     CommandParamSetData() {
         mVt4 = &gVtCpsBase2;
         m08 = 0;
@@ -565,7 +563,7 @@ class StringCmdGeneratorData : public IRefCounted {
 public:
     uint32_t mBase[8];
     StringCmdGeneratorData();                   // 0x0068af10
-    void* operator new(unsigned s) { return EAAllocate(s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
+    void* operator new(unsigned s) { return operator new[](s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
     void ProcessToken(WStr* a, WStr* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WStr* out);
     bool ConvertCommandOutputToString(IParamSet* pSet, WStr* out);   // 0x0068b370
@@ -1020,7 +1018,7 @@ void CommandParamSet::AdjustParameterCount(u32 n)
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
             pv->Destruct(0);
-        EASTL_dealloc(node);
+        operator delete[](node);
     }
 }
 
@@ -1042,7 +1040,7 @@ void CommandParamSet::RemoveParameter(u32 id)
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
             pv->Destruct(0);
-        EASTL_dealloc(node);
+        operator delete[](node);
     }
 }
 
@@ -1127,7 +1125,7 @@ bool CommandServerView::UnregisterCommandGenerator(void* gen)
         RBTreeErase(node, &set->aRight);
         if (node->mValue)
             ((void(__thiscall*)(void*))VFN(node->mValue, 4))(node->mValue);
-        EASTL_dealloc(node);
+        operator delete[](node);
     }
     if (gen)
         ((void(__thiscall*)(void*))VFN(gen, 4))(gen);
@@ -1142,11 +1140,11 @@ int CommandServerView::ExecuteCommandFormatted(const wch* fmt, ...)
     if (s.mpBegin != s.mpEnd) {
         int r = ((int(__thiscall*)(CommandServerView*, WStr*))VFN(this, 0x50))(this, &s);
         if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-            EASTL_dealloc(s.mpBegin);
+            operator delete[](s.mpBegin);
         return r;
     }
     if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-        EASTL_dealloc(s.mpBegin);
+        operator delete[](s.mpBegin);
     return 2;
 }
 
@@ -1478,7 +1476,7 @@ CommandServerImpl::CmdMap::CmdIter CommandServerImpl::CmdMap::erase(CmdIter posi
     RbTreeErase(node, &mAnchor);
     ((CmdInfoNode*)node)->msTypeInfo.~WStr();
     ((CmdInfoNode*)node)->msName.~WStr();
-    EAFree(node);
+    operator delete[](node);
     return position;
 }
 
@@ -1490,7 +1488,7 @@ void CommandServerImpl::CmdMap::DestroyNodes(RbNode* node)
         RbNode* parent = node->mpLeft;
         ((CmdInfoNode*)node)->msTypeInfo.~WStr();
         ((CmdInfoNode*)node)->msName.~WStr();
-        EAFree(node);
+        operator delete[](node);
         node = parent;
     }
 }

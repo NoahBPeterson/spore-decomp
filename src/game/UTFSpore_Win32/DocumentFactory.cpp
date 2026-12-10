@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/DocumentFactory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 
@@ -15,7 +16,6 @@ extern const char* gMimeTextHtml;       // "text/html"
 
 // ---- items of slice s008fc670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int __cdecl strcmp(const char*, const char*);
-void* __cdecl operator_new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 extern const char* gMimeTextHtml;       // "text/html"
 struct DomDoc {
     virtual void AddRef();
@@ -27,7 +27,7 @@ struct DomDoc {
 };
 inline void* operator new(unsigned size, const char* name, int a, int b, int c, int d)
 {
-    return operator_new(size, name, a, b, c, d);
+    return operator new[](size, name, a, b, c, d);
 }
 struct DocPtr {
     DomDoc* mp;

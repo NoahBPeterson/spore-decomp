@@ -92,7 +92,6 @@ const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const un
 
 // ---- items of slice s009568c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);        // 0xf473a0 (EA allocator, name/flags form)
-extern "C" void* EASTL_allocator_allocate(unsigned int, const char*, int, int, const char*, int);
 void  __cdecl operator_delete__(void*) throw();                                    // 0xf47380
 int* __cdecl _DoInsertValue_(void*, void*, int);          // 0x11e0744 memcpy thunk (vector DoInsertValue)
 void* __cdecl operator new(unsigned int, void* p) { return p; }
@@ -214,7 +213,7 @@ void UShortVec::swap(UShortVec& x)
         UShortVec temp;
         unsigned int n = (unsigned int)(mpEnd - mpBegin);
         unsigned short* const pNew = n ? static_cast<unsigned short*>(
-            EASTL_allocator_allocate(n * sizeof(unsigned short), g_13ebb38, 0, 0, g_13f2150, 0xd1)) : 0;
+            operator new[](n * sizeof(unsigned short), g_13ebb38, 0, 0, g_13f2150, 0xd1)) : 0;
         unsigned short* const pCap = pNew + n;
         temp.mpBegin = pNew;
         temp.mpCapacity = pCap;

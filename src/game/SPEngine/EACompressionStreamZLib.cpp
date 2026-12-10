@@ -2,6 +2,7 @@
 // Object file: SPEngine/EACompressionStreamZLib.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/IStream.h"
 #include "EA/Internet/HTTPMultipartFormDataPostBodyStream.h"
@@ -32,8 +33,6 @@ enum eCompressedFormat { kCompressedFormatZLib = 0, kCompressedFormatGZip = 1 };
 }
 namespace EA {
 namespace IO {
-extern "C" void* __cdecl eaAlloc(unsigned int size, const char* pGroup, int flags,
-                                 unsigned debug, const char* pFile, int line);
 }
 }
 namespace EA {
@@ -301,7 +300,7 @@ bool StreamCompressionZLib::InitPointers()
 {
   bool result = true;
   if (mpOutputBuffer == 0 && mnOutputBufferSize > 0) {
-    unsigned char* p = (unsigned char*)eaAlloc(
+    unsigned char* p = (unsigned char*)operator new[](
         mnOutputBufferSize, "StreamCompressionZLib/OutputBuffer", 0, 0, 0, 0);
     result = (p != 0);
     mpOutputBuffer = p;
@@ -309,7 +308,7 @@ bool StreamCompressionZLib::InitPointers()
   if (result && mpZLibStream == 0) {
     result = false;
     if (!mbInited) {
-      mpZLibStream = (z_stream_s*)eaAlloc(
+      mpZLibStream = (z_stream_s*)operator new[](
           0x38, "StreamCompressionZLib/z_stream_s", 0, 0, 0, 0);
       if (mpZLibStream != 0) {
         mpZLibStream->zalloc = (void*)&FUN_0067d230;
@@ -384,7 +383,7 @@ bool StreamDecompressionZLib::InitPointers()
 {
   bool result = true;
   if (mpInputBuffer == 0 && mnInputBufferSize > 0) {
-    unsigned char* p = (unsigned char*)eaAlloc(
+    unsigned char* p = (unsigned char*)operator new[](
         mnInputBufferSize, "StreamCompressionZLib/InputBuffer", 0, 0, 0, 0);
     result = (p != 0);
     mpInputBuffer = p;
@@ -392,7 +391,7 @@ bool StreamDecompressionZLib::InitPointers()
   if (result && mpZLibStream == 0) {
     result = false;
     if (!mbInited) {
-      mpZLibStream = (z_stream_s*)eaAlloc(
+      mpZLibStream = (z_stream_s*)operator new[](
           0x38, "StreamCompressionZLib/z_stream_s", 0, 0, 0, 0);
       if (mpZLibStream != 0) {
         mpZLibStream->zalloc = (void*)&FUN_0067d230;

@@ -2558,7 +2558,6 @@ Msg* GetMsgManager();             // FUN_0067dcc0
 bool __cdecl QueryInterfaceRaw(Releasable* obj, uint32_t id, void** out);   // FUN_006a12e0
 Dir* __cdecl GetDir(void* p);                                               // FUN_006b1f90
 void __cdecl FormatPath(wchar_t* dst, const wchar_t* fmt, ...);             // FUN_0041e050
-void __cdecl ReleaseBlock(void* p);                                         // EASTL_allocator_deallocate
 void __cdecl ProcessLayout(void*, uint32_t, uint32_t, uint32_t, void*, void*, void*, void*); // FUN_0042ff00
 struct PathNameRef { wchar_t* GetString(); };   // FUN_004ae000 (thiscall on GetName() result)
 struct ValueRef { uint32_t* Get(); };           // FUN_0041e990 (thiscall)
@@ -6423,7 +6422,6 @@ extern void* vtAbility[];              // 0x013ef094
 extern void* vtMsg[]; extern void* vtBehavior[];
 void* __fastcall MemberInit(void* m);   // 0x0041d3c0
 void __fastcall MemberDtor(void* m);   // 0x004b5440
-void __cdecl Dealloc(void*);           // 0x00f47380 EASTL_allocator_deallocate
 struct P { virtual int AddRef() = 0; virtual int Release() = 0; virtual void* Destroy(unsigned flags); /* 0x00517400 */ };
 struct A_s0041_a0c0 : P {};
 struct RefCount { long rc; RefCount() { _InterlockedExchange(&rc, 0); } };
@@ -8850,7 +8848,7 @@ bool Obj::OnClear(int)
     int count = vec.size();
     for (; i < count; i = i + 1) {
         void* p = *(void**)(vec.begin + i * 16 + 0xc);
-        ReleaseBlock(p);
+        operator delete[](p);
     }
     vec.clear();
     f3f8 = 0;
@@ -10800,7 +10798,7 @@ void* D::Destroy(unsigned flags)
     MemberDtor(member);
     *(void***)((char*)this + 4) = vtAbility;
     *(void***)this = vtEditorResource;
-    if (flags & 1) Dealloc(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

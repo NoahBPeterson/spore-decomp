@@ -70,7 +70,6 @@ template <class T> struct ptr {
     ptr() : p(0) {}
     ~ptr() { if (p) p->Release(); }
 };
-void AllocDeallocate(void* p);  // EASTL allocator deallocate (0x00F47380)
 void* AllocAllocate(void* alloc, size_t n, size_t align, size_t off);  // 0x0042DEE0
 template <int N> inline void PadN() { uint32_t s[N]; }
 struct Elem16 { uint32_t pad[4]; };
@@ -119,7 +118,7 @@ template <class T> struct Vec {
     T* DoAllocate(size_t n) { return n ? (T*)AllocAllocate(&alloc, n * sizeof(T), 4, 0) : 0; }
 
     // free a block obtained from the allocator (EASTL frees only blocks with a nonzero header word)
-    void FreeImpl(void* p) { AllocDeallocate(p); }
+    void FreeImpl(void* p) { operator delete[](p); }
     void DoFreeRange(T* p, size_t n) {
         if (p) {
             if (((int*)p)[-1]) { void* q = p; FreeImpl(q); }

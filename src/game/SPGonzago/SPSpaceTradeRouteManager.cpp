@@ -98,7 +98,6 @@ public:
 };
 void* cRouteNode_Alloc(size_t nSize, const char* pName, int nA, int nB,
                        const char* pFile, int nLine);           // 0x00f473a0
-void cRouteNode_Free(void* pMemory);                            // 0x00f47380
 void RBTreeInsertNode(void* pNew, void* pParent, void* pAnchor,
                       uint8_t bSide);                           // 0x009216a0
 void RBTreeEraseNode(void* pNode, void* pAnchor);               // 0x00921880
@@ -540,7 +539,7 @@ void cTradeRouteTree::erase(cRBNodeBase* pNode)
         erase(pNode->mpNodeRight);
         cRBNodeBase* pNext = pNode->mpNodeLeft;
         ((cRouteNode*)pNode)->mData.mpVtable = (void*)g_1499a30;
-        cRouteNode_Free(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
 }
@@ -651,7 +650,7 @@ int cSpaceTradeRouteManager::RemoveTradeRoute(void* pSystem)
             cRBNodeBase* pNext = eastl_RBTreeIncrement(pNode);
             RBTreeEraseNode(pNode, &mRoutes.mAnchor);
             pRoute->mData.mpVtable = (void*)0x1499a30;
-            cRouteNode_Free(pNode);
+            operator delete[](pNode);
             pNode = pNext;
             ++nRemoved;
         } else {
@@ -674,7 +673,7 @@ bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
             cRBNodeBase* pNext = eastl_RBTreeIncrement(pNode);
             RBTreeEraseNode(pNode, &mRoutes.mAnchor);
             pRoute->mData.mpVtable = (void*)0x1499a30;
-            cRouteNode_Free(pNode);
+            operator delete[](pNode);
             pNode = pNext;
             bRemoved = true;
         } else {

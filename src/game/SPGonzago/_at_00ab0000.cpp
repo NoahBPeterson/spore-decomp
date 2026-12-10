@@ -10,7 +10,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
-extern "C" void  __cdecl operator_delete_array(void* pBlock);                                                          // 0x00f47380
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
 extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
 extern bool g_bStackReady;          // 0x0167a1b5
@@ -181,11 +180,11 @@ deque<EA::AutoRefCount<SP::cInteraction>, allocator, 64>::~deque()
         {
             value_type* pBlock = *ppBlockSlot;
             if (pBlock != 0)
-                operator_delete_array(pBlock);
+                operator delete[](pBlock);
         }
         value_type** ppPtrArray = mpPtrArray;
         if (ppPtrArray != 0)
-            operator_delete_array(ppPtrArray);
+            operator delete[](ppPtrArray);
     }
 }
 
@@ -200,7 +199,7 @@ void deque<EA::AutoRefCount<SP::cInteraction>, allocator, 64>::pop_back()
         return;
     }
     if (mItEnd.mpBegin != 0)
-        operator_delete_array(mItEnd.mpBegin);
+        operator delete[](mItEnd.mpBegin);
     value_type** ppLastSlot = mItEnd.mpCurrentArrayPtr - 1;
     mItEnd.mpCurrentArrayPtr = ppLastSlot;
     mItEnd.mpBegin = *ppLastSlot;
@@ -291,7 +290,7 @@ deque<basic_string<char, allocator>, allocator, 16>::~deque()
     while (pSlot != mItEnd.mpCurrent)
     {
         if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
-            operator_delete_array(pSlot->mpBegin);
+            operator delete[](pSlot->mpBegin);
         ++pSlot;
         if (pSlot == pBlockEnd)
         {
@@ -306,11 +305,11 @@ deque<basic_string<char, allocator>, allocator, 16>::~deque()
         for (ppBlockSlot = mItBegin.mpCurrentArrayPtr; ppBlockSlot < ppBlockEnd; ++ppBlockSlot)
         {
             if (*ppBlockSlot != 0)
-                operator_delete_array(*ppBlockSlot);
+                operator delete[](*ppBlockSlot);
         }
     }
     if (mpPtrArray != 0)
-        operator_delete_array(mpPtrArray);
+        operator delete[](mpPtrArray);
 }
 
 // @ 0x00abfd40
@@ -321,22 +320,22 @@ void deque<basic_string<char, allocator>, allocator, 16>::clear()
         for (value_type* pSlot = mItBegin.mpCurrent; pSlot < mItBegin.mpEnd; ++pSlot)
         {
             if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
-                operator_delete_array(pSlot->mpBegin);
+                operator delete[](pSlot->mpBegin);
         }
         for (value_type* pSlot = mItEnd.mpBegin; pSlot < mItEnd.mpCurrent; ++pSlot)
         {
             if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
-                operator_delete_array(pSlot->mpBegin);
+                operator delete[](pSlot->mpBegin);
         }
         if (mItEnd.mpBegin != 0)
-            operator_delete_array(mItEnd.mpBegin);
+            operator delete[](mItEnd.mpBegin);
     }
     else
     {
         for (value_type* pSlot = mItBegin.mpCurrent; pSlot < mItEnd.mpCurrent; ++pSlot)
         {
             if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
-                operator_delete_array(pSlot->mpBegin);
+                operator delete[](pSlot->mpBegin);
         }
     }
     for (value_type** ppBlockSlot = mItBegin.mpCurrentArrayPtr + 1; ppBlockSlot < mItEnd.mpCurrentArrayPtr; ++ppBlockSlot)
@@ -346,10 +345,10 @@ void deque<basic_string<char, allocator>, allocator, 16>::clear()
         for (; pSlot < pBlockEnd; ++pSlot)
         {
             if (pSlot->mpCapacity - pSlot->mpBegin > 1 && pSlot->mpBegin != 0)
-                operator_delete_array(pSlot->mpBegin);
+                operator delete[](pSlot->mpBegin);
         }
         if (*ppBlockSlot != 0)
-            operator_delete_array(*ppBlockSlot);
+            operator delete[](*ppBlockSlot);
     }
     mItEnd.mpCurrent = mItBegin.mpCurrent;
     mItEnd.mpBegin = mItBegin.mpBegin;

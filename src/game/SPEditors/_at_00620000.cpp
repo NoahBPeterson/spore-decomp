@@ -190,7 +190,6 @@ struct T9f0 { void FUN_006b9440(void* p); };
 extern void* gVt13fe1bc;    // 0x13fe1bc
 extern void* gVt13ec458;    // 0x13ec458
 extern void __fastcall VecDtorFn(void*);
-extern "C" void __cdecl EASTL_free(void*);
 extern const float kGridStep;  // 0x013fe21c  (1/63)
 extern const float kNegHalf;   // 0x013ec488  (-0.5)
 extern const float kAtTargetEps;  // 0x013fe220  (distance under which a point counts as reached)
@@ -867,7 +866,7 @@ void* Obj_s0062_cdb0::FUN_0062cdb0(unsigned flag)
     mp18->Release();
   mpVtable = (void*)&gVt13ec458;
   if (flag & 1)
-    EASTL_free(this);
+    operator delete[](this);
   return this;
 }
 

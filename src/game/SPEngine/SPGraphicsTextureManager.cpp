@@ -4,6 +4,7 @@
 // Note: SP/cTextureManager.h has a retail-vs-dev layout shift (+8B from mMutex onward due to
 // two retail AutoRefCount fields at +0x18/+0x1c); TextureManagerImpl models the retail layout.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
@@ -88,9 +89,6 @@ static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 // External retail callees
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
-                                          unsigned debugFlags, const char* file, int line); // 0x00f473a0
-extern "C" void  EASTL_allocator_deallocate(void* p);                                       // 0x00f47380
 extern "C" void  memmove(void*, const void*, unsigned int);
 extern "C" void* VectorDoInsertValue(void*, void*, unsigned int);
 extern "C" void  memset_crt(void*, int, uint32_t);                                          // 0x011e073e
@@ -938,14 +936,14 @@ void DequeMap::InsertAt(int count, int zero)
     } else {
         int cap2 = (this->mCapacity < count) ? count : this->mCapacity;
         int total = cap2 + 2 + (int)cap;
-        int* nb = (int*)EASTL_allocator_allocate(total * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+        int* nb = (int*)operator new[](total * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
         int* src = (int*)this->mCur;
         int* dst = (int*)((char*)nb + ((((char*)src - (char*)this->mpBegin) >> 2) +
                           (~-(unsigned)(zero != 0) & count)) * 4);
         if (this->mpBegin)
             VectorDoInsertValue(dst, src, this->mTailLast - src + 1);
         if (this->mpBegin)
-            EASTL_allocator_deallocate(this->mpBegin);
+            operator delete[](this->mpBegin);
         this->mpBegin = nb;
         this->mCapacity = total;
     }
@@ -995,7 +993,7 @@ TextureObject* InitTextureObjectA8(TextureObject* self, int w, int h)
     self->mpBuffer = 0;
     self->mpVtable = vtbl_PropertyListC;
     self->mpVtable18 = vtbl_PropertyListB2;
-    self->mpBuffer = EASTL_allocator_allocate((unsigned)(w * h), "Graphics", 0, 0, 0, 0);
+    self->mpBuffer = operator new[]((unsigned)(w * h), "Graphics", 0, 0, 0, 0);
     self->mFormat = 1;
     return self;
 }
@@ -1336,7 +1334,7 @@ extern "C" IntHashInsertResult* __fastcall IntHashTableInsert(IntHashTable* self
     }
     RehashResult rr;
     self->mPolicy.Needed(&rr, self->mBucketCount, self->mCount, 1);
-    void* n = EASTL_allocator_allocate(8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    void* n = operator new[](8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     if (n) *(unsigned*)n = *key;
     *(void**)((char*)n + 4) = 0;
     if (rr.doRehash) {
@@ -1382,7 +1380,7 @@ void DequeMap::PushBack(int* value)
     int v = *value;
     if (((self[9] - *self) >> 2) + 1 >= self[1])
         ((DequeMap*)self)->InsertAt(1, 1);
-    int* buf = (int*)EASTL_allocator_allocate(0x100, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    int* buf = (int*)operator new[](0x100, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     *(int*)(self[9] + 4) = (int)buf;
     if (self[6]) *(int*)self[6] = v;
     int t = self[9];
@@ -1454,11 +1452,11 @@ bool TextureJob::Extract(JobSlotGroup* slots, void* refArg, int flag, int kind)
     JobObject* obj = slots ? (JobObject*)((char*)slots - 8) : 0;
     if ((unsigned char)flag) {
         if (!kind) kind = 0x522264d;
-        void* jm0 = EASTL_allocator_allocate(0x40, "Graphics", 0, 0, 0, 0);
+        void* jm0 = operator new[](0x40, "Graphics", 0, 0, 0, 0);
         AsyncTextureInstance* j = jm0 ? InitExtractInstance(jm0, kind) : 0;
         j->mField10 = (uint32_t)obj->mField20;
         j->mField18 = (uint32_t)obj->mField18;
-        void* km = EASTL_allocator_allocate(0x14, "Graphics", 0, 0, 0, 0);
+        void* km = operator new[](0x14, "Graphics", 0, 0, 0, 0);
         ExtractJobHolder k(km ? InitExtractRef(km) : 0);
         RefWrapper* kp = k.p;
         {
@@ -1499,7 +1497,7 @@ bool TextureManagerImpl::CreateTextureRaster(Raster* a, void** b, bool c, int d)
 {
     if (c) {
         uint32_t id = (d != 0) ? (uint32_t)d : 0x522264du;
-        AsyncTextureInstance* inst = (AsyncTextureInstance*)EASTL_allocator_allocate(0x40, "Graphics", 0, 0, 0, 0);
+        AsyncTextureInstance* inst = (AsyncTextureInstance*)operator new[](0x40, "Graphics", 0, 0, 0, 0);
         if (inst != 0) {
             inst->mId = id;
             inst->mpVtable = (void*)0x13eb90c;
@@ -1509,7 +1507,7 @@ bool TextureManagerImpl::CreateTextureRaster(Raster* a, void** b, bool c, int d)
             inst->mField10 = 0xffffffffu;
             inst->mField18 = 0xffffffffu;
         }
-        RefWrapper* ref = (RefWrapper*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0, 0, 0);
+        RefWrapper* ref = (RefWrapper*)operator new[](0x14, "Graphics", 0, 0, 0, 0);
         if (ref != 0) {
             ref->mpVtable = (void*)0x140faa8;
             ref->mRefCount = 0;
@@ -1555,42 +1553,42 @@ bool TextureManagerImpl::CreateTextureRaster(Raster* a, void** b, bool c, int d)
 
     switch (raster->m_format) {
     case 0x31545844: // DXT1
-        texture = (TextureObject*)EASTL_allocator_allocate(0x2c, "Graphics", 0, 0, 0, 0);
+        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
         if (texture != 0)
             texture = (TextureObject*)texture->InitBase(width, height);
         slot.Assign(texture);
         texture = (TextureObject*)slot.mpObject;
-        texture->mpBuffer = EASTL_allocator_allocate(mipSize, "Graphics", 0, 0, 0, 0);
+        texture->mpBuffer = operator new[](mipSize, "Graphics", 0, 0, 0, 0);
         texture->mFormat = 4;
         break;
     case 0x33545844: // DXT3
-        texture = (TextureObject*)EASTL_allocator_allocate(0x2c, "Graphics", 0, 0, 0, 0);
+        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
         if (texture != 0)
             texture = (TextureObject*)texture->InitBase(width, height);
         slot.Assign(texture);
         texture = (TextureObject*)slot.mpObject;
-        texture->mpBuffer = EASTL_allocator_allocate(mipSize, "Graphics", 0, 0, 0, 0);
+        texture->mpBuffer = operator new[](mipSize, "Graphics", 0, 0, 0, 0);
         texture->mFormat = 5;
         break;
     case 0x35545844: // DXT5
-        texture = (TextureObject*)EASTL_allocator_allocate(0x2c, "Graphics", 0, 0, 0, 0);
+        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
         if (texture != 0)
             texture = (TextureObject*)texture->InitBase(width, height);
         slot.Assign(texture);
         texture = (TextureObject*)slot.mpObject;
-        texture->mpBuffer = EASTL_allocator_allocate(mipSize, "Graphics", 0, 0, 0, 0);
+        texture->mpBuffer = operator new[](mipSize, "Graphics", 0, 0, 0, 0);
         texture->mFormat = 6;
         break;
     case 0x15:
     case 0x16:
-        texture = (TextureObject*)EASTL_allocator_allocate(0x2c, "Graphics", 0, 0, 0, 0);
+        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
         if (texture != 0)
             texture = (TextureObject*)texture->InitRGBA8(width, height);
         slot.Assign(texture);
         texture = (TextureObject*)slot.mpObject;
         break;
     case 0x1c:
-        texture = (TextureObject*)EASTL_allocator_allocate(0x2c, "Graphics", 0, 0, 0, 0);
+        texture = (TextureObject*)operator new[](0x2c, "Graphics", 0, 0, 0, 0);
         if (texture != 0)
             texture = (TextureObject*)texture->InitA8(width, height);
         slot.Assign(texture);
@@ -1672,7 +1670,7 @@ TextureInstanceMap::InsertResult TextureInstanceMap::DoInsertValue(const Texture
         pNode = pNode->pNext;
     }
     const MapRehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    TextureNode* pNew = (TextureNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0, gTextureAllocFile, 0xd1);
+    TextureNode* pNew = (TextureNode*)operator new[](0x14, "Graphics", 0, 0, gTextureAllocFile, 0xd1);
     if (pNew != 0) {
         pNew->key = value.first;
         pNew->pInstance = value.second;
@@ -2024,7 +2022,7 @@ DqIterB AsyncDeque::erase(DqIterB pos)
         next.move_backward_b(&begin, &pos, &result);
         if (begin.cur + 1 == begin.last) {
             if (begin.first != 0)
-                EASTL_allocator_deallocate(begin.first);
+                operator delete[](begin.first);
             begin.node = begin.node + 1;
             begin.first = *begin.node;
             begin.last = begin.first + 0x40;
@@ -2036,7 +2034,7 @@ DqIterB AsyncDeque::erase(DqIterB pos)
         pos.move_forward(&next, &next, &end, &result);
         if (end.cur == end.first) {
             if (end.first != 0)
-                EASTL_allocator_deallocate(end.first);
+                operator delete[](end.first);
             end.node = end.node - 1;
             end.first = *end.node;
             end.last = end.first + 0x40;

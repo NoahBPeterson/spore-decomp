@@ -7,7 +7,6 @@
 #include <intrin.h>
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern float g_164bee8;
 extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], g_13eb938[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
@@ -203,13 +202,13 @@ void C_803140::Dtor()
     if (bi && (*(uint32_t*)((char*)bi + 0x10) & 0x40000000))
       ((FixedBufferAlloc_803140*)alloc)->destroy_shared();
     *alloc = 0;
-    EASTL_allocator_deallocate(alloc);
+    operator delete[](alloc);
   }
-  EASTL_allocator_deallocate(*(void**)(p + 0x4c));
+  operator delete[](*(void**)(p + 0x4c));
   WStrVec_803140* v = (WStrVec_803140*)(p + 0x30);
   v->DoDestroyValues(v->mpBegin, v->mpEnd);
   if (v->mpBegin && *(int*)((char*)v->mpBegin - 4))
-    EASTL_allocator_deallocate(v->mpBegin);
+    operator delete[](v->mpBegin);
   if (*(void**)(p + 0x2c)) ((RCObj*)*(void**)(p + 0x2c))->Release();
   if (*(void**)(p + 0x28)) ((RCObj*)*(void**)(p + 0x28))->Release();
   ((cSPUILayout_803140*)(p + 0x10))->dtor();

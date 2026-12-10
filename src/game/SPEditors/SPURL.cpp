@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPURL.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -47,10 +48,7 @@ extern uint32_t* gMapBEnd;     // 0x15f5bd8
 extern uint8_t   gMapBCmp;     // 0x15f5be8
 extern char gEmptyString16[];                 // 0x01667bac
 extern const char gSchemeSeparators[];        // 0x013fce5c ":/\"
-void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
-                          const char* file, int line);                              // 0xf473a0
 extern const wchar_t gURLFormat[];  // 0x13f3da0
-void  __cdecl EA_Free(void* p);                                                     // 0xf47380
 void* __cdecl WStr_Format(void* dst, const void* fmt, ...);                         // 0x41e050
 uint32_t* __cdecl eastl_lower_bound(uint32_t* first, uint32_t* last,
                                     const uint32_t* key, int comp);                 // 0x549dc0
@@ -112,7 +110,7 @@ unsigned int* Obj42::FUN_00546930(unsigned int* key)
         if (v66.c - v66.b > 1) {
             v118 = v66.c - v66.b;
             v114 = v66.b;
-            if (v114) { v93[0] = v114; EA_Free(v93[0]); }
+            if (v114) { v93[0] = v114; operator delete[](v93[0]); }
         }
     }
     return (unsigned int*)v64 + 1;
@@ -182,7 +180,7 @@ void SanitizeURL(uint32_t key, char* url)
     text.mpBegin = gEmptyString16;
     text.mpCapacity = gEmptyString16 + 1;
   } else {
-    text.mpBegin = (char*)EA_Allocate((unsigned)(len + 1), "Editor", 0, 0,
+    text.mpBegin = (char*)operator new[]((unsigned)(len + 1), "Editor", 0, 0,
                                       "EASTL/allocator.h", 0xd1);
     text.mpCapacity = text.mpBegin + len + 1;
   }
@@ -202,7 +200,7 @@ void SanitizeURL(uint32_t key, char* url)
     String8* slot = ((URLMap*)&gMapB)->op_index(&key);
     if (slot != &text) slot->assign(text.mpBegin, text.mpEnd);
   }
-  if ((text.mpCapacity - text.mpBegin) > 1 && text.mpBegin) EA_Free(text.mpBegin);
+  if ((text.mpCapacity - text.mpBegin) > 1 && text.mpBegin) operator delete[](text.mpBegin);
 }
 
 // @ 0x006216b0
@@ -217,7 +215,7 @@ bool RegisterURL(uint32_t storeKey, uint32_t typeKey, const char* path)
     String8* src = (String8*)String8_CtorSprintf(&local, tag, "https://%hs%hs", host, path);
     String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
     if (src != dst) dst->assign(src->mpBegin, src->mpEnd);
-    if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) EA_Free(local.mpBegin);
+    if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) operator delete[](local.mpBegin);
     return true;
   }
   return false;
@@ -235,7 +233,7 @@ bool RegisterInsecureURL(uint32_t storeKey, uint32_t typeKey, const char* path)
     String8* src = (String8*)String8_CtorSprintf(&local, tag, "http://%hs%hs", host, path);
     String8* dst = ((URLMap*)&gMapB)->op_index(&storeKey);
     if (src != dst) dst->assign(src->mpBegin, src->mpEnd);
-    if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) EA_Free(local.mpBegin);
+    if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin) operator delete[](local.mpBegin);
     return true;
   }
   return false;

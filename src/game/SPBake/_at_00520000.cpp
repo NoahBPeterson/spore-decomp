@@ -115,7 +115,6 @@ struct sp_vector_allocator_s0052_66f0 {
     uint32_t mFlags;
 };
 void* EA_Allocate(void* allocator, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042dee0
-void  EA_Free(void* p);                                                            // 0x00f47380
 struct PooledObj_s0052_66f0 {
     uint32_t pad00[0x13];
     int mRefCount;              // +0x4c
@@ -164,7 +163,7 @@ template <typename T> struct VectorBase_s0052_66f0 {
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     uint32_t capacity() const { return (uint32_t)(mpCapacity - mpBegin); }
     T* DoAllocate(uint32_t n) { return n ? (T*)EA_Allocate(&mAllocator, n * sizeof(T), 0, 0) : 0; }
-    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; EA_Free(q); } }
+    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; operator delete[](q); } }
 };
 template <typename T> inline void destruct(T* first, T* last)
 {
@@ -293,7 +292,7 @@ template <typename T> struct VectorBase_s0052_7a70 {
     sp_vector_allocator_s0052_7a70 mAllocator;
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     uint32_t capacity() const { return (uint32_t)(mpCapacity - mpBegin); }
-    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; EA_Free(q); } }
+    void DoFree(T* p, uint32_t) { if (p && ((uint32_t*)p)[-1]) { void* q = p; operator delete[](q); } }
 };
 Elem40_s0052_7a70* UninitCopy40_s0052_7a70(Elem40_s0052_7a70* first, Elem40_s0052_7a70* last, Elem40_s0052_7a70* dest);   // 0x00528330
 Elem40_s0052_7a70* AllocAndCopy40(uint32_t n, Elem40_s0052_7a70* first, Elem40_s0052_7a70* last);   // 0x005286c0
@@ -803,7 +802,7 @@ void FixedVec8::Free()
         (void)nBytes;
         if (p != mpInlineBuffer) {
             q = p;
-            EA_Free(q);
+            operator delete[](q);
         }
     }
 }
@@ -1075,7 +1074,7 @@ void FixedVec8_s0052_7a70::assign(void* first, void* last, void* unused)
         void* old = mpBegin;
         if (old && old != mpInlineBuffer) {
             void* q = old;
-            EA_Free(q);
+            operator delete[](q);
         }
         mpBegin = pNew;
         mpEnd = (char*)mpBegin + n * 8;

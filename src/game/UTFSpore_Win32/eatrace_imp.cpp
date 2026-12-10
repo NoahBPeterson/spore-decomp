@@ -6,6 +6,7 @@
 extern "C" char g_143e050[];
 extern "C" char g_154df28[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EAMutexData.h"
 #include "EA/Trace/ILogFilter.h"
@@ -56,12 +57,10 @@ extern "C" void* __cdecl eanew(int a1, int a2, int a3, const char* name, int a5,
 }
 namespace EA {
 namespace Trace {
-extern "C" void* __cdecl eanew6(int size, const char* name, int a, int b, int c, int d);
 }
 }
 namespace EA {
 namespace Trace {
-extern "C" void __cdecl eadelete(void* p);            // operator delete[] (0x00f47380)
 }
 }
 namespace EA {
@@ -122,7 +121,7 @@ namespace Trace {
 struct HelperVec {
     char** mpBegin; char** mpEnd; char** mpCapacity;
     int pad[3];
-    ~HelperVec() { if (mpBegin && ((int*)mpBegin)[-1]) eadelete(mpBegin); }
+    ~HelperVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 }
 }
@@ -594,7 +593,7 @@ void TraceHashtable::DoRehash(unsigned nNewBucketCount)
             mnBucketCount = nNewBucketCount;
             return;
         }
-        eadelete(mpBucketArray);
+        operator delete[](mpBucketArray);
     }
     mpBucketArray = pNewBucketArray;
     mnBucketCount = nNewBucketCount;
@@ -606,7 +605,7 @@ namespace EA { namespace Trace {
 TraceHelper_s0092_45b0* TraceHelperTable::ReserveHelper(unsigned type, const char* name, int level, const int* loc)
 {
     mMutex.Lock(&g_timeout_143dffc);
-    void* m = eanew6(0x24, "EATrace/TraceHelper", 0, 0, 0, 0);
+    void* m = operator new[](0x24, "EATrace/TraceHelper", 0, 0, 0, 0);
     TraceHelper_s0092_45b0* h = m ? new (m) TraceHelper_s0092_45b0(type, name, level, loc) : 0;
     mMutex.Unlock();
     return h;
@@ -645,7 +644,7 @@ void TempTraceHelperMap::ReleaseHelpers()
         if (h) {
             TraceHelperTable* t = g_01668e9c->field;
             if (t) t->ReleaseHelper((TraceHelper_s0092_45b0*)h);
-            eadelete(h);
+            operator delete[](h);
         }
         pNode = pNode->mpNext;
         if (!pNode) {

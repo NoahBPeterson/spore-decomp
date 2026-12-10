@@ -13,18 +13,17 @@ extern "C" unsigned int __cdecl strlen(const char* p);                          
 
 // ---- items of slice s00472b80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags); // @ 0x0042dee0
-void  EASTL_allocator_deallocate(void* p);                                      // @ 0x00f47380
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 struct sp_vector_allocator {
     uint32_t mDummy;
-    void deallocate(void* p, uint32_t) { void* q = p; EASTL_allocator_deallocate(q); }
+    void deallocate(void* p, uint32_t) { void* q = p; operator delete[](q); }
 };
 struct Counted { void Release(); };                                  // 0x40f360
 struct AutoRefCount {
     Counted* mpObject;
     AutoRefCount() : mpObject(0) {}
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 struct Pod12 { float x, y, z; };                                     // 12-byte POD
 struct Pair8 { int first; float second; Pair8() {} };                 // 8-byte, empty default ctor
@@ -165,7 +164,7 @@ inline Elem16Iter uninitialized_copy(Elem16* first, Elem16* last, Elem16* dest)
 struct AutoRefCount_s0047_3e40 {
     IRefCounted* mpObject;
     ~AutoRefCount_s0047_3e40() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 template<> struct ResizeHoles_s0047_3e40<AutoRefCount_s0047_3e40> { enum { N = 15 }; };
 AutoRefCount_s0047_3e40* CopyRange_Ref(AutoRefCount_s0047_3e40* first, AutoRefCount_s0047_3e40* last, AutoRefCount_s0047_3e40* dest);              // @ 0x0042f530
@@ -282,7 +281,6 @@ void vector_s0047_3e40<T,A>::push_back(const T& v)
 typedef unsigned int uint;
 typedef unsigned char uchar;
 struct DefaultRefCounted { void Release(); };
-void operator_delete_array(void* p);                       // operator delete[] // 0x00f47380
 void operator_delete_alloc(void* p, void* a, void* alloc, uint n);
 void* Alloc(void* alloc, uint bytes, uint align, uint flags);   // @ 0x0042dee0 (thiscall on allocator)
 struct RefVec {
@@ -459,7 +457,7 @@ RefVec& RefVec::assign(const RefVec& x)
             DefaultRefCounted** pNew = DoAllocateCopy(n, x.mpBegin, x.mpEnd);
             for (DefaultRefCounted** p = mpBegin; p < mpEnd; ++p)
                 if (*p) (*p)->Release();
-            if (mpBegin) operator_delete_array(mpBegin);
+            if (mpBegin) operator delete[](mpBegin);
             mpBegin = pNew;
             mpCapacity = mpBegin + n;
         } else if ((uint)(mpEnd - mpBegin) < n) {
@@ -629,7 +627,7 @@ void VecBits::reserve(uint n)
         void* pNew = n ? Alloc(mAllocator, n << 3, 8, 0) : 0;
         DoInsertValue(pNew, mpBegin, (int)(mpEnd - mpBegin));
         if (mpBegin && *(int*)(mpBegin - 4) != 0)
-            operator_delete_array(mpBegin); // 0x00f47380
+            operator delete[](mpBegin); // 0x00f47380
         char* old = mpBegin;
         mpBegin = (char*)pNew;
         mpEnd = (char*)pNew + ((mpEnd - old) >> 3) * 8;

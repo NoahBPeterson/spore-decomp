@@ -18,7 +18,6 @@
 
 // ---- items of slice s00453250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }   // stands in for unused inline temps
-void EASTL_allocator_deallocate(void* p);                       // 0xf47380
 namespace eastl {
 template<class T> inline void destruct(T* first, T* last) { for (; first < last; ++first) first->~T(); }
 }
@@ -34,7 +33,7 @@ template<class T> struct AutoRefCount_s0045_3250 {
     T* mpObject;
     AutoRefCount_s0045_3250(const AutoRefCount_s0045_3250& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount_s0045_3250() { if (mpObject) mpObject->Release(); }
-    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 }
 namespace eastl {
@@ -42,7 +41,7 @@ typedef EA::AutoRefCount_s0045_3250<SP::cSPEditorBlock_s0045_3250> BlockRef;
 }
 namespace eastl {
 struct sp_vector_allocator_s0045_3250 {
-    void deallocate(void* p, uint32_t) { if (((int*)p)[-1]) { void* q = p; EASTL_allocator_deallocate(q); } }
+    void deallocate(void* p, uint32_t) { if (((int*)p)[-1]) { void* q = p; operator delete[](q); } }
 };
 }
 namespace eastl {

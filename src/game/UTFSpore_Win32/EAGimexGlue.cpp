@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAGimexGlue.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 namespace EA { namespace Gimex { class Importer; } }
@@ -10,8 +11,6 @@ namespace EA { namespace Gimex { class Importer; } }
 #include <stdlib.h>
 
 // ---- items of slice s0087bdc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator_new(int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
-void  operator_delete__(void* p);                                            // 0xf47380
 __declspec(noinline) bool __stdcall gfree(void* p);
 void* FUN_0087cd10(const char* name);               // 0x0087cd10
 void* FUN_0087cd80(const char* name);               // 0x0087cd80
@@ -68,13 +67,13 @@ void* FUN_0087cd80(const char* name)
 // @ 0x0087d4a0
 void* __stdcall galloc(int size)
 {
-    return operator_new(size, "UTF/Gimex", 0, 0, 0, 0);
+    return operator new[](size, "UTF/Gimex", 0, 0, 0, 0);
 }
 
 // @ 0x0087d4c0
 bool __stdcall gfree(void* p)
 {
-    operator_delete__(p);
+    operator delete[](p);
     return true;
 }
 

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00753fb0();
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
@@ -753,7 +754,6 @@ struct VecU32 { uint32_t* b; uint32_t* e; uint32_t* c;
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
-extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 extern "C" int __cdecl FUN_00687bc0(int id);          // clamp id against table size (0x687bc0)
@@ -797,7 +797,7 @@ struct WStr {
   }
   ~WStr() {
     if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   WStr& operator=(const WStr& x);                  // 0x5c3d90
   void Assign(const wchar_t* b, const wchar_t* e); // 0x423650
@@ -848,7 +848,6 @@ struct cRendererCheat {
 typedef unsigned int   uint32;
 typedef unsigned __int64 uint64;
 typedef unsigned long uintptr_t_s0068_b150;
-void  EAFree(void* p);                                                       // 0x00F47380 cdecl
 struct FreeItem {
     uint32 pad0;
     uint32 pad4;
@@ -863,7 +862,6 @@ struct FreeList {
 // ---- items of slice s0068b150 end
 
 // ---- items of slice s0068c330 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* EAAllocate(unsigned size, const char* area, int a, int b, const char* file, int line); // 0x00F473A0
 uint64 __fastcall AtomicRead64(volatile uint64* p);                                           // 0x0068C140
 struct Atomic64 {
     void Exchange(uint64 v);       // 0x0068C1B0 (thiscall)
@@ -2606,7 +2604,7 @@ void FreeList::Drain()
         __declspec(align(8)) uint64 head = mHead;
         FreeItem* n = (FreeItem*)(uintptr_t_s0068_b150)AtomicRead64((volatile uint64*)&head);
         mHead = n->next;
-        EAFree((void*)(uintptr_t_s0068_b150)AtomicRead64((volatile uint64*)&head));
+        operator delete[]((void*)(uintptr_t_s0068_b150)AtomicRead64((volatile uint64*)&head));
     }}
 
 // @ 0x0068c280
@@ -2677,7 +2675,7 @@ void FreeQueue::Shutdown()
 {
     void* p = mPending;
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        EAFree(p);
+        operator delete[](p);
     {
         PopOut v;
         while (TryPop((void**)&v)) {
@@ -2689,7 +2687,7 @@ void FreeQueue::Shutdown()
 // @ 0x0068c520
 FreeQueue* FreeQueueCreate()
 {
-    FreeQueue* q = (FreeQueue*)EAAllocate(0x38, "App", 0, 0, 0, 0);
+    FreeQueue* q = (FreeQueue*)operator new[](0x38, "App", 0, 0, 0, 0);
     if (q != 0) {
         ((Atomic64*)q)->Exchange(0);
         ((Atomic64*)((char*)q + 8))->Exchange(0);
@@ -2763,8 +2761,8 @@ void __stdcall HashClearBuckets(void** buckets, uint32 n)
                 void* b = *(void**)((char*)cur + 4);
                 void* c = *(void**)((char*)cur + 0xc);
                 if ((((char*)c - (char*)b) & ~1) > 2 && b != 0)
-                    EAFree(b);
-                EAFree(cur);
+                    operator delete[](b);
+                operator delete[](cur);
             } while (node != 0);
         }
         buckets[i] = 0;

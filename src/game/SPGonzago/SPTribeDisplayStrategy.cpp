@@ -734,8 +734,6 @@ template class RectT_s0057_2580<float>;
 // ---- items of slice s00572580 end
 
 // ---- items of slice s00ccc190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_delete(void* p);            // 0x00f47360
-extern "C" void  operator_delete_array(void* p);      // 0x00f47380
 extern "C" void* g_SimSingleton;      // 0x0169b054  Simulator::SimSingleton*
 extern "C" void* g_TribeUIInstance;   // 0x0169b41c  global tribe-UI singleton
 extern "C" float g_xfPosX;            // 0x0169b0f0
@@ -2977,7 +2975,7 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
 
     // +0x4d8 owns a plain heap array.
     if (m_p4d8 != 0)
-        operator_delete(m_p4d8);
+        operator delete[](m_p4d8);
 
     // The ornament pool releases its backing store, then recycles the free-list node.
     FUN_00b759b0(*(void**)(m_pool.raw + 0x04), *(u32*)(m_pool.raw + 0x08));
@@ -2987,7 +2985,7 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
         if (*(u32*)(m_pool.raw + 0x08) > 1 && nodes != *(void**)(m_pool.raw + 0x30)) {
             if (nodes < *(void**)(m_pool.raw + 0x24) ||
                 *(void**)(m_pool.raw + 0x28) <= nodes)
-                operator_delete(nodes);
+                operator delete[](nodes);
             else {
                 *(void**)nodes = *(void**)(m_pool.raw + 0x1c);
                 *(void**)(m_pool.raw + 0x1c) = nodes;
@@ -3008,9 +3006,9 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
         if (set->m_slot34 != 0)
             ((Fn_void_v)VTSLOT(set->m_slot34, 0x04))(set->m_slot34);
         if (set->m_bufB != 0 && *(i32*)((char*)set->m_bufB - 4) != 0)
-            operator_delete_array(set->m_bufB);
+            operator delete[](set->m_bufB);
         if (set->m_bufA != 0 && *(i32*)((char*)set->m_bufA - 4) != 0)
-            operator_delete_array(set->m_bufA);
+            operator delete[](set->m_bufA);
     }
 
     if (m_swatchMgr != 0)

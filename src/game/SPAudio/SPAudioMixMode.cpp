@@ -1,6 +1,7 @@
 // src/game/SPAudio/SPAudioMixMode.cpp
 // Object file: SPAudio/SPAudioMixMode.obj.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/ResponseCurve.h"
@@ -44,7 +45,6 @@ extern "C" char kDefaultPosZ;                                                   
 
 struct Server;
 Server* GetServer();                                                                  // 0x00883860
-void __cdecl operator_delete(void* p);                                                // 0x00f47380
 int   GetSetting3();                                                                  // 0x00401030
 float VectorLength(float v);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
@@ -63,7 +63,6 @@ void* GetPlayerEmpire();                                                        
 void* SP_TimeOfDayInstance();                                                         // 0x00bc30b0
 void* __cdecl GetSystemAT();                                                          // 0x00a206f0
 void  __cdecl RecordEvent4(u32, u32, float, u32);                                     // 0x00435f40
-void* __cdecl EAAllocate(u32, const char*, int, int, int, int);                       // 0x00f473a0
 struct PackedFileRef {
     u32 GetAccessFlags();   // 0x00ff0420
 };
@@ -521,7 +520,7 @@ void* Prim::ScalarDeletingDtor(unsigned char flags)
     this->v0 = &vtbl_EventMod0;
     this->v4 = &vtbl_GmeRefCount;
     if ((flags & 1) != 0)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1094,9 +1093,9 @@ cMixMode::cMixMode(cMixModeManager* mgr, Key key)
 namespace SP { namespace Audio {
 cMixMode::~cMixMode()
 {
-    if (mC.mBegin) operator_delete(mC.mBegin);
-    if (mB.mBegin) operator_delete(mB.mBegin);
-    if (mA.mBegin) operator_delete(mA.mBegin);
+    if (mC.mBegin) operator delete[](mC.mBegin);
+    if (mB.mBegin) operator delete[](mB.mBegin);
+    if (mA.mBegin) operator delete[](mA.mBegin);
     if (mpConfig)
         ((Fn0)VT(mpConfig, 0x04))(mpConfig);
     mVtbl2 = (void*)vtbl_GmeRefCount;
@@ -1125,7 +1124,7 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
     }
     u32 count  = (u32)(end - begin);
     u32 newCap = count ? count * 2 : 1;
-    u32* dst = (u32*)EAAllocate(newCap * 4, (const char*)(size_t)0x13f09b4, 0, 0,
+    u32* dst = (u32*)operator new[](newCap * 4, (const char*)(size_t)0x13f09b4, 0, 0,
                                 (int)0x13ebb38, 0xd1);
     u32 at = (u32)(pos - begin);
     u32* slot = (u32*)MemCopyBytes(dst, begin, at * 4) + at;
@@ -1133,7 +1132,7 @@ void SoundVector::VectorInsert(u32* pos, const u32* value)
         *slot = *value;
     u32* newEnd = (u32*)MemCopyBytes(slot + 1, pos, (u32)(end - pos) * 4) + (u32)(end - pos);
     if (begin)
-        operator_delete(begin);
+        operator delete[](begin);
     mBegin = dst;
     mEnd = newEnd;
     mCap = dst + newCap;

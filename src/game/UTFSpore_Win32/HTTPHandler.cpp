@@ -94,7 +94,6 @@ struct HTTPz {
     void SetFilter(LogFilter* p, unsigned mask);
 };
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-void __cdecl operator_delete__(void*);
 struct MsgObj { virtual void v0(int); virtual void v1(); virtual void v2(); };
 struct MsgServer {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
@@ -184,7 +183,7 @@ inline void RelNA(RCObj* p)
 inline void StrFree(EStr16& s)
 {
     if (s.c - s.b > 1 && s.b)
-        operator_delete__(s.b);
+        operator delete[](s.b);
 }
 void __fastcall CacheRelease(void* p);
 extern const char kUserAgent[31];   // 0x01439e20
@@ -269,7 +268,7 @@ struct NStrI : NStrBase {                       // fully inline
     ~NStrI()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
@@ -310,7 +309,7 @@ struct NStrS : NStrBase {                       // sprintf constructed
     ~NStrS()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct NStrE : NStrBase {                       // default constructed + member sprintf
@@ -324,7 +323,7 @@ struct NStrE : NStrBase {                       // default constructed + member 
     ~NStrE()
     {
         if (c - b > 1 && b)
-            operator_delete__(b);
+            operator delete[](b);
     }
 };
 struct WStrE {
@@ -606,7 +605,7 @@ HttpHandler::~HttpHandler()
         }
     }
     if (m1e0)
-        operator_delete__(m1e0);
+        operator delete[](m1e0);
     RelNA(auth);
     if (cache)
         CacheRelease(cache);

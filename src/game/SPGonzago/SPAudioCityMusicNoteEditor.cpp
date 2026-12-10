@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAudioCityMusicNoteEditor.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/FunctionalMatch/DeclareParam.h"
 #include "EA/Stopwatch.h"
@@ -35,9 +36,6 @@ typedef cCityMusicNoteEditor::cNoteVec cNoteVec;
 typedef cCityMusicNoteEditor::MsgValue MsgValue;
 typedef cCityMusicNoteEditor::Msg Msg;
 void*  __cdecl operator new(unsigned int size);
-void   __cdecl operator_delete_array(void* p);                             // 0x00f47380
-void*  __cdecl EAAlloc(u32 size, const char* area, int, int,
-                       const char* file, int line);                        // 0x00f473a0
 void*  __cdecl operator new(unsigned int size, const char* area,
                             int, int, int, int);                           // tagged operator new
 void*  __cdecl memcpy(void* dst, const void* src, unsigned int size);
@@ -439,7 +437,7 @@ void cCityMusicNoteEditor::Destroy()
         elem->mpObject->Release();
     }
     if (pRow->mpBegin_00)
-      operator_delete_array(pRow->mpBegin_00);
+      operator delete[](pRow->mpBegin_00);
   } while (--i >= 0);
   if (mpLayout_14)
     mpLayout_14->Release();
@@ -526,7 +524,7 @@ void cNoteVec::Insert(RefElem* pos, u32 count, RefElem* value)
 
     RefElem* buffer = 0;
     if (capacity != 0)
-      buffer = (RefElem*)EAAlloc(capacity * sizeof(RefElem), "Simulator", 0, 0,
+      buffer = (RefElem*)operator new[](capacity * sizeof(RefElem), "Simulator", 0, 0,
                                  "eastl/allocator.h", 0xd1);
 
     u32 head = (u32)(pos - mpBegin_00);
@@ -536,7 +534,7 @@ void cNoteVec::Insert(RefElem* pos, u32 count, RefElem* value)
     RefElem* tail = middle + count;
     memcpy(tail, pos, (u32)(mpEnd_04 - pos) * sizeof(RefElem));
     if (mpBegin_00)
-      operator_delete_array(mpBegin_00);
+      operator delete[](mpBegin_00);
     mpBegin_00 = buffer;
     mpEnd_04 = tail + (mpEnd_04 - pos);
     mpCap_08 = buffer + capacity;

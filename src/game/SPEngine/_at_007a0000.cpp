@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_007a0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cModelInstance.h"
 #include <intrin.h>
@@ -388,7 +389,6 @@ struct B {  // builder / destination
 // ---- items of slice s007a1740 end
 
 // ---- items of slice s007a3260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void __cdecl operator_delete__(void* p);   // 0x00f47380 (array delete)
 extern "C" void __cdecl pushShaderDataNull();                 // 0x00777bf0
 extern "C" void __cdecl pushShaderDataPop();                  // 0x00777c10
 extern "C" void __cdecl D3D9Sync();                           // 0x011f21a0
@@ -523,9 +523,6 @@ struct cStaticBufferDraw_s007a_41c0 {
 // ---- items of slice s007a41c0 end
 
 // ---- items of slice s007a7d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
-                                          unsigned debugFlags, const char* file, int line); // 0x00f473a0
-extern "C" void  EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern const char kAllocFile_007a8910[]; // 0x013ebb38 EASTL/allocator.h path
 extern "C" void  FUN_00c50ad0(void*, void*, void*);
 extern "C" void* FUN_00951bb0(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
@@ -952,7 +949,7 @@ void __fastcall FreeArrayBlock(void** pp)
 {
     void* p = *pp;
     if (p && ((int*)p)[-1] != 0)
-        operator_delete__(p);
+        operator delete[](p);
 }
 
 // The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0); the placement
@@ -979,10 +976,10 @@ void* TextRenderWare::ScalarDelete(unsigned char flags)
     pair->free_0070f520(*(void**)((char*)self + 0x190), *(void**)((char*)self + 0x194));
     void* p = *(void**)((char*)self + 0x190);
     if (p && *(int*)((char*)p - 4) != 0)
-        EASTL_allocator_deallocate(p);
+        operator delete[](p);
     ((GlyphCacheObj*)self)->dtor_0088b450();
     if (flags & 1)
-        EASTL_allocator_deallocate(self);
+        operator delete[](self);
     return self;
 }
 
@@ -1014,7 +1011,7 @@ void GlyphVec::InsertAt(void* position, void* value)
     int newCap = (count == 0) ? 1 : count * 2;
     void* newBegin = 0;
     if (newCap != 0)
-        newBegin = EASTL_allocator_allocate((unsigned)(newCap * 0x14), "Graphics", 0, 0, kAllocFile_007a8910, 0xd1);
+        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kAllocFile_007a8910, 0xd1);
     void* newEnd = FUN_00951bb0(begin, position, newBegin);
     if (newEnd) {
         *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
@@ -1026,7 +1023,7 @@ void GlyphVec::InsertAt(void* position, void* value)
     void* r = FUN_00951bb0(position, end, (char*)newEnd + 0x14);
     void* old = begin;
     if (old && old != mInline)
-        EASTL_allocator_deallocate(old);
+        operator delete[](old);
     begin = newBegin;
     end = r;
     cap = (char*)newBegin + newCap * 0x14;

@@ -1,4 +1,5 @@
 // src/game/UTFSpore_Win32/HTTPClient.cpp -- EA::Internet::HTTPClient retail implementation
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Internet/HTTPClient.h"
 #include "EA/IO/IStream.h"
@@ -28,8 +29,6 @@ extern "C" __declspec(dllimport) char* __cdecl _ultoa(unsigned long value, char*
 extern "C" void* SSLSetManager();                                   // 0x0094f0d0
 extern "C" void* SocketsGetManager();                               // 0x0094cd40
 extern "C" void* MemMoveImpl(void*, const void*, unsigned int);     // 0x011e0744
-extern "C" void* EASTL_allocator_allocate(unsigned int, const char*, int, unsigned, const char*, int);
-extern "C" void EASTL_allocator_deallocate(void*);
 extern "C" unsigned long __stdcall GetThreadTime(void);             // 0x0094d340
 extern "C" const char* HTTPMethodToString(int method);              // 0x00941bc0
 extern "C" bool __cdecl IsRelativeURL(const char* s);               // 0x0094ba30
@@ -45,7 +44,6 @@ bool __cdecl IsIPAddressString(const char* s);                      // 0x0094c19
 unsigned __cdecl ParseIPAddress(const char* s);                     // 0x0094c130
 
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0
-void* __cdecl operator_new_6(unsigned int, const char*, int, int, int, int);        // 0x00f473a0
 void  __cdecl operator_delete__(void*) throw();                                     // 0x00f47380
 
 extern unsigned kTimeoutForever;                                    // 0x0143f214 (-1)
@@ -80,11 +78,11 @@ struct String8 {
     void appendFixed(const char* first, const char* last);          // 0x0060a150
 
     char* Allocate(unsigned capacity) {
-        return static_cast<char*>(EASTL_allocator_allocate(capacity, gAllocatorFile, 0, 0, gAllocatorTag, 0xd1));
+        return static_cast<char*>(operator new[](capacity, gAllocatorFile, 0, 0, gAllocatorTag, 0xd1));
     }
     void Deallocate() {
         if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPool)
-            EASTL_allocator_deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     static char* CopyRange(const char* first, const char* last, char* dst) {
         MemMoveImpl(dst, first, static_cast<unsigned>(last - first));
@@ -708,7 +706,7 @@ bool HTTPClientImpl::AllocBuffer()
 {
     if (!mbInitialized) {
         mpReadBuffer = static_cast<char*>(
-            operator_new_6(mnReadBufferSize, "UTFInternet/char8_t", 0, 0, 0, 0));
+            operator new[](mnReadBufferSize, "UTFInternet/char8_t", 0, 0, 0, 0));
         mbInitialized = true;
     }
     return true;

@@ -67,7 +67,6 @@ void FUN_006bf8f0(void* a, void* b, void* c, void* d); // 0x6bf8f0
 extern void* sub_9215c0(void*);                     // RBTreeDecrement  (cdecl)
 extern void* sub_921580(void*);                     // RBTreeIncrement  (cdecl)
 extern void  sub_921880(void*, void*);              // RBTreeErase      (cdecl)
-extern void  sub_f47380(void*);                     // allocator deallocate (cdecl)
 extern void  sub_9a9600(void*);                     // rbtree nuke subtree
 extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
 extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
@@ -534,7 +533,7 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
             (*(int*)(set + 0x0c))--;
             sub_921580(prev);
             sub_921880(prev, set + 4);
-            sub_f47380(prev);
+            operator delete[](prev);
         }
     }
     if (root == *(HoleNode**)(set + 4)) {
@@ -559,7 +558,7 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
             (*(int*)(set + 0x0c))--;
             sub_921580(root);
             sub_921880(root, set + 4);
-            sub_f47380(root);
+            operator delete[](root);
             root = nxt;
         }
     }
@@ -582,7 +581,7 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     while (n) {
         sub_9a9600(*(void**)n);
         HoleNode* nxt = *(HoleNode**)((char*)n + 4);
-        sub_f47380(n);
+        operator delete[](n);
         n = nxt;
     }
     *(void**)(p + 0x0c) = 0;

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/allocator.h"
 #include "EA/ArgScript/cArgInfo.h"
@@ -42,8 +43,6 @@ struct cMetaCommandBase {
 // ---- items of slice s0083b810 end
 
 // ---- items of slice s0083c900 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line);
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern char gEmptyString[];
 extern void* vtbl_AppProps;   // 0x0141b5e4 (equiv t3)
 typedef unsigned int   uint32;
@@ -196,23 +195,22 @@ void* HashFindExprValue(void* self, const char* key)
     unsigned len = (unsigned)(p - key) + 1;
     char* buf; char* cap;
     if (len < 2) { buf = gEmptyString; cap = gEmptyString + 1; }
-    else { buf = (char*)EASTL_allocator_allocate(len, g_allocName, 0, 0, g_allocFile, 0xd1); cap = buf + len; }
+    else { buf = (char*)operator new[](len, g_allocName, 0, 0, g_allocFile, 0xd1); cap = buf + len; }
     char* end = buf + (p - key);
     for (const char* s = key; s < p; ++s) *buf++ = *s;
     *end = 0;
     buf = end - (p - key);
     int keycopy[2];
     (void)keycopy;
-    if ((cap - buf) > 1 && buf) EASTL_allocator_deallocate(buf);
+    if ((cap - buf) > 1 && buf) operator delete[](buf);
     (void)self;
     return 0;
 }
 
 // Node value of the command table (0x0083cad0): a string, then a ref released through vtable slot 4.
-void  __cdecl CmdFree_83cad0(void* p);   // 0x00f47380
 struct CmdStr_83cad0 {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
-    ~CmdStr_83cad0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) CmdFree_83cad0(mpBegin); }
+    ~CmdStr_83cad0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 struct CmdRefObj_83cad0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void Release(); };
 struct CmdRef_83cad0 { CmdRefObj_83cad0* p; ~CmdRef_83cad0() { if (p) p->Release(); } };
@@ -229,7 +227,7 @@ void __stdcall DoFreeNodesTable(void* bucketArray, int bucketCount)
             CmdNode_83cad0* temp = node;
             node = node->mpNext;
             temp->mValue.~CmdNodeVal_83cad0();
-            CmdFree_83cad0(temp);
+            operator delete[](temp);
         }
         buckets[i] = 0;
     }
@@ -259,7 +257,7 @@ void CmdDtor::Dtor()
     DoFreeNodesTable(mTable.mpBucketArray, mTable.mnBucketCount);
     mTable.mnElementCount = 0;
     if (mTable.mnBucketCount > 1)
-        EASTL_allocator_deallocate(mTable.mpBucketArray);
+        operator delete[](mTable.mpBucketArray);
 }
 
 // 0x0083ce20: not byte-exact; the byte-exact version is the lifted one in match/slices/s0083ce20/s0083ce20.cpp
@@ -269,8 +267,8 @@ AppPropsFields* AppPropsFields::VectorDtor(unsigned char flags)
     DoFreeNodesTable(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
     if ((unsigned)mnBucketCount > 1)
-        EASTL_allocator_deallocate(mpBucketArray);
+        operator delete[](mpBucketArray);
     if (flags & 1)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }

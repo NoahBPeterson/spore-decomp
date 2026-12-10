@@ -763,7 +763,6 @@ struct cConnectionDialogCtor {
 // ---- items of slice s005e16c0 end
 
 // ---- items of slice s005e4db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 namespace eastl {
 union EmptyString {
   uint32_t mUint32;
@@ -793,7 +792,7 @@ class wstring {
   }
   void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   void assign(const wchar_t* b, const wchar_t* e);
   ~wstring() { DeallocateSelf(); }
@@ -955,7 +954,7 @@ class wstring_s005e_5d40 {
   }
   void DoFree(wchar_t* p) {
     if (p)
-      EASTL_allocator_deallocate(p);
+      operator delete[](p);
   }
 };
 }

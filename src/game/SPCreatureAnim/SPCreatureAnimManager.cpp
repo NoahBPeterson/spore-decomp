@@ -578,8 +578,6 @@ namespace Hash {
 uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int charCase);   // 0x00932e80
 }
 }
-void* __cdecl operator_new(size_t, const char*, int, int, int, int);   // 0x00f473a0
-void  __cdecl operator_delete__(void*);                                 // 0x00f47380
 struct vector_3 {
     float x, y, z;
     vector_3() {}
@@ -920,7 +918,7 @@ static __forceinline void saCopyText16(saText16* pDest, const saText16* pSrc)
     uint32_t capacity = count + 1;
     if (capacity > 1)
     {
-        uint16_t* pNew = (uint16_t*)operator_new(capacity * 2, g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
+        uint16_t* pNew = (uint16_t*)operator new[](capacity * 2, g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
         pDest->mpBegin = pNew;
         pDest->mpEnd = pNew;
         pDest->mpCapacityEnd = pNew + capacity;
@@ -942,7 +940,7 @@ static __forceinline void saCopyClip(saClip* pDest, const saClip* pSrc)
     uint32_t count = (uint32_t)(pSrc->mpEnd - pSrc->mpBegin);
     saTrackKey* pNew = 0;
     if (count != 0)
-        pNew = (saTrackKey*)operator_new(count * sizeof(saTrackKey), g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
+        pNew = (saTrackKey*)operator new[](count * sizeof(saTrackKey), g_eastlName_13f2150, 0, 0, (int)g_allocFile_13ebb38, 0xd1);
     pDest->mpBegin = pNew;
     pDest->mpEnd = pNew;
     pDest->mpCapacityEnd = pNew + count;
@@ -1448,7 +1446,7 @@ struct string16 {
     void RangeInitialize(const wchar_t* p);                // 0x00579a90
     ~string16() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2 && mpBegin)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
     uint size() const { return (uint)(mpEnd - mpBegin); }
     void assign(const wchar_t* b, const wchar_t* e);      // 0x00423650
@@ -1490,7 +1488,7 @@ struct SubVec {               // eastl::vector<Sub, sp_vector_allocator> (0x14)
     ~SubVec() {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct Entry {                // 0x40
@@ -1629,7 +1627,7 @@ struct KeyVec {
     ResKeyEntry* mpBegin; ResKeyEntry* mpEnd; ResKeyEntry* mpCapacity; int mAlloc[2];
     ~KeyVec() {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 extern ArgScriptParser* __cdecl CreateParser();           // 0x008408d0
@@ -3639,7 +3637,7 @@ bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* 
             if (r != 0) {
                 GoalObj* old;
                 if (g_goalPool->begin == g_goalPool->end) {
-                    GoalObj* mem = (GoalObj*)operator_new(0xe0, "Anim/aid", 0, 0, 0, 0);
+                    GoalObj* mem = (GoalObj*)operator new[](0xe0, "Anim/aid", 0, 0, 0, 0);
                     GoalObj* n = mem ? mem->FUN_009a34a0() : 0;
                     old = g->field_00;
                     if (n != old) {
@@ -6984,7 +6982,7 @@ void* cAnimatingCreature_s00a0_8b00::scalar_deleting_destructor(uint8_t flags)
     if (f15c != 0)
         ((AnimCreatureBase*)f15c)->Release();
     if ((flags & 1) != 0)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 
@@ -7094,7 +7092,7 @@ bool __stdcall FUN_00a09280(void* mgr)
     }
 
     if (vecBegin != 0 && *(void**)((char*)vecBegin - 4) != 0)
-        operator_delete__(vecBegin);
+        operator delete[](vecBegin);
     return ok;
 }
 
@@ -7176,7 +7174,7 @@ Rec* __cdecl FUN_00a09630(Rec* first, Rec* last, Rec* dst)
             uint16_t* p = first->s.begin;
             int len = (int)((char*)first->s.cap - (char*)p) & 0xfffffffe;
             if (len > 2 && p != 0)
-                operator_delete__(p);
+                operator delete[](p);
             ++first;
             ++dst;
         } while (first != last);
@@ -7229,7 +7227,7 @@ void __stdcall FUN_00a09810(Rec* first, Rec* last)
         uint16_t* p = first->s.begin;
         int len = (int)((char*)first->s.cap - (char*)p) & 0xfffffffe;
         if (len > 2 && p != 0)
-            operator_delete__(p);
+            operator delete[](p);
     }
 }
 
@@ -7241,7 +7239,7 @@ void MapA::FUN_00a09850(MapNodeA* n)
         MapNodeA* next = n->right;
         if (n->obj != 0)
             ((StaticData*)n->obj)->Release();
-        operator_delete__(n);
+        operator delete[](n);
         n = next;
     }
 }
@@ -7254,7 +7252,7 @@ void MapB::FUN_00a09890(MapNodeB* n)
         MapNodeB* next = n->right;
         if (n->job != 0)
             ((Job_s00a0_8b00*)n->job)->Release();
-        operator_delete__(n);
+        operator delete[](n);
         n = next;
     }
 }
@@ -7439,11 +7437,11 @@ void SP::cSPCreatureAnimWorld::DestroyMembers()
     if (mModelWorld.mpObject)
         mModelWorld.mpObject->Release();
     if (mCreatures.mpBegin && ((saAllocHeader*)mCreatures.mpBegin)[-1].mOwnerCount != 0)
-        operator_delete__(mCreatures.mpBegin);
+        operator delete[](mCreatures.mpBegin);
     if (mManager.mpObject)
         mManager.mpObject->Release();
     if (2 < (int)((char*)mName.mpCapacity - (char*)mName.mpBegin & 0xfffffffeU) && mName.mpBegin)
-        operator_delete__(mName.mpBegin);
+        operator delete[](mName.mpBegin);
     *(void**)((char*)this + 4) = g_13ec458;   // EA::RefCountVTemplate<int> vftable
     *(void**)this = g_13eb938;                // cISPCreatureAnimWorld vftable
 }
@@ -7505,7 +7503,7 @@ struct ResKeyVec {
     ResKey12* mpBegin;
     ResKey12* mpEnd;
     ResKey12* mpCap;
-    void Free() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+    void Free() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct ResEntry {                       // resource record, virtual slots by retail's offsets
     virtual void e0();
@@ -7524,7 +7522,7 @@ struct ResEntryVec {
     ResEntry** mpBegin;
     ResEntry** mpEnd;
     ResEntry** mpCap;
-    void Free() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
+    void Free() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 struct ResFilter {                      // IHandler-derived filter: vtable, type id
     void*    vtbl;
@@ -7998,10 +7996,10 @@ void __stdcall saDestroyClipRange(saClip* pFirst, saClip* pLast)
         {
             int32_t capacity = (int32_t)((char*)pKey->mName.mpCapacityEnd - (char*)pKey->mName.mpBegin) & ~1;
             if (capacity > 2 && pKey->mName.mpBegin)
-                operator_delete__(pKey->mName.mpBegin);
+                operator delete[](pKey->mName.mpBegin);
         }
         if (pFirst->mpBegin && ((saAllocHeader*)pFirst->mpBegin)[-1].mOwnerCount != 0)
-            operator_delete__(pFirst->mpBegin);
+            operator delete[](pFirst->mpBegin);
     }
 }
 
@@ -8031,7 +8029,7 @@ saKeyVector& saKeyVector::operator=(const saKeyVector& other)
             saTrackKey* pNew = AllocateCopy(count, other.mpBegin, other.mpEnd);
             DestroyRange(mpBegin, mpEnd);
             if (mpBegin && ((saAllocHeader*)mpBegin)[-1].mOwnerCount != 0)
-                operator_delete__(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNew;
             mpCapacityEnd = pNew + count;
         }
@@ -8087,7 +8085,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
         }
     }
     if (!csd) {
-        void* mem = operator_new(0x410, "Anim/World/new_csd", 0, 0, 0, 0);
+        void* mem = operator new[](0x410, "Anim/World/new_csd", 0, 0, 0, 0);
         if (mem) {
             creature_static_data* fresh = ((creature_static_data*)mem)->Construct();
             if (fresh) {
@@ -8130,7 +8128,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
     }
 
     creature_instance_data* cid = 0;
-    void* cidMem = operator_new(0x1930, "Anim/World/new_cid", 0, 0, 0, 0);
+    void* cidMem = operator new[](0x1930, "Anim/World/new_cid", 0, 0, 0, 0);
     if (cidMem) {
         cid = ((creature_instance_data*)cidMem)->Construct();
         if (cid) cid->AddRef();
@@ -8141,12 +8139,12 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
     if (world44 && flag48) {
         bool ok;
         if (key && (res.mpObject || ResolveResource(key, res.AsPPTypeParam()))) {
-            void* m = operator_new(0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
+            void* m = operator new[](0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
             creature_model_inst* cmid = m ? ((creature_model_inst*)m)->Construct() : 0;
             cid->model = cmid;
             ok = cmid->InitFromResource(cid, world44, res.mpObject, key, flag303a);
         } else if (pObj) {
-            void* m = operator_new(0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
+            void* m = operator new[](0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
             creature_model_inst* cmid = m ? ((creature_model_inst*)m)->Construct() : 0;
             cid->model = cmid;
             ok = cmid->InitFromBlocks(cid, world44, (const ResourceKey*)pObj, flag303a);
@@ -8157,7 +8155,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
             creature_model_inst* old = cid->model;
             if (old) {
                 old->Destruct();
-                operator_delete__(old);
+                operator delete[](old);
             }
             cid->model = 0;
             failed = true;
@@ -8183,7 +8181,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
         gBakedAnimManager->PostFeedback(csd, 1);
 
     anim_creature* ac = 0;
-    void* acMem = operator_new(0x19c, "Anim/World/new_ac", 0, 0, 0, 0);
+    void* acMem = operator new[](0x19c, "Anim/World/new_ac", 0, 0, 0, 0);
     if (acMem) ac = ((anim_creature*)acMem)->Construct(pos, rot);
     creature_instance_data* oldInst = ac->instance;
     if (cid != oldInst) {
@@ -8193,7 +8191,7 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
     }
     ac->userData = userData;
     ac->world = this;
-    void* qbMem = operator_new(0xfd0, "Anim/World/new_qb", 0, 0, 0, 0);
+    void* qbMem = operator new[](0xfd0, "Anim/World/new_qb", 0, 0, 0, 0);
     queued_blender_s00a0_aca0* qb = qbMem ? ((queued_blender_s00a0_aca0*)qbMem)->Construct() : 0;
     ac->blender = qb;
     qb->Init(cid, gBakedAnimManager);
@@ -8310,7 +8308,7 @@ void saAnimManager::UpdateAnimationPreloads()
                 RBTreeErase(pNode, &mAsyncLoads);
                 if (pNode->mpJob)
                     pNode->mpJob->Release();
-                operator_delete__(pNode);
+                operator delete[](pNode);
                 pNode = pNext;
                 continue;
             }
@@ -8323,7 +8321,7 @@ void saAnimManager::UpdateAnimationPreloads()
 saWorld* saAnimManager::CreateWorld(saWorld* pSource)
 {
     saWorld* pWorld;
-    void* pMem = operator_new(0x303c, "Anim/Manager/new_world", 0, 0, 0, 0);
+    void* pMem = operator new[](0x303c, "Anim/Manager/new_world", 0, 0, 0, 0);
     if (pMem)
         pWorld = ((saWorldCtor*)pMem)->Construct(this, pSource);
     else
@@ -8382,7 +8380,7 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
     FUN_00a09630(position, oldEnd, pos + 1);
     begin = mpBegin;
     if (begin != 0 && ((int*)begin)[-1] != 0)
-        operator_delete__(begin);
+        operator delete[](begin);
     mpEnd = newEnd;
     mpBegin = pNew;
     mpCapacity = pNew + nCap;
@@ -8415,7 +8413,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
         FUN_00a09630(position, oldEnd, mid);
         begin = mpBegin;
         if (begin != 0 && ((int*)begin)[-1] != 0)
-            operator_delete__(begin);
+            operator delete[](begin);
         mpEnd = newEnd;
         mpBegin = pNew;
         mpCapacity = pNew + need;
@@ -8447,7 +8445,7 @@ void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const 
     }
     FUN_00a095a0(position, src, (const Rec_s00a0_bcf0*)&value);
     if (buf.p != 0 && ((int*)buf.p)[-1] != 0)
-        operator_delete__(buf.p);
+        operator delete[](buf.p);
 }
 
 // @ 0x00a0c090
@@ -8566,7 +8564,7 @@ uint32_t __cdecl FUN_00a0c270(AnimFbOwner* self, uint32_t id, uint32_t* outIndex
     }
 
     if (tmp.mpBegin != 0 && tmp.mpBegin != buf)
-        operator_delete__(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
     return (uint32_t)h;
 }
 
@@ -8843,12 +8841,12 @@ void ViewerData::Clear()
     VHelper* vh = (VHelper*)&vec;
     vh->dtor(vec.begin, vec.end);
     if (vec.begin != 0 && *(int*)((char*)vec.begin - 4) != 0)
-        operator_delete__(vec.begin);
+        operator delete[](vec.begin);
 
     uint16_t* b = s.begin;
     int gap = (int)(((char*)s.cap - (char*)b) & 0xfffffffe);
     if (gap > 2 && b != 0)
-        operator_delete__(b);
+        operator delete[](b);
 }
 
 // @ 0x00a0d470
@@ -8876,7 +8874,7 @@ void Cmd_s00a0_d2d0::Execute_470(void* parser)
     }
 
     if ((((char*)r.s.cap - (char*)r.s.begin) & 0xfffffffe) > 2 && r.s.begin != 0)
-        operator_delete__(r.s.begin);
+        operator delete[](r.s.begin);
 
     Rec_s00a0_d2d0* last = v->end - 1;
     WStr tmp;
@@ -8885,7 +8883,7 @@ void Cmd_s00a0_d2d0::Execute_470(void* parser)
         last->s.Assign(p->begin, p->end);
 
     if ((((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
-        operator_delete__(tmp.begin);
+        operator delete[](tmp.begin);
 }
 
 // @ 0x00a0d570
@@ -8938,12 +8936,12 @@ void AnimTree::nukeSubtree(AnimNode_s00a0_d2d0* n)
         VHelper* vh = (VHelper*)&n->vec;
         vh->dtor(n->vec.begin, n->vec.end);
         if (n->vec.begin != 0 && *(int*)((char*)n->vec.begin - 4) != 0)
-            operator_delete__(n->vec.begin);
+            operator delete[](n->vec.begin);
         uint16_t* b = n->s.begin;
         int gap = (int)(((char*)n->s.cap - (char*)b) & 0xfffffffe);
         if (gap > 2 && b != 0)
-            operator_delete__(b);
-        operator_delete__(n);
+            operator delete[](b);
+        operator delete[](n);
         n = next;
     }
 }
@@ -9002,7 +9000,7 @@ void KVec::insertAt(KF* pos, uint count, const KF& value)
     KF* m3 = (KF*)FUN_00a0af70(pos, e1, m2);
     FUN_00a0a580(pos, e1, m2);
     if (begin != 0 && *(int*)((char*)begin - 4) != 0)
-        operator_delete__(begin);
+        operator delete[](begin);
     begin = nb;
     end = m3;
     cap = (KF*)((char*)nb + need * 0x18);
@@ -9018,7 +9016,7 @@ KVec& KVec::operator=(const KVec& o)
             VHelper* vh = (VHelper*)this;
             vh->dtor(begin, end);
             if (begin != 0 && *(int*)((char*)begin - 4) != 0)
-                operator_delete__(begin);
+                operator delete[](begin);
             cap = (KF*)((char*)nb + n * 0x18);
             begin = nb;
             end = (KF*)((char*)nb + n * 0x18);
@@ -9123,7 +9121,7 @@ void KVec::resize(uint a)
         insertAt(end, a - n, tmp);
         FUN_00a09810((void*)tmp.b.w[0], (void*)tmp.b.w[1]);
         if (tmp.b.w[0] != 0 && *(int*)((char*)tmp.b.w[0] - 4) != 0)
-            operator_delete__((void*)tmp.b.w[0]);
+            operator delete[]((void*)tmp.b.w[0]);
     } else {
         EraseRange(begin + a, end);
     }
@@ -9197,7 +9195,7 @@ void Cmd_s00a0_d2d0::SetName(void* parser)
         f30->s.s.Assign(p->begin, p->end);
     int gap = (int)(((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe);
     if (gap > 2 && tmp.begin != 0)
-        operator_delete__(tmp.begin);
+        operator delete[](tmp.begin);
     f04->v35(this);
 }
 

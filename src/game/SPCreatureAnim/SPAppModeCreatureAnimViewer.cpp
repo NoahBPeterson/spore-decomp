@@ -18,7 +18,6 @@ struct WideStr {                                                     // DynamicS
 };
 typedef WideStr WStr;
 void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e0744
-void  __cdecl operator_delete__(void* p);                            // 0x00f47380
 void  __stdcall FUN_00a0be60(void* end, uint count, const void* value);// 0x00a0be60
 WStr*  __cdecl ConvertToString16(void* out, const char* s, int n);   // 0x0093c5a0
 uint   __cdecl FNV1_String16(const uint16_t* s, uint basis, uint x); // 0x00932f30
@@ -145,7 +144,7 @@ void RecVec::resize(uint a)
         tmp.f8 = 0;
         insertN(end, a - size(), tmp);
         if ((int)(((char*)tmp.s.cap - (char*)tmp.s.begin) & 0xfffffffe) > 2 && tmp.s.begin != 0)
-            operator_delete__(tmp.s.begin);
+            operator delete[](tmp.s.begin);
     } else {
         erase(begin + a, end);
     }
@@ -197,7 +196,7 @@ void Cheat::Execute_880(void* parser)
     if (r != &last->s)
         last->s.Assign(r->begin, r->end);
     if ((int)(((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
-        operator_delete__(tmp.begin);
+        operator delete[](tmp.begin);
 
     uint id;
     const char** o = ((Parser*)parser)->OptionArguments("instanceId", 1);

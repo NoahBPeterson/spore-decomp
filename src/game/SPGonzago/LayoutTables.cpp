@@ -8,6 +8,7 @@
 extern "C" char g_145c1bc[];
 extern "C" char g_154df28[];   // 0x0154df28 empty EASTL bucket array
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -204,7 +205,6 @@ struct XHashIns
 {
     void __thiscall InsertVal(HIter* out, const void* val, u8 unique);  // 0xaf0e40
 };
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, const char* file, int line);  // 0xf473a0
 extern "C" void __cdecl FreeMem(void* p);                                                   // 0xf47380
 extern "C" Node* __cdecl RBTreeInc(Node* node);                                             // 0x921580
 extern "C" void __cdecl RBTreeInsert(Node* node, void* parent, void* base, int side);       // 0x9216a0
@@ -474,7 +474,7 @@ void __thiscall LayoutTableManager::BuildTables()
                         }
                         if (parent != base && slot >= parent->key)
                             side = 1;
-                        Node* nn = (Node*)EAAllocate(0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+                        Node* nn = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
                         if (&nn->key)
                         {
                             nn->key = slot;
@@ -502,7 +502,7 @@ LayoutTableManager* __cdecl CreateLayoutManager()
     LayoutTableManager* cur = g_singleton_167ad74;
     if (cur != 0)
         return cur;
-    LayoutTableManager* m = (LayoutTableManager*)EAAllocate(0x44, g_allocName, 0, 0, 0, 0);
+    LayoutTableManager* m = (LayoutTableManager*)operator new[](0x44, g_allocName, 0, 0, 0, 0);
     if (m != 0)
     {
         float one = g_one;

@@ -15,8 +15,6 @@ extern "C" long _InterlockedExchange(volatile long* pTarget, long nValue);
 // ---- items of slice s00eb0ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
 inline void* operator new(uint32_t, void* pPlace) { return pPlace; }
-void* operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
-                   const char* pFile, int32_t nLine);           // 0x00f473a0
 bool WriteUint32(void* pStream, const uint32_t* pValue, uint32_t nCount,
                  int32_t nEndian);                              // 0x0093aa70
 class cPropertyList {
@@ -197,7 +195,7 @@ cResourceCityMusic::cResourceCityMusic()
 // @ 0x00eb1dc0
 bool cFactoryCityMusic::CreateResource(void* pArg1, void** ppOut, uint32_t nArg3, uint32_t nArg4)
 {
-    uint8_t* pMemory = (uint8_t*)operator_new(0x6c, "Audio", 0, 0, 0, 0);
+    uint8_t* pMemory = (uint8_t*)operator new[](0x6c, "Audio", 0, 0, 0, 0);
     cResourceCityMusic* pResource = new (pMemory) cResourceCityMusic();
 
     if (pResource != nullptr)

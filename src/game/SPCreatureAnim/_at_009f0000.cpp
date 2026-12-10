@@ -226,7 +226,6 @@ struct RBFind { void find(uint32* out, const uint32* key); };   // 0x00e5c780 (t
 // ---- items of slice s009fb8e0 end
 
 // ---- items of slice s009fdb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void   ElemFree(void* p);                                       // 0x00f47380
 extern void* DoInsertValue(void* this_, void* pos, int flag);          // 0x0011e0744
 struct SimpleVec32 {
     uint32* begin;
@@ -1328,7 +1327,7 @@ uint32* MapIdxC::insert(const uint32& key)
     void* out = 0;
     insertImpl(&out, result, 0, &tmp, 0);
     if (tmp.begin != 0 && *(int*)((char*)tmp.begin - 4) != 0)
-        ElemFree(tmp.begin);
+        operator delete[](tmp.begin);
     return (uint32*)((char*)out + 0x14);
 }
 

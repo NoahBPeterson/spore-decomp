@@ -7,6 +7,7 @@ extern "C" char g_1455648[];
 extern "C" char g_1486a80[];
 extern "C" char g_1486b1c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
 #include <math.h>
@@ -28,8 +29,6 @@ struct V3 { float x, y, z; };
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
 static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 float __cdecl GetPropertyF(uint32_t group, int a, uint32_t prop, float def);  // 0x00bcea30
-void* __cdecl operator_new_sp(unsigned int size, const char* pName,
-                              int a, int b, int c, int d);              // 0x00f473a0
 void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
 void* __cdecl FUN_0067de30();                                       // 0x0067de30
 void  __cdecl FUN_006bb5e0();                                       // 0x006bb5e0
@@ -380,7 +379,7 @@ void cViewA::Update_916a0(int a, int b)
 // @ 0x00e91990
 cViewA* cSpatialObjectView::MakeView_91990(void* gamedata)
 {
-    cViewA* v = (cViewA*)operator_new_sp(0x1c, "Simulator/cViewA", 0, 0, 0, 0);
+    cViewA* v = (cViewA*)operator new[](0x1c, "Simulator/cViewA", 0, 0, 0, 0);
     if (v != 0) {
         v->mField08 = 0;
         v->mField04 = 0;
@@ -675,7 +674,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
 // @ 0x00e923b0
 cRotationRingView_s00e9_1ce0* cRotationRingView_s00e9_1ce0::MakeView(void* gamedata)
 {
-    cRotationRingView_s00e9_1ce0* view = (cRotationRingView_s00e9_1ce0*)operator_new_sp(
+    cRotationRingView_s00e9_1ce0* view = (cRotationRingView_s00e9_1ce0*)operator new[](
         0x20, "Simulator/cRotationRingView", 0, 0, 0, 0);
     if (view != 0) {
         view->mField04 = 0;

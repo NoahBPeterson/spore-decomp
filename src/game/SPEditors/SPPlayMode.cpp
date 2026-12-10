@@ -1716,13 +1716,12 @@ extern const wchar_t kStr_013fe144[];     // 0x013fe144
 extern const wchar_t kStr_013ec468[];     // 0x013ec468
 extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
 extern "C" void* __cdecl FUN_0041e050(void* out, const wchar_t* fmt, ...);   // 0x0041e050 WStr_Format
-extern "C" void  __cdecl FUN_00f47380(void* p);                              // 0x00f47380 operator delete
 struct WStrL {                            // eastl::wstring16 local (begin, end, capacity)
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   void init() { mpBegin = gEmptyWStr_01667bac; mpEnd = gEmptyWStr_01667bac; mpCapacity = gEmptyWStr_01667bac + 1; }
-  void destroy() { if (((mpCapacity - mpBegin) > 1) && mpBegin) FUN_00f47380(mpBegin); }
+  void destroy() { if (((mpCapacity - mpBegin) > 1) && mpBegin) operator delete[](mpBegin); }
 };
 struct WStrM { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAllocator; };
 extern "C" WStrL* __cdecl FUN_0093c5a0(WStrL* out, const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16

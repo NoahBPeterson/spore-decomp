@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/creature_spore.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
 #include <stdlib.h>
@@ -76,9 +77,8 @@ extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 extern "C" __declspec(dllimport) int __cdecl fprintf(void*, const char*, ...);
 extern "C" __declspec(dllimport) void* __cdecl __iob_func(void);
 
-void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 inline void* operator new(unsigned int size, const char* name, int a, int b, int c, int d) {
-  return EAAllocate(size, name, a, b, c, d);
+  return operator new[](size, name, a, b, c, d);
 }
 inline void* operator new(unsigned int, void* p) { return p; }
 void __cdecl operator delete(void*);  // 0x00f47380
@@ -1502,7 +1502,7 @@ EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const Effec
         node = mpFreeList;
         mpFreeList = *(EffectNode**)mpFreeList;
     } else {
-        node = (EffectNode*)EAAllocate(mnNodeSize, "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1);
+        node = (EffectNode*)operator new[](mnNodeSize, "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1);
     }
     if (node) {
         node->key = v->first;
@@ -1546,7 +1546,7 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
         RetailBodyStaticData* newBegin = newCap
-            ? (RetailBodyStaticData*)EAAllocate(newCap * sizeof(RetailBodyStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+            ? (RetailBodyStaticData*)operator new[](newCap * sizeof(RetailBodyStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
         RetailBodyStaticData* mid = BodyCopyRange(mpBegin, position, newBegin);
         BodyFillN(mid, n, &value);
         RetailBodyStaticData* newEnd = BodyCopyRange(position, mpEnd, mid + n);
@@ -1590,7 +1590,7 @@ void WiggleStaticVec::insert(WiggleStaticData* position, unsigned long n, const 
         unsigned long want = size + n;
         if (want > newCap) newCap = want;
         WiggleStaticData* newBegin = newCap
-            ? (WiggleStaticData*)EAAllocate(newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
+            ? (WiggleStaticData*)operator new[](newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (int)kEastlAllocatorFile, 0xd1) : 0;
         Elem28* mid = Elem28CopyFwd((Elem28*)mpBegin, (Elem28*)position, (Elem28*)newBegin);
         Elem28FillN(mid, n, (const Elem28*)&value);
         Elem28* newEnd = Elem28CopyFwd((Elem28*)position, (Elem28*)mpEnd, mid + n);
@@ -1638,7 +1638,7 @@ CreatureEffect* RetailCreatureInstanceData::AllocateEffect(unsigned long key, bo
     EffectFreeList* fl = g_EffectFreeList;
     CreatureEffect* p;
     if (fl->mpBegin == fl->mpEnd) {
-        p = (CreatureEffect*)EAAllocate(sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
+        p = (CreatureEffect*)operator new[](sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
         if (p)
             p = new (p) CreatureEffect();
         else
@@ -2290,23 +2290,23 @@ int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData,
             parser->SetMinMaxVersion(4, 5);
 
             void** cmd;
-            cmd = (void**)EAAllocate(0x10, "Anim/crncmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/crncmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_crncmd; }
             parser->RegisterCommand(kCmdKeywordName, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/isplantcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/isplantcmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_isplant; }
             parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_calrtblki; }
             parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
 
-            cmd = (void**)EAAllocate(0x10, "Anim/numblkcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x10, "Anim/numblkcmd", 0, 0, 0, 0);
             if (cmd) { InitCommandBase(cmd); *cmd = (void*)g_vtbl_numblk; }
             parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
 
-            cmd = (void**)EAAllocate(0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
+            cmd = (void**)operator new[](0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
             if (cmd) { InitBlockCommandBase(cmd); *cmd = (void*)g_vtbl_blkblk; }
             parser->RegisterCommand(kCmdKeywordBlock, cmd);
 

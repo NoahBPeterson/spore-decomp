@@ -429,7 +429,6 @@ bool __cdecl IsDietCategory(int category);                                      
 // ---- items of slice s004e7990 end
 
 // ---- items of slice s004e88a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void AllocFree(void* p); // 0x00f47380
 struct Key5 {
     int m0, m1, m2, m3, m4;
 };
@@ -1017,7 +1016,7 @@ void FreeCtx::FreeNodes(void* p)
         void* next;
         void* tmp = ((void**)p)[1];
         next = p;
-        AllocFree(next);
+        operator delete[](next);
         p = tmp;
     }
 }

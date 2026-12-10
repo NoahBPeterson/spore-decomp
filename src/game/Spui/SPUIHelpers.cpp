@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
 // src/game/Spui/SPUIHelpers.cpp -- migrated from slice(s) s00965230, s00828c30, s00829bc0, s00809700, s008087f0, s00807840, s008068d0, s00805940, s00804920 by tools/migrate/rewrite.py
 // Object file: Spui/SPUIHelpers.obj.  Types, members and virtual calls use the
@@ -55,9 +56,6 @@ extern "C" void* InitUIAllocator(cUIAllocatorObject*);              // 0x009512b
 extern "C" void* GetUIAllocator();                                  // 0x009512c0
 extern "C" void* AllocUIObject(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
 extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
-extern "C" void  DeallocEAL(void*);                                 // 0x00f47380
-extern "C" void* AllocEAL(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
-extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" int   AddCore(FixedAllocBin*, int, int);                 // FixedAllocationBin::AddCore
 extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
@@ -645,7 +643,7 @@ static __forceinline TraverseNode* listAlloc008097(FixedList008097* l)
         p->mpHead = n->mpNext;
         return n;
     }
-    return static_cast<TraverseNode*>(dbgnew(p->mnNodeSize, &kDataTag13f6b3c, 0, 0,
+    return static_cast<TraverseNode*>(operator new[](p->mnNodeSize, &kDataTag13f6b3c, 0, 0,
                                              kAllocFileName, 0xd1));
 }
 
@@ -666,7 +664,7 @@ static __forceinline void listPop008097(FixedList008097* l)
     n->mpNext->mpPrev = n->mpPrev;
     if (reinterpret_cast<unsigned>(n) < reinterpret_cast<unsigned>(l->mPool.mpNext) ||
         reinterpret_cast<unsigned>(n) >= reinterpret_cast<unsigned>(l->mPool.mpCapacity)) {
-        DeallocEAL(n);
+        operator delete[](n);
     } else {
         n->mpNext = static_cast<TraverseNode*>(l->mPool.mpHead);
         l->mPool.mpHead = n;
@@ -955,12 +953,12 @@ int IsSomething()
 // @ 0x008053e0
 void* AllocCoreBlock(int size)
 {
-    return AllocEAL(size, "UI/FixedAllocationBin/CoreBlock", 0, 0, 0, 0);
+    return operator new[](size, "UI/FixedAllocationBin/CoreBlock", 0, 0, 0, 0);
 }
 
 // @ 0x00805400
 void FreeCoreBlock(void* p)
-{ DeallocEAL(p); _ReadWriteBarrier(); }
+{ operator delete[](p); _ReadWriteBarrier(); }
 
 // @ 0x00805410
 void* FixedAllocBlock(FixedAlloc* self, int size, const char* name, unsigned flags)
@@ -1229,7 +1227,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
     cRetailTextureManager* mgr = GetTextureManager();
     void* tex = mgr->LoadTexture(arg1, arg2, 0);
     if (tex == 0) return 0;
-    ImgHelper* imgMem = static_cast<ImgHelper*>(AllocEAL(0x14, reinterpret_cast<const char*>(&kEmptyAllocTag), 0, 0, 0, 0));
+    ImgHelper* imgMem = static_cast<ImgHelper*>(operator new[](0x14, reinterpret_cast<const char*>(&kEmptyAllocTag), 0, 0, 0, 0));
     if (imgMem == 0) return 0;
     ITextureRef* img = imgMem->UI_Image_Image(tex);
     if (img == 0) return 0;
@@ -1238,7 +1236,7 @@ Image* GetImageFromTexture(int arg1, int arg2, int arg3, int arg4)
     if (b < 0) b = img->GetWidth();
     int c = arg4;
     if (c < 0) c = img->GetHeight();
-    ImgHelper* img2Mem = static_cast<ImgHelper*>(AllocEAL(0x2c, reinterpret_cast<const char*>(&kEmptyAllocTag), 0, 0, 0, 0));
+    ImgHelper* img2Mem = static_cast<ImgHelper*>(operator new[](0x2c, reinterpret_cast<const char*>(&kEmptyAllocTag), 0, 0, 0, 0));
     if (img2Mem == 0) {
         img->Release();
         return 0;
@@ -1763,7 +1761,7 @@ void RemoveWindowCallback(UIWindowInterface* w, int cb)
 void* FUN_00807600(void* p1, void* p2, void* p3)
 {
     void* rootWin = 0;
-    void* mem = AllocEAL(0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
+    void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
     SFV* sf = 0;
     if (mem != 0) sf = static_cast<ScrollCtor*>(mem)->ctor();
     if (sf != 0) reinterpret_cast<IUnknown32*>(sf)->AddRef();
@@ -1821,7 +1819,7 @@ FixedAlloc* __fastcall ConstructUIAllocator(FixedAlloc* p)
     for (int idx = 0; binSize < 0x9f0; ++idx, binSize += 0x10) {
         int blockCount = (binSize + 0x9c3) / binSize;
         int* chosen = (blockCount > 4) ? &blockCount : &minBlocks;
-        FixedAllocBin* mem = static_cast<FixedAllocBin*>(AllocEAL(0x20, "UI/FixedAllocationBin", 0, 0, 0, 0));
+        FixedAllocBin* mem = static_cast<FixedAllocBin*>(operator new[](0x20, "UI/FixedAllocationBin", 0, 0, 0, 0));
         FixedAllocBin* obj = 0;
         if (mem != 0)
             obj = static_cast<FixedAllocBin*>(mem->ctor(binSize, 0, *chosen, 0, -1, AllocCoreBlock, FreeCoreBlock, 0));
@@ -1840,7 +1838,7 @@ void __fastcall DoErase(cUIAllocatorObject* p)
         ObjDtor* v = *cur;
         if (v != 0) {
             v->dtor();
-            DeallocEAL(v);
+            operator delete[](v);
         }
         *cur = 0;
         cur++;

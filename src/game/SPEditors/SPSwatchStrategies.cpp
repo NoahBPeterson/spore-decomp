@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPSwatchStrategies.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
 #include "EA/Swarm/cIEffectsWorld.h"
@@ -3538,8 +3539,6 @@ void* __cdecl FUN_0067dcc0(void);                       // 0x0067dcc0
 void  __fastcall FUN_00ece300(char*);                   // 0x00ece300
 void* __stdcall FUN_00401020(void*);                    // 0x00401020
 void  __fastcall FUN_005f7380(void*);                   // 0x005f7380
-void* __cdecl EA_New(unsigned, const char*, int, int, const char*, int);  // 0x00f473a0
-void  __cdecl EA_Free(void*);                           // 0x00f47380
 void  __cdecl FUN_00805fe0(float*, int);                // 0x00805fe0
 int   __cdecl FUN_00efc9c0_s00ed_0b70(void);                       // 0x00efc9c0
 struct Fn005f22f0 {
@@ -3613,7 +3612,6 @@ typedef void* (__thiscall* FV_i_s00ed_1880)(void*, int);
 typedef void* (__thiscall* FV_ii)(void*, int, int);
 typedef void* (__thiscall* FV_p)(void*, void*);
 typedef void* (__thiscall* FV_fff)(void*, void*, void*);
-void* __cdecl EAAllocate(unsigned size, const char* name, int, int, int, int);  // 0xf473a0
 void* __cdecl FUN_009512c0(void);                                  // 0x009512c0
 void* __cdecl FUN_009512d0(int, int, const char*, void*);          // 0x009512d0
 void* __cdecl FUN_00ed1120(void*, void*, void*, int, int, int, int); // 0x00ed1120
@@ -5597,7 +5595,7 @@ void __fastcall FUN_00ecdcc0(int self)
 void FUN_00ecdf60_fn(void)
 {
     struct SwatchObj { void* vt0; void* vt4; void* pad8; void* vtc; };
-    SwatchObj* p = (SwatchObj*)EA_New(0x1c8, "Editor", 0, 0, 0, 0);
+    SwatchObj* p = (SwatchObj*)operator new[](0x1c8, "Editor", 0, 0, 0, 0);
     SwatchObj* q;
     if (p != 0) {
         FUN_005f7380(p);
@@ -5763,7 +5761,7 @@ void FUN_00ed1460(void)
 {
     extern void* vt_1489aa0[];
     struct SwatchObj { void* vt0; void* vt4; void* pad8; void* vtc; };
-    SwatchObj* p = (SwatchObj*)EA_New(0x1c8, "Editor", 0, 0, 0, 0);
+    SwatchObj* p = (SwatchObj*)operator new[](0x1c8, "Editor", 0, 0, 0, 0);
     SwatchObj* q;
     if (p != 0) {
         FUN_005f7380(p);
@@ -5871,7 +5869,7 @@ void __fastcall FUN_00ed1550(void* self)
     o->b68 = 1;
     unsigned count = (unsigned)((char*)list.p2 - (char*)list.p0) & 0xfffffffeu;
     if (count > 2 && list.p0 != 0)
-        EA_Free(list.p0);
+        operator delete[](list.p0);
 }
 
 // @ 0x00ed1880
@@ -5911,7 +5909,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
     }
 
     {
-        void* alloc = EAAllocate(0x54, "Simulator/Scenario/AvatarPaletteItem", 0, 0, 0, 0);
+        void* alloc = operator new[](0x54, "Simulator/Scenario/AvatarPaletteItem", 0, 0, 0, 0);
         if (alloc == 0) {
             item = 0;
         } else {
@@ -5943,7 +5941,7 @@ bool __fastcall FUN_00ed1880(Container* self, int* unused, void* arg)
     self->hItemUI = itemUI;
     ((FV_v)(*(void***)itemUI)[4 / 4])(itemUI);
 
-    catDesc = EAAllocate(0x34, "Editor", 0, 0, 0, 0);
+    catDesc = operator new[](0x34, "Editor", 0, 0, 0, 0);
     if (catDesc == 0) {
         catDesc = 0;
     } else {

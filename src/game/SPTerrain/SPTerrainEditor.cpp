@@ -940,7 +940,6 @@ extern float g_c_148f6a0;                // 0x0148f6a0 = 1.5259022e-05f
 extern float g_c_148f6a4;                // 0x0148f6a4
 extern float g_c_148f6a8;                // 0x0148f6a8
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-void  __cdecl operator_delete(void* p);                                                     // 0x00f47380
 void* __cdecl TerrainManager();                                                             // 0x0067dda0
 void  __cdecl RWFillSpriteTexture(void* dst, unsigned a, int b);                                  // 0x011f0440
 struct TerrainDraw {
@@ -1723,7 +1722,7 @@ void TempExtract::Destroy()
         hB_handle = (void*)-1;
     }
     if (buf1) {
-        operator_delete(buf1);
+        operator delete[](buf1);
         buf1 = 0;
     }
     if (hA_tex != 0) {
@@ -1733,7 +1732,7 @@ void TempExtract::Destroy()
         hA_handle = (void*)-1;
     }
     if (buf0) {
-        operator_delete(buf0);
+        operator delete[](buf0);
         buf0 = 0;
     }
 }
@@ -2721,7 +2720,7 @@ void cTerrainEditor_s00f6_9a30::Destroy()
             _InterlockedExchangeAdd(c, 0);
     }
     if (mUploadHeightMapTexture && *(int*)((char*)mUploadHeightMapTexture - 4) != 0)
-        operator_delete(mUploadHeightMapTexture);
+        operator delete[](mUploadHeightMapTexture);
     if (mTextureType) {
         void** vt = *(void***)mTextureType;
         ((void(__thiscall*)(void*))vt[1])(mTextureType);
@@ -2932,7 +2931,7 @@ void QuadSource::Release()
 {
     TexDesc* tex = mTex1d4.mpBegin;
     if (tex != 0 && *(int*)((char*)tex - 4) != 0)
-        operator_delete(tex);
+        operator delete[](tex);
     char* res = mDesc80.mpRes;
     if (res != 0)
         RefRelease((int*)(res + 8));
@@ -3045,11 +3044,11 @@ void QuadNode::FreeAll()
         next = it->mpNext;
         void* res = it->mpRes1dc;
         if (res != 0 && *(int*)((char*)res - 4) != 0)
-            operator_delete(res);
+            operator delete[](res);
         void* cnt = it->mpRef88;
         if (cnt != 0)
             RefRelease((int*)((char*)cnt + 8));
-        operator_delete(it);
+        operator delete[](it);
     }
 }
 
@@ -3090,7 +3089,7 @@ void QuadMgr::Destroy()
     void* viewer = mpViewer1c;
     if (viewer != 0) {
         cViewer_dtor(viewer);
-        operator_delete(viewer);
+        operator delete[](viewer);
     }
     mpViewer1c = 0;
     gQuadNodeList.FreeAll();

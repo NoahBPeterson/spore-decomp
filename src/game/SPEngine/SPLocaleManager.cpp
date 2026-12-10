@@ -14,7 +14,6 @@
 
 extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" void* GetManager();                                     // 0x0067dcd0
-extern "C" void operator_delete_arr(void* p);                      // 0x00f47380
 extern wchar_t gEmptyString16[2];                                  // 0x01667bac
 extern wchar_t gPathSep[];                                         // 0x013fa488
 void* operator new(size_t n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
@@ -343,7 +342,7 @@ static void DestroyPackageEntries(PackageDirEntry* entry, PackageDirEntry* end)
     while (entry < end) {
         wchar_t* buf = entry->mpBegin;
         if ((entry->mpCapacity - buf) > 1 && buf != 0)
-            operator_delete_arr(buf);
+            operator delete[](buf);
         ++entry;
     }
 }

@@ -588,7 +588,6 @@ static __forceinline void FUN_00ef0bkey()
 // ---- items of slice s00ef07d0 end
 
 // ---- items of slice s00ef16a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl op_delete(void* p);                                          // 0xf47380
 extern "C" int   __fastcall FUN_00f3be30(void*);                                      // 0xf3be30 (thiscall)
 extern "C" int   __cdecl FUN_00efc520(void);                                          // 0xefc520
 extern "C" void  __cdecl FUN_00efc8c0(int);                                           // 0xefc8c0
@@ -672,7 +671,6 @@ typedef u8    (__thiscall *TC_cii)(void*, int, int);
 typedef void* (__thiscall *TC_p)(void*);
 typedef void* (__thiscall *TC_pi)(void*, int);
 typedef float (__thiscall *TC_pf)(void*);
-extern "C" void* __cdecl EAAllocate(u32 size, const char* name, int, int, int, int); // 0xf473a0
 extern "C" void* __cdecl ZoneObject_new(u32 size, const char* name, int, int, int, int); // 0x926020
 extern "C" void  __cdecl eastl_vector_insert(void* dst, const void* src, u32 bytes);  // 0x11e0744
 extern "C" int*  __cdecl FUN_00b18e00(u32);                                           // 0xb18e00
@@ -762,7 +760,7 @@ struct cSim {
 };
 #define SETREF(slotExpr, sz, nm, ctor, suboff, addoff, reloff)                          \
     do {                                                                                \
-        void* pNew_ = EAAllocate((sz), (nm), 0, 0, 0, 0);                               \
+        void* pNew_ = operator new[]((sz), (nm), 0, 0, 0, 0);                               \
         pNew_ = pNew_ ? ctor(pNew_) : 0;                                                \
         char* pOld_ = (char*)(slotExpr);                                                \
         if (pNew_ != pOld_) {                                                           \
@@ -997,7 +995,6 @@ extern void __fastcall TextZoomName_Shutdown(void* self);                    // 
 extern void __fastcall TextZoomName_Activate(void* self, int a);             // 0x00834a00
 extern void __fastcall TextZoomName_Deactivate(void* self, int a);           // 0x00834c60
 extern void __fastcall Layer_Shutdown(void* self);                           // 0x006412a0
-extern void __cdecl operator_delete(void* p);                                // 0x00f47380
 extern void __cdecl SP_GetPropertyAsText(void* bag, int key, void* out);     // 0x006a1360
 extern void __cdecl SP_GetPropertyAsKeyInstance(void* bag, int key, int* out); // 0x006a12a0
 extern int VTABLE_0148b2d0;    // cLayerKeyProvider primary vtable
@@ -1912,8 +1909,6 @@ struct tAutoRef {
     void* mp;
     void Init(void* p);                                 // 0x00572660
 };
-void* __cdecl AllocGame(int32_t size, const void* tag,
-                        int32_t a, int32_t b, int32_t c, int32_t d);   // 0x00f473a0
 void* __fastcall DialogCtor(void* pThis);               // 0x00810000
 void __fastcall FUN_0066f200(void* pThis);              // 0x0066f200
 void* __cdecl FUN_009512c0();                           // 0x009512c0
@@ -1921,7 +1916,6 @@ void* __cdecl FUN_009512d0(int32_t a, int32_t b, const char* name, void* res);  
 cTooltip* __fastcall TooltipCtor(cTooltip* pThis);      // 0x00835cc0
 int __cdecl FUN_00ec3ca0(float f);                      // 0x00ec3ca0
 void __cdecl FUN_00ef5d80(void* a, void* b, bool c);    // 0x00ef5d80
-void __cdecl operator_delete__(void* p);                // 0x00f47380
 void __cdecl RemoveHandler(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);  // 0x00571db0
 struct cPollinator_s00ef_5dd0 {
     void SubscribeToFeed(void* pArg);                   // 0x00610780
@@ -1944,7 +1938,6 @@ extern void* gVtbl_B;   // 0x0148b58c
 extern void* gVtbl_C;   // 0x013eb938
 extern void* gVtbl_D;   // 0x013ec458
 extern void* gVtbl_E;   // 0x0148b584
-void __cdecl FreeNode(void*);                                // 0x00f47380
 typedef int   (__thiscall *FN0_i)(void*);
 typedef void  (__thiscall *FN1_i)(void*, int);
 typedef void  (__thiscall *FN2_ii)(void*, int, int);
@@ -4510,19 +4503,19 @@ void cSim::FUN_00ef1ad0(void)
     ModelVector* mv = (ModelVector*)&v74;
     mv->DoDestroyValues(v74, v78);
     if (v74 && *(int*)((char*)v74 - 4) != 0)
-        op_delete(v74);
+        operator delete[](v74);
     if (p60 && *(int*)((char*)p60 - 4) != 0)
-        op_delete(p60);
+        operator delete[](p60);
     void* p4c = *(void**)((char*)this + 0x4c);
     if (p4c && *(int*)((char*)p4c - 4) != 0)
-        op_delete(p4c);
+        operator delete[](p4c);
     HT3* h = (HT3*)&ht;
     h->DoFreeNodes(h->mpBuckets, h->mnElements);
     h->mAlloc = 0;
     if (h->mnElements > 1)
-        op_delete(h->mpBuckets);
+        operator delete[](h->mpBuckets);
     if (p18 && *(int*)((char*)p18 - 4) != 0)
-        op_delete(p18);
+        operator delete[](p18);
 }
 
 // @ 0x00ef1b70
@@ -4718,7 +4711,7 @@ void cSim::FUN_00ef1e00(void)
 u8 cSim::FUN_00ef2370(int unused)
 {
     (void)unused;
-    void* o = EAAllocate(0xa8, "Simulator", 0, 0, 0, 0);
+    void* o = operator new[](0xa8, "Simulator", 0, 0, 0, 0);
     void* n = o ? FUN_00ec4bb0_r(o) : 0;
     void* old = p1c;
     if (n != old) {
@@ -4730,7 +4723,7 @@ u8 cSim::FUN_00ef2370(int unused)
     }
     FUN_00ec4650_f(p1c);
     FUN_00eed090();
-    void* o2 = EAAllocate(0x64, "Simulator", 0, 0, 0, 0);
+    void* o2 = operator new[](0x64, "Simulator", 0, 0, 0, 0);
     void* n2 = o2 ? FUN_00f391c0_r(o2) : 0;
     void* old2 = p7c;
     if (n2 != old2) {
@@ -5185,7 +5178,7 @@ cLayerKeyProvider* __fastcall FUN_00ef45b0(cLayerKeyProvider* self, void* dummy,
     cString_Dtor(&self->mName);
     Layer_Shutdown(self);
     if (flags & 1) {
-        operator_delete(self);
+        operator delete[](self);
     }
     return self;
 }
@@ -5676,7 +5669,7 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
 void cLargeAssetView::ClearSelection()
 {
     {
-        void* mem = AllocGame(0x18, &g_allocTag13f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, &g_allocTag13f6b3c, 0, 0, 0, 0);
         IOwned* pNew;
         if (mem)
             pNew = (IOwned*)DialogCtor(mem);
@@ -5849,7 +5842,7 @@ void cLargeAssetView::Destroy()
     }
 
     if (mpC4 && mpC4 != mpD4)
-        operator_delete__(mpC4);
+        operator delete[](mpC4);
 
     if (mpB0)
         mpB0->Delete();
@@ -6032,7 +6025,7 @@ void cLargeAssetView::OnMessage(void* sender, uint32_t msgId)
                 Pollinator_Get()->SubscribeToFeed(str.mpBegin);
 
                 if ((char*)str.mpCap - (char*)str.mpBegin > 1 && str.mpBegin)
-                    operator_delete__(str.mpBegin);
+                    operator delete[](str.mpBegin);
             }
         }
     }
@@ -6823,7 +6816,7 @@ void CHash::DoRehash(uint32_t n)
             *(uint32_t*)(self + 8) = n;
             return;
         }
-        FreeNode(old);
+        operator delete[](old);
     }
     *(void**)(self + 4) = buckets;
     *(uint32_t*)(self + 8) = n;
@@ -7333,7 +7326,7 @@ StepInsertResult StepSet::DoInsertValue(const int& key, eastl::true_type)   // r
     if (pNodeNew)
         mAllocator.mPool.mpHead = mAllocator.mPool.mpHead->mpNext;
     else
-        pNodeNew = (StepNode*)EAAllocate(mAllocator.mPool.mnNodeSize, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+        pNodeNew = (StepNode*)operator new[](mAllocator.mPool.mnNodeSize, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
     if (pNodeNew)
         pNodeNew->mKey = key;
     pNodeNew->mpNext = 0;

@@ -520,7 +520,6 @@ extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
 extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 extern float DAT_016a0b28[9];
-extern void  EASTL_allocator_deallocate(void*);         // 0x00f47380  cdecl
 extern void* FUN_0067dd50();                            // 0x0067dd50
 extern void* FUN_0067dd10();                            // 0x0067dd10
 extern void* FUN_0067cb40();                            // 0x0067cb40
@@ -1035,7 +1034,7 @@ inline void FreeArray(void* p)
 {
     if (p) {
         if (((int*)p)[-1])
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
     }
 }
 template <class T>
@@ -2223,7 +2222,7 @@ void ObjA::FUN_00dda9a0()
     if (r70 != 0)
         r70->vf1();
     if (p24 != 0 && *(int*)((char*)p24 - 4) != 0)
-        EASTL_allocator_deallocate(p24);
+        operator delete[](p24);
     Rel* r20 = p20;
     if (r20 != 0)
         r20->vf1();
@@ -2237,7 +2236,7 @@ void ObjA::FUN_00dda9a0()
     if (r14 != 0)
         r14->vf1();
     if (p00 != 0 && *(int*)((char*)p00 - 4) != 0)
-        EASTL_allocator_deallocate(p00);
+        operator delete[](p00);
 }
 
 // @ 0x00ddaa20
@@ -2349,7 +2348,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
         ((int*)param_1)[1] = 0;
         ((int*)param_1)[2] = 0;
         if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            EASTL_allocator_deallocate(v.b);
+            operator delete[](v.b);
     } else {
         unsigned n = (unsigned)G_TIMER->FUN_00a68fb0(0x7fffffff);
         n = n % (unsigned)((v.e - v.b) / 0xc);
@@ -2358,7 +2357,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
         ((int*)param_1)[1] = ((int*)src)[1];
         ((int*)param_1)[2] = ((int*)src)[2];
         if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            EASTL_allocator_deallocate(v.b);
+            operator delete[](v.b);
     }
     return param_1;
 }

@@ -49,7 +49,6 @@ struct AllocHeader {
 
 extern DefaultMemPool* gDefaultMemPool;  // 0x016c8b44
 EA::Allocator::ICoreAllocator* __cdecl GetDefaultUTFWinAllocator();  // 0x009512c0
-void __cdecl FreeCaptionBuffer(void* p);  // 0x00f47380  operator delete[]
 void __cdecl ResetVisibleNodes(void* dst, void* src, unsigned int n);  // 0x011e0744
 void SetWindowCursor(int cursor);  // 0x00960020  EA::UTFWin::Window::SetCursor
 void* InitWindowBase(void* window);  // 0x00962a10  EA::UTFWin::Window::Window
@@ -487,7 +486,7 @@ struct VisibleNodesVec {
     ~VisibleNodesVec()
     {
         if (mpBegin && mpBegin[-1] != 0)
-            FreeCaptionBuffer(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 
@@ -1829,7 +1828,7 @@ EA::UTFWinControls::TreeNode::~TreeNode()
                     static_cast<const char*>(static_cast<const void*>(mCaption.mpBegin));
     unsigned int uSpan = static_cast<unsigned int>(span) & 0xfffffffeu;
     if (static_cast<int>(uSpan) > 2 && mCaption.mpBegin != 0)
-        FreeCaptionBuffer(mCaption.mpBegin);
+        operator delete[](mCaption.mpBegin);
     DestroyIntrusiveList(&mChildren.mAnchor);
     mpRefCountVtbl = &kGmeRefCountVtbl;
     raw->mpVtbl = &kGmeEditorResBaseVtbl;

@@ -408,7 +408,6 @@ extern "C" void* FUN_0067de40();
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 extern "C" void* MsgServerW();              // 0x0067dcc0  SP::MessageServer
-extern "C" void  MemFreeW(void*);           // 0x00f47380  operator delete
 extern "C" u32   FNV1_String16(const wchar_t* s, u32 basis, int);
 static inline void Vv0(void* p, int off) {
     ((void(__thiscall*)(void*))(*(void***)p)[off / 4])(p);
@@ -557,7 +556,7 @@ struct cSPUIMovieRecordUIFull : cSPUIMovieRecordUI {
 };
 static inline void FreeStrW(Str16* s) {
     if ((int)(((u32)s->mCap - (u32)s->mBegin) & 0xfffffffe) > 2 && s->mBegin)
-        MemFreeW(s->mBegin);
+        operator delete[](s->mBegin);
 }
 extern wchar_t gEmptyString16[];     // 0x01667bac
 static inline void InitStrW(Str16* s) {

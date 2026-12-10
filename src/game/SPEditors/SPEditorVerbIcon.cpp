@@ -598,7 +598,6 @@ class AbilityLayoutData {
 // ---- items of slice s005dfbb0 end
 
 // ---- items of slice s005e4190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 extern const char kEditorAllocName[];  // "Editor"
 extern float g_015f0090;
 extern float g_015f00e0;
@@ -655,7 +654,7 @@ class wstring : private allocator_s005e_4190 {
   }
   void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   ~wstring() { DeallocateSelf(); }
   void range_initialize(const wchar_t* pStr);  // 0x00579a90
@@ -797,7 +796,7 @@ struct WStrOut {
   wchar_t* mpCapacity;
   ~WStrOut() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
 };
 int SPUIHelpers_GetImageFromLayout(void* key);  // 0x00458de0 (cdecl)
@@ -1653,7 +1652,7 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
     RawWStr* r = mIconData->Slot20(&tmp, 0);
     dial->SetText(r->mpBegin);
     if ((tmp.mpCapacity - tmp.mpBegin) > 1 && tmp.mpBegin)
-      EASTL_allocator_deallocate(tmp.mpBegin);
+      operator delete[](tmp.mpBegin);
   }
   int idx = data->mArrayIndex;
   if (idx >= 0 && (unsigned)idx < 5) {

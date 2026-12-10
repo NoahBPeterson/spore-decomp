@@ -29,7 +29,6 @@ extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);    
 
 // ---- items of slice s004b5690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-void __cdecl EASTL_allocator_deallocate(void* p);                                                // 0xf47380
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, uint32_t n);                     // 0x11e0744 (static CRT memmove)
 namespace eastl {
 template <typename T, T v> struct integral_constant { static const T value = v; };
@@ -71,7 +70,7 @@ struct sp_vector_allocator_s004b_5690 {
     {
         if (((uint32_t*)p)[-1]) {
             void* pBlock = p;
-            EASTL_allocator_deallocate(pBlock);
+            operator delete[](pBlock);
         }
     }
 };
@@ -93,7 +92,7 @@ class fixed_vector_allocator { public:
     {
         if (p != mpPoolBegin) {
             void* pBlock = p;
-            EASTL_allocator_deallocate(pBlock);
+            operator delete[](pBlock);
         }
     }
 };
@@ -425,7 +424,7 @@ enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
 }
 namespace eastl {
 class allocator_s004b_5690 { public:
-    void deallocate(void* p, uint32_t n) { void* pBlock = p; EASTL_allocator_deallocate(pBlock); }
+    void deallocate(void* p, uint32_t n) { void* pBlock = p; operator delete[](pBlock); }
 };
 }
 namespace eastl {
@@ -599,7 +598,6 @@ extern "C" void  *FUN_00921580(void *node);                 // 0x00921580 RBTree
 extern "C" void   FUN_00810570(void *o);                     // 0x00810570
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-extern "C" void  *operator_new(u32 size, u32 file, u32 line, u32 a, u32 b, u32 c); // 0x00f473a0
 extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 struct cPanelHead0c {               // +0x00
     void **m_vtbl00;                // +0x00
@@ -948,7 +946,7 @@ void cUIMissionCardPanel::OnNotify(u32 a, u32 b, u32 c, u32 d)
     (void)key0;
     (void)key1;
     (void)key2;
-    void *raw = operator_new(0x18, 0x13f6b3c, 0, 0, 0, 0);
+    void *raw = operator new[](0x18, 0x13f6b3c, 0, 0, 0, 0);
     cSPUILayout *obj = 0;
     if (raw != 0) {
         obj = new (raw) cSPUILayout();

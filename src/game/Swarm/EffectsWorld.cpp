@@ -2,6 +2,7 @@
 // Object file: Swarm/EffectsWorld.obj.  Types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -46,8 +47,6 @@ using rw::math::fpu::Matrix44Template;
 using rw::math::fpu::Vector2Template;
 using rw::math::fpu::Vector3Template;
 
-extern "C" void  operator_delete__(void* p);                                    // 0xf47380
-extern "C" void* EAAllocate(unsigned size, const char* file, int a, int b, int c, int d); // 0xf473a0
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, unsigned n);    // 0x11e0744
 extern "C" void  __stdcall ehvec_ctor(void* dst, const void* src, unsigned size, int count, void* ctor); // 0x406540
 extern "C" void* __stdcall arrElemCopy(void* dst, void* src);                   // 0xac8980
@@ -556,7 +555,7 @@ cVisualEffect::cComponentRec* CopyRange(cVisualEffect::cComponentRec* first, cVi
         do {
             unsigned int* buf = first->mStateDescIndices.mpBegin;
             if (buf != 0 && *(buf - 1) != 0)
-                operator_delete__(buf);
+                operator delete[](buf);
             cIComponent* r = first->mComponent;
             if (r != 0)
                 r->Release();
@@ -574,7 +573,7 @@ cEffectsWorld::cEffectsWorld(unsigned flags, const void* params)
     mInitialized = false;
     m10 = 0;
     mManager = reinterpret_cast<cEffectsManagerView*>(flags);
-    void* mem = EAAllocate(sizeof(cGlobalParams), "Swarm", 0, 0, 0, 0);
+    void* mem = operator new[](sizeof(cGlobalParams), "Swarm", 0, 0, 0, 0);
     cGlobalParams* gp;
     if (mem != 0)
         gp = static_cast<cGlobalParamsOps*>(mem)->CopyFrom(static_cast<const cGlobalParams*>(params));
@@ -614,23 +613,23 @@ cEffectsWorld::~cEffectsWorld()
 {
     *(int*)((char*)this + 0) = (int)&gWorldVtblA;
     *(int*)((char*)this + 4) = (int)&gWorldVtblB;
-    operator_delete__(mGlobalParams);
+    operator delete[](mGlobalParams);
     if ((mDebugName.mpCapacity - mDebugName.mpBegin) > 1 && mDebugName.mpBegin)
-        operator_delete__(mDebugName.mpBegin);
+        operator delete[](mDebugName.mpBegin);
     {
         int* p = mNew.mpBegin;
         if (p != 0 && *(p - 1) != 0)
-            operator_delete__(p);
+            operator delete[](p);
     }
     {
         int* p = mActive.mpBegin;
         if (p != 0 && *(p - 1) != 0)
-            operator_delete__(p);
+            operator delete[](p);
     }
     {
         int* p = mPending.mpBegin;
         if (p != 0 && *(p - 1) != 0)
-            operator_delete__(p);
+            operator delete[](p);
     }
     mVE.Dtor();
     if (mpRenderer != 0)
@@ -662,7 +661,7 @@ void __stdcall DestroyRange(cVisualEffect::cComponentRec* first, cVisualEffect::
     for (; first < last; first += 1) {
         unsigned int* buf = first->mStateDescIndices.mpBegin;
         if (buf != 0 && *(buf - 1) != 0)
-            operator_delete__(buf);
+            operator delete[](buf);
         cIComponent* r = first->mComponent;
         if (r != 0)
             r->Release();
@@ -744,7 +743,7 @@ cVisualEffect* cEffectsWorld::NewVisualEffect()
         return mVE.mpBegin[*(mPending.mpEnd - 1)];
     }
     cVisualEffect* ve = 0;
-    void* mem = EAAllocate(sizeof(cVisualEffect), "Swarm/VisualEffect", 0, 0, 0, 0);
+    void* mem = operator new[](sizeof(cVisualEffect), "Swarm/VisualEffect", 0, 0, 0, 0);
     if (mem != 0)
         ve = new (mem) cVisualEffect;
     mPending.Add(mVE.mpEnd - mVE.mpBegin);
@@ -843,7 +842,7 @@ void* cEffectsWorld::CreateInternalEffect(unsigned a, unsigned b, const void* pa
     ve->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
     ve->mFlags |= 0x40;
     if (params != 0) {
-        cEffectParamsOps* mem = static_cast<cEffectParamsOps*>(EAAllocate(sizeof(cEffectParams), "Swarm/EffectParams", 0, 0, 0, 0));
+        cEffectParamsOps* mem = static_cast<cEffectParamsOps*>(operator new[](sizeof(cEffectParams), "Swarm/EffectParams", 0, 0, 0, 0));
         cEffectParams* copy = 0;
         if (mem != 0)
             copy = mem->Clone(static_cast<const cEffectParams*>(params));
@@ -1349,7 +1348,7 @@ void cEffectsWorld::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
                             }
                         }
                         if (rec.mStateDescIndices.mpBegin != 0 && *(rec.mStateDescIndices.mpBegin - 1) != 0)
-                            operator_delete__(rec.mStateDescIndices.mpBegin);
+                            operator delete[](rec.mStateDescIndices.mpBegin);
                         if (component != 0)
                             component->Release();
                     }

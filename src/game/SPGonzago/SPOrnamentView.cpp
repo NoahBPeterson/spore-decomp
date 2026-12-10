@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f6b3c[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGameDataView.h"
 #include "SP/cModelInstance.h"
@@ -24,7 +25,6 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 
 // ---- items of slice s00e8e0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
-void* __cdecl operator_new(unsigned size, const char* file, int a, int b, int c, int d);  // 0xf473a0
 struct cSPTransform_s00e8_e0d0;
 struct IRefCounted {
     virtual void v00();
@@ -679,7 +679,7 @@ cTotemPoleView* __stdcall CreateTotemPoleView(cSimulatorObject* pOwner)
 {
     cTotemPoleView* pView = 0;
     if (pOwner && pOwner->GetId() == 0x55cf865) {
-        cTotemPoleView* pMem = (cTotemPoleView*)operator_new(sizeof(cTotemPoleView), "Simulator/cTotemPoleView", 0, 0, 0, 0);
+        cTotemPoleView* pMem = (cTotemPoleView*)operator new[](sizeof(cTotemPoleView), "Simulator/cTotemPoleView", 0, 0, 0, 0);
         if (pMem)
             pView = new (pMem) cTotemPoleView();
         else
@@ -813,7 +813,7 @@ cSPUIMeter_e8f0* cMineralView_e8f0::UpdateLoyaltyBar(cSPUIMeter_e8f0* p, char bS
     }
     if (p == 0) {
       cSPUIMeter_e8f0* np;
-      void* mem = operator_new(0x50, (const char*)g_13f6b3c, 0, 0, 0, 0);
+      void* mem = operator new[](0x50, (const char*)g_13f6b3c, 0, 0, 0, 0);
       if (mem) {
         np = (cSPUIMeter_e8f0*)((cSPUIMeter_e8f0*)mem)->Init(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
       } else {

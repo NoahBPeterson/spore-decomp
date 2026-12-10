@@ -1,6 +1,7 @@
 // src/game/UTFSpore_Win32/Document.cpp -- migrated from slice(s) s008e4310, s008e2dd0, s008e1d50
 // Object file: UTFSpore_Win32/Document.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/XHTML/DOM/Document.h"
 #include "EA/XHTML/Style/Stylesheet.h"
@@ -52,7 +53,6 @@ extern "C" wchar_t        gEmptyString16_1667bac[];  // 0x01667bac
 void __cdecl operator_delete(void* p);
 void __cdecl operator_delete__(void* p);
 extern "C" void* operator_new(int);
-extern "C" void* FnF473a0_new(int size, const char* file, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void* memcpy(void*, const void*, unsigned int);
 void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);                      // 0x011e0744
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
@@ -795,7 +795,7 @@ void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first
 
     Stylesheet** newBegin = 0;
     if (want != 0)
-        newBegin = (Stylesheet**)FnF473a0_new(want * 4, g_13f2150, 0, 0, (int)g_13ebb38, 0xd1);
+        newBegin = (Stylesheet**)operator new[](want * 4, g_13f2150, 0, 0, (int)g_13ebb38, 0xd1);
     unsigned headBytes = (char*)pos - (char*)mpBegin;
     memcpy(newBegin, mpBegin, headBytes);
     Stylesheet** headEnd = newBegin + (headBytes >> 2);
@@ -944,7 +944,7 @@ __declspec(noinline) void DocumentExt::FetchResourcesImpl(void* elem, void* arg)
         str.c = gEmptyString16_1667bac + 1;
         ((ElemSlot2*)e)->Slot2(&str);
 
-        SheetBlob* blob = (SheetBlob*)FnF473a0_new(sizeof(Stylesheet), STR_ssfactory_1436e4c, 0, 0, 0, 0);
+        SheetBlob* blob = (SheetBlob*)operator new[](sizeof(Stylesheet), STR_ssfactory_1436e4c, 0, 0, 0, 0);
         Stylesheet* sheet;
         if (blob != 0) {
             wchar_t* base = mpBaseURI;

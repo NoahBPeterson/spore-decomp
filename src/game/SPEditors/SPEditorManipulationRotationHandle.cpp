@@ -604,7 +604,6 @@ struct Vector3_s005b_5110 {
 };
 struct Matrix3_s005b_5110 { Vector3_s005b_5110 row[3]; Matrix3_s005b_5110() {} };
 extern const Matrix3_s005b_5110 kIdentityMatrix_s005b_5110;   // 0x015e9f94
-void  OpDelete(void* p);                                                       // 0x00f47380
 void  BuildPileList(void* block, void* pile, int flag);                        // 0x0048c790
 void  PileSetup(char* block, void* pile);                                      // 0x004961d0
 Matrix3_s005b_5110* MatMul(Matrix3_s005b_5110* out, const Matrix3_s005b_5110* a, const Matrix3_s005b_5110* b);             // 0x0041de20
@@ -985,7 +984,7 @@ RotationHandle_s005b_5110* RotationHandle_s005b_5110::Destroy(uint32_t flags)
     if (mRotationHandle.mpObject) mRotationHandle.mpObject->Release();
     vtbl14 = vtbl_13ec458;
     vtbl0 = vtbl_13eb938;
-    if (flags & 1) OpDelete(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

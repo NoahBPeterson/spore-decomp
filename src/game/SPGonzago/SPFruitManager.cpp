@@ -130,7 +130,6 @@ extern void* vtMsgRef[];       // 0x013EB90C  (refcounted message vtable)
 extern void* vtMsgOut[];       // 0x013EB844  (concrete 0x40-byte message vtable)
 #pragma intrinsic(_InterlockedExchange)
 void* __cdecl operator new(size_t size, const char* tag, int, int, int, int) throw();  // EASTL_allocator_allocate
-void  __cdecl FreeBlock(void* p);                                                  // EASTL_allocator_deallocate
 struct Variant { uint32_t value; uint32_t tag; };       // 8-byte argument slot
 struct ArgList {
     Variant v[1];
@@ -1245,7 +1244,7 @@ MsgRefInit* MsgRefInit::Ctor()
 MsgDel* MsgDel::DelBase(uint32_t flags)
 {
     vptr = vtMsgBase;
-    if (flags & 1) FreeBlock(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 
@@ -1254,7 +1253,7 @@ MsgDel* MsgDel::DelRef(uint32_t flags)
 {
     vptr = vtMsgRef;
     vptr = vtMsgBase;
-    if (flags & 1) FreeBlock(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

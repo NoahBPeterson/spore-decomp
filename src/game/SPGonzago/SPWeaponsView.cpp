@@ -11,6 +11,7 @@ extern "C" char g_14767d0[];
 // still supplies `struct tm` for cStarRecord::savedGameTimeStamp (same 9-int layout).
 #define _TM_DEFINED
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cDefaultAoEArea.h"
 #include "SP/cEffectInfo.h"
@@ -123,8 +124,6 @@ void UpdateBeamEffect(void* pView, void* pEffect, int a);
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-void __cdecl EAFree(void* p);                        // 0x00f47380  operator delete[]
-void* __cdecl EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 void* __cdecl GetCurrentGameMode_s00cc_3220();                                   // 0x00b5b800
 void  __cdecl FUN_00cf74c0();                                         // 0x00cf74c0
 void  __cdecl FUN_00cf74f0();                                         // 0x00cf74f0
@@ -946,7 +945,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3220(u32 fbits, u32 f2)
 void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
 {
     cResourceProjectileView* v = (cResourceProjectileView*)
-        EANew(0x34, "Simulator/cResourceProjectileView", 0, 0, 0, 0);
+        operator new[](0x34, "Simulator/cResourceProjectileView", 0, 0, 0, 0);
     if (v) {
         v->ctor();
         v->mpVtbl = g_14607a8;
@@ -1010,7 +1009,7 @@ void* __stdcall cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
 {
     u8* scratch;                                     // retail passes this uninitialised local on (+0x18)
     cSpaceDefenseMissileView_s00cc_3220* v = (cSpaceDefenseMissileView_s00cc_3220*)
-        EANew(0x3c, "Simulator/cSpaceDefenseMissileView", 0, 0, 0, 0);
+        operator new[](0x3c, "Simulator/cSpaceDefenseMissileView", 0, 0, 0, 0);
     if (v) {
         v->ctor();
         v->mpVtbl = g_1476804;
@@ -1068,7 +1067,7 @@ void* cSpatialObjectView_s00cc_3220::FUN_00cc36d0(u8 flag)
     }
     BaseDtor();
     if (flag & 1)
-        EAFree(this);
+        operator delete[](this);
     return this;
 }
 
@@ -1076,7 +1075,7 @@ void* cSpatialObjectView_s00cc_3220::FUN_00cc36d0(u8 flag)
 void* __stdcall cArtilleryProjectileView::MakeView(cSpatialObject* p)
 {
     cArtilleryProjectileView* v = (cArtilleryProjectileView*)
-        EANew(0x34, "Simulator/cArtilleryProjectileView", 0, 0, 0, 0);
+        operator new[](0x34, "Simulator/cArtilleryProjectileView", 0, 0, 0, 0);
     if (v) {
         v->ctor();
         v->mpVtbl = g_1460608;

@@ -79,7 +79,6 @@ __declspec(dllimport) long __cdecl _wtol(const wchar_t*);
 __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, size_t);
 long __cdecl atol(const char*);
 void* __cdecl memcpy(void*, const void*, size_t);
-void operator_delete__(void* p); // 0x00f47380
 }
 
 void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
@@ -120,7 +119,6 @@ struct AppSystemIface {
 };
 AppSystemIface* SP_AppSystem();
 
-void FreeWString(void* p);
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -130,7 +128,7 @@ struct WString {
     WString(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
     ~WString() {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
-            FreeWString(mpBegin);
+            operator delete[](mpBegin);
     }
     void RangeInitialize(const wchar_t* p);
     void assign(const wchar_t* first, const wchar_t* last);
@@ -467,7 +465,7 @@ struct WStr {
     WStr(const WStr& o);
     void DoFree(wchar_t* p, size_t n) {
         if (p)
-            operator_delete__(p);
+            operator delete[](p);
     }
     void DeallocateSelf() {
         if ((mpCapacity - mpBegin) > 1)
@@ -1060,7 +1058,7 @@ void cAppSystem::RunJobs(int timeLimit)
 // @ 0x007e6690
 void PtrDel::del()
 {
-    operator_delete__(p);
+    operator delete[](p);
 }
 
 // @ 0x007e66a0
@@ -1669,7 +1667,7 @@ void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
     }
     size_t after = (char*)mpEnd - (char*)position;
     RCObj** newEnd = (RCObj**)memcpy(newPos + 1, position, after) + (after >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     mpEnd = newEnd;
     mpBegin = p;
     mpCapacity = p + newCap;
@@ -1940,7 +1938,7 @@ struct DumpStringVec {
         for (WStr* p = mpBegin; p != mpEnd; ++p)
             p->DeallocateSelf();
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct DumpU32Vec {
@@ -1950,7 +1948,7 @@ struct DumpU32Vec {
     DumpU32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~DumpU32Vec() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator_delete__(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 

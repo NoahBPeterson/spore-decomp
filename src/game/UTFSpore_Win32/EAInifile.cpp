@@ -5,6 +5,7 @@ extern "C" char g_143e7d8[];
 extern "C" char g_13ebb38[];
 extern "C" char g_13f2150[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
@@ -16,7 +17,6 @@ __forceinline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, size_t);
-extern void FreeMem(void*);
 int __cdecl DetectEncoding(const void*, unsigned, int, int);
 
 namespace EA {
@@ -39,9 +39,7 @@ extern "C" int EA_Text_ConvertEncoding8(void*, int, int, void*);
 extern "C" void CharString_append(void*, const char*, const char*);
 extern "C" int CompareWideStringRanges_005e9260(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*);
 extern "C" void LinkRBTreeNode_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
-extern "C" void* EASTL_allocator_allocate(unsigned, const char*, int, unsigned, const char*, int);
 extern "C" void* RbtreeFind(void* tree, const void* key);
-extern "C" void __cdecl EASTL_allocator_deallocate(void* p);     // 0x00f47380
 extern void* IniFile_vtable;                                     // 0x0143e7d8
 extern wchar_t gEmptyWString[];                                  // 0x01667bac
 extern char gEmptyString16;
@@ -408,7 +406,7 @@ char* StackArrayChar256::Init(char* p, int n)
     if (n == 0)
         return old;
     if (old != reinterpret_cast<char*>(this) && mpEnd != old) {
-        FreeMem(old);
+        operator delete[](old);
         mpData = reinterpret_cast<char*>(this);
     }
     mpData = p;
@@ -726,7 +724,7 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
         side = kRight;
 
     node_type* const node = static_cast<node_type*>(
-        EASTL_allocator_allocate(sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
+        operator new[](sizeof(node_type), g_13f2150, 0, 0, g_13ebb38, 0xd1));
     ::new (&node->mValue) PairPos(value);
     LinkRBTreeNode_009216a0(node, parent, &mAnchor, side);
     ++mnSize;
@@ -958,7 +956,7 @@ IniFileImpl* IniFileImpl::scalar_deleting_destructor(uint8_t flag)
     pPosMap->DoNukeSubtree(pPosMap->mpRoot);
     mFileStream.dtor();
     if (flag & 1)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 

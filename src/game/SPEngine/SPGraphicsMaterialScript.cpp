@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsMaterialScript.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -17,9 +18,6 @@ class IMessageServer {
 };
 void RemoveHandler(void* pServer, void* pHandler, uint32_t* pIdArray, int nIdCount,
                    int nPriority);   // 0x00571db0
-void* EastlAllocate(int nBytes, const char* pName, int nHint, int nFlags, void* pAllocator,
-                    int nLine);              // 0x00f473a0
-void EastlDeallocate(void* pBlock);          // 0x00f47380
 extern char gEastlAllocator;                 // 0x013ebb38
 namespace SP {
 struct cTuningEntry {
@@ -59,7 +57,7 @@ class cTuningEntryVector {
   ~cTuningEntryVector() { FreeBuffer(); }
   void FreeBuffer() {
     if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-      EastlDeallocate(mpBegin);
+      operator delete[](mpBegin);
   }
 };
 }
@@ -141,7 +139,7 @@ void cTuningEntryVector::Insert(cTuningEntry* pPos, const cTuningEntry& value)
   int nCount = (int)(mpEnd - mpBegin);
   int nNewCap = (nCount != 0) ? (nCount * 2) : 1;
   cTuningEntry* pNew = (nNewCap != 0)
-                           ? (cTuningEntry*)EastlAllocate(nNewCap * (int)sizeof(cTuningEntry),
+                           ? (cTuningEntry*)operator new[](nNewCap * (int)sizeof(cTuningEntry),
                                                           "Simulator", 0, 0, &gEastlAllocator, 0xd1)
                            : 0;
   cTuningEntry* oldBegin = mpBegin;
@@ -151,7 +149,7 @@ void cTuningEntryVector::Insert(cTuningEntry* pPos, const cTuningEntry& value)
   cTuningEntry* oldEnd = mpEnd;
   pNewEnd = CopyEntries(pPos, oldEnd, pNewEnd + 1);
   if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-    EastlDeallocate(mpBegin);
+    operator delete[](mpBegin);
   mpEnd = pNewEnd;
   mpBegin = pNew;
   mpCap = pNew + nNewCap;

@@ -46,7 +46,6 @@ extern "C" void  DrawShader(int cmd, void* data, bool changed);           // 0x0
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
 extern "C" void* EASTL_Allocate(void* pAllocator, uint32_t size, uint32_t alignment, int flags); // 0x0042dee0
-extern "C" void  FreeRawBlock(void* p);                                  // 0x00f47380
 extern "C" void  _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -341,7 +340,7 @@ static __forceinline void EmDoFree(EditorModelRef* p, unsigned n)
 {
     if (p && ((EastlBlockHeader*)p)[-1].mOwner) {
         void* blk = p;
-        FreeRawBlock(blk);
+        operator delete[](blk);
     }
 }
 static __forceinline EditorModelRef* EmCopyBackwardInner(EditorModelRef* first, EditorModelRef* last, EditorModelRef* dEnd)

@@ -92,7 +92,6 @@ struct Rec20fVec { Rec20f* mpBegin; Rec20f* mpEnd; };
 // ---- items of slice s00c4fe60 end
 
 // ---- items of slice s00c5b9c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl operator_delete_array(void* p);                            // 0x00f47380
 struct SPVecU32 {
   u32* begin; u32* end; u32* cap;
   void DoInsertValue(u32* pos, const u32* val);      // 0x004558a0
@@ -367,10 +366,10 @@ void* __fastcall FUN_00c5bd00(cRaidPlunderEvent* self, void* dummy, u32 flags)
 {
   (void)dummy;
   if (self->f214 != 0 && ((u32*)self->f214)[-1] != 0)
-    operator_delete_array((void*)self->f214);
+    operator delete[]((void*)self->f214);
   self->Destroy();
   if ((flags & 1) != 0)
-    operator_delete_array(self);
+    operator delete[](self);
   return self;
 }
 

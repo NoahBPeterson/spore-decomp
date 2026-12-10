@@ -278,7 +278,6 @@ public:
     uint32_t RandomUint32Uniform(uint32_t nRange);   // 0x00a68fb0
 };
 extern cRandom gMathRandom;                      // 0x01601760
-void operator_delete__(void* pMemory);
 struct MissionTargetBinding {
     uint32_t ReadTargetPlanetType() const;        // 0x00c45b40
     SP::cPlanetRecord* GetPlanetRecordFromTargetType(uint32_t type); // 0x00c474b0
@@ -619,7 +618,7 @@ void* cSPMissionFlight101::Destroy(char bDelete)
     mHerds.Clear();
     BaseDestroy();
     if ((bDelete & 1) != 0)
-        operator_delete__(this);
+        operator delete[](this);
     return this;
 }
 

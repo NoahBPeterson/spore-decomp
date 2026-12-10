@@ -286,8 +286,6 @@ IAudioSystem*   EA_Audio_GetSystemAT();              // 0x00a206f0
 void            Font_SetUserData(void* thisp, void* user); // 0x00fd9450
 void            FileStream_ctor(void* p, int);       // 0x00931da0
 void            FileStream_dtor(void* p);            // 0x00931e70
-void*           operator_new(unsigned int size, const char* group, int, int, int, int); // 0x00f473a0
-void            operator_delete(void* p);
 extern float kFloat_14007f4;
 extern float kFloat_1486374;
 extern float kFloat_1485720;
@@ -740,7 +738,7 @@ void FUN_00fd7730(int a, IWindowCtl* w)
 void cMovieLetterbox::Init()
 {
     char* p = (char*)this;
-    void* obj = operator_new(0x18, "Simulator", 0, 0, 0, 0);
+    void* obj = operator new[](0x18, "Simulator", 0, 0, 0, 0);
     if (obj != 0)
         obj = ((IUILayoutObj*)obj)->Ctor();
     else
@@ -920,18 +918,18 @@ cMovieSystem::~cMovieSystem()
     while (n != head) {
         PacketNode* cur = n;
         n = n->mpNext;
-        operator_delete(cur);
+        operator delete[](cur);
     }
     if (mLetterbox != 0)
         ((IUILayoutObj*)mLetterbox)->v04_Release();
     mRecordStream.Destruct();
     int begin = (int)mFieldA4;
     if ((((int)mFieldAc - begin) & ~1) > 2 && begin != 0)
-        operator_delete((void*)begin);
+        operator delete[]((void*)begin);
     mRecordMutex.Destruct();
     int sbegin = (int)mField50;
     if (((int)mField58 - sbegin) > 1 && sbegin != 0)
-        operator_delete((void*)sbegin);
+        operator delete[]((void*)sbegin);
     mpVtbl2 = g_13eb394;
     mpVtbl1 = g_13eb938;
     mpVtbl0 = g_1403758;
@@ -954,7 +952,7 @@ bool cMovieSystem::EndRecording()
         IFeedback* fb = FUN_0067dda0();
         fb->PostFeedback1(mFeedback);
         mFeedback = FeedbackId(-1, -1);
-        operator_delete(mField30c);
+        operator delete[](mField30c);
         mField30c = 0;
         IAudioSystem* au = EA_Audio_GetSystemAT();
         if (mAudio && au != 0) {
@@ -975,8 +973,8 @@ bool cMovieSystem::EndRecording()
             void* payload = n->mpPayload;
             n->mpPrev->mpNext = n->mpNext;
             n->mpNext->mpPrev = n->mpPrev;
-            operator_delete(n);
-            operator_delete(payload);
+            operator delete[](n);
+            operator delete[](payload);
         }
         mRecording = false;
         mx->Unlock();
@@ -1046,7 +1044,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((F1)Vt(enc)[0x2c / 4])(enc, *(int*)(p + 0xbc));
     ((Fv)Vt(enc)[0x04 / 4])(enc, GetDefaultAllocator());
 
-    void* rec = operator_new(0x74, "Graphics", 0, 0, 0, 0);
+    void* rec = operator new[](0x74, "Graphics", 0, 0, 0, 0);
     if (rec) rec = FUN_00fca2c0(rec, 0x4000);
     *(void**)(p + 0xb4) = rec;
 
@@ -1096,7 +1094,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
 
     {
         int w2 = *(int*)(p + 0xbc) * *(int*)(p + 0xb8);
-        *(void**)(p + 0x30c) = operator_new((unsigned)(w2 * 4), "Graphics", 0, 0, 0, 0);
+        *(void**)(p + 0x30c) = operator new[]((unsigned)(w2 * 4), "Graphics", 0, 0, 0, 0);
     }
     *(int*)(p + 0x300) = 0;
     *(int*)(p + 0x2fc) = 0;
@@ -1141,7 +1139,7 @@ void cMovieSystem_s00fd_8190::SubmitFrame(int param)
         ((IAudioEncoderSink*)mWidth)->Submit(&desc);
 
         PacketList* list = &mPackets;
-        PacketListNode* node = (PacketListNode*)operator_new(sizeof(PacketListNode), "EASTL", 0, 0,
+        PacketListNode* node = (PacketListNode*)operator new[](sizeof(PacketListNode), "EASTL", 0, 0,
                                                              (int)g_13ebb38, 0xd1);
         int* value = &node->mValue;
         if (value != 0)
@@ -1178,7 +1176,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
     }
 
     void* alloc = GetDefaultAllocator();
-    void* player = operator_new(0x248, "Graphics", 0, 0, 0, 0);
+    void* player = operator new[](0x248, "Graphics", 0, 0, 0, 0);
     *(void**)(p + 0x34) = player;
     (void)alloc; (void)n2; (void)namebuf;
     if (!player) return false;
@@ -1285,7 +1283,7 @@ void cMovieCheat::Execute(int argc)
         EA_ConvertToString16(&str, (const wchar_t*)*(void**)(p + 0xdc), -1);
         ((F2)Vt(owner)[0x2c / 4])(owner, (int)str.b, (int)(p + 0xf8));
         if ((((char*)str.e - (char*)str.b) & 0xfffffffe) > 2 && str.b)
-            operator_delete(str.b);
+            operator delete[](str.b);
     }
 }
 

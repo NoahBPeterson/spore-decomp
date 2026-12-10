@@ -7,6 +7,7 @@ extern "C" char g_1464450[];
 extern "C" char g_1465d54[];
 extern "C" char g_1601760[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cGonzagoTimer.h"
@@ -423,9 +424,6 @@ typedef int                s32;
 typedef unsigned char      u8;
 typedef unsigned __int64   u64;
 struct Vec3 { float x, y, z; };
-void* __cdecl EAAlloc(u32 size, const char* area, s32 a, s32 b,
-                      const char* file, s32 line);     // operator_new overload
-void  __cdecl EAFree(void* p);                         // operator_delete
 struct U32Vec {                          // eastl::vector<unsigned int>
   u32* mpBegin;                          // 0x00
   u32* mpEnd;                            // 0x04
@@ -1590,7 +1588,7 @@ void cSimulatorUniverse_s0101_37b0::UpdateEmpires(u64 elapsed)
       break;
   }
   if (empires.mpBegin != 0)
-    EAFree(empires.mpBegin);
+    operator delete[](empires.mpBegin);
 }
 
 // @ 0x01013a70
@@ -1683,7 +1681,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01013d20(u32 id)
     s32 n = (s32)(last - first);
     u32* list = 0;
     if (n != 0) {
-      list = (u32*)EAAlloc(n * 4, "Simulator", 0, 0,
+      list = (u32*)operator new[](n * 4, "Simulator", 0, 0,
               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
               0xd1);
     }
@@ -1710,14 +1708,14 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01013d20(u32 id)
             ((cShockObj*)*p)->v04(0, 0);
         }
         if (out.mpBegin != 0)
-          EAFree(out.mpBegin);
+          operator delete[](out.mpBegin);
         result = 1;
       }
       if (out.mpBegin != 0)
-        EAFree(out.mpBegin);
+        operator delete[](out.mpBegin);
     }
     if (list != 0)
-      EAFree(list);
+      operator delete[](list);
     return result;
   }
   return 0;
@@ -1756,7 +1754,7 @@ void ShockVec::DoInsertValue(tGrobShockData_s0101_37b0* pos, const tGrobShockDat
   tGrobShockData_s0101_37b0* buffer;
   if (used == 0) {
     grow = 1;
-    buffer = (tGrobShockData_s0101_37b0*)EAAlloc(0x28, "Simulator", 0, 0,
+    buffer = (tGrobShockData_s0101_37b0*)operator new[](0x28, "Simulator", 0, 0,
               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
               0xd1);
   } else {
@@ -1764,7 +1762,7 @@ void ShockVec::DoInsertValue(tGrobShockData_s0101_37b0* pos, const tGrobShockDat
     if (grow == 0) {
       buffer = 0;
     } else {
-      buffer = (tGrobShockData_s0101_37b0*)EAAlloc(grow * 0x28, "Simulator", 0, 0,
+      buffer = (tGrobShockData_s0101_37b0*)operator new[](grow * 0x28, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
     }
@@ -1777,7 +1775,7 @@ void ShockVec::DoInsertValue(tGrobShockData_s0101_37b0* pos, const tGrobShockDat
   tGrobShockData_s0101_37b0* newEnd = (tGrobShockData_s0101_37b0*)MoveElements(pos, mpEnd, mid + 1);
   DestroyRange(pos, mpEnd);
   if (mpBegin != 0)
-    EAFree(mpBegin);
+    operator delete[](mpBegin);
   mpEnd = newEnd;
   mpBegin = buffer;
   mpCap = buffer + grow;
@@ -1876,7 +1874,7 @@ u32 cSimulatorUniverse_s0101_37b0::FUN_01014220(cMissionIface* iface, u32 param)
       ((cShockObj*)*p)->v04(0, 0);
   }
   if (tmp.mpBegin != 0)
-    EAFree(tmp.mpBegin);
+    operator delete[](tmp.mpBegin);
   return result;
 }
 

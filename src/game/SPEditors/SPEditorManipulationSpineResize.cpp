@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorManipulationSpineResize.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorBlock.h"
@@ -14,7 +15,6 @@
 #include "SP/cViewer.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 #include <new>
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
@@ -23,7 +23,6 @@ extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 // ---- items of slice s005b7460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
-void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 #define PV_s005b_7460(n) virtual void pv##n();
 namespace rw {
 namespace math {
@@ -349,7 +348,7 @@ class BlockLimbMap {
   void clear();
 
   rbtree_node_s005b_7460* DoCreateNode(const BlockLimbPair& value) {
-    rbtree_node_s005b_7460* const pNode = (rbtree_node_s005b_7460*)EASTL_allocator_allocate(
+    rbtree_node_s005b_7460* const pNode = (rbtree_node_s005b_7460*)operator new[](
         sizeof(rbtree_node_s005b_7460), "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     ::new (&pNode->mValue) BlockLimbPair(value);
@@ -369,7 +368,7 @@ class sp_vector {
   int mAllocator[2];
   ~sp_vector() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
@@ -487,7 +486,7 @@ class sp_vector_s005b_85d0 {
   sp_vector_s005b_85d0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector_s005b_85d0() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(mpBegin);
+      operator delete[](mpBegin);
   }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
@@ -689,7 +688,7 @@ class BlockLimbMap_s005b_85d0 {
     mnSize = 0;
   }
   rbtree_node_s005b_85d0* DoCreateNode(const BlockLimbPair_s005b_85d0& value) {
-    rbtree_node_s005b_85d0* const pNode = (rbtree_node_s005b_85d0*)EASTL_allocator_allocate(
+    rbtree_node_s005b_85d0* const pNode = (rbtree_node_s005b_85d0*)operator new[](
         sizeof(rbtree_node_s005b_85d0), "Editor", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     ::new (&pNode->mValue) BlockLimbPair_s005b_85d0(value);
@@ -1002,7 +1001,7 @@ void BlockLimbMap::DoNukeSubtree(rbtree_node_s005b_7460* pNode)
     DoNukeSubtree((rbtree_node_s005b_7460*)pNode->mpNodeRight);
     rbtree_node_s005b_7460* const pNodeLeft = (rbtree_node_s005b_7460*)pNode->mpNodeLeft;
     pNode->mValue.~BlockLimbPair();
-    EASTL_allocator_deallocate(pNode);
+    operator delete[](pNode);
     pNode = pNodeLeft;
   }
 }
@@ -1085,7 +1084,7 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::OnMouseDown(int button, float 
     part->SetState(2, 1);
     UpdatePlanePoint(x, y);
     if (all.mpBegin && ((int*)all.mpBegin)[-1] != 0)
-      EASTL_allocator_deallocate(all.mpBegin);
+      operator delete[](all.mpBegin);
   }
   return false;
 }
@@ -1106,7 +1105,7 @@ void cSPEditorManipulationSpineResize_s005b_85d0::Shutdown()
     cSPEditorLimbStructure_s005b_85d0* limb = mLimbs[i];
     if (limb) {
       limb->~cSPEditorLimbStructure_s005b_85d0();
-      EASTL_allocator_deallocate(limb);
+      operator delete[](limb);
     }
   }
   mLimbs.mpEnd = mLimbs.mpBegin;
@@ -1195,7 +1194,7 @@ void cSPEditorManipulationSpineResize_s005b_85d0::GenerateLimbs(cSPEditorBlock_s
     }
   }
   if (found.mpBegin && ((int*)found.mpBegin)[-1] != 0)
-    EASTL_allocator_deallocate(found.mpBegin);
+    operator delete[](found.mpBegin);
 }
 }  // namespace SP
 

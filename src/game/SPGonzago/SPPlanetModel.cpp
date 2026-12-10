@@ -6,6 +6,7 @@
 extern "C" char g_13ebb38[];
 extern "C" char g_13ef094[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
@@ -123,7 +124,6 @@ public:
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long *, long);
 extern "C" long __cdecl _InterlockedExchange(volatile long *, long);
 extern "C" float sqrtf(float);
-extern "C" void  operator_delete_array(void *p);                                     // 0xf47380
 extern const float kOne;      // 0x1485720 = 1.0f
 extern const float kEps;      // 0x146543c = 1.5258789e-05f
 extern const float k64;       // 0x140f334 = 64.0f
@@ -137,7 +137,6 @@ extern "C" void *SP_PlanetModel();                  // 0x00b3d350
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 #define FORCEINLINE __forceinline
-extern "C" void *operator_new(u32 n, const char *pFile, int a, int b, int c, int d); // 0xf473a0
 extern const u8    gPlaneOrder[]; // 0x14653b8 face-permutation table
 struct Mode;
 struct Layer;
@@ -204,7 +203,7 @@ FORCEINLINE void AssignMode(Mode **ppField, Mode *pNew)
 }
 FORCEINLINE Mode *NewModifier()
 {
-    Mode *p = (Mode *)operator_new(0xc, "Simulator", 0, 0, 0, 0);
+    Mode *p = (Mode *)operator new[](0xc, "Simulator", 0, 0, 0, 0);
     if (p != 0) {
         p->m_vtbl = (void **)&g_13ef094;
         _InterlockedExchange(&p->m_ref, 0);
@@ -548,8 +547,6 @@ inline float Abs(float x) { return (float)fabs(x); }
 #define ALLOC_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define TCS(ret, params, name) ((ret(__thiscall*)params) name)
-void* FUN_00f473a0(unsigned int, const char*, int, int, const char*, int);  // 0x00f473a0 operator new[]
-void  FUN_00f47380(void*);                                                  // 0x00f47380 operator delete[]
 void* FUN_00b850c0(void*, void*, void*);                                    // 0x00b850c0 uninitialized_copy
 void  FUN_00b7f6d0(void*, void*, void*);                                    // 0x00b7f6d0 destroy-after-move
 void  FUN_00b86390(void*, void*, void*);                                    // 0x00b86390 copy_backward
@@ -583,7 +580,7 @@ class Vec3Vec {
     void assignRange(const Vec3*, const Vec3*, uint32_t);  // 0x00b86270
     void Free() {
         if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
-            FUN_00f47380(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 class OuterVec {
@@ -662,7 +659,6 @@ extern const signed char gDirY[4];   // 0x1465424 { 0,-1, 0, 1}
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);                         // 0xf473a0
-void __cdecl operator_delete__(void* p);                                 // 0xf47380
 struct Vec3_s00b8_9a30 {
     float x, y, z;
     Vec3_s00b8_9a30() {}
@@ -694,7 +690,7 @@ template <typename T>
 struct vector {
     T* mpBegin; T* mpEnd; T* mpCapacity; sp_vector_allocator mAllocator;
     vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~vector() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    ~vector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     T* begin() { return mpBegin; }
     T& front() { return *mpBegin; }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -1502,9 +1498,6 @@ struct ColorVector {
 
 // ---- items of slice s00b84270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char kEventModifierVtbl;   // 0x013ef094
-void* __cdecl operator_new_eastl(unsigned int size, const char* name, int flags, int align,
-                                 const char* file, int line);   // 0x00f473a0
-void __cdecl operator_delete_eastl(void* p);                    // 0x00f47380
 void* __cdecl MemCpy(void* dst, const void* src, unsigned int n);  // 0x011e0744
 struct U16Vec {
     uint16_t* mpBegin;      // +0x00
@@ -1536,7 +1529,7 @@ struct IntVector {
     void Free()
     {
         if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
-            operator_delete_eastl(mpBegin);
+            operator delete[](mpBegin);
     }
 
     ~IntVector() { Free(); }
@@ -1553,7 +1546,7 @@ struct IntVectorVec {
     {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
-            operator_delete_eastl(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct EventModifier {
@@ -1587,7 +1580,7 @@ struct UnionFind {
   ~UnionFind()
   {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      operator_delete__(mpBegin);
+      operator delete[](mpBegin);
   }
   void reserve(unsigned int n);                       // 0x00b849e0, ret 4
   uint16_t Union(uint32_t a, uint32_t b);             // 0x00b7e6f0, ret 8
@@ -2201,7 +2194,7 @@ void cPlanetModel_s00b7_ea80::FUN_f510(unsigned n)
             *(unsigned*)((char*)this + 8) = n;
             return;
         }
-        operator_delete__((void*)p);
+        operator delete[]((void*)p);
     }
     *(int*)((char*)this + 4) = table;
     *(unsigned*)((char*)this + 8) = n;
@@ -2734,7 +2727,7 @@ Mode *Mode::DeleteInstance(u32 flags)
     }
     m_vtbl = (void **)g_13ef094;
     if (flags & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 
@@ -3235,11 +3228,11 @@ void U16Vec::Reserve(unsigned int n)
 {
     if (n > (uint32_t)(mpCapacity - mpBegin)) {
         uint16_t* pNew = n
-            ? (uint16_t*)operator_new_eastl(n * 2, "Simulator", 0, 0, ALLOC_FILE, 0xd1)
+            ? (uint16_t*)operator new[](n * 2, "Simulator", 0, 0, ALLOC_FILE, 0xd1)
             : 0;
         MemCpy(pNew, mpBegin, (uint32_t)((char*)mpEnd - (char*)mpBegin));
         if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
-            operator_delete_eastl(mpBegin);
+            operator delete[](mpBegin);
         uint16_t* pNewEnd = pNew + (mpEnd - mpBegin);
         uint16_t* pNewCap = pNew + n;
         mpBegin = pNew;
@@ -3308,14 +3301,14 @@ void Vertex3DVec::GrowAndInsert(Vertex3D *pos, const Vertex3D *pVal)
         newCap = 1;
     void *pNew = 0;
     if (newCap != 0)
-        pNew = operator_new(newCap * 0x24, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
+        pNew = operator new[](newCap * 0x24, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
 
     Vertex3D *pMid = (Vertex3D *)FUN_00b7f710(mpBegin, pos, pNew);
     if (pMid != 0)
         *pMid = *pVal;
     Vertex3D *pNewEnd = (Vertex3D *)FUN_00b7f710(pos, mpEnd, pMid + 1);
     if (BlockIsOurs(mpBegin))
-        operator_delete_array(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = pNewEnd;
     mpBegin = (Vertex3D *)pNew;
     mpCap = (Vertex3D *)pNew + newCap;
@@ -3361,7 +3354,7 @@ Vertex2D *Vertex2DVec::Assign(const Vertex2DVec *pSrc)
     if (n > cap) {
         Vertex2D *pNew = ReallocAssign(n, pFirst, pLast);
         if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         mpCap = pNew + n;
         mpBegin = pNew;
         mpEnd = pNew + n;
@@ -3395,12 +3388,12 @@ void Vertex3DVec::InsertFillN(Vertex3D *pos, u32 n, const Vertex3D *pVal)
         if (newCap == 0)
             pNew = 0;
         else
-            pNew = (Vertex3D *)operator_new(newCap * 0x24, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
+            pNew = (Vertex3D *)operator new[](newCap * 0x24, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
         Vertex3D *pMid = (Vertex3D *)FUN_00b7f8b0(mpBegin, pos, pNew);
         FUN_00b7f800(pMid, (void *)n, (void *)pVal, pos);
         Vertex3D *pNewEnd = (Vertex3D *)FUN_00b7f8b0(pos, mpEnd, pMid + n);
         if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCap = pNew + newCap;
@@ -3432,7 +3425,7 @@ void * __stdcall AllocAndCopy(u32 n, const void *pSrc, const void *pSrcEnd)
 {
     void *pDst;
     if (n != 0)
-        pDst = operator_new(n, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+        pDst = operator new[](n, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
     else
         pDst = 0;
     memcpy(pDst, pSrc, (u32)((const char *)pSrcEnd - (const char *)pSrc));
@@ -3466,7 +3459,7 @@ void PaintSystem::Dtor()
     void *first = mPool.mpBegin;
     if (count > 1 && first != mPool.mpSentinel) {
         if (first < mPool.mpLow || mPool.mpHigh <= first)
-            operator_delete_array(first);
+            operator delete[](first);
         else {
             *(u32 *)first = (u32)mPool.mpFree;
             mPool.mpFree = first;
@@ -3475,23 +3468,23 @@ void PaintSystem::Dtor()
 
     ((PoolFreeVecFn)0x00b7f3f0)(&mpVecD4, mpVecD4, mpVecD8);
     if (BlockIsOurs(mpVecD4))
-        operator_delete_array(mpVecD4);
+        operator delete[](mpVecD4);
     if (BlockIsOurs(mpVecC0))
-        operator_delete_array(mpVecC0);
+        operator delete[](mpVecC0);
     if (BlockIsOurs(mpVecAc))
-        operator_delete_array(mpVecAc);
+        operator delete[](mpVecAc);
     if (BlockIsOurs(mpVec94))
-        operator_delete_array(mpVec94);
+        operator delete[](mpVec94);
     if (BlockIsOurs(mpVec80))
-        operator_delete_array(mpVec80);
+        operator delete[](mpVec80);
     if (BlockIsOurs(mpVec64))
-        operator_delete_array(mpVec64);
+        operator delete[](mpVec64);
     if (BlockIsOurs(mpVec50))
-        operator_delete_array(mpVec50);
+        operator delete[](mpVec50);
 
     u32 n = ((u32)mpBits40 - (u32)mpBits38) & 0xfffffffe;
     if ((int)n > 2 && mpBits38 != 0)
-        operator_delete_array(mpBits38);
+        operator delete[](mpBits38);
 
     if (mpField20 != 0)
         ((void (__thiscall *)(void *))((void **)*(void **)mpField20)[1])(mpField20);
@@ -3590,7 +3583,7 @@ void *SpVector20B::AssignN(u32 n, u32 unused)
 {
     u8 *pBuf;
     if (n != 0)
-        pBuf = (u8 *)operator_new(n * 0x14, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+        pBuf = (u8 *)operator new[](n * 0x14, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
     else
         pBuf = 0;
     u32 bytes = n * 0x14;
@@ -3634,7 +3627,7 @@ void *ByteVec::CopyCtor(const ByteVec *pSrc)
     u32 bytes = (u32)(pSrc->mpEnd - pSrc->mpBegin);
     u8 *pBuf;
     if (bytes != 0)
-        pBuf = (u8 *)operator_new(bytes, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
+        pBuf = (u8 *)operator new[](bytes, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
     else
         pBuf = 0;
     mpBegin = pBuf;
@@ -3656,7 +3649,7 @@ void *ByteVec::AssignFrom(const ByteVec *pSrc)
     if (n > cap) {
         u8 *pNew = (u8 *)AllocAndCopy(n, pSrc->mpBegin, pSrc->mpEnd);
         if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpCap = pNew + n;
         mpEnd = mpBegin + n;
@@ -3691,7 +3684,7 @@ void *ByteVec::InsertFill(u8 *pos, u32 n, const u8 *pVal)
         if (newCap == 0)
             pNew = 0;
         else
-            pNew = (u8 *)operator_new(newCap, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
+            pNew = (u8 *)operator new[](newCap, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
         u32 headBytes = (u32)(pos - mpBegin);
         u8 *pMid = (u8 *)memcpy(pNew, mpBegin, headBytes) + headBytes;
         u8 value = *pVal;
@@ -3700,7 +3693,7 @@ void *ByteVec::InsertFill(u8 *pos, u32 n, const u8 *pVal)
         u32 tailBytes = (u32)(mpEnd - pos);
         u8 *pNewEnd = (u8 *)memcpy(pMid + n, pos, tailBytes) + tailBytes;
         if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCap = pNew + newCap;
@@ -4008,7 +4001,7 @@ void Vector20::insert(Element20* pos, const Element20* value)
     unsigned int suffixBytes = (unsigned int)((char*)mpEnd - (char*)pos);
     Element20* newEnd = (Element20*)MemMove(newPos + 1, pos, suffixBytes) + (mpEnd - pos);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      operator_delete__(mpBegin);
+      operator delete[](mpBegin);
     mpBegin = buffer;
     mpEnd = newEnd;
     mpCapacity = buffer + newCapacity;
@@ -4166,7 +4159,7 @@ void Vec1c::DoInsertValue28(Elem1c* position, const Elem1c& value)
     int count = (int)(mpEnd - mpBegin);
     uint32_t newCap = (count != 0) ? (uint32_t)(count * 2) : 1;
     Elem1c* pNewData = newCap
-        ? (Elem1c*)FUN_00f473a0(newCap * 0x1c, "Simulator", 0, 0, ALLOC_FILE, 0xd1)
+        ? (Elem1c*)operator new[](newCap * 0x1c, "Simulator", 0, 0, ALLOC_FILE, 0xd1)
         : 0;
     Elem1c* dst = (Elem1c*)FUN_00b850c0(mpBegin, position, pNewData);
     FUN_00b7f6d0(mpBegin, position, pNewData);
@@ -4178,7 +4171,7 @@ void Vec1c::DoInsertValue28(Elem1c* position, const Elem1c& value)
     Elem1c* pNewEnd = (Elem1c*)FUN_00b850c0(position, mpEnd, dst + 1);
     FUN_00b7f6d0(position, mpEnd, dst + 1);
     if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
-        FUN_00f47380(mpBegin);
+        operator delete[](mpBegin);
     mpEnd = pNewEnd;
     mpBegin = pNewData;
     mpCapacity = (Elem1c*)((char*)pNewData + (uint32_t)newCap * 0x1c);

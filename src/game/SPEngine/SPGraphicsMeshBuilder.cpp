@@ -24,11 +24,10 @@ using SP::cMDPrimitive;
 // ---- items of slice s00714f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-void  __cdecl ea_free(void* p);
 static inline void ea_del(void* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
-        ea_free(p);
+        operator delete[](p);
 }
 struct cMeshBuilder {
     void*    mVtbl;        // +0x000
