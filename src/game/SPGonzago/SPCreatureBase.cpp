@@ -1662,7 +1662,9 @@ public:
 };
 class AnimatedCreature {
 public:
-    uint8_t mPad00[0x88];           // 0x00
+    uint8_t mPad00[0x10];           // 0x00
+    float mRotation[4];             // 0x10 (orientation quaternion)
+    uint8_t mPad20[0x68];           // 0x20
     uint32_t mFlags;                // 0x88
     uint8_t mPad8c[0xc8];           // 0x8c
     uint32_t mState;                // 0x154
@@ -1670,6 +1672,7 @@ public:
     Vec3 mPosition;                 // 0x164
     uint8_t mPad170[0x10];
     void __thiscall SetVisible(bool bVisible);   // 0x00a02b00
+    void __thiscall FUN_00a02bf0(const Vec3* pPosition, bool bFlag);   // 0x00a02bf0 (SetMode)
 };
 struct cCombatantSlot {
     int mKey;                       // 0x00
@@ -1678,9 +1681,16 @@ struct cCombatantSlot {
     cCombatant* mpCombatant;        // 0x20
 };
 RandomLinearCongruential RandomGet();
-void CreatureUpdateTransform(const Vec3* pPosition, int bFlag);
-Vec3* RotateVectorAround(Vec3* pOut, const Vec3* pVector, const Vec3* pAxis);
-bool IsVectorValid(const Vec3* pVector);
+Vec3* FUN_0059aed0(Vec3* pOut, const Vec3* pVector, const float* pQuaternion);   // 0x0059aed0 (rotate by quaternion)
+bool FUN_0059ab70(const Vec3* pVector);   // 0x0059ab70 (is valid)
+extern float g_1572044;   // 0x01572044
+extern float g_1572048;   // 0x01572048
+extern float g_157204c;   // 0x0157204c
+extern float g_168db60[3];   // 0x0168db60
+struct SteerTarget {
+    uint8_t mPad00[0x14];
+    Vec3 mPosition;                 // 0x14
+};
 void* GetCurrentGameMode_s00c0_eae0();
 extern uint8_t gGameModeTribe;
 extern uint8_t gGameModeCity;
@@ -1694,8 +1704,8 @@ bool TraceTerrain(const Vec3* pFrom, const Vec3* pDirection, void* pWorld, float
 class Simulator_cCreatureBase : public cSpatialObject {
 public:
     uint8_t mPad04[0xbc];           // 0x04
-    uint8_t mLocomotiveFlags;       // 0xc0
-    uint8_t mPadC1[0x76];           // 0xc1
+    cSpatialObject mSpatial_c0;     // 0xc0 (embedded spatial base)
+    uint8_t mPadC4[0x73];           // 0xc4
     uint8_t mOrientationValid;      // 0x137
     uint8_t mPad138[0x9d8];         // 0x138
     uint32_t mFlags;                // 0xb10
@@ -1719,7 +1729,7 @@ public:
     IRefCounted* mpSteeringTarget;  // 0xe7c
     uint8_t mPadE80[0x1c0];         // 0xe80
 
-    void SteerTowards(const Vec3* pTarget, int nDelta);        // 0x00c0eae0
+    void SteerTowards(const SteerTarget* pTarget);              // 0x00c0eae0
     void SetCreatureTarget(cCombatant* pTarget, bool bFlag, int nIntention);  // 0x00c0ed60
     void* GetTargetAsCreature();                                // 0x00c0ee70
     void* ApplyCombatTarget();                                  // 0x00c0ee90
@@ -8912,37 +8922,43 @@ char __thiscall CCM_s00c0_ddb0::e8d0(int otherAddr, int relationKind) {
 }
 
 // @ 0x00c0eae0
-void Simulator_cCreatureBase::SteerTowards(const Vec3* pTarget, int nDelta)
+void Simulator_cCreatureBase::SteerTowards(const SteerTarget* pTarget)
 {
-    (void)nDelta;
-    Vec3* pPosition = GetPosition();
+    const Vec3* pPosition = mSpatial_c0.GetPosition();
+    Vec3 position = *pPosition;
     Vec3 direction;
-    direction.mX = pTarget->mX - pPosition->mX;
-    direction.mY = pTarget->mY - pPosition->mY;
-    direction.mZ = pTarget->mZ - pPosition->mZ;
+    direction.mX = pTarget->mPosition.mX - position.mX;
+    direction.mY = pTarget->mPosition.mY - position.mY;
+    direction.mZ = pTarget->mPosition.mZ - position.mZ;
 
-    float fDistance = direction.mX * direction.mX + direction.mY * direction.mY +
-                      direction.mZ * direction.mZ;
-    fDistance = (float)__builtin_sqrtf(fDistance);
-
-    if (fDistance <= 0.0001f) {
-        Vec3 local;
-        local.mX = -1.0f;
-        local.mY = 0.0f;
-        local.mZ = 0.0f;
-        Vec3* pRotated = RotateVectorAround(&local, &local, &mpAnimatedCreature->mOrientation);
-        if (!IsVectorValid(&local))
-            (void)pRotated;
-    } else {
+    float fDistance = (float)sqrt(direction.mX * direction.mX + direction.mY * direction.mY +
+                                  direction.mZ * direction.mZ);
+    Vec3 steer;
+    if (fDistance > g_157204c) {
         float fInv = 1.0f / fDistance;
-        direction.mX *= fInv;
-        direction.mY *= fInv;
-        direction.mZ *= fInv;
+        steer.mX = direction.mX * fInv;
+        steer.mY = direction.mY * fInv;
+        steer.mZ = direction.mZ * fInv;
+    } else {
+        Vec3 axis;
+        axis.mX = -g_168db60[0];
+        axis.mY = -g_168db60[1];
+        axis.mZ = -g_168db60[2];
+        Vec3 rotated;
+        steer = *FUN_0059aed0(&rotated, &axis, mpAnimatedCreature->mRotation);
+        if (!FUN_0059ab70(&steer))
+            steer = axis;
     }
 
-    if (mpAnimatedCreature != nullptr) {
-        CreatureUpdateTransform(&direction, 1);
-    }
+    AnimatedCreature* pAnimated = mpAnimatedCreature;
+    float fBlend = g_1572044;
+    float fScale = g_1572048;
+    Vec3 newPosition;
+    newPosition.mX = (steer.mX * fScale + position.mX) * (1.0f - fBlend) + pAnimated->mPosition.mX * fBlend;
+    newPosition.mY = (steer.mY * fScale + position.mY) * (1.0f - fBlend) + pAnimated->mPosition.mY * fBlend;
+    newPosition.mZ = (steer.mZ * fScale + position.mZ) * (1.0f - fBlend) + pAnimated->mPosition.mZ * fBlend;
+    if (pAnimated != nullptr)
+        pAnimated->FUN_00a02bf0(&newPosition, true);
 }
 
 // @ 0x00c0ed60
