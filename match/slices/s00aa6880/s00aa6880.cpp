@@ -13,6 +13,7 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include <new>
+#include <string.h>
 
 extern "C" __declspec(dllimport) char* strstr(const char* s, const char* sub);
 static inline float sqrtf(float v) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v))); }
@@ -287,10 +288,96 @@ void* CreateParticlesDescriptionCommand(void* param_1)
 // ParticlesDescription(const ParticlesDescription& src): copies src's plain dword
 // fields and deep-copies each owned float vector (the +0x68/+0x88/+0xa0/+0xb8/
 // +0xf4/+0x198/+0x240 vectors), then runs the nested sub-object copy helpers.
+extern "C" char g_1458df8[];                           // 0x01458df8 vtbl_Swarm::ParticlesDescription
+
+// A small vector of 4-byte elements (evector<cSPEditorPart*>): begin, end, capacity and the allocator word.
+struct PDVec4 {
+  unsigned* mpBegin;
+  unsigned* mpEnd;
+  unsigned* mpCapacity;
+  unsigned  mAlloc;
+  PDVec4* Construct(unsigned n, const unsigned& a);    // 0x004aa350 (thiscall, 2 args)
+};
+struct PDVec12 {                                       // vector of 12-byte elements, 0x14 bytes
+  unsigned m[5];
+  PDVec12* CopyFrom(const PDVec12* src);               // 0x006f50f0 (thiscall, 1 arg)
+};
+struct PDRecVec1 {
+  unsigned m[5];
+  PDRecVec1* reserveFill(const PDRecVec1* src);        // 0x00a9a310 (thiscall, 1 arg)
+};
+struct PDRecVec2 {
+  unsigned m[5];
+  PDRecVec2* reserveFill2(const PDRecVec2* src);       // 0x00a9a370 (thiscall, 1 arg)
+};
+struct PDVecAssigner {
+  unsigned m[5];
+  PDVecAssigner* Assign(const PDVecAssigner* src);     // 0x00a87920 (thiscall, 1 arg)
+};
+struct PDElemVector {
+  unsigned m[13];
+  PDElemVector* Assign(const PDElemVector* src);       // 0x00a9a7f0 (thiscall, 1 arg)
+};
+
+// Deep copy of one vector (the original builds the copy with 004aa350, memcpy's the elements and
+// sets the end pointer from the SOURCE's begin).
+static inline void PDCopyVec4(PDVec4& d, const PDVec4& s)
+{
+  int n = (int)(s.mpEnd - s.mpBegin);
+  d.Construct((unsigned)n, s.mAlloc);
+  int bytes = (int)((char*)s.mpEnd - (char*)s.mpBegin);
+  memcpy(d.mpBegin, s.mpBegin, (size_t)bytes);
+  d.mpEnd = s.mpBegin + (bytes >> 2);
+}
+
+// Swarm::ParticlesDescription, 0x270 bytes.
 struct ParticlesDescription {
-  uint8_t m[0x270];
+  void*    mpVtbl;            // +0x00
+  unsigned mRef;              // +0x04
+  unsigned m08, m0c;
+  float    f10[22];           // +0x10 .. +0x64
+  PDVec4   v68;               // +0x68
+  unsigned m78;
+  float    f7c;
+  unsigned short s80;
+  unsigned short pad82;
+  float    f84;
+  PDVec4   v88;               // +0x88
+  unsigned m98;
+  float    f9c;
+  PDVec4   va0;               // +0xa0
+  unsigned mb0;
+  float    fb4;
+  PDVec4   vb8;               // +0xb8
+  unsigned mc8;
+  float    fcc, fd0;
+  PDVec12  vd4;               // +0xd4
+  float    fe8, fec, ff0;
+  PDVec4   vf4;               // +0xf4
+  unsigned m104;
+  float    f108;
+  unsigned m10c;
+  unsigned blk110[8];         // +0x110
+  unsigned char b130[8];      // +0x130
+  float    f138[13];          // +0x138 .. +0x168
+  PDRecVec1 r16c;             // +0x16c
+  unsigned char b180[4];      // +0x180
+  PDVec12  v184;              // +0x184
+  PDVec4   v198;              // +0x198
+  unsigned m1a8;
+  PDVecAssigner a1ac;         // +0x1ac
+  float    f1c0[9];           // +0x1c0 .. +0x1e0
+  unsigned m1e4;
+  unsigned d1e8[6];           // +0x1e8 .. +0x1fc
+  PDElemVector e200;          // +0x200
+  float    f234, f238, f23c;
+  PDVec4   v240;              // +0x240
+  float    f254, f258;
+  PDRecVec2 r25c;             // +0x25c
   ParticlesDescription(const ParticlesDescription& src);
 };
+typedef char PD_size_check[(sizeof(ParticlesDescription) == 0x270) ? 1 : -1];
+typedef char PD_vec_check[(sizeof(PDVec4) == 0x10 && sizeof(PDRecVec2) == 0x14) ? 1 : -1];
 
 // ================================================================================
 // @ 0x00aa7220
@@ -392,27 +479,44 @@ void cCommand::BuildDescription(bool force)
 // ParticlesDescription(const ParticlesDescription&) — see declaration at 0x00aa6c60.
 ParticlesDescription::ParticlesDescription(const ParticlesDescription& src)
 {
-  uint32_t* dst = (uint32_t*)m;
-  const uint8_t* s = src.m;
-  dst[1] = 0;
-  dst[0] = 0x01458d00;   // ParticlesDescription vtable (0x01458dxx placeholder)
-  for (int i = 2; i <= 0x19; ++i)
-    dst[i] = *(const uint32_t*)(s + i * 4);
-
-  FUN_004aa350((*(int*)(s + 0x6c) - *(int*)(s + 0x68)) >> 2, (int)(s + 0x74));
-  FUN_004aa350((*(int*)(s + 0x8c) - *(int*)(s + 0x88)) >> 2, (int)(s + 0x94));
-  FUN_004aa350((*(int*)(s + 0xa4) - *(int*)(s + 0xa0)) >> 2, (int)(s + 0xac));
-  FUN_004aa350((*(int*)(s + 0xbc) - *(int*)(s + 0xb8)) >> 2, (int)(s + 0xc4));
-  FUN_004aa350((*(int*)(s + 0xf8) - *(int*)(s + 0xf4)) >> 2, (int)(s + 0x100));
-  FUN_004aa350((*(int*)(s + 0x19c) - *(int*)(s + 0x198)) >> 2, (int)(s + 0x1a4));
-  FUN_004aa350((*(int*)(s + 0x244) - *(int*)(s + 0x240)) >> 2, (int)(s + 0x24c));
-
-  for (int i = 0x44; i <= 0x4b; ++i)
-    dst[i] = *(const uint32_t*)(s + i * 4);
-  FUN_006f50f0((void*)(s + 0xd4));
-  FUN_00a9a310((void*)(s + 0x16c));
-  FUN_006f50f0((void*)(s + 0x184));
-  FUN_00a87920((void*)(s + 0x1ac));
-  FUN_00a9a7f0((void*)(s + 0x200));
-  FUN_00a9a370((void*)(s + 0x25c));
+  mRef = 0;
+  mpVtbl = (void*)g_1458df8;
+  m08 = src.m08;
+  m0c = src.m0c;
+  for (int i = 0; i < 22; ++i) f10[i] = src.f10[i];
+  PDCopyVec4(v68, src.v68);
+  f7c = src.f7c;
+  s80 = src.s80;
+  f84 = src.f84;
+  PDCopyVec4(v88, src.v88);
+  f9c = src.f9c;
+  PDCopyVec4(va0, src.va0);
+  fb4 = src.fb4;
+  PDCopyVec4(vb8, src.vb8);
+  fcc = src.fcc;
+  fd0 = src.fd0;
+  vd4.CopyFrom(&src.vd4);
+  fe8 = src.fe8;
+  fec = src.fec;
+  ff0 = src.ff0;
+  PDCopyVec4(vf4, src.vf4);
+  f108 = src.f108;
+  for (int i = 0; i < 8; ++i) blk110[i] = src.blk110[i];
+  for (int i = 0; i < 8; ++i) b130[i] = src.b130[i];
+  for (int i = 0; i < 13; ++i) f138[i] = src.f138[i];
+  r16c.reserveFill(&src.r16c);
+  for (int i = 0; i < 4; ++i) b180[i] = src.b180[i];
+  v184.CopyFrom(&src.v184);
+  PDCopyVec4(v198, src.v198);
+  a1ac.Assign(&src.a1ac);
+  for (int i = 0; i < 9; ++i) f1c0[i] = src.f1c0[i];
+  for (int i = 0; i < 6; ++i) d1e8[i] = src.d1e8[i];
+  e200.Assign(&src.e200);
+  f234 = src.f234;
+  f238 = src.f238;
+  f23c = src.f23c;
+  PDCopyVec4(v240, src.v240);
+  f254 = src.f254;
+  f258 = src.f258;
+  r25c.reserveFill2(&src.r25c);
 }
