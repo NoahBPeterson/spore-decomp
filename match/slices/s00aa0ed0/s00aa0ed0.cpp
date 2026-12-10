@@ -6,6 +6,9 @@
 // eastl vector (0x14 rather than 0x10), which is why several fields sit 4 bytes later.
 
 typedef unsigned int uint32_t;
+extern const float g_13eb960;   // 0x013eb960  0.01f
+extern const float g_1485720;   // 0x01485720  1.0f
+extern const float g_1485378;   // 0x01485378  0.0f
 
 #pragma warning(disable:4035)
 // CeilToInt: the vetted SseCeilToInt in sse_helpers.h
@@ -128,7 +131,8 @@ struct cMetaParticlesDescription {
     Vector3 mGlobalForcesSum;          // 0x138
     char pad144[0xc];
     float mWindStrength;               // 0x150
-    char pad154[0x12c];
+    float mAmbientScale;               // 0x154
+    char pad158[0x128];
     Vector3 mAttractorOrigin;          // 0x280
 };
 
@@ -419,7 +423,7 @@ void cMetaParticlesEffect::EmitRate(float dt)
                 return;
             }
 
-            if (mDesc->mEmitRetrigger.x >= 0.0f) {
+            if (mDesc->mEmitRetrigger.x >= g_1485378) {
                 double lo = mDesc->mEmitRetrigger.x;
                 double hi = mDesc->mEmitRetrigger.y;
                 double r = g_sRandom_Swarm.RandomDoubleUniform();
@@ -554,7 +558,7 @@ void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* para
     }
 
     if (((mDesc->mFlags >> 31) & 1) && !mDelayedStopActive) {
-        float maxDt = (float)((1.0 - mParticleSystemTime) * (double)mDesc->mRateCurveTime - 0.01f);
+        float maxDt = (float)((1.0 - mParticleSystemTime) * (double)mDesc->mRateCurveTime - g_13eb960);
         if (maxDt > 0.0f) {
             if (dt > maxDt)
                 dt = maxDt;
@@ -563,7 +567,7 @@ void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* para
         }
     }
 
-    mOverallTime = (double)(dt + (float)mOverallTime);
+    mOverallTime = (double)dt + mOverallTime;
 
     mCurrentEmitScale = ((mLODEmitScale.y - mLODEmitScale.x) * lerp +
                          mLODEmitScale.x) * mParamEmitScale;
@@ -576,16 +580,20 @@ void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* para
     if ((mDesc->mFlags >> 24) & 1) {
         mAttractorLocation = mDesc->mAttractorOrigin;
         mSourceTransform.TransformVector(&mAttractorLocation);
-        mAttractorIntensity = 1.0f;
+        mAttractorIntensity = g_1485720;
     }
 
+    float ambient = mDesc->mAmbientScale;
+    mDirectionalForcesSum.x = ambient * mGlobalParams->mAmbient.x;
+    mDirectionalForcesSum.y = mGlobalParams->mAmbient.y * ambient;
+    mDirectionalForcesSum.z = mGlobalParams->mAmbient.z * ambient;
     float wind = mDesc->mWindStrength;
-    mDirectionalForcesSum.x = mGlobalParams->mWind.x * wind;
-    mDirectionalForcesSum.y = mGlobalParams->mWind.y * wind;
-    mDirectionalForcesSum.z = mGlobalParams->mWind.z * wind;
+    mDirectionalForcesSum.x = wind * mGlobalParams->mWind.x + mDirectionalForcesSum.x;
+    mDirectionalForcesSum.y = mGlobalParams->mWind.y * wind + mDirectionalForcesSum.y;
+    mDirectionalForcesSum.z = mGlobalParams->mWind.z * wind + mDirectionalForcesSum.z;
 
-    if (mRigidTransform.mScale != 1.0f) {
-        float inv = 1.0f / mRigidTransform.mScale;
+    if (mRigidTransform.mScale != g_1485720) {
+        float inv = g_1485720 / mRigidTransform.mScale;
         mDirectionalForcesSum.x *= inv;
         mDirectionalForcesSum.y *= inv;
         mDirectionalForcesSum.z *= inv;
@@ -608,8 +616,8 @@ void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* para
     mDirectionalForcesSum.z += mDesc->mGlobalForcesSum.z;
 
     if ((mDesc->mFlags >> 19) & 1) {
-        mRandomWalkStates[0].AccumulateForce(&mDirectionalForcesSum);
-        mRandomWalkStates[1].AccumulateForce(&mDirectionalForcesSum);
+        for (int i = 0; i < 2; ++i)
+            mRandomWalkStates[i].AccumulateForce(&mDirectionalForcesSum);
     }
 
     if (mSurfaceStateDataBegin != mSurfaceStateDataEnd && !mSurfaceStateDataValid) {
@@ -637,37 +645,38 @@ void cMetaParticlesEffect::ApplyEffect(float dt, float lerp, cEffectParams* para
 
     if (!mDelayedStopActive && !mSuppressEmission) {
         float local = dt;
+        bool waiting = false;
         if (mRetriggerTime > 0.0f) {
             local = mRetriggerTime - dt;
             mRetriggerTime = local;
             if (local > 0.0f)
-                goto tail;
-            local = -local;
+                waiting = true;
+            else
+                local = -local;
         }
-        float preroll = mDesc->mPrerollTime;
-        if (preroll > 0.01f) {
-            preroll -= 0.01f;
-            if (local > preroll)
-                local = preroll;
+        if (!waiting) {
+            float preroll = mDesc->mPrerollTime;
+            if (preroll > g_13eb960) {
+                preroll -= g_13eb960;
+                if (local > preroll)
+                    local = preroll;
+            }
+            if ((mDesc->mFlags >> 1) & 1)
+                EmitBurst(local);
+            else if (mDesc->mFlags & 1)
+                EmitRate(local);
+            else
+                EmitDefault(local);
         }
-        if ((mDesc->mFlags >> 1) & 1)
-            EmitBurst(local);
-        else if (mDesc->mFlags & 1)
-            EmitRate(local);
-        else
-            EmitDefault(local);
     }
 
-tail:
     UpdateParticles(dt, lerp, params);
     FinishParticles();
 
     if (mDelayedStopActive && mParticleCount == 0 && mSpawnedEffectsBegin == mSpawnedEffectsEnd) {
         mIsRunning = false;
-        if (mChainSystem != 0) {
+        if (mChainSystem != 0)
             mChainSystem->Stop(0);
-            return;
-        }
         return;
     }
 

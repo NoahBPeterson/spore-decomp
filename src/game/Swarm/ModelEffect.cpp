@@ -247,10 +247,10 @@ inline void CallVirtualStop(cModelEffect* self, int x)
 void cModelEffect::Init(cEffectsWorld* world, int unused2, int unused3)
 {
     cIRenderer* r = world->GetRenderer();
-    if (r != mRenderer) {
+    cIRenderer* old = mRenderer;
+    if (r != old) {
         if (r != 0)
             r->AddRef();
-        cIRenderer* old = mRenderer;
         mRenderer = r;
         if (old != 0)
             old->Release();
@@ -265,8 +265,10 @@ void cModelEffect::Init(cEffectsWorld* world, int unused2, int unused3)
                 mRenderer->SetOverride(mModelID, d->mMaterialIDLo, d->mMaterialIDHi);
         } else {
             cIRenderer* old = mRenderer;
-            mRenderer = 0;
-            old->Release();
+            if (old != 0) {
+                mRenderer = 0;
+                old->Release();
+            }
         }
     }
 }
@@ -388,20 +390,22 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
 {
     if (mRenderer == 0)
         return;
-    if (mHasLOD) {
-        if (mLODSizeScale.x != mLODSizeScale.y || mModelDirty) {
-            cSPTransform_s00aa_1f40 xform(mComponentXform);
-            xform.mFlags |= 1;
-            xform.mModCount++;
-            xform.mScale = ((mLODSizeScale.y - mLODSizeScale.x) * lerp + mLODSizeScale.x) * xform.mScale;
-            mRenderer->SetTransform(mModelID, &xform);
+    char hasLOD = mHasLOD;
+    if (hasLOD || mModelDirty) {
+        if (hasLOD) {
+            if (mLODSizeScale.x != mLODSizeScale.y || mModelDirty) {
+                cSPTransform_s00aa_1f40 xform(mComponentXform);
+                xform.mFlags |= 1;
+                xform.mModCount++;
+                xform.mScale = ((mLODSizeScale.y - mLODSizeScale.x) * lerp + mLODSizeScale.x) * xform.mScale;
+                mRenderer->SetTransform(mModelID, &xform);
+            }
+            mRenderer->SetColor(mModelID, &mModelColor,
+                                ((mLODAlphaScale.y - mLODAlphaScale.x) * lerp + mLODAlphaScale.x) * mModelAlpha);
+        } else {
+            mRenderer->SetTransform(mModelID, &mComponentXform);
+            mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
         }
-        mRenderer->SetColor(mModelID, &mModelColor,
-                            ((mLODAlphaScale.y - mLODAlphaScale.x) * lerp + mLODAlphaScale.x) * mModelAlpha);
-        mModelDirty = 0;
-    } else if (mModelDirty) {
-        mRenderer->SetTransform(mModelID, &mComponentXform);
-        mRenderer->SetColor(mModelID, &mModelColor, mModelAlpha);
         mModelDirty = 0;
     }
 
@@ -410,8 +414,7 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
         float dy = mLastLocation.y - mComponentXform.mTranslation.y;
         float dz = mLastLocation.z - mComponentXform.mTranslation.z;
         float dist = (float)(sqrt((double)dx * dx + (double)dy * dy + (double)dz * dz) / (double)mComponentXform.mScale);
-        uint32_t n = (uint32_t)(mAnimationInfo.mpEnd - mAnimationInfo.mpBegin);
-        for (uint32_t i = 0; i < n; ++i) {
+        for (uint32_t i = 0; i < (uint32_t)(mAnimationInfo.mpEnd - mAnimationInfo.mpBegin); ++i) {
             cLODScales* info = mAnimationInfo.mpBegin + i;
             cAnimationCurve* curve = mDesc->mAnimationCurves.mpBegin + i;
             float step = dt;
@@ -419,23 +422,23 @@ void cModelEffect::ApplyEffect(float dt, float lerp, cEffectParams* params)
                 step = curve->mSpeedScale * dist;
             float v = step * info->v1 + info->v0;
             info->v0 = v;
-            if (v > 1.0f) {
+            if (v > g_one) {
                 if (curve->mMode == 1) {
-                    info->v0 = 1.0f;
+                    info->v0 = g_one;
                 } else if (curve->mMode == 2) {
                     CallVirtualStop(this, 0);
                     return;
                 } else {
                     info->v0 = 0.0f;
-                    long double r = RandomCurveLength(curve);
-                    if (r <= 0.0)
-                        info->v1 = 0.0f;
+                    float r = (float)RandomCurveLength(curve);
+                    if (r > 0.0)
+                        info->v1 = g_one / r;
                     else
-                        info->v1 = 1.0f / (float)r;
+                        info->v1 = 0.0f;
                 }
             }
             float sample;
-            int nseg = (int)(curve->mCurve.mpEnd - curve->mCurve.mpBegin) - 1;
+            uint32_t nseg = (uint32_t)(curve->mCurve.mpEnd - curve->mCurve.mpBegin) - 1;
             if (nseg == 0) {
                 sample = curve->mCurve.mpBegin[0];
             } else {
