@@ -253,7 +253,13 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
                       public EA::UTFWin::WindowNode {     // +0x08..+0x27
   volatile long mRefCount;                                // +0x28
   unsigned int mFlags;                                    // +0x2c
-  unsigned char mStateBits0;                              // +0x30
+  union {
+    unsigned char mStateBits0;                            // +0x30
+    struct {
+      unsigned char mStateBits0_0 : 1;
+      bool mbAncestorClip : 1;
+    };
+  };
   union {
     unsigned char mStateBits1;                            // +0x31
     struct {
@@ -877,14 +883,16 @@ void EA::UTFWin::Window::InvalidateLayout()
 // @ 0x00960ae0
 void WindowLayout::UpdateAncestorFlags()
 {
+  bool set = (mFlags & 0x400) != 0 || (mStateBits0 & 2) != 0;
+  eastl::intrusive_list_node* end = &mChildList.mAnchor;
+  for (eastl::intrusive_list_node* it = end->mpNext; it != end; it = it->mpNext) {
+    WindowLayout* child = it ? FromChildNode(it) : 0;
+    if (set != (bool)child->mbAncestorClip) {
+      child->mbAncestorClip = set;
+      child->UpdateAncestorFlags();
+    }
+  }
 }
-
-// @ 0x00960b40
-#pragma optimize("", off)
-void WindowLayout::UpdateChildClipFlags()
-{
-}
-#pragma optimize("", on)
 
 // @ 0x00960be0
 bool WindowLayout::GetClipArea(EA::RectT<float>& out)
