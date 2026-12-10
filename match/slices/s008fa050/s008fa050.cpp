@@ -1,10 +1,11 @@
 // EA::XHTML::Style::CreateDefaultStylesheet (0x008fa050): builds the built-in user-agent stylesheet
 // (display types, margins, fonts, list styles, link colours, table layout) for the XHTML renderer.
+// Flags: /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 #include "types.h"
 #include <stddef.h>
+#include <new>
 
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);
+void* FUN_00f473a0(unsigned int size, const char* name, int flags, int debugFlags, int file, int line);  // 0x00f473a0 EAAllocate
 
 namespace EA {
 namespace Allocator {
@@ -97,15 +98,10 @@ public:
     int mNameCount;                                                   // +0x38
 };
 
-template <class T>
-Property* CreatePropertyFunc(StackAllocator* pAllocator, void (StyleState::*pSetter)(T), T arg);  // e.g. 0x008f33a0
-template <class T, class U>
-Property* CreatePropertyFunc(StackAllocator* pAllocator, void (StyleState::*pSetter)(T, U), T arg1,
-                             U arg2);  // e.g. 0x008f3170
-// PropertyFuncNameList (font-family) with a single name. 0x008f9fd0
+// PropertyFuncNameList (font-family) with a single name.
 Property* CreateNameListPropertyFunc(StackAllocator* pAllocator,
                                      void (StyleState::*pSetter)(const wchar_t** pNames, int nCount),
-                                     const wchar_t* pName);
+                                     const wchar_t* pName);  // 0x008f9fd0
 
 class StyleState {
 public:
@@ -128,45 +124,61 @@ public:
     void SetCounterIncrement(const wchar_t* pName, int nIncrement); // 0x008fca70
 };
 
+// The retail property constructors, one per setter signature (each a separate function at its own address).
+Property* FUN_008f33a0(StackAllocator* a, void (StyleState::*f)(unsigned int), unsigned int v);                    // 0x008f33a0
+Property* FUN_008f3170(StackAllocator* a, void (StyleState::*f)(Length, EdgeIndex), Length v, EdgeIndex e);        // 0x008f3170
+Property* FUN_008f3090(StackAllocator* a, void (StyleState::*f)(Length), Length v);                                // 0x008f3090
+Property* FUN_008f3100(StackAllocator* a, void (StyleState::*f)(uint16_t, uint16_t), uint16_t v, uint16_t m);      // 0x008f3100
+Property* FUN_008f3410(StackAllocator* a, void (StyleState::*f)(unsigned int, EdgeIndex), unsigned int v, EdgeIndex e);  // 0x008f3410
+// the same function builds the (name, increment) property: only the setter's parameter types differ
+Property* FUN_008f3410(StackAllocator* a, void (StyleState::*f)(const wchar_t*, int), const wchar_t* v, int n);    // 0x008f3410
+inline Property* CreatePropertyFunc(StackAllocator* a, void (StyleState::*f)(unsigned int), unsigned int v) { return FUN_008f33a0(a, f, v); }
+inline Property* CreatePropertyFunc(StackAllocator* a, void (StyleState::*f)(Length, EdgeIndex), Length v, EdgeIndex e) { return FUN_008f3170(a, f, v, e); }
+inline Property* CreatePropertyFunc(StackAllocator* a, void (StyleState::*f)(Length), Length v) { return FUN_008f3090(a, f, v); }
+inline Property* CreatePropertyFunc(StackAllocator* a, void (StyleState::*f)(uint16_t, uint16_t), uint16_t v, uint16_t m) { return FUN_008f3100(a, f, v, m); }
+inline Property* CreatePropertyFunc(StackAllocator* a, void (StyleState::*f)(unsigned int, EdgeIndex), unsigned int v, EdgeIndex e) { return FUN_008f3410(a, f, v, e); }
+inline Property* CreatePropertyFunc(StackAllocator* a, void (StyleState::*f)(const wchar_t*, int), const wchar_t* v, int n) { return FUN_008f3410(a, f, v, n); }
+
+// Selectors are plain data here: the first word is the retail vtable (data at the named address), so no
+// vtable of ours is emitted and no virtual Matches() has to exist.
+extern "C" char g_14399dc[];  // TypeSelector vtable
+extern "C" char g_1439a0c[];  // ParentSelector vtable
+extern "C" char g_1439a00[];  // PseudoClassSelector vtable
+
 class Selector {  // size 0x8
 public:
-    Selector() : mpNext(0) {}
-    virtual bool Matches(void* pElement) const;
-
-    // Out of line at 0x008f9fa0 (cl turned the recursion into a loop); inlined one level here.
-    void Append(Selector* pSelector) {
+    void Append(Selector* pSelector);  // 0x008f9fa0 (out of line in retail; cl turned the recursion into a loop)
+    void AppendInline(Selector* pSelector) {
         if (mpNext)
             mpNext->Append(pSelector);
         else
             mpNext = pSelector;
     }
 
-    Selector* mpNext;  // +0x4
+    const void* mpVTable;  // +0x0
+    Selector* mpNext;      // +0x4
 };
 
-// Element-name selector (vtable 0x014399dc), built by Stylesheet::AddRule.
+// Element-name selector, built by Stylesheet::AddRule.
 class TypeSelector : public Selector {  // size 0x10
 public:
-    TypeSelector(const wchar_t* pName) : mpName(pName) {}
-    virtual bool Matches(void* pElement) const;
+    TypeSelector(const wchar_t* pName) : mpName(pName) { mpNext = 0; mpVTable = g_14399dc; }
     const wchar_t* mpName;  // +0x8
     uint32_t mUnknownC;     // +0xc (not set by the ctor)
 };
 
-// Descendant-of selector (vtable 0x01439a0c).
+// Descendant-of selector.
 class ParentSelector : public Selector {  // size 0x10
 public:
-    ParentSelector(Selector* pParent) : mpParentSelectors(pParent) {}
-    virtual bool Matches(void* pElement) const;
+    ParentSelector(Selector* pParent) : mpParentSelectors(pParent) { mpNext = 0; mpVTable = g_1439a0c; }
     Selector* mpParentSelectors;  // +0x8
     uint32_t mUnknownC;           // +0xc
 };
 
-// Pseudo-class selector such as :link/:visited/:hover/:active (vtable 0x01439a00).
+// Pseudo-class selector such as :link/:visited/:hover/:active.
 class PseudoClassSelector : public Selector {  // size 0x10
 public:
-    PseudoClassSelector(int pseudoClass) : mPseudoClass(pseudoClass) {}
-    virtual bool Matches(void* pElement) const;
+    PseudoClassSelector(int pseudoClass) : mPseudoClass(pseudoClass) { mpNext = 0; mpVTable = g_1439a00; }
     int mPseudoClass;    // +0x8
     uint32_t mUnknownC;  // +0xc
 };
@@ -174,7 +186,7 @@ public:
 class Rule {  // size 0x10
 public:
     void AddProperty(Property* p) { mpProperties->mpProperties[0].Add(p); }
-    void AppendSelector(Selector* p) { mpSelectors->Append(p); }
+    void AppendSelector(Selector* p) { mpSelectors->AppendInline(p); }
 
     Rule* mpNext;                       // +0x0
     Selector* mpSelectors;              // +0x4
@@ -188,8 +200,8 @@ public:
     virtual int AddRef();
     virtual int Release();
 
-    // Adds a rule for one element name; a NULL collection gets a fresh one. 0x008f9cd0
-    Rule* AddRule(const wchar_t* pElementName, PropertyCollection* pProperties);
+    // Adds a rule for one element name; a NULL collection gets a fresh one.
+    Rule* AddRule(const wchar_t* pElementName, PropertyCollection* pProperties);  // 0x008f9cd0
 
     int mnRefCount;                // +0x04
     StackAllocator mAllocator;     // +0x08
@@ -200,8 +212,10 @@ public:
     uint32_t mUnknown6C;           // +0x6c
 };
 
+// @ 0x008fa050
 Stylesheet* CreateDefaultStylesheet() {
-    Stylesheet* pSS = new ("XHTML/Style/CreateDefaultStylesheet", 0, 0, 0, 0) Stylesheet(0);
+    void* pMem = FUN_00f473a0(0x70, "XHTML/Style/CreateDefaultStylesheet", 0, 0, 0, 0);
+    Stylesheet* pSS = pMem ? new (pMem) Stylesheet(0) : 0;
     StackAllocator* pAlloc = &pSS->mAllocator;
     pSS->AddRef();
     Rule* pRule;
