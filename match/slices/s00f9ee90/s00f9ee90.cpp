@@ -117,7 +117,9 @@ void  __cdecl FUN_007c4000(void* self);                             // 0x007c400
 void* __cdecl FUN_007c3f70(void* self);                             // 0x007c3f70
 void* __cdecl EA_Allocate(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
 void  __cdecl operator_delete(void* p);                             // 0x00f47380
-void* __cdecl FUN_00f9b0f0(void* self, float a, float b, float c, void* ref, void* x); // 0x00f9b0f0
+struct CGmeRefCount2 {
+    void* Construct(float a, float b, float c, void* ref, void* x);   // 0x00f9b0f0
+};
 void  __cdecl FUN_00f717b0(void* a, void* b, void* c);              // 0x00f717b0
 
 // ---- globals ------------------------------------------------------------------------
@@ -263,7 +265,7 @@ struct IEffectsManager {
     virtual void v70();
     virtual void v74();
     virtual void  SetEffect(uint32_t id, int b, void* obj);        // +0x78 ret 0xc
-    virtual void* GetEffect(uint32_t id, int b, int c);            // +0x7c ret 0xc
+    virtual void* GetEffect(uint32_t id, int b);                   // +0x7c ret 8 (retail leaves SetSurface's second argument pushed below it)
 };
 
 // App singletons used by UpdateEffectSurfaces.
@@ -307,10 +309,10 @@ struct cSurfaceDecalManager {
     virtual void  v04();
     virtual void  v08();
     virtual void  v0c();
-    void SetSurface(void* surface);                                 // 0x00a81310
+    void SetSurface(void* surface, int unused);                     // 0x00a81310 (ret 8)
+    cSurfaceDecalManager* DerivedCtor();                            // 0x00a80ee0 (returns ctor this)
+    void FUN_00a80200(void* a);                                     // 0x00a80200
 };
-cSurfaceDecalManager* __cdecl FUN_00a80ee0(void* self);            // 0x00a80ee0 (returns ctor this)
-void __cdecl FUN_00a80200(void* self, void* a);                    // 0x00a80200
 
 // cViewer sub-object helpers (constructor 0x007c3f70, destructor 0x007c4000).
 struct cViewerSub {
@@ -727,7 +729,7 @@ void cTerrainSphere::UpdateEffectSurfaces()
 
     void* m2 = EA_Allocate(
         0x20, "Terrain/Sphere/cTerrainEffectSurfaceHeightAndNormal", 0, 0, 0, 0);
-    void* m2c = m2 ? FUN_00f9b0f0(m2, t, h1, -h1, ref, map1) : 0;
+    void* m2c = m2 ? ((CGmeRefCount2*)m2)->Construct(t, h1, -h1, ref, map1) : 0;
     em->SetEffect(0x2e89292bu, 0, m2c);
 
     EventModifier* s0 = (EventModifier*)EA_Allocate(
@@ -766,17 +768,17 @@ void cTerrainSphere::UpdateEffectSurfaces()
     FUN_00f717b0(mpPlanet, mpStateMgr, p);
     em->v20((void*)m924, -1);
 
-    cSurfaceDecalManager* decal = FUN_00a80ee0(
-        EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastTerrain", 0, 0, 0, 0));
+    cSurfaceDecalManager* decalMem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastTerrain", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal = decalMem ? decalMem->DerivedCtor() : 0;
     if (decal)
         decal->v08();
     decal->v00();
-    decal->SetSurface(em->GetEffect(0x2e892928u, 0, 0));
-    FUN_00a80200(decal, em->v1c());
+    decal->SetSurface(em->GetEffect(0x2e892928u, 0), 0);
+    decal->FUN_00a80200(em->v1c());
     em->v20(decal, 6);
 
-    cSurfaceDecalManager* decal2 = FUN_00a80ee0(
-        EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastAndWaterTerrain", 0, 0, 0, 0));
+    cSurfaceDecalManager* decal2Mem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastAndWaterTerrain", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal2 = decal2Mem ? decal2Mem->DerivedCtor() : 0;
     if (decal2 != decal) {
         if (decal2)
             decal2->v08();
@@ -784,12 +786,12 @@ void cTerrainSphere::UpdateEffectSurfaces()
         decal = decal2;
     }
     decal->v00();
-    decal->SetSurface(em->GetEffect(0x2e892929u, 0, 0));
-    FUN_00a80200(decal, em->v1c());
+    decal->SetSurface(em->GetEffect(0x2e892929u, 0), 0);
+    decal->FUN_00a80200(em->v1c());
     em->v20(decal, 7);
 
-    cSurfaceDecalManager* decal3 = FUN_00a80ee0(
-        EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastWater", 0, 0, 0, 0));
+    cSurfaceDecalManager* decal3Mem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastWater", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal3 = decal3Mem ? decal3Mem->DerivedCtor() : 0;
     cSurfaceDecalManager* decal4 = decal;
     if (decal3 != decal) {
         if (decal3)
@@ -799,8 +801,8 @@ void cTerrainSphere::UpdateEffectSurfaces()
             decal->v0c();
     }
     decal4->v00();
-    decal4->SetSurface(em->GetEffect(0x2e89292au, 0, 0));
-    FUN_00a80200(decal4, em->v1c());
+    decal4->SetSurface(em->GetEffect(0x2e89292au, 0), 0);
+    decal4->FUN_00a80200(em->v1c());
     em->v20(decal4, 8);
 
     FUN_006f24a0(G_16c9f50, (char*)this + 0xc);

@@ -1083,11 +1083,11 @@ void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
     }
 
     this->mEvents.mnSize--;
-    EventNode_s00dd_6a70* next = (EventNode_s00dd_6a70*)eastl_RBTreeIncrement(node);
-    eastl_RBTreeErase(next, &this->mEvents.mAnchor);
-    if (next->mValue != 0)
-        ((IRefCount*)next->mValue)->Release();
-    operator delete[](next);
+    eastl_RBTreeIncrement(node);
+    eastl_RBTreeErase(node, &this->mEvents.mAnchor);
+    if (node->mValue != 0)
+        ((IRefCount*)node->mValue)->Release();
+    operator delete[](node);
 }
 
 // @ 0x00dd6d10

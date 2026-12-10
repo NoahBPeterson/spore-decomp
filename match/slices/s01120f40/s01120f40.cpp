@@ -54,6 +54,8 @@ struct hkWingedEdgeVertex
 	hkVector4 m_w;
 	hkVector4 m_a;
 	hkVector4 m_b;
+	int       m_flag30;   // +0x30
+	hkWingedEdgeVertex* assign(const hkWingedEdgeVertex* src);   // 0x01114310 (thiscall, copies 0x34 bytes)
 };
 
 struct hkCollideTriangleUtil
@@ -109,7 +111,7 @@ struct hkConvexPenetrationUtil
 
 	void addPointToSimplex(const hkWingedEdgeVertex& vtx);   // 0x01120a00
 	hkBool tryToExpandPolytope(hkWingedEdge* edge, void* tri, const hkWingedEdgeVertex& vtx, int* status);  // 0x01120a80
-	void randomVector(int seed, float lo, float hi, hkVector4* out);   // 0x01120eb0
+	static void randomVector(int seed, float lo, float hi, hkVector4* out);   // 0x01120eb0 (cdecl)
 	void convertResultToFeature(hkWingedEdge* edge, void* tri, hkGskOut* out);   // 0x01120c40
 };
 
@@ -133,7 +135,6 @@ struct hkWingedEdge
 	void  initializeWithTetrahedron(hkVector4* a, hkVector4* b, hkVector4* w);   // 0x01120850
 	void* findTriangleOnNearestPlane();   // 0x01120770
 };
-extern void FUN_01114310(hkVector4* v);                              // 0x01114310
 extern const hkVector4 g_hkZero15;                                   // 0x015b9b30 (four zero floats)
 
 // the accumulate/quantised vertex type used by the winged-edge polytope
@@ -367,7 +368,7 @@ void hkConvexPenetrationUtil::findBestProjection(const hkVector4& dir, const hkV
 	float f2 = (out.m_w.x - vtx.x) * neg.x + ((out.m_w.y - vtx.y) * neg.y + (out.m_w.z - vtx.z) * neg.z);
 	if (f2 <= f1)
 	{
-		FUN_01114310(&va.m_w);
+		out.assign(&va);
 		dist = f1;
 		return;
 	}

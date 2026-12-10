@@ -103,8 +103,10 @@ extern "C" void  FUN_00f0b390();   // 0x00f0b390
 extern "C" void  FUN_00dfd020();   // 0x00dfd020
 extern "C" void  FUN_00f2e0e0();   // 0x00f2e0e0
 extern "C" void  FUN_00dfbba0();   // 0x00dfbba0
-extern "C" void* FUN_00b3d310(void*);   // 0x00b3d310
-extern "C" void  FUN_00b52020();   // 0x00b52020
+struct Obj52 {
+    void M_b52020(void* p);   // 0x00b52020
+};
+extern "C" Obj52* FUN_00b3d310();   // 0x00b3d310
 extern "C" int   FUN_00eecba0(void*);   // 0x00eecba0  ResourceLookupEntryId
 extern "C" void  FUN_00f2d680();   // 0x00f2d680
 extern "C" char  FUN_00f25730();   // 0x00f25730
@@ -370,16 +372,13 @@ void W::SetAction(int a, void* b)
     int mode = rec->mMode24;
     if (mode >= 0) {
         if (mode <= 1) {
-            FUN_00b3d310(rec);
-            ((void(__stdcall*)(void*))FUN_00b52020)(rec);
+            FUN_00b3d310()->M_b52020(rec);
         } else if (mode == 2) {
-            FUN_00b3d310(&rec->mSub28);
-            ((void(__stdcall*)(void*))FUN_00b52020)(&rec->mSub28);
+            FUN_00b3d310()->M_b52020(&rec->mSub28);
         }
     }
     if (rec->mMode48 == 2) {
-        FUN_00b3d310(&rec->mSub50);
-        ((void(__stdcall*)(void*))FUN_00b52020)(&rec->mSub50);
+        FUN_00b3d310()->M_b52020(&rec->mSub50);
     }
 
     uint32_t* src = (uint32_t*)b;

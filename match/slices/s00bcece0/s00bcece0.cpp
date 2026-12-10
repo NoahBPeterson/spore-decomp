@@ -365,7 +365,7 @@ struct BuildingSpatial
 {
     VPAD(0); VPAD(1); VPAD(2); VPAD(3); VPAD(4); VPAD(5); VPAD(6); VPAD(7);
     VPAD(8); VPAD(9); VPAD(10);
-    virtual int GetEffectId(float scale);              // +0x2c
+    virtual int GetEffectId();                         // +0x2c
     VPAD(12); VPAD(13);
     virtual void SetA(void* value);                    // +0x38
     virtual void SetB(void* value);                    // +0x3c
@@ -373,7 +373,7 @@ struct BuildingSpatial
 
 struct cBuildingObject : RefObject
 {
-    void SetEffectId(int id);                          // 0x00c3f160
+    void SetEffectId(int id, float scale);             // 0x00c3f160
     void SetSomeFloat(float a, float b);               // 0x00c3f1b0
     void SetOwner(void* owner);                        // 0x00c3f2d0
 };
@@ -507,8 +507,8 @@ void cBuilding::FUN_00bcf530(void* owner)
             oldChild->Release();
     }
 
-    int effectId = m_spatial34.GetEffectId(100.0f);
-    m_object344->SetEffectId(effectId);
+    int effectId = m_spatial34.GetEffectId();
+    m_object344->SetEffectId(effectId, 100.0f);
     m_object344->SetSomeFloat(0.0f, 3.402823466e38f);
     m_object344->SetOwner(this);
 

@@ -511,7 +511,11 @@ extern "C" char g_vtblWindowIWindow[];                                          
 extern "C" char __cdecl FUN_008068d0(void* wnd, void* obj, int arg);                              // 0x008068d0
 extern "C" void* __cdecl FUN_00ecca30(uint32_t key, uint32_t value);                              // 0x00ecca30
 extern "C" IObject** __cdecl FUN_00ecc960(IObject** ret, uint32_t key, uint32_t value);           // 0x00ecc960
-extern "C" void* __cdecl FUN_00ac9480(void* value);                                               // 0x00ac9480
+// EA::AutoRefCount<IObject> (this in ecx): assign takes the other smart pointer, AddRefs it and releases the old one.
+struct RefPtr {
+    IObject* p;
+    RefPtr* assign(RefPtr* other);                                                                   // 0x00ac9480
+};
 extern "C" void* __cdecl FUN_00b199c0(void* value);                                               // 0x00b199c0
 
 // @ 0x00eccce0
@@ -519,19 +523,16 @@ EA::Variant* __cdecl FUN_00eccce0(EA::Variant* ret, const PropKey* prop, const u
 {
     SP::EString line;
     EA::Variant result;
-    IObject* obj = 0;
+    RefPtr objRef;
+    objRef.p = 0;
+    IObject*& obj = objRef.p;
     IWindow* win = 0;
     bool haveResult = false;
 
     switch (prop->mKind) {
     case 0x7971b38: {
         IObject** tmp = FUN_00ecc960(0, 0xcbe904b9, args[0]);
-        FUN_00ac9480(tmp);
-        IObject* o = *tmp;
-        if (o) {
-            o->AddRef();
-            obj = o;
-        }
+        objRef.assign((RefPtr*)tmp);
         (void)FUN_00b199c0(obj ? obj->GetByKey(0xee3f516e) : 0);
         break;
     }

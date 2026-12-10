@@ -43,29 +43,40 @@ extern "C" void  FUN_00be1340();  // 0x00be1340  (ecx = manager)
 extern "C" void *FUN_00b3d2b0();  // 0x00b3d2b0  spawn helper (args vary)
 extern "C" void  FUN_00ac7ab0();  // 0x00ac7ab0  (ecx = spawned object)
 extern "C" void  FUN_00ac7a40();  // 0x00ac7a40  drainNouns (ecx = object, 1 arg)
-extern "C" u32   FUN_00a68fb0();  // 0x00a68fb0  RandomUint32Uniform (ecx = rng)
+struct RngT {
+    u32 FUN_00a68fb0(u32 n);  // 0x00a68fb0  RandomUint32Uniform (ecx = rng)
+};
 extern "C" void  FUN_0093aa70();  // 0x0093aa70  EA::IO::WriteUint32
-extern "C" void  FUN_00692f90();  // 0x00692f90  cVarListSerializer::cVarListSerializer (ecx)
-extern "C" void  FUN_00692900();  // 0x00692900  cVarListSerializer::Serialize (ecx)
-extern "C" void  FUN_00e25bd0();  // 0x00e25bd0  eastl vector::erase (ecx = vector)
+struct SerT {
+    void FUN_00692f90(void* self, void* list, u32 sig);  // 0x00692f90  cVarListSerializer::cVarListSerializer (ecx)
+    char FUN_00692900(void* stream);  // 0x00692900  cVarListSerializer::Serialize (ecx)
+};
 extern "C" void  FUN_006782c0();  // 0x006782c0  eastl::copy_impl
-extern "C" void  FUN_00ae6970();  // 0x00ae6970  eastl vector destructor (ecx)
-extern "C" void  FUN_00aea5d0();  // 0x00aea5d0  SPVector::DoInsertPtr (ecx = vector)
-extern "C" void  FUN_00c36230();  // 0x00c36230  (ecx = value, 1 arg)
+struct RefT {
+    void FUN_00c36230(void* o);  // 0x00c36230  (ecx = value, 1 arg)
+};
 extern "C" void  FUN_00c36270();  // 0x00c36270  (ecx = value)
 extern "C" void  FUN_00f47380();  // 0x00f47380  operator_delete_array
-extern "C" double FUN_00bd7d00();  // 0x00bd7d00  (ecx = object) -> double (x87)
+struct ObjT {
+    double FUN_00bd7d00();  // 0x00bd7d00  (ecx = object) -> double (x87)
+};
 extern "C" double FUN_009360d0();  // 0x009360d0  RandomDoubleUniform (ecx = rng) -> double (x87)
 extern "C" double pow(double, double);  // 0x011e08f0  x87 _CIpow
 extern "C" double sin(double);          // x87 fsin intrinsic
 extern "C" void  FUN_004e7460();  // 0x004e7460  generic 7-argument helper
 extern "C" char  FUN_007f2240();  // 0x007f2240  LoadArithmeticaFile(hash,0,dst)
 extern "C" void *FUN_00b3d2c0();  // 0x00b3d2c0  SP::RelationshipManager
-extern "C" int   FUN_00d00a70();  // 0x00d00a70  relationship query (ecx, 3 args)
-extern "C" double FUN_00d00a10();  // 0x00d00a10  relationship value (ecx, 3 args), x87 result
+struct RelMgrT {
+    int FUN_00d00a70(u32 a, u32 b, u32 c);  // 0x00d00a70  relationship query (ecx, 3 args)
+    double FUN_00d00a10(u32 a, u32 b, u32 c);  // 0x00d00a10  relationship value (ecx, 3 args), x87 result
+};
 extern "C" void *FUN_00b25ca0();  // 0x00b25ca0  cGameNounManager::GetCivilizationList (ecx)
-extern "C" void *FUN_00bd9bf0();  // 0x00bd9bf0  cCity::GetCivilization (ecx)
-extern "C" char  FUN_00bef8a0();  // 0x00bef8a0
+struct CityT {
+    void* FUN_00bd9bf0();  // 0x00bd9bf0  cCity::GetCivilization (ecx)
+};
+struct CivT {
+    char FUN_00bef8a0();  // 0x00bef8a0
+};
 
 // callback function pointers passed to GetGameDataVector
 extern "C" void FUN_00cd7d10();  // 0x00cd7d10
@@ -178,6 +189,9 @@ struct Vec3 {
     void **mpBegin;   // +0x04
     void **mpEnd;     // +0x08
     void **mpCap;     // +0x0c
+    void FUN_00e25bd0(void** first, void** last);  // 0x00e25bd0  eastl vector::erase (ecx = vector)
+    void FUN_00aea5d0(void** pos, void** val);  // 0x00aea5d0  SPVector::DoInsertPtr (ecx = vector)
+    void FUN_00ae6970();  // 0x00ae6970  eastl vector destructor (ecx)
 };
 
 struct VecObj18 {
@@ -377,8 +391,7 @@ void *__fastcall FUN_00cee340(VecObj *v, void *edx)
     (void)edx;
 
     if (v->mpBegin != v->mpEnd) {
-        i = ((u32(__thiscall *)(void *, u32))FUN_00a68fb0)
-                (&g_sMathRandom, (u32)(((u8 *)v->mpEnd - (u8 *)v->mpBegin) >> 2));
+        i = ((RngT*)(&g_sMathRandom))->FUN_00a68fb0((u32)(((u8 *)v->mpEnd - (u8 *)v->mpBegin) >> 2));
         return v->mpBegin[i];
     }
     return 0;
@@ -410,9 +423,8 @@ void __fastcall FUN_00cee3d0(void *self, void *edx, void *stream)
     frame.m_signature = 0x135b1e8;
     b = ((void *(__thiscall *)(void *))(*(void ***)a)[0x18 / 4])(a);
     ((char(__cdecl *)(void *, u32 *, u32, u32))FUN_0093aa70)(b, &frame.m_signature, 1, 0);
-    ((void(__thiscall *)(void *, void *, void *, u32))FUN_00692f90)
-            (&frame.m_ser, self, &g_dat015816b8, 0x1a80d26);
-    ((char(__thiscall *)(void *, void *))FUN_00692900)(&frame.m_ser, stream);
+    ((SerT*)(&frame.m_ser))->FUN_00692f90(self, &g_dat015816b8, 0x1a80d26);
+    ((SerT*)(&frame.m_ser))->FUN_00692900(stream);
 }
 
 // @ 0x00cee4a0
@@ -545,8 +557,7 @@ void __fastcall FUN_00cee7e0(VecObj18 *o, void *edx)
         o->m_owner18 = 0;
         ((void(__thiscall *)(void *))(*(void ***)p)[1])(p);
     }
-    ((void(__thiscall *)(Vec3 *, void **, void **))FUN_00e25bd0)
-            (&o->m_vec, o->m_vec.mpBegin, o->m_vec.mpEnd);
+    o->m_vec.FUN_00e25bd0(o->m_vec.mpBegin, o->m_vec.mpEnd);
 }
 
 // @ 0x00cee820
@@ -556,7 +567,7 @@ void __fastcall FUN_00cee820(VecObj18 *o, void *edx, void *value)
     void **end;
     (void)edx;
 
-    ((void(__thiscall *)(void *, void *))FUN_00c36230)(value, o);
+    ((RefT*)value)->FUN_00c36230(o);
     v = value;
     if (v)
         ((void(__thiscall *)(void *))(*(void ***)v)[0])(v);
@@ -570,7 +581,7 @@ void __fastcall FUN_00cee820(VecObj18 *o, void *edx, void *value)
                 ((void(__thiscall *)(void *))(*(void ***)v)[0])(v);
         }
     } else {
-        ((void(__thiscall *)(Vec3 *, void **, void **))FUN_00aea5d0)(&o->m_vec, end, &v);
+        o->m_vec.FUN_00aea5d0(end, &v);
     }
 
     if (v)
@@ -583,11 +594,10 @@ void *__fastcall FUN_00cee890(VecObj18 *o, void *edx, u8 flags)
     (void)edx;
     o->m_vtbl00 = (void **)0x1478220;
     if (o->m_vec.mpBegin != o->m_vec.mpEnd)
-        ((void(__thiscall *)(Vec3 *, void **, void **))FUN_00e25bd0)
-                (&o->m_vec, o->m_vec.mpBegin, o->m_vec.mpEnd);
+        o->m_vec.FUN_00e25bd0(o->m_vec.mpBegin, o->m_vec.mpEnd);
     if (o->m_owner18)
         ((void(__thiscall *)(void *))(*(void ***)o->m_owner18)[1])(o->m_owner18);
-    ((void(__thiscall *)(Vec3 *))FUN_00ae6970)(&o->m_vec);
+    o->m_vec.FUN_00ae6970();
     if (flags & 1)
         ((void(__cdecl *)(void *))FUN_00f47380)(o);
     return o;
@@ -607,7 +617,7 @@ void __stdcall FUN_00cee920(void *obj, void *arg2, float c, void *arg4, float *o
     (void)arg2;
     (void)arg4;
 
-    f = (float)(((double(__thiscall *)(void *))FUN_00bd7d00)(obj) * g_13eb960 - g_1471064);
+    f = (float)(((ObjT*)obj)->FUN_00bd7d00() * g_13eb960 - g_1471064);
     v = (c - f * 0.5f) - g_169cc1c;
     *out = v;
     v = *out * g_169cc1c;
@@ -754,7 +764,7 @@ void __fastcall FUN_00ceed50(void *self, void *edx, void *a, int *out)
     (void)self;
     (void)edx;
 
-    x = (float)(((double(__thiscall *)(void *))FUN_00bd7d00)(a) * g_13eb960);
+    x = (float)(((ObjT*)a)->FUN_00bd7d00() * g_13eb960);
     r = (float)((double(__thiscall *)(void *))FUN_009360d0)(&g_sMathRandom);
     limit = pow((double)x, g_13f5628) + g_140f398;
     if (r < limit)
@@ -795,7 +805,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
         u32 u4 = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
         u32 u5 = ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b);
         void *rm = FUN_00b3d2c0();
-        int r = ((int(__thiscall *)(void *, u32, u32, u32))FUN_00d00a70)(rm, u5, u4, 1);
+        int r = ((RelMgrT*)rm)->FUN_00d00a70(u5, u4, 1);
         if (r <= 1) {
             __asm { mov ecx, savedEcx }
             return 0.0;
@@ -809,7 +819,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
             // The timer helper reached from FUN_00bef8a0 calls a function pointer after
             // `push edi`; the original keeps `b` in edi, so mirror that here.
             __asm { mov edi, b }
-            if (!((char(__thiscall *)(void *))FUN_00bef8a0)(b)) {
+            if (!((CivT*)b)->FUN_00bef8a0()) {
                 __asm { mov ecx, savedEcx }
                 return 0.0;
             }
@@ -819,11 +829,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
     }
 
     {
-        int r = ((int(__thiscall *)(void *, u32, u32, u32))FUN_00d00a70)
-                (FUN_00b3d2c0(),
-                 ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city),
-                 ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b),
-                 1);
+        int r = ((RelMgrT*)(FUN_00b3d2c0()))->FUN_00d00a70(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
         if (r >= 3) {
             __asm { mov ecx, savedEcx }
             return 1.0;
@@ -834,7 +840,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
         }
 
         {
-            void *civ = ((void *(__thiscall *)(void *))FUN_00bd9bf0)(city);
+            void *civ = ((CityT*)city)->FUN_00bd9bf0();
             if (*(u8 *)((u8 *)civ + 0x8a) != 0) {
                 __asm { mov ecx, savedEcx }
                 return 0.0;
@@ -842,11 +848,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
         }
 
         {
-            float f = ((double(__thiscall *)(void *, u32, u32, u32))FUN_00d00a10)
-                        (FUN_00b3d2c0(),
-                         ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city),
-                         ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b),
-                         1);
+            float f = ((RelMgrT*)(FUN_00b3d2c0()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
 
             void *nm = FUN_00b3d300();
             void **list = (void **)((void *(__thiscall *)(void *))FUN_00b25ca0)(nm);
@@ -860,11 +862,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
                 u32 a = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
                 u32 bb = ((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi);
                 if (bb != a && pi != b && *(u8 *)((u8 *)pi + 0x8a) == 0) {
-                    double f2 = ((double(__thiscall *)(void *, u32, u32, u32))FUN_00d00a10)
-                                (FUN_00b3d2c0(),
-                                 ((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi),
-                                 ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b),
-                                 1);
+                    double f2 = ((RelMgrT*)(FUN_00b3d2c0()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
                     if ((double)f < f2) {
                         __asm { mov ecx, savedEcx }
                         return 0.0;

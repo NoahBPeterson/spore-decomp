@@ -52,7 +52,9 @@ public:
 };
 
 struct Vec3 { float x, y, z; };
-struct Matrix33 { float m[9]; };
+struct Matrix33 { float m[9]; Matrix33& Assign(const Matrix33& src); };   // 0x0041cb40
+extern "C" char g_16c5b34[];   // 0x016c5b34 identity rotation
+extern "C" char g_16c5bdc[];   // 0x016c5bdc
 
 // cTransform-like message sent to visual effects (0x38).
 struct XformMsg {
@@ -250,11 +252,15 @@ void*    GonzagoModelWorld(void* key);                // 0x00b3d520
 void*    GetGameTerrainCursor();                      // 0x00b30d70
 void*    GameTimeManager();                           // 0x00b3d380
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
-void*    sim_b3d310(void* p, int a);                  // 0x00b3d310
-void     sim_b48770(void* p, int a);                  // 0x00b48770
+void*    sim_b3d310();                                // 0x00b3d310 (returns the simulator object; no arguments)
+class cSimB {
+public:
+    void Fn_b48770(void* obj, bool flag);             // 0x00b48770
+    unsigned int GetFlag(void* obj);                  // 0x00b45480
+};
+class cCombatantB { public: bool TakeDefaultPoint(Vec3* out); };   // 0x00bfcb90
+class cSPTransformOps { public: void* Assign(const void* src); };  // 0x00537dc0
 float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
-bool     b45480(void* p);                             // 0x00b45480
-void     b34040(void);                                // 0x00434040
 void     b571d40(void* obj, Vec3* v);                 // 0x00571d40
 void     b69b1c0(void* out, void* a, void* b);        // 0x0069b1c0
 float*   b46d660(float* a, float* b);                 // 0x0046d660
@@ -272,13 +278,10 @@ public:
 void* operator new(unsigned int size, const char* name, int flags, unsigned int align,
                    const char* file, int line);         // 0x00f473a0
 void     operator_delete_sp(void* p);                 // 0x00f47380
-void     Matrix3Assign(void* dst, const void* src);   // 0x0041cb40
 void*    b767760(void* a);                            // 0x00767760 (ecx = &local)
-bool     b7cb90(void* self, void* out);               // 0x00bfcb90
 float*   b6f0c0(void* p);                             // 0x00b6f0c0
 uint8_t* GetPropertyBool(void* p);                    // 0x0041e920
 void     e92a10_c(void* p);                           // 0x00e92a10
-void     c537dc0(void* p, void* q);                   // 0x00537dc0 (cSPTransformOps::Assign)
 void*    g_pSimSingleton;                             // 0x0167a60c
 float    g_16c5b94;                                   // 0x016c5b94  (0.95 threshold)
 float    g_16c5b98;                                   // 0x016c5b98  (0.90 threshold)
@@ -316,14 +319,13 @@ void cSpatialObjectView::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
             void* p = 0;
             if (o)
                 p = (void*)VC1(void*, o, 0xb8, uint32_t, 0x17f243b);
-            void* q = sim_b3d310(p, 1);
-            sim_b48770(q, 1);
+            ((cSimB*)sim_b3d310())->Fn_b48770(p, true);
         }
         model = GetModel();
     }
 
     if ((FU8(mpObject, 0x50) & 4) != 0 && model != 0) {
-        Matrix3Assign((char*)model + 8, (void*)0x016c5b34);
+        ((Matrix33*)((char*)model + 8))->Assign(*(const Matrix33*)g_16c5b34);
         VC1(void, this, 0x38, void*, (char*)model + 8);
         float* a = (float*)((char*)model + 0x24);
         float* b = (float*)((char*)this + 0x2c);
@@ -340,16 +342,17 @@ void cSpatialObjectView::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
     mpObject->c88550_f(t);
 
     cSpatialObject* o = mpObject;
+    bool sendTransform = true;
     if (FU8(&o->mModelKey, 4) != 0) {
         FU8(&o->mModelKey, 4) = 0;
     } else if (!transition) {
-        goto LAB_00e9300b;
+        sendTransform = false;
     }
 
-    if (model == 0 && !mpObject->c888c0_f())
-        goto LAB_00e9300b;
+    if (sendTransform && model == 0 && !mpObject->c888c0_f())
+        sendTransform = false;
 
-    {
+    if (sendTransform) {
         XformMsg msg;
         msg.mFlags = 0;
         msg.mModCount = 0;
@@ -357,7 +360,7 @@ void cSpatialObjectView::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
         msg.mTranslation.y = *(float*)0x016c5b2c;
         msg.mTranslation.z = *(float*)0x016c5b30;
         msg.mScale = 1.0f;
-        Matrix3Assign(&msg.mRotation, (void*)0x016c5b34);
+        msg.mRotation.Assign(*(const Matrix33*)g_16c5b34);
         float* pos = (float*)GetModel();
         msg.mTranslation.x = pos[0];
         msg.mTranslation.y = pos[1];
@@ -374,15 +377,12 @@ void cSpatialObjectView::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
         msg.mFlags |= 2;
         msg.mModCount++;
         if (model != 0)
-            c537dc0((char*)model + 8, (void*)0x016c5b28);
-        mpObject->c89d60_f(&msg);
-    }
+            ((cSPTransformOps*)((char*)model + 8))->Assign(&msg);
 
     if (GetCurrentGameMode() == 0x1654c01 && FU8(&mpObject->mModelKey, 1) == 0) {
         cSpatialObject* o = mpObject;
         if ((o->mFlags & 0x1000) != 0) {
-            void* p = sim_b3d310(o, 0);
-            if (b45480(p)) {
+            if (((cSimB*)sim_b3d310())->GetFlag(o)) {
                 void* e = mpObject->FindEffectRaw(0x48021ef);
                 if (e == 0 || !VC0(bool, e, 0x10)) {
                     mpObject->CreateEffect3(0x2775920e, 0, 0x48021ef);
@@ -401,9 +401,9 @@ void cSpatialObjectView::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
         }
     }
 
-    mpObject->c89d60_f((void*)0x016c5b28);
+    mpObject->c89d60_f(&msg);
+    }
 
-LAB_00e9300b:
     mpObject->c8aa60_f();
     if (model)
         e92a10_c(mpObject);
@@ -411,18 +411,18 @@ LAB_00e9300b:
     void* cb = mpObjectCombatant;
     if (cb != 0) {
         void* g = VC0(void*, cb, 0x34);
-        if (g != 0 && b7cb90(mpObjectCombatant, &g)) {
+        Vec3 dpt;
+        if (g != 0 && ((cCombatantB*)mpObjectCombatant)->TakeDefaultPoint(&dpt)) {
             cIVisualEffect* e = (cIVisualEffect*)mpObject->FindEffectRaw(0x5417c7a);
             if (e == 0)
                 e = (cIVisualEffect*)mpObject->CreateEffect3(0x5417c7a, 0, (uint32_t)g);
             if (e != 0) {
                 if (!VC0(bool, e, 0x10))
                     VC1(void, e, 0x8, int, 0);
-                b34040();
                 Vec3 pos;
-                pos.x = -*(float*)((char*)&g + 0);
-                pos.y = -*(float*)((char*)&g + 4);
-                pos.z = -*(float*)((char*)&g + 8);
+                pos.x = -dpt.x;
+                pos.y = -dpt.y;
+                pos.z = -dpt.z;
                 XformMsg msg;
                 b69b1c0(&msg, (void*)0x016c5b88, &pos);
                 for (int i = 0; i < 9; ++i)
@@ -562,7 +562,7 @@ void cTribeToolView::UpdateDamageState()
             msg.mTranslation.y = *(float*)0x016c5c04;
             msg.mTranslation.z = *(float*)0x016c5c08;
             msg.mScale = 1.0f;
-            Matrix3Assign(&msg.mRotation, (void*)0x016c5bdc);
+            msg.mRotation.Assign(*(const Matrix33*)g_16c5bdc);
             float* pos = (float*)((void*(__thiscall*)(void*))VS((char*)obj + 0x34, 0x2c))((char*)obj + 0x34);
             float inv = 1.0f / sqrtf(pos[0]*pos[0] + pos[1]*pos[1] + pos[2]*pos[2] + 1e-08f);
             Vec3 dir;

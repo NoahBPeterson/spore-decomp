@@ -28,23 +28,24 @@ void* __cdecl FUN_00b5b800();                              // 0x00b5b800
 u32   __cdecl FUN_00b3d380();                              // 0x00b3d380
 int   __cdecl FUN_01002bd0();                              // 0x01002bd0
 u32   __cdecl FUN_01021080();                              // 0x01021080
-void* __cdecl FUN_00ffbe50(float* p, int a, int b, int c, int d); // 0x00ffbe50
-u32   __cdecl FUN_00ffc350(void* p);                       // 0x00ffc350
+// thiscall callees (ecx = the receiver; each pops its stack arguments)
+void* __cdecl FUN_00ffbe50();                              // 0x00ffbe50 GetUFOSimulator (no arguments)
+void* __cdecl FUN_00cf74c0();                              // 0x00cf74c0 cCivModeStrategy::Get (no arguments)
+struct UfoSimT    { u32  FUN_00ffc350(float* a, int b, int c, int d, int e); };      // 0x00ffc350 SetPlanetDestination (ret 20)
+struct NounMgrT   { void* FUN_00b1fdb0(); };                                         // 0x00b1fdb0 GetAvatar
+struct AvatarT    { u32  FUN_00c1c1d0(int a, float* b, float c, float d); };         // 0x00c1c1d0 MoveToPointAtSpeed (ret 16)
+struct CamCtlT    { void FUN_00b146a0(float* p, int a, int b); void FUN_00b16270(); };  // 0x00b146a0 (ret 12), 0x00b16270
+struct CivStratT  { void* FUN_00cf74f0(); u32 FUN_00cf8d70(int a); };                // 0x00cf74f0, 0x00cf8d70 SetCameraTrackObject (ret 4)
+struct CityInputT { u32  FUN_00cf2520(int a, int b, float* c); };                    // 0x00cf2520 EndSelection (ret 12)
+struct CInputT    { u32  FUN_00cd02d0(float* p); };                                  // 0x00cd02d0 (ret 4)
+struct TribeStratT {
+    void FUN_00cd4b70(int a);                                                        // 0x00cd4b70 (ret 4)
+    u32  FUN_00cd4460(u32 key);                                                      // 0x00cd4460 (ret 4)
+    u32  FUN_00cd6980(u32 key);                                                      // 0x00cd6980 RaiseEvent (ret 4)
+};
 void* __cdecl FUN_00b3d300();                              // 0x00b3d300
-void* __cdecl FUN_00b1fdb0(void* p);                       // 0x00b1fdb0
-u32   __cdecl FUN_00c1c1d0(void* p, int a, float* b, float c, float d); // 0x00c1c1d0
 u32   __cdecl FUN_00b3d280();                              // 0x00b3d280
-void  __cdecl FUN_00b146a0(float* p, int a, int b);         // 0x00b146a0
-void  __cdecl FUN_00b16270();                              // 0x00b16270
-void* __cdecl FUN_00cf74c0(int a, ...);                    // 0x00cf74c0
-void* __cdecl FUN_00cf74f0();                              // 0x00cf74f0
-u32   __cdecl FUN_00cf2520(void* p, int a, int b, float* c); // 0x00cf2520
-u32   __cdecl FUN_00cf8d70(void* p, int a);                // 0x00cf8d70
 void* __cdecl FUN_00cd40b0();                              // 0x00cd40b0
-u32   __cdecl FUN_00cd02d0(float* p);                      // 0x00cd02d0
-void  __cdecl FUN_00cd4b70(int a);                         // 0x00cd4b70
-u32   __cdecl FUN_00cd4460(u32 key);                       // 0x00cd4460
-u32   __cdecl FUN_00cd6980(void* p, u32 key);              // 0x00cd6980
 void* __cdecl FUN_00b3d350();                              // 0x00b3d350
 void* __cdecl FUN_0067dd10();                              // 0x0067dd10  SP::App
 extern "C" int __stdcall QueryPerformanceCounter(void* p);
@@ -80,8 +81,8 @@ static inline void VT_EC(void* p, void* a) {
 static inline int VT_0C_0(void* p) {
     return ((int (__thiscall*)(void*))*((void***)*(void**)p + 0xc / 4))(p);
 }
-static inline void VT_70(void* p, void* a) {
-    ((void (__thiscall*)(void*, void*))*((void***)*(void**)p + 0x70 / 4))(p, a);
+static inline void* VT_70(void* p) {   // slot 0x70 takes no stack arguments
+    return ((void* (__thiscall*)(void*))*((void***)*(void**)p + 0x70 / 4))(p);
 }
 static inline void VT_8C(void* p) {
     ((void (__thiscall*)(void*))*((void***)*(void**)p + 0x8c / 4))(p);
@@ -339,41 +340,38 @@ u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
                 int sg = FUN_01002bd0();
                 r = 0;
                 if (sg != 0 && FUN_01021080() == 0) {
-                    void* ufo = FUN_00ffbe50(p2, 0, 1, 0, 0);
-                    r = FUN_00ffc350(ufo);
+                    r = ((UfoSimT*)FUN_00ffbe50())->FUN_00ffc350(p2, 0, 1, 0, 0);
                     return r & 0xffffff00;
                 }
             }
         } else if (mode == (void*)0x1654c01) {
             void* nm = FUN_00b3d300();
-            void* av = FUN_00b1fdb0(nm);
+            void* av = ((NounMgrT*)nm)->FUN_00b1fdb0();
             r = 0;
             if (av) {
-                r = FUN_00c1c1d0(av, 2, p2, 1.0f, 2.0f);
+                r = ((AvatarT*)av)->FUN_00c1c1d0(2, p2, 1.0f, 2.0f);
                 return r & 0xffffff00;
             }
         } else {
             r = FUN_00b3d280();
+            CamCtlT* pCam = (CamCtlT*)r;
             if (r != 0) {
                 if (mode == (void*)0x1654c04) {
                     if (p5 != 0) {
                         if (p3 != 0x3ea) {
-                            FUN_00b146a0(p2, 1, 0);
-                            FUN_00b16270();
-                            void* st = FUN_00cf74c0(0);
-                            r = FUN_00cf8d70(st, 0);
+                            pCam->FUN_00b146a0(p2, 1, 0);
+                            pCam->FUN_00b16270();
+                            r = ((CivStratT*)FUN_00cf74c0())->FUN_00cf8d70(0);
                             return r & 0xffffff00;
                         }
-                        FUN_00cf74c0(0, 2, p2);
-                        void* cs = FUN_00cf74f0();
-                        r = FUN_00cf2520(cs, 0, 2, p2);
+                        void* cs = ((CivStratT*)FUN_00cf74c0())->FUN_00cf74f0();
+                        r = ((CityInputT*)cs)->FUN_00cf2520(0, 2, p2);
                         return r & 0xffffff00;
                     }
                     if (cVar2 != 0) {
                         if (p3 == 1000) {
-                            FUN_00b146a0(p2, 1, 1);
-                            void* st = FUN_00cf74c0(0);
-                            r = FUN_00cf8d70(st, 0);
+                            pCam->FUN_00b146a0(p2, 1, 1);
+                            r = ((CivStratT*)FUN_00cf74c0())->FUN_00cf8d70(0);
                             return r & 0xffffff00;
                         }
                         return r & 0xffffff00;
@@ -382,28 +380,27 @@ u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
                     if (p5 != 0) {
                         void* ts = FUN_00cd40b0();
                         if (p3 == 0x3ea) {
-                            VT_70(ts, p2);
-                            r = FUN_00cd02d0(p2);
+                            r = ((CInputT*)VT_70(ts))->FUN_00cd02d0(p2);
                             return r & 0xffffff00;
                         }
-                        FUN_00b146a0(p2, 1, 0);
-                        FUN_00b16270();
-                        FUN_00cd4b70(0);
-                        r = FUN_00cd4460(0x56d1871);
-                        if ((char)r == 0 && (r = FUN_00cd4460(0x64be5ff), (char)r != 0)) {
-                            r = FUN_00cd6980(ts, 0x64d44f9);
+                        pCam->FUN_00b146a0(p2, 1, 0);
+                        pCam->FUN_00b16270();
+                        ((TribeStratT*)ts)->FUN_00cd4b70(0);
+                        r = ((TribeStratT*)ts)->FUN_00cd4460(0x56d1871);
+                        if ((char)r == 0 && (r = ((TribeStratT*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
+                            r = ((TribeStratT*)ts)->FUN_00cd6980(0x64d44f9);
                             return r & 0xffffff00;
                         }
                         return r & 0xffffff00;
                     }
                     if (cVar2 != 0) {
                         if (p3 == 1000) {
-                            FUN_00b146a0(p2, 1, 1);
+                            pCam->FUN_00b146a0(p2, 1, 1);
                             void* ts = FUN_00cd40b0();
-                            FUN_00cd4b70(0);
-                            r = FUN_00cd4460(0x56d1871);
-                            if ((char)r == 0 && (r = FUN_00cd4460(0x64be5ff), (char)r != 0)) {
-                                r = FUN_00cd6980(ts, 0x64d44f9);
+                            ((TribeStratT*)ts)->FUN_00cd4b70(0);
+                            r = ((TribeStratT*)ts)->FUN_00cd4460(0x56d1871);
+                            if ((char)r == 0 && (r = ((TribeStratT*)ts)->FUN_00cd4460(0x64be5ff), (char)r != 0)) {
+                                r = ((TribeStratT*)ts)->FUN_00cd6980(0x64d44f9);
                                 return r & 0xffffff00;
                             }
                         }

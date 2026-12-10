@@ -81,6 +81,8 @@ public:
     float mField2c;          // +0x2c
 
     void invalidateTim(hkCollisionInput& in);            // 0x010ed240
+    void processCollisionNoTim(const hkCdBody& a, const hkCdBody& b,
+                               const hkProcessCollisionInput& in, hkProcessCollisionOutput& out);   // 0x010ec700 (thiscall)
     void warpTime(float a, int b, hkCollisionInput& in);   // 0x010ed260
     static void staticGetClosestPoints(const hkCdBody& a, const hkCdBody& b,
                                        const hkCollisionInput& in, hkCdPointCollector& out); // 0x010ed430
@@ -125,7 +127,7 @@ struct hkGskClosestInfo {
     float     mDistance;   // +0x20
 };
 void hkArrayUtil_reserveExactly(void* array, int n, int elemsize);           // 0x0107f4a0
-void hkThreadMemory_deallocateChunk(void* mem, void* p, int size, int cls);  // 0x0107db10
+struct hkThreadMemory { void deallocateChunk(void* p, int size, int cls); };  // 0x0107db10 (thiscall)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
 extern unsigned long g_tls1;   // 0x016e42a8
@@ -133,8 +135,6 @@ extern unsigned long g_tls2;   // 0x016e42a4
 extern unsigned long g_tlsMem; // 0x016e4174 (hkThreadMemory*)
 extern const char DAT_014a530c[];
 extern const char DAT_014a4bb8[];
-void FUN_010ec700(void* self, const hkCdBody& a, const hkCdBody& b,
-                  const hkProcessCollisionInput& in, hkProcessCollisionOutput& out); // 0x010ec700
 
 // ---- monitor stream timers (TLS 0x016e42a4 = write pointer, 0x016e42a8 = end) -------------
 typedef unsigned int hkUint32;
@@ -534,7 +534,7 @@ void __fastcall FUN_010ed000(void* self, void* edxDummy, const hkCdBody& a, cons
         agent->mField2c = toi;
         if (toi > pi[2]) {
             agent->mField18 = pi[5];                  // in+0x14
-            FUN_010ec700(agent, a, b, in, out);
+            agent->processCollisionNoTim(a, b, in, out);
         }
     }
     HK_TIMER_END1C(DAT_0143cd94);
@@ -575,6 +575,6 @@ void FUN_010ede30(hkStridedVerticesHead* verts, int x, int y, int z)
     }
     FUN_0111c2e0(tmp.m_data, verts->m_numVertices, x, y, z);
     if (tmp.mCapacityAndFlags >= 0)
-        hkThreadMemory_deallocateChunk((void*)TlsGetValue(g_tlsMem), tmp.m_data,
+        ((hkThreadMemory*)TlsGetValue(g_tlsMem))->deallocateChunk(tmp.m_data,
                                        (tmp.mCapacityAndFlags & 0x3fffffff) * 16, 0x14);
 }

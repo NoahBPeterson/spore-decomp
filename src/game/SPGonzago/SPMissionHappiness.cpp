@@ -135,7 +135,7 @@ public:
     int32_t FUN_00b8de30();                            // 0x00b8de30 star record handle
     bool    FUN_00b8d970();                            // 0x00b8d970
     int32_t FUN_00b8dab0();                            // 0x00b8dab0
-    void*   GetCommContext(void* pData);               // 0x00ce6950
+    void*   GetCommContext();                          // 0x00ce6950
     int32_t GetNumItemGroups();                        // 0x00c710c0
     void*   GetItemGroup(int32_t index);               // 0x00c71030
 };
@@ -198,11 +198,12 @@ cEmpire_s00c5_62b0* __cdecl FUN_01021300();                       // 0x01021300 
 namespace SP {
 class cCommManager {
 public:
-    IRefCounted* FUN_00aeb3e0();                       // 0x00aeb3e0
+    IRefCounted* FUN_00aeb3e0(uint32_t empireKey, int32_t context, void* pCommContext, int32_t slotId,
+                              uint32_t messageKey, int32_t mode, void* pOwner, bool bIsPlayer);   // 0x00aeb3e0  ret 32
 };
 }
 namespace SP {
-cCommManager* __stdcall CommManager(uint32_t key, int32_t context, void* pCommContext);   // 0x00b3d4a0
+cCommManager* __cdecl CommManager();   // 0x00b3d4a0
 }
 namespace SP {
 struct tU32Vector {
@@ -226,7 +227,7 @@ struct tU32Vector {
 }
 namespace SP {
 struct IMissionVtbl0 : VPad<41, IEmpty> {
-    virtual void* GetCommData(uint32_t key, int32_t mode, void* pOwner, bool flag);   // +0xa4
+    virtual int32_t GetSlotId();                       // +0xa4
 };
 }
 namespace SP {
@@ -299,10 +300,9 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnAcceptMission()
     cStarRecordRef* pStarRecord = GetTargetPlanet()->mpStarRecord;
     cStarRecordRef* pContextRecord = GetTargetPlanet()->mpStarRecord;
     uint32_t empireKey = pOwnerEmpire->mKey;
-    void* pCommData = GetCommData(0x8b756f4b, 2, this, pOwnerEmpire == pPlayerEmpire);
-    cCommManager* pCommManager = CommManager(empireKey, pContextRecord->FUN_00b8de30(),
-                                             pStarRecord->GetCommContext(pCommData));
-    mpCommTarget = pCommManager->FUN_00aeb3e0();
+    mpCommTarget = CommManager()->FUN_00aeb3e0(empireKey, pContextRecord->FUN_00b8de30(),
+                                               pStarRecord->GetCommContext(), GetSlotId(),
+                                               0x8b756f4b, 2, this, pOwnerEmpire == pPlayerEmpire);
 }
 }  // namespace SP
 

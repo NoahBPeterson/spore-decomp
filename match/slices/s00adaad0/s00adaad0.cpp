@@ -186,8 +186,8 @@ struct AudioSys {
 struct ResKey { int f0, f4, f8; };
 
 // ---- external helpers / globals -------------------------------------------------
-extern unsigned int __stdcall FUN_00b3d230(unsigned int hash);      // 0xb3d230
-extern void __fastcall FUN_00b5cde0(void* p);                       // 0xb5cde0
+extern "C" void* __cdecl FUN_00b3d230();                              // 0xb3d230
+struct S5cde0 { bool f(int hash); };                                // 0xb5cde0
 struct Copy_ad9010 { void FUN_00ad9010(void* p); };                 // 0xad9010 (thiscall)
 extern AudioSys* __cdecl FUN_00a206f0();                            // 0xa206f0
 extern void __cdecl FUN_011e0744(void* dst, const char* src, int count);   // 0x11e0744
@@ -266,7 +266,7 @@ void __fastcall FUN_00adad70(void* self, int /*edx*/)
     Viewer13C* v13c = *(Viewer13C**)(s + 0x13c);
     *(unsigned int*)(s + 0x144) = (unsigned int)v13c->v15();
 
-    FUN_00b5cde0((void*)FUN_00b3d230(0x8916f92d));
+    ((S5cde0*)FUN_00b3d230())->f(0x8916f92d);
 
     SetRef((void**)(s + 0x168), (RefObj*)v13c->v14());
     char* e = *(char**)(s + 0x168);

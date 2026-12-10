@@ -88,9 +88,7 @@ struct VecBig8c {
 
 // ---- helpers ----------------------------------------------------------------------------
 void CopyRangeRef(void* out, void* first, void* last, void* dst, char flag);  // @ 0x0042e860
-void MoveV16(V16* p);                                // @ 0x00424f70
 void MoveV32(V32* p);                                // @ 0x00424f10
-void Vec16EraseHelper(V16* p);                       // @ 0x00424f70
 Big8c* UninitializedCopyBig8c(Big8c* first, Big8c* last, Big8c* dest);   // @ 0x0047b310
 void Vec3Scale(float* out, const float* scale, const float* vec);         // @ 0x0041de40
 
@@ -172,7 +170,7 @@ V16* Vec16::EraseV16(V16* first, V16* last)
 {
     V16* newEnd = first;
     for (V16* q = last; q != mpEnd; ++q, ++newEnd)
-        MoveV16(newEnd);                         // move-construct
+        newEnd->Assign(*q);
     for (V16* r = newEnd; r < mpEnd; ++r)
         if (r->mpRef) r->mpRef->Release();
     mpEnd -= (last - first);

@@ -416,7 +416,7 @@ struct PSrc {
 // cString storage (built / torn down through its own helpers).
 struct CStr {
     uint32_t w[9];
-    const unsigned short* FUN_006b55c0(int, int);
+    const unsigned short* GetText();                // 0x006b55c0
 };
 
 struct TC_layout {                                  // cSPUILayout (ecx)
@@ -491,7 +491,7 @@ unsigned char __cdecl    FUN_00efc9c0();
 void          __fastcall FUN_005ed6c0(void*);            // cSPPaletteItemRollover::Hide
 void*         __fastcall FUN_00810000(void*);            // layout constructor
 void          __cdecl    FUN_00806bf0(void*);            // SetWindowAreaToParent
-void          __cdecl    FUN_00806de0(void*, const unsigned short*);  // SetTooltipText
+void          __cdecl    FUN_00806de0(void*, const unsigned short*, int, int);  // SetTooltipText
 unsigned char __cdecl    FUN_00807cb0(void*, void*, int);
 unsigned char __cdecl    FUN_006a1250(void*, unsigned, void*);  // GetPropertyAsKey
 unsigned char __cdecl    FUN_004af210(void*, unsigned, void*);  // GetPropertyAsUint32
@@ -783,7 +783,7 @@ void PIUI::FUN_00ecc140(void* a1, void* a2, void* a3, void* a4)
                 CStr cs;
                 FUN_006b5060(&cs);
                 if (FUN_006a1360(props, 0x3068d95d, &cs))
-                    FUN_00806de0(w2, cs.FUN_006b55c0(-1, 1));
+                    FUN_00806de0(w2, cs.GetText(), -1, 1);
                 FUN_006b5240(&cs);
             }
         }

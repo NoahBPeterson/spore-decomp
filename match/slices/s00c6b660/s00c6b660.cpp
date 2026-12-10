@@ -26,18 +26,26 @@ typedef          int   s32;
 // ---------------------------------------------------------------------------------------------
 // retail callees / globals
 // ---------------------------------------------------------------------------------------------
+// thiscall stand-ins (this in ecx)
+struct PlanetM {
+    void* __thiscall FUN_00b7ee70(void* out, const void* dir);          // 0x00b7ee70 ret 8
+    float __thiscall FUN_00b7e840(const void* pos);                     // 0x00b7e840 GetAverageRadius (ret 4)
+    float __thiscall FUN_00b7ef70(const void* pos);                     // 0x00b7ef70 GetRadiusAt (ret 4)
+    void* __thiscall FUN_00b7f190(void* out, const void* pos);          // 0x00b7f190 BuildSurfaceOrientation (ret 8)
+    void* __thiscall FUN_00b815a0(void* out, const void* dir);          // 0x00b815a0 DirectionToSurfacePosition (ret 8)
+};
+struct NestM { void* __thiscall FUN_00c6aab0(const void* pos); };       // 0x00c6aab0 SP::cNest::MoveNest (ret 4)
+struct FixedAllocatorBaseM {
+    void* __thiscall FUN_00926720(u32 objectSize, u32 alignment, u32 maxObjects,
+                                  u32 objectSize2, int flag, void* alloc, void* free,
+                                  const char* name);                     // 0x00926720 ctor (ret 0x20)
+};
 extern "C" {
 void* __cdecl FUN_00b3d3c0();                  // 0x00b3d3c0 (planet-manager pre-step)
 void* __cdecl SP_PlanetModel();                // 0x00b3d350 SP::PlanetModel()
 void  __fastcall FUN_00b88420(void* planet);   // 0x00b88420 (thiscall: planet in ecx)
-void* __cdecl FUN_00b7ee70(void* out, const void* dir);  // 0x00b7ee70
-float __fastcall FUN_00b7e840(void* self, const void* pos); // 0x00b7e840 GetAverageRadius (ret 4)
-float __fastcall FUN_00b7ef70(void* self, const void* pos); // 0x00b7ef70 GetRadiusAt (ret 4)
-void* __cdecl FUN_00b7f190(void* self, void* out, const void* pos); // 0x00b7f190 BuildSurfaceOrientation
-void* __cdecl FUN_00b815a0(void* self, void* out, const void* dir); // 0x00b815a0 DirectionToSurfacePosition
 float __cdecl FUN_00572a10(float lo, float hi);          // 0x00572a10 RandomFloatRange
 void* __cdecl FUN_0059aed0(void* out, const void* a, const void* b); // 0x0059aed0 mat3*vec3
-void* __cdecl FUN_00c6aab0(void* nest, const void* pos); // 0x00c6aab0 SP::cNest::MoveNest (ret 4)
 void  __fastcall FUN_00c6b5b0(void* ecxHerd);            // 0x00c6b5b0 SP::cHerd::FindWateringHole
 void** __cdecl FUN_00c6ae70(void** first, void** last, void** out, char (__cdecl*)(void*)); // 0x00c6ae70 copy_if
 void** __fastcall FUN_00c6bd60(void* self);              // 0x00c6bd60 list node recycler
@@ -46,9 +54,6 @@ void  __fastcall FUN_00b63890(void* timer);               // 0x00b63890 cGonzago
 void  __fastcall FUN_00b638b0(void* timer);               // 0x00b638b0 cGonzagoTimer dtor
 void  __fastcall FUN_00b18660(void* gameData);            // 0x00b18660 cGameData ctor
 void  __fastcall FUN_00b184c0(void* gameData);            // 0x00b184c0 cGameData dtor
-void* __cdecl FUN_00926720(void* self, u32 objectSize, u32 alignment, u32 maxObjects,
-                          u32 objectSize2, int flag, void* alloc, void* free,
-                          const char* name);             // 0x00926720 FixedAllocatorBase ctor
 void  __fastcall FUN_00926640(void* self);                // 0x00926640 FixedAllocatorBase dtor
 void  __fastcall FUN_00ae6970(void* vec);                 // 0x00ae6970 eastl/sp_vector dtor
 float __cdecl FUN_00694fe0(void* out, const void* vec2); // 0x00694fe0 cTypedValueToStringT<Vector2>::Write
@@ -224,7 +229,7 @@ float* SP::cHerd::GuardLocation(SP::Vec3* out, int index)
     } else {
         char orient[0x30];
         void* pm = SP_PlanetModel();
-        FUN_00b7f190(pm, orient, base);
+        ((PlanetM*)pm)->FUN_00b7f190(orient, base);
         FUN_0059aed0(&ring, gSurfaceUpSeed, orient);
         Vec3 scratch;
         scratch.x = ring.x; scratch.y = ring.y; scratch.z = ring.z;
@@ -249,7 +254,7 @@ float* SP::cHerd::GuardLocation(SP::Vec3* out, int index)
 
     Vec3 result;
     void* pm2 = SP_PlanetModel();
-    FUN_00b815a0(pm2, &result, &world);
+    ((PlanetM*)pm2)->FUN_00b815a0(&result, &world);
     out->x = result.x;
     out->y = result.y;
     out->z = result.z;
@@ -280,18 +285,16 @@ int SP::cHerd::ClaimEmptyGuardLocation(float unused, SP::Vec3* out)
         if (*slot == 1) {
             *slot = 0;
             Vec3 d;
-            FUN_00b7ee70(&d, &loc);
+            ((PlanetM*)planet)->FUN_00b7ee70(&d, &loc);
             if (sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) < g065F) {
-                float rad = FUN_00b7e840(planet, &loc);
+                float rad = ((PlanetM*)planet)->FUN_00b7e840(&loc);
                 u32 r = *(u32*)&rad;
                 if ((r & 0x98000000) == 0) {
                     *slot = 2;
-                    goto claim;
                 }
             }
         }
         if (*slot == 2) {
-        claim:
             mLocationStatusBegin[i] = 1;
             out->x = loc.x;
             out->y = loc.y;
@@ -352,13 +355,13 @@ void SP::cHerd::SetPosition(const SP::Vec3* pos)
     ((float*)&dir)[perm[2]] = sgn;
 
     void* pm = SP_PlanetModel();
-    float radius = FUN_00b7ef70(pm, &dir);
+    float radius = ((PlanetM*)pm)->FUN_00b7ef70(&dir);
     dir.x *= radius;
     dir.y *= radius;
     dir.z *= radius;
 
     if (mpNest)
-        FUN_00c6aab0(mpNest, &dir);
+        ((NestM*)mpNest)->FUN_00c6aab0(&dir);
     mInitialPosition.x = dir.x;
     mInitialPosition.y = dir.y;
     mInitialPosition.z = dir.z;
@@ -593,7 +596,7 @@ SP::cHerd::cHerd()
     *(void**)(p + 0x164) = 0;
 
     char localAlloc[0x20];
-    FUN_00926720(localAlloc, 0xc, 4, 8, 0, -1, (void*)0x6abeb0, (void*)0xf47410, "Simulator/list");
+    ((FixedAllocatorBaseM*)localAlloc)->FUN_00926720(0xc, 4, 8, 0, -1, (void*)0x6abeb0, (void*)0xf47410, "Simulator/list");
     char* head = p + 0x168;
     for (int i = 0; i < 8; ++i)
         *(u32*)(head + 8 + i * 4) = *(u32*)(localAlloc + i * 4);

@@ -190,7 +190,10 @@ float* FUN_00bd7270(float* m, float* q)
 // @ 0x00bd7400 — create+pose a civ "cheat" noun (object arrives in eax).
 // ===========================================================================
 extern "C" void* __cdecl FUN_00b3d300();
-extern "C" void* __cdecl FUN_00b20c60(void*, int);
+struct NounMgrCreate {
+    void* CreateNoun(unsigned id);                                  // 0x00b20c60 (thiscall, ret 4)
+    int*  GetGameDataVector(void* make, void* fn1, void* fn2, void* fn3, unsigned id); // 0x00b21340 (thiscall, ret 20)
+};
 extern float g_f13f6b68;                                    // 0x013f6b68: 12.0f
 extern float DAT_0168bd40;
 extern float DAT_0168bd44;
@@ -206,7 +209,7 @@ void* __cdecl FUN_00bd7400()
     int* self;
     __asm { mov dword ptr [self], eax }
     void* mgr = FUN_00b3d300();
-    void* noun = FUN_00b20c60(mgr, 0x2a37e35);
+    void* noun = ((NounMgrCreate*)mgr)->CreateNoun(0x2a37e35);
     int obj = 0;
     if (noun != 0) obj = ((Fn_i_vi)(*(void***)noun)[0xc / 4])(noun, 0x2a37e34);
     float* pos = (float*)((Fn_p_v)(*(void***)self)[0x2c / 4])(self);
@@ -400,17 +403,19 @@ bool Sim::FUN_00bd7760(int param_2, int* param_3)
 // @ 0x00bd7900 — (complex) spawn cheat nouns from two game-data vectors.
 // ===========================================================================
 extern "C" void* __cdecl FUN_00b3d300();
-extern "C" void* __cdecl FUN_00b21340(void*, void*, void*, void*, void*, void*);
-extern "C" void* __cdecl FUN_00b20c60(void*, int);
+extern "C" void __cdecl FUN_00cd7d10();   // 0x00cd7d10 CreateGameDataVector
+extern "C" void __cdecl FUN_00d3d420();   // 0x00d3d420
+extern "C" void __cdecl FUN_00acdff0();   // 0x00acdff0
+extern "C" void __cdecl FUN_00b1e500();   // 0x00b1e500
 void __fastcall FUN_00bd7900(int* param_1)
 {
     ((Fn_x_v)*(void**)(*param_1 + 0x24))(param_1);
     void* nm = FUN_00b3d300();
-    int* v = (int*)FUN_00b21340(nm, (void*)FUN_00bd7400, (void*)FUN_00bd7400,
-                               (void*)FUN_00bd7400, (void*)FUN_00bd7400, (void*)0);
+    int* v = ((NounMgrCreate*)nm)->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                     (void*)FUN_00acdff0, (void*)FUN_00b1e500, 0x18c43e8);
     int n = (v[2] - v[1]) >> 2;
     for (int i = 0; i < n; ++i) {
-        void* noun = FUN_00b20c60(FUN_00b3d300(), 0x2a37e35);
+        void* noun = ((NounMgrCreate*)FUN_00b3d300())->CreateNoun(0x2a37e35);
         if (noun)
             ((Fn_i_vi)*(void**)(*(int*)noun + 0x0c))(noun, 0x2a37e34);
         FUN_00bd7400();

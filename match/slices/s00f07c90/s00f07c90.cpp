@@ -114,6 +114,7 @@ struct Ctx : RecDB {                        // g_16c7aa4->ctx74 / g_16c7d90->ctx
     uint countB8;                           // +0xb8
     RecDB* GetRec(int kind);                // 0xf3e8a0
     char Check();                           // 0xf25670
+    char FUN_00f3e6d0(Wnd* o, void* rec24, void* cookie, void* rec);  // 0x00f3e6d0
 };
 
 struct Entry { Wnd* win; int idx; int savedA; int savedB; };  // 0x10 bytes
@@ -166,17 +167,17 @@ char  g_pbBypass;           // 0x16c7d8c
 
 extern "C" Wnd*  FUN_00b3d320();
 extern "C" Wnd*  FUN_00b1de80();            // TerrainMgr::Fn2
-extern "C" RecDB* FUN_00b18530();           // SP::cGameData
-extern "C" void* FUN_006c0200(Wnd* ui);
-extern "C" char  FUN_00f3e6d0(Wnd* o, void* rec, void* cookie, void* arg);
+// Thiscall getters on a window's sub-object (this in ecx, no stack arguments): __fastcall with one argument is exact.
+extern "C" RecDB* __fastcall FUN_00b18530(Wnd* self);   // 0x00b18530 SP::cGameData::GetDefinition
+extern "C" void* __fastcall FUN_006c0200(Wnd* ui);      // 0x006c0200
 extern "C" int   FUN_00f078b0(void* out, float h);
-extern "C" char  FUN_00c04750(Wnd* o);
-extern "C" int   FUN_008e7f80(Wnd* o);
+extern "C" void* __fastcall FUN_00c04750(Wnd* o);       // 0x00c04750
+extern "C" int   __fastcall FUN_008e7f80(Wnd* o);       // 0x008e7f80
 extern "C" char  FUN_008d2f30(int* x, int* y);   // GetCursorPosition
 extern "C" float SPUIHelpers_GetElapsedSeconds(); // 0x805080
 extern "C" void* SPUICreateWindowAnimationTargetShadeAlphaW(void* out, void* w, uint a, uint b, float c, int d);
-extern "C" void* FUN_0067cad0(Wnd* panel, int a, int b);   // AddBoundingBox
-extern "C" void  FUN_0080d710(void* bb);                   // BBox::Renderer
+extern "C" void* FUN_0067cad0();                           // 0x0067cad0 returns a global; no arguments
+extern "C" void  __stdcall FUN_0080d710(void* w, void* b, unsigned char c);   // 0x0080d710 (ret 12)
 extern "C" unsigned int __cdecl wcscspn(const wchar_t* s, const wchar_t* set);
 
 struct Avatar;
@@ -280,8 +281,7 @@ bool PanelHasFlaggedEntry(Wnd* self)
 Rec* GetCounterEntry(Wnd* self, int counter, char alt)
 {
     Wnd* panel = self ? self->GetUIWindow(0x17f243b) : 0;
-    RecDB* gd = FUN_00b18530();
-    (void)panel;
+    RecDB* gd = FUN_00b18530(panel);
     if (gd == 0)
         return 0;
     int dayNo = counter / 1000 - 1;
@@ -554,8 +554,8 @@ Wnd* FindBestEntry(Rec* rec, int id, void* cookie, void* list, void* avatarObj)
         void* a = w ? w->GetUIWindow(0x17f243b) : 0;
         void* ex = FUN_006c0200((Wnd*)a);
         Wnd* e = w ? w->GetUIWindow(0x17f243b) : 0;
-        if (ex != 0 && e != 0 && *(int*)ex == id && FUN_00b18530() != 0 &&
-            FUN_00f3e6d0(e, (char*)rec + 0x24, cookie, ctx)) {
+        if (ex != 0 && e != 0 && *(int*)ex == id && FUN_00b18530(e) != 0 &&
+            ctx->FUN_00f3e6d0(e, (char*)rec + 0x24, cookie, rec)) {
             float s = ScoreFacing(w, (Wnd*)avatarObj);
             if (bestScore < s) {
                 bestScore = s;
@@ -689,8 +689,8 @@ bool SelectPanel(Wnd* w)
         if (e->win == w) {
             Wnd* parent = e->win->GetParent();
             parent->pE8(e->win);
-            void* bb = FUN_0067cad0(e->win, 1, 1);
-            FUN_0080d710(bb);
+            FUN_0067cad0();
+            FUN_0080d710(e->win, (void*)1, 1);
             if (g_16c7d90 == g_16c7d90b) {
                 Wnd* win = ((Layout*)g_16c7d90->layout)->FindWindowByID(0x7de6960, 1);
                 win->SetVisible(0x400, 0);

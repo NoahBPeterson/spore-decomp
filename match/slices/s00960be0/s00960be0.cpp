@@ -40,6 +40,7 @@ struct IMgr {
     virtual void s08();
     virtual void s0c();
     virtual void SendEvent(int a, int b, void* c, int d);   // +0x10
+    void UpdateWindowCachedTransforms(void* pWindow);       // 0x0095af00 (ret 4)
 };
 
 struct Win {
@@ -94,7 +95,6 @@ struct Win {
 
 // ---------------------------------------------------------------- externs
 extern "C" void __stdcall FUN_008fe6d0(void* a, void* b, void* c);   // 0x8fe6d0
-extern "C" void __fastcall FUN_0095af00(void* p);                     // 0x95af00
 extern "C" void FUN_009592a0();                                       // 0x9592a0
 extern "C" void __fastcall FUN_00958110(void* p);                     // 0x958110
 extern "C" void FUN_009580e0();                                       // 0x9580e0
@@ -271,7 +271,7 @@ bool Win::ScreenToWindow(float x, float y, float* out)
             if (*(unsigned char*)(eax + 0x30) & 0x20) q = eax;
             eax = *(char**)(eax + 0x38);
         } while (eax != 0);
-        if (q) FUN_0095af00(q);
+        if (q) mpMgr30->UpdateWindowCachedTransforms(q);
     }
     float in0[3];
     in0[0] = x;

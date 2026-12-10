@@ -118,6 +118,7 @@ struct PlanetModelT {
     Vec3* MakeRandomWorldPosition(Vec3* out, const void* rec, float a, float b);   // 0xb81780 ret 0x10
     Vec3* GetUp(Vec3* out, const Vec3* pos);                                      // 0xb7e3b0 ret 8
     Quat* BuildSurfaceOrientation(Quat* out, const Vec3* pos);                    // 0xb7f190 ret 8
+    Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* dir);                 // 0xb815a0 ret 8
 };
 PlanetModelT* PlanetModel();                                                      // 0xb3d350
 struct NounMgr {
@@ -302,12 +303,17 @@ struct CityRec {
     u32         mC;      // +0x0c
     void*       mNoun;   // +0x10
     u32         m14;     // +0x14
+
+    CityRec* Construct(u32 a, u32 b, u32 c, void* ref);        // 0x00b2a620 (SgEntry ctor, thiscall, ret 0x10)
+    void Destroy();                                             // 0x00b2a650 (SgEntry dtor, thiscall)
 };
 
 struct CityRecList {
     CityRec* mBegin;                                            // +0x00
     CityRec* mEnd;                                              // +0x04
     CityRec* FUN_00b2a8d0(void* a, void* b);                     // 0xb2a8d0 (ret 8)
+    void push(const CityRec& rec);                               // 0xb2d9a0 (thiscall, ret 4)
+    CityRec* erase(CityRec* rec);                                // 0xb2d160 (thiscall, ret 4)
 };
 
 struct CityMapNode {
@@ -326,28 +332,38 @@ struct CityNoun {
     char pad00[0x34];
     u8   mFlags34;                                              // +0x34 (bit 2 = fresh)
     char pad35[0x38 - 0x35];
-    u32  m38;                                                   // +0x38
-    u32  m3C;                                                   // +0x3c
-    u32  m40;                                                   // +0x40
+    float m38;                                                  // +0x38
+    float m3C;                                                  // +0x3c
+    float m40;                                                  // +0x40
     char pad44[0x50 - 0x44];
     void* m50;                                                  // +0x50
     char pad54[0x5c - 0x54];
     void* m5C;                                                  // +0x5c
     char pad60[0x68 - 0x60];
-    void* m68;                                                  // +0x68
+    float m68;                                                  // +0x68
     char pad6C[0x7c - 0x6c];
     char mKey7C[0xc];                                           // +0x7c species key
     int  mState88;                                              // +0x88
+
+    u32   GetScriptId();                                        // 0x00b72320 (thiscall, no arguments)
+    void* FUN_00b73e70();                                       // 0x00b73e70 (field getter reached with the noun in ECX)
+    void  SetFlag(bool on);                                     // 0x00b73de0 (thiscall, ret 4)
+    void  FUN_00b73f30(float f, CityRec* rec);                  // 0x00b73f30 (thiscall, ret 8)
 };
 
-struct PropDesc { char pad00[0x12]; u16 mType12; };
+struct PropDesc {
+    char pad00[0x12]; u16 mType12;
+    const float* GetFloat();                                    // 0x0041ea70 (thiscall, no arguments)
+};
 
 struct Props {
-    u8 GetProperty(u32 id, PropDesc** out);                     // vt[0x24] (ret 8)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual u8 GetProperty(u32 id, PropDesc** out);             // vt[0x24] (ret 8)
 };
 extern Props* g_sAppProperties;                                 // 0x15fd918
 extern float  g_layerScale;                                     // 0x13f781c
-extern "C" const float* GetPropertyAsFloat();                   // 0x41ea70
 extern "C" void TryGetUIntProperty(Props* p, u32 id, u32* out); // 0x410370 (ret 0xc)
 void* GetCurrentGameMode();                                     // 0xb5b800
 
@@ -357,34 +373,32 @@ static inline void* GetViewer()                                 // app vt[0x50] 
     return app ? VCall0(app, 0x1c) : 0;
 }
 
+struct PointerVec {                                             // the query result vector
+    int* begin;
+    int* end;
+    int* cap;
+};
 struct ObstacleMgr {
     void* FindById(u32 a, u32 b, u32 c);                        // 0xb74e90 (ret 0xc)
     void  Remove(void* o);                                      // 0xb74ef0 (ret 4)
+    void  Query(const float* pos, PointerVec* out, u32 kind, float height, char flag, const float* extra);   // 0xb79c30 (ret 0x18)
+    u64   Fn_00b72410(u32 hi, u32 lo);                          // 0xb72410 (thiscall, ret 8; ECX unused)
 };
+struct CityLayer {                                              // per-noun scratch object built by 0x0040ce80
+    u16  hit;                                                   // +0x00 (out parameter of 0xb2b430)
+    u16  bump;                                                  // +0x02
+    char pad04[0x0c];
+    float bumpFlag;                                             // +0x10
+    char pad14[0x0c];
+    CityLayer* Init(void* layer);                               // 0x0040ce80 (thiscall, ret 4)
+};
+struct SpeciesMgrCity {
+    const void* GetPlantProfile(const void* key);               // 0x004df440 (thiscall, ret 4)
+};
+SpeciesMgrCity* FUN_00401090();                                 // 0x00401090 (returns the species manager; the stack argument is not read)
 
-extern "C" Vec3* FUN_00b2a790(Vec3* out);                                     // 0xb2a790
 extern "C" Vec3* Vector3_Normalize(Vec3* out, const Vec3* in);                // 0x436ce0
-extern "C" const Vec3* DirectionToSurfacePosition(void* model, const Vec3* in, u32 planet);  // 0xb815a0
-extern "C" void* FUN_00b3d3c0(const float* pos, int** endSlot, int kind, int flag, float height, int mode);  // 0xb3d3c0
-extern "C" void  FUN_00b3d3c0_3(u32 a, u32 b, u32 c);                         // 0xb3d3c0 (3-arg form)
-extern "C" void  FUN_00b79c30(void* ctx);                                     // 0xb79c30
-extern "C" void  FUN_00b2a6f0(void* rec);                                     // 0xb2a6f0
-extern "C" void* FUN_00b2d160(void* rec);                                     // 0xb2d160
-extern "C" void* FUN_00b73e70();                                              // 0xb73e70
-extern "C" void  FUN_0040ce80(void* p);                                       // 0x40ce80
-extern "C" void  FUN_00401090(void* p);                                       // 0x401090
-extern "C" void* FUN_004df440(void* key);                                     // 0x4df440 GetPlantProfile
-extern "C" void* FUN_00b2b430(u32 a, u32 b, u32 c, int d, void* prof, void* key, u16* out);  // 0xb2b430
-extern "C" void* FUN_00b72320(void* a, void* b);                              // 0xb72320
-extern "C" u64   FUN_00b72410(void* a, void* b);                              // 0xb72410
-extern "C" void  FUN_00b2a620(void* a, u64 b, void* c);                       // 0xb2a620
-extern "C" void  FUN_00b2d9a0(void* out);                                     // 0xb2d9a0
-extern "C" void  FUN_00b73de0(int on);                                        // 0xb73de0 (ret 4)
-extern "C" void  FUN_00b73f30(void* a, void* b);                              // 0xb73f30
-extern "C" void  FUN_00b2a650();                                              // 0xb2a650
 extern "C" void* FUN_00b2b830(void* first, void* last, void* end);            // 0xb2b830 (ret 0xc)
-extern "C" int   FUN_00b74e90(u32 a, u32 b, u32 c);                           // 0xb74e90 (ret 0xc)
-extern "C" void* PlanetModelGet(Vec3* out, u32 planet);                        // 0xb3d350 (sret form)
 extern "C" void* memmove(void* dst, const void* src, unsigned int n);           // 0x11e0744
 
 class cCityDisplayStrategy
@@ -393,6 +407,9 @@ public:
     void DrawLayer();                                           // 0x00b2dac0
     void FUN_00b2e830();                                        // 0x00b2e830
     ObstacleMgr* GetObstacleMgr();                              // 0x00b3d3c0 (retail: ecx = this, no args)
+    Vec3* FUN_00b2a790(Vec3* out);                              // 0x00b2a790 (thiscall, ret 4)
+    void  FUN_00b2a6f0(CityRec* rec);                           // 0x00b2a6f0 (thiscall, ret 4)
+    void* FUN_00b2b430(Vec3 pos, int kind, const void* profile, const void* key, u16* out);   // 0x00b2b430 (thiscall, ret 0x1c)
 
     char        pad00[0x20];
     u32         mState20;                                       // +0x20
@@ -413,14 +430,12 @@ void cCityDisplayStrategy::DrawLayer()
     PropDesc* desc;
     Props* props = g_sAppProperties;
     if (props != 0 && props->GetProperty(0x2979cd6, &desc) && desc->mType12 == 0xd)
-        height = *GetPropertyAsFloat();
+        height = *desc->GetFloat();
 
     float x = g_defaultCam.x;
     float y = g_defaultCam.y;
     float z = g_defaultCam.z;
     Vec3 scratch, dir;
-    short bump = 0;                         // fresh-noun counter kept in the frame
-    u32   bumpFlag = 0;
 
     if (GetCurrentGameMode() == (void*)0x1654c05) {
         const Vec3* p = FUN_00b2a790(&scratch);
@@ -440,9 +455,9 @@ void cCityDisplayStrategy::DrawLayer()
                 z = cam.z;
             }
         } else {
-            u32 planet = (u32)VCall0(*(void**)((char*)avatar + 0xc0), 0x2c);
-            void* model = PlanetModelGet(&scratch, planet);
-            const Vec3* p = DirectionToSurfacePosition(model, &scratch, planet);
+            avatar = NounManager()->GetAvatar();
+            const Vec3* planet = (const Vec3*)VCall0((char*)avatar + 0xc0, 0x2c);
+            const Vec3* p = PlanetModel()->DirectionToSurfacePosition(&scratch, planet);
             x = p->x;
             y = p->y;
             z = p->z;
@@ -466,18 +481,21 @@ void cCityDisplayStrategy::DrawLayer()
     if (g_sAppProperties != 0)
         TryGetUIntProperty(g_sAppProperties, 0x28bd2fd, &mMax154);
 
-    int  ids[257];                          // ids[0] is the eastl capacity header
-    int* begin = ids + 1;
-    int* end = begin;
+    int  ids[262];                          // ids[0] is the eastl capacity header
+    PointerVec vec;
+    vec.begin = ids + 1;
+    vec.end = vec.begin;
+    vec.cap = ids + 262;
     ids[0] = 0;
 
-    void* ctx = FUN_00b3d3c0(&x, &end, 7, 1, height, 0);
-    FUN_00b79c30(ctx);
+    float pos[3];
+    pos[0] = x; pos[1] = y; pos[2] = z;
+    GetObstacleMgr()->Query(pos, &vec, 7, height, 1, 0);
 
-    int n = (int)(end - begin);
-    int* pos = begin + ((n <= (int)mMax154) ? n : (int)mMax154);
-    memmove(pos, end, 0);                   // retail inlines insert() with a zero count
-    n = (int)(end - begin);
+    int n = (int)(vec.end - vec.begin);
+    int* cut = vec.begin + ((n <= (int)mMax154) ? n : (int)mMax154);
+    memmove(cut, vec.end, 0);               // retail inlines erase(cut, end) with a zero count
+    vec.end = cut;
 
     // prune the record list: records whose noun is unknown are dropped, records whose
     // noun is in the new id list consume that id (so it is not drawn twice)
@@ -488,19 +506,18 @@ void cCityDisplayStrategy::DrawLayer()
         while (node != stop && node->mNoun != (CityNoun*)rec->mNoun)
             node = node->mNext;
         if (node == stop || rec->mNoun == 0) {
-            FUN_00b3d3c0_3(rec->m8, rec->mC, rec->m0);
-            int id = FUN_00b74e90(rec->m8, rec->mC, rec->m0);
-            int* p = begin;
-            while (p != end && *p != id)
+            int id = (int)GetObstacleMgr()->FindById(rec->m8, rec->mC, rec->m0);
+            int* p = vec.begin;
+            while (p != vec.end && *p != id)
                 ++p;
-            if (p != end) {
-                memmove(p, p + 1, (char*)end - (char*)(p + 1));
-                --end;
+            if (p != vec.end) {
+                memmove(p, p + 1, (char*)vec.end - (char*)(p + 1));
+                --vec.end;
                 rec = (CityRec*)((char*)rec + 0x18);
                 continue;
             }
             FUN_00b2a6f0(rec);
-            rec = (CityRec*)FUN_00b2d160(rec);
+            rec = mEntries.erase(rec);
         } else {
             rec = (CityRec*)((char*)rec + 0x18);
         }
@@ -508,40 +525,41 @@ void cCityDisplayStrategy::DrawLayer()
 
     // draw the ids that are still pending
     u32 i = 0;
-    while (i < (u32)(end - begin)) {
+    while (i < (u32)(vec.end - vec.begin)) {
         if ((int)mMax154 <= (int)(((char*)mEntries.mEnd - (char*)mEntries.mBegin) / 0x18))
             break;
-        CityNoun* noun = (CityNoun*)begin[i];
+        CityNoun* noun = (CityNoun*)vec.begin[i];
         if (noun != 0 && noun->mState88 < 3) {
-            void* layer = FUN_00b73e70();
-            FUN_0040ce80(layer);
+            CityLayer layer;
+            layer.Init(noun->FUN_00b73e70());
             if ((noun->mFlags34 & 4) != 0) {
-                ++bump;
-                bumpFlag = 0x3f800000;
+                ++layer.bump;
+                layer.bumpFlag = 1.0f;
             }
-            FUN_00401090(noun->mKey7C);
-            void* prof = FUN_004df440(noun->mKey7C);
+            const void* prof = FUN_00401090()->GetPlantProfile(noun->mKey7C);
             if (prof != 0) {
-                u16 tmp = 0;
-                void* hit = FUN_00b2b430(noun->m38, noun->m3C, noun->m40, 8, prof, noun->mKey7C, &tmp);
+                Vec3 npos;
+                npos.x = noun->m38;
+                npos.y = noun->m3C;
+                npos.z = noun->m40;
+                void* hit = FUN_00b2b430(npos, 8, prof, noun->mKey7C, &layer.hit);
                 if (hit != 0) {
-                    void* s50 = noun->m50;
-                    void* h1 = FUN_00b72320(s50, hit);
-                    FUN_00b3d3c0_3((u32)h1, 0, 0);
-                    u64 h2 = FUN_00b72410(h1, s50);
-                    FUN_00b2a620(noun->m5C, h2, hit);
-                    FUN_00b2d9a0(&dir);
-                    FUN_00b73de0(1);
-                    FUN_00b73f30(noun->m68, &dir);
-                    FUN_00b2a650();
+                    u32 script = noun->GetScriptId();
+                    u64 key = GetObstacleMgr()->Fn_00b72410(script, (u32)noun->m50);
+                    CityRec entry;
+                    entry.Construct((u32)noun->m5C, (u32)key, (u32)(key >> 32), hit);
+                    mEntries.push(entry);
+                    noun->SetFlag(true);
+                    noun->FUN_00b73f30(noun->m68, &entry);
+                    entry.Destroy();
                 }
             }
         }
         ++i;
     }
 
-    if (begin != 0 && begin[-1] != 0)
-        op_del_arr(begin);
+    if (vec.begin != 0 && vec.begin[-1] != 0)
+        op_del_arr(vec.begin);
 }
 
 // @ 0x00b2e830

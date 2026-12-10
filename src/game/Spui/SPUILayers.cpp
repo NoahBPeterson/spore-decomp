@@ -70,7 +70,7 @@ void __fastcall ViewerSetFov(cViewer* viewer, void* unused, float fov);     // 0
 void __fastcall ViewerSetNearFar(cViewer* viewer, void* unused, float d);   // 0x007c4ba0
 void __fastcall ViewerSnapshot(cViewer* viewer, void* unused, cSPTransform* state); // 0x007c40f0
 void __fastcall ViewerSubmit(cViewer* viewer, void* unused, cSPTransform* state);   // 0x007c4d00
-void __cdecl TransformInit(cSPTransform* state);                            // 0x00409930
+void __fastcall TransformInit(cSPTransform* state);                           // 0x00409930
 void __fastcall BoundingBox_TransformBy(cSPBoundingBox* box, void* unused, const cSPTransform* xform); // 0x00409dd0
 void __fastcall DestroyFixedLayerVec(void* vec);                            // 0x008e2b20
 void __fastcall DestroyObjectVec(void* vec);                                // 0x005c7f10

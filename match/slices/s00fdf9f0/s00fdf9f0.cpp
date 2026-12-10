@@ -44,34 +44,10 @@ extern "C" void* FUN_00b3d310();                                               /
 extern "C" void* FUN_00b3d350();                                               // 0x00b3d350 PlanetModel
 extern "C" void* FUN_00b3d430();                                               // 0x00b3d430 TerraformingManager
 extern "C" void* FUN_00b3d450(...);                                            // 0x00b3d450
-extern "C" void  FUN_00b3d3d0(...);                                            // 0x00b3d3d0
-extern "C" void  FUN_00b3d4d0(...);                                            // 0x00b3d4d0
 extern "C" void* FUN_00ffbe50();                                               // 0x00ffbe50 GetUFOSimulator
 extern "C" void  FUN_00fdc340(Vec3 const* v, f32 scale);                       // 0x00fdc340 UpdateSpaceGrid
 extern "C" void* FUN_00fdb280(void* begin, Vec3 const* v, u32 flags);          // 0x00fdb280
-extern "C" i32   FUN_00c772c0(u32 key);                                        // 0x00c772c0
-extern "C" u32   FUN_0100a7c0(...);                                            // 0x0100a7c0
-extern "C" void  FUN_01044360();                                               // 0x01044360
-extern "C" void* FUN_00c71e30(void*);                                          // 0x00c71e30
-extern "C" void* FUN_00fee0a0(...);                                            // 0x00fee0a0
-extern "C" i32   FUN_00c308b0();                                               // 0x00c308b0
-extern "C" i32   FUN_00bba100();                                               // 0x00bba100
-extern "C" i32   FUN_00bb9d40();                                               // 0x00bb9d40
-extern "C" void  FUN_00bb9b50();                                               // 0x00bb9b50
-extern "C" void  FUN_00fdda10(...);                                            // 0x00fdda10
 extern "C" void* FUN_00ad4930();                                               // 0x00ad4930
-extern "C" void  FUN_00ad79d0(...);                                            // 0x00ad79d0
-extern "C" void  FUN_00ad7ad0();                                               // 0x00ad7ad0
-extern "C" void  FUN_00ad7a30(...);                                            // 0x00ad7a30
-extern "C" void  FUN_00ae09b0(...);                                            // 0x00ae09b0
-extern "C" void* FUN_00e0b3f0(...);                                            // 0x00e0b3f0 GetPropertyAsKey
-extern "C" void* FUN_00e0b420(...);                                            // 0x00e0b420 GetPropertyAsInt
-extern "C" void* FUN_0103a760(u32);                                            // 0x0103a760
-extern "C" void* FUN_0103a020();                                               // 0x0103a020
-extern "C" void* FUN_01039ff0(void*);                                          // 0x01039ff0
-extern "C" void* FUN_01039fb0(...);                                            // 0x01039fb0
-extern "C" void  FUN_0103ac40(void*);                                          // 0x0103ac40
-extern "C" i32   FUN_00c8b5a0();                                               // 0x00c8b5a0
 extern "C" void* FUN_00401010();                                               // 0x00401010
 extern "C" void* FUN_00401090();                                               // 0x00401090
 extern "C" void  FUN_004df3e0(...);                                            // 0x004df3e0
@@ -87,7 +63,6 @@ extern "C" void  FUN_00b88420(...);                                            /
 extern "C" void  FUN_00b8d750(...);                                            // 0x00b8d750
 extern "C" void  FUN_00b8de30(...);                                            // 0x00b8de30
 extern "C" void  FUN_010219b0(...);                                            // 0x010219b0
-extern "C" void  FUN_01066d60(...);                                            // 0x01066d60
 extern "C" void* FUN_00c75770();                                               // 0x00c75770
 extern "C" void  FUN_00c75740(void*);                                          // 0x00c75740
 extern "C" void* FUN_00c713c0();                                               // 0x00c713c0
@@ -102,10 +77,7 @@ extern "C" i32   FUN_00c6ffa0();                                               /
 extern "C" i32   FUN_00c73cf0(u32);                                            // 0x00c73cf0
 extern "C" i32   FUN_00c73ff0(void*);                                          // 0x00c73ff0
 extern "C" i32   FUN_00c74280(void*);                                          // 0x00c74280
-extern "C" i32   FUN_00c70e00();                                               // 0x00c70e00
-extern "C" i32   FUN_00c70fb0();                                               // 0x00c70fb0
 extern "C" i32   FUN_00fda750(void*);                                          // 0x00fda750
-extern "C" void* FUN_00f67d90(void*);                                          // 0x00f67d90 GetCurrentTerrainSphere
 extern "C" void* FUN_00a1c4e0(void*);                                          // 0x00a1c4e0
 extern "C" u32   FUN_00b1e700();                                               // 0x00b1e700
 extern "C" void  FUN_00ff3540();                                               // 0x00ff3540
@@ -192,10 +164,13 @@ public:
     void ActivatePlanet(void* planet);   // 0x00ff9800
 };
 
+struct UISpaceT;
 class cSimGame {
 public:
     void FUN_01005130();                 // 0x01005130
-    u8   mPad_000[0x54];
+    u8   mPad_000[0x14];
+    UISpaceT* mp_14;                     // +0x14
+    u8   mPad_018[0x54 - 0x18];
     cSPSimPlanetHighLOD* mp_54;          // +0x54
 };
 
@@ -234,6 +209,72 @@ public:
     void FUN_00bbe740(void* planet);     // 0x00bbe740
     void FUN_00bc1450(void* planet);     // 0x00bc1450
 };
+
+
+// ---------------------------------------------------------------------------
+// callees that take their object in ecx (thiscall), declared on the type they act on
+// ---------------------------------------------------------------------------
+struct EaStr16 {                             // eastl::basic_string<char>, 16 bytes
+    char* mBegin; char* mEnd; char* mCap; u32 mAlloc;
+    void RangeInitialize(u32 n);             // 0x00475ab0 (ret 4)
+};
+struct SphereT   { bool Contains(u32 key); };                       // 0x00c772c0 (ret 4)
+struct NounMgrT  { SphereT* GetSphere(); };                         // 0x00f67d90
+struct SimT {
+    bool AddMission(EaStr16 name, u32 key, int flag);                // 0x0100a7c0 (ret 24)
+    void StartRareAmbush();                                          // 0x01009810
+};
+struct EventLogT { void PostFeedbackEvent(u32 a, u32 b, int c, int d, int e, int f); };  // 0x00dd8640 (ret 24)
+struct MissionMgrT {
+    void* GetMissionList();                                          // 0x00fedd50
+    void ForEachActiveSetTargetPlanet(int a);                        // 0x00fee0a0 (ret 4)
+};
+struct CamInfoT {
+    u32 m[6];
+    void* init(void* a, void* b);                                    // 0x00ad79d0 (ret 8)
+    void Dtor();                                                     // 0x00ad7ad0
+};
+struct ActionTargetT {
+    u32 m[6];
+    void* init(void* a);                                             // 0x00ad7a30 (ret 4)
+    void Dtor();                                                     // 0x00ad7ad0
+};
+struct TrigMgrT { void PostAction(u32 id, void* what, int z); };    // 0x00ae09b0 (ret 12)
+struct TradeT {
+    u32   find(int a);                                               // 0x0103a760 (ret 4)
+    u32   Count();                                                   // 0x0103a020
+    int   GetRareKeyCount(u32 a);                                    // 0x01039ff0 (ret 4)
+    void* GetRareKey(void* out, u32 a, u32 b);                       // 0x01039fb0 (ret 12)
+    void* findKey(void* key);                                        // 0x0103ac40 (ret 4)
+};
+struct PlanetT {
+    void* GetEmpire();                                               // 0x00c71e30
+    int   GetTechLevel();                                            // 0x00c70e00
+    int   F670();                                                    // 0x00c70fb0
+};
+struct X10T { bool FUN_00bba100(); bool FUN_00bb9d40(); void FUN_00bb9b50(); };
+struct AnmT { int FUN_00c8b5a0(); };                                 // 0x00c8b5a0
+struct UISpaceT { void FUN_01066d60(); };                            // 0x01066d60
+extern "C" bool __fastcall FUN_00c308b0(void* empire);               // 0x00c308b0 cEmpireIsPlayerCurrentStar
+extern "C" void  FUN_00fdda10(void* list, int id1, void* id2, const char* arg4, u32 arg5);   // 0x00fdda10
+extern "C" void  FUN_01044360();                                     // 0x01044360
+extern "C" SimT* FUN_01002bd0();                                     // 0x01002bd0 SpaceGameGet
+extern "C" MissionMgrT* FUN_00feb9f0();                              // 0x00feb9f0 GetMissionManager
+extern "C" TrigMgrT* FUN_00b3d4d0();                                 // 0x00b3d4d0 GetTriggerMgr
+extern "C" EventLogT* FUN_00b3d3e0();                                // 0x00b3d3e0 EventLog
+extern "C" TradeT* FUN_00b3d3d0();                                   // 0x00b3d3d0 space trading
+extern "C" void* FUN_010212a0();                                     // 0x010212a0
+extern "C" void  FUN_006a1250(void* map, u32 id, void* outKey);      // 0x006a1250 GetPropertyAsKey
+extern "C" bool  FUN_00410370(void* map, u32 id, u32* out);          // 0x00410370 TryGetUIntProperty
+
+static void MakeMissionName(EaStr16* s, const char* lit, u32 len)
+{
+    s->mBegin = 0; s->mEnd = 0; s->mCap = 0; s->mAlloc = 0;
+    s->RangeInitialize(len + 1);
+    memcpy(s->mBegin, lit, len);
+    s->mEnd = s->mBegin + len;
+    *s->mEnd = 0;
+}
 
 // ---------------------------------------------------------------------------
 // SP::cAppModeSpace
@@ -330,63 +371,77 @@ void* cAppModeSpace::FUN_00fdfb10()
 // @ 0x00fdfbc0
 void cAppModeSpace::HandleMessage()
 {
-    void* sphere = FUN_00f67d90(FUN_00b3d300());
-    (void)sphere;
-
-    if (FUN_00c772c0(0x5f1f0bc) == 0)
-        return;
-    if (FUN_00c772c0(0x5f1f0ca) != 0)
+    SphereT* sphere = ((NounMgrT*)FUN_00b3d300())->GetSphere();
+    if (sphere->Contains(0x5f1f0bc) && !sphere->Contains(0x5f1f0ca))
         return;
 
-    FUN_01021230();
-    void* planet = FUN_01021260();
-    (void)planet;
+    AnmT* anm = (AnmT*)FUN_01021230();
+    PlanetT* planet = (PlanetT*)FUN_01021260();
+    X10T* x10 = (X10T*)FUN_010212a0();
+    void* empire = planet->GetEmpire();
+    FUN_00b3d4d0();
+    void* missionList = FUN_00feb9f0()->GetMissionList();
+    FUN_00feb9f0()->ForEachActiveSetTargetPlanet(1);
 
-    if (FUN_00bba100() != 0 && FUN_00bb9d40() == 0)
-        FUN_00fdda10(FUN_00c772c0(0x5b15554));
+    if (empire != 0 && FUN_00c308b0(empire) && sphere != 0 && !sphere->Contains(0x4ac8010)) {
+        EaStr16 name;
+        MakeMissionName(&name, "SPG_GrobFirstEncounter", 0x16);
+        if (FUN_01002bd0()->AddMission(name, 0x4ac8010, 1))
+            FUN_01044360();
+        FUN_00b3d3e0()->PostFeedbackEvent(0xd6ecc76c, 0x131a9f54, 0, 0, 1, 0);
+    }
+
+    if (x10->FUN_00bba100() && !x10->FUN_00bb9d40()) {
+        if (!((NounMgrT*)FUN_00b3d300())->GetSphere()->Contains(0x5b15554)) {
+            EaStr16 name;
+            MakeMissionName(&name, "SPG_RareAmbush", 0xd);
+            FUN_01002bd0()->AddMission(name, 0x5b15554, 1);
+        } else {
+            FUN_00b3d3e0()->PostFeedbackEvent(0x1dbea1b6, 0x131a9f54, 0, 0, 1, 0);
+        }
+        FUN_01002bd0()->StartRareAmbush();
+        x10->FUN_00bb9b50();
+    }
+
+    FUN_00fdda10(missionList, 0x311cc10f, planet, "SPG_BiosphereCollapse", 0x4922e1b);
 
     cGameNounManager* nm = (cGameNounManager*)FUN_00b3d300();
     cDataVec* dv = (cDataVec*)nm->FUN_00b21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                (void*)FUN_00ad4930, (void*)FUN_00b1e500, (void*)0x02dd8c42);
-    void*** pB = &dv->mpBegin;
-    for (void** it = pB[0]; it != pB[1]; ++it) {
-        u32* o = (u32*)*it;
-        if (o[0x658 / 4] == 2) {
-            if (FUN_00c772c0(0x4ac8010) == 0) {
-                char buf[0x18];
-                memcpy(buf, "SPG_TerraformToolClose", 0x17);
-                buf[0x17] = 0;
-                if (FUN_0100a7c0(buf) != 0) {
-                    void* rec = (void*)((char*)o + 0x34);
-                    FUN_00ad79d0(rec, rec);
-                    FUN_00ad7ad0();
-                }
+    for (void** it = dv->mpBegin; it != dv->mpEnd; ++it) {
+        u8* o = (u8*)*it;
+        u32 kind = *(u32*)(o + 0x658);
+        if (kind == 2) {
+            EaStr16 name;
+            MakeMissionName(&name, "SPG_TerraformToolClose", 0x16);
+            if (FUN_01002bd0()->AddMission(name, 0xe21e2660, 0)) {
+                u32 tmp[4];
+                CamInfoT cam;
+                cGridQuery2* sub = (cGridQuery2*)(o + 0x34);
+                cam.init(sub->s2c(), tmp);
+                FUN_00b3d4d0()->PostAction(0x5dce504a, &cam, 0);
+                cam.Dtor();
             }
-        } else if (o[0x658 / 4] == 4) {
+        } else if (kind == 4) {
+            void* map = *(void**)(o + 0x63c);
             u32 key[3];
             key[0] = key[1] = key[2] = 0;
-            FUN_00e0b3f0(key);
+            FUN_006a1250(map, 0x34f1a4f, key);
             if (key[0] == 0x7ecbe6f5) {
-                if (FUN_00c772c0(0x4ac800c) == 0) {
-                    char buf[0xe];
-                    memcpy(buf, "SPG_RareClose", 0xd);
-                    buf[0xe] = 0;
-                    FUN_0100a7c0(buf);
-                } else if (FUN_00c772c0(0x4ed1364) == 0) {
+                if (!sphere->Contains(0x4ac800c)) {
+                    EaStr16 name;
+                    MakeMissionName(&name, "SPG_RareClose", 0xd);
+                    FUN_01002bd0()->AddMission(name, 0x4ac800c, 0);
+                } else if (!sphere->Contains(0x4ed1364)) {
                     u32 n;
-                    FUN_00e0b420(&n);
-                    FUN_00b3d3d0();
-                    u32 a = (u32)FUN_0103a760(n);
-                    FUN_00b3d3d0();
-                    u32 b = (u32)FUN_0103a020();
-                    if (a < b) {
-                        FUN_00b3d3d0();
-                        u32 cnt = (u32)FUN_01039ff0((void*)a);
+                    FUN_00410370(map, 0x3c72dc6, &n);
+                    u32 a = FUN_00b3d3d0()->find((int)n);
+                    if (a < FUN_00b3d3d0()->Count()) {
+                        u32 cnt = (u32)FUN_00b3d3d0()->GetRareKeyCount(a);
                         for (u32 k = 0; k < cnt; ++k) {
-                            void* tmp[3];
-                            FUN_00b3d3d0(tmp);
-                            void* e = FUN_01039fb0(tmp);
-                            FUN_0103ac40(e);
+                            u32 tmp[3];
+                            void* rk = FUN_00b3d3d0()->GetRareKey(tmp, a, k);
+                            FUN_00b3d3d0()->findKey(rk);
                         }
                     }
                 }
@@ -394,21 +449,23 @@ void cAppModeSpace::HandleMessage()
         }
     }
 
-    i32 s = FUN_00c8b5a0();
-    if (s == 1 && FUN_00c70e00() == 1) {
-        if (FUN_00c70fb0() == 0) {
-            char buf[0x24];
-            memcpy(buf, "SPG_FirstBarrenPlanetInEmptySystem", 0x23);
-            buf[0x23] = 0;
-            FUN_0100a7c0(buf);
+    if (anm->FUN_00c8b5a0() == 1 && planet->GetTechLevel() == 1) {
+        if (planet->F670() == 0) {
+            EaStr16 name;
+            MakeMissionName(&name, "SPG_FirstBarrenPlanetInEmptySystem", 0x22);
+            FUN_01002bd0()->AddMission(name, 0x5b18a93, 0);
             return;
         }
-        if (FUN_00fdfb10() != 0) {
-            char buf[0x22];
-            memcpy(buf, "SPG_FirstWildPlanetInEmptySystem", 0x21);
-            buf[0x21] = 0;
-            if (FUN_0100a7c0(buf) != 0)
-                FUN_00ad7ad0();
+        void* ufo = ((cAppModeSpace*)planet)->FUN_00fdfb10();   // retail leaves the planet in ecx; the callee ignores it
+        if (ufo != 0) {
+            EaStr16 name;
+            MakeMissionName(&name, "SPG_FirstWildPlanetInEmptySystem", 0x20);
+            if (FUN_01002bd0()->AddMission(name, 0x5b18a82, 0)) {
+                ActionTargetT at;
+                at.init(ufo);
+                FUN_00b3d4d0()->PostAction(0xc0002225, &at, 0);
+                at.Dtor();
+            }
         }
     }
 }
@@ -447,7 +504,7 @@ void cAppModeSpace::FUN_00fe0160()
     FUN_00fda750(this);
     FUN_00b8de30((void*)planet);
     FUN_010219b0();
-    FUN_01066d60(FUN_00c70e00());
+    mp_15c->mp_14->FUN_01066d60();
 
     FUN_00c73b60(0);
     for (i32 i = 0; i < FUN_00c710c0(); ++i) {

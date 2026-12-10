@@ -111,13 +111,9 @@ void TwoPtr::Init()
 // =====================================================================
 struct Matrix44 {
     float m[16];
-    Matrix44();
-    Matrix44(const Matrix44& o);
+    Matrix44() {}
+    Matrix44(const Matrix44& o);                 // 0x0045dca0
 };
-
-Matrix44::Matrix44()
-{
-}
 
 Matrix44::Matrix44(const Matrix44& o)
 {

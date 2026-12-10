@@ -78,7 +78,12 @@ template <class T> struct basic_string {
     const T* c_str() const { return mpBegin; }
     int size() const { return (int)(mpEnd - mpBegin); }
     basic_string substr(int pos, int count) const;          // 0x00453d20
-    basic_string& assign(const basic_string& x);            // 0x00423650
+    basic_string& assign(const T* pBegin, const T* pEnd);   // 0x00423650 (thiscall, ret 8)
+    basic_string& assign(const basic_string& x) {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
     int find(T c, int start) const;                         // 0x008364c0
 };
 typedef basic_string<wchar_t> string16;

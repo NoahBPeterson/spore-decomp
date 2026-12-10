@@ -78,6 +78,8 @@ class cEmpire;
 class cStarMap;
 class cStarManager;
 class cUFOFactory;
+struct UFOTypeKey { uint32_t mnId; uint16_t mnGroup; uint16_t mnType; };
+struct StarRecordFilter;
 class cTerrainSphere;
 class cSimUniverse;
 class cStarMapVisual;
@@ -97,13 +99,12 @@ public:
 
     int32_t GetAvatar();            // 0x00b1fdb0
     float* GetCities();             // 0x005c65e0
-    float* GetCities(void* pFilter);    // 0x005c65e0 (folded alias)
     bool IsColonizable();           // 0x00b8d970
 };
 
 class cEmpire {
 public:
-    uint32_t GetUFOKey(const void* pKeyOut = nullptr);  // 0x00c326b0
+    uint32_t GetUFOKey();                               // 0x00c326b0
     bool HasUFO();                                      // 0x00c31640
 };
 
@@ -131,16 +132,17 @@ public:
 
 class cStarMap {
 public:
-    bool HasRecordVisuals();                                    // 0x010449e0
-    cStarRecordVisual* GetRecordVisual();                       // 0x01045190
-    void RemoveVisual();                                        // 0x01045ae0
+    bool HasRecordVisuals(int32_t nType);                       // 0x010449e0 (ret 4)
+    cStarRecordVisual* GetRecordVisual(int32_t nStarId, uint32_t nKey, int32_t nFlags);   // 0x01045190 (ret 12)
+    void RemoveVisual(int32_t nStarId, uint32_t nKey, int32_t nFlags, bool bOne);          // 0x01045ae0 (ret 16)
     void CreateStarRecordVisual(cGameData* pTarget, uint32_t nType, uint32_t nKey); // 0x010458f0
 };
 
 class cStarManager {
 public:
     cEmpire* GetEmpireByID(int32_t nEmpireId);                  // 0x00ba9370
-    void GetStarRecords(SPVector* pOut);                        // 0x00bb1080
+    void GetStarRecords(const float* pCenter, StarRecordFilter& rFilter, SPVector& rOut);   // 0x00bb1080 (ret 12)
+    void* GetSelectedStar();                                    // 0x00885c90
     cPlanet* GetOrActivatePlanet(cGameData* pRecord, cPlanet** ppOut); // 0x00bb59b0
 };
 
@@ -289,7 +291,7 @@ public:
     virtual void V10();             // +0x10
     virtual void V14();             // +0x14
     virtual void V18();             // +0x18
-    virtual bool HasUFOTypeA(uint32_t nKey);    // +0x1c
+    virtual bool HasUFOTypeA(uint32_t nKey, int32_t nZero);    // +0x1c (ret 8)
     virtual void V20();             // +0x20
     virtual void V24();             // +0x24
     virtual void V28();             // +0x28
@@ -301,7 +303,7 @@ public:
     virtual void V40();             // +0x40
     virtual void V44();             // +0x44
     virtual void V48();             // +0x48
-    virtual void SetUFOTypeC(uint32_t nKey);    // +0x4c
+    virtual void SetUFOTypeC(uint32_t nKey, UFOTypeKey* pKey);    // +0x4c (ret 8)
 };
 
 class cSpaceTokenTranslator {
@@ -313,13 +315,13 @@ public:
 class cCamInfo {
 public:
     int32_t mData[24];              // opaque camera description
-    void Init(float* pCity);        // 0x00ad79d0
+    void Init(float* pCity, float* pOut);        // 0x00ad79d0 (ret 8)
 };
 
 class cActionTarget {
 public:
     int32_t mData[8];               // opaque action parameter
-    cActionTarget* Init(void* pArg, int32_t nZero);     // 0x00ad7a30
+    cActionTarget* Init(void* pArg);     // 0x00ad7a30 (ret 4)
     void Destroy();                 // 0x00ad7ad0
 };
 
@@ -393,16 +395,12 @@ int32_t              __cdecl GetPlayerEmpireID();   // 0x01021090
 cGameData*           __cdecl GetLocalCiv();         // 0x01021240
 cLocalCivContext*    __cdecl GetLocalCivContext();  // 0x01021230
 cAmbushContext*      __cdecl GetAmbushContext();    // 0x00fd9c60
-void*                __cdecl GetSelectedStar();     // 0x00885c90
 void                 __cdecl GetAmbushOffset(Vec3* pOut);   // 0x00ebbb40
 void                 __cdecl ShowTutorialText(const char* pText, uint32_t nId, int32_t nOne); // 0x01041c50
 void                 __cdecl ShuffleStarRecords(AutoRefCount* pBegin, AutoRefCount* pEnd,
                                                 RandomLinearCongruential* pRandom); // 0x00b96130
 
-cStarMap* __cdecl   GetStarMap0();                                          // 0x01046fc0
-cStarMap* __stdcall GetStarMap1(int32_t nType);                             // 0x01046fc0
-cStarMap* __stdcall GetStarMap3(int32_t nStarId, uint32_t nKey, int32_t nFlags);    // 0x01046fc0
-cStarMap* __stdcall GetStarMap4(int32_t nStarId, uint32_t nKey, int32_t nFlags, int32_t nOne);  // 0x01046fc0
+cStarMap* __cdecl GetStarMap();                                           // 0x01046fc0 (no arguments; the pushed values belong to the method called on it)
 
 cSPGameDataUFO* __cdecl CreateUFOForSolarOrGalaxy(int32_t nState, cEmpire* pEmpire);   // 0x0102ac50
 void __cdecl DestroyCreature(cSPGameDataUFO* pUFO, int32_t nFlags);                    // 0x0102c340
@@ -473,7 +471,7 @@ static int32_t VectorCount(const SPVector& rVector)
 }
 
 // ---------------------------------------------------------------------------
-// 0x01008910 -- entry test: is the player about to meet an NPC UFO?
+// @ 0x01008910 -- entry test: is the player about to meet an NPC UFO?
 // ---------------------------------------------------------------------------
 void SP::cSPSimulatorSpaceGame::GalaxyTestForIntercept()
 {
@@ -494,7 +492,7 @@ void SP::cSPSimulatorSpaceGame::GalaxyTestForIntercept()
 
     StarManager();
     cRelationshipManager* pRelationships = RelationshipManager();
-    cStarMap* pStarMap = GetStarMap0();
+    cStarMap* pStarMap = GetStarMap();
     cTerrainSphere* pTerrain2 = NounManager()->GetCurrentTerrainSphere();
     cPlayerInventory* pInventory = GetUFOSimulator()->GetPlayerInventory();
     Vec3* pPlayerPos = pInventory->mPosition.GetPosition();
@@ -538,8 +536,7 @@ void SP::cSPSimulatorSpaceGame::GalaxyTestForIntercept()
         }
     }
 
-    StarManager();
-    int32_t nSelectedStar = (int32_t)GetSelectedStar();
+    int32_t nSelectedStar = (int32_t)StarManager()->GetSelectedStar();
 
     for (AutoRefCount* pElem = pCivs->mpBegin; pElem != pCivs->mpEnd; ++pElem) {
         cGameData* pCiv = (cGameData*)pElem->mpObject;
@@ -570,7 +567,7 @@ void SP::cSPSimulatorSpaceGame::GalaxyTestForIntercept()
         }
 
         if (!bFound) {
-            if (UFOFactory()->HasUFOTypeA(pEmpire->GetUFOKey(0))) {
+            if (UFOFactory()->HasUFOTypeA(pEmpire->GetUFOKey(), 0)) {
                 cSPGameDataUFO* pUFO = CreateUFOForSolarOrGalaxy(8, pEmpire);
                 pUFO->mpTarget = pCiv;
                 pUFO->SetTarget(pCiv);
@@ -579,12 +576,12 @@ void SP::cSPSimulatorSpaceGame::GalaxyTestForIntercept()
                 pUFO->SetDestination(pPlayerPos);
                 InsertUFO(mNPC_UFOs, pUFO);
 
-                if (GetStarMap1(2)->HasRecordVisuals()) {
+                if (GetStarMap()->HasRecordVisuals(2)) {
                     cStarRecordVisual* pVisual =
-                        GetStarMap3(pCiv->mnStarId, 0xb7735c3, 0)->GetRecordVisual();
+                        GetStarMap()->GetRecordVisual(pCiv->mnStarId, 0xb7735c3, 0);
                     if (pVisual == nullptr) {
                         pStarMap->CreateStarRecordVisual(pCiv, 0x70930c64, 0xb7735c3);
-                        pVisual = GetStarMap3(pCiv->mnStarId, 0xb7735c3, 0)->GetRecordVisual();
+                        pVisual = GetStarMap()->GetRecordVisual(pCiv->mnStarId, 0xb7735c3, 0);
                         ResourceKey visualKey;
                         visualKey.mnInstanceId = 0;
                         visualKey.mnGroupId = 0;
@@ -598,21 +595,22 @@ void SP::cSPSimulatorSpaceGame::GalaxyTestForIntercept()
                 gSpaceTokenTranslator->mpEmpire = pEmpire;
 
                 cCamInfo camInfo;
-                camInfo.Init(pCiv->GetCities());
+                float camScratch[4];
+                camInfo.Init(pCiv->GetCities(), camScratch);
                 GetTriggerMgr()->PostAction(0x5f4a3cdb, &camInfo, 0);
 
                 cActionTarget actionTarget;
-                actionTarget.Init(pStarMap, 0);
+                actionTarget.Init(pStarMap);
                 GetTriggerMgr()->PostAction(0xc0976a1e, &actionTarget, 0);
                 actionTarget.Destroy();
 
                 ShowTutorialText("SPG_FirstEntryEnemyTerritory", 0x5079f9fa, 1);
             } else if (!UFOFactory()->HasUFOTypeB(pEmpire->GetUFOKey())) {
-                ResourceKey key;
-                key.mnInstanceId = 0;
-                key.mnGroupId = 0;
-                key.mnTypeId = 1;
-                UFOFactory()->SetUFOTypeC(pEmpire->GetUFOKey(&key));
+                UFOTypeKey key;
+                key.mnId = 0;
+                key.mnGroup = 0;
+                key.mnType = 1;
+                UFOFactory()->SetUFOTypeC(pEmpire->GetUFOKey(), &key);
             }
         }
 
@@ -621,7 +619,7 @@ void SP::cSPSimulatorSpaceGame::GalaxyTestForIntercept()
 }
 
 // ---------------------------------------------------------------------------
-// 0x01008e60 -- spawn an NPC UFO somewhere in the galaxy
+// @ 0x01008e60 -- spawn an NPC UFO somewhere in the galaxy
 // ---------------------------------------------------------------------------
 void SP::cSPSimulatorSpaceGame::SpawnNPC_UFOs(float fChance)
 {
@@ -658,9 +656,9 @@ void SP::cSPSimulatorSpaceGame::SpawnNPC_UFOs(float fChance)
     if (pEmpire == nullptr)
         return;
 
-    if (UFOFactory()->HasUFOTypeA(pEmpire->GetUFOKey(0))) {
+    if (UFOFactory()->HasUFOTypeA(pEmpire->GetUFOKey(), 0)) {
         StarRecordFilter filter;
-        filter.mnFlags = 0x1ffd;
+        filter.mnFlags = 0x1fff;
         filter.mnTypeMask = 0x20;
         filter.mnField08 = 0;
         filter.mnField0c = 0;
@@ -677,8 +675,7 @@ void SP::cSPSimulatorSpaceGame::SpawnNPC_UFOs(float fChance)
         records.mpEnd = nullptr;
         records.mpCapacity = nullptr;
 
-        pCiv->GetCities(&filter);
-        StarManager()->GetStarRecords(&records);
+        StarManager()->GetStarRecords(pCiv->GetCities(), filter, records);
 
         cGameData* pRecord = nullptr;
         bool bFound = false;
@@ -724,16 +721,16 @@ void SP::cSPSimulatorSpaceGame::SpawnNPC_UFOs(float fChance)
         }
         records.Destroy();
     } else if (!UFOFactory()->HasUFOTypeB(pEmpire->GetUFOKey())) {
-        ResourceKey key;
-        key.mnInstanceId = 0;
-        key.mnGroupId = 0;
-        key.mnTypeId = 2;
-        UFOFactory()->SetUFOTypeC(pEmpire->GetUFOKey(&key));
+        UFOTypeKey key;
+        key.mnId = 0;
+        key.mnGroup = 0;
+        key.mnType = 2;
+        UFOFactory()->SetUFOTypeC(pEmpire->GetUFOKey(), &key);
     }
 }
 
 // ---------------------------------------------------------------------------
-// 0x010091d0 -- spawn an NPC UFO inside the current solar system
+// @ 0x010091d0 -- spawn an NPC UFO inside the current solar system
 // ---------------------------------------------------------------------------
 void SP::cSPSimulatorSpaceGame::SolarSystemSpawnNPC_UFOs(float fChance)
 {
@@ -784,7 +781,7 @@ void SP::cSPSimulatorSpaceGame::SolarSystemSpawnNPC_UFOs(float fChance)
     StarManager()->GetOrActivatePlanet(pRecord, &pPlanet);
 
     cEmpire* pEmpire = StarManager()->GetEmpireByID(pCiv->GetAvatar());
-    if (UFOFactory()->HasUFOTypeA(pEmpire->GetUFOKey(0))) {
+    if (UFOFactory()->HasUFOTypeA(pEmpire->GetUFOKey(), 0)) {
         cSPGameDataUFO* pUFO = CreateUFOForSolarOrGalaxy(6, pEmpire);
         Vec3 vecPos;
         GetAmbushOffset(&vecPos);
@@ -795,12 +792,12 @@ void SP::cSPSimulatorSpaceGame::SolarSystemSpawnNPC_UFOs(float fChance)
         pUFO->SetDestination(pPlanet);
         pUFO->mVec6bc = pUFO->mVec718;
         InsertUFO(mNPC_UFOs, pUFO);
-    } else if (!UFOFactory()->HasUFOTypeB(pEmpire->GetUFOKey(nullptr))) {
-        ResourceKey key;
-        key.mnInstanceId = 0;
-        key.mnGroupId = 0;
-        key.mnTypeId = 1;
-        UFOFactory()->SetUFOTypeC(pEmpire->GetUFOKey(&key));
+    } else if (!UFOFactory()->HasUFOTypeB(pEmpire->GetUFOKey())) {
+        UFOTypeKey key;
+        key.mnId = 0;
+        key.mnGroup = 0;
+        key.mnType = 1;
+        UFOFactory()->SetUFOTypeC(pEmpire->GetUFOKey(), &key);
     }
 
     if (pPlanet != nullptr)
@@ -808,7 +805,7 @@ void SP::cSPSimulatorSpaceGame::SolarSystemSpawnNPC_UFOs(float fChance)
 }
 
 // ---------------------------------------------------------------------------
-// 0x01009470 -- drop NPC UFOs (optionally collecting them into a list first)
+// @ 0x01009470 -- drop NPC UFOs (optionally collecting them into a list first)
 // ---------------------------------------------------------------------------
 void SP::cSPSimulatorSpaceGame::DestroyNPC_UFOs(char bParam2, char bParam3, int32_t nFlags)
 {
@@ -829,7 +826,7 @@ void SP::cSPSimulatorSpaceGame::DestroyNPC_UFOs(char bParam2, char bParam3, int3
             if (bParam2 == 0) {
                 if (pUFO->mpTarget != nullptr) {
                     int32_t nStarId = pUFO->mpTarget->mnStarId;
-                    GetStarMap4(nStarId, 0xb7735c3, 0, 1)->RemoveVisual();
+                    GetStarMap()->RemoveVisual(nStarId, 0xb7735c3, 0, true);
                 }
                 DestroyCreature(pUFO, nFlags);
                 continue;
@@ -852,7 +849,7 @@ void SP::cSPSimulatorSpaceGame::DestroyNPC_UFOs(char bParam2, char bParam3, int3
 }
 
 // ---------------------------------------------------------------------------
-// 0x010095e0 -- start an ambush against the current held-back UFO list
+// @ 0x010095e0 -- start an ambush against the current held-back UFO list
 // ---------------------------------------------------------------------------
 void SP::cSPSimulatorSpaceGame::StartAmbush()
 {
@@ -892,8 +889,7 @@ void SP::cSPSimulatorSpaceGame::StartAmbush()
     records.mpEnd = nullptr;
     records.mpCapacity = nullptr;
 
-    pCiv->GetCities(&filter);
-    StarManager()->GetStarRecords(&records);
+    StarManager()->GetStarRecords(pCiv->GetCities(), filter, records);
 
     ShuffleStarRecords(records.mpBegin, records.mpEnd, &gRandom);
 

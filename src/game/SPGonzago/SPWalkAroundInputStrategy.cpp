@@ -49,6 +49,8 @@ struct CNoun
     /* 658h */ uint32_t mField_658;     // pending interaction kind (4/5/other)
     /* 65ch */ uint8_t mPad_65c[0x660 - 0x65c];
     /* 660h */ float    mField_660;     // pending interaction timer
+
+    Vec3* FUN_00ad2620(Vec3* pOut);     // 0x00ad2620 (thiscall, ret 4): writes the pending position to pOut and returns it
 };
 struct CTool
 {
@@ -106,9 +108,15 @@ struct CIntVector
 
     void resize(uint32_t nCount);       // 0x007eb820
 };
+struct CToolRef
+{
+    CTool* mpTool;
+    CToolRef* FUN_00c463d0();                       // 0x00c463d0 (thiscall: releases the held tool, returns this)
+};
 struct CToolManager
 {
-    bool CreateToolFromToolID(uint32_t nToolId);    // 0x0104e340
+    bool CreateToolFromToolID(const Vec3* pPos, CToolRef* pOut);   // 0x0104e340 (thiscall, ret 8)
+    void CollectSpicePile(int nA, CNoun* pNoun);                   // 0x0103fe90 (thiscall, ret 8)
 };
 struct CNounManager
 {
@@ -133,7 +141,7 @@ struct CSpaceTokenTranslator
 };
 struct CUIEventLog
 {
-    void PostFeedbackEvent();           // 0x00dd8640
+    void PostFeedbackEvent(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f);   // 0x00dd8640 (thiscall, ret 24)
 };
 struct cWalkAroundInputStrategy
 {
@@ -141,6 +149,7 @@ struct cWalkAroundInputStrategy
     /* 11ch */ CNoun*  mField_11c;      // the noun currently tracked
 
     void HandleSimulationUpdate(int nDelta);
+    void FUN_00d32fb0(int nDelta);      // 0x00d32fb0 (thiscall, ret 4)
 };
 Vec3 gnComparePos;                                      // 0x016e395c
 float gfNegativeOne = -1.0f;                            // 0x013eb1bc
@@ -148,17 +157,11 @@ CSpaceTokenTranslator* gpSpaceTokenTranslator;          // 0x016e0d08
 SimGame*       SpaceGameGet();                          // 0x01002bd0
 CNounManager*  GetNounManager();                        // 0x00b3d300
 CPlanet*       GetActivePlanet();                       // 0x01021260
-void CollectSpicePile(CTool* pTool);
-CTool* FUN_00b3d3d0(int nKind, CNoun* pNoun);
-Vec3* FUN_00ad2620(CNoun* pNoun, void** ppOut);
-uint32_t FUN_00c463d0(CTool** ppOut);
-uint32_t FUN_00c463d0(CTool** ppOut, Vec3 pos);
-void FUN_00c878d0(uint32_t nValue);
-CToolManager* __stdcall FUN_00b3d390(Vec3* pItem);
+CToolManager* FUN_00b3d3d0();                           // 0x00b3d3d0
+void FUN_00c878d0(Vec3 key, CToolRef* pOut);            // 0x00c878d0 (cdecl)
+CToolManager* FUN_00b3d390();                           // 0x00b3d390
 void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
-CUIEventLog* __stdcall EventLog(uint32_t a, uint32_t b, uint32_t c,
-                                uint32_t d, uint32_t e, uint32_t f);
-void FUN_00d32fb0(cWalkAroundInputStrategy* pSelf, int nDelta);
+CUIEventLog* EventLog();                                // 0x00b3d3e0
 // ---- items of slice s0107c1e0 end
 
 // ---- items of slice s0107c4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -179,7 +182,7 @@ struct StateBuilder
 {
     uint32_t pad[4];
     int* field;
-    StateBuilder(StateMachine* sm);   // FUN_00b198d0
+    StateBuilder(StateMachine* sm);   // 0x00b198d0 (thiscall, ret 4)
     void AddState(int idx, const char* name);   // FUN_00b1c080
     void AddTransition(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j,
                        BoolVec* v, int k);      // FUN_00b1c8d0
@@ -451,28 +454,29 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                 if (pNoun->mField_638 != 0)
                 {
                     uint32_t eState = pNoun->mField_658;
-                    CTool*   pTool  = 0;
+                    CToolRef tool;
+                    tool.mpTool = 0;
                     if (eState == 4)
                     {
-                        CollectSpicePile(FUN_00b3d3d0(0, pNoun));
+                        FUN_00b3d3d0()->CollectSpicePile(0, pNoun);
                     }
                     else if (eState == 5)
                     {
                         Vec3  pos;
-                        Vec3* pPos = FUN_00ad2620(pNoun, (void**)&pos);
-                        uint32_t nKey = FUN_00c463d0((CTool**)&pTool, *pPos);
-                        FUN_00c878d0(nKey);
-                        if (pTool != 0)
-                            SpaceGameGet()->GetPlayerInventory()->UseTool(pTool, 0, 1);
-                        if (pTool != 0)
-                            pTool->vfn02();
+                        Vec3* pPos = pNoun->FUN_00ad2620(&pos);
+                        FUN_00c878d0(*pPos, tool.FUN_00c463d0());
+                        if (tool.mpTool != 0)
+                            SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
+                        if (tool.mpTool != 0)
+                            tool.mpTool->vfn02();
                     }
                     else
                     {
                         Vec3 pos;
-                        if (FUN_00b3d390(FUN_00ad2620(pNoun, (void**)&pos))
-                                ->CreateToolFromToolID(FUN_00c463d0((CTool**)&pTool)))
+                        CToolRef* pToolOut = tool.FUN_00c463d0();
+                        if (FUN_00b3d390()->CreateToolFromToolID(pNoun->FUN_00ad2620(&pos), pToolOut))
                         {
+                            CTool* pTool = tool.mpTool;
                             pTool->mField_7c = mField_11c->mField_638;
                             SpaceGameGet()->GetPlayerInventory()->UseTool(pTool, 0, 1);
 
@@ -483,10 +487,10 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
 
                             gpSpaceTokenTranslator->mField_3c = pTool->mField_7c;
                             gpSpaceTokenTranslator->mField_14 = pTool;
-                            EventLog(0xc417e56d, 0x131a9f54, 0, 0, 1, 0)->PostFeedbackEvent();
+                            EventLog()->PostFeedbackEvent(0xc417e56d, 0x131a9f54, 0, 0, 1, 0);
                         }
-                        if (pTool != 0)
-                            pTool->vfn02();
+                        if (tool.mpTool != 0)
+                            tool.mpTool->vfn02();
                     }
                 }
             }
@@ -509,7 +513,7 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
         }
     }
 
-    FUN_00d32fb0(this, nDelta);
+    FUN_00d32fb0(nDelta);
 }
 
 // @ 0x0107c4b0

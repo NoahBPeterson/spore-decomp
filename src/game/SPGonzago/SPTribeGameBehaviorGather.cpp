@@ -167,7 +167,7 @@ cTreeQuery*  FUN_00b3d440(float* pos, float radius,
 cTreeQuery*  FUN_00b3d440_8(void* a, void* b, void* c, void* d,
                             void* e, void* f, void* g, void* h);
 cPlanetModel* PlanetModel(float* out, float* in);            // 0x00b3d350
-cPlanetModel* PlanetModel3(float* out, float* in, float d);  // 0x00b3d350
+cPlanetModel* PlanetModel3();                                 // 0x00b3d350
 double       GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70
 class cSimLoco : public IWin {
 };
@@ -176,7 +176,7 @@ class cSimLocoTick {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20)
     PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
-    virtual double pv29t(float scale);                       // +0x74
+    virtual float pv29t();                                   // +0x74
 };
 class cGameObject : public IWin {
  public:
@@ -189,7 +189,7 @@ class cGameObject : public IWin {
     void           PerformSocialAction(uint32_t a, int b);   // 0x00c23300
     cObject*       GetTribe(int a, void* b);                 // 0x00c22f50
     cObject*       GetTribe();                               // 0x00c22f50
-    void           MoveToPointAtSpeed(int a, void* p);       // 0x00c1c1d0
+    void           MoveToPointAtSpeed(int kind, void* p, float a, float b);   // 0x00c1c1d0
     void           GetFruitPos(float* out, uint32_t index);  // 0x00b02b90
     double         GetFruitHeight();                         // 0x00aff240
     cGameObject*   FUN_00b058a0();                           // 0x00b058a0
@@ -715,12 +715,12 @@ char SP_TryStartFruitRun(cGameObject* a1, void* a2, void* a3, void* a4, void* a5
     if (v.x != kZeroX || v.y != kZeroY || v.z != kZeroZ)
     {
         cSimLocoTick* loco = (cSimLocoTick*)&a1->mLoco_c0;
-        float d = (float)loco->pv29t(kTwo) + h;
+        float d = loco->pv29t() + h;
 
         Vector3 out;
-        cPlanetModel* pm = PlanetModel3((float*)&out, (float*)&v, d);
+        cPlanetModel* pm = PlanetModel3();
         void* dir = pm->DirectionToSurfacePosition((float*)&out, (float*)&v);
-        a1->MoveToPointAtSpeed(2, dir);
+        a1->MoveToPointAtSpeed(2, dir, d, kTwo);
         a6->m00 = 1;
         return 1;
     }

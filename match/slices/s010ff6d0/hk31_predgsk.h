@@ -79,18 +79,26 @@ struct hkGskCache
 	unsigned char  m_pointCnt;       // +0x0e
 	unsigned char  m_pad0f;          // +0x0f
 	unsigned char  m_header[0x10];   // +0x10
+	void initFaceCache(void* shapeA, void* shapeB, const hkTransform* aTb);     // 0x01113e90 (thiscall)
+	void initVertexCache(void* shapeA, void* shapeB, const hkTransform* aTb);   // 0x01113fd0 (thiscall)
+};
+
+// hkGsk: the closest-feature search state kept on the stack by sepNormal (only the parts this slice touches).
+struct hkGsk
+{
+	int            m_numA;           // +0x00
+	int            m_pad04;
+	int            m_numB;           // +0x08
+	int            m_pad0c;
+	unsigned char  m_flag;           // +0x10
+	int            m_hasFeature;     // +0x14, nonzero once a closest feature was found
+	int            m_pad18[2];
+	hkGsk() : m_numA(0), m_numB(0), m_flag(0), m_hasFeature(0) {}
+	int  getClosestFeature(const void* shapeA, const void* shapeB, const hkTransform* aTb, float* outDir);   // 0x0110e510 (thiscall)
+	void sortFeatureIndices(const void* featureIds);                                                       // 0x0110cd00 (thiscall)
 };
 
 // ---- external entry points ------------------------------------------------------------------------------
-extern "C" void HK_CALL hkGsk_initVertexCache(void* shapeA, void* shapeB,
-                                              const hkTransform* aTb);                 // 0x01113fd0
-extern "C" void HK_CALL hkGsk_initFaceCache(void* shapeA, void* shapeB,
-                                            const hkTransform* aTb);                   // 0x01113e90
-extern "C" void HK_CALL hkGsk_updateVertexCache(float* featureInfo);                   // 0x0110cd00
-
-extern "C" void HK_CALL hkGsk_getClosestFeature(void* shapeA, void* shapeB,
-                                                const hkTransform* aTb, float* out);   // 0x0110e510
-
 // ---- agent3 entry points (defined in s010ff6d0.cpp) ------------------------------------------------------
 extern "C" void HK_CALL hkPredGskAgent3_removePoint(hkAgentEntry*, void*, hkContactPointId);
 extern "C" void HK_CALL hkPredGskAgent3_commitPotential(hkAgentEntry*, void*, hkContactPointId);

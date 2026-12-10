@@ -280,8 +280,8 @@ enum { kGameCreature = 0x1654C01, kGameTribe = 0x1654C02, kScenarioMode = 0x1654
 
 // Small out-of-line helpers of this file.
 bool GetNamedTarget(uint32_t id, cActionTarget* pTarget);           // 0x00AD2650
-cCreature* GetTargetCreature(cGameObjectPtr* p);                    // 0x00AD2690 (Cast 0xD0036E08)
-cTribe* GetTargetTribe(cGameObjectPtr* p);                          // 0x00AD26B0 (Cast 0x4F396A66)
+cCreature* FUN_00ad2690(cGameObjectPtr* p);                    // 0x00AD2690 (Cast 0xD0036E08)
+cTribe* FUN_00ad26b0(cGameObjectPtr* p);                          // 0x00AD26B0 (Cast 0x4F396A66)
 cGameObject* GetScenarioObject(cGameObject* p);                     // 0x00AD26D0 (CastObject 0x01186577)
 cSpaceInventory* GetActionInventory();                              // 0x00AD4A10
 
@@ -355,7 +355,7 @@ int ResolveActionTarget(cAction* pAction)
             }
             target.mpObject = found;
             if (data->mbAlert)
-                GetTargetCreature(&target.mpObject)->AlertBehavior();
+                FUN_00ad2690(&target.mpObject)->AlertBehavior();
             break;
         }
         case kGameTribe: {
@@ -418,7 +418,7 @@ int ResolveActionTarget(cAction* pAction)
             if (!GetNamedTarget(data->mTribeID, &tribeTarget))
                 return 1;
             GetNamedTarget(data->mTribeID, &tribeTarget);
-            cTribe* tribe = GetTargetTribe(&tribeTarget.mpObject);
+            cTribe* tribe = FUN_00ad26b0(&tribeTarget.mpObject);
             target.mpObject = tribe->GetChieftain();
             if (!target.mpObject.mpObject) {
                 const CreatureVector& members = tribe->GetMembers();

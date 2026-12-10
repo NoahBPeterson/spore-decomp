@@ -27,8 +27,8 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INT
 extern "C" void*    __cdecl FUN_00f473a0(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0 operator_new
 extern "C" void*    __cdecl FUN_00a206f0(void);            // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void*    __cdecl FUN_00df5f40(void);            // 0x00df5f40
-extern "C" void*    __cdecl FUN_00b3d320(void* p);         // 0x00b3d320
-extern "C" void*    __cdecl FUN_00b3d410(int a, void* b, int c); // 0x00b3d410
+extern "C" void*    __cdecl FUN_00b3d320();                // 0x00b3d320
+extern "C" void*    __cdecl FUN_00b3d410();                // 0x00b3d410
 extern "C" void*    __cdecl FUN_00dd9190(void);            // 0x00dd9190
 extern "C" uint32_t* __cdecl FUN_00ef19f0(void);           // 0x00ef19f0 new 9-dword record
 extern "C" void      __cdecl FUN_00de5d00(uint32_t a1, void* a2, int a3, int a4, int a5, void* a6, void* a7); // 0x00de5d00
@@ -50,10 +50,10 @@ public:
     void    __thiscall FUN_00e00650(uint32_t a, void* b);        // 0x00e00650
     void    __thiscall FUN_00e00760(uint32_t a);                 // 0x00e00760 ShowContextSporepedia
     void    __thiscall FUN_00ddb760();                           // 0x00ddb760
-    void    __thiscall FUN_00e3e350();                           // 0x00e3e350
+    void    __thiscall FUN_00e3e350(int a, void* b, int c);      // 0x00e3e350 (ret 12)
     bool    __thiscall FUN_00ec5a60(void* pVec, int a, int b);   // 0x00ec5a60
     bool*   __thiscall FUN_0041e920();                           // 0x0041e920 cProperty::GetBool
-    void    __thiscall FUN_00b1dee0();                           // 0x00b1dee0
+    void    __thiscall FUN_00b1dee0(void* pEd);                  // 0x00b1dee0 (ret 4)
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -481,7 +481,7 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de0e90(uint32_t param_1, uint32_t* p
     pEd->m6e = 0;
     pEd->m6f = 1;
 
-    ((tHost*)FUN_00b3d320(pEd))->FUN_00b1dee0();
+    ((tHost*)FUN_00b3d320())->FUN_00b1dee0(pEd);
     ((void(__thiscall*)(void*))VFN(pEd, 8))(pEd);
 
     ((tHost*)&str)->FUN_006b5240();
@@ -571,8 +571,8 @@ bool __thiscall cGalaxyGameEntryImpl::FUN_00de10a0(uint32_t key, uint32_t* param
             rec[7] = 0;
             rec[8] = 0;
             m30 = 10;
-            void* p = FUN_00b3d410(1, &DAT_01654c10, 1);
-            ((tHost*)p)->FUN_00e3e350();
+            void* p = FUN_00b3d410();
+            ((tHost*)p)->FUN_00e3e350(1, &DAT_01654c10, 1);
             return true;
         }
         if (n != 1 && n != 3)
@@ -708,14 +708,15 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de13d0(uint32_t param_1, uint32_t pa
 // @ 0x00de1600
 void __thiscall cGalaxyGameEntryImpl::FUN_00de1600(uint32_t* param_1)
 {
+    bool bClear = false;
     if (m38 == 0x7a7f799) {
-        if (param_1[0] == 0)
-            goto clear;
-        m24 = param_1[0];
-        m28 = param_1[1];
-        m2c = param_1[2];
-        md0 = 1;
-        {
+        if (param_1[0] == 0) {
+            bClear = true;
+        } else {
+            m24 = param_1[0];
+            m28 = param_1[1];
+            m2c = param_1[2];
+            md0 = 1;
             void* pObj = *(void**)((char*)g_p16c7aa4 + 0x1c);
             bool ok = ((tHost*)pObj)->FUN_00ec5a60(&m24, 1, 0);
             if (!ok) {
@@ -723,16 +724,17 @@ void __thiscall cGalaxyGameEntryImpl::FUN_00de1600(uint32_t* param_1)
                 m28 = 0;
                 md0 = 0;
                 m2c = 0;
-                goto clear;
+                bClear = true;
             }
         }
     }
+    if (!bClear && m38 == 0x7a7f798 && param_1[0] == 0)
+        bClear = true;
+    if (bClear) {
+        m38 = 0;
+        return;
+    }
     if (m38 == 0x7a7f798) {
-        if (param_1[0] == 0) {
-clear:
-            m38 = 0;
-            return;
-        }
         uint32_t* rec = FUN_00ef19f0();
         rec[0] = 0;
         rec[1] = 0;
@@ -747,8 +749,8 @@ clear:
         m28 = param_1[1];
         m2c = param_1[2];
         m30 = 10;
-        void* p = FUN_00b3d410(1, &DAT_01654c10, 1);
-        ((tHost*)p)->FUN_00e3e350();
+        void* p = FUN_00b3d410();
+        ((tHost*)p)->FUN_00e3e350(1, &DAT_01654c10, 1);
     }
     if (kGUI_PanelIDs->m108 == 3 || kGUI_PanelIDs->m108 == 0xd) {
         uint32_t v = m38;

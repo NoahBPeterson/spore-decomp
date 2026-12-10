@@ -205,14 +205,15 @@ struct HtValue {
 
 // Four-byte-key table (find at 0x00685f30, insert at 0x006f21b0).
 struct HtNode  { unsigned mKey; void* mValue; void* mRef; HtNode* mpNext; };
-struct HtIter  { HtNode* node; HtNode** bucket; };
+// A copy constructor makes the iterator a non-POD type, so find returns it through a hidden pointer as retail's does.
+struct HtIter  { HtNode* node; HtNode** bucket; HtIter() {} HtIter(const HtIter& o) : node(o.node), bucket(o.bucket) {} };
 struct HInsertResult { HtNode* node; HtNode** bucket; bool inserted; char pad[3]; };
 struct HtTable {
     unsigned   mHash;                  // +0x00
     HtNode**   mBuckets;               // +0x04
     unsigned   mBucketCount;           // +0x08
     unsigned   mElementCount;          // +0x0c
-    HtIter find(const unsigned& key);                                   // 0x00685f30
+    HtIter find_00685f30(const unsigned& key);                          // 0x00685f30
     HInsertResult insert(const HtValue& value, EaBoolTag flag);              // 0x006f21b0
     void FreeBuckets(unsigned buckets, unsigned count);
     __declspec(noinline) unsigned* FindOrInsert2(const unsigned* key);
@@ -234,7 +235,7 @@ struct HtValueB {
     ~HtValueB();
 };
 struct HtNodeB { unsigned mKeyLo, mKeyHi; void* mValue; unsigned mPad0c; HtNodeB* mpNext; };
-struct HtIterB { HtNodeB* node; HtNodeB** bucket; };
+struct HtIterB { HtNodeB* node; HtNodeB** bucket; HtIterB() {} HtIterB(const HtIterB& o) : node(o.node), bucket(o.bucket) {} };
 struct HInsertResultB { HtNodeB* node; HtNodeB** bucket; bool inserted; char pad[3]; };
 struct HtTableB {
     unsigned   mHash;                  // +0x00
@@ -613,7 +614,7 @@ int EffectsRenderer::ClassifyVertexDesc(unsigned key, unsigned, unsigned a)
     if (a == 0)
     {
         unsigned k = key;
-        HtIter it = mTable88.find(k);
+        HtIter it = mTable88.find_00685f30(k);
         HtNode* end = mTable88.mBuckets[mTable88.mBucketCount];
         void* v;
         if (it.node != end)
@@ -654,7 +655,7 @@ void* EffectsRenderer::FindEntry(unsigned key, unsigned)
 {
     HtTable* t = &mTable88;
     unsigned k = key;
-    HtIter it = t->find(k);
+    HtIter it = t->find_00685f30(k);
     if (it.node != t->mBuckets[t->mBucketCount])
         return (char*)it.node + 4;
     return 0;
@@ -666,7 +667,7 @@ int EffectsRenderer::ContainsKey(unsigned key)
 {
     HtTable* t = &mTable3c;
     HtNode* end = t->mBuckets[t->mBucketCount];
-    if (t->find(key).node == end)
+    if (t->find_00685f30(key).node == end)
     {
         if (!mpKeyed->Contains(key))
             return 0;
@@ -858,7 +859,7 @@ void __cdecl AssignByKey(unsigned key, ResSub* value)
 unsigned* HtTable::FindOrInsert2(const unsigned* key)
 {
     {
-        HtIter it = find(*key);
+        HtIter it = find_00685f30(*key);
         HtNode** pe = mBuckets + mBucketCount;
         HtNode* en = *pe;
         if (it.node != en)

@@ -33,6 +33,7 @@ struct EffectContainer {
 };
 
 // cWeatherManager (subset)
+struct CWMHelper;
 class cWeatherManager {
 public:
     virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
@@ -74,8 +75,8 @@ public:
     void*     mpTerrainMapSet;                                       // +0xd8
     float     mTemperature;                                          // +0xdc
     void*     mpAtmoPtr;                                             // +0xe0
-    void*     mpEffectsHelper0;                                      // +0xe4
-    float     mEffectsHelper1;                                       // +0xe8  (also used as an int handle)
+    CWMHelper* mpEffectsHelper0;                                     // +0xe4
+    uint32_t  mEffectsHelper1;                                       // +0xe8  (also used as an int handle)
     float     mPreviousAtmo;                                         // +0xec
     float     mPreviousTerraformState;                               // +0xf0
     float     mCurrentTerraformState;                                // +0xf4
@@ -122,8 +123,8 @@ struct TerrainMapSet {
 
 struct MapObject {                     // the 0x38-byte map object (cJetStreamMap)
     virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c();
-    void SetValuesPressure(float a, float b, float c);               // 0x00fc3150
-    void SetValues(float a, float b, float c);                       // 0x00fc3000
+    void SetValuesPressure(uint32_t a, float b, float c);               // 0x00fc3150
+    void SetValues(uint32_t a, float b, float c);                       // 0x00fc3000
     float field0c, field10, field14, field18, field1c, field20;
     uint32_t f28, f2c, f30, f34;
 };
@@ -152,17 +153,24 @@ struct MsgServer { virtual void s00(); virtual void s04(); virtual void s08(); v
                    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
                    virtual bool s20(void* handler, int id); };
 
-struct CWMHelper {                                   // the +0xe4 helper object
-    virtual void h00(); virtual void h04(); virtual void h08();
-    virtual float h0c();                             // water level
-    virtual float h10();                             // previous temp
+struct CWMHelper {                                   // the +0xe4 helper object (thiscall getters, float in st0)
+    float GetAtmo();                                 // 0x00fb8a00
+    float QuadOneMinusSplit();                       // 0x00fb7b90
+    float GetTerraformState();                       // 0x00fd9400
 };
+struct CWMSphere {                                   // the +0xe0 object (its vtable hands out the helper)
+    virtual void h00(); virtual void h04(); virtual void h08();
+    virtual uint32_t h0c();                          // value cached at +0xe8
+    virtual CWMHelper* h10();                        // the +0xe4 helper
+};
+struct PropListObj { bool GetDescription(uint32_t id); };            // 0x6a25a0 (ret 4)
+struct WeatherUpd { void UpdateProperties(); };                      // 0x00fc31f0
+struct WeatherFinish { void Finish(); };                             // 0x00fc3f30
 
 // free externals, called with the original argument order
 extern void* EffectsManager();                                       // 0x67ddd0
 extern AppObj* App();                                                // 0x67dd10
 extern void* CheatManager();                                         // 0x67de20
-extern bool  PropListGetDescription(void* list, uint32_t id);        // 0x6a25a0
 extern void  SetKeywordName(int idx, const char* name);              // 0xaa2fd0
 extern void  RegKeywordFunc(int idx, void* fn);                      // 0xaa7fa0
 extern void  SetCloudKeyword(int idx, const char* name);             // 0xf52b70
@@ -170,13 +178,9 @@ extern void  SetCloudGlobal(int idx, void* fn);                      // 0xf58230
 extern ModelMgr* ModelManager();                                     // 0x67dd80
 extern PropMgr*  PropertyManager();                                  // 0x67de30
 extern MapObject* AllocMap(int size, const char* name, int a, int b, int c, int d); // 0xf473a0
-extern float FUN_00fb8a00(CWMHelper* self);                          // 0x00fb8a00
-extern float QuadOneMinusSplit(CWMHelper* self);                     // 0x00fb7b90
-extern float FUN_00fd9400(CWMHelper* self);                          // 0x00fd9400
-extern void  UpdateProperties0xfc31f0(void* self);                   // 0x00fc31f0
-extern void  FUN_00fc3f30(void* self);                               // 0x00fc3f30
-extern void  MapInit0xf8eed0(void* self);                            // 0x00f8eed0
-extern void  FUN_00f92280(int a);                                    // 0x00f92280
+struct MapInitObj { void Init(); };                                  // 0x00f8eed0
+extern "C" char g_14904e8[];                                         // vtable stored by the mid-res map constructor
+struct MidResRef { void Apply(int a); };                            // 0x00f92280
 extern void  FUN_00fc5480();                                         // 0x00fc5480
 extern MsgServer* MessageServer();                                   // 0x67dcc0
 
@@ -212,20 +216,20 @@ bool cWeatherManager::Init(void* terrainSphere)
 
     // 3. cheat keywords
     CheatManager();
-    if (!PropListGetDescription(s_pAppProperties, 0xd8349603)) {
+    if (!((PropListObj*)s_pAppProperties)->GetDescription(0xd8349603)) {
         SetKeywordName(6, "writeForce");
         RegKeywordFunc(6, (void*)0x00fc4eb0);
     }
-    if (!PropListGetDescription(s_pAppProperties, 0xc8cf2af5)) {
+    if (!((PropListObj*)s_pAppProperties)->GetDescription(0xc8cf2af5)) {
         SetCloudKeyword(3, "coriolis");
         SetCloudGlobal(3, (void*)0x00fc5480);
     }
 
     // 4. atmosphere source: pointer + two cached scalars
     mpAtmoPtr = terrainSphere;
-    CWMHelper* helper = (CWMHelper*)terrainSphere;
-    mpEffectsHelper0 = (void*)(int)helper->h10();
-    mEffectsHelper1 = helper->h0c();
+    CWMSphere* sphere = (CWMSphere*)terrainSphere;
+    mpEffectsHelper0 = sphere->h10();
+    mEffectsHelper1 = sphere->h0c();
 
     // 5. model manager -> state manager (retry with a different factory call)
     ModelMgr* mm = ModelManager();
@@ -258,7 +262,7 @@ bool cWeatherManager::Init(void* terrainSphere)
         pLoop->Release();
     }
     if (pm->p2c(0x12e95823, 0x243ad2b, &mpLoopBoxAmbientEffect))
-        UpdateProperties0xfc31f0(this);
+        ((WeatherUpd*)this)->UpdateProperties();
 
     // 7. jet stream map (0x38 bytes) + pressure values
     MapObject* pMap = AllocMap(0x38, "Terrain/WeatherManager/cJetStreamMap", 0, 0, 0, 0);
@@ -291,9 +295,9 @@ bool cWeatherManager::Init(void* terrainSphere)
     ((TerrainMapSet*)mpTerrainMapSet)->RegisterMap(s_fGlobal4, s_fGlobal5, pMap);
 
     // 10. helper scalars -> previous atmo / terraform states
-    mPreviousAtmo = FUN_00fb8a00((CWMHelper*)mpEffectsHelper0);
-    mPreviousTerraformState = (int)QuadOneMinusSplit((CWMHelper*)mpEffectsHelper0);
-    mCurrentTerraformState = (int)FUN_00fd9400((CWMHelper*)mpEffectsHelper0);
+    mPreviousAtmo = mpEffectsHelper0->GetAtmo();
+    mPreviousTerraformState = mpEffectsHelper0->QuadOneMinusSplit();
+    mCurrentTerraformState = mpEffectsHelper0->GetTerraformState();
 
     // 11. effects world swap
     RefObj* pWorld = (RefObj*)((TerrainMapSet*)mpTerrainMapSet)->FetchEffectsWorld(0x3618bef, 0);
@@ -309,7 +313,8 @@ bool cWeatherManager::Init(void* terrainSphere)
     // 12. jet-stream mid-res map (0x24 bytes) -> +0x164
     RefObj* pMidRes = (RefObj*)AllocMap(0x24, "Terrain/WeatherManager/mJetStreamMidRes", 0, 0, 0, 0);
     if (pMidRes != 0) {
-        MapInit0xf8eed0(pMidRes);
+        ((MapInitObj*)pMidRes)->Init();
+        *(void**)pMidRes = (void*)g_14904e8;
     }
     RefObj* pOldMid = (RefObj*)mpJetStreamMidRes;
     if (pMidRes != pOldMid) {
@@ -327,10 +332,10 @@ bool cWeatherManager::Init(void* terrainSphere)
     }
 
     // 13. loop-box warm ambient id + message-server subscription + finish
-    FUN_00f92280(0x40);
+    ((MidResRef*)mpJetStreamMidRes)->Apply(0x40);
     m68 = 0x39faa0f;
     MessageServer()->s20(&m08, 0xf62def);
-    FUN_00fc3f30(this);
+    ((WeatherFinish*)this)->Finish();
 
     return true;
 }

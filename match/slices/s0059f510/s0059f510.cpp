@@ -305,7 +305,7 @@ IPropertyManager* PropertyManager();                              // 0x0067de30
 uint32_t GetPropIDForAbility(uint32_t ability, int level);        // 0x00459370 (cdecl)
 uint32_t GetVerbCategory(cPropertyList* icon);                    // 0x004e58c0 (cdecl)
 bool IsDietCategory(uint32_t category);                           // 0x004e5910 (cdecl)
-bool GetPropertyAsKeyArray(cPropertyList* list, uint32_t id, int* count, ResourceKey** keys);   // 0x006a0ae0 (cdecl)
+bool FUN_006a0ae0(cPropertyList* list, uint32_t id, int* count, ResourceKey** keys);   // 0x006a0ae0 (cdecl)
 
 class cString {
 public:
@@ -451,7 +451,7 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
             listId = 0x4ecf38a;
         int count = 0;
         ResourceKey* keys;
-        if (GetPropertyAsKeyArray(props.mpObject, listId, &count, &keys)) {
+        if (FUN_006a0ae0(props.mpObject, listId, &count, &keys)) {
             for (int i = 0; i < count; i++) {
                 AutoRefCount<cPropertyList> icon;
                 if (PropertyManager()->GetPropertyList(keys[i].instanceID, keys[i].groupID, icon.GetAddress())

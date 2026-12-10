@@ -4,10 +4,6 @@
 #include "types.h"
 
 // ---------------------------------------------------------------- externals
-void  WString_FreeBuffer(void* self);                              // 0x4237d0
-void  WString_Assign(void* self, const void* b, const void* e);    // 0x423650
-void  WString_AllocateSelf(void* self, const void* b, const void* e);// 0x423820
-void  AString_Assign(void* self, const void* b, const void* e);    // 0x454cb0
 void* EAAlloc(void* alloc, int size, int align, int flags);        // 0x42dee0
 void  EADealloc(void* p);                                          // 0xf47380
 void* UninitCopy10(void* first, void* last, void* result);         // 0x54b400
@@ -28,6 +24,10 @@ struct WStr {
     uint16_t* mpCapacity;
     int       mAlloc;
     void Alloc040(const void* b, const void* e);   // 0x47d390 basic_string<char>::RangeCtor
+    void FreeBuffer();                             // 0x004237d0
+    void Assign(const void* b, const void* e);     // 0x00423650 (wide string assign)
+    void AllocateSelf(const void* b, const void* e); // 0x00423820
+    void AAssign(const void* b, const void* e);    // 0x00454cb0 (narrow string assign)
 };
 // 20-byte map element: key + 16-byte string.
 struct Pair20 {
@@ -71,7 +71,7 @@ void* FUN_00549e40(char* first, char* last, char* result)
     void* res = UninitCopy10(first, last, result);
     char* tmp = result;
     while (first != last) {
-        WString_FreeBuffer(first);
+        ((WStr*)(first))->FreeBuffer();
         first += 0x10;
         tmp += 0x10;
     }
@@ -205,7 +205,7 @@ void* V::FUN_0054a920(Pair20* position, const Pair20* value)
         Sub_54b630(position, mpEnd - 0x14, mpEnd);
         position->key = pv->key;
         if (&pv->str != &position->str) {
-            AString_Assign(&position->str, pv->str.mpBegin, pv->str.mpEnd);
+            position->str.AAssign(pv->str.mpBegin, pv->str.mpEnd);
         }
         mpEnd += 0x14;
         return mpEnd;
@@ -249,7 +249,7 @@ void* V::FUN_0054ac70(char* otherp)
             void* buf = Sub_54b480((char*)this, n, other->mpBegin, other->mpEnd);
             char* p = mpBegin;
             char* e = mpEnd;
-            while (p < e) { WString_FreeBuffer(p); p += 0x10; }
+            while (p < e) { ((WStr*)(p))->FreeBuffer(); p += 0x10; }
             if (mpBegin != 0) EADealloc(mpBegin);
             mpBegin = (char*)buf;
             mpCapacity = (char*)buf + n * 0x10;
@@ -257,7 +257,7 @@ void* V::FUN_0054ac70(char* otherp)
             WStr* dst = (WStr*)mpBegin;
             WStr* mid = (WStr*)other->mpBegin + ((int)(mpEnd - mpBegin) >> 4);
             for (WStr* src = (WStr*)other->mpBegin; src != mid; src = src + 1) {
-                if (src != dst) WString_Assign(dst->mpBegin, src->mpBegin, src->mpEnd);
+                if (src != dst) dst->Assign(src->mpBegin, src->mpEnd);
                 dst = dst + 1;
             }
             void* end;
@@ -265,12 +265,12 @@ void* V::FUN_0054ac70(char* otherp)
         } else {
             WStr* dst = (WStr*)mpBegin;
             for (WStr* src = (WStr*)other->mpBegin; src != (WStr*)other->mpEnd; src = src + 1) {
-                if (src != dst) WString_Assign(dst->mpBegin, src->mpBegin, src->mpEnd);
+                if (src != dst) dst->Assign(src->mpBegin, src->mpEnd);
                 dst = dst + 1;
             }
             char* p = (char*)dst;
             char* e = mpEnd;
-            while (p < e) { WString_FreeBuffer(p); p += 0x10; }
+            while (p < e) { ((WStr*)(p))->FreeBuffer(); p += 0x10; }
         }
         mpEnd = mpBegin + n * 0x10;
     }

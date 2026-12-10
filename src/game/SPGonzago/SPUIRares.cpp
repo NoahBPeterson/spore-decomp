@@ -60,6 +60,7 @@ public:
 class CSfv
 {
 public:
+    CSfv* Construct();                 // 0x0082a040 (SFV::SFV)
     void Shutdown_0082a450();
     void Update_0082a500(int a);
 };
@@ -75,6 +76,8 @@ public:
 class CFeedList
 {
 public:
+    CFeedList* Construct();            // 0x00663040 (cSPUIFeedList::Ctor)
+    void  FUN_00663860(void* pWindow, uint32_t nKey, int a, int b);   // 0x00663860 (ReloadCallback)
     void  FUN_006628d0();
     void  FUN_00662920(int on);
     void* FUN_00662a20(int a);
@@ -104,6 +107,7 @@ class cEmpire;
 struct Sub48
 {
     void  Init_00e0a390();
+    bool  FUN_00e0a4c0(void* pWindow, float* pVec);   // 0x00e0a4c0
     void  FUN_00e0a5c0();
     void  FUN_00e0a400();
     bool  FUN_00e0a780(int a, void* b);
@@ -142,6 +146,7 @@ public:
     CFeedItem*  mpSelected;     // +0xd4
 
     void InitBase_00e18bb0();
+    void FUN_00e186d0(void* a, void* b, void* c, void* d);   // 0x00e186d0 (cUIMissionCardPanel::OnNotify)
     void OnWinProcAdd_010829f0(int arg);
     void BaseDestroy_00e18810();
     void BaseDestroy2_00e18980();
@@ -181,14 +186,8 @@ struct CEvent
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 void  __cdecl FUN_00e0a640(void* self);                // 0x00e0a640
-void  __cdecl FUN_00e0a4c0(void* self, void* a);       // 0x00e0a4c0
 void  __cdecl FUN_00e18a30(void* self);                // 0x00e18a30
-void  __cdecl FUN_00e186d0(void* self, void* a, void* b, void* c, void* d);  // 0x00e186d0
 void  __cdecl FUN_00662920(void* self, int b);         // 0x00662920
-void  __cdecl FUN_00663350(void* self, void* a);       // 0x00663350
-void  __cdecl FUN_00663860(void* a, void* b, void* c, int d, void* e);  // 0x00663860
-void* __cdecl FUN_0082a040(void* self);                // 0x0082a040 SFV::SFV (its name has no address the unmatched check resolves)
-void* __cdecl FUN_00663040(void* self);                // 0x00663040 cSPUIFeedList ctor
 // ---- items of slice s01063a10 end
 
 // @ 0x010646f0
@@ -213,21 +212,17 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
 void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void* a4, void* a5)
 {
   char* p = (char*)self;
-  ((void(__thiscall*)(void*, void*, void*, void*, void*))FUN_00e186d0)(
-      p, a2, a3, a4, a5);
+  ((cEmpire*)p)->FUN_00e186d0(a2, a3, a4, a5);
   *(u8*)(p + 0x40) = 0;
   *(u32*)(p + 0x44) = 0;
 
-  u32 local_10 = 0;
-  float local_c = 0.0f;
-  u32 local_8 = 0;
-  (void)local_c; (void)local_8;
+  float rect[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
   void* w = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00928, true);
-  ((void(__thiscall*)(void*, void*))FUN_00e0a4c0)(p + 0x48, w);
+  ((Sub48*)(p + 0x48))->FUN_00e0a4c0(w, rect);
 
   char* sfv = (char*)operator new[](0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
-  sfv = sfv ? (char*)FUN_0082a040(sfv) : 0;
+  sfv = sfv ? (char*)((CSfv*)sfv)->Construct() : 0;
   char* oldS = *(char**)(p + 0xb8);
   if (sfv != oldS) {
     if (sfv != 0) (*(void(__thiscall**)(char*))(*(void***)sfv + 0))(sfv);
@@ -246,12 +241,13 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     char* sub = (char*)(*(void* (__thiscall**)(char*))(*(void***)wc + 0x10 / 4))(wc);
     (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xd8 / 4))(sub, own);
     float* r = (float*)(*(void* (__thiscall**)(char*))(*(void***)wc + 0x38 / 4))(wc);
-    local_10 = *(u32*)&r[0];
-    local_c = r[2];
-    local_8 = *(u32*)&r[3];
+    rect[0] = r[0];
+    rect[1] = r[1];
+    rect[2] = r[2];
+    rect[3] = r[3];
     float off = (*(SFV**)(p + 0xb8))->GetScrollOffset();
-    local_c += off;
-    (*(void(__thiscall**)(char*, void*))(*(void***)own + 0x6c / 4))(own, &local_10);
+    rect[2] += off;
+    (*(void(__thiscall**)(char*, void*))(*(void***)own + 0x6c / 4))(own, rect);
     (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xdc / 4))(sub, wc);
     (*(void(__thiscall**)(char*, char*))(*(void***)(char*)a2 + 0xd8 / 4))((char*)a2, wc);
     (*(void(__thiscall**)(char*, int, int))(*(void***)wc + 0x70 / 4))(wc, 0, 0);
@@ -259,7 +255,7 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   }
 
   char* fl = (char*)operator new[](0x6c, "UI/cSPUIFeedList", 0, 0, 0, 0);
-  fl = fl ? (char*)FUN_00663040(fl) : 0;
+  fl = fl ? (char*)((CFeedList*)fl)->Construct() : 0;
   char* oldF = *(char**)(p + 0xd0);
   if (fl != oldF) {
     if (fl != 0) (*(void(__thiscall**)(char*))(*(void***)fl + 0))(fl);
@@ -269,10 +265,9 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
 
   char* fl2 = *(char**)(p + 0xd0);
   void* ww = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00660, true);
-  ((void(__thiscall*)(void*, u32, int, int))FUN_00663860)(fl2, 0xee896903, 1, 0);
-  (void)ww;
-  ((void(__thiscall*)(void*, int))FUN_00663350)(fl2, 0);
-  ((void(__thiscall*)(void*, int))FUN_00662920)(fl2, 0);
+  ((CFeedList*)fl2)->FUN_00663860(ww, 0xee896903, 0, 0);
+  ((CFeedList*)fl2)->FUN_00663350(0);
+  ((CFeedList*)fl2)->FUN_00662920(0);
   if (wc != 0) {
     (*(void(__thiscall**)(char*))(*(void***)wc + 1))(wc);
   }

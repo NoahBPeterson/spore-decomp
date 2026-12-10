@@ -78,7 +78,7 @@ struct LinkMap {                                                            // e
     Node*    mpAnchorRight;                                                 // +0x0c
     uint32_t mAnchorColor;                                                  // +0x10
     int      mCount;                                                        // +0x14
-    Iter find(const Key& k);                                                // 0x00d0bd60 (thiscall, sret)
+    Iter* find(Iter* out, const Key* k);                                    // 0x00d0bd60 (thiscall, ret 8)
     tBuildingLinkEffect& operator[](const Key& k);                          // 0x00d0ff80 (thiscall)
     Node* End() { return mpAnchorParent; }
     Node* Begin() { return mpAnchorLeft; }
@@ -303,7 +303,8 @@ void cCommunityEditor::RefreshOrCreateBuildingLinkEffect(LinkMap* map, int a, in
         break;
     }
 
-    Iter it = map->find(key);
+    Iter it;
+    map->find(&it, &key);
     float f = 0.0f;
     tBuildingLinkEffect* v;
     if (it.node == map->End()) {

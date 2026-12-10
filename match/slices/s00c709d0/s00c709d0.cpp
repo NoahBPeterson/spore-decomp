@@ -61,6 +61,7 @@ struct ArtifactEntry {
 };
 
 struct PlanetData {
+    void* GetCommContext_00ce6950();     // 0x00ce6950 thiscall (cStarRecordRef::GetCommContext)
     virtual int AddRef();          // +0x0
     virtual int Release();         // +0x4
     char pad_08[0x28 - 4];
@@ -110,7 +111,11 @@ struct cCivData {
     void    EraseCity_00ff1fb0(int idx);
     int     GetAccessFlags_00ff0420();
 };
-struct SimSingleton { bool FUN_00ae3740(); bool FUN_00ae4180_00(int id); };
+struct SimSingleton {
+    SimSingleton* FUN_00ae5c30_ctor();       // 0x00ae5c30 thiscall, returns this
+    bool FUN_00ae3740();
+    bool FUN_00ae4180_00(int id);
+};
 struct NodeBB9 { int fn_00bb9ae0(); };
 struct StarMgr {
     void* GetEmpireByID_00ba9370(void* avatar);   // +0xba9370 (ret 4)
@@ -255,7 +260,6 @@ int    FUN_00c70880_this(VPlanet* self);
 int    FUN_00c705c0_00(PlanetData* pd, int a);
 void   SetPlanetTechLevel_00c706d0(PlanetData* pd, int v);
 void*  operator_new_00f473a0(int size, const char* file, int a, int b, int c, int d);
-void*  SimSingleton_ctor_00ae5c30(void* mem);
 void*  FUN_00c65e0_00();
 void __fastcall cSpatialObject_ctor_00c89630(void* p);
 void __fastcall cGameData_ctor_00b18660(void* p);
@@ -265,11 +269,10 @@ struct RandomLCG { uint32_t RandomUint32Uniform(int n); };
 struct HasAccess { int GetAccessFlags_00ff0420(); };
 extern char g_rngObj_01601760;
 void*  GetProfile_004df550(void* mgr, uint32_t* key);
-void*  cStarRecordRef_GetCommContext_00ce6950(PlanetData* p);
-void   FUN_0103ca40_00(PlanetData* p, int a);
+struct SpaceTrading { void ChooseNPCSpices_0103ca40(PlanetData* p, int a); };   // 0x0103ca40 thiscall ret 8
+SpaceTrading* FUN_00b3d3d0_00();             // 0x00b3d3d0 (global getter; takes no arguments)
 void   FUN_00b96f40_00(PlanetData* p, int a);
 void   FUN_00c3f2d0_00(void* o, void* p);
-void   FUN_00b3d3d0_00(void* p, int a);
 void   FUN_00c3f1b0_00(void* o, float a, float b);
 void*  FUN_00c7e280_00(void* p);
 void*  FUN_00c716d0_00(void* mgr);
@@ -520,7 +523,8 @@ void VPlanet::FUN_00c711e0(int id)
 {
     PlanetData* pd = mpPlanet;
     int n = (int)(pd->mp160 - pd->mp15C) >> 2;
-    for (int i = 0; i < n; ++i) {
+    bool found = false;
+    for (int i = 0; i < n && !found; ++i) {
         cCivData* civ = (cCivData*)pd->fn_00b8dec0(i);
         IntVec* vec = civ->GetCities_005c65e0();
         int cnt = (int)(vec->end - vec->begin);
@@ -531,21 +535,21 @@ void VPlanet::FUN_00c711e0(int id)
                 if (vec->begin == vec->end) {
                     if (g_simSingleton_0167a60c == 0) {
                         void* mem = operator_new_00f473a0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-                        g_simSingleton_0167a60c = mem ? SimSingleton_ctor_00ae5c30(mem) : 0;
+                        g_simSingleton_0167a60c = mem ? ((SimSingleton*)mem)->FUN_00ae5c30_ctor() : 0;
                     }
                     int acc = ((HasAccess*)civ)->GetAccessFlags_00ff0420();
                     if (!((SimSingleton*)g_simSingleton_0167a60c)->FUN_00ae4180_00(acc))
                         mpPlanet->fn_00b8df80(i);
                 }
-                goto check;
+                found = true;
+                break;
             }
         }
     }
-check:
     if (mpPlanet->mp15C == mpPlanet->mp160) {
         if (g_simSingleton_0167a60c == 0) {
             void* mem = operator_new_00f473a0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-            g_simSingleton_0167a60c = mem ? SimSingleton_ctor_00ae5c30(mem) : 0;
+            g_simSingleton_0167a60c = mem ? ((SimSingleton*)mem)->FUN_00ae5c30_ctor() : 0;
         }
         if (!((SimSingleton*)g_simSingleton_0167a60c)->FUN_00ae3740()) {
             void* ms = MessageServer_0067dcc0();
@@ -661,7 +665,7 @@ void VPlanet::FUN_00c71750(PlanetData* p)
         mpPlanet = p;
         if (old != 0) old->Release();
     }
-    mField140 = (uint32_t)cStarRecordRef_GetCommContext_00ce6950(p);
+    mField140 = (uint32_t)p->GetCommContext_00ce6950();
     bool b = (p->mField2C & 0x21) != 0;
     if (p->fn_00b8dab0() == 5 && b) p->fn_00b8d920(0);
     switch (p->mField28) {
@@ -672,8 +676,7 @@ void VPlanet::FUN_00c71750(PlanetData* p)
         break;
     case 2: case 3: case 4: case 5:
         mField184 = 5.0f;
-        FUN_00b3d3d0_00(p, 0);
-        FUN_0103ca40_00(p, 0);
+        FUN_00b3d3d0_00()->ChooseNPCSpices_0103ca40(p, 0);
         break;
     }
     int s = p->fn_00b8dab0();

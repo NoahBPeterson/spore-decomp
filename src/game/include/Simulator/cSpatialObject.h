@@ -104,6 +104,7 @@ public:
     void    StartEffect(int id, int b);                                       // 0x00c88980
     void    UpdateEffects();                                                  // 0x00c8aa60
     void    DestroyEffect(int id, int transition);                            // 0x00c8ad30
+    void    SetEffectFloat(int id, float value);                              // 0x00c88a00
     __declspec(noinline) SpatialEffect* CreateEffectInternal(void* p2, int p3, void* p4, int p5);  // 0x00c8ae20
     void    CreateEffect4(void* a, void* b, void* c, void* d);                // 0x00c8b040
     void    CreateEffect3(void* a, void* b, void* c);                         // 0x00c8b060

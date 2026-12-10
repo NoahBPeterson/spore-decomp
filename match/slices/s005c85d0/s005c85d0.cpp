@@ -46,6 +46,7 @@ class sp_vector {
   int mAllocator[2];
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector();  // 0x005c7f10
+  void DoInsertValue(T* position, const T& value);  // 0x005c8480 (AutoRefCount<cSPPaletteItem> only)
   T* begin() { return mpBegin; }
   T* end() { return mpEnd; }
 };
@@ -324,7 +325,6 @@ cSPPropertyList* PropertyManager();              // 0x0067de30
 bool GetPropertyAsVector4(cSPPropertyList* list, unsigned id, float* out);  // 0x006a1160
 void GetPropertyAsKey(cSPPropertyList* list, unsigned id, void* out);       // 0x006a1250
 void GetPropertyAsKeyInstance(cSPPropertyList* list, unsigned id, void* out); // 0x006a12a0
-void PagePartInsert(eastl::sp_vector<AutoRefCount<cSPPaletteItem> >* v, AutoRefCount<cSPPaletteItem>* e); // 0x005c8480
 void PagePartCopyBackward(AutoRefCount<cSPPaletteItem>* first, AutoRefCount<cSPPaletteItem>* last,
                           AutoRefCount<cSPPaletteItem>* dest);          // 0x005c2fa0
 void* PagePartAlloc(unsigned n);                                        // 0x00f473a0
@@ -425,7 +425,7 @@ bool cSPPalettePage::CommonInit(int a, int b)
       if (slot)
         slot->mpObject = 0;
     } else {
-      PagePartInsert(&mItems, &item);            // 0x005c8480
+      mItems.DoInsertValue(mItems.mpEnd, item);
       if (item.mpObject)
         item.mpObject->Release();
     }

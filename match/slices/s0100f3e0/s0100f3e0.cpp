@@ -76,8 +76,8 @@ struct cGameNounOwner {
     int   GetNounType();                                      // 0x00b8dab0
     cGameNounManager* GetNounManager();                       // 0x00b8de30
     bool  FUN_00b8d9a0();                                     // 0x00b8d9a0
+    bool  FUN_00b8e040(int id);                               // 0x00b8e040 (ret 4)
 };
-bool            FUN_00b8e040(void* pNoun, int id);            // 0x00b8e040
 int             FUN_01021300();                               // 0x01021300 (player empire)
 
 struct RandomLinearCongruential {
@@ -86,7 +86,8 @@ struct RandomLinearCongruential {
 extern RandomLinearCongruential g_random;                     // 0x01601760
 
 struct cSpaceTradeRouteManager {
-    bool FUN_01037d90();                                      // 0x01037d90
+    bool FUN_01037d90(void* pAvatar);                         // 0x01037d90 (ret 4)
+    bool FUN_01037d90Pushed();                                // 0x01037d90 (its argument was pushed before the star manager call)
     int GetNumberOfPlayerTradeRoutes();                       // 0x01037f20
 };
 
@@ -97,13 +98,15 @@ struct cEmpire {
 };
 
 struct cStarManager {
-    void* GetRecord();                                        // 0x00ba6dc0
-    int   GetEmpireByID();                                    // 0x00ba9370
-    void  GetOrActivatePlanet(void** out);                    // 0x00bb59b0
+    void* GetRecord(int nEmpire);                             // 0x00ba6dc0 (ret 4)
+    int   GetEmpireByID(void* pAvatar);                       // 0x00ba9370 (ret 4)
+    void  GetOrActivatePlanet(void* pRecord, void** out);     // 0x00bb59b0 (ret 8)
     cSpaceTradeRouteManager* GetTradeRouteManager();          // 0x00ba6490
 };
-cStarManager* __stdcall StarManager(void* pAvatar);           // 0x00b3d2a0 (one argument)
-cStarManager* __cdecl StarManagerNoArg();                     // 0x00b3d2a0 (no argument)
+cStarManager* __cdecl StarManager();                          // 0x00b3d2a0 (no arguments; values pushed before the call belong to the method called on it)
+// FUN_010103f0 only: retail pushes the avatar before this call and the trade route manager's method pops it. Declared
+// stdcall the compiler emits exactly retail's bytes and the stack ends balanced, so the matched function keeps this form.
+cStarManager* __stdcall StarManagerPushed(void* pAvatar);     // 0x00b3d2a0
 
 struct cStarRecordRef {
     int   GetCommContext();                                   // 0x00ce6950
@@ -135,10 +138,9 @@ struct cPlanetTimer {
 };
 double FUN_0100d500(float seconds, float rate);               // 0x0100d500
 
-void* NounManager(uint id);                                   // 0x00b3d300
+void* NounManager();                                          // 0x00b3d300 (no arguments)
 struct cTerrainSphere {
-    double GetRadius();                                       // 0x00c75c30 (no argument)
-    double GetRadius(uint id);                                // 0x00c75c30 (pops its stack argument)
+    float GetRadius(uint id);                                 // 0x00c75c30 (ret 4)
 };
 struct cTerrainEditor {
     cTerrainSphere* GetCurrentTerrainSphere();                // 0x00f67d90
@@ -333,11 +335,11 @@ double SP::PirateRaidPlunderEvent::GetEventFrequency(uint64 deltaMs)
         fRate = *p->GetFloat();
     if (((SpaceGame*)SpaceGameGet())->mFlags & 0x200)
         fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9) * fRate;
-    fRate = ((cTerrainEditor*)NounManager(0xc42edf05))->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
+    fRate = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
     SpaceGameData* pData = ((SpaceGame*)SpaceGameGet())->mpData;
     IntVector* pPlanets = &pData->mPlanets;
     int nPlanets = pPlanets->mpEnd - pPlanets->mpBegin;
-    int nRoutes = StarManagerNoArg()->GetTradeRouteManager()->GetNumberOfPlayerTradeRoutes();
+    int nRoutes = StarManager()->GetTradeRouteManager()->GetNumberOfPlayerTradeRoutes();
     int nTotal = nRoutes + nPlanets;
     if (nTotal <= 0)
         return 0.0f;
@@ -369,7 +371,7 @@ double SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
                 fRate = *p->GetFloat();
             if (((SpaceGame*)SpaceGameGet())->mFlags & 0x200)
                 fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(9) * fRate;
-            double dRadius = ((cTerrainEditor*)NounManager(0xc42edf05))->GetCurrentTerrainSphere()->GetRadius();
+            double dRadius = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05);
             double dScale = dRadius * fRate;
             if (0.0 < dScale)
                 return (float)(1.0 - exp((double)deltaMs / dScale * -0.000301030028f));
@@ -422,13 +424,12 @@ uchar cSimulatorUniverse::HasVisibleAvatar(void* pNoun)
     if (((cGameNounOwner*)pNoun)->GetNounType() != 5)
         return false;
     cGameNounManager* pNouns = ((cGameNounOwner*)pNoun)->GetNounManager();
-    cStarManager* pStars = StarManager(pNouns->GetAvatar());
-    int nEmpire = pStars->GetEmpireByID();
+    int nEmpire = StarManager()->GetEmpireByID(pNouns->GetAvatar());
     if (!nEmpire)
         return false;
     if (nEmpire == (int)FUN_01021300()) {
         void* pPlanet = 0;
-        StarManager(pNoun)->GetOrActivatePlanet(&pPlanet);
+        StarManager()->GetOrActivatePlanet(pNoun, &pPlanet);
         float fValue = ((cPlanetTimer*)pPlanet)->GetTimeSinceLastColonyPlaced();
         if ((double)m118 > fValue) {
             if (pPlanet)
@@ -458,7 +459,7 @@ double SP::HappinessDisasterEvent::GetEventFrequency(uint64 deltaMs)
     if (!((cGameNounOwner*)pPlanet)->FUN_00b8d9a0())
         return 0.0f;
     void* pRef = 0;
-    StarManager(pPlanet)->GetOrActivatePlanet(&pRef);
+    StarManager()->GetOrActivatePlanet(pPlanet, &pRef);
     if (((cPlanetRecord*)pRef)->mUncolonized != 0) {
         ResetPlanet(&pRef);
         return 0.0f;
@@ -470,11 +471,11 @@ double SP::HappinessDisasterEvent::GetEventFrequency(uint64 deltaMs)
         return 0.0f;
     }
     GetPropertyT_int(gSimUniverse->mpTuning, 0x4f3b63f, (int*)&fRate);
-    if (FUN_00b8e040(pPlanet, g_placeHappinessBooster))
+    if (((cGameNounOwner*)pPlanet)->FUN_00b8e040(g_placeHappinessBooster))
         fRate = fRate * 2.0f;
     if (((SpaceGame*)SpaceGameGet())->mFlags & 0x10)
         fRate = fRate * 3.0f;
-    fRate = ((cTerrainEditor*)NounManager(0xc42edf05))->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
+    fRate = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
     m08 = ((cStarRecordRef*)pPlanet)->GetCommContext();
     fRate = (float)FUN_0100d500(fDelta * 0.001f, fRate);
     if (pRef)
@@ -510,7 +511,7 @@ double SP::BiosphereCollapseEvent::GetEventFrequency(uint64 deltaMs)
         fRate = *p->GetFloat();
     if (((SpaceGame*)SpaceGameGet())->mFlags & 0x800)
         fRate = ((SpaceGame*)SpaceGameGet())->GetRaidSpeedFactor(0xb) * fRate;
-    fRate = ((cTerrainEditor*)NounManager(0xc42edf05))->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
+    fRate = ((cTerrainEditor*)NounManager())->GetCurrentTerrainSphere()->GetRadius(0xc42edf05) * fRate;
 
     if (nPlanets <= 0)
         return 0.0f;
@@ -529,7 +530,7 @@ void* SP::HappinessDisasterEvent::TryCreateMission(void* pMission, int param)
     mTimeSinceLastEvent = 0.0f;
     int nEmpire = m08;
     if (nEmpire != 0) {
-        void* pRecord = StarManager((void*)nEmpire)->GetRecord();
+        void* pRecord = StarManager()->GetRecord(nEmpire);
         if (pRecord)
             ((cGameNounOwner*)pRecord)->AddRef();
         void* pResult = ((IMission*)pMission)->Create(pRecord, param);
@@ -548,7 +549,7 @@ void* SP::HappinessDisasterEvent::TryCreateMission(void* pMission, int param)
         if (!((cGameNounOwner*)pNoun)->FUN_00b8d9a0())
             continue;
         ResetPlanet(&pPlanet);
-        StarManager(pNoun)->GetOrActivatePlanet(&pPlanet);
+        StarManager()->GetOrActivatePlanet(pNoun, &pPlanet);
         if (((cPlanetRecord*)pPlanet)->mUncolonized == 0) {
             void* pResult = ((IMission*)pMission)->Create(pNoun, param);
             if (pPlanet)
@@ -656,9 +657,9 @@ double FUN_010103f0(void* pObject)
     }
     cGameNounManager* pNouns = ((cGameNounOwner*)pObject)->GetNounManager();
     void* pAvatar = pNouns->mpAvatar70;
-    cStarManager* pStars = StarManager(pAvatar);
+    cStarManager* pStars = StarManagerPushed(pAvatar);
     cSpaceTradeRouteManager* pRoutes = pStars->GetTradeRouteManager();
-    if (pRoutes->FUN_01037d90())
+    if (pRoutes->FUN_01037d90Pushed())
         fTotal = fTotal * 1.5f;
     return fTotal;
 }

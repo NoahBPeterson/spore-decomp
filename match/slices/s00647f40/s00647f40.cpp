@@ -302,8 +302,8 @@ typedef void (__thiscall *Fn_v0)(void*);
 extern "C" void EA_RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x571db0
 extern "C" void DoFreeNodes34(void* buckets, unsigned int n);                    // 0x961d60
 extern "C" void DoFreeBucketsVoidP(void* buckets, unsigned int n);               // 0x693230
-extern "C" void FUN_0093a560();        // EA::Stopwatch::Stopwatch(this, units, running)  @ 0x93a560
-extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
+struct StopwatchMem { void Construct_0093a560(int units, bool running); };   // 0x0093a560 EA::Stopwatch::Stopwatch (thiscall)
+struct FlagKeyMem { void Set_0066a5e0(int fill, uint32_t value); };          // 0x0066a5e0 FlagKey fill (thiscall)
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
 extern void* gEmptyBucketArray;                                                  // 0x154df28 (empty hashtable sentinel)
 
@@ -428,7 +428,7 @@ void* cSPUIAssetGrid::Ctor()
     AT(uint8_t, 0x29) = 0;
     AT(uint8_t, 0x2a) = 1;
     AT(float, 0x3c) = 0.0f;
-    ((void(__thiscall*)(void*, int, int))FUN_0093a560)((char*)this + 0x40, 4, 0);    AT(void*, 0x58) = 0;
+    ((StopwatchMem*)((char*)this + 0x40))->Construct_0093a560(4, false);    AT(void*, 0x58) = 0;
     AT(void*, 0x5c) = 0;
     AT(void*, 0x60) = 0;
     AT(void*, 0x64) = 0;
@@ -520,7 +520,7 @@ void* cSPUIAssetGrid::Ctor()
     AT(void*, 0x1e8) = 0;
     AT(uint8_t, 0x1ec) = 0;
     AT(uint8_t, 0x1ed) = 0;
-    ((void(__thiscall*)(void*, int, uint32_t))FUN_0066a5e0)((char*)this + 0x1f0, 1, g_140042c);
+    ((FlagKeyMem*)((char*)this + 0x1f0))->Set_0066a5e0(1, g_140042c);
     AT(void*, 0x210) = 0;
     AT(float, 0x214) = 24.0f;
     AT(void*, 0x218) = 0;

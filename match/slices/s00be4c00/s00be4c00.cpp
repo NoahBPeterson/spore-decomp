@@ -124,6 +124,7 @@ struct cObj120 {
   virtual void  v40(); virtual void  v44(); virtual void  v48(); virtual void  v4c();
   virtual void  v50(); virtual void  v54(); virtual void  v58();
   virtual void* v5c(Vec3* out);       // 0x5c
+  void FUN_00c8b2e0();                // 0x00c8b2e0 (thiscall, ret 0)
   void FUN_00c88b00(void* stream);    // 0x00c88b00
 };
 
@@ -281,7 +282,9 @@ struct cRaidBeh : cRaidBehBase {
   void  FUN_00be1ef0(void* noun, u32 v);          // 0x00be1ef0
   void  FUN_00be33e0(void* noun);                 // 0x00be33e0
   void  FUN_00bd9660(void* noun);                 // 0x00bd9660
-  void  FUN_00c8b2e0(void* p);                    // 0x00c8b2e0
+  bool  RemoveAgent(void* noun);                  // 0x00be3350
+  void* FUN_00bdf9e0(void* id);                   // 0x00bdf9e0
+  void  FUN_00c01e80();                           // 0x00c01e80
   void  FUN_00bda0a0();                           // 0x00bda0a0
   void  Read(void* stream);                       // 0x00b18600
   void  FUN_00c00530(void* stream);               // 0x00c00530
@@ -480,18 +483,15 @@ struct cSPUIMinimapWin {
 };
 
 void* __cdecl GetUniverseContext();                 // cSPLivingUniverse::GetUniverseContext
-void  __cdecl GetActivePlanet(u32 planet);          // cSPLivingUniverse::GetActivePlanet
+void* __cdecl GetActivePlanet();                    // cSPLivingUniverse::GetActivePlanet
+struct cPlanetItemUser { void UseItem(u32 item); };   // 0x00c711e0
+struct cCityHolder { void DetachCity(void* owner, int v); };  // 0x00bf45f0
+struct cVecTB { void erase(u32 first, u32 last); };   // 0x00ae6e70
 u32   __cdecl GetCurrentGameMode();                 // 0x00b5b800
 void* __cdecl SpaceGameGet();                       // 0x01002bd0
 void  __cdecl FUN_00ff5b90();
-void  __cdecl FUN_00c711e0(u32 planet);
 void  __cdecl FUN_00d5aae0(void* a, void* b, void* c);
-void  __cdecl FUN_00ae6e70(u32 a, u32 b);
 void* __cdecl FUN_00b25ca0();
-void* __cdecl FUN_00bdf9e0(void* v);                 // 0x00bdf9e0
-void  __cdecl FUN_00be3350(void* noun);              // 0x00be3350
-void  __cdecl FUN_00c01e80(cRaidBeh* self);          // 0x00c01e80
-void  __cdecl FUN_00bf45f0(cRaidBeh* self, u32 v);   // 0x00bf45f0
 u32   __cdecl FUN_00bdd600(u32* a, u32* b, u32* c);  // 0x00bdd600
 void  __cdecl FUN_00bda710(void* a, u32* b);         // 0x00bda710
 
@@ -605,7 +605,7 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
     if (n != 0) {
       n->v00();
       NounManager()->RemoveNoun(n);
-      FUN_00be3350(n);
+      o->RemoveAgent(n);
       n->v04();
     }
   }
@@ -638,7 +638,7 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
   }
 
   if (o->p590 != 0) {
-    FUN_00bf45f0(o, 0);
+    ((cCityHolder*)o->p590)->DetachCity(o, 0);
     r = (cNoun*)o->p590;
     if (r != 0) {
       o->p590 = 0;
@@ -647,7 +647,7 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
   }
 
   ((cObj1f4*)&o->o1f4)->FUN_00ac0450();
-  FUN_00ae6e70(o->p548, o->p54c);
+  ((cVecTB*)&o->p548)->erase(o->p548, o->p54c);
 
   NounManager();
   cBlockVec* bv = (cBlockVec*)FUN_00b25ca0();
@@ -655,7 +655,7 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
   for (s32 i = 0; i < n; i++) {
     cNoun* n2 = (cNoun*)bv->begin[i];
     if (n2 != 0)
-      FUN_00bdf9e0(n2->v4c());
+      o->FUN_00bdf9e0(n2->v4c());
   }
 
   if (GetUniverseContext() == 0 && o->p2f0 != 0) {
@@ -670,8 +670,7 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
       cPlanetModel* p = PlanetModel();
       p->inner->v58((void*)o->p2ec, flag);
     }
-    GetActivePlanet(o->p2f0);
-    FUN_00c711e0(o->p2f0);
+    ((cPlanetItemUser*)GetActivePlanet())->UseItem(o->p2f0);
   }
 
   o->p2f0 = 0;
@@ -683,8 +682,8 @@ void __fastcall FUN_00be4c00(cRaidBeh* self, void* dummy)
   MessageServer()->v2c(&o->o20c, 0x5f74817, 0xffffd8f1);
   MessageServer()->v2c(&o->o20c, 0x6787056, 0xffffd8f1);
 
-  FUN_00c01e80(o);
-  o->FUN_00c8b2e0(&o->v120);
+  o->FUN_00c01e80();
+  o->v120.FUN_00c8b2e0();
 }
 
 // ---------------------------------------------------------------------------

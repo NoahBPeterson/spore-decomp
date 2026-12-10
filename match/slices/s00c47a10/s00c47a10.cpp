@@ -33,7 +33,8 @@ namespace SP {
     void  GetPropertyAsKeyInstance(void* props, uint32_t id, void* out); // 0x006a12a0
 }
 MessageServer* GetMessageServer();                      // 0x0067dcc0
-void* __stdcall FUN_01046fc0(void* a, void* b);         // 0x01046fc0
+struct MeshHandle;
+MeshHandle* __stdcall FUN_01046fc0();                   // 0x01046fc0 (global getter; takes no arguments)
 extern const float g_Inv255;                            // 0x013eecd4  1.0f / 255.0f
 
 struct cMeshNode {
@@ -43,8 +44,8 @@ struct cMeshNode {
 };
 
 struct MeshHandle {
-    void        FUN_01044db0();                         // 0x01044db0
-    cMeshNode*  FUN_01045120();                         // 0x01045120
+    void        FUN_01044db0(int node, int flag);       // 0x01044db0 thiscall ret 8
+    cMeshNode*  FUN_01045120(int a, int node);          // 0x01045120 thiscall ret 8
 };
 void  SortPlanetsByRadius(void* range);                 // 0x01022530
 void* FUN_01021260();                                   // 0x01021260
@@ -345,10 +346,10 @@ void cSPMission::OnAccept()
 // @ 0x00c47b10
 void cSPMission::FUN_00c47b10(int32_t flag)
 {
-    ((MeshHandle*)FUN_01046fc0(mField104, (void*)flag))->FUN_01044db0();
-    ((MeshHandle*)FUN_01046fc0(mField100, (void*)flag))->FUN_01044db0();
+    FUN_01046fc0()->FUN_01044db0((int)mField104, (int)flag);
+    FUN_01046fc0()->FUN_01044db0((int)mField100, (int)flag);
     for (uint32_t i = 0; i < (uint32_t)(mVec10C - mVec108); ++i) {
-        ((MeshHandle*)FUN_01046fc0(mVec108[i], (void*)flag))->FUN_01044db0();
+        FUN_01046fc0()->FUN_01044db0((int)mVec108[i], (int)flag);
     }
     if ((int8_t)flag == 0) {
         return;
@@ -359,16 +360,16 @@ void cSPMission::FUN_00c47b10(int32_t flag)
     rgb[0] = (float)((color >> 16) & 0xff) * g_Inv255;
     rgb[1] = (float)((color >> 8) & 0xff) * g_Inv255;
     rgb[2] = (float)(color & 0xff) * g_Inv255;
-    cMeshNode* node = ((MeshHandle*)FUN_01046fc0(0, mField104))->FUN_01045120();
+    cMeshNode* node = FUN_01046fc0()->FUN_01045120(0, (int)mField104);
     if (node != 0) {
         node->v16(5, rgb, 1);
     }
-    node = ((MeshHandle*)FUN_01046fc0(0, mField100))->FUN_01045120();
+    node = FUN_01046fc0()->FUN_01045120(0, (int)mField100);
     if (node != 0) {
         node->v16(5, rgb, 1);
     }
     for (uint32_t j = 0; j < (uint32_t)(mVec10C - mVec108); ++j) {
-        node = ((MeshHandle*)FUN_01046fc0(0, mVec108[j]))->FUN_01045120();
+        node = FUN_01046fc0()->FUN_01045120(0, (int)mVec108[j]);
         if (node != 0) {
             node->v16(5, rgb, 1);
         }

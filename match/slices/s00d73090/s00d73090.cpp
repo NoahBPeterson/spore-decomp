@@ -373,10 +373,10 @@ public:
                      uint32_t a4, uint32_t a5, uint32_t a6);   // 0x00d7a020 (ret 0x18)
 };
 
-int  __stdcall SetupHotSpot(Vector3* pos, int a);        // 0x00c9afb0 (ret 8)
+int  __cdecl SetupHotSpot(Vector3* pos, int a);         // 0x00c9afb0 (static, caller cleans)
 int  HotSpotGetClosest(Vector3* pos, float a);           // 0x00c8f040
 void* AgentOrderFirstPending(void* mgr);                 // 0x00bca2c0
-Vector3* AgentOrderNodePos(void* node39);                // 0x00cce910
+struct cOrderNodePos { Vector3* AgentOrderNodePos(); };  // 0x00cce910 (thiscall, ecx = the node's +0x39 member)
 void  HotSpotGetPos(Vector3* out, int key);              // 0x00c9af80
 void* AgentVecPush(int a, void* vec);                    // 0x00b3d2b0
 cSurfaceSampler* SamplerFromPos(uint32_t key);           // 0x00c94430
@@ -642,7 +642,7 @@ bool SP::cTribeGameBehaviorFish::PreAction_B(void* agentRaw)
         void* pending = ((cOrderManager*)citizen->mpOrderManager)->FirstPending();
         if (pending != 0 && *(int*)pending == 1 &&
             *(short*)((char*)pending + 0x4b) != 0) {
-            Vector3 pos = *AgentOrderNodePos((char*)pending + 0x39);
+            Vector3 pos = *((cOrderNodePos*)((char*)pending + 0x39))->AgentOrderNodePos();
             void* mem = EAAllocate(0x38, "Simulator/Tribe Fish Location", 0, 0, 0, 0);
             loc = mem != 0 ? ((cTribeFishLocation*)mem)->Init(&pos, 0.0f, DAT_01473c70) : 0;
         } else {

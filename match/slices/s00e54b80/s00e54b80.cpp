@@ -9,9 +9,9 @@ static inline void** Vt(void* p) { return *(void***)p; }
 void* FUN_0067dd40();                                   // 0x0067dd40
 void  FUN_007c4be0(void* self, void* p, int b);         // 0x007c4be0
 void  FUN_007c3c50(int v);                              // 0x007c3c50
-void  FUN_00743b50(void* p);                            // 0x00743b50
+void  __fastcall FUN_00743b50(void* self);                          // 0x00743b50
 void* thunk_FUN_00e823a0(void* a, void* b);             // 0x00e823a0
-void  FUN_00e82130(void* p);                            // 0x00e82130
+void  __fastcall FUN_00e82130(void* self);                          // 0x00e82130
 void* FUN_00e4ce40(void* out);                          // 0x00e4ce40
 void  FUN_00e82500(int v);                              // 0x00e82500
 void* FUN_0067de00();                                   // 0x0067de00
@@ -28,7 +28,7 @@ void  FUN_00e3e350(int a, void* b, int c);              // 0x00e3e350
 void  FUN_01041cd0(float a, float b, float t);          // 0x01041cd0 (lerp, x87)
 void  FUN_00e513d0(float a, float b, float c, float d, float e); // 0x00e513d0 (lerp)
 void  cLocalInputState_Reset(void* self);               // 0x00697980
-void  cSPUILayout_SetVisibility(void* self, int v);     // 0x00810590
+class cSPUILayout { public: bool SetVisibility(bool show); };  // 0x00810590
 void  cUIMissionCardPanel_Refresh(void* self);          // 0x00e17df0
 void  FUN_00e4f550_();                                  // 0x00e4f550 (cell tuning init)
 
@@ -126,7 +126,7 @@ void SP_sActivateGfx()
     void* o = *(void**)((char*)g_16b3c08 + 0x15c);
     (*(void(__thiscall**)(void*, int))((char*)Vt(o) + 8))(o, 1);
     FUN_00e82500(1);
-    cSPUILayout_SetVisibility(*(void**)((char*)g_16b3c0c + 0x90), 1);
+    (*(cSPUILayout**)((char*)g_16b3c0c + 0x90))->SetVisibility(true);
     *(void**)((char*)g_16b3c08 + 0x16208) = SP_PatchSoundStart("cell_motion", 0);
     *(void**)((char*)g_16b3c08 + 0x16210) = SP_PatchSoundStart("cellgame_seed_music", 0);
     *(void**)((char*)g_16b3c08 + 0x1620c) = SP_PatchSoundStart("cell_amb", 0);

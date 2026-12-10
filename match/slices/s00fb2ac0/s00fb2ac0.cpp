@@ -91,7 +91,10 @@ struct E200 {
     }
 };
 
-struct E48 { unsigned d[12]; };
+struct E48 {
+    unsigned d[12];
+    E48* Assign(const E48* src);   // 0x00fb29f0 (Rec30 operator=)
+};
 struct E16 { unsigned d[4]; };
 struct E400 { unsigned d[0x64]; };
 struct E40 { unsigned d[10]; };
@@ -160,14 +163,10 @@ struct Viewer;
 struct Stats { char pad[0x2c]; };
 
 // external helpers used by the render walk
-void __stdcall Fb1780(void* arg);
 void __cdecl   F48a60();
 void __stdcall F7c3d30(void* a, void* b, void* c, void* d);
-void __stdcall Faed90();
-void __stdcall Ffaf4e0(int type, void* out, unsigned v);
 void __cdecl   F777ae0(int a, void* b, int c);
 void __stdcall Faef10(unsigned a, void* b, int c, unsigned d);
-void __stdcall Fc2830();
 
 E8*   __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dst);
 E28*  __cdecl CopyElems28(E28* first, E28* last, E28* dst);
@@ -175,9 +174,19 @@ E28*  __cdecl FillElems28(E28* dst, unsigned n, const E28* val);
 void  __cdecl MoveElems28(E28* first, E28* last, E28* dst);
 E48*  __cdecl CopyE48(E48* first, E48* last, E48* dst);
 void  __cdecl FUN_00762a30(void* p);
-void  __stdcall FUN_00fb29f0(const void* p);
 
-struct Renderer { int walk(Viewer* v, int a, Stats* s); };
+// element of the 8-entry raster-state table built on the stack by the render walk
+struct MeshHolder {
+    unsigned d[4];
+    MeshHolder();    // 0x00faed90 (cTerrainMeshListHolder ctor)
+    void Clear();    // 0x00fc2830 (RasterState::Clear)
+};
+
+struct Renderer {
+    int walk(Viewer* v, int a, Stats* s);
+    void BuildFaceTransform(void* arg);                     // 0x00fb1780
+    void FUN_00faf4e0(int type, MeshHolder* out, unsigned v);   // 0x00faf4e0
+};
 
 struct Clip { char pad[0x14]; int id; void* obj; };
 struct RenderNode { char pad[0x154]; };
@@ -433,7 +442,7 @@ void Vec48::insert(E48* position, const E48* value)
         if (value >= position && value < end)
             value += 1;
         if (end)
-            FUN_00fb29f0(end - 1);
+            end->Assign(end - 1);
         E48* p = end;
         while (p != position) {
             p[-1] = p[-2];
@@ -449,7 +458,7 @@ void Vec48::insert(E48* position, const E48* value)
                                       (const char*)0x13ebb38, 0xd1) : 0;
     E48* a = CopyE48(begin, position, nb);
     if (a)
-        FUN_00fb29f0(value);
+        a->Assign(value);
     E48* ne = CopyE48(position, end, a + 1);
     if (begin && *(int*)((char*)begin - 4))
         operator delete(begin);
@@ -466,7 +475,7 @@ int Renderer::walk(Viewer* v, int arg3, Stats* stats)
 {
     char buf[0x9c];
     (void)buf;
-    Fb1780(v);
+    BuildFaceTransform(v);
     F48a60();
     int count = (int)((*(int*)((char*)this + 0x158) - *(int*)((char*)this + 0x154)) >> 4);
     if (count <= 0) {
@@ -489,11 +498,8 @@ int Renderer::walk(Viewer* v, int arg3, Stats* stats)
                 if (m == 1) type = 7;
                 else if (m == 2) type = 8;
             }
-            char loc2[0x80];
-            (void)loc2;
-            int k = 7;
-            do { Faed90(); --k; } while (k >= 0);
-            Ffaf4e0(type, loc2, **(unsigned**)((char*)c->obj + 0x128));
+            MeshHolder holders[8];
+            FUN_00faf4e0(type, holders, **(unsigned**)((char*)c->obj + 0x128));
             void* o = c->obj;
             *(float*)((char*)o + 0xbc) = *(float*)((char*)o + 0x40);
             *(float*)((char*)o + 0xc0) = *(float*)((char*)o + 0x44);
@@ -507,8 +513,8 @@ int Renderer::walk(Viewer* v, int arg3, Stats* stats)
             stats->pad[0x24] += *(int*)((char*)c->obj + 8);
             stats->pad[0x28] += 1;
             F777ae0(0x304, 0, 0);
-            int j = 7;
-            do { Fc2830(); --j; } while (j >= 0);
+            for (int j = 7; j >= 0; --j)
+                holders[j].Clear();
         }
         off += 0x10;
         --count;

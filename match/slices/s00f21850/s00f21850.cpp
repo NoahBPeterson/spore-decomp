@@ -20,24 +20,32 @@ extern "C" {
     int   SPIDFromName2(const char*, unsigned int);
     unsigned int FUN_00ac8fa0(unsigned int, unsigned int, unsigned int);
     unsigned int FUN_00ac8fa0b(unsigned int, unsigned int);
-    int   FUN_00f3e8a0(unsigned int);
-    int   FUN_00f27670();
     unsigned int FUN_00eede20(void*, void*, void*, ...);
     float FUN_00f200c0(unsigned int, int);
     void  FUN_00eed0b0(unsigned int, void*, void*);
     void  FUN_00f20be0(void*, void*, unsigned int, unsigned int, unsigned int, unsigned int);
     void* FUN_00f20c60(void*, void*, unsigned int);
     unsigned int FUN_004a9b40(void*, unsigned int);
-    unsigned int FUN_006c0200();
     void  FUN_00f202b0(unsigned int, int);
     unsigned int FUN_00f20260(void*, void*, unsigned int);
-    void  FUN_00f25110();
     void  SP_Matrix3FromQuaternion_();     // placeholder
     unsigned int FUN_00b3d240();
     char  FUN_0069b910(void*, void*, unsigned int, void*);
     int   EA_RefCountRelease(const char*, unsigned int, int);
     float FUN_00e696a0(unsigned int, unsigned int, unsigned int, unsigned int);
 }
+struct SimObj74 {
+    void* FUN_00f3e8a0(unsigned int);                  // 0x00f3e8a0
+};
+struct HeldObj {
+    char FUN_00f27670();                               // 0x00f27670
+    void FUN_00f25110(void* pOut, char* pFlag);        // 0x00f25110
+};
+struct CivData {
+    unsigned int FUN_006c0200();                       // 0x006c0200
+};
+static inline SimObj74* Sim74() { return (SimObj74*)*(unsigned int*)(DAT_016c7aa4 + 0x74); }
+
 namespace eastl {
     void vector_cSpatialObject_dtor(void*);
     void basic_string_DeallocateSelf();
@@ -124,7 +132,7 @@ void FUN_00f21850(unsigned int* param_1, float* param_2, float* param_3, float* 
 unsigned int FUN_00f21a90(int* param_1)
 {
     int iVar1 = ((int(__thiscall*)(void*))VFN(param_1, 4))(param_1);
-    int iVar2 = FUN_00f3e8a0(*(unsigned int*)(iVar1 + 0x1c));
+    int iVar2 = (int)Sim74()->FUN_00f3e8a0(*(unsigned int*)(iVar1 + 0x1c));
     iVar1 = param_1[1];
     if (iVar1 == 0xe)
     {
@@ -315,9 +323,9 @@ unsigned int FUN_00f21e60(int* param_1)
     piVar4 = (int*)((int(__thiscall*)(void*))VFN(param_1, 8))(param_1);
     float fVar9 = ((float(__thiscall*)(void*))VFN(piVar4, 0x34))(piVar4);
     int iVar1 = param_1[0xb];
-    int* puVar5b = (int*)FUN_00f3e8a0(iVar1);
+    int* puVar5b = (int*)Sim74()->FUN_00f3e8a0(iVar1);
     unsigned int uStack_1c = 0, uStack_18 = 0, uStack_14 = 0;
-    char cVar3 = (char)FUN_00f27670();
+    char cVar3 = ((HeldObj*)puVar5b)->FUN_00f27670();
     if (cVar3 == 0)
     {
         unsigned int uVar6 = FUN_00ac8fa0b(param_1[6], DAT_016c83a4);
@@ -338,9 +346,9 @@ unsigned int FUN_00f21e60(int* param_1)
             return FUN_00f20260(tmp, &uStack_1c, (unsigned int)puVar5b);
         }
     }
-    ((void(__thiscall*)(void*, int, unsigned int))VFN(param_1, 4))(param_1, 0,
+    void* civ = ((void*(__thiscall*)(void*, int, unsigned int))VFN(param_1, 4))(param_1, 0,
         *(unsigned int*)(*(int*)(DAT_016c7aa4 + 0x78) + 0xb8));
-    uVar6 = FUN_006c0200();
+    uVar6 = ((CivData*)civ)->FUN_006c0200();
     uVar6 = FUN_00eede20(puVar5b, 0, &uStack_1c, (unsigned int)puVar5b, 0, iVar1, uVar6, 0);
     FUN_00f202b0(uVar6, iVar1);
     if (piStack_8 != 0)
@@ -351,12 +359,13 @@ unsigned int FUN_00f21e60(int* param_1)
 // @ 0x00f22070  (SP::UpdateHeldObject)
 unsigned int FUN_00f22070(int* param_1)
 {
-    unsigned int f0 = (unsigned int)param_1[0xb];
-    f0 = (unsigned int)FUN_00f3e8a0(f0);
-    ((void(__thiscall*)(void*))VFN(param_1, 4))(param_1);
-    int iVar5 = FUN_006c0200();
+    HeldObj* hobj = (HeldObj*)Sim74()->FUN_00f3e8a0((unsigned int)param_1[0xb]);
+    unsigned int f0 = (unsigned int)hobj;
+    void* civ = ((void*(__thiscall*)(void*))VFN(param_1, 4))(param_1);
+    int iVar5 = (int)((CivData*)civ)->FUN_006c0200();
     unsigned int held = 0;
-    FUN_00f25110();
+    unsigned int outVec[3];
+    hobj->FUN_00f25110(outVec, (char*)&held + 3);
     if (((unsigned char*)&held)[3] != 0)
         return 0;
 

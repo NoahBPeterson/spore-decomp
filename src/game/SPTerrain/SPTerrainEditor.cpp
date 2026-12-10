@@ -943,7 +943,9 @@ extern float g_c_148f6a4;                // 0x0148f6a4
 extern float g_c_148f6a8;                // 0x0148f6a8
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 void* __cdecl TerrainManager();                                                             // 0x0067dda0
-void  __cdecl RWFillSpriteTexture(void* dst, unsigned a, int b);                                  // 0x011f0440
+struct SpriteRaster {
+    bool FillSpriteTexture(void* dst, unsigned rowHint, unsigned level);  // 0x011f0440
+};
 struct TerrainDraw {
     void**  mpVtbl;      // +0x00
     void*   mpVb;        // +0x04
@@ -1941,7 +1943,6 @@ float TerrainFace::ProjectDir(float dx, float dy, float dz)
     rect[5] = (unsigned)(int)v + 1;
     rect[6] = 0;
     rect[7] = 0;
-    (void)c;
 
     int slot = *(int*)(p + 0x1c4);
     void* tex = *(void**)(p + 0x1b4 + slot * 4);
@@ -1961,7 +1962,7 @@ float TerrainFace::ProjectDir(float dx, float dy, float dz)
             void** devVt = *(void***)dev;
             ((void(__thiscall*)(void*, void*, unsigned, void*, unsigned, void*, int))devVt[0x88 / 4])(
                 devVt, dev, h2, rect, h1, &rect[4], 1);
-            RWFillSpriteTexture(rect, h1 >> 3, 0);
+            ((SpriteRaster*)tex)->FillSpriteTexture(rect, c >> 3, 0);
         }
         void** vh1 = *(void***)h1;
         ((void(__thiscall*)(void*, void*))vh1[8 / 4])(vh1, (void*)h1);

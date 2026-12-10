@@ -185,7 +185,9 @@ struct Batch2D;
 }  // namespace UTFWin
 }  // namespace EA
 
-extern "C" EA::UTFWin::Batch2D* RenderCtxBegin2D(EA::UTFWin::IRenderMode* mode);                               // 0x0095bc10
+struct RenderCtxStandIn {
+    EA::UTFWin::Batch2D* Begin2D(EA::UTFWin::IRenderMode* mode);   // 0x0095bc10
+};
 
 namespace eastl {
 template <typename T>
@@ -2773,7 +2775,7 @@ bool EA::UTFWinControls::WinTextEdit::OnAutoSize(uint32_t, float* out)
 // @ 0x0098d630
 void EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::IRenderMode* mode)
 {
-    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(RenderCtxBegin2D(mode)));
+    Batch2DCanvas* batch = static_cast<Batch2DCanvas*>(static_cast<void*>(reinterpret_cast<RenderCtxStandIn*>(mode)->Begin2D(0)));
     float dx0 = 0.0f, dy0 = 0.0f;
     float dw = mVisibleArea.mRight - mVisibleArea.mLeft;
     float dh = mVisibleArea.mBottom - mVisibleArea.mTop;

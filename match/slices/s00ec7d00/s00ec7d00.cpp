@@ -54,7 +54,6 @@ extern void* operator_new(uint32_t size, const char* name, int flags, int align,
 extern void  operator_delete(void* p);                   // 0x00f47380
 
 extern int  ScenarioTutorials_GetActive();               // 0x00efc520
-extern int  __stdcall FUN_00f3e8a0(int id);              // 0x00f3e8a0
 extern bool FUN_00ec6d70(Pair* p);                       // 0x00ec6d70
 extern bool FUN_00ec7640(Pair* p);                       // 0x00ec7640
 extern void FUN_00ec6e00();                              // 0x00ec6e00
@@ -62,6 +61,10 @@ extern void FUN_00ec6e00();                              // 0x00ec6e00
 struct GObj {
     bool FUN_00f254d0();                                 // 0x00f254d0
     bool FUN_00f25330();                                 // 0x00f25330
+};
+// The object pool at g_pMagic + 0x74 (this in ecx, one stack argument).
+struct ObjPool {
+    GObj* GetObj(int id);                                // 0x00f3e8a0
 };
 struct TutorialFlags {
     bool FUN_00f25640();                                 // 0x00f25640
@@ -262,7 +265,7 @@ void FUN_00ec81b0(evec<Pair>* v)
         return;
     do {
         int id = *(int*)it;
-        if (((GObj*)FUN_00f3e8a0(id))->FUN_00f254d0() == 1)
+        if (((ObjPool*)*(char**)(g_pMagic + 0x74))->GetObj(id)->FUN_00f254d0() == 1)
             v->push_back(Pair(2, id));
         it += 0x27e8;
     } while (it != w->end);
@@ -282,7 +285,7 @@ void FUN_00ec8270(evec<Pair>* v)
         return;
     do {
         int id = *(int*)it;
-        if (((GObj*)FUN_00f3e8a0(id))->FUN_00f25330() == 1)
+        if (((ObjPool*)*(char**)(g_pMagic + 0x74))->GetObj(id)->FUN_00f25330() == 1)
             v->push_back(Pair(2, id));
         it += 0x27e8;
     } while (it != GetWorld()->end);

@@ -240,8 +240,8 @@ cPollinatorNotify* GetPollinatorNotify();   // 0x0067cb30 (same object)
 struct cMeta {                          // SP::Pollen::cAssetMetadata (only RemoveFeedURI used)
     bool RemoveFeedURI(const string8* uri);     // 0x00551ff0
 };
-struct cIDGen { bool CreateKey(); };            // 0x005fbb00
-cIDGen* __stdcall GetIDGen(void* t);            // 0x005f7930
+struct cIDGen { bool ReadImportInfo(const void* data, void* pInfo, void** ppStream); };   // 0x005fbb00
+cIDGen* __cdecl GetIDGen();                     // 0x005f7930
 void __cdecl SetCachingType(int type, void* obj);   // 0x006ac0a0
 void __cdecl Fn6ad010(void* obj);                    // 0x006ad010
 void* __cdecl GetSaveArea(uint32_t id);              // 0x006b1f90
@@ -258,7 +258,7 @@ struct IStreamObj {
     virtual int s0(); virtual int s1();
     virtual int ReleaseSlot2();
     virtual int s3(); virtual int s4(); virtual int s5();
-    virtual void* Fn18(int a, void** pOut);   // +0x18
+    virtual void* Fn18();   // +0x18
     virtual int s7(); virtual int s8();
     virtual void Close24();                   // +0x24
 };
@@ -320,8 +320,7 @@ bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
     if (err == 0) {
         if (mb8 && mp24) {
             void* rec = 0;
-            void* t = mp24->Fn18(0, &rec);
-            if (GetIDGen(t)->CreateKey()) {
+            if (GetIDGen()->ReadImportInfo(mp24->Fn18(), 0, &rec)) {
                 IResMgr* mgr = GetManager();
                 IDb* db = mgr->FindDatabase(mKey.typeID, -1);
                 void* mem = ZoneNew(0x24, "Pollinator", 0, 0, 0, 0);

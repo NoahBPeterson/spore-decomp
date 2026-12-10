@@ -12,10 +12,6 @@ extern void  operator_delete(void* p);                                    // (0x
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
-extern void* EA_ArgScript_MainArguments();                                // (0x838320)
-extern int   EA_ArgScript_HasFlag();                                       // (0x8380b0)
-extern void* EA_ArgScript_OptionArguments();                               // (0x838130)
-extern void AppPropsFields_ctor();                                         // (0x83cdd0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
 extern float   g_realOne;             // (0x1485720)
@@ -31,10 +27,6 @@ extern void  operator_delete(void* p);                                    // (0x
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
-extern void* EA_ArgScript_MainArguments();                                // (0x838320)
-extern int   EA_ArgScript_HasFlag();                                       // (0x8380b0)
-extern void* EA_ArgScript_OptionArguments();                               // (0x838130)
-extern void AppPropsFields_ctor();                                         // (0x83cdd0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
 extern float   g_realOne;             // (0x1485720)
@@ -175,8 +167,10 @@ extern void __stdcall VecClear3(void* vec, void* p1, int zero);   // 0x11e0744
 void __stdcall ArgScript_Text_SetUserData(void* self, void* p);      // 0xfd9450
 void __stdcall ArgScript_cCommandBase_ctor(void* p);                 // 0x83c800
 void __stdcall ArgScript_cCommandBase_OnRegister(void* self, void* p1, void* p2); // 0x83c780
-void* __stdcall ArgScript_OptionArguments(const void* args, const char* name, int a); // 0x838330
-unsigned char __stdcall ArgScript_ParseEnum(const char* s, const void* tbl); // 0x840bb0
+struct AppPropsFieldsOps {
+    void ctor();                                                             // 0x0083cdd0
+};
+unsigned char __cdecl ArgScript_ParseEnum(const char* s, const void* tbl);   // 0x840bb0
 inline void* EAAlloc(unsigned int n, const char* name)
 {
     return operator new[](n, name, 0, 0, 0, 0);
@@ -314,6 +308,9 @@ struct EaString {
 struct cArguments {
     const char** MainArguments(int n);                      // 0x838320
     const char** MainArguments(int* count, int a, int b);   // 0x838020
+    bool HasFlag(const char* name);                         // 0x8380b0
+    const char** OptionArguments(const char* name, int n);  // 0x838330
+    const char** OptionArguments(const char* name, int* count, int lo, int hi);   // 0x838130
 };
 struct cEffectsParser {
     int GetInheritedDescription(void** argv, int n, int t);  // 0xa6f090
@@ -431,7 +428,7 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 namespace ArgScript {
 LightEffect::LightEffect()
 {
-	((void(__thiscall*)(void*))AppPropsFields_ctor)(this);
+	reinterpret_cast<AppPropsFieldsOps*>(this)->ctor();
 	mpVtbl = (void*)vtable_Light0;
 	mn34 = 0xcd338355;
 	mpVtbl2 = (void*)vtable_Light1;
@@ -460,18 +457,18 @@ LightEffect::LightEffect()
 void cCameraLifeCommand::Execute(void* args)
 {
 	LifeSub* d = &mpData->sub;
-	int* v = (int*)((void*(__thiscall*)(void*, int))EA_ArgScript_MainArguments)(args, 1);
+	int* v = (int*)static_cast<cArguments*>(args)->MainArguments(1);
 
 	float f = (*(float(__thiscall**)(void*, int))(*(char**)mpHost + 0x98))(mpHost, *v);
 	d->mf10 = f;
 
-	if (((char(__thiscall*)(void*, const char*))EA_ArgScript_HasFlag)(args, "single") != 0) {
+	if (static_cast<cArguments*>(args)->HasFlag("single")) {
 		d->mw14 = 1;
 		return;
 	}
 
 	int count;
-	int* p = (int*)((void*(__thiscall*)(void*, const char*, int*, u32, u32))EA_ArgScript_OptionArguments)(args, "loop", &count, 0, 1);
+	int* p = (int*)static_cast<cArguments*>(args)->OptionArguments("loop", &count, 0, 1);
 	if (p != 0) {
 		if (count > 0) {
 			d->mw14 = (*(u16(__thiscall**)(void*, int))(*(char**)mpHost + 0xa0))(mpHost, *p);
@@ -480,7 +477,7 @@ void cCameraLifeCommand::Execute(void* args)
 		d->mw14 = 0;
 		return;
 	}
-	p = (int*)((void*(__thiscall*)(void*, const char*, int*, u32, u32))EA_ArgScript_OptionArguments)(args, "sustain", &count, 0, 1);
+	p = (int*)static_cast<cArguments*>(args)->OptionArguments("sustain", &count, 0, 1);
 	if (p == 0)
 		return;
 	d->mFlags |= 8;
@@ -637,7 +634,7 @@ void ArgCommand::ExecuteSpotWidth(void* argsRaw)
         v->push_back(f);
     }
 
-    const char** opt = (const char**)ArgScript_OptionArguments(args, g_str_penumbra, 1);
+    const char** opt = args->OptionArguments(g_str_penumbra, 1);
     if (opt) {
         float f = ((IVtParser2*)p04)->ParseScalar(opt[0]);
         *(float*)((unsigned char*)p0c + 0x58) = f;

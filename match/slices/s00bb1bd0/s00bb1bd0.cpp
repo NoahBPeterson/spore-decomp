@@ -35,7 +35,7 @@ void  __cdecl    FUN_006782c0(void* first, void* last, void* dst); // 0x6782c0 e
 bool  __cdecl    FUN_00c8b450(int x);                          // 0xc8b450 IsGasStarType (returns al only)
 char  __cdecl    FUN_00fefe70(int item);                       // 0xfefe70
 int   __cdecl    FUN_004010a0();                               // 0x4010a0
-void  __cdecl    FUN_00423650(void* a, void* b);               // 0x423650 WString_Assign
+struct WStr { void Assign(void* b, void* e); };                // 0x423650 WString_Assign
 int   __cdecl    FUN_00b96130(void* a, void* b, void* rng);    // 0xb96130
 void  __cdecl    FUN_00ba61b0(int a, void* b);                 // 0xba61b0
 int   __fastcall FUN_00a68fb0(void* rng, int n);               // 0xa68fb0 RandomUint32Uniform
@@ -565,7 +565,7 @@ void SM::FUN_00bb28c0(void* pos) {
     star->FUN_00bb9b90(&w);
     int* node = FUN_005ecf80(canvas, 0x7cab064c, &w);
     if (node != (int*)((char*)star + 0x60)) {
-        FUN_00423650((void*)node[0], (void*)node[1]);
+        ((WStr*)((char*)star + 0x60))->Assign((void*)node[0], (void*)node[1]);
     }
     if ((((char*)w.mpEnd - (char*)w.mpBegin) & 0xfffffffe) > 2 && w.mpBegin)
         FUN_00f47380(w.mpBegin);
@@ -578,7 +578,7 @@ void SM::FUN_00bb28c0(void* pos) {
     FUN_00ba61b0(*(int*)((char*)star + 0x70) + ((u8)*(char*)((char*)star + 0xac) << 0x18), &obj);
     int* node2 = FUN_005ecf80(canvas, 0x7e1310a, &w);
     if (node2 != (int*)(obj + 0x18)) {
-        FUN_00423650((void*)node2[0], (void*)node2[1]);
+        ((WStr*)(obj + 0x18))->Assign((void*)node2[0], (void*)node2[1]);
     }
     if ((((char*)w.mpEnd - (char*)w.mpBegin) & 0xfffffffe) > 2 && w.mpBegin)
         FUN_00f47380(w.mpBegin);

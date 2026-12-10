@@ -122,7 +122,10 @@ int      __cdecl FUN_00c0f510(uint32_t index);
 bool     __cdecl FUN_00d7d020(cCreatureBase* pCreature); // declared below
 void*    __cdecl NounManager();                          // 0x00c04590
 void*    __cdecl FUN_00b23a40(void* pManager);
-void*    __cdecl FUN_00989360();
+void*    __cdecl FUN_00b3d300();                         // SP::NounManager (returns the global manager)
+// thiscall getters (ecx = the object)
+struct cNounMgrObj { void* FUN_00989360(); };            // 0x00989360  reads [this + 0x58]
+struct cTuningObj  { void* FUN_00c6acc0(); };            // 0x00c6acc0  CreatureTuning::GetPosition
 void*    __cdecl FUN_00c04590();
 void*    __cdecl FUN_00c6acc0();
 void*    __cdecl GetPlayerEmpireUniverse();
@@ -361,12 +364,11 @@ float __cdecl FUN_00d7d980(cCreatureBase* pCreature, int mode, int arg3, uint32_
         return 0.0f;
 
     float* pSelf = pCreature->mpPosition->mpVtbl->GetPosition();
-    NounManager();
-    void* pObject = FUN_00989360();
+    void* pObject = ((cNounMgrObj*)FUN_00b3d300())->FUN_00989360();
     if (!pObject)
         return 0.0f;
 
-    float* pOther = (float*)FUN_00c6acc0();
+    float* pOther = (float*)((cTuningObj*)pObject)->FUN_00c6acc0();
     float dx = pSelf[0] - pOther[0];
     float dy = pSelf[1] - pOther[1];
     float dz = pSelf[2] - pOther[2];

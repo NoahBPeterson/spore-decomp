@@ -176,6 +176,8 @@ struct cScenarioTimerHud {
     LevelProgress* mpProgress;     // +0x12c
 
     void FUN_00f118e0(u32 arg);
+    void FUN_00f0f330(float t);    // 0x00f0f330 cSPUISpace::UpdateIcons
+    void FUN_00f10bd0(u32 a, u32 b);   // 0x00f10bd0 cHudTargetController::Update
 };
 
 // --- creature-mode input strategy ---------------------------------------------
@@ -356,9 +358,7 @@ extern "C" CursorTable* FUN_0067cab0();
 extern "C" MsgServer* FUN_00883860();
 extern "C" void* FUN_0067de30();
 extern "C" void FUN_00efcae0();                       // ScenarioTutorials_CloseWindow
-extern "C" void FUN_00f0f330(float);                  // scenario HUD helper
 extern "C" void FUN_00b6dbd0(float);                  // timer tick helper
-extern "C" void __fastcall FUN_00f10bd0(void*, u32, u32);  // cHudTargetController::Update
 extern "C" void __fastcall FUN_00d37970(void*);       // base ctor
 extern "C" void __fastcall FUN_00d37b60(void*);       // base dtor
 extern "C" void FUN_00d49190();
@@ -534,7 +534,7 @@ void cScenarioTimerHud::FUN_00f118e0(u32 arg)
 {
     GameTime* gt = FUN_00b3d380();
     u32 mask = ~(u32)((gt->f48 & 1) != 0);
-    FUN_00f10bd0(this, 0, arg & mask);
+    FUN_00f10bd0(0, arg & mask);
 
     float t = (float)arg * g_13f9428;
     FUN_00f0f330(t);

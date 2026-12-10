@@ -75,7 +75,7 @@ struct cSpatialObject {
 // cGameData-derived objects with their cSpatialObject interface at +0x34.
 struct cSpatialGameData {
     VPAD(0); VPAD(1); VPAD(2); VPAD(3); VPAD(4); VPAD(5); VPAD(6); VPAD(7); VPAD(8); VPAD(9); VPAD(10); VPAD(11);
-    virtual cGameData* GetOwnerObject(int);                   // +0x30
+    virtual cGameData* GetOwnerObject();                      // +0x30 (no stack args: the 0 pushed before it is Activate's second argument)
     uint32_t pad04[12];
     cSpatialObject mSpatial;                                  // +0x34
 };
@@ -92,7 +92,7 @@ struct cCity : cSpatialGameData {
     float GetHappinessValue();                                // 00bd7d00
     cBuildingCityHall* GetCityHall();                         // 00bd9b40
     void GetBounds(Vector3* pCenter, float* pRadius);         // 00bd7f70
-    Vector3 GetCenter();                                      // 00bd9480
+    Vector3* GetCenter(Vector3* out);                           // 00bd9480 (ret 4)
 };
 
 struct cCityPlaced {          // the city returned by EndObjectPlacement; second interface at +0x120
@@ -185,7 +185,7 @@ struct cTerrainCameraController {
     bool mbEdgeScroll;                                                  // +0x10
     const Vector3* GetAnchorDirection1();                               // 00b10260
     void MoveTo(const Vector3& pos, bool a, bool b);                    // 00b146a0
-    Vector3 GetTarget();                                                // 00b137d0
+    Vector3* GetTarget(Vector3* out);                                     // 00b137d0 (ret 4)
     void SetOrientation(const Vector3& pos, const Quaternion& q, int);  // 00b12dd0
     void SetZoom(float a, float b, float c);                            // 00b10340
 };
@@ -248,7 +248,7 @@ class cSPUICursorManager { public: void SetLocalCursor(uint32_t id); };        /
 cSPUICursorManager* CursorManager();                                    // 0067cab0
 
 struct cPlanetModel {
-    Quaternion BuildSurfaceOrientation(const Vector3& pos, const Vector3& dir);  // 00b7f250
+    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* pos, const Vector3* dir);  // 00b7f250 (ret 12)
 };
 cPlanetModel* PlanetModel();                                            // 00b3d350
 
@@ -265,7 +265,7 @@ struct cCommunityEditor {
     int mObjectID;                                                      // +0x40
     uint32_t pad44[(0x2f4 - 0x44) / 4];
     int mDefaultIndex;                                                  // +0x2f4
-    void Activate(cGameData* p);                                        // 00d0e170
+    void Activate(cGameData* p, bool b);                                // 00d0e170 (ret 8)
     void Deactivate(int, int);                                          // 00d100b0
     void SelectIndex(int idx);                                          // 00d09690
     bool IsBusy();                                                      // 00d09660
@@ -458,6 +458,7 @@ public:
     int mCommodityNodeSelected;                         // +0x140
 };
 
+// @ 0x00cf5540
 bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
 {
     if (messageID == 0x238de9c) {
@@ -506,7 +507,7 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
             SetInputEnabled(false);
             mpBanner->Update();
             ScoreTarget()->Show(6, mpCityHallSelected->mSpatial.GetPosition());
-            mpCommunityEditor->Activate(ToGameData(mpCityHallSelected->GetOwnerObject(0)));
+            mpCommunityEditor->Activate(ToGameData(mpCityHallSelected->GetOwnerObject()), false);
             if (pMessage) {
                 int index = ((SlotMessage*)pMessage)->mValue;
                 if (index == -1) {
@@ -783,7 +784,8 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
         if (!bAdvanced)
             mpCitySelected = *pCiv->GetCities().mpBegin;
         if (mpCitySelected && TerrainCameraController()) {
-            TerrainCameraController()->MoveTo(mpCitySelected->GetCenter(), true, true);
+            Vector3 cityCenter;
+            TerrainCameraController()->MoveTo(*mpCitySelected->GetCenter(&cityCenter), true, true);
             cCivModeStrategy::Get()->SetCameraTrackObject(0);
         }
         break;
@@ -794,14 +796,16 @@ bool cCityInputStrategy::HandleMessage(uint32_t messageID, IMessage* pMessage)
     case 0x4910afb:
         // Frame the city under the camera target.
         if (TerrainCameraController()) {
-            cCity* pCity = FindCityAt(NounManager()->GetPlanetRoot(), TerrainCameraController()->GetTarget());
+            Vector3 camTarget;
+            cCity* pCity = FindCityAt(NounManager()->GetPlanetRoot(), *TerrainCameraController()->GetTarget(&camTarget));
             if (pCity) {
                 Vector3 center;
                 float radius;
                 pCity->GetBounds(&center, &radius);
                 const Vector3& hallPos = pCity->GetCityHall()->mSpatial.GetPosition();
                 Vector3 dir = normalized_safe(hallPos - center);
-                Quaternion q = PlanetModel()->BuildSurfaceOrientation(center, dir);
+                Quaternion q;
+                PlanetModel()->BuildSurfaceOrientation(&q, &center, &dir);
                 TerrainCameraController()->SetOrientation(center, q, 0);
                 TerrainCameraController()->SetZoom(0.0f, g_CityCameraPitch * 0.5f, radius);
             }

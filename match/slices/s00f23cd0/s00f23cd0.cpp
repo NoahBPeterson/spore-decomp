@@ -50,8 +50,10 @@ int          FUN_00f217c0(int* a, void* b);         // 0x00f217c0
 void         FUN_00f23be0(int a, int* b, void* c);  // 0x00f23be0
 int*         FUN_00b18e00(int* a);                  // 0x00b18e00
 int          sk_unshift(int a, unsigned int key);   // 0x00f20c90
-int*         SP_PlanetModel(void* a, void* b, void* c);          // 0x00b3d350
-void         BuildSurfaceOrientation2(void* a, void* b, void* c, void* d);  // 0x00b7f250
+struct PlanetModelOrient {
+    void BuildSurfaceOrientation2(void* a, void* b, void* c);   // 0x00b7f250
+};
+PlanetModelOrient* SP_PlanetModel();                              // 0x00b3d350
 void         FUN_00f21d30(void* pos, void* orient, float scale, unsigned int spid);  // 0x00f21d30
 void         FUN_00f20990(int* a, int* b);          // 0x00f20990
 void         FUN_00f20900(int* a, int* b);          // 0x00f20900
@@ -63,8 +65,10 @@ void         FUN_00f22aa0(int* a, int* b);          // 0x00f22aa0
 void         FUN_00f233b0(int* a, int* b);          // 0x00f233b0
 void         FUN_00f235e0(int* a, int* b);          // 0x00f235e0
 int*         FUN_00ae6760(int* a);                  // 0x00ae6760
-int*         SP_NounManager(int* noun);             // 0x00b3d300
-void         RemoveNoun(int* mgr, int* noun);       // 0x00b225d0
+struct NounManagerRemove {
+    void RemoveNoun(int* noun);                         // 0x00b225d0
+};
+NounManagerRemove* SP_NounManager();                    // 0x00b3d300
 int          GetFileCount(int* p);                  // 0x008e7f80
 void*        FUN_00f3e900(int a);                   // 0x00f3e900
 int*         FUN_00f21e60(int* a);                  // 0x00f21e60
@@ -79,8 +83,12 @@ int          FUN_00f23220(int* a, void* b, float c, float d, float e);   // 0x00
 float        GetPropertyT_float(int owner, unsigned int key, int d);      // 0x004e1c70
 int          GetPropertyT_int(int owner, unsigned int key, int d);        // 0x0064f350
 int*         FUN_00ac8fa0(int owner, unsigned int key, int d);            // 0x00ac8fa0
-int*         FUN_00f3f950(int* a);                  // 0x00f3f950
-void         FUN_00c15d50(int a, int b, int c);     // 0x00c15d50
+struct SimGlobalsRows {
+    int* FUN_00f3f950(int* a);                          // 0x00f3f950
+};
+struct CreatureBase {
+    char FUN_00c15d50(unsigned a, unsigned b, unsigned c);   // 0x00c15d50
+};
 
 void*        operator_delete(void* p);              // 0x00f47380
 void         RBTreeIncrement(void* node);           // 0x00921580
@@ -216,8 +224,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
             int* piVar6b = param_2 + 2;
             int* param_2b = param_2 + 5;
             unsigned char au[0x30];
-            int* pcVar7 = SP_PlanetModel(au, piVar6b, param_2b);
-            BuildSurfaceOrientation2(pcVar7, au, piVar6b, param_2b);
+            SP_PlanetModel()->BuildSurfaceOrientation2(au, piVar6b, param_2b);
             FUN_00f21d30(piVar6b, au, fVar12, uVar3b);
         }
     }
@@ -548,7 +555,7 @@ void FUN_00f243c0(int* ev, float dt)
                     if (piVar9 != 0) {
                         iVar4 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x70704db);
                         if (iVar4 != 0 && GetFileCount((int*)(iVar4 + 0x120)) == 2) {
-                            RemoveNoun(SP_NounManager(piVar9), piVar9);
+                            SP_NounManager()->RemoveNoun(piVar9);
                             break;
                         }
                     }
@@ -576,7 +583,7 @@ void FUN_00f243c0(int* ev, float dt)
                     int v = (int)((cDramaEventInstance*)p3)->GetComponent(0x175cdc9);
                     if (v == 0 || *(int*)(v + 0x38) != 0xe)
                         break;
-                    RemoveNoun(SP_NounManager(p3), p3);
+                    SP_NounManager()->RemoveNoun(p3);
                     break;
                 }
             }
@@ -661,7 +668,7 @@ void FUN_00f248b0(int* ev, int* target)
     unsigned int uVar7 = (uint)((int(__thiscall*)(void*))*(void**)(*ev + 4))(ev);
     float fVar12 = GetPropertyT_float(ev[6], DAT_016c83ac, 0);
     unsigned int uVar8 = (uint)((int(__thiscall*)(void*))*(void**)(*ev + 4))(ev);
-    int* iVar9p = FUN_00f3f950((int*)uVar8);
+    int* iVar9p = ((SimGlobalsRows*)*(unsigned int*)(DAT_016c7aa4 + 0x74))->FUN_00f3f950((int*)uVar8);
     unsigned int uVar8b = *(unsigned int*)((char*)iVar9p + 0x49c);
     float fVar1 = *(float*)((char*)iVar9p + 0x498);
     char cVar4 = (char)GetPropertyT_int(ev[6], DAT_016c83dc, 0);
@@ -680,7 +687,7 @@ void FUN_00f248b0(int* ev, int* target)
             iVar9 = *(int*)(iVar9 + 0x108);
             if (iVar9 != 0) {
                 unsigned int uVar10b = (uint)((int(__thiscall*)(void*))*(void**)(*ev + 8))(ev);
-                FUN_00c15d50((int)uVar10b, 1, 0);
+                ((CreatureBase*)iVar9)->FUN_00c15d50(uVar10b, 1, 0);
                 target = (int*)(iVar9 + 0x5a8);
             }
         }
@@ -692,7 +699,7 @@ void FUN_00f248b0(int* ev, int* target)
         FUN_00f24700((int*)uVar7, target, 0, 0.0f, 0.0f, 0.0f);
 
     unsigned int uVar8c = (uint)((int(__thiscall*)(void*))*(void**)(*ev + 4))(ev);
-    RemoveNoun(SP_NounManager((int*)uVar8c), (int*)uVar8c);
+    SP_NounManager()->RemoveNoun((int*)uVar8c);
 }
 
 // ================================================================== 0x00f24ae0

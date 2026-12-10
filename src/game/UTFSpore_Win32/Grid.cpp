@@ -3494,6 +3494,7 @@ struct FmtTree {                 // SparseMatrix<CellFormatExtra> view
     void Find(EA::UTFWinControls::RBN** out, const int* key);                    // 0x00e39fb0
     void InsertCellInner(EA::UTFWinControls::RBN** out, const int* key, const void* value);  // 0x00975da0
     void InsertRow(EA::UTFWinControls::RBN** out, EA::UTFWinControls::RBN* hint, const void* value); // 0x00976b60
+    bool InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out);  // 0x00976dd0
 };
 // ---- items of slice s00975ea0 end
 
@@ -3547,12 +3548,12 @@ struct FmtTree_s0097_6f90 {
     int  mnMinRow;               // +0x28
     int  mnMaxRow;               // +0x2c
     void Find(RBN_s0097_6f90** out, const int* key);                    // 0x00e39fb0
+    bool InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out);  // 0x00976dd0
 };
 void  RowTreeInsertCD(RBN_s0097_6f90** out, const int* key, const void* value); // 0x00976b90
-bool  InsertCellFmt(FmtTree_s0097_6f90* self, int col, int row, const FmtExtra* value, FmtExtra* out); // 0x00976dd0
 void  FmtInsertLeaf(FmtTree_s0097_6f90* self, RBN_s0097_6f90** out, const int* key, const void* value); // 0x00975dd0
 bool  WindowShutdown(void* self);                                    // 0x00961e80
-void  RecalcAll(void* self);                                         // 0x00962740
+void  __fastcall RecalcAll(void* self);                              // 0x00962740 (thiscall with no stack arguments)
 struct WinGrid_s0097_6f90 {
     char     pad0[0x004];
     char     pad4[0x0b4 - 0x004];
@@ -3804,7 +3805,7 @@ namespace Gr {
 struct SparseMatrixCells_s0097_b110 {        // SparseMatrix<CellData*>, at IWinGrid + 0x114
     char pad0[0x0c];
     bool  GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax);   // 0x973800, ret 0xc
-    bool  GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);   // inlined twin (row-wise)
+    bool  GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);   // 0x00975350, ret 0xc (retail inlines it here)
     void* GetRowCountForCol(ColIter_s0097_b110* out, int col);                // 0x973c30, ret 8
 };
 }
@@ -3817,6 +3818,14 @@ struct WString_s0097_b110 {
 }
 namespace Gr {
 struct HNodeP { unsigned key; void* value; HNodeP* next; };     // 0x0c bytes
+struct HPairP { unsigned key; void* value; };                   // eastl::pair<unsigned, void*>
+struct HInsertResult {                                          // eastl::pair<iterator, bool>
+    HNodeP* mpNode;
+    HNodeP** mpBucket;
+    bool    mbInserted;
+    HInsertResult() {}
+    HInsertResult(const HInsertResult& o) : mpNode(o.mpNode), mpBucket(o.mpBucket), mbInserted(o.mbInserted) {}
+};
 }
 namespace Gr {
 struct HashHeader {
@@ -3834,7 +3843,7 @@ struct HeadingMap_s0097_b110 : HashHeader {                 // hash_map<unsigned
 }
 namespace Gr {
 struct ExtraMap_s0097_b110 : HashHeader {                   // hash_map<unsigned, void*>
-    void* FindOrInsert(const unsigned* key);     // 0x902290 (returns node)
+    HInsertResult DoInsertValue(const HPairP& value, int trueType);   // 0x00902290
     void  Erase(const unsigned* key);            // 0xa460d0
     HNodeP* Find(const unsigned& key) {
         unsigned idx = key % mnBucketCount;
@@ -7374,8 +7383,9 @@ bool WinGrid_s0097_5ea0::DisposeOfAllCellData()
 }
 
 // @ 0x00976dd0
-bool InsertCellFmt(FmtTree* self, int col, int row, const FmtExtra* value, FmtExtra* out)
+bool FmtTree::InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out)
 {
+    FmtTree* self = this;
     if (row < self->mnMinRow || col < self->mnMinCol ||
         row > self->mnMaxRow || col > self->mnMaxCol)
         return false;
@@ -7557,7 +7567,7 @@ bool WinGrid_s0097_6f90::SetDefaultTextColorByColumns(uint index, int start, int
         for (int i = 0; i < 0xe; ++i) v.f[i] = 0;
         ((byte*)&v)[0] = 0xff;
         ((uint*)((byte*)&v + 0x20))[0] = color;
-        if (!InsertCellFmt(fmt, col, 0, &v, 0))
+        if (!fmt->InsertCellFmt(col, 0, &v, 0))
             ok = false;
     }
     return ok;
@@ -7629,7 +7639,7 @@ bool WinGrid_s0097_6f90::SetColumnWidth(int start, int count, float width)
         FmtExtra v;
         for (int i = 0; i < 0xe; ++i) v.f[i] = 0;
         *(float*)((byte*)&v + 0x2c) = width;
-        if (!InsertCellFmt(fmt, col, 0, &v, 0))
+        if (!fmt->InsertCellFmt(col, 0, &v, 0))
             ok = false;
     }
     return ok;
@@ -8644,9 +8654,9 @@ bool WinGridIface_s0097_b110::CopyColumns(int srcStart, int dstStart, int count,
 
         HNodeP* srcNode = mColumnExtraData.Find((unsigned)cur);
         if (srcNode != mColumnExtraData.End()) {
-            unsigned dstKey = (unsigned)(cur + delta);
-            void** dstVal = (void**)mColumnExtraData.FindOrInsert(&dstKey);
-            *(void**)((char*)dstVal + 4) = srcNode->value;
+            HPairP dstPair = { (unsigned)(cur + delta), 0 };
+            HNodeP* dstNode = mColumnExtraData.DoInsertValue(dstPair, 0).mpNode;
+            dstNode->value = srcNode->value;
             if (bVal == 1)
                 mColumnExtraData.Erase((const unsigned*)&cur);
         }
@@ -8708,9 +8718,9 @@ bool WinGridIface_s0097_b110::CopyRows(int srcStart, int dstStart, int count, in
 
         HNodeP* srcNode = mRowExtraData.Find((unsigned)cur);
         if (srcNode != mRowExtraData.End()) {
-            unsigned dstKey = (unsigned)(cur + delta);
-            void** dstVal = (void**)mRowExtraData.FindOrInsert(&dstKey);
-            *(void**)((char*)dstVal + 4) = srcNode->value;
+            HPairP dstPair = { (unsigned)(cur + delta), 0 };
+            HNodeP* dstNode = mRowExtraData.DoInsertValue(dstPair, 0).mpNode;
+            dstNode->value = srcNode->value;
             if (bVal == 1)
                 mRowExtraData.Erase((const unsigned*)&cur);
         }

@@ -72,6 +72,7 @@ class cDistributeEffect { public:
   float               mAlphaScale;       // +0x16c
 
   void StreamModelParticles(IVertexStream* stream);   // 0x00a8c0e0
+  void FUN_00a8a450(IVertexStream* stream);           // 0x00a8a450 (ret 4)
 };
 
 struct V4F { float x, y, z, w; };
@@ -148,7 +149,6 @@ void  UninitMovePtr(void* out, void* first, void* last, void* dst);             
 void  CopyPtrAssign(void* first, void* last, void* value);                                 // 0x00a898f0
 void  UninitFillPtr(void* dst, unsigned n, void* value);                                   // 0x00a89940
 void* MemMove(void* dst, const void* src, unsigned n);                                     // 0x011e0744
-void  FUN_00a8a450(cDistributeEffect* effect, IVertexStream* stream);                      // 0x00a8a450
 void  FUN_00a8a8b0();                                                                      // 0x00a8a8b0
 void  Stream_Quad_V4F_N4F_C4B_T2F(cDistributeEffect*, IVertexStream*, uint8_t*);           // 0x00a8aec0
 void  Stream_Quad_V4F_N4F_C4B_T4B(cDistributeEffect*, IVertexStream*, uint8_t*);           // 0x00a8b420
@@ -319,7 +319,7 @@ RefVertex* UninitCopyVertex(RefVertex* first, RefVertex* last, RefVertex* dst)
 __declspec(noinline) void cDistributeEffect::StreamModelParticles(IVertexStream* stream)
 {
   if ((*(uint32_t*)((uint8_t*)this + 0x14) >> 0xe) & 1) {
-    FUN_00a8a450(this, stream);
+    FUN_00a8a450(stream);
     return;
   }
 

@@ -65,8 +65,8 @@ Vector3 CircleTangentPoint(const Vector3& center, float radius,
 Quaternion QuaternionFromFacingAndUp(const Vector3& facing, const Vector3& up); // 0x0069b600
 
 struct cPlanetModel {
-    Quaternion SnapOrientationToSurface(const Vector3& pos, const Quaternion& q, float height); // 0x00b7f320
-    Quaternion AlignOrientationToSurface(const Vector3& pos, const Quaternion& q);             // 0x00b7f1f0
+    Quaternion* SnapOrientationToSurface(Quaternion* out, const Vector3* pos, const Quaternion* q, float height); // 0x00b7f320 (ret 16)
+    Quaternion* AlignOrientationToSurface(Quaternion* out, const Vector3* pos, const Quaternion* q);             // 0x00b7f1f0 (ret 12)
 };
 cPlanetModel* PlanetModel();                                                 // 0x00b3d350
 
@@ -270,9 +270,9 @@ void LocomotiveSteer(LocoSteerParams* params)
             Quaternion q = QuaternionFromFacingAndUp(facing, up);
             Quaternion orientation;
             if (owner->mbB1C == 0)
-                orientation = PlanetModel()->SnapOrientationToSurface(pos, q, 5.0f);
+                PlanetModel()->SnapOrientationToSurface(&orientation, &pos, &q, 5.0f);
             else
-                orientation = PlanetModel()->AlignOrientationToSurface(pos, q);
+                PlanetModel()->AlignOrientationToSurface(&orientation, &pos, &q);
             loco->SetOrientation(orientation);
         }
     }

@@ -26,11 +26,9 @@ struct BakeRange {
   uint16_t unk8;     // +8
   uint16_t stride;   // +0xa
   RefCounted* rc;    // +0xc
+  BakeRange* Assign(const BakeRange* src);   // 0x00424f70 Handle_Assign: __thiscall, dst in ecx, src on the stack
 };
 
-// Handle_Assign (0x00424f70): __thiscall, dst in ecx, src on the stack. Named by
-// its address so the resolver binds it.
-void FUN_00424f70(void* src);   // Handle_Assign
 
 // Block-matrix transforms (defined in slices s006c2cd0 / s006c3b90).
 void FUN_006c3550(float* outA, float* outB, const float* base, const float* dir,
@@ -65,7 +63,7 @@ static __forceinline void BakeCore(float* out, int count, int res, const int* da
   if (assignIdx >= 0) {
     const BakeRange* ai =
         (const BakeRange*)(*(int*)(res + 8) + assignIdx * 0x20 + 0x10);
-    ((void(__thiscall*)(void*, const void*))FUN_00424f70)(&asg, ai);
+    asg.Assign(ai);
   }
 
   for (int i = 0; i < count; ++i) {

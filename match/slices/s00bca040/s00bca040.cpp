@@ -148,8 +148,10 @@ struct cSerializer {
 void  FUN_00bc8fa0(void*);                             // 0x00bc8fa0
 void  FUN_0093db80(void*, int);                        // 0x0093db80 Variant::Destruct
 void  FUN_00542b80(void*, void*);                      // 0x00542b80 Variant::operator=
-void* FUN_00692f90(void*, void*, void*, unsigned);     // 0x00692f90 cVarListSerializer ctor
-char  FUN_00692900(void*, void*);                      // 0x00692900 cVarListSerializer::Serialize
+struct VarListSerializer {
+    VarListSerializer* Ctor(void* owner, void* desc, unsigned id);  // 0x00692f90 cVarListSerializer ctor
+    char Serialize(void* stream);                                   // 0x00692900 cVarListSerializer::Serialize
+};
 int   FUN_0093aa70(void*, unsigned*, int, int);        // 0x0093aa70 EA::IO::WriteUint32
 void  FUN_00926640(void*);                             // 0x00926640 ~FixedAllocatorBase thunk
 char  FUN_00926650(void*, void*, unsigned);            // 0x00926650 FixedAllocatorBase::AddCore
@@ -454,8 +456,8 @@ char cAgentOrder::Serialize(cOutStream* stream)
     }
 
     char ser[0xa14];
-    FUN_00692f90(ser, this, &gDescAgentOrder, 0x1a80d26);
-    char ok = FUN_00692900(ser, stream);
+    ((VarListSerializer*)ser)->Ctor(this, &gDescAgentOrder, 0x1a80d26);
+    char ok = ((VarListSerializer*)ser)->Serialize(stream);
     {
         IRefCount* old = mSource;
         if (keep != old) {

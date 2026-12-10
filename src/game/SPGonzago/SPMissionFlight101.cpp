@@ -77,6 +77,7 @@ struct cHerd {
 };
 struct cHerdVector {
     void Clear();
+    void ReleaseHerdVector(cHerd** pBegin, cHerd** pEnd);      // 0x00e25bd0
 
     cHerd** mpBegin;                            // 0x00
     cHerd** mpEnd;                              // 0x04
@@ -242,8 +243,6 @@ void* GetMissionManager();
 void* GetMissionManager(uint32_t nMissionId);
 void* GetPlanetRecordFromTargetType(void* pMission, uint32_t nType);
 void AddDiseaseEffect(void* pSpecies, uint32_t nEffect, int nValue);
-void MarkSpeciesScanned(void* pSpecies);
-void CollectSpecies(void* pSpecies);
 void* GetHerdEntry(void* pSpecies);
 char CheckHerdsComplete();
 char SetMissionState(void* pMission);
@@ -258,10 +257,9 @@ public:
 // the scan record MarkSpeciesScanned returns, on which the collection runs
 class cSpeciesScan {
 public:
-    void CollectSpecies();                                // 0x00aca360
+    void CollectSpecies(cSpeciesObject* pSpecies);        // 0x00aca360
 };
-cSpeciesScan* MarkSpeciesScanned(cSpeciesObject* pSpecies);  // 0x00b3d480
-void ReleaseHerdVector(void* pBegin, void* pEnd);             // 0x00e25bd0
+cSpeciesScan* __cdecl MarkSpeciesScanned();                   // 0x00b3d480
 // the mission base's HandleMessage (0x00c4a6b0): a thiscall method of the mission object
 class cMissionBase {
 public:
@@ -635,11 +633,11 @@ void cSPMissionFlight101::CollectMissionHerds()
             cSpeciesObject* pSpecies = (cSpeciesObject*)pHerd->mpSpeciesBegin[i];
             if (pSpecies != nullptr && pSpecies->GetPlanetRecord() == mpHerdTargetKey) {
                 pSpecies->AddDiseaseEffect((uint32_t)mnDiseaseEffectID, 1);
-                MarkSpeciesScanned(pSpecies)->CollectSpecies();
+                MarkSpeciesScanned()->CollectSpecies(pSpecies);
             }
         }
     }
-    ReleaseHerdVector(mHerds.mpBegin, mHerds.mpEnd);
+    mHerds.ReleaseHerdVector(mHerds.mpBegin, mHerds.mpEnd);
 }
 
 // @ 0x00c560c0

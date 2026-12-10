@@ -46,7 +46,7 @@ struct Matrix3 {
         m[2][0] = s.m[2][0]; m[2][1] = s.m[2][1]; m[2][2] = s.m[2][2];
     }
 };
-Quaternion MatrixToQuaternion(const Matrix3& m, bool normalize);   // 0x0046D660
+Quaternion* MatrixToQuaternion(Quaternion* out, const Matrix3* m);   // 0x0046D660 (cdecl, two arguments; returns out)
 
 // Refcounted interfaces: Release is slot 1 (IUnknown-like) or slot 2 (classes
 // with a virtual dtor in slot 0).
@@ -182,7 +182,7 @@ struct cGameData : public RefCounted1 {
 };
 struct IQuaternionSource {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
-    virtual const Quaternion& GetOrientation(int); // slot 12 (0x30)
+    virtual const Quaternion& GetOrientation(); // slot 12 (0x30)
 };
 struct cBuilding : public cGameData {
     PV(20) PV(21) PV(22)
@@ -417,7 +417,7 @@ struct cColonyLauncher {
     int GetState();                             // 0x00985E40
 };
 struct cTerrainCameraController {
-    Vector3 SetOrientation(const Quaternion& q);       // 0x00B12DD0
+    Vector3 SetOrientation(const Quaternion* q, bool bSnap);       // 0x00B12DD0 (hidden result pointer, quaternion, flag: ret 12)
     void ResetInterpolation(Vector3 v);                // 0x00B10760
     Matrix34 GetFrame();                               // 0x00B13790
 };
@@ -614,6 +614,7 @@ static __forceinline bool EmpireThumbnailReady(cEmpire* empire)
     return ready;
 }
 
+// @ 0x0100b890
 bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
 {
     uint32_t result = 0;
@@ -1080,8 +1081,9 @@ bool cSPSimulatorSpaceGame::HandleMessage(uint32_t messageID, void* pMessage)
                         cTerrainCameraController* camera =
                             CastToTerrainCamera(App()->GetCameraManager()->GetActiveCameraController());
                         Matrix3 rotation(frame);
-                        camera->SetOrientation(MatrixToQuaternion(rotation, true));
-                        camera->SetOrientation(building->mOrientation.GetOrientation(0));
+                        Quaternion rotationQuat;
+                        camera->SetOrientation(MatrixToQuaternion(&rotationQuat, &rotation), true);
+                        camera->SetOrientation(&building->mOrientation.GetOrientation(), false);
                         camera->ResetInterpolation(Vector3(0.0f, 0.0f, 0.0f));
                     }
                     else

@@ -274,7 +274,7 @@ IObjectTemplateDB* ObjectTemplateDB();   // 0x67cb40
 
 class cAssetFiles {
  public:
-  void Load();                         // 0x550970
+  void Load_00550970();                // 0x00550970
   uint32_t GetFileCount();             // 0x5508e0
   const wchar_t* GetFile(uint32_t i);  // 0x550910
 };
@@ -355,7 +355,7 @@ bool PurgeDownloadedContent() {
     if (archive) GetArchiveFolder(archivePath);
     for (ResourceKey* key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key) {
       cAssetFiles* files = (cAssetFiles*)GetResourceAs30bdee3(*key);
-      files->Load();
+      files->Load_00550970();
       uint32_t count = files->GetFileCount();
       for (uint32_t i = 0; i < count; i++) DeleteAssetFile(files->GetFile(i));
       ObjectTemplateDB()->DeleteObject(key);
