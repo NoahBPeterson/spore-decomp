@@ -86,7 +86,9 @@ extern void* g_168d828;                                 // cached reflection obj
 extern unsigned g_168d82c;                              // its init guard
 void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
 void* __cdecl SP_NounManager();                         // 0xb3d300
-struct SpeciesMgrAvatar_c049f0 { void* GetAvatarProfile(); };   // 0x004df420
+struct SpeciesMgrAvatar_c049f0 {
+    void* GetAvatarProfile();   // 0x004df420
+};
 float __cdecl RandomRange(float a, float b);  // 0x572a10
 void  __cdecl operator_delete_(void*);                  // 0xf47380
 float __cdecl FUN_00c0b440(void*);                      // 0xc0b440
