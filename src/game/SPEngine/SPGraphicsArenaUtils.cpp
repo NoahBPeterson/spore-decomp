@@ -102,8 +102,13 @@ extern "C" char g_140a5a8[];      // 0x0140a5a8 vtable of the baked arena resour
 extern "C" void* g_140a578[];     // 0x0140a578 vtable of the arena-manager probe; slot 1 (0x0140a57c) finds the manager
 struct BakedArenaResource : PropertyListObj {   // the property list is 0x20 bytes
     u32 field20;      // +0x20  sections
-    u32 arr24[4];     // +0x24  resource render objects
-    u32 arr34[4];     // +0x34  section render objects
+    struct RenderObjSet {   // four render object handles
+        u32 d[4];
+        void Clear() { d[1] = 0; d[2] = 0; d[3] = 0; d[0] = 0; }
+        operator u32*() { return d; }
+    };
+    RenderObjSet arr24;   // +0x24  resource render objects
+    RenderObjSet arr34;   // +0x34  section render objects
     BakedArenaResource* Construct(void* owner, int count, void* frames, int unique, const char* name);   // 0x006c22b0
 };
 struct BakedFrameRec {
@@ -189,10 +194,8 @@ BakedArenaResource* BakedArenaResource::Construct(void* owner, int count, void* 
     new (this) PropertyListObj(owner);
     *(void**)this = g_140a5a8;
     field20 = 0;
-    for (int i = 0; i < 4; ++i) {
-        arr24[i] = 0;
-        arr34[i] = 0;
-    }
+    arr24.Clear();
+    arr34.Clear();
 
     struct ArenaProbe { void* vf; } probe;
     probe.vf = g_140a578;
