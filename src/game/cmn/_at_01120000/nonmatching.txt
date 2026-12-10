@@ -3,7 +3,6 @@
 0112ce70 67 ReChannelGainWrite1x4: complete; /LTCG register scheduling + memset thunk; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (122 valid < 200; 100% cov; garbage destinations make memset fault)
 0112cfa0 48 ReChannelGainWrite2x2: complete; /LTCG register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS (243 valid, 100% cov)
 0112d050 77 ReChannelGainWrite2x6: complete; /LTCG register scheduling + memset thunk; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (153 valid < 200; 100% cov)
-0112d0d0 57 ReChannelGainWrite4x1: complete; /LTCG register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS (213 valid, 100% cov)
 0112d1c0 68 ReChannelGainWrite4x4: complete; /LTCG register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (196 valid < 200; 100% cov)
 0112d370 94 ReChannelGainWrite6x2: complete; /LTCG register scheduling (fold gain live across calls); flags /vc71 /O2 /MD /Gy /TP; equiv PASS (204 valid, 100% cov)
 0112d420 99 ReChannelGainWrite6x4: complete; /LTCG register scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (175 valid < 200; 100% cov)

@@ -5,4 +5,3 @@
 00f03890  163  regalloc: message dispatch: 260 vs 264 bytes after ordering case 1 before case 0 (retail jump-table order) and reusing one f10 test; left: msg stays in ecx not edx, manager reload placement, vtable slot load order, and cl folds the tail to `setne al; inc eax` instead of `test bl,bl; je; mov eax,2` (equiv WEAK)
 00f039a0  418  noun teardown: repeated release blocks get different register allocation (equiv UNSUPPORTED: original faults on generated inputs)
 00f03e40   48  bool spill/zero-extend idiom differs at the window toggle (equiv UNSUPPORTED: original faults on generated inputs)
-00f03ff0   99  count/index register allocation and ternary base addressing differ (equiv PASS 100%)

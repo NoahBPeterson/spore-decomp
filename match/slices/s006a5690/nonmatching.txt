@@ -2,5 +2,4 @@
 006a58a0  183  message-server handler: rebuilt from the MessageServer/vtable dispatch; frame and register schedule differ; equiv: WEAK (400 valid inputs, 21.8% coverage)
 006a5fd0  219  name lookup with a temporary eastl string key: rebuilt; equiv: PASS (207 valid inputs, 100% coverage)
 006a60b0  264  property lookup/apply with a 12-byte variant value: rebuilt; equiv: UNSUPPORTED (0/400 valid: the original itself faults on 357 inputs)
-006a6240   50  name/id lookup with isdigit/strtoul fast path: rebuilt; equiv: WEAK (140 valid inputs, 59.7% coverage)
 006a5e10  100  vector<basic_string> ctor: helper call/frame schedule differs; equiv PASS (887 valid inputs, 100% coverage)

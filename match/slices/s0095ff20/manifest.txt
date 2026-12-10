@@ -3,3 +3,4 @@ slices/s0095ff20/s0095ff20.cpp  ?AllocPair@@YGPAXPAX@Z  00960550  /O2 /MD /Gy /E
 slices/s0095ff20/s0095ff20.cpp  ?SetA4@Window@@QAEXH@Z                   00960020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0095ff20/s0095ff20.cpp  ?CallSlot@Window@@QAEXXZ                 009600d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s0095ff20/s0095ff20.cpp  ?Dispatch@Window@@QAE_NPAX@Z             009602f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s0095ff20/s0095ff20_lift.cpp  @FUN_0095ff20@16  0095ff20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

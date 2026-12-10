@@ -1,7 +1,6 @@
 # source: slices/s010c3860/s010c3860.cpp   flags: /vc71 /O2 /MD /Gy /TP
 # rows: <va>  <diff-bytes>  <reason>
 010c3880  854  hkSphereShape::castRay; complete ray-vs-sphere closest approach; larger body (920 vs 753 bytes) and x87 association order differs; equiv FAIL 5/24 valid, 1-ulp float difference (orig c0351301 vs ours c0351300) on the sqrt path; 83.8% insn coverage
-010c3bf0  33  hkGroupFilter::testAgainstBody; correct body; differs in instruction scheduling/arg-load order; equiv 0 valid inputs (fake-arity: our 5-arg thiscall signature does not line up with the original's 4-stack-arg + 2-register convention)
 010c3cb0  145  hkGroupFilter::hkGroupFilter ctor; correct initialisation; original writes the +8/+0xc/+0x10/+0x14 slots twice (a base-class ctor inlined then overwritten) and unrolls 32 mask stores with one `or ecx,-1`; equiv PASS 100.0% coverage (46/46)
 010c3df0  197  hkGroupFilter::isCollisionEnabled; complete combination logic over the body chain; larger than original (216 vs 206) due to register/stack differences; equiv 0 valid inputs (fake-arity: virtual arg convention)
 010c4000  296  hkShape__expandIndices; correct index-expansion with the 0x3f000000 w-tag; differs in register allocation (prologue push order) and pointer-walk form; equiv FAIL

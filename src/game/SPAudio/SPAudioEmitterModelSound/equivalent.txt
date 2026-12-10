@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ?ShouldTick@EmBase4@Audio@SP@@QAEHXZ  00a38490  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioEmitterModelSound.cpp  ??0EmitterModelSoundView@Audio@SP@@QAE@XZ  00a38c70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

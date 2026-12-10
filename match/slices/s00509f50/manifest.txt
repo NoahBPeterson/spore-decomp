@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 slices/s00509f50/s00509f50.cpp  ?BuildFaces@SlotTable@@QAEXXZ  0050a0a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
+slices/s00509f50/s00509f50_lift.cpp  ?FUN_00509f50@D_00509f50@@QAEXHHH@Z  00509f50  /Od /Ob1 /MD /Gy /EHsc /TP

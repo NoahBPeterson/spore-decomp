@@ -1,0 +1,120 @@
+// 0x00ece270: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00ecda80/s00ecda80.cpp.
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12(int);
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14(int, int);
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15(int, int);
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16(int);
+};
+
+extern "C" unsigned char g_013ec468[];
+extern "C" void __cdecl FUN_008068d0(...);
+struct C_00ece140 { int FUN_00ece140(unsigned int); };
+
+extern "C" void __fastcall FUN_00ece270(char* self, int edx_unused)
+{
+    int t1002;
+    int t1006;
+    int v_l12[3];
+    int t1007;
+    int t1008;
+    int t1012;
+    int t1013;
+    int t1019;
+    int t1020;
+    int t1026;
+    int t1027;
+    int t1033;
+    int t1037;
+    t1002 = (int)((int)(self));
+    t1006 = (int)((int)&v_l12);
+    t1007 = (int)((int)0);
+    t1008 = (int)(t1002);
+    (*(int*)&v_l12[0]) = (int)(t1007);
+    (*(int*)&v_l12[1]) = (int)(t1007);
+    (*(int*)&v_l12[2]) = (int)(t1007);
+    ((il2c_vc0*)(t1008))->s12((int)(t1006));
+    t1012 = (int)(*(int*)((char*)(t1002) + 84));
+    t1013 = (int)(*(int*)((char*)(t1002) + 88));
+    FUN_008068d0((unsigned int)(t1013), (unsigned int)(t1012), (unsigned int)(t1007));
+    t1019 = (int)((int)&v_l12);
+    t1020 = (int)(t1002);
+    (*(int*)&v_l12[0]) = (int)(t1007);
+    (*(int*)&v_l12[1]) = (int)(t1007);
+    (*(int*)&v_l12[2]) = (int)(t1007);
+    ((il2c_vc1*)(t1020))->s14((int)(t1019), (int)((int)1));
+    t1026 = (int)((int)&v_l12);
+    t1027 = (int)(t1002);
+    (*(int*)&v_l12[0]) = (int)(t1007);
+    (*(int*)&v_l12[1]) = (int)(t1007);
+    (*(int*)&v_l12[2]) = (int)(t1007);
+    ((il2c_vc2*)(t1027))->s15((int)(t1026), (int)((int)1));
+    t1033 = (int)(t1002);
+    ((il2c_vc3*)(t1033))->s16((int)((int)g_013ec468));
+    t1037 = (int)(t1002);
+    ((C_00ece140*)(t1037))->FUN_00ece140((unsigned int)(t1007));
+    return;
+}

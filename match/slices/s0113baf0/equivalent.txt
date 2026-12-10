@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 slices/s0113baf0/s0113baf0.cpp  ?FUN_0113bc60@Ctx@@QAE_NXZ  0113bc60  /vc71 /O2 /MD /Gy /TP /arch:SSE
-slices/s0113baf0/s0113baf0.cpp  ?FUN_0113c870@@YA_NPAE@Z  0113c870  /vc71 /O2 /MD /Gy /TP /arch:SSE

@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00deb770/s00deb770.cpp  _FUN_00deb770@4  00deb770  /O2 /MD /Gy /TP /GS-

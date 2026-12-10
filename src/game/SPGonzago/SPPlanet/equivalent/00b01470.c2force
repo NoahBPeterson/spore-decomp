@@ -1,3 +1,0 @@
-# 0x00b01470: c2's choices that make cl 15.00 build retail's bytes from SPPlanet.cpp (tools/c2force/c2force.py)
-order ?SpatialEntryResetRangeWithOutput@@YAPAUcSpatialEntry@@PAU1@00@Z 2 1 < 2 < 3 < 4
-order ?SpatialEntryResetRangeWithOutput@@YAPAUcSpatialEntry@@PAU1@00@Z 6 1 < 2

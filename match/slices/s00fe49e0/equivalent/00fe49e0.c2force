@@ -1,5 +1,0 @@
-# 0x00fe49e0: c2's choices that make cl 15.00 build retail's bytes from s00fe49e0.cpp (tools/c2force/c2force.py)
-scratch @FUN_00fe49e0@8 t254 edx
-scratch @FUN_00fe49e0@8 t252 edx
-order @FUN_00fe49e0@8 0 8 < 10
-order @FUN_00fe49e0@8 2 3 < 2 < 7 < 6 < 11 < 10 < 15 < 14

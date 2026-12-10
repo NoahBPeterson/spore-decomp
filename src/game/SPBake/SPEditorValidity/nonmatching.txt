@@ -12,7 +12,6 @@
 004f5c60 1791 complete: /Od frame-slot order (hash of local names) and some inline-arg temps differ; 2113 vs 2156 bytes
 004ef880  -  complete draft carried over from s004ef880 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 686, retail 671
 004e9ca0  792  inline: same behaviour as retail; /Od frame slots and scheduling differ (palette enumerator, written from the asm). flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-004ea310  1031  frame: same behaviour as retail (special-paint key builder, now a global function); /Od stack slots differ. flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 004ed320  1218  frame: same behaviour as retail (entry back-link check); /Od stack slots differ.
 004f2210  1017  frame: nearly identical to retail; only /Od stack slot order differs.
 004f2610  1827  other: retail returns true immediately; the dead test body is kept, so size differs from retail.

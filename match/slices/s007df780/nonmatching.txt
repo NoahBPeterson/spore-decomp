@@ -6,7 +6,6 @@
 007df780  -  cSafeDynamicKernelStorage::CreateRandomKernel; comprehensive rewrite (switch on mKernelType, per-type EAllocSwarm 0x10/0x10/0x1c, RandomLinearCongruential draws, x87 norm) [equiv: FAIL - 5/26 valid inputs, out[3]/out[6] = v*v computed in x87 extended precision where ours rounds the intermediate to float first; 1-ulp denormal (1.4e-45 vs 0) — sub-ULP x87 scheduling, not a logic error]
 007dfac0  -  cSafeDynamicKernelStorage::Serialize; complete (262 = 247 oracle bytes + EH) [equiv: PASS - 321 valid inputs, 100.0% coverage]
 007dfc20  -  cSafeDynamicKernelStorage::ConstructFrom; complete (364 vs 369) [equiv: PASS - 352 valid inputs, 92.6% coverage]
-007dfe80  -  ArgScript::SplitModelKernelEffect::SplitModelKernelEffect; complete (68 = 68 bytes) — differs only in store *scheduling* (the compiler emits [this]=vtbl and [+0x34]=imm immediately after the base ctor, then interleaves the zero-inits; ours groups them) [equiv: PASS - 400 valid inputs, 100.0% coverage]
 
 # --- non-target VAs in this slice's region ---
 007e0340  105  SetKernelType (region helper): complete (224 = 224 bytes, same free/alloc/throw sequence); original lowers the 0/1/2 dispatch as a sub-chain with the register in ebx where ours uses range compares and edi, and lays the throw block differently [equiv: WEAK - no mismatch, 136 valid inputs, 88.6% coverage]
