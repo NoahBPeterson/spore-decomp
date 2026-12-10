@@ -35,7 +35,9 @@ extern void*  UninitCopy16(void** out, const void* first, const void* last, void
 extern void*  UninitMove16(const void* first, const void* last, void* dst);              // 0x00c7ea30
 extern void   CopyBackward16(void* dst, void* first, void* last);                        // 0x00edba80
 extern void   Fill16(void* first, void* last, const void* value);                        // 0x00898580
-extern void   UninitFillN16(void* dst, uint32 n, const void* value);                     // 0x0088f820
+extern void   UninitFillN16(void* dst, uint32 n, const void* value, void* tag);          // 0x0088f820 (tag: unused integral_constant slot)
+extern "C" char kAllocFileSimulator[];                                                      // 0x013ebb38
+extern "C" char kAllocTagPartsCaps[];                                                       // 0x01448758
 struct VecImpl { void DoAllocate(uint32 n, const void* allocSrc); };                      // 0x004aa350 thiscall
 extern uint32 FNV1String8(const char* s, uint32 seed, int a);   // 0x00932e80
 extern uint32 PackFourCC(const char* s);                        // 0x009fc090
@@ -140,18 +142,20 @@ void DescVec16::DoInsertValues(Desc16* pos, uint32 n, const Desc16& value)
             uint32 nBytes = n << 4;
             if (n < nExtra) {
                 void* out;
-                UninitCopy16(&out, (char*)end - nBytes, end, end);
+                Desc16* oldEnd = end;
+                UninitCopy16(&out, (char*)oldEnd - nBytes, oldEnd, oldEnd);
                 end = (Desc16*)((char*)end + nBytes);
-                CopyBackward16(out, pos, (char*)end - nBytes);
+                CopyBackward16(pos, (char*)oldEnd - nBytes, oldEnd);
                 Fill16(pos, (char*)pos + nBytes, &temp);
             }
             else {
-                UninitFillN16(end, n - nExtra, &temp);
+                UninitFillN16(end, n - nExtra, &temp, pos);
+                Desc16* oldEnd = end;
                 end = (Desc16*)((char*)end + ((n - nExtra) << 4));
-                void* e = end;
-                UninitCopy16((void**)&e, pos, (char*)e - ((n - nExtra) << 4), (char*)e - ((n - nExtra) << 4));
+                void* e;
+                UninitCopy16(&e, pos, oldEnd, end);
                 end = (Desc16*)((char*)end + (nExtra << 4));
-                Fill16(pos, (char*)pos + nExtra * 0x10, &temp);
+                Fill16(pos, oldEnd, &temp);
             }
         }
     }
@@ -163,10 +167,10 @@ void DescVec16::DoInsertValues(Desc16* pos, uint32 n, const Desc16& value)
         uint32 nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         Desc16* pNewData = 0;
         if (nNewSize)
-            pNewData = (Desc16*)EAAllocate(nNewSize << 4, "Anim/partscaps/untagged", 0, 0,
-                                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            pNewData = (Desc16*)EAAllocate(nNewSize << 4, kAllocTagPartsCaps, 0, 0,
+                                           kAllocFileSimulator, 0xd1);
         Desc16* pNewEnd = (Desc16*)UninitMove16(begin, pos, pNewData);
-        UninitFillN16(pNewEnd, n, &value);
+        UninitFillN16(pNewEnd, n, &value, pos);
         pNewEnd = (Desc16*)UninitMove16(pos, end, (char*)pNewEnd + (n << 4));
         if (begin != 0 && *(uint32*)((char*)begin - 4) != 0)
             ElemFree(begin);

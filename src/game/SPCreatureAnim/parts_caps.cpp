@@ -10,6 +10,9 @@
 using EA::ResourceMan::KeyFilter;
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13eb428[];                                                          // vtable of the type filter
+extern "C" char g_13eb394[];                                                          // vtable of its base
+extern "C" char g_1448770[], g_1448788[], g_14487a0[], g_14487b8[], g_14487d0[];      // command vtables
 extern "C" char kAllocFileSimulator[];                                                // 0x013ebb38
 extern "C" char kAllocTagPartsCaps[];                                                 // 0x01448758
 
@@ -60,6 +63,9 @@ typedef float (__thiscall *Fn_fp)(void*, uint32);
 
 struct CmdNew {
     void mctor(); // 0x0083c800 cCommandBase::cCommandBase
+};
+struct CmdPropsNew {
+    void mctor(); // 0x0083cdd0 AppPropsFields::AppPropsFields
 };
 
 struct cCmdObj {
@@ -259,7 +265,8 @@ struct DefSpcBlkCmd : CmdProps { virtual void Execute(); };   // vtbl 0x014487d0
 
 struct ParseOpts {
     int   id;
-    int   a, b;
+    int   a;
+    DeformBlockVec* b;      // heap block {data*}, freed after parsing
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
@@ -275,7 +282,8 @@ struct CapStream {
 };
 
 struct CapRecord {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v0(); virtual void v1(); virtual void Release();   // slot 2 (+0x08)
+    virtual void v3();
     virtual void v4(); virtual void v5();
     virtual CapStream* GetStream();               // slot 6 (+0x18)
     virtual void v7(); virtual void v8();
@@ -294,7 +302,7 @@ struct Parser {
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual void SetMode(int a, int b);                       // 0x28
     virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
-    virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
     virtual void ParseStream(CapStream* s);                   // 0x4c
 };
 
@@ -303,17 +311,19 @@ struct ResMan {
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
     virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
     virtual void v12(); virtual void v13();
-    virtual int  GetKeys(ResKey3** outVec, void* filter, int flags);   // slot 14 (+0x38)
+    virtual unsigned GetKeys(ResKey3** outVec, void* filter, int flags);   // slot 14 (+0x38)
     virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
     virtual void v19(); virtual void v20(); virtual void v21();
     virtual CapRecord* Lookup(ResKey3* key);                           // slot 22 (+0x58)
 };
 
-struct CapKeyFilter : KeyFilter {
+struct CapKeyFilter {
+    void*    vtbl;      // 0x013eb428 while alive, then the base vtable 0x013eb394
     int      typeID;
     ResKey3* mpBegin;
     ResKey3* mpEnd;
     ResKey3* mpCap;
+    uint32   mUnused[2];   // never written or read here
 };
 
 extern "C" ResMan* __cdecl GetManager();                                               // 0x0067dcd0
@@ -453,10 +463,35 @@ void RBTreeX::InsertIdx(void** out, void* where, uint32* key, char hint)
 // @ 0x009fc5b0
 void ElemConstructRange(Elem14** out, Elem14* begin, Elem14* end, Elem14* dst0)
 {
-    Elem14* d = dst0;
-    for (Elem14* s = begin; s != end; ++s, ++d)
-        d->ElemCopy(s);
-    *out = d;
+    *out = dst0;
+    for (; begin != end; ++begin, ++*out) {
+        Elem14* d = *out;
+        if (d) {
+            d->b = 0;
+            d->e = 0;
+            d->c = 0;
+            char* pEnd = (char*)begin->e;
+            char* pBegin = (char*)begin->b;
+            unsigned len = (unsigned)(pEnd - pBegin);
+            unsigned sz = len + 1;
+            if (sz > 1) {
+                char* p = (char*)operator_new(sz, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
+                d->b = p;
+                d->e = p;
+                d->c = p + sz;
+            } else {
+                d->b = (void*)g_emptyStr;
+                d->e = (void*)g_emptyStr;
+                d->c = (void*)(g_emptyStr + 1);
+            }
+            char* q = (char*)d->b;
+            DoInsertValue(q, pBegin, len);
+            char* e = q - pBegin + pEnd;
+            d->e = e;
+            *e = 0;
+            d->val = begin->val;
+        }
+    }
 }
 
 // @ 0x009fc680
@@ -477,21 +512,25 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
             dst->b = 0;
             dst->e = 0;
             dst->c = 0;
-            unsigned len = (unsigned)((char*)src->e - (char*)src->b);
+            char* pEnd = (char*)src->e;
+            char* pBegin = (char*)src->b;
+            unsigned len = (unsigned)(pEnd - pBegin);
             unsigned sz = len + 1;
             if (sz > 1) {
-                char* p = (char*)operator_new(sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
+                char* p = (char*)operator_new(sz, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
                 dst->b = p;
                 dst->e = p;
                 dst->c = p + sz;
             } else {
-                dst->b = (void*)0x1667bac;
-                dst->e = (void*)0x1667bac;
-                dst->c = (void*)0x1667bad;
+                dst->b = (void*)g_emptyStr;
+                dst->e = (void*)g_emptyStr;
+                dst->c = (void*)(g_emptyStr + 1);
             }
-            DoInsertValue(dst->b, src->b, len);
-            dst->e = (char*)dst->b + len;
-            *((char*)dst->b + len) = 0;
+            char* d = (char*)dst->b;
+            DoInsertValue(d, pBegin, len);
+            char* e = d - pBegin + pEnd;
+            dst->e = e;
+            *e = 0;
             dst->val = src->val;
         }
     }
@@ -500,33 +539,33 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
 // @ 0x009fc8b0
 Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
 {
-    if (a == b)
-        return c;
-    do {
+    for (; a != b; ++a, ++c) {
         if (c) {
             c->b = 0;
             c->e = 0;
             c->c = 0;
-            unsigned len = (unsigned)((char*)a->e - (char*)a->b);
+            char* pBegin = (char*)a->b;
+            char* pEnd = (char*)a->e;
+            unsigned len = (unsigned)(pEnd - pBegin);
             unsigned sz = len + 1;
             if (sz > 1) {
-                char* p = (char*)operator_new(sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
+                char* p = (char*)operator_new(sz, (const char*)kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
                 c->b = p;
                 c->e = p;
                 c->c = p + sz;
             } else {
-                c->b = (void*)0x1667bac;
-                c->e = (void*)0x1667bac;
-                c->c = (void*)0x1667bad;
+                c->b = (void*)g_emptyStr;
+                c->e = (void*)g_emptyStr;
+                c->c = (void*)(g_emptyStr + 1);
             }
-            DoInsertValue(c->b, a->b, len);
-            c->e = (char*)c->b + len;
-            *((char*)c->b + len) = 0;
+            char* d = (char*)c->b;
+            DoInsertValue(d, pBegin, len);
+            char* e = d - pBegin + pEnd;
+            c->e = e;
+            *e = 0;
             c->val = a->val;
         }
-        ++a;
-        ++c;
-    } while (a != b);
+    }
     return c;
 }
 
@@ -576,9 +615,10 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
             uint32 nExtra = (uint32)(end - pos);
             if (n < nExtra) {
                 Elem14* out = 0;
-                ElemConstructRange(&out, (Elem14*)(end - n), (Elem14*)end, (Elem14*)end);
+                CapName* oldEnd = end;
+                ElemConstructRange(&out, (Elem14*)(oldEnd - n), (Elem14*)oldEnd, (Elem14*)oldEnd);
                 end += n;
-                CopyBackwardElem(out, end - n, end);
+                CopyBackwardElem(pos, oldEnd - n, oldEnd);
                 ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + n), (Elem14*)&temp);
             }
             else {
@@ -591,6 +631,9 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
                 end += nExtra;
                 ElemAssignFrom((Elem14*)pos, (Elem14*)(pos + nExtra), (Elem14*)&temp);
             }
+            // ~CapName() of the temporary: free its heap buffer
+            if ((char*)temp.name.c - (char*)temp.name.b > 1 && temp.name.b)
+                operator_delete__(temp.name.b);
         }
     }
     else {
@@ -601,7 +644,7 @@ void CapVec::DoInsertValues(CapName* pos, uint32 n, const CapName& value)
         uint32 nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         CapName* pNewData = 0;
         if (nNewSize)
-            pNewData = (CapName*)EAAllocate(nNewSize * sizeof(CapName), "Anim/partscaps/untagged", 0, 0, ALLOC_FILE, 0xd1);
+            pNewData = (CapName*)EAAllocate(nNewSize * sizeof(CapName), kAllocTagPartsCaps, 0, 0, (const char*)kAllocFileSimulator, 0xd1);
         CapName* pNewEnd = (CapName*)ElemCopyRange((Elem14*)begin, (Elem14*)pos, (Elem14*)pNewData);
         ElemDestroy3(begin, pos, pNewData);
         ElemFill((Elem14*)pNewEnd, n, (Elem14*)&value);
@@ -729,10 +772,11 @@ void PurgeCapabilityTables()
 {
     {
         CapVec* caps = (CapVec*)g_CapabilitiesVec;
-        Elem14* r = ElemMove((Elem14*)caps->begin, (Elem14*)caps->end, (Elem14*)caps->end);
+        CapName* first = caps->begin;
+        CapName* last = caps->end;
+        Elem14* r = ElemMove((Elem14*)last, (Elem14*)last, (Elem14*)first);
         ((VecErase*)caps)->f(r, caps->end);
-        uint32 count = (uint32)(caps->end - caps->begin);
-        caps->end += count;
+        caps->end += (uint32)(last - first);
     }
     {
         RawTree* t = (RawTree*)g_CapabilityNameMap;
@@ -832,10 +876,11 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
         return true;
 
     CapKeyFilter filter;
-    filter.typeID = 0x7c19aa7a;
     filter.mpBegin = 0;
     filter.mpEnd = 0;
     filter.mpCap = 0;
+    filter.vtbl = (void*)g_13eb428;
+    filter.typeID = 0x7c19aa7a;
     bool found = GetManager()->GetKeys(&filter.mpBegin, &filter, 0) > 0;
     if (found) {
         ParseOpts opts;
@@ -852,11 +897,21 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
         parser->SetOptions(&opts);
         parser->SetMode(2, 4);
 
-        parser->AddCommand(g_cmdPriName, new PriCmd);
-        parser->AddCommand(g_cmdCapName, new CapCmd);
-        parser->AddCommand(g_cmdAggName, new AggCmd);
-        parser->AddCommand(g_cmdRmpName, new RmpCmd);
-        parser->AddCommand(g_cmdDefName, new DefSpcBlkCmd);
+        void* cmd = EAAllocate(0x10, "Anim/pricmd", 0, 0, 0, 0);
+        if (cmd) { ((CmdNew*)cmd)->mctor(); *(void**)cmd = (void*)g_1448770; } else cmd = 0;
+        parser->AddCommand(g_cmdPriName, (CmdBase*)cmd);
+        cmd = EAAllocate(0x10, "Anim/capcmd", 0, 0, 0, 0);
+        if (cmd) { ((CmdNew*)cmd)->mctor(); *(void**)cmd = (void*)g_1448788; } else cmd = 0;
+        parser->AddCommand(g_cmdCapName, (CmdBase*)cmd);
+        cmd = EAAllocate(0x10, "Anim/aggcmd", 0, 0, 0, 0);
+        if (cmd) { ((CmdNew*)cmd)->mctor(); *(void**)cmd = (void*)g_14487a0; } else cmd = 0;
+        parser->AddCommand(g_cmdAggName, (CmdBase*)cmd);
+        cmd = EAAllocate(0x10, "Anim/rmpcmd", 0, 0, 0, 0);
+        if (cmd) { ((CmdNew*)cmd)->mctor(); *(void**)cmd = (void*)g_14487b8; } else cmd = 0;
+        parser->AddCommand(g_cmdRmpName, (CmdBase*)cmd);
+        cmd = EAAllocate(0x34, "Anim/defspcblkcmd", 0, 0, 0, 0);
+        if (cmd) { ((CmdPropsNew*)cmd)->mctor(); *(void**)cmd = (void*)g_14487d0; } else cmd = 0;
+        parser->AddCommand(g_cmdDefName, (CmdBase*)cmd);
 
         for (ResKey3* key = filter.mpBegin; key != filter.mpEnd; ++key) {
             CapRecord* rec = GetManager()->Lookup(key);
@@ -878,15 +933,25 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
                     opened->Close();
                 }
                 if (opened)
-                    ((CmdBase*)opened)->Execute();   // intrusive Release of the opened record
+                    opened->Release();
             }
         }
         sort_elem((CapName*)g_resList->begin, (CapName*)g_resList->end, (CapCmp)CompareCapabilityNames);
         g_registered = true;
         parser->v3();
         parser->v1();
+        DeformBlockVec* ob = opts.b;
+        if (ob) {
+            int* x = ob->data;
+            if (x && x[-1])
+                operator_delete__(x);
+            operator_delete__(ob);
+        }
         if (opts.mpCapacity - opts.mpBegin > 1 && opts.mpBegin)
             operator_delete__(opts.mpBegin);
     }
+    filter.vtbl = (void*)g_13eb394;
+    if (filter.mpBegin && ((int*)filter.mpBegin)[-1])
+        operator_delete__(filter.mpBegin);
     return found;
 }

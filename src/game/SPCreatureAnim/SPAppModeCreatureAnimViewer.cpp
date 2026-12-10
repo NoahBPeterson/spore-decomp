@@ -158,10 +158,12 @@ S::S(const S& o)
     s.begin = 0;
     s.end = 0;
     s.cap = 0;
-    int n = (int)(o.s.end - o.s.begin);
+    const uint16_t* src = o.s.begin;
+    int n = (int)(o.s.end - src);
     s.AllocateSelf(n + 1);
-    WCopy(s.begin, o.s.begin, (uint)n * 2);
-    s.end = (uint16_t*)((char*)s.begin + n * 2);
+    uint16_t* dst = s.begin;
+    WCopy(dst, src, (uint)n * 2);
+    s.end = (uint16_t*)((char*)dst + n * 2);
     *s.end = 0;
     f14 = o.f14;
     f18 = o.f18;

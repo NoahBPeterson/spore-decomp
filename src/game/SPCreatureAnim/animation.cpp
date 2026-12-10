@@ -1385,9 +1385,9 @@ void* __cdecl ReadAnimationStaticDataFromStreamWrapper(stream_wrapper* s, const 
             *(unsigned int*)((char*)data + 4) = need;
             *(unsigned int*)((char*)data + 0x110) = instanceId;
             *(unsigned int*)((char*)data + 0x114) = 0;
-            unsigned int tag = *(unsigned int*)0x166b260;
+            unsigned int tag = gNextAnimationSerial;
             *(unsigned int*)((char*)data + 0x12c) = tag;
-            *(unsigned int*)0x166b260 = tag + 1;
+            gNextAnimationSerial = tag + 1;
             *(unsigned int*)((char*)data + 0x130) = version;
             DisableUnusedDeforms(data);
             operator delete(src);

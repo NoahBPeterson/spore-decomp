@@ -653,10 +653,10 @@ unsigned __cdecl FUN_009a4020_cdecl(int key, unsigned limit);               // 0
 // @ 0x009a4190
 void nSPCreatureAnim::AnimTree::FUN_009a4190(int param)
 {
-    if (*(unsigned*)0x166c060 <= *(unsigned*)0x1550b7c)
+    if (g_animByteCount <= g_animByteLimit)
         return;
 
-    char* cache = *(char**)0x166c058;
+    char* cache = (char*)g_animTreeA;
     nSPCreatureAnim::CacheVec v = { 0, 0, 0 };
     v.FUN_009529d0(*(unsigned*)(cache + 0x14));
 
@@ -677,10 +677,10 @@ void nSPCreatureAnim::AnimTree::FUN_009a4190(int param)
                      *((void**)v.mpEnd - 1), CacheLess());
     }
 
-    int limit = (int)(*(unsigned*)0x1550b7c * 0.6);
+    unsigned limit = (unsigned)(g_animByteLimit * 0.6);
     void** first = (void**)v.mpBegin;
     void** last = (void**)v.mpEnd;
-    while (*(unsigned*)0x166c060 > (unsigned)limit) {
+    while (g_animByteCount > limit) {
         int count = (int)(last - first);
         if (count <= 1)
             break;
@@ -768,6 +768,7 @@ int nSPCreatureAnim::FUN_009a4430(char* filename, int hash, char* name)
     ((TreeAFinder*)g_animTreeA)->Find((void**)&it, &key);
     AnimNodeA* const head = (AnimNodeA*)&g_animTreeA->mAnchor;
     animation_static_data* data;
+    bool stamp = true;
     if ((it == head) || ((data = (animation_static_data*)it->mpValue) == 0)) {
         data = (animation_static_data*)FUN_0099efd0(filename, hash);
         void** slot = g_animTreeA->FUN_009a4310(&key);
@@ -779,25 +780,27 @@ int nSPCreatureAnim::FUN_009a4430(char* filename, int hash, char* name)
             if (old != 0)
                 ((animation_static_data*)old)->Release();
         }
-        if (data == 0)
-            goto finish;
-
-        if (name != 0) {
-            char* dst = data->mFilename;
-            for (;;) {
-                char c = *name++;
-                *dst++ = c;
-                if (c == 0)
-                    break;
+        if (data == 0) {
+            stamp = false;
+        } else {
+            if (name != 0) {
+                char* dst = data->mFilename;
+                for (;;) {
+                    char c = *name++;
+                    *dst++ = c;
+                    if (c == 0)
+                        break;
+                }
             }
+            g_animByteCount += (unsigned)data->mByteSize;
         }
-        g_animByteCount += (unsigned)data->mByteSize;
     }
 
-    data->mSerial = g_animSerial;
-    g_animSerial += 1;
+    if (stamp) {
+        data->mSerial = g_animSerial;
+        g_animSerial += 1;
+    }
 
-finish:
     AnimTree::FUN_009a4190((int)data);
     return (int)data;
 }
