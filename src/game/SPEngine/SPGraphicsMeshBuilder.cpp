@@ -24,84 +24,95 @@ using SP::cMDPrimitive;
 // ---- items of slice s00714f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-void  __cdecl ea_free(void* p);
+void  __cdecl ea_free(void* p);   // 0x00f47380
 static inline void ea_del(void* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
         ea_free(p);
 }
 struct cMeshBuilder {
-    void*    mVtbl;        // +0x000
-    void*    mp04;         // +0x004
-    void*    mp08;         // +0x008
-    void*    mp0c;         // +0x00c
-    void*    mp10;         // +0x010
-    void*    mp14;         // +0x014
-    void*    mp18;         // +0x018
-    void*    mp1c;         // +0x01c
-    void*    mp20;         // +0x020
-    void*    mp24;         // +0x024
-    u8       pad28[0x08];  // +0x028
-    u8       arr30[0x14 * 4];  // +0x030  five-array? (4 elements, 0x14 each)
-    u8       arr80[0x14 * 2];  // +0x080  (2 elements, 0x14 each)
-    void*    mpa8;         // +0x0a8
-    void*    mpac;         // +0x0ac
-    void*    mpb0;         // +0x0b0
-    void*    mpbc;         // +0x0bc
-    void*    mpc0;         // +0x0c0
-    void*    mpc4;         // +0x0c4
-    void*    mpd0;         // +0x0d0
-    void*    mpd4;         // +0x0d4
-    void*    mpd8;         // +0x0d8
-    void*    mpe4;         // +0x0e4
-    void*    mpe8;         // +0x0e8
-    void*    mpec;         // +0x0ec
-    void*    mpf8;         // +0x0f8
-    void*    mpfc;         // +0x0fc
-    void*    mp100;        // +0x100
-    void*    mp10c;        // +0x10c
-    void*    mp110;        // +0x110
-    void*    mp114;        // +0x114
-    void*    mp120;        // +0x120
-    void*    mp124;        // +0x124
-    void*    mp128;        // +0x128
-    void*    mp134;        // +0x134
-    void*    mp138;        // +0x138
-    void*    mp13c;        // +0x13c
-    void*    mp148;        // +0x148  refcounted object pointer
-    u32      m14c;         // +0x14c  magic 0x9f84a565
-    u8       m150;         // +0x150
-    u8       pad151[3];    // +0x151
-    void*    mp154;        // +0x154
-    int      m158;         // +0x158  -1
-    void*    mp15c;        // +0x15c
-    int      m160;         // +0x160  -1
-    void*    mp164;        // +0x164
-    void*    mp168;        // +0x168
-    void*    mp16c;        // +0x16c
-    void*    mp170[0x18 / 4]; // +0x170  (through +0x187)
-    void*    mp188[0x10 / 4]; // +0x188  (through +0x197)
-    void*    mp19c;        // +0x19c
-    void*    mp1a0;        // +0x1a0
-    void*    mp1a4;        // +0x1a4
-    void*    mp1a8;        // +0x1a8
-    u8       arr1b0[0x14 * 4]; // +0x1b0
-    u8       arr200[0x2 * 0x14]; // +0x200
+    void* mVtbl;   // +0x0
+    void* mp04;   // +0x4
+    void* mp08;   // +0x8
+    void* mp0c;   // +0xc
+    void* mp10;   // +0x10
+    u8 pad14[0x8];
+    void* mp1c;   // +0x1c
+    void* mp20;   // +0x20
+    void* mp24;   // +0x24
+    u8 pad28[0x8];
+    u8 arr30[0x14 * 4];   // +0x30
+    u8 arr80[0x14 * 2];   // +0x80
+    void* mpa8;   // +0xa8
+    void* mpac;   // +0xac
+    void* mpb0;   // +0xb0
+    u8 padb4[0x8];
+    void* mpbc;   // +0xbc
+    void* mpc0;   // +0xc0
+    void* mpc4;   // +0xc4
+    u8 padc8[0x8];
+    void* mpd0;   // +0xd0
+    void* mpd4;   // +0xd4
+    void* mpd8;   // +0xd8
+    u8 paddc[0x8];
+    void* mpe4;   // +0xe4
+    void* mpe8;   // +0xe8
+    void* mpec;   // +0xec
+    u8 padf0[0x8];
+    void* mpf8;   // +0xf8
+    void* mpfc;   // +0xfc
+    void* mp100;   // +0x100
+    u8 pad104[0x8];
+    void* mp10c;   // +0x10c
+    void* mp110;   // +0x110
+    void* mp114;   // +0x114
+    u8 pad118[0x8];
+    void* mp120;   // +0x120
+    void* mp124;   // +0x124
+    void* mp128;   // +0x128
+    u8 pad12c[0x8];
+    void* mp134;   // +0x134
+    void* mp138;   // +0x138
+    void* mp13c;   // +0x13c
+    u8 pad140[0x8];
+    void* mp148;   // +0x148
+    u32 m14c;   // +0x14c
+    u8 m150;   // +0x150
+    u8 pad151[0x3];
+    void* mp154;   // +0x154
+    int m158;   // +0x158
+    void* mp15c;   // +0x15c
+    int m160;   // +0x160
+    void* mp164;   // +0x164
+    void* mp168;   // +0x168
+    void* mp16c;   // +0x16c
+    void* mp170[4];   // +0x170
+    void* mp180[2];   // +0x180
+    void* mp188[3];   // +0x188
+    u8 pad194[0x8];
+    void* mp19c;   // +0x19c
+    void* mp1a0;   // +0x1a0
+    void* mp1a4;   // +0x1a4
+    u8 pad1a8[0x8];
+    u8 arr1b0[0x14 * 4];   // +0x1b0
+    u8 arr200[0x14 * 2];   // +0x200
 
     cMeshBuilder();
     ~cMeshBuilder();
 };
-void __stdcall eh_vector_ctor(void* base, unsigned elemSize, unsigned count,
-                              void* ctor, void* dtor);
-void __stdcall eh_vector_dtor(void* base, unsigned elemSize, unsigned count, void* dtor);
-void __cdecl elem_ctor_6e5790(void* self);   // shared element constructor
-void __cdecl elem_dtor_4cddd0(void* self);
-void __cdecl elem_dtor_7a41a0(void* self);
-void __cdecl elem_dtor_4e1bf0(void* self);
-void __cdecl release_range_714b40(void* first, void* last);
-void __cdecl clear_range_714f20(void* first, void* last);
-void __cdecl release_vec_714d70(void* self);
-struct RefObj { void** vtbl; int* refcount; };
+// CRT helpers and retail callees, named by address
+void __stdcall FUN_011e0b85(void* base, unsigned elemSize, int count, void* ctor, void* dtor);  // 0x011e0b85 eh vector ctor
+void __stdcall FUN_011e0b22(void* base, unsigned elemSize, int count, void* dtor);              // 0x011e0b22 eh vector dtor
+extern "C" void FUN_006e5790();   // 0x006e5790 element constructor (ZeroTriple, fastcall)
+extern "C" void FUN_004cddd0();   // 0x004cddd0 element destructor
+extern "C" void FUN_007a41a0();   // 0x007a41a0 element destructor
+extern "C" void FUN_004e1bf0();   // 0x004e1bf0 element destructor
+extern "C" char g_140cd40[];      // 0x0140cd40 cMeshBuilder vtable
+extern "C" char g_13eb938[];      // 0x013eb938 GmeEditorResBase vtable
+void __fastcall FUN_00714b40(void* self, int, void* first, void* last);  // 0x00714b40 thiscall, ret 8
+void __fastcall FUN_00714f20(void* self, int, void* first, void* last);  // 0x00714f20 thiscall, ret 8
+void __fastcall FUN_00714d70(void* self);                                // 0x00714d70 thiscall
+struct RefObj { void** vtbl; volatile long refcount; };
 // ---- items of slice s00714f20 end
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -245,6 +256,24 @@ struct RefCounted {
         return n;
     }
 };
+struct Vec140_mb {
+    T140_s0071_9e10* mpBegin; T140_s0071_9e10* mpEnd; T140_s0071_9e10* mpCapacity; uint32_t mAlloc[1];
+    void resize(uint32_t n);                                  // 0x00719c60
+};
+struct BatchVec_mb {
+    Batch* mpBegin; Batch* mpEnd; Batch* mpCapacity; uint32_t mAlloc[1];
+    void DoInsertValue(Batch* position, const Batch& value);  // 0x00428900 (ret 8)
+    void push_back(const Batch& value)
+    {
+        if (mpEnd < mpCapacity) {
+            if (mpEnd)
+                *mpEnd = value;
+            ++mpEnd;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+};
 struct cMeshBuilder_s0071_9e10 {
     char pad_00[0x8];
     spvec1<cSPVector3_s0071_9e10> mPositions;                   // +0x08
@@ -327,21 +356,6 @@ class IRefCount_s0071_ac50 { public:
 };
 }
 }
-struct RefCountTemplate_s0071_ac50 {
-    virtual ~RefCountTemplate_s0071_ac50();   // slot 0: scalar deleting dtor
-    long mnRefCount;               // +0x4
-    RefCountTemplate_s0071_ac50() { _InterlockedExchange(&mnRefCount, 0); }
-    int AddRef() { return _InterlockedExchangeAdd(&mnRefCount, 1) + 1; }
-    int Release()
-    {
-        int n = _InterlockedExchangeAdd(&mnRefCount, -1) - 1;
-        if (n == 0) {
-            _InterlockedExchange(&mnRefCount, 1);
-            delete this;
-        }
-        return n;
-    }
-};
 template <typename T>
 struct sp_vector {
     T* mpBegin;          // +0x0
@@ -421,7 +435,7 @@ struct cEltArrayRef {
         if (mDataRC)
             mDataRC->AddRef();
     }
-    ~cEltArrayRef()
+    __forceinline ~cEltArrayRef()
     {
         if (mDataRC)
             mDataRC->Release();
@@ -456,7 +470,7 @@ struct cMDElementArray {
     int mType;           // +0x8  tMDDataType
     int mClass;          // +0xc  tMDElementClass
     cEltArrayRef mArray; // +0x10
-    cMDElementArray(int sem, int number, int type, int cls, const cEltArrayRef& a)
+    __forceinline cMDElementArray(int sem, int number, int type, int cls, const cEltArrayRef& a)
         : mSemantic(sem), mNumber(number), mType(type), mClass(cls), mArray(a) {}
     __forceinline cMDElementArray(const cMDElementArray& o)
         : mSemantic(o.mSemantic), mNumber(o.mNumber), mType(o.mType), mClass(o.mClass),
@@ -464,12 +478,30 @@ struct cMDElementArray {
 };
 struct IndexArrayFixedVector : fixed_vector_base<cIndexArrayRef, 3> {
     ~IndexArrayFixedVector();   // 0x0041f9b0 (equiv t3)
+    void DoInsertValue(cIndexArrayRef* position, const cIndexArrayRef& value);   // 0x006d9660 (ret 8)
+    __forceinline void push_back(const cIndexArrayRef& value)
+    {
+        if (mpEnd < mpCapacity) {
+            cIndexArrayRef* p = mpEnd++;
+            ::new (p) cIndexArrayRef(value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
 };
 struct FormatFixedVector : fixed_vector_base<cMDFormatEntry, 6> {
     ~FormatFixedVector()
     {
         if (mpBegin && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
+    }
+    void DoInsertValue(cMDFormatEntry* position, const cMDFormatEntry& value);   // 0x00476fe0 (ret 8)
+    __forceinline void push_back(const cMDFormatEntry& value)
+    {
+        if (mpEnd < mpCapacity) {
+            cMDFormatEntry* p = mpEnd++;
+            ::new (p) cMDFormatEntry(value);
+        } else
+            DoInsertValue(mpEnd, value);
     }
 };
 struct cMDSection {
@@ -480,13 +512,70 @@ struct cMDSection {
     cMDSection() : mNumVertices(0) {}
     cMDSection(const cMDSection& o);      // out of line (0x0042cba0)
 };
-struct cMeshData : RefCountTemplate_s0071_ac50 {
-    sp_vector<cMDElementArray> mEltArrays;   // +0x08
-    sp_vector<cMDSection> mSections;         // +0x1c
-    sp_vector<cMDPrimitive> mPrimitives;     // +0x30
-    sp_vector<void*> mAttachments;           // +0x44
-    cMeshData() {}
-    virtual ~cMeshData();
+struct EltVec {
+    cMDElementArray* mpBegin; cMDElementArray* mpEnd; cMDElementArray* mpCapacity; uint32_t mAlloc[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void DoInsertValue(cMDElementArray* position, const cMDElementArray& value);   // 0x00424cf0 (ret 8)
+    void PushBackOutOfLine(const cMDElementArray& value);                           // 0x0041f7d0 (ret 4)
+    __forceinline void push_back(const cMDElementArray& value)
+    {
+        if (mpEnd < mpCapacity) {
+            cMDElementArray* p = mpEnd++;
+            ::new (p) cMDElementArray(value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct SectionVec {
+    cMDSection* mpBegin; cMDSection* mpEnd; cMDSection* mpCapacity; uint32_t mAlloc[2];
+    void DoInsertValue(cMDSection* position, const cMDSection& value);              // 0x00477460 (ret 8)
+    __forceinline void push_back(const cMDSection& value)
+    {
+        if (mpEnd < mpCapacity) {
+            cMDSection* p = mpEnd++;
+            ::new (p) cMDSection(value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct PrimitiveVec {
+    cMDPrimitive* mpBegin; cMDPrimitive* mpEnd; cMDPrimitive* mpCapacity; uint32_t mAlloc[2];
+    void DoInsertValue(cMDPrimitive* position, const cMDPrimitive& value);          // 0x00428900 (ret 8)
+    __forceinline void push_back(const cMDPrimitive& value)
+    {
+        if (mpEnd < mpCapacity) {
+            cMDPrimitive* p = mpEnd++;
+            ::new (p) cMDPrimitive(value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern "C" char g_13eb8d0[];   // 0x013eb8d0 cMeshData vtable (slot 0 = scalar deleting destructor)
+struct cMeshData {
+    void* mpVtbl;                  // +0x00
+    long mnRefCount;               // +0x04
+    EltVec mEltArrays;             // +0x08
+    SectionVec mSections;          // +0x1c
+    PrimitiveVec mPrimitives;      // +0x30
+    sp_vector<void*> mAttachments; // +0x44
+    cMeshData() : mpVtbl(g_13eb8d0)
+    {
+        _InterlockedExchange(&mnRefCount, 0);
+        mEltArrays.mpBegin = 0; mEltArrays.mpEnd = 0; mEltArrays.mpCapacity = 0;
+        mSections.mpBegin = 0; mSections.mpEnd = 0; mSections.mpCapacity = 0;
+        mPrimitives.mpBegin = 0; mPrimitives.mpEnd = 0; mPrimitives.mpCapacity = 0;
+        mAttachments.mpBegin = 0; mAttachments.mpEnd = 0; mAttachments.mpCapacity = 0;
+    }
+    int AddRef() { return _InterlockedExchangeAdd(&mnRefCount, 1) + 1; }
+    int Release()
+    {
+        int n = _InterlockedExchangeAdd(&mnRefCount, -1) - 1;
+        if (n == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            ((void (__thiscall*)(cMeshData*, int))((void**)mpVtbl)[0])(this, 1);
+        }
+        return n;
+    }
 };
 struct MeshDataPtr {
     cMeshData* mp;
@@ -568,13 +657,12 @@ extern "C" double __cdecl fabs(double);
 // @ 0x00715980
 cMeshBuilder::cMeshBuilder()
 {
-    mVtbl = (void*)0x140cd40;
+    mVtbl = (void*)g_140cd40;
     mp04 = 0; mp08 = 0; mp0c = 0; mp10 = 0;
     mp1c = 0; mp20 = 0; mp24 = 0;
 
-    // Two EH-constructed arrays of 0x14-byte elements.
-    eh_vector_ctor(arr30, 0x14, 4, (void*)elem_ctor_6e5790, (void*)elem_dtor_4cddd0);
-    eh_vector_ctor(arr80, 0x14, 2, (void*)elem_ctor_6e5790, (void*)elem_dtor_7a41a0);
+    FUN_011e0b85(arr30, 0x14, 4, (void*)FUN_006e5790, (void*)FUN_004cddd0);
+    FUN_011e0b85(arr80, 0x14, 2, (void*)FUN_006e5790, (void*)FUN_007a41a0);
 
     mpa8 = 0; mpac = 0; mpb0 = 0;
     mpbc = 0; mpc0 = 0; mpc4 = 0;
@@ -594,65 +682,60 @@ cMeshBuilder::cMeshBuilder()
     m160 = -1;
     mp164 = 0; mp168 = 0; mp16c = 0;
 
-    for (int i = 0; i < 0x18 / 4; ++i)
-        mp170[i] = 0;
-    mp188[0] = 0; mp188[1] = 0; mp188[2] = 0; mp188[3] = 0;
+    void** q = mp188;
+    q[0] = 0; q[1] = 0; q[2] = 0;
     mp19c = 0; mp1a0 = 0; mp1a4 = 0;
 
-    // Second pair of EH-constructed arrays.
-    eh_vector_ctor(arr1b0, 0x14, 4, (void*)elem_ctor_6e5790, (void*)elem_dtor_4e1bf0);
-    eh_vector_ctor(arr200, 0x14, 2, (void*)elem_ctor_6e5790, (void*)elem_dtor_4e1bf0);
+    FUN_011e0b85(arr1b0, 0x14, 4, (void*)FUN_006e5790, (void*)FUN_004e1bf0);
+    FUN_011e0b85(arr200, 0x14, 2, (void*)FUN_006e5790, (void*)FUN_004e1bf0);
 
-    // Zero the two trailing run arrays at +0x170..+0x180 and +0x180..+0x188.
-    for (void** p = mp170; p != (void**)((char*)this + 0x180); ++p)
+    for (void** p = mp170; p != mp180; ++p)
         *p = 0;
-    for (void** p = (void**)((char*)this + 0x180); p != (void**)((char*)this + 0x188); ++p)
+    for (void** p = mp180; p != mp188; ++p)
         *p = 0;
 }
 
 // @ 0x00715bb0
 cMeshBuilder::~cMeshBuilder()
 {
-    mVtbl = (void*)0x140cd40;
+    mVtbl = (void*)g_140cd40;
 
-    // Tear down the trailing EH arrays (in reverse declaration order).
-    eh_vector_dtor(arr200, 0x14, 2, (void*)elem_dtor_4e1bf0);
-    eh_vector_dtor(arr1b0, 0x14, 4, (void*)elem_dtor_4e1bf0);
+    FUN_011e0b22(arr200, 0x14, 2, (void*)FUN_004e1bf0);
+    FUN_011e0b22(arr1b0, 0x14, 4, (void*)FUN_004e1bf0);
 
     ea_del(mp19c);
     ea_del(mp188[0]);
 
-    // Release the refcounted object at +0x148.
+    // Release the refcounted object at +0x148 (count at +4, virtual deleting dtor in slot 0).
     if (mp148 != 0) {
         RefObj* obj = (RefObj*)mp148;
-        int* rc = obj->refcount;
-        if (--*rc == 0) {
-            *rc = 1;
+        if (_InterlockedExchangeAdd(&obj->refcount, -1) - 1 == 0) {
+            _InterlockedExchange(&obj->refcount, 1);
             ((void (__thiscall*)(RefObj*, int))obj->vtbl[0])(obj, 1);
         }
     }
 
-    release_range_714b40(mp134, mp138);
+    FUN_00714b40(&mp134, 0, mp134, mp138);
     ea_del(mp134);
 
-    clear_range_714f20(mp120, mp124);
+    FUN_00714f20(&mp120, 0, mp120, mp124);
     ea_del(mp120);
 
     ea_del(mp10c);
     ea_del(mpf8);
     ea_del(mpe4);
 
-    release_vec_714d70((char*)this + 0xd0);
+    FUN_00714d70(&mpd0);
     ea_del(mpbc);
     ea_del(mpa8);
 
-    eh_vector_dtor(arr80, 0x14, 2, (void*)elem_dtor_7a41a0);
-    eh_vector_dtor(arr30, 0x14, 4, (void*)elem_dtor_4cddd0);
+    FUN_011e0b22(arr80, 0x14, 2, (void*)FUN_007a41a0);
+    FUN_011e0b22(arr30, 0x14, 4, (void*)FUN_004cddd0);
 
     ea_del(mp1c);
     ea_del(mp08);
 
-    mVtbl = (void*)0x13eb938;   // EA::Trace::ITracerBase vtable
+    mVtbl = (void*)g_13eb938;
 }
 
 // @ 0x00719e10
@@ -680,7 +763,7 @@ void cMeshBuilder_s0071_9e10::EndPrimitive()
     }
     int zero = 0;
     if (secIdx == (uint32_t)(mSections.v.mpEnd - mSections.v.mpBegin)) {
-        mSections.v.resize(secIdx + 1);
+        ((Vec140_mb*)&mSections.v)->resize(secIdx + 1);
         mSections.v.mpBegin[secIdx].mMask = mask;
         mSections.v.mpBegin[secIdx].mCount = zero;
     }
@@ -749,7 +832,7 @@ void cMeshBuilder_s0071_9e10::EndPrimitive()
             nb.mStart = (int)(mSections.v.mpBegin[secIdx].mIndices.mpEnd - mSections.v.mpBegin[secIdx].mIndices.mpBegin);
             nb.mEnd = -1;
             nb.mExtra = m158;
-            mV2.v.push_back(nb);
+            ((BatchVec_mb*)&mV2.v)->push_back(nb);
         }
         uint32_t prev = first + 1;
         uint32_t next = first + 2;
@@ -779,7 +862,7 @@ void cMeshBuilder_s0071_9e10::EndPrimitive()
             nb.mStart = (int)(mSections.v.mpBegin[secIdx].mIndices.mpEnd - mSections.v.mpBegin[secIdx].mIndices.mpBegin);
             nb.mEnd = -1;
             nb.mExtra = m158;
-            mV2.v.push_back(nb);
+            ((BatchVec_mb*)&mV2.v)->push_back(nb);
         }
         int n = (int)(mPrim[0].mpEnd - mPrim[0].mpBegin);
         uint32_t idx = first;
@@ -961,32 +1044,32 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
     mMeshData = new ("Graphics", 0, 0, 0, 0) cMeshData;
 
     // Vertex attribute streams.
-    mMeshData->mEltArrays.push_back(
+    mMeshData->mEltArrays.PushBackOutOfLine(
         cMDElementArray(kSemPosition, 0, kDataFloat3, 0, cEltArrayRef(mPositions)));
-    mMeshData->mEltArrays.push_back(
+    mMeshData->mEltArrays.PushBackOutOfLine(
         cMDElementArray(kSemNormal, 0, kDataFloat3, 1, cEltArrayRef(mNormals)));
 
     int tangentElt = mMeshData->mEltArrays.size();
     if (!mTangents.empty())
-        mMeshData->mEltArrays.push_back(
+        mMeshData->mEltArrays.PushBackOutOfLine(
             cMDElementArray(kSemTangent, 0, kDataFloat3, 1, cEltArrayRef(mTangents)));
 
     int binormalElt = mMeshData->mEltArrays.size();
     if (!mBinormals.empty())
-        mMeshData->mEltArrays.push_back(
+        mMeshData->mEltArrays.PushBackOutOfLine(
             cMDElementArray(kSemBinormal, 0, kDataFloat3, 1, cEltArrayRef(mBinormals)));
 
     int texCoordElt = mMeshData->mEltArrays.size();
     for (int i = 0; i < 4; ++i) {
         if (!mTexCoords[i].empty())
-            mMeshData->mEltArrays.push_back(
+            mMeshData->mEltArrays.PushBackOutOfLine(
                 cMDElementArray(kSemTexCoord, i, kDataFloat2, 2, cEltArrayRef(mTexCoords[i])));
     }
 
     int colorElt = mMeshData->mEltArrays.size();
     for (int i = 0; i < 2; ++i) {
         if (!mColors[i].empty())
-            mMeshData->mEltArrays.push_back(
+            mMeshData->mEltArrays.PushBackOutOfLine(
                 cMDElementArray(kSemColor, i, kDataUByte4, 2, cEltArrayRef(mColors[i])));
     }
 
