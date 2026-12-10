@@ -11,6 +11,8 @@ extern "C" char g_1436624[];
 extern "C" char g_143692c[];
 extern "C" char g_1436968[];
 extern "C" char g_1436a00[];
+extern "C" const float g_1485548;   // 0x01485548
+extern "C" const float g_13ef574;   // 0x013ef574
 
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
@@ -813,10 +815,10 @@ virtual void w06();
     virtual void SetPosition(int delta, int mode);   // +0x28
     virtual void Flush();                            // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
-    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc);
-    void* GetData();
-    void  SetOption(int option, float value);
-    void  Construct(const char* name);
+    bool  SetData(void* data, unsigned size, unsigned a, unsigned b, void* alloc);  // 0x0093be30
+    void* GetData();                                // 0x0093ba70
+    void  SetOption(int option, float value);       // 0x0093bb40
+    void  Construct(const char* name);              // 0x0093bd50
     void  Destroy();
     int   Attach(void* a, unsigned b);
 };
@@ -835,7 +837,7 @@ virtual void f03();
     virtual void f11();                         // +0x2c
     virtual int  f12();                         // +0x30
     virtual void f13();                         // +0x34
-    virtual bool f14();                         // +0x38
+    virtual bool f14(void* buf, int n);         // +0x38
     virtual void f15();                         // +0x3c
     virtual void f16();                         // +0x40
     virtual int  GetPath(void* buf, int n);     // +0x44
@@ -850,7 +852,7 @@ struct PFRecordWrite {
     char  WriteRecordToParent(void* data, unsigned size);  // 0x8dc890
     void  IStreamDestroy();                      // 0x8dcbf0
     bool  IStreamAddRef();                       // 0x8dcc50
-    PFRecordWrite(unsigned access, unsigned size, const Key& key, DatabasePackedFile* parent); // 0x8dcea0
+    PFRecordWrite(unsigned offset, unsigned size, const Key& key, DatabasePackedFile* parent); // 0x8dcea0
 };
 // ---- items of slice s008dc1a0 end
 
@@ -865,11 +867,6 @@ extern "C" void  __cdecl FUN_0093be30(void* self, void* a, void* b, int c, int d
 extern "C" void* __cdecl FUN_0093bde0(void* self);                          // 0x93bde0
 extern "C" void* __cdecl FUN_00931da0(void* self, int a);                   // 0x931da0
 extern "C" void* __cdecl FUN_00931e70(void* self);                          // 0x931e70 FileStream dtor
-extern "C" char  __cdecl FUN_009318f0(void* self, int a, int b, int c, int d); // 0x9318f0 Open
-extern "C" void  __cdecl FUN_00931810(void* self, const wchar_t* p);        // 0x931810 SetPath
-extern "C" unsigned __cdecl FUN_00931ce0(void* self, void* buf, unsigned n);// 0x931ce0 Read
-extern "C" void* __cdecl FUN_00931a70(void* self);                          // 0x931a70 GetStream
-extern "C" void* __cdecl FUN_00931b70(void* self);                          // 0x931b70 GetDatabase
 extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0x609d90 eastl::search
 extern "C" void* __cdecl FUN_008dcbf0(void* self);                          // 0x8dcbf0
 extern "C" void*    __cdecl memmove(void* d, const void* s, unsigned n);
@@ -2048,7 +2045,7 @@ bool DatabaseDirectoryFiles_s008d_62f0::GetRecordName(const Key_s008d_62f0& key,
 }}  // namespace EA::ResourceMan
 
 // @ 0x008dcea0
-PFRecordWrite::PFRecordWrite(unsigned access, unsigned size, const Key& key, DatabasePackedFile* parent)
+PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, DatabasePackedFile* parent)
 {
     *(void**)raw = vtbl_ZoneObject_PFRecordRead;
     _InterlockedExchange((volatile long*)(raw + 4), 0);
@@ -2060,6 +2057,7 @@ PFRecordWrite::PFRecordWrite(unsigned access, unsigned size, const Key& key, Dat
     *(void**)(raw + 0x18) = parent;
     *(unsigned*)(raw + 0x1c) = 3;
     *(void**)(raw + 0x20) = vtbl_IStream_default;
+    _ReadWriteBarrier();
     *(void**)raw = vtbl_PFRecordWrite;
     *(void**)(raw + 0x20) = vtbl_PFRecordWrite_IStream;
     MemStreamW* ms = (MemStreamW*)(raw + 0x24);
@@ -2071,48 +2069,40 @@ PFRecordWrite::PFRecordWrite(unsigned access, unsigned size, const Key& key, Dat
     ms->w01();
     fs->f01();
     ms->SetOption(1, 1.0f);
-    ms->SetOption(2, 1.5f);
-    ms->SetOption(3, 1024.0f);
+    ms->SetOption(2, g_1485548);
+    ms->SetOption(3, g_13ef574);
     if (size == 0)
         return;
-    if (size <= 0x1e8480 || *(unsigned char*)(raw + 0x274) != 0)
-        goto tail;
-    *(unsigned char*)(raw + 0x274) = 1;
-    if (!OpenTempFile())
-        goto tail;
-    {
-        IAllocator* alloc = ((DatabasePackedFile*)*(void**)(raw + 0x18))->GetAllocator();
-        void* buf = alloc->Alloc(0x4000, "Resource/Raw", 0);
-        if (buf == 0)
-            goto deltemp;
-        unsigned done = 0;
-        char ok = 1;
-        while (done < size && ok) {
-            unsigned chunk = size - done;
-            if (chunk > 0x4000)
-                chunk = 0x4000;
-            ok = ((DatabasePackedFile*)*(void**)(raw + 0x18))->ReadFileSpan(
-                     buf, done, (int)chunk) ? 1 : 0;
-            if (ok) {
-                ok = fs->f14() ? 1 : 0;
-                done += chunk;
+    if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {
+        *(unsigned char*)(raw + 0x274) = 1;
+        if (OpenTempFile()) {
+            IAllocator* alloc = parent->GetAllocator();
+            void* buf = alloc->Alloc(0x4000, "Resource/Raw", 0);
+            if (buf != 0) {
+                unsigned pos = offset;
+                char ok = 1;
+                while (pos < size && ok) {
+                    unsigned chunk = size - pos;
+                    if (chunk > 0x4000)
+                        chunk = 0x4000;
+                    ok = parent->ReadFileSpan(buf, pos, (int)chunk) ? 1 : 0;
+                    if (ok) {
+                        ok = fs->f14(buf, (int)chunk) ? 1 : 0;
+                        pos += chunk;
+                    }
+                }
+                if (ok)
+                    fs->f10(0, 0);
+                alloc->Free(buf, 0);
+                if (ok)
+                    return;
             }
+            DeleteTempFile();
         }
-        if (ok)
-            fs->f10(0, 0);
-        alloc->Free(buf, 0);
-        if (ok)
-            return;
     }
-deltemp:
-    DeleteTempFile();
-tail:
-    {
-        IAllocator* alloc = ((DatabasePackedFile*)*(void**)(raw + 0x18))->GetAllocator();
-        if (ms->SetData(0, size, 0, 1, alloc))
-            ((DatabasePackedFile*)*(void**)(raw + 0x18))->WriteFileSpan(ms->GetData(), 0, (int)size);
-    }
-    (void)access;
+    IAllocator* alloc2 = parent->GetAllocator();
+    if (ms->SetData(0, size, 0, 1, alloc2))
+        parent->ReadFileSpan(ms->GetData(), offset, (int)size);
 }
 
 // @ 0x008dd0d0
@@ -2175,14 +2165,14 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
 // @ 0x008dd510
 extern "C" int FUN_008dd510(const wchar_t* path)
 {
-    char fs[0x22c];
-    FUN_00931da0(fs, 0);
-    FUN_00931810(fs, path);
-    if (!FUN_009318f0(fs, 1, 6, 1, 0)) {
-        FUN_00931e70(fs);
+    char fsMem[sizeof(EA::IO::FileStream)];
+    EA::IO::FileStream* fs = new (fsMem) EA::IO::FileStream((const char*)0);
+    fs->EA::IO::FileStream::SetPath(path);
+    if (!fs->EA::IO::FileStream::Open(1, 6, 1, 0)) {
+        fs->EA::IO::FileStream::~FileStream();
         return -1;
     }
-    unsigned total = (unsigned)FUN_00931b70(fs);
+    unsigned total = fs->EA::IO::FileStream::GetSize();
     unsigned* buf = (unsigned*)operator_new(0x201, "EASTL", 0, 0, "", 0xd1);
     operator_new_arr(buf, 0, 0x200);
     *((char*)buf + 0x200) = 0;
@@ -2198,7 +2188,7 @@ extern "C" int FUN_008dd510(const wchar_t* path)
     if (total != 0) {
         unsigned patLen = (unsigned)(pat + 0x10 - pat);
         do {
-            unsigned got = FUN_00931ce0(fs, (char*)buf + filled, 0x200 - filled);
+            unsigned got = fs->EA::IO::FileStream::Read((char*)buf + filled, 0x200 - filled);
             unsigned r = FUN_00609d90(buf, buf + 0x80, pat, pat + patLen) == buf + 0x80
                              ? (unsigned)((char*)buf + patLen - (char*)buf)
                              : 0xffffffff;
@@ -2212,11 +2202,11 @@ extern "C" int FUN_008dd510(const wchar_t* path)
                 break;
         } while (true);
     }
-    FUN_00931a70(fs);
+    fs->EA::IO::FileStream::Close();
     operator_delete__(pat);
     if (buf != 0)
         operator_delete__(buf);
-    FUN_00931e70(fs);
+    fs->EA::IO::FileStream::~FileStream();
     return found;
 }
 

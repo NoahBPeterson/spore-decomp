@@ -49,42 +49,27 @@ extern const Matrix3 kTransformIdentity;              // 0x01679010
 extern float gSinCosTable[32];                        // 0x01677840 {sin, cos} per step
 extern float gSinCosInvStep;                          // 0x01678f38
 extern float gSinCosStep;                             // 0x01678fe8
+extern const float g_1458c28;                         // 0x01458c28  12582912.0f (1.5 * 2^23)
+extern const float g_1471064;                         // 0x01471064  0.5f
+extern const float g_1485378;                         // 0x01485378  0.0f
+extern const float g_1485720;                         // 0x01485720  1.0f
 
 // Fast sine/cosine: table lookup plus a second-order correction.
 static inline void FastSinCos(float a, float& s, float& c) {
-  float t = a * gSinCosInvStep + 12582912.0f;
+  float t = a * gSinCosInvStep + g_1458c28;
   int bits = *(int*)&t;
   float r = a - (float)(bits - 0x4b400000) * gSinCosStep;
   int i = (bits & 0xf) * 2;
   float s0 = gSinCosTable[i];
   float c0 = gSinCosTable[i + 1];
-  c = c0 - (c0 * r * 0.5f + s0) * r;
-  s = (c0 - s0 * r * 0.5f) * r + s0;
+  c = c0 - (c0 * r * g_1471064 + s0) * r;
+  s = (c0 - s0 * r * g_1471064) * r + s0;
 }
 
-// EA math helpers, hand-written SSE in the original.
-__forceinline int FloorToInt(float f) {
-  __asm {
-    movss    xmm0, f
-    cvtss2si eax, xmm0
-    cvtsi2ss xmm1, eax
-    mov      ecx, eax
-    sub      ecx, 1
-    ucomiss  xmm0, xmm1
-    cmovb    eax, ecx
-  }
-}
-
-__forceinline float Clamp01(float x) {
-  float one = 1.0f;
-  __asm {
-    xorps xmm0, xmm0
-    maxss xmm0, x
-    minss xmm0, one
-    movss x, xmm0
-  }
-  return x;
-}
+// EA math helpers: the reviewed SSE helpers (SseFloorToInt, SseClamp01).
+#include "sse_helpers.h"
+#define FloorToInt SseFloorToInt
+#define Clamp01 SseClamp01
 
 inline const float& Min(const float& a, const float& b) { return (a < b) ? a : b; }
 inline const float& Max(const float& a, const float& b) { return (a > b) ? a : b; }
@@ -244,7 +229,7 @@ void cParticlesEffect::StreamModelParticles(float a, float b, cStreamContext* ct
     // screw twist around the effect centre
     float screw = mDesc->mScrewRate;
     Vector3 pos = p->mPosition;
-    if (screw != 0.0f) {
+    if (screw != g_1485378) {
       float dx = pos.x - mCenter.x;
       float dy = pos.y - mCenter.y;
       float dz = pos.z - mCenter.z;
@@ -288,8 +273,8 @@ void cParticlesEffect::StreamModelParticles(float a, float b, cStreamContext* ct
       float fx = g.x - (float)FloorToInt(g.x);
       float fy = g.y - (float)FloorToInt(g.y);
       float fz = g.z - (float)FloorToInt(g.z);
-      float d = mLoopBoxGradient.z * (fz - 0.5f) + mLoopBoxGradient.y * (fy - 0.5f) +
-                mLoopBoxGradient.x * (fx - 0.5f) + 0.5f;
+      float d = mLoopBoxGradient.z * (fz - g_1471064) + mLoopBoxGradient.y * (fy - g_1471064) +
+                mLoopBoxGradient.x * (fx - g_1471064) + g_1471064;
       d = Clamp01(d);
       if (!mDesc->mLoopBoxColorCurve.empty()) {
         Vector3 boxColor = EvalCurve(mDesc->mLoopBoxColorCurve,
@@ -328,17 +313,17 @@ void cParticlesEffect::StreamModelParticles(float a, float b, cStreamContext* ct
       w.y = mTransform.mOffset.y + w.y * mTransform.mScale;
       w.z = mTransform.mOffset.z + w.z * mTransform.mScale;
       const Matrix4& m = mpCamera->mViewProjection;
-      float invW = 1.0f / (m.m[2][3] * w.z + m.m[1][3] * w.y + m.m[0][3] * w.x + m.m[3][3]);
+      float invW = g_1485720 / (m.m[2][3] * w.z + m.m[1][3] * w.y + m.m[0][3] * w.x + m.m[3][3]);
       float sy = invW * (m.m[2][1] * w.z + m.m[1][1] * w.y + m.m[0][1] * w.x + m.m[3][1]);
       float sx = invW * (m.m[2][0] * w.z + m.m[1][0] * w.y + w.x * m.m[0][0] + m.m[3][0]);
       float ay = fabsf(sy);
       float ax = fabsf(sx);
-      float edge = 1.0f - Max(ay, ax);
+      float edge = g_1485720 - Max(ay, ax);
       if (edge > 0.0f) {
-        float one = 1.0f;
+        float one = g_1485720;
         float alphaFactor = edge * alphaRate + alphaBase;
         alpha = Min(alphaFactor, one) * alpha;
-        float one2 = 1.0f;
+        float one2 = g_1485720;
         float sizeFactor = edge * sizeRate + sizeBase;
         transform.mScale = transform.mScale * Min(sizeFactor, one2);
       } else {

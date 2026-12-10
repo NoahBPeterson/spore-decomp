@@ -184,7 +184,7 @@ __declspec(noinline) void png_handle_tIME(PngStruct* png_ptr, PngInfo* info_ptr,
 // @ 0x00875640
 __declspec(noinline) void png_handle_unknown(PngStruct* png_ptr, PngInfo* info_ptr, png_uint_32 length)
 {
-    png_uint_32 skip = 0;
+    volatile png_uint_32 skip = 0;
 
     if (png_ptr->mode & PNG_HAVE_IDAT)
     {
@@ -217,19 +217,22 @@ __declspec(noinline) void png_handle_unknown(PngStruct* png_ptr, PngInfo* info_p
 
     if (png_ptr->read_user_chunk_fn != 0)
     {
-        int r = png_ptr->read_user_chunk_fn(png_ptr, (void*)((char*)png_ptr + 0x26c));
+        int r = png_ptr->read_user_chunk_fn(png_ptr, png_ptr->unk_name);
         if (r < 0)
             png_chunk_error(png_ptr, "error in user chunk");
-        if (r != 0)
-            goto done;
-        if (!(png_ptr->chunk_name[0] & 0x20)
-            && png_handle_as_unknown(png_ptr, png_ptr->chunk_name) != PNG_HANDLE_CHUNK_ALWAYS)
-            png_chunk_error(png_ptr, "unknown critical chunk");
+        if (r == 0)
+        {
+            if (!(png_ptr->chunk_name[0] & 0x20)
+                && png_handle_as_unknown(png_ptr, png_ptr->chunk_name) != PNG_HANDLE_CHUNK_ALWAYS)
+                png_chunk_error(png_ptr, "unknown critical chunk");
+            png_set_unknown_chunks(png_ptr, info_ptr, png_ptr->unk_name, 1);
+        }
+    }
+    else
+    {
+        png_set_unknown_chunks(png_ptr, info_ptr, png_ptr->unk_name, 1);
     }
 
-    png_set_unknown_chunks(png_ptr, info_ptr, (void*)((char*)png_ptr + 0x26c), 1);
-
-done:
     png_free(png_ptr, png_ptr->unk_data);
     png_ptr->unk_data = 0;
     png_crc_finish(png_ptr, skip);
@@ -238,6 +241,12 @@ done:
 // ===================================================================================================
 // 0x008757c0  png_read_finish_row: advance the row/pass cursor and drain the IDAT stream.
 // ===================================================================================================
+static __forceinline void png_crc_read_i(PngStruct* png_ptr, png_byte* buf, png_size_t length)
+{
+    png_read_data(png_ptr, buf, length);
+    png_calculate_crc(png_ptr, buf, length);
+}
+
 // @ 0x008757c0
 __declspec(noinline) void png_read_finish_row(PngStruct* png_ptr)
 {
@@ -266,10 +275,9 @@ __declspec(noinline) void png_read_finish_row(PngStruct* png_ptr)
             iwidth = (png_ptr->width - png_pass_start[pass] - 1 + png_pass_inc[pass])
                      / png_pass_inc[pass];
             png_ptr->iwidth = iwidth;
-            if (png_ptr->pixel_depth < 8)
-                png_ptr->irowbytes = ((png_ptr->pixel_depth * iwidth + 7) >> 3) + 1;
-            else
-                png_ptr->irowbytes = ((png_ptr->pixel_depth >> 3) * iwidth) + 1;
+            png_ptr->irowbytes = (png_ptr->pixel_depth >= 8
+                                      ? (png_ptr->pixel_depth >> 3) * iwidth
+                                      : (png_ptr->pixel_depth * iwidth + 7) >> 3) + 1;
             if (png_ptr->transformations & PNG_INTERLACE)
                 break;
             png_ptr->num_rows = (png_ptr->height - png_pass_ystart[pass] - 1 + png_pass_yinc[pass])
@@ -298,35 +306,31 @@ __declspec(noinline) void png_read_finish_row(PngStruct* png_ptr)
                     {
                         png_crc_finish(png_ptr, 0);
                         png_read_data(png_ptr, idat, 4);
-                        unsigned n = ((unsigned)idat[0] << 24) | ((unsigned)idat[1] << 16) |
-                                     ((unsigned)idat[2] << 8) | (unsigned)idat[3];
+                        unsigned n = (((((unsigned)idat[0] << 8) + idat[1]) << 8) + idat[2] << 8) + idat[3];
                         if (n > 0x7fffffffU)
                             png_error(png_ptr, "PNG unsigned integer out of range.");
                         png_ptr->idat_size = n;
                         png_reset_crc(png_ptr);
-                        png_read_data(png_ptr, png_ptr->chunk_name, 4);
-                        png_calculate_crc(png_ptr, png_ptr->chunk_name, 4);
-                        if (*(png_uint_32*)png_ptr->chunk_name != 0x54414449U)
+                        png_crc_read_i(png_ptr, png_ptr->chunk_name, 4);
+                        if (*(png_uint_32*)png_ptr->chunk_name != *(png_uint_32*)idat)
                             png_error(png_ptr, "Not enough image data");
                     } while (png_ptr->idat_size == 0);
                 }
-                png_ptr->znext_in = png_ptr->zbuf;
                 png_ptr->z_avail_in = png_ptr->zbuf_size;
+                png_ptr->znext_in = png_ptr->zbuf;
                 if (png_ptr->idat_size < png_ptr->zbuf_size)
                     png_ptr->z_avail_in = png_ptr->idat_size;
-                png_read_data(png_ptr, png_ptr->zbuf, png_ptr->z_avail_in);
-                png_calculate_crc(png_ptr, png_ptr->zbuf, png_ptr->z_avail_in);
+                png_crc_read_i(png_ptr, png_ptr->zbuf, png_ptr->z_avail_in);
                 png_ptr->idat_size -= png_ptr->z_avail_in;
             }
 
             ret = (unsigned)inflate((char*)png_ptr + 0x74, 1);
             if (ret == 1)
             {
-                if (png_ptr->z_avail_out != 0 && png_ptr->z_avail_in == 0
-                    && png_ptr->idat_size == 0)
-                    goto finished;
-                png_warning(png_ptr, "Extra compressed data");
-                goto finished;
+                if (!(png_ptr->z_avail_out != 0 && png_ptr->z_avail_in == 0
+                      && png_ptr->idat_size == 0))
+                    png_warning(png_ptr, "Extra compressed data");
+                break;
             }
             if (ret != 0)
             {
@@ -335,10 +339,13 @@ __declspec(noinline) void png_read_finish_row(PngStruct* png_ptr)
                     m = "Decompression Error";
                 png_error(png_ptr, m);
             }
-        } while (png_ptr->z_avail_out != 0);
-        png_warning(png_ptr, "Extra compressed data.");
+            if (png_ptr->z_avail_out == 0)
+            {
+                png_warning(png_ptr, "Extra compressed data.");
+                break;
+            }
+        } while (1);
 
-finished:
         png_ptr->mode |= PNG_AFTER_IDAT;
         png_ptr->flags |= PNG_FLAG_ZLIB_FINISHED;
         png_ptr->z_avail_out = 0;

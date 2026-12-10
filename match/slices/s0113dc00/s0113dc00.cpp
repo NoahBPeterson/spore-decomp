@@ -4,6 +4,7 @@
 // (AiffWriter_IntToExtended, AiffWriter::PostCommand) are byte-exact candidates.
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE
 #include "../../include/types.h"
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------------------
 // imports (same IAT slots as the original)
@@ -191,12 +192,7 @@ int Dac_CmdA(int arg)
         } while (found < 4);
     }
     float f = *(float*)((char*)self + 0x28);
-    int idx;
-    __asm {
-        movss xmm0, f
-        cvtss2si eax, xmm0
-        mov idx, eax
-    }
+    int idx = SseRoundToInt(f);
     g_16e6305 = g_14c2fa0[idx];
     self->Func_db70();
     return 0xc;
@@ -280,12 +276,7 @@ void Dac::PostCmd(int cmd, void* val)
     }
     if (cmd == 0) {
         float x = *(float*)val;
-        int idx;
-        __asm {
-            movss xmm0, x
-            cvtss2si eax, xmm0
-            mov idx, eax
-        }
+        int idx = SseRoundToInt(x);
         *(int*)((char*)val + 8) = g_15bf51c[idx];
         *(float*)((char*)val + 4) = 0.0f;
         unsigned cnt = g_16e633c;
@@ -618,10 +609,7 @@ void Dac::Thread()
     g_16e7b98 = g_16e7b9c;
     System* sys = *(System**)((char*)this + 4);
     sys->Lock();
-    if (g_16e6307 == 0) {
-        goto done;
-    }
-    for (;;) {
+    for (; g_16e6307 != 0;) {
         if (g_16e7b98 == 0) {
             sys->ExecuteCommands();
             if (g_16e6307 == 0) break;
@@ -649,10 +637,12 @@ void Dac::Thread()
             *(unsigned*)((char*)this + 0x78) = timeGetTime();
             int n = this->Func_d5d0();
             int saved = *(int*)((char*)this + 0x5c);
+            bool quit = false;
+            bool skipFlush = false;
             while (n > 0) {
                 sys->ExecuteCommands();
-                if (g_16e6307 == 0) goto done;
-                if (g_16e7b9c != 1) goto afterloop;
+                if (g_16e6307 == 0) { quit = true; break; }
+                if (g_16e7b9c != 1) { skipFlush = true; break; }
                 int v;
                 if (*(int*)((char*)this + 0x68) < 1) {
                     v = this->Func_ce00();
@@ -671,22 +661,21 @@ void Dac::Thread()
                     int r = lockFn(sink, off, (unsigned)ch << 8, &p1, &n1, &p2, &n2, 0);
                     int out = (int)p1;
                     if (r < 0) out = 0;
-                    if (out == 0) {
-                        this->Func_cf70();
-                    } else {
+                    bool failed = true;
+                    if (out != 0) {
                         this->Func_cff0(out, v);
                         unsigned char ch2 = *(unsigned char*)((char*)this + 0x89);
                         SinkUnlock unlockFn = (SinkUnlock)(*(void***)sink)[0x4c / 4];
                         int r2 = unlockFn(sink, (void*)out, (unsigned)ch2 << 8, 0, 0);
-                        if (r2 < 0) {
-                            this->Func_cf70();
-                        } else {
+                        if (r2 >= 0) {
+                            failed = false;
                             *(int*)((char*)this + 0x5c) += 0x100;
                             if (*(int*)((char*)this + 0x5c) >= *(int*)((char*)this + 0x60)) {
                                 *(int*)((char*)this + 0x5c) -= *(int*)((char*)this + 0x60);
                             }
                         }
                     }
+                    if (failed) this->Func_cf70();
                     if (*(unsigned char*)((char*)this + 0x9c) != 0) {
                         *(double*)((char*)this + 0x90) += 256.0;
                     }
@@ -695,8 +684,8 @@ void Dac::Thread()
                 }
                 n -= 0x100;
             }
-        afterloop:
-            if (g_16e7b9c == 1) {
+            if (quit) break;
+            if (!skipFlush && g_16e7b9c == 1) {
                 this->Func_d200(saved);
             }
         }
@@ -722,9 +711,7 @@ void Dac::Thread()
         }
         g_16e7b98 = x;
         Sleep(sleepMs);
-        if (g_16e6307 == 0) break;
     }
-done:
     timeEndPeriod(1);
     if (g_16e7b98 != 2) {
         sys->Unlock();
@@ -789,21 +776,22 @@ bool Dac_CreateInstance(Dac* self)
         }
     }
     *(float*)((char*)self + 0x28) = 1.0f;
-    g_16e6305 = g_14c2fa0[1];
-    Sub_743b50((char*)self + 0x2c);
-    Sub_922900((char*)self + 0x14);
-    unsigned char desc[0x14];
+    g_16e6305 = g_14c2fa0[SseRoundToInt(*(float*)((char*)self + 0x28))];
+    int threadObj;
+    Sub_743b50(&threadObj);
+    int desc[6];
+    Sub_922900(desc);
     System* sys2 = *(System**)((char*)self + 4);
-    *(int*)&desc[0x00] = *(int*)((char*)sys2 + 0xec);
-    *(int*)&desc[0x04] = *(int*)((char*)sys2 + 0xe8);
-    *(int*)&desc[0x08] = *(unsigned char*)((char*)sys2 + 0xf6);
-    desc[0x0c] = 0;
-    *(void**)&desc[0x10] = (void*)"RWAudioCore Dac";
+    desc[1] = *(int*)((char*)sys2 + 0xec);
+    desc[2] = *(int*)((char*)sys2 + 0xe8);
+    desc[3] = *(unsigned char*)((char*)sys2 + 0xf6);
+    *(unsigned char*)&desc[4] = 0;
+    desc[5] = (int)"RWAudioCore Dac";
     void* cb = Sub_922920();
-    int handle = Sub_922f30((char*)self + 0x2c, 0, (void*)0x113def0, self, desc, cb);
+    int handle = Sub_922f30(&threadObj, 0, (void*)Dac_ThreadEntry, self, desc, cb);
     void* h = (void*)handle;
     sys2->SetThreadHandle(&h);
     Sub_11548d0(*(void**)((char*)self + 0x40));
-    Sub_922e10((char*)self + 0x2c);
+    Sub_922e10(&threadObj);
     return true;
 }

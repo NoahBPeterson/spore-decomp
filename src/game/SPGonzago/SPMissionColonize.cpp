@@ -8,13 +8,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   __cdecl FUN_0041e920();
 extern "C" int   __cdecl FUN_0041ea00();
-extern "C" void  __cdecl FUN_00ba7bd0(void* p);
-extern "C" void  __cdecl FUN_00ba8220(void* p);
-extern "C" int   __cdecl FUN_00c45b40x(void* self);
-extern "C" void* __cdecl FUN_00c474b0x(void* self, int a);
-extern "C" void* __cdecl FUN_00970b30x(void* self);
-extern "C" void  __cdecl FUN_00c4ad50(void* self);
-extern "C" void  __cdecl FUN_00c47180(void* self, void* a);
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00c4dbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -59,21 +52,40 @@ void Mission_c4e390::FUN_00c4e390(u8* pb, u32* pu, u8* pflag)
     }
 }
 
+struct SearchFilter_c4e440 {
+    u32 mFlags;                                // +0x00
+    u32 mField04;                              // +0x04
+    u32 mField08;                              // +0x08
+    u32 mField0c;                              // +0x0c
+    u32 mBits10;                               // +0x10
+    u32 mPad14[13];                            // +0x14
+    SearchFilter_c4e440* Reset();              // 0x00ba7bd0
+    void Free();                               // 0x00ba8220
+};
+struct MissionOps_c4e440 {
+    u32   ReadTargetPlanetType();              // 0x00c45b40
+    void* GetTargetPlanet();                   // 0x00970b30
+    void* FUN_00c474b0(u32 type);              // 0x00c474b0
+    void  FUN_00c47180(void* record);          // 0x00c47180
+};
 // @ 0x00c4e440
 char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
 {
-    char ok = (char)((int(__fastcall*)(void*, void*))FUN_00c4ad50)(ecx_this, 0);
+    char ok = ecx_this->SP::cSPMission::Init();
     if (!ok)
         return 0;
-    int localFlag = 0;
-    ((Mission_c4e390*)ecx_this)->FUN_00c4e390((u8*)((char*)ecx_this + 0x1f4), (u32*)((char*)ecx_this + 0x1f5), (u8*)&localFlag);
-    u32 type = (u32)FUN_00c45b40x(ecx_this);
-    if (type != 0x2ca33dbdu) {
-        void* rec = FUN_00c474b0x(ecx_this, (int)type);
+    u32 localFlag = 0;
+    ((Mission_c4e390*)ecx_this)->FUN_00c4e390((u8*)((char*)ecx_this + 0x1f4), &localFlag, (u8*)((char*)ecx_this + 0x1f5));
+    MissionOps_c4e440* ops = (MissionOps_c4e440*)ecx_this;
+    u32 type = ops->ReadTargetPlanetType();
+    if (type != 0x2ca33bdbu) {
+        void* rec = ops->FUN_00c474b0(type);
         if (rec)
-            FUN_00c47180(ecx_this, rec);
-        if (FUN_00970b30x(ecx_this) == 0) {
-            FUN_00ba7bd0((char*)ecx_this + 8);
+            ops->FUN_00c47180(rec);
+        if (ops->GetTargetPlanet() == 0) {
+            SearchFilter_c4e440 filter;
+            filter.Reset();
+            filter.mFlags = 0;
             u32 flags = 0;
             switch (localFlag) {
             case 3: flags |= 0x20;
@@ -81,21 +93,20 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
             case 1: flags |= 8;
             case 0: flags |= 4;
             }
-            int rec2[13];
-            rec2[0] = (int)flags;
-            rec2[1] = 2;
-            rec2[2] = 2;
+            filter.mFlags = flags;
+            filter.mField04 = 2;
+            filter.mField08 = 2;
             if (*(u8*)((char*)ecx_this + 0x1f4))
-                rec2[4] &= ~1;
+                filter.mBits10 &= ~1u;
             else
-                rec2[4] = 1;
-            int r = (*(int(__thiscall**)(void*, int*))(*(char**)ecx_this + 0x1a4))(ecx_this, rec2);
+                filter.mBits10 = 1;
+            void* r = (*(void*(__thiscall**)(void*, SearchFilter_c4e440*))(*(char**)ecx_this + 0x1a4))(ecx_this, &filter);
             if (r == 0) {
-                FUN_00ba8220((char*)ecx_this + 8);
+                filter.Free();
                 return 0;
             }
-            FUN_00c47180(ecx_this, (void*)r);
-            FUN_00ba8220((char*)ecx_this + 8);
+            ops->FUN_00c47180(r);
+            filter.Free();
         }
     }
     char c = (*(char(__thiscall**)(void*))(*(char**)ecx_this + 0x128))(ecx_this);

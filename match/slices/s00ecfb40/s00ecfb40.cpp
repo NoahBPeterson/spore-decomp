@@ -103,11 +103,13 @@ struct cWString {
     void Destroy();                            // 0x006b5240
 };
 
+struct cWString;
 struct Variant {
     unsigned int mData;                     // 0x00
     unsigned int mPad[3];                   // 0x04
     unsigned char mFlags;                   // 0x10
     void Destruct(bool a);                  // 0x0093db80
+    void SetString(cWString* text);         // 0x005a74a0
 };
 
 struct cSelectionServer {
@@ -125,7 +127,7 @@ struct cVerbIconRollover {
     cVerbIconRollover* Construct();         // 0x006051d0
     void SetValue(int id, void* value, int a, int b);         // 0x00828c30
     void SetVisibility(unsigned int id, unsigned int v);      // 0x006052c0
-    void Layout(int a);                                       // 0x006053a0
+    void Layout();                                            // 0x006053a0
     void* GetRootWindow();                                    // 0x00828100
     void BeginUpdate();                                       // 0x006052f0
     void SetPositionAndOffset(float x, float y, float w, float h); // 0x008283a0
@@ -202,7 +204,6 @@ struct cSmallRef {
 };
 
 // settings block used by the two Load helpers (two 0x14-byte strings + a dword).
-void cWString_Set(Variant* variant, cWString* text);                      // 0x005a74a0
 
 struct cSettingsBlock {
     cString mName;                          // 0x00
@@ -878,7 +879,7 @@ unsigned char cEditorPage::HandleEvent(int, void* evp)
     v1.mPad[1] = 0;
     v1.mPad[2] = 0;
     v1.mFlags = 0;
-    cWString_Set(&v1, &text2);
+    v1.SetString(&text2);
     cVerbIconRollover* roll = (cVerbIconRollover*)mpRollover;
     roll->SetValue(0x331cc0e, &v1, 1, 0);
     if (v1.mFlags & 4)
@@ -890,7 +891,7 @@ unsigned char cEditorPage::HandleEvent(int, void* evp)
     v2.mPad[1] = 0;
     v2.mPad[2] = 0;
     v2.mFlags = 0;
-    cWString_Set(&v2, &text0);
+    v2.SetString(&text0);
     roll->SetValue(0x4d97708, &v2, 1, 0);
     if (v2.mFlags & 4)
         v2.Destruct(false);
@@ -901,14 +902,14 @@ unsigned char cEditorPage::HandleEvent(int, void* evp)
     v3.mPad[1] = 0;
     v3.mPad[2] = 0;
     v3.mFlags = 0;
-    cWString_Set(&v3, &text1);
+    v3.SetString(&text1);
     roll->SetValue(0x331cc0f, &v3, 1, 0);
     if (v3.mFlags & 4)
         v3.Destruct(false);
 
     roll->SetVisibility(0x4d97710, 0);
     ((Fn0)(*(void***)roll)[0x20 / 4])(roll);
-    roll->Layout(0);
+    roll->Layout();
 
     float* frame = (float*)((Fn0P)(*(void***)mpWinFrame)[0x38 / 4])(mpWinFrame);
     void* slider = (void*)((Fn0P)(*(void***)mpWinFrame)[0x10 / 4])(mpWinFrame);

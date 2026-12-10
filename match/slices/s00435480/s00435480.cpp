@@ -55,7 +55,9 @@ struct T5333d0 { uint32_t a[0x1c/4]; ~T5333d0(); };
 struct T4554a0 { uint32_t a[4]; void Free(uint32_t); inline ~T4554a0() { Free(a[3]); } };
 struct T4543c0 { uint32_t a[0x34/4]; ~T4543c0(); };
 struct ByteFixedBuf { uint32_t a[0x34/4]; void ReleaseHeap(); inline ~ByteFixedBuf() { ReleaseHeap(); } };
-struct T454e90 { uint32_t* b; uint32_t* e; uint32_t pad[0x98/4]; void Clear(uint32_t* b, uint32_t* e); void Free();
+struct T454e90 { uint32_t* b; uint32_t* e; uint32_t pad[0x98/4];
+                 void Clear(uint32_t* b, uint32_t* e);   // 0x00454e90
+                 void Free();                            // 0x00425990
                  inline ~T454e90() { Clear(b, e); Free(); } };
 struct T453dc0 { uint32_t a[0x108/4]; ~T453dc0(); };
 struct Pool;

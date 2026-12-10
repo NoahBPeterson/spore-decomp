@@ -2,6 +2,7 @@
 #include "sse_helpers.h"
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
+#include "sse_helpers.h"
 
 // Retail callees and globals (address in the comment).
 extern "C" unsigned __int64 __rdtsc(void);
@@ -65,7 +66,7 @@ void EA::Stopwatch::SetUnits(int units)
 void EA::Stopwatch::Stop()
 {
     if (mnStartTime != 0) {
-        int64_t now = 0;
+        int64_t now;
         if (mnUnits == kUnitsCPUCycles)
             now = (int64_t)__rdtsc();
         else
@@ -128,7 +129,8 @@ __int64 EA::LimitStopwatch::GetTimeRemaining()
 {
     int64_t now;
     QueryPerformanceCounter(&now);
-    return (int64_t)((double)(int64_t)(mnEndTime - now) * mfStopwatchCyclesToUnitsCoefficient);
+    double remaining = (double)(int64_t)(mnEndTime - now) * mfStopwatchCyclesToUnitsCoefficient;
+    return X87RoundToInt64(remaining);
 }
 
 // @ 0x0093a560

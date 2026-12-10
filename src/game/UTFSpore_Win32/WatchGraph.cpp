@@ -43,7 +43,11 @@ struct RectF { float left, top, right, bottom; };
 }
 namespace EA {
 namespace UTFWin {
-struct RenderCtx;
+struct Batch2D;
+struct RenderCtx {
+    void End2D();                                    // 0x0095bb20
+    Batch2D* Begin2D_batch(void* mode);              // 0x0095bc10
+};
 }
 }
 namespace EA {
@@ -69,12 +73,10 @@ virtual void b12();
 }
 namespace EA {
 namespace UTFWin {
-void End2D(RenderCtx* ctx);                                    // 0x0095bb20
 }
 }
 namespace EA {
 namespace UTFWin {
-Batch2D* Begin2D_batch(RenderCtx* ctx, void* mode);            // 0x0095bc10
 }
 }
 namespace EA {
@@ -239,7 +241,7 @@ void EA::UTFWinControls::WatchGraph::OnAreaChanged(EA::UTFWin::RectF* r)
 bool EA::UTFWinControls::WatchGraph::OnRebuild(void* ctx)
 {
     EA::UTFWin::RenderCtx* pCtx = (EA::UTFWin::RenderCtx*)ctx;
-    EA::UTFWin::Batch2D* b = EA::UTFWin::Begin2D_batch(pCtx, 0);
+    EA::UTFWin::Batch2D* b = pCtx->Begin2D_batch(0);
     float w = *(float*)((char*)this + 0xa0) - *(float*)((char*)this + 0x98);
     float h = *(float*)((char*)this + 0xa4) - *(float*)((char*)this + 0x9c);
     b->b1(0x563d517f);
@@ -295,7 +297,7 @@ bool EA::UTFWinControls::WatchGraph::OnRebuild(void* ctx)
             }
         }
     }
-    EA::UTFWin::End2D(pCtx);
+    pCtx->End2D();
     return true;
 }
 

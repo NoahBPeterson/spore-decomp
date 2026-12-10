@@ -347,7 +347,7 @@ void line_tick(t_line* x)
         return;
     }
     double inc = ((time - x->x_prevtime) * (val - x->x_setval)) * x->x_1overtimediff;
-    float  f   = x->x_setval + (float)inc;
+    float  f   = x->x_setval + inc;
     if (gOutletCount < 1000) {
         t_outconnect* oc = lst->o_connections;
         while (oc) {

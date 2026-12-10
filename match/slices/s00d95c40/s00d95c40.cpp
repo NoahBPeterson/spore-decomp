@@ -86,11 +86,11 @@ extern cRandom gMathRandom;
 
 class cPlanetModel {
 public:
-    cVector4* BuildSurfaceOrientation();             // 0x00b7f250
+    cVector4* BuildSurfaceOrientation(cVector3& vOut, const cVector3& vPosition,
+                                      const cVector3& vDirection);   // 0x00b7f250 (thiscall, ret 12)
 };
 
-cPlanetModel* __cdecl PlanetModel(cVector3& vOut, const cVector3& vPosition,
-                                  const cVector3& vDirection);        // 0x00b3d350
+cPlanetModel* __cdecl PlanetModel();                                   // 0x00b3d350
 void __cdecl NormalizedSafe(cVector3& vOut, const cVector3& vDirection);  // 0x00449c20
 cBuildingData* __cdecl FUN_00d94d10(void* pMembers);                  // 0x00d94d10
 
@@ -361,8 +361,8 @@ bool __cdecl GateCitizen_Tick(cGateCitizen* pCitizen, int32_t nArg2, int32_t nAr
         NormalizedSafe(vUnit, vDirection);
 
         cVector3 vSurface;
-        cPlanetModel* pModel = PlanetModel(vSurface, vSlotPos, vUnit);
-        vOrientation = *pModel->BuildSurfaceOrientation();
+        cPlanetModel* pModel = PlanetModel();
+        vOrientation = *pModel->BuildSurfaceOrientation(vSurface, vSlotPos, vUnit);
 
         {
             cLocomotionRequest request;
@@ -509,8 +509,8 @@ bool __cdecl ExtinguishBuilding_Activate(cGateCitizen* pCitizen, int32_t nArg2,
     else {
         pCitizen->m_spatial.SetPosition(&vSlotPos);
         cVector3 vSurface;
-        cPlanetModel* pModel = PlanetModel(vSurface, vSlotPos, vFacing);
-        pCitizen->m_spatial.SetOrientation(pModel->BuildSurfaceOrientation());
+        cPlanetModel* pModel = PlanetModel();
+        pCitizen->m_spatial.SetOrientation(pModel->BuildSurfaceOrientation(vSurface, vSlotPos, vFacing));
     }
 
     pMem->m_n000 = 0;

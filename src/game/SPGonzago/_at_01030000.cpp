@@ -126,7 +126,9 @@ struct GameNounManager {
 GameNounManager* NounManager();                              // 0x00b3d300
 int   FUN_0102f820(float value);                             // 0x0102f820
 void* GetPlayerEmpire();                                     // 0x01021300
-int   FUN_00c30cb0(void* empire);                            // 0x00c30cb0
+struct cEmpireS {
+    int FUN_00c30cb0();                                      // 0x00c30cb0
+};
 inline int RoundUp(float value)
 {
     int truncated = (int)value;
@@ -267,8 +269,10 @@ struct cSolarSystem {                           // SP::cSolarSystem (partial vie
     void ActivateGraphics(int flag);            // 0x00c86c70
     void FUN_c86390(float value);               // 0x00c86390
 };
-cSolarSystem* GetSolarSystem(void* star);       // 0x00c8b770 SP::cStar::GetSolarSystem
-char FUN_00c8b800(void* star);                  // 0x00c8b800
+struct cStarS {
+    cSolarSystem* GetSolarSystem();             // 0x00c8b770 SP::cStar::GetSolarSystem
+    char FUN_00c8b800();                        // 0x00c8b800
+};
 #define G_PARTICLE_RADIUS ((*(float*)0x015b7730))
 #define G_PARTICLE_COUNT  ((*(int32_t*)0x015b7734))
 struct Behavior {                               // large behaviour/editor subject
@@ -355,7 +359,7 @@ int EconomyTuning::ComputeAmount(float amount, float* out)
     }
     int result = RoundUp(amount * factor);
     if (factor > _HK_REAL_ZERO) {
-        int empire = FUN_00c30cb0(GetPlayerEmpire());
+        int empire = ((cEmpireS*)GetPlayerEmpire())->FUN_00c30cb0();
         float limit = (float)((empire < result) ? empire : result) / factor;
         amount = (amount > limit) ? limit : amount;
         result = RoundUp(amount * factor);
@@ -488,7 +492,7 @@ void Behavior::FUN_01034880()
 void Behavior::FUN_01034b90(void* star)
 {
     IfaceBank* self = (IfaceBank*)this;
-    cSolarSystem* sys = GetSolarSystem(star);
+    cSolarSystem* sys = ((cStarS*)star)->GetSolarSystem();
     if (sys == 0) {
         return;
     }
@@ -496,7 +500,7 @@ void Behavior::FUN_01034b90(void* star)
         // partial: planet-list present path (see note above).
         return;
     }
-    if (FUN_00c8b800(star)) {
+    if (((cStarS*)star)->FUN_00c8b800()) {
         return;
     }
     sys->ActivateGraphics(1);

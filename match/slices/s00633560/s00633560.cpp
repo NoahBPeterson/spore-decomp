@@ -173,7 +173,7 @@ extern "C" void  __cdecl FUN_00921880(void* node, void* anchor);  // 0x00921880 
 extern "C" void* __cdecl FUN_00633890(void);       // 0x00633890 job callback
 extern "C" void  __cdecl FUN_008068d0(void* win, void* img, int a);    // 0x008068d0 SetWindowImage
 extern "C" char  __cdecl FUN_00807bb0(void* win, void* p, int a);      // 0x00807bb0 SetWindowImage
-extern "C" void* __cdecl FUN_006300d0(void* raster);                   // 0x006300d0 GetImageFromRaster
+extern "C" void* __stdcall FUN_006300d0(void* raster);                   // 0x006300d0 GetImageFromRaster
 extern "C" void* __cdecl FUN_009512c0(void);       // 0x009512c0 (returns a name pointer)
 extern "C" void* __cdecl FUN_009512d0(int size, int align, const char* name, void* a); // 0x009512d0
 extern "C" void* __cdecl FUN_0068f4d0(void);       // 0x0068f4d0

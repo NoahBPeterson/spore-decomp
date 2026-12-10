@@ -5,7 +5,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWinControls/WinGrid.h"
-#include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWin/RenderContext.h"
 #include <intrin.h>
 #include <math.h>
@@ -360,6 +359,7 @@ static inline InNode* InnerFind(RBTree* t, int key)
 struct Msg { int a, b; unsigned id; int tmp; int c, d; int* pCur; };
 struct WinGrid {
     void DoArrowKey(int vk, bool bExtend);             // 0x972e90
+    void DoCellWindowMove(int* msg);                   // 0x973330
     bool SetScrollBarDrawableVertical(void* p);        // 0x973390
     bool SetScrollBarDrawableHorizontal(void* p);      // 0x973410
     bool AddScrollBar(bool vert, bool horz);           // 0x973490
@@ -370,9 +370,9 @@ struct ListHead {
     void Clear();                                      // 0x972d30 (eastl::list<CellCoordinates>::clear)
 };
 static inline void* AsDrawable(void* d) { return d ? VCALL1(void*, d, 0xc, 0x6ec581fd) : 0; }
-void* __cdecl WinScrollbar_CreateDef(int orientation, int a, int w, int h);   // 0x9839b0
+void* __cdecl FUN_009839b0(int orientation, int a, int w, int h);   // 0x9839b0
 struct AutoRefCount { void* p; void Assign(void* v); };                         // 0xb5f950
-void* __cdecl interface_cast_IDrawable(void* ref);                              // 0x972db0
+void* __cdecl FUN_00972db0(void* ref);                              // 0x972db0
 struct RBIter { RBNode* mpNode; void Inc() { mpNode = RBTreeIncrement(mpNode); } };
 struct ColIterA { SparseMatrix* mat; RBIter out; int* cur; ColIterA& operator++(); };
 struct ColIterB { SparseMatrix* mat; RBIter out; RBIter in;  ColIterB& operator++(); };
@@ -2930,6 +2930,7 @@ PV_s0097_4c60(3);
 PV_s0097_4c60(4);
 PV_s0097_4c60(5);
 PV_s0097_4c60(6);
+PV_s0097_4c60(7);
     virtual bool GetCellArea(int* pArea);                      // +0x20 slot 8
     PV_s0097_4c60(9);
 PV_s0097_4c60(10);
@@ -3493,6 +3494,7 @@ struct FmtTree {                 // SparseMatrix<CellFormatExtra> view
     void Find(EA::UTFWinControls::RBN** out, const int* key);                    // 0x00e39fb0
     void InsertCellInner(EA::UTFWinControls::RBN** out, const int* key, const void* value);  // 0x00975da0
     void InsertRow(EA::UTFWinControls::RBN** out, EA::UTFWinControls::RBN* hint, const void* value); // 0x00976b60
+    bool InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out);  // 0x00976dd0
 };
 // ---- items of slice s00975ea0 end
 
@@ -3546,12 +3548,12 @@ struct FmtTree_s0097_6f90 {
     int  mnMinRow;               // +0x28
     int  mnMaxRow;               // +0x2c
     void Find(RBN_s0097_6f90** out, const int* key);                    // 0x00e39fb0
+    bool InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out);  // 0x00976dd0
 };
 void  RowTreeInsertCD(RBN_s0097_6f90** out, const int* key, const void* value); // 0x00976b90
-bool  InsertCellFmt(FmtTree_s0097_6f90* self, int col, int row, const FmtExtra* value, FmtExtra* out); // 0x00976dd0
 void  FmtInsertLeaf(FmtTree_s0097_6f90* self, RBN_s0097_6f90** out, const int* key, const void* value); // 0x00975dd0
 bool  WindowShutdown(void* self);                                    // 0x00961e80
-void  RecalcAll(void* self);                                         // 0x00962740
+void  __fastcall RecalcAll(void* self);                              // 0x00962740 (thiscall with no stack arguments)
 struct WinGrid_s0097_6f90 {
     char     pad0[0x004];
     char     pad4[0x0b4 - 0x004];
@@ -3803,7 +3805,7 @@ namespace Gr {
 struct SparseMatrixCells_s0097_b110 {        // SparseMatrix<CellData*>, at IWinGrid + 0x114
     char pad0[0x0c];
     bool  GetMinMaxUsedRowForCol(int col, int* pMin, int* pMax);   // 0x973800, ret 0xc
-    bool  GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);   // inlined twin (row-wise)
+    bool  GetMinMaxUsedColForRow(int row, int* pMin, int* pMax);   // 0x00975350, ret 0xc (retail inlines it here)
     void* GetRowCountForCol(ColIter_s0097_b110* out, int col);                // 0x973c30, ret 8
 };
 }
@@ -3816,6 +3818,14 @@ struct WString_s0097_b110 {
 }
 namespace Gr {
 struct HNodeP { unsigned key; void* value; HNodeP* next; };     // 0x0c bytes
+struct HPairP { unsigned key; void* value; };                   // eastl::pair<unsigned, void*>
+struct HInsertResult {                                          // eastl::pair<iterator, bool>
+    HNodeP* mpNode;
+    HNodeP** mpBucket;
+    bool    mbInserted;
+    HInsertResult() {}
+    HInsertResult(const HInsertResult& o) : mpNode(o.mpNode), mpBucket(o.mpBucket), mbInserted(o.mbInserted) {}
+};
 }
 namespace Gr {
 struct HashHeader {
@@ -3833,7 +3843,7 @@ struct HeadingMap_s0097_b110 : HashHeader {                 // hash_map<unsigned
 }
 namespace Gr {
 struct ExtraMap_s0097_b110 : HashHeader {                   // hash_map<unsigned, void*>
-    void* FindOrInsert(const unsigned* key);     // 0x902290 (returns node)
+    HInsertResult DoInsertValue(const HPairP& value, int trueType);   // 0x00902290
     void  Erase(const unsigned* key);            // 0xa460d0
     HNodeP* Find(const unsigned& key) {
         unsigned idx = key % mnBucketCount;
@@ -3879,7 +3889,7 @@ struct WinGrid_s0097_b110 {
 };
 }
 namespace Gr {
-unsigned g_recalcDepth = 0;    // 0x166b20c
+extern unsigned g_recalcDepth;    // 0x166b20c
 }
 namespace Gr {
 struct WinGridIface_s0097_b110 {
@@ -5367,66 +5377,76 @@ EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* EA::UTFWinControls::IWinGrid_
 }
 
 // @ 0x00972600
-bool EA::UTFWinControls::WinGrid::RemoveScrollBar(bool bHorizontal, bool bVertical)
+bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBar(bool bHorizontal, bool bVertical)
 {
     bool bChanged = false;
 
-    if (bHorizontal && mpScrollBarVertical) {
+    if (bHorizontal && mpScrollBarA) {
+        EA::UTFWinControls::WindowBase* pWin = Window();
         bChanged = true;
-        ChildDelete(mpScrollBarVertical->AsIWindow());
-        mpScrollBarVertical = 0;
+        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarA->GetWindow());
+        if (mpScrollBarA) {
+            EA::UTFWinControls::ScrollBarBase* pBar = mpScrollBarA;
+            mpScrollBarA = 0;
+            pBar->Release();
+        }
     }
 
-    if (bVertical && mpScrollBarHorizontal) {
-        ChildDelete(mpScrollBarHorizontal->AsIWindow());
-        mpScrollBarHorizontal = 0;
+    if (bVertical && mpScrollBarB) {
+        EA::UTFWinControls::WindowBase* pWin = Window();
+        pWin->RemoveChild((EA::UTFWinControls::ICellWindow*)mpScrollBarB->GetWindow());
+        if (mpScrollBarB) {
+            EA::UTFWinControls::ScrollBarBase* pBar = mpScrollBarB;
+            mpScrollBarB = 0;
+            pBar->Release();
+        }
     }
     else if (!bChanged) {
         return true;
     }
 
-    mbRecalculateAllNeeded = true;
-    SetFlag(8, true);
+    mbPendingUpdate = 1;
+    mWindow.SetFlag(8, 1);
     return true;
 }
 
 // @ 0x009726c0
-bool EA::UTFWinControls::WinGrid::SetScrollBarValues()
+bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
 {
-    EA::UTFWinControls::IWinScrollbar* pVertical = mpScrollBarVertical;
-    if (pVertical && mfVisibleRowCount > 0.0f) {
-        int nRows = mnRowCount;
-        if (nRows == 0 || nRows < 0)
-            nRows = (mGridFlags & 0x10000) ? (int)mfVisibleRowCount : 0;
-        else if (mGridFlags & 0x10000)
-            nRows = (int)mfVisibleRowCount;
-        else {
-            EA::RectT<int> used;
-            GetCellUsedRange(used);
-            nRows = used.mBottom + 1;
+    EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
+    EA::UTFWinControls::CRect_s0097_1eb0 used = { -1, -1, -1, -1 };
+
+    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
+    if (pVertical && pGrid->mVisibleRowCount > 0.0f) {
+        int nRows = pGrid->mnRowCount;
+        if ((nRows == -1 || nRows == 0) && (pGrid->mGridFlags & 0x10000) != 0) {
+            nRows = (int)pGrid->mVisibleRowCount;
+        }
+        else if ((pGrid->mGridFlags & 0x10000) == 0) {
+            pGrid->GetCellUsedRange(used);
+            nRows = used.bottom + 1;
         }
         pVertical->SetMinimumValue(0, false);
         pVertical->SetMaximumValue(nRows, false);
-        pVertical->SetVisibleRange((int)mfVisibleRowCount, false);
-        pVertical->SetValue(mnFirstVisibleRow, false);
+        pVertical->SetVisibleRange((int)pGrid->mVisibleRowCount, false);
+        pVertical->SetValue(pGrid->mnFirstVisibleRow, false);
     }
 
-    EA::UTFWinControls::IWinScrollbar* pHorizontal = mpScrollBarHorizontal;
-    if (pHorizontal && mfVisibleColumnCount > 0.0f) {
-        int nCols = mnColumnCount;
-        if (nCols == 0 || nCols < 0)
-            nCols = (mGridFlags & 0x8000) ? (int)mfVisibleColumnCount : 0;
-        else if (mGridFlags & 0x8000)
-            nCols = (int)mfVisibleColumnCount;
-        else {
-            EA::RectT<int> used;
-            GetCellUsedRange(used);
-            nCols = used.mRight + 1;
+    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
+    if (pHorizontal && pGrid->mVisibleColumnCount != 0.0f) {
+        int nCols = pGrid->mnColumnCount;
+        if ((nCols == -1 || nCols == 0) && (pGrid->mGridFlags & 0x8000) != 0) {
+            nCols = (int)pGrid->mVisibleColumnCount;
+        }
+        else if ((pGrid->mGridFlags & 0x8000) == 0) {
+            if (used.left == -1)
+                pGrid->GetCellUsedRange(used);
+            nCols = used.right + 1;
         }
         pHorizontal->SetMinimumValue(0, false);
         pHorizontal->SetMaximumValue(nCols, false);
-        pHorizontal->SetVisibleRange((int)mfVisibleColumnCount, false);
-        pHorizontal->SetValue(mnFirstVisibleColumn, false);
+        pHorizontal->SetVisibleRange((int)pGrid->mVisibleColumnCount, false);
+        pHorizontal->SetValue(pGrid->mnFirstVisibleColumn, false);
     }
     return true;
 }
@@ -5653,16 +5673,16 @@ void EA::UTFWinControls::WinGrid::ClearSelection()
     }}
 
 // @ 0x00973330
-void EA::UTFWinControls::WinGrid::DoCellWindowMove(EA::UTFWinControls::IWinGrid::CellData* pMoved)
+void WinGrid::DoCellWindowMove(int* msg)
 {
-    if (pMoved->nCellType == 1) {
-        void* w = pMoved->pCellData;
+    if (msg[0] == 1) {
+        int w = msg[3];
         if (w != 0) {
-            RBNode* end = (RBNode*)((char*)&mCellWindowList + 4);
+            RBNode* end = (RBNode*)((char*)this + 0x384);
             for (RBNode* n = end->left; n != end; n = RBTreeIncrement(n)) {
-                if (FLD(int, n, 0x10) == 1 && FLD(void*, n, 0x1c) == w) {
-                    FLD(int, n, 0x14) = pMoved->nColumn;
-                    FLD(int, n, 0x18) = pMoved->nRow;
+                if (FLD(int, n, 0x10) == 1 && FLD(int, n, 0x1c) == w) {
+                    FLD(int, n, 0x14) = msg[1];
+                    FLD(int, n, 0x18) = msg[2];
                     return;
                 }
             }
@@ -5704,7 +5724,7 @@ bool WinGrid::AddScrollBar(bool vert, bool horz)
     bool added = false;
     if (vert && (FLD(unsigned, this, 0x210) & 4) && FLD(void*, this, 0x3f8) == 0) {
         AutoRefCount* ref = (AutoRefCount*)((char*)this + 0x3f8);
-        ref->Assign(WinScrollbar_CreateDef(2, 0, 10, 10));
+        ref->Assign(FUN_009839b0(2, 0, 10, 10));
         if (ref->p) {
             void* w = VCALL0(void*, ref->p, 0x10);
             VCALL1(void, w, 0x50, 0x1a7c4511);
@@ -5712,7 +5732,7 @@ bool WinGrid::AddScrollBar(bool vert, bool horz)
             VCALL2(void, w, 0x7c, 0x200, 1);
             if (FLD(void*, this, 0x400)) {
                 void* sb = ref->p;
-                VCALL1(void, sb, 0x5c, interface_cast_IDrawable((char*)this + 0x400));
+                VCALL1(void, sb, 0x5c, FUN_00972db0((char*)this + 0x400));
             }
             void* sb = ref->p;
             void* win = (char*)this + 4;
@@ -5721,7 +5741,7 @@ bool WinGrid::AddScrollBar(bool vert, bool horz)
     }
     if (horz && (FLD(unsigned, this, 0x210) & 2) && FLD(void*, this, 0x3fc) == 0) {
         AutoRefCount* ref = (AutoRefCount*)((char*)this + 0x3fc);
-        ref->Assign(WinScrollbar_CreateDef(1, 0, 10, 10));
+        ref->Assign(FUN_009839b0(1, 0, 10, 10));
         if (ref->p) {
             void* w = VCALL0(void*, ref->p, 0x10);
             VCALL1(void, w, 0x50, 0x1a7c4510);
@@ -5729,7 +5749,7 @@ bool WinGrid::AddScrollBar(bool vert, bool horz)
             VCALL2(void, w, 0x7c, 0x200, 1);
             if (FLD(void*, this, 0x404)) {
                 void* sb = ref->p;
-                VCALL1(void, sb, 0x5c, interface_cast_IDrawable((char*)this + 0x404));
+                VCALL1(void, sb, 0x5c, FUN_00972db0((char*)this + 0x404));
             }
             void* sb = ref->p;
             void* win = (char*)this + 4;
@@ -6451,21 +6471,19 @@ bool EA::UTFWinControls::WinGrid_s0097_4c60::TestForPossibleScrollBarAdditionOrR
 
     // --- vertical scroll bar (flag bit 4) ---
     if ((pGrid->mGridFlags & 4) != 0) {
-        int nFirst = *(int*)((char*)this + 0x268);
+        int nLimit = *(int*)((char*)this + 0x268);
         bool bNeed;
-        if (nFirst != -1 && nFirst != 0) {
+        if ((nLimit == -1 || nLimit == 0) && (*(unsigned*)((char*)this + 0x2c) & 0x10000) != 0) {
             bNeed = true;
         }
         else {
-            bNeed = (*(unsigned*)((char*)this + 0x2c) & 0x10000) != 0;
-            if (!bNeed) {
-                if ((pGrid->mGridFlags & 0x10000) == 0) {
-                    EA::UTFWinControls::CRect_s0097_4c60 used = { 0, 0, 0, 0 };
-                    pGrid->GetCellUsedRange(used);
-                    nFirst = used.bottom + 1;
-                }
-                bNeed = (float)nFirst > *(float*)((char*)this + 0x260);
+            int nCount = nLimit;
+            if ((pGrid->mGridFlags & 0x10000) == 0) {
+                EA::UTFWinControls::CRect_s0097_4c60 used = { 0, 0, 0, 0 };
+                pGrid->GetCellUsedRange(used);
+                nCount = used.bottom + 1;
             }
+            bNeed = (float)nCount > *(float*)((char*)this + 0x260);
         }
         if (bNeed) {
             if (mpScrollBarA == 0)
@@ -6481,21 +6499,19 @@ bool EA::UTFWinControls::WinGrid_s0097_4c60::TestForPossibleScrollBarAdditionOrR
 
     // --- horizontal scroll bar (flag bit 2) ---
     if ((pGrid->mGridFlags & 2) != 0) {
-        int nFirst = *(int*)((char*)this + 0x268);
+        int nRowLimit = *(int*)((char*)this + 0x268);   // retail tests the row limit here, then counts columns
         bool bNeed;
-        if (nFirst != -1 && nFirst != 0) {
+        if ((nRowLimit == -1 || nRowLimit == 0) && (*(unsigned*)((char*)this + 0x2c) & 0x10000) != 0) {
             bNeed = true;
         }
         else {
-            bNeed = (*(unsigned*)((char*)this + 0x2c) & 0x10000) != 0;
-            if (!bNeed) {
-                if ((pGrid->mGridFlags & 0x10000) == 0) {
-                    EA::UTFWinControls::CRect_s0097_4c60 used = { 0, 0, 0, 0 };
-                    pGrid->GetCellUsedRange(used);
-                    nFirst = used.right + 1;
-                }
-                bNeed = (float)nFirst > *(float*)((char*)this + 0x25c);
+            int nCount = *(int*)((char*)this + 0x264);
+            if ((pGrid->mGridFlags & 0x10000) == 0) {
+                EA::UTFWinControls::CRect_s0097_4c60 used = { 0, 0, 0, 0 };
+                pGrid->GetCellUsedRange(used);
+                nCount = used.right + 1;
             }
+            bNeed = (float)nCount > *(float*)((char*)this + 0x25c);
         }
         if (bNeed) {
             if (mpScrollBarB == 0)
@@ -6680,14 +6696,15 @@ bool EA::UTFWinControls::WinGrid_s0097_4c60::ProcessCellAction(int action, unsig
         return false;
 
     int area[4] = { 0, 0, 0, 0 };
-    pGrid->GetCellArea(area);
+    // placeholder body: the two calls keep the slots this stub used before IWinGrid_s0097_4c60 gained its missing slot
+    ((bool(__thiscall*)(void*, int*))(*(void***)pGrid)[0x1c / 4])(pGrid, area);
 
     int kind = *(int*)((char*)pCell + 0);
     (void)kind;
 
     // Simplified: dispatch on the action kind.
     if ((action & 1) != 0) {
-        pGrid->ClearAllCells();
+        ((void(__thiscall*)(void*))(*(void***)pGrid)[0x168 / 4])(pGrid);
     }
 
     return true;
@@ -6712,8 +6729,8 @@ bool EA::UTFWinControls::IWinGrid_s0097_4c60::ActLikeAListbox(int width, int hei
         GetLastUsedCellRow();
     }
     else {
-        int row = 0;
-        int col = 0;
+        int row;
+        int col;
         if (!GetLastUsedCell(&col, &row)) {
             int value[2] = { 0, 0 };
             mSelectionList.push_back(value);
@@ -7366,8 +7383,9 @@ bool WinGrid_s0097_5ea0::DisposeOfAllCellData()
 }
 
 // @ 0x00976dd0
-bool InsertCellFmt(FmtTree* self, int col, int row, const FmtExtra* value, FmtExtra* out)
+bool FmtTree::InsertCellFmt(int col, int row, const FmtExtra* value, FmtExtra* out)
 {
+    FmtTree* self = this;
     if (row < self->mnMinRow || col < self->mnMinCol ||
         row > self->mnMaxRow || col > self->mnMaxCol)
         return false;
@@ -7549,7 +7567,7 @@ bool WinGrid_s0097_6f90::SetDefaultTextColorByColumns(uint index, int start, int
         for (int i = 0; i < 0xe; ++i) v.f[i] = 0;
         ((byte*)&v)[0] = 0xff;
         ((uint*)((byte*)&v + 0x20))[0] = color;
-        if (!InsertCellFmt(fmt, col, 0, &v, 0))
+        if (!fmt->InsertCellFmt(col, 0, &v, 0))
             ok = false;
     }
     return ok;
@@ -7621,7 +7639,7 @@ bool WinGrid_s0097_6f90::SetColumnWidth(int start, int count, float width)
         FmtExtra v;
         for (int i = 0; i < 0xe; ++i) v.f[i] = 0;
         *(float*)((byte*)&v + 0x2c) = width;
-        if (!InsertCellFmt(fmt, col, 0, &v, 0))
+        if (!fmt->InsertCellFmt(col, 0, &v, 0))
             ok = false;
     }
     return ok;
@@ -8169,7 +8187,7 @@ float WinGrid_s0097_9bc0::GetColumnWidthInternal(int col)
                 CellEntry* it = cells;
                 do {
                     float w = CalculateCellWidth(it->col, it->row, it->cell);
-                    if (!(best >= w))
+                    if (w > best)
                         best = w;
                     ++it;
                 } while (--count);
@@ -8218,7 +8236,7 @@ float WinGrid_s0097_9bc0::GetRowHeightInternal(int row)
             int* it = cells + 1;
             do {
                 float v = CalculateCellHeight(it[-1], it[0], (void*)it[1]);
-                if (!(h >= v))
+                if (v > h)
                     h = v;
                 it += 3;
             } while (--count);
@@ -8636,9 +8654,9 @@ bool WinGridIface_s0097_b110::CopyColumns(int srcStart, int dstStart, int count,
 
         HNodeP* srcNode = mColumnExtraData.Find((unsigned)cur);
         if (srcNode != mColumnExtraData.End()) {
-            unsigned dstKey = (unsigned)(cur + delta);
-            void** dstVal = (void**)mColumnExtraData.FindOrInsert(&dstKey);
-            *(void**)((char*)dstVal + 4) = srcNode->value;
+            HPairP dstPair = { (unsigned)(cur + delta), 0 };
+            HNodeP* dstNode = mColumnExtraData.DoInsertValue(dstPair, 0).mpNode;
+            dstNode->value = srcNode->value;
             if (bVal == 1)
                 mColumnExtraData.Erase((const unsigned*)&cur);
         }
@@ -8700,9 +8718,9 @@ bool WinGridIface_s0097_b110::CopyRows(int srcStart, int dstStart, int count, in
 
         HNodeP* srcNode = mRowExtraData.Find((unsigned)cur);
         if (srcNode != mRowExtraData.End()) {
-            unsigned dstKey = (unsigned)(cur + delta);
-            void** dstVal = (void**)mRowExtraData.FindOrInsert(&dstKey);
-            *(void**)((char*)dstVal + 4) = srcNode->value;
+            HPairP dstPair = { (unsigned)(cur + delta), 0 };
+            HNodeP* dstNode = mRowExtraData.DoInsertValue(dstPair, 0).mpNode;
+            dstNode->value = srcNode->value;
             if (bVal == 1)
                 mRowExtraData.Erase((const unsigned*)&cur);
         }
@@ -8875,7 +8893,6 @@ bool WinGrid_s0097_b110::RecalculateAll()
         mfVisibleCellWidth  = r2.right - r2.left;
         mfVisibleCellHeight = r2.bottom - r2.top;
         mfAccumColFraction  = 0.0f;
-        mfAccumRowFraction  = 0.0f;
 
         // ---- visible column count ----
         {
@@ -8894,8 +8911,7 @@ bool WinGrid_s0097_b110::RecalculateAll()
                 float t = GetColumnWidthInternal(i) + accum;
                 if (t > mfVisibleCellWidth) {
                     float frac = (mfVisibleCellWidth - accum) / (t - accum);
-                    if (frac < 0.0f) frac = -frac;
-                    if (frac > 0.05f)
+                    if ((frac < 0.0f ? -frac : frac) > 0.05f)
                         mfAccumColFraction += frac;
                     break;
                 }
@@ -8905,6 +8921,7 @@ bool WinGrid_s0097_b110::RecalculateAll()
         }
 
         // ---- visible row count ----
+        mfAccumRowFraction = 0.0f;
         {
             float accum = 0.0f;
             int limit = mnRowLimit;
@@ -8921,8 +8938,7 @@ bool WinGrid_s0097_b110::RecalculateAll()
                 float t = GetRowHeightInternal(i) + accum;
                 if (t > mfVisibleCellHeight) {
                     float frac = (mfVisibleCellHeight - accum) / (t - accum);
-                    if (frac < 0.0f) frac = -frac;
-                    if (frac > 0.05f)
+                    if ((frac < 0.0f ? -frac : frac) > 0.05f)
                         mfAccumRowFraction += frac;
                     break;
                 }

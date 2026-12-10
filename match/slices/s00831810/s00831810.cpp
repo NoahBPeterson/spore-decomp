@@ -4,8 +4,15 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_141a82c[];
 extern "C" char g_141a830[];
+extern "C" char g_13ef094[];
+extern "C" char g_13f63fc[];
+extern "C" char g_13f6400[];
+extern "C" char g_13eb90c[];
+extern "C" char g_13eb844[];
+extern "C" const char g_13f6b3c[];
 
 #include "types.h"
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------- masked externs
 extern char g_vtblEditorResource;      // 0x13eb938
@@ -65,6 +72,7 @@ struct ViewRect {
 };
 
 struct Vec2 { float x, y; };
+struct RectF4 { float left, top, right, bottom; };
 
 // Interface views of the console target object (DebugConsole+0x64).  The same
 // object is seen through two views because the retail code calls vtable slot 4
@@ -114,7 +122,7 @@ struct IConsoleTarget {
     virtual void Unk05();
     virtual void Unk06();
     virtual void Unk07();
-    virtual void RefreshRect(int a, int b, Vec2 *out);   // +0x20
+    virtual void RefreshRect(RectF4 *out, int a, int b);   // +0x20
     virtual void Unk09();
     virtual void Unk0a();
     virtual void Unk0b();
@@ -141,29 +149,23 @@ struct IConsoleTarget {
     virtual void SetOwnerWidth(void *p);            // +0x80
 };
 
-// Second view of the same target: slot 4 builds the window animation target.
-struct IWindowBuilder {
-    virtual void Unk00();
-    virtual void Unk01();
-    virtual void Unk02();
-    virtual void Unk03();
-    virtual void *BuildWindow(Vec2 anchor, void *work);    // +0x10
-};
-
 struct IRefCounted {
     virtual void Unk00();
     virtual void Release();                         // +0x04
 };
 
-// Console behaviour ramp (cSPUIBehaviorTimeFunctionSmoothRamp, 0x007f60d0).
-struct BehaviorRamp {
+// Objects built on LayoutCheck's frame (cSPUIBehaviorTimeFunctionSmoothRamp from 0x007f60d0, and the
+// window-animation target from 0x007f7050): a vtable pointer and one owned reference each.
+struct RampObj {
     void *mpVtbl;                   // +0x00
-    void *mpRef;                    // +0x04
-    void *mpRef2;                   // +0x08
-    float mValue;                   // +0x0c
-    float mSpan;                    // +0x10
-    char  pad14[0x1c];              // +0x14..+0x30
-    void  Build(float duration, float a, float b, float c, float d);   // 0x007f60d0
+    IRefCounted *mpRef;             // +0x04
+    uint32_t mPad8;                 // +0x08
+};
+struct PosTargetObj {
+    void *mpVtbl;                   // +0x00
+    uint32_t mPad4;                 // +0x04
+    void *mpVtbl2;                  // +0x08
+    IRefCounted *mpRef;             // +0x0c
 };
 
 // Message object posted to the UI messaging server (0x0040 bytes).
@@ -194,7 +196,10 @@ struct IMessageServer {
 IMessageServer *GetServer();   // 0x00883860
 } }   // namespace EA::Messaging
 extern "C" void *__cdecl FUN_00f473a0(uint32_t size, const char *name, int a, int b, int c, int d);   // 0x00f473a0
-extern "C" void *__cdecl SPUICreateWindowAnimationTargetPosition(void *window, void *work);            // 0x007f7050
+extern "C" void *__cdecl SPUICreateWindowAnimationTargetPosition(void *out, void *window, float x, float y, void *ramp);   // 0x007f7050
+extern "C" void *__cdecl CreateTimeSmooth(void *out, float duration, float a, float b, float c, float d);   // 0x007f60d0
+#pragma intrinsic(_InterlockedExchange)
+extern "C" long __cdecl _InterlockedExchange(volatile long *, long);
 
 // EA::Allocator::FixedBufferAllocator lives inline at DebugConsole+0x0c.
 struct FixedBufInfo {
@@ -251,7 +256,7 @@ struct DebugConsole {
     bool  SetTextProperty(struct PropOut *out, int kind, const struct StrVal *val);   // 0x00832010
     bool  StateCheck();       // 0x00832370
     void  Update();           // 0x008326c0
-    bool  LayoutCheck(int mode);    // 0x00832230
+    bool  LayoutCheck(bool animate);    // 0x00832230
     void  RefreshValues();          // 0x008324d0
     void  ApplyPending();           // 0x00832580
     void  Dtor2();            // 0x00832710
@@ -302,11 +307,11 @@ void DebugConsole::ResetImages()
 DebugConsole *DebugConsole::Ctor()
 {
     DebugConsole *self = this;
-    self->vptr4 = (void *)0x13ef094;
+    self->vptr4 = (void *)g_13ef094;
     self->r8 = 0;
     void *p = (char *)self + 0x10;
-    self->vptr0 = (void *)0x141a830;
-    self->vptr4 = (void *)0x141a82c;
+    self->vptr0 = (void *)g_141a830;
+    self->vptr4 = (void *)g_141a82c;
     self->mpAlloc = p;
     if (p) {
         *(uint32_t *)p = 0x86421357;
@@ -491,10 +496,7 @@ struct StdImageInfo {
 
 inline int FloatToInt(float f)
 {
-    __declspec(align(8)) __int64 result;
-    __asm { fld f
-            fistp result }
-    return (int)result;
+    return (int)X87RoundToInt64(f);
 }
 
 struct RenderContext { Canvas *Begin2D(int flag); };     // 0x95bc10
@@ -531,7 +533,7 @@ struct StdDrawable {
     void Draw(RenderContext *ctx, const RectF *area, const DrawParams *params);
 };
 
-// cSPUIStdDrawable::Draw @ 0x00831810
+// @ 0x00831810
 void StdDrawable::Draw(RenderContext *ctx, const RectF *area, const DrawParams *params)
 {
     Canvas *canvas = ctx->Begin2D(0);
@@ -626,12 +628,12 @@ void StdDrawable::Draw(RenderContext *ctx, const RectF *area, const DrawParams *
 // rebuild the ramp from the remaining time and the target's width and push it
 // into the animator.
 // @ 0x00832230
-bool DebugConsole::LayoutCheck(int animate)
+bool DebugConsole::LayoutCheck(bool animate)
 {
     if (CheckTimeout())
         return false;
     AnimatorS *anim = reinterpret_cast<AnimatorS *>(mAnimator);
-    if (animate == 0 && anim->HasAnimation(f64, 0x61ee327))
+    if (!animate && anim->HasAnimation(f64, 0x61ee327))
         return false;
 
     // remaining time scaled by the console's animation speed
@@ -642,24 +644,21 @@ bool DebugConsole::LayoutCheck(int animate)
     ViewRect *rect = root->GetRect();
     float span = rect->mLeft - rect->mRight;
 
-    BehaviorRamp ramp;
-    ramp.Build(remaining, 0.0f, 0.0f, 0.0f, 0.0f);
+    RampObj ramp;
+    CreateTimeSmooth(&ramp, remaining, 0.0f, 0.0f, 0.0f, 0.0f);
 
-    Vec2 anchor;
-    anchor.x = 0.0f;
-    anchor.y = ramp.mValue;
-    void *window = reinterpret_cast<IWindowBuilder *>(f64)->BuildWindow(anchor, &span);
-    void *targetPos = SPUICreateWindowAnimationTargetPosition(window, &span);
-    anim->AddAnimation(targetPos, f64, 0x61ee327);
+    PosTargetObj pos;
+    SPUICreateWindowAnimationTargetPosition(&pos, target->GetRoot(), 0.0f, span, &ramp);
+    anim->AddAnimation(&pos, f64, 0x61ee327);
 
-    // the builder handed back two owned references
-    ramp.mpVtbl = (void *)0x013f6400;
-    ramp.mpRef2 = (void *)0x013f63fc;
-    if (ramp.mSpan == 0.0f && ramp.mpRef2 != 0)
-        static_cast<IRefCounted *>(ramp.mpRef2)->Release();
-    ramp.mpVtbl = (void *)0x013f63fc;
+    // destroy the two builder objects (derived tables, then the base table and its reference)
+    pos.mpVtbl = (void *)g_13f6400;
+    pos.mpVtbl2 = (void *)g_13f63fc;
+    if (pos.mpRef != 0)
+        pos.mpRef->Release();
+    ramp.mpVtbl = (void *)g_13f63fc;
     if (ramp.mpRef != 0)
-        static_cast<IRefCounted *>(ramp.mpRef)->Release();
+        ramp.mpRef->Release();
     return true;
 }
 
@@ -682,14 +681,14 @@ void DebugConsole::RefreshValues()
     timer->mExtraC = 0;
 
     UiBehaviorMessage *msg = static_cast<UiBehaviorMessage *>(
-        FUN_00f473a0(0x40, (const char *)0x013f6b3c, 0, 0, 0, 0));
+        FUN_00f473a0(0x40, g_13f6b3c, 0, 0, 0, 0));
     if (msg == 0) {
         msg = 0;
     } else {
         msg->mMessageId = 0x0620837e;
-        msg->mpVtbl = (void *)0x013eb90c;
-        msg->mRefCount = 0;
-        msg->mpVtbl = (void *)0x013eb844;
+        msg->mpVtbl = (void *)g_13eb90c;
+        _InterlockedExchange((volatile long *)&msg->mRefCount, 0);
+        msg->mpVtbl = (void *)g_13eb844;
         msg->mFlags38 = 0;
     }
     msg->mpOwner = this;
@@ -712,9 +711,9 @@ void DebugConsole::ApplyPending()
     ViewRect *rect = reinterpret_cast<IViewRoot *>(mpRectProvider)->GetRect();
     float extent = rect->mRight - rect->mLeft;
 
-    Vec2 rect2;
-    target->RefreshRect(1, 1, &rect2);
-    root->SetSize(rect2.y - rect2.x, 0.0f);
+    RectF4 rect2;
+    target->RefreshRect(&rect2, 1, 1);
+    root->SetSize(rect2.right - rect2.left, rect2.bottom - rect2.top);
     root->SetPosition(0.0f, extent);
 
     AnimatorS *anim = reinterpret_cast<AnimatorS *>(mAnimator);
@@ -726,14 +725,14 @@ void DebugConsole::ApplyPending()
     b38 = 0;
 
     UiBehaviorMessage *msg = static_cast<UiBehaviorMessage *>(
-        FUN_00f473a0(0x40, (const char *)0x013f6b3c, 0, 0, 0, 0));
+        FUN_00f473a0(0x40, g_13f6b3c, 0, 0, 0, 0));
     if (msg == 0) {
         msg = 0;
     } else {
         msg->mMessageId = 0x0620837e;
-        msg->mpVtbl = (void *)0x013eb90c;
-        msg->mRefCount = 0;
-        msg->mpVtbl = (void *)0x013eb844;
+        msg->mpVtbl = (void *)g_13eb90c;
+        _InterlockedExchange((volatile long *)&msg->mRefCount, 0);
+        msg->mpVtbl = (void *)g_13eb844;
         msg->mFlags38 = 0;
     }
     msg->mpOwner = this;

@@ -341,7 +341,17 @@ void SoundHashTable::DoFreeNodes(void** buckets, unsigned count) {
 }
 
 class cEventModifierPrimitiveFootTypeBase : public cEventModifierPrimitive { public:
-    ResponseCurve mCurves[10];    // +0x18 .. +0x2200
+    // ten curves, each 0x364 bytes, constructed in this order (retail unrolls the ten constructor calls)
+    ResponseCurve mCurve0;   // +0x18
+    ResponseCurve mCurve1;   // +0x37c
+    ResponseCurve mCurve2;   // +0x6e0
+    ResponseCurve mCurve3;   // +0xa44
+    ResponseCurve mCurve4;   // +0xda8
+    ResponseCurve mCurve5;   // +0x110c
+    ResponseCurve mCurve6;   // +0x1470
+    ResponseCurve mCurve7;   // +0x17d4
+    ResponseCurve mCurve8;   // +0x1b38
+    ResponseCurve mCurve9;   // +0x1e9c
     cEventModifierPrimitiveFootTypeBase(const char* name);   // 0xa39930
     virtual ~cEventModifierPrimitiveFootTypeBase();          // 0xa39770
     virtual void ModifyEventWithFootName(char* footName, Command* cmd, int unused, char* dst, int cap);

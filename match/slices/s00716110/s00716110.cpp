@@ -402,6 +402,7 @@ struct cBuilderSection {
     spVecExt<tMDUByte4>  mColorIndices[2];   // +0x80
     spVecInl<int>        mAttribIndices;     // +0xa8
     spVecInl<int>        mVertIndices;       // +0xbc
+    cBuilderSection* CopyConstruct(const cBuilderSection& x);   // 0x00716110: the implicit copy ctor, thiscall, ret 4
 };
 
 // element of SP::cMeshBuilder::mMorphTargets
@@ -413,11 +414,8 @@ struct cMorphTarget {
 };
 
 // These exist only so the compiler emits the two implicit copy constructors under test.
-// 0x00716110 cBuilderSection::cBuilderSection
-__declspec(noinline) void* ForceCopySection(void* p, const cBuilderSection& x)
-{
-    return new (p) cBuilderSection(x);
-}
+// @ 0x00716110
+cBuilderSection* cBuilderSection::CopyConstruct(const cBuilderSection& x) { return new (this) cBuilderSection(x); }
 // 0x007162b0 cMorphTarget::cMorphTarget
 __declspec(noinline) void* ForceCopyMorph(void* p, const cMorphTarget& x)
 {

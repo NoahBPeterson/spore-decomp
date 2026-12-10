@@ -41,9 +41,12 @@ Vector3* FUN_004fa470(Vector3* out, const Vector3* v, Vector3* iout);    // 0x00
 Vector3* FUN_004fc510(Vector3* out, const Vector3* v, const Vector3* scale); // 0x004fc510
 void*    FUN_004f8880(int size, int count);                              // 0x004f8880
 uint32_t FUN_004fa5a0(const void* query, int* out, float thresh);        // 0x004fa5a0
-void     FUN_004aa350(void* p, void* out);                               // 0x004aa350
-void     FUN_004fc960(void* out, void* base, int* zero);                 // 0x004fc960
-void     FUN_00425990(void* p);                                          // 0x00425990
+struct EVec {                                  // SP::evector<cSPEditorPart*>: begin/end/capacity, allocator byte
+    int* mpBegin; int* mpEnd; int* mpCapacity; char mAlloc;
+    EVec(unsigned n, const char& alloc);                                 // 0x004aa350
+    void Free();                                                         // 0x00425990
+};
+void     FUN_004fc960(int* begin, int count, int* zero);                 // 0x004fc960
 extern "C" double ceil(double);
 
 struct ForceGrid {
@@ -137,10 +140,10 @@ bool ForceGrid::Build(float radius)
     Reset();                                             // 0x004f89a0
     int base = mField14 + 4;
     char b1c1;
-    FUN_004aa350((void*)base, &b1c1);
+    EVec ev(base, b1c1);
+    int*& p1d8 = ev.mpBegin;
     int zero = 0;
-    int* p1d8 = 0;
-    FUN_004fc960(&p1d8, (void*)base, &zero);
+    FUN_004fc960(p1d8, base, &zero);
     int end = (int)p1d8 + base * 4;
 
     float scale8v = 0.125f;
@@ -223,6 +226,6 @@ bool ForceGrid::Build(float radius)
 
     for (int p = (int)p1d8; p < end; p += 4) {
     }
-    FUN_00425990(&p1d8);
+    ev.Free();
     return true;
 }

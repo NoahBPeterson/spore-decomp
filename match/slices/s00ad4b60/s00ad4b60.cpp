@@ -119,14 +119,21 @@ struct ActorInfo : ActorInfoBase, RefCountBaseV {
     ActorInfo();       // @ 0x00ad59e0
 };
 
-// ------------------------------------------- simulator command (0x38 bytes)
-struct SimCommandBase {                // primary polymorphic base, no data
-    virtual int v0();
-    virtual int v1();
-    virtual int v2();
-};
+// The vtables below are retail's: the classes are laid out by hand and their constructors store the vtable
+// addresses (a class with virtuals would get a vtable of its own that nothing could link to).
+extern "C" char g_13ec458[];   // 0x013ec458: RefCountVTemplate<int> vtable (the refcount base)
+extern "C" char g_145aff4[];   // 0x0145aff4: simulator command vtable (primary)
+extern "C" char g_149bad8[];   // 0x0149bad8: simulator command vtable (refcount base)
+extern "C" char g_13eb90c[];   // 0x013eb90c: message refcount base vtable
+extern "C" char g_13eb844[];   // 0x013eb844: behaviour message vtable
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 
-struct SimCommand : SimCommandBase, RefCountBaseV {
+// ------------------------------------------- simulator command (0x38 bytes)
+struct SimCommand {
+    const char* mVt0;      // +0x00
+    const char* mVt1;      // +0x04
+    int   mRef;            // +0x08
     int   mActorType;      // +0x0c
     int   mNameHash;       // +0x10
     int   mArchetypeHash;  // +0x14
@@ -138,6 +145,11 @@ struct SimCommand : SimCommandBase, RefCountBaseV {
     byte  mHighLOD;        // +0x34
     __forceinline SimCommand()
     {
+        mVt1           = g_13ec458;
+        mRef           = 0;
+        _ReadWriteBarrier();
+        mVt0           = g_145aff4;
+        mVt1           = g_149bad8;
         mActorType     = 0;
         mNameHash      = 0;
         mArchetypeHash = 0;
@@ -152,7 +164,8 @@ struct SimCommand : SimCommandBase, RefCountBaseV {
 };
 
 // ----------------------------------------- behaviour message (0x40 bytes)
-struct BehaviorMessageBase {           // primary polymorphic base
+struct BehaviorMessage {
+    const char*   mVt;                 // +0x00
     volatile long mRef;                // +0x04
     void*         mRefSlot;            // +0x08  (owned RefHandle, released on replace)
     int           mF0c;                // +0x0c
@@ -165,20 +178,20 @@ struct BehaviorMessageBase {           // primary polymorphic base
     int           mF28;                // +0x28
     int           mF2c;                // +0x2c
     int           mKind30;             // +0x30
-    __forceinline BehaviorMessageBase() : mKind30(0)
+    int           mF34;                // +0x34
+    uint32_t      mFlags;              // +0x38
+    int           mF3c;                // +0x3c
+    __forceinline BehaviorMessage()
     {
+        mKind30 = 0;
+        _ReadWriteBarrier();
+        mVt = g_13eb90c;
+        _ReadWriteBarrier();
         _InterlockedExchange(&mRef, 0);
+        _ReadWriteBarrier();
+        mVt = g_13eb844;
+        mFlags = 0;
     }
-    virtual int v0();
-    virtual int v1();
-    virtual int v2();
-};
-
-struct BehaviorMessage : BehaviorMessageBase {
-    int      mF34;                     // +0x34
-    uint32_t mFlags;                   // +0x38
-    int      mF3c;                     // +0x3c
-    __forceinline BehaviorMessage() : mFlags(0) {}
 };
 
 // --------------------------------------------------- editor resource graph

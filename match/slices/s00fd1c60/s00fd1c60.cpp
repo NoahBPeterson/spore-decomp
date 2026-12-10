@@ -499,33 +499,41 @@ short* vp6_filter_row_sse2_b(short* m, short* h, short* out)
     return m;
 }
 
+// 8-byte constant xored into the packed DC row (0x015b3bb0).
+extern "C" unsigned __int64 g_15b3bb0;
+
 // @ 0x00fd28e0
-void vp6_store_row_dc(unsigned char* dst, int stride, __m128i* src)
+// Called through the dispatch table at 0x016d9690 as (unused, dst, src, stride): packs eight rows of 16-bit
+// values to signed bytes, xors them with the constant and stores them at dst, stride bytes apart.
+void vp6_store_row_dc(void* unused, unsigned char* dst, __m128i* src, int stride)
 {
-    unsigned __int64 mask;
-    memcpy(&mask, (void*)0x015b3bb0, 8);
+    __m128i mask = _mm_loadl_epi64((const __m128i*)&g_15b3bb0);
     __m128i zero = _mm_setzero_si128();
-    int n = 8;
+    __m128i* end = src + 8;
     do {
-        __m64 lo = _mm_movepi64_pi64(_mm_packs_epi16(*src, zero));
-        *(__m64*)dst = _mm_xor_si64(lo, *(__m64*)&mask);
+        __m128i s = _mm_packs_epi16(*src, zero);
+        s = _mm_xor_si128(s, mask);
         src++;
+        _mm_storel_epi64((__m128i*)dst, s);
         dst += stride;
-    } while (--n);
+    } while (src < end);
 }
 
 // @ 0x00fd2920
-void vp6_add_rows_8(unsigned char* a, unsigned char* dst, short* add, int stride)
+// Called through the dispatch table at 0x016d9584 as (unused, dst, pred, residual, stride): adds eight rows of
+// 16-bit residuals to the predicted bytes with saturation and stores them at dst.
+void vp6_add_rows_8(void* unused, unsigned char* dst, unsigned char* pred, short* add, int stride)
 {
     __m128i zero = _mm_setzero_si128();
     short*  end  = add + 0x40;
     do {
-        __m128i s = _mm_unpacklo_epi8(_mm_loadl_epi64((__m128i*)a), zero);
+        __m128i s = _mm_unpacklo_epi8(_mm_loadl_epi64((__m128i*)pred), zero);
+        pred += stride;
         s = _mm_adds_epi16(s, *(__m128i*)add);
-        *(__m64*)dst = _mm_movepi64_pi64(_mm_packus_epi16(s, zero));
-        a   += stride;
-        dst += stride;
         add += 8;
+        s = _mm_packus_epi16(s, zero);
+        _mm_storel_epi64((__m128i*)dst, s);
+        dst += stride;
     } while (add < end);
 }
 

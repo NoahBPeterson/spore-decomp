@@ -16,8 +16,11 @@ struct Vec3 { float x, y, z;
     Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {} };
 
 // Vehicle+0x34: embedded steering/spatial sub-object; only its vtable pointer is used.
+struct CCurve; struct CCurvePoint; struct CGoal;
 struct CSteeringSub {
     void **m_vtbl;                 // +0x00
+    CCurve* FUN_00c41ec0();  // 0x00c41ec0  (ecx) -> void*
+    CGoal* FUN_00c421f0();  // 0x00c421f0  (ecx) -> Vec3*
 };
 
 // Object referenced by vehicle+0xd0; only the flags word at +0x04 is read.
@@ -49,6 +52,9 @@ struct CVehicle {
     u8  m_boolD10;                 // +0xd10
     u8  m_padD11[0xd24 - 0xd11];   // +0xd11
     void *m_ptrD24;                // +0xd24
+    void FUN_00c9fb40(float a, float b, float c, float d, float e);  // 0x00c9fb40  (ecx, Vec3, float, float)
+    char FUN_00c9e960(Vec3* p);  // 0x00c9e960  CanOccupyTerrain (ecx, Vec3*)
+    char FUN_00ca0170(Vec3* p);  // 0x00ca0170  BringGoalToAltitude (ecx, Vec3*)
 };
 
 // One curve point (0x3c bytes).
@@ -59,6 +65,7 @@ struct CCurvePoint {
     u8    m_pad14[0x38 - 0x14];    // +0x14
     u8    m_b38;                   // +0x38
     u8    m_pad39[0x3c - 0x39];    // +0x39
+    void FUN_00ac1ff0(CCurvePoint* src);  // 0x00ac1ff0  (ecx = dest, source Vec3*)
 };
 
 // Curve container returned by FUN_00c41ec0 (vehicle+0x34 + 0x1f4).
@@ -77,6 +84,9 @@ struct CCurve {
     float m_f68;                   // +0x68
     float m_f6c;                   // +0x6c
     u32   m_u70;                   // +0x70
+    void FUN_00b45c10(CCurve* src);  // 0x00b45c10  (ecx = dest vector, source vector)
+    void FUN_00ac45e0(CCurvePoint* pos, CCurvePoint* val);  // 0x00ac45e0  vector::DoInsertValue (ecx, pos, value)
+    void FUN_00ac4570(CCurvePoint* first, CCurvePoint* last);  // 0x00ac4570  vector::erase (ecx, first, last)
 };
 
 // 0x3c-byte goal structure copied by FUN_00ac1ff0.
@@ -100,6 +110,11 @@ struct CModelMap {
     void *m_root;                  // +0x0c
     u32   m_u10;                   // +0x10
     u32   m_u14;                   // +0x14
+    void FUN_009a9600(void* child);  // 0x009a9600  DoNukeSubtree (ecx, one stack arg)
+    void FUN_00bf2c60();  // 0x00bf2c60
+    void FUN_00bf9300(u32 key);  // 0x00bf9300
+    Vec3* FUN_00bf9700(u32 key);  // 0x00bf9700
+    char FUN_00bf2c80(u32 k);  // 0x00bf2c80
 };
 
 struct CTreeNode {
@@ -111,6 +126,8 @@ struct CTreeNode {
 struct CGameObject {
     u8        m_pad0[0x6c];        // +0x00
     CModelMap m_map;               // +0x6c
+    Vec3* FUN_00bf9770(u32 key);  // 0x00bf9770
+    void FUN_00bf4b10(u32 key, Vec3* v);  // 0x00bf4b10
 };
 
 inline bool vec_eq(const Vec3 &a, const Vec3 &b)
@@ -136,35 +153,27 @@ inline float fsqrt_(float x)
 extern "C" void  FUN_00caa980();       // 0x00caa980  cVehicle::ReadWeaponsFromPropList (ecx)
 extern "C" void  FUN_00c9f380();       // 0x00c9f380  (ecx) -> x87 float
 extern "C" void  FUN_00b3d290();       // 0x00b3d290  () -> void*
-extern "C" void  FUN_00ac4ef0();       // 0x00ac4ef0  cAStar::release (ecx, one stack arg)
+struct AStarT {
+    void FUN_00ac4ef0(void* node);  // 0x00ac4ef0  cAStar::release (ecx, one stack arg)
+};
 extern "C" void  FUN_00b3d350();       // 0x00b3d350  PlanetModel
-extern "C" void  FUN_00b88420();       // 0x00b88420
+struct PlanetMdlT {
+    void FUN_00b88420();  // 0x00b88420
+};
 extern "C" void  FUN_00b3d300();       // 0x00b3d300  NounManager
-extern "C" void  FUN_00b21340();       // 0x00b21340  GetGameDataVector (ecx, five stack args)
-extern "C" void  FUN_008e7f80();       // 0x008e7f80  GetFileCount (ecx)
-extern "C" void  FUN_00c41ec0();       // 0x00c41ec0  (ecx) -> void*
-extern "C" void  FUN_00c421f0();       // 0x00c421f0  (ecx) -> Vec3*
-extern "C" void  FUN_00ac1ff0();       // 0x00ac1ff0  (ecx = dest, source Vec3*)
-extern "C" void  FUN_00c9e960();       // 0x00c9e960  CanOccupyTerrain (ecx, Vec3*)
-extern "C" void  FUN_00c9fb40();       // 0x00c9fb40  (ecx, Vec3, float, float)
-extern "C" void  FUN_00b45c10();       // 0x00b45c10  (ecx = dest vector, source vector)
-extern "C" void  FUN_00ac45e0();       // 0x00ac45e0  vector::DoInsertValue (ecx, pos, value)
-extern "C" void  FUN_00ac4570();       // 0x00ac4570  vector::erase (ecx, first, last)
-extern "C" void  FUN_00ca0170();       // 0x00ca0170  BringGoalToAltitude (ecx, Vec3*)
+struct NounMgrT {
+    void* FUN_00b21340(u32 a, u32 b, u32 c, u32 d, u32 e);  // 0x00b21340  GetGameDataVector (ecx, five stack args)
+    void* FUN_00b25f40(int id);  // 0x00b25f40  (ecx, int) -> void*
+};
+struct WeaponListT {
+    int FUN_008e7f80();  // 0x008e7f80  GetFileCount (ecx)
+};
 extern "C" void  FUN_00f47380();       // 0x00f47380  operator delete[] (cdecl, one arg)
 extern "C" void  FUN_00b3d2b0();       // 0x00b3d2b0  () -> void*
 extern "C" void  FUN_00ac7ab0();       // 0x00ac7ab0  (ecx, float, void*, u32)
-extern "C" void  FUN_00b25f40();       // 0x00b25f40  (ecx, int) -> void*
 extern "C" void  FUN_0067dcd0();       // 0x0067dcd0  GetManager
-extern "C" void  FUN_00bf2c60();       // 0x00bf2c60
-extern "C" void  FUN_00bf9300();       // 0x00bf9300
-extern "C" void  FUN_00bf9700();       // 0x00bf9700
 extern "C" void  FUN_00ba5df0();       // 0x00ba5df0
-extern "C" void  FUN_00bf2c80();       // 0x00bf2c80
-extern "C" void  FUN_00bf4a60();       // 0x00bf4a60
-extern "C" void  FUN_00bf9770();       // 0x00bf9770
-extern "C" void  FUN_00bf4b10();       // 0x00bf4b10
-extern "C" void  FUN_009a9600();       // 0x009a9600  DoNukeSubtree (ecx, one stack arg)
+extern "C" void __stdcall FUN_00bf4a60(u32 key, Vec3 *v);   // 0x00bf4a60
 extern "C" void  FUN_00b5b800();       // 0x00b5b800  GetCurrentGameMode
 
 extern const u32 DAT_01474a28[];       // 0x01474a28
@@ -185,27 +194,24 @@ void __cdecl FUN_00cac360(float px, float py, float pz, float radius)
     GameDataList *list;
     int count;
 
-    ((void (__thiscall *)(void *))FUN_00b88420)(((void *(__cdecl *)())FUN_00b3d350)());
-    list = (GameDataList *)((void *(__thiscall *)(void *, u32, u32, u32, u32, u32))FUN_00b21340)(
-            ((void *(__cdecl *)())FUN_00b3d300)(),
-            0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
+    ((PlanetMdlT*)(((void *(__cdecl *)())FUN_00b3d350)()))->FUN_00b88420();
+    list = (GameDataList *)((NounMgrT*)(((void *(__cdecl *)())FUN_00b3d300)()))->FUN_00b21340(0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
     count = (int)(list->m_end - list->m_begin);
     for (int i = 0; i < count; i++) {
         CVehicle *v = list->m_begin[i];
         if (((char (__thiscall *)(CVehicle *))v->m_vtbl[0x2c / 4])(v) != 0)
             continue;
-        if (((int (__thiscall *)(void *))FUN_008e7f80)(&v->m_weaponList508) == 2)
+        if (((WeaponListT*)(&v->m_weaponList508))->FUN_008e7f80() == 2)
             continue;
 
         CSteeringSub *sub = &v->m_steering;
-        CCurve *curve = (CCurve *)((CCurve *(__thiscall *)(CSteeringSub *))FUN_00c41ec0)(sub);
+        CCurve *curve = (CCurve *)sub->FUN_00c41ec0();
         Vec3 *sp = ((Vec3 *(__thiscall *)(CSteeringSub *))sub->m_vtbl[0x2c / 4])(sub);
         Vec3 prev = *sp;
         if (curve->m_u5c == 0)
             continue;
 
-        ((void (__thiscall *)(CGoal *, CGoal *))FUN_00ac1ff0)(&goal,
-                (CGoal *)((CGoal *(__thiscall *)(CSteeringSub *))FUN_00c421f0)(sub));
+        ((CCurvePoint *)&goal)->FUN_00ac1ff0((CCurvePoint *)sub->FUN_00c421f0());
         float gx = goal.m_pos.x - px;
         float gy = goal.m_pos.y - py;
         float gz = goal.m_pos.z - pz;
@@ -247,9 +253,7 @@ void __cdecl FUN_00cac360(float px, float py, float pz, float radius)
             } else {
                 ((void (__thiscall *)(CSteeringSub *, Vec3 *, float, float))sub->m_vtbl[0xe8 / 4])
                         (sub, &v->m_posC3c, v->m_altC48, v->m_altC4c);
-                ((void (__thiscall *)(CVehicle *, float, float, float, float, float))FUN_00c9fb40)
-                        (v, v->m_posC3c.x, v->m_posC3c.y, v->m_posC3c.z,
-                         v->m_altC48, v->m_altC4c);
+                v->FUN_00c9fb40(v->m_posC3c.x, v->m_posC3c.y, v->m_posC3c.z, v->m_altC48, v->m_altC4c);
             }
         }
     }
@@ -264,17 +268,15 @@ char __fastcall FUN_00cac740(CVehicle *v, float px, float py, float pz, float a,
     CVehicle *best = 0;
     float bestDist = 3.402823466e+38f;
 
-    GameDataList *list = (GameDataList *)((void *(__thiscall *)(void *, u32, u32, u32, u32, u32))FUN_00b21340)(
-            ((void *(__cdecl *)())FUN_00b3d300)(),
-            0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
+    GameDataList *list = (GameDataList *)((NounMgrT*)(((void *(__cdecl *)())FUN_00b3d300)()))->FUN_00b21340(0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
     for (CVehicle **it = list->m_begin; it != list->m_end; it++) {
         CVehicle *o = *it;
         if (o == v || o->m_ptrD24 != v->m_ptrD24 || o->m_factionB1c != v->m_factionB1c)
             continue;
-        CCurve *c = (CCurve *)((CCurve *(__thiscall *)(CSteeringSub *))FUN_00c41ec0)(&o->m_steering);
+        CCurve *c = (CCurve *)o->m_steering.FUN_00c41ec0();
         if (c->m_u5c == 0)
             continue;
-        Vec3 *gp = (Vec3 *)((Vec3 *(__thiscall *)(CSteeringSub *))FUN_00c421f0)(&o->m_steering);
+        Vec3 *gp = (Vec3 *)o->m_steering.FUN_00c421f0();
         float dx = gp->x - px, dy = gp->y - py, dz = gp->z - pz;
         float d = fsqrt_(dx * dx + dy * dy + dz * dz);
         if (!((a < d && d < b) || (a == 0.0f && d < 128.0f)))
@@ -283,7 +285,7 @@ char __fastcall FUN_00cac740(CVehicle *v, float px, float py, float pz, float a,
         if (pt == c->m_end)
             continue;
         Vec3 cp = pt->m_pos;
-        if (((char (__thiscall *)(CVehicle *, Vec3 *))FUN_00c9e960)(v, &cp) == 0)
+        if (v->FUN_00c9e960(&cp) == 0)
             continue;
         CSteeringSub *sub = &v->m_steering;
         Vec3 *sp = ((Vec3 *(__thiscall *)(CSteeringSub *))sub->m_vtbl[0x2c / 4])(sub);
@@ -297,10 +299,10 @@ char __fastcall FUN_00cac740(CVehicle *v, float px, float py, float pz, float a,
     if (best == 0)
         return 0;
 
-    CCurve *src = (CCurve *)((CCurve *(__thiscall *)(CSteeringSub *))FUN_00c41ec0)(&best->m_steering);
+    CCurve *src = (CCurve *)best->m_steering.FUN_00c41ec0();
     CCurve tmp;
-    ((void (__thiscall *)(CCurve *, CCurve *))FUN_00b45c10)(&tmp, src);
-    ((void (__thiscall *)(CCurvePoint *, CCurvePoint *))FUN_00ac1ff0)(&tmp.m_start, &src->m_start);
+    tmp.FUN_00b45c10(src);
+    tmp.m_start.FUN_00ac1ff0(&src->m_start);
     tmp.m_f50 = src->m_f50;
     tmp.m_f54 = src->m_f54;
     tmp.m_f58 = src->m_f58;
@@ -321,11 +323,10 @@ char __fastcall FUN_00cac740(CVehicle *v, float px, float py, float pz, float a,
         np.m_b38 = 0;
         if (tmp.m_end < tmp.m_cap) {
             if (tmp.m_end != 0)
-                ((void (__thiscall *)(CCurvePoint *, CCurvePoint *))FUN_00ac1ff0)(tmp.m_end, &np);
+                tmp.m_end->FUN_00ac1ff0(&np);
             tmp.m_end++;
         } else {
-            ((void (__thiscall *)(CCurve *, CCurvePoint *, CCurvePoint *))FUN_00ac45e0)(
-                    &tmp, tmp.m_end, &np);
+            tmp.FUN_00ac45e0(tmp.m_end, &np);
         }
     }
 
@@ -340,15 +341,14 @@ char __fastcall FUN_00cac740(CVehicle *v, float px, float py, float pz, float a,
         float d = dx * dx + dy * dy + dz * dz;
         if (d < nearDist) {
             Vec3 cp = p->m_pos;
-            if (((char (__thiscall *)(CVehicle *, Vec3 *))FUN_00ca0170)(v, &cp) == 0) {
+            if (v->FUN_00ca0170(&cp) == 0) {
                 chosen = p;
                 nearDist = d;
             }
         }
     }
     if (chosen != start)
-        ((void (__thiscall *)(CCurve *, CCurvePoint *, CCurvePoint *))FUN_00ac4570)(
-                &tmp, start, chosen);
+        tmp.FUN_00ac4570(start, chosen);
     ((void (__thiscall *)(CSteeringSub *, CCurve *))sub->m_vtbl[0xdc / 4])(sub, &tmp);
     if (tmp.m_begin != 0 && ((u32 *)tmp.m_begin)[-1] != 0)
         ((void (__cdecl *)(void *))FUN_00f47380)(tmp.m_begin);
@@ -380,9 +380,8 @@ void __fastcall FUN_00cacbe0(CVehicle *v)
             void *self = &v->m_steering;
             ((void (__thiscall *)(void *, float, int))vtbl[0xc4 / 4])(self,
                     ((float (__thiscall *)(CVehicle *))FUN_00c9f380)(v), 0);
-            ((void (__thiscall *)(void *, void *))FUN_00ac4ef0)(
-                    ((void *(__cdecl *)(void))FUN_00b3d290)(),
-                    &v->m_subObject108);
+            void *sub108 = &v->m_subObject108;
+            ((AStarT *)((void *(__cdecl *)(void))FUN_00b3d290)())->FUN_00ac4ef0(sub108);
         }
     }
 }
@@ -394,8 +393,7 @@ char __fastcall FUN_00cacc60(CVehicle *v)
     Vec3 pos = *((Vec3 *(__thiscall *)(CSteeringSub *))sub->m_vtbl[0x98 / 4])(sub);
 
     int val = ((int (__thiscall *)(CVehicle *))v->m_vtbl[0x4c / 4])(v);
-    ((void (__thiscall *)(void *, int))FUN_00b25f40)(
-            ((void *(__cdecl *)())FUN_00b3d300)(), val);
+    ((NounMgrT*)(((void *(__cdecl *)())FUN_00b3d300)()))->FUN_00b25f40(val);
 
     u32 faction = v->m_factionB1c;
     u32 model = v->m_modelB20;
@@ -422,38 +420,34 @@ char __fastcall FUN_00cacc60(CVehicle *v)
         return 1;
 
     CModelMap map;
-    ((void (__thiscall *)(CModelMap *))FUN_00bf2c60)(&map);
-    ((void (__thiscall *)(CModelMap *, u32))FUN_00bf9300)(&map, key);
-    Vec3 cur = *((Vec3 *(__thiscall *)(CModelMap *, u32))FUN_00bf9700)(&map, key);
+    map.FUN_00bf2c60();
+    map.FUN_00bf9300(key);
+    Vec3 cur = *map.FUN_00bf9700(key);
     ((void (__cdecl *)(Vec3 *, Vec3 *))FUN_00ba5df0)(&pos, &cur);
 
     for (u8 *p = DAT_0168caf0; p < DAT_0168caf0 + 0x54; p += 0x1c) {
         for (int j = 0; j < 14; j++) {
             u32 k = tab[j];
-            if (((char (__thiscall *)(void *, u32))FUN_00bf2c80)(p, k) != 0) {
-                Vec3 *pk = (Vec3 *)((Vec3 *(__thiscall *)(void *, u32))FUN_00bf9700)(p, k);
+            if (((CModelMap*)p)->FUN_00bf2c80(k) != 0) {
+                Vec3 *pk = (Vec3 *)((CModelMap*)p)->FUN_00bf9700(k);
                 if (vec_eq(*pk, pos))
-                    ((void (__stdcall *)(u32, Vec3 *))FUN_00bf4a60)(k, &cur);
+                    FUN_00bf4a60(k, &cur);
             }
         }
     }
 
-    GameDataList *list2 = (GameDataList *)((void *(__thiscall *)(void *, u32, u32, u32, u32, u32))FUN_00b21340)(
-            ((void *(__cdecl *)())FUN_00b3d300)(),
-            0x00b21080, 0x00d3d420, 0x00b236c0, 0x00b1e500, 0x018c816a);
+    GameDataList *list2 = (GameDataList *)((NounMgrT*)(((void *(__cdecl *)())FUN_00b3d300)()))->FUN_00b21340(0x00b21080, 0x00d3d420, 0x00b236c0, 0x00b1e500, 0x018c816a);
     for (CVehicle **it = list2->m_begin; it != list2->m_end; it++) {
         CGameObject *o = (CGameObject *)*it;
-        if (((char (__thiscall *)(CModelMap *, u32))FUN_00bf2c80)(&o->m_map, key) != 0) {
-            Vec3 *pk = (Vec3 *)((Vec3 *(__thiscall *)(CGameObject *, u32))FUN_00bf9770)(o, key);
+        if (o->m_map.FUN_00bf2c80(key) != 0) {
+            Vec3 *pk = (Vec3 *)o->FUN_00bf9770(key);
             if (vec_eq(*pk, pos))
-                ((void (__thiscall *)(CGameObject *, u32, Vec3 *))FUN_00bf4b10)(o, key, &cur);
+                o->FUN_00bf4b10(key, &cur);
         }
     }
 
     if (((void *(__cdecl *)())FUN_00b5b800)() == (void *)&DAT_01654c05) {
-        GameDataList *list3 = (GameDataList *)((void *(__thiscall *)(void *, u32, u32, u32, u32, u32))FUN_00b21340)(
-                ((void *(__cdecl *)())FUN_00b3d300)(),
-                0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
+        GameDataList *list3 = (GameDataList *)((NounMgrT*)(((void *(__cdecl *)())FUN_00b3d300)()))->FUN_00b21340(0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
         for (CVehicle **it = list3->m_begin; it != list3->m_end; it++) {
             CVehicle *veh = *it;
             CSteeringSub *s = &veh->m_steering;
@@ -465,7 +459,7 @@ char __fastcall FUN_00cacc60(CVehicle *v)
 
     CTreeNode *n = (CTreeNode *)map.m_root;
     while (n != 0) {
-        ((void (__thiscall *)(CModelMap *, void *))FUN_009a9600)(&map, n->m_child);
+        map.FUN_009a9600(n->m_child);
         CTreeNode *next = n->m_next;
         ((void (__cdecl *)(void *))FUN_00f47380)(n);
         n = next;

@@ -278,7 +278,10 @@ void* GetPropertyAsKeyArray(void* pDefinition, int key);
 void GetPropertyAsUint32(void* pDefinition, int key, void* pOut);
 void GetPropertyAsText(void* pDefinition, int key, void* pOut);
 int GetPropertyAsInt(void* pDefinition, int key);
-uint32_t RandomUint32Uniform(int nRange);
+namespace EA { namespace Random {
+    struct RandomLinearCongruential { unsigned int RandomUint32Uniform(unsigned int n); };   // 0x00a68fb0 thiscall ret 4
+} }
+extern EA::Random::RandomLinearCongruential gMathRandom;    // 0x01601760
 void operator_delete__(void* pMemory);
 void SetModelVariant(cSpatialObject* pObject, int nVariant, int bA, int bB);
 int SplitModelVariantList(void* pDefinition, int key, int* pCount, void** ppList);
@@ -702,7 +705,7 @@ bool cInteractableObject::InitFromDefinition(void* pData, int a, uint flags)
         if (pOrnamentList != nullptr)
             (void)SplitModelVariantList(pDefinition, 0x3d08e15, (int*)&nCount, &pList);
         if ((int)nCount > 0) {
-            uint32_t nPick = RandomUint32Uniform((int)nCount);
+            uint32_t nPick = gMathRandom.RandomUint32Uniform((unsigned int)nCount);
             uint32_t* pEntry = (uint32_t*)pList + nPick * 3;
             mDefinitionWord = *(uint64_t*)pEntry;
             mModelId = pEntry[2];

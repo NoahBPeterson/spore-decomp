@@ -472,6 +472,7 @@ public:
 class cTimerOwner {
 public:
     void* Construct();                                          // 0x00af14b0
+    uint8_t mData[0x38];                                        // 0x00
 };
 int cSPLivingUniverse_GetUniverseContext();                     // 0x01021080
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x01021260
@@ -489,9 +490,10 @@ struct cIntrusiveLink {
     void* mp0;                          // 0x00
     void* mp4;                          // 0x04
     void* mp8;                          // 0x08
-    void* mpc;                          // 0x0c
+    uint8_t mpc;                        // 0x0c
+    uint8_t mpcPad[3];                  // 0x0d
 };
-class cSPSpaceGfx_s0103_77f0 : public cGonzagoSubsystem {
+class cSPSpaceGfx_s0103_77f0 {  // retail derives from cGonzagoSubsystem; spelled flat so cl adds no vtable stores
 public:
     cSPSpaceGfx_s0103_77f0();
     void UpdateForSpaceGame(int nArg);                          // 0x010377f0
@@ -1648,13 +1650,16 @@ void cSPSpaceGfx_s0103_77f0::UpdateForSpaceGame(int nArg)
     ((void (__thiscall*)(void*, int))((void**)*(void**)((char*)&mTimer))[0x04 / 4])(&mTimer, 0);
 }
 
+extern "C" char g_1499908[];   // 0x01499908
+extern "C" char g_1499900[];   // 0x01499900
+
 // @ 0x010378f0
 cSPSpaceGfx_s0103_77f0::cSPSpaceGfx_s0103_77f0()
 {
-    Construct();
+    ((cGonzagoSubsystem*)this)->Construct();
 
-    mpVtable = (void*)0x1499908;
-    mpVtable2 = (void*)0x1499900;
+    mpVtable = (void*)g_1499908;
+    mpVtable2 = (void*)g_1499900;
 
     mUnk1c = 0;
     mUnk20 = 0;
@@ -1667,9 +1672,11 @@ cSPSpaceGfx_s0103_77f0::cSPSpaceGfx_s0103_77f0()
 
     mUnk40.mp4 = 0;
     mUnk40.mp8 = 0;
-    mUnk40.mpc = 0;
+    *(uint32_t*)&mUnk40.mpc = 0;
     mUnk40.mp0 = &mUnk40;
     mUnk40.mp4 = &mUnk40;
+    mUnk40.mp8 = 0;
+    mUnk40.mpc = 0;
 
     mUnk50 = 0;
     mUnk58 = 0;

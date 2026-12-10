@@ -5,6 +5,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
 #include <math.h>
+#include <xmmintrin.h>
 
 // ---------------------------------------------------------------------------
 // Globals / extern helpers
@@ -78,14 +79,101 @@ void __cdecl FUN_0115ffe0(int* param_1, float* param_2)
 // ---------------------------------------------------------------------------
 // @ 0x011600e0
 // ---------------------------------------------------------------------------
+// The first 64 samples run as 16 four-lane vectors. The ramp is a vector (start, start+d, start+2d, start+3d)
+// that grows by 4*delta per vector (accumulated, not recomputed from k), as the original does.
 void __cdecl FUN_011600e0(float* dst, float* src, float start, float delta, int count)
 {
     if (delta != 0.0f)
     {
+        __m128 d = _mm_set_ss(delta);
+        float step4 = delta * 4.0f;
         count -= 0x40;
-        for (int k = 0; k < 0x40; k++)
-            dst[k] += (start + (float)k * delta) * src[k];
-        start = start + delta * 64.0f;
+        __m128 lanes = _mm_add_ps(_mm_shuffle_ps(d, d, 1), _mm_shuffle_ps(d, d, 5));
+        __m128 vstep = _mm_shuffle_ps(_mm_set_ss(step4), _mm_set_ss(step4), 0);
+        lanes = _mm_add_ps(lanes, _mm_shuffle_ps(d, d, 0x15));
+        __m128 s = _mm_set_ss(start);
+        __m128 ramp = _mm_add_ps(lanes, _mm_shuffle_ps(s, s, 0));
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 0)), _mm_load_ps(dst + 0));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 0, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 4)), _mm_load_ps(dst + 4));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 4, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 8)), _mm_load_ps(dst + 8));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 8, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 12)), _mm_load_ps(dst + 12));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 12, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 16)), _mm_load_ps(dst + 16));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 16, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 20)), _mm_load_ps(dst + 20));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 20, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 24)), _mm_load_ps(dst + 24));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 24, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 28)), _mm_load_ps(dst + 28));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 28, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 32)), _mm_load_ps(dst + 32));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 32, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 36)), _mm_load_ps(dst + 36));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 36, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 40)), _mm_load_ps(dst + 40));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 40, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 44)), _mm_load_ps(dst + 44));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 44, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 48)), _mm_load_ps(dst + 48));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 48, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 52)), _mm_load_ps(dst + 52));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 52, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 56)), _mm_load_ps(dst + 56));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 56, r);
+        }
+        {
+            __m128 r = _mm_add_ps(_mm_mul_ps(ramp, _mm_load_ps(src + 60)), _mm_load_ps(dst + 60));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 60, r);
+        }
+        start = delta * 64.0f + start;
         dst += 0x40;
         src += 0x40;
     }
@@ -99,10 +187,95 @@ void __cdecl FUN_01160300(float* dst, float* src, float start, float delta, int 
 {
     if (delta != 0.0f)
     {
+        __m128 d = _mm_set_ss(delta);
+        float step4 = delta * 4.0f;
         count -= 0x40;
-        for (int k = 0; k < 0x40; k++)
-            dst[k] = (start + (float)k * delta) * src[k];
-        start = start + delta * 64.0f;
+        __m128 lanes = _mm_add_ps(_mm_shuffle_ps(d, d, 1), _mm_shuffle_ps(d, d, 5));
+        __m128 vstep = _mm_shuffle_ps(_mm_set_ss(step4), _mm_set_ss(step4), 0);
+        lanes = _mm_add_ps(lanes, _mm_shuffle_ps(d, d, 0x15));
+        __m128 s = _mm_set_ss(start);
+        __m128 ramp = _mm_add_ps(lanes, _mm_shuffle_ps(s, s, 0));
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 0));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 0, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 4));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 4, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 8));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 8, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 12));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 12, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 16));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 16, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 20));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 20, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 24));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 24, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 28));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 28, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 32));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 32, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 36));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 36, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 40));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 40, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 44));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 44, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 48));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 48, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 52));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 52, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 56));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 56, r);
+        }
+        {
+            __m128 r = _mm_mul_ps(ramp, _mm_load_ps(src + 60));
+            ramp = _mm_add_ps(ramp, vstep);
+            _mm_store_ps(dst + 60, r);
+        }
+        start = delta * 64.0f + start;
         dst += 0x40;
         src += 0x40;
     }

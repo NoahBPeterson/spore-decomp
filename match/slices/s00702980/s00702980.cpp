@@ -54,6 +54,7 @@ struct CellMap {
     void CopyConstruct(const CellMap& src);   // 0x702a10
     CellMap& Assign(const CellMap& src);      // 0x702f60
     CellMap& AssignExt(const CellMap& src);   // 0x702f60 (out-of-line call; Assign is defined in this unit and would be inlined)
+    void CopyConstructExt(const CellMap& src); // 0x702a10 (out-of-line call; CopyConstruct is defined in this unit)
     CellInfo* Index(unsigned* key);           // 0x703360
     void Find(HashIter* out, const unsigned* key);                 // 0x00a3b2c0
     CellNode* Insert(HashIter* out, CellNode* node, bool growFlag);// 0x00702ea0
@@ -335,14 +336,18 @@ struct Vec3 { float x, y, z; };
 cGrid* __cdecl grid_copy_forward(cGrid* first, cGrid* last, cGrid* dst)
 {
     for (; first != last; first += 1, dst += 1) {
-        dst->mCellSize = first->mCellSize;
-        dst->mHalfCellSize = first->mHalfCellSize;
-        dst->mInvCellSize = first->mInvCellSize;
-        dst->mCellRadius = first->mCellRadius;
-        *(Vec3*)&dst->mCentreOriginX = *(Vec3*)&first->mCentreOriginX;
-        dst->mCells.AssignExt(first->mCells);
-        dst->mMask = first->mMask;
-        dst->mChildMask = first->mChildMask;
+        if (dst) {
+            dst->mCellSize = first->mCellSize;
+            dst->mHalfCellSize = first->mHalfCellSize;
+            dst->mInvCellSize = first->mInvCellSize;
+            dst->mCellRadius = first->mCellRadius;
+            dst->mCentreOriginX = first->mCentreOriginX;
+            dst->mCentreOriginY = first->mCentreOriginY;
+            dst->mCentreOriginZ = first->mCentreOriginZ;
+            dst->mCells.CopyConstructExt(first->mCells);
+            dst->mMask = first->mMask;
+            dst->mChildMask = first->mChildMask;
+        }
     }
     return dst;
 }
@@ -438,22 +443,16 @@ void __stdcall grid_destroy_count(cGrid* first, cGrid* last)
 // @ 0x00703620
 cGrid* __cdecl grid_assign_forward(cGrid* first, cGrid* last, cGrid* dst)
 {
-    if (first == last)
-        return dst;
-    do {
+    for (; first != last; first += 1, dst += 1) {
         dst->mCellSize = first->mCellSize;
         dst->mHalfCellSize = first->mHalfCellSize;
         dst->mInvCellSize = first->mInvCellSize;
         dst->mCellRadius = first->mCellRadius;
-        dst->mCentreOriginX = first->mCentreOriginX;
-        dst->mCentreOriginY = first->mCentreOriginY;
-        dst->mCentreOriginZ = first->mCentreOriginZ;
-        dst->mCells.Assign(first->mCells);
+        *(Vec3*)&dst->mCentreOriginX = *(Vec3*)&first->mCentreOriginX;
+        dst->mCells.AssignExt(first->mCells);
         dst->mMask = first->mMask;
         dst->mChildMask = first->mChildMask;
-        first += 1;
-        dst += 1;
-    } while (first != last);
+    }
     return dst;
 }
 

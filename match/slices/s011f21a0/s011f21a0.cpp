@@ -393,21 +393,16 @@ bool VertexDescriptor_CreateWrapper(VertexDescriptor* pDesc)
 int VertexDescriptor::Create(VertexDescriptor* pDesc)
 {
     VertexDescriptor* pFound = g_vertexDescriptorHead;
-    bool bDuplicate = false;
-    if (pFound != 0) {
-        do {
-            if (pFound->mu16Count == pDesc->mu16Count && pFound->mHash == pDesc->mHash) {
-                u32 n = (u32)pFound->mu16Count * 0xc;
-                if (memcmp(&pFound->mElements[0], &pDesc->mElements[0], n) == 0) {
-                    bDuplicate = true;
-                    break;
-                }
-            }
-            pFound = pFound->mpNext;
-        } while (pFound != 0);
+    while (pFound != 0) {
+        if (pFound->mu16Count == pDesc->mu16Count && pFound->mHash == pDesc->mHash) {
+            u32 n = (u32)pFound->mu16Count * 0xc;
+            if (memcmp(&pDesc->mElements[0], &pFound->mElements[0], n) == 0)
+                break;
+        }
+        pFound = pFound->mpNext;
     }
 
-    if (bDuplicate) {
+    if (pFound != 0) {
         VertexDescriptor* pTail = pFound;
         VertexDescriptor* pWalk = pFound->mpPrev;
         while (pWalk != 0) {
@@ -420,7 +415,7 @@ int VertexDescriptor::Create(VertexDescriptor* pDesc)
         pDesc->mpNext = g_vertexDescriptorHead;
     g_vertexDescriptorHead = pDesc;
 
-    if (bDuplicate) {
+    if (pFound != 0) {
         pDesc->mpD3DDecl = pFound->mpD3DDecl;
         void* pDecl = pFound->mpD3DDecl;
         (*(void(__stdcall**)(void*))((char*)*(void**)pDecl + 4))(pDecl);
@@ -652,6 +647,24 @@ void GlobalState_D3D9Sync(void)
     g_paletteDirty = palette;
     g_activePaletteDelta = 0;
 
+    // The per-stage banks are retired before the raster dispatch runs (retail order).
+    u32 texOr = 0, sampOr = 0;
+    for (u32 i = 0; i < 0x11; ++i) {
+        u32 t = g_activeTextureStageDelta[i];
+        u32 td = ~t & g_textureStageStateDirty[i];
+        g_textureStageStateDirty[i] = t;
+        g_textureStageStateToUpdate[i] = td;
+        g_activeTextureStageDelta[i] = 0;
+        texOr |= td;
+
+        u32 s = g_activeSamplerDelta[i];
+        u32 sd = ~s & g_samplerStateDirty[i];
+        g_samplerStateDirty[i] = s;
+        g_samplerStateToUpdate[i] = sd;
+        g_activeSamplerDelta[i] = 0;
+        sampOr |= sd;
+    }
+
     if (g_rasterToUpdate != 0)
         GlobalState_D3D9RasterDispatch();
 
@@ -669,23 +682,6 @@ void GlobalState_D3D9Sync(void)
         }
     }
 
-    // ---- per-stage banks --------------------------------------------------
-    u32 texOr = 0, sampOr = 0;
-    for (u32 i = 0; i < 0x11; ++i) {
-        u32 t = g_activeTextureStageDelta[i];
-        u32 td = ~t & g_textureStageStateDirty[i];
-        g_textureStageStateDirty[i] = t;
-        g_textureStageStateToUpdate[i] = td;
-        g_activeTextureStageDelta[i] = 0;
-        texOr |= td;
-
-        u32 s = g_activeSamplerDelta[i];
-        u32 sd = ~s & g_samplerStateDirty[i];
-        g_samplerStateDirty[i] = s;
-        g_samplerStateToUpdate[i] = sd;
-        g_activeSamplerDelta[i] = 0;
-        sampOr |= sd;
-    }
     if (texOr != 0)
         GlobalState_D3D9PaletteDispatch();
     if (sampOr != 0)

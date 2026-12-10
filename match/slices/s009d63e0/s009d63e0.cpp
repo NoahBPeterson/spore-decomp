@@ -54,6 +54,8 @@ struct SA {
     SA(const SA& o) { FUN_009ce790((SA*)&o); }
     SA& operator=(const SA& o) { FUN_009ce790((SA*)&o); return *this; }
     void FUN_009ce790(SA* src);
+    void FUN_009cf240(float f);                                        // 0x009cf240 (ret 4)
+    void FUN_009d5f10(char* e, float f, float x, float y, float z);    // 0x009d5f10 (ret 20)
 };
 
 // 4-byte comparator object; both operands are taken by value (0x108 bytes each).  Its call
@@ -167,8 +169,6 @@ extern int         g_15509f0;
 void  __cdecl FUN_009cfb00(void* a, void* b, void* c, void* d, float e, void* f, void* g);
 void  __cdecl FUN_009cfd40(void* a, void* b, void* c);
 void  __cdecl FUN_009c0860(void* a);
-void  __cdecl FUN_009cf240(void* sa, float f);
-void  __cdecl FUN_009d5f10(void* e, float f, float x, float y, float z);
 
 // =============================================================================================
 // 0x009d6a10 -- allocate an n-element (0x38-byte) vector into the slot in ecx.
@@ -526,11 +526,11 @@ void Anim::m6700(float dt)
             float f = (*(float*)(e + 0x8c) * sa->f78) * g_1471064;
             sa->f100 = f;
             sa->f104 = g_1485720 - f;
-            FUN_009cf240(s, *(float*)(e + 0x9c));
+            sa->FUN_009cf240(*(float*)(e + 0x9c));
             char* obj = *(char**)(sa->iC8);
             char* g = *(char**)(obj + 0x2e4) + sa->i58 * 0x2bc;
             if (*(float*)(g + 0x4c) > 0.0f) {
-                FUN_009d5f10(e, f64, f4c, f50, f54);
+                sa->FUN_009d5f10(e, f64, f4c, f50, f54);
             } else {
                 float d = *(float*)(obj + 0x70);
                 if (!(d > g_14479b0))

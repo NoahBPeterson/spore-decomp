@@ -25,8 +25,7 @@ extern "C" void* FUN_00b5b800();                       // 0x00b5b800 GetCurrentG
 extern "C" void* FUN_00c9d9e0();                       // 0x00c9d9e0
 extern "C" void* __stdcall FUN_00cd3440(uint32_t guid); // 0x00cd3440
 extern "C" void* __stdcall FUN_00cd40b0(uint32_t guid); // 0x00cd40b0 Instance
-extern "C" void* FUN_00bc9b00_3(uint32_t id, void* cb, void* p);        // stdcall
-extern "C" void* FUN_00bc9b00_4(uint32_t id, int a, uint32_t b, const char* s); // stdcall
+extern "C" void* FUN_00bc9b00();                                           // returns the global order manager (no arguments)
 extern "C" void* FUN_00d998d0(void* obj, uint32_t id);  // 0x00d998d0  cdecl
 extern "C" void  FUN_00c14750_();                       // placeholder (unused)
 extern "C" double GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70 cdecl
@@ -143,14 +142,15 @@ struct RaidNode {
 
 class cPlanetModel : public IWin {
  public:
-    void MakeRandomWorldPosition();            // 0x00b81780
+    void* MakeRandomWorldPosition(Vector3* out, float* center, float r0, float r1);   // 0x00b81780 (ret 16)
 };
 
-extern "C" cPlanetModel* __stdcall PlanetModel(Vector3* out, float* pos, float a, float b); // 0x00b3d350
+extern "C" cPlanetModel* __cdecl PlanetModel();                              // 0x00b3d350 (the global model)
 
 class cRaidMgr : public IWin {
  public:
-    RaidNode* FUN_00bcb0b0();                  // 0x00bcb0b0
+    RaidNode* FUN_00bcb0b0(uint32_t id, int a, uint32_t b, const char* s);   // 0x00bcb0b0 Insert (ret 16)
+    RaidNode* FUN_00bca620(uint32_t id, void* cb, void* p);                  // 0x00bca620 FindNode (ret 12)
 };
 
 class cTribeModeStrategy : public IWin {
@@ -346,11 +346,11 @@ char SP_TRIBE_DESTROY_TOOL_Activate(cCreature* a1, void* a2, void* a3, void* a4,
     a6->m1c = -1;
     a6->m2c = 0.0f;
     a6->m30 = 1;
-    RaidNode* node = (RaidNode*)FUN_00bc9b00_3(0x567cb98, (void*)FUN_00da75e0, a1);
+    RaidNode* node = ((cRaidMgr*)FUN_00bc9b00())->FUN_00bca620(0x567cb98, (void*)FUN_00da75e0, a1);
     if (node == 0)
     {
-        cRaidMgr* mgr = (cRaidMgr*)FUN_00bc9b00_4(0x567cb98, 0xf, 0x18eb4b7, kTribeRaid);
-        node = mgr->FUN_00bcb0b0();
+        cRaidMgr* mgr = (cRaidMgr*)FUN_00bc9b00();
+        node = mgr->FUN_00bcb0b0(0x567cb98, 0xf, 0x18eb4b7, kTribeRaid);
         RaidSub* e = &node->mSub;
         if (e != 0)
         {
@@ -434,8 +434,8 @@ char SP_TRIBE_HEAL_SELF_Tick(cCreature* a1, void* a2, void* a3, void* a4, void* 
                 a6->m00 = 1;
                 return 1;
             }
-            PlanetModel(&v, t->m120.pv11(), kTwo,
-                        (float)t->pv24())->MakeRandomWorldPosition();
+            PlanetModel()->MakeRandomWorldPosition(&v, t->m120.pv11(), kTwo,
+                                                   (float)t->pv24());
             a1->MoveToPointAtSpeed(2, &v, 1.0f, kTwo);
             a6->m00 = 1;
             return 1;

@@ -9,10 +9,7 @@ using EA::ArgScript::cArguments;
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned int __cdecl FNV1_String8(const char* s, unsigned int seed, int flag);  // 0x932e80
-extern void* g_vtbl_145b38c;    // 0x145b38c
-extern void* g_vtbl_145b380;    // 0x145b380
-extern void* g_vtbl_13eb844;    // 0x13eb844
-extern void* g_vtbl_13eb90c;    // 0x13eb90c
+extern "C" char g_145b38c[], g_145b380[], g_13eb844[], g_13eb90c[], g_13eb938[];   // vtables retail relocates here
 extern const float g_1471064;             // 0x1471064
 extern const float g_140f7ac;             // 0x140f7ac
 extern const float g_1485720;             // 0x1485720
@@ -34,10 +31,6 @@ struct SpVec3 {
     void* erase(void* begin, void* end);            // 0x50f740
     void  DoInsertValue(void* pos, const void* value);  // 0x4b5ad0
 };
-extern void* g_vtbl_145b38c;    // 0x145b38c
-extern void* g_vtbl_145b380;    // 0x145b380
-extern void* g_vtbl_13eb844;    // 0x13eb844
-extern void* g_vtbl_13eb90c;    // 0x13eb90c
 extern const float g_1471064;             // 0x1471064
 extern const float g_140f7ac;             // 0x140f7ac
 extern const float g_1485720;             // 0x1485720
@@ -53,9 +46,9 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     if (o != 0) {
         o[1] = 0;
         unsigned int* sub = o + 2;                 // +8 sub-object
-        *sub = (unsigned int)&g_vtbl_145b38c;      // dead store
-        *o = (unsigned int)&g_vtbl_145b38c;
-        *sub = (unsigned int)&g_vtbl_145b380;
+        *(unsigned int volatile*)sub = (unsigned int)g_13eb938;
+        *o = (unsigned int)g_145b38c;
+        *sub = (unsigned int)g_145b380;
         o[0x1b] = 0;
         o[0x1c] = 0;
         o[0x1d] = 0;
@@ -92,10 +85,10 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     unsigned int* m = (unsigned int*)operator new(0x40, "Simulator", 0, 0, 0, 0);
     if (m != 0) {
         m[0xc] = 0;
-        *m = (unsigned int)&g_vtbl_13eb90c;     // dead store
+        *(unsigned int volatile*)m = (unsigned int)g_13eb90c;
         m[1] = 0;
         m[0xe] = 0;
-        *m = (unsigned int)&g_vtbl_13eb844;
+        *m = (unsigned int)g_13eb844;
         VFN(m, 4, TC_v0)(m);
     } else {
         m = 0;

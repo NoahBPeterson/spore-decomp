@@ -158,7 +158,7 @@ struct RenderMgrApi { int Setup(int a, int b); };                // 0x01034950
 struct Planet { int GetPlanetType(); };                          // 0x00c70880
 extern Planet* FUN_01021260();                                   // 0x01021260
 extern int   FUN_01021280();                                     // 0x01021280 (GetUniverseContext)
-extern int   FUN_00c707f0(int a);                                // 0x00c707f0
+struct SimPlanetX { int GetNameRow(bool a); };                   // 0x00c707f0 (ret 4)
 extern int   SP_GetCurrentGameMode();                            // 0x00b5b800
 extern void* RBTreeIncrement(void* node);                        // 0x00921580
 extern int   SP_GetUniverseContext();                            // 0x01021080
@@ -166,7 +166,7 @@ extern int   SP_GetActivePlanet();                               // 0x01021080 f
 extern int   SimGetNameRow(int a);                               // 0x00c707f0
 extern bool  RBTreeIncrement_advance(void* node, void** out);    // 0x921580
 extern void* RBTreeIncrement(void* node);                        // 0x0921580
-extern float PropertyGetFloat(void* prop);                       // 0x41ea70
+struct VariantX { float* GetFloat(); };                           // 0x0041ea70
 
 extern float  s_fConst90;                                        // 0x13ec4d8
 extern float  s_fDegToRad;                                       // 0x14998dc
@@ -302,7 +302,7 @@ void cSPSpaceGfx::FUN_01036590(void* arg)
 {
     if (arg == 0)
         return;
-    int name = FUN_00c707f0(1);
+    int name = ((SimPlanetX*)arg)->GetNameRow(true);
     if (name == 0)
         return;
 
@@ -343,16 +343,16 @@ float FUN_01036610()
     float a = 0.0f, b = 0.0f, c = 1.0f;
     void* out;
     if (prop->GetProp(0x195a040, &out) && out != 0)
-        a = PropertyGetFloat(out);
+        a = *((VariantX*)out)->GetFloat();
 
     if (prop->GetProp(0x195a041, &out) && out != 0)
-        b = PropertyGetFloat(out);
+        b = *((VariantX*)out)->GetFloat();
 
     a = (s_fConst90 - a) * s_fDegToRad;
     b = (s_fConst90 - b) * s_fDegToRad;
 
     if (prop->GetProp(0x195a042, &out) && out != 0)
-        c = PropertyGetFloat(out);
+        c = *((VariantX*)out)->GetFloat();
 
     float t = (*(float*)(obj + 0x70) - a) * c;
     t = t / (b - a);

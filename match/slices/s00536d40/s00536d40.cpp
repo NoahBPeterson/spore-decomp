@@ -109,6 +109,7 @@ struct T16 {
     uint8_t d, e;
     uint16_t f;
     T16& operator=(const T16& x);   // @ 0x00537330
+    void Vec3Copy(const T16* src);  // 0x004098a0 Vector3Template copy constructor: the three floats, one stack argument
 };
 // A trivially-copyable view of T16: the vector's shifting loops move elements
 // with raw 16-byte copies rather than calling the user-defined operator=.
@@ -126,18 +127,26 @@ T16& T16::operator=(const T16& x)
 
 // ---------------------------------------------------------------- @ 0x005370b0
 T16* UninitCopy16(T16* first, T16* last, T16* dest);  // 0x00537ac0
-void UninitCopyFwd16(void** out, T16* first, T16* last, T16* dest);  // 0x00537a40
-T16* UninitFill16(T16* dst, uint32_t n, const T16* v);   // 0x00537b60
+void UninitCopyFwd16(void** out, T16* first, T16* last, T16* dest, uint8_t tag);  // 0x00537a40 (retail passes a fifth, unused byte)
+T16* UninitFill16(T16* dst, uint32_t n, const T16* v, uint8_t tag);   // 0x00537b60 (retail passes a fourth, unused byte)
 T16* UninitCopyRev16(T16* first, T16* last, T16* dest); // 0x00537bc0
 T16* MoveByCopy16(T16* dst, T16* src, T16* fill);     // 0x005371a0
+struct Item20List {                 // 0x14-byte vector of Item20 records
+    uint32_t w[5];
+    void push_back(const void* item);                       // 0x004227f0
+};
+struct FloatList {
+    float*   mpBegin;
+    float*   mpEnd;
+    void push_back(const float& f);                         // 0x004547f0
+};
 struct Vec16 {
     T16*     mpBegin;
     T16*     mpEnd;
     T16*     mpCapacity;
     uint32_t mAlloc[2];
-    uint32_t mPad0[5];              // +0x14
-    float*   mpFloatsBegin;         // +0x28
-    float*   mpFloatsEnd;           // +0x2c
+    Item20List mItems;              // +0x14
+    FloatList  mFloats;             // +0x28
     Vec16() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void resize(uint32_t n, const T16& v);                  // @ 0x005370b0
     T16* erase(T16* first, T16* last);                      // 0x00548690
@@ -317,17 +326,18 @@ void Host537ef0::Set(void* a, void* b)
 // ---------------------------------------------------------------- @ 0x005375d0
 // Vec16::DoInsert(position, n, v): insert n copies of v at position, growing the
 // buffer when the spare capacity is too small.
+// @ 0x005375d0
 void Vec16::DoInsert(T16* position, uint32_t n, const T16& v)
 {
-    if (n > (uint32_t)(mpCapacity - mpEnd) >> 4) {
-        uint32_t oldN = (uint32_t)(mpEnd - mpBegin) >> 4;
+    if (n > (uint32_t)(mpCapacity - mpEnd)) {
+        // grow: new capacity is max(2 * size, 1), or size + n when larger
+        uint32_t oldN = (uint32_t)(mpEnd - mpBegin);
         uint32_t cap = oldN > 0 ? oldN << 1 : 1;
-        uint32_t want = cap < oldN + n ? oldN + n : cap;
+        uint32_t want = cap > oldN + n ? cap : oldN + n;
         T16* buf = want == 0 ? 0 : (T16*)EASTL_Allocate(mAlloc, want << 4, 4, 0);
         T16* mid = UninitCopy16(mpBegin, position, buf);
-        UninitFill16(mid, n, &v);
-        mid = mid + n;
-        T16* end = UninitCopyRev16(position, mpEnd, mid);
+        UninitFill16(mid, n, &v, 0);
+        T16* end = UninitCopyRev16(position, mpEnd, mid + n);
         T16* old = mpBegin;
         if (old != 0 && *(int*)((char*)old - 4) != 0)
             operator delete(old);
@@ -336,12 +346,15 @@ void Vec16::DoInsert(T16* position, uint32_t n, const T16& v)
         mpCapacity = buf + want;
     } else if (n != 0) {
         T16 vv;
-        *(T16Raw*)&vv = *(T16Raw*)&v;
-        uint32_t fill = (uint32_t)(mpEnd - position) >> 4;
+        vv.Vec3Copy(&v);
+        vv.d = v.d;
+        vv.e = v.e;
+        vv.f = v.f;
+        uint32_t fill = (uint32_t)(mpEnd - position);
         T16* last = mpEnd;
         if (n < fill) {
             T16* dest;
-            UninitCopyFwd16((void**)&dest, last - n, last, last);   // duplicate the tail past the end
+            UninitCopyFwd16((void**)&dest, last - n, last, last, 0);   // duplicate the tail past the end
             mpEnd = mpEnd + n;
             T16* a = last;
             T16* b = last - n;
@@ -357,7 +370,7 @@ void Vec16::DoInsert(T16* position, uint32_t n, const T16& v)
                 p = p + 1;
             }
         } else {
-            UninitFill16(mpEnd, n - fill, &vv);
+            UninitFill16(mpEnd, n - fill, &vv, 0);
             mpEnd = mpEnd + (n - fill);
             MoveByCopy16(position, last, mpEnd);
             mpEnd = mpEnd + fill;
@@ -386,8 +399,6 @@ struct cArgs536d40 {
 struct ArgConverter {                                          // self+4
     virtual float Convert(int v);                              // vtbl +0x98
 };
-void  AddFloat4547f0(void* vec, float* f);                     // 0x004547f0
-void  Finalize4227f0(void* vec, void* v);                      // 0x004227f0
 
 // The command object owning the effect; only the fields this routine touches.
 struct cSPSkinPaintParticleEffect {
@@ -426,11 +437,11 @@ void cSPSkinPaintParticleEffect::ParticleEffect(cArgs536d40* args, int* argList,
     tweak.c = g_skinDefault2;
     tweak.d = 0xff;
     tweak.e = (uint8_t)nargs;
-    tweak.f = (uint16_t)(uint32_t)((vec->mpFloatsEnd - vec->mpFloatsBegin) >> 2);
+    tweak.f = (uint16_t)(uint32_t)((vec->mFloats.mpEnd - vec->mFloats.mpBegin) >> 2);
 
     for (int i = 0; i < nargs; ++i) {
         float f = mpConverter->Convert(argList[i]);
-        AddFloat4547f0(vec->mpFloatsBegin, &f);
+        vec->mFloats.push_back(f);
     }
 
     int opt = args->OptionArguments(0x13f2d14, 1);
@@ -473,6 +484,6 @@ void cSPSkinPaintParticleEffect::ParticleEffect(cArgs536d40* args, int* argList,
         if (size >= 2 && vec->mpBegin[1].d == 0xfe)
             *(float*)(block + 4) = kOne;
     }
-    Finalize4227f0((char*)vec + 0x14, block);
+    vec->mItems.push_back(block);
 }
 

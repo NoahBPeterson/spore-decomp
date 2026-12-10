@@ -147,20 +147,20 @@ RwQuaternion* QuaternionFromDirections(RwQuaternion* out, const RwVector3& from,
   float a0 = from.x;
   float a1 = from.y;
   float a2 = from.z;
-  volatile double inv = 1.0 / sqrt(((double)a0 * a0 + (double)a1 * a1) + (double)a2 * a2);
-  volatile float invf = (float)inv;
-  volatile float p = a0 * invf;
-  volatile double lx = (double)a1 * inv;
-  volatile double nx = (double)a2 * inv;
+  double inv = 1.0 / sqrt(((double)a0 * a0 + (double)a1 * a1) + (double)a2 * a2);
+  float invf = (float)inv;
+  float p = a0 * invf;
+  double lx = (double)a1 * inv;
+  double nx = (double)a2 * inv;
   float l = (float)lx;
   float n = (float)nx;
-  float binv = 1.0f / sqrtf(to.x * to.x + to.y * to.y + to.z * to.z);
+  float binv = (float)(1.0 / sqrt(((double)to.x * to.x + (double)to.y * to.y) + (double)to.z * to.z));
   float q = to.x * binv + p;
   float m = to.y * binv + l;
   float o = to.z * binv + n;
-  volatile float dot = (q * q + o * o) + m * m;
+  float dot = (q * q + o * o) + m * m;
   if (dot > 1e-4f) {
-    volatile float s = 1.0f / sqrtf(dot);
+    float s = (float)(1.0 / sqrt((double)dot));
     float ms = m * s;
     float os = o * s;
     float qs = q * s;
@@ -170,15 +170,15 @@ RwQuaternion* QuaternionFromDirections(RwQuaternion* out, const RwVector3& from,
     out->w = (ms * l + os * n) + qs * p;
     return out;
   }
-  if (fabsf(p) > 0.0f) {
-    volatile float s = (float)(1.0 / sqrt((double)p * (double)p + nx * nx));
+  if (fabs((double)p) > fabs(lx)) {
+    float s = (float)(1.0 / sqrt((double)p * (double)p + nx * nx));
     out->y = 0.0f;
     out->x = -(n * s);
     out->z = p * s;
     out->w = 0.0f;
     return out;
   }
-  volatile float s = (float)(1.0 / sqrt(lx * lx + nx * nx));
+  float s = (float)(1.0 / sqrt(lx * lx + nx * nx));
   out->x = 0.0f;
   out->y = -(n * s);
   out->z = l * s;

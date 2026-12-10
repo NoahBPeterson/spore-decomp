@@ -310,7 +310,7 @@ bool __fastcall FUN_009265b0(void* self)
 // (chain link + hash + inline copy of the string) is carved out of the pool's
 // current block, growing the block list through the core allocator first.
 // ===========================================================================
-extern "C" uint32 __stdcall FUN_00926190(const char* s);    // 0x00926190 (string hash)
+extern "C" uint32 __fastcall FUN_00926190(void* self, int, const char* s);    // 0x00926190 (string hash; reads the case flag at this+0x4c)
 extern "C" void   FUN_011e0744(void* dst, const char* s,
                                uint32 count);               // 0x011e0744 (eastl char-buffer range insert)
 extern "C" char   DAT_013ec47c;                             // 0x013ec47c (shared empty string)
@@ -344,11 +344,11 @@ void* StringPool::Intern(const char* s)
         return 0;
     if (s[0] == '\0')
         return &DAT_013ec47c;
-    uint32 hash = FUN_00926190(s);
+    uint32 hash = FUN_00926190(this, 0, s);
     uint32 len = 0;
     do {
         ++len;
-    } while (s[len - 1] != '\0');
+    } while (s[len] != '\0');
     void* lock = mpLock;
     if (lock != 0) {
         EnterCriticalSection((LPCRITICAL_SECTION)lock);
@@ -386,12 +386,12 @@ void* StringPool::Intern(const char* s)
         p->mHash = hash;
         char* str = (char*)p + 0xc;
         p->mpStr = str;
-        FUN_011e0744(str, s, len);
+        FUN_011e0744(str, s, len + 1);
         p->mpNext = *slot;
         *slot = p;
-        found = (StrNode*)str;
+        found = p;
     }
-    void* result = (void*)found;
+    void* result = (void*)found->mpStr;
     if (lock != 0) {
         ((uint32*)lock)[6] -= 1;
         LeaveCriticalSection((LPCRITICAL_SECTION)lock);

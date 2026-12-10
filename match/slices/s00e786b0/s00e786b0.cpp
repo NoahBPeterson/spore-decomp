@@ -150,7 +150,7 @@ void __cdecl FUN_00e61370(void*, int, float);   // 0x00e61370  attachment offset
 void __cdecl FUN_00e61d90(int, int);            // 0x00e61d90  notify state (cell pointer in EAX)
 void __cdecl FUN_00e780a0(int, int, float, int); // 0x00e780a0  emit/queue one cell
 void __cdecl FUN_00e86f70(int);                 // 0x00e86f70  finish the plant group
-int  __cdecl FUN_00b72210(int);                 // 0x00b72210  cell lookup by id
+struct CellStoreStub { int findCell(int id); };      // 0x00b72210  cell lookup (this = cell store, ecx)
 int  __cdecl FUN_00e87260(int, int, float, int*, int, int);  // 0x00e87260  collect + transform cells
 int  __cdecl FUN_00e74a20(int, int, float, int, int, float, float, int, const char*, int); // 0x00e74a20 CreateCell
 int  __cdecl FUN_00e76d70(int, int, void*, int, int, int);   // 0x00e76d70 SP::sCreateCellAttachment
@@ -185,7 +185,7 @@ int __cdecl SP_sCreatePlant_Type3(int param_1, int param_2, float param_3, int p
 
     const int cellId = FUN_00e74a20(param_1, param_2, 0.0f, layerA, param_4,
                                     1.0f, 0.0f, 1, g_15a7c4c, -1);
-    const CellObj* cell = (const CellObj*)FUN_00b72210(cellId);
+    const CellObj* cell = (const CellObj*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(cellId);
     if (threshold <= param_4) {
         int ring = 0;
         do {
@@ -193,7 +193,7 @@ int __cdecl SP_sCreatePlant_Type3(int param_1, int param_2, float param_3, int p
             float offset[3];
             FUN_00e61370(offset, (int)&cell->mAttachAnchor, (float)ring * g_13ec480);
             const int childId = FUN_00e76d70((int)cell, 1, offset, param_4 - 1, layerB, cellId);
-            const CellObj* child = (const CellObj*)FUN_00b72210(childId);
+            const CellObj* child = (const CellObj*)((CellStoreStub*)(g_cellGame + 0x1c))->findCell(childId);
             if (threshold < param_4) {
                 int leaf = 3;
                 do {
@@ -286,8 +286,6 @@ void __cdecl FUN_00e78b20(int param_1, int param_2, float param_3, int param_4)
         if (local_800[i] != param_4)
             FUN_00e780a0(local_800[i], 0, 0.0f, 0);
 }
-
-struct CellStoreStub { int findCell(int id); };      // 0x00b72210  cell lookup (this = cell store)
 
 // ---------------------------------------------------------------- 0x00e78b80
 // @ 0x00e78b80  (the exclusion id arrives in EDI, i.e. it is a caller register)

@@ -13,6 +13,7 @@
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/Window.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWinControls/IWinButton.h"
@@ -67,12 +68,9 @@ struct TextStyleManager {
     unsigned int AddStyle(int key, void* style);                                       // 0x00894970
 };
 
-void Window_HandleMessage(const EA::UTFWin::Message* msg);                             // 0x00950bb0
 void __fastcall Document_RemoveAllChildren(EA::XHTML::DOM::Document* doc);             // 0x008e2930
 EA::XHTML::Style::Stylesheet* XHTML_Style_CreateDefaultStylesheet();                   // 0x008fa050
 TextStyleManager* Text_GetStyleManager(int flag);                                      // 0x00885bd0
-EA::Drawing::IDrawContext* RenderCtx_Begin2D(EA::UTFWin::RenderContext* ctx, void* mode); // 0x0095bc10
-void RenderCtx_End2D(EA::UTFWin::RenderContext* ctx);                                  // 0x0095bb20
 float Stopwatch_GetElapsedTimeSec(EA::Stopwatch* sw);                                  // 0x005ff1a0
 
 namespace Hash {
@@ -171,7 +169,7 @@ struct CustomWindowVtbl {
 // Complete retail EA::UTFWin::IWindowMgr focus/message slots (EA/UTFWin/IWindowMgr.h omits virtuals).
 struct WindowMgrIface {
     VSLOT4
-    virtual WindowIface* SendMsg(WindowIface* target, const int* msg, int flags); // 0x10
+    virtual void SendMsg(WindowIface* src, WindowIface* dst, const UTFWinMsg* msg, int flags); // 0x10
     VSLOT16 VSLOT1
     virtual void SetFocus(int context, WindowIface* window);                      // 0x58
 };
@@ -625,8 +623,7 @@ bool EA::UTFWinExtras::WinXHTML::DoMessage(EA::UTFWin::Message const& msg)
 {
     WinXHTMLRetail* state = RetailView(this);
     if (msg.mType != 0x8ef0c8dd) {
-        Window_HandleMessage(&msg);
-        return false;
+        return EA::UTFWin::CustomWindow::DoMessage(msg);
     }
     float horizVal = state->mScrollbars[0].mScrollbar
         ? static_cast<float>(state->mScrollbars[0].mScrollbar->GetValue())
@@ -708,7 +705,7 @@ void WinXHTMLRetail::ClearDocument()
 bool EA::UTFWinExtras::WinXHTML::OnRebuild(EA::UTFWin::RenderContext& ctx)
 {
     WinXHTMLRetail* state = RetailView(this);
-    EA::Drawing::IDrawContext* batch = RenderCtx_Begin2D(&ctx, 0);
+    EA::Drawing::IDrawContext* batch = &ctx.Begin2D(0);
 
     float w = state->mArea.mRight - state->mArea.mLeft;
     float h = state->mArea.mBottom - state->mArea.mTop;
@@ -729,7 +726,7 @@ bool EA::UTFWinExtras::WinXHTML::OnRebuild(EA::UTFWin::RenderContext& ctx)
     dst.mBottom = h + sy;
 
     state->mPage.Render(batch, dst, src);
-    RenderCtx_End2D(&ctx);
+    ctx.End2D();
     return true;
 }
 
@@ -783,29 +780,27 @@ void EA::UTFWinExtras::WinXHTML::CreateScrollbar(EA::UTFWinExtras::WinXHTML::tSc
         state->AsWindowIface()->ChildAdd(AsWindow(slot.mScrollbar->AsIWindow()));
     }
 
-    if (!slot.mDrawable) {
-        EA::UTFWin::IDrawable* d =
-            new (4, "UTFWin/WinXHTML/ScrollbarDrawable", GetUTFWinAllocator()) RetailScrollbarDrawable();
-        slot.mScrollbar->SetDrawable(d);
-    } else {
-        EA::UTFWin::IDrawable* d = static_cast<EA::UTFWin::IDrawable*>(slot.mDrawable->AsInterface(ToIID(kIDrawableIID)));
-        slot.mScrollbar->SetDrawable(d);
+    if (slot.mScrollbar) {
+        if (!slot.mDrawable) {
+            EA::UTFWin::IDrawable* d =
+                new (4, "UTFWin/WinXHTML/ScrollbarDrawable", GetUTFWinAllocator()) RetailScrollbarDrawable();
+            slot.mScrollbar->SetDrawable(d);
+        } else {
+            EA::UTFWin::IDrawable* d = slot.mDrawable ? static_cast<EA::UTFWin::IDrawable*>(slot.mDrawable->AsInterface(ToIID(kIDrawableIID))) : 0;
+            slot.mScrollbar->SetDrawable(d);
+        }
     }
 
     float sz = g_kScrollbarSize;
     slot.mPreferredWidth = sz;
     slot.mPreferredHeight = sz;
-    int rel[5];
-    rel[0] = 0x16;
-    rel[1] = 0;
-    rel[2] = 0;
-    rel[3] = 0;
-    rel[4] = 0;
+    UTFWinMsg msg;
+    msg.mType = 0x16;
+    msg.mArg0 = 0;
+    msg.mArg3Ptr = &slot.mPreferredWidth;
     if (state->AsWindowIface()->GetManager() != 0) {
-        WindowIface* sbWin = AsWindow(slot.mScrollbar->AsIWindow());
         WindowMgrIface* mgr = static_cast<WindowMgrIface*>(state->AsWindowIface()->GetManager());
-        WindowIface* res = mgr->SendMsg(sbWin, rel, 0);
-        res->GetParent();
+        mgr->SendMsg(AsWindow(slot.mScrollbar->AsIWindow()), AsWindow(slot.mScrollbar->AsIWindow()), &msg, 0);
     }
 }
 

@@ -65,7 +65,7 @@ extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
 struct TextSvc { void* find(int a, int b, int c); };      // FUN_00a71410
 struct TextRef { int* assign(void* p); };                 // FUN_00b5f950
 struct MsgSelf { void notify(void* m); };                 // FUN_00a9ef80
-struct Quat { void to_matrix(void* dst, void* q); };      // FUN_004a9b40
+void* __cdecl QuaternionToMatrix(void* dst, const void* q);   // 0x004a9b40 (SP::QuaternionToMatrix)
 struct IntVec { void insert(void* pos, void* val); };     // FUN_004558a0
 struct XformMsg {                                         // ctor 0x434040, 0x40 bytes
     ushort flags;        // 0x00
@@ -478,7 +478,7 @@ void GObj::on_msg(void* msg)
                 xf.pos[2] = at<float>(m, 0x18);
                 if ((*(uint*)(at<int>(this, 0xc) + 0xc) >> 2 & 1) != 0) {
                     float mt[9];
-                    ((Quat*)((char*)m + 0x80))->to_matrix(mt, (char*)m + 0x80);
+                    QuaternionToMatrix(mt, (char*)m + 0x80);
                     for (int k = 0; k < 9; k++)
                         xf.mtx[k] = mt[k];
                     xf.flags |= 2;

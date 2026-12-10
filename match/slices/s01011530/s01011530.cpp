@@ -498,6 +498,7 @@ struct cInsertVec {
     void Insert(void* pos, void* first, void* last, int allocator);   // 0x01012030
 };
 
+extern "C" const char g_13ebb38[];   // 0x013ebb38 the allocator.h file-name string retail passes to operator new
 // eastl vector (4-byte EA::AutoRefCount elements) range-insert.
 //
 //   VecInsert(v, pos, first, last, allocator):
@@ -550,7 +551,7 @@ void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
 
         void* buf = 0;
         if (newCap != 0)
-            buf = operator_new(newCap * 4, "Simulator", 0, 0, (const char*)0x013ebb38, 0xd1);
+            buf = operator_new(newCap * 4, "Simulator", 0, 0, g_13ebb38, 0xd1);
 
         void* endOld   = mpEnd;
         int   posBytes = (int)((char*)pos - (char*)mpBegin);
@@ -668,7 +669,7 @@ struct cMission {
     virtual void  d32(); virtual void d33(); virtual void d34(); virtual void d35();
     virtual void  d36(); virtual void d37(); virtual void d38(); virtual void d39();
     virtual void  d40();
-    virtual void* vA4(int id, void* self, int a, int b);  // +0x0a4
+    virtual void* vA4();                              // +0x0a4 (no stack arguments)
 };
 
 struct cRaidEvent {
@@ -689,11 +690,11 @@ struct cSimCtx {
 };
 
 struct cStarRecordRef {
-    void* GetCommContext(int id);                     // 0x00ce6950
+    void* GetCommContext();                           // 0x00ce6950 (no stack arguments)
 };
 
 struct cThunk {
-    void* FUN_aeb7a0(void* a, void* b);               // 0x00aeb7a0
+    void* FUN_aeb7a0(void* empireId, void* context, void* a, int id, void* mission, int b, int c);   // 0x00aeb7a0 (ret 28)
 };
 
 void* __cdecl GetPlayerEmpire();       // 0x01021300
@@ -774,9 +775,9 @@ int cGrobWarRaid::Start(int arg1, int arg2)
     ((cRaidEvent*)raid)->FUN_c5b390(count);
     ((cRaidEvent*)raid)->Accept();
 
-    void* a = ((cMission*)mission)->vA4(0x8b756f4b, mission, 0, 0);
-    void* b = ((cStarRecordRef*)arg1)->GetCommContext((int)a);
-    ((cThunk*)CommManager())->FUN_aeb7a0(b, *(void**)((char*)empire + 0x84));
+    void* a = ((cMission*)mission)->vA4();
+    void* b = ((cStarRecordRef*)arg1)->GetCommContext();
+    ((cThunk*)CommManager())->FUN_aeb7a0(*(void**)((char*)empire + 0x84), b, a, 0x8b756f4b, mission, 0, 0);
 
     void* tmp = mission;
     ((cMission*)mission)->v0();

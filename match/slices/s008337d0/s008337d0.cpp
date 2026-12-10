@@ -54,7 +54,7 @@ extern "C" void  FUN_007f8d10(void);   // cSPUIAnimator::AddAnimation
 extern "C" void  FUN_007f60d0(void);   // SmoothRamp
 extern "C" void  FUN_007f7530(void);   // ShadeAlpha target
 extern "C" void  FUN_007f7740(void);   // SPUICreateObjectAnimation
-extern "C" void  FUN_00811000(void);   // layout ctor
+extern "C" void  FUN_00810000(void);   // layout ctor
 extern "C" void  FUN_00811fe0(void);   // cSPUILayout dtor
 extern "C" void  FUN_0080a460(void);
 extern "C" void  FUN_00833840(void);
@@ -495,7 +495,7 @@ TextZoomName::TextZoomName()
     vptr8 = &g_vtblZoom8;
     vptrC = &g_vtblZoomC;
     ((VFv)FUN_007f83e0)((char*)this + 0x10);
-    ((VFv)FUN_00811000)((char*)this + 0x30);
+    ((VFv)FUN_00810000)((char*)this + 0x30);
     f48 = g_164f240;
     f4c = g_164f244;
     f50 = g_164f248;

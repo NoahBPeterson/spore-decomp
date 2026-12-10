@@ -376,15 +376,18 @@ void cGameTimeManager::SetTimeFlowRate(float rate)
         TogglePauseGate(0x04bf38a8);
 }
 
+extern "C" char g_146042c[];
+extern "C" char g_1460420[];
+extern "C" char g_1460414[];
+extern "C" char g_1460404[];
+
 // @ 0x00b323f0
 void cGameTimeManager::RegisterDefaultPauseGates()
 {
-    // retail pushes a literal 0 for the name argument (the 0x1460404 address that earlier notes
-    // mistook for a string is the ASCII "modal dialog" following the function's bytes)
-    RegisterPauseGate(0x04bf38a8, 7, 0);
-    RegisterPauseGate(0x04bf38a7, 3, 0);
-    RegisterPauseGate(0x04bf38a4, 3, 0);
-    RegisterPauseGate(0x04bf38a9, 3, 0);
+    RegisterPauseGate(0x04bf38a8, 7, g_146042c);   // "user toggle"
+    RegisterPauseGate(0x04bf38a7, 3, g_1460420);   // "gameplay"
+    RegisterPauseGate(0x04bf38a4, 3, g_1460414);   // "ui toggle"
+    RegisterPauseGate(0x04bf38a9, 3, g_1460404);   // "modal dialog"
 }
 
 // @ 0x00b32450
@@ -461,7 +464,7 @@ struct Xform {
         rot.Assign(g_167e8e0);
     }
 };
-struct Obj7c40f0 { void Apply(); };                             // 007c40f0
+struct Obj7c40f0 { void Apply(Xform* out); };                   // 007c40f0 (cViewer; thiscall, ret 4)
 
 void* __cdecl operator new(unsigned n, const char* a, int b, unsigned c, const char* d, int e);  // 00f473a0
 
@@ -496,8 +499,8 @@ void cSetTimeCommand::ParseLine(cArguments* args)
         } else {
             Xform xf;
             void* app = SP_App();
-            void* r = VFN(app, 0x58, void*(__thiscall*)(void*, Xform*))(app, &xf);
-            ((Obj7c40f0*)r)->Apply();
+            Obj7c40f0* r = VFN(app, 0x58, Obj7c40f0*(__thiscall*)(void*))(app);
+            r->Apply(&xf);
             pos[0] = xf.pos[0]; pos[1] = xf.pos[1]; pos[2] = xf.pos[2];
         }
         if (!GetActivePlanet())

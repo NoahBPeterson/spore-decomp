@@ -240,6 +240,15 @@ void* getbytes(int n, const char* tag);                                        /
 }
 // ---- items of slice s00a488d0 end
 
+// callees and data class_new / mess_init point at (retail relocates each of these)
+namespace EA { namespace Audio { namespace Eapd {
+void pd_defaultbang(t_pd* x);                                                  // 0x00a47cb0
+void pd_defaultsymbol(t_pd* x, t_symbol s);                                    // 0x00a47d00
+}}}
+extern "C" void FUN_00a50e00();     // text_save
+extern "C" void FUN_00a48050();     // the objectmaker's catch-all message handler
+extern "C" char g_1554364[];        // text_widgetbehavior
+
 // @ 0x00a47e30
 namespace EA {
 namespace Audio {
@@ -679,30 +688,30 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
             }
         }
     }
-    t_class* c = (t_class*)getbytes(0x50, "[class]");
+    t_class* c = (t_class*)getbytes(0x50, "EAPd/t_class");
     if (c != 0) {
         c->c_name = name;
         class_sethelpsymbol(c, name);
         c->c_size = (uint32_t)size;
-        c->c_methods = (t_methodentry*)getbytes(0, "[methods]");
+        c->c_methods = (t_methodentry*)getbytes(0, "EAPd/t_methodentry");
         c->c_nmethod = 0;
         c->c_freemethod = freemethod;
-        c->c_bangmethod = (void (*)(t_pd*))0x00a47cb0;
-        c->c_floatmethod = (void (*)(t_pd*, float))0x00a48910;
-        c->c_symbolmethod = (void (*)(t_pd*, t_symbol))0x00a47d00;
+        c->c_bangmethod = pd_defaultbang;
+        c->c_floatmethod = (void (*)(t_pd*, float))class_addfloat;
+        c->c_symbolmethod = pd_defaultsymbol;
         c->c_listmethod = pd_defaultlist;
-        c->c_anymethod = (t_messgimme)0x00c2e4e0;
-        c->c_wb = (type != 3) ? (void*)0x01554364 : 0;
+        c->c_anymethod = sys_gui;
+        c->c_wb = (type == 3) ? (void*)g_1554364 : 0;
         c->c_gobj = (char)(type >= 2);
-        c->c_firstin = (char)(~((unsigned)size >> 3) & 1);
+        c->c_firstin = (char)(~((unsigned)flags >> 3) & 1);
         c->c_patchable = (char)(type == 3);
         {
-            t_symbol* sel = &gListSymbol;
+            t_symbol* sel = &gListSymB;
             if (sel->mHash == s_.mHash)
                 sel = &gListSym3;
             c->c_externdir = *sel;
         }
-        c->c_savefn = (type == 3) ? (void*)0x00a50e00 : (void*)0x00c2e4e0;
+        c->c_savefn = (type == 3) ? (void*)FUN_00a50e00 : (void*)sys_gui;
         c->c_next = gClassList;
         gClassList = c;
     }
@@ -785,7 +794,7 @@ bool mess_init()
     gListSym3.mHash = s_.mHash;
     gListSym3.mpName = s_.mpName;
     t_symbol tmp;
-    t_symbol* s1 = gensym(&tmp, "list");
+    t_symbol* s1 = gensym(&tmp, "objectmaker");
     int types[7];
     types[0] = 0; types[1] = 0; types[2] = 0; types[3] = 0;
     types[4] = 0; types[5] = 0; types[6] = 0;
@@ -793,7 +802,7 @@ bool mess_init()
     pd_objectmaker = c1;
     char ok = (char)(c1 != 0);
     t_symbol tmp2;
-    t_symbol* s2 = gensym(&tmp2, "object");
+    t_symbol* s2 = gensym(&tmp2, "canvasmaker");
     types[0] = 0; types[1] = 0; types[2] = 0; types[3] = 0;
     types[4] = 0; types[5] = 0; types[6] = 0;
     t_class* c2 = class_new(*s2, 0, 0, 4, 0, types);
@@ -801,8 +810,8 @@ bool mess_init()
     ok &= (char)(c2 != 0);
     pd_bind(&gpCanvasMaker, gObjectSym);
     char al = 0;
-    if (pd_objectmaker != 0 && (void*)0x00a48050 != 0) {
-        pd_objectmaker->c_anymethod = (t_messgimme)0x00a48050;
+    if (pd_objectmaker != 0 && (void*)FUN_00a48050 != 0) {
+        pd_objectmaker->c_anymethod = (t_messgimme)FUN_00a48050;
         al = 1;
     }
     ok &= al;

@@ -29,11 +29,15 @@ void* FUN_00883860();                                // 0x00883860
 void* FUN_00d2e340();                                // 0x00d2e340
 void* FUN_00d21d10(void* pA, void* pB, void* pC, float f);   // 0x00d21d10
 void* FUN_0067dcc0();                                // 0x0067dcc0
-void  FUN_00421cf0(void* p);                         // 0x00421cf0
-void* FUN_0041cb40(void* pOut, void* pArg);          // 0x0041cb40
 void* FUN_0059c190(void* pOut, void* pArg);          // 0x0059c190
-void  FUN_0040ccb0(void* pOut, void* pArg);          // 0x0040ccb0
-void* FUN_00537dc0(void* pSelf, void* pArg);         // 0x00537dc0
+// thiscall (ecx = the receiver; the callee pops its stack argument)
+struct RtThis {
+    void  FUN_00421cf0();                            // 0x00421cf0
+    void* FUN_0041cb40(void* pArg);                  // 0x0041cb40
+    void  FUN_0040ccb0(void* pArg);                  // 0x0040ccb0
+    void* FUN_00537dc0(void* pArg);                  // 0x00537dc0
+};
+#define RT(o) ((RtThis*)(o))
 void* FUN_0059aed0(void* pOut, void* pA, void* pB);  // 0x0059aed0
 bool  FUN_00c0b770(void* pSelf);                     // 0x00c0b770
 void* FUN_00b3d300();                                // 0x00b3d300  (global manager E)
@@ -228,7 +232,7 @@ void cCamView::FUN_00d26790()
             desc.mF18 = mF214;
             desc.mF20 = nv;
             VCall3(sys, 0x14, (void*)0x60e4e46e, &desc, (void*)0);
-            FUN_00421cf0(&desc);
+            RT(&desc)->FUN_00421cf0();
         }
     }
     mF100 = nv;
@@ -318,7 +322,7 @@ void cCamView::FUN_00d26c90()
     tmp.mW02 = 0;
     tmp.mP04 = 0x169df20;
     tmp.mF18 = sc;
-    FUN_0041cb40(&tmp, (void*)0x169df20);
+    RT(&tmp)->FUN_0041cb40((void*)0x169df20);
 
     float s0 = *(float*)0x169df44;
     float s1 = *(float*)0x169df48;
@@ -341,17 +345,17 @@ void cCamView::FUN_00d26c90()
         tmp2.mF14 = ty;
         tmp2.mF18 = tz;
         tmp2.mF1c = sc;
-        FUN_0041cb40(&tmp2, (void*)0x169df20);
+        RT(&tmp2)->FUN_0041cb40((void*)0x169df20);
         Vec3 m;
         FUN_0059c190(&m, &mF1d4);
         Mat9 res;
         for (int i = 0; i < 9; ++i) res.f[i] = 0.0f;
-        FUN_0041cb40(&res, (void*)0x169df20);
-        FUN_0040ccb0(&res, &m);
-        FUN_00537dc0((u8*)this + 0x260, &res);
+        RT(&res)->FUN_0041cb40((void*)0x169df20);
+        RT(&res)->FUN_0040ccb0(&m);
+        RT((u8*)this + 0x260)->FUN_00537dc0(&res);
     }
     FUN_00d266c0(&v, (u8*)this + 0x1c8);
-    FUN_00537dc0((u8*)this + 0x260, &local);
+    RT((u8*)this + 0x260)->FUN_00537dc0(&local);
     mB298 = 0;
 }
 

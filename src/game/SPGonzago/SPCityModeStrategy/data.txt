@@ -1,2 +1,10 @@
 0169d2c8 gCivModeStrategy
 015fd918 SP::sAppProperties
+01581b18 kHintPosA
+01581b24 kHintPosB
+01581b30 kHintPosC
+01581b60 kHintPosSea
+01581bcc kHintDataA
+01581bd0 kHintDataSea
+01581bd8 kHintDataC
+01581bdc kHintGlobal

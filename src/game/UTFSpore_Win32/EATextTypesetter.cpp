@@ -84,7 +84,11 @@ struct cvec : public eastl::vector<T, EA::Allocator::EASTLCoreAllocator> {
 
 struct RectNode { RectNode* mpRight; RectNode* mpLeft; RectNode* mpParent; int mColor; };
 struct RectNodeV : RectNode { Rectangle mValue; };
-struct RectIter { RectNode* p; };
+struct RectIter {
+    RectNode* p;
+    RectIter() {}
+    RectIter(const RectIter& o) { p = o.p; }   // not trivially copyable: retail returns it through a hidden pointer
+};
 
 struct RectSet {
     uint32_t mCompare;      // +0x00

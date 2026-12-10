@@ -52,35 +52,34 @@ extern float gF_146bb70;                    // 0x0146bb70  1.5258789e-05
 // ---------------------------------------------------------------- globals / free functions
 int   __cdecl GetUniverseContext();         // 0x01021080
 void* __cdecl IsArchivedState();            // 0x01021240 (returns cCivData* or 0)
-void* __cdecl StarManager();                // 0x00b3d2a0 (StarManager())
+struct cEmpireRef;
+struct cStarManager { cEmpireRef* __thiscall GetEmpireByID(unsigned int id); };   // 0x00ba9370 ret 4
+cStarManager* __cdecl StarManager();        // 0x00b3d2a0 (takes no arguments)
 void* __cdecl GetSpaceCombatTuning();       // 0x01029940
 int   __cdecl GetPropertyAsFloatArray(void* pList, int id, int* pCount, float** pArray); // 0x006a08b0
-void* __cdecl EraseToolEntry(void* p, void* q);   // 0x00b3d390
-void* __cdecl FUN_00b3d300(void* p);        // 0x00b3d300 (noun-manager relookup)
+struct cSPToolManager { void __thiscall UseToolStop(void* pTool); };   // 0x0104fa90 ret 4
+cSPToolManager* __cdecl ToolManager();      // 0x00b3d390 (takes no arguments)
+struct cGameNounManager { void __thiscall RemoveNoun(void* pNoun); };   // 0x00b225d0 ret 4
+cGameNounManager* __cdecl NounManager();    // 0x00b3d300 (takes no arguments)
 void  __cdecl RemoveHandler(void*, void*, void*, void*, void*);   // 0x00571db0
-void  __cdecl NounManager_RemoveNoun(void* mgr, void* noun);      // 0x00b225d0
-void* __cdecl FUN_00b3d2a0(void* p);        // 0x00b3d2a0 (StarManager from id)
-void* __cdecl FUN_00ba9370(void* p);        // 0x00ba9370 (GetEmpireByID)
-void  __cdecl FUN_00c38510(void* thisp);    // 0x00c38510 DeactivateBehaviorTree
-void  __cdecl FUN_00bfc720(void* thisp);    // 0x00bfc720
-void  __cdecl FUN_00c42140(void* p);        // 0x00c42140
-void  __cdecl FUN_00c38b10(void* thisp);    // 0x00c38b10
-void  __cdecl FUN_00ac0450(void);           // 0x00ac0450
-void  __cdecl FUN_00ac0520(void* thisp);    // 0x00ac0520 cLocomotiveObject::Shutdown
-void  __cdecl FUN_00bc3110(void* p);        // 0x00bc3110 cSPTimer::Stop
+extern "C" void FUN_00b4c850();             // 0x00b4c850
 void  __cdecl FUN_0059aed0(void* pOut, void* pKey, void* pIn);   // 0x0059aed0
 float*__cdecl FUN_006985b0(Vector3* pOut, const Vector3* pIn);   // 0x006985b0 OrthogonalVector
 void* __cdecl FUN_0069b440(void*, const void*, const void*);      // 0x0069b440 Matrix3FromFacingAndUp
 void* __cdecl FUN_00472b80(void*, void*, int);                    // 0x00472b80 QuaternionFromMatrix33
-void  __cdecl UseToolStop(void*);                  // 0x0104fa90
 char  __cdecl UTFWin_Window_Initialize();          // 0x00b1fbf0 (bool)
-int   __cdecl cSPSpaceCombatTuning_GetWeaponLevel(void* pTuning, const float* pPos); // 0x0102a360
-int   __cdecl cEmpire_GetWeaponryLevel(void* pEmpire);   // 0x00c317a0
+struct cSPSpaceCombatTuning { int __thiscall GetWeaponLevel(float x, float y, float z); };   // 0x0102a360 ret 0xc
+int   __fastcall cEmpire_GetWeaponryLevel(void* pEmpire);   // 0x00c317a0 (this in ecx)
 float*__cdecl cCivData_GetCities(void* pCiv);            // 0x005c65e0
 void  __cdecl FUN_006a0ae0(void* pVector, int id, int* pCount, int* pBase); // 0x006a0ae0 (vector reserve)
 
 // thiscall member stubs -- each member is declared on its own line inside the struct so
 // the '// 0x...' address annotation attaches to the (class, member) pair for the resolver.
+struct Fn00bfc720 { void __thiscall f(); };    // 0x00bfc720 (this = ufo+0x508) ReleaseSlots
+struct Fn00ac0450 { void __thiscall f(); };    // 0x00ac0450 (this = ufo+0x5d0)
+struct Fn00c43f90 { void __thiscall f(); };    // 0x00c43f90 (this = ufo+0x34) cLocomotiveObject::Shutdown
+struct Fn00c42140 { void __thiscall f(void* p); };   // 0x00c42140 ret 4 (this = ufo+0x34)
+struct Fn00bc3110 { void __thiscall f(); };    // 0x00bc3110 cSPTimer::Stop
 struct Fn00bfc860 {
     void __thiscall f(void* pTool);            // 0x00bfc860  cGameData::WriteAsText
 };
@@ -193,6 +192,8 @@ struct cSPGameDataUFO {
 
     int   HandleMessage(int messageID, int arg);
     void  OnContextChange(int context);
+    void  DeactivateBehaviorTree();   // 0x00c38510
+    void  FUN_00c38b10();             // 0x00c38b10
     void  ShutdownInternal();
     void  SetNPCTool(void* pTool);
     void  SetNPCToolIndexed(void* pTool, int index);
@@ -204,7 +205,6 @@ struct cSPGameDataUFO {
 struct FnB183F0 { char __thiscall f(int arg); };   // 0x00b183f0 cGameData::vtableSlot40 (ret 4)
 struct FnC385D0 { void __thiscall f(); };           // 0x00c385d0
 struct Fn104e340 { char __thiscall f(unsigned int toolId); };  // 0x0104e340 CreateToolFromToolID
-struct Fn104E340 { char __thiscall f(); };          // 0x0104e340 CreateToolFromToolID (ecx = slot ptr)
 
 static const int kCivTuningId = 0x5c8077c;  // placeholder for the array-count id
 
@@ -309,7 +309,7 @@ void enableWeapon(int toolID, int weaponLevel, IRefObject** ppSlot)
         *ppSlot = 0;
         vcall_release8(pOld);           // vtable +0x8
     }
-    void* pEntryResult = EraseToolEntry(pEntry, ppSlot);
+    void* pEntryResult = (void*)ToolManager();
     // CreateToolFromToolID is `?CreateToolFromToolID@cSPToolManager@@QAE_NI@Z`; its `this`
     // (ecx) is the erase result and the tool id is the stack argument.  MSVC /O2 folds the
     // `mov ecx, eax` here, so the encoded call differs from the original even though the
@@ -329,7 +329,7 @@ void cSPGameDataUFO::OnContextChange(int context)
 
     // (**(vftable+0x4c))() -- the loaded-object political id feeding the star manager.
     int objID = (*(int (__thiscall**)(cSPGameDataUFO*))((U8*)this->mpVftbl0 + 0x4c))(this);
-    void* pEmpire = FUN_00ba9370(FUN_00b3d2a0((void*)objID));
+    cEmpireRef* pEmpire = StarManager()->GetEmpireByID((unsigned int)objID);
 
     int weaponLevel;
     if (pEmpire != 0)
@@ -340,13 +340,13 @@ void cSPGameDataUFO::OnContextChange(int context)
     {
         float* pPos = cCivData_GetCities(this->mp7b0);
         void* pTuning = GetSpaceCombatTuning();
-        weaponLevel = cSPSpaceCombatTuning_GetWeaponLevel(pTuning, pPos);
+        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
     }
     else if (pCiv != 0)
     {
         float* pPos = cCivData_GetCities(pCiv);
         void* pTuning = GetSpaceCombatTuning();
-        weaponLevel = cSPSpaceCombatTuning_GetWeaponLevel(pTuning, pPos);
+        weaponLevel = ((cSPSpaceCombatTuning*)pTuning)->GetWeaponLevel(pPos[0], pPos[1], pPos[2]);
     }
     else
     {
@@ -356,8 +356,7 @@ void cSPGameDataUFO::OnContextChange(int context)
     if (this->mp790 != 0 && ((Fn0104bd50*)this->mp790)->f())
     {
         IRefObject* pTool = this->mp790;
-        EraseToolEntry(pTool, 0);
-        UseToolStop(pTool);
+        ToolManager()->UseToolStop(pTool);
     }
 
     HolderAssign(&this->mp7a0, this->mp7a0);
@@ -409,8 +408,8 @@ void cSPGameDataUFO::ShutdownInternal()
         vcall_addref4(p);                       // vtable +0x4
     }
 
-    FUN_00c38510(this);                         // DeactivateBehaviorTree
-    FUN_00bfc720(this);
+    DeactivateBehaviorTree();
+    ((Fn00bfc720*)((U8*)this + 0x508))->f();
 
     IRefObject* p34 = (IRefObject*)this->mpVftbl34;
     if (p34 != 0)
@@ -419,14 +418,13 @@ void cSPGameDataUFO::ShutdownInternal()
         vcall_addref4(p34);                     // vtable +0x4
     }
 
-    FUN_00ac0450();
-    FUN_00ac0520(this);                         // cLocomotiveObject::Shutdown
+    ((Fn00ac0450*)((U8*)this + 0x5d0))->f();
+    ((Fn00c43f90*)((U8*)this + 0x34))->f();     // cLocomotiveObject::Shutdown
 
     if (this->mp790 != 0 && ((Fn0104bd50*)this->mp790)->f())
     {
         IRefObject* pTool = this->mp790;
-        EraseToolEntry(pTool, 0);
-        UseToolStop(pTool);
+        ToolManager()->UseToolStop(pTool);
     }
 
     if (this->mp794 != 0)
@@ -449,8 +447,7 @@ void cSPGameDataUFO::ShutdownInternal()
 
     if (this->mp7d8 != 0)
     {
-        void* pNoun = FUN_00b3d300(this->mp7d8);
-        NounManager_RemoveNoun(pNoun, this->mp7d8);
+        NounManager()->RemoveNoun(this->mp7d8);
         if (this->mp7d8 != 0)
         {
             IRefObject* p = this->mp7d8;
@@ -459,8 +456,8 @@ void cSPGameDataUFO::ShutdownInternal()
         }
     }
 
-    FUN_00c42140((void*)0x00b4c850);
-    FUN_00c38b10(this);
+    ((Fn00c42140*)((U8*)this + 0x34))->f((void*)FUN_00b4c850);
+    FUN_00c38b10();
 
     if (this->mp75c != 0)
     {
@@ -503,39 +500,32 @@ void cSPGameDataUFO::SetNPCTool(void* pTool)
     if (pOld != 0)
         vcall_addref4(pOld);                    // vtable +0x4 -> Release
 
-    if (pTool == 0 || pBase->mUFOType == 7)
-        goto done;
-
+    if (pTool != 0 && pBase->mUFOType != 7)
     {
         IRefObject* p = (IRefObject*)pTool;
         int a = vcall_5c(p, 0x2dd8c33);         // QI -> some sub-tool
         int b = vcall_5c(p, kPropMineState01);  // 0xb033b403
         int c = vcall_5c(p, kPropMineState02);  // 0x137e8e0
+        (void)b;
 
         if (a != 0)
         {
             ((Fn005766e0*)&pBase->mp790)->f(&pBase->mp7a4);
-            goto done;
         }
-
-        if (pTool == 0)
+        else if (pTool == 0 && (c == 0 || *(int*)(c + 0xb1c) != 2))
         {
-            if (c == 0 || *(int*)(c + 0xb1c) != 2)
-            {
-                ((Fn005766e0*)&pBase->mp790)->f(&pBase->mp794);
-                goto done;
-            }
+            ((Fn005766e0*)&pBase->mp790)->f(&pBase->mp794);
         }
-
-        void* r = ((Fn00c37740*)pBase)->f(pTool);
-        ((Fn00572620*)&pBase->mp790)->f(r);
+        else
+        {
+            void* r = ((Fn00c37740*)pBase)->f(pTool);
+            ((Fn00572620*)&pBase->mp790)->f(r);
+        }
     }
 
-done:
     if (pOld != 0 && ((Fn0104bd50*)pOld)->f() && pOld != pBase->mp790)
     {
-        EraseToolEntry(pOld, 0);
-        UseToolStop(pOld);
+        ToolManager()->UseToolStop(pOld);
     }
 
     ((Fn00bfc860*)this)->f(pTool);              // WriteAsText  (this = base+0x508)
@@ -576,8 +566,7 @@ void cSPGameDataUFO::SetNPCToolIndexed(void* pTool, int index)
 
     if (pOld != 0 && ((Fn0104bd50*)pOld)->f() && pOld != *ppSlot)
     {
-        void* pMgr = EraseToolEntry(pOld, 0);
-        ((Fn104E340*)pMgr)->f();
+        ToolManager()->UseToolStop(pOld);
     }
 
     ((Fn00bfc860*)((U8*)this + 0x508))->f(pTool);
@@ -639,7 +628,7 @@ void cSPGameDataUFO::SetFacing(const Vector3* pFacing, const Vector3* pUp)
     unit.z = pFacing->z * invLen;
 
     this->mb74c = 0;
-    FUN_00bc3110(this->mTimer648);              // cSPTimer::Stop
+    ((Fn00bc3110*)this->mTimer648)->f();        // cSPTimer::Stop
 
     this->mDestination = unit;
 

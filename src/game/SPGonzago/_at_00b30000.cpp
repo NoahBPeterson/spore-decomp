@@ -17,10 +17,6 @@ using SP::cSPEditorPhysicsWorld;
 using EA::ArgScript::cCommandBase;
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef EA::UTFWinTools::ISerAutoUpdate::IListener IListener;
@@ -187,6 +183,7 @@ extern PropList* g_Props;                                // 0x15fd918
 // ---- items of slice s00b362c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
 extern "C" void  operator_delete(void* p);                                                    // 0xf47380
+extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
 extern const char g_str_Simulator[];   // 0x13f09b4
@@ -194,19 +191,23 @@ extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
-extern void __stdcall RBTreeInsert(void* node, void* parent, void* header, int side); // 0x9216a0
-extern void __stdcall SortFunc1(void* a, void* b, void* c);   // 0xb363b0
-extern void __stdcall SortFunc2(void* a, void* b, void* c);   // 0xb363f0
-extern void __stdcall SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
+extern void __cdecl RBTreeInsert(void* node, void* parent, void* header, int side); // 0x9216a0
+extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
+extern void __cdecl SortFunc2(void* a, void* b, void* c);   // 0xb363f0
+extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
 extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
-extern void* __stdcall Gonzago_Fn1(void* a, int b);    // 0xb3d320
-extern void* __stdcall TerrainMgr_Fn1(void* a, int b); // 0xb1daf0
-extern void* __stdcall GalaxyImpl_Fn7360(void* a);     // 0xad7360
-extern "C" void* SlotMessage_Construct(void* self, int a);   // 0x421c80
-extern "C" void  SlotMessage_Destruct(void* self);           // 0x421cf0
-extern void* __stdcall PlanetModel_Fn0(void* a, int b);   // 0xb532b0
+struct TerrainMgr_s00b3 {
+    void* Fn1(int a, bool b);                              // 0x00b1daf0
+};
+extern TerrainMgr_s00b3* __cdecl Gonzago_Fn1();            // 0xb3d320  returns the terrain manager global
+extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
+struct SlotMessage_s00b3 {
+    SlotMessage_s00b3* Construct(unsigned int a);          // 0x00421c80
+    void Destruct();                                       // 0x00421cf0
+};
+extern void* __cdecl PlanetModel_Fn0(void* a);             // 0xb532b0
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
-extern void* __stdcall PlanetModel_Fn2(void* a, int b);    // 0xad7360
+extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
 extern void* g_167ecd0;   // 0x0167ecd0 planet placement manager
 #define VS1(p)  virtual void p##_a();
 #define VS2(p)  VS1(p##0) VS1(p##1)
@@ -314,9 +315,9 @@ struct HashHolder {
 // ---- items of slice s00b362c0 end
 
 // ---- items of slice s00b38190 begin (TODO(rewrite): local stubs, replace by canonical classes)
-unsigned int* g_setBegin = 0;                            // 0x0167ea68
-unsigned int* g_setEnd = 0;                              // 0x0167ea6c
-unsigned char g_setFlag = 0;                             // 0x0167ea7c
+extern unsigned int* g_setBegin;                            // 0x0167ea68
+extern unsigned int* g_setEnd;                              // 0x0167ea6c
+extern unsigned char g_setFlag;                             // 0x0167ea7c
 unsigned int* LowerBound(unsigned int* first, unsigned int* last,
                          const unsigned int* key, char cmp);  // 0x00555a20
 struct RefHandle_s00b3_8190;
@@ -582,6 +583,7 @@ virtual void m9();
     virtual u32_s00b3_ac20 GetIndex(u32_s00b3_ac20 id, const char* name);        // 0x28
 };
 struct Effect : RefObj {
+    virtual void e2();
     virtual void SetQuality(int q);                        // 0xc
 };
 struct EffectsManager {
@@ -625,10 +627,13 @@ virtual void l7();
 virtual void l8();
 virtual void l9();
 virtual void l10();
+virtual void l11();
     virtual void Apply(u32_s00b3_ac20 id);                            // 0x30 (12)
 };
-struct cViewManagerCommand : cCommandBase { virtual void Run() {} };
-struct cSuperHighLODCheat  : cCommandBase { virtual void Run() {} };
+extern "C" char g_1460594[];   // 0x01460594 cViewManagerCommand vtable
+extern "C" char g_14607dc[];   // 0x014607dc cSuperHighLODCheat vtable
+struct cViewManagerCommand : cCommandBase { int m0c; };    // 0x10 bytes
+struct cSuperHighLODCheat  : cCommandBase { int m0c; };    // 0x10 bytes
 struct CheatManager {
 virtual void c0();
 virtual void c1();
@@ -696,7 +701,7 @@ namespace SP {
     int __cdecl CreateRaster(int, int, int, int, u32_s00b3_ac20);  // 0x761420
 }
 ViewerSetup2* __cdecl GetViewerSetup();           // 0x67dd50
-RefObj* g_Lighting = 0;                        // 0x167ea54
+extern RefObj* g_Lighting;                        // 0x167ea54
 struct A0 { virtual void a0(); };
 struct C0 : IListener { virtual void c0(); };
 struct B {
@@ -730,10 +735,10 @@ static inline void AssignRef(RefObj*& dst, RefObj* src) {
 // ---- items of slice s00b3ac20 end
 
 // ---- items of slice s00b3cf00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-unsigned char g_167ece0 = 0;      // 0x0167ece0
+extern unsigned char g_167ece0;      // 0x0167ece0
 extern float g_167ec2c, g_167ec30, g_167ec34; // 0x0167ec2c
 extern float g_167eb8c, g_167eb90, g_167eb94; // 0x0167eb8c
-float g_15695fc = 100.0f;              // 0x015695fc
+extern float g_15695fc;              // 0x015695fc
 #define G0  virtual void z00();
 #define G1  G0  virtual void z01();
 #define G2  G1  virtual void z02();
@@ -790,6 +795,7 @@ float g_15695fc = 100.0f;              // 0x015695fc
 #define G53 G52 virtual void z53();
 struct V20 { G7  virtual void      f20(void* a, unsigned id); };
 void* __cdecl SP_GetCurrentGameMode();       // 0x00b5b800
+void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl SP_MessageServer();             // 0x0067dcc0
 void RegisterHavokResourceFactory();  // 0x00b50ff0
 // Not a cSpatialProxy: the object M_cf40 fills with twelve float properties from group 0x39393837 (its +0x14/+0x1c/+0x24/+0x2c
@@ -835,22 +841,22 @@ struct S16 { unsigned short lo, hi; };
 // ---- items of slice s00b3cf00 end
 
 // ---- items of slice s00b3ef30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* DAT_0167eb70 = 0;
+extern void*    DAT_0167eb70;
 extern uint8_t  DAT_0167ec08;
 extern float    DAT_0167ec2c;
 extern float    DAT_0167ec30;
 extern float    DAT_0167ec34;
-float DAT_0167ec38 = 0.0f;
-float DAT_0167ec3c = 0.0f;
-float DAT_0167ec40 = 0.0f;
-float DAT_0167ec44 = 0.0f;
-float DAT_0167ec48 = 0.0f;
-float DAT_0167ec4c = 0.0f;
+extern float    DAT_0167ec38;
+extern float    DAT_0167ec3c;
+extern float    DAT_0167ec40;
+extern float    DAT_0167ec44;
+extern float    DAT_0167ec48;
+extern float    DAT_0167ec4c;
 extern float    DAT_0167eb8c;
-float DAT_0167eb90 = 0.0f;
+extern float    DAT_0167eb90;
 extern float    DAT_0167eb94;
 float kEmptyBoundsMin = 3.402823466e+38f;   // FLT_MAX: start value of an empty bounding box
-float DAT_01461154 = 1.5258789e-05f;   // 1.5258789e-05f
+extern float    DAT_01461154;   // 1.5258789e-05f
 extern float    DAT_013f51ac;   // -FLT_MAX
 extern float    DAT_01485720;   // 1.0f
 struct Matrix33
@@ -1562,8 +1568,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (w) {
                 w->v00();
-                void* a = Gonzago_Fn1(p, 0);
-                void* b = TerrainMgr_Fn1(a, 0);
+                void* b = Gonzago_Fn1()->Fn1((int)p, false);
                 w->v18(b, 0);
                 w->v04();
                 return 0;
@@ -1583,9 +1588,9 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
-                SlotMessage_Construct(buf, 0);
+                ((SlotMessage_s00b3*)buf)->Construct(0);
                 *(unsigned int*)(buf + 0x20) = 0x3047cb34;
-                SlotMessage_Destruct(buf);
+                ((SlotMessage_s00b3*)buf)->Destruct();
                 return 0;
             }
         }
@@ -1604,7 +1609,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
 // @ 0x00b36820
 float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int a4, char flag)
 {
-    void* pm = SP::PlanetModel();
+    void* pm = SP_PlanetModel();
     if (!pm || !g_167ecd0) return 0.0f;
 
     if (flag != 0) {
@@ -1621,8 +1626,8 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
     if (entry && *(void**)((char*)entry + 0x180)) {
         void* p = *(void**)((char*)entry + 0x180);
         p = (char*)p + 100;
-        void* h = PlanetModel_Fn2(p, 0);
-        found = h ? (int)PlanetModel_Fn0(h, 0) : 0;
+        void* h = *(void**)p ? PlanetModel_Fn2(p) : 0;
+        found = h ? (int)PlanetModel_Fn0(h) : 0;
         if (found) {
             void* v = PlanetModel_Fn1((void*)found);
             if (v) {
@@ -1692,7 +1697,7 @@ void HashHolder_PushOrientation(HashHolder* self, void* p1, void* p2, void* out)
     float len = dz * dz + dy * dy + dx * dx;
     (void)len;
 
-    void* pm = SP::PlanetModel();
+    void* pm = SP_PlanetModel();
     (void)pm;
     if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
@@ -1714,7 +1719,7 @@ void HashHolder_PushOrientation2(HashHolder* self, void* p)
         return;
     }
 
-    void* pm = SP::PlanetModel();
+    void* pm = SP_PlanetModel();
     (void)pm;
     if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
@@ -2062,9 +2067,13 @@ void B::Setup()
     f_ba = 1;
     f_b9 = 1;
     area.Init(0x80);
-    new ("App/cViewManagerCommand", 0, 0, 0, 0) cViewManagerCommand();
+    cViewManagerCommand* vmc = new ("App/cViewManagerCommand", 0, 0, 0, 0) cViewManagerCommand();
+    if (vmc)
+        *(void**)vmc = g_1460594;
     SP::GetCheatManager();
     cSuperHighLODCheat* cheat = new ("App/cSuperHighLODCheat", 0, 0, 0, 0) cSuperHighLODCheat();
+    if (cheat)
+        *(void**)cheat = g_14607dc;
     SP::GetCheatManager()->AddCheat("highresTextureLevel", cheat, 0);
     MessageServer* ms = SP::GetMessageServer();
     Outer* o = (Outer*)((char*)this - 8);
@@ -2082,7 +2091,7 @@ void B::Setup()
     phys->Init(0);
     GetViewerSetup()->Run();
     RasterInfo* ri = phys->GetRasterInfo();
-    raster = SP::CreateRaster((u16_s00b3_ac20)ri->h, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
+    raster = SP::CreateRaster((u16_s00b3_ac20)ri->w, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
 
     ResManager* mm = SP::GetModelManager();
     World_s00b3_ac20* w = SP::GetGonzagoModelWorld_s00b3_ac20();
@@ -2265,25 +2274,46 @@ float C101::M_cf00()
 }
 
 // @ 0x00b3cf40
+struct PropGroupR {
+    virtual void z0();
+    virtual void Release();                                  // +0x04
+    virtual void z2(); virtual void z3(); virtual void z4(); virtual void z5();
+    virtual void z6(); virtual void z7(); virtual void z8();
+    virtual bool GetProp(unsigned id, PropObjF** out);       // +0x24
+};
+struct PropMgrR {
+    virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
+    virtual void z4(); virtual void z5(); virtual void z6(); virtual void z7();
+    virtual void z8(); virtual void z9(); virtual void z10(); virtual void z11();
+    virtual bool GetGroup(unsigned id, PropGroupR** out);    // +0x30
+};
 void C101::M_cf40()
 {
-    PropGroup* pg = 0;
-    PropMgr* pm = (PropMgr*)SP::PropertyManager();
-    pm->GetGroup(0x39393837u, &pg);
+    PropGroupR* pg = 0;
+    PropMgrR* pm = (PropMgrR*)SP_PropertyManager();
     if (pg) {
-        ReadFloatProp(pg, 0x041bacb8u, (float*)((char*)this + 0x00));
-        ReadFloatProp(pg, 0x041b8f40u, (float*)((char*)this + 0x04));
-        ReadFloatProp(pg, 0x041b8f45u, (float*)((char*)this + 0x08));
-        ReadFloatProp(pg, 0x041b8f48u, (float*)((char*)this + 0x0c));
-        ReadFloatProp(pg, 0x05dfdaaau, (float*)((char*)this + 0x10));
-        ReadFloatProp(pg, 0x05dfdaaeu, (float*)((char*)this + 0x14));
-        ReadFloatProp(pg, 0x05dfdab2u, (float*)((char*)this + 0x18));
-        ReadFloatProp(pg, 0x05dfdab5u, (float*)((char*)this + 0x1c));
-        ReadFloatProp(pg, 0x05dfdab8u, (float*)((char*)this + 0x20));
-        ReadFloatProp(pg, 0x05dfdabau, (float*)((char*)this + 0x24));
-        ReadFloatProp(pg, 0x05dfdabdu, (float*)((char*)this + 0x28));
-        ReadFloatProp(pg, 0x05dfdac2u, (float*)((char*)this + 0x2c));
+        PropGroupR* old = pg;
+        pg = 0;
+        old->Release();
     }
+    if (pm->GetGroup(0x39393837u, &pg)) {
+        do {
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041bacb8u, (float*)((char*)this + 0x00));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f40u, (float*)((char*)this + 0x04));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f45u, (float*)((char*)this + 0x08));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x041b8f48u, (float*)((char*)this + 0x0c));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdaaau, (float*)((char*)this + 0x10));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdaaeu, (float*)((char*)this + 0x14));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab2u, (float*)((char*)this + 0x18));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab5u, (float*)((char*)this + 0x1c));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdab8u, (float*)((char*)this + 0x20));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdabau, (float*)((char*)this + 0x24));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdabdu, (float*)((char*)this + 0x28));
+            if (!pg) break; ReadFloatProp((PropGroup*)pg, 0x05dfdac2u, (float*)((char*)this + 0x2c));
+        } while (0);
+    }
+    if (pg)
+        pg->Release();
 }
 
 // @ 0x00b3d700

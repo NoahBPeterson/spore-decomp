@@ -629,22 +629,24 @@ void FUN_00e4d600(int* node, float** out, int depth, int maxDepth)
     } while (n != 0);
 }
 
+extern "C" char g_1482c20[];   // 0x01482c20
+
 // @ 0x00e4d6c0
 void FUN_00e4d6c0(void* a, void* b, int base)
 {
-    FUN_00e4d550((char*)base + 0x1168, a, b);
     int* root = (int*)((char*)base + 0x1168);
-    int* cnt = (int*)((char*)base + 0x18);
-    int* grid = (int*)((char*)base + 0x28);
-    int* extra = (int*)((char*)base + 0xc28);
+    FUN_00e4d550(root, a, b);
     int* dst = (int*)((char*)base + 0x1138);
     int i = 0;
+    int* grid = (int*)((char*)base + 0x28);
+    int* extra = (int*)((char*)base + 0xc28);
+    int* cnt = (int*)((char*)base + 0x18);
     do {
         float* local8 = (float*)grid;
         FUN_00e4d600(root, &local8, i, 0);
         unsigned n = (unsigned)((char*)local8 - (char*)grid) / 0xc;
         *cnt = n;
-        FUN_00e85a60(n, (int)grid, (void*)0x01482c20, (int)grid, (int)dst, (int)extra);
+        FUN_00e85a60(n, (int)grid, (void*)g_1482c20, (int)grid, (int)dst, (int)extra);
         dst = (int*)((char*)dst + 0xc);
         ++i;
         ++cnt;

@@ -4,6 +4,7 @@
 // __thiscall function-pointer typedefs so no edx gets clobbered at the call site.
 
 #include <stddef.h>
+#include "sse_helpers.h"
 
 typedef unsigned char      u8;
 typedef unsigned int       u32;
@@ -159,7 +160,6 @@ extern "C" void  __cdecl operator_delete__(void*);                  // 0x00f4738
 extern "C" void* __cdecl operator_new(int, void*, int, int, int, int); // 0x00f473a0
 extern "C" void* __cdecl FUN_00b2af80(void*, void*, u32, u32);      // 0x00b2af80
 extern "C" void* __cdecl RBTreeIncrement(void*);                    // 0x00921580
-extern "C" void  __stdcall FUN_00f921d0(int,int);                   // 0x00f921d0
 extern "C" void* __cdecl FUN_01021260(void);                        // 0x01021260
 extern "C" void  __cdecl FUN_010210e0(void*);                       // 0x010210e0
 extern "C" void* __cdecl GetActiveTerrainSphere(void);              // 0x00f48aa0
@@ -340,7 +340,7 @@ void S::FUN_00b2ec80(char param_2) {
 // ---------------------------------------------------------------------------
 void S::FUN_00b2ed10() {
   char* p = (char*)this;
-  FUN_00f921d0(0x80, 0);
+  ((E*)*(void**)(p + 0x38))->f921d0(0x80, 0);
   ((E*)p)->e830();
   for (void* n = *(void**)(p + 0x198); n != (void*)(p + 0x194); n = RBTreeIncrement(n)) {
     void* v = *(void**)((char*)n + 0x14);
@@ -389,7 +389,7 @@ char S::FUN_00b2ede0(void* msg, int* data) {
       return 0;
   }
 
-  if (((mReveal21 >> 1) & 1) == 0) return 0;
+  if (((mActive20 >> 1) & 1) == 0) return 0;
 
   int* pos = (int*)data[2];
   u32 cellId = (u32)data[4];
@@ -421,8 +421,9 @@ char S::FUN_00b2ede0(void* msg, int* data) {
   hit.mTypeId = 0x00b1b104;
   hit.mPropertyId = (u32)g_1568d3c;
 
-  u64 key = ((u64)(long long)pos[1] << 32) | ((u64)(long long)pos[2] << 16) |
-            (u64)(long long)pos[3];
+  const float* fpos = (const float*)pos;
+  u64 key = ((u64)X87RoundToInt64(fpos[1]) << 32) | ((u64)X87RoundToInt64(fpos[2]) << 16) |
+            (u64)X87RoundToInt64(fpos[3]);
 
   CursorSlotList* list;
   void* node;

@@ -61,7 +61,7 @@ struct Ext {
     void* FUN_00c8b360();
     void  FUN_00c8b800();
     void* FUN_00c31730();
-    void* FUN_00ba9370();
+    void* FUN_00ba9370(u32 id);                          // 0x00ba9370 cStarManager::GetEmpireByID
     void  FUN_00bb3750();
     void  FUN_00bb59b0(void* out);                       // 0x00bb59b0 GetOrActivatePlanet
     void  AutoTest(u32 id, int n);                       // 0x00676e90
@@ -293,16 +293,18 @@ void* FUN_01021300() {
     int id = s[6];
     if (id == -1) return 0;
     int* old = (int*)s[7];
-    if (old && old[0x21] == id) return old;
-    void* sm = FUN_00b3d2a0();
-    int* got = (int*)((void*(__thiscall*)(void*, int))VTP(sm)[0 / 4])(sm, id);
-    int*& slot = (int*&)s[7];
-    if (got != old) {
-        if (got) ((void(__thiscall*)(void*))VTP(got)[0])(got);
-        slot = got;
-        if (old) ((void(__thiscall*)(void*))VTP(old)[1])(old);
+    if (!(old && old[0x21] == id)) {
+        void* sm = FUN_00b3d2a0();
+        int* got = (int*)E(sm)->FUN_00ba9370((u32)id);
+        int** pslot = (int**)((char*)DAT_016dda8c + 0x1c);
+        old = *pslot;
+        if (got != old) {
+            if (got) ((void(__thiscall*)(void*))VTP(got)[0])(got);
+            *pslot = got;
+            if (old) ((void(__thiscall*)(void*))VTP(old)[1])(old);
+        }
     }
-    return slot;
+    return *(void**)((char*)DAT_016dda8c + 0x1c);
 }
 
 // ===========================================================================

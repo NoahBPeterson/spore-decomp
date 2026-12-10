@@ -333,6 +333,17 @@ extern unsigned int      g_d3d9RtQuality;         // 0x016f8bb0
 
 extern "C" __declspec(dllimport) int __stdcall GetClientRect(void* hWnd, RECT* lpRect);   // IAT 0x013cc598
 
+// The same data under its retail address (RestoreResources and the functions below name it this way).
+extern void*             g_16f89d0;     // IDirect3DDevice9*
+extern void*             g_16f658c;     // HWND
+extern Raster*           g_15d083c;     // default Z-buffer raster
+extern Raster*           g_16f5c0c;     // unmanaged raster list
+extern Raster*           g_16f5c58[0x11];
+extern PresentParameters g_16f8b9c;
+extern unsigned int      g_16f8bc4;
+extern unsigned int      g_16f8bac;
+extern unsigned int      g_16f8bb0;
+
 
 // @ 0x011efb60
 // Creates the D3D9 object selected by the low nibble of m_type and registers the raster with
@@ -543,7 +554,7 @@ void Raster::D3D9RestoreResources()
 	typedef long (__stdcall *FnBackBuf)(void*, unsigned int, unsigned int, void**);
 	typedef long (__stdcall *FnSetTex)(void*, unsigned int, void*);
 
-	for (Raster* it = g_d3d9UnmanagedList; it != 0; it = it->m_nextParent)
+	for (Raster* it = g_16f5c0c; it != 0; it = it->m_nextParent)
 	{
 		if (it->m_d3dTexture != 0)
 			continue;
@@ -552,22 +563,22 @@ void Raster::D3D9RestoreResources()
 		if (t == 2)
 		{
 			RECT rect;
-			GetClientRect(g_windowHandle, &rect);
+			GetClientRect(g_16f658c, &rect);
 			if (rect.right == (long)it->m_width && rect.bottom == (long)it->m_height)
 			{
-				it->m_d3dTexture = g_defaultZBufferRaster->m_d3dTexture;
+				it->m_d3dTexture = g_15d083c->m_d3dTexture;
 			}
 			else
 			{
-				(*(Fn0*)(*(unsigned int*)g_d3d9Device + 0x14))(g_d3d9Device);
-				(*(FnRT*)(*(unsigned int*)g_d3d9Device + 0x74))(g_d3d9Device, it->m_width,
-					it->m_height, g_d3d9RtFormat, g_d3d9RtMultiSample, g_d3d9RtQuality, 0,
+				(*(Fn0*)(*(unsigned int*)g_16f89d0 + 0x14))(g_16f89d0);
+				(*(FnRT*)(*(unsigned int*)g_16f89d0 + 0x74))(g_16f89d0, it->m_width,
+					it->m_height, g_16f8bc4, g_16f8bac, g_16f8bb0, 0,
 					&it->m_d3dTexture, 0);
 			}
 		}
 		else if (t == 1)
 		{
-			PresentParameters pp = g_presentParams;
+			PresentParameters pp = g_16f8b9c;
 			pp.hDeviceWindow = it->m_window;
 			RECT rect;
 			GetClientRect(it->m_window, &rect);
@@ -576,7 +587,7 @@ void Raster::D3D9RestoreResources()
 			pp.EnableAutoDepthStencil = 0;
 
 			void* sc = 0;
-			if ((*(FnSwap*)(*(unsigned int*)g_d3d9Device + 0x34))(g_d3d9Device, &pp, &sc) >= 0)
+			if ((*(FnSwap*)(*(unsigned int*)g_16f89d0 + 0x34))(g_16f89d0, &pp, &sc) >= 0)
 			{
 				it->m_swapChain = sc;
 				void* bb = 0;
@@ -591,8 +602,8 @@ void Raster::D3D9RestoreResources()
 		}
 
 		for (unsigned int i = 0; i < 0x11; ++i)
-			if (g_rasterShadow[i] == it)
-				(*(FnSetTex*)(*(unsigned int*)g_d3d9Device + 0x104))(g_d3d9Device, i,
+			if (g_16f5c58[i] == it)
+				(*(FnSetTex*)(*(unsigned int*)g_16f89d0 + 0x104))(g_16f89d0, i,
 					it->m_d3dTexture);
 	}
 }
@@ -600,7 +611,7 @@ void Raster::D3D9RestoreResources()
 
 // @ 0x011f0220
 // Fills an eight-dword descriptor: 0x20, 4, then three (0, 1) pairs.
-void FUN_011f0220(unsigned int* out)
+unsigned int* FUN_011f0220(unsigned int* out)
 {
 	unsigned int tmp[8];
 	tmp[3] = 1;
@@ -612,6 +623,7 @@ void FUN_011f0220(unsigned int* out)
 	tmp[0] = 0x20;
 	tmp[1] = 4;
 	memcpy(out, tmp, 32);
+	return out;   // eax = the destination, as callers using the descriptor-by-value form expect
 }
 
 

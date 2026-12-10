@@ -35,7 +35,9 @@ extern void*  UninitCopy16(void** out, const void* first, const void* last, void
 extern void*  UninitMove16(const void* first, const void* last, void* dst);              // 0x00c7ea30
 extern void   CopyBackward16(void* dst, void* first, void* last);                        // 0x00edba80
 extern void   Fill16(void* first, void* last, const void* value);                        // 0x00898580
-extern void   UninitFillN16(void* dst, uint32 n, const void* value);                     // 0x0088f820
+extern void   UninitFillN16(void* dst, uint32 n, const void* value, void* tag);          // 0x0088f820 (tag: unused integral_constant slot)
+extern "C" char kAllocFileSimulator[];                                                      // 0x013ebb38
+extern "C" char kAllocTagPartsCaps[];                                                       // 0x01448758
 struct VecImpl { void DoAllocate(uint32 n, const void* allocSrc); };                      // 0x004aa350 thiscall
 extern uint32 FNV1String8(const char* s, uint32 seed, int a);   // 0x00932e80
 extern uint32 PackFourCC(const char* s);                        // 0x009fc090
@@ -47,7 +49,6 @@ struct cErr16 { void* p0; void* p1; void* p2; void* p3; };     // 16-byte cError
 struct TreeInsertA_t { void insert(void** out, void* hint, const void* value, uint32 flag); }; // 0x009fd230 thiscall ret 0x10
 struct TreeInsertB_t { void insert(void** out, void* hint, const void* value, uint32 flag); }; // 0x009fd300 thiscall ret 0x10
 extern void   ElemRangeInitialize(void* self, uint32 n);        // 0x00475ab0  thiscall
-extern void   VecDeformResize(void* self, int n);               // 0x009fd530  thiscall ret 4
 
 // globals
 extern float  g_1550b84;   // 0x01550b84  threshold
@@ -128,6 +129,7 @@ struct Desc16 { uint32 f0, f4, f8, fc; };
 struct DescVec16 {
     Desc16* begin; Desc16* end; Desc16* cap;
     void DoInsertValues(Desc16* pos, uint32 n, const Desc16& value);
+    void FUN_009fd530(uint32 n);            // 0x009fd530 (ret 4)
 };
 
 // @ 0x009fcc10
@@ -140,18 +142,20 @@ void DescVec16::DoInsertValues(Desc16* pos, uint32 n, const Desc16& value)
             uint32 nBytes = n << 4;
             if (n < nExtra) {
                 void* out;
-                UninitCopy16(&out, (char*)end - nBytes, end, end);
+                Desc16* oldEnd = end;
+                UninitCopy16(&out, (char*)oldEnd - nBytes, oldEnd, oldEnd);
                 end = (Desc16*)((char*)end + nBytes);
-                CopyBackward16(out, pos, (char*)end - nBytes);
+                CopyBackward16(pos, (char*)oldEnd - nBytes, oldEnd);
                 Fill16(pos, (char*)pos + nBytes, &temp);
             }
             else {
-                UninitFillN16(end, n - nExtra, &temp);
+                UninitFillN16(end, n - nExtra, &temp, pos);
+                Desc16* oldEnd = end;
                 end = (Desc16*)((char*)end + ((n - nExtra) << 4));
-                void* e = end;
-                UninitCopy16((void**)&e, pos, (char*)e - ((n - nExtra) << 4), (char*)e - ((n - nExtra) << 4));
+                void* e;
+                UninitCopy16(&e, pos, oldEnd, end);
                 end = (Desc16*)((char*)end + (nExtra << 4));
-                Fill16(pos, (char*)pos + nExtra * 0x10, &temp);
+                Fill16(pos, oldEnd, &temp);
             }
         }
     }
@@ -163,10 +167,10 @@ void DescVec16::DoInsertValues(Desc16* pos, uint32 n, const Desc16& value)
         uint32 nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         Desc16* pNewData = 0;
         if (nNewSize)
-            pNewData = (Desc16*)EAAllocate(nNewSize << 4, "Anim/partscaps/untagged", 0, 0,
-                                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            pNewData = (Desc16*)EAAllocate(nNewSize << 4, kAllocTagPartsCaps, 0, 0,
+                                           kAllocFileSimulator, 0xd1);
         Desc16* pNewEnd = (Desc16*)UninitMove16(begin, pos, pNewData);
-        UninitFillN16(pNewEnd, n, &value);
+        UninitFillN16(pNewEnd, n, &value, pos);
         pNewEnd = (Desc16*)UninitMove16(pos, end, (char*)pNewEnd + (n << 4));
         if (begin != 0 && *(uint32*)((char*)begin - 4) != 0)
             ElemFree(begin);
@@ -424,7 +428,7 @@ void cDeformBlockCommand::Execute(ArgArgs* args)
         int r = ((Fn_iv)VT(*(void**)((char*)this + 4))[0x2c / 4])(*(void**)((char*)this + 4));
         uint32* a = (uint32*)args->MainArguments(4 + (r >= 3));
         DescVec16* v = *(DescVec16**)((char*)(*(void**)((char*)this + 0xc)) + 8);
-        VecDeformResize(v, (int)(((char*)v->end - (char*)v->begin) >> 4) + 1);
+        v->FUN_009fd530((uint32)(((char*)v->end - (char*)v->begin) >> 4) + 1);
         Desc16* d = (Desc16*)((char*)(*(DescVec16**)((char*)(*(void**)((char*)this + 0xc)) + 8))->end - 0x10);
         d->f0 = FNV1String8((const char*)a[0], 0x811c9dc5, 1);
         int i = 1;

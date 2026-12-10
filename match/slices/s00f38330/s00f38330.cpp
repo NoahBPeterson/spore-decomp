@@ -119,8 +119,6 @@ void __cdecl WStrFormat(TWString16* pOut, const wchar_t* pFmt, int nValue);   //
 // ---------------------------------------------------------------------------
 extern void* g_15ad298;                     // 0x015ad298: UI system object pointer
 
-void  __cdecl   FUN_00f373a0(int, int, void*, int, float, float);
-void  __cdecl   FUN_00f372b0(int, int, int, float);
 void* __cdecl   FUN_00b18e00(void*);
 char  __cdecl   FUN_00edc9e0(void*, int);
 int   __cdecl   FUN_00435e90();             // GetRecorderState
@@ -220,8 +218,8 @@ struct SpaceObj {
     void f38330(char bRefresh);
     void PublishProperties();      // 0x00F32D10
     void RefreshProperties();      // 0x00F37B60
-    void f373a0(int nID, int nZero, void* pA, void* pB);  // 0x00F373A0
-    void f372b0(int nID, void* pMesh);                    // 0x00F372B0
+    void f373a0(int nID, int nZero, void* pAxis, void* pQuat, float fHeight, float fOffset);  // 0x00F373A0
+    void f372b0(int nID, void* pAxis, void* pQuat, float fHeight);  // 0x00F372B0
 };
 struct BaseTranslator {
     void ctor();   // 0x00B32470
@@ -334,13 +332,13 @@ void SpaceObj::f38330(char bRefresh)
     } else {
         int nID = pNode->mnID;
         if (pNode->mbFlat == 0) {
-            void* pA = Slot<TV2f>(pMeshA, 0x30)(pMeshA, fHeight, fOffset);
-            void* pB = Slot<TV1p_p>(pMeshA, 0x2c)(pMeshA, pA);
-            f373a0(nID, 0, pB, pA);
+            void* pA = Slot<TV0p>(pMeshA, 0x30)(pMeshA);
+            void* pB = Slot<TV0p>(pMeshA, 0x2c)(pMeshA);
+            f373a0(nID, 0, pB, pA, fHeight, fOffset);
         } else {
-            void* pA = Slot<TV1f>(pMeshA, 0x30)(pMeshA, fHeight);
-            void* pB = Slot<TV1p_p>(pMeshA, 0x2c)(pMeshA, pA);
-            f372b0(nID, pB);
+            void* pA = Slot<TV0p>(pMeshA, 0x30)(pMeshA);
+            void* pB = Slot<TV0p>(pMeshA, 0x2c)(pMeshA);
+            f372b0(nID, pB, pA, fHeight);
         }
     }
     PublishProperties();

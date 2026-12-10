@@ -31,7 +31,8 @@ struct hkArrayRaw
 void hkArrayUtil::_reserveExactly(void* array, int newCapacity, int elemSize)
 {
 	hkArrayRaw* a = (hkArrayRaw*)array;
-	void* mem = hkThreadMemory::getInstance().allocateChunk(newCapacity * elemSize, HK_MEMORY_CLASS_ARRAY);
+	hkThreadMemory& tm = hkThreadMemory::getInstance();
+	void* mem = tm.allocateChunk(newCapacity * elemSize, HK_MEMORY_CLASS_ARRAY);
 	hkString::memCpy(mem, a->m_data, a->m_size * elemSize);
 	if (a->m_capacityAndFlags >= 0)
 	{

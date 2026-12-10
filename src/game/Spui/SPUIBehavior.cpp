@@ -239,6 +239,10 @@ enum BehaviorInterfaceId {
   kIID_IAction = 0x02439c2f,
 };
 
+extern float g_13f9428;                    // 0x013f9428
+extern float g_141569c;                    // 0x0141569c
+float __cdecl EaseAbs(float v);            // 0x00571ce0
+
 struct TimeFunctionObj {
   TimeFunctionVtable* mpVtblPrimary;  // +0x00
   RefCountSubobject mRefCountBase;    // +0x04..+0x0b
@@ -956,11 +960,16 @@ struct Pair8 {
   unsigned second;
 };
 
+struct PairAllocator {
+  const char* mpName;
+  void deallocate(void* p, unsigned int bytes);  // 0x00571d10
+};
+
 struct Pair8Vector {
   Pair8* mBegin;
   Pair8* mEnd;
   Pair8* mCap;
-  void* mAlloc;
+  PairAllocator mAlloc;
   Pair8* Insert(Pair8* pos, Pair8* value);  // 0x007fcca0
 };
 
@@ -982,7 +991,6 @@ int WideStringLength(const wchar_t* s);                            // 0x00571e00
 void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
-void DeallocatePairBuffer(void* p, int bytes);                     // 0x00571d10
 Pair8* AllocatePairBuffer(void* alloc, int bytes, int align, int flags);  // 0x0042dee0
 Pair8* PlacePair8(int size, Pair8* dst);                           // 0x008ac360
 Pair8* UninitializedCopyPair8(Pair8* first, Pair8* last, Pair8* dst);     // 0x007fbdb0
@@ -1622,17 +1630,17 @@ void TimeFunctionObj::SetNegated(unsigned char negated)
   int n = 0x14d;
   float step = mParamDuration / static_cast<float>(n - 0x21);
   float t = mWorkTimeFrom;
-  float eps = 0.001f;
+  float eps = g_13f9428;
   float target = mpVtblPrimary->GetCurrentValue(this);
   mbNegated = negated;
   float cur = Evaluate(t);
   unsigned char rising = cur > target;
-  while (fabsf(target - cur) >= eps && --n != 0) {
+  while (EaseAbs(target - cur) > eps && --n != 0) {
     t += step;
     cur = Evaluate(t);
     if (rising != (cur > target)) {
       rising = !rising;
-      step *= -0.47f;
+      step = g_141569c * step;
     }
   }
   mTime = t;
@@ -2067,11 +2075,12 @@ bool WinProcHandlerSubobject::OnMessage(int msg, void* arg)
 // @ 0x007fc600
 bool BehaviorWinProcDispatcher::DispatchWinMsg(EA::COM::IRefCount* win, WinEventMsg* winMsg)
 {
+  BehaviorMsg* filled;
   BehaviorMsg msg;
-  msg.Ctor();
-  BehaviorMsg* filled = FillBehaviorMessage(&msg, win, winMsg);
+  bool ok;
+  filled = FillBehaviorMessage(&msg, win, winMsg);
   mNotifier.Notify(msg.mBasic.mId, filled);
-  bool ok = false;
+  ok = false;
   msg.Dtor();
   return ok;
 }
@@ -2201,7 +2210,7 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
     }
     at = UninitializedCopyPair8(pos, mEnd, at + 1);
     if (mBegin)
-      DeallocatePairBuffer(mBegin, (mCap - mBegin) << 3);
+      mAlloc.deallocate(mBegin, (mCap - mBegin) << 3);
     mBegin = newData;
     mEnd = at;
     mCap = newData + newCap;

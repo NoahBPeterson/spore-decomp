@@ -75,8 +75,7 @@ void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyMa
 struct Ext {
     void* NounMgr(void*);                          // 0x00b3d300
     void* NounLookup();                            // 0x00b25f40
-    void* DictGet(int, int, int);                  // 0x00bf0c60
-    void* DictGet(int, int, int, int);             // 0x00bf0c60 (FillCounts pushes a fourth argument, 0)
+    void* DictGet(int, int, int, int);             // 0x00bf0c60, thiscall ret 16
     void* FindWindowByID(unsigned id, int b);      // 0x008105b0
     void* DialogCtor();                            // 0x00810000
     int   LayoutInit(const void*, int, unsigned);  // 0x008120d0
@@ -105,15 +104,12 @@ struct Ext {
     void  V_c8f660(int);                           // 0x00c8f660
     u8    V_c31a00(int);                           // 0x00c31a00
     int   V_c30cb0();                              // 0x00c30cb0
-    int   V_bdb930(int);                           // 0x00bdb930
+    u8    V_bdb930(int, int);                      // 0x00bdb930, thiscall ret 8
     u8    V_cd6e40(int);                           // 0x00cd6e40
     u8    V_cd6ef0(int);                           // 0x00cd6ef0
     void* ToolOfType(int);                         // 0x00c8f6e0
     int   GetFileCount();                          // 0x008e7f80
 
-    u8    GetPropertyAsKeyInstance(int, void*);    // 0x006a12a0
-    u8    TryGetUIntProperty(int, void*);          // 0x00410370
-    u8    GetPropertyAsText(int, void*);           // 0x006a1360
     u8    StrLoad(int, int, int);                  // 0x006b54b0
     int*  PropGetInt();                            // 0x0041e990
     u32*  PropGetUInt();                           // 0x0041ea00
@@ -147,6 +143,8 @@ typedef char  (__thiscall* FnC2)(void*, u32, u32);
 typedef void  (__thiscall* FnGet3)(void*, u32, u32, void**);
 typedef char  (__thiscall* FnGet2)(void*, u32, void**);
 extern "C" char  __cdecl SP_GetPropertyAsKeyInstance(void*, u32, u32*); // 0x006a12a0
+extern "C" char  __cdecl SP_TryGetUIntProperty(void*, u32, u32*);       // 0x00410370
+extern "C" char  __cdecl SP_GetPropertyAsText(void*, u32, void*);       // 0x006a1360
 struct CString14 {
     u8   mPad[0x14];
     char Load(u32 key, u32 id, s32 a);   // 0x006b54b0
@@ -405,7 +403,7 @@ int C103::GetValue(int which)
         int spec = ((Ext*)*(void**)(p + 8))->VehicleSpecialty();
         Ext* civ = (Ext*)((Ext*)*(void**)(p + 8))->Civ();
         int a = civ->V_bf1fd0(spec);
-        int b = (int)civ->DictGet(spec, -1, 0);
+        int b = (int)civ->DictGet(spec, -1, -1, 0);
         return a - b;
     }
     case 5: {
@@ -504,28 +502,35 @@ int C103::CanAffordEmpire(int* desc)
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
     int kind;
-    u8 got = ((Ext*)s)->GetPropertyAsKeyInstance(0x2196ad5, &kind);
+    u8 got = SP_GetPropertyAsKeyInstance((void*)s, 0x2196ad5, (u32*)&kind);
+    int outcome = 0;    // 0: run the dispatch check below, 1: return 1, 2: return 2
     if (got != 0) {
         u32 k = (u32)kind;
         if (k < 0x42bf8c1d) {
-            if (k == 0x42bf8c1d) goto ret1;
             if (k == 0x142462a) {
                 u8 ok = (*(u8(__thiscall**)(void*, int, int))((char*)*(int**)this + 0xc))(this, 2, 1);
-                if (ok != 0) goto dispatch;
-                if (desc != 0) {
-                    ((Ext*)desc)->StrLoad(0x496bfb26, 0x10a, 0);
-                    ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x20a, 0);
-                    *(int*)((char*)desc + 0x2c) = 0xb879e6e8;
-                    *(int*)((char*)desc + 0x28) = 0xff00ff00;
+                if (ok == 0) {
+                    if (desc != 0) {
+                        ((Ext*)desc)->StrLoad(0x496bfb26, 0x10a, 0);
+                        ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x20a, 0);
+                        *(int*)((char*)desc + 0x2c) = 0xb879e6e8;
+                        *(int*)((char*)desc + 0x28) = 0xff00ff00;
+                    }
+                    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+                    return 4;
                 }
-                if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
-                return 4;
+            } else if (k == 0xfcafd26) {
+                outcome = 2;
+            } else if (k == 0x2b885df4) {
+                outcome = 1;
+            } else {
+                outcome = 2;
             }
-            if (k != 0xfcafd26 && k == 0x2b885df4) goto ret1;
-            goto ret2;
-        }
-        if (k == 0x4d863c8b) goto dispatch;
-        if (k == 0x81c74dbc) {
+        } else if (k == 0x42bf8c1d) {
+            outcome = 1;
+        } else if (k == 0x4d863c8b) {
+            outcome = 0;
+        } else if (k == 0x81c74dbc) {
             if (desc[0] == 0x115fa309) {
                 if (desc != 0) {
                     ((Ext*)desc)->StrLoad(0x496bfb26, 0x109, 0);
@@ -536,19 +541,19 @@ int C103::CanAffordEmpire(int* desc)
                 if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
                 return 4;
             }
-            goto ret2;
-        }
-        if (k != 0x8bfac054) goto ret2;
+            outcome = 2;
+        } else if (k != 0x8bfac054) {
+            outcome = 2;
+        } else {
         {
             int v;
-            u8 g = ((Ext*)s)->TryGetUIntProperty(0x64bd903, &v);
+            u8 g = SP_TryGetUIntProperty((void*)s, 0x64bd903, (u32*)&v);
             if (g != 0) {
-                int spec = ((Ext*)*(void**)(p + 8))->VehicleSpecialty();
-                u8 ok = ((Ext*)spec)->V_bdb930(v);
+                u8 ok = ((Ext*)*(void**)(p + 8))->V_bdb930(((Ext*)*(void**)(p + 8))->VehicleSpecialty(), v);
                 if (ok == 0) {
                     if (desc != 0) {
                         ((Ext*)desc)->StrLoad(0x496bfb26, 0x10b, 0);
-                        ((Ext*)s)->GetPropertyAsText(0x64bdb29, (char*)desc + 0x14);
+                        SP_GetPropertyAsText((void*)s, 0x64bdb29, (char*)desc + 0x14);
                         *(int*)((char*)desc + 0x2c) = 0x5c5418f;
                     }
                     if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
@@ -578,10 +583,10 @@ int C103::CanAffordEmpire(int* desc)
                 }
             }
         }
+        }
     }
 
-dispatch:
-    {
+    if (outcome == 0) {
         int u = 0;
         if (s != 0) {
             int prop;
@@ -592,21 +597,20 @@ dispatch:
             }
         }
         u8 ok = (*(u8(__thiscall**)(void*, int, int))((char*)*(int**)this + 0xc))(this, 0, u);
-        if (ok != 0) goto ret1;
-        if (desc != 0) {
-            ((Ext*)desc)->StrLoad(0x496bfb26, 0x101, 0);
-            ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x201, 0);
-            *(int*)((char*)desc + 0x2c) = 0;
-            *(u8*)((char*)desc + 0x30) = 1;
+        if (ok != 0) {
+            outcome = 1;
+        } else {
+            if (desc != 0) {
+                ((Ext*)desc)->StrLoad(0x496bfb26, 0x101, 0);
+                ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x201, 0);
+                *(int*)((char*)desc + 0x2c) = 0;
+                *(u8*)((char*)desc + 0x30) = 1;
+            }
+            outcome = 2;
         }
     }
-ret2:
     if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
-    return 2;
-
-ret1:
-    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
-    return 1;
+    return outcome;
 }
 
 // @ 0x00d081f0

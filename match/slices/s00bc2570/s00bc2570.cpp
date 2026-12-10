@@ -4,6 +4,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE
 
 #include "types.h"
+#include <math.h>
 
 #pragma warning(disable: 4100)
 
@@ -35,6 +36,8 @@ extern float g_fullCircle;   // 0x168aa88
 extern float g_dir[3];       // 0x156cfd4 / d8 / dc
 extern void* g_editorSim;    // 0x168aa6c
 extern bool  g_015d8b50;     // 0x15d8b50
+extern float g_14666f0;      // 0x14666f0  epsilon the rotation period is compared against
+
 
 // ---------------------------------------------------------------------------
 // External callees / singletons.
@@ -125,7 +128,7 @@ void FUN_00bc2670(float len)
     p->SetRotationNull(0);
     float orbit = *(float*)((char*)p->GetOrbit() + 0x20);
     float* axis = (float*)p->GetRotationAxis();
-    bool neg = axis[0] * g_dir[0] + axis[1] * g_dir[1] + axis[2] * g_dir[2] < 0.0f;
+    bool neg = axis[1] * g_dir[1] + axis[2] * g_dir[2] + axis[0] * g_dir[0] < 0.0f;
 
     if (len == 0.0f) {
         p->SetRotationPeriod(orbit);
@@ -143,9 +146,8 @@ void FUN_00bc2670(float len)
     if (len > 0.0f) {
         if (neg) {
             float diff = orbit - len;
-            if (diff < 0.0f) diff = -diff;
-            if (diff < 1.5258789e-05f) { p->SetRotationNull(1); return; }
-            float r = (orbit / (orbit - len)) * len;
+            if (fabs(diff) < g_14666f0) { p->SetRotationNull(1); return; }
+            float r = (orbit / diff) * len;
             if (r > 0.0f) { p->SetRotationPeriod(r); return; }
             axis = (float*)p->GetRotationAxis();
             float v[3];

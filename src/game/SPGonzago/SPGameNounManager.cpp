@@ -196,7 +196,6 @@ extern int  __cdecl eastlCompare(const char*, const char*, unsigned n);  // 0x00
 extern bool __cdecl StringLess(const void*, const void*);               // 0x00812210
 extern void __cdecl RangeInitialize(void* self, unsigned n);           // 0x00475ab0
 extern void __cdecl DoInsertValueC(void* dst, const void* src, unsigned n);  // 0x011e0744
-extern void __cdecl FormatResize(void* self, unsigned n);  // 0xb20610
 extern void* __cdecl FUN_00920090();               // 0x00920090
 extern unsigned g_InstanceIDGen;                   // 0x0167be28
 #pragma intrinsic(memset, memmove, memcpy)
@@ -731,7 +730,6 @@ struct SetMap {
 };
 extern RBNode_s00b2_1e60 g_ClassRegistry;       // 0x01568550 (anchor of the registry map)
 extern RBNode_s00b2_1e60* __cdecl RBTreeIncrement_s00b2_1e60(RBNode_s00b2_1e60* n);   // 0x00921580
-extern void __stdcall BuildClassSets(SetMap* a, SetMap* b);   // 0x00b211e0
 static __forceinline void CheckRegistered(SetMap& m)
 {
     for (RBNode_s00b2_1e60* it = m.anchor.left; it != &m.anchor; it = RBTreeIncrement_s00b2_1e60(it)) {
@@ -1274,13 +1272,10 @@ uint8_t  g_gameModeAdventuring;         // 0x01654c02
 void*    __cdecl GetCurrentGameMode_s00b2_30b0();                              // 0x00b5b800
 void     __cdecl FUN_00b215a0();                                    // 0x00b215a0
 void     __cdecl FUN_00c6ace0(void* pNoun, int32_t nMode);          // 0x00c6ace0
-void     __stdcall FUN_00aea5d0(void* pEnd, const void* pValue);    // 0x00aea5d0
 int32_t  __cdecl ClassifyA(void* pObject);                          // 0x00b1fe40
 void     __cdecl rbtree_node_dtor(void* pNode);                     // 0x00d0c930
 void     __cdecl EA_Messaging_RemoveHandler(uint32_t nHandler, uint32_t nA, uint32_t nB,
                                             uint32_t nC, uint32_t nD);  // 0x0571db0
-void*    __stdcall GetGameDataVector(void* pF1, void* pF2, void* pF3, void* pF4,
-                                     void* pKey);                   // 0x00b21340
 class cRefObj {
 public:
     virtual void* v00();                        // +0x00 AddRef
@@ -1367,6 +1362,7 @@ public:
 
     void erase(void* pFirst, void* pLast);      // 0x00e25bd0
     void push_back(const cAutoRef& ref);
+    void DoInsertValue(cAutoRef* pPos, const cAutoRef* pValue);   // 0x00aea5d0 (thiscall, ret 8)
 };
 void cRefVector::push_back(const cAutoRef& ref)
 {
@@ -1382,7 +1378,7 @@ void cRefVector::push_back(const cAutoRef& ref)
     }
     else
     {
-        FUN_00aea5d0(mpEnd, (cAutoRef*)&ref);
+        DoInsertValue(mpEnd, &ref);
     }
 }
 class cListHead;
@@ -2048,6 +2044,7 @@ public:
     void RemoveNounsOfType(uint32_t classID);                    // 0x00b22650
     void ProcessPending();                                       // 0x00b22960
     void ValidateClassSets();                                    // 0x00b222a0
+    void BuildClassSets(SetMap* pSetA, SetMap* pSetB);           // 0x00b211e0 (thiscall, ret 8)
     void Flush();                                                // 0x00b206d0
     void ClearPosseMembers();                                    // 0x00b234c0
     cGameData_s00b2_5c30* FindNounByEmpireID(uint32_t civID);               // 0x00b25f40
@@ -2623,7 +2620,7 @@ void* __cdecl FormatAppend(void* self, const char* fmt, ...)
             uint chosen = cur < 8 ? grow : cur;
             for (;;) {
                 if (chosen >= 0xf4240) break;
-                FormatResize(self, chosen);
+                ((cEAString*)self)->resize(chosen);
                 n = Vsnprintf8((char*)(*(int*)self + iVar3),
                                (chosen - (uint)iVar3) + 1, fmt, args);
                 chosen *= 2;
@@ -2631,7 +2628,7 @@ void* __cdecl FormatAppend(void* self, const char* fmt, ...)
             }
         }
     } else {
-        FormatResize(self, (unsigned)(n + iVar3));
+        ((cEAString*)self)->resize((unsigned)(n + iVar3));
         n = Vsnprintf8((char*)(*(int*)self + iVar3), (unsigned)(n + 1), fmt, args);
     }
     if (n >= 0) *(int*)((char*)self + 4) = *(int*)self + n + iVar3;
@@ -2879,7 +2876,7 @@ void __thiscall cVGOImpl::DtorBody()
 }
 
 // @ 0x00b222a0
-void ValidateClassSets()
+void cGameNounManager_s00b2_5c30::ValidateClassSets()
 {
     SetMap x;
     SetMap y;
@@ -3290,7 +3287,7 @@ void cGameNounManager_s00b2_30b0::FUN_00b23450(cNoun_s00b2_30b0* pObject)
     }
     else
     {
-        FUN_00aea5d0(pPosse->mpEnd, &ref);
+        pPosse->DoInsertValue(pPosse->mpEnd, &ref);
     }
 }
 // @ 0x00b234c0
@@ -3369,8 +3366,8 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23650(void* pDesc, void* p
 // @ 0x00b23690
 void* cGameNounManager_s00b2_30b0::FUN_00b23690(uint32_t nArg)
 {
-    cVectorHolder* pHolder = (cVectorHolder*)GetGameDataVector(
-        &g_funB21080, &g_funB22E80, &g_funB22EA0, &g_funB1E520, (void*)nArg);
+    cVectorHolder* pHolder = (cVectorHolder*)((cGameNounManager_s00b2_5c30*)this)->GetGameDataVector(
+        (tVectorCreateFn)&g_funB21080, (tVectorClearFn)&g_funB22E80, (tVectorAddFn)&g_funB22EA0, (tVectorMatchFn)&g_funB1E520, nArg);
     return &pHolder->mVec;
 }
 
@@ -3467,8 +3464,8 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23940(float* pPosition, ui
 // @ 0x00b23a40
 cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23a40(uint32_t nID)
 {
-    cVectorHolder* pHolder = (cVectorHolder*)GetGameDataVector(
-        &g_funCD7D10, &g_funD3D420, &g_funACCBB0, &g_funB1E500, &g_classKey18c6d19);
+    cVectorHolder* pHolder = (cVectorHolder*)((cGameNounManager_s00b2_5c30*)this)->GetGameDataVector(
+        (tVectorCreateFn)&g_funCD7D10, (tVectorClearFn)&g_funD3D420, (tVectorAddFn)&g_funACCBB0, (tVectorMatchFn)&g_funB1E500, (uint32_t)&g_classKey18c6d19);
     cObjectVector* pVector = &pHolder->mVec;
     uint32_t nCount = (uint32_t)(pVector->mpEnd - pVector->mpBegin);
     for (uint32_t i = 0; i < nCount; ++i)
@@ -3479,6 +3476,23 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23a40(uint32_t nID)
     }
     return 0;
 }
+
+extern const float g_13f9428;                   // 0x013f9428 0.001f
+// the object vb8() answers with; its slot 0x2c returns a flag in al
+struct IQueried2c {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual bool v2c();                         // +0x02c
+};
 
 // @ 0x00b23ab0
 uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventMsg* pMsg)
@@ -3500,7 +3514,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
     vPosition.x = pMsg->mf08;
     vPosition.y = pMsg->mf10;
     vPosition.z = pMsg->mf18;
-    if (vPosition.x * vPosition.x + vPosition.z * vPosition.z + vPosition.y * vPosition.y > 0.001f)
+    if (vPosition.x * vPosition.x + vPosition.z * vPosition.z + vPosition.y * vPosition.y > g_13f9428)
     {
         cSPVector3 vSurface = pModel->DirectionToSurfacePosition(vPosition);
         vPosition.x = vSurface.x;
@@ -3518,9 +3532,10 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
         cInteractable* pObject = (cInteractable*)*ppObject;
         if (pObject == 0)
             continue;
-        if (pObject->vb8(0x17f243b) != 0)
+        IQueried2c* pQueried = (IQueried2c*)pObject->vb8(0x17f243b);
+        if (pQueried != 0)
         {
-            if (pObject->v2c())
+            if (pQueried->v2c())
                 continue;
         }
         tVec3* pObjectPos = (tVec3*)pObject->v2c();

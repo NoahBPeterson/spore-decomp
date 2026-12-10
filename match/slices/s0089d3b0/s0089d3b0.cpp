@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern "C" double __cdecl ceil(double);
+extern "C" __declspec(dllimport) double __cdecl ceil(double);   // [0x013cc4bc] msvcr90!ceil
 extern "C" double __cdecl FloorThunk_011e0906(double);   // 0x011e0906: floor() through a local thunk
 void operator_delete__(void*);                            // 0x00f47380
 
@@ -24,6 +24,8 @@ struct RunVec {
     void resize(uint32_t n);                                   // 0x0089be20
 };
 
+struct RunVecInit : RunVec { RunVecInit() { Init(); } };
+
 // eastl::fixed_vector<unsigned,16,true>
 struct IdxVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t* mpPoolBegin; uint32_t mBuffer[16];
@@ -36,6 +38,7 @@ struct StyleVec {
     void* mpPoolBegin; uint32_t pad1; struct TextStyle* mBuffer[8];
     void resize(uint32_t n);                                   // 0x0089cb60
     void Init() { mpPoolBegin = mBuffer; mpEnd = mBuffer; mpBegin = mBuffer; mpCapacity = mBuffer + 8; }
+    StyleVec() { Init(); resize(1); }
 };
 
 struct Vec { char* mpBegin; char* mpEnd; char* mpCapacity; void* mpAllocator; uint32_t pad; };  // 0x14
@@ -87,7 +90,7 @@ struct LineLayoutBase {
     LineLayoutBase(void* arg);                                              // 0x00898bd0
     void FUN_00897d60();                                                    // 0x00897d60
     void OffsetSegment(float dx, float dy, uint32_t first, uint32_t last);  // 0x00897b40
-    void FUN_0089cc00(LineLayoutBase* dst, void* arg);                      // 0x0089cc00
+    void FUN_0089cc00(LineLayoutBase* src, void* arg);                      // 0x0089cc00
 };
 
 class LineLayout : public LineLayoutBase { public:
@@ -118,12 +121,19 @@ struct LayoutSettings {
     uint32_t pad370;
     float mfYScale;                                 // +0x374
     uint32_t pad378;
+    LayoutSettings();
     LayoutSettings& operator=(const LayoutSettings& o);   // 0x0089d300
 };
 extern LayoutSettings gDefaultLayoutSettings;       // 0x01549840
+inline LayoutSettings::LayoutSettings() { *this = gDefaultLayoutSettings; }
 
 void* GetAllocator();                               // 0x008859d0
 void* GetDefaultAllocator();                        // 0x00925cb0
+
+struct SchedVec {
+    void* mBegin; void* mEnd; void* mCap; void* mAlloc; void* mPad;
+    SchedVec(void* a) : mBegin(0), mEnd(0), mCap(0), mAlloc(a), mPad(0) {}
+};
 
 class Typesetter { public:
     void* mpCoreAllocator;              // +0x000
@@ -137,7 +147,7 @@ class Typesetter { public:
     bool mbEllipsize;                   // +0x3cc
     uint8_t pad3cd;
     uint16_t mPasswordChar;             // +0x3ce
-    void* mSchedBegin; void* mSchedEnd; void* mSchedCap; void* mSchedAlloc; void* mSchedPad; // +0x3d0
+    SchedVec mSched;                    // +0x3d0
     ScheduleLocation mLineBegin;        // +0x3e4
     ScheduleLocation mLineEnd;          // +0x3f0
     ScheduleLocation mAnalysisEnd;      // +0x3fc
@@ -145,7 +155,7 @@ class Typesetter { public:
     uint32_t mLineState;                // +0x414  0 partial, 1 full, 2 complete
     LineLayoutBase mLineLayout;         // +0x418
     uint32_t mnLastLineEndIndex;        // +0x4c8
-    RunVec mBidiRunInfoArray;           // +0x4cc
+    RunVecInit mBidiRunInfoArray;       // +0x4cc
     bool mbNonGeneralScriptPresent;     // +0x524
     uint8_t pad525[3];
     float mfPenX;                       // +0x528
@@ -281,35 +291,15 @@ void Typesetter::OrderGlyphs()
 }
 
 // @ 0x0089d820
-Typesetter::Typesetter(void* allocator) : mpCoreAllocator(0)
+Typesetter::Typesetter(void* allocator)
+    : mpCoreAllocator(0), mpFontServer(0), mpCurrentTextStyle(0), mfLayoutWidth(0.0f), mfLayoutX(0.0f),
+      mfLayoutY(0.0f), mbEllipsize(false), mPasswordChar(0x25cf), mSched(GetDefaultAllocator()), mLineBegin(), mLineEnd(), mAnalysisEnd(), mScheduleEnd(),
+      mLineState(2), mLineLayout(0), mnLastLineEndIndex(0), mBidiRunInfoArray(), mbNonGeneralScriptPresent(false), mfPenX(0.0f),
+      mfPenXMax(0.0f)
 {
-    mLayoutSettings = gDefaultLayoutSettings;
-    mpFontServer = 0;
-    mTextStyleArray.Init();
-    StyleVec* styles = &mTextStyleArray;
-    styles->resize(1);
-    mpCurrentTextStyle = 0;
-    mfLayoutWidth = 0.0f;
-    mfLayoutX = 0.0f;
-    mfLayoutY = 0.0f;
-    mbEllipsize = false;
-    mPasswordChar = 0x25cf;
-    mSchedAlloc = GetDefaultAllocator();
-    mSchedBegin = 0; mSchedEnd = 0; mSchedCap = 0; mSchedPad = 0;
-    mLineBegin.mnScheduleIndex = 0; mLineBegin.mnCharBase = 0; mLineBegin.mnCharOffset = 0;
-    mLineEnd.mnScheduleIndex = 0; mLineEnd.mnCharBase = 0; mLineEnd.mnCharOffset = 0;
-    mAnalysisEnd.mnScheduleIndex = 0; mAnalysisEnd.mnCharBase = 0; mAnalysisEnd.mnCharOffset = 0;
-    mScheduleEnd.mnScheduleIndex = 0; mScheduleEnd.mnCharBase = 0; mScheduleEnd.mnCharOffset = 0;
-    mLineState = 2;
-    new (&mLineLayout) LineLayoutBase(0);
-    mnLastLineEndIndex = 0;
-    mBidiRunInfoArray.Init();
-    mbNonGeneralScriptPresent = false;
-    mfPenX = 0.0f;
-    mfPenXMax = 0.0f;
     if (allocator == 0) allocator = GetAllocator();
     mpCoreAllocator = allocator;
-    mSchedAlloc = allocator;
+    mSched.mAlloc = allocator;
     mLineLayout.SetAllocator(allocator);
 }
 
@@ -439,7 +429,7 @@ int Typesetter::LayoutParagraph(const wchar_t* text, uint32_t len, float x, floa
             mfLayoutWidth = width;
             mfLayoutX = x;
             mfLayoutY = total * mLayoutSettings.mfYScale;
-            mLineLayout.FUN_0089cc00(out, arg9);
+            out->FUN_0089cc00(&mLineLayout, arg9);
             ++out->mLineCount;
             NextLine(0);
             if (ellipsize) break;

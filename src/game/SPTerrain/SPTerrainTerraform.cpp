@@ -122,43 +122,44 @@ uint32_t TerraDistClass(float x, float y)
 }
 
 // @ 0x00fc20e0
+extern const float g_1471064;  // 0x1471064  0.5f
+extern const float g_1485720;  // 0x1485720  1.0f
+extern const float g_13eb95c;  // 0x13eb95c  3.0f
+extern const float g_1470f1c;  // 0x1470f1c  2.0f
 void TerraBlend(float* out, float a, float b)
 {
     float fhi;
     float flo;
-    float half = 0.5f;
-    float d = (float)sqrt((double)((b - half) * (b - half) + (a - half) * (a - half)));
-    float* pd = (half <= d) ? &half : &d;
+    float half = g_1471064;
+    float d = (float)sqrt((double)((b - g_1471064) * (b - g_1471064) + (a - g_1471064) * (a - g_1471064)));
+    float* pd = (half > d) ? &d : &half;
     fhi = ((g_kMinWaterRadius - *pd) / g_kMinWaterRadius) * g_kMinWaterPerfectScore;
     flo = 0.0f;
-    float* ph = (flo <= fhi) ? &fhi : &flo;
+    float* ph = (fhi > flo) ? &fhi : &flo;
     flo = *ph;
 
-    float ice = ((g_kMaxWater - a) * g_kMinWaterIceVacuum + g_kMinWaterIceAtmosphere * a) *
+    float ice = ((g_1485720 - a) * g_kMinWaterIceVacuum + g_kMinWaterIceAtmosphere * a) *
                 ((g_kMinWaterIceThreshold - b) / g_kMinWaterIceThreshold);
     float zero = 0.0f;
-    float* pi = (zero <= ice) ? &ice : &zero;
+    float* pi = (ice > zero) ? &ice : &zero;
     ice = *pi;
 
-    float heat = b;
-    if (heat <= g_kMinWaterHeatLow) heat = g_kMinWaterHeatLow;
-    if (g_kMinWaterHeatHigh <= heat) heat = g_kMinWaterHeatHigh;
-    float h = (heat - g_kMinWaterHeatLow) / (g_kMinWaterHeatHigh - g_kMinWaterHeatLow);
+    float vacf = ((a - g_kMinWaterVacuumThreshold) * g_kMinWaterAtmosphere) /
+                 (g_1485720 - g_kMinWaterVacuumThreshold);
+    float hc = SseClamp(b, g_kMinWaterHeatLow, g_kMinWaterHeatHigh);
+    float h = (hc - g_kMinWaterHeatLow) / (g_kMinWaterHeatHigh - g_kMinWaterHeatLow);
+    float vac = (g_1485720 - (g_13eb95c - h * g_1470f1c) * h * h) * vacf;
 
-    float vac = (g_kMaxWater - ((3.0f - h * 2.0f) * h) * h) *
-                (((a - g_kMinWaterVacuumThreshold) * g_kMinWaterAtmosphere) /
-                 (g_kMaxWater - g_kMinWaterVacuumThreshold));
-
-    float* pm = (ice <= vac) ? &vac : &ice;
-    float* pw = (*pm <= flo) ? &flo : pm;
+    float* pm = (ice > vac) ? &ice : &vac;
+    float* pw = (*pm > flo) ? pm : &flo;
     fhi = *pw;
 
-    float t = a - g_kMaxWater;
-    float rad = (g_kMaxWaterT2 - (b * b + t * t)) / (g_kMaxWaterT2 - 0.5f);
-    float one = g_kMaxWater;
-    float* pr = (rad <= one) ? &rad : &one;
-    float r2 = g_kMaxWater * *pr;
-    float* po = (r2 <= fhi) ? &fhi : &r2;
+    float t = a - g_1485720;
+    float rad = (g_kMaxWaterT2 - (b * b + t * t)) / (g_kMaxWaterT2 - g_1471064);
+    float one = g_1485720;
+    float* pr = (one > rad) ? &rad : &one;
+    float r2 = *pr * g_kMaxWater;
+    float* po = (r2 > fhi) ? &r2 : &fhi;
     out[1] = *po;
     out[0] = fhi;
 }

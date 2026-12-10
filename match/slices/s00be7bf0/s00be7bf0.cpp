@@ -207,7 +207,7 @@ public:
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54();
     virtual bool IsPlayerOwned();                                        // 0x58
-    virtual Vector3 GetDirection(float f);                               // 0x5c
+    virtual Vector3 GetDirection();                                      // 0x5c
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
     virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
@@ -324,8 +324,8 @@ public:
     Vector3 ToSurface(const Vector3& pos);                               // 0x00b81630
     Vector3 DirectionToSurfacePosition(const Vector3& pos);              // 0x00b815a0
     Vector3 BuildSurfaceOrientation2(const Vector3& pos, const Vector3& dir);   // 0x00b7f250
-    int GetCellIndex(const Vector3& pos, int arg);                       // 0x00b7ea80
-    void UpdateCell(int cell);                                           // 0x00b841a0
+    int GetCellIndex(const Vector3& pos);                                // 0x00b7ea80
+    void UpdateCell(int cell, int arg, cCity* city);                      // 0x00b841a0
 };
 cPlanetModel* PlanetModel();                                             // 0x00b3d350
 
@@ -354,7 +354,7 @@ __forceinline SimSingleton* GetSimSingleton()
 
 class cCommunityLayout {
 public:
-    void SetCenter(const Vector3& pos, float radius, const Vector3& dir);    // 0x00af9cf0
+    void SetCenter(const Vector3& pos, float radius, const Vector3& dir, float extra);    // 0x00af9cf0
     void SetSlots(int arg, float spacing);                               // 0x00afef10
     void SetPoints(SpVector<Vector3>* points, float spacing);            // 0x00afec00
     uint32_t data[0x64 / 4];
@@ -398,7 +398,7 @@ public:
     virtual void c28(); virtual void c2c(); virtual void c30(); virtual void c34();
     virtual void c38(); virtual void c3c(); virtual void c40(); virtual void c44();
     virtual void c48();
-    virtual int GetCellArg(cCity* city);                                 // 0x4c
+    virtual int GetCellArg();                                            // 0x4c
     virtual void c50(); virtual void c54(); virtual void c58(); virtual void c5c();
     virtual void c60(); virtual void c64(); virtual void c68(); virtual void c6c();
     virtual void c70(); virtual void c74(); virtual void c78(); virtual void c7c();
@@ -485,14 +485,14 @@ void cCity::Initialize(int arg1, int arg2, int arg3, bool arg4)
         }
     }
 
-    mBuildingsLayout.SetCenter(Spatial()->GetPosition(), 60.0f, Spatial()->GetDirection(0.0f));
+    mBuildingsLayout.SetCenter(Spatial()->GetPosition(), 60.0f, Spatial()->GetDirection(), 0.0f);
     mBuildingsLayout.SetSlots(0, 12.0f);
     SpVector<Vector3> points;
     for (int i = 0; i < GetCulturePointCount(); i++)
         points.push_back(Spatial()->GetPosition());
     mBuildingsLayout.SetPoints(&points, 12.0f);
 
-    mDecorationsLayout.SetCenter(Spatial()->GetPosition(), 32.0f, Spatial()->GetDirection(0.0f));
+    mDecorationsLayout.SetCenter(Spatial()->GetPosition(), 32.0f, Spatial()->GetDirection(), 0.0f);
     mDecorationsLayout.SetSlots(0, 4.0f);
 
     mpCityWalls = (cCityWalls*)NounManager()->CreateNoun(0x18c7c97);
@@ -573,7 +573,7 @@ void cCity::Initialize(int arg1, int arg2, int arg3, bool arg4)
             SetVisible(0);
     }
 
-    PlanetModel()->UpdateCell(PlanetModel()->GetCellIndex(Spatial()->GetPosition(), GetCellArg(this)));
+    PlanetModel()->UpdateCell(PlanetModel()->GetCellIndex(Spatial()->GetPosition()), GetCellArg(), this);
     UpdatePopulation();
 }
 

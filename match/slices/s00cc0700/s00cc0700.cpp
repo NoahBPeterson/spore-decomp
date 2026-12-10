@@ -130,7 +130,7 @@ struct cCollisionMgr {
     bool LineHits(IObj* target, const Vector3& from, const Vector3& to, Vector3* hit);  // 0x00b35bf0
 };
 struct cPlanetModel {
-    cSPVector3 GetNormal(const cSPVector3& pos);   // 0x00b7e3b0
+    cSPVector3* GetNormal(cSPVector3* out, const cSPVector3* pos);   // 0x00b7e3b0 (ret 8)
 };
 
 struct cDefaultBeamProjectile;   // full object (this - 0x108)
@@ -219,6 +219,7 @@ bool cBeamUpdate::Update()
             return false;
         mBeamDirection = mBeamDirection * (1.0f / len);
 
+        bool bBeamDone = false;
         if (mpTool->IsHitScan()) {
             if (mMaxBeamLength >= len) {
                 hitType = 0;
@@ -236,29 +237,31 @@ bool cBeamUpdate::Update()
             if (hitType == 1) {
                 Full()->ClearTargetedCombatant();
                 BuildStraightPath(start, mHitPosition, &mPath);
-                goto hit_done;
+                bBeamDone = true;
             }
         }
 
-        {
-            cSPGameDataUFO* ufo = UFOCast(&mpTool->mpTarget);
-            if (ufo && ufo->field_714 == 0 && ufo->mCombatant.IsStealthed())
-                end = aim - mBeamDirection * 10.0f;
-        }
+        if (!bBeamDone) {
+            {
+                cSPGameDataUFO* ufo = UFOCast(&mpTool->mpTarget);
+                if (ufo && ufo->field_714 == 0 && ufo->mCombatant.IsStealthed())
+                    end = aim - mBeamDirection * 10.0f;
+            }
 
-        if (hitType != 0 && mpTool->mpTarget && len < mMaxBeamLength) {
-            mpTargetedCombatant = CombatantCast(&mpTool->mpTarget);
-            hitType = 0;
-            if ((start - mHitPosition).Length() > len)
-                mHitPosition = start + mBeamDirection * len;
-        }
+            if (hitType != 0 && mpTool->mpTarget && len < mMaxBeamLength) {
+                mpTargetedCombatant = CombatantCast(&mpTool->mpTarget);
+                hitType = 0;
+                if ((start - mHitPosition).Length() > len)
+                    mHitPosition = start + mBeamDirection * len;
+            }
 
-        if (PathPrefsForTool(mpTool) == 2)
-            BuildStraightPath(start, mHitPosition, &mPath);
-        else
-            FindProjectilePath(mpTool->mpOwner, GameDataCast(&mpTargetedCombatant), &mPath, end,
-                               PathPrefsForTool(mpTool), 0.0f);
-        mHitPosition = mPath.back();
+            if (PathPrefsForTool(mpTool) == 2)
+                BuildStraightPath(start, mHitPosition, &mPath);
+            else
+                FindProjectilePath(mpTool->mpOwner, GameDataCast(&mpTargetedCombatant), &mPath, end,
+                                   PathPrefsForTool(mpTool), 0.0f);
+            mHitPosition = mPath.back();
+        }
     } else {
         mBeamDirection = (end - start).Normalized();
         mpTargetedCombatant.reset();
@@ -284,11 +287,10 @@ bool cBeamUpdate::Update()
         BuildStraightPath(start, mHitPosition, &mPath);
     }
 
-hit_done:
     switch (hitType) {
     case 1: {
         mbHittingGround = true;
-        end = PlanetModel()->GetNormal(mHitPosition);
+        PlanetModel()->GetNormal(&end, &mHitPosition);
         Vector3 ortho = OrthogonalVector(end);
         mGroundHitOrientation = QuaternionFromFacingAndUp(ortho, end);
         break;

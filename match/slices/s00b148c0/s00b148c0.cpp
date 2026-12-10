@@ -39,8 +39,9 @@ struct IInput { virtual void v0(); virtual void v1(); virtual void v2(); virtual
                 virtual void v4(); virtual void v5(); virtual bool IsDown(int key); };
 struct IMsgServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                     virtual void v4(); virtual void Post(int id, void* msg, int arg); };
+struct IViewer { void GetViewport(int* rect); };   // cViewer::GetViewport 0x007c4010 (thiscall, ret 4)
 struct IWindow { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-                 virtual void v4(); virtual void v5(); virtual void v6(); virtual void* GetRectOwner(); };
+                 virtual void v4(); virtual void v5(); virtual void v6(); virtual IViewer* GetRectOwner(); };
 struct IApp { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
               virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
               virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
@@ -95,7 +96,6 @@ unsigned    GetCurrentGameMode();                 // 0x00b5b800
 IMsgServer* MessageServer();                      // 0x0067dcc0
 IDistGrid*  DebugDrawGrid();                      // 0x00f48aa0
 float       FUN_00b0f060(float lo, float hi, float x);     // clamp((x - lo)/(hi - lo))
-void        FUN_007c4010(void* owner, int* rect);          // 0x007c4010 (thiscall, rect[4])
 float       VectorLength(const Vec3* v);                   // 0x0040ae50
 float*      FUN_005ce2a0(float* out, const float* in);     // 0x005ce2a0
 Quat*       FUN_0059b060(Quat* out, const Vec3* axis, float angle);   // axis-angle to quaternion
@@ -338,9 +338,9 @@ void cTerrainCameraController::MoveCamera(float yawDelta, float pitchDelta, floa
 
     if (mMouseScrollIsActive) {
         IWindow* w = SP_App()->GetWindow();
-        IWindow* w2 = (IWindow*)w->GetRectOwner();
+        IViewer* w2 = w->GetRectOwner();
         int rect[4];
-        FUN_007c4010(w2, rect);
+        w2->GetViewport(rect);
         int cy2 = (rect[3] + rect[1]) / 2;
         int cx2 = (rect[2] + rect[0]) / 2;
         float nx = ClampF((mMouseX - mWinOffsetX) / (float)cx2, -1.0f, 1.0f);

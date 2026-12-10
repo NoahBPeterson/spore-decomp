@@ -544,7 +544,7 @@ void __fastcall Stream_ListPushBack(void* self, int, u32 a, u32 b, u32 c)
 // list-C append (allocates a 0x14 stream wrapper {next, impl, seq, 0, 0})
 // ---------------------------------------------------------------------------
 // @ 0x011e79f0
-void __fastcall Stream_ListAppend(void* self, int)
+void* __fastcall Stream_ListAppend(void* self, int)
 {
     char* impl = *(char**)((char*)self + 4);
     char* node = (char*)StreamImpl_operator_new(0x14);
@@ -565,6 +565,7 @@ void __fastcall Stream_ListAppend(void* self, int)
     *(char**)(impl + 0x48) = node;
     if (tail == 0) *(char**)(impl + 0x44) = node;
     else *(char**)tail = node;
+    return node;
 }
 
 // ---------------------------------------------------------------------------
@@ -660,7 +661,7 @@ void __fastcall Stream_Kill(void* self, int)
         ((Mutex*)(impl + 4))->Unlock();
 
         u32 thr = *(u32*)(impl + 0x74);
-        if ((int)old >= (int)thr && (int)(cur - old) < (int)thr)
+        if ((int)cur >= (int)thr && (int)(cur - old) < (int)thr)
         {
             *(u8*)(impl + 0x78) = 1;
             if (*(u32*)(impl + 0x68) == 1)

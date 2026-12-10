@@ -304,6 +304,7 @@ class cInputManager {
   bool IsCapturing();                                // 0x006c1100
   void* GetCaptured();                               // 0x006c10e0
   bool SetCapture(IWindow* window, void* object);    // 0x008045a0
+  void Dispose(bool b);                              // 0x00803bd0 (DragDropCaptureWin::Dispose)
 };
 cInputManager* InputManager();  // 0x00804500
 
@@ -620,10 +621,6 @@ class cSPPaletteSwatch : public cSPSwatch {
 void FUN_0080df80(void* a);          // 0x0080df80 (free-form declaration used by the destructor)
 void FUN_005f0320();                 // 0x005f0320
 void FUN_005ed6c0(void* a);          // 0x005ed6c0
-void* FUN_00804500();                // 0x00804500
-int  FUN_006c1100();                 // 0x006c1100
-void* FUN_006c10e0();                // 0x006c10e0
-void FUN_00803bd0(void* a);          // 0x00803bd0
 void* FUN_0113ae10();                // 0x0113ae10
 cBoundingBoxList* cSPBoundingBox_AddBoundingBox2();          // 0x0067cad0 (no-arg getter)
 cBoundingBoxList* cSPBoundingBox_AddBoundingBox2(void* a);   // 0x0067cad0 (same getter, argument ignored)
@@ -777,12 +774,11 @@ cSwatch3DView::~cSwatch3DView() {
 
 // @ 0x005F68A0
 void cSPSwatch::Shutdown() {
-  void* input = FUN_00804500();
-  if (FUN_006c1100()) {
+  cInputManager* input = InputManager();
+  if (input->IsCapturing()) {
     void* self = this ? CastInterface(0xee3f516e) : 0;
-    if (self == FUN_006c10e0()) {
-      FUN_00804500();
-      FUN_00803bd0(0);
+    if (self == input->GetCaptured()) {
+      InputManager()->Dispose(false);
     }
   }
   if (*(int**)((char*)this + 0x144)) {

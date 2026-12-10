@@ -57,12 +57,19 @@ float g_14c2f6c[7] = { 22050.0f, 24000.0f, 32000.0f, 44100.0f, 48000.0f, 0.0f, 0
 int g_14c2f88[6] = { 0, 1, 2, 3, 0, 0 };                // 0x14c2f88  device ordinal table
 extern uint8_t  g_14c2fa0[];                // 0x14c2fa0  [ordinal] -> max channels
 extern uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
-extern "C" void* __stdcall GetForegroundWindow();
-extern "C" void* __stdcall GetDesktopWindow();
-extern "C" int __stdcall DS_Ordinal9(void*, void*);       // DSOUND ordinal 9
-extern "C" int __stdcall DS_Ordinal1(void*, void*, int);  // DSOUND ordinal 1
+extern "C" __declspec(dllimport) void* __stdcall GetForegroundWindow();
+extern "C" __declspec(dllimport) void* __stdcall GetDesktopWindow();
+extern "C" int __stdcall FUN_0120ba6a(const void*, void*);        // 0x0120ba6a DSOUND ordinal 9 thunk
+extern "C" int __stdcall FUN_0120ba64(const void*, void*, int);   // 0x0120ba64 DSOUND ordinal 1 thunk
 #pragma function(memset)
 uint64_t FUN_0113ccf0(uint8_t*);                          // 0x113ccf0
+// COM call through a vtable slot, read into a register before the call (retail: mov eax,[ecx+N]; call eax).
+template <class FT> static inline FT Slot(void* obj, unsigned slot)
+{
+    void** vt = *(void***)obj;
+    FT volatile f = (FT)vt[slot];
+    return f;
+}
 static inline uint8_t&  B(void* p, unsigned o) { return *(uint8_t*)((char*)p + o); }
 static inline uint32_t& W(void* p, unsigned o) { return *(uint32_t*)((char*)p + o); }
 static inline void*&    P(void* p, unsigned o) { return *(void**)((char*)p + o); }
@@ -95,10 +102,10 @@ struct Ctx_s0113_cea0 {
     void     FUN_0113cf70();
     void     FUN_0113cff0(void*, int);
     void     FUN_0113d200(int);
-    bool     FUN_0113d3a0(int, int, int);
+    bool     FUN_0113d3a0(int, int, int);     // 0x0113d3a0  (match/slices/s0113cea0)
     int      FUN_0113d5d0();
     void     FUN_0113d710();
-    void     FUN_0113d7b0();
+    bool     FUN_0113d7b0();
     bool     FUN_0113d930();
     void     FUN_0113d9f0();
     void     FUN_0113dae0(int);
@@ -124,18 +131,17 @@ bool Ctx::FUN_0113cd80(uint8_t* p)
 }
 
 // @ 0x0113d7b0
-void Ctx_s0113_cea0::FUN_0113d7b0()
+bool Ctx_s0113_cea0::FUN_0113d7b0()
 {
-    uint8_t desc[0x60];
-    memset(desc, 0, sizeof(desc));
-    ((uint32_t*)desc)[0] = 0x60;
+    uint32_t caps[0x18];                        // DSCAPS (0x60 bytes); only dwSize is set before GetCaps
+    caps[0] = 0x60;
     uint8_t* buf = (uint8_t*)P(this, 0x48);
-    int r = ((int(__stdcall*)(void*, void*))((void**)buf)[4])(buf, desc);
+    int r = (Slot<int(__stdcall*)(void*, void*)>(buf, 4))(buf, caps);   // IDirectSound::GetCaps
     g_16e633c = 0;
     if (r < 0) {
         g_16e6306 = 0;
         B(this, 0x44) = 0;
-        return;
+        return false;
     }
     uint8_t maxCh = 0;
     for (int i = 0; i < 6; i++) {
@@ -151,8 +157,8 @@ void Ctx_s0113_cea0::FUN_0113d7b0()
             if (p) { Release(p); W(this, 0x4c) = 0; }
         }
     }
-    float lo = (float)(int)((uint32_t*)desc)[1];
-    float hi = (float)(int)((uint32_t*)desc)[2];
+    float lo = (float)caps[2];                  // dwMinSecondarySampleRate
+    float hi = (float)caps[3];                  // dwMaxSecondarySampleRate
     g_16e6306 = 0;
     for (int i = 0; i < 7; i++) {
         float rate = g_14c2f6c[i];
@@ -168,38 +174,33 @@ void Ctx_s0113_cea0::FUN_0113d7b0()
         }
     }
     B(this, 0x44) = 0;
+    return true;
 }
 
 // @ 0x0113d930
 bool Ctx_s0113_cea0::FUN_0113d930()
 {
     uint8_t local_10[16];
-    if (DS_Ordinal9(g_14f8eb4, local_10) < 0)
-        goto fail;
-    if (DS_Ordinal1(local_10, (char*)this + 0x48, 0) < 0) {
-        W(this, 0x48) = 0;
-        goto fail;
+    if (FUN_0120ba6a(g_14f8eb4, local_10) >= 0) {
+        if (FUN_0120ba64(local_10, (char*)this + 0x48, 0) < 0) {
+            W(this, 0x48) = 0;
+        } else {
+            uint8_t* ds = (uint8_t*)W(this, 0x48);
+            void* hwnd = GetForegroundWindow();
+            if (hwnd == 0)
+                hwnd = GetDesktopWindow();
+            if ((Slot<int(__stdcall*)(void*, void*, int)>(ds, 6))(ds, hwnd, 2) >= 0) {
+                if (((Ctx_s0113_cea0*)W(this, 0x40))->FUN_0113cd80(local_10 + 8) ||
+                    ((Ctx_s0113_cea0*)this)->FUN_0113d7b0()) {
+                    uint64_t v = FUN_0113ccf0(local_10 + 8);          // the GUID's last eight bytes
+                    ((Ctx_s0113_cea0*)((char*)W(this, 0x40) + 8))->M68c1b0((uint32_t)v, (uint32_t)(v >> 32));
+                    ((Ctx_s0113_cea0*)W(this, 0x40))->M11547e0();
+                    return true;
+                }
+            }
+        }
     }
-    {
-        uint8_t* ds = (uint8_t*)W(this, 0x48);
-        void* hwnd = GetForegroundWindow();
-        if (hwnd == 0)
-            hwnd = GetDesktopWindow();
-        if (((int(__stdcall*)(void*, void*, int))((void**)ds)[6])(ds, hwnd, 2) < 0)
-            goto fail;
-    }
-    if (!((Ctx_s0113_cea0*)W(this, 0x40))->FUN_0113cd80(local_10))
-        ((Ctx_s0113_cea0*)this)->FUN_0113d7b0();
-    {
-        uint64_t v = FUN_0113ccf0(local_10);
-        ((Ctx_s0113_cea0*)((char*)W(this, 0x40) + 8))->M68c1b0((uint32_t)v, (uint32_t)(v >> 32));
-        ((Ctx_s0113_cea0*)W(this, 0x40))->M11547e0();
-    }
-    return true;
-fail:
-    {
-        void* p = P(this, 0x48);
-        if (p) { Release(p); W(this, 0x48) = 0; }
-    }
+    void* p = P(this, 0x48);
+    if (p) { Release(p); W(this, 0x48) = 0; }
     return false;
 }

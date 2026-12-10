@@ -89,10 +89,7 @@ extern RandObj g_random_16778dc;                  // 0x016778dc
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
 extern float g_hkRealOne;    // 0x1485720
-float g_noiseSeed = 0.0f;    // 0x1679f4c
-extern "C" void FUN_00abb820(void* dst, int count, void* src);
-extern "C" void FUN_00d018d0(void* first, void* last);
-extern "C" void FUN_008399d0(void* pos, const void* value);
+extern float g_noiseSeed;    // 0x1679f4c
 typedef unsigned int u32;
 namespace EA {
 namespace Swarm {
@@ -143,12 +140,17 @@ struct RNG {
   int mState;
   void setSeed(u32 seed);
 };
-RandPair* g_pairs1Begin;
-RandPair* g_pairs1End;
-RandPair* g_pairs1Cap;
-RandPair* g_pairs2Begin;
-RandPair* g_pairs2End;
-RandPair* g_pairs2Cap;
+struct PairVec {                                     // 0x30 bytes
+  RandPair* mpBegin;                                 // +0x00
+  RandPair* mpEnd;                                   // +0x04
+  RandPair* mpCap;                                   // +0x08
+  char      mPad0c[0x24];                            // +0x0c
+  void InsertN(RandPair* pos, int count, const RandPair* value);   // 0x00abb820
+  void erase(RandPair* first, RandPair* last);                     // 0x00d018d0
+  void DoInsertValue(RandPair* pos, const RandPair* value);        // 0x008399d0
+};
+PairVec gNoisePairsA;                                // 0x01679e5c
+PairVec gNoisePairsB;                                // 0x01679e8c
 RandPair* __cdecl FUN_00abda70(RandPair* out, RNG* rng, const RandPair* minv, const RandPair* maxv);
 struct cNoiseSource {
   char mPad00[0x10];
@@ -407,19 +409,19 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
 {
   mField10 = cfg->v20();
   mField14 = cfg->v2c();
-  if (g_pairs1Begin == g_pairs1End) {
-    u32 count = (u32)(g_pairs1End - g_pairs1Begin);
+  if (gNoisePairsA.mpBegin == gNoisePairsA.mpEnd) {
+    u32 count = (u32)(gNoisePairsA.mpEnd - gNoisePairsA.mpBegin);
     RandPair fillValue;
     if (count < 0x40) {
-      FUN_00abb820(g_pairs1End, 0x40 - (int)count, &fillValue);
+      gNoisePairsA.InsertN(gNoisePairsA.mpEnd, 0x40 - (int)count, &fillValue);
     } else {
-      FUN_00d018d0(g_pairs1Begin + 0x40, g_pairs1End);
+      gNoisePairsA.erase(gNoisePairsA.mpBegin + 0x40, gNoisePairsA.mpEnd);
     }
-    count = (u32)(g_pairs2End - g_pairs2Begin);
+    count = (u32)(gNoisePairsB.mpEnd - gNoisePairsB.mpBegin);
     if (count < 0x40) {
-      FUN_00abb820(g_pairs2End, 0x40 - (int)count, &fillValue);
+      gNoisePairsB.InsertN(gNoisePairsB.mpEnd, 0x40 - (int)count, &fillValue);
     } else {
-      FUN_00d018d0(g_pairs2Begin + 0x40, g_pairs2End);
+      gNoisePairsB.erase(gNoisePairsB.mpBegin + 0x40, gNoisePairsB.mpEnd);
     }
     RNG rng;
     rng.setSeed(0x58);
@@ -431,11 +433,11 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
     minv.mY = -10.0f;
     for (int i = 0; i < 0x40; ++i) {
       RandPair* p = FUN_00abda70(&fillValue, &rng, &minv, &maxv);
-      if (g_pairs1End < g_pairs1Cap) {
-        *g_pairs1End = *p;
-        ++g_pairs1End;
+      if (gNoisePairsA.mpEnd < gNoisePairsA.mpCap) {
+        *gNoisePairsA.mpEnd = *p;
+        ++gNoisePairsA.mpEnd;
       } else {
-        FUN_008399d0(g_pairs1End, p);
+        gNoisePairsA.DoInsertValue(gNoisePairsA.mpEnd, p);
       }
     }
     float scale = g_noiseSeed * 0.015625f;
@@ -443,11 +445,11 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
       RandPair p;
       p.mX = 0.0f;
       p.mY = (float)sinf((float)i * scale) * 10.0f;
-      if (g_pairs2End < g_pairs2Cap) {
-        *g_pairs2End = p;
-        ++g_pairs2End;
+      if (gNoisePairsB.mpEnd < gNoisePairsB.mpCap) {
+        *gNoisePairsB.mpEnd = p;
+        ++gNoisePairsB.mpEnd;
       } else {
-        FUN_008399d0(g_pairs2End, &p);
+        gNoisePairsB.DoInsertValue(gNoisePairsB.mpEnd, &p);
       }
     }
   }

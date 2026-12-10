@@ -229,7 +229,7 @@ u32 FUN_011f50d0(u32* param_1, void* param_2)
 //  rw::graphics::IndexBuffer::GetResourceDescriptor @ 0x011f51d0
 // @ 0x011f51d0
 // ===================================================================================
-void FUN_011f51d0(ResDesc* out)
+ResDesc* FUN_011f51d0(ResDesc* out)
 {
   ResDesc d;
   d.v[0] = 0x1c;
@@ -241,6 +241,7 @@ void FUN_011f51d0(ResDesc* out)
   d.v[6] = 0;
   d.v[7] = 1;
   *out = d;
+  return out;   // eax = the destination
 }
 
 

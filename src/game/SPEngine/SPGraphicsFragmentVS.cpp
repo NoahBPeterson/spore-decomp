@@ -193,7 +193,7 @@ void  __cdecl VecU8DoInsertValues();                                            
 
 void  __cdecl BuildVsName(int a, int b);                                            // 0x006fe3c0
 void  __cdecl AppendVsParam(int a, int b);                                          // 0x006fe8f0
-void  __cdecl DumpVsSource(int a1, int a2);                                         // 0x006fea30
+void  __cdecl DumpVsSource(int a1, int a2, void* pRec);                            // 0x006fea30
 __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2);      // 0x006fec40
 bool  __cdecl SelectVertexShader(void* a1, const char* name);                       // 0x006feee0
 bool  __cdecl HasVertexParamName(void* name);                                       // 0x006fe350
@@ -613,9 +613,10 @@ char* AddFragmentDeclarations(char* buf, int idx, int* reg)
 }
 
 // @ 0x006fea30
-void __cdecl DumpVsSource(int a1, int a2)
+__declspec(noinline) void __cdecl DumpVsSource(int a1, int a2, void* pRec)
 {
-    (void)a1; (void)a2;
+    (void)a1; (void)a2; (void)pRec;
+    _ReadWriteBarrier();   // keeps the call from being folded away: the retail function writes the generated source
 }
 
 // @ 0x006fec40
@@ -644,13 +645,14 @@ __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
         }
         idx = -1 - idx;
         PixelFrag_PushBack();
+        records = (VsRecord*)gVsRecordsBegin;   // the push may have reallocated the vector
         if (idx < count)
             memmove(&records[idx + 1], &records[idx], (size_t)((count - idx) * sizeof(VsRecord)));
         VsRecord* rec = &records[idx];
         gSelectedVsRecord = rec;
         ZeroFillMem(rec, 0, sizeof(VsRecord));
         if (gVsDebugDump != 0)
-            DumpVsSource((int)a1, (int)a2);
+            DumpVsSource((int)a1, (int)a2, rec);
         rec->mLastUsedFrame = gCurrentFrameId;
         memcpy(rec->mBlob, a2, 0x20);
         int n1 = (int)(gVsParamElemEnd - gVsParamElemBegin);
@@ -787,7 +789,7 @@ void __cdecl ReadVSFragments(void* io)
                 EA_ReadBlock(io, buf.mpBegin, (int)sz);
                 void* dev = gD3DDevice;
                 void** vtbl = *(void***)dev;
-                ((void(__cdecl*)(void*, void*, void**))vtbl[0x16c / 4])
+                ((void(__stdcall*)(void*, void*, void**))vtbl[0x16c / 4])
                     (dev, buf.mpBegin, &r->mpShader);
             }
             EA_ReadUint32(io, &r->mCount, 1, 0);

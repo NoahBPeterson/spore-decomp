@@ -6,6 +6,7 @@ extern "C" char g_13eb938[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern int g_1440aec;   // 0x1440aec (offset from the list node to its object)
 extern float g_13f9428;   // 0.001f
 extern float g_1488874;   // 0.1f
 
@@ -16,7 +17,7 @@ extern float g_1488874;   // 0.1f
 #define FF(o, off) (*(float*)((uint8_t*)(o) + (off)))
 
 #include "EA/Stopwatch.h"
-struct S_93a3a0 { double __thiscall m(); };   // 0x93a3a0
+struct S_93a3a0 { long long __thiscall m(); };   // 0x93a3a0
 struct S_571e80 { void   __thiscall m(); };   // 0x571e80
 struct S_93a2e0 { void   __thiscall m(); };   // 0x93a2e0
 
@@ -78,7 +79,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
     if (msg == 0xc) {
         if (F(this_, 0x30) == 0)
             return 0;
-        double lo = ((S_93a3a0*)((uint8_t*)this_ + 0x18))->m();
+        long long lo = ((S_93a3a0*)((uint8_t*)this_ + 0x18))->m();
         float f = ((float)lo * FF(this_, 0x2c)) * g_13f9428;
         if (FB(this_, 0x38) == 0) {
             if (f < FF(this_, 0x14))
@@ -90,7 +91,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
         }
         ((S_571e80*)((uint8_t*)this_ + 0x18))->m();
 
-        if (F(this_, 0x30) > 0) {
+        if ((int)F(this_, 0x30) > 0) {
             void* e = VCALL1P(param_2, 0xd0, 0);
             uint8_t* cur = *(uint8_t**)((uint8_t*)this_ + 0x34);
             if (cur == *(uint8_t**)e) {
@@ -99,7 +100,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
                 VCALL0(param_2, 0xa0);
                 return 0;
             }
-            uint8_t* base = cur - 4;
+            uint8_t* base = cur + g_1440aec;
             void** vt = *(void***)base;
             void (__thiscall* fn)(void*, int, uint32_t) =
                 (void (__thiscall*)(void*, int, uint32_t))vt[0x7c / 4];
@@ -118,7 +119,7 @@ uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
         uint8_t* prev = *(uint8_t**)(cur + 4);
         F(this_, 0x34) = (uint32_t)prev;
         {
-            uint8_t* base = prev - 4;
+            uint8_t* base = prev + g_1440aec;
             void** vt = *(void***)base;
             void (__thiscall* fn)(void*, int, uint32_t) =
                 (void (__thiscall*)(void*, int, uint32_t))vt[0x7c / 4];

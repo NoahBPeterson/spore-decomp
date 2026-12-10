@@ -184,7 +184,7 @@ IEffectsManager* EffectsManager();                                 // 0x0067ddd0
 
 struct cCreatureFactory {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b)
-    virtual cAnimatingCreature* CreateCreature(void* desc);        // +0x30
+    virtual cAnimatingCreature* CreateCreature(void* desc, int a, void* b, void* c, int d);   // +0x30 (pops 20: GetCreatureDesc's four stack pushes are its arguments)
 };
 struct cFactoryOwner {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b)
@@ -200,7 +200,7 @@ struct cEmpire {
     uint32_t pad44[(0x88 - 0x44) / 4];
     uint8_t  pad88;
     bool     mb89;                                                 // +0x89
-    char* GetCreatureDesc(int a, void* b, void* c, int d);         // 0x00bef950
+    char* GetCreatureDesc();                                       // 0x00bef950 (no stack arguments)
 };
 struct cNounManager {
     cEmpire* GetEmpire(uint32_t politicalID);                      // 0x00b25f40
@@ -332,7 +332,7 @@ bool cCulturalConvertCityOrder::OnTick(float deltaTime)
         if (pBest && fBestDist < pBest->mPolitical.GetRange()) {
             cCreatureFactory* factory = FUN_00b3d240()->GetFactory();
             cEmpire* empire = NounManager()->GetEmpire(pBest->mPolitical.GetPoliticalID());
-            cAnimatingCreature* pHolo = factory->CreateCreature(empire->GetCreatureDesc(2, &g_169fa68, &g_15a2674, 1) + 0x504);
+            cAnimatingCreature* pHolo = factory->CreateCreature(empire->GetCreatureDesc() + 0x504, 1, &g_15a2674, &g_169fa68, 2);
             cAnimatingCreature* pOld = mpHologram;
             if (pHolo != pOld) {
                 if (pHolo)

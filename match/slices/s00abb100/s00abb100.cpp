@@ -5,7 +5,7 @@
 #include "types.h"
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0xf473a0
-extern "C" void operator_delete__(void* p);
+void __cdecl operator_delete__(void* p);  // 0x00f47380
 
 #define EASTL_ALLOC_H \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -71,7 +71,8 @@ struct Analyzer {
   void __thiscall Rebuild(float v);                     // FUN_00aba3f0 on (this-4)
   bool __thiscall Handle(int id, const float* data, int count);
 };
-void* __cdecl VBMove(void* dst, const void* src, unsigned int n);  // eastl vector<bool> DoInsertValue
+void* __cdecl VBMove(void* dst, const void* src, unsigned int n);  // 0x011e0744 eastl vector<bool> DoInsertValue
+extern const float DAT_01485720;  // 1.0f
 
 #define F(T, off) (*(T*)((char*)this + (off)))
 
@@ -108,16 +109,14 @@ bool __thiscall Analyzer::Handle(int id, const float* data, int count) {
           F(int, 0x34) = n - 1;
         else
           F(int, 0x34) = 0;
-        if (*(uint32_t*)(F(char*, 0x10) + 8) & 1) goto L26c;
       }
-      if (n <= 0) {
+      if (!(*(uint32_t*)(F(char*, 0x10) + 8) & 1) && n <= 0) {
         pts->Erase(pts->mBegin, pts->mEnd);
         info->Erase(info->mBegin, info->mEnd);
         bv->Clear();
         ((Analyzer*)((char*)this - 4))->Rebuild(0.0f);
         return true;
       }
-    L26c:
       pts->Reset(n);
       ((BoundsBox*)((char*)this + 0x48))->Reset();
       {
@@ -126,8 +125,8 @@ bool __thiscall Analyzer::Handle(int id, const float* data, int count) {
           v.y = p[-1] - F(float, 0xb8);
           v.x = p[-2] - F(float, 0xb4);
           v.z = p[0] - F(float, 0xbc);
-          if (F(float, 0xc0) != 1.0f) {
-            float s = 1.0f / F(float, 0xc0);
+          if (F(float, 0xc0) != DAT_01485720) {
+            float s = DAT_01485720 / F(float, 0xc0);
             v.x = s * v.x;
             v.y = v.y * s;
             v.z = v.z * s;
@@ -164,7 +163,7 @@ bool __thiscall Analyzer::Handle(int id, const float* data, int count) {
         uint32_t* e = bv->mEnd;
         VBMove(b, e, 0);
         bv->mEnd = bv->mEnd - (e - b);
-        float one = 1.0f;
+        float one = DAT_01485720;
         bv->Resize(pts->mEnd - pts->mBegin, &one);
       }
       if ((*(uint32_t*)(F(char*, 0x10) + 8) >> 6) & 1)
@@ -262,10 +261,8 @@ void __thiscall VecP8::InsertN_A(P8* pos, unsigned int n, const P8* val) {
     P8* p = CopyA(mBegin, pos, mem);
     P8* q = p;
     for (unsigned int i = n; i != 0; --i, ++q)
-      if (q) {
-        q->a = val->a;
-        q->b = val->b;
-      }
+      if (q)
+        *q = *val;
     P8* nend = CopyA(pos, mEnd, p + n);
     EFREE(mBegin);
     mBegin = mem;
@@ -291,7 +288,7 @@ void __thiscall VecP8::InsertN_B(P8* pos, unsigned int n, const P8* val) {
       }
       FUN_00abb5f0(oldEnd, n - after, &tmp);
       mEnd += n - after;
-      CopyFwdB(&pos, pos, oldEnd, mEnd, after);
+      CopyFwdB(&val, pos, oldEnd, mEnd, after);  // the copy's result goes to val's slot; pos stays intact
       mEnd += after;
       FillRange(pos, oldEnd, &tmp);
     }
@@ -533,7 +530,8 @@ struct VecFE {
   FilterElem* mCap;
   void __thiscall InsertN(FilterElem* pos, unsigned int n, const FilterElem* val);
 };
-extern FilterElem* __cdecl FEUninitCopy(void* dummy, FilterElem* first, FilterElem* last, FilterElem* dest);  // FUN_006f8710
+extern FilterElem* __cdecl FEUninitCopy(void* dummy, FilterElem* first, FilterElem* last, FilterElem* dest, FilterElem* extra);  // FUN_006f8710 (retail passes the insert position as a fifth argument)
+extern "C" void __cdecl FUN_00abbd80(FilterElem* dest, unsigned int n, FilterElem* src, FilterElem* extra);  // 0x00abbd80, grow path passes dest again
 extern void __cdecl FEDestroyRange(FilterElem* first, FilterElem* last, FilterElem* dummy);                    // FUN_00abb620
 void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem* val) {
   if (n <= (unsigned int)(mCap - mEnd)) {
@@ -548,14 +546,14 @@ void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem
       unsigned int after = mEnd - pos;
       if (n < after) {
         FilterElem* mid = oldEnd - n;
-        FEUninitCopy(&val, mid, oldEnd, oldEnd);
+        FEUninitCopy(&val, mid, oldEnd, oldEnd, pos);
         mEnd += n;
         FUN_00abbe20(pos, mid, oldEnd);
         FUN_00abbd30(pos, pos + n, &tmp);
       } else {
         FUN_00abbd80(oldEnd, n - after, &tmp);
         mEnd += n - after;
-        FEUninitCopy(&pos, pos, oldEnd, mEnd);
+        FEUninitCopy(&pos, pos, oldEnd, mEnd, pos);
         mEnd += after;
         FUN_00abbd30(pos, oldEnd, &tmp);
       }
@@ -572,7 +570,7 @@ void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem
     FUN_00abbc80(old, pos, mem);
     FilterElem* p = mem + (pos - old);
     FEDestroyRange(old, pos, mem);
-    FUN_00abbd80(p, n, (FilterElem*)val);
+    FUN_00abbd80(p, n, (FilterElem*)val, p);
     FilterElem* p2 = p + n;
     FilterElem* end = mEnd;
     FUN_00abbc80(pos, end, p2);

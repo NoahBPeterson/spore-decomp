@@ -1365,7 +1365,7 @@ extern wchar_t g_wstrEmpty16[];                 // 0x01667bac  eastl::gEmptyStri
 void*   __cdecl operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                              const char* pFile, int32_t nLine);                 // 0x00f473a0
 void*   __cdecl memcpy(void* pDst, const void* pSrc, uint32_t nBytes);          // 0x011e0744
-void*   __cdecl eastlMoveRange(void* pDst, const void* pSrc, uint32_t nBytes);  // 0x0099efa0
+void*   __cdecl eastlMoveRange(void* pFirst, void* pLast, void* pDst);  // 0x0099efa0 (copy [first,last) to dst, returns dst end)
 void*   __cdecl RBTreeIncrement(void* pNode);                                   // 0x00921580
 void    __cdecl RBTreeErase(void* pNode, void* pAnchor);                        // 0x00921880
 bool    __cdecl ReadInt32(void* pStream, void* pDst, uint32_t nCount, int32_t nEndian);   // 0x0093a780
@@ -3218,7 +3218,7 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
     if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
         operator_delete(mpBegin);
 
-    uint32_t nUsed = (uint32_t)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / 20;
+    int nUsed = (int)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / 20;
     mpBegin = pNew;
     mpEnd = pNew + nUsed;
     mpCap = pNew + nCount;
@@ -3506,10 +3506,10 @@ template <> void cVector_s00c7_7380<cEntry8>::Insert(cEntry8* pPos, const cEntry
     if (nNew != 0)
         pNew = (cEntry8*)operator_new(nNew * 8, g_szSimulator, 0, 0, g_szAllocatorH, 0xd1);
 
-    cEntry8* pSlot = (cEntry8*)eastlMoveRange(pNew, mpBegin, (uint32_t)((uint8_t*)pPos - (uint8_t*)mpBegin));
+    cEntry8* pSlot = (cEntry8*)eastlMoveRange(mpBegin, pPos, pNew);
     if (pSlot != 0)
         *pSlot = *pValue;
-    cEntry8* pNewEnd = (cEntry8*)eastlMoveRange(pSlot + 1, pPos, (uint32_t)((uint8_t*)mpEnd - (uint8_t*)pPos));
+    cEntry8* pNewEnd = (cEntry8*)eastlMoveRange(pPos, mpEnd, pSlot + 1);
     if (mpBegin != 0)
         operator_delete(mpBegin);
     mpBegin = pNew;

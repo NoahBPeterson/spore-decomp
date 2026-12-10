@@ -767,11 +767,12 @@ hkWorld::hkWorld(const hkWorldCinfo& info, unsigned int sdkVersion)
     m_entityEntityBroadPhaseListener = new hkEntityEntityBroadPhaseListener(this);
     m_broadPhaseBorderListener = new hkBroadPhaseBorderListener();
 
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY][BROAD_PHASE_PHANTOM] = m_phantomBroadPhaseListener;
+    // Listener table slots exactly as retail stores them (dispatcher +0x28 +0x44 +0x48 / +0x24 / +0x2c +0x4c +0x64 +0x68 +0x6c).
+    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY][BROAD_PHASE_ENTITY] = m_phantomBroadPhaseListener;
     m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_PHANTOM][BROAD_PHASE_INVALID] = m_phantomBroadPhaseListener;
     m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_PHANTOM][BROAD_PHASE_ENTITY] = m_phantomBroadPhaseListener;
     m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY][BROAD_PHASE_INVALID] = m_entityEntityBroadPhaseListener;
-    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY][BROAD_PHASE_BORDER] = m_broadPhaseBorderListener;
+    m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_ENTITY][BROAD_PHASE_PHANTOM] = m_broadPhaseBorderListener;
     m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_BORDER][BROAD_PHASE_INVALID] = m_broadPhaseBorderListener;
     m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_PHANTOM][BROAD_PHASE_PHANTOM] = m_broadPhaseBorderListener;
     m_broadPhaseDispatcher->m_broadPhaseListeners[BROAD_PHASE_BORDER][BROAD_PHASE_ENTITY] = m_broadPhaseBorderListener;

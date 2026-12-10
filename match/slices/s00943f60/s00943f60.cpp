@@ -160,7 +160,6 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 
 // Grow helper (0x0061c280) reached from both the heap and SSO string push_back paths.
-extern "C" void __cdecl sso_grow(void* s, u32 n);
 
 // ------------------------------------------------------------------ eastl
 
@@ -177,6 +176,8 @@ struct basic_string {
     void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void RangeInitialize(u32 n);                       // 0x00475ab0
     void push_back(char c);                            // 0x00944250
+    void grow(u32 n);                                  // 0x0061c280 (ret 4)
+    u32 find(char c, u32 pos) const;                   // 0x00607580 (ret 8)
     void Destroy() {
         if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0)
             operator_delete__(mpBegin);
@@ -208,6 +209,8 @@ struct sso_string {
             operator_delete__(b);
     }
     void append(const char* first, const char* last);  // 0x0060a150
+    void reserve(u32 n);                               // 0x0047c600 (ret 4)
+    void grow(u32 n);                                  // 0x0061c280 (ret 4)
     void assign(const char* first, const char* last);  // 0x0060a2c0
     void push_back(char c) {
         if (mpEnd + 1 == mpCapacity) {
@@ -222,7 +225,7 @@ struct sso_string {
             u32 cur  = (u32)(mpEnd - mpBegin);
             u32 low  = (cur <= want) ? cur : want;
             if (size < low + 1)
-                sso_grow(this, low + 1);
+                grow(low + 1);
         }
         *mpEnd = c;
         ++mpEnd;
@@ -270,7 +273,6 @@ extern "C" void* __cdecl eastl_allocate(u32 size, const char* name, int a, int b
                                         const char* file, int line);   // 0x00f473a0
 void* __cdecl operator_new(u32 size, const char* name, int a, int b,
                            const char* file, int line);                // 0x00f473a0
-extern "C" void  __cdecl FUN_0047c600(u32 n);                          // 0x0047c600
 extern "C" const char* __cdecl HeaderFieldToFieldString(int field);    // 0x00941c40
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
@@ -413,6 +415,7 @@ struct UTFHTTPRequest {
     void SetMethod(int method);                        // 0x009438c0
     UTFHTTPRequest* Construct();                       // 0x009442e0
     void Destroy();                                    // 0x00944380
+    void SetURL(const char* pURL);                     // 0x00942f70
     bool AddRequestParameter(const char* pName, const char* pValue);   // 0x00944660
     bool AddRequestParameterStr(const HeapString& name, const HeapString& value);  // 0x00944a10 (thunk)
 };
@@ -438,11 +441,8 @@ extern "C" void __cdecl FUN_0094cf40(void* p);                           // 0x00
 typedef void (__thiscall *FUN_0094cf40This)(void*);
 void __cdecl FUN_0060a100(HeapString* s);
 void __cdecl FUN_0060a150(void* s, const char* first, const char* last);
-void __cdecl FUN_0060a2c0(void* s, const char* first, const char* last);
 void __cdecl FUN_00919a40(HeapString* s);
 void __cdecl FUN_00530670(HeapString* s);
-void __cdecl FUN_0061c280(HeapString* s, u32 n);
-int  __cdecl FUN_00607580(HeapString* s, char c, u32 pos);
 void __cdecl FUN_00943a30();
 void __cdecl FUN_009421b0();
 void __cdecl FUN_0091c280();
@@ -547,7 +547,7 @@ void HeapString::push_back(char c) {
         u32 cur  = (u32)(mpEnd - mpBegin);
         u32 low  = (cur <= want) ? cur : want;
         if (size < low + 1)
-            sso_grow(this, low + 1);
+            grow(low + 1);
     }
     *mpEnd = c;
     ++mpEnd;
@@ -714,7 +714,6 @@ void HTTPClientEx::Destroy() {
 }
 
 // HTTPRequest::SetURL internal (called with the request; it forwards to the URL at +0x30).
-extern "C" void __cdecl HTTPRequest_SetURL(void* req, const char* url);   // 0x00942f70
 
 // ---------------------------------------------------------------------------
 // @ 0x00944660  UTFInternet::HTTPRequest::AddRequestParameter
@@ -727,15 +726,15 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue) 
 
     SsoString200 line;
     line.init();
-    int hash = (int)FUN_00607580(url, '#', 0);
+    int hash = (int)url->find('#', 0);
     const char* hashEnd;
     if (hash == -1)
         hashEnd = url->mpEnd;
     else
         hashEnd = url->mpBegin + hash;
-    FUN_0060a2c0(&line, url->mpBegin, hashEnd);
+    line.assign(url->mpBegin, hashEnd);
 
-    int q = (int)FUN_00607580(url, '?', 0);
+    int q = (int)url->find('?', 0);
     char sep = (q == -1) ? '&' : '?';
     line.push_back(sep);
     line.append(pName, pName + strlen(pName));
@@ -746,7 +745,7 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue) 
         enc.mpBegin = kVtblEmpty8;
         enc.mpEnd   = kVtblEmpty8;
         enc.mPad0c  = (int)kVtblEmpty8b;
-        FUN_0047c600((u32)(strlen(pValue) * 3));
+        enc.reserve((u32)(strlen(pValue) * 3));
         if (!URL_ConvertPathToEncodedForm(pValue, &enc, 0)) {
             enc.Destroy();
             line.DeallocateSelf();
@@ -759,7 +758,7 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue) 
     if (hash != -1)
         line.append(url->mpBegin + hash, url->mpEnd);
 
-    HTTPRequest_SetURL(this, line.mpBegin);
+    SetURL(line.mpBegin);
     line.Destroy();
     return true;
 }

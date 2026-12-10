@@ -9,25 +9,31 @@ typedef unsigned int size_t;
 void* operator new[](size_t, const char*, int, unsigned, const char*, int);
 void  operator_delete__(void*); // 0x00f47380
 void* FUN_0042dee0(void* alloc, int size, int align, int flags); // @ 0x42dee0
-void  FUN_00423820(void* self, int a, int b);
-void  FUN_0047d390(void* self, int a, int b);
 void  VariantAssign(void* dst, void* src);
 void  WAssign(void* self, const wchar_t* a, const wchar_t* b);
 void  AAssign(void* self, const char* a, const char* b);
 void  FUN_005498a0(void* a);         // @ 0x5498a0
 void  FUN_0054a5d0(void* a);
-void  FUN_0054aba0(void* a);
-void  FUN_0050d440(void* a);
 void  FUN_00549940(void* a);
-void  FUN_0054a670(void* a);
-void  FUN_0054ac70(void* a);
-void  FUN_0054afe0(void* a);
-void  FUN_004e4350(void* a);
 void  FUN_005477a0(void* self);      // @ 0x5477a0 dtor
 int   FUN_0054a4d0(int a, int b, int c);
 int   FUN_0054a570(int n, int a, int b);
 void  FUN_0054a470(int a);
 void  FUN_0054a920(int a, int b);
+
+// Sub-objects of the 0x118-byte element; each is a distinct retail thiscall (this = the field).
+struct WStrE { void AllocateSelf(int first, int last); };      // 0x00423820
+struct AStrE { void RangeInit(int first, int last); };         // 0x0047d390
+struct WVecE {
+    void CopyCtor(const void* src);                            // 0x0054aba0
+    void Assign(const void* src);                              // 0x0054ac70
+};
+struct U32VecE {
+    void CopyCtor(const void* src);                            // 0x0050d440
+    void Assign(const void* src);                              // 0x0054afe0
+};
+struct PairVecE { void Assign(const void* src); };            // 0x0054a670
+struct RefPtrE { void Assign(const void* src); };              // 0x004e4350
 
 // A 0x14 element of the vector: the insert helper is a thiscall member of the element.
 struct Elem14 {
@@ -53,9 +59,9 @@ int* Obj44::FUN_00548d90(int* param_2)
 {
     int* p = (int*)this;
     p[0] = 0; p[1] = 0; p[2] = 0;
-    FUN_00423820(p, param_2[0], param_2[1]);
+    ((WStrE*)(p))->AllocateSelf(param_2[0], param_2[1]);
     p[4] = 0; p[5] = 0; p[6] = 0;
-    FUN_00423820(p + 4, param_2[4], param_2[5]);
+    ((WStrE*)(p + 4))->AllocateSelf(param_2[4], param_2[5]);
     *(unsigned short*)(p + 0xc) = 0;
     *(unsigned short*)((char*)p + 0x32) = 0;
     VariantAssign(p + 8, param_2 + 8);
@@ -79,19 +85,19 @@ int* Obj44::FUN_00548ee0(int* param_2)
 {
     int* p = (int*)this;
     p[0] = 0; p[1] = 0; p[2] = 0;
-    FUN_0047d390(p, param_2[0], param_2[1]);
+    ((AStrE*)(p))->RangeInit(param_2[0], param_2[1]);
     p[4] = param_2[4]; p[5] = param_2[5];
     p[6] = 0; p[7] = 0; p[8] = 0;
-    FUN_00423820(p + 6, param_2[6], param_2[7]);
+    ((WStrE*)(p + 6))->AllocateSelf(param_2[6], param_2[7]);
     p[10] = param_2[10]; p[0xb] = param_2[0xb]; p[0xc] = param_2[0xc];
     p[0xd] = param_2[0xd]; p[0xe] = param_2[0xe]; p[0xf] = param_2[0xf];
     p[0x10] = param_2[0x10]; p[0x11] = param_2[0x11];
     p[0x12] = 0; p[0x13] = 0; p[0x14] = 0;
-    FUN_00423820(p + 0x12, param_2[0x12], param_2[0x13]);
+    ((WStrE*)(p + 0x12))->AllocateSelf(param_2[0x12], param_2[0x13]);
     p[0x16] = param_2[0x16]; p[0x17] = param_2[0x17];
     p[0x18] = param_2[0x18]; p[0x19] = param_2[0x19];
     p[0x1a] = 0; p[0x1b] = 0; p[0x1c] = 0;
-    FUN_00423820(p + 0x1a, param_2[0x1a], param_2[0x1b]);
+    ((WStrE*)(p + 0x1a))->AllocateSelf(param_2[0x1a], param_2[0x1b]);
     FUN_005498a0(param_2 + 0x1e);
     FUN_0054a5d0(param_2 + 0x23);
     *(unsigned char*)(p + 0x28) = *(unsigned char*)(param_2 + 0x28);
@@ -99,14 +105,14 @@ int* Obj44::FUN_00548ee0(int* param_2)
     *ref = param_2[0x29];
     if (*ref != 0) *(int*)(*ref + 4) = *(int*)(*ref + 4) + 1;
     p[0x2a] = 0; p[0x2b] = 0; p[0x2c] = 0;
-    FUN_0047d390(p + 0x2a, param_2[0x2a], param_2[0x2b]);
+    ((AStrE*)(p + 0x2a))->RangeInit(param_2[0x2a], param_2[0x2b]);
     p[0x2e] = 0; p[0x2f] = 0; p[0x30] = 0;
-    FUN_0047d390(p + 0x2e, param_2[0x2e], param_2[0x2f]);
+    ((AStrE*)(p + 0x2e))->RangeInit(param_2[0x2e], param_2[0x2f]);
     p[0x32] = param_2[0x32]; p[0x33] = param_2[0x33];
     p[0x34] = 0; p[0x35] = 0; p[0x36] = 0;
-    FUN_00423820(p + 0x34, param_2[0x34], param_2[0x35]);
-    FUN_0054aba0(param_2 + 0x38);
-    FUN_0050d440(param_2 + 0x3e);
+    ((WStrE*)(p + 0x34))->AllocateSelf(param_2[0x34], param_2[0x35]);
+    ((WVecE*)(p + 0x38))->CopyCtor(param_2 + 0x38);
+    ((U32VecE*)(p + 0x3e))->CopyCtor(param_2 + 0x3e);
     *(unsigned char*)(p + 0x44) = *(unsigned char*)(param_2 + 0x44);
     return p;
 }
@@ -130,9 +136,9 @@ int* Obj44::FUN_00549250(int* param_2)
     if (param_2 + 0x1a != p + 0x1a)
         WAssign(p + 0x1a, (const wchar_t*)param_2[0x1a], (const wchar_t*)param_2[0x1b]);
     ((Obj44*)(p + 0x1e))->FUN_00549940((unsigned*)(param_2 + 0x1e));
-    FUN_0054a670(param_2 + 0x23);
+    ((PairVecE*)(p + 0x23))->Assign(param_2 + 0x23);
     *(unsigned char*)(p + 0x28) = *(unsigned char*)(param_2 + 0x28);
-    FUN_004e4350(param_2 + 0x29);
+    ((RefPtrE*)(p + 0x29))->Assign(param_2 + 0x29);
     if (param_2 + 0x2a != p + 0x2a)
         AAssign(p + 0x2a, (const char*)param_2[0x2a], (const char*)param_2[0x2b]);
     if (param_2 + 0x2e != p + 0x2e)
@@ -140,8 +146,8 @@ int* Obj44::FUN_00549250(int* param_2)
     p[0x32] = param_2[0x32]; p[0x33] = param_2[0x33];
     if (param_2 + 0x34 != p + 0x34)
         WAssign(p + 0x34, (const wchar_t*)param_2[0x34], (const wchar_t*)param_2[0x35]);
-    FUN_0054ac70(param_2 + 0x38);
-    FUN_0054afe0(param_2 + 0x3e);
+    ((WVecE*)(p + 0x38))->Assign(param_2 + 0x38);
+    ((U32VecE*)(p + 0x3e))->Assign(param_2 + 0x3e);
     *(unsigned char*)(p + 0x44) = *(unsigned char*)(param_2 + 0x44);
     return p;
 }
@@ -151,17 +157,17 @@ int* Obj44::FUN_00549500(int* param_2)
 {
     int* p = (int*)this;
     p[0] = 0; p[1] = 0; p[2] = 0;
-    FUN_00423820(p, param_2[0], param_2[1]);
+    ((WStrE*)(p))->AllocateSelf(param_2[0], param_2[1]);
     p[4] = param_2[4]; p[5] = param_2[5];
     p[6] = 0; p[7] = 0; p[8] = 0;
-    FUN_00423820(p + 6, param_2[6], param_2[7]);
+    ((WStrE*)(p + 6))->AllocateSelf(param_2[6], param_2[7]);
     p[10] = 0; p[0xb] = 0; p[0xc] = 0;
-    FUN_00423820(p + 10, param_2[10], param_2[0xb]);
+    ((WStrE*)(p + 10))->AllocateSelf(param_2[10], param_2[0xb]);
     p[0xe] = param_2[0xe]; p[0xf] = param_2[0xf]; p[0x10] = param_2[0x10];
     p[0x11] = 0; p[0x12] = 0; p[0x13] = 0;
-    FUN_0047d390(p + 0x11, param_2[0x11], param_2[0x12]);
+    ((AStrE*)(p + 0x11))->RangeInit(param_2[0x11], param_2[0x12]);
     p[0x15] = 0; p[0x16] = 0; p[0x17] = 0;
-    FUN_0047d390(p + 0x15, param_2[0x15], param_2[0x16]);
+    ((AStrE*)(p + 0x15))->RangeInit(param_2[0x15], param_2[0x16]);
     p[0x19] = param_2[0x19]; p[0x1a] = param_2[0x1a];
     return p;
 }

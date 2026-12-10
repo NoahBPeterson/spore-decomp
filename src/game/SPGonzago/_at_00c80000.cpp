@@ -552,8 +552,8 @@ struct FloatMap {                // eastl::map<u32, float>
   MapIter_00c8c550 DoInsertValue_00c8c550(MapIter_00c8c550 pos, const KeyFloat_00c8c550& value, FalseTag_00c8c550 tag);  // 0x00baa660
   float*    Insert(const u32& key);        // 0x00c8c550
   float*    Find(const u32& key);
+  void      DoNukeSubtree(MapNodeF* node);   // 0x009a9600, thiscall ret 4
 };
-void      __cdecl DoNukeSubtree(MapNodeF* node);              // 0x009a9600
 void      __cdecl operator_delete_array(void* p);             // 0x00f47380
 struct cBuilding {
   s32    GetEmpireID();          // 0x00a1ad10
@@ -602,7 +602,7 @@ struct cNounVec {                // eastl::vector<cNoun*> with intrusive refcoun
   cNoun** mpBegin_00;
   cNoun** mpEnd_04;
   cNoun** mpCap_08;
-  void Grow(cNoun** value);                     // 0x00aea5d0
+  void Grow(cNoun** pEnd, cNoun** value);       // 0x00aea5d0, thiscall ret 8
   void Push(cNoun* item) {
     if (mpEnd_04 < mpCap_08) {
       cNoun** slot = mpEnd_04++;
@@ -612,7 +612,7 @@ struct cNounVec {                // eastl::vector<cNoun*> with intrusive refcoun
           item->AddRef();
       }
     } else {
-      Grow(&item);
+      Grow(mpEnd_04, &item);
     }
   }
 };
@@ -657,6 +657,7 @@ struct cTribe {
   s32      GetSizeX();           // 0x00bd9bb0
   void*    GetCityHall();        // 0x00bd9b40
   void     FUN_00be2070(s32 a, s32 b);           // 0x00be2070
+  void     DestroyAgent(cMember* member);        // 0x00be33e0, thiscall ret 4
   MemberPool* GetMembers();      // 0x00c8e810
 };
 struct CityHall {
@@ -665,7 +666,6 @@ struct CityHall {
 };
 void __cdecl FUN_00829110(MemberVec* out, cMember** begin, cMember** end,
                           cMember** pool, void* hall);     // 0x00829110
-void __cdecl FUN_00be33e0(cMember* member);                // 0x00be33e0
 float* FloatMap::Insert(const u32& key)
 {
   MapNodeF* node = mAnchor_04.mpParent_08;
@@ -819,7 +819,9 @@ int32_t __cdecl FUN_00c70420(cPlanet* pPlanet);                    // 0x00c70420
 void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pDst, int32_t nHint); // 0x00829110
 void    __cdecl FUN_00c8c0f0(void* pEntry, float fRatio, int32_t nMin); // 0x00c8c0f0
 void    __cdecl FUN_00c35240(cPlanet* pPlanet, int32_t nEmpire);    // 0x00c35240
-bool    __cdecl FUN_00c35810(void* pEntry, int32_t nEmpire);        // 0x00c35810 (thiscall style)
+struct EmpireRemoveT {
+    bool Remove(void* planet);   // 0x00c35810, thiscall ret 4
+};
 void    __cdecl FUN_00c8c9d0(cPlanet* pPlanet);
 void    __cdecl FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin);
 void    __cdecl FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin,
@@ -1127,7 +1129,7 @@ void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
   while (--index >= 0 && roomX > 0) {
     cMember* member = kept.mpBegin_00[index];
     if (member != hall && member->mCombat_120.GetDamageState() == 0) {
-      FUN_00be33e0(member);
+      tribe->DestroyAgent(member);
       --roomX;
     }
   }
@@ -1280,7 +1282,7 @@ float FUN_00c8c5d0(cSim* sim, s32* outKey)
 
   MapNodeF* node = map.mAnchor_04.mpParent_08;
   while (node) {
-    DoNukeSubtree(node->mpRight_00);
+    map.DoNukeSubtree(node->mpRight_00);
     MapNodeF* next = node->mpLeft_04;
     operator_delete_array(node);
     node = next;
@@ -1323,7 +1325,7 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
 
   MapNodeF* node = map.mAnchor_04.mpParent_08;
   while (node) {
-    DoNukeSubtree(node->mpRight_00);
+    map.DoNukeSubtree(node->mpRight_00);
     MapNodeF* next = node->mpLeft_04;
     operator_delete_array(node);
     node = next;
@@ -1512,7 +1514,7 @@ void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         nRemaining = nCount - nMin;
 
     void* pAvatar = pPlanet->GetAvatar();
-    StarManager()->GetEmpireByID(pAvatar);
+    EmpireRemoveT* pEmpire = (EmpireRemoveT*)StarManager()->GetEmpireByID(pAvatar);
 
     for (int32_t i = 0; i < nCount; ++i)
     {
@@ -1524,7 +1526,7 @@ void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
         else
         {
             FUN_00c8cb20(pCur, 0.0f, 0, 0.0f, 0);
-            FUN_00c35810(pCur, 0);
+            pEmpire->Remove(pCur);
             --nRemaining;
         }
     }

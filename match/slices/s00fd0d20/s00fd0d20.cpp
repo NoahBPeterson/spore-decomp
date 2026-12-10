@@ -189,8 +189,10 @@ const short* __cdecl Idct8x8(const short* in, const short* quant, short* out)
 #define G_IDCT_WORDS ((short*)0x016d91a0)                 // word view of the IDCT table
 #define G_IDCT_SOURCE ((const short*)0x015b3660)          // source words for the table
 #define G_VP6_DITHER (*(__m64*)0x015b3680)                // 8-byte dither mask
-#define G_VP6_TILE_PACKED ((unsigned char*)0x015b3460)    // 0x40-byte packed tiles
-#define G_VP6_TILE_UNPACKED ((unsigned char*)0x015b3360)  // 0x20-byte unpacked tiles
+extern "C" unsigned char g_15b3460[];               // 0x40-byte packed tiles
+extern "C" unsigned char g_15b3360[];               // 0x20-byte unpacked tiles
+#define G_VP6_TILE_PACKED g_15b3460
+#define G_VP6_TILE_UNPACKED g_15b3360
 extern int gVp6IndexTable[0x40];        // 0x015b3788
 extern int gVp6TableA[];                // 0x015b3888
 extern int gVp6TableB[];                // 0x015b3988
@@ -228,14 +230,17 @@ void __cdecl FUN_00fd0d20(int a, int b, unsigned char (*out)[16], int n, int til
         } else if (len == n) {
             FUN_00fd0aa0(a, tmp, n, n, 8, 8, G_VP6_TILE_PACKED + tileB * 0x40);
         } else {
-            if (len == n - 1)
+            bool shifted = false;
+            if (len == n - 1) {
                 --a;
-            else if (len != n + 1)
-                goto unpack;
-            FUN_00fd0cc0(a, tmp, n, G_VP6_TILE_PACKED + tileA * 0x40,
-                         G_VP6_TILE_PACKED + tileB * 0x40);
+                shifted = true;
+            } else if (len == n + 1) {
+                shifted = true;
+            }
+            if (shifted)
+                FUN_00fd0cc0(a, tmp, n, G_VP6_TILE_PACKED + tileA * 0x40,
+                             G_VP6_TILE_PACKED + tileB * 0x40);
         }
-unpack:
         {
             __m128i zero = _mm_setzero_si128();
             for (int i = 0; i < 8; i++) {

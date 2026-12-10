@@ -102,7 +102,7 @@ struct SimMgr {
 
     int    FUN_00ddb880(void* key);                   // 0x00ddb880
     int    FUN_00ddb9f0(Civ* civ);                    // 0x00ddb9f0
-    void   FUN_00ddb0d0(Boid* e, int dtMs);           // 0x00ddb0d0
+    bool   FUN_00ddb0d0(Boid* e, int dtMs);           // 0x00ddb0d0
     void   FUN_00ddb600(Boid* e);                     // 0x00ddb600
     void   FUN_00ddb760();                            // 0x00ddb760
     void   FUN_00ddb790();                            // 0x00ddb790
@@ -112,7 +112,7 @@ struct SimMgr {
 // ---------------------------------------------------------------------------
 // Callees (addresses in comments).
 // ---------------------------------------------------------------------------
-extern "C" int  __cdecl FUN_00ddaa20();                           // 0x00ddaa20 (register arg)
+void __cdecl FUN_00ddaa20(void* self, void* arg);                 // 0x00ddaa20 (retail: receiver in ecx, argument in eax)
 extern "C" void __cdecl FUN_0040cd80(void* dst, void* src);       // 0x0040cd80 (0x40 byte copy)
 extern "C" int  __cdecl FUN_00401090();                           // 0x00401090 GetSetting
 extern "C" float __cdecl FUN_00572a10(float lo, float hi);       // 0x00572a10 RandomFloatRange
@@ -126,7 +126,8 @@ extern "C" void __cdecl FUN_00572020(int obj, int one);           // 0x00572020
 extern "C" void __cdecl AudioSetListener3(int obj, float x, float y, float z); // 0x009fbc50
 extern "C" void* __cdecl FUN_005b2500(void* out, const void* a, const void* b, float t); // Slerp
 extern "C" void* __cdecl FUN_004a9b40(void* out, const void* q);  // QuaternionToMatrix
-extern "C" void __cdecl Matrix3_Assign(void* m, const void* src); // 0x0041cb40
+extern "C" void __cdecl FUN_0041cb40(void* m, const void* src);   // 0x0041cb40 Matrix3::Assign (thiscall)
+extern "C" void __cdecl FUN_00537dc0(void* dst, const void* src); // 0x00537dc0 cSPTransformOps::Assign (thiscall)
 extern "C" void __cdecl FUN_00dde590(void* v, void* q);           // 0x00dde590
 extern "C" void __cdecl FUN_00eb4420(void* v, void* q);           // 0x00eb4420 cView::UpdateTransform
 extern "C" void __cdecl FUN_00dda500();                           // 0x00dda500
@@ -168,23 +169,33 @@ extern char  g_16a0b28[];                                         // 0x016a0b28 
 extern char  g_16a0c14[];                                         // 0x016a0c14 (table A)
 extern char  g_16a0c28[];                                         // 0x016a0c28 (98-float table)
 
+struct Xf0x38 {              // cSPTransform: 0x38 bytes
+    unsigned short mFlags;   // +0x00
+    unsigned short mMods;    // +0x02
+    float mTx, mTy, mTz;     // +0x04
+    float mScale;            // +0x10
+    float mRot[9];           // +0x14
+};
+static inline void XfCopy40cd80(void* dst, const void* src) { ((void(__thiscall*)(void*, const void*))FUN_0040cd80)(dst, src); }
+static inline void XfAssign(void* dst, const void* src) { ((void(__thiscall*)(void*, const void*))FUN_00537dc0)(dst, src); }
+
 // ---------------------------------------------------------------------------
 // @ 0x00ddb0d0
 // Per-frame update of one element: advance the animation cursor, integrate
 // velocity into position, rebuild the local transform matrices, push the
 // transform into the attached views/effects and mirror the state word.
 // ---------------------------------------------------------------------------
-void SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
+bool SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
 {
-    float f = (float)dtMs;
+    double d = (double)dtMs;
     if (dtMs < 0)
-        f += 4294967296.0f;
-    f *= 0.001f;
+        d += g_13f4fd0;
+    float f = (float)(d * g_13f9428);
 
     char ok = 1;
     if (e->mFC == 0) {
-        FUN_00ddaa20();
-        FUN_00ddaa20();
+        FUN_00ddaa20(mpMgr14, e->mResA);
+        FUN_00ddaa20(mpMgr14, e->mResB);
     }
     void** table = (void**)e->mF8;
     if (table == 0) {
@@ -213,7 +224,7 @@ void SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
 
     char* t = (char*)e->mResA;
     if (t != 0) {
-        *(int*)(t + 0x18) = 0x3f800000;
+        *(float*)(t + 0x18) = g_1485720;
         for (int i = 0; i < 9; ++i)
             ((int*)(t + 0x1c))[i] = ((int*)g_16a0b28)[i];
         *(float*)(t + 0x0c) = g_16a0b0c;
@@ -221,54 +232,59 @@ void SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
         *(float*)(t + 0x14) = g_16a0b14;
         *(unsigned short*)(t + 8) = 0;
         *(unsigned short*)(t + 0x0a) = 0;
+        t = (char*)e->mResA;
         *(float*)(t + 0x0c) = e->mPos.x;
         *(float*)(t + 0x10) = e->mPos.y;
         *(unsigned short*)(t + 8) |= 4;
         *(short*)(t + 0x0a) += 1;
         *(float*)(t + 0x14) = e->mPos.z;
-        if (e->m98 > g_13f9428)
+        if (g_13f9428 > e->m98)
             e->m98 = g_13f9428;
+        t = (char*)e->mResA;
         *(short*)(t + 0x0a) += 1;
         *(float*)(t + 0x18) = e->m98;
-        Vec4 q;
-        FUN_004a9b40(&q, &e->mM48[0]);
+        float m[9];
+        void* q = FUN_004a9b40(m, &e->mM48[0]);
+        t = (char*)e->mResA;
         for (int j = 0; j < 9; ++j)
-            ((int*)(t + 0x1c))[j] = ((int*)&q)[j];
+            ((int*)(t + 0x1c))[j] = ((int*)q)[j];
         *(unsigned short*)(t + 8) |= 2;
         *(short*)(t + 0x0a) += 1;
     }
 
     if (e->mD4 != 0) {
         Mgr* app = (Mgr*)FUN_0067dd10();
-        Mgr* a = (Mgr*)vtcall<int>(app, 0x18);
+        Mgr* a = (Mgr*)vtcall<int>(app, 0x50);
         Mgr* b = (Mgr*)vtcall<int>(a, 0x38);
-        int i1 = 0, i2 = 0;
+        void* i1 = 0;
+        void* i2 = 0;
         if (b != 0) {
-            i1 = vtcall<int>(b, 0x08);
-            i2 = vtcall<int>(b, 0x08);
+            i1 = ((void* (__thiscall*)(Mgr*, unsigned))b->vftable[0x0c / 4])(b, 0x7ba6612);
+            i2 = ((void* (__thiscall*)(Mgr*, unsigned))b->vftable[0x0c / 4])(b, 0x7ba65f3);
         }
-        Vec4 local;
-        local.x = g_1485378;
-        local.y = g_16a0b0c;
-        local.z = g_16a0b10;
-        local.w = g_16a0b14;
-        char mat[0x24];
-        Matrix3_Assign(mat, g_16a0b28);
+        Xf0x38 xf;
+        xf.mTx = g_16a0b0c;
+        xf.mTy = g_16a0b10;
+        xf.mTz = g_16a0b14;
+        xf.mFlags = 0;
+        xf.mMods = 0;
+        xf.mScale = g_1485720;
+        ((void* (__thiscall*)(void*, const void*))FUN_0041cb40)(xf.mRot, g_16a0b28);
         if (i2 != 0) {
-            FUN_00dde590((void*)i2, &local);
-            FUN_0040cd80(t + 8, &local);
+            ((void (__thiscall*)(void*, void*))FUN_00dde590)(i2, &xf);
+            XfCopy40cd80((char*)e->mResA + 8, &xf);
         } else if (i1 != 0) {
-            FUN_00eb4420((void*)i1, &local);
-            FUN_0040cd80(t + 8, &local);
+            ((void (__thiscall*)(void*, void*))FUN_00eb4420)(i1, &xf);
+            XfCopy40cd80((char*)e->mResA + 8, &xf);
         }
     }
 
     if (e->mResA != 0)
-        FUN_0040cd80((char*)e->mResA + 8, this->mTransform38);
+        XfCopy40cd80((char*)e->mResA + 8, this->mTransform38);
     if (e->mResB != 0)
-        FUN_0040cd80((char*)e->mResB + 8, (char*)e->mResA + 8);
+        XfAssign((char*)e->mResB + 8, (char*)e->mResA + 8);
     if (e->mEffect != 0)
-        ((void (__thiscall*)(Mgr*, int))((Mgr*)e->mEffect)->vftable[0x3c / 4])((Mgr*)e->mEffect, (int)((char*)e->mResA + 8));
+        ((void (__thiscall*)(Mgr*, void*))((Mgr*)e->mEffect)->vftable[0x18 / 4])((Mgr*)e->mEffect, (char*)e->mResA + 8);
     if (e->mD0 != 0)
         AudioSetListener3(e->mD0, e->mPos.x, e->mPos.y, e->mPos.z);
     if (e->mFC == 2) {
@@ -282,6 +298,7 @@ void SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
         *(float*)(o + 0x1c) = e->mM48[0].w;
         *(float*)(o + 0x3c) = e->m98;
     }
+    return ok != 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -324,6 +341,22 @@ extern "C" char __stdcall FUN_00ddb480(Boid* e, int unused)
     return res;
 }
 
+// Drops one reference on a model object: the object's first field is the owner whose vtable
+// slot 0x16c detaches it and slot 0x170 destroys it (retail inlines this twice).
+static __forceinline void ReleaseModelRef(void* obj)
+{
+    void** owner = *(void***)obj;
+    ((void (__thiscall*)(void*, void*, int))(*(void***)owner)[0x16c / 4])(owner, obj, 0);
+    int cnt = *(int*)((char*)obj + 0x40);
+    if (cnt > 1) {
+        *(int*)((char*)obj + 0x40) = cnt - 1;
+    } else {
+        unsigned f = ((*(unsigned int*)((char*)obj + 4)) >> 31) & 1;
+        void** owner2 = *(void***)obj;
+        ((void (__thiscall*)(void*, void*, unsigned))(*(void***)owner2)[0x170 / 4])(owner2, obj, f);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // @ 0x00ddb600
 // Destroy the element with the given resource pointer and erase it from the
@@ -347,31 +380,10 @@ void SimMgr::FUN_00ddb600(Boid* e)
         ((Creature*)b->mF4)->Release();
         b->mF4 = 0;
     } else {
-        Mgr* r = (Mgr*)b->mResA;
-        void* rv = r;
-        ((void (__thiscall*)(void*, int))((*(void***)rv)[0x16c / 4]))(rv, 0);
-        Mgr* r2 = (Mgr*)b->mResA;
-        int cnt = *(int*)((char*)r2 + 0x40);
-        if (cnt > 1) {
-            *(int*)((char*)r2 + 0x40) = cnt - 1;
-        } else {
-            unsigned f = ((*(unsigned int*)((char*)r2 + 4)) >> 31) & 1;
-            ((void (__thiscall*)(Mgr*, unsigned))((*(void***)r2)[0x170 / 4]))(r2, f);
-        }
+        ReleaseModelRef(b->mResA);
     }
-    if (b->mResB != 0) {
-        Mgr* r = (Mgr*)b->mResB;
-        void* rv = r;
-        ((void (__thiscall*)(void*, int))((*(void***)rv)[0x16c / 4]))(rv, 0);
-        Mgr* r2 = (Mgr*)b->mResB;
-        int cnt = *(int*)((char*)r2 + 0x40);
-        if (cnt > 1) {
-            *(int*)((char*)r2 + 0x40) = cnt - 1;
-        } else {
-            unsigned f = ((*(unsigned int*)((char*)r2 + 4)) >> 31) & 1;
-            ((void (__thiscall*)(Mgr*, unsigned))((*(void***)r2)[0x170 / 4]))(r2, f);
-        }
-    }
+    if (b->mResB != 0)
+        ReleaseModelRef(b->mResB);
     if (b->mEffect != 0) {
         Mgr* ef = (Mgr*)b->mEffect;
         ((void (__thiscall*)(Mgr*, int))((*(void***)ef)[0xc / 4]))(ef, 0);
@@ -379,8 +391,8 @@ void SimMgr::FUN_00ddb600(Boid* e)
     }
     if (b->mD0 != 0)
         FUN_00572020(b->mD0, 1);
-    if (b->mResA != 0)
-        operator_delete__(b);
+    if (*it != 0)
+        operator_delete__(*it);
     Boid** next = it + 1;
     if (next < this->mpEnd) {
         unsigned n = (unsigned)((char*)this->mpEnd - (char*)next);

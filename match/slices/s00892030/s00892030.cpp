@@ -18,9 +18,8 @@ extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void* cs); 
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);   // IAT 0x013cc2dc
 
 extern "C" int   __cdecl FUN_008d11f0(char* name);                              // 0x008d11f0
-extern "C" void* __cdecl FUN_008cc4b0(int res, void* obj, int cb, void* a, void* b); // 0x008cc4b0
-extern "C" int   __cdecl FUN_00891b10(void* self, int mode);                    // 0x00891b10
-extern "C" void  __cdecl FUN_008a1600(void* view, void* doc);                   // 0x008a1600
+extern "C" void* __cdecl FUN_008cc4b0(int res, void* obj, void* cb, void* nameRes, void* name); // 0x008cc4b0
+extern "C" void  FUN_00890f60();                                                // 0x00890f60 CompareFontCallback
 
 struct Doc {
     virtual void* f0();       // +0x00
@@ -30,7 +29,12 @@ struct Doc {
     virtual int   f10();      // +0x10 (accepts panel?)
     virtual void* f14();      // +0x14
     virtual void* f18();      // +0x18
-    virtual void* f1c(char* name);   // +0x1c
+    virtual void* f1c();             // +0x1c
+};
+
+struct OtfView {
+    char pad[4];
+    bool Load(Doc* doc);                // 0x008a1600 (EA::Text::OTF::Load)
 };
 
 struct Panel {
@@ -48,6 +52,7 @@ struct Panel {
     char  mView168[0x4];
 
     bool Attach(Doc* src, int mode);
+    bool OpenInternal(int mode);        // 0x00891b10
 };
 
 // @ 0x00892030
@@ -59,13 +64,13 @@ bool Panel::Attach(Doc* src, int mode)
     if (mDoc == 0 && src != 0 && src->f10() != 0) {
         mRes150 = FUN_008d11f0(mName160);
         if (mRes150 != 0) {
-            mBand154 = (int)FUN_008cc4b0(mRes150, src, 0x890f60, mName160, src->f1c(mName160));
-            if (mBand154 != 0 && FUN_00891b10(this, mode)) {
+            mBand154 = (int)FUN_008cc4b0(mRes150, src, (void*)FUN_00890f60, src->f1c(), mName160);
+            if (mBand154 != 0 && OpenInternal(mode)) {
                 mDoc = src;
                 src->f4();
                 ok = true;
                 if (mFlag164 != 0) {
-                    FUN_008a1600(mView168, mDoc);
+                    ((OtfView*)mView168)->Load(mDoc);
                     LeaveCriticalSection(mCs);
                     return ok;
                 }
@@ -74,7 +79,7 @@ bool Panel::Attach(Doc* src, int mode)
     }
 
     if (!ok) {
-        ((void(__thiscall*)(Panel*))((void**)this)[0x1c / 4])(this);
+        (*(void(__thiscall***)(Panel*))this)[0x1c / 4](this);   // vtable slot +0x1c
     }
 
     LeaveCriticalSection(mCs);

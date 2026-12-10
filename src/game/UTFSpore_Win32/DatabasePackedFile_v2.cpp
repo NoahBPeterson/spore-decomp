@@ -211,7 +211,7 @@ struct PFIndexV2 {
     virtual void AddRecord(const Key* key, const PFRecordInfoV2* entry); // +0x2c (slot 11)
     virtual bool DeleteRecord(const Key* key, PFRecordInfoV2* out); // +0x30 (slot 12)
     virtual bool ReadFromMemory(void* data, uint32 size, uint32 count, int flag); // +0x34 (slot 13)
-    virtual bool WriteToMemory(void** pData, uint32* pSize, uint32 count); // +0x38 (slot 14)
+    virtual bool WriteToMemory(void** pData, uint32* pSize, uint32 count, int flag); // +0x38 (slot 14)
     virtual void SetIsSaved();                                      // +0x3c (slot 15)
     virtual void Validate(int a, int b, uint32 lo, uint32 hi);      // +0x40 (slot 16)
 };
@@ -674,15 +674,15 @@ bool DatabasePackedFile::WriteHeader()
     h.flags = 0;
     h.created = 0;
     h.modified = 0;
-    h.indexCount = mHeaderInfo[10];
-    h.indexMajor = 3;
-    h.indexSize = mHeaderInfo[7];
-    h.indexOffset = mHeaderInfo[6];
-    h.holeCount = mHeaderInfo[8];
-    h.holeOffset = mHeaderInfo[9];
-    h.holeSize = mHeaderInfo[11];
-    h.indexMinor = 0;
-    h.indexOffset2 = 0;
+    // Retail's layout (the field names above are historical: ValidateHeader reads
+    // +0x24 as the entry count, +0x28 as the index size, +0x34 as the index version
+    // and +0x38 as the 64-bit index offset).
+    h.indexCount = mHeaderInfo[6];      // +0x20
+    h.indexMajor = mHeaderInfo[10];     // +0x24
+    h.indexSize = mHeaderInfo[11];      // +0x28
+    h.holeOffset = 3;                   // +0x34
+    h.holeSize = mHeaderInfo[8];        // +0x38
+    h.indexMinor = mHeaderInfo[9];      // +0x3c
     if (!mFile.Write(&h, sizeof(h)))
         return false;
     mbHeaderDirty = false;
@@ -779,7 +779,7 @@ bool DatabasePackedFile::RemoveRecord(const Key* key)
                 return false;
         }
         if (mpIndex->FindRecord(key) != 0) {
-            RecNode* out = 0;
+            RecNode* out;
             RecNode** it = mOpenRecords.Find(&out, key);
             if (*it == mOpenRecords.Anchor()) {
                 MakeIndexModifiableV();
@@ -804,44 +804,48 @@ bool DatabasePackedFile::WriteIndex()
     uint32 n = mpIndex->GetSize();
     void* pData = 0;
     uint32 nSize = 0;
-    if (!mpIndex->WriteToMemory(&pData, &nSize, n))
-        return true;
+    if (!mpIndex->WriteToMemory(&pData, &nSize, n, 1))
+        return false;
     uint32 oldSize = mHeaderInfo[11];
     mbHeaderDirty = true;
     bool result;
-    if (n == 0) {
+    if (nSize == 0) {
         result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
         mHeaderInfo[11] = 0; mHeaderInfo[9] = 0; mHeaderInfo[8] = 0; mHeaderInfo[10] = 0;
-        if (result) mbIndexDirty = false;
-        return result;
-    }
-    mHeaderInfo[10] = n;
-    mHeaderInfo[11] = oldSize;
-    if (oldSize != n || (mnHoleFlags & 0x10) != 0) {
-        result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
-        if (result) {
-            mHeaderInfo[8] = 0; mHeaderInfo[9] = 0;
-            uint64 allocPos = 0;
-            result = AllocateSpace(&allocPos, mHeaderInfo[11], 0);
-            mHeaderInfo[8] = 0; mHeaderInfo[9] = 0;
+        if (result)
+            mbIndexDirty = false;
+    } else {
+        mHeaderInfo[10] = n;
+        mHeaderInfo[11] = nSize;
+        bool proceed = true;
+        result = true;
+        if (nSize != oldSize || (mnHoleFlags & 0x10) != 0) {
+            result = FreeSpace(mHeaderInfo[8], mHeaderInfo[9], oldSize, 0, 0);
             if (!result) {
-                mHeaderInfo[10] = 0; mHeaderInfo[8] = 0; mHeaderInfo[9] = 0; mHeaderInfo[11] = 0;
-                return result;
+                proceed = false;
+            } else {
+                mHeaderInfo[8] = 0; mHeaderInfo[9] = 0;
+                uint64 allocPos = 0;
+                result = AllocateSpace(&allocPos, mHeaderInfo[11], 0);
+                mHeaderInfo[8] = (uint32)allocPos;
+                mHeaderInfo[9] = (uint32)(allocPos >> 32);
+                if (!result) {
+                    mHeaderInfo[10] = 0; mHeaderInfo[8] = 0; mHeaderInfo[9] = 0; mHeaderInfo[11] = 0;
+                    proceed = false;
+                }
+            }
+        }
+        if (proceed) {
+            result = WriteFileSpan(pData, mHeaderInfo[8], mHeaderInfo[9], nSize);
+            if (result) {
+                mbIndexDirty = false;
+            } else if ((mHeaderInfo[8] | mHeaderInfo[9]) != 0) {
+                FreeSpace(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0, 0);
+                mHeaderInfo[11] = 0; mHeaderInfo[9] = 0; mHeaderInfo[8] = 0; mHeaderInfo[10] = 0;
             }
         }
     }
-    result = WriteFileSpan(pData, mHeaderInfo[8], mHeaderInfo[9], oldSize);
-    if (!result) {
-        if (mHeaderInfo[8] != 0 || mHeaderInfo[9] != 0) {
-            FreeSpace(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0, 0);
-            mHeaderInfo[11] = 0; mHeaderInfo[9] = 0; mHeaderInfo[8] = 0; mHeaderInfo[10] = 0;
-            return false;
-        }
-        if (mbHeaderDirty) return false;
-        mbIndexDirty = false;
-        return false;
-    }
-    mbIndexDirty = false;
+    mpAllocator->Free(pData, 0);
     return result;
 }
 

@@ -722,15 +722,14 @@ namespace Audio {
 namespace Eapd {
 bool x_list_setup()
 {
-    byte a = alist_setup();
-    byte b = list_append_setup();
-    byte c = list_prepend_setup();
-    byte d = list_split_setup();
-    byte e = list_trim_setup();
-    byte f = list_message_setup();
-    byte g = class_addcreator((void*)list_new, g_listSymbol_16758ac.s_name,
-                              g_listSymbol_16758ac.s_thing, 9, 0);
-    return (byte)(g & a & 1 & b & c & d & e & f);
+    byte ok = alist_setup() & 1;
+    ok &= list_append_setup();
+    ok &= list_prepend_setup();
+    ok &= list_split_setup();
+    ok &= list_trim_setup();
+    ok &= list_message_setup();
+    return class_addcreator((void*)list_new, g_listSymbol_16758ac.s_name,
+                            g_listSymbol_16758ac.s_thing, 9, 0) & ok;
 }
 }
 }

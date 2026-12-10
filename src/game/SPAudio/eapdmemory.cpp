@@ -122,9 +122,8 @@ void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
     if (n < 1)
         n = 1;
     newp = System_GetAllocator()->Alloc(n, tag);
-    if (!newp)
-        return newp;
-    memset(newp, 0, n);
+    if (newp)
+        memset(newp, 0, n);
     if (!newp)
         return newp;
     if (newsize > oldsize) {

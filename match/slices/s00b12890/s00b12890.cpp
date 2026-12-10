@@ -11,6 +11,8 @@ struct Vector3 { float x, y, z; };
 struct cSPQuaternion { float x, y, z, w; };
 
 // SP::cTerrainCameraController::cInterpolationData<T>
+struct F3 { float x, y, z; F3(float a, float b, float c) : x(a), y(b), z(c) {} F3(const F3& o) : x(o.x), y(o.y), z(o.z) {} };
+struct F4 { float x, y, z, w; F4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} F4(const F4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
 template<class T> struct Interp
 {
     bool  targetChanged;   // +0
@@ -23,9 +25,9 @@ template<class T> struct Interp
     T     target;
     T     velocity;
     T     targetVelocity;
-    void  Set3(float, float, float);          // out-of-line helper, ecx = this  (@0xf4f5a0)
-    void  Set4(float, float, float, float);   // out-of-line helper, ecx = this  (@0xf4fe50)
-    void  Reset2(int, bool);                  // out-of-line helper, ecx = this  (@0xf4ff00)
+    void  __thiscall Set3(F3 v);   // 0x00f4f5a0 (ret 0xc)
+    void  __thiscall Set4(F4 q);   // 0x00f4fe50 (ret 0x10)
+    void  Reset2(int, bool);                  // out-of-line helper, ecx = this  // 0x00f4ff00
 };
 
 // SP::cHermiteSplineInterpolation<T> (retail: three 0x14-byte SpVectors = 0x3c)
@@ -66,7 +68,7 @@ struct cLocalInputState
     bool    flag364;
     bool    flag365;
     uint8_t pad[2];
-    void    Init();     // out-of-line init @0x697960
+    void    Init();     // 0x00697960
 };
 
 struct cTerrainCameraController
@@ -137,8 +139,74 @@ struct cTerrainMapSet;
 struct cTerrainSphere
 {
     float GetRadius();                                  // 0x00f987f0
-    cTerrainMapSet* GetTerrainMap();                    // vfn [vtbl+0xc]
-    cSPQuaternion* GetSurfaceOrientation(cSPQuaternion* out, const Vector3* dir); // vfn [vtbl+0x10c]
+    virtual void vfn00();
+    virtual void vfn04();
+    virtual void vfn08();
+    virtual cTerrainMapSet* GetTerrainMap();            // vtbl+0xc
+    virtual void vfn10();
+    virtual void vfn14();
+    virtual void vfn18();
+    virtual void vfn1c();
+    virtual void vfn20();
+    virtual void vfn24();
+    virtual void vfn28();
+    virtual void vfn2c();
+    virtual void vfn30();
+    virtual void vfn34();
+    virtual void vfn38();
+    virtual void vfn3c();
+    virtual void vfn40();
+    virtual void vfn44();
+    virtual void vfn48();
+    virtual void vfn4c();
+    virtual void vfn50();
+    virtual void vfn54();
+    virtual void vfn58();
+    virtual void vfn5c();
+    virtual void vfn60();
+    virtual void vfn64();
+    virtual void vfn68();
+    virtual void vfn6c();
+    virtual void vfn70();
+    virtual void vfn74();
+    virtual void vfn78();
+    virtual void vfn7c();
+    virtual void vfn80();
+    virtual void vfn84();
+    virtual void vfn88();
+    virtual void vfn8c();
+    virtual void vfn90();
+    virtual void vfn94();
+    virtual void vfn98();
+    virtual void vfn9c();
+    virtual void vfna0();
+    virtual void vfna4();
+    virtual void vfna8();
+    virtual void vfnac();
+    virtual void vfnb0();
+    virtual void vfnb4();
+    virtual void vfnb8();
+    virtual void vfnbc();
+    virtual void vfnc0();
+    virtual void vfnc4();
+    virtual void vfnc8();
+    virtual void vfncc();
+    virtual void vfnd0();
+    virtual void vfnd4();
+    virtual void vfnd8();
+    virtual void vfndc();
+    virtual void vfne0();
+    virtual void vfne4();
+    virtual void vfne8();
+    virtual void vfnec();
+    virtual void vfnf0();
+    virtual void vfnf4();
+    virtual void vfnf8();
+    virtual void vfnfc();
+    virtual void vfn100();
+    virtual void vfn104();
+    virtual void vfn108();
+    virtual cSPQuaternion* GetSurfaceOrientation(cSPQuaternion* out, const Vector3* dir); // vtbl+0x10c
     cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, const Vector3* dir, cSPQuaternion* q); // 0x00f9c960
 };
 struct cTerrainMapSet
@@ -207,7 +275,7 @@ cTerrainCameraController* cTerrainCameraController::Construct(void* p)
     mCameraZoomProgramID = 0;
     mConfig = p;
     if (p)
-        ((void(__thiscall*)(void*))*(void**)p)(p);   // AddRef (vfn0)
+        (**(void(__thiscall***)(void*))p)(p);   // AddRef (vfn0)
     mNearClip = 1.0f;
     mFarClip = 10000.0f;
     mMouseMovedThisFrame = false;
@@ -241,19 +309,19 @@ cTerrainCameraController* cTerrainCameraController::Construct(void* p)
     mCameraAnchorRadius.velocity = 0.0f;
     mCameraAnchorRadius.targetVelocity = 0.0f;
 
-    mCameraAnchorDirection.Set3(G_1567de4, G_1567de8, G_1567dec);
-    mCameraAnchorOrientation.Set4(G_1567df0, G_1567df4, G_1567df8, G_1567dfc);
+    mCameraAnchorDirection.Set3(F3(G_1567de4, G_1567de8, G_1567dec));
+    mCameraAnchorOrientation.Set4(F4(G_1567df0, G_1567df4, G_1567df8, G_1567dfc));
 
-    mCameraDistance.current = 1.0f;
-    mCameraDistance.end = 1.0f;
-    mCameraDistance.velocity = 1.0f;
-    mCameraDistance.targetVelocity = 1.0f;
     mCameraDistance.targetChanged = false;
     mCameraDistance.targetMoving = false;
     mCameraDistance.targetTime = 0.0f;
     mCameraDistance.currentTime = 0.0f;
-    mCameraDistance.target = 0.0f;
-    mCameraDistance.start = 0.0f;
+    mCameraDistance.start = 1.0f;
+    mCameraDistance.current = 1.0f;
+    mCameraDistance.end = 1.0f;
+    mCameraDistance.target = 1.0f;
+    mCameraDistance.velocity = 0.0f;
+    mCameraDistance.targetVelocity = 0.0f;
 
     mCameraPitch.targetChanged = false;
     mCameraPitch.targetMoving = false;

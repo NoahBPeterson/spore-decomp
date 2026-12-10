@@ -231,7 +231,7 @@ class vector {
 
 // ---------------------------------------------------------------------------
 namespace SP {
-EA::Messaging::IMessageServer* MessageServer();
+EA::Messaging::IMessageServer* MessageServer();   // 0x67dcc0
 class IConfigManager {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
@@ -239,7 +239,7 @@ class IConfigManager {
   PV(13) PV(14) PV(15) PV(16) PV(17) PV(18)
   virtual void GetString(uint32_t id, eastl::basic_string<char>& s);  // +0x4c
 };
-IConfigManager* ConfigManager();
+IConfigManager* ConfigManager();   // 0x67dd30
 
 namespace FunctionalMatch {
 struct Constraint {
@@ -270,11 +270,11 @@ class IObjectTemplateDB {
   PV(26) PV(27) PV(28) PV(29)
   virtual void RemoveObject(const ResourceKey* key, int flags);                        // +0x78
 };
-IObjectTemplateDB* ObjectTemplateDB();
+IObjectTemplateDB* ObjectTemplateDB();   // 0x67cb40
 
 class cAssetFiles {
  public:
-  void Load();                         // 0x550970
+  void Load_00550970();                // 0x00550970
   uint32_t GetFileCount();             // 0x5508e0
   const wchar_t* GetFile(uint32_t i);  // 0x550910
 };
@@ -355,7 +355,7 @@ bool PurgeDownloadedContent() {
     if (archive) GetArchiveFolder(archivePath);
     for (ResourceKey* key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key) {
       cAssetFiles* files = (cAssetFiles*)GetResourceAs30bdee3(*key);
-      files->Load();
+      files->Load_00550970();
       uint32_t count = files->GetFileCount();
       for (uint32_t i = 0; i < count; i++) DeleteAssetFile(files->GetFile(i));
       ObjectTemplateDB()->DeleteObject(key);

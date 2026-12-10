@@ -558,62 +558,61 @@ extern int  ReadString(void* stream, char* buf, int n, int a);         // 0x0093
 // @ 0x009fe6c0
 bool ReadPartsCapsBinary(void* stream)
 {
-    uint32 version = 0;
+    uint32 version;
     ReadInt32x(stream, &version, 1, 0);
     if (version < 2)
         return false;
     float threshold = 0.0f;
     if (version >= 4)
         ReadInt32x(stream, &threshold, 1, 0);
-    if (threshold <= g_1550b84)
+    if (!(threshold > g_1550b84))
         return false;
     g_1550b84 = threshold;
     PurgeCapabilityTables();
 
-    uint32 nCaps = 0;
+    uint32 nCaps;
     ReadInt32x(stream, &nCaps, 1, 0);
     {
         CapVec* caps = (CapVec*)g_166c070;
         for (uint32 i = 0; i < nCaps; ++i) {
-            caps->resize((uint32)((char*)caps->end - (char*)caps->begin) / 0x14 + 1);
+            caps->resize((uint32)(caps->end - caps->begin) + 1);
             char buf[512];
             ReadString(stream, buf, 0x200, 0);
-            CapName* e = caps->end - 1;
-            e->name = buf;
-            uint32 v = 0;
+            caps->end[-1].name = buf;
+            uint32 v;
             ReadInt32x(stream, &v, 1, 0);
-            e->val = v;
+            caps->end[-1].val = v;
         }
     }
 
-    uint32 nRemap = 0;
+    uint32 nRemap;
     ReadInt32x(stream, &nRemap, 1, 0);
     {
         MapIdxA* m = (MapIdxA*)g_166c074;
         for (uint32 i = 0; i < nRemap; ++i) {
-            uint32 src = 0;
-            uint32 dst = 0;
-            uint32 filler = 0;
-            ReadInt32x(stream, &filler, 1, 0);
-            ReadInt32x(stream, &src, 1, 0);
-            ReadInt32x(stream, &dst, 1, 0);
-            uint32* n = (uint32*)m->insert(src);
-            n[0] = filler;
-            n[1] = dst;
+            uint32 key;
+            uint32 v0;
+            uint32 v1;
+            ReadInt32x(stream, &key, 1, 0);
+            ReadInt32x(stream, &v0, 1, 0);
+            ReadInt32x(stream, &v1, 1, 0);
+            uint32* n = (uint32*)m->insert(key);
+            n[0] = v0;
+            n[1] = v1;
         }
     }
 
-    uint32 nBehav = 0;
+    uint32 nBehav;
     ReadInt32x(stream, &nBehav, 1, 0);
     {
         for (uint32 i = 0; i < nBehav; ++i) {
-            uint32 key = 0;
+            uint32 key;
+            uint32 count;
             ReadInt32x(stream, &key, 1, 0);
-            uint32 count = 0;
             ReadInt32x(stream, &count, 1, 0);
             SimpleVec32* v = (SimpleVec32*)((MapIdxC*)g_166c080)->insert(key);
             for (uint32 j = 0; j < count; ++j) {
-                uint32 val = 0;
+                uint32 val;
                 ReadInt32x(stream, &val, 1, 0);
                 uint32* p = v->end;
                 if (p < v->cap) {
@@ -628,17 +627,17 @@ bool ReadPartsCapsBinary(void* stream)
         }
     }
 
-    uint32 nGroups = 0;
+    uint32 nGroups;
     ReadInt32x(stream, &nGroups, 1, 0);
     {
-        RawTree* t = (RawTree*)g_166c078;
+        MapIdxB* t = (MapIdxB*)g_166c078;
         for (uint32 i = 0; i < nGroups; ++i) {
-            uint32 filler = 0;
-            uint32 key = 0;
-            ReadInt32x(stream, &filler, 1, 0);
+            uint32 key;
+            uint32 filler;
             ReadInt32x(stream, &key, 1, 0);
-            uint32* n = (uint32*)((MapIdxB*)t)->insert(key);
-            uint32 count;
+            ReadInt32x(stream, &filler, 1, 0);
+            uint32 count = 0;
+            uint32* n = (uint32*)t->insert(key);
             if (n[0] == 0) {
                 char* p = (char*)EAAllocate(0x14, "Anim/deformdesc", 0, 0, 0, 0);
                 if (p != 0) {
@@ -646,46 +645,42 @@ bool ReadPartsCapsBinary(void* stream)
                     *(uint32*)(p + 4) = 0;
                     *(uint32*)(p + 8) = 0;
                 }
-                n = (uint32*)((MapIdxB*)t)->insert(key);
+                n = (uint32*)t->insert(key);
                 n[0] = (uint32)p;
-                count = 0;
             }
             else {
-                char* vec = (char*)n[0];
-                count = (uint32)(*(char**)(vec + 4) - *(char**)vec) >> 4;
+                DescVec16* vec = (DescVec16*)((uint32*)t->insert(key))[0];
+                count = (vec->end - vec->begin) >> 4;
             }
             uint32 total = count + filler;
-            uint32* n2 = (uint32*)((MapIdxB*)t)->insert(key);
-            DescVec16* dv = (DescVec16*)n2[0];
-            if ((uint32)(dv->end - dv->begin) >> 4 < total) {
+            DescVec16* dv = (DescVec16*)((uint32*)t->insert(key))[0];
+            uint32 size = (dv->end - dv->begin) >> 4;
+            if (total > size) {
                 uint32 pad[4] = { 0, 0, 0, 0 };
-                dv->DoInsertValues(dv->end, total - ((uint32)(dv->end - dv->begin) >> 4), pad);
+                dv->DoInsertValues(dv->end, total - size, pad);
             }
             else {
-                char* pNew = dv->begin + total * 0x10;
                 dv->end = dv->begin + total * 0x10;
-                (void)pNew;
             }
-            uint32* n3 = (uint32*)((MapIdxB*)t)->insert(key);
-            char* vec = (char*)n3[0];
+            DescVec16* d3 = (DescVec16*)((uint32*)t->insert(key))[0];
             for (uint32 j = count; j < count + filler; ++j) {
-                uint32 a0 = 0;
-                float a1 = 0.0f;
-                float a2 = 0.0f;
-                uint32 a3 = 0;
+                uint32 a0;
+                float a1;
+                float a2;
+                uint32 a3;
                 ReadInt32x(stream, &a0, 1, 0);
-                *(uint32*)(vec + j * 0x10) = a0;
+                *(uint32*)(d3->begin + j * 0x10) = a0;
                 ReadInt32x(stream, &a1, 1, 0);
-                *(float*)(vec + j * 0x10 + 4) = a1;
+                *(float*)(d3->begin + j * 0x10 + 4) = a1;
                 if (version < 3) {
-                    *(float*)(vec + j * 0x10 + 8) = g_1485720;
+                    *(float*)(d3->begin + j * 0x10 + 8) = g_1485720;
                 }
                 else {
                     ReadInt32x(stream, &a2, 1, 0);
-                    *(float*)(vec + j * 0x10 + 8) = a2;
+                    *(float*)(d3->begin + j * 0x10 + 8) = a2;
                 }
                 ReadInt32x(stream, &a3, 1, 0);
-                *(uint32*)(vec + j * 0x10 + 0xc) = a3;
+                *(uint32*)(d3->begin + j * 0x10 + 0xc) = a3;
             }
         }
     }

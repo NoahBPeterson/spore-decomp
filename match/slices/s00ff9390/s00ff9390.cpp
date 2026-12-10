@@ -618,7 +618,6 @@ struct cCategoryObj {
     char pad34c[0x354 - 0x34c];                                    // +0x34c
     PtrVector<void*> m354;                                         // +0x354
 };
-PtrVector<cCategoryObj*>* FUN_00bef6c0();                          // 0x00bef6c0
 
 struct cCategoryNoun {
     virtual void v0();
@@ -627,6 +626,7 @@ struct cCategoryNoun {
     char pad04[0x89 - 0x04];                                       // vptr at +0, data at +4
     uint8_t flag89;                                                // +0x89
     uint8_t flag8a;                                                // +0x8a
+    PtrVector<cCategoryObj*>* GetCities();                         // 0x00bef6c0 (ecx = the noun; returns this+0x9c)
 };
 
 static __forceinline int CategoryCount(cCategoryObj* obj)
@@ -728,7 +728,7 @@ void FUN_00ff95a0()
             cCategoryNoun* noun = (cCategoryNoun*)(*others)[i];
             if (noun->flag89 == 0) {
                 int total = 0;
-                PtrVector<cCategoryObj*>* objs = FUN_00bef6c0();
+                PtrVector<cCategoryObj*>* objs = noun->GetCities();
                 int objCount = objs->size();
                 if (objCount > 0) {
                     cCategoryObj** p = objs->mpBegin;
@@ -762,7 +762,7 @@ void FUN_00ff95a0()
             int sumA = 0;
             int sumB = 0;
             int extra = 0;
-            PtrVector<cCategoryObj*>* objs = FUN_00bef6c0();
+            PtrVector<cCategoryObj*>* objs = ((cCategoryNoun*)(*others)[i])->GetCities();
             int objCount = objs->size();
             int pairs = 0;
             int skip = 0;

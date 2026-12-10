@@ -150,6 +150,7 @@ struct WStr {
     void AllocateSelf(unsigned n);
     void Assign(const wch* b, const wch* e);
     void Append(const wch* b, const wch* e);
+    void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
     void MakeLower();
     void AssignCStr(const wch* s);
@@ -608,8 +609,11 @@ public:
             RbNode* mpNode;
             CmdIter(RbNode* p) : mpNode(p) {}
         };
+        struct InsertResult { RbNode* mpNode; bool mbInserted; };
+        struct TrueType {};
         void DestroyNodes(RbNode* node);
         CmdIter erase(CmdIter position);
+        InsertResult* DoInsertValue(InsertResult* out, const CommandInfoPair* value, TrueType t);   // 0x0068ba40
         ~CmdMap() { DestroyNodes(mAnchor.mpParent); }
     };
     struct GenSet : RbTreeBase {
@@ -1538,31 +1542,30 @@ bool CommandServerImpl::Shutdown()
 // @ 0x0068bda0
 bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3)
 {
-    (void)p3;
-    if (id == 0 || name == 0)
-        return false;
-    void* it;
-    mCommandInfoMap.Find(&it, &id);
-    if (*(RbNode**)it != &mCommandInfoMap.mAnchor)
-        return false;
-
-    struct PairStore {   // an (id, CommandInfo) pair, destroyed by FUN_00D167E0
-        u32 first; char second[sizeof(CommandInfo)];
-        ~PairStore() { FUN_00D167E0(this); }
-    } pair;
-    {
-        CommandInfo blank;
-        pair.first = id;
-        new (pair.second) CommandInfo(blank);
+    if (id != 0 && name != 0) {
+        void* it;
+        mCommandInfoMap.Find(&it, &id);
+        if (*(RbNode**)it == &mCommandInfoMap.mAnchor) {
+            struct PairStore {   // an (id, CommandInfo) pair, destroyed by FUN_00D167E0
+                u32 first; char second[sizeof(CommandInfo)];
+                ~PairStore() { FUN_00D167E0(this); }
+            } pair;
+            {
+                CommandInfo blank;
+                pair.first = id;
+                new (pair.second) CommandInfo(blank);
+            }
+            CmdMap::InsertResult res;
+            mCommandInfoMap.DoInsertValue(&res, (CommandInfoPair*)&pair, CmdMap::TrueType());
+            CmdInfoNode* node = (CmdInfoNode*)res.mpNode;
+            node->mnID = id;
+            node->msName.AppendCStr(name);
+            this->RegisterCmd(id, p3);
+            ((ParamWalker*)this)->Walk((char*)&node->mnID, 1, 0);
+            return true;
+        }
     }
-    void* nodeOut = 0;
-    mCommandInfoMap.Insert(&nodeOut, (CommandInfoPair*)&pair, 0);
-    CmdInfoNode* node = (CmdInfoNode*)nodeOut;
-    node->mnID = id;
-    node->msName = name;
-    this->RegisterCmd(id, p3);
-    ((ParamWalker*)this)->Walk((char*)&node->mnID, 1, 0);
-    return true;
+    return false;
 }
 
 // @ 0x0068bec0

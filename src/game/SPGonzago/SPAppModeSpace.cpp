@@ -41,10 +41,6 @@
 #include "SP/cCity.h"
 #include "SP/cPropertyManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cGameCameraController; }
-namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 void SetGlobalProperty(int, float);  // 0x005ca880
@@ -60,6 +56,7 @@ inline void operator delete(void*, void*) {}   // placement delete (<new>'s is s
 
 // ---- items of slice s00fd90c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
+void* __cdecl  FUN_0067caa0();                       // SP::WindowManager
 void* __cdecl  FUN_00b2f740();                       // returns char
 void* __cdecl  FUN_00805180();                       // returns char
 void* __cdecl  FUN_00b3d250();                       // SP::GameInputManager
@@ -164,21 +161,21 @@ public:
 
 // ---- items of slice s00fdade0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* FUN_00b3d470();                                          // 0x00b3d470
-float DAT_01493e38 = 1.5258789e-05f;                 // 0x01493e38
-float DAT_015b41fc = 5.0f;                 // 0x015b41fc
-float DAT_015b4028 = 0.0f;                 // 0x015b4028
-float DAT_015b402c = 1.0f;                 // 0x015b402c
-float DAT_015b4030 = 0.0f;                 // 0x015b4030
+extern float   DAT_01493e38;                 // 0x01493e38
+extern float   DAT_015b41fc;                 // 0x015b41fc
+extern float   DAT_015b4028;                 // 0x015b4028
+extern float   DAT_015b402c;                 // 0x015b402c
+extern float   DAT_015b4030;                 // 0x015b4030
 static const float DAT_01486110 = 5.0f;                 // 0x01486110  (5.0f)
-float DAT_0145c464 = 0.41666666f;                 // 0x0145c464  (0.4166666f)
+extern float   DAT_0145c464;                 // 0x0145c464  (0.4166666f)
 extern float   DAT_01471064;                 // 0x01471064
 extern char     DAT_013f09b4[];              // 0x013f09b4  "Simulator"
 extern void*   DAT_015fd928;                 // 0x015fd928  (cTestSystem singleton)
 extern void*   DAT_015fd918;                 // 0x015fd918  (app property list)
-void* DAT_016d9938 = 0;                 // 0x016d9938
-char DAT_01493f48[] = "SPG_SetiAmbush";               // 0x01493f48  "SPG_SetiAmbush"
-char DAT_01493f2c[] = "SPG_FirstContact_Intercept";               // 0x01493f2c  "SPG_FirstContact_Intercept"
-char DAT_0146f110[] = "SPG_FirstAlliancePossible";               // 0x0146f110  "SPG_FirstAlliancePossible"
+extern void*   DAT_016d9938;                 // 0x016d9938
+extern char    DAT_01493f48[];               // 0x01493f48  "SPG_SetiAmbush"
+extern char    DAT_01493f2c[];               // 0x01493f2c  "SPG_FirstContact_Intercept"
+extern char    DAT_0146f110[];               // 0x0146f110  "SPG_FirstAlliancePossible"
 struct Filter8 { uint32_t id; uint16_t a; uint16_t b; };
 struct IVec3 { int x, y, z; };
 void __cdecl operator_delete__(void* p);                                                                                         // 0x00f47380
@@ -806,15 +803,15 @@ extern char    DAT_013f09b4[];               // 0x013f09b4  "Simulator"
 extern void* DAT_016c7aa4;                 // 0x016c7aa4
 extern void* DAT_016dc798;                 // 0x016dc798
 extern uint32_t DAT_016d9950;                 // 0x016d9950  (mode key dwords)
-uint32_t DAT_016d9954 = 0;                 // 0x016d9954
-uint32_t DAT_016d9958 = 0;                 // 0x016d9958
-float DAT_015b4200 = 100.0f;                 // 0x015b4200
-float DAT_015b4034 = 0.0f;                 // 0x015b4034
-float DAT_015b4038 = 0.0f;                 // 0x015b4038
-float DAT_015b403c = 1.0f;                 // 0x015b403c
+extern uint32_t DAT_016d9954;                 // 0x016d9954
+extern uint32_t DAT_016d9958;                 // 0x016d9958
+extern float DAT_015b4200;                 // 0x015b4200
+extern float DAT_015b4034;                 // 0x015b4034
+extern float DAT_015b4038;                 // 0x015b4038
+extern float DAT_015b403c;                 // 0x015b403c
 extern float DAT_015b4040;                 // 0x015b4040
-float DAT_01428874 = 1.7905483e+17f;                 // 0x01428874
-float DAT_0142eae0 = 700.0f;                 // 0x0142eae0
+extern float DAT_01488874;                 // 0x01488874
+extern float DAT_0142eae0;                 // 0x0142eae0
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 struct B91 : B90 { virtual void a91() {} };
 struct V0ci  : B02 { virtual void  Reset(int v) = 0; };                        // +0x0c (1 int)
@@ -878,6 +875,7 @@ void* FUN_01046fc0();                                          // 0x01046fc0 (no
 bool  FUN_00c8bb00(void* a);                                   // 0x00c8bb00
 void* FUN_00ac86d0(int a);                                     // 0x00ac86d0
 void* FUN_0105c3d0(void* a, void* b, float f);                 // 0x0105c3d0
+void* FUN_00b3d280();                                          // 0x00b3d280
 void* FUN_01002bd0ii();                  // 0x01002bd0  (2 args)
 void** FUN_00fdb230(void** out, uint32_t* begin, uint32_t* end, const uint32_t* key);  // 0x00fdb230
 void* FUN_00fdd200();                                          // 0x00fdd200
@@ -1313,7 +1311,7 @@ struct Transform {
     Vector3_s00fe_2ec0 mOffset;
     float mfScale;
     Matrix3 mRotation;
-    Transform();
+    Transform();                            // 0x00434040
     void SetOffset(const Vector3_s00fe_2ec0& v) { mnFlags |= 4; mnTransformCount++; mOffset = v; }
     void SetRotation(const Matrix3& m) { mRotation = m; mnFlags |= 2; mnTransformCount++; }
 };
@@ -1840,7 +1838,7 @@ public:
 // ---- items of slice s00fe2ec0 end
 
 // ---- items of slice s00fddba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool gViewFlagA = false;             // 0x016dd441
+extern bool gViewFlagA;             // 0x016dd441
 // cheat keyword the space game adds and removes with the cheat manager
 const char* gRaidCheatName = "raid";
 void operator delete[](void* p);                                                                                       // 0x00f47380
@@ -2211,7 +2209,7 @@ struct cPlanetRecord
 // ---- items of slice s00fddba0 end
 
 // ---- items of slice s00fdeac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t DAT_015b4050 = 0x408a0000;                   // 0x015b4050
+extern uint32_t DAT_015b4050;                   // 0x015b4050
 extern "C" void* FUN_0067de00();                // 0x0067de00
 extern "C" void* FUN_0067dd40();                // 0x0067dd40
 extern "C" void* MessageServerGet();            // 0x00883860 (EA::Messaging::GetServer)
@@ -3636,7 +3634,7 @@ void AppMode::f9c90(int a)
 {
     (void)a;
     char c = (char)(int)FUN_00b2f740();
-    void* wm = SP::WindowManager();
+    void* wm = FUN_0067caa0();
     int iv = ((int(__thiscall*)(void*))VTP(wm)[0x84 / 4])(wm);
     char flag = iv != 0;
     char c2 = (char)(int)FUN_00805180();
@@ -3934,8 +3932,8 @@ void __thiscall cAppModeSpace::ShutdownGonzagoSubsystem()
 }  // namespace SP
 
 // @ 0x00fda530
-char DAT_016dd440 = 0;                              // 0x016dd440
-char DAT_016dd3ff = 0;                              // 0x016dd3ff
+extern char  DAT_016dd440;                              // 0x016dd440
+extern char  DAT_016dd3ff;                              // 0x016dd3ff
 extern float DAT_01471064;                              // 0x01471064
 namespace SP {
 void __thiscall cAppModeSpace::SetPlanetTimeOnFirstEntry()
@@ -5107,18 +5105,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
         return;
     ((V40p*)this)->X40(a2);
 
-    if (a1 != 0x1654c05) {
-        if (a1 == 0x1654c10) {
-            void* host = DAT_016c7aa4;
-            if (host != 0 && ((cD0*)host)->mD0 == 2 && msg == 0x2ccd1d2) {
-                ((cSelf_s00fd_cd40*)mpSpace154)->FUN_01003230();
-                ((cSelf_s00fd_cd40*)((cHostHdr*)this - 1))->FUN_00fdc980();
-            }
-        }
-        ((V48*)this)->OnEvent();
-        return;
-    }
-
+    if (a1 == 0x1654c05) {
     void* fx = FUN_0067ddd0();
     ((V98*)fx)->SetFx(0xc, 0);
 
@@ -5129,7 +5116,7 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
         if (rc > 1)
             ((cRefObj*)o)->mRef40 = rc - 1;
         else
-            ((V170*)o)->Release2(o, (int)((((cRefObj*)o)->m04 >> 31) & 1));
+            ((V170*)((cRefObj*)o)->vftable)->Release2(o, (int)((((cRefObj*)o)->m04 >> 31) & 1));   // retail: this = [o], its slot 0x170
     }
 
     ((cSelf_s00fd_cd40*)DAT_015fd918)->FUN_006a17e0m(0x28, 0);
@@ -5137,10 +5124,10 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
     switch (msg) {
     case 0x1654c06: {
         ((cSelf_s00fd_cd40*)mpSpace154)->FUN_01003070();
-        void* e = SP::ActiveGameCamera();
+        void* e = FUN_00b3d280();
         if (e != 0) {
             ((cSelf_s00fd_cd40*)e)->FUN_00b11870(0x5c1c6351);
-            float f = DAT_01428874;
+            float f = DAT_01488874;
             ((cSelf_s00fd_cd40*)e)->FUN_00b0f720(f, f, f, f, f);
             Vec3Pad v;
             v.tag = 0; v.x = 0.0f; v.y = 0.0f; v.z = 0.0f;
@@ -5212,6 +5199,16 @@ void cAppModeSpace_s00fd_cd40::PreGameModeTransition(int a1, void* a2)
     }
     ((cSelf_s00fd_cd40*)FUN_00b3d360())->FUN_00b7dec0();
     ((V48*)this)->OnEvent();
+    } else {
+        if (a1 == 0x1654c10) {
+            void* host = DAT_016c7aa4;
+            if (((cD0*)host)->mD0 == 2 && msg == 0x2ccd1d2) {
+                ((cSelf_s00fd_cd40*)mpSpace154)->FUN_01003230();
+                ((cSelf_s00fd_cd40*)((cHostHdr*)this - 1))->FUN_00fdc980();
+            }
+        }
+        ((V48*)this)->OnEvent();
+    }
 }
 
 // @ 0x00fdd200

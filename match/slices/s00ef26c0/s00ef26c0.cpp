@@ -183,11 +183,17 @@ void    __cdecl FUN_00f204c0(float);                    // 0xf204c0
 void    __cdecl FUN_00f24dc0(float);                    // 0xf24dc0
 void    __cdecl FUN_00ecb690(float);                    // 0xecb690
 void    __cdecl FUN_00f0c310(float);                    // 0xf0c310
-void    __cdecl FUN_00f1faa0(int);                      // 0xf1faa0
+// The controller at this->mpField78 (this in ecx, one stack argument).
+struct Ctl {
+    void Update(unsigned ms);                       // 0xf1faa0
+};
 void    __cdecl FUN_00829110(void* a0, void* a1, void* a2, void* a3, void* a4); // 0x829110
 void    __cdecl FUN_00ef2b20(float);                    // 0xef2b20
 void    __cdecl FUN_011e0744(void* pos, void* last, int n); // 0x11e0744
-int     __cdecl FUN_008e7f80(void* self);               // 0x8e7f80
+// Combat state sub-object at noun+0x5a8 (this in ecx).
+struct CombatState {
+    int GetDamageState();                           // 0x8e7f80
+};
 int     __cdecl FUN_00bcc800(void* self);               // 0xbcc800
 void*   __cdecl FUN_00d539d0();                         // 0xd539d0
 char*   __cdecl FUN_0041e920(void* p);                  // 0x41e920 Property::GetBool
@@ -515,7 +521,7 @@ void FUN_00ef2c70(int ms)
     for (int i = 0; i < n; ++i) {
         uint8_t* noun = (uint8_t*)v->mpBegin[i];
         uint8_t* combat = noun + 0x5a8;
-        if (FUN_008e7f80(combat) != 2) {
+        if (((CombatState*)combat)->GetDamageState() != 2) {
             float* e58 = (float*)(noun + 0xe58);
             float* e5c = (float*)(noun + 0xe5c);
             float vel = *(float*)(*(uint8_t**)(noun + 0xb20) + 0x640) * dt + *e58;
@@ -668,7 +674,7 @@ void PlayMode::Tick(float a, float b)
         int e = *(int32_t*)((uint8_t*)this->mpField78 + 0x90);
         uint8_t bl = (e == 0 || e == 1) ? 0 : 1;
         *(uint8_t*)((uint8_t*)FUN_00b3d310() + 0x24) = bl;
-        FUN_00f1faa0((int)(b * 1000.0f));
+        ((Ctl*)this->mpField78)->Update((unsigned)(int)(b * 1000.0f));
         this->FEF0DE0(ms);
         if (((uint8_t*)FUN_00b3d4d0())[0x2a] == 0) {
             void* app = FUN_0067dd10();

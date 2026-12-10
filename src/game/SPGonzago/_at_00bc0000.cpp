@@ -589,7 +589,7 @@ struct Elem98 {
     void __thiscall assign(const Elem98* src);              // FUN_00bc3f50
 };
 struct A12 { int a, b, c; };
-void __cdecl FUN_00512050(A12** out, A12* first, A12* last, A12* dst, int tag);
+void __cdecl FUN_00512050(A12** out, A12* first, A12* last, A12* dst, const A12* src);   // retail passes the caller's `first` as the unused 5th argument
 A12* __cdecl FUN_00a11310(A12* first, A12* last, A12* dst);
 A12* __cdecl copy_backward12(A12* first, A12* last, A12* destEnd);   // 0x00abced0
 A12* __cdecl copy12(const A12* first, const A12* last, A12* dst);    // 0x00b84c80
@@ -597,7 +597,6 @@ struct VecA12 {
     A12* mpBegin; A12* mpEnd; A12* mpCap;
     void __thiscall insert(A12* pos, const A12* first, const A12* last, int tag);
 };
-void* __cdecl FUN_00bc4_move(void* dst, const void* src, unsigned bytes);   // 0x011e0744 (memmove-like, returns dst)
 uint32_t* __cdecl FUN_00c16090(const uint32_t* first, const uint32_t* last, uint32_t* destEnd);
 struct VecU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
@@ -645,7 +644,7 @@ struct fixed_vector {
 struct Elem98_s00bc_4730 : fixed_vector<Quad16, 8> {
     void assign(const Elem98_s00bc_4730& other);                        // 0x00bc3f50
 };
-Elem98_s00bc_4730* __cdecl ElemVecAllocN(unsigned n, const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last);   // 0x00bc4d90
+Elem98_s00bc_4730* __stdcall ElemVecAllocN(unsigned n, const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last);   // 0x00bc4d90
 Elem98_s00bc_4730* __cdecl ElemVecFreeN(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);               // 0x00bc3ec0
 Elem98_s00bc_4730* __cdecl ElemVecCopyBack(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* out);            // 0x00bc4060
 void    __cdecl ElemVecFillN(Elem98_s00bc_4730* first, unsigned n, const Elem98_s00bc_4730* val);           // 0x00bc4280
@@ -3270,16 +3269,16 @@ void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int 
         unsigned tail = end - pos;
         if (n < tail) {
             A12* mid = end - n;
-            FUN_00512050(&out, mid, end, end, tag);
+            FUN_00512050(&out, mid, end, end, first);
             mpEnd += n;
             copy_backward12(pos, mid, end);
             copy12(first, last, pos);
             return;
         }
         const A12* split = first + tail;
-        FUN_00512050(&out, (A12*)split, (A12*)last, end, tag);
+        FUN_00512050(&out, (A12*)split, (A12*)last, end, first);
         mpEnd += n - tail;
-        FUN_00512050(&out, pos, end, mpEnd, tag);
+        FUN_00512050(&out, pos, end, mpEnd, first);
         mpEnd += tail;
         copy_backward12((A12*)first, (A12*)split, pos + tail);
         return;
@@ -3290,7 +3289,7 @@ void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int 
     if (cap <= n + sz) cap = n + sz;
     A12* nb = cap ? (A12*)operator_new(cap * 12, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
     A12* p = FUN_00a11310(mpBegin, pos, nb);
-    FUN_00512050(&out, (A12*)first, (A12*)last, p, tag);
+    FUN_00512050(&out, (A12*)first, (A12*)last, p, first);
     A12* ne = FUN_00a11310(pos, mpEnd, out);
     freeBuf(mpBegin);
     mpBegin = nb;
@@ -3369,7 +3368,7 @@ void __thiscall VecU32::insert(uint32_t* pos, const uint32_t* first, const uint3
         unsigned tail = end - pos;
         if (n < tail) {
             uint32_t* mid = end - n;
-            FUN_00bc4_move(end, mid, (char*)end - (char*)mid);
+            memcpy(end, mid, (char*)end - (char*)mid);
             mpEnd += n;
             memmove(end - (mid - pos), pos, (char*)mid - (char*)pos);
             FUN_00bc4030(first, last, pos);
@@ -3377,7 +3376,7 @@ void __thiscall VecU32::insert(uint32_t* pos, const uint32_t* first, const uint3
         }
         FUN_00bc4030(first + tail, last, end);
         mpEnd += n - tail;
-        FUN_00bc4_move(mpEnd, pos, tail * 4);
+        memcpy(mpEnd, pos, tail * 4);
         mpEnd += tail;
         FUN_00c16090(first, first + tail, pos + tail);
         return;
@@ -3388,11 +3387,11 @@ void __thiscall VecU32::insert(uint32_t* pos, const uint32_t* first, const uint3
     if (cap <= n + sz) cap = n + sz;
     uint32_t* nb = cap ? (uint32_t*)operator_new(cap * 4, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
     unsigned head = (char*)pos - (char*)mpBegin;
-    uint32_t* p = (uint32_t*)FUN_00bc4_move(nb, mpBegin, head);
+    uint32_t* p = (uint32_t*)memcpy(nb, mpBegin, head);
     uint32_t* d = p + (head >> 2);
     do { *d = *first; ++first; ++d; } while (first != last);
     unsigned rest = (char*)mpEnd - (char*)pos;
-    uint32_t* q = (uint32_t*)FUN_00bc4_move(d, pos, rest);
+    uint32_t* q = (uint32_t*)memcpy(d, pos, rest);
     uint32_t* ne = q + (rest >> 2);
     freeBuf(mpBegin);
     mpEnd = ne;
@@ -3607,11 +3606,12 @@ void ElemVec::insert(Elem98_s00bc_4730* pos, unsigned n, const Elem98_s00bc_4730
     tmp.assign(*val);
     unsigned tailCount = (unsigned)(mpEnd - pos);
     if (n < tailCount) {
-        Elem98_s00bc_4730* first = mpEnd - n;
+        Elem98_s00bc_4730* oldEnd = mpEnd;
+        Elem98_s00bc_4730* first = oldEnd - n;
         void* sret;
-        ElemVecInsertCopy(&sret, first, mpEnd, mpEnd);
-        mpEnd = mpEnd + n;
-        ElemVecCopyBack(pos, first, mpEnd);
+        ElemVecInsertCopy(&sret, first, oldEnd, oldEnd);
+        mpEnd = oldEnd + n;
+        ElemVecCopyBack(pos, first, oldEnd);
         ElemVecFillRange(pos, pos + n, &tmp);
     } else {
         ElemVecFillN(mpEnd, n - tailCount, &tmp);
@@ -4313,7 +4313,7 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
         if (newCap == 0)
             nb = 0;
         else
-            nb = (Sub*)SimNew(newCap * 0x7b4, "Simulator", 0, 0, (void*)0x13ebb38, 0xd1);
+            nb = (Sub*)SimNew(newCap * 0x7b4, kSimulator, 0, 0, (void*)kAllocFile, 0xd1);
         Sub* mid = CopyRange2(b, pos, nb);
         DestroyRange2(b, pos, nb);
         FillCopy(mid, n, value);
@@ -4346,11 +4346,14 @@ void SubVec::Insert(Sub* pos, uint32_t n, const Sub& value)
         Sub* outEnd = e;
         MoveRange5(&outEnd, pos, oldEnd, e, this);
         e += tailN;
-        Sub* fillEnd = pos + n;
-        FillValueRange(pos, fillEnd, &tmp);
+        FillValueRange(pos, oldEnd, &tmp);
     }
     SubDtor(&tmp);
 }
+
+extern "C" void __cdecl FUN_006abeb0(void*);   // 0x006abeb0
+extern "C" void __cdecl FUN_00f47410(int);      // 0x00f47410
+extern "C" char g_154df28[];                    // empty hash-bucket sentinel
 
 // @ 0x00bc7380
 SimClass::SimClass()
@@ -4359,7 +4362,7 @@ SimClass::SimClass()
     vtbl0 = (uint32_t)g_1466898;
     vtbl1 = (uint32_t)g_1466890;
     uint32_t zero = 0;
-    FixedAlloc_s00bc_6360 fa(0x95c, 4, 0x20, zero, 0xffffffff, (void*)0x6abeb0, (void*)0xf47410, "Simulator/list");
+    FixedAlloc_s00bc_6360 fa(0x95c, 4, 0x20, zero, 0xffffffff, (void*)FUN_006abeb0, (void*)FUN_00f47410, "Simulator/list");
     ListHead* l = &list;
     l->alloc = fa.st;
     l->next = (Node2*)l;
@@ -4371,7 +4374,7 @@ SimClass::SimClass()
     map.size = zero;
     map.field18 = zero;
     map.bucketCount = 1;
-    map.buckets = (void**)0x154df28;
+    map.buckets = (void**)g_154df28;
 }
 
 // @ 0x00bc7440
@@ -4906,11 +4909,8 @@ void __fastcall FUN_00bc8200(WE** ppEvents)
     size.y = mx.y - mn.y;
     size.z = mx.z - mn.z;
 
-    float* pmax = &size.y;
-    if (size.y <= size.x) {
-        pmax = &size.x;
-    }
-    if (size.z != *pmax && *pmax <= size.z) {
+    float* pmax = (size.y > size.x) ? &size.y : &size.x;
+    if (size.z > *pmax) {
         pmax = &size.z;
     }
     float broad = *pmax * 2.0f;

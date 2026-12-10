@@ -2149,7 +2149,7 @@ hkBroadPhaseBorder::hkBroadPhaseBorder(hkWorld_s010a_22b0* world, BroadPhaseBord
 
     struct PhantomFactory
     {
-        static hkAabbPhantom* create(const hkAabb_s010a_22b0& aabb, void* owner)
+        static hkAabbPhantom* create(const hkAabb_s010a_22b0& aabb, hkCollidableListener* owner)   // retail passes this + 0xc (the listener base)
         {
             hkAabbPhantom* phantom = (hkAabbPhantom*)hkMemory::s_instance->allocateChunk(0xa0, 0x2e);
             phantom->m_memSizeAndFlags = 0xa0;

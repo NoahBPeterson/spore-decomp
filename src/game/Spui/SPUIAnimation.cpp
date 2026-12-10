@@ -483,7 +483,7 @@ AnimationTimerStorage* __cdecl SPUICreateAnimationTimerDampedPeriodic(
 void cSPUIAnimator::RemoveAnimation(EA::COM::IRefCount* obj, unsigned int type)
 {
     if (obj != 0) {
-        for (int i = 0; i < static_cast<int>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin); ++i) {
+        for (uint32_t i = 0; i < static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin); ++i) {
             cAnimationInfo* entry = &mAnimationInfos.mpBegin[i];
             if (entry->mpObject.mpObject == obj && (static_cast<unsigned int>(entry->mType) == type || type == 0xffffffffu)) {
                 AnimationActionFn fn = reinterpret_cast<AnimationActionFn>(entry->mAnimation.mActionFunc);
@@ -503,13 +503,15 @@ bool cSPUIAnimator::HasAnimation(EA::COM::IRefCount* obj, unsigned int type)
 {
     if (obj == 0)
         return false;
-    for (uint32_t i = 0; ; ++i) {
-        _ReadWriteBarrier();
-        if (i >= static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin))
-            break;
-        cAnimationInfo* entry = &mAnimationInfos.mpBegin[i];
-        if (entry->mpObject.mpObject == obj && (static_cast<unsigned int>(entry->mType) == type || type == 0xffffffffu))
-            return true;
+    uint32_t i = 0;
+    if (static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin) != 0) {
+        cAnimationInfo* entry = &mAnimationInfos.mpBegin[0];
+        do {
+            if (entry->mpObject.mpObject == obj && (static_cast<unsigned int>(entry->mType) == type || type == 0xffffffffu))
+                return true;
+            ++i;
+            ++entry;
+        } while (i < static_cast<uint32_t>(mAnimationInfos.mpEnd - mAnimationInfos.mpBegin));
     }
     return false;
 }

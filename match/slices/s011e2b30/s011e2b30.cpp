@@ -477,10 +477,12 @@ unsigned int UnfixContextImpl::AddSubref(void* pBase, unsigned int nObjectId, un
     return nIndex | 0x00800000;
 }
 
+extern "C" char g_15d0348[];     // 0x015d0348 ArenaIterator vtable-like tag
+
 // --------------------------------------------------------------- ArenaIterator
 // @ 0x011e2fe0  rw::core::arena::ArenaIterator::ArenaIterator
 ArenaIterator::ArenaIterator()
-    : mpResult(0), mp004(0), mp008((void*)0x015d0348), mRefix()
+    : mpResult(0), mp004(0), mp008((void*)g_15d0348), mRefix()
 {
     mpArena = 0;
     mnOffset = 0;

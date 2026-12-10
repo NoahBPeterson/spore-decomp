@@ -99,9 +99,9 @@ virtual void Wd4();
 }
 class cSPUILayoutManager_s00e2_cb00 {
 public:
-    EA::UTFWin::IWindow_s00e2_cb00* GetWorldMainWindow();                  // 0x00810620
+    EA::UTFWin::IWindow_s00e2_cb00* GetWorldMainWindow(uint32_t nId);      // 0x00810620
 };
-cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager(uint32_t nKey);  // 0x00805070
+cSPUILayoutManager_s00e2_cb00* __cdecl SPUIHelpers_GetLayoutManager();  // 0x00805070
 class cSPUIPropertyLayout_s00e2_cb00 {
 public:
     bool Init();                                              // 0x00828250
@@ -844,11 +844,11 @@ public:
 namespace civroll {
 struct cSPUILayoutManager
 {
-    void* GetWorldMainWindow();                 // 0x00810620
+    void* GetWorldMainWindow(uint32_t id);      // 0x00810620
 };
 }
 namespace civroll {
-cSPUILayoutManager* __stdcall SPUIHelpers_GetLayoutManager_s00e2_b9d0(uint32_t id);   // 0x00805070
+cSPUILayoutManager* __cdecl SPUIHelpers_GetLayoutManager_s00e2_b9d0();   // 0x00805070
 }
 namespace civroll {
 struct WStr_s00e2_b9d0
@@ -1320,8 +1320,8 @@ void cSPUIRolloverCivRelationship_s00e2_b9d0::Shutdown()
 {
     if (mFlag44)
     {
-        cSPUILayoutManager* lm = SPUIHelpers_GetLayoutManager_s00e2_b9d0(0x5b598f6);
-        IWindowEx* world = (IWindowEx*)lm->GetWorldMainWindow();
+        cSPUILayoutManager* lm = SPUIHelpers_GetLayoutManager_s00e2_b9d0();
+        IWindowEx* world = (IWindowEx*)lm->GetWorldMainWindow(0x5b598f6);
         world->DisposeWindow(GetRootWindow());
     }
     mMapDC.DoNukeSubtree(mMapDC.mpRoot);
@@ -1383,8 +1383,8 @@ bool cSPUIRolloverCivRelationship::Init()
     if (cSPUIPropertyLayout_s00e2_cb00::Init()) {
         EA::UTFWin::IWindow_s00e2_cb00* pRootWindow = GetRootWindow();
         if (!pRootWindow->GetParentWindow()) {
-            cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager(0x05b598f6);
-            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = pLayoutManager->GetWorldMainWindow();
+            cSPUILayoutManager_s00e2_cb00* pLayoutManager = SPUIHelpers_GetLayoutManager();
+            EA::UTFWin::IWindow_s00e2_cb00* pWorldMainWindow = pLayoutManager->GetWorldMainWindow(0x05b598f6);
             pWorldMainWindow->AddChildWindow(pRootWindow);
         }
         bLayoutReady = true;

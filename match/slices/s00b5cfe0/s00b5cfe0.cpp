@@ -209,7 +209,7 @@ extern "C" void* GetEditSelection_d1bf00();
 extern "C" void  FUN_b335d0(unsigned, unsigned);
 extern "C" void* operator_new_0xf473a0(unsigned, const char*, int, int, const char*, int);
 extern "C" void* memcpy_11e0744(void*, const void*, unsigned);
-extern "C" int   eastlEq_555020(const char*, const char*);
+extern "C" int   eastlEq_555020(const void*, const char*);
 extern "C" void  FUN_b1f960(int);
 extern "C" void  FUN_c2e4e0(int);
 extern "C" void* FUN_91ba90(void*, void*, const char*);
@@ -436,6 +436,9 @@ void cGonzagoMode::FUN_00b5d430(int mode)
     ((void (__thiscall*)(void*, void*, void*, void*))g_vfn(o2, 0x3c))(o2, bs, out3, out4);
 }
 
+// base-class pointer adjust: a null instance stays null
+static inline void* AdjustBase(void* p, int off) { return p ? (char*)p + off : 0; }
+
 // @ 0x00b5d540
 bool cGonzagoMode::FUN_00b5d540()
 {
@@ -451,31 +454,31 @@ bool cGonzagoMode::FUN_00b5d540()
     }
 
     {   // SP::cCreatureModeStrategy::Instance() + 8
-        void* o = (char*)cCreatureModeStrategy_d38840() + 8;
+        void* o = AdjustBase(cCreatureModeStrategy_d38840(), 8);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // SP::cTribeModeStrategy::Instance() + 0xc
-        void* o = (char*)cTribeModeStrategy_cd40b0() + 0xc;
+        void* o = AdjustBase(cTribeModeStrategy_cd40b0(), 0xc);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // SP::cCivModeStrategy::Get() + 4
-        void* o = (char*)cCivModeStrategy_cf74c0() + 4;
+        void* o = AdjustBase(cCivModeStrategy_cf74c0(), 4);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // FUN_00fd9c60() + 8
-        void* o = (char*)FUN_fd9c60() + 8;
+        void* o = AdjustBase(FUN_fd9c60(), 8);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
     {   // GetEditSelection() + 8
-        void* o = (char*)GetEditSelection_d1bf00() + 8;
+        void* o = AdjustBase(GetEditSelection_d1bf00(), 8);
         int a = *(int*)((char*)FUN_b3d320() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
@@ -486,7 +489,7 @@ bool cGonzagoMode::FUN_00b5d540()
 // @ 0x00b5d870
 void __stdcall FUN_00b5d870(int param)
 {
-    char cl[0x54];
+    char cl[0x3c];
     CmdLine_ctor_92c210(cl, 0, param);
     EastlString16 ws;
     ws.begin = ws.end = (unsigned short*)0x1667bac;      // eastl::gEmptyString16
@@ -497,7 +500,7 @@ void __stdcall FUN_00b5d870(int param)
         EastlString8 out;
         ConvertToString8_93c570(&out, &ws);
 
-        char args[0x14];
+        char args[0x40];
         cArguments_ctor_8386d0(args, 0, (int)out.begin);
 
         int count = 0;
@@ -508,27 +511,27 @@ void __stdcall FUN_00b5d870(int param)
             unsigned len = 0;
             while (src[len]) ++len;
 
-            char* begin;
-            char* end;
+            EastlString8 str;
             if (len + 1 < 2)
             {
-                begin = (char*)0x1667bac;                    // eastl::gEmptyString
-                end = (char*)0x1667bad;
+                str.begin = (char*)0x1667bac;                // eastl::gEmptyString
+                str.cap = (char*)0x1667bad;
             }
             else
             {
-                begin = (char*)operator_new_0xf473a0(len + 1, (const char*)g_13f09b4 /*"Simulator"*/,
-                                                     0, 0, (const char*)g_13ebb38, 0xd1);
-                end = begin + len;
+                str.begin = (char*)operator_new_0xf473a0(len + 1, (const char*)g_13f09b4 /*"Simulator"*/,
+                                                         0, 0, (const char*)g_13ebb38, 0xd1);
+                str.cap = str.begin + len + 1;
             }
-            memcpy_11e0744(begin, src, len);
-            begin[len] = 0;
+            memcpy_11e0744(str.begin, src, len);
+            str.end = str.begin + len;
+            *str.end = 0;
 
-            if (eastlEq_555020(begin, (const char*)0x1462874 /*"nouns"*/)) FUN_b1f960(1);
-            if (eastlEq_555020(begin, (const char*)0x14555a4 /*"input"*/)) FUN_c2e4e0(1);
+            if (eastlEq_555020(&str, (const char*)0x1462874 /*"nouns"*/)) FUN_b1f960(1);
+            if (eastlEq_555020(&str, (const char*)0x14555a4 /*"input"*/)) FUN_c2e4e0(1);
 
-            if (end - begin > 1 && begin)
-                operator_delete_00f47380(begin);
+            if (str.cap - str.begin > 1 && str.begin)
+                operator_delete_00f47380(str.begin);
         }
         cArguments_dtor_837fa0(args);
 

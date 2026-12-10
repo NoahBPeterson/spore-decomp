@@ -102,6 +102,7 @@ struct WideStr {
     void AllocateSelf(int n);                                   // 0x00429760
     void InitFromCStr(const wchar_t* p);                        // 0x00579a90
     void MakeLower();                                           // 0x005e8e80
+    WideStr* Append(const wchar_t* first, const wchar_t* last); // 0x00429580
 
     static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination)
     {
@@ -120,7 +121,6 @@ extern "C" int WStr_AllocateSelf(WideStr*, int);
 extern "C" void WString_RangeInitialize(WideStr*, const wchar_t*);
 extern "C" int  WString_makeLower(WideStr*);
 extern "C" void WString_AssignRange(WideStr*, const wchar_t*, const wchar_t*);
-extern "C" void WStr_Append(WideStr*, const wchar_t*, const wchar_t*);
 
 struct PairPos {
     WideStr first;
@@ -173,6 +173,8 @@ struct MapIter {
 
 struct NameIter {
     NameNode* p;
+    NameIter() {}
+    NameIter(const NameIter& o) { p = o.p; }
 };
 
 struct MapInsRes {
@@ -679,7 +681,7 @@ bool IniFileImpl::GetFileLine16To16(WideStr* out)
                 break;
             }
         }
-        WStr_Append(out, buf, buf + i);
+        out->Append(buf, buf + i);
         pos = GetStreamPos(0);
         if (done) break;
         if (mEncoding == 0x4b0) continue;

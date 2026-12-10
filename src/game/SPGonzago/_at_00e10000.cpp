@@ -21,16 +21,6 @@ extern "C" char g_14803ac[];
 #include <stddef.h>
 #include <math.h>
 #include "EA/Allocator/GlobalOperators.h"
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
-namespace SP { class cGameNounManager; }
-namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-namespace SP { class cICheatManager; }
-namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 
@@ -78,7 +68,6 @@ struct cPanelHandler24 {            // +0x24  (HandleMessage's this)
 
     char   HandleMessage(u32 msg, void *arg); // 0x00e18380
 };
-namespace SP {
 struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandler24 {
     union {                 // +0x28: message-handler view / card-vector view
         struct {
@@ -125,8 +114,6 @@ struct cUIMissionCardPanel : cPanelHead0c, cPanelMsg0c, cPanelMsg24, cPanelHandl
     void  RefreshFromMissionList();      // 0x00e184d0
     void  OnNotify(u32 a, u32 b, u32 c, u32 d); // 0x00e186d0
 };
-}  // namespace SP
-using SP::cUIMissionCardPanel;
 void cUIMissionCardPanel::ForEach(u32 a, u32 b)
 {
     if (m_field58 != 0) {
@@ -152,6 +139,8 @@ extern "C" void   FUN_00e30990(void *o, u32 arg);           // 0x00e30990
 // ---- items of slice s00e18d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char vtbl_1480160[], vtbl_1480110[], vtbl_148010c[], vtbl_1480104[],
             vtbl_14800f4[], vtbl_1480080[], vtbl_14426a0[];
+extern "C" void __fastcall FUN_0083c800(void* self, int);   // 0x83c800 cCommandBase ctor
+extern "C" char g_13f6b3c[];   // allocator name string
 extern char vtbl_13ec458[], vtbl_13eb394[], vtbl_13eb938[];
 void* operator new(unsigned size, const char* name, int flags, int line, const char* file, int line2); // EA 0xf473a0
 inline void* operator new(unsigned, void* p) { return p; }
@@ -257,6 +246,9 @@ struct cSkinPaintClear {
 };
 void* FUN_00b3d4d0();                                   // 0x00b3d4d0 trigger mgr getter
 void* SP_GameTimeManager();                             // 0x00b3d380
+void* SP_WindowManager();                               // 0x0067caa0
+void* SP_EffectsManager();                              // 0x0067ddd0
+void* SP_CheatManager();                                // 0x0067de20
 void* SP_MessageServer();                               // 0x0067dcc0
 void* EA_Audio_GetSystemAT();                           // 0x00a206f0
 int   SP_GetCurrentGameMode();                          // 0x00b5b800
@@ -280,7 +272,7 @@ void* FUN_00e31050();   // cUIFlashWindowManager ctor (0xe31050)
 
 // ---- items of slice s00e1d020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                // 0x01667bac
-extern const uint32_t gaTradingWindowIds[3] = { 0x7d4c4be, 0x7d4de46, 0x5a725b4 };        // 0x01480300
+extern const uint32_t gaTradingWindowIds[3];        // 0x01480300
 #define nullptr 0
 class IWindow {
 public:
@@ -546,6 +538,7 @@ struct Str16 {
     void RangeInitialize(const wchar_t* s);               // 0x00579a90
 };
 bool __cdecl CheckString(Str16* s);                       // 0x00e1de60
+void* __cdecl NounManager();                              // 0x00b3d300
 void* __cdecl GetPlayerTribe(void* nm);                   // 0x00bfc5f0
 uint16_t __cdecl TribeNameId(void* tribe);                // 0x00c8e9f0
 struct DlgBase {
@@ -623,7 +616,9 @@ struct SearchDlg {
 // ---- items of slice s00e1df10 end
 
 // ---- items of slice s00e1eab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_00b3d300();                       // 0x00b3d300 SP::NounManager()
 extern "C" void* __cdecl FUN_00a206f0();                       // 0x00a206f0 EA::Audio::GetSystemAT
+extern "C" void* __cdecl FUN_0067de30();                       // 0x0067de30 SP::PropertyManager
 extern "C" void* __cdecl FUN_0067dcc0();                       // 0x0067dcc0 MessageServer
 extern "C" bool  __fastcall FUN_00c8e850(void* tribe);          // 0x00c8e850 tribe herbivore test (ecx)
 extern "C" void* __fastcall FUN_00bfc5f0(void* nouns);          // 0x00bfc5f0 cGameNounManager::GetPlayerTribe (ecx)
@@ -991,10 +986,10 @@ void cPanel::FUN_00e18dd0(void* p, int)
     int state = *(int*)((char*)FUN_00b3d4d0() + 0x2c);
     if (state == 1 || state == 2) return;
 
-    void* wm = SP::WindowManager();
+    void* wm = SP_WindowManager();
     int r = (*(int(__thiscall**)(void*))((char*)Vt(wm) + 0x84))(wm);
     if (r != 0) {
-        void* wm2 = SP::WindowManager();
+        void* wm2 = SP_WindowManager();
         void* a = mLayout->FindWindowByID(-1, 1);
         int r2 = (*(int(__thiscall**)(void*))((char*)Vt(wm2) + 0x84))(wm2);
         if (a != (void*)r2) return;
@@ -1034,7 +1029,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
         }
     }
     {
-        void* em = SP::EffectsManager();
+        void* em = SP_EffectsManager();
         void* slot = (char*)this + 0x58;
         void* old = *(void**)slot;
         if (old) {
@@ -1052,7 +1047,7 @@ void cPanel::FUN_00e18dd0(void* p, int)
         SPUIHelpers_BeginModal(win, 0, 1);
     }
     {
-        void* wm = SP::WindowManager();
+        void* wm = SP_WindowManager();
         void* win = mLayout->FindWindowByID(-1, 1);
         (*(void(__thiscall**)(void*, int, void*))((char*)Vt(wm) + 0x4c))(wm, 0, win);
     }
@@ -1265,23 +1260,24 @@ cPanel::cPanel()
     *(void**)this = vtbl_14426a0;
     SP::cGonzagoSubsystem_s00e1_8d40* g = (SP::cGonzagoSubsystem_s00e1_8d40*)((char*)this + 4);
     new (g) SP::cGonzagoSubsystem_s00e1_8d40();
-    *(void**)((char*)this + 0x20) = vtbl_1480104;
-    *(void**)((char*)this + 0x24) = vtbl_14800f4;
+    *(void* volatile*)((char*)this + 0x20) = vtbl_13eb394;
+    *(void* volatile*)((char*)this + 0x24) = vtbl_13ec458;
+    *(int*)((char*)this + 0x28) = 0;
     *(void**)this = vtbl_1480160;
     *(void**)((char*)this + 4) = vtbl_1480110;
     *(void**)((char*)this + 8) = vtbl_148010c;
     *(void**)((char*)this + 0x20) = vtbl_1480104;
     *(void**)((char*)this + 0x24) = vtbl_14800f4;
     mMode = -1;
+    mLayout = 0;
     mHolder = 0;
     mScrollRoot = 0;
-    mTree.m00 = 0;
     mTree.mAnchor = (char*)this + 0x40;
     mTree.mRoot = (char*)this + 0x40;
     mTree.mSize = 0;
+    *(int*)((char*)this + 0x4c) = 0;      // retail clears the flag's whole dword (the sentinel's fourth word), then the byte
     mTree.mFlag = 0;
     mTree.mSize2 = 0;
-    *(void**)((char*)this + 0x54) = 0;
     mBlurEffect = 0;
     mWinMgr = 0;
     mMsgServer = 0;
@@ -1306,7 +1302,7 @@ cPanel::cPanel()
 // @ 0x00e19780
 void cPanel::FUN_00e19780()
 {
-    void* cm = SP::CheatManager();
+    void* cm = SP_CheatManager();
     if (cm)
         (*(void(__thiscall**)(void*, const char*))((char*)Vt(cm) + 0x1c))(cm, "missionlog");
     if (mWinMgr) {
@@ -1358,81 +1354,80 @@ void cPanel::FUN_00e19830(int a, int b)
 // @ 0x00e19850
 bool cPanel::FUN_00e19850(int mode)
 {
+    bool ok = true;
     FUN_00e19780();
     mMode = mode;
-    int id;
     switch (mode) {
     case (int)0x1654c00:
         FUN_00e188b0(0x375e8335);
         {
-            void* o = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
         }
-        id = -0xf;
+        FUN_00e18cb0(-0xf);
         break;
     case (int)0x1654c01:
         FUN_00e188b0(0x2a843c80);
         {
-            void* o = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o2 = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o2 = o2 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o2);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     case (int)0x1654c02:
         FUN_00e188b0(0x71b4193f);
         {
-            void* o = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1f390() : 0;
             FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0xe8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o2 = operator new(0xe8, g_13f6b3c, 0, 0, 0, 0);
             o2 = o2 ? FUN_00e1f390() : 0;
             FUN_00e19590(0x6722bd6, o2);
-            void* o3 = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o3 = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o3 = o3 ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o3);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     case (int)0x1654c04:
         FUN_00e188b0(0x5f7781f5);
         {
-            void* o = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     case (int)0x1654c05:
         FUN_00e188b0(0xd9b09d9d);
         {
-            void* o = operator new(0x98, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o = operator new(0x98, g_13f6b3c, 0, 0, 0, 0);
             o = o ? FUN_00e1b2d0() : 0;
             FUN_00e19590(-0xe, o);
-            void* o2 = operator new(0xd8, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o2 = operator new(0xd8, g_13f6b3c, 0, 0, 0, 0);
             o2 = o2 ? FUN_01064a30() : 0;
             FUN_00e19590(-0xd, o2);
-            void* o3 = operator new(0x150, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o3 = operator new(0x150, g_13f6b3c, 0, 0, 0, 0);
             o3 = o3 ? FUN_0107ae70() : 0;
             FUN_00e19590(-0xb, o3);
-            void* o4 = operator new(0x1b0, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            void* o4 = operator new(0x1b0, g_13f6b3c, 0, 0, 0, 0);
             o4 = o4 ? FUN_01063360() : 0;
             FUN_00e19590(-0xc, o4);
         }
-        id = -0xe;
+        FUN_00e18cb0(-0xe);
         break;
     default:
         return false;
     }
-    FUN_00e18cb0(id);
-    if (SP::CheatManager()) {
-        void* cmd = operator new(0x10, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    if (SP_CheatManager()) {
+        void* cmd = operator new(0x10, g_13f6b3c, 0, 0, 0, 0);
         if (cmd) {
-            (*(void(__thiscall**)(void*))0x0083c800)(cmd);
+            FUN_0083c800(cmd, 0);
             *(void**)cmd = vtbl_1480080;
         }
     }
@@ -1447,7 +1442,7 @@ bool cPanel::FUN_00e19850(int mode)
         }
     }
     ((cWinMgr*)mWinMgr)->FUN_00e2f370();
-    return true;
+    return ok;
 }
 
 // @ 0x00e19c40
@@ -1848,12 +1843,12 @@ void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint
 
     void* tribe = 0;
     if (mId10 == 0x1654c02 && mId14 == 0x6722bd6) {
-        void* nm = SP::NounManager();
+        void* nm = NounManager();
         tribe = GetPlayerTribe(nm);
     }
     if (tribe) {
         void* m = mpModel;
-        void* nm2 = SP::NounManager();
+        void* nm2 = NounManager();
         void* tribe2 = GetPlayerTribe(nm2);
         *(uint16_t*)((char*)m + 0x18) = TribeNameId(tribe2);
     } else {
@@ -2001,7 +1996,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         key = ((u32)(-(s32)(arg2 != 0x6722bd6)) & 0xc5456627u) + 0x31da3cea;
 
     void* prop = 0;
-    void* pm = SP::PropertyManager();
+    void* pm = FUN_0067de30();
     if (prop) {
         void* t = prop;
         prop = 0;
@@ -2038,7 +2033,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
 
     u32 qk = 0, qa = 0, qb = 0;
     if (self->mKey14 == 0x6722bd6) {
-        void* nouns = SP::NounManager();
+        void* nouns = FUN_00b3d300();
         void* tribe = FUN_00bfc5f0(nouns);
         if (tribe == 0) {
             void* ms = FUN_0067dcc0();
@@ -2046,7 +2041,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         } else {
             qa = 0xb1b104;
             qb = 0x406b6a00;
-            void* nouns2 = SP::NounManager();
+            void* nouns2 = FUN_00b3d300();
             void* tribe2 = FUN_00bfc5f0(nouns2);
             const char* name = FUN_00c8e850(tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
             u32 a = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
@@ -2055,7 +2050,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
         }
     } else {
         void* prop2 = 0;
-        void* pm2 = SP::PropertyManager();
+        void* pm2 = FUN_0067de30();
         if (prop2) {
             void* t = prop2;
             prop2 = 0;
@@ -2171,14 +2166,14 @@ void __fastcall FUN_00e1ef90(void* self, int, void* item, int flag)
             u32 loc[3] = { 0, 0, 0 };
             void* propObj = 0;
             void* pp = FUN_00a16f40((void*)&propObj);
-            void* pm = SP::PropertyManager();
+            void* pm = FUN_0067de30();
             (*(void (__thiscall**)(void*, int, u32, void*))(*(char**)pm + 0x2c))(pm, mt, 0x015a5200, pp);
             if (propObj != 0) {
                 FUN_006a1250(propObj, 0x4aa3989, loc);
                 if (loc[0] != 0) {
                     void* propObj2 = 0;
                     void* pp2 = FUN_00a16f40((void*)&propObj2);
-                    void* pm2 = SP::PropertyManager();
+                    void* pm2 = FUN_0067de30();
                     (*(void (__thiscall**)(void*, u32, u32, void*))(*(char**)pm2 + 0x2c))(pm2, loc[1], loc[2], pp2);
                     if (propObj2 != 0) {
                         FUN_006a12a0(propObj2, 0x4ab54c1, &loc[0]);

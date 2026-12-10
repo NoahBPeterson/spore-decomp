@@ -95,6 +95,7 @@ cCommManager* __cdecl CommManager();             // 0x00b3d4a0
 class cLinkObject {
 public:
     bool IsAvailable();                          // 0x00c88e30
+    bool IsCityBlocked();                        // 0x00d09660
 };
 struct cCivMessage {
     uint8_t m_pad000[8];
@@ -163,7 +164,7 @@ public:
 };
 class cMissionPanel {
 public:
-    bool ShouldShow();                           // 0x00e18c70
+    bool ShouldShow(uint32_t nArg);              // 0x00e18c70
 };
 class cWindowManager {
 public:
@@ -172,14 +173,13 @@ public:
     virtual bool IsModalOpen();                  // +0x84
 };
 cWindowManager* __cdecl WindowManager();         // 0x0067caa0
-cMissionPanel* __cdecl MissionPanel(int32_t nMode);   // 0x00b3d3f0
+cMissionPanel* __cdecl MissionPanel();   // 0x00b3d3f0
 class cTriggerManager {
 public:
     bool IsBlocking();                           // 0x00ac80f0
 };
 cTriggerManager* __cdecl GetTriggerMgr();        // 0x00b3d4d0
 uint32_t __cdecl GetCurrentGameModeId();         // 0x00b5b800
-bool __cdecl IsCityBlocked(cLinkObject* pCity);  // 0x00d09660
 class cSPUILoyaltyMeter : public cSPUIMeter {
 public:
     cSPUILoyaltyMeter* AsInterface(uint32_t nIID);              // 0x00e066a0
@@ -751,7 +751,7 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
             if (pObject != nullptr) {
                 bool bShow = pObject->IsAvailable()
                     || CommManager()->IsActive()
-                    || MissionPanel(0)->ShouldShow()
+                    || MissionPanel()->ShouldShow(0)
                     || WindowManager()->IsModalOpen()
                     || GetTriggerMgr()->IsBlocking()
                     || GetCurrentGameModeId() == kModeCivA;
@@ -760,7 +760,7 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
                         && cCivModeStrategy::Get() != nullptr
                         && cCivModeStrategy::Get()->GetState() != nullptr
                         && cCivModeStrategy::Get()->GetState()->m_pCity != nullptr
-                        && IsCityBlocked(cCivModeStrategy::Get()->GetState()->m_pCity);
+                        && cCivModeStrategy::Get()->GetState()->m_pCity->IsCityBlocked();
                 }
                 if (bShow)
                     OnLayoutChanged();

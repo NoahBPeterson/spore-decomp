@@ -358,7 +358,7 @@ void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float
 }
 
 // @ 0x00e855e0
-void FUN_00e855e0(float* a, int n)
+void FUN_00e855e0(int n, float* a)
 {
     int last = n - 1;
     int r = 0;
@@ -443,7 +443,7 @@ void FUN_00e85a60(int n, const Vector3* pts, const float* masses, Vector3* centr
         aqq[8] += z * z * w;
     }
 
-    FUN_00e855e0(aqq, 3);
+    FUN_00e855e0(3, aqq);
 }
 
 // @ 0x00e85dc0

@@ -385,6 +385,38 @@ void Block::Layout(StackingContext& sc, Style::StyleState& parentStyle)
     }
 
     switch (mLayoutType) {
+    case 4: {
+        sc.mPendingCollapse = 0.0f;
+        sc.BeginContent(-1);
+        if (style.mClearFloat != 0)
+            sc.RemoveFloat(style.mClearFloat);
+        StackingContext context(this, sc, style);
+        context.SetParagraphStyle(mParaStyle);
+        SetMargins(context, style);
+        Layout(context, style);
+        sc.AddOutOfFlow(this);
+        sc.mBoundsRect.Bounds(sc.mBoundsRect, mPickRect);
+        return;
+    }
+
+    case 5:
+        mpNextOOF = sc.mpOutOfFlowList;
+        sc.mpOutOfFlowList = this;
+        return;
+
+    case 2:
+    case 3: {
+        sc.EndContent();
+        sc.GetParagraphStyle(&ps);
+        sc.SetParagraphStyle(mParaStyle);
+        if (style.mClearFloat != 0)
+            sc.RemoveFloat(style.mClearFloat);
+        SetMargins(sc, style);
+        Layout(sc, style);
+        sc.SetParagraphStyle(ps);
+        return;
+    }
+
     case 1: {
         if (style.mClearFloat != 0)
             sc.RemoveFloat(style.mClearFloat);
@@ -417,38 +449,6 @@ void Block::Layout(StackingContext& sc, Style::StyleState& parentStyle)
         sc.AddLineBreak(this, pick, textStyle);
         return;
     }
-
-    case 2:
-    case 3: {
-        sc.EndContent();
-        sc.GetParagraphStyle(&ps);
-        sc.SetParagraphStyle(mParaStyle);
-        if (style.mClearFloat != 0)
-            sc.RemoveFloat(style.mClearFloat);
-        SetMargins(sc, style);
-        Layout(sc, style);
-        sc.SetParagraphStyle(ps);
-        return;
-    }
-
-    case 4: {
-        sc.mPendingCollapse = 0.0f;
-        sc.BeginContent(-1);
-        if (style.mClearFloat != 0)
-            sc.RemoveFloat(style.mClearFloat);
-        StackingContext context(this, sc, style);
-        context.SetParagraphStyle(mParaStyle);
-        SetMargins(context, style);
-        Layout(context, style);
-        sc.AddOutOfFlow(this);
-        sc.mBoundsRect.Bounds(sc.mBoundsRect, mPickRect);
-        return;
-    }
-
-    case 5:
-        mpNextOOF = sc.mpOutOfFlowList;
-        sc.mpOutOfFlowList = this;
-        return;
 
     default:
         return;

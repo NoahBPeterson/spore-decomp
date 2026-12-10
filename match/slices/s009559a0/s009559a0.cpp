@@ -400,9 +400,8 @@ void Draw2D::DrawTextGlyphs(const unsigned short* pGlyphIds, const Text::GlyphLa
     mpRenderable->mTextSpans.push_back(span);
 
     const Text::GlyphLayoutInfo* q = pRun + run;
-    const unsigned short* pId = pGlyphIds;
-    for (const Text::GlyphLayoutInfo* p = pRun; p < q; ++p, ++pId) {
-      pGlyph->mGlyphId = *pId;
+    for (const Text::GlyphLayoutInfo* p = pRun; p < q; ++p) {
+      pGlyph->mGlyphId = *pGlyphIds++;
       pGlyph->mU = 0.0f;
       pGlyph->mV = 0.0f;
 

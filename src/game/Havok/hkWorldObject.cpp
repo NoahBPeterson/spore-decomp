@@ -370,7 +370,9 @@ struct hkNullCollisionFilter : hkCollisionFilter_s0108_2350
     hkNullCollisionFilter();                                                                    // 0x01082D20
     virtual hkBool_s0108_2350 isCollisionEnabled(const hkLinkedCollidable_s0108_2350& a, const hkLinkedCollidable_s0108_2350& b) const;
 };
-class hkCollisionDispatcher_s0108_2350 { public: void registerContactMgrFactory(hkContactMgrFactory* f, int responseType); };   // 0x10ccbd0
+class hkCollisionDispatcher_s0108_2350 { public:
+    void registerContactMgrFactory(hkContactMgrFactory* f, int responseType);   // 0x010ccbd0
+};
 hkContactMgrFactory* hkSimpleConstraintContactMgr_Factory_create(hkWorld_s0108_2350* w);       // 0x108d850 ctor
 hkContactMgrFactory* hkReactiveContactMgr_Factory_create(hkWorld_s0108_2350* w);               // 0x109e6a0 ctor
 // ---- items of slice s01082350 end

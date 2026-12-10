@@ -2287,7 +2287,13 @@ void RetailAudioSound::Teardown()
         PrimHashNode** buckets = (PrimHashNode**)mPrimitivesMap.mpBuckets;
         uint32_t count = mPrimitivesMap.mnBuckets;
         PrimHashNode* end = buckets[count];
-        for (PrimHashNode* node = *buckets; node != end;) {
+        PrimHashNode* node = *buckets;
+        if (node == 0) {
+            ++buckets;
+            while (*buckets == 0) ++buckets;
+            node = *buckets;
+        }
+        while (node != end) {
             IRetailAudioPrimitive* prim = node->prim;
             if (prim->GetOwner() == this)
                 prim->Shutdown();
@@ -2303,7 +2309,13 @@ void RetailAudioSound::Teardown()
         PrimHashNode** buckets = (PrimHashNode**)mGroupMap.mpBuckets;
         uint32_t count = mGroupMap.mnBuckets;
         PrimHashNode* end = buckets[count];
-        for (PrimHashNode* node = *buckets; node != end;) {
+        PrimHashNode* node = *buckets;
+        if (node == 0) {
+            ++buckets;
+            while (*buckets == 0) ++buckets;
+            node = *buckets;
+        }
+        while (node != end) {
             IRetailAudioPrimitive* prim = node->prim;
             prim->Shutdown();
             prim->Release();
@@ -2330,7 +2342,13 @@ void RetailAudioSound::Teardown()
         PrimHashNode** buckets = (PrimHashNode**)mSampleMap.mpBuckets;
         uint32_t count = mSampleMap.mnBuckets;
         PrimHashNode* end = buckets[count];
-        for (PrimHashNode* node = *buckets; node != end;) {
+        PrimHashNode* node = *buckets;
+        if (node == 0) {
+            ++buckets;
+            while (*buckets == 0) ++buckets;
+            node = *buckets;
+        }
+        while (node != end) {
             IRetailAudioPrimitive* prim = node->prim;
             prim->Shutdown();
             prim->Release();

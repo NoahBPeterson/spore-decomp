@@ -358,7 +358,13 @@ void __cdecl FUN_00efd970(uint32_t handle);              // 0x00efd970
 void __cdecl FUN_00efdc00();                             // 0x00efdc00
 void __cdecl FUN_00f011b0();                             // 0x00f011b0 UI::cScenarioTutorialsChecklistUI::BuildScene
 void __cdecl FUN_00ed4e90();                             // 0x00ed4e90
-void __cdecl FUN_00ed54b0(Ent* pEnt);                    // 0x00ed54b0
+
+// icon bookkeeping service hanging off g_Svc + 0x14
+struct cIconService {
+  void Refresh(Ent* pEnt);                                // 0x00ed54b0 (this in ecx, the entity on the stack)
+  int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
+  void RemoveIcon(int32_t id);                            // 0x00ed38a0
+};
 
 struct cSelectionService {
   int32_t Select(uint32_t handle, int32_t unselect);      // 0x00f3bbd0
@@ -405,7 +411,7 @@ void FUN_00f01c20()
   if (0.1f >= fabsf_(pEnt->f220)) {
     FUN_00ed4e90();
   } else {
-    FUN_00ed54b0(pEnt);
+    ((cIconService*)*((void**)((uint8_t*)g_Svc + 0x14)))->Refresh(pEnt);
   }
   cSelectionService* pService = (cSelectionService*)*((void**)((uint8_t*)g_Svc + 0x74));
   bool bFound = g_ScenarioTutorials.CheckObject(handle);
@@ -463,11 +469,6 @@ struct cFillResult {
 int32_t __cdecl FUN_00efe870(const V3* pPoint);           // 0x00efe870 FindSurfacePoint
 int32_t __cdecl FUN_00eece20(const V3* pPoint);           // 0x00eece20 ResourceKeyToIcon
 
-// icon bookkeeping service hanging off g_Svc + 0x14
-struct cIconService {
-  int32_t GetIconCount(int32_t key);                      // 0x00ed20c0
-  void RemoveIcon(int32_t id);                            // 0x00ed38a0
-};
 // table owned by the editor, maps a grid point to an icon id
 struct cPointTable {
   int32_t FindPoint(const V3* pPoint);                    // 0x00f46450

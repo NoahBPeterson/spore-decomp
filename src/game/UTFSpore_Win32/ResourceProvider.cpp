@@ -21,7 +21,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 
 typedef unsigned short wchar16;
 
-extern "C" void* gResourceProvider;
+extern "C" void* gResourceProvider;  // 0x01667b24
 extern const uint16_t gSep1[];       // 0x01430254
 extern const uint16_t gSep2[];       // 0x01430258
 extern uint16_t gEmptyStr[2];        // 0x01667bac
@@ -1573,7 +1573,8 @@ void ResourceProvider::SetFactory(RCObjN* f, bool add)
     if (add) {
         if (p == mFactories.mpEnd) {
             RCObjN* tmp = f;
-            tmp->mRef += 1;
+            if (tmp)
+                tmp->mRef += 1;
             mFactories.push_back(f);
             ReleaseRC(tmp);
         }

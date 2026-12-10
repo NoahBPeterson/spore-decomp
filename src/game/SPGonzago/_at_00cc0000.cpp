@@ -12,10 +12,6 @@
 #include "SP/cPlanet.h"
 #include "SP/cSPSwatch.h"
 #include "EA/Messaging/Server.h"
-namespace SP { class cGameViewManager; }
-namespace SP { ::SP::cGameViewManager* GameViewManager(); }  // 0x00b3d240
-namespace SP { class cGameNounManager; }
-namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 void FUN_00e099d0(signed char);  // 0x00e099d0
 void FUN_00e09a50(signed char);  // 0x00e09a50
 using EA::Messaging::Server;
@@ -220,6 +216,8 @@ void F_0069b440(float* mat, const Vec3* up, const Vec3* facing);  // 0x0069b440
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl rt_del_array(void*);                                       // 0xf47380
 void*  GetGameTerrainCursor_s00cc_fc20();                 // 0x00b30d70
+void*  FUN_00b3d240();                         // 0x00b3d240
+void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
 int GetRecorderState();  // 0x00435e90  GetRecorderState
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  KillSetiEffects
 uint32_t FUN_00ccefb0(void*, void*);           // 0x00ccefb0  GetTribeCursorID
@@ -227,9 +225,13 @@ void*  FUN_0067cab0();                         // 0x0067cab0
 void   FUN_00b69990(void*);                    // 0x00b69990
 void*  FUN_00ac80d0(void*, uint32_t);          // 0x00ac80d0
 unsigned char g_ccff40Gate;                    // 0x01686af0
-void*  FUN_008013c0(void*);                                 // 0x008013c0 (thiscall)
-unsigned char FUN_00801bb0(void*, uint32_t);                // 0x00801bb0 (thiscall)
-void*  FUN_00bfc5f0(void*);                                 // 0x00bfc5f0 (thiscall)
+struct CurMgrT {
+    void*  GetCursor();                      // 0x008013c0, thiscall
+    unsigned char FindLocal(uint32_t id);    // 0x00801bb0, thiscall ret 4
+};
+struct NounOwnerT {
+    void*  GetOwner();                       // 0x00bfc5f0, thiscall
+};
 struct StackVec {
     void**  mpBegin;    // +0x00
     void**  mpEnd;      // +0x04
@@ -530,7 +532,7 @@ void FUN_00ccff40()
     if (g_ccff40Gate != 0)
         return;
 
-    void* o  = SP::GameViewManager();
+    void* o  = FUN_00b3d240();
     void* ob = ((void*(__thiscall*)(void*)) (*(void***)o)[0x30 / 4])(o);
     uint32_t di = 0;
     if (ob != 0)
@@ -539,7 +541,7 @@ void FUN_00ccff40()
     uint32_t esi = 0x1002;
     switch (FUN_00ccefb0(ob, 0)) {
     case 0: case 1: break;
-    case 2: esi = (uint32_t)((void*(__thiscall*)(void*)) FUN_008013c0)(FUN_0067cab0()); break;
+    case 2: esi = (uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor(); break;
     case 3: case 5: esi = 0x5ecbdffd; break;
     case 4: esi = 0xf212a38b; break;
     case 6: esi = 0xf6879190; break;
@@ -569,7 +571,7 @@ void FUN_00ccff40()
     case 33: esi = 0x03febe42; break;
     case 34: esi = 0x03febe3f; break;
     case 38: {
-        void* o2 = ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(SP::NounManager());
+        void* o2 = ((NounOwnerT*)FUN_00b3d300())->GetOwner();
         FUN_00b69990(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2));
         break;
     }
@@ -580,6 +582,6 @@ void FUN_00ccff40()
     case 47: FUN_00b69990((void*)di); esi = 0x0648fbf1; break;
     }
 
-    if ((uint32_t)((void*(__thiscall*)(void*)) FUN_008013c0)(FUN_0067cab0()) != esi)
-        ((unsigned char(__thiscall*)(void*, uint32_t)) FUN_00801bb0)(FUN_0067cab0(), esi);
+    if ((uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor() != esi)
+        ((CurMgrT*)FUN_0067cab0())->FindLocal(esi);
 }

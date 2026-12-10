@@ -372,6 +372,7 @@ extern "C" {
 extern float DAT_01470f1c;   // 0x01470f1c
 extern float DAT_014595f8;   // 0x014595f8
 extern float DAT_014595f4;   // 0x014595f4
+extern float DAT_01485720;   // 0x01485720 (1.0f)
 extern float DAT_016795bc;   // 0x016795bc
 extern float DAT_016795c0;   // 0x016795c0
 extern float DAT_016795c4;   // 0x016795c4
@@ -490,20 +491,60 @@ void RibbonBase::FUN_00ab22f0(IRes* ctx)
     }
 }
 
-// @ 0x00ab2a50
-void* FUN_00ab2a50(void* self)
+// cRibbonEffect constructor (this in ecx, returns this). The vectors are begin/end/cap triples
+// whose out-of-line append helpers take the vector in ecx.
+extern "C" char g_14595fc[];   // 0x014595fc vtable
+struct Vec3Vec {
+    float* mpBegin; float* mpEnd; float* mpCap;
+    void ScaleCurve(float* pos, const float* v);          // 0x007ed1b0
+};
+struct FloatVec {
+    float* mpBegin; float* mpEnd; float* mpCap;
+    void DoInsertValue(float* pos, const float* v);       // 0x00455660
+};
+static inline void AppendVec3(Vec3Vec* vec, float value)
 {
-    int* p = (int*)self;
-    float one = 1.0f;
+    float tmp[3];
+    tmp[0] = value; tmp[1] = value; tmp[2] = value;
+    float* end = vec->mpEnd;
+    if (end < vec->mpCap) {
+        vec->mpEnd = end + 3;
+        if (end) { end[0] = value; end[1] = value; end[2] = value; }
+    } else {
+        vec->ScaleCurve(end, tmp);
+    }
+}
+static inline void AppendFloat(FloatVec* vec, float value)
+{
+    float tmp = value;
+    float* end = vec->mpEnd;
+    if (end < vec->mpCap) {
+        vec->mpEnd = end + 1;
+        if (end) *end = value;
+    } else {
+        vec->DoInsertValue(end, &tmp);
+    }
+}
+struct RibbonEffectObj {
+    char pad00[0x14c];
+    void* Construct();      // 0x00ab2a50
+};
+
+// @ 0x00ab2a50
+void* RibbonEffectObj::Construct()
+{
+    int* p = (int*)this;
     float zero = 0.0f;
+    float one = DAT_01485720;
 
     p[1] = 0;
-    p[0] = 0x014595fc;
+    p[0] = (int)g_14595fc;
     p[2] = 0;
     p[5] = 0; p[6] = 0; p[7] = 0;
     p[10] = 0; p[0xb] = 0; p[0xc] = 0;
-    p[3] = 0x40000000; p[4] = 0x40000000;
-    p[0xf] = 0; p[0x10] = 0; p[0x11] = 0; p[0x12] = 0; p[0x13] = 0; p[0x14] = 0;
+    *(float*)&p[3] = DAT_01470f1c; *(float*)&p[4] = DAT_01470f1c;
+    *(float*)&p[0xf] = zero; *(float*)&p[0x10] = zero; *(float*)&p[0x11] = zero;
+    p[0x12] = 0; p[0x13] = 0; p[0x14] = 0;
     p[0x17] = 0; p[0x18] = 0; p[0x19] = 0;
     p[0x1c] = 0; p[0x1d] = 0; p[0x1e] = 0;
     p[0x21] = 0; p[0x22] = 0; p[0x23] = 0;
@@ -511,45 +552,35 @@ void* FUN_00ab2a50(void* self)
     p[0x2b] = 0; p[0x2c] = 0; p[0x2d] = 0;
     p[0x30] = 0; p[0x31] = 0; p[0x32] = 0;
     p[0x35] = 0; p[0x36] = 0; p[0x37] = 0;
-    p[0x3b] = 0x3d872b02; p[0x3a] = 0x32;
-    *(uint8_t*)(p + 0x3e) = 0;
+    *(float*)&p[0x3b] = DAT_014595f8; p[0x3a] = 0x32;
+    *(uint8_t*)((char*)p + 0xf8) = 0;
     *(uint8_t*)((char*)p + 0xf9) = 0;
     *(uint8_t*)((char*)p + 0xfa) = 0;
     *(uint8_t*)((char*)p + 0xfb) = 0;
-    p[0x40] = 0;
+    *(float*)&p[0x40] = zero;
     p[0x3c] = -1; p[0x3d] = -1; p[0x42] = -1; p[0x43] = -1;
     *(uint16_t*)(p + 0x3f) = 0;
-    p[0x45] = (int)0xc479c000; p[0x44] = -1;
-    p[0x46] = 0; p[0x47] = 0x3f800000;
-    p[0x48] = *(int*)&DAT_016795bc;
-    p[0x49] = *(int*)&DAT_016795c0;
-    p[0x4a] = *(int*)&DAT_016795c4;
-    p[0x4b] = 0; p[0x4c] = 0;
+    *(float*)&p[0x45] = DAT_014595f4; p[0x44] = -1;
+    *(float*)&p[0x46] = zero; *(float*)&p[0x47] = one;
+    *(float*)&p[0x48] = DAT_016795bc;
+    *(float*)&p[0x49] = DAT_016795c0;
+    *(float*)&p[0x4a] = DAT_016795c4;
+    *(float*)&p[0x4b] = zero; *(float*)&p[0x4c] = zero;
     p[0x4e] = -1; p[0x4f] = -1; p[0x50] = -1; p[0x51] = -1;
-    p[0x52] = 0;
+    *(float*)&p[0x52] = zero;
     p[2] |= 0x88;
 
-    // vector<Vector3> appends of {1,1,1} into the slots at 0x4c, 0x74, 0x9c, 0xc4
-    {
-        int* v;
-        v = p + 0x13; if (*v < p[0x14]) { int* d = (int*)*v; p[0x13] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
-        v = p + 0x1d; if (*v < p[0x1e]) { int* d = (int*)*v; p[0x1d] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
-        v = p + 0x18; if (*v < p[0x19]) { int* d = (int*)*v; p[0x18] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
-        v = p + 0x22; if (*v < p[0x23]) { int* d = (int*)*v; p[0x22] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
-        v = p + 0x27; if (*v < p[0x28]) { int* d = (int*)*v; p[0x27] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
-        v = p + 0x2c; if (*v < p[0x2d]) { int* d = (int*)*v; p[0x2c] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
-        v = p + 0x36; if (*v < p[0x37]) { int* d = (int*)*v; p[0x36] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
-        v = p + 0x31; if (*v < p[0x32]) { int* d = (int*)*v; p[0x31] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
-    }
-    return self;
+    AppendVec3((Vec3Vec*)(p + 0x12), one);
+    AppendVec3((Vec3Vec*)(p + 0x1c), one);
+    AppendFloat((FloatVec*)(p + 0x17), one);
+    AppendFloat((FloatVec*)(p + 0x21), one);
+    AppendVec3((Vec3Vec*)(p + 0x26), one);
+    AppendFloat((FloatVec*)(p + 0x2b), one);
+    AppendFloat((FloatVec*)(p + 0x30), one);
+    AppendFloat((FloatVec*)(p + 0x35), one);
+    AppendFloat((FloatVec*)(p + 10), one);
+    AppendFloat((FloatVec*)(p + 5), zero);
+    return this;
 }
 
 // @ 0x00ab3100

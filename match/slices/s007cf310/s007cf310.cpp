@@ -12,7 +12,7 @@ extern "C" void  __cdecl EFree(void*);
 
 // ---------------------------------------------------------------- extern callees
 extern "C" void __cdecl FUN_004b5440();
-extern "C" void __cdecl FUN_004b54b0(void*);
+extern "C" void __fastcall FUN_004b54b0(void* self, int, void* p);   // PropListVec::push_back
 extern "C" const char s_vec16[];   // 0x13ebb38 allocator.h site string
 extern "C" const char n_vec16[];   // 0x13ebc58 "App"
 extern "C" void* __cdecl FUN_007cde30(void*, void*, void*);   // uninitialized copy (ret dst)
@@ -20,12 +20,12 @@ extern "C" void  __cdecl FUN_007cede0(void*, void*, void*);   // uninitialized c
 extern "C" void  __cdecl FUN_007ceec0(void*, void*, void*);   // shift range back
 extern "C" void* __cdecl FUN_00ec4ac0(void*, void*, void*, int);   // lower_bound (map A)
 extern "C" void* __cdecl FUN_007c8160(void*, void*, void*, int);   // lower_bound (map B)
-extern "C" void  __cdecl FUN_007cf630(unsigned);                   // Vec8::resize
-extern "C" void  __cdecl FUN_00d018d0(void*, void*);               // vector erase
+extern "C" void  __fastcall FUN_007cf630(void* self, int, unsigned n);   // Vec8::resize
+extern "C" void  __fastcall FUN_00d018d0(void* self, int, void* first, void* last);   // vector erase
 extern "C" void  __cdecl FUN_007cfae0(void*, void*);               // PtrX2::reset helper
-extern "C" void  __cdecl FUN_007cabc0(void*, void*);               // vector_map insert
+extern "C" void  __fastcall FUN_007cabc0(void* self, int, void* out, void* pair);   // vector_map insert
 extern "C" void  __cdecl FUN_006130e0(void*, void*);               // vector<bool> clear
-extern "C" void  __cdecl FUN_00ac9480(void*);
+extern "C" void  __fastcall FUN_00ac9480(void* self, int, void* p);
 extern "C" void* __cdecl FUN_0067dcd0_GetManager();
 extern "C" void* __cdecl FUN_0067dd60();
 extern "C" void* __cdecl SP_EffectsManager();
@@ -353,7 +353,7 @@ bool MapZ::setSlot(int handle, uint32_t* rec)
     int i = rec[10], a = rec[2], idx = rec[8];
     if (a != 0 && i != 0) {
         if (mpBegin == mpEnd)
-            FUN_007cf630((unsigned)i);
+            FUN_007cf630(&mpBegin, 0, (unsigned)i);
         if (i != (int)(mpEnd - mpBegin))
             return false;
         if (mpBegin[idx].a == 0)
@@ -370,7 +370,7 @@ bool MapZ::setSlot(int handle, uint32_t* rec)
         mpBegin[idx].a = 0;
         mpBegin[idx].b = 0;
         if (m20 == 0)
-            FUN_00d018d0(mpBegin, mpEnd);
+            FUN_00d018d0(&mpBegin, 0, mpBegin, mpEnd);
     }
     return true;
 }
@@ -416,7 +416,7 @@ void ObjX2::clear()
         tmp.p = 0;
         tmp.refs = 0;
         o->fillTmp(&tmp);
-        FUN_004b54b0(&tmp);
+        FUN_004b54b0((char*)this + 0x64, 0, &tmp);
         IObj* q = *(IObj**)(e + 8);
         if (q) {
             *(void**)(e + 8) = 0;
@@ -499,7 +499,7 @@ void* MapW::tryInsert(void* pos, void* value)
 // ===========================================================================
 extern "C" void* __cdecl VecBoolDoInsertValue(void*, void*, int);  // 0x11e0744
 extern "C" void* __cdecl FUN_007cee40(void*, void*, void*);
-extern "C" void  __cdecl FUN_00533500(void*, void*);
+extern "C" void  __fastcall FUN_00533500(void* self, int, void* first, void* last);
 
 struct InnerC {
     char  pad00[0x34];
@@ -539,7 +539,7 @@ void InnerC::clear()
     VecBoolDoInsertValue(b3, e3, 0);
     *(char**)(v3 + 4) = e3 + ((e3 - b3) >> 3) * -8;
 
-    FUN_00533500(*(void**)((char*)this + 0x64), *(void**)((char*)this + 0x68));
+    FUN_00533500((char*)this + 0x64, 0, *(void**)((char*)this + 0x64), *(void**)((char*)this + 0x68));
 }
 
 // ===========================================================================
@@ -661,7 +661,7 @@ void PMOwner::compile(int count, Elem16* items)
             char out[0x10];
             MapElem tmp;
             tmp.ka = it.a; tmp.kb = it.b; tmp.ref.p = 0; tmp.d = 0;
-            FUN_007cabc0(out, &tmp);
+            FUN_007cabc0((char*)this + 0x1c, 0, out, &tmp);
             if (tmp.ref.p)
                 ((void(__thiscall*)(void*))VTSlot(tmp.ref.p, 4))(tmp.ref.p);
             if (out[4]) {
@@ -682,9 +682,9 @@ void PMOwner::compile(int count, Elem16* items)
                 }
                 if (!p3) {
                     if (p2)
-                        FUN_004b54b0(&p2);
+                        FUN_004b54b0((char*)this + 0x64, 0, &p2);
                 } else {
-                    FUN_00ac9480(&p3);
+                    FUN_00ac9480(*(char**)out + 8, 0, &p3);
                 }
                 if (p2)
                     ((void(__thiscall*)(void*))VTSlot(p2, 4))(p2);

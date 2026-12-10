@@ -13,7 +13,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 unsigned char gFrustumCullDisabled;    // 0x1628c38 clip-disable flag
-int g_planeIndices[6] = { 0, 1, 2, 4, 5, 3 };     // 0x1534e4c
+extern int  g_1534e4c[6];     // 0x1534e4c frustum plane evaluation order
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VertexCtx {
@@ -24,7 +24,6 @@ struct VertexCtx {
 // ---- items of slice s006ff170 end
 
 // ---- items of slice s006ffe00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int            g_planeOrder[6]; // 0x1534e4c, frustum plane evaluation order
 void* __cdecl FUN_006ffdc0(void* dst, const void* src);          // 0x006ffdc0 4x4 transpose
 void  __stdcall FUN_006ffc60(void* plane);                        // 0x006ffc60 plane bisector indices (ret 4)
 namespace SP {
@@ -63,7 +62,7 @@ int VertexCtx::TestClip1(const float* a, const float* b)
     local[5] = b[2];
     unsigned char found = 0;
     for (unsigned off = 0; off < 0x18; off += 4) {
-        int i = g_planeIndices[off / 4];
+        int i = g_1534e4c[off / 4];
         float* pf = (float*)(self + i * 0x28);
         int i0 = *(int*)((char*)pf + 0x10);
         int i1 = *(int*)((char*)pf + 0x18);
@@ -88,7 +87,7 @@ int VertexCtx::TestClip2(const float* p, float t)
     float z = p[2];
     bool found = false;
     for (unsigned n = 0; n < 6; ++n) {
-        int i = g_planeIndices[n];
+        int i = g_1534e4c[n];
         float* pf = (float*)(self + i * 0x28);
         float dot = ((pf[2] * z + pf[1] * y) + pf[0] * x) + pf[3];
         if (dot >= t) {
@@ -203,7 +202,7 @@ unsigned int SP::cFrustumCull_s006f_fe00::FrustumTestSphere(int* a, int* b, unsi
     flags &= ~0x100u;
 
     for (unsigned off = 0; off < 0x18; off += 4) {
-        int pi = *(int*)((char*)g_planeOrder + off);
+        int pi = *(int*)((char*)g_1534e4c + off);
         unsigned int bit = 1u << pi;
         if ((flags & bit) != 0)
             continue;

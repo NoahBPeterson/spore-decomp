@@ -109,9 +109,9 @@ extern "C" void   FUN_00b6d190(void);            // 0x00b6d190
 extern "C" void   FUN_00b6e6d0(void);            // 0x00b6e6d0
 extern "C" void*  FUN_00b3d220(void);            // 0x00b3d220
 extern "C" void   FUN_00571db0(int, int, int, int, int);  // 0x00571db0 EA::Messaging::RemoveHandler
-extern "C" void   FUN_00ea5380(void);            // 0x00ea5380
+struct MixHolderOps { void FUN_00ea5380(); };    // 0x00ea5380 MixHolder::Shutdown
 extern "C" void   FUN_00b7c810(int);             // 0x00b7c810 SP::cSPPieMenu::HideUTFMenu
-extern "C" void   FUN_00e25bd0(void*, void*);    // 0x00e25bd0 vector erase
+struct PtrVecOps { void FUN_00e25bd0(void** first, void** last); };   // 0x00e25bd0 vector erase
 extern "C" void*  FUN_00c37370(void);            // 0x00c37370
 extern "C" void*  FUN_010407c0(void);            // 0x010407c0 SP::GetSpaceRelationshipTuning
 extern "C" void   FUN_00c14530(void);            // 0x00c14530
@@ -136,10 +136,12 @@ extern "C" void*  FUN_00cd40b0(void);            // 0x00cd40b0 SP::cTribeModeStr
 extern "C" void*  FUN_00cf74c0(void);            // 0x00cf74c0 SP::cCivModeStrategy::Get
 extern "C" void*  FUN_00d1bf00(void);            // 0x00d1bf00 GetEditSelection
 extern "C" void*  FUN_00a1ad60(void*);           // 0x00a1ad60
-extern "C" void   FUN_00bf23d0(void*);           // 0x00bf23d0
-extern "C" int    FUN_00bf0f40(void*);           // 0x00bf0f40
-extern "C" void   FUN_00c389f0(int);             // 0x00c389f0
-extern "C" void   FUN_00c0b950(void);            // 0x00c0b950
+struct CivOps {
+    void* FUN_00bf23d0();                            // 0x00bf23d0 cGameData::func40h
+    int   FUN_00bf0f40();                            // 0x00bf0f40 cCivilization
+};
+struct UFOOps { float FUN_00c389f0(float v); };      // 0x00c389f0 UFOThing
+extern "C" void __fastcall FUN_00c0b950(void* creature);   // 0x00c0b950
 extern "C" void   FUN_00cd7d10(void);            // 0x00cd7d10
 extern "C" void   FUN_00d3d420(void);            // 0x00d3d420
 extern "C" void   FUN_00b5f990(void);            // 0x00b5f990
@@ -261,8 +263,7 @@ void cSuperPowersCommand::FUN_00b5f040(int a, int b)
     mw->FUN_008153e0();
     mw->FUN_00812d60(0);
 
-    int n = (int)(((char*)mVecEnd - (char*)mVecBegin) >> 2);
-    for (int i = 0; i < n; i++) {
+    for (unsigned i = 0; i < (unsigned)(((char*)mVecEnd - (char*)mVecBegin) >> 2); i++) {
         void* item = mVecBegin[i];
         ((Thunk2i)VTSLOT(item, 0x14))(item, a, b);
     }
@@ -311,7 +312,7 @@ void cSuperPowersCommand::FUN_00b5f670(int a)
         cGameNounManager* n2 = (cGameNounManager*)FUN_00b3d300();
         int c = n2->FUN_00b25fb0();
         if (c != 0) {
-            FUN_00bf23d0((void*)c);
+            ((CivOps*)c)->FUN_00bf23d0();
             return;
         }
         break;
@@ -362,7 +363,7 @@ void cSuperPowersCommand::FUN_00b5f7b0(int a)
         cGameNounManager* n2 = (cGameNounManager*)FUN_00b3d300();
         cSphereObj* sph = (cSphereObj*)n2->FUN_00f67d90();
         if (sph->FUN_00c756e0(kBases[g]) == 0) {
-            int which = FUN_00bf0f40((void*)civ);
+            int which = ((CivOps*)civ)->FUN_00bf0f40();
             int alt;
             if (which == 0)
                 alt = kAlts[g][0];
@@ -378,7 +379,7 @@ void cSuperPowersCommand::FUN_00b5f7b0(int a)
         }
     }
 
-    FUN_00bf23d0((void*)civ);
+    ((CivOps*)civ)->FUN_00bf23d0();
     DAT_0168bd6c = 1;
 }
 
@@ -404,7 +405,7 @@ void cSuperPowersCommand::FUN_00b5fa90(int a)
                 void* cmb = (char*)obj + 0x5a8;
                 float amt = ((ThunkF0)VTSLOT(cmb, 0x58))(cmb);
                 ((cCombatant*)cmb)->FUN_00bfd1a0(amt);
-                FUN_00c0b950();
+                FUN_00c0b950((void*)obj);
             }
         }
         cGameNounManager* n2 = (cGameNounManager*)FUN_00b3d300();
@@ -413,7 +414,7 @@ void cSuperPowersCommand::FUN_00b5fa90(int a)
             void* cmb = (char*)av + 0x5a8;
             float amt = ((ThunkF0)VTSLOT(cmb, 0x58))(cmb);
             ((cCombatant*)cmb)->FUN_00bfd1a0(amt);
-            FUN_00c0b950();
+            FUN_00c0b950((void*)av);
             return;
         }
         break;
@@ -501,7 +502,7 @@ void cSuperPowersCommand::FUN_00b5fa90(int a)
                 void* cmb = (char*)obj + 0x508;
                 float amt = ((ThunkF0)VTSLOT(cmb, 0x58))(cmb);
                 ((cCombatant*)cmb)->FUN_00bfd1a0(amt);
-                FUN_00c389f0(*(int*)(obj + 0x7f8));
+                ((UFOOps*)obj)->FUN_00c389f0(*(float*)(obj + 0x7f8));
             }
         }
         break;
@@ -664,7 +665,7 @@ int cCommandTeardown::FUN_00b5f1d0()
     FUN_00b2fbe0();
 
     if (mRef1C != 0) {
-        FUN_00ea5380();
+        ((MixHolderOps*)mRef1C)->FUN_00ea5380();
         void* p = mRef1C;
         if (p != 0) {
             mRef1C = 0;
@@ -711,7 +712,7 @@ int cCommandTeardown::FUN_00b5f1d0()
     REL_SLOT(mgr, 0xa8, 0);
     REL_SLOT(mgr, 0xac, 0);
 
-    FUN_00e25bd0(mVecBegin, mVecEnd);
+    ((PtrVecOps*)&mVecBegin)->FUN_00e25bd0(mVecBegin, mVecEnd);
     FUN_00b6e6d0();
 
     if (DAT_0168df68 != 0) {

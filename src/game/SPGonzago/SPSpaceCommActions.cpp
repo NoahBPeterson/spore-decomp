@@ -160,8 +160,8 @@ struct Obj {
     // trade
     int m_1037f20();                      // GetNumberOfPlayerTradeRoutes
     void m_10393a0(Obj* sort, int arg, int key, uint pid);   // AddTradeRoute
-    Obj* m_bfc5f0(int a, int b);
-    void m_fe5430();
+    Obj* m_bfc5f0();
+    void m_fe5430(int a, int b);
     // sim
     Obj* m_a1ad60();                      // GetPlayerInventory
     void m_ff45e0(void* key);
@@ -203,8 +203,8 @@ struct EvtData {
     char pad[0x1c];
     float f1c;
     float f20;
-    EvtData(const Vec3* p, const Quat* q);   // 0x00ad79d0
-    ~EvtData();                              // 0x00ad7ad0 cActionTarget::~cActionTarget
+    void m_ad79d0(const Vec3* p, const Quat* q);   // 0x00ad79d0 (constructor)
+    void m_ad7ad0();                               // 0x00ad7ad0 cActionTarget::~cActionTarget
 };
 struct Z3 { int a, b, c; Z3() : a(0), b(0), c(0) {} };
 Planet* GetActivePlanet_s0102_df20();                 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
@@ -318,6 +318,7 @@ struct Obj_s0102_cd90 {
     Obj_s0102_cd90* m_a1ad60();                  // GetPlayerInventory
     Obj_s0102_cd90* m_bfc5f0();                  // GetPlayerTribe
     void m_fe5430(int a, int b);
+    void m_b1dee0(Obj_s0102_cd90* a);                // 0x00b1dee0
     void m_c31a00(int amount);
     void m_ae9140(int id);
     void m_aea230(void* strVec);
@@ -346,8 +347,18 @@ struct Obj_s0102_cd90 {
     void m_1075ef0();
     Vec3_s0102_cd90* m_4df400();
 };
+struct FeedbackNode {
+    uint32_t pad_000[0x14 / 4];
+    const wchar_t* mpText;                             // +0x14
+};
+struct FeedbackTree {                                  // eastl::rbtree<unsigned, ...>
+    uint32_t pad_000;
+    FeedbackNode** Find(FeedbackNode** out, const int* key);   // 0x00e5c780
+};
 struct PlayerObj {
-    uint32_t pad_000[0x84 / 4];
+    uint32_t pad_000[0x14 / 4];
+    FeedbackTree mFeedback14;                          // +0x14
+    uint32_t pad_018[(0x84 - 0x18) / 4];
     int      empire_id;                                // +0x84
 };
 struct TerrainPlayer {
@@ -368,6 +379,12 @@ struct SpaceGame {
     uint32_t pad_000[6];
     Obj_s0102_cd90*     trading;                                  // +0x18
 };
+struct WStr {                                              // eastl::basic_string<wchar_t>
+    const wchar_t* mpBegin;
+    const wchar_t* mpEnd;
+    uint32_t mCap;
+    WStr& Assign(const wchar_t* begin, const wchar_t* end);   // 0x00423650
+};
 struct LaunchData {
     void*    vptr;                                     // +0x00
     uint32_t pad_004[2];
@@ -379,9 +396,7 @@ struct LaunchData {
     unsigned char pad_03a[2];
     unsigned char f03c, f03d;                          // +0x3c
     unsigned char pad_03e[2];
-    void*    str_b;                                    // +0x40
-    void*    str_e;                                    // +0x44
-    uint32_t str_c;                                    // +0x48
+    WStr     str;                                      // +0x40
     unsigned char pad_04c[0x64 - 0x4c];
     unsigned char f064;                                // +0x64
     unsigned char pad_065[0x6d - 0x65];
@@ -437,9 +452,7 @@ RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshi
 Obj_s0102_cd90*          Fn_0067cb30();                   // 0x0067cb30 manager getter
 char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
 Obj_s0102_cd90*          Fn_00401090();                   // 0x00401090
-Obj_s0102_cd90*          Fn_00b3d320(Obj_s0102_cd90* o);             // 0x00b3d320
-void          Fn_00b1dee0(Obj_s0102_cd90* o);             // 0x00b1dee0
-void          Fn_00e5c780(void* self, int* key, void* out);  // 0x00e5c780 rbtree find
+Obj_s0102_cd90*          Fn_00b3d320();                              // 0x00b3d320
 extern Obj_s0102_cd90**  g_attackRequestPlanets;          // 0x016decac (vector begin)
 Obj_s0102_cd90** g_attackRequestPlanetsEnd = 0;       // 0x016decb0 (vector end)
 inline RandomGlobal* randomGlobal() { return (RandomGlobal*)0x01601760; }
@@ -1042,11 +1055,16 @@ void Shutdown(void)
     PlayerObj* pj = (PlayerObj*)player;
     int key = 0x11;
     // (rbtree lookup of the player's feedback string, then basic_string<wchar_t>::assign)
-    Fn_00e5c780((char*)pj + 0x14, &key, (void*)((char*)obj + 0x40));
+    FeedbackNode* node;
+    const wchar_t* text = (*pj->mFeedback14.Find(&node, &key))->mpText;
+    const wchar_t* textEnd = text;
+    while (*textEnd)
+        ++textEnd;
+    obj->str.Assign(text, textEnd);
 
     obj->f03d = 1;
     obj->f064 = 1;
-    Fn_00b1dee0(Fn_00b3d320((Obj_s0102_cd90*)obj));
+    Fn_00b3d320()->m_b1dee0((Obj_s0102_cd90*)obj);
     vc0<void>(obj, 8);
 }
 
@@ -1319,11 +1337,13 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
                 P = *q;
                 Quat* o = vc0<Quat*>(best, 0x30);
                 Quat Q = *o;
-                EvtData ev(&P, &Q);
+                EvtData ev;
+                ev.m_ad79d0(&P, &Q);
                 ev.f20 = vc0<float>(best, 0x70);
                 ev.f1c = vc0<float>(best, 0x74);
                 Fn_00b3d4d0()->m_ae09b0(0x5f848353, &ev, 0);
                 Fn_00b3d4d0()->m_ae0930("SPG_SystemSurrender_Military_Solar", 1, 0, 0, 0, 0);
+                ev.m_ad7ad0();
             }
         }
         Obj* avatar = Fn_01021240()->m_b1fdb0();
@@ -1406,7 +1426,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
             status = 0x4584b3cd;
         } else if (status == (int)0x917bee91) {
             StarManager()->m_ba6490()->m_10393a0(sort, arg, key, GetPlayerEmpireID());
-            SpaceGameGet_s0102_df20()->m_bfc5f0(0x19, 1)->m_fe5430();
+            SpaceGameGet_s0102_df20()->m_bfc5f0()->m_fe5430(0x19, 1);
         }
         LogTail(arg, planet, status);
         return;

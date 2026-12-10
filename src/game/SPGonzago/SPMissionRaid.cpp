@@ -125,6 +125,7 @@ public:
 
     bool Read(void* pData);                 // 0x00c5b210
     void UpdateFromPlanet();                // 0x00c5b280
+    void UpdateMissionStepState();          // 0x00c466d0 (cSPMission::PostLoad, thiscall)
     void SetPlanetPosition(int a, int b, int c);   // 0x00c5b3a0
 };
 class cSPRaidEvent : public cSPMission {
@@ -221,7 +222,6 @@ void SetPlanetHighlight(uint32_t planetId);
 void SpawnRaidUFOs(void* pDefinition, int a, int b);
 void ShutdownMissionStepState();
 void UpdateStepUI(cSPMission* pMission);
-void UpdateMissionStepState();
 bool ReadMissionBase(void* pData);
 void ClearMissionUI();
 void RequestMissionRefresh();
@@ -310,10 +310,9 @@ struct cPlaceList {
   u32 pl134End;                    // 0x138
   u32 pl134Cap;                    // 0x13c
   Vec3_s00c5_b9c0*       GetCitiesPos();      // 0x005c65e0 (no arg form)
-  void*       GetCitiesRef(void* ref); // 0x005c65e0 (query form)
   void*       FUN_00b8de30();      // 0x00b8de30
   u8          FUN_00b8e040(u32);   // 0x00b8e040
-  void*       GetCommContext(void*);// 0x00ce6950
+  void*       GetCommContext();     // 0x00ce6950 (no stack arguments)
 };
 struct cPlanet {
   u32 pad000[0x4f];                // 0x000
@@ -327,14 +326,12 @@ struct cCivObject {                // cEmpire / cCivData shared surface
   void*  FUN_00c30c80();           // 0x00c30c80
   void*  FUN_00c30c60();           // 0x00c30c60
   Vec3_s00c5_b9c0*  GetCitiesPos();           // 0x005c65e0 (no arg form)
-  void*  GetCitiesRef(void* ref);  // 0x005c65e0 (query form)
   Vec3_s00c5_b9c0*  GetUFOKey();              // 0x00c326b0
   u8     FUN_00c31bc0(void*);      // 0x00c31bc0
   void*  FUN_00b8de30();           // 0x00b8de30
-  void*  FUN_00bb0e90(void*);      // 0x00bb0e90
 };
 struct cGameData2 {
-  void FUN_00fe5430();             // 0x00fe5430
+  void FUN_00fe5430(u32 a, s32 b); // 0x00fe5430 (ret 8)
 };
 struct cSpaceGame {
   cGameData2* SetGameDataOwner2(); // 0x00fe53b0
@@ -347,7 +344,7 @@ struct cRelMgr {
 struct cStarMgr {
   SP::cStarRecord* GetStarRecordFromKey(u32 key);    // 0x00ba6d80, thiscall ret4
   cCivObject* GetEmpireByID(u32 id);                 // 0x00ba9370
-  void*       FUN_00bb0e90(void* q);                 // 0x00bb0e90
+  void*       FUN_00bb0e90(void* cities, void* q);   // 0x00bb0e90 (ret 8)
 };
 struct cEventLog {
   void* PostFeedbackEvent(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f); // 0x00dd8640
@@ -355,7 +352,7 @@ struct cEventLog {
   void  EventDoNotAddToHistory(void* ev, u32 flag);                  // 0x00dd67d0
 };
 struct cCommMgr {
-  void* FUN_00aeb3e0(u32 a, void* b);                // 0x00aeb3e0
+  void* FUN_00aeb3e0(u32 a, void* b, void* c, void* d, u32 key, s32 mode, void* self, s32 flag);   // 0x00aeb3e0 (ret 0x20)
 };
 struct cSpaceCombatTuning {
   s32   GetWeaponLevel(Vec3_s00c5_b9c0 v);                      // 0x0102a360
@@ -409,13 +406,13 @@ virtual void v37();
 virtual void v38();
 virtual void v39();
   virtual void v40();
-  virtual void* GetCommContext(u32 tag, s32 mode, void* self, s32 flag); // 0xa4
+  virtual void* GetCommContext();                    // 0xa4 (takes no stack arguments)
 };
 u32   __cdecl GetPlayerEmpireID();                   // 0x01021090
 void* __cdecl GetPlayerEmpire();                     // 0x01021300
 void  __cdecl ReleaseCreaturePosse(void* p);         // 0x0102c0c0
 void  __cdecl GetPropertyT(void* obj, u32 id, void* out); // 0x0040cf10
-cSpaceGame* __stdcall SpaceGameGet(s32 a, s32 b);    // 0x01002bd0
+cSpaceGame* __cdecl SpaceGameGet();                  // 0x01002bd0
 cRelMgr* __cdecl RelationshipManager();              // 0x00b3d2c0
 cStarMgr* __cdecl StarManager();                     // 0x00b3d2a0
 cEventLog* __cdecl EventLog();                       // 0x00b3d3e0
@@ -555,7 +552,7 @@ class cSPSpaceCombatTuning { public:
     float GetBackgroundUberTurretDPS();                   // 0x1029e70
     float GetTurretHealth(int level);                     // 0x102a780
     float GetUFOHealth(int type, int level);              // 0x102a630
-    float GetCityCaptureFactor(int politicalID, int);     // 0x1029be0
+    float GetCityCaptureFactor();                         // 0x1029be0 (takes no stack arguments)
 };
 }
 namespace SP {
@@ -696,10 +693,10 @@ namespace SP {
 bool    FUN_01029a10(int politicalID, cPlanetRecord_s00c5_c860* p);  // cdecl
 }
 namespace SP {
-float   FUN_00bd7fb0(int, int);                           // cdecl
+float   FUN_00bd7fb0();                                 // cdecl, no arguments
 }
 namespace SP {
-void    FUN_00be9b20(cPlanetRecord_s00c5_c860* p, int zero, cCity_s00c5_c860* city, int groupOwner, float amount);   // cdecl
+void    FUN_00be9b20(cPlanetRecord_s00c5_c860* p, int zero, cCity_s00c5_c860* city, int groupOwner, float amount, int attackerID, int zero2);   // cdecl, seven arguments
 }
 namespace SP {
 ForceElem* EraseCopy(ForceElem* srcBegin, ForceElem* srcEnd, ForceElem* dst);   // 0xc5b450 cdecl
@@ -1016,16 +1013,24 @@ struct ElemVec_s00c5_c860__g7 {                               // {begin,end}; re
 };
 }
 namespace SP {
+struct cScaleTarget {
+    float mValue;
+    void FUN_00f924e0(float fValue);                // 0x00f924e0 (thiscall, ret 4)
+};
+struct cStimuliList {
+    void FUN_00bc97f0(int a, int b, float f, int c);   // 0x00bc97f0 (thiscall, ret 16)
+};
 class cUFO {
 public:
     uint8_t  mPad000[0x508];
-    /* 0x508 */ float    mScaleTarget;          // 0x508  (FUN_00f924e0 target)
+    /* 0x508 */ cScaleTarget mScaleTarget;          // 0x508
     uint8_t  mPad50c[0x188];
     /* 0x694 */ Vec3_s00c5_c860__g7     mPosition;             // 0x694
     uint8_t  mPad6a0[0x10];
     /* 0x6b0 */ int      mSpawnIndex;           // 0x6b0
     uint8_t  mPad6b4[0x14];
-    /* 0x6c8 */ uint8_t* mEventOwnerBase;       // 0x6c8  (owner of the +8 event list)
+    /* 0x6c8 */ uint8_t* mEventOwnerBase;       // 0x6c8  (owner of the +8 stimuli list)
+    cStimuliList* GetStimuli() { return (cStimuliList*)(mEventOwnerBase + 8); }
     uint8_t  mPad6cc[0x4c];
     /* 0x718 */ Vec3_s00c5_c860__g7     mLocalExtentsMin;      // 0x718
     /* 0x724 */ Vec3_s00c5_c860__g7     mLocalExtentsMax;      // 0x724
@@ -1055,10 +1060,8 @@ namespace SP {
 Quat* __cdecl RotateByQuat(Quat* out, const Quat* q, const Quat* v);   // 0x0059aed0
 }
 namespace SP {
-void  __cdecl FUN_00bc97f0(int a, int b, float f, int c);          // 0x00bc97f0
 }
 namespace SP {
-void  __cdecl FUN_00f924e0(float* pTarget, float fValue);          // 0x00f924e0
 }
 namespace SP {
 void  __cdecl operator_delete(void* p);                            // 0x00f47380
@@ -1722,7 +1725,7 @@ void __fastcall FUN_00c5b9c0(cRaidEvent* self, void* dummy)
             relationOk = false;
         }
         if (relationOk)
-          SpaceGameGet(0x12, 1)->SetGameDataOwner2()->FUN_00fe5430();
+          SpaceGameGet()->SetGameDataOwner2()->FUN_00fe5430(0x12, 1);
       }
     }
   }
@@ -2055,12 +2058,11 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
           u32 empID = ent->empireID;
 
           {
-            void* ctx = ((cMissionVt*)self->vtbl000)->GetCommContext(0x8b756f4b, 2, self, (s32)flag);
+            void* ctx = ((cMissionVt*)self)->GetCommContext();
             void* comm = pl2->FUN_00b8de30();
-            void* res = CommManager()->FUN_00aeb3e0(empID,
-                          (void*)((cPlaceList*)pl1)->GetCommContext(ctx));
+            void* res = CommManager()->FUN_00aeb3e0(empID, comm, pl1->GetCommContext(), ctx,
+                                                    0x8b756f4b, 2, self, (s32)flag);
             void* old = self->p1e4;
-            (void)comm;
             if (res != old) {
               if (res != 0)
                 (*(void(__thiscall**)(void*))*(void**)res)(res);
@@ -2149,10 +2151,10 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
         ref.f10   = *(float*)0x013eecd8;
         ref.f14   = 0;
         ref.f18   = -1.0f;
-        void* r = StarManager()->FUN_00bb0e90(plx->GetCitiesRef(&ref));
+        void* r = StarManager()->FUN_00bb0e90(plx->GetCitiesPos(), &ref);
         if (r == 0) {
           ref.flags |= 0x20;
-          r = StarManager()->FUN_00bb0e90(plx->GetCitiesRef(&ref));
+          r = StarManager()->FUN_00bb0e90(plx->GetCitiesPos(), &ref);
         }
         self->f1f4 = *(u32*)((char*)r + 0x70);
       }
@@ -2279,13 +2281,13 @@ void DoBuildingDamage(cForceList* pForces, cBattle* pBattle, int attackerID, int
                             else if (nBuildings > 1 && rem >= buildingHealth) {
                                 city->SetCount(cityCount - 1);
                                 if (bPlayerSide)
-                                    FUN_00be9b20(planet, 0, city, groupOwner, FUN_00bd7fb0(attackerID, 0));
+                                    FUN_00be9b20(planet, 0, city, groupOwner, FUN_00bd7fb0(), attackerID, 0);
                                 rem = rem - buildingHealth;
                             }
                             else if (nBuildings == 1) {
                                 if (bPlayerSide) {
                                     FUN_00be9b20(planet, 0, city, groupOwner,
-                                                 tuning->GetCityCaptureFactor(attackerID, 0) * rem);
+                                                 tuning->GetCityCaptureFactor() * rem, attackerID, 0);
                                     break;
                                 }
                                 if (rem >= cityHealth) {
@@ -2506,17 +2508,17 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
         }
 
         if (bPostEvents) {
-            FUN_00bc97f0(8, 0, gFloatMax, 0);
-            FUN_00bc97f0(0x10, 0, gFloatMax, 0);
+            ufo->GetStimuli()->FUN_00bc97f0(8, 0, gFloatMax, 0);
+            ufo->GetStimuli()->FUN_00bc97f0(0x10, 0, gFloatMax, 0);
             ufo->FUN_00c37130(0);
             if (!bPostedDrift) {
-                FUN_00bc97f0(0x20, 0, gFloatMax, 0);
+                ufo->GetStimuli()->FUN_00bc97f0(0x20, 0, gFloatMax, 0);
                 bPostedDrift = 1;
             }
         }
 
         if (e->mF14 != gNegOne)
-            FUN_00f924e0(&ufo->mScaleTarget, e->mF14);
+            ufo->mScaleTarget.FUN_00f924e0(e->mF14);
     }
 
     // release the local object vector

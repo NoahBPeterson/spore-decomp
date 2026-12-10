@@ -455,18 +455,23 @@ struct cMissionKeys {
 extern "C" void* __cdecl FUN_01021300();
 extern "C" void* __cdecl FUN_010212a0();
 extern "C" int   __fastcall FUN_00b8de30(int a);
-extern "C" void  __cdecl FUN_00ffbe50();
-extern "C" float __cdecl FUN_00ffbfc0();
-extern "C" void  __cdecl FUN_00ae6970(void* p);
-extern "C" void  __cdecl FUN_00c344f0();
+extern "C" void* __cdecl FUN_00ffbe50();
+struct FnFfbfc0 {
+    float f();   // 0x00ffbfc0 cSPSimulatorPlayerUFO::GetMaxTravelDistance, thiscall
+};
+struct FnAe6970 {
+    void f();   // 0x00ae6970 RefVector::Destroy, thiscall
+};
+struct FnC344f0 {
+    char f(void* vec, void* b);   // 0x00c344f0 cEmpire::CollectColonizable, thiscall ret 8
+};
 extern "C" void  __cdecl FUN_00c4dbe0(void* vec, void* val);        // eastl push_back
 extern "C" void  __cdecl FUN_00c4db30(void* self, int a);
 extern "C" int   __cdecl FUN_01021080();
-extern "C" int   __cdecl FUN_00ce6950(int ctx);
-extern "C" int   __cdecl FUN_00c4a6b0(void* self, int a, int b);
-extern "C" void  __cdecl FUN_00c4b760(void* self);
-extern "C" void  __cdecl FUN_00c46160(void* self);
-extern "C" float __cdecl FUN_00c44d00(int a, int b);
+struct FnCe6950 {
+    int f();   // 0x00ce6950 cStarRecordRef::GetCommContext, thiscall
+};
+extern "C" float __stdcall FUN_00c44d00(int a, int b);   // 0x00c44d00, ret 8, no this
 extern "C" int   __fastcall FUN_00bb9ae0x(int p);
 extern "C" int   __fastcall FUN_00801920(int p);
 extern "C" int   __fastcall FUN_00b1fdb0(int p);
@@ -474,7 +479,6 @@ extern "C" int   __fastcall FUN_00b8dab0x(int p);
 extern "C" char  __fastcall FUN_00fefe90x(int a, int b, int c);
 extern "C" void* __fastcall FUN_00b3d430x(int p);
 extern "C" char  __fastcall FUN_00bbe5c0x(int p);
-extern "C" void  __cdecl FUN_00c47d80(void* self);
 extern "C" int   __cdecl FUN_00c5c5e0x(int p);                        // cCivData::GetCities -> float[3]
 extern "C" void  __cdecl FUN_00b3d2a0x(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00bb1080x(void* a, void* b, void* c);
@@ -483,18 +487,19 @@ extern "C" char  __cdecl FUN_00bb9c90x(void* p);
 extern "C" void* __cdecl FUN_00bba790x(int p);
 extern "C" void  __cdecl FUN_00bb4af0x(void* a, void* b);
 extern "C" void  __cdecl FUN_00b3d2a0y(void* a, void* b);
-extern "C" int   __cdecl FUN_00c478b0(void* self, int a, int b);
-extern "C" void  __cdecl FUN_00c55500(void* self);
-extern "C" void  __cdecl FUN_00c5ed90(void* self, int a);
-extern "C" int   __cdecl FUN_00c70b20(int a, int b);
+struct FnC70b20 {
+    char f(void* player, int flag);   // 0x00c70b20, thiscall ret 8
+};
 extern "C" int   __cdecl FUN_00c487d0(void* self, int key, void* out);
 extern "C" void  __cdecl FUN_00c48d40(void* self, void* out);
 extern float gNegOneF;   // 0x013eb1bc  -1.0f
 extern float gPosOneF;   // 0x01485720   1.0f
 extern float gZeroF;     // 0x01485378   0.0f
 extern float gHugeF;     // 0x0146dfa0   3.4028235e+38f
-extern "C" u32   __cdecl FUN_00a68fb0(int n);                       // RandomUint32Uniform
-extern "C" char  __cdecl FUN_00c4db00(void* self, u32 key);
+extern "C" char g_1601760[];   // cRandomGlobal
+struct FnA68fb0 {
+    u32 f(int n);   // 0x00a68fb0 RandomUint32Uniform, thiscall ret 4
+};
 extern "C" void  __cdecl FUN_00ba6310x(void* self, u32 a, int b);
 namespace SP {
 class ThisStubs
@@ -527,6 +532,11 @@ class ThisStubs
     void  MoveNestInit(void* a, void* b);  // 0x00c4db90
     void  PostInit();                    // 0x00c4a0c0
     bool  GetTagString(int tag, void* out); // 0x00c491c0 cSPMission::GetTagString
+    int   HandleMessage(u32 msg, void* arg);  // 0x00c4a6b0 cSPMission::HandleMessage, thiscall ret 8
+    void  ReturnForRewardsMultiDelivery();    // 0x00c4b760
+    void  RemoveToolVector194();              // 0x00c46160
+    void  ReturnForRewardsFindAliens();       // 0x00c55500
+    void  SetFlag(int a);                     // 0x00c5ed90 thiscall ret 4
 };
 }
 namespace SP {
@@ -800,19 +810,19 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
     SP::cMission* self = (SP::cMission*)ecx_this;
     if (msg < 0x4446534u) {
         if (msg != 0x4446533u && msg != 0x4445d43u) {
-            FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+            ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
             return;
         }
     } else if (msg != 0xf46092c1u && msg != 0xf46092d4u && msg != 0xf46092d5u &&
                msg != 0xf46092d8u && msg != 0xf46092dau && msg != 0xf46092dbu) {
-        FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+        ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
         return;
     }
     enum { kDefault, kIncrement, kCompare, kAddThenCompare };
     int action = kIncrement;
     if (msg == 0xf46092d4u) {
         u32 key = *(u32*)((char*)arg + 8);
-        if (FUN_00c4db00(ecx_this, key))
+        if (((cMissionKeys*)((char*)ecx_this - 0x34))->ContainsKey(key))
             return;  // fallthrough to HandleMessage
         FUN_00c4dbe0((char*)ecx_this + 0x1cc, &key);   // push_back
     } else if (msg == 0xf46092dau) {
@@ -826,8 +836,8 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
         action = kDefault;
         if (FUN_01021080() == 0 && FUN_010212a0() != 0) {
             int ctx = (int)FUN_010212a0();
-            u32 found = FUN_00ce6950(ctx);
-            if (!FUN_00c4db00(ecx_this, found)) {
+            u32 found = ((FnCe6950*)ctx)->f();
+            if (!((cMissionKeys*)((char*)ecx_this - 0x34))->ContainsKey(found)) {
                 FUN_00c4dbe0((char*)ecx_this + 0x1cc, &found);
                 action = kIncrement;
             }
@@ -837,7 +847,7 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
         int a1 = *(int*)((char*)arg + 0x28);
         if (*(int*)((char*)arg + 8) == 0) {
             int ctx = (int)FUN_01021300();
-            int found = FUN_00ce6950(ctx);
+            int found = ((FnCe6950*)ctx)->f();
             if (a1 != found)
                 action = kAddThenCompare;
         } else {
@@ -858,11 +868,11 @@ void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
     }
     if (action == kCompare) {
         if ((u32)self->mField1c4 > (u32)self->mCounter1c8)
-            FUN_00c47d80(ecx_this);          // TriggerUIUpdate
+            ((SP::ThisStubs*)((char*)ecx_this - 0x34))->TriggerUIUpdate();
         else
-            FUN_00c4b760(ecx_this);
+            ((SP::ThisStubs*)((char*)ecx_this - 0x34))->ReturnForRewardsMultiDelivery();
     }
-    FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+    ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
 }
 
 // @ 0x00c4deb0
@@ -898,27 +908,27 @@ void __fastcall FUN_00c4e0f0(void* ecx_this, void* edx, u32 msg, void* arg)
         if (msg == 0x248976au) {
             runTail = true;
         } else if (msg == 0x248975fu) {
-            if (self->mField44 != 0x398aca5eu) { FUN_00c4a6b0(ecx_this, (int)msg, (int)arg); return; }
+            if (self->mField44 != 0x398aca5eu) { ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg); return; }
             if (self->mField1bc == 0)
-                FUN_00c46160(ecx_this);
+                ((SP::ThisStubs*)((char*)ecx_this - 0x34))->RemoveToolVector194();
             runTail = true;
         } else if (msg == 0x2489766u) {
             runTail = true;
         } else {
-            FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+            ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
             return;
         }
     } else if (msg == 0x490d429u) {
         runTail = true;
     } else {
-        FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+        ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
         return;
     }
     if (runTail) {
         if (self->mField44 == 0x398aca5eu && self->mField1bc == 0)
-            FUN_00c47d80(ecx_this);              // TriggerUIUpdate
+            ((SP::ThisStubs*)((char*)ecx_this - 0x34))->TriggerUIUpdate();
     }
-    FUN_00c4a6b0(ecx_this, (int)msg, (int)arg);
+    ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
 }
 
 // @ 0x00c4e280
@@ -969,8 +979,7 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
             qmin = minR;
         if (maxR > gZeroF)
             qmax = maxR;
-        FUN_00ffbe50();
-        qtravel = (float)FUN_00ffbfc0();
+        qtravel = ((FnFfbfc0*)FUN_00ffbe50())->f();
         qjumps = numJumps;
 
         float hostPos[3];      // esp+0x30/34/38
@@ -1058,7 +1067,7 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
         keys[4] = 0x09f1a11b; keys[5] = 0x7fb9baf3; keys[6] = 0xcb3c5ecb; keys[7] = 0x524a8dc4;
         keys[8] = 0xd84910a0; keys[9] = 0xdf5be6d5; keys[10] = 0x4c7c77a7; keys[11] = 0x618e762a;
         keys[12] = 0x1b917be2;
-        u32 idx = FUN_00a68fb0(13);
+        u32 idx = ((FnA68fb0*)g_1601760)->f(13);
         u32 key = keys[idx];
         FUN_00b3d2a0y(chosen, (void*)key);
         FUN_00ba6310x(chosen, key, 0xa6);
@@ -1069,41 +1078,38 @@ void* __fastcall FUN_00c4e570(void* ecx_this, void* edx, u32* a)
 // @ 0x00c4e9a0
 int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
 {
-    int r = (int)((int(__fastcall*)(void*, void*, int))FUN_00c478b0)(ecx_this, 0, a);
+    SP::ThisStubs* self = (SP::ThisStubs*)ecx_this;
+    int r = self->Update(a);
     if (r != 3)
         return r;
-    void* owner = *(void**)((char*)ecx_this + 0x1f0);   // placeholder per decompile: param_1[1].mpOwnerEmpire
-    (void)owner;
+    int owner = ((SP::cMission*)ecx_this)->mField1f0;
     if (owner == 0) {
         bool ok;
-        if (*(u32*)((char*)ecx_this + 0x78) == 0x398aca5eu) {
+        if (((SP::cMission*)ecx_this)->mField78 == 0x398aca5eu) {
             void* v[3];
             v[0] = 0; v[1] = 0; v[2] = 0;
-            FUN_01021300();
-            FUN_00c344f0();
+            ((FnC344f0*)FUN_01021300())->f(v, 0);
             int cnt = (int)((char*)v[1] - (char*)v[0]) / 4;
             ok = cnt > 1;
-            FUN_00ae6970(&v[0]);
+            ((FnAe6970*)v)->f();
         } else {
-            FUN_01021300();
-            ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
-            ok = FUN_00c70b20(0, 0) != 0;
+            void* player = FUN_01021300();
+            ok = ((FnC70b20*)self->GetTargetPlanet())->f(player, 0) != 0;
         }
         if (!ok)
             return 3;
         if (*(u8*)((char*)ecx_this + 0x1f5) != 0) {
-            FUN_00c5ed90(ecx_this, 1);
+            self->SetFlag(1);
             return 3;
         }
-    } else if (owner != (void*)1) {
+    } else if (owner != 1) {
         return 3;
     } else {
-        FUN_01021300();
-        ((SP::ThisStubs*)ecx_this)->GetTargetPlanet();
-        if (!FUN_00c70b20(0, 0))
+        void* player = FUN_01021300();
+        if (!((FnC70b20*)self->GetTargetPlanet())->f(player, 1))
             return 3;
     }
-    FUN_00c55500(ecx_this);
+    self->ReturnForRewardsFindAliens();
     return 3;
 }
 

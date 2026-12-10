@@ -104,7 +104,7 @@ Sym2* atom_gensym(Sym2* out, Atom* in)
 // @ 0x00a46830
 Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms)
 {
-    char buf[1000];
+    char buf[1008];
     int used = 0;
     int remain = 1000;
     int n = count;
@@ -124,7 +124,7 @@ Sym2* atom_vectorgensym(Sym2* out, int count, Atom* atoms)
         ++p;
         --n;
     }
-    buf[used] = 0;
+    buf[1000] = 0;   // retail terminates the buffer at its end, not after the last write
     gensym(out, buf);
     return out;
 }

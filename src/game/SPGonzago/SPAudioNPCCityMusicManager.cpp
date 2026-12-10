@@ -335,6 +335,7 @@ void cNPCCityMusicManager::InitGonzagoSubsystem()
             }
         }
     }
-    subsystem->Release();
+    subsystem->Release();       // the extra reference taken above
+    subsystem->Release();       // the creation reference, held by the retail smart pointer until scope end
 }
 }}  // namespace SP::Audio

@@ -7,7 +7,6 @@
 # diff-bytes are from `run_all.py` with the exact mangled symbol bound to each VA.
 
 
-008f9660   60  Length::ToPixelsNonNeg -- body is right (fldz / fcompi st(1) / fstp) but cl lowers the `f < 0 ? 0 : f` select as a branch + xorps/movss, while the original uses the lea-based floating-point select (lea eax,[esp] / lea eax,[esp+0xc] / fld [eax]).  Not reproducible from C++ source at this /O2 level.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (400 valid inputs, 100% coverage).
 
 008f9b00  138  PseudoSelector::Match -- switch over the pseudo-class token recomputed; jump table reproduced but case bodies and the >0x22 immediate lowerings differ.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; difftest PASS (399 valid inputs, 67.1% coverage).
 

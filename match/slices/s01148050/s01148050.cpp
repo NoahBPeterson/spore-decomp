@@ -453,7 +453,7 @@ int CMpegBase::ParseHeaderImpl(unsigned int header)
     int ret = 0x480;
     cFrameSize = r;
     (void)mode6;
-    if (layer == 3 && unk09 != 0) {
+    if (layer == 3 && mLSF != 0) {
         cFrameSize = r >> 1;
         ret = 0x240;
     }

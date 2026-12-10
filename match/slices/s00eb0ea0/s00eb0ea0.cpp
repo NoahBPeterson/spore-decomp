@@ -217,7 +217,11 @@ public:
     uint32_t* mpBeatDistributionsBegin;                         // 0x030
     uint32_t* mpBeatDistributionsEnd;                           // 0x034
     uint32_t* mpBeatDistributionsCap;                           // 0x038
-    uint8_t  mPad03C[0x1c];                                     // 0x03c
+    uint8_t  mPad03C[0x08];                                     // 0x03c
+    uint32_t* mpVec44Begin;                                     // 0x044
+    uint32_t* mpVec44End;                                       // 0x048
+    uint32_t* mpVec44Cap;                                       // 0x04c
+    uint8_t  mPad050[0x08];                                     // 0x050
     uint32_t mDegreeTransitions[4];                             // 0x058
     float*   mpDegreeNotes[7];                                  // 0x068
     uint32_t* mpDegreeSuggestions[7];                           // 0x084
@@ -225,7 +229,8 @@ public:
     uint32_t mIcons[3];                                         // 0x0a4
     void*    mpConfig;                                          // 0x0b0
     void*    mpBeatConfig;                                      // 0x0b4
-    uint8_t  mPad0B8[0x08];                                     // 0x0b8
+    uint32_t mnField0B8;                                        // 0x0b8
+    uint32_t mnField0BC;                                        // 0x0bc
     cAutoRefCount mTribeSource;                                 // 0x0c0
     cAutoRefCount mBeatSource;                                  // 0x0c4
 };
@@ -749,32 +754,29 @@ cPlayerCityMusicConfig::cPlayerCityMusicConfig()
     mpBeatDistributionsBegin = nullptr;
     mpBeatDistributionsEnd = nullptr;
     mpBeatDistributionsCap = nullptr;
+    mpVec44Begin = nullptr;
+    mpVec44End = nullptr;
+    mpVec44Cap = nullptr;
     mDegreeTransitions[0] = 0;
     mDegreeTransitions[1] = 0;
     mDegreeTransitions[2] = 0;
     mDegreeTransitions[3] = 0;
+    mIcons[2] = 0;
+    mpConfig = nullptr;
+    mTribeSource.mpObject = nullptr;
+    mBeatSource.mpObject = nullptr;
     mpDegreeNotes[0] = nullptr;
     mpDegreeNotes[1] = nullptr;
     mpDegreeNotes[2] = nullptr;
-    mpDegreeNotes[3] = nullptr;
-    mpDegreeNotes[4] = nullptr;
-    mpDegreeNotes[5] = nullptr;
-    mpDegreeNotes[6] = nullptr;
     mpDegreeSuggestions[0] = nullptr;
     mpDegreeSuggestions[1] = nullptr;
     mpDegreeSuggestions[2] = nullptr;
-    mpDegreeSuggestions[3] = nullptr;
-    mpDegreeSuggestions[4] = nullptr;
-    mpDegreeSuggestions[5] = nullptr;
-    mpDegreeSuggestions[6] = nullptr;
     mMouseWheelUndoTimeMs = 0;
     mIcons[0] = 0;
     mIcons[1] = 0;
-    mIcons[2] = 0;
-    mpConfig = nullptr;
     mpBeatConfig = nullptr;
-    mTribeSource.mpObject = nullptr;
-    mBeatSource.mpObject = nullptr;
+    mnField0B8 = 0;
+    mnField0BC = 0;
 
     void* pLoaded = nullptr;
     cResourceManager* pManager = GetManager();

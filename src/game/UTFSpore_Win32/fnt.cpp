@@ -54,8 +54,8 @@ struct TTZone {
   int* mOrgY;                                                              // +0x04 (current y)
   int* mCurX;                                                              // +0x08 (original scaled x)
   int* mCurY;                                                              // +0x0c (original scaled y)
-  short* mCurS;                                                            // +0x10 (unscaled x)
-  short* mOrgS;                                                            // +0x14 (unscaled x,y pairs)
+  short* mUnscaledX;                                                       // +0x10 (unscaled x, one short per point)
+  short* mUnscaledY;                                                       // +0x14 (unscaled y, one short per point)
   unsigned char* mFlags;                                                   // +0x18 (per-point on-curve flags)
   short mContourCount;                                                     // +0x1c
   short* mStartPts;                                                        // +0x20
@@ -476,20 +476,21 @@ void fnt_NoInterpChars(TTExecCtx* st, unsigned char* ip, unsigned char* end)
 int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsState* env, void (*interp)(TTExecCtx*))
 {
   TTExecCtx d;
-  int cblock[16];
   int rc;
   TTZone* t;
 
+  d.mGS = env;
+  d.mZp2Ref = ctx;
   d.mZp1Idx = 0;
   d.mZp0Idx = 0;
   d.mRefPt = 0;
-  t = env->mBackend == 0 ? &ctx[1] : ctx;
+  t = ctx;
+  if (env->mBackend == 0)
+    t = ctx + 1;
 
   d.mZp0 = t;
   d.mZp1 = t;
   d.mZp2 = t;
-  d.mZp2Ref = t;
-  d.mGS = env;
   d.mVecX = 0x4000;
   d.mVecY = 0;
   d.mSingleX = 0x4000;
@@ -520,7 +521,8 @@ int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsSt
     }
   }
 
-  rc = setjmp3(cblock, 0);
+  d.mStack = env->mStackBase;
+  rc = setjmp3(d.mJmpBuf, 0);
   if (rc == 0) {
     env->mGlyphProgram = 0;
     env->mAaVecAddr = 0x1432238;
@@ -862,8 +864,8 @@ void fnt_MSIRP(TTExecCtx* c)
     zp1->mOrgX[p] = zp1->mCurX[p];
     zp1->mOrgY[p] = zp1->mCurY[p];
   }
-  int d = c->mProjFn(c, zp1->mCurX[p] - zp0->mCurX[refPt],
-                        zp1->mCurY[p] - zp0->mCurY[refPt]);
+  int d = c->mProjFn(c, zp1->mOrgX[p] - zp0->mOrgX[refPt],
+                        zp1->mOrgY[p] - zp0->mOrgY[refPt]);
   c->mMoveFn(c, zp1, p, dist - d);
   c->mZp0Idx = refPt;
   c->mZp1Idx = p;
@@ -1266,8 +1268,8 @@ void fnt_MDRP(TTExecCtx* c)
   TTZone* zp1 = c->mZp1;
   int d;
   if ((c->mOpcode - 1) & 1) {
-    d = c->mDualFn(c, static_cast<int>(zp0->mOrgS[idx * 2]) - static_cast<int>(zp1->mOrgS[k * 2]),
-                      static_cast<int>(zp0->mOrgS[idx * 2 + 1]) - static_cast<int>(zp1->mOrgS[k * 2 + 1]));
+    d = c->mDualFn(c, static_cast<int>(zp0->mUnscaledX[idx]) - static_cast<int>(zp1->mUnscaledX[k]),
+                      static_cast<int>(zp0->mUnscaledY[idx]) - static_cast<int>(zp1->mUnscaledY[k]));
     d = GS(c)->mRoundFn(GS(c), d);
   } else {
     d = c->mProjFn(c, zp0->mOrgX[idx] - zp1->mOrgX[k],

@@ -207,25 +207,28 @@ struct Node {
 };
 Node* __cdecl FindSubNode(Node* n, uint32_t id);   // 0x00ac80d0
 
+struct cAgentOrder;
+struct Msg;
 struct Sink {
-    int __thiscall Run();  // 0x00bca620
+    cAgentOrder* __thiscall FindNode(int id, void (__cdecl* fn)(), Msg* m);  // 0x00bca620 (cAgentOrderManager::FindNode) ret 0xc
 };
 struct Msg { void* p; uint32_t z; };
-Sink* __stdcall MakeSink(uint32_t id, void (__cdecl* fn)(), Msg* m);   // 0x00bc9b00
+Sink* __stdcall MakeSink();   // 0x00bc9b00 (returns the global; takes no arguments)
 
 struct Tuning;
 struct Tracker {
     void __thiscall Update();  // 0x00c7dcb0
 };
 struct Planet {
-    Vec3* __thiscall GetCenter();  // 0x00b816f0
+    Vec3* __thiscall GetCenter(Vec3* out, Vec3* p);  // 0x00b816f0 ret 8
 };
-Planet* __stdcall PlanetModel(void* out, Vec3* p); // SP::PlanetModel 0x00b3d350
+Planet* __stdcall PlanetModel(); // SP::PlanetModel 0x00b3d350
+struct EntityList;
 struct EntityQuery {
-    void __thiscall Run();  // 0x00b09070
+    void __thiscall Run(Vec3* center, float radius, EntityList* out, int zero);  // 0x00b09070 ret 0x10
 };
 struct EntityList { Entity** b; Entity** e; Entity** cap; uint32_t alloc; Entity* buf[256]; };
-EntityQuery* __stdcall QueryEntities(Vec3* center, float radius, EntityList* out, int zero);   // 0x00b3d440
+EntityQuery* __stdcall QueryEntities();   // 0x00b3d440
 struct FlagSet {
     bool __thiscall Test(uint32_t mask);  // 0x00bc9a00
 };
@@ -336,7 +339,7 @@ void Body::Update()
     if (GetCurrentGameMode() == 0x1654c10) {
         Vec3 e1, e2;
         uint8_t scratch[64];
-        Vec3* c = PlanetModel(scratch, me->GetEyePos(&e1))->GetCenter();
+        Vec3* c = PlanetModel()->GetCenter((Vec3*)scratch, me->GetEyePos(&e1));
         Vec3* p = me->GetEyePos(&e2);
         float dz = p->z - c->z, dy = p->y - c->y, dx = p->x - c->x;
         planetDist = (float)sqrt((double)(dz * dz + dy * dy + dx * dx));
@@ -351,7 +354,7 @@ void Body::Update()
         list.b = list.e = list.buf;
         list.cap = list.buf + 256;
         list.alloc = 0;
-        QueryEntities(GetPosition(), 20.0f, &list, 0)->Run();
+        QueryEntities()->Run(GetPosition(), 20.0f, &list, 0);
         Entity** end = list.e;
         for (Entity** it = list.b; it != end; ++it) {
             Entity* o = *it;
@@ -413,7 +416,7 @@ void Body::Update()
                     Msg m;
                     m.p = me ? (void*)&gauge : 0;
                     m.z = 0;
-                    if (!MakeSink(0x60995fc, MsgCallback, &m)->Run())
+                    if (!MakeSink()->FindNode(0x60995fc, MsgCallback, &m))
                         alerted = 1;
                 }
             }
@@ -494,7 +497,7 @@ void Body::Update()
                         Msg m;
                         m.p = me ? (void*)&gauge : 0;
                         m.z = 0;
-                        if (!MakeSink(0x60995fc, MsgCallback, &m)->Run())
+                        if (!MakeSink()->FindNode(0x60995fc, MsgCallback, &m))
                             alerted = 1;
                     }
                 }

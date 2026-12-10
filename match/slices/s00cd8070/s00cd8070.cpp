@@ -20,7 +20,8 @@ struct ResourceKey {
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
 
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
+#include "sse_helpers.h"
+__forceinline int RoundToInt(float f) { return SseRoundToInt(f); }
 
 template <class T> __forceinline const T& min_ref(const T& a, const T& b) { return (b < a) ? b : a; }
 
@@ -338,12 +339,14 @@ public:
     bool HandleMessage(uint32_t messageID, void* msg);
 };
 
+extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
+
 static __forceinline void ShowHint(const ResourceKey& key, void* handler)
 {
-    FUN_0067caf0()->ShowHint(key, handler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+    FUN_0067caf0()->ShowHint(key, handler, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
 }
 
-// 0x00cd8070
+// @ 0x00cd8070
 bool cTribeModeStrategy::HandleMessage(uint32_t messageID, void* msgData)
 {
     cMessage* msg = (cMessage*)msgData;

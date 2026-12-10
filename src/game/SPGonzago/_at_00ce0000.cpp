@@ -16,7 +16,8 @@ struct cTribeTokenTranslator {
 
     double GetValue188(int index);
     double GetValue19c(int index);
-    double ComputeMass(struct cMassArg* arg);
+    double ComputeMass(struct cMassArg* arg);   // 0x00ce6a40
+    double ComputeDensity(struct cMassArg* arg);   // 0x00ce6960, thiscall ret 4
 };
 
 struct cTokenTranslatorFields {
@@ -36,7 +37,6 @@ struct cMassArg {
 };
 
 extern "C" void BaseCivTokenTranslatorCtor();                // 0x00b32470
-extern "C" double __cdecl ComputeDensity(SP::cMassArg* arg); // 0x00ce6960
 extern "C" float gMassScale;                                 // 0x0150c8f8
 extern "C" float gMassHalf = 0.5f;                                  // 0x01471064
 extern "C" float gMassThreshold;                             // 0x015d9930
@@ -147,11 +147,11 @@ double SP::cTribeTokenTranslator::GetValue19c(int index)
 // lets it keep `this` in ecx and `arg` in edx across that call (the callee provably leaves both alone). A
 // single-object compile must preserve both across a cdecl call, so it spills them to esi/edi and cannot be
 // byte-exact here; the logic below is the original's.
-double __fastcall ComputeMass(SP::cTribeTokenTranslator* self, int, SP::cMassArg* arg)
+double SP::cTribeTokenTranslator::ComputeMass(SP::cMassArg* arg)
 {
-    double density = SP::ComputeDensity(arg);
-    const float* pValue = &self->mValue0c;
-    if (SP::gMassThreshold > self->mValue0c)
+    double density = ComputeDensity(arg);
+    const float* pValue = &mValue0c;
+    if (SP::gMassThreshold > mValue0c)
         pValue = &SP::gMassThreshold;
     float a = arg->mValue554;
     float b = arg->mValue558;

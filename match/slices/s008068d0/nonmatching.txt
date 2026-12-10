@@ -1,6 +1,5 @@
 008068d0  264 complete; drawable assignment switch, register/scheduling differences [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
 00806b20  196 complete; index/wrap expression and scheduling differ
-00806bf0  77  complete; SSE scheduling differs
 00806ca0  64  complete; SSE scheduling differs
 00806de0  84  complete; loop/register differences
 00807590  65  complete; loop/register differences

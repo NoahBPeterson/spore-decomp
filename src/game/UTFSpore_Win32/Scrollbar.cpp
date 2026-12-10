@@ -557,7 +557,7 @@ bool EA::UTFWinControls::WinScrollbar_s0098_0760::OnTick()
     if (*tstamp == 0) return true;
     if ((sb.flags & 1) && (sb.selComp == 1 || sb.selComp == 6)) {
         int64_t e = ((XStopwatch*)((char*)this + 0x248))->GetElapsedFloat();
-        float f = (float)((double)e * (double)*(float*)((char*)this + 0x25c));
+        volatile float f = (float)e * *(float*)((char*)this + 0x25c);
         float arrow = (float)sb.arrowDelta;
         float v = arrow * f * 0.001f;
         if (1.0f > v) return true;

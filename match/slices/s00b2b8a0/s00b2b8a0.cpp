@@ -10,6 +10,7 @@
 
 #include <stddef.h>
 #include <intrin.h>
+#include <new>
 
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
@@ -28,7 +29,14 @@ extern "C" void* __cdecl FUN_00f62b70(void* out);                               
 extern "C" void* __cdecl FUN_00f48aa0(void);                                    // 0x00f48aa0
 extern "C" void  __cdecl FUN_00b2b720(void* tree, void* out, void* parent, void* key, int b); // 0x00b2b720 (ECX=tree)
 extern "C" void* __cdecl FUN_00b2a3b0(void* dst, void* first, void* last);      // 0x00b2a3b0
-extern "C" void  __cdecl FUN_00b2a400(void* dst, void* first, void* last);      // 0x00b2a400
+struct SgElement24 {
+    virtual void vf0();
+    SgElement24(const SgElement24& o) throw();                                   // 0x00b2a460 (ret 4)
+    int   m4, m8, mC;
+    float f10, f14, f18;
+    int   m1c, m20;
+};
+SgElement24* FUN_00b2a400(SgElement24* first, SgElement24* last, SgElement24* dst);   // 0x00b2a400
 extern "C" void  __cdecl FUN_00b2ac90(char* dst, unsigned n, void* val);        // 0x00b2ac90
 extern "C" char* __cdecl FUN_00b2ad40(char* first, char* last, char* dst);      // 0x00b2ad40
 extern "C" void  __cdecl FUN_00829110(void* at, void* dst, void* src, void* end); // 0x00829110
@@ -43,7 +51,6 @@ extern "C" void  __cdecl FUN_00b2c1c0(void* first, void* last, float x, float y,
 extern "C" void  __cdecl FUN_00b2b6d0(void* out, void* key);                    // 0x00b2b6d0
 extern "C" void  __cdecl FUN_00b2bf90(void* self, void* out, void* key, void* b); // 0x00b2bf90
 extern "C" void  __cdecl FUN_00b3d420(void* key);                               // 0x00b3d420
-extern "C" void  __cdecl FUN_00b2a460(void* elem);                              // 0x00b2a460
 extern "C" void  __cdecl FUN_00b2a110(void);                                    // 0x00b2a110
 extern "C" void  __cdecl FUN_00b2b150(void* dst, void* src);                    // 0x00b2b150
 extern "C" void  __cdecl FUN_00b2b8a0(void* first, int, int idx, int, void* val, float x, float y, float z); // 0x00b2b8a0
@@ -519,46 +526,49 @@ void* S::FUN_00b2c2a0(void* a, void* b)
 // 0x00b2c300 — vector<0x24-byte>::insert(pos, val)
 // ===========================================================================
 // @ 0x00b2c300
-void S::FUN_00b2c300(void* pos, void* val)
+void S::FUN_00b2c300(void* pos_, void* val_)
 {
-  char* end = *(char**)((char*)this + 4);
-  if (end != *(char**)((char*)this + 8)) {
-    char* v = (char*)val;
-    if (v >= (char*)pos && v < end)
-      v += 0x24;
-    if (end) FUN_00b2a460(end - 0x24);
-    FUN_00b2a400(pos, end - 0x24, end);
-    *(void**)((char*)pos + 4) = *(void**)(v + 4);
-    *(void**)((char*)pos + 8) = *(void**)(v + 8);
-    *(void**)((char*)pos + 0xc) = *(void**)(v + 0xc);
-    *(float*)((char*)pos + 0x10) = *(float*)(v + 0x10);
-    *(float*)((char*)pos + 0x14) = *(float*)(v + 0x14);
-    *(float*)((char*)pos + 0x18) = *(float*)(v + 0x18);
-    *(void**)((char*)pos + 0x1c) = *(void**)(v + 0x1c);
-    *(void**)((char*)pos + 0x20) = *(void**)(v + 0x20);
-    *(char**)((char*)this + 4) = *(char**)((char*)this + 4) + 0x24;
+  SgElement24* pos = (SgElement24*)pos_;
+  SgElement24* val = (SgElement24*)val_;
+  SgElement24** pEnd = (SgElement24**)((char*)this + 4);
+  SgElement24* end = *pEnd;
+  if (end != *(SgElement24**)((char*)this + 8)) {
+    SgElement24* v = val;
+    if (v >= pos && v < end)
+      v += 1;
+    new (end) SgElement24(end[-1]);
+    FUN_00b2a400(pos, end - 1, *pEnd);
+    pos->m4 = v->m4;
+    pos->m8 = v->m8;
+    pos->mC = v->mC;
+    pos->f10 = v->f10;
+    pos->f14 = v->f14;
+    pos->f18 = v->f18;
+    pos->m1c = v->m1c;
+    pos->m20 = v->m20;
+    *pEnd += 1;
     return;
   }
-  char* begin = *(char**)this;
-  int cnt = (int)((end - begin) / 0x24);
+  SgElement24* begin = *(SgElement24**)this;
+  int cnt = (int)(end - begin);
   int newCap;
   if (cnt != 0)
     newCap = cnt * 2;
   else
     newCap = 1;
-  char* nb = 0;
+  SgElement24* nb = 0;
   if (newCap != 0)
-    nb = (char*)EastlNew(newCap * 0x24, "Simulator", 0, 0, ALLOC_H, 0xd1);
-  char* p = FUN_00b2ad40(begin, (char*)pos, nb);
-  FUN_00affd00(begin, (char*)pos, nb);
-  if (p) FUN_00b2a460(val);
-  char* q = FUN_00b2ad40((char*)pos, *(char**)((char*)this + 4), p + 0x24);
-  FUN_00affd00((char*)pos, *(char**)((char*)this + 4), p + 0x24);
-  if (begin && *(int*)(begin - 4) != 0)
+    nb = (SgElement24*)EastlNew(newCap * 0x24, "Simulator", 0, 0, ALLOC_H, 0xd1);
+  char* p = FUN_00b2ad40((char*)begin, (char*)pos, (char*)nb);
+  FUN_00affd00((char*)begin, (char*)pos, (char*)nb);
+  if (p) new (p) SgElement24(*val);
+  char* q = FUN_00b2ad40((char*)pos, (char*)*pEnd, p + 0x24);
+  FUN_00affd00((char*)pos, (char*)*pEnd, p + 0x24);
+  if (begin && *((int*)begin - 1) != 0)
     EastlDelete(begin);
-  *(void**)((char*)this + 4) = q;
-  *(void**)((char*)this) = nb;
-  *(char**)((char*)this + 8) = nb + newCap * 0x24;
+  *pEnd = (SgElement24*)q;
+  *(SgElement24**)this = nb;
+  *(SgElement24**)((char*)this + 8) = nb + newCap;
 }
 
 // ===========================================================================

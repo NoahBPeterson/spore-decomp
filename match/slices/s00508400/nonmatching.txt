@@ -1,1 +1,1 @@
-00508400  371  container teardown (12 vector destroys + element loop): complete behaviour; /Od schedule differs
+00508400  371  frame: rewritten from retail (13 list clears with their own erase callees, element delete loop, u10c/u1cc stores, p164 delete, four trailing clears: the same 23 calls in order); /Od helper-result and param temp slots differ (frame 0x60 vs 0x70)

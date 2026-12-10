@@ -251,81 +251,68 @@ int ActiveState::Initialize(void) {
 
 // ===================================================================================
 //  rw::graphics::ActiveState::Reset -- 0x011f0fc0
-// @ 0x011f0fc0
 // ===================================================================================
+extern const float g_1485720;       // 0x01485720 (1.0f)
+extern u32   g_16f85c8[210];        // render-state shadow
+extern u32   g_16f5c58[17];         // raster shadow
+extern u32   g_16f5ca0[17 * 33];    // texture-stage-state shadow
+extern u32   g_16f8d08[17 * 14];    // sampler-state shadow
+extern u32   g_16f6564;             // bound vertex shader
+extern u32   g_16f6568;             // shader object
+extern u32   g_16f89cc;             // bound pixel shader
+extern void* g_16f89d0;             // IDirect3DDevice9*
+extern u32   g_16f9130;             // palette shadow
+extern u32   g_16f85ac;             // transform
+extern float g_16f6590[4];          // colour
+extern float g_16f5c40[3];          // ambient rgb
+extern u32   g_16f90c4;             // number of lights
+extern u32   g_16f656c[8];          // lights
+
+// @ 0x011f0fc0
 void ActiveState::Reset(void) {
-  for (u32 i = 0; i < 210; ++i) m_renderStateShadow[i] = 0xcdcdcdcd;
-  for (u32 s = 0; s < 17; ++s)
-    for (u32 j = 0; j < 33; ++j) m_textureStageStateShadow[s][j] = 0xcdcdcdcd;
-  for (u32 s = 0; s < 17; ++s)
-    for (u32 j = 0; j < 14; ++j) m_samplerStateShadow[s][j] = 0xcdcdcdcd;
-
-  for (u32 i = 0; i < 17; ++i) m_rasterShadow[i] = 0;
-  m_transform = 0;
-  m_numLights = 0;
-  for (u32 i = 0; i < 8; ++i) m_light[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray1[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray2[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray3[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray4[i] = 0;
-
-  m_color.red = 0.0f; m_color.green = 0.0f; m_color.blue = 0.0f; m_color.alpha = 1.0f;
-  m_ambient.red = 0.0f; m_ambient.green = 0.0f; m_ambient.blue = 0.0f; m_ambient.alpha = 1.0f;
-  m_softStateUpdated = 0;
-  m_softStateDelta = 0;
-  m_vertexDescriptor = 0;
-  m_vertexShaderBound = 0;
-  m_pixelShaderBound = 0;
-
-  if (m_vertexShaderBound != 0) {
-    DeviceSetVertexShader(m_d3d9Device, 0);
-    m_vertexShaderBound = 0;
+  for (u32 i = 0; i < 210; ++i) g_16f85c8[i] = 0xcdcdcdcd;
+  for (u32 i = 0; i < 17; ++i) g_16f5c58[i] = 0;
+  for (u32 i = 0; i < 17 * 33; ++i) g_16f5ca0[i] = 0xcdcdcdcd;
+  for (u32 i = 0; i < 17 * 14; ++i) g_16f8d08[i] = 0xcdcdcdcd;
+  u32 pendingVS = g_16f6564;
+  g_16f85ac = 0;
+  g_16f6568 = 0;
+  g_16f6590[2] = 0.0f; g_16f6590[1] = 0.0f; g_16f6590[0] = 0.0f;
+  g_16f6590[3] = g_1485720;
+  g_16f5c40[2] = 0.0f; g_16f5c40[1] = 0.0f; g_16f5c40[0] = 0.0f;
+  g_16f90c4 = 0;
+  for (u32 i = 0; i < 8; ++i) g_16f656c[i] = 0;
+  g_16f9130 = 0;
+  if (pendingVS != 0) {
+    DeviceSetVertexShader(g_16f89d0, 0);
+    g_16f6564 = 0;
   }
-  if (m_pixelShaderBound != 0) {
-    DeviceSetPixelShader(m_d3d9Device, 0);
-    m_pixelShaderBound = 0;
+  if (g_16f89cc != 0) {
+    DeviceSetPixelShader(g_16f89d0, 0);
+    g_16f89cc = 0;
   }
 }
 
 // ===================================================================================
 //  rw::graphics::ActiveState::FindLights -- 0x011f1130
-// @ 0x011f1130
 // ===================================================================================
+// @ 0x011f1130
+struct LightList { u32 count; void* item[8]; };   // one list per light type, 0x24 bytes each
+extern LightList g_16f8910[5];
+
 void ActiveState::FindLights(void) {
-  m_numLights = 0;
-  m_lightsArray[0] = 0;
-  m_lightsArray1[0] = 0;
-  m_lightsArray2[0] = 0;
-  m_lightsArray3[0] = 0;
-  m_lightsArray4[0] = 0;
-  u32 num = 0;
-  for (u32 off = 0; off < 0x20; off += 4) {
-    u32* light = *(u32**)((u8*)&m_light[0] + off);
+  g_16f90c4 = 0;
+  for (u32 t = 0; t < 5; ++t) g_16f8910[t].count = 0;
+  for (u32 i = 0; i < 8; ++i) {
+    u32* light = (u32*)g_16f656c[i];
     if (light != 0) {
-      switch (light[0]) {
-        case 0:
-          m_lightsArray[num] = (u32)light;
-          ++num;
-          break;
-        case 1:
-          m_lightsArray1[num] = (u32)light;
-          ++num;
-          break;
-        case 2:
-          m_lightsArray2[num] = (u32)light;
-          ++num;
-          break;
-        case 3:
-          m_lightsArray3[num] = (u32)light;
-          ++num;
-          break;
-        case 4:
-          m_lightsArray4[num] = (u32)light;
-          ++num;
-          break;
+      u32 type = light[0];
+      if (type <= 4) {
+        LightList& l = g_16f8910[type];
+        l.item[l.count] = light;
+        ++l.count;
       }
-      ++m_numLights;
+      ++g_16f90c4;
     }
   }
 }

@@ -118,7 +118,7 @@ struct Vec4_77d800 {
   void Assign(char* first, char* last, void* unused);
 };
 
-extern "C" char* FUN_0077d6c0_va(void* self, char* first, char* last, unsigned count); // 0x0077d6c0
+extern "C" char* __stdcall FUN_0077d6c0_va(unsigned count, char* first, char* last);   // 0x0077d6c0
 extern "C" char* UninitCopy_va(char* first, char* last, char* dst);                    // 0x00706ab0
 
 // @ 0x0077d800  (191 bytes) assign a [first,last) range of 16-byte elements into the vector.
@@ -127,7 +127,7 @@ void Vec4_77d800::Assign(char* first, char* last, void* unused) {
   char* begin = this->begin;
   const unsigned count = (unsigned)((last - first) >> 4);
   if ((unsigned)((this->cap - begin) >> 4) < count) {
-    char* nbeg = FUN_0077d6c0_va(this, first, last, count);
+    char* nbeg = FUN_0077d6c0_va(count, first, last);
     char* obeg = this->begin;
     if (obeg != 0 && obeg != this->inlineCap)
       operator_delete__(obeg);
@@ -161,14 +161,16 @@ struct ElemVec_77d8c0 {
   void Dtor();
 };
 extern "C" void* __cdecl memcpy_vd(void*, const void*, size_t);    // 0x011e0744
+extern "C" char g_140e878[];    // 0x0140e878
+extern "C" char g_13ef094[];    // 0x013ef094
 
 void ElemVec_77d8c0::Dtor() {
-  this->m00 = (void*)0x140e878;                 // ??_7...@@6B@ intermediate vftable
-  int n = (int)(this->end - this->begin) >> 2;
+  this->m00 = (void*)g_140e878;                 // ??_7...@@6B@ intermediate vftable
+  int n = (int)(this->end - this->begin);
   for (int i = 0; i < n; ++i) {
     void* p = this->begin[i];
     if (p != 0)
-      (*(void(__thiscall**)(void*, int))(*(void***)p)[0])(p, 1);   // vcall slot 0 with 1
+      ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);   // vcall slot 0 with 1
   }
   void** b = this->begin;
   void** e = this->end;
@@ -179,7 +181,7 @@ void ElemVec_77d8c0::Dtor() {
   void* nb = this->begin;
   if (nb != 0 && ((int*)nb)[-1] != 0)
     operator_delete__(nb);
-  this->m00 = (void*)0x13ef094;                 // ??_7hkReferencedObject@@6B@
+  this->m00 = (void*)g_13ef094;                 // ??_7hkReferencedObject@@6B@
 }
 
 struct InlineVectorStorage100 {
@@ -240,8 +242,8 @@ extern void*     g_d3d9Device;        // 0x016f89d0
 extern unsigned  g_shaderState_cn;    // 0x016f6e0c
 
 extern "C" void* FUN_00778060_cn(void* out, void* src, int type);       // 0x00778060
-extern "C" void  FUN_0041cb40_cn(void* self, void* src);                // 0x0041cb40 (cSPMatrix3::Assign)
-extern "C" void  FUN_006b92d0_cn(void* self);                           // 0x006b92d0 (Basis3::Normalize)
+extern "C" void __fastcall FUN_0041cb40_cn(void* self, int, const void* src);  // 0x0041cb40 (cSPMatrix3::Assign)
+extern "C" void __fastcall FUN_006b92d0_cn(void* self, int, const void* src);  // 0x006b92d0 (Basis3::Normalize)
 extern "C" void  RemoveNormConsts_cn(int n, void* p);                   // 0x00783830
 extern "C" void  thunk_7864c0_cn(void* a, int b, void* c, void* d);     // 0x00795eb0
 extern "C" void  ApplyNormConsts_cn(int n, void* p);                    // 0x00783590
@@ -275,15 +277,17 @@ void FUN_0077e4a0(unsigned reg, unsigned p2, int isVS) {
   float n2 = *(float*)0x01632c04;
   g_inverseTransform = &g_normalizationMat33;
 
-  struct { float x, y, z; short a, b; } rows;   // +0x18 window (12 bytes + 2 shorts)
+  // The Basis3 local at +8 (two shorts, a float triple and a w), and the Matrix33 at +0x1c that gets assigned.
+  struct { short a, b; float x, y, z, w; } rows;
   rows.x = n0; rows.y = n1; rows.z = n2;
   rows.a = 0; rows.b = 0;
+  rows.w = 1.0f;
 
-  FUN_0041cb40_cn(&rows, (void*)0x01632d7c);
-  rows.z = 1.0f;
-  FUN_006b92d0_cn(&g_normalizationMat33);
-  ++rows.a;
-  rows.y = 1.0f;
+  Matrix33_cn assigned;
+  FUN_0041cb40_cn(&assigned, 0, (void*)0x01632d7c);
+  FUN_006b92d0_cn(&rows, 0, &g_normalizationMat33);
+  ++rows.b;
+  rows.w = 1.0f;
 
   Inline40_77e2c0 vec;
   vec.Ctor((void*)(state + 0x30), (char*)(state + 0x70));

@@ -21,9 +21,9 @@
 
 typedef char WordSizeCheck_s00887160[sizeof(void*) == 4 ? 1 : -1];
 
-void __cdecl FUN_00886fc0(void* self);                                   // 0x00886fc0
+void __fastcall FUN_00886fc0(void* self);                                 // 0x00886fc0
 void __cdecl EastlFree(void* p);                                         // 0x00f47380
-void __cdecl BaseDtor(void* self);                                       // 0x0088b560
+void __fastcall BaseDtor(void* self);                                     // 0x0088b560
 
 struct Allocator_s00887160 {     // eastl allocator; frees a bucket array through vtbl[3]
     unsigned    mA;              // +0x00

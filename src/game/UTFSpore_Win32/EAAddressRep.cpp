@@ -147,8 +147,9 @@ void* FUN_00920c60(const wchar_t* pText, const void* pTable);         // 0x00920
 char* FUN_0093d0b0(char* pBegin, char* pEnd, char** ppNext);          // 0x0093d0b0
 void  FUN_00ce0bf0(void** ppIter, const void* const& pKey);           // 0x00ce0bf0
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
-void  FUN_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
-                   void* pCtor);                                      // 0x00401930
+void  __stdcall FUN_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
+                             void* pCtor);                            // 0x00401930
+void  __fastcall FUN_00919a60(cAddressRepEntry* pEntry);              // 0x00919a60 (element constructor)
 // ---- items of slice s0091a680 end
 
 // @ 0x0091a530
@@ -509,7 +510,7 @@ uint32_t cAddressRepCache::GetAddressRep(uint32_t nMask, const void* const& pKey
     cAddressRepEntry* pEntry = (*this)[pKey];
     if (bBuild && ((pEntry->mFlags.mKind & nMask) != nMask)) {
         cAddressRepEntry aTemp[4];
-        FUN_00401930(&aTemp[0], 0x114, 4, (void*)0x00919a60);
+        FUN_00401930(&aTemp[0], 0x114, 4, (void*)FUN_00919a60);
         mLookupSet.GetAddressRep(nMask, pKey, aTemp, pLine);
         for (uint32_t nIndex = 0, nBit = 1; nIndex < 4; nIndex++, nBit <<= 1) {
             if (nMask & nBit) {

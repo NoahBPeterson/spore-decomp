@@ -18,20 +18,22 @@
 // ---------------------------------------------------------------------------
 void* GetManager();                                    // 0x67dcd0 EA::ResourceMan::GetManager
 void* __stdcall FUN_00b3d2a0(void* out, void* key, int one);  // 0xb3d2a0 SP::StarManager
-void  FUN_00b8dd60(void* self, void* out);             // 0xb8dd60 (thiscall)
-struct Thunk {
-    void  doDde0(void* key3);      // 0xb8dde0 (thiscall)
-    void* do8010();                // 0xba8010 (thiscall)
+// the three-word resource key a planet model keeps (instance, type, group)
+struct cKey3 { uint32_t mInstance, mType, mGroup; };
+// the +0x130-flagged object of the star grid (cPlanetModel)
+struct cPlanetModel130 {
+    cKey3* FUN_00b8dd60(cKey3* out);                   // 0x00b8dd60 (thiscall)
+    void   FUN_00b8dde0(void* pKey);                   // 0x00b8dde0 (thiscall)
 };
-void* FUN_00f48a80();                                  // 0xf48a80
-void  FUN_00bba640();                                  // 0xbba640
-void  FUN_00ba6660(void* star);                        // 0xba6660
+struct StarKeyHolder {
+    void* FUN_00ba8010();                              // 0x00ba8010 (thiscall)
+};
+uint32_t __cdecl FUN_00bb9e00(void* star);             // 0x00bb9e00
 void* EAAllocate(unsigned size, const char* pool, int a, int b, int c, int d); // 0xf473a0
 void  __cdecl operator_delete(void* p);                // 0xf47380
-void  __cdecl FUN_00454cb0(void*, void*);              // 0x454cb0 eastl::basic_string<char>::assign
 int   __cdecl FUN_00472fe0(void*, const char*, ...);   // 0x472fe0 eastl::basic_string<char>::sprintf
-void* __cdecl FUN_0093c570(void* out, void* self, int* x); // 0x93c570 EA::ConvertToString8
-void* __cdecl FUN_00618890(void* out, void* rhs);      // 0x618890 eastl::operator+
+void* __cdecl FUN_0093c570(void* out, void* wstr16); // 0x93c570 EA::ConvertToString8
+void* __cdecl FUN_00618890(void* out, void* lhs, void* rhs);  // 0x618890 eastl::operator+
 int   __cdecl qsort(void*, unsigned, unsigned, int(__cdecl*)(const void*, const void*));
 
 SP::cStarManager* GetStarManager(); // 0x00b3d2a0
@@ -83,6 +85,30 @@ struct cStarRecord {
     uint32_t   key_68;      // +0x68
 };
 
+extern "C" char g_1667bac[];                           // 0x01667bac shared empty-string buffer
+extern "C" char g_1466504[];                           // 0x01466504 " failed consistency check (0x%08x - 0x%08x)!\n"
+
+// eastl::basic_string<char> (begin, end, capacity)
+struct Str8Raw {   // filled in by the callee that returns it
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+    ~Str8Raw() { if ((int)(mpCap - mpBegin) > 1 && mpBegin) operator_delete(mpBegin); }
+    void assign(const char* first, const char* last);  // 0x00454cb0 (thiscall, pops 8)
+};
+struct Str8 : Str8Raw {
+    Str8() { mpBegin = g_1667bac; mpEnd = g_1667bac; mpCap = g_1667bac + 1; }
+};
+// eastl::basic_string<char16_t>
+struct Str16 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+    Str16() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCap(g_1667bac + 2) {}
+    ~Str16() { if (((int)(mpCap - mpBegin) & ~1) > 2 && mpBegin) operator_delete(mpBegin); }
+};
+typedef void (__thiscall* KeyNameFn)(void* self, cKey3* key, Str16* outName);   // ResourceMan vtable slot 0x7c
+
 struct cStarManager {
     char      pad_0000[0x58];
     cStarRecord* mStar;         // +0x58
@@ -91,92 +117,60 @@ struct cStarManager {
     uint32_t  unk_64;           // +0x64
     uint32_t  unk_68;           // +0x68
     char      pad_006c[0x84 - 0x6c];
-    cStarRecord** mGrid;        // +0x84 grid vector begin
+    cPlanetModel130** mGrid;    // +0x84 grid vector begin
     uint32_t  pad_0088;
     char      pad_008c[0xac - 0x8c];
     uint8_t   mMeasureFlag;     // +0xac
 
     bool Measure(cStarRecord* key);
+    void FUN_00bba640();        // 0x00bba640
 };
 
 // ===========================================================================
 // @ 0x00bbaa80  cStarManager::Measure(cStarRecord*) : __thiscall, ret 4
 //
-// Compares the manager's cached star measurement against a candidate record:
-// on a mismatch it builds two 12-byte keys, formats a diagnostic string and
-// refreshes the cached star.
+// Compares the manager's cached star measurement against the star's own key
+// (the argument is unused). On a mismatch it names both keys, formats a
+// diagnostic string and re-sets the cached key from the star.
 // ===========================================================================
-bool cStarManager::Measure(cStarRecord* key)
+// @ 0x00bbaa80
+bool cStarManager::Measure(cStarRecord*)
 {
     if (mMeasureFlag == 0)
         return true;
 
-    FUN_00ba6660(mStar);
+    FUN_00bba640();
 
-    cStarRecord* cur = *mGrid;
+    cPlanetModel130* cur = *mGrid;
     if (cur == 0 || *(char*)((char*)cur + 0x130) == 0)
         return true;
 
-    int cached;
-    FUN_00b8dd60(this, &cached);
-    int measured = (int)key;
-    bool equal = (cached == measured);
-    if (equal)
-        return equal;
+    uint32_t expected = FUN_00bb9e00(mStar);
+    cKey3 cached;
+    cur->FUN_00b8dd60(&cached);
+    bool equal = (expected == cached.mInstance);
+    if (!equal) {
+        Str16 name1;
+        void* mgr1 = GetManager();
+        ((KeyNameFn)(*(void***)mgr1)[0x7c / 4])(mgr1, &cached, &name1);
+        cKey3 other = cached;
+        other.mInstance = expected;
+        Str16 name2;
+        void* mgr2 = GetManager();
+        ((KeyNameFn)(*(void***)mgr2)[0x7c / 4])(mgr2, &other, &name2);
 
-    // string stub (EASTL basic_string<wchar_t> built from the shared empty
-    // buffer at 0x01667bac); the byte layout is 3 pointers, matching retail.
-    struct WStr {
-        uint32_t mpBegin;
-        uint32_t mpEnd;
-        uint32_t mpCap;
-    };
-    WStr a;
-    a.mpBegin = 0x01667bac; a.mpEnd = 0x01667bac; a.mpCap = 0x01667bae;
+        Str8 msg;
+        FUN_00472fe0(&msg, g_1466504, expected, cached.mInstance);
+        Str8Raw full;
+        Str8Raw narrow;
+        Str8Raw* sum = (Str8Raw*)FUN_00618890(&full, FUN_0093c570(&narrow, (char*)this + 0x60), &msg);
+        if (sum != &msg)
+            msg.assign(sum->mpBegin, sum->mpEnd);
 
-    void* mgr = GetManager();
-    (*(void(__thiscall**)(void*, int*, WStr*))(*(uint32_t**)mgr + 0x1f))(mgr, &cached, &a);
-
-    int vals[3];
-    vals[0] = measured;
-    FUN_00f48a80();
-    void* mgr2 = GetManager();
-    (*(void(__thiscall**)(void*, int*, WStr*))(*(uint32_t**)mgr2 + 0x1f))(mgr2, &vals[1], &a);
-
-    void* out;
-    int* p = (int*)FUN_00b3d2a0(&out, (void*)measured, 1);
-    void* r = ((Thunk*)p)->do8010();
-
-    struct WStr8 {
-        uint32_t mpBegin;
-        uint32_t mpEnd;
-        uint32_t mpCap;
-    };
-    WStr8 s;
-    {
-        // basic_string<char> pool buffer; the literal is the format string.
-        char fmt[] = " failed consistency check (0x%08x - 0x%08x)!\n";
-        s.mpBegin = (uint32_t)(int)" failed consistency check (0x%08x - 0x%08x)!\n";
-        s.mpEnd = s.mpBegin + sizeof(fmt) - 1;
-        s.mpCap = s.mpBegin + sizeof(fmt);
+        cKey3 slot;
+        void* holder = FUN_00b3d2a0(&slot, mStar, 1);
+        cur->FUN_00b8dde0(((StarKeyHolder*)holder)->FUN_00ba8010());
     }
-    FUN_00472fe0(&s, " failed consistency check (0x%08x - 0x%08x)!\n", measured, cached);
-
-    // EA::ConvertToString8 + eastl::operator+ build the reported string.
-    struct WStr16 { uint32_t a, b, c; };
-    WStr16 wide;
-    wide.a = measured; wide.b = cached; wide.c = 0;
-    char* conv = (char*)FUN_0093c570(&wide, (char*)this + 0x60, (int*)&s);
-    operator_delete(0);
-    operator_delete(0);
-    FUN_00454cb0(conv, *(void**)(conv + 4));
-
-    // refresh the cached star with the freshly measured value
-    void* out2;
-    int* p2 = (int*)FUN_00b3d2a0(&out2, (void*)measured, 1);
-    void* r2 = ((Thunk*)p2)->do8010();
-
-    operator_delete(0);
     return equal;
 }
 
@@ -605,6 +599,10 @@ uint32_t* StarGridAlloc2(uint32_t pool, uint32_t n)
 // ===========================================================================
 // @ 0x00bbb500  star-grid table allocation (3 sub-vectors)
 // ===========================================================================
+struct StarGridE8 { uint32_t a, b; };
+struct StarGridE20 { uint32_t v[5]; };
+void* __cdecl operator new[](unsigned int, const char*, int, int, int, int);   // 0x00f473a0
+
 uint32_t* StarGridAlloc3(uint32_t pool, uint32_t n)
 {
     uint32_t* g = (uint32_t*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
@@ -616,14 +614,15 @@ uint32_t* StarGridAlloc3(uint32_t pool, uint32_t n)
     g[6] = 0;
     g[1] = pool;
 
-    g[3] = (uint32_t)(int)EAAllocate(n * 8, "Simulator", 0, 0, 0, 0);
-    g[5] = (uint32_t)(int)EAAllocate(pool * 0x14, "Simulator", 0, 0, 0, 0);
+    g[3] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE8[n];
+    g[5] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE20[pool];
 
     uint32_t* p = g + 0xd;
+    uint32_t cnt = pool * 2;
     int k = 3;
     do {
-        p[-4] = (uint32_t)(int)EAAllocate(pool * 16, "Simulator", 0, 0, 0, 0);
-        p[0] = (uint32_t)(int)EAAllocate(pool * 16, "Simulator", 0, 0, 0, 0);
+        p[-4] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE8[cnt];
+        p[0] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE8[cnt];
         ++p;
         --k;
     } while (k != 0);

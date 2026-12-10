@@ -11,6 +11,8 @@ extern "C" char g_1493a28[];   // cMovieSystem vtables (cIMovieSystem, +0x04, +0
 extern "C" char g_1493a18[];
 extern "C" char g_1493a10[];
 extern "C" char g_13eb394[];   // IHandler vtable
+extern "C" char g_13f1ab0[];   // cILayer vtable
+extern "C" char g_1667bac[];   // empty-string sentinel (+1, +2 are its neighbours)
 extern "C" char g_13eb938[];   // +0x04 base vtable
 extern "C" char g_1403758[];   // cIJobManager vtable
 
@@ -327,12 +329,14 @@ void* FUN_0067dd50_s00fd_8190();                                       // 0x0067
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
 void* EA_ResourceMan_GetManager();                          // 0x0067dcd0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
-void* LockedAlloc(int,int,int,int,int,int);                 // 0x009289f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
-void* FUN_00fca2c0(void* p, int a);                         // 0x00fca2c0
+struct MovieEncoderAvi {
+    void* FUN_00fca2c0(unsigned size);                      // 0x00fca2c0
+};
 // Pool the recorder hands unused audio buffers back to (BindPool, thiscall Free).
 struct BindPool {
     void Free(void* p);                                     // 0x009276c0
+    void* LockedAlloc(int, int, int, int, int, int);        // 0x009289f0
 };
 extern BindPool* g_spBindPool;                              // 0x016c8b44
 extern "C" char g_13ebb38[];                                // EASTL allocator name
@@ -410,9 +414,11 @@ struct cCommandBase {
 inline void* operator new(unsigned int, void* p) { return p; }
 void  ArgScript_Output(void* parser, const char* filler, ...);  // 0x00820f10
 bool  PropList_Lookup(void* list, const void* name, void** out); // 0x0041e8d0
-float* Prop_GetFloat(void* prop);                               // 0x0041ea70
-int*   Prop_GetUInt(void* prop);                                // 0x0041ea00
-bool*  Prop_GetBool(void* prop);                                // 0x0041e920
+struct PropAcc {
+    float* GetFloat();                                          // 0x0041ea70
+    int*   GetUInt();                                           // 0x0041ea00
+    bool*  GetBool();                                           // 0x0041e920
+};
 void  SPKeyFromName(void* key, const char* name, int, int);      // 0x0068d5a0
 void  EA_ConvertToString16(void* out, const wchar_t* in, int len); // 0x0093c5a0
 // recording settings; the same struct sits at cMovieSystem+0xb8. Defaults are literals (15 fps, quality 0.8):
@@ -849,11 +855,11 @@ cMovieLetterbox* cMovieLetterbox::Construct()
 cMovieSystem::cMovieSystem()
 {
     char* p = (char*)this;
-    *(void**)(p + 0x04) = (void*)0x13f1ab0;
-    *(void**)(p + 0x08) = (void*)0x13eb394;
-    *(void**)(p + 0x00) = (void*)0x1493a28;
-    *(void**)(p + 0x04) = (void*)0x1493a18;
-    *(void**)(p + 0x08) = (void*)0x1493a10;
+    *(void**)(p + 0x04) = (void*)g_13f1ab0;
+    *(void**)(p + 0x08) = (void*)g_13eb394;
+    *(void**)(p + 0x00) = (void*)g_1493a28;
+    *(void**)(p + 0x04) = (void*)g_1493a18;
+    *(void**)(p + 0x08) = (void*)g_1493a10;
     *(void**)(p + 0x0c) = 0;
     *(void**)(p + 0x10) = 0;
     *(void**)(p + 0x14) = 0;
@@ -868,18 +874,18 @@ cMovieSystem::cMovieSystem()
     *(float*)(p + 0x48) = 0.0f;
     *(bool*)(p + 0x4c) = false;
     *(bool*)(p + 0x4d) = true;
-    *(void**)(p + 0x50) = (void*)0x1667bac;
-    *(void**)(p + 0x54) = (void*)0x1667bac;
-    *(void**)(p + 0x58) = (void*)0x1667bad;
+    *(void**)(p + 0x50) = (void*)g_1667bac;
+    *(void**)(p + 0x54) = (void*)g_1667bac;
+    *(void**)(p + 0x58) = (void*)(g_1667bac + 1);
     *(float*)(p + 0x60) = 0.0f;
     *(void**)(p + 0x64) = 0;
     *(void**)(p + 0x68) = 0;
     mRecordMutex.Construct(0, true);
     *(bool*)(p + 0xa0) = false;
     *(bool*)(p + 0xa1) = true;
-    *(void**)(p + 0xa4) = (void*)0x1667bac;
-    *(void**)(p + 0xa8) = (void*)0x1667bac;
-    *(void**)(p + 0xac) = (void*)0x1667bae;
+    *(void**)(p + 0xa4) = (void*)g_1667bac;
+    *(void**)(p + 0xa8) = (void*)g_1667bac;
+    *(void**)(p + 0xac) = (void*)(g_1667bac + 2);
     *(int*)(p + 0xb4) = 0;
     *(float*)(p + 0xc0) = kFloat_14007f4;
     *(float*)(p + 0xc4) = 0.0f;
@@ -1047,7 +1053,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
     ((Fv)Vt(enc)[0x04 / 4])(enc, GetDefaultAllocator());
 
     void* rec = operator_new(0x74, "Graphics", 0, 0, 0, 0);
-    if (rec) rec = FUN_00fca2c0(rec, 0x4000);
+    if (rec) rec = ((MovieEncoderAvi*)rec)->FUN_00fca2c0(0x4000);
     *(void**)(p + 0xb4) = rec;
 
     ((Fvv)Vt(rec)[0x1c / 4])(rec, (void*)0x00fd71e0, p + 0xd0);
@@ -1058,7 +1064,7 @@ bool cMovieSystem_s00fd_8190::RecordMovie(int /*unused*/, int* pInfo)
         void* au = EA_Audio_GetSystemAT_s00fd_8190();
         if (au) {
             for (int i = 0; i < 200; ++i)
-                ((void**)(p + 0x224))[i] = LockedAlloc(0, 0, 0, 0, 0, 0x800);
+                ((void**)(p + 0x224))[i] = g_spBindPool->LockedAlloc(0, 0, 0, 0, 0, 0x800);
             ((F1)Vt(au)[0x38 / 4])(au, 0x04640907);
             ((F2)Vt(au)[0x40 / 4])(au, 0x04501144, 0x52de7b41);
             ((F2)Vt(au)[0x4c / 4])(au, 0x04501150, 0);
@@ -1229,25 +1235,25 @@ void cMovieCheat::Execute(int argc)
         void* prop = 0;
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f974, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x104) = *Prop_GetFloat(prop);
+            *(float*)(p + 0x104) = *((PropAcc*)prop)->GetFloat();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f975, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xa)
-            *(int*)(p + 0xf8) = *Prop_GetUInt(prop);
+            *(int*)(p + 0xf8) = *((PropAcc*)prop)->GetUInt();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f976, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xa)
-            *(int*)(p + 0xfc) = *Prop_GetUInt(prop);
+            *(int*)(p + 0xfc) = *((PropAcc*)prop)->GetUInt();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f977, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x100) = *Prop_GetFloat(prop);
+            *(float*)(p + 0x100) = *((PropAcc*)prop)->GetFloat();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f978, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 0xd)
-            *(float*)(p + 0x108) = *Prop_GetFloat(prop);
+            *(float*)(p + 0x108) = *((PropAcc*)prop)->GetFloat();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f979, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 1)
-            *(bool*)(p + 0x10c) = *Prop_GetBool(prop);
+            *(bool*)(p + 0x10c) = *((PropAcc*)prop)->GetBool();
         if (PropList_Lookup(g_appProperties, (const void*)0x0456f97a, &prop)
             && *(unsigned short*)((char*)prop + 0x12) == 1)
-            *(bool*)(p + 0x10d) = *Prop_GetBool(prop);
+            *(bool*)(p + 0x10d) = *((PropAcc*)prop)->GetBool();
     }
 
     ((cArgumentSpec*)(p + 0x14))->ParseThrowing(argc, *(const char***)(p + 4));

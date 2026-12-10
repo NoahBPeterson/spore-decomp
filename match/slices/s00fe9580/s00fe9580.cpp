@@ -199,7 +199,7 @@ public:
     void WelcomePlayer();                   // 0x00c31550
     void WarnPlayer();                      // 0x00c314a0
     uint32_t GetCommSpeaker();              // 0x00c30c60
-    cStarRecordRef* GetHomePlanet(uint32_t a, uint32_t b, int c, int d, int e);   // 0x00c31730
+    cStarRecordRef* GetHomePlanet();        // 0x00c31730 (no stack arguments; the constants go to ShowCommEvent)
     bool HasDemandedTribute();              // 0x00c30b30
     void SetDemandedTribute();              // 0x00c30b20
 };
@@ -232,7 +232,7 @@ cSpaceRelationshipTuning* GetSpaceRelationshipTuning();   // 0x010407c0
 
 class cCommManager {
 public:
-    void ShowCommEvent(uint32_t empireID, uint32_t speaker, uint32_t context);   // 0x00aeb3e0
+    void ShowCommEvent(uint32_t empireID, uint32_t speaker, uint32_t context, uint32_t a, uint32_t b, int c, int d, int e);   // 0x00aeb3e0 (ret 32)
 };
 cCommManager* CommManager();                // 0x00b3d4a0
 
@@ -281,6 +281,8 @@ struct rbtree_node {
 };
 struct rbtree_iterator {
     rbtree_node* mpNode;
+    rbtree_iterator() {}
+    rbtree_iterator(const rbtree_iterator& o) : mpNode(o.mpNode) {}   // non-trivial copy: returned through a hidden pointer, as retail's find does
 };
 struct EmpireEventMap {
     uint32_t mCompare;           // 0x00
@@ -335,6 +337,7 @@ public:
     void TakeTurn(uint32_t empireID);
 };
 
+// @ 0x00fe9580
 void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
 {
     cEmpire* empire = StarManager()->GetEmpireByID(empireID);
@@ -523,10 +526,10 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
                 RelationshipManager()->GetRelationship(empireID, starEmpireID, 0));
             if (chance > 0.5f)
                 CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
-                                             ownEmpire->GetHomePlanet(0x95bbbbfc, 0x9431b1f, 2, 0, 0)->GetCommContext());
+                                             ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x9431b1f, 2, 0, 0);
             else
                 CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
-                                             ownEmpire->GetHomePlanet(0x95bbbbfc, 0x4fc08a9e, 2, 0, 0)->GetCommContext());
+                                             ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x4fc08a9e, 2, 0, 0);
         } else {
             EmpireEventMap& events = SpaceGameGet()->mpData->mEmpireEvents;
             if (events.find(starEmpireID).mpNode == events.end().mpNode &&
@@ -565,7 +568,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             if (GetSpaceRelationshipTuning()->GetWarThreshold() < relationship) {
                 if (!ownEmpire->HasDemandedTribute()) {
                     CommManager()->ShowCommEvent(ownEmpire->mEmpireID, ownEmpire->GetCommSpeaker(),
-                                                 ownEmpire->GetHomePlanet(0x95bbbbfc, 0x7fc02fbc, 2, 0, 0)->GetCommContext());
+                                                 ownEmpire->GetHomePlanet()->GetCommContext(), 0x95bbbbfc, 0x7fc02fbc, 2, 0, 0);
                     ownEmpire->SetDemandedTribute();
                 }
             } else {

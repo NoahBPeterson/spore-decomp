@@ -63,19 +63,18 @@ void* FUN_00bbb400(int a, int b);      // 0x00bbbe00  (thunk of FUN_00bbb400)
 void* FUN_00e61630(void);              // 0x00e61630
 void  FUN_00e5d500(void* p);           // 0x00e5d500
 void  FUN_00e52c00(void);              // 0x00e52c00
-void  FUN_00743b50(void* self);        // 0x00743b50  ctor on a stack temporary
+void  __fastcall FUN_00743b50(void* self);   // 0x00743b50  ctor on a stack temporary (ecx = this)
 void* FUN_00e4ce40(void* self);        // 0x00e4ce40
 void  FUN_00e5f360(void);              // 0x00e5f360
 void* FUN_00e4ecc0(void);              // 0x00e4ecc0
 void  FUN_00e7fd00(int, int, int, int, char, int, int);   // 0x00e7fd00
 void  FUN_00e4fac0(void* p);           // 0x00e4fac0
 double FUN_00e52b70(void);             // 0x00e52b70
-void  FUN_00e82130(void* self);        // 0x00e82130
+void  __fastcall FUN_00e82130(void* self);   // 0x00e82130 (ecx = this)
 void* operator_new(unsigned size, const char* name, int, int, int, int);  // 0x00f473a0
 void* operator_new2(void* p, int, int);                                   // 0x011e073e
-int   FUN_00b3d400(void);              // 0x00b3d400
-void* FUN_00b3d400b(int a);            // 0x00b3d400 (overload)
-void  FUN_00e14c10(void* self, int a); // 0x00e14c10
+void* FUN_00b3d400(void);              // 0x00b3d400 (returns the mission card panel)
+struct cUIMissionCardPanel { void SetCardsVisibility(bool show); };   // 0x00e14c10
 
 // ---- ParseFormat / SetTimeString callees
 char  FUN_00b1fbf0(void);              // 0x00b1fbf0
@@ -249,12 +248,9 @@ void FUN_00e80ba0(void)
 
     ((cSPUILayout*)P(gspCellGameMode, 0x90))->SetVisibility(1);
 
-    int v = FUN_00b3d400();
-    if (v != 0) {
-        void* obj = FUN_00b3d400b(1);
-        FUN_00e14c10(obj, 1);
-    }
-    FUN_00e82130((char*)gspCellGame + 0);   // this = esp temp in original
+    if (FUN_00b3d400() != 0)
+        ((cUIMissionCardPanel*)FUN_00b3d400())->SetCardsVisibility(true);
+    FUN_00e82130(tmp);
 }
 
 // ================================================================ 0x00e81120

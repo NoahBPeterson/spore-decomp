@@ -28,10 +28,10 @@ extern float         DAT_014ce8ec;          // 0x014ce8ec  ramp scale
 
 void __cdecl FUN_011342c0(int, int, float, int);        // 0x011342c0
 void __cdecl FUN_011600e0(int, int, float, float, int); // 0x011600e0
-void* __cdecl VectorBool_DoInsertValue(void* dst, const void* src, unsigned bytes);
+void* FUN_011e0744(void* dst, const void* src, unsigned bytes);  // 0x011e0744  memcpy
 
 struct D {
-    void  FUN_0115d180(int param_2, unsigned param_3);
+    int   FUN_0115d180(int param_2, unsigned param_3);
     void  FUN_0115d5c0(int param_2);
     void  FUN_0115d610(int param_2, int param_3, int param_4);
     void* FUN_0115d730(void* param_2, int* param_3, unsigned param_4);
@@ -39,14 +39,14 @@ struct D {
     void  FUN_0115d990(int param_2, int param_3, int param_4, int param_5);
     void  FUN_0115dc10(float* param_2, short* param_3, float* param_4);
     void  FUN_0114d9f0(void* dst, int param_2, int param_4);
-    void* FUN_0114da40(int param_2);
+    void* FUN_0114da40(void* param_2, int param_3);
 };
 
 // =========================================================================================================
 // 0115d180
 // =========================================================================================================
 // @ 0x0115d180
-void D::FUN_0115d180(int param_2, unsigned param_3)
+int D::FUN_0115d180(int param_2, unsigned param_3)
 {
     int self = (int)this;
     unsigned uVar4 = 0;
@@ -55,14 +55,14 @@ void D::FUN_0115d180(int param_2, unsigned param_3)
             do {
                 int iVar5 = *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24) + 0xc);
                 if (iVar5 == 0) {
-                    return;
+                    return (int)uVar4;
                 }
                 iVar5 = iVar5 - *(int*)(self + 0x1c);
                 int iVar2 = param_3 - uVar4;
                 if (iVar5 <= (int)(param_3 - uVar4)) {
                     iVar2 = iVar5;
                 }
-                (*(void(__thiscall**)(int, int, int))(self + 0x14))(self, param_2, iVar2);
+                (*(void(__cdecl**)(int, int, int))(self + 0x14))(self, param_2, iVar2);
                 *(int*)(self + 0x1c) = *(int*)(self + 0x1c) + iVar2;
                 iVar5 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
                 uVar4 = uVar4 + iVar2;
@@ -88,7 +88,7 @@ void D::FUN_0115d180(int param_2, unsigned param_3)
             unsigned uVar6 = 0;
             if (*(char*)(self + 0x2e) != 0) {
                 do {
-                    VectorBool_DoInsertValue(
+                    FUN_011e0744(
                         (void*)(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * uVar6 * 4),
                         (void*)(*(int*)(iVar5 + 4) +
                                 ((*(unsigned short*)(iVar5 + 0xe) * uVar6 -
@@ -118,7 +118,7 @@ void D::FUN_0115d180(int param_2, unsigned param_3)
                     break;
                 }
                 unsigned uVar6 = param_3 - uVar4;
-                int iVar3 = (*(int(__thiscall**)(int, int, unsigned))(self + 0x14))(self, iVar5, uVar6);
+                int iVar3 = (*(int(__cdecl**)(int, int, unsigned))(self + 0x14))(self, iVar5, uVar6);
                 iVar2 = *(int*)(iVar2 + 0xc) - *(int*)(self + 0x1c);
                 if (iVar2 <= iVar3) {
                     iVar3 = iVar2;
@@ -131,7 +131,7 @@ void D::FUN_0115d180(int param_2, unsigned param_3)
                 unsigned uVar7 = 0;
                 if (*(char*)(self + 0x2e) != 0) {
                     do {
-                        VectorBool_DoInsertValue(
+                        FUN_011e0744(
                             (void*)(*(int*)(param_2 + 4) +
                                     (*(unsigned short*)(param_2 + 0xe) * uVar7 + uVar4) * 4),
                             (void*)(*(int*)(iVar5 + 4) + *(unsigned short*)(iVar5 + 0xe) * uVar7 * 4),
@@ -153,11 +153,12 @@ void D::FUN_0115d180(int param_2, unsigned param_3)
                         *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + 8 + *(int*)(self + 0x24));
                 }
                 if ((int)param_3 <= (int)uVar4) {
-                    return;
+                    return (int)uVar4;
                 }
             }
         }
     }
+    return (int)uVar4;
 }
 
 // =========================================================================================================
@@ -337,34 +338,42 @@ void* D::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
         unsigned gap = start - end;
         if ((int)limit < (int)start) {
             param_3[i * 4 + 3] = (int)((int)dst + (int)(extra - start + limit) * 4);
-            unsigned n = limit - (start - end);
-            if ((int)n < 0) {
+            int n = (int)(limit - (start - end));
+            unsigned fit = 0;
+            if (n < 0) {
                 n = 0;
             }
             if (n != 0) {
-                unsigned fit = n < limit ? n : limit;
-                void* src = FUN_0114da40((int)param_2);
-                unsigned avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
-                unsigned first = fit < avail ? fit : avail;
-                VectorBool_DoInsertValue(dst, src, first * 4);
-                VectorBool_DoInsertValue((void*)((int)dst + first * 4), *(void**)param_2,
-                                         (unsigned)((int)fit - (int)first) * 4);
-                limit = fit + limit;
+                fit = (unsigned)n;
+                if ((int)fit >= (int)limit) {
+                    fit = limit;
+                }
+                void* src = FUN_0114da40(param_2, (int)limit);
+                int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
+                int first = (int)fit;
+                if ((int)fit >= avail) {
+                    first = avail;
+                }
+                FUN_011e0744(dst, src, (unsigned)first * 4);
+                FUN_011e0744((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)((int)fit - first) * 4);
             }
-            dst = (void*)((int)dst + n * 4);
+            dst = (void*)((int)dst + fit * 4);
+            limit = limit + fit;
         } else {
             param_3[i * 4 + 3] = (int)((int)dst + (int)extra * 4);
             if (end != 0) {
-                unsigned tail = start - gap < end ? start - gap : end;
-                if (end < start) {
-                    tail = end;
+                int tail = (int)end;
+                if ((int)end >= (int)start) {
+                    tail = (int)start;
                 }
-                void* src = FUN_0114da40((int)param_2);
-                unsigned avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
-                unsigned first = tail < avail ? tail : avail;
-                VectorBool_DoInsertValue(dst, src, first * 4);
-                VectorBool_DoInsertValue((void*)((int)dst + first * 4), *(void**)param_2,
-                                         (unsigned)((int)tail - (int)first) * 4);
+                void* src = FUN_0114da40(param_2, (int)start);
+                int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
+                int first = tail;
+                if (tail >= avail) {
+                    first = avail;
+                }
+                FUN_011e0744(dst, src, (unsigned)first * 4);
+                FUN_011e0744((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)(tail - first) * 4);
                 start = start - tail;
                 dst = (void*)((int)dst + tail * 4);
             }
@@ -420,25 +429,22 @@ int D::FUN_0115d8e0(int param_2, int param_3, int param_4, int param_5)
 void D::FUN_0115d990(int param_2, int param_3, int param_4, int param_5)
 {
     int self = (int)this;
+    struct Desc {
+        int p0;
+        int p1;
+        int p2;
+        float* p3;
+        int p4;
+        int p5;
+    } desc;
+    int ptrs[4];
     int iVar1;
     int iVar2;
     int iVar3;
-    void* _Dst;
     int iVar4;
-    void* _Src;
     float fVar5;
-    int local_238;
-    int local_234;
-    int iStack_230;
-    int local_22c;
-    float* local_228;
-    int iStack_224;
-    int local_220;
-    int iStack_21c;
-    int local_218;
-    unsigned sStack_214;
-    void* pvStack_210;
-    int iStack_20c;
+    int row;
+    int ramp;
     float local_200[128];
 
     if (*(char*)(self + 0x38) != 0) {
@@ -450,75 +456,71 @@ void D::FUN_0115d990(int param_2, int param_3, int param_4, int param_5)
             fVar5 = fVar5 - 0.0078125f;
         } while (iVar2 < 0x80);
     }
-    local_218 = 0;
+    row = 0;
     if (*(int*)(self + 0x30) > 0) {
         do {
             iVar2 = 0;
-            local_234 = *(int*)(param_3 + 4) + (unsigned)*(unsigned short*)(param_3 + 0xe) * local_218 * 4;
-            local_220 = *(int*)(param_4 + 4) + (unsigned)*(unsigned short*)(param_4 + 0xe) * local_218 * 4;
-            local_22c = 0;
-            local_228 = 0;
-            local_238 = 0;
+            desc.p0 = *(int*)(param_3 + 4) + (unsigned)*(unsigned short*)(param_3 + 0xe) * row * 4;
+            desc.p5 = *(int*)(param_4 + 4) + (unsigned)*(unsigned short*)(param_4 + 0xe) * row * 4;
+            desc.p2 = 0;
+            desc.p3 = 0;
+            ramp = 0;
             if (*(char*)(self + 0x38) != 0) {
-                local_228 = local_200;
-                local_238 = 0x80;
+                desc.p3 = local_200;
+                ramp = 0x80;
             }
-            iVar4 = local_218;
             if (param_2 > 0) {
                 do {
-                    iVar3 = FUN_0115d8e0(iVar4, param_2, iVar2, (int)&local_234);
-                    if (local_238 != 0) {
-                        iVar4 = local_238;
-                        if (iVar3 <= local_238) {
+                    iVar3 = FUN_0115d8e0(row, param_2, iVar2, (int)&desc);
+                    if (ramp != 0) {
+                        iVar4 = ramp;
+                        if (iVar3 <= ramp) {
                             iVar4 = iVar3;
                         }
-                        local_228 = local_200;
-                        (*(void(__thiscall**)(int, int, int, int, int))(self + 4))
-                            (*(int*)(self + 4), iVar4, param_5, local_218, (int)&local_234);
-                        local_238 = local_238 - iVar4;
+                        desc.p3 = local_200 + (0x80 - ramp);
+                        (**(void(__cdecl***)(int, int, int, int, int))(self + 4))
+                            (*(int*)(self + 4), iVar4, param_5, row, (int)&desc);
+                        ramp = ramp - iVar4;
                         iVar1 = iVar4 * 4;
-                        local_234 = local_234 + iVar1;
-                        iStack_230 = iStack_230 + iVar1;
-                        local_22c = local_22c + iVar1;
-                        local_228 = (float*)((int)local_228 + iVar1);
-                        iStack_224 = iStack_224 + iVar1;
+                        desc.p0 = desc.p0 + iVar1;
+                        desc.p1 = desc.p1 + iVar1;
+                        desc.p2 = desc.p2 + iVar1;
+                        desc.p3 = (float*)((int)desc.p3 + iVar1);
+                        desc.p4 = desc.p4 + iVar1;
                         iVar2 = iVar2 + iVar4;
                         iVar3 = iVar3 - iVar4;
-                        local_220 = local_220 + iVar1;
-                        iVar4 = local_218;
+                        desc.p5 = desc.p5 + iVar1;
                     }
                     if (iVar3 != 0) {
-                        local_22c = 0;
-                        local_228 = 0;
-                        (*(void(__thiscall**)(int, int, int, int, int))(self + 4))
-                            (*(int*)(self + 4), iVar3, param_5, iVar4, (int)&local_234);
+                        desc.p2 = 0;
+                        desc.p3 = 0;
+                        (**(void(__cdecl***)(int, int, int, int, int))(self + 4))
+                            (*(int*)(self + 4), iVar3, param_5, row, (int)&desc);
                         iVar1 = iVar3 * 4;
-                        local_234 = local_234 + iVar1;
-                        iStack_230 = iStack_230 + iVar1;
-                        local_22c = local_22c + iVar1;
-                        local_228 = (float*)((int)local_228 + iVar1);
-                        iStack_224 = iStack_224 + iVar1;
+                        desc.p0 = desc.p0 + iVar1;
+                        desc.p1 = desc.p1 + iVar1;
+                        desc.p2 = desc.p2 + iVar1;
+                        desc.p3 = (float*)((int)desc.p3 + iVar1);
+                        desc.p4 = desc.p4 + iVar1;
                         iVar2 = iVar2 + iVar3;
-                        local_220 = local_220 + iVar1;
+                        desc.p5 = desc.p5 + iVar1;
                     }
-                    FUN_0114d9f0(&pvStack_210, iVar4, 0);
-                    _Src = (void*)(iStack_224 + iVar2 * -4);
-                    _Dst = FUN_0114da40((int)&pvStack_210);
-                    if (iVar2 < iStack_20c - (int)pvStack_210 >> 2) {
-                        iVar3 = iStack_20c - (int)_Dst >> 2;
-                        iStack_21c = iVar2;
+                    FUN_0114d9f0(ptrs, row, 0);
+                    int src = desc.p4 + iVar2 * -4;
+                    void* dst = FUN_0114da40(ptrs, 0);
+                    if (iVar2 < (ptrs[1] - ptrs[0]) >> 2) {
+                        iVar3 = (ptrs[1] - (int)dst) >> 2;
+                        iVar4 = iVar2;
                         if (iVar3 <= iVar2) {
-                            iStack_21c = iVar3;
+                            iVar4 = iVar3;
                         }
-                        sStack_214 = iStack_21c * 4;
-                        VectorBool_DoInsertValue(_Dst, _Src, sStack_214);
-                        VectorBool_DoInsertValue(pvStack_210, (void*)(sStack_214 + (int)_Src),
-                                                 (iVar2 - iStack_21c) * 4);
+                        FUN_011e0744(dst, (void*)src, iVar4 * 4);
+                        FUN_011e0744((void*)ptrs[0], (void*)(iVar4 * 4 + src), (iVar2 - iVar4) * 4);
                     }
                 } while (iVar2 < param_2);
             }
-            local_218 = iVar4 + 1;
-        } while (local_218 < *(int*)(self + 0x30));
+            row = row + 1;
+        } while (row < *(int*)(self + 0x30));
     }
     iVar2 = *(int*)(self + 0x14);
     iVar3 = (*(int*)(self + 0x34) + param_2) % iVar2;

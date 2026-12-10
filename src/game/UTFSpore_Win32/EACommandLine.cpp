@@ -36,7 +36,11 @@ struct WString {
     void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
     void push_back(wchar_t c) { WStr_PushBack(this, c); }
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
+    WString& Erase(unsigned pos, unsigned n);                        // 0x004228e0
+    void AppendRange(const wchar_t* first, const wchar_t* last);     // 0x00429580
+    void PushBackChar(wchar_t c);                                    // 0x004f6510
 };
+extern "C" char g_143e404[];
 struct WStringVector {
     int pad0;
     WString* mpEnd;
@@ -117,25 +121,40 @@ struct Splitable4 : SplitBase {
 // @ 0x0092b4d0
 void FUN_0092b4d0(WString* cmdline, WString* args)
 {
-    FUN_004228e0(0, 0xffffffff);
+    cmdline->Erase(0, 0xffffffff);
     unsigned count = (unsigned)((char*)args->mpEnd - (char*)args->mpBegin) >> 4;
     for (unsigned i = 0; i < count; ++i) {
         WString* cur = (WString*)((char*)args->mpBegin + (i << 4));
-        const wchar_t* s = cur->mpBegin;
+        unsigned len = (unsigned)((char*)cur->mpEnd - (char*)cur->mpBegin) >> 1;
         bool quote = false;
-        for (const wchar_t* q = s; *q; ++q) {
-            if (*q == L' ' || *q == L'\t' || *q == L'\n' || *q == L'\r') {
-                quote = true;
+        bool plain = false;
+        for (unsigned j = 0; j < len; ++j) {
+            if (quote)
                 break;
+            if (plain)
+                break;
+            wchar_t c = cur->mpBegin[j];
+            bool found = false;
+            for (int k = 0; k < 4; ++k) {
+                if ((int)c == (int)g_143e404[k]) {
+                    found = true;
+                    break;
+                }
             }
+            if (found)
+                quote = true;
+            else
+                plain = true;
         }
-        if (quote)
-            WStr_PushBack(cmdline, L'"');
-        WStr_Append(cmdline, cur->mpBegin, cur->mpEnd);
-        if (quote)
-            WStr_PushBack(cmdline, L'"');
-        if (i + 1 < count)
-            WStr_PushBack(cmdline, L' ');
+        if (plain) {
+            if (quote)
+                cmdline->PushBackChar(L'"');
+            cmdline->AppendRange(cur->mpBegin, cur->mpEnd);
+            if (quote)
+                cmdline->PushBackChar(L'"');
+            if (i + 1 < count)
+                cmdline->PushBackChar(L' ');
+        }
     }
 }
 

@@ -588,7 +588,11 @@ void  __cdecl FUN_0080ea50(void*);   // 0x0080ea50 RemoveAllModels
 void  __cdecl FUN_0080d790(void*, int, int);    // 0x0080d790
 void  __cdecl FUN_004099b0(float);   // 0x004099b0 EA::Swarm::cTransform::PreRotateY
 void  __cdecl FUN_00537dc0(void*, const void*);    // 0x00537dc0 cSPTransformOps::Assign
-void  __cdecl FUN_0041cb40(void*, const void*);    // 0x0041cb40 Matrix3::Assign
+void  __cdecl FUN_0041cb40(void*, const void*);    // 0x0041cb40 Matrix3::Assign (member, ecx = dst)
+extern "C" char g_1453948[];     // 0x01453948 vtbl_Swarm::MapDescription
+static inline void RefPtr_Assign(void* slot, void* p) { ((void(__thiscall*)(void*, void*))FUN_00478db0)(slot, p); }
+static inline void Matrix3_Assign(void* dst, const void* src) { ((void*(__thiscall*)(void*, const void*))FUN_0041cb40)(dst, src); }
+static inline void Transform_Assign(void* dst, const void* src) { ((void*(__thiscall*)(void*, const void*))FUN_00537dc0)(dst, src); }
 void  __cdecl FUN_006bac90(void*, void*);          // 0x006bac90
 void  __cdecl FUN_006b9440(void*);                 // 0x006b9440 Basis3::Build
 void  __cdecl FUN_004e0850(void*, const wchar_t*, ...); // 0x004e0850 wstring format
@@ -635,20 +639,23 @@ struct SimAbility {                 // Simulator::cCreatureAbility
   void** vecEnd;                    // +0x10
 };
 struct cSPTransform_s00e2_0860 {
-  u32   mFlags;       // +0x00 (low 16 used as flag word by peers)
-  u32   pad04;        // +0x04
-  float mTx;          // +0x08
-  float mTy;          // +0x0c
-  float mTz;          // +0x10
-  u32   mModCount;    // +0x14
-  u32   mPad18;       // +0x18
-  float mScale;       // +0x1c
-  float mRot[9];      // +0x20
+  u16   mFlags;       // +0x00
+  u16   mModCount;    // +0x02
+  float mTx;          // +0x04
+  float mTy;          // +0x08
+  float mTz;          // +0x0c
+  float mScale;       // +0x10
+  float mRot[9];      // +0x14
 };
 struct LayeredLocal {
   void** vtbl;        // +0x00
   u32    field04;     // +0x04
   u8     data08[0x40 - 0x08];
+};
+struct LayeredPair {
+  void* p0;           // +0x00
+  u8    pad04[4];
+  void* p8;           // +0x08
 };
 struct LayeredTriple {
   LayeredLocal* p0;   // +0x00
@@ -656,13 +663,13 @@ struct LayeredTriple {
   LayeredLocal* p2;   // +0x08
 };
 static void BuildBaseTransform(cSPTransform_s00e2_0860* t) {
+  t->mFlags = 0;
+  t->mModCount = 0;
   t->mTx = DAT_016ac208;
   t->mTy = DAT_016ac20c;
   t->mTz = DAT_016ac210;
-  t->mModCount = 0;
-  t->mFlags = 0;
   t->mScale = 1.0f;
-  FUN_0041cb40(t->mRot, DAT_016ac214);   // Matrix3::Assign
+  Matrix3_Assign(t->mRot, DAT_016ac214);   // Matrix3::Assign
 }
 struct cInstallItem {
   float  f00;        // +0x00
@@ -1405,23 +1412,24 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
-  void* sys = FUN_006c10e0();                     // Sound/Audio get
-  void* ob  = ((void*(__thiscall*)(void*, void*))(*(void***)sys)[0xa8 / 4])(sys, model);
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());   // Sound/Audio get
+  void* ob  = ((void*(__thiscall*)(void*, void*, int))(*(void***)sys)[0xa8 / 4])(sys, model, -1);
   if (!ob)
     return;
-  void* basis = *(void**)((char*)ob + 8);
+  void** inner = *(void***)((char*)ob + 8);
+  void* basis = *(void**)((char*)*inner + 8);
 
   float x = dir[0], y = dir[1], z = dir[2];
   float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z));
 
   cSPTransform_s00e2_0860 xf;
   xf.mFlags = 0;
+  xf.mModCount = 0;
   xf.mTx = DAT_016ac208;
   xf.mTy = DAT_016ac20c;
   xf.mTz = DAT_016ac210;
-  xf.mModCount = 0;
   xf.mScale = 1.0f;
-  FUN_0041cb40(xf.mRot, DAT_016ac214);           // Matrix3::Assign
+  Matrix3_Assign(xf.mRot, DAT_016ac214);           // Matrix3::Assign
 
   float n[3];
   n[0] = x * inv;
@@ -1430,8 +1438,8 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
 
   float pos[3];
   pos[0] = 0.0f; pos[1] = 0.0f; pos[2] = 1.0f;
-  FUN_006bac90(n, pos);
-  FUN_006b9440(basis);                            // Basis3::Build
+  ((void(__thiscall*)(void*, void*, void*))FUN_006bac90)(&xf, n, pos);   // XForm2::SetB
+  ((void(__thiscall*)(void*, void*))FUN_006b9440)(&xf, basis);           // BasisM::Build
 }
 
 // @ 0x00e21040
@@ -1457,7 +1465,7 @@ void __cdecl FUN_00e210b0(void* effect)
   if (md) {
     md->w4 = 0x206;
     md->w6 = 0x100;
-    md->vtbl = (void**)0x1453948;   // vtbl_Swarm::MapDescription
+    md->vtbl = (void**)g_1453948;   // vtbl_Swarm::MapDescription
     md->p8 = (char*)md + 0xc;
   }
   float* f = (float*)((char*)md + 0xc);
@@ -1468,7 +1476,7 @@ void __cdecl FUN_00e210b0(void* effect)
 
   SimAbility* ca = (SimAbility*)operator_new(0x1c, "Simulator", 0, 0, 0, 0);
   if (ca)
-    FUN_0077d1d0(ca);
+    ca = (SimAbility*)((void*(__fastcall*)(void*))FUN_0077d1d0)(ca);
 
   void** cur = ca->vecCur;
   void*  mdv = md;
@@ -1477,16 +1485,18 @@ void __cdecl FUN_00e210b0(void* effect)
     if (cur)
       *cur = mdv;
   } else {
-    FUN_004558a0(cur, &mdv, 0);
+    ((void(__thiscall*)(void*, void**, void**))FUN_004558a0)((char*)ca + 8, cur, &mdv);
   }
-  void* box = FUN_0067cad0();            // cSPBoundingBox::AddBoundingBox
-  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(box);
+  void* sys = ((void*(__thiscall*)(void*))FUN_006c10e0)(FUN_0067cad0());
   ((void(__thiscall*)(void*, void*, void*, int))(*(void***)sys)[0xa4 / 4])(sys, effect, ca, -1);
 }
 
 // @ 0x00e21260
-void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* a, void* b, LayeredLocal* newLocal)
+void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* aRaw, void* bRaw, LayeredLocal* newLocal)
+
 {
+  LayeredPair* a = (LayeredPair*)aRaw;
+  LayeredPair* b = (LayeredPair*)bRaw;
   LayeredLocal* old = self->p2;
   if (newLocal != old) {
     if (newLocal)
@@ -1498,21 +1508,18 @@ void __fastcall FUN_00e21260(LayeredTriple* self, s32, void* a, void* b, Layered
 
   cSPTransform_s00e2_0860 xform;
   BuildBaseTransform(&xform);
-  if (self->p0) {
-    FUN_00537dc0(&xform, (char*)self->p0 + 8);   // cSPTransformOps::Assign(dst, &p0->transform)
-  } else {
-    xform = xform;   // keep the base transform (p0 null)
-  }
+  if (self->p0)
+    Transform_Assign(&xform, (char*)self->p0 + 8);
 
   if (newLocal) {
-    FUN_0080ea50(newLocal);                      // RemoveAllModels
-    FUN_00478db0(FUN_0080fac0(self->p0->field04 ? (void*)self->p0->field04 : 0, 0, 0));
-    FUN_00478db0(FUN_0080fac0(*(void**)((char*)self->p1 + 4), 0, 0));
-    FUN_0080d790(newLocal, 1, 1);
+    ((void(__thiscall*)(void*))FUN_0080ea50)(newLocal);                      // RemoveAllModels
+    RefPtr_Assign(self, ((void*(__thiscall*)(void*, void*, void*, int))FUN_0080fac0)(newLocal, a->p0, a->p8, 0));
+    RefPtr_Assign(&self->p1, ((void*(__thiscall*)(void*, void*, void*, int))FUN_0080fac0)(newLocal, b->p0, b->p8, 0));
+    ((void(__thiscall*)(void*, int, int))FUN_0080d790)(newLocal, 1, 1);
     self->p0->field04 |= 1;
-    ((LayeredLocal*)self->p1)->field04 |= 1;
-    FUN_00537dc0((char*)self->p0 + 8, &xform);
-    FUN_00537dc0((char*)self->p1 + 8, &xform);
+    self->p1->field04 |= 1;
+    Transform_Assign((char*)self->p0 + 8, &xform);
+    Transform_Assign((char*)self->p1 + 8, &xform);
     FUN_00e210b0(self->p0);
     FUN_00e210b0(self->p1);
   }

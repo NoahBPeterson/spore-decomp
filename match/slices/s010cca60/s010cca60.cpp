@@ -527,14 +527,14 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
 	{
 		hkCollisionQualityInfo& q2 = m_collisionQualityInfo[2];
 		q2.m_minSeparation = -0.6f;
-		q2.m_minExtraSeparation = -0.2f;
+		q2.m_minExtraSeparation = -0.19999998807907104f;
 		q2.m_toiSeparation = -0.3f;
-		q2.m_toiExtraSeparation = -0.14f;
+		q2.m_toiExtraSeparation = -0.13999998569488525f;
 		q2.m_toiAccuracy = 0.042f;
-		q2.m_maxContraintViolation = 0.2f;
+		q2.m_maxContraintViolation = 0.19999998807907104f;
 		q2.m_minSafeDeltaTime = 5.0f / info.m_maxLinearVelocity;
 		q2.m_minAbsoluteSafeDeltaTime = 0.005f / info.m_maxLinearVelocity;
-		q2.m_minToiDeltaTime = (-0.2f / info.m_maxLinearVelocity) * -2.0f;
+		q2.m_minToiDeltaTime = (-0.19999998807907104f / info.m_maxLinearVelocity) * -2.0f;
 		q2.m_constraintPriority = info.m_toiConstraintPriority;
 		q2.m_useContinuousPhysics = 1;
 
@@ -563,8 +563,8 @@ void hkCollisionDispatcher::initCollisionQualityInfo(InitCollisionQualityInfo& i
 		q4.m_minSeparation = -0.4f;
 		q4.m_minExtraSeparation = -0.031578947f;
 		q4.m_toiSeparation = -0.2f;
-		q4.m_toiExtraSeparation = -0.022105263f;
-		q4.m_toiAccuracy = 0.006631579f;
+		q4.m_toiExtraSeparation = -0.02210526168346405f;
+		q4.m_toiAccuracy = 0.006631579250097275f;
 		q4.m_maxContraintViolation = 0.031578947f;
 		q4.m_minSafeDeltaTime = 5.0f / info.m_maxLinearVelocity;
 		q4.m_minAbsoluteSafeDeltaTime = 0.005f / info.m_maxLinearVelocity;

@@ -155,7 +155,7 @@ struct copy_result {
 }
 namespace eastl {
 template <typename T, typename Tag>
-copy_result<T> uninitialized_copy_impl(copy_result<const T> first, copy_result<const T> last, copy_result<T> dest, Tag);
+copy_result<T> uninitialized_copy_impl(copy_result<const T> first, copy_result<const T> last, copy_result<T> dest, Tag);   // 0x004E8EE0 (ApplyCopyLoop, folded)
 }
 namespace eastl {
 struct false_type { false_type() {} };
@@ -193,7 +193,7 @@ public:
     {
         this->mpEnd = uninitialized_copy_ptr(x.mpBegin, x.mpEnd, this->mpBegin);
     }
-    ~vector_s005a_8d20() { DoDestroyValues(this->mpBegin, this->mpEnd); }
+    ~vector_s005a_8d20() { DoDestroyValues(this->mpBegin, this->mpEnd); }   // 0x004B5440 (folded)
     void DoDestroyValues(T* first, T* last)
     {
         for (; first < last; ++first)

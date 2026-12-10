@@ -30,23 +30,14 @@ void* __cdecl FUN_00b33f40();                                       // 0x00b33f4
 void  __cdecl FUN_009b3410(float f);                                // 0x009b3410
 void* __cdecl FUN_004d9050(void* pAnim);                            // 0x004d9050
 void* __cdecl FUN_004d9030(void* pAnim);                            // 0x004d9030
-void  __cdecl FUN_009b7b10(int a, int b);                           // 0x009b7b10
 int   __cdecl FUN_009b2340(void* pOut, int nMax, void* pObj, void* pFlags, int, int); // 0x009b2340
 void  __cdecl EA_IO_ReadInt32(void* pStream, int* pValue, uint32_t n, int f);         // 0x0093a780
 void* __cdecl FUN_00f47380(void* p);                                // 0x00f47380 (operator delete)
 void  __cdecl FUN_00c15fd0(void* pOut, void* pKeyValue, uint32_t bFlag); // 0x00c15fd0
 void  __cdecl FUN_00b77780(void* pOut, void* pArgA, void* pArgB);   // 0x00b77780 (map ctor)
-void* __cdecl FUN_009cb5a0(uint32_t* pOut, void* pMe, void* pNodeA, void* pNodeB,
-                           uint32_t nKey, uint32_t zero);           // 0x009cb5a0 (AttachEffect)
-void* __cdecl FUN_009cb3f0(void* pOut, void* pArg);                 // 0x009cb3f0 (EraseEffect)
 void  __cdecl FUN_00a04af0(void* pAnim, void* pArg);                // 0x00a04af0 (SetAttachments)
-void  __cdecl FUN_00a04c80(void* pObj);                             // 0x00a04c80
-void  __cdecl FUN_00a04ca0(void* pObj, int v);                      // 0x00a04ca0
-void  __cdecl FUN_00a04ad0(void* pObj, int v);                      // 0x00a04ad0
-void  __cdecl FUN_00a04cc0(void* pObj, int v);                      // 0x00a04cc0
 void  __cdecl FUN_00a05270(void* pAnim);                            // 0x00a05270 (Release)
 void* __cdecl FUN_0059acb0(void* pThis, void* pArg);                // 0x0059acb0 (AutoRefCount::operator=)
-void* __cdecl eastl_hashtable_find(void* pOut, void* pKey);         // 0x00645ed0
 void  __cdecl eastl_DoFreeNodes(void* pBucket, uint32_t n);          // 0x00a1b6c0
 void  __cdecl CCurvePoint_Read(void* pStream, void* pPoint);         // 0x00c141b0
 
@@ -183,6 +174,14 @@ struct cHashNode {
     cHashNode*  mpNext;          // +0x08
 };
 
+// ---- hashtable iterator (node, bucket slot); the user constructor makes it a hidden-return type
+struct cEffectIter {
+    cHashNode*  mpNode;
+    cHashNode** mpBucket;
+    cEffectIter() {}
+    cEffectIter(cHashNode* n, cHashNode** b) : mpNode(n), mpBucket(b) {}
+};
+
 // ---- a simple eastl-style hashtable with fixed inline buckets ---------------
 // Layout matches what 00c214a0 sets up on the stack: a bucket-count, a bucket
 // pointer array, and an inline-storage region for small maps.
@@ -193,7 +192,7 @@ public:
     cHashNode**  mppBuckets;     // +0x08
     uint8_t      pad0c[0x40];
 
-    cHashNode* Find(uint32_t nKey);              // 0x00645ed0
+    cEffectIter Find(const uint32_t& nKey) const; // 0x00645ed0 thiscall ret 8 (hidden iterator return + key reference)
     void       Insert(uint32_t nKey, uint32_t nValue); // 0x00c15fd0
     cHashNode* Sentinel() { return mppBuckets[mnBucketCount]; }
 };
@@ -211,9 +210,23 @@ public:
 
     int NumRecords() const { return (int)(mpAnimDataEnd - mpAnimData); }
 
-    void* AttachEffect(uint32_t* pOut, void* pNodeA, void* pNodeB,
-                       uint32_t nKey, uint32_t zero);   // 0x009cb5a0
-    void* EraseEffect(void* pOut, void* pArg);          // 0x009cb3f0
+    cEffectIter AttachEffect(cCreatureInstanceData* pOther, cEffectIter pos,
+                             uint32_t nKey, cEffectIter* pExtra);   // 0x009cb5a0 thiscall ret 0x18
+    cEffectIter EraseEffect(cEffectIter pos);           // 0x009cb3f0 thiscall ret 0xc (hidden return + iterator by value)
+    void FUN_009b7b10(int a, int b);                    // 0x009b7b10 thiscall ret 8
+    cEffectIter EffectBegin() const
+    {
+        cHashNode** b = mppBuckets;
+        cHashNode* n = *b;
+        if (n == 0) {
+            ++b;
+            while (*b == 0)
+                ++b;
+            n = *b;
+        }
+        return cEffectIter(n, b);
+    }
+    cHashNode* EffectEnd() const { return mppBuckets[mnBucketCount]; }
 };
 
 // ---- cAnimatingCreature (creature+0xb54) ------------------------------------
@@ -223,6 +236,10 @@ public:
     cCreatureInstanceData* mpInstanceData; // +0x17c
 
     void SetAttachments(void* pArg);   // 0x00a04af0
+    void FUN_00a04c80(void* pArg);     // 0x00a04c80 thiscall ret 4
+    void FUN_00a04ca0(uint8_t v);      // 0x00a04ca0 thiscall ret 4
+    void FUN_00a04ad0(int v);          // 0x00a04ad0 thiscall ret 4
+    void FUN_00a04cc0(uint8_t v);      // 0x00a04cc0 thiscall ret 4
     void Release();                    // 0x00a05270
 };
 
@@ -479,68 +496,44 @@ void cSPCreatureBase::FUN_00c214a0(cAnimatingCreature* pOther, int param_3)
     }
 
     // If asked, walk the other creature's live effect table and attach the
-    // matching effect on this creature, or erase it.
+    // matching effect on this creature.
     if ((uint8_t)param_3 != 0) {
-        cHashNode** ob = pOtherData->mppBuckets;
-        int obCount = pOtherData->mnBucketCount;
-        cHashNode* pNode = ob[0];
-        if (pNode == 0) {
-            // skip empty buckets
-            cHashNode** pp = ob + 1;
-            while (*pp == 0)
-                ++pp;
-            pNode = *pp;
-        }
-        while (pNode != ob[obCount]) {
-            uint32_t nKey = pNode->mnKey;
-            cHashNode* pEntry = (cHashNode*)pNode->mpNext;
+        cEffectIter it = pOtherData->EffectBegin();
+        while (it.mpNode != pOtherData->EffectEnd()) {
+            char* pEffect = (char*)it.mpNode->mnValue;
+            uint32_t nEffKey = *(uint32_t*)(pEffect + 8);
             uint32_t nVal = 0xffffffff;
-            cHashNode* pFound = map.Find(nKey);
-            if (pFound != map.Sentinel())
-                nVal = pFound->mnValue;
-
-            void* e = pEntry->mpNext;   // effect pointer stored at node+8
-            if ((*(uint8_t*)((char*)pEntry + 0x30)) == 0) {
-                uint32_t aIt[2];
-                aIt[0] = nKey;
-                aIt[1] = 0;
-                void* pRes = pOtherData->AttachEffect(aIt, pNode, pEntry, nVal, 0);
-                pNode = *(cHashNode**)pRes;
-                e = ((cHashNode*)pRes)->mpNext;
-            } else {
-                e = 0;
+            if (nEffKey != 0xffffffff) {
+                cEffectIter f = map.Find(nEffKey);
+                if (f.mpNode != map.Sentinel())
+                    nVal = f.mpNode->mnValue;
             }
-            (void)e;
-            // advance to next node
-            cHashNode* pNext = pNode->mpNext;
+            if (*(uint8_t*)(pEffect + 0x30) == 0)
+                it = pSelfData->AttachEffect(pOtherData, it, nVal, 0);
+
+            // advance to the next node
+            cHashNode* pNext = it.mpNode->mpNext;
             if (pNext == 0) {
-                cHashNode** pp = (cHashNode**)((char*)pNode + 8);
+                cHashNode** pp = it.mpBucket + 1;
                 while (*pp == 0)
                     ++pp;
+                it.mpBucket = pp;
                 pNext = *pp;
             }
-            pNode = pNext;
+            it.mpNode = pNext;
         }
     }
 
-    // Walk this creature's effect table, detaching any body effects.
-    if (pOtherData != 0) {
-        cHashNode** ob = pOtherData->mppBuckets;
-        int obCount = pOtherData->mnBucketCount;
+    // Walk the other creature's effect table, detaching body effects and erasing each entry.
+    if (pOther->mpInstanceData != 0) {
         while (true) {
-            cHashNode* pNode = ob[0];
-            if (pNode == 0) {
-                cHashNode** pp = ob + 1;
-                while (*pp == 0)
-                    ++pp;
-                pNode = *pp;
-            }
-            if (pNode == ob[obCount])
+            cCreatureInstanceData* pData = pOther->mpInstanceData;
+            if (pData->EffectBegin().mpNode == pData->EffectEnd())
                 break;
-            void* pData = (void*)pNode->mnValue;
-            if (pData != 0)
-                FUN_00c12080(pData, 1);
-            pOtherData->EraseEffect(&map, (void*)pNode);
+            void* pEff = (void*)pData->EffectBegin().mpNode->mnValue;
+            if (pEff != 0)
+                FUN_00c12080(pEff, 1);
+            pOther->mpInstanceData->EraseEffect(pOther->mpInstanceData->EffectBegin());
         }
     }
 
@@ -551,11 +544,11 @@ void cSPCreatureBase::FUN_00c214a0(cAnimatingCreature* pOther, int param_3)
     bool bDropped = false;
     while (p != e) {
         if (p->mn00 != 0xffffffff) {
-            cHashNode* pFound = map.Find(p->mn00);
-            if (pFound == map.Sentinel())
+            cEffectIter f = map.Find(p->mn00);
+            if (f.mpNode == map.Sentinel())
                 bDropped = true;
             else
-                p->mn00 = pFound->mnValue;
+                p->mn00 = f.mpNode->mnValue;
         }
         p += 1;
     }
@@ -573,14 +566,11 @@ bool cSPCreatureBase::CheckCreatureModel(char param_2, int param_3)
     cSpeciesProfile* pProfile = mpSpeciesProfile;
 
     // Fast path: nothing changed and no force flag.
-    if (pOld != 0) {
-        if (pProfile != 0 && pProfile->mn53c != mn0B24)
-            goto rebuild;
-        if (param_2 == 0)
-            goto tail;
-    }
+    bool bRebuild = true;
+    if (pOld != 0 && !(pProfile != 0 && pProfile->mn53c != mn0B24) && param_2 == 0)
+        bRebuild = false;
 
-rebuild:
+    if (bRebuild) {
     FUN_00c0d240();
 
     pOld = mpAnimatingCreature;
@@ -590,22 +580,27 @@ rebuild:
     }
 
     uint32_t nName = 0, nArg2 = 0, nArg3 = 0;
+    bool bHaveName = true;
     if (pProfile != 0) {
         if (mn0B34 == 0) {
             if (pProfile->mn510 == 0)
-                goto done;
-            nName = pProfile->mn510;
-            nArg2 = pProfile->mn514;
-            nArg3 = pProfile->mn518;
+                bHaveName = false;
+            else {
+                nName = pProfile->mn510;
+                nArg2 = pProfile->mn514;
+                nArg3 = pProfile->mn518;
+            }
         } else {
             if (pProfile->mn504 == 0)
-                goto done;
-            nName = pProfile->mn504;
-            nArg2 = pProfile->mn508;
-            nArg3 = pProfile->mn50c;
+                bHaveName = false;
+            else {
+                nName = pProfile->mn504;
+                nArg2 = pProfile->mn508;
+                nArg3 = pProfile->mn50c;
+            }
         }
 
-        if (nName != 0) {
+        if (bHaveName && nName != 0) {
             uint8_t* c0 = (uint8_t*)this + 0xc0;
             // this->mloco.vtable[0x30]() -> float[4] current orientation
             float* q = (float*)vcall_p(c0, 0x30);
@@ -671,7 +666,6 @@ rebuild:
         }
     }
 
-done:
     FUN_00c214a0(pOld, param_3);
     if (pOld != 0) {
         int r = vcall_i(pOld, 0x70);
@@ -681,18 +675,18 @@ done:
             vcall_v(p, 0x3c);
         }
     }
+    }
 
-tail:
     if (mpAnimatingCreature != 0) {
         *((uint8_t*)mpAnimatingCreature + 0x151) = (uint8_t)((mn0B58 >> 9) & 1);
         void* pA = vcall_p(this, 0xd8);
-        FUN_00a04c80(pA);
-        FUN_00a04ca0(mpAnimatingCreature, mn0B34 == 1);
-        FUN_00a04ad0(mpAnimatingCreature, (int)mnF98);
-        FUN_00a04cc0(mpAnimatingCreature, (mpArchetype != 0 && mpArchetype->mb388 != 0) ? 1 : 0);
+        mpAnimatingCreature->FUN_00a04c80(pA);
+        mpAnimatingCreature->FUN_00a04ca0(mn0B34 == 1);
+        mpAnimatingCreature->FUN_00a04ad0((int)mnF98);
+        mpAnimatingCreature->FUN_00a04cc0((mpArchetype != 0 && mpArchetype->mb388 != 0) ? 1 : 0);
         if (mpArchetype != 0 && mpArchetype->mb388 != 0 &&
             mpAnimatingCreature->mpInstanceData != 0) {
-            FUN_009b7b10(0, 0);
+            mpAnimatingCreature->mpInstanceData->FUN_009b7b10(0, 0);
         }
     }
 

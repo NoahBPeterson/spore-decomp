@@ -484,6 +484,8 @@ EA::SharedLibrary::VersionInfo const * EA::SharedLibrary::GetVersionInfo() const
 }
 
 // @ 0x00936440
+extern "C" int __cdecl strcmp(const char*, const char*);
+#pragma intrinsic(strcmp)
 bool __cdecl EA_generic_command_function(const char* name, void* self, void** out, int a, int b, int c)
 {
     if (self != 0) {
@@ -498,16 +500,7 @@ bool __cdecl EA_generic_command_function(const char* name, void* self, void** ou
                 return true;
         }
     }
-    const char* s1 = name;
-    const char* s2 = "GetSharedLibraryVersion";
-    while (*s1 == *s2) {
-        if (*s1 == 0)
-            break;
-        s1++;
-        s2++;
-    }
-    bool equal = (*s1 == *s2);
-    if (equal) {
+    if (strcmp(name, "GetSharedLibraryVersion") == 0) {
         *out = (void*)kDefaultSharedLibraryVersionInfo;
         return true;
     }

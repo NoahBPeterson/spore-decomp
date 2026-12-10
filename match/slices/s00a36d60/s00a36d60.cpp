@@ -145,6 +145,7 @@ struct PRespX {
     ~PRespX();                                        // 0xa370d0
 };
 
+// @ 0x00a36d60
 // ---- PAggX::PAggX @ 0x00a36d60 -------------------------------------------
 PAggX::PAggX(int arg)
 {
@@ -169,6 +170,7 @@ PAggX::PAggX(int arg)
     mVec.erase(mVec.mpBegin, mVec.mpEnd);
 }
 
+// @ 0x00a36e10
 // ---- PAggX::UpdatePrimitives @ 0x00a36e10 --------------------------------
 bool PAggX::UpdatePrimitives()
 {
@@ -184,6 +186,7 @@ bool PAggX::UpdatePrimitives()
     return true;
 }
 
+// @ 0x00a36e80
 // ---- AggSub::PushBack @ 0x00a36e80 ---------------------------------------
 void AggSub::PushBack(IPrimitive* p)
 {
@@ -254,6 +257,7 @@ void PRespX::SetPrimitive(IPrimitive* p)
     mbDirty = true;
 }
 
+// @ 0x00a370d0
 // ---- PRespX::~PRespX @ 0x00a370d0 ----------------------------------------
 PRespX::~PRespX()
 {
@@ -268,6 +272,7 @@ PRespX::~PRespX()
     vtbl0 = &g_gme_editor;
 }
 
+// @ 0x00a37160
 // ---- PRespX::PRespX @ 0x00a37160 -----------------------------------------
 PRespX::PRespX(int arg)
 {
@@ -399,6 +404,7 @@ void SoundEffect::Pause(bool p)
         PauseSound(m20, p == 0);
 }
 
+// @ 0x00a37420
 // ---- SoundEffect::Stop @ 0x00a37420 --------------------------------------
 void SoundEffect::Stop(int a)
 {
@@ -414,6 +420,7 @@ void SoundEffect::Stop(int a)
     }
 }
 
+// @ 0x00a37480
 // ---- SoundEffect::ApplyEffect @ 0x00a37480 -------------------------------
 void SoundEffect::ApplyEffect(float dt, int, void* ctx)
 {
@@ -423,16 +430,15 @@ void SoundEffect::ApplyEffect(float dt, int, void* ctx)
         b1e = false;
         if (!s)
             return;
-        void* d = m0c;
-        if ((*(u32*)((char*)d + 8) >> 4) & 1)
-            m20 = *(void**)((char*)d + 0x18);
+        if ((*(u32*)((char*)m0c + 8) >> 4) & 1)
+            m20 = *(void**)((char*)m0c + 0x18);
         else
             m20 = ((void* (__thiscall*)(void*))((*(void***)s)[0x24 / 4]))(s);
         ((void (__thiscall*)(void*, u32))((*(void***)s)[0x38 / 4]))(s, 0x3475365);
-        ((void (__thiscall*)(void*, u32, void*))((*(void***)s)[0x40 / 4]))(s, 0x3475381, *(void**)((char*)d + 0x10));
+        ((void (__thiscall*)(void*, u32, void*))((*(void***)s)[0x40 / 4]))(s, 0x3475381, *(void**)((char*)m0c + 0x10));
         ((void (__thiscall*)(void*, u32, void*))((*(void***)s)[0x40 / 4]))(s, 0x3475385, m20);
-        ((void (__thiscall*)(void*, u32, int))((*(void***)s)[0x40 / 4]))(s, 0x3475389, *(u8*)((char*)d + 8) & 1);
-        ((void (__thiscall*)(void*, u32, u32))((*(void***)s)[0x40 / 4]))(s, 0x347538c, (*(u32*)((char*)d + 8) >> 1) & 1);
+        ((void (__thiscall*)(void*, u32, int))((*(void***)s)[0x40 / 4]))(s, 0x3475389, *(u8*)((char*)m0c + 8) & 1);
+        ((void (__thiscall*)(void*, u32, u32))((*(void***)s)[0x40 / 4]))(s, 0x347538c, (*(u32*)((char*)m0c + 8) >> 1) & 1);
         ((void (__thiscall*)(void*, u32, float))((*(void***)s)[0x3c / 4]))(s, 0x3475391, m10);
         ((void (__thiscall*)(void*, u32, float))((*(void***)s)[0x3c / 4]))(s, 0x3475395, m14);
         ((void (__thiscall*)(void*, u32, float))((*(void***)s)[0x3c / 4]))(s, 0x3475398, m18);
@@ -487,6 +493,7 @@ SoundEffect* CreateSoundEffect(void* arg)
     return 0;
 }
 
+// @ 0x00a376f0
 // ---- SoundEffect::SetLocation @ 0x00a376f0 -------------------------------
 struct Matrix3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8; void Assign(const void*); }; // 0x0041cb40
 struct cTransform {                                   // 0x38 bytes

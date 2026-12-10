@@ -67,9 +67,9 @@ t_class* spToggleClass = 0;   // 0x01675808
 t_class* spBngClass = 0;      // 0x01675828
 t_class* spSliderClass = 0;   // 0x01675824
 
-const float kfOne     = 1.0f;     // 0x01485720
-const float kfHundred = 100.0f;   // 0x013ec4d0
-const float kf127     = 127.0f;   // 0x0140d204
+extern const float g_1485720;     // 1.0f
+extern const float g_13ec4d0;     // 100.0f
+extern const float g_140d204;     // 127.0f
 
 t_symbol* gensym(t_symbol* out, const char* s);                                // 0x00a675f0
 t_class*  class_new7(t_symbol name, void* newmethod, void* freemethod,
@@ -243,7 +243,7 @@ struct TX : t_iemgui {            // 0x48 (slider)
 };
 
 void slider_loadbang();           // 0x00a61230
-void* slider_new(t_symbol s1, t_symbol s2, int argc, t_atom* argv);
+void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv);
 void slider_float(TX* x);
 void slider_setfloat(TX* x, float v);
 
@@ -267,39 +267,43 @@ uint8_t g_toggle_setup(void)
 }
 
 // @ 0x00a60fd0
-void* slider_new(t_symbol s1, t_symbol s2, int argc, t_atom* argv)
+void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
 {
     TX* x = static_cast<TX*>(pd_new(spSliderClass));
-    if (x == 0)
-        return x;
-    outlet_new(x, gFloatSymbol);
-    x->mMin = 0.0f;
-    x->mMax = kf127;
-    x->mLoadbangFlag = false;
-    x->mSym = sGuiEmptySymbol;
-    x->mSymTo = sGuiEmptySymbol;
-    x->mValue = 0.0f;
-    if (argc < 0x12)
-        return x;
-    x->mMin = atom_getfloat_at(2, argc, argv);
-    x->mMax = atom_getfloat_at(3, argc, argv);
-    x->mLoadbangFlag = 0.0f != atom_getfloat_at(5, argc, argv);
-    x->mSym = *atom_getsymbol_at(&s1, 6, argc, argv);
-    x->mSymTo = *atom_getsymbol_at(&s2, 7, argc, argv);
-    float f = atom_getfloat_at(0x10, argc, argv);
-    x->mValue = f;
-    if (x->mLoadbangFlag && atom_getint_at(0x12, argc, argv) < 1) {
-        int idx = (s1.mHash == sHslider.mHash || s1.mHash == sHsl.mHash) ? 0 : 1;
-        float v = atom_getfloat_at(idx, argc, argv);
-        float lo = x->mMin;
-        float hi = x->mMax;
-        x->mValue = (hi - lo) * x->mValue / ((v - kfOne) * kfHundred) + lo;
-    }
-    float a = x->mMin;
-    float b = x->mMax;
-    if (b < a) {
-        x->mMin = b;
-        x->mMax = a;
+    if (x != 0) {
+        outlet_new(x, gFloatSymbol);
+        x->mMin = 0.0f;
+        x->mMax = g_140d204;
+        x->mLoadbangFlag = false;
+        x->mSym = sGuiEmptySymbol;
+        x->mSymTo = sGuiEmptySymbol;
+        x->mValue = 0.0f;
+        if (argc >= 0x12) {
+            x->mMin = atom_getfloat_at(2, argc, argv);
+            x->mMax = atom_getfloat_at(3, argc, argv);
+            x->mLoadbangFlag = 0.0f != atom_getfloat_at(5, argc, argv);
+            t_symbol tmp;
+            x->mSym = *atom_getsymbol_at(&tmp, 6, argc, argv);
+            x->mSymTo = *atom_getsymbol_at(&tmp, 7, argc, argv);
+            float f = atom_getfloat_at(0x10, argc, argv);
+            x->mValue = f;
+            if (x->mLoadbangFlag && atom_getint_at(0x12, argc, argv) < 1) {
+                float v;
+                if (sHslider.mHash == s1 || sHsl.mHash == s1)
+                    v = atom_getfloat_at(0, argc, argv);
+                else
+                    v = atom_getfloat_at(1, argc, argv);
+                float lo = x->mMin;
+                float hi = x->mMax;
+                x->mValue = (hi - lo) * x->mValue / ((v - g_1485720) * g_13ec4d0) + lo;
+            }
+            float a = x->mMin;
+            float b = x->mMax;
+            if (b < a) {
+                x->mMin = b;
+                x->mMax = a;
+            }
+        }
     }
     return x;
 }

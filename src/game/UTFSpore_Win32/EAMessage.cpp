@@ -26,7 +26,7 @@ typedef eastl::DequeIterator<Message, Message*, Message&, 8> MessageDequeIterBas
 // unnamed retail callees and globals (address in the comment)
 extern void* CopyHandlerInfoRange(void* first, void* last, void* dst);                        // 0x00951bb0
 extern void  MoveHandlerInfoBackward(void* dst, void* first, void* last);                     // 0x00c50ad0
-extern void* CopyPtrArray(void* dst, void* first, void* last);                                // 0x011e0744
+extern void* CopyPtrArray(void* dst, const void* src, unsigned int bytes);                             // 0x011e0744
 extern "C" __declspec(dllimport) void* memmove(void* dst, const void* src, unsigned int n);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
 
@@ -424,31 +424,30 @@ void MessageDeque::grow(unsigned int n, int side)
 {
     int oldCount = (int)(this->mItEnd.mpCurrentArrayPtr - this->mItBegin.mpCurrentArrayPtr) + 1;
     unsigned int newCount = (unsigned int)oldCount + n;
-    unsigned int cap = this->mnPtrArraySize;
-    Message** first = this->mItBegin.mpCurrentArrayPtr;
-    Message** last = this->mItEnd.mpCurrentArrayPtr + 1;
     Message** dest;
 
-    if (newCount * 2 < cap) {
-        int extra = (side == 0) ? (int)n : 0;
-        dest = this->mpPtrArray + (((cap - newCount) >> 1) + extra);
-        if (dest < first)
-            CopyPtrArray(dest, first, last);
-        else
-            memmove(dest + (oldCount - (int)(last - first)),
-                    first, (unsigned int)oldCount * 4);
-    } else {
-        unsigned int maxv = cap > n ? cap : n;
-        unsigned int newCap = maxv + cap + 2;
+    if (!(this->mnPtrArraySize > newCount * 2)) {
+        const unsigned int& maxv = (this->mnPtrArraySize < n) ? n : this->mnPtrArraySize;
+        unsigned int newCap = maxv + this->mnPtrArraySize + 2;
         Message** arr = static_cast<Message**>(operator new[]((int)(newCap * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
-        int extra = (side == 0) ? (int)n : 0;
-        dest = arr + (int)(first - this->mpPtrArray) + extra;
+        Message** first = this->mItBegin.mpCurrentArrayPtr;
+        unsigned int extra = (side == 0) ? n : 0;
+        dest = arr + ((int)(first - this->mpPtrArray) + extra);
         if (this->mpPtrArray != 0)
-            CopyPtrArray(dest, first, last);
+            CopyPtrArray(dest, first, (unsigned int)((char*)this->mItEnd.mpCurrentArrayPtr - (char*)first) + 4);
         if (this->mpPtrArray != 0)
             operator delete[](this->mpPtrArray);
         this->mpPtrArray = arr;
         this->mnPtrArraySize = newCap;
+    } else {
+        Message** first = this->mItBegin.mpCurrentArrayPtr;
+        int bytes = (int)((char*)this->mItEnd.mpCurrentArrayPtr - (char*)first);
+        unsigned int extra = (side == 0) ? n : 0;
+        dest = this->mpPtrArray + (((this->mnPtrArraySize - newCount) >> 1) + extra);
+        if (dest < first)
+            CopyPtrArray(dest, first, bytes + 4);
+        else
+            memmove(dest + (oldCount - ((bytes + 4) >> 2)), first, bytes + 4);
     }
 
     this->mItBegin.mpCurrentArrayPtr = dest;
@@ -916,9 +915,9 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
         if (pos <= val && val < e)
             ++val;
         if (e != 0)
-            *e = *(e - 1);
+            CopyHandlerInfo(*e, *(e - 1));
         MoveHandlerInfoBackward(pos, this->mpEnd - 1, this->mpEnd);
-        *pos = *val;
+        CopyHandlerInfo(*pos, *val);
         ++this->mpEnd;
         return;
     }
@@ -930,7 +929,7 @@ void HandlerStackVector::insertAt(HandlerInfo* pos, HandlerInfo* val)
 
     HandlerInfo* mid = static_cast<HandlerInfo*>(CopyHandlerInfoRange(this->mpBegin, pos, fresh));
     if (mid != 0)
-        *mid = *val;
+        CopyHandlerInfo(*mid, *val);
     HandlerInfo* nend = static_cast<HandlerInfo*>(CopyHandlerInfoRange(pos, this->mpEnd, mid + 1));
     if (this->mpBegin != 0 && this->mpBegin != this->mpStackBase)
         operator delete[](this->mpBegin);

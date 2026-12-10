@@ -9,7 +9,9 @@ typedef unsigned int size_t;
 void* operator new[](size_t, const char*, int, unsigned, const char*, int);
 void  operator_delete__(void*); // 0x00f47380
 void* FUN_0042dee0(void* alloc, int size, int align, int flags); // @ 0x42dee0
-void  FUN_00423820(int a, int b);
+struct WStrElem {                                  // 0x10-byte wstring element
+    void AllocateSelf(int first, int last);        // 0x00423820
+};
 void* FUN_00549e40(int a, int b, int c);           // @ 0x549e40 relocate
 int   FUN_00549ec0(int a, int b, int c);           // @ 0x549ec0 copy
 void* FUN_00549f80(int a, int b, int c, char d);   // @ 0x549f80 lower_bound
@@ -78,7 +80,7 @@ void Obj43::FUN_00547e90(int* pos, int* value)
         if (p == 0) mid = 0;
         else {
             p[0] = 0; p[1] = 0; p[2] = 0;
-            FUN_00423820(value[0], value[1]);
+            ((WStrElem*)p)->AllocateSelf(value[0], value[1]);
             mid = p;
         }
         int end = (int)FUN_00549e40((int)pos, v[1], (int)(p + 4));
@@ -93,7 +95,7 @@ void Obj43::FUN_00547e90(int* pos, int* value)
         int* end = (int*)v[1];
         if (end != 0) {
             end[0] = 0; end[1] = 0; end[2] = 0;
-            FUN_00423820(*(int*)(v[1] - 0x10), *(int*)(v[1] - 0xc));
+            ((WStrElem*)end)->AllocateSelf(value[0], value[1]);
         }
         int* dst = (int*)v[1];
         int* cur = (int*)(v[1] - 0x10);

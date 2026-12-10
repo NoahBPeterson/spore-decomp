@@ -35,10 +35,11 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64* 
 
 namespace EA {
 namespace Thread { void ThreadSleep(const int* pTime); } // @ 0x921df0
-namespace Stopwatch {
-    void Stopwatch(void* pThis, int a, int b);        // @ 0x93a560
-    void SetTimeLimit(void* pThis, int a, int b);     // @ 0x93a480
-}
+struct LimitStopwatch {                              // EA::LimitStopwatch, 0x24 bytes
+    char data[0x24];
+    void Init(int units, bool startImmediately);      // 0x0093a560 (EA::Stopwatch::Stopwatch)
+    void SetTimeLimit(unsigned limit, bool start);    // 0x0093a480
+};
 }
 
 // Evaluator object (context +0x90).  Its dispatch table is stored inside the object: +8 is
@@ -58,9 +59,9 @@ struct Evaluator {
 // ---------------------------------------------------------------- helpers
 // External helpers in adjacent functions (all compiled separately).
 char*        VecAdd(char* out, const char* a, const char* b);            // @ 0x53eaa0
-int*         EvalAllocEntry(void* self, int key, uint32_t hash);         // @ 0x53ece0
-uint8_t      EvalApplyMode(void* entry, uint8_t mask);                   // @ 0x53e3a0
-unsigned int EvalFlush(void* self, int key, uint8_t mask);               // @ 0x53fe30
+struct PaintKey {
+    uint8_t ApplyMask(uint8_t mask);                                         // 0x0053e3a0
+};
 void         EvalBuild(float* begin, float* end, float* out);            // @ 0x541420
 
 // 0x540340/0x540820 are the thiscall finders of the two id->index maps: ecx is the map
@@ -95,6 +96,8 @@ struct PaintVarCtx {
     void          FUN_0053f300(int key, int* pOut);
     void          FUN_0053f4e0();
     void          FUN_0053eb10(cSPVector3* out, uint32_t key);   // @ 0x53eb10 (thiscall)
+    int*          Register(int key, uint32_t hash);              // 0x0053ece0
+    unsigned char Flush(int key, uint8_t mask);                  // 0x0053fe30
 };
 
 EvalGuard::EvalGuard(int* p) : mpEval(p) {}
@@ -120,11 +123,11 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
 
     EvalGuard guard((int*)ev);
 
-    char timer[0x24];
-    EA::Stopwatch::Stopwatch(timer, 4, 0);
-    EA::Stopwatch::SetTimeLimit(timer, 0, 0);
+    EA::LimitStopwatch timer;
+    timer.Init(4, false);
+    timer.SetTimeLimit(0, false);
     if (bWait)
-        EA::Stopwatch::SetTimeLimit(timer, 2, 0);
+        timer.SetTimeLimit(2, false);
 
     unsigned int spin = 0;
     for (;;) {
@@ -137,10 +140,10 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
         if (bWait && (spin & 0xf) == 0) {
             __int64 now;
             QueryPerformanceCounter(&now);
-            if (*(__int64*)(timer + 0x18) - now < 0) {
+            if (*(__int64*)(timer.data + 0x18) - now < 0) {
                 int wait = 0;
                 EA::Thread::ThreadSleep(&wait);
-                EA::Stopwatch::SetTimeLimit(timer, 2, 0);
+                timer.SetTimeLimit(2, false);
             }
         }
 
@@ -194,9 +197,9 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
                         *(unsigned char*)(e2 + 3) = *(unsigned char*)(e2 + 3)
                             | *(unsigned char*)(tableEntry + 3);
                         *(unsigned char*)(e2 + 4) = *(unsigned char*)(e2 + 4)
-                            | EvalApplyMode(tableEntry, applyMask & *(unsigned char*)(tableEntry + 3));
+                            | ((PaintKey*)tableEntry)->ApplyMask(applyMask & *(unsigned char*)(tableEntry + 3));
                         *(unsigned char*)(e2 + 5) = *(unsigned char*)(e2 + 5)
-                            | EvalApplyMode(tableEntry, applyMask & edgeMask);
+                            | ((PaintKey*)tableEntry)->ApplyMask(applyMask & edgeMask);
                     }
                     *(unsigned char*)((char*)&entryValue + 3) =
                         *(unsigned char*)((char*)&entryValue + 3) | varBit;
@@ -205,10 +208,10 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
                     unsigned char tv = *(unsigned char*)(tableEntry + 3);
                     unsigned char both = edgeMask & tv;
                     if (both != 0 && both != tv) {
-                        int fresh = (int)EvalAllocEntry(self, localKey, h);
+                        int fresh = (int)Register(localKey, h);
                         *(unsigned char*)(fresh + 3) = *(unsigned char*)(tableEntry + 3);
                         *(unsigned char*)(fresh + 4) = *(unsigned char*)(tableEntry + 0xd);
-                        *(unsigned char*)(fresh + 5) = EvalApplyMode(tableEntry, edgeMask);
+                        *(unsigned char*)(fresh + 5) = ((PaintKey*)tableEntry)->ApplyMask(edgeMask);
                         *(unsigned char*)((char*)&entryValue + 3) =
                             *(unsigned char*)((char*)&entryValue + 3) | varBit;
                     }
@@ -220,7 +223,7 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
         *(unsigned char*)(entry + 3) = *(unsigned char*)((char*)&entryValue + 3);
         if (*(int*)(self + 0x1c) != 0)
             break;
-        if (!EvalFlush(this, entryValue, edgeMask)) {
+        if (!Flush(entryValue, edgeMask)) {
             result = 0;
             guard.End();
             return result;

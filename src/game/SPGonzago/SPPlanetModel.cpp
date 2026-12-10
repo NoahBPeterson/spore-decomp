@@ -5,6 +5,11 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ebb38[];
 extern "C" char g_13ef094[];
+extern "C" char g_13eb384[];    // 0x013eb384  cListenerBase vtable (GB1)
+extern "C" char g_1465488[];    // 0x01465488
+extern "C" char g_1667bae[];    // 0x01667bae  empty wstring terminator
+extern "C" char g_1667bac[];    // 0x01667bac  empty wstring
+extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 
 #include "game/types.h"
 #include "SP/cITerrainSphere.h"
@@ -450,18 +455,24 @@ struct FixedPoolBase {
     void *mpEnd;        // +0x0c
     u32  mElemSize;     // +0x10
     void *mpOwner;      // +0x14
+
+    void init(void *pBegin, u32 nBytes, u32 nElem, u32 nAlign, u32 nFlags);   // 0x00921260
 };
-typedef void (__thiscall *FixedPoolInitFn)(void *self, void *pBegin, u32 nBytes, u32 nElem, u32 nAlign, u32 nFlags);
-typedef void (__thiscall *PoolInitNodesFn)(void *self, u32 nCount,
-                                           void *a, void *pB1, void *pB2, void *b, void *pB3, void *pPool);
-typedef u32  (__thiscall *PoolSizeFn)(void *self, u32 nCount);
-typedef void (__thiscall *PoolGrowFn)(void *self, u32 nCount);
+struct PoolRehashPolicy {
+    float mMaxLoad;     // +0x00
+    float mGrowth;      // +0x04
+    u32   mNextResize;  // +0x08
+
+    u32 GetBucketCount(u32 nCount);   // 0x009213c0
+};
+extern float g_013f0620;   // 0x013f0620  10000.0f
+extern float g_01470f1c;   // 0x01470f1c  2.0f
 struct PaintSystemPool {
     u8   mPad00[0x08];      // +0x00..0x07
     u32  mSize;             // +0x08
     u32  mCount;            // +0x0c
-    u32  mBoundHigh;        // +0x10 (10000.0f)
-    u32  mBoundLow;         // +0x14 (2.0f)
+    float mBoundHigh;       // +0x10 (10000.0f)
+    float mBoundLow;        // +0x14 (2.0f)
     u32  mField18;          // +0x18
     u8   mPad1c[0x18];      // +0x1c..0x33
     u8   mField34[0x04];    // +0x34
@@ -470,6 +481,8 @@ struct PaintSystemPool {
     u8   mTail[0x04];       // +0x12838
 
     void *InitPool(void *a, void *b);   // 0x00b85bc0 (thiscall)
+    void InitNodes(u32 nCount, void *a, void *pB1, void *pB2, void *b, void *pB3, void *pPool);   // 0x00b83a40
+    void Grow(u32 nCount);   // 0x00b7f510
 };
 struct TileMapIndex {
     u8      mPad00[0x04];   // +0x00
@@ -519,20 +532,35 @@ struct cGonzagoListener {
     u32 m2c, m30, m34;          // +0x2c..0x34
     u32 m38, m3c;               // +0x38,+0x3c (wstring begin/end)
     u32 m40;                    // +0x40 (wstring cap)
+    u8  mPad44[4];              // +0x44..0x47
     u8  m48;                    // +0x48
+    u8  mPad49[3];              // +0x49..0x4b
     u32 m4c, m50, m54, m58;     // +0x4c..0x58
+    u8  mPad5c[8];              // +0x5c..0x63
     u32 m64, m68, m6c;          // +0x64..0x6c
+    u8  mPad70[8];              // +0x70..0x77
     u8  m78;                    // +0x78
+    u8  mPad79[3];              // +0x79..0x7b
     u32 m7c, m80, m84, m88;     // +0x7c..0x88
+    u8  mPad8c[8];              // +0x8c..0x93
     u32 m94, m98, m9c;          // +0x94..0x9c
+    u8  mPada0[12];             // +0xa0..0xab
     u32 mac, mb0, mb4;          // +0xac..0xb4
+    u8  mPadb8[8];              // +0xb8..0xbf
     u32 mc0, mc4, mc8;          // +0xc0..0xc8
+    u8  mPadcc[8];              // +0xcc..0xd3
     u32 md4, md8, mdc;          // +0xd4..0xdc
+    u8  mPade0[12];             // +0xe0..0xeb
     u32 mec;                    // +0xec
     u8  mf0;                    // +0xf0
+    u8  mPadf1[3];              // +0xf1..0xf3
     u8  mpPool[4];              // +0xf4 fixed pool (thiscall member target)
 
     cGonzagoListener *Ctor();   // 0x00b863e0 (returns this)
+};
+// the cGonzagoSubsystem constructor embedded at cGonzagoListener +0x04 (thiscall)
+struct cGonzagoSubsystemBase {
+    void Ctor();   // 0x00b5b960
 };
 // ---- items of slice s00b85380 end
 
@@ -3503,25 +3531,30 @@ void PaintSystem::Dtor()
 // @ 0x00b85bc0
 void *PaintSystemPool::InitPool(void *a, void *b)
 {
-    FixedPoolBase fixedPool;
-    fixedPool.m0 = 0;
-    ((FixedPoolInitFn)0x00921260)(&fixedPool, mNodes, 0x12000, 0x24, 4, 0);
+    {
+        FixedPoolBase fixedPool;
+        fixedPool.m0 = 0;
+        fixedPool.init(mNodes, 0x12000, 0x24, 4, 0);
 
-    fixedPool.mpBegin   = mNodes;
-    fixedPool.mpEnd     = mNodes + 0x12000;
-    fixedPool.mElemSize = 0x24;
-    fixedPool.mpOwner   = (u8 *)this + 0x34;
+        fixedPool.mpBegin   = mNodes;
+        fixedPool.mpEnd     = mNodes + 0x12000;
+        fixedPool.mElemSize = 0x24;
+        fixedPool.mpOwner   = (u8 *)this + 0x34;
 
-    u32 nNodes = FUN_00921340(0x200);
-    ((PoolInitNodesFn)0x00b83a40)(this, nNodes, a, &b, &b, b, &b, &fixedPool);
+        u32 nNodes = FUN_00921340(0x200);
+        InitNodes(nNodes, a, &b, &b, b, &b, &fixedPool);
+    }
 
-    mBoundHigh = *(const u32 *)0x013f0620;   // 10000.0f
-    mBoundLow  = *(const u32 *)0x01470f1c;   // 2.0f
+    PoolRehashPolicy pol;
+    pol.mMaxLoad = g_013f0620;
+    pol.mGrowth = g_01470f1c;
+    mBoundHigh = pol.mMaxLoad;
+    mBoundLow  = pol.mGrowth;
+    pol.mNextResize = 0;
     mField18   = 0;
-    fixedPool.mpBegin = 0;                   // +0x08 cleared before the size query
-    u32 need = ((PoolSizeFn)0x009213c0)(&fixedPool, mCount);
+    u32 need = pol.GetBucketCount(mCount);
     if (need > mSize)
-        ((PoolGrowFn)0x00b7f510)(this, need);
+        Grow(need);
     return this;
 }
 
@@ -3691,7 +3724,7 @@ void *ByteVec::InsertFill(u8 *pos, u32 n, const u8 *pVal)
         if (newCap == 0)
             pNew = 0;
         else
-            pNew = (u8 *)operator_new(newCap, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
+            pNew = (u8 *)operator_new(newCap, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
         u32 headBytes = (u32)(pos - mpBegin);
         u8 *pMid = (u8 *)memcpy(pNew, mpBegin, headBytes) + headBytes;
         u8 value = *pVal;
@@ -3723,7 +3756,7 @@ void *ByteVec::InsertFill(u8 *pos, u32 n, const u8 *pVal)
         u8 *pSrc = mpEnd - n;
         memcpy(mpEnd, pSrc, (u32)(mpEnd - pSrc));
         mpEnd += n;
-        memmove(pSrc + (u32)(pos - mpBegin) - (u32)(pSrc - mpBegin), pos, (u32)(pSrc - pos));
+        memmove(pos + n, pos, (u32)(pSrc - pos));
         memset(pos, value, n);
     }
     return this;
@@ -3766,21 +3799,21 @@ u32 *CopyVec20BBackward(u32 *pFirst, u32 *pLast, u32 *pDst)
 // @ 0x00b863e0
 cGonzagoListener *cGonzagoListener::Ctor()
 {
-    m00 = 0x013eb384u;
-    ((SubsystemCtorFn)0x00b5b960)(&mSubVtbl);
-    m00 = 0x014654e0u;
+    m00 = (u32)g_13eb384;
+    ((cGonzagoSubsystemBase *)&mSubVtbl)->Ctor();
+    m00 = 0x014654e0u;       // retail stores these two as plain numbers (no relocation)
     mSubVtbl   = 0x01465490u;
-    mSubVtbl08 = 0x01465488u;
+    mSubVtbl08 = (u32)g_1465488;
 
     m20 = 0;
     m24 = 0;
-    m28 = *(float *)0x013eb1bc;
+    m28 = g_013eb1bc;
     m2c = 0;
     m30 = 0;
     m34 = 0;
-    m40 = 0x01667baeu;
-    m38 = 0x01667bacu;
-    m3c = 0x01667bacu;
+    m40 = (u32)g_1667bae;
+    m38 = (u32)g_1667bac;
+    m3c = (u32)g_1667bac;
     m48 = 0;
     m4c = 0;
     m50 = 0;
@@ -3808,8 +3841,8 @@ cGonzagoListener *cGonzagoListener::Ctor()
     mdc = 0;
     mf0 = 0;
     mec = 0xffffffffu;
-    u32 tmp = 0;
-    ((PaintSystemPool *)mpPool)->InitPool(&tmp, &tmp);
+    char t1, t2;
+    ((PaintSystemPool *)mpPool)->InitPool(&t1, &t2);
     return this;
 }
 

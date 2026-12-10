@@ -22,7 +22,6 @@ extern "C" {
   int      __cdecl FUN_00e84490(int, int);
   void     __cdecl FUN_00e848c0(int);
   void     __cdecl FUN_00e7ce10(int, int);
-  void*    __cdecl FUN_00b721d0(int);
   void*    __cdecl FUN_00b3d400(void*);
   void*    __cdecl FUN_00b3d3f0(int);
   void*    __cdecl FUN_00b3d3f0_get();   // 0x00b3d3f0 (really takes no arguments)
@@ -39,7 +38,7 @@ extern "C" {
   void     __cdecl FUN_00e82690(int, float);
   void     __cdecl SP_PatchSoundStart(const char*, int);
   void     __cdecl FUN_00e3c6f0(bool, int);
-  void     __cdecl SetTooltipText(void* w, const wchar_t* text);   // 0x00806de0
+  void     __cdecl SetTooltipText(void* w, const wchar_t* text, int a, int b);   // 0x00806de0
 }
 
 extern char g_16b3c04[];
@@ -147,7 +146,7 @@ struct cString17 {
   cString17();                                                              // 0x006b5060
   ~cString17();                                                             // 0x006b5240
   int Load(unsigned tableID, unsigned instanceID, const wchar_t* pDefault);  // 0x006b54b0
-  const wchar_t* GetText(int, int);                                         // 0x006b55c0
+  const wchar_t* GetText();                                         // 0x006b55c0
   unsigned mData[6];
 };
 // SP::cDirectPropertyList::SetBoolProperty
@@ -341,7 +340,8 @@ void FUN_00e53340() {
   *(char*)(o + 8) = 0;
   void* w = FindWin(0x5af4ae3);
   if (w) Vis(w, 1);
-  void* x = FUN_00b721d0(*(int*)(g_16b3c04 + 0x411c));
+  cCellGame17* cg = *(cCellGame17**)g_16b3c04;
+  void* x = cg->mSub_1c.Fn_b721d0(cg->mField_411c);
   if (x) { *(char*)((char*)x + 0x17c) = 1; *(char*)((char*)x + 0x17b) = 1; }
 }
 
@@ -583,7 +583,7 @@ void FUN_00e53660(int param_1, int param_2) {
   }
   s.Load(0xc0152a6d, loadId, 0);
   w = FindWin(0xd305ca84);
-  SetTooltipText(w, s.GetText(-1, 1));
+  SetTooltipText(w, s.GetText(), -1, 1);
 
   bool visArg;
   if (comb) {

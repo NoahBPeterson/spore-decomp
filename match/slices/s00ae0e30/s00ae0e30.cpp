@@ -585,6 +585,11 @@ struct SoundIterator {
     SoundNode* mpNode;
     SoundNode** mpBucket;
 };
+struct SoundInsertResult {   // retail returns it through a hidden pointer, so the type is not plain data
+    SoundNode* mpNode;
+    SoundNode** mpBucket;
+    SoundInsertResult();
+};
 struct SoundMap {
     uint32_t pad0;
     SoundNode** mpBucketArray;   // +0x04
@@ -593,7 +598,7 @@ struct SoundMap {
     uint32_t mData[4];
     SoundIterator find(const uint32_t& key);                         // 0x00685F30
     SoundIterator erase(SoundIterator it);                           // 0x006859B0
-    SoundIterator insert(const SoundEntry& v);                       // 0x00ADB470
+    SoundInsertResult FUN_00adb470(const SoundEntry& v);             // 0x00ADB470
     SoundNode* end_node() const { return mpBucketArray[mnBucketCount]; }
 };
 
@@ -1121,7 +1126,7 @@ bool cCinematicManager::HandleMessage(uint32_t messageID, void* pMessage)
         entry.key = soundID;
         entry.value.instanceId = instanceID;
         entry.value.stopType = stopType;
-        mSounds.insert(entry);
+        mSounds.FUN_00adb470(entry);
         return true;
     }
 

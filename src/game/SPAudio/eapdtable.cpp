@@ -33,6 +33,7 @@ bool  __cdecl FUN_00a48a80(void* cls, void* method, uint32 a, uint32 b,
                             uint32 c, uint32 d);                              // 0x00a48a80 (6-dword class_addmethod1)
 bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
                              uint32 c);                            // 0x00a48a30
+extern "C" void FUN_00a57730();   // 0x00a57730 CollSetKey
 void* __cdecl FUN_00a49390(void* cls);                                   // 0x00a49390
 void  __cdecl FUN_00a49d30(void* obj, uint32 b, uint32 c);           // 0x00a49d30
 void  __cdecl FUN_00a49e40(uint32 a, uint32 b, uint32 c, int n, void* arr); // 0x00a49e40
@@ -116,15 +117,16 @@ void* __cdecl fx_alloc_insert(uint32 a, uint32 b)
 bool __cdecl fx_register_decal()
 {
     EapdInterned a;
-    FUN_00a675f0(&a, "tabread");
-    void* cls = FUN_00a48ea0(a.name, a.id, (void*)fx_alloc_insert, 0x30,
-                                  0, 6, 0, 0);
+    EapdInterned* s;
+    s = FUN_00a675f0(&a, "tabread");
+    void* cls = FUN_00a48ea0(s->name, s->id, (void*)fx_alloc_insert, 0, 0x30, 0, 6, 0);
     g_fxCmptMeta2_1675844 = (uint32)cls;
-    bool ok = (cls != 0) & FUN_00a47f30(cls, (void*)fx_notify_value);
-    FUN_00a675f0(&a, "tolist");
-    ok &= FUN_00a48a30((void*)g_fxCmptMeta2_1675844, (void*)0xa62690, a.name, a.id, 0);
-    FUN_00a675f0(&a, "set");
-    ok &= FUN_00a48a80((void*)g_fxCmptMeta2_1675844, (void*)0xa57730, a.name, a.id, 2, 0, 0, 0);
+    bool ok = cls != 0;
+    ok &= FUN_00a47f30(cls, (void*)fx_notify_value);
+    s = FUN_00a675f0(&a, "tolist");
+    ok &= FUN_00a48a30((void*)g_fxCmptMeta2_1675844, (void*)fx_dump, s->name, s->id, 0);
+    s = FUN_00a675f0(&a, "set");
+    ok &= FUN_00a48a80((void*)g_fxCmptMeta2_1675844, (void*)FUN_00a57730, s->name, s->id, 2, 0);
     return ok;
 }
 

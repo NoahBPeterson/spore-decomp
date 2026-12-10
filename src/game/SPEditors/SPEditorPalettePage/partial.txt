@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005c8ad0  234   cSPPalettePage::Init: depends on CommonInit and resource queries; stub

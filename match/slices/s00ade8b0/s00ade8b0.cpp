@@ -399,8 +399,8 @@ class cIVisualEffect : public RC01 {};
 
 extern const float kFloatOne;      // 0x01485720 (1.0f)
 extern const float kFloatTwo;      // 0x01470f1c (2.0f)
-extern const float kFloatMin;      // 0x015664a8 (FLT_MIN)
-extern u32 g_EmptyBucket[];        // 0x0154df28
+extern "C" const float g_15664a8;  // 0x015664a8 (FLT_MIN)
+extern "C" u32 g_154df28[];        // 0x0154df28 (the empty bucket array every hashtable starts with)
 extern bool __cdecl RemoveHandler(EA::Messaging::IMessageServer* server,
                                   EA::Messaging::IHandler* handler, const u32* ids,
                                   u32 count, int priority);   // 0x571db0
@@ -586,7 +586,7 @@ cCinematicManager::cCinematicManager()
     float z = 0.0f;
     mTimer = z;
     mOpenState = z;
-    mDuration = kFloatMin;
+    mDuration = g_15664a8;
     mTextPanel.mp = 0;
     mAutoMessages.mpServer = 0;
     mAutoMessages.mpHandler = 0;
@@ -598,7 +598,7 @@ cCinematicManager::cCinematicManager()
     mContextMap.mfScale = 2.0f;
     mContextMap.mnElementCount = 0;
     mContextMap.mnOffset = 0;
-    mContextMap.mpBucketArray = g_EmptyBucket;
+    mContextMap.mpBucketArray = g_154df28;
     mContextMap.mnBucketCount = 1;
 
     mActionDataList.mpBegin = 0;
@@ -607,28 +607,28 @@ cCinematicManager::cCinematicManager()
 
     mWaitEffects.mfGrowth = 1.0f;
     mWaitEffects.mfScale = 2.0f;
-    mWaitEffects.mpBucketArray = g_EmptyBucket;
+    mWaitEffects.mpBucketArray = g_154df28;
     mWaitEffects.mnBucketCount = 1;
     mWaitEffects.mnElementCount = 0;
     mWaitEffects.mnOffset = 0;
 
     mNoWaitEffects.mfGrowth = 1.0f;
     mNoWaitEffects.mfScale = 2.0f;
-    mNoWaitEffects.mpBucketArray = g_EmptyBucket;
+    mNoWaitEffects.mpBucketArray = g_154df28;
     mNoWaitEffects.mnBucketCount = 1;
     mNoWaitEffects.mnElementCount = 0;
     mNoWaitEffects.mnOffset = 0;
 
     mPersistingEffects.mfGrowth = 1.0f;
     mPersistingEffects.mfScale = 2.0f;
-    mPersistingEffects.mpBucketArray = g_EmptyBucket;
+    mPersistingEffects.mpBucketArray = g_154df28;
     mPersistingEffects.mnBucketCount = 1;
     mPersistingEffects.mnElementCount = 0;
     mPersistingEffects.mnOffset = 0;
 
     mSounds.mfGrowth = 1.0f;
     mSounds.mfScale = 2.0f;
-    mSounds.mpBucketArray = g_EmptyBucket;
+    mSounds.mpBucketArray = g_154df28;
     mSounds.mnBucketCount = 1;
     mSounds.mnElementCount = 0;
     mSounds.mnOffset = 0;

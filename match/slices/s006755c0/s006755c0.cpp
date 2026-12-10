@@ -558,6 +558,7 @@ bool __fastcall FUN_00675e80(SortedListOwner* pThis, int, uint32_t nKey)
 struct cObjectDatabase {
     virtual void v0();   // +0x00
     virtual void v1();   // +0x04
+    cObjectDatabase* Construct(void* pArea);   // 0x0069FA60 (thiscall constructor, returns this)
 };
 struct SaveAreaHolder {                                  // Holder in the save-area code
     uint32_t mu00;   // +0x00
@@ -585,17 +586,17 @@ struct SaveSession {
 void*     __cdecl SP_GetSaveArea(void* pKey);                    // 0x006B1F90
 void*     __cdecl ZoneObjectNew(unsigned nSize, const char* pName,
                                 int a, int b, int c, int d);     // 0x00926020
-cObjectDatabase* __cdecl ObjectDatabaseCtor(cObjectDatabase* pThis, void* pArea);  // 0x0069FA60
 extern char gSaveAreaDatabaseKey;   // 0x01529498
+extern "C" char g_11ac19c[];          // 0x011AC19C
 
 // @ 0x00675ED0
 char __fastcall FUN_00675ed0(SaveSession* pThis)
 {
-    void* pArea = SP_GetSaveArea((void*)0x011AC19C);
+    void* pArea = SP_GetSaveArea((void*)g_11ac19c);
     cObjectDatabase* pDatabase =
         (cObjectDatabase*)ZoneObjectNew(0x24, "Simulator", 0, 0, 0, 0);
     if (pDatabase != 0) {
-        ObjectDatabaseCtor(pDatabase, pArea);
+        pDatabase = pDatabase->Construct(pArea);
         pDatabase->v0();
     }
 
@@ -611,7 +612,7 @@ char __fastcall FUN_00675ed0(SaveSession* pThis)
     char bLoaded = pThis->mpSubject->LoadFrom(&scope.mHolder);
     if (bLoaded == 0) {
         SubjectA* pNew = 0;
-        void* pRaw = ZoneObjectNew(0xbc, "Simulator", 0, 0, 0, 0);
+        void* pRaw = EAAllocate(0xbc, "Simulator", 0, 0, 0, 0);
         if (pRaw != 0)
             pNew = FUN_00675d70((SubjectA*)pRaw);
         LoadableSubject* pOld = pThis->mpSubject;

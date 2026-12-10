@@ -132,12 +132,15 @@ struct GraphEdgeVector {
     void InsertAt(GraphEdge* position, const GraphEdge* value);      // 0x00b534c0
 };
 
+struct PayloadVec {                         // eastl::vector at GraphExtra +08
+    PayloadVec& AssignVector(const PayloadVec& other);   // 0x00473500 operator=
+};
+
 struct GraphExtra {
     uint32_t mLow;                          // +00
     uint32_t mHigh;                         // +04
     void* mpPayload;                        // +08
     uint8_t mData[0x10];                    // +0c
-    void DestroyPayload();                  // 0x00473500
 };
 
 struct GraphExtraVector {
@@ -351,7 +354,7 @@ void cGraphEditor::RemoveEdge(uint32_t a, uint32_t b)
             GraphExtra* last = mExtras.mpEnd - 1;
             e->mLow = last->mLow;
             e->mHigh = last->mHigh;
-            e->DestroyPayload();
+            ((PayloadVec*)&e->mpPayload)->AssignVector(*(const PayloadVec*)&last->mpPayload);
             --mExtras.mpEnd;
             if (mExtras.mpEnd->mpPayload &&
                 *((uint32_t*)mExtras.mpEnd->mpPayload - 1) != 0)

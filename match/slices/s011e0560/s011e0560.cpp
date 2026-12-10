@@ -607,12 +607,13 @@ int Arena::GetExportedObjectByIndex(unsigned index, ExportedObject* out)
         return 0;
 
     ArenaDictEntry* entry = &this->dictionary[index];
+    uint32_t typeId = entry->typeId;
     int local[8];
     ArenaManager mgr;
     mgr.vftable = &PTR_FUN_0140a578;
     void** data = (void**)((void*(__thiscall*)(ArenaManager*))FUN_0140a57c)(&mgr);
     mgr.vftable = &PTR_FUN_0140a578;
-    ArenaTypeEntry* type = (ArenaTypeEntry*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0((int)entry->typeId);
+    ArenaTypeEntry* type = (ArenaTypeEntry*)((ArenaTypeRegistryApi*)*data)->FUN_011eb0a0((int)typeId);
 
     out->field04 = entry->data;
     uint32_t* first = (uint32_t*)FUN_011eb5a0(local, entry, this->dictionary);

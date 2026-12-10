@@ -58,6 +58,8 @@ public:
     char         RemoveItem(void* item, char removeRefs); // 0x00e285a0
     float*       FUN_00e286c0(float* out, u32 count, int param_4, float param_5);
     void         FUN_00e22b50(int flag);                  // 0x00e22b50
+    u32          FUN_00e23250();                          // 0x00e23250 (thiscall)
+    void         FUN_00e26680();                          // 0x00e26680 UpdateCaption (thiscall)
 };
 
 // 8-byte element of the +0xa4 vector: two ref-counted pointers.
@@ -71,6 +73,11 @@ struct cPair {
     void* mpFirst;                                        // +0x00
     void* mpSecond;                                       // +0x04
 };
+
+// thiscall callees on the vectors and the strategy object (ecx = the receiver; each pops its arguments)
+struct cVecA4T   { void FUN_00e280e0(cPair* src); void FUN_00e26bf0(void* pos); };   // 0x00e280e0 (ret 4), 0x00e26bf0 (ret 4)
+struct cVec0cT   { void FUN_00e26c40(void** value); };                               // 0x00e26c40 (ret 4)
+struct cStratObjT { u8 FUN_00cca090(); void FUN_00cca0a0(); };                       // 0x00cca090, 0x00cca0a0
 
 // Vector of 8-byte ref pairs (+0xa4 in cSPUIPosse).
 struct cVec8_16 {
@@ -86,13 +93,7 @@ struct cVec8_16 {
 extern "C" {
     void  FUN_00e28130(cRefPair16* first, cRefPair16* last, void* fn);  // 0x00e28130
     void* FUN_00bf3420(void* vec, void* pos, int b);                    // 0x00bf3420
-    void  FUN_00e26c40(cVec8_16* vec, void** value);                    // 0x00e26c40
-    void  FUN_00e26bf0(cVec8_16* vec, void* pos);                       // 0x00e26bf0
-    u32   FUN_00e23250();                                               // 0x00e23250
-    void  FUN_00e26680_this(cSPUIPosse16* self);                        // 0x00e26680
-    u8    FUN_00cca090_this(void* self);                                // 0x00cca090
     void* FUN_00cd40b0();                                               // 0x00cd40b0
-    void  FUN_00cca0a0(void* self);                                     // 0x00cca0a0
     void  FUN_00e22760();                                               // 0x00e22760
     void  FUN_00e23c00();                                               // 0x00e23c00
     void* FUN_00b5b800();                                               // 0x00b5b800 GetCurrentGameMode
@@ -531,7 +532,6 @@ struct cItemView {
 struct cPair;
 
 extern "C" {
-    void  FUN_00e280e0(cVec8_16* vec, cPair* src);        // 0x00e280e0
     void  FUN_00e26de0(void* first, void* last, void* fn);  // 0x00e26de0
 }
 // Window-object slots reached through the layout.
@@ -579,7 +579,7 @@ char cSPUIPosse16::AddItem(void* item)
     tmp.mpSecond = item;
     ((void (__thiscall*)(void*))VFN(item)[0x00 / 4])(item);
 
-    ((void (__thiscall*)(void*, cPair*))FUN_00e280e0)((void*)((char*)this + 0xa4), &tmp);
+    ((cVecA4T*)((char*)this + 0xa4))->FUN_00e280e0(&tmp);
 
     if (tmp.mpSecond != 0)
         ((void (__thiscall*)(void*))VFN(tmp.mpSecond)[0x04 / 4])(tmp.mpSecond);
@@ -598,55 +598,60 @@ char cSPUIPosse16::AddItem(void* item)
 
     ((void (__thiscall*)(void*, int))VFN(item)[0xb8 / 4])(item, 1);
 
+    bool bDone = false;
     if (FUN_00b5b800() == (void*)0x01654c02) {
         void* strat = FUN_00cd40b0();
         if (((void* (__thiscall*)(void*))VFN(strat)[0x6c / 4])(strat) != 0) {
             void* strat2 = FUN_00cd40b0();
             void* d = ((void* (__thiscall*)(void*))VFN(strat2)[0x6c / 4])(strat2);
-            ((void (__thiscall*)(void*))FUN_00cca0a0)(d);
-            goto done;
+            ((cStratObjT*)d)->FUN_00cca0a0();
+            bDone = true;
         }
     }
 
-    {
+    if (!bDone) {
         void* w3 = layout->FindWindowByID(0x3dae412, 1);
-        if (w3 == 0)
-            goto done;
-        void* w4 = ((void* (__thiscall*)(void*, u32))VFN(w3)[0x0c / 4])(w3, 0x8ed27e7a);
-        if (w4 == 0)
-            goto done;
+        void* w4 = 0;
+        if (w3 != 0)
+            w4 = ((void* (__thiscall*)(void*, u32))VFN(w3)[0x0c / 4])(w3, 0x8ed27e7a);
+        if (w4 != 0) {
+            char cond = 0;
+            int a4 = 0;
+            if (FUN_00b5b800() == (void*)0x01654c02) {
+                void* strat = FUN_00cd40b0();
+                if (((void* (__thiscall*)(void*))VFN(strat)[0x6c / 4])(strat) != 0) {
+                    void* strat2 = FUN_00cd40b0();
+                    void* d = ((void* (__thiscall*)(void*))VFN(strat2)[0x6c / 4])(strat2);
+                    cond = (char)((cStratObjT*)d)->FUN_00cca090();
+                }
+            } else {
+                int e = (int)(mpItemsEnd - mpItemsBegin);
+                cond = (this->FUN_00e23250() == (u32)e) ? 1 : 0;
+            }
 
-        char cond = 0;
-        int a4;
-        if (FUN_00b5b800() == (void*)0x01654c02) {
-            void* strat = FUN_00cd40b0();
-            if (((void* (__thiscall*)(void*))VFN(strat)[0x6c / 4])(strat) != 0) {
-                void* strat2 = FUN_00cd40b0();
-                void* d = ((void* (__thiscall*)(void*))VFN(strat2)[0x6c / 4])(strat2);
-                cond = (char)((u8 (__thiscall*)(void*))FUN_00cca090_this)(d);            }
-        } else {
-            int e = (int)(mpItemsEnd - mpItemsBegin);
-            cond = (((u32 (__thiscall*)(void*))FUN_00e23250)(this) == (u32)e) ? 1 : 0;
+            bool bApply = true;
+            if (cond) {
+                if ((((u32 (__thiscall*)(void*))VFN(w4)[0x20 / 4])(w4) & 4) != 0)
+                    bApply = false;
+                else
+                    a4 = 1;
+            } else {
+                if ((((u32 (__thiscall*)(void*))VFN(w4)[0x20 / 4])(w4) & 4) == 0)
+                    bApply = false;
+                else
+                    a4 = 0;
+            }
+            if (bApply) {
+                ((void (__thiscall*)(void*, int, int))VFN(w4)[0x28 / 4])(w4, 4, a4);
+                this->FUN_00e26680();
+            }
         }
-
-        if (cond) {
-            if ((((u32 (__thiscall*)(void*))VFN(w4)[0x20 / 4])(w4) & 4) != 0)
-                goto done;
-            a4 = 1;
-        } else {
-            if ((((u32 (__thiscall*)(void*))VFN(w4)[0x20 / 4])(w4) & 4) == 0)
-                goto done;
-            a4 = 0;
-        }
-        ((void (__thiscall*)(void*, int, int))VFN(w4)[0x28 / 4])(w4, 4, a4);
-        ((void (__thiscall*)(void*))FUN_00e26680_this)(this);
     }
 
-done:
     ((void (__thiscall*)(void*))VFN(item)[0x00 / 4])(item);
     {
         void* stage = item;
-        ((void (__thiscall*)(void*, void**))FUN_00e26c40)((void*)((char*)this + 0x0c), &stage);
+        ((cVec0cT*)((char*)this + 0x0c))->FUN_00e26c40(&stage);
     }
     if (item != 0)
         ((void (__thiscall*)(void*))VFN(item)[0x04 / 4])(item);
@@ -697,7 +702,7 @@ char cSPUIPosse16::RemoveItem(void* item, char removeRefs)
             FUN_00e26de0(mpRefsBegin, mpRefsEnd, (void*)&FUN_00e22760);
         }
 
-        ((void (__thiscall*)(void*, void*))FUN_00e26bf0)((void*)((char*)this + 0xa4), (void*)found);
+        ((cVecA4T*)((char*)this + 0xa4))->FUN_00e26bf0((void*)found);
         FUN_00e28130(mpItemsBegin, mpItemsEnd, (void*)&FUN_00e23c00);
         mDirty1d4 = 1;
         return 1;

@@ -102,15 +102,6 @@ struct SaveAreaPath {
     virtual const wchar_t* GetPath(); // +0x28
 };
 
-extern void  FUN_00692f60(int);                          // 0x00692f60 (thiscall-ish)
-extern int   FUN_00ab30c0();                             // 0x00ab30c0
-extern void  FUN_00692850();                             // 0x00692850
-extern void* SP_GetDataDir();                            // 0x00b3d2e0-ish data dir
-extern void  Stopwatch_SetUnits(void*, int);             // 0x00b1e410-style timer
-extern void* SP_MessageServer();                         // 0x00b3d300-like server getter
-extern void  FUN_013c2240();                             // 0x013c2240 atexit callback
-extern void  FUN_013c2230();                             // 0x013c2230 atexit callback
-extern "C" int atexit(void (*)(void));
 extern void* FUN_00688f00(void* out, void* a, void* b);  // 0x00688f00 path normalize
 extern void* FUN_00693cd0(void* a, void* b, void* c, void* d); // 0x00693cd0
 extern void  FUN_00693900();                             // 0x00693900
@@ -296,62 +287,96 @@ void LoadSavedGame(void* p)
 }
 
 // ===========================================================================
-// @ 0x00b27360  (large) simulator saved-game handler
-// ===========================================================================
-void SimSavedGameHandler2(void* p)
+// initialiser (0x00b27360) of the saved-game test-script host.  `this` is the object's message-listener
+// sub-object plus 4: the listener itself starts 4 bytes before it.
+
+// the two function-local lazy handles (cRegNode-derived, linked into a global list)
+struct LazyHandle {
+    virtual ~LazyHandle() {}
+    LazyHandle* mpNext;
+    int         mArg;
+    char        mResolved;
+    LazyHandle(int a);          // 0x00692f60
+    bool IsResolved();          // 0x00ab30c0
+    bool Resolve();             // 0x00692850
+};
+struct LazyHandleC : LazyHandle {
+    LazyHandleC() : LazyHandle(0) {}
+    virtual ~LazyHandleC() {}   // vtable 0x0145f948
+};
+struct LazyHandleD : LazyHandle {
+    LazyHandleD() : LazyHandle(0) {}
+    virtual ~LazyHandleD() {}   // vtable 0x0145f958
+};
+
+struct SavedGameMessageServer {
+    virtual void m0(); virtual void m1(); virtual void m2();
+    virtual void m3(); virtual void m4(); virtual void m5();
+    virtual void m6(); virtual void m7(); virtual void m8();
+    virtual void AddListener(void* pListener, uint32_t id);   // +0x24
+};
+SavedGameMessageServer* GetSavedGameMessageServer();   // 0x0067dcc0
+const wchar_t* GetDataDir();                           // 0x00688cb0
+
+struct SavedGameWString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void* mAllocator;
+    void Assign(const wchar_t* first, const wchar_t* last);    // 0x00423650
+};
+extern uint32_t g_SavedGameMsgIds[4];                  // 0x0145f8e0
+struct SavedGameStopwatch { void SetUnits(int units); };   // 0x0093a1a0
+extern SavedGameStopwatch gSavedGameTimerA;            // 0x0167df70
+extern SavedGameStopwatch gSavedGameTimerB;            // 0x0167df88
+
+struct SavedGameTestHost {
+    char pad[0x1c];
+    SavedGameMessageServer* mpServer;   // +0x1c
+    void* mpListener;                   // +0x20
+    const uint32_t* mpIds;              // +0x24
+    int mnIds;                          // +0x28
+    int mArg;                           // +0x2c
+    SavedGameWString mTestScriptsDir;   // +0x30
+    void Init();                        // 0x00b27360
+};
+
+// @ 0x00b27360
+void SavedGameTestHost::Init()
 {
-    uint8_t* self = (uint8_t*)p;
-    static uint32_t s_flag094 = 0;
+    static LazyHandleC sC;
+    if (!sC.IsResolved())
+        sC.Resolve();
+    static LazyHandleD sD;
+    if (!sD.IsResolved())
+        sD.Resolve();
 
-    if ((s_flag094 & 1) == 0) {
-        s_flag094 |= 1;
-        FUN_00692f60(0);
-        *(void**)(0x0167e080) = (void*)0x0145f948;
-        atexit(FUN_013c2240);
-    }
-    if (FUN_00ab30c0() == 0)
-        FUN_00692850();
-
-    if ((s_flag094 & 2) == 0) {
-        s_flag094 |= 2;
-        FUN_00692f60(0);
-        *(void**)(0x0167e06c) = (void*)0x0145f958;
-        atexit(FUN_013c2230);
-    }
-    if (FUN_00ab30c0() == 0)
-        FUN_00692850();
-
-    uint16_t* dir = (uint16_t*)SP_GetDataDir();
-    uint16_t* end = dir;
+    const wchar_t* dir = GetDataDir();
+    const wchar_t* end = dir;
     while (*end != 0)
         ++end;
-    ((WStringFwd*)dir)->Assign(dir, end);
+    mTestScriptsDir.Assign(dir, end);
 
-    int local_10[2];
-    int local_8;
-    void* r = FUN_0057cba0(local_10, self + 0x30, L"TestScripts\\");
-    if (r != (void*)(self + 0x30))
-        ((WStringFwd*)(*(void**)r))->Assign(*(void**)r, *(void**)((char*)r + 4));
-    if (((local_8 - local_10[0]) & 0xfffffffeu) > 2 && local_10[0] != 0)
-        operator_delete((void*)local_10[0]);
+    SavedGameWString joined;
+    SavedGameWString* r = (SavedGameWString*)FUN_0057cba0(&joined, &mTestScriptsDir, L"TestScripts\\");
+    if (r != &mTestScriptsDir)
+        mTestScriptsDir.Assign(r->mpBegin, r->mpEnd);
+    if ((joined.mpCapacity - joined.mpBegin) > 1 && joined.mpBegin)
+        operator_delete(joined.mpBegin);
 
-    Stopwatch_SetUnits((void*)0x0167df70, 4);
-    Stopwatch_SetUnits((void*)0x0167df88, 4);
+    gSavedGameTimerA.SetUnits(4);
+    gSavedGameTimerB.SetUnits(4);
 
-    int iVar1 = (int)self - 4;
-    int* msgSrv = (int*)SP_MessageServer();
-    *(int*)(self + 0x1c) = (int)msgSrv;
-    *(int*)(self + 0x20) = iVar1;
-    *(uint32_t*)(self + 0x24) = 0x0145f8e0;
-    *(uint32_t*)(self + 0x28) = 4;
-    *(uint32_t*)(self + 0x2c) = 0;
-    if (msgSrv != 0 && iVar1 != 0) {
-        uint32_t off = 0;
-        do {
-            ((void (*)(int, int))*(int*)(*msgSrv + 0x24))(
-                iVar1, *(int*)(0x0145f8e0 + off));
-            off += 4;
-        } while (off < 0x10);
+    void* pListener = (char*)this - 4;
+    SavedGameMessageServer* server = GetSavedGameMessageServer();
+    mpServer = server;
+    mpListener = pListener;
+    mpIds = g_SavedGameMsgIds;
+    mnIds = 4;
+    mArg = 0;
+    if (server && pListener) {
+        for (int i = 0; i < 4; i++)
+            server->AddListener(pListener, g_SavedGameMsgIds[i]);
     }
 }
 

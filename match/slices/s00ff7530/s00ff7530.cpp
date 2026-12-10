@@ -231,7 +231,7 @@ class cTerraformingManager { public:
 cTerraformingManager* TerraformingManager();     // 0x00B3D430
 
 class cTerrainSphere { public:
-	void Refresh();                              // 0x00C75570
+	void Refresh0xc75570();                      // 0x00C75570 (symbols/ maps the plain name Refresh@cTerrainSphere to 0x43cfc0: stale)
 };
 struct cNounManager {
 	cTerrainSphere* GetCurrentTerrainSphere();   // 0x00F67D90
@@ -394,7 +394,7 @@ void cSPSimPlanetHighLOD::UpdateGenesisDevice(uint64_t deltaTime)
 				{
 					ResourceKey pick = kNullKey;
 					if (NounManager()->GetCurrentTerrainSphere())
-						NounManager()->GetCurrentTerrainSphere()->Refresh();
+						NounManager()->GetCurrentTerrainSphere()->Refresh0xc75570();
 					FixedVector5 scratch;
 					char* creature = CreatureLookup()->FindByID(top ? 0x5029da65 : 0xef2601ca);
 					if (creature)

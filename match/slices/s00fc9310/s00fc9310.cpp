@@ -427,8 +427,8 @@ void MovieDecoder::UpdateRenderables(int frame, int* outFrame, void* a3)
     VideoRenderable* renderable;
     if (mVideoDecoder == 0) {
         *outFrame = 0;
-        renderable = 0;
     } else {
+        renderable = 0;
         uint32_t used = mRenderableQueue->GetDecoderListSize();
         uint32_t i = 0;
         while (i < used) {
@@ -445,7 +445,6 @@ void MovieDecoder::UpdateRenderables(int frame, int* outFrame, void* a3)
 
         uint32_t filled = mRenderableQueue->GetFilledListSize();
         uint32_t count = 0;
-        renderable = 0;
         int prev = 0;
         bool havePrev = false;
         for (uint32_t k = filled; k > 0; --k) {
@@ -463,19 +462,14 @@ void MovieDecoder::UpdateRenderables(int frame, int* outFrame, void* a3)
         }
 
         if (filled > 0) {
-            for (;;) {
-                renderable = mRenderableQueue->PeekFilledList();
-                if (renderable->mFrameNumber >= frame)
-                    break;
-                ++count;
-                if (count >= filled)
-                    break;
+            while ((renderable = mRenderableQueue->PeekFilledList())->mFrameNumber < frame
+                   && ++count < filled) {
                 renderable = mRenderableQueue->PopFromFilledList();
                 if (renderable->mState == 0) {
                     mRenderableQueue->AddToEmptyList(renderable);
                     mEmptyVideoRenderablesSemaphore->Post(1);
                 } else {
-                    mRenderableQueue->AddToFilledList(renderable);
+                    mRenderableQueue->AddToRendererList(renderable);
                 }
             }
             renderable->Reset();
@@ -484,7 +478,7 @@ void MovieDecoder::UpdateRenderables(int frame, int* outFrame, void* a3)
     }
 
     if (mSubtitleDecoder != 0)
-        mSubtitleDecoder->SetCurrentTime(renderable->mFrameNumber, a3);
+        mSubtitleDecoder->SetCurrentTime((*(VideoRenderable**)outFrame)->mFrameNumber, a3);
 }
 
 // @ 0x00fc9670

@@ -62,7 +62,7 @@ struct HoleTree {
     void DoNukeSubtree(void* p);   // 0x9a9600
     HoleIter DoInsertValueImpl(HoleNodeBase* pNodeParent, const HoleValue& value, bool bForceToLeft);
     HolePairIB DoInsertValue(const HoleValue& value, true_type);
-    void DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value); // 0x6bf8f0
+    void DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value, true_type); // 0x6bf8f0
 };
 
 // @ 0x006bef70
@@ -418,36 +418,20 @@ void PFHoleTable::FUN_006bf5a0()
 }
 
 // ===========================================================================
-// PFHoleTable's rbtree view (HoleRecord-keyed).  The tree object lives at
-// PFHoleTable+0xc, so its member functions take ecx = that address.
+// The whole PFHoleTable (0x28 bytes): the running total, then the HoleTree
+// (compare at +8, anchor at +0xc, size at +0x1c, allocator at +0x20).
 // ===========================================================================
-struct HoleTreeNode {
-    HoleTreeNode* mpNodeRight;   // +0x00
-    HoleTreeNode* mpNodeLeft;    // +0x04
-    HoleTreeNode* mpNodeParent;  // +0x08
-    uint8         mColor;        // +0x0c
-    char          pad0d[3];      // +0x0d
-    uint32        mField10;      // +0x10
-    uint32        mField14;      // +0x14
-    uint32        mOffsetLo;     // +0x18
-    uint32        mOffsetHi;     // +0x1c
-};
+union Pair64 { uint64 q; uint32 d[2]; };
 
-// The whole PFHoleTable (0x28 bytes); the tree object is the +0xc view below.
 struct HoleTable {
     uint64       mTotal;         // +0x00  running size/offset
-    HoleTreeNode mAnchor;        // +0x0c  map base (squid) node
+    uint32       mCompare;       // +0x08
+    HoleNodeBase mAnchor;        // +0x0c
     uint32       mnSize;         // +0x1c
-    uint32       unk20;          // +0x20
+    uint32       mAllocator;     // +0x20
     uint32       unk24;          // +0x24
-};
 
-struct HoleTreeC {
-    HoleTreeNode mAnchor;        // +0x00 (== PFHoleTable+0xc)
-    uint32       mnSize;         // +0x10
-    uint32       unk14;          // +0x14
-
-    uint64 FindHole(uint32 a, uint32 b);
+    uint64 FindHole(uint32 a, uint32 b);   // 0x006bfc50
 };
 
 // ---------------------------------------------------------------------------
@@ -661,7 +645,7 @@ void FUN_006bf5d0(HoleNode** first, HoleNode** last, int depth, HoleLess cmp)
 // ---------------------------------------------------------------------------
 // @ 0x006bf8f0  HoleTree::DoInsertValueHint (rbtree insert with a hint node)
 // ---------------------------------------------------------------------------
-void HoleTree::DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value)
+void HoleTree::DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value, true_type)
 {
     HoleNodeBase* const pAnchor = &mAnchor;
     HoleNode* const pFirst = (HoleNode*)mAnchor.mpNodeParent;
@@ -701,70 +685,84 @@ void HoleTree::DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const Hole
 // ---------------------------------------------------------------------------
 void* FUN_006bfc20(HoleTree* tree, uint32* outIter, HoleNode* hintNode, const HoleValue* value)
 {
-    tree->DoInsertValueHint(outIter, hintNode, value);
+    tree->DoInsertValueHint(outIter, hintNode, value, true_type());
     return outIter;
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x006bfc50  HoleTreeC::FindHole
+// @ 0x006bfc50  PFHoleTable::FindHole
 //   Find the smallest hole able to hold (a, b); on success carve it out (erase,
-//   then re-insert the leftover tail) and return the hole's start offset.
+//   then re-insert the leftover tail with its start advanced) and return the
+//   hole's start offset.  If nothing fits, grow the running total by (a, b)
+//   and return the old total.
 // ---------------------------------------------------------------------------
-uint64 HoleTreeC::FindHole(uint32 a, uint32 b)
+uint64 HoleTable::FindHole(uint32 a, uint32 b)
 {
-    HoleTreeNode* const pAnchor = &mAnchor;
-    HoleTreeNode* pNode = (HoleTreeNode*)mAnchor.mpNodeParent;
-    HoleTreeNode* pBest = pAnchor;
+    HoleNodeBase* const pAnchor = &mAnchor;
+    HoleNodeBase* pNode = mAnchor.mpNodeLeft;     // begin()
+    HoleNodeBase* pBest = pAnchor;
     uint32 bestLo = 0xffffffff;
     uint32 bestHi = 0xffffffff;
 
     if (pNode != pAnchor) {
         do {
-            const uint32 hi = *(uint32*)((char*)pNode + 0x1c);
-            const uint32 lo = *(uint32*)((char*)pNode + 0x18);
-            if (b <= hi && (hi != b || a <= lo) && hi <= bestHi &&
+            const uint32 hi = ((HoleNode*)pNode)->mValue.mB;
+            const uint32 lo = ((HoleNode*)pNode)->mValue.mA;
+            if (hi >= b && (hi != b || lo >= a) && hi <= bestHi &&
                 (hi < bestHi || lo < bestLo)) {
-                bestHi = hi;
                 bestLo = lo;
+                bestHi = hi;
                 pBest = pNode;
-                if (lo == a && hi == b) break;
+                if (lo == a && hi == b)
+                    break;
             }
-            pNode = (HoleTreeNode*)RBTreeIncrement(pNode);
+            pNode = (HoleNodeBase*)RBTreeIncrement(pNode);
         } while (pNode != pAnchor);
 
         if (pBest != pAnchor) {
-            const uint64 oldStart = *(uint64*)((char*)pBest + 0x10);
-            const uint32 holeLo = *(uint32*)((char*)pBest + 0x18);
-            const uint32 holeHi = *(uint32*)((char*)pBest + 0x1c);
-            const uint32 newLo  = holeLo + a;
-            const uint32 newHi  = holeHi + b + (newLo < holeLo ? 1 : 0);
+            const uint32 startLo = (uint32)((HoleNode*)pBest)->mValue.mOffset;
+            const uint32 startHi = (uint32)(((HoleNode*)pBest)->mValue.mOffset >> 32);
+            const uint32 holeLo = ((HoleNode*)pBest)->mValue.mA;
+            const uint32 holeHi = ((HoleNode*)pBest)->mValue.mB;
+            const uint32 newLo  = startLo + a;
+            const uint32 newHi  = startHi + b + (newLo < startLo ? 1 : 0);
             const uint32 tailLo = holeLo - a;
             const uint32 tailHi = holeHi - b - (holeLo < a ? 1 : 0);
 
+            HoleNodeBase* pNext = (HoleNodeBase*)RBTreeIncrement(pBest);
             --mnSize;
+            RBTreeIncrement(pBest);
             RBTreeErase(pBest, pAnchor);
             DeleteTreeNode(pBest);
 
             if (tailLo != 0 || tailHi != 0) {
                 HoleValue v;
-                v.mOffset = ((uint64)newHi << 32) | newLo;
+                Pair64 off;
+                off.d[0] = newLo;
+                off.d[1] = newHi;
+                v.mOffset = off.q;
                 v.mA      = tailLo;
                 v.mB      = tailHi;
-                uint32 outIter = 0;
-                // Route through the shared insert helper on the tree view.
-                ((HoleTree*)((char*)this - 8))->DoInsertValueHint(&outIter, 0, &v);
+                uint32 outIter;
+                ((HoleTree*)((char*)this + 8))->DoInsertValueHint(&outIter, (HoleNode*)pNext, &v, true_type());
             }
-            return oldStart;
+            Pair64 start;
+            start.d[0] = startLo;
+            start.d[1] = startHi;
+            return start.q;
         }
     }
 
-    {
-        // No hole fits: grow the table by (a, b) and return the previous total.
-        const uint64 old = *(uint64*)this;
-        const uint32 newLo = *(uint32*)this + a;
-        const uint32 newHi = *(uint32*)((char*)this + 4) + b + (newLo < a ? 1 : 0);
-        *(uint32*)((char*)this + 4) = newHi;
-        *(uint32*)this = newLo;
-        return old;
-    }
+    const uint32 oldLo = (uint32)mTotal;
+    const uint32 oldHi = (uint32)(mTotal >> 32);
+    const uint32 newLo = oldLo + a;
+    const uint32 newHi = oldHi + b + (newLo < oldLo ? 1 : 0);
+    Pair64 total;
+    total.d[0] = newLo;
+    total.d[1] = newHi;
+    mTotal = total.q;
+    Pair64 old;
+    old.d[0] = oldLo;
+    old.d[1] = oldHi;
+    return old.q;
 }

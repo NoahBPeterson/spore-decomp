@@ -553,7 +553,7 @@ void HELPER_Imdct12X4(float* x, float* y)
 {
     if (((unsigned)x | (unsigned)y) & 0xf) {
         for (int i = 0; i < 4; i++)
-            Imdct12X1Local(x + i, y);
+            Imdct12X1Local(x + i, y + i);
         return;
     }
     memset(y, 0, 0x240);

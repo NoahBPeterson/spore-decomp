@@ -488,7 +488,7 @@ extern char g_vtbl_cmd_alpha;     // 0x0141444C
 extern char g_vtbl_cmd_size;      // 0x01414464
 
 // Returns the cCommandBase subobject of the freshly allocated command (esi in the original).
-cCommandBase* CommandBaseCtor(void* cmd);  // 0x0083C800
+cCommandBase* __fastcall CommandBaseCtor(void* cmd);  // 0x0083C800
 typedef void(__thiscall* RegFn)(void*, void*, cCommandBase*);
 typedef void(__thiscall* CmdRegFn)(void*, const char*, void*);
 

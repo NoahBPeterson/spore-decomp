@@ -255,7 +255,10 @@ struct cSPEditorPhysicsWorld {
     void SetMode(int a, int b);                          // 0x7c3ce0
     void Shutdown();                                     // 0x7c3ba0
 };
-struct SceneA { void Fn(); void Fn2(); };                            // FUN_00b3d470 result
+struct SceneA {                                                       // FUN_00b3d470 result
+    void EnterSpaceMode();                                            // 0x010363a0
+    void InitForSpaceMode();                                          // 0x010364b0
+};
 struct SceneB {                                          // FUN_00b3d320 result
     PropList* Fn2();                                     // 0xb1de80
 };
@@ -499,7 +502,7 @@ void Owner::Setup()
         phys->Init(0);
         phys->SetMode(0xf, 0);
     }
-    GetSceneA()->Fn();
+    GetSceneA()->EnterSpaceMode();
     // (scene object released below)
     if (e2) e2->Release();
     if (e1) e1->Release();
@@ -509,7 +512,7 @@ void Owner::Setup()
 // @ 0x00b35860
 void Owner::Teardown()
 {
-    GetSceneA()->Fn2();
+    GetSceneA()->InitForSpaceMode();
     World* w = GetGonzagoModelWorld();
     if (w) {
         w->AddRef();

@@ -7,7 +7,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int  FUN_0114dca0(void*);                 // 0x0114dca0  cdecl, ret
-extern "C" double log2(double);
 #include <xmmintrin.h>
 #include <math.h>
 #include "rw/audio/core/DecoderRegistry.h"
@@ -16,6 +15,13 @@ extern "C" double log2(double);
 #include "rw/audio/core/SubMix.h"
 #include "rw/audio/core/System.h"
 #include "rw/audio/core/TimerHandle.h"
+
+extern "C" char g_14b3dd4[];              // 0x014b3dd4  RevObj vtable
+namespace rw { namespace audio { namespace core {
+struct PlugInHdr {
+    void InitSndPlayer1();                // 0x0112dbb0  PlugIn::Initialize<SndPlayer1>
+};
+}}}
 
 // ---- items of slice s011399e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_revA[27] = { 0.0f, 0.12f, 0.23f, 0.3f, 0.35f, 0.4f, 0.43f, 0.46f, 0.5f, 0.0f, 12.5f, 25.0f, 37.5f, 50.0f, 62.5f, 75.0f, 87.5f, 100.0f, 0.0f, 0.31f, 0.45f, 0.53f, 0.57f, 0.61f, 0.64f, 0.67f, 0.7f };              // 0x014b2374
@@ -186,14 +192,10 @@ namespace rw { namespace audio { namespace core {
 RevObj* RevObj::F_e10()
 {
     void* p = this;
-    *(void**)p = (void*)0x14b3dd4;
+    *(void**)p = g_14b3dd4;
     for (int i = 0; i < 3; i++) ((AllPassFilter*)((char*)p + 0x40 + i * 0x18))->FUN_0114e230();
     for (int i = 0; i < 3; i++) ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d730();
-    /* PlugIn::Initialize<...>(p+0x13c) */
-    A<int>(p, 0x13c) = 0;
-    A<int>(p, 0x148) = 0x13f9034;
-    A<int>(p, 0x14c) = 0;
-    A<u8>(p, 0x150) = 3;
+    ((PlugInHdr*)((char*)p + 0x13c))->InitSndPlayer1();   // PlugIn::Initialize<SndPlayer1>
     for (int i = 0; i < 6; i++) ((CombFilter*)((char*)p + 0x1dc + i * 0x24))->FUN_0114dce0();
     for (int i = 0; i < 6; i++) ((DelayLine*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d730();
     return this;
@@ -212,8 +214,8 @@ void RevObj::F_f20()
     int mx = 0;
     for (int i = 0; i < n; i++)
         if (mx < A<int>(p, 0x428 + i * 4)) mx = A<int>(p, 0x428 + i * 4);
-    double v6 = (double)A<int>(p, 0x190) - (double)A<int>(p, 0x190) * 10.0 / (0.3010299956639812 * log2((double)A<float>(p, 0x1c4)));
-    double v1 = (double)mx - (double)mx * 10.0 / (0.3010299956639812 * log2((double)max1));
+    double v6 = (double)A<int>(p, 0x190) - (double)A<int>(p, 0x190) * 10.0 / log10((double)A<float>(p, 0x1c4));
+    double v1 = (double)mx - (double)mx * 10.0 / log10((double)max1);
     double dv = (v6 + v1) - (double)A<float>(p, 0x18);
     A<float>(A<void*>(p, 8), 0x28) = (float)(dv + (double)A<float>(A<void*>(p, 8), 0x28));
     A<float>(p, 0x18) = (float)(v6 + v1);
@@ -249,7 +251,7 @@ int RevObj::F_fe0(void* sys)
         else if (g < 2.0f) A<float>(p, 0x30) = 2.0f;
         g = A<float>(p, 0x30) * 0.8f;
         float hi = g * 1.5f;
-        if (hi > 100.0f) { g = 66.666664f; hi = 100.0f; A<float>(p, 0x30) = 83.333336f; }
+        if (hi > 100.0f) { g = 66.666664f; hi = 100.0f; A<float>(p, 0x30) = 83.333328f; }
         float step = (hi - g) * 0.2f;
         A<float>(p, 0x164) = g;
         A<float>(p, 0x168) = step + g;
@@ -330,7 +332,7 @@ int RevObj::F_fe0(void* sys)
 namespace rw { namespace audio { namespace core {
 void __cdecl FUN_0113a4c0(void* self)
 {
-    if (A<float>(self, 0x28) > 0.0f) {
+    if (!(A<float>(self, 0x28) <= 0.0f)) {
         if (A<float>(self, 0x28) != A<float>(self, 0x158) ||
             A<float>(self, 0x30) != A<float>(self, 0x15c) ||
             A<float>(self, 0x38) != A<float>(self, 0x160) ||
@@ -338,7 +340,7 @@ void __cdecl FUN_0113a4c0(void* self)
             ((RevObj*)self)->F_fe0(A<void*>(self, 4));
         return;
     }
-    if (A<float>(self, 0x158) <= 0.0f) return;
+    if (!(A<float>(self, 0x158) > 0.0f)) return;
     for (int i = 0; i < 6; i++) {
         ((DelayLine*)((char*)self + 0x2b4 + i * 0x3c))->FUN_0114d9d0(A<int>(self, 0x17c + i * 4) + 1);
         FUN_0114dca0((char*)self + 0x1dc + i * 0x24);

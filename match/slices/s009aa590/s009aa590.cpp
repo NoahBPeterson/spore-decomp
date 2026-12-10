@@ -506,7 +506,7 @@ void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
 struct BakedData { char pad[0x10]; uint32_t count; };
 struct Baked {
     BakedData* d;
-    void Create(int n, int count, const float* rate);  // 0x009ACA60
+    void Create(uint32_t n, uint32_t count, const uint32_t* bits, float rate);  // 0x009ACA60 (ret 16)
     void F9ae350(int a, float b, Obj* o, void* p2);    // 0x009AE350
 };
 void __cdecl F9a9c00(Obj* o, void* p2, float f);  // 0x009A9C00
@@ -520,8 +520,7 @@ void __cdecl BuildBaked(Obj* o, void* p2, Baked* b, float t, float rate)
     F9a9c00(o, p2, 0.0f);
     uint32_t bits[8] = {0, 0, 0, 0, 0, 0, 0, 0};
     CollectBits(o, (int*)&t, bits);
-    float r = rate;
-    b->Create(n, *(int*)&t, &r);
+    b->Create(n, *(int*)&t, bits, rate);
     b->F9ae350(0, 0.0f, o, p2);
     if (b->d && b->d->count > 1)
         F9aa3a0(o, p2, b, b->d->count - 1);

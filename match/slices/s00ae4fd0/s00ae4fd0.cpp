@@ -40,14 +40,16 @@ char  __cdecl FUN_00ac8050(void*, int, void*);             // 0x00ac8050
 int   __cdecl FUN_00ae3390(void*);                         // 0x00ae3390
 int   __cdecl FUN_00ae33b0(void*);                         // 0x00ae33b0
 void* __cdecl FUN_00c420d0(void);                          // 0x00c420d0
-float __cdecl FUN_00bfc400(void);                          // 0x00bfc400
+struct VtObj { float NodeValue(); };                      // 0x00bfc400
 void  __cdecl FUN_00695040(void*, const wchar_t*);         // 0x00695040
 void  __cdecl FUN_00695080(void*, const wchar_t*);         // 0x00695080
 void* __cdecl EA_ConvertToString16(void*, void*);          // 0x0093c6d0
 void  __cdecl EA_ConvertToString16Impl(void*, const char*, unsigned); // 0x0093c5a0
-void  __cdecl EA_RangeInitialize(void*, unsigned);         // 0x00579a90
 void  __cdecl EA_ReadInt32(void*, void*, unsigned, unsigned); // 0x0093a780
-void  __cdecl eastl_string16_copy(void*, const void*);     // 0x0056e2d0
+struct EStrOps {
+    void RangeInitialize(const wchar_t* p);                    // 0x00579a90
+    void CopyConstruct(const void* src);                       // 0x0056e2d0
+};
 void  __cdecl FUN_00b5b6f0(void*);                          // 0x00b5b6f0
 void  __cdecl FUN_00b5b690(void*);                          // 0x00b5b690
 
@@ -358,12 +360,8 @@ void SimSingleton::RemoveInactiveEntries(void* arg)
         }
         void* chosen = 0;
         if (*(int*)((char*)current + 0x684) < 1) {
-            void* objs;
-            if (((TC*)current)->F_00bfc600() != 0)
-                goto emit;
-            if (FUN_00ae33b0(0) == 0)
-                goto emit;
-            objs = FUN_00c420d0();
+            if (((TC*)current)->F_00bfc600() == 0 && FUN_00ae33b0(0) != 0) {
+            void* objs = FUN_00c420d0();
             {
                 char best = 0;
                 for (void** p = *(void***)objs; p != *(void***)((char*)objs + 4); ++p) {
@@ -391,7 +389,7 @@ void SimSingleton::RemoveInactiveEntries(void* arg)
                         float dx = qf[0] - pf[0];
                         float dy = qf[1] - pf[1];
                         float dz = qf[2] - pf[2];
-                        if (dx * dx + dy * dy + dz * dz > FUN_00bfc400())
+                        if (dx * dx + dy * dy + dz * dz > ((VtObj*)((char*)current + 0x588))->NodeValue())
                             continue;
                     }
                     b = 0;
@@ -422,7 +420,7 @@ void SimSingleton::RemoveInactiveEntries(void* arg)
                                 if (((PFn0i)VSlot(r2, 0x4c))(r2) != -1) {
                                     FUN_00b3d2c0(id, (int)r2);
                                     if (FUN_00ae3390((void*)id) == 0)
-                                        goto emit;
+                                        break;
                                 }
                                 t = 0;
                                 b = 5;
@@ -435,8 +433,8 @@ void SimSingleton::RemoveInactiveEntries(void* arg)
                     }
                 }
             }
+            }
         }
-emit:
         if (current != 0)
             ((PFn1v)VSlot((char*)current + 0x588, 0x50))((char*)current + 0x588, chosen);
     }
@@ -632,9 +630,9 @@ char __cdecl FUN_00ae5a20(void* functor, const char* name, PtrVec* v)
             tmp.mpBegin = &gEmptyString16;
             tmp.mpEnd = &gEmptyString16;
             tmp.mpCap = &gEmptyString16 + 1;
-            EA_RangeInitialize(&tmp.mpBegin, 0);
+            ((EStrOps*)&tmp.mpBegin)->RangeInitialize(&gEmptyString16);
         }
-        eastl_string16_copy(&key, &tmp.mpBegin);
+        ((EStrOps*)&key)->CopyConstruct(&tmp.mpBegin);
         {
             char* tb = (char*)tmp.mpBegin;
             if ((int)((char*)tmp.mpCap - tb & 0xfffffffe) > 2 && tb != 0)
@@ -698,11 +696,10 @@ char __cdecl FUN_00ae5360(void* functor, const char* name, const wchar_t* key, v
         conv.mpBegin = &gEmptyString16;
         conv.mpEnd = &gEmptyString16;
         conv.mpCap = &gEmptyString16 + 1;
-        EA_RangeInitialize(&conv.mpBegin, 0);
     } else {
         EA_ConvertToString16Impl(&conv, name, 0xffffffffu);
     }
-    eastl_string16_copy(&str, &conv.mpBegin);
+    ((EStrOps*)&str)->CopyConstruct(&conv.mpBegin);
     {
         char* b = (char*)conv.mpBegin;
         if ((int)((char*)conv.mpCap - b & 0xfffffffe) > 2 && b != 0)
@@ -788,11 +785,10 @@ char __cdecl FUN_00ae5530(void* functor, const char* name, const wchar_t* key, v
         conv.mpBegin = &gEmptyString16;
         conv.mpEnd = &gEmptyString16;
         conv.mpCap = &gEmptyString16 + 1;
-        EA_RangeInitialize(&conv.mpBegin, 0);
     } else {
         EA_ConvertToString16Impl(&conv, name, 0xffffffffu);
     }
-    eastl_string16_copy(&str, &conv.mpBegin);
+    ((EStrOps*)&str)->CopyConstruct(&conv.mpBegin);
     {
         char* b = (char*)conv.mpBegin;
         if ((int)((char*)conv.mpCap - b & 0xfffffffe) > 2 && b != 0)

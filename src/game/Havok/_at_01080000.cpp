@@ -242,7 +242,9 @@ class hkRayCollidableFilter_s0108_2350 {
 class hkCollisionFilter_s0108_2350 : public hkReferencedObject_s0108_2350, public hkCollidableCollidableFilter_s0108_2350, public hkShapeCollectionFilter_s0108_2350, public hkRayShapeCollectionFilter_s0108_2350, public hkRayCollidableFilter_s0108_2350 { public:
     hkCollisionFilter_s0108_2350() {}
 };
-class hkCollisionDispatcher_s0108_2350 { public: void registerContactMgrFactory(hkContactMgrFactory* f, int responseType); };   // 0x10ccbd0
+class hkCollisionDispatcher_s0108_2350 { public:
+    void registerContactMgrFactory(hkContactMgrFactory* f, int responseType);   // 0x010ccbd0
+};
 struct hkSimpleConstraintContactMgrFactory : hkContactMgrFactory {
     hkWorld_s0108_2350* m_world;                                // +8
     HK_CLASS_ALLOC(0x1f)

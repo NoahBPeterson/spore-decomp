@@ -13,7 +13,6 @@
 #include "SP/cStarManager.h"
 #include "SP/cString.h"
 #include "eastl/map.h"
-#include "SP/cSPUIEventLog.h"
 using eastl::rbtree_node_base;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -72,7 +71,7 @@ virtual void s4c();
 virtual void s50();
 virtual void s54();
 virtual void s58();
-virtual void SetShade(uint32_t color);           // +0x5c
+virtual void s5c();
 virtual void s60();
 virtual void s64();
 virtual void s68();
@@ -106,6 +105,9 @@ virtual void sd4();
 virtual void sd8();
 virtual void sdc();
 virtual void se0();
+virtual void se4();
+virtual void se8();
+virtual void sec();
     virtual void Anchor(int mode);                   // +0xe4
     virtual void se8b();                             // +0xe8
     virtual void secb();                             // +0xec
@@ -144,7 +146,6 @@ class cSPUIAnimator_s00dd_5a30 {
  public:
     void* Append(void* anim, void* owner, uint32_t id);          // 0x007f8fd0
     void AddAnimation(void* anim, void* owner, uint32_t id);     // 0x007f8d10
-    void RemoveAnimation(void* p, int z);                        // 0x007f6210
 };
 namespace SPUIHelpers {
 float GetElapsedSeconds();                                       // 0x00805080
@@ -168,7 +169,6 @@ struct WString {
     wchar_t* mpEnd;      // +0x04
     wchar_t* mpCapacity; // +0x08
     uint32_t mAllocator; // +0x0c
-    void assign(const wchar_t* s);    // 0x005c3d90
 };
 class RefCountBase {
  public:
@@ -210,7 +210,7 @@ class cFeedbackEvent : public IRefBase, public RefCountBase {
     IUnknown32* mpUserData;       // +0x58
     uint32_t mData3;              // +0x5c
     union { uint32_t m60; uint8_t m60b; };   // +0x60
-    void (*mCallback)(int, int);  // +0x64
+    uint32_t m64;                 // +0x64
     WString mEventString;         // +0x68
     cSPUILayout_s00dd_5a30* mpItemLayout;    // +0x78
     uint32_t mBackGroundId;       // +0x7c
@@ -229,6 +229,45 @@ struct EventNode : rbtree_node_base {
     cFeedbackEvent* mValue;  // +0x14
 };
 rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);   // 0x00921580
+struct EventMap {
+    uint32_t mCompare;            // +0x00
+    rbtree_node_base mAnchor;     // +0x04
+    uint32_t mnSize;              // +0x18
+    uint32_t mAllocator;          // +0x1c
+
+    rbtree_node_base** find(rbtree_node_base** pResult, const uint32_t* key);   // 0x00e5c780
+};
+class cSPUIEventLog {
+ public:
+    char pad00[0x20];
+    uint32_t mGlobalAlpha;        // +0x20
+    bool mbVisible;               // +0x24
+    char pad25[3];
+    EventMap mEvents;             // +0x28
+    uint32_t mLastEventEntered;   // +0x44
+    float mLastUpdateTime;        // +0x48
+    float mLogPosition[2];        // +0x4c
+    float mLogOffset[2];          // +0x54
+    float mLogTop;                // +0x5c
+    float mLogTopCurrent;         // +0x60
+    int mHistorySize;             // +0x64
+    cSPUIAnimator_s00dd_5a30* mpAnimator;    // +0x68
+    void* mTuningProps;           // +0x6c
+
+    cFeedbackEvent* GetEventInstanceID(uint32_t typeID, uint32_t data3);   // 0x00dd5d80
+    cFeedbackEvent* find_in_history(cFeedbackEvent* ev);                   // 0x00dd5dd0
+    cFeedbackEvent* find_event(uint32_t id);                               // 0x00dd6710
+    bool EventDoNotAddToHistory(uint32_t id, uint32_t unused);             // 0x00dd67d0
+    bool GetPositionOfLastEvent(float* out);                               // 0x00dd6810
+    void* GetEventText(int unused);                                        // 0x00dd68e0
+    bool ModifyData(uint32_t id, uint32_t data);                           // 0x00dd6930
+    bool ModifyUserData(uint32_t id, IUnknown32* p);                       // 0x00dd6980
+    bool GetEventData(uint32_t id, uint32_t* a, uint32_t* b, uint32_t* c, IUnknown32** d); // 0x00dd69f0
+    void update_event_ui_state(cFeedbackEvent* ev);                        // 0x00dd60c0
+    void show_iconic_text(cFeedbackEvent* ev, bool iconic);                // 0x00dd5a30
+    void show_text(cFeedbackEvent* ev, bool b);                            // 0x00dd6570
+    void update_ui(cFeedbackEvent* ev, bool b);                            // 0x00dd5bb0
+};
 struct Property {
     uint32_t pad00[4];
     uint16_t mnFlags;    // +0x10
@@ -255,7 +294,7 @@ struct BytePropertyCache {
 };
 // ---- items of slice s00dd5a30 end
 
-// ---- items of slice s00dd6a70 begin
+// ---- items of slice s00dd6a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float        DAT_016a0a0c;        // float global
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -263,8 +302,122 @@ extern float        DAT_016a0a0c;        // float global
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
+struct EventNodeBase {
+    EventNodeBase* mpNodeLeft;    // +0x00
+    EventNodeBase* mpNodeRight;   // +0x04
+    EventNodeBase* mpNodeParent;  // +0x08
+    unsigned       mColor;        // +0x0c
+};
+struct EventNode_s00dd_6a70 : EventNodeBase {
+    unsigned mKey;                // +0x10
+    void*    mValue;              // +0x14  AutoRefCount<cFeedbackEvent>::mpObject
+};
+struct EventIter {                // non-POD, returned through a hidden pointer
+    EventNode_s00dd_6a70* mpNode;
+    EventIter() {}
+};
+struct EventTree {
+    unsigned      mPad00;         // +0x00
+    EventNodeBase mAnchor;        // +0x04  (left +0x04, right +0x08, parent +0x0c)
+    unsigned      mnSize;         // +0x14
+    // 0x00e5c780  __thiscall find(const unsigned& k) -> EventIter (hidden ret)
+    EventIter find(const unsigned& k);
+};
+struct IWindow_s00dd_6a70 {                          // a cSPUIWindow
+    PV2 PV
+    virtual void*    Slot0C(unsigned id);         // +0x0c
+    PV2 PV
+    virtual unsigned Slot1C();                    // +0x1c  window id
+    PV8 PV4 PV2 PV
+    virtual void     Slot5C(unsigned alpha);      // +0x5c
+    PV4 PV2 PV
+    virtual void     Slot7C(int a, int b);        // +0x7c
+    PV8 PV8 PV8 PV4
+    virtual IWindow_s00dd_6a70* SlotF0(unsigned a, int b);   // +0xf0
+};
+struct cSPUILayout_s00dd_6a70 {
+    IWindow_s00dd_6a70* FindWindowByID(unsigned id, int flag);  // 0x008105b0
+    void     SetVisibility(int v);                   // 0x00810590
+    void     Shutdown(unsigned);                     // 0x00811ad0
+    bool     Init(void* key, int a, int b);          // 0x008120d0
+};
+struct cSPUIAnimator_s00dd_6a70 {
+    void RemoveAnimation(void* p, int z);            // 0x007f6210
+};
+struct EventString {                  // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;                 // +0x00
+    wchar_t* mpEnd;                   // +0x04
+    wchar_t* mpCap;                   // +0x08
+    void assign(const wchar_t* s);    // 0x005c3d90
+};
+struct cFeedbackEvent_s00dd_6a70 {
+    void*    mpVtbl;                  // +0x00
+    char     pad004[0x08];            // +0x04..+0x0b
+    union {
+        unsigned mFlags;              // +0x0c  bit0(0x1) bit2(0x4) bit6(0x40) bit9(0x200) bit10(0x400) bit11(0x800)
+        struct {
+            unsigned mTextDirty : 1;  // bit 0
+            unsigned mB1        : 1;
+            unsigned mB2        : 1;  // bit 2
+            unsigned            : 3;
+            unsigned mB6        : 1;  // bit 6
+            unsigned            : 2;
+            unsigned mInHistory : 1;  // bit 9
+            unsigned mB10       : 1;  // bit 10
+            unsigned mPaused    : 1;  // bit 11
+            unsigned            : 20;
+        };
+    };
+    char     pad010[0x0c];            // +0x10..+0x1b
+    int      m1c;                     // +0x1c
+    char     pad020[0x10];            // +0x20..+0x2f
+    float    mRestartTime;            // +0x30
+    float    mDuration;               // +0x34
+    char     pad038[0x10];            // +0x38..+0x47
+    int      m48;                     // +0x48
+    char     pad04c[0x0c];            // +0x4c..+0x57
+    void*    m58;                     // +0x58
+    int      m5c;                     // +0x5c
+    int      mCloseCallback;          // +0x60
+    void (*mCallback)(int, int);      // +0x64
+    EventString mText;                // +0x68
+    char     pad074[0x04];            // +0x74
+    cSPUILayout_s00dd_6a70* mpLayout;            // +0x78
+};
 float SPUIHelpers_GetElapsedSeconds();   // 0x00805080
-void           eastl_RBTreeErase(rbtree_node_base*, rbtree_node_base*);  // 0x00921880
+EventNodeBase* eastl_RBTreeIncrement(EventNodeBase*);          // 0x00921580
+void           eastl_RBTreeErase(EventNodeBase*, EventNodeBase*);  // 0x00921880
+struct cSPUIEventLog_s00dd_6a70 {
+    void*          mpVtbl;                // +0x00
+    char           pad004[0x1c];          // +0x04..+0x1f
+    unsigned       mGlobalAlpha;          // +0x20
+    unsigned char  mbVisible;             // +0x24
+    char           pad025[3];
+    EventTree      mEvents;               // +0x28..+0x3f
+    char           pad040[4];             // +0x40..+0x43
+    int            m44;                   // +0x44
+    float          mMainWindowArea[4];    // +0x48..+0x57
+    char           pad058[4];             // +0x58..+0x5b
+    float          m5c;                   // +0x5c
+    float          m60;                   // +0x60
+    int            mHistorySize;          // +0x64
+    cSPUIAnimator_s00dd_6a70* mpAnimator;            // +0x68
+    void*          mTuningProps;          // +0x6c
+
+    void update_event_ui_state(cFeedbackEvent_s00dd_6a70* ev);       // 0x00dd60c0
+    cFeedbackEvent_s00dd_6a70* find_in_history(cFeedbackEvent_s00dd_6a70* ev);  // 0x00dd5dd0
+    void FUN_00dd6570(cFeedbackEvent_s00dd_6a70* ev, int z);         // 0x00dd6570
+
+    bool RestartTimer(unsigned id);                   // 0x00dd6a70
+    void SetEventDuration(unsigned id, float dur);    // 0x00dd6ac0
+    int  RegisterCallback(unsigned id);               // 0x00dd6b20
+    bool RegisterCloseCallback(unsigned id, int cb);  // 0x00dd6b70
+    void remove_event(unsigned id);                   // 0x00dd6bc0
+    void RemoveEvent(unsigned id, char immediate);    // 0x00dd6d10
+    void clear_events();                              // 0x00dd6d70
+    bool ModifyEventText(unsigned id, const wchar_t* text);  // 0x00dd6df0
+    void add_to_history(cFeedbackEvent_s00dd_6a70* ev);          // 0x00dd6ec0
+};
 // ---- items of slice s00dd6a70 end
 
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -313,11 +466,25 @@ extern cSPUILayout_s00dd_4b20** gpLayoutStackEnd;                             //
 // ---- items of slice s00dd4b20 end
 
 // ---- items of slice s00dd6da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct EventNode_s00dd_6da0 {
+    EventNode_s00dd_6da0* mpNodeLeft;
+    EventNode_s00dd_6da0* mpNodeRight;
+    EventNode_s00dd_6da0* mpNodeParent;
+    unsigned mColor;
+    unsigned mKey;
+};
 struct cSPUILayout_s00dd_6da0 {
     void Shutdown(unsigned flags); // 0x00811ad0
 };
 extern cSPUILayout_s00dd_6da0* DAT_016a095c;
 void ShutdownLayoutStack(); // 0x00dd5950
+struct cSPUIEventLog_s00dd_6da0 {
+    char pad000[0x30];
+    EventNode_s00dd_6da0* mpNodeRight;
+    char pad034[8];
+    unsigned mnSize;
+    void remove_event(unsigned id); // 0x00dd6bc0
+};
 struct EventLogShutdownBase {
     char pad000[0x38];
     unsigned mnSize;
@@ -407,7 +574,7 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
 }
 
 // @ 0x00dd5a30
-void SP::cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
+void cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
 {
     IWindow* win = ev->mpItemLayout->FindWindowByID(0x4000548, 1);
     void* helper;
@@ -429,7 +596,7 @@ void SP::cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
 }
 
 // @ 0x00dd5bb0
-void SP::cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
+void cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
 {
     if (ev->m90 > g_016a0adc) {
         char helper[0x20];
@@ -460,7 +627,7 @@ void SP::cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
 }
 
 // @ 0x00dd5d80
-cFeedbackEvent* SP::cSPUIEventLog::GetEventInstanceID(uint32_t typeID, uint32_t data3)
+cFeedbackEvent* cSPUIEventLog::GetEventInstanceID(uint32_t typeID, uint32_t data3)
 {
     rbtree_node_base* end = &mEvents.mAnchor;
     for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != end;
@@ -473,7 +640,7 @@ cFeedbackEvent* SP::cSPUIEventLog::GetEventInstanceID(uint32_t typeID, uint32_t 
 }
 
 // @ 0x00dd5dd0
-cFeedbackEvent* SP::cSPUIEventLog::find_in_history(cFeedbackEvent* p)
+cFeedbackEvent* cSPUIEventLog::find_in_history(cFeedbackEvent* p)
 {
     rbtree_node_base* end = &mEvents.mAnchor;
     for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != end;
@@ -531,7 +698,7 @@ cFeedbackEvent::cFeedbackEvent()
     mpUserData = 0;
     mData3 = 0;
     m60 = 0;
-    mCallback = 0;
+    m64 = 0;
     mEventString.mpBegin = g_01667bac;
     mEventString.mpEnd = g_01667bac;
     mEventString.mpCapacity = g_01667bac + 1;
@@ -563,7 +730,7 @@ cFeedbackEvent::cFeedbackEvent()
 }
 
 // @ 0x00dd60c0
-void SP::cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
+void cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
 {
     IWindow* win = ev->mpItemLayout->FindWindowByID(0x47d4388, 1);
     if (!win)
@@ -656,7 +823,7 @@ void SP::cSPUIEventLog::update_event_ui_state(cFeedbackEvent* ev)
 }
 
 // @ 0x00dd6570
-void SP::cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
+void cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
 {
     IWindow* icon = ev->mpItemLayout->FindWindowByID(0x35ee914, 1);
     IWindow* item = ev->mpItemLayout->FindWindowByID(0x2b7a911, 1);
@@ -689,7 +856,7 @@ void SP::cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
 }
 
 // @ 0x00dd6710
-cFeedbackEvent* SP::cSPUIEventLog::find_event(uint32_t id)
+cFeedbackEvent* cSPUIEventLog::find_event(uint32_t id)
 {
     rbtree_node_base* slot;
     rbtree_node_base* node = *mEvents.find(&slot, &id);
@@ -699,7 +866,7 @@ cFeedbackEvent* SP::cSPUIEventLog::find_event(uint32_t id)
 }
 
 // @ 0x00dd67d0
-bool SP::cSPUIEventLog::EventDoNotAddToHistory(uint32_t id, uint32_t unused)
+bool cSPUIEventLog::EventDoNotAddToHistory(uint32_t id, uint32_t unused)
 {
     rbtree_node_base* slot;
     uint32_t key = id;
@@ -714,7 +881,7 @@ bool SP::cSPUIEventLog::EventDoNotAddToHistory(uint32_t id, uint32_t unused)
 }
 
 // @ 0x00dd6810
-bool SP::cSPUIEventLog::GetPositionOfLastEvent(float* out)
+bool cSPUIEventLog::GetPositionOfLastEvent(float* out)
 {
     uint32_t key = mLastEventEntered;
     rbtree_node_base* slot;
@@ -741,7 +908,7 @@ bool SP::cSPUIEventLog::GetPositionOfLastEvent(float* out)
 }
 
 // @ 0x00dd68e0
-void* SP::cSPUIEventLog::GetEventText(int unused)
+void* cSPUIEventLog::GetEventText(int unused)
 {
     uint32_t key = mLastEventEntered;
     rbtree_node_base* slot;
@@ -756,7 +923,7 @@ void* SP::cSPUIEventLog::GetEventText(int unused)
 }
 
 // @ 0x00dd6930
-bool SP::cSPUIEventLog::ModifyData(uint32_t id, uint32_t data)
+bool cSPUIEventLog::ModifyData(uint32_t id, uint32_t data)
 {
     rbtree_node_base* slot;
     uint32_t key = id;
@@ -772,7 +939,7 @@ bool SP::cSPUIEventLog::ModifyData(uint32_t id, uint32_t data)
 }
 
 // @ 0x00dd6980
-bool SP::cSPUIEventLog::ModifyUserData(uint32_t id, IUnknown32* p)
+bool cSPUIEventLog::ModifyUserData(uint32_t id, IUnknown32* p)
 {
     rbtree_node_base* slot;
     uint32_t key = id;
@@ -795,7 +962,7 @@ bool SP::cSPUIEventLog::ModifyUserData(uint32_t id, IUnknown32* p)
 }
 
 // @ 0x00dd69f0
-bool SP::cSPUIEventLog::GetEventData(uint32_t id, uint32_t* a, uint32_t* b, uint32_t* c, IUnknown32** d)
+bool cSPUIEventLog::GetEventData(uint32_t id, uint32_t* a, uint32_t* b, uint32_t* c, IUnknown32** d)
 {
     rbtree_node_base* slot;
     uint32_t key = id;
@@ -821,15 +988,14 @@ bool SP::cSPUIEventLog::GetEventData(uint32_t id, uint32_t* a, uint32_t* b, uint
 #pragma pack(pop)
 
 // @ 0x00dd6a70
-bool SP::cSPUIEventLog::RestartTimer(uint32_t id)
+bool cSPUIEventLog_s00dd_6a70::RestartTimer(unsigned id)
 {
-    rbtree_node_base* slot;
-    uint32_t key = id;
-    rbtree_node_base* it = *mEvents.find(&slot, &key);
-    if (it != &mEvents.mAnchor) {
-        cFeedbackEvent* ev = ((EventNode*)it)->mValue;
+    unsigned key = id;
+    EventNode_s00dd_6a70* it = this->mEvents.find(key).mpNode;
+    if (it != (EventNode_s00dd_6a70*)&this->mEvents.mAnchor) {
+        cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
         if (ev != 0) {
-            ev->mTimeCreated = SPUIHelpers_GetElapsedSeconds();
+            ev->mRestartTime = SPUIHelpers_GetElapsedSeconds();
             return true;
         }
     }
@@ -837,15 +1003,14 @@ bool SP::cSPUIEventLog::RestartTimer(uint32_t id)
 }
 
 // @ 0x00dd6ac0
-void SP::cSPUIEventLog::SetEventDuration(uint32_t id, float dur)
+void cSPUIEventLog_s00dd_6a70::SetEventDuration(unsigned id, float dur)
 {
-    rbtree_node_base* slot;
-    uint32_t key = id;
-    rbtree_node_base* it = *mEvents.find(&slot, &key);
-    if (it != &mEvents.mAnchor) {
-        cFeedbackEvent* ev = ((EventNode*)it)->mValue;
+    unsigned key = id;
+    EventNode_s00dd_6a70* it = this->mEvents.find(key).mpNode;
+    if (it != (EventNode_s00dd_6a70*)&this->mEvents.mAnchor) {
+        cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
         if (ev != 0) {
-            ev->mTimeToLive = dur;
+            ev->mDuration = dur;
             if (dur < 0.0f && !((unsigned char)(ev->mFlags >> 0xb) & 1)) {
                 _ReadWriteBarrier();
                 ev->mFlags |= 0x800;
@@ -856,13 +1021,12 @@ void SP::cSPUIEventLog::SetEventDuration(uint32_t id, float dur)
 }
 
 // @ 0x00dd6b20
-int SP::cSPUIEventLog::RegisterCallback(uint32_t id)
+int cSPUIEventLog_s00dd_6a70::RegisterCallback(unsigned id)
 {
-    rbtree_node_base* slot;
-    uint32_t key = id;
-    rbtree_node_base* it = *mEvents.find(&slot, &key);
-    if (it != &mEvents.mAnchor) {
-        cFeedbackEvent* ev = ((EventNode*)it)->mValue;
+    unsigned key = id;
+    EventNode_s00dd_6a70* it = this->mEvents.find(key).mpNode;
+    if (it != (EventNode_s00dd_6a70*)&this->mEvents.mAnchor) {
+        cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
         if (ev != 0) {
             bool inHistory = (ev->mFlags >> 9) & 1;
             if (!inHistory)
@@ -873,15 +1037,14 @@ int SP::cSPUIEventLog::RegisterCallback(uint32_t id)
 }
 
 // @ 0x00dd6b70
-bool SP::cSPUIEventLog::RegisterCloseCallback(uint32_t id, int cb)
+bool cSPUIEventLog_s00dd_6a70::RegisterCloseCallback(unsigned id, int cb)
 {
-    rbtree_node_base* slot;
-    uint32_t key = id;
-    rbtree_node_base* it = *mEvents.find(&slot, &key);
-    if (it != &mEvents.mAnchor) {
-        cFeedbackEvent* ev = ((EventNode*)it)->mValue;
+    unsigned key = id;
+    EventNode_s00dd_6a70* it = this->mEvents.find(key).mpNode;
+    if (it != (EventNode_s00dd_6a70*)&this->mEvents.mAnchor) {
+        cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
         if (ev != 0) {
-            ev->m60 = cb;
+            ev->mCloseCallback = cb;
             this->update_event_ui_state(ev);
             return true;
         }
@@ -890,81 +1053,78 @@ bool SP::cSPUIEventLog::RegisterCloseCallback(uint32_t id, int cb)
 }
 
 // @ 0x00dd6bc0
-void SP::cSPUIEventLog::remove_event(uint32_t id)
+void cSPUIEventLog_s00dd_6a70::remove_event(unsigned id)
 {
-    rbtree_node_base* slot;
-    uint32_t key = id;
-    rbtree_node_base* node = *mEvents.find(&slot, &key);
-    if (node == &mEvents.mAnchor)
+    unsigned key = id;
+    EventNode_s00dd_6a70* node = this->mEvents.find(key).mpNode;
+    if (node == (EventNode_s00dd_6a70*)&this->mEvents.mAnchor)
         return;
-    cFeedbackEvent* ev = ((EventNode*)node)->mValue;
+    cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)node->mValue;
     if ((ev->mFlags >> 9) & 1)
         this->mHistorySize--;
     if (this->mpAnimator != 0)
         this->mpAnimator->RemoveAnimation(ev, -1);
     if (ev->mCallback != 0)
-        ev->mCallback(ev->mInstanceID, ev->mData3);
+        ev->mCallback(ev->m48, ev->m5c);
 
-    cSPUILayout_s00dd_5a30* layout = ev->mpItemLayout;
-    IWindow* wins[4];
+    cSPUILayout_s00dd_6a70* layout = ev->mpLayout;
+    IWindow_s00dd_6a70* wins[4];
     wins[0] = layout->FindWindowByID(0x2b7a911, 1);
     wins[1] = layout->FindWindowByID(0x47d4388, 1);
     wins[2] = layout->FindWindowByID(0x4000548, 1);
     wins[3] = 0;
-    IWindow* w = layout->FindWindowByID(0x35ee914, 1);
+    IWindow_s00dd_6a70* w = layout->FindWindowByID(0x35ee914, 1);
     for (int i = 0; i < 4 && w != 0; ++i) {
-        w->SetFlag(1, true);
-        int wid = w->GetControlID();
-        w->SetShade(wid == 0x4000548 ? 0xffffffffu : 0x00ffffffu);
+        w->Slot7C(1, 1);
+        unsigned wid = w->Slot1C();
+        w->Slot5C(wid == 0x4000548 ? 0xffffffffu : 0x00ffffffu);
         this->mpAnimator->RemoveAnimation(w, -1);
         w = wins[i];
     }
 
     this->mEvents.mnSize--;
-    rbtree_node_base* next = RBTreeIncrement_00921580(node);
-    eastl_RBTreeErase(next, &this->mEvents.mAnchor);
-    IRefBase* released = ((EventNode*)next)->mValue;
-    if (released != 0)
-        released->Release();
-    operator delete[](next);
+    eastl_RBTreeIncrement(node);
+    eastl_RBTreeErase(node, &this->mEvents.mAnchor);
+    if (node->mValue != 0)
+        ((IRefCount*)node->mValue)->Release();
+    operator delete[](node);
 }
 
 // @ 0x00dd6d10
-void SP::cSPUIEventLog::RemoveEvent(uint32_t id, char immediate)
+void cSPUIEventLog_s00dd_6a70::RemoveEvent(unsigned id, char immediate)
 {
     if (immediate == 0) {
         this->remove_event(id);
         return;
     }
-    rbtree_node_base* slot;
-    uint32_t key = id;
-    rbtree_node_base* it = *mEvents.find(&slot, &key);
-    if (it != &mEvents.mAnchor) {
-        cFeedbackEvent* ev = ((EventNode*)it)->mValue;
+    unsigned key = id;
+    EventNode_s00dd_6a70* it = this->mEvents.find(key).mpNode;
+    if (it != (EventNode_s00dd_6a70*)&this->mEvents.mAnchor) {
+        cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
         if (ev != 0) {
-            ev->mFlags &= ~4u;
+            ev->mB2 = false;
             _ReadWriteBarrier();
-            ev->mTimeToLive = 0.0f;
+            ev->mDuration = 0.0f;
         }
     }
 }
 
 // @ 0x00dd6d70
-void SP::cSPUIEventLog::clear_events()
+void cSPUIEventLog_s00dd_6a70::clear_events()
 {
     while (this->mEvents.mnSize != 0)
-        this->remove_event(((EventNode*)this->mEvents.mAnchor.mpNodeLeft)->mKey);
+        this->remove_event(((EventNode_s00dd_6a70*)this->mEvents.mAnchor.mpNodeRight)->mKey);
 }
 
 // @ 0x00dd6da0
 void EventLogShutdownBase::Shutdown()
 {
-    SP::cSPUIEventLog* log = reinterpret_cast<SP::cSPUIEventLog*>(
+    cSPUIEventLog_s00dd_6da0* log = reinterpret_cast<cSPUIEventLog_s00dd_6da0*>(
         reinterpret_cast<char*>(this) - 4);
     if (mnSize != 0) {
         do {
-            log->remove_event(((EventNode*)log->mEvents.mAnchor.mpNodeLeft)->mKey);
-        } while (log->mEvents.mnSize != 0);
+            log->remove_event(log->mpNodeRight->mKey);
+        } while (log->mnSize != 0);
     }
     if (DAT_016a095c != 0) {
         DAT_016a095c->Shutdown(1);
@@ -974,29 +1134,28 @@ void EventLogShutdownBase::Shutdown()
 }
 
 // @ 0x00dd6df0
-bool SP::cSPUIEventLog::ModifyEventText(uint32_t id, const wchar_t* text)
+bool cSPUIEventLog_s00dd_6a70::ModifyEventText(unsigned id, const wchar_t* text)
 {
     if (text != 0) {
-        rbtree_node_base* slot;
-        uint32_t key = id;
-        rbtree_node_base* it = *mEvents.find(&slot, &key);
-        if (it != &mEvents.mAnchor) {
-            cFeedbackEvent* ev = ((EventNode*)it)->mValue;
+        unsigned key = id;
+        EventNode_s00dd_6a70* it = this->mEvents.find(key).mpNode;
+        if (it != (EventNode_s00dd_6a70*)&this->mEvents.mAnchor) {
+            cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)it->mValue;
             if (ev != 0) {
-                IWindow* w = ev->mpItemLayout->FindWindowByID(0x35ee914, 1);
+                IWindow_s00dd_6a70* w = ev->mpLayout->FindWindowByID(0x35ee914, 1);
                 if (w != 0) {
-                    IWindow* w2 = w->FindWindowByID(0x47d4388, 1);
+                    IWindow_s00dd_6a70* w2 = w->SlotF0(0x47d4388, 1);
                     if (w2 != 0) {
-                        void* w3 = w2->QueryInterface(0xf15f4bd);
-                        if (w3 != 0 && ((ev->mEventString.mpEnd - ev->mEventString.mpBegin) != 0)) {
-                            ev->mEventString.assign(text);
+                        void* w3 = w2->Slot0C(0xf15f4bd);
+                        if (w3 != 0 && ((ev->mText.mpEnd - ev->mText.mpBegin) != 0)) {
+                            ev->mText.assign(text);
                             ev->mFlags &= ~0x40u;
                             _ReadWriteBarrier();
                             ev->mFlags |= 1;
                             this->update_event_ui_state(ev);
-                            cFeedbackEvent* h = this->find_in_history(ev);
+                            cFeedbackEvent_s00dd_6a70* h = this->find_in_history(ev);
                             if (h != 0)
-                                this->remove_event(h->mInstanceID);
+                                this->remove_event(h->m48);
                             return true;
                         }
                     }
@@ -1008,23 +1167,23 @@ bool SP::cSPUIEventLog::ModifyEventText(uint32_t id, const wchar_t* text)
 }
 
 // @ 0x00dd6ec0
-void SP::cSPUIEventLog::add_to_history(cFeedbackEvent* ev)
+void cSPUIEventLog_s00dd_6a70::add_to_history(cFeedbackEvent_s00dd_6a70* ev)
 {
-    cFeedbackEvent* h = this->find_in_history(ev);
+    cFeedbackEvent_s00dd_6a70* h = this->find_in_history(ev);
     if (h != 0)
-        this->remove_event(h->mInstanceID);
+        this->remove_event(h->m48);
     this->mHistorySize++;
-    ev->mFlags |= 0x200;
+    ev->mInHistory = true;
     _ReadWriteBarrier();
-    ev->mFlags &= ~0x40u;
-    ev->mFlags &= ~0x800u;
+    ev->mB6 = false;
+    ev->mPaused = false;
     _ReadWriteBarrier();
-    ev->mFlags |= 0x400;
+    ev->mB10 = true;
     _ReadWriteBarrier();
-    ev->mTimeToLive = -1.0f;
-    ev->mAlphaByte = (int)X87RoundToInt64(DAT_016a0a0c * 255.0f);
+    ev->mDuration = -1.0f;
+    ev->m1c = (int)X87RoundToInt64(DAT_016a0a0c * 255.0f);
     this->update_event_ui_state(ev);
-    this->show_text(ev, false);
+    this->FUN_00dd6570(ev, 0);
 }
 
 // @ 0x00dd7160

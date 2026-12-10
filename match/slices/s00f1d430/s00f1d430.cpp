@@ -31,6 +31,7 @@ void __cdecl InitTimeString(CString* pOut);   // 0x00f39110
 struct EvIter {
     void* mpNode;                    // +0x00
     void* mpOwner;                   // +0x04
+    EvIter() {}                      // user constructor: returned through a hidden pointer like retail
 };
 
 // The map's insert helper takes (and ignores) a small tag object; only its first byte is
@@ -176,7 +177,8 @@ void PB::FireType4(PBPacket* pPacket)
         return;
     for (PBEl* e = mpBegin; e != mpEnd; ++e) {
         if (!e->mbDisabled && e->mnId == id && e->mnType == 4) {
-            if (e->mEvents.find(pPacket->mnKey).mpNode == (void*)&e->mEvents.mAnchor) {
+            uint key = pPacket->mnKey;
+            if (e->mEvents.find(key).mpNode == (void*)&e->mEvents.mAnchor) {
                 void* pEvent = pPacket->GetEventRef(kPacketRef, 0);
                 Add(e, pEvent, 0);
                 InsertTag tag;
@@ -199,7 +201,8 @@ void PB::FireType5(PBPacket* pPacket)
         return;
     for (PBEl* e = mpBegin; e != mpEnd; ++e) {
         if (!e->mbDisabled && e->mnId == id && e->mnType == 5) {
-            if (e->mEvents.find(pPacket->mnKey).mpNode == (void*)&e->mEvents.mAnchor) {
+            uint key = pPacket->mnKey;
+            if (e->mEvents.find(key).mpNode == (void*)&e->mEvents.mAnchor) {
                 void* pEvent = pPacket->GetEventRef(kPacketRef, 0);
                 Add(e, pEvent, 0);
                 InsertTag tag;

@@ -1129,18 +1129,21 @@ Element* Element::Ctor1(void* doc, const uint16_t* tag)
     self->mChildNodes.link0 = &self->mChildNodes;
     self->mAttributes.link1 = &self->mAttributes;
     self->mAttributes.link0 = &self->mAttributes;
-    self->mpTagName = tag;
+    self->mpName = tag;
     self->mnAttrId = -1;
     self->mElementState = 0;
     self->mpIdValue = 0;
     self->mpNameValue = 0;
     self->mpLink = 0;
-    void* r;
-    Fn8f3790(&r, g_defs_b, g_defs_c, &tag);
-    if ((char*)r + 8 == *(char**)&r)
-        self->mpTagName = *(const uint16_t**)((char*)r + 4);
+    // retail's out parameter is two words (an iterator and a bound); a one-word local was overrun
+    struct { char* mpNode; char* mpEnd; } r;
+    const uint16_t* noTag = 0;
+    const uint16_t* key = tag;
+    Fn8f3790(&r, g_defs_b, g_defs_c, &key);
+    if (r.mpNode + 8 == r.mpEnd)
+        self->mpTagName = *(const uint16_t**)(r.mpNode + 4);
     else
-        self->mpTagName = tag;
+        self->mpTagName = noTag;
     return self;
 }
 

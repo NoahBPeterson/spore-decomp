@@ -931,23 +931,23 @@ void cGraphicsSystemView::UpdateManagers(unsigned int param1, float param2)
     }
     char* const light = (char*)mLightingManager;
     if (light != 0) {
-        unsigned int* const vt = *(unsigned int**)light;
-        (*(void(**)(char*, int))(vt + 5))(light, (int)(param2 * 1000.0f));
+        void** const vt = *(void***)light;
+        ((void(__thiscall*)(char*, int))vt[5])(light, SseRoundToInt(param2 * 1000.0f));   // retail rounds (cvtss2si), not truncates
     }
     char* const tex = (char*)mTextureManager;
     if (tex != 0) {
-        unsigned int* const vt = *(unsigned int**)tex;
-        (*(void(**)(char*))(vt + 5))(tex);
+        void** const vt = *(void***)tex;
+        ((void(__thiscall*)(char*))vt[5])(tex);
     }
     char* const mat = (char*)mMaterialManager;
     if (mat != 0) {
-        unsigned int* const vt = *(unsigned int**)mat;
-        (*(void(**)(char*))(vt + 5))(mat);
+        void** const vt = *(void***)mat;
+        ((void(__thiscall*)(char*))vt[5])(mat);
     }
     char* const mod = (char*)mModelManager;
     if (mod != 0) {
-        unsigned int* const vt = *(unsigned int**)mod;
-        (*(void(**)(char*, unsigned int, float))(vt + 14))(mod, param1, param2);
+        void** const vt = *(void***)mod;
+        ((void(__thiscall*)(char*, unsigned int, float))vt[14])(mod, param1, param2);
     }
 }
 
