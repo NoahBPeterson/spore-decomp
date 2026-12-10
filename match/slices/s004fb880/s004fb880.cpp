@@ -26,10 +26,12 @@ Vector3 operator*(const Vector3& a, const Vector3& b)
     return r;
 }
 struct Axis { float x; float y; float PaddingForAlignment[1]; };
-struct Matrix33 { Axis xAxis; Axis yAxis; Axis zAxis; };
+struct Matrix33 {
+    Axis xAxis; Axis yAxis; Axis zAxis;
+    Matrix33& Assign(const Matrix33& src);          // 0x0041cb40
+};
 
 float Determinant(const float* m);                  // 0x004fc680
-void Matrix33_ctor(Matrix33* out, const void* src); // 0x0041cb40
 void FUN_004ab450(void* out, void* a, void* b, void* c); // 0x004ab450
 
 // @ 0x004fc680
@@ -82,7 +84,7 @@ Matrix33* InvertScaled(Matrix33* out, const float* in, float* pDet)
                      *(const float*)((const char*)in + i1 * 0xc + j2 * 4)) / *pDet;
             }
         }
-        ((void(__thiscall*)(Matrix33*, const void*))Matrix33_ctor)(out, inv);
+        out->Assign(*(const Matrix33*)inv);
     }
     return out;
 }
