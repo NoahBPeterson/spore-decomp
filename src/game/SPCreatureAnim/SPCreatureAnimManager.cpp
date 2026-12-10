@@ -2805,23 +2805,19 @@ struct AnimInfo {                                        // *(cmd + 0xc)
     uint32_t f40;                                        // +0x40
     uint32_t f44;                                        // +0x44
 };
-struct CArgs {                                           // EA::ArgScript::cArguments
-    int*         MainArguments(int n);                                    // 0x00838320
-    const char** MainArguments(int* pCount, int a, int b);                // 0x00838020
-};
 struct Cmd {
     void*     f0;                                        // +0x00
     Host*     host;                                      // +0x04
     void*     f8;                                        // +0x08
     AnimInfo* data;                                      // +0x0c
 
-    void Set0c(CArgs*);       // 0xa0 -> +0x0c
-    void Set34(CArgs*);       // 0x9c -> +0x34
-    void Set28(CArgs*);       // 0x94 -> +0x28
-    void Set29(CArgs*);       // 0x94 -> +0x29
-    void Set2a(CArgs*);       // 0x94 -> +0x2a
-    void Mask2c(CArgs*);
-    void Mask30(CArgs*);
+    void Set0c(EA::ArgScript::cArguments*);       // 0xa0 -> +0x0c
+    void Set34(EA::ArgScript::cArguments*);       // 0x9c -> +0x34
+    void Set28(EA::ArgScript::cArguments*);       // 0x94 -> +0x28
+    void Set29(EA::ArgScript::cArguments*);       // 0x94 -> +0x29
+    void Set2a(EA::ArgScript::cArguments*);       // 0x94 -> +0x2a
+    void Mask2c(EA::ArgScript::cArguments*);
+    void Mask30(EA::ArgScript::cArguments*);
 };
 struct Mgr {
     void* FbApplyFilter(const void* key, uint* filter);   // 0x00a07fc0
@@ -6392,42 +6388,42 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
 }
 
 // @ 0x00a07ae0
-void Cmd::Set0c(CArgs* a)
+void Cmd::Set0c(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     int v = host->h40((void*)r[0]);
     *(int*)((char*)data + 0xc) = v;
 }
 
 // @ 0x00a07b70
-void Cmd::Set34(CArgs* a)
+void Cmd::Set34(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     int v = host->h39((void*)r[0]);
     *(int*)((char*)data + 0x34) = v;
 }
 
 // @ 0x00a07ba0
-void Cmd::Set28(CArgs* a)
+void Cmd::Set28(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b28 = v;
 }
 
 // @ 0x00a07c00
-void Cmd::Set29(CArgs* a)
+void Cmd::Set29(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b29 = v;
 }
 
 // @ 0x00a07c30
-void Cmd::Mask2c(CArgs* a)
+void Cmd::Mask2c(EA::ArgScript::cArguments* a)
 {
     int count = 0;
-    const char** argv = a->MainArguments(&count, 1, 0x7fffffff);
+    const char* const* argv = a->MainArguments(&count, 1, 0x7fffffff);
     int i = 0;
     if (count > 0) {
         do {
@@ -6444,10 +6440,10 @@ void Cmd::Mask2c(CArgs* a)
 }
 
 // @ 0x00a07cb0
-void Cmd::Mask30(CArgs* a)
+void Cmd::Mask30(EA::ArgScript::cArguments* a)
 {
     int count = 0;
-    const char** argv = a->MainArguments(&count, 1, 0x7fffffff);
+    const char* const* argv = a->MainArguments(&count, 1, 0x7fffffff);
     int i = 0;
     if (count > 0) {
         do {
@@ -6464,9 +6460,9 @@ void Cmd::Mask30(CArgs* a)
 }
 
 // @ 0x00a07d60
-void Cmd::Set2a(CArgs* a)
+void Cmd::Set2a(EA::ArgScript::cArguments* a)
 {
-    int* r = a->MainArguments(1);
+    const char* const* r = a->MainArguments(1);
     uint8_t v = (uint8_t)host->h37((void*)r[0]);
     data->b2a = v;
 }
