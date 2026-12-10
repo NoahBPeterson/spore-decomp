@@ -159,7 +159,8 @@ void*  __cdecl FUN_010666a0(void);                               // 0x010666a0
 void*  __cdecl FUN_0067dcc0(void);                               // 0x0067dcc0
 void*  __cdecl FUN_00b3d380(void);                               // 0x00b3d380
 void*  __cdecl FUN_00fd9c60(void);                               // 0x00fd9c60
-void*  __stdcall FUN_00401090(void* key);                        // 0x00401090
+void*  __cdecl FUN_00401090();                                  // 0x00401090
+extern "C" void* __stdcall FUN_00401090_args(void*, void*);          // 0x00401090
 float  __cdecl FUN_004d12a0(void* a);                            // 0x004d12a0
 void*  __cdecl FUN_00c028b0(void* a, int b);                     // 0x00c028b0
 void   __cdecl FUN_00881ea0(double v, void* buf, int a, int b);  // 0x00881ea0
@@ -168,7 +169,7 @@ void*  __cdecl operator_new_sp(unsigned size, const char* name,
 void   __cdecl operator_delete(void* p);                         // 0x00f47380
 struct MC {
     void* f_00c30f90();                  // 0x00c30f90
-    void* f_004df550();                  // 0x004df550
+    void* f_004df550(const void* key);   // 0x004df550
     void* f_00fdf5f0();                  // 0x00fdf5f0
     void* f_0108db30();                  // 0x0108db30
     void* f_00ba6430();                  // 0x00ba6430
@@ -320,7 +321,7 @@ struct Fns {
     void  f14980();                              // 0xf14980
     void  f120c0(void* w);                       // 0xf120c0
     void  f150d0(void* v);                       // 0xf150d0 Owner::Load
-    void  f17b00(void* v);                       // 0xf17b00
+    void  f17b00(void* effect, void* key);        // 0xf17b00
     void* g5a9080();                             // 0x5a9080 ctor (returns this)
     void  g6b5770(unsigned a, unsigned b, const wchar_t* c); // 0x6b5770 cString ctor
     void  g6b5240();                             // 0x6b5240 cString dtor
@@ -556,8 +557,6 @@ struct VtableHolder {
 // ---- items of slice s00fea240 end
 
 // ---- items of slice s00fef140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b8de30();
-extern "C" void* __stdcall FUN_00401090(void*, void*);
 #pragma warning(disable : 4100)
 typedef unsigned char u8;
 struct cReqElem;
@@ -565,7 +564,10 @@ void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_00c8b450(u32);                         // IsGasStarType
 extern "C" void* __cdecl FUN_00c8b520(u32);
 extern "C" u8    __cdecl FUN_00fefcd0(u32, void**, u8*, u8*);
-extern "C" u32   __cdecl FUN_00bb9ae0();
+struct cStarRef {
+    u32 FUN_00801920();                                  // 0x00801920
+    int FUN_00bb9ae0();                                  // 0x00bb9ae0
+};
 struct spVecF {
     float* mpBegin;                                      // +0x00
     float* mpEnd;                                        // +0x04
@@ -630,7 +632,23 @@ public:
 namespace SP {
 class cRefVector {
 public:
-    void PushBack(cRefTarget* pTarget);    // 0x00aea5d0
+    void DoInsertValue(cRefTarget** pPos, cRefTarget* const* pValue);   // 0x00aea5d0
+    void PushBack(cRefTarget* pTarget)
+    {
+        cRefTarget* pHeld = pTarget;
+        pHeld->AddRef();
+        if (mpEnd < mpCapacity) {
+            cRefTarget** pSlot = mpEnd++;
+            if (pSlot != 0) {
+                *pSlot = pTarget;
+                pTarget->AddRef();
+            }
+        } else {
+            DoInsertValue(mpEnd, &pHeld);
+        }
+        if (pHeld != 0)
+            pHeld->Release();
+    }
 
     cRefTarget** mpBegin;                  // +0x00
     cRefTarget** mpEnd;                    // +0x04
@@ -697,6 +715,8 @@ virtual void v14();
 
     char mPad58[0xb62 - 0x58];             // +0x058
     uint8_t mFieldB62;                     // +0x0b62
+    void InitTool(uint32_t nToolId);       // 0x00c03170
+    void BindHome(uint32_t nBehaviorId);   // 0x00c1d430
 };
 }
 namespace SP {
@@ -718,8 +738,11 @@ namespace SP {
 void* GetSpawnTuning();                                       // 0x00b3d480
 }
 namespace SP {
-uint32_t RandomUint32Uniform(uint32_t nRange);                // 0x00a68fb0
+struct cRandomLCG {
+    uint32_t RandomUint32Uniform(uint32_t nRange);            // 0x00a68fb0
+};
 }
+extern SP::cRandomLCG g_1601760;                              // 0x01601760
 namespace SP {
 void GatherSpawnCandidates(cRefVector* pOut, cGameNounManager_s00fe_ff80* pNouns, void* pTuning);
 }
@@ -731,13 +754,10 @@ cCitizen* CreateCitizen(const Vec3* pPosition, uint32_t nOwner, bool bAdult, voi
                         int32_t nA, int32_t nB);              // 0x00c099e0
 }
 namespace SP {
-void InitCitizenTool(cCitizen* pCitizen, uint32_t nToolId);    // 0x00c03170
-}
-namespace SP {
-void RegisterCitizen(cCitizen* pCitizen);                      // 0x00acd2d0
-}
-namespace SP {
-void BindCitizenHome(cCitizen* pCitizen, uint32_t nBehaviorId);  // 0x00c1d430
+class cSpawnTuning {
+public:
+    void RegisterCitizen(cCitizen* pCitizen);                  // 0x00acd2d0
+};
 }
 namespace SP {
 cBehaviorManager* BehaviorManager();                           // 0x00b3d260
@@ -920,7 +940,7 @@ void __cdecl RefreshNumbers_72b0()
     key.b = ((uint32_t*)q)[1];
     key.c = ((uint32_t*)q)[2];
 
-    void* prof = ((MC*)FUN_00401090(&key))->f_004df550();
+    void* prof = ((MC*)FUN_00401090())->f_004df550(&key);
     void* layout = *(void**)((char*)FUN_010666a0() + 0x258);
 
     float sum = FUN_004d12a0(FUN_00c028b0(prof, 1)) + *(float*)((char*)prof + 0x56c);
@@ -955,7 +975,7 @@ void __cdecl RefreshNumbers_73c0()
     key.b = ((uint32_t*)q)[1];
     key.c = ((uint32_t*)q)[2];
 
-    void* prof = ((MC*)FUN_00401090(&key))->f_004df550();
+    void* prof = ((MC*)FUN_00401090())->f_004df550(&key);
     void* colLayout = FUN_010666a0();
 
     float f1 = *(float*)((char*)prof + 0x644);
@@ -984,7 +1004,7 @@ void __cdecl RefreshPips_74a0()
     key.b = ((uint32_t*)q)[1];
     key.c = ((uint32_t*)q)[2];
 
-    void* prof = ((MC*)FUN_00401090(&key))->f_004df550();
+    void* prof = ((MC*)FUN_00401090())->f_004df550(&key);
 
     int n = *(int*)((char*)prof + 0x668) + *(int*)((char*)prof + 0x664)
           + *(int*)((char*)prof + 0x660) + *(int*)((char*)prof + 0x648);
@@ -1169,7 +1189,7 @@ void CBr::f76d0(int p)
         v[0] = emp[0];
         v[1] = emp[1];
         v[2] = emp[2];
-        ((Fns*)f2c)->f17b00(v);
+        ((Fns*)f2c)->f17b00(wD, v);
     }
     ((Fns*)this)->f16fd0();
     FUN_00fe72b0();
@@ -1653,15 +1673,13 @@ __declspec(noinline) u8 FUN_00fefcd0(u32 param1, void** param2, u8* param3, u8* 
     if (param4 != 0)
         *param4 = 0;
 
-    void* u = FUN_00b8de30();
-    (void)u;
-    char g = (char)(u32)FUN_00c8b450(param1);
-    if (g == 0)
+    char g = (char)(u32)FUN_00c8b450(((cStarRef*)param1)->FUN_00801920());
+    if (g != 0)
         return 0;
-    char s = (char)(u32)FUN_00c8b520(param1);
+    char s = (char)(u32)FUN_00c8b520(((cStarRef*)param1)->FUN_00801920());
     if (s == 0)
         return 0;
-    int i = (int)(u32)FUN_00bb9ae0();
+    int i = ((cStarRef*)param1)->FUN_00bb9ae0();
     if (i >= 2)
         return 0;
     return 0;
@@ -1689,7 +1707,8 @@ void FUN_00fefec0(void** vec)
     while (i < (u32)((int)((u8*)vec[1] - (u8*)vec[0]) >> 2)) {
         u32 off = i * 4;
         u8* el = *(u8**)((u8*)vec[0] + off);
-        void* s = FUN_00401090(*(void**)(el + 0x88), *(void**)(el + 0xf0));
+        // retail leaves the two pushed key words on the stack for GetSpeciesArchetype (ret 8): FUN_00401090 is `ret`
+        void* s = FUN_00401090_args(*(void**)(el + 0x88), *(void**)(el + 0xf0));
         void* sp = ((cSpeciesMgr*)s)->FUN_004e0050();
         if (sp == 0 || *(u8*)((u8*)sp + 0x388) == 0) {
             ++i;
@@ -1726,7 +1745,7 @@ void sSpawnTribesmen(uint32_t nOwner, int nCount, int nMinSlot, int nMaxSlot, ui
     ShuffleSpawnCandidates(&candidates);
 
     while (candidates.mpBegin != candidates.mpEnd && nSpawned < nCount) {
-        int32_t nWant = (int32_t)RandomUint32Uniform((uint32_t)((nMaxSlot - nMinSlot) + 1)) + nMinSlot;
+        int32_t nWant = (int32_t)g_1601760.RandomUint32Uniform((uint32_t)((nMaxSlot - nMinSlot) + 1)) + nMinSlot;
         int32_t nLeft = nCount - nSpawned;
         int32_t nPicks = nWant < nLeft ? nWant : nLeft;
         cRefTarget* pPick = 0;
@@ -1737,7 +1756,7 @@ void sSpawnTribesmen(uint32_t nOwner, int nCount, int nMinSlot, int nMaxSlot, ui
                 break;
             cRefTarget* pTail = *--candidates.mpEnd;
             int32_t nSlots = (int32_t)(candidates.mpEnd - candidates.mpBegin);
-            int32_t nSlot = (int32_t)RandomUint32Uniform((uint32_t)nSlots);
+            int32_t nSlot = (int32_t)g_1601760.RandomUint32Uniform((uint32_t)nSlots);
             cRefTarget* pOld = candidates.mpBegin[nSlot];
             pPick = pTail;
             if (pTail != pOld) {
@@ -1758,19 +1777,17 @@ void sSpawnTribesmen(uint32_t nOwner, int nCount, int nMinSlot, int nMaxSlot, ui
         }
 
         // hand the pick over to the target list
-        pPick->AddRef();
         pTargets->PushBack(pPick);
-        pPick->Release();
 
         for (int32_t i = 0; i < nPicks; ++i) {
             Vec3 position = *((cNearNoun*)pPick)->GetPosition();
-            bool bAdult = RandomUint32Uniform(10) >= 2;
+            bool bAdult = g_1601760.RandomUint32Uniform(10) >= 2;
             cCitizen* pCitizen = CreateCitizen(&position, nOwner, bAdult, pPick, 0, 1);
             if (pCitizen != 0) {
-                InitCitizenTool(pCitizen, nToolId);
-                RegisterCitizen(pCitizen);
+                pCitizen->InitTool(nToolId);
+                ((cSpawnTuning*)pTuning)->RegisterCitizen(pCitizen);
                 pCitizen->mFieldB62 = 1;
-                BindCitizenHome(pCitizen, nBehaviorId);
+                pCitizen->BindHome(nBehaviorId);
                 ++nSpawned;
                 BehaviorManager()->RegisterBehavior(pCitizen->GetBehavior(0x11c0ba3));
                 cCitizenMind* pMind = (cCitizenMind*)pCitizen->GetBehavior(0x116dd1b);
