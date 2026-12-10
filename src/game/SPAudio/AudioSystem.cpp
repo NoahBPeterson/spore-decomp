@@ -3224,7 +3224,7 @@ struct XF_s00a2_5c40 {
     void FUN_00a0fdc0();                 // 0xa0fdc0
     void FUN_00a0fdd0();                 // 0xa0fdd0
     void FUN_00a0fee0(void* p);          // 0xa0fee0
-    void FUN_009892e0();                 // (unused shape)
+    void* FUN_009892e0();                // 0x9892e0  (the queue's current argument)
 };
 struct Mutex_s00a2_5c40 {  // 0x9221b0 / 0x922270
     void Lock(uint name);
@@ -3239,6 +3239,7 @@ struct HTable {
     void*    mpFreeList;       // 0x14  (fixed_pool head etc.)
 
     void  find(void* itOut, const uint* key);                 // 0x645ed0
+    void  begin(void* itOut);                                 // 0x594410
     uint* find2(void* itOut, const uint* key);                // 0xa23ef0
     void  Rehash(uint n);                                     // 0xa22370
     void  EraseNode(void** itOut, void* node, void* prev);    // 0xa23db0
@@ -3333,8 +3334,8 @@ class AudioSystem_s00a2_5c40 {
     uint8_t  pad_355[0x4f];          // 0x355..0x3a4
     XF_s00a2_5c40       mQueue_3a4;             // 0x3a4
     uint8_t  pad_3a5[0x4f];          // 0x3a5..0x3f4
-    uint8_t  mbX_3f4;                // 0x3f4
-    uint8_t  mbX_3f5;                // 0x3f5
+    volatile uint8_t  mbX_3f4;       // 0x3f4
+    volatile uint8_t  mbX_3f5;       // 0x3f5
     uint8_t  pad_3f6[0x6];           // 0x3f6..0x3fc
     uint8_t  mbX_3fc;                // 0x3fc
     uint8_t  pad_3fd[0x7];           // 0x3fd..0x404
@@ -6656,46 +6657,101 @@ bool AudioSys::GetFloat(unsigned k1, unsigned k2, float* out)
     return false;
 }
 
+// the objects the update table at +0x13f4 holds, and the system's own command slots
+struct UpdObj_25c40 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual unsigned GetId();                       // +0x18
+    virtual float    GetValue();                    // +0x1c
+    virtual bool     Check(int a);                  // +0x20
+    virtual void     SetFrame(unsigned frame);      // +0x24
+    virtual void     Step(float dt, unsigned frame);  // +0x28
+};
+struct SysCmd_25c40 {
+    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
+    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
+    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
+    virtual void CmdA(unsigned hash);               // +0x38
+    virtual void CmdB(unsigned hash, float f);      // +0x3c
+    virtual void CmdC(unsigned hash, unsigned v);   // +0x40
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual void Flush();                           // +0x58
+};
+struct ScopedLock_25c40 {
+    Mutex_s00a2_5c40* m;
+    ScopedLock_25c40(Mutex_s00a2_5c40* mm, uint tag) : m(mm) { m->Lock(tag); }
+    ~ScopedLock_25c40() { m->Unlock(); }
+};
+struct UpdIter_25c40 {
+    UpdObj_25c40** mpNode;      // node: key, value (+4), next (+8)
+    void**         mpBucket;
+    void increment()
+    {
+        mpNode = *(UpdObj_25c40***)((uchar*)mpNode + 8);
+        while (mpNode == 0)
+            mpNode = (UpdObj_25c40**)*++mpBucket;
+    }
+};
+
 // @ 0x00a25c40
 void AudioSystem_s00a2_5c40::Update(float dt)
 {
     if (mQueue_304.FUN_00a0f980() && mbX_3f5) {
-        ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
-        mbX_3f5 = 0;
-        mQueue_304.FUN_00a0fee0(&mQueue_354);
-        ((Mutex_s00a2_5c40*)mMutex)->Unlock();
+        {
+            ScopedLock_25c40 lock((Mutex_s00a2_5c40*)mMutex, 0x1452970);
+            mbX_3f5 = 0;
+            mQueue_304.FUN_00a0fee0(&mQueue_354);
+        }
         mQueue_304.FUN_00a0fdc0();
     }
     if (!mQueue_304.FUN_00a0f980()) {
-        uint limit = *(uint*)&mpX_208;   // stopwatch time limit source
-        (void)limit;
-        // the original builds a scoped EA::LimitStopwatch here; the observable
-        // behaviour is the loop below.
-        uint it = 0;
+        uint limit = (uint)mpX_208;
+        EA::LimitStopwatch_s00a3_2f20 sw(3, false);
+        sw.SetTimeLimit(limit, true);
+        uint spins = 0;
         for (;;) {
-            ++it;
-            if ((it & 3) == 0) {
-                // timing poll (no observable result beyond loop control)
+            ++spins;
+            if ((spins & 3) == 0) {
+                __int64 now;
+                QueryPerformanceCounter(&now);
+                __int64 left = *(__int64*)&sw.mnEndLo - now;
+                if (left < 0)
+                    break;
             }
-            if (!mQueue_304.FUN_00a0f9a0()) break;
-            void* vt = mpVtbl;
-            void* arg = (void*)&mRing_1366d4;   // placeholder for the queue token
-            (void)arg;
-            ((void(__thiscall*)(void*, void*))((void**)(*(void**)vt))[0x12c / 4])(this, arg);
+            if (!mQueue_304.FUN_00a0f9a0())
+                break;
+            void** slot = (void**)((uchar*)mpVtbl + 0x12c);
+            ((void(__thiscall*)(void*, void*))*slot)(this, mQueue_304.FUN_009892e0());
         }
         if (mQueue_304.FUN_00a0f990() == 0)
             mQueue_304.FUN_00a0fdd0();
     }
     ++mX_15b6b4;
     if (!mQueue_214.FUN_00a0f980() && !mbX_3f4) {
-        uint it[2] = {0, 0};
-        uint key = (uint)(size_t)this;
-        mMap_13f4.find(it, &key);
-        (void)it;
-        ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
+        UpdIter_25c40 it;
+        mMap_13f4.begin(&it);
+        void* end = mMap_13f4.mpBucketArray[mMap_13f4.mnBucketCount];
+        while ((void*)it.mpNode != end) {
+            UpdObj_25c40* obj = *(UpdObj_25c40**)((uchar*)it.mpNode + 4);
+            obj->Step(dt, mX_15b6b4);
+            obj->GetId();
+            if (obj->Check(0)) {
+                obj->SetFrame(mX_15b6b4);
+                ((SysCmd_25c40*)this)->CmdA(0x3991984);
+                ((SysCmd_25c40*)this)->CmdC(0x3475385, obj->GetId());
+                ((SysCmd_25c40*)this)->CmdB(0x34753aa, obj->GetValue());
+                ((SysCmd_25c40*)this)->Flush();
+            }
+            it.increment();
+        }
+        ScopedLock_25c40 lock((Mutex_s00a2_5c40*)mMutex, 0x1452970);
         mbX_3f4 = 1;
         mQueue_264.FUN_00a0fee0(&mQueue_214);
-        ((Mutex_s00a2_5c40*)mMutex)->Unlock();
     }
 }
 
