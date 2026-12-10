@@ -4,6 +4,7 @@
 // Note: SP/cRenderer.h has a retail-vs-dev layout shift (+8B at mMutex +0x20->+0x28, +16B from
 // mViewers +0x6c->+0x7c onward); RendererImpl models the retail layout.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -73,7 +74,6 @@ static const char kEastlAllocFile[] =
 extern int   GetDeviceReady();                                                       // @ 0x011f8160
 extern int   GetAdapterCount();                                                      // @ 0x011f8300
 extern void  GetFormats(unsigned int* out, int count);                               // @ 0x011f8a40
-extern void* SP_MessageServer();                                                     // @ 0x0067dcc0
 extern void  ReleaseDevice();                                                        // @ 0x011f81d0
 extern float ScreenAspectRatio(int);                                                 // @ 0x0075d9e0
 extern float* Property_GetFloat();                                                   // @ 0x0041ea70
@@ -514,7 +514,7 @@ void ListUnlink(int* a, int* b)
 // @ 0x0075d930
 void DeviceLost()
 {
-    ((IMessageServer*)SP_MessageServer())->Post(0x44edd9a, 0, 0);
+    ((IMessageServer*)SP::MessageServer())->Post(0x44edd9a, 0, 0);
 }
 
 // @ 0x0075d950
@@ -525,7 +525,7 @@ void DeviceRelease()
         ((void(__stdcall*)(void*))(*(void***)g)[2])(g);
         g_DeviceGlobal = 0;
     }
-    ((IMessageServer*)SP_MessageServer())->Post(0x44edd9b, 0, 0);
+    ((IMessageServer*)SP::MessageServer())->Post(0x44edd9b, 0, 0);
 }
 
 // @ 0x0075d990
@@ -533,7 +533,7 @@ void PaintSystemInit()
 {
     if (((IPaintDevice*)g_PaintDevice)->GetResource(8, 0) >= 0)
         ((IPaintDevice*)g_PaintDevice)->GetResource(8, &g_DeviceGlobal);
-    ((IMessageServer*)SP_MessageServer())->Post(0x44edd9c, 0, 0);
+    ((IMessageServer*)SP::MessageServer())->Post(0x44edd9c, 0, 0);
 }
 
 // @ 0x0075d9e0

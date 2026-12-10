@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAudioCityMusicLargeAssetView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "cSPUILayout.h"
@@ -11,7 +12,6 @@ using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* MessageServer();                                             // 0x0067dcc0
 
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -50,7 +50,6 @@ struct Message {
 struct cCityMusicLargeAssetView {
     char DoMessage(int unused, Message* msg);                        // 0x00ea18c0 (ret 8)
 };
-extern "C" void* MessageServer();                                             // 0x0067dcc0
 // ---- items of slice s00ea0910 end
 
 // ---- items of slice s00ea1900 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -187,7 +186,7 @@ void* GetResourceData(void* pObject);
 char cCityMusicLargeAssetView::DoMessage(int unused, Message* msg)
 {
     if (msg->mType == 0x287259f6 && msg->mId == 0x74174c59) {
-        IMessageServer* server = (IMessageServer*)MessageServer();
+        IMessageServer* server = (IMessageServer*)SP::MessageServer();
         server->s14(0x14ac4938, 0, 0);
         return 1;
     } else {

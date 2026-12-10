@@ -30,6 +30,10 @@ extern "C" char g_16925c8[];
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 using SP::cVarListSerializer;
 using SP::cSpatialObject;
 using SP::cGameData;
@@ -582,7 +586,6 @@ virtual void v06();
 virtual void v07();
   virtual void Notify(void* sub, void* tag);         // vtable slot 0x20
 };
-void* __cdecl MessageServer();                       // 0x0067dcc0
 struct SPVecU32 {
   u32* begin; u32* end; u32* cap;
   void DoInsertValue(u32* pos, const u32* val);      // 0x004558a0
@@ -1060,7 +1063,7 @@ cRaidEvent* __fastcall FUN_00c5bd40(cRaidEvent* self, void* dummy)
     self->f238 = 0;
     self->f23c = 0;
     self->f240 = 0;
-    ((cMsgServerVt*)MessageServer())->Notify(sub, (void*)0x01622184);
+    ((cMsgServerVt*)SP::MessageServer())->Notify(sub, (void*)0x01622184);
   }
   return self;
 }

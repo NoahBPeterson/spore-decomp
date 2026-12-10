@@ -8,6 +8,7 @@ extern "C" char g_13ec458[];
 extern "C" char g_1418dc4[];
 extern "C" char g_1418dd4[];
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "cSPUIMessageBox.h"
 #include "cSPUILayout.h"
@@ -241,7 +242,6 @@ struct cSPUIMessageBoxW {
 // ---- items of slice s00816d40 end
 
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SP_WindowManager();
 extern "C" void  cSPUILayout_ctor(void*);                    // 0x00810000
 extern "C" void  SPUIHelpers_EndModal(void*, void*, int);
 extern "C" bool  SP_GetPropertyAsText(int id, int owner, void* out); // 0x006a1360
@@ -295,12 +295,12 @@ bool CalloutMessageBox::sub816990()
 {
     void* win = layout.FindWindowByID(0x6318e78, 1);
     if (win) {
-        void* wm = SP_WindowManager();
+        void* wm = SP::WindowManager();
         if (Vb1(wm, 0x80, (int)win)) {
             Vv2(win, 0x7c, 1, 0);
             SPUIHelpers_EndModal(win, (void*)mResult, 0);
         }
-        wm = SP_WindowManager();
+        wm = SP::WindowManager();
         int eax = Vi0(wm, 0x04);
         void* ecx = eax ? (void*)(eax - 4) : 0;
         ((Helper815310*)ecx)->Fn(this);

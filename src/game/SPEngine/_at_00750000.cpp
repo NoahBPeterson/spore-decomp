@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_00750000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "rw/oldanimation/Controller.h"
 using rw::oldanimation::Controller;
@@ -20,7 +21,6 @@ extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __stdcall _InterlockedExchangeAdd(volatile long*, long);
 char FUN_007559a0(int, int, char);
 char FUN_006b4b60(void*, void*, int, int);
-void* GetManager_755d40();
 int FUN_006df700(int, int, int);
 void __stdcall FUN_0059c410(int, int);
 void FUN_00700670(void*, void*, void*);
@@ -113,7 +113,6 @@ extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
 void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, int);   // 0x00f473a0
-void* FUN_0067dd70();                          // SP::MaterialManager
 void  FUN_0067dcd0();                          // EA::ResourceMan::GetManager
 void  FUN_007387f0(void* p);
 void  FUN_007389c0(void* p, int a);
@@ -365,7 +364,7 @@ void FUN_00755d40(int param_1, int param_2, char param_3)
     FUN_006b4b60((void*)param_1, (void*)param_2, 0, 0);
     return;
   }
-  IFoo_755d40* mgr = (IFoo_755d40*)GetManager_755d40();
+  IFoo_755d40* mgr = (IFoo_755d40*)SP::ResourceManager();
   mgr->a8((void*)param_1, 0, param_2, 0, 0);
 }
 
@@ -457,7 +456,7 @@ bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src)
   int off = 0;
   while (n > 0) {
     uint32_t id = *(uint32_t*)(*(int*)(*(int*)((char*)src + 0x30) + 0x10 + off) * (uint32_t)w1a + (int)f14);
-    IMaterialMgr* mgr = (IMaterialMgr*)FUN_0067dd70();
+    IMaterialMgr* mgr = (IMaterialMgr*)SP::MaterialManager();
     void* r = mgr->m10(id);
     IObject* st = *(IObject**)((char*)r + 4);
     if (st != 0 && (*(uint8_t*)((char*)st + 8) & 8) != 0) {

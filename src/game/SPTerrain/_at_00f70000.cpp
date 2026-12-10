@@ -13,6 +13,7 @@ extern "C" char g_148fed8[];
 extern "C" char g_148ff14[];
 extern "C" char g_148ff18[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
@@ -36,11 +37,9 @@ using EA::Swarm::cBoundingBox;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl fabs(double);
-extern void* EffectsManager();   // 0x0067ddd0
 #pragma intrinsic(fabs)
 
 // ---- items of slice s00f6fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* EffectsManager();   // 0x0067ddd0
 struct IEffect
 {
 	virtual void  vt00();
@@ -2807,7 +2806,7 @@ int CubeOwner::CountSubsEffect()
 	CubeInner* in = mpInner;
 	void* a = in->mp08;
 
-	void* mgr = EffectsManager();
+	void* mgr = SP::EffectsManager();
 	IEffect* obj = ((PFN_MgrLookup)(*(void***)mgr)[0x8c / 4])(mgr, 0x107ae878, 0);
 	if (obj != NULL)
 		obj->vt00();
@@ -2897,7 +2896,7 @@ V4 CCubeQuery::GetColorB(const V4* unused)
 // @ 0x00f71660
 int QueryScaleA()
 {
-    void* mgr = EffectsManager();
+    void* mgr = SP::EffectsManager();
     IEffect* eff = ((PFN_MgrLookup)(*(void***)mgr)[0x8c / 4])(mgr, 0x107ae878, 0);
     if (eff) {
         eff->vt00();
@@ -2911,7 +2910,7 @@ int QueryScaleA()
 // @ 0x00f716b0
 V4* CCubeQuery::GetScaledColor(V4* out, const V4* unused)
 {
-    IEff* eff = (IEff*)EffGet(EffectsManager(), 0x107ae878, 0);
+    IEff* eff = (IEff*)EffGet(SP::EffectsManager(), 0x107ae878, 0);
     if (eff)
         EffAddRef(eff);
     float s = 1.0f;

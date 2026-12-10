@@ -20,6 +20,11 @@
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/LayoutTables.h"
+namespace SP { class cGameTimeManager; class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 using EA::Random::RandomLinearCongruential;
 using SP::cCombatant;
 
@@ -28,7 +33,6 @@ extern int* FUN_00bca2c0(void);                                                 
 extern void FUN_00bcb3d0(void);                                                  // 0x00bcb3d0
 extern void FUN_00bc86e0(double dTime, void* pTree, void* pArg, void* pBlocks,
                          void* pFree, int iAlign);                               // 0x00bc86e0
-extern void* GameTimeManager(void);                                              // 0x00b31670
 extern unsigned long long FUN_00b316c0(void);                                    // 0x00b316c0
 extern int FUN_00b3d230(void);                                                   // 0x00b3d230
 extern void* FUN_00bcaf70(void* pTable, int iPlanIndex, int iFlag);              // 0x00bcaf70
@@ -684,7 +688,6 @@ bool  __fastcall FUN_00b1fbf0(SP::cTribe* pTribe);                              
 float* __fastcall GetClosestWater(SP::cTribe* pTribe);                                  // 0x00c8fe20
 float __fastcall FUN_00cee380(void* pValue);                                        // 0x00cee380
 void  __fastcall GetAny(behavior_stimuli* pStimuli);                                 // 0x00d997e0
-void* __cdecl PropertyManager();                                                     // 0x0067de30
 uint32_t* __fastcall FUN_00ce0ed0(PlanConfigTable* pTable, int iUnused, const uint32_t* pKey);   // 0x00ce0ed0
 void  __fastcall LoadTuning(cTribePlanConfiguration_s00ce_2330* pThis);                         // 0x00ce0150
 cTribePlanConfiguration_s00ce_2330* __cdecl GetTribePlanConfiguration_s00ce_2330(uint32_t uTribeId);       // 0x00ce2d20
@@ -1312,7 +1315,7 @@ void Shutdown(cTribePlanner* pThis)
 {
     if (pThis->mpBehaviorTreeData) {
         if (pThis->mpBehaviorTreeData->mpBehaviorTree) {
-            if (FUN_00b3d230() != 0 && GameTimeManager() != 0) {
+            if (FUN_00b3d230() != 0 && SP::GameTimeManager() != 0) {
                 FrameContext ctx;
                 ctx.mpOwner = pThis->mpAuxObject;
                 ctx.mPad04 = 0;
@@ -1322,7 +1325,7 @@ void Shutdown(cTribePlanner* pThis)
                 ctx.mpRef = 0;
                 ctx.mpPlanner = pThis;
 
-                GameTimeManager();
+                SP::GameTimeManager();
                 unsigned long long uTime = FUN_00b316c0();
                 double dTime = (double)(uTime & 0x7fffffffffffffffull) * 0.001;
                 cBehaviorTreeData* pData = pThis->mpBehaviorTreeData;
@@ -2196,7 +2199,7 @@ cTribePlanConfiguration_s00ce_2330 * GetTribePlanConfiguration(unsigned int uTri
     if (g_planCfgBuilt == 0) {
         uint32_t* pArrayBegin = 0;
         uint32_t* pArrayEnd = 0;
-        IPropertyManager* pm = (IPropertyManager*)PropertyManager();
+        IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
         pm->GetAllProperties(0x72d02c25, &pArrayBegin);
 
         void* pValue = 0;

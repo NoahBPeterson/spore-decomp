@@ -2,6 +2,7 @@
 // Object file: SPBake/SPEditorResourceFactory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPEditorResourceFactory.h"
 #include "EA/Allocator/FixedBufferAllocator.h"
@@ -25,7 +26,6 @@ using SP::cMeshData;
 
 // unnamed retail callees and globals (address in the comment)
 struct StreamObject;
-extern void* GetManager();  // 0x67dcd0
 extern uint32_t EA_Hash_FNV1_String16(const void* s, uint32_t hash, int);  // 0x932f30
 extern void FUN_004c07e0(void* begin, void* end, char flag);               // 0x4c07e0
 extern void FUN_006adc60(int, int);                                        // 0x6adc60
@@ -1020,7 +1020,7 @@ bool SP::cSPEditorResourceFactory::Init()
         FUN_004c07e0(g_typeTable, g_typeTableEnd, 0);
         g_typeTableInit = true;
     }
-    IResourceManager2* mgr = (IResourceManager2*)GetManager();
+    IResourceManager2* mgr = (IResourceManager2*)SP::ResourceManager();
     uint32_t local_c = 0x1a99b06b;
     uint32_t local_8;
     local_8 = 0x2399be55; mgr->Register(0x2399be55, &local_c, 2);

@@ -2,6 +2,7 @@
 // Object file: SPBake/SPSkinnerPaintRender.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
@@ -126,7 +127,6 @@ struct RetailMaterialManager {
 };
 RetailMaterialManager* GetMaterialManager();                         // 0x0067dd70
 
-extern "C" EA::Messaging::Server* SP_MessageServer();                // 0x0067dcc0
 nSPSkinner::cPaintSystem* GetPaintSystem();                          // 0x00401080
 inline nSPSkinner::cPaintSystem* PaintSystem() { return GetPaintSystem(); }
 inline nSPSkinner::cPaintMaterial* PaintMaterialOf(nSPSkinner::cPaintSystem* ps)
@@ -2634,7 +2634,7 @@ int TextureExtractorMsgRef::AddRef()
 void cSkinpaintTextureExtractor::Start()
 {
     int hole;
-    mAutoMsg.AddHandler(SP_MessageServer(), this, kTextureExtractorMessageIDs, 3);
+    mAutoMsg.AddHandler(SP::MessageServer(), this, kTextureExtractorMessageIDs, 3);
     if (mSourceRaster != 0) {
         GetTextureManager()->ExtractTextureAsync(mSourceRaster, 0, 1, 0);
     } else {

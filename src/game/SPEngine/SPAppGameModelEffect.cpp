@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPAppGameModelEffect.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
@@ -507,7 +508,6 @@ void* RBTreeIncrement(void* node);  // 0x00921580
 struct EffectParamsHelper {
     bool __thiscall GetIntParam(int n, void** outPtr, int* outCount);  // 0x00a826c0
 };
-void* ModelManager();
 
 // @ 0x007d4620
 void cRetailEffectParams::UnknownStore(int idx, IUnknown32* p)
@@ -1261,7 +1261,7 @@ void cGameModelEffect::Init(int a, void* desc, int value)
     mGameModelScale = s;
     mComponentXform.mModificationCount += 1;
     mComponentXform.mScale = s;
-    cIModelManager* mm = (cIModelManager*)ModelManager();
+    cIModelManager* mm = (cIModelManager*)SP::ModelManager();
     mModelManager = mm;
     int m = mDesc->mWorldID;
     if (m == 0)

@@ -23,6 +23,11 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cLocalInputState.h"
 #include "SP/cTribe.h"
+namespace SP { class cGameNounManager; class cIPropertyManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 
 // ---- items of slice s00d14460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSpatial {
@@ -234,8 +239,6 @@ struct E207Obj {
 // ---- items of slice s00d1df40 end
 
 // ---- items of slice s00d1e930 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* SP_NounManager();                                      // 0x00b3d300 cdecl
-void* SP_PropertyManager();                                  // 0x0067de30 cdecl
 void* SP_GetCurrentGameMode();                               // 0x00b5b800 cdecl
 void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
 char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
@@ -700,7 +703,7 @@ void AbilitySet::destroy()
 void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, int count, void** arr)
 {
     void* local4 = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
 
     for (int n = count; n != 0; n--) {
         if (local4 != 0) {
@@ -796,7 +799,7 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 {
     uint32_t tag = *(uint32_t*)(param_1 + 8);
 
-    void* terr = SP_NounManager();
+    void* terr = SP::NounManager();
     cTerrainEditor* sphere = (cTerrainEditor*)
         ((void*(__thiscall*)(void*)) FUN_00f67d90)(terr);
 

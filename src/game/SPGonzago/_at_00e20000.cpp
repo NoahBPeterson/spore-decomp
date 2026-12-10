@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00e20000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cString.h"
@@ -579,7 +580,6 @@ typedef unsigned char  u8;
 typedef          int   s32;
 typedef          short s16;
 void* __cdecl operator_new(u32 size, const char* file, int, int, int, int); // 0xf473a0
-void* __cdecl FUN_0067dcc0();        // 0x0067dcc0 SP::MessageServer()
 void* __cdecl FUN_0067cad0();        // 0x0067cad0 cSPBoundingBox::AddBoundingBox()
 void* __cdecl FUN_006c10e0();        // 0x006c10e0 Sound/Audio::GetSystemAT
 void  __cdecl FUN_00478db0(void*);   // 0x00478db0
@@ -720,7 +720,7 @@ static BehaviorMessage* MakeBehaviorMessage() {
   return m;
 }
 static void PostMessage(u32 kind, void* payload) {
-  void* srv = FUN_0067dcc0();      // MessageServer
+  void* srv = SP::MessageServer();      // MessageServer
   ((void(__thiscall*)(void*, u32, void*, int))(*(void***)srv)[0x14 / 4])(srv, kind, payload, 0);
 }
 // ---- items of slice s00e20860 end
@@ -1003,7 +1003,6 @@ public:
 };
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* MessageServer();
 void* GetPropertyAsFloat();
 void* GetPropertyAsKeyArray();
 void* GetPropertyAsVariant(void* pValue, int a);
@@ -1307,7 +1306,7 @@ void __fastcall FUN_00e20860(cInstaller* self, s32)
       self->mState = 9;
       ((void(__thiscall*)(BehaviorMessage*))m->vtbl[2])(m);
     } else if (pid == 3) {
-      void* srv = FUN_0067dcc0();
+      void* srv = SP::MessageServer();
       ((void(__thiscall*)(void*, void*, void*, int, int))(*(void***)srv)[0x18 / 4])(srv, (void*)0x0153c326, 0, 0, 0);
       self->mState = 0xb;
     }
@@ -1663,11 +1662,11 @@ AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_
 // 0x00e2fe10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fe10/s00e2fe10.cpp
 void cSPUIAssetDiscoveryManager::Init()
 {
-    cMessageServer* pServer = (cMessageServer*)MessageServer();
+    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
     pServer->v20((cMessageTarget*)this, 0xf62defu);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v20((cMessageTarget*)this, 0xd33b6aa2u);
-    pServer = (cMessageServer*)MessageServer();
+    pServer = (cMessageServer*)SP::MessageServer();
     pServer->v20((cMessageTarget*)this, 0x533b6aa4u);
 
     ReloadTuning();

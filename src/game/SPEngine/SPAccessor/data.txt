@@ -1,0 +1,15 @@
+015fcc4c gpWindowManager
+015fcc64 gpAudioSystem
+015fcc68 gpMovieSystem
+015fd890 gpMessageServer
+015fd894 gpResourceManager
+015fd8a4 gpCheatManager
+015fd8a8 gpPropertyManager
+015fd8ac gpAppSystem
+015fd8b0 gpApp
+015fd8b4 gpStateManager
+015fd8b8 gpConfigManager
+015fd8c8 gpMaterialManager
+015fd8cc gpModelManager
+015fd8d0 gpLightingManager
+015fd8e8 gpEffectsManager

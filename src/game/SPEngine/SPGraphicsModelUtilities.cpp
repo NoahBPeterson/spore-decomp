@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsModelUtilities.obj.
 // Canonical headers under src/game/include are used for all available types.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -96,7 +97,6 @@ struct PropertyListCtor {
 };
 
 extern cIPropertyManager* GetPropertyManager();                                      // 0x0067de30
-extern void*              GetResourceManager();                                      // 0x0067dcd0
 extern void*              GetMessageServer();                                        // 0x0067dcc0
 extern void*              GetTextureManager();                                       // 0x0067dd60
 extern cIJobManager*      GetJobManager();                                           // 0x0068f4d0
@@ -1789,7 +1789,7 @@ bool CreateModelInstanceJob::CreateJob(void* out)
 bool CreateModelInstanceImpl(Key* key, ModelResource** out, uint32_t flags)
 {
     AutoRef ref;
-    void* mgr = GetResourceManager();
+    void* mgr = SP::ResourceManager();
     ref.reset();
     if (!(char)vc6(mgr, 0x0c, (int)key, (int)&ref.p, 0, 0, 0, 0)) return false;
     ModelResourcePtr res(new ("Graphics", 0, 0, 0, 0) ModelResource());
@@ -2106,7 +2106,7 @@ char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* ref
 // @ 0x00755c80
 void CS553::f55c80(void* job)
 {
-    void* mgr = GetResourceManager();
+    void* mgr = SP::ResourceManager();
     if (m20) { void* p = m20; m20 = 0; Release0(p); }
     if (m1c) { void* p = m1c; m1c = 0; Release0(p); }
     ((void(__thiscall*)(void*, void*, void*, void*, void*, void*, void*, void*, void*))VSLOT(mgr, 0x10))
@@ -2126,7 +2126,7 @@ void CS553::f55c80(void* job)
 void ModelMeshLoaderOwner::LoadMesh(void* arg)
 {
     (void)arg;
-    GetResourceManager();
+    SP::ResourceManager();
     int argVal = mArg;
     ModelMeshLoader* loader = mLoader;
     if (loader != 0) {

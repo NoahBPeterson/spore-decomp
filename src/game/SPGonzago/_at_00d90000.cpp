@@ -25,6 +25,10 @@
 #include "SP/cObstacleManager.h"
 #include "SP/MathUtilities.h"
 #include "SP/MathHelpers.h"
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cActionCircle;
 #pragma intrinsic(_ReadWriteBarrier)
@@ -563,7 +567,6 @@ struct SocialValues {
     void  StartFillLeft(float rate, float d);                      // 0x00d9b0d0
     void  Update(int a0, int a1, Creature* c0, Creature* c1);     // 0x00d9ba60 (thiscall, ret 0x10)
 };
-void*  SP_MessageServer();                                // 0x0067dcc0 (returns [0x015fd890], the message server)
 int    FUN_00d998d0(int handle, uint key);                // 0x00d998d0
 int    FUN_00d99500(void* p);                             // 0x00d99500
 int    FUN_00d994c0(void* p);                             // 0x00d994c0
@@ -1993,7 +1996,7 @@ int FUN_00d9b4e0(Creature** a, Creature** b)
 void FUN_00d9b510(Creature* self, int a, int b, int c2, int d, void* flag)
 {
     if (self->IsLeader() && *(char*)((char*)flag + 8) == 0) {
-        int* ms = (int*)SP_MessageServer();
+        int* ms = (int*)SP::MessageServer();
         typedef void (__thiscall *MsgFn)(int*, uint, int, int);
         ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
     }
@@ -2007,7 +2010,7 @@ bool FUN_00d9b560(Creature* self, int a, int b, int c2, int d, void* flag)
     if (self->IsAnimFinished(*(void**)((char*)flag + 4))) {
         if (self->IsLeader()) {
             *(char*)((char*)flag + 8) = 1;
-            int* ms = (int*)SP_MessageServer();
+            int* ms = (int*)SP::MessageServer();
             typedef void (__thiscall *MsgFn)(int*, uint, int, int);
             ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
         }

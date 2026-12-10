@@ -1,6 +1,7 @@
 // src/game/SPEngine/SPGraphicsTextureUtilities.cpp -- retail SPGraphicsTextureUtilities.obj
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "game/typedefs.h"
@@ -69,7 +70,6 @@ void __cdecl EASTLFree(void* p);                                                
 // slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
 extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
                                 uint32_t best); // @ 0x007ad810
-void* __cdecl MessageServer();                                                  // @ 0x0067dcc0
 struct ITextureFactory;
 ITextureFactory* __cdecl GetTexFactory();                                       // @ 0x0067dd60
 struct IPropMgr;
@@ -1604,7 +1604,7 @@ bool cRowJobData::StepDown(CJob* job)
         if (oldCln)
             ((void (__cdecl*)(void*))oldCln)(oldRet);
         if (mMsgId) {
-            IMsg* s = (IMsg*)MessageServer();
+            IMsg* s = (IMsg*)SP::MessageServer();
             s->v6((void*)mMsgId, (void*)mMsgArg, 0, 0);
         }
         return true;
@@ -1691,7 +1691,7 @@ bool DxtJobData::RunJob(CJob* job)
             if (oldCln)
                 ((void (__cdecl*)(void*))oldCln)(oldRet);
             if (mMessageID) {
-                IMsg* s = (IMsg*)MessageServer();
+                IMsg* s = (IMsg*)SP::MessageServer();
                 s->v6((void*)mMessageID, mMessage.p, 0, 0);
             }
             return true;
@@ -1785,7 +1785,7 @@ bool cRowJobData::StepUp(CJob* job)
         if (oldCln)
             ((void (__cdecl*)(void*))oldCln)(oldRet);
         if (mMsgId) {
-            IMsg* s = (IMsg*)MessageServer();
+            IMsg* s = (IMsg*)SP::MessageServer();
             s->v6((void*)mMsgId, (void*)mMsgArg, 0, 0);
         }
         return true;

@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPSaveAsync.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
@@ -174,7 +175,6 @@ struct MutexScopedLock {
     MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { m->Lock(&g_lockTimeout); }
     ~MutexScopedLock() { mpMutex->Unlock(); }
 };
-void* __cdecl FUN_0067dcd0();      // 0x0067dcd0 EA::ResourceMan::GetManager
 void* __cdecl FUN_0068f4d0();      // 0x0068f4d0 cJobManager getter
 void* __cdecl ZoneObject_new(uint32_t nSize, const char* pName, int, int, int, int);  // 0x00926020
 int   __cdecl FUN_00695cf0(void* p);   // 0x00695cf0
@@ -562,7 +562,7 @@ bool AsyncSave::Finish(cJob* c)
 char __cdecl FUN_006b4b60(void* pArg0, void* pArg1, IResProv* pArg2, Key3* pArg3)
 {
     char result = 0;
-    ResMgr* mgr = (ResMgr*)FUN_0067dcd0();
+    ResMgr* mgr = (ResMgr*)SP::ResourceManager();
     if (pArg0 != 0) {
         Key3 key;
         if (pArg3 == 0) {

@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPCheatManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 
@@ -10,7 +11,6 @@ extern "C" void* __cdecl FUN_00921580(void*);      // eastl::RBTreeIncrement
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* __cdecl CreateParser();                 // 0x008408d0 EA::ArgScript::CreateParser
 extern "C" void* __cdecl EA_Trace_GetServer();           // 0x9234c0
-extern "C" void* __cdecl SP_MessageServer();             // 0x67dcc0
 extern "C" const char* __cdecl Tokenize(const char* s, const char** end, const char* delims);   // 0x840890
 extern "C" bool __cdecl WildcardMatch(const char*, const char*, int);   // EA::Text::WildcardMatch
 extern "C" void __cdecl Output(void*, const char*, ...);                // 0x00841000 EA::ArgScript::Output
@@ -909,7 +909,7 @@ bool CheatMgr::RunCheat(const char* cmd)
             NodeHdr* it;
             bool hit = *mTree2.find(&it, EStr(tok, cmd)) != &mTree2.a;
             if (hit) {
-                void* ms = SP_MessageServer();
+                void* ms = SP::MessageServer();
                 if (ms)
                     TC3(void, ms, 0x14, int, 0x4bef1e3, int, 0, int, 0);
             }

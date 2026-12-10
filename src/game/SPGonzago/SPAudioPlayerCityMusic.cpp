@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAudioPlayerCityMusic.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "EA/Stopwatch.h"
@@ -150,7 +151,6 @@ typedef unsigned int u32;
 void* EAAllocate(unsigned int n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 void  __cdecl operator_delete_array(void* p);                                                 // 0x00f47380
 void* GetSystemAT_s00ea_d1a0();                                            // 0x00a206f0
-void* MessageServer();                                          // 0x0067dcc0
 void  __cdecl RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 void  __cdecl FUN_00572020(void* a, void* b);                   // 0x00572020
 void  __cdecl KillSetiEffects(void* a, void* b);                // 0x00435ed0
@@ -898,7 +898,6 @@ void  __cdecl    FUN_00f47380(void* p);                                         
 void  __fastcall FUN_00eadee0(void* self, int, void* first, void* last, void* owner);        // 0xeadee0 cList assign
 void* __fastcall FUN_00973d10(void* head, int, void* a, void* b);                            // 0x973d10 ListErase
 void  __fastcall FUN_00eadab0(void* self, int, u32 count, void* tmp);                        // 0xeadab0
-void* __cdecl    FUN_0067dcc0(void);                                                         // 0x67dcc0 MessageServer
 void  __cdecl    FUN_00eaf310(void* a, void* b, void* c, void* d, void* e);                  // 0xeaf310
 void  __cdecl    FUN_00eaf350(void* first, void* last, void* value);                         // 0xeaf350 fill
 void* __cdecl    FUN_00eaf3d0(void* first, void* last, void* dest);                          // 0xeaf3d0
@@ -1480,7 +1479,7 @@ void cPlayerCityMusic_s00ea_d1a0::Start(int arg)
     mp_10c = p;
     if (p == 0) return;
     char* base = (char*)this + 4;
-    void* h = MessageServer();
+    void* h = SP::MessageServer();
     t->mp_208 = h;
     t->mp_20c = base;
     t->mp_210 = (void*)g_tab_1488420;
@@ -2896,7 +2895,7 @@ void __fastcall FUN_00eb05a0(void* self_)
             p = *(char**)p;
         }
     }
-    void* ms = FUN_0067dcc0();
+    void* ms = SP::MessageServer();
     (*(void (__thiscall**)(void*, u32, void*, int))(*(char**)ms + 0x14))(ms, 0x510b72f, self, 0);
 }
 

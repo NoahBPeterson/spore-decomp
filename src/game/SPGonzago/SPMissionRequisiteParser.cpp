@@ -2,13 +2,13 @@
 // Object file: SPGonzago/SPMissionRequisiteParser.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::ResourceMan::GetManager
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl operator_delete_array(void*);           // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
@@ -26,7 +26,6 @@ struct cReqVec;
 void  __stdcall FUN_00fef9f0(u32, void*);
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 cReqElem* __cdecl FUN_00fef6d0(cReqElem*, cReqElem*, cReqElem*);
-extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::ResourceMan::GetManager
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl operator_delete_array(void*);           // 0x00f47380
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
@@ -189,7 +188,7 @@ void __stdcall FUN_00fef9f0(u32 param1, void* param2v)
     key[2] = 0x2ae1a8e;
     ((spVecF*)dst)->FUN_00fef570(dst->mpBegin, dst->mpEnd);
 
-    IResMan* mgr = (IResMan*)FUN_0067dcd0();
+    IResMan* mgr = (IResMan*)SP::ResourceManager();
     char ok = mgr->FUN_0c(key, (u32*)&src, 0, 0, 0, 0);
     if (ok != 0) {
         for (cReqSrcObj* it = src->mpBegin; it != src->mpEnd; ++it) {

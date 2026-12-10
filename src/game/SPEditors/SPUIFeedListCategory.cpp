@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIFeedListCategory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
@@ -222,7 +223,6 @@ static void AssignRef(AutoRefCountT& slot, FeedItem* p) {
 
 // ---- items of slice s00664c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e);
-extern "C" void* SP_PropertyManager();
 extern "C" void __stdcall FUN_00601b40(void* pos, void* val);
 extern "C" void  FUN_00b2af00(int* a, int* b);
 extern "C" void  FUN_00ac97a0(void* a, void* b, void* c);
@@ -359,7 +359,6 @@ void SetRefSlot(void** slot, void* p) {
     if (old) ((IRef2*)old)->Release();
   }
 }
-void* PropertyManager();                                      // 0x0067de30
 struct Dlg {
   virtual void v0();
   virtual void AddRef();
@@ -372,7 +371,6 @@ struct Dlg {
 };
 void* operator new(size_t, const char*, int, int, int, int);  // 0x00f473a0
 void* ConfigManager();                                        // 0x0067dd30
-void* MessageServer();                                        // 0x0067dcc0
 struct PropValue {
   bool* GetBool();                                            // 0x0041e920 cProperty::GetBool
 };
@@ -1005,7 +1003,7 @@ void* cSPUIFeedListCategory_s0066_4c90::Refresh(int param, int* count)
     int n = (int)((*(char**)(p + 0x8c) - *(char**)(p + 0x88)) >> 2);
     (void)n;
     if (param == -1) param = (*(int*)(p + 0x8c) - *(int*)(p + 0x88)) >> 2;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     void* local = 0;
     (*(char(__thiscall*)(void*, int, void**))Vslot(pm, 0x2c))(pm, 0x4e5892eb, &local);
     return 0;
@@ -1131,7 +1129,7 @@ bool CCat::Init(void* a, void* b, int c, void* d)
 {
   SetRefSlot(&m68, a);
   SetRefSlot(&m6c, b);
-  void* pm = PropertyManager();
+  void* pm = SP::PropertyManager();
   if (mb8) {
     IRef2* old = (IRef2*)mb8;
     mb8 = 0;
@@ -1158,7 +1156,7 @@ bool CCat::Init(void* a, void* b, int c, void* d)
   ((Dlg*)m64)->SetParentWin(m68, true, 0x5b598fa);
   ((Dlg*)m64)->SetReloadCallback((void*)&ReloadCallback, this);
   ReloadCallback((CFull*)this, m64, 1);
-  void* ms = MessageServer();
+  void* ms = SP::MessageServer();
   mbc = (int)ms;
   mc0 = (int)this;
   mc4 = 0x1400244;

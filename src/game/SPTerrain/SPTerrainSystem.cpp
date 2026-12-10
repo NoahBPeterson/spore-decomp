@@ -2,12 +2,12 @@
 // Object file: SPTerrain/SPTerrainSystem.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
 #include <math.h>
 
 // ---- items of slice s00fc10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl SP_ModelManager();
 char  __cdecl FUN_0075e620_dummy();
 void  __cdecl FUN_00f7be60();
 void  __cdecl FUN_00f580f0();
@@ -196,8 +196,8 @@ void cTerrainSystem_s00fc1d0::FUN_00fc1ba0(int arg)
 {
     cTerrainSystem_s00fc1d0* sys = this;
     if (sys->mObject18.FUN_0075e620()) {
-        if (SP_ModelManager()) {
-            IModelMgr_s00fc1d0* mgr = (IModelMgr_s00fc1d0*)SP_ModelManager();
+        if (SP::ModelManager()) {
+            IModelMgr_s00fc1d0* mgr = (IModelMgr_s00fc1d0*)SP::ModelManager();
             IModel_s00fc1d0* model = (IModel_s00fc1d0*)mgr->v1C(0x3fbae24);
             model->v154(sys->mObject18.mVerticalOffset);
         }

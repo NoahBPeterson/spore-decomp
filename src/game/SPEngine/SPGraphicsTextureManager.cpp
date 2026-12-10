@@ -4,6 +4,7 @@
 // Note: SP/cTextureManager.h has a retail-vs-dev layout shift (+8B from mMutex onward due to
 // two retail AutoRefCount fields at +0x18/+0x1c); TextureManagerImpl models the retail layout.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
@@ -98,7 +99,6 @@ extern "C" void* VectorDoInsertValue(void*, void*, unsigned int);
 extern "C" void  memset_crt(void*, int, uint32_t);                                          // 0x011e073e
 
 extern "C" void* CreateIDGenerator();                                                       // 0x0067de60
-extern "C" void* GetResourceManager();                                                      // 0x0067dcd0
 extern "C" void* GetItemManager();                                                          // 0x0067dd60
 extern "C" void* GetMessageManager();                                                       // 0x0067dcc0
 extern "C" void* GetJobManager();                                                           // 0x0068f4d0
@@ -826,7 +826,7 @@ char TextureManagerImpl::WriteTexture(int tex, int extra, char async)
         int job = *(int*)(base + 0x24);
         ok = WriteTextureAsyncFallback(job, extra, 0, &key);
     } else {
-        void* rm = GetResourceManager();
+        void* rm = SP::ResourceManager();
         TextureKey* pKey = &key;
         int job = *(int*)(base + 0x24);
         ok = ((char(__thiscall*)(void*, int, int, int, int, TextureKey*))VT(rm)[0x20 / 4])
@@ -1122,7 +1122,7 @@ extern "C" bool __fastcall ReloadTextureImpl(TextureManagerImpl* self, int dummy
     if (!old) return false;
     void* saved = obj->mField24;
     obj->mField24 = 0;
-    void* factory = GetResourceManager();
+    void* factory = SP::ResourceManager();
     Release(obj->mField24);
     if (((bool(__thiscall*)(void*, void*, void*, int, int, int, int))VT(factory)[3])(
             factory, &obj->mField24, 0, 0, 0, 0, 0)) {
@@ -1721,7 +1721,7 @@ bool TextureManagerImpl::HasTexture(TextureKey key)
     e.mpBucket = (void**)end;
     if (it.mpNode != e.mpNode)
         return true;
-    ResourceManagerInterface* mgr = (ResourceManagerInterface*)GetResourceManager();
+    ResourceManagerInterface* mgr = (ResourceManagerInterface*)SP::ResourceManager();
     key.mType = 0x2f4e681c;
     return mgr->GetResource(&key, 0, 0, 0, 0, 0) != 0;
 }
@@ -2092,7 +2092,7 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
 void* TextureManagerImpl::GetTextureSync(TextureKey key, int flags)
 {
     void* inst = 0;
-    ResourceManagerInterface* mgr = (ResourceManagerInterface*)GetResourceManager();
+    ResourceManagerInterface* mgr = (ResourceManagerInterface*)SP::ResourceManager();
     key.mType = 0x2f4e681c;
 
     void* pRaster = 0;
@@ -2117,7 +2117,7 @@ void* TextureManagerImpl::GetTextureSync(TextureKey key, int flags)
 // @ 0x007ac850
 void* TextureManagerImpl::GetTextureAsync(TextureKey key, int flags)
 {
-    ResourceManagerInterface* mgr = (ResourceManagerInterface*)GetResourceManager();
+    ResourceManagerInterface* mgr = (ResourceManagerInterface*)SP::ResourceManager();
     key.mType = 0x2f4e681c;
     if (!mgr->GetResource(&key, 0, 0, 0, 0, 0))
         return 0;

@@ -9,6 +9,10 @@ extern "C" char g_156ad88[];
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
+namespace SP { class cGameTimeManager; }
+namespace SP {
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 
 // ---- items of slice s00cc4fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int64_t  gTimeLimit;               // 0x015812c0
@@ -1117,7 +1121,6 @@ void* FUN_00cd3440();                                   // 0x00cd3440
 void  FUN_00b706a0(uint32_t id);                        // 0x00b706a0 (ret 4)
 int   GetTutorialToolPrice(cPropertyList* l, uint32_t id, int def);   // 0x004e1c30
 int   GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
-void* GameTimeManager();                                // 0x00b3d380
 class cCreature
 {
 public:
@@ -1853,7 +1856,7 @@ void cNpcTribeControllerW::OnTick(uint64_t dt)
             return;
     }
     {
-        char* gt = (char*)GameTimeManager();
+        char* gt = (char*)SP::GameTimeManager();
         if ((*(unsigned char*)(gt + 0x48) & 1) != 0)
             return;
     }

@@ -32,6 +32,7 @@ extern "C" char DT_LOOK_ALGORITHM_ENTRY_NPC[];  // 0x016b0fe8
 extern "C" char g_16b1020[];
 extern "C" char DT_LOOK_ALGORITHM_ENTRY_PLAYER[];  // 0x016b10d0
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 bool SetCachingType(int, void*);  // 0x006ac040
@@ -188,8 +189,6 @@ struct cLightCtx {                                       // ecx = g_lightCtx (0x
     void Dtor(void* p);                                 // 0x009276c0
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
 };
-void* EA_ResourceMan_GetManager();                      // 0x0067dcd0
-void* SP_CheatManager();                                // 0x0067de20
 void* SP_GetDataDir(const wchar_t* s);                  // 0x00688cb0
 unsigned WStr_Format(wchar_t* out, const wchar_t* fmt, ...); // 0x0041e050
 void  EA_ResourceMan_DatabaseDirectoryFiles_ctor(void* self, void* s, int z); // 0x008d7400
@@ -264,13 +263,13 @@ void SP_LoadAdvectMap(void* key, void* p2)
     k.mGroup = 0;
     k.mType = 0x4805684;
     k.mInstance = (unsigned)key;
-    if (!((ResMgr_e4cc50*)EA_ResourceMan_GetManager())->GetResource(&k, p2, 0, 0, 0, 0)) {
+    if (!((ResMgr_e4cc50*)SP::ResourceManager())->GetResource(&k, p2, 0, 0, 0, 0)) {
         SP::CellLog("invalid advection map (key:%X) using empty.advect instead", key);
         ResKey_e4cc50 empty;
         empty.mInstance = 0xc7ee8594;
         empty.mType = 0x4805684;
         empty.mGroup = 0;
-        ((ResMgr_e4cc50*)EA_ResourceMan_GetManager())->GetResource(&empty, p2, 0, 0, 0, 0);
+        ((ResMgr_e4cc50*)SP::ResourceManager())->GetResource(&empty, p2, 0, 0, 0, 0);
     }
 }
 
@@ -288,7 +287,7 @@ struct LayerResourceKey {
 // @ 0x00e4ccf0
 bool SP_sIsLayerDataPacked()
 {
-    void* rm = EA_ResourceMan_GetManager();
+    void* rm = SP::ResourceManager();
     static LayerResourceKey sLayerDataKey(0xc7ee8594, 0x4805684, 0);
     void* o = (*(void*(__thiscall**)(void*, void*))((char*)Vt(rm) + 0x58))(rm, &sLayerDataKey);
     int r = ((cLayerRes*)o)->GetLayerType();
@@ -300,20 +299,20 @@ bool SP_sIsLayerDataPacked()
 namespace SP {
 void CellDataShutdownForApp()
 {
-    void* rm = EA_ResourceMan_GetManager();
+    void* rm = SP::ResourceManager();
     void* g = g_pCellCellData;
     (*(void(__thiscall**)(void*, int, void*, int))((char*)Vt(rm) + 0x44))(rm, 0, *(void**)((char*)g + 4), 0);
     if (*(void**)g_pCellCellData != 0) {
         void* cd = *(void**)g_pCellCellData;
         (*(void(__thiscall**)(void*))((char*)Vt(cd) + 0x1c))(cd);
-        void* rm2 = EA_ResourceMan_GetManager();
+        void* rm2 = SP::ResourceManager();
         void* cd2 = *(void**)g_pCellCellData;
         (*(void(__thiscall**)(void*, int, void*, int))((char*)Vt(rm2) + 0x50))(rm2, 0, cd2, 100);
     }
     if (!SP_sIsLayerDataPacked()) {
-        void* cm = SP_CheatManager();
+        void* cm = SP::CheatManager();
         (*(void(__thiscall**)(void*, void*))((char*)Vt(cm) + 0x1c))(cm, *(void**)g_15a5dd4);
-        void* cm2 = SP_CheatManager();
+        void* cm2 = SP::CheatManager();
         (*(void(__thiscall**)(void*, void*))((char*)Vt(cm2) + 0x1c))(cm2, *(void**)g_15a5dd8);
     }
     operator delete[](g_pCellCellData);
@@ -370,7 +369,7 @@ void PreloadAdvectMap(int key)
     key3[0] = (int)key;
     void* local10 = 0;
     void* local1c = 0;
-    void* rm = EA_ResourceMan_GetManager();
+    void* rm = SP::ResourceManager();
     if (local1c) { void* p = local1c; local1c = 0; ReleaseObject(p); }
     if (local10) { void* p = local10; local10 = 0; ReleaseObject(p); }
     (*(void(__thiscall**)(void*, int*, void**, void**, int, int, int, int, int))((char*)Vt(rm) + 0x10))
@@ -696,7 +695,7 @@ void LayerLoaderInit()
         obj = 0;
     *(CellData_e4d840**)g_pCellCellData = (CellData_e4d840*)obj;
     (*(CellData_e4d840**)g_pCellCellData)->Init();
-    ((ResMgr_e4d840*)EA_ResourceMan_GetManager())->AddDatabase(1, *(CellData_e4d840**)g_pCellCellData, 100);
+    ((ResMgr_e4d840*)SP::ResourceManager())->AddDatabase(1, *(CellData_e4d840**)g_pCellCellData, 100);
     (*(CellData_e4d840**)g_pCellCellData)->SetTypes(3, 4, 0);
 }
 }  // namespace SP

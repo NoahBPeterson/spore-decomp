@@ -37,6 +37,10 @@
 #include <stdlib.h>
 #include <stddef.h>
 #include <wchar.h>
+namespace EA { namespace Messaging { class Server; } }
+namespace SP {
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
+}
 
 using EA::ResourceMan::Key;
 
@@ -44,7 +48,6 @@ inline EA::UTFWin::IWinProc::~IWinProc() {}
 
 // Retail runtime externs and helpers (addresses in comments)
 namespace SP {
-  EA::Messaging::Server* MessageServer();   // 0x0067dcc0
   cPropertyManager* PropertyManager();      // 0x0067de30
 }
 namespace EA {

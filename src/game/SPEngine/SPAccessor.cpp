@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/Accessor.h"
 #include "cSPUILayeredObject.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArguments.h"
@@ -193,4 +194,111 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
     while (*e) ++e;
     out->assign(nl, e);
     return true;
+}
+
+// The engine's managers.
+EA::Messaging::Server* gpMessageServer;
+EA::ResourceMan::Manager* gpResourceManager;
+SP::cIAppSystem* gpAppSystem;
+SP::cIApp* gpApp;
+SP::cIAppStateManager* gpStateManager;
+SP::cIConfigManager* gpConfigManager;
+SP::cIMaterialManager* gpMaterialManager;
+SP::cIModelManager* gpModelManager;
+SP::cILightingManager* gpLightingManager;
+EA::Swarm::cIEffectsManager* gpEffectsManager;
+SP::cICheatManager* gpCheatManager;
+SP::cIPropertyManager* gpPropertyManager;
+EA::UTFWin::IWindowMgr* gpWindowManager;
+SP::Audio::cISystem* gpAudioSystem;
+SP::cIMovieSystem* gpMovieSystem;
+
+// @ 0x0067caa0
+EA::UTFWin::IWindowMgr* SP::WindowManager()
+{
+    return gpWindowManager;
+}
+
+// @ 0x0067cb00
+SP::Audio::cISystem* SP::AudioSystem()
+{
+    return gpAudioSystem;
+}
+
+// @ 0x0067cb10
+SP::cIMovieSystem* SP::MovieSystem()
+{
+    return gpMovieSystem;
+}
+
+// @ 0x0067dcc0
+EA::Messaging::Server* SP::MessageServer()
+{
+    return gpMessageServer;
+}
+
+// @ 0x0067dcd0
+EA::ResourceMan::Manager* SP::ResourceManager()
+{
+    return gpResourceManager;
+}
+
+// @ 0x0067dd00
+SP::cIAppSystem* SP::AppSystem()
+{
+    return gpAppSystem;
+}
+
+// @ 0x0067dd10
+SP::cIApp* SP::App()
+{
+    return gpApp;
+}
+
+// @ 0x0067dd20
+SP::cIAppStateManager* SP::StateManager()
+{
+    return gpStateManager;
+}
+
+// @ 0x0067dd30
+SP::cIConfigManager* SP::ConfigManager()
+{
+    return gpConfigManager;
+}
+
+// @ 0x0067dd70
+SP::cIMaterialManager* SP::MaterialManager()
+{
+    return gpMaterialManager;
+}
+
+// @ 0x0067dd80
+SP::cIModelManager* SP::ModelManager()
+{
+    return gpModelManager;
+}
+
+// @ 0x0067dd90
+SP::cILightingManager* SP::LightingManager()
+{
+    return gpLightingManager;
+}
+
+// @ 0x0067ddd0
+EA::Swarm::cIEffectsManager* SP::EffectsManager()
+{
+    return gpEffectsManager;
+}
+
+// @ 0x0067de20
+SP::cICheatManager* SP::CheatManager()
+{
+    return gpCheatManager;
+}
+
+// @ 0x0067de30
+SP::cIPropertyManager* SP::PropertyManager()
+{
+    return gpPropertyManager;
 }

@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPID.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
@@ -336,7 +337,6 @@ typedef unsigned int   uint32;
 typedef unsigned char  uint8;
 extern "C" __declspec(dllimport) char* __cdecl strchr_s0068_c330(const char* s, int c);
 extern "C" __declspec(dllimport) void* __cdecl memchr_s0068_c330(const void* s, int c, unsigned n);
-void* GetManager();                                                                           // 0x0067DCD0
 void  WStr_Format(void* out, const wchar_t* fmt, ...);                                        // 0x0041E050
 void  Str_Format(void* out, const char* fmt, ...);                                            // 0x00472FE0
 void  Str_AppendFormat(void* out, const char* fmt, ...);                                      // 0x005F9450
@@ -854,7 +854,7 @@ void SPNameFromKeyW(const ResKey* key, void* out, const wchar_t* name)
         ((WStr*)out)->Insert(*(wchar_t**)out, pref, pref + WLenNonEmpty(pref));
         ((WStr*)out)->Insert(*(wchar_t**)out, name, name + WLen(name));
     }
-    void* mgr = GetManager();
+    void* mgr = SP::ResourceManager();
     uint32 res = ((uint32(__thiscall*)(void*, uint32))(*(void***)mgr)[0x8c / 4])(mgr, key->mType);
     if (res != 0)
         StrFormatKey(out, L"!0x%08x.%ls", key->mInstance, res);
@@ -904,7 +904,7 @@ void SPNameFromKeyA(const ResKey* key, void* out, const char* name)
         ((PackStr*)out)->Insert(*(char**)out, pref, pref + 1);
         ((PackStr*)out)->Insert(*(char**)out, name, name + strlen(name));
     }
-    void* mgr = GetManager();
+    void* mgr = SP::ResourceManager();
     uint32 res = ((uint32(__thiscall*)(void*, uint32))(*(void***)mgr)[0x8c / 4])(mgr, key->mType);
     if (res != 0)
         Str_AppendFormat(out, "!0x%08x.%ls", key->mInstance, res);
@@ -1028,7 +1028,7 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
         unsigned short tmp[16];
         tmp[0] = 0;
         FUN_0068D0B0(tmp, (const void*)0x013F3DA0, ext);
-        void* mgr = GetManager();
+        void* mgr = SP::ResourceManager();
         int id = ((int(__thiscall*)(void*, void*))(*(void***)mgr)[0x88 / 4])(mgr, tmp);
         if (id == -1)
             id = (int)FUN_0068C680(ext, (unsigned)(e - ext));

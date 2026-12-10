@@ -1,6 +1,7 @@
 // src/game/SPTerrain/SPTerrainResourceManager.cpp -- migrated from slice(s) s00f94660, s00f93790, s00f927c0
 // Object file: SPTerrain/SPTerrainResourceManager.obj. Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "cSPVector3.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -34,8 +35,6 @@ void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int
 void  __cdecl op_delete(void*);                            // 0x00f47380
 void* __cdecl SP_CreateTerrainSphere();                    // 0x00fa23a0
 void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
-void* __cdecl EA_ResourceMan_GetManager();                 // 0x0067dcd0
-void* __cdecl SP_PropertyManager();                        // 0x0067de30
 bool  __cdecl SP_GetPropertyAsVector3(const cPropertyList*, unsigned int, cSPVector3*); // 0x006a1110
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 void  __cdecl SP_SetEffectSeed(unsigned int);              // 0x007dade0
@@ -279,7 +278,7 @@ bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float
 // @ 0x00f93560
 void* cTerrainResourceManager::Get(int* keyParts)
 {
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     cPropertyList* props = 0;
     void** pvt = *(void***)pm;
     bool ok = ((bool(__thiscall*)(void*, int, int, cPropertyList**))pvt[0x2c / 4])(pm, keyParts[0], keyParts[2], &props);
@@ -309,7 +308,7 @@ void* cTerrainResourceManager::Get(int* keyParts)
 extern "C" void __stdcall SP_RemovePlanetProperties(const Key* key)
 {
     cPropertyList* props = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if (props) {
         cPropertyList* tmp = props;
         props = 0;
@@ -328,7 +327,7 @@ extern "C" void __stdcall SP_RemovePlanetProperties(const Key* key)
         props->SetProperty(0x3ad556a, var);
         if (var.mFlags & EA::Variant::kfDestruct)
             Variant_Destruct(&var, 0);
-        void* mgr = EA_ResourceMan_GetManager();
+        void* mgr = SP::ResourceManager();
         void* sa = SP_GetSaveArea(0x31389b5);
         ((VCallI3)(*(void***)mgr)[0x20 / 4])(mgr, (int)props, 0, (int)sa);
     }
@@ -342,14 +341,14 @@ extern "C" void __stdcall SP_RemovePlanetProperties(const Key* key)
 // @ 0x00f938b0
 extern "C" void SP_ClearSaveAreaPlanets(void* vec)
 {
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     unsigned int block[4];
     block[0] = 0x1490124;
     block[1] = 0;
     block[2] = 0;
     block[3] = 0;
     ((VCallI2)(*(void***)mgr)[0x34 / 4])(mgr, (int)&block[1], (int)&block[0]);
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     int count = (int)((block[0] - (unsigned int)vec) / 0xc);
     ((VCallI2)(*(void***)pm)[0x3c / 4])(pm, (int)vec, count);
     void* sa = SP_GetSaveArea(0x31389b5);
@@ -469,7 +468,7 @@ bool __fastcall cTerrainResourceManager_ClearVectors(cTerrainResourceManager* se
 // @ 0x00f93c40
 extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrainResourceManager* self, int, int saveId)
 {
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     DatabasePackedFile* db = self->mpDatabase;
     if (db) {
         ((VCallI3)(*(void***)mgr)[0x50 / 4])(mgr, 0, (int)db, 0);
@@ -614,7 +613,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
     }
 
     if (fromSave) {
-        void* pm = SP_PropertyManager();
+        void* pm = SP::PropertyManager();
         cPropertyList* slot = 0;
         unsigned int idVec[3] = { 0, 0, 0 };
         for (unsigned int k = 0xa3; (int)k <= 0xab; ++k) {
@@ -685,7 +684,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
 extern "C" cPropertyList* __fastcall cTerrainResourceManager_CreatePlanetProps(
     cTerrainResourceManager* self, int, int, const Key* orig2, int orig3)
 {
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     cPropertyList* local = 0;
     if (!(unsigned char)((VCallI3)(*(void***)pm)[0x2c / 4])(pm, (int)orig2, orig3, (int)&local)) {
         if (local)
@@ -789,7 +788,7 @@ extern "C" int SP_CopyDatabaseRecord(int, DatabasePackedFile* db, int asset, int
 extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrainResourceManager* self, int, void*)
 {
     SP_AsyncSavePreamble();
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     void* saveArea = SP_GetSaveArea(0x4729a47);
     void* stream = ((VCallP0)(*(void***)saveArea)[0x28 / 4])(saveArea);
 

@@ -1,6 +1,7 @@
 // src/game/SPBake/SPSkinnerPaintSystem.cpp
 // Object file: SPBake/SPSkinnerPaintSystem.obj.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
@@ -133,7 +134,6 @@ Vec3F& Vec3AddAssign(Vec3F& v, const Vec3F& o);                              // 
 bool GetFloatProperty(SP::cPropertyList* list, unsigned id, float* out);     // 0x0040cf10
 int  GetIntProperty(SP::cPropertyList* list, unsigned id);                   // 0x006a2660
 bool GetBoolProperty(SP::cPropertyList* list, unsigned id);                  // 0x006a25a0
-EA::Messaging::Server* GetMessageServer();                                   // 0x0067dcc0
 void MeshAORender_Unload(nSPSkinner::cMeshAORender* aor);                    // 0x00516d30
 
 // Retail vtable shift workarounds (SP/cITextureManager.h +1 slot; GraphicsSystem 0x0067dd40)
@@ -728,8 +728,8 @@ void nSPSkinner::cPaintSystem::Shutdown()
     GetEffectsManager()->DestroyEffectsWorld(0x37f23d0);
     gVarBlockAllocator.Shutdown();
     ((cBoneVecEx_ec70*)&gBoneInfos)->Resize(0);
-    GetMessageServer()->RemoveHandler(this, 0x44edd9c, 0xffffd8f1);
-    GetMessageServer()->RemoveHandler(this, 0x247ca7b, 0xffffd8f1);
+    SP::MessageServer()->RemoveHandler(this, 0x44edd9c, 0xffffd8f1);
+    SP::MessageServer()->RemoveHandler(this, 0x247ca7b, 0xffffd8f1);
 }
 
 // @ 0x0051f0b0
@@ -1263,7 +1263,7 @@ void nSPSkinner::cPaintSystem::HandleUpdateMessage(unsigned int dt)
     }
     if (wasRunning && !IsRunning()) {
         Abort();
-        GetMessageServer()->MessageSend(0x46d485d, 0, 0);
+        SP::MessageServer()->MessageSend(0x46d485d, 0, 0);
     }
 }
 

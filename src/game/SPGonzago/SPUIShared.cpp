@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPUIShared.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cRelationshipManager.h"
@@ -22,8 +23,6 @@ extern uint32_t g_uiImageKey;           // 0x00ef3c47cf
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*  g_stripListenerVtable[];  // 0x014817a8 the message listener the strip registers
 uint32_t __cdecl GetCurrentGameMode();                                 // 0x00b5b800
-void*    __cdecl WindowManager();                                      // 0x0067caa0
-void*    __cdecl MessageServer();                                      // 0x0067dcc0
 class tIWindow;
 class tIWindowEx;
 class tIWindow {
@@ -350,7 +349,6 @@ public:
     int64_t mTimeRotateMS;              // 0xd4
     int64_t mTimeMS;                    // 0xdc
 };
-void* PropertyManager();
 bool QueryTuningFloat(void* pDefinition, uint32_t nKey, float* pOut);
 bool QueryTuningInt(void* pDefinition, uint32_t nKey, int* pOut);
 bool QueryDefinition(void* pPropertyManager, uint32_t nKey, void** ppOut);
@@ -647,7 +645,7 @@ void __cdecl FUN_00e2f340(tIWindow* pWindow, tVisitMsg* pMsg)
 bool cStripListener::Init()
 {
     void* pListener = this != 0 ? (void*)((uint8_t*)this + 8) : 0;
-    cMessageServer* pServer = (cMessageServer*)MessageServer();
+    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
     mp44 = pServer;
     mp48 = pListener;
     mp4c = g_stripListenerVtable;
@@ -674,7 +672,7 @@ bool tRecordList::FUN_00e2f3c0(uint32_t nKey)
 // @ 0x00e2f3f0
 void __stdcall FUN_00e2f3f0(tWindowSpec* pSpec, int32_t nState)
 {
-    tIWindow* pWindow = ((cWindowManager*)WindowManager())->v04();
+    tIWindow* pWindow = ((cWindowManager*)SP::WindowManager())->v04();
     if (pWindow == 0)
         return;
     pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0(pSpec->mn00, 1);
@@ -702,7 +700,7 @@ void __stdcall FUN_00e2f3f0(tWindowSpec* pSpec, int32_t nState)
 // @ 0x00e2f480
 void __stdcall FUN_00e2f480(tWindowSpec* pSpec)
 {
-    tIWindow* pWindow = ((cWindowManager*)WindowManager())->v04();
+    tIWindow* pWindow = ((cWindowManager*)SP::WindowManager())->v04();
     if (pWindow == 0)
         return;
     pWindow = (tIWindow*)((tIWindowEx*)pWindow)->vf0(pSpec->mn00, 1);
@@ -852,7 +850,7 @@ void cSPUIAssetDiscoveryCard::Init()
 // @ 0x00e2f980
 void cSPUIAssetDiscoveryManager::ReloadTuning()
 {
-    void* pPropertyManager = PropertyManager();
+    void* pPropertyManager = SP::PropertyManager();
     void* pDefinition = nullptr;
 
     if (QueryDefinition(pPropertyManager, 0x5c770db7u, &pDefinition)) {

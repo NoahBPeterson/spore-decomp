@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsMaterialUtilities.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/Stopwatch.h"
@@ -19,7 +20,6 @@ extern void* gPixelShaderOut;                              // 0x0162A21C
 #include <math.h>
 
 // ---- items of slice s00712e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl GetMaterialManager();                      // 0x0067DD70
 struct ID3DXBufferLite {
     virtual void QueryInterface();
     virtual void AddRef();
@@ -128,7 +128,7 @@ bool __cdecl CompileVertexAndPixelShaders()
 // @ 0x00713e20
 void __cdecl ForwardToMaterialManager(uint32_t a, uint32_t b, uint32_t c)
 {
-    void* manager = GetMaterialManager();
+    void* manager = SP::MaterialManager();
     void* fn = (*(void***)manager)[0x3c / 4];
     ((void(__thiscall*)(void*, uint32_t, uint32_t, uint32_t))fn)(manager, a, b, c);
 }

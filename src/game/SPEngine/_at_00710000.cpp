@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_00710000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 
@@ -18,7 +19,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00713e40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl EastlFree(void* p) throw();                      // 0xF47380
-void* __cdecl GetMaterialManager();                     // 0x67DD70
 void __cdecl SPKeyFromName(void* out, const void* name, int a, int b); // 0x68D840
 void __fastcall FUN_711170(void* self);                 // 0x711170
 typedef bool (__cdecl* TextureFilter)(void*);
@@ -1032,7 +1032,7 @@ void __cdecl DispatchAll(DispatchTarget* obj, void* a, void* filter)
     for (void** it = obj->mB8; it != obj->mBC; ++it) {
         void* element = *it;
         if (element)
-            ((MaterialManager*)GetMaterialManager())->at3c(element, (uint32_t)a, (uint32_t)filter);
+            ((MaterialManager*)SP::MaterialManager())->at3c(element, (uint32_t)a, (uint32_t)filter);
     }
     for (void** it2 = obj->mF4; it2 != obj->mF8; ++it2) {
         void* element = *it2;
@@ -1048,7 +1048,7 @@ void __cdecl CollectMaterials(uint32_t* ids, int n, void** out)
     if (n > 0) {
         do {
             uint32_t id = ids[i];
-            void* item = *(void**)((char*)((MaterialManager*)GetMaterialManager())->at28(id) + 0x1c);
+            void* item = *(void**)((char*)((MaterialManager*)SP::MaterialManager())->at28(id) + 0x1c);
             if (item != 0 && *out == 0) {
                 void* obj = operator new[](0x20, (const char*)0x13eb8a4, 0, 0, 0, 0);
                 if (obj) {

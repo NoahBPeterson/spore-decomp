@@ -12,6 +12,10 @@
 #include <math.h>
 using EA::ResourceMan::Key;
 #include "EA/Swarm/cIVisualEffect.h"
+namespace SP { class cGameTimeManager; }
+namespace SP {
+cGameTimeManager* GameTimeManager();  // 0x00b3d380
+}
 using EA::Swarm::cIVisualEffect;
 
 // ---- items of slice s00c91a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -364,7 +368,6 @@ public:
 int      GetCurrentGameMode_s00e9_2ca0();                        // 0x00b5b800
 void*    GonzagoModelWorld(void* key);                // 0x00b3d520
 void*    GetGameTerrainCursor();                      // 0x00b30d70
-void*    GameTimeManager();                           // 0x00b3d380
 float    GameTimeManager_GetDelta(void* self);        // 0x00b31730
 float*   Matrix3FromQuaternion(float* out, void* q);  // 0x0059c190
 float    bfc490(void* p);                             // 0x00bfc490
@@ -700,8 +703,8 @@ void cBabySackView::HandleSimulationUpdate(int a, int b)
     }
     OnDamageStateChanged(1, 0);
     float dt;
-    if ((FU8(GameTimeManager(), 0x48) & 1) == 0)
-        dt = GameTimeManager_GetDelta(GameTimeManager());
+    if ((FU8(SP::GameTimeManager(), 0x48) & 1) == 0)
+        dt = GameTimeManager_GetDelta(SP::GameTimeManager());
     else
         dt = 0.0f;
     void* p = VC0(void*, g, 0xb0);

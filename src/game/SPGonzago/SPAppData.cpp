@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148256c[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
@@ -94,7 +95,6 @@ extern char szCatalogTxt[];      // 0x015a5c20 catalog file name
 extern char szCellGame[];        // 0x015a5c1c
 extern char szDataDir[];         // data dir name used by the .cel scan
 extern wchar_t gEmptyString16[]; // 0x01667bac
-extern void* GetManager();       // 0x0067dcd0  EA::ResourceMan::GetManager
 extern void* GetDataDir(void*);  // 0x00688cb0  SP::GetDataDir
 int ParseEnum(const char* pText, int* pOut);                                 // 0x00840bb0
 void* Matrix3FromEulerXYZ(void* pOut, const void* pEuler);                   // 0x005f4e80
@@ -615,7 +615,6 @@ uint OptionArguments(void* args, const char* name, int* count, int a, int b); //
 void* sStringToData(void* s, void* fd);                         // 0x00e4aad0
 void* sAssetCreate(void* a, void* b, void* c);      // 0x00e4b730
 void* CreateParser(void);                          // 0x008408d0
-void* MessageServer(void);                         // 0x0067dcc0
 // ---- items of slice s00e4ba40 end
 
 // ---- items of slice s005f4310 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -724,8 +723,6 @@ static inline void** Vt(void* p) { return *(void***)p; }
 void  operator_delete__(void* p);                       // 0x00f47380
 void  FUN_00e824d0();                                   // 0x00e824d0
 void  FUN_00e4bb10();                                   // 0x00e4bb10
-void* EA_ResourceMan_GetManager();                      // 0x0067dcd0
-void* SP_MessageServer();                               // 0x0067dcc0
 struct cCellAppData {                // object at g_pCellAppData
     char pad00[0x20];
     void* mp20;                     // +0x20
@@ -1127,7 +1124,7 @@ void cResourceWriteLock::Release()
         key.mType = *(uint32_t*)((char*)pRes + 0x0c);
         key.mGroup = *(uint32_t*)((char*)pRes + 0x10);
         FUN_006acfe0(&key, pRes);
-        IResourceManager* pManager = (IResourceManager*)GetManager();
+        IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
         pManager->v20(mResource[i], 0, gspAppDataGlobals->mUnk24, &context, 0);
         FUN_006ad050(mResource[i]);
         cTypeDef* pType;
@@ -1220,7 +1217,7 @@ void FUN_00e4b910(const wchar_t* pText)
     if (FUN_00e4b870()) {
         IIdentifiable* pResource = (IIdentifiable*)pEntry->mpResource;
         pResource->v1c();
-        IReleaseManager* pManager = (IReleaseManager*)GetManager();
+        IReleaseManager* pManager = (IReleaseManager*)SP::ResourceManager();
         pManager->ReleaseHandle(0, pResource, 100);
         pEntry->mpResource = 0;
     }
@@ -1780,7 +1777,7 @@ void FUN_00e4c8c0(void)
     (*(void(__thiscall**)(void*))(*(int*)ps + 8))(ps);
     (*(void(__thiscall**)(void*, int))(*(int*)ps + 0x10))(ps, 0);
     FUN_00e4bd70();
-    void* ms = MessageServer();
+    void* ms = SP::MessageServer();
     (*(void(__thiscall**)(void*, void*, int, int, int))(*(int*)ms + 0x28))(ms, (void*)FUN_00e4c330, 0, 0x4a4e97f, 0);
     FUN_00e82490();
 }
@@ -1797,10 +1794,10 @@ void FUN_00e4c9e0()
         (*(void(__thiscall**)(void*))((char*)Vt(o) + 4))(o);
         ((cCellAppData*)g_pCellAppData)->mp20 = 0;
     }
-    void* ms = SP_MessageServer();
+    void* ms = SP::MessageServer();
     (*(void(__thiscall**)(void*, int*, int, int))((char*)Vt(ms) + 0x30))(ms, (int*)0x00e4c330, 0x4a4e97f, 0xffffd8f1);
     FUN_00e4bb10();
-    void* rm = EA_ResourceMan_GetManager();
+    void* rm = SP::ResourceManager();
     (*(void(__thiscall**)(void*, int, void*, int))((char*)Vt(rm) + 0x44))(rm, 0, g_pCellAppData, 0);
     cCellAppData* g2 = (cCellAppData*)g_pCellAppData;
     void** it = g2->mpBegin44;

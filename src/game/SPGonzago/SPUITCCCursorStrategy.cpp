@@ -17,6 +17,10 @@
 using SP::cCombatant;
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameNounManager; }
+namespace SP {
+cGameNounManager* NounManager();  // 0x00b3d300
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cCivilization;
 
@@ -565,7 +569,6 @@ struct cSwatchStripService : cSwatchStripBase, PaintSystem {
 
 // ---- items of slice s00e352c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __fastcall FUN_00b25c30(void* self);         // 0x00b25c30 cast helper
-extern "C" void* __cdecl    FUN_00b3d300();                   // 0x00b3d300 object getter
 extern "C" char  __fastcall FUN_00cf0e10(void* self);         // 0x00cf0e10 paused query
 extern "C" void* __cdecl    FUN_00cf74c0();                   // 0x00cf74c0 selector getter
 extern "C" void* __fastcall FUN_00cf74f0(void* self);         // 0x00cf74f0 +0xe8 handle
@@ -710,7 +713,7 @@ void __fastcall FUN_00e352c0(PauseOwner* self)
             if (FUN_00cf0e10(handle) == 0) {
                 self->mbUnpaused = 0;
 
-                void* object = FUN_00b3d300();
+                void* object = SP::NounManager();
                 void* cast = FUN_00b25c30(object);
                 if (cast != 0)
                     ((CastTarget*)cast)->FUN_00bdc4a0(1);

@@ -64,6 +64,11 @@ extern void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cSPSpaceToolData.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/SwarmMath.h"
+namespace SP { class cIPropertyManager; class cSPToolManager; }
+namespace SP {
+cIPropertyManager* PropertyManager();  // 0x0067de30
+cSPToolManager* ToolManager();  // 0x00b3d390
+}
 using SP::cVarListSerializer;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cString;
@@ -86,7 +91,6 @@ void* __stdcall SP_PlanetModel0();                     // 0x00b3d350 no-arg
 void* __stdcall SP_NounManager(int id);                // 0x00b3d300 ret 4
 void* __cdecl   GetCurrentGameMode();                  // 0x00b5b800
 void* __cdecl   FUN_00cf74c0();                        // 0x00cf74c0 returns manager
-void* __cdecl   SP_ToolManager();                      // 0x00b3d390 ?ToolManager@@YAPAVcSPToolManager@@XZ (no args)
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
@@ -706,7 +710,6 @@ extern "C" void* __cdecl SP_GetCurrentGameMode();                   // 0x00b5b80
 extern "C" void* __cdecl SP_PlanetModel();                          // 0x00b3d350
 extern "C" int   __cdecl SP_GetAverageRadius(void*, const void*);   // 0x00b7e840
 extern "C" void* __cdecl SP_LayerManager();                         // 0x0067cb20
-extern "C" void* __cdecl SP_PropertyManager();                      // 0x0067de30
 extern "C" void* __cdecl FUN_00c6f660(void*);                       // 0x00c6f660
 extern "C" bool  __cdecl FUN_00c9f490(void*, void*);                // 0x00c9f490 (ret 8)
 extern "C" void  __cdecl FUN_00b452f0(void*);                       // 0x00b452f0
@@ -3523,14 +3526,14 @@ int CStub_s00c9_ef20::FUN_00c9f250()
         int cnt = n;
         do {
             if (ToolSlot_00c9f250(self, off)->FUN_0104bd50())
-                ((ToolManagerStub*)SP_ToolManager())->FUN_0104fa90(ToolSlot_00c9f250(self, off));
+                ((ToolManagerStub*)SP::ToolManager())->FUN_0104fa90(ToolSlot_00c9f250(self, off));
             off += 0x10;
             --cnt;
         } while (cnt != 0);
     }
     if (*(RefStub**)(self + 0xb60) != 0 &&
         (*(RefStub**)(self + 0xb60))->FUN_0104bd50())
-        ((ToolManagerStub*)SP_ToolManager())->FUN_0104fa90(ExtraSlotTool_00c9f250(self));
+        ((ToolManagerStub*)SP::ToolManager())->FUN_0104fa90(ExtraSlotTool_00c9f250(self));
     return n;
 }
 
@@ -4481,7 +4484,7 @@ float* __cdecl FUN_00ca10a0()
 {
     if (g_0157c908 == g_13eb1bc) {
         void* local = 0;
-        void* pm = SP_PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
         if (ok) SP_GetPropertyAsVector3(local, 0x48f5b53, &g_0157c908);
@@ -4495,7 +4498,7 @@ float* __cdecl FUN_00ca1130()
 {
     if (g_0157c914 == g_13eb1bc) {
         void* local = 0;
-        void* pm = SP_PropertyManager();
+        void* pm = SP::PropertyManager();
         if (local) { void* t = local; local = 0; (*(TFnV)VTFN(t, 1))(t); }
         char ok = (*(TFnPUUP)VTFN(pm, 0x2c / 4))(pm, 0x4529f96f, 0x40646200, &local);
         if (ok) SP_GetPropertyAsVector3(local, 0x48f5b54, &g_0157c914);

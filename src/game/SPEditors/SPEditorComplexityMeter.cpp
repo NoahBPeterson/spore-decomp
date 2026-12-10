@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorComplexityMeter.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -52,7 +53,6 @@ uint32_t ColorRGBToU32(const cSPColorRGB* c);              // @ 0x00458a40
 namespace SP {
 uint32_t ColorRGBAToU32(const cSPColorRGBA* c);            // @ 0x004580c0
 }
-void* WindowManager();                 // @ 0x0067caa0
 void  TrayHide(void* tray);            // @ 0x00605300
 class IMessageServer {
 public:
@@ -461,7 +461,7 @@ bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unus
             corner[1] = (posRect[3] + posRect[1]) * 0.5f;
             region->SetCorner(corner, corner[0], corner[1]);
 
-            IWindow_s005a_6e60* wm = (IWindow_s005a_6e60*)WindowManager();
+            IWindow_s005a_6e60* wm = (IWindow_s005a_6e60*)SP::WindowManager();
             wm = (IWindow_s005a_6e60*)wm->GetChild();
             const float* scr = wm->GetRect34();
             float dx = (scr[2] - scr[0]) * 0.025f;

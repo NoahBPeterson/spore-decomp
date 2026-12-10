@@ -20,6 +20,7 @@ extern "C" char g_1448d34[];
 extern "C" char g_1448d58[];
 extern "C" char g_1448d70[];
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cViewer.h"
@@ -2285,7 +2286,6 @@ AnimGoalInfo* FUN_009ff750_s00a0_4d20(queued_blender* b);                  // 0x
 AnimGoalInfo* FUN_009ff6f0_s00a0_4d20(queued_blender* b, uint handle);     // 0x009ff6f0
 int    FUN_009fef90(queued_blender* b, AnimGoalInfo* g);        // 0x009fef90
 void   FUN_009edb70(Vector4* out, const float* a, const float* b, uint32_t p4, uint32_t p5); // 0x009edb70
-void*  SP_PropertyManager();                                    // 0x0067de30
 bool   SP_GetPropertyAsUint32Array(void* a, uint32_t k, uint32_t** out, uint32_t* count); // 0x006a0840
 void   FUN_00a02d80(void* p);                                   // 0x00a02d80
 float AnimProgress(void* animObj);
@@ -2910,7 +2910,6 @@ extern MapHead* g_p074;              // 0x0166c074
 extern MapHead* g_p078;              // 0x0166c078
 extern MapHead* g_p080;              // 0x0166c080
 extern ResObj*  g_p166cc08;          // 0x0166cc08
-void*   __cdecl GetManager();                                       // 0x0067dcd0
 void    __cdecl GetTickCount100ns(uint64* out);                     // 0x0091ffd0
 void*   __cdecl FUN_009a4430(int a, void* b, int c);                // 0x009a4430
 void*   __cdecl ZoneObject_new(int size, const char* name, int, int, int, int);   // 0x00926020
@@ -5655,7 +5654,7 @@ namespace SP {
 void DoAnimationPreload(cSPCreatureAnimManager * a1)
 {
     uint32_t* obj = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     (*(void(__thiscall**)(void*, uint32_t, int, uint32_t**))(*(void***)pm + 0x2c / 4))(pm, 0x5de9bcff, 0, &obj);
     if (obj == 0) return;
     uint32_t* data = 0;
@@ -6811,7 +6810,7 @@ void* __cdecl FUN_00a088e0(void* param)
 
     IStream* obj = (IStream*)g_p166cc08->o24(param, 1);
     if (obj == 0) {
-        ResMan* m = (ResMan*)GetManager();
+        ResMan* m = (ResMan*)SP::ResourceManager();
         IStream* r = (IStream*)m->m22(&key);
         if (r == 0) {
             obj = 0;
@@ -6864,7 +6863,7 @@ void* __cdecl FUN_00a08a20(void* param)
 
     IStream* handle = 0;
 
-    ResMan* m = (ResMan*)GetManager();
+    ResMan* m = (ResMan*)SP::ResourceManager();
     IStream* r = (IStream*)m->m22(&key);
     if (r != 0) {
         if (handle) {
@@ -7062,7 +7061,7 @@ bool __stdcall FUN_00a09280(void* mgr)
     key.p = (const void*)0x13eb428;
     key.h = 0x25df0112;
 
-    ResMan_s00a0_8b00* rm = (ResMan_s00a0_8b00*)GetManager();
+    ResMan_s00a0_8b00* rm = (ResMan_s00a0_8b00*)SP::ResourceManager();
     if (rm->v14(&vecBegin, &key, 0) && vecBegin != vecEnd) {
         HostObj* host = (HostObj*)mgr;
         const void* type = (const void*)0x1448b30;
@@ -7549,7 +7548,7 @@ bool __stdcall f0a120(IStream* dir, PatternVec* patterns)
     filter.vtbl = g_13eb428;
     filter.id = 0xee17c6adu;
 
-    ResMan* mgr = (ResMan*)GetManager();
+    ResMan* mgr = (ResMan*)SP::ResourceManager();
     if (mgr->m14(&keys, &filter, &entries)) {
         int n = (int)(keys.mpEnd - keys.mpBegin);
         for (int i = 0; i < n; ++i) {
@@ -8908,7 +8907,7 @@ void Cmd_s00a0_d2d0::notify(uint key)
     k.b = 0xee17c6ad;
     k.c = 0;
 
-    void* mgr = GetManager();
+    void* mgr = SP::ResourceManager();
     void* r = (void*)(*(void*(**)(void*, void*))(*(char**)mgr + 0x58))(mgr, &k);
     if (r == 0)
         return;

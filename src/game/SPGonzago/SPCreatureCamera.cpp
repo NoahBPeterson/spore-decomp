@@ -20,6 +20,11 @@
 #include <new>
 #include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameInputManager; class cIApp; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+cGameInputManager* GameInputManager();  // 0x00b3d250
+}
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
@@ -147,7 +152,6 @@ struct cApp;
 cGameNounManager* NounManager();                       // 0x00b3d300
 cPlanetModel* PlanetModel();                           // 0x00b3d350
 cApp*  App();                                          // 0x0067dd10
-void*  GameInputManager();                             // 0x00b3d250
 void* FUN_0067cab0();                                 // 0x0067cab0
 float* normalized_safe(float* out, const float* v);    // 0x00449c20
 float* Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
@@ -1146,7 +1150,6 @@ inline void* VTC(void* p, int offset)
 {
     return *(void**)((char*)*(void**)p + offset);
 }
-void* __cdecl SP_App();                  // 0x0067dd10 (SP::App)
 struct AimQuery {
     SPVector3 mAim;                      // +0x00 current aim (in/out)
     SPVector3 mDirection;                // +0x0c normalised look direction
@@ -1644,7 +1647,7 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
     case 0xd02dcc68: {
         if (mI1EC == 2)
             break;
-        cGameInputManager* input = (cGameInputManager*)GameInputManager();
+        cGameInputManager* input = (cGameInputManager*)SP::GameInputManager();
         if (!input) {
             mb315 = false;
             break;
@@ -2839,7 +2842,7 @@ void cCreatureCamera_s00d2_8900::UpdateDesiredLookAt()
 {
     // Query object: constructed with the simulator's camera-data context obtained through
     // App()->vtbl[0x50]->vtbl[0x1c].
-    void* app = SP_App();
+    void* app = SP::App();
     void* appSub = ((void* (__thiscall*)(void*))VTC(app, 0x50))(app);
     void* context = ((void* (__thiscall*)(void*))VTC(appSub, 0x1c))(appSub);
 

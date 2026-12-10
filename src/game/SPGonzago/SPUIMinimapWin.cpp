@@ -19,6 +19,11 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIApp; class cPlanetModel; }
+namespace SP {
+cIApp* App();  // 0x0067dd10
+cPlanetModel* PlanetModel();  // 0x00b3d350
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 
@@ -212,8 +217,6 @@ float* __cdecl FUN_00e0b580b(void* out, void* in);          // 0x00e0b580 (2-arg
 static inline float Call_E0AA80(void* p, float a, float b) {
     return ((float (__thiscall*)(void*, float, float))0x00e0aa80)(p, a, b);
 }
-void* __cdecl FUN_00b3d350();                              // 0x00b3d350
-void* __cdecl FUN_0067dd10();                              // 0x0067dd10  SP::App
 static inline void RefAddRef(void* p) {
     ((void (__thiscall*)(void*))*((void***)*(void**)p + 0))(p);
 }
@@ -1798,7 +1801,6 @@ struct cFeedbackEvent_s00e1_00e0__g7 {
     void*        mpCity;                // +0x28
 };
 struct cIconInfo;
-void* __cdecl SP_PlanetModel();                                 // 0x00b3d350
 void* __cdecl SP_GetCurrentGameMode();                          // 0x00b5b800
 void* __cdecl SP_NounManager(void*);                            // 0x00b3d300
 float* __cdecl SP_PlanetModel_DirectionToSurfacePosition(void* model, float* out, float* dir);  // 0x00b815a0
@@ -2247,7 +2249,7 @@ void cSPUIMinimapWin::FUN_00e0b970()
 // @ 0x00e0bcb0
 char cSPUIMinimapWin::FUN_00e0bcb0(void* p2, float* out, void* p4)
 {
-    void* g = FUN_00b3d350();
+    void* g = SP::PlanetModel();
     void* o = g ? *(void**)((char*)g + 0x24) : 0;
     if (!o)
         return 0;
@@ -2348,7 +2350,7 @@ void cSPUIMinimapWin::ComputeIconPositionFromMinimapCoords(float* p2, void* p3, 
     float* r2 = (float*)VT_38(iw);
     float inner0 = r2[0];
     float inner2 = r2[2];
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* gm = VT_38(app);
     float big = (lo2 - lo0) * 2.0f;
     if ((gm == (void*)0x1654c02 || (gm == (void*)0x1654c10 && p4 == 0)) &&
@@ -3340,13 +3342,13 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
     float pos[3];
     void* self = this;
     if (event->mMessageId == 0x287259f6) {
-        if (SP_PlanetModel()) {
+        if (SP::PlanetModel()) {
             void* obj = event->mpObject;
             void* dir = (*(void* (__thiscall**)(void*))(*(u32*)obj + 0x1c))(obj);
             void* v = &dir;
             cIconInfo* info = (cIconInfo*)FUN_00e0ff80((char*)self + 0x31c, (const unsigned*)v, v);
             void* p = (char*)info + 4;
-            SP_PlanetModel_DirectionToSurfacePosition(SP_PlanetModel(), pos, (float*)p);
+            SP_PlanetModel_DirectionToSurfacePosition(SP::PlanetModel(), pos, (float*)p);
             u32 flags = (~(event->mFlags18 >> 2) & 2) | 0x3e8;
             FUN_00e0b990(self, pos, flags, 0, 0);
         }

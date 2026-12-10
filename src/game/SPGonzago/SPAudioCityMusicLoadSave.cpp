@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPAudioCityMusicLoadSave.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "EA/Messaging/IHandler.h"
@@ -103,7 +104,6 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* operator_new(size_t nSize, const char* pName, int a);
 cMessageServer* MessageServer();
-void* GetResourceManager();
 void BeginModal(IWindow* pWindow, int a, int b);
 void ResetMusicViewer();
 void* GetSaveArea();
@@ -227,7 +227,6 @@ public:
 }}
 EA::ResourceMan::Key kSaveDialogLayoutKey(0x3d96118dULL, 0x0510a95bu, 0x40464100u);
 EA::ResourceMan::Key kThumbnailLayoutKey(0xb5ab82d3ULL, 0x0510a95bu, 0x40464100u);
-extern "C" EA::Messaging::Server* FUN_0067dcc0();
 
 // Retail constructor 00ea2170 installs callback bases at +8, +0xc and +0x10.
 namespace RetailCityMusic {
@@ -353,8 +352,8 @@ bool RetailCityMusic::cCityMusicLoadSave::Init()
         mpSaveDialogLayout->SetVisibility(false);
         mpViewer->SetNoteSounds(false);
         EA::Messaging::IHandler* handler = this;
-        FUN_0067dcc0()->AddHandler(handler, 0x50b4709u);
-        FUN_0067dcc0()->AddHandler(handler, 0x5132389u);
+        SP::MessageServer()->AddHandler(handler, 0x50b4709u);
+        SP::MessageServer()->AddHandler(handler, 0x5132389u);
         initialized = true;
     }
     return initialized;
@@ -405,7 +404,7 @@ void cCityMusicLoadSave::SaveThumbnail()
         pMusicData = GetResourceData((uint8_t*)mpMusic + 0x178);
 
     mpMusic->SaveData(pFirst);
-    void* pResourceManager = GetResourceManager();
+    void* pResourceManager = SP::ResourceManager();
     pResourceManager = pResourceManager;
     SaveThumbnailToDisk(mpMusic, pMetadata);
 
@@ -500,7 +499,7 @@ bool cCityMusicLoadSave::LoadKey(int a, int b, int nKey)
     if (gSaveDialogKey != (uint32_t)nKey)
         return false;
 
-    void* pManager = GetResourceManager();
+    void* pManager = SP::ResourceManager();
     void* pResourceA = nullptr;
     int nFlags = 0;
     (void)nFlags;
@@ -514,7 +513,7 @@ bool cCityMusicLoadSave::LoadKey(int a, int b, int nKey)
         (void)nFirst;
     }
 
-    void* pManager2 = GetResourceManager();
+    void* pManager2 = SP::ResourceManager();
     if (pManager2 != nullptr) {
         nSecond = (int)(intptr_t)GetResourceData(pManager2);
     }

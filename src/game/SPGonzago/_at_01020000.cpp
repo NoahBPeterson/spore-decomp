@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_01020000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameData.h"
@@ -254,7 +255,6 @@ void           LayoutCreate(int key, Triple* out);     // 0x00bf4a60
 void           LayoutSet_dtor(void* s, int z);         // 0x0102c7f0
 void           EA_Messaging_RemoveHandler(void* h, int a, int b, int c, int d);  // 0x00571db0
 void           operator_delete_(void* p);              // 0x00f47380
-void*          MessageServer();                        // 0x0067dcc0
 struct cSPSpaceEconomyTuning {
     char pad0[8];
     cPropertyList* mPropList;                             // +8
@@ -613,7 +613,7 @@ cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
     mNext5 = 0;
     mCacheMask = 0;
     mNext = 0;
-    void* server = MessageServer();
+    void* server = SP::MessageServer();
     mHandler = (int)server;
     mHandlerArgs[0] = (int)this;
     mHandlerArgs[1] = (int)kSlotPoolMessageIds;

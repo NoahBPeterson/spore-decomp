@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148f598[];
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
@@ -1102,9 +1103,6 @@ extern u8          g_16c9858[];  // 0x016c9858
 extern u32         g_16c9898;
 void* __cdecl FUN_00f672f0(const char* fmt, int a, int b);                      // 0x00f672f0
 void* __cdecl FUN_0067dda0();                                                   // 0x0067dda0
-void* __cdecl FUN_0067dcc0();                                                   // 0x0067dcc0
-void* __cdecl FUN_0067de30();                                                   // 0x0067de30
-void* __cdecl FUN_0067dd10();                                                   // 0x0067dd10
 void  __cdecl FUN_00f959f0(void* table, int a);                                 // 0x00f959f0
 void  __cdecl RemoveHandler(void* h, u32 a, u32 b, u32 c, u32 d);               // 0x00571db0
 typedef void (__thiscall *tfn1)(void*, void*);
@@ -2378,7 +2376,7 @@ void cTerrainEditor_s00f6_9a30::Init()
     mBatch2 = (IBatch*)FUN_00f672f0("V4FN4FC4BT2F", 0x400, 0xc00);
     mBatch3 = (IBatch*)FUN_00f672f0("V4FN3FC4BT4FT4FT4FT4FT4F", 0x10, 0);
 
-    IPropertyManager* pm = (IPropertyManager*)FUN_0067de30();
+    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     void* old = mpSphere;
     if (old) {
         mpSphere = 0;
@@ -2386,7 +2384,7 @@ void cTerrainEditor_s00f6_9a30::Init()
     }
     pm->Register(0x5f848353, 0x243ad2b, &mpSphere);
 
-    IServer* server = (IServer*)FUN_0067dcc0();
+    IServer* server = (IServer*)SP::MessageServer();
     mpServer = server;
     mpHandler = this;
     mpIdArray = &D_148f614;
@@ -2486,13 +2484,13 @@ u32 cTerrainEditor_s00f6_9a30::HandleMessage(u32 id, void* p)
             return 1;
         void* s;
         if (p == 0 || (s = *(void**)((char*)p + 8)) == 0) {
-            void* app = FUN_0067dd10();
+            void* app = SP::App();
             void** avt = *(void***)app;
             void* ar = ((void*(__thiscall*)(void*))avt[0x50 / 4])(app);
             void** rvt = *(void***)ar;
             s = ((void*(__thiscall*)(void*))rvt[0x1c / 4])(ar);
         }
-        void* app2 = FUN_0067dd10();
+        void* app2 = SP::App();
         void** a2vt = *(void***)app2;
         u32 k = ((u32(__thiscall*)(void*))a2vt[0x38 / 4])(app2);
         if (k == 0x9ac9c2) {
@@ -2500,7 +2498,7 @@ u32 cTerrainEditor_s00f6_9a30::HandleMessage(u32 id, void* p)
             ts->SetProp(s, 0);
             return 1;
         }
-        void* ms = FUN_0067dcc0();
+        void* ms = SP::MessageServer();
         void** mvt = *(void***)ms;
         ((void(__thiscall*)(void*, u32, void*, int))mvt[0x14 / 4])(ms, 0x1b537e5, p, 0);
         return 1;

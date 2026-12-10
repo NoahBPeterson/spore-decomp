@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPPlayMode.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
@@ -466,8 +467,6 @@ struct cSPPlayMode_s0062_9c50 {
   void SetBabySitState(uint32_t index);  // 0x0062aa90 (cSPPlayMode::SetBabySitState)
   void SetAllBabySitState();  // 0x0062ab80 (cSPPlayMode::SetAllBabySitState)
 };
-void* __cdecl PropertyManager();                                     // 0x67dd? 
-void* __cdecl ModelManager();                                        // 0x67dd80
 void  __cdecl SetAllBabySitUp(cSPPlayMode_s0062_9c50* m);                       // 0x628? 
 uint32_t __cdecl GetMouthPartIdx(cSPPlayMode_s0062_9c50* m);                    // 0x628a80
 struct Mgr029 {
@@ -1551,8 +1550,8 @@ void SetupFromConfigFile(cSPPlayMode_s0062_9c50* m)
 {
   Release2(*(void**)((char*)m + 0x1b8));
   *(void**)((char*)m + 0x1b8) = 0;
-  (void)PropertyManager();
-  (void)ModelManager();
+  (void)SP::PropertyManager();
+  (void)SP::ModelManager();
 }
 
 // @ 0x0062a990

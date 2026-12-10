@@ -39,6 +39,11 @@
 using SP::cSPMission;
 #include "EA/Text/Typesetter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cGameNounManager; class cGamePlantManager; }
+namespace SP {
+cGameNounManager* NounManager();  // 0x00b3d300
+cGamePlantManager* GamePlantManager();  // 0x00b3d3b0
+}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
@@ -291,7 +296,6 @@ namespace SP {
 }
 extern void*  SP_SpaceGameGet(void);                  // 0x1002bd0
 extern void*  SP_GetUniverseContext(void);            // 0x1021080
-extern void*  SP_NounManager(void);                   // 0xb3d300
 extern void   FUN_00bebb10(void);                     // 0xbebb10
 extern void*  SP_GetGameTerrainCursor(void);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
@@ -1153,7 +1157,6 @@ void* __cdecl FUN_00ae6760(void* pObject);                        // 0x00ae6760
 void* __cdecl FUN_00b67720(void* pObject);                        // 0x00b67720
 void* __cdecl FUN_00b67740(void* pObject);                        // 0x00b67740
 void* __cdecl FUN_00bd8460(void* pObject);                        // 0x00bd8460
-void* __cdecl FUN_00b3d3b0();                                     // 0x00b3d3b0
 void* __cdecl FUN_00b3d390();                                     // 0x00b3d390
 void* __cdecl FUN_01030e60(void* pObject);                        // 0x01030e60
 cMessageServer* __cdecl MessageServer();                          // 0x0067dcc0
@@ -3212,7 +3215,7 @@ char PlaceColonyTool::DeactivateTool(int param_1)
         return 0;
     ((GameObj*)game)->f50d0(1);
 
-    Obj* nounMgr = (Obj*)SP_NounManager();
+    Obj* nounMgr = (Obj*)SP::NounManager();
     Obj* noun = (Obj*)((NounMgr*)nounMgr)->CreateNoun(0x244fb08u);
     Obj* obj;
     if (!noun) {
@@ -3259,7 +3262,7 @@ char __stdcall FUN_010541f0(int param_1)
         obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP_NounManager();
+            Obj* nounMgr = (Obj*)SP::NounManager();
             ((NounMgr*)nounMgr)->RemoveNoun(obj);
         }
     }
@@ -3292,7 +3295,7 @@ char __stdcall FUN_010542a0(int param_1)
         obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP_NounManager();
+            Obj* nounMgr = (Obj*)SP::NounManager();
             ((NounMgr*)nounMgr)->RemoveNoun(obj);
         }
     }
@@ -3386,7 +3389,7 @@ char __stdcall FUN_01054ec0(void* param_1, void* param_2)
     if (!deed)
         return 0;
 
-    Obj* nounMgr = (Obj*)SP_NounManager();
+    Obj* nounMgr = (Obj*)SP::NounManager();
     Obj* noun = (Obj*)((NounMgr*)nounMgr)->CreateNoun(0x24630d7u);
     Obj* proj;
     if (!noun) {
@@ -3443,7 +3446,7 @@ char __stdcall FUN_01055040(void* param_1, void* param_2)
     if (!deed)
         return 0;
 
-    Obj* nounMgr = (Obj*)SP_NounManager();
+    Obj* nounMgr = (Obj*)SP::NounManager();
     Obj* noun = (Obj*)((NounMgr*)nounMgr)->CreateNoun(0x4167186u);
     Obj* area;
     if (!noun) {
@@ -4848,7 +4851,7 @@ bool cSPToolStrategy_s0105_a110::DoToolAction(cSpaceToolData* pTool, const Vecto
                         void* pOwnerPart = pTool->mpOwnerObject ? (void*)((uint8_t*)pTool->mpOwnerObject + 0x11c) : 0;
                         pSub->v0c((uint32_t)DAT_016df2f4, pOwnerPart, 0);
                         ((AutoRefCountIWinText*)((uint8_t*)pTool + 0x128))->operator=(pSub->v20());
-                        ((cGlobalManager*)FUN_00b3d3b0())->FUN_00b2c980(pCreature, 1);
+                        ((cGlobalManager*)SP::GamePlantManager())->FUN_00b2c980(pCreature, 1);
                     }
                 }
                 break;

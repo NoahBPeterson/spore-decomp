@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUIFeedList.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
@@ -111,8 +112,6 @@ struct PropertyHolder;
 float GetPropertyFloat(PropertyHolder* props, int key, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 extern "C" void  SPUIHelpers_UpdateScrollFrameVertical(void* w);
 extern "C" int   cTribeTool_GetTutorialToolPrice(int obj, int key, int def); // 0x004e1c30
-extern "C" void* SP_PropertyManager();
-extern "C" void* SP_MessageServer();
 extern "C" void  SPUIHelpers_SetWindowAreaToParent(void* w);
 extern int gVtA;   // 0x013eb384 (equiv t3)
 extern int gVtB;   // 0x013ec458 (equiv t2)
@@ -649,7 +648,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
         (*(FnThVp)Vslot(*(void**)(p + 0x24), 0xd8))(*(void**)(p + 0x24), *(void**)(p + 0x28));
     }
 
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     void* old = *(void**)(p + 0x68);
     if (old) { *(void**)(p + 0x68) = 0; (*(FnThV)Vslot(old, 4))(old); }
     (*(void(__thiscall*)(void*, void*, unsigned, void**))Vslot(pm, 0x2c))(
@@ -684,7 +683,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
 
     {
         char* h = p + 4;
-        void* srv = SP_MessageServer();
+        void* srv = SP::MessageServer();
         *(void**)(p + 0x54) = srv;
         *(char**)(p + 0x58) = h;
         *(void**)(p + 0x5c) = g_feedListMessages_1400188;

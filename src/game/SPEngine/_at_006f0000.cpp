@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_006f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/Accessor.h"
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
@@ -97,8 +98,6 @@ struct cGraphicsHash {
 // ---- items of slice s006f3410 end
 
 // ---- items of slice s006f43e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SP_App();                              // 0x0067dd10 SP::App
-extern "C" void* SP_LightingManager();                  // 0x0067dd90 SP::LightingManager
 extern "C" void  cSPMatrix3_Assign(void* self, const void* src);   // 0x0041cb40
 extern "C" unsigned SP_ColorRGBAToU32(float* rgba);     // 0x004580c0
 extern float g_CameraPosX;   // 0x16194f8 camera position x
@@ -166,12 +165,12 @@ static void Camera_FetchPositions(CamVec* pos, float* light) {
     pos->z = g_CameraPosZ;
     pos->w = g_1485720;
 
-    void* app = SP_App();
+    void* app = SP::App();
     void* a2 = CallSlot0(app, 0x50 / 4);
     (*(void (__thiscall**)(void*, CamVec*))(Vt(a2)[0x1c / 4]))(a2, pos);
     FUN_007c40f0(pos, 0);
 
-    void* lm = SP_LightingManager();
+    void* lm = SP::LightingManager();
     (*(void (__thiscall**)(void*, float*))(Vt(lm)[0x24 / 4]))(lm, light);
 }
 // ---- items of slice s006f43e0 end
@@ -522,7 +521,6 @@ static inline void FreeGuarded(void* p) {
 // ---- items of slice s006f8380 end
 
 // ---- items of slice s006f9250 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SP_MessageServer();
 extern "C" void  __cdecl EASTL_deallocate_(void* p);            // 0x00f47380 (allocator free)
 struct Elem14 { char pad[0x14]; Elem14& operator=(const Elem14&); ~Elem14(); };
 struct Elem78 {
@@ -1750,7 +1748,7 @@ void EvChain::Notify(int a0, int a1, int a2, int a3)
     SubSF(a0, a2);
     if (m134) {
       m134 = 0;
-      void* srv = SP_MessageServer();
+      void* srv = SP::MessageServer();
       ((void(__thiscall*)(void*, int, int, int))(*(void***)srv)[5])(srv, 0x6694879, 0, 0);
     }
   }
