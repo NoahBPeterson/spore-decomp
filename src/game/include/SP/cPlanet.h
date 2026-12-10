@@ -31,7 +31,7 @@ namespace SP { class cCityData; class cCivData; class cCivilization; class cComm
 
 namespace SP {
 
-// dev size 0x16f1f0 -> retail size 0x16f200 (re-laid from the PDB, unverified in retail)
+// dev size 0x16f1f0 -> retail size 0x1e8 (record at +0x13c and tech level at +0x194 read by byte-exact SPPlanet code)
 #pragma pack(push, 8)
 class cPlanet : public SP::cSpatialObject /* +0x0 */, public SP::cGameData /* +0x84 */ {
  public:
@@ -146,15 +146,15 @@ class cPlanet : public SP::cSpatialObject /* +0x0 */, public SP::cGameData /* +0
   void PostLoad();                                                       // dev only
   unsigned int GetRingEffect(bool) const;                                // dev only
   SP::cSpeciesProfile const * GetCitizenSpecies() const;                 // dev only
-  SP::ePlanetType GetPlanetType() const;                                 // dev only
+  SP::ePlanetType GetPlanetType() const;                                 // 0x00c70880
   SP::cEllipticalOrbit const & GetOrbit() const;                         // dev only
   void SetOrbit(SP::cEllipticalOrbit const &);                           // dev only
-  bool IsRotationNull() const;                                           // dev only
-  void SetRotationNull(bool);                                            // dev only
-  cSPVector3 const & GetRotationAxis() const;                            // dev only
-  void SetRotationAxis(cSPVector3 const &);                              // dev only
-  float GetRotationPeriod() const;                                       // dev only
-  void SetRotationPeriod(float);                                         // dev only
+  bool IsRotationNull() const;                                           // 0x00c708f0
+  void SetRotationNull(bool);                                            // 0x00c70910
+  cSPVector3 const & GetRotationAxis() const;                            // 0x00c70930
+  void SetRotationAxis(cSPVector3 const &);                              // 0x00c70950
+  float GetRotationPeriod() const;                                       // 0x00c70980
+  void SetRotationPeriod(float);                                         // 0x00c709b0
   float GetAtmosphereScore() const;                                      // dev only
   void SetAtmosphereScore(float);                                        // dev only
   float GetTemperatureScore() const;                                     // dev only
@@ -262,34 +262,35 @@ class cPlanet : public SP::cSpatialObject /* +0x0 */, public SP::cGameData /* +0
   int mOriginalBuildingAndTurretCount;                         // 0x0f4 relaid
   unsigned int mLevelFileID;                                   // 0x0f8 relaid
   EA::AutoRefCount<SP::cMWModel> mImpostorAtmoModel;           // 0x0fc relaid
-  unsigned char mTreeClumpDataMap[0x16f024] /* spstl::fixed_vector_map<unsigned int,SP::cTreeClumpData,256,1,eastl::less<unsigned int> >: no hand template for spstl::fixed_vector_map */; // 0x100 relaid
-  EA::Stopwatch mImpostorTimer;                                // 0x16f128 (dev 0x16f120) relaid
-  float mWaitingToStart;                                       // 0x16f140 (dev 0x16f138) relaid
-  float mWaitingForPlanet;                                     // 0x16f144 (dev 0x16f13c) relaid
-  float mWaitingForUpdate;                                     // 0x16f148 (dev 0x16f140) relaid
-  float mWaitingForCapture;                                    // 0x16f14c (dev 0x16f144) relaid
-  float mWaitingToUnload;                                      // 0x16f150 (dev 0x16f148) relaid
-  EA::AutoRefCount<SP::cPlanetRecord> mPlanetRecord;           // 0x16f154 (dev 0x16f14c) relaid
-  unsigned int mPlanetKey;                                     // 0x16f158 (dev 0x16f150) relaid
-  unsigned int mStarterWorldID;                                // 0x16f15c (dev 0x16f154) relaid
-  cSPVector3 mOrbitedPlanetLastKnownPosition;                  // 0x16f160 (dev 0x16f158) relaid
-  EA::AutoRefCount<SP::cSimPlanetLowLOD> mpPlanetSim;          // 0x16f16c (dev 0x16f164) relaid
-  SP::ePlanetVisibility mIsVisible;                            // 0x16f170 (dev 0x16f168) relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mImpostorModel; // 0x16f174 (dev 0x16f16c) relaid
-  unsigned int mEffectScript;                                  // 0x16f184 (dev 0x16f17c) relaid
-  eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>,eastl::sp_vector_allocator> mEffects; // 0x16f188 (dev 0x16f180) relaid
-  float mPlanetScale;                                          // 0x16f19c (dev 0x16f190) relaid
-  EA::AutoRefCount<SP::cSolarHitSphere> mpHitSphere;           // 0x16f1a0 (dev 0x16f194) relaid
-  EA::AutoRefCount<SP::cVisiblePlanet> mpVisiblePlanet;        // 0x16f1a4 (dev 0x16f198) relaid
-  bool mbLoadNounsFromBackground;                              // 0x16f1a8 (dev 0x16f19c) relaid
-  SP::cGonzagoTimer mTimeSinceLastSpiceUpdate;                 // 0x16f1b0 (dev 0x16f1a0) relaid
-  SP::cGonzagoTimer mTimeSinceLastColonyPlaced;                // 0x16f1d0 (dev 0x16f1c0) relaid
-  unsigned char mActiveSpaceProgram;                           // 0x16f1f0 (dev 0x16f1e0) relaid
-  unsigned char mPlanetFlags[0x4] /* eastl::bitset<5>: no hand template for eastl::bitset */; // 0x16f1f4 (dev 0x16f1e4) relaid
-  EA::AutoRefCount<SP::cPlanet> mParent;                       // 0x16f1f8 (dev 0x16f1e8) relaid
+  unsigned char mTreeClumpDataMap[0x8] /* spstl::fixed_vector_map<unsigned int,SP::cTreeClumpData,256,1,eastl::less<unsigned int> >: no hand template for spstl::fixed_vector_map */; // 0x108 retail: 8 bytes, out of line (override retype)
+  EA::Stopwatch mImpostorTimer;                                // 0x110 (dev 0x16f120) relaid
+  float mWaitingToStart;                                       // 0x128 (dev 0x16f138) relaid
+  float mWaitingForPlanet;                                     // 0x12c (dev 0x16f13c) relaid
+  float mWaitingForUpdate;                                     // 0x130 (dev 0x16f140) relaid
+  float mWaitingForCapture;                                    // 0x134 (dev 0x16f144) relaid
+  float mWaitingToUnload;                                      // 0x138 (dev 0x16f148) relaid
+  EA::AutoRefCount<SP::cPlanetRecord> mPlanetRecord;           // 0x13c (dev 0x16f14c) relaid
+  unsigned int mPlanetKey;                                     // 0x140 (dev 0x16f150) relaid
+  unsigned int mStarterWorldID;                                // 0x144 (dev 0x16f154) relaid
+  cSPVector3 mOrbitedPlanetLastKnownPosition;                  // 0x148 (dev 0x16f158) relaid
+  EA::AutoRefCount<SP::cSimPlanetLowLOD> mpPlanetSim;          // 0x154 (dev 0x16f164) relaid
+  SP::ePlanetVisibility mIsVisible;                            // 0x158 (dev 0x16f168) relaid
+  eastl::basic_string<wchar_t,eastl::allocator> mImpostorModel; // 0x15c (dev 0x16f16c) relaid
+  unsigned int mEffectScript;                                  // 0x16c (dev 0x16f17c) relaid
+  eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>,eastl::sp_vector_allocator> mEffects; // 0x170 (dev 0x16f180) relaid
+  float mPlanetScale;                                          // 0x184 (dev 0x16f190) relaid
+  EA::AutoRefCount<SP::cSolarHitSphere> mpHitSphere;           // 0x188 (dev 0x16f194) relaid
+  EA::AutoRefCount<SP::cVisiblePlanet> mpVisiblePlanet;        // 0x18c (dev 0x16f198) relaid
+  bool mbLoadNounsFromBackground;                              // 0x190 (dev 0x16f19c) relaid
+  int mTechLevel;                                              // 0x194 retail-only (override insert)
+  SP::cGonzagoTimer mTimeSinceLastSpiceUpdate;                 // 0x198 (dev 0x16f1a0) relaid
+  SP::cGonzagoTimer mTimeSinceLastColonyPlaced;                // 0x1b8 (dev 0x16f1c0) relaid
+  unsigned char mActiveSpaceProgram;                           // 0x1d8 (dev 0x16f1e0) relaid
+  unsigned char mPlanetFlags[0x4] /* eastl::bitset<5>: no hand template for eastl::bitset */; // 0x1dc (dev 0x16f1e4) relaid
+  EA::AutoRefCount<SP::cPlanet> mParent;                       // 0x1e0 (dev 0x16f1e8) relaid
 };
 #pragma pack(pop)
-// sizeof(cPlanet) expected 0x16f200 (unverified)
+// sizeof(cPlanet) expected 0x1e8 (unverified)
 
 }  // namespace SP
 

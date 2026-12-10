@@ -1,0 +1,20 @@
+{
+  "SP::cPlanet": {
+    "retype": [
+      {
+        "name": "mTreeClumpDataMap",
+        "type": "blob:8:spstl::fixed_vector_map<unsigned int,SP::cTreeClumpData,256,1,eastl::less<unsigned int> >",
+        "size": 8
+      }
+    ],
+    "insert": [
+      {
+        "after": "mbLoadNounsFromBackground",
+        "name": "mTechLevel",
+        "size": 4,
+        "desc": "prim:int"
+      }
+    ],
+    "evidence": "retail cPlanet reads its record pointer at +0x13c and a tech level at +0x194 (byte-exact SPGonzago/SPPlanet.cpp: cPlanet::AddDebugInfo 0x00c72c60 and the rotation accessors 0x00c70880-0x00c709b0 read mPlanetRecord at +0x13c); with cGameData at 0x34 bytes the dev layout put the record at +0x16f15c, so the tree clump map (dev fixed_vector_map, 0x16f024 bytes at +0x108) is a small out-of-line container in retail (8 bytes: the stopwatch then starts at +0x110 and the record lands on +0x13c); the int at +0x194 sits in the dev padding hole before the 8-aligned timer."
+  }
+}
