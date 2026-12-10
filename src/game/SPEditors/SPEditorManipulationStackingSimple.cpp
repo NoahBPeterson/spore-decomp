@@ -71,7 +71,7 @@ class sp_vector {
   }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
-  sp_vector& operator=(const sp_vector& x);
+  __declspec(noinline) sp_vector& operator=(const sp_vector& x);   // 0x005bc9b0
   void EraseOutOfLine(T* first, T* last);   // 0x00454280 (retail calls the out-of-line erase here)
 };
 }
