@@ -98,6 +98,11 @@ struct cSPUICursorManager : cSPUICursorManagerPrimaryBase, cSPUICursorManagerSec
   void Show();                                                                    // 0x00801360
   void Hide();                                                                    // 0x00801380
   bool SetCursorVisibility(uint8_t visible);                                      // 0x008013d0
+  bool IsDefaultCursor();                                                         // 0x00801400
+  cISPUICursorAttachment* GetAttachment();                                        // 0x00801920
+  uint32_t GetCursor();                                                           // 0x008013c0
+  void* GetSystem();                                                              // 0x008013b0
+  void SetFlag(bool on);                                                          // 0x00801930
   int Init();                                                                     // 0x008014c0
   void OnMouseMove(float x, float y);                                             // 0x008016e0
   bool SetCursorAttachment(cISPUICursorAttachment* attachment);                   // 0x008017f0
@@ -106,7 +111,7 @@ struct cSPUICursorManager : cSPUICursorManagerPrimaryBase, cSPUICursorManagerSec
   bool FindGlobal(uint32_t k);                                                    // 0x00801b60
   bool SetLocalCursor(uint32_t k);                                                   // 0x00801bb0
   bool FindCanvas(uint32_t k);                                                    // 0x00801c10
-  uint32_t AddCursor(cSPUICursorManager* self, uint32_t id, const wchar_t* name, char load, int a, int b);  // 0x00802050
+  uint32_t AddCursor(uint32_t id, const wchar_t* name, int load, int a, int b);  // 0x00802050
   int AddStandardCursors();                                                       // 0x00802160
   bool Remove(uint32_t k);                                                        // 0x008024e0
   bool Clear();                                                                   // 0x00802580
@@ -116,3 +121,5 @@ struct cSPUICursorManager : cSPUICursorManagerPrimaryBase, cSPUICursorManagerSec
   void Refresh();                                                                 // 0x008027e0
   bool CheckEntry(CursorNode* it);                                                // 0x00802850
 };
+
+cSPUICursorManager* GetCursorTable();  // 0x0067cab0

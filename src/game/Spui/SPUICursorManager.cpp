@@ -700,12 +700,12 @@ void __fastcall DestroyCursorManager(cSPUICursorManager* self)
 }
 
 // @ 0x00802050
-uint32_t cSPUICursorManager::AddCursor(cSPUICursorManager* self, uint32_t id, const wchar_t* name, char load, int a, int b)
+uint32_t cSPUICursorManager::AddCursor(uint32_t id, const wchar_t* name, int load, int a, int b)
 {
   CursorNode* it = 0;
   uint32_t key = id;
-  self->mCursorMap.Find(&it, &key);
-  if (it != self->mCursorMap.EndNode())
+  this->mCursorMap.Find(&it, &key);
+  if (it != this->mCursorMap.EndNode())
     return 0;
   (void)name; (void)load; (void)a; (void)b;
   return 1;
@@ -714,42 +714,42 @@ uint32_t cSPUICursorManager::AddCursor(cSPUICursorManager* self, uint32_t id, co
 // @ 0x00802160
 int cSPUICursorManager::AddStandardCursors()
 {
-  AddCursor(this, 0x1001, L"STD_None", 1, 0, 0);
-  AddCursor(this, 0x1005, L"STD_Center", 0, 0, 0);
-  AddCursor(this, 0x1004, L"STD_IBeam", 0, 0, 0);
-  AddCursor(this, 0x1006, L"cursor_link", 0, 0, 0);
-  AddCursor(this, 0x1007, L"STD_Help", 0, 0, 0);
-  AddCursor(this, 0x1008, L"STD_SizeNS", 0, 0, 0);
-  AddCursor(this, 0x1009, L"STD_SizeWE", 0, 0, 0);
-  AddCursor(this, 0x100a, L"STD_SizeNWSE", 0, 0, 0);
-  AddCursor(this, 0x100b, L"STD_SizeNESW", 0, 0, 0);
-  AddCursor(this, 0x100c, L"STD_SizeAll", 0, 0, 0);
-  AddCursor(this, 0x100d, L"cursor-dragselect", 1, 0, 0);
-  AddCursor(this, 0x1002, L"cursor-default", 1, 0, 0);
-  AddCursor(this, 0x1011, L"cursor-default-debug", 1, 0, 0);
-  AddCursor(this, 0x1003, L"cursor-wait", 1, 0, 0);
-  AddCursor(this, 0x1024, L"cursor-active-wait", 1, 0, 0);
-  AddCursor(this, 0x100e, L"cursor-magicwand", 1, 0, 0);
-  AddCursor(this, 0x100f, L"cursor-paint", 1, 0, 0);
-  AddCursor(this, 0x1010, L"cursor-eyedropper", 1, 0, 0);
-  AddCursor(this, 0x1012, L"cursor-default-alpha01", 1, 0, 0);
-  AddCursor(this, 0x1013, L"cursor-default-alpha02", 1, 0, 0);
-  AddCursor(this, 0x1014, L"cursor-default-alpha03", 1, 0, 0);
-  AddCursor(this, 0x1015, L"cursor-default-alpha04", 1, 0, 0);
-  AddCursor(this, 0x1016, L"cursor-default-alpha05", 1, 0, 0);
-  AddCursor(this, 0x1017, L"cursor-default-alpha06", 1, 0, 0);
-  AddCursor(this, 0x1018, L"cursor-default-alpha07", 1, 0, 0);
-  AddCursor(this, 0x1019, L"cursor-default-alpha08", 1, 0, 0);
-  AddCursor(this, 0x101a, L"cursor-default-alpha09", 1, 0, 0);
-  AddCursor(this, 0x101b, L"STD_Center-alpha01", 1, 0, 0);
-  AddCursor(this, 0x101c, L"STD_Center-alpha02", 1, 0, 0);
-  AddCursor(this, 0x101d, L"STD_Center-alpha03", 1, 0, 0);
-  AddCursor(this, 0x101e, L"STD_Center-alpha04", 1, 0, 0);
-  AddCursor(this, 0x101f, L"STD_Center-alpha05", 1, 0, 0);
-  AddCursor(this, 0x1020, L"STD_Center-alpha06", 1, 0, 0);
-  AddCursor(this, 0x1021, L"STD_Center-alpha07", 1, 0, 0);
-  AddCursor(this, 0x1022, L"STD_Center-alpha08", 1, 0, 0);
-  AddCursor(this, 0x1023, L"STD_Center-alpha09", 1, 0, 0);
+  AddCursor(0x1001, L"STD_None", 1, 0, 0);
+  AddCursor(0x1005, L"STD_Center", 0, 0, 0);
+  AddCursor(0x1004, L"STD_IBeam", 0, 0, 0);
+  AddCursor(0x1006, L"cursor_link", 0, 0, 0);
+  AddCursor(0x1007, L"STD_Help", 0, 0, 0);
+  AddCursor(0x1008, L"STD_SizeNS", 0, 0, 0);
+  AddCursor(0x1009, L"STD_SizeWE", 0, 0, 0);
+  AddCursor(0x100a, L"STD_SizeNWSE", 0, 0, 0);
+  AddCursor(0x100b, L"STD_SizeNESW", 0, 0, 0);
+  AddCursor(0x100c, L"STD_SizeAll", 0, 0, 0);
+  AddCursor(0x100d, L"cursor-dragselect", 1, 0, 0);
+  AddCursor(0x1002, L"cursor-default", 1, 0, 0);
+  AddCursor(0x1011, L"cursor-default-debug", 1, 0, 0);
+  AddCursor(0x1003, L"cursor-wait", 1, 0, 0);
+  AddCursor(0x1024, L"cursor-active-wait", 1, 0, 0);
+  AddCursor(0x100e, L"cursor-magicwand", 1, 0, 0);
+  AddCursor(0x100f, L"cursor-paint", 1, 0, 0);
+  AddCursor(0x1010, L"cursor-eyedropper", 1, 0, 0);
+  AddCursor(0x1012, L"cursor-default-alpha01", 1, 0, 0);
+  AddCursor(0x1013, L"cursor-default-alpha02", 1, 0, 0);
+  AddCursor(0x1014, L"cursor-default-alpha03", 1, 0, 0);
+  AddCursor(0x1015, L"cursor-default-alpha04", 1, 0, 0);
+  AddCursor(0x1016, L"cursor-default-alpha05", 1, 0, 0);
+  AddCursor(0x1017, L"cursor-default-alpha06", 1, 0, 0);
+  AddCursor(0x1018, L"cursor-default-alpha07", 1, 0, 0);
+  AddCursor(0x1019, L"cursor-default-alpha08", 1, 0, 0);
+  AddCursor(0x101a, L"cursor-default-alpha09", 1, 0, 0);
+  AddCursor(0x101b, L"STD_Center-alpha01", 1, 0, 0);
+  AddCursor(0x101c, L"STD_Center-alpha02", 1, 0, 0);
+  AddCursor(0x101d, L"STD_Center-alpha03", 1, 0, 0);
+  AddCursor(0x101e, L"STD_Center-alpha04", 1, 0, 0);
+  AddCursor(0x101f, L"STD_Center-alpha05", 1, 0, 0);
+  AddCursor(0x1020, L"STD_Center-alpha06", 1, 0, 0);
+  AddCursor(0x1021, L"STD_Center-alpha07", 1, 0, 0);
+  AddCursor(0x1022, L"STD_Center-alpha08", 1, 0, 0);
+  AddCursor(0x1023, L"STD_Center-alpha09", 1, 0, 0);
   return 1;
 }
 

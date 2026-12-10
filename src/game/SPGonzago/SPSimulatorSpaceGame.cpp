@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cStarManager.h"
 #include <stddef.h>
@@ -440,7 +441,6 @@ static void StrAssign(void* self, void* begin, void* end) {
 void  __cdecl FUN_00475ab0(void* self, u32 n);    // 0x00475ab0 eastl string RangeInitialize (this=+0, n on stack)
 void* __cdecl memcpy(void* dst, const void* src, u32 n); // 0x011e0744 memcpy
 void* __cdecl FUN_0067dd60();                  // 0x0067dd60 singleton
-void* __cdecl FUN_0067cab0();                  // 0x0067cab0 singleton
 void* __cdecl FUN_00675250(u32 id);            // 0x00675250 Achievements::Controller()
 bool  __cdecl FUN_00675e80(void* self, u32 id);// 0x00675e80 Achievement has-check
 void  __cdecl FUN_00676710(void* self, u32 id);// 0x00676710 AwardAchievement
@@ -451,8 +451,6 @@ bool  __cdecl FUN_00685520(int);               // 0x00685520 IsWorldLayoutFlagSe
 void* __cdecl FUN_00fd9c60();                  // 0x00fd9c60
 void  __cdecl FUN_00fde3e0(void* self);        // 0x00fde3e0 TransitionFromPlanetToSolar
 void  __cdecl FUN_00fdbf90(void* self);        // 0x00fdbf90 AwardSpaceAchievements
-void  __cdecl FUN_00801360(void* self);        // 0x00801360 Show
-void  __cdecl FUN_00801380(void* self);        // 0x00801380 Hide
 bool  __cdecl FUN_00ffc5b0(void* self);        // 0x00ffc5b0
 void  __cdecl FUN_00b7daf0(void* self);        // 0x00b7daf0
 void* __cdecl FUN_00b3d360(void* p);           // 0x00b3d360
@@ -3200,13 +3198,11 @@ void __fastcall FUN_01006370(void* self, void* /*edx*/)
   if (showToolUI) {
     if (game->mFlag77) return;
     game->mFlag77 = true;
-    void* s = FUN_0067cab0();
-    FUN_00801360(s);
+    GetCursorTable()->Show();
   } else {
     if (!game->mFlag77) return;
     game->mFlag77 = false;
-    void* s = FUN_0067cab0();
-    FUN_00801380(s);
+    GetCursorTable()->Hide();
   }
 }
 

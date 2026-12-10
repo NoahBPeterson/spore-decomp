@@ -15,6 +15,7 @@ extern "C" char g_147f198[];
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
@@ -61,7 +62,6 @@ extern "C" void* __cdecl FUN_00835cc0(void*);                    // 0x835cc0 too
 extern "C" void* __cdecl FUN_00c707e0(void*);                    // 0xc707e0 cPlanet::GetName
 extern "C" void  __cdecl FUN_0064a990(void*);                    // 0x64a990 AdvancedLaunch
 extern "C" void* __cdecl FUN_00fd9c60(void*);                    // 0xfd9c60
-extern "C" void* __cdecl FUN_0067cab0();                         // 0x67cab0
 extern "C" void* __cdecl FUN_00a16f40(void*);                    // 0xa16f40 AsPPTypeParam
 extern "C" void  __cdecl FUN_006a12a0(void*, uint32_t, void*);   // 0x6a12a0 GetPropertyAsKeyInstance
 extern "C" uint8_t      g_bPaused;       // @ 0x16a1890
@@ -179,11 +179,6 @@ public:
 class cGameTimeManager {
 public:
     void IncPauseGate(uint32_t id);                     // va 00b32220
-};
-class cCurMgr {
-public:
-    void* GetSystem();                                  // va 008013b0
-    void  FindGlobal(uint32_t id);                      // va 00801b60
 };
 class cSPUIGlobalUI {
 public:
@@ -1537,19 +1532,19 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
         cActiveView* v = (cActiveView*)((cVtblObj*)SP_WindowManager())->v004();
         v->mActive = 1;
         SpaceUniverseTransition();
-        mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
+        mField58 = GetCursorTable()->GetSystem();
         PauseGateOnce();
         mTimer.Restart();
-        ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
+        GetCursorTable()->FindGlobal(0x1003);
         mUI->SetVisibility(0);
     } else if (action == kEnterFromResume) {
         SpaceUniverseTransition();
         if (mState == 9) mState = 5;
         else if (mState == 10) mState = 6;
         PauseGateOnce();
-        mField58 = ((cCurMgr*)FUN_0067cab0())->GetSystem();
+        mField58 = GetCursorTable()->GetSystem();
         mTimer.Restart();
-        ((cCurMgr*)FUN_0067cab0())->FindGlobal(0x1003);
+        GetCursorTable()->FindGlobal(0x1003);
         mUI->SetVisibility(0);
     } else if (action == kCallout) {
         FUN_00809db0((void*)0x15a4878, (void*)0x15a4830);

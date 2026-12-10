@@ -10,6 +10,7 @@ extern "C" char g_149c230[];      // CmdObj vtable
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
@@ -270,8 +271,6 @@ void*     FUN_01021260();                             // 0x01021260  GetActivePl
 char      FUN_0102adf0(void* planet);                 // 0x0102adf0  IsMissionActiveAtPlanet
 void*     FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0  cGameNounManager::GetAvatar
 void*     FUN_0067caa0();                             // 0x0067caa0  WindowManager
-void*     FUN_0067cab0();                             // 0x0067cab0
-char      FUN_00801bb0(void* p, uint32_t id);         // 0x00801bb0  CurMgr::FindLocal
 void*     FUN_01002bd0();                             // 0x01002bd0  SpaceGameGet
 void*     FUN_008414c0();                             // 0x008414c0
 void*     FUN_00b187f0(void* p);                      // 0x00b187f0
@@ -1112,11 +1111,6 @@ struct cCommMgr_s0106_c930 {
     char Has();                           // 0x00ae9c10
 };
 cCommMgr_s0106_c930* __stdcall FUN_00b3d4a0(uint32_t empireKey, uint32_t starKey); // 0x00b3d4a0 SP::CommManager
-struct CurMgr_s0106_c930 {
-    uint32_t GetCursor();                // 0x008013c0
-    char     FindLocal(uint32_t id);     // 0x00801bb0
-};
-CurMgr_s0106_c930* FUN_0067cab0_s0106_c930();                  // 0x0067cab0  GetCurMgr
 struct cSPUISpace_s0106_c930 {
     uint8_t          mPad000[0x238];
     cSpaceToolView*  mToolView;          // +0x238
@@ -3710,15 +3704,6 @@ class IGlobal0810 {
 }
 namespace SP {
 IGlobal0810* GetGlobal0810();        // 0x00dd1ca0
-}
-namespace SP {
-class CurMgr {
- public:
-  bool FindLocal(uint32_t id);       // 0x00801bb0
-};
-}
-namespace SP {
-CurMgr* GetCurMgr();                 // 0x0067cab0
 }
 namespace SP {
 bool IsWorldLayoutFlagSet(int flag); // 0x00685520
@@ -6988,9 +6973,9 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
             if (w != (void*)(size_t)wi) {
                 next = kHideLayout;
             } else {
-                iVar4 = (int)(size_t)FUN_0067cab0();
-                if (iVar4 != 0)
-                    FUN_00801bb0((void*)(size_t)iVar4, 0x64e9c00);
+                cSPUICursorManager* cursors = GetCursorTable();
+                if (cursors != 0)
+                    cursors->SetLocalCursor(0x64e9c00);
             }
         }
     } else {
@@ -7076,9 +7061,9 @@ char SP::cSPUISpace_s0106_6a40::FUN_01066a40(int param)
     if (next == kHideLayout)
         mpLayout->SetVisibility(false);
     {
-        int x = (int)(size_t)FUN_0067cab0();
-        if (x != 0)
-            FUN_00801bb0((void*)(size_t)x, 0x1002);
+        cSPUICursorManager* cursors = GetCursorTable();
+        if (cursors != 0)
+            cursors->SetLocalCursor(0x1002);
     }
     return 0;
 }
@@ -9291,9 +9276,9 @@ void cSPUISpace_s0106_c930::FUN_0106c930()
         }
     }
 
-    CurMgr_s0106_c930* mgr = FUN_0067cab0_s0106_c930();
+    cSPUICursorManager* mgr = GetCursorTable();
     if (mgr->GetCursor() != (uint32_t)id)
-        mgr->FindLocal((uint32_t)id);
+        mgr->SetLocalCursor((uint32_t)id);
 }
 
 // @ 0x0106cab0
@@ -10411,7 +10396,7 @@ cSPUISpace_s0107_0ba0::cSPUISpace_s0107_0ba0()
 namespace SP {
 void cSPUISpace_s0107_0ba0::Shutdown()
 {
-  GetCurMgr()->FindLocal(0x1002);
+  GetCursorTable()->SetLocalCursor(0x1002);
 
   m2a0.F(m2a0.mp4, m2a0.m8);
   m2a0.mc = 0;

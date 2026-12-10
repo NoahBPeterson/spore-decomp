@@ -16,10 +16,10 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a00f90@QueuedBlender_s00a0_0980@@QAEXPAUAnimCommand@@I@Z  00a00f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??1anim_qb@@QAE@XZ  00a01c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Foo@anim_qb@@QAEXHH@Z  00a01f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsOrientStartAnim@cAnimatingCreature@@QAE_NI@Z  00a02710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsOrientStopAnim@cAnimatingCreature@@QAE_NI@Z  00a02740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsRestIdleAnim@@YG_NI@Z  00a02800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsMoveIdleAnim@@YG_NI@Z  00a02840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsOrientStartAnim@cAnimatingCreature@SP@@QAE_NI@Z  00a02710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsOrientStopAnim@cAnimatingCreature@SP@@QAE_NI@Z  00a02740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsRestIdleAnim@cAnimatingCreature@SP@@QAE_NI@Z  00a02800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?IsMoveIdleAnim@cAnimatingCreature@SP@@QAE_NI@Z  00a02840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Forward@cAnimatingCreature_s00a0_27a0@@QAEXHHH@Z  00a02a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Attach@cAnimatingCreature_s00a0_27a0@@QAE_NH@Z  00a02ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Detach@cAnimatingCreature_s00a0_27a0@@QAE_NH@Z  00a02b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

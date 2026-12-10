@@ -6,6 +6,7 @@
 extern "C" char g_13ef094[];
 
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
 #include "SP/cGameData.h"
@@ -255,10 +256,6 @@ struct cSPUIEventLog {                          // SP::cSPUIEventLog
 namespace SP {
  cSPUIEventLog* EventLog();   // 0x00b3d3e0
 }
-struct CurMgr {                                 // CurMgr
-    char FindLocal(unsigned id);                // 0x00801bb0
-};
-void* FUN_0067cab0();                           // 0x0067cab0
 struct Ornament {                               // SP::cInteractiveOrnament
     uint8_t mPad00[0x34];
     IWinTextSub mSub34;                         // +0x34  embedded sub-object (slot +0xac)
@@ -1415,9 +1412,9 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc93b0(int visible)
         extra->pv11(visible);
     }
     if ((char)visible == 0) {
-        CurMgr* mgr = (CurMgr*)FUN_0067cab0();
+        cSPUICursorManager* mgr = GetCursorTable();
         if (mgr != 0) {
-            mgr->FindLocal(0x1002);
+            mgr->SetLocalCursor(0x1002);
         }
     }
     SP::EventLog()->SetVisibility(visible);
