@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "cSPUILayoutManager.h"
 #include "SP/FunctionalMatch/DeclareParam.h"
 #include <math.h>
 #include <intrin.h>
@@ -88,14 +89,6 @@ int   FUN_00c75420();                     // 0x00c75420
 
 // ---- items of slice s00e829c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable : 4100)
-namespace SP {
-class cSPUILayoutManager {
-public:
-    bool IsWorldVisible(uint32_t worldId);              // 0x00810760
-    void SetWorldVisible(uint32_t worldId, bool visible); // 0x00810660
-    void DoLayout(uint32_t worldId, bool visible);      // 0x0080...
-};
-}
 namespace SP {
 cSPUILayoutManager* __cdecl GetLayoutManager();         // 0x00805070
 }
@@ -577,8 +570,8 @@ namespace SP {
 void __cdecl FUN_00e829c0(uint32_t worldId, bool visible)
 {
     cSPUILayoutManager* pManager = GetLayoutManager();
-    while (pManager->IsWorldVisible(worldId) == !visible)
-        pManager->SetWorldVisible(worldId, visible);
+    while (pManager->GetWorldVisibility(worldId) == !visible)
+        pManager->SetWorldVisibility(worldId, visible);
 }
 }  // namespace SP
 
@@ -587,8 +580,8 @@ namespace SP {
 void __cdecl FUN_00e82a10(uint32_t worldId, bool visible)
 {
     cSPUILayoutManager* pManager = GetLayoutManager();
-    if (pManager->IsWorldVisible(worldId) != visible)
-        pManager->SetWorldVisible(worldId, visible);
+    if (pManager->GetWorldVisibility(worldId) != visible)
+        pManager->SetWorldVisibility(worldId, visible);
 }
 }  // namespace SP
 
@@ -984,7 +977,7 @@ namespace SP {
 void __cdecl FUN_00e836f0()
 {
     cSPUILayoutManager* pManager = GetLayoutManager();
-    pManager->SetWorldVisible(0, true);
+    pManager->SetWorldVisibility(0, true);
 }
 }  // namespace SP
 

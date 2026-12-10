@@ -10,6 +10,7 @@ extern "C" char g_149c230[];      // CmdObj vtable
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
+#include "cSPUILayoutManager.h"
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
@@ -2277,10 +2278,7 @@ extern cApp* gApp;             // 0x016c7aa4
 struct cTraitHolder {
   float Value();  // 0x00bfc490
 };
-struct cLayoutMgr {
-  bool IsWorldVisible(unsigned id);  // 0x00810760 (ret 4)
-};
-cLayoutMgr* __cdecl GetLayoutManager();  // 0x00805070
+cSPUILayoutManager* __cdecl GetLayoutManager();  // 0x00805070
 struct cB3d320 {
   char pad[0x28];
   u8 mFlag28;
@@ -5931,8 +5929,8 @@ u8 KindIsActive(IObj* o)
 // @ 0x00b189c0
 bool __stdcall KeyDownHandler(int key, int mod)
 {
-  cLayoutMgr* lm = GetLayoutManager();
-  if (lm->IsWorldVisible(0x614de4c))
+  cSPUILayoutManager* lm = GetLayoutManager();
+  if (lm->GetWorldVisibility(0x614de4c))
     return true;
   u8 flag28 = GetB3d320()->mFlag28;
   if (flag28)

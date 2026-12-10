@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "cSPUILayoutManager.h"
 #include "sse_helpers.h"
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/UTFWinTools/RWTextureFactory.h"
@@ -2229,11 +2230,7 @@ struct MsgServer {
     virtual void Post(unsigned id, BMsg* m, int a, int b);     // vtbl+0x18
 };
 MsgServer* MessageServer_s0057_9e20();                        // 0x0067dcc0 (cdecl)
-struct LayoutMgr {
-    bool IsWorldVisible(unsigned id);              // 0x00810760
-    void Method10660(unsigned id, int v);          // 0x00810660
-};
-LayoutMgr* GetLayoutManager();                     // 0x00805070 (cdecl)
+cSPUILayoutManager* GetLayoutManager();                     // 0x00805070 (cdecl)
 struct ModelMgr { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
                   virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
                   virtual unsigned GetIndex(unsigned id, int v); };  // vtbl+0x28
@@ -10157,9 +10154,9 @@ void SP::cAppModeEditorBase_s0057_9e20::SendBehaviorMessage(BMsg* msg)
             MessageServer_s0057_9e20()->Post(0x4a34c11, m, 0, 0);
             m->Release();
         } else {
-            LayoutMgr* lm = GetLayoutManager();
-            if (!lm->IsWorldVisible(0x614de4c))
-                lm->Method10660(0x614de4c, 1);
+            cSPUILayoutManager* lm = GetLayoutManager();
+            if (!lm->GetWorldVisibility(0x614de4c))
+                lm->SetWorldVisibility(0x614de4c, 1);
         }
         BMsg* m2 = new ("App", 0, 0, 0, 0) BMsg();
         if (m2) m2->AddRef();
