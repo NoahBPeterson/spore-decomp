@@ -11,7 +11,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
-extern "C" int   CtrlIDMapFind(int* id);
 struct HashIter { void* node; void* other; };
 extern "C" void __fastcall HashFind_645ed0(void* self, int dummy, HashIter* out, const unsigned int* key); // 0x00645ed0
 extern "C" void  operator_delete(void*);
@@ -56,17 +55,16 @@ struct cCameraManager {
     void SetActiveControllerByIndex(int idx);    // 0x7c6420
     int  ControllerIDByIndex(int idx);           // 0x7c6480
     int  ControllerIDByName(void* name);         // 0x7c64e0
-    int  HandleMessage(int msg, int arg);        // 0x7c6610
+    bool HandleMessage(int msg, int arg);        // 0x7c6610
     bool SetActiveControllerByID(int id);        // 0x7c66b0
     void* Controller(int id);                    // 0x7c6700
 };
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
-extern "C" int   CtrlIDMapFind(int* id);
 extern "C" void  operator_delete(void*);
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
-static const int kGroupTypeCameraConfig = 0;
+extern "C" int g_153cd9c;   // 0x0153cd9c camera-config property-group type id
 // ---- items of slice s007c5a90 end
 
 // ---- items of slice s007c6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -321,27 +319,6 @@ void* VariantGetTPTR()
     return &gDefaultCameraString;
 }
 
-// @ 0x007c6610
-int cCameraManager::HandleMessage(int msg, int arg)
-{
-    if (msg == 0xf62def) {
-        int* pi = (int*)(arg + 0x10);
-        int id = *(int*)(arg + 0x18);
-        if (*pi == kGroupTypeCameraConfig) {
-            int found = CtrlIDMapFind(&id);
-            if (found != 0) {
-                void* c = mControllersBegin[found];
-                ((void(__thiscall*)(void*))((void**)*(void**)c)[0x50 / 4])(c);
-            }
-        }
-        return 1;
-    }
-    int h = ((int(__thiscall*)(void*, int))((void**)vftable)[0x38 / 4])(this, msg);
-    if (h != 0)
-        return ((int(__thiscall*)(void*, int, int))((void**)*(void**)(h + 4))[1])((void*)h, msg, arg);
-    return 0;
-}
-
 struct HashNode_s007c6700 { unsigned int key; int value; HashNode_s007c6700* next; };
 struct HashIt_s007c6700 {
     HashNode_s007c6700* mpNode;
@@ -353,6 +330,31 @@ struct HashTable_s007c6700 {
     int mnBucketCount;                      // +0x08
     HashIt_s007c6700 find(const unsigned int& key) const;   // 0x00645ed0
 };
+
+// @ 0x007c6610
+bool cCameraManager::HandleMessage(int msg, int arg)
+{
+    if (msg != 0xf62def) {
+        int h = ((int(__thiscall*)(void*))((void**)vftable)[0x38 / 4])(this);   // ActiveController()
+        if (h != 0) {
+            void* sub = (void*)(h + 4);
+            return ((bool(__thiscall*)(void*, int, int))((void**)*(void**)sub)[1])(sub, msg, arg);
+        }
+        return 0;
+    }
+    int type = *(int*)(arg + 0x10);
+    int id = *(int*)(arg + 0x18);
+    arg = id;
+    if (type == g_153cd9c) {
+        const HashTable_s007c6700* map = (const HashTable_s007c6700*)((char*)this + 0x60);
+        HashIt_s007c6700 it = map->find(*reinterpret_cast<const unsigned int*>(&arg));
+        if (it.mpNode != map->mpBucketArray[map->mnBucketCount]) {
+            void* c = mControllersBegin[it.mpNode->value];
+            ((void(__thiscall*)(void*))((void**)*(void**)c)[0x50 / 4])(c);
+        }
+    }
+    return 1;
+}
 
 // @ 0x007c66b0
 struct VT_s007c66b0 {
