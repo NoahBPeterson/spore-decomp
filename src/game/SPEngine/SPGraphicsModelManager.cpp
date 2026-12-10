@@ -6341,9 +6341,17 @@ SP::cLoadQueue::~cLoadQueue()
 {}
 
 // @ 0x0074b390
-void partial_sort_b390(void* a, void* b, void* c, void* cmp)
+void partial_sort_b390(Occluder* first, Occluder* middle, Occluder* last, OccluderCmp compare)
 {
-    (void)a; (void)b; (void)c; (void)cmp;
+    MakeHeapOccluder(first, middle, compare);
+    for (Occluder* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            cOccluder6 value = *(const cOccluder6*)i;
+            *i = *first;
+            PromoteOccluder((cOccluder6*)first, 0, (int)(middle - first), 0, value, (cOccluderCompare)compare);
+        }
+    }
+    PopHeapOccluder((Occluder4*)first, (Occluder4*)middle, compare);
 }
 
 // @ 0x0074b690
@@ -7566,9 +7574,101 @@ SP::cHierGrid::~cHierGrid()
     ListDestroyWithEh(reinterpret_cast<void**>(mObjInfoSlots));
 }
 
+// ---- cModelWorld::~cModelWorld (0x007503a0): stand-in with retail offsets (namespace mw13d)
+extern "C" char g_140d790[];   // 0x0140d790
+extern "C" char g_140d780[];   // 0x0140d780
+extern "C" char g_140d770[];   // 0x0140d770
+extern "C" char g_140d760[];   // 0x0140d760
+extern "C" char g_140d75c[];   // 0x0140d75c
+extern "C" char g_13eb938[];   // 0x013eb938 (GmeEditorResBase vtable)
+extern "C" char g_13ef094[];   // 0x013ef094 (GmeRefCount vtable)
+extern "C" char g_13eb394[];   // 0x013eb394 (IHandler vtable)
+namespace mw13d {
+extern "C" void L13d_Free(void*);                                                       // 0x00f47380
+void __stdcall L13d_EhVecDtor(void*, unsigned, int, void (__thiscall*)(void*));         // 0x011e0b22
+void __fastcall L13d_ArrayElemDtorA(void*);                                             // 0x0041e640
+void __fastcall L13d_ArrayElemDtorB(void*);                                             // 0x007445a0
+struct RefObj {
+  void** mpVtbl;
+  void Release() { reinterpret_cast<void(__thiscall*)(RefObj*)>(mpVtbl[1])(this); }
+};
+struct ListDtor { void Dtor(); };       // 0x00620230
+struct GridDtor { void Dtor(); };       // 0x00750310
+struct QueueDtor { void Dtor(); };      // 0x0074b2b0
+struct WorldD {
+  void* mpVtbl[5];                      // +0x00 .. +0x10
+  uint8_t pad14[0x118 - 0x14];
+  GridDtor mHierGrid;                   // +0x118
+  uint8_t pad119[0x19c - 0x119];
+  ListDtor mList19c;                    // +0x19c
+  uint8_t pad19d[0x1a4 - 0x19d];
+  ListDtor mList1a4;                    // +0x1a4
+  uint8_t pad1a5[0x1ac - 0x1a5];
+  ListDtor mList1ac;                    // +0x1ac
+  uint8_t pad1ad[0x1b4 - 0x1ad];
+  uint8_t mEntries20[0x20 * 8];         // +0x1b4
+  uint8_t pad2b4[0x2bc - 0x2b4];
+  void* mpOccluders;                    // +0x2bc
+  uint8_t pad2c0[0x2d8 - 0x2c0];
+  int* mpDrawList;                      // +0x2d8
+  uint8_t pad2dc[0x2ec - 0x2dc];
+  int* mpOpaqueDrawList;                // +0x2ec
+  uint8_t pad2f0[0x300 - 0x2f0];
+  int* mpAlphaDrawList;                 // +0x300
+  uint8_t pad304[0x314 - 0x304];
+  QueueDtor mQueue;                     // +0x314
+  uint8_t pad315[0x5c8 - 0x315];
+  RefObj* mpEffectsWorld;               // +0x5c8
+  uint8_t pad5cc[4];
+  uint8_t mPreloadA[0x14 * 16];         // +0x5d0
+  uint8_t mPreloadB[0x14 * 16];         // +0x710
+  uint8_t pad850[0x864 - 0x850];
+  int* mpHighlightCurve;                // +0x864
+  uint8_t pad868[0x880 - 0x868];
+  RefObj* mpHighlightProps;             // +0x880
+
+  void Dtor();                          // 0x007503a0
+};
+}  // namespace mw13d
+
 // @ 0x007503a0
-void dtor_503a0(void* self)
-{ (void)self; }
+namespace mw13d {
+void WorldD::Dtor()
+{
+  mpVtbl[0] = g_140d790;
+  mpVtbl[1] = g_140d780;
+  mpVtbl[2] = g_140d770;
+  mpVtbl[3] = g_140d760;
+  mpVtbl[4] = g_140d75c;
+  if (mpHighlightProps)
+    mpHighlightProps->Release();
+  if (mpHighlightCurve && mpHighlightCurve[-1] != 0)
+    L13d_Free(mpHighlightCurve);
+  L13d_EhVecDtor(mPreloadB, 0x14, 16, reinterpret_cast<void (__thiscall*)(void*)>(L13d_ArrayElemDtorA));
+  L13d_EhVecDtor(mPreloadA, 0x14, 16, reinterpret_cast<void (__thiscall*)(void*)>(L13d_ArrayElemDtorA));
+  if (mpEffectsWorld)
+    mpEffectsWorld->Release();
+  mQueue.Dtor();
+  if (mpAlphaDrawList && mpAlphaDrawList[-1] != 0)
+    L13d_Free(mpAlphaDrawList);
+  if (mpOpaqueDrawList && mpOpaqueDrawList[-1] != 0)
+    L13d_Free(mpOpaqueDrawList);
+  if (mpDrawList && mpDrawList[-1] != 0)
+    L13d_Free(mpDrawList);
+  if (mpOccluders)
+    L13d_Free(mpOccluders);
+  L13d_EhVecDtor(mEntries20, 0x20, 8, reinterpret_cast<void (__thiscall*)(void*)>(L13d_ArrayElemDtorB));
+  mList1ac.Dtor();
+  mList1a4.Dtor();
+  mList19c.Dtor();
+  mHierGrid.Dtor();
+  mpVtbl[4] = g_13ef094;
+  mpVtbl[3] = g_13eb938;
+  mpVtbl[2] = g_13eb394;
+  mpVtbl[1] = g_13eb938;
+  mpVtbl[0] = g_13eb938;
+}
+}  // namespace mw13d
 
 // @ 0x007505a0
 void preload_505a0(void* self)
@@ -7807,11 +7907,194 @@ void cModelWorld_FinishBackgroundLoad(void* self)
 }
 }  // namespace SP
 
+// ---- cModelWorld bodies at 0x00751b30 .. 0x007520e0: stand-in classes with retail offsets (namespace mw13)
+namespace mw13 {
+extern "C" void* L13_MessageServer();                                   // 0x0067dcc0
+extern "C" void* L13_PropertyManager();                                 // 0x0067de30
+extern "C" bool  L13_GetFloatArray(void*, uint32_t, uint32_t*, void**); // 0x006a08b0
+extern "C" void* L13_memcpy(void*, const void*, unsigned);              // 0x011e0744
+extern "C" void* L13_CopyRefs(void*, void*, void*);                     // 0x005f4e10
+extern "C" void L13_Free(void*);                                        // 0x00f47380
+struct RefObj {
+  void** mpVtbl;
+  uint32_t mRefCount;
+  void Release() { reinterpret_cast<void(__thiscall*)(RefObj*)>(mpVtbl[1])(this); }
+};
+struct Prop {
+  uint8_t pad_0[0x12];
+  uint16_t mType;                                  // +0x12
+  uint32_t* GetUInt();                             // 0x0041ea00
+  float* GetFloat();                               // 0x0041ea70
+};
+struct SpVectorFloat {
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+  void resize(int n);                              // 0x004afc80
+};
+struct Job {
+  int ContinueJob();                               // 0x0068f970
+  bool Cancel(bool b);                             // 0x00692400
+};
+struct QueueElem {                                 // 0x1c bytes
+  void* mpModel;
+  RefObj* mpRef;
+  uint32_t mF08, mF0c, mF10;
+  void* mpCb14;
+  void* mpCbArg18;
+};
+struct LoadEntry {                                 // 0x50 bytes
+  QueueElem mElem;
+  uint8_t mActive;                                 // +0x1c
+  uint8_t mPad1d[3];
+  Job* mpJob;                                      // +0x20
+  Job* mpJobMgr;                                   // +0x24
+  uint8_t mPad28[0x28];
+  bool Start(QueueElem* job);                      // 0x0074fea0
+  void QueueDone();                                // 0x0074b170
+};
+struct World;
+struct LoadQueue {
+  World* mBase;                                    // +0x00
+  LoadEntry mEntries[8];                           // +0x04
+  uint8_t mTail[8];                                // +0x284
+  QueueElem* mpCur;                                // +0x28c
+  QueueElem* mpBuf;                                // +0x290
+  QueueElem* mpCurBufEnd;                          // +0x294
+  QueueElem** mpBufCursor;                         // +0x298
+  QueueElem* mpEnd;                                // +0x29c
+  void Update();                                   // 0x00751de0
+  void TailDtor();                                 // 0x007477d0
+};
+struct Entry20 {
+  uint32_t mF00, mF04, mF08, mF0c;
+  void* mF10;
+  void* mF14;
+  RefObj* mpRef18;
+  uint8_t mF1c;
+  uint8_t mPad1d[3];
+};
+struct Node { Node* mpNext; Node* mpPrev; };
+struct VecA {
+  void** mpBegin;
+  void** mpEnd;
+  uint8_t mPad08[0x0c];
+  void DestroyValues(void** first, void** last);   // 0x005f3680
+};
+struct HierGrid {
+  uint8_t mPad00[0x24];
+  void* mpBegin;                                   // +0x24
+  void* mpEnd;                                     // +0x28
+  uint8_t mPad2c[0x84 - 0x2c];
+  bool Shutdown();                                 // 0x00704060
+};
+struct GroupDtor { void F(); };                    // 0x00751d00
+struct ModelDtor { void F(); };                    // 0x007470c0
+struct IMsgServer {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+  virtual void Register(void* handler, uint32_t id);                        // +0x20
+  virtual void v09(); virtual void v10();
+  virtual void Unregister(void* handler, uint32_t id, uint32_t reason);     // +0x2c
+};
+struct IPropList {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+  virtual void v8();
+  virtual bool GetProperty(uint32_t id, Prop** out);                        // +0x24
+};
+struct IPropMgr {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+  virtual void v08(); virtual void v09(); virtual void v10();
+  virtual bool GetPropertyList(uint32_t id, uint32_t group, void* out);     // +0x2c
+};
+struct IWorldVtbl { virtual void Destroy0(); };
+
+class World {
+ public:
+  IWorldVtbl* mpVtbl;                              // +0x000
+  uint32_t mF04;
+  uint8_t mHandler[0x14];                          // +0x008
+  uint8_t mInit;                                   // +0x01c
+  uint8_t mPad1d[0x118 - 0x1d];
+  HierGrid mHierGrid;                              // +0x118
+  Node mList19c;                                   // +0x19c
+  Node mList1a4;                                   // +0x1a4
+  Node mList1ac;                                   // +0x1ac
+  Entry20 mEntries20[8];                           // +0x1b4
+  uint8_t mPad2b4[0x314 - 0x2b4];
+  LoadQueue mQueue;                                // +0x314
+  uint8_t mPad5b4[0x5d0 - 0x5b4];
+  VecA mGroupsA[16];                               // +0x5d0 (stride 0x14)
+  VecA mGroupsB[16];                               // +0x710 (stride 0x14)
+  uint8_t mPad850[0x864 - 0x850];
+  SpVectorFloat mVec864;                           // +0x864
+  uint8_t mPad870[0x878 - 0x870];
+  float mF878;                                     // +0x878
+  uint8_t mPad87c[4];
+  RefObj* mLighting;                               // +0x880
+  uint32_t mF884;
+  float mF888, mF88c, mF890;
+  uint32_t mF894, mF898;
+
+  bool Init();                                     // 0x00751ff0
+  void UpdateHighlightProps();                     // 0x00751b30
+  bool Shutdown();                                 // 0x007520e0
+  void ShutdownModel(Node* node);                  // 0x00746b90
+  void FinishBackgroundLoad(LoadEntry* e);         // 0x00751560
+};
+}  // namespace mw13
+
 // @ 0x00751b30
-namespace SP {
-void cModelWorld_UpdateHighlightProps(void* self)
-{ (void)self; }
-}  // namespace SP
+namespace mw13 {
+void World::UpdateHighlightProps()
+{
+  if (mLighting == 0) {
+    IPropMgr* pm = reinterpret_cast<IPropMgr*>(L13_PropertyManager());
+    if (mLighting) {
+      RefObj* o = mLighting;
+      mLighting = 0;
+      o->Release();
+    }
+    pm->GetPropertyList(0x823d6818u, 0x40200100u, &mLighting);
+  }
+  Prop* p = 0;
+  if (mLighting) {
+    if (reinterpret_cast<IPropList*>(mLighting)->GetProperty(0x40c44a05u, &p) && p->mType == 0xa)
+      mF884 = *p->GetUInt();
+  }
+  if (mLighting) {
+    if (reinterpret_cast<IPropList*>(mLighting)->GetProperty(0x298c3112u, &p) && p->mType == 0xd)
+      mF888 = *p->GetFloat();
+  }
+  if (mLighting) {
+    if (reinterpret_cast<IPropList*>(mLighting)->GetProperty(0x59d61047u, &p) && p->mType == 0xd)
+      mF88c = *p->GetFloat();
+  }
+  if (mLighting) {
+    if (reinterpret_cast<IPropList*>(mLighting)->GetProperty(0x8c0d0f88u, &p) && p->mType == 0xd)
+      mF890 = *p->GetFloat();
+  }
+
+  uint32_t n = 0;
+  void* data = 0;
+  if (L13_GetFloatArray(mLighting, 0x4c08536u, &n, &data)) {
+    mVec864.resize((int)n);
+    L13_memcpy(mVec864.mpBegin, data, n * 4);
+  } else {
+    float* ep = mVec864.mpEnd;
+    float* bp = mVec864.mpBegin;
+    L13_memcpy(bp, ep, 0);
+    mVec864.mpEnd = ep - (ep - bp);
+  }
+
+  if (mLighting) {
+    if (reinterpret_cast<IPropList*>(mLighting)->GetProperty(0x4c08537u, &p) && p->mType == 0xd)
+      mF878 = *p->GetFloat();
+  }
+}
+}  // namespace mw13
 
 // @ 0x00751d00
 namespace SP {
@@ -7838,10 +8121,43 @@ void MWGroupDtorStub::F()
 }  // namespace SP
 
 // @ 0x00751de0
-namespace SP {
-void FUN_00751de0(void* self)
-{ (void)self; }
-}  // namespace SP
+namespace mw13 {
+void LoadQueue::Update()
+{
+  LoadEntry* e = mEntries;
+  for (int n = 8; n != 0; --n, ++e) {
+    if (e->mActive) {
+      int r = e->mpJobMgr->ContinueJob();
+      if ((uint32_t)(r - 7) <= 1u)
+        mBase->FinishBackgroundLoad(e);
+      if (e->mActive)
+        continue;
+    }
+    for (;;) {
+      if (mpCur == mpEnd)
+        break;
+      e->Start(mpCur);
+      QueueElem* v = mpCur;
+      if (v + 1 == mpCurBufEnd) {
+        if (v->mpRef)
+          v->mpRef->Release();
+        if (mpBuf)
+          L13_Free(mpBuf);
+        mpBufCursor += 1;
+        mpBuf = *mpBufCursor;
+        mpCurBufEnd = mpBuf + 8;
+        mpCur = mpBuf;
+      } else {
+        mpCur = v + 1;
+        if (v->mpRef)
+          v->mpRef->Release();
+      }
+      if (e->mActive)
+        break;
+    }
+  }
+}
+}  // namespace mw13
 
 // @ 0x00751ed0
 namespace SP {
@@ -7850,16 +8166,148 @@ void FUN_00751ed0(void* self)
 }  // namespace SP
 
 // @ 0x00751ff0
-namespace SP {
-void cModelWorld_Init(void* self)
-{ (void)self; }
-}  // namespace SP
+namespace mw13 {
+bool World::Init()
+{
+  mInit = 1;
+  mQueue.mBase = this;
+
+  IMsgServer* ms = reinterpret_cast<IMsgServer*>(L13_MessageServer());
+  if (ms) {
+    ms->Register(mHandler, 0x00f62defu);
+    ms->Register(mHandler, 0x02495f34u);
+  }
+
+  for (int i = 0; i < 8; i++) {
+    Entry20* e = &mEntries20[i];
+    e->mF00 = 0xffffffffu;
+    e->mF04 = 0;
+    e->mF08 = 0;
+    e->mF0c = 0;
+    e->mF10 = 0;
+    e->mF14 = 0;
+    if (e->mpRef18) {
+      RefObj* o = e->mpRef18;
+      e->mpRef18 = 0;
+      o->Release();
+    }
+    e->mF1c = 1;
+  }
+  mEntries20[0].mF00 = 0;
+
+  UpdateHighlightProps();
+  return true;
+}
+}  // namespace mw13
 
 // @ 0x007520e0
-namespace SP {
-void cModelWorld_Shutdown(void* self)
-{ (void)self; }
-}  // namespace SP
+namespace mw13 {
+bool World::Shutdown()
+{
+  for (int i = 0; i < 16; i++) {
+    VecA* a = &mGroupsA[i];
+    void** ab = a->mpBegin;
+    void** ae = a->mpEnd;
+    a->DestroyValues(static_cast<void**>(L13_CopyRefs(ae, ae, ab)), ae);
+    a->mpEnd = ab;
+
+    VecA* b = &mGroupsB[i];
+    void** bb = b->mpBegin;
+    void** be = b->mpEnd;
+    b->DestroyValues(static_cast<void**>(L13_CopyRefs(be, be, bb)), be);
+    b->mpEnd = bb;
+  }
+
+  IMsgServer* ms = reinterpret_cast<IMsgServer*>(L13_MessageServer());
+  if (ms) {
+    ms->Unregister(this ? mHandler : 0, 0x00f62defu, 0xffffd8f1u);
+    ms->Unregister(this ? mHandler : 0, 0x02495f34u, 0xffffd8f1u);
+  }
+
+  for (int i = 0; i < 8; i++) {
+    LoadEntry* e = &mQueue.mEntries[i];
+    if (e->mActive) {
+      e->mpJob->Cancel(true);
+      e->QueueDone();
+    }
+  }
+
+  mQueue.TailDtor();
+
+  {
+    for (Node* n = mList1ac.mpNext; n != &mList1ac; ) {
+      Node* prev = n->mpPrev;
+      Node* next = n->mpNext;
+      prev->mpNext = next;
+      next->mpPrev = prev;
+      n->mpNext = 0;
+      n->mpPrev = 0;
+      reinterpret_cast<GroupDtor*>(n)->F();
+      mpVtbl->Destroy0();
+      n = next;
+    }
+    for (Node* m = mList1ac.mpNext; m != &mList1ac; ) {
+      Node* next = m->mpNext;
+      m->mpPrev = 0;
+      m->mpNext = 0;
+      m = next;
+    }
+    mList1ac.mpPrev = &mList1ac;
+    mList1ac.mpNext = &mList1ac;
+  }
+  {
+    for (Node* n = mList19c.mpNext; n != &mList19c; ) {
+      Node* prev = n->mpPrev;
+      Node* next = n->mpNext;
+      prev->mpNext = next;
+      next->mpPrev = prev;
+      n->mpNext = 0;
+      n->mpPrev = 0;
+      ShutdownModel(n);
+      reinterpret_cast<ModelDtor*>(n)->F();
+      mpVtbl->Destroy0();
+      n = next;
+    }
+    for (Node* m = mList19c.mpNext; m != &mList19c; ) {
+      Node* next = m->mpNext;
+      m->mpPrev = 0;
+      m->mpNext = 0;
+      m = next;
+    }
+    mList19c.mpPrev = &mList19c;
+    mList19c.mpNext = &mList19c;
+  }
+  {
+    for (Node* n = mList1a4.mpNext; n != &mList1a4; ) {
+      Node* prev = n->mpPrev;
+      Node* next = n->mpNext;
+      prev->mpNext = next;
+      next->mpPrev = prev;
+      n->mpNext = 0;
+      n->mpPrev = 0;
+      ShutdownModel(n);
+      reinterpret_cast<ModelDtor*>(n)->F();
+      mpVtbl->Destroy0();
+      n = next;
+    }
+    for (Node* m = mList1a4.mpNext; m != &mList1a4; ) {
+      Node* next = m->mpNext;
+      m->mpPrev = 0;
+      m->mpNext = 0;
+      m = next;
+    }
+    mList1a4.mpPrev = &mList1a4;
+    mList1a4.mpNext = &mList1a4;
+  }
+
+  mF894 = 0;
+  mF898 = 0;
+  if (mHierGrid.mpBegin != mHierGrid.mpEnd)
+    mHierGrid.Shutdown();
+  mInit = 0;
+  return true;
+}
+}  // namespace mw13
 
 // @ 0x007523a0
 namespace SP {
