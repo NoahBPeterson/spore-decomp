@@ -1045,34 +1045,22 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
 // @ 0x00c9c500
 void cTribeTool::SetupTribeHut(int arg)
 {
-    // retail runs this on the spatial sub-object (hut + 0x34): its +0x200 is the hut's mpOwner234,
-    // its +0x1fc the hut's mpNoun.
-    void* spatial = mSpatial;
-    if (GetCurrentGameMode() == &kGameModeHut && mpOwner234 == 0) {
+    if (GetCurrentGameMode() == &kGameModeHut && mStrikeCount240 == 0) {
         void* pNoun = ((cGameNounManager*)NounManager())->CreateNoun((const void*)0x2e72cae);
         void* pHut = 0;
         if (pNoun != 0)
             pHut = (void*)((void* (*)(void*, int))(*(void**)((uint8_t*)*(void**)pNoun + 0xc)))(pNoun, 0x2e71a5a);
-        void* old = mpOwner234;
-        if (pHut != old) {
-            if (pHut != 0)
-                ((IRefCounted*)pHut)->AddRef();
-            mpOwner234 = pHut;
-            if (old != 0)
-                ((IRefCounted*)old)->Release();
-        }
-        if (mpOwner234 != 0)
-            ((S00c3f2d0*)mpOwner234)->FUN_00c3f2d0(this);
+        mpNoun = pHut;
+        if (mpNoun != 0)
+            ((S00c3f2d0*)mpNoun)->FUN_00c3f2d0(mSpatial);
     }
-    ((S00c88670*)spatial)->FUN_00c88670(arg);
+    ((cCommunity*)this)->func54h(arg);
     if (GetCurrentGameMode() == &kGameModeHut) {
-        void* owner = mpOwner234;
-        float radius = ((float (__thiscall*)(void*))(*(void***)spatial)[0x70 / 4])(spatial);
-        const void* center = ((const void* (__thiscall*)(void*))(*(void***)spatial)[0x2c / 4])(spatial);
-        ((S00c3f160*)owner)->FUN_00c3f160(center, radius + radius);
+        ((S00c3f160*)mpNoun)->FUN_00c3f160(0, 0.0f);
     }
-    if (mpNoun != 0)
-        ((S00c987b0*)mpNoun)->FUN_00c987b0(0xc);
+    if (mDamageMdP2 != 0) {
+        ((S00c987b0*)mpNoun)->FUN_00c987b0(0);
+    }
 }
 
 // @ 0x00c9c5e0
