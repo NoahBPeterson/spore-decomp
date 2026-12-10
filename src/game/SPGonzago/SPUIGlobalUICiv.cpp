@@ -595,7 +595,7 @@ int   __cdecl ProgressLookup(int value);                                        
 int   __cdecl ProgressToColor(int value);                                            // 0x00458a40
 int   __cdecl StateToMode(int index);                                                // 0x00bef920
 int   __fastcall GetStateIndex(void* p, int edx);                                    // 0x00bf0f40
-float __fastcall GetProgressFloat(void* p, int edx);                                 // 0x00bd80d0
+float __cdecl GetProgressFloat(void* p);                                             // 0x00bd80d0
 static inline void  WShow(void* w)                        { ((void (__thiscall*)(void*))(*(void***)w)[0])(w); }
 static inline void  WSetFloat(void* w, float v)           { ((void (__thiscall*)(void*, float))(*(void***)w)[1])(w, v); }
 static inline void  WRelease(void* w)                     { ((void (__thiscall*)(void*))(*(void***)w)[1])(w); }
@@ -603,6 +603,7 @@ static inline int   WGetInt(void* w, int id)              { return ((int (__this
 static inline void* WSetText10(void* w, const char* s)    { return ((void* (__thiscall*)(void*, const char*))(*(void***)w)[4])(w, s); }
 static inline int   WGetFlags(void* w)                    { return ((int (__thiscall*)(void*))(*(void***)w)[8])(w); }
 static inline void* WCall9(void* w, void* self, void* a)  { return ((void* (__thiscall*)(void*, void*, void*))(*(void***)w)[9])(w, self, a); }
+static inline void* WGetWindow(void* w)                  { return ((void* (__thiscall*)(void*))(*(void***)w)[4])(w); }
 static inline void  WSetProp(void* w, int a, int b)       { ((void (__thiscall*)(void*, int, int))(*(void***)w)[0xa])(w, a, b); }
 static inline void  WSetMaterial(void* w, int a, int b)   { ((void (__thiscall*)(void*, int, int))(*(void***)w)[0x1f])(w, a, b); }
 static inline void  WSetTitle(void* w, const char* s)     { ((void (__thiscall*)(void*, const char*))(*(void***)w)[0x20])(w, s); }
@@ -650,7 +651,7 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
     void  UpdateButtonState(int index);                             // 0x00e04960
     void  OnPlayerCivChanged();                                     // 0x00e04aa0
     bool  Initialize();                                             // 0x00e04b40
-    void  SetButtonProgress(int index);                             // 0x00e04d10
+    void  SetButtonProgress(int unused, int index);                 // 0x00e04d10
     cSPUIGlobalUICiv_s00e0_43c0* Destroy();                                    // 0x00e04f10
     bool  CreatePanel(int param);                                   // 0x00e05000
     void  RemovePanel();                                            // 0x00e05120
@@ -666,7 +667,7 @@ struct SimpleVectorU32 {
     uint32_t* mpCapacity;   // +0x08
     void push_back(const uint32_t& value);   // 0x00454860
 };
-void VectorAddModels(uint32_t nModel, SimpleVectorU32* pOut);   // 0x00555e80
+void FUN_00555e80(uint32_t nModel, SimpleVectorU32* pOut);   // 0x00555e80
 void FreeSimpleVector(SimpleVectorU32* pVector) {
     if (pVector->mpBegin && ((int32_t*)pVector->mpBegin)[-1] != 0)
         EASTL_allocator_deallocate(pVector->mpBegin);
@@ -911,7 +912,7 @@ public:
     uint8_t mbCooldownShown[4];     // +0xd8
     cCivIndexMap mCivToIndex;       // +0xdc
 };
-bool DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg);   // 0x00e05590
+bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg);   // 0x00e05590
 void UpdateSuperweaponTooltip(cUIWindow* pWindow, uint32_t nRwType);   // 0x00e05de0
 int32_t GetSuperweaponKind(uint32_t nButtonId);                        // 0x00e053c0
 // ---- items of slice s00e052d0 end
@@ -2546,7 +2547,9 @@ bool cSPUIGlobalUICiv_s00e0_43c0::Initialize()
 }
 
 // @ 0x00e04d10
-void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int index)
+void* __cdecl FUN_00b3d4a0();                                       // 0x00b3d4a0 (CommManager)
+bool __fastcall FUN_00ae9f10(void* pCommManager, int unused, void* pContext);   // 0x00ae9f10 (SpaceTool::MatchesCiv)
+void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int unused, int index)
 {
     CivButtonEntry* entry = (CivButtonEntry*)((char*)this + 0x8c + index * 12);
     int   icon    = entry->mIconIndex;
@@ -2560,12 +2563,11 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int index)
 
     bool flashing = false;
     if (context != 0 && *(int*)((char*)context + 0x2a0) != -1) {
-        bool visible = ((bool (__thiscall*)(void*))0x00ae9f10)(
-            ((void* (__thiscall*)(void*))0x00b3d4a0)(context));
+        bool visible = FUN_00ae9f10(FUN_00b3d4a0(), 0, context);
         if (!visible) {
             entry->mbVisible = 1;
-            FlashCivCommButton(0, child1, 0);
-            FlashCivCommButton(0, child2, 0);
+            FlashCivCommButton(unused, child1, (int)entry);
+            FlashCivCommButton(unused, child2, (int)entry);
             flashing = true;
         }
     }
@@ -2574,16 +2576,16 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int index)
         int c1 = (int)WGetInt(child1, 0x8ed27e7a);
         int c2 = (int)WGetInt(child2, 0x8ed27e7a);
         WSetProp((void*)c1, 8, 0);
-        SPUIHelpers_SetWindowSPMaterial((void*)c1, 0x13f9c70, 0);
+        SPUIHelpers_SetWindowSPMaterial(WGetWindow((void*)c1), 0x13f9c70, 0);
         WSetProp((void*)c2, 8, 0);
-        SPUIHelpers_SetWindowSPMaterial((void*)c2, 0x13f9c70, 0);
+        SPUIHelpers_SetWindowSPMaterial(WGetWindow((void*)c2), 0x13f9c70, 0);
         entry->mbVisible = 0;
     }
 
     void* label1 = WSetCallback(child1, 0x46adf86, (void*)1);
     void* label2 = WSetCallback(child2, 0x46adf86, (void*)1);
 
-    float value = GetProgressFloat(context, 0);
+    float value = GetProgressFloat(context);
     if (value < 0.0f)
         value = 0.0f;
     if (value > 100.0f)
@@ -2776,9 +2778,9 @@ int32_t GetSuperweaponKind(uint32_t nButtonId)
         SimpleVectorU32 models = {0, 0, 0};
         cTerrainEditor* pTerrain = NounManager_s00e0_52d0()->GetCurrentTerrainSphere();
         if (pTerrain) {
-            VectorAddModels(pTerrain->mnModel0, &models);
-            VectorAddModels(pTerrain->mnModel1, &models);
-            VectorAddModels(pTerrain->mnModel2, &models);
+            FUN_00555e80(pTerrain->mnModel0, &models);
+            FUN_00555e80(pTerrain->mnModel1, &models);
+            FUN_00555e80(pTerrain->mnModel2, &models);
         }
         uint32_t nCount = (uint32_t)(models.mpEnd - models.mpBegin);
         for (uint32_t i = 0; i < nCount; ++i) {
@@ -2816,7 +2818,7 @@ void cSPUIGlobalUICiv::SuperweaponClick(uint32_t nButtonId)
 }
 
 // @ 0x00e05590
-bool DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
+bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
 {
     uint32_t nButtonId = pButton->GetID();
     cCivilization_s00e0_52d0* pPlayer = NounManager_s00e0_52d0()->GetPlayerCivilization();
@@ -2828,11 +2830,15 @@ bool DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
     if (!pPlayer->SuperweaponOnCooldown(nKind))
         return false;
     cUIWindow* pRenderable = pButton->GetRenderable();
-    pRenderable->GetRenderable()->SetFlag(0, pButton != 0);
-    pButton->GetRenderable()->SetFlag(0, true);
+    cUIWindow* pTarget = pRenderable->GetRenderable();
+    ((void (__thiscall*)(cUIWindow*, int, cUIWindow*, cMessage*))(*(void***)pTarget)[5])(pTarget, 0, pButton, pMsg);   // vtable +0x14
 
     cRenderCtx* pCtx = (cRenderCtx*)pMsg->mpWindow;
-    DSub* pSub = pButton->GetSub(0x53eb526);
+    DSub* pSubWin = pButton->GetSub(0x53eb526);
+    DSub* pSubItem = pSubWin ? pSubWin->GetSub(0x53eb526) : 0;
+    DSub* pSub = (DSub*)(intptr_t)pSubItem->GetField10(0);
+    if (!pSub)
+        return false;
     float* pArea = (float*)pButton->GetArea();
     int32_t nWidth = pSub->mnWidth;
     int32_t nHeight = pSub->mnHeight;
