@@ -942,7 +942,6 @@ static void saCopyClip(saClip* pDest, const saClip* pSrc)
             pNew[i].mValue = pSrc->mpBegin[i].mValue;
             pNew[i].mFlags = pSrc->mpBegin[i].mFlags;
             saCopyText16(&pNew[i].mName, &pSrc->mpBegin[i].mName);
-            pNew[i].mReserved = pSrc->mpBegin[i].mReserved;
         }
         pDest->mpBegin = pNew;
         pDest->mpEnd = pNew + count;
@@ -954,9 +953,7 @@ static void saCopyClip(saClip* pDest, const saClip* pSrc)
         pDest->mpEnd = 0;
         pDest->mpCapacityEnd = 0;
     }
-    pDest->mStart = pSrc->mStart;
-    pDest->mBlend = pSrc->mBlend;
-    pDest->mWeight = pSrc->mWeight;
+    pDest->mWeight = pSrc->mWeight;   // retail copies only the keys and the weight (+0x14)
 }
 struct saKeyVector;
 saTrackKey* __cdecl saCopyKeys(saTrackKey* pFirst, saTrackKey* pLast, saTrackKey* pDest);          // 0x00a09680
