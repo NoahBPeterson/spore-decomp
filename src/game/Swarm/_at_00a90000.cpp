@@ -861,8 +861,9 @@ extern void __stdcall Elem1C_DtorAndFill(void* dst, void* end, const Elem1C* v);
 Elem1C* Elem1C_ctor_range(Elem1C** out, Elem1C* first, Elem1C* last, Elem1C* dst);  // 0x00a99350 (stays in the slice: not this object's)
 
 // ---- items of slice s00a99640 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl eastl_alloc_counted(size_t n);                      // 0x00f473a0
-extern "C" void  __cdecl operator_delete_arr(void* p);                       // 0x00f47380 operator delete[]
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, const char* file, int line); // EASTL allocate
+extern "C" char g_13ebb38[];
+extern "C" char g_13f2150[];
 extern "C" void  __cdecl ClearElements(void* begin, void* end);              // 0x00a87300
 inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
@@ -872,6 +873,15 @@ struct Vec3f {
 };
 extern Vec3f g_vec3_01678e1c;     // 0x01678e1c (runtime-initialised constant, copied per word)
 extern Vec3f g_vec3_01678dd0;     // 0x01678dd0
+extern float g_1470f1c;   // 2.0f
+extern float g_13eb1bc;   // -1.0f
+extern float g_1457d54;   // -1.0e9f
+extern float g_1418f90;   // -10000.0f
+extern float g_13f0620;   // 10000.0f
+extern float g_1486110;   // 5.0f
+extern float g_14853bc;   // 30.0f
+extern float g_13eb8a0;   // 0.25f
+extern "C" char g_1458aec[];        // cEffectParams vtable
 struct FloatVec_s00a9_9640 {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpExtra;
     void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
@@ -908,6 +918,7 @@ struct cRefBase {
 };
 struct cEffectParams : cRefBase {
     virtual ~cEffectParams();
+    void SetVtbl(void* v) { *(void**)this = v; }   // the vptr is at +0 (cRefBase's count follows it at +4)
     int   i08, i0c;
     float f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40;
     float f44, f48, f4c, f50, f54, f58, f5c, f60, f64;
@@ -964,24 +975,24 @@ struct cEffectParams : cRefBase {
     cEffectParams();
 };
 struct Rec7 {
-    uint32_t w0, w1, w2, w3, w4, w5, w6;    // 0x00..0x18
+    float w0, w1, w2, w3, w4, w5, w6;       // 0x00..0x18
 };
 extern "C" Rec7* __cdecl CopyRec7(Rec7* first, Rec7* last, Rec7* out);       // 0x00a78e30
 extern "C" void  __cdecl Rec7_ShiftBack(Rec7* first, Rec7* last, Rec7* out); // 0x006fd250
-extern "C" void  __cdecl DestroyRangeRec7(Rec7* first, Rec7* last);          // 0x00d73090
 extern "C" void  __cdecl FillRec7(Rec7* first, Rec7* last, const Rec7* v);   // 0x006fd140
-extern "C" Rec7  __cdecl RotateCopy2(const Rec7* first, const Rec7* last, Rec7* dst); // 0x00a993b0
+extern "C" void  __cdecl RotateCopy2(Rec7** out, const Rec7* first, const Rec7* last, Rec7* dst, Rec7* tag); // 0x00a993b0 (reads four; caller pushes tag too)
 extern "C" Rec7* __cdecl AllocCopy(Rec7* dst, uint32_t n, const Rec7* v, Rec7* pos); // 0x00a99240
 struct RecVec {
     Rec7* mpBegin;      // 0x00
     Rec7* mpEnd;        // 0x04
     Rec7* mpCap;        // 0x08
 
-    uint32_t size() const { return (uint32_t)((char*)mpEnd - (char*)mpBegin) / 0x1c; }
-    uint32_t capacity() const { return (uint32_t)((char*)mpCap - (char*)mpBegin) / 0x1c; }
+    uint32_t size() const { return (uint32_t)(((char*)mpEnd - (char*)mpBegin) / 0x1c); }
+    uint32_t capacity() const { return (uint32_t)(((char*)mpCap - (char*)mpBegin) / 0x1c); }
 
     void    reserve(uint32_t n, const void* tag);            // 0x00a05830
     void    UninitialisedFill(Rec7* out, uint32_t n, const Rec7* v); // 0x00a99410
+    Rec7*   erase(Rec7* first, Rec7* last);                  // 0x00d73090 (thiscall, ret 8)
     Rec7*   AllocCopyN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a250
     Rec7*   AllocMoveN(uint32_t n, const Rec7* first, const Rec7* last); // 0x00a9a2b0
 
@@ -996,7 +1007,7 @@ struct RecVec {
 static inline void FreeCounted(void* p) {
     if (p) {
         if (((int*)p)[-1] != 0)
-            operator_delete_arr(p);
+            FUN_00f47380(p);
     }
 }
 void ClearVec::Clear()
@@ -1007,7 +1018,7 @@ void ClearVec::Clear()
 
 // ---- items of slice s00a9a630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl operator_delete__(void* p);                         // 0xf47380
-extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
+extern "C" float* __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
 float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
 extern "C" float DAT_01678ffc;      // angle divisor constant
 float gWiggleFrequency;      // 0x01678f38 wiggle frequency
@@ -1041,17 +1052,17 @@ extern "C" void __cdecl FUN_00a9a870(EA::IO::IStream* s, void* out);            
 extern "C" void __cdecl FUN_00a9a8d0(EA::IO::IStream* s, void* out);                 // 0xa9a8d0
 struct cRWState {
     void Update(void* p);       // 0xa790a0
+    void Init(const void* key, const Vec3_s00a9_a630* v, bool flag);   // 0x00a79430 (thiscall, ret 0xc)
 };
-extern "C" void __cdecl FUN_00a79430(void* state, const void* key,
-                                     const Vec3_s00a9_a630* v, bool flag);              // 0xa79430
 namespace EA {
 namespace Random {
 struct RandomLinearCongruential_s00a9_a630 {
+    unsigned mState[8];
     double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
 };
 }
 }
-extern EA::Random::RandomLinearCongruential_s00a9_a630 g_Random;
+extern EA::Random::RandomLinearCongruential_s00a9_a630 g_16778dc;   // 0x016778dc
 struct cTimedState {
     void Advance(float dt);
 };
@@ -1347,7 +1358,12 @@ extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, cons
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
-extern uint32 kTimestepFlags;   // 0x01679034  timestep flag mask A
+extern uint32 g_1679034;   // 0x01679034  timestep flag mask A
+extern float g_1471064;   // 0.5f
+extern float g_13ec478;   // 0.05f
+extern float g_1485378;   // 0.0f
+extern float g_13eb95c;   // 3.0f
+extern float g_1458c30;   // -999.0f
 extern uint32 g_1679038;   // 0x01679038  timestep flag mask B
 struct cMetaParticle {
     char pad[0x28];
@@ -1406,8 +1422,11 @@ struct FxFactory {
     FxObj* Create(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // FUN_00a714f0
 };
 struct FxSub_s00a9_ddd0 { uint32_t w[13]; };                // 0x34 bytes (desc+0x200 array)
-struct FxState_s00a9_ddd0 { uint32_t w[6]; };               // 0x18 bytes (particle+0x4c array)
-void FxStateInit(FxState_s00a9_ddd0* st, FxSub_s00a9_ddd0* sub, Vec3_s00a9_ddd0* dir, int flag);   // FUN_00a79430 (thiscall, see below)
+struct FxState_s00a9_ddd0 {                                 // 0x18 bytes (particle+0x4c array)
+    uint32_t w[6];
+    void Init(FxSub_s00a9_ddd0* sub, Vec3_s00a9_ddd0* dir, bool flag);   // 0x00a79430 (thiscall, ret 0xc)
+};
+
 struct Desc {
     uint32_t pad0[2];
     uint32_t flags[2];       // +0x08 (64-bit bitset: low word, high word)
@@ -1498,7 +1517,7 @@ struct SpawnRec {
 bool FUN_00a79660(void* base, void* v);                   // cdecl
 Vec3_s00a9_ddd0* FUN_00a817c0(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in, float f);         // cdecl
 Vec3_s00a9_ddd0* FUN_00a81580(Vec3_s00a9_ddd0* out, Vec3_s00a9_ddd0* in);                  // cdecl
-Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in);                  // cdecl
+static inline Vec3_s00a9_ddd0* FUN_007cdbe0_s00a9_ddd0(Vec3_s00a9_ddd0* out, void* in) { return (Vec3_s00a9_ddd0*)FUN_007cdbe0(out, in); }
 float FUN_00a78f80(float f);                              // cdecl
 float* QuatFromMatrix33(float* out, float* m, float z);   // 0x472b80 cdecl
 struct SpawnArgs {
@@ -1550,7 +1569,7 @@ struct ParticleEmitter_s00a9_ddd0 {
     uint32_t u238, u23c;         // +0x238
     uint32_t u240, u244;         // +0x240
 
-    bool CheckSpawn(Particle_s00a9_ddd0* p);          // FUN_00a9c710
+    bool CheckSpawn(Particle_s00a9_ddd0* p);          // 0x00a9c710
     bool InitParticle(Particle_s00a9_ddd0* p);        // @ 0x00a9ddd0
 };
 static inline Vec3_s00a9_ddd0 V3Mul(float x, float y, float z, float s) { Vec3_s00a9_ddd0 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
@@ -1561,7 +1580,7 @@ static inline float AtanApprox(float y, float x)
     float ax = fabsf(x);
     float r = (ay - ax) / (ax + ay);
     r = (0.9817f - (r * r) * 0.1963f) * r;
-    if (x < 0.0f) r = g_HalfPi * 3.0f - r;
+    if (x < 0.0f) r = g_HalfPi * g_13eb95c - r;
     else r = r + g_HalfPi;
     if (y < 0.0f) r = -r;
     return r;
@@ -3124,7 +3143,7 @@ void Elem1C_insert(Elem1CVec* vec, Elem1C* pos, unsigned int n, const Elem1C* v)
 // @ 0x00a99640
 void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
 {
-    uint32_t freeSlots = capacity() - size();
+    uint32_t freeSlots = (uint32_t)(((char*)mpCap - (char*)mpEnd) / 0x1c);
     if (n > freeSlots) {
         uint32_t old = size();
         uint32_t cap = old * 2;
@@ -3133,7 +3152,7 @@ void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
         uint32_t need = old + n;
         if (need > cap)
             cap = need;
-        Rec7* nw = cap ? (Rec7*)eastl_alloc_counted(cap * 0x1c) : 0;
+        Rec7* nw = cap ? (Rec7*)FUN_00f473a0(cap * 0x1c, g_13f2150, 0, 0, g_13ebb38, 0xd1) : 0;
         Rec7* mid = CopyRec7(mpBegin, pos, nw);
         AllocCopy(mid, n, &v, pos);
         Rec7* tail = CopyRec7(pos, mpEnd, mid + n);
@@ -3142,11 +3161,13 @@ void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
         mpEnd = tail;
         mpCap = nw + cap;
     } else if (n) {
-        Rec7 tmp = v;
-        uint32_t room = (uint32_t)((char*)mpEnd - (char*)pos) / 0x1c;
+        Rec7 tmp;
+        tmp.w0 = v.w0; tmp.w1 = v.w1; tmp.w2 = v.w2; tmp.w3 = v.w3; tmp.w4 = v.w4; tmp.w5 = v.w5; tmp.w6 = v.w6;
+        uint32_t room = (uint32_t)(((char*)mpEnd - (char*)pos) / 0x1c);
         if (n < room) {
             Rec7* split = mpEnd - n;
-            RotateCopy2(split, mpEnd, mpEnd);
+            Rec7* r;
+            RotateCopy2(&r, split, mpEnd, mpEnd, pos);
             Rec7* e = mpEnd;
             mpEnd += n;
             Rec7_ShiftBack(pos, split, e);
@@ -3156,7 +3177,8 @@ void RecVec::insert(Rec7* pos, uint32_t n, const Rec7& v)
             AllocCopy(mpEnd, extra, &tmp, pos);
             Rec7* e = mpEnd;
             mpEnd += extra;
-            RotateCopy2(pos, e, mpEnd);
+            Rec7* r;
+            RotateCopy2(&r, pos, e, mpEnd, pos);
             mpEnd += room;
             FillRec7(pos, e, &tmp);
         }
@@ -3182,19 +3204,17 @@ cEffectParams::~cEffectParams()
     FreeCounted(v9c.mpBegin);
     FreeCounted(v84.mpBegin);
     FreeCounted(v68.mpBegin);
-    SetVtbl((void*)0x13ef094);
+    SetVtbl((void*)g_13ef094);
 }
 
 // @ 0x00a99a10
 void RecVec::resize(uint32_t n)
 {
     if (size() < n) {
-        uint32_t extra = n - size();
         Rec7 tmp;
-        UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
+        UninitialisedFill(mpEnd, n - size(), &tmp);
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);
     }
 }
 
@@ -3203,25 +3223,25 @@ void RecVec::resizeZero(uint32_t n)
 {
     if (size() < n) {
         Rec7 tmp;
-        tmp.w0=0; tmp.w1=0; tmp.w2=0; tmp.w3=0; tmp.w4=0; tmp.w5=0; tmp.w6=0;
+        tmp.w6 = 0;
         insert(mpEnd, n - size(), tmp);
     } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+        erase(mpBegin + n, mpEnd);
     }
 }
 
 // @ 0x00a99b20
 cEffectParams::cEffectParams()
 {
+    SetVtbl((void*)g_1458aec);
     i08 = 0; i0c = 0;
-    f10 = 2.0f; f14 = 2.0f; f18 = 0.0f;
-    f1c = -1.0f; f20 = -1.0f; f24 = -1.0f; f28 = -1.0f;
-    f2c = 0.0f; f30 = 0.0f; f34 = 1.0f; f38 = 0.0f; f3c = 0.0f; f40 = 1.0f;
+    f10 = g_1470f1c; f14 = g_1470f1c; f18 = 0.0f;
+    f1c = g_13eb1bc; f20 = g_13eb1bc; f24 = g_13eb1bc; f28 = g_13eb1bc;
+    f2c = 0.0f; f30 = 0.0f; f34 = g_1485720; f38 = 0.0f; f3c = 0.0f; f40 = g_1485720;
     f44 = 0.0f; f48 = 0.0f; f4c = 0.0f; f50 = 0.0f; f54 = 0.0f; f58 = 0.0f; f5c = 0.0f; f60 = 0.0f;
-    f64 = -1.0f;
+    f64 = g_13eb1bc;
     v68.Init();
-    f7c = 1.0f;
+    f7c = g_1485720;
     i80 = 0;
     v84.Init();
     f98 = 0.0f;
@@ -3243,30 +3263,33 @@ cEffectParams::cEffectParams()
     v188.mpBegin = 0; v188.mpEnd = 0; v188.mpCap = 0;
     v19c.mpBegin = 0; v19c.mpEnd = 0; v19c.mpCap = 0;
     v1b0.mpBegin = 0; v1b0.mpEnd = 0; v1b0.mpCap = 0;
-    f1d8 = -1000000000.0f;
-    f1c4 = 1.0f; f1c8 = 0.0f; f1cc = 0.0f; f1d0 = 0.0f; f1d4 = 0.0f;
-    f1dc = 0.0f; f1e0 = -10000.0f; f1e4 = 10000.0f;
+    f1d8 = g_1457d54;
+    f1c4 = g_1485720; f1c8 = 0.0f; f1cc = 0.0f; f1d0 = 0.0f; f1d4 = 0.0f;
+    f1dc = 0.0f; f1e0 = g_1418f90; f1e4 = g_13f0620;
     i1e8 = -1; i1ec = -1; i1f0 = -1; i1f4 = -1; i1f8 = -1; i1fc = -1;
-    f200 = 5.0f; f204 = 5.0f; f208 = 0.0f; f20c = 0.0f; f210 = 0.25f; f214 = 0.0f; f218 = 0.0f;
+    f200 = g_1486110; f204 = g_1486110; f208 = 0.0f; f20c = 0.0f; f210 = g_13eb8a0; f214 = 0.0f; f218 = 0.0f;
     v21c.mpBegin = 0; v21c.mpEnd = 0; v21c.mpCap = 0;
-    f234 = 5.0f; f238 = 5.0f;
+    f234 = g_1486110; f238 = g_1486110;
     b230 = 2;
-    f23c = 0.0f; f240 = 0.0f; f244 = 0.25f; f248 = 0.0f; f24c = 0.0f;
+    f23c = 0.0f; f240 = 0.0f; f244 = g_13eb8a0; f248 = 0.0f; f24c = 0.0f;
     v250.mpBegin = 0; v250.mpEnd = 0; v250.mpCap = 0;
     b264 = 2;
     v268.x = g_vec3_01678e1c.x; v268.y = g_vec3_01678e1c.y; v268.z = g_vec3_01678e1c.z;
     f274 = 0.0f; f278 = 0.0f; f27c = 0.0f;
     v280.x = g_vec3_01678e1c.x; v280.y = g_vec3_01678e1c.y; v280.z = g_vec3_01678e1c.z;
     v28c.mpBegin = 0; v28c.mpEnd = 0; v28c.mpCap = 0;
-    f2a0 = 1.0f; f2a4 = 0.0f;
+    f2a0 = g_1485720; f2a4 = 0.0f;
     v2a8.mpBegin = 0; v2a8.mpEnd = 0; v2a8.mpCap = 0;
     f2bc = 0.0f;
 
-    v68.push_back(30.0f);
+    float t30 = g_14853bc;
+    v68.push_back(t30);
     Vec3f d = g_vec3_01678dd0;
     vf0.push_back(d);
-    v110.push_back(1.0f);
-    v84.push_back(1.0f);
+    float t1 = g_1485720;
+    v110.push_back(t1);
+    float t2 = g_1485720;
+    v84.push_back(t2);
     v9c.push_back(0.0f);
     vb0.push_back(0.0f);
     vc4.push_back(0.0f);
@@ -3552,17 +3575,11 @@ void cField::Reset(int arg)
 {
     char* info = *(char**)((char*)this + 0xc);
 
-    if (arg == 0)
-        goto reset;
-    if (*(int*)(info + 0x80) == 0)
-        goto reset;
-    if ((*(unsigned int*)(info + 8) >> 2) & 1)
-        goto reset;
-    if ((int)*(unsigned int*)(info + 8) < 0)
-        goto reset;
-    return;
+    if (arg != 0 && *(int*)(info + 0x80) != 0
+        && !((*(unsigned int*)(info + 8) >> 2) & 1)
+        && (int)*(unsigned int*)(info + 8) >= 0)
+        return;
 
-reset:
     if (*(int*)(info + 0x128) >= 0) {
         m_b0 = 0.0;
         m_21 = 0;
@@ -3579,12 +3596,12 @@ reset:
             bool flag = (bool)((*(unsigned int*)(info + 8) >> 0x15) & 1);
             FUN_007cdbe0(&v, info + 0x2c);
             int i = 0;
-            char* st = m_d8;
+            cRWState* st = (cRWState*)m_d8;
             do {
                 char* base = *(char**)((char*)this + 0xc);
-                FUN_00a79430(base + 0x200 + i, &v, (const Vec3_s00a9_a630*)st, flag);
+                st->Init(base + 0x200 + i, &v, flag);
                 i += 0x34;
-                st += 0x18;
+                st = (cRWState*)((char*)st + 0x18);
             } while (i < 0x68);
         }
 
@@ -3600,7 +3617,7 @@ reset:
         else {
             double lo = (double)*(float*)(info + 0x1c);
             double hi = (double)*(float*)(info + 0x20);
-            double r = g_Random.RandomDoubleUniform();
+            double r = g_16778dc.RandomDoubleUniform();
             double v = r * (hi - lo) + lo;
             if (hi <= v)
                 m_12c = (float)hi;
@@ -3894,27 +3911,27 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
         char* d = *(char**)(self + 0xc);
         float w = *(float*)(d + 0x44);
         float size[3];
-        size[0] = w * ((*(float*)(d + 0x2c) + *(float*)(d + 0x38)) * 0.5f);
-        size[1] = w * ((*(float*)(d + 0x3c) + *(float*)(d + 0x30)) * 0.5f);
-        size[2] = w * ((*(float*)(d + 0x40) + *(float*)(d + 0x34)) * 0.5f);
+        size[0] = w * ((*(float*)(d + 0x2c) + *(float*)(d + 0x38)) * g_1471064);
+        size[1] = w * ((*(float*)(d + 0x3c) + *(float*)(d + 0x30)) * g_1471064);
+        size[2] = w * ((*(float*)(d + 0x40) + *(float*)(d + 0x34)) * g_1471064);
         float box[3];
-        box[0] = (*(float*)(d + 0x58) + *(float*)(d + 0x4c)) * 0.5f;
-        box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * 0.5f;
-        box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * 0.5f;
+        box[0] = (*(float*)(d + 0x58) + *(float*)(d + 0x4c)) * g_1471064;
+        box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * g_1471064;
+        box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * g_1471064;
 
         if (!FUN_00a79f60(path, dt, target, box, size, self + 0x30))
             return false;
 
         char* d2 = *(char**)(self + 0xc);
-        if (*(float*)(d2 + 0x278) != 0.0f)
+        if (*(float*)(d2 + 0x278) != g_1485378)
             FUN_00a9b120(d2, pos, (float*)((char*)p + 0x1c), dt, p);
         return true;
     }
 
     // Cheap integrator while the description has no active timestep flags and the step is short.
     if ((*(uint32*)(desc + 0xc) & g_1679038) == 0 &&
-        (*(uint32*)(desc + 8) & kTimestepFlags) == 0 &&
-        !(*(float*)(desc + 0x168) * dt > 0.05f))
+        (*(uint32*)(desc + 8) & g_1679034) == 0 &&
+        !(*(float*)(desc + 0x168) * dt > g_13ec478))
         return UpdateParticleCheap(p, dt);
     return UpdateParticleFull(p, dt);
 }
@@ -3922,7 +3939,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
 // @ 0x00a9ddd0
 bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
 {
-    bool fromVolume;
+    bool fromVolume = false;
     bool hasQuat;
     Vec3_s00a9_ddd0 tmp;
     Vec3_s00a9_ddd0 dir;
@@ -3937,13 +3954,10 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
     if (Bit(desc->flags[0], 0x1a)) {
         uint32_t* r = &p218;
         if (p218 == p21c) r = (uint32_t*)((char*)desc + 0x2a8);
-        if (FUN_00a79660(&p->age, r)) {
+        if (FUN_00a79660(&p->age, r))
             fromVolume = true;
-            goto after_pos;
-        }
     }
-    fromVolume = false;
-    {
+    if (!fromVolume) {
         Desc* d = desc;
         Vec3_s00a9_ddd0* v;
         if (d->f64 >= kZero) {
@@ -3955,7 +3969,6 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
                 v = FUN_007cdbe0_s00a9_ddd0(&tmp, &v1a4);
             p->pos = *v;
         }
-    }
 
     if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
         if (!CheckSpawn(p))
@@ -3981,15 +3994,15 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
             float dz = p->pos.z - d->attractPos.z;
             float dx = p->pos.x - d->attractPos.x;
             float m2 = (dz * dz + dy * dy) + dx * dx;
-            if (m2 > 1e-6f) {
+            if (m2 > g_13f11c8) {
                 float s = k / sqrtf(m2);
                 Vec3_s00a9_ddd0 a = V3Mul(dx, dy, dz, s);
                 V3AddTo(p->vel, a);
             }
         }
     }
+    }
 
-after_pos:
     {
         float v;
         v = desc->sizeVary;
@@ -4112,24 +4125,26 @@ after_pos:
                     float yx = qy * qx;
                     float wy = qw * qy;
                     float vx = p->vel.x;
-                    nx = ((wy + qz * qx) * p->vel.z + (yx - qw * qz) * p->vel.y) * 2.0f
-                         + (1.0f - (qz * qz + qy * qy) * 2.0f) * vx;
-                    ny = ((qw * qz + yx) * vx + (zy - qw * qx) * p->vel.z) * 2.0f
-                         + (1.0f - (qz * qz + qx * qx) * 2.0f) * p->vel.y;
-                    nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * 2.0f
-                         + (1.0f - (qy * qy + qx * qx) * 2.0f) * p->vel.z;
+                    nx = ((wy + qz * qx) * p->vel.z + (yx - qw * qz) * p->vel.y) * kTwo
+                         + (kOne - (qz * qz + qy * qy) * kTwo) * vx;
+                    ny = ((qw * qz + yx) * vx + (zy - qw * qx) * p->vel.z) * kTwo
+                         + (kOne - (qz * qz + qx * qx) * kTwo) * p->vel.y;
+                    nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * kTwo
+                         + (kOne - (qy * qy + qx * qx) * kTwo) * p->vel.z;
                     hasQuat = true;
-                    goto store_vel;
+                    p->vel.x = nx;
+                    p->vel.y = ny;
+                    p->vel.z = nz;
+                    break;
                 }
             }
         }
     }
-    if (xf30.flags & 2) {
+    if (!hasQuat && (xf30.flags & 2)) {
         float y = p->vel.y, z = p->vel.z, x = p->vel.x;
         nx = (xf30.m[3] * y + xf30.m[6] * z) + x * xf30.m[0];
         ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
         nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
-store_vel:
         p->vel.x = nx;
         p->vel.y = ny;
         p->vel.z = nz;
@@ -4138,9 +4153,9 @@ store_vel:
     if (!fromVolume && Bit(desc->flags[0], 3)) {
         float g = **(float**)&desc->p84;
         float inv = 1.0f / spd;
-        pv->x = ((p->vel.x * 0.5f) * g) * inv + pv->x;
-        pv->y = ((p->vel.y * 0.5f) * g) * inv + pv->y;
-        pv->z = ((p->vel.z * 0.5f) * g) * inv + pv->z;
+        pv->x = ((p->vel.x * g_1471064) * g) * inv + pv->x;
+        pv->y = ((p->vel.y * g_1471064) * g) * inv + pv->y;
+        pv->z = ((p->vel.z * g_1471064) * g) * inv + pv->z;
     }
 
     if (!hasQuat && desc->mode134 == 1) {
@@ -4156,7 +4171,7 @@ store_vel:
             if (!hasQuat)
                 p->f48 = (1.0f / g_Inv) * AtanApprox(xf30.m[1], xf30.m[0]);
         } else {
-            *(uint32_t*)&p->f48 = 0xc479c000;
+            p->f48 = g_1458c30;
         }
     }
 
@@ -4184,7 +4199,7 @@ store_vel:
     if (!fromVolume && Bit(desc->flags[0], 0x14)) {
         int f = (desc->flags[0] >> 0x15) & 1;
         for (int i = 0; i < 2; i++)
-            FxStateInit(&p->st[i], &desc->subs[i], &dir, f);
+            p->st[i].Init(&desc->subs[i], &dir, f != 0);
     }
     return true;
 }
