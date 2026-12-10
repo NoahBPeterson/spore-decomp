@@ -1107,7 +1107,7 @@ void* __cdecl FUN_0067dda0();                                                   
 void* __cdecl FUN_0067dcc0();                                                   // 0x0067dcc0
 void* __cdecl FUN_0067de30();                                                   // 0x0067de30
 void* __cdecl FUN_0067dd10();                                                   // 0x0067dd10
-void  __cdecl FUN_00f959f0(void* table, int a);                                 // 0x00f959f0
+void  __fastcall FUN_00f959f0(void* table, int unusedEdx, int a);                                 // 0x00f959f0
 void  __cdecl RemoveHandler(void* h, u32 a, u32 b, u32 c, u32 d);               // 0x00571db0
 typedef void (__thiscall *tfn1)(void*, void*);
 typedef void (__thiscall *tfnf)(void*, float);
@@ -1220,7 +1220,7 @@ struct cTerrainEditor_s00f6_9a30 {
     IBatch*    mBatch3;               // +0x208
 
     void Init();                                                      // 0x00f69a30
-    u32  HandleMessage(u32 id, void* p);                              // 0x00f69e50
+    bool HandleMessage(u32 id, void* p);                              // 0x00f69e50
     bool ReadTile(int face, const int* rect, float elapsed);          // 0x00f69f50
     bool DrawBrushLayer(u32 param);                                   // 0x00f6a3a0
     cTerrainEditor_s00f6_9a30* Construct();                           // 0x00f6a4b0
@@ -2475,53 +2475,81 @@ void cTerrainEditor_s00f6_9a30::Init()
     return InitViewer();
 }
 
+struct IHmRes {
+    virtual void pad0();
+    virtual void pad1();
+    virtual void pad2();
+    virtual void pad3();
+    virtual void pad4();
+    virtual void pad5();
+    virtual void pad6();
+    virtual void* GetStream();
+};
+struct IHmApp {
+    virtual void pad0();
+    virtual void pad1();
+    virtual void pad2();
+    virtual void pad3();
+    virtual void pad4();
+    virtual void pad5();
+    virtual void pad6();
+    virtual void pad7();
+    virtual void pad8();
+    virtual void pad9();
+    virtual void pad10();
+    virtual void pad11();
+    virtual void pad12();
+    virtual void pad13();
+    virtual u32 GetKind();
+    virtual void pad15();
+    virtual void pad16();
+    virtual void pad17();
+    virtual void pad18();
+    virtual void pad19();
+    virtual IHmRes* GetRes();
+};
+struct IHmMsg {
+    virtual void pad0();
+    virtual void pad1();
+    virtual void pad2();
+    virtual void pad3();
+    virtual void pad4();
+    virtual void Post(u32 id, void* data, int flags);
+};
+
 // @ 0x00f69e50
-u32 cTerrainEditor_s00f6_9a30::HandleMessage(u32 id, void* p)
+bool cTerrainEditor_s00f6_9a30::HandleMessage(u32 id, void* p)
 {
-    if (id > 0x12d74a2) {
-        if (id == 0x24e5e7f) {
-            void* t = GetShaderTable();
-            FUN_00f959f0(t, *(u8*)p);
-            return 1;
-        }
-        return 0;
-    }
-    if (id == 0x12d74a2) {
-        if (!mTextureType)
-            return 1;
-        void* s;
-        if (p == 0 || (s = *(void**)((char*)p + 8)) == 0) {
-            void* app = FUN_0067dd10();
-            void** avt = *(void***)app;
-            void* ar = ((void*(__thiscall*)(void*))avt[0x50 / 4])(app);
-            void** rvt = *(void***)ar;
-            s = ((void*(__thiscall*)(void*))rvt[0x1c / 4])(ar);
-        }
-        void* app2 = FUN_0067dd10();
-        void** a2vt = *(void***)app2;
-        u32 k = ((u32(__thiscall*)(void*))a2vt[0x38 / 4])(app2);
-        if (k == 0x9ac9c2) {
-            ITerrainSphere* ts = (ITerrainSphere*)mTextureType;
-            ts->SetProp(s, 0);
-            return 1;
-        }
-        void* ms = FUN_0067dcc0();
-        void** mvt = *(void***)ms;
-        ((void(__thiscall*)(void*, u32, void*, int))mvt[0x14 / 4])(ms, 0x1b537e5, p, 0);
-        return 1;
-    }
     switch (id) {
     case 0x1216ec2:
         Refresh();
-        return 1;
+        return true;
     case 0x1216ec4:
         if (mTextureType)
             *(void**)((char*)mTextureType + 0x1cc) = *(void**)((char*)p + 8);
-        return 1;
-    default:
-        break;
+        return true;
+    case 0x12d74a2: {
+        if (!mTextureType)
+            return true;
+        void* s;
+        if (p == 0 || (s = *(void**)((char*)p + 8)) == 0)
+            s = ((IHmApp*)FUN_0067dd10())->GetRes()->GetStream();
+        if (((IHmApp*)FUN_0067dd10())->GetKind() == 0x9ac9c2) {
+            ITerrainSphere* ts = (ITerrainSphere*)mTextureType;
+            ts->SetProp(s, 0);
+            return true;
+        }
+        ((IHmMsg*)FUN_0067dcc0())->Post(0x1b537e5, p, 0);
+        return true;
     }
-    return 0;
+    case 0x24e5e7f: {
+        void* t = GetShaderTable();
+        int v = *(u8*)p;
+        FUN_00f959f0(t, v, v);   // retail: thiscall(table, byte); edx still holds the byte
+        return true;
+    }
+    }
+    return false;
 }
 
 // @ 0x00f69f50
