@@ -206,8 +206,8 @@ void* __cdecl FUN_00b3d310();                   // 0x00b3d310
 void* __cdecl GetCurrentGameMode();             // 0x00b5b800
 void* GetTableValue(void* key);  // 0x00b532b0
 void* __cdecl FUN_00ac80d0(void* pObj, void* pType);  // 0x00ac80d0
-void* __cdecl FUN_00c423c0(void* pSelf);        // 0x00c423c0
-void* __cdecl FUN_00c986d0(void* pContainer, i32 nKey, i32* pOut, void* pSelf);  // 0x00c986d0
+void* __fastcall FUN_00c423c0(void* pSelf);     // 0x00c423c0
+void* __fastcall FUN_00c986d0(void* pContainer, void* pEdx, i32 nKey, i32* pOut, void* pSelf);  // 0x00c986d0 ReserveToolSlot (ret 12)
 extern Vec3 g_168dd78;                          // 0x0168dd78
 extern char DAT_018eb45e;                       // 0x018eb45e
 extern char DAT_018eb4b7;                       // 0x018eb4b7
@@ -608,7 +608,7 @@ struct Creature {
     virtual unsigned GetType();    // slot 8 (+0x20)
     int GetStyle();                      // 0xC0C2F0
     Obj1* F0ee60();                      // 0xC0EE60
-    Vector3* F290d0(Vector3* out, St* st, ...);   // 0xC290D0
+    Vector3* F290d0(Vector3* out, St* st);   // 0xC290D0 (thiscall, ret 8; retail also passes the position in eax, which C++ cannot express)
 };
 struct Ctx {
     Vector3 out;     // +0x00
@@ -1102,7 +1102,7 @@ i32 cActionMapOwner::FindOrAddKey(i32 nKey)
 void* cCreatureCitizen::FUN_00c27dd0(void* pObj)
 {
     i32 nIndex = -1;
-    float* pSrc = (float*)FUN_00c986d0(*(void**)((u8*)pObj + 0x10c), 0xd, &nIndex, this);
+    float* pSrc = (float*)FUN_00c986d0(*(void**)((u8*)pObj + 0x10c), 0, 0xd, &nIndex, this);
     if (nIndex < 0)
         return (void*)nIndex;
 
