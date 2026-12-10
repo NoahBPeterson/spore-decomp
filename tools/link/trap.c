@@ -44,6 +44,26 @@ void __cdecl link_trap(const char* what)
     ExitProcess(200);
 }
 
+/* a function with no source: note its name (once) in SporeApp.missing.txt and let its stub return 0 */
+void __cdecl link_skip(const char* what)
+{
+    static const char* seen[4096];
+    static int count;
+    static HANDLE h;
+    char line[128];
+    DWORD n;
+    int i;
+    for (i = 0; i < count; i++)
+        if (seen[i] == what)
+            return;
+    if (count < 4096)
+        seen[count++] = what;
+    if (!h)
+        h = CreateFileA("SporeApp.missing.txt", GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+    i = _snprintf(line, sizeof line, "%s init %d\r\n", what, current_init);
+    WriteFile(h, line, i, &n, 0);
+}
+
 static LONG CALLBACK crash(EXCEPTION_POINTERS* e)
 {
     static int count;

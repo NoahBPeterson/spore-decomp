@@ -199,6 +199,22 @@ class Emitter:
         return self.pack(va, t.coff, t.fsym, dict(t.res.addr), set(t.res.local_sections) | {t.fsym.secno - 1}, None,
                          "other", os.path.relpath(src, ROOT)), None
 
+    def numbers(self, va, data, rel):
+        """an address our source writes as a plain number, where retail's function holds that address as an address:
+        make it one (added to rel)"""
+        img = self.context()["img"]
+        want = set()
+        for p in img.reloc_positions(va, self.fps[va]["size"]):
+            want.add(int.from_bytes(img.read(p, 4), "little"))
+        busy = {o + k for o, _t, _x in rel for k in range(-3, 4)}
+        data = bytearray(data)
+        for o in range(1, len(data) - 3):
+            v = int.from_bytes(data[o:o + 4], "little")
+            if v in want and o not in busy and v >= 0x401000:
+                rel.append((o, REL_DIR32, ("V", v, "number")))
+                data[o:o + 4] = b"\0\0\0\0"
+        return bytes(data)
+
     def pack(self, va, c, fs, addr, local, fp, kind, src):
         """One function: its sections, each with relocations against ('S', section), ('V', va, name), ('N', name),
         ('A', absolute value)"""
@@ -237,7 +253,10 @@ class Emitter:
                 else:
                     tgt = ("N", s.name, bool(s.is_func) or typ == REL_REL32)
                 rel.append((off, typ, tgt))
-            secs[i] = (sec.name, sec.flags, sec.align, sec.data, rel)
+            data = sec.data
+            if kind == "other" and i == fs.secno - 1:
+                data = self.numbers(va, data, rel)
+            secs[i] = (sec.name, sec.flags, sec.align, data, rel)
         return {"va": va, "kind": kind, "src": src, "entry": (fs.secno - 1, fs.value), "secs": secs, "name": fs.name,
                 "obj": os.path.basename(c.path)}
 

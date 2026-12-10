@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 W = os.path.join(ROOT, "work", "link")
 OBJ = os.path.join(W, "obj")
 TC = os.path.join(ROOT, "work", "toolchain", "vc9sp1")
+import capstone                           # noqa: E402
 import pefile                             # noqa: E402
 
 WINMAIN = 0x00F48A20
@@ -208,7 +209,7 @@ def main():
                 return name, 0
             if lo <= x < hi:
                 return "_img_data", x - lo
-            t = ("N", name, True)               # an address only the test harness has
+            t = ("N", name, "@@3" not in name)  # an address only the test harness has
         if t[0] == "N":
             n = t[1]
             if n in crt or n in sdk:
@@ -249,6 +250,23 @@ def main():
         if not nm.startswith(("??0", "??2", "??3", "??_U", "??_V")):
             byqual[qual(nm)] |= set(c)
 
+    note = re.compile(r"([A-Za-z_~]\w*)\s*(?:\([^;]*\)[^;()]*|(?:\[[^;\]]*\])+)?\s*;\s*//[^\n]*?\b0x0*([0-9a-fA-F]{6,8})\b")
+    notes = {}
+
+    def noted(src):
+        """{identifier: address} from the `name...;  // 0x00abcdef` declarations of a source file and its neighbours"""
+        if src not in notes:
+            c = collections.defaultdict(collections.Counter)
+            f = os.path.normpath(os.path.join(ROOT, src if src.startswith(("src", "match")) else "match/" + src))
+            near = [f] + ([x for e_ in ("cpp", "h") for x in glob.glob(os.path.join(os.path.dirname(f), "*." + e_))]
+                          if os.sep + "slices" + os.sep in f else [])
+            for x in near:
+                if os.path.exists(x):
+                    for i, a in note.findall(open(x, errors="replace").read()):
+                        c[i][int(a, 16)] += 1
+            notes[src] = {i: next(iter(a)) for i, a in c.items() if len(a) == 1}
+        return notes[src]
+
     def learn(name, src):
         """a retail address for a name emit.py could not place, or None"""
         key = os.path.basename(src)
@@ -267,6 +285,11 @@ def main():
                 if a in ems or a in fpva or lo <= a < hi:
                     learned["address in the name"] += 1
                     return a
+        ident = re.sub(r"@\d+$", "", name.lstrip("@_")) if not name.startswith("?") else name.lstrip("?").split("@")[0]
+        a = noted(src).get(ident)
+        if a and (a in ems or a in fpva or lo <= a < hi):
+            learned["comment"] += 1
+            return a
         c = byall.get(name)
         if c and (len(c) == 1 or c.most_common(1)[0][1] > 0.7 * sum(c.values())):
             learned["other file"] += 1
@@ -409,14 +432,34 @@ def main():
     dobj.write(os.path.join(OBJ, "data.obj"))
     print("data: %d bytes, %d pointers; %d initializers" % (len(blob), len(drel), len(inits)))
 
-    # functions with no code: push the name, call link_trap
+    # functions with no code: push the name, call link_skip or link_trap
+    sizes = {int(d["va"], 16): d["size"] for d in map(json.loads, open(os.path.join(ROOT, "tools/ci/fingerprints.jsonl")))}
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+
+    def retail_pops(va, depth=0):
+        """the bytes retail's function pops when it returns, or None"""
+        if va not in sizes or depth > 4:
+            return None
+        got, tail = set(), set()
+        for i in md.disasm(bytes(img[va - base:va - base + sizes[va]]), va):
+            if i.mnemonic == "ret":
+                got.add(int(i.op_str, 16) if i.op_str else 0)
+            elif i.mnemonic == "jmp" and i.op_str.startswith("0x") and not va <= int(i.op_str, 16) < va + sizes[va]:
+                tail.add(int(i.op_str, 16))
+        got |= {retail_pops(t, depth + 1) for t in tail} if not got else set()
+        return got.pop() if len(got) == 1 else None
+
     o = Obj()
     code, names, crel = bytearray(), bytearray(), []
     stubs = []
     for k in sorted(k for k in used if not k.startswith("ud_")):
         stubs.append((k, len(code)))
-        crel += [(len(code) + 1, "names", 6, len(names)), (len(code) + 6, "trap", REL32, 0)]
-        code += b"\x68" + struct.pack("<I", len(names)) + b"\xe8\0\0\0\0\xcc"
+        pops = retail_pops(int(k[2:], 16)) if re.fullmatch("f_[0-9a-f]{8}", k) else None
+        skip = pops is not None
+        crel += [(len(code) + 1, "names", 6, len(names)), (len(code) + 6, "skip" if skip else "trap", REL32, 0)]
+        code += b"\x68" + struct.pack("<I", len(names)) + b"\xe8\0\0\0\0"
+        # a function we lack says so, returns 0 and pops what retail's does; an unknown name stops the program
+        code += b"\x83\xc4\x04\x31\xc0\xc2" + struct.pack("<H", pops) if skip else b"\xcc"
         names += k.encode() + b"\0"
     for x, s in sorted(thunks.items()):         # jmp [import]
         stubs.append(("f_%08x" % x, len(code)))
@@ -426,7 +469,7 @@ def main():
     if stubs:
         ns, nsym = o.section(".rdata", 0x40000040, names, [])
         ts, _ = o.section(".text", 0x60000020, code, [])
-        o.secs[ts - 1][3].extend((off, nsym if w == "names" else o.ext("_link_trap" if w == "trap" else w), ty) for off, w, ty, _x in crel)
+        o.secs[ts - 1][3].extend((off, nsym if w == "names" else o.ext("_link_" + w if w in ("trap", "skip") else w), ty) for off, w, ty, _x in crel)
         for k, off in stubs:
             o.define(k, ts, off)
     un = sorted(k for k in used if k.startswith("ud_"))
