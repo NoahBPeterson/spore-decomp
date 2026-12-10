@@ -91,12 +91,12 @@ extern "C" void __cdecl operator_delete__(void*);                               
 extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t basis, int lower);       // 0x932e80
 extern "C" uint32_t __cdecl FNV1_String16(const wchar_t*, uint32_t basis, int lower);   // 0x932f30
 extern "C" void __cdecl RegisterCtl(int, void*, void*, void*, void (*)(void*, void*, int));
-extern "C" SPRenderer2* __cdecl GetRenderer2();                                         // 0x67cad0
-extern "C" int __cdecl GetFrameTokenCheck();                                            // 0x67de10
+extern "C" SPRenderer2* __cdecl FUN_0067cad0();                                         // 0x67cad0
+extern "C" int __cdecl FUN_0067de10();                                            // 0x67de10
 extern "C" void* __cdecl GetPropResolver();                                             // 0x67dd60
 extern "C" MatMgr* __cdecl GetMatMgr();                                                 // 0x67dd70
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
-extern "C" void __cdecl ReleaseShaderProxyHook(void*);                                  // 0x951d10
+extern "C" void __cdecl FUN_00951d10(void*);                                  // 0x951d10
 extern "C" bool __cdecl Check2DSystemReady(int);                                        // 0x9568c0
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
@@ -139,7 +139,7 @@ struct CallbackObj {
 struct SPRenderer2 {
     void Draw(void*, void*, unsigned);
     void DrawC(void*, void*, unsigned);
-    int GetFrameToken();                        // 0xa1ad10
+    int FUN_00a1ad10();                        // 0xa1ad10
 };
 struct UpdObj { void Update(); };               // 0x7c4fd0
 struct BlobObj {
@@ -596,10 +596,10 @@ void RenderLayer(void* p)
         unsigned u = o->mLayerParam;
         if (o->mUseDrawC) {
             void* v = o->mpVtx;
-            GetRenderer2()->DrawC(o->mpQuad, v, u);
+            FUN_0067cad0()->DrawC(o->mpQuad, v, u);
         } else {
             void* v = o->mpVtx;
-            GetRenderer2()->Draw(o->mpQuad, v, u);
+            FUN_0067cad0()->Draw(o->mpQuad, v, u);
         }
     }
 }
@@ -698,8 +698,8 @@ void SPUIShader2D::Process(void* itemv, uint32_t arg)
         return;
 
     int saved = proxy->mLayerId;
-    SPRenderer2* r = GetRenderer2();
-    if (saved != r->GetFrameToken())
+    SPRenderer2* r = FUN_0067cad0();
+    if (saved != r->FUN_00a1ad10())
         return;
 
     int q[4];
@@ -1095,9 +1095,9 @@ bool Init2DSystem()
         if (p->Init())
             ok = true;
     }
-    ReleaseShaderProxyHook(GetShaderProxy());
+    FUN_00951d10(GetShaderProxy());
     if (ok) {
-        int x = GetFrameTokenCheck();
+        int x = FUN_0067de10();
         if (Check2DSystemReady(x))
             return true;
     }

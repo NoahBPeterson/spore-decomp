@@ -57,7 +57,7 @@ struct TextStyleObj {                           // TextStyle (0x278)
     void ctor_008941d0();
 };
 struct ObjDevice {                              // the object behind obj+0x34
-    bool acquire_011ef750(int mode, int unused, void* data);
+    int acquire_011ef750(int mode, int unused, void* data);
     bool release_011ef880(void* data);
 };
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)

@@ -381,7 +381,7 @@ namespace RT
         ~AutoFutex() { LeaveCriticalSection(mpFutex); }
     };
 
-    // @ 0x0088b250
+// @ 0x0088b250
     TextureInfo* GlyphCache::AddTextureInfo(TextureInfo* pTextureInfo, bool bInitialized)
     {
         AutoFutex autoMutex(&mMutex);
