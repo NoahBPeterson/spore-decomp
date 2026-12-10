@@ -51,4 +51,3 @@ extern "C" void __fastcall FUN_0112d940(char* self, int edx_unused, int a4)
     *(unsigned char*)((char*)((int)(a4)) + 20) = (unsigned char)((int)3);
     return;
 }
-
