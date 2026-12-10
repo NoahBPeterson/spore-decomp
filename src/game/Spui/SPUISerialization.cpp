@@ -106,7 +106,6 @@ struct SerializeHelper {
   char pad0[0x10];
   TempAlloc mTemp;    // +0x10
   Value20* NewArrayValue(int count);
-  void ParseValue();
   void ReadProperty();
 };
 struct SerAlloc {
@@ -182,7 +181,12 @@ struct SerObject {              // Pool12 record
     Prop* mpProps;              // +0x08
 };
 struct Value {                  // 0x20 bytes, allocated as an array by NewValues
-    char mData[0x18];
+    const wchar_t* mpText;      // +0x00 the "value" attribute, or the text of a child text node
+    const wchar_t* mpString;    // +0x04 "key" attribute of a "string" value
+    const wchar_t* mpImage;     // +0x08 "key" attribute of an "image" value
+    const wchar_t* mpTexture;   // +0x0c "key" attribute of a "texture" value
+    const wchar_t* mpHitmask;   // +0x10 "key" attribute of a "hitmask" value
+    const wchar_t* mpObjectRef; // +0x14 "value" attribute of an "object" value
     Prop* mpStruct;             // +0x18 (nested "struct": property list)
     SerObject* mpObject;        // +0x1c (nested "object")
 };
@@ -458,9 +462,64 @@ uint32_t Alloc::AddBlock(Blk* b)
 }
 
 // @ 0x0082acb0
-void SerializeHelper::ParseValue()
+bool SerializeHelper_s0082_cd30::ParseValue(Value* value, const wchar_t* type, Token* tok)
 {
-  // Full recursive-descent serializer not reconstructed.
+    if (tok->mType != 1)
+        return false;
+    const wchar_t* typeName = GetAttribute(tok, L"type");
+    if (!typeName)
+        typeName = type;
+    const wchar_t* key = GetAttribute(tok, L"key");
+    if (key) {
+        if (wcscmp(typeName, L"image") == 0) {
+            value->mpImage = key;
+            return true;
+        }
+        if (wcscmp(typeName, L"texture") == 0) {
+            value->mpTexture = key;
+            return true;
+        }
+        if (wcscmp(typeName, L"hitmask") == 0) {
+            value->mpHitmask = key;
+            return true;
+        }
+        if (wcscmp(typeName, L"string") != 0)
+            return false;
+        value->mpString = key;
+        return true;
+    }
+    const wchar_t* text = GetAttribute(tok, L"value");
+    if (text) {
+        if (wcscmp(typeName, L"object") != 0) {
+            value->mpText = text;
+            return true;
+        }
+        value->mpObjectRef = text;
+        return true;
+    }
+    Token* child = tok->mpNext;
+    bool isTextValue = child && child->mType == 4 && wcscmp(tok->mpName, L"value") == 0;
+    if (wcscmp(typeName, L"object") == 0) {
+        if (isTextValue) {
+            value->mpObjectRef = reinterpret_cast<const wchar_t*>(reinterpret_cast<Alloc*>(this)->AddBlock(reinterpret_cast<Blk*>(child)));
+            return true;
+        }
+        SerObject* object = ParseObject(child);
+        if (!object)
+            return false;
+        value->mpObject = object;
+        return true;
+    }
+    if (wcscmp(typeName, L"struct") != 0) {
+        if (!isTextValue)
+            return false;
+        value->mpText = reinterpret_cast<const wchar_t*>(reinterpret_cast<Alloc*>(this)->AddBlock(reinterpret_cast<Blk*>(child)));
+        return true;
+    }
+    if (child->mType != 1 || wcscmp(child->mpName, L"struct") != 0)
+        return false;
+    value->mpStruct = ParseProps(child);
+    return true;
 }
 
 // @ 0x0082afe0
