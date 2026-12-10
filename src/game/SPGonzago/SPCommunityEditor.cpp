@@ -7401,6 +7401,24 @@ static void SendPlacementXform(void* pEffect, void* pTarget)
     VCall1(pEffect, 0x08, 0);
 }
 
+struct XformPosition {            // the x, y, z of an EffectTransform
+    float x, y, z;
+    void SetKey(const V3* pKey);  // 0x00571d40
+};
+// the block that follows a change of the placement effect copies the position through SetKey
+static void SendPlacementXformKeyed(void* pEffect, void* pTarget)
+{
+    XformMsg_s00d1_24e0 msg;
+    Quat quat;
+    Matrix33 matrix;
+    msg.m = *Matrix3FromQuaternion(&matrix, PlanetModel()->BuildSurfaceOrientation(&quat, (const V3*)VRet0(pTarget, 0x2c)));
+    msg.flags |= 2;
+    msg.counter += 1;
+    ((XformPosition*)&msg.x)->SetKey((const V3*)VRet0(pTarget, 0x2c));
+    VCall1(pEffect, 0x18, &msg);
+    VCall1(pEffect, 0x08, 0);
+}
+
 // @ 0x00d124e0
 void Class12::FUN_00d124e0(void* pArg)
 {
@@ -7458,7 +7476,7 @@ void Class12::FUN_00d124e0(void* pArg)
                 void* esi2 = GlobalManagerA();
                 VCall3(esi2, 0x2c, edi2, 0, &mp278);
                 if (mp278 != 0) {
-                    SendPlacementXform(mp278, mpC0);
+                    SendPlacementXformKeyed(mp278, mpC0);
                 }
             }
         } else {
