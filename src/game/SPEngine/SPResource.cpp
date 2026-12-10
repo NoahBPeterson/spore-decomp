@@ -61,6 +61,7 @@ struct CbTable {                            // hashtable<uint, fixed_vector<cb,8
     void find(CbIter* out, const uint32_t* key);   // 0x006ac490
 };
 extern CbTable gCbTable;   // 0x152f79c
+struct RefSlot { IObj* mp; RefSlot& operator=(IObj* p); };   // 0x00b5f950 (AutoRefCount assign, out of line)
 struct RegNode { uint32_t key[3]; IObj* value; RegNode* next; };
 struct RegIter { RegNode* node; RegNode** bucket; };
 struct RegPair { uint32_t key[3]; IObj* value; };
@@ -110,9 +111,9 @@ struct LockGuard {
     ~LockGuard() { m->Unlock(); }
 };
 struct ReadGuard {
-    long* p;
-    ReadGuard(Registry* r) : p(&r->lock.state) { r->lock.AcquireShared(); }
-    ~ReadGuard() { _InterlockedExchangeAdd(p, -2); }
+    RWSpinLock* l;
+    ReadGuard(Registry* r) : l(&r->lock) { l->AcquireShared(); }
+    ~ReadGuard() { _InterlockedExchangeAdd(&l->state, -2); }
 };
 struct WriteGuard {
     Registry* r;
@@ -434,15 +435,20 @@ bool Registry::Lookup(const uint32_t* key, IObj** out)
 {
     ReadGuard g(this);
     RegIter it;
-    table.find(&it, key);
-    if (it.node == table.buckets[table.bucketCount])
-        return false;
-    if (out) {
-        IObj* v = it.node->value;
-        *out = v;
-        v->AddRef();
+    RegTable* t = &table;
+    t->find(&it, key);
+    bool found;
+    if (it.node != t->buckets[t->bucketCount]) {
+        if (out) {
+            IObj* v = it.node->value;
+            *out = v;
+            v->AddRef();
+        }
+        found = true;
+    } else {
+        found = false;
     }
-    return true;
+    return found;
 }
 
 // @ 0x006ac8d0
@@ -598,12 +604,11 @@ bool Registry::Register(void* vkey, void* vobj)
                     added = true;
                     if (pr.value) pr.value->Release();
                 } else {
-                    IObj** slot = &it.node->value;
-                    added = (*slot != obj);
+                    RefSlot* slot = (RefSlot*)&it.node->value;
+                    added = (slot->mp != obj);
                     if (added) {
-                        old = *slot;
-                        *slot = 0;
-                        if (obj) obj->AddRef();
+                        old = slot->mp;
+                        slot->mp = 0;
                         *slot = obj;
                     }
                     if (old) {
