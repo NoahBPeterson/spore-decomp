@@ -311,15 +311,22 @@ struct DatabasePackedFile : DBase1 {
 extern "C" void* __cdecl operator_delete__(void* p);                              // 0xf47380
 extern "C" void* __cdecl RBTreeIncrement(void* node);                             // 0x921580
 extern "C" void* __cdecl RBTreeErase(void* node, void* header);                   // 0x921880
-extern bool FUN_008d84d0(int pos, int size, bool flag); // 0x8d84d0
 extern "C" void* __cdecl ZoneObject_operator_new(unsigned size, void* alloc, const char* name);
-extern "C" void* __cdecl DatabasePackedFile_ctor(void* mem, int a, void* alloc);
-extern "C" void  __cdecl FUN_00930f60();
-extern "C" void  __cdecl FUN_00572590();
+extern "C" void* __fastcall DatabasePackedFile_ctor(void* mem, int unused, const wchar_t* path, void* alloc);   // 0x008d9f80
+namespace EA { namespace IO {
+class FilePath {
+public:
+    FilePath(const wchar_t* pPath);                  // 0x00930f60
+    void AppendDirectory();                          // 0x00930f90
+    const wchar_t* GetString() const;                // 0x00572590 (returns this)
+private:
+    wchar_t mPath[0x204];
+};
+} }
 extern "C" char  __cdecl FUN_00932580(void* buf, void* a);
 extern "C" char  __cdecl FUN_00931ff0(void* buf, void* path, int a);
 extern "C" char  __cdecl IO_File_Exists(void* buf);
-extern "C" void  __cdecl IO_File_Remove();
+extern "C" char  __cdecl IO_File_Remove(const wchar_t* path);   // 0x00931fd0
 extern "C" int   __cdecl CopyDatabaseRecords(void* db, void* src, int a, int b);
 extern "C" char  __cdecl ReadRecordRaw(void* p0, void* p1, void* p2, void* p3);
 struct SortNode { char d[0xc]; unsigned key; };
@@ -458,6 +465,7 @@ struct BmpGlyphHash {
     void DoFreeNodes(void** pBuckets, unsigned n);
 };
 typedef bool (__thiscall *TFb0)(void*);
+typedef unsigned (__thiscall *TFu0)(void*);
 typedef void (__thiscall *TFv0)(void*);
 struct VecBuf {
     void* mpBegin;      // +0x00
@@ -583,7 +591,7 @@ struct RBTree {
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 extern "C" int   __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x9399c0
-extern "C" char  __cdecl CreateTempFile(wchar_t* name, int a, const wchar_t* fmt, int b); // 0x932580
+extern "C" char  __cdecl CreateTempFile(wchar_t* name, const wchar_t* dir, const wchar_t* fmt, int b); // 0x932580
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange)
 typedef unsigned int   uint32;
 typedef unsigned short uint16;
@@ -1904,23 +1912,24 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
         return true;
     }
     char cResult = 0;
-    char szPath[520];
-    void* pFilePath = 0;
-    FUN_00930f60();
-    (void)pFilePath;
-    FUN_00572590();
-    if (FUN_00932580(szPath, 0) != 0) {
+    wchar_t szPath[256];
+    EA::IO::FilePath tempDir(mPath.mpBegin);
+    tempDir.AppendDirectory();
+    if (CreateTempFile(szPath, tempDir.GetString(), L"TempDBPF_", 0) != 0) {
         void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
         void* pDb = 0;
         if (pNew != 0)
-            pDb = DatabasePackedFile_ctor(pNew, 0, mpAllocator);
+            pDb = DatabasePackedFile_ctor(pNew, 0, 0, mpAllocator);
         bool bOk = false;
         if (pDb != 0 && ((TFb0)(*(void***)pDb)[0x04 / 4])(pDb)) {
             ((TFv1p)(*(void***)pDb)[0x2c / 4])(pDb, szPath);
             if (((TFb3i)(*(void***)pDb)[0x18 / 4])(pDb, 3, 6, 0)) {
                 *(int*)((char*)pDb + 0x334) = 2;
+                unsigned nIndexSize = ((TFu0)(*(void***)mpIndex)[0x14 / 4])(mpIndex);
                 ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 1);
-                FUN_008d84d0(0, 0, true);
+                long nPos;
+                if (reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->AllocateSpace(nPos, nIndexSize))
+                    reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->FreeSpace(nPos, nIndexSize, true);
                 ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 0);
                 bOk = CopyDatabaseRecords(pDb, this, 0, 0) != -1;
                 ((TFv0)(*(void***)pDb)[0x1c / 4])(pDb);
@@ -1944,7 +1953,7 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
             mActive.mExtent = (int)nExtent;
         }
         if (IO_File_Exists(szPath) != 0)
-            IO_File_Remove();
+            IO_File_Remove(szPath);
     }
     return cResult != 0;
 }
