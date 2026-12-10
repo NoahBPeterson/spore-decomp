@@ -3144,9 +3144,15 @@ struct VecMap14 {
   __declspec(noalias) uint32_t& operator[](const uint32_t& key); // 0x00564a10
   Pair8* find(const uint32_t& key);              // 0x00ea9bb0
 };
-struct LayoutFind14 { char pad[0x18]; void* FindWindowByID(uint32_t id, int rec); };
+struct LayoutFind14 {
+  char pad[0x18];
+  void* FindWindowByID(uint32_t id, int rec);                                  // 0x008105b0
+  bool Init(const EA::ResourceMan::Key& key, bool bRelative, uint32_t layer);  // 0x008120d0
+  void GetObjects();                                                           // 0x008100c0
+};
 struct GraphicsTabF10 {
-  char pad0[8];
+  void* mVptr;               // +0x00
+  void* mWinProc;            // +0x04
   LayoutFind14 mLayout;      // +0x08
   uint32_t mId;              // +0x20
   VecMap14 mData;            // +0x24
@@ -3160,6 +3166,8 @@ struct GraphicsTabF10 {
   void load_config_options(bool bDefaultsOnly, bool bUseDefaults);   // 0x00603820
   void init_lmh_control(uint32_t id);                                // 0x00603920
   void load_list_options(SP::cPropertyList* pList);                  // 0x006044b0
+  void Init(const EA::ResourceMan::Key& key, void* pWinProc, uint32_t tabID);   // 0x00604260
+  void init_profile_data();                                          // 0x00603650
   void set_profile(uint32_t profile);                                // 0x00604520
   void on_data_changed();                                            // 0x00603a10
   bool DoMessageTab(void* pWindow, const struct Msg14* pMsg);        // 0x006045c0
@@ -3371,6 +3379,73 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
   return false;
 }
 
+struct InitBtn14 {
+  PV(0) PV(1) PV(2) PV(3) PV(4)
+  virtual void vt14(int v);                              // +0x14
+};
+struct InitWin14 {
+  PV(0) PV(1) PV(2)
+  virtual InitBtn14* vt0c(uint32_t id);                  // +0x0c Cast
+  virtual InitWin14* vt10();                             // +0x10 GetParent
+  PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
+  virtual const float* vt38();                           // +0x38 GetPhysicalArea
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
+  virtual void vt7c(uint32_t flag, bool on);             // +0x7c SetFlag
+  PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
+  PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59)
+  virtual InitWin14* vtf0(uint32_t id, bool recurse);    // +0xf0 GetChild
+  PV(61) PV(62) PV(63) PV(64)
+  virtual void vt104(void* pWinProc);                    // +0x104 AddProc
+};
+void __cdecl CenterWindowInArea14(InitWin14* w, float* rect);   // 0x00806d10
+
+// @ 0x00604260
+void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint32_t tabID)
+{
+  mWinProc = pWinProc;
+  mId = tabID;
+  mLayout.Init(key, false, 0x5b598fa);
+  mLayout.GetObjects();
+  ((InitWin14*)mLayout.FindWindowByID(mId, 1))->vt104(mWinProc);
+  InitWin14* header = (InitWin14*)mLayout.FindWindowByID(0x5caca50, 1);
+  if (header) {
+    InitBtn14* btn = header->vt0c(0x8ed27e7a);
+    if (btn) {
+      btn->vt14(0);
+      InitWin14* parent = header->vt10();
+      if (parent) {
+        const float* r = parent->vt38();
+        float area[4] = { 0.0f, 0.0f, r[2] - r[0], r[3] - r[1] };
+        CenterWindowInArea14(header, area);
+      }
+    }
+  }
+  if (g_151d5b4[0]) {
+    for (const uint32_t* pId = g_151d5b4; *pId; ++pId)
+      mData[*pId] = 0xffffffffu;
+  }
+  init_profile_data();
+  load_config_options(true, false);
+  on_data_changed();
+  if (SP::gAppProperties->HasProperty(0x5dd4647)) {
+    InitWin14* root = (InitWin14*)mLayout.FindWindowByID(mId, 1);
+    InitWin14* panel = root->vtf0(0x61c90b8, true);
+    bool bShow = SP::gAppProperties->HasProperty(0x61b67b6);
+    InitWin14* a = panel->vtf0(0x695b460, true);
+    if (a) a->vt7c(1, bShow);
+    if (bShow) {
+      InitWin14* b = panel->vtf0(0x695b438, true);
+      if (b) b->vt7c(1, false);
+      InitWin14* c = panel->vtf0(0x5b591c0, true);
+      if (c) c->vt7c(1, false);
+    } else {
+      panel->vt7c(1, false);
+      panel->vt7c(2, false);
+    }
+  }
+  F10();
+}
+
 // @ 0x006041f0
 bool Handler14::HandleMessage(uint32_t msg, void* unused)
 {
@@ -3388,10 +3463,6 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
   }
   return false;
 }
-
-// @ 0x00604260
-void FUN_00604260()
-{}
 
 // @ 0x00604520
 void FUN_00604520()
