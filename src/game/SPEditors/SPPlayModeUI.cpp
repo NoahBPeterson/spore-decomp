@@ -538,6 +538,8 @@ public:
     T* mpCapacity;
     Allocator mAllocator;
     basic_string_s0063_73e0() : mpBegin(EmptyStr_s0063_73e0<T>::Get()), mpEnd(EmptyStr_s0063_73e0<T>::Get()), mpCapacity(EmptyStr_s0063_73e0<T>::Get() + 1) {}
+    basic_string_s0063_73e0(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    void RangeInitialize(const T* p);   // 0x00579a90
     ~basic_string_s0063_73e0() { DeallocateSelf(); }
     const T* c_str() const { return mpBegin; }
     int sprintf(const char* fmt, ...);   // 0x00472FE0
@@ -634,8 +636,9 @@ struct cSPPlayModeUI_s0063_73e0 {
     void GetEditorText(uint32_t id, eastl::string_s0063_73e0* out);      // 0x006377D0
     void GetYTUsername(eastl::string_s0063_73e0* out);                   // 0x00637800
     void GetYTPassword(eastl::string_s0063_73e0* out);                   // 0x00637830
-    void ShowSendEmailDialog();                               // 0x00637860
-    char SendVideoURLInfoToServer();                          // 0x00637C90
+    void ShowSendEmailDialog(int unused);                     // 0x00637860
+    void SetSendEmailDialogVisibility(bool v);                // 0x00635400
+    void SendVideoURLInfoToServer();                          // 0x00637C90
     void ResetSendEmailWindow();                              // 0x00635520
     void HideYouTubeLoginDialog();                            // 0x00636260
 };
@@ -2115,8 +2118,87 @@ void cSPPlayModeUI_s0063_73e0::GetYTPassword(eastl::string_s0063_73e0* out)
 }
 
 // @ 0x00637860
-void SP::cSPPlayModeUI::Show()
+struct cPlayModePhoto;
+struct cSPPlayModePhotoBrowser {
+    cPlayModePhoto* GetPhotoAt(uint32_t index, bool relative);                // 0x00630060
+};
+struct IAuthEmail_s0063_7860 {
+    virtual void a00(); virtual void a01(); virtual void a02(); virtual void a03(); virtual void a04();
+    virtual void a05(); virtual void a06(); virtual void a07(); virtual void a08(); virtual void a09();
+    virtual void a10(); virtual void a11();
+    virtual const char** GetField();                                          // +0x30
+};
+struct IRelease_s0063_7860 {
+    virtual void r0();
+    virtual void Release();                                                   // +0x04
+};
+extern "C" void* __cdecl FUN_00607a60();                                      // 0x00607a60 SP::Pollen::AuthManager
+int __cdecl FUN_006b8f00(const char* src, int* dst);                          // 0x006b8f00
+void __cdecl FUN_00807840(int a, int b, int c, IRelease_s0063_7860** out, int d, int e, int f);   // 0x00807840
+char __cdecl FUN_008068d0(void* w, int obj, int flag);                        // 0x008068d0
+void BeginModal(IWindow_s0063_73e0* w, int a, int b);                         // 0x008099a0
+void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
 {
+    (void)unused;
+    BeginProfScope(0, 1)->End();
+    IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
+    if (w) {
+        ((cSPPlayModePhotoBrowser*)((char*)mpPlayMode + 0x238))->GetPhotoAt(0, false);
+        FUN_008068d0(w, 0, -1);
+    }
+    eastl::string16_s0063_73e0 yourEmail;
+    IAuthEmail_s0063_7860* auth = (IAuthEmail_s0063_7860*)FUN_00607a60();
+    FUN_006b8f00(*auth->GetField(), (int*)&yourEmail);
+    mpEditor->mpEditorUI->FindWindowByID(0x4581d50)->SetCaption(yourEmail.mpBegin);
+    SP::cString text;
+    w = mpEditor->mpEditorUI->FindWindowByID(0x45adfc8);
+    if (w) {
+        text.Load(0x7518573e, 0x5b5b8c4, L"*Tell a friend about your video*");
+        w->SetCaption(text.c_str());
+    }
+    w = mpEditor->mpEditorUI->FindWindowByID(0x45ae078);
+    if (w) {
+        text.Load(0x7518573e, 0x45ad62f, L"*Your Email*");
+        w->SetCaption(text.c_str());
+    }
+    w = mpEditor->mpEditorUI->FindWindowByID(0x45ae090);
+    if (w) {
+        text.Load(0x7518573e, 0x45ad634, L"*Recipient's Email*");
+        w->SetCaption(text.c_str());
+    }
+    w = mpEditor->mpEditorUI->FindWindowByID(0x45ae0c0);
+    if (w) {
+        text.Load(0x7518573e, 0x45ad63a, L"*Your Message*");
+        w->SetCaption(text.c_str());
+    }
+    w = mpEditor->mpEditorUI->FindWindowByID(0x447c4e8); if (w) w->SetFlag(1, 0);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x447c040); if (w) w->SetFlag(1, 0);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x447b968); if (w) w->SetFlag(1, 0);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x447b980); if (w) w->SetFlag(1, 0);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x3f6c990); if (w) w->SetFlag(1, 0);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x3f67720); if (w) w->SetFlag(1, 0);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x3f67720); if (w) w->SetFlag(2, 0);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x56be960); if (w) w->SetFlag(1, 1);
+    w = mpEditor->mpEditorUI->FindWindowByID(0x56be960); if (w) w->SetFlag(2, 1);
+    SP::cString msg;
+    msg.Load(0x7518573e, 0x56bcdca, L"*Check out my video!*");
+    eastl::string16_s0063_73e0 caption(msg.c_str());
+    mpEditor->mpEditorUI->FindWindowByID(0x4581d90)->SetCaption(caption.c_str());
+    IWindow_s0063_73e0* dlg = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
+    if (dlg) {
+        IRelease_s0063_7860* result = 0;
+        FUN_00807840(0x2f7d0004, 0x40607300, (int)0xb563455a, &result, 0, -1, -1);
+        FUN_008068d0(dlg, (int)result, 0);
+        if (result)
+            result->Release();
+    }
+    w = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
+    if (w) {
+        w->SetFlag(1, 1);
+        SetSendEmailDialogVisibility(true);
+        BeginModal(w, 0, 0);
+        BeginProfScope(0, 1)->End();
+    }
 }
 
 // Four request strings sent to the server; destroyed by one out-of-line call (0x00637570) rather than

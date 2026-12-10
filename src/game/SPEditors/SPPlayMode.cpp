@@ -253,8 +253,9 @@ struct Baby {
   float t20;        // +0x20
   float timer;      // +0x24
   float timer2;     // +0x28
-  uint8_t pad2[4];
+  int mEffectHandle;  // +0x2c
 };
+struct Mgr029;
 struct Creature {
   virtual void v0(); virtual void v1();
   virtual uint32_t A(uint32_t a, int b);      // +0x08
@@ -270,6 +271,8 @@ struct Creature {
   virtual void v23();
   virtual float E(uint32_t h);                // +0x60
   bool IsOrientIdleAnim(uint32_t anim);   // 0x00a027a0 (equiv t2)
+  char padData[0x17c - 4];
+  Mgr029* mpEffects;                      // +0x17c
 };
 struct CreatureStruct {
   uint32_t pad0[2];
@@ -309,7 +312,9 @@ struct CreatureMgr {
   bool IsPlayingAnimation(uint32_t id);   // 0x0059cd20 (equiv t2)
 };
 struct Editor {
-  uint32_t pad0[0x2b];
+  uint32_t pad0[0x21];
+  void* mParam84;              // +0x84
+  uint32_t pad0b[0x2b - 0x22];
   Flagged* flagged;            // +0xac
   uint32_t pad1[(0x360 - 0xb0) / 4];
   CreatureMgr* mgr;            // +0x360
@@ -382,31 +387,89 @@ struct DanceSub {
 // ---- items of slice s00629c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void** Vt(void* p) { return *(void***)p; }
 static inline void Release2(void* p) { if (p) ((void(__thiscall*)(void*))Vt(p)[2])(p); }
+struct Vec3;
+struct PathT;
+struct PlayModeCreature;
+struct cPlayModeTokenTranslator {                // 0x006345b0 (ctor), global scope as in _at_00630000.cpp
+  cPlayModeTokenTranslator();
+  virtual void slot0();
+  virtual int AddRef();
+  virtual int Release();
+};
+struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global scope as in SPPlayModeUI.cpp
+  cSPPlayModeUI_s0063_4490();
+  virtual int AddRef();
+  virtual int Release();
+  void SetEnabled(unsigned id, bool enabled);      // 0x00634ef0
+  void FUN_00635350(unsigned a, unsigned b);       // 0x00635350
+};
+namespace SP {
+struct cSPPlayModeUI_s0063_54c0 {
+  void SetEnableTakePictureButton(bool b);         // 0x00635600
+  void SetEnableRecordMovieButton(bool b);         // 0x00635680
+};
+}
+extern cPlayModeTokenTranslator* gTokenTranslator;   // 0x015f7cf4
+extern const char kEditorAllocName[];                // 0x013eb430 ?kEditorAllocName@@3QBDB
+struct cSPPlayModeAnimation_s0062_9c50 {         // the animator embedded at +0x3588
+  virtual void slot0();
+  virtual void Init(Editor* editor, cSPPlayModeUI_s0063_4490* ui);   // slot 1
+};
+struct cSubModeInit_s0062_9c50 {                 // the sub-mode embedded at +0x1e8 (cSPPlayModeSubModeAction)
+  virtual void slot0();
+  virtual void Init(void* params);                                   // slot 1, 0x00639bd0
+};
 struct cSPPlayMode_s0062_9c50 {
-  char pad[0x3620];
+  char pad0[0xc];
+  cSPPlayModeUI_s0063_4490* mpUI;                  // +0x0c
+  char pad1[0x4c - 0x10];
+  uint8_t mFlag4c;                                 // +0x4c
+  char pad2[0x7c - 0x4d];
+  PlayModeCreature** mCreaturesBegin;              // +0x7c
+  PlayModeCreature** mCreaturesEnd;                // +0x80
+  char pad3[0x98 - 0x84];
+  void* mEditorParam98;                            // +0x98
+  char pad4[0xb4 - 0x9c];
+  cSPPlayModeUI_s0063_4490* mSubModeUI;            // +0xb4
+  cSPPlayModeAnimation_s0062_9c50* mSubModeAnim;   // +0xb8
+  cSPPlayMode_s0062_9c50* mSubModeOwner;           // +0xbc
+  char pad5[0xc8 - 0xc0];
+  void* mSubModes[4];                              // +0xc8
+  char pad6[0xdc - 0xd8];
+  Editor* mSubModeEditorDc;                        // +0xdc
+  char pad7[0x1e8 - 0xe0];
+  cSubModeInit_s0062_9c50 mSubModeSlot1;           // +0x1e8 (vptr), editor copy at +0x1ec
+  Editor* mSubModeEditor1ec;                       // +0x1ec
+  char pad8[0x11b4 - 0x1f0];
+  Editor* mEditor11b4;                             // +0x11b4
+  char pad9[0x3588 - 0x11b8];
+  cSPPlayModeAnimation_s0062_9c50 mAnimator;       // +0x3588
+  char pad10[0x3614 - 0x358c];
+  Editor* mEditor;                                 // +0x3614
+  char pad11[0x3664 - 0x3618];
+  unsigned mSubModeId3664;                         // +0x3664
+  char pad12[0x36d8 - 0x3668];
+  int mBabyAnimIds[3];                             // +0x36d8
+  unsigned mAnimIds[3];                            // +0x36e4
+  char pad13[0x370a - 0x36f0];
+  uint8_t mFlag370a;                               // +0x370a
+  char pad14[0x3710 - 0x370b];
   bool HasActivePath(int creatureID);  // 0x0062a360 (cSPPlayMode::HasActivePath)
   void WakeupCreature();  // 0x0062a760 (cSPPlayMode::WakeupCreature)
   bool OnMouseDown(unsigned int a, float b, float c, unsigned int d);  // 0x0062a7f0 (cSPPlayMode::OnMouseDown)
+  void SetBabyPath(uint32_t id, float x, float y, float z);  // 0x0062a230 (cSPPlayMode::SetBabyPath)
+  void Init(void* editor, uint8_t flag);  // 0x0062a3d0 (cSPPlayMode::Init)
   void SetBabySitState(uint32_t index);  // 0x0062aa90 (cSPPlayMode::SetBabySitState)
   void SetAllBabySitState();  // 0x0062ab80 (cSPPlayMode::SetAllBabySitState)
 };
-void  __fastcall FUN_0062cb90(void* self);                           // 0x62cb90
 void* __cdecl PropertyManager();                                     // 0x67dd? 
 void* __cdecl ModelManager();                                        // 0x67dd80
 void  __cdecl SetAllBabySitUp(cSPPlayMode_s0062_9c50* m);                       // 0x628? 
 uint32_t __cdecl GetMouthPartIdx(cSPPlayMode_s0062_9c50* m);                    // 0x628a80
-struct cSPEditorAnimMgr_s0062_9c50 {
-  char* GetCreature(void* id);   // 0x59ca70
-};
-struct EffectMgr_s0062_9c50 {
-  void* LookupEffect(int handle);   // 0x009cab60
-  void RemoveEffect(void* effect);  // 0x009cb460
-};
 struct Mgr029 {
   void* Find(int id);        // 0x9cab60
   void  Remove(void* p);     // 0x9cb460
 };
-void SetBabySitState(cSPPlayMode_s0062_9c50* m, uint32_t index);
 void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 // ---- items of slice s00629c50 end
 
@@ -677,6 +740,29 @@ struct PathT : RefCountObj {
   unsigned char mType, mCount, mPriority, mRoom;
   PathT() { mnRefCount = 0; }
 };
+struct AnimDataT {
+  char pad0[0x38];
+  Vec3 mActualPosition;            // +0x38
+};
+template <class T> struct ARC {
+  T* p;
+};
+struct PathVec {
+  ARC<PathT>* mpBegin;
+  ARC<PathT>* mpEnd;
+  ARC<PathT>* mpCap;
+};
+struct PlayModeCreature : RefCountObj {
+  char pad8[0x10 - 8];
+  AnimDataT* mData;              // +0x10
+  char pad14[0x1c - 0x14];
+  unsigned mCreatureID;          // +0x1c
+  char pad20[0x3c - 0x20];
+  PathVec mPathList;             // +0x3c
+  void AddPathTarget(PathT* p, bool replace);   // 0x0062ce00
+};
+PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x0062cb20
+void __fastcall FUN_0062cb90(void* self);                                                // 0x0062cb90
 // ---- items of slice s0062ca80 end
 
 // @ 0x00628610
@@ -1273,24 +1359,29 @@ void StopWalk(cSPPlayMode_s0062_9c50* m, void* a, int b)
 __declspec(noinline) PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x62cb20
 
 // @ 0x0062a230
-void SetBabyPath(cSPPlayMode_s0062_9c50* m, uint32_t id, float x, float y, float z)
+void cSPPlayMode_s0062_9c50::SetBabyPath(uint32_t id, float x, float y, float z)
 {
-  char* begin = *(char**)((char*)m + 0x7c);
-  char* end = *(char**)((char*)m + 0x80);
-  uint32_t n = (uint32_t)((end - begin) >> 2);
+  uint32_t n = (uint32_t)(mCreaturesEnd - mCreaturesBegin);
   uint32_t i = 0;
   for (; i < n; ++i)
-    if (*(int*)(*(char**)(begin + i * 4) + 0x1c) == (int)id) break;
+    if (mCreaturesBegin[i]->mCreatureID == id) break;
   if (i >= n) return;
-  char* c = *(char**)(begin + i * 4);
-  char* data = *(char**)(c + 0x10);
-  if (data == 0) return;
-  if (((*(float*)(data + 0x38) != x) || (*(float*)(data + 0x3c) != y)) || z != 0.0f) {
-    FUN_0062cb90(data);
-    void* t = FUN_0062cb20((const Vec3*)&x, 1.0f, 0, 0.5f);
-    *(uint8_t*)((char*)t + 0x2a) = 1;
-    (void)t;
+  PlayModeCreature* c = mCreaturesBegin[i];
+  const Vec3& cur = c->mData->mActualPosition;
+  if (cur.x != x || cur.y != y || z != 0.0f) {
+    // the creature's first queued target is already this point: nothing to do
+    bool queued = (c->mPathList.mpEnd - c->mPathList.mpBegin) != 0;
+    if (queued) {
+      const Vec3& first = c->mPathList.mpBegin[0].p->mTarget;
+      if (first.x == x && first.y == y && first.z == z) return;
+    }
+  } else {
+    return;
   }
+  FUN_0062cb90(c);
+  PathT* t = FUN_0062cb20((const Vec3*)&x, 1.0f, 0, gHalf);
+  t->mPriority = 1;
+  mCreaturesBegin[i]->AddPathTarget(t, false);
 }
 
 // @ 0x0062a360
@@ -1315,10 +1406,52 @@ bool cSPPlayMode_s0062_9c50::HasActivePath(int creatureID)
 }
 
 // @ 0x0062a3d0
-void PlayMode_Init(cSPPlayMode_s0062_9c50* m, void* a, uint8_t b)
+void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
 {
-  *(void**)((char*)m + 0x3624) = a;
-  *(uint8_t*)((char*)m + 0x3628) = b;
+  Editor* editor = (Editor*)editorBase;
+  mEditor = editor;
+  mFlag370a = flag;
+
+  cPlayModeTokenTranslator* pTranslator = new (kEditorAllocName, 0, 0, 0, 0) cPlayModeTokenTranslator();
+  cPlayModeTokenTranslator* pOldTranslator = gTokenTranslator;
+  if (pTranslator != pOldTranslator) {
+    if (pTranslator) pTranslator->AddRef();
+    gTokenTranslator = pTranslator;
+    if (pOldTranslator) pOldTranslator->Release();
+  }
+
+  cSPPlayModeUI_s0063_4490* pUI = new (kEditorAllocName, 0, 0, 0, 0) cSPPlayModeUI_s0063_4490();
+  cSPPlayModeUI_s0063_4490* pOldUI = mpUI;
+  if (pUI != pOldUI) {
+    if (pUI) pUI->AddRef();
+    mpUI = pUI;
+    if (pOldUI) pOldUI->Release();
+  }
+
+  mSubModeId3664 = 0x3e96904;
+  mSubModes[0] = 0;
+  mSubModes[1] = 0;
+  mSubModes[2] = 0;
+  mSubModes[3] = 0;
+  mFlag4c = 0;
+  mAnimIds[0] = 0x44eec00;
+  mAnimIds[1] = 0x44eecd8;
+  mAnimIds[2] = 0x44eecf0;
+  mBabyAnimIds[0] = 0;
+  mBabyAnimIds[1] = 0;
+  mBabyAnimIds[2] = 0;
+
+  mEditorParam98 = mEditor->mParam84;
+  mSubModeUI = mpUI;
+  mSubModeOwner = this;
+  mSubModeAnim = &mAnimator;
+  mSubModeEditorDc = mEditor;
+  mSubModeEditor1ec = mEditor;
+  mEditor11b4 = mEditor;
+  mAnimator.Init(mEditor, mpUI);
+  mSubModes[1] = &mSubModeSlot1;
+  mSubModeSlot1.Init(&mEditorParam98);
+  ((SP::cPreloadOwner*)this)->EnsurePreload();
 }
 
 // @ 0x0062a550
@@ -1403,32 +1536,26 @@ void BabyStartSocialCallEffect(cSPPlayMode_s0062_9c50* m)
 }
 
 // @ 0x0062aa90
-void SetBabySitState(cSPPlayMode_s0062_9c50* m, uint32_t index)
+void cSPPlayMode_s0062_9c50::SetBabySitState(uint32_t index)
 {
-  char* cm = *(char**)((char*)m + 0x3614);
-  char* vec = *(char**)(cm + 0x36c);
-  int n = (*(int*)(cm + 0x370) - (int)vec) / 0x30;
-  void* id = (index < (uint32_t)n) ? *(void**)(vec + index * 0x30) : *(void**)vec;
-  int off = index * 0x30;
-  if (*(int*)(vec + off + 0x2c) != -1) {
-    char* creature = (*(cSPEditorAnimMgr_s0062_9c50**)(cm + 0x360))->GetCreature(id);
-    int h = *(int*)(vec + off + 0x2c);
-    if (h != -1) {
-      EffectMgr_s0062_9c50* effects = *(EffectMgr_s0062_9c50**)(creature + 0x17c);
-      void* v = effects->LookupEffect(h);
-      if (v) {
-        if (*(void**)((char*)v + 0x8c)) {
-          void* o = *(void**)((char*)v + 0x8c);
-          ((void(__thiscall*)(void*, int))Vt(o)[3])(o, 1);
-        }
-        (*(EffectMgr_s0062_9c50**)(creature + 0x17c))->RemoveEffect(v);
+  Editor* ed = mEditor;
+  uint32_t id = ed->babies.IDAt(index);
+  if (ed->babies[index].mEffectHandle != -1) {
+    Creature* creature = ed->mgr->GetCreature(id);
+    int handle = ed->babies[index].mEffectHandle;
+    if (handle != -1) {
+      void* effect = creature->mpEffects->Find(handle);
+      if (effect) {
+        void* o = *(void**)((char*)effect + 0x8c);
+        if (o) ((void(__thiscall*)(void*, int))Vt(o)[3])(o, 1);
+        creature->mpEffects->Remove(effect);
       }
     }
-    *(int*)(vec + off + 0x2c) = -1;
+    ed->babies[index].mEffectHandle = -1;
   }
-  *(uint32_t*)(vec + off + 0x24) = 0;
-  *(uint32_t*)(vec + off + 0x28) = 0;
-  *(uint8_t*)(vec + off + 0x1c) = 0;
+  ed->babies[index].timer = 0.0f;
+  ed->babies[index].timer2 = 0.0f;
+  ed->babies[index].callState = 0;
 }
 
 // @ 0x0062ab80
@@ -1556,11 +1683,148 @@ void __fastcall cSPPlayMode_dtor(void* self)
   (void)self;
 }
 
+// ---- HandleMessage (0x0062b5c0): the IHandler sub-object of cSPPlayMode (this + 8) -------------------------
+extern const wchar_t kFmt_013f5c04[];     // 0x013f5c04
+extern const wchar_t kFmt_013fe12c[];     // 0x013fe12c
+extern const wchar_t kStr_013fe144[];     // 0x013fe144
+extern const wchar_t kStr_013ec468[];     // 0x013ec468
+extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
+extern "C" void* __cdecl FUN_0041e050(void* out, const wchar_t* fmt, ...);   // 0x0041e050 WStr_Format
+extern "C" void  __cdecl FUN_00f47380(void* p);                              // 0x00f47380 operator delete
+struct WStrL {                            // eastl::wstring16 local (begin, end, capacity)
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  void init() { mpBegin = gEmptyWStr_01667bac; mpEnd = gEmptyWStr_01667bac; mpCapacity = gEmptyWStr_01667bac + 1; }
+  void destroy() { if (((mpCapacity - mpBegin) > 1) && mpBegin) FUN_00f47380(mpBegin); }
+};
+struct WStrM { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAllocator; };
+extern "C" WStrL* __cdecl FUN_0093c5a0(WStrL* out, const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
+namespace SP {
+struct cDirectPropertyList_s006a_22a0 {
+  bool GetDescription(unsigned id) const;           // 0x006a25a0
+};
+struct cString_s006b_47a0 {
+  void* mData[5];
+  cString_s006b_47a0();                             // 0x006b5060
+  ~cString_s006b_47a0();                            // 0x006b5240
+  bool Load(unsigned table, unsigned instance, int defaultText);   // 0x006b54b0
+  const unsigned short* GetText();                  // 0x006b55c0
+};
+}
+extern SP::cDirectPropertyList_s006a_22a0* gPropList;   // 0x015fd918
+namespace EA { namespace IO {
+struct FilePath_s0093_0180 {
+  wchar_t mBuf[0x204];
+  wchar_t* FUN_00930f60(const wchar_t* path);       // 0x00930f60
+};
+const wchar_t* __fastcall FUN_00930bf0(const wchar_t* path);   // 0x00930bf0
+} }
+struct Key3 { unsigned a, b, c; };
+char __cdecl FUN_00809db0(void* a, const void* b);   // 0x00809db0
+struct StrArg {
+  char pad0[0xc];
+  union { const char* mpNarrow; const wchar_t* mpWide; };   // +0x0c
+};
+struct cPlayModeStringMsg {
+  char pad0[8];
+  StrArg* mpFirst;                                  // +0x08
+  char pad1[4];
+  StrArg* mpSecond;                                 // +0x10
+};
+struct cPlayModeTokenTranslatorFields {             // the translator fields this handler writes
+  char pad0[0x38];
+  const wchar_t* gifName;                           // +0x38
+  const wchar_t* mayaExportName;                    // +0x3c
+  const wchar_t* mayaExportPath;                    // +0x40
+  char pad1[0x58 - 0x44];
+  const wchar_t* movieNamePrefix;                   // +0x58
+};
+struct cSPPlayModeMsgHandler_s0062_b5c0 {
+  char pad0[4];
+  cSPPlayModeUI_s0063_4490* mpUI;                   // +0x04 (cSPPlayMode +0x0c)
+  char pad1[0x1e0 - 8];
+  char mPhotoMode[0x3610 - 0x1e0];                  // +0x1e0 cSPPlayModeSubModePhoto
+  char mBGMgr[0x36c4 - 0x3610];                     // +0x3610 cSPPlayModeBGMgr
+  unsigned mEnvEffectID;                            // +0x36c4
+  char pad2[0x3701 - 0x36c8];
+  bool mFlag3701;                                   // +0x3701
+  char pad3[3];
+  WStrM mMoviePrefixStr;                            // +0x3704
+  char pad4[0x4744 - 0x3714];
+  WStrM mGifNameStr;                                // +0x4744
+
+  bool HandleMessage(unsigned messageID, void* pMessage);   // 0x0062b5c0 (cSPPlayMode::HandleMessage)
+};
+struct MissionStub { void SetSerializer(); };       // 0x00c2e4e0 (an empty member: the sub-mode's Deactivate)
+
 // @ 0x0062b5c0
-unsigned __fastcall cSPPlayMode_HandleMessage(void* self, unsigned, int)
+bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* pMessage)
 {
-  (void)self;
-  return 0;
+  cPlayModeStringMsg* msg = (cPlayModeStringMsg*)pMessage;
+  cPlayModeTokenTranslatorFields* translator = (cPlayModeTokenTranslatorFields*)gTokenTranslator;
+  if (messageID > 0x5b053b5) {
+    if (messageID != 0x692ea61) return false;
+    if (FUN_00401050(mEnvEffectID)->FUN_0045b210())
+      FUN_00401050(mEnvEffectID)->FUN_0045b150();
+    ((cSPPlayModeBGMgr*)mBGMgr)->FUN_0062f5c0();
+    return true;
+  }
+  if (messageID == 0x5b053b5) {
+    WStrL mayaPath;
+    WStrL mayaName;
+    mayaPath.init();
+    mayaName.init();
+    FUN_0041e050(&mayaPath, kFmt_013f5c04, msg->mpFirst->mpWide);
+    FUN_0041e050(&mayaName, kFmt_013f5c04, msg->mpSecond->mpWide);
+    translator->mayaExportPath = mayaPath.mpBegin;
+    translator->mayaExportName = mayaName.mpBegin;
+    Key3 key = { 0x213abb63, 0xb1b104, 0x490f6945 };
+    FUN_00809db0(0, &key);
+    mpUI->SetEnabled(0x5b02188, true);
+    mayaName.destroy();
+    mayaPath.destroy();
+    return false;
+  }
+  if (messageID == 0x3eaed50) {
+    ((MissionStub*)mPhotoMode)->SetSerializer();
+    ((SP::cSPPlayModeSubModePhoto*)mPhotoMode)->CaptureImageDone();
+    ((SP::cSPPlayModeSubModePhoto*)mPhotoMode)->StartCameraFlash();
+    return true;
+  }
+  if (messageID != 0x58b8059) return false;
+
+  WStrL gifName;
+  gifName.init();
+  WStrL converted;
+  FUN_0041e050(&gifName, kFmt_013f5c04, FUN_0093c5a0(&converted, msg->mpFirst->mpNarrow, -1)->mpBegin);
+  converted.destroy();
+  if (gPropList->GetDescription(0x61b67b6)) {
+    EA::IO::FilePath_s0093_0180 path;
+    path.FUN_00930f60(gifName.mpBegin);
+    SP::cString_s006b_47a0 prefixText;
+    SP::cString_s006b_47a0 movieText;
+    SP::cString_s006b_47a0 suffixText;
+    prefixText.Load(0x19f76d11, 0x5ca8d97, (int)kStr_013fe144);
+    suffixText.Load(0x19f76d11, 0x5ca8d9a, (int)kStr_013fe144);
+    FUN_0041e050(&mGifNameStr, L" %s%s%s", prefixText.GetText(), suffixText.GetText(), EA::IO::FUN_00930bf0(path.mBuf));
+    translator->gifName = mGifNameStr.mpBegin;
+    movieText.Load(0x19f76d11, 0x61b68c1, (int)kStr_013fe144);
+    FUN_0041e050(&mMoviePrefixStr, kFmt_013fe12c, movieText.GetText());
+    translator->movieNamePrefix = mMoviePrefixStr.mpBegin;
+  } else {
+    translator->gifName = gifName.mpBegin;
+    translator->movieNamePrefix = kStr_013ec468;
+  }
+  Key3 key = { 0x2bd2c601, 0xb1b104, 0x490f6945 };
+  FUN_00809db0(0, &key);
+  mpUI->SetEnabled(0x58b74e8, true);
+  ((SP::cSPPlayModeUI_s0063_54c0*)mpUI)->SetEnableTakePictureButton(true);
+  ((SP::cSPPlayModeUI_s0063_54c0*)mpUI)->SetEnableRecordMovieButton(true);
+  mpUI->FUN_00635350(1, 1);
+  mFlag3701 = false;
+  gifName.destroy();
+  return false;
 }
 
 // The retail function at 0x0062b980 is __thiscall (ecx = the SPPlayMode owner, one stack argument,
