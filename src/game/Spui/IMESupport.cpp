@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/Text/LineLayout.h"
+#include "EA/Text/TextStyle.h"
 #include <new>
 #include <intrin.h>
 
@@ -102,7 +103,7 @@ struct IWin {
     virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
     virtual void v1c(); virtual void v1d(); virtual void v1e();
     virtual void SetFlag(int flag, int on);                      // +0x7c
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v20(); virtual void SetTextStyle(unsigned int id); virtual void v22(); virtual void v23();
     virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
     virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
     virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
@@ -295,8 +296,57 @@ bool IMEProxyS::Init(void* server, int)
 }
 
 // @ 0x007f31e0
-void IMEProxy_SetupDefaultFonts()
-{}
+namespace EA {
+namespace Text {
+struct StyleManager {
+    const TextStyle* GetStyle(unsigned int id, TextStyle* def) const;   // 0x00894670
+    unsigned int AddStyle(unsigned int id, const TextStyle& style);     // 0x00894970
+};
+StyleManager* GetStyleManager(bool create);                             // 0x00885bd0
+}  // namespace Text
+}  // namespace EA
+extern unsigned int g_1541f8c;                                          // 0x01541f8c default IME text style id
+void* __cdecl FUN_00957f30();                                           // 0x00957f30 UTFWin manager
+struct IWinStyled {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* GetInterface(unsigned int id);                        // +0x0c
+    virtual void v10();
+    virtual unsigned int GetTextStyleId();                              // +0x14
+};
+void IMEProxyS::SetupDefaultFonts()
+{
+    EA::Text::StyleManager* sm = EA::Text::GetStyleManager(true);
+    EA::Text::TextStyle* style = const_cast<EA::Text::TextStyle*>(sm->GetStyle(g_1541f8c, 0));
+    if (style == 0) {
+        g_1541f8c = sm->AddStyle(g_1541f8c, EA::Text::TextStyle());
+        style = const_cast<EA::Text::TextStyle*>(sm->GetStyle(g_1541f8c, style));
+    }
+    void* mgr = FUN_00957f30();
+    IWinStyled* win = ((IWinStyled*(__thiscall*)(void*, int))VSLOT(mgr, 0x48))(mgr, 0);
+    IWinStyled* src = 0;
+    if (win != 0)
+        src = (IWinStyled*)win->GetInterface(0xcf428691);
+    if (src == 0) {
+        IWinStyled* comp = (IWinStyled*)mpWinComposition;
+        if (comp != 0)
+            src = (IWinStyled*)comp->GetInterface(0xcf428691);
+    }
+    unsigned int baseId = (src != 0) ? src->GetTextStyleId() : 0xde808a42;
+    const EA::Text::TextStyle* base = sm->GetStyle(baseId, 0);
+    if (base == 0)
+        base = sm->GetStyle(0xde808a42, 0);
+    EA::Text::TextStyle copy(*base);
+    copy.mHAlignment = (EA::Text::HAlignment)0;
+    copy.mVAlignment = (EA::Text::VAlignment)1;
+    copy.mfLineSpace = 0.0f;
+    *style = copy;
+    char* c1 = (char*)mpWinComposition;
+    if (c1 != 0)
+        ((IWin*)(c1 + 4))->SetTextStyle(g_1541f8c);
+    char* c2 = (char*)mpWinCandidateList;
+    if (c2 != 0)
+        ((IWin*)(c2 + 4))->SetTextStyle(g_1541f8c);
+}
 
 // @ 0x007f3320
 void IMEProxyS::Shutdown()
