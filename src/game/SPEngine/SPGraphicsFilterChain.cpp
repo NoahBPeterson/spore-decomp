@@ -27,11 +27,9 @@ extern "C" void  __cdecl EASTL_deallocate_(void* p);              // 0x00f47380
 extern "C" int   __cdecl ReportCleanup();                         // 0x0067dcc0
 extern "C" void* __cdecl SP_App();                                // 0x0067dd10
 extern "C" void* __cdecl SP_LightingManager();                    // 0x0067dd90
-extern "C" void  __cdecl cSPMatrix3_Assign(void* self, const void* src); // 0x0041cb40
 extern "C" void* __cdecl MaterialManager();                       // 0x0067dd70
 extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
 extern "C" void  __cdecl InitFilterSystem();                      // 0x00761dc0
-extern "C" void  __cdecl cViewer_GetTransform(void* out, void* viewer); // 0x007c40f0
 
 void* __cdecl operator new(unsigned sz, const char* tag, int a, int b, int c, int d);
 void  __cdecl operator delete(void* p, const char* tag, int a, int b, int c, int d);
@@ -445,25 +443,45 @@ struct CamVec {
     float x, y, z, w;
 };
 
-static void Camera_FetchPositions(CamVec* pos, float* light) {
-    pos->x = g_CameraPosX;
-    pos->y = g_CameraPosY;
-    pos->z = g_CameraPosZ;
-    pos->w = 0.0f;
+// Local copy of cSPTransform's retail layout (0x38): built without cSPTransform's out-of-line constructor, as retail does.
+struct CamXform {
+    unsigned short mFlags;
+    unsigned short mCount;
+    float x, y, z;
+    float scale;
+    rw::math::fpu::Matrix33Template<float, 0> rot;
+};
+struct ViewerXformQuery { void GetTransform(CamXform* out); };  // 0x007c40f0
 
-    float mat[9];
-    cSPMatrix3_Assign(mat, g_CameraMat3);
-    for (int i = 0; i < 9; ++i) mat[i] = g_CameraMat3[i];
-
-    pos->x = g_CameraPosX;
-    pos->y = g_CameraPosY;
-    pos->z = g_CameraPosZ;
-    pos->w = g_RealOne;
+static __forceinline void Camera_FetchXform(CamXform* xf) {
+    xf->mFlags = 0;
+    xf->mCount = 0;
+    xf->x = g_CameraPosX;
+    xf->y = g_CameraPosY;
+    xf->z = g_CameraPosZ;
+    xf->scale = g_RealOne;
+    xf->rot.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_CameraMat3);
+    xf->rot = *(const rw::math::fpu::Matrix33Template<float, 0>*)g_CameraMat3;
+    xf->x = g_CameraPosX;
+    xf->y = g_CameraPosY;
+    xf->z = g_CameraPosZ;
+    xf->scale = g_RealOne;
+    xf->mFlags = 0;
+    xf->mCount = 0;
 
     void* app = SP_App();
     void* a2 = CallSlot0(app, 0x50 / 4);
-    (*(void (__thiscall**)(void*, CamVec*))(vtbl(a2)[0x1c / 4]))(a2, pos);
-    cViewer_GetTransform(pos, 0);
+    void* viewer = CallSlot0(a2, 0x1c / 4);
+    ((ViewerXformQuery*)viewer)->GetTransform(xf);
+}
+
+static __forceinline void Camera_FetchPositions(CamVec* pos, float* light) {
+    CamXform xf;
+    Camera_FetchXform(&xf);
+    pos->x = xf.x;
+    pos->y = xf.y;
+    pos->z = xf.z;
+    pos->w = xf.scale;
 
     void* lm = SP_LightingManager();
     (*(void (__thiscall**)(void*, float*))(vtbl(lm)[0x24 / 4]))(lm, light);
@@ -698,14 +716,14 @@ float cFilterChain::GetTimeOfDayNormalized() {
     float light[3];
     Camera_FetchPositions(&pos, light);
 
-    float len = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + kVectorEpsilon);
+    float len = sqrtf(pos.z * pos.z + pos.y * pos.y + pos.x * pos.x + kVectorEpsilon);
     float inv = 1.0f / len;
+    CamVec n;
+    n.x = pos.x * inv;
+    n.y = pos.y * inv;
+    n.z = pos.z * inv;
 
-    float nx = pos.x * inv;
-    float ny = pos.y * inv;
-    float nz = pos.z * inv;
-
-    return 1.0f - ((nx * light[0] + nz * light[2] + ny * light[1]) + 1.0f) * kHalf;
+    return 1.0f - ((light[1] * n.y + light[2] * n.z + n.x * light[0]) + 1.0f) * kHalf;
 }
 
 // @ 0x006f46f0
@@ -746,10 +764,9 @@ float cFilterChain::GetCameraMotion() {
 
 // @ 0x006f4930
 float cFilterChain::GetCameraHeight() {
-    CamVec pos;
-    float light[3];
-    Camera_FetchPositions(&pos, light);
-    return sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
+    CamXform xf;
+    Camera_FetchXform(&xf);
+    return sqrtf(xf.z * xf.z + xf.y * xf.y + xf.x * xf.x);
 }
 
 // @ 0x006f54a0

@@ -64,3 +64,6 @@
 006efe90 1166 regalloc: Effects0B90::RenderTextureParticles: same calls, loops and stores; retail uses a different register assignment for the identity-matrix stores and frame size.
 006f0320 627 frame: cEffectsRenderer::AddTextureParticleSet: behaviour matches; retail builds its temp as a 0x70-byte object inside an EH frame, ours uses an S5 (0x240) temp.
 006f05a0 610 frame: cEffectsRenderer::AddModelParticleSet: behaviour matches; same temp-size and EH-frame difference as 006f0320.
+006ec840  82  regalloc: body now complete (all calls and stores written), bytes still differ; see check.py diff
+006efa90  -  frame: body now complete (all calls and stores written), bytes still differ; see check.py diff
+006efb90  -  frame: body now complete (all calls and stores written), bytes still differ; see check.py diff

@@ -6,7 +6,6 @@
 00720b60 97 HashTable::Grow: complete; allocation/placement-new sequence and loop shape differ
 00720c90 89 UninitCopyFace28: complete; original skips mArea in the copy, register allocation differs
 00720d70 64 UninitCopyDual18: complete; aggregate copy uses edi temp vs original edx
-00720dd0 98 MoveCopy34: complete; mixed fld/int copy register allocation differs
 00720ea0 82 CopyFace28: complete; loop register allocation differs
 00721240 214 SortFloatsByDist: complete; min-scan unroll and qsort call schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00721850 179 ChartHash::GrowF: complete; schedule:/other: retail computes `mov esi,[esp+0x10]` (newSize) and `lea ebx,[esi*4]` before pushing the EA allocator's six arguments (it needs no spill); ours keeps `push ecx`, spills `this` to `[esp+0x28]` and loads newSize afterwards with `mov edi,[esp+0x18]`. The loop/index/allocator code itself is identical. Tried: hoisting `size` into a block-scoped local, for-loop vs do/while, re-reading `this` through a pointer - all still spill (only the small Grow@HashTable at 00720b60 in the same file has the retail order).
@@ -30,3 +29,7 @@
 00728400  -  complete draft carried over from s00728020 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 281, retail 410
 007285a0  -  complete draft carried over from s00728020 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 497, retail 1010 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 007289a0  -  complete draft carried over from s00728020 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 167, retail 329 flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00720070  n/a  regalloc: body now complete (all calls and stores written), bytes still differ; see check.py diff
+007200f0  n/a  regalloc: body now complete (all calls and stores written), bytes still differ; see check.py diff
+00722010  143  frame: body now complete (all calls and stores written), bytes still differ; see check.py diff
+007220c0  224  frame: body now complete (all calls and stores written), bytes still differ; see check.py diff
