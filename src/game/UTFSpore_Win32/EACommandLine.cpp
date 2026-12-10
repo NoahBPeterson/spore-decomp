@@ -17,11 +17,6 @@ extern "C" __declspec(dllimport) HMODULE __stdcall GetModuleHandleW(LPCWSTR);
 extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE, LPCSTR);
 void  operator_delete__(void* p);
 void* CopyWStrings(const void* first, const void* last, void* dst);  // 0x84ab40
-void  FUN_004228e0(int a, int b);            // 0x4228e0
-void  WString_Assign(void* s, const void* first, const void* last); // 0x423650
-void  WStr_Append(void* s, const wchar_t* first, const wchar_t* last); // 0x429580
-void  WStr_PushBack(void* s, wchar_t c);     // 0x4f6510
-void  WStr_RangeInitialize(void* s, const wchar_t* p); // 0x579a90
 void* WStr_Find(const void* s, const wchar_t* sub, int start); // 0x608340
 extern wchar_t gEmptyString[];          // 0x01667BAC empty string buffer
 extern wchar_t gEmptyStringCapacity[];  // 0x01667BAE empty string + 2
@@ -32,9 +27,11 @@ struct WString {
     void* mAlloc;        // +0xc
     void Reset() { mpBegin = mpEnd = (wchar_t*)0x1667bac; mpCapacity = (wchar_t*)0x1667bae; }
     WString() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyStringCapacity) {}
-    void assign(const wchar_t* first, const wchar_t* last) { WString_Assign(this, first, last); }
-    void append(const wchar_t* first, const wchar_t* last) { WStr_Append(this, first, last); }
-    void push_back(wchar_t c) { WStr_PushBack(this, c); }
+    WString& Erase(unsigned pos, unsigned n);                          // 0x004228e0
+    WString& assign(const wchar_t* first, const wchar_t* last);        // 0x00423650
+    WString& append(const wchar_t* first, const wchar_t* last);        // 0x00429580
+    void push_back(wchar_t c);                                         // 0x004f6510
+    void RangeInitialize(const wchar_t* p);                            // 0x00579a90
     long find(const wchar_t* s, int start) { return (long)WStr_Find(this, s, start); }
 };
 struct WStringVector {
@@ -117,7 +114,7 @@ struct Splitable4 : SplitBase {
 // @ 0x0092b4d0
 void FUN_0092b4d0(WString* cmdline, WString* args)
 {
-    FUN_004228e0(0, 0xffffffff);
+    cmdline->Erase(0, 0xffffffff);
     unsigned count = (unsigned)((char*)args->mpEnd - (char*)args->mpBegin) >> 4;
     for (unsigned i = 0; i < count; ++i) {
         WString* cur = (WString*)((char*)args->mpBegin + (i << 4));
@@ -130,12 +127,12 @@ void FUN_0092b4d0(WString* cmdline, WString* args)
             }
         }
         if (quote)
-            WStr_PushBack(cmdline, L'"');
-        WStr_Append(cmdline, cur->mpBegin, cur->mpEnd);
+            cmdline->push_back(L'"');
+        cmdline->append(cur->mpBegin, cur->mpEnd);
         if (quote)
-            WStr_PushBack(cmdline, L'"');
+            cmdline->push_back(L'"');
         if (i + 1 < count)
-            WStr_PushBack(cmdline, L' ');
+            cmdline->push_back(L' ');
     }
 }
 
@@ -197,7 +194,7 @@ void EA::CommandLine::InsertArgument(wchar_t const * arg, int index)
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    WStr_RangeInitialize(&tmp, arg);
+    reinterpret_cast<WString*>(&tmp)->RangeInitialize(arg);
     void* at = (char*)mStringArray.mpBegin + (index << 4);
     void* ins = 0;
     (void)at;
