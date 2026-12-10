@@ -615,6 +615,7 @@ public:
     void FUN_00ffc030();                                                   // 0x00ffc030
     void FUN_00ffca20();                                                   // 0x00ffca20
     void FUN_00ffdde0(u32 cityID);                                         // 0x00ffdde0
+    void FUN_00fffdd0(bool bGain, int nAmount);                            // 0x00fffdd0
 };  // namespace SP
 }
 bool GetPropertyAsKeyArray(void* list, u32 id, int* count, ResourceKey** array); // 0x006a0ae0
@@ -2626,39 +2627,79 @@ void FUN_00fffc90(int* param_1, int* param_2, int* param_3, float f1, float f2, 
     FUN_00fff870(param_1, param_2, f1, f2, f3);
 }
 
+extern "C" char g_13f09b4[];                      // "Simulator"
+extern "C" char g_13ef094[];                      // vtable of the ref-count base
+extern "C" char g_13f585c[];                      // vtable of the wide string (first)
+extern "C" char g_13f5858[];                      // vtable of the wide string (second)
+extern "C" wchar_t g_1667bac[2];                  // the empty string
+extern "C" wchar_t g_1468898[];                   // L"%lc%lc%ls"
+extern "C" void __cdecl FUN_00881ae0(long long nValue, wchar_t* pBuffer, uint32_t nSize);   // 0x00881ae0 (EA::Locale::SetNumberString)
+extern "C" void* __cdecl FUN_0041e050(void* pDestination, const wchar_t* pFormat, ...);     // 0x0041e050 (WStr_Format)
+struct tRefWString {                              // a ref-counted wide string object
+    void*    mpVtblA;                             // +0x00
+    void*    mpVtblB;                             // +0x04
+    int      mRefCount;                           // +0x08
+    wchar_t* mpBegin;                             // +0x0c
+    wchar_t* mpEnd;                               // +0x10
+    wchar_t* mpCapacity;                          // +0x14
+    uint32_t mField18;                            // +0x18
+};
+
 // @ 0x00fffdd0
-void FUN_00fffdd0(void* self, int p1, int p2)
+void SP::cSPSimulatorPlayerUFO_s00ff_e130::FUN_00fffdd0(bool bGain, int nAmount)
 {
-    (void)p1; (void)p2;
-    char* t = (char*)self;
-    int ctx = (int)((int(__cdecl*)())GetUniverseContext)();
-    int key;
-    if (ctx == 0) key = (int)0xb2b0ae6a;
-    else if (ctx == 1) key = (int)0x92d2d44f;
-    else if (ctx == 2) key = (int)0x3e43e2d6;
-    else key = p1;
-    void* fx = SP_EffectsManager();
-    void* out = 0;
-    char ok = ((char(__thiscall*)(void*, int, int, void**))VFN_s00ff_f8e0(fx, 0x2c))(fx, key, 0, &out);
-    if (ok) {
-        ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(out, 8))(out, 0);
-        float m[12];
-        m[4] = gUFOEffectTransform.mX;
-        m[5] = gUFOEffectTransform.mY;
-        m[6] = gUFOEffectTransform.mZ;
-        m[7] = 1.0f;
-        Matrix3_Assign(&m[7], &gUFOEffectTransform.mRotation);
-        void* e = *(void**)(t + 0x40);
-        void* q = ((void*(__thiscall*)(void*))VFN_s00ff_f8e0((char*)e + 0x34, 0x2c))((char*)e + 0x34);
-        m[4] = ((float*)q)[0];
-        m[5] = ((float*)q)[1];
-        m[6] = ((float*)q)[2];
-        ((void(__thiscall*)(void*, void*))VFN_s00ff_f8e0(out, 0x14))(out, &m[4]);
+    uint32_t nKey = 0;
+    switch (FUN_01021080()) {
+    case 0: nKey = 0xb2b0ae6a; break;
+    case 1: nKey = 0x92d2d44f; break;
+    case 2: nKey = 0x3e43e2d6; break;
+    default: break;
     }
-    if (out != 0)
-        ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(out, 4))(out, 1);
-    if (out != 0)
-        ((void(__thiscall*)(void*, int))VFN_s00ff_f8e0(out, 4))(out, 1);
+    void* pEffect = 0;
+    void* pEm = EffectsManagerPtr();
+    if (((bool(__thiscall*)(void*, uint32_t, int, void**))VFN(pEm, 0x2c))(pEm, nKey, 0, &pEffect)) {
+        ((void(__thiscall*)(void*, int))VFN(pEffect, 0x08))(pEffect, 0);
+
+        tXformMsg msg;
+        msg.mFlags = 0;
+        msg.mCount = 0;
+        msg.mf04 = gUFOEffectTransform.mX;
+        msg.mf08 = gUFOEffectTransform.mY;
+        msg.mf0c = gUFOEffectTransform.mZ;
+        msg.mf10 = kRealOne;
+        msg.mMat.Assign(gUFOEffectTransform.mRotation);
+
+        msg.mOffset = *(const tXformVec*)mpPlayerUFO->mSpatial.GetPosition();
+        msg.mFlags |= 4;
+        msg.mCount++;
+
+        Matrix3 rotation;
+        msg.mMat = *(const rw::math::fpu::Matrix33Template<float, 0>*)
+            Matrix3FromQuaternion(&rotation, mpPlayerUFO->mSpatial.GetOrientation());
+        msg.mFlags |= 2;
+        msg.mCount++;
+        ((void(__thiscall*)(void*, tXformMsg*))VFN(pEffect, 0x14))(pEffect, &msg);
+
+        wchar_t szAmount[16];
+        FUN_00881ae0((long long)nAmount, szAmount, 0x10);
+        tRefWString* pText = (tRefWString*)operator_new(0x1c, g_13f09b4, 0, 0, 0, 0);
+        if (pText) {
+            pText->mpVtblB = g_13ef094;
+            pText->mRefCount = 0;
+            pText->mpVtblA = g_13f585c;
+            pText->mpVtblB = g_13f5858;
+            pText->mpBegin = g_1667bac;
+            pText->mpEnd = g_1667bac;
+            pText->mpCapacity = g_1667bac + 1;
+            ((void(__thiscall*)(void*))VFN(pText, 0x00))(pText);
+        }
+        FUN_0041e050(&pText->mpBegin, g_1468898, bGain ? 0x2692 : 0x268a, 0x2b, szAmount);
+        ((void(__thiscall*)(void*, int, void*))VFN(pEffect, 0x4c))(pEffect, 8, pText);
+        if (pText)
+            ((void(__thiscall*)(void*))VFN(pText, 0x04))(pText);
+    }
+    if (pEffect != 0)
+        ((void(__thiscall*)(void*, int))VFN(pEffect, 0x04))(pEffect, 1);
 }
 
 // @ 0x01000000
