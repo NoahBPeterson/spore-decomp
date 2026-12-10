@@ -12,18 +12,18 @@ extern void* g_pfnIndexBuffer;                                         // 0x16f4
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011f36d0(int*, int, int, int);            // 0x11f36d0
 extern "C" void* __cdecl FUN_011f34a0(int* a, int b, int c);      // 0x011f34a0
-extern "C" int   __cdecl FUN_011f4f20(int a, int* out);            // 0x011f4f20
-extern "C" void  __cdecl FUN_011f4fd0(int* p);                     // 0x011f4fd0
+struct IBuf {
+    IBuf* Lock(unsigned mode, int* out);    // 0x011f4f20 (ret 8)
+    void  Unlock(int* out);                 // 0x011f4fd0 (ret 4)
+};
 extern "C" void* __cdecl FUN_011f9a90(int* a, int b);              // 0x011f9a90
 extern "C" void  __cdecl FUN_011f9e50(void* out, unsigned p, int b); // 0x011f9e50
-extern "C" void  __cdecl FUN_011f9ba0(int a, int b, int c);       // 0x011f9ba0
-extern "C" void  __cdecl FUN_011f9c10(int a, int b);               // 0x011f9c10
-extern "C" void  __cdecl FUN_011f9b10();                           // 0x011f9b10
 extern void* g_pfnFree;              // 0x016f4aec
 extern char  g_texParams;            // 0x015d07b0
+extern char  g_166b1b6;              // 0x0166b1b6
 struct ResDesc { int a, b, c, d, e; };
 extern "C" void __cdecl  FUN_011f51d0_s0096_2ff0(ResDesc*, int, int, int, int);   // GetResourceDescriptor 0x11f51d0
-struct VertexElement { unsigned short stream, offset; unsigned char type, method, usage, usageIndex; int rwDecl; };
+struct VertexElement { unsigned short stream, offset; unsigned char type, method, usage, usageIndex; int rwDecl; };   // 0xc bytes
 struct VertexDescription {
     void*    pNextParent;      // +0x00
     void*    pNextSibling;     // +0x04
@@ -33,7 +33,7 @@ struct VertexDescription {
     unsigned char  stride;     // +0x0f
     int      elementsUsed;     // +0x10
     int      elementsHash;     // +0x14
-    VertexElement elements[1]; // +0x18
+    VertexElement elements[4]; // +0x18
     void Finalize();           // 0x011f3220
 };
 struct BuildState {
@@ -76,10 +76,13 @@ struct BuildState {
 
     void D3D9SetVertexDescriptor(void* vdesc, int flags);        // 0x011f9e20
     void D3D9SetShaderData(int a, void* b, int c, int d, int e, int f); // 0x011f9cb0
+    void D3D9SetRenderState(int state, int value, int arg);            // 0x011f9ba0
+    void FUN_011f9c10(int a, int b);                                   // 0x011f9c10
+    void Release();                                                    // 0x011f9b10
 };
 extern "C" BuildState* __cdecl FUN_011f9eb0(int* a, unsigned p, int b); // 0x011f9eb0
 extern "C" void* __cdecl FUN_011ef6f0(int* a, BuildState* bs);     // 0x011ef6f0
-extern "C" void  __cdecl D3D9GetResourceDescriptor(void*, BuildState*, BuildState*); // 0x011f9f00
+extern "C" void  __cdecl D3D9GetResourceDescriptor(void*, BuildState*, BuildState*); // 0x011eec00
 extern "C" void __cdecl  FUN_011f51d0(int*, int, int, int, int, int);  // GetResourceDescriptor 0x11f51d0
 // ---- items of slice s00962ff0 end
 
@@ -125,10 +128,8 @@ int __cdecl FUN_00963060(int p1, int p2, int p3, int p4, int p5, int p6)
 int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
 {
     char* self = (char*)selfPtr;
-    int localVd[4];
     int localIb[3];
-    int localDesc[2];
-    int cb[5];
+    int localDesc[8];
     int stateAlloc[4];
 
     VertexDescription* vd = (VertexDescription*)((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x48, 4);
@@ -143,27 +144,22 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
     }
     *(VertexDescription**)(self + 8) = vd;
     vd->lockFlags |= 2;
-    vd->elements[0].stream = 0;            // +0x18
-    vd->elements[0].offset = 0;            // +0x1a
-    vd->elements[0].type = 1;              // +0x1c
-    vd->elements[0].method = 0;            // +0x1d
-    vd->elements[0].usage = 4;             // +0x1e
-    vd->elements[0].usageIndex = 3;        // +0x1f
     vd->elements[0].rwDecl = 0;
-    vd->elements[1].stream = 0;            // +0x20
-    vd->elements[1].offset = 0;            // +0x22
-    vd->elements[1].type = 4;              // +0x24
-    vd->elements[1].method = 5;            // +0x25
-    vd->elements[1].usage = 1;             // +0x26
-    vd->elements[1].usageIndex = 6;        // +0x27
-    vd->elements[1].rwDecl = 0;
+    vd->elements[0].type = 1;
+    vd->elements[1].type = 4;
+    vd->elements[1].rwDecl = 3;
+    vd->elements[2].rwDecl = 5;
+    vd->elements[2].type = 4;
+    vd->elements[3].rwDecl = 6;
+    vd->elements[3].type = 1;
     vd->Finalize();
 
-    *(void**)(self + 0x18) = (void*)FUN_00962ff0((int)&g_texParams, *(int*)(self + 8), 0x1000, 1);
+    *(void**)(self + 0x18) = (void*)FUN_00962ff0((int)&g_166b1b6, *(int*)(self + 8), 0x1000, 1);
     *(unsigned*)(self + 0x10) = 0;
-    *(void**)(self + 0x1c) = (void*)FUN_00963060((int)&g_texParams, (int)&g_texParams, 0x800, 0x1800, 8, 4);
+    *(void**)(self + 0x1c) = (void*)FUN_00963060((int)&g_166b1b6, (int)&g_texParams, 0x800, 0x1800, 8, 4);
 
-    if (FUN_011f4f20(2, localIb) != 0) {
+    IBuf* ib = *(IBuf**)(self + 0x1c);
+    if (ib->Lock(2, localIb) != 0) {
         short* p = (short*)(localIb[0] + 4);
         short s = 2;
         do {
@@ -176,16 +172,14 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
             unsigned short next = s + 2;
             p += 6;
             s += 4;
-            (void)next;
             if (next >= 0x1000)
                 break;
         } while (1);
-        FUN_011f4fd0(localIb);
+        (*(IBuf**)(self + 0x1c))->Unlock(localIb);
     }
 
     void* sampler = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(0x28, 4);
     if (sampler == 0) {
-        stateAlloc[0] = 0;
         sampler = 0;
     } else {
         stateAlloc[0] = (int)sampler;
@@ -227,13 +221,13 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
         bs->m_samplerState[i][2] = 3;
     }
 
-    FUN_011f9ba0(0x13, 5, 0);
-    FUN_011f9ba0(0x14, 6, 0);
-    FUN_011f9ba0(0x1b, 1, 0);
-    FUN_011f9ba0(0x16, 1, 0);
-    FUN_011f9ba0(0x19, 8, 0);
-    FUN_011f9ba0(7, 0, 0);
-    FUN_011f9ba0(0x1c, 0, 0);
+    bs->D3D9SetRenderState(0x13, 5, 0);
+    bs->D3D9SetRenderState(0x14, 6, 0);
+    bs->D3D9SetRenderState(0x1b, 1, 0);
+    bs->D3D9SetRenderState(0x16, 1, 0);
+    bs->D3D9SetRenderState(0x19, 8, 0);
+    bs->D3D9SetRenderState(7, 0, 0);
+    bs->D3D9SetRenderState(0x1c, 0, 0);
 
     bs->m_rasterDirty |= 3;
     bs->m_rasterDynamic |= 3;
@@ -246,16 +240,14 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
 
     bs->D3D9SetVertexDescriptor(*(void**)(self + 8), 0);
     if (p3 != 0) {
-        cb[0] = p2 & 0xffffff00u;
-        cb[1] = 0; cb[2] = 0; cb[3] = 0; cb[4] = 0;
-        bs->D3D9SetShaderData(p3, cb, 1, 1, 4, 3);
+        p2 &= 0xffffff00u;
+        bs->D3D9SetShaderData(p3, &p2, 1, 1, 4, 3);
     }
-    FUN_011f9c10(4, 1);
+    bs->FUN_011f9c10(4, 1);
     D3D9GetResourceDescriptor(localDesc, bs, bs);
 
     void* compiled = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
     if (compiled == 0) {
-        stateAlloc[0] = 0;
         compiled = 0;
     } else {
         stateAlloc[0] = (int)compiled;
@@ -265,7 +257,7 @@ int __fastcall FUN_009630e0(void* selfPtr, int, unsigned p2, int p3)
         compiled = FUN_011ef6f0(stateAlloc, bs);
     }
     *(void**)(self + 4) = compiled;
-    FUN_011f9b10();
+    bs->Release();
     ((void (__cdecl*)(BuildState*))g_pfnFree)(bs);
     return 1;
 }
