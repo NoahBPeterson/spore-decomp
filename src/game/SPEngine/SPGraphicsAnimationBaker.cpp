@@ -6,7 +6,6 @@
 #include "SP/NoOp.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void  sub_11e28e0(void*, int, void*);               // Arena::GetExportedObjectByIndex
 extern void  sub_f47380(void*);                            // allocator deallocate
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
 extern void* EAGetManager();
@@ -15,11 +14,13 @@ extern void* IDGenerator();
 
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
+struct Arena {   // thiscall members (this = the arena in ecx)
+    u32 GetNumExportedObjects();                          // 0x011e23a0
+    int GetExportedObjectByIndex(u32 index, void* obj);   // 0x011e28e0
+};
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
-extern void  sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
+extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern u32   sub_11e23a0(void*);                           // Arena::GetNumExportedObjects
-extern void  sub_11e28e0(void*, int, void*);               // Arena::GetExportedObjectByIndex
 extern void  sub_f47380(void*);                            // allocator deallocate
 extern void* sub_f473a0(u32, const char*, int, int, const char*, int); // allocator allocate
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
@@ -38,9 +39,8 @@ struct cAnimationBaker {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
-extern void  sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
+extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_11e0744(void*, void*, u32);               // memcpy-ish
-extern u32   sub_11e23a0(void*);                           // Arena::GetNumExportedObjects
 extern void* sub_f473a0(u32, const char*, int, int, const char*, int); // allocator allocate
 extern void  sub_acfe0(u32, u32);                          // FUN_006acfe0
 extern void  sub_b4b60(u32, u32);                          // FUN_006b4b60
@@ -154,12 +154,12 @@ void VecInsert4(int* v, u32 pos, u32 val)
 void CollectArenaObjects(int self, u32* out, u32 a3)
 {
     void* arena = *(void**)(self + 0x18);
-    for (int i = 0; i < (int)sub_11e23a0(arena); ++i) {
+    for (int i = 0; i < (int)((Arena*)arena)->GetNumExportedObjects(); ++i) {
         char obj[0x38];
         sub_11e0b85(obj + 0x18, 8, 4, (void*)0x6c0fa0, (void*)&NoOp);
         *(u32*)(obj + 0x18) = 0;
         *(u32*)(obj + 0x1c) = 1;
-        sub_11e28e0(arena, i, obj);
+        ((Arena*)arena)->GetExportedObjectByIndex(i, obj);
         sub_11e0b22(obj + 0x18, 8, 4, (void*)&NoOp);
     }
     sub_acfe0(a3, out[0]);
