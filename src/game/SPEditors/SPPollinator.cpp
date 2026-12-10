@@ -631,9 +631,9 @@ struct cPollinatorReal {
     virtual bool HandleMessage(uint32_t id, void* msg);
     uint32_t mPad04;           // +0x04
     TransactionDeque mTransactionQueue;  // +0x08 (0x2c bytes)
-    char pad34[0x58 - 0x34];
-    void* mpAsssetDirectory;   // +0x58
-    uint32_t m5c;              // +0x5c
+    char pad34[0x54 - 0x34];
+    void* mpAsssetDirectory;   // +0x54 (as the original layout compiled it)
+    uint32_t m5c;              // +0x58
     uint64_t mnNextAssetID;    // +0x60
     UploadQueue mUploadQueue;  // +0x68
     deque<TransactionPtr> mTransactions;  // +0x78
