@@ -92,15 +92,14 @@ void  __cdecl operator_delete_(void*);                  // 0xf47380
 float __cdecl FUN_00c0b440(void*);                      // 0xc0b440
 float __cdecl FUN_00d2e800(void*);                      // 0xd2e800
 void  __cdecl FUN_00d2e580(void*);                      // 0xd2e580
-int   __cdecl FUN_00d51660(int);                        // 0xd51660
+void* __cdecl FUN_00d51660();                           // 0xd51660 (drama manager getter)
 void* __cdecl FUN_00d1e660();                           // 0xd1e660
-void  __cdecl FUN_00d4d5c0(int);                        // 0xd4d5c0
+void  __fastcall FUN_00d4d5c0(void* pThis, void* pEdx, int);   // 0xd4d5c0 ConsumeDramaEvents (ret 4)
 void  __cdecl FUN_00c0d3a0(void*);                      // 0xc0d3a0
 void  __cdecl FUN_00c035f0(void*);                      // 0xc035f0
-void  __cdecl FUN_00c1d400(unsigned, unsigned);         // 0xc1d400
-void  __cdecl FUN_00c22210(void*, int);                 // 0xc22210
-void  __cdecl FUN_00c0bbe0(void*);                      // 0xc0bbe0
-void  __cdecl FUN_00c17350(void*, unsigned, int);       // 0xc17350
+void  __stdcall FUN_00c1d400(unsigned, unsigned);        // 0xc1d400 (ret 8)
+void  __fastcall FUN_00c0bbe0(void*);                   // 0xc0bbe0
+void  __fastcall FUN_00c17350(void*, void* pEdx, unsigned, int);   // 0xc17350 (ret 8)
 void* __cdecl FUN_00c032c0(void*, void*, void*, void*); // 0xc032c0
 struct GameDataStub { int GetObjectData(); };
 struct ThingMgrStub { int GetThing(); };
@@ -116,8 +115,8 @@ NOINLINE bool  __thiscall CreatureBase_s00c0_45a0::Flag388()
   void* p = *(void**)((char*)this + 0xe84);
   return p != 0 && *(char*)((char*)p + 0x388) != 0;
 }
-void  __cdecl FUN_00c14cb0(void*);                      // 0xc14cb0 (base OnJumpLand)
-void  __cdecl FUN_00c14e10(void*);                      // 0xc14e10 (base OnStartSwimming)
+void  __fastcall FUN_00c14cb0(void*);                   // 0xc14cb0 (base OnJumpLand)
+void  __fastcall FUN_00c14e10(void*);                   // 0xc14e10 (base OnStartSwimming)
 int   __cdecl FUN_00c0be70(int);                        // 0xc0be70
 int   __cdecl FUN_00c0bea0(int);                        // 0xc0bea0
 struct AnimGUIDHolder { unsigned GetCurrentAnimationGUID(); };  // 0xc0e040
@@ -148,8 +147,8 @@ typedef float (__thiscall *FnFloat)(void*);
 typedef void  (__thiscall *FnFloatArg)(void*, float);
 typedef void* (__thiscall *FnPtr)(void*);
 typedef int   (__thiscall *FnInt)(void*);
-float __cdecl FUN_00c0c1c0(void*, char);                // 0xc0c1c0 (Speed1)
-bool  __cdecl FUN_00c0c2d0(void*);                      // 0xc0c2d0 (IsDefaultSpecies)
+float __fastcall FUN_00c0c1c0(void*, void* pEdx, char);   // 0xc0c1c0 (Speed1, ret 4)
+bool  __fastcall FUN_00c0c2d0(void*);                   // 0xc0c2d0 (IsDefaultSpecies)
 struct CreatureBase_c22210 {
   void FUN_00c22210(int mode);   // 0x00c22210 (thiscall)
   void FUN_00c042e0();           // 0x00c042e0 (thiscall)
@@ -198,20 +197,19 @@ void* sLocomotionStrategyTemplate;    // 0x0168d838  cLocomotionStrategy templat
 extern "C" char g_13ec458[]; // 0x013ec458 EA::RefCountVTemplate<int> vftable
 extern "C" char g_1469e38[]; // 0x01469e38 cLocomotionStrategy_Template vftable (+0x0)
 extern "C" char g_1475114[]; // 0x01475114 cLocomotionStrategy_Template vftable (+0x8)
-void* __cdecl FUN_00b18530(void*);                           // 0x00b18530
+void* __fastcall FUN_00b18530(void*);                        // 0x00b18530
 int   __cdecl FUN_00f3c0e0(void*);                           // 0x00f3c0e0
-void  __cdecl FUN_00bc9c90(void*);                           // 0x00bc9c90
+void  __fastcall FUN_00bc9c90(void*);                        // 0x00bc9c90
 void  __cdecl FUN_00c04870(void);                            // 0x00c04870
-void  __cdecl FUN_00c048c0(void*, void*);                    // 0x00c048c0
-void  __cdecl FUN_00ac4060(void*, int, int, int);            // 0x00ac4060 (vector reserve)
+void  __fastcall FUN_00ac4060(void*, void* pEdx, int, int);     // 0x00ac4060 (vector reserve, ret 8)
 void* __cdecl operator_new_eastl(size_t, const char*, int, int, int, int); // 0x00f473a0
 void  __cdecl operator_delete__(void*);                      // 0x00f47380
 void* __cdecl RotateVector(void* out, const void* v, const void* q); // 0x0059aed0
 void* __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
-void  __cdecl FUN_00c0d1e0(void* v);                         // 0x00c0d1e0 (SetPosition)
-void  __cdecl FUN_00c1bbd0(void*);                           // 0x00c1bbd0
+void  __fastcall FUN_00c0d1e0(void* self, void* pEdx, void* v);   // 0x00c0d1e0 (SetPosition, ret 4)
+void  __fastcall FUN_00c1bbd0(void*);                        // 0x00c1bbd0
 void* __cdecl FUN_00b532b0(void*);                           // 0x00b532b0
-void* __cdecl FUN_00bca0c0(void*, int, int, int, int);       // 0x00bca0c0 FindSlot
+void* __fastcall FUN_00bca0c0(void*, void* pEdx, int, int, int, int);   // 0x00bca0c0 FindSlot (ret 16)
 void* __cdecl FUN_00c06000();                                 // 0x00c06000
 struct Vector3_s { float x, y, z; };
 struct FnC200  { void  __thiscall f(float); };            // 0x00c0c200
@@ -585,7 +583,7 @@ void __cdecl FUN_00c04960(void** heap, int root, int i, void* value)
 // @ 0x00c049f0
 float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float param_3)
 {
-  float v = FUN_00c0c1c0(this, param_2);
+  float v = FUN_00c0c1c0(this, 0, param_2);
   if (FUN_00c0c2d0(this)) {                              // IsDefaultSpecies
     v = FUN_00d2e800(this);
   } else {
@@ -724,13 +722,13 @@ void __thiscall CreatureBase_s00c0_45a0::Sub4e50(float dt)
       (*(FnFloatArg)(*(char**)loco + 0x40))(loco, nv);
       return;
     }
-    FUN_00c22210(this, 1);
+    ((CreatureBase_c22210*)this)->FUN_00c22210(1);
     char* herd = (char*)this + 0x5a8;
     (*(FnVoid)(*(char**)herd + 0x2c))(herd);
     (*(FnFloatArg)(*(char**)loco + 0x40))(loco, *tgt);
     mState1688 = 3;
     if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
-      FUN_00d4d5c0(FUN_00d51660(4));
+      FUN_00d4d5c0(FUN_00d51660(), 0, 4);
     if ((((unsigned)mFlags0b58 >> 9) & 1) == 0 && (((unsigned)mFlags0b58 >> 8) & 1) == 0) {
       FUN_00c0d3a0(this);
       FUN_00c042e0(this);
@@ -757,7 +755,7 @@ void __thiscall CreatureBase_s00c0_45a0::Sub4e50(float dt)
     float v = (*(FnFloat)(*(char**)this + 0x80))(this);
     (*(FnFloatArg)(*(char**)loco + 0x40))(loco, v);
     FUN_00c0bbe0(this);
-    FUN_00c17350(this, 0x715fb4a7, 0);
+    FUN_00c17350(this, 0, 0x715fb4a7, 0);
     mState1688 = 0;
     return;
   }
@@ -890,7 +888,7 @@ void CB::func74h(int param_2, int param_3)
     out.x = (*(float*)((char*)ac + 0x164) * gF_15716b8) + (pos.x * w + px) * k;
     out.y = (*(float*)((char*)ac + 0x168) * gF_15716b8) + (pos.y * w + py) * k;
     out.z = (*(float*)((char*)ac + 0x16c) * gF_15716b8) + (pos.z * w + pz) * k;
-    FUN_00c0d1e0(&out);
+    FUN_00c0d1e0(this, 0, &out);
 }
 
 // @ 0x00c05810
@@ -985,7 +983,7 @@ void CB::func5a8h(int param_2)
         }
         char b;
         if (*(char*)(self + 0xb5e) == 0 &&
-            FUN_00bca0c0(*(void**)(self + 0xb48), 1, 1, 0, 0) != (void*)-1)
+            FUN_00bca0c0(*(void**)(self + 0xb48), 0, 1, 1, 0, 0) != (void*)-1)
             b = 1;
         else
             b = 0;
@@ -1255,13 +1253,13 @@ void* __cdecl FUN_00c06000()
 void NodePool::AllocChunk(void* param_2)
 {
     uint8_t scratch[0x14];
-    FUN_00c048c0(param_2, &scratch[0]);
+    FUN_00c048c0(&scratch[0], 0, param_2);
     int n = (((int)mppFreeListEnd - (int)mpBlocksBegin) >> 2) + 1;
     if (n >= mBlockCount)
-        FUN_00ac4060(this, 1, 1, 0);
+        FUN_00ac4060(this, 0, 1, 1);
     void* blk = operator_new_eastl(0xa0, "Simulator", 0, 0, 0x13ebb38, 0xd1);
     *(void**)((char*)mppFreeListEnd + 4) = blk;
-    if (mpPoolBegin) FUN_00c048c0(&scratch[0], 0);
+    if (mpPoolBegin) FUN_00c048c0(mpPoolBegin, 0, &scratch[0]);
     uint32_t** fl = mppFreeListEnd;
     mppFreeListEnd = fl + 1;
     uint8_t* nb = (uint8_t*)fl[1];
