@@ -1295,7 +1295,7 @@ cCameraCtl* GetCameraCtl_s00d0_b090();                        // 0x00b3d280
 class cPlanetModel_s00d0_b090 {
 public:
     float DistanceBetweenPoints(const V3* a, const V3* b);   // 0x00b81470
-    const Matrix33* BuildSurfaceOrientation(const V3* pos, const V3* dir); // 0x00b7f190
+    const Quat* BuildSurfaceOrientation(Quat* pOut, const V3* pPos);      // 0x00b7f190 (ret 8)
 };
 cPlanetModel_s00d0_b090* PlanetModel();                        // 0x00b3d350
 const Matrix33* Matrix3FromQuaternion(Matrix33* out, const Quat* q);       // 0x0059c190
@@ -2628,7 +2628,6 @@ typedef u8    (VtblObj::*PMB1)(void*);
 // ---- items of slice s00d124e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable: 4100 4189 4244 4311 4312)
 void  Free5(void* a, void* b, void* c, void* d, void* e);                    // 0x00571db0
-void  FreePair(void* a, void* b);                                            // 0x00571d40
 void* GlobalManagerA();                                                      // 0x0067ddd0
 void* GlobalManagerB();                                                      // 0x00b3d240
 void* GlobalManagerC();                                                      // 0x00b3d280
@@ -2638,15 +2637,13 @@ u32   FUN_00b5b800();                                                        // 
 void* PropertyServer();                                                      // 0x0067de30
 void  FUN_006a12a0(void* pSelf, u32 key, void* pArg);                        // 0x006a12a0
 void  FUN_0064aba0(void* p);                                                 // 0x0064aba0
-void* FUN_00422eb0(void* a, void* b);                                        // 0x00422eb0
-void  FUN_0093db80(void* a, void* b);                                        // 0x0093db80
 void* FUN_00804ed0(void* a, void* b);                                        // 0x00804ed0
 struct CalleeSet {
     void  FUN_00d11f80(void* a, int n, void* b);      // 0x00d11f80
     void  FUN_00d0c5b0(void* a);                      // 0x00d0c5b0
     void  FUN_00d100b0(int a, int b);                 // 0x00d100b0
     void  FUN_00d099c0(void* a);                      // 0x00d099c0
-    void  FUN_00d0b540(void* a);                      // 0x00d0b540
+    void  FUN_00d0b540(void* pOut, float x, float y, float z);   // 0x00d0b540 (ret 0x10)
     u8    FUN_00d0a160();                             // 0x00d0a160
     void  FUN_00d0e170(void* a, int b);               // 0x00d0e170
     void  FUN_00d0b3b0(void* a);                      // 0x00d0b3b0
@@ -2660,7 +2657,7 @@ struct CalleeSet {
     void  FUN_00d0a470(void* a, void* b);             // 0x00d0a470
     void  FUN_00d08ad0();                             // 0x00d08ad0
     void  FUN_00d08a70(void* a, void* b);             // 0x00d08a70
-    void  FUN_00d08aa0();                             // 0x00d08aa0
+    void  FUN_00d08aa0(int nZero, float x, float y, float z);   // 0x00d08aa0 (ret 0x10)
     void  FUN_00d0d570(void* a);                      // 0x00d0d570
     void  FUN_005ca980(void* a);                      // 0x005ca980
     void  FUN_005cb240(void* a);                      // 0x005cb240
@@ -2669,9 +2666,9 @@ struct CalleeSet {
     void  FUN_00ea13e0();                             // 0x00ea13e0
     void* FUN_00bef6c0();                             // 0x00bef6c0
     void  FUN_00b10c40(int b);                        // 0x00b10c40
-    void  FUN_00b0f210();                             // 0x00b0f210
+    void  FUN_00b0f210(float* pA, float* pB, float* pC);   // 0x00b0f210 (ret 0xc)
     void* FUN_00b10260();                             // 0x00b10260
-    void  FUN_00b10340();                             // 0x00b10340
+    void  FUN_00b10340(float a, float b, float c);    // 0x00b10340 (ret 0xc)
     void  FUN_00b13bb0(void* a, void* b);             // 0x00b13bb0
     void* FUN_00b7f190();                             // 0x00b7f190
     void* FUN_00434040();                             // 0x00434040
@@ -4103,13 +4100,18 @@ virtual void s45();
     void ApplyViewport(void* pRect, void* pPoint);          // 0x007c4900 (thiscall)
     void DisbandUnit(char bFlag);                           // 0x00caa610 (thiscall)
 };
+struct IActionCircle;
+struct LinkPairList;
 struct ILinkAnchor : IEditorObj {                           // editor proxy with per-slot link flags
     uint8_t mPad04[0x274 - 4];
     bool    mLinkable[0x100];                               // +0x274
+    bool FUN_00c3f540();                                    // 0x00c3f540
 };
 struct ICreatureProxy : IEditorObj {                        // proxy with the placed flag
     uint8_t mPad04[0x289 - 4];
     bool    mbPlaced;                                       // +0x289
+    IActionCircle* FUN_00bd7f40();                          // 0x00bd7f40
+    LinkPairList*  FUN_00bd8230();                          // 0x00bd8230
 };
 struct IEffectHost {                                        // manager/audio host (+0x3c/+0x5c)
 virtual void   s00();
@@ -4176,13 +4178,10 @@ IEditorObj*  App_s00d1_1730();                                         // 0x0067
 IEffectHost* FUN_00b3d240_s00d1_1730();                                // 0x00b3d240
 float        DistancePointSegment(const SVec3* pA, const SVec3* pB,
                                   const SVec3* pC, float fD);   // 0x00698e00
-IEditorObj*  PlanetModel(const SVec3* pOut1, const SVec3* pOut2,
-                         const SVec3* pIn);                 // 0x00b3d350
-void         BuildSurfaceOrientation(IEditorObj* pModel);   // 0x00b7f1f0
-IActionCircle* FUN_00bd7f40(ICreatureProxy* pCurrent);      // 0x00bd7f40
-LinkPairList*  FUN_00bd8230(ICreatureProxy* pCurrent);      // 0x00bd8230
-bool         FUN_00c3f540(ILinkAnchor* pAnchor);            // 0x00c3f540
-void         FUN_00d0d880(void* pArg, tBuildingLinkEffect* pValue);  // 0x00d0d880
+struct cPlanetModel_s00d1_1730 {
+    void* BuildSurfaceOrientation_2(float* pOutQuat, const SVec3* pPoint, const SVec3* pUp);   // 0x00b7f1f0
+};
+cPlanetModel_s00d1_1730* PlanetModel_s00d1_1730();          // 0x00b3d350
 IEffectHost* GetAudioSystem();                              // 0x00a206f0 (EA::Audio::GetSystemAT)
 void         KillSetiEffects(uint32_t nID, void* pAudio);            // 0x00435ed0
 Node*        RBTreeIncrement(Node* pNode);                  // 0x00921580
@@ -4227,6 +4226,7 @@ struct cCommunityEditor_s00d1_1730 {
     VehicleList     mPotentialVehicles;                     // +0x1f0
 
     const SVec3* GetCommunityCenter();                                      // 0x00d09960 (thiscall)
+    void FUN_00d0d880(void* pArg, tBuildingLinkEffect* pValue);  // 0x00d0d880
     void RefreshOrCreateBuildingLinkEffect(LinkMap* map, int a, int b, SVec3 p1, SVec3 p2, int type);  // 0x00d11950 (cCommunityEditor::RefreshOrCreateBuildingLinkEffect)
     void ResetPlacementVisual();                                            // 0x00d0dea0 (thiscall)
     void SetManipulatedObject(void* pObject);                               // 0x00d09f60 (thiscall)
@@ -5047,6 +5047,8 @@ cSpaceGame_s00d0_91c0* SpaceGameGet_01002bd0();           // 0x01002bd0
 extern float g_14791d8;
 extern float g_13ec5b4;
 extern float g_147b9f0;
+extern float g_13f6adc;
+extern float g_15823a0;
 
 // @ 0x00d09d30
 void cCommunityEditor_s00d0_91c0::RemoveObjectFromCommunity(cSpatialObject* obj)
@@ -5769,8 +5771,8 @@ void* cCommunityEditor_s00d0_b090::CreateOneShotEffect(int id, float x, float y,
         pos.x = x; pos.y = y; pos.z = z;
         EffectTransform t;
         t.m.Assign((const Matrix33*)0x0169d5f0);
-        const Matrix33* orient = PlanetModel()->BuildSurfaceOrientation(&pos, &pos);
-        Matrix3FromQuaternion(&t.m, (const Quat*)orient);
+        Quat quat;
+        Matrix3FromQuaternion(&t.m, PlanetModel()->BuildSurfaceOrientation(&quat, &pos));
         effect->ApplyOrientation(&t);
         effect->Release();
     }
@@ -5786,8 +5788,8 @@ void cCommunityEditor_s00d0_b090::FUN_00d0bbd0(void** effectOut, float x, float 
         pos.x = x; pos.y = y; pos.z = z;
         EffectTransform t;
         t.m.Assign((const Matrix33*)0x0169d5f0);
-        const Matrix33* orient = PlanetModel()->BuildSurfaceOrientation(&pos, &pos);
-        Matrix3FromQuaternion(&t.m, (const Quat*)orient);
+        Quat quat;
+        Matrix3FromQuaternion(&t.m, PlanetModel()->BuildSurfaceOrientation(&quat, &pos));
         ((cEffect*)*effectOut)->ApplyOrientation(&t);
         ((cEffect*)*effectOut)->Release();
     }
@@ -7219,9 +7221,8 @@ int cCommunityEditor_s00d1_1730::EndVehiclePlacement(int nArg0, int nArg1)
         float fDist = DistancePointSegment(&pickPoint, &mPlanetOffset, &slotPos, 0.0f);
         (void)fDist;
 
-        SVec3 surface;
-        IEditorObj* pModel = PlanetModel(&probe, &surface, pVehicle->GetPositionCopy());
-        BuildSurfaceOrientation(pModel);
+        float aOrientation[4];
+        PlanetModel_s00d1_1730()->BuildSurfaceOrientation_2(aOrientation, &probe, mPlacementVehicle.p->GetPositionCopy());
 
         float dx = probe.x - mPlanetOffset.x;
         float dy = probe.y - mPlanetOffset.y;
@@ -7274,14 +7275,14 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
     if (!pCurrent)
         return;
 
-    IActionCircle* pActionCircle = FUN_00bd7f40(pCurrent);
+    IActionCircle* pActionCircle = pCurrent->FUN_00bd7f40();
 
     for (Node* pNode = map->Begin(); pNode != map->End(); pNode = RBTreeIncrement(pNode))
         pNode->value.mTicked = false;
 
     if (mpPalette && mpPalette->GetCurrentCategoryIndex() == 0) {
         if (nMode == 0) {
-            LinkPairList* pPairs = FUN_00bd8230(pCurrent);
+            LinkPairList* pPairs = pCurrent->FUN_00bd8230();
             int nCount = (int)(pPairs->mpEnd - pPairs->mpBegin);
             for (int i = 0; i < nCount; ++i) {
                 LinkPair* pPair = &pPairs->mpBegin[i];
@@ -7312,7 +7313,7 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
                 int nBase = 0;
                 for (int nRow = 0; nRow < 0xc4; nRow += 14) {
                     for (int nCol = 0; nCol < 14; ++nCol) {
-                        if ((!FUN_00c3f540(pAnchor)
+                        if ((!pAnchor->FUN_00c3f540()
                              || nRow == mCurrentSlot || nCol == mCurrentSlot)
                             && pAnchor->mLinkable[nSlotOffset + nBase + nCol]) {
                             ICircleSlot* pSlot1 = pActionCircle->SlotAt(nRow);
@@ -7364,6 +7365,27 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
     }
 }
 
+struct XformMsg_s00d1_24e0 : EffectTransform {
+    XformMsg_s00d1_24e0();                                // 0x00434040
+};
+static void SendPlacementXform(void* pEffect, void* pTarget)
+{
+    XformMsg_s00d1_24e0 msg;
+    Quat quat;
+    Matrix33 matrix;
+    msg.m = *Matrix3FromQuaternion(&matrix, PlanetModel()->BuildSurfaceOrientation(&quat, (const V3*)VRet0(pTarget, 0x2c)));
+    msg.flags |= 2;
+    msg.counter += 1;
+    const V3* pPos = (const V3*)VRet0(pTarget, 0x2c);
+    msg.x = pPos->x;
+    msg.y = pPos->y;
+    msg.z = pPos->z;
+    msg.flags |= 4;
+    msg.counter += 1;
+    VCall1(pEffect, 0x18, &msg);
+    VCall1(pEffect, 0x08, 0);
+}
+
 // @ 0x00d124e0
 void Class12::FUN_00d124e0(void* pArg)
 {
@@ -7409,30 +7431,7 @@ void Class12::FUN_00d124e0(void* pArg)
             mp278 = 0;
             VCall3(esi2, 0x2c, edi2, 0, &mp278);
             if (mp278 != 0) {
-                u8 local44[0x1c];
-                SELF(local44)->FUN_00434040();
-                {
-                    void* eax = VRet0(mpC0, 0x2c);
-                    void* t = SELF(local44 + 0x04)->FUN_00b3d350(eax);
-                    void* u = SELF(t)->FUN_00b7f190();
-                    void* v = SELF(local44 + 0x14)->FUN_0059c190(u);
-                    for (int i = 0; i < 9; ++i) ((u32*)local44)[9 + i] = ((u32*)v)[i];
-                    *(u16*)(local44 + 0x08) |= 2;
-                    *(u16*)(local44 + 0x0a) += 1;
-                    {
-                        void* w = VRet0(mpC0, 0x2c);
-                        *(u32*)(local44 + 0x04) = ((u32*)w)[0];
-                        *(u32*)(local44 + 0x08) = ((u32*)w)[1];
-                        *(u32*)(local44 + 0x0c) = ((u32*)w)[2];
-                    }
-                    *(u16*)(local44 + 0x00) |= 4;
-                    *(u16*)(local44 + 0x02) += 1;
-                    VCall1(mp278, 0x18, local44);
-                    {
-                        void* ep = mp278;
-                        VCall2(*(void**)ep, 0x08, 0, 0);
-                    }
-                }
+                SendPlacementXform(mp278, mpC0);
             }
         } else if (mB274 != al) {
             mB274 = al;
@@ -7444,55 +7443,11 @@ void Class12::FUN_00d124e0(void* pArg)
                 void* esi2 = GlobalManagerA();
                 VCall3(esi2, 0x2c, edi2, 0, &mp278);
                 if (mp278 != 0) {
-                    u8 local44[0x1c];
-                    SELF(local44)->FUN_00434040();
-                    {
-                        void* eax = VRet0(mpC0, 0x2c);
-                        void* t = SELF(local44 + 0x04)->FUN_00b3d350(eax);
-                        void* u = SELF(t)->FUN_00b7f190();
-                        void* v = SELF(local44 + 0x14)->FUN_0059c190(u);
-                        for (int i = 0; i < 9; ++i) ((u32*)local44)[9 + i] = ((u32*)v)[i];
-                        *(u16*)(local44 + 0x08) |= 2;
-                        *(u16*)(local44 + 0x0a) += 1;
-                        {
-                            void* w = VRet0(mpC0, 0x2c);
-                            FreePair(local44 + 0x04, w);
-                        }
-                        *(u16*)(local44 + 0x00) |= 4;
-                        *(u16*)(local44 + 0x02) += 1;
-                        VCall1(mp278, 0x18, local44);
-                        {
-                            void* ep = mp278;
-                            VCall2(*(void**)ep, 0x08, 0, 0);
-                        }
-                    }
+                    SendPlacementXform(mp278, mpC0);
                 }
             }
         } else {
-            u8 local44[0x1c];
-            SELF(local44)->FUN_00434040();
-            {
-                void* eax = VRet0(mpC0, 0x2c);
-                void* t = SELF(local44 + 0x04)->FUN_00b3d350(eax);
-                void* u = SELF(t)->FUN_00b7f190();
-                void* v = SELF(local44 + 0x14)->FUN_0059c190(u);
-                for (int i = 0; i < 9; ++i) ((u32*)local44)[9 + i] = ((u32*)v)[i];
-                *(u16*)(local44 + 0x08) |= 2;
-                *(u16*)(local44 + 0x0a) += 1;
-                {
-                    void* w = VRet0(mpC0, 0x2c);
-                    *(u32*)(local44 + 0x04) = ((u32*)w)[0];
-                    *(u32*)(local44 + 0x08) = ((u32*)w)[1];
-                    *(u32*)(local44 + 0x0c) = ((u32*)w)[2];
-                }
-                *(u16*)(local44 + 0x00) |= 4;
-                *(u16*)(local44 + 0x02) += 1;
-                VCall1(mp278, 0x18, local44);
-                {
-                    void* ep = mp278;
-                    VCall2(*(void**)ep, 0x08, 0, 0);
-                }
-            }
+            SendPlacementXform(mp278, mpC0);
         }
     }
 
@@ -7501,16 +7456,12 @@ void Class12::FUN_00d124e0(void* pArg)
         mp2c0 = 0;
     }
     if (mB208 == 0) {
+        float v[3];
         if (GlobalManagerC()) {
             Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)SELF(GlobalManagerC())->FUN_00b10260();
-            float v[3];
-            v[0] = w->x;
-            v[1] = w->y;
-            v[2] = w->z;
-            SELF(this)->FUN_00d0b540(v);
+            SELF(this)->FUN_00d0b540(v, w->x, w->y, w->z);
         }
         if (GlobalManagerC()) {
-            float v[3];
             SELF(GlobalManagerC())->FUN_00b13bb0(v, 0);
         }
     }
@@ -7554,15 +7505,11 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
     if (bFlag == 0) {
         void* esi = VRet0(pMsg, 0x14);
         nResult = 2;
-        u8 local30[0x18];
-        *(u16*)(local30 + 0x12) = 0;
-        *(u16*)(local30 + 0x16) = 0;
-        FUN_00422eb0(local30, &nResult);
-        VCall2(esi, 0x20, 0, local30);
-        if (*(u8*)(local30 + 0x10) & 4) {
-            FUN_0093db80(local30, 0);
+        cIntVariant_s00d0_a160 variant;
+        variant = (int)nResult;
+        VCall2(esi, 0x20, 0, &variant);
+        if (variant.mFlags & 4)
             return 0;
-        }
     }
 
     switch (nType) {
@@ -7580,11 +7527,8 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
             if (GlobalManagerC()) {
                 Vec3_s00d1_24e0* w = (Vec3_s00d1_24e0*)SELF(GlobalManagerC())->FUN_00b10260();
                 float v[3];
-                v[0] = w->x;
-                v[1] = w->y;
-                v[2] = w->z;
-                SELF(this)->FUN_00d0b540(v);
-                SELF(this)->FUN_00d08aa0();
+                SELF(this)->FUN_00d0b540(v, w->x, w->y, w->z);
+                SELF(this)->FUN_00d08aa0(0, v[0], v[1], v[2]);
             }
         }
         nResult = 0;
@@ -7614,9 +7558,16 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
                 break;
             case 1:
                 FUN_00804ed0(&mF2c8, &mF2cc);
-                if (GlobalManagerC()) {
-                    SELF(GlobalManagerC())->FUN_00b0f210();
-                    SELF(GlobalManagerC())->FUN_00b10340();
+                {
+                    float curX, curY;
+                    FUN_00804ed0(&curX, &curY);
+                    float dx = (curX - mF2c8) * g_13f6adc;
+                    float dy = (curY - mF2cc) * g_13f6adc;
+                    if (GlobalManagerC()) {
+                        float a0, a1, a2;
+                        SELF(GlobalManagerC())->FUN_00b0f210(&a0, &a1, &a2);
+                        SELF(GlobalManagerC())->FUN_00b10340(mF2d0 - dx * g_15823a0, mF2d4 + dy * g_15823a0, a2);
+                    }
                 }
                 nResult = 0;
                 break;
@@ -7649,13 +7600,9 @@ u8 Class12::FUN_00d12910(void* pMsg, int nType)
 
     {
         void* esi = VRet0(pMsg, 0x14);
-        u8 local44[0x18];
-        *(u16*)(local44 + 0x12) = 0;
-        *(u16*)(local44 + 0x16) = 0;
-        FUN_00422eb0(local44, &nResult);
-        VCall2(esi, 0x20, 0, local44);
-        if (*(u8*)(local44 + 0x10) & 4)
-            FUN_0093db80(local44, 0);
+        cIntVariant_s00d0_a160 variant;
+        variant = (int)nResult;
+        VCall2(esi, 0x20, 0, &variant);
     }
     return 0;
 }
