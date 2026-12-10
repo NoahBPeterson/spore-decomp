@@ -11,6 +11,7 @@
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cExprFunction.h"
 #include "EA/ArgScript/cICommand.h"
+#include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
@@ -1345,8 +1346,9 @@ void __fastcall FUN_007e4b20(cAppStateCmd* self, void* dummy, cArguments* args)
 }
 
 // @ 0x007e4bc0
-void FUN_007e4bc0(void* a)
-{ (void)a; }
+SP::cAppStateManager::~cAppStateManager()
+{
+}
 
 // @ 0x007e4e00
 void FUN_007e4e00(void* a, void* b)
