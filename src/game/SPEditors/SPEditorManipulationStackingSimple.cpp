@@ -72,18 +72,68 @@ class sp_vector {
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
   sp_vector& operator=(const sp_vector& x);
+  void EraseOutOfLine(T* first, T* last);   // 0x00454280 (retail calls the out-of-line erase here)
 };
 }
+namespace EA { namespace Swarm {
+class cIVisualEffect_s005b_c0f0 {
+ public:
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void Update(int mode);    // +0xc
+};
+}}
 namespace SP {
+struct cSPMatrix3_s005b_c0f0 {
+  float m[9];
+  cSPMatrix3_s005b_c0f0() {}
+  cSPMatrix3_s005b_c0f0(const cSPMatrix3_s005b_c0f0& o) { Assign(o); }
+  void Assign(const cSPMatrix3_s005b_c0f0& o);   // 0x0041cb40
+};
+struct cSPEditorModelRefCount_s005b_c0f0 {   // EA::RefCountTemplate<int> sub-object of cSPEditorModel (vptr at +4, count at +8)
+  virtual void Destroy(int flag);
+  int mnRefCount;
+  void AddRef() { ++mnRefCount; }
+  __forceinline int Release() {
+    int n = --mnRefCount;
+    if (n == 0) {
+      mnRefCount = 1;
+      Destroy(1);
+    }
+    return n;
+  }
+};
+class cSPEditorModel_s005b_c0f0 {
+ public:
+  virtual void v0();
+  cSPEditorModelRefCount_s005b_c0f0 rc;   // +0x4
+  void AddRef() { rc.AddRef(); }
+  int Release() { return rc.Release(); }
+  bool UsingSymmetry();                   // 0x004adc40
+};
 class cSPEditorBlock_s005b_c0f0 {
  public:
   virtual void v0();
   virtual void AddRef();
   virtual void Release();
-  char pad04[0x33c - 4];
-  void* m33c;                       // +0x33c
+  char pad04[0x28 - 4];
+  cSPEditorModel_s005b_c0f0* mpModel;   // +0x28
+  char pad2c[0x48 - 0x2c];
+  cSPVector3_s005b_c0f0 mPosition;      // +0x48
+  char pad54[0x60 - 0x54];
+  cSPMatrix3_s005b_c0f0 mOrientation;   // +0x60
+  char pad84[0xa8 - 0x84];
+  cSPMatrix3_s005b_c0f0 mBaseOrientation;   // +0xa8
+  char padcc[0x33c - 0xcc];
+  cSPEditorBlock_s005b_c0f0* mpParent;  // +0x33c
   cSPEditorBlock_s005b_c0f0** mChildrenBegin;  // +0x340
   cSPEditorBlock_s005b_c0f0** mChildrenEnd;    // +0x344
+  char pad348[0xdc8 - 0x348];
+  unsigned int mFlagsA;                 // +0xdc8
+  unsigned int mFlagsB;                 // +0xdcc
+  bool Unk43bbc0(int a);                // 0x0043bbc0
+  bool NeedPostUpdate();                // 0x00435c80
 };
 }
 namespace SP {
@@ -107,7 +157,7 @@ class cSPEditorManipulationStackingSimple : public cSPEditorManipulationObject_s
   char pad21[0x24 - 0x21];
   cSPEditorBlock_s005b_c0f0* mOriginalParent;                                    // +0x24
   eastl::sp_vector<EA::AutoRefCount_s005b_c0f0<cSPEditorBlock_s005b_c0f0> > mPileList;      // +0x28
-  eastl::sp_vector<void*> mEffectList;                                // +0x3c
+  eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*> mEffectList;   // +0x3c
   cSPVector3_s005b_c0f0 mMouseOffset;                                            // +0x50
   float mX;                                                           // +0x5c
   float mY;                                                           // +0x60
@@ -117,11 +167,42 @@ class cSPEditorManipulationStackingSimple : public cSPEditorManipulationObject_s
   cSPEditorManipulationStackingSimple();                                       // @ 0x005bc860
   ~cSPEditorManipulationStackingSimple();                                      // @ 0x005bc930
   void Init(cSPEditorBlock_s005b_c0f0** block, cSPVector3_s005b_c0f0 offset);
-  bool DoOnMouseDown();
-  void Other1();
-  void Other2();
+  bool OnMouseUp(unsigned int button, float x, float y, unsigned int flags);        // 0x005bc630
+  bool DoOnMouseDown(unsigned int button, float x, float y, unsigned int flags);    // 0x005bcaa0
+  void PostEvent(uint32_t id);
 };
 }
+namespace SP {
+typedef EA::AutoRefCount_s005b_c0f0<cSPEditorBlock_s005b_c0f0> BlockRef_s005b_c0f0;
+class cSPEditorAnimatedEventInfo_s005b_c0f0 {
+ public:
+  cSPEditorAnimatedEventInfo_s005b_c0f0();   // 0x0059d960
+  virtual void v0();
+  virtual int AddRef();                      // +0x4
+  virtual int Release();                     // +0x8
+  uint32_t mData[11];
+  void MessagePost(uint32_t id, cSPEditorBlock_s005b_c0f0* block, cSPEditorModel_s005b_c0f0* model, unsigned int a,
+                   bool b, float c, int d, int e, float f);   // 0x0059d840
+};
+struct cUIHints_s005b_c0f0 {
+  void ActivateHint(uint32_t id);            // 0x0067c830
+};
+cUIHints_s005b_c0f0* GetUIHints_s005b_c0f0();   // 0x0067cac0
+void SetSymmetricBlocksUIState_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int state);   // 0x004a7f30
+void BuildPileList_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int depth);               // 0x0048c790
+void RecordBlockAndPileHistory_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);              // 0x004961d0
+void ReleaseRefs_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);                            // 0x004a8860
+void DeleteInvalidBlocks_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);                    // 0x004a6f10
+void UpdatePostBlock_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block);                                    // 0x0049cfd0
+BlockRef_s005b_c0f0* RemoveCopyBlocks_s005b_c0f0(BlockRef_s005b_c0f0* first, BlockRef_s005b_c0f0* last, BlockRef_s005b_c0f0* result,
+                                                const BlockRef_s005b_c0f0* value);                    // 0x005aa740
+eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*> GetBlockEffects_s005b_c0f0(cSPEditorModel_s005b_c0f0* model, unsigned int effectId);   // 0x004a37f0
+float GetAlignmentPosition_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 pos, cSPMatrix3_s005b_c0f0 m2,
+                                      cSPVector3_s005b_c0f0* outPos, cSPMatrix3_s005b_c0f0* outRot, bool* flag, int mode,
+                                      cSPMatrix3_s005b_c0f0 m1);                                      // 0x00490a70
+}
+extern const float g_13eb1bc;   // -1.0f
+void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // EA 6-arg operator new (0x00f473a0)
 // ---- items of slice s005bc0f0 end
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -290,10 +371,43 @@ class cSPEditorManipulationStackingSimple_s005b_ccc0 {
 }
 // ---- items of slice s005bccc0 end
 
-// @ 0x005bc630
 namespace SP {
-void cSPEditorManipulationStackingSimple::Other2()
-{}
+__forceinline void cSPEditorManipulationStackingSimple::PostEvent(uint32_t id)
+{
+  cSPEditorAnimatedEventInfo_s005b_c0f0* ev = new ("Editor", 0, 0, 0, 0) cSPEditorAnimatedEventInfo_s005b_c0f0();
+  if (ev)
+    ev->AddRef();
+  cSPEditorBlock_s005b_c0f0* block = mBlock.mpObject;
+  cSPEditorModel_s005b_c0f0* model = block ? block->mpModel : 0;
+  ev->MessagePost(id, block, model, 0, false, 0.0f, 0, -1, 1.0f);
+  if (ev)
+    ev->Release();
+}
+
+// @ 0x005bc630
+bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x, float y, unsigned int flags)
+{
+  (void)button; (void)x; (void)y; (void)flags;
+  if (mChangedObject) {
+    if (mOriginalParent) {
+      if (mBlock.mpObject->mpParent)
+        PostEvent(0xda95baa5);
+      else
+        PostEvent(0x428e920);
+    } else if (mBlock.mpObject->mpParent) {
+      PostEvent(0x8e04ce1a);
+    }
+  }
+
+  int count = (int)(mEffectList.mpEnd - mEffectList.mpBegin);
+  for (int i = 0; i < count; ++i)
+    mEffectList.mpBegin[i]->Update(0);
+
+  DeleteInvalidBlocks_s005b_c0f0(mBlock.mpObject, &mPileList);
+  if (mBlock.mpObject->NeedPostUpdate())
+    UpdatePostBlock_s005b_c0f0(mBlock.mpObject);
+  return true;
+}
 }  // namespace SP
 
 // @ 0x005bc7f0
@@ -304,7 +418,7 @@ void cSPEditorManipulationStackingSimple::Init(cSPEditorBlock_s005b_c0f0** block
   mMouseOffset = offset;
   mOriginalMouseOffset = offset;
   if (mBlock)
-    mOriginalParent = (cSPEditorBlock_s005b_c0f0*)mBlock->m33c;
+    mOriginalParent = mBlock->mpParent;
   mNewAttachment = false;
 }
 }  // namespace SP
@@ -344,8 +458,51 @@ template <typename T> sp_vector<T>& sp_vector<T>::operator=(const sp_vector<T>& 
 
 // @ 0x005bcaa0
 namespace SP {
-bool cSPEditorManipulationStackingSimple::DoOnMouseDown()
-{ return false; }
+bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, float x, float y, unsigned int flags)
+{
+  (void)button; (void)flags;
+  cSPEditorModel_s005b_c0f0* model = mBlock.mpObject->mpModel;
+  if (model)
+    model->AddRef();
+
+  mPileList.EraseOutOfLine(mPileList.mpBegin, mPileList.mpEnd);
+  BuildPileList_s005b_c0f0(mBlock.mpObject, &mPileList, 0);
+
+  BlockRef_s005b_c0f0* first = mPileList.mpBegin;
+  BlockRef_s005b_c0f0* last = mPileList.mpEnd;
+  while (first != last && first->mpObject != mBlock.mpObject)
+    ++first;
+  if (first != last)
+    first = RemoveCopyBlocks_s005b_c0f0(first + 1, last, first, &mBlock);
+  mPileList.EraseOutOfLine(first, last);
+
+  RecordBlockAndPileHistory_s005b_c0f0(mBlock.mpObject, &mPileList);
+  if (!model->UsingSymmetry())
+    ReleaseRefs_s005b_c0f0(mBlock.mpObject, &mPileList);
+
+  if (!((mBlock.mpObject->mFlagsA >> 12) & 1)) {
+    if (((mBlock.mpObject->mFlagsB >> 12) & 1) || ((mBlock.mpObject->mFlagsB >> 13) & 1))
+      mEffectList = GetBlockEffects_s005b_c0f0(mBlock.mpObject->mpModel, 0x6027fb5a);
+    if (mEffectList.size() == 0)
+      GetUIHints_s005b_c0f0()->ActivateHint(0xf49e842);
+  }
+
+  SetSymmetricBlocksUIState_s005b_c0f0(mBlock.mpObject, &mPileList, 0);
+  mX = x;
+  mY = y;
+
+  cSPVector3_s005b_c0f0 alignedPos = mBlock.mpObject->mPosition;
+  cSPMatrix3_s005b_c0f0 localRot(mBlock.mpObject->mOrientation);
+  bool flagC = mBlock.mpObject->Unk43bbc0(0);
+  float score = GetAlignmentPosition_s005b_c0f0(mBlock.mpObject, &mPileList, mBlock.mpObject->mPosition, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation),
+                                                &alignedPos, &localRot, &flagC, 1, cSPMatrix3_s005b_c0f0(mBlock.mpObject->mBaseOrientation));
+  if (score > g_13eb1bc)
+    mUnk70 = true;
+
+  if (model)
+    model->Release();
+  return true;
+}
 }  // namespace SP
 
 // @ 0x005bccc0
