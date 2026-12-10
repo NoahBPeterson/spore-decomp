@@ -1,1 +1,0 @@
-00daccf0 4 regalloc: retail computes the object pointer for Mode0A with lea eax,[esi+0xc0]; mine adds to esi in place

@@ -1,0 +1,1 @@
+slices/s00d709c0/s00d709c0.cpp  ?FUN_00d709c0@@YA_NPAVcSPCreatureBase@@@Z  00d709c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

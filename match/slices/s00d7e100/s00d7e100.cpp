@@ -39,6 +39,8 @@ struct behavior_stimuli { u32 m0; cHandle* mpTarget; void GetAny(); };   // 0x00
 // @ 0x00d7e100
 float FUN_00d7e100(cCreature* self, int, int, int, behavior_stimuli* stim, bool* flag)
 {
+    struct PadBase { char pad[0x5a8]; };
+    struct Deriv : PadBase, cHandle {};
     cOrder* q = self->mpQueueOwner->mQueue.Play(0x40000, 0);
     if (q) {
         cCreature* other = WatchMemoryBlock(q);
@@ -47,7 +49,7 @@ float FUN_00d7e100(cCreature* self, int, int, int, behavior_stimuli* stim, bool*
             && (!self->Bit8() || FUN_00d7e090(other->mSpatial.GetPosition()))) {
             if (stim)
                 stim->GetAny();
-            cHandle* h = &other->mHandle;
+            cHandle* h = static_cast<cHandle*>(reinterpret_cast<Deriv*>(other));
             *flag = true;
             stim->mpTarget = h;
             return 1.0f;
@@ -59,6 +61,8 @@ float FUN_00d7e100(cCreature* self, int, int, int, behavior_stimuli* stim, bool*
 // @ 0x00d7e1c0
 float FUN_00d7e1c0(cCreature* self, int, int, int, behavior_stimuli* stim, bool* flag)
 {
+    struct PadBase { char pad[0x5a8]; };
+    struct Deriv : PadBase, cHandle {};
     cOrder* q = self->mpQueueOwner->mQueue.Play(0x40000, 0);
     if (q) {
         cCreature* other = GetAnimalFromStimulus(q);
@@ -70,7 +74,7 @@ float FUN_00d7e1c0(cCreature* self, int, int, int, behavior_stimuli* stim, bool*
                 if (stim)
                     stim->GetAny();
                 *flag = true;
-                stim->mpTarget = &other->mHandle;
+                stim->mpTarget = static_cast<cHandle*>(reinterpret_cast<Deriv*>(other));
                 return 1.0f;
             }
         }
