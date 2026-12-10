@@ -3,3 +3,4 @@ slices/s01128b30/s01128b30.cpp  ?isCollisionEnabled@hkGroupCollisionFilter@@UBE?
 slices/s01128b30/s01128b30.cpp  ?hkGroupCollisionFilter_create@@YAPAVhkGroupCollisionFilter@@I@Z  011294e0  /vc71 /O2 /MD /Gy /TP
 slices/s01128b30/s01128b30.cpp  ?entityRemovedCallback@hkEntityListenerSlot@@UAEXPAVhkEntity@@@Z  01129d20  /vc71 /O2 /MD /Gy /TP
 slices/s01128b30/s01128b30.cpp  ?isCollisionEnabled@hkGroupCollisionFilter@@UBE?AVhkBool@@PBX0I@Z  01129b40  /vc71 /O2 /MD /Gy /TP
+slices/s01128b30/s01128b30.cpp  ?isCollisionEnabled@hkPairwiseCollisionFilter@@QBE?AVhkBool@@ABVhkCollidable@@0@Z  01129360  /vc71 /O2 /MD /Gy /TP

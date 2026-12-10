@@ -132,3 +132,5 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?Insert@KTable@@QAEPAUInsertRes@@PAU2@PBUKey4@@H@Z  00a26e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?LoadShared@@YG_NPAUIStream_@@PAUItem@@HH@Z  00a22b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FindAndCall3@RDD@@QAE_JPAX_J000@Z  00a24bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?merge@SList@@QAEXAAU1@P6A_NPAUSnd@@1@Z@Z  00a22410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?RemovePrimitiveFromUpdate@AudioSystem_s00a2_5c40@@QAEIPAX@Z  00a26040  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

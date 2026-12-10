@@ -349,25 +349,29 @@ void Device::Reset(int* p)
 // ---------------------------------------------------------------------------
 void __cdecl FUN_011f8070(void* hwnd, u16 w, u16 h)
 {
+    u16 ww = w;
+    u16 hh = h;
     if (g_state != 2)
         return;
     if (hwnd == g_window) {
-        if (g_presentW == (int)w && g_presentH == (int)h) {
+        if (g_presentW == (int)ww && g_presentH == (int)hh) {
             void* d = g_d3d9dev;
             int r = ((int(__stdcall*)(void*))VTD(d)[3])(d);
             if (r != (int)0x88760869)
                 return;
         }
-        g_presentW = w;
-        g_presentH = h;
+        g_presentW = ww;
+        g_presentH = hh;
         FUN_011f7d00(g_params);
     }
     rwg_D3D9ResetAndRestoreDevice();
     if (hwnd == g_window) {
-        *(u16*)((char*)g_rasterA + 0xc) = w;
-        *(u16*)((char*)g_rasterA + 0xe) = h;
-        *(u16*)((char*)g_rasterB + 0xc) = w;
-        *(u16*)((char*)g_rasterB + 0xe) = h;
+        void* a = g_rasterA;
+        *(u16*)((char*)a + 0xc) = ww;
+        *(u16*)((char*)a + 0xe) = hh;
+        void* b = g_rasterB;
+        *(u16*)((char*)b + 0xc) = ww;
+        *(u16*)((char*)b + 0xe) = hh;
     }
 }
 

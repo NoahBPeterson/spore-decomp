@@ -2,7 +2,6 @@
 011290b0  83   hkReorientAction::clone: reinit call shape / field copy schedule differs
 01129130  213  hkPoweredChainMapper dtor: refcount loop and hkArray free schedule differ
 01129290  109  hkPhysicsData dtor: refcount loop and hkArray free schedule differ
-01129360  85   hkPairwiseCollisionFilter::isCollisionEnabled: min/max + pair scan register shape differs
 011293c0  91   hkPairwiseCollisionFilter::entityRemovedCallback: compaction loop shape differs
 01129640  159  hkMotorAction ctor: base-ctor chain and x87 normalize schedule differ
 01129c70  3    hkDisableEntityCollisionFilter::isCollisionEnabled: only prologue push edi placement differs (retail: test esi,esi; push edi; jle, ours: push edi; test). Tried cached n vs direct m_n, for/while, i declared outside: all hoist push edi before the test
