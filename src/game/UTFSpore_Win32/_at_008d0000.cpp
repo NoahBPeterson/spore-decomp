@@ -880,11 +880,6 @@ extern "C" void  __cdecl FUN_0093be30(void* self, void* a, void* b, int c, int d
 extern "C" void* __cdecl FUN_0093bde0(void* self);                          // 0x93bde0
 extern "C" void* __cdecl FUN_00931da0(void* self, int a);                   // 0x931da0
 extern "C" void* __cdecl FUN_00931e70(void* self);                          // 0x931e70 FileStream dtor
-extern "C" char  __cdecl FUN_009318f0(void* self, int a, int b, int c, int d); // 0x9318f0 Open
-extern "C" void  __cdecl FUN_00931810(void* self, const wchar_t* p);        // 0x931810 SetPath
-extern "C" unsigned __cdecl FUN_00931ce0(void* self, void* buf, unsigned n);// 0x931ce0 Read
-extern "C" void* __cdecl FUN_00931a70(void* self);                          // 0x931a70 GetStream
-extern "C" void* __cdecl FUN_00931b70(void* self);                          // 0x931b70 GetDatabase
 extern "C" void* __cdecl FUN_00609d90(void* a, void* b, void* c, void* d);  // 0x609d90 eastl::search
 extern "C" void* __cdecl FUN_008dcbf0(void* self);                          // 0x8dcbf0
 extern "C" void*    __cdecl memmove(void* d, const void* s, unsigned n);
@@ -2180,14 +2175,14 @@ void* PFRecordWrite_s008d_d0d0::_virtual_dtor(int flags)
 // @ 0x008dd510
 extern "C" int FUN_008dd510(const wchar_t* path)
 {
-    char fs[0x22c];
-    FUN_00931da0(fs, 0);
-    FUN_00931810(fs, path);
-    if (!FUN_009318f0(fs, 1, 6, 1, 0)) {
-        FUN_00931e70(fs);
+    char fsMem[sizeof(EA::IO::FileStream)];
+    EA::IO::FileStream* fs = new (fsMem) EA::IO::FileStream((const char*)0);
+    fs->EA::IO::FileStream::SetPath(path);
+    if (!fs->EA::IO::FileStream::Open(1, 6, 1, 0)) {
+        fs->EA::IO::FileStream::~FileStream();
         return -1;
     }
-    unsigned total = (unsigned)FUN_00931b70(fs);
+    unsigned total = fs->EA::IO::FileStream::GetSize();
     unsigned* buf = (unsigned*)operator_new(0x201, "EASTL", 0, 0, "", 0xd1);
     operator_new_arr(buf, 0, 0x200);
     *((char*)buf + 0x200) = 0;
@@ -2203,7 +2198,7 @@ extern "C" int FUN_008dd510(const wchar_t* path)
     if (total != 0) {
         unsigned patLen = (unsigned)(pat + 0x10 - pat);
         do {
-            unsigned got = FUN_00931ce0(fs, (char*)buf + filled, 0x200 - filled);
+            unsigned got = fs->EA::IO::FileStream::Read((char*)buf + filled, 0x200 - filled);
             unsigned r = FUN_00609d90(buf, buf + 0x80, pat, pat + patLen) == buf + 0x80
                              ? (unsigned)((char*)buf + patLen - (char*)buf)
                              : 0xffffffff;
@@ -2217,11 +2212,11 @@ extern "C" int FUN_008dd510(const wchar_t* path)
                 break;
         } while (true);
     }
-    FUN_00931a70(fs);
+    fs->EA::IO::FileStream::Close();
     operator_delete__(pat);
     if (buf != 0)
         operator_delete__(buf);
-    FUN_00931e70(fs);
+    fs->EA::IO::FileStream::~FileStream();
     return found;
 }
 

@@ -190,7 +190,7 @@ class cParser { public:
 }
 }
 void* ObjectErrorSingleton();       // 0x008de1a0
-void  cCommandBase_ctor(void* p);   // 0x0083c800
+void __fastcall cCommandBase_ctor(void* p);   // 0x0083c800
 struct IncludeRecord {
     void*    mvftable;     // +0x00
     EA::ArgScript::cParser* mParser;      // +0x04
@@ -446,9 +446,9 @@ typedef unsigned int   u32;
 
 // ---- items of slice s0084faf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int  FUN_0084fa60(int);             // 0x0084fa60
-extern void* galloc(int size);                           // 0x0087d4a0 __stdcall
-extern int  gwrite_s0084_faf0(void* out, void* buf, unsigned len);  // 0x0087d510 __stdcall
-extern int  gfree_s0084_faf0(void* p);                              // 0x0087d4c0 __stdcall
+extern void* __stdcall galloc(int size);                           // 0x0087d4a0 __stdcall
+extern int __stdcall gwrite_s0084_faf0(void* out, void* buf, unsigned len);  // 0x0087d510 __stdcall
+extern int __stdcall gfree_s0084_faf0(void* p);                              // 0x0087d4c0 __stdcall
 // ---- items of slice s0084faf0 end
 
 // @ 0x008407c0
@@ -506,17 +506,18 @@ const char* __cdecl NextToken(const char* s, int* len, const char* delims)
 }
 
 // @ 0x008476b0
-char __cdecl FUN_008476b0(void*, void* a2)
+char __cdecl FUN_008476b0(void* a1, void* a2)
 {
     char result = 0;
     int* app = (int*)ObjectErrorSingleton();
     int* parser = (int*)((int(__thiscall*)(int*, void*))*(int*)(*app + 0x58))(app, a2);
+    int* obj = 0;
     if (parser) {
-        unsigned char local = 0;
-        char ok = ((char(__thiscall*)(int*, void*, void*, int, int, int, int))*(int*)(*parser + 0x34))(
-            parser, a2, &local, 1, 6, 1, 0);
+        char ok = ((char(__thiscall*)(int*, void*, int**, int, int, int, int, int))*(int*)(*parser + 0x34))(
+            parser, a2, &obj, 1, 6, 1, 0, 0);
         result = 0;
         if (ok) {
+            int* tok = (int*)((void*(__thiscall*)(int*))*(int*)(*obj + 0x18))(obj);
             IncludeRecord* rec = (IncludeRecord*)EAAllocate(0x18, "IncludeRecord", 0, 0, 0, 0);
             if (rec) {
                 int* src = (int*)a2;
@@ -525,18 +526,20 @@ char __cdecl FUN_008476b0(void*, void* a2)
                 rec->mField10 = (void*)src[2];
                 rec->mField14 = (void*)src[1];
             }
-            ((void(__thiscall*)(int*, int*))*(int*)(*parser + 0x18))(parser, (int*)rec);
-            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)parser + 0x14))(parser, "include", rec);
-            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)parser + 0x14))(parser, "sinclude", rec);
-            ((void(__thiscall*)(void*))*(int*)(*(int*)parser + 0x30))(parser);
-            char r = ((char(__thiscall*)(void*, void*))*(int*)(*(int*)parser + 0x4c))(parser, rec);
-            ((void(__thiscall*)(void*, int))*(int*)(*(int*)parser + 0x34))(parser, r == 0);
+            if (rec)
+                ((void(__thiscall*)(void*))*(int*)(*(int*)rec + 0xc))(rec);
+            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)a1 + 0x14))(a1, "include", rec);
+            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)a1 + 0x14))(a1, "sinclude", rec);
+            ((void(__thiscall*)(void*))*(int*)(*(int*)a1 + 0x30))(a1);
+            char r = ((char(__thiscall*)(void*, int*))*(int*)(*(int*)a1 + 0x4c))(a1, tok);
+            ((void(__thiscall*)(void*, int))*(int*)(*(int*)a1 + 0x34))(a1, r == 0);
+            ((void(__thiscall*)(void*))*(int*)(*obj + 0x24))(obj);
             if (rec)
                 ((void(__thiscall*)(void*))*(int*)(*(int*)rec + 0x10))(rec);
             result = r;
         }
-        if (parser)
-            ((void(__thiscall*)(void*))*(int*)(*parser + 8))(parser);
+        if (obj)
+            ((void(__thiscall*)(void*))*(int*)(*obj + 8))(obj);
     }
     return result;
 }
