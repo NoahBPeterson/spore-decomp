@@ -17,7 +17,6 @@ int   sub_704620(void*, void*);
 int   sub_704670(void*, void*);
 int   sub_7046c0(void*, void*);
 void* sub_f473a0(unsigned size, const char* name, int, int, int, int); // EA_alloc
-void  sub_b5f950(void**, void*);                                       // AutoRefCount::operator=
 
 extern int g_types[6];     // 0x140c5f4 (masked)
 
@@ -410,6 +409,20 @@ bool FUN_00704950(int param_1, Factory4950* param_2, int param_3, int param_4)
 }
 
 // ==========================================================================
+// AutoRefCount: assignment is out of line (0x00b5f950, thiscall, ret 4)
+// ==========================================================================
+struct IRc {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ARc {
+    IRc* mp;
+    ARc() : mp(0) {}
+    ~ARc() { if (mp) mp->Release(); }
+    ARc& Assign(void* p);   // 0x00b5f950
+};
+
+// ==========================================================================
 // @ 0x00704dc0  property-bitmap factory (alloc + construct by format id)
 // ==========================================================================
 bool __stdcall FUN_00704dc0(void** out, int type, int param_3)
@@ -456,12 +469,11 @@ bool __stdcall FUN_00704dc0(void** out, int type, int param_3)
     default:
         return false;
     }
-    void* local = 0;
-    sub_b5f950(&local, p);
-    if (local != 0) {
-        *out = local;
-        ((void(__thiscall*)(void*))(*(void***)local)[0])(local);
-        ((void(__thiscall*)(void*))(*(void***)local)[1])(local);
+    ARc local;
+    local.Assign(p);
+    if (local.mp != 0) {
+        *out = local.mp;
+        local.mp->AddRef();
         return true;
     }
     return false;
@@ -471,26 +483,24 @@ bool __stdcall FUN_00704dc0(void** out, int type, int param_3)
 // @ 0x00704f60  construct + register a property bitmap through a virtual
 // ==========================================================================
 struct W4f60 {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+    virtual void w8();
+    virtual bool Register(IVt* obj, IRc* res, int a, int b);   // +0x24
     bool F(IVt* param_2, void** param_3, int param_4, int param_5);
 };
 bool W4f60::F(IVt* param_2, void** param_3, int param_4, int param_5)
 {
-    char* self = (char*)this;
-    void* local = 0;
+    ARc local;
     int* q = (int*)param_2->v4();
-    FUN_00704dc0(&local, param_5, q[1]);
-    if (local != 0) {
-        bool (__thiscall *fn)(char*, IVt*, void*, int, int) =
-            (bool (__thiscall *)(char*, IVt*, void*, int, int))(*(void***)self)[9];
-        if (fn(self, param_2, local, param_4, param_5)) {
-            *param_3 = local;
-            ((void(__thiscall*)(void*))(*(void***)local)[0])(local);
-            ((void(__thiscall*)(void*))(*(void***)local)[1])(local);
+    FUN_00704dc0((void**)&local.mp, param_5, q[1]);
+    if (local.mp != 0) {
+        if (Register(param_2, local.mp, param_4, param_5)) {
+            *param_3 = local.mp;
+            local.mp->AddRef();
             return true;
         }
     }
-    if (local != 0)
-        ((void(__thiscall*)(void*))(*(void***)local)[1])(local);
     return false;
 }
 

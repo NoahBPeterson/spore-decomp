@@ -1953,6 +1953,53 @@ void SP_AddColourSample(float* colour, int n, float* dir, float* dst)
     shAcc(c,  dst + 96, kSH_Y_44, _mm_set1_ps(xx * xx - 6.0f * xx * yy + yy * yy));
 }
 
+// Radicands the original keeps in .rdata: it computes each band constant as sqrt() at run time (fsqrt).
+extern "C" const double g_140ece8;
+extern "C" const double g_140ece0;
+extern "C" const double g_140ecd8;
+extern "C" const double g_140ecd0;
+extern "C" const double g_140ecc8;
+extern "C" const double g_140ecc0;
+extern "C" const double g_140ecb8;
+extern "C" const double g_140ecb0;
+extern "C" const double g_140eca8;
+extern "C" const double g_140eca0;
+extern "C" const double g_140c4f0;
+extern "C" const double g_140ec98;
+extern "C" const double g_140ec90;
+extern "C" const double g_140ec88;
+extern "C" const double g_140ec80;
+extern "C" const double g_140ec78;
+extern "C" const double g_140ec70;
+extern "C" const double g_140ec68;
+extern "C" const double g_140ec60;
+extern "C" const double g_140ec58;
+extern "C" const double g_140ec50;
+extern "C" const double g_140ec48;
+extern "C" const double g_140ec40;
+extern "C" const double g_140ec38;
+extern "C" const double g_140ec30;
+extern "C" const double g_140ec28;
+extern "C" const double g_140ec20;
+extern "C" const double g_140ec18;
+extern "C" const double g_140ec10;
+extern "C" const double g_140ec08;
+extern "C" const double g_140ec00;
+extern "C" const double g_140ebf8;
+extern "C" const double g_140ebf0;
+extern "C" const double g_140ebe8;
+extern "C" const double g_140ebe0;
+#pragma intrinsic(sqrt)
+static __forceinline double Sq(double x) { return sqrt(x); }
+
+// Force an intermediate through single-precision memory, matching the original's SSE
+// mulss/mulps rounding step (the rest of the function is x87 and keeps extended precision).
+static __forceinline float R32(float x)
+{
+    volatile float t = x;
+    return t;
+}
+
 // @ 0x00794e80
 void RotateZHToSHAdd(const float* dir, int bands, const float* color, const float* zh, float* shOut)
 {
@@ -1973,13 +2020,13 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
         float y = dir[1];
         float z = dir[2];
         float x = dir[0];
-        float w = zhBand * y;
+        float w = R32(zhBand * y);
         shOut[4] += w * r;
         shOut[5] += w * g;
         shOut[6] += w * b;
         shOut[7] += w * a;
-        w = zhBand * z;
-        zhBand = zhBand * x;
+        w = R32(zhBand * z);
+        zhBand = R32(zhBand * x);
         shOut[8] += w * r;
         shOut[9] += w * g;
         shOut[10] += w * b;
@@ -1997,7 +2044,7 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
             bandA[3] = ((x * z) * 2.0f) * k104;
             float* dst = shOut + 16;
             for (int i = 0; i < 5; ++i) {
-                w = bandA[i] * zhBand;
+                w = R32(bandA[i] * zhBand);
                 dst[0] += w * r;
                 dst[1] += w * g;
                 dst[2] += w * b;
@@ -2020,7 +2067,7 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
                 zhBand = zh[3];
                 dst = shOut + 36;
                 for (int i = 0; i < 7; ++i) {
-                    w = bandB[i] * zhBand;
+                    w = R32(bandB[i] * zhBand);
                     dst[0] = w * r;
                     dst[1] = w * g;
                     dst[2] = w * b;
@@ -2051,7 +2098,7 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
                                    (k1dc * bandB[6]) * z;
                     dst = shOut + 64;
                     for (int i = 0; i < 9; ++i) {
-                        w = bandA[i] * zhBand;
+                        w = R32(bandA[i] * zhBand);
                         dst[0] = w * r;
                         dst[1] = w * g;
                         dst[2] = w * b;
@@ -2059,36 +2106,36 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
                         dst += 4;
                     }
                     if (5 < bands) {
-                        bandB[0] = (bandA[8] * y + bandA[0] * x) * 0.94868326f;
-                        bandB[1] = (z * bandA[0]) * 0.6f +
+                        bandB[0] = (bandA[8] * y + bandA[0] * x) * Sq(g_140ece8);
+                        bandB[1] = (z * bandA[0]) * Sq(g_140ece0) +
                                       (bandA[7] * y + bandA[1] * x) * k134;
-                        bandB[2] = (bandA[1] * z) * 0.8f +
+                        bandB[2] = (bandA[1] * z) * Sq(g_140ecd8) +
                                       ((bandA[6] * y + bandA[2] * x) * k10c -
                                       (bandA[0] * x - bandA[8] * y) * k168);
-                        bandB[3] = (bandA[2] * z) * 0.9165151f +
+                        bandB[3] = (bandA[2] * z) * Sq(g_140ecd0) +
                                       ((bandA[5] * y + bandA[3] * x) * k0e4 -
                                       (bandA[1] * x - bandA[7] * y) * k0a8);
-                        bandB[4] = (bandA[3] * z) * 0.9797959f +
+                        bandB[4] = (bandA[3] * z) * Sq(g_140ecc8) +
                                       ((bandA[4] * k064) * y -
                                       (bandA[2] * x - bandA[6] * y) * k05c);
                         bandB[5] = bandA[4] * z -
-                                      (bandA[3] * y + bandA[5] * x) * 0.6324555f;
-                        bandB[6] = (bandA[5] * z) * 0.9797959f +
+                                      (bandA[3] * y + bandA[5] * x) * Sq(g_140ecc0);
+                        bandB[6] = (bandA[5] * z) * Sq(g_140ecc8) +
                                       ((bandA[4] * k064) * x -
                                       (bandA[2] * y + bandA[6] * x) * k05c);
-                        bandB[7] = (bandA[6] * z) * 0.9165151f +
+                        bandB[7] = (bandA[6] * z) * Sq(g_140ecd0) +
                                       ((bandA[5] * x - bandA[3] * y) * k0e4 -
                                       (bandA[1] * y + bandA[7] * x) * k0a8);
-                        bandB[8] = (bandA[7] * z) * 0.8f +
+                        bandB[8] = (bandA[7] * z) * Sq(g_140ecd8) +
                                       ((bandA[6] * x - bandA[2] * y) * k10c -
                                       (bandA[0] * y + bandA[8] * x) * k168);
                         zhBand = zh[5];
-                        bandB[9] = (bandA[8] * z) * 0.6f +
+                        bandB[9] = (bandA[8] * z) * Sq(g_140ece0) +
                                       (bandA[7] * x - bandA[1] * y) * k134;
-                        bandB[10] = (bandA[8] * x - bandA[0] * y) * 0.94868326f;
+                        bandB[10] = (bandA[8] * x - bandA[0] * y) * Sq(g_140ece8);
                         dst = shOut + 100;
                         for (int i = 0; i < 11; ++i) {
-                            w = bandB[i] * zhBand;
+                            w = R32(bandB[i] * zhBand);
                             dst[0] = w * r;
                             dst[1] = w * g;
                             dst[2] = w * b;
@@ -2098,44 +2145,44 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
                         if (bands < 7) {
                             return;
                         }
-                        bandA[0] = (bandB[0] * x + bandB[10] * y) * 0.95742714f;
-                        bandA[1] = (bandB[0] * z) * 0.5527708f +
-                                       (bandB[9] * y + bandB[1] * x) * 0.8740074f;
+                        bandA[0] = (bandB[0] * x + bandB[10] * y) * Sq(g_140ecb8);
+                        bandA[1] = (bandB[0] * z) * Sq(g_140eca8) +
+                                       (bandB[9] * y + bandB[1] * x) * Sq(g_140ecb0);
                         bandA[2] = ((bandB[1] * k0cc) * z +
                                        (bandB[8] * y + bandB[2] * x) * k0ec) -
-                                       (bandB[0] * x - bandB[10] * y) * 0.11785113f;
+                                       (bandB[0] * x - bandB[10] * y) * Sq(g_140eca0);
                         bandA[3] = (bandB[2] * k104) * z +
-                                       ((bandB[3] * x + bandB[7] * y) * 0.70710677f -
-                                       (bandB[1] * x - bandB[9] * y) * 0.20412415f);
+                                       ((bandB[3] * x + bandB[7] * y) * Sq(g_140c4f0) -
+                                       (bandB[1] * x - bandB[9] * y) * Sq(g_140ec98));
                         bandA[4] = (bandB[3] * k1e0) * z +
-                                       ((bandB[6] * y + bandB[4] * x) * 0.62360954f -
+                                       ((bandB[6] * y + bandB[4] * x) * Sq(g_140ec90) -
                                        (bandB[2] * x - bandB[8] * y) * k07c);
-                        bandA[5] = y * (bandB[5] * 0.7637626f) +
-                                       ((bandB[4] * z) * 0.9860133f -
-                                       (bandB[3] * x - bandB[7] * y) * 0.37267798f);
+                        bandA[5] = y * (bandB[5] * Sq(g_140ec78)) +
+                                       ((bandB[4] * z) * Sq(g_140ec88) -
+                                       (bandB[3] * x - bandB[7] * y) * Sq(g_140ec80));
                         bandA[6] = bandB[5] * z -
-                                       (bandB[4] * y + bandB[6] * x) * 0.6454972f;
-                        bandA[7] = (bandB[6] * z) * 0.9860133f +
-                                       (x * (bandB[5] * 0.7637626f) -
-                                       (bandB[3] * y + bandB[7] * x) * 0.37267798f);
+                                       (bandB[4] * y + bandB[6] * x) * Sq(g_140ec70);
+                        bandA[7] = (bandB[6] * z) * Sq(g_140ec88) +
+                                       (x * (bandB[5] * Sq(g_140ec78)) -
+                                       (bandB[3] * y + bandB[7] * x) * Sq(g_140ec80));
                         zhBand = zh[6];
                         bandA[8] = (bandB[7] * k1e0) * z +
-                                       ((bandB[6] * x - bandB[4] * y) * 0.62360954f -
+                                       ((bandB[6] * x - bandB[4] * y) * Sq(g_140ec90) -
                                        (bandB[2] * y + bandB[8] * x) * k07c);
                         bandA[9] = (bandB[8] * k104) * z +
-                                       ((bandB[7] * x - bandB[3] * y) * 0.70710677f -
-                                       (bandB[1] * y + bandB[9] * x) * 0.20412415f);
+                                       ((bandB[7] * x - bandB[3] * y) * Sq(g_140c4f0) -
+                                       (bandB[1] * y + bandB[9] * x) * Sq(g_140ec98));
                         bandA[10] =
                              ((bandB[9] * k0cc) * z +
                              (bandB[8] * x - bandB[2] * y) * k0ec) -
-                             (bandB[0] * y + bandB[10] * x) * 0.11785113f;
+                             (bandB[0] * y + bandB[10] * x) * Sq(g_140eca0);
                         bandA[11] =
-                             (bandB[10] * z) * 0.5527708f +
-                             (bandB[9] * x - bandB[1] * y) * 0.8740074f;
-                        bandA[12] = (bandB[10] * x - bandB[0] * y) * 0.95742714f;
+                             (bandB[10] * z) * Sq(g_140eca8) +
+                             (bandB[9] * x - bandB[1] * y) * Sq(g_140ecb0);
+                        bandA[12] = (bandB[10] * x - bandB[0] * y) * Sq(g_140ecb8);
                         dst = shOut + 144;
                         for (int i = 0; i < 13; ++i) {
-                            w = bandA[i] * zhBand;
+                            w = R32(bandA[i] * zhBand);
                             dst[0] = w * r;
                             dst[1] = w * g;
                             dst[2] = w * b;
@@ -2143,51 +2190,51 @@ void RotateZHToSHAdd(const float* dir, int bands, const float* color, const floa
                             dst += 4;
                         }
                         if (7 < bands) {
-                            bandB[0] = (bandA[0] * x + bandA[12] * y) * 0.9636241f;
-                            bandB[1] = (bandA[0] * z) * 0.5150787f +
-                                          (bandA[1] * x + bandA[11] * y) * 0.89214253f;
-                            bandB[2] = (bandA[1] * z) * 0.6998542f +
-                                          ((bandA[2] * x + bandA[10] * y) * 0.82065177f -
-                                          (bandA[0] * x - bandA[12] * y) * 0.101015255f);
-                            bandB[3] = (bandA[2] * z) * 0.82065177f +
-                                          ((bandA[9] * y + bandA[3] * x) * 0.7491492f -
-                                          (bandA[1] * x - bandA[11] * y) * 0.17496355f);
-                            bandB[4] = (bandA[3] * z) * 0.9035079f +
-                                          ((bandA[8] * y + bandA[4] * x) * 0.6776309f -
-                                          (bandA[2] * x - bandA[10] * y) * 0.24743582f);
-                            bandB[5] = (bandA[4] * z) * 0.95831484f +
-                                          ((bandA[7] * y + bandA[5] * x) * 0.60609156f -
-                                          (bandA[3] * x - bandA[9] * y) * 0.31943828f);
-                            bandB[6] = y * (bandA[6] * 0.75592893f) +
-                                          ((bandA[5] * z) * 0.98974335f -
-                                          (bandA[4] * x - bandA[8] * y) * 0.3912304f);
+                            bandB[0] = (bandA[0] * x + bandA[12] * y) * Sq(g_140ec68);
+                            bandB[1] = (bandA[0] * z) * Sq(g_140ec58) +
+                                          (bandA[1] * x + bandA[11] * y) * Sq(g_140ec60);
+                            bandB[2] = (bandA[1] * z) * Sq(g_140ec40) +
+                                          ((bandA[2] * x + bandA[10] * y) * Sq(g_140ec50) -
+                                          (bandA[0] * x - bandA[12] * y) * Sq(g_140ec48));
+                            bandB[3] = (bandA[2] * z) * Sq(g_140ec50) +
+                                          ((bandA[9] * y + bandA[3] * x) * Sq(g_140ec38) -
+                                          (bandA[1] * x - bandA[11] * y) * Sq(g_140ec30));
+                            bandB[4] = (bandA[3] * z) * Sq(g_140ec18) +
+                                          ((bandA[8] * y + bandA[4] * x) * Sq(g_140ec28) -
+                                          (bandA[2] * x - bandA[10] * y) * Sq(g_140ec20));
+                            bandB[5] = (bandA[4] * z) * Sq(g_140ec00) +
+                                          ((bandA[7] * y + bandA[5] * x) * Sq(g_140ec10) -
+                                          (bandA[3] * x - bandA[9] * y) * Sq(g_140ec08));
+                            bandB[6] = y * (bandA[6] * Sq(g_140ebe8)) +
+                                          ((bandA[5] * z) * Sq(g_140ebf8) -
+                                          (bandA[4] * x - bandA[8] * y) * Sq(g_140ebf0));
                             bandB[7] = bandA[6] * z -
-                                          (bandA[5] * y + bandA[7] * x) * 0.65465367f;
-                            bandB[8] = (bandA[7] * z) * 0.98974335f +
-                                          (x * (bandA[6] * 0.75592893f) -
-                                          (bandA[4] * y + bandA[8] * x) * 0.3912304f);
-                            bandB[9] = (z * bandA[8]) * 0.95831484f +
-                                          ((bandA[7] * x - bandA[5] * y) * 0.60609156f -
-                                          (bandA[3] * y + bandA[9] * x) * 0.31943828f);
-                            bandB[10] = (bandA[9] * z) * 0.9035079f +
-                                           ((bandA[8] * x - bandA[4] * y) * 0.6776309f -
-                                           (bandA[2] * y + bandA[10] * x) * 0.24743582f);
+                                          (bandA[5] * y + bandA[7] * x) * Sq(g_140ebe0);
+                            bandB[8] = (bandA[7] * z) * Sq(g_140ebf8) +
+                                          (x * (bandA[6] * Sq(g_140ebe8)) -
+                                          (bandA[4] * y + bandA[8] * x) * Sq(g_140ebf0));
+                            bandB[9] = (z * bandA[8]) * Sq(g_140ec00) +
+                                          ((bandA[7] * x - bandA[5] * y) * Sq(g_140ec10) -
+                                          (bandA[3] * y + bandA[9] * x) * Sq(g_140ec08));
+                            bandB[10] = (bandA[9] * z) * Sq(g_140ec18) +
+                                           ((bandA[8] * x - bandA[4] * y) * Sq(g_140ec28) -
+                                           (bandA[2] * y + bandA[10] * x) * Sq(g_140ec20));
                             zhBand = zh[7];
                             bandB[11] =
-                                 (z * bandA[10]) * 0.82065177f +
-                                 ((bandA[9] * x - bandA[3] * y) * 0.7491492f -
-                                 (bandA[1] * y + bandA[11] * x) * 0.17496355f);
+                                 (z * bandA[10]) * Sq(g_140ec50) +
+                                 ((bandA[9] * x - bandA[3] * y) * Sq(g_140ec38) -
+                                 (bandA[1] * y + bandA[11] * x) * Sq(g_140ec30));
                             bandB[12] =
-                                 (bandA[11] * z) * 0.6998542f +
-                                 ((bandA[10] * x - bandA[2] * y) * 0.82065177f -
-                                 (bandA[0] * y + bandA[12] * x) * 0.101015255f);
+                                 (bandA[11] * z) * Sq(g_140ec40) +
+                                 ((bandA[10] * x - bandA[2] * y) * Sq(g_140ec50) -
+                                 (bandA[0] * y + bandA[12] * x) * Sq(g_140ec48));
                             bandB[13] =
-                                 (bandA[12] * z) * 0.5150787f +
-                                 (bandA[11] * x - bandA[1] * y) * 0.89214253f;
-                            bandB[14] = (bandA[12] * x - bandA[0] * y) * 0.9636241f;
+                                 (bandA[12] * z) * Sq(g_140ec58) +
+                                 (bandA[11] * x - bandA[1] * y) * Sq(g_140ec60);
+                            bandB[14] = (bandA[12] * x - bandA[0] * y) * Sq(g_140ec68);
                             dst = shOut + 196;
                             for (int i = 0; i < 15; ++i) {
-                                zhBand = bandB[i] * zh[7];
+                                zhBand = R32(bandB[i] * zh[7]);
                                 dst[0] = zhBand * r;
                                 dst[1] = zhBand * g;
                                 dst[2] = zhBand * b;
