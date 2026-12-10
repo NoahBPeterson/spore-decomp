@@ -4196,10 +4196,10 @@ void FUN_00ba91b0(void* self, void* star)
     void* props = *(void**)((char*)self + 0x1a4);
 
     float f = FUN_010431e0(props, 0x1960010);
-    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= 89.0f) a = 89.0f;
+    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= g_1466024) a = g_1466024;
 
-    double d = 0.0;
-    float* v = (float*)FUN_00ba8650(&d, a * 0.017453292f);
+    float cone[3] = { 0.0f, 0.0f, 0.0f };
+    float* v = (float*)FUN_00ba8650(cone, a * g_1465eb0);
     *(float*)(p + 0x9c) = v[0];
     *(float*)(p + 0xa0) = v[1];
     *(float*)(p + 0xa4) = v[2];
