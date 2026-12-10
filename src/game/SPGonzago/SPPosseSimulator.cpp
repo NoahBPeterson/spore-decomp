@@ -36,8 +36,6 @@ extern "C" void* __cdecl SP_NounManager();                          // 0xb3d300
 extern "C" void* __cdecl SP_PropertyManager();                      // 0x67de30
 extern "C" void  __cdecl FUN_00b5b6c0();                            // SP::cGonzagoSimulator ctor
 extern "C" void  __cdecl FUN_00b234c0();                            // ClearPosseMembers
-extern "C" void  __cdecl FUN_00d01790();
-extern "C" void  __cdecl FUN_00b96600();
 extern "C" void* __cdecl FUN_00b90bd0(void*, void*, void*, void*);
 extern "C" void  __cdecl FUN_00bbf130(void*, void*, void*, void*);
 struct Property {
@@ -118,6 +116,13 @@ struct AutoRefCount {
     }
 };
 struct Slot { AutoRefCount occupant; };
+struct SlotVec {                           // the vector at PosseSim+0x20
+    Slot** mpBegin;                        // +0x00
+    Slot** mpEnd;                          // +0x04
+    Slot** mpCapacity;                     // +0x08
+    void Reserve(uint32_t nCount);         // 0x00d01790
+    void DoInsert(Slot** pPos, Slot** pValue);   // 0x00b96600
+};
 class PosseSim {
 public:
     int      pad_00[4];                // +0x00..0x0f
@@ -200,7 +205,10 @@ const void* GetCurrentGameMode();                    // 0x00b5b800
 struct PlanetModelT { Vec3* Project(Vec3* out, const Vec3* in); };   // 0x00b816f0 (ret 8)
 PlanetModelT* PlanetModel();                         // 0x00b3d350
 void FUN_00d99e20(const Vec3* pos, Vec3* res);       // cdecl
-void FUN_00c0b9d0(void* pArg);                       // cdecl
+struct cCreatureHungerView {
+    void ClampHunger(float fHunger);                     // 0x00c0b9d0
+};
+extern const float kPosseHungerClamp;                // 0x01687a00
 typedef char (__cdecl* Cmp_s00d5_3b50)(Entry*, Entry*);
 extern "C" char __cdecl F52c90_s00d5_3b50(Entry*, Entry*);      // 0x00d52c90
 void introsort(Entry** first, Entry** last, int depth, Cmp_s00d5_3b50 pred);    // 0x00d53940 (cdecl)
@@ -596,7 +604,7 @@ void PosseSim_InitPosse(PosseSim* self)
     struct cPosseSlot { RefObj* occupant; float angle; float diff; };
     self->ReloadTuning();
     if (self->mpBegin == self->mpEnd) {
-        FUN_00d01790();
+        ((SlotVec*)&self->mpBegin)->Reserve(6);
         float base = *(float*)0x1583d20;
         float scaled = base * 1.5f;
         for (unsigned int i = 0; i < 6; ++i) {
@@ -609,13 +617,14 @@ void PosseSim_InitPosse(PosseSim* self)
                 s = 0;
             }
             Slot** end = self->mpEnd;
+            Slot* pSlot = (Slot*)s;
             if (end < self->mpCapacity) {
                 self->mpEnd = end + 1;
                 if (end != 0) {
-                    *end = (Slot*)s;
+                    *end = pSlot;
                 }
             } else {
-                FUN_00b96600();
+                ((SlotVec*)&self->mpBegin)->DoInsert(end, &pSlot);
             }
         }
     }
@@ -728,7 +737,7 @@ int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreatur
     if (pTurret->mpTarget == pCreature)
         return 0;
     (void)pCreature;
-    FUN_00c0b9d0(0);
+    ((cCreatureHungerView*)pCreature)->ClampHunger(kPosseHungerClamp);
     if (pCreature) {
         SP::cTurret_s00d5_3b50* pNew = (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pCreature)->QueryInterface(0x436f315);
         if (pNew)

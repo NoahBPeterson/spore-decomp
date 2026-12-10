@@ -1,1 +1,2 @@
 0169e5b8 gPosseSimulatorInstance
+01687a00 kPosseHungerClamp
