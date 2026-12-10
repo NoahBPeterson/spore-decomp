@@ -916,6 +916,8 @@ struct Tray26360 {
   int f28;
   int fn26360();
   int fn26380();
+  char fn263b0(Tray26360* other);          // 0x00f263b0 text equals other's text
+  char fn26440(const wchar_t* text);       // 0x00f26440 text equals a wide string
 };
 // ---- items of slice s00f25a40 end
 
@@ -2702,12 +2704,17 @@ int Tray26360::fn26380()
 }
 
 // @ 0x00f263b0
-char fn263b0(void* self, void* other)
-{ (void)self; (void)other; return 0; }
+char Tray26360::fn263b0(Tray26360* other)
+{
+  const wchar_t* otherText = (const wchar_t*)other->fn26360();
+  return wcscmp((const wchar_t*)fn26360(), otherText) == 0;
+}
 
 // @ 0x00f26440
-char fn26440(void* self, void* other)
-{ (void)self; (void)other; return 0; }
+char Tray26360::fn26440(const wchar_t* text)
+{
+  return wcscmp((const wchar_t*)fn26360(), text) == 0;
+}
 
 // @ 0x00f264b0
 float fn264b0(void* a)

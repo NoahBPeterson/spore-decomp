@@ -1339,21 +1339,21 @@ void __fastcall FUN_00e20d30(SwModelPair* self, s32, float angle)
 }
 
 // @ 0x00e20d60
-void __fastcall FUN_00e20d60(SwModelPair* self, s32)
+void __fastcall FUN_00e20d60(SwModelPair* self, s32, const void* pArg)   // retail pops the argument (ret 4) and never reads it
 {
-  if (self->p0) {
-    self->p0->mPosX += DAT_016a0dd0;
-    self->p0->mPosY += DAT_016a0dd4;
-    self->p0->mPosZ += DAT_016a0dd8;
-    self->p0->mFlags |= 4;
-    self->p0->mRefCount++;
+  if (SwModel* m = self->p0) {
+    m->mPosX += DAT_016a0dd0;
+    m->mPosY += DAT_016a0dd4;
+    m->mPosZ += DAT_016a0dd8;
+    m->mFlags |= 4;
+    m->mRefCount++;
   }
-  if (self->p1) {
-    self->p1->mPosX += DAT_016a0dd0;
-    self->p1->mPosY += DAT_016a0dd4;
-    self->p1->mPosZ += DAT_016a0dd8;
-    self->p1->mFlags |= 4;
-    self->p1->mRefCount++;
+  if (SwModel* m = self->p1) {
+    m->mPosX += DAT_016a0dd0;
+    m->mPosY += DAT_016a0dd4;
+    m->mPosZ += DAT_016a0dd8;
+    m->mFlags |= 4;
+    m->mRefCount++;
   }
 }
 
