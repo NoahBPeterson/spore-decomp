@@ -517,16 +517,17 @@ struct FixedUIntSet {
     bool contains(uint32_t key) const {
         return find(key) != end();
     }
-    __forceinline void insert(uint32_t key) {
+    __forceinline void insert(const uint32_t& key) {
         uint32_t* const pEnd = mpEnd;
         const uint32_t* it = LowerBoundSet(mpBegin, pEnd, &key, mCompare);
-        if (it != pEnd && !(key < *it)) return;
-        if (it == pEnd && pEnd != mpCapacity) {
-            uint32_t* const p = mpEnd;
-            mpEnd = p + 1;
-            if (p) *p = key;      // the original skips the store when the (null) begin is the write slot
-        } else {
-            DoInsertValue((uint32_t*)it, key);
+        if (it == pEnd || key < *it) {
+            if (it == pEnd && pEnd != mpCapacity) {
+                uint32_t* const p = mpEnd;
+                mpEnd = p + 1;
+                if (p) *p = key;      // the original skips the store when the (null) begin is the write slot
+            } else {
+                DoInsertValue((uint32_t*)it, key);
+            }
         }
     }
     void erase(uint32_t* pFirst, uint32_t* pLast) {

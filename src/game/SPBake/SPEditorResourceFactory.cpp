@@ -39,6 +39,7 @@ extern bool ReadBinaryEditorModel(StreamObject* stream, uint32_t key); // 0x4bf9
 extern bool SetAssetData(uint32_t type, uint8_t flag);             // 0x4bbe20
 extern void SetCachingType2(int, void*);                           // 0x6ac040
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
+extern "C" const char kEditorAllocName[];                               // 0x13eb430
 extern void* EditorAlloc(uint32_t size, const char* name, int, int, int, int);  // 0xf473a0
 extern char g_vtbl_Anim_BackgroundLoading[];
 extern char g_vtbl_Resource_PFRecordRead[];
@@ -118,7 +119,7 @@ virtual void v8();
 virtual void vC();
     virtual int* v10();                                  // +0x10
     virtual void v14();
-    virtual int v18(int a, int b);                       // +0x18
+    virtual int v18();                                   // +0x18
     virtual void v1C();
 virtual void v20();
 virtual void v24();
@@ -135,9 +136,38 @@ virtual void w10();
 virtual void w14();
     virtual int v18(int a, ...);                         // +0x18
 };
-struct EditorCreature : RefCounted_s004b_bfb0 {
+struct EditorInfo { uint32_t f8, fC, f10; };
+extern void* EditorAlloc(uint32_t size, const char* name, int, int, int, int);  // 0xf473a0
+struct EditorAsset : RefCounted_s004b_bfb0 {   // 0xac bytes
+    char pad4[0xac - 4];
+    EditorAsset();                                                              // 0x004b9c70
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d) { return EditorAlloc(n, name, a, b, c, d); }
+};
+struct EditorCreature : RefCounted_s004b_bfb0 {   // 0x128 bytes
     uint32_t pad4;
-    uint32_t f8, fC, f10;
+    EditorInfo mInfo;
+    char pad14[0x128 - 0x14];
+    EditorCreature();                                                           // 0x004b9da0
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d) { return EditorAlloc(n, name, a, b, c, d); }
+};
+// intrusive reference holder: AddRef is vtable slot 0, Release slot 1 (the class's inline operations)
+template <class T> struct EditorRef {
+    T* mp;
+    EditorRef() : mp(0) {}
+    EditorRef(T* p) : mp(p) { if (mp) mp->v0(); }
+    ~EditorRef() { if (mp) mp->Release(); }
+    EditorRef<T>& operator=(T* p) {
+        if (p != mp) {
+            T* old = mp;
+            if (p) p->v0();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    T* get() const { return mp; }
+    T* operator->() { return mp; }
+    T* detach() { T* t = mp; mp = 0; return t; }
 };
 extern bool ReadBinaryEditorModel(StreamObject_s004b_bfb0* stream, uint32_t key); // 0x4bf9f0
 static inline void ReleaseRef(RefCounted_s004b_bfb0* p) {
@@ -1012,23 +1042,29 @@ FactoryObject* FactoryObject::Destroy(uint32_t param_2)
 // @ 0x004bc080
 bool SP::cSPEditorResourceFactory::Init()
 {
+    IResourceManager2* mgr;
+    uint32_t ids[2];
     if (!g_typeTableInit) {
-        for (TypeEntry* e = g_typeTable; e != g_typeTableEnd;
-             e = (TypeEntry*)((char*)e + 0x18)) {
+        TypeEntry* last;
+        TypeEntry* first = g_typeTable;
+        last = first + 0x24;   // 0x360 bytes: 36 entries of 0x18
+        for (TypeEntry* e = first; e != last; e = (TypeEntry*)((char*)e + 0x18)) {
             e->mHash = EA_Hash_FNV1_String16(e->mName, 0x811c9dc5, 0);
         }
-        FUN_004c07e0(g_typeTable, g_typeTableEnd, 0);
+        bool bFlag = false;
+        char cFlag = bFlag;
+        FUN_004c07e0(first, last, cFlag);
         g_typeTableInit = true;
     }
-    IResourceManager2* mgr = (IResourceManager2*)GetManager();
-    uint32_t local_c = 0x1a99b06b;
-    uint32_t local_8;
-    local_8 = 0x2399be55; mgr->Register(0x2399be55, &local_c, 2);
-    local_8 = 0x2b978c46; mgr->Register(0x2b978c46, &local_c, 2);
-    local_8 = 0x3d97a8e4; mgr->Register(0x3d97a8e4, &local_c, 2);
-    local_8 = 0x438f6347; mgr->Register(0x438f6347, &local_c, 2);
-    local_8 = 0x24682294; mgr->Register(0x24682294, &local_c, 2);
-    local_8 = 0x476a98c7; mgr->Register(0x476a98c7, &local_c, 2);
+    mgr = (IResourceManager2*)GetManager();
+    ids[0] = 0x1a99b06b;
+    ids[1] = 0;
+    ids[1] = 0x2399be55; mgr->Register(0x2399be55, ids, 2);
+    ids[1] = 0x2b978c46; mgr->Register(0x2b978c46, ids, 2);
+    ids[1] = 0x3d97a8e4; mgr->Register(0x3d97a8e4, ids, 2);
+    ids[1] = 0x438f6347; mgr->Register(0x438f6347, ids, 2);
+    ids[1] = 0x24682294; mgr->Register(0x24682294, ids, 2);
+    ids[1] = 0x476a98c7; mgr->Register(0x476a98c7, ids, 2);
     FUN_006adc60(10, 0x14);
     FUN_006adc60(9, 0x20);
     return 1;
@@ -1066,62 +1102,39 @@ bool SP::cSPEditorResourceFactory::CanConvert(unsigned int inType, unsigned int 
 // @ 0x004bc300
 bool cSPEditorResourceFactory::CreateResource(StreamObject_s004b_bfb0* obj, int* out, uint32_t param_4, int typeHash)
 {
-    RefCounted_s004b_bfb0* local_8 = 0;
-    if (!SetAssetData((uint32_t)typeHash, 0)) {
-        if (typeHash != 0xf43029a)
-            return false;
-        EditorCreature* c = (EditorCreature*)EditorAlloc(0x128, "Editor", 0, 0, 0, 0);
-        if (c)
-            c = (EditorCreature*)c->FUN_004b9da0();
-        if (c)
-            c->v0();
-        local_8 = c;
+    EditorRef<EditorCreature> ref;
+    if (SetAssetData((uint32_t)typeHash, 0)) {
+        EditorRef<EditorAsset> local(new (kEditorAllocName, 0, 0, 0, 0) EditorAsset);
+        SetCachingType2(10, local.get());
+        ref = (EditorCreature*)local.get();
+    } else if (typeHash == 0xf43029a) {
+        ref = new (kEditorAllocName, 0, 0, 0, 0) EditorCreature;
     } else {
-        RefCounted_s004b_bfb0* local_28 = (RefCounted_s004b_bfb0*)EditorAlloc(0xac, "Editor", 0, 0, 0, 0);
-        if (local_28)
-            local_28 = local_28->FUN_004b9c70();
-        if (local_28)
-            local_28->v0();
-        SetCachingType2(10, local_28);
-        if (local_28) {
-            local_28->v0();
-            local_8 = local_28;
-        }
-        ReleaseRef(local_28);
+        return false;
     }
-    if (this->v24((int*)obj, (int*)local_8, param_4, typeHash)) {
-        int* p = obj->v10();
-        ((EditorCreature*)local_8)->f8 = p[0];
-        ((EditorCreature*)local_8)->fC = typeHash;
-        ((EditorCreature*)local_8)->f10 = p[2];
-        *out = (int)local_8;
+    if (this->v24((int*)obj, (int*)ref.get(), param_4, typeHash)) {
+        EditorInfo info = *(EditorInfo*)obj->v10();
+        info.fC = typeHash;
+        ref->mInfo = info;
+        *out = (int)ref.detach();
         return true;
     }
-    ReleaseRef(local_8);
     return false;
 }
 
 // @ 0x004bc540
 bool cSPEditorResourceFactory::ReadResource(StreamObject_s004b_bfb0* stream, uint32_t param_2, uint32_t param_3, int typeHash)
 {
-    if (typeHash != 0xf43029a) {
-        if (typeHash != 0x3d97a8e4 && typeHash != 0x2b978c46 && typeHash != 0x2399be55 &&
-            typeHash != 0x24682294 && typeHash != 0x476a98c7 && typeHash != 0x438f6347)
-            return false;
-        int* p = stream->v10();
-        int data = stream->v18(param_2, p[1]);
-        bool ok = ReadResourceFromStream((StreamObject_s004b_bfb0*)data, param_2, p[1]);
+    if (typeHash == 0xf43029a) {
+        int* handle = FUN_004c0500(param_2);
+        bool ok = handle && ReadRuntimeCreatureData(stream->v18(), (uint32_t)handle);
+        FUN_006ac0a0(0xb, param_2);
         return ok;
     }
-    int handle = (int)FUN_004c0500(param_2);
-    bool ok = false;
-    if (handle != 0) {
-        int data = stream->v18(handle, 0);
-        if (ReadRuntimeCreatureData(data, handle))
-            ok = true;
-    }
-    FUN_006ac0a0(0xb, param_2);
-    return ok;
+    if (typeHash == 0x3d97a8e4 || typeHash == 0x2b978c46 || typeHash == 0x2399be55 ||
+        typeHash == 0x24682294 || typeHash == 0x476a98c7 || typeHash == 0x438f6347)
+        return ReadResourceFromStream((StreamObject_s004b_bfb0*)stream->v18(), param_2, stream->v10()[1]);
+    return false;
 }
 
 // @ 0x004bc620
