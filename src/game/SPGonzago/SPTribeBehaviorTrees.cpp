@@ -17,6 +17,7 @@ extern "C" char g_147c2c4[];
 #include "nSPBehaviorTree/decider_state.h"
 #include <math.h>
 #include "EA/Random/RandomLinearCongruential.h"
+extern EA::Random::RandomLinearCongruential sMathRandom;   // 0x01601760
 #include "SP/cSPCreatureBase.h"
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
@@ -1054,9 +1055,6 @@ struct SimB {
     int32_t  FUN_00bc3db0(uint32_t id);                 // 0x00bc3db0
     int32_t* FUN_00bc7610(uint32_t a, uint32_t b);      // 0x00bc7610
 };
-struct RandomLCG {
-    double RandomDoubleUniform();                       // 0x009360d0
-};
 extern SimB*  __cdecl FUN_00b3d4e0(void);                      // 0x00b3d4e0
 // ---- items of slice s00daa530 end
 
@@ -1671,9 +1669,6 @@ namespace SP {
 void            FUN_00d9a4a0(Vec3_s00da_cd40* out, cSPCreatureCitizen_s00da_cd40* c, ToolObj* tool);                // 0xd9a4a0
 }
 namespace SP {
-unsigned        RandomUint32Uniform(unsigned n);             // 0xa68fb0 (thiscall on gMathRandom)
-}
-namespace SP {
 }
 namespace SP {
 void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
@@ -1830,9 +1825,6 @@ struct NounMgrX {
     int   GetPlayerEmpireOrMinus1();
     void* SetGameDataOwner2();
 };
-struct RandObj {
-    uint32_t Next(uint32_t);                 // 0x00a68fb0
-};
 struct Container {
     void* getContainer();
     void  FUN_00ac7de0(void*, void*);
@@ -1856,7 +1848,6 @@ Vec3*     normalized_safe(Vec3*, Vec3*);                   // 0x00449c20 (cdecl)
 Vec3*     FUN_0059aed0(Vec3*, Vec3*, Vec3*);               // 0x0059aed0 (cdecl)
 Vec3*     MakeRandomWorldPosition(Vec3*, void*, float, float);   // 0x00b81780
 Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
-#define RAND_1601760 ((RandObj*)0x1601760)
 // ---- items of slice s00dae980 end
 
 // ---- items of slice s00daf820 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2781,14 +2772,6 @@ struct cHealOtherEntry {
 };
 }
 namespace SP {
-struct cMathRandom {                                          // 0x01601760
-    unsigned RandomUint32Uniform(unsigned nRange);            // 0xa68fb0
-};
-}
-namespace SP {
-extern cMathRandom gMathRandom;
-}
-namespace SP {
 extern void*  gpTribeProperties;                              // 0x01581288
 }
 namespace SP {
@@ -3645,16 +3628,6 @@ struct AgentNode {
 // ---- items of slice s00da5900 end
 
 // ---- items of slice s00dadce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Random {
-class RandomLinearCongruential_s00da_dce0 {
-public:
-    uint32_t mnSeed;
-    double RandomDoubleUniform();  // 0x009360d0 (EA::Random::RandomLinearCongruential::RandomDoubleUniform)
-};
-}
-}
-extern EA::Random::RandomLinearCongruential_s00da_dce0 sMathRandomA;   // 0x1601760
 #define VFILL(n) virtual void vs##n() {}
 struct RegionOwner {
     VFILL(0) VFILL(1) VFILL(2) VFILL(3) VFILL(4) VFILL(5) VFILL(6) VFILL(7)
@@ -4546,7 +4519,6 @@ static void InitLoc74(Loc74* loc)
 #define G147C21C       (*(const float*)0x0147c21c)
 #define G147C218       (*(const float*)0x0147c218)   // FLT_MAX, initial nearest-spot distance
 #define VTABLE_147C2C4 ((void*)g_147c2c4)
-#define RNG1601760     ((void*)0x01601760)           // EA::Random::RandomLinearCongruential
 #define SLIST169B41C   ((void*)0x0169b41c)           // rw::SList singleton
 typedef void   (__thiscall* FnV0)(void*);
 typedef void   (__thiscall* FnV1)(void*, void*);
@@ -4582,8 +4554,6 @@ struct ObjV
     int   FUN_00bc2b80(void*);                   // 0x00bc2b80
     int   FUN_00bc3db0(int);                     // 0x00bc3db0
     void* FUN_00bc7610(int, int);                // 0x00bc7610
-    u32   FUN_00a68fb0(int);                     // 0x00a68fb0  RandomUint32Uniform
-    double FUN_009360d0();                       // 0x009360d0  cRandomGlobal::RandomDouble
     int   FUN_00bca620(u32, void*, void*);       // 0x00bca620  cAgentOrderManager::FindNode
     void* FUN_00d997e0();                        // 0x00d997e0  behavior_stimuli::GetAny
     int   FUN_00d00a70(u32, u32, int);           // 0x00d00a70
@@ -7902,7 +7872,7 @@ bool __cdecl FUN_00daaec0(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t, 
 uint8_t __cdecl FUN_00daaf60(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, State60* out)
 {
     out->m04 = 0.0f;
-    double fRandom = ((RandomLCG*)0x1601760)->RandomDoubleUniform();
+    double fRandom = sMathRandom.RandomDoubleUniform();
     double fClamped = 1.0;
     if (fRandom < 1.0 && (fClamped = fRandom, fRandom < 0.0)) {
         out->m00 = 0;
@@ -8692,7 +8662,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int
     }
     case 1:
         if (c->mLoco.IsNearGoal()) {
-            unsigned anim = 0x4c70750 + RandomUint32Uniform(3);
+            unsigned anim = 0x4c70750 + sMathRandom.RandomUint32Uniform(3);
             Vec3_s00da_cd40 out;
             FUN_00d9a4a0(&out, c, &tool->mTool);
             mem->mAnimId = c->PlayAnimationWithTarget(anim, &out, -1);
@@ -9045,7 +9015,7 @@ bool SpawnPlacementTest(SpawnHost* host, int32_t, int32_t, int32_t, int32_t, Spa
         if (region != 0) {
             host->Attach(region, true, false);
             out->zero0 = 0;
-            out->radius = (float)ClampRadius(sMathRandomA.RandomDoubleUniform() + 1.0);
+            out->radius = (float)ClampRadius(sMathRandom.RandomDoubleUniform() + 1.0);
             *(uint32_t*)&out->x = *(uint32_t*)&in->x;     // integer copies, as in the original
             *(uint32_t*)&out->y = *(uint32_t*)&in->y;
             *(uint32_t*)&out->z = *(uint32_t*)&in->z;
@@ -9587,7 +9557,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
         if (pStimulus != 0 && *(int*)(pStimulus + 0xc) == 0x5f0abb4) {
             id = 0x5f0abb4;
         } else if (a4 == 1) {
-            id = (int)RAND_1601760->Next(3) + 0x2481dc8;
+            id = (int)sMathRandom.RandomUint32Uniform(3) + 0x2481dc8;
         } else {
             id = 0x2c38d92;
         }
@@ -12217,7 +12187,7 @@ float __cdecl FUN_00db6130(void* citizen_, void* a2, void* a3, void* a4, char* s
 
                                     if (vec.mBegin != vec.mCur)
                                     {
-                                        u32 u      = ((ObjV*)RNG1601760)->FUN_00a68fb0((int)(vec.mCur - vec.mBegin));
+                                        u32 u      = sMathRandom.RandomUint32Uniform((int)(vec.mCur - vec.mBegin));
                                         u32 chosen = vec.mBegin[u];
                                         if (stimuli_ != 0)
                                             ((ObjV*)stimuli_)->FUN_00d997e0();
@@ -12287,7 +12257,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
     {
         float prob = FUN_004e1c70(*(const u32*)0x01581288, 0x633e78a1, 0.5f);
 
-        if (((ObjV*)RNG1601760)->FUN_009360d0() > (double)prob)
+        if (sMathRandom.RandomDoubleUniform() > (double)prob)
             return 0.0f;
     }
 
@@ -12449,7 +12419,7 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
 
                     if (vec.mBegin != vec.mCur)
                     {
-                        u32 u      = ((ObjV*)RNG1601760)->FUN_00a68fb0((int)(vec.mCur - vec.mBegin));
+                        u32 u      = sMathRandom.RandomUint32Uniform((int)(vec.mCur - vec.mBegin));
                         u32 chosen = vec.mBegin[u];
 
                         if (stimuli_ != 0)
@@ -13392,7 +13362,7 @@ bool FUN_00dba000(cSPCreatureCitizen_s00db_9380* c, int, int, int, int, cHealAct
 
         cIdVector* pAnimIds = &st->mpTuning->mAnimIds;
         unsigned nAnimCount = pAnimIds->mpEnd - pAnimIds->mpBegin;
-        unsigned nIndex = nAnimCount > 0 ? gMathRandom.RandomUint32Uniform(nAnimCount) : 0;
+        unsigned nIndex = nAnimCount > 0 ? sMathRandom.RandomUint32Uniform(nAnimCount) : 0;
         st->mAnimId = c->InterruptAnimation(st->mpTuning->GetAt(nIndex), -1, 0);
 
         if (st->mpTuning->mId == 0x35) {
