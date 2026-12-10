@@ -1,6 +1,8 @@
 // Slice s00b9f9b0 -- Simulator star/planet setup helpers (0x00b9f9b0..0x00ba0770).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (float compares as ucomiss + lahf, no unwind frames)
 #include "types.h"
+#include <math.h>
+#include "sse_helpers.h"
 
 // ---- engine / simulator imports (declared by address) ----------------------------------
 void* __cdecl FUN_00b974c0(void* a, void* b, void* c);               // 0x00b974c0
@@ -237,7 +239,7 @@ struct iSurfaceShape
 struct StarRec
 {
     int            mPad0[13];   // +0x00
-    iSurfaceShape* mpShape;     // +0x34
+    iSurfaceShape  mShape;      // +0x34 (embedded sub-object; its vtable is at +0x34)
     int            mPad38[1];   // +0x38
     ChildVec       mChildren;   // +0x3c
     int            mPad44[49];  // +0x44
@@ -475,7 +477,7 @@ struct StarList                                // 12-byte eastl vector of StarRe
     StarRec** mpBegin;
     StarRec** mpEnd;
     StarRec** mpCap;
-    void build(int count, void* src);          // 0x00b93c60
+    void build(int count, void** src);          // 0x00b93c60
     void destroy();                            // 0x00ae6970
 };
 
@@ -500,19 +502,28 @@ struct iRefCounted
     virtual void  Release();                   // slot 0x04
 };
 
-void __cdecl FUN_00829110(StarList* out, StarRec** begin, StarRec** end,
+void __cdecl FUN_00829110(StarRec*** pOutEnd, StarRec** begin, StarRec** end,
                           StarRec** all, int numCities);       // 0x00829110
 void __cdecl FUN_00b96130(StarRec** a, StarRec** b, void* pos); // 0x00b96130
-char __cdecl FUN_00b907a0(int region, int i, int j);            // 0x00b907a0
+struct TileGrid
+{
+    char pad00[0x24];
+    int  mNumTiles;                                  // +0x24  (0x0156c084) tiles per surface edge
+    char FUN_00b907a0(int region, int i, int j);     // 0x00b907a0 ret 0xc
+};
+extern TileGrid g_156c060;                           // 0x0156c060
+struct CityTreeHeader
+{
+    void* mPad;                                      // +0x00  (0x0156c044)
+    void* mBegin;                                    // +0x04  (0x0156c048) first node
+};
+extern CityTreeHeader g_156c044;                     // 0x0156c044 city spawn tree header
 void __cdecl FUN_00b94090(float* pos, unsigned shape, unsigned a, unsigned b,
                           int c, float* dist, int flag);        // 0x00b94090
-bool __cdecl FUN_00b9d640(int* slot, unsigned* tag, int* counter, int flag); // 0x00b9d640
+int __cdecl FUN_00b9d640(int* slot, unsigned* tag, int* counter, int flag); // 0x00b9d640
 void* __cdecl FUN_00921580(void* node);                         // 0x00921580 RBTreeIncrement
 
-extern int   g_numTiles;         // 0x0156c084  tiles per surface edge
 extern int*  g_citySlots;        // 0x01688 8ec  array of potential city slots
-extern void* g_cityTreeRoot;     // 0x0156c048
-extern void* g_cityTreeEnd;      // 0x0156c044
 extern float g_starOrigin_y;     // 0x016888e8  reference surface position
 
 // @ 0x00b9fa40
@@ -528,8 +539,10 @@ void FUN_00b9fa40()
     arith.SetVar("water_fraction", planet->water_fraction());
     arith.ArithReset();
 
-    int numCities     = (int)arith.GetVar("num_cities");
-    int numNearWater  = (int)arith.GetVar("num_cities_near_water");
+    float fCities    = arith.GetVar("num_cities");
+    int numCities    = SseTruncToInt(fCities);
+    float fNear      = arith.GetVar("num_cities_near_water");
+    int numNearWater = SseTruncToInt(fNear);
     int numDry        = numCities - numNearWater;
 
     int placedDry     = 0;
@@ -547,13 +560,13 @@ void FUN_00b9fa40()
                                              0xb1e500, 0x36be27e);
 
     StarList stars;
-    stars.build((int)(game->mpEnd - game->mpBegin), game->mpExtra);
+    stars.build((int)(game->mpEnd - game->mpBegin), &game->mpExtra);
 
-    StarList waterStars;
-    FUN_00829110(&waterStars, game->mpBegin, game->mpEnd, stars.mpBegin, numCities);
-    FUN_00b96130(waterStars.mpBegin, waterStars.mpEnd, &g_starOrigin_y);
+    StarRec** starsEnd;
+    FUN_00829110(&starsEnd, game->mpBegin, game->mpEnd, stars.mpBegin, numCities);
+    FUN_00b96130(stars.mpBegin, starsEnd, &g_starOrigin_y);
 
-    for (StarRec** pp = stars.mpBegin; pp != stars.mpEnd; ++pp)
+    for (StarRec** pp = stars.mpBegin; pp != starsEnd; ++pp)
     {
         if (!wantWater && !wantDry)
             break;
@@ -564,16 +577,16 @@ void FUN_00b9fa40()
         if (star->mSubType != (int)0xd8c67022 && star->mSubType != (int)0xaed08dd4)
             continue;
 
-        float* pos = star->mpShape->GetPosition();
-        unsigned shape = star->mpShape->GetSurfaceID();
+        float* pos = star->mShape.GetPosition();
+        unsigned shape = star->mShape.GetSurfaceID();
 
         float x = pos[0];
         float y = pos[1];
         float z = pos[2];
-        float ax = x < 0.0f ? -x : x;
-        float ay = y < 0.0f ? -y : y;
-        float az = z < 0.0f ? -z : z;
-        float half = g_numTiles * 0.5f;
+        float ax = fabsf(x);
+        float ay = fabsf(y);
+        float az = fabsf(z);
+        float half = g_156c060.mNumTiles * 0.5f;
 
         int i;
         int j;
@@ -601,17 +614,18 @@ void FUN_00b9fa40()
             region = z < 0.0f ? 1 : 0;
         }
 
-        if (i == g_numTiles)
+        if (i == g_156c060.mNumTiles)
             i--;
-        if (j == g_numTiles)
+        if (j == g_156c060.mNumTiles)
             j--;
 
-        if ((FUN_00b907a0(region, i, j) & 0x77) != 0)
+        if ((g_156c060.FUN_00b907a0(region, i, j) & 0x77) != 0)
             continue;
 
         float dist = 0.0f;
+        float closest;
         int   which = -1;                       // 0: near water, 1: dry
-        if (planet->FindClosestWater(pos, 70.0f, &dist))
+        if (planet->FindClosestWater(pos, 70.0f, &closest))
         {
             if (wantWater)
             {
@@ -625,7 +639,7 @@ void FUN_00b9fa40()
             which = 1;
         }
 
-        if (which >= 0 && dist != 0.0f)
+        if (which >= 0 && reinterpret_cast<int&>(dist) != 0)
         {
             if (which == 0)
                 placedWater++;
@@ -639,7 +653,7 @@ void FUN_00b9fa40()
 
     if (placedDry > 0 || placedWater > 0)
     {
-        for (StarRec** pp = stars.mpBegin; pp < stars.mpEnd; ++pp)
+        for (StarRec** pp = stars.mpBegin; pp < starsEnd; ++pp)
             if (*pp != 0)
                 ((iRefCounted*)*pp)->Release();
         if (stars.mpBegin != 0 && ((int*)stars.mpBegin)[-1] != 0)
@@ -655,13 +669,13 @@ void FUN_00b9fa40()
     tag[0] = 0xf24e652e;
     tag[1] = 0xa3d74ba7;
 
-    void* node = g_cityTreeRoot;
-    while (node != g_cityTreeEnd && placed < numCities)
+    void* node = g_156c044.mBegin;
+    while (node != &g_156c044 && placed < numCities)
     {
         unsigned* entry = (unsigned*)node;
         if (*((char*)entry[4] + planet->mEmpireIndex) != 0)
         {
-            int* slot = g_citySlots + entry[5] * 0x34;
+            int* slot = (int*)((char*)g_citySlots + entry[5] * 0x34);
             if (placedWater < numNearWater &&
                 FUN_00b9d640(slot, tag, &placed, 0) != 0)
                 placedWater++;
@@ -818,7 +832,7 @@ void FUN_00ba0080(SimCtx* ctx)
             if (size != 0)
             {
                 city->SetSize(size);
-                city->SetPosition(star->mpShape->GetPosition());
+                city->SetPosition(star->mShape.GetPosition());
                 int economy = ctx->GetCityEconomy();
                 unsigned s = (economy == 5) ? 0 : g_random.RandomUint32Uniform(3);
                 city->SetStyle(FUN_00bef920(s));
