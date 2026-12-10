@@ -36,7 +36,7 @@ using SP::cSPPlayModeUI;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _rotl)
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
 template <class T> struct AutoRef {
     T* mpObject;
@@ -358,7 +358,7 @@ struct IRegistry {
     virtual int r15(); virtual int r16(); virtual int r17(); virtual int r18(); virtual int r19();
     virtual void ReleaseRaster(void* raster);   // +0x68
 };
-IRegistry* FUN_0067dd60_s0063_2780();
+IRegistry* FUN_0067dd60_s0063_2780();   // 0x0067dd60
 struct IResourceManager {
     virtual int a00(); virtual int a01(); virtual int a02(); virtual int a03(); virtual int a04();
     virtual int a05(); virtual int a06(); virtual int a07(); virtual int a08(); virtual int a09();
