@@ -1,6 +1,22 @@
 // Slice s01300280, /Od part -- type-registry-style static initializers.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_154fe1c[];
+extern "C" char g_154fe20[];
+extern "C" char g_154fe24[];
+extern "C" char g_154fe28[];
+extern "C" char g_154fe2c[];
+extern "C" char g_154fe30[];
+extern "C" char g_154fe34[];
+extern "C" char g_1418fd8[];
+extern "C" char g_15501e4[];
+extern "C" char g_15501e8[];
+extern "C" char g_15501ec[];
+extern "C" char g_15501f0[];
+extern "C" char g_15501f4[];
+extern "C" char g_15501f8[];
+extern "C" char g_15501fc[];
+extern "C" char g_1441580[];
 extern "C" char g_141a7fc[];
 extern "C" char g_1440af0[];
 extern "C" char g_1440afc[];
@@ -323,13 +339,13 @@ void init_154fbe4()
 // @ 0x01300e00
 void init_154fe1c()
 {
-    *(int*)0x154fe1c = 1;
-    *(int*)0x154fe20 = 0;
-    *(void**)0x154fe24 = (void*)0x1418fd8;
-    *(int*)0x154fe28 = 0xff1173c;
-    *(short*)0x154fe2c = 0x13;
-    *(int*)0x154fe30 = 0x14 + 0x584;
-    *(int*)0x154fe34 = 1;
+    *(int*)g_154fe1c = 1;
+    *(int*)g_154fe20 = 0;
+    *(void**)g_154fe24 = (void*)g_1418fd8;
+    *(int*)g_154fe28 = 0xff1173c;
+    *(short*)g_154fe2c = 0x13;
+    *(int*)g_154fe30 = 0x14 + 0x584;
+    *(int*)g_154fe34 = 1;
 }
 
 // @ 0x01300e90
@@ -395,11 +411,11 @@ void init_154ff0c()
 // @ 0x01301110
 void init_15501e4()
 {
-    *(int*)0x15501e4 = 1;
-    *(int*)0x15501e8 = 0;
-    *(void**)0x15501ec = (void*)0x1441580;
-    *(int*)0x15501f0 = 0xff1173c;
-    *(short*)0x15501f4 = 0x13;
-    *(int*)0x15501f8 = 0x14 + 0xa890;
-    *(int*)0x15501fc = 1;
+    *(int*)g_15501e4 = 1;
+    *(int*)g_15501e8 = 0;
+    *(void**)g_15501ec = (void*)g_1441580;
+    *(int*)g_15501f0 = 0xff1173c;
+    *(short*)g_15501f4 = 0x13;
+    *(int*)g_15501f8 = 0x14 + 0xa890;
+    *(int*)g_15501fc = 1;
 }
