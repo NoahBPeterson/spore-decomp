@@ -17,44 +17,120 @@ TwoFloats* TwoFloats::Set(float x, float y)
 }
 
 // ---------------------------------------------------------------------------
-// Helpers used by the 0x508400 teardown (all masked relocations).
+// 0x508400: Clear() of the 0x1d0-byte ability data (the object cAbilityData in s00506760 constructs).
+// Every list member is 0x14 bytes (begin, end, capacity, allocator); clear() = erase(begin, end), expanded
+// inline with its own `this` temp at /Od /Ob1.
 // ---------------------------------------------------------------------------
-void DestroyKeyRange(void* begin, void* end);        // eastl::copy_impl do_copy
-void DestroyPairRange(void* begin, void* end);       // vector<pair<int,float>>::erase
-void DestroyRangeA(void* begin, void* end);          // 0x0050e690
-void DestroyRangeB(void* begin, void* end);          // 0x004769b0 (DwordVector::erase)
+struct Container;                                     // element owned through ve4
+struct Container2;                                    // owned through p164
+void __fastcall FUN_00507b30(Container* p);           // 0x00507b30 (element teardown)
+void __fastcall FUN_004fdd60(Container2* p);          // 0x004fdd60 (teardown of the p164 object)
+void operator_delete__(void* p);                      // 0x00f47380
+
+struct Vec3List {                                     // SpVector<Vector3>
+    void* b; void* e; void* c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x0050f740
+    void clear() { erase(b, e); }
+};
+struct PairList {                                     // VectorIF
+    void* b; void* e; void* c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x00530c80
+    void clear() { erase(b, e); }
+};
+struct RangeList {
+    void* b; void* e; void* c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x0050e690
+    void clear() { erase(b, e); }
+};
+struct IntList {                                      // SimpleVector<unsigned>
+    unsigned* b; unsigned* e; unsigned* c; int pad0, pad1;
+    unsigned* erase(unsigned* first, unsigned* last); // 0x004769b0
+    void clear() { erase(b, e); }
+    unsigned size() const { return (unsigned)(e - b); }
+};
+struct PtrList {
+    Container** b; Container** e; Container** c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x004769b0
+    void clear() { erase(b, e); }
+    unsigned size() const { return (unsigned)(e - b); }
+};
+
+// "delete p" for an element with a user destructor: destructor body, then the scalar-deleting-destructor flag test
+__forceinline Container* DeleteElement(Container* p)
+{
+    if (p) {
+        FUN_00507b30(p);
+        if (1 & 1) operator_delete__(p);
+        return p;
+    }
+    return 0;
+}
+__forceinline Container2* DeleteOwned(Container2* p)
+{
+    if (p) {
+        FUN_004fdd60(p);
+        if (1 & 1) operator_delete__(p);
+        return p;
+    }
+    return 0;
+}
 
 struct BigContainer {
-    char pad[0x200];
-
-    int Count() const { return (*(int*)((char*)this + 0xe8) - *(int*)((char*)this + 0xe4)) >> 2; }
-    int* At(int i) const { return *(int**)((char*)this + 0xe4) + i; }
-    void* Sub(int off) const { return *(void**)((char*)this + off); }
+    char pad0[8];
+    Vec3List v08;          // +0x08
+    Vec3List v1c;          // +0x1c
+    PairList v30;          // +0x30
+    RangeList v44;         // +0x44
+    IntList v58, v6c, v80, v94, va8, vbc;   // +0x58 .. +0xbc
+    char padD0[0x14];      // +0xd0
+    PtrList ve4;           // +0xe4 (owned elements)
+    char padF8[0x14];      // +0xf8
+    unsigned u10c;         // +0x10c
+    IntList v110;          // +0x110
+    PairList v124;         // +0x124
+    IntList v138;          // +0x138
+    char pad14c[0x18];     // +0x14c (bounding box)
+    Container2* p164;      // +0x164
+    IntList v168, v17c, v190, v1a4;         // +0x168 .. +0x1a4
+    PairList v1b8;         // +0x1b8
+    unsigned u1cc;         // +0x1cc
     void Clear();    // 0x00508400
 };
 
 // @ 0x00508400  (container teardown)
 void BigContainer::Clear()
 {
-    char* b = (char*)this;
-    DestroyKeyRange(b + 8, b + 0xc);
-    DestroyKeyRange(b + 0x1c, b + 0x20);
-    DestroyPairRange(b + 0x30, b + 0x34);
-    DestroyRangeA(b + 0x44, b + 0x48);
-    DestroyRangeB(b + 0x58, b + 0x5c);
-    DestroyRangeB(b + 0x6c, b + 0x70);
-    DestroyRangeB(b + 0x80, b + 0x84);
-    DestroyRangeB(b + 0x94, b + 0x98);
-    DestroyRangeB(b + 0xa8, b + 0xac);
-    DestroyRangeB(b + 0xbc, b + 0xc0);
-    DestroyRangeB(b + 0x110, b + 0x114);
-    DestroyRangeB(b + 0x138, b + 0x13c);
-    DestroyPairRange(b + 0x124, b + 0x128);
-    for (int i = 0; i < Count(); ++i) {
-        int* p = At(i);
-        if (p) { /* destroy *p then free */ DestroyRangeB(p, p); }
-        *At(i) = 0;
+    v08.clear();
+    v1c.clear();
+    v30.clear();
+    v44.clear();
+    v58.clear();
+    v6c.clear();
+    v80.clear();
+    v94.clear();
+    va8.clear();
+    vbc.clear();
+    v110.clear();
+    v138.clear();
+    v124.clear();
+    for (unsigned i = 0; i < ve4.size(); ++i) {
+        Container* elem = ve4.b[i];
+        DeleteElement(elem);
+        ve4.b[i] = 0;
     }
+    ve4.clear();
+    u10c = 0;
+    v1b8.clear();
+    u1cc = 0;
+    if (p164 != 0) {
+        Container2* owned = p164;
+        DeleteOwned(owned);
+        p164 = 0;
+    }
+    v168.clear();
+    v17c.clear();
+    v190.clear();
+    v1a4.clear();
 }
 
 // ---------------------------------------------------------------------------
