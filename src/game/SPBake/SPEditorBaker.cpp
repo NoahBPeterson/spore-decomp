@@ -8567,23 +8567,53 @@ ListAbility_s0040_ccb0::ListAbility_s0040_ccb0()
 {
 }
 
+// legacy helper declarations for RefreshProperties (names by address)
+struct PropValL_s0040_d2d0 {
+    unsigned char data[16];
+    uint16_t flags;
+    uint16_t type;
+    PropValL_s0040_d2d0() : flags(0), type(0) {}
+};
+struct IModelDataL_s0040_d2d0 { virtual int GetPartRoot(); };               // slot at +4
+struct KeyedFloatListL_s0040_d2d0 { KeyedFloat* first; KeyedFloat* last; };
+void __fastcall InitEmptyAL(void* p);                                       // 0x409930
+void __cdecl    LocalCleanup1L();                                           // 0x472540
+void __cdecl    LocalCleanup2L();                                           // 0x4a9b10
+void __cdecl    LocalCleanup3L();                                           // 0x4ad330
+void __fastcall FinishRefreshL(void* self);                                 // 0x422360
+void __fastcall WrapIntL(void* p);                                          // 0x422eb0
+void __cdecl    FreePropValL(int);                                          // 0x93db80
+float* __cdecl  GetDefaultScaleL();                                         // 0x41ea70
+void __cdecl    ApplyScaleL(float);                                         // 0x409b30
+void __cdecl    WrapArrayL(int, int, void* base, int stride, int count);    // 0x93dd80
+void __cdecl    InitBoolL(char*);                                           // 0x540470
+void __fastcall CollectKeyedFloatsL_s0040_d2d0(void* model, KeyedFloatListL_s0040_d2d0* out);      // 0x4333c0
+void __fastcall WrapFloatL(float* p);                                       // 0x428060
+void __cdecl    FreeKeyedFloatsL();                                         // 0x45daf0
+void __fastcall WrapPtrL(void* p);                                          // 0x4279d0
+int  __fastcall GetPartInfoL(int part, void* tmp);                          // 0x41df50
+void __cdecl    PostPartL();                                                // 0x4237d0
+void __fastcall WrapKeyL(void* p);                                          // 0x427fd0
+
 // @ 0x0040d2d0
-void Editor_s0040_aeb0::ProcessSkipped(void* arg)
+void __fastcall RefreshProperties(char* self)
 {
-    char* self = (char*)this;
-    Registry_s0040_d2d0* registry = (Registry_s0040_d2d0*)arg;
-    RefreshModel_s0040_d2d0* model = *(RefreshModel_s0040_d2d0**)(self + 0x334);
+    int*  model = *(int**)(self + 0x334);
+    void* flagsBlock = self + 0x234;
     void* editorBlock = self + 0x388;
+    (void)flagsBlock;
 
     if (!IsEditorMode(editorBlock)) {
-        RefreshElem7c elem;
-        ((Item7cVector*)editorBlock)->push_back(&elem);
+        char tmpA[0x40]; (void)tmpA;
+        InitEmptyAL(0); InitEmptyAL(0);
+        LocalCleanup1L();
+        LocalCleanup2L();
     }
 
-    IPropertyBag* bag = *(IPropertyBag**)(self + 0x434);
-    if (bag == 0) {
-        model->Clear();
-        registry->AddB(self);
+    IPropertyBag** bagPtr = (IPropertyBag**)(self + 0x434);
+    if (*bagPtr == 0) {
+        LocalCleanup3L();
+        FinishRefreshL(self);
         return;
     }
 
@@ -8593,108 +8623,126 @@ void Editor_s0040_aeb0::ProcessSkipped(void* arg)
     RangeVec_s0040_d2d0* vecD = (RangeVec_s0040_d2d0*)(self + 0x980);
     RangeVec_s0040_d2d0* vecE = (RangeVec_s0040_d2d0*)(self + 0xd18);
     int*      keyOrPtr = (int*)(self + 0xd70);
-    float*    keyVal   = (float*)(self + 0xd78);
+    void*     keyVal   = self + 0xd78;
 
     {
-        PropVal v; v.type = 9; v.flags = 2;
-        v.Assign(mFirstFlag);
-        bag->SetProperty(0x7ff150b, &v);
+        PropValL_s0040_d2d0 v; v.type = 9; v.flags = 2;
+        WrapIntL(self + 0xd88);
+        (*bagPtr)->SetProperty(0x7ff150b, &v);
+        if (v.flags & 4) FreePropValL(0);
     }
 
-    if (!IsEditorMode(vecA)) {
+    if (!IsEditorMode(editorBlock)) {
         float scale = 1.0f;
         bool haveScale;
         PropInfo* info;
-        if (bag == 0 || !bag->GetPropertyInfo(0xfba611, &info) || info->typeId != 0xd) {
+        if (*bagPtr == 0 || !(*bagPtr)->GetPropertyInfo(0xfba611, &info) || info->typeId != 0xd) {
             haveScale = false;
         } else {
-            scale = *info->GetFloat();
+            scale = *GetDefaultScaleL();
             haveScale = true;
         }
         if (haveScale) {
             int n = (vecB->end - vecB->begin) / 14;
-            for (int i = 0; i < n; i++) ((Transform*)vecB->begin)[i].Scale(scale);
+            for (int i = 0; i < n; i++) ApplyScaleL(*(int*)&scale);
         }
-        PropVal p1, p2;
-        p1.Construct(0x20, 0x98, vecA->begin, 0xc, (vecA->end - vecA->begin) / 3);
-        p2.Construct(0x38, 0x98, vecB->begin, 0x38, (vecB->end - vecB->begin) / 14);
-        bag->SetProperty(0x2a907b5, &p1);
-        bag->SetProperty(0x2a907b6, &p2);
+        PropValL_s0040_d2d0 p1, p2;
+        WrapArrayL(0x20, 0x98, vecA->begin, 0xc, (vecA->end - vecA->begin) / 3);
+        WrapArrayL(0x38, 0x98, vecB->begin, 0x38, (vecB->end - vecB->begin) / 14);
+        (*bagPtr)->SetProperty(0x2a907b5, &p1);
+        (*bagPtr)->SetProperty(0x2a907b6, &p2);
+        if (p2.flags & 4) FreePropValL(0);
+        if (p1.flags & 4) FreePropValL(0);
     }
 
-    if (!IsEditorMode(vecC)) {
+    if (!IsEditorMode(editorBlock)) {
         float scale = 1.0f;
         bool haveScale;
         PropInfo* info;
-        if (bag == 0 || !bag->GetPropertyInfo(0xfba611, &info) || info->typeId != 0xd) {
+        if (*bagPtr == 0 || !(*bagPtr)->GetPropertyInfo(0xfba611, &info) || info->typeId != 0xd) {
             haveScale = false;
         } else {
-            scale = *info->GetFloat();
+            scale = *GetDefaultScaleL();
             haveScale = true;
         }
         if (haveScale) {
             int n = (vecD->end - vecD->begin) / 14;
-            for (int i = 0; i < n; i++) ((Transform*)vecD->begin)[i].Scale(scale);
+            for (int i = 0; i < n; i++) ApplyScaleL(*(int*)&scale);
         }
-        PropVal a, b, c;
-        a.Construct(0x20, 0x98, vecC->begin, 0xc, (vecC->end - vecC->begin) / 3);
-        b.Construct(0x38, 0x98, vecD->begin, 0x38, (vecD->end - vecD->begin) / 14);
-        c.Construct(9, 0x98, vecE->begin, 4, vecE->end - vecE->begin);
-        bag->SetProperty(0xf1fae962, &a);
-        bag->SetProperty(0xf1fae963, &b);
-        bag->SetProperty(0x4caccce, &c);
+        PropValL_s0040_d2d0 a, b, c;
+        WrapArrayL(0x20, 0x98, vecC->begin, 0xc, (vecC->end - vecC->begin) / 3);
+        WrapArrayL(0x38, 0x98, vecD->begin, 0x38, (vecD->end - vecD->begin) / 14);
+        WrapArrayL(9, 0x98, vecE->begin, 4, vecE->end - vecE->begin);
+        (*bagPtr)->SetProperty(0xf1fae962, &a);
+        (*bagPtr)->SetProperty(0xf1fae963, &b);
+        (*bagPtr)->SetProperty(0x4caccce, &c);
+        if (c.flags & 4) FreePropValL(0);
+        if (b.flags & 4) FreePropValL(0);
+        if (a.flags & 4) FreePropValL(0);
     }
 
-    if (bag->HasProperty(0x720be500) && bag->HasProperty(0x720be501) &&
-        bag->HasProperty(0x720be502)) {
-        char alloc;
-        KeyedFloatList list(alloc);
-        CollectKeyedFloats(model, &list);
+    if ((*bagPtr)->HasProperty(0x720be500) && (*bagPtr)->HasProperty(0x720be501) &&
+        (*bagPtr)->HasProperty(0x720be502)) {
+        char dummy;
+        InitBoolL(&dummy);
+        KeyedFloatListL_s0040_d2d0 list;
+        CollectKeyedFloatsL_s0040_d2d0(model, &list);
         float total = 0.0f;
         int count = list.last - list.first;
         for (int i = 0; i < count; i++) {
-            float v = list.first[i].value * g_13eb2ac;
+            float v = list.first[i].value * 0.1;
             uint32_t k = list.first[i].key;
             if (k < 0x11b78a72) {
                 if (k == 0x11b78a71) {
-                    PropVal pv; pv.SetFloat(&v);
-                    bag->SetProperty(0x720be502, &pv);
+                    PropValL_s0040_d2d0 pv; WrapFloatL(&v);
+                    (*bagPtr)->SetProperty(0x720be502, &pv);
+                    if (pv.flags & 4) FreePropValL(0);
                 } else if (k > 0x6329467) {
                     if (k < 0x632946b) { total += v; }
                     else if (k == 0x11b78a70) {
-                        PropVal pv; pv.SetFloat(&v);
-                        bag->SetProperty(0x720be500, &pv);
+                        PropValL_s0040_d2d0 pv; WrapFloatL(&v);
+                        (*bagPtr)->SetProperty(0x720be500, &pv);
+                        if (pv.flags & 4) FreePropValL(0);
                     }
                 }
             } else if (k == 0x11b78a72) {
                 total += v;
             }
         }
-        PropVal pt; pt.SetFloat(&total);
-        bag->SetProperty(0x720be501, &pt);
+        PropValL_s0040_d2d0 pt; WrapFloatL(&total);
+        (*bagPtr)->SetProperty(0x720be501, &pt);
+        if (pt.flags & 4) FreePropValL(0);
+        FreeKeyedFloatsL();
     }
 
-    const wchar_t* part = model->GetPartName();
+    int part = ((IModelDataL_s0040_d2d0*)model)->GetPartRoot();
     if (part != 0) {
-        char alloc;
-        RefreshWStr_s0040_d2d0 name(part, alloc);
-        PropVal pv; pv.Assign(name);
-        bag->SetProperty(0x43afa7e, &pv);
+        char tmp[20];
+        int info = GetPartInfoL(part, tmp);
+        PropValL_s0040_d2d0 pv; WrapPtrL((void*)info);
+        (*bagPtr)->SetProperty(0x43afa7e, &pv);
+        if (pv.flags & 4) FreePropValL(0);
+        PostPartL();
     }
 
-    if (*keyOrPtr != 0) {
-        PropVal p1; p1.SetInt(keyOrPtr);
-        bag->SetProperty(0x46d0560, &p1);
-        PropVal p2; p2.SetFloat(keyVal);
-        bag->SetProperty(0x46d0572, &p2);
+    int* keyPtr = keyOrPtr;
+    if (*keyPtr != 0) {
+        PropValL_s0040_d2d0 p1; WrapKeyL(keyPtr);
+        (*bagPtr)->SetProperty(0x46d0560, &p1);
+        if (p1.flags & 4) FreePropValL(0);
+        PropValL_s0040_d2d0 p2; WrapFloatL((float*)keyVal);
+        (*bagPtr)->SetProperty(0x46d0572, &p2);
+        if (p2.flags & 4) FreePropValL(0);
     } else {
         int one = 1;
-        PropVal p;
-        p.Assign(one);
-        bag->SetProperty(0x46d0572, &p);
+        PropValL_s0040_d2d0 p;
+        WrapIntL(&one);
+        (*bagPtr)->SetProperty(0x46d0572, &p);
+        if (p.flags & 4) FreePropValL(0);
 
+        int kind = model[0x16];
         int* which = 0;
-        switch (model->mKind) {
+        switch (kind) {
         case -0x43efbe1a: case -0x65282b56: case -0x3f48bd79: case -0x98f55bd:
         case 0x7d433fad:
             which = &g_KeyA; break;
@@ -8705,32 +8753,38 @@ void Editor_s0040_aeb0::ProcessSkipped(void* arg)
             which = &g_KeyC; break;
         }
         if (which) {
-            PropVal pk; pk.SetInt(which);
-            bag->SetProperty(0x46d0560, &pk);
+            PropValL_s0040_d2d0 pk; WrapKeyL(which);
+            (*bagPtr)->SetProperty(0x46d0560, &pk);
+            if (pk.flags & 4) FreePropValL(0);
         }
     }
 
-    if (!bag->HasProperty(0x4a5b8d2)) {
-        if (model->mKind == 0x47c10953) {
-            PropVal pv; pv.SetInt(&g_KeyD);
-            bag->SetProperty(0x4a5b8d2, &pv);
-        } else if (model->mKind == 0x72c49181) {
-            PropVal pv; pv.SetInt(&g_KeyE);
-            bag->SetProperty(0x4a5b8d2, &pv);
+    if (!(*bagPtr)->HasProperty(0x4a5b8d2)) {
+        if (model[0x16] == 0x47c10953) {
+            PropValL_s0040_d2d0 pv; WrapKeyL(&g_KeyD);
+            (*bagPtr)->SetProperty(0x4a5b8d2, &pv);
+            if (pv.flags & 4) FreePropValL(0);
+        } else if (model[0x16] == 0x72c49181) {
+            PropValL_s0040_d2d0 pv; WrapKeyL(&g_KeyE);
+            (*bagPtr)->SetProperty(0x4a5b8d2, &pv);
+            if (pv.flags & 4) FreePropValL(0);
         }
     }
 
-    if ((mFlags238 & 0x100) != 0) {
-        int v1 = mCounterB;
-        PropVal pa; pa.Assign(v1);
-        bag->SetProperty(0xafb4cda4, &pa);
-        int v2 = mCounterA;
-        PropVal pb; pb.Assign(v2);
-        bag->SetProperty(0x98e3be5, &pb);
+    bool hasFlag = (*(uint16_t*)(self + 0x238) & 0x100) != 0;
+    if (hasFlag) {
+        int v1 = *(int*)(self + 0x10fc);
+        PropValL_s0040_d2d0 pa; WrapIntL(&v1);
+        (*bagPtr)->SetProperty(0xafb4cda4, &pa);
+        if (pa.flags & 4) FreePropValL(0);
+        int v2 = *(int*)(self + 0x10f8);
+        PropValL_s0040_d2d0 pb; WrapIntL(&v2);
+        (*bagPtr)->SetProperty(0x98e3be5, &pb);
+        if (pb.flags & 4) FreePropValL(0);
     }
 
-    model->Clear();
-    registry->AddB(self);
+    LocalCleanup3L();
+    FinishRefreshL(self);
 }
 
 // @ 0x0040e5b0
