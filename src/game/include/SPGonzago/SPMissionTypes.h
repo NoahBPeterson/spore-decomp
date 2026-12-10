@@ -90,25 +90,21 @@ struct cEmpire {
     u8   mPad0000[0x84];
     u32  mEmpireID84;                // 0x84
 };
-struct StarSearch98;
-struct RefVec98;
 struct cStarManager {
-    cEmpire* GetEmpireByID(u32 id);  // 0x00ba9370
-    void GetStarRecords(const float* pos, StarSearch98* criteria, RefVec98* out);   // 0x00bb1080
+    cEmpire* GetEmpireByID();        // 0x00ba9370
     void SetPlanetRef(u32 planetId, void** out);  // 0x00bb59b0
 };
 struct cUFO {
     int   ComputeCost(u32 starID);   // 0x00ffc4e0
     float ComputeCostFloat(u32 starID);  // 0x00ffc490
 };
-cStarManager* __cdecl GetStarManager();  // 0x00b3d2a0 (no-arg getter)
+cStarManager* __stdcall GetStarManager(u32 empireID);  // 0x00b3d2a0
 cUFO*         __stdcall GetUFOSimulator(u32 starID);   // 0x00ffbe50
 void __cdecl SP_GetPropertyAsString16(void* prop, int key, int value);  // 0x006a1400
 struct MissionBoolProperty {
     u8    mPad0000[0x12];
     u16   mType12;                   // 0x12  property data type (1 = bool)
     bool* GetBool();                 // 0x0041e920
-    float* GetFloat();               // 0x0041ea70
 };
 struct cPropertyList {
     // vtable slot 9 (offset 0x24), returns whether the key was found
@@ -306,8 +302,10 @@ namespace SP {
 void __cdecl KillSetiEffects(uint32_t effectId, void* pDevice);  // 0x00435ed0
 }
 namespace SP {
-cSPMissionManager* __cdecl GetMissionManager();                                // 0x00feb9f0 (no-arg getter)
-cSPMissionManager* __stdcall GetMissionManagerPushed(void* pId);               // 0x00feb9f0 (matched caller pushes its Event argument first)
+cSPMissionManager* __stdcall GetMissionManager(void* pOwner);                  // 0x00feb9f0
+}
+namespace SP {
+cSPMissionManager* __stdcall GetMissionManagerOf(void* pOwner, void* pUnused); // same routine, extra arg
 }
 namespace SP {
 class cSPMissionManager {
@@ -315,12 +313,9 @@ public:
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual void SetMissionProperty(uint32_t missionId, uint32_t key, void** out); // +0x2c
 
-    int  FUN_00febf80(void* owner);                     // 0x00febf80
-    void FUN_00febf20(void* mission);                   // 0x00febf20
-    void* FUN_00bddd00();                               // 0x00bddd00
-    bool IsCompletedFeedbackActive(void* owner, u32* extra); // 0x00febe50
-    void Event(u32 id);                                 // 0x00fecbb0
-    void EventPushed();                                 // 0x00fecbb0 (argument pushed before the getter)
+    bool FUN_00febf80();                                // 0x00febf80
+    bool IsCompletedFeedbackActive();                   // 0x00febe50
+    void Event();                                       // 0x00fecbb0
     void FUN_00febde0(uint32_t a, void* b);             // 0x00febde0
 };
 }
@@ -425,7 +420,7 @@ virtual void m068();
     void FUN_00c47180(uint32_t planetId);
     void FUN_00c471c0();
     void FUN_00c47240();
-    u32  FUN_00c472c0();
+    bool FUN_00c472c0();
     void FUN_00c472e0();
     void ExportPlanet(uint32_t targetType, void* pOut);  // 0x00c47350 (SP::cSPMission::ExportPlanet)
     void ExportSpecies(uint32_t speciesData, uint32_t itemType);  // 0x00c473f0 (SP::cSPMission::ExportSpecies)
@@ -447,6 +442,9 @@ struct cSPUIEventLog {
 };
 struct MessageServer;
 struct cSPMission_s00c4_7a10;
+namespace SP {
+    void* GetMissionManager();                          // 0x00feb9f0
+}
 namespace SP {
     cSPSimulatorSpaceGame* SpaceGameGet();              // 0x01002bd0
 }
@@ -691,6 +689,10 @@ void __cdecl EAFree(void* p);                                    // 0x00f47380  
 void* __cdecl MessageServer();                                   // 0x0067dcc0
 extern "C" void __cdecl WStr3(MissionWideStringAlloc* out, const wchar_t* fmt, int a);         // 0x0041e050
 extern "C" void __cdecl WStr4(MissionWideStringAlloc* out, const wchar_t* fmt, int a, float b);// 0x0041e050
+void __cdecl FUN_00c48900(MissionWideStringAlloc* out);                            // 0x00c48900
+void __cdecl FUN_00c48940(MissionWideStringAlloc* out);                            // 0x00c48940
+void __cdecl FUN_00c486f0(MissionWideStringAlloc* out);                            // 0x00c486f0
+void __cdecl FUN_00c48740(MissionWideStringAlloc* out);                            // 0x00c48740
 void* __cdecl FUN_00bb9de0(void* p);                             // 0x00bb9de0
 struct MissionTimer {
     char pad[0x20];
@@ -844,10 +846,6 @@ struct SPObject {
     void* GetCivData();                                      // 0x00c452a0
     void* GetOwnerEmpire();                                  // 0x00c451e0
     void  GetRewardsNames(MissionWideStringAlloc* out);                        // 0x00c48c20
-    void  FUN_00c486f0(MissionWideStringAlloc* out);                           // 0x00c486f0
-    void  FUN_00c48740(MissionWideStringAlloc* out);                           // 0x00c48740
-    void  FUN_00c48900(MissionWideStringAlloc* out);                           // 0x00c48900
-    void  FUN_00c48940(MissionWideStringAlloc* out);                           // 0x00c48940
     void  FUN_00c48970(int idx, MissionWideStringAlloc* out);                  // 0x00c48970
     void  FUN_00c48a90(MissionWideStringAlloc* out);                           // 0x00c48a90
     void  FUN_00c48ae0(MissionWideStringAlloc* out);                           // 0x00c48ae0
@@ -972,109 +970,47 @@ static inline int Rt(const float& f)
 extern "C" void* memcpy(void* d, const void* s, unsigned n);
 #pragma warning(disable: 4100)
 void* __cdecl FUN_01046fc0(void* key, u32 a);                          // 0x01046fc0
+void* __cdecl FUN_01045120(void* a, u32 b);                             // 0x01045120
+void* __cdecl FUN_01044d70(void* a, u32 b);                             // 0x01044d70
+void* __cdecl CreateStarRecordVisual(void* a, u32 b, u32 c);            // 0x010458f0
+void  __cdecl RemoveVisual(void* a, u32 b, u32 c);                      // 0x01045a60
 void* __cdecl ColorToVector3(void* out, u32 color);                     // 0x00576ab0
+void  __cdecl VectorInsertU32(void* a, void* b, u32 c);                 // 0x004558a0
+void  __cdecl VectorPushBack3(void* a, void* b, void* c);               // 0x00455660
+void  __cdecl SimpleVectorPushBack(void* self, const u32* v);           // 0x00454860
+void* __cdecl GetMissionManager(void* m);                               // 0x00feb9f0
+u32   __cdecl FUN_00febf80(void* mgr);                                  // 0x00febf80
+void  __cdecl FUN_00febf20(void* mgr, void* m);                         // 0x00febf20
 void* __cdecl GetUniverseContext();                                     // 0x01021080
+void* __cdecl FUN_00bddd00(void* mgr);                                  // 0x00bddd00
 void* __cdecl SP_PropertyManager();                                     // 0x0067de30
 u32   __cdecl GetPropertyAsText(void* p, u32 key, void* out);           // 0x006a1360
-u32   __cdecl RandomUint32Uniform(void* rng, u32 n);                    // 0x00a68fb0
+void* __cdecl FUN_006c0200(void* a, void* b);                           // 0x006c0200
+void  __cdecl E12_Init(void* out, void* a);                             // 0x00ae9640
+void  __cdecl FUN_00ae9670(void* a);                                    // 0x00ae9670
+void  __cdecl FUN_00aeb5b0(void* a, void* b);                           // 0x00aeb5b0
+void* __cdecl FUN_00c472c0(void* self);                                 // 0x00c472c0
+void* __cdecl FUN_010434e0(void* a, void* b);                           // 0x010434e0
+void* __cdecl FUN_00b8de30(void* a);                                    // 0x00b8de30
+void  __cdecl FUN_00b96130(void* a, void* b, void* c);                  // 0x00b96130
+void* __cdecl FUN_00bb1080(void* a, void* b, void* c);                  // 0x00bb1080
+void* __cdecl Property_GetFloat(void* prop);                           // 0x0041ea70
+void* __cdecl GetCities(void* civ, void* a, void* b);                  // 0x005c65e0
 void* __cdecl SP_StarManager();                                        // 0x00b3d2a0
+void* __cdecl FUN_00bb1080b(void* a);                                   // 0x00bb1080
+void  __cdecl FUN_00c072f0(void* self, const void* v);                  // 0x00c072f0
+void* __cdecl FUN_00e1c7f0(void* vec, void* val);                       // 0x00e1c7f0
+void  __cdecl FUN_00ae6970(void* v);                                    // 0x00ae6970
+void* __cdecl AutoRefCountCtor(void* self, void* p);                    // 0x00572660
+u32   __cdecl FUN_00801920(void* p);                                    // 0x00801920 (AddRef kind)
+u32   __cdecl RandomUint32Uniform(void* rng, u32 n);                    // 0x00a68fb0
 struct MissionRandom {
     u32 RandomUint32Uniform(u32 n);   // 0x00a68fb0
 };
 #define gRandom_s00c4_98e0 (*(MissionRandom*)0x1601760)
 void* __cdecl FUN_00c453b0();                                           // 0x00c453b0 GetRewardProfit
 void  __cdecl FUN_00c45760(void* self, void* out);                      // 0x00c45760 PickRewardTool
-struct RefCounted98 {
-    virtual void AddRef();                                  // +0x00
-    virtual void Release();                                 // +0x04
-};
-struct ClueStar98 : RefCounted98 {
-    int FUN_00801920();                                     // 0x00801920 (kind)
-};
-struct RefPtr98 {
-    RefCounted98* mp;
-    RefPtr98(RefCounted98* p);                              // 0x00572660
-    ~RefPtr98() { if (mp) mp->Release(); }
-};
-struct Vec4_98 {
-    u32* mpBegin; u32* mpEnd; u32* mpCap;
-    void push_back(const u32& v);                           // 0x00c072f0
-};
-struct RefVec98 {
-    RefCounted98** mpBegin; RefCounted98** mpEnd; RefCounted98** mpCap;
-    RefVec98() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void push_back(const RefPtr98& v);                      // 0x00e1c7f0
-    void Destroy();                                         // 0x00ae6970
-};
-struct StarSearch98 {
-    u32 mTypes; u32 mTechs; u32 mMisc; float mMin; float mMax; float mField14; u32 mField18;
-};
-void __cdecl Shuffle4(void* begin, void* end, void* rng);   // 0x00b96130
-long double __cdecl FUN_010434e0(float* a, float* b);       // 0x010434e0
-struct E12_98 {
-    u32 mPad[3];
-    E12_98* Init(u32 a, u32 b, void* c);                    // 0x00ae9640
-    void Destroy();                                         // 0x00ae9670
-};
-struct CivList98 {
-    void FUN_00aeb5b0(E12_98* e);                           // 0x00aeb5b0
-};
-struct MsgData98 {
-    u8        mPad00[0x0c];
-    int       m0c;                                          // 0x0c
-    u8        mPad10[0x34 - 0x10];
-    u32       m34;                                          // 0x34
-    u32       m38;                                          // 0x38
-    u32       m3c;                                          // 0x3c
-    u8        mPad40[0x50 - 0x40];
-    CivList98 mList50;                                      // 0x50
-    u32       GetColorID();                                 // 0x006c0200
-};
-struct Msg98 {
-    u8          mPad00[8];
-    MsgData98*  mpData08;                                   // 0x08
-    u32         m0c;
-    u32         m10;                                        // 0x10
-    u32         m14;
-    u32         m18;                                        // 0x18
-};
-// star-map effect (VEffect): vtable slots +0x40 / +0x44 set a property
-struct MapEffect98 {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    virtual void SetValue(int id, const void* data, int flag);    // +0x40
-    virtual void SetArray(int id, const void* data, int count);   // +0x44
-};
-// the star record behind a planet's [+0x13c] holder
-struct StarRec98 : ClueStar98 {
-    u8    mPad04[0x70 - 4];
-    u32   mKey70;                                     // 0x70
-    float* GetPosition();                             // 0x005c65e0
-};
-struct StarHolder98 {
-    StarRec98* FUN_00b8de30();                        // 0x00b8de30
-};
-struct PlanetRef98 {
-    u8            mPad00[0x13c];
-    StarHolder98* mpStar13c;                          // 0x13c
-};
-struct SimpleVecU32 {
-    u32* mpBegin; u32* mpEnd; u32* mpCap;
-    void push_back(const u32& v);                     // 0x00454860
-    void DoInsertValue(u32* pos, const u32& v);       // 0x004558a0
-};
-void __cdecl OperatorDeleteArray(void* p);            // 0x00f47380
-struct SimpleVecF {
-    float* mpBegin; float* mpEnd; float* mpCap;
-    SimpleVecF() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~SimpleVecF() { if (mpBegin && ((u32*)mpBegin)[-1] != 0) OperatorDeleteArray(mpBegin); }
-    void reserve(u32 n);                              // 0x004e0880
-    void DoInsertValue(float* pos, const float& v);   // 0x00455660
-    void push_back(const float& v)
-    {
-        if (mpEnd < mpCap) { float* p = mpEnd++; if (p) *p = v; }
-        else DoInsertValue(mpEnd, v);
-    }
-};
+void  __cdecl FUN_00c495c0(void* self);                                 // 0x00c495c0 PickRewardUnlockTools
 class cSPMission_s00c4_98e0 {
 public:
 virtual void vf00();
@@ -1201,7 +1137,7 @@ virtual void vf1e8();
 virtual void vf1ec();
     virtual int  vf1f0();                             // +0x1f0
 
-    u8   pad_0000[0x28];
+    u8   pad_0000[0x2c];
     void* mGlobalPtr2C;          // +0x2c
     u8   pad_0030[0x88 - 0x30];
     u8   mField88;               // +0x88
@@ -1210,16 +1146,19 @@ virtual void vf1ec();
     void* mField90;              // +0x90
     int  mField94;               // +0x94
     void* mField98;              // +0x98
-    PlanetRef98* mpPlanet9c;     // +0x9c
+    void* mRewardToolName;       // +0x9c   (mTableId guard)
     u8   pad_00a0[0xc4 - 0xa0];
     int  mFieldC4;               // +0xc4
     float mFieldC8;              // +0xc8
-    Vec4_98 mClueTypes;          // +0xcc
-    u8   pad_00d8[0xe0 - 0xd8];
-    RefVec98 mClueStars;         // +0xe0
-    u8   pad_00ec[0x104 - 0xec];
+    void* mEventLogs;            // +0xcc (vector begin)
+    void* mEventLogsEnd;         // +0xd0
+    u8   pad_00d4[0xe0 - 0xd4];
+    void* mStarMapEffects;       // +0xe0 (vector begin)
+    u8   pad_00e4[0x104 - 0xe4];
     int  mField104;              // +0x104
-    SimpleVecU32 mStarMapEffects108;   // +0x108
+    u32  mVec108_0;              // +0x108 (vector begin)
+    u32  mVec108_1;              // +0x10c
+    u32  mVec108_2;              // +0x110
     u8   pad_0114[0x11c - 0x114];
     u32  mVec11c_0;              // +0x11c
     u32  mVec11c_1;              // +0x120
@@ -1227,13 +1166,12 @@ virtual void vf1ec();
     u32  mFlags130;              // +0x130
     u8   pad_0134[0x17c - 0x134];
     cSPMission_s00c4_98e0* mpParentMission; // +0x17c
-    cPropertyList* mpProperties180; // +0x180
+    void* mField180;             // +0x180
     u8   pad_0184[0x1e4 - 0x184];
     void* mField1e4;             // +0x1e4
-    PlanetRef98* mpPlanet1e8;    // +0x1e8
+    void* mField1e8;             // +0x1e8
 
-    bool ShowStarMapDestinationIndicator(char param);     // 0x00c498e0
-    u32  FUN_00c472c0();                                  // 0x00c472c0
+    void ShowStarMapDestinationIndicator(char param);     // 0x00c498e0
     void ShowStarMapStarClues();                          // 0x00c49d10
     void FUN_00c49f90();                                  // 0x00c49f90
     void PickRewards();                                   // 0x00c4a0c0
@@ -1656,31 +1594,35 @@ struct cMissionBalance {
 };
 }
 struct cStarManager_s00c4_a850 {
-    bool PickRandomAsset(void** pOut, int kind);            // 0x00bb7940
-    void FUN_00baf790(void* pPlanetData, void* pAssetRef, void* pAsset); // 0x00baf790
+    bool PickRandomAsset();                                 // 0x00bb7940
     cGameData* GetBannerByID(uint32_t nID);                 // 0x00ba6d80
     void* GetEmpireByID();                                  // 0x00ba9370
 };
 struct cMissionManager_s00c4_a850 {
-    bool IsAdventureActive(void* pPlanet);                  // 0x00fee110
+    bool IsAdventureActive();                               // 0x00fee110
 };
 namespace Achievements {
 struct Controller {
-    void AwardAchievement(uint32_t nID);                    // 0x00676710
-    void AutoTest(uint32_t nID, int32_t nFlag);             // 0x00676e90
+    void AwardAchievement();                                // 0x00676710
+    void AutoTest();                                        // 0x00676e90
 };
 }
 namespace Achievements {
-Controller* __cdecl GetController();                                            // 0x00675250
+Controller* __stdcall GetController(uint32_t nID);                              // 0x00675250
+}
+namespace Achievements {
+Controller* __stdcall GetController(uint32_t nID, int32_t nFlag);               // 0x00675250
 }
 void __fastcall Simulator_cGenericPressureEvent_ctor(void* pThis);      // 0x00c48e90
-cStarManager_s00c4_a850*          __cdecl StarManager();                           // 0x00b3d2a0
-cMissionManager_s00c4_a850*       __cdecl GetMissionManager_s00c4_a850();          // 0x00feb9f0
-struct cPlanetManager_s00c4_a850 {
-    void FUN_00b7d580(void* pPlanet);                       // 0x00b7d580
-};
-cPlanetManager_s00c4_a850*        __cdecl FUN_00b3d360();                          // 0x00b3d360
-void*  __fastcall FUN_00b8de30(void* pThis);                            // 0x00b8de30
+cStarManager_s00c4_a850*          __stdcall StarManager(uint32_t nID);             // 0x00b3d2a0
+cStarManager_s00c4_a850*          __stdcall StarManager(void* pObject);            // 0x00b3d2a0
+cStarManager_s00c4_a850*          __stdcall StarManager(void* pOut, int32_t nKind);   // 0x00b3d2a0
+cStarManager_s00c4_a850*          __stdcall StarManager(void* pA, void* pB);       // 0x00b3d2a0
+cMissionManager_s00c4_a850*       __stdcall GetMissionManager_s00c4_a850(void* pPlanet);      // 0x00feb9f0
+void*  __stdcall FUN_01021300(void* pAsset);                            // 0x01021300
+void   __fastcall FUN_00baf790(cStarManager_s00c4_a850* pThis);                    // 0x00baf790
+void*  __stdcall FUN_00b3d360(void* pPlanet);                           // 0x00b3d360
+void   __fastcall FUN_00b7d580(void* pThis);                            // 0x00b7d580
 void   __fastcall FUN_00c47a10(cSPMission_s00c4_a850* pThis);                      // 0x00c47a10
 bool   __fastcall FUN_00c46b80(void* pThis);                            // 0x00c46b80
 void   __cdecl EA_IO_ReadInt32(void* pStream, int32_t* pValue, int32_t nCount, int32_t nFlags);   // 0x0093a780
@@ -1980,8 +1922,7 @@ extern "C" extern f32 g_defaultHintValue;    // 0x0146d130
 extern "C" extern u32 g_zeroSpeciesKey[3];   // 0x0168e844
 struct cStarMap {
     void RemoveVisual(u32 handle, u32 flag);             // 0x01045a60
-    MapEffect98* Lookup(u32 a, u32 b);                   // 0x01045120
-    void* CreateStarRecordVisual(void* star, u32 key, u32 group); // 0x010458f0
+    void* Lookup(u32 a, u32 b);                          // 0x01045120
     void* CreatePlanetRecordVisual(void* star, void* planet, void* extra, bool a, bool b); // 0x01045910
     void  FUN_01044d70(void* visual, u32 flag);         // 0x01044d70
     void  FilterHelperRebuildAll();                      // 0x01048ce0
@@ -2013,6 +1954,8 @@ struct MissionNounManager {
 };
 void* __cdecl SpaceGameGet();                            // 0x01002bd0
 void* __cdecl SpaceGameGet(int a);                       // 0x01002bd0
+void* __cdecl FUN_010666a0(void* p);                     // 0x010666a0
+void  __cdecl FUN_0106f120(void* p);                     // 0x0106f120
 struct cSPUISpace_s00c4_6160 {
     void FUN_0106f120(void* p);                          // 0x0106f120
 };
@@ -2023,7 +1966,7 @@ void* __cdecl GetMissionManager();                       // 0x00feb9f0 (no push:
 void* __stdcall GetMissionManager(u32 a);                // 0x00feb9f0 (arg on stack)
 struct cMissionManager {
     void  RemoveMission();                               // 0x00febe00
-    void  Event(u32 id);                                 // 0x00fecbb0
+    void  Event();                                       // 0x00fecbb0
     void* GetOtherVec();                                 // 0x00897670
     void* GetVec();                                      // 0x00febaa0
 };
@@ -2032,8 +1975,9 @@ cSPUIEventLog_s00c4_5860* __cdecl EventLog();                       // 0x00b3d3e
 cCommManager* __cdecl CommManager();                     // 0x00b3d4a0
 void  __cdecl WriteUint32(void* stream, void* value, u32 count, u32 flag); // 0x0093aa70
 void  __cdecl cSPUILayoutCtor();                         // 0x00dd1ca0
+void  __cdecl cSPUILayoutAdd();                          // 0x00dd27c0
 struct CommScreen_c469f0 { void FUN_00dd27c0(); };
-CommScreen_c469f0* __cdecl CommScreenGet_00dd1ca0();       // 0x00dd1ca0
+CommScreen_c469f0* __cdecl cSPUILayoutGet_c469f0();       // 0x00dd1ca0
 struct cTerraformingManager {
     void  AddPlanet();                                   // 0x00bc1b10
 };
@@ -2047,6 +1991,7 @@ struct cSpaceRelationshipTuning {
     f32 TuningGetThreshold();                            // 0x01040860
 };
 cSpaceRelationshipTuning* __cdecl GetSpaceRelationshipTuning();  // 0x010407c0
+void  __cdecl OperatorDeleteArray(void* p);              // 0x00f47380
 
 // ---- items of slice s00c45860 end
 
