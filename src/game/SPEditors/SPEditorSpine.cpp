@@ -311,10 +311,26 @@ namespace SP {
 struct Hit;
 }
 namespace SP {
+// float tuples with user copy constructors: retail copies them with x87 loads and stores
+struct CircleShape {
+  float x, y, r;
+  CircleShape() {}
+  CircleShape(float a, float b, float c) : x(a), y(b), r(c) {}
+  CircleShape(const CircleShape& o) : x(o.x), y(o.y), r(o.r) {}
+};
+struct CirclePoint {
+  float x, y;
+  CirclePoint() {}
+  CirclePoint(float a, float b) : x(a), y(b) {}
+  CirclePoint(const CirclePoint& o) : x(o.x), y(o.y) {}
+};
+}
+namespace SP {
 struct Circle {            // 0x24-byte record of the spine "belt" outline
   uint32_t id;
   float x, y, r;
   uint32_t pad[5];
+  const CircleShape& Shape() const { return *(const CircleShape*)&x; }   // x, y, r as one value
   float FindHit(const Vec2* pt, int ccw, Hit** out);   // 0x005D53E0, thiscall
 };
 }
@@ -1821,8 +1837,51 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
 }
 
 // @ 0x005ce7b0
-int FUN_005ce7b0(void*, float*, int, char, float*, void*)
-{ return 0; }
+namespace SP {
+struct CircleOffset {
+  char pad0[4];
+  CirclePoint pos;  // +0x04
+};
+int FUN_005d5630(CirclePoint origin, CirclePoint target, CircleShape shape, float* out);   // 0x005d5630 (cdecl)
+}
+bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, char forward, float* outPoint, int* outId)
+{
+  for (unsigned int visited = 0; visited < (unsigned int)(list->end - list->begin); ++visited) {
+    int count = (int)(list->end - list->begin);
+    int index = forward ? (int)visited : count - (int)visited - 1;
+    SP::Circle* circle = list->begin + index;
+    float hit[4];
+    if (SP::FUN_005d5630(offset->pos, SP::CirclePoint(dir[0] + offset->pos.x, dir[1] + offset->pos.y), circle->Shape(), hit) != 2)
+      continue;
+    float side = dir[0] * (hit[0] - circle->x) + dir[1] * (hit[1] - circle->y);
+    SP::Vec2 point;
+    if (side > 0.0f) {
+      point.x = hit[0];
+      point.y = hit[1];
+    } else {
+      point.x = hit[2];
+      point.y = hit[3];
+    }
+    unsigned int others = (unsigned int)(list->end - list->begin);
+    unsigned int j = 0;
+    for (; j < others; ++j) {
+      if (index == (int)j)
+        continue;
+      SP::Circle* other = list->begin + j;
+      float dx = point.x - other->x;
+      float dy = point.y - other->y;
+      if (other->r - 1.5258789e-05f > sqrtf(dx * dx + dy * dy))
+        break;
+    }
+    if (j == others) {
+      outPoint[0] = point.x;
+      outPoint[1] = point.y;
+      *outId = (int)circle->id;
+      return true;
+    }
+  }
+  return false;
+}
 
 // @ 0x005ce9b0
 int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px, float py, unsigned flag)

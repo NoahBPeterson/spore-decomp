@@ -4,7 +4,6 @@
 005cdbf0  -  stub: placeholder body (ours 1 bytes, retail 258 bytes); needs real source. Was noted as complete: cSPEditorSpine::CreateWallBoxAndAddToWorld: hkRigidBodyCinfo filled by offset (shape +4, position +0x10, +0xb0=0.0f, +0xc0=7), hkBoxShape halfExt/0.04, rigid body +0x64 solverTau/+0x38=1, world addEntity; cinfo/box/body construction order differs flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 005cdd00  861  CreateVertebraBody: large Havok rigid-body construction not reconstructed (skeleton)
 005ce300  894  LoadDynamicTuning: property-system tuning load not reconstructed (skeleton)
-005ce7b0  498  FUN_005ce7b0: list-vs-direction search with x87 distances not reconstructed (skeleton)
 005cf830  1445  cSPEditorSpine::LoadStaticTuning: property-driven static tuning load not reconstructed (skeleton)
 005cfde0  1254  spine segment/frame geometry builder not reconstructed (skeleton)
 005d02d0  1310  spine builder/updater not reconstructed (skeleton)
