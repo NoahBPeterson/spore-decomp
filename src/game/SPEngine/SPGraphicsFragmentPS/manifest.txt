@@ -21,3 +21,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ClearPSFragment@SP@@YAXH@Z  006fc6a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?RegisterShaderTable@@YAXXZ  006fb150  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??0FragDeclVector@@QAE@ABU0@@Z  006fad40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?SetShaderDirty@@YAXID@Z  006fa1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
