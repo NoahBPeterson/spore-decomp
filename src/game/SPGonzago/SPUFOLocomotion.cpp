@@ -25,13 +25,16 @@ extern const float kRadiusForOtherKinds;   // 0x015b8e14
 #include "SP/cSpatialObject.h"
 #include <xmmintrin.h>
 #include "rw/math/vpu/Vector3.h"
-using rw::math::vpu::Vector3;
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "rw/math/vpu/Quaternion.h"
 using rw::math::vpu::Quaternion;
 using SP::cSPTimer;
 using SP::cCivData;
-#include "rw/math/vpu/Vector2.h"
-using rw::math::vpu::Vector2;
+struct Vector2 {
+    float x, y;
+    Vector2(float ax, float ay) : x(ax), y(ay) {}
+};
 
 // ---- items of slice s0105e6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
@@ -981,7 +984,7 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
     }
     else {
         if (pShip->mpCivData != 0) {
-            cSPVector3_s0105_f2d0* pCity = pShip->mpCivData->GetCities();
+            cSPVector3_s0105_f2d0* pCity = (cSPVector3_s0105_f2d0*)&pShip->mpCivData->GetCities();
             pShip->mSolarDestination.mX = pCity->mX;
             pShip->mSolarDestination.mY = pCity->mY;
             pShip->mSolarDestination.mZ = pCity->mZ;

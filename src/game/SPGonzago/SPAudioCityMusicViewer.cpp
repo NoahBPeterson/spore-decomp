@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <new>
+void SetGlobalProperty(int, float);  // 0x005ca880
+void RecursiveButtonSelect(void*, void*);  // 0x00ea03e0
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 
 // ---- items of slice s00ea4330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -58,12 +61,10 @@ IAudioSystem* GetSystemAT();                            // 0x00a206f0
 }
 namespace SP {
 namespace Audio {
-void SetGlobalProperty(uint32_t id, float value);       // 0x005ca880
 }
 }
 namespace SP {
 namespace Audio {
-void PlayEditorSound(uint32_t handle, uint32_t param, float value, int flag); // 0x00435f40
 }
 }
 namespace SP {
@@ -203,7 +204,6 @@ struct cPlayerCityMusic {
 };
 typedef void* ImageHandle;
 void  CreateImageFromResource2(const ImageEntry* entry, void** out, int a, int b, int c); // 0x00806230
-void  SetPulseBase(IWinNode* w, int flag);                        // 0x00ea03e0
 struct PulseVec {
     void* mpBegin;   // +0x00
     void* mpEnd;     // +0x04
@@ -363,13 +363,13 @@ void cCityMusicViewer::SetNoteSounds(bool on)
     unsigned i = 0;
     if (on) {
         for (; i < 6; ++i) {
-            PlayEditorSound(gNoteSoundHandles[i], 0xdb83a083, 1.0f, 0);
+            RecordEvent4(gNoteSoundHandles[i], 0xdb83a083, 1.0f, 0);
             SetNoteSound(gNoteSoundHandles[i], 0x407ab38, 0xad57725a);
             SetNoteSound(gNoteSoundHandles[i], 0x407ab38, 0xdf08e251);
         }
     } else {
         for (; i < 6; ++i) {
-            PlayEditorSound(gNoteSoundHandles[i], 0xdb83a083, 0.0f, 0);
+            RecordEvent4(gNoteSoundHandles[i], 0xdb83a083, 0.0f, 0);
             SetNoteSound(gNoteSoundHandles[i], 0x407ab40, 0xad57725a);
             SetNoteSound(gNoteSoundHandles[i], 0x407ab40, 0xdf08e251);
         }
@@ -390,7 +390,7 @@ void cCityMusicEditor::UpdatePulseWindows()
     for (s32 i = 0; i != pulseCount; ++i)
         PulseAt(i)->SetWindow(0);
 
-    SetPulseBase(mpLayout->FindWindowByID(0x5b9c400, 1), 0);
+    RecursiveButtonSelect(mpLayout->FindWindowByID(0x5b9c400, 1), 0);
 
     IWinNode* wRhythm = mpLayout->FindWindowByID(0x514e688, 1);
     u32 rhythmCount = mpPlayer->mRhythmCount;

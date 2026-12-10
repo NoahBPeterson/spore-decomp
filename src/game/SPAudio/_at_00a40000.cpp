@@ -9,6 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+namespace EA { namespace Audio { namespace Eapd { bool graphics_objects_init(); } } }  // 0x00a51f40
+namespace EA { namespace Audio { namespace Eapd { bool control_objects_init(); } } }  // 0x00a51f90
+namespace EA { namespace Audio { namespace Eapd { bool obj_init(); } } }  // 0x00a49be0
 
 // unnamed retail callees and globals (address in the comment)
 extern char PTR_AddRef_01453c30[];
@@ -464,21 +467,18 @@ void  sys_lock();                                                              /
 namespace EA {
 namespace Audio {
 namespace Eapd {
-char  glob_init();                                                             // 0xa49be0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-char  glob_setup();                                                            // 0xa51f40
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-char  s_loader_setup();                                                        // 0xa51f90
 }
 }
 }
@@ -998,9 +998,9 @@ namespace EA { namespace Audio { namespace Eapd {
 bool conf_init()
 {
     bool ok = (mess_init() & 1) != 0;
-    ok = ok & glob_init();
-    ok = ok & glob_setup();
-    ok = ok & s_loader_setup();
+    ok = ok & EA::Audio::Eapd::obj_init();
+    ok = ok & EA::Audio::Eapd::graphics_objects_init();
+    ok = ok & EA::Audio::Eapd::control_objects_init();
     ok = ok & s_list_setup();
     return ok;
 }

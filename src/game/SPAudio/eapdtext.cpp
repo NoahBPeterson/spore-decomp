@@ -7,6 +7,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+void pd_send_float(::EA::Audio::Eapd::t_symbol, float);  // 0x00a67230
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; } } }
+namespace EA { namespace Audio { namespace Eapd { void binbuf_add(::EA::Audio::Eapd::t_binbuf*, int, ::EA::Audio::Eapd::t_atom const*); } } }  // 0x00a471a0
 
 namespace EA {
 namespace Audio {
@@ -217,14 +223,12 @@ void      pd_vmess(void* target, t_symbol s, const char* fmt, ...);          // 
 void      pd_typedmess(t_text* x, t_symbol s, int argc, t_atom* argv);       // 0x00a48100
 void*     zgetfn(t_gobj* x, t_symbol s);                                     // 0x00a488d0
 void*     class_getmethod(t_class** x, t_symbol s);                          // 0x00a48890
-void      pd_send_float(t_symbol s, float f);                                // 0x00a67230
 void      pd_send_symbol(t_symbol dest, t_symbol s);                         // 0x00a67250
 t_symbol* gensym(t_symbol* out, const char* name);                           // 0x00a675f0
 
 t_binbuf* binbuf_new();                                                      // 0x00a46c20
 void      binbuf_free(t_binbuf* b);                                          // 0x00a46c40
 void      binbuf_clear(t_binbuf* b);                                         // 0x00a46c80
-void      binbuf_add(t_binbuf* b, int argc, t_atom* argv);                   // 0x00a471a0
 void      binbuf_addv(t_binbuf* b, const char* fmt, ...);                    // 0x00a47220
 void      binbuf_addbinbuf(t_binbuf* b, t_binbuf* src);                      // 0x00a47350
 void      binbuf_addsemi(t_binbuf* b);                                       // 0x00a47540
@@ -308,7 +312,6 @@ bool      g_function_setup();
 bool      g_bng_setup();
 bool      g_toggle_setup();
 bool      g_hslider_setup();
-bool      g_vslider_setup();
 
 void      gatom_bang(t_gatom* x);
 void      gatom_key(t_gatom* x, float key);
@@ -499,7 +502,7 @@ void message_set(t_message* x, t_symbol s, int argc, t_atom* argv)
 {
     (void)s;
     binbuf_clear(x->te_binbuf);
-    binbuf_add(x->te_binbuf, argc, argv);
+    EA::Audio::Eapd::binbuf_add(x->te_binbuf, argc, argv);
     glist_retext(x->m_glist, x);
 }
 
@@ -507,7 +510,7 @@ void message_set(t_message* x, t_symbol s, int argc, t_atom* argv)
 void message_add2(t_message* x, t_symbol s, int argc, t_atom* argv)
 {
     (void)s;
-    binbuf_add(x->te_binbuf, argc, argv);
+    EA::Audio::Eapd::binbuf_add(x->te_binbuf, argc, argv);
     binbuf_addsemi(x->te_binbuf);
     glist_retext(x->m_glist, x);
 }
@@ -515,7 +518,7 @@ void message_add2(t_message* x, t_symbol s, int argc, t_atom* argv)
 // @ 0x00a4f880
 void message_addcomma(t_message* x)
 {
-    binbuf_add(x->te_binbuf, 0, 0);
+    EA::Audio::Eapd::binbuf_add(x->te_binbuf, 0, 0);
     binbuf_addsemi(x->te_binbuf);
     glist_retext(x->m_glist, x);
 }
@@ -529,7 +532,7 @@ void message_adddollar(t_message* x, float f)
         i = 0;
     a.a_type = A_DOLLAR;
     a.a_w.a_int = i;
-    binbuf_add(x->te_binbuf, 1, &a);
+    EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &a);
     glist_retext(x->m_glist, x);
 }
 
@@ -539,7 +542,7 @@ void message_adddollsym(t_message* x, t_symbol s)
     t_atom a;
     a.a_type = A_DOLLSYM;
     a.a_w.a_symbol = s;
-    binbuf_add(x->te_binbuf, 1, &a);
+    EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &a);
     glist_retext(x->m_glist, x);
 }
 
@@ -638,7 +641,7 @@ void gatom_redraw(t_gatom* x, t_glist* glist)
 void gatom_retext(t_gatom* x, int flag)
 {
     binbuf_clear(x->te_binbuf);
-    binbuf_add(x->te_binbuf, 1, &x->a_atom);
+    EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &x->a_atom);
     if (flag != 0 && glist_isvisible(x->a_glist) != 0)
         sys_queuegui(x, x->a_glist, (void*)gatom_redraw);
 }
@@ -779,7 +782,7 @@ void gatom_key(t_gatom* x, float key)
     if (c == 0) {
         if (s[0] != '\0') {
             binbuf_clear(x->te_binbuf);
-            binbuf_add(x->te_binbuf, 1, &x->a_atom);
+            EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &x->a_atom);
             if (glist_isvisible(x->a_glist))
                 sys_queuegui(x, x->a_glist, (void*)gatom_redraw);
         }
@@ -819,7 +822,7 @@ void gatom_key(t_gatom* x, float key)
         t_symbol tmp;
         a.a_w.a_symbol = *gensym(&tmp, buf);
         binbuf_clear(x->te_binbuf);
-        binbuf_add(x->te_binbuf, 1, &a);
+        EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &a);
         gobj_vis(x, x->a_glist, 2);
     }
 }
@@ -939,7 +942,7 @@ void canvas_atom(t_glist* glist, int type, t_symbol s, int argc, t_atom* argv)
         init.a_type = A_SYMBOL;
         init.a_w.a_symbol = s_symbol;
     }
-    binbuf_add(bb, 1, &init);
+    EA::Audio::Eapd::binbuf_add(bb, 1, &init);
 
     if (argc > 1) {
         x->te_xpix = (int16_t)atom_getfloatarg(0, argc, argv);
@@ -1388,7 +1391,7 @@ bool graphics_objects_init()
     ok &= g_bng_setup();
     ok &= g_toggle_setup();
     ok &= g_hslider_setup();
-    ok &= g_vslider_setup();
+    ok &= SP::AlwaysTrue();
     return ok;
 }
 

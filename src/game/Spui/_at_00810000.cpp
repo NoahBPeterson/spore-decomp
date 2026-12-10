@@ -35,6 +35,7 @@ extern "C" char g_164d858[];
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void*   SP_MessageServer(); // 0x0067dcc0
@@ -409,7 +410,6 @@ extern "C" void* FUN_0067de40();
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 extern "C" void* MsgServerW();              // 0x0067dcc0  SP::MessageServer
-extern "C" u32   FNV1_String16(const wchar_t* s, u32 basis, int);
 static inline void Vv0(void* p, int off) {
     ((void(__thiscall*)(void*))(*(void***)p)[off / 4])(p);
 }
@@ -1135,7 +1135,7 @@ void __fastcall FUN_00817b00raw(cSPUIMovieRecordUIFull* p)
 
 // @ 0x00817c40
 bool CellNameSrc::getName(const wchar_t* key, EString* out)
-{    switch (FNV1_String16(key, 0x811c9dc5, 1)) {
+{    switch (EA::Hash::FNV1_String16(key, 0x811c9dc5, 1)) {
     case 0x6933bb85:
         if (f38) {
             *out = *f38;

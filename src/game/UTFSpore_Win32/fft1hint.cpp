@@ -7,9 +7,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* tsi_AllocMem(void* mem, unsigned size);          // 0x008d1260
-extern "C" int   util_FixMul(int a, int b);                       // 0x008d1590
 #include <intrin.h>
 #include <string.h>
+int util_FixMul(int, int);  // 0x008d1590
+int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 
 // ---- items of slice s008a7400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
@@ -176,11 +177,9 @@ struct FFT1HintClass {                  // size 0x378
     short* extraYEdgeGlyphCount_ptr;    // +0x374
 };
 extern "C" void* tsi_AllocMem(void* mem, unsigned size);          // 0x008d1260
-extern "C" int   util_FixMul(int a, int b);                       // 0x008d1590
 // ---- items of slice s008a7400 end
 
 // ---- items of slice s008a8280 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   util_FixDiv(int a, int b);                         // 0x008d16d0
 struct tsiMemObject;
 struct GlyphClass;
 extern "C" void  tsi_DeAllocMem(tsiMemObject* mem, void* p);        // 0x008d1440

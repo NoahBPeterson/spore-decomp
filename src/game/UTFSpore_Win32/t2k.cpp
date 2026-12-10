@@ -4,6 +4,9 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
+int util_FixMul(int, int);  // 0x008d1590
+int util_EuclidianDistance(int, int);  // 0x008d17d0
+int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 
 struct tsiMemObject {
     unsigned long stamp1;       // +0x00
@@ -277,9 +280,6 @@ extern "C" void tsi_Error(tsiMemObject* mem, int code);                         
 extern "C" void tsi_EmergencyShutDown(tsiMemObject* mem);                                                      // 0x008d1210
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, int size);                                                    // 0x008d1260
 extern "C" void tsi_DeAllocMem(tsiMemObject* mem, void* p);                                                    // 0x008d1440
-extern "C" int util_FixMul(int a, int b);                                                                      // 0x008d1590
-extern "C" int util_FixDiv(int a, int b);                                                                      // 0x008d16d0
-extern "C" int util_EuclidianDistance(int a, int b);                                                           // 0x008d17d0
 extern "C" unsigned short GetUPEM(SfntFont* sfnt);                                                             // 0x008ceb70
 extern "C" int GetNumGlyphs_sfntClass(SfntFont* sfnt);                                                         // 0x008cef90
 extern "C" void setT2KScaleFactors(int ppem, int upem, T2KScaleFactor* out);                                   // 0x008cd1b0

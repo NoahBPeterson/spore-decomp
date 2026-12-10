@@ -18,6 +18,7 @@ extern const wchar_t kFailureText[];   // 0x013fc0c4 L"Failure"
 #include "SP/Pollen/cTransactionQueue.h"
 #include "position.h"
 #include "XML_Memory_Handling_Suite.h"
+namespace eastl { wchar_t const* CharTypeStringRFindFirstNotOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*); }  // 0x00549840
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(wcscmp)
 
@@ -301,7 +302,6 @@ extern "C" void XML_SetUserData(XML_Parser_s0061_4f20 p, void* userData);       
 extern "C" void XML_SetElementHandler(XML_Parser_s0061_4f20 p, void (*start)(void*, const wchar_t*),
 void (*end)(void*, const wchar_t*));                                          // 0x00903300
 extern "C" void XML_SetCharacterDataHandler(XML_Parser_s0061_4f20 p, void (*h)(void*, const wchar_t*, int));                    // 0x00903320
-const wchar_t* RFindFirstNotOf(const wchar_t* pEnd, const wchar_t* pBegin, const wchar_t* pSet, const wchar_t* pSetEnd);  // 0x00549840
 struct string16_s0061_4f20 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -335,7 +335,7 @@ struct string16_s0061_4f20 {
         const size_type nLength = (size_type)(mpEnd - pBegin);
         if (nLength) {
             const wchar_t* pEnd = pBegin + emin(nLength - 1, position) + 1;
-            const wchar_t* pResult = RFindFirstNotOf(pEnd, pBegin, p, p + n);
+            const wchar_t* pResult = eastl::CharTypeStringRFindFirstNotOf(pEnd, pBegin, p, p + n);
             if (pResult != pBegin)
                 return (size_type)((pResult - 1) - pBegin);
         }

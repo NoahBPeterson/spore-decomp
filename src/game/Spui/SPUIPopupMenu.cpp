@@ -11,6 +11,7 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/UTFWin/IWindow.h"
 #include "cSPUILayout.h"
+float CeilToFloat(float);  // 0x0083ce70
 
 using EA::LimitStopwatch;
 using EA::Text::LineLayout;
@@ -53,7 +54,6 @@ extern void Mark1();
 extern void Mark2();
 extern void Mark3();
 
-extern float SnapPopupWidth(float);             // 0x0083ce70
 extern void* GetPropertyManager();
 extern void UpdateMouseFocus(int);
 extern void EndModalWindow(void*, int, int); // 0x00809c50
@@ -560,7 +560,7 @@ void cSPUIPopupMenuItemWin::OnAttach() {
     btnSub.SetStateFlag(0);
     float width = rect[2] - rect[0];
     if (menu->mMaxItemWidth < width) {
-      menu->mMaxItemWidth = SnapPopupWidth(width);
+      menu->mMaxItemWidth = CeilToFloat(width);
       menu->mbWidthDirty = true;
     }
   }

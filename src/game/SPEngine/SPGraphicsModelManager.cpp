@@ -25,6 +25,9 @@
 #include "SP/cMWGroup.h"
 #include "SP/cMWObject.h"
 #include "SPEngine/RefPtr.h"
+void* translateTransform(void*, void*, void*);  // 0x006271a0
+char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
+void FUN_00777c10();  // 0x00777c10
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new (moved out of the s00743b20 block by hand: rewrite.py drops it as a <new> duplicate)
 struct Vec3 { float x, y, z; };   // hand-placed before all slice blocks: rewrite.py emitted it after the s00745ac0 DrawRecord that uses it (C2146)
@@ -693,7 +696,6 @@ static __forceinline int cModelInstance_IntersectsSphere(void* inst, const float
     return ((cModelInstanceQ*)inst)->IntersectsSphere(pos, xf, b);
 }
 void  translateTransform(void* out, void* a, const void* b);
-void  FUN_006271a0(void* out, void* a, const void* b);   // 0x006271a0 same function as translateTransform
 struct CullModel_s0074_8800 {
     unsigned char pad0[0x0c];
     uint32_t mFlags;         // +0x0c
@@ -2025,7 +2027,6 @@ void SortDrawList(DrawEntry* first, DrawEntry* last, AlphaSortCompare c);   // 0
 void SortDrawListOpaque(DrawEntry* first, DrawEntry* last, AlphaSortCompare c);   // 0x0074cf80
 void PushShaderDataNull();                                                  // 0x00777bf0
 void SetShaderConstant(int id, const void* data, bool bChanged);            // 0x00777ae0
-void PopShaderData();                                                       // 0x00777c10
 void SetBlendMode(uint32_t mode);                                           // 0x011f1340 (rw::graphics::GlobalState::SetBlendMode)
 struct cModelWorld_s0074_f200 {
     char pad0[0x8a4];
@@ -2745,7 +2746,6 @@ void* operator new[](size_t, const char*, int, int, int, int);   // 0xf473a0
 
 // ---- items of slice s0074b170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl eastl_alloc(uint32_t size, const char* name, int a, int b, const char* file, int line);
-extern "C" void* FUN_0099efa0(char* first, char* last, char* dst);          // 0x0099efa0 uninit move
 struct T1c {
     uint32_t b[7];                 // 0x1c bytes
     T1c(const T1c&);
@@ -5601,12 +5601,12 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, float radius, Sph
         return 1;
     if (b >= 3 && model->mInst1 != 0 && *(int*)((char*)model->mInst1 + 0xcc) != 0) {
         char tmp[56];
-        FUN_006271a0(tmp, model->mTransform, &local);
+        translateTransform(tmp, model->mTransform, &local);
         return cModelInstance_PickLine(model->mInst1, pos, radius, tmp, b == 3) == 0;
     }
     if (b >= 2 && model->mInst2 != 0 && *(int*)((char*)model->mInst2 + 0xcc) != 0) {
         char tmp[56];
-        FUN_006271a0(tmp, model->mTransform, &local);
+        translateTransform(tmp, model->mTransform, &local);
         return cModelInstance_PickLine(model->mInst2, pos, radius, tmp, true) == 0;
     }
     if (b >= 1 && model->mBoxMinX <= model->mBoxMaxX) {
@@ -7520,7 +7520,7 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
             SetShaderConstant(0x219, *pInfo->mpExtra, false);
 
         const int nDrawn = pShader->DrawBatch(pArg, pInfo->mDrawArg);
-        PopShaderData();
+        FUN_00777c10();
         mnDrawnTotal += nDrawn;
         if (!bAlpha)
             ++mnDrawnOpaque;

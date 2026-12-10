@@ -35,6 +35,11 @@ using eastl::allocator;
 using SP::cSPUIAssetBrowserCallback;
 using EA::UTFWin::IWinProc;
 #include "EA/Messaging/IHandlerRC.h"
+void KillSeti(int);  // 0x004a88d0
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+void FUN_00e02c40();  // 0x00e02c40
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+int FUN_004f3c40(int);  // 0x004f3c40
 using EA::Messaging::IHandlerRC;
 
 // unnamed retail callees and globals (address in the comment)
@@ -324,10 +329,8 @@ namespace SP {
 int HitTestRegion(cRect16 a, cRect16 b);          // 0x004F3B40
 }
 namespace SP {
-uint32_t RegionToPaletteID(int region);           // 0x004F3C40
 }
 namespace SP {
-void AssignKey(EA::ResourceMan::Key* pDst, const EA::ResourceMan::Key* pSrc);       // 0x00809DB0
 }
 namespace SP {
 extern const EA::ResourceMan::Key kEditorKeyA;                     // 0x01519940
@@ -747,7 +750,6 @@ namespace SP {
 cAudioState* AudioState();  // FUN_00401050
 }
 namespace SP {
-void PlayUISound(uint32_t id);  // KillSeti
 }
 namespace SP {
 extern const char kLayoutAllocName[];
@@ -1110,7 +1112,6 @@ static __forceinline void DetachPair(Widget** pOwner, Widget** pProc)
 // ---- items of slice s005ddd60 end
 
 // ---- items of slice s005dec10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-    void CalloutMessageBox(...); // 0x00809db0
 #undef ui
 struct Layout_s005d_ec10 {
     void* FindWindowByID(int, int);   // 0x8105b0
@@ -1262,15 +1263,12 @@ ResMgr* __cdecl GetManager();   // 0x67dcd0
 MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
 ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
 AudioSys* __cdecl GetSystemAT();   // 0xa206f0
-uint32_t __cdecl RemapTypeId(uint32_t t);   // 0x432f10
 EditorRes* __cdecl interface_cast_EditorRes(Res** r);   // 0x421eb0
 struct Obj67 { void FUN_0067c830(uint32_t id); };
 Obj67* FUN_0067cac0();
 struct Obj45 { void FUN_0045ae10(uint32_t id, int flags); };
 Obj45* FUN_00401050();
-void __cdecl CalloutMessageBox(void* where, const Key12* key);   // 0x809db0
 bool __cdecl FUN_004f3d60(Key16 a, Key16 b);
-void __cdecl FUN_004a88d0_(uint32_t id);
 extern Key12 g1519958, g1519964, g1519970, g151997c, g1519988, g15199a0, g15199b8, g15199c4,
     g15199dc, g15199e8, g15199f4, g1519a0c, g1519a3c, g15199d0, g15199ec, g1519994, g1519a00;
 struct EditorResOps : EditorRes { void FUN_004bac30(Key16* out, Key16 k, int f); };
@@ -1411,9 +1409,7 @@ extern const ResourceKey kCalloutSaveConfirm;                            // 0x01
 extern const ResourceKey kCalloutExit;                                   // 0x015a3884
 extern const ResourceKey kCalloutError;                                  // 0x015a3890
 extern const ResourceKey kCalloutExitConfirm;                            // 0x015a389c
-void CalloutMessageBox(cCalloutTarget* target, const ResourceKey* key);  // 0x00809db0
 void ShowContextSensitiveSporeGuide();                                   // 0x00e02200
-void OpenSporepedia();                                                   // 0x00e02c40
 struct cDialogOwner { uint32_t pad[0xc / 4]; void* mpOwner; };           // +0c
 cDialogOwner* FindDialog(void* key);                                     // 0x00de46c0
 struct cEditorDialog {
@@ -1527,10 +1523,10 @@ bool SP::cSPEditorUI_s005d_bd20::OnPaletteDrop(SP::cRect16 a, SP::cRect16 b, EA:
 {
     const int region = SP::HitTestRegion(a, b);
     if (region != 0x1c) {
-        SP::cEditorPaletteEntry* pEntry = SP::EditorPaletteDB()->FindEntry(SP::RegionToPaletteID(region));
+        SP::cEditorPaletteEntry* pEntry = SP::EditorPaletteDB()->FindEntry(FUN_004f3c40(region));
         if (pEntry) {
             SP::EditorTypeRegistry()->GetProvider()->SetName(pEntry->mName.GetText(0));
-            SP::AssignKey(&mKeyToLoad, &key);
+            FUN_00809db0(&mKeyToLoad, &key);
             return true;
         }
     }
@@ -1608,14 +1604,14 @@ void SP::cSPEditorUI_s005d_bd20::HandleRequestedPostSaveAction(uint32_t action)
 void SP::cSPEditorUI_s005d_bd20::SelectKeyA()
 {
     mKeyToLoadType = SP::kEditorKeyA.mInstance;
-    SP::AssignKey(&mKeyToLoad, &SP::kEditorKeyA);
+    FUN_00809db0(&mKeyToLoad, &SP::kEditorKeyA);
 }
 
 // @ 0x005dc580
 void SP::cSPEditorUI_s005d_bd20::SelectKeyB()
 {
     mKeyToLoadType = SP::kEditorKeyB.mInstance;
-    SP::AssignKey(&mKeyToLoad, &SP::kEditorKeyB);
+    FUN_00809db0(&mKeyToLoad, &SP::kEditorKeyB);
 }
 
 // @ 0x005dc610
@@ -1693,7 +1689,7 @@ void SP::cSPEditorUI_s005d_bd20::OnPaletteClick(SP::cRect16 a)
 {
     const int region = SP::HitTestRegion(a, mApp->GetViewRect());
     if (region != 0x1c)
-        SP::EditorPaletteDB()->Select(SP::RegionToPaletteID(region));
+        SP::EditorPaletteDB()->Select(FUN_004f3c40(region));
     if (region == 4 || region == 0x14 || region == 0x15)
         mApp->mpPlayModeController->Activate(true);
 }
@@ -2077,7 +2073,7 @@ void cSPEditorUI_s005d_cd80::SetMode(int mode)
     return;
   if (!mApp->SetMode(mode, false))
     return;
-  PlayUISound(0x8c35f293);
+  KillSeti(0x8c35f293);
   SetPaintMode(false);
   switch (mUIEditorMode) {
     case 0:
@@ -2426,7 +2422,7 @@ void EUI::FUN_005dec10(uint32_t a)
         if (mgr && mgr->GetResource(&mkey, &res, 0, 0, 0, 0)) {
             EditorRes* er = interface_cast_EditorRes(&res);
             if (er) {
-                uint32_t cfg = RemapTypeId(er->mType);
+                uint32_t cfg = SP::Editor::GetConfigFromModelType(er->mType);
                 if (md0 && app->FUN_00573070(er)) {
                     if (app->FUN_00573050()) {
                         app->SetCurrentConfig(cfg, mkey);
@@ -2481,7 +2477,7 @@ bool HandlerSub::HandleMessage(uint32_t msg, int data)
         if (mc4) {
             if (!ui->FUN_005dc250(mc4)) {
                 mc0 = g1519958.a;
-                CalloutMessageBox(mac, &g1519958);
+                FUN_00809db0(mac, &g1519958);
                 return false;
             }
             ui->FUN_005dec10(mc4);
@@ -2539,13 +2535,13 @@ void EUI::FUN_005def30(uint32_t param)
         }
         if (mc8 == 0x604fa6b) {
             mcc = 0x100;
-            FUN_004a88d0_(0xa03e74b2);
+            KillSeti(0xa03e74b2);
             FUN_005dc4d0(0);
             return;
         }
         if (mc8 == 0x604fab1) {
             mcc = 0x105;
-            FUN_004a88d0_(0xa03e74b2);
+            KillSeti(0xa03e74b2);
             AssetBrowserLaunch(0xdb184acb, this, 0x54acb9f1);
         }
         return;
@@ -2672,7 +2668,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
                     return;
                 }
                 mc8 = g1519964.a;
-                CalloutMessageBox(mb4, &g1519964);
+                FUN_00809db0(mb4, &g1519964);
                 return;
             }
             if (ma0 == 0 && app->m4b1 == 0 && ok) {
@@ -2713,7 +2709,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
                 }
             }
             mc8 = loc.a;
-            CalloutMessageBox(mb4, &loc);
+            FUN_00809db0(mb4, &loc);
             return;
         }
         case 2:
@@ -2750,7 +2746,7 @@ void EUI::FUN_005df470(uint32_t cmd, int b)
         return;
     }
     mc8 = g1519970.a;
-    CalloutMessageBox(mb4, &g1519970);
+    FUN_00809db0(mb4, &g1519970);
 }
 
 // @ 0x005df8d0
@@ -2782,7 +2778,7 @@ bool EUI::FUN_005df8f0(Key12 key)
                 if (res) { res->Release(); }
                 return false;
             }
-            RemapTypeId(er->mType); // 0x00432f10
+            SP::Editor::GetConfigFromModelType(er->mType); // 0x00432f10
             if (!app->FUN_00573070(er)) {
                 md0 = 0;
             } else if (!app->FUN_00573050()) {
@@ -2903,7 +2899,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
             ShowDialog(7, 1);
             return false;
         }
-        OpenSporepedia();
+        FUN_00e02c40();
         break;
 
     case 0x56bbd7f:
@@ -2957,7 +2953,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
             switch (button) {
             case 0x5107b19:
                 mDialogState = 4;
-                CalloutMessageBox(&gCalloutTarget, &kCalloutSaveConfirm);
+                FUN_00809db0(&gCalloutTarget, &kCalloutSaveConfirm);
                 return true;
             case 0x5107b1a:
                 mDialogState = 0;
@@ -2987,7 +2983,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
             case 0x5107b1a:
                 LockUI(false);
                 mDialogState = 7;
-                CalloutMessageBox(&gCalloutTarget, &kCalloutExitConfirm);
+                FUN_00809db0(&gCalloutTarget, &kCalloutExitConfirm);
                 mpDialog->mResult = 7;
                 mpDialog->Close();
                 return true;
@@ -3005,13 +3001,13 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
             gpEditorGlobal->SetPaused(false);
         SetPaused(true);
         mDialogState = 5;
-        CalloutMessageBox(&gCalloutTarget, &kCalloutExit);
+        FUN_00809db0(&gCalloutTarget, &kCalloutExit);
         return true;
 
     case 0x5d66be3:
         LockUI(true);
         mDialogState = 3;
-        CalloutMessageBox(&gCalloutTarget, &kCalloutSave);
+        FUN_00809db0(&gCalloutTarget, &kCalloutSave);
         return true;
 
     case 0x5d6714b:
@@ -3035,7 +3031,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         text.Load(0xd7f9d626, textID, L"*error message*");
         TextDisplayHost()->GetTextDisplay()->ShowText(text.c_str(), 0);
         mDialogState = 6;
-        CalloutMessageBox(&gCalloutTarget, &kCalloutError);
+        FUN_00809db0(&gCalloutTarget, &kCalloutError);
         return true;
     }
 
@@ -3074,7 +3070,7 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
     case 0x6382db7:
         PreparePublish();
         mDialogState = 2;
-        CalloutMessageBox(&gCalloutTarget, &kCalloutPublish);
+        FUN_00809db0(&gCalloutTarget, &kCalloutPublish);
         break;
 
     case 0x64a5044:

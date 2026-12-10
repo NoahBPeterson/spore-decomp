@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
+void InitSplitModelDescriptions();  // 0x007e09a0
+void AbilityRegister();  // 0x007d7f40
 using EA::Random::RandomLinearCongruential;
 
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
@@ -162,14 +164,12 @@ extern "C" IPropertyManager* PropertyManager();   // 0x0067de30
 extern AutoRefT<GroundCoverConfig> sGroundCoverConfig;   // 0x01636e18
 extern "C" void InitEffectsModule0();           // 0x007d4460
 extern "C" void InitEffectsModule1();           // 0x007d5ff0
-extern "C" void InitEffectsModule2();           // 0x007e09a0
 extern "C" void InitEffectsModule3();           // 0x007e12a0
 extern "C" void InitEffectsModule4();           // 0x007ef270
 extern "C" void InitEffectsModule5();           // 0x007efa10
 extern "C" void InitEffectsModule6();           // 0x007edc10
 extern "C" void InitEffectsModule7();           // 0x007ee450
 extern "C" void InitEffectsModule8();           // 0x00a99150
-extern "C" void AbilityRegister();              // 0x007d7f40
 extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
 extern "C" void RegisterEffectPhysics(int, void (*)()); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
@@ -368,7 +368,7 @@ void InitAppEffects()
 {
     InitEffectsModule0();
     InitEffectsModule1();
-    InitEffectsModule2();
+    InitSplitModelDescriptions();
     InitEffectsModule3();
     InitEffectsModule4();
     InitEffectsModule5();

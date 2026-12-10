@@ -25,6 +25,8 @@
 #include <string.h>
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
+int FUN_00921340(unsigned int);  // 0x00921340
+void RefreshUITooltips();  // 0x00b6c280
 using SP::cString;
 using rw::math::vpu::Vector3;
 
@@ -366,7 +368,6 @@ public:
 void* __stdcall AllocHashBuckets(uint32_t nBucketCount);  // 0x00c765a0
 void __stdcall RaisePoolOverflow(int32_t nA, int32_t nB); // 0x01044f80
 void __fastcall ResetBarFade(cSPTimer* pTimer);  // 0x00bc3170
-void OnCreatureModeOff();                       // 0x00b6c280
 cSPUIEventLog* EventLog();                      // 0x00b3d3e0
 void* NounManager();                            // 0x00b3d300
 void* __fastcall GetAvatarNoun(void* pManager);   // 0x00b1fdb0
@@ -585,7 +586,6 @@ namespace SP {
 void  __cdecl FUN_00d2c490(uint32_t value);                  // 0x00d2c490
 }
 namespace SP {
-void* __cdecl FUN_00921340(uint32_t size);                   // 0x00921340
 }
 namespace SP {
 uint32_t __cdecl FUN_009213c0(void* obj);                    // 0x009213c0
@@ -1150,7 +1150,7 @@ void cCreatureDisplayStrategy::SetUIVisible(int32_t nVisible)
         pEventLog->SetVisibility(nVisible);
 
     if ((uint8_t)nVisible == 0)
-        OnCreatureModeOff();
+        RefreshUITooltips();
 
     mTimerBar.SetVisibility(nVisible);
     mbField55 = (uint8_t)nVisible;

@@ -7,6 +7,7 @@
 #include <math.h>
 #include <string.h>
 #include "EA/ResourceMan/KeyFilter.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 using EA::ResourceMan::KeyFilter;
 
@@ -35,7 +36,6 @@ extern void*  g_CapabilityNameMap;                                              
 extern void*  g_DeformBlocksMap;                                                      // 0x0166c078
 extern void*  g_CapabilityExtraMap;                                                   // 0x0166c080
 extern void*  RBTreeIncrement(void* node);                                            // 0x00921580
-extern uint32 FNV1String8(const char* s, uint32 seed, int a);                         // 0x00932e80
 extern void   ElemDestroy3(void* a, void* b, void* c);                                // 0x009fc390
 extern void*  CopyBackwardElem(void* first, void* last, void* result);                // 0x009fca70
 extern bool   g_registered;                                                           // 0x0166cbd0
@@ -660,7 +660,7 @@ void cRemapCommand::Execute(ArgArgs* args)
     uint32* a = args->MainArguments(2);
     void* iter;
     uint32 hash;
-    hash = FNV1String8((const char*)a[1], 0x811c9dc5, 1);
+    hash = EA::Hash::FNV1_String8((const char*)a[1], 0x811c9dc5, 1);
     ((TreeFind*)tree)->find(&iter, &hash);
     Node16* node = (Node16*)iter;
     if (iter == (void*)((char*)tree + 4)) {
@@ -668,7 +668,7 @@ void cRemapCommand::Execute(ArgArgs* args)
         ErrorString(&buf, "remap capability \"%s\" doesn't exist", a[1]);
         CxxThrowException(&buf, &g_TI_cError);
     }
-    hash = FNV1String8((const char*)a[0], 0x811c9dc5, 1);
+    hash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
     uint32* v = (uint32*)((MapIdxA*)tree)->insert(hash);
     v[0] = node->v0;
     v[1] = node->v1;
@@ -812,11 +812,11 @@ void cAddCapabilityCommand::Execute(ArgArgs* args)
         uint32 fourcc = PackFourCC(a[1]);
         v->end[-1].val = fourcc;
         uint32 idx = (uint32)(v->end - v->begin - 1);
-        uint32 h1 = FNV1String8((const char*)v->end[-1].name.b, 0x811c9dc5, 1);
+        uint32 h1 = EA::Hash::FNV1_String8((const char*)v->end[-1].name.b, 0x811c9dc5, 1);
         uint32* n1 = (uint32*)((MapIdxA*)g_CapabilityNameMap)->insert(h1);
         n1[0] = fourcc;
         n1[1] = idx;
-        uint32 h2 = FNV1String8(a[1], 0x811c9dc5, 1);
+        uint32 h2 = EA::Hash::FNV1_String8(a[1], 0x811c9dc5, 1);
         uint32* n2 = (uint32*)((MapIdxA*)g_CapabilityNameMap)->insert(h2);
         n2[0] = fourcc;
         n2[1] = idx;

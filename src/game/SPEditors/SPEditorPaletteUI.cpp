@@ -22,6 +22,10 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "SP/cSPUIFeedList.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void SetGlobalProperty(int, float);  // 0x005ca880
+void KillSeti(int);  // 0x004a88d0
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 using SP::cString;
 using SP::cSPPaletteCategory;
 
@@ -532,18 +536,14 @@ namespace SP {
 EA::Messaging::IMessageServer* MessageServer();  // 0x0067dcc0
 }
 namespace SP {
-void PlayAudio(uint32_t id, int system);         // 0x00435ed0
 }
 namespace SP {
-void PlayUISound(uint32_t id);                   // 0x004a88d0
 }
 namespace SP {
 namespace EditorUtils {
-void PlayEditorSound(uint32_t id, uint32_t param, float value, int flags);  // 0x00435f40
 }
 }
 namespace SP {
-void SetGlobalProperty(uint32_t id, float value);  // 0x005ca880
 }
 namespace SP {
 extern float gCategoryToggle;                      // 0x015ed22c
@@ -912,8 +912,8 @@ void cSPPaletteUI_s005c_b060::SetCurrentCategoryIndex(int index)
     mWinSelectedCategoryBackground->StartAnimation();
   }
   SetVisibleChunk((unsigned int)index / 9);
-  PlayUISound(0x38eb66f8);
-  EditorUtils::PlayEditorSound(0x1d6253c0, 0x3597e2da, (float)index, 0);
+  KillSeti(0x38eb66f8);
+  RecordEvent4(0x1d6253c0, 0x3597e2da, (float)index, 0);
   MessageServer()->MessageSend(0x44ef2b8, this, 0);
   gCategoryToggle = (float)(gCategoryToggle == 0.0f);
   SetGlobalProperty(0x6ca71431, gCategoryToggle);
@@ -962,7 +962,7 @@ bool cSPPaletteUI_s005c_b060::DoMessage(IWindow_s005c_b060* window, const Messag
       SetCurrentCategoryIndex(chunk * 9);
     } else if (id == 0x7bce6e8) {
       EA::Audio::IAudioSystem* audio = EA::Audio::GetSystemAT();
-      PlayAudio(0x38eb66f8, audio ? audio->GetSystem() : 0);
+      RecordEvent2(0x38eb66f8, audio ? audio->GetSystem() : 0);
       ToggleExpanded();
     } else if (GetCurrentCategoryIndex() == id) {
       ToggleExpanded();

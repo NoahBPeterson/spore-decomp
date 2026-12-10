@@ -12,6 +12,8 @@
 #include "SP/cPlanet.h"
 #include "SP/cSPSwatch.h"
 #include "EA/Messaging/Server.h"
+void FUN_00e099d0(signed char);  // 0x00e099d0
+void FUN_00e09a50(signed char);  // 0x00e09a50
 using EA::Messaging::Server;
 
 // ---- items of slice s00cc22c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -90,8 +92,6 @@ Server* GetServer();                                                 // 0x883860
 int  __stdcall GetPauseGateCount(u32 gate);                          // 0x00b320d0 (ret 4)
 void __cdecl EndBanMode(int on);                                     // 0x00dd1840 (ret 4)
 void __cdecl ToggleBanningContent(int on);                           // 0x00dd17f0 (ret 4)
-void __cdecl FUN_00e09a50(int on);                                   // 0x00e09a50 (ret 4)
-void __cdecl FUN_00e099d0(int on);                                   // 0x00e099d0 (ret 4)
 void __cdecl RemoveHandler(void* h, u32 a, u32 b, u32 c, u32 d);     // 0x00571db0 (ret 0x14)
 struct TerrainCursor                                                 // the hovered terrain cursor
 {

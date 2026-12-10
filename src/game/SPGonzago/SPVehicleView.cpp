@@ -28,6 +28,9 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/cVehicle.h"
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+void AudioSetListener3(int, float, float, float);  // 0x009fbc50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -440,14 +443,11 @@ namespace SP {
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion& q);    // 0x0059C190
 }
 namespace SP {
-void Start3dSoundByName(uint32_t name, uint32_t handle, float x, float y, float z);  // 0x00571F80
 }
 namespace SP {
-void SetSoundPosition(uint32_t handle, float x, float y, float z);   // 0x009FBC50
 }
 namespace SP {
 namespace EditorUtils {
-void PlayEditorSound(uint32_t handle, uint32_t param, float value, int flag);  // 0x00435F40
 }
 }
 namespace SP {
@@ -1768,16 +1768,16 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         mSoundHandle = handle;
         mSoundName = soundName;
         Start3dSoundByName(soundName, handle, position.x, position.y, position.z);
-        EditorUtils::PlayEditorSound(mSoundHandle, 0x71bc3009, 1.0f / vehicle->GetSoundPitch(), 1);
+        RecordEvent4(mSoundHandle, 0x71bc3009, 1.0f / vehicle->GetSoundPitch(), 1);
     }
     if (mSoundHandle) {
         float speedStat = vehicle->mSpeedStat > 0.33f ? vehicle->mSpeedStat : 0.33f;
         float volume = speed / vehicle->mLocomotive.GetStandardSpeed() * speedStat;
         if (volume < 0.0f) volume = 0.0f;
         if (volume > 1.0f) volume = 1.0f;
-        SetSoundPosition(mSoundHandle, position.x, position.y, position.z);
-        EditorUtils::PlayEditorSound(mSoundHandle, gVehicleSpeedSoundParam, volume, 0);
-        EditorUtils::PlayEditorSound(mSoundHandle, 0x70e47545, vehicle->GetSoundParam(), 0);
+        AudioSetListener3(mSoundHandle, position.x, position.y, position.z);
+        RecordEvent4(mSoundHandle, gVehicleSpeedSoundParam, volume, 0);
+        RecordEvent4(mSoundHandle, 0x70e47545, vehicle->GetSoundParam(), 0);
     }
 
     // path effect (ground dust / boat wake / air contrails)

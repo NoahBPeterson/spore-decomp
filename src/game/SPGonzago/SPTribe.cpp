@@ -52,6 +52,9 @@ extern "C" char g_1695460[];
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct IdVec;
+IdVec* GetRelationshipEvents();  // 0x00d026d0
+unsigned int FUN_00c00ad0(int);  // 0x00c00ad0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cTribePlanner;
 using SP::cPropertyManager;
@@ -139,7 +142,6 @@ int*    Sub_b3d240();                                 // 0x00b3d240
 void*   Sub_b3d2b0();                                 // 0x00b3d2b0
 void*   Sub_ac79d0(void* pSelf);                      // 0x00ac79d0
 void    Sub_ac7de0(void* pSelf, void* p);            // 0x00ac7de0
-int     Sub_c00ad0(int v);                            // 0x00c00ad0
 void __stdcall Sub_c00b00(int a, int b);             // 0x00c00b00 (stdcall, ret 8)
 int*    Sub_cee330(void* pSelf);                      // 0x00cee330
 struct Cee380 {
@@ -1539,7 +1541,6 @@ extern "C" void* __cdecl FUN_00829110(void** out, void* first, void* last,
 void* __cdecl SP_RelationshipManager();                                 // 0x00b3d2c0
 extern "C" void* __cdecl FUN_00b3d300();                                 // 0x00b3d300
 extern "C" void* __cdecl FUN_01021300();                                 // 0x01021300
-extern "C" void* __cdecl FUN_00d026d0();                                 // 0x00d026d0
 extern "C" void  __cdecl FUN_00472fe0(void* out, const char* fmt, ...);  // 0x00472fe0
 extern "C" void  __cdecl FUN_005f9450(void* str, const char* fmt, ...);  // 0x005f9450
 struct Vec3_s00c9_3a40 { float x; float y; float z; };
@@ -4389,10 +4390,10 @@ int __fastcall Tribe_GetMaxPopulation(Tribe* pSelf)
     {
         void* pIface = (char*)pSelf + 0x120;
         if (((char(__thiscall*)(void*))(*(void***)pIface)[0x58 / 4])(pIface) != 0) {
-            return Sub_c00ad0(pSelf->GetPopulationId());
+            return FUN_00c00ad0(pSelf->GetPopulationId());
         }
     }
-    return Sub_c00ad0(2);
+    return FUN_00c00ad0(2);
 }
 
 // @ 0x00c8eb50
@@ -6331,7 +6332,7 @@ void cSpatialView::GetDebugToolTip(cString* out)
       float f = ((cRelationshipManager*)relMgr)->GetRelationship((void*)a);
       FUN_005f9450(out, "\n  This Tribe Feelings for Player [%.3f]:", (double)f);
 
-      CitizenVec* events = (CitizenVec*)FUN_00d026d0();
+      CitizenVec* events = (CitizenVec*)GetRelationshipEvents();
       for (cCitizen** p = events->mpBegin; p != events->mpEnd; ++p) {
         u32 ev = (u32)*p;
         u32 c = ((u32(__thiscall*)(void*))VF(playerTribe, 0x4c))(playerTribe);

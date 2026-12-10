@@ -32,6 +32,9 @@
 #include "SP/cTexturePreload.h"
 #include <float.h>
 #include <intrin.h>
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
 typedef SP::cCreatureCameraBase::tCameraData tCameraData;
 
 // ---- items of slice s00623f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -39,7 +42,6 @@ struct Vector3 { float x, y, z; Vector3() {} Vector3(float a, float b, float c) 
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 namespace EA {
 namespace Messaging {
-void __cdecl RemoveHandler(Server* srv, void* handler, void* ids, int count, int prio);
 }
 }
 struct IWinMgr {

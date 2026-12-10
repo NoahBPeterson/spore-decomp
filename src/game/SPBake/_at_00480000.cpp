@@ -16,6 +16,8 @@
 #include "SP/cSPEditorLimbStructure.h"
 #include "SP/cSPEditorModel.h"
 #include <float.h>
+namespace SP { class cSPEditorTuning; }
+namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 using SP::cSPEditorBlock;
 using SP::cMWModel;
 
@@ -37,7 +39,6 @@ struct cSPVector3_s0048_2670 : Vector3 {                       // cSPVector3 (12
     cSPVector3_s0048_2670& operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 struct cSPMatrix3_s0048_2670 { Vector3 xAxis, yAxis, zAxis; }; // 36 bytes, copied with rep movsd
-void* EditorTuning();          // @ 0x00401070
 extern Vector3 g_offset;
 Vector3 operator*(const Vector3& v, const float& s);        // @ 0x41dca0
 Vector3 operator/(const Vector3& v, const float& s);        // @ 0x453880
@@ -1130,7 +1131,7 @@ void RotationBall::UpdateOffset()
 // @ 0x00483490
 Vector3* RotationBall::GetTuningOffset(Vector3* out)
 {
-    char* t = (char*)EditorTuning();
+    char* t = (char*)SP::EditorTuning();
     *(Vector3*)out = *(Vector3*)(t + 0x9c);
     return out;
 }

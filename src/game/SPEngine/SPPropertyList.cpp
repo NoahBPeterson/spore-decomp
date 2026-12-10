@@ -20,6 +20,7 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 extern "C" long _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
@@ -42,7 +43,6 @@ void* MemCopy(void* d, const void* s, size_t n);                              //
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
 void* PropertyManager();                                                      // 0x0067de30
-void* GetSaveArea(uint32_t id);                                               // 0x006b1f90 (SP::GetSaveArea)
 SP::cPollinator* GetPollinator();                                             // 0x0067cb30
 
 namespace EA {
@@ -723,7 +723,7 @@ void cAssetCache::AddAsset(u64 id, const void* data)
   }
   if (asset) {
     asset->mData.SetData(((const uint32_t*)data)[0], ((const uint32_t*)data)[1], (void*)data);
-    void* area = GetSaveArea(0x11ac19d);
+    void* area = SP_GetSaveArea(0x11ac19d);
     GetManager()->WriteResource(asset, 0, area, 0, 0);
     GetManager()->CacheResource(asset, true);
     asset->Release();

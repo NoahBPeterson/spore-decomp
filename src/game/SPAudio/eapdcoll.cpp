@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { void Symbol_(void*, unsigned int, unsigned int); } } }  // 0x00a57d20
 
 #define NOINLINE __declspec(noinline)
 
@@ -257,7 +258,6 @@ void      CollReadSymbol(void* x, unsigned a, unsigned b);                      
 void      CollReadLength(void* x, void* a, void* b);                            // 0xa58150
 void      CollReadNth(void* x, void* a, void* b);                               // 0xa58260
 void      CollFloat(void* x, float f);                                          // 0xa57c60
-void      CollSymbol(void* x, uint32_t a, uint32_t b);                          // 0xa57d20
 void      CollWriteDelete(void* x, unsigned a, unsigned b, int argc, void* argv); // 0xa588d0
 void      CollWriteClear(void* x, unsigned a, unsigned b);                      // 0xa58920
 void      CollParseOldData(t_coll* x, int arg2, int arg3, int count, Atom* atoms); // 0xa58cf0
@@ -703,7 +703,7 @@ NOINLINE void FUN_00a58e00(void* x, uint32_t, const char*, int argc, Atom* argv)
         if (argv->mType == 1) {
             CollFloat(x, argv->mFloat);
         } else {
-            CollSymbol(x, argv->mValue, argv->mSym);
+            EA::Audio::Eapd::Symbol_(x, argv->mValue, argv->mSym);
         }
         return;
     }

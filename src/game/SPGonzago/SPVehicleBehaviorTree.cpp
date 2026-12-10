@@ -59,6 +59,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+float fn264b0(void*);  // 0x00f264b0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cCombatant;
 #pragma pack(push,1)
@@ -621,7 +622,6 @@ void   AttemptRepark(BehaviorObj* self);                // 0x00dc9430
 void   FUN_00dc4ed0(float* a, float* b, BehaviorObj* self, void* obj); // 0x00dc4ed0
 void   FUN_00ca97a0(float* pos, float a, float b);      // 0x00ca97a0
 void   FUN_00c9fb40(float x, float y, float z, float a, float b); // 0x00c9fb40
-float  FUN_00f264b0(BehaviorObj* self);                 // 0x00f264b0
 float  FUN_00bfc400();                                  // 0x00bfc400
 int    __fastcall GetDamageState(void* combatant);      // SP::cCombatant
 char   __fastcall Flag388(void* obj);                   // 0x00c0c0e0
@@ -3835,7 +3835,7 @@ uint32_t FUN_00dcb8e0(BehaviorObj* self, CombatCtx* ctx, float dt)
 
   void* mode = SP_GetCurrentGameMode();
   if (mode == &DAT_01654c10) {
-    limit = FUN_00f264b0(self);
+    limit = fn264b0(self);
     if (dist <= limit) {
       ctx->mTimer = 0.0f;
     } else {

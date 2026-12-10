@@ -7,12 +7,12 @@
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include <math.h>
 #include <xmmintrin.h>
+void* __fastcall FadeEffect_Ctor(void*);  // 0x00963db0
 
 // ---- items of slice s00980760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 inline void* operator new(size_t, void* p) { return p; }
 void* GetDefaultAllocator();                                                       // 009512C0
 void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);  // 009512D0 (cdecl)
-void __fastcall FadeEffect_ctor(void* p);                              // 00963db0
 struct XCM {
     void SetX(float v);                                                // 0095eb00
     void SetY(float v);                                                // 0095ec30
@@ -98,7 +98,7 @@ void EA::UTFWinControls::RotateEffect::SetRotation(void* unused, XCM* cm, float 
 
 __forceinline void EA::UTFWinControls::RotateEffect::Init()
 {
-    FadeEffect_ctor(this);
+    FadeEffect_Ctor(this);
     vt60 = EA::UTFWinControls::vt_1444434;
     vt0 = EA::UTFWinControls::vt_1444368;
     vt4 = EA::UTFWinControls::vt_1444350;

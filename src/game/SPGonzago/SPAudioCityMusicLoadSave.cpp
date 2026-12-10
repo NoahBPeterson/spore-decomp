@@ -13,6 +13,8 @@
 using EA::UTFWin::IWinProc;
 #include "SP/Pollen/cAssetMetadata.h"
 #include "EA/UTFWin/IWindow.h"
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(::EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 using EA::UTFWin::IWindow;
 using SP::Pollen::cAssetMetadata;
 
@@ -103,7 +105,6 @@ void* operator_new(size_t nSize, const char* pName, int a);
 cMessageServer* MessageServer();
 void* GetResourceManager();
 void BeginModal(IWindow* pWindow, int a, int b);
-void EndModal(IWindow* pWindow, int a, int b);
 void ResetMusicViewer();
 void* GetSaveArea();
 void RefreshMusicDialog();
@@ -270,7 +271,7 @@ void cCityMusicLoadSave::StopDialog(IWindow* pDialog)
 {
     pDialog->RemoveProc((CityMusicLoadSaveBases*)this);
     pDialog->SetFlag(1, 0);
-    EndModal(pDialog, 0, 1);
+    SPUIHelpers::EndModal(pDialog, 0, 1);
     mbWaitingForThumbnail = 0;
 }
 

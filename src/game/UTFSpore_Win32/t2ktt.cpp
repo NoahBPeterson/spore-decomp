@@ -3,6 +3,7 @@
 
 #include "game/types.h"
 #include <intrin.h>
+int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 #pragma intrinsic(_ReadWriteBarrier)
 
 typedef unsigned char  u8;
@@ -204,7 +205,6 @@ void  PeekInt16(InputStream* s, void* dst, u32 n);                              
 void  Seek_InputStream(InputStream* s, u32 off);                                 // 0x8cc580
 void  Delete_InputStream(InputStream* s, int flags);                             // 0x8cc5d0
 InputStream* New_InputStream2(void* mem, InputStream* file, u32 off, u32 size, int a, int b); // 0x8cc330
-i32   util_FixDiv(i32 a, i32 b);                                                 // 0x8d16d0
 i32   util_FixMul(i32 a, i32 b);                                                 // 0x8d1590
 u16   GetUPEM(sfntClass* face);                                                  // 0x8ceb70
 sfnt_DirectoryEntry* GetTableDirEntry_sfntClass(sfntClass* face, u32 tag);       // 0x8cebe0

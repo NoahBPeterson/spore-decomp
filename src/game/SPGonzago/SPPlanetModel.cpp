@@ -26,6 +26,8 @@ extern "C" char g_13ef094[];
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "eastl/allocator.h"
+void FUN_00761cf0(int);  // 0x00761cf0
+int FUN_00921340(unsigned int);  // 0x00921340
 using eastl::sp_vector_allocator;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -129,7 +131,6 @@ extern const float kEps;      // 0x146543c = 1.5258789e-05f
 extern const float k64;       // 0x140f334 = 64.0f
 extern const float k128;      // 0x1400a58 = 128.0f
 extern "C" void *FUN_0067dd50();                    // 0x0067dd50
-extern "C" void *FUN_00761cf0(int n);               // 0x00761cf0
 extern "C" void *SP_GetActiveTerrainSphere();       // 0x00f48aa0
 extern "C" void *SP_GetUniverseContext();           // 0x01021080
 extern "C" void *SP_PlanetModel();                  // 0x00b3d350
@@ -345,7 +346,6 @@ static inline bool BlockIsOurs(const void *p)
     return p != 0 && ((const u32 *)p)[-1] != 0;
 }
 extern "C" void *memmove(void *d, const void *s, u32 n);                // via [0x13cc480]
-extern "C" u32   FUN_00921340(u32 n);                                   // 0x00921340
 struct Vec20B {
     u32 m0; u32 m4; u32 m8; u32 mc; u32 m10;
     void Assign(const Vec20B &src);       // 0x00473500

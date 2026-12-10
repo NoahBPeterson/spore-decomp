@@ -28,6 +28,7 @@ extern "C" char g_154df28[];
 #include "EA/COM/IUnknown32.h"
 using EA::COM::IUnknown32;
 #include "EA/ResourceMan/KeyFilter.h"
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 using EA::ResourceMan::KeyFilter;
 
 // unnamed retail callees and globals (address in the comment)
@@ -158,7 +159,6 @@ struct SerAutoUpdate {
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  operator_delete(void*) throw();   // 0x00f47380
-extern void* FUN_00925cb0();     // ICoreAllocator::GetDefaultAllocator
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned int uint;
 struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
@@ -480,7 +480,7 @@ void StringManMgr::Open()
   }
   struct { ListNode head; IAlloc* alloc; uint count; } list2;
   list2.head.next = &list2.head; list2.head.prev = &list2.head;
-  list2.alloc = (IAlloc*)FUN_00925cb0();
+  list2.alloc = (IAlloc*)EA::Trace::GetDefaultAllocatorX();
   list2.count = 0;
   VF(mpManager, 0x5c, void(__thiscall*)(void*, ListNode*, int))(mpManager, &list2.head, 0);
   for (ListNode* w = list2.head.next; w != &list2.head; w = w->next) { }

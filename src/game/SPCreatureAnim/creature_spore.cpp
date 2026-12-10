@@ -26,6 +26,9 @@
 #include "nSPCreatureAnim/creature_static_data.h"
 #include "nSPCreatureAnim/creature_effect.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+void AudioSetFlag(void*, char);  // 0x009fbd10
+void AudioQueryB(int);  // 0x009fbe00
+int FeedbackLookupName(char const*);  // 0x009fc0f0
 
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;
@@ -84,9 +87,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 void __cdecl operator delete(void*);  // 0x00f47380
 void __cdecl operator_delete__(void* p);  // 0x00f47380
 
-extern "C" void AudioSetFlag(cIVisualEffect* fx, char flag);  // 0x009fbd10
 extern "C" void AudioSetListener2(ulong soundId, char flag);  // 0x009fbd70
-extern "C" int AudioQueryB(ulong soundId);                    // 0x009fbe00
 
 #pragma intrinsic(fabs)
 inline float Abs(float v) { return (float)fabs((double)v); }
@@ -149,7 +150,6 @@ int __cdecl appendW(wchar_t* dst, const wchar_t* src, int cap);              // 
 void __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);           // 0x006b8db0
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
 float* __cdecl matrix_to_quaternion(float* outQuat, float* inMat3x3);        // 0x009a4f10
-unsigned long __cdecl FeedbackLookupName(const char* name);                  // 0x009fc0f0
 void __cdecl FUN_009a9b70(const char* path, int cap, char* out, char** tail);  // 0x009a9b70
 int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
 void __fastcall FUN_009b3010(void* caps);                                   // 0x009b3010 (thiscall)

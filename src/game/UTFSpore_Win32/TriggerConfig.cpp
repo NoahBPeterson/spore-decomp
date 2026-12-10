@@ -18,6 +18,7 @@ extern "C" __declspec(dllimport) int  tolower(int c);
 extern "C" __declspec(dllimport) int  isprint(int c);
 extern "C" __declspec(dllimport) unsigned long strtoul(const char* s, char** end, int base);
 extern char g_1667a80[];
+typedef unsigned int uint;
 typedef unsigned char uint8;
 typedef signed char int8;
 typedef unsigned int uint32;
@@ -310,8 +311,208 @@ extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
     }
 }
 
-// @ 0x008d5340
+// ---- items of slice s008d5340 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" char g_1436624[];
+
+
+void EASTL_allocator_deallocate(void* p);                             // 0x00f47380 (operator delete[])
+
+namespace eastl {
+
+class allocator { public:};
+int CompareI(const char* a, const char* b, unsigned n);               // 0x00606ea0 (cdecl)
+
+template <class T> inline const T& min_alt(const T& a, const T& b) { return (b < a) ? b : a; }
+
+extern char gEmptyString[];                                           // 0x01667bac
+
+inline int CharStrlen(const char* p) { return (int)strlen(p); }
+
+struct string {                                                       // eastl::basic_string<char>, 16 bytes
+    typedef char T;
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    allocator mAllocator;
+
+    string()
+    {
+        mpBegin = gEmptyString;
+        mpEnd = gEmptyString;
+        mpCapacity = gEmptyString + 1;
+    }
+    ~string()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    __forceinline int comparei(const T* p) const
+    {
+        const T* pBegin2 = p;
+        const T* pEnd2 = p + CharStrlen(p);
+        const int n1 = (int)(mpEnd - mpBegin);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int nMin = min_alt(n1, n2);
+        const int cmp = CompareI(mpBegin, pBegin2, (unsigned)nMin);
+        return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+    }
+    string& insert(int position, const T* p);                       // 0x0068cd40 (thiscall)
+};
+
+bool operator==(const string& a, const char* b);                      // 0x00555020 (cdecl)
+
+}  // namespace eastl
+
+
+// eastl::sp_vector_allocator vector of unsigned (SP::SimpleVector style); the dtor frees only
+// blocks whose header word is nonzero.
+struct UIntVector {
+    uint* mpBegin;
+    uint* mpEnd;
+    uint* mpCapacity;
+    eastl::allocator mAllocator;
+
+    UIntVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~UIntVector()
+    {
+        if (mpBegin) {
+            if (((int*)mpBegin)[-1] != 0)
+                EASTL_allocator_deallocate(mpBegin);
+        }
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValue(uint* position, const uint& value);           // 0x004558a0
+    void push_back(const uint& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) uint(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    __forceinline uint* erase(uint* first, uint* last)
+    {
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+
 namespace EA { namespace Input {
+
+enum Token { TokenNone = 0, TokenLineBreak = 1, TokenIdent = 2, TokenInteger = 3, TokenPunc = 4 };
+
+struct CharStream {                                                   // 0x20 bytes
+    const char* mScanPos;
+    const char* mScanEnd;
+    const char* mLineBegin;
+    int mCurrentLine;
+    eastl::string mMatchText;                                         // +0x10
+
+    CharStream(const char* pBegin, const char* pEnd)
+    {
+        if (pEnd == 0)
+            pEnd = pBegin + eastl::CharStrlen(pBegin);
+        mScanEnd = pEnd;
+        mScanPos = pBegin;
+        mLineBegin = pBegin;
+        mCurrentLine = 1;
+    }
+    void SkipLine();                                                  // 0x008950b0
+};
+
+class TriggerTokenReader : public CharStream { public:                              // 0x30 bytes
+    int mResult;                                                      // +0x20
+    int mToken;                                                       // +0x24
+    uint mTokenValue;                                                 // +0x28
+    int mTokenLine;                                                   // +0x2c
+
+    TriggerTokenReader(const char* pBegin, const char* pEnd) : CharStream(pBegin, pEnd) { mResult = 0; }
+    void Advance();                                                   // 0x008d4ef0
+    bool MatchPunc(char c);                                           // 0x008d5160
+    bool MatchString();                                               // 0x008d52f0
+};
+
+struct KeyDef {
+    const char* name;
+    uint value;
+};
+struct KeyRange {
+    const KeyDef* first;
+    const KeyDef* second;
+    KeyRange() {}
+};
+
+extern KeyDef gNumpadNames[18];                                       // 0x0154c360
+extern KeyDef gModifierNames[10];                                     // 0x0154c3f0
+extern KeyDef gKeyNames[235];                                         // 0x0154bc08
+
+KeyRange FindKeyDefs(const KeyDef* first, const KeyDef* last, const char* const& name);  // 0x008d4b90
+bool LookupNumpadName(const KeyDef* table, const char* name, uint* pOut);                // 0x008d4cd0
+bool LookupKeyName(const KeyDef* table, const char* name, uint* pOut);                   // 0x008d4d20
+
+struct Binding {                                                      // 16 bytes
+    uint key;
+    uint value;
+    uint16_t modLo;
+    uint16_t modHi;
+    uint link;
+};
+
+class TriggerMap { public:
+    void AddCombo(uint value, const uint* keys, uint count);          // 0x008d4920
+    void AddBinding(const Binding& b);                                // 0x008d48d0
+    Binding* FindByValue(uint value);                                 // 0x008d3ae0
+};
+
+struct HashNode;                                                      // eastl::hash_node<pair<const string,uint>, 0>
+extern HashNode* gEmptyBucketArray[1];                                // 0x0154df28 (eastl's static empty bucket array)
+
+// eastl::hash_map<eastl::string, uint> = hashtable<...>, 0x20 bytes (dev PDB layout).
+struct SymbolMap {
+    uint mBase00;                                                     // +0x00 (empty-base padding, never written)
+    HashNode** mpBucketArray;                                         // +0x04
+    uint mnBucketCount;                                               // +0x08
+    uint mnElementCount;                                              // +0x0c
+    float mfMaxLoadFactor;                                            // +0x10
+    float mfGrowthFactor;                                             // +0x14
+    uint mnNextResize;                                                // +0x18
+    uint mAllocator;                                                  // +0x1c (empty eastl::allocator)
+
+    uint& operator[](const eastl::string& key);                       // 0x006a8340
+    void DoFreeNodes(HashNode** pBuckets, uint nBucketCount);         // 0x006a85b0 (HTable::DoFreeNodes)
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+    ~SymbolMap() { clear(); if (mnBucketCount > 1) EASTL_allocator_deallocate(mpBucketArray); }
+};
+
+// esi = platform name in the original (register convention)
+static const char* GetAbbreviatedPlatformName(const char* platform)  // 0x008d4a10
+{
+    if (_stricmp(platform, "XBox") == 0) return "xb";
+    if (_stricmp(platform, "Xenon") == 0) return "xe";
+    if (_stricmp(platform, "PS2") == 0) return "ps2";
+    if (_stricmp(platform, "PS3") == 0) return "ps3";
+    if (_stricmp(platform, "GameCube") == 0) return "gc";
+    return _stricmp(platform, "Windows") == 0 ? "win32" : "";
+}
+
+class TriggerConfigParser { public:                                          // 0x40 bytes
+    TriggerMap* mpTriggerMap;     // +0x0
+    TriggerConfigParser* mpParent;// +0x4
+    char* mpPlatformName;         // +0x8
+    int mLineCount;               // +0xc
+    int mEntryCount;              // +0x10
+    uint mToken;                  // +0x14
+    uint mTokenValue;             // +0x18
+    SymbolMap mSymbols;           // +0x1c (hash_map, 0x20 bytes)
+    bool mSkip;                   // +0x3c
+
+    bool LookupSymbol(const eastl::string& name, uint* pOut);         // 0x008d4d70
+    bool Parse(const char* pBegin, const char* pEnd);                 // 0x008d5340
+};
+// ---- items of slice s008d5340 end
+
+// @ 0x008d5340
 bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
 {
     TriggerTokenReader reader(pBegin, pEnd);

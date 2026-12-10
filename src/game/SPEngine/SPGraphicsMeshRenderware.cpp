@@ -36,6 +36,10 @@
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
 #include "eastl/fixed_vector.h"
+void pushShaderDataNull();  // 0x00777bf0
+void FUN_00777c10();  // 0x00777c10
+namespace SP { struct cMeshData; }
+namespace SP { int GetFormatIndex(::SP::cMeshData const*, int, int); }  // 0x0071e040
 
 // -----------------------------------------------------------------------------
 // External retail callees and globals (with retail VAs)
@@ -70,8 +74,6 @@ extern "C" void __cdecl CompiledStateBegin(void* cs, void* unused);             
 extern "C" void* __cdecl LockIndexSpan(int n);                                  // @ 0x011fd7e0
 extern "C" void __cdecl UnlockIndexSpan();                                      // @ 0x011fd820
 extern "C" void __cdecl IndexSpanEnd();                                         // @ 0x011fd7d0
-extern "C" void __cdecl PushShaderDataNull();                                   // @ 0x00777bf0
-extern "C" void __cdecl PopShaderData();                                        // @ 0x00777c10
 extern "C" void __cdecl D3D9Sync();                                             // @ 0x011f21a0
 extern "C" void __cdecl CollectMaterials(uint32_t* ids, int count, void* out);  // @ 0x00714260
 
@@ -792,7 +794,6 @@ inline int GetPrimitiveCount(const cMDPrimitive& prim) {
     return (kPrimCountBias[type] + (prim.mEnd - prim.mStart)) / kPrimCountDivisor[type];
 }
 int FindElementArray(cMeshData* pMesh, int semantic, int number, int type, int eltClass); // @ 0x0071ddc0
-int FindFormatEntry(cMeshData* pMesh, int section, int eltArray); // @ 0x0071e040
 void FindPrimitives(cMeshData* pMesh, cIntVector& prims, int section, int primType, int subset); // @ 0x0071ee10
 struct cKDBuildNode {
     uint32_t mSplit[2];
@@ -1742,7 +1743,7 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
             int primType = kRwPrimTypes[prim->mPrimType];
             int scratch;
             CompiledStateBegin(compiled, &scratch);
-            PushShaderDataNull();
+            pushShaderDataNull();
             SetShaderData(mat);
             mat->Dispatch();
             if (shaderMap && mat && (mat->mSoftStateDirty & 8)) {
@@ -1814,7 +1815,7 @@ void StreamMeshToRw(SourceMesh* mesh, DrawStats* stats, ShaderDataItem* extraPus
                 remaining -= chunk;
                 cur += chunk;
             }
-            PopShaderData();
+            FUN_00777c10();
             IndexSpanEnd();
         }
         DestroyVertexDescriptor(vd);
@@ -2120,7 +2121,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
         int numSections = (int)(pMesh->mSections.mpEnd - pMesh->mSections.mpBegin);
         for (int s = 0; s < numSections; s++) {
             cMDSection& section = pMesh->mSections.mpBegin[s];
-            int fmt = FindFormatEntry(pMesh, s, posIdx);
+            int fmt = SP::GetFormatIndex(pMesh, s, posIdx);
             if (fmt < 0)
                 continue;
             cIntVector prims;
@@ -2224,7 +2225,7 @@ rw::collision::TriangleKDTreeProcedural* MakeKDTree(eastl::vector<cMeshData*, ea
         int numSections = (int)(pMesh->mSections.mpEnd - pMesh->mSections.mpBegin);
         for (int s = 0; s < numSections; s++) {
             cMDSection& section = pMesh->mSections.mpBegin[s];
-            int fmt = FindFormatEntry(pMesh, s, posIdx);
+            int fmt = SP::GetFormatIndex(pMesh, s, posIdx);
             if (fmt < 0)
                 continue;
             cIntVector prims;

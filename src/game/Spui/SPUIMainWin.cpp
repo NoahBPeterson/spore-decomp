@@ -23,6 +23,14 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutCheat.h"
 #include "cSPUILayoutObjectCollection.h"
+void RegisterLayoutCheat();  // 0x008129c0
+void FUN_00956d90();  // 0x00956d90
+void f_8005f0();  // 0x008005f0
+void FUN_0096ef80();  // 0x0096ef80
+void SP_cString_SetColorLocalized(bool);  // 0x006b5030
+void cDropShadowDescriptor_SetQuality(int, int);  // 0x0096e500
+namespace EA { namespace Text { class FontServer; } }
+namespace EA { namespace Text { ::EA::Text::FontServer* GetFontServer(bool); } }  // 0x00885a60
 
 using EA::RectT;
 using EA::Stopwatch;
@@ -52,16 +60,13 @@ void __cdecl EastlDealloc(void* ptr);                                       // 0
 // Retail helper functions (outside this translation unit)
 extern "C" void sOnEnterEscKeys(int a, int b, int c);                       // 0x0080a1a0
 bool __cdecl sOnEnterEscKeysCheck(int a, int b, int c);                     // 0x0080a310
-void __cdecl SetDropShadowQuality(int quality, int level);                  // 0x0096e500
 int* __fastcall Variant_GetInt32(const EA::Variant* v);                     // 0x0041e990
 void __cdecl ArgScript_Output(EA::ArgScript::cIParser* parser, const char* fmt); // 0x00841000
-void __cdecl cString_SetColorLocalized(bool enable);                        // 0x006b5030
 bool __cdecl LoadTextStyles(int resId, int mode);                           // 0x00815bd0
 
 namespace EA {
 namespace Text {
 void __cdecl SetFontServer(FontServer* fs);                                 // 0x00885b00
-FontServer* __cdecl GetFontServer(int create);                              // 0x00885a60
 }  // namespace Text
 namespace ResourceMan {
 Manager* __cdecl GetManager();                                              // 0x0067dcd0
@@ -571,9 +576,6 @@ struct LayoutResourceFactoryStub : EA::ResourceMan::Factory {
 };
 
 extern "C" void SPUITooltipManager_Init();                                  // 0x00813b20
-extern "C" void UTFWin_InitCore();                                          // 0x00956d90
-extern "C" void UTFWin_InitControls();                                      // 0x0096ef80
-extern "C" void SPUIRegisterCOMClasses();                                   // 0x008005f0
 extern "C" void SPUIShader_Init();                                          // 0x0082f760
 extern "C" IDisplayDevice* SP_DisplayDevice();                              // 0x0067dd50
 extern "C" void SP_SetWindowManager(EA::UTFWin::WindowMgr* wm);             // 0x0067cba0
@@ -581,7 +583,6 @@ extern "C" void SP_SetCursorManager(ICursorManager* cm);                    // 0
 extern "C" void SP_SetLayerManager(ILayerManager* lm);                      // 0x0067cbd0
 extern "C" EA::ResourceMan::Factory* GetCursorFactory();                    // 0x0067cab0
 extern "C" void BindWindowCallback(EA::UTFWin::IWindow* w, void (*fn)(), int a, int b, SPUIMainWin* ctx); // 0x008085d0
-extern "C" void RegisterLayoutCheat();                                      // 0x008129c0
 extern "C" IEventRegistry* SP_EventRegistry();                              // 0x006895b0
 extern "C" ICheatManager* SP_CheatManager();                                // 0x0067de20
 extern "C" ILocaleManager* SP_LocaleManager();                              // 0x0067de40
@@ -734,10 +735,10 @@ void sInitDropShadowQuality()
     int quality;
     if (props && props->GetProperty(0xe30a842c, &prop) && prop->mTypeId == EA::Variant::kTypeInt32)
         quality = *Variant_GetInt32(prop);
-    SetDropShadowQuality(quality, 0);
+    cDropShadowDescriptor_SetQuality(quality, 0);
     if (props && props->GetProperty(0xa5bbb508, &prop) && prop->mTypeId == EA::Variant::kTypeInt32)
         quality = *Variant_GetInt32(prop);
-    SetDropShadowQuality(quality, 1);
+    cDropShadowDescriptor_SetQuality(quality, 1);
 }
 
 // @ 0x008131b0
@@ -1266,7 +1267,7 @@ void ColorLocalizedCheat::ExecuteColor(EA::ArgScript::cArguments* args)
     EA::UTFWin::WindowMgr* wm = SP_WindowManager();
     if (wm) {
         wm->SetColorLocalized(mEnable);
-        cString_SetColorLocalized(mEnable);
+        SP_cString_SetColorLocalized(mEnable);
     }
 }
 
@@ -1483,9 +1484,9 @@ bool SPUIMainWin::Init()
 
     SPUITooltipManager_Init();
     sInitDropShadowQuality();
-    UTFWin_InitCore();
-    UTFWin_InitControls();
-    SPUIRegisterCOMClasses();
+    FUN_00956d90();
+    FUN_0096ef80();
+    f_8005f0();
     InitFonts();
     InitHitMaskFactory();
     InitStringFactories();
@@ -1677,7 +1678,7 @@ bool SPUIMainWin::Init()
         EA::UTFWin::WindowMgr* wmn = SP_WindowManager();
         if (wmn) {
             wmn->SetColorLocalized(true);
-            cString_SetColorLocalized(true);
+            SP_cString_SetColorLocalized(true);
         }
     }
 

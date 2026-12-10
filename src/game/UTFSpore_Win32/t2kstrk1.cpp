@@ -3,10 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+int util_FixMul(int, int);  // 0x008d1590
+int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int util_FixMul(int a, int b);                                    // 0x008d1590
-extern "C" int util_FixDiv(int a, int b);                                    // 0x008d16d0
 
 // ---- items of slice s008c9000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct tsiMemObject;
@@ -88,8 +88,6 @@ struct StrokeState {
     short* ptsB;                    // +0x18
 };
 extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, int bytes);      // 0x008d1330
-extern "C" int util_FixMul(int a, int b);                                    // 0x008d1590
-extern "C" int util_FixDiv(int a, int b);                                    // 0x008d16d0
 static __declspec(noinline) void FUN_008c9b70(StrokeState* st, short x1, short y1, short on1,
                                               short x2, short y2, short on2);
 static __declspec(noinline) int FUN_008c9c40(int dy, int dx);
@@ -404,8 +402,6 @@ extern void Seek_InputStream(InputStream* in, uint32 pos);                   // 
 extern uint32 Tell_InputStream(InputStream* in);                             // 0x008cc5b0
 extern int32 FF_SLOC_MapIndexToOffset(void* sloc, InputStream* in, int32 index); // 0x008cdec0
 extern uint8* GetTableDirEntry_sfntClass(T2KSFont* font, uint32 tag);        // 0x008cebe0
-extern int32 util_FixMul_s008c_aba0(int32 a, int32 b);                                  // 0x008d1590
-extern int32 util_FixDiv_s008c_aba0(int32 a, int32 b);                                  // 0x008d16d0
 extern GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d); // 0x008b0480
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
@@ -934,13 +930,13 @@ void ApplyHintsToStrokeGlyph(GlyphClass* g, int32 xScale, int32 yScale, int flag
         int contour;
         if (pass == 0) {
             scale = yScale;
-            m = util_FixMul_s008c_aba0(v * 2, yScale);
-            s = (int16)util_FixDiv_s008c_aba0(0x40, yScale);
+            m = util_FixMul(v * 2, yScale);
+            s = (int16)util_FixDiv(0x40, yScale);
             coords = g->ooy;
         } else {
             scale = xScale;
-            m = util_FixMul_s008c_aba0(v * 2, xScale);
-            s = (int16)util_FixDiv_s008c_aba0(0x40, xScale);
+            m = util_FixMul(v * 2, xScale);
+            s = (int16)util_FixDiv(0x40, xScale);
             coords = g->oox;
         }
         t = (uint32)(m + 0x20);
@@ -964,7 +960,7 @@ void ApplyHintsToStrokeGlyph(GlyphClass* g, int32 xScale, int32 yScale, int flag
             while (i <= end) {
                 int16 cur = coords[i];
                 if ((uint16)((prev - cur) + 1) < 3) {
-                    uint32 a = util_FixMul_s008c_aba0(prev, scale);
+                    uint32 a = util_FixMul(prev, scale);
                     uint32 b;
                     uint32 idx;
                     if (phase == 0)

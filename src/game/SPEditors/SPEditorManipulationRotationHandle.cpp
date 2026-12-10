@@ -18,6 +18,7 @@
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include <new>
 #include "rw/math/vpu/Quaternion.h"
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 using rw::math::vpu::Quaternion;
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
@@ -395,7 +396,6 @@ inline float WrapAngleInline(float a)
 void SetSoundSymbol(uint32_t a, uint32_t b, const char* name);   // 0x00572070
 namespace SP {
 namespace EditorUtils {
-void PlayEditorSound(uint32_t group, uint32_t id, float param, int flags);   // 0x00435f40
 }
 }
 namespace SP {
@@ -1082,7 +1082,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
             float volume = fabsf(WrapAngleInline(newRoll) / kPi);
             eastl::string sound(mBlock->mRotateSoundString);
             SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, sound.c_str());
-            EditorUtils::PlayEditorSound(0xb07c3bbf, 0xfdedb725, volume, 0);
+            RecordEvent4(0xb07c3bbf, 0xfdedb725, volume, 0);
         }
 
         xf.SetRotation(mInitialUserOrientation);
@@ -1146,7 +1146,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         eastl::string sound(mBlock->mRotateSoundString);
         if (!(sound == "")) {
             SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, sound.c_str());
-            EditorUtils::PlayEditorSound(0xb07c3bbf, 0xfdedb725, volume, 0);
+            RecordEvent4(0xb07c3bbf, 0xfdedb725, volume, 0);
         }
     } else {
         return;

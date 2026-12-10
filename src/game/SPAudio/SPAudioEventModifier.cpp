@@ -13,6 +13,7 @@
 #include "SP/Audio/cEventModifierPrimitive.h"
 #include <ctype.h>
 #include <string.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -108,7 +109,6 @@ struct AutoRefConfig {
 };
 }
 namespace EA {
-uint32_t FNV1_String8(const char* s, uint32_t seed, int flag);
 }
 namespace EA {
 namespace XHTML {
@@ -547,7 +547,7 @@ struct cEventModifierPrimitive_s00a3_9ce0 : RefCountBase, IEventModifier_s00a3_9
     AutoRefConfig_s00a3_9ce0 mConfiguration;   // +0x14
 
     cEventModifierPrimitive_s00a3_9ce0(const char* name)
-        : mKey(FNV1_String8(name, 0x811c9dc5, 1), 0x2b9f662, 0x21407ee), mConfiguration() {}
+        : mKey(EA::Hash::FNV1_String8(name, 0x811c9dc5, 1), 0x2b9f662, 0x21407ee), mConfiguration() {}
     virtual bool Init();                                    // 0xa3a4b0
     virtual bool Shutdown() { return true; } // folded native 0x00b1fbf0
     virtual void ModifyEvent(Command_s00a3_9ce0* cmd, int a, char* dst, int capacity);
@@ -794,7 +794,7 @@ void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t ma
     }
     if (!(m & 8)) return;
     AudioSystem* sys = GetSystemAT();
-    uint32_t key = FNV1_String8(name, 0x811c9dc5, 1);
+    uint32_t key = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     AutoRefConfig cfg;
     if (sys->GetConfiguration2(key, &cfg)) return;
     uint32_t v1;
@@ -804,7 +804,7 @@ void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t ma
     int len = (int)strlen(name);
     if (name[len - 3] >= 'a' && name[len - 3] <= 'd') name[len - 3] = 'x';
     if (v2 == 1) return;
-    uint32_t key3 = FNV1_String8(name, 0x811c9dc5, 1);
+    uint32_t key3 = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     if (sys->GetConfiguration2(key3, &cfg)) return;
     float f;
     if (sys->GetFloat(0x5ac702f0, &f) && f != 0.0f) {
@@ -814,7 +814,7 @@ void cEventModifier_s00a3_8e40::ModifyEvent(Command_s00a3_8e40* cmd, uint32_t ma
         ModifyEvent(cmd, m, name, extra);
         cmd->SetUint64(0x39f9e01, v2);
     }
-    uint32_t key4 = FNV1_String8(name, 0x811c9dc5, 1);
+    uint32_t key4 = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     if (sys->GetConfiguration2(key4, &cfg)) return;
     uint32_t v4;
     if (cmd->GetUint32(0x39f9e08, &v4) && v4 >= 5) {

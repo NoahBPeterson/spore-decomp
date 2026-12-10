@@ -16,6 +16,7 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 #pragma intrinsic(sin, cos)
 #undef SUBCOMMAND
@@ -508,7 +509,6 @@ void  AddDescription(void* a, void* b, int c, void* d);
 
 bool ReadBytes(void* s, void* p, unsigned n);                  // 0x0093a6c0
 void* ReadIntVector(void* stream, void* vec);                  // 0x007d27d0
-uint32_t FNVHash(const char* s, uint32_t seed, int a);         // 0x00932e80
 void* sub_7d10d0(void* stream, void* vec);
 void* sub_7d4190(void* stream, void* vec);
 void* sub_53bc90(void* stream, void* vec);
@@ -1560,7 +1560,7 @@ void cGameModelAnimateCommand::Execute(cArguments& args)
     const char* const* channel = args.OptionArguments("channel", 1);
     if (channel) {
         const char* nm = *channel;
-        e->mC = FNVHash(nm, 0x811c9dc5, 1);
+        e->mC = EA::Hash::FNV1_String8(nm, 0x811c9dc5, 1);
     } else e->mC = 0;
     if (args.HasFlag("sustain")) e->mMode = 1;
     else if (args.HasFlag("single")) e->mMode = 2;

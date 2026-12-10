@@ -36,6 +36,7 @@ extern "C" void* memcpy(void*, const void*, unsigned int);
 #include "SP/cSolarSystem.h"
 #include "EA/UTFWin/Transform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+int FUN_00ff5930(void*);  // 0x00ff5930
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::UTFWin::Transform;
 using SP::cCombatant;
@@ -867,7 +868,6 @@ public:
     bool FUN_00c772c0(uint32_t nKey);               // 0x00c772c0
     void FUN_00c77bf0(uint32_t nKey);               // 0x00c77bf0
 };
-void*   __cdecl FUN_00ff5930(void* pPlanet);        // 0x00ff5930
 class cSimPlanetHighLOD {
 public:
     void CreateReplacement();                       // 0x00ffa780

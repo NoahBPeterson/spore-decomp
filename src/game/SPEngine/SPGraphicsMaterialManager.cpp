@@ -19,6 +19,8 @@
 #include "SP/cMaterialScriptState.h"
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+void ShutdownShaders();  // 0x006fd7b0
+namespace SP { void ClearPSFragment(int); }  // 0x006fc6a0
 
 using EA::ResourceMan::Resource;
 using EA::Stopwatch;
@@ -155,11 +157,9 @@ void __cdecl AssignRange(void* first, void* last, const void* tag);
 void __cdecl HashtableInsert(const void* self, void* out, const void* value, uint8_t tag);
 void FUN_006fd7a0();
 void __cdecl ClearVertexFragmentInfo(int idx);  // 0x006ff680
-void __cdecl ClearPSFragment(int i);
 void FUN_006f43e0(void** first, void** last, void** dest);
 
 extern "C" {
-void FUN_006fd7b0();
 int FUN_006bb1c0(const char* msg, int a, int b, int c);
 void FUN_006e5bd0(void* p);
 void* FUN_006e57d0();
@@ -2664,7 +2664,7 @@ bool MaterialManagerCore::Shutdown()
     for (int i = 1; i < 0x100; ++i)
         ClearVertexFragmentInfo(i);
     for (int i = 1; i < 0x100; ++i)
-        ClearPSFragment(i);
+        SP::ClearPSFragment(i);
     return true;}
 
 // @ 0x00712450
@@ -2752,7 +2752,7 @@ bool MaterialManagerCore::Update2670()
 
     if (*(void**)((char*)this + 0x180) != 0) {
         RemoveAllRegisteredMaterials();
-        FUN_006fd7b0();
+        ShutdownShaders();
     }
 
     struct PkgKey { uint32_t a; uint32_t b; uint32_t c; };

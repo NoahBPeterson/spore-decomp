@@ -17,6 +17,7 @@ extern "C" char g_16c45b4[];
 #include <string.h>
 #include <stdlib.h>
 #include "SP/cGonzagoTimer.h"
+float SseClamp01(float);  // 0x005a6e00
 extern int* gListSentinel;        // 0x016b44f0
 extern int* gField_15fd918;               // 0x015fd918
 
@@ -184,7 +185,6 @@ float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
 bool GetFloatProperty(const void* obj, u32 id, float* out); // 0x0040cf10 (cdecl)
 extern Vec3  gReferencePos;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
-float FUN_005a6e00(float x);       // 0x005a6e00
 void* FUN_00e8bca0(void* self, void* tracked);   // 0x00e8bca0
 void  FUN_00e92a10(void* c);       // 0x00e92a10
 struct cPropertyList_s00e8_c120 {
@@ -903,7 +903,7 @@ void SP::cCreatureView_s00e8_c120::HandleUpdate(int a, int b)
                     float low = c->FUN_00c0c130() ? kFadeLow : 1.0f;
                     mAccum += step;
                     float scaled = mAccum * kFadeStep;
-                    float prev = FUN_005a6e00(scaled);
+                    float prev = SseClamp01(scaled);
                     c->mpOverheadEffect->mAlpha = prev * low;
                     if (mAccum > prev) {
                         if (!c->FUN_00c0c130())

@@ -19,6 +19,11 @@ extern "C" char g_1499570[];
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/SPUISpaceFuncs.h"
+int FUN_01021240();  // 0x01021240
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+void* FUN_010666a0();  // 0x010666a0
+void* FUN_01021370();  // 0x01021370
 using SP::cSPMission;
 using SP::cEmpire;
 
@@ -34,7 +39,6 @@ extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetP
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
 extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
-extern "C" void* __cdecl FUN_01021240(void);          // cCivData / SP::GetCivData
 extern "C" void* __cdecl FUN_0102acb0(int type, void* a, void* b);  // SP::CreateUFO
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
@@ -63,7 +67,6 @@ extern "C" void* __cdecl FUN_00b1e500(void);
 extern "C" void* __cdecl FUN_0067de30(void);         // PropertyManager
 extern "C" void* __cdecl FUN_0067dcc0(void);         // MessageServer
 extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
-extern "C" void* __cdecl FUN_00b3d2c0(void);         // RelationshipManager
 extern "C" void* __cdecl FUN_00b3d380(void);         // GameTimeManager
 extern "C" void  __cdecl FUN_01009a40(void*, void*);
 extern "C" float sinf(float);
@@ -84,7 +87,6 @@ extern "C" int   __cdecl FUN_01021090(void);          // cSPLivingUniverse::GetP
 extern "C" void* __cdecl FUN_01021260(void);          // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0(void);          // cSPLivingUniverse::GetActivePlanetRecord
 extern "C" void* __cdecl FUN_01021300(void);          // cSPLivingUniverse::GetPlayerEmpire
-extern "C" void* __cdecl FUN_01021240(void);          // cCivData / SP::GetCivData
 extern "C" void* __cdecl FUN_0102acb0(int type, void* a, void* b);  // SP::CreateUFO
 extern "C" void* __cdecl FUN_0102ac50(int type, void* globe);       // CreateUFOForSolarOrGalaxy
 extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpaceCommCanTarget
@@ -171,7 +173,6 @@ extern "C" void* __cdecl FUN_00b1e500(void);
 extern "C" void* __cdecl FUN_0067de30(void);         // PropertyManager
 extern "C" void* __cdecl FUN_0067dcc0(void);         // MessageServer
 extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
-extern "C" void* __cdecl FUN_00b3d2c0(void);         // RelationshipManager
 extern "C" void* __cdecl FUN_00b3d380(void);         // GameTimeManager
 extern "C" void  __cdecl FUN_01009a40(void*, void*);
 class Owner01402 {
@@ -371,9 +372,7 @@ void* GetPlanetModel();                                     // 0x00b3d350
 void* GetUFOSimulator();                                    // 0x00ffbe50
 int   GetCurrentGameMode();                                 // 0x00b5b800
 void* GetMissionManager();                                  // 0x00feb9f0
-void* GetPlayerHomePlanet();                                // 0x01021370
 void* GetUniverseContext();                                 // 0x01021080
-void* IsArchived();                                         // 0x01021240
 struct GameNounMgr {
     void* GetAvatar();                                      // 0x00b1fdb0
 };
@@ -448,7 +447,6 @@ struct PlanetModel {
     void GetPosition(Vec3* out);                                // 0x00b81720 (ret 4)
     void* BuildSurfaceOrientation(SurfaceOrientation* out, Vec3* in);  // 0x00b7f190 (ret 8)
 };
-void* MinimapIconSource();                                      // 0x010666a0
 struct IconSource {
     char pad[0x31c];
     void* mpMinimapParam;                                       // +0x31c
@@ -546,7 +544,6 @@ struct cRelationshipManager {
     bool RecordEvent(Obj4c* a, Obj4c* b);    // 0x00d01f50
 };
 void* GetPlayerEmpire();                     // 0x01021300
-void* RelationshipManager();                 // 0x00b3d2c0
 struct Planet_s0102_97e0_fp {
     Obj4c base;                              // vptr @0
     char pad0[0x220 - 4];
@@ -564,7 +561,7 @@ bool FUN_01029950(Planet_s0102_97e0_fp* p)
     if (emp == player) return false;
     if (p->f748 >= 100.0f) return false;
     if (p->f220 > 0.0f) return true;
-    if (emp) return ((cRelationshipManager*)RelationshipManager())->RecordEvent(emp, player);
+    if (emp) return ((cRelationshipManager*)SP::RelationshipManager())->RecordEvent(emp, player);
     return false;
 }
 
@@ -583,7 +580,7 @@ bool FUN_01029a10(int empireId, int planetId)
         if (empireId == -1) return false;
         if (empireId == ((cStarManager*)StarManager())->m_885c90()) return false;
         if (((cStarManager*)StarManager())->GetEmpireByID(empireId) == 0) return false;
-        if (planetId == (int)GetPlayerHomePlanet()) return false;
+        if (planetId == (int)FUN_01021370()) return false;
     }
     return true;
 }
@@ -847,7 +844,7 @@ bool FUN_0102aa50(Planet* a, Planet* b, bool c)
         if (FUN_01029a60(a, c)) return true;
         if (aType != 8) return false;
         if (GetUniverseContext() != 0) return false;
-        if (((GameNounMgr*)IsArchived())->GetAvatar() != (void*)a->base.v4c()) return false;
+        if (((GameNounMgr*)FUN_01021240())->GetAvatar() != (void*)a->base.v4c()) return false;
         return c != 0;
     case 1:
         if (aType != 2 && aType != 4 && aType != 5 && aType != 8) return false;
@@ -928,7 +925,7 @@ void* SP_CreateUFO(int arg1, int* arg2, Vec3* arg3)
             d->SetOrientation(&scaled, orientPtr);
         }
         if (GetCurrentGameMode() == 0x1654c05) {
-            IconSource* src = (IconSource*)MinimapIconSource();
+            IconSource* src = (IconSource*)FUN_010666a0();
             CreateMinimapIcon(d, src->GetMinimapParam());
         }
     }
@@ -1198,7 +1195,7 @@ void __cdecl FUN_0102b620(void)
     for (; p1 != list; p1 = *(char**)p1) {
         void* r = sg->F_4bb0(*(int*)(p1 + 8));
         if (r != 0) {
-            ((Obj*)MinimapIconSource())->F_b500(r);
+            ((Obj*)FUN_010666a0())->F_b500(r);
         } else {
             ((Obj*)FUN_00ffbe50())->F_7b0(*(int*)(p1 + 8), 0);
         }
@@ -1211,7 +1208,7 @@ bool __cdecl FUN_0102b690(int param_1, int param_2, uint32_t param_3)
     int pid = FUN_01021090();
     bool bCaptured = false;
     if (param_1 != pid && param_2 == pid) {
-        ((Obj*)FUN_00b3d2c0())->F_06240(param_1, param_2, 0x57b9100, 1.0f);
+        ((Obj*)SP::RelationshipManager())->F_06240(param_1, param_2, 0x57b9100, 1.0f);
         Obj* te = (Obj*)((Obj*)FUN_00b3d300())->F_7d90();
         te->F_76790(param_2, param_1);
         char c = te->F_784c0(param_1);

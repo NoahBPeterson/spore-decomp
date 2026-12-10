@@ -8,6 +8,8 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "EA/UTFWin/Transform.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 using EA::UTFWin::Transform;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 // no <math.h>: slice s00cb2480 supplies its own inline `sqrtf`, which <math.h> also declares (C2084);
@@ -158,7 +160,6 @@ struct SweepOut {
     char pad24[0x10];
     Vec3 hitVec;
 };
-void* __cdecl GonzagoModelWorld();
 Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
 float __cdecl Dot3(const Vec3* a, const Vec3* b);
 float __cdecl FUN_00c297d0(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV);
@@ -363,7 +364,7 @@ float __cdecl SweepTick(Ctx* ctx, const Vec3* origin, const Vec3* dir, float t, 
     Filter filter;
     filter.a = 0; filter.b = 0; filter.c = 0; filter.d = 0; filter.e = 0;
     filter.f = 0; filter.g = 2;
-    void* world = GonzagoModelWorld();
+    void* world = SP::GonzagoModelWorld();
     Vec3 seg;
     if (t > 100.0f) {
         seg.x = dir->x * 100.0f + origin->x;

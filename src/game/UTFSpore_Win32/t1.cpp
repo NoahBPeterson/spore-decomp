@@ -2,6 +2,11 @@
 // Object file: UTFSpore_Win32/t1.obj.
 
 #include "game/types.h"
+struct GlyphClass;
+void glyph_StartLine(GlyphClass*, int, int);  // 0x008b0440
+struct GlyphClass;
+void glyph_CloseContour(GlyphClass*);  // 0x008afde0
+int util_FixMul(int, int);  // 0x008d1590
 
 typedef uint8_t uint8;
 typedef int16_t int16;
@@ -25,7 +30,6 @@ void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d133
 void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 void  T1Error(tsiMemObject* mem, int code);                         // 0x008d10c0
 void  tsi_Error(void*, int);                                        // 0x008d10c0
-int   util_FixMul(int a, int b);                                    // 0x008d1590
 void  ff_KernShellSort(void* pairs, int n);                         // 0x008cfac0
 
 void  Delete_GlyphClass(void* g);                                   // 0x008b0280
@@ -67,8 +71,6 @@ struct GlyphClass {
 
 extern "C" {
 void glyph_AddPoint(GlyphClass* g, int x, int y, int onCurve);      // 0x008b0320
-void glyph_CloseContour(GlyphClass* g);                             // 0x008afde0
-void glyph_StartLine(GlyphClass* g, int x, int y);                  // 0x008b0440
 }
 
 struct T1Outline {

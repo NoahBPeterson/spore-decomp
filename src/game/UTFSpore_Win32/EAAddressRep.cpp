@@ -7,6 +7,8 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include <intrin.h>
+namespace EA { namespace Text { unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
+namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
 
 // unnamed retail callees and globals (address in the comment)
 extern char g_emptyString[];       // 0x01667bac shared empty buffer
@@ -146,8 +148,6 @@ void* __fastcall FUN_00919510(void* pMem);                            // 0x00919
 void GetApplicationPath(wchar_t* buf);  // 0x00935d30
 void  FUN_00930dd0(wchar_t* pPath, wchar_t** ppA, wchar_t** ppB,
                    wchar_t** ppC);                                    // 0x00930dd0
-char  FUN_00931fa0(const wchar_t* pPath);                             // 0x00931fa0
-void  FUN_0093cf60(wchar_t* pDst, int nMax, const char* pSrc, int nFlag); // 0x0093cf60
 void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
 void  FUN_00920f00(wchar_t* pText);                                   // 0x00920f00
@@ -283,9 +283,9 @@ void cAddressRepLookupSet::AutoDatabaseAdd()
     GetApplicationPath(aPath);
     FUN_00930dd0(aPath, (wchar_t**)&pB, (wchar_t**)&pA, &pName);
     wcscpy(pName, L".map");
-    if (FUN_00931fa0(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
+    if (EA::IO::File::Exists(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
     wcscpy(pName, L".pdb");
-    if (FUN_00931fa0(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
+    if (EA::IO::File::Exists(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
 }
 
 // @ 0x0091a970
@@ -299,9 +299,9 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
     cStrStub* pOut = (cStrStub*)((char*)pEntry + 0x228);
 
     wchar_t aPath[0x104];
-    FUN_0093cf60(aPath, 0x104, *(const char**)pEntry, -1);
+    EA::Text::GetCharacterAsUTF16(aPath, 0x104, *(const char**)pEntry, -1);
     aPath[0x103] = 0;
-    bool bFound = FUN_00931fa0(aPath) != 0;
+    bool bFound = EA::IO::File::Exists(aPath) != 0;
     if (!bFound) {
         const wchar_t* pEnd = aPath;
         while (*pEnd) ++pEnd;
@@ -314,7 +314,7 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
                 aTemp[0] = 0;
                 FUN_00921150(aTemp, pCur, gWideTokenTable);
                 FUN_00920f00(aTemp);
-                if (FUN_00931fa0(aTemp)) {
+                if (EA::IO::File::Exists(aTemp)) {
                     bFound = true;
                     wcscpy(aPath, aTemp);
                     aPath[0x103] = 0;

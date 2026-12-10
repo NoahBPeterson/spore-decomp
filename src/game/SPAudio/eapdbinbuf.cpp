@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 
 // ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -60,7 +63,6 @@ void* getbytes(int n, const char* tag);                       // 0x00a49610
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  freebytes(void* p, int n);                              // 0x00a49650
 }
 }
 }
@@ -236,7 +238,6 @@ t_pd* EapdBindRemove(t_symbol s);                                         // 0x0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* canvas_getcurrent();                                                // 0x00a4a430
 }
 }
 }
@@ -296,8 +297,8 @@ t_binbuf* binbuf_new()
 namespace EA { namespace Audio { namespace Eapd {
 void binbuf_free(t_binbuf* b)
 {
-    freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
-    freebytes(b, 8);
+    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
+    EA::Audio::Eapd::freebytes(b, 8);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -325,7 +326,7 @@ void binbuf_text(t_binbuf* b, const char* text, int sz)
     int quoted;
     int slash;
 
-    freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
+    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
     ap = b->b_vec = (t_atom*)getbytes(nalloc * (int)sizeof(t_atom), "EAPd/t_binbuf_atoms");
     b->b_n = 0;
     for (;;) {
@@ -956,17 +957,17 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
 namespace EA { namespace Audio { namespace Eapd {
 void* glob_evaltext(const char* text, int len)
 {
-    void* canvas = canvas_getcurrent();
+    void* canvas = EA::Audio::Eapd::canvas_getcurrent();
     t_binbuf_s00a4_78b0* b = (t_binbuf_s00a4_78b0*)getbytes(8, "EAPd/t_binbuf");
 
     b->b_n = 0;
     b->b_vec = (t_atom_s00a4_78b0*)getbytes(0, "EAPd/t_binbuf_atoms");
     binbuf_text(b, text, len);
     binbuf_eval(b, 0, 0, 0);
-    freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom_s00a4_78b0));
-    freebytes(b, 8);
+    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom_s00a4_78b0));
+    EA::Audio::Eapd::freebytes(b, 8);
 
-    void* newcanvas = canvas_getcurrent();
+    void* newcanvas = EA::Audio::Eapd::canvas_getcurrent();
     if (newcanvas != canvas)
     {
         t_symbol tmp;

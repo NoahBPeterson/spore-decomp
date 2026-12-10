@@ -39,6 +39,7 @@ extern "C" char g_16ac2c8[];
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
+bool FUN_00e217c0(void*, void*);  // 0x00e217c0
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float DAT_013ec4d0 = 100.0f;                               // 1.0f clamp
@@ -490,7 +491,6 @@ bool            __cdecl Contains(const uint32_t* pContainer, const uint32_t* pVa
 float*          __cdecl GetBoundingScreenRect(float* pOut, IWindow* pWindow, char bArg);   // 0x00808d20
 void            __cdecl AnchorWindowToWindow(IWindow* pParent, IWindow* pChild, int32_t nFlags, int32_t nArg);  // 0x00807340
 void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
-bool            __cdecl FUN_00e217c0(cNamedItem* pA, cNamedItem* pB);           // 0x00e217c0
 // ---- items of slice s00e21880 end
 
 // ---- items of slice s00e22860 begin (TODO(rewrite): local stubs, replace by canonical classes)

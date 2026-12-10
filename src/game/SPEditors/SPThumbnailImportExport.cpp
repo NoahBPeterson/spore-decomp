@@ -12,6 +12,8 @@
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
 #include "SP/cString.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s005f8fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gSlashStr[];  // 0x013fa030
@@ -1247,7 +1249,6 @@ struct cImportExportRetail : IHandlerBase {
 };
 uint64_t FUN_0092d6f0(const char* s, char** end, int base);                       // 0x0092d6f0 (strtoull)
 uint32_t FUN_004bbc70(uint32_t v, int flags);                                      // 0x004bbc70
-uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int flags);               // 0x00932f30 EA::Hash::FNV1_String16
 namespace ImportRead {
 struct allocator8 {};
 }
@@ -3353,7 +3354,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
 
             if (info.mVersion < 4) {
                 info.m8c = info.m20lo;
-                info.m84 = FNV1_String16(info.mName.mpBegin, 0x811c9dc5, 0);
+                info.m84 = EA::Hash::FNV1_String16(info.mName.mpBegin, 0x811c9dc5, 0);
             }
 
             if (ok) {
@@ -3513,7 +3514,6 @@ struct SysInfoBlock {  // 0xd8-byte CBig-style block filled by GetSystemInfo
   ~SysInfoBlock();              // 0x005f8910
 };
 void __stdcall GetSystemInfoBlock(SysInfoBlock* out);                              // 0x006b8680
-uint32_t __cdecl FNV1_String8(const char* s, uint32_t seed, int flags);            // 0x00932e80
 int __cdecl GetDriveSerialNumber(const wchar_t* drive, wchar_t* out);              // 0x00932220
 void __cdecl StringCtorW(void* out, int alloc, const void* lit, const void* src);  // 0x00473020
 extern "C" char kDriveString[];                                                    // 0x013f3da0
@@ -3524,14 +3524,14 @@ bool cImportExportCtor::Init(unsigned char useFirst)
 {
   SysInfoBlock info;
   GetSystemInfoBlock(&info);
-  mnMachineID = FNV1_String8(*(const char**)(info.d + 4), 0x811c9dc5, 0);
-  mnMachineID = FNV1_String8(*(const char**)(info.d + 0x60), mnMachineID, 0);
+  mnMachineID = EA::Hash::FNV1_String8(*(const char**)(info.d + 4), 0x811c9dc5, 0);
+  mnMachineID = EA::Hash::FNV1_String8(*(const char**)(info.d + 0x60), mnMachineID, 0);
 
   struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; } drive;
   StringCtorW(&drive, 0, kDriveString, 0);
   wchar_t serial[0x20];
   if (GetDriveSerialNumber(drive.mpBegin, serial) == 10)
-    mnMachineID = FNV1_String16(serial, mnMachineID, 0);
+    mnMachineID = EA::Hash::FNV1_String16(serial, mnMachineID, 0);
 
   mFlag184 = useFirst;
   SP::Thumbnail::cImportExport* self = (SP::Thumbnail::cImportExport*)this;

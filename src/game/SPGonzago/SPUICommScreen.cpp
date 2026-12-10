@@ -29,6 +29,8 @@ extern "C" char g_1667bae[];
 #include "SP/cPlanet.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void* FUN_01021370();  // 0x01021370
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTexturePreload;
 #pragma warning(disable : 4100)
@@ -1096,7 +1098,6 @@ struct cStarManager {
 };
 cStarManager* __cdecl StarManager_s00dd_4b20();                               // 0x00b3d2a0
 cEmpire* __cdecl GetPlayerEmpire_s00dd_4b20();                                // 0x01021300
-void* __cdecl GetPlayerHomePlanet();                               // 0x01021370
 struct cPlanet {
     PV8_s00dd_4b20 PV8_s00dd_4b20 PV4_s00dd_4b20 PV2_s00dd_4b20                                                // slots 0..21
     virtual bool IsNotOwnable();                                   // slot 22 (+0x58)
@@ -1119,7 +1120,6 @@ struct INameLocale { string16 GetText(uint32_t id); };             // 0x005ecf80
 INameLocale* __cdecl LocaleManager();                              // 0x004010a0
 struct IAudioSystem { PV8_s00dd_4b20 virtual int GetPatch(); };               // slot 8 (+0x20)
 IAudioSystem* __cdecl GetSystemAT();                               // 0x00a206f0
-void __cdecl KillSetiEffects(uint32_t id, int arg);                // 0x00435ed0
 void __cdecl SetEmpireIcon(uint32_t empireId, IWindow_s00dd_4b20* w);         // 0x00e2e6e0
 void __cdecl SetImageFromKey(IWindow_s00dd_4b20* w, const ResourceKey& key);  // 0x00e2f5c0
 uint32_t __cdecl ColorRGBToU32(const ColorRGB* c);                 // 0x00458a40
@@ -2700,7 +2700,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
 
     if (planet) {
         void* recordA = planet->mpRecord;
-        if (GetPlayerHomePlanet() == recordA)
+        if (FUN_01021370() == recordA)
             SetImageFromKey(wPlanet, g_kHomePlanetImage);
         else if (planet->IsNotOwnable())
             SetImageFromKey(wPlanet, g_kOwnedPlanetImage);
@@ -2748,7 +2748,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
 
     if (a3) {
         IAudioSystem* at = GetSystemAT();
-        KillSetiEffects(0x94271b42, at ? at->GetPatch() : 0);
+        RecordEvent2(0x94271b42, at ? at->GetPatch() : 0);
     }
     mpLayout->FindWindowByID(0x5e3c090, true)->SetFlag(1, a3);
 
@@ -2929,13 +2929,13 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
         IWindow_s00dd_4b20* moneyWindow;
         bool ok;
         if (msg->mControlID == 0x57df5c8) {
-            KillSetiEffects(0xa56f01d6, GetRecorderState());
+            RecordEvent2(0xa56f01d6, GetRecorderState());
             GetUFOSimulator_s00dd_4b20()->FUN_010019a0();
             amount = SpaceEconomyTuning(economyKey, 0)->GetAmountA();
             moneyWindow = mpLayout->FindWindowByID(0x66fc580, true);
             ok = FUN_00dd4950(GetActivePlanet(), &text);
         } else {
-            KillSetiEffects(0xe53b6408, GetRecorderState());
+            RecordEvent2(0xe53b6408, GetRecorderState());
             GetUFOSimulator_s00dd_4b20()->FUN_00ffd280();
             amount = SpaceEconomyTuning(economyKey, 0)->GetAmountB();
             moneyWindow = mpLayout->FindWindowByID(0x66fc590, true);
@@ -2959,7 +2959,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
     case 0x4b417d4: {
         // The comm-screen background was clicked: locate it in the child list and tell the
         // comm manager which entry was picked.
-        KillSetiEffects(0x7cd49637, GetRecorderState());
+        RecordEvent2(0x7cd49637, GetRecorderState());
         ChildIter end = mpChildWindow->GetChildListEnd();
         ChildIter begin = mpChildWindow->GetChildListBegin();
         void* node = begin.mpNode;
@@ -3018,7 +3018,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
     case 0x5e51d28:
     case 0x5e51d30: {
         IAudioSystem* audio = GetSystemAT();
-        KillSetiEffects(0x94271b42, audio ? audio->GetPatch() : 0);
+        RecordEvent2(0x94271b42, audio ? audio->GetPatch() : 0);
         void* commEvent = CommManager_s00dd_4b20()->GetEvent();
         cPlanet* planet = GetActivePlanet();
         int context = ((cStarRecordRef*)planet->mpRecord)->GetCommContext(
@@ -3030,7 +3030,7 @@ bool cSPUICommScreen_s00dd_4b20::DoMessage(IWindow_s00dd_4b20* window, UIMessage
     case 0x57df5ca: {
         // Speaker / portrait panel refresh.
         IAudioSystem* audio = GetSystemAT();
-        KillSetiEffects(0x94271b42, audio ? audio->GetPatch() : 0);
+        RecordEvent2(0x94271b42, audio ? audio->GetPatch() : 0);
         SpaceGameGet()->mpSpace->FUN_01077630();
         SetSpeakerText(gCommSpeakerText);
         mpLayout->FindWindowByID(0x5dff098, true)->SetFlag(1, true);

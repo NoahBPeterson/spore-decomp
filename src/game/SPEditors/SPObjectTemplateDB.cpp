@@ -32,6 +32,7 @@
 #include "SP/FunctionalMatch/Sentinel.h"
 #include "SP/FunctionalMatch/EqualConstraint.h"
 #include "SP/FunctionalMatch/RangeConstraint.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s005580e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -2756,7 +2757,6 @@ void GetBlockIDs(cEditorResource_s0056_34e0* pResource, eastl::basic_vector_s005
 
 // ---- items of slice s00569690 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int ptrdiff_t;
-void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, int flags); // 0x42dee0
 namespace eastl {
   class allocator_s0056_9690 {
   public:

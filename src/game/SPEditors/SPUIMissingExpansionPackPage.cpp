@@ -21,6 +21,7 @@ extern char     g_key_xhtml_dialog;       // [0x015285a4]
 #include "SP/cSPUIMissingExpansionPackPage.h"
 #include "SP/cSPUISearchBox.h"
 #include "SP/cTribeTool.h"
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 
 // ---- items of slice s006708d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VObj { void** vt; };
@@ -39,7 +40,6 @@ struct FrameSet {
 };
 extern unsigned g_key_expansion_frame;    // [0x015282e4]
 extern char     g_key_xhtml_dialog;       // [0x015285a4]
-void FUN_00809db0(int a, void* b);        // 0x00809db0
 struct MissingPage {
     void** vt;            // +0x00
     void** vt4;           // +0x04

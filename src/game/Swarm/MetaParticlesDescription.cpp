@@ -115,7 +115,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     if (args->HasFlag("ease"))
         *(char*)((char*)o + 0x3e) = 1;
 
-    const char** a;
+    const char* const* a;
     a = args->OptionArguments("target", 1);
     if (a != 0)
         o[4] = FNV1_String8(*a, 0x811c9dc5, 1);
@@ -141,7 +141,7 @@ void __fastcall FUN_00ade1d0(void* self, int /*edx*/, cArguments* args)
     ((SpVec3*)((char*)o + 0x6c))->erase(*(void**)((char*)o + 0x6c), *(void**)((char*)o + 0x70));
 
     int count = 0;
-    const char** e;
+    const char* const* e;
     e = args->OptionArguments("path", &count, 1, 1000);
     if (e != 0) {
         for (int i = 0; i < count; ++i) {

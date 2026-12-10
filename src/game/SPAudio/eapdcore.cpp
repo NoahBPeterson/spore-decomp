@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -161,7 +162,6 @@ void* getbytes(int n, const char* tag);                                        /
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  freebytes(void* p, int n);                                               // 0xa49650
 }
 }
 }
@@ -207,7 +207,7 @@ void pd_free(t_gobj* o)
             class_freemethod(*(void**)((char*)o + 8));
     }
     if (c->c_size)
-        freebytes(o, c->c_size);
+        EA::Audio::Eapd::freebytes(o, c->c_size);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -252,7 +252,7 @@ void pd_popsym(_class ** x)
 {
     t_sysstack* s = s_stack;
     s_stack = s->s_next;
-    freebytes(s, 0x10);
+    EA::Audio::Eapd::freebytes(s, 0x10);
     sys_gui_acquire(x, gSysSym.s_name, gSysSym.s_thing);
     if (s_stack)
         sys_gui_release(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);

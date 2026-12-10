@@ -19,6 +19,9 @@
 #include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
@@ -42,12 +45,9 @@ unsigned __int64 StrtoU64(const wchar_t* s, wchar_t** end, int base);           
 }
 }
 
-unsigned int FNVHash(const char* s, unsigned int seed, int lowercase);           // 0x00932e80
-unsigned int FNV1_String16(const wchar_t* s, unsigned int hash, int lowercase);  // 0x00932f30
 bool IsFeedFeatureEnabled(int index);                                            // 0x00685520
 eastl::string8* __cdecl String8_CtorSprintf(eastl::string8* self, int tag, const char* fmt, ...); // 0x00472f50
 void __cdecl EA_Free(void* p);                                                   // 0x00f47380
-void* EASTL_Allocate(void* alloc, unsigned int size, int align, int flags);      // 0x0042dee0
 
 namespace eastl {
 
@@ -469,7 +469,7 @@ void HandshakeParserRetail::EndId()
 {
     if (mpCurFeed) {
         mpCurFeed->mID.sprintf("%ls", mCharacterData);
-        mpCurFeed->mnIDHash = FNVHash(mpCurFeed->mID.c_str(), 0x811c9dc5, 1);
+        mpCurFeed->mnIDHash = EA::Hash::FNV1_String8(mpCurFeed->mID.c_str(), 0x811c9dc5, 1);
     }
 }
 }}  // namespace SP::Feed
@@ -525,7 +525,7 @@ void SP::Feed::HandshakeParserRetail::StartElementHandler(void* userData, const 
     HandshakeParserRetail* parser = static_cast<HandshakeParserRetail*>(userData);
     eastl::WideStringOps* charData = static_cast<eastl::WideStringOps*>(&parser->mCharacterData);
     charData->resize(0);
-    unsigned int tagHash = FNV1_String16(name, 0x811c9dc5, 0);
+    unsigned int tagHash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     if (tagHash < 0x8231a2b4) {
         if (tagHash == 0x8231a2b3) { parser->StartFeed(); return; }
         if (0x5cca0010 < tagHash) {
@@ -574,7 +574,7 @@ void SP::Feed::HandshakeParserRetail::EndElementHandler(void* userData, const wc
     size_type lastNonWs = charData->find_last_not_of(gFeedWhitespace, eastl::WideStringOps::npos, wsEnd - gFeedWhitespace);
     charData->erase(lastNonWs + 1, eastl::WideStringOps::npos);
 
-    unsigned int tagHash = FNV1_String16(name, 0x811c9dc5, 0);
+    unsigned int tagHash = EA::Hash::FNV1_String16(name, 0x811c9dc5, 0);
     if (0x714baa66 < tagHash) {
         if (tagHash < 0xce191a63) {
             if (tagHash != 0xce191a62) {

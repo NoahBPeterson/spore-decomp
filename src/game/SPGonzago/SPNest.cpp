@@ -23,6 +23,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "SP/cCombatant.h"
 #include "SP/cGonzagoTimer.h"
 #include "EA/Allocator/GlobalOperators.h"
+class cAvatar;
+double GetRecomputedZoom(cAvatar*);  // 0x00d2e800
+float FUN_00c0b440(unsigned int);  // 0x00c0b440
 
 // ---- items of slice s00c69300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -2223,8 +2226,6 @@ struct RandomGlobalStub_s00c6_cf10 {
 extern "C" int g_150c8d8;                                           // 0x0150c8d8
 extern "C" RandomGlobalStub_s00c6_cf10 g_1601760;                   // 0x01601760
 extern "C" u32 g_169e370;                                           // 0x0169e370
-extern "C" float __cdecl FUN_00c0b440(u32 key);                     // 0x00c0b440
-extern "C" double __cdecl FUN_00d2e800(void* avatar);               // 0x00d2e800 GetRecomputedZoom
 #pragma float_control(precise, off, push)
 // @ 0x00c6cf10
 void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* rot, bool bFixedHatchTime, int state, void* toHatch)
@@ -2275,7 +2276,7 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
     const SP::Vec3* size = &mpArchetype->mSize;
     float scale = FUN_00c6a180((float)sqrt((double)(size->x * size->x + size->y * size->y + size->z * size->z)));
     if ((void*)mpArchetype == ((cSpeciesMgr*)FUN_00401090())->GetAvatarProfile())
-        scale = (float)(FUN_00c0b440(g_169e370) * FUN_00d2e800(0) * scale);
+        scale = (float)(FUN_00c0b440(g_169e370) * GetRecomputedZoom(0) * scale);
     egg->mEffectScale = scale;
     spatial->SetScale(scale);
     egg->Release();

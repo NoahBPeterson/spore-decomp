@@ -39,6 +39,10 @@ extern "C" char g_148be14[];
 #include "EA/ResourceMan/Key.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SPEditors/EditorHelpers.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace UI { void cScenarioPlayProgressBar_SetAttr(void*); }  // 0x00f19530
+int GetRecorderState();  // 0x00435e90
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 using SP::cSPPaletteItem;
 using EA::ResourceMan::Key;
 
@@ -912,7 +916,7 @@ void*  __cdecl FUN_005507a0(void* handle);                               // 0x00
 namespace UI {
 __declspec(noinline) bool __cdecl cScenarioPlayProgressBar_IsReady();
 __declspec(noinline) bool __cdecl cScenarioPlayProgressBar_HasFlag();
-__declspec(noinline) void __cdecl cScenarioPlayProgressBar_SetAttr(void* object);
+__declspec(noinline) void __cdecl UI::cScenarioPlayProgressBar_SetAttr(void* object);
 __declspec(noinline) void __cdecl cScenarioPlayProgressBar_Link(void* noun, void* a);
 }
 void   __cdecl FUN_00f39110(void* out);                                  // 0x00f39110
@@ -1542,8 +1546,6 @@ struct IAudioSystem {
 	virtual int GetSomething();                              // +0x20
 };
 IAudioSystem* EAAudioGetSystemAT();                          // 0x00a206f0
-void  KillSetiEffects(uint32_t id, uint32_t value);          // 0x00435ed0
-uint32_t GetRecorderState();                                 // 0x00435e90
 bool  FUN_00f0e250(void* win);                               // 0x00f0e250 (window visibility test)
 void  FUN_00e12f80(void* win, int value);                    // 0x00e12f80 (SetVisible wrapper)
 void  FUN_00e12fc0(void* win, void* value);                  // 0x00e12fc0 (SetText wrapper)
@@ -3029,14 +3031,11 @@ void* __cdecl FUN_00b3d240();                          // 0x00b3d240
 bool __cdecl cScenarioPlayProgressBar_Pred(void*);     // 0x00f19e00
 void __cdecl ScenarioTutorials_CloseWindow();          // 0x00efcae0
 int  __cdecl GetRecorderState_s00f1_9e70();                       // 0x00435e90
-void __cdecl KillSetiEffects(uint32_t id, int state);  // 0x00435ed0
-void __cdecl CalloutMessageBox(void* a, void* b);      // 0x00809db0
 void* __cdecl ObjectTemplateDB();                      // 0x0067cb40
 void __cdecl FUN_00f24190(void* a, void* b);           // 0x00f24190
 void* __cdecl FUN_00f238e0(void* key);                 // 0x00f238e0
 void __cdecl FUN_00f1a910();                           // 0x00f1a910
 int  __cdecl FUN_00ebfdc0(void* obj);                  // 0x00ebfdc0
-void __cdecl cScenarioPlayProgressBar_SetAttr(ObjHdr* target);   // 0x00f19530
 struct IScenarioHolder
 {
     bool FUN_00f27730();                               // 0x00f27730
@@ -5592,7 +5591,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 		case 0x7c79c50:
 			{
 				IAudioSystem* sysA = EAAudioGetSystemAT();
-				KillSetiEffects(0x9ef448c0, sysA != 0 ? sysA->GetSomething() : 0);
+				RecordEvent2(0x9ef448c0, sysA != 0 ? sysA->GetSomething() : 0);
 			}
 			if (mpWinA != 0)
 				((IWin_s00f1_70c0*)mpWinA)->SetVisible(1, false);
@@ -5602,7 +5601,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 		case 0x7c79c78:
 			{
 				IAudioSystem* sysB = EAAudioGetSystemAT();
-				KillSetiEffects(0x9ef448c0, sysB != 0 ? sysB->GetSomething() : 0);
+				RecordEvent2(0x9ef448c0, sysB != 0 ? sysB->GetSomething() : 0);
 			}
 			if (mpWinB != 0)
 				((IWin_s00f1_70c0*)mpWinB)->SetVisible(1, false);
@@ -5669,7 +5668,7 @@ bool cSPUIProgress::DoMessage(uint32_t msg, int* data)
 		FUN_00e12f80(mpLayout->FindWindowByID(0x7db8991, 1), 0);
 		FUN_00e12f80(mpLayout->FindWindowByID(0x7db8990, 1), 1);
 		mState = 6;
-		KillSetiEffects(0x3c035721, GetRecorderState());
+		RecordEvent2(0x3c035721, GetRecorderState());
 		{
 			LayoutObj* layout = mpLayout;
 			int arg = mCountD0 + 0x7d10de0;
@@ -6370,7 +6369,7 @@ extern "C" char g_137e8e0[];                       // 0x0137e8e0
 
 // @ 0x00f19530
 namespace UI {
-void __cdecl cScenarioPlayProgressBar_SetAttr(void* object)
+void __cdecl UI::cScenarioPlayProgressBar_SetAttr(void* object)
 {
     if (object) {
         ScenarioEffectTarget* target =
@@ -6939,7 +6938,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a7f0(ObjHdr* target)
                 } while (g != mCurrentGoalsEnd);
             }
             if (matched)
-                cScenarioPlayProgressBar_SetAttr(target);
+                UI::cScenarioPlayProgressBar_SetAttr(target);
             else
                 ((IClassId*)comp)->FUN_00c8ad30(0x7b0f76d, 1);
         }
@@ -7053,7 +7052,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
         {
             cGameTimeManager_s00f1_9e70* timeManager = GameTimeManager_s00f1_9e70();
             timeManager->IncPauseGate(0x4bf38a7);
-            CalloutMessageBox(&g_15ada6c, &g_15ada60);
+            FUN_00809db0(&g_15ada6c, &g_15ada60);
         }
         return;
     case 5:
@@ -7079,7 +7078,7 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
             mStopwatch.Restart();
             mCurrentEndCinematicState = 0;
             int recorderState = GetRecorderState_s00f1_9e70();
-            KillSetiEffects(0xd8329acc, recorderState);
+            RecordEvent2(0xd8329acc, recorderState);
         }
         return;
     case 6:
@@ -7106,12 +7105,12 @@ void Simulator::cScenarioPlayMode_s00f1_9e70::SetState(int state)
                 if (!field_B0)
                 {
                     int recorderState = GetRecorderState_s00f1_9e70();
-                    KillSetiEffects(0x789b782e, recorderState);
+                    RecordEvent2(0x789b782e, recorderState);
                 }
                 else
                 {
                     int recorderState = GetRecorderState_s00f1_9e70();
-                    KillSetiEffects(0xf7f59104, recorderState);
+                    RecordEvent2(0xf7f59104, recorderState);
                 }
             }
             else if (old == 4)

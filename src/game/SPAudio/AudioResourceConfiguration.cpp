@@ -25,6 +25,8 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteString(::EA::IO::IStream*, char const*, int, int); } }  // 0x0093abd0
 
 typedef eastl::pair<unsigned int, EA::Variant> PropertyEntry;
 
@@ -54,7 +56,6 @@ EA::ResourceMan::Manager* GetResourceManager();                                 
 int __fastcall VariantGetElementCount(const EA::Variant* v);                                               // 0x00571ef0
 void* __fastcall VariantGetElements(const EA::Variant* v);                                               // 0x00446ff0
 void SprintfAppend(void* s, const char* fmt, ...);                                                       // 0x00840c70
-bool WriteStreamString(EA::IO::IStream* stream, const char* p, int n, int kind);                         // 0x0093abd0
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
 
 extern const unsigned int kMutexWaitInfinite;                                                            // 0x01452340
@@ -821,7 +822,7 @@ bool EA::Audio::FactoryConfiguration::WriteResource(EA::Audio::ResourceConfigura
                     break;
                 }
 
-                ok = ok && WriteStreamString(stream, line.mpBegin, static_cast<int>(line.mpEnd - line.mpBegin), 3);
+                ok = ok && EA::IO::WriteString(stream, line.mpBegin, static_cast<int>(line.mpEnd - line.mpBegin), 3);
             } else {
                 ok = false;
             }

@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
 
 // ---- items of slice s00a5fff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -170,7 +173,6 @@ void* getbytes(int n, const char* tag);                                  // 0xa4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  freebytes(void* p, int n);                                         // 0xa49650
 }
 }
 }
@@ -191,7 +193,6 @@ void  outlet_float(void* o, float f);                                    // 0xa4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* canvas_getcurrent();                                               // 0xa4a430
 }
 }
 }
@@ -311,7 +312,7 @@ void* function_new(void* a, void* b, int argc, t_atom* argv)
         head->mpPrev = head;
         head->mpNext = head;
     }
-    *(void**)(x + 0x44) = canvas_getcurrent();
+    *(void**)(x + 0x44) = EA::Audio::Eapd::canvas_getcurrent();
     *(void**)(x + 0x28) = outlet_new(x, gFloatSymbol);
 
     bool error = false;
@@ -397,7 +398,7 @@ void function_free(char* x)
         pv->mpNext = nx;
         p->mpNext = 0;
         p->mpPrev = 0;
-        freebytes(p, 0x10);
+        EA::Audio::Eapd::freebytes(p, 0x10);
         p = nx;
     }
     gfxstub_deleteforkey(x);
