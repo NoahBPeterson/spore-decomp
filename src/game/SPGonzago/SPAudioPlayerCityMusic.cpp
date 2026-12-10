@@ -190,6 +190,21 @@ struct cIntVec {
     int* mpEnd_04;     // +0x04
     int* mpCap_08;     // +0x08
     void FUN_00eade60(unsigned newCap);
+    void FUN_00ea9440(int* pos, const void* pVal);   // 0x00ea9440 (thiscall, ret 8)
+    void FUN_00eae430(void* pos, const void* pVal);  // 0x00eae430 (thiscall, ret 8)
+};
+struct cIntV_00da1e70 {
+    int* mpBegin_00;
+    int* mpEnd_04;
+    int* mpCap_08;
+    void FUN_00da1e70(const void* first, const void* last, int n);   // 0x00da1e70 (IntV::assign, thiscall, ret 12)
+};
+struct cWStrInit_00579a90 {
+    void RangeInitialize(const unsigned short* p);   // 0x00579a90 (thiscall, ret 4)
+};
+struct cRng_00a68fb0 {
+    unsigned RandomUint32Uniform(unsigned range);    // 0x00a68fb0 (thiscall, ret 4)
+    double   RandomDoubleUniform();                  // 0x009360d0 (thiscall)
 };
 struct cFloatVec {
     float* mpBegin_00;   // +0x00
@@ -309,11 +324,7 @@ struct cQuery840 {
 // ---- items of slice s00ead1a0 end
 
 // ---- items of slice s00eaefa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  FUN_00b93c60(int count, void *pAlloc);           // 0x00b93c60
-extern "C" double RandomDoubleUniform(void *pRng);                           // 0x009360d0
 extern "C" void *EA__Audio__GetSystemAT();                                   // 0x00a206f0
-extern "C" void  FUN_00ea9440(void *pVec, const void *pVal);                 // 0x00ea9440
-extern "C" void  FUN_00eae430(void *pVec, const void *pVal);                 // 0x00eae430
 typedef unsigned short u16;
 typedef int i32s;
 long _InterlockedExchange(volatile long *p, long v);
@@ -324,6 +335,7 @@ struct Vec4f {
     void *mpAlloc;   // +0x0c (fixed allocator payload: SP_STL_Sound)
     void *mpAlloc2;  // +0x10
     void Assign(const Vec4f &src);             // 0x00eae540 (declared, defined elsewhere)
+    void FUN_00b93c60(int count, void *pAlloc);                  // 0x00b93c60 (thiscall, ret 8)
 };
 #define Vec4fAssign(pT, pS) ((pT)->Assign(*(pS)))
 struct ResMusic {
@@ -349,7 +361,6 @@ extern "C" void *memmove(void *d, const void *s, u32 n);           // via [0x13c
 extern "C" u32   RandomUint32Uniform(void *pRng, u32 range);                 // 0x00a68fb0
 extern "C" u32   RandomUint32WeightedChoice(void *pRng, u32 a, u32 b);       // 0x005e8ec0
 extern "C" void  EA__ConvertToString16(void *pOut, const u16 *pStr, int a);  // 0x0093c5a0
-extern "C" void  eastl__wstring__range_initialize(void *pThis, u32 a, u32 b);// 0x00579a90
 struct WStringStub { void AssignFrom(const void *pSrc); };  // 0x0056e2d0
 #define eastl_wstring_ctor(pDst, pSrc) ((WStringStub *)(pDst))->AssignFrom(pSrc)
 extern "C" char  SP__TypedValueToStringT_short__Write(void *pThis, void *pOut, int a, const u16 *pName); // 0x00675990
@@ -362,7 +373,7 @@ static inline void CopyVecRaw(Vec4f *pDst, const Vec4f *pSrc)
 static void CopyVec(Vec4f *pDst, const Vec4f *pSrc)
 {
     int n = (int)((char *)pSrc->mpEnd - (char *)pSrc->mpBegin) >> 2;
-    FUN_00b93c60(n, (char *)pSrc + 0xc);
+    pDst->FUN_00b93c60(n, (char *)pSrc + 0xc);
     u32 bytes = (u32)((char *)pSrc->mpEnd - (char *)pSrc->mpBegin);
     char *p = (char *)memcpy(pDst->mpBegin, pSrc->mpBegin, bytes);
     pDst->mpEnd = p + bytes;
@@ -418,7 +429,7 @@ extern uint16_t gEmptyString16[];                               // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
 #define nullptr 0
 float GetCyclesToUnitsCoefficient(int32_t nUnits);              // 0x0093a420
-void FUN_00eaed40(float* pBuffer, int32_t nCount, const float* pValue);  // 0x00eaed40
+void __stdcall FUN_00eaed40(float* pBuffer, int32_t nCount, const float* pValue);  // 0x00eaed40
 class cMessageServer {
 public:
 virtual void m00();
@@ -805,8 +816,6 @@ virtual void s14();
 virtual IStream* s18();
 };
 void __cdecl ReadInt32(void* stream, int* out, int a, int b);   // 0x0093a780
-void __cdecl FUN_00eade60(int a);
-void __cdecl FUN_00eadf40(int* at, int* val);
 // ---- items of slice s00eae0f0 end
 
 // ---- items of slice s00eaffc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -887,7 +896,6 @@ u32   __cdecl    FUN_005e8ec0(void* rng, u32 count, u32 hi);                    
 void* __cdecl    FUN_00f473a0(u32 size, const char* name, u32 a, u32 b, const char* alloc, u32 line); // operator new
 void  __cdecl    FUN_00f47380(void* p);                                                      // operator delete
 void  __fastcall FUN_00eadee0(void* self, int, void* first, void* last, void* owner);        // 0xeadee0 cList assign
-void  __cdecl    FUN_00da1e70(void* first, void* last, void* owner);                         // 0xda1e70
 void* __fastcall FUN_00973d10(void* head, int, void* a, void* b);                            // 0x973d10 ListErase
 void  __fastcall FUN_00eadab0(void* self, int, u32 count, void* tmp);                        // 0xeadab0
 void* __cdecl    FUN_0067dcc0(void);                                                         // 0x67dcc0 MessageServer
@@ -1874,8 +1882,11 @@ void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(float value, unsigned* idx, f
 }
 
 // @ 0x00eae430
-void FUN_00eae430(int* v, int* pos, int* val)
+void cIntVec::FUN_00eae430(void* posIn, const void* valIn)
 {
+    int* v = (int*)this;
+    int* pos = (int*)posIn;
+    int* val = (int*)valIn;
     int* end = (int*)v[1];
     if (end != (int*)v[2]) {
         if (pos <= val && val < end)
@@ -1910,6 +1921,8 @@ void FUN_00eae430(int* v, int* pos, int* val)
     v[2] = (int)(dst + newCap);
 }
 
+void* __stdcall FUN_00b968b0(int n, const char* first, const char* last);   // 0x00b968b0 (allocate and copy range)
+
 // @ 0x00eae540
 int* FUN_00eae540(int* v, int* other)
 {
@@ -1921,9 +1934,7 @@ int* FUN_00eae540(int* v, int* other)
     unsigned n = (unsigned)(srcEnd - src);
     unsigned cap = (unsigned)((float*)v[2] - dst);
     if (cap < n) {
-        float* nw = new float[n];
-        float* p = src; float* q = nw;
-        while (p != srcEnd) *q++ = *p++;
+        float* nw = (float*)FUN_00b968b0((int)n, (const char*)src, (const char*)srcEnd);
         if (v[0]) delete[] (float*)v[0];
         v[0] = (int)nw; v[1] = (int)(nw + n); v[2] = (int)(nw + n);
         return v;
@@ -1969,7 +1980,7 @@ void FUN_00eae8a0(IReader* reader, int* v)
         if ((int*)v[1] < (int*)v[2])
             *(int*)v[1] = val, v[1] += 4;
         else
-            FUN_00eadf40((int*)v[1], &val);
+            ((cFloatVec*)v)->FUN_00eadf40((float*)v[1], (float*)&val);
     }
     reader->v1c();
 }
@@ -1985,7 +1996,7 @@ void FUN_00eae9b0(IReader* reader, int* v)
     int count = 0;
     IStream* s = reader->v20()->s18();
     ReadInt32(s, &count, 1, 0);
-    FUN_00eade60(count);
+    ((cIntVec*)v)->FUN_00eade60(count);
     for (unsigned i = 0; i < (unsigned)count; ++i) {
         IStream* s2 = reader->v20()->s18();
         int val = 0;
@@ -1993,7 +2004,7 @@ void FUN_00eae9b0(IReader* reader, int* v)
         if (v[1] < v[2])
             *(int*)v[1] = val, v[1] += 4;
         else
-            FUN_00ea9440((int*)v[1], &val);
+            ((cIntVec*)v)->FUN_00ea9440((int*)v[1], &val);
     }
     reader->v1c();
 }
@@ -2006,7 +2017,7 @@ void FUN_00eaea80(IReader* reader, int* v)
     int count = 0;
     IStream* s = reader->v20()->s18();
     ReadInt32(s, &count, 1, 0);
-    FUN_00eade60(count);
+    ((cIntVec*)v)->FUN_00eade60(count);
     for (unsigned i = 0; i < (unsigned)count; ++i) {
         IStream* s2 = reader->v20()->s18();
         float val = 0.0f;
@@ -2014,7 +2025,7 @@ void FUN_00eaea80(IReader* reader, int* v)
         if ((float*)v[1] < (float*)v[2])
             *(float*)v[1] = val, v[1] += 4;
         else
-            FUN_00eae430((int*)v, (int*)v[1], (int*)&val);
+            ((cIntVec*)v)->FUN_00eae430((int*)v[1], (int*)&val);
     }
     reader->v1c();
 }
@@ -2307,7 +2318,7 @@ void PlayerMusic::AddNote(u32 *pOut)
     u32 degreeCount = (u32)((char *)pThis->mVec13c.mpEnd - (char *)pThis->mVec13c.mpBegin) >> 2;
     u32 drawn;
     if (pThis->mVec13c.mpBegin == pThis->mVec13c.mpEnd) {
-        drawn = RandomUint32Uniform(pThis->mRng, 7);
+        drawn = ((cRng_00a68fb0*)pThis->mRng)->RandomUint32Uniform(7);
     } else {
         u32 lastKey = ((u32 *)pThis->mVec13c.mpEnd)[-1];
         u32 weight = ((u32 *)(void *)((char *)pThis + 0x78))[lastKey];
@@ -2320,7 +2331,7 @@ void PlayerMusic::AddNote(u32 *pOut)
         if (p != 0)
             *(u32 *)p = drawn;
     } else {
-        FUN_00ea9440(&pThis->mVec13c, &drawn);
+        ((cIntVec*)&pThis->mVec13c)->FUN_00ea9440((int*)pThis->mVec13c.mpEnd, &drawn);
     }
 
     // Step 2: absolute pitch for the drawn degree
@@ -2332,7 +2343,7 @@ void PlayerMusic::AddNote(u32 *pOut)
         if (p != 0)
             *(u32 *)p = pitch;
     } else {
-        FUN_00ea9440(&pThis->mVec1cc, &pitch);
+        ((cIntVec*)&pThis->mVec1cc)->FUN_00ea9440((int*)pThis->mVec1cc.mpEnd, &pitch);
     }
 
     // Step 3: whether this degree differs from the previous one (rest = 2)
@@ -2354,7 +2365,7 @@ void PlayerMusic::AddNote(u32 *pOut)
         if (p != 0)
             *(u32 *)p = diffFlag;
     } else {
-        FUN_00ea9440(&pThis->mVec128, &diffFlag);
+        ((cIntVec*)&pThis->mVec128)->FUN_00ea9440((int*)pThis->mVec128.mpEnd, &diffFlag);
     }
 
     // Step 4: compute the next onset time and record the delta.
@@ -2366,7 +2377,7 @@ void PlayerMusic::AddNote(u32 *pOut)
     u32 step = (u32)(long long)(frac + 0.5) + 1;
     float r;
     do {
-        r = (float)RandomDoubleUniform(pThis->mRng);
+        r = (float)((cRng_00a68fb0*)pThis->mRng)->RandomDoubleUniform();
         step++;
     } while (table[(step - 1) % rows] < r);
 
@@ -2378,7 +2389,7 @@ void PlayerMusic::AddNote(u32 *pOut)
         if (p != 0)
             *p = delta;
     } else {
-        FUN_00eae430(&pThis->mVec1e0, &delta);
+        ((cIntVec*)&pThis->mVec1e0)->FUN_00eae430((int*)pThis->mVec1e0.mpEnd, &delta);
     }
     pThis->mLastTime = newTime;
 
@@ -2459,28 +2470,28 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
         if (p != 0)
             *(u32 *)p = saved1cc;
     } else {
-        FUN_00ea9440(pVec1cc, &saved1cc);
+        ((cIntVec*)pVec1cc)->FUN_00ea9440((int*)pVec1cc->mpEnd, &saved1cc);
     }
     if (pVec13c->mpEnd < pVec13c->mpCap) {
         float *p = pVec13c->mpEnd++;
         if (p != 0)
             *(u32 *)p = saved13c;
     } else {
-        FUN_00ea9440(pVec13c, &saved13c);
+        ((cIntVec*)pVec13c)->FUN_00ea9440((int*)pVec13c->mpEnd, &saved13c);
     }
     if (pVec1e0->mpEnd < pVec1e0->mpCap) {
         float *p = pVec1e0->mpEnd++;
         if (p != 0)
             *p = saved1e0;
     } else {
-        FUN_00eae430(pVec1e0, &saved1e0);
+        ((cIntVec*)pVec1e0)->FUN_00eae430(pVec1e0->mpEnd, &saved1e0);
     }
     if (pVec128->mpEnd < pVec128->mpCap) {
         float *p = pVec128->mpEnd++;
         if (p != 0)
             *(u32 *)p = saved128;
     } else {
-        FUN_00ea9440(pVec128, &saved128);
+        ((cIntVec*)pVec128)->FUN_00ea9440((int*)pVec128->mpEnd, &saved128);
     }
 
     // Re-emit the trace channel values for noteIndex (four groups: one for each
@@ -2536,7 +2547,7 @@ char PlayerMusic_ToString(PlayerMusic *pThis, void *pWriter, u16 *pName)
             pKey = w;
         } else {
             u32 z[3] = { 0, 0, 0 };
-            eastl__wstring__range_initialize(z, 0, 0);
+            ((cWStrInit_00579a90*)z)->RangeInitialize(0);
             pKey = z;
         }
         void *pNameStr;
@@ -2569,7 +2580,7 @@ char PlayerMusic_FromString(PtrVec *pVec, u16 *pName, void *pWriter)
             pKey = w;
         } else {
             u32 z[3] = { 0, 0, 0 };
-            eastl__wstring__range_initialize(z, 0, 0);
+            ((cWStrInit_00579a90*)z)->RangeInitialize(0);
             pKey = z;
         }
         void *pNameStr;
@@ -2995,7 +3006,7 @@ u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
     FUN_00eadee0((char*)self + 0x1b8, 0, *(void**)(in + 0x44), *(void**)(in + 0x48), in);
     if ((((*(u32*)(in + 0x5c) - *(u32*)(in + 0x58)) ^
           (*(u32*)((char*)self + 0x19c) - *(u32*)((char*)self + 0x198))) & 0xfffffffcU) == 0)
-        FUN_00da1e70(*(void**)(in + 0x58), *(void**)(in + 0x5c), in);
+        ((cIntV_00da1e70*)((char*)self + 0x198))->FUN_00da1e70(*(void**)(in + 0x58), *(void**)(in + 0x5c), (int)(intptr_t)in);
     FUN_00eb05a0(self);
     FUN_00ead1a0(self, 0, 1);
     return 1;
