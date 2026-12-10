@@ -6983,9 +6983,19 @@ void CatUpdate::f(int key)
         color->FUN_00edde90();
         return;
     }
-    case 107:
+    case 107: {
+        ShowHint(0x7e3df1a7);
+        Stub* civ = (Stub*)g_16c7aa4->mpField14;
+        if (civ == 0)
+            return;
+        Stub* color = (Stub*)civ->FUN_006c0200();
+        if (color == 0)
+            return;
+        color->FUN_00edde90();
+        return;
+    }
     case 124: {
-        ShowHint(key == 107 ? 0x7e3df1a7 : 0x240bb42d);
+        ShowHint(0x240bb42d);
         Stub* civ = (Stub*)g_16c7aa4->mpField14;
         if (civ == 0)
             return;

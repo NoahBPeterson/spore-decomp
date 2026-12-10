@@ -6,15 +6,18 @@
 #include "SP/cSPEditorAnimatedCreatureData.h"
 #include "SP/cAnimatingCreature.h"
 
-#include "eastl/bitset.h"
 #include <math.h>
 #pragma intrinsic(sqrt)
+
+extern "C" const float g_13f64b0;   // 5.0f, the target-position length limit
+extern "C" const float g_13ec5b4;   // 1000.0f
+extern "C" const float g_1465544;   // 500.0f
 
 namespace SP {
 // Retail's view of the model-world picking interface (the dev header's slots differ from retail's).
 struct RetailPickInfo {                       // 0x18 bytes
-    eastl::bitset<64> mIncludedGroups;        // +0x00
-    eastl::bitset<64> mExcludedGroups;        // +0x08
+    uint32_t mIncludedGroups[2];              // +0x00 (a 64-bit group mask)
+    uint32_t mExcludedGroups[2];              // +0x08
     void* mFilter;                            // +0x10
     unsigned char mLevel;                     // +0x14
     unsigned char mFlags;                     // +0x15
@@ -41,6 +44,7 @@ struct RetailAnimatingCreature {
 };
 }  // namespace SP
 
+#pragma float_control(precise, off, push)
 static inline float VectorLength(const cSPVector3& v)
 {
     return (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z));
@@ -51,14 +55,14 @@ void SP::cSPEditorAnimatedCreatureData::SetTargetPosition(const cSPVector3* pos,
     mRawTargetPosition = *pos;
     mTargetPosition = *pos;
 
-    if (VectorLength(mTargetPosition) > 5.0f) {
+    if (VectorLength(mTargetPosition) > g_13f64b0) {
         float inv = 1.0f / VectorLength(mTargetPosition);
         float ux = mTargetPosition.x * inv;
         float uy = mTargetPosition.y * inv;
         float uz = mTargetPosition.z * inv;
-        mTargetPosition.x = ux * 5.0f;
-        mTargetPosition.y = uy * 5.0f;
-        mTargetPosition.z = uz * 5.0f;
+        mTargetPosition.x = ux * g_13f64b0;
+        mTargetPosition.y = uy * g_13f64b0;
+        mTargetPosition.z = uz * g_13f64b0;
     }
 
     if (groundClamp)
@@ -70,16 +74,17 @@ void SP::cSPEditorAnimatedCreatureData::SetTargetPosition(const cSPVector3* pos,
         mActualPosition = mTargetPosition;
 
         if (groundClamp) {
-            cSPVector3 start(creature->mPosition.x, creature->mPosition.y, 500.0f);
+            cSPVector3 start(creature->mPosition.x, creature->mPosition.y, g_1465544);
             RetailPickInfo pick;
-            pick.mIncludedGroups = eastl::bitset<64>();
-            pick.mExcludedGroups = eastl::bitset<64>();
+            pick.mIncludedGroups[0] = pick.mIncludedGroups[1] = 0;
+            pick.mExcludedGroups[0] = pick.mExcludedGroups[1] = 0;
             pick.mFilter = 0;
             pick.mLevel = 4;
             pick.mFlags = 0;
             uint32_t group = RetailGetModelManager()->GetGroupFlag(0x26f3933, 0);
-            pick.mIncludedGroups.set(group);
-            cSPVector3 end(start.x, start.y, start.z - 1000.0f);
+            if (group < 64)
+                pick.mIncludedGroups[group >> 5] |= 1u << (group & 31);
+            cSPVector3 end(start.x, start.y, start.z - g_13ec5b4);
             cSPVector3 hit;
             if (((RetailModelWorld*)mModelWorld)->FindFirstModelAlongLine(start, end, 0, &hit, 0, pick, 0, 0))
                 creature->mPosition.z = hit.z;
@@ -87,3 +92,4 @@ void SP::cSPEditorAnimatedCreatureData::SetTargetPosition(const cSPVector3* pos,
         ((RetailAnimatingCreature*)creature)->SetShown(1);
     }
 }
+#pragma float_control(pop)
