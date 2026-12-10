@@ -55,7 +55,7 @@ extern unsigned int g_16fa3a8;
 extern unsigned int g_16fa380;
 extern float g_1485720;          // _HK_REAL_ONE == 1.0f
 
-extern "C" void* __cdecl FUN_011f3220(void* p);
+extern "C" void* __fastcall FUN_011f3220(void* p);   // 0x011f3220 (ecx = the descriptor)
 extern "C" void* __cdecl VectorDescr(int n);   // @ 0x761650
 
 // @ 0x00761280
