@@ -157,7 +157,7 @@ struct LocaleMsg : LocaleMsgBase { // native vtable 0x013fe50c
 // ---- items of slice s0062f6e0 end
 
 // ---- items of slice s00630750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b, const char* file, int line);
+extern "C" void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
 extern "C" void  __cdecl FUN_00f47380(void*);   // 0x00f47380 operator delete[]
 extern void* gVt13fe518;    // 0x13fe518
 extern void* gVt13fe528;    // 0x13fe528
@@ -248,7 +248,7 @@ typedef void (__thiscall *TF0)(void*);
 // ---- items of slice s00632780 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t sEmptyWStr[];   // 0x01667bac, the shared empty string
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement)
-extern "C" void* memcpy(void*, const void*, size_t);
+extern "C" void* memcpy(void*, const void*, size_t);   // 0x011e0744
 void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct wstring16_s0063_2780 {
     wchar_t* mpBegin;
@@ -356,7 +356,7 @@ struct IRegistry {
     virtual void* Acquire(void* a, void* b, uint32_t w, uint32_t h, int, int, int, int);   // +0x3c
     virtual int r10(); virtual int r11(); virtual int r12(); virtual int r13(); virtual int r14();
     virtual int r15(); virtual int r16(); virtual int r17(); virtual int r18(); virtual int r19();
-    virtual void ReleaseRaster(void* raster);   // +0x68
+    virtual void AddRasterRef(void* raster);   // +0x68
 };
 IRegistry* FUN_0067dd60_s0063_2780();   // 0x0067dd60
 struct IResourceManager {
@@ -525,6 +525,8 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {
     void ResetPhotoCounts();                                         // 0x006338a0
     void ShowThumbnailAsync(const ResourceKey* key, uint32_t guid, int slotIdx, void* win, uint8_t flag);  // 0x00633ac0
     void ShowImageThumbnail();                                       // 0x00633cc0
+    void DeleteSelectedPhotos();  // 0x00632660
+    void MoveSelectedPhotos();  // 0x006326f0
 };
 // Retail calls these two from DeleteAll/MoveAll with ecx still holding this from the SelectAll call (no mov ecx, esi): kept as plain calls to stay byte-exact.
 void FUN_00632660();
@@ -1338,6 +1340,7 @@ extern void* vtbl_013ef094;                // 0x013ef094
 extern void* vtbl_014906ec;                // 0x014906ec
 extern void* vtbl_014188c0;                // 0x014188c0
 extern void* vtbl_013fe4c4;                // 0x013fe4c4
+struct DescBuf { char c[64]; };                                                              // passed by value (rep movsd)
 extern "C" int __cdecl FUN_00472fe0(void* dst, const char* fmt, ...);                      // 0x00472fe0 string sprintf
 extern "C" int __cdecl FUN_00938470(char* dst, const char* fmt, ...);                      // 0x00938470 sprintf
 extern "C" int __cdecl FUN_0093cf60(unsigned short* dst, unsigned n, const char* src, int len);   // 0x0093cf60 UTF-8 to UTF-16
@@ -1364,16 +1367,18 @@ void* operator new(unsigned int, const char*, int, int, int, int);   // 0x00f473
 extern const wchar_t g_013fe62c[];         // 0x013fe62c  L"BackUp\\"
 extern const float gTooltipX_01486110;     // 0x01486110
 extern const float gTooltipY_013f6ad8;     // 0x013f6ad8
-static void CloneWStr(WStrI* dst, const WStrI* src)   // a by-value copy of an eastl wstring, as retail expands it inline
+static __forceinline void CloneWStr(WStrI* dst, const WStrI* src)   // a by-value copy of an eastl wstring, as retail expands it inline
 {
-    unsigned count = (unsigned)(src->end - src->begin);
-    unsigned n = count + 1;
+    unsigned n = (unsigned)(src->end - src->begin);
+    ++n;
     if (n > 1) {
         short* p = (short*)EA_Allocate(n * 2, kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        memcpy(p, src->begin, count * 2);
-        p[count] = 0;
+        unsigned bytes = (unsigned)(src->end - src->begin) * 2;
+        memcpy(p, src->begin, bytes);
+        short* e = (short*)((char*)p + bytes);
         dst->begin = p;
-        dst->end = p + count;
+        dst->end = e;
+        *e = 0;
         dst->cap = p + n;
         dst->alloc = 0;
     } else {
@@ -1430,10 +1435,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631810(HeaderInfo* hdr, uint32_t 
     sscanf(hdr->mDescription, g_013fe61c, &parsedKey, &parsedKind);
     bool sameName = true;
     if (parsedKind == 0x417b3bc) {
-        char buf[64];
-        for (int i = 0; i < 64; ++i)
-            buf[i] = hdr->mDescription[i];
-        FUN_00472fe0(&name, g_013f5b98, buf);
+        FUN_00472fe0(&name, g_013f5b98, *(DescBuf*)hdr->mDescription);
         unsigned pos = FUN_0091bec0(&name, 0, g_013fe618, 0xffffffffu);
         unsigned slen = 0;
         while (name.mpBegin[slen] != 0)
@@ -1521,21 +1523,26 @@ uint32_t cSPPlayModePhotoBrowser_s0063_2780::PhotoCountChanged()
     uint32_t count = 0;
     for (ResourceKey* it = keys.mpBegin; it != keys.mpEnd; ++it) {
         ResourceKey key = *it;
-        wstring16_s0063_2780 fileName;
-        GetResourceManager()->GetPathForKey(&key, &fileName);
-        wstring16_s0063_2780 parsed;
+        IResourceManager* resources = GetResourceManager();
+        WStrI fileName;
+        fileName.initEmpty();
+        resources->GetPathForKey(&key, (wstring16_s0063_2780*)&fileName);
+        WStrI parsed;
+        parsed.initEmpty();
         uint32_t guid = 0;
         int kind = 0;
-        wstring16_s0063_2780 copy(fileName);
-        if (::FUN_006312f0((short*)copy.mpBegin, (short*)copy.mpEnd, (short*)copy.mpCapacity, (void*)copy.mAlloc, &guid, &kind, (WStrI*)&parsed)) {
+        WStrI copy;
+        CloneWStr(&copy, &fileName);
+        if (::FUN_006312f0(copy.begin, copy.end, copy.cap, copy.alloc, &guid, &kind, &parsed)) {
             wstring16_s0063_2780 path((wstring16_s0063_2780::NoInit()));
-            OperatorPlus(&path, area->GetPath(), &fileName);
-            FileStream fs(0);
-            IFileStream* ifs = (IFileStream*)&fs;
-            ifs->SetPath(path.mpBegin);
-            if (ifs->Open(1, 6, 1, 0))
+            OperatorPlus(&path, area->GetPath(), (wstring16_s0063_2780*)&fileName);
+            EA::IO::FileStream fs((const char*)0);
+            fs.SetPath(path.mpBegin);
+            if (fs.Open(1, 6, 1, 0))
                 ++count;
         }
+        parsed.destroy();
+        fileName.destroy();
     }
     filter[0] = (void*)&gVt13eb394;
     if (keys.mpBegin && ((int*)keys.mpBegin)[-1])
@@ -1594,36 +1601,40 @@ struct PhotoRange {                       // eastl::vector<ResourceKey>
     ResourceKey* mpEnd;
     ResourceKey* mpCapacity;
 };
+struct WStrByValue {                       // the by-value eastl wstring argument: its copy constructor is expanded in the argument slot
+    short* begin; short* end; short* cap; void* alloc;
+    WStrByValue(const WStrI& src) { CloneWStr((WStrI*)this, &src); }
+};
+char __stdcall FUN_006312f0_ByValue(WStrByValue name, unsigned* outHex, int* outCode, WStrI* outPath);   // 0x006312f0
 // @ 0x00631e50
 bool cSPPlayModePhotoBrowser_s0063_2780::GetPhotoDir(uint32_t guid, wstring16_s0063_2780* out)
 {
     SaveArea* area = GetSaveArea(0x11ac196);
-    PhotoQueryFilter filter(0x11ac196, area->GetPhotoIter(g_013f8f14));
+    PhotoQueryFilter filter(0x11ac196, (void*)area->GetFilterId(g_013f8f14));
     PhotoRange range = { 0, 0, 0 };
-    area->QueryPhotoRange(&range, &filter);
+    area->ListKeys((KeyVec*)&range, &filter);
     int type = -1;
     uint32_t parsedGuid = 0;
     WStrI wrap;
     wrap.initEmpty();
     bool found = false;
-    ResourceKey* it = range.mpBegin;
-    if (it != range.mpEnd) {
+    uint32_t index = 0;
+    if (range.mpBegin != range.mpEnd) {
         do {
-            ResourceKey key = *it;
+            ResourceKey key = range.mpBegin[index];
+            IResourceManager* resources = GetResourceManager();
             WStrI path;
             path.initEmpty();
-            GetResourceManager()->GetPathForKey(&key, (wstring16_s0063_2780*)&path);
-            WStrI name;
-            CloneWStr(&name, &path);
-            char ok = ::FUN_006312f0(name.begin, name.end, name.cap, name.alloc, &parsedGuid, &type, &wrap);
+            resources->GetPathForKey(&key, (wstring16_s0063_2780*)&path);
+            char ok = FUN_006312f0_ByValue(WStrByValue(path), &parsedGuid, &type, &wrap);
             bool match = ok && parsedGuid == guid;
             path.destroy();
             if (match) {
                 found = true;
                 break;
             }
-            ++it;
-        } while (it != range.mpEnd);
+            ++index;
+        } while (range.mpBegin + index != range.mpEnd);
     }
     if (found)
         WStr_Format(out, g_013f5c04, wrap);
@@ -1774,7 +1785,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::CheckGuidAndType(wstring16_s0063_2780 a
     bool ok = false;
     FileStream* mem = (FileStream*)operator new(0x22c, "Editor", 0, 0, 0, 0);
     if (mem) {
-        IFileStream* fs = (IFileStream*)new (mem) FileStream(0);
+        IFileStream* fs = (IFileStream*)new (mem) EA::IO::FileStream((const char*)0);
         if (fs) {
             fs->AddRef();
             fs->SetPath(path.mpBegin);
@@ -2207,10 +2218,10 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
     resources->GetPathForKey(&key, &path);
     wstring16_s0063_2780 full((wstring16_s0063_2780::NoInit()));
     OperatorPlus(&full, area->GetPath(), &path);
-    FileStream* mem = (FileStream*)operator new(0x22c, kEditorAllocName, 0, 0, 0, 0);
+    FileStream* mem = (FileStream*)EA_Allocate(0x22c, kEditorAllocName, 0, 0, 0, 0);
     IFileStream* fs = 0;
     if (mem) {
-        fs = (IFileStream*)new (mem) FileStream(0);
+        fs = (IFileStream*)new (mem) EA::IO::FileStream((const char*)0);
         if (fs)
             fs->AddRef();
     }
@@ -2219,13 +2230,14 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
         CapturePixels(fs, index, guid);
     IMessageServer* server = MessageServer();
     if (server && info->target) {
-        PhotoSavedMsg* msg = (PhotoSavedMsg*)operator new(0x38, kEditorAllocName, 0, 0, 0, 0);
+        PhotoSavedMsg* msg = (PhotoSavedMsg*)EA_Allocate(0x38, kEditorAllocName, 0, 0, 0, 0);
         if (msg) {
             msg->f28 = 0;
             msg->vptr = &vtbl_013eb90c;
             _InterlockedExchange(&msg->mRefCount, 0);
             msg->f30 = 0;
             msg->vptr = &vtbl_013fe50c;
+            _ReadWriteBarrier();
             ((TF0)VTw(msg)[1])(msg);
         }
         msg->f08 = index;
@@ -2239,6 +2251,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
     return true;
 }
 
+static __forceinline bool PopBit(uint32_t& v) { bool r = (v & 1) != 0; v >>= 1; return r; }
 // @ 0x00633760
 uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
 {
@@ -2258,8 +2271,9 @@ uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
     RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
     RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft;
     while (node != anchor) {
-        uint32_t bits = node->value.bits;
-        if ((bits & 1) && ((bits >> 1) & 1)) {
+        PhotoTypeInfo info = node->value;
+        uint32_t bits = info.bits;
+        if (PopBit(bits) && PopBit(bits)) {
             node = FUN_00921580(node);
         } else {
             --mPhotoTypeMap.mnSize;
@@ -2280,13 +2294,14 @@ uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
 void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
 {
     FindValidPhotos();
+    cSPPlayModePhotoBrowser_s0063_2780* volatile owner = this;
     RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
     uint32_t count = 0;
     for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != anchor; node = FUN_00921580(node)) {
         if (count >= 0x63)
             return;
         cPlayModePhoto_s0063_2780* p;
-        void* mem = operator new(0x3c, "Editor", 0, 0, 0, 0);
+        void* mem = EA_Allocate(0x3c, "Editor", 0, 0, 0, 0);
         if (mem)
             p = new (mem) cPlayModePhoto_s0063_2780();
         else
@@ -2300,15 +2315,17 @@ void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
         p->loadJob.Reset();
         p->bIsLoaded = 0;
         p->AddRef();
-        PhotoPtrVec& v = (PhotoPtrVec&)mPhotos;
-        if (v.mpEnd < v.mpCapacity) {
-            cPlayModePhoto_s0063_2780** slot = v.mpEnd++;
-            if (slot) {
-                *slot = p;
+        cSPPlayModePhotoBrowser_s0063_2780* o = owner;
+        cPlayModePhoto_s0063_2780** end = (cPlayModePhoto_s0063_2780**)o->mPhotos.mpEnd;
+        PhotoPtrVec* v = (PhotoPtrVec*)&o->mPhotos;
+        if (end < v->mpCapacity) {
+            v->mpEnd = end + 1;
+            if (end) {
+                *end = p;
                 p->AddRef();
             }
         } else {
-            v.PushBack(v.mpEnd, &p);
+            v->PushBack(end, &p);
         }
         if (p)
             p->Release();
@@ -2341,7 +2358,7 @@ void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
             if (old)
                 old->Release();
         }
-        self->mLoadedCount[i] = 0;
+        ((uint32_t*)slot)[7] = 0;   // retail walks one pointer (+0x1c)
         ++slot;
     }
     self->mDeactivateCount = 0;
@@ -2359,7 +2376,7 @@ void SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync(EA::ResourceMan::Key& key, 
         WStr_Format(&file, L"CRE_%s-%08x_sml.jpg", dir.mpBegin, guid);
         GetSaveArea(0x11ac196)->WriteFile(file.mpBegin, k);
     }
-    ThumbnailLoadJob* job = (ThumbnailLoadJob*)operator new(0x30, kEditorAllocName, 0, 0, 0, 0);
+    ThumbnailLoadJob* job = (ThumbnailLoadJob*)EA_Allocate(0x30, kEditorAllocName, 0, 0, 0, 0);
     if (job) {
         job->vptr = &vtbl_013f1ab0;
         job->vptr2 = &vtbl_013ef094;
@@ -2501,7 +2518,7 @@ void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
             mUI->ShowToolTip(ids[i], 0x583897c, g_13fe63c, mTooltip[i].mpObject, 0);
             if (p->bIsLoaded) {
                 void* raster = (void*)FUN_0067dd60_s0063_2780()->Lookup(p->keyC, kCSAPhotoGroup, 0);
-                FUN_0067dd60_s0063_2780()->ReleaseRaster(raster);
+                FUN_0067dd60_s0063_2780()->AddRasterRef(raster);
                 IImageRef* img = (IImageRef*)GetImageFromRaster(this, 0, raster);
                 if (img)
                     img->AddRef();

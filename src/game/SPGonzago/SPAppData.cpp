@@ -1176,8 +1176,7 @@ void __fastcall SP_sFormatCatalogLine(const wchar_t* pDir, int32_t version)
     string8 line;
     line.sprintf("%d version", version);
     WriteString(&fs, line.mpBegin, (int)(line.mpEnd - line.mpBegin), 1);
-    cVarMap* pMap = &gspAppDataGlobals->mVarMap;
-    for (cMapNode* pNode = pMap->begin(); pNode != pMap->end(); pNode = (cMapNode*)RBTreeIncrement(pNode)) {
+    for (cMapNode* pNode = gspAppDataGlobals->mVarMap.begin(); pNode != gspAppDataGlobals->mVarMap.end(); pNode = (cMapNode*)RBTreeIncrement(pNode)) {
         cVarNode* pVar = (cVarNode*)pNode;
         string8 entry;
         entry.sprintf("%s %d", pVar->mName.c_str(), pVar->mValue);
@@ -1551,7 +1550,7 @@ void SP_sReadAppDataResource(const char* dir, int threshold)
             if (sp) {
                 fld.assign(line, sp);
                 int v = atoi_(sp);
-                int* slot = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.at(&fld);
+                int* slot = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.FUN_00b1c220(&fld);
                 *slot = v;
             }
             fld.FreeIfOwned();
@@ -1622,7 +1621,7 @@ void SP_sCellResourceCompileAll(const char* dir, void* arg)
 }
 
 // @ 0x00e4c520
-void SP_sAppendData(void* objBase, void* value, FieldDefArg* fd)
+__declspec(noinline) void SP_sAppendData(void* objBase, void* value, FieldDefArg* fd)
 {
     char* dst = (char*)objBase + fd->mFieldOff_0c;
     switch (fd->mType_10) {
@@ -1716,13 +1715,13 @@ void cMyMagicCommand_s00e4_ba40::Execute(void* args)
         if (*cnt == 0) {
             void* p = ((cLightCtx*)g_lightCtx)->LockedAlloc(size << 8, 0, 0, 0, 0, 0);
             *base = (uint)p;
-            cSPAppDataGlobals_s00e4_ba40* g = gspAppDataGlobals_s00e4_ba40;
-            void** slot = g->mPoolList_44.mpEnd_04;
-            if (slot < g->mPoolList_44.mpCap_08) {
-                g->mPoolList_44.mpEnd_04 = slot + 1;
+            SimpleVec* pool = &gspAppDataGlobals_s00e4_ba40->mPoolList_44;
+            void** slot = pool->mpEnd_04;
+            if (slot < pool->mpCap_08) {
+                pool->mpEnd_04 = slot + 1;
                 if (slot) *slot = p;
             } else {
-                g->mPoolList_44.DoInsertValue(slot, p);
+                pool->DoInsertValue(slot, p);
             }
             dst = p;
         } else {

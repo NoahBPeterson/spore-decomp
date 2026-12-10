@@ -9147,7 +9147,7 @@ namespace SP {
 uint32_t __cdecl FUN_00d7d370(cCreatureBase_s00d7_d370* pCreature, float* pPosition)
 {
     uint32_t best = 0xffffffff;
-    float bestDistance = g_kMax;
+    float bestDistance = FLT_MAX;
 
     int count = (pCreature->mpSlotsEnd - pCreature->mpSlotsBegin) / 0x24;
     for (int i = 0; i < count; ++i) {
@@ -9208,6 +9208,7 @@ void __cdecl ManageInteractiveOrnamentEventSFX(int* pEvent, uint8_t* pObject)
 }  // namespace SP
 
 // @ 0x00d7d540
+#pragma float_control(precise, off, push)   // retail inlines fsqrt (the file's /fp:fast); keeps it so when built without that flag
 namespace SP {
 void StayBetween(cCreatureBase_s00d7_d370* pCreature, float fDistance, ::cSpatialObject* pFrom, ::cSpatialObject* pTo)
 {
@@ -9247,6 +9248,7 @@ void StayBetween(cCreatureBase_s00d7_d370* pCreature, float fDistance, ::cSpatia
     pCreature->MoveToPointAtSpeed(2, vSurface, 1.0f, 2.0f);
 }
 }  // namespace SP
+#pragma float_control(pop)
 
 // @ 0x00d7d720
 namespace SP {

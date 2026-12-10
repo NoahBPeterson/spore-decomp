@@ -826,11 +826,12 @@ void SP::cHierGrid::LineQueryFlat(const cSPVector3& p0, const cSPVector3& p1, fl
     } while (level <= mLeafLevel);
 }
 
+void __fastcall FUN_007075e0(void* self, int, int unused);   // 0x007075e0 SlotDeque::DestroyAll
 // @ 0x00702500
 void __fastcall ListDestroyWithEh(void** p)
 {
     EhLocalGuard local;
-    ((SlotDeque*)p)->DestroyAll((int)p);
+    FUN_007075e0(p, 0, (int)p);   // SlotDeque::DestroyAll, this in ecx
     if (*p)
         operator delete(*p);
 }
