@@ -181,6 +181,11 @@ struct AbilityCtorObj : AbilityCtorIface, AbilityCtorBase {
     AbilityChildHold childB;    // 0x10
     AbilityCtorObj(IChild* a, IChild* b);
 };
+struct AbilityCtorObj0 : AbilityCtorIface, AbilityCtorBase {
+    IChild* childA;             // 0x0c
+    IChild* childB;             // 0x10
+    AbilityCtorObj0() : childA(0), childB(0) {}
+};
 struct Ability {
     void*   vtbl0;   // 0x00
     void*   vtbl1;   // 0x04
@@ -485,12 +490,7 @@ void f_00a10780(void** node)
 // @ 0x00a107a0
 void* Ability::ctor()
 {
-    vtbl1 = (void*)0x13ef094;
-    ref = 0;
-    vtbl0 = (void*)0x14492a0;
-    vtbl1 = (void*)0x1449298;
-    childA = 0;
-    childB = 0;
+    new (this) AbilityCtorObj0();
     return this;
 }
 

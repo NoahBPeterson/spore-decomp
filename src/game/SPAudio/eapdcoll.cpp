@@ -935,14 +935,50 @@ void coll_free(t_coll* x)
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a59690
+namespace EA { namespace Audio { namespace Eapd {
+bool class_addmethod2(void* c, void* fn, uint32_t h, const char* n, int a1, int a2, int a3);  // 0xa48ad0
+void FUN_00a58890(void* x, uint32_t, const char*, int argc, Atom* argv);                       // 0xa58890
+void FUN_00a588c0(void* x);                                                                    // 0xa588c0
+void List_(void* x, t_symbol s, int argc, void* atoms);                                        // 0xa57da0
+void DoInt(void* x, t_symbol s, int argc, void* atoms);                                        // 0xa57ea0
+void Output(void* x);                                                                          // 0xa57f20
+}}}  // namespace EA::Audio::Eapd
+extern "C" EA::Audio::Eapd::t_symbol g_1675614;   // 0x1675614 "down"
+extern "C" EA::Audio::Eapd::t_symbol g_1675620;   // 0x1675620 "up"
+extern "C" EA::Audio::Eapd::t_symbol g_1675608;   // 0x1675608 ":"
+extern "C" EA::Audio::Eapd::t_symbol g_1675600;   // 0x1675600 ","
+extern "C" EA::Audio::Eapd::t_symbol g_16755f8;   // 0x16755f8 "#C"
+
 NOINLINE bool x_coll_setup()
 {
-    EA::Audio::Eapd::t_symbol sym;
-    EA::Audio::Eapd::gensym(&sym, "coll");
-    EA::Audio::Eapd::gCollClass = reinterpret_cast<EA::Audio::Eapd::PdClassNewExtFn>(0x00a48f00)(
-        &sym, sym.mpName, reinterpret_cast<void*>(0x00a58e00), 0, 0x1f0, 0, 0, 9, 0,
-        reinterpret_cast<void*>(0x016755f4), 0);
-    return true;
+    using namespace EA::Audio::Eapd;
+    t_symbol s;
+    t_symbol* p = gensym(&s, "coll");
+    gCollClass = class_new(p->mHash, p->mpName, reinterpret_cast<void*>(CollNew),
+                           reinterpret_cast<int>(coll_free), 0x1f0, 0, 9, 0);
+    bool ok = (gCollClass != 0) & 1;
+    ok &= class_addlist(gCollClass, reinterpret_cast<void*>(FUN_00a58e00));
+    ok &= class_doaddfloat(gCollClass, reinterpret_cast<void*>(Float_));
+    ok &= class_addsymbol(gCollClass, reinterpret_cast<void*>(Symbol_));
+    p = gensym(&s, "delete");
+    ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(FUN_00a58890), p->mHash, p->mpName, 9, 0);
+    p = gensym(&s, "length");
+    ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(List_), p->mHash, p->mpName, 9, 0);
+    p = gensym(&s, "clear");
+    ok &= class_addmethod3(gCollClass, reinterpret_cast<void*>(FUN_00a588c0), p->mHash, p->mpName, 0);
+    p = gensym(&s, "nth");
+    ok &= class_addmethod(gCollClass, reinterpret_cast<void*>(DoInt), p->mHash, p->mpName, 9, 0);
+    p = gensym(&s, "dump");
+    ok &= class_addmethod3(gCollClass, reinterpret_cast<void*>(Output), p->mHash, p->mpName, 0);
+    p = gensym(&s, "sort");
+    ok &= class_addmethod2(gCollClass, reinterpret_cast<void*>(CollSortCmd), p->mHash, p->mpName, 5, 6, 0);
+    g_1675614 = *gensym(&s, "down");
+    g_1675620 = *gensym(&s, "up");
+    g_1675608 = *gensym(&s, ":");
+    g_1675600 = *gensym(&s, ",");
+    t_symbol last = *gensym(&s, "#C");
+    g_16755f8 = last;
+    return ok;
 }
 
 // @ 0x00a598d0
