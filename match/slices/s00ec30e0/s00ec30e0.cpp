@@ -275,17 +275,11 @@ bool JumpFlags::HasOtherKind() {
 // ---------------------------------------------------------------- 0x00ec3b70
 // @ 0x00EC3B70
 bool JumpFlags::ShouldRun() {
-    bool b;
+    bool b = true;
     if (*(int*)(g_16a1344 + 0x1f8) == 0) {
         void* app = SP_AppSystem();
-        if (VCB0(app, 0x54))
-            goto yes;
-        b = false;
-        goto done;
+        b = VCB0(app, 0x54) != 0;
     }
-yes:
-    b = true;
-done:
     if (((CExt*)this)->Check() && b)
         return true;
     return false;
@@ -498,6 +492,7 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
     if (s->f04 > 2.0f && !s->b0d) {
         void* t = FUN_00ec2f30(c);
         if (t != 0 && t != s->p00) {
+            bool skipAssign = false;
             if (s->p00) {
                 Vec3* a = (Vec3*)VC0(sp, 0x2c);
                 Vec3* b = (Vec3*)VC0(t, 0x2c);
@@ -506,20 +501,19 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
                 float dz = b->z - a->z;
                 float d = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
                 if (d >= 32.0f)
-                    goto after_move;
+                    skipAssign = true;
             }
-            s->Assign(t);
-            s->v10.x = g_16c74a0;
-            s->v10.y = g_16c74a4;
-            s->v10.z = g_16c74a8;
-            bFlag = false;
+            if (!skipAssign) {
+                s->Assign(t);
+                s->v10.x = g_16c74a0;
+                s->v10.y = g_16c74a4;
+                s->v10.z = g_16c74a8;
+                bFlag = false;
+            }
         }
-    after_move:
         s->f04 = 0.0f;
     }
-    if (s->p00 == 0 || (s->f08 <= 0.2f && !bFlag))
-        goto done;
-    {
+    if (!(s->p00 == 0 || (s->f08 <= 0.2f && !bFlag))) {
         void* tgt = s->p00;
         Vec3* pos = (Vec3*)VC0(sp, 0x2c);
         Vec3* tpos = (Vec3*)VC0(tgt, 0x2c);
@@ -537,11 +531,8 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
             void* em = ((CSpatial*)sp)->GetSomething();
             bool b1 = bFlag ? (f21 > 80.0f) : (f21 > 1.0f);
             bool b2 = bFlag && (d < 90.0f);
-            if (*(int*)((char*)em + 0x5c) != 0 && !b1) {
-                if (!b2)
-                    goto clear_timer;
-            }
-            {
+            bool settled = *(int*)((char*)em + 0x5c) != 0 && !b1 && !b2;
+            if (!settled) {
                 void* q = (void*)((char*)c + 0x194);
                 FUN_00b3d290()->release(q);
             }
@@ -570,17 +561,17 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
                 s->b0c = false;
                 s->v10 = *(Vec3*)VC0(s->p00, 0x2c);
             }
-            goto clear_timer;
+            s->f08 = 0.0f;
         } else if (!s->b0c) {
             VC0(sp, 0xec);
             s->b0c = true;
             if (s->b0d)
                 return 0;
+            s->f08 = 0.0f;
+        } else {
+            s->f08 = 0.0f;
         }
     }
-clear_timer:
-    s->f08 = 0.0f;
-done:
     if (s->b0c && !FUN_00c0e420(c)) {
         c->MoveStop(0);
     }
@@ -664,21 +655,17 @@ uint32_t __cdecl FUN_00ec3880(CCreature* c, int, int, int, unsigned char flags, 
             *p = *r;
         }
         char* m = c->Sub4750();
-        if (m[0x4c8] != 0) {
+        if (m[0x4c8] != 0)
             col->n14 = flags & 1;
-            goto set_done;
-        }
-        if (*(int*)(m + 0x4b8) == 4) {
+        else if (*(int*)(m + 0x4b8) == 4)
             col->n14 = (*(int*)(rec + 0x30) == 2) ? 2 : 0;
-            goto set_done;
-        }
-        if (*(int*)(m + 0x4b8) == 6) {
+        else if (*(int*)(m + 0x4b8) == 6)
             col->n14 = 1;
-            goto set_done;
-        }
+        else
+            col->n14 = 0;
     }
-    col->n14 = 0;
-set_done:
+    if (pm == 0)
+        col->n14 = 0;
     col->b18 = true;
     col->n20 = 0;
     return 1;
