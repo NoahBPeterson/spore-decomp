@@ -76,11 +76,26 @@
 // 0x00885fa0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00885fa0/s00885fa0.cpp
 void FUN_00885fa0() {}
 
-// @ 0x00886200
-void FUN_00886200() {}
+// The retail name string: a 4096-character buffer that overflows to the heap.
+typedef eastl::fixed_vector_allocator<1, 4096, 1, 0, true, eastl::allocator> NameStringAllocator;
+typedef eastl::basic_string<char, NameStringAllocator> NameString;
 
-// @ 0x00886780
-void FUN_00886780() {}
+// @ 0x00886200 ?append@?$basic_string@DV?$fixed_vector_allocator@$00$0BAAA@$00$0A@$00Vallocator@eastl@@@eastl@@@eastl@@QAEAAV12@ID@Z
+// NameString::append(n, c): n copies of c on the end
+template NameString& NameString::append(NameString::size_type n, NameString::value_type c);
+
+// @ 0x00886780 ??0?$basic_string@DV?$fixed_vector_allocator@$00$0BAAA@$00$0A@$00Vallocator@eastl@@@eastl@@@eastl@@QAE@ABV01@@Z
+// NameString::NameString(const NameString&)
+#pragma auto_inline(off)
+template<>
+NameString::basic_string(const NameString& x)
+    : mpBegin(NULL), mpEnd(NULL), mpCapacity(NULL), mAllocator(x.mAllocator)
+{
+    const size_type n = (size_type)(x.mpEnd - x.mpBegin);
+    AllocateSelf((size_type)(n + 1));
+    mpEnd = eastl::CharStringUninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
+    *mpEnd = 0;
+}
 
 
 // ---------------------------------------------------------------------------

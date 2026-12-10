@@ -238,40 +238,174 @@ done:
     return (uint8_t*)node;
 }
 
-// @ 0x00894970  EA::Text::StyleManager::AddStyle
-bool StyleManagerAddStyle(void* pStyleManager, const TextStyle& ts, uint32_t* pOutId)
-{
-    uint8_t* pThis = (uint8_t*)pStyleManager;
-    uint32_t nId   = *(uint32_t*)(pThis + 0xfc);           // mnNextStyleId
+// The retail StyleManager's style map and manager layout (the vendored StyleManager has no AddStyle and its
+// fixed_hash_map pool differs), as far as AddStyle touches them.
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void* cs);   // IAT 0x013CC2D8
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);   // IAT 0x013CC2DC
+extern const char g_142ee14[];   // 0x0142EE14  "EAText/TextStyle"
 
-    void* pNew = (void*)(*(void***)(pThis + 0x08))[2]; // allocator allocate
-    (void)pNew;
-    (void)ts;
-    if (pOutId)
-        *pOutId = nId;
-    *(uint32_t*)(pThis + 0xfc) = nId + 1;
-    return true;
+struct RetailStyleEx : public TextStyle {          // a TextStyle with a reference count, 0x27c bytes
+    int32_t mnRefCount;                            // +0x278
+    RetailStyleEx() : mnRefCount(0) {}
+};
+struct RetailStyleNode {
+    uint32_t         mId;                          // +0x00
+    RetailStyleEx*   mpStyle;                      // +0x04
+    RetailStyleNode* mpNext;                       // +0x08
+};
+struct RetailStyleIterator {
+    RetailStyleNode*  mpNode;
+    RetailStyleNode** mpBucket;
+    RetailStyleIterator() {}
+};
+struct RetailStylePair {
+    uint32_t       first;
+    RetailStyleEx* second;
+};
+struct RetailStyleInsertResult {
+    RetailStyleIterator mIterator;
+    bool                mbInserted;
+    RetailStyleInsertResult() {}
+};
+struct RetailStyleMap {                            // 0xf0 bytes, at StyleManager +0x0c
+    uint32_t          mUnused0;
+    RetailStyleNode** mpBucketArray;               // +0x04
+    uint32_t          mnBucketCount;               // +0x08
+    uint8_t           mRest[0xf0 - 0x0c];
+    RetailStyleIterator find(const uint32_t& id) const;                                    // 0x00645ED0
+    RetailStyleInsertResult DoInsertValue(const RetailStylePair& value, bool bUnique);     // 0x00A26CE0  ret 0xc
+};
+struct RetailStyleManager {
+    void*                       mpVTable;          // +0x00
+    uint32_t                    mUnused4;          // +0x04
+    Allocator::ICoreAllocator*  mpCoreAllocator;   // +0x08
+    RetailStyleMap              mStyleMap;         // +0x0c
+    uint32_t                    mnNextStyleId;     // +0xfc
+    uint32_t                    mLock[6];          // +0x100  CRITICAL_SECTION
+
+    uint32_t GetNextStyleId();                                                // 0x00894810
+    uint32_t AddStyle(uint32_t nStyleId, const TextStyle& ts);                // 0x00894970  ret 8
+};
+
+// @ 0x00894970  EA::Text::StyleManager::AddStyle: store a copy of the style under the id (kStyleIdUnknown picks
+// a free one or the id of an equal style already stored) and return the id
+uint32_t RetailStyleManager::AddStyle(uint32_t nStyleId, const TextStyle& ts)
+{
+    EnterCriticalSection(&mLock);
+
+    RetailStyleNode* const pEnd = mStyleMap.mpBucketArray[mStyleMap.mnBucketCount];
+    RetailStyleIterator it;
+    it.mpNode = pEnd;
+    RetailStyleEx* pStyle = 0;
+    bool bCopy = false;
+
+    if (nStyleId != kStyleIdUnknown)
+    {
+        it = mStyleMap.find(nStyleId);
+        if (it.mpNode != pEnd && *it.mpNode->mpStyle == ts)
+            bCopy = true;
+    }
+    if (!bCopy)
+    {
+        bCopy = true;
+        RetailStyleNode** pBucket = mStyleMap.mpBucketArray;
+        RetailStyleNode*  pNode = *pBucket;
+        if (pNode == 0)
+        {
+            do { ++pBucket; } while (*pBucket == 0);
+            pNode = *pBucket;
+        }
+        while (pNode != pEnd)
+        {
+            if (*pNode->mpStyle == ts)
+            {
+                pStyle = pNode->mpStyle;
+                if (nStyleId == kStyleIdUnknown)
+                    nStyleId = pNode->mId;
+                if (pStyle != 0)
+                    bCopy = false;
+                break;
+            }
+            pNode = pNode->mpNext;
+            while (pNode == 0)
+            {
+                ++pBucket;
+                pNode = *pBucket;
+            }
+        }
+    }
+    if (bCopy)
+    {
+        void* pMem = mpCoreAllocator->Alloc(0x27c, g_142ee14, 0, 4, 0);
+        pStyle = 0;
+        if (pMem)
+        {
+            pStyle = new (pMem) RetailStyleEx;
+            *static_cast<TextStyle*>(pStyle) = ts;
+        }
+    }
+
+    if (it.mpNode == pEnd)
+    {
+        if (nStyleId == kStyleIdUnknown)
+            nStyleId = GetNextStyleId();
+        ++pStyle->mnRefCount;
+        RetailStylePair value;
+        value.first = nStyleId;
+        value.second = pStyle;
+        mStyleMap.DoInsertValue(value, false);
+    }
+    else
+    {
+        RetailStyleEx* pOld = it.mpNode->mpStyle;
+        ++pStyle->mnRefCount;
+        it.mpNode->mpStyle = pStyle;
+        if (--pOld->mnRefCount == 0)
+            mpCoreAllocator->Free(pOld, 0);
+    }
+
+    LeaveCriticalSection(&mLock);
+    return nStyleId;
 }
 
-// @ 0x00894c50  EA::Text::TextStyleReader token-callback wrapper (increments a counter).
-void TextStyleReaderBeginToken(void* pReader, const void* pToken)
+// The retail TextStyleReader, as far as its token callback goes.
+typedef void (__cdecl *TokenCallback)(const void* pToken, const void* pUser, void* pContext);
+struct RetailTextStyleReader {
+    uint8_t        mUnused0[0x28];
+    const void*    mpUser;                         // +0x28
+    uint8_t        mUnused2c[0x388 - 0x2c];
+    TokenCallback  mpTokenCallback;                // +0x388
+    void*          mpCallbackContext;              // +0x38c
+    const void*    mpLastToken;                    // +0x390
+    int32_t        mnTokenCount;                   // +0x394
+
+    void BeginToken(const void* pToken);           // 0x00894C50  ret 4
+    void EndToken(const void* pToken);             // 0x00894CA0  ret 4
+};
+
+// @ 0x00894c50  EA::Text::TextStyleReader token-callback wrapper (counts the token, reports it).
+void RetailTextStyleReader::BeginToken(const void* pToken)
 {
-    uint8_t* p = (uint8_t*)pReader;
-    ++*(int32_t*)(p + 0x394);
-    void (*pCallback)(const void*, const void*, void*) = *(void (**)(const void*, const void*, void*))(p + 0x388);
-    if (pCallback)
-        pCallback(pToken, *(const void**)(p + 0x28), *(void**)(p + 0x38c));
-    *(const void**)(p + 0x390) = pToken;
+    ++mnTokenCount;
+    if (mpTokenCallback)
+    {
+        mpTokenCallback(pToken, mpUser, mpCallbackContext);
+        mpLastToken = pToken;
+        return;
+    }
+    mpLastToken = pToken;
 }
 
 // @ 0x00894ca0  EA::Text::TextStyleReader token-callback wrapper.
-void TextStyleReaderEndToken(void* pReader, const void* pToken)
+void RetailTextStyleReader::EndToken(const void* pToken)
 {
-    uint8_t* p = (uint8_t*)pReader;
-    void (*pCallback)(const void*, const void*, void*) = *(void (**)(const void*, const void*, void*))(p + 0x388);
-    if (pCallback)
-        pCallback(pToken, *(const void**)(p + 0x28), *(void**)(p + 0x38c));
-    *(const void**)(p + 0x390) = pToken;
+    if (mpTokenCallback)
+    {
+        mpTokenCallback(pToken, mpUser, mpCallbackContext);
+        mpLastToken = pToken;
+        return;
+    }
+    mpLastToken = pToken;
 }
 
 // @ 0x00894e80  eastl::hashtable<fixed_string<char,12,1>,...>::DoFindNode
@@ -302,65 +436,145 @@ bool NameStringMapDoFindNode(const int32_t* pNode, const int32_t* pKey)
     return false;
 }
 
+// The reader's character stream: current and end pointers, the start of the current line and the line number.
+struct RetailCharStream {
+    const char* mpCurrent;                         // +0x00
+    const char* mpEnd;                             // +0x04
+    const char* mpLineBegin;                       // +0x08
+    int32_t     mnLine;                            // +0x0c
+
+    uint32_t SkipCommand(int unused);              // 0x00895040  ret 4
+};
+
 // @ 0x00895040  EA::Text::TextStyleReader block scanner (skips to ';' / '}').
-uint32_t TextStyleReaderSkipCommand(int32_t* pStream)
+uint32_t RetailCharStream::SkipCommand(int)
 {
     for (;;)
     {
-        char*  p    = (char*)*pStream;
-        char   c    = *p;
-        char*  pEnd = (char*)pStream[1];
-
-        if (c == ';') return 1;
-        if (c == '}') return 1;
-        if (pEnd <= p) return 0;
-
+        const char c = *mpCurrent;
+        if (c == ';' || c == '}')
+            return 1;
+        if (mpCurrent >= mpEnd)
+            return 0;
         if (c == '\r')
         {
-            char* pNext = p + 1;
-            *pStream = (int32_t)pNext;
-            if (pNext < pEnd && *pNext == '\n')
-                *pStream = (int32_t)(p + 2);
-            ++pStream[3];
-            pStream[2] = *pStream;
+            ++mpCurrent;
+            if (mpCurrent < mpEnd && *mpCurrent == '\n')
+                ++mpCurrent;
+            ++mnLine;
+            mpLineBegin = mpCurrent;
         }
+        else if (mpCurrent >= mpEnd)
+            return 0;
         else if (c == '\n')
         {
-            ++pStream[3];
-            *pStream = (int32_t)(p + 1);
-            pStream[2] = (int32_t)(p + 1);
+            ++mpCurrent;
+            ++mnLine;
+            mpLineBegin = mpCurrent;
         }
+        else if (mpCurrent >= mpEnd)
+            return 0;
         else
-        {
-            *pStream = (int32_t)(p + 1);
-        }
+            ++mpCurrent;
     }
 }
 
-// @ 0x008950f0  eastl::hashtable<fixed_string<char,12,1>,...>::DoRehash
-void NameStringMapDoRehash(void* pHashtable, uint32_t nNewBucketCount)
-{
-    uint8_t* p = (uint8_t*)pHashtable;
-    uint32_t newBuckets = 0;
-    (void)newBuckets;
+// The name-to-id hash map the TextStyleReader keeps (eastl::hashtable of fixed_string<char,12,1> -> uint32 with
+// a retail fixed_hashtable_allocator, whose pool layout the vendored drop does not have).
+extern const char g_13f2150[];   // 0x013F2150  "EASTL"
+extern const char g_13ebb38[];   // 0x013EBB38  the allocator's source file name
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00F473A0
+void operator delete(void* p);                                                                                  // 0x00F47380
 
-    uint32_t* oldBuckets = *(uint32_t**)(p + 4);
-    uint32_t  oldCount   = *(uint32_t*)(p + 8);
-    for (uint32_t i = 0; i < oldCount; ++i)
+struct NameStringKey {                             // the fixed_string<char,12,1> record
+    char*    mpBegin;                              // +0x00
+    char*    mpEnd;                                // +0x04
+    char*    mpCapacity;                           // +0x08
+    uint32_t mUnused0c;                            // +0x0c
+    char*    mpPoolBegin;                          // +0x10
+    char     mBuffer[12];                          // +0x14
+    void assignRange(const char* pBegin, const char* pEnd);   // 0x00942E50  ret 8
+};
+struct NameStringNode {
+    NameStringKey   mKey;                          // +0x00
+    uint32_t        mValue;                        // +0x20
+    NameStringNode* mpNext;                        // +0x24
+};
+struct NameStringInsertResult {
+    NameStringNode*  mpNode;
+    NameStringNode** mpBucket;
+    bool             mbInserted;
+    NameStringInsertResult() {}
+};
+struct RehashResult {
+    bool     mbRehash;
+    uint32_t mnNewBucketCount;
+    RehashResult() {}
+};
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    RehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd) const;   // 0x00921440  ret 0x10
+};
+struct NameStringMap {
+    uint32_t         mUnused0;
+    NameStringNode** mpBucketArray;                // +0x04
+    uint32_t         mnBucketCount;                // +0x08
+    uint32_t         mnElementCount;               // +0x0c
+    RehashPolicy     mRehashPolicy;                // +0x10
+    NameStringNode*  mpFreeHead;                   // +0x1c
+    void*            mpPoolNext;                   // +0x20
+    void*            mpPoolBegin;                  // +0x24
+    void*            mpPoolCapacity;               // +0x28
+    uint32_t         mnNodeSize;                   // +0x2c
+    NameStringNode** mpFixedBuckets;               // +0x30
+
+    NameStringNode** DoAllocateBuckets(uint32_t n);                                   // 0x00894DC0  ret 4
+    void DoRehash(uint32_t nNewBucketCount);                                          // 0x008950F0  ret 4
+    NameStringNode* DoCreateNode(const NameStringNode& value);                        // 0x00895450  ret 4
+    NameStringInsertResult DoInsertValue(const NameStringNode& value, bool bUnique);  // 0x008954C0  ret 0xc
+};
+
+static inline uint32_t NameStringHash(const char* p)
+{
+    uint32_t hash = 0x811c9dc5;
+    uint32_t c = (uint8_t)*p;
+    while (c)
     {
-        uint32_t* node = (uint32_t*)oldBuckets[i];
-        while (node)
+        hash = hash * 0x1000193 ^ c;
+        ++p;
+        c = (uint8_t)*p;
+    }
+    return hash;
+}
+
+// @ 0x008950f0  eastl::hashtable<fixed_string<char,12,1>,...>::DoRehash
+void NameStringMap::DoRehash(uint32_t nNewBucketCount)
+{
+    NameStringNode** const pNewBuckets = DoAllocateBuckets(nNewBucketCount);
+    for (uint32_t i = 0; i < mnBucketCount; ++i)
+    {
+        while (NameStringNode* pNode = mpBucketArray[i])
         {
-            const uint8_t* s = (const uint8_t*)*node;
-            uint32_t hash = 0x811c9dc5;
-            while (*s) hash = hash * 0x1000193 ^ *s++;
-            oldBuckets[i] = node[9];
-            node[9] = oldBuckets[hash % nNewBucketCount];
-            oldBuckets[hash % nNewBucketCount] = (uint32_t)node;
-            node = (uint32_t*)oldBuckets[i];
+            const uint32_t nIndex = NameStringHash(pNode->mKey.mpBegin) % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pNewBuckets[nIndex];
+            pNewBuckets[nIndex] = pNode;
         }
     }
-    (void)nNewBucketCount;
+    if (mnBucketCount > 1 && mpBucketArray != mpFixedBuckets)
+    {
+        if ((void*)mpBucketArray >= mpPoolBegin && (void*)mpBucketArray < mpPoolCapacity)
+        {
+            *(NameStringNode**)mpBucketArray = mpFreeHead;
+            mpFreeHead = (NameStringNode*)mpBucketArray;
+        }
+        else
+            delete[] mpBucketArray;
+    }
+    mpBucketArray = pNewBuckets;
+    mnBucketCount = nNewBucketCount;
 }
 
 // 0x00895370: not byte-exact; the byte-exact version is the lifted one in match/slices/s00895370/s00895370.cpp  eastl::fixed_string<char,12,1>::fixed_string(const char*)
@@ -378,43 +592,64 @@ void* FixedStringAssign(void* pThis, const char* pText)
     return pThis;
 }
 
-// @ 0x00895450  eastl::hashtable<...>::DoCreateNode(const fixed_string&)
-void* NameStringMapDoCreateNode(void* pHashtable, uint32_t* pNode)
+// @ 0x00895450  eastl::hashtable<...>::DoCreateNode(const value_type&)
+NameStringNode* NameStringMap::DoCreateNode(const NameStringNode& value)
 {
-    uint8_t* p = (uint8_t*)pHashtable;
-    uint32_t* pFree = *(uint32_t**)(p + 0x1c);
-    if (pFree == 0)
-        pFree = (uint32_t*)0; // operator_new from the fixed pool
+    NameStringNode* pNode = mpFreeHead;
+    if (pNode)
+        mpFreeHead = *(NameStringNode**)pNode;
     else
-        *(uint32_t**)(p + 0x1c) = (uint32_t*)*pFree;
-
-    if (pFree)
+        pNode = (NameStringNode*)operator new(mnNodeSize, g_13f2150, 0, 0, g_13ebb38, 0xd1);
+    if (pNode)
     {
-        FixedStringAssign(pFree, (const char*)*pNode);
-        pFree[8] = pNode[8];
+        char* const pBuffer = pNode->mKey.mBuffer;
+        pNode->mKey.mpPoolBegin = pBuffer;
+        pNode->mKey.mpCapacity = pBuffer + 12;
+        pNode->mKey.mpEnd = pBuffer;
+        pNode->mKey.mpBegin = pBuffer;
+        *pBuffer = 0;
+        pNode->mKey.assignRange(value.mKey.mpBegin, value.mKey.mpEnd);
+        pNode->mValue = value.mValue;
     }
-    pFree[9] = 0;
-    return pFree;
+    pNode->mpNext = 0;
+    return pNode;
 }
 
-// @ 0x008954c0  eastl::hashtable<...>::DoInsertValue
-void NameStringMapDoInsertValue(void* pHashtable, void* pResult, uint32_t* pNode)
+// @ 0x008954c0  eastl::hashtable<...>::DoInsertValue(const value_type&, true_type)
+NameStringInsertResult NameStringMap::DoInsertValue(const NameStringNode& value, bool)
 {
-    uint8_t* p = (uint8_t*)pHashtable;
-    (void)pResult;
-    const uint8_t* s = (const uint8_t*)*pNode;
-    uint32_t hash = 0x811c9dc5;
-    while (*s) hash = hash * 0x1000193 ^ *s++;
-    uint32_t bucket = hash % *(uint32_t*)(p + 8);
-    uint32_t* node = *(uint32_t**)(*(uint32_t*)(p + 4) + bucket * 4);
-    while (node)
+    const uint32_t nHash = NameStringHash(value.mKey.mpBegin);
+    uint32_t nIndex = nHash % mnBucketCount;
+    NameStringNode** const pBucket = &mpBucketArray[nIndex];
+
+    for (NameStringNode* pNode = *pBucket; pNode; pNode = pNode->mpNext)
     {
-        if (NameStringMapDoFindNode((int32_t*)pNode, (int32_t*)node))
-            return;
-        node = (uint32_t*)node[9];
+        if (NameStringMapDoFindNode((const int32_t*)&value.mKey, (const int32_t*)&pNode->mKey))
+        {
+            NameStringInsertResult result;
+            result.mpNode = pNode;
+            result.mpBucket = pBucket;
+            result.mbInserted = false;
+            return result;
+        }
     }
-    void* pNew = NameStringMapDoCreateNode(pHashtable, pNode);
-    (void)pNew;
+
+    const RehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    NameStringNode* const pNewNode = DoCreateNode(value);
+    if (rehash.mbRehash)
+    {
+        nIndex = nHash % rehash.mnNewBucketCount;
+        DoRehash(rehash.mnNewBucketCount);
+    }
+    pNewNode->mpNext = mpBucketArray[nIndex];
+    mpBucketArray[nIndex] = pNewNode;
+    ++mnElementCount;
+
+    NameStringInsertResult result;
+    result.mpNode = pNewNode;
+    result.mpBucket = &mpBucketArray[nIndex];
+    result.mbInserted = true;
+    return result;
 }
 
 }} // namespace EA::Text

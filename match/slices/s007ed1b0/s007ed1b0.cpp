@@ -335,25 +335,81 @@ extern "C" int CopyEffectDesc(char* dst, char* src) {
   return (int)dst;
 }
 
+// retail layout of the effect description that EffectDesc(const EffectDesc&) copies
+struct CloneWString {            // eastl wstring, 3 pointers
+  uint16_t* mpBegin;             // +0x00
+  uint16_t* mpEnd;               // +0x04
+  uint16_t* mpCapacity;          // +0x08
+  void AllocateSelf(int n);      // 0x00429760
+};
+struct CloneVec3Vec {            // vector of 12-byte elements
+  char mData[0x14];
+  CloneVec3Vec(const CloneVec3Vec& other);   // 0x006F50F0
+};
+struct CloneEvector {            // evector of pointers
+  void** mpBegin;                // +0x00
+  void** mpEnd;                  // +0x04
+  void** mpCapacity;             // +0x08
+  uint32_t mAllocator;           // +0x0c
+  uint32_t f10;                  // +0x10
+  CloneEvector(uint32_t n, const uint32_t& allocator);   // 0x004AA350
+};
+// placement new without the null test a throw() declaration adds
+inline void* operator new(size_t, void* p, int) { return p; }
+inline void operator delete(void*, void*, int) {}
+struct EffectBody {
+  void*        vt;               // +0x00
+  uint32_t     f04;              // +0x04
+  uint32_t     mKind;            // +0x08
+  CloneWString mName;            // +0x0c
+  uint32_t     f18;              // +0x18
+  uint32_t     f1c;              // +0x1c
+  uint32_t     f20;              // +0x20
+  uint32_t     f24;              // +0x24
+  float        f28;              // +0x28
+  uint32_t     f2c;              // +0x2c
+  uint32_t     f30;              // +0x30
+  uint32_t     f34;              // +0x34
+  float        f38;              // +0x38
+  float        f3c;              // +0x3c
+  float        f40;              // +0x40
+  CloneVec3Vec mVec3s;           // +0x44
+  CloneEvector mPartsA;          // +0x58
+  CloneEvector mPartsB;          // +0x6c
+};
+extern "C" char g_1414388[];     // 0x01414388 effect description vtable
+
 // @ 0x007ED7C0  construct effect from another
-extern "C" char* CloneEffect(char* dst, char* src) {
-  *(uint32_t*)(dst + 4) = 0;
-  *(uint32_t*)(dst + 8) = *(uint32_t*)(src + 8);
-  *(uint32_t*)(dst + 0xc) = 0;
-  *(uint32_t*)(dst + 0x10) = 0;
-  *(uint32_t*)(dst + 0x14) = 0;
-  void* pv = *(void**)(src + 0xc);
-  uint32_t n = (uint32_t)(*(int*)(src + 0x10) - (int)pv) >> 1;
-  extern void* AllocStr(uint32_t);
-  void* d = AllocStr(n + 1);
-  memcpy(d, pv, n * 2);
-  *(uint32_t*)(dst + 0xc) = (uint32_t)(size_t)d;
-  *(uint32_t*)(dst + 0x10) = (uint32_t)(size_t)((char*)d + n * 2);
-  *(uint16_t*)((char*)d + n * 2) = 0;
-  for (int off = 0x20; off <= 0x40; off += 4) *(uint32_t*)(dst + off) = *(uint32_t*)(src + off);
-  extern void CloneTail(char*, char*);
-  CloneTail(dst, src);
-  return dst;
+EffectDesc::EffectDesc(const EffectDesc& x)
+{
+  EffectBody* self = (EffectBody*)this;
+  const EffectBody* src = (const EffectBody*)&x;
+  self->f04 = 0;
+  self->vt = (void*)g_1414388;
+  self->mKind = src->mKind;
+  self->mName.mpBegin = 0;
+  self->mName.mpEnd = 0;
+  self->mName.mpCapacity = 0;
+  uint32_t n = (uint32_t)(src->mName.mpEnd - src->mName.mpBegin);
+  self->mName.AllocateSelf(n + 1);
+  memcpy(self->mName.mpBegin, src->mName.mpBegin, n * 2);
+  self->mName.mpEnd = self->mName.mpBegin + n;
+  *self->mName.mpEnd = 0;
+  self->f20 = src->f20;
+  self->f24 = src->f24;
+  self->f28 = src->f28;
+  self->f30 = src->f30;
+  self->f34 = src->f34;
+  self->f38 = src->f38;
+  self->f3c = src->f3c;
+  self->f40 = src->f40;
+  new (&self->mVec3s, 0) CloneVec3Vec(src->mVec3s);
+  new (&self->mPartsA, 0) CloneEvector((uint32_t)(src->mPartsA.mpEnd - src->mPartsA.mpBegin), src->mPartsA.mAllocator);
+  memcpy(self->mPartsA.mpBegin, src->mPartsA.mpBegin, (char*)src->mPartsA.mpEnd - (char*)src->mPartsA.mpBegin);
+  self->mPartsA.mpEnd = self->mPartsA.mpBegin + (src->mPartsA.mpEnd - src->mPartsA.mpBegin);
+  new (&self->mPartsB, 0) CloneEvector((uint32_t)(src->mPartsB.mpEnd - src->mPartsB.mpBegin), src->mPartsB.mAllocator);
+  memcpy(self->mPartsB.mpBegin, src->mPartsB.mpBegin, (char*)src->mPartsB.mpEnd - (char*)src->mPartsB.mpBegin);
+  self->mPartsB.mpEnd = self->mPartsB.mpBegin + (src->mPartsB.mpEnd - src->mPartsB.mpBegin);
 }
 
 // @ 0x007ED920  read vector<Vec3>

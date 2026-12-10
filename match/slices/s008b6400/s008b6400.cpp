@@ -567,10 +567,11 @@ extern "C" unsigned short tsi_PSNameToAppleCode(const char* name, int16* code, i
     *code = (int16)r;
     for (uint32 i = 0; i < 0x120; ++i) {
         if (strcmp(g_psNameTable[i].mpszName, name) == 0) {
-            *code = g_psNameTable[i].code0;
-            *code4 = g_psNameTable[i].code4;
+            const PSNameEntry* e = &g_psNameTable[i];
+            *code = e->code2;
+            *code4 = e->code4;
             *index = (int16)i;
-            return g_psNameTable[i].code0;
+            return e->code0;
         }
     }
     return 0xffff;

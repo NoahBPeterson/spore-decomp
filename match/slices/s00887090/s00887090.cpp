@@ -1,53 +1,58 @@
-// Slice s00887090 -- eastl string assign (see nonmatching.txt).
-// Flags: /O2 /MD /Gy /EHsc /TP
+// Slice s00887090 -- eastl::basic_string<char> (fixed buffer, retail 1.x build) reserve (see nonmatching.txt).
+// Flags: /O2 /MD /Gy /TP
 
 typedef unsigned int  uint32_t;
-typedef char          eastl_char;
 
 #include <string.h>
 
+// 0x00f473a0: EASTL allocation with a name, flags and the allocating file and line
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
+                     const char* file, int line);
+// 0x00f47380: operator delete
+void operator delete(void* p);
+
+extern const char g_13f2150[];   // 0x013F2150  "EASTL"
+extern const char g_13ebb38[];   // 0x013EBB38  the allocator's source file name
+
+// eastl::basic_string<char, fixed_vector_allocator<1, 4096, ...>>
 struct basic_string
 {
-    eastl_char* mpBegin;        // +0x00
-    eastl_char* mpCapacity;     // +0x04
-    eastl_char* mpEnd;          // +0x08
+    char*       mpBegin;        // +0x00
+    char*       mpEnd;          // +0x04
+    char*       mpCapacity;     // +0x08
     uint32_t    mPad0c;         // +0x0c
-    eastl_char  mSso[16];       // +0x10
+    char*       mpPoolBegin;    // +0x10  the fixed buffer, never freed
 
-    void assign(const eastl_char* p, uint32_t n);
+    basic_string(const basic_string& x);     // 0x00886780
+    ~basic_string()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0 && mpBegin != mpPoolBegin)
+            delete mpBegin;
+    }
+    void resize(uint32_t n);                 // 0x00886560
+    void swap(basic_string& x);              // 0x00919A80
+    void reserve(uint32_t n);                // 0x00887090  ret 4
 };
 
-// 0x00f473a0: debug allocation with source-location arguments
-void* AllocDebug(uint32_t n, const char* msg, int a, int b, const char* file, int line);
-// 0x00f47380: operator delete
-void* FreeDebug(void* p);
-
-// 0x00886560: resize the buffer to hold `n` characters
-void Grow(basic_string* self, uint32_t n);
-
 // @ 0x00887090
-void basic_string::assign(const eastl_char* p, uint32_t n)
+void basic_string::reserve(uint32_t n)
 {
-    if (n != 0xffffffffu && n > (uint32_t)(mpCapacity - mpBegin))
+    if (n != 0xffffffffu && n > (uint32_t)(mpEnd - mpBegin))
     {
-        uint32_t old = (uint32_t)(mpEnd - mpBegin);
-        eastl_char* nb = (eastl_char*)AllocDebug(n + 1, "Assertion failed", 0, 0, "EASTL/string.h", 0xd1);
-        memcpy(nb, mpBegin, mpCapacity - mpBegin);
-        nb[old] = 0;
-        if ((uint32_t)(mpEnd - mpBegin) > 1 && mpBegin != 0 && mpBegin != mSso)
-            FreeDebug(mpBegin);
-        mpBegin = nb;
-        mpCapacity = nb + n + 1;
-        mpEnd = nb + old;
+        char* pNew = (char*)operator new[](n, g_13f2150, 0, 0, g_13ebb38, 0xd1);
+        uint32_t size = (uint32_t)(mpEnd - mpBegin);
+        memcpy(pNew, mpBegin, size);
+        char* pEnd = pNew + size;
+        *pEnd = 0;
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0 && mpBegin != mpPoolBegin)
+            delete mpBegin;
+        mpBegin = pNew;
+        mpCapacity = pNew + n;
+        mpEnd = pEnd;
         return;
     }
-    Grow(this, n);
-    memcpy(mpBegin, p, n);
-    mpEnd = mpBegin + n;
-    mpEnd[0] = 0;
-    if ((mpCapacity - mpBegin) > 1)
-    {
-        if (mpBegin != 0 && mpBegin != mSso)
-            FreeDebug(mpBegin);
-    }
+    if (n < (uint32_t)(mpEnd - mpBegin))
+        resize(n);
+    basic_string temp(*this);
+    swap(temp);
 }
