@@ -578,7 +578,7 @@ struct HkMemory {
 };
 #define HKMEM (*(HkMemory**)0x016e4178)
 struct HkThreadMemory {
-    void __thiscall deallocateChunk(void* p, int bytes, int align);
+    void deallocateChunk(void* p, int bytes, int align);
 };
 #define THREADMEM(p) ((HkThreadMemory*)(p))
 struct ContactMgr {
