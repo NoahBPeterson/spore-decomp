@@ -3150,11 +3150,19 @@ struct GraphicsTabF10 {
   LayoutFind14 mLayout;      // +0x08
   uint32_t mId;              // +0x20
   VecMap14 mData;            // +0x24
+  bool mbOnDataChanged;      // +0x3c
+  char pad3d[3];
+  struct ProfileData14 { uint32_t mListId, mNameId; };
+  ProfileData14* mpProfileBegin;   // +0x40
+  ProfileData14* mpProfileEnd;     // +0x44
   void F10();                // 0x00603f10
   void FE0();                // 0x00603fe0
   void load_config_options(bool bDefaultsOnly, bool bUseDefaults);   // 0x00603820
   void init_lmh_control(uint32_t id);                                // 0x00603920
   void load_list_options(SP::cPropertyList* pList);                  // 0x006044b0
+  void set_profile(uint32_t profile);                                // 0x00604520
+  void on_data_changed();                                            // 0x00603a10
+  bool DoMessageTab(void* pWindow, const struct Msg14* pMsg);        // 0x006045c0
 };
 
 // @ 0x00603f10
@@ -3280,6 +3288,89 @@ void GraphicsTabF10::load_list_options(SP::cPropertyList* pList)
   load_config_options(false, false);
 }
 
+struct IdWin14 {
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+  virtual uint32_t vt1c();                               // +0x1c GetId
+};
+struct BtnWin14 {
+  PV(0) PV(1) PV(2) PV(3)
+  virtual IdWin14* vt10();                               // +0x10 GetParent
+  PV(5)
+  virtual int vt18();                                    // +0x18
+  PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+  virtual uint32_t vt40();                               // +0x40
+};
+struct SrcWin14 {
+  PV(0) PV(1) PV(2)
+  virtual BtnWin14* vt0c(uint32_t id);                   // +0x0c Cast
+  PV(4) PV(5) PV(6) PV(7)
+  virtual uint32_t vt20();                               // +0x20 GetCommandId
+};
+struct Msg14 {
+  SrcWin14* mpSource;    // +0x00
+  uint32_t pad4;
+  int mType;             // +0x08
+  uint32_t mParam0c;     // +0x0c
+  uint32_t mParam10;     // +0x10
+  uint32_t mParam14;     // +0x14
+};
+void __cdecl WStr_Format14(eastl::string16_s0060_0e80* out, const wchar_t* fmt, ...);   // 0x0041e050
+extern const wchar_t g_13fa490[];   // 0x013fa490
+
+// @ 0x006045c0
+bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
+{
+  if (mbOnDataChanged) return false;
+  if (pMsg->mType == 0x18) {
+    if (!pMsg->mpSource) return false;
+    BtnWin14* btn = pMsg->mpSource->vt0c(0x8ed27e7a);
+    if (!btn) return false;
+    uint32_t key;
+    if (btn->vt10()->vt1c() == 0x5b591c0) {
+      key = 0x46170a2;
+    } else if (btn->vt10()->vt1c() == 0x6f20fb8) {
+      key = 0x46170a5;
+    } else {
+      if (pMsg->mParam14 == 0) return false;
+      if (btn->vt18() != 3) return false;
+      uint32_t id = btn->vt40();
+      Pair8* it = mData.find(id);
+      if (it == mData.mpEnd) return false;
+      it->second = pMsg->mpSource->vt20();
+      set_profile(0);
+      on_data_changed();
+      return true;
+    }
+    mData[key] = pMsg->mParam14;
+    if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
+      mData[0x472a9c4] = 0;
+    on_data_changed();
+    return true;
+  }
+  if (pMsg->mType == (int)0xaf0b6441 && pMsg->mpSource->vt20() == 0x46170a4) {
+    uint32_t v = pMsg->mParam14;
+    eastl::string16_s0060_0e80 text;
+    WStr_Format14(&text, g_13fa490, v);
+    mData[0x46170a4] = v >> 8;
+    if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
+      mData[0x472a9c4] = 0;
+    on_data_changed();
+    return true;
+  }
+  if (pMsg->mType == 0x17 && pMsg->mParam0c == 0x472a5c0) {
+    if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
+      mData[0x472a9c4] = 0;
+    load_config_options(true, true);
+    on_data_changed();
+    return true;
+  }
+  if (pMsg->mType == 0x4cab02d) {
+    mData[0x46170a1] = pMsg->mParam10;
+    return true;
+  }
+  return false;
+}
+
 // @ 0x006041f0
 bool Handler14::HandleMessage(uint32_t msg, void* unused)
 {
@@ -3304,10 +3395,6 @@ void FUN_00604260()
 
 // @ 0x00604520
 void FUN_00604520()
-{}
-
-// @ 0x006045c0
-void FUN_006045c0()
 {}
 
 // @ 0x00604860
