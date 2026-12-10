@@ -190,6 +190,16 @@ struct cIntVec {
     int* mpEnd_04;     // +0x04
     int* mpCap_08;     // +0x08
     void FUN_00eade60(unsigned newCap);
+    void InsertN(int* pos, unsigned n, const int* val);  // 0x00eaeb60
+};
+struct VecU {                     // begin/end/cap vector of floats (u32 for some users)
+    float *mpBegin;               // +0x00
+    float *mpEnd;                 // +0x04
+    float *mpCap;                 // +0x08
+    float* FUN_00b968b0(unsigned n, const float* first, const float* last);  // 0x00b968b0
+    void Insert(float* pos, const float* val);                            // 0x00eae430
+    VecU* Assign(const VecU& other);                                      // 0x00eae540
+    void InsertN(float* pos, unsigned n, const float* val);               // 0x00eaed40
 };
 struct cFloatVec {
     float* mpBegin_00;   // +0x00
@@ -313,17 +323,12 @@ extern "C" void  FUN_00b93c60(int count, void *pAlloc);           // 0x00b93c60
 extern "C" double RandomDoubleUniform(void *pRng);                           // 0x009360d0
 extern "C" void *EA__Audio__GetSystemAT();                                   // 0x00a206f0
 extern "C" void  FUN_00ea9440(void *pVec, const void *pVal);                 // 0x00ea9440
-extern "C" void  FUN_00eae430(void *pVec, const void *pVal);                 // 0x00eae430
 typedef unsigned short u16;
 typedef int i32s;
 long _InterlockedExchange(volatile long *p, long v);
-struct Vec4f {
-    void *mpBegin;   // +0x00
-    void *mpEnd;     // +0x04
-    void *mpCap;     // +0x08
+struct Vec4f : VecU {
     void *mpAlloc;   // +0x0c (fixed allocator payload: SP_STL_Sound)
     void *mpAlloc2;  // +0x10
-    void Assign(const Vec4f &src);             // 0x00eae540 (declared, defined elsewhere)
 };
 #define Vec4fAssign(pT, pS) ((pT)->Assign(*(pS)))
 struct ResMusic {
@@ -365,7 +370,7 @@ static void CopyVec(Vec4f *pDst, const Vec4f *pSrc)
     FUN_00b93c60(n, (char *)pSrc + 0xc);
     u32 bytes = (u32)((char *)pSrc->mpEnd - (char *)pSrc->mpBegin);
     char *p = (char *)memcpy(pDst->mpBegin, pSrc->mpBegin, bytes);
-    pDst->mpEnd = p + bytes;
+    pDst->mpEnd = (float *)(p + bytes);
 }
 struct ListNode {
     ListNode *mpNext;   // +0x00
@@ -378,12 +383,7 @@ struct VecP {
     void *mpCap;     // +0x08
     u32   Count() const { return (u32)((char *)mpEnd - (char *)mpBegin) >> 2; }
     u32   Capacity() const { return (u32)((char *)mpCap - (char *)mpBegin) >> 2; }
-    void InsertRange(void *pos, ListNode *first, ListNode *last);  // 0x00eaefa0
-};
-struct VecU {                     // 12-byte u32/float vector (begin/end/cap)
-    float *mpBegin;               // +0x00
-    float *mpEnd;                 // +0x04
-    float *mpCap;                 // +0x08
+    void InsertRange(void *pos, ListNode *first, ListNode *last, void *tag);  // 0x00eaefa0
 };
 struct PlayerMusic {
     u8     mPad00[0x2c];
@@ -418,7 +418,6 @@ extern uint16_t gEmptyString16[];                               // 0x01667bac
 #pragma intrinsic(_InterlockedExchange)
 #define nullptr 0
 float GetCyclesToUnitsCoefficient(int32_t nUnits);              // 0x0093a420
-void FUN_00eaed40(float* pBuffer, int32_t nCount, const float* pValue);  // 0x00eaed40
 class cMessageServer {
 public:
 virtual void m00();
@@ -623,9 +622,7 @@ public:
     uint16_t* mpVolumesBufB;                                    // 0x18c
     uint16_t* mpVolumesBufC;                                    // 0x190
     uint8_t  mPad194[0x04];                                     // 0x194
-    float*   mpNotePitchesBegin;                                // 0x198
-    float*   mpNotePitchesEnd;                                  // 0x19c
-    float*   mpNotePitchesCap;                                  // 0x1a0
+    VecU     mNotePitches;                                      // 0x198
     uint8_t  mPad1A4[0x08];                                     // 0x1a4
     float    mfNotePitchesBuffer[3];                            // 0x1ac
     void*    mpList1B8Next;                                     // 0x1b8
@@ -651,68 +648,6 @@ public:
 
 // ---- items of slice s00eae0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int);  // 0x011e0744
-static int* VecGrowN(int* v, int* pos, unsigned n, int val)
-{
-    int* begin = (int*)v[0];
-    int* end = (int*)v[1];
-    unsigned cap = (unsigned)(v[2] - (int)end) >> 2;
-    if (cap < n) {
-        unsigned oldLen = (unsigned)(end - begin);
-        unsigned newCap = oldLen * 2;
-        if (oldLen == 0)
-            newCap = 1;
-        unsigned want = oldLen + n;
-        if (newCap < want)
-            newCap = want;
-        int* dst = newCap ? new int[newCap] : 0;
-        int* p = begin;
-        int* out = dst;
-        while (p != pos)
-            *out++ = *p++;
-        int* fillEnd = out + n;
-        int* q = out;
-        while (q != fillEnd)
-            *q++ = val;
-        while (p != end)
-            *out++ = *p++;
-        delete[] begin;
-        v[0] = (int)dst;
-        v[1] = (int)out;
-        v[2] = (int)(dst + newCap);
-        return out;
-    }
-    if (n != 0) {
-        unsigned tail = (unsigned)(end - pos);
-        if (n < tail) {
-            unsigned cnt = (unsigned)(end - (pos + n));
-            int* d = end;
-            int* s = end - n;
-            while (cnt--)
-                *--d = *--s;
-            v[1] = (int)(end + n);
-            int* s2 = pos;
-            while (s2 != pos + n)
-                *s2++ = val;
-            return pos;
-        } else {
-            unsigned copyFirst = tail;
-            int* w = end;
-            for (unsigned i = 0; i < n - tail; ++i)
-                *w++ = val;
-            v[1] = (int)w;
-            int* s = pos;
-            int* d = end;
-            while (copyFirst--)
-                *d++ = *s++;
-            v[1] = (int)d;
-            int* s2 = pos;
-            while (s2 != pos + n)
-                *s2++ = val;
-            return pos;
-        }
-    }
-    return pos;
-}
 struct AT {
 virtual void v00();
 virtual void v04();
@@ -869,9 +804,7 @@ struct cPlayerCityMusic_s00ea_ffc0 {
     bool Read(int stream);                                   // 0xeb0a60
 };
 typedef          int   s32;
-void  __fastcall FUN_00eae540(void* self, int, void* src);                                   // 0xeae540
 void  __fastcall FUN_00eaeef0(void* self, int, void* first, void* last, void* owner);        // 0xeaeef0
-void  __fastcall FUN_00eaefa0(void* self, int, void* a, void* b, void* c, void* d);          // 0xeaefa0
 void* __cdecl    FUN_00eaf410(void* first, void* last, void* dest);                          // 0xeaf410
 void  __fastcall FUN_00eaf510(void* self, int, void* out);                                   // 0xeaf510 AddNote
 void  __fastcall FUN_00eae610(void* self, int, u32 idx);                                     // 0xeae610 RemoveNote
@@ -1874,73 +1807,64 @@ void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(float value, unsigned* idx, f
 }
 
 // @ 0x00eae430
-void FUN_00eae430(int* v, int* pos, int* val)
+void VecU::Insert(float* pos, const float* val)
 {
-    int* end = (int*)v[1];
-    if (end != (int*)v[2]) {
-        if (pos <= val && val < end)
-            val = (int*)((char*)val + 4);
-        if (end != 0)
-            *end = end[-1];
-        int* p = pos;
-        int* e = (int*)v[1];
-        unsigned n = (unsigned)((e - 1) - pos) + 1;
-        int* q = e - n;
-        for (unsigned i = 0; i < n; ++i)
-            q[i] = p[i];
-        *pos = *val;
-        v[1] = v[1] + 4;
+    if (mpEnd != mpCap) {
+        const float* src = val;
+        if (pos <= val && val < mpEnd)
+            ++src;
+        if (mpEnd != 0)
+            *mpEnd = mpEnd[-1];
+        int bytes = (int)((char*)(mpEnd - 1) - (char*)pos);
+        memmove_imp((char*)mpEnd - (bytes >> 2) * 4, pos, (unsigned)bytes);
+        *pos = *src;
+        mpEnd += 1;
         return;
     }
-    int* begin = (int*)v[0];
-    int* end2 = (int*)v[1];
-    int oldLen = (int)(end2 - begin);
-    int newCap = oldLen ? oldLen * 2 : 1;
-    int* dst = newCap ? new int[newCap] : 0;
-    int before = (int)(pos - begin);
-    for (int i = 0; i < before; ++i)
-        dst[i] = begin[i];
-    dst[before] = *val;
-    for (int i = before; i < oldLen; ++i)
-        dst[i + 1] = begin[i];
-    if (v[0])
-        delete[] begin;
-    v[0] = (int)dst;
-    v[1] = (int)(dst + oldLen + 1);
-    v[2] = (int)(dst + newCap);
+    unsigned size = (unsigned)(mpEnd - mpBegin);
+    unsigned newCap = size * 2;
+    if (size == 0)
+        newCap = 1;
+    float* pNew = newCap ? (float*)EAAllocate(newCap * 4, "Simulator", 0, 0, "allocator.h", 0xd1) : 0;
+    int before = (int)((char*)pos - (char*)mpBegin);
+    float* slot = (float*)((char*)memcpy_(pNew, mpBegin, (unsigned)before) + (before >> 2) * 4);
+    if (slot)
+        *slot = *val;
+    int after = (int)((char*)mpEnd - (char*)pos);
+    float* pEndNew = (float*)((char*)memcpy_(slot + 1, pos, (unsigned)after) + (after >> 2) * 4);
+    if (mpBegin)
+        operator_delete_array(mpBegin);
+    mpBegin = pNew;
+    mpEnd = pEndNew;
+    mpCap = pNew + newCap;
 }
 
 // @ 0x00eae540
-int* FUN_00eae540(int* v, int* other)
+VecU* VecU::Assign(const VecU& other)
 {
-    if (other == v)
-        return v;
-    float* src = (float*)other[0];
-    float* dst = (float*)v[0];
-    float* srcEnd = (float*)other[1];
-    unsigned n = (unsigned)(srcEnd - src);
-    unsigned cap = (unsigned)((float*)v[2] - dst);
-    if (cap < n) {
-        float* nw = new float[n];
-        float* p = src; float* q = nw;
-        while (p != srcEnd) *q++ = *p++;
-        if (v[0]) delete[] (float*)v[0];
-        v[0] = (int)nw; v[1] = (int)(nw + n); v[2] = (int)(nw + n);
-        return v;
+    if (&other == this)
+        return this;
+    unsigned n = (unsigned)(other.mpEnd - other.mpBegin);
+    if ((unsigned)(mpCap - mpBegin) < n) {
+        float* pNew = FUN_00b968b0(n, other.mpBegin, other.mpEnd);
+        if (mpBegin)
+            operator_delete_array(mpBegin);
+        mpBegin = pNew;
+        mpCap = pNew + n;
+        mpEnd = pNew + n;
+        return this;
     }
-    unsigned have = (unsigned)((float*)v[1] - dst);
+    unsigned have = (unsigned)(mpEnd - mpBegin);
     if (have < n) {
-        float* p = src; float* q = dst;
-        while (q != (float*)v[1]) *q++ = *p++;
-        float* q2 = (float*)v[1]; float* p2 = (float*)other[0] + have;
-        while (p2 != srcEnd) *q2++ = *p2++;
-        v[1] = (int)((float*)v[0] + n);
-        return v;
+        memcpy_(mpBegin, other.mpBegin, have * 4);
+        const float* rest = other.mpBegin + (mpEnd - mpBegin);
+        memcpy_(mpEnd, rest, (unsigned)((char*)other.mpEnd - (char*)rest));
+        mpEnd = mpBegin + n;
+        return this;
     }
-    float* p = src; float* q = dst; float* e = (float*)other[1];
-    while (p != e) *q++ = *p++;
-    v[1] = (int)((float*)v[0] + n);
-    return v;
+    memcpy_(mpBegin, other.mpBegin, (unsigned)((char*)other.mpEnd - (char*)other.mpBegin));
+    mpEnd = mpBegin + n;
+    return this;
 }
 
 // @ 0x00eae8a0
@@ -2014,100 +1938,105 @@ void FUN_00eaea80(IReader* reader, int* v)
         if ((float*)v[1] < (float*)v[2])
             *(float*)v[1] = val, v[1] += 4;
         else
-            FUN_00eae430((int*)v, (int*)v[1], (int*)&val);
+            ((VecU*)v)->Insert((float*)v[1], &val);
     }
     reader->v1c();
 }
 
 // @ 0x00eaeb60
-void FUN_00eaeb60(int* v, int* pos, unsigned n, int* val)
+void cIntVec::InsertN(int* pos, unsigned n, const int* val)
 {
-    int* end = (int*)v[1];
-    unsigned have = (unsigned)(v[2] - (int)end) >> 2;
-    if (have < n) {
-        VecGrowN(v, pos, n, *val);
+    if ((unsigned)(mpCap_08 - mpEnd_04) < n) {
+        unsigned size = (unsigned)(mpEnd_04 - mpBegin_00);
+        unsigned newCap = size * 2;
+        if (size == 0)
+            newCap = 1;
+        if (newCap <= size + n)
+            newCap = size + n;
+        int* pNew = newCap ? (int*)EAAllocate(newCap * 4, "Simulator", 0, 0, "allocator.h", 0xd1) : 0;
+        int before = (int)((char*)pos - (char*)mpBegin_00);
+        int* q = (int*)((char*)memcpy_(pNew, mpBegin_00, (unsigned)before) + (before >> 2) * 4);
+        int v = *val;
+        for (unsigned i = 0; i < n; ++i)
+            q[i] = v;
+        int after = (int)((char*)mpEnd_04 - (char*)pos);
+        int* pEndNew = (int*)((char*)memcpy_(q + n, pos, (unsigned)after) + (after >> 2) * 4);
+        if (mpBegin_00)
+            operator_delete_array(mpBegin_00);
+        mpBegin_00 = pNew;
+        mpEnd_04 = pEndNew;
+        mpCap_08 = pNew + newCap;
         return;
     }
     if (n == 0)
         return;
-    int value = *val;
-    unsigned tail = (unsigned)(end - pos);
+    int* oldEnd = mpEnd_04;
+    int v = *val;
+    unsigned tail = (unsigned)(oldEnd - pos);
     if (n < tail) {
-        int* d = end;
-        int* s = end - n;
-        while (s != end) *--d = *--s;
-        v[1] = v[1] + n * 4;
-        int* w = pos;
-        unsigned k = n;
-        while (k--) *w++ = value;
+        int* from = oldEnd - n;
+        memcpy_(oldEnd, from, (unsigned)((char*)oldEnd - (char*)from));
+        mpEnd_04 += n;
+        memmove_imp((char*)oldEnd - (((char*)from - (char*)pos) >> 2) * 4, pos, (unsigned)((char*)from - (char*)pos));
+        for (unsigned i = 0; i < n; ++i)
+            pos[i] = v;
         return;
     }
     unsigned extra = n - tail;
-    int* w = end;
     for (unsigned i = 0; i < extra; ++i)
-        *w++ = value;
-    v[1] += extra * 4;
-    int* s = pos;
-    int* d = end;
-    while (s != end) *d++ = *s++;
-    v[1] += tail * 4;
-    int* w2 = pos;
-    unsigned k = n;
-    while (k--) *w2++ = value;
+        oldEnd[i] = v;
+    mpEnd_04 += extra;
+    memcpy_(mpEnd_04, pos, (unsigned)((char*)oldEnd - (char*)pos));
+    mpEnd_04 += tail;
+    for (int* p = pos; p != oldEnd; ++p)
+        *p = v;
 }
 
 // @ 0x00eaed40
-void FUN_00eaed40(int* v, int* pos, unsigned n, float* val)
+void VecU::InsertN(float* pos, unsigned n, const float* val)
 {
-    int* end = (int*)v[1];
-    unsigned have = (unsigned)(v[2] - (int)end) >> 2;
-    if (have < n) {
-        int* begin = (int*)v[0];
-        unsigned oldLen = (unsigned)(end - begin) >> 2;
-        unsigned newCap = oldLen * 2;
-        if (oldLen == 0)
+    if ((unsigned)(mpCap - mpEnd) < n) {
+        unsigned size = (unsigned)(mpEnd - mpBegin);
+        unsigned newCap = size * 2;
+        if (size == 0)
             newCap = 1;
-        if (newCap <= oldLen + n)
-            newCap = oldLen + n;
-        float* dst = newCap ? new float[newCap] : 0;
-        unsigned before = (unsigned)(pos - begin) >> 2;
-        float* out = dst;
-        float* p = (float*)begin;
-        for (unsigned i = 0; i < before; ++i) *out++ = *p++;
-        float value = *val;
-        for (unsigned i = 0; i < n; ++i) *out++ = value;
-        while (p != (float*)end) *out++ = *p++;
-        if (v[0]) delete[] (float*)v[0];
-        v[0] = (int)dst;
-        v[1] = (int)out;
-        v[2] = (int)(dst + newCap);
+        if (newCap <= size + n)
+            newCap = size + n;
+        float* pNew = 0;  // retail's fixed allocator hands out nothing here
+        int before = (int)((char*)pos - (char*)mpBegin);
+        float* q = (float*)((char*)memcpy_(pNew, mpBegin, (unsigned)before) + (before >> 2) * 4);
+        float v = *val;
+        for (unsigned i = 0; i < n; ++i)
+            q[i] = v;
+        int after = (int)((char*)mpEnd - (char*)pos);
+        float* pEndNew = (float*)((char*)memcpy_(q + n, pos, (unsigned)after) + (after >> 2) * 4);
+        mpBegin = pNew;
+        mpEnd = pEndNew;
+        mpCap = pNew + newCap;
         return;
     }
     if (n == 0)
         return;
-    float value = *val;
-    unsigned tail = (unsigned)(end - pos);
+    float* oldEnd = mpEnd;
+    float v = *val;
+    unsigned tail = (unsigned)(oldEnd - pos);
     if (n < tail) {
-        int* d = end;
-        int* s = end - n;
-        while (s != end) *--d = *--s;
-        v[1] = v[1] + n * 4;
-        float* w = (float*)pos;
-        unsigned k = n;
-        while (k--) *w++ = value;
+        float* from = oldEnd - n;
+        memcpy_(oldEnd, from, (unsigned)((char*)oldEnd - (char*)from));
+        mpEnd += n;
+        memmove_imp((char*)oldEnd - (((char*)from - (char*)pos) >> 2) * 4, pos, (unsigned)((char*)from - (char*)pos));
+        for (unsigned i = 0; i < n; ++i)
+            pos[i] = v;
         return;
     }
     unsigned extra = n - tail;
-    float* w = (float*)end;
-    for (unsigned i = 0; i < extra; ++i) *w++ = value;
-    v[1] += extra * 4;
-    float* s = (float*)pos;
-    float* d = (float*)end;
-    while (s != (float*)end) *d++ = *s++;
-    v[1] += tail * 4;
-    float* w2 = (float*)pos;
-    unsigned k = n;
-    while (k--) *w2++ = value;
+    for (unsigned i = 0; i < extra; ++i)
+        oldEnd[i] = v;
+    mpEnd += extra;
+    memcpy_(mpEnd, pos, (unsigned)((char*)oldEnd - (char*)pos));
+    mpEnd += tail;
+    for (float* p = pos; p != oldEnd; ++p)
+        *p = v;
 }
 
 // 0x00eaeef0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eaeef0/s00eaeef0.cpp
@@ -2139,8 +2068,9 @@ void FUN_00eaeef0(int* v, float* first, float* last)
 }
 
 // @ 0x00eaefa0
-void VecP::InsertRange(void *pos, ListNode *first, ListNode *last)
+void VecP::InsertRange(void *pos_, ListNode *first, ListNode *last, void *tag)
 {
+    (void)tag;
     if (first == last)
         return;
 
@@ -2148,53 +2078,51 @@ void VecP::InsertRange(void *pos, ListNode *first, ListNode *last)
     for (ListNode *it = first; it != last; it = it->mpNext)
         ++n;
 
-    u32 cap = Capacity();
-    if (n <= cap) {
-        u32 elemsEnd = (u32)((char *)mpEnd - (char *)mpBegin) >> 2;
-        u32 elemsBefore = (elemsEnd - ((u32)((char *)pos - (char *)mpBegin) >> 2));
-
-        if (n < elemsBefore) {
-            // shift the tail right by n and splice the source in
-            void *pTail = (char *)mpEnd - n * 4;
-            FUN_00eae010(mpEnd, pTail, (int *)mpEnd);
+    char *pos = (char *)pos_;
+    if (n <= (u32)((char *)mpCap - (char *)mpEnd) >> 2) {
+        char *oldEnd = (char *)mpEnd;
+        u32 tail = (u32)(oldEnd - pos) >> 2;
+        if (n < tail) {
+            // shift the tail right by n and copy the whole range into the gap
+            char *from = oldEnd - n * 4;
+            memcpy(oldEnd, from, (u32)(oldEnd - from));
             mpEnd = (char *)mpEnd + n * 4;
-            memmove((char *)mpEnd - (elemsBefore * 4), pos, elemsBefore * 4);
+            memmove_imp(oldEnd - (((u32)(from - pos) >> 2) * 4), pos, (u32)(from - pos));
             FUN_00eae010(first, last, (int *)pos);
             return;
         }
 
-        // append then move the tail
-        void *pInsert = pos;
-        ListNode *mid = first;
-        FUN_00eadb10(&pInsert, elemsBefore);
-        FUN_00eae010(mid, last, (int *)mpEnd);
-        mpEnd = (char *)mpEnd + (n - elemsBefore) * 4;
-        FUN_00eae040(mpEnd, pos, (int *)((char *)mpEnd + elemsBefore * 4));
-        mpEnd = (char *)mpEnd + elemsBefore * 4;
-        FUN_00eae040(first, mid, (int *)((char *)pos + elemsBefore * 4));
+        // the range is longer than the tail: its second part goes after the old end
+        void *mid = first;
+        FUN_00eadb10(&mid, tail);
+        FUN_00eae010(mid, last, (int *)oldEnd);
+        mpEnd = (char *)mpEnd + (n - tail) * 4;
+        memcpy(mpEnd, pos, (u32)(oldEnd - pos));
+        mpEnd = (char *)mpEnd + tail * 4;
+        FUN_00eae040(first, mid, (int *)(pos + tail * 4));
         return;
     }
 
-    // grow: new capacity = max(2*size, 1) rounded up to at least n+size
+    // grow: new capacity = max(2*size, 1), at least size + n
     u32 size = Count();
     u32 newCap = size * 2;
     if (size == 0)
         newCap = 1;
-    u32 need = size + n;
-    if (need >= newCap)
-        newCap = need;
+    if (newCap <= n + size)
+        newCap = n + size;
 
     void *pNew = 0;
     if (newCap != 0)
-        pNew = operator_new(newCap * 4, "Simulator", 0, 0);
+        pNew = EAAllocate(newCap * 4, "Simulator", 0, 0, "allocator.h", 0xd1);
 
-    char *pMid = (char *)memcpy(pNew, mpBegin, (u32)((char *)pos - (char *)mpBegin));
+    u32 before = (u32)(pos - (char *)mpBegin);
+    char *pMid = (char *)memcpy(pNew, mpBegin, before) + ((before >> 2) * 4);
     for (ListNode *it = first; it != last; it = it->mpNext) {
         *(u32 *)pMid = it->mValue;
         pMid += 4;
     }
-    u32 tailBytes = (u32)((char *)mpEnd - (char *)pos);
-    char *pEndNew = (char *)memcpy(pMid, pos, tailBytes) + tailBytes;
+    u32 tailBytes = (u32)((char *)mpEnd - pos);
+    char *pEndNew = (char *)memcpy(pMid, pos, tailBytes) + ((tailBytes >> 2) * 4);
 
     if (mpBegin != 0)
         operator_delete_array(mpBegin);
@@ -2378,7 +2306,7 @@ void PlayerMusic::AddNote(u32 *pOut)
         if (p != 0)
             *p = delta;
     } else {
-        FUN_00eae430(&pThis->mVec1e0, &delta);
+        pThis->mVec1e0.Insert(pThis->mVec1e0.mpEnd, &delta);
     }
     pThis->mLastTime = newTime;
 
@@ -2473,7 +2401,7 @@ void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
         if (p != 0)
             *p = saved1e0;
     } else {
-        FUN_00eae430(pVec1e0, &saved1e0);
+        pVec1e0->Insert(pVec1e0->mpEnd, &saved1e0);
     }
     if (pVec128->mpEnd < pVec128->mpCap) {
         float *p = pVec128->mpEnd++;
@@ -2597,10 +2525,10 @@ void* __cdecl FUN_00eaffc0(void* cont, char* cur, void* cont2, char* last, char*
         *(u32*)(dest + 0x10) = *(u32*)(cur + 0x10);
         *(u32*)(dest + 0x14) = *(u32*)(cur + 0x14);
         *(u32*)(dest + 0x18) = *(u32*)(cur + 0x18);
-        FUN_00eae540(dest + 0x1c, 0, cur + 0x1c);
-        FUN_00eae540(dest + 0x30, 0, cur + 0x30);
-        FUN_00eae540(dest + 0x44, 0, cur + 0x44);
-        FUN_00eae540(dest + 0x58, 0, cur + 0x58);
+        ((Vec4f*)(dest + 0x1c))->Assign(*(Vec4f*)(cur + 0x1c));
+        ((Vec4f*)(dest + 0x30))->Assign(*(Vec4f*)(cur + 0x30));
+        ((Vec4f*)(dest + 0x44))->Assign(*(Vec4f*)(cur + 0x44));
+        ((Vec4f*)(dest + 0x58))->Assign(*(Vec4f*)(cur + 0x58));
         cur  += 0x6c;
         dest += 0x6c;
         if (cur == *(char**)((char*)cont + 4))
@@ -2621,10 +2549,10 @@ void __cdecl FUN_00eb0050(void** out, void* sCont, char* sCur, void* sCont2, cha
             *(u32*)(dCur + 0x10) = *(u32*)(sCur + 0x10);
             *(u32*)(dCur + 0x14) = *(u32*)(sCur + 0x14);
             *(u32*)(dCur + 0x18) = *(u32*)(sCur + 0x18);
-            FUN_00eae540(dCur + 0x1c, 0, sCur + 0x1c);
-            FUN_00eae540(dCur + 0x30, 0, sCur + 0x30);
-            FUN_00eae540(dCur + 0x44, 0, sCur + 0x44);
-            FUN_00eae540(dCur + 0x58, 0, sCur + 0x58);
+            ((Vec4f*)(dCur + 0x1c))->Assign(*(Vec4f*)(sCur + 0x1c));
+            ((Vec4f*)(dCur + 0x30))->Assign(*(Vec4f*)(sCur + 0x30));
+            ((Vec4f*)(dCur + 0x44))->Assign(*(Vec4f*)(sCur + 0x44));
+            ((Vec4f*)(dCur + 0x58))->Assign(*(Vec4f*)(sCur + 0x58));
             dCur += 0x6c;
             if (dCur == *(char**)((char*)dCont + 4))
                 dCur = *(char**)dCont;
@@ -2712,7 +2640,7 @@ u8 __fastcall FUN_00eb0390(void* self_, int, void* out_)
     ClearBoolVec((void**)(out + 0x44), (void**)(out + 0x48));
     char* head  = (char*)self + 0x1b8;
     void* head0 = *(void**)head;
-    FUN_00eaefa0(out + 0x44, 0, out + 0x44, head0, head, out);
+    ((VecP*)(out + 0x44))->InsertRange(*(void**)(out + 0x44), (ListNode*)head0, (ListNode*)head, out);
     FUN_00eaeef0(out + 0x58, 0, self->mVecCBegin, self->mVecCEnd, out);
     return 1;
 }
@@ -3166,12 +3094,12 @@ cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
     mpVolumesBufB = gEmptyString16;
     mpVolumesBufC = gEmptyString16 + 1;
 
-    mpNotePitchesBegin = mfNotePitchesBuffer;
-    mpNotePitchesEnd = mfNotePitchesBuffer;
-    mpNotePitchesCap = mfNotePitchesBuffer + 3;
+    mNotePitches.mpBegin = mfNotePitchesBuffer;
+    mNotePitches.mpEnd = mfNotePitchesBuffer;
+    mNotePitches.mpCap = mfNotePitchesBuffer + 3;
 
     float fOne = 1.0f;
-    FUN_00eaed40(mfNotePitchesBuffer, 3, &fOne);
+    mNotePitches.InsertN(mNotePitches.mpBegin, 3, &fOne);
 
     mpList1B8Next = &mpList1B8Next;
     mpList1B8Prev = &mpList1B8Next;
