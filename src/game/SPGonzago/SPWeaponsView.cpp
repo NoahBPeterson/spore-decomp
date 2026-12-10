@@ -221,6 +221,7 @@ struct cSpatialObject {
     void* mpSpaceToolData;                           // 0x134  space-tool bound to this object
     void  DestroyAllEffects(int a);                  // 0x00c8b0a0
     void  StartEffect(u32 kind, int a, int b);       // 0x00c8b130
+    void  CreateEffect3(u32 kind, int a, int b);     // 0x00c8b060
     void  SetEffectScale(int key, float scale);      // 0x00c88a00
     u8    GetEffect(int key);                        // 0x00c88910
     void* GetEffectObject(int key);                  // 0x00c888e0
@@ -273,12 +274,22 @@ struct cSpatialObjectView_s00cc_3220 {
     void* mpObject;                                  // 0x00c
     char  pad010[0x34 - 0x10];
     union {
-        u8 mInGameMode;                              // 0x034  applied game-mode flag
-        u8 mFlag34;
+        struct {
+            union {
+                u8 mInGameMode;                      // 0x034  applied game-mode flag
+                u8 mFlag34;
+            };
+            u8 mModeVariant;                         // 0x035  secondary mode flag
+            u8 mPad36[2];
+        };
+        u32 mField34;                                // 0x034
     };
-    u8    mModeVariant;                              // 0x035  secondary mode flag
-    u8    mPad36[2];
-    u32   mField38;                                  // 0x038
+    union {
+        u32 mField38;                                // 0x038
+        struct { u8 mFlag38, mFlag39, mFlag3a, mFlag3b; };
+    };
+    u8    mFlag3c;                                   // 0x03c
+    u8    mFlag3d;                                   // 0x03d
 
     void  ctor();                                    // 0x00e92af0
     void  BaseDtor();                                // 0x00e92660
@@ -297,6 +308,10 @@ struct cProjectileQuery {
     u32  FUN_0104bf00();                             // 0x0104bf00
     u32  FUN_0104bf40();                             // 0x0104bf40
     u32  FUN_0104bf50();                             // 0x0104bf50
+    u32  FUN_0104bf10();                             // 0x0104bf10
+    u32  FUN_0104bf20();                             // 0x0104bf20
+    u32  FUN_0104bf30();                             // 0x0104bf30
+    u32  FUN_0104bef0();                             // 0x0104bef0
     u32  FUN_0104bd80();                             // 0x0104bd80
 };
 struct cAoEAreaView {                                // SP::cDefaultAoEArea as the view sees it
@@ -310,6 +325,12 @@ struct cViewSourceData {                             // what an object's Query(0
     void* mSubObj;                                   // 0x504  embedded sub-object (its vtable pointer): slot 0x18 = its owner, 0x1c = a float
     char  pad508[0x518 - 0x508];
     cProjectileQuery* mpTool;                        // 0x518
+};
+struct cViewBeamData {                               // what an object's Query(0x24630ce) returns
+    char  pad000[0x108];
+    void* mSub108;                                   // 0x108  embedded sub-object (its vtable pointer)
+    char  pad10c[0x134 - 0x10c];
+    cProjectileQuery* mpTool134;                     // 0x134
 };
 struct cNounLookup {
     void* FindNounByEmpireID(u32 id);                // 0x00b25f40
@@ -751,72 +772,68 @@ void cSpaceDefenseMissileView::HandleSimulationUpdate(int a, int b)
 }
 
 // @ 0x00cc2d70
-cSpatialObjectView* MakeDefaultBeamProjectileView(void* pObject)
+cSpatialObjectView* __stdcall MakeDefaultBeamProjectileView(void* pObject)
 {
-    cDefaultBeamProjectileView* pView =
-        (cDefaultBeamProjectileView*)operator_new(0x40, "Simulator/cDefaultBeamProjectileView", 0, 0);
-    if (pView == nullptr) {
-        pView = nullptr;
-    } else {
-        pView->mpEffectInfo = nullptr;
+    cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
+        operator_new(0x40, "Simulator/cDefaultBeamProjectileView", 0, 0, 0, 0);
+    if (pView) {
+        pView->ctor();
+        pView->mpVtbl = g_14767d0;
+        pView->mField34 = 0;
         pView->mFlag38 = 0;
         pView->mFlag39 = 0;
         pView->mFlag3a = 0;
         pView->mFlag3b = 0;
-        pView->mbLoadingModel = false;
-        pView->mbAnimationsStarted = false;
+        pView->mFlag3c = 0;
+        pView->mFlag3d = 0;
+    } else {
+        pView = nullptr;
     }
-
-    void* pData = nullptr;
+    cViewBeamData* pData = nullptr;
     if (pObject != nullptr)
-        pData = ((IRefCounted*)pObject)->Query((const void*)0x24630ce);
+        pData = (cViewBeamData*)((IRefCounted*)pObject)->Query((const void*)0x24630ce);
 
-    pView->SetObject(pObject);
+    VT_24_1(pView, pObject);
     pView->mFlag39 = 0;
-
-    uint32_t nEffect0 = GetBeamEffectId();
-    CreateEffectRef(nEffect0, 0, 0x246350au);
-    uint32_t nEffect1 = GetMuzzleEffectId();
-    CreateEffectRef(nEffect1, 0, 0x9138b729u);
-    uint32_t nEffect2 = GetHitEffectIdA();
-    pView->CreateEffect(nEffect2, 0);
-    uint32_t nEffect3 = GetHitEffectIdB();
-    pView->CreateEffect(nEffect3, 0);
-    uint32_t nEffect4 = GetHitEffectIdC();
-    pView->CreateEffect(nEffect4, 0);
-    SetEffectScale(0x246350au, 0x45000000u);
-    SetEffectScale(0x9138b729u, 0x45000000u);
-    SetEffectScale(0x246350bu, 0x45000000u);
-    SetEffectScale(0x246350cu, 0x45000000u);
-    SetEffectScale(0x246350du, 0x45000000u);
-
-    if (GetTrailEffectId() != 0) {
-        uint32_t nTrail = GetTrailEffectId();
-        pView->CreateEffect(nTrail, 0);
-        SetEffectScale(0x47f791au, 0x44800000u);
+    cSpatialObject* pObj = (cSpatialObject*)pView->mpObject;
+    cProjectileQuery* pTool = pData->mpTool134;
+    pObj->StartEffect(pTool->FUN_0104bf00(), 0, 0x246350a);
+    pObj->StartEffect(pTool->FUN_0104bf40(), 0, 0x9138b729);
+    pObj->CreateEffect3(pTool->FUN_0104bf10(), 0, 0x246350b);
+    pObj->CreateEffect3(pTool->FUN_0104bf20(), 0, 0x246350c);
+    pObj->CreateEffect3(pTool->FUN_0104bf30(), 0, 0x246350d);
+    pObj->SetEffectScale(0x246350a, g_14767c8);
+    pObj->SetEffectScale(0x9138b729, g_14767c8);
+    pObj->SetEffectScale(0x246350b, g_14767c8);
+    pObj->SetEffectScale(0x246350c, g_14767c8);
+    pObj->SetEffectScale(0x246350d, g_14767c8);
+    if (pTool->FUN_0104bef0() != 0) {
+        pObj->CreateEffect3(pTool->FUN_0104bef0(), 0, 0x47f791a);
+        pObj->SetEffectScale(0x47f791a, g_14767c4);
     }
 
-    pView->mpEffectInfo = nullptr;
+    pView->mField34 = 0;
     pView->mFlag38 = 0;
-
-    float fScale = ((cSpaceProjectile*)*(void**)((uint8_t*)pData + 0x108))->GetEffectId();
-    void* pEffect = FindEffect(0x246350au);
-    if (pEffect != nullptr) {
-        UpdateBeamEffect(pEffect, &fScale, 1);
-        if (GetProjectileType() == 0xe810d505u) {
-            uint32_t nTarget = ((cSpaceProjectile*)*(void**)((uint8_t*)pData + 0x108))->GetEffectId();
-            if (nTarget != 0) {
-                uint32_t nColor = ((cSpaceProjectile*)*(void**)((uint8_t*)pData + 0x108))->GetEffectId();
-                if (IsEmpireObjectValid((void*)(intptr_t)nColor)) {
-                    UpdateBeamEffect(pEffect, &nColor, 5);
-                    void* pSecond = FindEffect(0x9138b729u);
-                    if (pSecond != nullptr)
-                        UpdateBeamEffect(pSecond, &nColor, 5);
+    void* pSub = &pData->mSub108;
+    float fValue = ((float (__thiscall*)(void*))*((void***)pData->mSub108 + 0x1c / 4))(pSub);
+    cEffectHandle* e = (cEffectHandle*)pObj->GetEffectObject(0x246350a);
+    if (e) {
+        e->SetParam(1, &fValue, 1);
+        if (pTool->FUN_0104bd80() == 0xe810d505u) {
+            if (VT_18_0(pSub) != nullptr) {
+                float color[4];
+                void* pOwner = VT_18_0(pSub);
+                void* pColor = VT_0C_0(pOwner);
+                if (GetCreatureColorProperty(pColor, color)) {
+                    e->SetParam(5, color, 3);
+                    cEffectHandle* e2 = (cEffectHandle*)pObj->GetEffectObject(0x9138b729);
+                    if (e2)
+                        e2->SetParam(5, color, 3);
                 }
             }
         }
     }
-    return pView;
+    return (cSpatialObjectView*)pView;
 }
 
 // @ 0x00cc3000
