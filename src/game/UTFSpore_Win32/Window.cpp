@@ -1005,6 +1005,9 @@ bool WindowLayout::IsPointInWindow(Point2F pt)
   return hit;
 }
 
+extern const float g_13eb1bc;   // -1.0f
+extern const float g_1440ad8;   // +epsilon
+extern const float g_1432208;   // -epsilon
 // @ 0x00961150
 bool WindowLayout::ScreenToWindow(Point2F pt, Point2F& out)
 {
@@ -1022,10 +1025,10 @@ bool WindowLayout::ScreenToWindow(Point2F pt, Point2F& out)
   float inPoint[3] = { pt.x, pt.y, 0.0f };
   float nearPt[3];
   mInvGlobalXform.TransformPoint3(nearPt, inPoint);
-  float rayDir[3] = { 0.0f, 0.0f, -1.0f };
+  float rayDir[3] = { 0.0f, 0.0f, g_13eb1bc };
   float rayVec[3];
   mInvGlobalXform.TransformPoint3NoTrans(rayVec, rayDir);
-  if (rayVec[2] <= 1.1920929e-07f && -1.1920929e-07f <= rayVec[2]) {
+  if (g_1440ad8 >= rayVec[2] && rayVec[2] >= g_1432208) {
     out.x = 0.0f;
     out.y = 0.0f;
     return false;

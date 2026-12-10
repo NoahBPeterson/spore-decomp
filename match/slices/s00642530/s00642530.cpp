@@ -133,7 +133,7 @@ struct KV {
     KV(const KV& o) : key(o.key), val(o.val) { if (val.mp) val.mp->AddRef(); }
     KV(const Key3& k) : key(k) { val.mp = 0; }
 };
-void* __stdcall AllocKVNode(const KV* src) {
+__declspec(noinline) void* __stdcall AllocKVNode(const KV* src) {   // 0x006429d0
     char* node = (char*)NodeAlloc(0x20);
     new((void*)(node + 0x10)) KV(*src);
     return node;
@@ -276,8 +276,8 @@ struct KVMap {
     void DoInsertValueHint(Iter* out, Iter hint, const KV* kv, Tag);
     void DoInsertValueHint_00643ac0(Iter* out, Iter hint, const KV* kv, Tag);
     Iter DoInsertValueHintK(Iter hint, const KV* kv, Tag);
-    void DoInsertValueImpl(Iter* out, RBNode* parent, const KV* kv, Tag);
-    void DoInsertValue(Iter* out, const KV* kv, Tag);
+    void DoInsertValueImpl(Iter* out, RBNode* parent, const KV* kv, Tag);   // 0x00642a30
+    void DoInsertValue(Iter* out, const KV* kv, Tag);   // 0x00642b00
 };
 void KVMap::DoInsertValueHint(Iter* out, Iter pos, const KV* kv, Tag tag) {
     RBNode* hint = pos.n;
@@ -380,7 +380,7 @@ void Hub::Remove(const Key3* k) {
 }
 
 // @ 0x643740
-PoolList::PoolList() {
+__declspec(noinline) PoolList::PoolList() {
     fixed_pool_base tmp;
     tmp.mpHead = 0;
     tmp.init(buf, 0x960, 0x18, 4, 0);
@@ -398,17 +398,17 @@ struct Hub2 {
     Hub2();
     void Clear();
 };
-extern void* const g_vtbl_13eb394[];
+extern "C" char g_13eb394[], g_13ec458[], g_13ff768[], g_13ff760[], g_13ff750[];
 Hub2::Hub2() {
     uint32_t zero = 0;
     uint32_t ebx = 0;
     volatile uint32_t* v = (volatile uint32_t*)this;
-    v[1] = 0x13eb394;
-    v[2] = 0x13ec458;
+    v[1] = (uint32_t)g_13eb394;
+    v[2] = (uint32_t)g_13ec458;
     v[3] = ebx;
-    v[0] = 0x13ff768;
-    v[1] = 0x13ff760;
-    v[2] = 0x13ff750;
+    v[0] = (uint32_t)g_13ff768;
+    v[1] = (uint32_t)g_13ff760;
+    v[2] = (uint32_t)g_13ff750;
     // tree at 0x10 (anchor 0x14)
     AT(uint32_t, 0x18) = zero; AT(uint32_t, 0x1c) = zero; AT(uint32_t, 0x20) = zero;
     AT(uint32_t, 0x1c) = ebx; AT(uint8_t, 0x20) = (uint8_t)ebx; AT(uint32_t, 0x24) = ebx;

@@ -71,7 +71,8 @@ struct fixed_pool_base { void* mpHead; void* init(void*, size_t, size_t, size_t,
 struct PoolList {
     LNode* next; LNode* prev; fixed_pool_base pool;
     uint32_t buf[0x258];
-    PoolList();
+    PoolList();                                   // 0x00643740
+    void* operator new(size_t, void* p) { return p; }   // placement
     void clearList();
     int size();
     void erase(LNode** out, LIter pos);
