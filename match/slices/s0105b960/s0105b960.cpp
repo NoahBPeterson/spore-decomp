@@ -63,6 +63,8 @@ struct XformMsg {
     float     mScale;                            // +0x10
     Matrix33  mMat;                              // +0x14
     XformMsg();
+    XformMsg(const Vector3& pos, const Matrix33& rot)   // inlined ctor + SetRot at the call site
+        : mFlags(0), mCount(0), mPos(pos), mScale(1.0f), mMat(rot) {}
     void SetPos(const Vector3& v);               // 0x00571d40
     void SetRot(const Matrix33& r)               // inline in the original
     {
@@ -718,13 +720,10 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!effect)
             continue;
 
-        XformMsg msg;
-        msg.mFlags = 0;
-        msg.mCount = 0;
-        msg.mPos = g_effectPosition;
-        msg.mScale = 1.0f;
-        msg.mMat = g_effectRotation;
-        msg.SetPos(*marker->mLocation.GetPosition());
+        XformMsg msg(g_effectPosition, g_effectRotation);
+        msg.mPos = *marker->mLocation.GetPosition();
+        msg.mFlags |= 4;
+        ++msg.mCount;
         effect->SetXform(&msg);
         effect->Enable(0);
         effect->Release();

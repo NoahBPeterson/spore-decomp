@@ -25,10 +25,21 @@ class hkVector4 { public: float x, y, z, w; };
 //   +0x20 a plain int, +0x24 the "container A" interface, +0x28 the "container B" interface,
 //   +0x2c the root node, +0x30 entry count, +0x34 entry array (stride 0x20), +0x38 log2(numChildren).
 struct MoppInterface {
+    virtual void slot0();                                // slot 0 (+0)
+    virtual void slot1();                                // slot 1 (+4)
     virtual int  getNumSomething();                      // slot 2 (+8)
     virtual void* getData();                             // slot 3 (+0xc)
     virtual void addShape(const void* shape, int first, int last, int* outA, int* outB);   // slot 4 (+0x10)
     virtual void addShapeRange(const void* shape, int first, int last, int* outA, int* outB); // slot 5 (+0x14)
+};
+
+// The "container A" interface (+0x24): same first slots, but its +0x10 slot takes three arguments.
+struct MoppContainerA {
+    virtual void slot0();                                // slot 0 (+0)
+    virtual void slot1();                                // slot 1 (+4)
+    virtual int  getNumSomething();                      // slot 2 (+8)
+    virtual void* getData();                             // slot 3 (+0xc)
+    virtual void addShape(const void* shape, int owner, int mode);   // slot 4 (+0x10)
 };
 
 // A node of the MOPP tree built by 0x0111ffc0 (0xf8 bytes). `side`==0 means "first child", otherwise "last child".
@@ -57,7 +68,7 @@ struct MoppCompiler {
     MoppChainNode*    m_freeB;        // +0x18  (a smaller 0xbc-byte node)
     int32_t           m_freeBCount;   // +0x1c
     int32_t           m_i20;          // +0x20
-    MoppInterface*    m_ifaceA;       // +0x24
+    MoppContainerA*   m_ifaceA;       // +0x24
     MoppInterface*    m_ifaceB;       // +0x28
     MoppChainNode*    m_root;         // +0x2c
     int32_t           m_numEntries;   // +0x30
@@ -67,7 +78,7 @@ struct MoppCompiler {
     // 0x0111ffc0: build a node. `side` selects first/last child, `depth` is the recursion level.
     MoppChainNode* buildNode(MoppChainNode* parent, const int* primList, int side, int depth);
     // 0x011202d0: compile entry point.
-    MoppChainNode* compile(void* arg0, MoppInterface* ifaceB, int arg2, MoppInterface* ifaceA, void* source, uint32_t* arena);
+    MoppChainNode* compile(MoppInterface* ifaceB, int arg2, MoppContainerA* ifaceA, void* source, uint32_t* arena);
 };
 
 // The per-primitive record read by the cost helpers (only the fields they touch are named).

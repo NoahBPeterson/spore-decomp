@@ -19,6 +19,4 @@
                flags /O2 /MD /Gy /TP /arch:SSE
 01021bb0  213  sift-down: approximate.
 01021ca0  113  heap erase: approximate.
-01021da0   71  background-sim deleting dtor: approximate; the 4 releases are
-               present but the vector dtor call shape differs.
 01021e00   59  heapify: approximate.

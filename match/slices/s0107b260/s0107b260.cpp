@@ -81,6 +81,7 @@ public:
 } // namespace EA
 
 EA::Messaging::Server* MessageServer(); // 0x0067dcc0
+void EAllocDelete(void* p);              // 0x00f47380
 
 // ---------------------------------------------------------------------------
 // property objects
@@ -137,6 +138,7 @@ public:
     cUniverseSimulatorTuning();
     virtual ~cUniverseSimulatorTuning();
     virtual bool HandleMessage(uint32_t nMessage, cUniverseTuningMessage* pMessage);
+    cUniverseSimulatorTuning* DeletingDtor(uint32_t nFlags); // 0x0107be40
     void Init();                                   // 0x0107bed0
     void UpdateTuning();                           // 0x0107bd40
 };
@@ -428,10 +430,19 @@ void cUniverseSimulatorTuning::UpdateTuning()
 // ---------------------------------------------------------------------------
 // SP::cUniverseSimulatorTuning::~cUniverseSimulatorTuning
 // (the shipping scalar-deleting destructor lives at 0x0107be40)
-// @ 0x0107be40
 // ---------------------------------------------------------------------------
 cUniverseSimulatorTuning::~cUniverseSimulatorTuning()
 {
+}
+
+// the scalar deleting destructor: runs the destructor body, frees on the low flag bit
+// @ 0x0107be40
+cUniverseSimulatorTuning* cUniverseSimulatorTuning::DeletingDtor(uint32_t nFlags)
+{
+    this->cUniverseSimulatorTuning::~cUniverseSimulatorTuning();
+    if (nFlags & 1)
+        EAllocDelete(this);
+    return this;
 }
 
 // ---------------------------------------------------------------------------

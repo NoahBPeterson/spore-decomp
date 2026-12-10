@@ -18,10 +18,22 @@ typedef unsigned char  hkUchar;
 typedef unsigned short hkUint16;
 typedef unsigned int   hkUint32;
 
+// A user-declared constructor makes this non-POD, so MSVC returns it through a hidden pointer, as the binary does.
+class hkBool
+{
+public:
+	hkBool() {}
+	hkBool(bool b) : m_bool(b ? 1 : 0) {}
+	operator bool() const { return m_bool != 0; }
+private:
+	char m_bool;
+};
+
 // ---- monitor stream (TLS) ----------------------------------------------------------------------------------
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
-extern "C" unsigned __int64 __rdtsc(void);
+extern "C" unsigned __int64 __rdtsc();
+#pragma intrinsic(__rdtsc)
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorEndMarker[];             // 0x0149cc34
@@ -133,7 +145,7 @@ class hkPlaneShape : public hkShape { public:
     void collideSpheres(const void* input, hkVector4* out) const;               // 0x010c6c20
     void castSphere(const void* input, const hkCdBody& body, hkRayHitCollector& col) const;  // 0x010c6a40
     void getAabb(const hkTransform& t, float tol, hkAabb& aabb) const;          // 0x010c6d60
-    hkUchar castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const;   // 0x010c6d90
+    hkBool castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const;   // 0x010c6d90
     void calcStatistics(hkStatisticsCollector* c) const;                        // 0x010c69a0
 };
 
@@ -439,18 +451,23 @@ void hkPlaneShape::getAabb(const hkTransform& t, float tol, hkAabb& aabb) const
     hkAabbUtil::calcAabb(t, m_aabbExt, m_aabbMin, tol, aabb);
 }
 
-// @ 0x010c6d90
-hkUchar hkPlaneShape::castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const
+// hkMonitorStream: the TLS slots hold the stream pointers themselves (current write position and end)
+static __forceinline void hkMonitorStreamAddTimer(const void* tag)
 {
-    {
-        unsigned char* end = *(unsigned char**)TlsGetValue(g_hkMonitorStreamEndTls);
-        unsigned char* cur = *(unsigned char**)TlsGetValue(g_hkMonitorStreamCurrentTls);
-        if (cur < end) {
-            *(const char**)cur = "TtrcPlane";
-            *(unsigned int*)(cur + 4) = (unsigned int)__rdtsc();
-            TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 0xc);
-        }
+    unsigned char* end = (unsigned char*)TlsGetValue(g_hkMonitorStreamEndTls);
+    if ((unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        unsigned char* cur = (unsigned char*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        *(const void**)cur = tag;
+        unsigned int tsc = (unsigned int)__rdtsc();
+        *(unsigned int*)(cur + 4) = tsc;
+        TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 0xc);
     }
+}
+
+// @ 0x010c6d90
+hkBool hkPlaneShape::castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutput& out) const
+{
+    hkMonitorStreamAddTimer("TtrcPlane");
     float f0 = m_plane.x * in.m_from.x + (m_plane.y * in.m_from.y + m_plane.z * in.m_from.z) + m_plane.w;
     float f1 = m_plane.x * in.m_to.x + (m_plane.y * in.m_to.y + m_plane.z * in.m_to.z) + m_plane.w;
     if (0.0f <= f0 && f1 < 0.0f) {
@@ -466,27 +483,11 @@ hkUchar hkPlaneShape::castRay(const hkShapeRayCastInput& in, hkShapeRayCastOutpu
             out.m_hitFraction = t;
             out.m_normal = m_plane;
             out.m_shapeKey = 0xffffffff;
-            {
-                unsigned char* end = *(unsigned char**)TlsGetValue(g_hkMonitorStreamEndTls);
-                unsigned char* cur = *(unsigned char**)TlsGetValue(g_hkMonitorStreamCurrentTls);
-                if (cur < end) {
-                    *(const void**)cur = hkMonitorEndMarker;
-                    *(unsigned int*)(cur + 4) = (unsigned int)__rdtsc();
-                    TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 0xc);
-                }
-            }
+            hkMonitorStreamAddTimer(hkMonitorEndMarker);
             return 1;
         }
     }
-    {
-        unsigned char* end = *(unsigned char**)TlsGetValue(g_hkMonitorStreamEndTls);
-        unsigned char* cur = *(unsigned char**)TlsGetValue(g_hkMonitorStreamCurrentTls);
-        if (cur < end) {
-            *(const void**)cur = hkMonitorEndMarker;
-            *(unsigned int*)(cur + 4) = (unsigned int)__rdtsc();
-            TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 0xc);
-        }
-    }
+    hkMonitorStreamAddTimer(hkMonitorEndMarker);
     return 0;
 }
 
