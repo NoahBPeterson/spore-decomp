@@ -443,11 +443,6 @@ struct Layout {                                  // cSPUILayout
     void* FindWindowByID(uint32 id, int b);      // 0x008105b0
     void  Shutdown(int v);                       // 0x00811ad0
 };
-struct LayoutManager {                           // cSPUILayoutManager
-    void  SetAllWorldsVisibility(char v);        // 0x008106a0
-    void  Method10660(uint32 id, char v);        // 0x00810660
-    void* GetWorldMainWindow(uint32 id);         // 0x00810620
-};
 struct GameTimeManager {
     void  IncPauseGate(int v);                   // 0x00b32220
     void  DecPauseGate(int v);                   // 0x00b32250
@@ -1762,13 +1757,13 @@ void UIThing::FUN_00e02580(unsigned char enable)
         else
             gm->IncPauseGate(0x4bf38a4);
     }
-    LayoutManager* lm = (LayoutManager*)FUN_0080fee0();
+    cSPUILayoutManager* lm = (cSPUILayoutManager*)FUN_0080fee0();
     if (enable != 0)
         lm->SetAllWorldsVisibility(0);
-    lm->Method10660(0x5b598f7, enable);
-    lm->Method10660(0x5b598f6, enable);
-    lm->Method10660(0x5b598f9, enable);
-    lm->Method10660(0x5f1bfc10, enable);
+    lm->SetWorldVisibility(0x5b598f7, enable);
+    lm->SetWorldVisibility(0x5b598f6, enable);
+    lm->SetWorldVisibility(0x5b598f9, enable);
+    lm->SetWorldVisibility(0x5f1bfc10, enable);
     if (enable == 0)
         lm->SetAllWorldsVisibility(1);
     Enable(enable);
@@ -2076,7 +2071,7 @@ Elem24* FUN_00e02da0(Elem24* first, Elem24* last, Elem24* dstEnd)
 void UIThing::FUN_00e02e10()
 {
     char c = 0;
-    void* w = ((LayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
+    void* w = ((cSPUILayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
     if (w != 0) {
         void* x = ((VFP2)(*(void***)w)[0xf0 / 4])(w, 0x615b50d, 1);
         if (x != 0) {
@@ -2103,7 +2098,7 @@ void UIThing::FUN_00e02e80()
     FUN_00572020(&g147f0a0, 1);
     FUN_00435ed0(0x5da7b944, &g147f0a0);
     unsigned char bl = 0;
-    void* w = ((LayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
+    void* w = ((cSPUILayoutManager*)FUN_0080fee0())->GetWorldMainWindow(0x5f1bfc10);
     if (w != 0) {
         void* x = ((VFP2)(*(void***)w)[0xf0 / 4])(w, 0x615b50d, 1);
         if (x != 0) {
