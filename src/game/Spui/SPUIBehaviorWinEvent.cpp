@@ -20,7 +20,7 @@ struct IBehaviorWindow {
   virtual void Slot00();
   virtual void Slot01();
   virtual void Slot02();
-  virtual IBehaviorWindow* GetParent();  // +0x0c
+  virtual IBehaviorWindow* AsInterface(unsigned id);  // +0x0c
   virtual void Slot04();
   virtual IBehaviorWindow* GetManager(); // +0x14
   virtual void Slot06();
@@ -35,7 +35,7 @@ struct IBehaviorWindow {
   virtual void Slot15();
   virtual void Slot16();
   virtual void Slot17();
-  virtual void* GetActiveFocus();        // +0x48
+  virtual void* GetActiveFocus(int which); // +0x48
   virtual void Slot19();
   virtual void Slot20();
   virtual void Slot21();
@@ -141,6 +141,8 @@ extern bool CheckStatePredicate(void* arr, int n, void* counter); // 0x007fa520
 extern void* EA_Messaging_GetServer();                            // 0x00883860
 extern void MultiHeapDelete(void* p);                             // 0x00951330
 extern void* GetBehaviorWindowRef(void* p);                       // 0x007fe950
+extern void* FUN_005c2570(void* p);                               // 0x005c2570
+extern void* FUN_007fe970(void* p);                               // 0x007fe970
 extern void CreateBehaviorMsg(void* out, void* arg);              // 0x007fcc40
 
 struct WinEvent {
@@ -223,7 +225,7 @@ static int CreateStateFlagMsg(WinEvent* ev, void** out, unsigned kind, BehaviorE
 
 static int CreateChildStateMsg(WinEvent* ev, void** out, unsigned kind, BehaviorEventArgs* args) {
   IBehaviorWindow* win = ev->mpWindow;
-  IBehaviorWindow* parent = win ? win->GetParent() : 0;
+  IBehaviorWindow* parent = win ? win->AsInterface(0x8ed27e7au) : 0;
   if (args != 0 && (args->mType != 0x13 || parent == 0)) return 0;
   unsigned mask;
   if (kind == 0x25a5f8e) mask = 8;
@@ -231,10 +233,9 @@ static int CreateChildStateMsg(WinEvent* ev, void** out, unsigned kind, Behavior
   else mask = 4;
   if (args != 0 && (mask & (args->mOldFlags ^ args->mSubType)) == 0) return 0;
   IBehaviorMsg* local = 0;
-  void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
-  CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
+  CreateBehaviorMsg(&local, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
   unsigned state = win->GetState();
-  void* parentId = parent ? parent->GetParent() : 0;
+  void* parentId = parent ? parent->AsInterface(0xee3f516eu) : 0;
   local->SetAt(0, parentId);
   reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = state & mask;
   reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
@@ -409,7 +410,7 @@ bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArg
       void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
       CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
       IBehaviorWindow* win = mpWindow;
-      void* target = (args == 0) ? win->GetManager()->GetActiveFocus() : args->mpNested;
+      void* target = (args == 0) ? win->GetManager()->GetActiveFocus(expectedSubType) : args->mpNested;
       local->SetAt(0, GetBehaviorWindowRef(&mpWindow));
       reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = (target == win);
       reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
@@ -438,7 +439,7 @@ bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArg
       void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
       CreateBehaviorMsg(slot, reinterpret_cast<void*>(static_cast<intptr_t>(kind)));
       IBehaviorWindow* win = mpWindow;
-      local->SetAt(0, win->GetParent());
+      local->SetAt(0, FUN_007fe970(FUN_005c2570(&mpWindow)));
       reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = 1;
       reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
       *out = local;
