@@ -12,7 +12,6 @@ extern "C" char g_14404ac[];
 #include "EA/UTFWin/MultiHeapObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPool::LockedAlloc
 #include <intrin.h>
 #include <string.h>
 #include <new>
@@ -26,7 +25,6 @@ extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPoo
 #include "EA/UTFWin/Renderable2DBuilder.h"
 
 // ---- items of slice s00950bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_009289f0(unsigned, int, int, int, int, int);   // cSPMemPool::LockedAlloc
 void* __fastcall LockedAllocCall(void* self, int reserved, unsigned size,
                                  int, int, int, int, int);  // 0x009289f0
 extern void* g_pMemPool16c8b44;  // 0x016c8b44
@@ -859,20 +857,51 @@ struct TextLayoutObj {
   char pad2[4];
   uint32_t mFlag;  // +0x250
 };
-void* FUN_008976a0(void*);                              // 0x008976a0 (thiscall)
-void  FUN_0089cdf0(void*, int);                         // 0x0089cdf0
-void  FUN_008981f0(void*, const void*);                 // 0x008981f0
-void* FUN_00897670(void*);                              // 0x00897670
-void  FUN_0089b1e0(void*, const void*, int);            // 0x0089b1e0
-void  FUN_00897640(void*, float, float, float);         // 0x00897640
-void* FUN_0089d9a0(void*);                              // 0x0089d9a0
-float FUN_008975c0(void*);                              // 0x008975c0
-void  FUN_00897b40(void*, float, float, int, int, int); // 0x00897b40
-int   FUN_00897680(void*);                              // 0x00897680
-void  FUN_0089c5d0(void*, int);                         // 0x0089c5d0
-void  FUN_008945a0(void*, const void*);                 // 0x008945a0
+struct SpanLayout {                                       // EA::Text::LineLayout (stand-in)
+  char pad[0x54];
+  char* mpGlyphLayoutBegin;                               // +0x54
+  char* mpGlyphLayoutEnd;                                 // +0x58
+  float Validate();                                       // 0x008975c0
+  void OffsetSegment(float dx, float dy, unsigned first, unsigned count); // 0x00897b40
+};
+struct SpanCursor {                                       // typesetter's current-run state (stand-in)
+  char pad[0x248];
+  int mKind;                                              // +0x248
+  char pad2[4];
+  int mMultiLine;                                         // +0x250
+};
+struct SpanTypesetter {                                   // EA::Text::Typesetter (stand-in)
+  SpanLayout* GetLineLayout();                            // 0x008976a0
+  void Reset(bool);                                       // 0x0089cdf0
+  void SetStyle(const void* pStyle);                      // 0x008981f0
+  SpanCursor* GetCursor();                                // 0x00897670
+  void AddTextRun(const wchar_t* pText, unsigned count);  // 0x0089b1e0
+  void SetBounds(float width, float x, float y);          // 0x00897640
+  int  GetType();                                         // 0x00897680
+  void FinalizeLine();                                    // 0x0089d9a0
+  void NextLine(bool);                                    // 0x0089c5d0
+};
+struct SpanStyle {                                        // EA::Text::TextStyle (stand-in)
+  char pad[0x244];
+  int mHAlignment;                                        // +0x244
+  int mVAlignment;                                        // +0x248
+  int mJustify;                                           // +0x24c
+  int mWrap;                                              // +0x250
+  void CopyFrom(const void* pSrc);                        // 0x008945a0
+};
 struct Draw2DLike {
   virtual void v0();          // +0x0
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void v4();
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void v8();
+  virtual void v9();
+  virtual void v10();
+  virtual void DrawTextGlyphs(SpanLayout* pLayout);   // +0x2c (slot 11)
   void* mpRenderable;         // +0x4
   void* mpWindowMgr;          // +0x8
   uint32_t mColor;            // +0xc
@@ -881,9 +910,41 @@ struct Draw2DLike {
   char mBuilder[0x3bb8];      // +0x24 (Renderable2DBuilder mDefaultRenderable)
 };
 struct Draw2DWindowMgr {
-  virtual void w0();  // +0x0
-  char pad[0x88 - 4];
-  void* GetTextEngine();  // +0x88
+  virtual void w0();
+  virtual void w1();
+  virtual void w2();
+  virtual void w3();
+  virtual void w4();
+  virtual void w5();
+  virtual void w6();
+  virtual void w7();
+  virtual void w8();
+  virtual void w9();
+  virtual void w10();
+  virtual void w11();
+  virtual void w12();
+  virtual void w13();
+  virtual void w14();
+  virtual void w15();
+  virtual void w16();
+  virtual void w17();
+  virtual void w18();
+  virtual void w19();
+  virtual void w20();
+  virtual void w21();
+  virtual void w22();
+  virtual void w23();
+  virtual void w24();
+  virtual void w25();
+  virtual void w26();
+  virtual void w27();
+  virtual void w28();
+  virtual void w29();
+  virtual void w30();
+  virtual void w31();
+  virtual void w32();
+  virtual void w33();
+  virtual SpanTypesetter* GetTextEngine();  // +0x88 (slot 34)
 };
 // ---- items of slice s00952390 end
 
@@ -1383,7 +1444,7 @@ void* MemPool::Alloc(unsigned size)
         *p += -4;
         return v;
     }
-    return FUN_009289f0((unsigned)g_pMemPool16c8b44, (int)size, 0, 0, 0, 0);
+    return LockedAllocCall(g_pMemPool16c8b44, 0, (unsigned)size, 0, 0, 0, 0, 0);
 }
 
 // @ 0x00951dc0
@@ -1507,46 +1568,67 @@ void AddElement(float* self, float x0, float y0, float x1, float y1, float z)
 }
 
 // @ 0x00952390
-void FUN_00952390(Draw2DLike* self, const float* pRect, const uint16_t* pText, int count, void* pStyle, int halign, int valign)
+void __fastcall FUN_00952390(Draw2DLike* self, int unused, const float* pRect, const wchar_t* pText, int count,
+                             const void* pStyle, int wrap, int halign, int valign)
 {
-  if (count == -1) count = 0;
+  if (self->mpRenderable == 0) self->mpRenderable = self->mBuilder;
+  if (count == -1) count = (int)wcslen(pText);
+  if (pStyle == 0) pStyle = g_defaultTextStyle;
 
   Draw2DWindowMgr* pMgr = (Draw2DWindowMgr*)self->mpWindowMgr;
-  void* pEngine = pMgr->GetTextEngine();
+  SpanTypesetter* pTs = pMgr->GetTextEngine();
+  SpanLayout* pLayout = pTs->GetLineLayout();
+  pTs->Reset(true);
 
-  void* pLayout = FUN_008976a0(pEngine);
-  FUN_0089cdf0(pEngine, 1);
-
-  if (halign != 5 || valign != 4) {
-    FUN_008945a0(&pStyle, pStyle);
+  SpanStyle style;
+  if (wrap == 5 && halign == 4 && valign == 3) {
+    pTs->SetStyle(pStyle);
+  } else {
+    style.CopyFrom(pStyle);
+    if (wrap != 5) style.mWrap = wrap;
+    if (halign != 4) style.mHAlignment = halign;
+    if (valign != 3) style.mVAlignment = valign;
+    pTs->SetStyle(&style);
   }
-  FUN_008981f0(pEngine, &pStyle);
-  TextLayoutObj* pObj = (TextLayoutObj*)FUN_00897670(pEngine);
-  FUN_0089b1e0(pEngine, pText, count);
+  SpanCursor* pCur = pTs->GetCursor();
+  pTs->AddTextRun(pText, count);
 
-  if (pObj->mFlag == 0) {
-    FUN_00897640(pEngine, pRect[0], pRect[1], pRect[2] - pRect[0]);
-    FUN_0089d9a0(pEngine);
-    float fMetric = FUN_008975c0(pLayout);
-    if (pObj->mKind == 2) {
-      FUN_00897b40(pLayout, 0.0f, pRect[3] - pRect[1] - fMetric, (int)(pObj->mFlag), 0, 0);
-    } else if (pObj->mKind == 1) {
-      FUN_00897b40(pLayout, 0.0f, (pRect[3] - pRect[1] - fMetric) * 0.5f, 0, 0, 0);
+  if (pCur->mMultiLine == 0) {
+    pTs->SetBounds(pRect[2] - pRect[0], pRect[0], pRect[1]);
+    pTs->FinalizeLine();
+    float h = pLayout->Validate();
+    unsigned n = (unsigned)(pLayout->mpGlyphLayoutEnd - pLayout->mpGlyphLayoutBegin) >> 5;
+    if (pCur->mKind == 2) {
+      pLayout->OffsetSegment(0.0f, pRect[3] - pRect[1] - h, 0, n);
+    } else if (pCur->mKind == 1) {
+      pLayout->OffsetSegment(0.0f, (float)floor((pRect[3] - pRect[1] - h) * g_half), 0, n);
     }
+    self->DrawTextGlyphs(pLayout);
     return;
   }
 
-  FUN_00897640(pEngine, pRect[0], pRect[1], pRect[2] - pRect[0]);
-  while (FUN_00897680(pEngine) != 2) {
-    FUN_0089d9a0(pEngine);
-    float fAdv = FUN_008975c0(pLayout);
-    FUN_0089c5d0(pEngine, 0);
+  float y = pRect[1];
+  if (pCur->mKind != 0) {
+    float h = 0.0f;
+    pTs->SetBounds(pRect[2] - pRect[0], 0.0f, 0.0f);
+    while (pTs->GetType() != 2) {
+      pTs->FinalizeLine();
+      h += pLayout->Validate();
+      pTs->NextLine(false);
+    }
+    if (pCur->mKind == 2)
+      y = pRect[3] - h;
+    else if (pCur->mKind == 1)
+      y = (float)floor((pRect[3] - pRect[1] - h) * g_half) + y;
+    pTs->Reset(false);
+    pTs->AddTextRun(pText, count);
   }
-  if (pObj->mKind == 2) {
-  } else if (pObj->mKind == 1) {
+  pTs->SetBounds(pRect[2] - pRect[0], pRect[0], y);
+  while (pTs->GetType() != 2) {
+    pTs->FinalizeLine();
+    self->DrawTextGlyphs(pLayout);
+    pTs->NextLine(true);
   }
-  FUN_0089cdf0(pEngine, 0);
-  FUN_0089b1e0(pEngine, pText, count);
 }
 
 // @ 0x00952720
