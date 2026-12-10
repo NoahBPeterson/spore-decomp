@@ -552,14 +552,16 @@ struct RBNode {
     ResourceKey mKey;                                                        // +0x10
     uint32_t mValue;                                                         // +0x1c
 };
+struct RareMapKey { ResourceKey mKey; uint32_t mValue; };
+struct RBInsertResult { void* mpNode; uint8_t mbInserted; };
 struct RBAnchorSet {
     uint32_t pad0;
     RBNode mAnchor;                                                          // +0x04
     uint32_t mnSize;                                                         // +0x14
+    void DoInsertValueImpl(RBNode** pOut, RBNode* parent, RareMapKey* key, bool bForceToLeft);   // 0x0103b590 (thiscall, ret 0x10)
+    void DoInsertUnique(RBInsertResult* pOut, RareMapKey* key, bool bInsertUnique);               // 0x0103bc40 (thiscall, ret 0xc)
 };
-struct RareMapKey { ResourceKey mKey; uint32_t mValue; };
 void FUN_0103b1b0(int* a, int param2, int n, int start);
-struct RBInsertResult { void* mpNode; uint8_t mbInserted; };
 void FUN_0103b640(int* first, int* last, int extra);
 struct EntryTail {
     uint32_t w0;                                                             // +0x00
@@ -588,7 +590,10 @@ struct ObjV20 {
     virtual void v7();                                                       // +0x1c
     virtual void* v8();                                                      // +0x20
 };
-void FUN_0103b4e0(vector_s0103_b3e0<ResourceKey>* self, uint32_t count);
+struct FixedKeyVector : vector_s0103_b3e0<ResourceKey> {   // fixed_vector<ResourceKey>: pool pointer after the allocator
+    void* mpFixedBuffer;                                                     // +0x10
+    void Reserve(uint32_t count);                                            // 0x0103b4e0 (thiscall, ret 4)
+};
 // ---- items of slice s0103b3e0 end
 
 // ---- items of slice s0103d380 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -607,7 +612,6 @@ struct RBTree {
     u8     mPad11[3];
     u32    mSize;         // +0x14
     void   DoNukeSubtree(void* root);   // 0x009a9600
-    u32*   FUN_0103bc40(void* key0, void* key1, u8 flag);  // 0x0103bc40
     void   FUN_00c7f560(void** out, void* key);            // 0x00c7f560
     void   FUN_0103c6b0(void* node, void* key, void* key2, u32 flag);  // 0x0103c6b0
     u32*   FUN_0103de50(u32* key);      // 0x0103de50
@@ -901,11 +905,9 @@ extern "C" void* __cdecl FUN_0103c8a0(void* a, void* b, void* c);  // 0x0103c8a0
 extern "C" void* __cdecl FUN_00b3d300(void);                       // 0x00b3d300 SP::NounManager
 extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, int c);    // 0x00ac9310
 void* __cdecl SP_RelationshipManager();                    // 0x00b3d2c0
-extern "C" void* __cdecl FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 SP::EventLog
-extern "C" void* __cdecl FUN_00b8dad0(void);                       // 0x00b8dad0
-extern "C" void* __cdecl FUN_00675250(int a, int b);               // 0x00675250 Achievements::Controller
-extern "C" void* __cdecl FUN_00bd81f0(float f);                    // 0x00bd81f0
-extern "C" void* __cdecl FUN_00ffbe50(int a, int b);               // 0x00ffbe50 SP::GetUFOSimulator
+extern "C" void* __cdecl FUN_00675250(void);                       // 0x00675250 Achievements::Controller (no arguments)
+extern "C" void* __cdecl FUN_00ffbe50(void);                       // 0x00ffbe50 SP::GetUFOSimulator
+extern "C" void* __cdecl FUN_00b3d3e0(void);                       // 0x00b3d3e0 SP::EventLog
 extern "C" void  __cdecl FUN_00ff5270(void* a, float b, void* c);  // 0x00ff5270 SP::DoCommunityReaction
 extern "C" void  __cdecl FUN_013caa00(void);                       // 0x013caa00 static dtor
 extern "C" void  __cdecl FUN_00cd7d10(void);                       // 0x00cd7d10
@@ -932,10 +934,17 @@ public:
     void  __thiscall FUN_00bdbf10();                         // 0x00bdbf10
     void  __thiscall FUN_00ff0350(float f);                  // 0x00ff0350 cCityData::AddValue
     void  __thiscall FUN_00fffdd0(int a, int b);             // 0x00fffdd0
-    void* __thiscall FUN_00d06240(void* a);                  // 0x00d06240 cRelationshipManager::RecordEvent
+    float __thiscall FUN_00d06240(uint32_t a, uint32_t b, uint32_t ev, float f);  // 0x00d06240 cRelationshipManager::RecordEvent
+    int* __thiscall FUN_00b8dad0();                          // 0x00b8dad0 position of the planet object
+    void* __thiscall FUN_00bd81f0();                         // 0x00bd81f0 city data of the empire
     void  __thiscall FUN_00dd8640(int a, int b, int c, int d, int e, int f); // 0x00dd8640 PostFeedbackEvent
     void  __thiscall FUN_00676e90(int a, int b);             // 0x00676e90 Achievements::AutoTest
     void* __thiscall FUN_00b21340(void* a, void* b, void* c, void* d, void* e); // 0x00b21340 GetGameDataVector
+};
+class PlanetObjAd {                  // planet view: the object whose position is compared
+public:
+    uint8_t  m000[0x13c];
+    tHost*   mpObject;           // +0x13c
 };
 class SpVec24 {
 public:
@@ -964,7 +973,7 @@ public:
     SpVec3   mVecB0;             // +0x0b0
     SpVec24  mVecBC;             // +0x0bc
     uint8_t  m0c8[0x570];        // +0x0c8 -> +0x638
-    void*    m638;               // +0x638
+    uint32_t m638;               // +0x638
     void*    m63c;               // +0x63c
     uint8_t  m640[0xc];          // +0x640 -> +0x64c
     int      m64c;               // +0x64c
@@ -974,7 +983,6 @@ public:
     void __thiscall FUN_01040220();
     void __thiscall FUN_01040610();
     void __thiscall FUN_010406d0();  // 0x010406d0 (cSPSpaceTrading::FUN_010406d0)
-    static void __cdecl CollectSpicePile(void* param_1, void* param_2);  // 0x0103fe90 (cSPSpaceTrading::CollectSpicePile)
 };
 // ---- items of slice s0103fe90 end
 
@@ -1231,12 +1239,39 @@ struct GroupEntry {        // 0x24-byte element of the commodity-group table
 struct SpaceGame {
     void* get_00a1ad60();  // GetPlayerInventory (thiscall)
 };
+struct SlotAd {                      // cActionCircle::tSlot, 0x18 bytes
+    char  pad0[0xc];
+    Vec3f mPos;                      // +0xc
+    void  Reserve(void* pData);      // 0x00afa030 (thiscall, ret 4)
+};
+struct ActionCircleAd {
+    SlotAd* FindClosestFreeSlotPtr(const Vec3f* pos);   // 0x00afad70 (thiscall, ret 4)
+};
+struct CircleHolderAd {              // owner of an action circle
+    void GetCenter(Vec3f* pos, float* radius);          // 0x00bd7f70 (thiscall, ret 8)
+    ActionCircleAd* GetActionCircle();                  // 0x00bd7f50 (thiscall): this + 0x450
+};
+struct PlanetPosAd {
+    Vec3f* MakeRandomWorldPosition(Vec3f* out, const Vec3f* center, float minR, float maxR);  // 0x00b81780 (thiscall, ret 0x10)
+};
+struct ItemVecB;
+struct PlanetItemsAd {               // the planet-side object whose items the trade touches
+    char  pad0[0x134];
+    int*  mpDupBegin;                // +0x134, elements of 0x2c bytes
+    int*  mpDupEnd;                  // +0x138
+    char  pad1[0x20];
+    int*  mpVecBegin;                // +0x15c
+    int*  mpVecEnd;                  // +0x160
+    ItemVecB* getItems(int kind);    // 0x00b8dec0 (thiscall, ret 4)
+};
 struct TSx {
     char pad0[0xa0];
     RareTree  mRare;       // +0xa0
     char pad1[8];
     GroupEntry* mGroups;   // +0xbc
     bool f_ac70(int group, bool needInventory);
+    // @ 0x0103ad50
+    void f_ad50(void* pPlanet, Vec3i* pos, int amount, void* pCircle);
     void f_af90(void* p1, void* p2);
     bool f_b320(int* prop);
 };
@@ -1286,7 +1321,7 @@ struct ArtifactAd {
     void f_c69090();                                                // 0x00c69090 (thiscall)
 };
 struct SetterAd { void set(void* a, void* b); };                    // 0x00c74d30 (thiscall, 2 args)
-struct ModelAd  { int build(int angle, Vec3f* pos); };              // 0x00b7f190 (thiscall, 2 args)
+struct ModelAd  { int build(Vec3f* pos, int angle); };              // 0x00b7f190 (thiscall, 2 args)
 struct NounAd {
 virtual void z0();
 virtual void z1();
@@ -1310,9 +1345,6 @@ struct ItemElem {
     char  pad0[0x1c];
     float mValue;                    // +0x1c
     void add_00ff0350(float f);      // thiscall
-};
-struct Ad50 {                        // view of the trading object for the AddCitySpicePile call
-    void call_0103ad50(void* star, Vec3i* pos, uint amount, int extra);
 };
 struct RefObj_s0103_a480 { char pad[8]; V4 base; };
 struct VecDtor {
@@ -2140,6 +2172,8 @@ public:
     uint32_t FindRareGroup_0103a760(uint32_t groupID);
     void FUN_0103fba0(const ResourceKey* key, int value);
     void AddCommodityToInventory(const ResourceKey* id, int count);  // 0x0103fc10 (SP::cSPSpaceTrading::AddCommodityToInventory)
+    // @ 0x0103fe90
+    void CollectSpicePile(int unused, cSPSpaceTrading_s0103_fe90* pItem);  // 0x0103fe90 (SP::cSPSpaceTrading::CollectSpicePile, ret 8)
     void PerformTrade();  // 0x0103eff0 (SP::cSPSpaceTrading::PerformTrade)
 };
 }
@@ -2743,37 +2777,41 @@ bool TSx::f_ac70(int group, bool needInventory)
 }
 
 // @ 0x0103ad50
-void FUN_0103ad50(void* self, int* p2, int a3, int a4)
+void TSx::f_ad50(void* pPlanetArg, Vec3i* pos, int amount, void* pCircleArg)
 {
-    if ((*(int*)((char*)self + 0x160) - *(int*)((char*)self + 0x15c)) == 0) return;
-    ItemVecB* bp = ((ItemCtr*)self)->getItems(0);
+    PlanetItemsAd* pPlanet = (PlanetItemsAd*)pPlanetArg;
+    CircleHolderAd* pCircle = (CircleHolderAd*)pCircleArg;
+    if ((pPlanet->mpVecEnd - pPlanet->mpVecBegin) == 0) return;
+    ItemVecB* bp = pPlanet->getItems(0);
     int cnt = (int)(bp->mEnd - bp->mBegin);
     if (cnt == 0) return;
     uint matches = 0;
-    for (int* q = *(int**)((char*)self + 0x134); q != *(int**)((char*)self + 0x138); q += 3) {
-        if (q[0] == p2[0]) ++matches;
+    for (int* q = pPlanet->mpDupBegin; q != pPlanet->mpDupEnd; q += 11) {
+        if (q[0] == pos->x) ++matches;
     }
     if (matches >= (uint)(cnt * 2)) return;
-    Vec3f pos;
-    void* placed = 0;
-    if (a4 == 0) {
-        uint k = ((RngAd*)&g_rand)->nextInt(cnt);
-        Vec3f* v = ((WorldItemAd*)bp->mBegin[k])->getPos();
-        pos.x = v->x;
-        pos.y = v->y;
-        pos.z = v->z;
+    Vec3f where;
+    SlotAd* slot = 0;
+    if (pCircle != 0) {
+        float radius;
+        pCircle->GetCenter(&where, &radius);
+        slot = pCircle->GetActionCircle()->FindClosestFreeSlotPtr(&where);
+        if (slot != 0) {
+            where = slot->mPos;
+        } else {
+            Vec3f scratch;
+            where = *((PlanetPosAd*)PlanetModel())->MakeRandomWorldPosition(&scratch, &where, 0.0f, radius);
+        }
     } else {
-        pos.x = 0.0f;
-        pos.y = 0.0f;
-        pos.z = 0.0f;
+        uint k = ((RngAd*)&g_rand)->nextInt(cnt);
+        where = *((WorldItemAd*)bp->mBegin[k])->getPos();
     }
     void* item = 0;
-    FUN_0103a480(&item, p2, a3, 0.0f);
-    void* id = ((VItem3*)item)->v18(*(int*)((char*)item + 0x10), 1, pos);
-    FUN_00c731a0((int)self, 4, (int)id, 0);
-    if (a4 != 0) {
-        void* mgr = NounManager();
-        void* noun = mgr ? ((NounMgrAd*)mgr)->createNoun(0x2dd8c42) : 0;
+    FUN_0103a480(&item, (int*)pos, amount, 0.0f);
+    void* id = ((VItem3*)item)->v18(*(int*)((char*)item + 0x10), 1, where);
+    FUN_00c731a0((int)pPlanet, 4, (int)id, 0);
+    if (pCircle != 0) {
+        void* noun = ((NounMgrAd*)NounManager())->createNoun(0x2dd8c42);
         if (noun) {
             void* art = ((NounAd*)noun)->getArtifact(0x2dd8c33);
             if (art) {
@@ -2782,12 +2820,12 @@ void FUN_0103ad50(void* self, int* p2, int a3, int a4)
                 a->mPos.get_38(&apos);
                 int angle = a->mPos.get_2c();
                 ModelAd* model = (ModelAd*)PlanetModel();
-                int orient = model->build(angle, &apos);
+                int orient = model->build(&apos, angle);
                 a->mPos.set_3c(orient);
                 a->f_c69090();
                 void* aid = ((VItem2*)item)->v18(*(int*)((char*)item + 0x10), 1);
                 ((SetterAd*)art)->set(*(void**)((char*)item + 0x14), aid);
-                if (placed) FUN_00afa030(art);
+                if (slot) slot->Reserve(art);
             }
         }
     }
@@ -2819,8 +2857,8 @@ void TSx::f_af90(void* p1, void* p2)
             }
         }
     } else {
-        ((Ad50*)this)->call_0103ad50(p1, ((WorldObj*)p2)->pos_00b8dad0(), a, 0);
-        ((Ad50*)this)->call_0103ad50(p2, ((WorldObj*)p1)->pos_00b8dad0(), b, 0);
+        f_ad50(p1, ((WorldObj*)p2)->pos_00b8dad0(), a, 0);
+        f_ad50(p2, ((WorldObj*)p1)->pos_00b8dad0(), b, 0);
     }
 }
 
@@ -2954,30 +2992,30 @@ void WriteSTLSequenceT(IStreamWrite* stream, NPCVector* list)
 }
 
 // @ 0x0103b4e0
-void FUN_0103b4e0(vector_s0103_b3e0<ResourceKey>* self, uint32_t count)
+void FixedKeyVector::Reserve(uint32_t count)
 {
-    if ((uint32_t)self->size() < count) {
+    if ((uint32_t)(mpCapacity - mpBegin) < count) {
         ResourceKey* newBegin = 0;
         if (count != 0)
             newBegin = (ResourceKey*)operator_new(count * 0xc, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
-        FUN_00a11310(self->mpBegin, self->mpEnd, newBegin);
-        ResourceKey* oldBegin = self->mpBegin;
-        if (oldBegin != 0 && oldBegin != (ResourceKey*)&self->mpAllocator)
+        FUN_00a11310(mpBegin, mpEnd, newBegin);
+        ResourceKey* oldBegin = mpBegin;
+        if (oldBegin != 0 && oldBegin != (ResourceKey*)mpFixedBuffer)
             operator_delete_array(oldBegin);
-        int keep = (int)(self->mpEnd - oldBegin);
-        self->mpBegin = newBegin;
-        self->mpEnd = newBegin + keep;
-        self->mpCapacity = newBegin + count;
+        int keep = (int)(mpEnd - mpBegin);
+        mpBegin = newBegin;
+        mpEnd = newBegin + keep;
+        mpCapacity = newBegin + count;
     }
 }
 
 // @ 0x0103b590
-void FUN_0103b590(RBAnchorSet* tree, RBNode** pOut, RBNode* parent, RareMapKey* key, int bUnique)
+void RBAnchorSet::DoInsertValueImpl(RBNode** pOut, RBNode* parent, RareMapKey* key, bool bForceToLeft)
 {
     int left = 0;
-    if (bUnique == 0 && parent != &tree->mAnchor) {
+    if (!bForceToLeft && parent != &mAnchor) {
         bool less = key->mKey.instance < parent->mKey.instance;
         if (key->mKey.instance == parent->mKey.instance) {
             less = key->mKey.group < parent->mKey.group;
@@ -2995,8 +3033,8 @@ void FUN_0103b590(RBAnchorSet* tree, RBNode** pOut, RBNode* parent, RareMapKey* 
         node->mKey = key->mKey;
         node->mValue = key->mValue;
     }
-    RBTreeInsert(node, parent, &tree->mAnchor, left);
-    ++tree->mnSize;
+    RBTreeInsert(node, parent, &mAnchor, left);
+    ++mnSize;
     *pOut = node;
 }
 
@@ -3186,12 +3224,12 @@ int SP::cSPSpaceTrading_s0103_b3e0::ModifyTrade(bool bBuy, bool bProposal, cSpac
 }
 
 // @ 0x0103bc40
-void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
+void RBAnchorSet::DoInsertUnique(RBInsertResult* pOut, RareMapKey* key, bool bInsertUnique)
 {
-    RBNode* anchor = &tree->mAnchor;
+    RBNode* anchor = &mAnchor;
     RBNode* parent = anchor;
     bool less = true;
-    RBNode* node = tree->mAnchor.mpNodeParent;
+    RBNode* node = mAnchor.mpNodeParent;
     if (node != 0) {
         do {
             parent = node;
@@ -3206,12 +3244,12 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
     }
     RBNode* found = parent;
     if (less) {
-        if (parent == tree->mAnchor.mpNodeLeft) {
+        if (parent == mAnchor.mpNodeLeft) {
             RBNode* inserted = 0;
-            FUN_0103b590(tree, &inserted, parent, key, 0);
+            DoInsertValueImpl(&inserted, parent, key, false);
             pOut->mpNode = inserted;
             pOut->mbInserted = 1;
-            return (void**)pOut;
+            return;
         }
         found = (RBNode*)RBTreeDecrement(parent);
     }
@@ -3223,14 +3261,13 @@ void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
     }
     if (before) {
         RBNode* inserted = 0;
-        FUN_0103b590(tree, &inserted, parent, key, 0);
+        DoInsertValueImpl(&inserted, parent, key, false);
         pOut->mpNode = inserted;
         pOut->mbInserted = 1;
-        return (void**)pOut;
+        return;
     }
     pOut->mpNode = found;
     pOut->mbInserted = 0;
-    return (void**)pOut;
 }
 
 // @ 0x0103bd10
@@ -3363,14 +3400,14 @@ int FUN_0103bf70(cSpaceInventoryItem* a, cSpaceInventoryItem* b)
 }
 
 // @ 0x0103c1f0
-void FUN_0103c1f0(int* self, vector_s0103_b3e0<ResourceKey>* list)
+void FUN_0103c1f0(int* self, FixedKeyVector* list)
 {
     list->mpBegin = list->mpEnd;      // erase(begin(), end())
     int count = 0;
     ObjV20* writer = (ObjV20*)(*(ObjV20**)self)->v8();
     void* base = writer->v6();
     ReadInt32(base, &count, 1, 0);
-    FUN_0103b4e0(list, (uint32_t)count);
+    list->Reserve((uint32_t)count);
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
         ResourceKey key = {0, 0, 0};
         FUN_00ae2ed0(self, &key);
@@ -3793,12 +3830,12 @@ void FUN_0103d380(void* stream, RBTree* tree)
             ReadInt32((void*)VC0(void*, reader2, 0x18), &val, 1, 0);
             VC0(void, stream, 0x1c);
 
-            u32 key2[3];
-            key2[0] = key[0]; key2[1] = key[1]; key2[2] = key[2];
-            u8  flag = 0;
-            u32* node = tree->FUN_0103bc40(key, key2, flag);
-            if (flag == 0)
-                *(u32*)((char*)node + 0x1c) = val;
+            RareMapKey entry;
+            entry.mKey.instance = key[0]; entry.mKey.type = key[1]; entry.mKey.group = key[2];
+            entry.mValue = val;
+            RBInsertResult inserted;
+            ((RBAnchorSet*)tree)->DoInsertUnique(&inserted, &entry, false);
+            ((RBNode*)inserted.mpNode)->mValue = val;
             i++;
         } while (i < count);
     }
@@ -4514,67 +4551,45 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
 }
 
 // @ 0x0103fe90
-void __cdecl cSPSpaceTrading_s0103_fe90::CollectSpicePile(void* param_1, void* param_2)
+void SP::cSPSpaceTrading_s0103_eff0::CollectSpicePile(int unused, cSPSpaceTrading_s0103_fe90* self)
 {
-    (void)param_1;
-    cSPSpaceTrading_s0103_fe90* self = (cSPSpaceTrading_s0103_fe90*)param_2;
+    (void)unused;
 
-    int local_c = self->m64c;
-    int local_8 = self->m650;
-    int local_4 = self->m654;
-    void* piVar1 = (void*)&self->m638;
+    ResourceKey key;
+    key.instance = self->m64c;
+    key.type = self->m650;
+    key.group = self->m654;
+    AddCommodityToInventory(&key, (int)self->m638);
 
-    FUN_0103fc10((void*)&local_c, self->m638);
-    void* ebx = FUN_01021260();
-    void* pcVar4 = FUN_00b3d300();
-    void* iVar5 = (void*)((tHost*)pcVar4)->FUN_00b21340((void*)FUN_00cd7d10,
+    tHost* pPlanet = (tHost*)FUN_01021260();
+    tHost* pNounMgr = (tHost*)FUN_00b3d300();
+    void* pDataVec = pNounMgr->FUN_00b21340((void*)FUN_00cd7d10,
                        (void*)FUN_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
-    void* uVar6 = ((void*(__thiscall*)(void*))VFN((void*)&self->mVec34, 0x2c))((void*)&self->mVec34);
-    void* piVar7 = FUN_00ac9310((char*)iVar5 + 4, uVar6, (int)((uint32_t)param_2 & 0xffffff00u));
+    void* pName = ((void*(__thiscall*)(void*))VFN((void*)&self->mVec34, 0x2c))((void*)&self->mVec34);
+    void* pCity = FUN_00ac9310((char*)pDataVec + 4, pName, 0);
+    if (pCity == 0)
+        return;
 
-    if (piVar7 != 0) {
-        void* iVar5b = ((tHost*)ebx)->FUN_00c71e30();
-        void* iVar8 = FUN_01021300_s0103_fe90();
-        if (iVar5b != iVar8) {
-            void* pcVar9 = FUN_00b3d300();
-            void* sphere = ((tHost*)pcVar9)->FUN_00f67d90();
-            char cVar3 = ((tHost*)sphere)->FUN_00c75650();
-            if (cVar3 == 0) {
-                void* uVar10 = ((void*(__thiscall*)(void*, int))VFN(piVar7, 0x4c))(piVar7, 0x526e5d8);
-                void* rel = SP_RelationshipManager();
-                float fVar13 = *(float*)&uVar10;
-                fVar13 = *(float*)&uVar10;
-                (void)rel;
-                ((tHost*)rel)->FUN_00d06240((void*)0x3f800000);
-                ((tHost*)piVar7)->FUN_00bdbf10();
-                void* uVar6c = ((void*(__thiscall*)(void*))VFN(((char*)piVar7 + 0x120), 0x2c))((char*)piVar7 + 0x120);
-                FUN_00ff5270(piVar7, fVar13, uVar6c);
-            }
-            void* pcVar11 = FUN_00b3d3e0(0x70983f0e, 0x131a9f54, 0, 0, 1, 0);
-            ((tHost*)pcVar11)->FUN_00dd8640(0x70983f0e, 0x131a9f54, 0, 0, 1, 0);
-            local_c = 0; local_8 = 0; local_4 = 0;
-            FUN_006a1250(self->m63c, 0x34f1a4f, &local_c);
-            if (local_c == 0x82af541) {
-                void* pCVar12 = FUN_00675250(0x7c1a0684, 1);
-                ((tHost*)pCVar12)->FUN_00676e90(0x7c1a0684, 1);
-            }
+    if (pPlanet->FUN_00c71e30() != (void*)GetPlayerEmpire_s0103_eff0()) {
+        tHost* pSphere = (tHost*)((tHost*)FUN_00b3d300())->FUN_00f67d90();
+        if (pSphere->FUN_00c75650() == 0) {
+            float fReaction = ((tHost*)SP_RelationshipManager())->FUN_00d06240(
+                ((uint32_t(__thiscall*)(void*))VFN(pCity, 0x4c))(pCity), (uint32_t)SP_GetPlayerEmpireID(), 0x526e5d8, 1.0f);
+            ((tHost*)pCity)->FUN_00bdbf10();
+            void* pExtra = ((void*(__thiscall*)(void*))VFN(((char*)pCity + 0x120), 0x2c))((char*)pCity + 0x120);
+            FUN_00ff5270(pCity, fReaction, pExtra);
         }
-        local_8 = self->m650;
-        int iVar5c = self->m64c;
-        int iVar8c = self->m654;
-        void* piVar7b = FUN_00b8dad0();
-        if (((int*)piVar7b)[0] == iVar5c && ((int*)piVar7b)[1] == local_8 && ((int*)piVar7b)[2] == iVar8c) {
-            float fVar18 = (float)*(int*)piVar1;
-            if (*(int*)piVar1 < 0) {
-                fVar18 = fVar18 + 4294967296.0f;
-            }
-            fVar18 = -fVar18;
-            void* r1 = FUN_00bd81f0(fVar18);
-            ((tHost*)r1)->FUN_00ff0350(fVar18);
-            int iVar5d = *(int*)piVar1;
-            void* r2 = FUN_00ffbe50(1, iVar5d);
-            ((tHost*)r2)->FUN_00fffdd0(1, iVar5d);
-        }
+        ((tHost*)EventLog())->FUN_00dd8640(0x70983f0e, 0x131a9f54, 0, 0, 1, 0);
+        int found[3] = { 0, 0, 0 };
+        FUN_006a1250(self->m63c, 0x34f1a4f, found);
+        if (found[0] == 0x82af541)
+            ((tHost*)FUN_00675250())->FUN_00676e90(0x7c1a0684, 1);
+    }
+
+    int* pPos = ((PlanetObjAd*)pPlanet)->mpObject->FUN_00b8dad0();
+    if (pPos[0] == self->m64c && pPos[1] == self->m650 && pPos[2] == self->m654) {
+        ((tHost*)((tHost*)pCity)->FUN_00bd81f0())->FUN_00ff0350(-(float)self->m638);
+        ((tHost*)FUN_00ffbe50())->FUN_00fffdd0(1, (int)self->m638);
     }
 }
 
