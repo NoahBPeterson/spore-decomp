@@ -17,16 +17,6 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* 
 // ---- items of slice s005718f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
 namespace EA {
-class Stopwatch_s0057_18f0 {
-public:
-    uint64_t mnStartTime;
-    uint64_t mnTotalElapsedTime;
-    int mnUnits;
-    float mfStopwatchCyclesToUnitsCoefficient;
-    void Restart();  // 0x00571e80 (EA::Stopwatch::Restart)
-};
-}
-namespace EA {
 static inline uint64_t GetStopwatchCycleInline()
 {
     int64_t t;
@@ -166,7 +156,7 @@ bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* p
 
 // @ 0x00571e80
 namespace EA {
-void Stopwatch_s0057_18f0::Restart()
+void Stopwatch::Restart()
 {
     if (mnUnits == 1)
         mnStartTime = __rdtsc();
