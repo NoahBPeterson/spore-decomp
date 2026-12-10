@@ -23,14 +23,26 @@ extern "C" void __cdecl operator_delete_arr(void* p);   // 0x00f47380, global op
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);         // 0x00f473a0
 
-static inline uint8_t ClampUnitFloatToByte(float value)
-{
-    float clamped = value < 0.0f ? 0.0f : value;
-    clamped *= 255.0f;
-    if (clamped > 255.0f)
-        clamped = 255.0f;
-    return static_cast<uint8_t>(static_cast<int>(clamped + 0.5f));
-}
+#include "sse_helpers.h"
+static inline uint8_t ClampUnitFloatToByte(float v) { return SseSaturate255ToByte(v); }
+
+struct cElem {
+    float w;                                        // +0x00
+    rw::math::fpu::Vector3Template<float, 0> m;     // +0x04
+    rw::math::fpu::Vector3Template<float, 0> v;     // +0x10
+};
+
+struct cElemVec {
+    cElem* m_begin;                                 // +0x00
+    cElem* m_end;                                   // +0x04
+    cElem* m_cap;                                   // +0x08
+
+    // 0x00a9a630, not in this file yet.  noalias promises more than Insert keeps (it allocates and writes through
+    // m_begin).  It is here only so cl treats the pushed element as not escaping, which we think retail's cl knew
+    // from Insert's body earlier in this object.  Remove it when that body is here.
+    __declspec(noalias) void Insert(cElem* pos, const cElem* v);
+    void push_back(const cElem* v);
+};
 
 // Retail EA::ArgScript::cIParser slots: one more than the dev PDB from slot 19 (+0x4c) on, as in
 // EA/ArgScript/cIParser.h; this interface matches the retail vtable layout.
@@ -253,21 +265,18 @@ void SimpleVectorV3::push_back(const Vec3& value)
     }
 }
 
-struct SimpleVectorW {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
+struct SimpleVectorW : ::cElemVec {
     void* mpAllocData[2];
 
-    SimpleVectorW() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    SimpleVectorW() { m_begin = 0; m_end = 0; m_cap = 0; }
     __declspec(nothrow) ~SimpleVectorW();
     void Assign(const SimpleVectorW& rhs);                          // 0x00a9a3d0
 };
 
 SimpleVectorW::~SimpleVectorW()
 {
-    if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-        operator_delete__(mpBegin);
+    if (m_begin && reinterpret_cast<int*>(m_begin)[-1] != 0)
+        operator_delete__(m_begin);
 }
 
 struct cSurfaceVector {
@@ -541,11 +550,11 @@ extern "C" float* __cdecl ParseRangedVector3(float* out, void* parser, const cha
                                              float lo, float hi);   // 0x00840e10
 void __stdcall ScaleCurve(void* dst, const void* src);              // 0x007ed1b0
 void __cdecl ScaleVec3Vec(float scale, SimpleVectorV3* curves);     // 0x007ecc30
-void PushWiggleTransform(float* v);                                 // 0x00a9a7a0
 
 float kPiOver180 = 0.017453292f;                    // 0x01679348
 float kTimeScale = 1.0f;                            // 0x016792c0
 float sSinTable[32];                                // 0x01677840 (16-entry sin/cos pairs)
+extern float kWigglePhaseScale;                     // 0x0167935c (scales the 0..1 random wiggle phase)
 float kDefaultGravity[3] = {0.0f, 0.0f, -1.0f};     // 0x016792c4
 
 struct cEastlString {
@@ -822,21 +831,6 @@ extern "C" float* __cdecl CopyFloatRange(float* dst, const float* src,
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
 
-struct cElem {
-    float w;                                        // +0x00
-    float m[3];                                     // +0x04
-    float v[3];                                     // +0x10
-};
-
-struct cElemVec {
-    cElem* m_begin;                                 // +0x00
-    cElem* m_end;                                   // +0x04
-    cElem* m_cap;                                   // +0x08
-
-    void Insert(cElem* pos, const cElem* v);
-    void push_back(const cElem* v);
-};
-
 struct cElemVector {
     cElem     m_elem;                               // +0x00
     float*    m_begin;                              // +0x1c
@@ -1006,12 +1000,12 @@ void cElemVec::push_back(const cElem* v)
         m_end = p + 1;
         if (p != 0) {
             p->w = v->w;
-            p->m[0] = v->m[0];
-            p->m[1] = v->m[1];
-            p->m[2] = v->m[2];
-            p->v[0] = v->v[0];
-            p->v[1] = v->v[1];
-            p->v[2] = v->v[2];
+            p->m.x = v->m.x;
+            p->m.y = v->m.y;
+            p->m.z = v->m.z;
+            p->v.x = v->v.x;
+            p->v.y = v->v.y;
+            p->v.z = v->v.z;
         }
         return;
     }
@@ -2008,84 +2002,83 @@ void cParticleForceCommand::Execute(EA::ArgScript::cArguments& args)
     }
 }
 
+// Both table-interpolated results are built before either is stored, so cl computes the sine and cosine together.
+struct SinCosPair {
+    float s, c;
+    __forceinline SinCosPair(float s_, float c_) : s(s_), c(c_) {}
+};
+
 // @ 0x00aa61c0
 void cParticleWarpCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    args.MainArguments(0, 0, 0);
-    cParticlesDescription& desc = mState->mDesc;
+    int cnt;
+    args.MainArguments(0);
 
     {
         const char* const* s = args.OptionArguments("screw", 1);
         if (s)
-            desc.mScrew = Parser()->ParseFloat(*s);
+            mState->mDesc.mScrew = Parser()->ParseFloat(*s);
     }
     {
         const char* const* sp = args.OptionArguments("spiral", 1);
         if (sp) {
-            desc.mScrew = Parser()->ParseFloat(*sp);
-            desc.mFlags |= 0x20000000;
+            mState->mDesc.mScrew = Parser()->ParseFloat(*sp);
+            mState->mDesc.mFlags |= 0x20000000;
         }
     }
+    cElem wig;
     {
         const char* const* w = args.OptionArguments("wiggle", 4);
         if (w) {
-            float amp = Parser()->ParseFloat(w[0]);
-            float freq = Parser()->ParseFloat(w[1]);
+            Vec3 ampVec;
+            ampVec.x = 0.0f;
+            ampVec.y = 0.0f;
+            ampVec.z = Parser()->ParseFloat(w[0]);
+
+            wig.m = ampVec;
+            wig.w = Parser()->ParseFloat(w[1]);
             float phase = Parser()->ParseFloat(w[2]);
             float rnd = ParseRangedFloat(mParser, w[3], 0.0f, 1.0f);
 
-            float scaled = kTimeScale * (0.5f * rnd) + 12582912.0f;
-            int scaledInt = scaled;
-            uint32_t idx = scaledInt & 0xf;
-            float sc = sSinTable[idx * 2];
-            float cc = sSinTable[idx * 2 + 1];
-            float frac = 0.5f * rnd - (scaledInt - 0x4b400000) * kPiOver180;
+            float theta = kWigglePhaseScale * rnd;
+            union { float f; int i; } bits;
+            bits.f = kTimeScale * theta + 12582912.0f;
+            uint32_t idx = (bits.i & 0xf) * 2;
+            float frac = theta - (bits.i - 0x4b400000) * kPiOver180;
+            float sc = sSinTable[idx];
+            float cc = sSinTable[idx + 1];
 
-            float w1 = -(((cc - (sc * frac) * 0.5f) * frac + sc) * phase);
-            float w2 = (cc - ((cc * frac) * 0.5f + sc) * frac) * phase;
-
-            float wig[5];
-            wig[0] = amp;
-            wig[1] = freq;
-            wig[2] = 0.0f;
-            wig[3] = w2;
-            wig[4] = w1;
-            PushWiggleTransform(wig);
+            SinCosPair p((cc - (sc * frac) * 0.5f) * frac + sc, cc - ((cc * frac) * 0.5f + sc) * frac);
+            wig.v.y = -(p.s * phase);
+            wig.v.x = p.c * phase;
+            wig.v.z = 0.0f;
+            mState->mDesc.mWiggles.push_back(&wig);
         }
     }
     {
-        int cnt = 0;
         const char* const* wd = args.OptionArguments("wiggleDir", &cnt, 2, 3);
         if (wd) {
-            Parser()->ParseFloat(wd[0]);
-            float tmp[3];
-            float* v = Parser()->ParseVector3(tmp, wd[1]);
-            float dir[3];
-            dir[0] = v[0]; dir[1] = v[1]; dir[2] = v[2];
-            float axis[3];
-            axis[0] = kDefaultGravity[0];
-            axis[1] = kDefaultGravity[1];
-            axis[2] = kDefaultGravity[2];
-            if (cnt > 2) {
-                float t2[3];
-                float* v2 = Parser()->ParseVector3(t2, wd[2]);
-                axis[0] = v2[0]; axis[1] = v2[1]; axis[2] = v2[2];
-            }
-            PushWiggleTransform(dir);
+            wig.w = Parser()->ParseFloat(wd[0]);
+            wig.v = mParser->ParseVector3(wd[1]);
+            if (cnt > 2)
+                wig.m = mParser->ParseVector3(wd[2]);
+            else
+                wig.m = gDefaultVector;
+            mState->mDesc.mWiggles.push_back(&wig);
         }
     }
     {
         const char* const* ba = args.OptionArguments("bloomAlpha", 2);
         if (ba) {
-            desc.mBloomAlphaMax = ClampUnitFloatToByte(Parser()->ParseFloat(ba[0]));
-            desc.mBloomAlphaMin = ClampUnitFloatToByte(Parser()->ParseFloat(ba[1]) * 0.0625f);
+            mState->mDesc.mBloomAlphaMax = ClampUnitFloatToByte(Parser()->ParseFloat(ba[0]));
+            mState->mDesc.mBloomAlphaMin = ClampUnitFloatToByte(Parser()->ParseFloat(ba[1]) * 0.0625f);
         }
     }
     {
         const char* const* bs = args.OptionArguments("bloomSize", 2);
         if (bs) {
-            desc.mBloomSizeMax = ClampUnitFloatToByte(Parser()->ParseFloat(bs[0]));
-            desc.mBloomSizeMin = ClampUnitFloatToByte(Parser()->ParseFloat(bs[1]) * 0.0625f);
+            mState->mDesc.mBloomSizeMax = ClampUnitFloatToByte(Parser()->ParseFloat(bs[0]));
+            mState->mDesc.mBloomSizeMin = ClampUnitFloatToByte(Parser()->ParseFloat(bs[1]) * 0.0625f);
         }
     }
 }
