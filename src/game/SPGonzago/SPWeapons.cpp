@@ -208,9 +208,6 @@ struct CResourceProjectileW2 {
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1em5;                          // 0x01475160
 extern float g_1em3;                          // 0x013f9428
-extern float g_13ec4b4;                       // 0x013ec4b4  0.9f
-extern float g_1488874;                       // 0x01488874  0.1f
-extern float g_1485378;                       // 0x01485378  0.0f
 extern float g_13ec4b8;                       // 0x013ec4b8  1e-8f
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
@@ -3341,14 +3338,18 @@ void Simulator::cPathFollowingLocomotion_s00cb_a050::UpdateEndPoint(const Vector
     if (dx * dx + dy * dy + dz * dz <= g_1em5)
         return;
     *last = *pEnd;
-    float f = g_13ec4b4;
-    for (int idx = cnt - 2; idx > m30; idx--) {
+    float f = 0.9f;
+    int idx = cnt - 1;
+    for (;;) {
+        idx--;
+        if (idx <= m30)
+            break;
         Vector3* e = &mPath.mpBegin[idx];
         e->y = dy * f + e->y;
         e->x = dx * f + e->x;
         e->z = dz * f + e->z;
-        f = f - g_1488874;
-        if (!(f > g_1485378))
+        f = f - 0.1f;
+        if (!(f > 0.0f))
             break;
     }
 }
@@ -3586,7 +3587,7 @@ Vec3* Simulator::cGameData_s00cb_b020::GetDirection(Vec3* pOut)
         return pOut;
     }
     const Vec3& v = mLoco.mVec1c8;
-    if ((float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z) > g_1485378) {
+    if ((float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z) > 0.0f) {
         float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
         pOut->x = v.x * inv;
         pOut->y = v.y * inv;
