@@ -255,11 +255,78 @@ void* __thiscall cCountedSlot::FUN_00d070b0(uint32_t flags)
 }
 }  // namespace SP
 
+namespace SP {
+extern "C" const wchar_t g_1464c1c[];                    // 0x01464c1c  L"%d / %d"
+struct cWinBase {                                        // UI window; +0x80 sets its text
+#define D74PV(n) virtual void dpv##n();
+    D74PV(0) D74PV(1) D74PV(2) D74PV(3) D74PV(4) D74PV(5) D74PV(6) D74PV(7)
+    D74PV(8) D74PV(9) D74PV(10) D74PV(11) D74PV(12) D74PV(13) D74PV(14) D74PV(15)
+    D74PV(16) D74PV(17) D74PV(18) D74PV(19) D74PV(20) D74PV(21) D74PV(22) D74PV(23)
+    D74PV(24) D74PV(25) D74PV(26) D74PV(27) D74PV(28) D74PV(29) D74PV(30) D74PV(31)
+#undef D74PV
+    virtual void SetText(const wchar_t* text);           // +0x80
+};
+struct cLayoutD74 {
+    cWinBase* FUN_008105b0(unsigned id, int recursive);  // 0x008105b0 FindWindowByID
+};
+struct cOwnerD74 {                                       // city owner record
+    int   FUN_00ff0420();                                // 0x00ff0420 access flags (+0x14)
+    int*  FUN_005c65e0();                                // 0x005c65e0 city list (begin, end)
+};
+struct cOwnerVecD74 { cOwnerD74** mBegin; cOwnerD74** mEnd; };
+struct cPlanetRecD74 { void* pad[0x15c / 4]; };
+struct cPlanetD74 {
+    unsigned char pad00[0x13c];
+    cPlanetRecD74* mpRecord;                             // +0x13c
+    cOwnerVecD74* FUN_00c71000();                        // 0x00c71000
+};
+struct cTerraformD74 {
+    int FUN_00bbe470(cPlanetRecD74* rec);                // 0x00bbe470 explored count (ret 4)
+    int FUN_00bbce40(cPlanetRecD74* rec);                // 0x00bbce40 level (ret 4)
+};
+struct cTokenTransD74 { const wchar_t* FUN_01049f50(int index); };  // 0x01049f50
+struct cRefD74 { unsigned char pad00[0x84]; int mFlags; };
+struct cViewD74 { void* pad0; cLayoutD74* mpLayout; cRefD74* mpRef; };
+extern "C" cPlanetD74* __cdecl FUN_01021260();           // 0x01021260 active planet
+extern "C" cTerraformD74* __cdecl FUN_00b3d430();        // 0x00b3d430 TerraformingManager
+extern "C" int __cdecl FUN_009399c0(wchar_t* buf, const wchar_t* fmt, ...);  // 0x009399c0 Sprintf16
+extern "C" cTokenTransD74* g_16e0d08;                    // 0x016e0d08
+}  // namespace SP
+
 // @ 0x00d07470
 namespace SP {
 void __fastcall FUN_00d07470(void* this_, int unused)
 {
-    (void)this_;
+    cViewD74* self = (cViewD74*)this_;
+    int count = 0;
+    cPlanetD74* planet = FUN_01021260();
+    cOwnerVecD74* owners = planet->FUN_00c71000();
+    int n = (int)(owners->mEnd - owners->mBegin);
+    for (int i = 0; i < n; ++i) {
+        cOwnerD74* owner = owners->mBegin[i];
+        int want = self->mpRef->mFlags;
+        if (owner->FUN_00ff0420() == want) {
+            int* cities = owner->FUN_005c65e0();
+            count = (int)((cities[1] - cities[0]) >> 2);
+            break;
+        }
+    }
+    cPlanetRecD74* rec = planet->mpRecord;
+    int explored = FUN_00b3d430()->FUN_00bbe470(rec);
+    int shown = explored;
+    if (count > shown) shown = count;
+    cWinBase* w = self->mpLayout->FUN_008105b0(0x6270a57, 1);
+    if (w) {
+        wchar_t buf[30];
+        FUN_009399c0(buf, g_1464c1c, count, shown);
+        w->SetText(buf);
+    }
+    w = self->mpLayout->FUN_008105b0(0x6270a58, 1);
+    if (w) {
+        cPlanetRecD74* rec2 = planet->mpRecord;
+        int level = FUN_00b3d430()->FUN_00bbce40(rec2);
+        if (g_16e0d08) w->SetText(g_16e0d08->FUN_01049f50(level));
+    }
 }
 }  // namespace SP
 
