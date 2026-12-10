@@ -282,7 +282,7 @@ struct AnalysisVector {
     __declspec(noinline) AnalysisVector& assign(const AnalysisVector& other);
 };
 
-AnalysisInfo* __cdecl vecGrow(unsigned n, AnalysisInfo* first, AnalysisInfo* last);   // 0x00b84c20
+AnalysisInfo* __stdcall vecGrow(unsigned n, AnalysisInfo* first, AnalysisInfo* last);   // 0x00b84c20
 AnalysisInfo* __cdecl vecCopy(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dst); // 0x00b84c80
 void* __cdecl vecUninitCopy(void* result, AnalysisInfo* first, AnalysisInfo* last,
                             AnalysisInfo* dst, void* extra);                          // 0x00898b80
@@ -635,7 +635,10 @@ void cEditorLayer::AddObject(void* argp)
 // @ 0x00b37c60
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-struct Mat33 { float m[9]; };
+struct Mat33 {
+    float m[9];
+    Mat33& Matrix3Assign(const void* src);                  // 0x0041cb40
+};
 
 struct EffectsManager {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -675,6 +678,7 @@ struct XformMsg {
     Vec3           mPos;
     float          mW;
     Mat33          mRot;
+    void XformMsgCtor();                  // 0x00434040
 };
 
 struct CheatObject2 {
@@ -686,15 +690,15 @@ struct CheatObject2 {
 
 EffectsManager* __cdecl GetEffectsManager();       // 0x0067ddd0
 void* __cdecl GetPlanetModel();                    // 0x00b3d350
-Quat& __cdecl BuildSurfaceOrientation(void* model, Quat* out, const Vec3* v);      // 0x00b7f190
-Quat& __cdecl BuildSurfaceOrientation2(void* model, Quat* out, const Vec3* a, const Vec3* b); // 0x00b7f250
+struct PlanetModelOps {
+    Quat& BuildSurfaceOrientation(Quat* out, const Vec3* v);                  // 0x00b7f190
+    Quat& BuildSurfaceOrientation2(Quat* out, const Vec3* a, const Vec3* b);  // 0x00b7f250
+    Vec3& DirectionToSurfacePosition(Vec3* out, const Vec3* dir) const;       // 0x00b815a0
+};
 Mat33& __cdecl Matrix3FromQuaternion(Mat33* out, const Quat* q);                   // 0x0059c190
-void  __cdecl Matrix3Assign(Mat33* self, const void* src);                         // 0x0041cb40
-void  __cdecl LayerHelper3B5B80(cEditorLayer* self, void* a, int b);               // 0x00b35b80
-Vec3& __cdecl DirectionToSurfacePosition(void* model, Vec3* out, const Vec3* dir); // 0x00b815a0
+void* __stdcall LayerHelper3B5B80(void* out, int id);                              // 0x00b35b80 GetNounOffset
 void  __cdecl FormatString(wchar_t* dst, const wchar_t* fmt, int a, const wchar_t* b); // 0x0041e050
 void  __cdecl BuildCheatMessage(double value, void* buf, int a, int b, int c);      // 0x008822e0
-void  __cdecl XformMsgCtor(XformMsg* self);                                        // 0x00434040
 
 void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA, int idB, int arg6)
 {
@@ -726,7 +730,7 @@ void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA
     q.z = *(float*)0x0167ea00;
 
     Mat33 mat;
-    Matrix3Assign(&mat, (void*)0x0167ea08);
+    mat.Matrix3Assign((void*)0x0167ea08);
 
     Vec3 v = *a;
     XformMsg msg;
@@ -738,9 +742,9 @@ void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA
     if (b->x == *(float*)0x0167e9a4 &&
         b->y == *(float*)0x0167e9a8 &&
         b->z == *(float*)0x0167e9ac)
-        BuildSurfaceOrientation(GetPlanetModel(), &q, a);
+        ((PlanetModelOps*)GetPlanetModel())->BuildSurfaceOrientation(&q, a);
     else
-        BuildSurfaceOrientation2(GetPlanetModel(), &q, a, b);
+        ((PlanetModelOps*)GetPlanetModel())->BuildSurfaceOrientation2(&q, a, b);
 
     Matrix3FromQuaternion(&mat, &q);
     msg.mRot = mat;
@@ -751,7 +755,7 @@ void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA
 
     if (idA != -1) {
         char tmp[16];
-        LayerHelper3B5B80(this, &tmp, idA);
+        LayerHelper3B5B80(&tmp, idA);
         target->gv44(5, &tmp, 3);
     }
 
@@ -784,7 +788,7 @@ void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA
 
     if (key == 0x147e293) {
         Vec3 dir;
-        DirectionToSurfacePosition(GetPlanetModel(), &dir, a);
+        ((PlanetModelOps*)GetPlanetModel())->DirectionToSurfacePosition(&dir, a);
 
         float len2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
         float root;
@@ -810,13 +814,13 @@ void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA
             EffectsManager* fx2 = GetEffectsManager();
             if (fx2->CreateEffect(0xf740edd5u, 0, (void**)&ref)) {
                 XformMsg msg2;
-                XformMsgCtor(&msg2);
+                msg2.XformMsgCtor();
                 msg2.mFlags |= 4;
                 msg2.mCount++;
                 msg2.mPos = dir;
 
                 Quat q2;
-                BuildSurfaceOrientation(GetPlanetModel(), &q2, a);
+                ((PlanetModelOps*)GetPlanetModel())->BuildSurfaceOrientation(&q2, a);
                 Matrix3FromQuaternion(&mat, &q2);
                 msg2.mRot = mat;
                 msg2.mFlags |= 2;
