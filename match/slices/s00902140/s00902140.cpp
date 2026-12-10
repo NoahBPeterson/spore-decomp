@@ -96,4 +96,3 @@ il2c_R D_00902140::FUN_00902140(int a8, int a12)
     t1061 = (int)((*(int*)&v_l8[0]));
     return il2c_R((t1023), (t1061), ((int)0));
 }
-
