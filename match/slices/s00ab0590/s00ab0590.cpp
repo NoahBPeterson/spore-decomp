@@ -193,6 +193,19 @@ struct StopSinkHolder
     IStopSink  mSink;                                       // +0x08
 };
 
+struct Vector2 { float x, y; Vector2() {} Vector2(const Vector2& v) : x(v.x), y(v.y) {} };
+struct Matrix3 {
+    float m[9];
+    Matrix3& operator=(const Matrix3& o);                           // 0x0041cb40
+};
+extern const Vector3 kVectorZero;                                   // 0x01679474
+extern const Vector3 kVector1679420;                                // 0x01679420
+extern const Vector2 kVector2Init;                                  // 0x01679450
+extern const Matrix3 kMatrixIdentity;                               // 0x01679540
+extern const double  kInverseRateInit;                              // 0x01454410
+extern const float   kFloat1418f90;                                 // 0x01418f90
+extern const float   kFloat13f0620;                                 // 0x013f0620
+
 class cParticlesEffect : public CEffectBase0, public CEffectBase1, public IStoppable
 { public:
     bool                   mStarted;                        // +0x14
@@ -202,38 +215,70 @@ class cParticlesEffect : public CEffectBase0, public CEffectBase1, public IStopp
     cParticlesDescription* mDesc;                           // +0x24
     void*                  mpOwner;                         // +0x28
     IAudioSource*          mpAudioSource;                   // +0x2c
-    uint32_t               mPad30[6];
+    uint32_t               mPad30;                          // +0x30
+    uint32_t               mPad34;                          // +0x34
+    double                 mTime38;                         // +0x38
+    bool                   mFlag40;                         // +0x40
+    uint8_t                mPad41[7];                       // +0x41
     double                 mParticleSystemTime;             // +0x48
     int                    mCurrentCycle;                   // +0x50
     uint32_t               mPad54;
     double                 mInverseRateCurveTime;           // +0x58
     float                  mParticlesToGenerate;            // +0x60
     Vector3                mDirectionalForcesSum;           // +0x64
-    uint32_t               mPad70[(0x9c - 0x70) / 4];
+    uint32_t               m70, m74, m78, m7c, m80, m84;    // +0x70 .. +0x84
+    float                  m88;                             // +0x88
+    Vector3                m8c;                             // +0x8c
+    float                  m98;                             // +0x98
     float                  mRetriggerTime;                  // +0x9c
     Vector3                mBoundsMin;                      // +0xa0 (x, y, z)
     Vector3                mBoundsMax;                      // +0xac
-    uint32_t               mPadb8[(0xcc - 0xb8) / 4];
+    float                  mb8;                             // +0xb8
+    Vector3                mbc;                             // +0xbc
+    uint16_t               mc8, mca;                        // +0xc8, +0xca
     Vector3                mLocation;                       // +0xcc (source transform translation)
     float                  mScale;                          // +0xd8
-    uint32_t               mPaddc[(0x138 - 0xdc) / 4];
+    Matrix3                mMatrixDC;                       // +0xdc
+    uint16_t               m100, m102;                      // +0x100, +0x102
+    Vector3                m104;                            // +0x104
+    float                  m110;                            // +0x110
+    Matrix3                mMatrix114;                      // +0x114
     Vector3                mLastEmitLocation;               // +0x138
-    uint32_t               mPad144[(0x190 - 0x144) / 4];
+    uint16_t               m144, m146;                      // +0x144, +0x146
+    Vector2                m148, m150, m158;                // +0x148 .. +0x15c
+    float                  m160, m164, m168, m16c, m170;    // +0x160 .. +0x170
+    Vector3                m174;                            // +0x174
+    float                  m180;                            // +0x180
+    uint32_t               m184;                            // +0x184
+    float                  m188, m18c;                      // +0x188, +0x18c
     float                  mCurrentEmitRateScale;           // +0x190
-    uint32_t               mPad194[(0x1b0 - 0x194) / 4];
+    float                  m194, m198, m19c;                // +0x194 .. +0x19c
+    uint32_t               mPad1a0;                         // +0x1a0
+    Vector3                m1a4;                            // +0x1a4
     ParticleSegmentRef    mpSegmentA;                      // +0x1b0
     ParticleSegmentRef    mpSegmentB;                      // +0x1b4
     ParticleSegmentRef    mpSegmentC;                      // +0x1b8
-    uint32_t               mPad1bc[(0x1e4 - 0x1bc) / 4];
+    bool                   m1bc, m1bd, m1be;                // +0x1bc .. +0x1be
+    uint8_t                mPad1bf;
+    float                  m1c0, m1c4, m1c8, m1cc, m1d0, m1d4;   // +0x1c0 .. +0x1d4
+    int                    m1d8, m1dc;                      // +0x1d8, +0x1dc
+    uint32_t               m1e0;                            // +0x1e0 (before the vertex vector)
     SpVector<RefVertex>    mVertices;                       // +0x1e4
     CountedParticleBuffer  mpBufferA;                       // +0x1fc (counted buffer, header at -4)
-    uint32_t               mPad200[(0x214 - 0x200) / 4];
+    uint32_t               m200, m204;                      // +0x200, +0x204
+    uint32_t               mPad208[2];
+    bool                   m210;                            // +0x210
+    uint8_t                mPad211[3];
     CountedParticleBuffer  mpBufferB;                       // +0x214
-    uint32_t               mPad218[(0x228 - 0x218) / 4];
+    uint32_t               m218, m21c;                      // +0x218, +0x21c
+    uint32_t               mPad220[2];
     StopSinkHolder*        mpStopSlot;                      // +0x228
-    uint32_t               mPad22c;                         // +0x22c
+    bool                   m22c;                            // +0x22c
+    uint8_t                mPad22d[3];
     int                    mSoundIndex2;                    // +0x230
     int                    mSoundIndex;                     // +0x234
+    uint32_t               mPad238;
+    bool                   m23c;                            // +0x23c
 
     cParticlesEffect(cParticlesDescription* pDesc, void* pOwner);   // 0x00ab0790
     ~cParticlesEffect();                                            // 0x00ab0c30
@@ -251,40 +296,87 @@ void operator delete(void* p);                                  // 0x00f47380 (C
 // @ 0x00ab0790
 cParticlesEffect::cParticlesEffect(cParticlesDescription* pDesc, void* pOwner)
 {
+    mRefCount = 0;
     mStarted = false;
     mDelayedStopActive = false;
     mPad16[0] = 1;                                          // +0x16: enabled
     mPad16[1] = 0;
     mParticles.mpNext = (cParticle*)&mParticles.mpNext;           // intrusive list head
     mParticles.mpPrev = (cParticle*)&mParticles.mpNext;
+    mTime38 = 0.0;
+    mParticleSystemTime = 0.0;
+    mParticlesToGenerate = 0.0f;
     mParticles.mCount = 0;
-    mDesc = pDesc;
+    mInverseRateCurveTime = kInverseRateInit;
     mpOwner = pOwner;
     mpAudioSource = 0;
-    mParticleSystemTime = 0.0;
+    mPad30 = 0;
+    mFlag40 = false;
     mCurrentCycle = 0;
-    mInverseRateCurveTime = -1.0;
-    mParticlesToGenerate = 0.0f;
-    mDirectionalForcesSum = Vector3(0.0f, 0.0f, 0.0f);
+    mDesc = pDesc;
+    mDirectionalForcesSum = kVectorZero;
+    m70 = 0; m74 = 0; m78 = 0; m7c = 0; m80 = 0; m84 = 0;
+    m88 = 0.0f;
+    m8c = kVectorZero;
+    m98 = 0.0f;
     mRetriggerTime = 0.0f;
-    mBoundsMin = Vector3(0.0f, 0.0f, 0.0f);
-    mBoundsMax = Vector3(0.0f, 0.0f, 0.0f);
-    mLocation = Vector3(0.0f, 0.0f, 0.0f);
-    mScale = 0.0f;
-    mLastEmitLocation = Vector3(0.0f, 0.0f, 0.0f);
-    mCurrentEmitRateScale = 0.0f;
+    mBoundsMin.x = 0.0f; mBoundsMin.y = 0.0f; mBoundsMin.z = 0.0f;
+    mBoundsMax.x = 0.0f; mBoundsMax.y = 0.0f; mBoundsMax.z = 0.0f;
+    mb8 = 0.0f;
+    mbc = kVectorZero;
+    mca = 0;
+    mc8 = 0;
+    mLocation = kVectorZero;
+    mScale = kOne;
+    mMatrixDC = kMatrixIdentity;
+    m100 = 0;
+    m102 = 0;
+    m104 = kVectorZero;
+    m110 = kOne;
+    mMatrix114 = kMatrixIdentity;
+    mLastEmitLocation = kVectorZero;
+    m144 = 0;
+    m146 = 0;
+    m148 = kVector2Init;
+    m150 = kVector2Init;
+    m158 = kVector2Init;
+    m160 = kOne; m164 = kOne; m168 = kOne; m16c = kOne; m170 = kOne;
+    m174 = kVector1679420;
+    m180 = kOne;
+    m184 = 0;
+    m188 = kFloat1418f90;
+    m18c = kFloat13f0620;
+    mCurrentEmitRateScale = kOne;
+    m194 = kOne; m198 = kOne; m19c = kOne;
+    m1a4 = kVector1679420;
     mpSegmentA = 0;
     mpSegmentB = 0;
     mpSegmentC = 0;
+    m1bc = false; m1bd = false; m1be = false;
+    m1c0 = 0.0f; m1c4 = 0.0f; m1c8 = 0.0f; m1cc = 0.0f; m1d0 = 0.0f; m1d4 = 0.0f;
+    m1e0 = 0;
+    m1d8 = -1;
+    m1dc = -1;
     mVertices.mpBegin = 0;
     mVertices.mpEnd = 0;
     mVertices.mpCapacity = 0;
+    mVertices.mAllocator[8] = 0;
     mpBufferA = 0;
+    m200 = 0;
+    m204 = 0;
+    m210 = false;
     mpBufferB = 0;
+    m218 = 0;
+    m21c = 0;
     mpStopSlot = 0;
-    mPad22c = 0;
     mSoundIndex2 = -1;
     mSoundIndex = -1;
+    m22c = false;
+    m23c = false;
+    *(void***)this = gParticleEffectBase0Table;
+    *(void***)((char*)this + 4) = gParticleEffectBase1Table;
+    *(void***)((char*)this + 8) = gParticleEffectComponentTable;
+    mpRefCountTable = gParticleEffectRefCountTable;
 }
 
 // @ 0x00ab0c30
