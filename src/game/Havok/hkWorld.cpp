@@ -1321,7 +1321,7 @@ void hkWorld_s0108_4cf0::updateCollisionFilterOnEntity(hkEntity_s0108_4cf0* enti
     if (0 < overlaps.m_size) {
         hkTimerEnd("StaddAgts");
         int filter = (m_collisionFilter == 0) ? 0 : (int)m_collisionFilter + 8;
-        FUN_010cc410((int)overlaps.m_data, overlaps.m_size, filter);
+        m_typedDispatcher->addPairs(overlaps.m_data, overlaps.m_size, (const void*)filter);
     }
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&
