@@ -61,4 +61,3 @@ extern "C" bool __fastcall FUN_0094b8e0(char* self, int edx_unused)
     ((C_00455d60*)(((int)(t1021))))->FUN_00455d60((unsigned int)(((int)(*(int*)((char*)(t1002) + 160)))), (unsigned int)(((int)(*(int*)((char*)(t1002) + 164)))));
     return (bool)((true));
 }
-
