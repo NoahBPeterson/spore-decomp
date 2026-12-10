@@ -39,7 +39,7 @@ class hkArray
 class hkEntity
 { public:
     virtual ~hkEntity() throw();
-    void addReference();                // 0x01082590
+    void addReference() throw();        // 0x01082590
     void removeReference() throw();     // 0x0109ae60
 };
 

@@ -358,7 +358,7 @@ void FUN_011564e0(int param_1) {
 }
 
 // @ 0x01156530
-uint64_t FUN_01156530(void) {
+uint32_t FUN_01156530(void) {
     OSVERSIONINFOA os;
     os.dwOSVersionInfoSize = 0x94;
     GetVersionExA(&os);
@@ -368,12 +368,12 @@ uint64_t FUN_01156530(void) {
     uint32_t r = 1;
     int cpu[4];
     CpuId(cpu, 0);
-    if (cpu[0] < 1) return ((uint64_t)1 << 32) | r;
+    if (cpu[0] < 1) return r;
     CpuId(cpu, 1);
     if ((cpu[3] & 0x2000000) && !win95) r = 3;
     CpuId(cpu, 0x80000001);
     if (cpu[3] & 0x80000000) r |= 4;
-    return ((uint64_t)1 << 32) | r;
+    return r;
 }
 
 // @ 0x01156660

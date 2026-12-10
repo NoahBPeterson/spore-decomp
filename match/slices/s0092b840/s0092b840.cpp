@@ -19,6 +19,7 @@ struct WString {
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 do_assign
     void resize(unsigned count);                              // 0x00429520 resize
     void erase(unsigned pos, unsigned count);                 // 0x004228E0 erase(pos,count)
+    void AllocateSelf(unsigned n);                            // 0x00429760 AllocateSelf(capacity)
     void make_lower();                                        // 0x005E8E80 make_lower
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
@@ -43,6 +44,19 @@ const wchar_t* FindLastOf(const wchar_t* end, const wchar_t* begin,
                           const wchar_t* patBegin, const wchar_t* patEnd); // 0x005728F0
 int MakeLocaleAvailable(const void* a, const void* b);               // 0x0087D9A0
 int GetCurrentAppPath(WString* out);                                 // 0x0092B5F0
+
+void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011E0744 game memcpy
+void __cdecl FUN_00f47380(void* p);                                  // 0x00F47380 operator delete[]
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
+
+// A string that frees its heap buffer when it dies (eastl basic_string dtor), for Split's locals.
+struct SplitString : WString {
+    SplitString() {}
+    ~SplitString() {
+        if ((int)(mpCapacity - mpBegin) > 1 && mpBegin)
+            FUN_00f47380(mpBegin);
+    }
+};
 
 // Common command-line splitter base. Polymorphic (virtual destructor), which
 // puts the implicit vptr at +0x00.
@@ -137,9 +151,21 @@ unsigned WStrLen(const wchar_t* s) {
     return (unsigned)(p - s);
 }
 
-// Push one token onto the argument vector, trimming a pair of surrounding quotes.
-void PushToken(WStringVec* args, const WString& token, unsigned start, unsigned end) {
-    WString piece;
+// erase(pos, n) as the compiler expands it inline in Split: memmove the tail (with its terminator) down.
+__forceinline void EraseInline(WString& s, unsigned pos, unsigned n) {
+    unsigned avail = s.size() - pos;
+    if (avail < n) n = avail;
+    wchar_t* first = s.mpBegin + pos;
+    wchar_t* last = s.mpBegin + pos + n;
+    if (first != last) {
+        memmove(first, last, (unsigned)((s.mpEnd - last) * 2 + 2));
+        s.mpEnd -= (last - first);
+    }
+}
+
+// Push one token (token[start..end)) onto the argument vector, trimming a pair of surrounding quotes.
+// `piece` is Split's one scratch string, reused for every token.
+__forceinline void PushToken(WStringVec* args, WString& piece, const WString& token, unsigned start, unsigned end) {
     piece.assign(token.mpBegin + start, token.mpBegin + end);
     if (piece.size() != 0 && piece[0] == L'"' && piece[piece.size() - 1] == L'"') {
         piece.erase(piece.size() - 1, 1);
@@ -160,8 +186,17 @@ void PushToken(WStringVec* args, const WString& token, unsigned start, unsigned 
 
 // @ 0x0092B840  Split (EA::CommandLine::ConvertStringToStringArray)
 __declspec(noinline, nothrow) void Split(WString* text, WStringVec* args) {
-    WString token;
-    token.assign(text->mpBegin, text->mpEnd);
+    SplitString piece;
+    SplitString token;
+    // token = a copy of the text (RangeInitialize: allocate len+1, memcpy, terminate)
+    token.mpBegin = 0;
+    token.mpEnd = 0;
+    token.mpCapacity = 0;
+    unsigned textLen = (unsigned)(text->mpEnd - text->mpBegin);
+    token.AllocateSelf(textLen + 1);
+    FUN_011e0744(token.mpBegin, text->mpBegin, textLen * 2);
+    token.mpEnd = token.mpBegin + textLen;
+    *token.mpEnd = 0;
 
     // args.clear(): copy nothing, destroy every element, reset the end pointer.
     WString* firstDestroyed = CopyWStrings(args->mpEnd, args->mpEnd, args->mpBegin);
@@ -170,9 +205,9 @@ __declspec(noinline, nothrow) void Split(WString* text, WStringVec* args) {
 
     // trim trailing then leading whitespace
     while (token.size() != 0 && IsSpaceW(token[token.size() - 1]))
-        token.erase(token.size() - 1, 1);
+        EraseInline(token, token.size() - 1, 1);
     while (token.size() != 0 && IsSpaceW(token[0]))
-        token.erase(0, 1);
+        EraseInline(token, 0, 1);
 
     const unsigned len = token.size();
     if (len == 0)
@@ -193,14 +228,13 @@ __declspec(noinline, nothrow) void Split(WString* text, WStringVec* args) {
             ++i;
             continue;
         }
-        quotes = 0;
-        PushToken(args, token, start, i);
-        while (i + 1 < len && IsSpaceW(token[i + 1]))
+        PushToken(args, piece, token, start, i);
+        while (IsSpaceW(token[i + 1]))   // the terminator stops the scan
             ++i;
         start = i + 1;
         ++i;
     }
-    PushToken(args, token, start, len);
+    PushToken(args, piece, token, start, len);
 }
 
 // @ 0x0092BBE0  FixCommandLine (EA::AppCommandLine::FixCommandLine)

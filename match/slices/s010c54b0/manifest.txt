@@ -5,3 +5,4 @@ slices/s010c54b0/s010c54b0.cpp  ?getHeightAt@hkStorageSampledHeightFieldShape@@Q
 slices/s010c54b0/s010c54b0.cpp  ??1hkSubpartBuilder@@QAE@XZ  010c5da0  /O2 /MD /Gy /EHsc /TP /vc71
 slices/s010c54b0/s010c54b0.cpp  ?hkStorageMeshShape_finishThunk@@YAPAXPAX@Z  010c6470  /O2 /MD /Gy /EHsc /TP /vc71
 slices/s010c54b0/s010c54b0.cpp  ?destroy@hkTransformShape@@UAEPAXI@Z  010c54b0  /O2 /MD /Gy /EHsc /TP /vc71
+slices/s010c54b0/s010c54b0.cpp  ?finish@hkStorageMeshShape@@QAEPAU1@VhkFinishLoadedObjectFlag@@@Z  010c5ee0  /O2 /MD /Gy /EHsc /TP /vc71

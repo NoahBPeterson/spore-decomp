@@ -201,15 +201,15 @@ void GetFrequencies(u64* swFreq, u64* cpuFreq)
         u64 tsc0 = __rdtsc();
         long long qpc1;
         u64 tsc1;
-        double ratio;
+        double elapsed;
         do
         {
             SleepEx(50, 1);
             QueryPerformanceCounter(&qpc1);
             tsc1 = __rdtsc();
-            ratio = (double)(tsc1 - tsc0) / (double)(u64)(qpc1 - qpc0);
-        } while (ratio < 0.25);
-        *cpuFreq = (u64)(ratio * (double)qpcFreq);
+            elapsed = (double)(u64)(qpc1 - qpc0) / (double)(u64)qpcFreq;
+        } while (elapsed < 0.25);
+        *cpuFreq = (u64)((double)(tsc1 - tsc0) / elapsed);
     }
 
     QueryPerformanceFrequency((long long*)swFreq);
@@ -220,7 +220,7 @@ void GetFrequencies(u64* swFreq, u64* cpuFreq)
 // @ 0x011e80a0
 void TimerInitialize()
 {
-    float swInv = (float)(1.0 / (double)g_swFreq);
+    float swInv = (float)(1.0 / (double)(long long)g_swFreq);
     g_f34 = swInv;
     g_f5c = swInv * 0.016666668f;
     g_f18 = 1.0f / g_f5c;
@@ -244,7 +244,7 @@ void TimerInitialize()
     }
     g_overhead = best;
 
-    float cpuInv = (float)(1.0 / (double)g_cpuFreq);
+    float cpuInv = (float)(1.0 / (double)(long long)g_cpuFreq);
     g_f3c = cpuInv;
     g_f20 = cpuInv * 0.016666668f;
     g_f2c = cpuInv * 1000.0f;

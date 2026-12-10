@@ -596,15 +596,15 @@ hkStorageMeshSubpartStorage::~hkStorageMeshSubpartStorage()
 hkStorageMeshShape* hkStorageMeshShape::finish(hkFinishLoadedObjectFlag f)
 {
     init(f);
-    *(void**)this = (void*)0x014a3d84;
+    *(void**)this = (void*)g_vtbl_hkStorageMeshShape;
     if (f.m_finishing != 0) {
-        int count = m_subparts.m_size;
         int i = 0;
-        if (count > 0) {
+        if (m_subparts.m_size > 0) {
             int off = 0;
             do {
-                hkStorageMeshSubpartStorage* st = m_storage.m_data[i];
+                hkStorageMeshSubpartStorage** stp = m_storage.m_data;
                 hkMeshShapeSubpart* sp = (hkMeshShapeSubpart*)((char*)m_subparts.m_data + off);
+                hkStorageMeshSubpartStorage* st = stp[i];
                 sp->m_vertices = st->m_vertices.m_data;
                 if (sp->m_has16BitIndices == 1)
                     sp->m_indices = st->m_indices16.m_data;
@@ -617,7 +617,7 @@ hkStorageMeshShape* hkStorageMeshShape::finish(hkFinishLoadedObjectFlag f)
                 sp->m_materials = st->m_materials.m_data;
                 i++;
                 off += 0x30;
-            } while (i < count);
+            } while (i < m_subparts.m_size);
         }
     }
     return this;
