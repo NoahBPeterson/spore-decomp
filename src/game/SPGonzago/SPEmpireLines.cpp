@@ -60,9 +60,9 @@ struct QuadVert
 typedef unsigned __int64   u64;
 #define MOPS_s00fe_b120(p) ((COps_s00fe_b120*)(p))
 void* FUN_00ffbe50();                                  // 0x00ffbe50
-void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0
-void* __cdecl FUN_00b3d2a0();                          // 0x00b3d2a0
-void* __cdecl FUN_01021230();                          // 0x01021230
+void* FUN_00b3d3f0();                                  // 0x00b3d3f0
+void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
+void* __stdcall FUN_01021230(void* box, void* vec);    // 0x01021230
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
 void* __cdecl   memcpy(void* d, const void* s, unsigned int n);    // 0x011e0744
@@ -73,8 +73,8 @@ struct COps_s00fe_b120
     void* FUN_00bfc5f0();                  // 0x00bfc5f0
     u8  FUN_00fe4180();                    // 0x00fe4180
     u8  FUN_00c31c50();                    // 0x00c31c50
-    u8  FUN_00c31bc0(void* empire);        // 0x00c31bc0 (ret 4)
-    u8  FUN_00e18c70(u32 arg);             // 0x00e18c70 (ret 4)
+    u8  FUN_00c31bc0();                    // 0x00c31bc0
+    u8  FUN_00e18c70(u32 arg);             // 0x00e18c70 ShouldShow
     u8  FUN_00feba90();                    // 0x00feba90
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
@@ -100,6 +100,23 @@ struct COps_s00fe_b120
 };
 void FUN_013ca260(void);                   // 0x013ca260
 void FUN_013ca240(void);                   // 0x013ca240
+struct DrawLayerStatics   // 0x016dabe4: DrawLayer's function-local statics, one object
+{
+    u32*  mpAvBegin;      // +0x00 0x016dabe4
+    u32*  mpAvEnd;        // +0x04 0x016dabe8
+    u32*  mpAvCap;        // +0x08 0x016dabec
+    u32   mPad0c;         // +0x0c
+    u32   mPad10;         // +0x10
+    u8    mFlag;          // +0x14 0x016dabf8
+    u8    mPad15[3];
+    void** mpStarBegin;   // +0x18 0x016dabfc
+    void** mpStarEnd;     // +0x1c 0x016dac00
+    void** mpStarCap;     // +0x20 0x016dac04
+    u32   mPad24;         // +0x24
+    u32   mPad28;         // +0x28
+    u32   mGuard;         // +0x2c 0x016dac10
+};
+extern DrawLayerStatics g_16dabe4;   // 0x016dabe4
 class cEmpireLayer_s00fe_b120
 {
 public:
@@ -341,13 +358,13 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     if (!mpViewer->BeginUpdate())
         return;
 
-    u32* guard = (u32*)0x16dac10;
+    u32* guard = &g_16dabe4.mGuard;
     if ((*guard & 1) == 0)
     {
         *guard = *guard | 1;
-        *(u32*)0x16dabfc = 0;
-        *(u32*)0x16dac00 = 0;
-        *(u32*)0x16dac04 = 0;
+        g_16dabe4.mpStarBegin = 0;
+        g_16dabe4.mpStarEnd = 0;
+        g_16dabe4.mpStarCap = 0;
         atexit(FUN_013ca260);
     }
 
@@ -361,10 +378,10 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     box.g = 0;
     box.e = MOPS_s00fe_b120(FUN_00ffbe50())->FUN_00ffbfd0();
 
-    MOPS_s00fe_b120((void*)0x16dabfc)->FUN_00e25bd0((void*)*(u32*)0x16dac00,
-                                         (void*)*(u32*)0x16dabfc);
+    MOPS_s00fe_b120(&g_16dabe4.mpStarBegin)->FUN_00e25bd0((void*)g_16dabe4.mpStarEnd,
+                                         (void*)g_16dabe4.mpStarBegin);
 
-    void* rec = FUN_01021230();
+    void* rec = FUN_01021230(&box, &g_16dabe4.mpStarBegin);
     void* r2 = MOPS_s00fe_b120(rec)->FUN_00c8b360();
     void* sm = FUN_00b3d2a0();
     MOPS_s00fe_b120(sm)->FUN_00bb1080(r2, &box, (void*)0x16dabfc);
@@ -372,57 +389,57 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     if ((*guard & 2) == 0)
     {
         *guard = *guard | 2;
-        *(u32*)0x16dabe4 = 0;
-        *(u32*)0x16dabe8 = 0;
-        *(u32*)0x16dabec = 0;
+        g_16dabe4.mpAvBegin = 0;
+        g_16dabe4.mpAvEnd = 0;
+        g_16dabe4.mpAvCap = 0;
         atexit(FUN_013ca240);
     }
 
-    u32* avBegin = *(u32**)0x16dabe4;
-    u32* avEnd = *(u32**)0x16dabe8;
+    u32* avBegin = g_16dabe4.mpAvBegin;
+    u32* avEnd = g_16dabe4.mpAvEnd;
     memcpy(avBegin, avEnd, 0);
 
-    i32 starCount = ((i32)*(u32*)0x16dac00 - (i32)*(u32*)0x16dabfc) >> 2;
-    *(u32**)0x16dabe8 = avBegin;
+    i32 starCount = ((i32)g_16dabe4.mpStarEnd - (i32)g_16dabe4.mpStarBegin) >> 2;
+    g_16dabe4.mpAvEnd = avBegin;
 
     for (i32 i = 0; i < starCount; i++)
     {
-        void* entry = *(void**)(*(u32*)0x16dabfc + i * 4);
+        void* entry = g_16dabe4.mpStarBegin[i];
         u32 avatar = MOPS_s00fe_b120(entry)->FUN_00b1fdb0();
-        u8 flag = *(u8*)0x16dabf8;
+        u8 flag = g_16dabe4.mFlag;
 
-        u32* pos = FUN_00555a20(*(u32**)0x16dabe4, *(u32**)0x16dabe8, &avatar, flag);
-        if (pos == *(u32**)0x16dabe8)
+        u32* pos = FUN_00555a20(g_16dabe4.mpAvBegin, g_16dabe4.mpAvEnd, &avatar, flag);
+        if (pos == g_16dabe4.mpAvEnd)
         {
-            if (pos == *(u32**)0x16dabec)
+            if (pos == g_16dabe4.mpAvCap)
             {
-                MOPS_s00fe_b120((void*)0x16dabe4)->FUN_005481d0(pos, &avatar);
+                MOPS_s00fe_b120(&g_16dabe4.mpAvBegin)->FUN_005481d0(pos, &avatar);
             }
             else
             {
-                *(u32**)0x16dabe8 = pos + 1;
+                g_16dabe4.mpAvEnd = pos + 1;
                 *pos = avatar;
             }
         }
         else if (avatar < *pos)
         {
-            MOPS_s00fe_b120((void*)0x16dabe4)->FUN_005481d0(pos, &avatar);
+            MOPS_s00fe_b120(&g_16dabe4.mpAvBegin)->FUN_005481d0(pos, &avatar);
         }
     }
 
-    i32 n = ((i32)*(u32*)0x16dabe8 - (i32)*(u32*)0x16dabe4) >> 2;
+    i32 n = ((i32)g_16dabe4.mpAvEnd - (i32)g_16dabe4.mpAvBegin) >> 2;
     for (i32 i = 0; i < n; i++)
     {
-        u32 id = (*(u32**)0x16dabe4)[i];
-        void* star = FUN_00b3d2a0();
-        void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370(id);
+        u32 id = g_16dabe4.mpAvBegin[i];
+        void* star = FUN_00b3d2a0((void*)id);
+        void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370();
 
         FUN_01021090();
 
         bool draw = false;
-        if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(1) != 0)
+        if (((IUniverseCtx*)FUN_01046fc0(1))->FUN_010449e0())
             draw = true;
-        else if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(0) != 0 &&
+        else if (((IUniverseCtx*)FUN_01046fc0(0))->FUN_010449e0() &&
                  FUN_01021300() == emp)
             draw = true;
 

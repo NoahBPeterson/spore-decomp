@@ -947,7 +947,8 @@ struct cBehaviorStimuli_s00d5_0380 {
 };
 extern "C" int   __cdecl GetTutorialToolPrice(void* plist, u32 id, int nDefault);  // 0x004e1c30
 extern "C" void* __cdecl MapLowerBound(void* first, void* last, const u32* key, u32 flag); // 0x00d01260
-extern "C" void* __stdcall FUN_00d50040(u32 effectKey, float* pos, float a, float b); // 0x00d50040
+struct Vec3_s00d4_f2e0;
+void* __stdcall FUN_00d50040(u32 effectKey, const Vec3_s00d4_f2e0& pos, float radius, float maxDist); // 0x00d50040 (ret 0x10)
 typedef void (__thiscall *VoidThunk)(void*);
 static inline void AddRefObj(void* o) { ((VoidThunk)(*(void***)o)[0])(o); }
 static inline void ReleaseObj(void* o) { ((VoidThunk)(*(void***)o)[1])(o); }
@@ -3465,9 +3466,9 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d505a0(void* pAvatar, float dt)
                 float px = pAnchorPos[0] + dist * v2.x;
                 float py = pAnchorPos[1] + dist * v2.y;
                 float pz = pAnchorPos[2] + dist * v2.z;
-                Vector3 pos; pos.x = px; pos.y = py; pos.z = pz;
+                Vec3_s00d4_f2e0 pos; pos.x = px; pos.y = py; pos.z = pz;
 
-                void* obj = FUN_00d50040(m_u98[i], (float*)&pos, m_fB8, m_f90.f[i]);
+                void* obj = FUN_00d50040(m_u98[i], pos, m_fB8, m_f90.f[i]);
                 if (obj != 0) AddRefObj(obj);
 
                 Meteors* vec = &m_meteors[i];
@@ -3569,16 +3570,18 @@ u8 SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50b80()
     if (m_pPropList40 == 0 || !m_pPropList40->FindProperty(0x81a3ccd6, &p)) {
         v = kF_13ebc4c;
     } else {
+        const float* pf;
         u16 t = p->m_type12;
         if (t == 13 || t == 16) {
             if ((p->m_flags10 & 0x30) == 0) {
-                v = *(float*)p;
+                pf = t ? (const float*)p : 0;
             } else {
-                v = *p->mpData;
+                pf = p->mpData;
             }
         } else {
-            v = kF_15d9c6c;
+            pf = &kF_15d9c6c;
         }
+        v = *pf;
     }
 
     u32 key = 0x5f11011;

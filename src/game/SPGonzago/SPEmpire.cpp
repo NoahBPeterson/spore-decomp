@@ -106,6 +106,26 @@ struct cTail {
     bool m_b6e2d0(Obj* p);                  // 0x00b6e2d0 (ret 4) write
     bool m_b6e340(Obj* p);                  // 0x00b6e340 (ret 4) read
 };
+struct PropListRec {
+    float*   mpValues;                      // +0x00
+    uint8_t  pad04[0x0c];
+    uint8_t  mFlags;                        // +0x10
+    uint8_t  pad11;
+    uint16_t mCount;                        // +0x12
+};
+struct PropRecObj {
+virtual void pv0();
+virtual void pv4();
+virtual void pv8();
+virtual void pvc();
+virtual void pv10();
+virtual void pv14();
+virtual void pv18();
+virtual void pv1c();
+virtual void pv20();
+virtual void pv24();
+    virtual PropListRec* GetPropList(uint key);   // +0x28
+};
 struct Obj {
     int   m_885c90();                       // 0x00885c90
     int   m_b1fdb0();                       // 0x00b1fdb0 GetAvatar
@@ -143,6 +163,12 @@ struct Obj {
     bool  m_d01fb0(int a, int b);           // 0x00d01fb0 (ret 8)
     float m_d01b80(int a, int b, int key);  // 0x00d01b80 (ret 0xc)
     float m_d00a10(int a, int b, int c);    // 0x00d00a10 (ret 0xc)
+    bool  m_d01b50(int a, int b);           // 0x00d01b50 (ret 8)
+    float m_d06240(int a, int b, int key, float f);  // 0x00d06240 RecordEvent (ret 0x10)
+    Obj*  m_ba9370(uint id);                // 0x00ba9370 GetEmpireByID (ret 4)
+    struct PropRecObj* m_baf700(Obj* emp);  // 0x00baf700 (ret 4)
+    bool  m_c7a890(uint id);                // 0x00c7a890 (ret 4)
+    void  m_c7bc20(uint id, int v);         // 0x00c7bc20 (ret 8)
     // tuning
     float m_1040860();                      // 0x01040860
     float m_0097eeb0();                     // 0x0097eeb0
@@ -222,6 +248,9 @@ struct cEmpire {
     void  FUN_00c30fa0(const Vec3* p);   // 0x00c30fa0 (ret 4)
     bool  FUN_00c31470(cCivData* c);     // 0x00c31470 (ret 4)
     void  SetHomePlanet(Obj* p);         // 0x00c316c0 (ret 4)
+    bool  Write(IStream* p);             // 0x00c31150 (ret 4)
+    bool  Read(IStream* p);              // 0x00c31240 (ret 4)
+    void  FUN_00c322f0(int arg);         // 0x00c322f0 (ret 4)
 };
 cCivData* __fastcall cEmpireFindNearestCity(cEmpire* self, Vec3 pos);
 // ---- items of slice s00c308b0 end
@@ -259,6 +288,7 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 // ---- items of slice s00c31960 end
 
 // ---- items of slice s00c33ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern Obj*     g_16dc798;   // 0x016dc798 gSimUniverse
 extern void*    g_16dda8c;   // 0x016dda8c
 extern void*    g_16e0d08;   // 0x016e0d08
 extern char     g_13ebb38[]; // 0x013ebb38  allocator name
@@ -1130,7 +1160,7 @@ bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self)
     if (myId == (uint)SP_StarManager()->m_885c90()) {
         if (rels->m_d01f20(myId, player))
             return true;
-        if (((Obj*)0x16dc798)->m_10107b0(myId) >= 3)
+        if (g_16dc798->m_10107b0(myId) >= 3)
             if (!rels->m_d01fb0(myId, player))
                 return true;
         return false;
@@ -1142,7 +1172,7 @@ bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self)
     }
     if (rels->m_d01f20(myId, player))
         return true;
-    if (((Obj*)0x16dc798)->m_10107b0(myId) >= 3) {
+    if (g_16dc798->m_10107b0(myId) >= 3) {
         float f = rels->m_d00a10(myId, player, 0);
         if (f <= SP_GetSpaceRelationshipTuning()->m_0097eeb0())
             return true;
@@ -1326,66 +1356,66 @@ bool __fastcall cEmpireFUN_00c31080(Vec3* pos, void* dummy, cCivData* a, cCivDat
 }
 
 // @ 0x00c31150
-bool __fastcall cEmpireWrite(cEmpire* self, IStream* p)
+bool cEmpire::Write(IStream* p)
 {
     EA::ResourceMan::Record* out = p->m20();
     uint magic = 0x1805e75;
     EA::IO::WriteUint32(out->GetStream(), &magic, 1, 0);
-    bool ok = ((cTail*)((char*)self + 0xc))->m_b6e2d0((Obj*)p);
+    bool ok = ((cTail*)((char*)this + 0xc))->m_b6e2d0((Obj*)p);
     switch (SP_GetCurrentGameMode()) {
-    case 0x1654c00: *(int*)((char*)self + 0x4c) = 0; break;
-    case 0x1654c01: *(int*)((char*)self + 0x4c) = 1; break;
-    case 0x1654c02: *(int*)((char*)self + 0x4c) = 2; break;
-    case 0x1654c04: *(int*)((char*)self + 0x4c) = 4; break;
-    case 0x1654c05: *(int*)((char*)self + 0x4c) = 5; break;
+    case 0x1654c00: *(int*)((char*)this + 0x4c) = 0; break;
+    case 0x1654c01: *(int*)((char*)this + 0x4c) = 1; break;
+    case 0x1654c02: *(int*)((char*)this + 0x4c) = 2; break;
+    case 0x1654c04: *(int*)((char*)this + 0x4c) = 4; break;
+    case 0x1654c05: *(int*)((char*)this + 0x4c) = 5; break;
     }
-    cVarListSerializer ser(self, Simulator::cEmpire_sAttributes, 0x1a80d26);
+    cVarListSerializer ser(this, Simulator::cEmpire_sAttributes, 0x1a80d26);
     if (ok && ser.Serialize(p))
         return true;
     return false;
 }
 
 // @ 0x00c31240
-bool __fastcall cEmpireRead(cEmpire* self, IStream* p)
+bool cEmpire::Read(IStream* p)
 {
     EA::ResourceMan::Record* out = p->m20();
     int32_t magic;
     EA::IO::ReadInt32(out->GetStream(), &magic, 1, 0);
-    bool bl = ((cTail*)((char*)self + 0xc))->m_b6e340((Obj*)p);
-    cVarListSerializer ser(self, Simulator::cEmpire_sAttributes, 0x1a80d26);
+    bool bl = ((cTail*)((char*)this + 0xc))->m_b6e340((Obj*)p);
+    cVarListSerializer ser(this, Simulator::cEmpire_sAttributes, 0x1a80d26);
     if (bl && ser.SerializeStream(p))
         bl = true;
     else
         bl = false;
-    if (*(void**)((char*)self + 0x104) != 0)
+    if (*(void**)((char*)this + 0x104) != 0)
         return bl;
-    if ((void*)self == (void*)SP_FUN_01021300()) {
+    if ((void*)this == (void*)SP_FUN_01021300()) {
         void* pc = EA_Allocate(0x220, "Simulator", 0, 0, 0, 0);
         void* nw;
         if (pc != 0)
             nw = ((Obj*)pc)->m_eb0ea0();
         else
             nw = 0;
-        void* old = *(void**)((char*)self + 0x104);
+        void* old = *(void**)((char*)this + 0x104);
         if (nw == old)
             return bl;
         if (nw != 0)
             (*(void(__thiscall**)(void*))*(void**)nw)(nw);
-        *(void**)((char*)self + 0x104) = nw;
+        *(void**)((char*)this + 0x104) = nw;
         if (old != 0)
             (*(void(__thiscall**)(void*))((*(void***)old)[1]))(old);
         return bl;
     }
     int avatar = SP_StarManager()->m_885c90();
     void* obj;
-    if (avatar == (int)self->mEmpireID) {
+    if (avatar == (int)this->mEmpireID) {
         void* q = EA_Allocate(0x28, "Simulator", 0, 0, 0, 0);
         obj = (q != 0) ? ((Obj*)q)->m_eab410(4) : 0;
     } else {
         void* q = EA_Allocate(0x28, "Simulator", 0, 0, 0, 0);
         obj = (q != 0) ? ((Obj*)q)->m_eab410(3) : 0;
     }
-    ((WinTextRef*)((char*)self + 0x104))->m_assign(obj);
+    ((WinTextRef*)((char*)this + 0x104))->m_assign(obj);
     return bl;
 }
 
@@ -1462,7 +1492,7 @@ bool __fastcall cEmpireFUN_00c31640(cEmpire* self)
     uint player = (uint)SP_PlayerEmpireID();
     if (self->mEmpireID == player)
         return false;
-    if (((Obj*)0x16dc798)->m_10107b0(self->mEmpireID) >= 2) {
+    if (g_16dc798->m_10107b0(self->mEmpireID) >= 2) {
         Obj* rels = SP_RelationshipManager();
         float f = rels->m_d00a10(self->mEmpireID, player, 0);
         if (f <= SP_GetSpaceRelationshipTuning()->m_00fb8a00())
@@ -1905,34 +1935,33 @@ u8 __fastcall FUN_00c322c0(void* self, void* dummy, u32 bit)
 }
 
 // @ 0x00c322f0
-void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
+void cEmpire::FUN_00c322f0(s32 arg)
 {
-  (void)dummy;
-  uint id = *(u32*)((char*)self + 0x84);
-  if (SP_NounManager()->m_f67d90()->m_c7a890(id)) return;
-  SP_NounManager()->m_f67d90()->m_c7bc20(id, 1);
+  if (SP_NounManager()->m_f67d90()->m_c7a890(this->mEmpireID))
+    return;
+  SP_NounManager()->m_f67d90()->m_c7bc20(this->mEmpireID, 1);
   s32 player = SP_PlayerEmpireID();
-  if ((s32)id == player) return;
+  if ((s32)this->mEmpireID == player)
+    return;
   Obj* rel = SP_RelationshipManager();
-  float a = rel->m_d01b80(id, player, 0x5b6fcc9);
-  float b = rel->m_d01b80(id, player, 0x5b6fcd4);
-  if (a > 0.0f) return;
-  if (b > 0.0f) return;
-  rel->m_d06240(id, player, 0x5b6fcc9, 1.0f);
-  rel->m_d06240(id, player, 0x5b6fcd4, 1.0f);
-  Obj* emp = SP_StarManager()->m_ba9370(id);
-  Obj* rec = SP_StarManager()->m_baf700(emp);
-  void* props = (*(void*(__thiscall**)(void*, u32))VT(rec, 0x28))(rec, 0x5ff85b4);
+  float a = rel->m_d01b80(this->mEmpireID, player, 0x5b6fcc9);
+  float b = rel->m_d01b80(this->mEmpireID, player, 0x5b6fcd4);
+  if (a > 0.0f)
+    return;
+  if (b > 0.0f)
+    return;
+  rel->m_d06240(this->mEmpireID, player, 0x5b6fcc9, 1.0f);
+  rel->m_d06240(this->mEmpireID, player, 0x5b6fcd4, 1.0f);
+  Obj* emp = SP_StarManager()->m_ba9370(this->mEmpireID);
+  PropListRec* props = SP_StarManager()->m_baf700(emp)->GetPropList(0x5ff85b4);
   float* fp;
-  if ((*(u8*)((char*)props + 0x10) & 0x30) == 0) {
-    fp = (float*)(-(u32)(*(s16*)((char*)props + 0x12) != 0) & (u32)props);
-  } else {
-    fp = (float*)*(void**)props;
-  }
-  s32 mode = *(s32*)((char*)FUN_01021300() + 0x58);
+  if ((props->mFlags & 0x30) != 0)
+    fp = props->mpValues;
+  else
+    fp = (props->mCount != 0) ? (float*)props : (float*)0;
   float fv = 0.0f;
   bool haveValue = true;
-  switch (mode) {
+  switch (((cEmpire*)SP_FUN_01021300())->mArchetype) {
     case 9:  fv = fp[0]; break;
     case 10: fv = fp[1]; break;
     case 11: fv = fp[2]; break;
@@ -1941,30 +1970,28 @@ void __fastcall FUN_00c322f0(void* self, void* dummy, s32 arg)
     case 14: fv = fp[5]; break;
     case 15: fv = fp[6]; break;
     case 16: fv = fp[7]; break;
+    case 17:
+    case 18:
     default: haveValue = false; break;
   }
   if (haveValue) {
-    if (fv > 0.0f && rel->m_d01b80(id, player, 0x5ff85b2) == 0.0f) {
-      rel->m_d06240(id, player, 0x5ff85b2, fv);
-    }
-    if (0.0f > fv && rel->m_d01b80(id, player, 0x5ff85b3) == 0.0f) {
-      rel->m_d06240(id, player, 0x5ff85b3, -fv);
-    }
+    if (fv > 0.0f && rel->m_d01b80(this->mEmpireID, player, 0x5ff85b2) == 0.0f)
+      rel->m_d06240(this->mEmpireID, player, 0x5ff85b2, fv);
+    if (fv < 0.0f && rel->m_d01b80(this->mEmpireID, player, 0x5ff85b3) == 0.0f)
+      rel->m_d06240(this->mEmpireID, player, 0x5ff85b3, -fv);
   }
   if (FUN_01002bd0() != 0) {
-    void* sg = FUN_01002bd0();
-    if (((TFBU)FUN_00c322c0)(sg, 7) != 0 &&
-        rel->m_d01b80(id, player, 0x601df2a) == 0.0f) {
-      rel->m_d06240(id, player, 0x601df2a, 1.0f);
-    }
+    if (((TFBU)FUN_00c322c0)(FUN_01002bd0(), 7) != 0 &&
+        rel->m_d01b80(this->mEmpireID, player, 0x601df2a) == 0.0f)
+      rel->m_d06240(this->mEmpireID, player, 0x601df2a, 1.0f);
   }
   if (arg != 1 && SP_StarManager() != 0) {
-    int other = SP_StarManager()->m_885c90();
-    if ((s32)id != other &&
+    s32 other = SP_StarManager()->m_885c90();
+    if ((s32)this->mEmpireID != other &&
         rel->m_d01b50(other, player) &&
         rel->m_d01fb0(other, player)) {
-      rel->m_d01b80(id, player, 0x601df2a);
-      rel->m_d06240(id, player, 0x68b2938, 1.0f);
+      rel->m_d01b80(this->mEmpireID, player, 0x601df2a);
+      rel->m_d06240(this->mEmpireID, player, 0x68b2938, 1.0f);
     }
   }
 }
