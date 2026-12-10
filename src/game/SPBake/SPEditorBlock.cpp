@@ -802,7 +802,12 @@ namespace SP {
 class IModelWorld;
 }
 namespace SP {
+struct BoxBuf_s0043_cad0 {                   // 0x18-byte bounding box
+    float v[6];
+    Vec3* GetCenter(Vec3& out) const;       // 0x00409b90
+};
 struct cSPEditorBlock_s0043_cad0 {
+    BoxBuf_s0043_cad0* GetBBox(BoxBuf_s0043_cad0* out, int a, int b, int c);   // 0x0044ae00
     char        pad00[0x10];
     AutoRefCount<cMWModel_s0043_d690> mModel;      // +0x10
     char        pad14[0x18 - 0x14];
@@ -3133,7 +3138,10 @@ struct M3_s0044_bcf0 {
 struct Blk_s0044_bcf0 {
     char pad00[0xc];
     SP::cPropertyList* mpPropList;   // +0x0c
-    char pad0[0x48 - 0x10];
+    Obj* mModel;                     // +0x10
+    char pad14[0x34 - 0x14];
+    bool m34;                        // +0x34
+    char pad35[0x48 - 0x35];
     Vec1 mVec;          // +0x48
     char gap1[0xc];
     M3_s0044_bcf0 mMat;            // +0x60
@@ -3166,7 +3174,7 @@ struct Blk_s0044_bcf0 {
     bool IsSymmetryLocked();                      // 0x00435c80
     void Abcf0(bool a, bool b);
     int C050();  // 0x0044c050 (Blk::C050)
-    void C0e0();
+    void C0e0(int& a, int& b, int& c);
     int C270(M3_s0044_bcf0 dirs);   // 0x0044c270
     int C450();
     void C480(int v);  // 0x0044c480 (Blk::C480)
