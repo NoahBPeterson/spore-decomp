@@ -3463,6 +3463,7 @@ void*    __cdecl QuaternionFromMatrix33(void* out, const void* m, int a);  // 0x
 struct ImageResHeader {                    // 0x78-byte block used by GetImageResource
     char pad000[0x78];
 };
+extern const char g_1490428[];             // 0x01490428 default decal-builder parameter table (0x44 bytes)
 struct BuilderParam {                      // 0x7c-byte block
     char pad000[0x7c];
 };
@@ -4383,7 +4384,6 @@ struct cTerrainSphere_s00fa_9300 : cITerrainSphere {
     uint8_t mPad8A8[0xa48 - 0x8a8];
     int mState;                               // +0xa48
 
-    bool HandleMessage(uint32_t msgId, SlotMessage* msg);
     void SetModels();  // 0x00fa96d0 (cTerrainSphere::SetModels)
     void GenerateImpostorUpdate(void* a, void* b);           // 0x00fa8850
     void PinModelsToTerrain();                               // 0x00f99520
@@ -4414,7 +4414,7 @@ struct TerrainSphereHandler {
     int mState;                               // +0xa40 (sphere+0xa48)
 
     cTerrainSphere_s00fa_9300* Sphere() { return (cTerrainSphere_s00fa_9300*)((char*)this - 8); }
-    bool HandleMessage(uint32_t msgId, SlotMessage* msg);
+    bool HandleMessage(uint32_t msgId, SlotMessage* msg);   // 0x00fa9300
 };
 void GetPropertyAsKeyArray(PropList* list, uint32_t id, uint32_t* count, Key_s00fa_9300** out);              // 0x006a0ae0
 void GetPropertyAsTransformArray(PropList* list, uint32_t id, uint32_t* count, cSPTransform_s00fa_9300** o); // 0x006a0c30
@@ -7173,7 +7173,7 @@ Quat TerrainSphereQ::BuildSurfaceOrientationFromDir(const Vec3& dir) const
 }
 
 // @ 0x00fa01e0
-void __cdecl BuildDecalBox(void* xform /*arg0*/, void* data /*arg1*/, unsigned id /*arg2*/, void* a3 /*arg3*/)
+void __stdcall BuildDecalBox(void* xform /*arg0*/, float z /*arg1*/, unsigned id /*arg2*/, void* a3 /*arg3*/)
 {
     ImageResHeader res;
     BuilderParam    bp;
@@ -7183,12 +7183,12 @@ void __cdecl BuildDecalBox(void* xform /*arg0*/, void* data /*arg1*/, unsigned i
     operator_new_arr(&res, 0, 0x78);
     GetImageResourceImpl(&res, id);
     v[0] = (id == 0);
-    v[1] = 0x3f800000;
-    v[2] = (unsigned)data;
+    v[1] = *(const unsigned*)&z;
+    v[2] = 0;
     v[3] = 0;
 
     operator_new_arr(&bp, 0, 0x7c);
-    memcpy(&bp, (const void*)0x01490428, 0x44);
+    memcpy(&bp, g_1490428, 0x44);
 
     QuaternionFromMatrix33(&q, (const char*)xform + 0x14, 0);
 
@@ -7335,37 +7335,110 @@ void __cdecl SortElem16Pass(Elem16* first, Elem16* last, Elem16* end, unsigned k
     FUN_00f9f810(first, last, key);
 }
 
+extern char g_1490be8[], g_1490bd4[], g_1490bc4[], g_1490ba0[], g_1490b8c[], g_1490b80[];   // vtables, 0x01490be8 ... 0x01490b80
+extern char g_13eb938[], g_13eb394[];                                                       // base vtables 0x013eb938, 0x013eb394
+struct ModelRefVector { void DoDestroyValues(void* first, void* last); };                  // 0x005f3680
+struct DtorMember005c3dc0 { void Destroy(); };                                              // 0x005c3dc0
+struct DtorMember004b5440 { void Destroy(); };                                              // 0x004b5440
+// a heap block with a count word in front of it: eastl's "owns its storage" test
+static inline void FreeOwnedArray(void* block)
+{
+    if (block && ((int*)block)[-1] != 0)
+        EADeallocate(block);
+}
+static inline void* Slot(TerrainSphereRes* r, int off) { return *(void**)((char*)r + off); }
+static inline void ReleaseSlot(TerrainSphereRes* r, int off)
+{
+    void* o = Slot(r, off);
+    if (o)
+        ((void(__thiscall*)(void*))(*(void***)o)[1])(o);
+}
+static inline void ReleaseAtomic(void* o) { if (o) ((AtomicRef*)o)->Release(); }
+static inline void ReleaseJob(void* o) { if (o) ((cJob_s00fa_86c0*)o)->Release(); }
+
 // @ 0x00fa0780
 void TerrainSphereRes::Dtor()
 {
     char* p = (char*)this;
-    *(void**)(p + 0x00) = (void*)0x01490be8;
-    *(void**)(p + 0x04) = (void*)0x01490bd4;
-    *(void**)(p + 0x08) = (void*)0x01490bc4;
-    *(void**)(p + 0x0c) = (void*)0x01490ba0;
-    *(void**)(p + 0x10) = (void*)0x01490b8c;
-    _InterlockedDecrement((volatile long*)0x016c9e88);
-    _InterlockedExchange((volatile long*)0x016c9e5c, 0);
+    --g_TerrainSphereCount;
+    *(void**)(p + 0x00) = g_1490be8;
+    *(void**)(p + 0x04) = g_1490bd4;
+    *(void**)(p + 0x08) = g_1490bc4;
+    *(void**)(p + 0x0c) = g_1490ba0;
+    *(void**)(p + 0x10) = g_1490b8c;
+    g_pTerrainSphere = 0;
 
-    VirtualRelease(*(void**)(p + 0x28), 1, 1);
-    VirtualRelease(*(void**)(p + 0x214), 1, 1);
+    ReleaseSlot(this, 0x8e0);
+    ReleaseSlot(this, 0x8dc);
+    ReleaseSlot(this, 0x8d8);
+    ((DtorMember005c3dc0*)(p + 0x8c4))->Destroy();
+    ((DtorMember005c3dc0*)(p + 0x8b0))->Destroy();
+    ReleaseSlot(this, 0x8a0);
+    ReleaseJob(Slot(this, 0x894));
+    ReleaseAtomic(Slot(this, 0x890));
+    ReleaseAtomic(Slot(this, 0x88c));
+    ReleaseAtomic(Slot(this, 0x888));
+    ReleaseAtomic(Slot(this, 0x884));
+    ReleaseJob(Slot(this, 0x81c));
+    ((DtorMember004b5440*)(p + 0x800))->Destroy();
+    ((DtorMember004b5440*)(p + 0x7ec))->Destroy();
+    ((ModelRefVector*)(p + 0x7d8))->DoDestroyValues(Slot(this, 0x7d8), Slot(this, 0x7dc));
+    FreeOwnedArray(Slot(this, 0x7d8));
+    FreeOwnedArray(Slot(this, 0x7c4));
+    FreeOwnedArray(Slot(this, 0x7b0));
+    FreeOwnedArray(Slot(this, 0x798));
+    FreeOwnedArray(Slot(this, 0x784));
+    FreeOwnedArray(Slot(this, 0x770));
+    FreeOwnedArray(Slot(this, 0x758));
+    ReleaseAtomic(Slot(this, 0x308));
+    FreeOwnedArray(Slot(this, 0x2f4));
+    FreeOwnedArray(Slot(this, 0x2e0));
+    FreeOwnedArray(Slot(this, 0x2cc));
+    FreeOwnedArray(Slot(this, 0x2b8));
+    for (int off = 0x2a4; off >= 0x268; off -= 0x14)
+        FreeOwnedArray(Slot(this, off));
+    for (int off = 0x254; off >= 0x218; off -= 0x14)
+        FreeOwnedArray(Slot(this, off));
+    ReleaseSlot(this, 0x214);
+    if (Slot(this, 0x210)) {
+        void* sub = (char*)Slot(this, 0x210) + 8;
+        ((void(__thiscall*)(void*))(*(void***)sub)[3])(sub);
+    }
+    FreeOwnedArray(Slot(this, 0x1b8));
+    FreeOwnedArray(Slot(this, 0x1a4));
+    FreeOwnedArray(Slot(this, 0x190));
+    for (int off = 0x18c; off >= 0x178; off -= 4)
+        ReleaseAtomic(Slot(this, off));
+    for (int off = 0x174; off >= 0x160; off -= 4)
+        ReleaseAtomic(Slot(this, off));
+    for (int off = 0x15c; off >= 0x148; off -= 4)
+        ReleaseAtomic(Slot(this, off));
 
-    RelPtr(*(void**)(p + 0x2c));
-    RelPtr(*(void**)(p + 0x308));
-
-    *(void**)(p + 0x30) = (void*)0x01490b80;
-    *(void**)(p + 0x74) = (void*)0x01490b80;
-    *(void**)(p + 0xb8) = (void*)0x01490b80;
-
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x178 - i * 4));
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x190 - i * 4));
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x160 - i * 4));
-
-    *(void**)(p + 0x00) = (void*)0x013eb938;
-    *(void**)(p + 0x04) = (void*)0x013eb394;
+    *(void**)(p + 0xb8) = g_1490b80;
+    FreeOwnedArray(Slot(this, 0xe4));
+    ((TextureVec*)(p + 0xd0))->DestroyRange((void**)Slot(this, 0xd0), (void**)Slot(this, 0xd4));
+    FreeOwnedArray(Slot(this, 0xd0));
+    *(void**)(p + 0x74) = g_1490b80;
+    FreeOwnedArray(Slot(this, 0xa0));
+    ((TextureVec*)(p + 0x8c))->DestroyRange((void**)Slot(this, 0x8c), (void**)Slot(this, 0x90));
+    FreeOwnedArray(Slot(this, 0x8c));
+    *(void**)(p + 0x30) = g_1490b80;
+    FreeOwnedArray(Slot(this, 0x5c));
+    ((TextureVec*)(p + 0x48))->DestroyRange((void**)Slot(this, 0x48), (void**)Slot(this, 0x4c));
+    FreeOwnedArray(Slot(this, 0x48));
+    int* refs = (int*)Slot(this, 0x2c);
+    if (refs) {
+        int n = refs[1] - 1;
+        refs[1] = n;
+        if (n == 0) {
+            refs[1] = 1;
+            ((void(__thiscall*)(void*, int))(*(void***)refs)[0])(refs, 1);
+        }
+    }
+    ReleaseSlot(this, 0x28);
+    *(void**)(p + 0x10) = g_13eb938;
+    *(void**)(p + 0x08) = g_13eb394;
+    *(void**)(p + 0x04) = g_13eb938;
 }
 
 // @ 0x00fa0dc0
@@ -10052,9 +10125,10 @@ void cTerrainSphere_s00fa_86c0::DoDeferredUpdate()
 }
 
 // @ 0x00fa9300
-bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
+bool TerrainSphereHandler::HandleMessage(uint32_t msgId, SlotMessage* msg)
 {
-    TerrainSphereHandler* h = (TerrainSphereHandler*)((char*)this + 8);
+    TerrainSphereHandler* h = this;
+    cTerrainSphere_s00fa_9300* sphere = Sphere();
     if (g_pTerrainSphere_s00fa_9300 == 0)
         return false;
     switch (msgId) {
@@ -10070,7 +10144,7 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
             h->mState = -1;
             return false;
         }
-        GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
+        sphere->GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
         return true;
     case 0x44edd9a:
         h->mState = -1;
@@ -10086,25 +10160,25 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
         h->mBackgroundJob = 0;
         j->Release();
     }
-    mF370 = 0;
+    h->mF368 = 0;
     if (h->mState != 0)
         return false;
     if (msg->mData10 != (uint32_t)g_TerrainInitCount)
         return false;
-    if ((cTerrainSphere_s00fa_9300*)msg->mData08 != this)
+    if ((cTerrainSphere_s00fa_9300*)msg->mData08 != sphere)
         return false;
-    if (mpPlanet == 0)
+    if (h->mpPlanet == 0)
         return false;
 
-    float f = mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
+    float f = h->mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
     int count = 0;
     for (int i = 0; i < 6; i++)
-        if (((RectT_s00fa_9300*)&mFaceRect[i])->Test())
+        if (((RectT_s00fa_9300*)&h->mFaceRect[i])->Test())
             count++;
 
     for (uint32_t i = 0; i < 6; i++) {
-        Vec4* p = &mFaceRect[i];
-        if (FaceVisible(1)) {
+        Vec4* p = &h->mFaceRect[i];
+        if (sphere->FaceVisible(1)) {
             float dx = p->z - p->x;
             float dy = p->w - p->y;
             float n0 = ((p->x + p->z) * 0.5f) * 2.0f - 1.0f;
@@ -10114,11 +10188,12 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
             float sz = sqrtf(dx * dx + dy * dy) * f * 0.5f;
             float v[3];
             unsigned k = i >> 1;
-            v[kFacePerm[k * 4 + 0]] = s * n0;
-            v[kFacePerm[k * 4 + 1]] = inv * n1;
-            v[kFacePerm[k * 4 + 2]] = s;
+            const unsigned char* perm = &kFacePerm[k * 4];
+            v[perm[0]] = s * n0;
+            v[perm[1]] = inv * n1;
+            v[perm[2]] = s;
             if (p->x != p->z && p->y != p->w) {
-                PinModelsToTerrain();
+                sphere->PinModelsToTerrain();
                 if (sz > 0.0f) {
                     SlotMessage* m = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
                     m = m ? m->Construct(0) : 0;
@@ -10134,21 +10209,21 @@ bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
                     m->mData2C = count;
                     MessageServer_s00fa_9300()->Post4(0x182c582, m, 0, 0);
                 }
-                FaceSub0(i, p);
-                FaceSub1(i, p);
-                FaceSub2(i, p);
+                sphere->FaceSub0(i, p);
+                sphere->FaceSub1(i, p);
+                sphere->FaceSub2(i, p);
             }
         }
-        mRectB[i].x = 0.0f;
-        mRectB[i].y = 0.0f;
-        mRectB[i].z = 1.0f;
-        mRectB[i].w = 1.0f;
+        sphere->mRectB[i].x = 0.0f;
+        sphere->mRectB[i].y = 0.0f;
+        sphere->mRectB[i].z = 1.0f;
+        sphere->mRectB[i].w = 1.0f;
         p->x = 0.0f;
         p->y = 0.0f;
         p->z = 0.0f;
         p->w = 0.0f;
     }
-    FaceBegin(1);
+    sphere->FaceBegin(1);
     return true;
 }
 

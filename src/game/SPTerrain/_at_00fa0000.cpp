@@ -464,8 +464,8 @@ namespace SP {
 struct TerrainMeshSlot {
     VertexBuffer_s00fa_e800*    mpVertexBuffer;  // +0x00
     IndexBuffer_s00fa_e800*     mpIndexBuffer;   // +0x04
-    TerrainMeshSlot* mpPrev;          // +0x08
-    TerrainMeshSlot* mpNext;          // +0x0c
+    TerrainMeshSlot* mpNext;          // +0x08
+    TerrainMeshSlot* mpPrev;          // +0x0c
 };
 }
 namespace SP {

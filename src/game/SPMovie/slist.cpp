@@ -162,25 +162,14 @@ class SList_s00fc_c260 { public:
     int    InsertBeforeOne(int a, SNode* at, void* ctx);               // va 0x00fcd080
     int    InsertAfterOne(int a, SNode* at, void* ctx);                // va 0x00fcd120
     int    InsertAtOne(int a, unsigned idx, int b);                    // va 0x00fcd170
+    int    InsertSorted(int key, ICompare* cmp, int b);                // va 0x00fcd210
 };
 }
 // ---- items of slice s00fcc260 end
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
-struct SNode_s00fc_d210 {
-    void** m_vtbl;   // +0x00
-    // the object payload (comparison key) is embedded at +0x10
-};
-struct SList_s00fc_d210 {
-    char   m_pad00[0x04];
-    SNode_s00fc_d210* m_head;       // +0x04
-    SNode_s00fc_d210* m_tail;       // +0x08
-    int    m_count;      // +0x0c
-    int    LoadNewNode_helper();
-};
 extern "C" void        util_Copy16(u8*, u8*, int);          // 0x11ea910
-extern "C" SNode_s00fc_d210* SList_LoadNewNode(SList_s00fc_d210* self, void* key, int a3);  // 0xfccf40
 struct Vp6Copier {
     virtual int Copy(u8* dst, u8* src, int size);   // +0x00
 };
@@ -905,48 +894,46 @@ int SList_s00fc_c260::InsertAtOne(int a, unsigned idx, int b)
 }  // namespace rw
 
 // @ 0x00fcd210
-extern "C" int SList_InsertSorted(SList_s00fc_d210* self, void* key, SNode_s00fc_d210* node, int a4)
+namespace rw {
+int SList_s00fc_c260::InsertSorted(int key, ICompare* cmp, int b)
 {
-    SNode_s00fc_d210* pNew = SList_LoadNewNode(self, key, a4);
-    if (self->m_count == 0) {
-        self->m_tail = pNew;
-        self->m_head = pNew;
-        self->m_count = 1;
+    SNode* pNew = LoadNewNode(key, b);
+    if (mLength == 0) {
+        mTail = pNew;
+        mHead = pNew;
+        mLength = 1;
         return 0;
     }
-    SNode_s00fc_d210* cur = self->m_head;
-    SNode_s00fc_d210* prev = 0;
+    SNode* cur = mHead;
+    SNode* prev = 0;
     bool done = false;
     while (cur != 0 && !done) {
-        void** vt1 = (void**)cur->m_vtbl;
-        void** vt2 = (void**)node->m_vtbl;
-        int lhs = ((int (*)(void*))vt1[0])((char*)cur + 0x10);
-        int rhs = ((int (*)(void*, int))vt2[0])(key, lhs);
-        if (rhs == -1) {
+        void* lhs = cur->GetData();
+        if (cmp->Compare((void*)key, lhs) == -1) {
             done = true;
         } else {
             prev = cur;
-            cur = (SNode_s00fc_d210*)((void* (*)(void*))((void**)cur->m_vtbl)[3])(cur);
+            cur = (SNode*)cur->Next();
         }
     }
-    (void)a4;
     if (prev == 0) {
-        ((void (*)(void*, SNode_s00fc_d210*))((void**)pNew->m_vtbl)[4])(pNew, self->m_head);
-        self->m_count++;
-        self->m_head = pNew;
+        pNew->SetNext(mHead);
+        ++mLength;
+        mHead = pNew;
         return 0;
     }
     if (cur == 0) {
-        ((void (*)(void*, SNode_s00fc_d210*))((void**)prev->m_vtbl)[4])(prev, pNew);
-        self->m_count++;
-        self->m_tail = pNew;
+        mTail->SetNext(pNew);
+        ++mLength;
+        mTail = pNew;
         return 0;
     }
-    ((void (*)(void*, SNode_s00fc_d210*))((void**)prev->m_vtbl)[3])(prev, pNew);
-    ((void (*)(void*, SNode_s00fc_d210*))((void**)pNew->m_vtbl)[4])(pNew, cur);
-    self->m_count++;
+    pNew->SetNext(prev->Next());
+    prev->SetNext(pNew);
+    ++mLength;
     return 0;
 }
+}  // namespace rw
 
 // @ 0x00fcd320
 int Vp6Tramp::Method320(int p2, int p3, int* p4)

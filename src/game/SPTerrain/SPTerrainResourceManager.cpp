@@ -27,7 +27,7 @@ extern int g_vtblGmeRefCount;
 extern int g_rdata149015c;
 extern int g_rdata1490158;
 extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-properties cDirectPropertyList*
-extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
+extern wchar_t gEmptyString16[];                           // 0x01667bac eastl::gEmptyString16
 
 void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int); // 0x00f473a0
 void  __cdecl op_delete(void*);                            // 0x00f47380
@@ -133,7 +133,7 @@ struct SpVector {
 
 struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
     ~cTerrainResourceManager();                            // 0x00f93420
-    void  GetVector(float*);                               // 0x00f931f0
+    void  GetVector(int id, float*);                       // 0x00f931f0
     void* Create(cPropertyList*, int, int, float);         // 0x00f932f0
     int   GetCount(int);                                   // 0x00f933f0
     bool  GetPlanet(void*, int, int, int, float);          // 0x00f93490
@@ -147,10 +147,10 @@ struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
 };
 
 // @ 0x00f931f0
-void cTerrainResourceManager::GetVector(float* out)
+void cTerrainResourceManager::GetVector(int id, float* out)
 {
     void** vt = *(void***)this;
-    cPropertyList* props = ((cPropertyList*(__thiscall*)(void*, float*))vt[1])(this, out);
+    cPropertyList* props = ((cPropertyList*(__thiscall*)(void*, int))vt[1])(this, id);
     if (props != 0)
         props->AddRef();
 
@@ -533,9 +533,9 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
         return 1;
 
     void* str[3];
-    str[0] = gEmptyString16;
-    str[1] = gEmptyString16;
-    str[2] = (void*)0x1667bae;
+    str[0] = (void*)gEmptyString16;
+    str[1] = (void*)gEmptyString16;
+    str[2] = (void*)(gEmptyString16 + 1);
     void* sa = SP_GetSaveArea(0x4729a47);
     void* name = (void*)((VCallP1)(*(void***)sa)[0x28 / 4])(sa, saveId);
     WStr_Format(str, (const wchar_t*)0x14901e4, name); // L"%ls%ls.pld"
@@ -844,7 +844,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
     void* vecB[3] = { 0, 0, 0 };
     ((VCallP1)(*(void***)mgr)[0x38 / 4])(mgr, (int)vecB);
 
-    void* strA[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
+    void* strA[3] = { (void*)gEmptyString16, (void*)gEmptyString16, (void*)(gEmptyString16 + 1) };
     WStr_Format(strA, (const wchar_t*)0x1490258, stream); // L"%lstemp.pld"
 
     void* dbf = ZoneObject_new(0x388, "Terrain/ResourceManager/DatabasePackedFile", 0, 0, 0, 0);
@@ -881,9 +881,9 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
         return 0;
     }
 
-    void* strB[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
+    void* strB[3] = { (void*)gEmptyString16, (void*)gEmptyString16, (void*)(gEmptyString16 + 1) };
     WStr_Format(strB, (const wchar_t*)0x1490238, (void*)0); // L"%lslastSave.pld"
-    void* strC[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
+    void* strC[3] = { (void*)gEmptyString16, (void*)gEmptyString16, (void*)(gEmptyString16 + 1) };
     WStr_Format(strC, (const wchar_t*)0x14901e4, strB[0], vecA[2]); // L"%ls%ls.pld"
 
     DatabasePackedFile* curDb = self->mpDatabase;

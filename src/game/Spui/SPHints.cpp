@@ -1057,7 +1057,7 @@ void cUIHints::UpdateHintTimers(float dt) {
 }
 
 // @ 0x0067c790
-void DisableAllHints() {
+void __stdcall DisableAllHints(int /*unused*/) {
   cUIHints* pThis = GetUIHints();
   if (pThis->mState <= 2) {
     cHint* pVisible = pThis->mCur;
