@@ -911,16 +911,15 @@ bool C1::Method(int* arg) {
   bool ok = reinterpret_cast<IKeyInputOps*>(arg)->QueryKey(mField4, &arg);
   if (!ok) return false;
   unsigned short key = *reinterpret_cast<unsigned short*>(reinterpret_cast<char*>(arg) + 0x12);
-  const unsigned int* src;
+  unsigned int v;
   if (key == 0xa || key == 0x10) {
     if (*reinterpret_cast<unsigned char*>(reinterpret_cast<char*>(arg) + 0x10) & 0x30)
-      src = *reinterpret_cast<unsigned int**>(arg);
+      v = **reinterpret_cast<unsigned int**>(arg);
     else
-      src = reinterpret_cast<unsigned int*>(arg);
+      v = *reinterpret_cast<unsigned int*>(arg);
   } else {
-    src = &kDefaultKeyVal;
+    v = kDefaultKeyVal;
   }
-  unsigned int v = *src;
   if (mFieldC != v) {
     mFieldC = v;
     return true;
