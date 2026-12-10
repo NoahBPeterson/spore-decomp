@@ -239,15 +239,17 @@ inline bool Le(Keyed* a, Keyed* b, uint8_t desc)
     return desc ? (y > x) : (x > y);
 }
 struct P2 { int first; int second; };
-void* UninitCopyP2A(void* first, void* last, void* dest);   // 0x0040cce0
-void* UninitCopyP2B(void* first, void* last, void* dest);   // 0x00476290
+struct ForwardIteratorTag_s0051_07d0 {};   // eastl::forward_iterator_tag: an empty argument that still takes a stack slot
+void* UninitCopy8Destruct(void* first, void* last, void* dest);   // @ 0x004763a0
+void* Copy8Range(const void* first, const void* last, void* dest);   // @ 0x00476290
+P2** Shift8Out(P2** out, P2* first, P2* last, P2* dest);   // @ 0x00479c00
 struct Vec8I {
     P2* mpBegin;
     P2* mpEnd;
     P2* mpCapacity;
     uint32_t mAlloc;
 
-    void insert(P2* position, P2* first, P2* last);
+    void insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_07d0 tag);   // 0x005107d0 (ret 0x10)
 };
 void* UninitCopy24A(void* first, void* last, void* dest);   // 0x004b?? (24-byte)
 void* UninitCopy24B(void* first, void* last, void* dest);
@@ -1175,8 +1177,9 @@ void Vec12I::insert(T12* position, T12* first, T12* last)
 }
 
 // @ 0x005107d0
-void Vec8I::insert(P2* position, P2* first, P2* last)
+void Vec8I::insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_07d0 tag)
 {
+    (void)tag;
     if (first != last) {
         const uint32_t n = (uint32_t)(last - first);
         if ((uint32_t)(mpCapacity - mpEnd) < n) {
@@ -1184,10 +1187,9 @@ void Vec8I::insert(P2* position, P2* first, P2* last)
             const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
             const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
             P2* const pNewData = nNewSize ? (P2*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(P2), 4, 0) : 0;
-            P2* pNewEnd = (P2*)UninitCopyP2A(mpBegin, position, pNewData);
-            pNewEnd = (P2*)UninitCopyP2B(first, last, pNewEnd);
-            pNewEnd = (P2*)UninitCopyP2A(position, mpEnd, pNewEnd);
-            for (P2* p = position; p != mpEnd; ++p) {}
+            P2* pNewEnd = (P2*)UninitCopy8Destruct(mpBegin, position, pNewData);
+            pNewEnd = (P2*)Copy8Range(first, last, pNewEnd);
+            pNewEnd = (P2*)UninitCopy8Destruct(position, mpEnd, pNewEnd);
             if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
                 void* q = mpBegin;
                 EASTL_allocator_deallocate(q);
@@ -1199,25 +1201,26 @@ void Vec8I::insert(P2* position, P2* first, P2* last)
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             P2* const pOldEnd = mpEnd;
             if (n < nExtra) {
-                for (uint32_t i = 0; i < n; ++i)
-                    pOldEnd[i] = pOldEnd[i - n];
-                for (P2* d = pOldEnd, *s = pOldEnd - n; d != position; ) {
-                    --d;
+                P2* pMoved;
+                Shift8Out(&pMoved, pOldEnd - n, pOldEnd, pOldEnd);
+                mpEnd += n;
+                for (P2* d = pOldEnd, *s = pOldEnd - n; s != position; ) {
                     --s;
+                    --d;
                     *d = *s;
                 }
-                mpEnd = pOldEnd + n;
-                for (uint32_t i = 0; i < n; ++i)
-                    position[i] = first[i];
+                for (P2* d = position, *s = first; s != last; ++s, ++d)
+                    *d = *s;
             } else {
-                for (uint32_t i = 0; i < n - nExtra; ++i)
-                    pOldEnd[i] = first[i];
-                mpEnd = pOldEnd + (n - nExtra);
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    mpEnd[i] = position[i];
-                mpEnd += nExtra;
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    position[i] = first[i + (n - nExtra)];
+                P2* pTail = (P2*)Copy8Range(first + nExtra, last, mpEnd);
+                mpEnd = pTail;
+                pTail = (P2*)Copy8Range(position, pOldEnd, mpEnd);
+                mpEnd = pTail;
+                for (P2* d = position + nExtra, *s = first + nExtra; s != first; ) {
+                    --s;
+                    --d;
+                    *d = *s;
+                }
             }
         }
     }

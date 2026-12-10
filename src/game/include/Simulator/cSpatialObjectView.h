@@ -48,6 +48,7 @@ public:
 
     cSpatialObjectView();                    // 0x00e92af0
     ~cSpatialObjectView();                   // 0x00e92660
+    cSpatialObjectView* MakeView_92b50(void* gamedata);   // 0x00e92b50 (thiscall, ret 4): builds a view that takes this view's color
 
     uint32_t        mField04;                // +0x04
     uint32_t        mField08;                // +0x08

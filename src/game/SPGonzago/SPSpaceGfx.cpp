@@ -152,7 +152,7 @@ public:
 
     void SetEffectEnabled(char enable);                // 0x01036830
     void UpdateSpaceColor(float x, float y, float z);  // 0x01036940
-    void SetEffectTransform(Vec3 position);            // 0x01036d30
+    void SetEffectTransform(const Vec3& position);           // 0x01036d30
     void ShutdownForGame();                            // 0x010372b0
     void AllianceGraphCreate();                        // 0x01037700
     void AllianceGraphSetVisible(int flag);            // 0x010367e0
@@ -1216,14 +1216,18 @@ void cSPSimulatorSpaceGame::SolarContextFinishActivate(float value, char active)
 }
 
 // @ 0x01036d30
-void cSPSpaceGfx::SetEffectTransform(Vec3 position)
+void cSPSpaceGfx::SetEffectTransform(const Vec3& position)
 {
-    if (mpPlanetBackgroundDustEffect == 0)
+    cEffectByName* pEffect = (cEffectByName*)mpPlanetBackgroundDustEffect;
+    if (pEffect == 0)
         return;
 
-    if (!((cEffectByName*)mpPlanetBackgroundDustEffect)->_v10b()) {
+    if (!pEffect->_v10b()) {
         ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v08start(0);
-        UpdateSpaceColor(position.x, position.y, position.z);
+        float x = position.x;
+        float y = position.y;
+        float z = position.z;
+        UpdateSpaceColor(x, y, z);
     }
 
     Transform xform;

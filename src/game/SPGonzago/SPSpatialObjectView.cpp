@@ -1205,14 +1205,14 @@ cSpatialObjectView::cSpatialObjectView()
 }
 
 // @ 0x00e92b50
-cSpatialObjectView* MakeView_92b50(void* gamedata)
+cSpatialObjectView* cSpatialObjectView::MakeView_92b50(void* gamedata)
 {
     cSpatialObjectView* v = (cSpatialObjectView*)operator_new_sp(
         0x34, "Simulator/cSpatialObjectView", 0, 0, 0, 0);
     if (v != 0) {
         v->mField08 = 0;
         v->mField04 = 0;
-        *(void**)v = (void*)0x1486c00;
+        *(void**)v = (void*)g_1486c00;
         v->mpObject = 0;
         v->mpObjectCombatant = 0;
         v->mField14 = 0;
@@ -1237,8 +1237,7 @@ cSpatialObjectView* MakeView_92b50(void* gamedata)
                 void* pos = (void*)VC0(void*, obj, 0x98);
                 V3 p = *(V3*)pos;
                 void* world = GonzagoModelWorld();
-                VC2(void, v, 0x28, void*, gamedata, void*, world);
-                (void)p;
+                VC4(void, v, 0x28, void*, gamedata, void*, world, V3*, &p, void*, &mColor);
                 return v;
             }
             VC1(void, v, 0x24, void*, gamedata);

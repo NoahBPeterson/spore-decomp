@@ -232,13 +232,13 @@ public:
 };
 class cSPDefaultBeamTool : public cSPToolStrategy {
 public:
-    bool StopTool();       // 0x00e53db0
-    bool UpdateBeam();     // 0x00e53e00
+    bool StopTool(cSPToolStrategy_s0105_6160* pTool);                    // 0x01053db0 (ret 4)
+    bool UpdateBeam(cSPToolStrategy_s0105_6160* pTool, float* pPos);     // 0x01053e00 (ret 8)
 };
 class cSPDefaultAoETool : public cSPToolStrategy {
 public:
     bool StopTool();       // 0x00e53ee0
-    bool UpdateArea();     // 0x00e53f20
+    bool UpdateArea(cSPToolStrategy_s0105_6160* pTool, int nUnused);     // 0x01053f20 (ret 8)
 };
 class cSPEnergyRepairToolStrategy : public cSPToolStrategy {
 public:
@@ -1635,7 +1635,8 @@ namespace Simulator_s0105_54c0 {
 // ---- items of slice s010554c0 end
 
 // ---- items of slice s01056160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_16e2090;
+struct ToolKey_s0105_68b0 { uint32_t a, b, c; };   // a resource key
+extern "C" ToolKey_s0105_68b0 g_16e2090;
 extern void* g_13f94d4;
 extern void* g_16e1f94;
 extern void* g_16e1f98;
@@ -1646,8 +1647,8 @@ extern void* g_16e1cf0;
 extern void* g_16e1e2c;
 extern void* g_16e1e30;
 extern void* g_16e1e34;
-extern void* g_16e1d18;
-extern void* g_16e1d90;
+extern "C" ToolKey_s0105_68b0 g_16e1d18;
+extern "C" ToolKey_s0105_68b0 g_16e1d90;
 class IRefCounted_s0105_6160 {
 public:
     virtual void v00();
@@ -1767,7 +1768,8 @@ public:
     uint32_t mStrategyClassID;                // 0x118
     uint8_t mPad11c[0x4];
     IRefCounted_s0105_6160* mpAreaEffect;                // 0x120
-    uint8_t mPad124[0x8];
+    IRefCounted_s0105_6160* mpBeamProjectile;            // 0x124
+    uint8_t mPad128[0x4];
     IRefCounted_s0105_6160* mpEffectRef;                 // 0x12c
     uint8_t mPad130[0x10];
     IRefCounted_s0105_6160* mpActiveObject;              // 0x140
@@ -3116,48 +3118,99 @@ void cSPToolStrategy::AttachToolEffect(const void* pData, int arg2)
     b.Destroy();
 }
 
+// Retail's beam/area helpers (0x01053db0, 0x01053e00, 0x01053f20) take the tool they work on as their first stack
+// argument; the strategy object in ecx is not read.
+#define TS_SLOT(n) virtual void s##n();
+struct IToolPosition {                       // vftable of a located object: GetPosition at +0x30
+    TS_SLOT(00) TS_SLOT(04) TS_SLOT(08) TS_SLOT(0c) TS_SLOT(10) TS_SLOT(14) TS_SLOT(18) TS_SLOT(1c) TS_SLOT(20) TS_SLOT(24)
+    TS_SLOT(28) TS_SLOT(2c)
+    virtual Vec3* GetPosition(Vec3* pOut);   // +0x30
+};
+struct IToolTarget {                         // the tool's target item
+    TS_SLOT(00) TS_SLOT(04) TS_SLOT(08) TS_SLOT(0c) TS_SLOT(10) TS_SLOT(14) TS_SLOT(18) TS_SLOT(1c) TS_SLOT(20) TS_SLOT(24)
+    TS_SLOT(28)
+    virtual Vec3* GetPosition();             // +0x2c
+    virtual Vec3* GetDirection();            // +0x30
+    TS_SLOT(34) TS_SLOT(38) TS_SLOT(3c) TS_SLOT(40) TS_SLOT(44) TS_SLOT(48) TS_SLOT(4c) TS_SLOT(50) TS_SLOT(54) TS_SLOT(58)
+    TS_SLOT(5c) TS_SLOT(60) TS_SLOT(64) TS_SLOT(68) TS_SLOT(6c) TS_SLOT(70) TS_SLOT(74) TS_SLOT(78) TS_SLOT(7c) TS_SLOT(80)
+    TS_SLOT(84) TS_SLOT(88) TS_SLOT(8c) TS_SLOT(90) TS_SLOT(94) TS_SLOT(98) TS_SLOT(9c) TS_SLOT(a0) TS_SLOT(a4) TS_SLOT(a8)
+    TS_SLOT(ac) TS_SLOT(b0) TS_SLOT(b4)
+    virtual IToolPosition* Query(const void* pType);   // +0xb8
+};
+struct IToolPlacer {                         // transform sub-object at +0x34 of a beam projectile
+    TS_SLOT(00) TS_SLOT(04) TS_SLOT(08) TS_SLOT(0c) TS_SLOT(10) TS_SLOT(14) TS_SLOT(18) TS_SLOT(1c) TS_SLOT(20) TS_SLOT(24)
+    TS_SLOT(28) TS_SLOT(2c) TS_SLOT(30) TS_SLOT(34)
+    virtual void SetPosition(Vec3* pPos);               // +0x38
+};
+struct IToolAreaPlacer {                     // transform sub-object at +0x34 of an area effect
+    TS_SLOT(00) TS_SLOT(04) TS_SLOT(08) TS_SLOT(0c) TS_SLOT(10) TS_SLOT(14) TS_SLOT(18) TS_SLOT(1c) TS_SLOT(20) TS_SLOT(24)
+    TS_SLOT(28) TS_SLOT(2c) TS_SLOT(30) TS_SLOT(34)
+    virtual void SetPosition(Vec3* pPos, int nFlags);   // +0x38
+    virtual void SetDirection(Vec3* pDir);              // +0x3c
+};
+struct IToolEffect {                         // beam projectile / area effect
+    TS_SLOT(00)
+    virtual void Release();                  // +0x04
+    TS_SLOT(08) TS_SLOT(0c) TS_SLOT(10) TS_SLOT(14) TS_SLOT(18) TS_SLOT(1c) TS_SLOT(20) TS_SLOT(24) TS_SLOT(28)
+    virtual bool IsFinished();               // +0x2c
+    uint8_t mPad04[0x30];
+    IToolPlacer mPlacer;                     // +0x34
+    void UpdateTargetPosition(float* pPos);  // 0x00cb5930 (cDefaultBeamProjectile)
+};
+struct IToolArea {                           // area effect: same layout, two-argument SetPosition
+    TS_SLOT(00)
+    virtual void Release();                  // +0x04
+    uint8_t mPad04[0x30];
+    IToolAreaPlacer mPlacer;                 // +0x34
+};
+
 // @ 0x01053db0
-bool cSPDefaultBeamTool::StopTool()
+bool cSPDefaultBeamTool::StopTool(cSPToolStrategy_s0105_6160* pTool)
 {
-    if (mpBeamProjectile != nullptr) {
-        IRefCounted* pOld = mpBeamProjectile;
-        mpBeamProjectile = nullptr;
-        pOld->AddRef();
+    if (pTool->mpBeamProjectile != nullptr) {
+        ((Noun2*)pTool->mpBeamProjectile)->Cleanup();
+        if (pTool->mpBeamProjectile != nullptr) {
+            IRefCounted_s0105_6160* pOld = pTool->mpBeamProjectile;
+            pTool->mpBeamProjectile = nullptr;
+            pOld->AddRef();
+        }
     }
-    AddToolCharge(0);
+    if (((SpaceTool*)pTool)->Get07())
+        ((Simulator*)FUN_00b3d3c0())->ClearDirty();
     return true;
 }
 
 // @ 0x01053e00
-bool cSPDefaultBeamTool::UpdateBeam()
+bool cSPDefaultBeamTool::UpdateBeam(cSPToolStrategy_s0105_6160* pTool, float* pPos)
 {
-    if (mpBeamProjectile != nullptr && mpBeamProjectile->IsAlive()) {
-        IRefCounted* pOld = mpBeamProjectile;
-        mpBeamProjectile = nullptr;
-        pOld->AddRef();
+    IToolEffect* pBeam = (IToolEffect*)pTool->mpBeamProjectile;
+    if (pBeam != nullptr && pBeam->IsFinished()) {
+        if (pTool->mpBeamProjectile != nullptr) {
+            IRefCounted_s0105_6160* pOld = pTool->mpBeamProjectile;
+            pTool->mpBeamProjectile = nullptr;
+            pOld->AddRef();
+        }
     }
-    if (mpBeamProjectile == nullptr)
-        return false;
+    if (pTool->mpBeamProjectile != nullptr) {
+    IToolTarget* pItem = (IToolTarget*)pTool->mpTargetItem;
+    Vec3 scratch;
+    IToolPosition* pLocated = pItem != nullptr ? pItem->Query((const void*)0x13f94d4) : nullptr;
+    Vec3* pSrc;
+    if (pLocated != nullptr)
+        pSrc = pLocated->GetPosition(&scratch);
+    else
+        pSrc = ((IToolTarget*)pTool->mpTargetItem)->GetPosition();
 
     Vec3 target;
-    target.mX = 0.0f;
-    target.mY = 0.0f;
-    target.mZ = 0.0f;
-    if (mpTargetItem != nullptr) {
-        IVectorItem* pBeam = (IVectorItem*)mpTargetItem->Query((const void*)0x13f94d4);
-        if (pBeam != nullptr) {
-            pBeam->GetPosition(&target);
-        } else {
-            mpTargetItem->GetPosition(&target);
-        }
-    } else {
-        mpTargetItem->GetPosition(&target);
-    }
-
-    IVectorItem* pProjectile = (IVectorItem*)mpBeamProjectile->Query((const void*)0x13f94d4);
-    if (pProjectile != nullptr)
-        pProjectile->GetPosition(&target);
+    target.mX = pSrc->mX;
+    target.mY = pSrc->mY;
+    target.mZ = pSrc->mZ;
+    pBeam = (IToolEffect*)pTool->mpBeamProjectile;
+    pBeam->mPlacer.SetPosition(&target);
+    ((IToolEffect*)pTool->mpBeamProjectile)->UpdateTargetPosition(pPos);
     return true;
+    }
+    return false;
 }
 
 // 0x01053ee0: not byte-exact; the byte-exact version is the lifted one in match/slices/s01053ee0/s01053ee0.cpp
@@ -3176,24 +3229,23 @@ bool cSPDefaultAoETool::StopTool()
 }
 
 // @ 0x01053f20
-bool cSPDefaultAoETool::UpdateArea()
+bool cSPDefaultAoETool::UpdateArea(cSPToolStrategy_s0105_6160* pTool, int nUnused)
 {
-    if (mpAreaEffect == nullptr)
-        return true;
-
-    Vec3 position;
-    position.mX = 0.0f;
-    position.mY = 0.0f;
-    position.mZ = 0.0f;
-
-    IVectorItem* pArea = (IVectorItem*)mpAreaEffect->Query((const void*)0x13f94d4);
-    if (pArea != nullptr)
-        pArea->GetPosition(&position);
-    else if (mpTargetItem != nullptr)
-        mpTargetItem->GetPosition(&position);
-
-    if (mpTargetItem != nullptr)
-        mpTargetItem->GetDirection(&position);
+    (void)nUnused;
+    if (pTool->mpAreaEffect != nullptr) {
+        IToolTarget* pItem = (IToolTarget*)pTool->mpTargetItem;
+        Vec3 scratch;
+        IToolPosition* pLocated = pItem != nullptr ? pItem->Query((const void*)0x13f94d4) : nullptr;
+        Vec3* pSrc;
+        if (pLocated != nullptr)
+            pSrc = pLocated->GetPosition(&scratch);
+        else
+            pSrc = ((IToolTarget*)pTool->mpTargetItem)->GetPosition();
+        IToolArea* pArea = (IToolArea*)pTool->mpAreaEffect;
+        pArea->mPlacer.SetPosition(pSrc, 0);
+        Vec3* pDir = ((IToolTarget*)pTool->mpTargetItem)->GetDirection();
+        ((IToolArea*)pTool->mpAreaEffect)->mPlacer.SetDirection(pDir);
+    }
     return true;
 }
 
@@ -3794,92 +3846,125 @@ bool __stdcall CanUseTool_56160(cSPToolStrategy_s0105_6160* self, int nTarget, i
     return true;
 }
 
+struct BrakeSlot_s0105_68b0 {                // sub-object at +0x508 of the queried tool object
+    void FUN_00bfc470(int a);                // 0x00bfc470 (thiscall, ret 4)
+};
+struct TargetData_s0105_68b0 {               // what the target item answers to the 0xb033b403 query
+    uint8_t mPad000[0x508];
+    BrakeSlot_s0105_68b0 mBrake;             // +0x508
+    uint8_t mPad509[0x6d0 - 0x509];
+    SP::cSPTimer mTimer6d0;                  // +0x6d0
+    SP::cSPTimer mTimer6f0;                  // +0x6f0
+    void FUN_00c389c0(int a, int b);         // 0x00c389c0 (thiscall, ret 8)
+};
+struct GenericEffectMaker_s0105_68b0 {
+    void* CreateGenericToolEffect(cSPToolStrategy_s0105_6160* pTool);   // 0x01050640 (thiscall, ret 4)
+};
+struct TerrainSphere_s0105_68b0 {
+    void FUN_00c75630();                     // 0x00c75630 (thiscall)
+};
+struct NounManager_s0105_68b0 {
+    TerrainSphere_s0105_68b0* GetCurrentTerrainSphere();   // 0x00f67d90 (thiscall)
+};
+struct ActivePlanet_s0105_68b0 {
+    void FUN_00c73cf0(int a);                // 0x00c73cf0 (thiscall, ret 4)
+};
+struct SlotMessage_s0105_68b0 {
+    uint32_t mField00, mField04, mField08, mField0c, mField10, mField14, mField18, mField1c, mField20, mField24, mField28, mField2c;
+    SlotMessage_s0105_68b0* Construct(uint32_t nMessageID);   // 0x00421c80 (thiscall, ret 4)
+    void Destruct();                         // 0x00421cf0 (thiscall)
+};
+struct MessageServerAd_s0105_68b0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void PostMessage(int nTarget, SlotMessage_s0105_68b0* pMessage, int nFlag);   // +0x14
+};
+struct FeedbackEventAd_s0105_68b0 {
+    void Fn_00b71fb0(void* pEvent, uint32_t nValue);    // 0x00b71fb0 (thiscall, ret 8)
+};
+bool __cdecl FUN_004eb930(const ToolKey_s0105_68b0& a, const ToolKey_s0105_68b0& b);   // 0x004eb930
+void* __cdecl FUN_00c9f040_s0105_68b0(void* pOwner);   // @ 0x00c9f040 (interface_cast on the tool's target item)
+void* __cdecl FUN_00b3d390_s0105_68b0();               // @ 0x00b3d390 (the tool manager)
+void* __cdecl FUN_00b3d300_s0105_68b0();               // @ 0x00b3d300 (the noun manager)
+void* __cdecl FUN_00b3d510_s0105_68b0();               // @ 0x00b3d510
+void* __cdecl FUN_0067dcc0_s0105_68b0();               // @ 0x0067dcc0 (the message server)
+
 // @ 0x010568b0
 bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_6160* self, int nTarget, int nFlags)
 {
-    void* key;
-    // Stop the charge timer on the held item.
+    (void)nTarget;
+    (void)nFlags;
     if (self->mpTargetItem != nullptr) {
-        int obj = (int)self->mpTargetItem->vb8((const void*)0xb033b403);
-        if (obj != 0) {
-            FUN_00c389c0((void*)obj, 1, 0);
-            ((SP::cSPTimer*)(obj + 0x6f0))->Stop();
+        TargetData_s0105_68b0* pData = (TargetData_s0105_68b0*)self->mpTargetItem->vb8((const void*)0xb033b403);
+        if (pData != nullptr) {
+            pData->FUN_00c389c0(1, 0);
+            pData->mTimer6f0.Stop();
         }
     }
 
-    // Drop the active object, then start a fresh one.
-    GetActivePlanet();
-    if (self->mpActiveObject != nullptr) {
-        self->mpActiveObject->SetEnabled(0);
-        IRefCounted_s0105_6160* old = self->mpActiveObject;
-        if (old != nullptr) {
-            self->mpActiveObject = nullptr;
-            old->AddRef();
+    if (self != nullptr) {
+        void* pPlanet = GetActivePlanet();
+        if (self->mpActiveObject != nullptr) {
+            self->mpActiveObject->SetEnabled(0);
+            IRefCounted_s0105_6160* pOld = self->mpActiveObject;
+            if (pOld != nullptr) {
+                self->mpActiveObject = nullptr;
+                pOld->AddRef();
+            }
         }
-    }
-    if (self->mpActiveObject == nullptr) {
-        IRefCounted_s0105_6160* fresh = (IRefCounted_s0105_6160*)FUN_01050640(self);
-        IRefCounted_s0105_6160* old = self->mpActiveObject;
-        if (fresh != old) {
-            if (fresh != nullptr)
-                fresh->v00();
-            self->mpActiveObject = fresh;
-            if (old != nullptr)
-                old->AddRef();
+        if (self->mpActiveObject == nullptr) {
+            IRefCounted_s0105_6160* pFresh = (IRefCounted_s0105_6160*)((GenericEffectMaker_s0105_68b0*)FUN_00b3d390_s0105_68b0())->CreateGenericToolEffect(self);
+            IRefCounted_s0105_6160* pPrevious = self->mpActiveObject;
+            if (pFresh != pPrevious) {
+                if (pFresh != nullptr)
+                    pFresh->v00();
+                self->mpActiveObject = pFresh;
+                if (pPrevious != nullptr)
+                    pPrevious->AddRef();
+            }
         }
-    }
 
-    // Terrain / shield tool keys.
-    key = self->GetToolKey();
-    if (((int*)key)[0] == (int)g_16e1f94 &&
-        ((int*)key)[1] == (int)g_16e1f98 &&
-        ((int*)key)[2] == (int)g_16e1f9c) {
-        void* editor = NounManager();
-        FUN_00f67d90(editor);
-        FUN_00c75630(editor);
-        return true;
-    }
-
-    key = self->GetToolKey();
-    if (((int*)key)[0] == (int)g_16e1ce8 &&
-        ((int*)key)[1] == (int)g_16e1cec &&
-        ((int*)key)[2] == (int)g_16e1cf0) {
-        if (GetActivePlanet() != nullptr) {
-            FUN_00c73cf0(self, 1);
+        const ToolKey_s0105_68b0* pKey = (const ToolKey_s0105_68b0*)self->GetToolKey();
+        if (pKey->a == (uint32_t)g_16e1f94 && pKey->b == (uint32_t)g_16e1f98 && pKey->c == (uint32_t)g_16e1f9c) {
+            ((TerrainSphere_s0105_68b0*)((NounManager_s0105_68b0*)FUN_00b3d300_s0105_68b0())->GetCurrentTerrainSphere())->FUN_00c75630();
             return true;
         }
-    } else {
-        key = self->GetToolKey();
-        if (((int*)key)[0] == (int)g_16e1e2c &&
-            ((int*)key)[1] == (int)g_16e1e30 &&
-            ((int*)key)[2] == (int)g_16e1e34) {
-            int obj = (int)self->mpTargetItem->vb8((const void*)0xb033b403);
-            if (obj != 0) {
-                FUN_00c389c0((void*)obj, 1, 1);
-                ((SP::cSPTimer*)(obj + 0x6f0))->Restart();
+
+        pKey = (const ToolKey_s0105_68b0*)self->GetToolKey();
+        if (pKey->a == (uint32_t)g_16e1ce8 && pKey->b == (uint32_t)g_16e1cec && pKey->c == (uint32_t)g_16e1cf0) {
+            if (pPlanet != nullptr) {
+                ((ActivePlanet_s0105_68b0*)pPlanet)->FUN_00c73cf0(1);
                 return true;
             }
-        } else {
-            if (*(int*)self->GetToolKey() == (int)g_16e1d18) {
-                int obj = (int)self->mpTargetItem->vb8((const void*)0xb033b403);
-                if (obj != 0) {
-                    FUN_00bfc470((void*)obj, 1);
-                    ((SP::cSPTimer*)(obj + 0x6d0))->Restart();
-                    return true;
-                }
-            } else if (*(int*)self->GetToolKey() == (int)g_16e1d90) {
-                void* server = MessageServer_s0105_6160();
-                int msg[3];
-                SlotMessageConstruct(msg, 0x3c5dbc7);
-                ((void(__fastcall*)(void*, int*, int))(*(void***)server)[5])(server, msg, 0);
-                SlotMessageDestruct(msg);
-                return true;
-            } else if (*(int*)self->GetToolKey() == (int)g_16e2090) {
-                void* obj = self->mpTargetItem;
-                FUN_00b3d510(obj);
-                FUN_00b71fb0(obj, 0);
-            }
+            return true;
         }
+
+        pKey = (const ToolKey_s0105_68b0*)self->GetToolKey();
+        if (pKey->a == (uint32_t)g_16e1e2c && pKey->b == (uint32_t)g_16e1e30 && pKey->c == (uint32_t)g_16e1e34) {
+            TargetData_s0105_68b0* pData = (TargetData_s0105_68b0*)FUN_00c9f040_s0105_68b0(&self->mpTargetItem);
+            if (pData != nullptr) {
+                pData->FUN_00c389c0(1, 1);
+                pData->mTimer6f0.Restart();
+            }
+            return true;
+        }
+
+        if (FUN_004eb930(*(const ToolKey_s0105_68b0*)self->GetToolKey(), g_16e1d18)) {
+            TargetData_s0105_68b0* pData = (TargetData_s0105_68b0*)FUN_00c9f040_s0105_68b0(&self->mpTargetItem);
+            if (pData != nullptr) {
+                pData->mBrake.FUN_00bfc470(1);
+                pData->mTimer6d0.Restart();
+            }
+            return true;
+        }
+        if (FUN_004eb930(*(const ToolKey_s0105_68b0*)self->GetToolKey(), g_16e1d90)) {
+            SlotMessage_s0105_68b0 message;
+            message.Construct(0x3c5dbc7);
+            ((MessageServerAd_s0105_68b0*)FUN_0067dcc0_s0105_68b0())->PostMessage(0, &message, 0);
+            message.Destruct();
+            return true;
+        }
+        if (FUN_004eb930(*(const ToolKey_s0105_68b0*)self->GetToolKey(), g_16e2090))
+            ((FeedbackEventAd_s0105_68b0*)FUN_00b3d510_s0105_68b0())->Fn_00b71fb0(self->mpTargetItem, 0);
     }
     return true;
 }
