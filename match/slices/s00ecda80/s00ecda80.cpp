@@ -63,7 +63,6 @@ extern char vtbl_1489694[], vtbl_1489678[], vtbl_1489668[], vtbl_1489660[];
 // ---- callees
 int* __cdecl GetSystemAT();
 int* __cdecl FUN_00efc910();
-void __cdecl FUN_00f00380(int a);
 int* __cdecl SP_MessageServer();
 int  __cdecl FUN_00eece20(int a);
 bool __cdecl FUN_005f3060();
@@ -78,8 +77,6 @@ void __cdecl FUN_005c6c50();
 int  __cdecl FUN_005c6a30();
 int* __cdecl EA_Messaging_GetServer();
 void __cdecl SP_cSPPaletteItemUI_Shutdown();
-void __cdecl cSPUILayout_Shutdown(void* self, int a);
-void __cdecl FUN_005f0a60(int a);
 void __cdecl FUN_005f0ca0(void* a);
 void __cdecl FUN_00ecde60();
 void __cdecl FUN_005c6c50_v();
@@ -87,7 +84,6 @@ void __cdecl FUN_005f22f0(int a);
 int* __cdecl cSPUILayout_FindWindowByID2(void* l, int id);
 void __cdecl FUN_00807bb0(void* w, void* v, int a);   // 0x00807bb0 SPUIHelpers_SetWindowImage
 void __cdecl FUN_008068d0(int a, int b, int c);
-void __cdecl FUN_00ece140(int a);
 void __cdecl FUN_00efbbe0(int a, int b);
 void __cdecl SP_cSPPaletteItemUI_DoMessage(void* self, int* msg, int a);
 void __cdecl FUN_00834e30();
@@ -115,6 +111,9 @@ void __cdecl FUN_005f7380();
 struct CastBase        { int FUN_005c6a30(int id); };                    // 0x005c6a30 helper on the +0x28 sub-object
 struct PaletteMessage  { char pad00[8]; int32_t mKind08; char pad0c[0x0c]; int32_t mValue18; };
 struct SysAT_15ad328   { void FUN_00f00380(int reason); };               // 0x00f00380, object at 0x015ad328
+struct SwatchMgr       { void ReleaseSwatch(int swatch); };              // 0x005f0a60 (one stack argument)
+struct UILayoutS       { void Shutdown(bool releaseWindows); };          // 0x00811ad0
+struct PaletteSwatchE  { void SetMode(int mode); };                      // 0x00ece140
 struct MsgSink         { void FUN_00efbbe0(int a, int b); };             // 0x00efbbe0
 struct PaletteMgr      { char pad00[0xd4]; MsgSink* mpSink_d4; };        // view of the 0x016c7aa4 manager
 struct PaletteItemBase { void DoMessage(void* msg, PaletteMessage* data); };  // 0x005c6d70 base handler
@@ -184,7 +183,7 @@ void FUN_00ecda80_fn(int param_1)
     int* p = FUN_00efc910();
     if (p == 0 || *p != p1) {
         ((void(__thiscall*)(void*, int))VTB(g_15ad298, 0x20))(g_15ad298, 0);
-        ((void(__thiscall*)(void*, int))FUN_00f00380)((void*)0x015ad328, p1);
+        ((SysAT_15ad328*)g_15ad328)->FUN_00f00380(p1);
     }
     int tmp = p1;
     int* ms = SP_MessageServer();
@@ -343,11 +342,10 @@ void __fastcall FUN_00ecde60_fn(int param_1)
     ((void(__thiscall*)(void*, int, int, int))VTB(srv, 0x2c))(srv, iVar2, 0x72304d0, 0xffffd8f1);
     int v = *(int*)(param_1 + 0x28);
     if (v) {
-        void* mgr = ((void*(__stdcall*)(int))FUN_00401020)(v);
-        ((void(__thiscall*)(void*))FUN_005f0a60)(mgr);
+        ((SwatchMgr*)FUN_00401020_get())->ReleaseSwatch(v);
     }
     if (*(int**)(param_1 + 0x2c))
-        ((void(__thiscall*)(void*, int))cSPUILayout_Shutdown)(*(void**)(param_1 + 0x2c), 1);
+        (*(UILayoutS**)(param_1 + 0x2c))->Shutdown(true);
     int* p;
     p = *(int**)(param_1 + 0x24);
     if (p) { *(int*)(param_1 + 0x24) = 0; ((void(__thiscall*)(void*))VTB(p, 8))(p); }
@@ -555,7 +553,7 @@ void __fastcall FUN_00ece270(int* p)
     local[0] = 0; local[1] = 0; local[2] = 0;
     ((void(__thiscall*)(void*, int*, int))VTB(p, 0x3c))(p, local, 1);
     ((void(__thiscall*)(void*, float*))VTB(p, 0x40))(p, &g_13ec468);
-    ((void(__thiscall*)(void*, int))FUN_00ece140)(p, 0);
+    ((PaletteSwatchE*)p)->SetMode(0);
 }
 
 // ============================================================ 0x00ece300

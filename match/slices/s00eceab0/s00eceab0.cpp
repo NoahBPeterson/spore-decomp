@@ -47,13 +47,17 @@ public:
 struct ValueSink {
     void SetValue(int v, float f);                        // @ 0x005f0c60
 };
-void  __cdecl FUN_00834fa0(int a, int b, int c, int d, int e, int f, int g);
+struct ZoomKey { int a, b, c; };
+// UI::TextZoomName (this in ecx).
+struct TextZoomName {
+    unsigned SetTargetWindow(void* win, int a, int b, int c, ZoomKey key);   // 0x00834fa0 (ret 28)
+    void     Deactivate(unsigned flag);                                      // 0x00834c60 (ret 4)
+};
 int*  __cdecl cSPUILayout_FindWindowByID3(void* l, int id);
 void  __cdecl FUN_00808230(int a, void* b);
 struct H834a00 { void fn(int arg); };               // 0x00834a00: ecx=this, one stack arg
 // 0x008105b0 cSPUILayout::FindWindowByID(unsigned, bool) const -- layout pointer is `this`.
 struct LayoutQuery { void* FindWindowByID(unsigned id, bool flag) const; };
-int   __cdecl FUN_00834c60(int a);
 int   __cdecl FUN_00834e30();
 int   __cdecl FUN_00ece410(void* a);
 int   __cdecl FUN_00ece3b0(int a);
@@ -252,7 +256,8 @@ void FUN_00ecf320(int param_1, int param_2, int param_3, int param_4, int param_
     int u = 0;
     if (w)
         u = K1(w, 0xc, 0xf15f4bd);
-    FUN_00834fa0(u, 0, 0, 0, 0, 0, 0);
+    ZoomKey noKey = { 0, 0, 0 };
+    (*(TextZoomName**)(param_1 + 0x58))->SetTargetWindow((void*)u, 0, 0, 0, noKey);
     (void)param_4; (void)param_5;
 }
 
@@ -368,9 +373,9 @@ unsigned FUN_00ecf800(int param_1, int* param_2)
             }
         }
     }
-    unsigned r = FUN_00834c60(0);
+    (*(TextZoomName**)(param_1 + 0x10))->Deactivate(0);
     *(char*)(param_1 + 0xc) = 0;
-    return r & 0xffffff00;
+    return 0;
 }
 
 // ============================================================ 0x00ecf910

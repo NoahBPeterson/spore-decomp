@@ -22,14 +22,19 @@ extern int           g_1440aec;        // 0x01440aec (iterator bias, == -4)
 void* __cdecl FUN_00efc520(void);                       // 0x00efc520
 void  __cdecl FUN_00ec6e00(void);                       // 0x00ec6e00
 void* __cdecl SPUIHelpers_AutoSizeWindowForText(void*, int, int);  // 0x00806e40
-int   __cdecl FUN_00830cf0(int);                        // 0x00830cf0
-int   __cdecl FUN_00830d10(int);                        // 0x00830d10
-int   __cdecl FUN_00830d60(void*, int);                 // 0x00830d60
-int   __cdecl FUN_00830d30(void*, int);                 // 0x00830d30
-int   __cdecl FUN_00830d20(int);                        // 0x00830d20
-void  __cdecl FUN_008311f0(int, int);                   // 0x008311f0
-void  __cdecl FUN_008312f0(int, int);                   // 0x008312f0
-void  __cdecl FUN_00831270(int, int);                   // 0x00831270
+// Drawable (this in ecx): getters read the icon image/offset/scale/colour, setters write them at a state index.
+struct Drawable {
+    int    GetField10(int idx);                              // 0x00830cf0
+    int    GetField18(int idx);                              // 0x00830d10
+    int    GetField20(int idx);                              // 0x00830d20
+    float* GetPair38(float* out, int idx);                   // 0x00830d30
+    float* GetPair40(float* out, int idx);                   // 0x00830d60
+    void   SetImageIcon(int idx, int image);                 // 0x00831760
+    void   SetField18At(int idx, int v);                     // 0x008311f0
+    void   SetField20At(int idx, int v);                     // 0x00831270
+    void   SetPair38At(int idx, float* v);                   // 0x008312f0
+    void   SetPair40At(int idx, float* v);                   // 0x00831380
+};
 void* __cdecl SP_WindowManager(void);                   // 0x0067caa0
 void* __cdecl SP_PropertyManager(void);                 // 0x0067de30
 void* __cdecl FUN_00805310(void*, int, void*);          // 0x00805310
@@ -45,8 +50,6 @@ bool  __fastcall FUN_00f25680(void* self);              // 0x00f25680
 bool  __fastcall FUN_00f25670(void* self);              // 0x00f25670
 bool  __fastcall FUN_00f25720(void* self);              // 0x00f25720
 void* __fastcall FUN_00f3e8a0(void* pool, int, int idx);        // 0x00f3e8a0 (thiscall, ret 4)
-struct TFn_00f25190 { void __thiscall f(int, void*, void*); };          // 0x00f25190 (ret 8)
-struct TFn_00f28b80 { void __thiscall f(int, void*); };                 // 0x00f28b80 (ret 4)
 void  __fastcall FUN_0081b650(void* menu, int, int item, int flag);  // 0x0081b650 (thiscall, ret 8)
 void  __cdecl SPUIHelpers_CreateImageFromResource(void*, int*, int, unsigned, unsigned); // 0x00806230
 int*  __fastcall FUN_00ac20d0(int* self, int, int count, void* allocator);  // 0x00ac20d0 (ret 8)
@@ -103,7 +106,12 @@ struct CellUIState {
     int        posY;        // +0x154
 };
 struct StageRecord { char pad_00[0x4a8]; int mode; char pad_4ac[0x34]; };  // 0x4e0
-struct StageSet    { char pad_00[0x70]; StageRecord* frames; };
+struct WideString;
+struct StageSet    {
+    char pad_00[0x70]; StageRecord* frames;
+    void fn25190(void* res, void* flag);                     // 0x00f25190
+    int  fn28b80(WideString* name);                          // 0x00f28b80
+};
 struct ListObj     { StageSet* set; void** begin; void** end; };
 struct GameRoot    { char pad_00[0x74]; void* pool; };
 
@@ -213,18 +221,15 @@ void FUN_00ec6ee0(int* param_1, int* param_2, char param_3)
     char* pcVar2 = a ? (char*)((FV_i)(*(void***)a)[0xc / 4])(a, 0x53eb526) : 0;
     char* b = (char*)((FV_i)(*(void***)param_2)[0xa8 / 4])(param_2, 0);
     char* esi = b ? (char*)((FV_i)(*(void***)b)[0xc / 4])(b, 0x53eb526) : 0;
-    int u1 = FUN_00830cf0(0);
-    ((FV_ii)(*(void***)pcVar2)[0xc / 4])(pcVar2, 0, u1);
-    (void)esi;
-    int u3 = (param_3 == 0) ? FUN_00830d10(0) : -1;
-    FUN_008311f0(0, u3);
-    char tmp[8];
-    int u4 = FUN_00830d60(tmp, 0);
-    ((FV_ii)(*(void***)pcVar2)[0xc / 4])(pcVar2, 0, u4);
-    int u5 = FUN_00830d30(tmp, 0);
-    FUN_008312f0(0, u5);
-    int u6 = FUN_00830d20(0);
-    FUN_00831270(0, u6);
+    Drawable* dst = (Drawable*)pcVar2;
+    Drawable* src = (Drawable*)esi;
+    dst->SetImageIcon(0, src->GetField10(0));
+    dst->SetField18At(0, (param_3 != 0) ? -1 : src->GetField18(0));
+    float pair40[2];
+    dst->SetPair40At(0, src->GetPair40(pair40, 0));
+    float pair38[2];
+    dst->SetPair38At(0, src->GetPair38(pair38, 0));
+    dst->SetField20At(0, src->GetField20(0));
     ((FV_v)(*(void***)param_1)[0x90 / 4])(param_1);
 }
 
@@ -548,12 +553,12 @@ void FUN_00ec7b90(void* owner, int* desc)
         StageSet* set = *(StageSet**)((char*)g_16c7aa4 + 0x74);
         StageSet* stage = (StageSet*)FUN_00f3e8a0(set, 0, desc[1]);
         void*       res = 0, * flag = 0;
-        ((TFn_00f25190*)stage)->f(0, &res, &flag);
+        stage->fn25190(&res, &flag);
         WideString name;
         name.begin = (unsigned short*)0x1667bac;
         name.end   = (unsigned short*)0x1667bac;
         name.cap   = (unsigned short*)0x1667bae;
-        ((TFn_00f28b80*)stage)->f(0, &name);
+        stage->fn28b80(&name);
         int img = 0;
         SPUIHelpers_CreateImageFromResource(&res, &img, 0, 0xffffffffu, 0xffffffffu);
         FUN_00ec7770(owner, 0, (void*)img, 2, (const wchar_t*)name.begin);

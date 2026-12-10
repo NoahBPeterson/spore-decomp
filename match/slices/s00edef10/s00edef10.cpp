@@ -70,10 +70,10 @@ extern unsigned DAT_0148a788;
 struct Key3 { int h0, h4, h8; };
 
 extern "C" void* FUN_00f473a0(int, const char*, int, int, int, int);  // 0x00f473a0
-extern "C" void* FUN_005c66a0(void*);                                // 0x005c66a0
+extern "C" void* __fastcall FUN_005c66a0(void*);                      // 0x005c66a0 constructor: this in ecx, no stack arguments
 extern "C" void* FUN_005c64e0(void*);                                // 0x005c64e0
 extern "C" void* FUN_005c6810(void*, Key3*, int, int);               // 0x005c6810
-extern "C" void* FUN_00ece990(void*);                                // 0x00ece990
+extern "C" void* __fastcall FUN_00ece990(void*);                      // 0x00ece990 constructor: this in ecx, no stack arguments
 extern "C" char  FUN_008068d0(void*, int, int);                      // 0x008068d0
 extern "C" int   FUN_00edcec0(int*, int*, unsigned*);                // 0x00edcec0
 extern "C" void  FUN_00edcf60(void*, float);                         // 0x00edcf60
