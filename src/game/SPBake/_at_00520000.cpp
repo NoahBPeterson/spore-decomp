@@ -340,11 +340,11 @@ int   RasterFill(void* r, int);                                    // rw::graphi
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
 void  ReleaseRaster(void*);                                        // 0x00402420
-struct Vec3Array { void ResizeVec3Array(int n); };       // 0x00473810
-struct Pair8Vec { void ResizePair8Vec(uint32_t n); };   // 0x00473dc0
-struct SkinVec50d3c0 { void ResizeSkinVec(uint32_t n); };   // 0x0050d3c0
-struct PtrVec { void ResizePtrVec(uint32_t n); };     // 0x004cd3c0
-struct ArrF { uint32_t GetIndexArrF(int i); };           // 0x00467980
+struct Vec3Array { void FUN_00473810(int n); };       // 0x00473810
+struct Pair8Vec { void FUN_00473dc0(uint32_t n); };   // 0x00473dc0
+struct SkinVec50d3c0 { void FUN_0050d3c0(uint32_t n); };   // 0x0050d3c0
+struct PtrVec { void FUN_004cd3c0(uint32_t n); };     // 0x004cd3c0
+struct ArrF { uint32_t FUN_00467980(int i); };           // 0x00467980
 void* FUN_0044e460(void* out, void* a, void* b);
 void* V3NormalizeSafe(void* out, void* in);                        // SP::normalized_safe
 void  FUN_00533680(void*, void*, char);
@@ -1300,21 +1300,21 @@ int LoadSkinnerMesh(int mesh, int md)
     int local_4c = (*(int*)(md + 0x20) - *(int*)(md + 0x1c)) / 0xc;
     int local_14 = (*(int*)(md + 0x48) - *(int*)(md + 0x44)) / 0x18;
     int local_50 = (*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3;
-    ((Vec3Array*)(md + 8))->ResizeVec3Array(local_c + *local_10);
+    ((Vec3Array*)(md + 8))->FUN_00473810(local_c + *local_10);
     for (uint32_t k = 0; k < *local_10; k++) {
         uint32_t* src = (uint32_t*)(*(uint16_t*)((char*)local_10 + 10) * k + local_10[1]);
         uint32_t* dst = (uint32_t*)(*(int*)(md + 8) + (local_c + k) * 0xc);
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
     }
-    ((Vec3Array*)(md + 0x1c))->ResizeVec3Array(local_4c + *local_54);
+    ((Vec3Array*)(md + 0x1c))->FUN_00473810(local_4c + *local_54);
     for (uint32_t k = 0; k < *local_54; k++) {
         uint32_t* dst = (uint32_t*)((local_4c + k) * 0xc + *(int*)(md + 0x1c));
         char tmp[12];
         uint32_t* src = (uint32_t*)V3NormalizeSafe(tmp, (void*)(*(uint16_t*)((char*)local_54 + 10) * k + local_54[1]));
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
     }
-    ((Pair8Vec*)(md + 0x30))->ResizePair8Vec(local_50 + *local_28);
-    ((SkinVec50d3c0*)(md + 0x44))->ResizeSkinVec((*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3);
+    ((Pair8Vec*)(md + 0x30))->FUN_00473dc0(local_50 + *local_28);
+    ((SkinVec50d3c0*)(md + 0x44))->FUN_0050d3c0((*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3);
     for (uint32_t k = 0; k < *local_28; k++) {
         uint32_t* src = (uint32_t*)(*(uint16_t*)(local_8 + 10) * k + *(int*)(local_8 + 4));
         uint32_t* dst = (uint32_t*)(*(int*)(md + 0x44) + (local_14 + k) * 0x18);
@@ -1339,11 +1339,11 @@ int LoadSkinnerMesh(int mesh, int md)
         if (ok) {
             uint32_t cnt = *blk;
             int local_8c = (*(int*)(md + 0x5c) - *(int*)(md + 0x58)) >> 2;
-            ((PtrVec*)(md + 0x58))->ResizePtrVec(local_8c + cnt);
-            ((PtrVec*)(md + 0x6c))->ResizePtrVec(local_8c + cnt);
-            ((PtrVec*)(md + 0x80))->ResizePtrVec(local_8c + cnt);
+            ((PtrVec*)(md + 0x58))->FUN_004cd3c0(local_8c + cnt);
+            ((PtrVec*)(md + 0x6c))->FUN_004cd3c0(local_8c + cnt);
+            ((PtrVec*)(md + 0x80))->FUN_004cd3c0(local_8c + cnt);
             for (uint32_t m = 0; m < cnt; m++) {
-                int idx = ((ArrF*)blk)->GetIndexArrF(m);
+                int idx = ((ArrF*)blk)->FUN_00467980(m);
                 *(int*)(*(int*)(md + 0x58) + (local_8c + m) * 4) = local_c + idx;
                 *(int*)(*(int*)(md + 0x6c) + (local_8c + m) * 4) = local_4c + idx;
                 *(int*)(*(int*)(md + 0x80) + (local_8c + m) * 4) = local_50 + idx;
