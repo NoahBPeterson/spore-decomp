@@ -316,23 +316,9 @@ public:
     bool FUN_00febf80();                                // 0x00febf80
     bool IsCompletedFeedbackActive();                   // 0x00febe50
     void Event();                                       // 0x00fecbb0
-    void SetTutorialMissionState3();                    // 0x00fede80
     void FUN_00febde0(uint32_t a, void* b);             // 0x00febde0
 };
 }
-struct ItemKey_s00c4_6ab0 {                             // EA::ResourceMan::Key
-    uint32_t mInstanceID;                               // +0x00
-    uint32_t mTypeID;                                   // +0x04
-    uint32_t mGroupID;                                  // +0x08
-};
-struct ItemKeyVector_s00c4_6ab0 {                       // eastl::vector<Key>, 0x14 bytes
-    ItemKey_s00c4_6ab0* mpBegin;                        // +0x00
-    ItemKey_s00c4_6ab0* mpEnd;                          // +0x04
-    ItemKey_s00c4_6ab0* mpCapacity;                     // +0x08
-    void*    mpAllocator;                               // +0x0c
-    uint32_t mPad10;                                    // +0x10
-    int size() const { return (int)(mpEnd - mpBegin); }
-};
 namespace SP {
 class cSPMission_s00c4_6ab0 {
 public:
@@ -366,12 +352,9 @@ virtual void m068();
     virtual void OnMissionCompleted();                  // +0x6c
     PV(28) PV(29) PV(30) PV(31) PV(32)
     virtual void v84();                                 // +0x84
-    PV(34) PV(35) PV(36) PV(37) PV(38)
-    virtual void v9C();                                 // +0x9c
-    PV(40)
+    PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40)
     virtual uint32_t vA4();                             // +0xa4
-    virtual uint32_t vA8();                             // +0xa8
-    PV(43)
+    PV(42) PV(43)
     virtual void* vB0();                                // +0xb0
     PV(45) PV(46) PV(47) PV(48)
     PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
@@ -380,17 +363,13 @@ virtual void m068();
     PV(59) PV(60) PV(61)
     virtual bool vF8();                                 // +0xf8
     virtual bool vFC();                                 // +0xfc
-    PV(64)
-    virtual bool v104();                                // +0x104
-    PV(66)
+    PV(64) PV(65) PV(66)
     virtual void* v10C();                               // +0x10c
     PV(68) PV(69) PV(70) PV(71) PV(72) PV(73) PV(74)
     virtual bool v12C();                                // +0x12c
     virtual bool v130();                                // +0x130
     PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
-    PV(85) PV(86) PV(87) PV(88) PV(89)
-    virtual void v168();                                // +0x168
-    PV(91) PV(92)
+    PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91) PV(92)
     PV(93) PV(94) PV(95) PV(96) PV(97) PV(98) PV(99) PV(100)
     PV(101)
     virtual void v198(bool a);                          // +0x198
@@ -401,19 +380,11 @@ virtual void m068();
     cSPTimer_s00c4_6ab0     mFeedbackTimer;                        // +0x038
     uint8_t      pad03c[0x3c];                          // +0x03c .. +0x077
     uint32_t     mMissionId;                            // +0x078
-    uint32_t     mElapsedMs;                            // +0x07c
-    uint8_t      pad080[4];                             // +0x080
-    int32_t      mState;                                // +0x084 (3 = active)
-    uint8_t      pad088[0x14];                          // +0x088 .. +0x09b
+    uint8_t      pad07c[0x20];                          // +0x07c .. +0x09b
     ISpaceObject* mpPlanet;                             // +0x09c
-    float        mRewardMoney;                          // +0x0a0
-    uint32_t     mRewardToolKey[3];                     // +0x0a4 (the tool given on success)
-    uint8_t      pad0b0[0x50];                          // +0x0b0 .. +0x0ff
+    uint8_t      pad0a0[0x60];                          // +0x0a0 .. +0x0ff
     void*        mpPlanetVisual;                        // +0x100
-    uint8_t      pad104[0x18];                          // +0x104 .. +0x11b
-    ::MissionKey* mpRewardKeysBegin;               // +0x11c (12-byte keys)
-    ::MissionKey* mpRewardKeysEnd;                   // +0x120
-    uint8_t      pad124[0xc];                           // +0x124 .. +0x12f
+    uint8_t      pad104[0x2c];                          // +0x104 .. +0x12f
     union {
         uint32_t     mFlags;                            // +0x130
         struct {
@@ -427,15 +398,9 @@ virtual void m068();
     uint8_t      pad134[0x48];                          // +0x134 .. +0x17b
     cSPMission_s00c4_6ab0*  mpMissionManager;                      // +0x17c
     void*        mpMissionKey;                          // +0x180
-    uint8_t      pad184[0x4];                           // +0x184 .. +0x187
-    int          mRewardCount188;                       // +0x188
+    uint8_t      pad184[0x8];                           // +0x184 .. +0x18b
     bool         mVisibleInStarmap;                     // +0x18c
-    uint8_t      pad18d[0x3];                           // +0x18d .. +0x18f
-    int          mCargoCount190;                        // +0x190
-    ItemKeyVector_s00c4_6ab0 mGiveTools194;             // +0x194
-    ItemKeyVector_s00c4_6ab0 mGiveSpecies1a8;           // +0x1a8
-    ItemKeyVector_s00c4_6ab0 mGiveItems1bc;             // +0x1bc
-    uint8_t      pad1d0[0x1e8 - 0x1d0];                 // +0x1d0 .. +0x1e7
+    uint8_t      pad18d[0x5b];                          // +0x18d .. +0x1e7
     ISpaceObject* mpPlanet1E8;                          // +0x1e8
     uint8_t      pad1ec[0x318];                         // +0x1ec .. +0x503
     cSpeciesData mSpecies;                              // +0x504
@@ -447,7 +412,7 @@ virtual void m068();
     void UpdateHints(uint32_t param);                   // 0x00c45f90
     void FUN_00c46ab0();
     void FUN_00c46b80();
-    void GiveOnAcceptItems(bool bAll);  // 0x00c46e20 (SP::cSPMission::GiveOnAcceptItems)
+    void GiveOnAcceptItems();  // 0x00c46e20 (SP::cSPMission::GiveOnAcceptItems)
     uint32_t GetConversationFileID();  // 0x00c47040 (SP::cSPMission::GetConversationFileID)
     bool FUN_00c470a0();
     void SetMissionID(uint32_t missionId);  // 0x00c470f0 (SP::cSPMission::SetMissionID)
@@ -462,7 +427,7 @@ virtual void m068();
     void StartCompletedFeedbackTimer();  // 0x00c47440 (SP::cSPMission::StartCompletedFeedbackTimer)
     void* FUN_00c474b0(uint32_t nType);
     void FUN_00c47610();
-    int Update(int deltaMs);  // 0x00c478b0 (SP::cSPMission::Update)
+    void Update(int deltaMs);  // 0x00c478b0 (SP::cSPMission::Update)
 };
 }
 // ---- items of slice s00c46ab0 end
@@ -1835,7 +1800,6 @@ struct cEntity {
     u32 mEmpireID;           // 0x84
     u32 GetWeaponryLevel();  // 0x00c317a0
     u8  EmpireCommAllowed(void* planetClue);  // 0x00c308e0
-    void AddMoney(int32_t amount);            // 0x00c31a00
 };
 struct cPlanetClueObj {
     cPlanetClueObj* SortBanners(u32 zero);               // 0x00b8de30
@@ -1970,7 +1934,6 @@ struct cCommManager {
     void RemoveMatching(i32 a, i32 b, void* mission);    // 0x00aea720
     void* FindEntry(u32 a, u32 b, u32 c, u32 d, u32 e);  // 0x00ae93f0
     void  RemoveByPtr(void* entry);                      // 0x00aea7f0
-    void  RemoveByPtrAndUpdate(void* entry);             // 0x00aea9e0
     void  Add(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g); // 0x00aeb7a0
 };
 u32   __cdecl GetPlayerEmpireID();                       // 0x01021090
@@ -1979,15 +1942,12 @@ void  __cdecl GetPropertyAsFloatArray(void* list, u32 key, i32* count, void** ou
 u8    __cdecl GetPropertyAsKeyInstance(void* list, u32 key, void** out);          // 0x006a12a0
 void* __cdecl NounManager();                             // 0x00b3d300
 struct cGameTimeManager {
-    u8 mPad00[0x48];
-    u8 mFlags48;                                         // +0x48 (bit 0: time is stopped)
     u64 GetTime();                                       // 0x00b316c0 ([this+0x38])
 };
 cGameTimeManager* __cdecl GameTimeManager();             // 0x00b3d380
 cStarMap* __cdecl GetStarMap();                          // 0x01046fc0 (no args, returns singleton)
 struct cTerrainSphere {
     f32 GetValue(u32 key);                               // 0x00c75c30
-    void FUN_00c75e30(void* pEmpire, u32 missionID);     // 0x00c75e30
 };
 struct MissionNounManager {
     cTerrainSphere* GetCurrentTerrainSphere();           // 0x00f67d90 ([this+0x74])

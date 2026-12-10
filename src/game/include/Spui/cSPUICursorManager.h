@@ -26,7 +26,6 @@ struct AttachmentRef {
 
 struct CursorNameString : eastl::string16 {
   void AllocateSelf(int n);  // 0x00429760
-  void AppendSz(const wchar_t* s);  // 0x005c3d90
 };
 
 struct CursorInfo {
@@ -34,24 +33,13 @@ struct CursorInfo {
   int mHotspotX;                   // +0x10
   int mHotspotY;                   // +0x14
   void* mhCursor;                  // +0x18
-  uint32_t mId;                    // +0x1c (the id AddCursor registered it under)
+  EA::COM::IRefCount* mpResource;  // +0x1c
 
   CursorInfo* CopyFrom(const CursorInfo* src);  // 0x00801c80
 };
 
 typedef eastl::pair<const uint32_t, CursorInfo> CursorMapValue;
 typedef eastl::rbtree_node<CursorMapValue> CursorNode;
-
-// the same layout as CursorMapValue, without the const key so a local can be filled in field by field
-struct CursorValueInit {
-  uint32_t first;
-  CursorInfo second;
-};
-
-struct CursorInsertResult {
-  CursorNode* mpNode;
-  bool mbInserted;
-};
 
 struct CursorMapIter {
   CursorNode* mpNode;
@@ -65,7 +53,6 @@ struct CursorMap : eastl::rb_base<eastl::less<uint32_t> > {
   eastl::allocator mAllocator;      // +0x18
 
   void Find(CursorNode** outIter, const uint32_t* key);  // 0x00e5c780
-  void Insert(CursorInsertResult* out, const CursorValueInit* value, bool bForceToLeft);  // 0x00801f40
   CursorMapIter Erase(CursorMapIter position);           // 0x00801e90
   void NukeSubtree(eastl::rbtree_node_base* node);       // 0x00801ef0
   CursorNode* EndNode() { return static_cast<CursorNode*>(&mAnchor); }
@@ -119,7 +106,7 @@ struct cSPUICursorManager : cSPUICursorManagerPrimaryBase, cSPUICursorManagerSec
   bool FindGlobal(uint32_t k);                                                    // 0x00801b60
   bool SetLocalCursor(uint32_t k);                                                   // 0x00801bb0
   bool FindCanvas(uint32_t k);                                                    // 0x00801c10
-  bool AddCursor(uint32_t id, const wchar_t* name, bool load, int hotspotX, int hotspotY);  // 0x00802050
+  uint32_t AddCursor(cSPUICursorManager* self, uint32_t id, const wchar_t* name, char load, int a, int b);  // 0x00802050
   int AddStandardCursors();                                                       // 0x00802160
   bool Remove(uint32_t k);                                                        // 0x008024e0
   bool Clear();                                                                   // 0x00802580
