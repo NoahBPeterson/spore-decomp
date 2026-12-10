@@ -46,10 +46,11 @@ void hkArrayUtil::_reserveExactly(void* array, int newCapacity, int elemSize)
 void hkArrayUtil::_reserveMore(void* array, int elemSize)
 {
 	hkArrayRaw* a = (hkArrayRaw*)array;
-	int newCapacity = (a->m_size == 0) ? 1 : a->m_size * 2;
-	void* mem = hkThreadMemory::getInstance().allocateChunk(newCapacity * elemSize, HK_MEMORY_CLASS_ARRAY);
+	int newCapacity = (a->m_size != 0) ? a->m_size * 2 : 1;
+	hkThreadMemory& memory = hkThreadMemory::getInstance();
+	void* mem = memory.allocateChunk(newCapacity * elemSize, HK_MEMORY_CLASS_ARRAY);
 	hkString::memCpy(mem, a->m_data, a->m_size * elemSize);
-	if (a->m_capacityAndFlags >= 0)
+	if ((a->m_capacityAndFlags & 0x80000000) == 0)
 	{
 		hkThreadMemory::getInstance().deallocateChunk(a->m_data, (a->m_capacityAndFlags & 0x3fffffff) * elemSize,
 		                                              HK_MEMORY_CLASS_ARRAY);
