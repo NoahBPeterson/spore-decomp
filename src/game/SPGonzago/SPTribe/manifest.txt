@@ -28,6 +28,8 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?GetChieftain@cTribe_s00c8_fbb0@SP@@QAEPAXXZ  00c8fd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c90470@cTribe_s00c8_fbb0@SP@@QAEXXZ  00c90470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c905a0@cTribe_s00c8_fbb0@SP@@QAE_NXZ  00c905a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?insertion_sort@SP@@YAXPAUVector3_s00c9_47d0@@0UComparePositions@?A0xa1ce9147@1@@Z  00c90920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?insertion_sort_simple@SP@@YAXPAUVector3_s00c9_47d0@@0UComparePositions@?A0xa1ce9147@1@@Z  00c90a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?CheckFoodTutorialComplete@cTribe_s00c9_0b40@@QAEXXZ  00c91970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetWaterOrHeight@cTribeToolView@SP@@QAEMXZ  00c91c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c92c70@@YAPAPAHPAPAH000@Z  00c92c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

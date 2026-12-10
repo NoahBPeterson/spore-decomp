@@ -1818,6 +1818,7 @@ template <class T> struct SpVector {
     void DoInsertValue(T* pos, const T& value);     // out-of-line instance
     void DoInsertFill(T* pos, unsigned n, const T& value);  // out-of-line instance (0xc93e60)
     SpVector& operator=(const SpVector& x);
+    T* DoAllocateAndCopy(unsigned n, const T* first, const T* last);   // 0xc93d60
     void resize(unsigned n);
 
     T* EraseInline(T* first, T* last)
@@ -2017,7 +2018,7 @@ struct cFishingHotSpot_s00c9_47d0 {
     bool mbFlag39;                                   // +0x39
     uint8_t pad3a[2];                                // +0x3a
     AutoRef mpThird;                                 // +0x3c
-    SpVector<Vector3_s00c9_47d0> mPoints;                       // +0x40 (0x14 bytes)
+    SpVector<Rec1c> mPoints;                                    // +0x40 (0x14 bytes)
 
     cFishingHotSpot_s00c9_47d0& operator=(const cFishingHotSpot_s00c9_47d0& x);   // 0xc95010
 };
@@ -2138,7 +2139,16 @@ namespace SP {
 namespace {
 struct ComparePositions {
     Vector3_s00c9_47d0 mCenter;
-    bool operator()(const Vector3_s00c9_47d0& a, const Vector3_s00c9_47d0& b) const;
+    bool operator()(const Vector3_s00c9_47d0& a, const Vector3_s00c9_47d0& b) const
+    {
+        const float ax = mCenter.x - a.x;
+        const float ay = mCenter.y - a.y;
+        const float az = mCenter.z - a.z;
+        const float bx = mCenter.x - b.x;
+        const float by = mCenter.y - b.y;
+        const float bz = mCenter.z - b.z;
+        return (ax * ax + az * az) + ay * ay < bx * bx + by * by + bz * bz;
+    }
 };
 }
 }
@@ -2232,6 +2242,8 @@ struct CalleeSet {
     void  FUN_00c96a00(void* pKey);                   // 0x00c96a00
     void  FUN_00aea5d0(void* a, void* b);             // 0x00aea5d0  DoInsertPtr (thiscall, ret 8)
     int*  FUN_00cee330();                             // 0x00cee330
+    void* FUN_00c8f6e0(int toolType);                 // 0x00c8f6e0  cTribe::GetToolOfType
+    unsigned FUN_00c9d110();                          // 0x00c9d110  cTribeTool::GetToolIconKey
     void* FUN_00ac79d0();                             // 0x00ac79d0
     void  FUN_00ac7de0(void* a, void* b);             // 0x00ac7de0 (thiscall, ret 8)
 };
@@ -2888,6 +2900,9 @@ void  __cdecl FUN_00cc7830(void* a, float b, float c); // 0xcc7830 ComputeGridRe
 namespace SP {
 void  __cdecl FUN_0067de30();                     // 0x67de30  PropertyManager
 }
+unsigned __cdecl FUN_00c9cec0(int id);                      // 0xc9cec0
+extern "C" char g_1601760[];
+struct cRandomLcg { unsigned RandomUint32Uniform(unsigned n); };   // 0x00a68fb0
 namespace SP {
 class cTribe_s00c9_5980 {
  public:
@@ -2911,9 +2926,14 @@ class cTribe_s00c9_5980 {
     SVec  mCreatures_340;              // 0x340  begin / end(0x344) / capacity(0x348)
     SVec  mChatAreaHandles_354;        // 0x354  begin / end(0x358) / capacity(0x35c)
     void* mpObject_368;                // 0x368  object whose +0x34 is a spatial sub-object
-    uchar pad_36c[0x4];                // 0x36c..0x370
-    void* mpStructVec_370;             // 0x370  arg to FUN_00bdefa0 in GetStructures
-    uchar pad_374[0x19c];              // 0x374..0x510
+    void** mpHuts_36c;                 // 0x36c  vector<AutoRef<noun>> of huts: begin
+    void* mpStructVec_370;             // 0x370  its end (also the arg to FUN_00bdefa0 in GetStructures)
+    void** mpHutsCapacity_374;         // 0x374  its capacity
+    uchar pad_378[0x380 - 0x378];      // 0x378..0x380
+    void** mpPens_380;                 // 0x380  second noun vector (livestock/fire pits): begin
+    void** mpPensEnd_384;              // 0x384  its end
+    void** mpPensCapacity_388;         // 0x388  its capacity
+    uchar pad_38c[0x510 - 0x38c];      // 0x38c..0x510
     uchar mTimer_510[0x48];            // 0x510  cSPTimer
     uchar mReservationGrid_558[0x94];  // 0x558  cReservationGrid
     uchar pad_5ec[0x1904 - 0x5ec];     // 0x5ec..0x1904
@@ -2925,7 +2945,7 @@ class cTribe_s00c9_5980 {
     void  AddExistingCreatureInternal(void* pCreature);     // 0x00c95d70
     void  RemoveCreature(void* pCreature, uchar bRemove);   // 0x00c95ee0
     void* SpawnHut_5fe0(void* pArg);                        // 0x00c95fe0
-    bool  AddTool_6150(void* pTool);                        // 0x00c96150
+    void* AddTool_6150(int toolType);                       // 0x00c96150  picks a tool of that type (random among the owned ones)
     bool  UpdateHut_62b0();                                 // 0x00c962b0
     bool  Read(void* pStream);                              // 0x00c96410
     void* GetStructures();                                  // 0x00c966d0
@@ -5143,17 +5163,34 @@ cPointerBlockIter* FUN_00c908a0(void* local, V4 a, V4 b, V4 c)
 
 // @ 0x00c90920
 namespace SP {
-void __cdecl insertion_sort(tVec3** pFirst, tVec3** pLast, void* pCompare)
+void __cdecl insertion_sort(Vector3_s00c9_47d0* first, Vector3_s00c9_47d0* last, ComparePositions compare)
 {
-    (void)pFirst; (void)pLast; (void)pCompare;
+    if (first != last) {
+        Vector3_s00c9_47d0* iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Vector3_s00c9_47d0 temp = *iSorted;
+            Vector3_s00c9_47d0* iNext = iSorted;
+            Vector3_s00c9_47d0* iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && compare(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
 }
 }  // namespace SP
 
 // @ 0x00c90a40
 namespace SP {
-void __cdecl insertion_sort(tVec3** pFirst, tVec3** pLast)
+void __cdecl insertion_sort_simple(Vector3_s00c9_47d0* first, Vector3_s00c9_47d0* last, ComparePositions compare)
 {
-    (void)pFirst; (void)pLast;
+    for (Vector3_s00c9_47d0* iSorted = first; iSorted != last; ++iSorted) {
+        Vector3_s00c9_47d0* iNext = iSorted;
+        Vector3_s00c9_47d0* iCurrent = iSorted;
+        const Vector3_s00c9_47d0 temp = *iSorted;
+        for (--iCurrent; compare(temp, *iCurrent); --iNext, --iCurrent)
+            *iNext = *iCurrent;
+        *iNext = temp;
+    }
 }
 }  // namespace SP
 
@@ -6401,21 +6438,24 @@ void __thiscall cTribe_s00c9_47d0::SquirtFishingSplash(float radius)
 }
 
 // @ 0x00c94c30
-template <> SpVector<Vector3_s00c9_47d0>& SpVector<Vector3_s00c9_47d0>::operator=(const SpVector<Vector3_s00c9_47d0>& x)
+template <> SpVector<Rec1c>& SpVector<Rec1c>::operator=(const SpVector<Rec1c>& x)
 {
     if (this != &x) {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (capacity() < n) {
-            Vector3_s00c9_47d0* pNew = grow_copy(n, x.mpBegin, x.mpEnd);
+        const Rec1c* const pSrc = x.mpBegin;
+        const unsigned n = (unsigned)(x.mpEnd - pSrc);
+        _ReadWriteBarrier();
+        if (n > capacity()) {
+            Rec1c* pNew = DoAllocateAndCopy(n, pSrc, x.mpEnd);
             if (mpBegin && ((uint32_t*)mpBegin)[-1])
                 operator_delete__(mpBegin);
             mpBegin = pNew;
             mpCapacity = pNew + n;
-        } else if (size() < n) {
-            copy_impl(x.mpBegin, x.mpBegin + size(), mpBegin);
-            uninitialized_copy(x.mpBegin + size(), x.mpEnd, mpEnd);
+        } else if (n > size()) {
+            copy_impl(pSrc, pSrc + size(), mpBegin);
+            void* pDone;
+            FUN_00c92ce0(&pDone, (void*)(pSrc + size()), x.mpEnd, mpEnd, x.mpEnd);
         } else {
-            copy_impl(x.mpBegin, x.mpEnd, mpBegin);
+            copy_impl(pSrc, x.mpEnd, mpBegin);
         }
         mpEnd = mpBegin + n;
     }
@@ -6802,17 +6842,96 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
 // @ 0x00c95fe0
 void* SP::cTribe_s00c9_5980::SpawnHut_5fe0(void* pArg)
 {
-    (void)pArg;
-    void* nounMgr = (void*)FUN_00b3d300();
-    void* noun = (void*)FUN_00b20c60(nounMgr, 0x18c8f0c);
+    void* noun = (void*)((SP::cGameNounManager*)FUN_00b3d300())->CreateNoun((EA::COM::ClassId)0x18c8f0c);
+    ((void(__thiscall*)(void*, void*))vc(noun, 0x48))(noun, ((void*(__thiscall*)(void*))vc(this, 0x4c))(this));
+    ((void(__thiscall*)(void*, void*))vc(noun, 0x60))(noun, pArg);
+    void* sub = (uchar*)noun + 0x34;
+    ((void(__thiscall*)(void*, unsigned))vc(sub, 0x94))(sub, FUN_00c9cec0((int)pArg) + 0x14);
+    *(float*)((uchar*)noun + 0x14c) = *(float*)(FUN_00c9cec0((int)pArg) + 0x40);
+    cCombatantNode* pCombatant = (cCombatantNode*)((uchar*)noun + 0x120);
+    pCombatant->SetValue(pCombatant->GetValue58());
+
+    void* hold = noun;
+    ((void(__thiscall*)(void*))vc(noun, 0))(noun);
+    {
+        void** pEnd = (void**)mpStructVec_370;
+        if (pEnd < mpHutsCapacity_374) {
+            mpStructVec_370 = pEnd + 1;
+            if (pEnd) {
+                *pEnd = noun;
+                ((void(__thiscall*)(void*))vc(noun, 0))(noun);
+            }
+        } else {
+            SELF(&mpHuts_36c)->FUN_00aea5d0(pEnd, &hold);
+        }
+    }
+    if (hold)
+        ((void(__thiscall*)(void*))vc(hold, 4))(hold);
+
+    typedef int(__thiscall* GetTypeFn)(void*);
+    if (((GetTypeFn)vc(noun, 0x58))(noun) == 5 || ((GetTypeFn)vc(noun, 0x58))(noun) == 4 ||
+        ((GetTypeFn)vc(noun, 0x58))(noun) == 6) {
+        hold = noun;
+        ((void(__thiscall*)(void*))vc(noun, 0))(noun);
+        void** pEnd = mpPensEnd_384;
+        if (pEnd < mpPensCapacity_388) {
+            mpPensEnd_384 = pEnd + 1;
+            if (pEnd) {
+                *pEnd = noun;
+                ((void(__thiscall*)(void*))vc(noun, 0))(noun);
+            }
+        } else {
+            SELF(&mpPens_380)->FUN_00aea5d0(pEnd, &hold);
+        }
+        if (hold)
+            ((void(__thiscall*)(void*))vc(hold, 4))(hold);
+    }
     return noun;
 }
 
 // @ 0x00c96150
-bool SP::cTribe_s00c9_5980::AddTool_6150(void* pTool)
+void* SP::cTribe_s00c9_5980::AddTool_6150(int toolType)
 {
-    (void)pTool;
-    return mpTools_2d4 != 0;
+    struct { void** pBegin; void** pEnd; void** pCapacity; } vec = { 0, 0, 0 };
+    void* pChosen = 0;
+    const unsigned key = *(unsigned*)(FUN_00c9cec0(toolType) + 0x10);
+    if (key == 1 || key == 2) {
+        for (void** it = mpHuts_36c; it != (void**)mpStructVec_370; ++it) {
+            void* pTool = *it;
+            if (key == SELF(pTool)->FUN_00c9d110()) {
+                void* hold = pTool;
+                if (hold)
+                    ((void(__thiscall*)(void*))vc(hold, 0))(hold);
+                if (vec.pEnd < vec.pCapacity) {
+                    void** pSlot = vec.pEnd++;
+                    if (pSlot) {
+                        *pSlot = hold;
+                        if (hold)
+                            ((void(__thiscall*)(void*))vc(hold, 0))(hold);
+                    }
+                } else {
+                    SELF(&vec)->FUN_00aea5d0(vec.pEnd, &hold);
+                }
+                if (hold)
+                    ((void(__thiscall*)(void*))vc(hold, 4))(hold);
+            }
+        }
+        const int count = (int)(vec.pEnd - vec.pBegin);
+        if (count > 0)
+            pChosen = vec.pBegin[((cRandomLcg*)g_1601760)->RandomUint32Uniform(count)];
+        for (void** it = vec.pBegin; it < vec.pEnd; ++it) {
+            if (*it)
+                ((void(__thiscall*)(void*))vc(*it, 4))(*it);
+        }
+        if (vec.pBegin && ((uint32_t*)vec.pBegin)[-1])
+            operator_delete__(vec.pBegin);
+        return pChosen;
+    }
+    if (toolType == 7)
+        return SELF(this)->FUN_00c8f6e0(8);
+    if (toolType == 8)
+        return SELF(this)->FUN_00c8f6e0(7);
+    return 0;
 }
 
 // @ 0x00c962b0
