@@ -12,4 +12,3 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cTargetMorphHandle@@QAE@XZ  00c63e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cSimpleRotationRing@@QAE@XZ  00c65c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f5e0@@YIXPAX00@Z  00c6f5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?Offset@cMorphHandle@@QAEXPAMH@Z  00c63dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

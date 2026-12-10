@@ -241,7 +241,9 @@ void* __cdecl GetActivePlanetRecord();                  // 0x010212a0
 int  __cdecl IsArchivedMission();                       // 0x01021240
 void* __cdecl GetActivePlanet();                        // 0x01021260
 cSimulatorSubsystem* __cdecl FUN_010666a0();            // 0x010666a0
-void* __cdecl FUN_00b8de30(void* pRecord);              // 0x00b8de30
+struct StarRecRef {
+    void* FUN_00b8de30();                               // 0x00b8de30, thiscall on the star record
+};
 enum {
     kMsgTerraformStep        = 0x248975f,
     kMsgTerraformSubStepA    = 0x2489766,
@@ -546,10 +548,12 @@ virtual void v48();
 virtual void v4c();
 virtual void v50();
 virtual void v54();
-    virtual void* v58(void* a, int b);
+    virtual void* v58();
 };
 AppObj* SP_App();                // 0x0067dd10
-struct Ctx { bool Check(); };    // 0x007c4900
+struct Ctx {
+    bool Check(void* p, int a);    // 0x007c4900, thiscall ret 8
+};
 struct KObj {
 virtual void k00();
 virtual void k04();
@@ -629,15 +633,20 @@ virtual void a48();
 virtual void a4c();
 virtual void a50();
 virtual void a54();
-    virtual void* v58(void* a, void* b);
+    virtual void* v58();
 };
-struct ViewCtx { void Update(); };
+struct ViewCtx {
+    void Update(void* a, void* b);    // 0x007c46f0, thiscall ret 8
+};
 struct PlanetModelObj {
     void* BuildSurfaceOrientation(void* dst, void* src);            // 0x00b7f190
     void* BuildSurfaceOrientation_2(void* dst, void* a, void* b);   // 0x00b7f1f0
-    void* BuildSurfaceOrientation2(void* dst, void* src);           // 0x00b7f250
+    void* BuildSurfaceOrientation2(void* dst, void* pos, void* dir);   // 0x00b7f250
+    void  MakeRandomWorldPosition(void* out, void* dir, float a, float b);   // 0x00b81780 (ret 16)
+    void* SnapB(void* out, void* in, char flag);                    // 0x00b82970 (ret 12)
+    void  FUN_00b83c40(void* pos, float m, unsigned flags, void* fn);   // 0x00b83c40 (ret 16)
 };
-PlanetModelObj* PlanetModel();
+PlanetModelObj* PlanetModel();   // 0x00b3d350
 struct CtxD4 {
 virtual void s00();
 virtual void s04();
@@ -961,11 +970,7 @@ float AngleAroundAxis(const Vector3* d);                                        
 bool IntersectRaySphere(const Vector3* org, const Vector3* dir, const Vector3* center,
                         float radius, float* outT);                                      // 0x005a9c40
 void* AppGet();                                                                          // 0x0067dd10  SP::App
-bool GetCameraRay(void* viewer, Vector3* origin, Vector3* dir);                          // 0x007c4900
 Vector3* ConstrainToPlane(Vector3* out, const Vector3* in);                              // 0x00c650d0
-void CtrlNotifyChanged(void* self);                                                      // 0x00c65610
-void CtrlResetBase(void* self);                                                          // 0x00c63cb0
-void BuildSurfaceOrientation_2(Vector3* out, const Vector3* a, const Vector3* b);        // 0x00b7f1f0
 void QuaternionFromDirections(Quaternion* out, const Vector3* fwd, const Vector3* up);   // 0x00698180
 Quaternion* Vec4Rotate(void* out, const Quaternion* q, const Vector3* v);                // 0x007dcb00
 void* CopyRange(const void* first, const void* last, void* dest);                        // 0x00b115c0
@@ -1009,6 +1014,8 @@ struct Ctrl {
     void FrameUpdate();             // 0x00c66760
     void FlushOrientation();        // 0x00c66c10
     void Approach();                // 0x00c66e60
+    void ResetBase();               // 0x00c63cb0
+    void NotifyChanged();           // 0x00c65610
 };
 struct Vector4Array {
     Vector4* mpBegin;
@@ -1407,13 +1414,22 @@ typedef unsigned char  u8;
 typedef          int   s32;
 void  __cdecl operator_delete_array(void*);      // 0x00f47380
 void* __cdecl SP_NounManager();                  // 0x00b3d300 SP::NounManager()
-void* __cdecl FUN_00b3d350();                    // 0x00b3d350 (alias)
-float __cdecl FUN_00b7f250(void* self, void* out, void* dir, void* up); // 0x00b7f250 BuildSurfaceOrientation2
-float __cdecl FUN_00b7f190(void* self, void* out, void* pos); // 0x00b7f190 BuildSurfaceOrientation
-void* __cdecl FUN_00b81780(void* self, void* out, void* pos, void* , void* ); // 0x00b81780 MakeRandomWorldPosition
-float __cdecl FUN_00b82970(void* self, void* pos);  // 0x00b82970 cPlanetModel::SnapB
 void* PosseSim_Instance();  // 0x00d539d0 SP::cPosseSimulator::Instance
-s32   __cdecl FUN_00d52df0(void* self);           // 0x00d52df0 posse max-eggs
+struct PosseSimT {
+    s32 GetMaxEggs();   // 0x00d52df0 posse max-eggs, thiscall
+};
+struct NounMgrT {
+    void* GetGameDataVector(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340, thiscall ret 20
+};
+struct CityT {
+    void UpdateCityPosition();   // 0x00bd9710, thiscall
+};
+struct GameDataT {
+    void* GetDefinition();   // 0x00b18530, thiscall
+};
+struct LoadModelT {
+    bool LoadModel(void* model);   // 0x00c8a550, thiscall ret 4
+};
 float __cdecl FUN_007dcb00(float* out, float* a, float* b); // 0x007dcb00 mat3 mul
 float __cdecl FUN_0059aed0(void* a, void* b, void* c);      // 0x0059aed0 mat4 mul
 void* __cdecl FUN_00c87660(void* self);           // 0x00c87660 cSPSpaceInventoryItem ctor
@@ -1452,18 +1468,12 @@ void* __cdecl FUN_00c884f0(void* id);                 // 0xc884f0  Simulator::cS
 void* __cdecl FUN_00bfc380(void* id);                 // 0xbfc380
 void* __cdecl FUN_00b18460(void* id);                 // 0xb18460  (class-id dispatch)
 void* __cdecl FUN_00c751c0(void* id);                 // 0xc751c0
-void* __cdecl FUN_00b3d350(void* pId);               // 0xb3d350  SP::PlanetModel
-void  __cdecl FUN_00b83c40(void* model, float a, int b, int c); // 0xb83c40  SP::cPlanetModel::FUN_00b83c40
-void* __cdecl FUN_00b21340(void* mgr, void* a, void* b, void* c, void* d, void* e); // 0xb21340 GetGameDataVector
 void* __cdecl FUN_00ac9310(void* a, void* b, void* c); // 0xac9310
-void* __cdecl FUN_00bd9710(void* a);                  // 0xbd9710
-void* __cdecl FUN_00b18530(void* pSelf);              // 0xb18530  SP::cGameData
 void* __cdecl FUN_00b18590(void* a, void* b);         // 0xb18590  SP::cGameData::Write
 void* __cdecl FUN_00c88a90(void* a, void* b);         // 0xc88a90  Simulator::cSpatialObject::Write
 void* __cdecl FUN_00692900_s00c6_f6e0(void* a, void* b);         // 0x692900 cVarListSerializer::Serialize
 void* __cdecl FUN_00ac0450(void* self);               // 0xac0450
 void* __cdecl FUN_00c8b2e0(void* self);                // 0xc8b2e0  Simulator::cSpatialObject
-void* __cdecl FUN_00c8a550(void* a, void* b);         // 0xc8a550  Simulator::cSpatialObject::LoadModel
 void* __cdecl FUN_00c884f0(void* self, unsigned type); // 0xc884f0  Simulator::cSpatialObject::Cast
 void* __cdecl FUN_00bfc380(void* self, unsigned type); // 0xbfc380  cCombatant::Cast
 void* __cdecl FUN_00b18460(void* self, unsigned type); // 0xb18460  cGameData::Cast
@@ -1699,7 +1709,7 @@ void cSPMissionTerraform::GetUITitle(wstring* pOut)
                 }
                 int archived = IsArchivedMission();
                 void* pRecord = GetTargetPlanet() != 0 ?
-                                FUN_00b8de30(GetTargetPlanet()->mpStarRecord) : 0;
+                                ((StarRecRef*)GetTargetPlanet()->mpStarRecord)->FUN_00b8de30() : 0;
                 if (archived != 0 && archived == (int)(size_t)pRecord) {
                     GetText(0x639f0b00, pOut);
                     mUITitle = *pOut;
@@ -2457,7 +2467,8 @@ void Kin::Fn63cb0()
     float v2[3];
     float v1[3];
     float f;
-    ((ViewCtx*)((AppObj2*)SP_App())->v58(v1, v2))->Update();
+    AppObj2* app = (AppObj2*)SP_App();
+    ((ViewCtx*)app->v58())->Update(v1, v2);
     memset(&out, 0, 22);
     int t = *(int*)(self + 0xd0);
     if (((CtxD4*)*(void**)(self + 0xd4))->s44(v1, v2, (void*)t, &f, &out)) {
@@ -2474,8 +2485,8 @@ void Kin::Fn63cb0()
 // @ 0x00c63dd0
 void cMorphHandle::Offset(float* p, int a)
 {
-    Ctx* c = (Ctx*)((AppObj*)SP_App())->v58(p, a);
-    if (c->Check()) {
+    AppObj* app = SP_App();
+    if (((Ctx*)app->v58())->Check(p, a)) {
         float x = mF108 + p[0];
         float y = mF10c + p[1];
         float z = mF110 + p[2];
@@ -2567,7 +2578,7 @@ void Kin::Fn63f90()
         dir[2] = k * dz;
         float dst2[4];
         r = (float*)PlanetModel()->BuildSurfaceOrientation2(
-                dst2, ((VObjDir*)(self + 0x34))->v2c(dir));
+                dst2, ((VObj*)(self + 0x34))->v2c(), dir);
     }
     float quat[4];
     quat[0] = r[0];
@@ -3322,10 +3333,11 @@ void cMorphHandle_s00c6_5940::SetRange(float lo, float hi)
 // @ 0x00c66760
 void Ctrl::FrameUpdate()
 {
-    CtrlResetBase(this);
+    ResetBase();
 
     Vector3 origin, dir;
-    GetCameraRay(*((void**)((char*)AppGet() + 0)), &origin, &dir);
+    AppObj_s00c6_7560* app = (AppObj_s00c6_7560*)AppGet();
+    app->GetViewer()->GetCameraRay((V3*)&origin, (V3*)&dir);
 
     // mAxis <- current extents sample; mBase <- previous output orientation.
     mTarget.GetExtents(&mAxis);
@@ -3345,7 +3357,7 @@ void Ctrl::FrameUpdate()
     mDirRef = hit * InvSqrtEps(hit.SquaredLength());
 
     Vector3 surf;
-    BuildSurfaceOrientation_2(&surf, mTarget.GetPosition(), (const Vector3*)&mOut);
+    PlanetModel()->BuildSurfaceOrientation_2(&surf, (void*)mTarget.GetPosition(), (void*)&mOut);
 
     Vector3 about;
     mTarget.GetDirPoint(&about, &mDirRef, &mAxis);
@@ -3483,7 +3495,7 @@ void Ctrl::Approach()
     if (mCached.x != N.x || mCached.y != N.y || mCached.z != N.z || mCached.w != N.w) {
         mCached = N;
         mTarget.SetOrientation(mCached);
-        CtrlNotifyChanged(this);
+        NotifyChanged();
     }
 }
 
@@ -4290,8 +4302,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
     char* dbg = *(char**)(p + 0x160);
     if (dbg == 0) {
       float d[3];
-      void* pm = (void*)FUN_00b3d350();
-      FUN_00b7f190(pm, d, bp);
+      PlanetModel()->BuildSurfaceOrientation(d, bp);
       ((void(__thiscall*)(void*, float*))(*(void***)(n0 + 0x34))[0x3c / 4])(n0 + 0x34, d);
       return;
     }
@@ -4301,7 +4312,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   }
   if (visible == 0) { FUN_00c6e710(p, 0, 0); return; }
 
-  s32 adv = FUN_00d52df0(PosseSim_Instance());
+  s32 adv = ((PosseSimT*)PosseSim_Instance())->GetMaxEggs();
   s32 total = adv + 1;
   FUN_00c6e710(p, 0, (u32)total);
 
@@ -4330,10 +4341,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   float p3[3];
   FUN_0059aed0(p3, bp, tmp);
   float up[3];
-  float pm2 = (void*)FUN_00b3d350() ? 0.0f : 0.0f;
-  (void)pm2;
-  void* pl = (void*)FUN_00b3d350();
-  FUN_00b7f250(pl, up, bp, p3);
+  PlanetModel()->BuildSurfaceOrientation2(up, bp, p3);
 
   float axis[3];
   FUN_0059aed0(axis, &DAT_01693ea0, up);
@@ -4372,17 +4380,18 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
       ringIdx++;
       seg = act;
     }
-    void* pl2 = (void*)FUN_00b3d350();
+    PlanetModelObj* pl2 = PlanetModel();
     float rnd[3];
-    FUN_00b81780(pl2, rnd, base, (void*)0x40000000, (void*)0x40a00000);
+    pl2->MakeRandomWorldPosition(rnd, base, 2.0f, 5.0f);
     float delta[3] = { rnd[0] - base[0], rnd[1] - base[1], rnd[2] - base[2] };
     float ori[9];
-    FUN_00b7f250(pl2, ori, base, delta);
+    pl2->BuildSurfaceOrientation2(ori, base, delta);
     char* noun = *(char**)(*(u32**)(p + 0x54) + i * 4);
     *(u32*)(noun + 0x1e8) = 0;
     *(u8*)(noun + 0x1ec) = 1;
-    FUN_00b82970((void*)FUN_00b3d350(), base);
-    ((void(__thiscall*)(void*, float*))(*(void***)(noun + 0x34))[0x38 / 4])(noun + 0x34, base);
+    float snapped[3];
+    PlanetModel()->SnapB(snapped, base, 0);
+    ((void(__thiscall*)(void*, float*))(*(void***)(noun + 0x34))[0x38 / 4])(noun + 0x34, snapped);
     ((void(__thiscall*)(void*, float*))(*(void***)(noun + 0x34))[0x3c / 4])(noun + 0x34, ori);
     i++;
   } while (i < total);
@@ -4616,7 +4625,7 @@ void SimOrnament::Destroy()
 // @ 0x00c6fb80
 bool SimSpatial::LoadModelOrnament(void* pModel)
 {
-    bool ok = ((bool (__thiscall*)(void*, void*))FUN_00c8a550)(this, pModel);
+    bool ok = ((LoadModelT*)this)->LoadModel(pModel);
     if (ok) {
         if (mStyle_1b8 == 0x65658d2) {
             SimOrnament* pOrn = (SimOrnament*)((uchar*)this - 0x70);
@@ -4627,16 +4636,15 @@ bool SimSpatial::LoadModelOrnament(void* pModel)
             float b = *(float*)((uchar*)pv2 + 4);
             if (b < 0) b = -b;
             float m = a > b ? a : b;
-            void* pPlanetModel = ((void* (__thiscall*)(void*, float, int, int))vc(this, 0x2c))(this, m, 0x10000000, 0);
-            FUN_00b83c40(FUN_00b3d350(pPlanetModel), m, 0x10000000, 0);
-            void* pVec = FUN_00b21340(FUN_00b3d300(), (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00acdff0, (void*)FUN_00b1e500, &DAT_018c43e8);
+            PlanetModel()->FUN_00b83c40(((void* (__thiscall*)(void*))vc(this, 0x2c))(this), m, 0x10000000, 0);
+            void* pVec = ((NounMgrT*)SP_NounManager())->GetGameDataVector((void*)&FUN_00cd7d10, (void*)&FUN_00d3d420, (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, &DAT_018c43e8);
             void* pk = ((void* (__thiscall*)(void*))vc(this, 0x2c))(this);
             void* found = FUN_00ac9310((uchar*)pVec + 4, pk, 0);
-            if (found) FUN_00bd9710(found);
+            if (found) ((CityT*)found)->UpdateCityPosition();
         } else if (mStyle_1b8 == 1) {
             int tg = *(int*)((uchar*)this - 0x38);
             if (tg == 0xb || (tg == 0xe && *(int*)((uchar*)DAT_016c7aa4 + 0xcc) == 1)) {
-                void* pGd = FUN_00b18530((uchar*)this - 0x70);
+                void* pGd = ((GameDataT*)((uchar*)this - 0x70))->GetDefinition();
                 int r = ((int (__thiscall*)(void*))vc(this, 0xac))(this);
                 if (r != 0 && (pGd == 0 || *(int*)((uchar*)pGd + 0x24) != 2)) {
                     *(unsigned*)((uchar*)r + 4) |= 0x100;
