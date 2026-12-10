@@ -410,39 +410,78 @@ void HashTable::eraseNode20(void* pOut, const void* pKey)
 // ===========================================================================
 // @ 0x008E1070
 // ===========================================================================
+struct AutoRefAllocatorView {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void* Alloc(unsigned int size, int flags, const char* name);   // slot 2 (+8)
+    virtual void  Free(void* p, unsigned int size);                       // slot 3 (+0xc)
+};
+
+struct AutoRefCountedView {
+    virtual void v0();
+    virtual void AddRef();      // slot 1 (+4)
+    virtual void Release();     // slot 2 (+8)
+};
+
 AutoRefObj* AutoRefVec::insertGrow(AutoRefObj* pPos, const AutoRefObj* pSrc)
 {
-    if (mpEnd != mpCap)
+    AutoRefObj* pOldEnd = mpEnd;
+    if (pOldEnd != mpCap)
     {
-        // There is room: shift the tail right by one and copy-assign into the slot.
-        AutoRefObj* pOldEnd = mpEnd;
-        if (*reinterpret_cast<void* const*>(&pPos) > mpEnd)
-            pPos = mpEnd;
+        // There is room. A source that points into the range being shifted moves with it.
+        const AutoRefObj* pValue = pSrc;
+        if (!(pValue < pPos) && pValue < pOldEnd)
+            ++pValue;
         if (pOldEnd != 0)
         {
             pOldEnd->mpObject = pOldEnd[-1].mpObject;
             if (pOldEnd->mpObject != 0)
-                (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pOldEnd->mpObject)) + 4)))(pOldEnd->mpObject);
+                static_cast<AutoRefCountedView*>(pOldEnd->mpObject)->AddRef();
             pOldEnd->mField = pOldEnd[-1].mField;
         }
-        AutoRefMoveBackward(mpBegin, mpEnd - 1, mpEnd);
-        CopyAutoRef(pPos, pSrc);
+        AutoRefMoveBackward(pPos, mpEnd - 1, mpEnd);
+
+        // Assign the value into the freed slot (AutoRefCount copy-assign).
+        AutoRefCountedView* pNewObj = static_cast<AutoRefCountedView*>(pValue->mpObject);
+        AutoRefCountedView* pOldObj = static_cast<AutoRefCountedView*>(pPos->mpObject);
+        if (pNewObj != pOldObj)
+        {
+            if (pNewObj != 0)
+                pNewObj->AddRef();
+            pPos->mpObject = pNewObj;
+            if (pOldObj != 0)
+                pOldObj->Release();
+        }
+        pPos->mField = pValue->mField;
         ++mpEnd;
         return pPos;
     }
 
-    // No room: allocate a doubled buffer, splice the old range, copy, splice back.
-    int nCount = static_cast<int>(mpEnd - mpBegin);
-    int nNew = nCount > 0 ? nCount * 2 : 1;
-    AutoRefObj* pNew = nNew != 0
-        ? reinterpret_cast<AutoRefObj*>(allocateStorage(nNew, &mpAllocator))
-        : 0;
-    AutoRefObj* pMid = Fn8de890(mpBegin, pPos, pNew);
-    Fn7e18d0(pPos, mpEnd, pNew);
+    // No room: allocate a buffer of twice the size, move both halves around the new element.
+    unsigned int nCount = static_cast<unsigned int>(pOldEnd - mpBegin);
+    unsigned int nNew = nCount > 0 ? nCount * 2 : 1;
+    AutoRefObj* pNew = 0;
+    if (nNew != 0)
+        pNew = static_cast<AutoRefObj*>(static_cast<AutoRefAllocatorView*>(mpAllocator)->Alloc(nNew * 8, 0, mpName));
+    AutoRefObj* pBegin = mpBegin;
+    AutoRefObj* pMid = Fn8de890(pBegin, pPos, pNew);
+    Fn7e18d0(pBegin, pPos, pNew);
     if (pMid != 0)
-        CopyAutoRef(pMid, pSrc);
-    Fn8de890(pPos, mpEnd, pMid + 1);
-    Fn7e18d0(pPos, mpEnd, pMid + 1);
+    {
+        pMid->mpObject = pSrc->mpObject;
+        if (pMid->mpObject != 0)
+            static_cast<AutoRefCountedView*>(pMid->mpObject)->AddRef();
+        pMid->mField = pSrc->mField;
+    }
+    AutoRefObj* pEnd = mpEnd;
+    AutoRefObj* pAfter = pMid + 1;
+    AutoRefObj* pNewEnd = Fn8de890(pPos, pEnd, pAfter);
+    Fn7e18d0(pPos, pEnd, pAfter);
+    if (mpBegin != 0)
+        static_cast<AutoRefAllocatorView*>(mpAllocator)->Free(mpBegin, static_cast<unsigned int>(mpCap - mpBegin) * 8);
+    mpBegin = pNew;
+    mpEnd = pNewEnd;
+    mpCap = pNew + nNew;
     return pMid;
 }
 

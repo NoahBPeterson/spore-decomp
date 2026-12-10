@@ -334,19 +334,16 @@ int RangeMapper::Round2(int key) {
 // @ 0x00921440
 void RangeMapper::Map(unsigned char* out, int a, int b, int c) {
     unsigned n = (unsigned)(c + b);
-    if ((unsigned)limit < n) {
+    if (n > (unsigned)limit) {
         if (a == 1)
             a = 0;
         float f = (float)n;
         float q = f / scale;
         float g = (float)(unsigned)a;
-        if (q <= g) {
-            limit = SseCeilToInt(g * scale);
-        } else {
+        if (q > g) {
             float t = growth * g;
-            float sel = t;
-            if (sel < q)
-                sel = q;
+            const float* ps = (t > q) ? &t : &q;
+            float sel = *ps;
             unsigned key = (unsigned)SseTruncToInt(sel);
             unsigned* r = LowerBound(g_boundLo, g_boundHi, &key);
             unsigned v = *r;
@@ -356,6 +353,7 @@ void RangeMapper::Map(unsigned char* out, int a, int b, int c) {
             *(int*)(out + 4) = (int)v;
             return;
         }
+        limit = SseCeilToInt(scale * g);
     }
     *(int*)(out + 4) = 0;
     out[0] = 0;

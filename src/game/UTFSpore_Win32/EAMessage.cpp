@@ -243,6 +243,7 @@ struct HandlerStackVector {
     HandlerInfo* mpCapacity;  // +0x08
     HandlerInfo* mpDummy;     // +0x0c
     HandlerInfo* mpStackBase; // +0x10
+    HandlerInfo* mpTail;      // +0x14 (never written)
     void insertAt(HandlerInfo* pos, HandlerInfo* val); // 0x00884d90
 };
 
@@ -464,28 +465,26 @@ void MessageDeque::grow(unsigned int n, int side)
 // @ 0x00883f10
 void MessageDeque::init(int n)
 {
-    int k = (n >> 3) + 1;
-    int c = (n >> 3) + 3;
-    unsigned int cap = (unsigned int)((c > 8) ? c : 8);
-    this->mnPtrArraySize = cap;
+    unsigned int k = ((unsigned int)n >> 3) + 1;
+    unsigned int c = k + 2;
+    unsigned int eight = 8;
+    const unsigned int* pcap = (c > eight) ? &c : &eight;
+    this->mnPtrArraySize = *pcap;
 
-    Message** arr = static_cast<Message**>(EASTLAlloc((int)(cap * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
-    Message** p = arr + ((cap - (unsigned int)k) >> 1);
+    this->mpPtrArray = static_cast<Message**>(EASTLAlloc((int)(this->mnPtrArraySize * 4), "EASTL", 0, 0, kAllocFile, 0xd1));
+    Message** p = this->mpPtrArray + ((this->mnPtrArraySize - k) >> 1);
     Message** pe = p + k;
     for (Message** q = p; q < pe; ++q)
         *q = static_cast<Message*>(EASTLAlloc(0xc0, "EASTL", 0, 0, kAllocFile, 0xd1));
 
-    this->mpPtrArray = arr;
     this->mItBegin.mpCurrentArrayPtr = p;
-    Message* bbase = p[0];
-    this->mItBegin.mpBegin = bbase;
-    this->mItBegin.mpEnd = bbase + 8;
+    this->mItBegin.mpBegin = *p;
+    this->mItBegin.mpEnd = this->mItBegin.mpBegin + 8;
     this->mItBegin.mpCurrent = this->mItBegin.mpBegin;
     this->mItEnd.mpCurrentArrayPtr = pe - 1;
-    Message* ebase = this->mItEnd.mpCurrentArrayPtr[0];
-    this->mItEnd.mpBegin = ebase;
-    this->mItEnd.mpEnd = ebase + 8;
-    this->mItEnd.mpCurrent = ebase + (n & 7);
+    this->mItEnd.mpBegin = *this->mItEnd.mpCurrentArrayPtr;
+    this->mItEnd.mpEnd = this->mItEnd.mpBegin + 8;
+    this->mItEnd.mpCurrent = this->mItEnd.mpBegin + (n & 7);
 }
 
 struct LimitStopwatchLocal : public EA::Stopwatch {
@@ -1002,6 +1001,8 @@ MessageDequeIter MessageDeque::DoInsertValue(MessageDequeIter position, const Me
     return position;
 }
 
+struct HandlerMapIterLocal { HandlerMapNode* node; HandlerMapNode** bucket; };
+
 // @ 0x008853b0
 void EA::Messaging::Server::MessageSend(unsigned int id, void* arg, EA::Messaging::IHandler* rc)
 {
@@ -1015,80 +1016,87 @@ void EA::Messaging::Server::MessageSend(unsigned int id, void* arg, EA::Messagin
     handlers.mpBegin = array;
     handlers.mpEnd = array;
     handlers.mpCapacity = array + 128;
-    handlers.mpDummy = array;
     handlers.mpStackBase = array;
 
     if (this->mbThreadSafetyEnabled)
         this->mHandlerInfoMapMutex.Lock(g_MutexLockTimeout);
 
+    HandlerMapIterLocal foundIt;
+    HandlerMapIterLocal endIt;
     unsigned int uid = 0xffffffff;
     for (;;) {
         unsigned int bc = this->mHandlerInfoMap.mnBucketCount;
         HandlerMapNode** ba = this->mHandlerInfoMap.mpBucketArray;
-        HandlerMapNode* endNode = ba[bc];
         unsigned int idx = uid % bc;
-        HandlerMapNode* found = 0;
+        HandlerMapIterLocal* pit = 0;
         for (HandlerMapNode* n = ba[idx]; n != 0; n = n->mpNext) {
             if (uid == n->mValue.first) {
-                found = n;
+                foundIt.node = n;
+                foundIt.bucket = &ba[idx];
+                pit = &foundIt;
                 break;
             }
         }
+        if (pit == 0) {
+            endIt.node = ba[bc];
+            endIt.bucket = &ba[bc];
+            pit = &endIt;
+        }
+        HandlerMapNode* found = pit->node;
 
-        if (found != 0 && found != endNode) {
+        if (found != ba[bc]) {
             HandlerInfoList* list = found->mValue.second;
             HandlerListNode* head = static_cast<HandlerListNode*>(&list->mNode);
             for (HandlerListNode* p = static_cast<HandlerListNode*>(head->mpNext); p != head; p = static_cast<HandlerListNode*>(p->mpNext)) {
-                HandlerInfo info = p->mValue;
+                HandlerInfo* info = &p->mValue;
 
                 if (!this->mbReentrantSafetyEnabled && !this->mbThreadSafetyEnabled) {
-                    if (info.mpHandler == 0)
-                        reinterpret_cast<void (*)(unsigned int, void*, void*)>(info.mpHandlerFunction)(id, arg, info.mpHandlerFunctionContext);
+                    if (info->mpHandler == 0)
+                        reinterpret_cast<void (*)(unsigned int, void*, void*)>(info->mpHandlerFunction)(id, arg, info->mpHandlerFunctionContext);
                     else
-                        info.mpHandler->HandleMessage(id, arg);
+                        info->mpHandler->HandleMessage(id, arg);
                 } else {
                     if (handlers.mpEnd != handlers.mpCapacity) {
                         HandlerInfo* r = handlers.mpEnd;
                         ++handlers.mpEnd;
                         if (r != 0)
-                            *r = info;
+                            CopyHandlerInfo(*r, *info);
                     } else {
-                        handlers.insertAt(handlers.mpEnd, &info);
+                        handlers.insertAt(handlers.mpEnd, info);
                     }
-                    if (this->mbRefCountEnabled && info.mbRefCounted) {
-                        if (info.mpHandler == 0)
-                            reinterpret_cast<void (*)(int, int, void*)>(info.mpHandlerFunction)(1, 0, info.mpHandlerFunctionContext);
+                    if (this->mbRefCountEnabled && info->mbRefCounted) {
+                        if (info->mpHandler == 0)
+                            reinterpret_cast<void (*)(int, int, void*)>(info->mpHandlerFunction)(1, 0, info->mpHandlerFunctionContext);
                         else
-                            static_cast<EA::Messaging::IHandlerRC*>(info.mpHandler)->AddRef();
+                            static_cast<EA::Messaging::IHandlerRC*>(info->mpHandler)->AddRef();
                     }
                 }
             }
         }
 
-        bool done = (uid == id);
+        if (uid == id)
+            break;
         uid = id;
-        if (done) {
-            if (this->mbThreadSafetyEnabled)
-                this->mHandlerInfoMapMutex.Unlock();
+    }
 
-            for (HandlerInfo* r = handlers.mpBegin; r != handlers.mpEnd; ++r) {
-                if (r->mpHandler == 0)
-                    reinterpret_cast<void (*)(unsigned int, void*, void*)>(r->mpHandlerFunction)(id, arg, r->mpHandlerFunctionContext);
-                else
-                    r->mpHandler->HandleMessage(id, arg);
+    if (this->mbThreadSafetyEnabled)
+        this->mHandlerInfoMapMutex.Unlock();
 
-                if (this->mbRefCountEnabled && r->mbRefCounted) {
-                    if (r->mpHandler == 0)
-                        reinterpret_cast<void (*)(int, int, void*)>(r->mpHandlerFunction)(2, 0, r->mpHandlerFunctionContext);
-                    else
-                        static_cast<EA::Messaging::IHandlerRC*>(r->mpHandler)->Release();
-                }
-            }
-            if (handlers.mpBegin != 0 && handlers.mpBegin != array)
-                FreeMemory(handlers.mpBegin);
-            return;
+    for (HandlerInfo* r = handlers.mpBegin; r != handlers.mpEnd; ++r) {
+        if (r->mpHandler == 0)
+            reinterpret_cast<void (*)(unsigned int, void*, void*)>(r->mpHandlerFunction)(id, arg, r->mpHandlerFunctionContext);
+        else
+            r->mpHandler->HandleMessage(id, arg);
+
+        if (this->mbRefCountEnabled && r->mbRefCounted) {
+            if (r->mpHandler == 0)
+                reinterpret_cast<void (*)(int, int, void*)>(r->mpHandlerFunction)(2, 0, r->mpHandlerFunctionContext);
+            else
+                static_cast<EA::Messaging::IHandlerRC*>(r->mpHandler)->Release();
         }
     }
+    if (handlers.mpBegin != 0 && handlers.mpBegin != array)
+        FreeMemory(handlers.mpBegin);
 }
 
 // @ 0x00885610
@@ -1123,7 +1131,7 @@ void EA::Messaging::MessageQueue::InsertMessage(const Message& msg)
                     Message* cur = d.mItBegin.mpBegin;
                     Message** arr = d.mItBegin.mpCurrentArrayPtr;
                     Message* be = d.mItBegin.mpEnd;
-                    while (b != e) {
+                    while (b != d.mItEnd.mpCurrent) {
                         if (b->mnPriority < prio) {
                             MessageDequeIter it;
                             it.mpCurrent = b;
@@ -1178,7 +1186,7 @@ void EA::Messaging::MessageQueue::InsertMessage(const Message& msg)
     } else {
         d.mItEnd.mpCurrent = e + 1;
         if (e != 0)
-            *e = msg;
+            CopyMessage(*e, msg);
     }
 }
 
