@@ -6,7 +6,7 @@ extern "C" char g_13eb938[];
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_13f9428 = 0.001f;   // 0.001f
+extern float g_13f9428;   // 0.001f
 extern float g_1488874;   // 0.1f
 
 // Local stand-ins for types without a canonical header yet; offsets come from the

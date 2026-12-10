@@ -24,7 +24,7 @@
 #include "sse_helpers.h"
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_1471064 = 0.5f;   // 0x01471064 kHalf
+extern "C" const float g_1471064;   // 0x01471064 kHalf
 namespace SP {
 struct cVerbIconInterpolationValue_s005e_16c0 {
     float mTarget;      // +0x00

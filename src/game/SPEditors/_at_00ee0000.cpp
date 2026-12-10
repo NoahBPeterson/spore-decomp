@@ -24,6 +24,7 @@ extern "C" char g_148ad00[];
 extern "C" char g_148ad1c[];
 extern "C" char g_15ac738[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <xmmintrin.h>
 // src/game/SPEditors/_at_00ee0000.cpp -- migrated from slice(s) s00eede20, s00eed3f0, s00eeb770, s00eea7c0, s00ee9840, s00ee8860, s00ee7990, s00ee6880, s00ee4390, s00ee3800, s00ee2860, s00ee16f0, s00ee0d70, s00edfed0 by tools/migrate/rewrite.py
 // Object file: SPEditors/_at_00ee0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -116,7 +117,6 @@ bool  __cdecl   FUN_00edfda0(int* dst, int* src);
 void  __cdecl   FUN_00edfce0(void* dst, void* src);
 void  __cdecl   FUN_00eef170(void* p, int i);
 int   __cdecl   FUN_00efc520();
-void  __cdecl   operator_delete(void* p);
 static const int kTbl4a8[5] = { 1, 2, 3, 4, 5 };
 static const int kTbl4b0[3] = { 1, 2, 3 };
 static const int kTbl4b4[3] = { 1, 2, 3 };
@@ -706,8 +706,6 @@ extern "C" int  FUN_00efc8c0(int);
 extern "C" int   FUN_00eece20(int);                                  // 0x00eece20 (cdecl, 1 arg)
 extern "C" void* FUN_0067caa0();                                     // WindowManager
 extern "C" void* FUN_0080fee0();                                     // global at 0x0164cf5c
-extern "C" void* FUN_00f473a0(int, const char*, int, int, int, int); // operator new
-extern "C" void  FUN_00f47380(void*);                                // operator delete[]
 typedef unsigned char  u8;
 extern u32   DAT_0148a960[];                                            // 5 UI column ids
 struct Mgrs_s00ee_3800;
@@ -917,7 +915,7 @@ extern Rng sMathRandom;                                                // 0x0160
 static inline void SpFree(void* p)
 {
     if (p && ((int*)p)[-1])
-        FUN_00f47380(p);
+        operator delete[](p);
 }
 // ---- items of slice s00ee3800 end
 
@@ -1216,7 +1214,7 @@ public:
 
 // ---- items of slice s00ee6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    DAT_015fd918;         // 0x15fd918 app property list (also 0x15ac72c key)
-static const char DAT_013f6b3c[] = "UI";     // 0x13f6b3c allocator name
+extern const char DAT_013f6b3c[];     // 0x13f6b3c allocator name
 extern "C" EA::ResourceMan::Key g_15ac72c;                                                       // 0x015ac72c
 struct cXPicker {
     cXPicker();                                                                              // 0x005a5a50
@@ -1248,7 +1246,6 @@ extern "C" void*  __fastcall FUN_00eeaa90(void* self, int, void* p, float* out);
 extern const u32 kCategoryIdsA[15] = { 0x00000000, 0x180ac350, 0x547f647f, 0xd17d4d88, 0x5b70647b, 0x07fb7fe2, 0xad35348a, 0x74c0e257, 0xce12f031, 0xa315e7d1, 0xf20e833c, 0xa9e85a91, 0xce52ac40, 0x98efc43f, 0x8f5df416 };
 extern const u32 kCategoryIdsB[15] = { 0x00000000, 0x6a36f1ca, 0x7fe50695, 0xea122472, 0x4b032971, 0xd531a14c, 0x9fda63e4, 0xa9d6a81d, 0x432e18b7, 0xe68ddf17, 0x09dbe7d6, 0x7176efd7, 0xce52ac40, 0x98efc43f, 0x8f5df416 };
 extern u32      DAT_0148aa40[5];      // 0x148aa40 message ids
-extern "C" void*  EAAllocate(u32 size, const char* name, int, int, int, int);            // 0xf473a0
 extern "C" bool   cSPUILayout_SetParentWin_s00ee_6880(void* layout, void* win, int a, int b);       // 0x8121b0
 extern "C" u32    FUN_00458a40(const float* rgb);                                        // 0x458a40 ColorRGBToU32
 struct ObjCtx_f31c20 {
@@ -2397,7 +2394,7 @@ int gDefaultLookupValue;
 int gNoColor = -1;
 int gDefaultColor = 0xffaabeff;
 extern char  DAT_015acb40;
-static const float g_1485720 = 1.0f;     // 1.0f
+extern float g_1485720;     // 1.0f
 float gTierSmallMin, gTierSmallMax, gTierMediumMin, gTierMediumMax, gTierLargeMin, gTierLargeMax;
 float gClampMinGroupA, gClampMaxGroupA, gClampMinGroupB, gClampMaxGroupB;
 float gPickRadiusMargin = 0.5f;
@@ -2408,7 +2405,7 @@ extern "C" int       FUN_00eec760(int*, int);
 extern "C" unsigned  FUN_00eec870(int);
 extern "C" void*     FUN_00eeca60(void* out, const void* in);
 extern "C" bool      GetPropertyT(void* list, unsigned hash, void* out);   // 0x0040cf10
-static const char aSimulator_013f09b4[] = "Simulator";            // 0x013f09b4 "Simulator"
+extern const char aSimulator_013f09b4[];            // 0x013f09b4 "Simulator"
 extern "C" bool FUN_005bf0e0(int, int**);
 #define VCF(p,off)      (((float (__thiscall*)(void*))     VTP(p)[(off)/4])((void*)(p)))
 #define VCP(p,off)      (((float* (__thiscall*)(void*))    VTP(p)[(off)/4])((void*)(p)))
@@ -2858,7 +2855,7 @@ bool __cdecl f_ee06d0(Container* c, Elem* e, int idx, void* arg4)
                     FUN_00eef170((void*)vec.begin[i], FUN_00efc520());
             }
             if (vec.begin != 0 && *(int*)(vec.begin - 1) != 0)
-                operator_delete(vec.begin);
+                operator delete[](vec.begin);
         }
         g_16c7aa4->f74->Unlock();
         return true;
@@ -2891,7 +2888,7 @@ bool __cdecl f_ee06d0(Container* c, Elem* e, int idx, void* arg4)
                         FUN_00eef170((void*)vec.begin[k], i);
                 }
                 if (vec.begin != 0 && *(int*)(vec.begin - 1) != 0)
-                    operator_delete(vec.begin);
+                    operator delete[](vec.begin);
             }
         }
     }
@@ -3085,7 +3082,7 @@ void __fastcall f_ee0f50(CCLarge* c)
                 if (*slot != 0)
                     vc0((void*)*slot, 3);
             }
-            operator_delete(base - 1);
+            operator delete[](base - 1);
         }
     }
     if (c->f10 != 0) {
@@ -3130,7 +3127,7 @@ void __cdecl f_ee1140(int key, char value)
             (*q)->Release();
     }
     if (v.begin != 0 && v.begin[-1] != 0)
-        operator_delete(v.begin);
+        operator delete[](v.begin);
 }
 // @ 0x00ee1200
 void __cdecl f_ee1200(int key, int value)
@@ -3150,7 +3147,7 @@ void __cdecl f_ee1200(int key, int value)
             (*q)->Release();
     }
     if (v.begin != 0 && v.begin[-1] != 0)
-        operator_delete(v.begin);
+        operator delete[](v.begin);
 }
 
 // @ 0x00ee12c0
@@ -3246,7 +3243,7 @@ void __cdecl f_ee1510(int key, float increment)
             (*q)->Release();
     }
     if (v.begin != 0 && v.begin[-1] != 0)
-        operator_delete(v.begin);
+        operator delete[](v.begin);
 }
 
 // @ 0x00ee1630
@@ -3267,7 +3264,7 @@ void __cdecl f_ee1630(int key)
             (*q)->Release();
     }
     if (v.begin != 0 && v.begin[-1] != 0)
-        operator_delete(v.begin);}
+        operator delete[](v.begin);}
 
 // @ 0x00ee16f0
 void TutorialPanel::Refresh()
@@ -3968,7 +3965,7 @@ bool Bee::F3940()
     void* target = (char*)this + 8;
 
     {
-        void* raw = FUN_00f473a0(0x18, "UI/cSPUILayout", 0, 0, 0, 0);
+        void* raw = operator new[](0x18, "UI/cSPUILayout", 0, 0, 0, 0);
         LayoutObj* p = raw ? ((LayoutObj*)raw)->Ctor() : 0;
         SpSet<1, 2>(&mp40, p);
         if (p)
@@ -3978,7 +3975,7 @@ bool Bee::F3940()
             VC1(w, 0x104, target);
     }
     {
-        void* raw = FUN_00f473a0(0x18, "UI/cSPUILayout", 0, 0, 0, 0);
+        void* raw = operator new[](0x18, "UI/cSPUILayout", 0, 0, 0, 0);
         LayoutObj* p = raw ? ((LayoutObj*)raw)->Ctor() : 0;
         SpSet<1, 2>(&mp44, p);
         if (p)
@@ -3991,7 +3988,7 @@ bool Bee::F3940()
     SpSet<0, 1>((void**)&mp1c, (void*)((Global164*)FUN_0080fee0())->Get(0x2edd95ca));
 
     {
-        void* raw = FUN_00f473a0(0x84, "Simulator/cScenarioEditModeBehaviorUI", 0, 0, 0, 0);
+        void* raw = operator new[](0x84, "Simulator/cScenarioEditModeBehaviorUI", 0, 0, 0, 0);
         Obj84* p = raw ? ((Obj84*)raw)->Ctor() : 0;
         SpSetC(&mp18, p);
         if (p)
@@ -4001,7 +3998,7 @@ bool Bee::F3940()
     SpSet<0, 1>(&mp20, VCP2(active, 0xf0, 0x7466e50, 1));
 
     {
-        void* raw = FUN_00f473a0(0x50, "Simulator/cScenarioEditModeScriptActsBarUI", 0, 0, 0, 0);
+        void* raw = operator new[](0x50, "Simulator/cScenarioEditModeScriptActsBarUI", 0, 0, 0, 0);
         Obj50* p = raw ? ((Obj50*)raw)->Ctor() : 0;
         SpSet<1, 2>((void**)&mp48, (void*)p);
         if (p)
@@ -4024,7 +4021,7 @@ bool Bee::F3940()
         VC1(mp24, 0x104, target);
 
     {
-        void* raw = FUN_00f473a0(0xc, "Editor", 0, 0, 0, 0);
+        void* raw = operator new[](0xc, "Editor", 0, 0, 0, 0);
         ObjC0* p = raw ? (ObjC0*)raw : 0;
         if (p) {
             p->mpVtbl0 = (void*)0x13ec458;
@@ -4054,7 +4051,7 @@ bool Bee::F3940()
     SpSet<0, 1>(&mp28, VCP2(active, 0xf0, 0x7625680, 1));
 
     {
-        void* raw = FUN_00f473a0(0xc8, "UI/cSPUIPieMenu", 0, 0, 0, 0);
+        void* raw = operator new[](0xc8, "UI/cSPUIPieMenu", 0, 0, 0, 0);
         ObjC8* p = raw ? ((ObjC8*)raw)->Ctor() : 0;
         SpSet<0, 1>(&mpBC, p);
         if (p) {
@@ -4592,7 +4589,7 @@ u32 __fastcall FUN_00ee68b0(Pane* this_, int, void* param)
     }
 
     if (this_->mp14 != 0) {
-        void* mem = EAAllocate(0x18, DAT_013f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x18, DAT_013f6b3c, 0, 0, 0, 0);
         cSPUILayout* layout = mem ? new (mem) cSPUILayout() : 0;
 
         cSPUILayout* prev = this_->mpLayout;
@@ -4617,7 +4614,7 @@ u32 __fastcall FUN_00ee68b0(Pane* this_, int, void* param)
         this_->mpLayout->SetParentWin((EA::UTFWin::IWindow*)this_->mp14, true, 0x5b598fa);
 
         if (this_->mpLayout->FindWindowByID(0xf68dd360, true) != 0) {
-            void* ctl = EAAllocate(0x5c, DAT_013f6b3c, 0, 0, 0, 0);
+            void* ctl = operator new[](0x5c, DAT_013f6b3c, 0, 0, 0, 0);
             ctl = ctl ? new (ctl) View() : 0;
             FUN_00f47630((char*)this_ + 0x1c, 0, ctl);
             void* sub = *(void**)this_->mp1c;
@@ -4634,7 +4631,7 @@ u32 __fastcall FUN_00ee68b0(Pane* this_, int, void* param)
         }
 
         if (this_->mpLayout->FindWindowByID(0xd68f3fd2, true) != 0) {
-            void* pick = EAAllocate(0x50, DAT_013f6b3c, 0, 0, 0, 0);
+            void* pick = operator new[](0x50, DAT_013f6b3c, 0, 0, 0, 0);
             pick = pick ? new (pick) cXPicker() : 0;
             FUN_00572620((char*)this_ + 0x20, 0, pick);
             void* win = this_->mpLayout->FindWindowByID(0xd68f3fd2, true);
@@ -5264,7 +5261,7 @@ void __thiscall SpuEd::Dtor3()
 u8 __thiscall SpuEd::InitLayout(void* parent)
 {
     u8 ret = 0;
-    void* mem = EAAllocate(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
+    void* mem = operator new[](0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
     XDialog* dlg = mem ? ((XDialog*)mem)->Ctor() : 0;
     XDialog* old = (XDialog*)o168;
     if (dlg != old)
@@ -5551,7 +5548,7 @@ u8 __thiscall SpuEd::SetSource(void* src)
     }
     if (o00c)
     {
-        void* mem = EAAllocate(0x3c, "Editor", 0, 0, 0, 0);
+        void* mem = operator new[](0x3c, "Editor", 0, 0, 0, 0);
         void* obj = mem ? ((XObj3c*)mem)->Init() : 0;
         void* old2 = (void*)o010;
         if (obj != old2)
@@ -6231,7 +6228,7 @@ void Entry::SetColor(ColorRGB_s00ee_9840 color)
 void Entry::NotifyChanged()
 {
     if (this->mWinA == 0) return;
-    void* p = EAAllocate(0x40, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
+    void* p = operator new[](0x40, (const char*)&DAT_013f6b3c, 0, 0, 0, 0);
     if (p == 0) return;
     void* msg = p;
     *(int*)((uint8_t*)msg + 0x30) = 0;
@@ -6296,7 +6293,7 @@ uint8_t Entry::Init(EA::UTFWin::IWindow* pOwner, float pos, float r, float g, fl
     this->mPos = pos;
 
     if (this->mOwner != 0) {
-        void* p = EAAllocate(0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
+        void* p = operator new[](0x18, (const char*)0x13f6b3c, 0, 0, 0, 0);
         cSPUILayout* lay = p ? new (p) cSPUILayout() : 0;
         if (lay != this->mLayout) {
             if (lay != 0) lay->AddRef();
@@ -6676,7 +6673,7 @@ void View::Rebuild(uint8_t notify)
     if (x < kZero || x > kOne) return;
 
     Entry* pEntry = 0;
-    void* p = EAAllocate(0x54, (const char*)0x13f6b3c, 0, 0, 0, 0);
+    void* p = operator new[](0x54, (const char*)0x13f6b3c, 0, 0, 0, 0);
     if (p != 0) {
         pEntry = (Entry*)p;
         pEntry->Ctor();
@@ -6729,7 +6726,7 @@ void View::SetPoints(int* pPositions, int* pColors)
 
     for (int i = 0; i < n; ++i) {
         Entry* pEntry;
-        void* p = EAAllocate(0x54, (const char*)0x13f6b3c, 0, 0, 0, 0);
+        void* p = operator new[](0x54, (const char*)0x13f6b3c, 0, 0, 0, 0);
         pEntry = 0;
         if (p != 0) {
             pEntry = (Entry*)p;

@@ -7,6 +7,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_1440448[];
 extern "C" char g_14404ac[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/MultiHeapObject.h"
@@ -523,9 +524,7 @@ extern void* g_fontRoot;            // 0x0166ab18
 extern uint8_t g_fontFlag;          // 0x0166ab1c
 extern uint32_t g_fontCount;        // 0x0166ab20
 #pragma intrinsic(_InterlockedExchange)
-void* EAAllocate(uint32_t size, const char* name, int p3, int p4, const char* file, int line);  // 0x00f473a0
 void* EANew(uint32_t size, int align, int p3, const char* name, int p5, int p6, int p7, int p8); // 0x00f473d0
-void  EADelete(void* p);                                                                        // 0x00f47380
 void* copy_vec20(const void* first, const void* last, void* dest);       // 0x00951bf0  (0x14)
 void* uninit_copy20(const void* first, const void* last, void* dest);    // 0x00951bb0  (0x14)
 void* uninit_copy40(const void* first, const void* last, void* dest);    // 0x00951c30  (0x28)
@@ -633,7 +632,7 @@ struct FixedVector {
   }
   ~FixedVector() {
     T* p = mpBegin;
-    if (p && p != mpPool) EADelete(p);
+    if (p && p != mpPool) operator delete[](p);
   }
   void erase(T* first, T* last);
 };
@@ -888,8 +887,8 @@ struct Draw2DWindowMgr {
 // ---- items of slice s00952390 end
 
 // ---- items of slice s00953430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_half = 0.5f;       // 0x01471064
-static const float g_one = 1.0f;        // 0x01485720
+extern float g_half;       // 0x01471064
+extern float g_one;        // 0x01485720
 void FUN_011e0744(void* dst, const void* src, uint32_t bytes);                                  // 0x011e0744
 struct MemPool_s0095_3430 {
   void* LockedAlloc(uint32_t size, int, int, int, int, int);  // 0x009289f0
@@ -1096,12 +1095,12 @@ namespace EA {
 namespace UTFWin {
 __forceinline void ReserveInline(CellDataVector& v, uint32_t n) {
   if ((uint32_t)(v.mpCapacity - v.mpBegin) >= n) return;
-  CellData** p = (CellData**)EAAllocate(
+  CellData** p = (CellData**)operator new[](
       n * sizeof(CellData*), "EASTL", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1);
   FUN_011e0744(p, v.mpBegin, (uint32_t)((char*)v.mpEnd - (char*)v.mpBegin));
-  if (v.mpBegin && ((int*)v.mpBegin)[-1]) EADelete(v.mpBegin);
+  if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete[](v.mpBegin);
   CellData** pEnd = p + (v.mpEnd - v.mpBegin);
   v.mpBegin = p;
   v.mpEnd = pEnd;
@@ -1572,8 +1571,8 @@ void ResourceHolder::Destroy()
 {
   g_pBindPool->Free(mpElem30);
   g_pBindPool->Free(mpElem38);
-  if (mpBuf54 && ((int*)mpBuf54)[-1]) EADelete(mpBuf54);
-  if (mpBuf40 && ((int*)mpBuf40)[-1]) EADelete(mpBuf40);
+  if (mpBuf54 && ((int*)mpBuf54)[-1]) operator delete[](mpBuf54);
+  if (mpBuf40 && ((int*)mpBuf40)[-1]) operator delete[](mpBuf40);
   ((Mutex_s0095_2390*)this)->~Mutex_s0095_2390();
 }
 
@@ -1583,7 +1582,7 @@ Renderable2D* Renderable2DPool::AcquireRenderable()
 {
   Renderable2D** pEnd = mpEnd;
   if (mpBegin == pEnd) {
-    Renderable2D* p = (Renderable2D*)EAAllocate(0x2c, "UTFWin/Renderable2D", 0, 0, 0, 0);
+    Renderable2D* p = (Renderable2D*)operator new[](0x2c, "UTFWin/Renderable2D", 0, 0, 0, 0);
     Renderable2D* r = 0;
     if (p) r = new (p) Renderable2D();
     r->AddRef();
@@ -1661,7 +1660,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
     if (oldCapacity == 0) newCapacity = 1;
     if (newCapacity < n + oldCapacity) newCapacity = n + oldCapacity;
     Vertex2D* pNew = newCapacity
-                         ? (Vertex2D*)EAAllocate(
+                         ? (Vertex2D*)operator new[](
                                newCapacity * 0x14, "EASTL", 0, 0,
                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
                                "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
@@ -1670,7 +1669,7 @@ void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const V
     Vertex2D* p1 = (Vertex2D*)uninit_copy20(mpBegin, position, pNew);
     vec_copy5((void**)&p1, first, last, p1, position);
     Vertex2D* p2 = (Vertex2D*)uninit_copy20(position, mpEnd, p1);
-    if (mpBegin && mpBegin != mpPool) EADelete(mpBegin);
+    if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = p2;
     mpCapacity = pNew + newCapacity;
@@ -1710,7 +1709,7 @@ void Vec40Vector::DoInsertValues(Rec40_s0095_2390* position, uint32_t n, const R
     if (newCapacity < oldCapacity + n) newCapacity = oldCapacity + n;
     Rec40_s0095_2390* pNew =
         newCapacity
-            ? (Rec40_s0095_2390*)EAAllocate(newCapacity * 0x28, "EASTL", 0, 0,
+            ? (Rec40_s0095_2390*)operator new[](newCapacity * 0x28, "EASTL", 0, 0,
                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
                                  "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                  0xd1)
@@ -1718,7 +1717,7 @@ void Vec40Vector::DoInsertValues(Rec40_s0095_2390* position, uint32_t n, const R
     Rec40_s0095_2390* p1 = (Rec40_s0095_2390*)uninit_copy40(mpBegin, position, pNew);
     fill_rec40(p1, n, &value);
     Rec40_s0095_2390* p2 = (Rec40_s0095_2390*)uninit_copy40(position, mpEnd, p1 + n);
-    if (mpBegin && mpBegin != mpPool) EADelete(mpBegin);
+    if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = p2;
     mpCapacity = pNew + newCapacity;
@@ -1876,7 +1875,7 @@ Renderable2DPool_s0095_3430::~Renderable2DPool_s0095_3430()
   for (uint32_t i = 0; i < n; ++i) mpBegin[i]->Release();
   FUN_011e0744(mpBegin, mpEnd, 0);
   mpEnd += -(mpEnd - mpBegin);
-  if (mpBegin && ((int*)mpBegin)[-1]) EADelete(mpBegin);
+  if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
 }
 }}  // namespace EA::UTFWin
 

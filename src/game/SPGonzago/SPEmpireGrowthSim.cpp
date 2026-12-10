@@ -8,6 +8,7 @@ extern "C" char g_13ec458[];
 extern "C" char g_1494474[];
 extern "C" char g_1494498[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Variant.h"
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -47,7 +48,6 @@ struct RuleVector {
     void insert(Rule* pos, uint32_t n, const Rule* value);
     void resize(uint32_t newSize);
 };
-void* AllocateBlocks(uint32_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 void FreeArray(void* p);                                                                          // 0x00f47380
 Rule* CopyRange(Rule* first, Rule* last, Rule* dst);                                             // 0x00b3d890
 void FillConstruct(Rule* dst, uint32_t n, const Rule* value);                                    // 0x00fe8df0
@@ -209,7 +209,7 @@ struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
 };
 StarQuery* __cdecl FUN_01021230();                 // 0x01021230
-static const float g_13eb1bc = -1.0f;                            // 0x013eb1bc
+extern float g_13eb1bc;                            // 0x013eb1bc
 extern const float g_14853bc;                      // 0x014853bc
 struct IMessageServer {
     virtual void s00();
@@ -245,7 +245,6 @@ struct IParser {
 // ---- items of slice s00fea240 end
 
 // ---- items of slice s00ad6960 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  operator_delete(void* p);                              // 0xf47380
 typedef unsigned char  byte;
 struct CArgCmd2 {
     void FUN_00ad6960(void* a);
@@ -259,7 +258,6 @@ struct CmdBaseDtor { void dtor(); };                                  // 0x83c75
 
 // ---- items of slice s00fe8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int gTypeTable[];                         // 0x15b46d0
-extern "C" void operator_delete__(void* p);          // 0x00f47380
 extern "C" void* __stdcall StarManagerTake(void* cities);        // 0x00b3d2a0
 typedef unsigned int   u32;
 struct RefObj { virtual void AddRef(); virtual void Release(); };
@@ -289,7 +287,6 @@ struct StarSearchCriteria {                      // tStarSearchCriteria
     float f3, f4, f5;
     u32 z;
 };
-void __cdecl OperatorDeleteArray(void* p);       // 0xf47380 (operator delete[])
 struct StarMgr {
     void __thiscall GetStarRecords(void* cities, Filter* f, PtrVec* out);   // 0xbb1080
     void __thiscall GetStarRecords_00bb1080(void* pos, StarSearchCriteria* c, PtrVec* out);   // 0x00bb1080
@@ -410,7 +407,7 @@ void* CArgCmd2::FUN_00ad6f10(byte flags)
     void* self = this;
     ((ArgSpecDtor*)((char*)self + 0x10))->dtor();
     ((CmdBaseDtor*)self)->dtor();
-    if (flags & 1) operator_delete(self);
+    if (flags & 1) operator delete[](self);
     return self;
 }
 
@@ -510,21 +507,21 @@ cEmpireGrowthSim_s00fe_8630::~cEmpireGrowthSim_s00fe_8630()
         --p;
         void* buf = p->mpBuffer;
         if (buf != 0 && buf != p->mpCap)
-            operator_delete__(buf);
+            operator delete[](buf);
     }
 
     if (mpRef90 != 0)
         mpRef90->rc04();
 
     if (mpBlock78 != 0)
-        operator_delete__(mpBlock78);
+        operator delete[](mpBlock78);
     if (mpBlock60 != 0)
-        operator_delete__(mpBlock60);
+        operator delete[](mpBlock60);
 
     if (mpBlock24 != 0 && *((int*)mpBlock24 - 1) != 0)
-        operator_delete__(mpBlock24);
+        operator delete[](mpBlock24);
     if (mpBlock10 != 0 && *((int*)mpBlock10 - 1) != 0)
-        operator_delete__(mpBlock10);
+        operator delete[](mpBlock10);
 
     mpVtbl8 = (void*)g_13eb938;
     mpVtbl0 = (void*)g_13ec458;
@@ -611,7 +608,7 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
     }
     for (StarRecord** p = recs.b; p < recs.e; ++p)
         if (*p) (*p)->Release();
-    if (recs.b && ((int*)recs.b)[-1] != 0) OperatorDeleteArray(recs.b);
+    if (recs.b && ((int*)recs.b)[-1] != 0) operator delete[](recs.b);
     return result;
 }
 
@@ -652,7 +649,7 @@ void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
             newCap = need;
         Rule* buf = 0;
         if (newCap)
-            buf = (Rule*)AllocateBlocks(newCap * 0x2c, "Simulator", 0, 0, kAllocFile, 0xd1);
+            buf = (Rule*)operator new[](newCap * 0x2c, "Simulator", 0, 0, kAllocFile, 0xd1);
         Rule* mid = CopyRange(mpBegin, pos, buf);
         FillConstruct(mid, n, value);
         Rule* end = CopyRange(pos, mpEnd, (Rule*)((char*)mid + n * 0x2c));
@@ -984,7 +981,7 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     for (int i = 0; i < 3; ++i)
         mRuleSet[i].resize(0x12);
 
-    void* buf = AllocateBlocks(0xa0, "Simulator", 0, 0, kAllocFile, 0xd1);
+    void* buf = operator new[](0xa0, "Simulator", 0, 0, kAllocFile, 0xd1);
     FUN_00555bc0(0, 0, buf);
     FUN_007c81c0(0, 0, buf);
 

@@ -124,7 +124,7 @@ extern "C" void  *FUN_00b3d4f0();                               // 0x00b3d4f0
 extern "C" void FUN_00b32250();          // 0x00b32250 DecPauseGate (thiscall)
 extern "C" void   FUN_00e2f270();                               // 0x00e2f270
 extern "C" void *GameInputManager();    // 0x00b3d250
-static const float kCivRatioConst = 0.5f;      // 0x1471064
+extern const float kCivRatioConst;      // 0x1471064
 extern const float kZero;               // 0x1485378
 extern "C" float FUN_00bf1880();        // 0x00bf1880 cCivilization method (thiscall)
 extern "C" void *SP_ConfigManager();        // 0x0067dd30

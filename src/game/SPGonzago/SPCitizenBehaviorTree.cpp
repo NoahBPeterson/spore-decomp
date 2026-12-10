@@ -780,7 +780,7 @@ struct ArtifactState {                     // ArtifactMover_Tick trailing record
 extern float g169f20c;   // 0x0169f20c
 extern float g169f210;   // 0x0169f210
 extern float g169f214;   // 0x0169f214
-static const float g1470f1c = 2.0f;   // 0x01470f1c  2.0f
+extern float g1470f1c;   // 0x01470f1c  2.0f
 extern float g13ec4b4;   // 0x013ec4b4  0.9f
 extern float g147c0f4;   // 0x0147c0f4  FLT_MAX
 extern float g1485720;   // 0x01485720  1.0f

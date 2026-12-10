@@ -278,7 +278,7 @@ void  Swarm_Min(float* out, const float* a, const float* b);             // 0x00
 // ---- items of slice s00a76cf0 end
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // ".../EASTL/allocator.h"
+extern const char kEastlAllocFile[];  // ".../EASTL/allocator.h"
 extern const float kRadScale;   // 0x015549dc
 extern void* g_MapInfoFns[8];   // 0x01675a00
 extern void* g_MaterialFns[8];   // 0x01675a24
@@ -823,7 +823,7 @@ Vec4 cMapInfo::UnpackColor(int packed, uint32_t a)
 
 extern const float DAT_01471064;   // 0.5f
 extern const float DAT_01485378;   // 0.0f
-static const float DAT_01485720 = 1.0f;   // 1.0f
+extern const float DAT_01485720;   // 1.0f
 
 // @ 0x00a75560
 namespace EA { namespace Swarm {

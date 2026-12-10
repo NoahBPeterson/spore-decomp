@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPGraphicsThumbnailManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include <new>
@@ -586,8 +587,8 @@ struct Mat16 { float m[16]; };
 // ---- items of slice s007b55f0 end
 
 // ---- items of slice s007b6570 begin
-static const float kOne = 1.0f;                  // 0x01485720
-static const float g_1485720 = 1.0f;
+extern float kOne;                  // 0x01485720
+extern float g_1485720;
 extern int g_16f8b10[16];
 extern int g_16f8c70[16];
 extern float kAvoidDistanceScale;                              // 0x013ec4b4
@@ -595,7 +596,7 @@ extern float kVectorEpsilon;                                   // 0x013ec4b8
 extern float kFitPaddingScale;                                 // 0x0140ffc8
 extern float kFitNearPlane;                                    // 0x013eb960
 extern float kMaxFitIterations;                                // 0x0140f7ac
-static const float kHalf = 0.5f;                                            // 0x01471064
+extern float kHalf;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; struct cViewer_s007b_6570;
 struct GfxA {
     virtual void v00();
@@ -1833,7 +1834,6 @@ namespace EA {
         }
     };
 }
-void __cdecl EASTL_deallocate(void* p);           // 0x00f47380
 struct cJobPostFilter_s007b_ced0;
 struct DrawCtx;
 struct Vec4_s007b_ced0 {
@@ -2305,8 +2305,8 @@ __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s007bced0 end
 
 // ---- items of slice s007bde20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_fFltMax = 3.4028234663852886e+38f;      // [0x140fd1c]
-static const float g_fNegFltMax = -3.4028234663852886e+38f;   // [0x13f51ac]
+extern float g_fFltMax;      // [0x140fd1c]
+extern float g_fNegFltMax;   // [0x13f51ac]
 extern float g_fVecX;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
@@ -3477,6 +3477,7 @@ namespace SPL {
 struct Mat3 { float m[9]; void Assign(const void* src); };      // 0x0041CB40 (thiscall, ret 4)
 extern const float kMat3Src[9];                                  // 0x01635788
 extern const float kTransPos[3];                                 // 0x01635648
+extern const float kOne;                                         // 0x01485720
 struct Xform {
     unsigned short mFlags;
     unsigned short mCount;
@@ -6506,7 +6507,7 @@ void cPaletteThumbnailJob::Shutdown()
 {
     if (mInitialized) {
         if (mTempPixelData != 0 && mInfo.mpObject->mUseImageSpaceFraming) {
-            EASTL_deallocate(mTempPixelData);
+            operator delete[](mTempPixelData);
             mTempPixelData = 0;
         }
         cPaletteJobInfo* info = mInfo.mpObject;
@@ -6522,7 +6523,7 @@ void cPaletteThumbnailJob::Shutdown()
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
                 viewer->FUN_007c4000();
-                EASTL_deallocate(viewer);
+                operator delete[](viewer);
             }
             mViewer = 0;
         }
@@ -6547,7 +6548,7 @@ void cEditorThumbnailJob::Shutdown()
 {
     if (mInitialized) {
         if (mTempPixelData != 0) {
-            EASTL_deallocate(mTempPixelData);
+            operator delete[](mTempPixelData);
             mTempPixelData = 0;
         }
         if (mInfo.mpObject != 0) {
@@ -6559,7 +6560,7 @@ void cEditorThumbnailJob::Shutdown()
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
                 viewer->FUN_007c4000();
-                EASTL_deallocate(viewer);
+                operator delete[](viewer);
             }
             mViewer = 0;
         }
@@ -6584,7 +6585,7 @@ void cCSAThumbnailJob_s007b_ced0::Shutdown()
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
                 viewer->FUN_007c4000();
-                EASTL_deallocate(viewer);
+                operator delete[](viewer);
             }
             mViewer = 0;
         }
@@ -6593,7 +6594,7 @@ void cCSAThumbnailJob_s007b_ced0::Shutdown()
             cViewer_s007b_ced0* filterViewer = mFilterViewer;
             if (filterViewer != 0) {
                 filterViewer->FUN_007c4000();
-                EASTL_deallocate(filterViewer);
+                operator delete[](filterViewer);
             }
             mFilterViewer = 0;
         }
@@ -6705,7 +6706,7 @@ void cGameThumbnailJob::Shutdown()
             cViewer_s007b_ced0* viewer = mViewer;
             if (viewer != 0) {
                 viewer->FUN_007c4000();
-                EASTL_deallocate(viewer);
+                operator delete[](viewer);
             }
             mViewer = 0;
         }

@@ -171,7 +171,7 @@ extern MeshStreamerTable gMeshStreamerTable;          // 0x01676050
 // ---- items of slice s00a93cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gDefaultPosition[3];                                     // 0x0167889c, runtime-initialised zero vector
 float gDefaultLODScale[2];                                     // 0x01678860
-static const float g_1485720 = 1.0f;
+extern float g_1485720;
 extern float g_13f11c8;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -794,7 +794,7 @@ struct SwarmDesc                       // the 0x34-byte object built by (0x00a98
 // ---- items of slice s00a978d0 end
 
 // ---- items of slice s00a987c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char g_str_Swarm[] = "Swarm";             // 0x013f1fdc
+extern const char g_str_Swarm[];             // 0x013f1fdc
 extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 extern void* g_vtbl_LightEffectSub;  // 0x01458848
 extern void Sub_ReadInt32(void* stream, void* out, int a, int b);  // 0x93a780
@@ -1232,7 +1232,7 @@ public:
 
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kMaxStep;                            // 0x01458c2c
-static const float kTwo = 2.0f;                                // 0x01470f1c
+extern const float kTwo;                                // 0x01470f1c
 extern const float kOne;                                // 0x01485720
 struct Quat {
   float x, y, z, w;

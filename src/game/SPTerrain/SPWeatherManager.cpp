@@ -63,12 +63,12 @@ extern uint32_t gKeyPresB;                                           // 0x015b16
 extern uint32_t gKeyMapA;                                            // 0x015b16d8
 extern uint32_t gKeyMapB;                                            // 0x015b16dc
 
-static const float kWeatherFreezePhase = 0.3f;                          // 0x013eb8c8
-static const float kHotCloudColorR = 0.625f;                              // 0x0141b034
-static const float kHotCloudColorG = 0.525f;                              // 0x014471ec
-static const float kHotCloudColorB = 0.475f;                              // 0x01486f6c
-static const float kWeatherPhaseStep = 0.1f;                            // 0x014914fc
-static const float kStormCloudLevel = 0.95f;                             // 0x01491508
+extern "C" const float kWeatherFreezePhase;                          // 0x013eb8c8
+extern "C" const float kHotCloudColorR;                              // 0x0141b034
+extern "C" const float kHotCloudColorG;                              // 0x014471ec
+extern "C" const float kHotCloudColorB;                              // 0x01486f6c
+extern "C" const float kWeatherPhaseStep;                            // 0x014914fc
+extern "C" const float kStormCloudLevel;                             // 0x01491508
 
 // Inline EA::Variant accessors matching retail inlining (0x00446ff0, 0x0041e990, 0x0041ea00, 0x0041ea70)
 static inline const void* VariantValuePtr(const EA::Variant* v)

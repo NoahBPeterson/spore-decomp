@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPSimulatorSpaceGame.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cStarManager.h"
@@ -60,7 +61,6 @@ struct Key {              // EA::ResourceMan::Key, 0xc bytes
     uint32_t typeID;
     uint32_t groupID;
 };
-void   FUN_00f47380(void* p);                                  // operator delete[]
 class cStarRecord;
 class cStarRecord {
 public:
@@ -410,12 +410,10 @@ bool  f53a0();
 // ---- items of slice s01004bb0 end
 
 // ---- items of slice s01005800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float DAT_01485720 = 1.0f;    // _HK_REAL_ONE = 1.0f
+extern float DAT_01485720;    // _HK_REAL_ONE = 1.0f
 float kDegreesToRadians = 0.0174532924f;   // not const: cl would fold the value into the code, and retail loads it
 
 typedef          int   s32;
-void* __cdecl operator_new(u32 size, const char* file, int, int, int, int); // 0xf473a0
-void  __cdecl operator_delete_(void*);                                      // 0xf47380
 void* __cdecl SP_PropertyManager();            // 0x0067de30 SP::PropertyManager()
 void* __cdecl SP_NounManager();                // 0x00b3d300 SP::NounManager()
 void* __cdecl SP_GetUFOSimulator();            // 0x00ffbe50 SP::GetUFOSimulator()
@@ -543,7 +541,7 @@ extern const float   kDist1000;        // 0x015b688c  1000.0f
 extern const float   kDist500;         // 0x015b6890  500.0f
 extern const float   kDist5;           // 0x015b6894  5.0f
 extern const float   kNearTargetDist;  // 0x015b6898  state-6 approach threshold
-static const float kNearPosDist = 300.0f;     // 0x01477fc0  300.0f
+extern const float   kNearPosDist;     // 0x01477fc0  300.0f
 extern const float   kOrbitSpeed;      // 0x016dc720  per-UFO orbit angle seed scale
 extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
@@ -862,12 +860,12 @@ public:
 // ---- items of slice s00bf1ba0 end
 
 // ---- items of slice s0100a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_13ec5b4 = 1000.0f;     // 0x013ec5b4
+extern float         g_13ec5b4;     // 0x013ec5b4
 extern float         g_1495390;     // 0x01495390
 extern float         g_16dc100;     // 0x016dc100
 extern float         g_16dc104;     // 0x016dc104
 extern float         g_16dc108;     // 0x016dc108
-static const float g_1485720 = 1.0f;     // 0x01485720
+extern float         g_1485720;     // 0x01485720
 extern float         g_16dc6f0[9];  // 0x016dc6f0
 extern const uint8_t g_16dc714[16]; // 0x016dc714
 extern char          g_1667bac;     // 0x01667bac (shared empty string)
@@ -1041,12 +1039,12 @@ extern void*         g_167a60c_s0100_a7c0;     // 0x0167a60c
 static void freeStr(Str3& s)
 {
     if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin != 0)
-        FUN_00f47380(s.mpBegin);
+        operator delete[](s.mpBegin);
 }
 static void freeElemStr(char* begin, char* capacity)
 {
     if (capacity - begin > 1 && begin != 0)
-        FUN_00f47380(begin);
+        operator delete[](begin);
 }
 static void* vcall(void* p, int byteOff)
 {
@@ -1437,8 +1435,6 @@ extern "C" TriggerMgr_s0100_21a0* FUN_00b3d4d0_s0100_21a0();              // SP:
 // ---- items of slice s010021a0 end
 
 // ---- items of slice s01009af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* EAAlloc(u32 size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
-void  operator_delete_array(void* p);                                                  // 0x00f47380
 struct EStringX {
     char* mpBegin;      // +0x00
     char* mpEnd;        // +0x04
@@ -1496,7 +1492,7 @@ struct ControlDrawableVector {
 
     cControlDrawable* DoAllocate(u32 n)
     {
-        return n ? (cControlDrawable*)EAAlloc(n * sizeof(cControlDrawable), "Simulator", 0, 0,
+        return n ? (cControlDrawable*)operator new[](n * sizeof(cControlDrawable), "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
                  : 0;
     }
@@ -1504,7 +1500,7 @@ struct ControlDrawableVector {
     void DoFree(cControlDrawable* p)
     {
         if (p && ((int*)p)[-1] != 0)
-            operator_delete_array(p);
+            operator delete[](p);
     }
 
     void DoInsertValue(cControlDrawable* position, const cControlDrawable& value);
@@ -1569,7 +1565,7 @@ struct ElementVector {
 
     Element* DoAllocate(u32 n)
     {
-        return n ? (Element*)EAAlloc(n * sizeof(Element), "Simulator", 0, 0,
+        return n ? (Element*)operator new[](n * sizeof(Element), "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
                  : 0;
     }
@@ -1577,7 +1573,7 @@ struct ElementVector {
     void DoFree(Element* p)
     {
         if (p && ((int*)p)[-1] != 0)
-            operator_delete_array(p);
+            operator delete[](p);
     }
 
     void DoInsertValue(Element* position, const Element& value);
@@ -1585,8 +1581,8 @@ struct ElementVector {
 // ---- items of slice s01009c60 end
 
 // ---- items of slice s01009df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gfTimeBias = 1.5258789e-05f;                     // 0x01495390
-static const float gfSpawnScale = 0.001f;                   // 0x013f9428
+extern "C" float gfTimeBias;                     // 0x01495390
+extern "C" float gfSpawnScale;                   // 0x013f9428
 typedef int i32;
 struct cApp {
     u8 mPad00[0x48];
@@ -1882,7 +1878,7 @@ void cStarRecord::OnBan()
         int len = (int)(name.mpEnd - name.mpBegin) & 0xfffffffe;
         if (len <= 2) continue;
         if (name.mpBegin == 0) continue;
-        FUN_00f47380((void*)name.mpBegin);
+        operator delete[]((void*)name.mpBegin);
     }
 
     if (ki != 0 && (ki != mCitizenSpeciesKey.instanceID || kj != mCitizenSpeciesKey.typeID
@@ -2065,7 +2061,7 @@ void __fastcall FUN_01003070(SimGame_s0100_21a0* self)
 void __fastcall FUN_010030c0(SimGame_s0100_21a0* self)
 {
     if (self->mUISpace14 == 0) {
-        UISpace* nw = (UISpace*)operator_new(0x6ac, "Simulator", 0, 0, 0, 0);
+        UISpace* nw = (UISpace*)operator new[](0x6ac, "Simulator", 0, 0, 0, 0);
         UISpace* u = (nw != 0) ? nw->Construct() : 0;
         UISpace* old = self->mUISpace14;
         if (u != old) {
@@ -2730,7 +2726,7 @@ void SimGame::f5320()
     }
     void* base = *(void**)(s + 0);
     if (base && *(int*)((char*)base - 4) != 0) {
-        FUN_00f47380(base);
+        operator delete[](base);
     }
 }
 
@@ -2908,7 +2904,7 @@ void __fastcall FUN_01005800(void* self, void* /*edx*/, void* outVec)
   }
 
   if (vecBegin != 0 && *(u32*)((char*)vecBegin - 4) != 0) {
-    operator_delete_(vecBegin);
+    operator delete[](vecBegin);
   }
 }
 
@@ -3159,13 +3155,13 @@ void __fastcall FUN_01006370(void* self, void* /*edx*/)
       if (!game->mFlag4e && !game->mFlag4c && !game->mFlag4f) {
         // Create the space tool tray and its listener UI.
         {
-          void* a = operator_new(0x2c, "Simulator", 0, 0, 0, 0);
+          void* a = operator new[](0x2c, "Simulator", 0, 0, 0, 0);
           if (a) a = FUN_00b60070(a);
           FUN_0061df40(a);
         }
         void* listener;
         {
-          void* b = operator_new(0x20, "Simulator", 0, 0, 0, 0);
+          void* b = operator new[](0x20, "Simulator", 0, 0, 0, 0);
           if (b) listener = FUN_00760c00(b);
           else   listener = 0;
         }
@@ -3289,7 +3285,7 @@ void* __fastcall FUN_010066e0(void* thisPtr, void* /*edx*/)
   self->mpObj20 = 0;
   self->mpObj24 = 0;
   self->mpObj28 = 0;
-  void* sub = operator_new(0x108, "Simulator", 0, 0, 0, 0);
+  void* sub = operator new[](0x108, "Simulator", 0, 0, 0, 0);
   if (sub) sub = TC_fe68a0(sub);
   else     sub = 0;
   self->mpObj30 = sub;
@@ -3376,7 +3372,7 @@ void __fastcall FUN_01006880(cSPSimulatorSpaceGame* self, void* /*edx*/)
   {
     void* c = self->mpFragBegin;
     if (c != 0 && *(u32*)((char*)c - 4) != 0) {
-      FUN_00f47380(c);
+      operator delete[](c);
     }
   }
   {
@@ -4314,7 +4310,7 @@ void ControlDrawableVector::DoInsertValue(cControlDrawable* position, const cCon
         const u32 nPrevSize = (u32)(mpEnd - mpBegin);
         const u32 nNewSize  = GetNewCapacity(nPrevSize);
         cControlDrawable* const pNewData = nNewSize
-            ? (cControlDrawable*)EAAlloc(nNewSize * sizeof(cControlDrawable), "Simulator", 0, 0,
+            ? (cControlDrawable*)operator new[](nNewSize * sizeof(cControlDrawable), "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
             : 0;
         cControlDrawable* pNewEnd = uninitialized_relocate_ptr(mpBegin, position, pNewData);

@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14862c4[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGonzagoTimer.h"
 #include <intrin.h>
@@ -13,7 +14,7 @@ namespace SP { class cSpatialObjectView; }
 
 // unnamed retail callees and globals (address in the comment)
 extern const float kOne;           // 0x01485720 (1.0f)
-static const float kOneAndAHalf = 1.5f;   // 0x01485548 (1.5f)
+extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include <math.h>
 #include <string.h>
 #include "SP/cBuildingData.h"
@@ -45,6 +46,7 @@ typedef unsigned int       u32;
 #define VC3(R, o, off, T1, a1, T2, a2, T3, a3) \
     ((R (__thiscall*)(void*, T1, T2, T3))VS(o, off))((void*)(o), (a1), (a2), (a3))
 extern const float kOne;           // 0x01485720 (1.0f)
+extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 struct Vec3 { float x, y, z; };
 struct cGonzagoTimer {
     void Construct();                                // 0x00b63890
@@ -123,13 +125,12 @@ struct cMinimapWin { void RemoveIcon(void* view, int a, int b); };// 0x00e0f9c0 
 // ---- items of slice s00e86d40 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-static const float kHalf = 0.5f;          // 0x01471064 (0.5f)
+extern const float kHalf;          // 0x01471064 (0.5f)
 extern const float kForty;         // 0x013f08c0 (40.0f)
-static const float kTiny = 1e-06f;          // 0x013ec4b8 (1e-08f)
+extern const float kTiny;          // 0x013ec4b8 (1e-08f)
 extern const float kTenth;         // 0x01488874 (0.1f)
 
 // ---- items of slice s00e88c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void operator_delete_array(void*);   // 0x00f47380
 extern void* vtbl_cCityTerritory;       // 0x01486208
 extern void* vtbl_cCitySoundLoopView;   // 0x0148625c
 extern char g_allocTag_013f6b3c;               // 0x013f6b3c (allocation tag)
@@ -205,7 +206,6 @@ struct AutoRef {
         return p;
     }
 };
-void* operator_new(u32 size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 struct cCitySub {
 virtual void v00();
 virtual void v04();
@@ -306,7 +306,7 @@ extern Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec
 // ---- items of slice s00e88c30 end
 
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_1485720 = 1.0f;        // 0x01485720  1.0f
+extern float   g_1485720;        // 0x01485720  1.0f
 extern float   g_1470f1c;        // 0x01470f1c  0.4f
 extern float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
 extern float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)
@@ -1079,7 +1079,6 @@ public:
     virtual void UpdateSelection();     // +0x74
 };
 inline void* operator new(unsigned int, void* p) { return p; }
-void* __cdecl ViewAlloc(unsigned int size, const char* name, int a, int b, int c, int d);     // 0x00f473a0
 void __cdecl FreeViewBuffer(void* p, int flags);                                             // 0x00572020
 struct IObjectCast {
 PAD_VIRT(0);
@@ -1777,7 +1776,7 @@ cCityTerritoryViewRetail::cCityTerritoryViewRetail()
 // @ 0x00e87d50
 cCityTerritoryViewRetail* __stdcall MakeCityTerritoryView(void* owner)
 {
-    void* mem = ViewAlloc(0x48, "Simulator/cCityTerritoryView", 0, 0, 0, 0);
+    void* mem = operator new[](0x48, "Simulator/cCityTerritoryView", 0, 0, 0, 0);
     cCityTerritoryViewRetail* p = mem ? new (mem) cCityTerritoryViewRetail() : 0;
     ((IViewVtbl*)p)->Init(owner);
     return p;
@@ -1933,7 +1932,7 @@ void cCityTerritoryView::UpdateSelection()
 // @ 0x00e88620
 cCitySoundLoopView_s00e8_7cf0* __stdcall MakeCitySoundLoopView(void* owner)
 {
-    void* mem = ViewAlloc(0x38, "Simulator/cCitySoundLoopView", 0, 0, 0, 0);
+    void* mem = operator new[](0x38, "Simulator/cCitySoundLoopView", 0, 0, 0, 0);
     cCitySoundLoopView_s00e8_7cf0* p = mem ? new (mem) cCitySoundLoopView_s00e8_7cf0() : 0;
     ((IViewVtbl*)p)->Init(owner);
     return p;
@@ -1967,7 +1966,7 @@ void cCityWallsView_s00e8_7cf0::Init(void* owner)
 // @ 0x00e88790
 cCityWallsView_s00e8_7cf0* __stdcall MakeCityWallsView(void* owner)
 {
-    void* mem = ViewAlloc(0x3c, "Simulator/cCityWallsView", 0, 0, 0, 0);
+    void* mem = operator new[](0x3c, "Simulator/cCityWallsView", 0, 0, 0, 0);
     cCityWallsView_s00e8_7cf0* p = mem ? new (mem) cCityWallsView_s00e8_7cf0() : 0;
     ((IViewVtbl*)p)->Init(owner);
     Vector3 pos;
@@ -2134,7 +2133,7 @@ cCityFeedbackView_s00e8_7cf0* __stdcall MakeCityFeedbackView(void* owner)
     IRefCounted* src;
     if (owner == 0 || (src = (IRefCounted*)((IObjectCast*)owner)->Cast(0xee9b2232)) == 0)
         return 0;
-    void* mem = ViewAlloc(0x1c, "Simulator/cCityFeedbackView", 0, 0, 0, 0);
+    void* mem = operator new[](0x1c, "Simulator/cCityFeedbackView", 0, 0, 0, 0);
     cCityFeedbackView_s00e8_7cf0* p = mem ? new (mem) cCityFeedbackView_s00e8_7cf0() : 0;
     IRefCounted* old = p->mp0c;
     if (src != old) {
@@ -2153,7 +2152,7 @@ cSPUIMeter* cCityFeedbackView::UpdateLoyaltyBar(cSPUIMeter* p, char bShow, u32 h
         if (p != 0)
             return p;
 
-        void* mem = operator_new(0x50, &g_allocTag_013f6b3c, 0, 0, 0, 0);
+        void* mem = operator new[](0x50, &g_allocTag_013f6b3c, 0, 0, 0, 0);
         cSPUIMeter* np;
         if (mem != 0)
             np = ((cSPUIMeter*)mem)->Init(hdr, 0x3ffb28c, 0x4d428c1, L"CivConversionBar", 0xe9f70df9);
@@ -2315,7 +2314,7 @@ void* cCityTerritory::deleting_dtor(char flag)
     ((cSpatialObject*)mpObject)->DestroyAllEffects(1);
     ((cSpatialObjectView_s00e8_8c30*)this)->Dtor();
     if (flag & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 
@@ -2398,7 +2397,7 @@ void* cCitySoundLoopView::deleting_dtor(char flag)
         VC0(void, mpEffect_34, 4);
     ((cSpatialObjectView_s00e8_8c30*)this)->Dtor();
     if (flag & 1)
-        operator_delete_array(this);
+        operator delete[](this);
     return this;
 }
 

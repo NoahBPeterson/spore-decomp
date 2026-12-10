@@ -174,7 +174,7 @@ extern bool g_TerrainStaticsReady;              // 0x016c9e60
 extern uint32_t g_TerrainPoolParam;             // 0x016c9e74
 extern uint32_t g_SharedResourceID;             // 0x015b1120
 extern const char kAllocTagSimulator[];         // 0x013f09b4
-static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";            // 0x013ebb38
+extern const char kEastlAllocFile[];            // 0x013ebb38
 #pragma intrinsic(_InterlockedExchange, _InterlockedExchangeAdd, _InterlockedIncrement)
 void* __cdecl operator new(unsigned size, const char* name, int a, int b,
                            const char* file, int line);                  // 0x00f473a0
@@ -453,7 +453,6 @@ struct cTerrainSphere {
     void AddGeometryChangeMessage(int a, int b);    // 0x00fa0560
     void GenerateImpostor(unsigned int face);       // 0x00fa1650
 };
-void __cdecl EastlDeallocate(void* p);          // 0x00f47380
 struct ImpostorRecord110 {
     void* mpData;                               // +0x000
     uint32_t mPad04[3];                         // +0x004
@@ -787,7 +786,6 @@ struct VecRec20 {
 };
 void* PropertyManager_s00fa_3860();                           // 0x0067de30
 void* FUN_0067dda0();                              // 0x0067dda0
-void* AllocNamed(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 void  FreeNamed(void* p);                          // 0x00f47380
 void  FUN_00f9ae80(void* a, void* b, void* c);     // 0x00f9ae80
 Rec20_s00fa_3860* copy_Rec20(const Rec20_s00fa_3860* a, const Rec20_s00fa_3860* b, Rec20_s00fa_3860* c);   // 0x00951bf0
@@ -1304,7 +1302,6 @@ bool GetPropertyAsVector3(PropList* l, uint32_t id, Vector3_s00fa_9d20& out);   
 bool GetPropertyAsVector2(PropList* l, uint32_t id, Vector2& out);          // 0x006a10c0
 struct AppProperties { bool GetDescription(uint32_t id); };                  // 0x006a25a0
 extern AppProperties* sAppProperties_s00fa_9d20;                                        // 0x015fd918
-void __cdecl FreeBlock(void* p);                                             // 0x00f47380 (operator_delete__)
 uint32_t __cdecl MakeRelevelExtra(const cSPTransform_s00fa_9d20* t, const Key_s00fa_9d20* k);     // 0x00f96390
 struct cRelevel {
     cSPTransform_s00fa_9d20 mTransform;                // +0x00
@@ -1349,12 +1346,12 @@ struct KeyVector {
     Key_s00fa_9d20* mBegin; Key_s00fa_9d20* mEnd; Key_s00fa_9d20* mCap; Allocator mAlloc;
     KeyVector() : mBegin(0), mEnd(0), mCap(0) {}
     Key_s00fa_9d20* erase(Key_s00fa_9d20* first, Key_s00fa_9d20* last);                                          // 0x0050f740
-    ~KeyVector() { if (mBegin && ((int*)mBegin)[-1]) FreeBlock(mBegin); }
+    ~KeyVector() { if (mBegin && ((int*)mBegin)[-1]) operator delete[](mBegin); }
 };
 struct XformVector {
     cSPTransform_s00fa_9d20* mBegin; cSPTransform_s00fa_9d20* mEnd; cSPTransform_s00fa_9d20* mCap; Allocator mAlloc;
     XformVector() : mBegin(0), mEnd(0), mCap(0) {}
-    ~XformVector() { if (mBegin && ((int*)mBegin)[-1]) FreeBlock(mBegin); }
+    ~XformVector() { if (mBegin && ((int*)mBegin)[-1]) operator delete[](mBegin); }
 };
 void __cdecl ReadKeyArray(PropList* p, uint32_t id, int type, KeyVector* dst);           // 0x00f34d40
 void __cdecl ReadTransformArray(PropList* p, uint32_t id, int type, XformVector* dst);   // 0x00fa9040
@@ -1460,7 +1457,7 @@ struct KeyVector_s00fa_a5c0 {
         if (mEnd < mCap) ::new (mEnd++) Key_s00fa_a5c0(v);
         else DoInsertValue(mEnd, v);
     }
-    ~KeyVector_s00fa_a5c0() { if (mBegin && ((int*)mBegin)[-1]) FreeBlock(mBegin); }
+    ~KeyVector_s00fa_a5c0() { if (mBegin && ((int*)mBegin)[-1]) operator delete[](mBegin); }
 };
 struct XformVector_s00fa_a5c0 {
     cSPTransform_s00fa_a5c0* mBegin; cSPTransform_s00fa_a5c0* mEnd; cSPTransform_s00fa_a5c0* mCap; Allocator_s00fa_a5c0 mAlloc;
@@ -1473,7 +1470,7 @@ struct XformVector_s00fa_a5c0 {
         else DoInsertValue(mEnd, v);
     }
     void erase(cSPTransform_s00fa_a5c0* first, cSPTransform_s00fa_a5c0* last) { mEnd = mEnd - (last - first); }
-    ~XformVector_s00fa_a5c0() { if (mBegin && ((int*)mBegin)[-1]) FreeBlock(mBegin); }
+    ~XformVector_s00fa_a5c0() { if (mBegin && ((int*)mBegin)[-1]) operator delete[](mBegin); }
 };
 struct Variant_s00fa_a5c0 {
     uint32_t data[4]; uint16_t flags; uint16_t type;
@@ -1681,7 +1678,7 @@ struct cQuadElem {                                   // 0x110-byte element
     ~cQuadElem()
     {
         if (mpBegin && mpBegin != mpInline)
-            FreeBlock(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct cQuadVec {
@@ -2010,7 +2007,7 @@ extern uint8_t  g_16ca3d4[];         // 0x016ca3d4  terrain-editor rect-id table
 extern void*    g_sAppProps;         // 0x015fd918  SP::App::sAppProperties
 extern const float  C_1485720;       // 0x01485720 = 1.0f
 extern const float  C_1471064;       // 0x01471064 effect scale
-static const float C_13f9428 = 0.001f;       // 0x013f9428 lod epsilon
+extern const float  C_13f9428;       // 0x013f9428 lod epsilon
 extern const float  C_15b118c;       // 0x015b118c fov scale
 extern const float  C_13ec4b8;       // 0x013ec4b8 1e-08f
 extern const float  C_13eb1bc;       // 0x013eb1bc -1.0f
@@ -2177,7 +2174,7 @@ struct cTerrainSphere_s00f9_77c0 {
 
 // ---- items of slice s00f9a610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;        // 0x01485720 == 1.0f
-static const float kTwo = 2.0f;        // 0x01470f1c == 2.0f
+extern const float kTwo;        // 0x01470f1c == 2.0f
 extern const float kBig;        // 0x01465544 == 500.0f
 extern void* vtbl_01490908;     // 0x01490908
 extern void* vtbl_01490904;     // 0x01490904
@@ -2811,7 +2808,7 @@ extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006d
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
 extern uint32_t g_15b11f0;                                          // 0x015b11f0
 uint32_t gScatterTextureSize = 256;
-static const float k_13ec4d8 = 90.0f;                                       // 0x013ec4d8
+extern const float k_13ec4d8;                                       // 0x013ec4d8
 extern const float g_16c9f24;                                       // 0x016c9f24
 extern const float g_hkRealOne;                                     // 0x01485720 (_HK_REAL_ONE)
 float gScatterRadiusChangeThreshold = 10.0f;
@@ -2820,7 +2817,7 @@ uint8_t gScatterUpdateEnabled;
 extern void __cdecl IssueScatterShader(uint32_t id, uint32_t a, uint32_t b);   // 0x00777ae0
 extern "C" float __cdecl sqrtf(float);
 extern "C" float __cdecl fabsf(float);
-static const float g_1471064 = 0.5f;                                       // 0x01471064
+extern const float g_1471064;                                       // 0x01471064
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(sqrtf, fabsf)
 struct Raster_s00f9_df20;
@@ -3770,7 +3767,6 @@ struct DecalArrayElem {                 // 0x110-byte array element (own + inlin
 // ---- items of slice s00fa47b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cRelevel_s00fa_47b0;
 void*     __cdecl EAAllocate(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
-void      __cdecl EADeallocate(void* p);                                                               // 0x00f47380 (operator delete)
 cRelevel_s00fa_47b0* __cdecl RelevelUninitCopy(const cRelevel_s00fa_47b0* first, const cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);      // 0x00f9f730
 cRelevel_s00fa_47b0* __cdecl RelevelCopyBackward(const cRelevel_s00fa_47b0* first, const cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);    // 0x00f9f8b0
 cRelevel_s00fa_47b0* __cdecl CopyRelevels_s00fa_47b0(cRelevel_s00fa_47b0* first, cRelevel_s00fa_47b0* last, cRelevel_s00fa_47b0* dest);                       // 0x00f9f770
@@ -3856,7 +3852,7 @@ struct SPAllocator {
                       0xd1);
   }
   void deallocate(void* p) {
-    if (p && ((int*)p)[-1] != 0) EADeallocate(p);
+    if (p && ((int*)p)[-1] != 0) operator delete[](p);
   }
 };
 struct RelevelVector_s00fa_47b0 {
@@ -4586,7 +4582,6 @@ struct cRibbonBuilder
 // ---- items of slice s00fabd60 end
 
 // ---- items of slice s00fac5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void FreeArr(void* p);                  // 0x00f47380, operator delete[] (cdecl)
 struct Point {                                  // 0x24 bytes
     float x, y, z;                              // +0x0
     float scale;                                // +0xc
@@ -4615,10 +4610,10 @@ struct FaceBuilder {
         BuildElem* last = mpEnd;
         for (BuildElem* p = mpBegin; p < last; ++p) {
             void* d = p->mpData;
-            if (d != 0 && d != p->mpInline) FreeArr(d);
+            if (d != 0 && d != p->mpInline) operator delete[](d);
         }
         BuildElem* b = mpBegin;
-        if (b != 0 && ((int*)b)[-1] != 0) FreeArr(b);
+        if (b != 0 && ((int*)b)[-1] != 0) operator delete[](b);
     }
     // 0x00fab2b0: eax = pos[4][3], stack = uv[4][2], alpha[4], info{len, segLen, strand}.
     // (The original passes pos in EAX; here it is the first stack argument.)
@@ -7563,7 +7558,7 @@ void Rec20Vector::insert(Rec20* pos, unsigned count, Rec20* value)
         newEnd = Copy20(pos, end, newEnd + count);
 
         if (begin != 0 && begin != &mInline)
-            EastlDeallocate(begin);
+            operator delete[](begin);
         begin = newBegin;
         end = newEnd;
         cap = newBegin + newCap;
@@ -7592,7 +7587,7 @@ void* __cdecl DestroyImpostorRange(ImpostorRecord110* first, ImpostorRecord110* 
         do {
             void* p = first->mpData;
             if (p != 0 && p != first->mpInline)
-                EastlDeallocate(p);
+                operator delete[](p);
             ++first;
             ++out;
         } while (first != last);
@@ -8409,7 +8404,7 @@ void cTerrainSphere_s00fa_3860::FUN_00fa44d0(int key)
 // @ 0x00fa45c0
 int cTerrainSphere_s00fa_3860::FUN_00fa45c0(Vector3* p2, Vector3* p3, float p4)
 {
-    cTerrainSphereLight* l = (cTerrainSphereLight*)AllocNamed(0x24, "Terrain/Sphere/cTerrainSphereLight", 0, 0, 0, 0);
+    cTerrainSphereLight* l = (cTerrainSphereLight*)operator new[](0x24, "Terrain/Sphere/cTerrainSphereLight", 0, 0, 0, 0);
     int id = g_lightIdCounter;
     l->mId = id;
     g_lightIdCounter = id + 1;
@@ -8507,7 +8502,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     if (PTR(0x8e4)) {
       void* v = PTR(0x8e4);
       ((TC0)FUN_007c4000)(v);
-      EADeallocate(v);
+      operator delete[](v);
     }
     PTR(0x8e4) = 0;
   }
@@ -8589,12 +8584,12 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
     for (int i = 0; i < 6; ++i) {
       if (a[i]) {
         ((TC0)FUN_00fb3e20)(a[i]);
-        if (a[i]) { ((TC0)FUN_00fb4340)(a[i]); EADeallocate(a[i]); }
+        if (a[i]) { ((TC0)FUN_00fb4340)(a[i]); operator delete[](a[i]); }
         a[i] = 0;
       }
       if (b[i]) {
         ((TC0)FUN_00fb3e20)(b[i]);
-        if (b[i]) { ((TC0)FUN_00fb4340)(b[i]); EADeallocate(b[i]); }
+        if (b[i]) { ((TC0)FUN_00fb4340)(b[i]); operator delete[](b[i]); }
         b[i] = 0;
       }
       if (c[i]) { void* p = c[i]; c[i] = 0; ATOMREL8(p); }
@@ -8604,7 +8599,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   }
   if (PTR(0x20c)) {
     ((TC0)FUN_00fbe4f0)(PTR(0x20c));
-    if (PTR(0x20c)) { void* p = PTR(0x20c); ((TC0)FUN_00fbd650)(p); EADeallocate(p); }
+    if (PTR(0x20c)) { void* p = PTR(0x20c); ((TC0)FUN_00fbd650)(p); operator delete[](p); }
     PTR(0x20c) = 0;
   }
   for (int f = 0; f < 4; ++f) {
@@ -8667,7 +8662,7 @@ void cTerrainSphere_s00fa_47b0::Shutdown()
   TerrainDrawDestroy(PTR(0x928));
   PTR(0x928) = 0;
   ((TC0)FUN_00faeec0)(PTR(0xa4c));
-  if (PTR(0xa4c)) { void* q = PTR(0xa4c); ((TC0)FUN_00c2e4e0)(q); EADeallocate(q); }
+  if (PTR(0xa4c)) { void* q = PTR(0xa4c); ((TC0)FUN_00c2e4e0)(q); operator delete[](q); }
   PTR(0xa4c) = 0;
 }
 
@@ -8718,12 +8713,12 @@ void cTerrainSphere_s00fa_47b0::DestroyDecalNode(void* node)
   int type = n->mType;
   if (type == 4) {
     ((TC1p)FUN_00fa4660)(this, (void*)n->mHandle);
-    EADeallocate(n);
+    operator delete[](n);
     return;
   }
   if (type == 5) {
     ((TC1p)FUN_00fa44d0)(this, (void*)n->mHandle);
-    EADeallocate(n);
+    operator delete[](n);
     return;
   }
   SP::cTerrainSphereDecal* b = &static_cast<SP::cTerrainSphereDecal&>(static_cast<SP::cTerrainDecal&>(*n));
@@ -10861,8 +10856,8 @@ void StrandMesh::RemoveStrand(uint32_t index)
         p->mVertices.CopyUninit(p->mVertices.mpBegin, p->mVertices.mpEnd);
         void* pBegin = p->mVertices.mpBegin;
         if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-            FreeArr(pBegin);
-        FreeArr(p);
+            operator delete[](pBegin);
+        operator delete[](p);
     }
     mpStrands[index] = 0;
     if (mFree.mpEnd < mFree.mpCap)

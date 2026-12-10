@@ -393,7 +393,7 @@ static void AssignModel(RenderInst* inst, IUnknown_s00a0_3da0* model)
 // ---- items of slice s00a06d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool g_cullByPlane;          // 0x01551a91
 extern bool g_cullBySphere;         // 0x01551a90
-static const float kMinusBoxHalf = -0.15f;   // 0x01448bc8 (-0.15)
+extern const float kMinusBoxHalf;   // 0x01448bc8 (-0.15)
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 struct Matrix3 { Matrix3() {} float m[9]; };
 struct Color4f { float r, g, b, a; };
@@ -910,8 +910,8 @@ namespace Text {
 void __cdecl StrncpyUTF8ToUTF16(char* pDest, int destSize, const wchar_t* pSrc, int srcLen);   // 0x0093cf10
 }
 }
-static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38 EASTL allocator.h path
-static const char g_eastlName_13f2150[] = "EASTL";   // 0x013f2150 "EASTL"
+extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
+extern const char g_eastlName_13f2150[];   // 0x013f2150 "EASTL"
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy)
 static __forceinline void saCopyText16(saText16* pDest, const saText16* pSrc)
 {
@@ -2151,7 +2151,7 @@ struct RootThunk { void* __thiscall RootOnly(void* p); };
 
 // ---- items of slice s00a04d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_maxFloat;    // 0x01448a84 = FLT_MAX
-static const float g_two = 2.0f;         // 0x01470f1c = 2.0f
+extern float g_two;         // 0x01470f1c = 2.0f
 extern float g_one;         // 0x01485720 = 1.0f
 extern float g_tiny;        // 0x01551a8c = 0.001f
 extern float g_piOver2;     // 0x01447a08 = 1.5707964f
@@ -5611,6 +5611,8 @@ void* RBTreeHead::FindRaw(void** outNode, uint32_t* key)
     return outNode;
 }
 
+extern const char g_eastlName_13f2150[];   // 0x013f2150 "EASTL"
+extern const char g_allocFile_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
 
 // @ 0x00a05830
 Vec28* Vec28::Construct(int count, int unused)

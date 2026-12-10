@@ -202,7 +202,7 @@ extern void Matrix3_Assign();                                             // (0x
 extern void cTransform_PreTransformBy();                                  // (0x537f40)
 extern void cSPTransformOps_Assign();                                     // (0x537dc0)
 extern float   g_realZero;            // (0x1485378)
-static const float g_realOne = 1.0f;             // (0x1485720)
+extern float   g_realOne;             // (0x1485720)
 extern char    g_mat1678b78[];        // (0x1678b78) identity Matrix3
 extern char vtable_Eff0[];            // (0x1458788)
 extern char vtable_Eff1[];            // (0x14599e8)

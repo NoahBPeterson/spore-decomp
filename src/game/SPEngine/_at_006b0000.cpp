@@ -2,6 +2,7 @@
 // Object file: SPEngine/_at_006b0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cJob.h"
@@ -352,18 +353,17 @@ static inline void RotScaleElem(const XformKernel* xf, float* p)
 
 // ---- items of slice s006ba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t g_emptyStrW[];                                 // 0x1667bae
-static const float DAT_01485720 = 1.0f;                             // 0x1485720
+extern const float        DAT_01485720;                             // 0x1485720
 typedef unsigned int UINT;
 typedef void* HWND;
 extern "C" __declspec(dllimport) int __stdcall MessageBoxW(HWND, const wchar_t*, const wchar_t*, UINT);
-void __cdecl EASTL_dealloc(void*);                                  // 0x00f47380
 struct EStrW {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void* mpAllocator;
     EStrW() : mpBegin((wchar_t*)g_emptyStrW), mpEnd((wchar_t*)g_emptyStrW), mpCapacity((wchar_t*)g_emptyStrW + 1) {}
-    ~EStrW() { if (((char*)mpCapacity - (char*)mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
+    ~EStrW() { if (((char*)mpCapacity - (char*)mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
 };
 int __cdecl EStrW_format(EStrW* s, const wchar_t* fmt, ...);
 struct cTransform {
@@ -466,7 +466,6 @@ void  __cdecl FUN_006bb0b0(const wchar16_s006b_b1c0* text, unsigned a, unsigned 
 bool  __cdecl WideSearchEnvironmentPath(const wchar16_s006b_b1c0* p, wchar16_s006b_b1c0* buf, int);       // 0x00935e00
 int   __cdecl WideSpawn(wchar16_s006b_b1c0* buf, const void* argv, int);                       // 0x00935d60
 wchar16_s006b_b1c0* __cdecl eastl_search_w(wchar16_s006b_b1c0* f, wchar16_s006b_b1c0* l, const wchar16_s006b_b1c0* sf, const wchar16_s006b_b1c0* sl); // 0x005e8ff0
-void  __cdecl EA_Free2(void* p);                                                    // 0x00f47380
 __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
 struct CWStr {
     wchar16_s006b_b1c0* mpBegin;
@@ -476,7 +475,7 @@ struct CWStr {
     void replace(wchar16_s006b_b1c0* f1, wchar16_s006b_b1c0* l1, const wchar16_s006b_b1c0* f2, const wchar16_s006b_b1c0* l2); // 0x005f8400
     ~CWStr()
     {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & -2) > 2 && mpBegin) EA_Free2(mpBegin);
+        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & -2) > 2 && mpBegin) operator delete[](mpBegin);
     }
 };
 namespace SP {
@@ -1146,7 +1145,7 @@ struct WStrArgVec {
     void* mReserved;
     const wchar16_s006b_b1c0* mBuf[32];
     WStrArgVec() { mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 32; mpFixed = mBuf; }
-    ~WStrArgVec() { if (mpBegin && mpBegin != mBuf) EA_Free2(mpBegin); }
+    ~WStrArgVec() { if (mpBegin && mpBegin != mBuf) operator delete[](mpBegin); }
     void DoInsertValue(const wchar16_s006b_b1c0** pos, const wchar16_s006b_b1c0* const& v);   // 0x00690c90
     void push_back(const wchar16_s006b_b1c0* v) {
         if (mpEnd < mpCap) *mpEnd++ = v;

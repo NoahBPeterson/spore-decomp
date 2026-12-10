@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPRelationshipSimulator.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -1611,9 +1612,8 @@ float RelBook::FindRelFeedback(RelTree* tree, uint32_t a, uint32_t b, uint32_t k
     return result;
 }
 
-static const char kRelationshipAllocatorName[] = "Simulator"; // 0x013f09b4
-static const char kRelationshipAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"; // 0x013ebb38
-extern "C" void* __cdecl AllocateRelationshipNode(unsigned int size, const char* name, int flags, int alignment, const char* file, int line); // 0x00f473a0
+extern const char kRelationshipAllocatorName[]; // 0x013f09b4
+extern const char kRelationshipAllocatorFile[]; // 0x013ebb38
 struct RelationshipEventTree {
     void Copy(const RelationshipEventTree* source); // 0x00d01a40
 };
@@ -1631,7 +1631,7 @@ struct RelationshipNodeFactory {
 // @ 0x00d03e90
 void* RelationshipNodeFactory::Create(const RelationshipNodePayload* value)
 {
-    char* node = static_cast<char*>(AllocateRelationshipNode(0x3c, kRelationshipAllocatorName, 0, 0, kRelationshipAllocatorFile, 0xd1));
+    char* node = static_cast<char*>(operator new[](0x3c, kRelationshipAllocatorName, 0, 0, kRelationshipAllocatorFile, 0xd1));
     RelationshipNodePayload* payload = reinterpret_cast<RelationshipNodePayload*>(node + 0x10);
     if (payload) {
         payload->first = value->first;
@@ -1665,8 +1665,8 @@ Iter RelationshipInsertionTree::Insert(RBNode* parent, const RelationshipNodePay
     return Iter(node);
 }
 
-static const float kRelationshipMinimum = -10.0f; // 0x01478d5c
-static const float kRelationshipMaximum = 10.0f; // 0x01478d60
+extern const float kRelationshipMinimum; // 0x01478d5c
+extern const float kRelationshipMaximum; // 0x01478d60
 
 // @ 0x00d00a10
 float RelBook::GetRel(uint32_t a, uint32_t b, int flag)

@@ -17,7 +17,7 @@ extern "C" float sqrtf(float);
 extern char g_16c8328;                          // 0x016c8328
 extern float kCtlEps;                           // 0x013ec4b8 (FLT_EPSILON)
 extern float kCtlHalf;                          // 0x01471064 (0.5f)
-static const float kCtlOne = 1.0f;                     // 0x01485720 (1.0f)
+extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include <intrin.h>
 #include <math.h>
 #include "SP/cVarListSerializer.h"
@@ -203,6 +203,7 @@ struct UIRoot2 { char pad000[0x78]; ScenarioSub* sub; };
 extern char g_16c8328;                          // 0x016c8328
 extern float kCtlEps;                           // 0x013ec4b8 (FLT_EPSILON)
 extern float kCtlHalf;                          // 0x01471064 (0.5f)
+extern const float kCtlOne;                     // 0x01485720 (1.0f)
 void __cdecl FUN_00eede20(void* out, int a, int b, float c, int d, int e,
                           int f, int g, int h);                  // 0x00eede20
 void __cdecl FUN_00f196f0(void* obj);                            // 0x00f196f0
@@ -236,7 +237,6 @@ void  __cdecl   sub_f211f0(RefreshState* self); // 0x00f211f0
 void* __cdecl   sub_rbtinc(void* n);
 void  __cdecl   sub_c889c0(int e, int b);
 void* __cdecl   sub_6bb640();
-void* __cdecl   sub_new(int, const char*, int, int, int, int);
 void* __cdecl   sub_b3d300_id(int v);      // NounManager(nounId)
 void* __cdecl   sub_b3d300_0();            // NounManager()
 void* __cdecl   sub_planetmodel(void* v);
@@ -466,8 +466,8 @@ struct CombatList {
 // ---- items of slice s00f20a60 end
 
 // ---- items of slice s00f22630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gDefault = 1.0f;
-static const float gScale = 0.6f;
+extern float gDefault;
+extern float gScale;
 extern const char gKeyName[];
 struct Vec3 { float x, y, z; };
 extern Vec3 gOrigin;
@@ -647,7 +647,6 @@ extern "C" void*        FUN_00f3e900(int a);                   // 0x00f3e900
 extern "C" int*         FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" char         FUN_00f22070(int* a);                  // 0x00f22070
 extern "C" char         FUN_00f20350(void* a);                 // 0x00f20350
-extern "C" void*        operator_delete(void* p);              // 0x00f47380
 extern "C" void*        RBTreeIncrement(void* node);           // 0x00921580
 extern "C" void         RBTreeInsert(void* node, void* a, void* b, int side);  // 0x009216a0
 extern "C" void         RBTreeErase(void* a, void* b);         // 0x00921880
@@ -702,7 +701,7 @@ extern "C" void* sub_f21bb0(void*, void*);   // fills a Vector3 at arg0, returns
 extern "C" int   sub_005f7930(void);
 extern "C" void* sub_manager_0067cb30(void);
 extern "C" int   sub_00552300(void*);
-static const float g_1485720 = 1.0f;   // 0x01485720  1.0f
+extern float g_1485720;   // 0x01485720  1.0f
 extern float g_148c3b8;   // 0x0148c3b8  0.111110926f
 extern float g_1471064;   // 0x01471064  0.5f
 extern float g_1488874;   // 0x01488874  0.1f
@@ -1440,7 +1439,7 @@ void __cdecl FUN_00f20ef0(V4* self)
 // @ 0x00f20fe0
 void __cdecl FUN_00f20fe0(void)
 {
-    SimCtx* p = (SimCtx*)sub_new(0x1c, "Simulator", 0, 0, 0, 0);
+    SimCtx* p = (SimCtx*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
     SimCtx* s = p ? (p->ctor743b50(), p) : 0;
     g_pSimCtor = s;
     s->b72080(0x14, 0x80);
@@ -1806,7 +1805,7 @@ void EventTree::Destroy(int* node)
             p->Release();
         if (IRefCounted_f20d20* p = (IRefCounted_f20d20*)node[4])
             p->Release();
-        operator_delete(node);
+        operator delete[](node);
         node = next;
     }
 }
@@ -1910,7 +1909,7 @@ void FUN_00f24200(void)
                 ((void(__thiscall*)(void*))*(void**)(**(int**)(iVar4 + 0x14) + 4))(*(void**)&*(int**)(iVar4 + 0x14));
             if (*(int**)(iVar4 + 0x10) != 0)
                 ((void(__thiscall*)(void*))*(void**)(**(int**)(iVar4 + 0x10) + 4))(*(void**)&*(int**)(iVar4 + 0x10));
-            operator_delete((void*)iVar4);
+            operator delete[]((void*)iVar4);
             iVar5 = (int)iVarNext;
         }
         iVar4 = iVar5;

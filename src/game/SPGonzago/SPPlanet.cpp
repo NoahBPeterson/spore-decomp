@@ -461,8 +461,6 @@ typedef unsigned char      u8;
 typedef unsigned short     u16;
 typedef signed int         i32;
 typedef float              f32;
-void* op_new(u32 size, const char* a, int b, int c, const char* d, int e); // 0x00f473a0
-void  op_delete_array(void* p);                                          // 0x00f47380
 struct CMatrix3Ops {
     void Assign(const void* src);  // 0x0041cb40
 };
@@ -661,7 +659,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern char gVtblFruitView[];         // 0x0145c6d0
 extern char gVtblFruitGroup[];        // 0x0145c71c
 extern char gVtblRegNodeSdtor[];                 // 0x0145c6c0
-static const float g_HK_REAL_ONE = 1.0f;       // 0x01485720
+extern float g_HK_REAL_ONE;       // 0x01485720
 extern char  g_matrixIdentity[];  // 0x0167b554
 extern float g_zero3a[];          // 0x0167af5c, 0x0167af60, 0x0167af64
 #pragma intrinsic(memset, memcpy)
@@ -732,7 +730,6 @@ struct Op {
 };
 void* __cdecl FUN_0067ddd0();
 void* __cdecl FUN_00921580(void* node);
-extern "C" void EASTL_allocator_deallocate(void* p);   // 0x00f47380
 void __cdecl FUN_011e07ef(void (*fn)());
 extern uint32 g_regNodeGuard;   // 0x0167bbdc
 typedef void (__cdecl* VtFn)(void*, uint8);
@@ -978,8 +975,6 @@ void  sort_and_visit(void* a, void* b, void* c, float x, float y, float z); // 0
 void* make_heap_c(void* a, void* b, void* c, float x, float y, float z,
                   float x2, float y2, float z2);                           // 0x00b011f0
 void* sort_partition_c(void* a, void* b, void* c);                         // 0x00b03b50
-void  operator_delete(void* p);                                            // 0x00f47380
-void* EAAllocate(uint size, const char* cat, int a, int b, const char* file, int line); // 0x00f473a0
 void  vect_copy(void* dst, void* first, void* last);                       // 0x005f4d00
 void  memcpy_(void* dst, void* src, uint n);                               // 0x011e0744
 void* RBTreeIncrement(void* n);                                            // 0x00921580
@@ -1164,7 +1159,6 @@ extern "C" void *SP__PlanetModel(void *pOut, const float *pIn);
 extern "C" void *SP__cPlanetModel__DirectionToSurfacePosition(void *pThis, void *a, void *b);
 extern "C" void  SP__cViewer__GetCameraLocationInfo(void *pThis, void *a, void *b, int c, int d);
 extern "C" void  eastl__copy_backward(void *pFirst, void *pLast, void *pOut);
-extern "C" void operator_delete_array(void *p);
 typedef unsigned __int64 u64;
 typedef void  (__thiscall *F0v_s00b0_9570)(void *);
 typedef void *(__thiscall *F0p_s00b0_9570)(void *);
@@ -1629,7 +1623,6 @@ struct StarManagerOps {
     void Erase(int nKey);  // 0x00ba70d0 (ecx=star manager, ret 4)
 };
 void* cEmpire_DebugArchetype_00c30eb0(void* e);                     // 0x00c30eb0
-extern "C" void* EASTL_allocator_allocate(uint32 size, const char* name, int, int, const char* file, int line); // 0x00f473a0
 void* FUN_00c72540(void* a, void* b, void* c, int d);               // 0x00c72540
 struct CivCitiesOps {
     void* GetCities();  // 0x00bef6c0 (ecx=civ data)
@@ -2824,7 +2817,7 @@ RBNode* __cdecl RBTreeIncrement(RBNode* n);             // 0x921580
 extern uint32_t g_15673a4;                 // 0x015673a4 (state-2 timeout)
 extern uint32_t g_167b550;                 // 0x0167b550 (state-4 timeout)
 extern uint32_t g_167afa8;                 // 0x0167afa8
-static const float g_1485720 = 1.0f;              // 0x01485720 (_HK_REAL_ONE)
+extern const float g_1485720;              // 0x01485720 (_HK_REAL_ONE)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 #define CAT2_(a, b) a##b
 #define CAT_(a, b) CAT2_(a, b)
@@ -3118,7 +3111,6 @@ void ItemManager::Update(uint32_t dt)   // @ 0x00B08670
 }
 struct Data9 { uint32_t d[9]; };
 extern const Data9 g_167b554;              // 0x0167b554
-void __cdecl ea_delete(void* p);           // 0x00f47380
 struct Viewer { PV4 PV2 PV virtual void* v1c(); };                    // +0x1c
 struct AppObj { PV8 PV8 PV4 virtual void* v50(); };                   // +0x50
 AppObj* __cdecl App();                                                // 0x0067dd10
@@ -3701,7 +3693,7 @@ void BeamMgr2::UpdateBeams()
         d++;
     }
     if (v.begin && v.begin[-1])
-        operator_delete_array(v.begin);
+        operator delete[](v.begin);
 }
 static void destroy_values(PoolElem_s00b0_a590* first, PoolElem_s00b0_a590* last)
 {
@@ -4828,7 +4820,7 @@ void* cFruitViewFactory::Create(void* owner)
     FruitOwner* obj = owner ? ((FruitOwner*)owner)->Cast(0x02c9cc8e) : 0;
     FruitView* view = 0;
     if (obj->mSub.IsVisible()) {
-        u8* o = (u8*)op_new(0x38, "Simulator/cFruitView", 0, 0, 0, 0);
+        u8* o = (u8*)operator new[](0x38, "Simulator/cFruitView", 0, 0, 0, 0);
         if (o != 0) {
             ((FruitViewBase*)o)->ConstructSpatialObjectView();
             *(void**)o = g_145c6d0;
@@ -4912,11 +4904,11 @@ Simulator_cFruitGroup::~Simulator_cFruitGroup()
     }
     u32* a = f19c;
     if (a != 0 && a[-1] != 0) {
-        op_delete_array(a);
+        operator delete[](a);
     }
     u32* b = fa4;
     if (b != 0 && b[-1] != 0) {
-        op_delete_array(b);
+        operator delete[](b);
     }
     void* p3 = fa0;
     if (p3 != 0) {
@@ -5529,7 +5521,7 @@ cFruitView* cFruitView::ScopedDtor(uint8 del)
     }
     ((Op*)this)->Me92660();
     if (del & 1)
-        EASTL_allocator_deallocate(this);
+        operator delete[](this);
     return this;
 }
 
@@ -5915,7 +5907,7 @@ PoolNode* PoolOwner::AllocNode(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)EASTL_allocator_allocate(chunkSize, g_allocFile_13f09b4, 0, 0,
+        node = (PoolNode*)operator new[](chunkSize, g_allocFile_13f09b4, 0, 0,
                                        g_allocName_13ebb38, 0xd1);
     }
     float* dst = &node->f10;
@@ -5939,7 +5931,7 @@ PoolNode* PoolOwner::AllocNodeTiny(const uint32* src)
     if (node != 0) {
         freeList = node->next;
     } else {
-        node = (PoolNode*)EASTL_allocator_allocate(chunkSize, g_allocFile_13f09b4, 0, 0,
+        node = (PoolNode*)operator new[](chunkSize, g_allocFile_13f09b4, 0, 0,
                                        g_allocName_13ebb38, 0xd1);
     }
     uint32* d = (uint32*)&node->f10;
@@ -6283,7 +6275,7 @@ void PoolOwner::release_node_chain(void* node)
             pNode->mpLink0_00 = (PoolElem*)freeList;
             freeList = (PoolNode*)pNode;
         } else {
-            EASTL_allocator_deallocate(pNode);
+            operator delete[](pNode);
         }
         pNode = next;
     }
@@ -6301,7 +6293,7 @@ void PoolOwner::erase_tree_node(void** out, void* node)
         *out = next;
         return;
     }
-    EASTL_allocator_deallocate(node);
+    operator delete[](node);
     *out = next;
 }
 
@@ -6341,7 +6333,7 @@ void __cdecl node_free_walk(void* self, void* node)
             *(void**)node = *(void**)((char*)self + 0x18);
             *(void**)((char*)self + 0x18) = node;
         } else {
-            EASTL_allocator_deallocate(node);
+            operator delete[](node);
         }
         node = next;
     }
@@ -6448,7 +6440,7 @@ int FUN_00b048f0(int cur, int end, int out)
             {
                 void* a = leaf->mVec_1190.mpBegin_00;
                 if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                    operator_delete(a);
+                    operator delete[](a);
             }
 
             end = leaf->mVec_978.mpEnd_04;
@@ -6457,7 +6449,7 @@ int FUN_00b048f0(int cur, int end, int out)
             {
                 void* a = leaf->mVec_978.mpBegin_00;
                 if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                    operator_delete(a);
+                    operator delete[](a);
             }
 
             end = leaf->mVec_160.mpEnd_04;
@@ -6466,7 +6458,7 @@ int FUN_00b048f0(int cur, int end, int out)
             {
                 void* a = leaf->mVec_160.mpBegin_00;
                 if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                    operator_delete(a);
+                    operator delete[](a);
             }
 
             end = leaf->mVec_0fc.mpEnd_04;
@@ -6478,7 +6470,7 @@ int FUN_00b048f0(int cur, int end, int out)
             {
                 void* a = leaf->mVec_0fc.mpBegin_00;
                 if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                    operator_delete(a);
+                    operator delete[](a);
             }
 
             end = leaf->mVec_0a4.mpEnd_04;
@@ -6490,7 +6482,7 @@ int FUN_00b048f0(int cur, int end, int out)
             {
                 void* a = leaf->mVec_0a4.mpBegin_00;
                 if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                    operator_delete(a);
+                    operator delete[](a);
             }
 
             end = leaf->mVec_04c.mpEnd_04;
@@ -6502,7 +6494,7 @@ int FUN_00b048f0(int cur, int end, int out)
             {
                 void* a = leaf->mVec_04c.mpBegin_00;
                 if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                    operator_delete(a);
+                    operator delete[](a);
             }
 
             out += 0x19a8;
@@ -6596,7 +6588,7 @@ void VVec::reserve(uint n)
     if (n > (uint)(mpCap_08 - mpBegin_00)) {
         VElem* mem;
         if (n != 0)
-            mem = static_cast<VElem*>(EAAllocate(n * 0x38, g_allocFile_13f09b4, 0, 0,
+            mem = static_cast<VElem*>(operator new[](n * 0x38, g_allocFile_13f09b4, 0, 0,
                                                  g_allocName_13ebb38, 0xd1));
         else
             mem = 0;
@@ -6604,7 +6596,7 @@ void VVec::reserve(uint n)
         if (mpBegin_00) {
             int* blk = (int*)mpBegin_00 - 1;
             if (*blk != 0)
-                operator_delete(mpBegin_00);
+                operator delete[](mpBegin_00);
         }
         int oldn = (int)(mpEnd_04 - mpBegin_00);
         mpBegin_00 = mem;
@@ -6671,7 +6663,7 @@ void RBTree::eraseRange(int* pOut, void* pFirst, void* pLast)
                 (*(void(__thiscall**)(void*))(*(int*)target + 4))(target);
             }
             if (cur < (PoolElem*)this->mpPoolBegin_20 || (PoolElem*)this->mpPoolEnd_24 <= cur) {
-                operator_delete(cur);
+                operator delete[](cur);
             } else {
                 cur->mpLink0_00 = (PoolElem*)this->mpFree_18;
                 this->mpFree_18 = (int*)cur;
@@ -6736,7 +6728,7 @@ void* RBTree::copyNode(PoolElem* src, PoolElem* parent)
             this->mpFree_18 = (int*)dst->mpLink0_00;
         } else {
             const uint stride = mnStride_28;
-            dst = (PoolElem*)EAAllocate(stride, g_allocFile_13f09b4, 0, 0,
+            dst = (PoolElem*)operator new[](stride, g_allocFile_13f09b4, 0, 0,
                                         g_allocName_13ebb38, 0xd1);
         }
         uint32_t* const key = &dst->mKeyA_10;
@@ -6778,7 +6770,7 @@ void FUN_00b051f0(uint first, uint last)
         {
             void* a = leaf->mVec_1190.mpBegin_00;
             if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator_delete(a);
+                operator delete[](a);
         }
 
         end = leaf->mVec_978.mpEnd_04;
@@ -6787,7 +6779,7 @@ void FUN_00b051f0(uint first, uint last)
         {
             void* a = leaf->mVec_978.mpBegin_00;
             if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator_delete(a);
+                operator delete[](a);
         }
 
         end = leaf->mVec_160.mpEnd_04;
@@ -6796,7 +6788,7 @@ void FUN_00b051f0(uint first, uint last)
         {
             void* a = leaf->mVec_160.mpBegin_00;
             if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator_delete(a);
+                operator delete[](a);
         }
 
         end = leaf->mVec_0fc.mpEnd_04;
@@ -6808,7 +6800,7 @@ void FUN_00b051f0(uint first, uint last)
         {
             void* a = leaf->mVec_0fc.mpBegin_00;
             if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator_delete(a);
+                operator delete[](a);
         }
 
         end = leaf->mVec_0a4.mpEnd_04;
@@ -6820,7 +6812,7 @@ void FUN_00b051f0(uint first, uint last)
         {
             void* a = leaf->mVec_0a4.mpBegin_00;
             if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator_delete(a);
+                operator delete[](a);
         }
 
         end = leaf->mVec_04c.mpEnd_04;
@@ -6832,7 +6824,7 @@ void FUN_00b051f0(uint first, uint last)
         {
             void* a = leaf->mVec_04c.mpBegin_00;
             if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator_delete(a);
+                operator delete[](a);
         }
 
         ++leaf;
@@ -7055,7 +7047,7 @@ EffectVec* EffectVec::F05c60(EffectVec* other)
         EffectRec* nb = allocateCopy(otherN, ob, oe);
         destroyRange(begin, end);
         EffectRec* old = begin;
-        if (old != 0 && *(int*)((char*)old - 4) != 0) EASTL_allocator_deallocate(old);
+        if (old != 0 && *(int*)((char*)old - 4) != 0) operator delete[](old);
         end   = (EffectRec*)((char*)nb + otherN * 0x20);
         cap   = (EffectRec*)((char*)nb + otherN * 0x20);
         begin = nb;
@@ -7189,7 +7181,7 @@ void FUN_00b065c0(RefVec* out, RefVec* src)
     unsigned off = 0;
     do {
         char* e  = (char*)out->begin + off;
-        void* td = EASTL_allocator_allocate(0x80, "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
+        void* td = operator new[](0x80, "Simulator/cTreeData_BackwardsCompatibility", 0, 0, 0, 0);
         if (td != 0) td = ((CTreeData*)td)->ctor();
         void** slot = (void**)((char*)src->begin + i * 4);
         void* old = *slot;
@@ -7991,7 +7983,7 @@ void cQueryMgr::FUN_00b09070(uint32_t a1, float a2, SPVec* out, int a4)
 
     struct AllocHeader { uint32_t mFlag; };
     if (local.mpBegin && ((AllocHeader*)local.mpBegin)[-1].mFlag != 0)
-        ea_delete(local.mpBegin);
+        operator delete[](local.mpBegin);
 }
 
 // @ 0x00b091d0
@@ -8495,7 +8487,7 @@ void Mgr::UpdateFruit(int period)
         }
     }
     if (pBegin != 0 && pBegin[-1] != 0)
-        operator_delete_array(pBegin);
+        operator delete[](pBegin);
 }
 
 // @ 0x00b0a040
@@ -8572,7 +8564,7 @@ void Mgr::QueryTrees(float *pPos, void **ppVec, u32 mask, float radius, int sort
             FUN_00b06340(pVec->mpBegin, pVec->mpEnd, p[0], p[1], p[2]);
         }
         if (pList != 0 && pList[-1] != 0)
-            operator_delete_array(pList);
+            operator delete[](pList);
     }
 }
 
@@ -8722,7 +8714,7 @@ void PoolVec::insert(PoolElem_s00b0_a590* position, uint32_t n, const PoolElem_s
         pNewEnd = construct_range(position, mpEnd, tail);
         destroy_range(position, mpEnd, tail);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCap = pNewData + nNewSize;
@@ -8767,7 +8759,7 @@ void BeamMgr2::Init()
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
             memcpy(nb, bitvec.mpBegin, (char*)bitvec.mpEnd - (char*)bitvec.mpBegin);
             if (bitvec.mpBegin && ((int*)bitvec.mpBegin)[-1] != 0)
-                operator_delete_array(bitvec.mpBegin);
+                operator delete[](bitvec.mpBegin);
             uint32_t cnt = bitvec.size();
             bitvec.mpBegin = nb;
             bitvec.mpEnd = nb + cnt;
@@ -9240,7 +9232,7 @@ void PlanetCls::FUN_00c72e10(char* pd)
     if (nVeh > 0) {
         for (int i = 0; i < nVeh; ++i) {
             int v = pData->mVehBegin[i];
-            void* raw = EASTL_allocator_allocate(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+            void* raw = operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
             void* node = raw ? ((SpatialSnapshotOps*)raw)->Init(v) : 0;
             FUN_00a110b0((void*)v, node);
             if (vehMap[1] < vehMap[2]) {
@@ -9260,7 +9252,7 @@ void PlanetCls::FUN_00c72e10(char* pd)
     if (nCity > 0) {
         for (int i = 0; i < nCity; ++i) {
             int v = *(int*)(((int*)civVec)[0] + i * 4);
-            void* raw = EASTL_allocator_allocate(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
+            void* raw = operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
             void* city = raw ? ((CityDataOps*)raw)->Init(v) : 0;
             void* name = ((void*(__thiscall*)(void*))(*(void***)(v + 0x34))[1])((void*)(v + 0x34));
             WStr_Assign(&cityMap[0], (const uint16_t*)name);
@@ -9276,7 +9268,7 @@ void PlanetCls::FUN_00c72e10(char* pd)
         }
     }
 
-    void* raw = EASTL_allocator_allocate(0x50, "Simulator/cCivData", 0, 0, 0, 0);
+    void* raw = operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
     void* civ = raw ? ((CivDataOps*)raw)->Init(pd, &vehMap[0], &cityMap[0]) : 0;
     FUN_00b8eec0(civ);
     int n = pData->mVehEnd - pData->mVehBegin;
@@ -9284,9 +9276,9 @@ void PlanetCls::FUN_00c72e10(char* pd)
         FUN_00c9eae0(civ);
 
     if (cityMap[0] && *(int*)(cityMap[0] - 4) != 0)
-        EASTL_allocator_deallocate(cityMap[0]);
+        operator delete[](cityMap[0]);
     if (vehMap[0] && *(int*)(vehMap[0] - 4) != 0)
-        EASTL_allocator_deallocate(vehMap[0]);
+        operator delete[](vehMap[0]);
 }
 
 // @ 0x00c731a0
@@ -9551,7 +9543,7 @@ void PlanetCls::FUN_00c73680()
         int* b = m164;
         int d = ((char*)b - (char*)a) & 0xfffffffe;
         if (d > 2 && a != 0)
-            EASTL_allocator_deallocate(a);
+            operator delete[](a);
     }
     if (m154 != 0)
         m154->Release();
@@ -9608,7 +9600,7 @@ void PlanetCls::FUN_00c73b60()
     int n2 = *(int**)((char*)vec2 + 8) - *(int**)((char*)vec2 + 4);
     for (int i = 0; i < n2; ++i) {
         int v = *(int*)(*(int**)((char*)vec2 + 4) + i * 4);
-        void* raw = EASTL_allocator_allocate(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
+        void* raw = operator new[](0x18, "Simulator/cTribeData", 0, 0, 0, 0);
         void* td = raw ? ((TribeDataOps*)raw)->Init(v) : 0;
         FUN_00c8ea30((void*)v, td);
         FUN_00b8ef00(mPData, td);

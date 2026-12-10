@@ -11,7 +11,7 @@
 #include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float kHalf = 0.5f;             // 0x01471064  0.5f
+extern const float   kHalf;             // 0x01471064  0.5f
 extern const float   kOne;              // 0x01485720  1.0f
 #include <math.h>
 #include <string.h>
@@ -305,7 +305,7 @@ struct MinimapIcon {
 
 // ---- items of slice s010414c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_minusOne;      // 0x013eb1bc  -1.0f
-static const float g_one = 1.0f;           // 0x01485720  1.0f
+extern const float g_one;           // 0x01485720  1.0f
 struct VtblTable { void* mSlots[0x100]; };
 typedef void* (__thiscall *VfnP)(void*);
 typedef int   (__thiscall *VfnI)(void*);

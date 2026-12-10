@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPAppModeEditorBase.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "EA/Swarm/cIEffectsWorld.h"
@@ -3390,7 +3391,6 @@ struct cResourcedObject {
 
 // ---- items of slice s0057e480 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(push, 4)
-void __cdecl operator_delete_array(void* p);                                                    // 0x00F47380
 struct cUnkEd80 {
     void* m0;
     void* m4;
@@ -3423,7 +3423,7 @@ public:
     {
         if ((mpCapacity - mpBegin) > 1) {
             if (mpBegin)
-                operator_delete_array(mpBegin);
+                operator delete[](mpBegin);
         }
     }
     void RangeInitialize(const T* p);                   // 0x00579a90
@@ -3528,7 +3528,7 @@ template <class T> struct vector_s0057_e480 {
     {
         if (p) {
             if (*((uint32_t*)p - 1))
-                operator_delete_array(p);
+                operator delete[](p);
         }
     }
     T* DoRealloc(uint32_t n, const T* first, const T* last);
@@ -3704,8 +3704,8 @@ struct CharVec { char* mpBegin; char* mpEnd; };
 
 // ---- items of slice s0057f6c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString[];   // 0x01667bac
-static const float kPainterRangeMin = 0.05f;   // 0x013ec478
-static const float kPainterRangeMax = 0.028f;   // 0x013f0318
+extern const float kPainterRangeMin;   // 0x013ec478
+extern const float kPainterRangeMax;   // 0x013f0318
 template <class T> inline void intrusive_ptr_add_ref(T* p) { p->AddRef(); }
 template <class T> inline void intrusive_ptr_release(T* p) { p->Release(); }
 template <class T> class intrusive_ptr {
@@ -4060,7 +4060,6 @@ void GetPropertyAsText(void* list, uint32_t id, void* out);  // 0x006a1360
 extern "C" wchar_t gEmptyString16_s0058_02f0[];    // 0x01667bac
 void* FUN_00607a60();                              // AuthManager
 void  EA_IO_MakeFileNameValid(const wchar_t* src, wchar_t* dst, int flags);  // 0x00931250
-void  eastl_deallocate(void* p);                   // 0x00f47380
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t* dst, const wchar_t* src, size_t n);
 namespace eastl {
 struct allocator_s0058_02f0 {};
@@ -4759,7 +4758,6 @@ extern float gFloatThreshold;    // 0x01485378
 extern float gDefaultA;          // 0x013EC478
 extern float gDefaultB;          // 0x013F0318
 typedef unsigned int uint;
-void* __cdecl operator_new(unsigned, const char*, int, int, int, int);           // 0x00F473A0
 struct WStrE {   // eastl::basic_string<wchar_t> (default constructed)
     wchar_t* mb;
     wchar_t* me;
@@ -4767,7 +4765,7 @@ struct WStrE {   // eastl::basic_string<wchar_t> (default constructed)
     WStrE() { mb = gEmptyString16; me = gEmptyString16; mc = gEmptyString16 + 1; }
     ~WStrE() {
         if ((((char*)mc - (char*)mb) & ~1) > 2) {
-            if (mb) operator_delete_array(mb);
+            if (mb) operator delete[](mb);
         }
     }
 };
@@ -5563,7 +5561,7 @@ struct WStr {
     WStr(const wchar_t* p) { mb = 0; me = 0; mc = 0; RangeInit(p); }
     ~WStr() {
         if ((((char*)mc - (char*)mb) & ~1) > 2) {
-            if (mb) operator_delete_array(mb);
+            if (mb) operator delete[](mb);
         }
     }
 };
@@ -6169,13 +6167,12 @@ struct VerbIconList {                       // eastl::vector<AutoRefCount<cSPEdi
 namespace SP {
 struct cAbilityValue { int mAbility; float mValue; };
 }
-extern "C" void EASTL_allocator_deallocate(void* p);                 // @ 0xf47380
 namespace SP {
 struct AbilityValueList {                   // a plain array buffer released through the EA allocator
     cAbilityValue* mpBegin; cAbilityValue* mpEnd; cAbilityValue* mpCapacity;
     uint32_t mAllocatorSlot[2];                 // +0xc, eastl allocator slot (never written; retail vector is 0x14)
     AbilityValueList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~AbilityValueList() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin); }
+    ~AbilityValueList() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 }
@@ -6823,7 +6820,7 @@ class sp_vector_s005b_94b0 {
   sp_vector_s005b_94b0() {}
   sp_vector_s005b_94b0(T* b, T* e, T* c) : mpBegin(b), mpEnd(e), mpCapacity(c) {}
   T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
-  ~sp_vector_s005b_94b0() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin); }
+  ~sp_vector_s005b_94b0() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
 };
@@ -11830,7 +11827,7 @@ void FUN_00580c10(wchar_t* out)
     EA_IO_MakeFileNameValid(name.mpBegin, out, 4);
     int bytes = (int)((char*)name.mpCapacity - (char*)name.mpBegin);
     if ((bytes & ~1) > 2 && name.mpBegin)
-        eastl_deallocate(name.mpBegin);
+        operator delete[](name.mpBegin);
 }
 
 namespace nIO580 {
@@ -11922,7 +11919,7 @@ void cEditorInfoIO::ReadEditorInfo()
         base.Assign(r[0], r[1]);
 
     if ((((int)joined.mpCapacity - (int)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
-        eastl_deallocate(joined.mpBegin);
+        operator delete[](joined.mpBegin);
 
     if (FileExists_580(base.mpBegin)) {
         cJob_580* dpf = (cJob_580*)ZoneNew_580(0x388, kSimulatorName, 0, 0, 0, 0);
@@ -11959,9 +11956,9 @@ void cEditorInfoIO::ReadEditorInfo()
     }
 
     if ((((int)base.mpCapacity - (int)base.mpBegin) & ~1) > 2 && base.mpBegin != 0)
-        eastl_deallocate(base.mpBegin);
+        operator delete[](base.mpBegin);
     if ((((int)full.mpCapacity - (int)full.mpBegin) & ~1) > 2 && full.mpBegin != 0)
-        eastl_deallocate(full.mpBegin);
+        operator delete[](full.mpBegin);
 }
 
 // @ 0x005810a0
@@ -12410,7 +12407,7 @@ struct BoxVector {
     Box24* mpCapacity;
     uint32_t mAllocator;
     BoxVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~BoxVector() { if (mpBegin && ((int*)mpBegin)[-1]) eastl_deallocate(mpBegin); }
+    ~BoxVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
     void DoInsertValue(Box24* position, const Box24& value);     // 0x00424010
     void push_back(const Box24& value)
     {
@@ -13016,7 +13013,7 @@ void SP::cAppModeEditorBase_s0058_5d40::FUN_00586960()
             mEditorSaveModel->FUN_004adc20(sym);
         }
         if (limbs[0] != 0 && ((int*)limbs[0])[-1] != 0)
-            eastl_deallocate(limbs[0]);
+            operator delete[](limbs[0]);
     }
 
     mpBlock = 0;
@@ -13344,7 +13341,7 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
     if (mode == 0) {
         if (M(void*, 0x360) && M(SkinMgr_s0058_6b00*, 0x150) && M(SkinMgr_s0058_6b00*, 0x150)->GetSkin(1) && M(uint8_t, 0x2b5))
             FUN_00573330();
-        void* rawEv = operator_new(0x30, "Editor", 0, 0, 0, 0);
+        void* rawEv = operator new[](0x30, "Editor", 0, 0, 0, 0);
         AnimEventInfo* ev = rawEv ? ((AnimEventInfo*)rawEv)->Init() : 0;
         if (ev) ev->AddRef();
         ev->MessageSend(0xcb52be29, 0, M(void*, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);
@@ -13362,7 +13359,7 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
             M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(3, 1, 0, 1);
             M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a830(0);
         }
-        void* rawEv = operator_new(0x30, "Editor", 0, 0, 0, 0);
+        void* rawEv = operator new[](0x30, "Editor", 0, 0, 0, 0);
         AnimEventInfo* ev = rawEv ? ((AnimEventInfo*)rawEv)->Init() : 0;
         if (ev) ev->AddRef();
         ev->MessageSend(0x565d8223, 0, M(void*, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);
@@ -13682,15 +13679,15 @@ void SP::cAppModeEditorBase_s0058_9ce0::FUN_00589ce0(const wchar_t* path)
             int len = (e - ext);
             int cmpN = len < 3 ? len : 3;
             if (WStrNCompare(s.mb, ext, cmpN) == 0 && len == 3) {
-                FileStream* fs = (FileStream*)operator_new(0x22c, "Editor", 0, 0, 0, 0);
+                FileStream* fs = (FileStream*)operator new[](0x22c, "Editor", 0, 0, 0, 0);
                 if (fs) fs = fs->Init(0);
                 if (fs) fs->AddRef();
                 fs->SetPath(path);
                 if (fs->Open(1, 6, 1, 0)) {
-                    RawResource* res = (RawResource*)operator_new(0xac, "Editor", 0, 0, 0, 0);
+                    RawResource* res = (RawResource*)operator new[](0xac, "Editor", 0, 0, 0, 0);
                     if (res) res = res->Init();
                     if (res) res->AddRef();
-                    EditorResource* out = (EditorResource*)operator_new(0xe0, "Editor", 0, 0, 0, 0);
+                    EditorResource* out = (EditorResource*)operator new[](0xe0, "Editor", 0, 0, 0, 0);
                     if (out) out = out->Init();
                     if (out) out->mRefCount++;
                     if (!ReadResourceFromStream(fs, res, -1) || !out->CopyFrom(res)) {
@@ -13802,7 +13799,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::LoadModel(int mode, int a, int b)
                 M(IRefObj*, 0x380) = 0;
                 old->Release();
             }
-            void* rawEv = operator_new(0x30, "Editor", 0, 0, 0, 0);
+            void* rawEv = operator new[](0x30, "Editor", 0, 0, 0, 0);
             AnimEventInfo_s0058_9ce0* ev = rawEv ? ((AnimEventInfo_s0058_9ce0*)rawEv)->Init() : 0;
             if (ev) ev->AddRef();
             ev->f0c = M(uint, 0x364);
@@ -13847,7 +13844,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
         UndoEntry* entry = ((UndoEntry**)M(void*, 0x174))[M(int, 0x188) - 1];
         if (entry) entry->AddRef();
 
-        void* rawRes = operator_new(0xe0, "Editor", 0, 0, 0, 0);
+        void* rawRes = operator new[](0xe0, "Editor", 0, 0, 0, 0);
         EditorResource* res = rawRes ? ((EditorResource*)rawRes)->Init() : 0;
         if (res) res->mRefCount++;
         res->CopyFrom(entry);
@@ -13883,7 +13880,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::Undo(char postMsg, char isRedoFlag)
             ((LocalStateVec*)((char*)this + 0x160))->Resize(M(int, 0x188));
         }
         if (postMsg) {
-            void* rawEv = operator_new(0x30, "Editor", 0, 0, 0, 0);
+            void* rawEv = operator new[](0x30, "Editor", 0, 0, 0, 0);
             AnimEventInfo_s0058_9ce0* ev = rawEv ? ((AnimEventInfo_s0058_9ce0*)rawEv)->Init() : 0;
             if (ev) ev->AddRef();
             ev->MessagePost(0xb23938bc, 0, M(void*, 0x98), 0, 0, 0.0f, 0, -1, 1.0f);

@@ -211,7 +211,7 @@ extern "C" int    __cdecl SP_sGetSourceLevel();
 extern "C" double __cdecl FUN_01041cd0(int, float, float);
 extern "C" void   __cdecl FUN_00e53660(int, int);
 extern "C" float  __cdecl sqrtf(float);
-static const float g_1485720 = 1.0f;      // DAT_01485720
+extern "C" float g_1485720;      // DAT_01485720
 extern "C" float g_16b3c28_s00e5_58c0;
 extern uint8_t* g_16b3c0c_s00e5_58c0;       // 0x16b3c0c
 struct IWindow;
@@ -257,7 +257,7 @@ virtual int v31(int, int);
 // ---- items of slice s00e577a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char* gspCellGfx;    // 0x016b3c08  SP::cCellGfx*
 extern const float kf1485378;   // 0.0f
-static const float kf1485720 = 1.0f;   // 1.0f
+extern const float kf1485720;   // 1.0f
 extern const float kf1488874;   // 0.1f
 extern const float kf1470f1c;   // 2.0f
 extern const float kf14853e0;   // 4.0f
@@ -379,7 +379,7 @@ float FUN_00e58b60(float a, float b);  // 0x00e58b60 (stays in the slice: not th
 
 // ---- items of slice s00e59640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kf13eb8c8;  // 0.3f
-static const float kf1477fc0 = 300.0f;  // 300.0f
+extern const float kf1477fc0;  // 300.0f
 extern const float kf15a7c40;
 extern float g16b4434, g16b4438, g16b443c;
 extern int   g16b4440;
@@ -746,7 +746,8 @@ void __cdecl CreateEffectSafe(IEffectsWorld* world, uint32_t effectId, int a, AR
 
 // ---- items of slice s00e61000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gCellTwoPi;                        // 0x016b3dd0, 2*pi, set at startup
-static const float g_1485548 = 1.5f;
+extern float  g_1485720;
+extern float  g_1485548;
 extern float  g_16b3c28_s00e6_1000;
 int   __cdecl FUN_00e5c9d0(void);                                               // 0x00e5c9d0
 void  __cdecl FUN_00e83910(void*, int, int, int);                               // 0x00e83910
@@ -1067,7 +1068,7 @@ struct CellGfxObj {
 // ---- items of slice s00e63ac0 end
 
 // ---- items of slice s00e65ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_one_1485720 = 1.0f;      // 0x01485720  1.0f
+extern float  g_one_1485720;      // 0x01485720  1.0f
 
 extern "C" void  FUN_00e65a00(int* ref);                    // 0x00e65a00
 extern "C" void  FUN_00e826e0(int sound);                   // 0x00e826e0
@@ -1128,7 +1129,7 @@ struct EffDesc { u16 a, b; Vector3 pos; float scale; float m[9]; };
 
 // ---- items of slice s00e66980 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_minus1;            // 0x013eb1bc  -1.0f
-static const float g_half = 0.5f;              // 0x01471064  0.5f
+extern float  g_half;              // 0x01471064  0.5f
 extern float  g_0p1_1488874;       // 0x01488874  0.1f
 extern float  g_neg0p1_13eb964;    // 0x013eb964  -0.1f
 struct cSPBoundingBox_s0137_d820;
@@ -1209,7 +1210,7 @@ struct EffDesc_s00e6_6980 {
 extern "C" double sqrt(double);
 extern "C" double sin(double);
 extern "C" double cos(double);
-static const float kf14851ec = 1.5258789e-05f;   // 1.5258789e-05
+extern const float kf14851ec;   // 1.5258789e-05
 extern const float kf13ec4b8;   // 1e-08
 extern const float kf1471064;   // 0.5
 extern const float kf15a7c24;   // pi
@@ -1244,7 +1245,7 @@ struct cSPTransform_s00e6_7890 {
 // ---- items of slice s00e67890 end
 
 // ---- items of slice s00e695f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_14007f4 = 15.0f;                 // 15.0f
+extern "C" float g_14007f4;                 // 15.0f
 extern "C" float g_16b3c28_s00e6_95f0;
 int sHashInitFlags, sMoveStateId, sCarnivoreStateId, sHerbivoreStateId;
 extern "C" void  __cdecl FUN_00e82be0(int, int);
@@ -1271,7 +1272,7 @@ extern float gR_016b3c60[9];          // 0x016b3c60 (identity 3x3 rotation)
 extern float gMatrix_016b3dac;        // 0x016b3dac (matrix source)
 extern float gOne;                    // 0x01485720 = 1.0f
 extern float gMinPos;                 // 0x014851ec = 1.5258789e-05f
-static const float gTwo = 2.0f;                    // 0x01470f1c = 2.0f
+extern float gTwo;                    // 0x01470f1c = 2.0f
 extern float gEpsilon;                // 0x013ec4b8 = 1e-08f
 extern float gFrac05;                 // 0x013ec478 = 0.05f
 extern float gFar;                    // 0x013f0620 = 10000.0f
@@ -1834,7 +1835,7 @@ extern float  gBasis_15a7c54;
 extern float  gBasis_15a7c58;
 extern float  gk_1440f84;         // 0x01440f84  1/6
 extern float  gk_1471064;         // 0x01471064  0.5f
-static const float gk_13f9428 = 0.001f;         // 0x013f9428  0.001f
+extern float  gk_13f9428;         // 0x013f9428  0.001f
 extern "C" float  __cdecl FUN_00e69480(void* cell, int handle, int flag);  // 0x00e69480
 extern "C" int    __cdecl FUN_00e693f0(void* cell, void* a, void* b, float f, int* out); // 0x00e693f0
 extern "C" void   __cdecl FUN_00e52a00(void);                             // 0x00e52a00 frame tick
@@ -2559,7 +2560,7 @@ extern "C" void  __fastcall FUN_00e79460(float* center, int pool, float radius, 
 extern "C" int   FUN_00e5cde0(void* cell);                                 // 0x00e5cde0 cell-visibility
 extern float  gK_1471064;         // 0x01471064  0.5f
 extern float  gK_13ec4b8;         // 0x013ec4b8  1e-08f
-static const float gK_13ec480 = 0.2f;         // 0x013ec480  0.2f
+extern float  gK_13ec480;         // 0x013ec480  0.2f
 extern float  gK_1473c70;         // 0x01473c70  10.0f
 extern float  gK_14853e0;         // 0x014853e0  4.0f
 extern "C" void  FUN_00e70e30(int a, int b, float c);                      // 0x00e70e30
@@ -2604,7 +2605,7 @@ struct cCellCmd_s00e7_94f0 {
 extern "C" void* FUN_00e52910_s00e7_94f0(int handle);                                 // 0x00e52910 resolve handle
 extern float  gK_1486110;         // 0x01486110  5.0f
 extern float  gK_14007f4;         // 0x014007f4  15.0f
-static const float gK_13ec5b4 = 1000.0f;         // 0x013ec5b4  1000.0f
+extern float  gK_13ec5b4;         // 0x013ec5b4  1000.0f
 extern "C" void  __fastcall FUN_00e78b20(float* center, int pool, float radius, int exclude); // 0x00e78b20
 extern "C" void  FUN_00e577a0(int cell, float* dir);                       // 0x00e577a0
 extern "C" void* FUN_00e74a20(int pool, void* pos, int z, int entry);      // 0x00e74a20 CreateCell
@@ -2618,7 +2619,7 @@ int FUN_00e79a00(int cmd, float dt);  // 0x00e79a00 (stays in the slice: not thi
 
 // ---- items of slice s00e7a190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char   gMatrix_16b3dac;    // 0x016b3dac  default Matrix33
-static const float gk_1485720 = 1.0f;         // 0x01485720  1.0f
+extern float  gk_1485720;         // 0x01485720  1.0f
 extern "C" void   FUN_00e76a80(int self, int other, float dt);             // 0x00e76a80
 extern "C" void   FUN_00e71c00(int cell, int other, float dt);             // 0x00e71c00
 extern "C" void   FUN_00e6f5b0(int cell, float dt);                        // 0x00e6f5b0
@@ -2794,9 +2795,9 @@ void  FUN_00e7b7c0(void* list, void* x, void* pos, float t);       // forward
 extern int    g_keyDefaultFood;        // 0x016b3c14  (default-food resource handle)
 extern int    g_levelMaxTime;          // 0x01483c2c  (clamp target for level[0x1c])
 extern float  g_147b9f0;               // 0x0147b9f0
-static const float g_1440f84 = 0.16666667f;               // 0x01440f84  (1/6)
+extern float  g_1440f84;               // 0x01440f84  (1/6)
 extern float  g_1470f1c;               // 0x01470f1c  (2.0f)
-static const float g_half_1471064 = 0.5f;          // 0x01471064  (0.5f)
+extern float  g_half_1471064;          // 0x01471064  (0.5f)
 extern "C" int   FUN_00e4fca0(void);                                // 0x00e4fca0
 extern "C" void  FUN_00e6e8c0(int a);                               // 0x00e6e8c0
 extern "C" void  FUN_00e79720(void);                                // 0x00e79720 sCinematicGoldy_Start
@@ -2918,8 +2919,8 @@ struct LocaleMode {
 char FUN_00e81120(int msg, uint8_s00e8_0ba0 flags);  // 0x00e81120 (stays in the slice: not this object's)
 
 // ---- items of slice s0137d820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gFMax = 3.4028234663852886e+38f;            // 0x014851e8  ( 3.4028235e38)
-static const float gFMin = -3.4028234663852886e+38f;            // 0x013f51ac  (-3.4028235e38)
+extern float gFMax;            // 0x014851e8  ( 3.4028235e38)
+extern float gFMin;            // 0x013f51ac  (-3.4028235e38)
 struct cSPBoundingBox_s0137_d820 { Vector3 min; Vector3 max; };
 cSPBoundingBox_s0137_d820 gCellGameExtents;                   // 0x016b3c88
 extern cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0

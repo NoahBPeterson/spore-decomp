@@ -194,11 +194,11 @@ public:
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00d7a5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_1485720 = 1.0f;         // 1.0f
+extern float g_1485720;         // 1.0f
 extern float g_1687a00;         // 1.0f
 extern float g_1687a0c;         // threshold
 extern float g_1473c70;         // 10.0f
-static const float g_1486110 = 5.0f;         // 5.0f
+extern float g_1486110;         // 5.0f
 extern "C" void* __cdecl FUN_00d999d0(void*);
 extern "C" void* __cdecl FUN_00d998d0(void*, int);
 extern "C" void* __cdecl FUN_00d99a10(void*);
@@ -292,12 +292,12 @@ struct St {
 // ---- items of slice s00d7a5c0 end
 
 // ---- items of slice s00d7b550 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_kOne = 1.0f;            // 0x01485720 1.0f
-static const float g_kOneHalf = 1.5f;        // 0x01485548 1.5f
-static const float g_kTwo = 2.0f;            // 0x01470f1c 2.0f
-static const float g_kThree = 3.0f;          // 0x013eb95c 3.0f
+extern float g_kOne;            // 0x01485720 1.0f
+extern float g_kOneHalf;        // 0x01485548 1.5f
+extern float g_kTwo;            // 0x01470f1c 2.0f
+extern float g_kThree;          // 0x013eb95c 3.0f
 extern float g_kFive;           // 0x01486110 5.0f
-static const float g_kSixty = 60.0f;          // 0x013ebc4c 60.0f
+extern float g_kSixty;          // 0x013ebc4c 60.0f
 extern float g_kTiny;           // 0x0147c034 1.52587890625e-05f
 extern float    g_fRepairRate;  // 0x01687a24 resting repair multiplier
 extern float    g_fIdleHold;    // 0x01582e9c idle hold time handed to the behaviour context
@@ -1362,10 +1362,10 @@ struct cCombatantList {
 void*  FUN_00d99420(void* a, uint32_t key);
 extern float DAT_013ec4b8;
 extern float DAT_013f08c0;
-static const float DAT_01470f1c = 2.0f;
-static const float DAT_01473c70 = 10.0f;
-static const float DAT_01486110 = 5.0f;
-static const float DAT_01485720 = 1.0f;
+extern float DAT_01470f1c;
+extern float DAT_01473c70;
+extern float DAT_01486110;
+extern float DAT_01485720;
 extern float DAT_01572070;
 extern float DAT_01582ec0;
 #pragma pack(push, 1)
@@ -2642,15 +2642,15 @@ public:
 
 // ---- items of slice s00d85ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;          // 0x01485720  1.0
-static const float kTwo = 2.0f;          // 0x01470f1c  2.0
-static const float kThree = 3.0f;        // 0x013eb95c  3.0
-static const float kFive = 5.0f;         // 0x01486110  5.0
-static const float kTen = 10.0f;          // 0x01473c70  10.0
+extern const float kTwo;          // 0x01470f1c  2.0
+extern const float kThree;        // 0x013eb95c  3.0
+extern const float kFive;         // 0x01486110  5.0
+extern const float kTen;          // 0x01473c70  10.0
 extern const float kFifteen;      // 0x014007f4  15.0
 extern const float kSixty;        // 0x013ebc4c  60.0
 extern const float kFifty;        // 0x013f1cac  50.0
-static const float kPointNine = 0.9f;    // 0x013ec4b4  0.9
-static const float kHalf = 0.5f;         // 0x01471064  0.5
+extern const float kPointNine;    // 0x013ec4b4  0.9
+extern const float kHalf;         // 0x01471064  0.5
 extern const float kFloatMax;     // 0x0147c030  FLT_MAX
 extern const float kZero;         // 0x01485378  0.0
 extern const float kPropDefault;  // 0x014853bc  default death time
@@ -3461,7 +3461,6 @@ extern const float  kPointThree;    // 0x013eb8c8  0.3
 extern const float  kPointZeroOne;  // 0x013eb960  0.01
 extern const float  kFourHundred;   // 0x013f0e84  400.0
 extern const float  kEatFoodRate;   // 0x01687a44
-extern "C" void __cdecl OperatorDeleteArray(void* p);   // 0x00f47380
 class cRefObject {
 public:
     virtual void AddRef();                        // +0x00
@@ -3566,7 +3565,7 @@ inline void InitLocoEffectSpec(LocoEffectSpec* s)
 inline void FreeOwnedBuffer(void* p)
 {
     if (p != 0 && *(int*)((char*)p - 4) != 0)
-        OperatorDeleteArray(p);
+        operator delete[](p);
 }
 struct Citizen_s00d8_a2a0 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
@@ -5672,15 +5671,17 @@ inline void FreeOwnedBuffer_s00d8_9430(void* p)
 extern "C" float DAT_0169f03c;      // creature colour, red
 extern "C" float DAT_0169f040;      // creature colour, green
 extern "C" float DAT_0169f044;      // creature colour, blue
+extern "C" float DAT_01485720;      // 1.0f
+extern "C" float DAT_01470f1c;      // 2.0f
 extern "C" float DAT_013ec4b4;      // 0.9f
 extern "C" float DAT_0147c030;      // FLT_MAX
 extern "C" float DAT_015d9c6c;      // float of an empty property variant
+extern "C" float DAT_01486110;      // reload default A
 extern "C" float DAT_013f0e84;      // reload default B
 extern "C" float DAT_0169f0f0;      // reloaded tummy values
 extern "C" float DAT_0169f0f4;
 extern "C" float DAT_0169f0f8;
 extern "C" float DAT_0169f0fc;
-extern "C" void operator_delete_array(void* p);         // 0x00f47380
 typedef unsigned short u16;
 typedef signed   int   i32;
 #define VFUNC(obj, off) ((*(void***)(obj))[(off) / 4])
@@ -5895,7 +5896,7 @@ struct cQueryInfo {
 static void SpReleaseVectorBuffer(void* pBuffer)
 {
     if (pBuffer != 0 && ((i32*)pBuffer)[-1] != 0)
-        operator_delete_array(pBuffer);
+        operator delete[](pBuffer);
 }
 static __forceinline float GetPropFloat(cModifiers* pModifiers, u32 hash, float dflt)
 {
@@ -6416,7 +6417,7 @@ static float    Spatial_Radius  (void* spatial) { return ((Fn_f_v )VTSLOT(spatia
 static void SpReleaseVectorBuffer_s00d8_f7a0(void* pBuffer)
 {
     if (pBuffer != 0 && ((i32*)pBuffer)[-1] == 0)
-        operator_delete_array(pBuffer);
+        operator delete[](pBuffer);
 }
 static void SP_ReleaseRef(void* p)
 {

@@ -6,6 +6,7 @@
 extern "C" char g_1453948[];
 extern "C" char g_1675ff0[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/Swarm/cEffectParams.h"
@@ -41,7 +42,6 @@ void WriteByte(void*, const uint8_t&, int);           // 0x0093a9a0  (operator<<
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl RBTreeIncrement(void* node);                                // 0x00921580
 extern "C" void  __cdecl FUN_0053bd00(void*, void*);
-void* __cdecl EAlloc(uint32_t, const char*, int, int, const char*, int);   // 0x00f473a0
 void WU16(void*, const void*, int, int);   // 0x0093a9d0
 void WU32(void*, const void*, int, int);   // 0x0093aa70
 void WB(void*, const void*, int);          // 0x0093a9a0
@@ -66,7 +66,7 @@ extern EA::Random::RandomLinearCongruential_s007d_3930 gRandom;   // 0x16778dc
 // ---- items of slice s007d56f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_vecInit[3];                      // 0x16371dc
 extern const float g_vecInitB[3];                     // 0x1637118
-static const float g_one = 1.0f;                             // 0x1485720
+extern const float g_one;                             // 0x1485720
 void* operator new[](size_t size);
 void  operator delete[](void* p) throw();                // 0xf47380
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
@@ -398,7 +398,6 @@ typedef unsigned int size_type;
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
-void ea_free(void* p);                                   // 0x00f47380
 struct cElement;
 cElement* AssignElements(cElement* first, cElement* last, cElement* dest);           // 0x007d6250 (src, srcEnd, dest)
 cElement** UninitCopyElements(cElement** out, cElement* first, cElement* last, cElement* dest); // 0x007d5aa0 (*out = dest, *out advances)
@@ -468,7 +467,7 @@ inline cSplitInstanceList::~cSplitInstanceList() {
     if (mDataArray.mpBegin != 0) {
         DestroyElementRange(mDataArray.mpBegin, mDataArray.mpEnd);
         if (((int*)mDataArray.mpBegin)[-1] != 0)
-            ea_free(mDataArray.mpBegin);
+            operator delete[](mDataArray.mpBegin);
     }
 }
 struct ListVector {
@@ -723,7 +722,6 @@ extern "C" void __cdecl SporeAutomateAtExit();
 extern "C" int  __cdecl atexit(void (__cdecl*)(void));
 struct SPCStringDtor { void Dtor(); };       // 0x006b5240  (~SP::cString)
 void  __cdecl SP_VecDoInsert(void*, void*, int);  // 0x011e0744
-void  __cdecl EFree(void*);                  // 0x00f47380
 struct cPackInfoVec {
     void** mpBegin;     // +0
     void** mpEnd;       // +4
@@ -884,7 +882,6 @@ class cEffectsParser { public:
 };
 }
 }
-void* __cdecl EAllocSwarm(int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 struct cSafeDynamicKernelStorage {
     int mKernelType;            // +0x0
     void* mKernelData;          // +0x4
@@ -1074,7 +1071,7 @@ void Ser6F0(void* stream, char* p)
 // @ 0x007d0920
 void* CloneTreeOwner::CloneTree(int* src, void* parent)
 {
-    int* n = (int*)EAlloc(0x14, "App", 0, 0,
+    int* n = (int*)operator new[](0x14, "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if ((int*)((char*)n + 0x10) != 0)
         *(int*)((char*)n + 0x10) = src[4];
@@ -1088,7 +1085,7 @@ void* CloneTreeOwner::CloneTree(int* src, void* parent)
     }
     void* cur = n;
     for (int* c = (int*)src[1]; c != 0; c = (int*)c[1]) {
-        int* m = (int*)EAlloc(0x14, "App", 0, 0,
+        int* m = (int*)operator new[](0x14, "App", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         if ((int*)((char*)m + 0x10) != 0)
             *(int*)((char*)m + 0x10) = c[4];
@@ -1473,7 +1470,7 @@ CElementVector& CElementVector::operator=(const CElementVector& x)
         if ((size_type)(mpCapacity - mpBegin) < n) {
             cElement* pNew = AllocElementArray(n, x.mpBegin, x.mpEnd);
             if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-                ea_free(mpBegin);
+                operator delete[](mpBegin);
             mpBegin = pNew;
             mpCapacity = pNew + n;
         } else if ((size_type)(mpEnd - mpBegin) < n) {
@@ -1831,7 +1828,7 @@ bool cPackInfoVec::Clear()
         char* p = (char*)mpBegin[i];
         if (p) {
             ((SPCStringDtor*)(p + 0x24))->Dtor();
-            EFree(p);
+            operator delete[](p);
         }
     }
     void* end = mpEnd;
@@ -1852,7 +1849,7 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
     if (type == 0) {
         const float* a = (const float*)mKernelData;
         const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)EAllocSwarm(0x10, "App", 0, 0, 0, 0);
+        float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
         double r;
         r = rng.RandomDoubleUniform(); float x = (float)((r + r - 1.0) * b[0] + a[0]);
         r = rng.RandomDoubleUniform(); float y = (float)((r + r - 1.0) * b[1] + a[1]);
@@ -1865,7 +1862,7 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
     if (type == 1) {
         const float* a = (const float*)mKernelData;
         const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)EAllocSwarm(0x10, "App", 0, 0, 0, 0);
+        float* out = (float*)operator new[](0x10, "App", 0, 0, 0, 0);
         double r;
         r = rng.RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
         r = rng.RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
@@ -1876,7 +1873,7 @@ void* cSafeDynamicKernelStorage::CreateRandomKernel()
     if (type == 2) {
         const float* a = (const float*)mKernelData;
         const float* b = (const float*)mKernelDataVariation;
-        float* out = (float*)EAllocSwarm(0x1c, "App", 0, 0, 0, 0);
+        float* out = (float*)operator new[](0x1c, "App", 0, 0, 0, 0);
         double r;
         r = rng.RandomDoubleUniform(); out[0] = (float)((r + r - 1.0) * b[0] + a[0]);
         r = rng.RandomDoubleUniform(); out[1] = (float)((r + r - 1.0) * b[1] + a[1]);
@@ -1932,7 +1929,7 @@ void __cdecl FUN_007dfbd0(void* description, void* stream)
 // @ 0x007dfbf0
 void* FUN_007dfbf0()
 {
-    int* p = (int*)EAllocSwarm(8, "Swarm", 0, 0, 0, 0);
+    int* p = (int*)operator new[](8, "Swarm", 0, 0, 0, 0);
     if (p) {
         p[1] = 0;
         p[0] = (int)g_1453948;
@@ -1959,7 +1956,7 @@ void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
         ((EA::Swarm::cEffectsParser*)mParser)->AddDescription(args, av[0], 0x29, 0);
         return;
     }
-    void* mem = EAllocSwarm(8, "Swarm", 0, 0, 0, 0);
+    void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);
     GmeRefCount* obj = mem ? new (mem) SwarmAnonDesc() : 0;
     AutoRefAdd ref(obj);
     ((EA::Swarm::cEffectsParser*)mParser)->AddAnonDescription(args, 0x29, ref.mpObject, 0);

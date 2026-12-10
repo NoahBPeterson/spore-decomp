@@ -230,7 +230,7 @@ struct RBTreeFind
 // ---- items of slice s00b71a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* gTuningSerializerList;         // cDataSerializerGeneric* list
 extern int gPoolCounter;             // 0x0156b380
-static const char kPoolName[] = "Simulator/cObjectPool";       // 0x01464f9c "Simulator/cObjectPool"
+extern const char kPoolName[];       // 0x01464f9c "Simulator/cObjectPool"
 extern unsigned gMessageIds[8];                          // 0x01465004
 extern float gTune_0156b390, gTune_0156b394, gTune_0156b398;
 struct Vec3f_s00b7_1a60 { float x, y, z; };
@@ -465,8 +465,8 @@ bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
 // ---- items of slice s00b71a60 end
 
 // ---- items of slice s00b72b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_one = 1.0f;    // 0x01485720 = 1.0f
-static const float g_eps = 0.001f;    // 0x013ec4b8 = 1e-8
+extern const float g_one;    // 0x01485720 = 1.0f
+extern const float g_eps;    // 0x013ec4b8 = 1e-8
 extern const float g_fb4;    // 0x0156b3b4
 extern const float g_fb8;    // 0x0156b3b8
 extern const float g_fbc;    // 0x0156b3bc
@@ -564,7 +564,7 @@ extern int g_156b470;
 extern int g_156b424;
 extern unsigned int g_168814c;   // init flag (bit 0)
 extern char g_1687ad0;
-static const float g_1485720 = 1.0f;
+extern float g_1485720;
 void __stdcall FUN_00a887b0(int a, float f);      // 0xa887b0  (thiscall: this, int, float)
 void* SP_NounManager(int id);                      // 0xb3d300
 void* SP_cGameNounManager_CreateNoun(void* m, int id);  // 0xb20c60
@@ -726,7 +726,6 @@ void* __cdecl FUN_00b75620(void* first, void* last, void* pivot);             //
 void* __cdecl FUN_00b734e0(void* first, void* mid, void* last, Vec3_s00b7_5f70 a, Vec3_s00b7_5f70 b); // 0xb734e0
 void* __cdecl FUN_00b749c0(void* begin, void* end, float x, float y, float z); // 0xb749c0
 void* __cdecl EAAllocate(unsigned int sz, const char* name, int a, int b, int c, int d); // 0xf473a0
-void  __cdecl opdel(void* p);                                   // 0xf47380  ??3@YAXPAX@Z
 void  __cdecl FUN_0102c7f0(void* a, int b);                     // 0x102c7f0
 char  __cdecl FUN_00ae5530(void* a, int b, void* c, const wchar_t* d); // 0xae5530
 void* __cdecl FUN_00401010();                                   // 0x401010
@@ -1445,7 +1444,6 @@ FVec3 gProjectionAxis;
 #define VPAD10(p) virtual void p##0(); virtual void p##1(); virtual void p##2(); virtual void p##3(); \
     virtual void p##4(); virtual void p##5(); virtual void p##6(); virtual void p##7(); \
 virtual void p##8();
-void __cdecl operator_delete_array(void* p);                          // 0x00f47380 (operator delete[])
 struct cBeamLight;
 struct cHierGrid_s00b7_a4a0;
 struct cQueryAux {
@@ -1501,7 +1499,7 @@ struct cFixedIntVector : IntVector {
     ~cFixedIntVector()
     {
         if (mpBegin != 0 && mpBegin[-1] != 0)
-            operator_delete_array(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct cHierGrid_s00b7_a4a0 {
@@ -1566,9 +1564,9 @@ struct cSpawner {
 // ---- items of slice s00b7a4a0 end
 
 // ---- items of slice s00b7b070 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float DAT_01485720 = 1.0f;                                   // 1.0f
+extern float  DAT_01485720;                                   // 1.0f
 extern float  DAT_013ec4b8;                                   // 1e-08f
-static const float DAT_013f9428 = 0.001f;                                   // 0.001f seconds-per-millisecond
+extern float  DAT_013f9428;                                   // 0.001f seconds-per-millisecond
 extern char   DAT_0156b478[];                                 // cVarListSerializer name
 extern char   DAT_013eb394[];                                 // base vtable
 extern char   DAT_014650cc[], DAT_014650e8[], DAT_014650c8[]; // manager vtables
@@ -2091,7 +2089,6 @@ struct WVec {
 };
 struct AllocHeader { int mSize; };  // eastl allocation header (at mem-4)
 void  operator_delete__(void* p);                               // 0x00f47380
-void* operator_new(int size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 struct ListNode { ListNode* mpPrev; ListNode* mpNext; void* mpPayload; };
 struct ServerObj { char pad[0x2c]; int mMode; bool OnPieMsg(int msg, int arg); };
 struct LookupResult {
@@ -2173,7 +2170,7 @@ void __fastcall FUN_00b7d7b0(ListNode** p);
 // ---- items of slice s00b7cc60 end
 
 // ---- items of slice s00b74f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_13eb960 = 0.01f;                // 0x13eb960 (0.01f)
+extern float g_13eb960;                // 0x13eb960 (0.01f)
 typedef char (__cdecl *CmpV3)(ObstaclePoint*, ObstaclePoint*);
 struct Stream { void** vptr; };
 typedef void* (__thiscall *Fn20)(void* self);
@@ -4952,8 +4949,8 @@ HT70::iterator HT70::erase(iterator i)
         pNode->mpNext = pNext->mpNext;
     }
     void* buf = *(void**)((char*)pDead + 0x58);
-    if (buf != 0 && *(int*)((char*)buf - 4) != 0) opdel(buf);
-    opdel(pDead);
+    if (buf != 0 && *(int*)((char*)buf - 4) != 0) operator delete[](buf);
+    operator delete[](pDead);
     --mnElementCount;
     return next;
 }
@@ -4975,8 +4972,8 @@ int HT68::eraseKey(const unsigned* kp)
             if (p->key != key) break;
             *b = p->mpNext;
             void* buf = *(void**)((char*)p + 0x50);
-            if (buf != 0 && *(int*)((char*)buf - 4) != 0) opdel(buf);
-            opdel(p);
+            if (buf != 0 && *(int*)((char*)buf - 4) != 0) operator delete[](buf);
+            operator delete[](p);
             --mnElementCount;
         } while (*b);
     }
@@ -5001,8 +4998,8 @@ HT68b::iterator HT68b::erase(iterator i)
         pNode->mpNext = pNext->mpNext;
     }
     void* buf = *(void**)((char*)pDead + 0x50);
-    if (buf != 0 && *(int*)((char*)buf - 4) != 0) opdel(buf);
-    opdel(pDead);
+    if (buf != 0 && *(int*)((char*)buf - 4) != 0) operator delete[](buf);
+    operator delete[](pDead);
     --mnElementCount;
     return next;
 }
@@ -5018,14 +5015,14 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
         FUN_0093c5a0(&t, name, -1);
         ((C56e2d0*)&s)->Copy(&t);
         if (t.begin != 0 && (((int)((char*)t.cap - (char*)t.begin)) & 0xfffffffe) > 2)
-            opdel(t.begin);
+            operator delete[](t.begin);
     } else {
         WStr t;
         t.begin = 0; t.end = 0; t.cap = 0;
         ((C579a90*)&t)->RangeInitialize(0);
         ((C56e2d0*)&s)->Copy(&t);
         if (t.begin != 0 && (((int)((char*)t.cap - (char*)t.begin)) & 0xfffffffe) > 2)
-            opdel(t.begin);
+            operator delete[](t.begin);
     }
     void** buckets = table->mpBuckets;
     void** bucket = buckets;
@@ -5046,7 +5043,7 @@ bool __cdecl FUN_00b76750(int* sink, const char* name, ResTable* table)
     const void* text2 = (s.begin == s.end) ? (const void*)&g_13f6254 : (const void*)s.begin;
     ((ResSink*)sink)->v04(text2);
     if (s.begin != 0 && (((int)((char*)s.cap - (char*)s.begin)) & 0xfffffffe) > 2)
-        opdel(s.begin);
+        operator delete[](s.begin);
     return result;
 }
 
@@ -5059,7 +5056,7 @@ void __cdecl FUN_00b768d0(void* first, void* last, void* a3, void* a4)
         char uninit[12];
         FUN_00b74c20(buf, buf + n * 0xc, uninit);
         FUN_00b75c60(first, last, buf, a4);
-        opdel(buf);
+        operator delete[](buf);
     }
 }
 
@@ -7323,7 +7320,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
     }
     gPieMenuScreen = screen;
     gPieMenuShown = 1;
-    void* mem = operator_new(200, "Simulator/Pie Menu", 0, 0, 0, 0);
+    void* mem = operator new[](200, "Simulator/Pie Menu", 0, 0, 0, 0);
     if (mem)
         pie = (IV_s00b7_cc60*)((void*(__fastcall*)(void*))SPUIPieMenu_ctor)(mem);
     IV_s00b7_cc60* old = (IV_s00b7_cc60*)gPieMenu;
@@ -7370,7 +7367,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
 
     void* srv = FUN_00b3d240();
     ((void(__thiscall*)(void*, int))VT(srv, 0x64))(srv, 0x303d8d78);
-    void* sp = operator_new(0x14, "Simulator/cPieMenuScreenPosition", 0, 0, 0, 0);
+    void* sp = operator new[](0x14, "Simulator/cPieMenuScreenPosition", 0, 0, 0, 0);
     void* scr = sp ? ((void*(__fastcall*)(void*, int, int*))SPUIPieMenuScreenPos_ctor)(sp, 0, screen) : 0;
     ((void(__fastcall*)(void*, int, float, float, void*, int))FUN_00819ad0)
         (gPieMenu, 0, f1, f2, scr, 7);
@@ -7412,7 +7409,7 @@ int* FUN_00b7d000(int* src, int* end, int* dst)
                 dst[2] = (int)0x1667bae;
             } else {
                 int size = (int)n * 2;
-                int m = (int)operator_new(size, "Simulator", 0, 0,
+                int m = (int)operator new[](size, "Simulator", 0, 0,
                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
                 dst[0] = m;
                 dst[1] = m;
@@ -7463,7 +7460,7 @@ void __fastcall FUN_00b7d180(int* vec, int /*edx unused*/, int* pos, int* value)
     if (cap == 0)
         n = 0;
     else
-        n = (WStr_s00b7_cc60*)operator_new(cap * 0x18, "Simulator", 0, 0,
+        n = (WStr_s00b7_cc60*)operator new[](cap * 0x18, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     WStr_s00b7_cc60* mid = (WStr_s00b7_cc60*)FUN_00b7d000((int*)v->mpBegin, pos, (int*)n);
     FUN_00b7cf50((int*)v->mpBegin, pos, (int)n);

@@ -2,6 +2,7 @@
 // Object file: Swarm/VisualEffect.obj.  Uses canonical headers under src/game/include.
 // Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "EA/COM/IUnknown32.h"
@@ -54,8 +55,8 @@ static inline uint32_t ReadBitset32(const unsigned char (&bits)[4])
 }
 
 // Retail constants, vtables, and external helpers (address in comment).
-static const float g_one = 1.0f;                            // 0x01485720 (1.0f)
-static const float g_zero = -1.0f;                           // 0x013eb1bc (0.0f)
+extern const float g_one;                            // 0x01485720 (1.0f)
+extern const float g_zero;                           // 0x013eb1bc (0.0f)
 extern const Vector3f g_defaultPosition;             // 0x01677a2c
 extern const Vector3f g_defaultWorldUp;              // 0x01677a04
 extern const float g_defaultRangeMin;                // 0x016779fc
@@ -74,7 +75,6 @@ extern void* g_componentBaseRefCountVtable;          // 0x013f2194
 
 extern EA::Random::RandomLinearCongruential g_swarmRng; // 0x016778dc
 extern "C" EA::Messaging::Server* EA_Messaging_GetServer(); // 0x00883860
-extern "C" void* EAAllocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 extern "C" void EASTLDeallocate(void* p);            // 0x00f47380
 
 // Interface mirror of EA::Swarm::cIBone (src/game/include/EA/Swarm/cIBone.h has unnamed slots).
@@ -955,7 +955,7 @@ bool VisualEffectRetail::SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val)
         if (idx > 9)
             return false;
         if (!mParams) {
-            void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
+            void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
             EffectParamsRetail* p = mem ? new (mem) EffectParamsRetail() : 0;
             mParams = p;
         }
@@ -1081,7 +1081,7 @@ bool VisualEffectRetail::SetFloatParams(uint32_t type, const float* data, int co
         return false;
     }
     if (mParams == 0) {
-        void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
+        void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
         if (mem)
             new (mem) EffectParamsRetail();
         mParams = static_cast<EffectParamsRetail*>(mem);
@@ -1122,7 +1122,7 @@ bool VisualEffectRetail::SetIntParams(uint32_t type, const int* data, int count)
     if (type > 0xa)
         return false;
     if (mParams == 0) {
-        void* mem = EAAllocate(sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
+        void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
         if (mem)
             new (mem) EffectParamsRetail();
         mParams = static_cast<EffectParamsRetail*>(mem);

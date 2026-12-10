@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUILargeAssetView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include "SP/eModelType.h"
@@ -10,8 +11,8 @@
 #include <stdio.h>
 
 // unnamed retail callees and globals (address in the comment)
-static const float gF13eb960 = 0.01f;   // 0x013eb960
-static const float gF13ef580 = 0.02f;   // 0x013ef580
+extern float gF13eb960;   // 0x013eb960
+extern float gF13ef580;   // 0x013ef580
 extern int   gVt140075c;  // 0x0140075c
 
 // ---- items of slice s0066afd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -37,6 +38,8 @@ struct cSPUILayout_s0066_afd0 {
 };
 void* __cdecl SP_AssetBrowser();                   // 0x00401030
 struct Prop { float* GetFloat(); };                // 0x0041ea70
+extern float gF13eb960;   // 0x013eb960
+extern float gF13ef580;   // 0x013ef580
 extern int   gVt140075c;  // 0x0140075c
 struct ColourCfg {
     void FUN_0066bd80(cSPUILayout_s0066_afd0* layout);
@@ -46,7 +49,6 @@ struct ColourCfg {
 // ---- items of slice s0066bf70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int gVt13ef094;   // 0x013ef094
 typedef void  (__thiscall *FnVoidI)(void*, int);
-void  __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct Sub70_s0066_bf70 { void FUN_00f47040(); };   // 0x00f47040  (thiscall: pointer in ecx, no stack args)
 void* __cdecl SP_AppSystem();                        // 0x0067dd00
 void  __cdecl FUN_00571db0(void* h, void* a, void* b, void* c, void* d);
@@ -926,7 +928,7 @@ void __fastcall FUN_0066c370(void* self)
 // ---- the large asset view's message handlers and constructor body -----------------------------------------
 extern const char kUserTagFormat[];       // 0x014007c4  "tag:spore.com,2006:user/%I64u"
 extern const char kShareMessageText[];    // 0x01527f38
-static const float kHalf = 0.5f;                       // 0x01471064
+extern float kHalf;                       // 0x01471064
 extern void* vtLargeViewWinProcInit[];    // 0x013eb384 (transient, stored by the base constructors first)
 extern void* vtLargeViewAuxInit[];        // 0x01400744
 extern void* vtLargeViewRefCountInit[];   // 0x013ec458
@@ -970,7 +972,7 @@ struct Str8 {
     char* mpBegin; char* mpEnd; char* mpCapacity;
     Str8(int unused, const char* fmt, ...);                 // 0x00472f50
     ~Str8() {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin);   // 0x00f47380
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);   // 0x00f47380
     }
 };
 // The IHandlerRC sub-object (view + 4): the message server delivers messages through it.
@@ -1062,7 +1064,7 @@ Cb70* Cb70::FUN_0066cb70(unsigned flags)
     p = *(void**)((char*)this + 0xc);  if (p) ((RefObj_s0066_bf70*)p)->Release();
     p = *(void**)((char*)this + 8);    if (p) ((RefObj_s0066_bf70*)p)->Release();
     *(void**)this = &gVt13ef094;
-    if (flags & 1) EASTL_allocator_deallocate(this);
+    if (flags & 1) operator delete[](this);
     return this;
 }
 

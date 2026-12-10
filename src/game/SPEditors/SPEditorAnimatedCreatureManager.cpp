@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_15fd918[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
 
@@ -14,8 +15,8 @@ extern float gAnimVecX;     // 0x015e590c
 extern float gAnimVecY;     // 0x015e5910
 extern float gAnimVecZ;     // 0x015e5914
 extern float gAnimScale;    // 0x015e5984
-static const float gAnimHalf = 0.5f;     // 0x01471064
-static const float gAnim2_5 = 2.5f;      // 0x013f6488
+extern float gAnimHalf;     // 0x01471064
+extern float gAnim2_5;      // 0x013f6488
 #include <math.h>
 #include <intrin.h>
 #include "SP/cAnimInfo.h"
@@ -102,7 +103,7 @@ public:
 // ---- items of slice s0059acb0 end
 
 // ---- items of slice s0059b4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kPi59 = 3.1415927f;      // 0x013f64d4
+extern float kPi59;      // 0x013f64d4
 extern float kTwoPi59;   // 0x0150dff4
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 inline void* operator new(size_t, void* p) { return p; }
@@ -191,9 +192,6 @@ extern "C++" void RBTreeInsert(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl:
                                eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor, int insertionSide);  // 0x009216a0
 eastl::rbtree_node_base_s0059_b4b0* RBTreeIncrement(const eastl::rbtree_node_base_s0059_b4b0* pNode);       // 0x00921580
 void RBTreeErase(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor);  // 0x00921880
-void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags, unsigned int debugFlags,
-                               const char* file, int line);                            // 0x00f473a0
-void EASTL_allocator_deallocate(void* p);                                              // 0x00f47380
 namespace eastl {
 template <typename K, typename V>
 class rbtree_s0059_b4b0 {
@@ -211,7 +209,7 @@ public:
 
     node_type* DoCreateNode(const value_type& value)
     {
-        node_type* const pNode = (node_type*)EASTL_allocator_allocate(
+        node_type* const pNode = (node_type*)operator new[](
             sizeof(node_type), "Editor", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
@@ -221,7 +219,7 @@ public:
     void DoFreeNode(node_type* pNode)
     {
         pNode->mValue.~value_type();
-        EASTL_allocator_deallocate(pNode);
+        operator delete[](pNode);
     }
 
     iterator DoInsertValueImpl(rbtree_node_base_s0059_b4b0* pNodeParent, const value_type& value, bool bForceToLeft)
@@ -603,7 +601,7 @@ public:
     iterator erase(iterator position);                                                // 0x0059C460
     node_type* DoCreateNode(const value_type& value)
     {
-        node_type* const pNode = (node_type*)EASTL_allocator_allocate(
+        node_type* const pNode = (node_type*)operator new[](
             sizeof(node_type), "Editor", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);

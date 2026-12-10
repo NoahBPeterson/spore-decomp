@@ -322,8 +322,8 @@ struct C_s00c296b0
 // ---- items of slice s00c289b0 end
 
 // ---- items of slice s00c299e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_1485720 = 1.0f;   // 1.0f                 0x01485720
-static const float g_13eb1bc = -1.0f;   // -1.0f                0x013eb1bc
+extern float g_1485720;   // 1.0f                 0x01485720
+extern float g_13eb1bc;   // -1.0f                0x013eb1bc
 extern float g_1470f1c;   // 2.0f                 0x01470f1c
 extern float g_1471064;   // 0.5f                 0x01471064
 float g_1572420 = 3.14159274f;

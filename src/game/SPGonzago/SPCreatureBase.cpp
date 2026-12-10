@@ -2508,7 +2508,7 @@ uint32_t QueryCreatureBodyParts(cSPCreatureBase_s00c1_7350* self, int32_t kind, 
 // ---- items of slice s00c18b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kRealZero;      // 0x01485378  _HK_REAL_ZERO
 extern const float kSqrtEpsilon;   // 0x013ec4b8
-static const float kThree = 3.0f;         // 0x013eb95c
+extern const float kThree;         // 0x013eb95c
 extern float  gZeroVecX;           // 0x0168d910
 extern float  gZeroVecY;           // 0x0168d914
 extern float  gZeroVecZ;           // 0x0168d918
@@ -2527,7 +2527,7 @@ extern int gAbilityStatesAllocator;  // 0x013ebb38 (eastl allocator)
 extern const float kLeapRadiusScale; // 0x01582fd8
 extern const float kDefaultSpeedCap; // 0x01582fc0
 extern const float kCe80Boost;       // 0x0150c900
-static const float kHalf = 0.5f;            // 0x01471064
+extern const float kHalf;            // 0x01471064
 extern const float kClampLow;        // 0x013eb8c8
 extern const float kPlenEpsilon;     // 0x01488874
 typedef unsigned int   uint32;
@@ -4593,7 +4593,7 @@ extern "C" int     FUN_00c02790(void*);
 extern float g_015d96b8;   // 0x015d96b8
 float gRandomScaleMin;   // 0x01687a54
 float gRandomScaleMax;   // 0x01687a58
-static const float g_01471064 = 0.5f;   // 0x01471064
+extern float g_01471064;   // 0x01471064
 float gCreatureHalfPi = 1.5707964f;           // 0x01571278
 float gCreatureAxisX[3] = {1.0f, 0.0f, 0.0f};   // 0x0157127c
 float gCreatureAxisY[3] = {0.0f, 1.0f, 0.0f};   // 0x01571288
@@ -5339,8 +5339,6 @@ struct CreatureBase_s00c1_4350 {
     int  FUN_00c0e170(int a);                                   // 0x00c0e170
     void FUN_00c0cff0(int a);                                   // 0x00c0cff0
 };
-void*  EAAllocate(uint32_t size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-void   EAFree(void* p);                                                                       // 0x00f47380
 int    FUN_009ff6f0_s00c1_4350(void* a, void* b);                                                        // 0x009ff6f0
 void   Matrix3FromQuaternion(Matrix3* out, const Quaternion_s00c1_4350* q);                              // 0x0059c190
 void*  GetCurrentGameMode_s00c1_4350();                                                                  // 0x00b5b800
@@ -5419,7 +5417,7 @@ extern "C" GameModeObj* __cdecl FUN_00b3d320_s00c1_6340();                      
 extern float const kLookAtScale;        // 0x01473c70  (10.0f)
 extern float const kZero;               // 0x01485378
 extern float const kEpsilon;            // 0x013ec4b8  (1e-8f)
-static const float kMilli = 0.001f;              // 0x013f9428  (0.001f)
+extern float const kMilli;              // 0x013f9428  (0.001f)
 extern float const kNetScaleA;          // 0x01571728
 extern float const kNetScaleB;          // 0x0157172c
 extern bool const gUseGroundMotion;     // 0x0169e381
@@ -5938,7 +5936,6 @@ public:
 void  FUN_00b3d290(void* pSearch, void* pCtx);                        // 0x00b3d290
 void* FUN_00ac65d0(void* pSearch, void* pCtx, Vec3f* pPos, u32 a, f32 f,
                    void* pHint, void* pOut, u32 flags, u32 b);        // 0x00ac65d0
-void  EASTL_deallocate(void* p);                                      // 0x00f47380
 static inline void* VFn(void* pObj, u32 slot)
 {
     return *(void**)((u8*)*(void**)pObj + slot);
@@ -5970,7 +5967,7 @@ static inline void FreeHashTable(void* tab)
             *(void**)(t + 0x1c) = b;
         }
         else
-            EASTL_deallocate(b);
+            operator delete[](b);
     }
 }
 // ---- items of slice s00c1bad0 end
@@ -10917,14 +10914,14 @@ cContentValidationSummarizer* GetContentValidationSummarizer()
     struct V0 {
         virtual void f() {}
     };
-    void* mem = EAAllocate(0x10, "Simulator/LocomotionStrategy_Template", 0, 0, 0, 0);
+    void* mem = operator new[](0x10, "Simulator/LocomotionStrategy_Template", 0, 0, 0, 0);
     V0* p = mem ? (V0*)(new (mem) Derived()) : 0;
     *(cContentValidationSummarizer* volatile*)&sSingleton = (cContentValidationSummarizer*)p;
     p->f();
     return sSingleton;}
 
-static const char g_simulatorName_13f09b4[] = "Simulator";   // 0x013f09b4 "Simulator"
-static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";       // 0x013ebb38 EASTL allocator.h path
+extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
+extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
 
 // @ 0x00c144e0
 void* Pool_s00c1_4350::Alloc(uint32_t* out)
@@ -10934,7 +10931,7 @@ void* Pool_s00c1_4350::Alloc(uint32_t* out)
         mpFree = (PoolNode*)node->mNext;
     } else {
         int size = mnAllocSize;
-        node = (PoolNode*)EAAllocate(size, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
+        node = (PoolNode*)operator new[](size, g_simulatorName_13f09b4, 0, 0, g_allocFile_13ebb38, 0xd1);
     }
     if (node != 0) {
         node->mNext = out[0];
@@ -10952,7 +10949,7 @@ struct RefSlot_s00c1_4530 {
 struct Pool_s00c1_4530 {
     RefSlot_s00c1_4530 mSlots[7];
     RefSlot_s00c1_4530 mLast;  // +0x1c
-    static void operator delete(void* p) { EAFree(p); }
+    static void operator delete(void* p) { operator delete[](p); }
 };
 void DestroyPool()
 {
@@ -13275,14 +13272,14 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     if (p)
     {
         ((M*)p)->FUN_00bc9fa0();
-        EASTL_deallocate(p);
+        operator delete[](p);
     }
 
     p = mpBehaviorTreeData;                // +0xb4c
     if (p)
     {
         ((M*)p)->FUN_00bcae90();
-        EASTL_deallocate(p);
+        operator delete[](p);
     }
 
     ((M*)((u8*)this + 0xf84))->FUN_0075f3f0();       // free the list at +0xf84
@@ -13334,7 +13331,7 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
 
     p = *(void**)((u8*)this + 0xe98);
     if (p && *(int*)((u8*)p - 4) != 0)
-        EASTL_deallocate(p);
+        operator delete[](p);
 
     p = *(void**)((u8*)this + 0xe7c);
     if (p)
@@ -13343,11 +13340,11 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
     ((M*)((u8*)this + 0xe40))->FUN_00c144b0(*(void**)((u8*)this + 0xe40), *(void**)((u8*)this + 0xe44));
     p = *(void**)((u8*)this + 0xe40);
     if (p && *(int*)((u8*)p - 4) != 0)
-        EASTL_deallocate(p);
+        operator delete[](p);
 
     p = *(void**)((u8*)this + 0xe24);
     if (p && *(int*)((u8*)p - 4) != 0)
-        EASTL_deallocate(p);
+        operator delete[](p);
 
     ((M*)((u8*)this + 0xe08))->FUN_009a9600(*(void**)((u8*)this + 0xe14));   // rbtree nuke
 
@@ -13356,11 +13353,11 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
 
     p = *(void**)((u8*)this + 0xc28);
     if (p && *(int*)((u8*)p - 4) != 0)
-        EASTL_deallocate(p);
+        operator delete[](p);
 
     p = *(void**)((u8*)this + 0xbc0);
     if (p && *(int*)((u8*)p - 4) != 0)
-        EASTL_deallocate(p);
+        operator delete[](p);
 
     ((M*)mGonzagoTimer)->FUN_00b638b0();         // +0xb90
 
@@ -13374,7 +13371,7 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
 
     p = mpNameBegin;                // +0xb38
     if ((((u8*)mpNameEnd - (u8*)p) & ~1) > 2 && p)
-        EASTL_deallocate(p);
+        operator delete[](p);
 
     ((M*)((u8*)this + 0x670))->FUN_00c7d650();
     ((M*)((u8*)this + 0x5a8))->FUN_00bfcd00();
@@ -13420,7 +13417,7 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1c080(u32 a, Vec3f* pPos, Vec3f* pDir, f
     ((M*)mCurve)->FUN_00ac4570(mpCurveBegin, mpCurveEnd);       // erase the whole curve span
 
     if (goal.mpNext && *(int*)((u8*)goal.mpNext - 4) != 0)
-        EASTL_deallocate(goal.mpNext);
+        operator delete[](goal.mpNext);
 }
 
 // @ 0x00c1c1d0
@@ -13444,7 +13441,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeed(void* pTarget, Vec3f* pPos, 
         ((u8*)this + 0xc0, &goal);
 
     if (goal.mpNext && *(int*)((u8*)goal.mpNext - 4) != 0)
-        EASTL_deallocate(goal.mpNext);
+        operator delete[](goal.mpNext);
 
     mp_f98 = pTarget;
 
@@ -13498,7 +13495,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* pOwner, Vec3_s
             (*(void(__thiscall**)(void*, void*))((u8*)*(void**)((u8*)this + 0xc0) + 0xdc))
                 ((u8*)this + 0xc0, &local);
             if (local.mpNext && *(int*)((u8*)local.mpNext - 4) != 0)
-                EASTL_deallocate(local.mpNext);
+                operator delete[](local.mpNext);
 
             void* pR = FUN_00c41ec0();
             *(f32*)((u8*)pR + 0x20) = f0;
@@ -13588,7 +13585,7 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAndFacingAtSpeed(void* pOwner, Vec3f
         ((u8*)this + 0xc0, &goal);
 
     if (goal.mpNext && *(int*)((u8*)goal.mpNext - 4) != 0)
-        EASTL_deallocate(goal.mpNext);
+        operator delete[](goal.mpNext);
 
     mp_f98 = pOwner;
 
@@ -13660,7 +13657,7 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
         void* pObj = *(void**)(pNode + 8);
         if (pObj)
             VCall0(pObj, 0x04);
-        EASTL_deallocate(pNode);
+        operator delete[](pNode);
         pNode = pNext;
     }
     *(u8**)(pSentinel + 4) = pSentinel;
@@ -14647,7 +14644,6 @@ public:
     void insert(void* position, const uint* first, const uint* last, uint); // 0x00c1f6d0
 };
 extern "C" void* __cdecl operator_new_fun_00f473a0(uint size, const char* name, int a3, int a4, const char* file, int line);
-extern "C" void  __cdecl operator_delete_array(void* p);
 extern "C" void  __cdecl FUN_00bc4030(void* a, const void* b, const void* c);
 
 // @ 0x00c1f6d0
@@ -14724,7 +14720,7 @@ void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uin
     uint* pNewEnd = (uint*)((char*)pDst + tailBytes);
 
     if (mpBegin != 0 && mpBegin != mpFixed) {
-        operator_delete_array(mpBegin);
+        operator delete[](mpBegin);
     }
 
     mpEnd      = pNewEnd;

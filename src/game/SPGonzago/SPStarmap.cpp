@@ -46,12 +46,12 @@ public:
 // ---- items of slice s00995b20 end
 
 // ---- items of slice s01045200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char kAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                       // 0x013ebb38 "…/EASTL/allocator.h"
+extern const char kAllocatorFile[];                       // 0x013ebb38 "…/EASTL/allocator.h"
 extern float gMatrixDefault;        // 0x016e0690
 extern float gVisualPosX;           // 0x016e06b4
 extern float gVisualPosY;           // 0x016e06b8
 extern float gVisualPosZ;           // 0x016e06bc
-static const float kRealOne = 1.0f;        // 0x01485720
+extern const float kRealOne;        // 0x01485720
 typedef unsigned char byte;
 struct Vector3_s0104_5200 { float x, y, z; };
 class VEffect {
@@ -299,10 +299,10 @@ bool FUN_00ac8050(DebugWriter* writer, int zero, cStarRecord* rec); // 0x00ac805
 void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value);  // 0x01045370 (stays in the slice: not this object's)
 
 // ---- items of slice s01046160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_13eb1bc = -1.0f;      // 0x013eb1bc
+extern float g_13eb1bc;      // 0x013eb1bc
 extern float g_1488874;      // 0x01488874
 extern float g_1499dac;      // 0x01499dac
-static const float g_1465544 = 500.0f;      // 0x01465544
+extern float g_1465544;      // 0x01465544
 void*  __cdecl FUN_01002bd0();                                        // 0x01002bd0
 void*  __cdecl FUN_00a1ad60(void* a);                                 // 0x00a1ad60
 void*  __cdecl FUN_00ffbe50();                                        // 0x00ffbe50

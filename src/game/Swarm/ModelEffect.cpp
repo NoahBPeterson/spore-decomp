@@ -9,6 +9,7 @@ extern "C" char g_1458c38[];
 extern "C" char g_1458c3c[];
 extern "C" char g_1565550[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -20,7 +21,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // 0x011e074
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl op_new(int a, int b, int size);   // 0x11e073e
-extern "C" void __cdecl operator_delete(void* p);          // ??3@YAXPAX@Z
 extern "C" void __cdecl spherical_dir(const void* v, float* out1, float* out2);  // FUN_00a78fd0
 extern "C" void __cdecl ins_vec(int begin, int end, int count);            // 0x11e0744
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
@@ -28,7 +28,7 @@ extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
 extern "C" void* g_free_list;             // 0x1678fd8
 extern "C" const float  g_axis_x[3];      // 0x1678f44
 extern "C" const float  g_axis_y[3];      // 0x1678f48
-static const float g_one = 1.0f;            // 0x1485720
+extern "C" const float  g_one;            // 0x1485720
 extern "C" const float  g_vec_a[3];       // 0x1678ef0
 extern "C" const float  g_vec_b[3];       // 0x1678f20
 extern "C" const float  g_minf;           // 0x13f0620
@@ -37,6 +37,7 @@ extern "C" const float  g_half;           // 0x1565420
 extern "C" const double g_neg_one;        // 0x1454410
 
 // ---- items of slice s00aa1f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const float g_one;                                                              // 0x01485720 1.0f
 extern float g_identityMatrix[9];                                                // 0x01679250
 extern char g_vtbl_GmeIComponent[];                                               // 0x013f21d4
 extern char g_vtbl_GmeRefCount[];                                                 // 0x013ef094
@@ -498,14 +499,14 @@ void* cModelEffect::Destroy(uint32_t flags)
     mpRefCountVtbl = g_vtbl_cModelEffectRefCount;
     _ReadWriteBarrier();
     if (mAnimationInfo.mpBegin != 0 && *(int*)((char*)mAnimationInfo.mpBegin - 4) != 0)
-        operator_delete(mAnimationInfo.mpBegin);
+        operator delete[](mAnimationInfo.mpBegin);
     if (mRenderer != 0)
         mRenderer->Release();
     _ReadWriteBarrier();
     mpVtbl = g_vtbl_GmeIComponent;
     mpRefCountVtbl = g_vtbl_GmeRefCount;
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 

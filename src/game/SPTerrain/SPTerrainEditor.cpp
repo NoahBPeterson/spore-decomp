@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148f598[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <string.h>
 #include <intrin.h>
@@ -42,8 +43,8 @@ extern "C" void  __cdecl EA_MsgRemoveHandler(void* h, void* a, void* b, void* c,
 extern "C" void  __fastcall FUN_00f674c0(void* self);               // 0x00f674c0 (ecx=this, no args)
 extern "C" void  __cdecl FUN_00f672b0(void* p);                     // 0x00f672b0
 extern "C" void  __fastcall cViewer_dtor(void* self);               // 0x007c4000
-static const char kAllocFile[] = "Simulator";      // 0x013f09b4  "Simulator"
-static const char kAllocFile2[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";     // 0x013ebb38
+extern const char kAllocFile[];      // 0x013f09b4  "Simulator"
+extern const char kAllocFile2[];     // 0x013ebb38
 extern "C" void __cdecl VectorCopy(void* dst, const void* src, int elemSize, int count,
                                    void* ctor);   // 0x00406540
 extern "C" void __cdecl kVec3Ctor();              // 0x004098a0
@@ -583,8 +584,8 @@ struct BrushHugeElem { uint32 v[0x71]; };
 extern "C" void __stdcall VectorCopyCtorIterator(void* dst, const void* src, int elemSize,
                                                  int count, void* ctor);   // 0x00406540
 extern "C" void BrushVertexCopyCtor(void* dst, const void* src);           // 0x00705c00
-static const char gSimulatorName[] = "Simulator";   // 0x013f09b4
-static const char gAllocatorPath[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38
+extern const char gSimulatorName[];   // 0x013f09b4
+extern const char gAllocatorPath[];   // 0x013ebb38
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 namespace SP {
 struct cBrushVertex {                 // 0x1c
@@ -931,16 +932,15 @@ void* __cdecl SP_CreateMesh(int a);                              // 0x00761840
 // ---- items of slice s00f66050 end
 
 // ---- items of slice s00f66f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_one_1485720 = 1.0f;              // 0x01485720 = 1.0f
-static const float g_half_1471064 = 0.5f;             // 0x01471064 = 0.5f
+extern float g_one_1485720;              // 0x01485720 = 1.0f
+extern float g_half_1471064;             // 0x01471064 = 0.5f
 extern float g_c_13eb1bc;                // 0x013eb1bc = -1.0f
 extern float g_c_1470f1c;                // 0x01470f1c = 2.0f
 extern float g_c_148f69c;                // 0x0148f69c = 1.0039062f (0x3f808081)
-static const float g_c_148f6a0 = 1.5259022e-05f;                // 0x0148f6a0 = 1.5259022e-05f
-static const float g_c_148f6a4 = 0.32156864f;                // 0x0148f6a4
-static const float g_c_148f6a8 = 0.5137255f;                // 0x0148f6a8
+extern float g_c_148f6a0;                // 0x0148f6a0 = 1.5259022e-05f
+extern float g_c_148f6a4;                // 0x0148f6a4
+extern float g_c_148f6a8;                // 0x0148f6a8
 void* __cdecl EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-void  __cdecl operator_delete(void* p);                                                     // 0x00f47380
 void* __cdecl TerrainManager();                                                             // 0x0067dda0
 void  __cdecl RWFillSpriteTexture(void* dst, unsigned a, int b);                                  // 0x011f0440
 struct TerrainDraw {
@@ -1723,7 +1723,7 @@ void TempExtract::Destroy()
         hB_handle = (void*)-1;
     }
     if (buf1) {
-        operator_delete(buf1);
+        operator delete[](buf1);
         buf1 = 0;
     }
     if (hA_tex != 0) {
@@ -1733,7 +1733,7 @@ void TempExtract::Destroy()
         hA_handle = (void*)-1;
     }
     if (buf0) {
-        operator_delete(buf0);
+        operator delete[](buf0);
         buf0 = 0;
     }
 }
@@ -2721,7 +2721,7 @@ void cTerrainEditor_s00f6_9a30::Destroy()
             _InterlockedExchangeAdd(c, 0);
     }
     if (mUploadHeightMapTexture && *(int*)((char*)mUploadHeightMapTexture - 4) != 0)
-        operator_delete(mUploadHeightMapTexture);
+        operator delete[](mUploadHeightMapTexture);
     if (mTextureType) {
         void** vt = *(void***)mTextureType;
         ((void(__thiscall*)(void*))vt[1])(mTextureType);
@@ -2932,7 +2932,7 @@ void QuadSource::Release()
 {
     TexDesc* tex = mTex1d4.mpBegin;
     if (tex != 0 && *(int*)((char*)tex - 4) != 0)
-        operator_delete(tex);
+        operator delete[](tex);
     char* res = mDesc80.mpRes;
     if (res != 0)
         RefRelease((int*)(res + 8));
@@ -3045,11 +3045,11 @@ void QuadNode::FreeAll()
         next = it->mpNext;
         void* res = it->mpRes1dc;
         if (res != 0 && *(int*)((char*)res - 4) != 0)
-            operator_delete(res);
+            operator delete[](res);
         void* cnt = it->mpRef88;
         if (cnt != 0)
             RefRelease((int*)((char*)cnt + 8));
-        operator_delete(it);
+        operator delete[](it);
     }
 }
 
@@ -3090,7 +3090,7 @@ void QuadMgr::Destroy()
     void* viewer = mpViewer1c;
     if (viewer != 0) {
         cViewer_dtor(viewer);
-        operator_delete(viewer);
+        operator delete[](viewer);
     }
     mpViewer1c = 0;
     gQuadNodeList.FreeAll();

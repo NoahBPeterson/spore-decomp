@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1453948[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
 #include <string.h>
@@ -269,11 +270,9 @@ struct cListener_s00a3_af80 {
 // ---- items of slice s00a3af80 end
 
 // ---- items of slice s00a3bc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kTinyX = 0.01f;                         // 0x013eb960 (0.01f)
-static const float kOne = 1.0f;                           // 0x01485720 (1.0f)
+extern const float kTinyX;                         // 0x013eb960 (0.01f)
+extern const float kOne;                           // 0x01485720 (1.0f)
 extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
-extern "C" void* __cdecl FUN_00f473a0(uint32_t nSize, const char* pName,
-                                      int32_t a1, int32_t a2, int32_t a3, int32_t a4);  // 0x00f473a0 operator new
 struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V3(float a, float b, float c) : x(a), y(b), z(c) {}
     V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
     friend V3 operator*(float s, const V3& v) { return V3(s * v.x, s * v.y, s * v.z); }
@@ -1080,7 +1079,7 @@ void FUN_00a3cac0(cMapDescription* pDesc, EA::IO::IWriter* pWriter)
 cMapDescription* FUN_00a3cb20(EA::IO::IReader* pReader, int32_t nVersion)
 {
     cMapDescription* pDesc;
-    void* pMemory = FUN_00f473a0(0x14, "Swarm", 0, 0, 0, 0);
+    void* pMemory = operator new[](0x14, "Swarm", 0, 0, 0, 0);
     if (pMemory != 0) {
         cMapDescription* pNew = (cMapDescription*)pMemory;
         pNew->m0c = 1.0f;

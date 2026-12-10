@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPCreatureCamera.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cLocalInputState.h"
@@ -517,7 +518,7 @@ extern float g_1582858;
 extern float g_158285c;
 extern float g_1582860;
 extern float g_1582864;
-static const float g_13eb95c = 3.0f;   // 0x013eb95c
+extern const float g_13eb95c;   // 0x013eb95c
 extern const float g_1470f1c;   // 0x01470f1c
 extern float g_1582870;
 extern float g_1582874;
@@ -874,7 +875,7 @@ struct Cam {
 
 // ---- items of slice s00d25ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb8c8;
-static const float g_1485720 = 1.0f;
+extern float g_1485720;
 extern uint8_t g_169defc;
 #ifndef nullptr
 #endif
@@ -1109,7 +1110,6 @@ struct RbNode {
 };
 RbNode* __cdecl RBTreeIncrement(RbNode* node);            // 0x00921580
 void RemoveHandler(void* a, void* b, void* c, void* d, void* e); // 0x00571db0
-void __cdecl OpDelete(void* p);                                  // 0x00f47380
 struct cLocalInputState_s00d2_8900 {
     char data[0x48];
     cLocalInputState_s00d2_8900();                  // 0x00697960
@@ -2933,7 +2933,7 @@ void cCreatureCamera_s00d2_8900::UpdateDesiredLookAt()
 
     // Release the query's heap-allocated handler buffer if one was allocated.
     if (q.mpHandlerBegin != 0 && ((int32_t*)q.mpHandlerBegin)[-1] != 0)
-        OpDelete(q.mpHandlerBegin);
+        operator delete[](q.mpHandlerBegin);
 }
 
 // @ 0x00d28e10
@@ -3119,7 +3119,7 @@ bool CollectMessageHandlers(MsgSource* src, MsgMap* map)
                             (*(HandlerObj**)r)->ReleaseHandler();
                     }
                     if (vec.mpBegin && ((SpVecAllocHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-                        OpDelete(vec.mpBegin);
+                        operator delete[](vec.mpBegin);
                     return true;
                 }
                 void* key = h;
@@ -3143,7 +3143,7 @@ bool CollectMessageHandlers(MsgSource* src, MsgMap* map)
             (*(HandlerObj**)r)->ReleaseHandler();
     }
     if (vec.mpBegin && ((SpVecAllocHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-        OpDelete(vec.mpBegin);
+        operator delete[](vec.mpBegin);
     return result;
 }
 

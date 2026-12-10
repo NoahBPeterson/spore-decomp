@@ -1,3 +1,4 @@
+#include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "sse_helpers.h"
 // src/game/SPGonzago/SPUIEventLog.cpp -- migrated from slice(s) s00dd4b20, s00dd7970, s00dd6a70, s00dd5a30 by tools/migrate/rewrite.py
@@ -26,7 +27,7 @@ float gEventFadeDuration;         // shade-alpha animation length
 extern float g_016a0adc;         // iconic-mode threshold
 float gEventFadeDelay;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
-static const float g_013eb1bc = -1.0f;         // -1.0f
+extern float g_013eb1bc;         // -1.0f
 extern float g_01477fbc;         // 100.0f
 extern wchar_t g_01667bac[];     // eastl empty string storage
 extern const char g_015d9c70;
@@ -34,7 +35,7 @@ extern const char g_015d9c70;
 
 // ---- items of slice s00dd5a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_016a095c;      // iconic-mode image layout id
-static const float g_01486110 = 5.0f;         // +5.0 area padding
+extern float g_01486110;         // +5.0 area padding
 struct Object {
     virtual int AddRef();          // +0x00 slot 0
     virtual int Release();         // +0x04 slot 1
@@ -420,7 +421,7 @@ struct cSPUIEventLog_s00dd_6a70 {
 
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t gEventLogItemName[];                          // 0x0147cdf0
-static const char gEventLogLayoutName[] = "UI/EventLogItemLayout";                           // 0x0147ce0c
+extern const char gEventLogLayoutName[];                           // 0x0147ce0c
 struct ChildIter {
     void* mpNode;
     ChildIter() : mpNode(0) {}
@@ -459,7 +460,6 @@ class cSPUILayout_s00dd_4b20 { public:
     void SetVisibility(int b);                                     // 0x00810590
     IWindow_s00dd_4b20* FindWindowByID(uint32_t id, bool recursive);          // 0x008105b0
 };
-void* __cdecl SPUIOperatorNew(int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 extern cSPUILayout_s00dd_4b20** gpLayoutStackBegin;                           // 0x015a2c40
 extern cSPUILayout_s00dd_4b20** gpLayoutStackEnd;                             // 0x015a2c44
 // ---- items of slice s00dd4b20 end
@@ -565,7 +565,7 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
         return layout;
     }
 
-    cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)SPUIOperatorNew(0x18, gEventLogLayoutName, 0, 0, 0, 0);
+    cSPUILayout_s00dd_4b20* layout = (cSPUILayout_s00dd_4b20*)operator new[](0x18, gEventLogLayoutName, 0, 0, 0, 0);
     layout = layout ? layout->ctor() : 0;
     layout->AddRef();
     layout->Init(gEventLogItemName, 0x40464100, true, 0x3469e7a3);

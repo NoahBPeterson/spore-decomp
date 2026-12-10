@@ -15,8 +15,8 @@ extern "C" char g_13ef534[];
 // unnamed retail callees and globals (address in the comment)
 extern void* g_vtblFB0;         // 0x01461390
 extern const float kOne;       // 0x01485720 = 1.0f
-static const float kHalf = 0.5f;      // 0x01471064 = 0.5f
-static const float kMilli = 0.001f;     // 0x013f9428 = 0.001f
+extern const float kHalf;      // 0x01471064 = 0.5f
+extern const float kMilli;     // 0x013f9428 = 0.001f
 extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include <math.h>
 #include "SP/cPlanetModel.h"
@@ -78,6 +78,8 @@ struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
 struct FaceUV { float u, v; int face; };
 extern const float kOne;       // 0x01485720 = 1.0f
+extern const float kHalf;      // 0x01471064 = 0.5f
+extern const float kMilli;     // 0x013f9428 = 0.001f
 extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 struct TerrainMapU16 {
@@ -186,9 +188,9 @@ struct Obj50820 {
 extern const Vec3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
 
 // ---- items of slice s00b509b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_bodyF = 0.1f;                                           // 0x1488874
+extern float g_bodyF;                                           // 0x1488874
 extern float g_t0, g_t1, g_t2, g_t3, g_t4, g_t5, g_t6, g_t7, g_t8, g_t9;
-static const char g_ehFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                   // 0x13ebb38
+extern const char g_ehFile[];                                   // 0x13ebb38
 typedef uint8_t  u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
@@ -628,15 +630,15 @@ extern "C" void   FUN_01083400(void* world, void* phantom);  // 0x01083400 hkWor
 extern "C" char   DAT_01569aba;                         // 0x01569aba  symmetry enabled flag
 extern "C" float  DAT_015ba104;                         // 0x015ba104  box hull thickness
 extern float g_convexRadius;                                             // 0x015ba104
-static const float DAT_01471064 = 0.5f;                         // 0x01471064  one half
+extern "C" float  DAT_01471064;                         // 0x01471064  one half
 extern "C" float  DAT_01461294;                         // 0x01461294
 extern "C" void*  HKMEM_S_INSTANCE;                     // 0x016e4178  hkMemory::s_instance
 extern "C" void* HKWORLD_S_INSTANCE;    // (declared above)
 extern "C" int*  FUN_00496140(int* out, int which);   // 0x00496140  D961::Find
 extern "C" float sqrtf(float);
 extern "C" void* FUN_00921340(int a);                 // 0x00921340
-static const float F_013f0620 = 10000.0f;                    // 0x013f0620
-static const float F_01470f1c = 2.0f;                    // 0x01470f1c
+extern "C" const float F_013f0620;                    // 0x013f0620
+extern "C" const float F_01470f1c;                    // 0x01470f1c
 typedef unsigned int uint;
 struct __declspec(align(16)) Vec4_s00b5_37f0 { float x, y, z, w; };
 struct EIt { void* node; void* pad; };

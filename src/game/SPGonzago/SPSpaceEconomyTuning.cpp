@@ -2,6 +2,7 @@
 extern "C" char g_1416f14[];
 extern "C" char g_14996d4[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include "SP/cSPCreatureCitizen.h"
@@ -10,9 +11,9 @@ extern "C" char g_14996d4[];
 using SP::cEmpire;
 
 // Retail tuning constants loaded from the game's data segments.
-static const float g_1 = 1.0f;        // 0x01485720
+extern float g_1;        // 0x01485720
 extern float g_0;        // 0x01485378
-static const float g_0_01 = 0.01f;     // 0x013eb960
+extern float g_0_01;     // 0x013eb960
 extern float g_0_04;     // 0x013ef53c
 
 typedef unsigned int uint;
@@ -45,7 +46,6 @@ struct VtableDtor2 {
     virtual void e00();
     virtual void e04();
 };
-void  __cdecl operator_delete__(void* p);              // 0x00f47380
 struct cSPSpaceEconomyTuning {
     char pad0[8];
     cPropertyList* mPropList;                             // +8
@@ -257,14 +257,14 @@ void* cSPSpaceEconomyTuning::f010308d0(char flags)
     int* q = (int*)((int*)self)[3];
     if (q != 0) {
         if (*(int*)((char*)q - 4) != 0)
-            operator_delete__(q);
+            operator delete[](q);
     }
     int* r = (int*)((int*)self)[2];
     if (r)
         ((VtableDtor2*)r)->e04();
     *(void**)self = (void*)g_1416f14;
     if (flags & 1)
-        operator_delete__(self);
+        operator delete[](self);
     return self;
 }
 

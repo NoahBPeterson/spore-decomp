@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "hkVector4.h"
 
@@ -15,11 +16,11 @@ extern unsigned int sPhantomKeyGuard, sPhantomKey, sCollisionPhantomKeyGuard, sC
 extern float gForceScale;
 extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
 	g_1569678, g_1569680, g_1569684, g_1569688, g_156968c, g_1569690, g_1569694;
-static const float g_hkRealOne = 1.0f;                  // 0x01485720
-static const float g_013eb960 = 0.01f;                   // 0x013eb960
-static const float g_01470f1c = 2.0f;                   // 0x01470f1c
-static const float g_013ec4d0 = 100.0f;                   // 0x013ec4d0
-static const float g_013f1cac = 50.0f;                   // 0x013f1cac
+extern float g_hkRealOne;                  // 0x01485720
+extern float g_013eb960;                   // 0x013eb960
+extern float g_01470f1c;                   // 0x01470f1c
+extern float g_013ec4d0;                   // 0x013ec4d0
+extern float g_013f1cac;                   // 0x013f1cac
 extern float g_f167eb78, g_f167eb7c, g_f167eb80, g_f167eb84;   // 0x0167eb78..
 extern float g_f15695fc;   // 0x015695fc
 extern float g_f15695f8;   // 0x015695f8
@@ -153,6 +154,11 @@ extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
 	g_1569678, g_1569680, g_1569684, g_1569688, g_156968c, g_1569690, g_1569694;
 struct SphereTuning { uint8 pad0[0xa8]; float fA8; float fAC; float fB0; float fB4; int iB8; };
 extern SphereTuning* g_pTuning;            // 0x0167eb70
+extern float g_hkRealOne;                  // 0x01485720
+extern float g_013eb960;                   // 0x013eb960
+extern float g_01470f1c;                   // 0x01470f1c
+extern float g_013ec4d0;                   // 0x013ec4d0
+extern float g_013f1cac;                   // 0x013f1cac
 extern float g_f167eb78, g_f167eb7c, g_f167eb80, g_f167eb84;   // 0x0167eb78..
 extern float g_f15695fc;   // 0x015695fc
 extern float g_f15695f8;   // 0x015695f8
@@ -261,9 +267,6 @@ public:
     void GetWorldPoints(Vector3* a, Vector3* b);
     void ProjectDirection(const Vector3& dir, float* centerDot, float* extent);
 };
-void* __cdecl EAAllocate(uint32_t size, const char* pName, int a, int b, const char* file,
-                         int line);                       // 0x00f473a0
-void __cdecl operator_delete(void* p);                    // 0x00f47380
 void __cdecl TriangleNormal(Vector3* out, const Vector3* a, const Vector3* b, Vector3 c); // 0x00b3d8d0
 struct RaycastFanCaster {
     bool CastFan(const float* fan, void* a2, void* a3, void* a4, const Vector3* contacts,
@@ -654,8 +657,6 @@ struct X {
 // ---- items of slice s00b43290 end
 
 // ---- items of slice s00b45170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void     FUN_00f47380(void* p);
-extern "C" void*    FUN_00f473a0(unsigned size, void* name, int p1, int p2, void* file, int line);
 struct cIface2c;
 extern "C" cIface2c* FUN_0067dcc0();
 extern "C" void     FUN_00b4d720();
@@ -736,7 +737,7 @@ struct cHash16 {
     {
         SetBuckets(mBuckets, mBucketCount);
         mNodeCount = 0;
-        if ((unsigned)mBucketCount > 1u) FUN_00f47380(mBuckets);
+        if ((unsigned)mBucketCount > 1u) operator delete[](mBuckets);
     }
 };
 struct cHash30 {
@@ -1251,9 +1252,6 @@ struct Vec44 {
     Elem44* mpCapacity;                             // +0x08
     void DoInsertValue(Elem44* position, const Elem44& value);   // 0x00b47600
 };
-void* F_f473a0(unsigned size, const char* pName, int flags, int dbgFlags,
-               const char* pFile, int line);        // 0x00f473a0  operator new
-void  F_f47380(void* p);                            // 0x00f47380  operator delete
 Elem44* F_b3d890(Elem44* first, Elem44* last, Elem44* dest);   // 0x00b3d890
 inline Elem44* UninitializedCopy44(Elem44* first, Elem44* last, Elem44* dest)
 {
@@ -1268,7 +1266,7 @@ static const char kAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static Elem44* DoAllocate44(unsigned n)
 {
-    return n ? (Elem44*)F_f473a0(n * sizeof(Elem44), "Simulator", 0, 0,
+    return n ? (Elem44*)operator new[](n * sizeof(Elem44), "Simulator", 0, 0,
                                  kAllocFile, 0xd1) : 0;
 }
 struct cObj {
@@ -1328,11 +1326,11 @@ extern void  __cdecl FUN_00b539e0(void* p);
 extern void  __cdecl FUN_00b43710(void* p);
 extern void  __cdecl FUN_00b47ee0(void* p);
 extern void  __cdecl FUN_00b475b0(void** pBegin, void** pEnd, void* pRandom);
-static const float g_1488874 = 0.1f;    // 0x01488874  0.1f
-static const float g_13eb8a0 = 0.25f;    // 0x013eb8a0  0.25f
-static const float g_13f7344 = 0.95f;    // 0x013f7344  0.95f
+extern const float g_1488874;    // 0x01488874  0.1f
+extern const float g_13eb8a0;    // 0x013eb8a0  0.25f
+extern const float g_13f7344;    // 0x013f7344  0.95f
 extern const float g_1470f1c;    // 0x01470f1c  2.0f
-static const float g_1471064 = 0.5f;    // 0x01471064  0.5f
+extern const float g_1471064;    // 0x01471064  0.5f
 extern void __cdecl operator_delete__(void* p);                  // 0x00f47380
 #pragma intrinsic(sqrt)
 typedef unsigned int  uint;
@@ -1745,9 +1743,9 @@ extern "C" bool __stdcall FUN_00b489d0(void* a, void* b, float* delta, float dis
 extern "C" bool __stdcall FUN_00b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
 extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // 0xb41ea0
 extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
-static const float g_13f51ac = -3.4028234663852886e+38f;             // -FLT_MAX
+extern float g_13f51ac;             // -FLT_MAX
 extern float g_167eb8c, g_167eb90, g_167eb94;
-static const float g_1485720 = 1.0f;             // 1.0f
+extern float g_1485720;             // 1.0f
 struct Vec3_s00b4_a720 {
     float x, y, z;
     Vec3_s00b4_a720() {}
@@ -2044,8 +2042,8 @@ extern void  __cdecl  FUN_00b4b910(uint mode);
 // ---- items of slice s00b4b590 end
 
 // ---- items of slice s00b4d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_oneF = 1.0f;                     // 0x01485720  (1.0f)
-static const float g_scale3f = 0.033333335f;                  // 0x013f6bf8
+extern float g_oneF;                     // 0x01485720  (1.0f)
+extern float g_scale3f;                  // 0x013f6bf8
 extern char  g_useSabotage;              // 0x0167ecd8
 extern char* g_physObj;                  // 0x0167ecd0
 typedef signed   int   i32;
@@ -2081,10 +2079,10 @@ struct HkObj {
 
 // ---- items of slice s00b4e1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_pi;        // 0x01569b18  (3.14159f)
-static const float g_third = 0.33333334f;     // 0x013f26dc  (0.33333334f)
-static const float g_three = 3.0f;     // 0x013eb95c  (3.0f)
+extern float g_third;     // 0x013f26dc  (0.33333334f)
+extern float g_three;     // 0x013eb95c  (3.0f)
 extern float g_one;       // 0x015695f8  (1.0f)
-static const float g_two = 2.0f;       // 0x01470f1c  (2.0f)
+extern float g_two;       // 0x01470f1c  (2.0f)
 extern float g_eps;       // 0x014612dc  (1.5258789e-05f)
 extern float g_thr1;      // 0x01569ae8  (1.0f)
 extern float g_thr400;    // 0x01569aec  (400.0f)
@@ -2532,7 +2530,7 @@ struct ObjFFB0 {
 // ---- items of slice s00b4fd80 end
 
 // ---- items of slice s00b4c270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_13f9428 = 0.001f;         // 0x013f9428  per-tick scale (0.001f)
+extern float g_13f9428;         // 0x013f9428  per-tick scale (0.001f)
 extern int   g_167ecd0;         // 0x0167ecd0
 extern void* g_164dc58;         // 0x0164dc58  pointer cell (dereferenced)
 extern char  g_15d9c68;         // 0x015d9c68  default target constant address
@@ -3037,7 +3035,7 @@ HashTable::HashTable(const HashTable& other)
     if (mnElementCount != 0) {
         unsigned size = mnBucketCount * 4;
         HNode* buckets =
-            (HNode*)EAAllocate(
+            (HNode*)operator new[](
                 size + 4, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
@@ -3048,7 +3046,7 @@ HashTable::HashTable(const HashTable& other)
             HNode** link = &mpBucketArray[i];
             for (HNode* src = other.mpBucketArray[i]; src; src = src->mpNext) {
                 HNode* node =
-                    (HNode*)EAAllocate(
+                    (HNode*)operator new[](
                         0xc, "Simulator", 0, 0,
                         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                         0xd1);
@@ -3079,7 +3077,7 @@ PoolNode* Pool::NewNode(Obj** ppObj)
         mpFreeList = (PoolNode*)node->mpObject;
     else {
         uint32_t nodeSize = mNodeSize;
-        node = (PoolNode*)EAAllocate(
+        node = (PoolNode*)operator new[](
             nodeSize, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
@@ -3108,7 +3106,7 @@ void Pool::FreeBuckets(PoolNode** buckets, uint32_t count)
                     node->mpObject = mpFreeList;
                     mpFreeList = node;
                 } else {
-                    operator_delete(node);
+                    operator delete[](node);
                 }
             }
             node = next;
@@ -3631,13 +3629,13 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact)
 // @ 0x00b45170
 void cObj45170::Destroy()
 {
-    if (mPtr90 != 0) FUN_00f47380(mPtr90);
-    if (mPtr78 != 0) FUN_00f47380(mPtr78);
+    if (mPtr90 != 0) operator delete[](mPtr90);
+    if (mPtr78 != 0) operator delete[](mPtr78);
 
     mSub58.Teardown();
 
     mSub3c.Destroy();
-    if (mPtr24 != 0) FUN_00f47380(mPtr24);
+    if (mPtr24 != 0) operator delete[](mPtr24);
     mSub08.Destroy();
 }
 
@@ -3954,7 +3952,7 @@ int cHash30::Remove(void* keyPtr)
         {
             if ((void*)n < mPoolLo || (void*)n >= mPoolHi)
             {
-                FUN_00f47380(n);
+                operator delete[](n);
             }
             else
             {
@@ -4018,7 +4016,7 @@ void* cVec3c::InitCopy(const cVec3c* src)
 {
     int   count = (int)((char*)src->mEnd - (char*)src->mBegin) / 0x3c;
     void* mem   = (count != 0)
-                ? FUN_00f473a0(count * 0x3c, g_13f09b4, 0, 0, g_13ebb38, 0xd1)
+                ? operator new[](count * 0x3c, g_13f09b4, 0, 0, g_13ebb38, 0xd1)
                 : 0;
 
     mCap   = (char*)mem + count * 0x3c;
@@ -4445,7 +4443,7 @@ void Vec44::DoInsertValue(Elem44* position, const Elem44& value)
         new(pNewPosition) Elem44(value);
         Elem44* pNewEnd = UninitializedCopy44(position, mpEnd, pNewPosition + 1);
         if (mpBegin && ((int*)mpBegin)[-1])
-            F_f47380(mpBegin);
+            operator delete[](mpBegin);
         mpEnd = pNewEnd;
         mpBegin = pNewData;
         mpCapacity = pNewData + nNewSize;
@@ -6265,7 +6263,7 @@ void SP::cGonzagoPhysics::IgnoreCollisions(SP::cSpatialObject* pA, SP::cSpatialO
 // @ 0x00b4c6d0
 void* __stdcall FUN_00b4c6d0(void* src)
 {
-    char* node = (char*)FUN_00f473a0(0x2c, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+    char* node = (char*)operator new[](0x2c, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     if (node != 0) {
         *(uint*)(node + 0)  = *(uint*)((char*)src + 0);
         void* p = *(void**)((char*)src + 4);
@@ -6378,10 +6376,10 @@ void __fastcall FUN_00b4ca60(void* /*self*/, int /*edx*/, void** arr, uint n)
             HT_s00b4_c270*   ht   = (HT_s00b4_c270*)(node + 8);
             ht->freePairs(ht->arr, ht->count);
             ht->f0c = 0;
-            if (ht->count > 1) FUN_00f47380(ht->arr);
+            if (ht->count > 1) operator delete[](ht->arr);
             void* r = *(void**)(node + 4);
             if (r != 0) ((RefObj_s00b4_c270*)r)->Release();
-            FUN_00f47380(node);
+            operator delete[](node);
         }
         arr[i] = 0;
     }
@@ -6429,7 +6427,7 @@ void* Sim_s00b4_c270::caf0(const void* key)
     HT_s00b4_c270*   nht = (HT_s00b4_c270*)((char*)it.node + 8);
     nht->freePairs(nht->arr, nht->count);
     nht->f0c = 0;
-    if (nht->count > 1) FUN_00f47380(nht->arr);
+    if (nht->count > 1) operator delete[](nht->arr);
     ((HT_s00b4_c270*)v.ht)->freePairs((void*)0x0154df28, 1);
     return (char*)it.node + 4;
 }
@@ -6485,7 +6483,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         w = g_167eb70_s00b4_c270;
         if (w != 0) {
             FUN_00b45170(w);
-            FUN_00f47380(w);
+            operator delete[](w);
         }
         g_167eb70_s00b4_c270 = 0;
     }
@@ -6495,7 +6493,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         HT_s00b4_c270* ht = (HT_s00b4_c270*)(s + 0x14c8);
         FUN_00b4ca60(ht, 0, ht->arr, ht->count);
         ht->f0c = 0;
-        if (ht->count > 1) FUN_00f47380(ht->arr);
+        if (ht->count > 1) operator delete[](ht->arr);
     }
 
     // hashtable at +0x47c
@@ -6506,7 +6504,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         *(uint*)(h + 0xc) = 0;
         if (*(uint*)(h + 8) > 1 && p != *(void**)(h + 0x30)) {
             if (p < *(void**)(h + 0x24) || p >= *(void**)(h + 0x28)) {
-                FUN_00f47380(p);
+                operator delete[](p);
             } else {
                 *(void**)p = *(void**)(h + 0x1c);
                 *(void**)(h + 0x1c) = p;
@@ -6521,7 +6519,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         char* h = s + 0x40;
         ((Recv*)h)->FUN_007611f0(*(void**)(h + 4), *(uint*)(h + 8));
         *(uint*)(h + 0xc) = 0;
-        if (*(uint*)(h + 8) > 1) FUN_00f47380(*(void**)(h + 4));
+        if (*(uint*)(h + 8) > 1) operator delete[](*(void**)(h + 4));
     }
 
     FUN_00b5b9a0(s + 4);                // ~SP::cGonzagoSubsystem
@@ -6658,7 +6656,7 @@ void Sim_s00b4_c270::d140()
     }
 
     void* hdr = vec[1];
-    if (hdr != 0 && *(int*)((char*)hdr - 4) != 0) FUN_00f47380(hdr);
+    if (hdr != 0 && *(int*)((char*)hdr - 4) != 0) operator delete[](hdr);
     if (ref != 0) ((RefObj_s00b4_c270*)ref)->Release();
 }
 

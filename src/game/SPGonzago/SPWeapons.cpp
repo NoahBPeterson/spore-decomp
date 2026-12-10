@@ -206,7 +206,7 @@ struct CResourceProjectileW2 {
 
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1em5;                          // 0x01475160
-static const float g_1em3 = 0.001f;                          // 0x013f9428
+extern float g_1em3;                          // 0x013f9428
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
 struct RefCounted {
@@ -704,8 +704,8 @@ extern "C" float __fastcall FUN_00ce6940(void* self);                           
 extern "C" unsigned int __fastcall RandomUint32Uniform(void* self, unsigned int n);  // 0x00a68fb0
 extern "C" void __fastcall FUN_00ad92d0(void* vec);                               // 0x00ad92d0 eastl::vector dtor
 extern void* gMathRandom;                                                        // 0x01601760
-static const float DAT_01485720 = 1.0f;      // _HK_REAL_ONE
-static const float DAT_013ec4d0 = 100.0f;
+extern float DAT_01485720;      // _HK_REAL_ONE
+extern float DAT_013ec4d0;
 extern float DAT_0169aa18;
 extern float DAT_0169aa1c;
 extern float DAT_0169aa20;
@@ -1394,7 +1394,6 @@ extern const float g0169a418;   // AoE source offset y
 extern const float g0169a41c;   // AoE source offset z
 extern const float g0169a410;   // effect argument
 extern const float g0147515c;   // effect argument
-extern "C" void  __cdecl operator_delete(void* p);                                        // 0x00f47380
 extern "C" void* __cdecl operator_new(unsigned int size, const char* name,
                                       int a, int b, int c, int d);                        // 0x00f473a0
 extern "C" int   __cdecl cSPLivingUniverse_GetUniverseContext();                           // 0x01021080
@@ -1746,11 +1745,11 @@ public:
 // ---- items of slice s00cb7e50 end
 
 // ---- items of slice s00cba050 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float DAT_01470f1c = 2.0f;                     // 0x01470f1c  2.0f   guide arrival radius
-static const float DAT_01486110 = 5.0f;                     // 0x01486110  5.0f   ICBM ground clearance
+extern float DAT_01470f1c;                     // 0x01470f1c  2.0f   guide arrival radius
+extern float DAT_01486110;                     // 0x01486110  5.0f   ICBM ground clearance
 extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
-static const float DAT_01471064 = 0.5f;                     // 0x01471064  0.5f   radius half
-static const float DAT_013eeda0 = 8.0f;                     // 0x013eeda0  8.0f   radius scale
+extern float DAT_01471064;                     // 0x01471064  0.5f   radius half
+extern float DAT_013eeda0;                     // 0x013eeda0  8.0f   radius scale
 struct Matrix3Rows { float m[3][3]; };
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_pf)(void*, float);
@@ -1947,6 +1946,7 @@ extern "C" int vtbl_0145dca8[];   // 0x0145dca8
 extern "C" int vtbl_01476350[];   // 0x01476350
 extern "C" int vtbl_01476240[];   // 0x01476240
 extern "C" int vtbl_01476214[];   // 0x01476214
+extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
 extern "C" int PTR_FUN_013f94d4[];                                   // 0x013f94d4
 void __fastcall SP_cGameData_ctor(void* self);            // 0x00b18660
 void __fastcall FUN_00c43860(void* self);                 // 0x00c43860
@@ -1956,7 +1956,6 @@ int  __fastcall FUN_00c30c80(void* self);                 // 0x00c30c80
 void __fastcall FUN_00bdbc20(void* self, int dummy, int a); // 0x00bdbc20
 void* __cdecl do_copy(void* first, void* last, void* dst); // 0x006782c0
 void* __cdecl eastl_vector_insert(void* dst, void* pos, unsigned int bytes); // 0x011e0744
-void* __cdecl EAAllocate(unsigned int size, const char* file, int a, int b, int c, int line); // 0x00f473a0
 int   __fastcall FUN_00829110(void* self, int dummy, int a, int b, int c); // 0x00829110
 int   __fastcall FUN_00ac97a0(void* self, int dummy, void* a, void* b);    // 0x00ac97a0
 int   __fastcall FUN_00ea0350(void* self, int dummy, void* a, void* b, void* c); // 0x00ea0350
@@ -2896,8 +2895,6 @@ struct cToolThing {
     virtual int GetID();                                      // +0x10
 };
 cGameNounManager_s00cc_15b0* SpaceGameGet();                             // 0x01002bd0
-void* __cdecl EAlloc(uint32_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
-void __cdecl EFree(void* p);                                  // 0x00f47380
 cRefObj** __cdecl CopyRefs(cRefObj*** out, cRefObj** first, cRefObj** last, cRefObj** dest, uint32_t dummy);   // 0x00829110
 // ---- items of slice s00cc15b0 end
 
@@ -4913,7 +4910,7 @@ void* cContentValidationSummarizer::FUN_00cb84b0(int flags)
     mpVtblSelf = &gVtbl013ec458;
     mpVtblTracer = &gVtbl013eb938;
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -5045,7 +5042,7 @@ void cDefaultBeamProjectile_s00cb_7e50::FUN_00cb8b20()
 {
     Vector3* path = mPathBegin;
     if (path != 0 && ((int*)path)[-1] != 0)
-        operator_delete(path);
+        operator delete[](path);
     if (mTargetedCombatant)
         ((VfnV)mTargetedCombatant->mpVtbl->mSlots[kVt04])(mTargetedCombatant);
     mLifeTimer.Destroy();
@@ -5185,7 +5182,7 @@ void* cResourceProjectile::FUN_00cb9170(int flags)
     mLoco.Destroy();
     mBase.Destroy();
     if (flags & 1)
-        operator_delete(this);
+        operator delete[](this);
     return this;
 }
 
@@ -6175,7 +6172,7 @@ void __fastcall FUN_00cbc200(int* v, int dummy, int pos, int count, int* val)
 
 	int* mem = 0;
 	if (cap2 != 0)
-		mem = (int*)EAAllocate(cap2 * 4, "Simulator", 0, 0, 0, 0xd1);
+		mem = (int*)operator new[](cap2 * 4, "Simulator", 0, 0, 0, 0xd1);
 
 	int* dst = (int*)eastl_vector_insert(mem, (void*)v[0], (unsigned int)((pos - v[0]) & ~3));
 	(void)dst;
@@ -6184,7 +6181,7 @@ void __fastcall FUN_00cbc200(int* v, int dummy, int pos, int count, int* val)
 	eastl_vector_insert((void*)(pos + count * 4), (void*)pos, (unsigned int)(v[1] - pos));
 
 	if (v[0] != 0 && v[0] != v[4])
-		operator_delete((void*)v[0]);
+		operator delete[]((void*)v[0]);
 
 	v[0] = (int)mem;
 	v[1] = (int)(mem + used + count);
@@ -7342,7 +7339,7 @@ void cDefaultToolProjectile_s00cc_15b0::FireGravityWave(cSPVector3_s00cc_15b0 po
     cRefObj** wave = 0;
     int waveCount = (int)(cities->mpEnd - cities->mpBegin);
     if (waveCount != 0)
-        wave = (cRefObj**)EAlloc((uint32_t)waveCount * 4, "Simulator", 0, 0,
+        wave = (cRefObj**)operator new[]((uint32_t)waveCount * 4, "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     cRefObj** wcursor = wave;
@@ -7370,13 +7367,13 @@ void cDefaultToolProjectile_s00cc_15b0::FireGravityWave(cSPVector3_s00cc_15b0 po
             (*p)->Release();
     }
     if (wave != 0 && ((uint32_t*)wave)[-1] != 0)
-        EFree(wave);
+        operator delete[](wave);
     for (cRefObj** p = list.mpBegin; p < list.mpEnd; ++p) {
         if (*p)
             (*p)->Release();
     }
     if (list.mpBegin != 0 && ((uint32_t*)list.mpBegin)[-1] != 0)
-        EFree(list.mpBegin);
+        operator delete[](list.mpBegin);
 }
 
 // @ 0x00cc1c30

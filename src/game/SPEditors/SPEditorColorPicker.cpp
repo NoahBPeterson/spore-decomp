@@ -1062,7 +1062,7 @@ cWindowManager* WindowManager();                  // 0x0067caa0
 extern const float kHalf;                         // 0x01471064
 }
 extern "C" const float g_13f6adc;   // 0x013f6adc, 0.00125f
-static const float g_1485720 = 1.0f;   // 0x01485720, 1.0f
+extern "C" const float g_1485720;   // 0x01485720, 1.0f
 
 // @ 0x005a4990
 void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)

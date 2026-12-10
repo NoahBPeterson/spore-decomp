@@ -12,6 +12,7 @@ extern "C" char g_147cbb0[];
 extern "C" char g_147cc78[];
 extern "C" char g_147cc88[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
@@ -25,7 +26,7 @@ extern "C" char g_147cc88[];
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyString16[];                            // 0x01667bac
-static const float gMinusOneFloat = -1.0f;                                        // 0x013eb1bc = -1.0f
+extern float gMinusOneFloat;                                        // 0x013eb1bc = -1.0f
 #include <math.h>
 #include <new>
 #include "EA/Stopwatch.h"
@@ -402,6 +403,7 @@ public:
 };
 void __fastcall TimelineSporepediaCardData_Ctor(void* pThis);        // 0x00642100 (ecx=this)
 void __fastcall TimelineSporepediaCardData_Dtor(void* pThis);        // 0x00642190 (ecx=this)
+extern float gMinusOneFloat;                                        // 0x013eb1bc = -1.0f
 struct cVGO_PredView {
     PV2 PV
     virtual void* PredSlot3();
@@ -519,7 +521,6 @@ extern float DAT_016a0b0c, DAT_016a0b10, DAT_016a0b14, DAT_016a0b58;
 extern float DAT_016a0ba4, DAT_016a0ba8, DAT_016a0bac, DAT_016a0ff8;
 extern float DAT_016a0fd8, DAT_016a0fe8, DAT_016a1018, DAT_016a1028;
 extern float DAT_016a0b28[9];
-extern void  EASTL_allocator_deallocate(void*);         // 0x00f47380  cdecl
 extern void* FUN_0067dd50();                            // 0x0067dd50
 extern void* FUN_0067dd10();                            // 0x0067dd10
 extern void* FUN_0067cb40();                            // 0x0067cb40
@@ -650,10 +651,10 @@ extern float g_maxAngle;                                               // 0x016a
 extern float g_scaleLo, g_scaleHi;                                     // 0x016a0fd8 / 0x016a0fe8
 extern float g_dHi, g_dLo;                                             // 0x016a1018 / 0x016a1028
 extern float g_z;                                                      // 0x016a1038
-static const float g_maxE0 = 20.0f;                                                  // 0x013eecd8
+extern float g_maxE0;                                                  // 0x013eecd8
 extern char  g_boidGlobal;                                             // 0x016a0c00
-static const float k_range50 = 50.0f;                                          // 0x0147d244
-static const float k_min35 = 35.0f;                                            // 0x0147d240
+extern const float k_range50;                                          // 0x0147d244
+extern const float k_min35;                                            // 0x0147d240
 extern uint32_t      g_scanInit;                         // 0x016a0c78 (bit 0 = scratch list initialised)
 extern "C" int   atexit(void (*fn)(void));               // 0x011e07ef (lib_crt)
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);   // 0x011e0744 (lib_crt)
@@ -1034,7 +1035,7 @@ inline void FreeArray(void* p)
 {
     if (p) {
         if (((int*)p)[-1])
-            EASTL_allocator_deallocate(p);
+            operator delete[](p);
     }
 }
 template <class T>
@@ -2222,7 +2223,7 @@ void ObjA::FUN_00dda9a0()
     if (r70 != 0)
         r70->vf1();
     if (p24 != 0 && *(int*)((char*)p24 - 4) != 0)
-        EASTL_allocator_deallocate(p24);
+        operator delete[](p24);
     Rel* r20 = p20;
     if (r20 != 0)
         r20->vf1();
@@ -2236,7 +2237,7 @@ void ObjA::FUN_00dda9a0()
     if (r14 != 0)
         r14->vf1();
     if (p00 != 0 && *(int*)((char*)p00 - 4) != 0)
-        EASTL_allocator_deallocate(p00);
+        operator delete[](p00);
 }
 
 // @ 0x00ddaa20
@@ -2348,7 +2349,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
         ((int*)param_1)[1] = 0;
         ((int*)param_1)[2] = 0;
         if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            EASTL_allocator_deallocate(v.b);
+            operator delete[](v.b);
     } else {
         unsigned n = (unsigned)G_TIMER->FUN_00a68fb0(0x7fffffff);
         n = n % (unsigned)((v.e - v.b) / 0xc);
@@ -2357,7 +2358,7 @@ void* FUN_00ddaf70(void* param_1, int param_2)
         ((int*)param_1)[1] = ((int*)src)[1];
         ((int*)param_1)[2] = ((int*)src)[2];
         if (v.b != 0 && *(int*)(v.b - 4) != 0)
-            EASTL_allocator_deallocate(v.b);
+            operator delete[](v.b);
     }
     return param_1;
 }

@@ -6,6 +6,7 @@
 extern "C" char g_13f5c04[];
 extern "C" char g_146f688[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "sse_helpers.h"
 #include <intrin.h>
@@ -279,9 +280,6 @@ MissionElem* __cdecl CopyMissionElementsForward(MissionElem* first, MissionElem*
 MissionElem* __cdecl CopyMissionElementsBackward(MissionElem* first, MissionElem* last,
                                                  MissionElem* dst);      // 0x00c5b4b0
 MissionElem* __cdecl FUN_00c5bbc0(MissionElem* first, MissionElem* last, MissionElem* dst);
-void* __cdecl operator_new(u32 size, const char* name, s32 a, s32 b,
-                           const char* file, s32 line);                  // 0x00f473a0
-void  __cdecl operator_delete_array(void* p);                            // 0x00f47380
 struct IRef {
   virtual void v0();
   virtual void Release();          // vtable slot 4
@@ -951,7 +949,7 @@ extern void* g_MissionElemVtable[4];   // 0x0146f688  {0xc5ae30, 0xc5aea0, 0xc5b
 extern float g_elemPosX;               // 0x01691fc8
 extern float g_elemPosY;               // 0x01691fcc
 extern float g_elemPosZ;               // 0x01691fd0
-static const float g_elemNegOne = -1.0f;             // 0x013eb1bc
+extern float g_elemNegOne;             // 0x013eb1bc
 float sinf(float fValue);
 float cosf(float fValue);
 struct Vec3_s00c5_c860__g7 {
@@ -1785,7 +1783,7 @@ void* __fastcall FUN_00c5bea0(cRaidEvent* self, void* dummy, u32 flags)
 {
   (void)dummy;
   if (self->f238 != 0 && ((u32*)self->f238)[-1] != 0)
-    operator_delete_array((void*)self->f238);
+    operator delete[]((void*)self->f238);
   {
     IRef* ref = (IRef*)self->p1f0;
     if (ref != 0)
@@ -1793,7 +1791,7 @@ void* __fastcall FUN_00c5bea0(cRaidEvent* self, void* dummy, u32 flags)
   }
   self->Destroy();
   if ((flags & 1) != 0)
-    operator_delete_array(self);
+    operator delete[](self);
   return self;
 }
 
@@ -1835,7 +1833,7 @@ void __fastcall FUN_00c5bf80(ElemVec* vec, void* dummy, MissionElem* pos, Missio
     MissionElem* mid;
 
     if (cap != 0)
-      buf = (MissionElem*)operator_new((u32)(cap * 0x20), "Simulator", 0, 0,
+      buf = (MissionElem*)operator new[]((u32)(cap * 0x20), "Simulator", 0, 0,
                                        (const char*)0x013ebb38, 0xd1);
     else
       buf = 0;
@@ -1853,7 +1851,7 @@ void __fastcall FUN_00c5bf80(ElemVec* vec, void* dummy, MissionElem* pos, Missio
     }
     vec->end = FUN_00c5bbc0(pos, vec->end, mid + 1);
     if (vec->begin != 0 && ((u32*)vec->begin)[-1] != 0)
-      operator_delete_array(vec->begin);
+      operator delete[](vec->begin);
     vec->cap = buf + cap;
     vec->begin = buf;
   }
@@ -2041,7 +2039,7 @@ void __fastcall FUN_00c5c470(cRaidEvent* self, void* dummy)
       }
 
       if ((((u32)text.cap - (u32)text.begin) & 0xfffffffeu) > 2 && text.begin != 0)
-        operator_delete_array(text.begin);
+        operator delete[](text.begin);
     }
 
     {

@@ -44,7 +44,6 @@ extern float g_identityMatrix;   // 0x01688924  identity basis copied into the p
 
 // ---- items of slice s00b9f9b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl FUN_00b974c0(void* a, void* b, void* c);               // 0x00b974c0
-void  __cdecl operator_delete(void* p);                               // 0x00f47380
 struct Call2 { void f(void* a, void* b); };
 struct Call1 { void f(void* a); };
 struct ElemVec18
@@ -977,7 +976,7 @@ void* __cdecl SP_GetTerrainSphere(void* mgr);            // 0x00c3b0f0
 
 // ---- items of slice s00ba6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned char gBannerListMatchActive;                  // re-entry guard of BannerList::Match
-static const float g_13eb1bc = -1.0f;                                // 0x13eb1bc -1.0f
+extern float g_13eb1bc;                                // 0x13eb1bc -1.0f
 extern float g_1459c40;                                // 0x1459c40 64
 extern float g_156c638;                                // 0x156c638
 extern unsigned char g_1654c05;                        // 0x1654c05 game-mode tag
@@ -1059,7 +1058,7 @@ int FUN_00ba6b40(int* vec, int start, void* civ, float threshold);  // 0x00ba6b4
 
 // ---- items of slice s00ba7720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01689c4c;
-static const float DAT_01471064 = 0.5f;
+extern float DAT_01471064;
 extern float DAT_0156c52c, DAT_0156c530, DAT_0156c534;
 extern float DAT_0156c538, DAT_0156c53c, DAT_0156c540;
 void* operator_new(uint size, const char* pName, int a, int b, int c, int d); // 0x00f473a0
@@ -1324,7 +1323,7 @@ static void* MakeStarBody(cStarManager_s00ba_8830* self, StarSystem* star, void*
         body->mName.Assign(name->mpBegin, name->mpEnd);
     if (usedTemp && (((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & 0xfffffffe) > 2 &&
         tmp.mpBegin != 0)
-        operator_delete(tmp.mpBegin);
+        operator delete[](tmp.mpBegin);
 
     body->mnKind   = kind;      // +0x28
     body->mnSubKind = subKind;  // +0x2c
@@ -1365,11 +1364,10 @@ static inline int RecKey(int* rec) { return *(int*)((char*)rec + 0x28); }
 // ---- items of slice s00ba8830 end
 
 // ---- items of slice s00ba9810 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char gSimulatorName[] = "Simulator";                                      // 0x013f09b4  "Simulator"
-static const char gAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                      // 0x013ebb38  EASTL/allocator.h
+extern const char gSimulatorName[];                                      // 0x013f09b4  "Simulator"
+extern const char gAllocatorFile[];                                      // 0x013ebb38  EASTL/allocator.h
 typedef unsigned short wchar_t16;
 void* operator_new(uint32_t nSize, const char* pName, int a, int b, const char* pFile, int nLine); // 0x00f473a0
-void operator_delete_array(void* pMem);                                  // 0x00f47380
 void* OfflineAlloc(int nSize, const char* pName, int a, int b, int c, int d); // 0x00f473a0
 extern const wchar_t16 gEmptyString16[];                                // 0x01667bac
 extern uint8_t gbTypeCheckEnabled;                                       // 0x015d8b58
@@ -1536,7 +1534,7 @@ __forceinline void FreeWideString(cWideString& str)
 {
     if ((int)((((uint32_t)str.mpCapacityEnd - (uint32_t)str.mpBegin) & 0xfffffffeu)) > 2 &&
         str.mpBegin) {
-        operator_delete_array(str.mpBegin);
+        operator delete[](str.mpBegin);
     }
 }
 void* FUN_00ba7920(void* pFirst, const void* pMiddle, void* pDest);      // 0x00ba7920
@@ -1757,7 +1755,7 @@ void ElemVec18::push_back_uninitialised()
         tmp.mPad2 = 0;
         ((Call2*)this)->f(p, &tmp);
         if (tmp.mpPtr != 0 && *(int*)((char*)tmp.mpPtr - 4) != 0)
-            operator_delete(tmp.mpPtr);
+            operator delete[](tmp.mpPtr);
     }
 }
 
@@ -4642,7 +4640,7 @@ void cRunInfoVector::Insert(cRunInfo* pPosition, const cRunInfo* pValue)
     }
     cRunInfo* pOldEnd = mpEnd;
     cRunInfo* pNewEnd = (cRunInfo*)FUN_00ba7920(pPosition, pOldEnd, pSlot + 1);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete_array(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     mpEnd = pNewEnd;
     mpCapacityEnd = pNew + nCapacity;
     mpBegin = pNew;
@@ -4678,7 +4676,7 @@ void cTripleVector::Insert(cSortTriple* pPosition, const cSortTriple* pValue)
         pSlot->mZ = pValue->mZ;
     }
     cSortTriple* pNewEnd = (cSortTriple*)FUN_00ba7960(pPosition, mpEnd, pSlot + 1);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete_array(mpBegin);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     mpBegin = pNew;
     mpEnd = pNewEnd;
     mpCapacityEnd = (cSortTriple*)((char*)pNew + (uint32_t)nCapacity * 0xc);

@@ -2,6 +2,7 @@
 // Object file: SPCreatureAnim/creature.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <float.h>
 #include "nSPCreatureAnim/creature_instance_data.h"
@@ -2340,7 +2341,7 @@ using nSPCreatureAnim::SpatialObject;
 // ---- items of slice s009b8720 end
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_1485720 = 1.0f;  // 1.0f               0x01485720
+extern const float g_1485720;  // 1.0f               0x01485720
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110
@@ -2690,10 +2691,8 @@ void FUN_009b4ef0(void* p);             // -> 0x009b4ef0, cdecl pointer arg
 typedef unsigned char u8_s009c_0f60;
 typedef unsigned int u32_s009c_0f60;
 typedef unsigned short u16;
-void* operator_new(size_t n, const char* name, int flags, int align,
-                   const char* file, int line);
 void operator_delete__(void* p);
-#define EASTL_NEW(n) operator_new((n), "EASTL", 0, 0, \
+#define EASTL_NEW(n) operator new[]((n), "EASTL", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 #define EASTL_FREE(p) do { \
     if ((p) != 0 && *(int*)((u8_s009c_0f60*)(p) - 4) != 0) operator_delete__(p); \

@@ -17,8 +17,8 @@ extern "C" char g_1465d54[];
 #include "SP/cCity.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_1485720 = 1.0f;                                // 0x1485720 1.0f
-static const float g_146935c = 1200.0f;                                // 0x146935c 1200.0f
+extern float g_1485720;                                // 0x1485720 1.0f
+extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
 extern int   g_1570840[256];                           // 0x1570840 tuning weights
@@ -250,6 +250,8 @@ struct CStub {
 
     int cityCount() { return mpCitiesEnd - mpCities; }
 };
+extern float g_1485720;                                // 0x1485720 1.0f
+extern float g_146935c;                                // 0x146935c 1200.0f
 extern float g_1471064;                                // 0x1471064
 extern void* g_169d3c8;                                // 0x169d3c8 CommEventMgr
 extern int   g_1570840[256];                           // 0x1570840 tuning weights
@@ -1568,9 +1570,9 @@ extern float g_168cb70;                                          // 0x168cb70
 extern float g_168cb74;                                          // 0x168cb74
 extern unsigned char g_168d12c[64];                              // 0x168d12c identity matrix source
 extern unsigned char g_168d181;                                  // 0x168d181
-static const float g_13ec4d0 = 100.0f;                                          // 0x13ec4d0
+extern float g_13ec4d0;                                          // 0x13ec4d0
 float gPhaseAdvanceRate;
-static const float g_14007f4 = 15.0f;                                          // 0x14007f4
+extern float g_14007f4;                                          // 0x14007f4
 extern unsigned char g_13ebb38;                                  // 0x13ebb38 allocator
 extern char g_13f09b4;                                           // 0x13f09b4 "Simulator"
 extern char g_169c253;                                           // 0x169c253

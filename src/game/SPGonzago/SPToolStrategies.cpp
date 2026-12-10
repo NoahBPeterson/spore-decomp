@@ -436,7 +436,7 @@ extern void   FUN_00cc0870(float f, void* a, void* b); // 0xcc0870
 // ---- items of slice s01054110 end
 
 // ---- items of slice s01056f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gProjectileMinDistance2 = 1.5258789e-05f;       // 0x0149af90
+extern float gProjectileMinDistance2;       // 0x0149af90
 extern uint32_t gAimHandleName;             // 0x013f94d4
 extern uint32_t gMissileHandleName;         // 0x017f243b
 struct Matrix3Rows {
@@ -1185,7 +1185,7 @@ bool __cdecl ScanColony(void* pColony);                           // 0x010533d0
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-static const float g_radius100 = 100.0f;                        // 0x013ec4d0 = 100.0f
+extern float g_radius100;                        // 0x013ec4d0 = 100.0f
 extern float g_radius10;                         // 0x01473c70 = 10.0f
 extern char g_spaceMode;                         // 0x01654c05 (current-game-mode token)
 #pragma intrinsic(sqrt)
@@ -1814,7 +1814,7 @@ void* __fastcall AppSystem();
 
 // ---- items of slice s010593e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-static const float gMaxRelationshipToolRadius = 30.0f;                            // 0x014853bc (30.0)
+extern float gMaxRelationshipToolRadius;                            // 0x014853bc (30.0)
 extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
 #pragma intrinsic(fabs)
 #pragma intrinsic(_InterlockedExchange)
@@ -2432,7 +2432,7 @@ __forceinline bool IsWithinToolRadius(cSpaceToolData_s0105_93e0* pTool, cLocatab
 // ---- items of slice s010593e0 end
 
 // ---- items of slice s0105aa50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_oneF = 1.0f;                                                   // 0x01485720
+extern float g_oneF;                                                   // 0x01485720
 #define P(n) virtual void pad##n();
 #define P4(a) P(a##0) P(a##1) P(a##2) P(a##3)
 #define P8(a) P4(a##x) P4(a##y)

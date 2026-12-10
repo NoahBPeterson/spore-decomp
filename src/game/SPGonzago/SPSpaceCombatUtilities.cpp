@@ -221,15 +221,15 @@ extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
 
 // ---- items of slice s010297e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_100 = 100.0f;        // 0x013ec4d0
+extern float g_100;        // 0x013ec4d0
 extern float g_1_1;        // 0x013ef54c
-static const float g_13ec5b4 = 1000.0f;    // 0x013ec5b4
+extern float g_13ec5b4;    // 0x013ec5b4
 extern float g_15b7504;    // 0x015b7504
 extern float g_v0, g_v1, g_v2;     // 0x015b74d0, 0x015b74d4, 0x015b74d8
 extern float g_16de114;              // 0x016de114
 extern float g_16de118;              // 0x016de118
 extern float g_16de11c;              // 0x016de11c
-static const float g_13eb1bc = -1.0f;              // 0x013eb1bc
+extern float g_13eb1bc;              // 0x013eb1bc
 extern float g_140f7ac;              // 0x0140f7ac
 typedef unsigned int uint;
 struct cPropertyList;

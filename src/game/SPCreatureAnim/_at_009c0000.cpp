@@ -7,7 +7,7 @@
 #include "EA/ArgScript/cIParser.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float DAT_01485720 = 1.0f;   // 1.0f
+extern float DAT_01485720;   // 1.0f
 #include <math.h>
 
 // ---- items of slice s009ccfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -17,6 +17,7 @@ void* __cdecl FUN_0099c310(float* out, const float* q, const float* v);         
 int   __cdecl nSPCreatureAnim_EvaluateContextTargetQuery(void* creature, int one, int key,
                                                          void* q, int z0, int z1);  // 0x009b2340
 struct RectF { void FUN_00572600(const void* src); };                                   // 0x00572600 EA::RectT<float>::operator= (ret 4)
+extern float DAT_01485720;   // 1.0f
 // ---- items of slice s009ccfe0 end
 
 // @ 0x009cd580

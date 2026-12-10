@@ -21,7 +21,7 @@ extern "C" char g_1570858[];
 
 // unnamed retail callees and globals (address in the comment)
 extern float       g_kZero;        // 0x01485378
-static const float g_kEpsilon = 6.1035156e-05f;     // 0x0146bb74
+extern float       g_kEpsilon;     // 0x0146bb74
 #include <math.h>
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
@@ -64,6 +64,7 @@ struct IMessageServerVtbl {
 };
 typedef void   (__thiscall *TFv4)(void*, u32, void*, void*, void*);
 extern float       g_kZero;        // 0x01485378
+extern float       g_kEpsilon;     // 0x0146bb74
 extern u32         g_168df70;      // 0x0168df70
 extern u32         g_168df6c;      // 0x0168df6c
 struct PlanetGlob {
@@ -452,11 +453,11 @@ inline void GetBoolProp(cPropertyList* list, uint32_t id, bool& out) {
 // ---- items of slice s00c38d00 end
 
 // ---- items of slice s00c3bfe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const char g_sz_Simulator[] = "Simulator";        // 0x13f09b4  "Simulator"
+extern const char    g_sz_Simulator[];        // 0x13f09b4  "Simulator"
 extern char          g_allocator_13ebb38[];   // 0x13ebb38  EASTL allocator
 extern const wchar_t g_wsz_UninitUfoName[];   // 0x146be08  L"UNINITIALIZED UFO NAME"
 extern float gF_1470f1c;   // 2.0
-static const float gF_1485720 = 1.0f;   // HK_REAL_ONE (1.0)
+extern float gF_1485720;   // HK_REAL_ONE (1.0)
 extern float gF_13ec4b4;   // FLT_MAX
 extern float gF_146bb6c;   // 0.9
 extern float gF_168df74;
@@ -554,8 +555,6 @@ struct RefHolder {
         return *this;
     }
 };
-void* __cdecl operator_new(U32 size, const char* pName, int a, int b, void* pAlloc, U32 line);  // 0xf473a0
-void  __cdecl operator_delete(void* p);                                                          // 0xf47380
 Vector3* __cdecl GetCities();           // 0x005c65e0 cCivData::GetCities
 struct FnB18660  { void  __thiscall f(); };                  // 0x00b18660 cGameData::cGameData
 struct FnC43860  { void  __thiscall f(); };                  // 0x00c43860
@@ -744,7 +743,7 @@ __forceinline void EmitDestParam(cSPGameDataUFO* self)
     void* pLoco = (char*)self + 0x34;
     ((VfDest)(*(void**)((char*)self->mpVftbl34 + 0xdc)))(pLoco, &dp);
     if (dp.mpArray != 0 && ((int*)dp.mpArray)[-1] != 0)
-        operator_delete(dp.mpArray);
+        operator delete[](dp.mpArray);
 }
 // ---- items of slice s00c3bfe0 end
 
@@ -1244,10 +1243,10 @@ struct UFO {
     void func3e010(void* s);       // 0x00c3e010
 };
 struct Str { void __thiscall assign(void*, void*); };
-static const float gF_13f7670 = 35.0f;   // 0x013f7670  35.0f
-static const float gF_13eecd8 = 20.0f;   // 0x013eecd8  RandomRange bound
-static const float gF_1473c70 = 10.0f;   // 0x01473c70  RandomRange bound
-static const float gF_142eae0 = 700.0f;   // 0x0142eae0  float constant
+extern float gF_13f7670;   // 0x013f7670  35.0f
+extern float gF_13eecd8;   // 0x013eecd8  RandomRange bound
+extern float gF_1473c70;   // 0x01473c70  RandomRange bound
+extern float gF_142eae0;   // 0x0142eae0  float constant
 extern void* g_168df68;    // 0x0168df68
 // ---- items of slice s00c3daa0 end
 
@@ -1366,8 +1365,8 @@ static inline void vcall_release8(IRefObject_s00c3_a180* p)          // vtable +
 // ---- items of slice s00c3a180 end
 
 // ---- items of slice s00c3ae70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float gF_146bb70 = 1.5258789e-05f;   // 1.5258789e-05 (min extent threshold)
-static const float gF_1471064 = 0.5f;   // 0.5
+extern float gF_146bb70;   // 1.5258789e-05 (min extent threshold)
+extern float gF_1471064;   // 0.5
 #pragma intrinsic(sqrt, fabs)
 struct Vector3_s00c3_ae70 {
     float x, y, z;
@@ -3042,7 +3041,7 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
         CollisionNode* pNode = (CollisionNode*)pHead->mpNext;
         pNode->mpPrev->mpNext = pNode->mpNext;
         pNode->mpNext->mpPrev = pNode->mpPrev;
-        operator_delete(pNode);
+        operator delete[](pNode);
         return nounID;
     }
     return 0;
@@ -3051,7 +3050,7 @@ int cSPGameDataUFO::GetNextCollision(Vector3* pOut)
 // @ 0x00c3c810
 void __stdcall FUN_00c3c810(ListNodeBase* pHead, const CollisionInfo* pValue)
 {
-    CollisionNode* pNode = (CollisionNode*)operator_new(0x18, g_sz_Simulator, 0, 0,
+    CollisionNode* pNode = (CollisionNode*)operator new[](0x18, g_sz_Simulator, 0, 0,
                                                         g_allocator_13ebb38, 0xd1);
     CollisionInfo* pDst = &pNode->mValue;
     if (pDst != 0) {
@@ -3204,7 +3203,7 @@ cSPGameDataUFO::cSPGameDataUFO()
     mf03c = gF_15731c0;
     mf040 = gF_15731c4;
 
-    void* p = operator_new(0x10, g_sz_Simulator, 0, 0, 0, 0);
+    void* p = operator new[](0x10, g_sz_Simulator, 0, 0, 0, 0);
     if (p != 0)
         p = ((Fn105D1D0*)p)->f();
     else

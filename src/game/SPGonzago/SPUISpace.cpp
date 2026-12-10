@@ -220,8 +220,8 @@ extern float     gF_13ec4d0;      // 0x013ec4d0  100.0f
 extern float     gF_13f9c6c;      // 0x013f9c6c -100.0f
 extern float     gF_13ec4b0;      // 0x013ec4b0    0.6f
 extern float     gF_13eb1bc;      // 0x013eb1bc   -1.0f
-static const float gF_1485720 = 1.0f;      // 0x01485720    1.0f
-static const float gF_1471064 = 0.5f;      // 0x01471064    0.5f
+extern float     gF_1485720;      // 0x01485720    1.0f
+extern float     gF_1471064;      // 0x01471064    0.5f
 extern float     gF_149c1a0;      // 0x0149c1a0   25.0f
 extern float     gF_1485378;      // 0x01485378    0.0f
 extern float     gF_1486374;      // 0x01486374  bullseye threshold hi
@@ -383,7 +383,7 @@ using SP::cSPUISpace_s0106_6a40;
 
 // ---- items of slice s010678e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const signed char kNibbleSum[];     // 0x0145d1c4 nibble checksum table
-static const float kFloatNegOne = -1.0f;     // 0x013eb1bc -1.0f
+extern const float       kFloatNegOne;     // 0x013eb1bc -1.0f
 extern void*             gTooltipGate;     // 0x0169d3c8
 extern void*             gTokenTranslator; // 0x016e0d08
 #pragma warning(disable : 4100)
@@ -1616,7 +1616,7 @@ extern uint8_t gAudioDebugA;   // 0x016e06ec
 extern uint8_t gAudioDebugB;   // 0x016e06ed
 extern float   gNextSoundTime; // 0x016e2230
 extern const float kSoundPeriod; // 0x0149c174 (0.77f)
-static const float kNegOne = -1.0f;      // 0x013eb1bc (-1.0f)
+extern const float kNegOne;      // 0x013eb1bc (-1.0f)
 extern char gSoundPtrA[];        // 0x015b9274
 extern char gSoundPtrB[];        // 0x015b9278
 typedef unsigned int uint;
@@ -2393,7 +2393,7 @@ bool __stdcall FUN_00bbce00(int count, PlanetRecord* pRecord);     // 0xbbce00
 // ---- items of slice s01065c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sqrtf_s0106_5c30(float);  // the CRT sqrtf; math.h declares sqrtf inline, which compiles differently
 extern "C" double atan2(double, double);
-static const float g_180 = 180.0f;                  // 0x013eb17c
+extern float g_180;                  // 0x013eb17c
 float gSpaceUIPi = 3.14159274f;
 float gPolarRadiusScale = 20.0f;
 float gDegreesPerRadian;

@@ -14,7 +14,7 @@ extern "C" char g_1457fd8[];
 #include "EA/Swarm/cVisualEffect.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float DAT_01485720 = 1.0f;                       // 1.0f
+extern const float DAT_01485720;                       // 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
 extern char  DAT_01677818[];
@@ -31,6 +31,7 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 
 // ---- items of slice s00a81110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
+extern const float DAT_01485720;                       // 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
 extern char  DAT_01677818[];

@@ -57,8 +57,8 @@ extern float g_13eb1bc, g_1485720;
 extern int g_15fd918, g_16fa5b8;
 extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
 extern float g_16077c4, g_16077c8, g_13eb1bcb;
-static const float g_neg1 = -1.0f;         // 0x013eb1bc  == -1.0f
-static const float g_two = 2.0f;          // 0x01470f1c  ==  2.0f
+extern float g_neg1;         // 0x013eb1bc  == -1.0f
+extern float g_two;          // 0x01470f1c  ==  2.0f
 extern float g_one;          // 0x01485720  ==  1.0f
 extern float g_1538fe8b, g_140de58b;
 extern void* __cdecl FUN_011fa2d0(void* out, int one);   // 0x011fa2d0 MeshCompiledStateLinkCreate

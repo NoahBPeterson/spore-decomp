@@ -2,6 +2,7 @@
 // Object file: Swarm/SurfaceDecalManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -54,11 +55,11 @@ extern float gSinCosAngleScale;         // 0x01677804
 extern float gSinCosInvStep;            // 0x01677768
 extern float gSinCosStep;               // 0x016777f0
 extern float gSinCosTable[32];          // 0x01677840 {sin, cos} per step
-static const float kFloatOne = 1.0f;           // 0x01485720 (1.0f)
-static const float kFloatZero = -1.0f;          // 0x013eb1bc (0.0f)
+extern const float kFloatOne;           // 0x01485720 (1.0f)
+extern const float kFloatZero;          // 0x013eb1bc (0.0f)
 extern const float kFloatTwo;           // 0x01470f1c (2.0f)
 extern const float kNegBillion;         // 0x01457d54 (-1e9f)
-static const char kSurfaceDecalsTag[] = "Swarm/SurfaceDecals";  // 0x01457d88 "Swarm/SurfaceDecals"
+extern const char kSurfaceDecalsTag[];  // 0x01457d88 "Swarm/SurfaceDecals"
 extern float kDefaultOriginX;           // 0x0167776c
 extern float kDefaultOriginY;           // 0x01677770
 extern float kDefaultOriginZ;           // 0x01677774
@@ -69,9 +70,6 @@ extern void* gVtblSurfaceDecalsEx;      // 0x01457d64
 extern void* gVtblSurfaceDecalsEx2;     // 0x01457d60
 extern void* gVtblIEventModifier;       // 0x013ef094
 
-extern void* EAAllocate(size_t size, const char* name, int flags, int align,
-                        const char* file, int line);  // 0x00f473a0
-extern void FreeMem(void* p);                         // 0x00f47380
 
 struct Matrix33 {
   float m[9];
@@ -254,7 +252,7 @@ static inline void PutVertex(unsigned char* v, const SurfaceDecalQuadSet* fx,
 
 static inline void FreeArray(void* p) {
   if (p != 0 && ((int*)p)[-1] != 0)
-    FreeMem(p);
+    operator delete[](p);
 }
 
 // The list links each quad set through its +4 mLink field; map link back to quad set (or null).
@@ -522,7 +520,7 @@ bool cSurfaceDecalManager::Reset()
       node->mNext = 0;
     }
     if (first != 0)
-      FreeMem(first);
+      operator delete[](first);
   }
 
   IntrusiveList* anchorQuadSets = &mQuadSets;
@@ -557,7 +555,7 @@ InsertResult* HashTable::Insert(InsertResult* out, const uint32_t* key,
 
   RehashResult res;
   mPolicy.NeedRehash(&res, mBucketCount, mElementCount, true);
-  HashNode* n = static_cast<HashNode*>(EAAllocate(
+  HashNode* n = static_cast<HashNode*>(operator new[](
       0x18, "EASTL", 0, 0,
       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
       0xd1));
@@ -592,7 +590,7 @@ void cSurfaceDecalManager::Destroy()
   mHash.DoFreeNodes(mHash.mBuckets, mHash.mBucketCount);
   mHash.mElementCount = 0;
   if (mHash.mBucketCount > 1)
-    FreeMem(mHash.mBuckets);
+    operator delete[](mHash.mBuckets);
 
   FreeArray(mArray70);
   FreeArray(mArray58);
@@ -633,7 +631,7 @@ void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
   size_t oldSize = (size_t)(mEnd - mBegin);
   size_t n = (oldSize > 0) ? (2 * oldSize) : 1;
   DecalCell** newBuf = n
-      ? static_cast<DecalCell**>(EAAllocate(
+      ? static_cast<DecalCell**>(operator new[](
             n * sizeof(DecalCell*), "EASTL", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1))
@@ -728,7 +726,7 @@ void cSurfaceDecalManager::RemoveCell(EA::Swarm::cDecal* decal)
   next->mPrev = prev;
   node->mLink.mNext = 0;
   node->mLink.mPrev = 0;
-  FreeMem(node);
+  operator delete[](node);
 }
 
 inline EA::Swarm::cBoundingBox::cBoundingBox() {}
@@ -749,7 +747,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
                                                   const EA::Swarm::cTransform& xform,
                                                   float scale)
 {
-  void* mem = EAAllocate(sizeof(DecalCell), kSurfaceDecalsTag, 0, 0, 0, 0);
+  void* mem = operator new[](sizeof(DecalCell), kSurfaceDecalsTag, 0, 0, 0, 0);
   DecalCell* cell = mem ? static_cast<DecalCell*>(mem)->Ctor() : 0;
 
   // intrusive list insert of `cell` into mDecals
@@ -768,7 +766,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
 
   if (it.mNode == table->mBuckets[table->mBucketCount]) {
     // not found: create the quad set and register it
-    void* quadMem = EAAllocate(sizeof(SurfaceDecalQuadSet), kSurfaceDecalsTag, 0, 0, 0, 0);
+    void* quadMem = operator new[](sizeof(SurfaceDecalQuadSet), kSurfaceDecalsTag, 0, 0, 0, 0);
     SurfaceDecalQuadSet* quadSet = quadMem ? static_cast<SurfaceDecalQuadSet*>(quadMem)->BaseCtor() : 0;
 
     IntrusiveList* anchor = &mQuadSets;

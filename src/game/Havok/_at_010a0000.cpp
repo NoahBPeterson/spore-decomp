@@ -1478,8 +1478,8 @@ static inline hkReal hkLen3(const hkVector4_s010a_b2d0& v)
 // ---- items of slice s010ab2d0 end
 
 // ---- items of slice s010abb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float _HK_REAL_EPSILON = 1.1920929e-07f;   // 0x014a23a4
-static const float _HK_REAL_ONE = 1.0f;       // 0x01485720
+extern const float _HK_REAL_EPSILON;   // 0x014a23a4
+extern const float _HK_REAL_ONE;       // 0x01485720
 class __declspec(align(16)) hkVector4_s010a_bb90
 {
 public:

@@ -244,8 +244,6 @@ virtual void v1c();
 struct PairUR { u32 mKey; void* mValue; };                  // 8-byte vector_map entry
 struct VecMapU32 { u32* mpBegin; u32* mpEnd; u32* mpCap; }; // eastl::vector_map<u32,u32>
 PairUR* __cdecl LowerBound(PairUR* first, PairUR* last, const u32* key, bool flag); // 0x00d01260
-void* __cdecl operator_new(u32 n, const char* pName, int a, int b,
-                           const char* pFile, u32 line);      // 0x00f473a0
 struct RefMap {
     PairUR* mpBegin;                 // +0x00
     PairUR* mpEnd;                   // +0x04
@@ -790,9 +788,9 @@ public:
 
 // ---- items of slice s00d50380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kEps;        // 0x013ec4b8 (1.0e-8)
-static const float kTiny = 1e-06f;       // 0x0147af24 (1.5258789e-05 = 2^-16)
+extern const float kTiny;       // 0x0147af24 (1.5258789e-05 = 2^-16)
 extern const float kSeventy;    // 0x01443c8c (70.0f)
-static const float kTen = 10.0f;        // 0x01473c70 (10.0f)
+extern const float kTen;        // 0x01473c70 (10.0f)
 extern const float kF_13ebc4c;  // 0x013ebc4c (default spawn-distance scalar)
 extern const float kF_15d9c6c;  // 0x015d9c6c (default property scalar)
 extern const float kF_14853bc;  // 0x014853bc (stimulus radius)
@@ -1081,7 +1079,7 @@ extern Attribute g_mateBehaviourAttributes[8];             // 0x01583b00
 // ---- items of slice s01364b20 end
 
 // ---- items of slice s00d4f2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kMilli = 0.001f;      // 0x013f9428  (0.001 ms -> s)
+extern const float kMilli;      // 0x013f9428  (0.001 ms -> s)
 extern "C" void* __cdecl SP_GameTimeManager();              // 0x00b3d380
 extern "C" void* __cdecl SP_EffectsManager();               // 0x0067ddd0
 struct cBigList_s00d4_f2e0;
@@ -2145,7 +2143,7 @@ void DElemVec::insert(DElem* pos, const DElem* value)
         int n = (int)(mpEnd - mpBegin);
         int cap = (n > 0) ? n * 2 : 1;
         DElem* buf = (cap != 0)
-            ? (DElem*)operator_new((u32)(cap * 8), "Simulator", 0, 0, "eastl/allocator.h", 0xd1)
+            ? (DElem*)operator new[]((u32)(cap * 8), "Simulator", 0, 0, "eastl/allocator.h", 0xd1)
             : 0;
         int idx = (int)(pos - mpBegin);
         for (int i = 0; i < idx; ++i) buf[i] = mpBegin[i];

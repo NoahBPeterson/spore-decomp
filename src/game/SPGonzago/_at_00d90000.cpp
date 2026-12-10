@@ -577,10 +577,10 @@ void   GetAny_00d997e0(void* p);                          // 0x00d997e0
 // ---- items of slice s00d9bee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __stdcall FUN_00b3d480(void* p);
 extern "C" void* __cdecl FUN_00c8ea70(void* p);
-static const float g_13ec4b8 = 1e-08f;    // 0x013ec4b8  1e-8f
-static const float g_1485720 = 1.0f;    // 0x01485720  1.0f
-static const float g_147c194 = 1.5258789e-05f;    // 0x0147c194  1.5258789e-05
-static const float g_1473c70 = 10.0f;    // 0x01473c70  10.0f
+extern "C" float g_13ec4b8;    // 0x013ec4b8  1e-8f
+extern "C" float g_1485720;    // 0x01485720  1.0f
+extern "C" float g_147c194;    // 0x0147c194  1.5258789e-05
+extern "C" float g_1473c70;    // 0x01473c70  10.0f
 #pragma warning(disable : 4100)
 typedef unsigned int u32;
 typedef unsigned char u8;

@@ -23,10 +23,10 @@ extern "C" void FUN_00cd44e0();
 #include "eastl/string.h"
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_1485720 = 1.0f;                               // 0x01485720 (1.0f)
-static const float g_13ec4b8 = 1e-08f;                               // 0x013ec4b8 (1e-08)
-static const float g_1485548 = 1.5f;                               // 0x01485548 (1.5f)
-static const float g_1474a84 = 0.0375f;                               // 0x01474a84 (0.0375f)
+extern float  g_1485720;                               // 0x01485720 (1.0f)
+extern float  g_13ec4b8;                               // 0x013ec4b8 (1e-08)
+extern float  g_1485548;                               // 0x01485548 (1.5f)
+extern float  g_1474a84;                               // 0x01474a84 (0.0375f)
 extern float  g_157c70c;                               // 0x0157c70c
 float kStimulusMaxDuration = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
 extern void*  g_1699ab8;                               // 0x01699ab8
@@ -87,7 +87,6 @@ void* __stdcall SP_NounManager(int id);                // 0x00b3d300 ret 4
 void* __cdecl   GetCurrentGameMode();                  // 0x00b5b800
 void* __cdecl   FUN_00cf74c0();                        // 0x00cf74c0 returns manager
 void* __cdecl   SP_ToolManager();                      // 0x00b3d390 ?ToolManager@@YAPAVcSPToolManager@@XZ (no args)
-void* __cdecl   EAAllocate(int size, const char* name, int a, int b, int c, int d);
 void TryCivModeTutorial();  // 0x00c9e5d0
 void* FUN_00c9efc0();                                  // 0x00c9efc0 no-arg cdecl getter (Vector24 singleton)
 struct PlanetStub {
@@ -480,13 +479,13 @@ extern const uint8_t gModeTen;              // 0x01654c10
 extern const uint8_t gNullObjectKey;        // 0x0137e8e0
 extern const char kSerializerName[];        // 0x01a80d26
 extern const uint32_t kSerializerKey;       // 0x0157cac8
-static const float kModeScaleA = 0.6f;             // 0x01474900
-static const float kModeScaleB = 70.0f;             // 0x01474904
-static const float kModeScaleC = 40.0f;             // 0x01474908
-static const float kModeScaleD = 50.0f;             // 0x0147490c
-static const float kExtraRadius = 3.0f;            // 0x013eb95c
-static const float kAreaScale = 1000.0f;              // 0x013ec5b4
-static const float kTwo = 2.0f;                    // 0x01470f1c
+extern const float kModeScaleA;             // 0x01474900
+extern const float kModeScaleB;             // 0x01474904
+extern const float kModeScaleC;             // 0x01474908
+extern const float kModeScaleD;             // 0x0147490c
+extern const float kExtraRadius;            // 0x013eb95c
+extern const float kAreaScale;              // 0x013ec5b4
+extern const float kTwo;                    // 0x01470f1c
 extern const float kHalf;                   // 0x01471064
 extern const float kRealOne;                // 0x01485720
 extern const uint32_t kRadiusTable1[];      // 0x01474a28
@@ -718,9 +717,9 @@ float gQuarterSineScale;
 float gQuarterSineStep;
 extern float g_0157c908;     // cached vector (init -1.0f)
 extern float g_0157c914;     // cached vector (init -1.0f)
-static const float g_13eb1bc = -1.0f;   // -1.0f
+extern const float g_13eb1bc;   // -1.0f
 float kFloatRoundMagic = 12582912.0f;   // not const: cl would fold the value into the code, and retail loads it
-static const float g_1471064 = 0.5f;   // 0.5f
+extern const float g_1471064;   // 0.5f
 extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
 extern const float g_140e87c;   // 0.6666667f
@@ -808,7 +807,7 @@ struct E16 { void* p; unsigned u0, u1; unsigned char b0; };
 
 // ---- items of slice s00ca1310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gVehicleTwoPi;     // runtime init
-static const float kHalfPi = 1.5707964f;   // 0x0157c724
+extern const float kHalfPi;   // 0x0157c724
 extern const float kPi;       // 0x0157c728
 struct Vec3_s00ca_1310 {
     float x, y, z;
@@ -959,7 +958,7 @@ struct cVehicle_s00ca_2210 {
 // ---- items of slice s00ca2210 end
 
 // ---- items of slice s00ca3030 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_14853e0 = 4.0f;   // 0x014853e0
+extern const float g_14853e0;   // 0x014853e0
 extern const float g_1486114;   // 0x01486114
 extern const float g_13ec4b4;   // 0x013ec4b4
 #pragma intrinsic(sin, cos, sqrt)
@@ -1676,9 +1675,9 @@ extern "C" void* __cdecl FUN_00b3d290(void* str, void* v);                      
 extern "C" void* __cdecl FUN_01021300();                                                               // 0x01021300 SP::cSPLivingUniverse::GetPlayerEmpire
 extern float g_01473c70;   // 0x01473c70
 extern float g_013ef568;   // 0x013ef568
-static const float g_01485720 = 1.0f;   // 0x01485720  _HK_REAL_ONE
-static const float g_01470f1c = 2.0f;   // 0x01470f1c
-static const float g_013eb1bc = -1.0f;   // 0x013eb1bc
+extern float g_01485720;   // 0x01485720  _HK_REAL_ONE
+extern float g_01470f1c;   // 0x01470f1c
+extern float g_013eb1bc;   // 0x013eb1bc
 extern char  g_01654c04;   // 0x01654c04
 extern wchar_t g_01667bac[];   // 0x01667bac  ?gEmptyString16@eastl@@3PA_WA
 extern char  g_01667bad;   // 0x01667bad
@@ -2262,7 +2261,7 @@ extern char kTypeTribes;                                        // 0x018c6de8
 extern char kTypeTribes2;                                       // 0x018c43e8
 extern char kCreatureType;                                      // 0x013f94d4
 extern "C" void* __cdecl memset(void*, int, size_t);
-static const float kNormalizeEps = 1e-08f;                                   // 0x013ec4b8
+extern const float kNormalizeEps;                                   // 0x013ec4b8
 extern const float kPathOne;                                        // 0x013eb8a0
 extern const float kPathTwo;                                        // 0x013eeda0
 extern const float kSpawnRadiusBias;                                // 0x013ec4d0
@@ -2838,7 +2837,7 @@ void __cdecl FUN_00cadb50(TraceCache* cache);
 // ---- items of slice s00cb2f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_157d340;
 Vector3 gVehiclePathInvalidPosition;
-static const float g_147510c = 3.4028234663852886e+38f;
+extern float g_147510c;
 struct VObj { void** vt; };
 typedef void*  (__thiscall *FnVp1i)(void*, int);
 typedef float* (__thiscall *FnVp0p)(void*);
@@ -2921,7 +2920,6 @@ bool       __cdecl FUN_00cb2480(SimWorld* w, PathSlot* p, float* a, float* b, vo
 uint32_t   __cdecl FUN_00cb2770(SimWorld* w, float* a, PathSlot* p, float* b, float* c,
                                 float* d, void** e);                               // 0x00cb2770
 void       __cdecl FUN_00b47520(void* p);                                          // 0x00b47520
-void       __cdecl operator_delete_array(void* p);                                 // 0x00f47380
 char* __cdecl PlanetModel_s00cb_2f70();                              // 0x00b3d350
 void  __cdecl FUN_00cae280(NavObj* obj);                  // 0x00cae280
 struct Sim34d0 {
@@ -3090,8 +3088,6 @@ struct GameGlobal
     GameGlobalAt78* m_at78;                            // +0x78
 };
 extern GameGlobal* gpGameGlobal;                       // 0x016c7aa4
-void* __cdecl operator_new(uint32_t size, const char* name,
-                           int a, int b, int c, int d);   // 0x00f473a0
 int GetCurrentGameMode_s00ca_4320();                              // 0x00b5b800
 struct cVehicle_s00ca4320
 {
@@ -3716,13 +3712,13 @@ float* CStub_s00c9_ef20::FUN_00c9f650(Vec3& out)
 void CStub_s00c9_ef20::FUN_00c9f6c0()
 {
     if (g_1699ab8 == 0) {
-        void* p = EAAllocate(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
+        void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i1 = mMode;
     ((SimSingletonStub*)g_1699ab8)->FUN_00dcc300(g_1474a50[i1]);
     if (g_1699ab8 == 0) {
-        void* p = EAAllocate(0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
+        void* p = operator new[](0x58, "Simulator/SimSingleton", 0, 0, 0, 0);
         g_1699ab8 = (p != 0) ? ((SimSingletonStub*)p)->FUN_00dc7d70() : 0;
     }
     int i2 = mModeB;
@@ -5140,7 +5136,7 @@ bool cVehicle_s00ca4320::FUN_00ca4320(void* param)
         ProcessEA();
 
         cObjectInstanceInventoryItem* item = (cObjectInstanceInventoryItem*)
-            operator_new(0x80, "Simulator/cObjectInstanceInventoryItem", 0, 0, 0, 0);
+            operator new[](0x80, "Simulator/cObjectInstanceInventoryItem", 0, 0, 0, 0);
         if (item != 0) {
             item = item->Construct();
             if (item != 0) {
@@ -6992,7 +6988,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
                 ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, r);
                 int* rp = (int*)req.mData;
                 if (rp != 0 && rp[-1] != 0)
-                    operator_delete_array(rp);
+                    operator delete[](rp);
                 flag = false;
             }
             else {
@@ -7054,7 +7050,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
                 ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, &req);
                 int* data = *(int**)&req;
                 if (data != 0 && data[-1] != 0)
-                    operator_delete_array(data);
+                    operator delete[](data);
             }
         }
         else {

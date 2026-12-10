@@ -22,7 +22,7 @@ void* gDefaultBehavior;
 void* gBehaviorGroupTree;
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_014853e0 = 4.0f;          // 0x014853e0
+extern "C" const float g_014853e0;          // 0x014853e0
 extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec); // 0x0099C1A0
 extern "C" float* fn_009ac7a0(float* a, float* b, float* c, int d);  // 0x009AC7A0
 extern "C" const float g_013f11c8;          // 0x013f11c8
@@ -96,6 +96,7 @@ struct AnimLayout
     unsigned char m_flag370;    // +0x370
     unsigned char m_flag371;    // +0x371
 };
+extern "C" const float g_014853e0;          // 0x014853e0
 extern "C" void fn_009fa310(AnimLayout* owner, AnimLayout* self);   // 0x009FA310
 extern "C" void fn_009f9e20(AnimLayout* owner, AnimLayout* self);   // 0x009F9E20
 extern "C" void fn_009fa170(AnimLayout* self);                      // 0x009FA170
@@ -180,11 +181,11 @@ extern void*  SP_AudioSystem();                       // 0x0067cb00
 extern void*  SP_EffectsManager();                    // 0x0067ddd0
 extern void   FUN_009fb830(void* self, float v);      // 0x009fb830
 extern float  g_166c978;   // 0x0166c978  timer max
-static const float g_13ec4b8 = 1e-08f;   // 0x013ec4b8  epsilon
+extern float  g_13ec4b8;   // 0x013ec4b8  epsilon
 extern float  g_166ca38;   // 0x0166ca38
 extern float  g_166ca3c;   // 0x0166ca3c
 extern float  g_166ca40;   // 0x0166ca40
-static const float g_1485720 = 1.0f;   // 0x01485720 (1.0f)
+extern float  g_1485720;   // 0x01485720 (1.0f)
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned int   uint32;

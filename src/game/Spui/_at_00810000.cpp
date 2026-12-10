@@ -20,6 +20,7 @@ extern "C" char g_15451ec[];
 extern "C" char g_15fd918[];
 extern "C" char g_164d858[];
 
+#include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Stopwatch.h"
 #include "cSPUILayoutObjectCollection.h"
@@ -408,7 +409,6 @@ extern "C" void* FUN_0067de40();
 extern "C" void  EA_Messaging_RemoveHandler(int, int, int, int, int);
 extern "C" void* Property_GetBool();
 extern "C" void* MsgServerW();              // 0x0067dcc0  SP::MessageServer
-extern "C" void  MemFreeW(void*);           // 0x00f47380  operator delete
 extern "C" u32   FNV1_String16(const wchar_t* s, u32 basis, int);
 static inline void Vv0(void* p, int off) {
     ((void(__thiscall*)(void*))(*(void***)p)[off / 4])(p);
@@ -557,7 +557,7 @@ struct cSPUIMovieRecordUIFull : cSPUIMovieRecordUI {
 };
 static inline void FreeStrW(Str16* s) {
     if ((int)(((u32)s->mCap - (u32)s->mBegin) & 0xfffffffe) > 2 && s->mBegin)
-        MemFreeW(s->mBegin);
+        operator delete[](s->mBegin);
 }
 extern wchar_t gEmptyString16[];     // 0x01667bac
 static inline void InitStrW(Str16* s) {
@@ -728,7 +728,7 @@ extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
 extern char  Zoom_vt_13fa72c[];   // 0x013fa72c
 extern char  Zoom_vt_14426a0[];   // 0x014426a0
-static const float Zoom_one_1485720 = 1.0f;    // 0x01485720  (1.0f)
+extern float Zoom_one_1485720;    // 0x01485720  (1.0f)
 Zoom::Zoom()
 {
     *(void* volatile*)((char*)this + 0x4) = (void*)&Zoom_vt_13fa72c;

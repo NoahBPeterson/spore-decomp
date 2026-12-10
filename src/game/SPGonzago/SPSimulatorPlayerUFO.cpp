@@ -322,13 +322,13 @@ extern "C" uint32_t     __cdecl FUN_00932e80(const char* s, uint32_t seed, int f
 extern "C" void         __cdecl FUN_010424c0(void* pDst, const void* pSrc); // 0x010424c0
 extern "C" void*        __cdecl FUN_0059aed0(void* pOut, const void* pV, const void* pQ); // 0x0059aed0
 extern "C" void*        __cdecl QuaternionFromFacingAndUp(void* pOut, const void* pFacing, const void* pUp); // 0x0069b600
-static const float kRealOne = 1.0f;         // 0x01485720 1.0f
+extern const float kRealOne;         // 0x01485720 1.0f
 extern const float kRealZero;        // 0x01485378 0.0f
 extern const float kDirEps;          // 0x014950e4
 extern const float kNormEps;         // 0x013ec4b8
-static const float kFive = 5.0f;            // 0x01486110
-static const float kThousand = 1000.0f;        // 0x013ec5b4
-static const float kHundred = 100.0f;         // 0x013ec4d0
+extern const float kFive;            // 0x01486110
+extern const float kThousand;        // 0x013ec5b4
+extern const float kHundred;         // 0x013ec4d0
 extern const float kFwdX;            // 0x016dc0c8
 extern const float kFwdY;            // 0x016dc0cc
 extern const float kFwdZ;            // 0x016dc0d0
@@ -697,7 +697,7 @@ void*  SP_NormalizedSafe(void* out, const void* src, int flags); // 0x449c20
 
 // ---- items of slice s00ffc230 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float          g_onef;        // 0x01485720  1.0f
-static const float g_epsf = 1.5258789e-05f;        // 0x014950e4  1.5258789e-05f
+extern float          g_epsf;        // 0x014950e4  1.5258789e-05f
 extern float          g_vecA[3];     // 0x016dba18  reference point
 extern float          g_vecPrev[3];  // 0x016dc0e8  last camera point
 extern unsigned       g_vecInit;     // 0x016dc0f4  camera-point initialised flag

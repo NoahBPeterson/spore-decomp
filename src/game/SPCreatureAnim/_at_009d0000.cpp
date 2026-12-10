@@ -9,7 +9,7 @@ extern float g_2pi;    // 0x0155145c = 6.28318548f   (2*pi)
 extern float g_eps;    // 0x014479b0 = 1.0e-6f
 extern float g_m1;     // 0x013eb1bc = -1.0f
 extern float g_2;      // 0x01470f1c = 2.0f
-static const float g_half = 0.5f;   // 0x01471064 = 0.5f
+extern float g_half;   // 0x01471064 = 0.5f
 #pragma intrinsic(_ReadWriteBarrier)
 #include <math.h>
 #include <xmmintrin.h>
@@ -32,6 +32,7 @@ extern float g_2pi;    // 0x0155145c = 6.28318548f   (2*pi)
 extern float g_eps;    // 0x014479b0 = 1.0e-6f
 extern float g_m1;     // 0x013eb1bc = -1.0f
 extern float g_2;      // 0x01470f1c = 2.0f
+extern float g_half;   // 0x01471064 = 0.5f
 struct SA {
     void*    q0_0;                // +0x00 pointer used by 009d0460/009d0b10
     void*    p04;                 // +0x04 pointer
@@ -104,7 +105,7 @@ struct HostH {
 // ---- items of slice s009cfd40 end
 
 // ---- items of slice s009d0c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_animEpsilon_014479b0 = 1e-06f;   // 0x014479b0  1.0e-6f
+extern "C" const float g_animEpsilon_014479b0;   // 0x014479b0  1.0e-6f
 extern "C" const float g_animSentinel_014479b4;  // 0x014479b4  1.0e6f
 extern "C" const float g_negSentinel_013ef654;   // 0x013ef654  -1.0e6f
 extern "C" const float g_centi_013eb960;         // 0x013eb960  0.01f
@@ -348,7 +349,7 @@ extern const float kMinWeight;         // 0x15514cc  0.01
 extern const float kLenToTime0;        // 0x15514d8  0.25
 extern const float kLenToTime1;        // 0x15514d4  0.4
 extern const float kSmooth;            // 0x15514dc  0.75
-static const float kTiny = 1e-06f;              // 0x14479b0  1e-6
+extern const float kTiny;              // 0x14479b0  1e-6
 extern const float kSpeedBlend;        // 0x15514e0  1.0
 extern const float kAmpA;              // 0x15514e8  1.0
 extern const float kAmpB;              // 0x15514ec  1.0
@@ -360,8 +361,8 @@ extern const float kEpsSq;             // 0x15514bc  2.0
 extern const float kEpsK;              // 0x15514c0  0.11
 extern const float kBlendNear;         // 0x141b034  0.625
 extern const float kBlendFar;          // 0x13fe14c  0.375
-static const float kHalfPi = 1.5707964f;            // 0x1447a08
-static const float kHalfSpeedTerm = 1.5f;     // 0x1485548  1.5
+extern const float kHalfPi;            // 0x1447a08
+extern const float kHalfSpeedTerm;     // 0x1485548  1.5
 extern const float kZero;              // 0x1485378  0.0
 extern const float kMaxAngle;          // 0x1447a2c  7.853982 (copied into a function-local static on first use)
 #pragma intrinsic(sqrt, sin, cos, atan2, fabs)
@@ -581,10 +582,10 @@ uint32 sInvSqrtScaleGuard;                             // its guard dword
 // ---- items of slice s009d3950 end
 
 // ---- items of slice s009d5600 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float g_1485720 = 1.0f;   // 0x01485720  1.0f
+extern const float g_1485720;   // 0x01485720  1.0f
 extern const float g_1485378;   // 0x01485378  0.0f
 extern const float g_14479b0;   // 0x014479b0  1e-6f
-static const float g_1471064 = 0.5f;   // 0x01471064  0.5f
+extern const float g_1471064;   // 0x01471064  0.5f
 extern const float g_13ec488;   // 0x013ec488 -0.5f
 extern const float g_1551520;   // 0x01551520  3.0f
 extern const float g_13f89bc;   // 0x013f89bc  1e-5f

@@ -557,8 +557,8 @@ extern void   f777ae0(int, int, int);
 extern void   f7789d0();
 extern void   f7a3e60(int, int);
 extern float  g1533c74;
-static const float g1471064 = 0.5f;
-static const float g1470f1c = 2.0f;     // 0x01470f1c
+extern float  g1471064;
+extern float  g1470f1c;     // 0x01470f1c
 extern float  g1533c98;
 extern float  g1533c9c;
 extern float  g1533ca0;
@@ -760,7 +760,6 @@ void cEffectsModel::ComputeRadius()
 
 // ---- items of slice s006ef990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00762a60(void* p);
-extern "C" void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct cEffectsModel2 {
     void** mpVtable;    // +0
     int    mnRefCount;  // +4
@@ -805,7 +804,7 @@ static inline void Mesh_SetFlags(rw::graphics::Mesh* m, int a) {
 static inline void Mesh_SetVB(rw::graphics::Mesh* m, int slot, VertexBuffer* vb) {
     ((MeshStub*)m)->FUN9670(slot, vb);
 }
-struct cERSDtor { void Shutdown(); ~cERSDtor(); static void operator delete(void* p) { EASTL_allocator_deallocate(p); } };
+struct cERSDtor { void Shutdown(); ~cERSDtor(); static void operator delete(void* p) { operator delete[](p); } };
 // ---- items of slice s006ef990 end
 
 // ---- items of slice s006f0890 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -830,7 +829,6 @@ extern int g_b21c;  // 0x016f921c
 extern int g_b244;  // 0x016f9244
 extern int g_b240;  // 0x016f9240
 void* __cdecl EaNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
-void __cdecl EaDelete(void* p);  // 0x00f47380
 struct RcObj {
     void* vt;
     int mReserved;
@@ -1330,7 +1328,7 @@ struct Elt {
     ~Elt()
     {
         if (((int)(mC - m4) & ~1) > 2 && m4 && m4 != m14)
-            EaDelete(m4);
+            operator delete[](m4);
     }
 };
 Elt* __cdecl EltCopyBackward(Elt* first, Elt* last, Elt* dstEnd);  // 0x006ed890
@@ -1640,7 +1638,6 @@ struct C9A30 {
 // ---- items of slice s006e8f90 end
 
 // ---- items of slice s006eae40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void   f_f47380(void*);
 struct cViewerOps { void SetBasisPtr(void* basis); };   // 0x007c4d00 (this = the viewer in ecx)
 extern int  g_16f921c, g_16f9244, g_16f9240;
 static inline Vec3 MakeV3(float c) { Vec3 v; v.x = c; v.y = c; v.z = c; return v; }
@@ -1972,7 +1969,6 @@ extern int    f_7c3af0(int);
 extern void   f_6ebd20(int, int);
 extern void   f_6f66a0(int*);
 extern void   f_grow4(void*, int*);
-extern void*  f_f47380_s006e_c0c0(void*);
 extern int    f_ac3fa0_s006e_c0c0(uint*, uint*, int);
 extern int    f_6ebe50(uint*, int, uint, uint, int);
 struct VecC {
@@ -2002,7 +1998,7 @@ struct RefIface {
     virtual void AddRef();       // 0x00
     virtual void Release();      // 0x04
 };
-static const char g_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38 allocator.h path
+extern const char g_13ebb38[];   // 0x013ebb38 allocator.h path
 extern "C" RefIface** __cdecl FUN_0042f5b0(RefIface** first, RefIface** last, RefIface** dest);   // 0x0042f5b0 copy_backward with AddRef/Release
 struct S8 {
     char mBytes[0x30d80];
@@ -2039,7 +2035,6 @@ extern "C" void  __stdcall _eh_vector_ctor(void* p, unsigned sz, unsigned n,
                                            void (__stdcall* dtor)(void*));   // ??_L
 extern "C" void  __stdcall _eh_vector_dtor(void* p, unsigned sz, unsigned n,
                                            void (__stdcall* dtor)(void*));   // ??_M
-extern "C" void  __cdecl operator_delete(void* p);                          // 0xf47380
 extern "C" void  FUN_006ec1f0(void* self);                                  // +0x48 subobject
 extern "C" void  FUN_006ebcb0(void* self);                                  // +0x1b8 subobject
 extern "C" void  FUN_006ebc50(void* self);                                  // +0x174 subobject
@@ -2168,7 +2163,6 @@ extern "C" void* FUN_0067dcd0();   // 0x0067dcd0 GetManager
 extern "C" void* FUN_0067dd60();   // 0x0067dd60
 extern unsigned gTypeTable[];      // 0x0140b568
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedIncrement, _InterlockedExchangeAdd)
-void* EAAllocate(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 void* ZoneObjectNew(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0x00926020
 bool FUN_006ac0a0(unsigned int flags, void* holder); // 0x006ac0a0
 static const char kAllocatorFile[] =
@@ -3834,7 +3828,7 @@ C9990::~C9990()
 {
     void* a = m10;
     if (a != 0 && *(int*)((char*)a - 4) != 0)
-        f_f47380(a);
+        operator delete[](a);
     if (mC != 0)
         ((Iface4*)mC)->v3();
 }
@@ -3844,10 +3838,10 @@ C9A30::~C9A30()
 {
     void* a = m30d68;
     if (a != 0 && *(int*)((char*)a - 4) != 0)
-        f_f47380(a);
+        operator delete[](a);
     a = m30d54;
     if (a != 0 && *(int*)((char*)a - 4) != 0)
-        f_f47380(a);
+        operator delete[](a);
     int* p = m4;
     if (p != 0) {
         int n = (*(volatile int*)&p[1] += -1);
@@ -4891,7 +4885,7 @@ void S7::mec090()
     char* p = (char*)this;
     int i = *(int*)(p + 4);
     if ((int)((*(int*)(p + 0xc) - i) & 0xfffffffe) > 2 && i != 0 && i != *(int*)(p + 0x14))
-        f_f47380((void*)i);
+        operator delete[]((void*)i);
 }
 
 // @ 0x006ec0c0
@@ -4909,7 +4903,7 @@ bool S8::m0c0(int skip, int idx, int unused, int count, const void* data)
     if (idx >= 0 && idx < (h->mpEnd - h->mpBegin)) {
         Slot* sl = h->mpBegin + idx;
         if (sl->mpBuffer == 0) {
-            sl->mpBuffer = EAAllocate(0x100, g_13eb8a4, 0, 0, 0, 0);
+            sl->mpBuffer = operator new[](0x100, g_13eb8a4, 0, 0, 0, 0);
             memset(sl->mpBuffer, 0, 0x100);
             ItemVec* items = sl->mpItems;
             if (items) {
@@ -4993,14 +4987,14 @@ void S8::m4a0(int* pos, int* pValue)
     }
     unsigned n = (unsigned)(v->e - v->b);
     n = n ? n * 2 : 1;
-    int* nb = n ? (int*)EAAllocate(n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    int* nb = n ? (int*)operator new[](n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
     int* old = v->b;
     int* mid = (int*)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
     if (mid)
         *mid = *pValue;
     int* ne = (int*)((char*)MoveShorts(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
     if (v->b && v->b[-1])
-        f_f47380(v->b);
+        operator delete[](v->b);
     v->b = nb;
     v->e = ne;
     v->cap = nb + n;
@@ -5069,7 +5063,7 @@ int __cdecl f6d0(int p1, int p2, int p3)
             int i = *(int*)(p1 + 4);
             if ((int)((*(int*)(p1 + 0xc) - i) & 0xfffffffe) > 2 && i != 0 &&
                 i != *(int*)(p1 + 0x14))
-                f_f47380_s006e_c0c0((void*)i);
+                operator delete[]((void*)i);
             p1 += 0xc0;
             p3 += 0xc0;
         } while (p1 != p2);
@@ -5144,7 +5138,7 @@ void S8::m8a0(RefIface** pos, RefIface** pValue)
     }
     unsigned n = (unsigned)(v->e - v->b);
     n = n ? n * 2 : 1;
-    RefIface** nb = n ? (RefIface**)EAAllocate(n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    RefIface** nb = n ? (RefIface**)operator new[](n * 4, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
     RefIface** old = v->b;
     RefIface** mid = (RefIface**)((char*)MoveShorts(nb, old, (unsigned)((char*)pos - (char*)old)) + (((char*)pos - (char*)old) >> 2) * 4);
     if (mid) {
@@ -5155,7 +5149,7 @@ void S8::m8a0(RefIface** pos, RefIface** pValue)
     }
     RefIface** ne = (RefIface**)((char*)MoveShorts(mid + 1, pos, (unsigned)((char*)v->e - (char*)pos)) + (((char*)v->e - (char*)pos) >> 2) * 4);
     if (v->b && v->b != v->fixedBuf)
-        f_f47380(v->b);
+        operator delete[](v->b);
     v->b = nb;
     v->e = ne;
     v->cap = nb + n;
@@ -5168,7 +5162,7 @@ void __stdcall fca50(char* p1, char* p2)
         int i = *(int*)(p1 + 4);
         if (((2 < (int)(*(int*)(p1 + 0xc) - i & 0xfffffffeU)) && (i != 0)) &&
             (i != *(int*)(p1 + 0x14)))
-            f_f47380_s006e_c0c0((void*)i);
+            operator delete[]((void*)i);
     }
 }
 
@@ -5185,7 +5179,7 @@ void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
         unsigned grow = cur ? cur * 2 : 1;
         if (grow <= cur + n)
             grow = cur + n;
-        ushort* nb = grow ? (ushort*)EAAllocate(grow * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+        ushort* nb = grow ? (ushort*)operator new[](grow * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
         ushort* old = v->b;
         unsigned pre = (unsigned)((char*)pos - (char*)old);
         ushort* mid = (ushort*)((char*)MoveShorts(nb, old, pre) + (pre >> 1) * 2);
@@ -5198,7 +5192,7 @@ void S8::mb40(ushort* pos, unsigned n, const ushort* pValue)
         unsigned post = (unsigned)((char*)v->e - (char*)pos);
         ushort* ne = (ushort*)((char*)MoveShorts(mid, pos, post) + (post >> 1) * 2);
         if (v->b && ((int*)v->b)[-1])
-            f_f47380(v->b);
+            operator delete[](v->b);
         v->b = nb;
         v->e = ne;
         v->cap = nb + grow;
@@ -5479,7 +5473,7 @@ void S8::md070(int idx)
         sl->m68 = 0;
     }
     if (sl->m64) {
-        f_f47380(sl->m64);
+        operator delete[](sl->m64);
         sl->m64 = 0;
     }
     sl->m5c = 0;
@@ -5891,33 +5885,33 @@ cEffectsRendererMain::~cEffectsRendererMain()
     if (p360) p360->Release();
 
     if (mVec238.mpBegin && *(uint32_t*)((char*)mVec238.mpBegin - 4) != 0)
-        operator_delete(mVec238.mpBegin);
+        operator delete[](mVec238.mpBegin);
 
     fca50((char*)p224, (char*)f228);
     if (p224 && *(uint32_t*)((char*)p224 - 4) != 0)
-        operator_delete(p224);
+        operator delete[](p224);
 
     FUN_007a8790(&mText);
 
     if (p1e0) p1e0->Release();                 // vtable+4
 
     if (f1cc && *(uint32_t*)(f1cc - 4) != 0)
-        operator_delete((void*)f1cc);
+        operator delete[]((void*)f1cc);
 
     FUN_006ebcb0(&f1b8);
     if (f19c && *(uint32_t*)(f19c - 4) != 0)
-        operator_delete((void*)f19c);
+        operator delete[]((void*)f19c);
     if (f188 && *(uint32_t*)(f188 - 4) != 0)
-        operator_delete((void*)f188);
+        operator delete[]((void*)f188);
 
     FUN_006ebc50(&f174);
 
     _eh_vector_dtor(mVec104, 0x14, 4, (void(__stdcall*)(void*))0x7a41a0);
 
     if (p70 && *(uint32_t*)((char*)p70 - 4) != 0)
-        operator_delete(p70);
+        operator delete[](p70);
     if (p5c && *(uint32_t*)((char*)p5c - 4) != 0)
-        operator_delete(p5c);
+        operator delete[](p5c);
 
     FUN_006ec1f0(&f48);
 
@@ -5947,7 +5941,7 @@ void cEffectsRendererMain::AddActive(unsigned int id)
     uint32_t* begin = *(uint32_t**)(scratch + 0x08);
     int diff = (int)((char*)end - (char*)begin) & 0xfffffffe;
     if (diff > 2 && begin != 0 && begin != *(uint32_t**)(scratch + 0x18))
-        operator_delete(begin);
+        operator delete[](begin);
 
     // append id (duplicates allowed) to the +0x238 vector.
     if (mVec238.mpEnd < (unsigned int*)mVec238.mpCapacity) {
@@ -6122,7 +6116,7 @@ void Vector70::insert(Elem70* pos, const Elem70* val)
     FUN_006eba30(pos, mpEnd, mid + 1);
 
     if (mpBegin && *(uint32_t*)((char*)mpBegin - 4) != 0)
-        operator_delete(mpBegin);
+        operator delete[](mpBegin);
 
     mpCapacity = (Elem70*)((char*)raw + cap * 0x70);
     mpBegin = raw;
@@ -6569,7 +6563,7 @@ bool Effects890::Shutdown()
         SubObj* t = m24c;
         if (t) {
             t->Dtor();
-            EaDelete(t);
+            operator delete[](t);
         }
     }
     if (m250) {
@@ -6577,7 +6571,7 @@ bool Effects890::Shutdown()
         SubObj* t = m250;
         if (t) {
             t->Dtor();
-            EaDelete(t);
+            operator delete[](t);
         }
     }
     if (m254) {
@@ -6585,7 +6579,7 @@ bool Effects890::Shutdown()
         SubObj* t = m254;
         if (t) {
             t->Dtor();
-            EaDelete(t);
+            operator delete[](t);
         }
     }
     if (m40) {
@@ -6866,7 +6860,7 @@ void EltVector::Insert(Elt* pos, const Elt* val)
     Elt* tail = EltUninitCopy(pos, e, newEnd + 1);
     EltDestroyRange(pos, e, newEnd + 1);
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        EaDelete(mpBegin);
+        operator delete[](mpBegin);
     mpCapacity = newMem + newCap;
     mpBegin = newMem;
     mpEnd = tail;
@@ -6950,7 +6944,7 @@ int Owner1950::Call(int idx, int a, int b, int c)
 
 // @ 0x006f1a30
 Node18* __stdcall Alloc18(Node18* src)
-{    Node18* p = (Node18*)EAAllocate(0x18, "Graphics", 0, 0, kAllocatorFile, 0xd1);
+{    Node18* p = (Node18*)operator new[](0x18, "Graphics", 0, 0, kAllocatorFile, 0xd1);
     new (p) Node18(*src);
     p->mpNext = 0;
     return p;}
@@ -6990,7 +6984,7 @@ bool cEffectsResources::CreateResource(unsigned a, unsigned b, Model98** out)
             return false;
     }
 
-    Model98* raw = (Model98*)EAAllocate(0x98, "Graphics", 0, 0, 0, 0);
+    Model98* raw = (Model98*)operator new[](0x98, "Graphics", 0, 0, 0, 0);
     *out = raw ? raw->Init() : 0;
     if (refA.get())
     {
