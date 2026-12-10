@@ -540,8 +540,22 @@ extern "C" char  FUN_009979f0(void* win, uint32_t id);
 extern const wchar_t* g_kFrameName;  // 0x1526954
 extern void* g_vt_13fff58;
 extern void* g_vt_13fff48;
-extern "C" void* HashFind64(uint64_t* out, uint64_t* key);      // 0x553510
-extern "C" void  HashEraseR(uint64_t* a, uint64_t* key, int f);  // 0x553750
+struct HashIter64 {                     // eastl hashtable iterator: node, bucket
+    int* mpNode; int* mpBucket;
+    HashIter64() {}
+};
+struct TrueType64 { char c; };
+struct InsertResult64 { int a, b, c; };
+struct Tbl64F {
+    char pad0[4];
+    int** mpBuckets;                   // +4
+    unsigned mnBuckets;                // +8
+    int* End() const { return mpBuckets[mnBuckets]; }
+    HashIter64 Find(const uint64_t* key);                                  // 0x00553510
+};
+struct Tbl2I {
+    InsertResult64 DoInsertValue(const uint64_t* key, TrueType64 t);       // 0x00553750
+};
 struct AssetInfo_s0065_df30 { uint64_t mnAssetID; uint32_t mnType; void* mpImage; };
 struct AssetVec {
     AssetInfo_s0065_df30* begin;
@@ -554,7 +568,6 @@ struct AssetVec {
 extern "C" AssetInfo_s0065_df30* UninitCopy(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest); // 0x65cdc0
 extern "C" AssetInfo_s0065_df30* UninitMove(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest); // 0x65ce10
 extern "C" void  AssignRange(AssetInfo_s0065_df30* first, AssetInfo_s0065_df30* last, AssetInfo_s0065_df30* dest);     // 0x65c750
-extern "C" void  DestroyRange(AssetInfo_s0065_df30* p);                                          // 0x65cd70
 struct cSPUILayout_s0065_df30 { void* FindWindowByID(uint32_t id, int recursive); };
 struct cXHTMLFrameSet_s0065_df30 {
     void* GetFrame(const wchar_t* name);  // 0x00996d40 (cXHTMLFrameSet::GetFrame)
@@ -661,8 +674,6 @@ struct cSPUIFeedEdit_s0065_df30 {
 extern "C" void* SP_MessageServer();
 extern "C" void  FUN_00809db0(void* a, void* b);
 extern "C" void  FUN_00996280(void* self, int a, int b, int c, int d);  // thiscall via struct
-extern "C" void  FUN_0065d490();
-extern "C" void  HashDoInsert(uint64_t* a, uint64_t* b, int c);  // 0x553750
 struct AssetInfo_s0065_ea00 { uint64_t mnAssetID; uint32_t mnType; void* mpImage; };
 struct AssetVec_s0065_ea00 {
     AssetInfo_s0065_ea00* begin; AssetInfo_s0065_ea00* end; AssetInfo_s0065_ea00* cap;
@@ -1204,13 +1215,19 @@ struct PanelHandler {                                // sub-object at Panel+8
 // ---- items of slice s00ed1880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* (__thiscall* FV_i)(void*, int);
 typedef void* (__thiscall* FV_fff)(void*, void*, void*);
-void* __cdecl FUN_00ed1180(void*, void*);                          // 0x00ed1180
 void* __cdecl FUN_0067dcc0(void*, void*, int);                     // 0x0067dcc0 SP::MessageServer
 struct Container;
-void* __cdecl FUN_0092a7a0(void*, int);                            // 0x0092a7a0 Schedule
-void* __cdecl FUN_00929c60(void*);                                 // 0x00929c60 Cancel
+struct CallbackStub {
+    bool Schedule(bool b);   // 0x0092a7a0
+    bool Cancel();           // 0x00929c60
+};
+struct NotifierStub {
+    void f(int v);           // 0x00ed1180
+};
 void* __cdecl FUN_00571db0(void*, void*, void*, void*, void*);     // 0x00571db0 RemoveHandler
-void* __cdecl FUN_005cb180(void*, char);                           // 0x005cb180 SetVisible
+struct PaletteUIStub {
+    void SetVisible(bool v);   // 0x005cb180
+};
 struct Container {
     char   pad00[8];
     int    f08;                 // +0x08
@@ -2145,6 +2162,7 @@ struct cGlobals_s00ed_6720 {
     cSim_s00ed_6720* sim;                                       // +0x74
     char  pad2[0xd4 - 0x78];
     void* d4;                                        // +0xd4
+    void FUN_00ef13b0(int a);                        // 0x00ef13b0
 };
 extern cGlobals_s00ed_6720* g_16c7aa4_s00ed_6720;                          // 0x016c7aa4
 struct cGlobalOptions {
@@ -2175,17 +2193,16 @@ void* __cdecl GetUITextManager();                    // 0x00957f30
 void __cdecl HelpersRemoveWindowCallback(void* p);   // 0x00807590
 bool __cdecl FUN_00e00ac0_s00ed_6720();                         // 0x00e00ac0
 void __cdecl FUN_00e02e10();                         // 0x00e02e10
-void __cdecl FUN_00e21960();                         // 0x00e21960
+void __fastcall FUN_00e21960(void* window);         // 0x00e21960 (thiscall: window in ecx)
 void __cdecl FUN_00e09600();                         // 0x00e09600
 void __cdecl FUN_00e097c0();                         // 0x00e097c0
 int  __cdecl FUN_00ed4970();                         // 0x00ed4970 (window callback)
 void* __cdecl SetupTimers(void* p, int a);           // 0x008085d0
-void* __cdecl FUN_00ef13b0(int a);                   // 0x00ef13b0
 void __cdecl cUIBanningContent_Init();               // 0x00dd12f0
 void __cdecl cUIBanningContent_Shutdown();           // 0x00dd14b0
 void __cdecl EA_Messaging_RemoveHandler(void* a, void* b, void* c, int d, int e); // 0x00571db0
 struct cAchievements { void AutoTest(uint32_t id, int count); };   // 0x00676e90
-cAchievements* __stdcall AchievementsController(uint32_t id, int count);  // 0x00675250
+cAchievements* __cdecl AchievementsController();  // 0x00675250 (takes nothing; retail's caller leaves the pushed AutoTest arguments on the stack)
 struct Panel_s00ed_6720;
 struct PanelBase {                                   // sub-object at Panel+0x10
     virtual void b0();                               // +0x00
@@ -3024,7 +3041,7 @@ __declspec(noinline) AssetInfo_s0065_df30* AssetVec::DoInsertValue(AssetInfo_s00
             if (end->mpImage) (*(FnP)Vslot(end->mpImage, 0))(end->mpImage);
         }
         UninitMove(position, end - 1, end);
-        DestroyRange(position);
+        ((AssetInfo*)position)->operator=(*(const AssetInfo*)value);   // 0x65cd70
         end = end + 1;
         return position;
     }
@@ -3153,11 +3170,15 @@ bool cSPUIFeedEdit_s0065_df30::RemoveAsset(int a, int b)
 
     int bucket = *(int*)(*(int*)(p + 0xdc) + *(int*)(p + 0xe0) * 4);
     uint64_t key = (uint64_t)(uint32_t)a | ((uint64_t)(uint32_t)b << 32);
-    uint64_t local = 0;
-    void* r = HashFind64(&local, &key);
-    if (*(int*)r != bucket) {
-        local &= 0xffffff00ULL;
-        HashEraseR(&local, &key, 0);
+    HashIter64 itNew = ((Tbl64F*)(p + 0xd8))->Find(&key);
+    if ((int)itNew.mpNode != bucket) {
+        TrueType64 t = { 0 };
+        ((Tbl2I*)(p + 0x118))->DoInsertValue(&key, t);
+    }
+    HashIter64 itOld = ((Tbl64F*)(p + 0xf8))->Find(&key);
+    if (itOld.mpNode != ((Tbl64F*)(p + 0xf8))->End()) {
+        int res[2];
+        ((HashtableU64*)(p + 0xf8))->erase(res, itOld.mpNode, itOld.mpBucket);
     }
     AssetInfo_s0065_df30* first = (AssetInfo_s0065_df30*)(*(int*)(p + 0xc4) + (idx << 4));
     AssetInfo_s0065_df30* e = (AssetInfo_s0065_df30*)*(void**)(p + 0xc8);
@@ -3473,32 +3494,31 @@ bool cSPUIFeedEdit_s0065_ea00::LoadFilter(int param, bool b)
 char cSPUIFeedEdit_s0065_ea00::AddAsset(int a, int b, int c, void* img)
 {
     char* s = (char*)this;
-    if (c == 0) return 0;
-    int bucket = *(int*)(*(int*)(s + 0xdc) + *(int*)(s + 0xe0) * 4);
+    if (img == 0) return 0;
     uint64_t key = (uint64_t)(uint32_t)a | ((uint64_t)(uint32_t)b << 32);
-    uint64_t local = 0;
-    void* r = HashFind64(&local, &key);
-    if (*(int*)r != bucket) { return 0; }
-    int b2 = *(int*)(*(int*)(s + 0xfc) + *(int*)(s + 0x100) * 4);
-    void* r2 = HashFind64(&local, &key);
-    if (*(int*)r2 != b2) { return 0; }
-
-    mAssetList.push_back();
-    AssetInfo_s0065_ea00* e = (AssetInfo_s0065_ea00*)(*(int*)(s + 0xc8) - 0x10);
-    e->mnAssetID = (uint64_t)(uint32_t)a | ((uint64_t)(uint32_t)b << 32);
-    e->mnType = c;
-    ((TextSlot*)&e->mpImage)->Assign(img);
-    HashFind64(&local, &key);
-    {
-        int delBucket = *(int*)(*(int*)(s + 0x11c) + *(int*)(s + 0x120) * 4);
-        if (*(int*)(*(int*)(s + 0x11c) + *(int*)(s + 0x120) * 4) == delBucket) {
-            /* insert into mExistingAssets */
-            HashDoInsert(&local, &key, 0);
+    HashIter64 itA = ((Tbl64F*)(s + 0xd8))->Find(&key);
+    char result = 0;
+    if ((int)itA.mpNode == *(int*)(*(int*)(s + 0xdc) + *(int*)(s + 0xe0) * 4)) {
+        HashIter64 itB = ((Tbl64F*)(s + 0xf8))->Find(&key);
+        if ((int)itB.mpNode == *(int*)(*(int*)(s + 0xfc) + *(int*)(s + 0x100) * 4)) {
+            mAssetList.push_back();
+            AssetInfo_s0065_ea00* e = (AssetInfo_s0065_ea00*)(*(int*)(s + 0xc8) - 0x10);
+            e->mnAssetID = key;
+            e->mnType = c;
+            ((TextSlot*)&e->mpImage)->Assign(img);
+            HashIter64 itC = ((Tbl64F*)(s + 0x118))->Find(&key);
+            if (itC.mpNode != ((Tbl64F*)(s + 0x118))->End()) {
+                int res[2];
+                ((HashtableU64*)(s + 0x118))->erase(res, itC.mpNode, itC.mpBucket);
+            } else {
+                TrueType64 t = { 0 };
+                ((Tbl2I*)(s + 0xf8))->DoInsertValue(&key, t);
+            }
+            UpdateEnabledState();
+            ((cSPUIFeedEdit_s0065_d050*)this)->FUN_0065d490();
+            result = 1;
         }
     }
-    UpdateEnabledState();
-    FUN_0065d490();
-    char result = 1;
     ShowAsset(a, b);
     UpdateStrings();
     return result;
@@ -3592,11 +3612,9 @@ void __fastcall FUN_00ed1fe0(Container* self, int* unused, char show)
         return;
 
     if (self->hPaletteCatUI != 0)
-        FUN_005cb180(
-            ((FV_i)(*(void***)self->hPaletteCatUI)[0xc / 4])(self->hPaletteCatUI, 0x52deed23),
-            show);
+        ((PaletteUIStub*)((FV_i)(*(void***)self->hPaletteCatUI)[0xc / 4])(self->hPaletteCatUI, 0x52deed23))->SetVisible(show != 0);
     else
-        FUN_005cb180(0, show);
+        ((PaletteUIStub*)0)->SetVisible(show != 0);
 
     if (show != 0) {
         char* base = (char*)self + 8;
@@ -3607,8 +3625,8 @@ void __fastcall FUN_00ed1fe0(Container* self, int* unused, char show)
             if (self->f08 != 0 && base != 0)
                 ((FV_fff)(*(void***)self->f08)[0x24 / 4])((void*)self->f08, base, h);
         }
-        FUN_0092a7a0((void*)self->callback, 0);
-        ((void(__thiscall*)(void*, int))FUN_00ed1180)((void*)self->notifier, (int)show);
+        ((CallbackStub*)self->callback)->Schedule(false);
+        ((NotifierStub*)self->notifier)->f((int)show);
         self->f48 = show;
     } else {
         if (self->pad0c == 0)
@@ -3618,8 +3636,8 @@ void __fastcall FUN_00ed1fe0(Container* self, int* unused, char show)
             self->f08 = 0;
             FUN_00571db0((void*)id, (void*)0, (void*)0x1489bd0, (void*)0x0c, 0);
         }
-        FUN_00929c60((void*)self->callback);
-        ((void(__thiscall*)(void*, int))FUN_00ed1180)((void*)self->notifier, (int)show);
+        ((CallbackStub*)self->callback)->Cancel();
+        ((NotifierStub*)self->notifier)->f((int)show);
         self->f48 = 0;
     }
 }
@@ -5038,7 +5056,7 @@ void Panel_s00ed_6720::Rebuild(int which)
         lastIconState = 0;
     }
     else if (which == 1) {
-        FUN_00ef13b0(1);
+        g_16c7aa4_s00ed_6720->FUN_00ef13b0(1);
         mSel20 = (int)mSet1c;
         mPage3c->Hook(1);
         return;
@@ -5164,7 +5182,7 @@ void Panel_s00ed_6720::Deactivate2()
     mPage14->SetActive(0);
     mPage18->SetActiveB(0);
     (*(void(__thiscall**)(void*, int))(*(uint32_t**)mMenu)[6])(mMenu, 0);
-    FUN_00e21960();
+    FUN_00e21960(mList40);
     cUIBanningContent_Shutdown();
     FUN_00e097c0();
 }
@@ -5331,9 +5349,9 @@ bool PanelBase::DoBadgeMessage(int key, void* data, int unused)
 void Panel_s00ed_6720::BadgeAutoTest()
 {
     cAchievements* c;
-    c = AchievementsController(0x48cdfa34, 1); c->AutoTest(0x48cdfa34, 1);
-    c = AchievementsController(0xabc8af1a, 1); c->AutoTest(0xabc8af1a, 1);
-    c = AchievementsController(0xec310ad9, 1); c->AutoTest(0xec310ad9, 1);
+    c = AchievementsController(); c->AutoTest(0x48cdfa34, 1);
+    c = AchievementsController(); c->AutoTest(0xabc8af1a, 1);
+    c = AchievementsController(); c->AutoTest(0xec310ad9, 1);
 
     uint32_t* pRecordStore = *(uint32_t**)((char*)g_16c7aa4_s00ed_6720->sim + 0x10);
     if (pRecordStore != 0)
@@ -5422,31 +5440,31 @@ void Panel_s00ed_6720::BadgeAutoTest()
     }
 
     if (numKindA == 0) {
-        c = AchievementsController(0xe55af32f, 1); c->AutoTest(0xe55af32f, 1);
+        c = AchievementsController(); c->AutoTest(0xe55af32f, 1);
     }
-    if (0 < numSubKindA)  { c = AchievementsController(0x62d8b529, numSubKindA);  c->AutoTest(0x62d8b529, numSubKindA); }
-    if (0 < numSubKindB) { c = AchievementsController(0xeec38869, numSubKindB); c->AutoTest(0xeec38869, numSubKindB); }
-    if (0 < numSubKindC) { c = AchievementsController(0xaeda120e, numSubKindC); c->AutoTest(0xaeda120e, numSubKindC); }
-    if (0 < numSubKindD) { c = AchievementsController(0x5191a2e3, numSubKindD); c->AutoTest(0x5191a2e3, numSubKindD); }
+    if (0 < numSubKindA)  { c = AchievementsController();  c->AutoTest(0x62d8b529, numSubKindA); }
+    if (0 < numSubKindB) { c = AchievementsController(); c->AutoTest(0xeec38869, numSubKindB); }
+    if (0 < numSubKindC) { c = AchievementsController(); c->AutoTest(0xaeda120e, numSubKindC); }
+    if (0 < numSubKindD) { c = AchievementsController(); c->AutoTest(0x5191a2e3, numSubKindD); }
     if (0 < numSubKindB && 0 < numSubKindC && 0 < numSubKindD) {
-        c = AchievementsController(0xa9d241a5, 1); c->AutoTest(0xa9d241a5, 1);
+        c = AchievementsController(); c->AutoTest(0xa9d241a5, 1);
     }
-    if (0 < numKindB) { c = AchievementsController(0x60aec253, numKindB); c->AutoTest(0x60aec253, numKindB); }
-    if (0 < numKindC) { c = AchievementsController(0x836a79ce, numKindC); c->AutoTest(0x836a79ce, numKindC); }
+    if (0 < numKindB) { c = AchievementsController(); c->AutoTest(0x60aec253, numKindB); }
+    if (0 < numKindC) { c = AchievementsController(); c->AutoTest(0x836a79ce, numKindC); }
     if (noneFlagged && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = AchievementsController(0x280d4a31, 1); c->AutoTest(0x280d4a31, 1);
+        c = AchievementsController(); c->AutoTest(0x280d4a31, 1);
     }
     if (allMatch && (0 < numKindC || 0 < numKindB || 0 < numKindA)) {
-        c = AchievementsController(0x5c324dc2, 1); c->AutoTest(0x5c324dc2, 1);
+        c = AchievementsController(); c->AutoTest(0x5c324dc2, 1);
     }
     if (99 < numKindC + numKindB + numKindA) {
-        c = AchievementsController(0x88b15773, 1); c->AutoTest(0x88b15773, 1);
+        c = AchievementsController(); c->AutoTest(0x88b15773, 1);
     }
     if (allSingleState && (0 < numKindB || 0 < numKindA)) {
-        c = AchievementsController(0x3b23cfa9, 1); c->AutoTest(0x3b23cfa9, 1);
+        c = AchievementsController(); c->AutoTest(0x3b23cfa9, 1);
     }
     if (g_16c7aa4_s00ed_6720->sim->f327f0()) {
-        c = AchievementsController(0xe5e6d992, 1); c->AutoTest(0xe5e6d992, 1);
+        c = AchievementsController(); c->AutoTest(0xe5e6d992, 1);
     }
 
     if (pRecordStore != 0)
