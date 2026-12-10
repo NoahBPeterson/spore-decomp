@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00898230/s00898230.cpp  ?GetScheduleLocationFromCharIndex@Typesetter@Text@EA@@QBEXIAAUScheduleLocation@123@_N@Z  00898230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

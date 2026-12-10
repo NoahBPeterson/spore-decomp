@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+slices/s008982c0/s008982c0.cpp  ?GetScheduleItemFromCharIndex@Typesetter@Text@EA@@QAEPAUItem@123@I_N@Z  008982c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s008982c0/s008982c0.cpp  ?GetObjectMetrics@Typesetter@Text@EA@@QAEXIAAUGlyphMetrics@23@@Z  00898300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
