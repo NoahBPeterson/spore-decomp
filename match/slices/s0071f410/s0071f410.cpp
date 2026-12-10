@@ -57,6 +57,7 @@ struct sp_vector {
     uint32_t mAlloc[2];  // +0xc  sp_vector_allocator
     sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     int size() const { return (int)(mpEnd - mpBegin); }
+    void Resize_00475260(unsigned n);   // 0x00475260 (sp_vector<cMDElementArray>::resize)
 };
 
 // SP::cMDElementArray (0x20)
@@ -73,6 +74,7 @@ struct cMeshData {
     sp_vector<cMDSection>      mSections;     // +0x1c
     sp_vector<cMDPrimitive>    mPrimitives;   // +0x30
     sp_vector<void*>           mAttachments;  // +0x44
+    cMeshData* Ctor_0040d160();               // 0x0040d160 (thiscall; returns this)
 };
 
 char Obj13_e290(void* stream, void* self);                        // 0x0071e290
@@ -306,6 +308,8 @@ struct fixed_vector_base {
     void*    mpPoolBegin;  // +0x10
     uint32_t mUnused;      // +0x14
     uint32_t mBuffer[(sizeof(T) * N) / 4];   // +0x18
+    void Resize_0071ef50(unsigned n);   // 0x0071ef50 (fixed_vector_base<cMDFormatEntry, 6>::resize)
+    void Resize_004751a0(unsigned n);   // 0x004751a0 (fixed_vector_base<cEltArrayRef, 3>::resize)
     fixed_vector_base()
     {
         mpBegin = mpEnd = (T*)mBuffer;
@@ -513,11 +517,90 @@ extern "C" char FUN_0093a700(void* s, void* buf, int n, int pad);   // ReadUInt1
 extern "C" char FUN_0093a6c0(void* s, void* buf, int n);            // ReadBytes
 extern "C" char FUN_0093a890(void* s, int size, int count);         // HasRoom
 
-void  FUN_00475260(cMeshData* md, int n);         // vector<cMDElementArray>::resize
-void  FUN_004751a0(void* md, int n);              // vector<cEltArrayRef>::resize
-void  FUN_0071ef50(void* v, int n);               // vector<int>::resize
-void  MeshDataCtor(cMeshData* md);                // 0x0040d160
-void  AutoRefCountDtor(cMeshData* md);            // 0x00472520
+
+// Owning reference to a cMeshData held on the stack (EA::AutoRefCount).
+struct MeshRef {
+    cMeshData* mp;
+    void Release_00472520();   // 0x00472520 (the holder's destructor, thiscall)
+};
+
+static __forceinline bool ReadMeshBody(void* stream, cMeshData* md, unsigned short format)
+{
+    int nEltArrays;
+    if (!FUN_0093a780(stream, &nEltArrays, 1, 0) ||
+        !FUN_0093a890(stream, 0x10, nEltArrays)) {
+        return false;
+    }
+    md->mEltArrays.Resize_00475260(nEltArrays);
+    for (int i = 0; i < nEltArrays; ++i) {
+        cMDElementArray* ea = &md->mEltArrays.mpBegin[i];
+        unsigned int v;
+        if (!FUN_0093a6c0(stream, &v, 4))
+            return false;
+        ea->m[0] = v & 0xff;
+        ea->m[1] = (v >> 8) & 0xff;
+        ea->m[2] = (v >> 16) & 0xff;
+        ea->m[3] = v >> 24;
+        if (format < 4) {
+            if (!Obj13_e320(stream, (char*)ea + 0x10))
+                return false;
+        } else {
+            if (!Obj13_e290(stream, (char*)ea + 0x10))
+                return false;
+        }
+    }
+
+    int nSections;
+    if (!FUN_0093a780(stream, &nSections, 1, 0) ||
+        !FUN_0093a890(stream, nSections, 1))
+        return false;
+
+    ((SectionVec*)&md->mSections)->resize((unsigned)nSections);
+    for (int i = 0; i < nSections; ++i) {
+        cMDSection* sec = &md->mSections.mpBegin[i];
+        if (format < 4) {
+            if (!Obj13_e320(stream, sec))
+                return false;
+        } else {
+            if (!Obj13_e290(stream, sec))
+                return false;
+        }
+        if (!FUN_0093a780(stream, &sec->mNumVertices, 1, 0))
+            return false;
+        unsigned char nIdx;
+        if (!FUN_0093a6c0(stream, &nIdx, 1))
+            return false;
+        if (!FUN_0093a890(stream, 4, nIdx))
+            return false;
+        sec->mFormat.Resize_0071ef50(nIdx);
+        if (!FUN_0093a700(stream, sec->mFormat.mpBegin,
+                          ((char*)sec->mFormat.mpEnd - (char*)sec->mFormat.mpBegin) >> 1,
+                          0))
+            return false;
+        if (!FUN_0093a6c0(stream, &nIdx, 1))
+            return false;
+        sec->mEltIndices.Resize_004751a0(nIdx);
+        for (int j = 0; j < nIdx; ++j) {
+            cEltArrayRef* ref = (cEltArrayRef*)((char*)sec->mEltIndices.mpBegin + j * 0x10);
+            if (format < 4) {
+                if (!Obj13_e320(stream, ref))
+                    return false;
+            } else {
+                if (!Obj13_e290(stream, ref))
+                    return false;
+            }
+        }
+    }
+
+    int nPrims;
+    if (!FUN_0093a780(stream, &nPrims, 1, 0) ||
+        !FUN_0093a890(stream, 0x14, nPrims))
+        return false;
+    ((SectionVec*)&md->mPrimitives)->resize((unsigned)nPrims);
+    if (!FUN_0093a6c0(stream, md->mPrimitives.mpBegin, nPrims * 0x14))
+        return false;
+    return true;
+}
 
 bool MeshDataLoad(void* stream, cMeshData** out)
 {
@@ -526,97 +609,21 @@ bool MeshDataLoad(void* stream, cMeshData** out)
         return false;
 
     cMeshData* md = (cMeshData*)operator new(0x58, "Graphics", 0, 0, 0, 0);
-    if (md) {
-        MeshDataCtor(md);
-    } else {
-        md = 0;
-    }
+    if (md)
+        md = md->Ctor_0040d160();
+    MeshRef ref;
+    ref.mp = md;
     if (md)
         _InterlockedIncrement((volatile long*)&md->mRefCount);
 
-    int nEltArrays;
-    if (!FUN_0093a780(stream, &nEltArrays, 1, 0) ||
-        !FUN_0093a890(stream, 0x10, nEltArrays)) {
-        AutoRefCountDtor(md);
+    if (!ReadMeshBody(stream, md, format)) {
+        ref.Release_00472520();
         return false;
     }
-    FUN_00475260(md, nEltArrays);
-    for (int i = 0; i < nEltArrays; ++i) {
-        cMDElementArray* ea = &md->mEltArrays.mpBegin[i];
-        unsigned int v;
-        if (!FUN_0093a6c0(stream, &v, 4))
-            goto fail;
-        ea->m[0] = v & 0xff;
-        ea->m[1] = (v >> 8) & 0xff;
-        ea->m[2] = (v >> 16) & 0xff;
-        ea->m[3] = v >> 24;
-        if (format < 4) {
-            if (!Obj13_e320(stream, (char*)ea + 0x10))
-                goto fail;
-        } else {
-            if (!Obj13_e290(stream, (char*)ea + 0x10))
-                goto fail;
-        }
-    }
-
-    int nSections;
-    if (!FUN_0093a780(stream, &nSections, 1, 0) ||
-        !FUN_0093a890(stream, nSections, 1))
-        goto fail;
-
-    ((SectionVec*)&md->mSections)->resize((unsigned)nSections);
-    for (int i = 0; i < nSections; ++i) {
-        cMDSection* sec = &md->mSections.mpBegin[i];
-        if (format < 4) {
-            if (!Obj13_e320(stream, sec))
-                goto fail;
-        } else {
-            if (!Obj13_e290(stream, sec))
-                goto fail;
-        }
-        if (!FUN_0093a780(stream, &sec->mNumVertices, 1, 0))
-            goto fail;
-        unsigned char nIdx;
-        if (!FUN_0093a6c0(stream, &nIdx, 1))
-            goto fail;
-        if (!FUN_0093a890(stream, 4, nIdx))
-            goto fail;
-        FUN_0071ef50(&sec->mFormat, nIdx);
-        if (!FUN_0093a700(stream, sec->mFormat.mpBegin,
-                          ((char*)sec->mFormat.mpEnd - (char*)sec->mFormat.mpBegin) >> 1,
-                          0))
-            goto fail;
-        if (!FUN_0093a6c0(stream, &nIdx, 1))
-            goto fail;
-        FUN_004751a0(&sec->mEltIndices, nIdx);
-        for (int j = 0; j < nIdx; ++j) {
-            cEltArrayRef* ref = (cEltArrayRef*)((char*)sec->mEltIndices.mpBegin + j * 0x10);
-            if (format < 4) {
-                if (!Obj13_e320(stream, ref))
-                    goto fail;
-            } else {
-                if (!Obj13_e290(stream, ref))
-                    goto fail;
-            }
-        }
-    }
-
-    int nPrims;
-    if (!FUN_0093a780(stream, &nPrims, 1, 0) ||
-        !FUN_0093a890(stream, 0x14, nPrims))
-        goto fail;
-    ((SectionVec*)&md->mPrimitives)->resize((unsigned)nPrims);
-    if (!FUN_0093a6c0(stream, md->mPrimitives.mpBegin, nPrims * 0x14))
-        goto fail;
-
     *out = md;
     _InterlockedIncrement((volatile long*)&md->mRefCount);
-    AutoRefCountDtor(md);
+    ref.Release_00472520();
     return true;
-
-fail:
-    AutoRefCountDtor(md);
-    return false;
 }
 
 // ---------------------------------------------------------------------------

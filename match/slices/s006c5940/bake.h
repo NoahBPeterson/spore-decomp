@@ -32,13 +32,10 @@ struct BakeRange {
   uint16_t unk8;     // +8
   uint16_t stride;   // +0xa
   RefCounted* rc;    // +0xc
+  BakeRange* Assign(const BakeRange* src);   // 0x00424f70 Handle_Assign: __thiscall, dst in ecx, src on the stack
   ~BakeRange() { if (rc) rc->Release(); }
 };
 
-// Handle_Assign (0x00424f70): __thiscall, dst in ecx, src on the stack. Named by
-// its address so the resolver binds it (the member spelling mangles to a free
-// ?Handle_Assign@@YAXH@Z that resolve.py cannot map).
-void FUN_00424f70(void* src);   // Handle_Assign
 
 // Block-matrix transforms (defined in slices s006c2cd0 / s006c3b90).
 // All four leave the outA pointer in eax, i.e. they return it, so the declaration
@@ -81,7 +78,7 @@ static __forceinline void BakeCore(float* out, int count, int res, const int* da
   if (assignIdx >= 0) {
     const BakeRange* ai =
         (const BakeRange*)(*(int*)(res + 8) + assignIdx * 0x20 + 0x10);
-    ((void(__thiscall*)(void*, const void*))FUN_00424f70)(&asg, ai);
+    asg.Assign(ai);
   }
 
   for (int i = 0; i < count; ++i) {

@@ -58,10 +58,10 @@ struct EString {
   void Detok8f40();
   long long Find(unsigned short* sub, int pos);
   EString* AssignFrom(EString* other);
+  void QualifyNameWithGroup();   // 0x00933960 (string release: DeallocateSelf)
 };
 struct EStrLayout { void* begin; void* end; void* cap; };
 void FUN_006b8f40(void* s);
-void QualifyNameWithGroup(void* s);
 void FUN_00996280(int a, int b, int c, int d);
 bool FUN_009979f0(void* a, unsigned key);
 struct FrameSet { void Ctor(int a); void Dtor(); void* GetFrame(void* key); void Clear(); void Release(); };
@@ -463,47 +463,53 @@ bool cSPUISearchBox::Execute(int* p) {
     local[0] = (unsigned short*)0x1667bac;
     local[1] = (unsigned short*)0x1667bac;
     local[2] = (unsigned short*)0x1667bae;
+    bool found = false;
     unsigned short* s = (unsigned short*)((FnV0)((VObj*)p)->vt[3])(p);
     if (s) {
       ((EString*)local)->Assign(s);
       FUN_006b8f40(local);
-      if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) {
-        if ((((unsigned)((char*)local[2] - (char*)local[0]) & 0xfffffffe) > 2) && local[0])
-          operator_delete_(local[0]);
-        return true;
+      if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
+    }
+    if (!found) {
+      s = (unsigned short*)((FnV0)((VObj*)p)->vt[4])(p);
+      if (s) {
+        ((EString*)local)->Assign(s);
+        FUN_006b8f40(local);
+        if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
       }
     }
-    s = (unsigned short*)((FnV0)((VObj*)p)->vt[4])(p);
-    if (s) {
-      ((EString*)local)->Assign(s);
-      FUN_006b8f40(local);
-      if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) goto done_true;
+    if (!found) {
+      s = (unsigned short*)((FnV0)((VObj*)p)->vt[5])(p);
+      if (s) {
+        ((EString*)local)->Assign(s);
+        FUN_006b8f40(local);
+        if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
+      }
     }
-    s = (unsigned short*)((FnV0)((VObj*)p)->vt[5])(p);
-    if (s) {
-      ((EString*)local)->Assign(s);
-      FUN_006b8f40(local);
-      if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) goto done_true;
+    if (!found) {
+      if (local[0] != local[1]) { *local[0] = 0; local[1] = local[0]; }
+      ((FnV1p)((VObj*)p)->vt[8])(p, local);
+      if (local[0] != local[1]) {
+        FUN_006b8f40(local);
+        if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
+      }
     }
-    if (local[0] != local[1]) { *local[0] = 0; local[1] = local[0]; }
-    ((FnV1p)((VObj*)p)->vt[8])(p, local);
-    if (local[0] != local[1]) {
-      FUN_006b8f40(local);
-      if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) goto done_true;
+    if (!found) {
+      s = (unsigned short*)((FnV0)((VObj*)p)->vt[0xc])(p);
+      if (s) {
+        ((EString*)local)->Assign(s);
+        FUN_006b8f40(local);
+        if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) found = true;
+      }
     }
-    s = (unsigned short*)((FnV0)((VObj*)p)->vt[0xc])(p);
-    if (s) {
-      ((EString*)local)->Assign(s);
-      FUN_006b8f40(local);
-      if (((EString*)((char*)this + 0x58))->Find((unsigned short*)local, 0) != -1) goto done_true;
+    if (found) {
+      ((EString*)local)->QualifyNameWithGroup();
+      return true;
     }
     if ((((unsigned)((char*)local[2] - (char*)local[0]) & 0xfffffffe) > 2) && local[0])
       operator_delete_(local[0]);
   }
   return false;
-done_true:
-  QualifyNameWithGroup(local);
-  return true;
 }
 
 // ---- 0x00672400 / 0x00672440 : cXHTMLFrameSet holder -----------------

@@ -164,8 +164,8 @@ struct Block {
   bool Flag11() const { return (mFlags >> 11) & 1; }
   void F449ce0();                       // 0x00449ce0
   void F448a80();                       // 0x00448a80
-  int F43c3d0(Handle* h, int a);        // 0x0043c3d0
-  void F448480(int v);                  // 0x00448480
+  int F43c3d0(Handle* h);               // 0x0043c3d0
+  void F448480(int v, char flag);       // 0x00448480
   void F43c450(Handle* h, float a, float* b, int c);  // 0x0043c450
   void F43cfc0(Handle* h, int a);       // 0x0043cfc0
   void F448690(V4 v);                   // 0x00448690
@@ -283,10 +283,10 @@ bool PinRot::OnMouseUp(int, float, float, int) {
       PostBlockEvent(mBlock, 0x8fea0db4);
     DeleteInvalidBlocks(mBlock, 0);
     mHandle->Reset();
-    mBlock->F448480(mBlock->F43c3d0(mHandle, 0));
+    mBlock->F448480(mBlock->F43c3d0(mHandle), 0);
     if (mHandle->mRingB4) {
       mHandle->mRingB4->Reset();
-      mBlock->F448480(mBlock->F43c3d0(mHandle->mRingB4, 0));
+      mBlock->F448480(mBlock->F43c3d0(mHandle->mRingB4), 0);
     }
     mBlock->F448690(g_01511b00);
     mHandle->Notify(3, 1);

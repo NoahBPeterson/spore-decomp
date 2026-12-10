@@ -554,7 +554,6 @@ void cSPPaletteSubCategoryUI::Update(unsigned int deltaMs) {
 // @ 0x005C9DD0
 // Message 0x287259f6 carries the feed index to select. Everything else is a no-op.
 void* __cdecl MessageServer();                                       // 0x0067dcc0
-void __cdecl SlotMessage_Destruct(void* p);                          // 0x00421cf0
 
 // Stack-allocated override-message envelope: a vtable pointer, an id word and a
 // payload word; the server dispatches it then the envelope is torn down.
@@ -564,6 +563,7 @@ struct MessageBasicRC5 {
   int   mPayload;       // +0x08
   int   pad0c;          // +0x0c
   int   mId;            // +0x10   0x07956d8a
+  void Destruct();    // 0x00421cf0 (thiscall, no arguments)
 };
 
 bool cUIMissionCard::DoMessage(int messageType, void* message) {
@@ -610,7 +610,7 @@ bool cUIMissionCard::DoMessage(int messageType, void* message) {
   void** const server = (void**)MessageServer();
   typedef void (__thiscall *DispatchFn)(void*, int, void*);
   (*(DispatchFn*)(server[0x14 / 4]))(server, 0x07956d8a, &envelope);
-  SlotMessage_Destruct(&envelope.mpVftable);
+  envelope.Destruct();
 
   return false;
 }
