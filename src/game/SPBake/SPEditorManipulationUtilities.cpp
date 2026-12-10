@@ -7259,43 +7259,44 @@ void FUN_004905d0(cSPEditorBlock* self, void** vec, PtrBag* bag)
     }
 }
 
+static inline Vector3& RowOf(Vector3* base, int i) { return base[i]; }
 // @ 0x004906e0
 Matrix3_s0048_fde0* FUN_004906e0(Matrix3_s0048_fde0* out, Vector3 v0, Vector3 v1, Vector3 v2, Vector3 v3, Vector3 v4)
 {
     Vector3 n;
     Cross(&n, &v3, &v4);
     Vector3_Normalize(&n, &n);
-    float d = v0.x * n.x + v0.y * n.y + v0.z * n.z;
+    float d = RowOf(&v0, 0).x * n.x + RowOf(&v0, 0).y * n.y + RowOf(&v0, 0).z * n.z;
     float ad = d < 0 ? -d : d;
     if (ad > 1.5258789e-05f) {
         Vector3 u, w, x;
-        FUN_004909d0(&u, &n, &v1);
+        FUN_004909d0(&u, &n, &RowOf(&v0, 1));
         Vector3_Normalize(&u, &u);
-        FUN_004909d0(&w, &n, &v2);
+        FUN_004909d0(&w, &n, &RowOf(&v0, 2));
         Vector3_Normalize(&w, &w);
         Cross(&x, &u, &w);
         Vector3_Normalize(&x, &x);
-        v0 = x;
-        v1 = u;
-        v2 = w;
+        RowOf(&v0, 0) = x;
+        RowOf(&v0, 1) = u;
+        RowOf(&v0, 2) = w;
         out->Assign(&v0);
     } else {
         Vector3 p;
-        FUN_004909d0(&p, &n, &v1);
+        FUN_004909d0(&p, &n, &RowOf(&v0, 1));
         Vector3_Normalize(&p, &p);
-        float c = p.x * v0.x + p.y * v0.y + p.z * v0.z;
+        float c = p.x * RowOf(&v0, 0).x + p.y * RowOf(&v0, 0).y + p.z * RowOf(&v0, 0).z;
         if (c < 0.0f)
             c = 0.0f;
         if (c > 1.0f)
             c = 1.0f;
         float ang = Acos(c);
         XFormLocal tf;
-        tf.mRot[0] = v0;
-        tf.mRot[1] = v1;
-        tf.mRot[2] = v2;
+        tf.mRot[0] = RowOf(&v0, 0);
+        tf.mRot[1] = RowOf(&v0, 1);
+        tf.mRot[2] = RowOf(&v0, 2);
         tf.mFlags |= 2;
         tf.mVersion += 1;
-        tf.SetAngleAxis(&v1, ang);
+        tf.SetAngleAxis(&RowOf(&v0, 1), ang);
         out->Assign(&tf.mRot[0]);
     }
     return out;
