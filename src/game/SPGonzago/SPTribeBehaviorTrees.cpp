@@ -1184,6 +1184,9 @@ struct CTool
     int      m12c;               // +0x12c
     char     pad130[0x21c - 0x130];
     int      m21c;               // +0x21c
+
+    int      FUN_00bf3a90();                     // 0x00bf3a90
+    float    GetTimeSinceCreation();             // 0x00c9d160
 };
 struct CSelf34
 {
@@ -1246,7 +1249,7 @@ struct Citizen_s00da_bdf0 : CreatureBase, CLoco
     CB54Obj*   mpB54;            // +0xb54
     int        mB58;             // +0xb58
 
-    CTribe* GetTribe();
+    CTribe* GetTribe();                                // 0x00c22f50
     void    FUN_00c14750(int a);
     void    FUN_00c0ba10();
     bool    FUN_00c25480(int a, int b);
@@ -1263,6 +1266,7 @@ struct Citizen_s00da_bdf0 : CreatureBase, CLoco
     float   FUN_00c0b9c0();
     void    FUN_00c0b9d0(float f);
     bool    FUN_00c0b770();
+    int     FUN_00c22dc0();                            // 0x00c22dc0
 };
 struct CTribe120
 {
@@ -1283,6 +1287,8 @@ struct CTribe
     char      pad264[0x100];
 
     CTool* V_Ac() { return ((Fn_acTool)VT(this, 0xac))(this); }
+    CTool* GetToolOfType(int toolType);                 // 0x00c8f6e0
+    CTool* AddTool_6150(int toolType);                  // 0x00c96150
 
     int   FUN_00c97ca0(int id, Citizen_s00da_bdf0* c);
     int   FUN_00c97c40(int id, Citizen_s00da_bdf0* c);
@@ -7175,16 +7181,79 @@ float10 f00da9360(Creature_s00da_a530* c, int a2, int a3, int a4, behavior_stimu
 }
 
 // @ 0x00da9390
-float10 f00da9390(int self, int a2)
+extern float g_158126c;   // 0x0158126c  newest-tool age limit
+struct ToolList { CTool** mBegin; CTool** mEnd; };
+float10 f00da9390(Citizen_s00da_bdf0* self, int a2, int a3, unsigned flags, Stimuli* stimuli, char* out)
 {
-    (void)self; (void)a2;
+    if (*((char*)self + 0xf90) != 0 && (flags & 0x400) == 0) {
+        float bestDist = g_147c218;
+        Vec3_s00da_bdf0* pos = (Vec3_s00da_bdf0*)((Fn_p)VT((char*)self + 0xc0, 0x2c))((char*)self + 0xc0);
+        CTool* best = 0;
+        CTribe* tribe = self->GetTribe();
+        ToolList* tools = (ToolList*)((Fn_p)VT(tribe, 0xbc))(tribe);
+        for (CTool** it = tools->mBegin, **end = tools->mEnd; it != end; ++it) {
+            CTool* tool = *it;
+            if (tool->FUN_00bf3a90() == 0 && tool->GetTimeSinceCreation() < g_158126c) {
+                Vec3_s00da_bdf0* toolPos = (Vec3_s00da_bdf0*)((Fn_p)VT((char*)tool + 0x34, 0x2c))((char*)tool + 0x34);
+                float dy = pos->y - toolPos->y;
+                float dx = pos->x - toolPos->x;
+                float dz = pos->z - toolPos->z;
+                float dist = dx * dx + dy * dy + dz * dz;
+                if (bestDist > dist) {
+                    best = tool;
+                    bestDist = dist;
+                }
+            }
+        }
+        if (best) {
+            if (stimuli)
+                stimuli->GetAny();
+            stimuli->mp08 = best;
+            *out = 1;
+            return (float10)1;
+        }
+    }
     return (float10)0;
 }
 
 // @ 0x00da94c0
-void f00da94c0(int self)
+void* FUN_00c8ea70(unsigned id);   // 0x00c8ea70 (defined as F8ea70 in SPTribe.cpp)
+extern "C" void* __cdecl memset(void*, int, size_t);   // 0x011e073e
+float10 f00da94c0(Citizen_s00da_bdf0* self, int a2, int a3, unsigned flags, Stimuli* stimuli, char* out)
 {
-    (void)self;
+    if ((flags & 0x21) == 0) {
+        CTribe* tribe = self->GetTribe();
+        int counts[14];
+        memset(counts, 0, sizeof(counts));
+        ToolList* members = (ToolList*)((Fn_p)VT(tribe, 0x90))(tribe);
+        for (CTool** it = members->mBegin, **end = members->mEnd; it != end; ++it)
+            ++counts[((Citizen_s00da_bdf0*)*it)->FUN_00c22dc0()];
+        --counts[self->FUN_00c22dc0()];
+
+        void* tribeData = *(void**)((char*)tribe + 0x550);
+        CTool* tool = 0;
+        if (tribeData != 0) {
+            const float* wanted = (const float*)((char*)FUN_00c8ea70((unsigned)tribeData) + 0x58);
+            const float inverseCount = 1.0f / (float)(unsigned)(members->mEnd - members->mBegin);
+            for (unsigned type = 1; type <= 9; ++type, ++wanted) {
+                if (*wanted > (float)counts[type] * inverseCount) {
+                    tool = tribe->GetToolOfType(type);
+                    if (tool == 0)
+                        tool = tribe->AddTool_6150(type);
+                    if (tool)
+                        break;
+                }
+            }
+            if (tool != 0 && ((int(__thiscall*)(void*))VT(tool, 0x58))(tool) != self->FUN_00c22dc0()) {
+                if (stimuli)
+                    stimuli->GetAny();
+                stimuli->mp08 = tool;
+                *out = 1;
+                return (float10)1;
+            }
+        }
+    }
+    return (float10)0;
 }
 
 // @ 0x00da9600
