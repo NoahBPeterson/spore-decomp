@@ -21,6 +21,11 @@ extern char g_szDots[];             // 0x01459b38 "... \n"
 void* __cdecl SP_BehaviorManager();                              // 0x00b3d260
 void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
 
+// eastl::basic_string<char>::assign(first, last) as retail's out-of-line copy
+struct tStringAssign {
+    void assign(const char* pBegin, const char* pEnd);          // 0x00454cb0
+};
+
 // TODO(rewrite): stand-in for the behavior manager SP_BehaviorManager() returns (no header yet)
 struct tBehaviorManager {
     virtual void v00();                                         // 0x00
@@ -247,7 +252,7 @@ cInteraction* cInteractionAgent::GetActiveInteraction() const
 // @ 0x00abfbe0
 void cInteractionAgent::GetInteractionStackDebugString(eastl::basic_string<char, eastl::allocator>* pString) const
 {
-    pString->assign(g_szStackHeader, g_szEmptyText);
+    ((tStringAssign*)pString)->assign(g_szStackHeader, g_szEmptyText);
     EA::AutoRefCount<cInteraction>* pSlot = mDebugInteractionDeque.mItEnd.mpCurrent;
     EA::AutoRefCount<cInteraction>* pBlockEnd = mDebugInteractionDeque.mItEnd.mpEnd;
     EA::AutoRefCount<cInteraction>* pLastBlock = mDebugInteractionDeque.mItEnd.mpBegin;

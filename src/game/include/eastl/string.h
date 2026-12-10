@@ -24,7 +24,7 @@ class basic_string {
   uint32_t length() const { return (uint32_t)(mpEnd - mpBegin); }
   // library instantiations, defined elsewhere in the image (not here): assign(pBegin, pEnd) is 0x00454cb0 for char and
   // 0x00423650 for wchar_t (the byte-exact SP::GetPropertyAsString8/16 call them)
-  typename string_assign_result<T, A>::type assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
+  typename string_assign_result<T, A>::type assign(const T* pBegin, const T* pEnd);
   // append(pBegin, pEnd) is 0x00455d60 for char and 0x00429580 for wchar_t, sprintf(fmt, ...) 0x00472fe0 / 0x0041e050
   // (symbols/pdb_names.json, callee-single; ArgumentSpec AddArgDocs 0x839c00 and INetFileCache Init 0x949cc0 call append)
   basic_string& append(const T* pBegin, const T* pEnd);

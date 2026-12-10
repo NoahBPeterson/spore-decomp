@@ -426,6 +426,9 @@ struct CargoItem {
     u8              mPad18[0x64];                   // +0x18
     SpeciesProfile* mpSpeciesProfile;               // +0x7c
 };
+struct tStringAssign_s00ac {
+    void assign(const char* pBegin, const char* pEnd);      // 0x00454cb0
+};
 struct PtrVec_ac0570 {
     void DoInsertValue(int* pos, int** value);      // 0x00aea5d0
 };
@@ -1054,7 +1057,7 @@ bool InterObj::FUN_00ac0180(EntityArg* arg, int unused)
 // @ 0x00ac0270
 void __fastcall FUN_00ac0270(int self, void* str)
 {
-    ((eastl::basic_string<char, eastl::allocator>*)str)->assign(g_1459be5, g_1459bd0);
+    ((tStringAssign_s00ac*)str)->assign(g_1459be5, g_1459bd0);
     int cur    = *(int*)(self + 0x20);
     int last   = *(int*)(self + 0x24);
     int capEnd = *(int*)(self + 0x2c);

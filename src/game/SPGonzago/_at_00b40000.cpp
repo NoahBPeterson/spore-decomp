@@ -580,7 +580,10 @@ cPlanet* __cdecl GetActivePlanet();                     // 0x01021260
 cTerraformTuning* __cdecl GetTerraformTuning();         // 0x01049a10
 cTerraformHeight* __cdecl GetTerraformHeightObj();      // 0x00b3d350
 cEffectsManager* __cdecl GetEffectsManager();           // 0x0067ddd0
-void* __cdecl AsPPTypeParam(void* pOut);                // 0x00a16f40
+struct PPTypeParam_s00b4_1900 {
+    void* mpObject;
+    void* AsPPTypeParam();                                  // 0x00a16f40
+};
 void __fastcall XformMsgCtor(XformMsg* self);           // 0x00434040
 void __cdecl Matrix3FromQuaternion(Matrix3* out, const void* pQuat);   // 0x0059c190
 // ---- items of slice s00b41900 end
@@ -635,19 +638,12 @@ extern "C" float g_167eb8c;                 // 0x0167eb8c contact normal.x
 extern "C" float g_167eb90;                 // 0x0167eb90 contact normal.y
 extern "C" float g_167eb94;                 // 0x0167eb94 contact normal.z
 extern "C" char  g_167ec08;                 // 0x0167ec08 Matrix3 source
-extern "C" void  FUN_00b3f3a0(void*, void*);                        // 0x00b3f3a0
 extern "C" void  FUN_004fc990(void*, void*, void*);                // 0x004fc990
 extern "C" float FUN_00b3dcd0();                                   // 0x00b3dcd0
 extern "C" void* FUN_00477820(void*, void*, float);                // 0x00477820
-extern "C" void  FUN_00b3d9c0(void*, void*);                       // 0x00b3d9c0
-extern "C" void  FUN_00b42370(void*, void*, void*);                // 0x00b42370
-extern "C" float FUN_00b3d630(void*);                              // 0x00b3d630
 extern "C" float FUN_00698b30(void*, void*, void*);                // 0x00698b30
 extern "C" void  FUN_00698e00(void*, void*, void*, void*);         // 0x00698e00
 extern "C" float FUN_00b3dfa0(void*, void*, void*, void*, void*, void*); // 0x00b3dfa0
-extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
-extern "C" void  FUN_0041cb40(void*, void*);                       // 0x0041cb40 Matrix3::Assign
-extern "C" int   FUN_00b3f6c0(void*);                              // 0x00b3f6c0
 extern "C" int   FUN_00b3fe40(void*, float, void*, void*, int, void*); // 0x00b3fe40 SphereVsBoxContact
 struct Iter { void* node; void* bucket; };
 extern "C" void  FUN_00bbc330(int, int);                           // 0x00bbc330
@@ -655,6 +651,7 @@ extern "C" void  FUN_00b72260(int);                                // 0x00b72260
 typedef unsigned int  u32;
 struct X {
     void FUN_00b43290();                 // thiscall: compose two bases into this+0xa4 / +0xf8
+    void GetMatrix(void* out);           // 0x00b3f3a0
 };
 // ---- items of slice s00b43290 end
 
@@ -1083,7 +1080,7 @@ virtual void v16();
 };
 extern "C" void  __stdcall Fn_00d58510(Vec3f* pOut, cAimObject* pObj, float fValue); // 0x00d58510
 extern "C" Vec3f* __cdecl  Fn_0059aed0(Vec3f* pOut, const void* pConst, const Vec3f* pIn); // 0x0059aed0
-extern "C" Vec4f* __stdcall Slerp(Vec4f* pOut, const Vec4f* pA, const Vec4f* pB, float t); // 0x005b2500
+extern "C" Vec4f* __cdecl Slerp(Vec4f* pOut, const Vec4f* pA, const Vec4f* pB, float t); // 0x005b2500
 extern "C" bool  __cdecl  Fn_00b3d550(Vec4f* pQuat);  // 0x00b3d550
 class cStoredObject {
 public:
@@ -1215,6 +1212,8 @@ struct HashNode {
 struct HashIter {
     HashNode* mpNode;               // +0x00
     HashNode** mpBucket;            // +0x04
+    HashIter() {}                   // user constructors make cl return it through a hidden pointer, as retail's iterator is
+    HashIter(const HashIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
     bool operator==(const HashIter& x) const { return mpNode == x.mpNode; }
 };
 struct Map {
@@ -1745,9 +1744,6 @@ void FUN_00b48f20(ActionCtx* ctx, float a, void* b, float c);   // 0x00b48f20
 // ---- items of slice s00b4a720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool gFlag74;          // 0x167eb74
 extern "C" void* __cdecl FUN_00921340(int n); // 0x921340
-extern "C" bool __stdcall FUN_00b489d0(void* a, void* b, float* delta, float dist,
-                                       float* outA, float* outB); // 0xb489d0
-extern "C" bool __stdcall FUN_00b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
 extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // 0xb41ea0
 extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
 extern float g_13f51ac;             // -FLT_MAX
@@ -1902,6 +1898,8 @@ struct F2 { float a, b; F2() {} F2(float x, float y) { a = x; b = y; } };
 struct B4B060 {
     bool run(void* a1, void* a2, float* a3, float* a4, float f5, float f6,
              void* out); // 0xb4b060
+    bool Fn_00b489d0(void* a, void* b, float* delta, float dist, float* outA, float* outB); // 0x00b489d0
+    bool Build(void* a, void* b, float* c, float* d, void* out);                           // 0x00b45540
 };
 struct B4B1D0 {
     int init(void* a, void* b); // 0xb4b1d0
@@ -1927,6 +1925,10 @@ struct ContactLocals {
     Matrix33 mtx;       // +0x38
 };
 struct ContactObj {
+    char  FUN_00b3dd40(); // 0xb3dd40
+    char  FUN_00b3d5f0(); // 0xb3d5f0
+    void  FUN_00b3dbb0(); // 0xb3dbb0
+    void  FUN_00b42370(void* a, void* b); // 0xb42370
     void  FUN_00b3d9c0(void* out); // 0xb3d9c0
     float FUN_00b3d630();          // 0xb3d630
     void  FUN_00b3f420(void* box); // 0xb3f420
@@ -1962,15 +1964,24 @@ extern void* g_167eb70_s00b4_a720;             // world pointer cell
 extern void* __fastcall FUN_00c797b0(void* c, int edx, void* node, void* val);
 extern void* __fastcall FUN_00c72d00(void* c, int edx, void* node, void* val);
 extern void  __fastcall FUN_00b48e40(void* c, int edx, void* first, void* last);
-extern void* __cdecl  FUN_00b532f0(void* self);
+struct HashTable14c8_s00b4_b590 {
+    void* GetValue14c8(void* key);                        // 0x00b532f0
+};
 extern void  __cdecl  FUN_00b47730(void* a, void* b, int c, int d, int e, int f);
-extern void  __cdecl  FUN_00afc470(void** ref);
+struct PtrVec_s00b4_b590 {
+    void PushBack(void** ref);                            // 0x00afc470
+};
 extern void  __cdecl  FUN_00b47e00(void* a, void* b, void* c);
 extern void  __cdecl  FUN_00b56090(void* a, void* b, void* c, void* d);
-extern void  __cdecl  FUN_00b45b50(void* k, void** ref, int flag);
+struct Iter_s00b4_b590 {
+    Iter_s00b4_b590() {}
+    void* node;
+    void* bucket;
+};
+struct Hash30_s00b4_b590 {
+    Iter_s00b4_b590 Insert(void* key, int flag);          // 0x00b45b50
+};
 extern float __cdecl  FUN_00b3dcd0(void* o);
-extern char  __cdecl  FUN_00b3dd40(void* o);
-extern char  __cdecl  FUN_00b3d5f0(void* o);
 extern void* __fastcall FUN_00b72160(void* ht);
 extern void* __fastcall FUN_00b721d0(void* ht, int edx, void* key);
 extern void* __fastcall FUN_00b72210(void* ht, int edx, void* val);
@@ -2555,8 +2566,6 @@ extern void  __cdecl FUN_00b4c0e0(float dt);
 extern void  __cdecl FUN_00b4b4a0();
 extern void  __cdecl FUN_00b48ea0(float dt);
 extern void* __fastcall FUN_00e31100(void* self);       // UTFWin::IWinProc::GetPriority
-extern void  __cdecl FUN_00b3dbb0(void* e);
-extern void  __stdcall FUN_00b4b590(void* p);
 extern void  __cdecl FUN_00b41020();
 extern void  __cdecl FUN_00b4fd80(void* obj);
 extern void* __fastcall FUN_0067de30();                 // SP::PropertyManager
@@ -2570,10 +2579,8 @@ extern void  __fastcall FUN_004535d0(void* self);
 extern void  __cdecl FUN_00b4d8c0();
 extern void  __fastcall FUN_00b720e0(void* self);
 extern void  __cdecl FUN_00bbb100(void* p);
-extern void  __cdecl FUN_00b45170(void* p);
 extern void  __fastcall FUN_00b5b9a0(void* self);
 extern void  __fastcall FUN_00ad92d0(void* self);
-extern void  __cdecl FUN_00b41b30(void* out, const void* key);
 extern float g_1470f1c_s00b4_c270;         // 0x01470f1c  2.0f
 extern uchar g_167eb74;         // 0x0167eb74
 extern uchar g_167ece0;         // 0x0167ece0
@@ -2601,9 +2608,10 @@ struct Recv {
     void  FUN_00b45ca0(float dt);                         //  0x00b45ca0
     void* FUN_00b72230(void* it);                         //  0x00b72230
     void* FUN_00b815a0(void* out, void* in);              //  0x00b815a0  SP::cPlanetModel::DirectionToSurfacePosition
-    void* FUN_00b6ff20(void* a, void* b);                 //  0x00b6ff20
+    void* FUN_00b6ff20(void* a);                          //  0x00b6ff20
+    void  FUN_00b41b30(void* out, const void* key);       //  0x00b41b30
 };
-extern void  __stdcall FUN_00b4a720(void* obj, uint param, uchar b30, int flag);
+extern void  __cdecl FUN_00b4a720(void* obj, uint param, uchar b30, int flag);
 extern void* __fastcall FUN_00c41ec0_s00b4_c270(void* self);   // 0xc41ec0  __fastcall(this) -> this+0x1f4
 extern void  __cdecl FUN_00b57bf0(SP::cSpatialObject* pA, SP::cSpatialObject* pB, float time);
 extern int   __cdecl FUN_004e1c30(void* obj, uint id, int z);   // SP::cTribeTool::GetTutorialToolPrice
@@ -3262,8 +3270,9 @@ void UpdateRangedAttacks(cAttackCreature* self, bool bActive, const Vector3* pPo
         !(pAttack != 0 && pAttack->mFlagF90 == 0) &&
         GetTerraformHeightObj()->GetTerraformHeight(pPos, true) > g_lavaScale) {
         cEffectsManager* pManager = GetEffectsManager();
-        void* pEffect = 0;
-        uint32_t* pArg = (uint32_t*)AsPPTypeParam(&pEffect);
+        PPTypeParam_s00b4_1900 effectRef;
+        effectRef.mpObject = 0;
+        uint32_t* pArg = (uint32_t*)effectRef.AsPPTypeParam();
         if (pManager->Use(0x7484a8e4, 0, pArg)) {
             XformMsg msg;
             XformMsgCtor(&msg);
@@ -3273,7 +3282,7 @@ void UpdateRangedAttacks(cAttackCreature* self, bool bActive, const Vector3* pPo
             msg.mHeader.mModCount++;
             msg.mScale = self->GetScale();
             msg.mHeader.mModCount++;
-            cEffectHost* pTarget = (cEffectHost*)pEffect;
+            cEffectHost* pTarget = (cEffectHost*)effectRef.mpObject;
             pTarget->ReceiveMessage(&msg);
             pTarget->Apply(0);
         }
@@ -3425,7 +3434,7 @@ void X::FUN_00b43290()
     float l10, lc, l8, l4;
     float f1, f2, f3, f8, f9, f10, f11, f12, f13;
 
-    FUN_00b3f3a0(self, &la8);
+    GetMatrix(&la8);
     FUN_004fc990(&l70, &la8, &l80);
 
     l4c = *(float*)((char*)self + 0x68);
@@ -3517,9 +3526,9 @@ void __cdecl FUN_00b43790(void* a, void* b, float* out)
     float qa[3], qb[3];                // local_c, local_24
     float p[3];                        // local_18, local_14, local_10
 
-    FUN_00b3d9c0(a, vA);
-    FUN_00b42370(b, qa, qb);
-    float f2  = FUN_00b3d630(a);
+    ((ContactObj*)a)->FUN_00b3d9c0(vA);
+    ((ContactObj*)b)->FUN_00b42370(qa, qb);
+    float f2  = ((ContactObj*)a)->FUN_00b3d630();
     float fv4 = *(float*)((char*)b + 0x134) * *(float*)((char*)b + 0x10) + f2;
     float f3  = FUN_00698b30(vA, qa, qb);
 
@@ -3556,8 +3565,8 @@ void __cdecl FUN_00b43990(void* pShapeA, void* pShapeB, float* pContact)
     float r1[3];                       // local_48, local_44, local_40
     float r2[3];                       // local_3c, local_38, local_34
 
-    FUN_00b42370(pShapeA, qa, qb);
-    FUN_00b42370(pShapeB, qc, qd);
+    ((ContactObj*)pShapeA)->FUN_00b42370(qa, qb);
+    ((ContactObj*)pShapeB)->FUN_00b42370(qc, qd);
 
     float f4 = *(float*)((char*)pShapeB + 0x134) * *(float*)((char*)pShapeB + 0x10);
     float f3 = *(float*)((char*)pShapeA + 0x134) * *(float*)((char*)pShapeA + 0x10);
@@ -3598,15 +3607,15 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact)
     float g68[3], g5c[3];              // local_68, local_5c  (two query points)
     float box[6];                      // local_50..local_3c  (min/max working box)
     float sph[6];                      // local_38..local_28  (centre + radius)
-    float mtx[12];                     // local_24  (Matrix33Template)
+    Matrix33 mtx;                      // local_24  (Matrix33Template)
 
-    FUN_00b42370(pShapeA, g68, g5c);
+    ((ContactObj*)pShapeA)->FUN_00b42370(g68, g5c);
     float f2 = *(float*)((char*)pShapeA + 0x134) * *(float*)((char*)pShapeA + 0x10);
 
     unsigned fm = 0x7f7fffffu, fn = 0xff7fffffu;
     box[0] = box[1] = box[2] = *(float*)&fm;
     box[3] = box[4] = box[5] = *(float*)&fn;
-    FUN_00b3f420(box);
+    ((ContactObj*)pShapeB)->FUN_00b3f420(box);
 
     sph[0] = 0.0f; sph[1] = 0.0f;                  // local_38 / local_36
     sph[2] = g_167eb8c;
@@ -3614,8 +3623,8 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact)
     sph[4] = g_167eb94;
     sph[5] = 1.0f;
 
-    FUN_0041cb40(mtx, &g_167ec08);
-    int flags = FUN_00b3f6c0(sph);
+    mtx.Assign(&g_167ec08);
+    int flags = ((ContactObj*)pShapeB)->FUN_00b3f6c0(sph);
 
     if (*(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0)
         flags = 1;
@@ -5541,7 +5550,7 @@ bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, v
     float* plane = (float*)((char*)out + 0x184);
     float* hit   = (float*)((char*)out + 0x190);
 
-    if (!FUN_00b489d0(a1, a2, &delta.x, *pmin, hit, plane))
+    if (!Fn_00b489d0(a1, a2, &delta.x, *pmin, hit, plane))
         return false;
 
     if (*hit == 0.0f) {
@@ -5562,7 +5571,7 @@ bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, v
     z = z * inv;
     plane[2] = z;
 
-    return FUN_00b45540(a1, a2, a3, a4, out) != 0;
+    return Build(a1, a2, a3, a4, out) != 0;
 }
 
 // @ 0x00b4b1d0
@@ -5738,7 +5747,7 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
             if (p2 != 0) {
                 void* ref = p2;
                 ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(p2, 0xbc))(p2, 0);
-                FUN_00afc470(&ref);
+                ((PtrVec_s00b4_b590*)(s + 0x60))->PushBack(&ref);
                 if (ref != 0)
                     ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(ref, 0xc0))(ref, 0);
             }
@@ -5746,7 +5755,7 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
                 sCollisionPhantomKeyGuard |= 1;
                 sCollisionPhantomKey = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
             }
-            void* key = FUN_00b532f0((void*)((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0));
+            void* key = ((HashTable14c8_s00b4_b590*)self)->GetValue14c8((void*)((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0));
             void* node = FUN_00b41ee0(obj, key);
             if (node != 0 &&
                 (FUN_0064f350(node, 0xcf3b981du, 1) ||
@@ -5766,7 +5775,7 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
                 if (p2 == 0) {
                     void* ref = p1;
                     ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(p1, 0xbc))(p1, 0);
-                    FUN_00b45b50(&ref, &ref, 0);
+                    ((Hash30_s00b4_b590*)(s + 0x47c))->Insert(&ref, 0);
                     if (ref != 0)
                         ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(ref, 0xc0))(ref, 0);
                 }
@@ -5950,10 +5959,10 @@ uchar __cdecl FUN_00b4bd40(char* a, char* b)
         if (*(char*)(*(char**)(b + 0x40) + 0x71) != 0) return 0;
     }
 
-    if (FUN_00b3dd40(a)) return 0;
-    if (FUN_00b3dd40(b)) return 0;
-    if (!FUN_00b3d5f0(a)) return 0;
-    if (!FUN_00b3d5f0(b)) return 0;
+    if (((ContactObj*)a)->FUN_00b3dd40()) return 0;
+    if (((ContactObj*)b)->FUN_00b3dd40()) return 0;
+    if (!((ContactObj*)a)->FUN_00b3d5f0()) return 0;
+    if (!((ContactObj*)b)->FUN_00b3d5f0()) return 0;
 
     uint key = FUN_00b3d700(*(uint*)a, *(uint*)b);
     char* w = (char*)g_167eb70_s00b4_b590;
@@ -6198,7 +6207,7 @@ void Sim_s00b4_c270::tick(uint param)
                 if (ok == 0) continue;
 
                 if (kind != 0) {
-                    FUN_00b3dbb0(e);
+                    ((ContactObj*)e)->FUN_00b3dbb0();
                     ((Recv*)e)->FUN_00b45ca0(dt);
                     continue;
                 }
@@ -6213,7 +6222,7 @@ void Sim_s00b4_c270::tick(uint param)
                     b = (((VObj48*)o)->v48() == 0);
                 }
                 FUN_00b4a720(o, param, mFlag30, (int)b);
-                FUN_00b3dbb0(e);
+                ((ContactObj*)e)->FUN_00b3dbb0();
                 if (b == 0) ((Recv*)e)->FUN_00b45ca0(dt);
             }
         }
@@ -6396,7 +6405,7 @@ void __fastcall FUN_00b4ca60(void* /*self*/, int /*edx*/, void** arr, uint n)
 void* Sim_s00b4_c270::caf0(const void* key)
 {
     Iter it;
-    FUN_00b41b30(&it, key);
+    ((Recv*)this)->FUN_00b41b30(&it, key);
 
     HT_s00b4_c270* ht = (HT_s00b4_c270*)this;
     if (it.node != ht->arr[ht->count]) return (char*)it.node + 4;
@@ -6465,7 +6474,7 @@ void Sim_s00b4_c270::cbf0(void* obj, int mode)
     if (!((VObj1C*)obj)->v1c(0x2e8a5149)) return;
 
     int price = FUN_004e1c30(obj, 0x2e8a5149, 0);
-    FUN_004535d0(((Recv*)(node + 4))->FUN_00b6ff20(&price, obj));
+    FUN_004535d0(((Recv*)(node + 4))->FUN_00b6ff20(&price));
 }
 
 // @ 0x00b4ccc0
@@ -6487,7 +6496,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         FUN_00bbb100(g_167eb70_s00b4_c270->f4);
         w = g_167eb70_s00b4_c270;
         if (w != 0) {
-            FUN_00b45170(w);
+            ((cObj45170*)w)->Destroy();
             FUN_00f47380(w);
         }
         g_167eb70_s00b4_c270 = 0;
@@ -6573,7 +6582,7 @@ uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
     if (msg <= 0x1a0219e) {
         if (msg == 0x1a0219e) {
             void* p = *(void**)(data + 0x10);
-            if (*(int*)(data + 8) == 3) FUN_00b4b590(p);
+            if (*(int*)(data + 8) == 3) FUN_00b4b590(self, 0, p);
             if (*(int*)(data + 8) == 4) ((Recv*)self)->FUN_00b470b0(p);
         } else if (msg == 0xf62def) {
             uint key = *(uint*)(data + 0x10);
