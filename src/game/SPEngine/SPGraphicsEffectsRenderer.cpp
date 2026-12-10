@@ -1112,7 +1112,7 @@ struct IRenderTargetMgr {
     virtual void v32(); virtual void v33(); virtual void v34();
     virtual char Ready(int layer);                          // vtable +0x8c
     virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
-    virtual void v40();
+    virtual void v40(); virtual void v41();
     virtual void Bind(int layer, int* pair, int flag);      // vtable +0xa8
 };
 struct TexSlot {
@@ -1239,7 +1239,10 @@ struct Effects0FB0 {
 
     bool AddParticleSet(int id, const SetDesc* d, int* outIndex);
 };
-struct V_006f0810 { int* b; E70* e; E70* c; void push(int a); };   // 0x006f0810 (this = the vector in ecx; a = the element to append)
+struct V_006f0810 {
+    int* b; E70* e; E70* c;
+    void push(int a);   // 0x006f0810 (this = the vector in ecx; a = the element to append)
+};
 struct IEffectsMgr {
 virtual void v0();
 virtual void v1();
@@ -2008,7 +2011,7 @@ struct S8 {
     void mecc0();                                           // 0x6ec0c0 helper? (unused)
     void m260();                                            // placeholder
     void m4a0(int* pos, int* pValue);                       // 0x6ec4a0 int vector DoInsertValue
-    S8*  m730();                                            // 0x6ec730
+    __declspec(noinline) S8*  m730();                                            // 0x006ec730
     void m840(int a, int b);                                // 0x6ec840
     void m8a0(RefIface** pos, RefIface** pValue);           // 0x6ec8a0 ref-pointer vector DoInsertValue
     void maa0();                                            // 0x6ecaa0
@@ -2043,7 +2046,7 @@ extern "C" void  FUN_006ebc50(void* self);                                  // +
 extern "C" void  FUN_006ecb40(void* end, unsigned extra, const void* val);  // vector<bool> grow
 extern "C" void* operator_new_graphics(unsigned n, const char* name,
                                        int a, int b, const char* file, int line);
-struct cTextRendererRetail { void Destroy(); };   // 0x007a8790 cTextRenderer::~cTextRenderer (this = &mText in ecx)
+extern "C" void __fastcall FUN_007a8790(void* self);   // 0x007a8790 cTextRenderer::~cTextRenderer (this = &mText in ecx)
 struct IRefObj {                       // refcount at slot 1 (vtable+4)
     virtual void v0();
     virtual int  Release();            // slot 1
@@ -4894,7 +4897,8 @@ void S7::mec090()
 // @ 0x006ec0c0
 bool S8::m0c0(int skip, int idx, int unused, int count, const void* data)
 {
-    struct TypedItem { int r0; unsigned short mType; };
+    struct Block256 { char b[0x100]; };
+    struct TypedItem { int r0; unsigned short mType; unsigned short pad6; Block256* mpData; };
     struct ItemVec { char r0[8]; TypedItem** mpBegin; TypedItem** mpEnd; };
     struct Slot { char r0[0x60]; ItemVec* mpItems; void* mpBuffer; char r1[8]; };
     struct Head { char r0[0x48]; Slot* mpBegin; Slot* mpEnd; };
@@ -4912,7 +4916,7 @@ bool S8::m0c0(int skip, int idx, int unused, int count, const void* data)
                 int n = items->mpEnd - items->mpBegin;
                 for (int i = 0; i < n; ++i) {
                     if (items->mpBegin[i]->mType == 0x206) {
-                        MoveShorts(sl->mpBuffer, (char*)items->mpBegin[i] + 8, 0x100);
+                        *(Block256*)sl->mpBuffer = *items->mpBegin[i]->mpData;
                         break;
                     }
                 }
@@ -5893,7 +5897,7 @@ cEffectsRendererMain::~cEffectsRendererMain()
     if (p224 && *(uint32_t*)((char*)p224 - 4) != 0)
         operator_delete(p224);
 
-    ((cTextRendererRetail*)&mText)->Destroy();
+    FUN_007a8790(&mText);
 
     if (p1e0) p1e0->Release();                 // vtable+4
 
@@ -5934,7 +5938,9 @@ void cEffectsRendererMain::AddActive(unsigned int id)
     uint8_t scratch[0xa0];
     S8* temp = ((S8*)scratch)->m730();
     // slot [id] (0xc0 bytes each, vector at +0x224) is assigned from the temporary
-    ((S8*)((char*)p224 + id * 0xc0))->mfc0(temp);
+    // retail's p224 sits right after the 0x20-byte text renderer (the header's cTextRenderer is larger, so p224 cannot be named here)
+    void* const slots = *(void**)((char*)&mText + 0x20);
+    ((S8*)((char*)slots + id * 0xc0))->mfc0(temp);
 
     // destroy scratch phases (mirrors the EH cleanup in the original)
     uint32_t* end = *(uint32_t**)(scratch + 0x10);
@@ -5954,6 +5960,11 @@ void cEffectsRendererMain::AddActive(unsigned int id)
     }
 }
 
+// retail calls these two out of line; the definitions above are not bound to their addresses, so the call goes through a declaration that is
+struct Host3Retail {
+    void DispatchList(unsigned char* list, int arg);   // 0x006e73d0
+    void Method7110(int arg);                          // 0x006e7110
+};
 // ---- 0x006ee6f0 (migrated from slice s006ee1f0); callees with no module declaration yet live in a local namespace
 struct cSPTransformCopy {   // cSPTransform passed by value: retail copies it with the out-of-line copy constructor
     char mData[0x38];
@@ -6039,9 +6050,9 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, int ctx,
                     *(uint32_t*)&g_16f96b4 = *(uint32_t*)(&color[3]);
 
                     if (*(void**)(rec + 0x54) != 0)
-                        ((Host3*)model)->DispatchList((unsigned char*)*(void**)(rec + 0x54), extra);
+                        ((Host3Retail*)model)->DispatchList((unsigned char*)*(void**)(rec + 0x54), extra);
                     else
-                        ((Host3*)model)->Method7110(extra);
+                        ((Host3Retail*)model)->Method7110(extra);
 
                     SP_PopShaderData();
                 }
@@ -6266,10 +6277,9 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
     m378 = 0;
     g_renderDirty |= 0x8000;
     {
-        unsigned dirty = g_softStateDirty;
-        dirty |= 1;
-        dirty |= 0x10;
-        g_softStateDirty = dirty;
+        g_softStateDirty |= 1;
+        _ReadWriteBarrier();
+        g_softStateDirty |= 0x10;
     }
     g_color = g_whiteColor;
     g_s6 = 1;
@@ -6313,11 +6323,12 @@ void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
         m5c[kept++] = m5c[i];
     }
     ResizeIndexList(&m5c, (unsigned)kept);
-    for (int k = 0; k < 4; ++k)
-        FUN_006ec7c0(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd, 0);
+    V8* sortVec = mLayerVecs;
+    for (int n = 4; n != 0; --n, ++sortVec)
+        FUN_006ec7c0(sortVec->mpBegin, sortVec->mpEnd, 0);
     ((S6*)this)->m470(0, flags, arg, (void*)pr->a);
-    for (int k = 1; k < 4; ++k) {
-        V8* v = &mLayerVecs[k];
+    V8* v = &mLayerVecs[1];
+    for (int k = 1; k < 4; ++k, ++v) {
         if (v->mpBegin != v->mpEnd || m25c->Ready(k - 1)) {
             int pair[2] = { -1, -1 };
             m25c->Bind(k - 1, pair, 1);
@@ -6428,7 +6439,9 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
     HKey key;
     key.lo = lo;
     key.hi = hi;
-    HashMapBase* hm = &mpResources->mModelHash;
+    vectorCMod* mv = (vectorCMod*)&mModelBegin;
+    cEffectsResources* resources = mpResources;
+    HashMapBase* hm = &resources->mModelHash;
     HIter it = hm->find(key);
     if (it.mpNode != hm->mpBuckets[hm->mBucketCount])
         entry = *(IModelEntry**)((char*)it.mpNode + 8);
@@ -6442,7 +6455,7 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
             if (lo == 0x7f000000 && hi == 0)
                 model = (RefCountedModel*)g_1618d10->mDebugModel.mpObject;
             else
-                mpResources->CreateResource(lo, hi, (Model98**)&model);
+                resources->CreateResource(lo, hi, (Model98**)&model);
         }
         if (model == 0) {
             if (!mUseDefaultModel)
@@ -6454,7 +6467,6 @@ bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outInd
     if (mFreeIDs.mpBegin == mFreeIDs.mpEnd) {
         S5 tmp;
         tmp.m9cc0();
-        vectorCMod* mv = (vectorCMod*)&mModelBegin;
         mv->FUN_006eeae0(*(cModelParticleSet*)&tmp);
         if (tmp.mSingleModel.mpOverride)
             ((VObj*)tmp.mSingleModel.mpOverride)->v1();
