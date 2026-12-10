@@ -1444,11 +1444,12 @@ void TerrainStateMgrLayout::SetColorRampPoints(OwnedFloatVector values, OwnedVec
     }
 }
 
-// @ 0x00fbf3d0
+// the copy tail of GetRampScalars (inlined in retail)
 static inline float* UninitCopy_00fbf3d0(float* first, float* last, float* dst)
 {
     return static_cast<float*>(MemCopyThunk(dst, first, static_cast<unsigned>(reinterpret_cast<char*>(last) - reinterpret_cast<char*>(first)))) + (last - first);
 }
+// @ 0x00fbf3d0
 FloatVector* TerrainStateMgrLayout::GetRampScalars(FloatVector* out)
 {
     FloatVector& src = mStateParms.mOutputParms.mRampScalars;
