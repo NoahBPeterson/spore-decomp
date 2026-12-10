@@ -43,7 +43,7 @@ extern "C" __declspec(dllimport) char* __cdecl strncpy(char*, const char*, size_
 extern "C" __declspec(dllimport) int __cdecl _snprintf(char*, size_t, const char*, ...);
 void EA_Text_StrncpyUTF8ToUTF16(void* dst, unsigned n, const void* src, int len); // 0x93cf10
 void EA_IO_EnsureTrailingPathSeparator(wchar_t* s, int len);                      // 0x92fe00
-void  FUN_0091ed40(void* buf, int n);                // 0x91ed40
+int __stdcall FUN_0091ed40(char* buf, unsigned n);    // 0x0091ed40 (GetComputerNameHelper: pops 8)
 struct ReportWriter {
     virtual void r00();
     virtual void r01(void* dst, int n);        // +0x04
