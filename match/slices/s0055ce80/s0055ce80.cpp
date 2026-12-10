@@ -194,8 +194,7 @@ bool cSPObjectTemplateDB::FUN_0055cff0(void* pKey) {
         if (FUN_0055d230(index, &list)) {
             FUN_00561850(index);
             unsigned val = 0;
-            void* itEnd;
-            ((DBSub*)((char*)this + 0xf8))->End(&itEnd);
+            void* itEnd = *(void**)((char*)this + 0xe0);
             void* itpair[2];
             ((DBSub*)((char*)this + 0xdc))->Find(itpair, &local.mTypeID);
             void* it = (itpair[0] != itpair[1]) ? itpair[0] : itEnd;
