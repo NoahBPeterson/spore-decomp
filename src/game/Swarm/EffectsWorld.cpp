@@ -51,8 +51,9 @@ extern "C" void* EAAllocate(unsigned size, const char* file, int a, int b, int c
 extern "C" void* __cdecl memmove_nd(void* dst, const void* src, unsigned n);    // 0x11e0744
 extern "C" void  __stdcall ehvec_ctor(void* dst, const void* src, unsigned size, int count, void* ctor); // 0x406540
 extern "C" void* __stdcall arrElemCopy(void* dst, void* src);                   // 0xac8980
-void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
-void  operator delete(void* p);
+void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
+void  operator delete(void* p);                                                               // 0x00f47380
+extern "C" const char g_13ebb38[];                                                              // 0x013ebb38 EASTL/allocator.h path
 bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     // 0x0093D5D0
 
 extern char gEmptyString;                                                       // 0x01667BAC
@@ -174,7 +175,10 @@ struct VEVec : public eastl::VectorBase<cVisualEffect*, eastl::sp_vector_allocat
         if (mpEnd < mpCapacity) {
             cVisualEffect** e = mpEnd;
             mpEnd = e + 1;
-            if (e) *e = v;
+            if (e) {
+                *e = v;
+                if (v) v->AddRef();   // the vector holds a counted reference (retail: vtable slot 0 after the store)
+            }
         } else {
             DoInsertValue(mpEnd, v);
         }
@@ -743,16 +747,15 @@ cVisualEffect* cEffectsWorld::NewVisualEffect()
         --mNew.mpEnd;
         return mVE.mpBegin[*(mPending.mpEnd - 1)];
     }
-    cVisualEffect* ve = 0;
     void* mem = EAAllocate(sizeof(cVisualEffect), "Swarm/VisualEffect", 0, 0, 0, 0);
-    if (mem != 0)
-        ve = new (mem) cVisualEffect;
+    cVisualEffect* ve = mem ? new (mem) cVisualEffect : 0;
     mPending.Add(mVE.mpEnd - mVE.mpBegin);
-    if (ve)
-        ve->AddRef();
-    mVE.Add(ve);
-    if (ve)
-        ve->Release();
+    cVisualEffect* held = ve;   // counted temporary: AddRef now, Release after the vector took its own reference
+    if (held)
+        held->AddRef();
+    mVE.Add(held);
+    if (held)
+        held->Release();
     return ve;
 }
 
@@ -1046,7 +1049,7 @@ cVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int name, int
     }
 
     cVisualEffect* const effect = NewVisualEffect();
-    static_cast<cIComponent*>(effect)->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
+    effect->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
     effect->mFlags |= 0x40;
     if (params != 0) {
         void* const mem = ::operator new(sizeof(cEffectParams), "Swarm/EffectParams", 0, 0, 0, 0);
@@ -1156,7 +1159,7 @@ void ComponentRecVectorOps::Insert(cVisualEffect::cComponentRec* pos, const cVis
     if (n != 0) {
         mem = static_cast<cVisualEffect::cComponentRec*>(
             ::operator new(n * sizeof(cVisualEffect::cComponentRec), "EASTL", 0, 0,
-                           "EASTL/allocator.h", 0xd1));
+                           g_13ebb38, 0xd1));
     }
     cVisualEffect::cComponentRec* const oldBegin = mpBegin;
     cVisualEffect::cComponentRec* const first = UninitializedCopyComponentRecs(oldBegin, pos, mem);
