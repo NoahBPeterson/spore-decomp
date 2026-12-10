@@ -68,4 +68,3 @@ extern "C" void __cdecl il2c_caller_0087b570(int t1004, char* self, int a4)
 {
     FUN_0087b570(t1004, self, a4);
 }
-
