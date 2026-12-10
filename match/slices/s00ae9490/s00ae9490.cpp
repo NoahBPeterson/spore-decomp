@@ -471,7 +471,7 @@ E12* move_backward(E12* first, E12* last, E12* dest)
 // 0x00ae9930 -- mission/planet status update for an empire pair
 // ===========================================================================
 // @ 0x00ae9930
-void FUN_00ae9930(int idA, int idB, u32* outA, u32* outB, void** outMission)
+void __stdcall FUN_00ae9930(int idA, int idB, u32* outA, u32* outB, void** outMission)
 {
     Sphere* sphere = (Sphere*)SP_NounManager()->FUN_00f67d90();
     EmpireObj* empireA = (EmpireObj*)SP_StarManager()->FUN_00ba9370(idA);

@@ -1,0 +1,4 @@
+014653b8 g_faceAxes
+016881f0 g_cellAccumX
+016881f4 g_cellAccumY
+016881f8 g_cellAccumZ

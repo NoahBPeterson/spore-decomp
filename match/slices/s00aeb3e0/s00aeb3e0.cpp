@@ -179,93 +179,80 @@ void* FUN_00aeae10(void* first, void* last);          // 0x00aeae10 Vec12::erase
 void  FUN_00aeae90(E12* pos, E12* value);             // 0x00aeae90 Vec12::DoInsertValue
 
 // ===========================================================================
-// 0x00aeb3e0 -- event-log comm entry builder.  ret 0x20 / cdecl, 8 args.
+// 0x00aeb3e0 -- event-log comm entry builder.  ret 0x20 (stdcall), 8 args.
 // ===========================================================================
+struct StarMapT   { void* FUN_010458f0(int starRecord, int a, int b); };           // 0x010458f0 CreateStarRecordVisual
+struct StarMgrT   { int FUN_00ba6dc0(u32 id); void* FUN_00ba9370(u32 id); };         // 0x00ba6dc0, 0x00ba9370
+struct HomeRefT   { int FUN_00ce6950(); };                                           // 0x00ce6950 GetCommContext
+struct EventLogT  {
+    int  FUN_00dd8640(u32 id, int ctx, int a, int b, int c, int d);                  // 0x00dd8640 PostFeedbackEvent
+    bool FUN_00dd6980(u32 ev, void* data);                                           // 0x00dd6980 ModifyUserData
+    bool FUN_00dd6b70(u32 ev, int cb);                                               // 0x00dd6b70 RegisterCloseCallback
+};
+struct NounMgrT   { void* FUN_00f67d90(); };                                         // 0x00f67d90 GetCurrentTerrainSphere
+struct SphereT    { bool FUN_00c77bf0(u32 flag); };                                  // 0x00c77bf0 HasFlagOrInsert
+StarMapT*  FUN_01046fc0_map();                                                       // 0x01046fc0
+EventLogT* SP_EventLogGet();                                                         // 0x00b3d3e0
+void* __fastcall FUN_00c31730_home(void* empire);                                    // 0x00c31730 cEmpire::GetHomePlanet
+
 // @ 0x00aeb3e0
-int FUN_00aeb3e0(int a1, int a2, int a3, int a4, int a5, int a6, int a7, char a8)
+int __stdcall FUN_00aeb3e0(int a0, int a1, int a2, int a3, int a4, int a5, int a6, char a7)
 {
-    void* e = ((SpaceTool*)0)->FUN_00aeb160(a1, a3, a4, a5, a7, a6, 0);
+    void* e = ((SpaceTool*)0)->FUN_00aeb160(a0, a2, a3, a4, a6, a5, 0);
     *(u8*)((char*)e + 0x30) = 1;
 
-    int flag = (-(int)(a8 != 0) & 0x5272ef81) + (int)0xd0689d9a;
-    void* starMap = FUN_01046fc0(a2, (int)0xc3f6ca28, flag);
-    void* visual = FUN_010458f0(starMap, a2, (int)0xc3f6ca28, flag);
-    *(void**)((char*)e + 0x10) = visual;
+    int flag = (-(int)(a7 != 0) & 0x5272ef81) + (int)0xd0689d9a;
+    *(void**)((char*)e + 0x10) = FUN_01046fc0_map()->FUN_010458f0(a1, (int)0xc3f6ca28, flag);
 
-    bool skipEvent = false;
-    {
-        int ctx = FUN_01021080();
-        if (ctx == 0) {
-            skipEvent = true;
-        } else if (FUN_01021080() != 1) {
-            skipEvent = false;
+    int ctx = FUN_01021080();
+    bool ownPlanet = false;
+    if (ctx == 0 || FUN_01021080() == 1) {
+        int starRecord = ((StarMgrT*)SP_StarManager())->FUN_00ba6dc0(a2);
+        ownPlanet = (int)(size_t)FUN_010212a0() == starRecord;
+    }
+    if (!ownPlanet) {
+        if (a0 != FUN_01021090()) {
+            void* emp = ((StarMgrT*)SP_StarManager())->FUN_00ba9370(a0);
+            if (emp != 0) {
+                *(void**)(0x16e0d08 + 0x1c) = emp;
+                *(int*)((char*)e + 0x14) = SP_EventLogGet()->FUN_00dd8640(0x5aa0b119, 0x131a9f54, 0, 0, 1, 0);
+            }
         } else {
-            skipEvent = true;
-        }
-        if (skipEvent) {
-            FUN_00ba6dc0(a3);
-            if ((int)(size_t)FUN_010212a0() == a3)
-                goto lab_buildUserData;
+            void* home = FUN_00c31730_home(FUN_01021300());
+            int commCtx = ((HomeRefT*)home)->FUN_00ce6950();
+            u32 id = (a2 == commCtx) ? 0x450a97a4 : 0xf51fbdf;
+            *(int*)((char*)e + 0x14) = SP_EventLogGet()->FUN_00dd8640(id, 0x131a9f54, 0, 0, 1, 0);
         }
     }
 
-    if (a1 == FUN_01021090()) {
-        void* home = FUN_00c31730();
-        int commCtx = (int)(size_t)FUN_00ce6950(home);
-        int id;
-        if (a3 == commCtx) id = (int)0x450a97a4;
-        else               id = (int)0xf51fbdf;
-        void* log = SP_EventLog(id, 0x131a9f54);
-        int ev = (*(int(__thiscall**)(void*, int, int, int, int, int, int))((char*)*(void**)log + 0x00))
-                     (log, id, 0x131a9f54, 0, 0, 1, 0);
-        *(int*)((char*)e + 0x14) = ev;
-    } else {
-        void* emp = FUN_00ba9370(a1);
-        if (emp == 0)
-            goto lab_buildUserData;
-        *(int*)(0x16e0d08 + 0x1c) = (int)(size_t)emp;
-        void* log = SP_EventLog(0x5aa0b119, 0x131a9f54);
-        int ev = (*(int(__thiscall**)(void*, int, int, int, int, int, int))((char*)*(void**)log + 0x00))
-                     (log, (int)0x5aa0b119, 0x131a9f54, 0, 0, 1, 0);
-        *(int*)((char*)e + 0x14) = ev;
+    int* d = (int*)op_new(0x2c, "Simulator", 0, 0, 0, 0);
+    if (d != 0) {
+        d[2] = 0;
+        d[1] = 0x13ef094;
+        d[3] = -1;
+        d[4] = 0;
+        d[5] = -1;
+        d[6] = -1;
+        d[7] = -1;
+        d[8] = 0;
+        d[9] = 0;
+        d[10] = 0;
+        d[0] = 0x145bec4;
+        d[1] = 0x145bec0;
+        (*(void(__thiscall**)(int*))((char*)*(void**)d + 0x00))(d);
     }
-
-lab_buildUserData:
-    {
-        int* d = (int*)op_new(0x2c, "Simulator", 0, 0, 0, 0);
-        if (d != 0) {
-            d[2] = 0;
-            d[1] = 0x13ef094;
-            d[3] = -1;
-            d[4] = 0;
-            d[5] = -1;
-            d[6] = -1;
-            d[7] = -1;
-            d[8] = 0;
-            d[9] = 0;
-            d[10] = 0;
-            d[0] = 0x145bec4;
-            d[1] = 0x145bec0;
-            (*(void(__thiscall**)(int*))((char*)*(void**)d + 0x00))(d);
-        }
-        d[4] = a2;
-        d[3] = a1;
-        d[5] = a3;
-        d[6] = a4;
-        d[7] = a5;
-        d[8] = a6;
-        d[9] = *(int*)((char*)e + 0x10);
-        d[10] = *(int*)((char*)e + 0x14);
-        int ev = *(int*)((char*)e + 0x14);
-        void* log = SP_EventLog(ev, (int)(size_t)d);
-        (*(void(__thiscall**)(void*, int, int*))((char*)*(void**)log + 0x00))(log, ev, d);
-        ev = *(int*)((char*)e + 0x14);
-        log = SP_EventLog(ev, 0xae9c90);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)log + 0x00))(log, ev, 0xae9c90);
-    }
-
-    FUN_00c77bf0(SP_NounManager());
-    (*(void(__thiscall**)(void*))((char*)*(void**)e + 4))(e);
+    d[4] = a1;
+    d[3] = a0;
+    d[5] = a2;
+    d[6] = a3;
+    d[7] = a4;
+    d[8] = a5;
+    d[9] = *(int*)((char*)e + 0x10);
+    d[10] = *(int*)((char*)e + 0x14);
+    SP_EventLogGet()->FUN_00dd6980(*(u32*)((char*)e + 0x14), d);
+    SP_EventLogGet()->FUN_00dd6b70(*(u32*)((char*)e + 0x14), 0xae9c90);
+    ((SphereT*)((NounMgrT*)SP_NounManager())->FUN_00f67d90())->FUN_00c77bf0(0x574ac6a);
+    (*(void(__thiscall**)(int*))((char*)*(void**)d + 4))(d);
     return (int)(size_t)e;
 }
 
