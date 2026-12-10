@@ -77,7 +77,8 @@ void operator_delete(void*);
 void* __cdecl operator new(size_t n, const char* name, int a, int b, int c, int d);
 
 void* __cdecl PropertyManager(void);
-void* __cdecl FindInMap(void* out, void* key);
+// the hashtable find at 0x0070f690: thiscall, pops 8 (out iterator, key)
+struct HtFind70f690 { void* find(void* out, const void* key); };  // 0x0070f690
 void* __cdecl GetResourceManager();
 void* __cdecl GetImageFactory();
 void* __cdecl ResGetManager(void);
@@ -153,32 +154,40 @@ void __cdecl MiscA(void*);
 void __cdecl MiscB(void*);
 void __cdecl WriteBlock(void*, void*, int);
 void __cdecl AssignRange(void* first, void* last, const void* tag);
-void __cdecl HashtableFind(const void* self, const uint32_t* key, void* out);
 void __cdecl HashtableInsert(const void* self, void* out, const void* value, uint8_t tag);
 void FUN_006fd7a0();
 void __cdecl ClearVertexFragmentInfo(int idx);  // 0x006ff680
 void __cdecl ClearPSFragment(int i);
-void __stdcall GetExportedObjectByIndex(void* arena, int index, struct ExportedObject* out);
 void FUN_006f43e0(void** first, void** last, void** dest);
 
 extern "C" {
 void FUN_006fd7b0();
 int FUN_006bb1c0(const char* msg, int a, int b, int c);
-bool FUN_006e54c0(void* p);
-bool FUN_006e57a0(void* p);
 void FUN_006e5bd0(void* p);
 void* FUN_006e57d0();
-bool FUN_006e5d50(void* obj, uint32_t a, uint32_t b);
 void* FUN_006fd280();
-bool FUN_006fd300(void* p);
-bool FUN_006fd5d0(void* obj, uint32_t a, uint32_t b);
 void FUN_006ff3f0(void* stream);
 void FUN_006fc1f0(void* stream);
-void FUN_00711070(void* self);
-void FUN_007110f0(void* self);
-void FUN_0070fa60(void* begin, void* end);
-void FUN_0047bf30(void* str, uint32_t n, char c);
 }
+
+// thiscall stand-ins for the callees of ReadMaterials1184 (ecx = the object, callee pops its arguments)
+struct ShaderStateRaw {
+    int AddRef();                                               // 0x006e54c0
+    int Release();                                              // 0x006e57a0
+    bool Read(void* io, uint32_t a, uint32_t version);          // 0x006e5d50
+};
+struct FragShaderRaw {
+    int Release();                                              // 0x006fd300
+    bool ReadDecls(void* io, uint32_t a, uint32_t version);     // 0x006fd5d0
+};
+struct PtrVecRaw {
+    void Shrink(void* first, void* last);                       // 0x0070fa60
+    void ResizeA(uint32_t n);                                   // 0x00711070
+    void ResizeB(uint32_t n);                                   // 0x007110f0
+};
+struct StrRaw {
+    void resize(uint32_t n, char c);                            // 0x0047bf30
+};
 
 void** AssignCopyA(void** first, void** last, void** dst);
 void** AssignCopyB(void** first, void** last, void** dst);
@@ -1806,7 +1815,7 @@ bool cMaterialManager_HasMaterial(void* self, int key, unsigned flags)
     {
         MutexView* m = (MutexView*)((char*)self + 600);
         m->Lock((void*)0x0140c860);
-        FindInMap(found, &key);
+        ((HtFind70f690*)((char*)self + 0x174))->find(found, &key);
         int* vec = (int*)((char*)self + 0x174);
         if (found[0] != *(int*)(vec[1] + vec[2] * 4))
         {
@@ -2438,8 +2447,8 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
     key[2] = g_1535f6c;
     void* reader = 0;
     uint32_t tag = 0;
-    if (!((bool (__thiscall*)(void*, uint32_t*, void**, int))
-              *(void**)(*(char**)stream + 0x34))(stream, key, &reader, 1))
+    if (!((bool (__thiscall*)(void*, uint32_t*, void**, int, int, int, int))
+              *(void**)(*(char**)stream + 0x34))(stream, key, &reader, 1, 6, 1, 0))
         return 0;
 
     // vtable+0x18 opens the IO channel; all reads go through 0x93A780(obj, &dst, 1, 0)
@@ -2454,10 +2463,10 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
     // ---- type table ----
     char* typeVec = self + 0x98;
     char* typeMap = self + 0xcc;
-    FUN_0070fa60(*(void**)(self + 0x98), *(void**)(self + 0x9c));
+    ((PtrVecRaw*)typeVec)->Shrink(*(void**)(self + 0x98), *(void**)(self + 0x9c));
     int32_t nTypes = 0;
     EA::IO::ReadInt32(io, &nTypes, 1, 0);
-    FUN_00711070(typeVec);
+    ((PtrVecRaw*)typeVec)->ResizeA(nTypes);
     int typeCount = (int)((*(uint32_t*)(self + 0x9c) - *(uint32_t*)(self + 0x98)) >> 2);
     for (int i = 0; i < typeCount; ++i) {
         int32_t id = 0;
@@ -2472,25 +2481,25 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
                 void** slot = (void**)((MapIndexFn)0x007101f0)(typeMap, &id);
                 char* prev = (char*)*slot;
                 if (obj != prev) {
-                    if (obj) FUN_006e54c0(obj);
+                    if (obj) ((ShaderStateRaw*)obj)->AddRef();
                     *slot = obj;
-                    if (prev) FUN_006e57a0(prev);
+                    if (prev) ((ShaderStateRaw*)prev)->Release();
                 }
             }
         } else {
             obj = *(char**)((char*)it[0] + 4);
             FUN_006e5bd0(obj);
         }
-        if (!FUN_006e5d50(obj, key[1], version))
+        if (!((ShaderStateRaw*)obj)->Read(io, key[1], version))
             ok = 0;
         char** arr = *(char***)typeVec;
         char* old = arr[i];
         if (obj != old) {
-            if (obj) FUN_006e54c0(obj);
+            if (obj) ((ShaderStateRaw*)obj)->AddRef();
             arr[i] = obj;
-            if (old) FUN_006e57a0(old);
+            if (old) ((ShaderStateRaw*)old)->Release();
         }
-        FUN_006e57a0(obj);
+        ((ShaderStateRaw*)obj)->Release();
     }
 
     // ---- instance table ----
@@ -2498,7 +2507,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
     char* instMap = self + 0x100;
     int32_t nInst = 0;
     EA::IO::ReadInt32(io, &nInst, 1, 0);
-    FUN_007110f0(instVec);
+    ((PtrVecRaw*)instVec)->ResizeB(nInst);
     int instCount = (int)((*(uint32_t*)(self + 0xf0) - *(uint32_t*)(self + 0xec)) >> 2);
     for (int i = 0; i < instCount; ++i) {
         int32_t id = 0;
@@ -2513,24 +2522,24 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
                 void** slot = (void**)((MapIndexFn)0x007102b0)(instMap, &id);
                 char* prev = (char*)*slot;
                 if (obj != prev) {
-                    if (obj) FUN_006e54c0(obj);
+                    if (obj) ((ShaderStateRaw*)obj)->AddRef();
                     *slot = obj;
-                    if (prev) FUN_006fd300(prev);
+                    if (prev) ((FragShaderRaw*)prev)->Release();
                 }
             }
         } else {
             obj = *(char**)((char*)it[0] + 4);
         }
-        if (!FUN_006fd5d0(obj, key[1], version))
+        if (!((FragShaderRaw*)obj)->ReadDecls(io, key[1], version))
             ok = 0;
         char** arr = *(char***)instVec;
         char* old = arr[i];
         if (obj != old) {
-            if (obj) FUN_006e54c0(obj);
+            if (obj) ((ShaderStateRaw*)obj)->AddRef();
             arr[i] = obj;
-            if (old) FUN_006fd300(old);
+            if (old) ((FragShaderRaw*)old)->Release();
         }
-        FUN_006fd300(obj);
+        ((FragShaderRaw*)obj)->Release();
     }
 
     FUN_006ff3f0(stream);
@@ -2550,7 +2559,7 @@ uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
                 str[1] += dst - end;
             }
         } else if (len > cur) {
-            FUN_0047bf30(str, len - cur, 0);
+            ((StrRaw*)str)->resize(len - cur, 0);
         }
         EA::IO::ReadBytes(io, str[0], (uint32_t)(str[1] - str[0]));
     }
@@ -2759,7 +2768,7 @@ State2850* State2850::CopyFrom2(const State2850& a, const State2850& b)
 MaterialInternal& MatMap2::operator[](const uint32_t& key)
 {
     void* it[2];
-    HashtableFind(this, &key, it);
+    ((HtFind70f690*)this)->find(it, &key);
     if (it[0] != 0)
         return *(MaterialInternal*)it[0];
     struct Pair { const uint32_t first; MaterialInternal second; };
@@ -3002,7 +3011,7 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
             obj.mReserved14 = 0;
             obj.elems[0].a = 0;
             obj.elems[0].b = 1;
-            GetExportedObjectByIndex(mpResource->mpArena, exportIndex, &obj);
+            ((Arena*)mpResource->mpArena)->GetExportedObjectByIndex(exportIndex, reinterpret_cast<rw::core::arena::ArenaExportedObject*>(&obj));
             if (obj.type == 0x2000B)
                 e->mFlags[i] = obj.value;
             exportIndex++;
