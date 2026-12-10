@@ -5136,7 +5136,9 @@ public:
 };
 class tTriggerMgr {                                     // the trigger manager (0x00b3d4d0)
 public:
-    uint8_t mPad00[0x2c];
+    uint8_t mPad00[4];
+    tTriggerSub mSub04;                                 // +0x04
+    uint8_t mPad08[0x24];
     int32_t mn2c;                                       // +0x2c
     void __thiscall FUN_00ad7dc0();                     // 0x00ad7dc0
     void __thiscall FUN_00ad7d40();                     // 0x00ad7d40
@@ -12624,7 +12626,7 @@ void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             self->mb0d = 1;
         }
     }
-    tTriggerSub* pSub = (tTriggerSub*)((char*)FUN_00b3d4d0() + 4);
+    tTriggerSub* pSub = &((tTriggerMgr*)FUN_00b3d4d0())->mSub04;
     int ms = (int)(dt * 1000.0f);
     pSub->Fire(ms, ms);
 }
