@@ -5,14 +5,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cVarListSerializer.h"
-namespace SP { class cGamePersistenceManager; }
-namespace SP { ::SP::cGamePersistenceManager* GamePersistenceManager(); }  // 0x00b3d340
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
-namespace SP { class cIMovieSystem; }
-namespace SP { ::SP::cIMovieSystem* MovieSystem(); }  // 0x0067cb10
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gInterfaceBlend;
@@ -800,9 +792,13 @@ void    RBTreeErase(RbNode* pNode, RbNode* pHeader); // 0x00921880
 // ---- items of slice s00de81b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0067cac0();   // 0x67cac0  SP::UIHints
 extern "C" void* __cdecl FUN_0067cad0();   // 0x67cad0  bounding-box manager
+extern "C" void* __cdecl FUN_0067cb10();   // 0x67cb10  SP::MovieSystem
 extern "C" void* __cdecl FUN_0067dcc0();   // 0x67dcc0  SP::MessageServer
+extern "C" void* __cdecl FUN_0067dd10();   // 0x67dd10  SP::App
 extern "C" void* __cdecl FUN_0067dd50();   // 0x67dd50
+extern "C" void* __cdecl FUN_0067ddd0();   // 0x67ddd0  SP::EffectsManager
 extern "C" void* __cdecl FUN_00b3d2a0();   // 0xb3d2a0  SP::StarManager
+extern "C" void* __cdecl FUN_00b3d340();   // 0xb3d340  galaxy save/state object
 extern "C" void* __cdecl FUN_00dd9190();   // 0xdd9190  CB object
 extern "C" int   __cdecl FUN_00401030();                          // 0x401030  ?GetSetting3@@YAHXZ
 extern "C" void* __cdecl FUN_0042f530(void* a, void* b, void* c); // 0x42f530  copy/erase helper
@@ -1888,7 +1884,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall1(obj, 0x14, 0xd);                  // vt +0x50(0xd)
     }
     {
-        void* fx = SP::EffectsManager();
+        void* fx = FUN_0067ddd0();
         void* world = self->mpEffectsWorld;
         void* arg = VCallP(fx, 7);               // vt +0x1c
         VCall1(world, 7, (int)arg);              // vt +0x1c(world's world)
@@ -1954,7 +1950,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     }
 
     {
-        void* fx = SP::EffectsManager();
+        void* fx = FUN_0067ddd0();
         VCall1(fx, 0x26, 0);                     // vt +0x98(10, 0)
     }
     {
@@ -1962,7 +1958,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
         VCall0(world, 0xd);                      // vt +0x34
     }
     {
-        void* fx = SP::EffectsManager();
+        void* fx = FUN_0067ddd0();
         VCall1(fx, 0x14, 0x2dda976);             // vt +0x50(0x2dda976)
     }
 
@@ -1971,7 +1967,7 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     self->mbC9 = 0;
 
     {
-        void* movie = SP::MovieSystem();
+        void* movie = FUN_0067cb10();
         if (movie)
             VCall1(movie, 0x10, 1);              // vt +0x40(1)
     }
@@ -2029,7 +2025,7 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
         self->mb103 = 0;
 
         uint32_t rect[4] = { 0, 0, 0, 0 };
-        void* app = SP::App();
+        void* app = FUN_0067dd10();
         void* viewer = VCallP(app, 0x16);                    // vt +0x58
         FUN_007c4010(viewer, 0, rect);
 
@@ -2074,13 +2070,13 @@ void __fastcall FUN_00de8760(GalaxyEntry* self, int /*edx*/, float dt, float tot
     if (self->mn108 != self->mn10c) {
         if (self->mn108 == 0) {
             if (self->mn1ec == 6) {
-                void* galaxy = SP::GamePersistenceManager();
+                void* galaxy = FUN_00b3d340();
                 if (*(uint8_t*)((char*)galaxy + 0x47) != 0 || g_bSomeFlag != 0) {
                     int msg[3] = { 0x7fa5e584, 0xb1b104, 0xf5f6fde8 };
                     FUN_00809db0(&self->mpCalloutTarget, msg);
                     self->mn10c = 0;
                     self->mn108 = 0;
-                    ((uint8_t*)SP::GamePersistenceManager())[0x47] = 0;
+                    ((uint8_t*)FUN_00b3d340())[0x47] = 0;
                     goto mode_target;
                 }
                 self->mn108 = self->mn10c;

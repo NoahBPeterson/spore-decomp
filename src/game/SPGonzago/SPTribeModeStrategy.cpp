@@ -51,14 +51,6 @@ using SP::cPropertyList;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/Messaging/HandlerHelpers.h"
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-namespace SP { class cGamePersistenceManager; }
-namespace SP { ::SP::cGamePersistenceManager* GamePersistenceManager(); }  // 0x00b3d340
-namespace SP { class cIModelManager; }
-namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
-namespace SP { class cIAppSystem; }
-namespace SP { ::SP::cIAppSystem* AppSystem(); }  // 0x0067dd00
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using EA::UTFWin::IWinProc;
 
@@ -66,6 +58,7 @@ using EA::UTFWin::IWinProc;
 void*  GetGameTerrainCursor();                 // 0x00b30d70
 void*  FUN_00b3d240_s00cc_fc20();                         // 0x00b3d240
 void*  FUN_00b3d300();                         // 0x00b3d300  SP::NounManager
+void*  FUN_00b3d350();                         // 0x00b3d350  SP::PlanetModel
 uint32_t FUN_00ccefb0(void*, void*);           // 0x00ccefb0  GetTribeCursorID
 void   FUN_00ad92d0(void*);                    // 0x00ad92d0  eastl vector dtor
 void*  FUN_00bca2c0();                         // 0x00bca2c0  cAgentOrderManager::FirstPending
@@ -302,6 +295,7 @@ void* GonzagoModelWorld();                           // 0x00b3d520
 void* GetSetting9();                                 // 0x00401090
 void* FUN_01021260();                                // 0x01021260
 void* FUN_01021230();                                // 0x01021230
+void* PlanetModel();                                 // 0x00b3d350
 void* Property_GetUInt(void* prop);                  // 0x0041ea00
 void* interface_cast_0xd1c610(void* p, int a);       // 0x00d1c610
 void* FUN_00d1e660();                                // 0x00d1e660
@@ -1224,6 +1218,7 @@ cPoly* PropertyManager_s00cd_d500();                                        // 0
 cPoly* GameInputManager();                                       // 0x00b3d250
 cPoly* SimTicker_s00cd_d500();                                              // 0x00b3d330
 cPoly* GetGameTerrainCursor_s00cd_d500();                                   // 0x00b30d70
+cPoly* GetPlanetModel();                                         // 0x00b3d350
 cPoly* GetTerraformingManager();                                 // 0x00b3d430
 struct cTickerClient {
     void** mpVtbl_00;
@@ -1617,6 +1612,7 @@ void* operator new[](unsigned int n, const char* pName, int flags, unsigned debu
 void* FUN_00b969a0(void* first, void* last, void* dest);   // 0x00b969a0  _Uninitialized_copy
 void* FUN_00b3d230();                                       // 0x00b3d230
 void* FUN_00b3d320();                                       // 0x00b3d320
+void* FUN_00b3d340();                                       // 0x00b3d340
 
 void* FUN_00b3d380();                                       // 0x00b3d380
 void* FUN_00b3d410();                                       // 0x00b3d410
@@ -1627,6 +1623,7 @@ void* FUN_00b3d520();                                       // 0x00b3d520  GetGo
 void* __cdecl SP_GonzagoModelWorld();                       // 0x00b3d520 (defined in SPGonzagoAccessor.cpp)
 void* FUN_0067dcc0();                                       // 0x0067dcc0  MessageServer
 void* FUN_0067ddd0();                                       // 0x0067ddd0  EffectsManager
+void* FUN_0067dd00();                                       // 0x0067dd00  AppSystem
 void* FUN_0067dd50();                                       // 0x0067dd50
 void* FUN_00401010();                                       // 0x00401010
 void* FUN_00401090();                                       // 0x00401090
@@ -3132,6 +3129,7 @@ void* FUN_0067de40();                                           // 0x0067DE40
 int   FUN_006ab760(void* /*IMultiLanguage*/, const wchar_t*);   // 0x006AB760
 unsigned FNVHash(const char*, unsigned);                        // 0x00932E80
 void* FUN_0067ddc0_s00cd_9da0();                                           // 0x0067DDC0
+void* ModelManager();                                           // 0x0067DD80
 void* FUN_0067de00(int);                                        // 0x0067DE00
 void  FUN_00b81720();                                           // 0x00B81720
 void* SetGameDataOwner2();                                      // 0x00BFC5F0
@@ -4353,7 +4351,7 @@ void CInput::F_cd02d0(void* posf)
         ((void(__thiscall*)(void*)) (*(void***)au)[0x58 / 4])(au);
     }
 
-    void* planet   = SP::PlanetModel();
+    void* planet   = FUN_00b3d350();
     void* someObj  = ((void*(__thiscall*)(void*, void*)) FUN_00b82fc0)(planet, posf);
     void* someObj2 = ((void*(__thiscall*)(void*, void*)) FUN_00b88590)(planet, posf);
     void* tribe    = ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(FUN_00b3d300());
@@ -5639,7 +5637,7 @@ void SP_cTribeModeStrategy_ContinueLoading()
     void* id = ((MgrA*)p)->Get(0xe38475d9, &local);
     ((void(__thiscall*)(void*, void*)) (*(void***)mgr)[0x2c / 4])(mgr, id);
     void* e = ((MgrB*)b)->Get_713e0();
-    ((PMObj*)SP::PlanetModel())->Method_8d8a0(e, 1, 1);
+    ((PMObj*)PlanetModel())->Method_8d8a0(e, 1, 1);
     void* out = 0;
     if (local != 0) {
         RefObj* prop;
@@ -6764,7 +6762,7 @@ void FUN_00cd9da0()
     if (model != 0) {
         VC1(model, 0x10, (int)gTribeConfigName);
         VC2(model, 0x18, (int)GonzagoModelWorld(), 3);
-        void* mm = SP::ModelManager();
+        void* mm = ModelManager();
         void* state = VC1R(mm, 0x1C, (int)0x3FBAE24);
         if (state != 0)
             VC2(model, 0x18, (int)state, 0);
@@ -6775,7 +6773,7 @@ void FUN_00cd9da0()
     void* cam = GetCameraCtl();
     *(float*)((char*)cam + 0x380) = gTribeF0;
     *(int*)((char*)cam + 0x384) = 0x3E9;
-    void* planet = SP::PlanetModel();
+    void* planet = PlanetModel();
     FUN_00b81720();
     (void)planet;
 
@@ -7703,7 +7701,7 @@ s32 FUN_00cdd9c0(bool bBuildInstances)
     float fProperty = GetPropertyFloat(pList, 0x49b71de, gMinTribeRadius);
     float fValue = gMinTribeRadius > fProperty ? gMinTribeRadius : fProperty;
 
-    cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
+    cPlanetModel* pModel = (cPlanetModel*)GetPlanetModel();
     cRenderEntity* pEntity = pModel->mpEntity_024;
     cTerraformingManager* pTerra = (cTerraformingManager*)GetTerraformingManager();
 
@@ -7762,7 +7760,7 @@ void FUN_00cddcf0()
     while (pIt != pEnd) {
         cNoun* pNoun = *pIt;
         if (pNoun->mNounType_108 == 0x57f09e5e) {
-            cPlanetModel* pModel = (cPlanetModel*)SP::PlanetModel();
+            cPlanetModel* pModel = (cPlanetModel*)GetPlanetModel();
             if (pModel->RayCast(pNoun->mPlacement_034.GetPosition(), query.mMaxDistance,
                                 &query.mPoint, 1.0f, 1, 5))
                 cTribe_SetupHotSpot(&query.mPoint, 1);
@@ -7977,7 +7975,7 @@ void cMode::FUN_00cde660(int arg1)
 
     case 2:
     {
-        ((cSelf*)SP::PlanetModel())->FUN_00b8c330(arg1, 0, 0);
+        ((cSelf*)FUN_00b3d350())->FUN_00b8c330(arg1, 0, 0);
 
         cRowSet* s = (cRowSet*)FUN_00b3d440();
         if (s->m1e5f0 == s->m1e5f4 && mSub.m22c <= 0x3e8)
@@ -8024,11 +8022,11 @@ void cMode::FUN_00cde660(int arg1)
         break;
 
     case 4:
-        ((cSelf*)SP::PlanetModel())->FUN_00b8c330(arg1, 0, 0);
+        ((cSelf*)FUN_00b3d350())->FUN_00b8c330(arg1, 0, 0);
         if (mSub.m22c <= 5)
             goto tail;
         {
-            void* obj = ((cTribeAux*)SP::PlanetModel())->mp24;
+            void* obj = ((cTribeAux*)FUN_00b3d350())->mp24;
             if (!((cVtV50*)obj)->v50())
                 goto tail;
         }
@@ -8070,14 +8068,14 @@ void cMode::FUN_00cde660(int arg1)
 
         if (!ok && ebx <= 0 && ebp <= 0 && ((cSelf*)mSub.mp248)->FUN_007b19c0())
         {
-            if (((cVtV44*)SP::AppSystem())->v44() == 1)
-                ((cVtV40*)SP::AppSystem())->v40(0);
+            if (((cVtV44*)FUN_0067dd00())->v44() == 1)
+                ((cVtV40*)FUN_0067dd00())->v40(0);
         }
         else
         {
-            if (((cVtV44*)SP::AppSystem())->v44())
+            if (((cVtV44*)FUN_0067dd00())->v44())
                 goto tail;
-            ((cVtV40*)SP::AppSystem())->v40(1);
+            ((cVtV40*)FUN_0067dd00())->v40(1);
             goto tail;
         }
         ((cSelf*)FUN_00cc8b10_s00cd_e2f0())->FUN_00cc4fa0();
@@ -8105,7 +8103,7 @@ void cMode::FUN_00cde660(int arg1)
         {
             if (!DAT_015fd928 ||
                 ((cStateList*)DAT_015fd928)->mp70 == &((cStateList*)DAT_015fd928)->mp70)
-                ((cSelf*)SP::GamePersistenceManager())->FUN_00b2a100();
+                ((cSelf*)FUN_00b3d340())->FUN_00b2a100();
             FUN_00cd4280();
         }
 

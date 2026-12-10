@@ -126,10 +126,6 @@ public:
 #include "sse_helpers.h"
 using SP::cSPTimer;
 #include "EA/COM/IRefCount.h"
-namespace SP { class cStarManager; }
-namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
-namespace SP { class cSPSimTicker; }
-namespace SP { ::SP::cSPSimTicker* SimTicker(); }  // 0x00b3d330
 void* FUN_01021370();  // 0x01021370
 namespace SP { class cRelationshipManager; }
 namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
@@ -673,6 +669,7 @@ struct cGameNounManager_s00fe_d430
     void RemoveNoun(void* noun);                                 // 0x00b225d0
 };
 cGameNounManager_s00fe_d430* NounManager_s00fe_d430();               // 0x00b3d300
+void*             SimTicker();                 // 0x00b3d330
 struct cSimTicker
 {
 virtual void t00();
@@ -697,6 +694,7 @@ virtual void t48();
 virtual void t4c();
     virtual void RegisterMissionManager(void* mgr);   // +0x50
 };
+void*             StarManager();               // 0x00b3d2a0
 void*             GetPlayerEmpire();           // 0x01021300
 struct cVectorMapper { void Assign(uint32_t n); };
 struct TC_PlanetRec { Key* MapToKey(); };
@@ -932,6 +930,7 @@ struct cSPMissionManager_s00fe_d430
 // ---- items of slice s00fee3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* SpaceGameGet();                                                   // 0x01002bd0
 void* GetSpaceRelationshipTuning();                                     // 0x010407c0
+void* FUN_00b3d2a0();                                                   // 0x00b3d2a0
 int   FUN_00fec010(void* weights);                                      // 0x00fec010
 void  operator_delete_array(void* p);                                   // 0x00f47380
 struct cSPMission_s00fe_e3d0;
@@ -1090,6 +1089,7 @@ extern "C" void* __cdecl FUN_00b3d300();                            // SP::NounM
 extern "C" void* __cdecl FUN_00b3d4a0();                            // SP::CommManager
 extern "C" void* __cdecl FUN_01021260();                            // cSPLivingUniverse::GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0();                            // ...GetActivePlanetRecord
+extern "C" void* __cdecl FUN_00b3d330();                            // SP::SimTicker
 extern "C" void* __cdecl FUN_01075500();
 extern "C" void* __cdecl FUN_00cd7d10();
 extern "C" void* __cdecl FUN_00d3d420();
@@ -2279,7 +2279,7 @@ uint32_t cSPMissionManager_s00fe_d430::GetMissionWeightForEmpire(void* empire, u
 
     uint32_t propID = 0x5760d54;
     uint32_t* ep = (uint32_t*)empire;
-    if (ep[0x84 / 4] != GetStarEmpireID(SP::StarManager(), 0))
+    if (ep[0x84 / 4] != GetStarEmpireID(StarManager(), 0))
     {
         if (ep[0x5c / 4] != ep[0x60 / 4])
             propID = 0x5760d66;
@@ -2447,7 +2447,7 @@ void RecentListRead(SP::cIObjectDatabaseIStream* stream, ListAnchor* anchor)
 // @ 0x00fedb50
 void cSPMissionManager_s00fe_d430::InitForGame()
 {
-    ((cSimTicker*)SP::SimTicker())->RegisterMissionManager(this);
+    ((cSimTicker*)SimTicker())->RegisterMissionManager(this);
 
     CacheProperties();
 
@@ -2783,7 +2783,7 @@ done:
 // @ 0x00fee310
 void cSPMissionManager_s00fe_d430::PostLoad()
 {
-    ((cSimTicker*)SP::SimTicker())->RegisterMissionManager(this);
+    ((cSimTicker*)SimTicker())->RegisterMissionManager(this);
 
     CacheProperties();
 
@@ -3265,7 +3265,7 @@ unsigned cSPMissionManager_s00fe_e3d0::FUN_00feed30(void* empire, void* planet)
             if (id == 0x9bd15777) {
                 if (FUN_00fecbf0()) {
                     void* asset = 0;
-                    StarMgr* star = (StarMgr*)SP::StarManager();
+                    StarMgr* star = (StarMgr*)FUN_00b3d2a0();
                     star->PickRandomAsset(&asset, 1);
                     if (asset != 0) {
                         result = (unsigned)CreateMissionFromID(0x831e4599, planet, empire, 0);
@@ -3465,7 +3465,7 @@ void* spVecF::FUN_00fef570(void* a, void* b)
 // 0x00fef5d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00fef5d0/s00fef5d0.cpp
 void cSPMissionManager_s00fe_f140::ShutdownForGame()
 {
-    cSimTicker_s00fe_f140* t = (cSimTicker_s00fe_f140*)SP::SimTicker();
+    cSimTicker_s00fe_f140* t = (cSimTicker_s00fe_f140*)FUN_00b3d330();
     t->FUN_54(this);
     ((cSerializerUser*)FUN_00fef670())->SetSerializer();
     FUN_00fef6b0();

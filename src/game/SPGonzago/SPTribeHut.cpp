@@ -27,14 +27,6 @@ int Info_AddOffset(void* p);  // 0x00692ca0
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "rw/math/vpu/Quaternion.h"
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace SP { class cGameNounManager; }
-namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
 using SP::cVarListSerializer;
 using rw::math::vpu::Quaternion;
 using SP::cInteractionTarget;
@@ -456,7 +448,9 @@ void  FUN_00c987b0(void);                            // 00c987b0
 void  FUN_00c3f160(void* pObj, int id);              // 00c3f160  SetEffectId
 void* FUN_0059aed0(void* pOut, const void* pKey, void* pIn);  // 0059aed0
 bool  FUN_0059ab70(const void* p);                   // 0059ab70
+void* NounManager();                                 // 00b3d300
 void* PlanetModel_s00c9_c1b0();                                 // 00b3d350
+void* PropertyManager();                             // 0067de30
 struct cGameNounManager {
     void* CreateNoun(const void* key);               // 00b20c60
     void  RemoveNoun(void* pNoun);                   // 00b225d0
@@ -850,6 +844,8 @@ void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
 void        FUN_00c8e720(int nId);                                   // 00c8e720
 void*       FUN_00b26930(void* pNoun);                               // 00b26930
 bool        FUN_00ae3d40(void* pObj);                                // 00ae3d40
+void*       EffectsManager();                                        // 0067ddd0
+void*       MessageServer();                                         // 0067dcc0
 void*       RelationshipManager();                                   // 00b3d2c0
 void*       FUN_00ac80d0(void* pObj, const void* pKey);               // 00ac80d0
 void*       FUN_00bc8000(uint32_t nKey, void* pArg);                  // 00bc8000
@@ -952,7 +948,7 @@ void cTribeTool::RemoveOwner()
     FUN_00bfc720(mCombatant);
     if (mpOwner234 != 0) {
         FUN_00c3f2d0(0);
-        ((cGameNounManager*)SP::NounManager())->RemoveNoun(mpOwner234);
+        ((cGameNounManager*)NounManager())->RemoveNoun(mpOwner234);
         void* p = mpOwner234;
         mpOwner234 = 0;
         if (p != 0)
@@ -1047,7 +1043,7 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
 void cTribeTool::SetupTribeHut(int arg)
 {
     if (GetCurrentGameMode() == &kGameModeHut && mStrikeCount240 == 0) {
-        void* pNoun = ((cGameNounManager*)SP::NounManager())->CreateNoun((const void*)0x2e72cae);
+        void* pNoun = ((cGameNounManager*)NounManager())->CreateNoun((const void*)0x2e72cae);
         void* pHut = 0;
         if (pNoun != 0)
             pHut = (void*)((void* (*)(void*, int))(*(void**)((uint8_t*)*(void**)pNoun + 0xc)))(pNoun, 0x2e71a5a);
@@ -1096,7 +1092,7 @@ void cTribeTool::RefreshModelProps()
     mDamageLoP2 = key2; mDamageMdP2 = key2; mDamageHiP2 = key2; mDamageHiQ3 = key2;
 
     PropertyList* pList = 0;
-    IPropManager* pm = (IPropManager*)SP::PropertyManager();
+    IPropManager* pm = (IPropManager*)PropertyManager();
     if (!pm->GetPropertyList(key0, key2, &pList))
         goto done;
 
@@ -1245,7 +1241,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         msg.SetIRefCount(0, mpNoun);
         msg.SetIRefCount(1, this);
         msg.SetIRefCount(2, pTribe);
-        ((IHutMessageServer*)SP::MessageServer())->Send(msg.mnTag, &msg, 0);
+        ((IHutMessageServer*)MessageServer())->Send(msg.mnTag, &msg, 0);
         msg.Destruct();
         return;
     }
@@ -1266,7 +1262,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
     }
 
     IHutEffect* pEffect = 0;
-    IHutEffects* const pEffects = (IHutEffects*)SP::EffectsManager();
+    IHutEffects* const pEffects = (IHutEffects*)EffectsManager();
     if (pEffects->CreateEffect(0x87d89ca9u, 0, (void**)&pEffect))
     {
         // Spawn the destruction effect at the hut's world transform.
@@ -1309,11 +1305,11 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         msg.mnField40 = 0;
         msg.mpRefs[0] = mpNoun;
         msg.mnMask    = 0;
-        ((IHutMessageServer*)SP::MessageServer())->Send(msg.mnTag, &msg, 0);
+        ((IHutMessageServer*)MessageServer())->Send(msg.mnTag, &msg, 0);
         msg.Destruct();
     }
 
-    ((cGameNounManager*)SP::NounManager())->RemoveNoun(mpNoun);
+    ((cGameNounManager*)NounManager())->RemoveNoun(mpNoun);
     if (pEffect != 0)
         pEffect->Release();
 }

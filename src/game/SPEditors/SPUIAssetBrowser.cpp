@@ -36,12 +36,6 @@ extern "C" char g_13ff800[];
 #include "SP/cSPUIAssetBrowserLaunch.h"
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
-namespace SP { namespace Audio { class cISystem; } }
-namespace SP { ::SP::Audio::cISystem* AudioSystem(); }  // 0x0067cb00
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 using EA::UTFWin::IModalWindowCallback;
 
 // ---- items of slice s00644b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -555,9 +549,11 @@ extern "C" const char g_szSporepediaName[];          // 0x013fa29c
 extern "C" const wchar_t g_szWelcome[];              // 0x013ff92c
 extern "C" void* g_13ff890[29];                      // 0x013ff890
 extern "C" void* g_13ff904[3];                       // 0x013ff904
+extern "C" void* __cdecl FUN_0067de30();                 // 0x0067de30 SP::PropertyManager
 extern "C" void* __cdecl FUN_0067de40();                 // 0x0067de40
 extern "C" void* __cdecl FUN_0067dcc0();                 // 0x0067dcc0 MessageServer
 extern "C" void* __cdecl FUN_0067caa0();                 // 0x0067caa0 SP::WindowManager
+extern "C" void* __cdecl FUN_0067ddd0();                 // 0x0067ddd0 EffectsManagerPtr
 extern "C" void* __cdecl FUN_0067dd50();                 // 0x0067dd50
 struct AssetBrowserExt;
 extern "C" AssetBrowserExt* __cdecl FUN_0067cb30();      // 0x0067cb30 (the pollinator)
@@ -1187,6 +1183,7 @@ void  __fastcall FUN_00801360(void* self);                        // 0x00801360
 void* __cdecl AssetBrowser_s0064_bc50();                                     // 0x00401030
 void* __cdecl MessageManager();                                   // 0x00401050
 void* __cdecl MessageServer_s0064_bc50();                                    // 0x0067dcc0
+void* __cdecl AudioSystem();                                      // 0x00a206f0
 AchievementsSystem* __cdecl AchievementsController();             // 0x00675250
 void  __cdecl RecordEvent2(uint32_t id, uint32_t value);          // 0x00435ed0
 Pollinator* __cdecl GetPollinator();                              // 0x0067cb30
@@ -3280,7 +3277,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
     void* anim = animMem ? ((AssetBrowserExt*)animMem)->Ctor_007f83e0() : 0;
     mpAnimator = anim;
 
-    void* pm = SP::PropertyManager();
+    void* pm = FUN_0067de30();
     if (mpProperty) {
         void* t = mpProperty;
         mpProperty = 0;
@@ -3632,7 +3629,7 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
     if (p4 == 0) {
         FUN_0067cac0()->SetFlag_0067c420((char)(mIsVisible == 0), 1);
         if (mIsVisible != 0) {
-            void* em = SP::EffectsManager();
+            void* em = FUN_0067ddd0();
             if (em) {
                 if (mpField17C) {
                     void* p = mpField17C;
@@ -4262,7 +4259,7 @@ void cSPUIAssetBrowserModalHandler::OnModalWindowEnd(int unused, uint32_t messag
     switch (mModalState) {
     case 1: {
         mModalState = 0;
-        void* audio = SP::AudioSystem();
+        void* audio = AudioSystem();
         uint32_t value = audio ? ((VCall_UInt)VTableOf(audio)[0x20 / 4])(audio) : 0;
         RecordEvent2(0xe76c9b4f, value);
         if (messageId == 0x5107b1a)

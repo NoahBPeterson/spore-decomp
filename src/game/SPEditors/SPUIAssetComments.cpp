@@ -15,6 +15,7 @@ extern "C" char g_1525ba4[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
+extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
 extern uint32_t g_sporeprofileLen;     // 0x015f9a28
@@ -26,8 +27,6 @@ extern char g_vtbl_cEditorResource[];               // 0x013eb938
 #include "SP/cPollinator.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetVerbs.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
 extern uint32_t g_140042c;             // 0x0140042c: value word written into a fresh FlagKey
@@ -46,6 +45,7 @@ struct PBase2 {
 };
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned);
 extern "C" int64_t __cdecl StrtoU6416(wchar_t*, int, int);
+extern "C" void* __cdecl MessageServer();           // FUN_0067dcc0
 extern const wchar_t* g_CommentsFrame;  // 0x015258dc
 extern void* g_sporeprofile;           // 0x015258e0
 extern uint32_t g_sporeprofileLen;     // 0x015f9a28
@@ -147,7 +147,7 @@ bool SP::cSPUIAssetComments_s0064_dbd0::DoMessage(void* sender, int* msg)
                 wchar_t* rest = (wchar_t*)(*pp + g_sporeprofileLen * 2);
                 if (rest) {
                     int64_t parsed = StrtoU6416(rest, 0, 10);
-                    void* ms = SP::MessageServer();
+                    void* ms = MessageServer();
                     ((void(__thiscall*)(void*, uint32_t, int64_t*, int))VT(ms)[0x14 / 4])(ms, 0x6299932, &parsed, 0);
                 }
             } else {
@@ -202,7 +202,7 @@ bool SP::cSPUIAssetComments::LoadAssetComments(unsigned __int64 a1)
     PollenGetURL(0x53f0df9, buf);
     int64_t val = *(int64_t*)(buf + 4);
     FUN_4e0850(buf + 2, L"%I64u", val);
-    void* ms = SP::MessageServer();
+    void* ms = MessageServer();
     (void)ms;
     return false;
 }

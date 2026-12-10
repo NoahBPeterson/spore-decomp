@@ -30,8 +30,6 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cPropertyManager.h"
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cGameTimeManager; }
-namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // ---- items of slice s00d71f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -351,6 +349,7 @@ struct AgentObj {
 struct TimeMgr {
     i64 __thiscall Time();                              // 0x00b316c0
 };
+void* GameTimeManager();                                                // 0x00b3d380
 struct FishInfoMap {
     u32 mData[7];
     int* __thiscall FindOrAdd(void** key);              // 0x00d73bc0
@@ -1011,7 +1010,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
     if (it.IsDone())
         return 1;
 
-    i64 timeNow = ((TimeMgr*)SP::GameTimeManager())->Time();
+    i64 timeNow = ((TimeMgr*)GameTimeManager())->Time();
     I32(self, 0xa8) = (int)timeNow;
     I32(self, 0xac) = (int)(timeNow >> 32);
 

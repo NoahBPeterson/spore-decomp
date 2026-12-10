@@ -30,8 +30,6 @@
 #include "EA/XML/TokenIOContext.h"
 #include <intrin.h>
 #include <new>
-namespace SP { class cICheatManager; }
-namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
 namespace SP { void FlushCache(int); }  // 0x006ad7c0
 
 using EA::COM::InterfaceId;
@@ -99,6 +97,7 @@ extern int  __cdecl StreamCopy(IStream *dst, IStream *src, u32 size);  // 0x0093
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern void __cdecl InsertStringMapNode(void *, void *, void *, int);  // 0x00812280
+extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
 
 static const char kEastlAllocFile[] =
@@ -1567,7 +1566,7 @@ void cSPUILayoutCheat::Execute(cArguments *args)
     if (unload)
         return;
     if (args->HasFlag("textures"))
-        SP::CheatManager();
+        SP_CheatManager();
 }
 
 // @ 0x009a9600
