@@ -12,7 +12,6 @@ extern "C" void* __cdecl FUN_0067dcd0();                            // ::EA::Res
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl operator_delete_array(void*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern "C" void* __cdecl FUN_00681a10(void*);
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00fef140 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -22,6 +21,12 @@ struct IEmpty {};
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
 struct cReqElem;
+struct cReqSource;
+struct cReqKey {
+    u32 mInstance;
+    u32 mType;
+    u32 mGroup;
+};
 struct cReqVec;
 void  __cdecl FUN_00fef9f0(u32, void*);
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
@@ -31,7 +36,6 @@ extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const cha
 extern "C" void  __cdecl operator_delete_array(void*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00fef7d0(cReqElem*, cReqElem*, cReqElem*);
-extern "C" void* __cdecl FUN_00681a10(void*);
 struct spVecF {
     float* mpBegin;                                      // +0x00
     float* mpEnd;                                        // +0x04
@@ -62,18 +66,34 @@ struct cReqVec {
     void FUN_00fef870(cReqElem* pos, cReqElem* val);     // 0x00fef870 (ret 8)
 };
 struct IResMan : VPad<3, IEmpty> {
-    virtual char FUN_0c(u32*, u32*, int, int, int, int); // +0x0c
+    virtual char FUN_0c(cReqKey*, cReqSource**, int, int, int, int); // +0x0c
 };
 struct cReqHolder {                                      // vector<cReqElem>
     cReqElem* mpBegin;                                   // +0x00
     cReqElem* mpEnd;                                     // +0x04
     cReqElem* mpCap;                                     // +0x08
 };
-struct cReqSource {
-    u8  pad00[0x6c];
-    u8* mpBegin;                                         // +0x6c
-    u8* mpEnd;                                           // +0x70
+struct cReqObjA {                                        // 0x60 bytes, the source's element
+    u32    mField_00;                                    // +0x00
+    u32    mField_04;                                    // +0x04
+    u32    mField_08;                                    // +0x08
+    u32    mField_0c;                                    // +0x0c
+    spVecF mVec_10;                                      // +0x10
+    spVecF mVec_24;                                      // +0x24
+    spVecF mVec_38;                                      // +0x38
+    spVecF mVec_4c;                                      // +0x4c
+
+    cReqObjA* FUN_00681a10(const cReqObjA* src);         // 0x00681a10 (ret 4)  copy-construct
 };
+struct cReqSource {
+    u8  pad04[0x68];
+    cReqObjA* mpBegin;                                   // +0x6c
+    cReqObjA* mpEnd;                                     // +0x70
+
+    virtual void FUN_00();                               // +0x00
+    virtual void FUN_04();                               // +0x04 (release)
+};
+
 // ---- items of slice s00fef140 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -163,24 +183,50 @@ void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
 void FUN_00fef9f0(u32 param1, void* param2v)
 {
     cReqHolder* dst = (cReqHolder*)param2v;
-    u32 local_a8 = 0;
-    u32 local_a4 = param1;
-    u32 local_a0 = 0x55ada24;
-    u32 local_9c = 0x2ae1a8e;
+    cReqSource* src = 0;
+    cReqKey key;
+    key.mInstance = param1;
+    key.mType = 0x55ada24;
+    key.mGroup = 0x2ae1a8e;
     spVecF* vec = (spVecF*)dst;
     vec->FUN_00fef570(vec->mpBegin, vec->mpEnd);
-    (void)local_a0; (void)local_9c;
 
     IResMan* mgr = (IResMan*)FUN_0067dcd0();
-    cReqSource* src = 0;
-    char ok = mgr->FUN_0c(&local_a4, &local_a8, 0, 0, 0, 0);
+    char ok = mgr->FUN_0c(&key, &src, 0, 0, 0, 0);
     if (ok != 0) {
-        u8* it = src->mpBegin;
-        u8* end = src->mpEnd;
+        cReqObjA* it = src->mpBegin;
+        cReqObjA* end = src->mpEnd;
         while (it != end) {
-            FUN_00681a10(&local_a4);
-            it += 0x60;
+            cReqObjA obj;
+            obj.FUN_00681a10(it);
+            cReqElem tmp;
+            tmp.mField_00 = obj.mField_00;
+            tmp.mField_04 = obj.mField_04;
+            tmp.mVec_08.mpBegin = 0; tmp.mVec_08.mpEnd = 0; tmp.mVec_08.mCap = 0;
+            tmp.mVec_1c.mpBegin = 0; tmp.mVec_1c.mpEnd = 0; tmp.mVec_1c.mCap = 0;
+            tmp.mField_30 = obj.mField_08;
+            tmp.mField_34 = obj.mField_0c;
+            tmp.mVec_08.FUN_0050d4e0(&obj.mVec_10);
+            tmp.mVec_1c.FUN_0050d4e0(&obj.mVec_38);
+            cReqElem* e = dst->mpEnd;
+            if (e < dst->mpCap) {
+                dst->mpEnd = (cReqElem*)((u8*)e + 0x38);
+                if (e != 0)
+                    e->FUN_00fef730(&tmp);
+            } else {
+                ((cReqVec*)dst)->FUN_00fef870(e, &tmp);
+            }
+            // temporaries' vector storage is released here
+            float* p;
+            p = tmp.mVec_1c.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
+            p = tmp.mVec_08.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
+            p = obj.mVec_4c.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
+            p = obj.mVec_38.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
+            p = obj.mVec_24.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
+            p = obj.mVec_10.mpBegin; if (p != 0 && *(int*)((u8*)p - 4) != 0) operator_delete_array(p);
+            ++it;
         }
     }
-    (void)local_a8;
+    if (src != 0)
+        src->FUN_04();
 }
