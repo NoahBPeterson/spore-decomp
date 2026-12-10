@@ -90,6 +90,8 @@ IResAreaMgr* __cdecl ResourceManager();                                         
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
 bool __cdecl SaveResource(void* res, void* area, int flags);                    // @ 0x006b1d50
+extern "C" char g_1411380[];
+extern "C" char g_1411308[];
 void* __cdecl FormatString(int idx, const char* fmt, const char* arg);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
@@ -422,6 +424,21 @@ public:
     void deallocate(void* p, unsigned int) { if (p && p != mpPoolBegin) EASTL_allocator_deallocate(p); }
 };
 
+// Retail's sp_vector_allocator (EastlAllocator here): the block header word at p[-1] says whether the block is owned.
+extern "C" char g_13ebb38[];
+
+template <typename A> struct EastlFreeBlock {
+    static void Free(A&, void* p) { if (p) EA_Free(p); }
+};
+template <> struct EastlFreeBlock<EastlAllocator> {
+    static void Free(EastlAllocator&, void* p) { if (p && ((int*)p)[-1]) EA_Free(p); }
+};
+template <int NodeSize, int NodeCount, int Alignment, int AlignmentOffset, bool bEnableOverflow>
+struct EastlFreeBlock<EastlFixedVectorAllocator<NodeSize, NodeCount, Alignment, AlignmentOffset, bEnableOverflow> > {
+    static void Free(EastlFixedVectorAllocator<NodeSize, NodeCount, Alignment, AlignmentOffset, bEnableOverflow>& a, void* p)
+    { if (p && p != a.mpPoolBegin) EA_Free(p); }
+};
+
 template <int B, typename Tag> struct EastlCopyImpl {
     template <typename In, typename Out>
     static Out do_copy(In first, In last, Out result) {
@@ -474,6 +491,13 @@ struct EastlVector : EastlVectorBase<T, A> {
 
     EastlVector() { this->mpBegin = 0; this->mpEnd = 0; this->mpCapacity = 0; }
     EastlVector(void* p) { this->mAllocator.mpPoolBegin = p; }
+    // deep copy, as retail's copy constructor of the vector (0x007c8af0 for the vector map of RefPtr pairs)
+    EastlVector(const EastlVector& x) {
+        const size_type n = x.size();
+        this->mpBegin = DoAllocate(n);
+        this->mpCapacity = this->mpBegin + n;
+        this->mpEnd = EastlUninitCopyPtr(x.mpBegin, x.mpEnd, this->mpBegin);
+    }
     ~EastlVector();
 
     size_type size() const { return (size_type)(this->mpEnd - this->mpBegin); }
@@ -484,9 +508,9 @@ struct EastlVector : EastlVectorBase<T, A> {
     }
     T* DoAllocate(size_type n) {
         if (n == 0) return 0;
-        return (T*)EA_New((unsigned int)(n * sizeof(T)), "App", 0, 0, 0, 0xd1);
+        return (T*)EA_New((unsigned int)(n * sizeof(T)), "App", 0, 0, g_13ebb38, 0xd1);
     }
-    void DoFree(T* p, size_type) { if (p) EA_Free(p); }
+    void DoFree(T* p, size_type) { EastlFreeBlock<A>::Free(this->mAllocator, p); }
     T* DoRealloc(size_type n, const T* first, const T* last) {
         T* p = DoAllocate(n);
         EastlUninitCopyPtr(first, last, p);
@@ -689,6 +713,8 @@ EastlFixedVector<T, N, B>::EastlFixedVector(const EastlFixedVector& x) : base_ty
 }
 
 typedef EastlVector<PropPair, EastlAllocator> PropVec;
+void __fastcall FUN_007cef60(void* self);  // @ 0x007cef60 destroys the elements and frees the block
+template <> inline EastlVector<PropPair, EastlAllocator>::~EastlVector() { FUN_007cef60(this); }
 typedef EastlVectorMap<uint64_t, RefPtr<PropList>, eastl::less<uint64_t>, EastlAllocator, PropVec> PropMap;
 typedef EastlFixedVector<RefPtr<PropList>, 4, true> PropFixVec;
 typedef EastlFixedVector<PropMap, 4, true> MapFixVec;
@@ -1221,12 +1247,12 @@ void ConfigStateView::DumpAll(void* args)
     __declspec(align(64)) char buf[92];
     for (int i = 0; i < 0x21; i++) {
         FormatDouble((double)mConfigNumbers[i], buf, 0x1f, 6, 0);
-        void* s = FormatString(i, "cpuSpeed", buf);
+        void* s = FormatString(i, g_1411380, buf);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
     Str16* p = mConfigStrings;
     for (int off = 0, j = 0; off < 0xe0; off += 0x10, p++, j++) {
-        void* s = FormatString(j, "userName", p->mpBegin);
+        void* s = FormatString(j, g_1411308, p->mpBegin);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
 }
