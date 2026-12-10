@@ -53,6 +53,7 @@ class cSPUILayerManager {
     unsigned int GetLightingState();                                        // 0x0080dc90
     cSPUILayerManager* ctor();                                              // 0x0080edb0
     cSPUILayerManager* VectorDtor(uint8_t flags);                           // 0x0080ee10
+    bool Init();                                                            // 0x0080f530
     cSPUILayeredObject* CreateObject();                                     // 0x0080f730
     bool RemoveObject(LayeredObject* obj);                                  // 0x0080f7c0
     void RemoveAllObjects();                                                // 0x0080f8e0

@@ -49,13 +49,21 @@ extern "C" char sVtblModelsRenderer0[];                                     // 0
 extern "C" char sVtblLayeredObject[];                                       // 0x01417dc4
 extern "C" char sVtblCustomRendererBase0[];                                 // 0x014426a0
 extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
+extern "C" char sUiAllocFile[];                                             // 0x013ebb38
+extern "C" char sUiLayerModelWorldName[];                                   // 0x01417e34
+extern "C" char sUiLayeredObjectName[];                                     // 0x01417e48
 
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
-extern float sDefaultModelRot[9];
-extern float sDefaultModelTx, sDefaultModelTy, sDefaultModelTz;
+extern float sDefaultModelRot[9];                                           // 0x0164ce30
+extern float sDefaultModelTx;                                               // 0x0164cd08
+extern float sDefaultModelTy;                                               // 0x0164cd0c
+extern float sDefaultModelTz;                                               // 0x0164cd10
+extern float sModelOne;                                                     // 0x01485720
 
 // Retail helpers and allocators
 void* __cdecl GameAlloc(size_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
+// Same allocator with the allocator-tag file name and line retail passes from EASTL's allocator.h
+void* __cdecl GameAlloc(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 void __cdecl GameFree(void* ptr);                                           // 0x00f47380
 void __fastcall ViewerCtor(cViewer* viewer);                                // 0x007c3f70
 void __fastcall ViewerShutdown(cViewer* viewer);                            // 0x007c3ba0
@@ -133,10 +141,18 @@ struct IDisplayRaster {
     virtual RasterInfo* GetRasterInfo();                                    // slot 7  (+0x1c)
     virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
     virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
-    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void RegisterLayer(void* layer, int id, int flag);              // slot 19 (+0x4c)
     virtual void UnregisterLayer(int id);                                   // slot 20 (+0x50)
 };
 extern IDisplayRaster* __cdecl SP_DisplayRaster();                          // 0x0067dd50
+
+struct ILightingManager {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05();
+    virtual void* GetLightingWorld(uint32_t id, int a, uint32_t b, int c, int d, int e); // slot 6 (+0x18)
+};
+extern ILightingManager* __cdecl SP_LightingManager();                      // 0x0067dd90
 
 struct ILightingWorldObj : IRefObject {
     virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
@@ -222,12 +238,14 @@ struct ILayerRenderHost : IRefObject {
     virtual void v3a(); virtual void v3b(); virtual void v3c(); virtual void v3d();
     virtual void v3e(); virtual void v3f(); virtual void v40(); virtual void v41();
     virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45();
-    virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void v46();
+    virtual void SetGroupMasks(uint32_t* a, uint32_t* b, int c);            // slot 71 (+0x11c)
+    virtual void v48(); virtual void v49();
     virtual void v4a(); virtual void v4b(); virtual void v4c();
     virtual void SetActive(int active);                                     // slot 77 (+0x134)
     virtual void v4e();
     virtual SP::cILayer* GetRenderer();                                // slot 79 (+0x13c)
-    virtual void v50();
+    virtual void SetLightingWorld1(void* lw);                              // slot 80 (+0x140)
     virtual SP::cILightingWorld* GetLightingWorld(int drawSet);             // slot 81 (+0x144)
 };
 
@@ -727,6 +745,9 @@ IRefObject** __cdecl CopyRefPtrRange(IRefObject** first, IRefObject** last, IRef
     }
     return dest;
 }
+
+LayerEntry* __cdecl MoveLayerEntriesBackward(LayerEntry* first, LayerEntry* last, LayerEntry* destEnd); // 0x00780a50
+void __cdecl DestroyLayerEntryRange(LayerEntry* first, LayerEntry* last, LayerEntry* dest);              // 0x00760b10
 
 // @ 0x0080df00
 LayerEntry* __cdecl CopyLayerEntryRange(LayerEntry* first, LayerEntry* last, LayerEntry* dest)
@@ -1235,7 +1256,7 @@ void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
     if (mpEnd != mpCap) {
         LayerEntry* end = mpEnd;
         LayerEntry* src = val;
-        if (mpBegin <= pos && pos < end) src = pos + 1;
+        if (val >= pos && val < end) src = val + 1;
         if (end) {
             SP::cILayer* obj = end[-1].mpObj;
             end->mpObj = obj;
@@ -1243,14 +1264,37 @@ void LayerEntryVecBase::Insert12(LayerEntry* pos, LayerEntry* val)
             end->mParamA = end[-1].mParamA;
             end->mParamB = end[-1].mParamB;
         }
-        (void)src;
+        MoveLayerEntriesBackward(pos, mpEnd - 1, mpEnd);
+        SP::cILayer* newObj = src->mpObj;
+        SP::cILayer* oldObj = pos->mpObj;
+        if (newObj != oldObj) {
+            if (newObj) newObj->AddRef();
+            pos->mpObj = newObj;
+            if (oldObj) oldObj->Release();
+        }
+        pos->mParamA = src->mParamA;
+        pos->mParamB = src->mParamB;
         mpEnd += 1;
         return;
     }
     uint32_t n = mpEnd - mpBegin;
     uint32_t nc = n ? n * 2 : 1;
-    void* mem = nc ? GameAlloc(nc * sizeof(LayerEntry), sUiAllocTag, 0, 0, 0, 0) : 0;
-    (void)mem;
+    LayerEntry* mem = nc ? static_cast<LayerEntry*>(GameAlloc(nc * sizeof(LayerEntry), sUiAllocTag, 0, 0, sUiAllocFile, 0xd1)) : 0;
+    LayerEntry* mid = CopyLayerEntryRange(mpBegin, pos, mem);
+    DestroyLayerEntryRange(mpBegin, pos, mem);
+    if (mid) {
+        SP::cILayer* obj = val->mpObj;
+        mid->mpObj = obj;
+        if (obj) obj->AddRef();
+        mid->mParamA = val->mParamA;
+        mid->mParamB = val->mParamB;
+    }
+    LayerEntry* newEnd = CopyLayerEntryRange(pos, mpEnd, mid + 1);
+    DestroyLayerEntryRange(pos, mpEnd, mid + 1);
+    if (mpBegin && mpBegin != mpInline) GameFree(mpBegin);
+    mpEnd = newEnd;
+    mpBegin = mem;
+    mpCap = mem + nc;
 }
 
 // @ 0x0080f2e0
@@ -1326,15 +1370,86 @@ void CustomRenderer::InitModelWorldWith(uint32_t modelWorldId, uint32_t effectsW
 }
 
 // @ 0x0080f530
-void __fastcall LayerManager_Init_partial(void* self, void* a)
+bool cSPUILayerManager::Init()
 {
-    (void)self; (void)a;
+    if (mbInitialized) return true;
+    mbInitialized = 1;
+
+    IRefObject* world = SP_ModelManager()->CreateModelWorld(0x032fab08, sUiLayerModelWorldName, false);
+    ILayerRenderHost* newWorld = static_cast<ILayerRenderHost*>(world);
+    ILayerRenderHost* oldWorld = mpModelWorld;
+    if (newWorld != oldWorld) {
+        if (newWorld) newWorld->AddRef();
+        mpModelWorld = newWorld;
+        if (oldWorld) oldWorld->Release();
+    }
+
+    ILayerRenderHost* host = mpModelWorld;
+    host->SetLightingWorld1(SP_LightingManager()->GetLightingWorld(0x04a497e9, 0, 0x934d9760, 0, 0, 1));
+
+    for (int i = 15; i != 0; --i) {
+        IRefObject* nullRef = 0;
+        if (mLayerInfos.mpEnd < mLayerInfos.mpCap) {
+            IRefObject** slot = mLayerInfos.mpEnd;
+            mLayerInfos.mpEnd = slot + 1;
+            if (slot) *slot = 0;
+        } else {
+            reinterpret_cast<RefPtrVec*>(&mLayerInfos)->Insert1(mLayerInfos.mpEnd, &nullRef);
+            if (nullRef) nullRef->Release();
+        }
+        IRefObject** last = mLayerInfos.mpEnd - 1;
+        IRefObject* want = mpModelWorld;
+        IRefObject* old = *last;
+        if (want != old) {
+            if (want) want->AddRef();
+            *last = want;
+            if (old) old->Release();
+        }
+    }
+
+    if (static_cast<uint32_t>(mObjects.mpCap - mObjects.mpBegin) < 0x20) {
+        LayeredObject** mem = static_cast<LayeredObject**>(GameAlloc(0x80, sUiAllocTag, 0, 0, sUiAllocFile, 0xd1));
+        memcpy(mem, mObjects.mpBegin, reinterpret_cast<char*>(mObjects.mpEnd) - reinterpret_cast<char*>(mObjects.mpBegin));
+        if (mObjects.mpBegin && reinterpret_cast<uint32_t*>(mObjects.mpBegin)[-1] != 0)
+            GameFree(mObjects.mpBegin);
+        uint32_t count = mObjects.mpEnd - mObjects.mpBegin;
+        mObjects.mpBegin = mem;
+        mObjects.mpEnd = mem + count;
+        mObjects.mpCap = mem + 0x20;
+    }
+
+    SP_DisplayRaster()->RegisterLayer(this, 0x1e, 0);
+    mpModelWorld->SetActive(1);
+
+    uint32_t mask[4] = { 0, 0, 0, 0 };
+    uint32_t bit = SP_ModelManager()->GetModelGroup(0x032fab27, 0);
+    if (bit < 0x40)
+        mask[bit >> 5] |= 1u << (bit & 0x1f);
+    mpModelWorld->SetGroupMasks(&mask[0], &mask[2], 0);
+    return true;
 }
 
 // @ 0x0080f730
 cSPUILayeredObject* cSPUILayerManager::CreateObject()
 {
-    return 0;
+    LayeredObject* obj = static_cast<LayeredObject*>(GameAlloc(0x7c, sUiLayeredObjectName, 0, 0, 0, 0));
+    if (obj)
+        obj = obj->ctor();
+    LayeredObject* local = obj;
+    IRefSlot12* ref = static_cast<IRefSlot12*>(static_cast<void*>(local));
+    if (ref) ref->AddRef();
+    if (mObjects.mpEnd < mObjects.mpCap) {
+        LayeredObject** slot = mObjects.mpEnd;
+        mObjects.mpEnd = slot + 1;
+        if (slot) {
+            *slot = obj;
+            if (obj) static_cast<IRefSlot12*>(static_cast<void*>(obj))->AddRef();
+        }
+    } else {
+        mObjects.PushGrow(mObjects.mpEnd, &local);
+    }
+    if (local) static_cast<IRefSlot12*>(static_cast<void*>(local))->Release();
+    return reinterpret_cast<cSPUILayeredObject*>(obj);
 }
 
 // @ 0x0080f7c0
@@ -1473,31 +1588,55 @@ bool cSPUILayerManager::Shutdown()
 SP::cMWModel* cSPUILayeredObject::AddModel(unsigned int instanceID, unsigned int groupID,
                                            SP::cMWModel* (__cdecl* pCreateModel)(unsigned int, unsigned int, SP::cIModelWorld*))
 {
+    LayeredObject* self = reinterpret_cast<LayeredObject*>(this);
     cSPUILayerManager* lm = SP_LayerManager();
-    SP::cIModelWorld** picked;
-    if (mpWindow) {
-        uint32_t local = 0x2710;
-        uint32_t local2 = 0xffffd8f0;
-        uint8_t local3 = 0;
-        (void)local2;
+    IRefObject** picked;
+    if (self->mpWindow) {
         SP_LayerManager();
-        VisitWindowTree(mpWindow, sCollectLayerBounds, &local3);
-        if (local < 0xf)
-            picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin + local));
-        else
-            picked = 0;
+        LayerBoundsQuery query;
+        query.mFlag = 0;
+        query.mLo = 0x2710;
+        query.mHi = -0x2710;
+        VisitWindowTree(self->mpWindow, sCollectLayerBounds, &query);
+        picked = static_cast<uint32_t>(query.mLo) < 0xf ? lm->mLayerInfos.mpBegin + query.mLo : 0;
     } else {
-        picked = static_cast<SP::cIModelWorld**>(static_cast<void*>(lm->mLayerInfos.mpBegin));
+        picked = lm->mLayerInfos.mpBegin;
     }
-    SP::cMWModel* m;
-    if (pCreateModel)
-        m = pCreateModel(instanceID, groupID, *picked);
-    else
-        m = (*picked)->CreateModel(instanceID, groupID, 4);
-    if (!m) return m;
-    m->mRefCount++;
-    // (remaining body: transform init + vector push) -- see partial.txt
-    return m;
+    typedef RetailMWModel* (__cdecl* CreateFn)(unsigned int, unsigned int, void*);
+    CreateFn create = pCreateModel ? reinterpret_cast<CreateFn>(pCreateModel) : reinterpret_cast<CreateFn>(CreateModelInWorld);
+    RetailMWModel* m = create(instanceID, groupID, *picked);
+    if (m) {
+        m->mRefCount++;
+        memcpy(m->mRot, sDefaultModelRot, sizeof(m->mRot));
+        m->mScale = sModelOne;
+        m->mTx = sDefaultModelTx;
+        m->mTy = sDefaultModelTy;
+        m->mTz = sDefaultModelTz;
+        m->mTransformFlags = 0;
+        m->mModCount = 0;
+        uint32_t grp = SP_ModelManager()->GetModelGroup(0x032fab27, 0);
+        if (grp < 0x40)
+            m->mGroups[grp >> 5] &= ~(1u << (grp & 0x1f));
+        RetailMWModel** dst = self->mModels.mpEnd;
+        if (dst < self->mModels.mpCap) {
+            self->mModels.mpEnd = dst + 1;
+            if (dst) {
+                *dst = m;
+                m->mRefCount++;
+            }
+        } else {
+            self->mModels.DoInsertValue(dst, &m);
+        }
+        self->mbRenderModel = 1;
+        self->mLastRect.mRight = 0.0f;
+        if (m) {
+            if (m->mRefCount > 1)
+                m->mRefCount -= 1;
+            else
+                m->mpWorld->DestroyModel(m, m->TestFlag(31));
+        }
+    }
+    return reinterpret_cast<SP::cMWModel*>(m);
 }
 
 // @ 0x0080fc50

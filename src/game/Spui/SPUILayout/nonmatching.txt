@@ -5,3 +5,6 @@
 00810af0 106 complete; rbtree insert node allocation/key copy schedule differs
 00810d30 137 complete; message construction path reconstructed; register schedule differs
 00811260 158 complete; vector operator= grow/copy branch schedule differs; equiv: FAIL (ours faults on read where original returns) after symbol fix
+00811110  -  regalloc: complete body, same calls; node kept on the stack instead of in a register
+008117f0  -  frame: complete body, same calls and stores; local vector placement differs
+00811c20  -  other: complete body; retail repeats the success tail per branch and builds without a stack cookie

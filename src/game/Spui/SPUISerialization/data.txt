@@ -1,0 +1,3 @@
+013ebb38 sSerAllocFile
+013f6b3c sSerAllocTag
+014613b8 sSerHelperVtbl
