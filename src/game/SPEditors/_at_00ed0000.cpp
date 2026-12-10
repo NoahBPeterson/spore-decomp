@@ -962,6 +962,7 @@ struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
 extern "C" void* Hashtable_DoFindNode(void*, const void*);      // 0x006ab760
 extern "C" int FUN_00ed9f10(void* self, void* a, void* b);
 typedef void  (__thiscall *FnV)(void*);
+typedef void  (__thiscall *FnVP)(void*, void*);
 typedef int   (__thiscall *FnI)(void*, int);
 typedef void* (__thiscall *FnP)(void*);
 typedef void* (__thiscall *FnPI)(void*, int);
@@ -1040,7 +1041,6 @@ struct NamingBase {
 
 // ---- items of slice s00edaf10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void cSPEditorNaming_ctor();        // 0x005bfff0
-extern void cSPEditorNaming_Init();        // 0x005bfd40
 extern int   FUN_00edabf0(int);            // 0x00edabf0
 extern void  FUN_00f04060();               // 0x00f04060
 extern void* cSPUILayout_FindWindowByID(void*, int, int); // 0x008105b0
@@ -1048,11 +1048,10 @@ extern void  SPUIHelpers_SetWindowImage(void*, void*, int);          // 0x00807b
 extern void  SPUIHelpers_SetTooltipText(void*, int);                 // 0x00806de0
 extern int   cGameData_GetPoliticalID(void*);                        // 0x005aacf0
 extern int   FUN_0067dd60();                                         // 0x0067dd60
-extern void* cSPUIPopupMenuWin_AddMenuItem(void*, void*, int, void*, int); // 0x0081b6a0
+struct PopupMenu14 { void* AddMenuItem(void* tmpl, int a, const wchar_t* text, bool b); };   // 0x0081b6a0
 extern void  FUN_00edaca0();               // 0x00edaca0
 extern void  FUN_00edad00();               // 0x00edad00
 extern void  FUN_00edadd0();               // 0x00edadd0
-extern void  FUN_00edafd0(void*, void**);  // 0x00edafd0
 extern int   FUN_00edac50(int);            // 0x00edac50
 extern int   FUN_00edac70(int);            // 0x00edac70
 extern int   FUN_00f066c0(int*, void*);    // 0x00f066c0
@@ -1082,7 +1081,8 @@ struct cSPEditorNamingBase {
     void Shutdown();                       // 0x005bfb90
     void SetExpanded(int on);              // 0x005c0380
     bool HandleUIMessage(void* window, void* msg); // 0x005c0100
-    void Init();                           // 0x005bfd40
+    void Init(void* provider, int* level, uint32_t id, bool bExpanded, uint32_t msgId);   // 0x005bfd40
+    void SetPrompt(const wchar_t* text);   // 0x005c0320
     void ctor();                           // 0x005bfff0
 };
 
@@ -1098,12 +1098,11 @@ struct cSPHintHolder  { void FUN_00efbbe0(int a, int b); }; // 0x00efbbe0
 struct cSPActsBarOps  { void FUN_00edadd0(); };          // 0x00edadd0
 struct cSPRecorder    { int  FUN_006c0200(); };          // 0x006c0200
 struct cSPRecording   { int  FUN_00ee31d0(); };          // 0x00ee31d0
-extern void  cString_ctor0(cString*);                                // 0x006b5060
-extern void  cString_Load(cString*, int, int, int);                  // 0x006b54b0
-extern int   cString_GetText(cString*, int, int);                    // 0x006b55c0
-extern void  cString_dtor(cString*);                                 // 0x006b5240
 extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
-struct ERefVec { void erase(void* begin, void* end); };
+struct ERefVec {
+    void erase(void* begin, void* end);
+    void DoInsertValue(void* pos, void** pValue);   // 0x00edafd0
+};
 class cSPUIAnimator_s00ed_af10 { public:
     bool Empty();    // 0x007f6340
     void Update();   // 0x007f63b0
@@ -3496,16 +3495,15 @@ void ActsBarUI::FUN_00edb120(int idx)
 void ActsBarUI::FUN_00edb4c0(int* level)
 {
     char* self = (char*)this;
-    int base = 0;
-    if (*(void**)(g_pMagic + 0x74))
-        base = (int)(*(char**)(g_pMagic + 0x74) + 4);
-    cSPEditorNaming_Init();
-    (void)base; (void)level;
+    char* mgr = *(char**)(g_pMagic + 0x74);
+    ((cSPEditorNamingBase*)self)->Init(mgr ? mgr + 4 : 0, level, 0x3109197d, true, 0x7e1310a);
+    cString prompt(0x21851ebe, 0x7312e6e, 0);
+    ((cSPEditorNamingBase*)self)->SetPrompt(prompt.c_str());
     char* layout = *(char**)(self + 0x18);
     char* w = layout ? (char*)cSPUILayout_FindWindowByID(layout, 0x730f688, 1) : 0;
     char* menu = w ? (char*)(*(FnPI)(*(void**)(*(char**)w + 0xc)))(w, 0x4c058d5) : 0;
     if (menu) {
-        (*(FnV)(*(void**)(*(char**)menu + 0x104)))(menu);
+        (*(FnVP)(*(void**)(*(char**)(menu + 4) + 0x104)))(menu + 4, self);
         char* old = *(char**)(self + 0x38);
         if (menu != old) {
             (*(FnV)(*(void**)(*(char**)menu)))(menu);
@@ -3516,13 +3514,12 @@ void ActsBarUI::FUN_00edb4c0(int* level)
         uint32_t tmpl[3] = {0xa10d844a, 0x510a95b, 0x40464100};
         for (int i = 0; i < 10; ++i) {
             cString c;
-            cString_ctor0(&c);
-            char* text = 0;
+            const wchar_t* text = 0;
             if (g_acts[i].b) {
-                cString_Load(&c, g_acts[i].b, g_acts[i].c, 0);
-                text = (char*)cString_GetText(&c, 0, -1);
+                c.Load(g_acts[i].b, g_acts[i].c, 0);
+                text = c.c_str();
             }
-            int* item = (int*)cSPUIPopupMenuWin_AddMenuItem(menu, tmpl, 0, text, 1);
+            int* item = (int*)((PopupMenu14*)menu)->AddMenuItem(tmpl, 0, text, true);
             if (item)
                 (*(FnV)(*(void**)(*item)))(item);
             if (*(int*)(self + 0x40) < *(int*)(self + 0x44)) {
@@ -3535,15 +3532,14 @@ void ActsBarUI::FUN_00edb4c0(int* level)
                 }
             } else {
                 int* pv = item;
-                FUN_00edafd0(*(void**)(self + 0x40), (void**)&pv);
+                ((ERefVec*)(self + 0x3c))->DoInsertValue(*(void**)(self + 0x40), (void**)&pv);
             }
             if (item)
                 (*(FnV)(*(void**)(*item + 4)))(item);
-            cString_dtor(&c);
         }
     }
-    FUN_00edaca0();
-    FUN_00edad00();
+    ((InputStrategy*)self)->FUN_00edaca0();
+    ((InputStrategy*)self)->FUN_00edad00();
     char* h = (char*)EA_Messaging_MessageServer();
     *(char**)(self + 0xcc) = h;
     *(char**)(self + 0xd0) = self + 4;
@@ -3551,7 +3547,7 @@ void ActsBarUI::FUN_00edb4c0(int* level)
     *(int*)(self + 0xd8) = 1;
     *(int*)(self + 0xdc) = 0;
     if (h && (self + 4))
-        (*(FnII)(*(void**)(*(char**)h + 0x24)))(h, 0x7e1e46d, (int)(self + 4));
+        (*(FnII)(*(void**)(*(char**)h + 0x24)))(h, (int)(self + 4), 0x7e1e46d);
 }
 
 // @ 0x00edb6c0
