@@ -44,6 +44,8 @@ __declspec(dllimport) unsigned int __stdcall SetThreadIdealProcessor(void*, unsi
 __declspec(dllimport) void  __stdcall GetSystemInfo(void*);
 __declspec(dllimport) void  __stdcall RaiseException(unsigned long, unsigned long, unsigned long, const unsigned long*);
 __declspec(dllimport) unsigned long __stdcall ResumeThread(void*);
+__declspec(dllimport) void* __cdecl _beginthreadex(void*, unsigned int, unsigned int (__stdcall*)(void*),
+                               void*, unsigned int, unsigned int*);   // 0x013cc3d4
 
 // SYSTEM_INFO: only the processor count (the low word) is read here.
 struct SYSTEM_INFO
@@ -64,15 +66,14 @@ struct SYSTEM_INFO
 // out-of-slice helpers.
 void* FUN_011e6d20(unsigned int);                    // 0x011e6d20  operator new
 void  FUN_011eba20(char* dst, const char* src, int n);   // 0x011eba20  stdc::StringnCopy
-unsigned int GetThreadTime();                        // 0x011ec7f0
+unsigned int FUN_011ec7f0();                        // 0x011ec7f0
 void FUN_011ed3f0(void*);                            // stream/list teardown
-void* f_011eca10(unsigned int);                      // 0x011eca10  rw::core::thread local allocator
+void* FUN_006abeb0(unsigned int);                      // 0x006abeb0  SP::cSPMemPool::LockedAlloc wrapper
 void  f_011ec820();                                  // 0x011ec820  thread-name slot accessor
 void  f_011ec750(void* handle, char add);            // 0x011ec750  TLS thread hook
-void  operator_del(void*);                           // 0x00f47380
-int   sprintf(char* dst, const char* fmt, ...);      // 0x011ea770  stream-path formatter
-void* __stdcall _beginthreadex(void*, unsigned int, unsigned int (__stdcall*)(void*),
-                               void*, unsigned int, unsigned int*);   // 0x013cc3d4
+void  FUN_00f47380(void*);                           // 0x00f47380
+int   FUN_011ea770(char* dst, const char* fmt, ...);      // 0x011ea770  stream-path formatter
+
 
 // The package state singleton and the per-slot stream records.
 struct ThreadObj;
@@ -95,7 +96,7 @@ struct PackageState
     unsigned int         mCount;     // +0x1c
     PackageStreamEntry*  mEntries;   // +0x20
 };
-PackageState* GetPackageState();                     // 0x011e58f0
+PackageState* FUN_011e58f0();                     // 0x011e58f0
 extern ThreadObj g_016f4e18;                         // 0x016f4e18
 extern unsigned long g_015d0690;                     // 0x015d0690
 extern unsigned int g_014f70f8;                      // 0x014f70f8
@@ -198,6 +199,20 @@ struct ThreadDesc
     const char* mName;        // +0x14
 };
 
+// The object at StreamFile+0x120: a stream owner called through its vtable.
+struct StreamOwner
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual int open(const char* path, int flags, void** outBase);
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual long long seek(int status);
+};
+
 // A streamed package file record: the owner object (with its vtable) lives at +0x120.
 struct StreamFile
 {
@@ -206,7 +221,7 @@ struct StreamFile
     char  pad05[0x120 - 0x05];   // +0x05 .. +0x11f
     void* mOwner;                // +0x120
 
-    __declspec(noinline) void openRecord();           // 0x011e62b0
+    __declspec(noinline) void FUN_011e62b0();           // 0x011e62b0
 };
 
 // A file-system stream handle bound to a package slot or opened by path.
@@ -366,19 +381,7 @@ bool Mutex::Init(const char* name)
 // @ 0x011ec170
 int Mutex::Lock(unsigned int* timeout)
 {
-    if (!mbIntraProcess)
-    {
-        unsigned int ms = *timeout;
-        if (ms != 0xffffffffu && ms != 0)
-        {
-            unsigned int t = GetThreadTime();
-            ms = (t < *timeout) ? (*timeout - t) : 0;
-        }
-        unsigned long r = WaitForSingleObject(mData0, ms);
-        if (r == 0x102) return -2;
-        if (r != 0) return -1;
-    }
-    else
+    if (mbIntraProcess)
     {
         if (*timeout == 0xffffffffu)
         {
@@ -388,10 +391,22 @@ int Mutex::Lock(unsigned int* timeout)
         {
             do
             {
-                if (GetThreadTime() >= *timeout) return -2;
+                if (FUN_011ec7f0() >= *timeout) return -2;
                 Sleep(1);
             } while (!TryEnterCriticalSection(this));
         }
+    }
+    else
+    {
+        unsigned int ms = *timeout;
+        if (ms != 0xffffffffu && ms != 0)
+        {
+            unsigned int t = FUN_011ec7f0();
+            ms = (t < *timeout) ? (*timeout - t) : 0;
+        }
+        unsigned long r = WaitForSingleObject(mData0, ms);
+        if (r == 0x102) return -2;
+        if (r != 0) return -1;
     }
     int n = mnLockCount + 1;
     mnLockCount = n;
@@ -792,9 +807,8 @@ int __thiscall ThreadObj::setName(const char* name)
             }
         }
     }
-    __except(EXCEPTION_EXECUTE_HANDLER)
+    __except(-1)
     {
-        return -1;
     }
     return result;
 }
@@ -820,11 +834,14 @@ void __thiscall ThreadObj::setIdealProcessor(int value)
         GetSystemInfo(&si);
         _InterlockedExchange((volatile long*)&g_016f5bc0, si.dwNumberOfProcessors);
     }
+    if (value < 0)
+    {
+        SetThreadIdealProcessor(mField0->mHandle, 0x20);
+        return;
+    }
     int n = value;
     if (value >= _InterlockedExchangeAdd((volatile long*)&g_016f5bc0, 0))
         n = value % _InterlockedExchangeAdd((volatile long*)&g_016f5bc0, 0);
-    if (value < 0)
-        n = 0x20;
     SetThreadIdealProcessor(mField0->mHandle, n);
 }
 
@@ -834,16 +851,16 @@ void __thiscall ThreadObj::setIdealProcessor(int value)
 // freshly zeroed block when every lock word is taken.
 int* AllocThreadRecord()
 {
-    int i = 0;
-    int* lock = (int*)0x016f5b40;
+    unsigned int i = 0;
+    volatile long* lock = (volatile long*)g_16f5b40;
     do
     {
-        if (_InterlockedCompareExchange((volatile long*)lock, 1, 0) == 0)
-            return (int*)(0x016f4eb0 + i * 0x64);
+        if (_InterlockedCompareExchange(lock, 1, 0) == 0)
+            return (int*)(g_16f4eb0 + i * 0x64);
         i++;
         lock++;
-    } while ((unsigned int)i < 0x20);
-    ThreadRecord* block = (ThreadRecord*)f_011eca10(0x64);
+    } while (i < 0x20);
+    ThreadRecord* block = (ThreadRecord*)FUN_006abeb0(0x64);
     if (block != 0)
     {
         block->mHandle = 0;
@@ -874,7 +891,7 @@ void f_011eca90(int* p)
     if (p != 0)
     {
         if (*p != 0) CloseHandle((void*)*p);
-        operator_del(p);
+        FUN_00f47380(p);
     }
 }
 
@@ -901,19 +918,18 @@ unsigned int __stdcall f_011ecb20(void* arg)
             RaiseException(0x406d1388, 0, 4, (unsigned long*)&info);
         }
     }
-    __except(EXCEPTION_EXECUTE_HANDLER)
+    __except(-1)
     {
-        return (unsigned int)-1;
     }
     int r;
     if (self->mStart != 0)
-        r = ((int (*)(int, int))self->mStart)(startArg, ctx);
+        r = ((int (*)(int, int))self->mStart)(ctx, startArg);
     else
         r = ((int (*)(int))ctx)(startArg);
     self->mResult = r;
     f_011ec750(0, 0);
     self->mState = 2;
-    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 0)
+    if (_InterlockedDecrement(&self->mRefCount) == 0)
         f_011eca90((int*)self);
     return r;
 }
@@ -927,13 +943,13 @@ int f_011ecba9(ThreadRecord* self)
     int startArg = self->mArg;
     int r;
     if (self->mStart != 0)
-        r = ((int (*)(int, int))self->mStart)(startArg, ctx);
+        r = ((int (*)(int, int))self->mStart)(ctx, startArg);
     else
         r = ((int (*)(int))ctx)(startArg);
     self->mResult = r;
     f_011ec750(0, 0);
     self->mState = 2;
-    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 0)
+    if (_InterlockedDecrement(&self->mRefCount) == 0)
         f_011eca90((int*)self);
     return r;
 }
@@ -945,7 +961,7 @@ int f_011ecba9(ThreadRecord* self)
 void* __thiscall ThreadObj::createThread(int ctx, int arg, ThreadDesc* desc, int start)
 {
     ThreadRecord* old = mField0;
-    if (old != 0 && _InterlockedExchangeAdd(&old->mRefCount, -1) == 0)
+    if (old != 0 && _InterlockedDecrement(&old->mRefCount) == 0)
         f_011eca90((int*)old);
     ThreadRecord* obj = (ThreadRecord*)AllocThreadRecord();
     if (obj != 0)
@@ -964,45 +980,47 @@ void* __thiscall ThreadObj::createThread(int ctx, int arg, ThreadDesc* desc, int
     mField0 = obj;
     _InterlockedExchangeAdd(&obj->mRefCount, 1);
     _InterlockedExchangeAdd(&mField0->mRefCount, 1);
-    ThreadRecord* o = mField0;
-    o->mHandle = 0;
-    o->mContext = ctx;
-    o->mArg = arg;
-    o->mStart = start;
-    void* handle = _beginthreadex(0, desc != 0 ? desc->mStackSize : 0, f_011ecb20, o, 4,
-                                  &o->mThreadId);
-    *mField0 = o[1];
-    o->mHandle = handle;
-    if (handle == 0)
+    mField0->mHandle = 0;
+    mField0->mContext = ctx;
+    mField0->mArg = arg;
+    mField0->mStart = start;
+    void* handle = _beginthreadex(0, desc != 0 ? desc->mStackSize : 0, f_011ecb20, mField0, 4,
+                                  &mField0->mThreadId);
+    mField0->mHandle = handle;
+    if (mField0->mHandle != 0)
     {
-        if (_InterlockedExchangeAdd(&o->mRefCount, -1) == 0)
-            f_011eca90((int*)o);
-        if (_InterlockedExchangeAdd(&mField0->mRefCount, -1) == 0)
-            f_011eca90((int*)mField0);
-        mField0 = 0;
-        return 0;
-    }
-    if (desc != 0) setName(desc->mName);
-    o->mOwnerHandle = handle;
-    if (desc != 0)
-    {
-        if (desc->mPriority != 0)
-            setPriority(desc->mPriority);
-        if (desc->mProcessor >= 0)
+        if (desc != 0) setName(desc->mName);
+        mField0->mOwnerHandle = mField0->mHandle;
+        int proc = -1;
+        if (desc != 0)
         {
-            int proc = desc->mProcessor;
-            if (proc == _InterlockedExchangeAdd((volatile long*)&g_016f5b38, 0))
-                _InterlockedExchangeAdd((volatile long*)&g_016f5b38, 1);
-            setIdealProcessor(proc);
+            if (desc->mPriority != 0)
+                setPriority(desc->mPriority);
+            proc = desc->mProcessor;
+            if (proc >= 0)
+            {
+                if (proc == _InterlockedExchangeAdd((volatile long*)&g_016f5b38, 0))
+                    _InterlockedExchangeAdd((volatile long*)&g_016f5b38, 1);
+            }
         }
-        else if (g_015d0694 < 0)
+        if (proc < 0)
         {
-            int proc = (int)_InterlockedExchangeAdd((volatile long*)&g_016f5b38, 1) + 1;
-            setIdealProcessor(proc);
+            proc = g_015d0694;
+            if (proc < 0)
+                proc = (int)_InterlockedExchangeAdd((volatile long*)&g_016f5b38, 1) + 1;
         }
+        setIdealProcessor(proc);
+        ResumeThread(mField0->mHandle);
+        return mField0->mHandle;
     }
-    ResumeThread(handle);
-    return handle;
+    ThreadRecord* r1 = mField0;
+    if (_InterlockedDecrement(&r1->mRefCount) == 0)
+        f_011eca90((int*)r1);
+    ThreadRecord* r2 = mField0;
+    if (_InterlockedDecrement(&r2->mRefCount) == 0)
+        f_011eca90((int*)r2);
+    mField0 = 0;
+    return 0;
 }
 
 // @ 0x011ecdf0
@@ -1010,7 +1028,7 @@ void* __thiscall ThreadObj::createThread(int ctx, int arg, ThreadDesc* desc, int
 // slot record and formatting its "%s/%s" path), or open a standalone record by path.
 StreamHandle* __thiscall StreamHandle::open(const char* path, int flags, StreamFile* record)
 {
-    void* unused = 0;
+    void* unused;
     mHandle = 0;
     mBase = 0;
     mStatus = 0;
@@ -1020,49 +1038,38 @@ StreamHandle* __thiscall StreamHandle::open(const char* path, int flags, StreamF
     mField1C = 0;
     mField20 = 0;
     mField24 = 0;
+    unused = 0;
 
     StreamFile* file = record;
-    if (record == GetPackageState()->mFile)
+    if (record == FUN_011e58f0()->mFile)
     {
-        if (GetPackageState()->mCount != 0)
+        unsigned int i = 0;
+        if (FUN_011e58f0()->mCount > 0)
         {
-            unsigned int i = 0;
             do
             {
-                void* name = GetPackageState()->mEntries[i].mName;
+                void* name = FUN_011e58f0()->mEntries[i].mName;
+                file = FUN_011e58f0()->mEntries[i].mFile;
                 if (name == 0) break;
-                file = GetPackageState()->mEntries[i].mFile;
-                if (file->mOpened == 0) file->openRecord();
+                if (file->mOpened == 0) file->FUN_011e62b0();
                 char buf[0x100];
-                sprintf(buf, "%s/%s", (const char*)name, path);
-                void* owner = file->mOwner;
-                void** vtbl = *(void***)owner;
-                int (__thiscall* openFn)(void*, const char*, int, void*) =
-                    (int (__thiscall*)(void*, const char*, int, void*))vtbl[3];
-                mStatus = openFn(owner, buf, flags, &unused);
+                FUN_011ea770(buf, "%s/%s", (const char*)name, path);
+                mStatus = ((StreamOwner*)file->mOwner)->open(buf, flags, &unused);
                 if (mStatus != 0) break;
                 i++;
-            } while (i < GetPackageState()->mCount);
+            } while (i < FUN_011e58f0()->mCount);
         }
     }
     else
     {
-        void* owner = record->mOwner;
-        void** vtbl = *(void***)owner;
-        int (__thiscall* openFn)(void*, int, StreamFile*, void*) =
-            (int (__thiscall*)(void*, int, StreamFile*, void*))vtbl[3];
-        mStatus = openFn(owner, flags, record, &unused);
+        mStatus = ((StreamOwner*)record->mOwner)->open(path, flags, &unused);
     }
 
     if (mStatus == 0) return this;
     mRecord = file;
     mOwner = file->mOwner;
     {
-        void* owner = mOwner;
-        void** vtbl = *(void***)owner;
-        long long (__thiscall* seekFn)(void*, int) =
-            (long long (__thiscall*)(void*, int))vtbl[8];
-        long long pos = seekFn(owner, mStatus);
+        unsigned long long pos = (unsigned long long)((StreamOwner*)mOwner)->seek(mStatus);
         mField18 = (int)pos;
         mField1C = (int)(pos >> 32);
     }
