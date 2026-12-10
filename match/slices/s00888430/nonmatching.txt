@@ -1,0 +1,1 @@
+00888430 4 other: retail takes the character in eax (static helper of EATextBreak.cpp, register convention); written with a stack argument, otherwise identical
