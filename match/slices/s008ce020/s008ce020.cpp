@@ -401,7 +401,7 @@ void GetTTNameProperty(TTFont* font, int16 languageID, int16 nameID, char** outA
                 break;
             }
         }
-        Seek_InputStream(in, nameLength);
+        Seek_InputStream(in, stringOffset + nameOffset);
     }
 
     int32 len;

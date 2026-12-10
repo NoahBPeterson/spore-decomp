@@ -358,23 +358,21 @@ i32 FUN_008cd350(u8* ctx, u32 want)
         p += 2;
     } while ((u16)want > (u16)(((u32)seg[0] << 8) | seg[1]));
 
+    // p now points just after endCode[seg]; startCode, idDelta and idRangeOffset follow at multiples of segCountX2.
     u32 off = hdr & 0xffff;
-    u32 v1 = ((u32)p[off] << 8) | p[off + 1];
-    p += off;
+    u32 v1 = ((u32)p[off] << 8) | p[off + 1];            // startCode[seg]
     if ((u16)want < (u16)v1) return 0;
-    u32 v2 = ((u32)p[off] << 8) | p[off + 1];
-    p += off;
-    i32 res = 0;
-    if ((u16)want <= (u16)v2) {
-        u32 dt = ((u32)p[0] << 8) | p[1];
-        if (dt == 0) {
-            res = (i32)((u16)v1 + (u16)want);
-        } else {
-            u32 idx = ((u16)want - (u16)v1) * 2 + dt + (u32)p;
-            if (idx >= (u32)(*(i32*)(ctx + 0x14) + *(i32*)(ctx + 0x10))) return 0;
-            u8* q = (u8*)idx;
-            res = (i32)((u16)(((u32)q[0] << 8) | q[1]) + (u16)v1);
-        }
+    u32 delta = ((u32)p[off * 2] << 8) | p[off * 2 + 1];  // idDelta[seg]
+    u8* ro = p + off * 3;                                 // &idRangeOffset[seg]
+    u32 dt = ((u32)ro[0] << 8) | ro[1];
+    i32 res;
+    if (dt == 0) {
+        res = (i32)(u16)(delta + (u32)want);
+    } else {
+        u32 idx = (u32)(u16)((u16)want - (u16)v1) * 2 + dt + (u32)ro;
+        if (idx >= (u32)(*(i32*)(ctx + 0x14) + *(i32*)(ctx + 0x10))) return 0;
+        u8* q = (u8*)idx;
+        res = (i32)(u16)((u16)(((u32)q[0] << 8) | q[1]) + (u16)delta);
     }
     if (*(i32*)(ctx + 8) <= res) return 0;
     return res;
@@ -465,22 +463,23 @@ u32 Keep_008cd610(KernSubTable0* t, u16 keyhi, i32 keylo)
 }
 
 // @ 0x008cd660
-u8* New_kernSubTable(void* mem, i32 flag)
+// retail takes the stream in eax and mem in edi (TU-local convention) and the format flag on the stack
+u8* New_kernSubTable(void* mem, i32 flag, Stream* in)
 {
     u8* p = (u8*)tsi_AllocMem(mem, 0x14);
     *(u32*)p = (u32)mem;
     *(u32*)(p + 0x10) = 0;
     if (flag != 0) {
-        *(u32*)(p + 8) = (u32)ReadInt32((Stream*)mem);
-        *(u16*)(p + 0xc) = (u16)ReadInt16((Stream*)mem);
+        *(u32*)(p + 8) = (u32)ReadInt32(in);
+        *(u16*)(p + 0xc) = (u16)ReadInt16(in);
+        ReadInt16(in);
         *(u16*)(p + 4) = *(u16*)(p + 0xc) & 0xff;
-        ReadInt16((Stream*)mem);
     } else {
-        *(u16*)(p + 4) = (u16)ReadInt16((Stream*)mem);
-        *(u32*)(p + 8) = (u32)(u16)ReadInt16((Stream*)mem);
-        *(u16*)(p + 0xc) = (u16)ReadInt16((Stream*)mem);
+        *(u16*)(p + 4) = (u16)ReadInt16(in);
+        *(u32*)(p + 8) = (u32)(u16)ReadInt16(in);
+        *(u16*)(p + 0xc) = (u16)ReadInt16(in);
     }
     if (*(u16*)(p + 4) == 0 && *(i32*)(p + 8) > 0)
-        *(u32*)(p + 0x10) = (u32)New_kernSubTable0Data(mem, (Stream*)mem);
+        *(u32*)(p + 0x10) = (u32)New_kernSubTable0Data(mem, in);
     return p;
 }

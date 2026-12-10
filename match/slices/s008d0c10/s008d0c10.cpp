@@ -282,10 +282,10 @@ FFT1HintClass*   New_FFT1HintClass(tsiMemObject* mem, short upem);     // 0x008a
 extern "C" void* GetEntireStreamIntoMemory(int stream, int size);      // 0x008cc2c0
 extern "C" void* New_T1kernSubTable(T1Class* t1, int mem, void* buf);  // 0x008b9d90
 extern "C" void  Delete_kernClass(kernClass* kern);                    // 0x008cd790
-extern "C" void* tsi_NewPFRClass(int mem, int stream, int size);       // 0x008b5190
+extern "C" void* tsi_NewPFRClass(int mem, void* in, int param);       // 0x008b5190
 extern "C" void* FUN_008bf290(int mem, void* in, int stream);          // 0x008bf290
 extern "C" void* FUN_008bf270(int mem, void* in, int stream, int off); // 0x008bf270
-extern "C" int   GetUPEM(sfntClass* self, int* out = 0);               // 0x008ceb70
+extern "C" int   GetUPEM(sfntClass* self);                            // 0x008ceb70
 extern "C" int   FUN_008cef90(sfntClass* self);                        // 0x008cef90
 extern "C" void  FUN_008b8c80();                                       // 0x008b8c80
 extern "C" void  FUN_008be220();                                       // 0x008be220
@@ -302,6 +302,15 @@ extern "C" void  tsi_EmergencyShutDown(int tbl);
 int __fastcall FUN_008d1960(unsigned n);
 
 // ---------------------------------------------------------------------------
+// Calls the style-metrics callback the caller installed (retail: StyleMetricsFunc(hmtx, mem, upem, params)).
+static __forceinline void CallStyleMetrics(sfntClass* o)
+{
+    if (o->StyleMetricsFunc != 0) {
+        int upem = (unsigned short)GetUPEM(o);
+        ((void (__cdecl*)(void*, void*, int, long*))o->StyleMetricsFunc)(o->hmtx, o->mem, upem, &o->params[0]);
+    }
+}
+
 // @ 0x008d0c10
 void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
                        int param_5, int param_6, int* out_err)
@@ -309,13 +318,17 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
     sfntClass* o;
     hmtxClass* hmtx;
     int i2;
-    if (out_err == 0)
-        goto fail;
+    if (out_err == 0) {
+        tsi_EmergencyShutDown(param_1);
+        return 0;
+    }
 
     i2 = _setjmp((int*)((char*)param_1 + 0x10));
     *out_err = i2;
-    if (i2 != 0)
-        goto fail;
+    if (i2 != 0) {
+        tsi_EmergencyShutDown(param_1);
+        return 0;
+    }
 
     o = (sfntClass*)tsi_AllocMem(param_1, 0xf8);
     o->in = (void*)param_4;
@@ -379,10 +392,13 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
             return 0;
         }
     } else if (params == 1) {
-        int u4 = FUN_008cc2a0(param_3);
-        o->T1 = (T1Class*)tsi_NewT1Class(param_1, param_3, u4);
-        if (o->T1 == 0)
-            goto dealloc;
+        int u4 = FUN_008cc2a0(param_4);
+        o->T1 = (T1Class*)tsi_NewT1Class(param_1, param_4, u4);
+        if (o->T1 == 0) {
+            tsi_DeAllocMem(param_1, (char*)o);
+            *out_err = 0x2729;
+            return 0;
+        }
         o->ffhint = New_FFT1HintClass((tsiMemObject*)param_1, (short)GetUPEM(o));
         if (param_5 != 0) {
             int u5 = FUN_008cc2a0(param_5);
@@ -395,11 +411,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         }
         o->GetAWFuncPtr2 = (void*)&FUN_008b8c80;
         o->GetAWParam2 = o->T1;
-        if (o->StyleMetricsFunc != 0) {
-            int upem = GetUPEM(o, (int*)&o->params[0]);
-            ((void (__cdecl*)(void*, void*, int))o->StyleMetricsFunc)(
-                o->hmtx, o->mem, upem);
-        }
+        CallStyleMetrics(o);
         o->isFixedPitch = o->T1->isFixedPitch;
         o->firstCharCode = o->T1->firstCharCode;
         o->lastCharCode = o->T1->lastCharCode;
@@ -412,18 +424,12 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         o->T2 = (CFFClass*)r;
         o->GetAWFuncPtr2 = (void*)&FUN_008be220;
         o->GetAWParam2 = r;
-        if (o->StyleMetricsFunc != 0) {
-            int upem = GetUPEM(o, (int*)&o->params[0]);
-            ((void (__cdecl*)(void*, void*, int))o->StyleMetricsFunc)(
-                o->hmtx, o->mem, upem);
-        }
+        CallStyleMetrics(o);
         o->isFixedPitch = o->T2->isFixedPitch;
         o->firstCharCode = o->T2->firstCharCode;
         o->lastCharCode = o->T2->lastCharCode;
-    } else {
-        if (params != 3)
-            goto dealloc;
-        o->PFR = (PFRClass*)tsi_NewPFRClass(param_1, param_3, param_4);
+    } else if (params == 3) {
+        o->PFR = (PFRClass*)tsi_NewPFRClass(param_1, o->in, param_3);
         o->kern = o->PFR->kern;
         o->hmtx = o->PFR->hmtx;
         o->PFR->hmtx = 0;
@@ -431,13 +437,13 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         o->firstCharCode = o->PFR->firstCharCode;
         o->lastCharCode = o->PFR->lastCharCode;
         o->isFixedPitch = o->PFR->isFixedPitch;
-        if (o->StyleMetricsFunc != 0) {
-            int upem = GetUPEM(o, (int*)&o->params[0]);
-            ((void (__cdecl*)(void*, void*, int))o->StyleMetricsFunc)(
-                o->hmtx, o->mem, upem);
-        }
+        CallStyleMetrics(o);
         if (o->ffhint == 0)
             o->ffhint = New_FFT1HintClass((tsiMemObject*)param_1, (short)GetUPEM(o));
+    } else {
+        tsi_DeAllocMem(param_1, (char*)o);
+        *out_err = 0x2729;
+        return 0;
     }
 
     hmtx = o->hmtx;
@@ -462,15 +468,6 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
     o->currentCoordinate[0] = 0x8000;
     o->currentCoordinate[1] = 0x8000;
     return o;
-
-dealloc:
-    tsi_DeAllocMem(param_1, (char*)o);
-    *out_err = 0x2729;
-    return 0;
-
-fail:
-    tsi_EmergencyShutDown(param_1);
-    return 0;
 }
 
 // @ 0x008d10c0

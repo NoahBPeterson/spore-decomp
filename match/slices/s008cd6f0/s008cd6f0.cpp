@@ -202,7 +202,7 @@ void  PrimeT2KInputStream(InputStream* in);               // 0x008cc0b0
 
 // The kern sub-table constructor is TU-local with mem in eax; declare it so the call
 // site below at least uses the right argument order.
-extern "C" kernSubTable* New_kernSubTable(tsiMemObject* mem, int32 flag);   // 0x008cd660
+extern "C" kernSubTable* New_kernSubTable(tsiMemObject* mem, int32 flag, InputStream* in);   // 0x008cd660
 
 // ---------------------------------------------------------------------------------
 // kern table
@@ -222,7 +222,7 @@ static kernClass* New_kernClass(tsiMemObject* mem, InputStream* in)
     }
     k->tables = (kernSubTable**)tsi_AllocMem(mem, k->nTables * 4);
     for (int32 i = 0; i < k->nTables; i++) {
-        k->tables[i] = New_kernSubTable(mem, flag);
+        k->tables[i] = New_kernSubTable(mem, flag, in);
     }
     return k;
 }
