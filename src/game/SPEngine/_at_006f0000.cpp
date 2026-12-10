@@ -554,23 +554,30 @@ struct Vec28 {
   FilterElem28_s006f_9250* begin;   // +0
   FilterElem28_s006f_9250* end;     // +4
   FilterElem28_s006f_9250* cap;     // +8
+  void* alloc[2];                   // +0xc
   Vec28& operator=(const Vec28&);                      // 0x006f9730
-};
-extern "C" void* __cdecl CopyFilterRange_s006f_9250(void** dst, const void* first, const void* last, void* result); // 0x6f8710
-FilterElem28_s006f_9250* __cdecl Vec28Realloc(Vec28* self, int count, const FilterElem28_s006f_9250* first,
+  FilterElem28_s006f_9250* Realloc(int count, const FilterElem28_s006f_9250* first,
                                    const FilterElem28_s006f_9250* last);   // 0x006f9430
-void __cdecl DestroyFilterRange(FilterElem28_s006f_9250* first, FilterElem28_s006f_9250* last);         // 0x006f5170
+  void DestroyRange(FilterElem28_s006f_9250* first, FilterElem28_s006f_9250* last);   // 0x006f5170
+};
+extern "C" void* __cdecl CopyFilterRange_s006f_9250(void** dst, const void* first, const void* last, void* result, void* extra); // 0x6f8710
 FilterElem28_s006f_9250* __cdecl AssignFilterRange(FilterElem28_s006f_9250* dst, const FilterElem28_s006f_9250* first,
                                         const FilterElem28_s006f_9250* last);                // 0x006f8140
 struct Vec8_s006f_9250 {                                          // generic 8-byte-element vector
   void* begin; void* end; void* cap;
+  void* alloc[2];
   void assign(const Vec8_s006f_9250& src);                        // reserve + memmove
+  Vec8_s006f_9250* Init(unsigned n, const void* allocator);       // 0x00799d00
 };
 struct Vec12 {                                          // 12-byte-element vector
   void* begin; void* end; void* cap;
+  void* alloc[2];
+  Vec12* Assign(const Vec12& src);                      // 0x006f50f0
 };
 struct Vec4 {                                           // 4-byte-element vector
   void* begin; void* end; void* cap;
+  void* alloc[2];
+  Vec4* Init(unsigned n, const void* allocator);        // 0x004aa350
 };
 struct FilterDesc {                                     // the 0x78-byte descriptor
   Vec28  v00;   // +0x00  (vector<FilterElem28>)
@@ -583,11 +590,8 @@ struct FilterDesc {                                     // the 0x78-byte descrip
   void AssignDescA(const FilterDesc* src);             // 0x006f9520
   void AssignDescB(const FilterDesc* src);             // 0x006f95e0
 };
-void* __cdecl VecReserve8(void* self, int n);          // 0x00799d00
-void* __cdecl VecReserve4(void* self, int n);          // 0x004aa350
-void* __cdecl VecReserve12(void* self, const void* src); // 0x006f50f0
-void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst); // 0x0076ffd0
-void* __cdecl CopyElems8f(void** outEnd, const void* first, const void* last, void* dst); // 0x00714bc0
+void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x0076ffd0
+void* __cdecl CopyElems8f(void** outEnd, const void* first, const void* last, void* dst, void* endValue); // 0x00714bc0
 struct CFilterChain {
   char pad0[0x120];
   Vec78* m120;             // +0x120  vector<0x78-byte filter records> begin
@@ -689,7 +693,6 @@ struct CellVector {
     void erase(void* first, void* last);  // 0x00d73090
     void insert(void* pos, unsigned n, void* value);  // 0x006fd330
 };
-bool  __cdecl FUN_00777840(EA::IO::IStream* stream, unsigned flag, void* arg);
 void  __cdecl FUN_006fd990(void* self);
 struct Vec1c {
     char* begin;   // +0x00
@@ -718,6 +721,7 @@ struct StreamCtx {
     // two arrays of 0x14-byte vertex-declaration vectors (ElementVec), at
     // +0x48 and +0x188; each holds 0x1c-byte cVertDecl elements.
     bool ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg);
+    bool ReadBase(EA::IO::IStream* stream, unsigned flag, void* arg);   // 0x00777840
 };
 // ---- items of slice s006fd520 end
 
@@ -731,8 +735,6 @@ extern char*      g_vs_begin;      // 0x1628c20
 extern char*      g_vs_end;        // 0x1628c24
 void __cdecl FUN_00777720(void* p, unsigned n, void* out);
 unsigned __cdecl FUN_00777740(void* p);
-void __cdecl FUN_006fc480(void* vec, unsigned n);   // 0x006fc480 vector<cFragmentDecl>::resize
-void __cdecl FUN_004c10e0();                        // 0x004c10e0 vector<u8>::DoInsertValues
 struct FragElem {                   // 0x1c
     char*    mpBegin;               // +0x00
     char*    mpEnd;                 // +0x04
@@ -762,14 +764,14 @@ struct VecU8 {
         mpEnd -= last - first;
         return first;
     }
+    void DoInsertValues(unsigned char* pos, unsigned n, const unsigned char& value);   // 0x004c10e0
     void resize(unsigned n) {
         unsigned size = (unsigned)(mpEnd - mpBegin);
         if (n <= size) {
             erase(mpBegin + n, mpEnd);
         } else {
             unsigned char v = 0;
-            ((void(__thiscall*)(void*, unsigned char*, unsigned, const void*))FUN_004c10e0)
-                (this, mpEnd, (unsigned)(mpBegin - mpEnd) + n, &v);
+            DoInsertValues(mpEnd, n - size, v);
         }
     }
     ~VecU8() {
@@ -811,6 +813,7 @@ struct RegionVec {                  // 0x14
     CFragDeclBase* mpCap;           // +0x08
     int            mField0C;        // +0x0c
     int            mField10;        // +0x10
+    void resize(unsigned n);        // 0x006fc480
 };
 struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
     int32_t     mField00;           // +0x00
@@ -1767,7 +1770,7 @@ void FilterDesc::AssignDescA(const FilterDesc* src)
   v00.end = newBuf;
   v00.cap = (FilterElem28_s006f_9250*)((char*)newBuf + n * 0x28);
   void* endSlot = v00.end;
-  CopyFilterRange_s006f_9250(&endSlot, src->v00.begin, src->v00.end, newBuf);
+  CopyFilterRange_s006f_9250(&endSlot, src->v00.begin, src->v00.end, newBuf, (void*)src);
   v00.end = (FilterElem28_s006f_9250*)endSlot;
 }
 
@@ -1778,31 +1781,31 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
 
   {                                                     // +0x14 vector<8-byte>
     int n = (int)((char*)src->v14.end - (char*)src->v14.begin) >> 3;
-    VecReserve8(&v14, n);
+    v14.Init(n, src->v14.alloc);
     void* endSlot = 0;
-    CopyElems8(&endSlot, src->v14.begin, src->v14.end, v14.begin);
+    CopyElems8(&endSlot, src->v14.begin, src->v14.end, v14.begin, endSlot);
     v14.end = endSlot;
   }
   {                                                     // +0x28 vector<4-byte>
     int n = (int)((char*)src->v28.end - (char*)src->v28.begin) >> 2;
-    VecReserve4(&v28, n);
+    v28.Init(n, src->v28.alloc);
     int bytes = (int)((char*)src->v28.end - (char*)src->v28.begin);
     memmove(v28.begin, src->v28.begin, bytes);
     v28.end = (char*)v28.begin + bytes;
   }
   {                                                     // +0x3c vector<12-byte>
-    VecReserve12(&v3c, &src->v3c);
+    v3c.Assign(src->v3c);
   }
   {                                                     // +0x50 vector<8-byte>
     int n = (int)((char*)src->v50.end - (char*)src->v50.begin) >> 3;
-    VecReserve8(&v50, n);
+    v50.Init(n, src->v50.alloc);
     void* endSlot = 0;
-    CopyElems8f(&endSlot, src->v50.begin, src->v50.end, v50.begin);
+    CopyElems8f(&endSlot, src->v50.begin, src->v50.end, v50.begin, endSlot);
     v50.end = endSlot;
   }
   {                                                     // +0x64 vector<8-byte>
     int n = (int)((char*)src->v64.end - (char*)src->v64.begin) >> 3;
-    VecReserve8(&v64, n);
+    v64.Init(n, src->v64.alloc);
     int bytes = (int)((char*)src->v64.end - (char*)src->v64.begin);
     memmove(v64.begin, src->v64.begin, bytes);
     v64.end = (char*)v64.begin + bytes;
@@ -1820,8 +1823,8 @@ Vec28& Vec28::operator=(const Vec28& src)
 
   if (srcCount > (int)(cap - begin) / 0x28) {
     // grow: build a fresh buffer, tear down the old storage, install it
-    FilterElem28_s006f_9250* buf = Vec28Realloc(this, srcCount, src.begin, src.end);
-    DestroyFilterRange(curBegin, curEnd);
+    FilterElem28_s006f_9250* buf = Realloc(srcCount, src.begin, src.end);
+    DestroyRange(curBegin, curEnd);
     if (curBegin != 0 && *((int*)curBegin - 1) != 0)
       EASTL_deallocate_(curBegin);
     begin = buf;
@@ -1836,13 +1839,13 @@ Vec28& Vec28::operator=(const Vec28& src)
     const FilterElem28_s006f_9250* mid = (const FilterElem28_s006f_9250*)((const char*)src.begin + curCount * 0x28);
     FilterElem28_s006f_9250* dst = AssignFilterRange(curBegin, src.begin, mid);
     void* endSlot = curEnd;
-    CopyFilterRange_s006f_9250(&endSlot, mid, src.end, dst);
+    CopyFilterRange_s006f_9250(&endSlot, mid, src.end, dst, endSlot);
     end = (FilterElem28_s006f_9250*)((char*)begin + srcCount * 0x28);
     return *this;
   }
 
   FilterElem28_s006f_9250* newEnd = AssignFilterRange(begin, src.begin, src.end);
-  DestroyFilterRange(newEnd, curEnd);
+  DestroyRange(newEnd, curEnd);
   end = (FilterElem28_s006f_9250*)((char*)begin + srcCount * 0x28);
   return *this;
 }
@@ -2034,7 +2037,7 @@ void Vec1c::Resize(unsigned n)
 // @ 0x006fd5d0
 bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
 {
-    if (!FUN_00777840(stream, flag, arg))
+    if (!ReadBase(stream, flag, arg))
         return false;
     EA::IO::ReadBytes(stream, &flag, 1);
     while ((unsigned char)flag != 0xff) {
@@ -2159,7 +2162,7 @@ void __cdecl FUN_006ff750(EA::IO::IStream* io)
 
         int32_t cnt;
         EA::IO::ReadInt32(io, &cnt, 1, 0);
-        ((void(__thiscall*)(void*, unsigned))FUN_006fc480)(&rec->mRegions, cnt);
+        rec->mRegions.resize(cnt);
         if ((int)cnt > 0) {
             unsigned k = cnt;
             CFragDeclBase* e = rec->mRegions.mpBegin;

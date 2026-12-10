@@ -140,9 +140,9 @@ struct VecElem
 {
     void Destroy(void* elem);   // out-of-line helper 0x006c2ad0
     void Assign(const void* src);   // Handle::Assign 0x00424f70
-    void Shift(void* first, void* last);   // 0x006df340
 };
 void* __cdecl FUN_006c2b10(void* first, void* last, void* dst);
+void* __cdecl CopyBackwardElem16(void* first, void* last, void* dst);   // 0x006df340
 void __cdecl FUN_0047d3f0(void* first, void* last, void* dst);
 void __cdecl eastl_allocator_deallocate(void* p);
 void* __cdecl eastl_allocator_allocate(uint32_t size, const char* tag, int a, int b,
@@ -830,7 +830,7 @@ void HandleVec::Insert(uint32_t position, uint32_t value)
             value += 0x10;
         if (end != 0)
             ((VecElem*)(uint32_t)end)->Destroy((void*)(end - 0x10));
-        ((VecElem*)(uint32_t)position)->Shift((void*)(self[1] - 0x10), (void*)self[1]);
+        CopyBackwardElem16((void*)position, (void*)(self[1] - 0x10), (void*)self[1]);
         ((VecElem*)(uint32_t)position)->Assign((const void*)value);
         self[1] = self[1] + 0x10;
         return;

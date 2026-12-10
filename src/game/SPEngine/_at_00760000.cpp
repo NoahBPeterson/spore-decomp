@@ -43,9 +43,7 @@ extern const float kDepthBiasStep;
 extern Alloc16c8b44* g_alloc;          // 0x16c8b44
 
 // ---- items of slice s00761dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00928a30(void* a, void* b, int c, int d, int e, int f, int g, int h);
 extern "C" void* __cdecl FUN_011fb220(void* p);
-extern "C" void* __cdecl FUN_011f3220(void* p);
 extern "C" void* __cdecl FUN_011f1120();
 extern "C" void* __cdecl FUN_006ddcc0(int a, int b, int c, int d);
 extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
@@ -64,8 +62,6 @@ extern float g_two;          // 0x01470f1c  ==  2.0f
 extern float g_one;          // 0x01485720  ==  1.0f
 extern float g_1538fe8b, g_140de58b;
 extern void* __cdecl FUN_011fa2d0(void* out, int one);   // 0x011fa2d0 MeshCompiledStateLinkCreate
-extern void __cdecl FUN_00921440(void* out, unsigned int bucketCount, unsigned int count, int one); // 0x00921440
-extern void __cdecl FUN_006f1ab0(unsigned int newBucketCount);                   // 0x006f1ab0
 struct E8x { int a, b; E8x() {} E8x(int x, int y) : a(x), b(y) {} ~E8x(); };
 struct D3 { E8x v[4]; };
 namespace SP {
@@ -76,11 +72,11 @@ struct RefCountedAt8 {
 }
 namespace SP {
 struct Alloc16c8b44_s0076_1dc0 {
-    void  Free(void* p);
-    void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);
+    void  Free(void* p);                                                         // 0x009276c0
+    void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);      // 0x00928a30
 };
 }
-extern SP::Alloc16c8b44_s0076_1dc0* g_alloc_s0076_1dc0;
+extern SP::Alloc16c8b44_s0076_1dc0* g_alloc_s0076_1dc0;   // 0x016c8b44
 struct O62A0 {
     virtual void o62A0Slot() = 0;
     ~O62A0() {}
@@ -119,15 +115,24 @@ struct Map2380 {
 D3 __cdecl FUN_00761300(int);   // forward (slice 25)
 const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+struct MInsertRet {
+    unsigned char mbRehashed;      // +0
+    unsigned int  mBucketCount;    // +4
+    unsigned int  mNode;           // +c?
+};
+struct RehashPolicy262900 {
+    // GetRehashState: decides whether adding one element needs a bigger table
+    void GetRehashState(MInsertRet* out, unsigned int bucketCount, unsigned int elementCount, int one);   // 0x00921440
+};
 struct Map262900 {
     char pad0[4];
     unsigned int* buckets;       // +0x4
     unsigned int bucketCount;    // +0x8
     unsigned int count;          // +0xc
-    char pad10[4];
-    // rehash policy object at +0x10 (its PrepareRehash writes the new bucket count)
+    RehashPolicy262900 mPolicy;  // +0x10
     struct TrueType {};
     void insert(void* outIter, const unsigned int* payload, TrueType);   // @ 0x762900
+    void DoRehash(unsigned int newBucketCount);                          // 0x006f1ab0
 };
 struct Cursor262b00 { unsigned int a, b, c; Cursor262b00() : a(0), b(0), c(0) {} };
 struct CursorPair262b00 {
@@ -149,13 +154,27 @@ struct Hash262b00 {
 extern "C" void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, int c, int d); // 0x0f473a0
 extern "C" void  __cdecl EA_Delete(void* p);                                                  // 0x0f47380
 extern unsigned char g_flags1630180;   // 0x01630180
-extern "C" void* __cdecl F_11f3130(void* vtable);   // 0x011f3130 add-ref vtable
-extern "C" void* __cdecl F_11f3580(void* item);     // 0x011f3580 release
-extern "C" void* __cdecl F_11f4e90(void* obj);      // 0x011f4e90 release
-extern "C" void  __cdecl F_9276c0(void* mgr, void* p); // 0x009276c0
-extern "C" void  __cdecl F_762890(void* slot, void* out); // 0x00762890
-extern "C" void  __cdecl F_6c1570(void* vec, void* pos, void* val); // 0x006c1570 vector push
-extern void* g_mgr16c8b44;                          // 0x016c8b44
+extern "C" void __fastcall F_11f3130(void* vtable);   // 0x011f3130 add-ref vtable
+extern "C" void __fastcall F_11f3580(void* item);     // 0x011f3580 release
+extern "C" void __fastcall F_11f4e90(void* obj);      // 0x011f4e90 release
+struct Map262890 {
+    int erase(void* const* key);                        // 0x00762890
+};
+extern Map262890 g_1538ff0;                         // 0x01538ff0
+extern Map262890 g_1539010;                         // 0x01539010
+// eastl::fixed_vector<void*, N>: starts in its own inline buffer and moves to the heap when that fills
+struct FixedPtrVec {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void* mAlloc;
+    void** mpFixed;
+    void* mReserved;
+    void* mBuf[32];
+    FixedPtrVec() { mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 32; mpFixed = mBuf; }
+    ~FixedPtrVec() { if (mpBegin && mpBegin != mBuf) EA_Delete(mpBegin); }
+    void DoInsertValue(void** pos, void* const& value);   // 0x006c1570
+};
 struct LockMap { void read64(); void store(int, int); };             // 0x068c140 / 0x068c1b0
 struct IObj { virtual void s0(); virtual void s1(); virtual void s2(int); };
 struct Obj762f30 { int a4, a8; };
@@ -466,16 +485,8 @@ extern "C" void  __fastcall PhysDel(void* self, int unused);                    
 extern "C" void  __cdecl FUN_00761110(void* p);                                       // 0x761110
 extern "C" void* __cdecl CreateRaster(int a, int b, int c, int d, int e);             // 0x761420
 extern "C" void  __cdecl SetCubeMap(void* a, void* b, int c, int d, int e);          // 0x6e51b0
-extern "C" bool  __cdecl FUN_011ef750r(void* out, int a, int b, void* p);             // 0x11ef750
-extern "C" void  __cdecl FUN_011ef880r(void* p, void* out);                           // 0x11ef880
-extern "C" void  __cdecl CopyViewer(void* p, void* a, int b, int c);                  // 0x7c50b0
-extern "C" void  __cdecl JobRelease(void* p);                                         // 0x690120
 extern "C" void  __cdecl FUN_7c4be0(void* p, void* a, int b);                         // 0x7c4be0
-extern "C" void  __cdecl FUN_7c4ba0(void* p, float f);                                // 0x7c4ba0
-extern "C" void  __cdecl FUN_7c53d0(void* p, float f);                                // 0x7c53d0
-extern "C" void  __cdecl FUN_7c40f0(void* p);                                         // 0x7c40f0
 extern "C" void  __cdecl QuatFromMatrix(void* out, void* m, float f);          // 0x472b80
-extern "C" void  __cdecl Basis3Build(void* out, void* a, void* b);                    // 0x6b9440
 extern "C" void  __cdecl CaptureCubeMap(void* worlds, float* w, void* center, int size, float nearDist,
 float farDist, void* dir, int flags);          // 0x6e4210
 extern "C" extern char vtbl_13ec458[];
@@ -491,6 +502,22 @@ struct cSPTransform_s0076_acd0 {
     Vec3 mTranslation;                  // +0x04
     float mScale;                       // +0x10
     float mRotation[9];                 // +0x14
+    void Build(float* out);             // 0x006b9440
+};
+struct CaptureCam76 {
+    void CopyTransformOut(cSPTransform_s0076_acd0* xf);   // 0x007c40f0
+};
+struct PhysViewer76 {
+    void SetNearClip(float v);          // 0x007c4ba0
+    void SetViewAngleY(float v);        // 0x007c53d0
+    bool Copy(const PhysViewer76* src, bool a, bool b);   // 0x007c50b0
+};
+struct RasterLocked76 { void* mpData; int mPitch; int mPad[2]; };
+struct Raster76 {
+    char mPad[0x12];
+    char mFace;                         // +0x12
+    bool Lock(int level, int flags, RasterLocked76* out);   // 0x011ef750
+    void Unlock(RasterLocked76* locked);                    // 0x011ef880
 };
 struct RTTCapture {
     void* mVt0;              // +0x00
@@ -974,7 +1001,9 @@ struct ReadMgr {
     virtual void Fill(uint32_t* a, uint32_t* b, uint32_t c, float d);                  // +0x58
 };
 ReadMgr* __cdecl GetReadMgr();                                                          // 0x0067ddb0
-struct JobRelease_s0076_cc00 { void Release(); };                                                  // 0x00690120
+struct JobRelease_s0076_cc00 {
+    void Release();   // 0x00690120
+};
 struct JobObj {
     void (__cdecl* mFn)();   // +0
     int mF4;
@@ -1184,17 +1213,17 @@ int Map2380::find()
 }
 
 // @ 0x007623f0
-int __cdecl FUN_007623f0(int a, int b, int c, int d, int e, int f)
+int __cdecl FUN_007623f0(float a, float b, float c, int d, int e, int f)
 {
     D3 d3 = FUN_00761300(0);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)d3.v[0].a, (void*)d3.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
-    int o = (int)FUN_011f3220(local);
-    *(int*)(o + 0x20) = a;
-    *(int*)(o + 0x24) = b;
-    *(int*)(o + 0x28) = c;
-    *(int*)(o + 0x2c) = a;
+    int o = (int)FUN_011fa2d0(local, 0);
+    // {a, b, c, a} packed as one 16-byte store at +0x20.
+    __m128 packed;
+    packed = _mm_set_ps(a, c, b, a);
+    _mm_storeu_ps((float*)(o + 0x20), packed);
     *(int*)(o + 0x10) = d;
     *(int*)(o + 0x14) = e;
     *(int*)(o + 0x18) = f;
@@ -1206,12 +1235,12 @@ int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p
 {
     D3 d3 = FUN_00761300(1);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)d3.v[0].a, (void*)d3.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     int o = (int)FUN_011fa2d0(local, 1);
-    // {a, c, b, a} packed as one 16-byte store at +0x30.
+    // {a, b, c, a} packed as one 16-byte store at +0x30.
     __m128 packed;
-    packed = _mm_set_ps(a, b, c, a);
+    packed = _mm_set_ps(a, c, b, a);
     _mm_storeu_ps((float*)(o + 0x30), packed);
     *(int*)(o + 0x10) = d;
     *(int*)(o + 0x14) = e;
@@ -1225,12 +1254,6 @@ int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p
     }
     return o;
 }
-
-struct MInsertRet {
-    unsigned char mbRehashed;      // +0
-    unsigned int  mBucketCount;    // +4
-    unsigned int  mNode;           // +c?
-};
 
 // @ 0x00762900
 void Map262900::insert(void* outIter, const unsigned int* payload, TrueType)
@@ -1255,7 +1278,7 @@ void Map262900::insert(void* outIter, const unsigned int* payload, TrueType)
 
     // No existing node: let the policy grow the table if needed, then allocate.
     MInsertRet rehash;
-    FUN_00921440(&rehash, bc, count, 1);
+    mPolicy.GetRehashState(&rehash, bc, count, 1);
     unsigned int* node = (unsigned int*)::operator new[](0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     if (node) {
         node[0] = begin[0];
@@ -1265,9 +1288,10 @@ void Map262900::insert(void* outIter, const unsigned int* payload, TrueType)
     }
     node[4] = 0;
     if (rehash.mbRehashed) {
-        FUN_006f1ab0(rehash.mBucketCount);
+        b = key % rehash.mBucketCount;
+        DoRehash(rehash.mBucketCount);
     }
-    slotp = bucketsp + b;
+    slotp = (unsigned int**)buckets + b;
     unsigned int* slot = *slotp;
     node[4] = (unsigned int)slot;
     *slotp = node;
@@ -1293,39 +1317,35 @@ int Hash262b00::findInsert(unsigned int* key)
 // @ 0x00762d70
 void __cdecl TeardownLightArrays(int count, void** arrays)
 {
-    void*  vec[3] = { 0, 0, 0 };   // scratch set of already-seen items
+    FixedPtrVec seen;   // set of items already torn down
     for (int i = 0; i < count; i++) {
         int* arr = (int*)arrays[i];
         int  n   = arr[4];
         for (int j = 0; j < n; j++) {
             void* item = *(void**)((char*)arr + 0x24 + j * 4);
             bool found = false;
-            for (void** it = (void**)vec[0]; it != (void**)vec[1]; ++it)
+            for (void** it = seen.mpBegin; it != seen.mpEnd; ++it)
                 if (*it == item) { found = true; break; }
             if (found)
                 continue;
             F_11f3130(*(void**)item);                     // add-ref
-            F_9276c0(g_mgr16c8b44, *(void**)item);
-            void* tmp = item;
-            F_762890((void*)0x1538ff0, &tmp);
+            g_alloc_s0076_1dc0->Free(*(void**)item);
+            g_1538ff0.erase(&item);
             F_11f3580(item);                              // release
-            F_9276c0(g_mgr16c8b44, item);
-            if (vec[1] == vec[2]) {
-                F_6c1570(vec, vec[1], &item);
+            g_alloc_s0076_1dc0->Free(item);
+            if (seen.mpEnd == seen.mpCap) {
+                seen.DoInsertValue(seen.mpEnd, item);
             } else {
-                *(void**)vec[1] = item;
-                vec[1] = (char*)vec[1] + 4;
+                *seen.mpEnd = item;
+                ++seen.mpEnd;
             }
         }
         void* obj8 = *(void**)((char*)arr + 8);
-        void* tmp8 = obj8;
-        F_762890((void*)0x1539010, &tmp8);
+        g_1539010.erase(&obj8);
         F_11f4e90(obj8);
-        F_9276c0(g_mgr16c8b44, obj8);
-        F_9276c0(g_mgr16c8b44, arr);
+        g_alloc_s0076_1dc0->Free(obj8);
+        g_alloc_s0076_1dc0->Free(arr);
     }
-    if (vec[0] != 0 && vec[0] != (void*)0)
-        EA_Delete(vec[0]);
 }
 
 // @ 0x00762f00
@@ -1527,15 +1547,15 @@ bool __fastcall RegisterListener(RTTCapture* self, int unused)
         void* o = q ? NewPhys(q, 0) : 0;
         self->mPhysA[i] = o;
         InitPhysics(o, 0, 0);
-        FUN_7c53d0(o, 90.0f);
+        ((PhysViewer76*)o)->SetViewAngleY(90.0f);
     }
     for (int i = 0; i < 6; i++) {
         void* q = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
         void* o = q ? NewPhys(q, 0) : 0;
         self->mPhysB[i] = o;
         InitPhysics(o, 0, 1);
-        FUN_7c53d0(o, 90.0f);
-        FUN_7c4ba0(o, 2.0f);
+        ((PhysViewer76*)o)->SetViewAngleY(90.0f);
+        ((PhysViewer76*)o)->SetNearClip(2.0f);
     }
     void* app = App6750();
     ((void(__thiscall**)(void*))*(void***)app)[7](app);
@@ -1584,14 +1604,14 @@ bool __fastcall RefreshCubeMap(void* self, int, int unused)
     int r = ((int(__thiscall**)(void*))*(void***)v)[0x80 / 4](v);
     if (r)
         FUN_00761110((void*)r);
-    void* raster = CreateRaster(*(int*)(s + 0x50), *(int*)(s + 0x50), 1, 0x1208, 0x15);
+    Raster76* raster = (Raster76*)CreateRaster(*(int*)(s + 0x50), *(int*)(s + 0x50), 1, 0x1208, 0x15);
     for (int i = 0; i < 6; i++) {
-        char out[8] = {0};
-        *(char*)((char*)raster + 0x12) = (char)i;
-        if (FUN_011ef750r(out, 0, 2, raster)) {
+        RasterLocked76 locked = {0};
+        raster->mFace = (char)i;
+        if (raster->Lock(2, 0, &locked)) {
             void* m = *(void**)(s + 0x6c);
-            ((void(__thiscall**)(void*, char*, char*, char*))*(void***)m)[0xc](m, s + 0xc, s + 0x10, out);
-            FUN_011ef880r(raster, out);
+            ((void(__thiscall**)(void*, int, int, void*))*(void***)m)[0xc](m, *(int*)(s + 0xc), *(int*)(s + 0x10), locked.mpData);
+            raster->Unlock(&locked);
         }
     }
     void* m2 = *(void**)(s + 0x70);
@@ -1659,7 +1679,7 @@ void __fastcall ResetRefs76bs(void* self)
     char* s = (char*)self;
     if (*(void**)(s + 0x13c)) {
         void* p = *(void**)(s + 0x13c);
-        if (p) { *(void**)(s + 0x13c) = 0; ((void(__thiscall*)(void*))JobRelease)(p); }
+        if (p) { *(void**)(s + 0x13c) = 0; ((JobRelease_s0076_cc00*)p)->Release(); }
     }
     if (*(void**)(s + 0x18)) {
         ((void(__thiscall*)(void*))PhysFini)(*(void**)(s + 0x18));
@@ -1697,7 +1717,7 @@ void __fastcall Ctor76b720(void* self, int, int a2, int a3, int* a4, void* a5, c
     void* o = q ? ((void*(__thiscall*)(void*))NewPhys)(q) : 0;
     *(void**)(s + 0x10) = o;
     ((void(__thiscall*)(void*, int))InitPhysics)(o, 0);
-    ((void(__thiscall*)(void*, void*, int, int))CopyViewer)(o, (void*)a3, 0, 0);
+    ((PhysViewer76*)o)->Copy((const PhysViewer76*)a3, false, false);
     *(int*)(s + 0x14) = a4[0];
     *(int*)(s + 0x18) = a4[1];
     void* old = *(void**)(s + 0xc);
@@ -1801,11 +1821,11 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
         ((Matrix33*)xf.mRotation)->Assign(&gCaptureRotation);
         int* app = (int*)App6740();
         int* ctx = (int*)(*(int(__thiscall**)(int*))(*app + 0x50))(app);
-        (*(void(__thiscall**)(int*, cSPTransform_s0076_acd0*))(*ctx + 0x1c))(ctx, &xf);
-        FUN_7c40f0(&xf);
+        CaptureCam76* cam = (*(CaptureCam76*(__thiscall**)(int*))(*ctx + 0x1c))(ctx);
+        cam->CopyTransformOut(&xf);
         from = xf.mTranslation;
         float basis[16];                        // 4x4 basis the quaternion is read from
-        Basis3Build(basis, &xf, 0);
+        xf.Build(basis);
         float* quat = (float*)QuatFromBasis(&basis[8], basis, 0.0f);
         w = quat[3];
     }

@@ -89,17 +89,25 @@ cInteractionTarget* cInteractionTarget::ctor()
     return this;
 }
 
+struct SlotIter {
+    int* mpOwner;
+    u32  mIndex;
+    void increment();   // 0x00abe9b0
+};
+
 // @ 0x00ac03f0
 void __cdecl FUN_00ac03f0(int* out, int* begin, u32 slot, int endA, int endB, int* target)
 {
-    extern void SlotIter_inc(u32*);                 // 0xabe9b0 iterator::operator++
-    while (endB + endA != (int)slot + (int)begin) {
-        if (*(int*)(*(int*)(*begin + (slot >> 7) * 4) + 4 + (slot & 0x7f) * 8) == *target)
+    SlotIter it;
+    it.mpOwner = begin;
+    it.mIndex  = slot;
+    while (endB + endA != (int)it.mIndex + (int)it.mpOwner) {
+        if (*(int*)(*(int*)(*it.mpOwner + (it.mIndex >> 7) * 4) + 4 + (it.mIndex & 0x7f) * 8) == *target)
             break;
-        SlotIter_inc(&slot);
+        it.increment();
     }
-    *out = (int)begin;
-    out[1] = (int)slot;
+    *out = (int)it.mpOwner;
+    out[1] = (int)it.mIndex;
 }
 
 // @ 0x00ac0450
