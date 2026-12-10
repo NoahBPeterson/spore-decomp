@@ -1356,6 +1356,7 @@ extern cPlanetRecord* LowerBoundRecords(cPlanetRecord* pBegin, cPlanetRecord* pE
                                         const uint* pKey, bool bSorted);
 extern void DestroyRecordRange(cPlanetRecord* pBegin, cPlanetRecord* pEnd);
 extern void CollapseRecordRange(cPlanetRecord* pBegin, cPlanetRecord* pEnd);
+extern void ShutdownSelection(cPlanetManager* pOwner);                         // 0x00b09b00
 extern void __stdcall SetSelectedKey(const cObjectKey* pKey);                   // 0x00b01db0
 extern void RemoveHandler(int nHandler, uint nKey0, uint nKey1, uint nKey2, uint nKey3);
 extern cNounManager* GetNounManager_s00b0_c190();                                         // 0x00b3d300
@@ -1529,6 +1530,7 @@ class cPlanetManager
     void SetCurrentKey(const cObjectKey* pKey);
     void ClearContainer(cSlotContainer* pContainer, void* pArg2, void* pArg3); // 0x00b068c0
     cSlotObject** UnloadTrackedObject(cSlotObject** ppObject, bool bFlag);    // 0x00b06a40 (ret 8)
+    cSlotObject** UnloadTrackedObject(cSlotObject** ppObject);                // 0x00b06a40
     void RefreshFromSelection();                                              // 0x00b0b150
 
     char mPad00[0x20];               // +0x0000
@@ -8254,6 +8256,14 @@ char Scatter::F09740(u32 pStream)
     return 0;
 }
 
+extern "C" void  FUN_00b07140_p9(void *pVec, void *pBegin, void *pEnd);
+extern "C" void *FUN_00b08e90_p9(void *pThis);
+extern "C" void *FUN_00b04ba0_p9(void *pThis, u32 a, u32 b);
+extern "C" void  FUN_00b023d0_p9(void *pThis, void *a, u32 b, u32 c);
+extern "C" void *cSPTransformOps__Assign_p9(void *pThis, const void *pSrc);
+extern "C" void  FUN_00aea5d0_p9(void *pPos, void **ppSrc);
+extern "C" void  FUN_00c3f8b0_p9(int a, int b);
+extern "C" void  FUN_00b5a260_p9(void *pThis, int a);
 // @ 0x00b09830
 Scatter *Mgr::Place(u32 index, int *pOut)
 {
@@ -8261,23 +8271,21 @@ Scatter *Mgr::Place(u32 index, int *pOut)
     Mgr *pMan = this;
     if (*(char *)&pOut != 0) {
         pMan = FUN_00b3d440_p9();
-        Scatter *pNew = (Scatter *)((ItemManager *)pMan)->FUN_00b08e90();
+        Scatter *pNew = (Scatter *)FUN_00b08e90_p9(pMan);
         if (pNew != 0) {
             vc_v_p9(pNew, 0);
             pOut = (int *)pNew;
             pMan = FUN_00b3d440_p9();
-            ItemManager *pItems = (ItemManager *)pMan;
-            Item_s00b0_8670 **pEnd = pItems->mpEnd;
-            PtrVecOps *pVec = (PtrVecOps *)&pItems->mpBegin;
-            if ((void **)pEnd < pVec->mpCap) {
-                pVec->mpEnd = (void **)(pEnd + 1);
+            u32 *pEnd = pMan->mpTreesBegin;
+            if (pEnd < pMan->mpTreesEnd) {
+                pMan->mpTreesBegin = pEnd + 1;
                 pEntry = pNew;
                 if (pEnd != 0) {
-                    *pEnd = (Item_s00b0_8670 *)pNew;
+                    *pEnd = (u32)pNew;
                     vc_v_p9(pNew, 0);
                 }
             } else {
-                pVec->DoInsertValue(pEnd, (void *const *)&pOut);
+                FUN_00aea5d0_p9(pEnd, (void **)&pOut);
                 pEntry = (Scatter *)pOut;
             }
             vc_v_p9(pEntry, 0x5c);
@@ -8296,8 +8304,9 @@ Scatter *Mgr::Place(u32 index, int *pOut)
                 ((char *)pEntry)[0xab] = 0;
                 ((char *)pEntry)[0xa4] = 1;
                 ((char *)pEntry)[0xa3] = 1;
-                if (FUN_00b53940_p9(pTr) == 0)
-                    ((HavokSysOps *)FUN_00b3d310_p9())->FUN_00b5a260(pTr, 0);
+                FUN_00b53940_p9(pTr);
+                FUN_00b3d310_p9();
+                FUN_00b5a260_p9(pTr, 0);
                 FUN_00b54200_p9(pTr);
                 FUN_00b54230_p9(pTr, 0);
                 int *pQ = (int *)vc_p_p9(pTr, 0x98);
@@ -8307,8 +8316,8 @@ Scatter *Mgr::Place(u32 index, int *pOut)
                 if (pF != 0) {
                     pF[1] |= 1;
                     ((F1i_p9)VS_s00b0_9570(pF, 0x16c))(pF, 1);
-                    ((CTransformAssignOps*)(pF + 2))->Assign(mat);
-                    ((ModelStateOps *)pEntry)->SetModelState(1, false);
+                    cSPTransformOps__Assign_p9(pF + 2, mat);
+                    FUN_00c3f8b0_p9(1, 0);
                     *(int *)((char *)pEntry + 0x158) = (int)this->mSelB;
                     *(int *)((char *)pEntry + 0x15c) = (int)this->mSelA;
                     *(int *)((char *)pEntry + 0x160) = (int)this->mSelC;
@@ -8322,7 +8331,7 @@ Scatter *Mgr::Place(u32 index, int *pOut)
         u32 selC = this->mSelC;
         u32 selB = this->mSelB;
         pMan = FUN_00b3d440_p9();
-        int *pVec = (int *)((SimObj *)pMan)->findSlot(selA, (int)selB);
+        int *pVec = (int *)FUN_00b04ba0_p9(pMan, selA, selB);
         if (pVec != 0 && selC < (u32)((pVec[1] - *pVec) >> 2)) {
             int pObj = *(int *)(*pVec + selC * 4);
             if (pObj != 0) {
@@ -8334,8 +8343,9 @@ Scatter *Mgr::Place(u32 index, int *pOut)
     }
     {
         u32 spot = this->mpIndexA[index];
+        u32 arg = this->mpIndexB ? this->mpIndexB[0] : 0;
         pMan = FUN_00b3d440_p9();
-        ((TreeApplyOps *)pMan)->Apply((void *)this->mpIndexB, spot, 0);
+        FUN_00b023d0_p9(pMan, (void *)spot, arg, 0);
     }
     {
         void *pSys = EA__Audio__GetSystemAT_p9();
@@ -9032,13 +9042,13 @@ void cPlanetManager::Unload(bool bUnloadRecords)
         if (mEffects.mBegin != mEffects.mEnd)
             mEffects.Clear();
         for (cSlotObject** pp = mTrackedObjects.mBegin; pp != mTrackedObjects.mEnd;
-             pp = UnloadTrackedObject(pp, true)) {
+             pp = UnloadTrackedObject(pp)) {
         }
         for (; mNouns.mBegin != mNouns.mEnd; mNouns.EraseFirst())
             GetNounManager_s00b0_c190()->RemoveNoun(*mNouns.mBegin);
         for (; mExtraNouns.mBegin != mExtraNouns.mEnd; mExtraNouns.EraseFirst())
             GetNounManager_s00b0_c190()->RemoveNoun(*mExtraNouns.mBegin);
-        ((Mgr*)this)->RemoveAllNouns();
+        ShutdownSelection(this);
         mFlags &= ~2u;
     }
     if (bUnloadRecords) {
