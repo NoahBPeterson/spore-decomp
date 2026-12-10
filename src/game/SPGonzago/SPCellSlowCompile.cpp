@@ -6,7 +6,12 @@
 #include "SP/FunctionalMatch/DeclareParam.h"
 #include <math.h>
 #include <intrin.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
+#include <time.h>
 #include "EA/Allocator/GlobalOperators.h"
+#include "sse_helpers.h"
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0x00f473a0 (tagged allocator)
@@ -409,16 +414,40 @@ public:
 // ---- items of slice s00e84850 end
 
 // @ 0x004e1780
-void ConstraintVectorDestroy(void* self)
+struct ConstraintVec;
+struct ConstraintElem {
+    uint8_t pad00[0x10];
+    // the element's own destructor destroys its nested vector
+    void DestroyNested();
+    uint8_t nested[0x14];                               // +0x10 (ConstraintVec)
+};
+void FUN_004ab0d0(void* vec);                           // 0x004ab0d0 VectorBase<Constraint>::~VectorBase
+void __fastcall ConstraintVectorDestroy(void* self)
 {
-    (void)self;
+    ConstraintElem* pEnd = ((ConstraintElem**)self)[1];
+    for (ConstraintElem* p = ((ConstraintElem**)self)[0]; p < pEnd; ++p) {
+        ConstraintVectorDestroy(p->nested);
+        if (0 & 1)
+            operator delete(p);
+    }
+    FUN_004ab0d0(self);
 }
 
 // @ 0x00e82520
-unsigned FUN_00e82520(float a, float b)
+extern float gZeroF;                                    // 0x013eb1bc
+extern float gByteMax;                                  // 0x013f2100 (255.0f)
+// Packs three channel values normalised over [lo, hi] into 0xffRRGGBB. Retail passes r, hi and lo in xmm0-xmm2
+// (a custom convention); here they are ordinary arguments.
+unsigned FUN_00e82520(float r, float hi, float lo, float g, float b)
 {
-    // custom xmm-register convention in the original; logic only
-    return 0;
+    float range = hi - lo;
+    float fr = SseSaturate((r - lo) / range, gOne);
+    float fg = SseSaturate((g - lo) / range, gOne);
+    float fb = SseSaturate((b - lo) / range, gOne);
+    unsigned ir = SseRoundToInt(fr * gByteMax);
+    unsigned ig = SseRoundToInt(fg * gByteMax);
+    unsigned ib = SseRoundToInt(fb * gByteMax);
+    return (((ir | 0xffffff00u) << 8 | ig) << 8) | ib;
 }
 
 // @ 0x00e82620
@@ -574,7 +603,7 @@ void FUN_00e829a0(int species)
 
 // @ 0x00e829c0
 namespace SP {
-void __cdecl FUN_00e829c0(uint32_t worldId, bool visible)
+__declspec(noinline) void __cdecl FUN_00e829c0(uint32_t worldId, bool visible)
 {
     cSPUILayoutManager* pManager = GetLayoutManager();
     while (pManager->IsWorldVisible(worldId) == !visible)
@@ -584,11 +613,65 @@ void __cdecl FUN_00e829c0(uint32_t worldId, bool visible)
 
 // @ 0x00e82a10
 namespace SP {
-void __cdecl FUN_00e82a10(uint32_t worldId, bool visible)
+void __cdecl FUN_00e82a10(uint32_t mode, bool bClearDragWorld)
 {
+    const uint32_t kWorldMain  = 0x05b598f8;
+    const uint32_t kWorldB     = 0x05b598f6;
+    const uint32_t kWorldC     = 0x5f1bfc10;
+    const uint32_t kWorldD     = 0x2edd95ca;
+    const uint32_t kWorldE     = 0xec2fd2c3;
+    const uint32_t kWorldF     = 0xa01a43c8;
+    const uint32_t kWorldG     = 0xcbdf6e1d;
+
     cSPUILayoutManager* pManager = GetLayoutManager();
-    if (pManager->IsWorldVisible(worldId) != visible)
-        pManager->SetWorldVisible(worldId, visible);
+    if (!pManager->IsWorldVisible(kWorldMain)) {
+        do {
+            pManager->SetWorldVisible(kWorldMain, true);
+        } while (!pManager->IsWorldVisible(kWorldMain));
+    }
+    switch (mode) {
+    case 0:
+        FUN_00e829c0(kWorldC, false);
+        FUN_00e829c0(kWorldD, false);
+        FUN_00e829c0(kWorldE, false);
+        FUN_00e829c0(kWorldF, false);
+        FUN_00e829c0(kWorldG, false);
+        break;
+    case 1:
+    case 3:
+        FUN_00e829c0(kWorldB, false);
+        FUN_00e829c0(kWorldC, false);
+        FUN_00e829c0(kWorldD, false);
+        FUN_00e829c0(kWorldE, false);
+        FUN_00e829c0(kWorldF, false);
+        FUN_00e829c0(kWorldG, false);
+        break;
+    case 2:
+        FUN_00e829c0(kWorldC, true);
+        FUN_00e829c0(kWorldB, true);
+        FUN_00e829c0(kWorldD, false);
+        FUN_00e829c0(kWorldE, false);
+        FUN_00e829c0(kWorldF, false);
+        FUN_00e829c0(kWorldG, false);
+        break;
+    case 4:
+    case 5:
+        FUN_00e829c0(kWorldF, true);
+        FUN_00e829c0(kWorldB, true);
+        FUN_00e829c0(kWorldC, true);
+        FUN_00e829c0(kWorldD, true);
+        FUN_00e829c0(kWorldE, true);
+        FUN_00e829c0(kWorldG, false);
+        break;
+    }
+    if (bClearDragWorld) {
+        pManager = GetLayoutManager();
+        if (pManager->IsWorldVisible(kWorldF) == true) {
+            do {
+                pManager->SetWorldVisible(kWorldF, false);
+            } while (pManager->IsWorldVisible(kWorldF) == true);
+        }
+    }
 }
 }  // namespace SP
 
@@ -715,27 +798,143 @@ void __cdecl FUN_00e82de0(uint32_t a, uint32_t b)
 }
 }  // namespace SP
 
+// ---- raster / texture helpers shared by the editor texture builders below
+namespace rw { namespace graphics {
+struct RasterLockInfo {
+    uint8_t* mpData;                                    // +0x00 first row
+    uint32_t mField04;
+    uint32_t mField08;
+    int      mPitch;                                    // +0x0c bytes per row
+    uint32_t mField10;
+    uint32_t mField14;
+};
+struct Raster {
+    int  Lock(int mode, int zero, RasterLockInfo* pOut);     // 0x011ef750 (ret 0xc)
+    void Unlock(RasterLockInfo* pInfo);                      // 0x011ef880 (ret 4)
+};
+} }
+#define VPAD(n) virtual void vpad##n();
+namespace SP {
+struct cTextureInstance {
+    rw::graphics::Raster* mpRaster;                     // +0x00
+    uint32_t mFlags;                                    // +0x04 (bit 0: resident)
+    rw::graphics::Raster* GetRaster();                  // 0x0046f260
+};
+struct cTextureManager {
+    VPAD(0) VPAD(1) VPAD(2) VPAD(3) VPAD(4) VPAD(5) VPAD(6) VPAD(7)
+    virtual cTextureInstance* LoadTexture(uint32_t key, int a, int b);                       // +0x20
+    VPAD(9) VPAD(10) VPAD(11) VPAD(12)
+    virtual void MakeResident(cTextureInstance* pTex);                                       // +0x34
+    VPAD(14)
+    virtual void* CreateImage(uint32_t key, int a, int width, int height, int c, int d, int fmt, int e); // +0x3c
+};
+cTextureManager* __cdecl GetTextureManagerRetail();      // 0x0067dd60
+struct cAppSystemBase {
+    VPAD(0) VPAD(1) VPAD(2) VPAD(3) VPAD(4) VPAD(5) VPAD(6) VPAD(7) VPAD(8) VPAD(9)
+    VPAD(10) VPAD(11) VPAD(12) VPAD(13) VPAD(14) VPAD(15) VPAD(16) VPAD(17) VPAD(18) VPAD(19)
+    VPAD(20)
+    virtual void OnEditorTextureError();                                                     // +0x54
+};
+cAppSystemBase* __cdecl GetAppSystemBase();              // 0x0067dd00
+extern int gGridWidth;                                  // 0x016b44f4
+extern int gGridHeight;                                 // 0x016b44f8
+extern float gFloat_013f8698;                           // 0x013f8698
+extern float gFloat_014853e0;                           // 0x014853e0
+extern float gBumpScale;                                // 0x01486110
+float __cdecl FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 (c - a) / ((b - a) + eps)
+void __cdecl FUN_007c2540(uint8_t* pDst, int dstPitch, uint8_t* pSrc, int srcPitch, int width, int height, const void* pTable); // 0x007c2540
+struct cBumpMapTable {
+    uint8_t mData[0x40];
+    void Init(float scale);                             // 0x007c24a0
+};
+extern cBumpMapTable gBumpMapTable;                     // 0x016b4578
+extern uint32_t gBumpMapTableGuard;                     // 0x016c457c
+
+static inline void EnsureResident(cTextureInstance* pTex)
+{
+    if (!(pTex->mFlags & 1))
+        GetTextureManagerRetail()->MakeResident(pTex);
+}
+}  // namespace SP
+
 // @ 0x00e82e00
 namespace SP {
-__declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorState* pOther, int mode)
+// Builds a bump map: pHeights holds (width + 2) x (height + 2) floats, each interior sample becomes a height byte in
+// pHeightTex, and FUN_007c2540 turns that into the normal map pNormalTex.
+__declspec(noinline) void __cdecl FUN_00e82e00(cTextureInstance* pHeightTex, cTextureInstance* pNormalTex, int heights)
 {
-    if (!pState || !pOther)
-        return;
-    pState->mMode = (uint32_t)mode;
-    pState->mPosition.mId = pOther->mPosition.mId;
-    pState->mPosition.mGroup = pOther->mPosition.mGroup;
-    pState->mPosition.mName = pOther->mPosition.mName;
+    cTextureInstance* pA = pHeightTex;
+    cTextureInstance* pB = pNormalTex;
+    if (pA) {
+        EnsureResident(pA);
+        if (pA->mpRaster && pB) {
+            EnsureResident(pB);
+            if (pB->mpRaster) {
+                rw::graphics::RasterLockInfo infoA;
+                pA->GetRaster()->Lock(2, 0, &infoA);
+                int stride = (gGridWidth + 2) * (int)sizeof(float);
+                const char* pSrcRow = (const char*)heights + stride + sizeof(float);
+                uint8_t* pDstRow = infoA.mpData + (gGridHeight - 1) * infoA.mPitch;
+                for (int y = 0; y < gGridHeight; y++) {
+                    const float* pSrc = (const float*)pSrcRow;
+                    uint8_t* pDst = pDstRow;
+                    for (int x = 0; x < gGridWidth; x++) {
+                        float v = FUN_01041cd0(gFloat_014853e0, gFloat_013f8698, *pSrc++);
+                        *pDst++ = (uint8_t)SseRoundToInt(SseSaturate(v, gOne) * gByteMax);
+                    }
+                    pDstRow -= infoA.mPitch;
+                    pSrcRow += stride;
+                }
+                EnsureResident(pB);
+                rw::graphics::RasterLockInfo infoB;
+                pB->mpRaster->Lock(2, 0, &infoB);
+                if (!(gBumpMapTableGuard & 1)) {
+                    gBumpMapTableGuard |= 1;
+                    gBumpMapTable.Init(gBumpScale);
+                }
+                FUN_007c2540(infoB.mpData, infoB.mPitch, infoA.mpData, infoA.mPitch, gGridWidth, gGridHeight, &gBumpMapTable);
+                EnsureResident(pB);
+                pB->mpRaster->Unlock(&infoB);
+                EnsureResident(pA);
+                pA->mpRaster->Unlock(&infoA);
+                return;
+            }
+        }
+    }
+    GetAppSystemBase()->OnEditorTextureError();
 }
 }  // namespace SP
 
 // @ 0x00e83040
 namespace SP {
-__declspec(noinline) void __cdecl FUN_00e83040(cEditorState* pState, int mode)
+// Packs a (width + 2) x (height + 2) grid of float triples (interior only) into an ARGB raster.
+__declspec(noinline) void __cdecl FUN_00e83040(cTextureInstance* pTex, int colors)
 {
-    if (!pState)
-        return;
-    pState->mMode = (uint32_t)mode;
-    pState->mbFlag = mode != 0;
+    if (pTex) {
+        EnsureResident(pTex);
+        if (pTex->mpRaster) {
+            EnsureResident(pTex);
+            rw::graphics::RasterLockInfo info;
+            pTex->mpRaster->Lock(2, 0, &info);
+            int stride = (gGridWidth + 2) * 3 * (int)sizeof(float);
+            const char* pSrcRow = (const char*)colors + stride + 3 * sizeof(float);
+            uint32_t* pDstRow = (uint32_t*)(info.mpData + (gGridHeight - 1) * info.mPitch);
+            for (int y = 0; y < gGridHeight; y++) {
+                const float* pSrc = (const float*)pSrcRow;
+                uint32_t* pDst = pDstRow;
+                for (int x = 0; x < gGridWidth; x++) {
+                    *pDst++ = FUN_00e82520(pSrc[0], gOne, gZeroF, pSrc[1], pSrc[2]);
+                    pSrc += 3;
+                }
+                pDstRow = (uint32_t*)((char*)pDstRow - info.mPitch);
+                pSrcRow += stride;
+            }
+            EnsureResident(pTex);
+            pTex->mpRaster->Unlock(&info);
+            return;
+        }
+    }
+    GetAppSystemBase()->OnEditorTextureError();
 }
 }  // namespace SP
 
@@ -743,29 +942,50 @@ __declspec(noinline) void __cdecl FUN_00e83040(cEditorState* pState, int mode)
 namespace SP {
 // The two callees are large routines in retail (560 and 339 bytes) and were never inlined into this forwarder;
 // these stand-in bodies are tiny, so noinline keeps the two direct calls the original has.
-__declspec(noinline) void __cdecl FUN_00e82e00(cEditorState* pState, cEditorState* pOther, int mode);
-__declspec(noinline) void __cdecl FUN_00e83040(cEditorState* pState, int mode);
+__declspec(noinline) void __cdecl FUN_00e82e00(cTextureInstance* pHeightTex, cTextureInstance* pNormalTex, int heights);
+__declspec(noinline) void __cdecl FUN_00e83040(cTextureInstance* pTex, int colors);
 void __cdecl FUN_00e831a0(tLayoutKey* pKey, uint32_t id, uint32_t group)
 {
-    FUN_00e82e00((cEditorState*)pKey->mId, (cEditorState*)pKey->mGroup, (int)group);
-    FUN_00e83040((cEditorState*)pKey->mName, (int)id);
+    FUN_00e82e00((cTextureInstance*)pKey->mId, (cTextureInstance*)pKey->mGroup, (int)group);
+    FUN_00e83040((cTextureInstance*)pKey->mName, (int)id);
 }
 }  // namespace SP
 
 // @ 0x00e831d0
 namespace SP {
-uint32_t __cdecl FUN_00e831d0(int mode)
+extern float gFloat_013eecd4;                           // 0x013eecd4
+// Reads a normal-map texture into (x, y, 0) float triples: each channel is rescaled to [-0.5, 0.5] and multiplied by
+// the alpha weight. Rows are flipped, so the output starts at the bottom row of the raster.
+bool __cdecl FUN_00e831d0(int textureKey, float* pOut, int width, int height)
 {
-    switch (mode) {
-    case 0:
-        return 0x20f60c49;
-    case 1:
-        return 0xf43a2c4b;
-    case 2:
-        return 0x3f2955cd;
-    default:
-        return 0;
+    cTextureInstance* pTex = GetTextureManagerRetail()->LoadTexture(textureKey, 0, 2);
+    if (!pTex)
+        return false;
+    EnsureResident(pTex);
+    rw::graphics::RasterLockInfo info;
+    pTex->mpRaster->Lock(1, 0, &info);
+    const uint8_t* pSrcRow = info.mpData + (height - 1) * info.mPitch;
+    for (int y = 0; y < height; y++) {
+        const uint32_t* pSrc = (const uint32_t*)pSrcRow;
+        float* pDst = pOut;
+        for (int x = 0; x < width; x++) {
+            uint32_t argb = *pSrc++;
+            float red = (float)((argb >> 16) & 0xff) * gFloat_013eecd4 - gHalf;
+            float green = (float)((argb >> 8) & 0xff) * gFloat_013eecd4 - gHalf;
+            float blue = (float)(argb & 0xff) * gFloat_013eecd4 - gHalf;
+            float alpha = (float)(argb >> 24) * gFloat_013eecd4;
+            pDst[0] = red * alpha;
+            pDst[1] = green * alpha;
+            pDst[2] = 0.0f;
+            (void)blue;
+            pDst += 3;
+        }
+        pSrcRow -= info.mPitch;
+        pOut += width * 3;
     }
+    EnsureResident(pTex);
+    pTex->mpRaster->Unlock(&info);
+    return true;
 }
 }  // namespace SP
 
@@ -879,12 +1099,24 @@ int __cdecl FUN_00e83470(cEditorWorld* pWorld, int mode)
 
 // @ 0x00e834d0
 namespace SP {
-void __cdecl FUN_00e834d0(cEditorState* pState, int mode, int flag)
+struct cImageRef {
+    void* mpImage;
+    void Assign(void* pImage);                          // 0x00576650
+};
+struct cImageRefTriple {
+    cImageRef mHeight;                                  // +0x00
+    cImageRef mNormal;                                  // +0x04
+    cImageRef mColor;                                   // +0x08
+};
+// Sets the grid size (width and height less the two-sample border) and creates the three working images.
+void __cdecl FUN_00e834d0(cImageRefTriple* pImages, int width, int height)
 {
-    if (!pState)
-        return;
-    pState->mMode = (uint32_t)mode;
-    pState->mTarget = (uint32_t)flag;
+    gGridWidth = width - 2;
+    gGridHeight = height - 2;
+    cTextureManager* pManager = GetTextureManagerRetail();
+    pImages->mHeight.Assign(pManager->CreateImage(0xae10abf2, 0, gGridWidth, gGridHeight, 1, 8, 0x32, 0));
+    pImages->mNormal.Assign(pManager->CreateImage(0x0d1b9ea8, 0, gGridWidth, gGridHeight, 1, 8, 0x15, 0));
+    pImages->mColor.Assign(pManager->CreateImage(0x6149af6b, 0, gGridWidth, gGridHeight, 1, 8, 0x15, 0));
 }
 }  // namespace SP
 
@@ -979,23 +1211,104 @@ void __cdecl FUN_00e83640(void* pOwner, uint32_t key, float value)
 }
 }  // namespace SP
 
-// @ 0x00e836f0
 namespace SP {
-void __cdecl FUN_00e836f0()
+// A tuning curve property: an array of (x, y) float pairs, stored inline when it has a single entry.
+struct cCurveArray {
+    float*   mpData;                                    // +0x00 (array storage when mFlags & 0x30)
+    uint32_t mField04;
+    int      mCount;                                    // +0x08
+    uint32_t mField0c;
+    uint16_t mFlags;                                    // +0x10
+    uint16_t mInlineCount;                              // +0x12
+
+    // Returns false when the array is empty.
+    bool Get(const float** ppData, int* pCount)
+    {
+        int count;
+        if (mFlags & 0x30) {
+            count = mCount;
+            if (count <= 0)
+                return false;
+        } else {
+            if (mInlineCount == 0)
+                return false;
+            count = 1;
+        }
+        *ppData = (mFlags & 0x30) ? mpData : (mInlineCount ? (float*)this : 0);
+        *pCount = count;
+        return true;
+    }
+};
+struct cCurveProperty {
+    virtual void v00();
+    virtual void Release();                             // +0x04
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08(); virtual void v09();
+    virtual cCurveArray* GetArray(uint32_t id);         // +0x28
+};
+struct cPropertyManagerBase {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10();
+    virtual void GetProperty(uint32_t key, int flags, cCurveProperty** ppOut);   // +0x2c
+};
+cPropertyManagerBase* __cdecl GetPropertyManagerBase();  // 0x0067de30
+
+// @ 0x00e836f0
+void __cdecl FUN_00e836f0(uint32_t curveId, float* pMin, float* pMax)
 {
-    cSPUILayoutManager* pManager = GetLayoutManager();
-    pManager->SetWorldVisible(0, true);
+    cCurveProperty* pProp = 0;
+    GetPropertyManagerBase()->GetProperty(0xc951eb63, 0, &pProp);
+    if (!pProp) {
+        *pMin = 0.0f;
+        *pMax = 0.0f;
+        return;
+    }
+    const float* pData;
+    int count;
+    if (pProp->GetArray(curveId)->Get(&pData, &count)) {
+        *pMin = pData[0];
+        *pMax = pData[(count - 1) * 2];
+    } else {
+        *pMin = 0.0f;
+        *pMax = 0.0f;
+    }
+    if (pProp)
+        pProp->Release();
 }
 }  // namespace SP
 
 // @ 0x00e837c0
 namespace SP {
-float __cdecl FUN_00e837c0()
+// Evaluates the piecewise-linear tuning curve curveId at x.
+float __cdecl FUN_00e837c0(uint32_t curveId, float x)
 {
-    cEditorWorld* pWorld = (cEditorWorld*)FUN_00b3d340();
-    if (!pWorld)
+    cCurveProperty* pProp = 0;
+    GetPropertyManagerBase()->GetProperty(0xc951eb63, 0, &pProp);
+    if (!pProp)
         return 0.0f;
-    return pWorld->mbVisible ? 1.0f : 0.0f;
+    const float* pData;
+    int count;
+    float result;
+    if (!pProp->GetArray(curveId)->Get(&pData, &count)) {
+        result = 0.0f;
+    } else if (pData[0] > x) {
+        result = pData[1];
+    } else {
+        int i = 1;
+        while (i < count && x > pData[i * 2])
+            i++;
+        if (i >= count) {
+            result = pData[count * 2 - 1];
+        } else {
+            float t = FUN_01041cd0(pData[(i - 1) * 2], pData[i * 2], x);
+            float y0 = pData[(i - 1) * 2 + 1];
+            result = (pData[i * 2 + 1] - y0) * t + y0;
+        }
+    }
+    if (pProp)
+        pProp->Release();
+    return result;
 }
 }  // namespace SP
 
@@ -1584,9 +1897,53 @@ bool __stdcall FUN_00e84b20(CellKey* pKey, DeclareParamVector* pParams)
     return true;
 }
 
+// A map of message string -> time stamp (eastl::map<string, int64>). Entries older than five seconds are erased.
+struct cTimedNode {
+    cTimedNode* mpRight;                                // +0x00
+    cTimedNode* mpLeft;                                 // +0x04
+    cTimedNode* mpParent;                               // +0x08
+    uint32_t    mColor;                                 // +0x0c
+    char*       mpStrBegin;                             // +0x10
+    char*       mpStrEnd;                               // +0x14
+    char*       mpStrCap;                               // +0x18
+    uint32_t    mAllocator;                             // +0x1c
+    __int64     mTime;                                  // +0x20
+};
+struct cMapString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+};
+struct cTimedMap {
+    uint32_t    mCompare;                               // +0x00
+    cTimedNode  mAnchor;                                // +0x04 (0x015a874c); mpLeft is the first node
+    uint32_t    mSize;                                  // +0x14 (0x015a875c)
+    __int64* Lookup(const cMapString* pKey);            // 0x00e84d90 (find or insert)
+};
+extern cTimedMap g_15a8748;                             // 0x015a8748
+cTimedNode* __cdecl FUN_00921580(cTimedNode* pNode);    // 0x00921580 RBTreeIncrement
+void __cdecl FUN_00921880(cTimedNode* pNode, cTimedNode* pAnchor);   // 0x00921880 RBTreeErase
 // @ 0x00e84bf0
 void __cdecl FUN_00e84bf0()
 {
+    cTimedNode* pEnd = &g_15a8748.mAnchor;
+    cTimedNode* pNode = g_15a8748.mAnchor.mpLeft;
+    if (pNode == pEnd)
+        return;
+    do {
+        int cutoff = (int)_time64(0) - 5;
+        if (pNode->mTime < (__int64)cutoff) {
+            g_15a8748.mSize--;
+            cTimedNode* pNext = FUN_00921580(pNode);
+            FUN_00921880(pNode, pEnd);
+            if (pNode->mpStrCap - pNode->mpStrBegin > 1 && pNode->mpStrBegin)
+                operator delete[](pNode->mpStrBegin);
+            operator delete[](pNode);
+            pNode = pNext;
+        } else {
+            pNode = FUN_00921580(pNode);
+        }
+    } while (pNode != pEnd);
 }
 
 // @ 0x00e84c80
@@ -1599,12 +1956,133 @@ void __cdecl FUN_00e84d90()
 {
 }
 
+extern char g_13ebb38[];                                // 0x013ebb38 (allocator)
 // @ 0x00e84e40
-void __cdecl FUN_00e84e40()
+// printf-style: records the formatted message with the current time in the recent-message map.
+void FUN_00e84e40(const char* pFormat, ...)
 {
+    char buffer[0x100];
+    va_list args;
+    va_start(args, pFormat);
+    _vsnprintf(buffer, sizeof(buffer), pFormat, args);
+    buffer[sizeof(buffer) - 1] = 0;
+
+    uint32_t length = (uint32_t)strlen(buffer);
+    uint32_t size = length + 1;
+    cMapString key;
+    if (size > 1) {
+        key.mpBegin = (char*)operator new(size, SP::DAT_013f09b4, 0, 0, (int)g_13ebb38, 0xd1);
+        key.mpCap = key.mpBegin + size;
+    } else {
+        key.mpBegin = (char*)gEmptyString16;
+        key.mpCap = (char*)gEmptyString16 + 1;
+    }
+    memcpy(key.mpBegin, buffer, length);
+    key.mpEnd = key.mpBegin + length;
+    *key.mpEnd = 0;
+
+    int now = (int)_time64(0);
+    *g_15a8748.Lookup(&key) = now;
+    if (key.mpCap - key.mpBegin > 1 && key.mpBegin)
+        operator delete[](key.mpBegin);
+}
+
+struct cFMNode;
+struct cFMNodeVec {
+    cFMNode* mpBegin;                                   // +0x00
+    cFMNode* mpEnd;                                     // +0x04
+    uint32_t mField08[3];
+    void DoDestroyValues(cFMNode* pFirst, cFMNode* pLast);   // 0x004e39a0
+};
+// A FunctionalMatch constraint (0x24 bytes): parameter, comparison, value(s) and the vector of nodes it owns.
+struct cFMConstraint {
+    uint32_t mParameter;                                // +0x00
+    uint32_t mType;                                     // +0x04
+    uint32_t mValue[2];                                 // +0x08
+    cFMNodeVec mNodes;                                  // +0x10
+    cFMConstraint(uint32_t parameter, int op, int value);                    // 0x00558960
+    cFMConstraint(uint32_t parameter, int op, uint32_t lo, uint32_t hi);     // 0x005589c0
+    cFMConstraint(const cFMConstraint& other);                               // 0x00606880
+    ~cFMConstraint()
+    {
+        mNodes.DoDestroyValues(mNodes.mpBegin, mNodes.mpEnd);
+        if (mNodes.mpBegin && ((int*)mNodes.mpBegin)[-1])
+            operator delete[](mNodes.mpBegin);
+    }
+};
+struct cFMConstraintVec {
+    cFMConstraint* mpBegin;                             // +0x00
+    cFMConstraint* mpEnd;                               // +0x04
+    cFMConstraint* mpCap;                               // +0x08
+    void DoInsertValue(cFMConstraint* pPos, const cFMConstraint& value);     // 0x004e39d0
+    void PushBack(const cFMConstraint& value)
+    {
+        if (mpEnd < mpCap) {
+            cFMConstraint* p = mpEnd++;
+            if (p)
+                new (p) cFMConstraint(value);
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+};
+struct cFMResultKey {
+    uint32_t mField00;
+    uint32_t mField04;
+    uint32_t mField08;
+};
+struct cFMResultVec {
+    cFMResultKey* mpBegin;
+    cFMResultKey* mpEnd;
+    cFMResultKey* mpCap;
+};
+struct cFMTemplateDB {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08();
+    virtual bool Query(cFMResultVec* pOut, int flag, cFMConstraintVec* pConstraints);   // +0x24
+};
+cFMTemplateDB* __cdecl FUN_0067cb40();                  // 0x0067cb40
+extern uint32_t g_15a8574;                              // 0x015a8574
+
+static void AddRangeConstraint(cFMConstraintVec* pVec, uint32_t parameter, int lo, int hi)
+{
+    if (lo >= 0 || hi >= 0) {
+        int zero = 0;
+        const int kMax = 10;
+        const int* pLow = lo > 0 ? &lo : &zero;
+        int low = *pLow;
+        int upper = hi == -1 ? kMax : hi;
+        int cap = kMax;
+        const int* pHigh = upper < cap ? &upper : &cap;
+        cFMConstraint constraint(parameter, 0, (uint32_t)low, (uint32_t)(*pHigh + 1));
+        pVec->PushBack(constraint);
+    }
 }
 
 // @ 0x00e84f30
-void __cdecl GetPollinatedCell()
+// Looks up a pollinated cell: the template whose 0x2dd90af equals 0x3d97a8e4 and whose two counters fall in the
+// given ranges; the first hit is written to pOut, else a fixed default key.
+void __cdecl GetPollinatedCell(cFMResultKey* pOut, int lo0, int hi0, int lo1, int hi1)
 {
+    cFMConstraintVec constraints = { 0, 0, 0 };
+    {
+        cFMConstraint equal(0x2dd90af, 0, 0x3d97a8e4);
+        constraints.PushBack(equal);
+    }
+    AddRangeConstraint(&constraints, 0xdddd0001, lo1, hi1);
+    AddRangeConstraint(&constraints, 0xdddd0000, lo0, hi0);
+
+    cFMResultVec found = { 0, 0, 0 };
+    if (!FUN_0067cb40()->Query(&found, 1, &constraints)) {
+        pOut->mField08 = g_15a8574;
+        pOut->mField00 = 0xa1c46df2;
+        pOut->mField04 = 0x3d97a8e4;
+    } else {
+        pOut->mField00 = found.mpBegin->mField00;
+        pOut->mField04 = found.mpBegin->mField04;
+        pOut->mField08 = found.mpBegin->mField08;
+    }
+    if (found.mpBegin && ((int*)found.mpBegin)[-1])
+        operator delete[](found.mpBegin);
+    ConstraintVectorDestroy(&constraints);
 }

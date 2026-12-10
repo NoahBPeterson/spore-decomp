@@ -1395,15 +1395,27 @@ cBehaviorSpaceTurret::cBehaviorSpaceTurret()
     mnSdrBeamLifetime = 8;}
 
 // @ 0x00d55060
+// Samples a helix: each step rotates (fArg9, fArg10, fArg11) by the quaternion (fArg6..8 * sin(a/2), cos(a/2)) and
+// scales it by fArg12 around the centre (fArg3, fArg4, fArg5).
 void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
 {
     pVertices->Clear();
     pVertices->reserve(nSamples);
     float fStep = gsSpaceHelixStep / (float)nSamples;
+    float fAngle = 0.0f;
     for (int i = 0; i < nSamples; ++i) {
-        float fHalf = (float)i * 0.5f;
+        float fHalf = fAngle * gkHalf;
         float fSin = (float)sin(fHalf);
         float fCos = (float)cos(fHalf);
+        float qx = fArg6 * fSin;
+        float qy = fArg7 * fSin;
+        float qz = fArg8 * fSin;
+        float xx = qx * qx, yy = qy * qy, zz = qz * qz;
+        float xy = qx * qy, xz = qx * qz, yz = qy * qz;
+        float wx = fCos * qx, wy = fCos * qy, wz = fCos * qz;
+        float x = ((xy - wz) * fArg10 + (xz + wy) * fArg11) * gkTwo + (gkOne - (yy + zz) * gkTwo) * fArg9;
+        float y = ((xy + wz) * fArg9 + (yz - wx) * fArg11) * gkTwo + (gkOne - (xx + zz) * gkTwo) * fArg10;
+        float z = ((xz - wy) * fArg9 + (yz + wx) * fArg10) * gkTwo + (gkOne - (xx + yy) * gkTwo) * fArg11;
         float v[3];
         v[0] = fArg6 * fSin + fArg3;
         v[1] = fArg7 * fSin + fArg4;
@@ -1414,9 +1426,11 @@ void SpaceTurret_SampleHelix(int nSamples, cVector3Array* pVertices, float fArg3
 }
 
 // @ 0x00d552c0
+// Samples a checkerboard grid (squares of equal row/column parity) spanning fArg12 along the axes fArg6..8 and
+// fArg9..11 around the centre (fArg3, fArg4, fArg5).
 void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
 {
-    int nCount = GetDetailLevelCount();
+    int nCount = (int)sqrt((double)nSamples);
     if (nCount < 1)
         nCount = 1;
     pVertices->Clear();
@@ -1424,8 +1438,12 @@ void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3,
     float fStep = (fArg12 / (float)nCount) * 2.0f;
     for (int i = 0; i < nCount; ++i) {
         for (int j = 0; j < nCount; ++j) {
-            if (((i & 1) == 0) && ((j & 1) == 0))
+            bool bOddRow = (i & 1) > 0;
+            bool bOddColumn = (j & 1) > 0;
+            if (bOddRow != bOddColumn)
                 continue;
+            float fRow = (float)i * fStep;
+            float fColumn = (float)j * fStep;
             float v[3];
             v[0] = fArg3 + (float)j * fStep - fArg12;
             v[1] = fArg4;
@@ -1436,6 +1454,8 @@ void SpaceTurret_SampleGrid(int nSamples, cVector3Array* pVertices, float fArg3,
 }
 
 // @ 0x00d554f0
+// Emits the centre, then (for four or more samples) groups of four points at +-t along the axes fArg6..8 and
+// fArg9..11, t growing in steps of fArg12 / (nCount / 4).
 void SpaceTurret_SampleCorners(uint32_t nCount, cVector3Array* pVertices, float fArg3, float fArg4, float fArg5, float fArg6, float fArg7, float fArg8, float fArg9, float fArg10, float fArg11, float fArg12)
 {
     pVertices->Clear();

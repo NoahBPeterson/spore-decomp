@@ -23,6 +23,7 @@ extern "C" void FUN_00d3d420();
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
+#include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  *SP_NounManager();                         // 0x00b3d300
@@ -2513,13 +2514,73 @@ void FUN_00cfab90(void)
 void FUN_00cfadf0(void)
 {}
 
+// The mode strategy remembers which of the 0x1c cursor states were enabled while it hides them all.
+struct cCursorByteVec {
+    uint8_t* mpBegin;                                   // +0x00
+    uint8_t* mpEnd;                                     // +0x04
+    uint8_t* mpCapacity;                                // +0x08
+    void Insert(uint8_t* pPosition, uint32_t count, const uint8_t& value);   // 0x005151b0
+};
+struct cCursorStateManager {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void SetCursorState(int cursor, int enabled);        // +0x5c
+    virtual bool GetCursorState(int cursor, int enabled);        // +0x60
+};
+struct cCursorTable {
+    bool FindLocal(uint32_t id);                        // 0x00801bb0
+};
+struct cCursorSaveStrategy {
+    uint8_t         pad00[0x2b];
+    uint8_t         mbCursorsSaved;                     // +0x2b
+    cCursorByteVec  mSavedCursors;                      // +0x2c
+};
+cCursorStateManager* __cdecl FUN_0067dd50();            // 0x0067dd50
+cCursorTable* __cdecl GetCursorTable();                 // 0x0067cab0
+
+// eastl vector::erase(first, end): moves the (empty) tail down and shortens the vector.
+static void EraseFrom(cCursorByteVec* pVec, uint8_t* pFirst)
+{
+    uint8_t* pLast = pVec->mpEnd;
+    uint8_t* pEnd = pVec->mpEnd;
+    memcpy(pFirst, pLast, pEnd - pLast);
+    pVec->mpEnd += pFirst - pLast;
+}
+
 // @ 0x00cfb040
-void FUN_00cfb040(void)
-{}
+// Restores the cursor states saved by FUN_00cfb0b0.
+void __fastcall FUN_00cfb040(cCursorSaveStrategy* self)
+{
+    if (self->mbCursorsSaved) {
+        for (int cursor = 0; cursor <= 0x1b; cursor++) {
+            if (self->mSavedCursors.mpBegin[cursor])
+                FUN_0067dd50()->SetCursorState(cursor, 1);
+        }
+        EraseFrom(&self->mSavedCursors, self->mSavedCursors.mpBegin);
+        self->mbCursorsSaved = 0;
+        GetCursorTable()->FindLocal(0x1002);
+    }
+}
 
 // @ 0x00cfb0b0
-void FUN_00cfb0b0(void)
-{}
+// Saves the state of all 0x1c cursors into the byte vector.
+void __fastcall FUN_00cfb0b0(cCursorSaveStrategy* self)
+{
+    cCursorByteVec* pSaved = &self->mSavedCursors;
+    if ((uint32_t)(pSaved->mpEnd - pSaved->mpBegin) < 0x1c) {
+        uint8_t zero = 0;
+        pSaved->Insert(pSaved->mpEnd, 0x1c - (uint32_t)(pSaved->mpEnd - pSaved->mpBegin), zero);
+    } else {
+        EraseFrom(pSaved, pSaved->mpBegin + 0x1c);
+    }
+    for (int cursor = 0; cursor <= 0x1b; cursor++)
+        pSaved->mpBegin[cursor] = FUN_0067dd50()->GetCursorState(cursor, 1) & 1;
+    GetCursorTable()->FindLocal(0x1003);
+    self->mbCursorsSaved = 1;
+}
 
 // @ 0x00cfb140
 void FUN_00cfb140(void)
@@ -2542,9 +2603,83 @@ void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
     return 0;
 }
 
+// Cities that need nouns and the vehicles that populate them, as used by FinishMaxLoad.
+extern "C" void FUN_00ae72d0();                         // 0x00ae72d0
+struct cSPVector3Loaded { float x, y, z; };
+extern const cSPVector3Loaded g_169d2cc;                // 0x0169d2cc (unset spawn point)
+struct cResourceKeyLoaded { uint32_t mInstance, mType, mGroup; };
+struct cVehicleLoaded {
+    void FUN_00ca80e0(uint32_t value);                  // 0x00ca80e0
+};
+struct cCityLoaded {
+    int  FUN_00bd9b50();                                // 0x00bd9b50 (nouns currently placed)
+    void OverwriteNounsFromNounManager(uint32_t key);   // 0x00be7370
+    cSPVector3Loaded GetVehicleSpawnPoint(int locomotion);   // 0x00bdca30
+    cVehicleLoaded* FUN_00bddda0(int a, int b, cResourceKeyLoaded key, int c);   // 0x00bddda0
+};
+struct cCivilizationLoaded {
+    struct CityList { cCityLoaded*** mpBegin; cCityLoaded*** mpEnd; };
+    CityList* GetCities();                              // 0x00bef6c0
+    const cResourceKeyLoaded& GetModelTypeKey(uint32_t modelType);   // 0x00bf9770
+};
+struct cCivilizationListLoaded {
+    cCivilizationLoaded** mpBegin;
+    cCivilizationLoaded** mpEnd;
+};
+struct cNounManagerLoaded {
+    cCivilizationListLoaded* GetCivilizationList();     // 0x00b25ca0
+};
+int __fastcall FUN_00bd8a00(cCityLoaded* pCity, void* unused);   // 0x00bd8a00 (nouns wanted)
+uint32_t __cdecl RadiusTableValue(int a, int b);        // 0x00c9e6d0
+
 // @ 0x00cfb660
+// Called when loading finishes: tops up the nouns of every city, then spawns vehicles at random cities until 50
+// exist (or 1000 attempts were made).
 void FUN_00cfb660(void)
-{}
+{
+    uint32_t nounKeys[3] = { 0xff10521, 0x1a55e4d, 0xecade42 };
+    int next = 0;
+
+    cGameNounManager* pNouns = (cGameNounManager*)NounManager();
+    tVecData* pCities = pNouns->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                  (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)&DAT_018c43e8);
+    cCityLoaded** pCity = (cCityLoaded**)pCities->mItems[0];
+    cCityLoaded** pCityEnd = (cCityLoaded**)pCities->mItems[1];
+    for (; pCity != pCityEnd; pCity++) {
+        cCityLoaded* city = *pCity;
+        while (city->FUN_00bd9b50() < FUN_00bd8a00(city, 0)) {
+            city->OverwriteNounsFromNounManager(nounKeys[next]);
+            next = (next + 1) % 3;
+        }
+    }
+
+    pNouns = (cGameNounManager*)NounManager();
+    tVecData* pVehicles = pNouns->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                    (void*)FUN_00ae72d0, (void*)FUN_00b1e500, (void*)&DAT_018c6de8);
+    int vehicleCount = (int)((void**)pVehicles->mItems[1] - (void**)pVehicles->mItems[0]);
+    cCivilizationListLoaded* pCivs = ((cNounManagerLoaded*)NounManager())->GetCivilizationList();
+    int civCount = (int)(pCivs->mpEnd - pCivs->mpBegin);
+    int civIndex = 0;
+    int attempts = 0;
+    while (vehicleCount < 0x32 && attempts < 1000) {
+        cCivilizationLoaded* civ = pCivs->mpBegin[civIndex];
+        if (civ->GetCities()->mpBegin != civ->GetCities()->mpEnd) {
+            cCityLoaded* city = **civ->GetCities()->mpBegin;
+            int a = (int)g_cRandomGlobal.RandomUint32Uniform(3);
+            int b = (int)g_cRandomGlobal.RandomUint32Uniform(3);
+            cResourceKeyLoaded key = civ->GetModelTypeKey(RadiusTableValue(a, b));
+            cSPVector3Loaded spawn = city->GetVehicleSpawnPoint(b);
+            if (spawn.x != g_169d2cc.x || spawn.y != g_169d2cc.y || spawn.z != g_169d2cc.z) {
+                cVehicleLoaded* pVehicle = city->FUN_00bddda0(a, b, key, 0);
+                if (pVehicle)
+                    pVehicle->FUN_00ca80e0(10);
+                vehicleCount++;
+            }
+        }
+        civIndex = (civIndex + 1) % civCount;
+        attempts++;
+    }
+}
 
 // @ 0x00cfd3a0
 namespace SP {

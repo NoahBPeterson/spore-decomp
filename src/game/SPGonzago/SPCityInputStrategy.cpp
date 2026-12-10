@@ -1830,7 +1830,8 @@ bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, con
 
 // @ 0x00cf28f0
 namespace SP {
-void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
+// A vector of 12-byte pick priorities (the growth path is the shared eastl insert).
+struct PickPriorityVec
 {
     PickPriorityVec vec;
     vec.mBegin = 0;

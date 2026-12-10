@@ -5982,6 +5982,31 @@ void __fastcall FUN_00d58b10(CityVis* self, void* edx, uint32_t id)
 }
 
 // @ 0x00d58c50
+struct cSimObjectsMgr_d58c50 {
+    void RegisterObject(Creature* pObject, bool flag);  // 0x00b48770
+    void* GetDefaultLocomotion();                       // 0x00c14350
+};
+cSimObjectsMgr_d58c50* __cdecl GetSimObjectsMgr_d58c50();   // 0x00b3d310
+struct cVarListEditor_d58c50 {
+    void SetListObject(void* pSource);                  // 0x00bcb660
+};
+struct cSpeciesProfileFloat_d58c50 {
+    uint8_t pad00[0x54c];
+    float   mField54c;                                  // +0x54c
+};
+struct cCreatureProfileHolder_d58c50 {
+    cSpeciesProfileFloat_d58c50* GetSpeciesProfile();   // 0x00c0bbd0
+};
+struct cPropertyListQuery_d58c50 {
+    bool GetDescription(uint32_t key) const;            // 0x006a25a0
+};
+struct cCitizenLocomotion_d58c50 {
+    void* Construct(Creature* pOwner);                  // 0x00d584b0
+};
+struct cLocomotiveHolder_d58c50 {
+    void SetLocomotion(void* pLocomotion);              // 0x00c421b0
+};
+void __cdecl FUN_00c0d3a0_d58c50(Creature* pCreature);  // 0x00c0d3a0
 void __fastcall FUN_00d58c50(CityVis* self, void* edx, Creature* p)
 {
     (void)edx;
@@ -6368,16 +6393,59 @@ CityVis* __fastcall FUN_00d59940(CityVis* self, void* edx)
 }
 
 // @ 0x00d599a0
+// True when no creature in the city's list (other than pTarget) has a radius reaching pTarget's position.
+struct cCreatureRefList_d599a0 {
+    void** mpBegin;                                     // +0x00
+    void** mpEnd;                                       // +0x04
+    uint32_t mField08;
+    uint32_t mAllocator;                                // +0x0c
+};
+struct cCreatureRefCopy_d599a0 {
+    void** mpBegin;                                     // +0x00
+    void** mpEnd;                                       // +0x04
+    uint32_t mField08[3];
+    void Construct(int count, void* pAllocator);        // 0x00b93c60
+};
+struct cCreatureCopyResult_d599a0 {
+    void*  mField00;
+    void** mpEnd;
+};
+void __cdecl FUN_00bdaa40(cCreatureCopyResult_d599a0* pOut, void** pFirst, void** pLast, void** pDest, void* pExclude);  // 0x00bdaa40
 bool __fastcall FUN_00d599a0(CityVis* self, void* edx, void* pTarget)
 {
     (void)edx;
-    void* city = self->mpCityAF0;
-    void* q = ((ISpat2*)city)->Get6c();
-    (void)q;
-    Vector3* pos = ((ISpat2*)((char*)pTarget + 0xc0))->Get2c();
-    Vector3 saved = *pos;
-    (void)saved;
-    return false;
+    cCreatureRefList_d599a0* pList = VC0<cCreatureRefList_d599a0*>(self->mpCityAF0, 0x68 / 4);
+    cCreatureRefCopy_d599a0 copy;
+    copy.Construct((int)(pList->mpEnd - pList->mpBegin), &pList->mAllocator);
+    void** pCopyBegin = copy.mpBegin;
+    cCreatureCopyResult_d599a0 result;
+    FUN_00bdaa40(&result, pList->mpBegin, pList->mpEnd, pCopyBegin, pTarget);
+    void** pCopyEnd = result.mpEnd;
+    int count = (int)(pCopyEnd - pCopyBegin);
+    const float* pTargetPos = VC0<const float*>((char*)pTarget + 0xc0, 0x2c / 4);
+    float tx = pTargetPos[0];
+    float ty = pTargetPos[1];
+    float tz = pTargetPos[2];
+    bool bFree = true;
+    for (int i = 0; i < count; i++) {
+        void* pCreature = pCopyBegin[i];
+        const float* pPos = VC0<const float*>(pCreature, 0x2c / 4);
+        float dx = pPos[0] - tx;
+        float dy = pPos[1] - ty;
+        float dz = pPos[2] - tz;
+        float distance = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (VC0<float>(pCreature, 0x74 / 4) > distance) {
+            bFree = false;
+            break;
+        }
+    }
+    for (void** pRef = pCopyBegin; pRef < pCopyEnd; pRef++) {
+        if (*pRef)
+            VC0<void>(*pRef, 0xc0 / 4);
+    }
+    if (pCopyBegin && ((int*)pCopyBegin)[-1])
+        operator delete[](pCopyBegin);
+    return bFree;
 }
 
 // @ 0x00d59b00
@@ -7621,8 +7689,49 @@ cActionCircle_s00d5_ccf0& cActionCircle_s00d5_ccf0::operator=(const cActionCircl
 }
 
 // @ 0x00d5d5b0
-void FUN_00d5d5b0(void)
-{}
+// Hands every agent a plaza slot (in agent order, while slots last) and records the slot position per agent.
+struct tPlazaSlot_d5d5b0 {
+    uint8_t mField00[0x0c];
+    float   mPosition[3];                               // +0x0c
+    uint8_t mField18[0];
+    void Clear();                                       // 0x00afa0a0
+    void Reserve(void* pAgent);                         // 0x00afa030
+};
+struct cVector3Array_d5d5b0 {
+    void Resize(int count);                             // 0x00473810
+};
+struct cRestartTimer_d5d5b0 {
+    void Restart();                                     // 0x00bc3130
+};
+float* __cdecl FUN_00d917f0(float* pOut, void* pAgent); // 0x00d917f0
+void __fastcall FUN_00d5d5b0(CityVis* self)
+{
+    int slotCount = (int)((F<char*>(self, 0x60) - F<char*>(self, 0x5c)) / 0x18);
+    int agentCount = (int)(self->mpVecA68 - self->mpVecA64);
+    ((cVector3Array_d5d5b0*)((char*)self + 0xb6c))->Resize(agentCount);
+    for (tPlazaSlot_d5d5b0* pSlot = F<tPlazaSlot_d5d5b0*>(self, 0x5c); (char*)pSlot != F<char*>(self, 0x60); pSlot++)
+        pSlot->Clear();
+    float* pPositions = F<float*>(self, 0xb6c);
+    float scratch[3];
+    for (int i = 0; i < agentCount; i++) {
+        void* pAgent = self->mpVecA64[i];
+        float* pDest = pPositions + i * 3;
+        if (i < slotCount) {
+            tPlazaSlot_d5d5b0* pSlot = F<tPlazaSlot_d5d5b0*>(self, 0x5c) + i;
+            pSlot->Reserve(pAgent);
+            pDest[0] = pSlot->mPosition[0];
+            pDest[1] = pSlot->mPosition[1];
+            pDest[2] = pSlot->mPosition[2];
+        } else {
+            float* pSrc = FUN_00d917f0(scratch, pAgent);
+            pDest[0] = pSrc[0];
+            pDest[1] = pSrc[1];
+            pDest[2] = pSrc[2];
+        }
+    }
+    ((cRestartTimer_d5d5b0*)((char*)self + 0x188))->Restart();
+    F<uint32_t>(self, 0x1a8) = g_randomGlobal.RandomUint32Uniform(3);
+}
 
 // @ 0x00d5d880
 void cCityVisualizer_s00d5_d880::AllegianceUpdate()
