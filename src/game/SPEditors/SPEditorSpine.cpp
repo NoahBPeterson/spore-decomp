@@ -2238,19 +2238,21 @@ class cHavokMemory {
   virtual void* Allocate(int size, int type);   // +0x10
 };
 extern cHavokMemory* g_16e4178;   // 0x016e4178 hkMemory::s_instance
-struct __declspec(align(16)) hkWorldCinfoSpine {
+struct hkWorldCinfoSpine {
   hkWorldCinfoSpine();                  // 0x010880e0
   void setBroadPhaseWorldSize(float);   // 0x010881d0
   char data[0xa0];
 };
-struct __declspec(align(16)) hkRigidBodyCinfoSpine {
+typedef __declspec(align(16)) hkWorldCinfoSpine hkWorldCinfoSpineAligned;
+struct hkRigidBodyCinfoSpine {
   hkRigidBodyCinfoSpine();              // 0x01087ed0
   char data[0xb4];
 };
+typedef __declspec(align(16)) hkRigidBodyCinfoSpine hkRigidBodyCinfoSpineAligned;
 struct hkReferencedSpine {
   virtual void Delete(int flags);
   unsigned short mMemSize;     // +4
-  unsigned short mRefCount;    // +6
+  short mRefCount;             // +6
   void Release()
   {
     if (mMemSize != 0 && --mRefCount == 0)
@@ -2320,7 +2322,7 @@ cSpine76* cSpine76::Construct()
 
   LoadStaticTuning();
 
-  hkWorldCinfoSpine worldInfo;
+  hkWorldCinfoSpineAligned worldInfo;
   float broadPhaseSize = g_15180c0;
   *(float*)(worldInfo.data + 0x10) = 0.0f;
   *(float*)(worldInfo.data + 0x14) = 0.0f;
@@ -2358,7 +2360,7 @@ cSpine76* cSpine76::Construct()
     wrapper = 0;
   *(void**)(base + 0x18) = wrapper;
 
-  hkRigidBodyCinfoSpine bodyInfo;
+  hkRigidBodyCinfoSpineAligned bodyInfo;
   float extent = g_15180c0 * g_13f893c;
   float extentW = g_15180c0 * g_1485378;
   float halfExtents[4];
