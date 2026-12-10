@@ -92,22 +92,199 @@ int* WStrErase::Fn8e3a70(uint32 pos, uint32 count)
     return pThis;
 }
 
+// A string as retail's URL helpers see it: begin and end pointers, with the out-of-line members at their addresses.
+struct URLString {
+    wchar16* mpBegin;
+    wchar16* mpEnd;
+    void* assign(wchar16* first, wchar16* last);    // 0x00678ee0
+    void* append(wchar16* first, wchar16* last);    // 0x00672750
+    void* assignCStr(const wchar16* text);          // 0x00678ff0
+    int   find(int ch, int from);                   // 0x008364c0
+    void* appendCStr(const wchar16* text);          // 0x005d6fc0
+    void* appendChar(wchar16 ch);                   // 0x008e3f10
+};
+extern "C" int FUN_00920f00(void* path);            // 0x00920f00 NormalizeSeparators
+extern "C" const wchar16 g_1436e9c[];               // 0x01436e9c L"file:"
+extern "C" const wchar16 g_1436e88[];               // 0x01436e88 L"localhost"
+extern "C" const wchar16 g_13fa030[];               // 0x013fa030 L"/"
+
 // @ 0x008e3b90
-uint32 Fn8e3b90(wchar16* url, int* outStr)
+bool Fn8e3b90(wchar16* url, int* outStr)
 {
-    if (url == 0) return 0;
-    wchar16* scheme = (wchar16*)Fn8e38b0(url);
-    if (scheme && _wcsnicmp((const wchar_t*)url, L"file:", 5) == 0) {
+    URLString* out = (URLString*)outStr;
+    if (url == 0)
+        return false;
+    wchar16* scheme = (wchar16*)(size_t)Fn8e38b0(url);
+    if (scheme != 0) {
+        if (_wcsnicmp((const wchar_t*)url, (const wchar_t*)g_1436e9c, 5) != 0)
+            return false;
         url = scheme + 1;
     }
-    (void)outStr;
-    return 1;
+
+    if (url[0] == 0x2f && url[1] == 0x2f) {
+        wchar16* host = url + 2;
+        wchar16* hostEnd = Fn8e3900(host);
+        uint32 length = (uint32)(hostEnd - host);
+        if (length != 0 && (length != 9 || _wcsnicmp((const wchar_t*)host, (const wchar_t*)g_1436e88, 9) != 0))
+            return false;
+        url = hostEnd;
+    }
+
+    wchar16* segment = url;
+    wchar16* segmentEnd = Fn8e3960(url);
+    if (segment[0] == 0x2f) {
+        wchar16* rootScan = (wchar16*)g_13fa030;
+        do {
+            ++rootScan;
+        } while (*rootScan);
+        wchar16* rootEnd = (wchar16*)g_13fa030 + (rootScan - (wchar16*)g_13fa030);
+        out->assign((wchar16*)g_13fa030, rootEnd);
+        segment += 1;
+    } else if (out->mpBegin != out->mpEnd) {
+        *out->mpBegin = 0;
+        out->mpEnd = out->mpBegin;
+    }
+
+    if (iswctype((wint_t)segment[0], 0x103) && segment[1] == 0x7c) {
+        out->assign(segment, segmentEnd);
+        out->mpBegin[1] = 0x3a;
+    } else {
+        out->append(segment, segmentEnd);
+    }
+    FUN_00920f00(out);
+    return true;
+}
+
+extern "C" const wchar16 g_1409f64[];               // 0x01409f64 L"."
+extern "C" const wchar16 g_1436ea8[];               // 0x01436ea8 L".."
+
+static __forceinline wchar16* WEnd16(wchar16* text)
+{
+    wchar16* end = text;
+    while (*end)
+        ++end;
+    return text + (end - text);
 }
 
 // @ 0x008e3fa0
 void* Fn8e3fa0(void** out, wchar16* base, wchar16* rel)
 {
-    (void)base; (void)rel;
-    if (out) { *out = 0; }
+    URLString* result = (URLString*)out;
+
+    if (result->mpBegin != result->mpEnd) {
+        *result->mpBegin = 0;
+        result->mpEnd = result->mpBegin;
+    }
+
+    if (rel[0] == 0) {
+        result->assign(base, WEnd16(base));
+        return out;
+    }
+
+    if (rel[0] == 0x23) {
+        result->assign(base, WEnd16(base));
+        ((WStrErase*)result)->Fn8e3a70((uint32)result->find(0x23, 0), 0xffffffffu);
+        result->append(rel, WEnd16(rel));
+        return out;
+    }
+
+    if (Fn8e38b0(rel) != 0) {
+        result->assignCStr(rel);
+        return out;
+    }
+
+    wchar16* p = base;
+    int scheme = (int)(size_t)Fn8e38b0(base);
+    if (scheme != 0) {
+        p = (wchar16*)((char*)(size_t)scheme + 2);
+        result->assign(base, p);
+    }
+
+    if (rel[0] != 0x2f || rel[1] != 0x2f) {
+        wchar16* q = p;
+        if (p[0] == 0x2f && p[1] == 0x2f) {
+            q = Fn8e3900(p + 2);
+            result->assign(p, q);
+        }
+        if (rel[0] != 0x2f) {
+            wchar16* dirEnd = Fn8e3960(q);
+            wchar16* segEnd = Fn8e3960(rel);
+            result->append(q, dirEnd);
+            if (rel < segEnd) {
+                Fn8e3a10((int*)result, (int)(dirEnd - base));
+                wchar16* c0 = rel;
+                wchar16* c1 = rel + 1;
+                wchar16* c2 = rel + 2;
+                do {
+                    if (*c0 != 0x2e) {
+                        result->appendChar(*c0);
+                        ++c0; ++c1; ++c2;
+                        continue;
+                    }
+                    if (*c1 == 0x2f) {
+                        c0 += 2; c1 += 2; c2 += 2;
+                        continue;
+                    }
+                    if (c1 == segEnd) {
+                        ++c0; ++c1; ++c2;
+                        continue;
+                    }
+                    if (*c1 != 0x2e) {
+                        result->appendChar(*c0);
+                        ++c0; ++c1; ++c2;
+                        continue;
+                    }
+                    if (*c2 == 0x2f) {
+                        c0 += 3; c1 += 3; c2 += 3;
+                        if (Fn8e3a10((int*)result, (int)(dirEnd - base)) == 0)
+                            result->appendCStr(g_1409f64);
+                    } else {
+                        if (c2 != segEnd) {
+                            result->appendChar(*c0);
+                            ++c0; ++c1; ++c2;
+                            continue;
+                        }
+                        c0 += 2; c1 += 2; c2 += 2;
+                        if (Fn8e3a10((int*)result, (int)(dirEnd - base)) == 0)
+                            result->appendCStr(g_1436ea8);
+                    }
+                } while (c0 < segEnd);
+            } else if (rel[0] != 0x3b) {
+                wchar16* s = dirEnd;
+                if (rel[0] != 0x3b) {
+                    if (s[0] == 0x3b) {
+                        int w = iswctype(0x3b, 0x157);
+                        while (w != 0 && s[0] != 0x3f && s[0] != 0x23) {
+                            result->appendChar(s[0]);
+                            ++s;
+                            w = iswctype(s[0], 0x157);
+                        }
+                    }
+                    if (rel[0] != 0x3f) {
+                        if (s[0] == 0x3f) {
+                            int w = iswctype(0x3f, 0x157);
+                            while (w != 0 && s[0] != 0x23) {
+                                result->appendChar(s[0]);
+                                ++s;
+                                w = iswctype(s[0], 0x157);
+                            }
+                        }
+                        if (rel[0] != 0x23) {
+                            if (s[0] == 0x23) {
+                                int w = iswctype(0x23, 0x157);
+                                while (w != 0) {
+                                    result->appendChar(s[0]);
+                                    ++s;
+                                    w = iswctype(s[0], 0x157);
+                                }
+                            }
+                            return out;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    result->appendCStr(rel);
     return out;
 }
