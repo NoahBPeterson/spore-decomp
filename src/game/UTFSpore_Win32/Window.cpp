@@ -258,6 +258,9 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
     struct {
       unsigned char mStateBits0_0 : 1;
       bool mbAncestorClip : 1;
+      bool mbClipChild : 1;
+      unsigned char mStateBits0_3 : 1;
+      unsigned char mbQueued : 1;
     };
   };
   union {
@@ -890,6 +893,41 @@ void WindowLayout::UpdateAncestorFlags()
     if (set != (bool)child->mbAncestorClip) {
       child->mbAncestorClip = set;
       child->UpdateAncestorFlags();
+    }
+  }
+}
+
+// @ 0x00960b40
+void WindowLayout::UpdateChildClipFlags()
+{
+  bool set = mbClipChild || (!mStateBits0_0 && !(mFlags & 1));
+  eastl::intrusive_list_node* end = &mChildList.mAnchor;
+  if (set) {
+    for (eastl::intrusive_list_node* it = end->mpNext; it != end; it = it->mpNext) {
+      WindowLayout* child = it ? FromChildNode(it) : 0;
+      if (!child->mbClipChild) {
+        child->mbQueued = 0;
+        child->mbClipChild = 1;
+        eastl::intrusive_list_node* n = &child->mInvalidationNode;
+        if (n->mpPrev != 0) {
+          _ReadWriteBarrier();
+          eastl::intrusive_list_node* next = n->mpNext;
+          eastl::intrusive_list_node* prev = n->mpPrev;
+          prev->mpNext = next;
+          next->mpPrev = prev;
+          n->mpNext = 0;
+          n->mpPrev = 0;
+        }
+        child->UpdateChildClipFlags();
+      }
+    }
+  } else {
+    for (eastl::intrusive_list_node* it = end->mpNext; it != end; it = it->mpNext) {
+      WindowLayout* child = it ? FromChildNode(it) : 0;
+      if (child->mbClipChild) {
+        child->mbClipChild = 0;
+        child->UpdateChildClipFlags();
+      }
     }
   }
 }
