@@ -1,0 +1,2 @@
+00c41f30 ~40 regalloc: retail keeps the GetMoveFlag() result in the dead first-argument stack slot (byte store, then a dword reload) and uses no ebx; ours keeps it in ebx (movsx)
+00c41ff0 ~40 regalloc: same as 00c41f30: the flag lives in the first-argument slot in retail, in ebx in ours
