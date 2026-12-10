@@ -11,7 +11,7 @@
 0070f8c0 176 SP::cMaterialManager::HasMaterial; map/mutex register shape differs
 007101f0 16 other: hash_map<uint32_t,AutoRef>::operator[] rewritten as find (0x645ed0) + insert (0x70f5a0) with a value-initialised pair; EH frame/locals differ
 007102b0 16 other: hash_map<uint32_t,AutoRef>::operator[] second instantiation; same shape as 0x007101f0
-007106d0 8 regalloc: vector::assign(first,last) rewritten with retail callees (FUN_00710190 realloc, DestroyRange, FUN_006f43e0 copy, FUN_0070ea70 uninitialized copy) and signed sar counts; register choice and final store order differ
+007106d0 4 regalloc: vector::assign(first,last) rewritten with retail callees (FUN_00710190 realloc, DestroyRange, FUN_006f43e0 copy, FUN_0070ea70 uninitialized copy) and signed sar counts; register choice and final store order differ
 00711070 54 other: vector::resize(uint32_t) calls InsertA (0x70fb00) / Shrink (0x70fa60) as members like retail; the EH frame retail wraps around it is missing
 007110f0 54 other: vector::resize(uint32_t) second instantiation (InsertB 0x70fd50, Shrink 0x70fab0); same EH frame difference
 00711220 49 other: vector::resize(uint32_t) calls InsertAtom (0x70ffa0) / FUN_006f43e0 + DestroyRange like retail; the EH frame retail wraps around it is missing
