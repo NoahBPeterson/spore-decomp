@@ -37,4 +37,3 @@ extern "C" void __stdcall FUN_00dfdf70(int a4, int a8)
     }
     return;
 }
-
