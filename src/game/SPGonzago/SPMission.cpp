@@ -16,6 +16,11 @@ extern "C" char g_146d840[];
 extern "C" char g_146dfb4[];
 extern "C" char g_146fbf0[];
 extern "C" char g_16e0d08[];
+extern "C" float g_13eb1bc;   // -1.0f
+extern "C" float g_1470f1c;   // 2.0f
+extern "C" float g_1471064;   // 0.5f
+extern "C" float g_1473c70;   // 10.0f
+extern "C" float g_1485378;   // 0.0f
 
 #include "SPGonzago/SPMissionTypes.h"
 
@@ -262,8 +267,7 @@ cEmpire* cSPMission::GetEmpire()
     int id = mCachedEmpireID94;
     if (id == -1)
         return mpEmpire98;
-    cStarManager* mgr = GetStarManager((u32)id);
-    cEmpire* e = mgr->GetEmpireByID();
+    cEmpire* e = GetStarManager()->GetEmpireByID((u32)id);
     cEmpire* old = mpEmpire98;
     if (e == old)
         return old;
@@ -678,8 +682,7 @@ void cSPMission_s00c4_5860::RemoveToolVector1bc()
             void* item = (*(void*(__thiscall**)(void*, u32, void*))((char*)*(void**)inv + 0x64))(inv, 0, key);
             item = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)inv + 0x60))(inv, item);
             if (item != 0) {
-                void* r = FUN_010666a0(item);
-                FUN_0106f120(r);
+                FUN_010666a0()->FUN_0106f120(item);
             }
             off += 0xc;
             --n;
@@ -700,8 +703,7 @@ void cSPMission_s00c4_5860::RemoveToolVector1a8()
             void* item = (*(void*(__thiscall**)(void*, u32, void*))((char*)*(void**)inv + 0x64))(inv, 1, key);
             item = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)inv + 0x60))(inv, item);
             if (item != 0) {
-                void* r = FUN_010666a0(item);
-                FUN_0106f120(r);
+                FUN_010666a0()->FUN_0106f120(item);
             }
             off += 0xc;
             --n;
@@ -906,8 +908,8 @@ u32 cSPMission_s00c4_5860::CanAccept()
 void cSPMission_s00c4_5860::OnReject()
 {
     if ((mFlags130 & 8) != 0) {
-        cMissionManager* mm = (cMissionManager*)GetMissionManager(*(u32*)&mRewardMoney);
-        mm->Event();
+        cMissionManager* mm = (cMissionManager*)GetMissionManager();
+        mm->Event(*(u32*)&mRewardMoney);
     }
     cEntity* owner = (cEntity*)GetOwnerEmpire();
     if (owner != 0 && owner != (cEntity*)GetPlayerEmpire()) {
@@ -925,8 +927,7 @@ void cSPMission_s00c4_5860::OnReject()
             cRelationshipManager* rm2 = RelationshipManager();
             rm2->RelGetRelation(oid2, id2, 0);
         }
-        cSPUILayoutCtor();
-        cSPUILayoutAdd();
+        CommScreenGet_00dd1ca0()->FUN_00dd27c0();
     }
     SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(4));
     v->SetDataSize(8);
@@ -966,7 +967,7 @@ void cSPMission_s00c4_5860::OnFail()
         RelationshipManager()->RecordEvent(oid, GetPlayerEmpireID(), 0x526e51c, rel);
         u32 oid2 = owner->mEmpireID;
         RelationshipManager()->RelGetRelation(oid2, GetPlayerEmpireID(), 0);
-        cSPUILayoutGet_c469f0()->FUN_00dd27c0();
+        CommScreenGet_00dd1ca0()->FUN_00dd27c0();
     }
     SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(7));
     v->SetDataSize(8);
@@ -1005,8 +1006,9 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c46ab0()
     u32 shifted = mFlags >> 3;
     bool requiresCheck = (shifted & 1) != 0;
     if (requiresCheck) {
-        cSPMissionManager* mm = GetMissionManager((void*)(uintptr_t)mMissionId);
-        mm->Event();
+        // retail pushes the id before the getter call; only this shape reproduces that order
+        cSPMissionManager* mm = GetMissionManagerPushed((void*)(uintptr_t)mMissionId);
+        mm->EventPushed();
     }
     if ((mFlags & 1) != 0)
         UpdateHints(0);
@@ -1144,10 +1146,10 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c47240()
 
 // @ 0x00c472c0
 namespace SP {
-bool __thiscall cSPMission_s00c4_6ab0::FUN_00c472c0()
+u32 __thiscall cSPMission_s00c4_6ab0::FUN_00c472c0()
 {
     cSPMission_s00c4_6ab0* pOwner = mpMissionManager ? mpMissionManager : this;
-    bool result = GetMissionManager(pOwner)->FUN_00febf80();
+    u32 result = GetMissionManager()->FUN_00febf80(pOwner);
     _ReadWriteBarrier();
     return result;
 }
@@ -1222,7 +1224,7 @@ void __thiscall cSPMission_s00c4_6ab0::StartCompletedFeedbackTimer()
     mFeedbackTimer.Restart();
 
     cSPMission_s00c4_6ab0* pOwner = mpMissionManager ? mpMissionManager : this;
-    if (!GetMissionManagerOf(pOwner, 0)->IsCompletedFeedbackActive())
+    if (!GetMissionManager()->IsCompletedFeedbackActive(pOwner, 0))
         return;
 
     cAudioSystem* pAudio = GetSystemAT();
@@ -2096,187 +2098,136 @@ void SPObject::FUN_00c49890(MissionWideStringAlloc* out)
 }
 
 // @ 0x00c498e0
-void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
+bool cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
 {
-    u8* p = (u8*)this;
-    if ((*(char(__thiscall**)(void*))((char*)vtbl(this) + 0x158))(this) != 0) {
-        return;
-    }
-    if (param == 0) {
-        u32 f = ldu32(p, 0x130);
-        if (((f >> 1) & 1) != 0) {
-            return;
-        }
+    if ((*(char(__thiscall**)(void*))((char*)vtbl(this) + 0x158))(this) != 0)
+        return false;
+    if (param == 0 && ((mFlags130 >> 1) & 1) != 0)
+        return false;
+
+    // drop the effects shown last time
+    u32 count = (u32)(mStarMapEffects108.mpEnd - mStarMapEffects108.mpBegin);
+    for (; count != 0; --count) {
+        GetStarMap()->RemoveVisual(mStarMapEffects108.mpEnd[-1], 0);
+        --mStarMapEffects108.mpEnd;
     }
 
-    // pop the event-log vector (this+0xcc), removing each visual
-    int cnt = (ld32(p, 0xd0) - ld32(p, 0xcc)) >> 2;
-    for (int i = cnt; i != 0; i--) {
-        int tail = ld32(p, 0xd0);
-        u32 v = *(u32*)(tail - 4);
-        void* vis = FUN_01046fc0((void*)v, 0);
-        RemoveVisual(vis, v, 0);
-        st32(p, 0xd0, ld32(p, 0xd0) - 4);
+    if (mpPlanet9c == 0 || mpPlanet1e8 == 0)
+        return false;
+    StarRec98* a = mpPlanet9c->mpStar13c->FUN_00b8de30();
+    if (a == 0)
+        return false;
+    StarRec98* b = mpPlanet1e8->mpStar13c->FUN_00b8de30();
+    if (b == 0 || b == a)
+        return false;
+
+    if (mField104 != -1) {
+        GetStarMap()->RemoveVisual(mField104, 0);
+        mField104 = -1;
     }
 
-    if (ldu32(p, 0x9c) == 0) {
-        return;
-    }
-    if (ld32(p, 0x1e8) == 0) {
-        return;
-    }
-    void* a = FUN_00b8de30((void*)(ld32(*(void**)((char*)p + 0x9c), 0x13c)));
-    int local10 = (int)a;
-    if (a == 0) {
-        return;
-    }
-    void* b = FUN_00b8de30((void*)(ld32(*(void**)((char*)p + 0x1e8), 0x13c)));
-    int ebx = (int)b;
-    if (b == 0) {
-        return;
-    }
-    if (ebx == local10) {
-        return;
-    }
-    if (ld32(p, 0x104) != -1) {
-        u32 v = ldu32(p, 0x104);
-        void* vis = FUN_01046fc0((void*)v, 0);
-        RemoveVisual(vis, v, 0);
-        st32(p, 0x104, -1);
+    u32 color = (Cast(0x463329e) != 0 ? 0xad67641f : 0) + 0x9d157d80;
+    void* marker = GetStarMap()->CreateStarRecordVisual(b, 0x166521a5, color);
+    u32 markerHandle = (u32)marker;
+    if (marker != 0) {
+        GetStarMap()->FUN_01044d70(marker, 0);
+        mStarMapEffects108.push_back(markerHandle);
     }
 
-    int r = (*(int(__thiscall**)(void*, u32))((char*)vtbl(this) + 0xc))(this, 0x463329e);
-    u32 off = (r != 0) ? 0xad67641f : 0;
-    u32 color = off + 0x9d157d80;
-    void* vis = CreateStarRecordVisual(FUN_01046fc0((void*)ebx, 0x166521a5), (u32)ebx, color);
-    int local14 = (int)vis;
-    if (vis != 0) {
-        FUN_01044d70(FUN_01046fc0(vis, 0), 0);
-        SimpleVectorPushBack((char*)p + 0x108, (const u32*)&local14);
-    }
-
-    int sel;
+    StarRec98* from;
+    StarRec98* to;
     if (param != 0) {
-        int t = local10; local10 = ebx; sel = t;
+        from = a;
+        to = b;
     } else {
-        sel = local10; local10 = ebx;
-    }
-    ebx = sel;
-
-    u32 v = ldu32(p, 0x104);
-    void* vis2 = CreateStarRecordVisual(FUN_01046fc0((void*)ebx, 0x166521a5), (u32)ebx, 0x49ca7b6);
-    st32(p, 0x104, (int)vis2);
-    void* inner = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)ebx, 0x70)), (u32)vis2), (u32)vis2);
-    int edi = (int)inner;
-    FUN_01044d70(FUN_01046fc0((void*)ldu32(p, 0x104), 0), 0);
-    u32 colv = (u32)FUN_00c472c0(this);
-    u8 vec[12];
-    ColorToVector3(vec, colv);
-    (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)edi) + 0x40))((void*)edi, 5, vec, 1);
-
-    void* cities = FUN_00b8de30((void*)(ld32((void*)ebx, 0x13c)));
-    float* c0 = (float*)FUN_00bb1080b(cities);
-    float baseX = c0[0], baseY = c0[1], baseZ = c0[2];
-    float* c1 = (float*)FUN_00bb1080b((void*)local10);
-    float dX = c1[0] - baseX;
-    float dY = c1[1] - baseY;
-    float dZ = c1[2] - baseZ;
-    int steps = (int)(long long)(sqrtf(dX*dX + dY*dY + dZ*dZ) * 10.0f);
-    int n = steps + 1;
-    float len = (float)n;
-    float inv = 1.0f / len;
-    float stepX = dX * inv, stepY = dY * inv, stepZ = dZ * inv;
-    float px = baseX, py = baseY, pz = baseZ;
-    u8 pv[12];
-    int total = 0;
-    for (int i = steps + 1; i != 0; i--) {
-        *(float*)(pv) = px; *(float*)(pv+4) = py; *(float*)(pv+8) = pz;
-        VectorPushBack3((char*)p + 0x108, &total, pv);
-        px += stepX; py += stepY; pz += stepZ;
-        total = 0;
+        from = b;
+        to = a;
     }
 
-    int n2 = (steps + 1) * 3;
-    void* vis3 = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)ebx, 0x70)), ldu32(p, 0x104)), ldu32(p, 0x104));
-    if (vis3 == 0) {
-        return;
+    mField104 = (int)GetStarMap()->CreateStarRecordVisual(to, 0x166521a5, 0x49ca7b6);
+    MapEffect98* fx = GetStarMap()->Lookup(to->mKey70, mField104);
+    GetStarMap()->FUN_01044d70((void*)mField104, 0);
+    float colorVec[3];
+    ColorToVector3(colorVec, FUN_00c472c0());
+    fx->SetValue(5, colorVec, 1);
+
+    float* p0 = to->GetPosition();
+    float x = p0[0], y = p0[1], z = p0[2];
+    float* p1 = from->GetPosition();
+    float dx = p1[0] - x;
+    float dy = p1[1] - y;
+    float dz = p1[2] - z;
+    u32 n = (u32)(int)(long long)(sqrtf(dx * dx + dy * dy + dz * dz) * g_1473c70) + 1;
+    u32 points = n + 1;
+    SimpleVecF path;
+    path.reserve(points * 12);
+    float inv = 1.0f / (float)n;
+    float sx = dx * inv, sy = dy * inv, sz = dz * inv;
+    for (u32 i = points; i != 0; --i) {
+        path.push_back(x);
+        path.push_back(y);
+        path.push_back(z);
+        x += sx;
+        y += sy;
+        z += sz;
     }
-    u8 tmp[12];
-    (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl(vis3) + 0x44))(vis3, 0xd, tmp, n2);
+
+    MapEffect98* line = GetStarMap()->Lookup(to->mKey70, mField104);
+    if (line == 0)
+        return false;
+    line->SetArray(0xd, path.mpBegin, points * 3);
+    return true;
 }
 
 // @ 0x00c49d10
 void SP::cSPMission::ShowStarMapStarClues()
 {
     u8* p = (u8*)this;
-    int mode = ld32(p, 0xc4) - 0;
+    int mode = ld32(p, 0xc4);
     if (mode == 0) {
-        goto mode0;
-    }
-    if (mode - 1 != 0) {
-        return;
-    }
-    {
-        u32 v = ldu32(*(void**)((char*)p + 0xe0), 0);
-        void* vis = CreateStarRecordVisual(FUN_01046fc0((void*)v, 0x166521a5), v, 0xb7355b47);
-        int edi = (int)vis;
-        if (vis == 0) return;
-        void* inner = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)v, 0x70)), (u32)vis), (u32)vis);
-        int vbx = (int)inner;
-        FUN_01044d70(FUN_01046fc0(vis, 0), 0);
-        VecHeader* vec = (VecHeader*)((char*)p + 0x108);
-        if (vec->end < vec->cap) {
-            void* old = vec->end;
-            vec->end = (char*)vec->end + 4;
-            if (old != 0) *(int*)old = edi;
+        StarRec98* star = **(StarRec98***)(p + 0xe0);
+        float f = *(float*)(p + 0xc8);
+        float lo = (float)SseRoundToInt(f - g_1471064);
+        float hi = (float)SseRoundToInt(f + g_1471064);
+        u32 visA = (u32)GetStarMap()->CreateStarRecordVisual(star, 0x166521a5, 0xb7355b47);
+        u32 visB = (u32)GetStarMap()->CreateStarRecordVisual(star, 0x166521a5, 0x7ec3db0a);
+        if (visA == 0 || visB == 0)
+            return;
+        SimpleVecU32* vec = (SimpleVecU32*)(p + 0x108);
+        MapEffect98* fxA = GetStarMap()->Lookup(star->mKey70, visA);
+        GetStarMap()->FUN_01044d70((void*)visA, 0);
+        vec->push_back(visA);
+        fxA->SetArray(1, &hi, 1);
+        MapEffect98* fxB = GetStarMap()->Lookup(star->mKey70, visB);
+        GetStarMap()->FUN_01044d70((void*)visB, 0);
+        vec->push_back(visB);
+        fxB->SetArray(1, &lo, 1);
+        void* owner = *(void**)(p + 0x17c);
+        float colorVec[3];
+        ColorToVector3(colorVec, GetMissionManager()->FUN_00febf80(owner ? owner : (void*)this));
+        fxA->SetValue(5, colorVec, 1);
+        fxB->SetValue(5, colorVec, 1);
+    } else if (mode == 1) {
+        StarRec98* star = **(StarRec98***)(p + 0xe0);
+        u32 vis = (u32)GetStarMap()->CreateStarRecordVisual(star, 0x166521a5, 0xb7355b47);
+        if (vis == 0)
+            return;
+        MapEffect98* fx = GetStarMap()->Lookup(star->mKey70, vis);
+        GetStarMap()->FUN_01044d70((void*)vis, 0);
+        SimpleVecU32* vec = (SimpleVecU32*)(p + 0x108);
+        if (vec->mpEnd < vec->mpCap) {
+            u32* slot = vec->mpEnd++;
+            if (slot != 0)
+                *slot = vis;
         } else {
-            VectorInsertU32(vec->end, &edi, (u32)vec->end);
+            vec->DoInsertValue(vec->mpEnd, vis);
         }
-        float f = *(float*)((char*)p + 0xc8);
-        *(float*)0 = 0; (void)f;
-        u8 cbuf[4];
-        *(float*)cbuf = f;
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x44))((void*)vbx, 1, cbuf, 1);
-        void* mgr = GetMissionManager(ld32(p, 0x17c) ? *(void**)((char*)p + 0x17c) : (void*)p);
-        u32 colv = FUN_00febf80(mgr);
-        u8 vec2[12];
-        ColorToVector3(vec2, colv);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x40))((void*)vbx, 5, vec2, 1);
-        return;
-    }
-mode0:
-    {
-        float f = *(float*)((char*)p + 0xc8);
-        u32 v = ldu32(*(void**)((char*)p + 0xe0), 0);
-        float eps = *(float*)0x1471064;
-        int lo = (int)(f - eps);
-        int hi = (int)(f + eps);
-        float flo = (float)lo;
-        float fhi = (float)hi;
-        void* visA = CreateStarRecordVisual(FUN_01046fc0((void*)v, 0x166521a5), v, 0xb7355b47);
-        int ebp = (int)visA;
-        int local18 = (int)CreateStarRecordVisual(FUN_01046fc0((void*)v, 0x166521a5), v, 0x7ec3db0a);
-        if (ebp == 0 || local18 == 0) return;
-        void* inner = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)v, 0x70)), (u32)ebp), (u32)ebp);
-        int vbx = (int)inner;
-        FUN_01044d70(FUN_01046fc0((void*)ebp, 0), 0);
-        VecHeader* vec = (VecHeader*)((char*)p + 0x108);
-        int iv = ebp;
-        SimpleVectorPushBack(vec, (const u32*)&iv);
-        u8 fb[4]; *(float*)fb = flo;
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x44))((void*)vbx, 1, fb, 1);
-        (void)fhi;
-        int edi2 = (int)FUN_01045120(FUN_01046fc0((void*)(ld32((void*)v, 0x70)), (u32)local18), (u32)local18);
-        FUN_01044d70(FUN_01046fc0((void*)local18, 0), 0);
-        int iv2 = local18;
-        SimpleVectorPushBack(vec, (const u32*)&iv2);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)edi2) + 0x44))((void*)edi2, 1, fb, 1);
-        void* mgr = GetMissionManager(ld32(p, 0x17c) ? *(void**)((char*)p + 0x17c) : (void*)p);
-        u32 colv = FUN_00febf80(mgr);
-        u8 vec2[12];
-        ColorToVector3(vec2, colv);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x40))((void*)vbx, 5, vec2, 1);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)edi2) + 0x40))((void*)edi2, 5, vec2, 1);
+        float f = *(float*)(p + 0xc8);
+        fx->SetArray(1, &f, 1);
+        void* owner = *(void**)(p + 0x17c);
+        float colorVec[3];
+        ColorToVector3(colorVec, GetMissionManager()->FUN_00febf80(owner ? owner : (void*)this));
+        fx->SetValue(5, colorVec, 1);
     }
 }
 
@@ -2373,160 +2324,162 @@ void SP::cSPMission::PickRewards()
         (*(void(__thiscall**)(void*, int, u32, void**))((char*)vtbl(mgr) + 0x2c))(mgr, ld32(p, 0xa4), 0x30608f0b, &out);
         GetPropertyAsText(out, 0x3068d95d, (char*)p + 0xb0);
     }
-    FUN_00c495c0(this);
+    ((SPObject*)this)->PickRewardUnlockTools();
 }
 
 // @ 0x00c4a220
+static inline void AddStarClue98(cSPMission_s00c4_98e0* m, u32 type, ClueStar98* star)
+{
+    m->mClueTypes.push_back(type);
+    RefPtr98 hold(star);
+    m->mClueStars.push_back(hold);
+}
+
 bool SP::cSPMission::PickStarClue()
 {
-    u8* p = (u8*)this;
-    if (*(void**)((char*)p + 0x1e8) == 0) {
-        return 0;
-    }
-    void* civ = FUN_00b8de30((void*)(ld32(*(void**)((char*)p + 0x1e8), 0x13c)));
-    if (civ == 0) {
-        return 0;
-    }
-    int iVar7 = 0;
-    void* prop = *(void**)((char*)p + 0x180);
-    float sv = *(float*)0x1470f1c;
-    int fv = (int)sv;
-    if (prop != 0) {
-        void* out = 0;
-        if ((*(char(__thiscall**)(void*, u32, void**))((char*)vtbl(prop) + 0x24))(prop, 0x6f1f48ff, &out) != 0) {
-            if (*(u16*)((char*)out + 0x12) == 0xd) {
-                fv = *(int*)Property_GetFloat(out);
-            }
-        }
+    cSPMission_s00c4_98e0* m = (cSPMission_s00c4_98e0*)this;
+    if (m->mpPlanet1e8 == 0)
+        return false;
+    StarRec98* civ = m->mpPlanet1e8->mpStar13c->FUN_00b8de30();
+    if (civ == 0)
+        return false;
+
+    float radius = g_1470f1c;
+    if (m->mpProperties180 != 0) {
+        MissionBoolProperty* prop;
+        if (m->mpProperties180->GetProperty(0x6f1f48ff, &prop) && prop->mType12 == 0xd)
+            radius = *prop->GetFloat();
     }
 
-    // clue search record (locals at esp+0x34..)
-    u8 rec[0x34];
-    for (int i = 0; i < 0x34; i++) rec[i] = 0;
-    *(u32*)(rec + 0x14) = 0x1fff;
-    *(u32*)(rec + 0x18) = 0x3f;
-    *(u32*)(rec + 0x20) = 0xbf800000;
-    *(u32*)(rec + 0x24) = 0xbf800000;
-    *(u32*)(rec + 0x28) = 0xbf800000;
-    if (0.0f < (float)fv) {
-        *(u32*)(rec + 0x20) = (u32)fv;
-    }
-    GetCities(civ, rec + 0x1c, rec + 0x0);
-    void* star = SP_StarManager();
-    FUN_00bb1080(star, rec + 0x1c, rec + 0x0);
-    FUN_00b96130(*(void**)(rec + 0x4), *(void**)(rec + 0x8), 0);
+    RefVec98 found;
+    StarSearch98 criteria;
+    criteria.mTypes = 0x1fff;
+    criteria.mTechs = 0x3f;
+    criteria.mMisc = 0;
+    criteria.mMin = g_13eb1bc;
+    criteria.mMax = g_13eb1bc;
+    criteria.mField14 = g_13eb1bc;
+    criteria.mField18 = 0;
+    if (radius > g_1485378)
+        criteria.mMax = radius;
+    GetStarManager()->GetStarRecords(civ->GetPosition(), &criteria, &found);
+    Shuffle4(found.mpBegin, found.mpEnd, &g_Random);
 
-    void* pEnd = *(void**)(rec + 0x8);
-    void* it = *(void**)(rec + 0x4);
-    int local14 = 0;
-    int local10 = -1;
-    if (it == pEnd) {
-        goto LAB_afterloop;
-    }
-    do {
-        void* pc = *(void**)it;
-        if (pc == civ) {
-            goto LAB_next;
-        }
-        u32 kind = (u32)FUN_00801920(pc);
-        switch (kind) {
+    ClueStar98* candidate = 0;
+    int candidateFlag = -1;
+    int picked = 0;
+    RefCounted98** end = found.mpEnd;
+    for (RefCounted98** it = found.mpBegin; it != end; ++it) {
+        ClueStar98* star = (ClueStar98*)*it;
+        if (star == (ClueStar98*)civ)
+            continue;
+        switch (star->FUN_00801920()) {
         case 1:
-            *(u32*)(rec + 0x30) = 6;
-            FUN_00c072f0(p, 0);
-            AutoRefCountCtor((char*)p + 0x18, pc);
-            FUN_00e1c7f0((char*)p + 0xe0, (char*)p + 0x18);
-            FUN_01044d70(0, 0);
-            iVar7++;
+            AddStarClue98(m, 6, star);
+            ++picked;
             break;
         case 2:
+            AddStarClue98(m, 2, star);
+            ++picked;
             break;
         case 3:
-            break;
-        case 4: case 7: case 8: case 9: case 10: case 0xb: case 0xc:
-            local10 = 1;
-            local14 = (int)pc;
+            AddStarClue98(m, 5, star);
+            ++picked;
             break;
         case 5:
+            AddStarClue98(m, 3, star);
+            ++picked;
             break;
         case 6:
+            AddStarClue98(m, 4, star);
+            ++picked;
+            break;
+        case 4: case 7: case 8: case 9: case 10: case 11: case 12:
+            candidate = star;
+            candidateFlag = 1;
             break;
         default:
             break;
         }
-LAB_next:
-        if (iVar7 > 0) goto LAB_done;
-        it = (char*)it + 4;
-    } while (it != pEnd);
+        if (picked > 0)
+            break;
+    }
 
-LAB_afterloop:
-    if (*(void**)((char*)p + 0x9c) == 0) goto LAB_cleanup0;
-    if (local14 == 0 || local10 == 0) {
-        // add a fresh visual
-    } else {
-        // add using local14
+    if (picked == 0) {
+        if (m->mpPlanet9c == 0) {
+            found.Destroy();
+            return false;
+        }
+        if (candidate != 0 && candidateFlag != 0) {
+            m->mClueTypes.push_back((u32)candidateFlag);
+            RefPtr98 hold(candidate);
+            m->mClueStars.push_back(hold);
+        } else {
+            m->mClueTypes.push_back(0);
+            RefPtr98 hold(m->mpPlanet9c->mpStar13c->FUN_00b8de30());
+            m->mClueStars.push_back(hold);
+        }
     }
-LAB_done:
-    if (ld32(p, 0xc4) == -1) {
-        void* a = *(void**)((char*)p + 0xe0);
-        if (a == 0) goto LAB_cleanup0;
-        float d = 0.0f;
-        (void)d;
-        FUN_010434e0(civ, a);
-        if (0) { *(void**)((char*)p + 0xcc) = 0; }
+
+    if (m->mFieldC4 == -1) {
+        StarRec98* first = (StarRec98*)m->mClueStars.mpBegin[0];
+        if (first == 0) {
+            found.Destroy();
+            return false;
+        }
+        long double distance = FUN_010434e0(first->GetPosition(), civ->GetPosition());
+        m->mFieldC8 = (float)distance;
+        m->mFieldC4 = (g_1470f1c > distance) ? 1 : 0;
+        if (first == m->mpPlanet9c->mpStar13c->FUN_00b8de30())
+            *m->mClueTypes.mpBegin = 0;
     }
-LAB_cleanup0:
-    FUN_00ae6970((char*)p + 0xe0);
-    return 1;
+    found.Destroy();
+    return true;
 }
 
 // @ 0x00c4a6b0
 bool SP::cSPMission::HandleMessage(unsigned int msg, void * m)
 {
-    u8* p = (u8*)this;
+    // retail enters with ecx at the +0x34 message-listener base; `this` here is the whole mission
+    cSPMission_s00c4_98e0* mission = (cSPMission_s00c4_98e0*)this;
     if (msg > 0x35ec3de) {
-        if (msg != 0x4249453) {
+        if (msg != 0x4249453)
             return false;
-        }
-        u8* a = *(u8**)((char*)m + 0x1c);
-        cSPMission* mis = (cSPMission*)((char*)this - 0x34);
-        (*(void(__thiscall**)(void*, u8*))((char*)vtbl(mis) + 0x190))(mis, a);
+        Msg98* message = (Msg98*)m;
+        struct { u32 a, b, c; } args = { message->m18, (u32)message->mpData08, message->m10 };
+        (*(void(__thiscall**)(void*, void*))((char*)vtbl(this) + 0x190))(this, &args);
         return true;
     }
     if (msg == 0x35ec3de) {
-        if (ld32(p, 0x148) != 0) return true;
-        void* c = *(void**)((char*)m + 8);
-        if (c == 0) return true;
-        if (ld32(c, 0xc) != 0) return true;
-        if (ld32(c, 0x38) != (int)0xc8fbf7d7) return true;
-        if (ld32(c, 0x3c) != 0x49aa3a54) return true;
-        u32 r = (u32)FUN_006c0200(c, (void*)ld32(c, 0x34));
-        if ((*(char(__thiscall**)(void*, u32))((char*)vtbl(this) + 0x134))(this, r) == 0) return true;
-        u32 r2 = (u32)FUN_006c0200(c, (void*)ld32(c, 0x34));
-        int idx = (*(int(__thiscall**)(void*, u32))((char*)vtbl(this) + 0x110))(this, r2);
+        if (mission->mpParentMission != 0)
+            return true;
+        MsgData98* c = ((Msg98*)m)->mpData08;
+        if (c == 0 || c->m0c != 0 || c->m38 != 0xc8fbf7d7 || c->m3c != 0x49aa3a54)
+            return true;
+        if ((*(char(__thiscall**)(void*, u32, u32))((char*)vtbl(this) + 0x134))(this, c->GetColorID(), c->m34) == 0)
+            return true;
+        int idx = (*(int(__thiscall**)(void*, u32, u32))((char*)vtbl(this) + 0x110))(this, c->GetColorID(), c->m34);
         if (idx != -1) {
-            void* s = (*(void*(__thiscall**)(void*, int))((char*)vtbl(this) + 0xa4))(this, idx);
-            u8 buf[12];
-            E12_Init(buf, s);
-            FUN_00aeb5b0((char*)c + 0x50, buf);
-            FUN_00ae9670(buf);
+            E12_98 entry;
+            entry.Init((*(u32(__thiscall**)(void*))((char*)vtbl(this) + 0xa4))(this), (u32)idx, this);
+            c->mList50.FUN_00aeb5b0(&entry);
+            entry.Destroy();
         }
         return true;
     }
     if (msg == 0x248975f) {
-        if (GetUniverseContext() != 0) return true;
-        if (ld32(p, 0x1b4) != (int)FUN_01021260()) return true;
-        cSPMission* mis = (cSPMission*)((char*)this - 0x34);
-        void* mgr = GetMissionManager(mis);
-        FUN_00febf20(mgr, mis);
-        st32(p, 0xfc, ld32(p, 0xfc) | 0x40);
+        if (GetUniverseContext() != 0)
+            return true;
+        if ((void*)mission->mpPlanet1e8 != FUN_01021260())
+            return true;
+        GetMissionManager()->FUN_00febf20(this);
+        mission->mFlags130 |= 0x40;
         return true;
     }
     if (msg == 0x2489760) {
-        cSPMission* mis = (cSPMission*)((char*)this - 0x34);
-        void* mgr = GetMissionManager(mis);
-        if (FUN_00bddd00(mgr) != mis) return true;
-        void* mgr2 = GetMissionManager(mis);
-        FUN_00febf20(mgr2, 0);
+        if (GetMissionManager()->FUN_00bddd00() != this)
+            return true;
+        GetMissionManager()->FUN_00febf20(0);
         return true;
     }
     return false;
@@ -2637,7 +2590,7 @@ long double __stdcall Simulator_GetAdventurePressureFactor(cAdventurePlanet* pPl
 {
     long double fResult = FUN_00c44d00(pPlanet, pArg);
     if (fResult > 0.0) {
-        if (GetMissionManager_s00c4_a850(pPlanet)->IsAdventureActive())
+        if (GetMissionManager_s00c4_a850()->IsAdventureActive(pPlanet))
             return -1.0f;
         void* pObject = FUN_00b8de30(pPlanet);
         char cFlag = FUN_00bb9bd0(pObject);
@@ -2659,13 +2612,12 @@ long double __stdcall Simulator_GetAdventurePressureFactor(cAdventurePlanet* pPl
 void cSPMissionAdventureBase::InitAdventure()
 {
     FUN_00c47a10(this);
-    StarManager(&mpData1f4, 1)->PickRandomAsset();
+    StarManager()->PickRandomAsset(&mpData1f4, 1);
     if (mpData1f4) {
         cPlanet_s00c4_a850* pPlanet = GetTargetPlanet();
         void* pPlanetData = pPlanet->mpData13C;
-        void* pAssetRef = FUN_01021300(mpData1f4);
-        FUN_00baf790(StarManager(pPlanetData, pAssetRef));
-        FUN_00b7d580(FUN_00b3d360(pPlanet));
+        StarManager()->FUN_00baf790(pPlanetData, FUN_01021300(), mpData1f4);
+        FUN_00b3d360()->FUN_00b7d580(pPlanet);
     }
 }
 
@@ -2675,8 +2627,8 @@ void __fastcall Simulator_StartMission(Simulator::cMissionAdventure* pMission)
     FUN_00c46b80(pMission);
     ResourceKey_s00c4_a850 aKeys[4] = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };
     FUN_00e39ab0(0x1af2f7b7, 0, &aKeys[3], &aKeys[2], pMission->mpData1f4, 0, &aKeys[1], &aKeys[0]);
-    Achievements::GetController(0x51684fd3)->AwardAchievement();
-    Achievements::GetController(0x9c119e6b, 1)->AutoTest();
+    Achievements::GetController()->AwardAchievement(0x51684fd3);
+    Achievements::GetController()->AutoTest(0x9c119e6b, 1);
     if (pMission->mpData1f4) {
         ResourceKey_s00c4_a850 key;
         key.mInstanceID = (uint32_t)pMission->mpData1f4;
