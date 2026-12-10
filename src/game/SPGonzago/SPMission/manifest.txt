@@ -83,3 +83,4 @@
 ../src/game/SPGonzago/SPMission.cpp  ?GetMessageVector@cSPMission_s00c4_5860@@QAEPAUMissionKey@@PAU2@@Z  00c45ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49f90@cSPMission_s00c4_98e0@@QAEXXZ  00c49f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c474b0@cSPMission_s00c4_6ab0@SP@@QAEPAXI@Z  00c474b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?InitMission@cMissionAdventure@Simulator@@QAE_NXZ  00c4b440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

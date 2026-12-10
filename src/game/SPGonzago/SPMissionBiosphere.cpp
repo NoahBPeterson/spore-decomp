@@ -262,7 +262,7 @@ public:
 namespace SP {
 class cSPMissionBiosphere : public cSPMissionBase_s00c4_bc00 {
 public:
-    int GetPlanetCount();
+    static int __cdecl GetPlanetCount(int nPlanets);   // retail: plain ret, the count is on the stack and ecx is unused
     void UpdateEventLog();
 };
 }
@@ -653,11 +653,60 @@ extern "C" float __cdecl FUN_00c4bf10(void* pProp, void* pEco)
     return value;
 }
 
-// @ 0x00c4bf80
+// @ 0x00c4bf80 ?GetPlanetCount@cSPMissionBiosphere@SP@@SAHH@Z
 namespace SP {
-int __thiscall cSPMissionBiosphere::GetPlanetCount()
+struct cPlanetCountProperty {
+    char  pad00[0x12];
+    short mType;                                                 // +0x12
+    int*  GetInt();                                              // 0x0041e990
+};
+struct cPlanetCountList : VPad<9, IEmpty> {
+    virtual bool GetProperty(u32 key, cPlanetCountProperty** out);   // 0x24
+};
+struct IPlanetCountRef {
+    virtual void AddRef();                                       // 0x00
+    virtual void Release();                                      // 0x04
+};
+struct cPlanetCountListRef {                                     // AutoRefCount of the list
+    cPlanetCountList* mpList;
+    cPlanetCountListRef() : mpList(0) {}
+    ~cPlanetCountListRef() { if (mpList) ((IPlanetCountRef*)mpList)->Release(); }
+    cPlanetCountList** operator&()                               // resets, then hands out the slot
+    {
+        if (mpList) {
+            cPlanetCountList* pOld = mpList;
+            mpList = 0;
+            ((IPlanetCountRef*)pOld)->Release();
+        }
+        return &mpList;
+    }
+};
+struct IPlanetCountPropertyManager : VPad<11, IEmpty> {
+    virtual bool GetPropertyList(u32 instanceID, u32 groupID, cPlanetCountList** out);   // 0x2c
+};
+extern "C" IPlanetCountPropertyManager* __cdecl FUN_0067de30();   // SP::PropertyManager
+template <class T> static const T& MaxRef(const T& a, const T& b) { return (a > b) ? a : b; }
+
+int __cdecl cSPMissionBiosphere::GetPlanetCount(int nPlanets)
 {
-    return 0;
+    int nResult = 1;
+    cPlanetCountListRef list;
+    FUN_0067de30()->GetPropertyList(0x311cc10f, 0x2ae1a8e, &list);
+    if (list.mpList) {
+        int nMin = 0x38;
+        int nStep = 10000;
+        cPlanetCountProperty* pProp;
+        if (list.mpList->GetProperty(0x4935a7f, &pProp) && pProp->mType == 9)
+            nMin = *pProp->GetInt();
+        if (list.mpList && list.mpList->GetProperty(0x4935a80, &pProp) && pProp->mType == 9) {
+            nStep = *pProp->GetInt();
+            if (nStep <= 0)
+                nPlanets = nMin;                                 // a non-positive step leaves the result at 1
+        }
+        if (nPlanets - nMin > 0)
+            nResult = MaxRef(nPlanets + (nStep - nMin) - 1, 0) / nStep + 1;
+    }
+    return nResult;
 }
 }  // namespace SP
 

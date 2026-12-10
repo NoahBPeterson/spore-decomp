@@ -2704,10 +2704,60 @@ void cMissionMessageHandler::HandleMessage(uint32_t nMessage, void* pMessage)
 }
 
 // @ 0x00c4b440
+extern void __cdecl operator_delete__(void* p);   // 0x00f47380
+struct cAdventureKeyVector {                                    // eastl sp_vector header: begin, end, capacity
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    ~cAdventureKeyVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator_delete__(mpBegin);
+    }
+};
+struct cAdventurePlanetSearch {                                 // pick request, built in place (no constructor call)
+    uint32_t mKind;                                             // +0x00 (0x1c: every planet type)
+    uint32_t mMode;                                             // +0x04
+    uint32_t mPad08;                                            // +0x08
+    uint8_t  mFlag0c, mFlag0d, mFlag0e, mFlag0f;                // +0x0c
+    uint32_t mPad10;                                            // +0x10
+    uint32_t mPad14;                                            // +0x14
+    uint32_t mPad18;                                            // +0x18
+    uint32_t mPad1c;                                            // +0x1c
+    cAdventureKeyVector mVecA;                                  // +0x20
+    uint32_t mPad2c, mPad30;                                    // +0x2c
+    cAdventureKeyVector mVecB;                                  // +0x34
+    uint32_t mPad40, mPad44;                                    // +0x40
+};
+
 bool Simulator::cMissionAdventure::InitMission()
 {
-    (void)0;
-    return false;
+    cSPMission_s00c4_a850* pMission = (cSPMission_s00c4_a850*)this;
+    if (!pMission->Init())
+        return false;
+    pMission->OnMissionStarted();
+    SP::GetPropertyAsKeyInstance(pMission->mpPropertyList, 0x6d03cf74, &pMission->mpData1f4);
+    cAdventurePlanetSearch search;
+    search.mPad10 = 0xf;
+    search.mPad14 = 0xf;
+    search.mMode = 0x3f;
+    search.mFlag0c = 0;
+    search.mFlag0d = 0;
+    search.mFlag0e = 0;
+    search.mFlag0f = 1;
+    search.mVecA.mpBegin = 0; search.mVecA.mpEnd = 0; search.mVecA.mpCapacity = 0;
+    search.mVecB.mpBegin = 0; search.mVecB.mpEnd = 0; search.mVecB.mpCapacity = 0;
+    search.mPad18 = 7;
+    search.mPad1c = 3;
+    search.mKind = 0x1c;
+    search.mPad08 = 3;
+    void* pPlanet = pMission->PickPlanet((cPlanetSearch*)&search);
+    if (pPlanet == 0)
+        return false;
+    pMission->SetTargetPlanet(pPlanet);
+    pMission->SetInitialized();
+    pMission->OnMissionSucceeded();
+    return true;
 }
 
 // @ 0x00c4b570
