@@ -554,11 +554,17 @@ int __cdecl FUN_00b19ef0(const string8* s) {
 extern void* __cdecl FUN_0067dcd0();                                        // 0x0067dcd0 (ResourceMan::GetManager)
 extern void* __cdecl FUN_0093c5a0(void* out, const char* s, int n);         // 0x0093c5a0 (ConvertToString16)
 extern void __cdecl FUN_00686490(void* a, void* b);                         // 0x00686490 (OpenRecordAsStream)
-extern void __cdecl FUN_008d49b0(void* p);                                  // 0x008d49b0
+struct ClearTwo { void clear(); };                                         // 0x008d49b0 (thiscall, no arguments)
 extern void __cdecl FUN_008d5c50(void* a, void* b, void* c, const char* d); // 0x008d5c50
-extern void __cdecl FUN_008d3b10(void* p);                                  // 0x008d3b10
-extern void* __cdecl FUN_008d34f0(void* a, void* b, void* c, int d, int e, int f);  // 0x008d34f0
-extern void __cdecl FUN_008d41b0(void* p);                                  // 0x008d41b0
+struct InputEvent {
+  unsigned d[7];
+  InputEvent* Construct(void* triggers, void* fn, void* owner, int a, int b, int c);   // 0x008d34f0 (thiscall, ret 0x18)
+};
+struct TSI {   // the global at 0x0167bef0
+  void FUN_008d3b10(void* ownerNode);                                       // 0x008d3b10 (thiscall, ret 4)
+  void FUN_008d41b0(void* ownerNode);                                       // 0x008d41b0 (thiscall, ret 4)
+};
+extern TSI g_167bef0;
 extern void __cdecl FUN_00b18ef0();                                         // 0x00b18ef0
 
 bool cInput::LoadResource(const char* name, void* owner, char flag) {
@@ -588,7 +594,7 @@ bool cInput::LoadResource(const char* name, void* owner, char flag) {
     do { p = q; ++q; } while (*p != 0);
     strEC.assign(name, p);
   }
-  if (flag != 0) FUN_008d49b0((char*)this + 0x90);
+  if (flag != 0) ((ClearTwo*)((char*)this + 0x90))->clear();
 
   if (stream == 0) return false;
 
@@ -602,10 +608,11 @@ bool cInput::LoadResource(const char* name, void* owner, char flag) {
   operator delete[](buf);
 
   char* dst = (char*)this + 0x74;
-  FUN_008d3b10(dst);
-  void* r = FUN_008d34f0((char*)this + 0x90, (void*)FUN_00b18ef0, this, 0, 0, -2);
+  g_167bef0.FUN_008d3b10(dst);
+  InputEvent ev;
+  InputEvent* r = ev.Construct((char*)this + 0x90, (void*)FUN_00b18ef0, this, 0, 0, -2);
   for (int i = 0; i < 7; i++) ((int*)dst)[i] = ((int*)r)[i];
-  FUN_008d41b0(dst);
+  g_167bef0.FUN_008d41b0(dst);
 
   if (owner != 0) {
     typedef void (__thiscall *NotifyFn)(void*, void*);
