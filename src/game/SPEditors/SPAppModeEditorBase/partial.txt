@@ -11,10 +11,7 @@
 005841b0 122 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00583c50/s00583c50.cpp (left behind by the migration); start from it.
 00585330 631 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00585330/s00585330.cpp (left behind by the migration); start from it.
 005858f0 797 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s00585330/s00585330.cpp (left behind by the migration); start from it.
-00586410 - PARTIAL: AddUndoState 625B; only vector reset modelled, EASTL/refcount traffic omitted; Earlier, fuller draft: match/slices/s00585d40/s00585d40.cpp (left behind by the migration); start from it.
 00586700 244 PARTIAL: per-slot bit-vector reset; resize/memcpy insertion path omitted
-00586800 - PARTIAL: state serialization via cVarListSerializer stubbed; only vector normalisation modelled; Earlier, fuller draft: match/slices/s00585d40/s00585d40.cpp (left behind by the migration); start from it.
-00586960 - PARTIAL: ScaleBlock 409B; editor limb rebuild calls omitted
 0058ac10 - PARTIAL: OnKeyDown 2620B; skeleton only; Earlier, fuller draft: match/slices/s0058ac10/s0058ac10.cpp (left behind by the migration); start from it.
 0058b650 - PARTIAL: OnMouseUp 1029B; skeleton only; Earlier, fuller draft: match/slices/s0058ac10/s0058ac10.cpp (left behind by the migration); start from it.
 0058ba60 - PARTIAL: OnMouseMoveUpdate 998B; skeleton only; Earlier, fuller draft: match/slices/s0058ba60/s0058ba60.cpp (left behind by the migration); start from it.

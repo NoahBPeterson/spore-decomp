@@ -52,3 +52,6 @@
 005855b0 40 schedule: complete; 13 bytes smaller: retail extracts the (keys>>1)&1 test with shr/test and sets cl through a jump pair, and loads the tray-state pointer after mov ecx,esi
 00585c10 8 other: complete; same calls and stores, one reference-count release differs: retail emits dec eax / cmp eax,ebx and stores the 1 before the virtual call, ours sub eax,1 with flags reused and the store after
 00583900 150 schedule: complete; 21 bytes smaller: the box shrink and midpoint float expressions are scheduled differently (same arithmetic), the box copy lands 4 bytes lower in the frame
+00586410 120 regalloc: complete; same instruction count (211); the state/save references live in stack slots with register copies in retail (edi), ours reloads them from the slot before each use
+00586800 200 regalloc: complete; this lands in ebx (retail ebp) and the begin/end pointers swap registers; 5 bytes larger
+00586960 80 schedule: complete; 8 bytes smaller: retail tests the block flag bits with shr/test and a jump instead of js, branches on the type id directly, and its frame is 8 bytes larger. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
