@@ -2,3 +2,4 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?CreatePlanetBody@@YAXXZ  00b512f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b53aa0  00b53aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?F@Obj500E0@@QAEXPBXIPAUHkObj@@@Z  00b500e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?Init@cPoolHolderA@@QAEPAV1@HH@Z  00b547b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

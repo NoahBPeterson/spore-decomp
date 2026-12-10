@@ -2202,44 +2202,44 @@ namespace Simulator {
 // ---- items of slice s01315a50 end
 
 // ---- items of slice s0134f690 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char FUN_00692ca0;      // 0x00692ca0  Simulator::Attribute::DefaultOffset
-extern char FUN_00c724d0;                    // 0x00c724d0
-extern char FUN_00bca960;  // 0x00bca960
-extern char FUN_00c2e4e0;  // 0x00c2e4e0
-extern char FUN_00692fb0;                     // 0x00692fb0
-extern char FUN_00b6f550;                    // 0x00b6f550
-extern char FUN_00ac8050;                    // 0x00ac8050
-extern char FUN_00c72500;                    // 0x00c72500
-extern char FUN_00bdd350;                    // 0x00bdd350
-extern char FUN_00c3b930;            // 0x00c3b930  operator>>(SP::cPlanet)
-extern char FUN_00b6e3a0;                    // 0x00b6e3a0
-extern char FUN_00ac88c0;                    // 0x00ac88c0
-extern char FUN_006930f0;                    // 0x006930f0
-extern char FUN_00695010;                    // 0x00695010
-extern char FUN_00b1fbf0;        // 0x00b1fbf0
-extern char FUN_00acbba0;                    // 0x00acbba0
-extern char FUN_00ae3470;                    // 0x00ae3470
-extern char FUN_00ae3490;                    // 0x00ae3490
-extern char FUN_00ae3310;                    // 0x00ae3310
-extern char FUN_00b72e30;                    // 0x00b72e30
-extern char FUN_00b74a40;                    // 0x00b74a40
-extern char FUN_00572810;                    // 0x00572810
-extern char FUN_00572840;                // 0x00572840
-extern char FUN_00693090;                      // 0x00693090
-extern char FUN_00694f00;                    // 0x00694f00
-extern char FUN_00692ff0;                       // 0x00692ff0
-extern char FUN_00694ee0;                    // 0x00694ee0
-extern char FUN_0057cde0;                    // 0x0057cde0
-extern char FUN_00ac87c0;                    // 0x00ac87c0
-extern char FUN_00ac87f0;                    // 0x00ac87f0
-extern char FUN_00ac88f0;                    // 0x00ac88f0
-extern char FUN_00694c80;                    // 0x00694c80
-extern char FUN_00694c10;                    // 0x00694c10
-extern char FUN_00acbbc0;                    // 0x00acbbc0
-extern char FUN_006930b0;                      // 0x006930b0
-extern char FUN_00694fc0;                    // 0x00694fc0
-extern char FUN_00acbb80;                    // 0x00acbb80
-extern char FUN_00675ca0;                 // 0x00675ca0
+extern "C" void FUN_00692ca0();      // 0x00692ca0  Simulator::Attribute::DefaultOffset
+extern "C" void FUN_00c724d0();                    // 0x00c724d0
+extern "C" void FUN_00bca960();  // 0x00bca960
+extern "C" void FUN_00c2e4e0();  // 0x00c2e4e0
+extern "C" void FUN_00692fb0();                     // 0x00692fb0
+extern "C" void FUN_00b6f550();                    // 0x00b6f550
+extern "C" void FUN_00ac8050();                    // 0x00ac8050
+extern "C" void FUN_00c72500();                    // 0x00c72500
+extern "C" void FUN_00bdd350();                    // 0x00bdd350
+extern "C" void FUN_00c3b930();            // 0x00c3b930  operator>>(SP::cPlanet)
+extern "C" void FUN_00b6e3a0();                    // 0x00b6e3a0
+extern "C" void FUN_00ac88c0();                    // 0x00ac88c0
+extern "C" void FUN_006930f0();                    // 0x006930f0
+extern "C" void FUN_00695010();                    // 0x00695010
+extern "C" void FUN_00b1fbf0();        // 0x00b1fbf0
+extern "C" void FUN_00acbba0();                    // 0x00acbba0
+extern "C" void FUN_00ae3470();                    // 0x00ae3470
+extern "C" void FUN_00ae3490();                    // 0x00ae3490
+extern "C" void FUN_00ae3310();                    // 0x00ae3310
+extern "C" void FUN_00b72e30();                    // 0x00b72e30
+extern "C" void FUN_00b74a40();                    // 0x00b74a40
+extern "C" void FUN_00572810();                    // 0x00572810
+extern "C" void FUN_00572840();                // 0x00572840
+extern "C" void FUN_00693090();                      // 0x00693090
+extern "C" void FUN_00694f00();                    // 0x00694f00
+extern "C" void FUN_00692ff0();                       // 0x00692ff0
+extern "C" void FUN_00694ee0();                    // 0x00694ee0
+extern "C" void FUN_0057cde0();                    // 0x0057cde0
+extern "C" void FUN_00ac87c0();                    // 0x00ac87c0
+extern "C" void FUN_00ac87f0();                    // 0x00ac87f0
+extern "C" void FUN_00ac88f0();                    // 0x00ac88f0
+extern "C" void FUN_00694c80();                    // 0x00694c80
+extern "C" void FUN_00694c10();                    // 0x00694c10
+extern "C" void FUN_00acbbc0();                    // 0x00acbbc0
+extern "C" void FUN_006930b0();                      // 0x006930b0
+extern "C" void FUN_00694fc0();                    // 0x00694fc0
+extern "C" void FUN_00acbb80();                    // 0x00acbb80
+extern "C" void FUN_00675ca0();                 // 0x00675ca0
 struct SimAttribute {
     const char* mName;          // +0x00
     u32         mHash;          // +0x04
@@ -9821,179 +9821,32 @@ void InitPlantAttributes()
 }
 }  // namespace Simulator
 
+#define PA_FN(T, F) (T)&F
+#define ADDP(IDX, NAME, HASH, OFF, R, W, RT, WT, V, X) { Simulator::Attribute a(NAME, HASH, OFF, \
+    PA_FN(Simulator::ReadFunction_t, R), PA_FN(Simulator::WriteFunction_t, W), \
+    PA_FN(Simulator::ReadTextFunction_t, RT), PA_FN(Simulator::WriteTextFunction_t, WT), \
+    PA_FN(Simulator::ValidateFunction_t, V), PA_FN(Simulator::ToXmlFunction_t, X)); \
+    *(Simulator::Attribute*)&gPlanetAttributes[IDX] = a; }
+
 // @ 0x0134f690
 void RegisterPlanetAttributes()
 {
-    SimAttribute t;
-
-    t.mName = "mpPlanetSim";
-    t.mHash = 0x35d9760;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00c724d0;
-    t.mFnLoad = &FUN_00bca960;
-    t.mFnParse = &FUN_00c2e4e0;
-    t.mFnEdit = &FUN_00692fb0;
-    t.mFnUI = &FUN_00b6f550;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x154;
-    gPlanetAttributes[0] = t;
-
-    t.mName = "mpVisiblePlanet";
-    t.mHash = 0x4457f99;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00c72500;
-    t.mFnLoad = &FUN_00bdd350;
-    t.mFnParse = &FUN_00c2e4e0;
-    t.mFnEdit = &FUN_00692fb0;
-    t.mFnUI = &FUN_00b6f550;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x18c;
-    gPlanetAttributes[1] = t;
-
-    t.mName = "mParent";
-    t.mHash = 0x30d5fd2;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00c3b930;
-    t.mFnLoad = &FUN_00bdd350;
-    t.mFnParse = &FUN_00c2e4e0;
-    t.mFnEdit = &FUN_00692fb0;
-    t.mFnUI = &FUN_00b6f550;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x1c0;
-    gPlanetAttributes[2] = t;
-
-    t.mName = "mOrbitedPlanetLastKnownPosition";
-    t.mHash = 0x37d2e7b;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00b6e3a0;
-    t.mFnLoad = &FUN_00ac88c0;
-    t.mFnParse = &FUN_006930f0;
-    t.mFnEdit = &FUN_00695010;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_00acbba0;
-    t.mOffset = 0x148;
-    gPlanetAttributes[3] = t;
-
-    t.mName = "mTimeSinceLastColonyPlaced";
-    t.mHash = 0x57a58cf;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00ae3470;
-    t.mFnLoad = &FUN_00ae3490;
-    t.mFnParse = &FUN_00c2e4e0;
-    t.mFnEdit = &FUN_00692fb0;
-    t.mFnUI = &FUN_00ae3310;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x198;
-    gPlanetAttributes[4] = t;
-
-    t.mName = "mPlanetFlags";
-    t.mHash = 0x35d5a50;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00b72e30;
-    t.mFnLoad = &FUN_00b74a40;
-    t.mFnParse = &FUN_00c2e4e0;
-    t.mFnEdit = &FUN_00692fb0;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_00ac8050;
-    t.mOffset = 0x1bc;
-    gPlanetAttributes[5] = t;
-
-    t.mName = "mPlanetKey";
-    t.mHash = 0x355f943;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &FUN_00572840;
-    t.mFnParse = &FUN_00693090;
-    t.mFnEdit = &FUN_00694f00;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_00675ca0;
-    t.mOffset = 0x140;
-    gPlanetAttributes[6] = t;
-
-    t.mName = "mNumSpecializedBehaviorUFOs";
-    t.mHash = 0x519a04c;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &FUN_00572840;
-    t.mFnParse = &FUN_00692ff0;
-    t.mFnEdit = &FUN_00694ee0;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_0057cde0;
-    t.mOffset = 0x108;
-    gPlanetAttributes[7] = t;
-
-    t.mName = "mImpostorModel";
-    t.mHash = 0x3742a6e;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00ac87c0;
-    t.mFnLoad = &FUN_00ac87f0;
-    t.mFnParse = &FUN_00694c80;
-    t.mFnEdit = &FUN_00694c10;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_00acbbc0;
-    t.mOffset = 0x15c;
-    gPlanetAttributes[8] = t;
-
-    t.mName = "mEffectScript";
-    t.mHash = 0x3742a83;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &FUN_00572840;
-    t.mFnParse = &FUN_00693090;
-    t.mFnEdit = &FUN_00694f00;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_00675ca0;
-    t.mOffset = 0x16c;
-    gPlanetAttributes[9] = t;
-
-    t.mName = "mPlanetScale";
-    t.mHash = 0x3741dd7;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &FUN_00ac88f0;
-    t.mFnParse = &FUN_006930b0;
-    t.mFnEdit = &FUN_00694fc0;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_00acbb80;
-    t.mOffset = 0x184;
-    gPlanetAttributes[10] = t;
-
-    t.mName = "mStarterWorldID";
-    t.mHash = 0x3742ea6;
-    t.mDefaultLow = 0;
-    t.mDefaultHigh = 0;
-    t.mFnDefault = &FUN_00692ca0;
-    t.mFnSave = &FUN_00572810;
-    t.mFnLoad = &FUN_00572840;
-    t.mFnParse = &FUN_00693090;
-    t.mFnEdit = &FUN_00694f00;
-    t.mFnUI = &FUN_00b1fbf0;
-    t.mFnExtra = &FUN_00675ca0;
-    t.mOffset = 0x144;
-    gPlanetAttributes[11] = t;
+    ADDP(0, "mpPlanetSim", 0x35d9760, 0x154, FUN_00c724d0, FUN_00bca960, FUN_00c2e4e0, FUN_00692fb0, FUN_00b6f550, FUN_00ac8050)
+    ADDP(1, "mpVisiblePlanet", 0x4457f99, 0x18c, FUN_00c72500, FUN_00bdd350, FUN_00c2e4e0, FUN_00692fb0, FUN_00b6f550, FUN_00ac8050)
+    ADDP(2, "mParent", 0x30d5fd2, 0x1c0, FUN_00c3b930, FUN_00bdd350, FUN_00c2e4e0, FUN_00692fb0, FUN_00b6f550, FUN_00ac8050)
+    ADDP(3, "mOrbitedPlanetLastKnownPosition", 0x37d2e7b, 0x148, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00b1fbf0, FUN_00acbba0)
+    ADDP(4, "mTimeSinceLastColonyPlaced", 0x57a58cf, 0x198, FUN_00ae3470, FUN_00ae3490, FUN_00c2e4e0, FUN_00692fb0, FUN_00ae3310, FUN_00ac8050)
+    ADDP(5, "mPlanetFlags", 0x35d5a50, 0x1bc, FUN_00b72e30, FUN_00b74a40, FUN_00c2e4e0, FUN_00692fb0, FUN_00b1fbf0, FUN_00ac8050)
+    ADDP(6, "mPlanetKey", 0x355f943, 0x140, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
+    ADDP(7, "mNumSpecializedBehaviorUFOs", 0x519a04c, 0x108, FUN_00572810, FUN_00572840, FUN_00692ff0, FUN_00694ee0, FUN_00b1fbf0, FUN_0057cde0)
+    ADDP(8, "mImpostorModel", 0x3742a6e, 0x15c, FUN_00ac87c0, FUN_00ac87f0, FUN_00694c80, FUN_00694c10, FUN_00b1fbf0, FUN_00acbbc0)
+    ADDP(9, "mEffectScript", 0x3742a83, 0x16c, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
+    ADDP(10, "mPlanetScale", 0x3741dd7, 0x184, FUN_00572810, FUN_00ac88f0, FUN_006930b0, FUN_00694fc0, FUN_00b1fbf0, FUN_00acbb80)
+    ADDP(11, "mStarterWorldID", 0x3742ea6, 0x144, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
 }
+
+#undef ADDP
+#undef PA_FN
 
 // ---- civ/city helper functions from slice s00c6f6e0 (landed by hand: stubs spelled with the _c7 suffix)
 static void* vc_c7(void* obj, int off) { return ((void**)*(void**)obj)[off / 4]; }
