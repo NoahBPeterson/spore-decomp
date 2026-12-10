@@ -12,3 +12,4 @@
 ../src/game/cmn/system.cpp.cpp  ?updateVoices@System@@QAEXXZ  0112c690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp.cpp  ?find@NodeList@@QAEPAUNode@@I@Z  0112cd30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/system.cpp.cpp  ?insert@NodeList@@QAEPAUNode@@PAU2@@Z  0112cd60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/system.cpp.cpp  ?pump@System@@QAEXXZ  0112c6e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
