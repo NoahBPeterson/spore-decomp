@@ -198,11 +198,9 @@ struct WebBrowser { void SetActive(bool a); void Navigate(uint32_t a, uint32_t b
 struct SubA { void Set(uint32_t a); void Fn_e720(); void Fn_ef30(uint32_t a, uint32_t b); };
 struct Browser {
     void SetWebBrowserVisibility(char vis, uint32_t x);
-    int IsA();
-    int CanSporepediaShowSporeGuide();
-    void Fn_eb0();
     void PreloadTextures();
     void Fn_160();
+    int CanSporepediaShowSporeGuide();
     void Fn_260();
     void SetCallToActionMessage(const short* msg);
     uint8_t Query(const Key3* in, Key3* out);
@@ -2072,7 +2070,7 @@ void SP::cSPUIAssetBrowser::Fn_d10(char vis, int x)
 }
 
 // @ 0x00644db0
-int Browser::IsA()
+int SP::cSPUIAssetBrowser::IsA()
 {
     void* p = AT(void*, 0x98);
     if (p) {
@@ -2126,7 +2124,7 @@ void SP::cSPUIAssetBrowser::Fn_e20(char flag)
 }
 
 // @ 0x00644eb0
-void Browser::Fn_eb0()
+void SP::cSPUIAssetBrowser::Fn_eb0()
 {
     void* cfg = AT(void*, 0xb0);
     if (!cfg) return;

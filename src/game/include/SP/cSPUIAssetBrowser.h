@@ -108,6 +108,8 @@ class cSPUIAssetBrowser : public EA::Messaging::IHandlerRC /* +0x0 */, public EA
   void Fn_e20(char);                                                     // 0x00644e20
   unsigned int Get_c();                                                  // 0x006452c0
   unsigned int Get_10();                                                 // 0x00645300
+  int IsA();                                                             // 0x00644db0
+  void Fn_eb0();                                                         // 0x00644eb0
   bool CanSporepediaShowSporeGuide() const;                              // 0x00644df0
   void SetCallToActionMessage(wchar_t const *);                          // 0x006455b0
   void LoadConfigFile(SP::cSPUIAssetBrowserLaunch const &, bool &);      // 0x00645620
