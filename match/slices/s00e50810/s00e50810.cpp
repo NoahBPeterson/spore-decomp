@@ -53,26 +53,30 @@ extern uint32_t gTable_1483e98[];
 extern uint32_t gTable_1483e9c[];
 
 // ---- external callees ----
-extern "C" void   __cdecl FUN_00743b50();                 // 0x743b50
+extern "C" void   __fastcall FUN_00743b50(void* self);       // 0x743b50 (EngineRefPtr::EngineRefPtr, ecx = this)
 extern "C" void*  __cdecl FUN_00e4ce40(void*);            // 0xe4ce40
-extern "C" void   __cdecl FUN_00e82130();                 // 0xe82130
-extern "C" void   __cdecl FUN_006ffe00(void*);            // 0x6ffe00
+extern "C" void   __fastcall FUN_00e82130(void* self);       // 0xe82130 (ecx = this)
+namespace SP { struct FrustumBuilder { void Build(const void* view); }; }  // 0x6ffe00
+extern "C" char g_16b3cb8[];              // 0x16b3cb8 FrustumBuilder
+extern "C" char g_16b4378[];              // 0x16b4378
 extern "C" void*  __cdecl FUN_00b3d4d0();                 // 0xb3d4d0
 extern "C" void   __cdecl FUN_00ad7e40(void*);            // 0xad7e40
 extern "C" void*  __cdecl thunk_FUN_00e823a0(int, void*); // 0xe4cc40
-extern "C" void*  __cdecl thunk_FUN_00809970();           // 0xe82da0
+extern "C" bool   __cdecl thunk_FUN_00809970();           // 0xe82da0
 extern "C" void   __cdecl FUN_00e836f0(uint32_t, void*, void*); // 0xe836f0
 extern "C" void*  __cdecl FUN_00b3d410();                 // 0xb3d410
-extern "C" bool   __cdecl FUN_00e393b0();                 // 0xe393b0
+extern "C" bool   __fastcall FUN_00e393b0(void* self);       // 0xe393b0 (ecx = this)
 extern "C" bool   __cdecl FUN_00e82cd0();                 // 0xe82cd0
 extern "C" bool   __cdecl FUN_00e82cc0();                 // 0xe82cc0
 extern "C" bool   __cdecl FUN_00e00b00();                 // 0xe00b00
 extern "C" bool   __cdecl FUN_00e00ac0();                 // 0xe00ac0
-extern "C" bool   __cdecl FUN_00e18c70(void*);            // 0xe18c70
+struct cUIMissionCardPanel_e18c70 { bool ShouldShow(unsigned int id); };  // 0xe18c70
 extern "C" void*  __cdecl FUN_0067cb20();                 // 0x67cb20
-extern "C" void*  __cdecl FUN_0067de90(int, int);         // 0x67de90
-extern "C" void*  __cdecl FUN_007ec160(int, int);         // 0x7ec160
-extern "C" void   __cdecl FUN_007eb820(int);              // 0x7eb820
+extern "C" void*  __cdecl FUN_0067de90();                 // 0x67de90 (returns the telemetry object)
+namespace SP {
+class cTelemetryItem { public: void SetDataSize(int n); };                      // 0x7eb820
+class cTelemetry { public: cTelemetryItem* AddStat(unsigned int a, unsigned int b); };  // 0x7ec160
+}
 extern "C" void   __cdecl FUN_00e394f0(uint32_t, void*, void*, void*, void*); // 0xe394f0
 extern "C" float  __cdecl FUN_01041cd0(float, float, float); // 0x1041cd0
 extern "C" void*  __cdecl EA_IO_WriteUint32(void*, void*, int, int); // 0x93aa70
@@ -111,7 +115,7 @@ struct cLocalInputState {
   uint32_t OnKeyUp(int, int);              // 0x697a80
   uint32_t OnMouseWheel(float, float, int);// 0x697b20
 };
-extern "C" void* __cdecl FUN_00b3d3f0(int, void*);
+extern "C" void* __cdecl FUN_00b3d3f0();
 
 // @ 0x00e50810
 void FUN_00e50810(float* p) {
@@ -122,10 +126,10 @@ void FUN_00e50810(float* p) {
   gBox_16b3c90 = 0.0f;
   gBox_16b3c9c = 0.0f;
   float local[1];
-  FUN_00743b50();
+  FUN_00743b50(local);
   void* r = FUN_00e4ce40(local);
   float v = *(float*)((char*)r + 0x68);
-  FUN_00e82130();
+  FUN_00e82130(local);
   float f = v * 0.06666667f + 1.0f;
   float w = (f * 20.0f) * 0.5f;
   gBox_16b3ca0 = p[0] - w;
@@ -135,7 +139,7 @@ void FUN_00e50810(float* p) {
   gBox_16b3cb0 = h + p[1];
   gBox_16b3ca8 = 0.0f;
   gBox_16b3cb4 = 0.0f;
-  FUN_006ffe00((void*)0x16b4378);
+  ((SP::FrustumBuilder*)g_16b3cb8)->Build(g_16b4378);
 }
 
 struct ScreenStub { void setModal(int); };   // 0xad7e40
@@ -371,13 +375,11 @@ int FUN_00e510f0() {
   char* r = (char*)FUN_00b3d4d0();
   int v = *(int*)(r + 0x2c);
   if (v == 1 || v == 2 || *(char*)(s + 0x936) != 0) return 1;
-  FUN_00b3d410();
-  if (!FUN_00e393b0()) {
+  if (!FUN_00e393b0(FUN_00b3d410())) {
     if (!FUN_00e82cd0()) {
       if (!FUN_00e82cc0()) {
         if (!thunk_FUN_00809970()) return (FUN_00e00ac0() == 0) ? 2 + 2 : 2;
-        FUN_00b3d3f0(0, 0);
-        if (FUN_00e18c70(0)) return 5;
+        if (((cUIMissionCardPanel_e18c70*)FUN_00b3d3f0())->ShouldShow(0)) return 5;
         return (*(char*)(s + 0x938) != 0) ? 5 : 2;
       }
     }
@@ -474,9 +476,9 @@ int __fastcall FUN_00e51430(int level) {
 void FUN_00e514c0(void* self) {
   char* cg = (char*)gCellGame_16b3c04;
   if (*(char*)(cg + 0x5168) != 0) return;
-  void* o = FUN_0067de90(0, 2);
-  int r = (int)FUN_007ec160((int)o, 2);
-  FUN_007eb820(4);
+  SP::cTelemetryItem* item = ((SP::cTelemetry*)FUN_0067de90())->AddStat(0, 2);
+  int r = (int)item;
+  item->SetDataSize(4);
   char* cg2 = (char*)gCellGame_16b3c04;
   void* dst = *(void**)(r + 0xc);
   *(uint32_t*)dst = *(uint32_t*)(*(int*)(cg2 + 0x5190) + 0x74);
@@ -491,9 +493,9 @@ void FUN_00e514c0(void* self) {
 
 // @ 0x00e51580
 void FUN_00e51580(void* self) {
-  void* o = FUN_0067de90(0, 3);
-  int r = (int)FUN_007ec160((int)o, 3);
-  FUN_007eb820(4);
+  SP::cTelemetryItem* item = ((SP::cTelemetry*)FUN_0067de90())->AddStat(0, 3);
+  int r = (int)item;
+  item->SetDataSize(4);
   char* cg = (char*)gCellGame_16b3c04;
   void* dst = *(void**)(r + 0xc);
   *(uint32_t*)dst = *(uint32_t*)(*(int*)(cg + 0x5190) + 0x74);
@@ -514,9 +516,9 @@ void FUN_00e51580(void* self) {
 void FUN_00e51650() {
   char* cg = (char*)gCellGame_16b3c04;
   if (*(char*)(cg + 0x5168) != 0) return;
-  void* o = FUN_0067de90(0, 4);
-  int r = (int)FUN_007ec160((int)o, 4);
-  FUN_007eb820(1);
+  SP::cTelemetryItem* item = ((SP::cTelemetry*)FUN_0067de90())->AddStat(0, 4);
+  int r = (int)item;
+  item->SetDataSize(1);
   void* dst = *(void**)(r + 0xc);
   *(uint32_t*)dst = *(uint32_t*)(*(int*)(cg + 0x5190) + 0x74);
 }
