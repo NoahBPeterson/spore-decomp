@@ -311,10 +311,7 @@ struct EaString {
     void* mpAlloc;
     void assign(const char* first, const char* last);   // 0x454cb0
 };
-struct cArguments {
-    const char** MainArguments(int n);                      // 0x838320
-    const char** MainArguments(int* count, int a, int b);   // 0x838020
-};
+using EA::ArgScript::cArguments;
 struct cEffectsParser {
     int GetInheritedDescription(void** argv, int n, int t);  // 0xa6f090
 };
@@ -530,7 +527,7 @@ void AddToScript(void* state, void* parser)
 void ArgCommand::ExecuteType(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
-    const char** a = args->MainArguments(1);
+    const char* const* a = args->MainArguments(1);
     unsigned char e = ArgScript_ParseEnum(a[0], g_str_ambient);
     unsigned char* sub = (unsigned char*)p0c;
     sub[0x10] = e;
@@ -547,7 +544,7 @@ void ArgCommand::ExecuteSize(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
     int n = 0;
-    const char** a = args->MainArguments(&n, 1, 0x7fffffff);
+    const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
     unsigned char* sub = (unsigned char*)p0c;
 
     Elem0CVec* v = (Elem0CVec*)(sub + 0x1c);
@@ -575,7 +572,7 @@ void ArgCommand::ExecuteLife(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
     int n = 0;
-    const char** a = args->MainArguments(&n, 1, 0x7fffffff);
+    const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
     unsigned char* sub = (unsigned char*)p0c;
 
     FloatVec* v = (FloatVec*)(sub + 0x30);
@@ -599,7 +596,7 @@ void ArgCommand::ExecuteColor(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
     int n = 0;
-    const char** a = args->MainArguments(&n, 1, 0x7fffffff);
+    const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
     unsigned char* sub = (unsigned char*)p0c;
 
     FloatVec* v = (FloatVec*)(sub + 0x44);
@@ -623,7 +620,7 @@ void ArgCommand::ExecuteSpotWidth(void* argsRaw)
 {
     cArguments* args = (cArguments*)argsRaw;
     int n = 0;
-    const char** a = args->MainArguments(&n, 1, 0x7fffffff);
+    const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
     unsigned char* sub = (unsigned char*)p0c;
 
     FloatVec* v = (FloatVec*)(sub + 0x44);
@@ -678,7 +675,7 @@ LightEffectSub& LightEffectSub::copy_construct(const LightEffectSub& src)
 void ArgCommand::ExecuteEffect(void* argsRaw)
 {    cArguments* args = (cArguments*)argsRaw;
     int argc;
-    const char** a = args->MainArguments(&argc, 1, 3);
+    const char* const* a = args->MainArguments(&argc, 1, 3);
 
     const char* p = a[0];
     ((EaString*)((char*)this + 0x90))->assign(p, p + strlen(p));
