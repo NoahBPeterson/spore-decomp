@@ -24,6 +24,7 @@ extern void* DAT_01654c02;
 // free callees
 // ---------------------------------------------------------------------------
 void* __cdecl FUN_00b3d2a0();                        // StarManager
+void* __stdcall FUN_00b3d2a0(void*);                 // 0x00b3d2a0 (one argument)
 void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
 void* __cdecl FUN_0067de00();                        // 0x0067de00
 void* __cdecl FUN_0067dd80();                        // SP::ModelManager
@@ -32,7 +33,7 @@ void* __cdecl FUN_0067de30();                        // SP::PropertyManager
 void* __cdecl FUN_00b5b800();                        // GetCurrentGameMode
 void* __cdecl FUN_00b3d350();                        // SP::PlanetModel
 void* __cdecl FUN_00b3d380();                        // GameTimeManager
-void* __cdecl FUN_00675250(u32, int);                // AchievementsController
+void* __cdecl FUN_00675250();                         // AchievementsController
 void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int);
 void  __cdecl FUN_00f47380(void*);
 void* __cdecl FUN_00c70f90_float(void*, int);        // 0x00c70f90
@@ -62,13 +63,23 @@ struct Ext {
     void* FUN_00c31730();
     void* FUN_00ba9370();
     void  FUN_00bb3750();
-    void  FUN_00bb59b0();
+    void  FUN_00bb59b0(void* out);                       // 0x00bb59b0 GetOrActivatePlanet
+    void  AutoTest(u32 id, int n);                       // 0x00676e90
     void* FUN_00b8de30();
     void  FUN_00b3d2a0i(int);    void  FUN_00ad92d0();
     void* FUN_00ff3f00();
     void  FUN_0140efa0();
 };
 static inline Ext* E(void* p) { return (Ext*)p; }
+
+// cSPBackgroundSimManager-like object: planet list at +0x20/+0x24
+struct BgSimMgr {
+    char  mPad00[0x20];
+    int** mBegin;                            // +0x20
+    int** mEnd;                              // +0x24
+    void  RemovePlayerColony(void* record);  // 0x01021ab0 (ret 4)
+    BgSimMgr* DeletingDtor(u8 flags);        // 0x01021da0 (ret 4)
+};
 static inline void** VTP(void* o) { return *(void***)o; }
 
 static inline void RefAssign(int*& dst, int* src) {
@@ -426,25 +437,20 @@ void FUN_010219b0(int param_1, int* param_2) {
 // 0x01021ab0 SP::cSPBackgroundSimManager::RemovePlayerColony  (approximate)
 // ===========================================================================
 // @ 0x01021ab0
-void FUN_01021ab0(void* self, int param) {
-    int* s = (int*)self;
+void BgSimMgr::RemovePlayerColony(void* record) {
     int* local = 0;
-    FUN_00b3d2a0();
-    int* begin = (int*)s[8];
-    int* end = (int*)s[9];
-    int* it = begin;
-    while (it != end && (int*)*it != local) ++it;
+    E(FUN_00b3d2a0(record))->FUN_00bb59b0(&local);
+    int** it = mBegin;
+    int** end = mEnd;
+    while (it != end && *it != local) ++it;
     if (it == end) { Release(local); return; }
-    int* v = (int*)*it;
-    int* last = (int*)*(end - 1);
-    if (last != v) { RefAssign(*(int**)it, last); }
-    int*& cap = (int*&)s[9];
-    cap = cap - 1;
-    Release((int*)*cap);
-    void* ach = FUN_00675250(0xfd534550, 1);
-    ((void(__thiscall*)(void*, u32, int))VTP(ach)[0])(ach, 0xfd534550, 1);
+    int* v = *it;
+    int* last = end[-1];
+    if (last != v) { RefAssign(*it, last); }
+    mEnd = mEnd - 1;
+    Release(*mEnd);
+    E(FUN_00675250())->AutoTest(0xfd534550, 1);
     Release(local);
-    (void)param;
 }
 
 // ===========================================================================
@@ -525,8 +531,8 @@ void FUN_01021d40() {
 // 0x01021da0  (deleting destructor)
 // ===========================================================================
 // @ 0x01021da0
-int FUN_01021da0(void* self, u8 flags) {
-    char* s = (char*)self;
+BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
+    char* s = (char*)this;
     E(s + 0x20)->FUN_00ad92d0();
     int* p1 = *(int**)(s + 0x1c);
     if (p1) ((void(__thiscall*)(void*))VTP(p1)[1])(p1);
@@ -540,7 +546,7 @@ int FUN_01021da0(void* self, u8 flags) {
     int* p3 = *(int**)(s + 4);
     if (p3) ((void(__thiscall*)(void*))VTP(p3)[0xc0 / 4])(p3);
     if (flags & 1) FUN_00f47380(s);
-    return (int)(intptr_t)s;
+    return this;
 }
 
 // ===========================================================================
