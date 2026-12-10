@@ -26,6 +26,17 @@ extern const float hk_zero;                                    // 0x01485378
 #else
 #endif
 template <typename T> class hkArray_s0109_e8e0 { public: T* m_data; int32_t m_size; int32_t m_capacityAndFlags; };
+template <typename T>
+static inline void hkRemoveNullListeners(hkArray_s0109_e8e0<T*>& a)
+{
+    for (int i = a.m_size - 1; i >= 0; --i) {
+        if (a.m_data[i] == 0) {
+            --a.m_size;
+            for (int j = i; j < a.m_size; ++j)
+                a.m_data[j] = a.m_data[j + 1];
+        }
+    }
+}
 struct hkStepInfo_s0109_e8e0;
 struct hkAction_s0109_e8e0;
 class hkEntity_s0109_e8e0;
@@ -186,6 +197,20 @@ struct hkWorldCallbackUtil {
     static void fireIslandPostCollideCallback(hkWorld_s0109_e8e0* w, hkSimulationIsland_s0109_e8e0* i, const hkStepInfo_s0109_e8e0& s);
 };
 #define HK_FIRE_LISTENERS(ARR, T, CALL)                               \
+    do {                                                              \
+        for (int i_ = (ARR).m_size - 1; i_ >= 0; --i_) {              \
+            T l_ = (ARR).m_data[i_];                                  \
+            if (l_ != 0) { CALL(l_); }                                \
+        }                                                             \
+        hkRemoveNullListeners(ARR);                                   \
+    } while (0)
+static inline void hkWorld_unlockAndFlush(hkWorld_s0109_e8e0* w)
+{
+    int n = w->m_criticalOperationsLockCount - 1;
+    w->m_criticalOperationsLockCount = n;
+    if (n == 0 && w->m_pendingOperationsCount != 0 && w->m_pendingOperationsInProgress == 0)
+        w->attemptToExecutePendingOperations();
+}
 // ---- items of slice s0109e8e0 end
 
 // @ 0x0109eaa0
