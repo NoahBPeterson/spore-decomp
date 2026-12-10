@@ -373,7 +373,7 @@ struct WStrCtor : public WStr {
 extern void* g_fn154eb48;                       // 0x0154eb48: EA::Variant type-proc
 extern "C" void* __cdecl FUN_011e0744(void*, const void*, unsigned);  // 0x011e0744 memcpy thunk
 extern "C" wchar_t WSTR_01667bac[];                                       // 0x01667bac EASTL empty wide string
-typedef void* (__cdecl* MoveFn)(void*, const void*, unsigned);
+extern "C" void* __cdecl FUN_013cc480(void*, const void*, unsigned);   // 0x013cc480
 namespace EA {
 struct Variant_s0093_d740 {
     union {
@@ -417,6 +417,7 @@ namespace EA {
     if (f != 0 && mTypeId != (N)) { Construct((N), 0, p, (W), 1); return this; }
 }
 namespace EA {
+// @ 0x0093df20
 Variant_s0093_d740* Variant_s0093_d740::SetBool(const unsigned char* p) {
     VAR_PRELUDE(2, 1)
     unsigned char v = *p;
@@ -434,12 +435,32 @@ struct HashTableIter {
     HashTableIter(unsigned int* pBucket) : mpNode((int*)*pBucket), mpBucket(pBucket) {}
     HashTableIter(const HashTableIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
+struct HashInsertResult {
+    int*           mpNode;      // +0x00
+    unsigned int*  mpBucket;    // +0x04
+    bool           mInserted;   // +0x08
+};
+struct HashTrueType {};
+struct HashRehashResult {
+    bool           first;       // +0x00
+    unsigned int   second;      // +0x04
+};
+namespace EA {
+struct HashRehashPolicy {
+    float          mfMaxLoadFactor;   // +0x00
+    float          mfGrowthFactor;    // +0x04
+    unsigned int   mnNextResize;      // +0x08
+    HashRehashResult GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
+};
+}
+extern "C" char g_13f2150[];   // 0x013f2150  "EASTL"
+extern "C" char g_13ebb38[];   // 0x013ebb38  allocator.h path
 struct HashTable {
     unsigned int  field_0;      // +0x00
     unsigned int* mpBuckets;    // +0x04
     unsigned int  mnBucketCount;// +0x08
     unsigned int  mnElementCount;// +0x0c
-    void*         mpAlloc;      // +0x10
+    EA::HashRehashPolicy mRehashPolicy;  // +0x10
 
     void Rehash(unsigned n);                       // 0x0093DCC0
     HashTableIter Find(const void* key);           // 0x0093E3F0
@@ -449,7 +470,7 @@ struct HashTable {
                 return pNode;
         return 0;
     }
-    void Insert(void** out, int* key);             // 0x0093E470
+    void Insert(HashInsertResult* out, int* key, HashTrueType);   // 0x0093E470
 };
 typedef eastl::string16 WStr_s0093_d740;
 struct WStrVec {
@@ -458,7 +479,7 @@ struct WStrVec {
     WStr_s0093_d740* mpEndCap;     // +0x08
 };
 extern void __fastcall FUN_00553e60(WStrVec* self, int, unsigned n);      // 0x00553e60 vector<WStr>::resize
-static void WStr_EraseRange(WStr_s0093_d740* t, unsigned pos, unsigned n);  // 0x0093df20 (defined below; used by a stub's inline body)
+static void WStr_EraseRange(WStr_s0093_d740* t, unsigned pos, unsigned n);  // defined below; used by a stub's inline body
 static void WStr_StripQuotes(WStr_s0093_d740* t) {
     if (t->mpBegin != t->mpEnd && t->mpBegin[0] == 0x22 && t->mpEnd[-1] == 0x22) {
         unsigned len = (unsigned)(t->mpEnd - t->mpBegin);
@@ -1822,12 +1843,12 @@ bool EA::Variant_s0093_d740::Construct(unsigned short type, unsigned short flags
     return ((bool(__cdecl*)(int, Variant_s0093_d740*, Variant_s0093_d740**, int, Variant_s0093_d740**, int))g_fn154eb48)(2, this, args, 3, 0, 0);
 }
 
-// @ 0x0093df20
+// (not retail's 0x0093df20, which is Variant::SetBool above)
 static void WStr_EraseRange(WStr_s0093_d740* t, unsigned pos, unsigned n)
 {
     wchar_t* dest = t->mpBegin + pos;
     unsigned size = (unsigned)(t->mpEnd - t->mpBegin);
-    ((MoveFn)0x13cc480)(dest, dest + n, (size - pos - n) * 2 + 2);
+    FUN_013cc480(dest, dest + n, (size - pos - n) * 2 + 2);
     t->mpEnd -= n;
 }
 
@@ -1923,24 +1944,31 @@ HashTableIter HashTable::Find(const void* key)
 }
 
 // @ 0x0093e470
-void HashTable::Insert(void** out, int* key)
+void HashTable::Insert(HashInsertResult* out, int* key, HashTrueType)
 {
-    unsigned u = ((unsigned)*(unsigned short*)((char*)key + 4) + (unsigned)key[0]) % mnBucketCount;
-    int* node = (int*)mpBuckets[u];
-    while (node) {
-        if (key[0] == node[0] && *(unsigned short*)((char*)key + 4) == *(unsigned short*)((char*)node + 4)) {
-            *out = node; *(unsigned char*)(out + 2) = 0; out[1] = (void*)&mpBuckets[u];
-            return;
-        }
-        node = (int*)node[3];
+    unsigned int hash = (unsigned int)key[0] + (unsigned int)*(unsigned short*)((char*)key + 4);
+    unsigned int n = hash % mnBucketCount;
+    int* node = DoFindNode((int*)mpBuckets[n], key);
+    if (node != 0) {
+        out->mpNode = node;
+        out->mInserted = false;
+        out->mpBucket = mpBuckets + n;
+        return;
     }
-    int* fresh = (int*)operator new[](0x10, "EASTL", 0, 0, "EASTL/allocator.h", 0xd1);
+    HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, g_13ebb38, 0xd1);
     if (fresh) { fresh[0] = key[0]; fresh[1] = key[1]; fresh[2] = key[2]; }
     fresh[3] = 0;
-    fresh[3] = *(int*)&mpBuckets[u];
-    mpBuckets[u] = (unsigned int)fresh;
+    if (rehash.first) {
+        n = hash % rehash.second;
+        Rehash(rehash.second);
+    }
+    fresh[3] = (int)mpBuckets[n];
+    mpBuckets[n] = (unsigned int)fresh;
     ++mnElementCount;
-    *out = fresh; *(unsigned char*)(out + 2) = 1; out[1] = (void*)&mpBuckets[u];
+    out->mpNode = fresh;
+    out->mInserted = true;
+    out->mpBucket = mpBuckets + n;
 }
 
 // @ 0x0093e5f0
