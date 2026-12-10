@@ -15,5 +15,7 @@ struct Obj7d06e0 : Pad4c, S9a9600 {
 // @ 0x007d06e0
 void Obj7d06e0::Run()
 {
-    f(m58);
+    void* arg = m58;
+    S9a9600& base = *this;
+    base.f(arg);
 }
