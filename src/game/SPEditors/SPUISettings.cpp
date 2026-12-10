@@ -33,6 +33,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
@@ -2538,17 +2539,180 @@ void FUN_006008c0()
 void FUN_00600ab0()
 {}
 
+// ---- the first settings tab (+0x20 of the settings page, 0xa0 bytes): scrolling list with two stopwatches
+#define TAB_VT(p) (*(void***)(p))
+#define TAB_VCALL0(o, off)           ((void(__thiscall*)(void*))TAB_VT(o)[(off) / 4])(o)
+#define TAB_VCALL1(o, off, a)        ((void(__thiscall*)(void*, void*))TAB_VT(o)[(off) / 4])(o, (void*)(a))
+#define TAB_RELEASE(o)               TAB_VCALL0(o, 4)
+extern "C" char g_13fa364[];   // 0x013fa364 base-class vtable of the settings tabs
+extern "C" char g_13fa400[];   // 0x013fa400 this tab's vtable
+extern "C" wchar_t g_13fa3b4[];   // 0x013fa3b4 L"ScrollFrameVerticalGeneric"
+IWin* __cdecl FUN_00807600(const wchar_t* name, void* ppOut, int unused);   // 0x00807600
+void* __cdecl FUN_005ff680(IWin* window);                                   // 0x005ff680
+struct ScrollTabTextRef { void* mpObject; ScrollTabTextRef& operator=(void* text); };   // 0x00b5f950
+struct ScrollTabEntry { ~ScrollTabEntry(); char pad[0x58]; };                           // 0x005fe4b0
+void __cdecl EASTL_allocator_deallocate_s0060_0c00(void* p);               // 0x00f47380
+
+struct ScrollTabLayoutCtor { void Construct(); };               // 0x00810000 (cSPUILayout::cSPUILayout)
+struct ScrollTabWatchCtor { void Construct(int units, bool b); };   // 0x0093a560 (EA::Stopwatch::Stopwatch)
+static inline void DestroyScrollTabEntries(ScrollTabEntry* first, ScrollTabEntry* last)
+{
+  for (; first < last; ++first)
+    first->~ScrollTabEntry();
+}
+
+struct STWin;
+struct STWin {
+  virtual void s00();
+  virtual void Release();   // +0x4
+  virtual void s08();
+  virtual void s0c();
+  virtual STWin* GetParent();   // +0x10
+  virtual void s14();
+  virtual void s18();
+  virtual void SetTextFlag(int a, int b);   // +0x1c
+  virtual void s20();
+  virtual void s24();
+  virtual void s28();
+  virtual void s2c();
+  virtual void s30();
+  virtual void s34();
+  virtual const void* GetArea();   // +0x38
+  virtual void s3c();
+  virtual void s40();
+  virtual void s44();
+  virtual void s48();
+  virtual void s4c();
+  virtual void s50();
+  virtual void s54();
+  virtual void s58();
+  virtual void s5c();
+  virtual void s60();
+  virtual void SetLocation(float x, float y);   // +0x64
+  virtual void s68();
+  virtual void SetArea(const void* area);   // +0x6c
+  virtual void s70();
+  virtual void s74();
+  virtual void s78();
+  virtual void SetFlag(int flag, int on);   // +0x7c
+  virtual void s80();
+  virtual void s84();
+  virtual void s88();
+  virtual void s8c();
+  virtual void s90();
+  virtual void s94();
+  virtual void s98();
+  virtual void s9c();
+  virtual void sa0();
+  virtual void sa4();
+  virtual void sa8();
+  virtual void sac();
+  virtual void sb0();
+  virtual void sb4();
+  virtual void sb8();
+  virtual void sbc();
+  virtual void sc0();
+  virtual void sc4();
+  virtual void sc8();
+  virtual void scc();
+  virtual void sd0();
+  virtual void sd4();
+  virtual void AddChild(STWin* w);   // +0xd8
+  virtual void RemoveChild(STWin* w);   // +0xdc
+  virtual void se0();
+  virtual void se4();
+  virtual void SetScrollTarget(STWin* w);   // +0xe8
+  virtual void sec();
+  virtual STWin* FindByID(uint32_t id, int recursive);   // +0xf0
+  virtual void sf4();
+  virtual void sf8();
+  virtual void sfc();
+  virtual void s100();
+  virtual void SetWinProc(void* proc);   // +0x104
+};
+struct ScrollTabData {
+  void* mVtbl;                         // +0x00
+  void* mWinProc;                      // +0x04
+  cSPUILayout_s0060_4890 mLayout;      // +0x08
+  uint32_t mTabID;                     // +0x20
+  ScrollTabEntry* mpBegin;             // +0x24
+  ScrollTabEntry* mpEnd;               // +0x28
+  ScrollTabEntry* mpCapacity;          // +0x2c
+  uint32_t pad30[5];
+  EA::AutoRefCount<IWin> mWinScroll;   // +0x44
+  EA::AutoRefCount<IWin> mWinList;     // +0x48
+  EA::AutoRefCount<IWin> mWinSlider;   // +0x4c
+  ScrollTabTextRef mText;              // +0x50
+  uint32_t pad54[3];
+  char mWatchA[0x20];                  // +0x60 EA::Stopwatch
+  char mWatchB[0x20];                  // +0x80 EA::Stopwatch
+  void ReloadOptions();                // 0x00600c00
+};
+
 // @ 0x00600c00
-void FUN_00600c00()
-{}
+void ScrollTabData::ReloadOptions()
+{
+  IWin* frame = FUN_00807600(g_13fa3b4, mWinSlider.AsPPTypeParam(), 0);
+  mWinList = frame;
+  STWin* listWin = (STWin*)mLayout.FindWindowByID(0x6036e80, 1);
+  STWin* scrollWin = (STWin*)mLayout.FindWindowByID(0x6036e78, 1);
+  mWinScroll = (IWin*)scrollWin;
+  ((STWin*)mWinScroll.mpObject)->SetFlag(0x10, 1);
+  if (mWinList.mpObject && mWinSlider.mpObject && listWin && mWinScroll.mpObject) {
+    STWin* list = (STWin*)mWinList.mpObject;
+    STWin* scroll = (STWin*)mWinScroll.mpObject;
+    STWin* slider = (STWin*)mWinSlider.mpObject;
+    listWin->AddChild(list);
+    listWin->SetScrollTarget(list);
+    list->SetArea(scroll->GetArea());
+    scroll->GetParent()->RemoveChild(scroll);
+    slider->AddChild(scroll);
+    scroll->SetLocation(0.0f, 0.0f);
+    slider->SetWinProc(mWinProc);
+    STWin* quality = list->FindByID(0x4ab5e70, 0);
+    if (quality) {
+      mText = FUN_005ff680((IWin*)quality);
+      ((STWin*)mText.mpObject)->SetTextFlag(1, 1);
+    }
+  }
+}
 
 // @ 0x00600da0
-void FUN_00600da0()
-{}
+void* __fastcall FUN_00600da0(void* self)
+{
+  ScrollTabData* tab = (ScrollTabData*)self;
+  tab->mVtbl = g_13fa364;
+  ((ScrollTabLayoutCtor*)&tab->mLayout)->Construct();
+  tab->mVtbl = g_13fa400;
+  tab->mpBegin = 0;
+  tab->mpEnd = 0;
+  tab->mpCapacity = 0;
+  tab->mWinScroll.mpObject = 0;
+  tab->mWinList.mpObject = 0;
+  tab->mWinSlider.mpObject = 0;
+  tab->mText.mpObject = 0;
+  _ReadWriteBarrier();
+  ((ScrollTabWatchCtor*)tab->mWatchA)->Construct(4, false);
+  ((ScrollTabWatchCtor*)tab->mWatchB)->Construct(5, false);
+  return self;
+}
 
 // @ 0x00600df0
-void FUN_00600df0()
-{}
+void __fastcall FUN_00600df0(void* self)
+{
+  ScrollTabData* tab = (ScrollTabData*)self;
+  tab->mVtbl = g_13fa400;
+  _ReadWriteBarrier();
+  if (tab->mText.mpObject) TAB_RELEASE(tab->mText.mpObject);
+  if (tab->mWinSlider.mpObject) TAB_RELEASE(tab->mWinSlider.mpObject);
+  if (tab->mWinList.mpObject) TAB_RELEASE(tab->mWinList.mpObject);
+  if (tab->mWinScroll.mpObject) TAB_RELEASE(tab->mWinScroll.mpObject);
+  DestroyScrollTabEntries(tab->mpBegin, tab->mpEnd);
+  if (tab->mpBegin && ((int*)tab->mpBegin)[-1] != 0)
+    EASTL_allocator_deallocate_s0060_0c00(tab->mpBegin);
+  tab->mVtbl = g_13fa364;
+  tab->mLayout.~cSPUILayout_s0060_4890();
+}
 
 // @ 0x00600e80
 void FUN_00600e80()
@@ -2566,13 +2730,110 @@ void FUN_006016c0()
 void FUN_00601730()
 {}
 
+// ---- the settings page object (0x248 bytes): construction and destruction of its tabs
+#define PAGE_W32(off)  (*(uint32_t*)((char*)self + (off)))
+#define PAGE_PTR(off)  (*(void**)((char*)self + (off)))
+#define PAGE_PTRV(off) (*(void* volatile*)((char*)self + (off)))
+#define PAGE_AT(off)   ((void*)((char*)self + (off)))
+extern "C" char g_13fa46c[];   // 0x013fa46c vtable at +0x00
+extern "C" char g_13fa460[];   // 0x013fa460 vtable at +0x04
+extern "C" char g_13fa450[];   // 0x013fa450 vtable at +0x08
+extern "C" char g_13fa448[];   // 0x013fa448 vtable at +0x10
+extern "C" char g_13fa378[];   // 0x013fa378 tab at +0xc0
+extern "C" char g_13fa3ec[];   // 0x013fa3ec tab at +0x10c
+extern "C" char g_13fa434[];   // 0x013fa434 tab at +0x160
+extern "C" char g_13fa42c[];   // 0x013fa42c handler of the tab at +0x160
+extern "C" char g_13fa38c[];   // 0x013fa38c tab at +0x1b0
+extern "C" char g_13fa3a0[];   // 0x013fa3a0 tab at +0x1dc
+extern "C" char g_13ec458[];   // 0x013ec458
+extern "C" char g_13eb394[];   // 0x013eb394
+extern "C" char g_13eb938[];   // 0x013eb938
+extern "C" char g_1667bac[];   // 0x01667bac empty char string
+struct PageLimitWatchCtor { void SetTimeLimit(unsigned limit, bool start); };   // 0x0093a480 (EA::LimitStopwatch::SetTimeLimit)
+void __fastcall FUN_00601730(void* onlineTab);   // 0x00601730 (the tab at +0x160's destructor)
+
 // @ 0x00601790
-void FUN_00601790()
-{}
+void* __fastcall FUN_00601790(void* self)
+{
+  PAGE_PTRV(0x8) = g_13ec458;
+  PAGE_W32(0xc) = 0;
+  PAGE_PTRV(0x10) = g_13eb394;
+  PAGE_PTR(0x0) = g_13fa46c;
+  PAGE_PTR(0x4) = g_13fa460;
+  PAGE_PTR(0x8) = g_13fa450;
+  PAGE_PTR(0x10) = g_13fa448;
+  PAGE_W32(0x14) = 0;
+  *(uint8_t*)PAGE_AT(0x18) = 0;
+  FUN_00600da0(PAGE_AT(0x20));
+  PAGE_PTR(0xc0) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0xc8))->Construct();
+  PAGE_PTR(0xc0) = g_13fa378;
+  PAGE_W32(0xe4) = 0;
+  PAGE_PTR(0x10c) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x114))->Construct();
+  PAGE_PTR(0x10c) = g_13fa3ec;
+  PAGE_W32(0x130) = 0;
+  PAGE_W32(0x134) = 0;
+  PAGE_W32(0x138) = 0;
+  PAGE_W32(0x14c) = 0;
+  PAGE_W32(0x150) = 0;
+  PAGE_W32(0x154) = 0;
+  PAGE_PTR(0x160) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x168))->Construct();
+  PAGE_PTRV(0x184) = g_13eb394;
+  PAGE_PTR(0x160) = g_13fa434;
+  PAGE_PTR(0x184) = g_13fa42c;
+  PAGE_PTR(0x188) = g_1667bac;
+  PAGE_PTR(0x18c) = g_1667bac;
+  PAGE_PTR(0x190) = g_1667bac + 1;
+  PAGE_PTR(0x1a0) = g_1667bac + 1;
+  PAGE_PTR(0x198) = g_1667bac;
+  PAGE_PTR(0x19c) = g_1667bac;
+  PAGE_PTR(0x1b0) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x1b8))->Construct();
+  PAGE_PTR(0x1b0) = g_13fa38c;
+  PAGE_PTR(0x1dc) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x1e4))->Construct();
+  PAGE_PTR(0x1dc) = g_13fa3a0;
+  PAGE_W32(0x20c) = 0;
+  PAGE_W32(0x210) = 0;
+  PAGE_W32(0x214) = 0;
+  PAGE_W32(0x220) = 0;
+  ((ScrollTabWatchCtor*)PAGE_AT(0x228))->Construct(4, false);
+  ((PageLimitWatchCtor*)PAGE_AT(0x228))->SetTimeLimit(0, false);
+  return self;
+}
 
 // @ 0x00601930
-void FUN_00601930()
-{}
+void __fastcall FUN_00601930(void* self)
+{
+  PAGE_PTR(0x0) = g_13fa46c;
+  PAGE_PTR(0x4) = g_13fa460;
+  PAGE_PTR(0x8) = g_13fa450;
+  PAGE_PTR(0x10) = g_13fa448;
+  if (PAGE_PTR(0x220)) TAB_RELEASE(PAGE_PTR(0x220));
+  if (PAGE_PTR(0x20c) && ((int*)PAGE_PTR(0x20c))[-1] != 0)
+    EASTL_allocator_deallocate_s0060_0c00(PAGE_PTR(0x20c));
+  PAGE_PTR(0x1dc) = g_13fa364;
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0x1e4))->~cSPUILayout_s0060_4890();
+  PAGE_PTR(0x1b0) = g_13fa364;
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0x1b8))->~cSPUILayout_s0060_4890();
+  FUN_00601730(PAGE_AT(0x160));
+  PAGE_PTR(0x10c) = g_13fa3ec;
+  if (PAGE_PTR(0x14c) && ((int*)PAGE_PTR(0x14c))[-1] != 0)
+    EASTL_allocator_deallocate_s0060_0c00(PAGE_PTR(0x14c));
+  if (PAGE_PTR(0x130))
+    EASTL_allocator_deallocate_s0060_0c00(PAGE_PTR(0x130));
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0x114))->~cSPUILayout_s0060_4890();
+  PAGE_PTR(0x10c) = g_13fa364;
+  PAGE_PTR(0xc0) = g_13fa364;
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0xc8))->~cSPUILayout_s0060_4890();
+  FUN_00600df0(PAGE_AT(0x20));
+  if (PAGE_PTR(0x14)) TAB_VCALL0(PAGE_PTR(0x14), 8);
+  PAGE_PTR(0x10) = g_13eb394;
+  PAGE_PTR(0x8) = g_13ec458;
+  PAGE_PTR(0x0) = g_13eb938;
+}
 
 // @ 0x00601a70
 void FUN_00601a70()
@@ -3098,14 +3359,6 @@ void FUN_00603820()
 void FUN_00603920()
 {}
 
-// @ 0x00603a10
-void FUN_00603a10()
-{}
-
-// @ 0x00603de0
-void FUN_00603de0()
-{}
-
 // ---- 00603f10 / 00603fe0: cGraphicsTab checkbox<->canvas sync ---------------------------
 struct WinA14 {
   PV(0) PV(1) PV(2)
@@ -3128,7 +3381,12 @@ struct Canvas14 { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV
   virtual bool vt54(); };
 Canvas14* GetCanvas();                                   // 0x0067dcf0
 struct Config14 { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual void vt2c(uint32_t a, uint32_t b); };
+  virtual void vt2c(uint32_t a, uint32_t b);
+  virtual uint32_t vt30(uint32_t id);                    // +0x30
+  PV(13) PV(14) PV(15) PV(16)
+  virtual int vt44();                                    // +0x44
+  virtual bool vt48(int index, uint32_t* a, uint32_t* b, uint32_t* c);   // +0x48
+};
 Config14* GetConfig14();                                 // 0x0067dd30
 struct Pair8 { uint32_t first; uint32_t second; };
 struct VecMap14 {
@@ -3185,6 +3443,219 @@ void GraphicsTabF10::FE0()
       o->vt04();
     }
   }
+}
+
+// ---- cGraphicsTab::SaveSettings and on_data_changed
+struct GfxWin14 {
+  virtual int AddRef();   // +0x0
+  virtual int Release();   // +0x4
+  virtual void s08();
+  virtual void* Cast(uint32_t type);   // +0xc
+  virtual void s10();
+  virtual void s14();
+  virtual void s18();
+  virtual void s1c();
+  virtual void s20();
+  virtual void s24();
+  virtual void s28();
+  virtual void s2c();
+  virtual void s30();
+  virtual void s34();
+  virtual void s38();
+  virtual void s3c();
+  virtual void s40();
+  virtual void s44();
+  virtual void s48();
+  virtual void s4c();
+  virtual void s50();
+  virtual void s54();
+  virtual void s58();
+  virtual void s5c();
+  virtual void s60();
+  virtual void s64();
+  virtual void s68();
+  virtual void s6c();
+  virtual void s70();
+  virtual void s74();
+  virtual void s78();
+  virtual void s7c();
+  virtual void SetCaption(const wchar_t* text);   // +0x80
+  virtual void s84();
+  virtual void s88();
+  virtual void s8c();
+  virtual void s90();
+  virtual void s94();
+  virtual void s98();
+  virtual void s9c();
+  virtual void sa0();
+  virtual void sa4();
+  virtual void sa8();
+  virtual void sac();
+  virtual void sb0();
+  virtual void sb4();
+  virtual void sb8();
+  virtual void sbc();
+  virtual void sc0();
+  virtual void sc4();
+  virtual void sc8();
+  virtual void scc();
+  virtual void sd0();
+  virtual void sd4();
+  virtual void sd8();
+  virtual void sdc();
+  virtual void se0();
+  virtual void se4();
+  virtual void se8();
+  virtual void sec();
+  virtual GfxWin14* FindByID(uint32_t id, int recursive);   // +0xf0
+};
+struct GfxButton14 {
+  virtual int AddRef();   // +0x0
+  virtual int Release();   // +0x4
+  virtual void s08();
+  virtual void s0c();
+  virtual void s10();
+  virtual void SetValue(int v, int b);   // +0x14
+  virtual void s18();
+  virtual void s1c();
+  virtual void s20();
+  virtual void s24();
+  virtual void SetButtonStateFlag(int flag, bool on);   // +0x28
+};
+struct GfxMenu14 {
+  void Reset();                                          // 0x0081cce0
+  void* AddMenuItem(const void* key, int a, const wchar_t* text, bool b);   // 0x0081b6a0
+  void OnMenuItemSelected(void* item, void* b);          // 0x0081bef0
+};
+struct GfxAppSys14 { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
+  PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
+  virtual void vt64(); };
+GfxAppSys14* __cdecl GfxAppSystem14();                   // 0x0067dd00
+struct GfxPrefs14 { PV(0) PV(1) PV(2) PV(3) PV(4)
+  virtual void vt14(uint32_t hash, EA::Variant* value); };
+extern GfxPrefs14* gGfxPreferences14;                    // 0x015fd91c
+extern uint32_t g_151d5b4[13];                           // 0x0151d5b4 option keys, zero terminated by what follows
+extern "C" char g_13fa4fc[];                             // 0x013fa4fc "PrefsClearGraphicsCache"
+extern "C" char g_13fa490[];                             // 0x013fa490 wide format
+extern "C" char g_13fa4d8[];                             // 0x013fa4d8 L"%4u x %4u @ %3uHz"
+uint32_t __cdecl FNV1_String8_s0060_3a10(const char* s, uint32_t basis, int flag);   // 0x00932e80
+template <> EA::Variant& EA::Variant::operator=<int>(const int&);   // 0x00422eb0
+struct GfxStr14 {
+  wchar_t* b; wchar_t* e; wchar_t* c;
+  GfxStr14() { b = (wchar_t*)g_1667bac; e = (wchar_t*)g_1667bac; c = (wchar_t*)g_1667bac + 1; }
+  ~GfxStr14() { if ((((char*)c - (char*)b) & ~1) > 2 && b) EASTL_allocator_deallocate_s0060_0c00(b); }
+};
+struct GfxKey14 { uint32_t a, b, c; };
+
+struct GraphicsTabD14 {
+  char pad0[8];
+  LayoutFind14 mLayout;      // +0x08
+  uint32_t mId;              // +0x20
+  VecMap14 mData;            // +0x24
+  uint8_t mbOnDataChaged;    // +0x3c
+  void on_data_changed();    // 0x00603a10
+  void SaveSettings();       // 0x00603de0
+  void init_lmh_control(uint32_t id);   // 0x00603920
+};
+
+// @ 0x00603de0
+void GraphicsTabD14::SaveSettings()
+{
+  const uint32_t key = 0x46170a2;
+  Config14* config = GetConfig14();
+  uint32_t& current = mData[key];
+  if (config->vt30(key) != current)
+    GfxAppSystem14()->vt64();
+  const uint32_t* it = g_151d5b4;
+  do {
+    if (*it == 0x46170a3) break;
+    ++it;
+  } while (it != g_151d5b4 + 13);
+  uint32_t idx = (uint32_t)(it - g_151d5b4);
+  if (idx < 13 && GetConfig14()->vt30(0x46170a3) != g_151d5b4[idx]) {
+    EA::Variant value;
+    value = 1;
+    gGfxPreferences14->vt14(FNV1_String8_s0060_3a10(g_13fa4fc, 0x811c9dc5, 1), &value);
+  }
+  for (const uint32_t* p = g_151d5b4; *p; ++p)
+    GetConfig14()->vt2c(*p, mData[*p]);
+}
+
+// @ 0x00603a10
+void GraphicsTabD14::on_data_changed()
+{
+  mbOnDataChaged = 1;
+  init_lmh_control(0x461709e);
+  init_lmh_control(0x461709f);
+  init_lmh_control(0x46170a0);
+  init_lmh_control(0x46170a3);
+  init_lmh_control(0x46170a6);
+  init_lmh_control(0x46170a7);
+  init_lmh_control(0x4c0dd839);
+
+  GfxButton14* qualityButton = 0;
+  {
+    GfxWin14* w = ((GfxWin14*)mLayout.FindWindowByID(mId, 1))->FindByID(0x46170a4, 1);
+    GfxButton14* b = w ? (GfxButton14*)w->Cast(0xaf062e1d) : 0;
+    qualityButton = b;
+    {
+      if (b) {
+        b->AddRef();
+        GfxStr14 text;
+        uint32_t quality = mData[0x46170a4] << 8;
+        b->SetValue(quality, 0);
+        WStr_Format(&text, (const wchar_t*)g_13fa490, quality);
+        ((GfxWin14*)mLayout.FindWindowByID(mId, 1))->FindByID(0x4728b30, 0)->SetCaption(text.b);
+      }
+    }
+  }
+
+  {
+    GfxWin14* w = ((GfxWin14*)mLayout.FindWindowByID(mId, 1))->FindByID(0x46170a1, 1);
+    GfxMenu14* menu = w ? (GfxMenu14*)w->Cast(0x4c058d5) : 0;
+    if (menu) {
+      Config14* config = GetConfig14();
+      int count = config->vt44();
+      menu->Reset();
+      for (int i = 0; i < count; ++i) {
+        uint32_t width, height, hz;
+        if (!config->vt48(i, &width, &height, &hz))
+          break;
+        GfxStr14 text;
+        WStr_Format(&text, (const wchar_t*)g_13fa4d8, width, height, hz);
+        GfxKey14 itemKey = { 0xa10d844a, 0x510a95b, 0x40464100 };
+        void* item = menu->AddMenuItem(&itemKey, 0, text.b, true);
+        if (i == (int)mData[0x46170a1])
+          menu->OnMenuItemSelected(item, 0);
+      }
+    }
+  }
+
+  GfxButton14* vsyncButton = 0;
+  {
+    GfxWin14* w = ((GfxWin14*)mLayout.FindWindowByID(mId, 1))->FindByID(0x5b591c0, 1);
+    if (w) {
+      GfxButton14* b = (GfxButton14*)w->Cast(0x8ed27e7a);
+      if (b) {
+        b->AddRef();
+        vsyncButton = b;
+        b->SetButtonStateFlag(4, mData[0x46170a2] != 0);
+      }
+    }
+    GfxWin14* w2 = ((GfxWin14*)mLayout.FindWindowByID(mId, 1))->FindByID(0x6f20fb8, 1);
+    GfxButton14* b2 = w2 ? (GfxButton14*)w2->Cast(0x8ed27e7a) : 0;
+    if (b2 != vsyncButton) {
+      GfxButton14* old = vsyncButton;
+      if (b2) b2->AddRef();
+      vsyncButton = b2;
+      if (old) old->Release();
+    }
+  }
+  if (vsyncButton)
+    vsyncButton->SetButtonStateFlag(4, mData[0x46170a5] != 0);
+  mbOnDataChaged = 0;
+  if (vsyncButton) vsyncButton->Release();
+  if (qualityButton) qualityButton->Release();
 }
 
 // @ 0x006041f0
