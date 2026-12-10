@@ -87,8 +87,8 @@ struct CObj {
     int          C0f4f0();                              // 0x00c0f4f0
     char         C0f5f0();                              // 0x00c0f5f0
     int          C0f8f0(void* o);                       // 0x00c0f8f0
-    void         C15bd0(int a, int b);                  // 0x00c15bd0
-    char         C13c60(void* o, int a);                // 0x00c13c60
+    void*        C15bd0(int a, int b, int c);           // 0x00c15bd0 (ret 0xc)
+    char         C13c60(void* o, int a, int b);         // 0x00c13c60 (ret 0xc)
     void         C14750(int a);                         // 0x00c14750
     char         IsNearGoal();                          // 0x00c42e20
     char         C42210(float r);                       // 0x00c42210
@@ -114,8 +114,8 @@ struct CObj {
 #define FUN_00c0f4f0(c)     OBJ(c)->C0f4f0()
 #define FUN_00c0f5f0(c)     OBJ(c)->C0f5f0()
 #define FUN_00c0f8f0(c,o)   OBJ(c)->C0f8f0(o)
-#define FUN_00c15bd0(c,a,b) OBJ(c)->C15bd0(a, b)
-#define FUN_00c13c60(c,o,a) OBJ(c)->C13c60(o, a)
+#define FUN_00c15bd0(c,a,b) OBJ(c)->C15bd0(a, b, 0)
+#define FUN_00c13c60(c,o,a) OBJ(c)->C13c60(o, a, 0)
 #define FUN_00c14750(c, a)  OBJ(c)->C14750(a)
 #define IsNearGoal(l)       OBJ(l)->IsNearGoal()
 #define FUN_00c42210(l, r)  OBJ(l)->C42210(r)
