@@ -2626,7 +2626,7 @@ struct SlotObj_s0074_5ac0 {
 // ---- items of slice s007469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void cHierGrid_Shutdown(void* grid);                                            // 0x00704060
 void cHierGrid_Init(void* grid, void* bounds, float size, int a, int b);        // 0x00704260
-void FUN_00745560(void* out, int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00745560
+void FUN_00745560(DequeBlockIter74* out, DequeBlockIter74 first, DequeBlockIter74 last, int key); // 0x00745560
 void FUN_007453d0(void* p);                                                    // 0x007453d0
 int  FUN_007454f0(int a, int b);                                               // 0x007454f0
 int  SP_GetPropertyAsIntArray(void* props, uint32_t key, int* count, int* data); // 0x0051e5e0
@@ -5139,15 +5139,20 @@ void FUN_00747340(int param_1)
     }
 }
 
+// The world's load queue: a deque whose begin and end iterators sit at +0x28c and +0x29c.
+struct LoadQueueHolder {
+    unsigned char pad0[0x28c];
+    DequeBlockIter74 mItBegin;   // +0x28c
+    DequeBlockIter74 mItEnd;     // +0x29c
+    bool FUN_00747640(const int* key);   // 0x00747640
+};
+
 // @ 0x00747640
-int FUN_00747640(int self, int* key)
+bool LoadQueueHolder::FUN_00747640(const int* key)
 {
-    int local[4];
-    int b = (int)self;
-    FUN_00745560(local, *(int*)(b + 0x28c), *(int*)(b + 0x290), *(int*)(b + 0x294),
-                 *(int*)(b + 0x298), *(int*)(b + 0x29c), *(int*)(b + 0x2a0),
-                 *(int*)(b + 0x2a4), *(int*)(b + 0x2a8), *key);
-    return local[0] != *(int*)(b + 0x29c);
+    DequeBlockIter74 found;
+    FUN_00745560(&found, mItBegin, mItEnd, *key);
+    return found.cur != mItEnd.cur;
 }
 
 struct LoadQueueDequeEntryView {
