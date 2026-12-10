@@ -559,6 +559,7 @@ extern void   f7789d0();
 extern void   f7a3e60(int, int);
 extern float  g1533c74;
 extern float  g1471064;
+extern float  g1470f1c;     // 0x01470f1c
 extern float  g1533c98;
 extern float  g1533c9c;
 extern float  g1533ca0;
@@ -710,13 +711,21 @@ public:
     void me30(int a, int b, int c);                                       // 0x006ECE30
     void ComputeRadius();
 };
+struct SetDesc;
+struct cEffectsResources;
+struct RefCountedModel;
+struct cEffectsRenderer;
 class cEffectsRenderer {
 public:
-    char mReserved0[0x174];
+    char mReserved0[0x40];
+    cEffectsResources* mpResources;      // +0x40
+    char mReserved44[0x174 - 0x44];
     evec<cTextureParticleSet> mTextureParticleSets;    // +0x174
     char mReserved1[4];                                 // +0x184
     evec<unsigned short> mActiveTextureParticleSets;   // +0x188
-    char mReserved2[0x1b8 - 0x198];
+    char mReserved2[4];                                 // +0x198
+    UIntVecOut mTextureFreeIDs;          // +0x19c
+    char mReserved2b[0x1b8 - 0x1a8];
     cModelParticleSet* mModelBegin;      // +0x1b8
     cModelParticleSet* mModelEnd;        // +0x1bc
     cModelParticleSet* mModelCapacity;   // +0x1c0
@@ -724,9 +733,12 @@ public:
     UIntVecOut mFreeIDs;                 // +0x1cc
     char mReserved4[0x1e0 - 0x1d8];
     IRefCounted* mSys1e0;                // +0x1e0
+    bool mUseDefaultModel;               // +0x1e4
 
     void SetTextureParticleActive(int index, bool active);   // 6ed2c0
     void RemoveParticleSet(int index);                       // 6ed340
+    bool AddTextureParticleSet(int id, const SetDesc* d, int* outIndex);                   // 0x006f0320
+    bool AddModelParticleSet(unsigned lo, unsigned hi, int* outIndex, float initialSize);  // 0x006f05a0
 };
 struct cEffectsKeyedList {
     char mReserved0[0x0c];
@@ -904,7 +916,19 @@ struct P8 { int a, b; };
 struct V8 {
     P8* mpBegin;
     P8* mpEnd;
-    int mReserved[3];
+    P8* mpCapacity;
+    int mReserved[2];
+    void FUN_006ec390(P8* pos, const P8& v);   // 0x006ec390 grow-and-insert
+    void push_back(const P8& v)
+    {
+        P8* e = mpEnd;
+        if (e < mpCapacity) {
+            mpEnd = e + 1;
+            if (e)
+                *e = v;
+        } else
+            FUN_006ec390(e, v);
+    }
     inline void Erase(P8* first, P8* last)
     {
         P8* e0 = mpEnd; P8* d = first;
@@ -1068,32 +1092,82 @@ struct Viewer250 {
     float GetB();                      // 0x007c3ca0
     void SetA(float f);                // 0x007c4ba0
     void SetB(float f);                // 0x007c4bc0
+    void SetRaster(int* pair, int flag);                   // 0x007c4be0
+    void SetClearColor(const float* rgba);                 // 0x007c3c20
+    void Clear(unsigned flags);                            // 0x007c3c50
 };
 struct Region {
     int a, b, c, d;
+    bool Update();                                                       // 0x007c4fd0
+    void EndUpdate();                                                    // 0x007c3c10
+    void GetCameraLocationInfo(float* pos, float* a, float* b, float* c);  // 0x007c3d30
+};
+struct IRenderTargetMgr {
+    char Ready(int layer);                          // vtable +0x8c
+    void Bind(int layer, int* pair, int flag);      // vtable +0xa8
+};
+struct TexSlot {
+    char mReserved0[0x12];
+    unsigned char mFlags;      // +0x12
+    unsigned char mLayer;      // +0x13
+    short mSortBias;           // +0x14
+    char mReserved16[2];
+    float mSize;               // +0x18
+    char mReserved1c[0x30 - 0x1c];
+    float mBox[6];             // +0x30
+    unsigned char mActive;     // +0x48
+    unsigned char mInList;     // +0x49
+    char mReserved4a[0x70 - 0x4a];
+};
+struct ModelSlot {
+    char mReserved0[0x12];
+    unsigned char mFlags;      // +0x12
+    char mReserved13[0x28 - 0x13];
+    cEffectsModel* mpModel;    // +0x28
+    float mMin[3];             // +0x2c
+    float mMax[3];             // +0x38
+    float mScale;              // +0x44
+    unsigned char mActive;     // +0x48
+    unsigned char mInList;     // +0x49
+    char mReserved4a[0x70 - 0x4a];
 };
 struct CamBlock {
+    unsigned FrustumTestSphere(const float* mn, const float* mx, unsigned flags);  // 0x00700120
     void SetA(float f);  // 0x006ffa80 (this = renderer+0x260)
     void Set(const void* p);  // 0x006ffe00
 };
 struct Effects0B90 {
     char mReserved0[0x44];
     struct Inner { char mReserved[0x110]; bool m110; }* m44;
-    char mReserved48[0x5c - 0x48];
+    TexSlot* m48;
+    char mReserved4c[0x5c - 0x4c];
     short* m5c;
     short* m60;
-    char mReserved64[0x188 - 0x64];
-    int m188, m18c;
-    char mReserved190[0x1e0 - 0x190];
+    char mReserved64[0x104 - 0x64];
+    V8 mLayerVecs[4];              // +0x104
+    char mReserved154[0x174 - 0x154];
+    ModelSlot* m174;
+    char mReserved178[0x188 - 0x178];
+    short* m188;
+    short* m18c;
+    char mReserved190[0x1b0 - 0x190];
+    int m1b0, m1b4;
+    char mReserved1b8[0x1e0 - 0x1b8];
     ViewIface* m1e0;
-    char mReserved1e4[0x250 - 0x1e4];
+    char mReserved1e4[0x24c - 0x1e4];
+    Viewer250* m24c;
     Viewer250* m250;
-    char mReserved254[0x260 - 0x254];
+    char mReserved254[0x25c - 0x254];
+    IRenderTargetMgr* m25c;
     CamBlock m260;
+    char mReserved261[0x357 - 0x261];
+    unsigned char mLayerFlags[4];  // +0x357
+    char mReserved35b[0x370 - 0x35b];
+    int m370, m374, m378, m37c, m380, m384;
 
     void Render(unsigned flags, Region** pr, int arg);
     void DispatchWithAdditionalMaterial(unsigned flags, Region** pr, int arg);  // 0x006ee6f0
-    void Pass2(unsigned flags, Region** pr, int arg);                           // 0x006efc70
+    void Pass2(unsigned flags, Region** pr, int arg);                           // 0x006efc70 (ModelParticles pass)
     void RenderTextureParticles(unsigned flags, Region* pr, int arg);           // 0x006efe90
     void Pass40(unsigned flags, Region** pr, int arg);                          // 0x006e78b0
     void Pass80(unsigned flags, Region** pr, int arg);                          // 0x006ea030
@@ -2328,6 +2402,25 @@ struct Model98 {
     void UpdateFromResource(void* res); // 0x006edbc0
     void LoadFrom(void* res);          // 0x006e7410
 };
+struct RefCountedModel;
+struct HKey { unsigned lo, hi; };
+struct HIter {
+    void*  mpNode;
+    void** mpBucket;
+    HIter() {}
+    HIter(const HIter& o) { mpNode = o.mpNode; mpBucket = o.mpBucket; }
+};
+struct HashMapBase {
+    unsigned mReserved0;
+    void**   mpBuckets;       // +4
+    unsigned mBucketCount;    // +8
+    HIter find(const HKey& k);   // 0x00a7bf40
+};
+struct IModelEntry {   // value in the model hash: slot 2 fills the override object and its id
+    virtual void v0();
+    virtual void v1();
+    virtual bool Lookup(unsigned lo, unsigned hi, int* outId, float f);   // +0x08
+};
 struct cEffectsResources {
     uint8_t     mReserved0[0x0c];
     KeyedVt*    mpKeyed;               // +0x0c
@@ -2343,6 +2436,8 @@ struct cEffectsResources {
     IntVec      mFreeVec;              // +0x74
     uint8_t     mReserved80[0x88 - 0x80];
     HtTable     mTable88;              // +0x88
+    uint8_t     mReserved98[0xa8 - 0x98];
+    HashMapBase mModelHash;            // +0xa8
 
     __declspec(noinline) bool ResourceInfoInit();                      // 0x006f1860
     __declspec(noinline) bool LookupAndUse(unsigned a, unsigned b, ResSub** out, unsigned index); // 0x006f1b60
@@ -5481,6 +5576,7 @@ struct vectorCTex {
 struct vectorCMod {
     cModelParticleSet* mpBegin; cModelParticleSet* mpEnd; cModelParticleSet* mpCapacity;
     void DoInsertValue(cModelParticleSet* pos, const cModelParticleSet& v);      // 6ed6f0
+    void FUN_006eeae0(const cModelParticleSet& v);                               // 0x006eeae0 push_back
 };
 
 // @ 0x006ed5b0
@@ -6090,24 +6186,308 @@ void DestroyEffectsRendererSystem()
     g_pEffectsRendererSystem = 0;
 }
 
-// @ 0x006efc70
-void RenderSomething(int)
+// Resize an active-index list to n entries (grow with zeros, or truncate).
+static inline void ResizeIndexList(short** pBegin, unsigned n)
 {
+    short* b = pBegin[0];
+    short* e = pBegin[1];
+    unsigned size = (unsigned)(e - b);
+    if (n > size) {
+        unsigned short zero = 0;
+        ((S8*)pBegin)->mb40((ushort*)e, n - size, &zero);
+    } else {
+        short* cut = b + n;
+        memcpy(cut, e, (unsigned)((char*)e - (char*)e));
+        pBegin[1] = e - (e - cut);
+    }
 }
 
-// @ 0x006efe90
-void RenderTextureParticlesStub()
+// @ 0x006efc70
+void Effects0B90::Pass2(unsigned flags, Region** pr, int arg)
 {
+    m1b0 = 0;
+    m1b4 = 0;
+    m37c = 0;
+    m380 = 0;
+    m384 = 0;
+    unsigned want = 0;
+    if (flags & 0x20000)
+        want = 8;
+    if (flags & 0x40000)
+        want |= 0x40;
+    if (!(*pr)->Update())
+        return;
+    int count = (int)(m18c - m188);
+    int kept = 0;
+    for (int i = 0; i < count; ++i) {
+        ModelSlot* s = m174 + (unsigned short)m188[i];
+        if (s->mActive == 0) {
+            s->mInList = 0;
+            continue;
+        }
+        if (s->mpModel->Update())
+            ((Host3*)this)->Method7ac0(s);
+        unsigned char fl = s->mFlags;
+        bool match = (fl & want) == want;
+        if (!(fl & 0x10)) {
+            cEffectsModel* mdl = s->mpModel;
+            float r = s->mScale * mdl->mBoundingRadius;
+            float minX = s->mMin[0], minY = s->mMin[1], minZ = s->mMin[2];
+            float maxX = s->mMax[0], maxY = s->mMax[1], maxZ = s->mMax[2];
+            if (minX != g1533c74 && minX != -g1533c74) {
+                minX -= r;
+                minY -= r;
+                minZ -= r;
+                maxX += r;
+                maxY += r;
+                maxZ += r;
+            }
+            if (match) {
+                float hi[3] = { maxX, maxY, maxZ };
+                float lo[3] = { minX, minY, minZ };
+                if (!(m260.FrustumTestSphere(lo, hi, 0x200) & 0x40))
+                    ((Host3*)this)->Method7b50(s);
+            }
+        } else if (match) {
+            ((Host3*)this)->Method7b50(s);
+        }
+        m188[kept++] = m188[i];
+    }
+    ResizeIndexList((short**)&m188, (unsigned)kept);
+    (*pr)->EndUpdate();
+}
+
+extern int g_16f96a0;                 // 0x016f96a0
+extern Ident4x4_006eae40 g_16fa4f0;   // 0x016fa4f0 identity-style transform used by the particle passes
+extern "C" void FUN_006ec7c0(P8* first, P8* last, unsigned char cmp);   // 0x006ec7c0 sort
+
+// @ 0x006efe90
+void Effects0B90::RenderTextureParticles(unsigned flags, Region* pr, int arg)
+{
+    m370 = 0;
+    m374 = 0;
+    m378 = 0;
+    g_renderDirty |= 0x8000;
+    g_softStateDirty |= 1;
+    g_softStateDirty |= 0x10;
+    g_color = g_whiteColor;
+    g_s6 = 1;
+    g_16f96a0 = 4;
+    g_16fa380 = &g_16fa4f0;
+    g_16fa4f0.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    g_16fa4f0.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    g_16fa4f0.r[2].m = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    g_16fa4f0.r[3].m = _mm_setzero_ps();
+    for (int k = 0; k < 4; ++k)
+        mLayerVecs[k].Erase(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd);
+    Region* viewer = (Region*)pr->a;
+    float cam[3];
+    viewer->GetCameraLocationInfo(cam, 0, 0, 0);
+    int count = (int)(m60 - m5c);
+    int kept = 0;
+    for (int i = 0; i < count; ++i) {
+        TexSlot* s = m48 + (unsigned short)m5c[i];
+        if (s->mActive == 0) {
+            s->mInList = 0;
+            continue;
+        }
+        float dx = (s->mBox[0] + s->mBox[3]) * g1471064 - cam[0];
+        float dy = (s->mBox[4] + s->mBox[1]) * g1471064 - cam[1];
+        float dz = (s->mBox[5] + s->mBox[2]) * g1471064 - cam[2];
+        float d2 = dz * dz + dy * dy + dx * dx;
+        float key = (d2 * g1470f1c + s->mSize) * s->mSize + d2;
+        unsigned char layer = s->mLayer;
+        if (layer < 4) {
+            int bits = *(int*)&key;
+            unsigned sortKey = (((unsigned)((bits >> 31) ^ (bits | 0x8000000f))) >> 4) + (((s->mSortBias - 8) & 0xf) << 28);
+            P8 entry;
+            entry.a = (int)sortKey;
+            entry.b = (int)s;
+            mLayerVecs[layer + 0].push_back(entry);
+        }
+        if ((s->mFlags & 0x20) && layer > 0)
+            mLayerFlags[layer] = 1;
+        else if (layer > 0)
+            mLayerFlags[layer] = 0;
+        m5c[kept++] = m5c[i];
+    }
+    ResizeIndexList(&m5c, (unsigned)kept);
+    for (int k = 0; k < 4; ++k)
+        FUN_006ec7c0(mLayerVecs[k].mpBegin, mLayerVecs[k].mpEnd, 0);
+    ((S6*)this)->m470(0, flags, arg, (void*)pr->a);
+    for (int k = 1; k < 4; ++k) {
+        V8* v = &mLayerVecs[k];
+        if (v->mpBegin != v->mpEnd || m25c->Ready(k - 1)) {
+            int pair[2] = { -1, -1 };
+            m25c->Bind(k - 1, pair, 1);
+            m24c->Copy(pr->a, 1, 1);
+            m24c->SetRaster(pair, 1);
+            if (mLayerFlags[k]) {
+                float c[4] = { 0.5f, 0.5f, 1.0f, 0.0f };
+                m24c->SetClearColor(c);
+            } else {
+                float c[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+                m24c->SetClearColor(c);
+            }
+            m24c->Clear(1);
+        }
+        if (v->mpBegin != v->mpEnd)
+            ((S6*)this)->m470(k, flags, arg, m24c);
+    }
+}
+
+static inline void RefModelAdd(RefCountedModel* p) { if (p) ++*(int*)((char*)p + 4); }
+static inline void RefModelRelease(void* p)
+{
+    if (p) {
+        volatile int* rc = (volatile int*)((char*)p + 4);
+        int n = (*rc += -1);
+        if (n == 0) {
+            *rc = 1;
+            ((TFv_i)VFN(p, 0))(p, 1);
+        }
+    }
 }
 
 // @ 0x006f0320
-void EffectsHelper320(int)
+bool cEffectsRenderer::AddTextureParticleSet(int id, const SetDesc* d, int* outIndex)
 {
+    RefCountedModel* model = 0;
+    int mat1 = 0;
+    int mat2 = 0;
+    unsigned lo = d->lo;
+    unsigned hi = d->hi;
+    if ((lo & hi) != 0xffffffffu) {
+        if (lo == 0x7f000000 && hi == 0)
+            model = (RefCountedModel*)g_1618d10->mDebugModel.mpObject;
+        else
+            mpResources->CreateResource(lo, hi, (Model98**)&model);
+    }
+    if (model == 0) {
+        if (!mUseDefaultModel)
+            return false;
+        model = (RefCountedModel*)g_1618d10->mDebugModel.mpObject;
+    }
+    if (d->kind == 0xf) {
+        MatPair* mp = (MatPair*)mpResources->FindEntry(d->lo2, d->hi2);
+        if (mp) {
+            mat1 = mp->a;
+            mat2 = mp->b;
+        } else
+            mat1 = MaterialManager()->Find(d->lo2);
+    }
+    cTextureParticleSet* set;
+    if (mTextureFreeIDs.mpBegin == mTextureFreeIDs.mpEnd) {
+        *outIndex = (int)(mTextureParticleSets.mpEnd - mTextureParticleSets.mpBegin);
+        S5 tmp;
+        tmp.m9bf0();
+        vectorCTex* v = (vectorCTex*)&mTextureParticleSets;
+        cTextureParticleSet* e = v->mpEnd;
+        if (e < v->mpCapacity) {
+            v->mpEnd = e + 1;
+            if (e)
+                ((S5*)e)->m9330(&tmp);
+        } else
+            v->DoInsertValue(e, *(cTextureParticleSet*)&tmp);
+        RefModelRelease(tmp.mModelSet.mModel);
+    } else {
+        *outIndex = mTextureFreeIDs.mpEnd[-1];
+        mTextureFreeIDs.mpEnd -= 1;
+    }
+    set = mTextureParticleSets.mpBegin + *outIndex;
+    ModelParticleSetFields* f = (ModelParticleSetFields*)set;
+    unsigned char keep = f->mInActiveList;
+    {
+        S5 tmp;
+        tmp.m9bf0();
+        set->mabc0(*(cTextureParticleSet*)&tmp);
+        RefModelRelease(tmp.mModelSet.mModel);
+    }
+    f->mStreamer = (unsigned)id;
+    memcpy(f->mDrawInfo, d, 32);
+    RefCountedModel* old = f->mModel;
+    if (model != old) {
+        RefModelAdd(model);
+        f->mModel = model;
+        RefModelRelease(old);
+    }
+    f->mMaterial = (unsigned)mat1;
+    f->mMaterialInfo = (unsigned)mat2;
+    f->mInActiveList = keep;
+    ((Host3*)this)->Method7ac0(set);
+    return true;
 }
 
 // @ 0x006f05a0
-void EffectsHelper5a0(int)
+bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outIndex, float initialSize)
 {
+    RefCountedModel* model = 0;
+    IModelEntry* entry;
+    int extra = 0;
+    HKey key;
+    key.lo = lo;
+    key.hi = hi;
+    HIter it = mpResources->mModelHash.find(key);
+    HashMapBase* hm = &mpResources->mModelHash;
+    if (it.mpNode != hm->mpBuckets[hm->mBucketCount])
+        entry = *(IModelEntry**)((char*)it.mpNode + 8);
+    else
+        entry = 0;
+    if (entry) {
+        if (!entry->Lookup(lo, hi, &extra, initialSize))
+            return false;
+    } else {
+        if ((lo & hi) != 0xffffffffu) {
+            if (lo == 0x7f000000 && hi == 0)
+                model = (RefCountedModel*)g_1618d10->mDebugModel.mpObject;
+            else
+                mpResources->CreateResource(lo, hi, (Model98**)&model);
+        }
+        if (model == 0) {
+            if (!mUseDefaultModel)
+                return false;
+            model = (RefCountedModel*)g_1618d10->mDebugModel.mpObject;
+        }
+    }
+    unsigned index;
+    if (mFreeIDs.mpBegin == mFreeIDs.mpEnd) {
+        S5 tmp;
+        tmp.m9cc0();
+        ((vectorCMod*)&mModelBegin)->FUN_006eeae0(*(cModelParticleSet*)&tmp);
+        if (tmp.mSingleModel.mpOverride)
+            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        *outIndex = (int)(mModelEnd - mModelBegin) - 1;
+    } else {
+        index = mFreeIDs.mpEnd[-1];
+        mFreeIDs.mpEnd -= 1;
+        S5 tmp;
+        tmp.m9cc0();
+        (mModelBegin + index)->m6eac80(&tmp);
+        if (tmp.mSingleModel.mpOverride)
+            ((VObj*)tmp.mSingleModel.mpOverride)->v1();
+        *outIndex = (int)index;
+    }
+    SingleModelFields* e = (SingleModelFields*)(mModelBegin + *outIndex);
+    RefCountedModel* old = (RefCountedModel*)e->mModel;
+    if (model != old) {
+        RefModelAdd(model);
+        e->mModel = (uint)model;
+        RefModelRelease(old);
+    }
+    e->mInitialSize = initialSize;
+    e->mMaterial = 0;
+    e->mMaterialInfo = 0;
+    e->mCullNode = 0;
+    void* prev = e->mpOverride;
+    if ((void*)entry != prev) {
+        if (entry)
+            entry->v0();
+        e->mpOverride = entry;
+        if (prev)
+            ((IModelEntry*)prev)->v1();
+    }
+    e->mObjID = extra;
+    return true;
 }
 
 // @ 0x006f0890
