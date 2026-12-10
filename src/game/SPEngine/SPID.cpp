@@ -371,7 +371,25 @@ struct WStr {
     void resize(unsigned n);                                              // 0x00429520
 };
 void* FUN_0068C680(const char* s, unsigned n);          // Resource::HashNameN
-void  FUN_0068D0B0(void* out, const void* tpl, const char* s); // fixed wstring ctor
+extern "C" char g_13f3da0[];                            // 0x013f3da0: format wide string for FUN_0068D0B0
+struct FixedStr16 {                                     // eastl::fixed_string<wchar_t, 16, true>, constructed in place
+    wchar_t* mpBegin;       // +0x00
+    wchar_t* mpEnd;         // +0x04
+    wchar_t* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    wchar_t* mpPool;        // +0x10
+    wchar_t  mBuf[16];      // +0x14
+    FixedStr16()
+    {
+        mpPool = mBuf;
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCapacity = mBuf + 16;
+        mBuf[0] = 0;
+    }
+    ~FixedStr16();          // 0x0057cb80
+};
+void  FUN_0068D0B0(void* out, const void* tpl, const char* s); // fixed wstring ctor: out, format, narrow text
 struct PackStrOps {                                     // packed string (EASTL string) members
     void Ctor(PackStr* src);                            // 0x0068CF00  copy ctor
     void Assign(const char* first, const char* last);   // 0x0068CF60  assign/append range
@@ -381,8 +399,9 @@ struct HashMap {
     void  Find(void** itOut, const uint32* key);        // 0x00A3B2C0  (thiscall, ret 8)
     void* Insert(void* itOut, void* pair, int flag);    // 0x0068CFF0
 
-    void* Lookup(const uint32* pKey);                   // stands in for operator[](uint32)
+    void* Lookup(const uint32* pKey);                   // 0x0068D340, stands in for operator[](uint32)
 };
+extern "C" HashMap g_152c864;                           // 0x0152c864: group hash -> group name (wide) map
 // ---- items of slice s0068c330 end
 
 // ---- items of slice s005f6df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -961,9 +980,7 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
         ext = dot + 1;
         end = dot;
     } else {
-        end = name;
-        while (*end)
-            ++end;
+        end = name + strlen(name);
         dot = end;
     }
     const char* bang = (const char*)memchr_s0068_c330(name, '!', (unsigned)(dot - name));
@@ -1002,12 +1019,11 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
             if (hexs == 0) {
                 key->mGroup = (uint32)FUN_0068C680(name, (unsigned)(bangEnd - name));
                 // cache the group name string (wide) in the global group->name map
-                HashMap* groupNames = (HashMap*)0x0152C864;
-                WStr* cached = (WStr*)groupNames->Lookup(&key->mGroup);
+                WStr* cached = (WStr*)g_152c864.Lookup(&key->mGroup);
                 cached->resize((unsigned)(bangEnd - name));
-                wchar_t* dst = cached->mpBegin;
-                for (const char* q = name; q != bangEnd; ++q)
-                    *dst++ = (wchar_t)(signed char)*q;
+                unsigned i = 0;
+                for (const char* q = name; q != bangEnd; ++q, ++i)
+                    cached->mpBegin[i] = (wchar_t)(signed char)*q;
             } else {
                 key->mGroup = (uint32)strtoul(hexs, 0, 16);
             }
@@ -1017,19 +1033,16 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
         key->mType = 0xffffffff;
         if (*ext == 0)
             return true;
-        const char* e = ext;
-        while (*e)
-            ++e;
+        const char* e = ext + strlen(ext);
         const char* hexs = GetExplicitIdStartA((char*)ext, (char*)e, 0, 0);
         if (hexs != 0) {
             key->mType = (uint32)strtoul(hexs, 0, 16);
             return true;
         }
-        unsigned short tmp[16];
-        tmp[0] = 0;
-        FUN_0068D0B0(tmp, (const void*)0x013F3DA0, ext);
+        FixedStr16 tmp;
+        FUN_0068D0B0(&tmp, g_13f3da0, ext);
         void* mgr = GetManager();
-        int id = ((int(__thiscall*)(void*, void*))(*(void***)mgr)[0x88 / 4])(mgr, tmp);
+        int id = ((int(__thiscall*)(void*, void*))(*(void***)mgr)[0x88 / 4])(mgr, tmp.mpBegin);
         if (id == -1)
             id = (int)FUN_0068C680(ext, (unsigned)(e - ext));
         key->mType = (uint32)id;

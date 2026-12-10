@@ -988,20 +988,22 @@ void Vec12::Elem12Insert(E12_s0047_8930* position, uint n, const E12_s0047_8930&
         mpCapacity = pNew + newSize;
     } else if (n != 0) {
         E12_s0047_8930 v = value;
-        uint tail = (uint)((char*)mpEnd - (char*)position) / 0xc;
+        E12_s0047_8930* oldEnd = mpEnd;
+        uint tail = (uint)((char*)oldEnd - (char*)position) / 0xc;
         if (n < tail) {
             E12_s0047_8930* tmp;
-            Shift12Out(&tmp, mpEnd - n, mpEnd, mpEnd);
+            Shift12Out(&tmp, oldEnd - n, oldEnd, oldEnd);
             mpEnd += n;
-            E12_s0047_8930* q = mpEnd - n;
-            while (q != position) { --q; q[n] = *q; }
+            E12_s0047_8930* src = oldEnd - n;
+            E12_s0047_8930* dst = oldEnd;
+            while (src != position) { --src; --dst; *dst = *src; }
             for (E12_s0047_8930* w = position; w != position + n; ++w) *w = v;
         } else {
             Construct12Range(mpEnd, n - tail, &v);
             mpEnd += n - tail;
-            Move12Range(position, mpEnd - n + tail, position + n);
+            UninitCopy12((E12*)position, (E12*)oldEnd, (E12*)mpEnd);
             mpEnd += tail;
-            for (E12_s0047_8930* w = position; w != position + n; ++w) *w = v;
+            for (E12_s0047_8930* w = position; w != oldEnd; ++w) *w = v;
         }
     }
 }

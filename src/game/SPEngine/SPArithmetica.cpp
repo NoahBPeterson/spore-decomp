@@ -15,12 +15,13 @@ extern void EAWriteUint32(void* w, void* s, int n, int f);
 // ---- items of slice s007f2340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*    __cdecl sub_f473a0(int size, const char* app, int a, int b, const char* file, int line);
 extern "C" void     __cdecl sub_f47380(void* p);
+void* operator new[](size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 extern "C" void     __cdecl sub_93a780(void* reader, int* out, int a, int b);   // EA::IO::ReadInt32
 extern "C" void     __cdecl sub_705250(void* a, void* b, void* c);
 extern "C" void     __cdecl sub_d018d0(void* a, void* b);
 extern "C" void*    __cdecl sub_7c8b70(void* a, void* b, void* c);
 extern "C" void     __cdecl sub_6a4950(void* a, void* b);
-extern "C" void     __cdecl sub_67c8b0(void* a, void* b, int c);
+extern "C" void*    __cdecl sub_11e0744(void* dst, const void* src, unsigned n);   // 0x011e0744 memcpy
 extern "C" double   __cdecl sub_11e0906(double x);        // floor
 extern "C" __declspec(dllimport) double __cdecl sub_13cc4bc(double x);   // 0x013cc4bc: msvcr90 ceil
 extern "C" double   __cdecl sub_11e08bc(double x);
@@ -514,16 +515,15 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
   // --- reset the program / callback / token / variable vectors ---------------
   sub_705250(mCode.e, mCode.e, mCode.b);
   mCode.e = mCode.b;
-  mPair.sub_d018d0(mPair.b, mPair.e);
-  mPair.e = mPair.b;
+  mPair.sub_d018d0(mPair.b, mPair.e);   // erase(begin, end)
   {
     void* nb = mNames.b;
     void* ne = mNames.e;
     void* u = sub_7c8b70((void*)(uintptr_t)ne, (void*)(uintptr_t)ne, nb);
-    sub_6a4950(u, mNames.e);
+    mNames.sub_6a4950(u, mNames.e);
     mNames.e = mNames.b;
   }
-  sub_67c8b0(mVariables.b, mVariables.e, 0);
+  sub_11e0744(mVariables.b, mVariables.e, 0);   // erase(begin, end): nothing left to move
   mVariables.e = mVariables.b;
 
   // --- program records -------------------------------------------------------
@@ -579,6 +579,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
     float zero = 0.0f;
     mVariables.sub_4b0a10(mVariables.e, (int)(nVars - have), &zero);
   } else {
+    sub_11e0744(mVariables.b + nVars, mVariables.e, 0);   // erase(begin + nVars, end)
     mVariables.e = mVariables.b + nVars;
   }
   cur += 2;
@@ -601,7 +602,7 @@ bool __cdecl ArithReadThing(void* self, void* reader)
 {
   int count = 0;                   // written by ReadInt32
   sub_93a780(reader, &count, 1, 0);
-  uint32_t* buf = (uint32_t*)sub_f473a0(count * 4, (const char*)0x13ebc58, 0, 0, 0, 0);
+  uint32_t* buf = new ("App", 0, 0, 0, 0) uint32_t[count];   // the overflow-checked size is new[]'s own
   ((void(__thiscall*)(void*, void*, int))VSLOT(reader, 0x30))(reader, buf, count * 4);
   ((VarMap*)self)->LoadProgram((const uint32_t* const*)&buf);
   sub_f47380(buf);
