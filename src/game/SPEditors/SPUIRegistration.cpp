@@ -606,7 +606,6 @@ class cXHTMLRegistrationHandler : public XHTMLHandlerBase {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00620bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void  __cdecl FUN_00620050(int b);                                                  // 0x620050
 extern char gEmptyString16[];                 // 0x01667bac
 extern const wchar_t* gMainFrameName;         // 0x01520a0c
 extern const wchar_t* gRegistrationCodeName;  // 0x01520a1c
@@ -619,10 +618,8 @@ extern const wchar_t* gSpaceSeq;              // 0x013ec468
 extern uint8_t   gFlag1520a24;      // 0x1520a24
 void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                              // 0xf473a0
-void  __cdecl FUN_008e4f00(void* cb, void* ctx);                                    // 0x8e4f00
 void* __cdecl FUN_009512c0();                                                       // 0x9512c0
 void* __cdecl FUN_009512d0(unsigned size, int align, const char* name, void* alloc); // 0x9512d0
-void* __cdecl FUN_00620690(void* p);                                                // 0x620690
 bool  __cdecl FUN_00809db0(void* a, const void* b);                                 // 0x809db0
 struct cPropertySubList {
   uint32_t mPad00[0x46];        // +0x00..0x117
@@ -637,19 +634,24 @@ struct WString {
   wchar_t* mpBegin;      // +0x00
   wchar_t* mpEnd;        // +0x04
   wchar_t* mpCapacity;   // +0x08
+  uint32_t Find(const wchar_t* pFind, uint32_t pos) const;                   // 0x00608340
+  void Replace(uint32_t pos, uint32_t n, const wchar_t* pText);              // 0x005f8f80
+  void MakeUpper();                                                          // 0x00606e60
 };
 void* __cdecl WinXHTML_GetDocument(void* pFrame);                            // 0xcd8000
 bool  __cdecl RegistryReadString(const wchar_t* pKey, WString* pOut);        // 0x6aba80
-uint32_t __cdecl WString_Find(WString* pStr, const wchar_t* pFind, uint32_t pos);  // 0x608340
-void __cdecl WString_Replace(WString* pStr, uint32_t pos, uint32_t n, const wchar_t* pText);  // 0x5f8f80
-void __cdecl WString_MakeUpper(WString* pStr);                               // 0x606e60
-void* __cdecl cXHTMLRegistrationHandler_Ctor(void* pSelf, void* pDoc, int kind,
-                                             const wchar_t* pName);          // 0x6206f0
-void  __cdecl FUN_008e45d0(const wchar_t* pAttr, const wchar_t* pValue, int add);  // 0x8e45d0
-void  __cdecl FUN_008e4350(void* pControl);                                  // 0x8e4350
-void* __cdecl Window_Construct(void* pObject);                               // 0x962a10
-void  __cdecl FormControl_SetControl(void* pControl, void* pWindow);         // 0x8e4b60
-void  __cdecl FUN_006201a0(bool enabled);                                    // 0x6201a0
+struct RegHandlerStub {
+  void* Ctor(void* pDoc, int kind, const wchar_t* pName);                    // 0x006206f0
+};
+struct XElement {
+  int   SetAttrValue(const wchar_t* pAttr, const wchar_t* pValue, bool add);  // 0x008e45d0
+  void  AppendChild(XElement* pChild);                                       // 0x008e4350
+  void  SetControl(void* pWindow);                                           // 0x008e4b60
+  void  GatherValues(void* cb, void* ctx);                                   // 0x008e4f00
+};
+struct WindowStub {
+  void* Construct();                                                         // 0x00962a10
+};
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s0062_0bd0 { public:
   void* FindWindowByID(uint32_t id, bool recursive);   // 0x8105b0
@@ -678,6 +680,9 @@ struct cRegDialog {
   char pad66[2];                   // +0x66..0x67
   int   mState;                    // +0x68
   void SubmitRegistrationForm();   // 0x620bd0
+  void* FindFirstTaggedElement(void* pRoot);   // 0x620690
+  void SetButtonsEnabled(bool enabled);        // 0x6201a0
+  void Show(int b);                            // 0x620050
   void ConfirmLogin();             // 0x6205f0
   void DialogUiNotify();           // 0x620e50
 };
@@ -1098,7 +1103,7 @@ void cRegDialog::SubmitRegistrationForm()
   if (pFrame == 0) return;
   void* pDoc = WinXHTML_GetDocument(pFrame);
   if (pDoc == 0) return;
-  void* pTagged = FUN_00620690(*(void**)((char*)pDoc + 0x40));
+  XElement* pTagged = (XElement*)FindFirstTaggedElement(*(void**)((char*)pDoc + 0x40));
   if (pTagged == 0) return;
 
   WString code;
@@ -1108,33 +1113,33 @@ void cRegDialog::SubmitRegistrationForm()
 
   const wchar_t* pKey = sAppProperties->mpModalSub->mModalActive ? gRegKeyModal : gRegKeyDefault;
   if (RegistryReadString(pKey, &code)) {
-    uint32_t pos = WString_Find(&code, gLineBreakSeq, 0);
+    uint32_t pos = code.Find(gLineBreakSeq, 0);
     while (pos != 0xffffffffu) {
-      WString_Replace(&code, pos, 1, gSpaceSeq);
-      pos = WString_Find(&code, gLineBreakSeq, 0);
+      code.Replace(pos, 1, gSpaceSeq);
+      pos = code.Find(gLineBreakSeq, 0);
     }
-    WString_MakeUpper(&code);
+    code.MakeUpper();
     void* pHandler = EA_Allocate(0x50, "Pollinator/Registration/FormControl", 0, 0, 0, 0);
-    void* pControl = pHandler ? cXHTMLRegistrationHandler_Ctor(pHandler, pDoc, 0x17,
+    XElement* pControl = pHandler ? (XElement*)((RegHandlerStub*)pHandler)->Ctor(pDoc, 0x17,
                                                               gRegistrationCodeName) : 0;
-    FUN_008e45d0(gTypeAttr, L"hidden", 1);
-    FUN_008e45d0(gNameAttr, gRegistrationCodeName, 1);
+    pControl->SetAttrValue(gTypeAttr, L"hidden", true);
+    pControl->SetAttrValue(gNameAttr, gRegistrationCodeName, true);
     void* pWindow = FUN_009512d0(0x20c, 4, "UI/Registration/Window", FUN_009512c0());
     void* pIface = 0;
     if (pWindow) {
-      void* pObj = Window_Construct(pWindow);
+      void* pObj = ((WindowStub*)pWindow)->Construct();
       if (pObj) pIface = (char*)pObj + 4;
     }
     ((void(__thiscall*)(void*, int, int))Vt(pIface)[0x7c / 4])(pIface, 1, 0);
     ((void(__thiscall*)(void*, const wchar_t*))Vt(pIface)[0x80 / 4])(pIface, code.mpBegin);
-    FormControl_SetControl(pControl, pIface);
-    FUN_008e4350(pControl);
+    pControl->SetControl(pIface);
+    pTagged->AppendChild(pControl);
   }
 
-  FUN_008e4f00((void*)&FormParamCallback, this);
+  pTagged->GatherValues((void*)&FormParamCallback, this);
   void* pFrame2 = mpFrameSet->GetFrame(gMainFrameName);
   void* pFrameBody = pFrame2 ? (char*)pFrame2 + 4 : 0;
-  if (mpFrameSet->HandleFormSubmit(pFrameBody, pTagged)) FUN_006201a0(false);
+  if (mpFrameSet->HandleFormSubmit(pFrameBody, pTagged)) SetButtonsEnabled(false);
   if ((((char*)code.mpCapacity - (char*)code.mpBegin) & ~1) > 2 && code.mpBegin)
     operator delete[](code.mpBegin);
 }
@@ -1215,7 +1220,7 @@ int TOSDialog_DoMessage(int param_1, void* param_2, int* msg)
     }
     if (code == 0x519e168) {
       *(uint8_t*)(param_1 + 0x30) = 1;
-      FUN_00620050(0);
+      ((cRegDialog*)param_1)->Show(0);
       return 1;
     }
     if (code == 0x65d20a8) return 1;
