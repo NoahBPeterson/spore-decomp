@@ -244,17 +244,24 @@ int RBTreeIntStub::CopyCtor(void* src) {
     return (int)this_;
 }
 
+// rbtree<int> insert helper: the key node comes from 0x00569980 (thiscall), the tree is linked in with RBTreeInsert.
+struct RBTreeIntInsert {
+    void* FUN_00569980(int* key);                                        // 0x00569980 DoCreateNode
+    int FUN_005681f0(int retval, void* pos, int* key, bool flag);        // 0x005681f0
+};
+
 // @ 0x005681f0
-int FUN_005681f0(void* this_, int retval, void* pos, int* key, char flag) {
+int RBTreeIntInsert::FUN_005681f0(int retval, void* pos, int* key, bool flag) {
+    char* self = (char*)this;
     int local;
-    if (flag == 0 && pos != (char*)this_ + 4 && *(int*)((char*)pos + 0x10) <= *key)
+    if (flag == 0 && pos != self + 4 && *(int*)((char*)pos + 0x10) <= *key)
         local = 1;
     else
         local = 0;
-    void* node = FUN_00569980();
-    (void)node;
-    RBTreeInsert(0, pos, (char*)this_ + 4, (char)local);
-    *(int*)((char*)this_ + 0x14) += 1;
+    void* node = FUN_00569980(key);
+    RBTreeInsert(node, pos, self + 4, (char)local);
+    *(int*)(self + 0x14) += 1;
+    ((NodeSlot*)retval)->FUN_00566c50(node);
     return retval;
 }
 
@@ -302,18 +309,44 @@ int RBTreeFloatStub::InsertFloat(int retval, void* pos, float* key, char flag) {
     return retval;
 }
 
+// A tree member (anchor at +0xc of the tree) cleared by 0x00566900 before its owner is freed.
+struct OwnedTree {
+    char pad[0xc];
+    void* mpRoot;                      // +0xc
+    void FUN_00566900(void* node);     // 0x00566900 DoNukeSubtree
+};
+struct TreeOwner {
+    char pad[0x14];
+    OwnedTree mTree;                   // +0x14
+};
+struct TreeOwnerOps {
+    void FUN_005684b0(TreeOwner* p);   // 0x005684b0
+};
+
 // @ 0x005684b0
-void FUN_005684b0(void* p) {
-    FUN_00566900(*(void**)((char*)p + 0x20));
+void TreeOwnerOps::FUN_005684b0(TreeOwner* p) {
+    p->mTree.FUN_00566900(p->mTree.mpRoot);
     EASTL_allocator_deallocate(p);
 }
 
+// A reference-counted object with Release in slot 2.
+struct RefCountedObj {
+    virtual void v0();
+    virtual void v1();
+    virtual void Release();            // +8
+};
+struct RefOwner {
+    char pad[0x14];
+    RefCountedObj* mpRef;              // +0x14
+};
+struct RefOwnerOps {
+    void FUN_00568590(RefOwner* p);    // 0x00568590
+};
+
 // @ 0x00568590
-void FUN_00568590(void* p) {
-    if (*(void**)((char*)p + 0x14) != 0) {
-        void* q = *(void**)((char*)p + 0x14);
-        (*(void(__thiscall**)(void*))((*(void***)q)[2]))(q);
-    }
+void RefOwnerOps::FUN_00568590(RefOwner* p) {
+    if (p->mpRef != 0)
+        p->mpRef->Release();
     EASTL_allocator_deallocate(p);
 }
 
