@@ -32,9 +32,9 @@ struct S {
   void  FUN_00d9cf70();                              // 0x00d9cf70 AddAgent
   void  FUN_00d9d100(void* creature, int target);    // 0x00d9d100
   char  FUN_00d9d1e0(void* creature);                // 0x00d9d1e0
-  float FUN_00d9d420(void* creature);                // 0x00d9d420
+  static float FUN_00d9d420(void* self);             // 0x00d9d420 (cdecl, creature passed as an argument)
   void  FUN_00d9d570(void* owner);                   // 0x00d9d570
-  char  FUN_00d9d5b0(void* creature, int block);     // 0x00d9d5b0
+  static char FUN_00d9d5b0(void* self, int block);   // 0x00d9d5b0 (cdecl, creature passed as an argument)
   int   FUN_00d9d840(int idx);                       // 0x00d9d840
   void  FUN_00d9d890(int* first, int* last);         // 0x00d9d890
   void  FUN_00d9d8d0(int* out, int* src, int* end, int* dst); // 0x00d9d8d0
@@ -281,9 +281,9 @@ char S::FUN_00d9d1e0(void* creature)
 
 // ===========================================================================
 // @ 0x00d9d420
-float S::FUN_00d9d420(void* creature)
+float S::FUN_00d9d420(void* pSelf)
 {
-  char* self = (char*)this;
+  char* self = (char*)pSelf;
   int h = (int)FUN_00bc96a0((void*)(*(int*)(self + 0xb4c) + 8), 0x1000, 0);
   if (h == 0) return 0.0f;
   int x = (int)FUN_00d994c0(FUN_00d999d0((void*)h));
@@ -338,9 +338,9 @@ void S::FUN_00d9d570(void* owner)
 
 // ===========================================================================
 // @ 0x00d9d5b0
-char S::FUN_00d9d5b0(void* creature, int block)
+char S::FUN_00d9d5b0(void* pSelf, int block)
 {
-  char* self = (char*)this;
+  char* self = (char*)pSelf;
   int h = (int)FUN_00bc96a0((void*)(*(int*)(self + 0xb4c) + 8), 0x1000, 0);
   if (h == 0) { FUN_00da6270(self, 0x15); return 0; }
   int x = (int)FUN_00d994c0(FUN_00d999d0((void*)h));
