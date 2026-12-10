@@ -542,7 +542,7 @@ def hover(pts, sf, sb, se, st, x, y, W, H, L, R, T, B):
     return "".join(out)
 
 
-def build(out, prs_path, repo, credit_cache=None, burndown_cache=None):
+def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None):
     size = sizes()
     fps_all = instructions(size)
     modof = module_of(fps_all)
@@ -709,7 +709,7 @@ through: join the <a href="https://discord.gg/5svSGHpFA">Discord server</a>.</p>
     b.insert(3, '<p class="note">See every function on the <a href="map.html">map of the program</a>, and watch it fill in.</p>')
 
     import burndown                      # the second phase's counts (types, readability, placeholder files)
-    burn_page, _burn_last = burndown.body({v: size[v] for v in fps}, burndown_cache, prs_path)
+    burn_page, _burn_last = burndown.body({v: size[v] for v in fps}, burndown_cache, prs_path, link)
 
     os.makedirs(out, exist_ok=True)
     for name, title, body in (("index.html", "spore-decomp: progress", "".join(b)), ("map.html", "spore-decomp: map", map_page),
@@ -730,8 +730,9 @@ def main():
                     "actions/cache): a merged pull request's facts never change, so only new merges are computed")
     ap.add_argument("--burndown-cache", help="JSON file of per-blob and per-commit burndown counts (tools/site/burndown.py), "
                     "read and rewritten; CI keeps it in actions/cache beside the credit facts")
+    ap.add_argument("--link-report", help="tools/site/link_report.py's history file, for the Burndown page")
     a = ap.parse_args()
-    build(a.out, a.prs, a.repo, a.credit_cache, a.burndown_cache)
+    build(a.out, a.prs, a.repo, a.credit_cache, a.burndown_cache, a.link_report)
 
 
 if __name__ == "__main__":

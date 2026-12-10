@@ -428,8 +428,49 @@ def credits(bd, prs_path):
     return dict(who)
 
 
-def body(fps, cache=None, prs_path=None):
-    """the burndown page's HTML (no page frame), and the latest point"""
+def link_points(path):
+    """[(date, counts)] measured on the compiled files by tools/site/link_report.py; [] without its file"""
+    try:
+        days = json.load(open(path))["days"] if path else {}
+    except (OSError, ValueError, KeyError):
+        days = {}
+    return sorted(days.items())
+
+
+def link_tiles(lk):
+    """the Integration section's tiles that come from the compiled files"""
+    last = lk[-1][1]
+    when = datetime.date.fromisoformat(lk[-1][0]).strftime("%B %-d, %Y")
+    h = ['<p class="note">A <b>reference</b> is one file using one name that no file in <code>src/game</code> and no '
+         'system library defines. These come from compiling every file in <code>src/game</code> and reading the result '
+         'as a linker does, last on %s.</p><div class="tiles">' % when]
+    for key, title, what, color in (
+            ("unresolved", "References that do not resolve", "All of them: the link fails until this is zero. The next "
+             "five counts split it by cause.", "var(--accent)"),
+            ("name", "Called by another name or type", "<code>src/game</code> defines the function, but the caller "
+             "declares it under another name, class or argument types.", "var(--accent)"),
+            ("missing", "Function not in <code>src/game</code>", "The function is still only in "
+             "<code>match/slices</code>, or not written yet.", "var(--equiv)"),
+            ("data", "Data nothing defines", "Globals, tables, strings and vtables.", "var(--accent)"),
+            ("library", "Library functions", "Open-source libraries and the C runtime, linked in rather than "
+             "written.", "var(--muted)"),
+            ("unknown", "Not identified", "Nothing says yet which of the game's functions or globals the name stands "
+             "for.", "var(--muted)"),
+            ("nocompile", "Files that do not compile", "Of %s in <code>src/game</code>. Their own references are not "
+             "counted above until they do." % fmt(last.get("files", 0)), "var(--accent)"),
+            ("dup", "Symbols defined twice", "Two or more files define the same function or global: the link fails.",
+             "var(--accent)"),
+            ("differs", "Shared code that differs", "Inline functions, templates and vtables that two files define "
+             "differently. The linker keeps one and says nothing, so this can link and then misbehave.", "var(--accent)"),
+            ("incomplete", "Incomplete functions", "Functions with only part of their code written. They would link, "
+             "and then do the wrong thing.", "var(--equiv)")):
+        h.append(tile(lk, key, title, what, color))
+    h.append("</div>")
+    return "".join(h)
+
+
+def body(fps, cache=None, prs_path=None, link=None):
+    """the burndown page's HTML (no page frame), and the latest point. link: tools/site/link_report.py's history file"""
     import build as BLD          # deferred: build imports this module
     bd = Burndown(fps, cache)
     pts = bd.history()
@@ -496,14 +537,19 @@ def body(fps, cache=None, prs_path=None):
                   "<code>src/game</code> copy.", "var(--equiv)"))
     h.append('</div><h2>Integration</h2><p class="note">What stands between <code>src/game</code> and one program that '
              'compiles and links, apart from the functions nobody has written yet (counted under Migration and on the '
-             'progress page). Counted from the source and the <code>manifest.txt</code> / <code>equivalent.txt</code> '
-             'rows; the link itself is not run here.</p><div class="tiles">')
+             'progress page).</p>')
+    lk = link_points(link)
+    if lk:
+        h.append(link_tiles(lk))
+    h.append('<p class="note">The rest are counted from the source and the <code>manifest.txt</code> / '
+             '<code>equivalent.txt</code> rows alone.</p><div class="tiles">')
     h.append(tile(pts, "int_flag_functions", "Functions off their file's flags", "Matched functions compiled with other "
                   "flags than most of their file (%s files mix flags). An object file is compiled once, with one set of "
                   "flags: build the function with its file's flags, or move it to the file it came from."
                   % fmt(last.get("int_flag_files", 0)), "var(--accent)"))
-    h.append(tile(pts, "int_dup_symbols", "Symbols defined twice", "A symbol that rows in two or more files define: "
-                  "the link fails on the second definition.", "var(--accent)"))
+    if not lk:
+        h.append(tile(pts, "int_dup_symbols", "Symbols defined twice", "A symbol that rows in two or more files define: "
+                      "the link fails on the second definition.", "var(--accent)"))
     h.append(tile(pts, "int_misnamed", "Calls by placeholder name", "<code>FUN_&lt;address&gt;</code> names a function "
                   "that <code>src/game</code> defines under its real name, so the reference does not resolve: call it "
                   "by that name.", "var(--accent)"))

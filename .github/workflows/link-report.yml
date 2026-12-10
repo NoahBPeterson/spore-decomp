@@ -1,0 +1,52 @@
+# Compile all of src/game every night and count what stops it from linking (tools/site/link_report.py), on the
+# `link-report` branch; then rebuild the site, whose Burndown page shows the counts.
+name: Link report
+
+on:
+  schedule:
+    - cron: "41 8 * * *"          # 2:41 AM US Central
+  workflow_dispatch:
+
+permissions:
+  contents: write                 # the link-report branch
+  actions: write                  # start the site build
+
+concurrency:
+  group: link-report
+
+jobs:
+  report:
+    # a fork with Actions enabled runs these too
+    if: github.repository == 'NoahBPeterson/spore-decomp'
+    name: Count what stops src/game from linking
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Python packages
+        run: python3 -m pip install --quiet --break-system-packages pefile capstone
+      - name: Wine, the compilers and the open-source library sources
+        uses: ./.github/actions/toolchain
+      - name: Fetch the history
+        run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
+      - name: Compile src/game and count
+        run: python3 tools/site/link_report.py --history "$RUNNER_TEMP/link_report.json" --jobs 4
+      - name: Publish to the link-report branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf pub && mkdir pub && cd pub
+          git init -q -b link-report
+          cp ../link_report.json .
+          git add link_report.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "What stops src/game from linking"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" link-report
+      - name: Rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main
