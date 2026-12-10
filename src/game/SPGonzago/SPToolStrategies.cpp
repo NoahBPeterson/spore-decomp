@@ -440,7 +440,7 @@ extern void   FUN_00cc0870(float f, void* a, void* b); // 0xcc0870
 // ---- items of slice s01054110 end
 
 // ---- items of slice s01056f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gProjectileMinDistance2;       // 0x0149af90
+float gProjectileMinDistance2 = 1.5258789e-05f;       // 0x0149af90
 extern uint32_t gAimHandleName;             // 0x013f94d4
 extern uint32_t gMissileHandleName;         // 0x017f243b
 struct Matrix3Rows {
@@ -695,7 +695,7 @@ void* __cdecl Text_GetText(void* strObj);                                  // 0x
 // ---- items of slice s01057d50 end
 
 // ---- items of slice s01058b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gEmptyBubbleFade;                                      // 0x013ec5b4
+float gEmptyBubbleFade = 1000.0f;                                      // 0x013ec5b4
 extern const void* gDataFilter;                                     // 0x018c43e8
 extern const void* gTribeDataFilter;                                // 0x018c6d19
 inline void* operator new(unsigned int, void* pWhere) { return pWhere; }
@@ -788,7 +788,7 @@ public:
 // ---- items of slice s01058b60 end
 
 // ---- items of slice s0105a110 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* DAT_016df2f4;
+void* DAT_016df2f4 = 0;
 struct ResourceKey {
     uint32_t mInstanceID;
     uint32_t mTypeID;
@@ -1188,7 +1188,7 @@ bool __cdecl ScanColony(void* pColony);                           // 0x010533d0
 
 // ---- items of slice s0105b960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern float g_radius100;                        // 0x013ec4d0 = 100.0f
+float g_radius100 = 100.0f;                        // 0x013ec4d0 = 100.0f
 extern float g_radius10;                         // 0x01473c70 = 10.0f
 extern char g_spaceMode;                         // 0x01654c05 (current-game-mode token)
 #pragma intrinsic(sqrt)
@@ -1638,19 +1638,19 @@ namespace Simulator_s0105_54c0 {
 // ---- items of slice s010554c0 end
 
 // ---- items of slice s01056160 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_16e2090;
+void* g_16e2090 = 0;
 extern void* g_13f94d4;
-extern void* g_16e1f94;
-extern void* g_16e1f98;
-extern void* g_16e1f9c;
-extern void* g_16e1ce8;
-extern void* g_16e1cec;
-extern void* g_16e1cf0;
-extern void* g_16e1e2c;
-extern void* g_16e1e30;
-extern void* g_16e1e34;
-extern void* g_16e1d18;
-extern void* g_16e1d90;
+void* g_16e1f94 = 0;
+void* g_16e1f98 = 0;
+void* g_16e1f9c = 0;
+void* g_16e1ce8 = 0;
+void* g_16e1cec = 0;
+void* g_16e1cf0 = 0;
+void* g_16e1e2c = 0;
+void* g_16e1e30 = 0;
+void* g_16e1e34 = 0;
+void* g_16e1d18 = 0;
+void* g_16e1d90 = 0;
 class IRefCounted_s0105_6160 {
 public:
     virtual void v00();
@@ -1817,7 +1817,7 @@ void* __fastcall AppSystem();
 
 // ---- items of slice s010593e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern float gMaxRelationshipToolRadius;                            // 0x014853bc (30.0)
+float gMaxRelationshipToolRadius = 30.0f;                            // 0x014853bc (30.0)
 extern "C" long __cdecl _InterlockedExchange(volatile long* target, long value);
 #pragma intrinsic(fabs)
 #pragma intrinsic(_InterlockedExchange)

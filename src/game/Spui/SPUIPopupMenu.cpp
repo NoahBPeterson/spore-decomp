@@ -45,10 +45,10 @@ __declspec(dllimport) double ceil(double);
 __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long*);
 }
 
-extern int kWinChildPoolBase;       // 0x01440aec
-extern int kDefaultScrollTimeLimit; // 0x0164dd8c
+int kWinChildPoolBase = -4;       // 0x01440aec
+int kDefaultScrollTimeLimit = 0; // 0x0164dd8c
 extern unsigned int kDefaultKeyVal; // 0x0164dc58
-extern unsigned int kScrollWheelCount; // 0x0164dd9c
+unsigned int kScrollWheelCount = 0; // 0x0164dd9c
 extern int kEmptyWString;           // 0x013ec468
 extern void Mark1();
 extern void Mark2();

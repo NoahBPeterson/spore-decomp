@@ -40,12 +40,12 @@ struct Obj42 {
 // ---- items of slice s00546160 end
 
 // ---- items of slice s00620bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t* gMapA;        // 0x15f5bbc
-extern uint32_t* gMapAEnd;     // 0x15f5bc0
-extern uint8_t   gMapACmp;     // 0x15f5bd0
-extern uint32_t* gMapB;        // 0x15f5bd4
-extern uint32_t* gMapBEnd;     // 0x15f5bd8
-extern uint8_t   gMapBCmp;     // 0x15f5be8
+uint32_t* gMapA = 0;        // 0x15f5bbc
+uint32_t* gMapAEnd = 0;     // 0x15f5bc0
+uint8_t gMapACmp = 0;     // 0x15f5bd0
+uint32_t* gMapB = 0;        // 0x15f5bd4
+uint32_t* gMapBEnd = 0;     // 0x15f5bd8
+uint8_t gMapBCmp = 0;     // 0x15f5be8
 extern char gEmptyString16[];                 // 0x01667bac
 extern const char gSchemeSeparators[];        // 0x013fce5c ":/\"
 extern const wchar_t gURLFormat[];  // 0x13f3da0

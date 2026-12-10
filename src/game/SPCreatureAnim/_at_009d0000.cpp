@@ -106,15 +106,15 @@ struct HostH {
 // ---- items of slice s009cfd40 end
 
 // ---- items of slice s009d0c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float g_animEpsilon_014479b0;   // 0x014479b0  1.0e-6f
-extern "C" const float g_animSentinel_014479b4;  // 0x014479b4  1.0e6f
-extern "C" const float g_negSentinel_013ef654;   // 0x013ef654  -1.0e6f
+extern "C" const float g_animEpsilon_014479b0 = 1e-06f;   // 0x014479b0  1.0e-6f
+extern "C" const float g_animSentinel_014479b4 = 1e+06f;  // 0x014479b4  1.0e6f
+extern "C" const float g_negSentinel_013ef654 = -1e+06f;   // 0x013ef654  -1.0e6f
 extern "C" const float g_centi_013eb960;         // 0x013eb960  0.01f
 extern "C" const float g_one_01485720;           // 0x01485720  1.0f
 extern "C" const float g_twoPi_0155145c;         // 0x0155145c  2*pi
-extern "C" const float g_dynClampLo_0166c090;    // 0x0166c090
-extern "C" const float g_dynClampHi_0166c098;    // 0x0166c098
-extern "C" const float g_angleScale_0166c78c;    // 0x0166c78c
+extern "C" const float g_dynClampLo_0166c090 = 0.0f;    // 0x0166c090
+extern "C" const float g_dynClampHi_0166c098 = 0.0f;    // 0x0166c098
+extern "C" const float g_angleScale_0166c78c = 0.0f;    // 0x0166c78c
 #ifndef S009D0C90_H
 #endif
 struct AnimBone
@@ -256,7 +256,7 @@ uint8_t  gShearCorrectionEnabled = 1;   // 0x01551256  enable per-entry shear co
 float    sMaxShearAngle;   // 0x0166c680  lazily initialised: pi/2
 float    sMinAngleScale;   // 0x0166c684  lazily initialised: 75deg / 30deg
 uint32_t sAngleScaleInitFlags;   // 0x0166c688  lazy-init bit flags
-extern float    g_big;       // 0x014479b4  largest useful 1e6
+float g_big = 1e+06f;       // 0x014479b4  largest useful 1e6
 extern float    g_tiny;      // 0x01551258  1e-12
 struct Group                                        // 0x38 bytes
 {
@@ -344,25 +344,25 @@ static inline uint8_t* EntryOf(Atlas* a, int32_t i)
 
 // ---- items of slice s009d29b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) double __cdecl ceil(double);
-extern const float kWaypointScale;     // 0x15514d0  0.5
-extern const float kMinWeight;         // 0x15514cc  0.01
-extern const float kLenToTime0;        // 0x15514d8  0.25
-extern const float kLenToTime1;        // 0x15514d4  0.4
-extern const float kSmooth;            // 0x15514dc  0.75
-extern const float kTiny;              // 0x14479b0  1e-6
-extern const float kSpeedBlend;        // 0x15514e0  1.0
-extern const float kAmpA;              // 0x15514e8  1.0
-extern const float kAmpB;              // 0x15514ec  1.0
-extern float g_RampLow;                // 0x166c690  runtime tuning
-extern float g_RampLowOut;             // 0x166c68c  runtime tuning
-extern float g_RampScale;              // 0x1550b70  0.1
-extern int g_RoundRatios;              // 0x166c048
-extern const float kEpsSq;             // 0x15514bc  2.0
-extern const float kEpsK;              // 0x15514c0  0.11
-extern const float kBlendNear;         // 0x141b034  0.625
-extern const float kBlendFar;          // 0x13fe14c  0.375
+extern const float kWaypointScale = 0.5f;     // 0x15514d0  0.5
+extern const float kMinWeight = 0.01f;         // 0x15514cc  0.01
+extern const float kLenToTime0 = 0.25f;        // 0x15514d8  0.25
+extern const float kLenToTime1 = 0.4f;        // 0x15514d4  0.4
+extern const float kSmooth = 0.75f;            // 0x15514dc  0.75
+extern const float kTiny = 1e-06f;              // 0x14479b0  1e-6
+extern const float kSpeedBlend = 1.0f;        // 0x15514e0  1.0
+extern const float kAmpA = 1.0f;              // 0x15514e8  1.0
+extern const float kAmpB = 1.0f;              // 0x15514ec  1.0
+float g_RampLow = 0.0f;                // 0x166c690  runtime tuning
+float g_RampLowOut = 0.0f;             // 0x166c68c  runtime tuning
+float g_RampScale = 0.1f;              // 0x1550b70  0.1
+int g_RoundRatios = 0;              // 0x166c048
+extern const float kEpsSq = 2.0f;             // 0x15514bc  2.0
+extern const float kEpsK = 0.11f;              // 0x15514c0  0.11
+extern const float kBlendNear = 0.625f;         // 0x141b034  0.625
+extern const float kBlendFar = 0.375f;          // 0x13fe14c  0.375
 extern const float kHalfPi;            // 0x1447a08
-extern const float kHalfSpeedTerm;     // 0x1485548  1.5
+extern const float kHalfSpeedTerm = 1.5f;     // 0x1485548  1.5
 extern const float kZero;              // 0x1485378  0.0
 extern const float kMaxAngle;          // 0x1447a2c  7.853982 (copied into a function-local static on first use)
 #pragma intrinsic(sqrt, sin, cos, atan2, fabs)
@@ -471,9 +471,9 @@ struct Locomotion {
 // ---- items of slice s009d29b0 end
 
 // ---- items of slice s009d3950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01551258;   // distance threshold
-extern float DAT_01551500;   // sqrt domain constant
-extern float DAT_01551504;   // gait time scale
+float DAT_01551258 = 1e-12f;   // distance threshold
+float DAT_01551500 = 2.0f;   // sqrt domain constant
+float DAT_01551504 = 0.15f;   // gait time scale
 float  sInvSqrtScale;                             // sScale
 typedef unsigned char  uint8;
 typedef unsigned int   uint32;
@@ -584,13 +584,13 @@ uint32 sInvSqrtScaleGuard;                             // its guard dword
 // ---- items of slice s009d5600 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1485720;   // 0x01485720  1.0f
 extern const float g_1485378;   // 0x01485378  0.0f
-extern const float g_14479b0;   // 0x014479b0  1e-6f
+extern const float g_14479b0 = 1e-06f;   // 0x014479b0  1e-6f
 extern const float g_1471064;   // 0x01471064  0.5f
-extern const float g_13ec488;   // 0x013ec488 -0.5f
-extern const float g_1551520;   // 0x01551520  3.0f
-extern const float g_13f89bc;   // 0x013f89bc  1e-5f
-extern const float g_15514e4;   // 0x015514e4  1.0f
-extern const float g_1551524;   // 0x01551524  0.1f
+extern const float g_13ec488 = -0.5f;   // 0x013ec488 -0.5f
+extern const float g_1551520 = 3.0f;   // 0x01551520  3.0f
+extern const float g_13f89bc = 1e-05f;   // 0x013f89bc  1e-5f
+extern const float g_15514e4 = 1.0f;   // 0x015514e4  1.0f
+extern const float g_1551524 = 0.1f;   // 0x01551524  0.1f
 typedef unsigned char u8;
 struct Q4 { float x, y, z, w; };
 struct Ent;
@@ -673,8 +673,8 @@ struct Ent
 
 // ---- items of slice s009d63e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_15514e0;    // 1.0f
-extern const float g_1447a38;    // 1.6651092f
-extern const float g_166c7d4;    // exp clamp threshold
+extern const float g_1447a38 = 1.6651092f;    // 1.6651092f
+extern const float g_166c7d4 = 0.0f;    // exp clamp threshold
 extern int         g_15509f0;
 typedef unsigned int u32;
 #define EASTL_FILE                                                            \

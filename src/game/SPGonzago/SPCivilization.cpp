@@ -51,7 +51,7 @@ typedef eastl::string8_s0133_0060 string8_s0133_0060;
 // ---- items of slice s01330060 end
 
 // ---- items of slice s00bfb020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const int g_modelTypeToKeyMap[13];    // 0x0146946c
+extern const int g_modelTypeToKeyMap[13] = { -1712771323, 1312782199, 1203833171, 1925484929, 2101559213, -1885979189, 1142739942, -1697131350, 522855862, 1151075343, -160388541, 709969833, 441321224 };    // 0x0146946c
 struct CivHelper
 {
     uint32_t m_pad[7];                       // +0x00 (size 0x1c)
@@ -175,7 +175,7 @@ struct cSpeciesKey {
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_civAttributes[];                             // 0x0156faa8
-extern int g_civUpdateCounter;                            // 0x0168cb50
+int g_civUpdateCounter = 0;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
 extern int   g_civSuperweaponMode;                        // 0x01654c04
 struct Vec3 { float x, y, z; };
@@ -1759,8 +1759,8 @@ inline SetDefaultFunction_t InitDefault(int& var, int value, SetDefaultFunction_
     return pSetDefault;
 }
 
-extern int sVehicleTechLevelDefault;   // 0x0168cb48
-extern int sCommRelPanelSlotDefault;   // 0x0168cb4c
+int sVehicleTechLevelDefault = 0;   // 0x0168cb48
+int sCommRelPanelSlotDefault = 0;   // 0x0168cb4c
 
 // SetDefault functions
 void SetDefault_00befb20(Attribute* pAttr);  // 0x00befb20

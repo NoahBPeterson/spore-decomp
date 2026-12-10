@@ -60,11 +60,11 @@ extern "C" void* FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 
 // ---- items of slice s00bc2570 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_one = 1.0f;          // 0x1485720   (1.0f)
-extern float g_dayScale;     // 0x156cfc8
-extern float g_thr0;         // 0x156cfb8
-extern float g_thr1;         // 0x156cfbc
-extern float g_thr2;         // 0x156cfc0
-extern float g_thr3;         // 0x156cfc4
+float g_dayScale = 1.0f;     // 0x156cfc8
+float g_thr0 = 18000.0f;         // 0x156cfb8
+float g_thr1 = 25200.0f;         // 0x156cfbc
+float g_thr2 = 61200.0f;         // 0x156cfc0
+float g_thr3 = 68400.0f;         // 0x156cfc4
 extern "C" void __cdecl FUN_00bc2670(float len);
 #pragma warning(disable: 4100)
 struct cTimeOfDay {

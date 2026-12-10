@@ -33,13 +33,13 @@
 namespace SP { class cICameraManager; }
 namespace EA { namespace IO { class IStream; } }
 
-extern const float g_1473c70;          // 0x01473c70
-extern const float g_13ef580;          // 0x013ef580
+extern const float g_1473c70 = 10.0f;          // 0x01473c70
+extern const float g_13ef580 = 0.02f;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
 extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
-extern bool g_cameraDebug;              // 0x016389d0 (debug flag, name coined)
+bool g_cameraDebug = false;              // 0x016389d0 (debug flag, name coined)
 extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
-extern const float g_kPiOver6; // 0x0153f194 (0.5235988)
+extern const float g_kPiOver6 = 0.5235988f; // 0x0153f194 (0.5235988)
 extern const float g_kPiOver4; // 0x0153f198 (0.7853982)
 static const float kLerpFactor = 0.1f;          // literal at 0x01412ad4
 static const float kRadToDeg = 57.29578f;       // literal at 0x01412aa4

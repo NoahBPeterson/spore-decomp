@@ -74,22 +74,22 @@ namespace SP {
 struct Quaternion { float w, x, y, z; };
 }
 namespace SP {
-extern const float gForwardX;      // 0x015b8528
+extern const float gForwardX = 1.0f;      // 0x015b8528
 }
 namespace SP {
-extern const float gForwardY;      // 0x015b852c
+extern const float gForwardY = 0.0f;      // 0x015b852c
 }
 namespace SP {
-extern const float gForwardZ;      // 0x015b8530
+extern const float gForwardZ = 0.0f;      // 0x015b8530
 }
 namespace SP {
-extern const float gAltX;          // 0x015b8534
+extern const float gAltX = 0.0f;          // 0x015b8534
 }
 namespace SP {
-extern const float gAltY;          // 0x015b8538
+extern const float gAltY = 1.0f;          // 0x015b8538
 }
 namespace SP {
-extern const float gAltZ;          // 0x015b853c
+extern const float gAltZ = 0.0f;          // 0x015b853c
 }
 namespace SP {
 extern const float gEpsilon;       // 0x013ec4b8
@@ -413,12 +413,12 @@ struct cStringVector
 	int Size() const { return (int)(mpEnd - mpBegin); }
 	void Index(uint32_t count);                                 // 0x00e2ca70
 };
-extern const uint32_t kTechLevelStringIds[];                    // 0x015b86d4, 7 entries
-extern const uint32_t kTerraformingLevelStringIds[];            // 0x015b86f0, 4 entries
-extern const uint32_t kAnimalTypeStringIds[];                   // 0x015b8700, 4 entries
-extern const uint32_t kPlantTypeStringIds[];                    // 0x015b8710, 3 entries
-extern const uint32_t kMoneyFormatInstanceId;                   // 0x015b871c
-extern const uint32_t kUiSpaceNameInstanceId;                   // 0x015b8720
+extern const uint32_t kTechLevelStringIds[7] = { 0x3eac039, 0x3eac03a, 0x3eac03b, 0x3eac03c, 0x3eac03c, 0x3eac03e, 0 };                    // 0x015b86d4, 7 entries
+extern const uint32_t kTerraformingLevelStringIds[4] = { 0x3eac681, 0x3eac682, 0x3eac683, 0x3eac684 };            // 0x015b86f0, 4 entries
+extern const uint32_t kAnimalTypeStringIds[4] = { 0x3ebf7a8, 0x3ebf7a9, 0x3ebf7aa, 0x3ebf7ab };                   // 0x015b8700, 4 entries
+extern const uint32_t kPlantTypeStringIds[3] = { 0x3ebf7ae, 0x3ebf7ad, 0x3ebf7ac };                    // 0x015b8710, 3 entries
+extern const uint32_t kMoneyFormatInstanceId = 3;                   // 0x015b871c
+extern const uint32_t kUiSpaceNameInstanceId = 0x435eced;                   // 0x015b8720
 namespace Simulator {
 class cCivTokenTranslator
 {

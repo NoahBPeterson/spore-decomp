@@ -84,12 +84,12 @@ extern void* g_hkMemoryInstance;                   // 0x016e4178
 extern const float DAT_01485720;                   // 1.0f
 extern char g_hkKeyframedRigidMotionVtbl[];         // 0x014a1c08
 extern const float DAT_01471064;      // 0.5f
-extern const float DAT_013ec4b4;      // 0.9f
-extern const float DAT_0149e068;      // 0.4052847f
+extern const float DAT_013ec4b4 = 0.9f;      // 0.9f
+extern const float DAT_0149e068 = 0.4052847f;      // 0.4052847f
 extern const float DAT_0149e064;      // 0.822948f
 extern const float DAT_0149e060;      // 0.130529f
 extern const float DAT_0149e05c;      // 0.044408f
-extern const float DAT_014a1c00;      // 3.1415927f
+extern const float DAT_014a1c00 = 3.1415927f;      // 3.1415927f
 class hkVector4_s0109_5320 { public:
     float x, y, z, w;
 };

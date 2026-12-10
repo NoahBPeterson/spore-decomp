@@ -539,14 +539,14 @@ extern PgSymbol gBangSymbol;      // 0x16758b4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern uint32_t gUpdateTicks;     // 0x1675560
+uint32_t gUpdateTicks = 0;     // 0x1675560
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern PgClass* gpPlayClass;      // 0x167555c
+PgClass* gpPlayClass = 0;      // 0x167555c
 }
 }
 }

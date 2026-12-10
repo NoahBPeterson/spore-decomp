@@ -59,13 +59,13 @@ struct MissingPage {
 
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                  // 0x01667bac (the empty wide string; its capacity end is 2 characters on)
-extern const wchar_t kUrlAssetIdParam[];          // 0x014009d0  L"?assetid="
-extern const wchar_t kUrlAssetIdFormat[];         // 0x014009c4  L"%016x"
-extern const wchar_t kUrlBlocksFirst[];           // 0x01400988  L"?blocks="
-extern const wchar_t kUrlBlocksNext[];            // 0x01400974  L"&blocks="
-extern const wchar_t kUrlPaintsFirst[];           // 0x014009b0  L"?paints="
-extern const wchar_t kUrlPaintsNext[];            // 0x0140099c  L"&paints="
-extern const wchar_t kUrlKeyFormat[];             // 0x01400960  L"%08x!%08x"
+extern const wchar_t kUrlAssetIdParam[] = L"?assetid=";          // 0x014009d0  L"?assetid="
+extern const wchar_t kUrlAssetIdFormat[] = L"%016x";         // 0x014009c4  L"%016x"
+extern const wchar_t kUrlBlocksFirst[] = L"?blocks=";           // 0x01400988  L"?blocks="
+extern const wchar_t kUrlBlocksNext[] = L"&blocks=";            // 0x01400974  L"&blocks="
+extern const wchar_t kUrlPaintsFirst[] = L"?paints=";           // 0x014009b0  L"?paints="
+extern const wchar_t kUrlPaintsNext[] = L"&paints=";            // 0x0140099c  L"&paints="
+extern const wchar_t kUrlKeyFormat[] = L"%08x!%08x";             // 0x01400960  L"%08x!%08x"
 extern const wchar_t kUrlComma[];                 // 0x013f027c  L","
 void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 struct UrlString {                                // eastl::basic_string<wchar_t>

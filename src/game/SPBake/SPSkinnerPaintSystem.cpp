@@ -108,7 +108,7 @@ static const float kTickScale = 50.0f;                                          
 extern EA::Random::RandomLinearCongruential gRandom;                        // 0x016778dc
 extern EA::Allocator::FixedAllocatorBase gVarBlockAllocator;                // 0x015de2a0
 extern EA::AutoRefCount<SP::cPropertyList> gAppProperties;                  // 0x015fd918
-extern void* gAmbOccJobContext;                                             // 0x015de57c
+void* gAmbOccJobContext = 0;                                             // 0x015de57c
 
 extern void* gPaintSystemVtbl;                                              // 0x013f1c74
 extern void* gPaintSystemRefVtbl;                                           // 0x013f1c70

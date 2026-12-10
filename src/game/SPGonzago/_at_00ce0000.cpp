@@ -38,7 +38,7 @@ struct cMassArg {
 extern "C" void BaseCivTokenTranslatorCtor();                // 0x00b32470
 extern "C" double __cdecl ComputeDensity(SP::cMassArg* arg); // 0x00ce6960
 extern "C" float gMassScale;                                 // 0x0150c8f8
-extern "C" float gMassHalf;                                  // 0x01471064
+extern "C" float gMassHalf = 0.5f;                                  // 0x01471064
 extern "C" float gMassThreshold;                             // 0x015d9930
 }
 

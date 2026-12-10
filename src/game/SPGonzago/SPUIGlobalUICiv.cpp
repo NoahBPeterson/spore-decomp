@@ -251,9 +251,9 @@ struct Self440 {                            // incoming ecx: unused `this` (this
 // ---- items of slice s00bac830 end
 
 // ---- items of slice s00bad7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int32_t gCheatStarCount;                 // 0x0168964c
-extern float gRandomScale;                      // 0x01471064
-extern float gRandomScale2;                     // 0x01470f1c
+int32_t gCheatStarCount = 0;                 // 0x0168964c
+float gRandomScale = 0.5f;                      // 0x01471064
+float gRandomScale2 = 2.0f;                     // 0x01470f1c
 extern float gRealOne;                          // 0x01485720
 #define nullptr 0
 class IGameObject {

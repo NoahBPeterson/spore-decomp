@@ -25,11 +25,11 @@ uint32_t gNextEventInstanceId;   // next instance id
 float gDefaultEventPosition[3];  // default position x, y, z
 float gAlphaFadeDuration;        // animation duration
 float gEventFadeDuration;         // shade-alpha animation length
-extern float g_016a0adc;         // iconic-mode threshold
+float g_016a0adc = 0.0f;         // iconic-mode threshold
 float gEventFadeDelay;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
 extern float g_013eb1bc;         // -1.0f
-extern float g_01477fbc;         // 100.0f
+float g_01477fbc = 200.0f;         // 100.0f
 extern wchar_t g_01667bac[];     // eastl empty string storage
 extern const char g_015d9c70;
 #pragma pack(push, 4)
@@ -295,7 +295,7 @@ struct BytePropertyCache {
 // ---- items of slice s00dd5a30 end
 
 // ---- items of slice s00dd6a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float        DAT_016a0a0c;        // float global
+float DAT_016a0a0c = 0.0f;        // float global
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -421,8 +421,8 @@ struct cSPUIEventLog_s00dd_6a70 {
 // ---- items of slice s00dd6a70 end
 
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t gEventLogItemName[];                          // 0x0147cdf0
-extern const char gEventLogLayoutName[];                           // 0x0147ce0c
+extern const wchar_t gEventLogItemName[] = L"EventLogItem";                          // 0x0147cdf0
+extern const char gEventLogLayoutName[] = "UI/EventLogItemLayout";                           // 0x0147ce0c
 struct ChildIter {
     void* mpNode;
     ChildIter() : mpNode(0) {}

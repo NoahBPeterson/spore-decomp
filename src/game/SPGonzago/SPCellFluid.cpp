@@ -5,8 +5,8 @@
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_cellX;          // 0x016b3c88
-extern float g_cellY;          // 0x016b3c8c
+float g_cellX = 0.0f;          // 0x016b3c88
+float g_cellY = 0.0f;          // 0x016b3c8c
 float gInvCellSizeX = 1.0f;
 float gInvCellSizeY = 1.0f;
 float SMOOTHING_RADIUS_INV = 1.0f;
@@ -14,14 +14,14 @@ float SMOOTHING_RADIUS_INV = 1.0f;
 #include "SP/cSPFluidParticles.h"
 
 // ---- items of slice s00e4d920 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_16b39a8;        // 0x016b39a8
-extern int   g_16b39ac;        // 0x016b39ac
-extern int   g_16b39b0;        // 0x016b39b0
+int g_16b39a8 = 0;        // 0x016b39a8
+int g_16b39ac = 0;        // 0x016b39ac
+int g_16b39b0 = 0;        // 0x016b39b0
 // ---- items of slice s00e4d920 end
 
 // ---- items of slice s00e4e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   g_15a7b94_hex;         // 0x015a7b94
-extern float g_16b39d0;             // 0x016b39d0
+int g_15a7b94_hex = 1065353216;         // 0x015a7b94
+float g_16b39d0 = 0.0f;             // 0x016b39d0
 void* operator_new__(void* dst, int v, int n);          // 0x011e073e (operator new[])
 void  FUN_00e4dde0(void* a, void* b, int n);            // 0x00e4dde0
 void  FUN_00e4e8d0(void* p);                            // 0x00e4e8d0

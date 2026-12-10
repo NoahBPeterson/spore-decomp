@@ -172,7 +172,7 @@ extern MeshStreamerTable gMeshStreamerTable;          // 0x01676050
 float gDefaultPosition[3];                                     // 0x0167889c, runtime-initialised zero vector
 float gDefaultLODScale[2];                                     // 0x01678860
 extern float g_1485720;
-extern float g_13f11c8;                                        // tiny epsilon
+float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
 typedef signed   int   i32;
@@ -612,7 +612,7 @@ extern void FUN_006e95a0();                                               // (0x
 extern void  FUN_00a983d0();                                              // (0xa983d0)
 extern void* FUN_00a98480(void* stream, int version);                     // (0xa98480)
 float g_fBoundsInit = 3.40282346e+38f;  // (0x1565198) bound-initialisation magnitude
-extern float   g_fTeleportThreshold;  // (0x15651a8) squared-distance teleport threshold
+float g_fTeleportThreshold = 1225.0f;  // (0x15651a8) squared-distance teleport threshold
 extern char vtable_SwarmDesc[];       // (0x1458750)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 struct SwarmEffectRegistration {   // 0x01676030
@@ -666,7 +666,7 @@ struct SwarmNode_s00a9_78d0
 	float mf24;                        // +0x24
 	float mf28;                        // +0x28
 };
-extern SwarmNode_s00a9_78d0* g_pNodeFreeList;     // (0x167888c)
+SwarmNode_s00a9_78d0* g_pNodeFreeList = 0;     // (0x167888c)
 struct Desc1c                          // *(this+0x1c): the effect description side
 {
 	char  pad00[8];                    // +0x00
@@ -1361,11 +1361,11 @@ struct cMetaParticlesEffect_s00a9_dc00 {
 // ---- items of slice s00a9dc00 end
 
 // ---- items of slice s00a9ddd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_Mask[2];     // 0x01678f3c (bitset mask)
+uint32_t g_Mask[2];     // 0x01678f3c (bitset mask)
 extern const float kZero;      // 0x01485378
 extern uint32_t g_Mask5430;    // 0x01565430
 extern float g_HalfPi;         // 0x01565424
-extern float g_Inv;            // 0x01678ffc
+float g_Inv = 0.0f;            // 0x01678ffc
 extern float g_Mat9[9];        // 0x01679010
 struct Vec3_s00a9_ddd0 { float x, y, z; };
 extern RandomLinearCongruential g_Random_s00a9_ddd0;   // 0x016778dc (sRandom_Swarm)

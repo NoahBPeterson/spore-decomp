@@ -16,7 +16,7 @@ cGameTimeManager* GameTimeManager();  // 0x00b3d380
 
 // ---- items of slice s00cc4fa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int64_t  gTimeLimit;               // 0x015812c0
-extern int      gTimeBonus;               // 0x015812c8
+int gTimeBonus = 0;               // 0x015812c8
 extern wchar_t  gEmptyString16[];         // 0x01667bac
 class cIRefCounted
 {
@@ -641,7 +641,7 @@ T gPostTutorialDelayTimerMatingProperty, gPostTutorialDelayTimerFoodProperty, gT
 // ---- items of slice s0135d100 end
 
 // ---- items of slice s00cc5fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_fTribeScale;     // 0x0157e940 (declared in the block above)
+float g_fTribeScale = 1.0f;     // 0x0157e940 (declared in the block above)
 float    gRelationshipThresholdClass1;     // 0x0158135c  relationship threshold (class 1)
 float    gRelationshipThresholdClass2;     // 0x01581360  relationship threshold (class 2)
 float    gRelationshipThresholdClass3;     // 0x01581364  relationship threshold (class 3)

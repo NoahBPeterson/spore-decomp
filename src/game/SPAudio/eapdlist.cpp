@@ -232,42 +232,42 @@ void vinlet_anything();                                               // 0x00a61
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* list_append_class;                                    // 0x01675684
+t_class* list_append_class = 0;                                    // 0x01675684
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* list_split_class;                                     // 0x01675688
+t_class* list_split_class = 0;                                     // 0x01675688
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* list_trim_class;                                      // 0x0167568c
+t_class* list_trim_class = 0;                                      // 0x0167568c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spAlistClass;                                         // 0x01675690
+t_class* spAlistClass = 0;                                         // 0x01675690
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* list_prepend_class;                                   // 0x01675694
+t_class* list_prepend_class = 0;                                   // 0x01675694
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spListMessageClass;                                   // 0x01675698
+t_class* spListMessageClass = 0;                                   // 0x01675698
 }
 }
 }

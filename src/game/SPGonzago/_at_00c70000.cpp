@@ -273,9 +273,9 @@ public:
 
 // ---- items of slice s00c7d120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_13ec4b8 = 1e-08f;     // 0x013ec4b8  1e-08f
-extern float g_13ef61c;     // 0x013ef61c  -2.0f
-extern float g_13f7344;     // 0x013f7344  ~0.7f
-extern void* g_1694b70;     // 0x01694b70  current selection / query filter
+float g_13ef61c = -2.0f;     // 0x013ef61c  -2.0f
+float g_13f7344 = 0.95f;     // 0x013f7344  ~0.7f
+void* g_1694b70 = 0;     // 0x01694b70  current selection / query filter
 extern char g_castIdSpatial;   // 0x013f94d4  type-id object passed to Cast
 typedef unsigned int   u32;
 typedef unsigned char  u8;

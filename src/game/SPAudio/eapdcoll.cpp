@@ -267,14 +267,14 @@ bool      CollWriteClassNew();                                                  
 extern t_symbol    gListSymbol;        // 0x16758ac
 extern t_symbol    gEmptySymbol;       // 0x167589c
 extern int         gOutletCount;       // 0x167545c
-extern void*       gCollClass;         // 0x16755f4
-extern const char* gBindSymbolB;       // 0x16755fc
-extern uint32_t    gBindSymbolA;       // 0x16755f8
-extern uint32_t    gAtomSymbol;        // 0x1675600
+void* gCollClass = 0;         // 0x16755f4
+extern const char* gBindSymbolB = 0;       // 0x16755fc
+uint32_t gBindSymbolA = 0;       // 0x16755f8
+uint32_t gAtomSymbol = 0;        // 0x1675600
 extern uint32_t    gCollWriteClass2;   // 0x1675608
-extern void*       gCollReadClass;     // 0x1675610
-extern uint32_t    gFloatSymbol;       // 0x1675614
-extern void*       gCollWriteClass;    // 0x167561c
+void* gCollReadClass = 0;     // 0x1675610
+uint32_t gFloatSymbol = 0;       // 0x1675614
+void* gCollWriteClass = 0;    // 0x167561c
 extern uint32_t    gListSymbol2;       // 0x16758a0
 extern const char* gVguiA;             // 0x15543b0
 

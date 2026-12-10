@@ -396,8 +396,8 @@ extern "C" int __cdecl VertexDescriptorAreEqual(int a, int b);// 0x011f2e70
 extern "C" void __fastcall FUN_011f2bc0(int desc);            // applies the vertex descriptor
 extern int gCurVertexDesc;          // 0x016f65a0
 extern unsigned gDirtyFlags;        // 0x016f9110
-extern int gCurIndexBuffer;         // 0x016f8afc
-extern int gRendererArg;            // 0x016079a0
+int gCurIndexBuffer = 0;         // 0x016f8afc
+int gRendererArg = 0;            // 0x016079a0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 struct cStaticBufferDraw;
 extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84

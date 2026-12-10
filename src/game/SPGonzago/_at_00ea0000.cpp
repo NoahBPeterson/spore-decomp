@@ -98,12 +98,12 @@ struct GonzagoController {
 }
 namespace SP {
 namespace Audio {
-extern const float kGonzagoOne;                        // 0x013ef548
+extern const float kGonzagoOne = 1e+06f;                        // 0x013ef548
 }
 }
 namespace SP {
 namespace Audio {
-extern const float kGonzagoZero;                       // 0x014882b8
+extern const float kGonzagoZero = 0.0f;                       // 0x014882b8
 }
 }
 namespace SP {
@@ -146,12 +146,12 @@ public:
 extern void* gVtblPlaceableSound;   // 0x014883a0
 extern void* gVtblPlaceableSound2;  // 0x0148838c
 extern void* gVtblSpatial;          // 0x014882c8
-extern float gVecA0;                // 0x016c71ac
-extern float gVecA1;                // 0x016c71b0
-extern float gVecA2;                // 0x016c71b4
-extern float gVecB0;                // 0x016c71dc
-extern float gVecB1;                // 0x016c71e0
-extern float gVecB2;                // 0x016c71e4
+float gVecA0 = 0.0f;                // 0x016c71ac
+float gVecA1 = 0.0f;                // 0x016c71b0
+float gVecA2 = 0.0f;                // 0x016c71b4
+float gVecB0 = 0.0f;                // 0x016c71dc
+float gVecB1 = 0.0f;                // 0x016c71e0
+float gVecB2 = 0.0f;                // 0x016c71e4
 extern void* gScenarioState;        // 0x016c7aa4
 extern "C" void* FUN_006c0200();                              // 0x006c0200
 extern "C" bool __stdcall FUN_00c88940(int v);                // 0x00c88940
@@ -368,7 +368,7 @@ struct cPlaceableSound {
 
 // ---- items of slice s00eac530 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char        g_16c71e8[];                                        // 0x016c71e8
-extern float       g_15a9108;                                          // 0x015a9108
+float g_15a9108 = 3.1415927f;                                          // 0x015a9108
 #pragma warning(disable : 4035)
 #define PV(n) virtual void v##n();
 struct SysAT {

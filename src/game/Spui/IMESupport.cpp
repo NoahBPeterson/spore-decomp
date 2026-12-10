@@ -33,8 +33,8 @@ extern void* g_vt_13eb394;
 extern void* g_vt_1414d84;
 extern void* g_vt_1414ba4;
 extern void* g_vt_13eb90c;
-extern void* g_pIMEProxy;   // 0x01542214
-extern void* g_pIMEServer;  // 0x01542210
+void* g_pIMEProxy = 0;   // 0x01542214
+void* g_pIMEServer = 0;  // 0x01542210
 extern const wchar_t g_ja_jp[] = L"ja-jp";
 extern const char g_name_IMEServer[] = "UI/IME/IMEServer";
 extern const char g_name_IMEProxy[] = "UI/IME/IMEProxy";

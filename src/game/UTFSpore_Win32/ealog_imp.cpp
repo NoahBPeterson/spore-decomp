@@ -39,7 +39,7 @@ using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;
 using EA::Stopwatch;
 
-extern unsigned g_timeoutP;  // 0x0143dc78
+unsigned g_timeoutP = 0xffffffff;  // 0x0143dc78
 extern "C" int   Vsnprintf8(char* buf, size_t n, const char* fmt, void* ap);    // 0x938400
 extern "C" char DAT_01667bac;
 extern "C" double __cdecl sqrt(double);

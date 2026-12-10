@@ -29,7 +29,7 @@ extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" wchar_t* __cdecl wcscpy(wchar_t* pDst, const wchar_t* pSrc);
 static const char gEastlAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 ".../EASTL/allocator.h"
 extern const wchar_t gEmptyString16[];      // 0x01667bac
-extern const void* gWideTokenTable;         // 0x01667b34
+extern const void* gWideTokenTable = 0;         // 0x01667b34
 extern "C" void __stdcall FUN_00406540(void* pDst, void* pSrc, int nElemSize, int nCount, void* pCtor); // 0x00406540
 extern "C" void FUN_0057cb10();                                    // 0x0057cb10 string copy ctor
 int __cdecl GetSymbolInfoTypeFromDatabase(const void* pDatabase);   // 0x0091a200

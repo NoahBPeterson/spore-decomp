@@ -14,7 +14,7 @@
 using EA::Allocator::ICoreAllocator;
 using EA::ResourceMan::Key;
 
-extern unsigned int kMutexTimeout;              // 0x0140a088
+unsigned int kMutexTimeout = 0xffffffff;              // 0x0140a088
 extern char kVtblDbpfPrimary[];                 // 0x0140a138
 extern char kVtblDbpfSecondary[];               // 0x0140a124
 extern char kVtblDbpfBasePrimary[];             // 0x01408500

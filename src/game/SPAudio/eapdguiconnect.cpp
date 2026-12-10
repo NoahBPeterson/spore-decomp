@@ -187,14 +187,14 @@ struct t_guiconnect {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class*        spGuiconnectClass;   // 0x16754e8
+t_class* spGuiconnectClass = 0;   // 0x16754e8
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_guiconnect*   guiconnectlist;      // 0x16754e4
+t_guiconnect* guiconnectlist = 0;      // 0x16754e4
 }
 }
 }

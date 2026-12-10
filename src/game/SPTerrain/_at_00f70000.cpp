@@ -173,9 +173,9 @@ struct cTerrainHeightSource {
 
 // ---- items of slice s00f74fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float kFXMaxFloat;               // 0x015B0EDC (FLT_MAX, bounding-box sentinel)
-extern float kFXRandThreshold;          // 0x015B0EE8 (0.5 random split)
-extern float kFXHeightCutoff;           // 0x01471064 (height test for the emit map)
-extern float kFXSampleEpsilon;          // 0x015B0EEC (radius epsilon of the sample jitter)
+float kFXRandThreshold = 0.2f;          // 0x015B0EE8 (0.5 random split)
+float kFXHeightCutoff = 0.5f;           // 0x01471064 (height test for the emit map)
+float kFXSampleEpsilon = 30.0f;          // 0x015B0EEC (radius epsilon of the sample jitter)
 extern uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
 extern "C" double FUN_007d45d0(float lo, float hi);
 namespace EA {
@@ -628,17 +628,17 @@ extern SinCosEntry gSinCosTable[16];          // 0x01677840
 }
 namespace EA {
 namespace Swarm {
-extern float       gSinCosInvStep;            // 0x016c9b24
+float gSinCosInvStep = 0.0f;            // 0x016c9b24
 }
 }
 namespace EA {
 namespace Swarm {
-extern float       gSinCosStep;               // 0x016c9b20
+float gSinCosStep = 0.0f;               // 0x016c9b20
 }
 }
 namespace EA {
 namespace Swarm {
-extern float       gDegToRad;                 // 0x016c9b9c
+float gDegToRad = 0.0f;                 // 0x016c9b9c
 }
 }
 namespace EA {
@@ -996,7 +996,7 @@ extern uint64_t kSurfaceEmitFlags;                  // 0x016c9b94 (64-bit flag m
 }
 namespace EA {
 namespace Swarm {
-extern uint32_t kSurfacePinFlags_s00f7_9bb0;                   // 0x015b0ee4  (name guessed)
+uint32_t kSurfacePinFlags_s00f7_9bb0 = 14;                   // 0x015b0ee4  (name guessed)
 }
 }
 namespace EA {
@@ -1356,8 +1356,8 @@ cParticle_s00f7_9bb0* gFreeParticleList;                           // 0x016c9b68
 // ---- items of slice s00f79bb0 end
 
 // ---- items of slice s00f7a710 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_RadiansScale;      // 0x0167952c
-extern double g1454410;                          // 0x01454410  (-1.0)
+float g_RadiansScale = 0.0f;      // 0x0167952c
+double g1454410 = -1.0;                          // 0x01454410  (-1.0)
 struct Vector3_s00f7_a710 {
     float x, y, z;
     Vector3_s00f7_a710() {}
@@ -1635,12 +1635,12 @@ struct cParticlesEffect_s00f7_a710 {       // size 0x238
 // ---- items of slice s00f7a710 end
 
 // ---- items of slice s00f7b520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int   g_1675edc;                  // 0x01675edc
-extern "C" int   g_1675ee0;                  // 0x01675ee0
-extern "C" int   g_1675ee8;                  // 0x01675ee8
-extern "C" int   g_1675eec;                  // 0x01675eec
+extern "C" int g_1675edc = 0;                  // 0x01675edc
+extern "C" int g_1675ee0 = 0;                  // 0x01675ee0
+extern "C" int g_1675ee8 = 0;                  // 0x01675ee8
+extern "C" int g_1675eec = 0;                  // 0x01675eec
 extern "C" int   g_1676430[8];               // 0x01676430  command table
-extern "C" int*  g_16c9b68;                  // 0x016c9b68  free node list head
+extern "C" int* g_16c9b68 = 0;                  // 0x016c9b68  free node list head
 extern "C" char  g_16c9b58;                  // 0x016c9b58  FixedAllocatorBase
 extern "C" int   g_15b0ebc[];               // 0x015b0ebc  per-type step callback table
 extern "C" char  FUN_00f79bf0(char*);                                 // 0x00f79bf0

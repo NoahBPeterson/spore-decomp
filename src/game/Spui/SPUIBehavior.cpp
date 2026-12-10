@@ -50,9 +50,9 @@ extern EA::UTFWin::SerTypeInfo sSerRefArraySerTypeInfo;         // g_serconst_7f
 extern EA::UTFWin::SerTypeInfo sValueInterpSerTypeInfo;         // g_serconst_7fb040
 extern EA::UTFWin::SerTypeInfo sWinProcSerTypeInfo;             // g_serconst_7fb1a0
 
-extern unsigned char sBehaviorSystemInitialized;  // 0x0164b1f0
-extern void* sPrevBehaviorWorld;                  // 0x0164b410
-extern int sBehaviorRefCount;                     // 0x0164b1f4
+unsigned char sBehaviorSystemInitialized = 0;  // 0x0164b1f0
+void* sPrevBehaviorWorld = 0;                  // 0x0164b410
+int sBehaviorRefCount = 0;                     // 0x0164b1f4
 
 // Vtables used in explicit constructor/destructor sequences
 extern TimeFunctionVtable vtblTimeFunctionDtorA;

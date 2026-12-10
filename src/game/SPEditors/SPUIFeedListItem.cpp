@@ -139,8 +139,8 @@ struct CItem {
 // ---- items of slice s00665d30 end
 
 // ---- items of slice s00666cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g13f08c0;                 // 0x013f08c0
-extern int   g14004c;                  // 0x0140042c
+float g13f08c0 = 40.0f;                 // 0x013f08c0
+int g14004c = 1162069484;                  // 0x0140042c
 // FeedItem vtables: the final set (IWinProc, message handler, item reference, RefCountVTemplate) and the transient set the
 // constructor stores first.
 extern void* vtFeedItemWinProc[];          // 0x014002dc, final +0x00
@@ -544,10 +544,10 @@ __forceinline void AssignWin(IWin** field, IWin* nw)
 
 // ---- items of slice s00669f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_EmptyW[2];                 // 0x01667bac (eastl shared empty string)
-extern unsigned g_1527824;                  // 0x01527824
-extern unsigned g_140041c;                  // 0x0140041c
-extern unsigned g_Keys24[24];               // 0x01400480
-extern unsigned g_MsgIds[2];                // 0x014003a0
+unsigned g_1527824 = 0x41464100;                  // 0x01527824
+unsigned g_140041c = 0xb39914fa;                  // 0x0140041c
+unsigned g_Keys24[24] = { 0x2ac80dad, 0xa80283d6, 0xa411ad1a, 0x352db4a9, 0xdb7e107c, 0xc329bdc1, 0xb6253939, 0xc560a3f3, 0x3a68c7b9, 0x54859571, 0xfab10540, 0xe1547edb, 0x888e836c, 0xc4ade3b3, 0xe9571665, 0x88533dca, 0xdaf1f5f2, 0xfb1c572b, 0xf8749412, 0x73e85db2, 0x4c70415a, 0x7629921c, 0x5b84b184, 0xaf23bd03 };               // 0x01400480
+unsigned g_MsgIds[2] = { 0x64e5bda, 0x9421c619 };                // 0x014003a0
 void __cdecl operator_delete_array(void* p);  // 0x00f47380
 void* __cdecl operator_new_tag(unsigned size, const char* tag, int a, int b, int c, int d);  // 0x00f473a0
 struct FStr {                               // eastl::basic_string<wchar_t> (16 bytes)

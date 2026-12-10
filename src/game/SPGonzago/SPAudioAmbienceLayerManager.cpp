@@ -158,7 +158,7 @@ extern void* g_vtbl_013ef094;
 extern cAmbienceTag* gTagFreeListHead;   // 0x016c6a04
 
 // ---- items of slice s00e9fca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t     gPropId015a8b78;  // 0x015a8b78
+uint32_t gPropId015a8b78 = 0xc656c01b;  // 0x015a8b78
 typedef unsigned int uintptr_t;
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -655,9 +655,9 @@ __forceinline Element12* DoAllocate(int n)
 // ---- items of slice s00e9e750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char eastl_gEmptyString16[];     // 0x01667bac
 static const float g_ambCurveConst = 10.0f;     // 0x01473c70
-extern float g_ambOriginX;              // 0x016c6964
-extern float g_ambOriginY;              // 0x016c6968
-extern float g_ambOriginZ;              // 0x016c696c
+float g_ambOriginX = 0.0f;              // 0x016c6964
+float g_ambOriginY = 0.0f;              // 0x016c6968
+float g_ambOriginZ = 0.0f;              // 0x016c696c
 static const float g_ambFreqConst = 2.0f;            // 0x01470f1c
 typedef unsigned char u8;
 struct __declspec(novtable) AmbPrimaryBase {

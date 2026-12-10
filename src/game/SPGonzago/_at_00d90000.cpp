@@ -582,8 +582,8 @@ extern "C" void* __stdcall FUN_00b3d480(void* p);
 extern "C" void* __cdecl FUN_00c8ea70(void* p);
 extern "C" float g_13ec4b8;    // 0x013ec4b8  1e-8f
 extern "C" float g_1485720;    // 0x01485720  1.0f
-extern "C" float g_147c194;    // 0x0147c194  1.5258789e-05
-extern "C" float g_1473c70;    // 0x01473c70  10.0f
+extern "C" float g_147c194 = 1.5258789e-05f;    // 0x0147c194  1.5258789e-05
+extern "C" float g_1473c70 = 10.0f;    // 0x01473c70  10.0f
 #pragma warning(disable : 4100)
 typedef unsigned int u32;
 typedef unsigned char u8;

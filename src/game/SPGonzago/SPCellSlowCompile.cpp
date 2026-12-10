@@ -284,13 +284,13 @@ extern f32 gHalf;                                  // 0x01471064
 extern f32 gOne;                                   // 0x01485720
 extern f32 gVerbScale;                             // 0x01486114
 extern f32 gQScale;                                // 0x01470f1c
-extern u32 gEditorVecA;                            // 0x016b4504
-extern u32 gEditorVecB;                            // 0x016b4508
-extern u32 gEditorVecC;                            // 0x016b450c
-extern u32 gEditorMat[9];                          // 0x016b4554
+u32 gEditorVecA = 0;                            // 0x016b4504
+u32 gEditorVecB = 0;                            // 0x016b4508
+u32 gEditorVecC = 0;                            // 0x016b450c
+u32 gEditorMat[9];                          // 0x016b4554
 extern u32 gVerbTable[];                           // 0x014860ac
-extern u32 gVerbBaseA;                             // 0x0150d6d8
-extern u32 gVerbBaseB;                             // 0x0150d6dc
+u32 gVerbBaseA = 0x40616000;                             // 0x0150d6d8
+u32 gVerbBaseB = 0x40626000;                             // 0x0150d6dc
 struct COps
 {
     void* FUN_00f67d90();                              // 0x00f67d90
@@ -818,7 +818,7 @@ bool __cdecl FUN_00e83380(cLayoutOwner* pOwner, uint32_t mode, float* pOut)
 
 // @ 0x00e833f0
 namespace SP {
-extern uint32_t gLayoutEffectId;                        // 0x016c4580 (placement/effect id counter)
+uint32_t gLayoutEffectId = 0;                        // 0x016c4580 (placement/effect id counter)
 void __cdecl FUN_00e833f0(uint32_t a, uint32_t b, uint32_t c)
 {
     cCreatureEffect* pEffect;

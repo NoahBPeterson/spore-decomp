@@ -85,7 +85,7 @@ struct Queryable {
 // ---- items of slice s00a20060 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_166d9fc;
 extern int g_166d9f4;
-extern int g_166d9f8;
+int g_166d9f8 = 0;
 typedef unsigned char u8;
 typedef unsigned int  u32;
 void* operator new(unsigned int size, const char* name, int a, int b, int c, int d);   // 0xf473a0
@@ -724,7 +724,7 @@ struct RDDCtorView : RDDDriverBase {
 
 // ---- items of slice s00a24e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_tid1;      // 0x0166d9f8
-extern unsigned g_tid2;      // 0x0166d9fc
+unsigned g_tid2 = 0;      // 0x0166d9fc
 extern const unsigned g_msgIds[7];   // 0x01452b6c
 extern const char g_iidErr[];        // 0x01552da0
 void* operator new(unsigned size, const char* name, int a, int b, int c, int d);
@@ -1823,7 +1823,7 @@ struct FHMapBase {
     void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // FUN_00a23b60
     void Rehash(uint n);                                                              // FUN_00a22110
 };
-extern const float g_13f0620;   // 0x013f0620 (10000.0f)
+extern const float g_13f0620 = 10000.0f;   // 0x013f0620 (10000.0f)
 struct PrimePolicy {
     float mfMaxLoad;
     float mfGrowth;
@@ -1948,7 +1948,7 @@ struct SystemProps {
 
 // ---- items of slice s00a32f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_vec3[3];         // 0x0166da00, copied twice into the listener positions
-extern const double g_cacheAge; // 0x01452f48
+extern const double g_cacheAge = 20.0; // 0x01452f48
 extern "C" int atexit(void (*fn)());
 struct TagA { TagA() {} }; struct TagB { TagB() {} };   // empty hash / equal_to / allocator tag temporaries
 struct Th743
@@ -2404,12 +2404,12 @@ extern void* g_vtRefBase[];             // 0x013effa8
 extern void* g_vtFactoryA[];            // 0x01452a44
 extern void* g_vtFactoryB[];            // 0x01452a78
 extern void* g_vtFactoryC[];            // 0x01452ac0
-extern const char g_audioName[];        // 0x0140a5a0 "Audio"
-extern int g_FsAllocatorManager;                            // 0x016f4b10
+extern const char g_audioName[] = "Audio";        // 0x0140a5a0 "Audio"
+int g_FsAllocatorManager = 0;                            // 0x016f4b10
 extern char g_1552da0[];                // 0x01552da0
-extern const char g_systemName[];       // 0x01452d1c "system"
+extern const char g_systemName[] = "system";       // 0x01452d1c "system"
 extern uint32_t g_teardownFlag;             // 0x0166d9fc
-extern float kPromptReleaseTime;            // 0x013ef548
+float kPromptReleaseTime = 1e+06f;            // 0x013ef548
 #define V1(n) virtual void n();
 #define V4(n) V1(n##a) V1(n##b) V1(n##c) V1(n##d)
 #define V16(n) V4(n##a) V4(n##b) V4(n##c) V4(n##d)
@@ -2832,7 +2832,7 @@ void BitVec::EraseAll()
 // ---- items of slice s00a31170 end
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_audioAllocatorFile[];
+extern const char g_audioAllocatorFile[] = "..\\..\\..\\..\\Core\\Audio\\Audio\\source\\AudioAllocator.cpp";
 struct MemPool {
     void* LockedAlloc(int a, int b, int zero, const char* name, int c, int d);                  // 0x9289f0
     void* LockedAligned(int a, int b, int c, int d, int zero, const char* name, int e, int f);  // 0x928a30
@@ -3804,7 +3804,7 @@ virtual void ls28();
 virtual void ls29();
     virtual void* GetListenerTransform(unsigned surf);         // slot 30 (+0x7c)
 };
-extern ListenerObj* g_audioSys;                                          // 0x0166d9f4
+ListenerObj* g_audioSys = 0;                                          // 0x0166d9f4
 struct ResponseCurve {
     char raw[0x30];
     ResponseCurve();                                                     // 0x00a1aa50
@@ -3815,14 +3815,14 @@ struct ResponseCurve {
 
 // ---- items of slice s00a290b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_keyA;    // 0x01552da0
-extern unsigned g_keyB;    // 0x01552da4
-extern unsigned g_keyC;    // 0x01552da8
-extern const wchar_t g_wMono[];    // 0x01452c80
-extern const wchar_t g_wStereo[];  // 0x01452c70
-extern const wchar_t g_wQuad[];    // 0x01452c68
-extern const wchar_t g_wSurround[];// 0x01452c60
-extern const float   g_fQuadVal;   // 0x01470f1c
-extern const float   g_fSurroundVal; // 0x013eb95c
+unsigned g_keyB = 0x2b9f662;    // 0x01552da4
+unsigned g_keyC = 0x21407ee;    // 0x01552da8
+extern const wchar_t g_wMono[] = L"mono";    // 0x01452c80
+extern const wchar_t g_wStereo[] = L"stereo";  // 0x01452c70
+extern const wchar_t g_wQuad[] = L"4.0";    // 0x01452c68
+extern const wchar_t g_wSurround[] = L"5.1";// 0x01452c60
+extern const float g_fQuadVal = 2.0f;   // 0x01470f1c
+extern const float g_fSurroundVal = 3.0f; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
 struct Key12 { unsigned a, b, c; };

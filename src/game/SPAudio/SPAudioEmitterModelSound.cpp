@@ -19,9 +19,9 @@ namespace SP {
 namespace Audio {
 
 extern float gOneFloat;        // 0x1485720  1.0f
-extern double gEpsilon;        // 0x13f11c0  1e-6 (a double: retail Tick loads it with fld qword)
+double gEpsilon = 1e-06;        // 0x13f11c0  1e-6 (a double: retail Tick loads it with fld qword)
 extern float gNegOneFloat;     // 0x13eb1bc -1.0f
-extern float gDefaultGain;     // 0x13ef548
+float gDefaultGain = 1e+06f;     // 0x13ef548
 
 struct IAudioEmitter {
     virtual void AddRef() = 0;                                    // +0x00

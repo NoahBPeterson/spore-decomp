@@ -42,7 +42,7 @@ void Sub689e80(void* a);
 void Sub68a140(void* a, void* b, void* c);
 int WMemCmp(const wch* a, const wch* b, unsigned n);
 void __cdecl gFun13BEB80();
-extern void* gCommandServer;
+void* gCommandServer = 0;
 extern void* vtbl_cCommandParameterSet;
 extern void* vtbl_cCommandParameterSet2;
 extern void* vtbl_cStringCommandGenerator;

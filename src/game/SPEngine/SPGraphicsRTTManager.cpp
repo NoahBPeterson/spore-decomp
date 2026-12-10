@@ -35,7 +35,7 @@ extern "C" long  _InterlockedDecrement(volatile long* Addend);
 extern "C" void  _ReadWriteBarrier(void);
 #pragma intrinsic(_InterlockedExchange, _InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement, _ReadWriteBarrier)
 
-extern "C" const float g_kBytesToMB;  // 0x0140e4b0 = 9.536743e-07f
+extern "C" const float g_kBytesToMB = 9.536743e-07f;  // 0x0140e4b0 = 9.536743e-07f
 static const char* const kAllocH =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 

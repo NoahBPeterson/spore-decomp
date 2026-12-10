@@ -354,7 +354,7 @@ namespace SP {
 cPropertyManager_s005a_8d20* PropertyManager();   // 0x0067DE30
 }
 namespace SP {
-extern uint32_t kEditorPropertyGroup;    // 0x01510F44
+uint32_t kEditorPropertyGroup = 0x40600100;    // 0x01510F44
 }
 class cResourceProperties {
 public:

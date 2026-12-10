@@ -216,7 +216,7 @@ extern WinProcMgr* g_WinProcMgr;                // 0x016c831c
 
 // ---- items of slice s00f20a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*       g_pSimCtor;       // 0x016c831c
-extern int         g_evtPropKey_16c83cc; // 0x016c83cc (global property key)
+int g_evtPropKey_16c83cc = 0; // 0x016c83cc (global property key)
 struct TreeHeader {
     char        pad0[4];
     TreeHeader* mpAnchor;            // +0x04 (anchor self-reference)
@@ -520,12 +520,12 @@ struct Owner {
 extern "C" unsigned int DAT_016c7aa4;      // 0x016c7aa4  Simulator singleton
 extern "C" unsigned int DAT_016c8318;      // 0x016c8318  drama-event multimap
 extern "C" unsigned int DAT_016c8328;      // 0x016c8328  component key (data)
-extern "C" unsigned int DAT_016c83a4;      // key
-extern "C" unsigned int DAT_016c83b0;      // key
-extern "C" unsigned int DAT_016c83b4;      // key
-extern "C" unsigned int DAT_016c83d0;      // key
+extern "C" unsigned int DAT_016c83a4 = 0;      // key
+extern "C" unsigned int DAT_016c83b0 = 0;      // key
+extern "C" unsigned int DAT_016c83b4 = 0;      // key
+extern "C" unsigned int DAT_016c83d0 = 0;      // key
 extern "C" unsigned int DAT_018c88e4;      // noun type id
-extern "C" char         DAT_0148c398[];    // "EP1_powerup_spawnerReincarnate"
+extern "C" char DAT_0148c398[] = "EP1_powerup_spawnerReincarnate";    // "EP1_powerup_spawnerReincarnate"
 typedef unsigned int uint;
 void* FUN_00ac8fa0(void* owner, unsigned int key, int d);               // 0x00ac8fa0
 void  FUN_00f21d30(void* pos, void* orient, float scale, unsigned int spid); // 0x00f21d30
@@ -702,7 +702,7 @@ extern "C" int   sub_005f7930(void);
 extern "C" void* sub_manager_0067cb30(void);
 extern "C" int   sub_00552300(void*);
 extern float g_1485720;   // 0x01485720  1.0f
-extern float g_148c3b8;   // 0x0148c3b8  0.111110926f
+float g_148c3b8 = 0.111110926f;   // 0x0148c3b8  0.111110926f
 extern float g_1471064;   // 0x01471064  0.5f
 extern float g_1488874;   // 0x01488874  0.1f
 #pragma intrinsic(sqrt)
@@ -1367,8 +1367,8 @@ void __cdecl FUN_00f20de0(float* out, MarkerCtx* ctx)
     }
 }
 
-extern int g_016c8404; // 0x016c8404
-extern int g_016c8408; // 0x016c8408
+int g_016c8404 = 0; // 0x016c8404
+int g_016c8408 = 0; // 0x016c8408
 
 struct EffectObj_00f20ef0 {
     virtual void v00();

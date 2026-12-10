@@ -230,20 +230,20 @@ public:
 namespace SP {
 template <class T> const T& max_(const T& a, const T& b) { return (a < b) ? b : a; }
 }
-extern const float kHalfTurn;                  // 0x15f6770
+extern const float kHalfTurn = 0.0f;                  // 0x15f6770
 // ---- items of slice s00624fb0 end
 
 // ---- items of slice s00625e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gCameraTuningGroup;           // 0x01521b5c
+uint32_t gCameraTuningGroup = 0x40600100;           // 0x01521b5c
 static const float kDegToRad = 0.017453292f;                 // 0x013fdec8 (0.017453292)
 extern float gTune_1521888, gTune_152188c, gTune_1521890, gTune_152187c, gTune_1521880,
     gTune_1521884, gTune_1521894, gTune_1521898, gTune_152189c;
-extern float gUpX;    // 0x15f66f8
-extern float gUpY;    // 0x15f66fc
-extern float gUpZ;    // 0x15f6700
+float gUpX = 0.0f;    // 0x15f66f8
+float gUpY = 0.0f;    // 0x15f66fc
+float gUpZ = 0.0f;    // 0x15f6700
 extern float gT0;     // 0x15f65fc
-extern float gT1;     // 0x15f6600
-extern float gT2;     // 0x15f6604
+float gT1 = 0.0f;     // 0x15f6600
+float gT2 = 0.0f;     // 0x15f6604
 extern char  gMat3;   // 0x15f672c
 struct Property {
   char pad00[0x12];
@@ -380,9 +380,9 @@ cVec3 QuatRotate(const cVec3& v, const cQuat& q);   // 0x0059AED0 (hidden return
 // ---- items of slice s00625e70 end
 
 // ---- items of slice s00626db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gOffX;  // 0x15f6774
-extern float gOffY;  // 0x15f6778
-extern float gOffZ;  // 0x15f677c
+float gOffX = 0.0f;  // 0x15f6774
+float gOffY = 0.0f;  // 0x15f6778
+float gOffZ = 0.0f;  // 0x15f677c
 extern uint32_t gMsgIds[];  // 0x13fdfa0
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cMat33_s0062_6db0 { cVec3 xAxis, yAxis, zAxis; };
@@ -510,15 +510,15 @@ struct CamView {
   float QueryClearance(const cVec3* p);       // 0x625600
   void CalculateCameraToWorldMatrix();        // 0x6268a0
 };
-extern float gA0;    // 0x1521894
+float gA0 = 57.0f;    // 0x1521894
 extern float gA1;    // 0x1521898
 extern float gA2;    // 0x152189c
 // ---- items of slice s00626db0 end
 
 // ---- items of slice s00627d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gCameraTurnRate;   // 0x15219dc
-extern float sRotateRateCache;          // 0x15f65cc
-extern unsigned int sRotateRateGuard;   // 0x15f65d0
+float gCameraTurnRate = 1.5707964f;   // 0x15219dc
+float sRotateRateCache = 0.0f;          // 0x15f65cc
+unsigned int sRotateRateGuard = 0;   // 0x15f65d0
 static const float kZoomRate = 30.30303f;   // 0x13fdfb4 = 30.30303
 static const float kZoomScale = 0.015f;  // 0x13f9324 = 0.015
 struct cSPVector3_s0062_7d50 {

@@ -49,12 +49,12 @@ struct Ctx {
 // ---- items of slice s0113baf0 end
 
 // ---- items of slice s0113cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t  g_16e6306;                  // 0x16e6306  index into g_16e6320
+uint8_t g_16e6306 = 0;                  // 0x16e6306  index into g_16e6320
 extern void*    g_16e6308[];                // 0x16e6308  [device]
-extern float    g_16e6320[];                // 0x16e6320  [rate]
-extern uint8_t  g_16e633c;                  // 0x16e633c  number of devices
-extern float    g_14c2f6c[];                // 0x14c2f6c  allowed sample rates (22050...)
-extern int      g_14c2f88[];                // 0x14c2f88  device ordinal table
+float g_16e6320[7];                // 0x16e6320  [rate]
+uint8_t g_16e633c = 0;                  // 0x16e633c  number of devices
+float g_14c2f6c[7] = { 22050.0f, 24000.0f, 32000.0f, 44100.0f, 48000.0f, 0.0f, 0.0f };                // 0x14c2f6c  allowed sample rates (22050...)
+int g_14c2f88[6] = { 0, 1, 2, 3, 0, 0 };                // 0x14c2f88  device ordinal table
 extern uint8_t  g_14c2fa0[];                // 0x14c2fa0  [ordinal] -> max channels
 extern uint8_t  g_14f8eb4[];                // 0x14f8eb4  DirectSound GUID
 extern "C" void* __stdcall GetForegroundWindow();

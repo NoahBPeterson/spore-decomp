@@ -65,7 +65,7 @@ public:
 // Property tables and their key strings (addresses in the comments).
 extern GGEProperty   kImpostorOffsetDialog;            // 0x016ac5e0
 extern PropertyNode* sProgressBarProperties;           // 0x015a55e8
-extern PropertyNode* sDialogLayoutProperties;          // 0x015a57d0
+PropertyNode* sDialogLayoutProperties = 0;          // 0x015a57d0
 extern UIProperty    kProgressBarSuccessSound;         // 0x016ac318
 extern UIProperty    kProgressBarFailSound;            // 0x016ac330
 extern UIProperty    kBackgroundEffectID;              // 0x016ac618
@@ -90,14 +90,14 @@ static const float kColorBlue = 0.2f;                         // 0x01481ca8
 static const float kColorBorder = 0.87f;                       // 0x01482290
 
 // Color list, and the three line colors that are pushed onto it.
-extern cColorEntry*  gpColorList;                      // 0x015a59f4
+cColorEntry* gpColorList = 0;                      // 0x015a59f4
 extern cColorEntry   gLineColorBottom;                 // 0x016ace6c
 extern cColorEntry   gLineColorDropShadow;             // 0x016ace88
 extern cColorEntry   gLineColorBorder;                 // 0x016acea4
 
 // Layout singleton and its init flag.
 extern cSPUILayout_s0136_4b20 g_spuiLayout;            // 0x015a51bc
-extern bool           g_spuiLayoutInitialized;         // 0x015a51d4
+bool g_spuiLayoutInitialized = false;         // 0x015a51d4
 
 // atexit destructors (addresses in the comments).
 extern void FUN_013c72d0();                            // 0x013c72d0
@@ -109,11 +109,11 @@ extern void FUN_013c7a80();                            // 0x013c7a80
 extern void FUN_013c7a90();                            // 0x013c7a90
 
 // Radius and angle constants used by FUN_0137ec20..FUN_0137ec60.
-extern float gRadius;       // 0x015a7c68
-extern float gRadiusSq;     // 0x016b3c34
+float gRadius = 1.0f;       // 0x015a7c68
+float gRadiusSq = 0.0f;     // 0x016b3c34
 extern float gRadiusCb;     // 0x016b3c38
-extern float gAngleUnit;    // 0x015a7c24
-extern float gAngleScale;   // 0x016b3c3c
+float gAngleUnit = 0.0f;    // 0x015a7c24
+float gAngleScale = 0.0f;   // 0x016b3c3c
 
 #pragma warning(disable: 4100)
 
@@ -131,7 +131,7 @@ extern InitObj g_016b0c3c;                  // 0x16b0c3c
 // ---- items of slice s0137e810 end
 
 // ---- items of slice s0137ea70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_f_015a7b98;   // 0x015a7b98
+float g_f_015a7b98 = 1.0f;   // 0x015a7b98
 float gSmoothingRadiusCubed;
 // ---- items of slice s0137ea70 end
 

@@ -22,9 +22,9 @@ extern "C" char g_1478bbc[];
 #include "SP/cPlanet.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float gField169d388;                              // 0x0169d388
-extern float gField169d38c;                              // 0x0169d38c
-extern float gField169d390;                              // 0x0169d390
+float gField169d388 = 0.0f;                              // 0x0169d388
+float gField169d38c = 0.0f;                              // 0x0169d38c
+float gField169d390 = 0.0f;                              // 0x0169d390
 #pragma warning(disable : 4100)
 
 // ---- items of slice s00cfe160 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -440,7 +440,7 @@ struct CommTextObj {
     virtual void v20(void* p);                           // +0x20
 };
 CommTextRoot* FUN_0067de40();
-extern void* g_169d3c8;
+void* g_169d3c8 = 0;
 struct CommSingletonBase {
     CommSingletonBase();                                 // 0x00b32470
     virtual void v00();                                  // +0x00

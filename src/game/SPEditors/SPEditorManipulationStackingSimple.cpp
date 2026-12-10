@@ -212,8 +212,8 @@ extern const char kEditorAllocName[];   // 0x013eb430
 // ---- items of slice s005bc0f0 end
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gUIStateIdOn;    // 0x015ea8e4
-extern uint32_t gUIStateIdOff;   // 0x015ea87c
+uint32_t gUIStateIdOn = 0;    // 0x015ea8e4
+uint32_t gUIStateIdOff = 0;   // 0x015ea87c
 void operator_delete__(void* p);                                              // 0x00f47380
 struct cSPEditorPileList { void* p0; void* p1; void* p2; };
 struct Vec3 { float x, y, z; Vec3() {} Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; } };
@@ -237,7 +237,7 @@ struct hkLinearCastInput_s005b_ccc0 {          // at +0x90 of the frame
 };
 extern "C" void* __cdecl MemCopy_s005b(void* dst, const void* src, unsigned int n);   // 0x011e0744
 extern "C" char g_13ef52c[];   // 0x013ef52c
-extern const float g_13f78bc;   // 0x013f78bc (FLT_MAX)
+extern const float g_13f78bc = 3.40282e+38f;   // 0x013f78bc (FLT_MAX)
 struct CdCollector {                // closest-point collector at +0xd0 of the frame
     void* vptr;                     // 0x013ef52c
     float earlyOutDistance;

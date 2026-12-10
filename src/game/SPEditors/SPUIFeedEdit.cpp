@@ -1029,7 +1029,7 @@ virtual void qa30();
 // ---- items of slice s0065ea00 end
 
 // ---- items of slice s00ed74f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char     g_16065f8;           // 0x016065f8: UI enabled flag
+char g_16065f8 = 0;           // 0x016065f8: UI enabled flag
 extern const wchar_t g_13ec468[];    // L"" 0x013ec468
 struct Key12 {                       // resource key: instance/type/group
     uint32_t a, b, c;
@@ -1776,15 +1776,15 @@ extern void* __cdecl FUN_0067cae0();                     // 0x0067cae0
 extern void* __cdecl FUN_0059c190(void*, void*);         // 0x0059c190  Matrix3FromQuaternion
 extern void* __cdecl PlanetModel();                      // 0x00b3d350  SP::PlanetModel
 extern const char kUITagAlloc[];                 // 0x013f6b3c  "UI"
-extern const char kComplexityWorldName[];        // 0x01489f7c  "UI/cScenarioComplexityMeter/World"
-extern const char kComplexityTerraName[];        // 0x01489f58  "UI/cScenarioComplexityMeter/Terra"
-extern const char kChecklistUIName[];            // 0x01489f34  "UI/cScenarioTutorialsChecklistUI"
-extern const char kScriptUIName[];               // 0x01489f14  "UI/cScenarioEditModeScriptUI"
-extern const char kGlobalOptionsName[];          // 0x01489ef4  "Simulator/cSPUIGlobalOptions"
-extern const char kPosseAllocName[];             // 0x01476ab8  "UI/Posse"
+extern const char kComplexityWorldName[] = "UI/cScenarioComplexityMeter/World";        // 0x01489f7c  "UI/cScenarioComplexityMeter/World"
+extern const char kComplexityTerraName[] = "UI/cScenarioComplexityMeter/Terra";        // 0x01489f58  "UI/cScenarioComplexityMeter/Terra"
+extern const char kChecklistUIName[] = "UI/cScenarioTutorialsChecklistUI";            // 0x01489f34  "UI/cScenarioTutorialsChecklistUI"
+extern const char kScriptUIName[] = "UI/cScenarioEditModeScriptUI";               // 0x01489f14  "UI/cScenarioEditModeScriptUI"
+extern const char kGlobalOptionsName[] = "Simulator/cSPUIGlobalOptions";          // 0x01489ef4  "Simulator/cSPUIGlobalOptions"
+extern const char kPosseAllocName[] = "UI/Posse";             // 0x01476ab8  "UI/Posse"
 extern char       kPosseDatum[];                 // 0x015ac28c
 extern char       kMessageHandlerStub[];         // 0x01489d38
-extern float      kPosseMaxRange;                // 0x01486ebc
+float kPosseMaxRange = 250.0f;                // 0x01486ebc
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned char  u8;
 typedef unsigned short u16;

@@ -555,8 +555,8 @@ struct cBanUiObject {
 // ---- items of slice s00dd1280 end
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool         g_bSpyglassCursors;                      // 0x015a4bbc
-extern bool         g_bSpyglassActive;                       // 0x015a4bd5
+bool g_bSpyglassCursors = false;                      // 0x015a4bbc
+bool g_bSpyglassActive = false;                       // 0x015a4bd5
 extern uint32_t     g_SpyglassMode;                          // 0x015a4bd0
 extern uint32_t     g_SpyglassTextTarget;                    // 0x015a4bac
 #define PV(n) virtual void pv##n();
@@ -573,9 +573,9 @@ void  __cdecl FUN_00806e40(void* window, int32_t a, int32_t b); // 0x00806e40 Au
 struct cAssetLaunchParams;
 void  __cdecl FUN_0064a990(cAssetLaunchParams* params);      // 0x0064a990
 extern "C" ::cSPUILayout* __fastcall FUN_00810000(void* mem);   // 0x00810000 cSPUILayout::cSPUILayout() (left as FUN_: a real constructor call adds an EH frame retail lacks)
-extern ::cSPUILayout* g_pSpyglassLayout;                       // 0x015a4bc0
-extern EA::UTFWin::IWindow* g_pSpyglassTopWindow;                    // 0x015a4bc4
-extern EA::UTFWin::IWindow* g_pSpyglassTextWindow;                   // 0x015a4bc8
+::cSPUILayout* g_pSpyglassLayout = 0;                       // 0x015a4bc0
+EA::UTFWin::IWindow* g_pSpyglassTopWindow = 0;                    // 0x015a4bc4
+EA::UTFWin::IWindow* g_pSpyglassTextWindow = 0;                   // 0x015a4bc8
 struct cRefObject2 {                                         // refcounted object, addref +0x04/release +0x08
     PV(0)
     virtual void AddRef();                                   // +0x04
@@ -952,7 +952,7 @@ void __stdcall FUN_00dd1910(IQueryable* pObject)
 
 namespace SP {
 extern WString  sBanName;                            // 0x016a00bc, lazily constructed
-extern uint32_t sBanNameInit;                        // 0x016a00cc
+uint32_t sBanNameInit = 0;                        // 0x016a00cc
 extern "C" void DestroyBanName();                    // 0x013c5ab0 atexit dtor
 extern "C" int __cdecl atexit(void (__cdecl*)());    // 0x011e07ef
 }  // namespace SP

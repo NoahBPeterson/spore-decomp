@@ -50,10 +50,10 @@ struct cBioElemSort {                                     // sort predicate obje
 
 // ---- items of slice s0100d0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kfMillisecondsPerUnit = 0.001f;   // 0x013f9428
-extern const float kfHalfLog;               // 0x013fdf1c
-extern const float kfHalfLogPerUnit;        // 0x01495720
-extern const float kfThousand;              // 0x013ec5b4
-extern const uint32_t kPlaceBioProtector;   // 0x016dca94
+extern const float kfHalfLog = -0.30103f;               // 0x013fdf1c
+extern const float kfHalfLogPerUnit = -0.00030103003f;        // 0x01495720
+extern const float kfThousand = 1000.0f;              // 0x013ec5b4
+extern const uint32_t kPlaceBioProtector = 0;   // 0x016dca94
 extern const char kSimulatorUniverseName[]; // 0x015b6b38
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)

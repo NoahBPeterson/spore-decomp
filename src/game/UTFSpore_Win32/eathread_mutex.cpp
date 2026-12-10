@@ -169,7 +169,7 @@ extern unsigned g_mutexTimeout;   // 0x0143dc58
 }
 namespace EA {
 namespace Thread {
-extern unsigned g_rwTimeout;      // 0x0143dc64
+unsigned g_rwTimeout = 0xffffffff;      // 0x0143dc64
 }
 }
 namespace EA {

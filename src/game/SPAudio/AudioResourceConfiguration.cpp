@@ -59,7 +59,7 @@ void* __fastcall VariantGetElements(const EA::Variant* v);                      
 void SprintfAppend(void* s, const char* fmt, ...);                                                       // 0x00840c70
 void __cdecl GetNameFromDatabaseKey(EA::ResourceMan::Key* key, void* outName, EA::ResourceMan::Database* db); // 0x008ddc10
 
-extern const unsigned int kMutexWaitInfinite;                                                            // 0x01452340
+extern const unsigned int kMutexWaitInfinite = 0xffffffff;                                                            // 0x01452340
 extern const uint32_t kGainPropertyId;                                                                   // 0x01452390
 extern const float kDefaultGainValue;                                                                    // 0x015d1168
 extern const EA::Variant kEmptyVariant;                                                                  // 0x0166d9a0

@@ -44,7 +44,7 @@ public:
                                         const float* pair, int index, RectVal box, int param3); // 0x00f691d0
 };
 cTerrainEditor* TerrainEditor();                                      // 0x00f48a70
-extern float gDecalAngleScale;                                        // 0x016ca638
+float gDecalAngleScale = 0.0f;                                        // 0x016ca638
 void FixupDecalTransform(EA::Swarm::cTransform* xf);                  // 0x00fad1d0
 void __fastcall AssignMatrix33(Mat33f* dst, int /*edx*/, const Mat33f* src);                      // 0x0041cb40
 void __fastcall AssignTransform(EA::Swarm::cTransform* dst, int /*edx*/, const cSPTransform* src); // 0x00537dc0

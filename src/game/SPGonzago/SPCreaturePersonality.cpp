@@ -62,7 +62,7 @@ PlanetModelStub* FUN_00b3d350();                      // 0x00b3d350 (PlanetModel
 struct CreatureMoveStub {
     void FUN_00c1c5c0(int mode, void* pos, void* facing, float a, float b);   // 0x00c1c5c0 MoveToPointAndFacingAtSpeed (this in ecx, pops 20)
 };
-extern float g_13ec480;   // 0x013ec480
+float g_13ec480 = 0.2f;   // 0x013ec480
 extern char  g_1601760[]; // 0x01601760 cRandomGlobal
 float* FUN_00449c20(void*, void*);                    // 0x00449c20 cdecl (normalized_safe)
 char   FUN_00c123f0(void*, int);                      // 0x00c123f0 thiscall

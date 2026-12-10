@@ -592,13 +592,13 @@ struct Mat16 { float m[16]; };
 // ---- items of slice s007b6570 begin
 extern float kOne;                  // 0x01485720
 extern float g_1485720;
-extern int g_16f8b10[16];
+int g_16f8b10[16];
 extern int g_16f8c70[16];
-extern float kAvoidDistanceScale;                              // 0x013ec4b4
+float kAvoidDistanceScale = 0.9f;                              // 0x013ec4b4
 extern float kVectorEpsilon;                                   // 0x013ec4b8
-extern float kFitPaddingScale;                                 // 0x0140ffc8
+float kFitPaddingScale = 0.010000001f;                                 // 0x0140ffc8
 extern float kFitNearPlane;                                    // 0x013eb960
-extern float kMaxFitIterations;                                // 0x0140f7ac
+float kMaxFitIterations = 5000.0f;                                // 0x0140f7ac
 extern float kHalf;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; struct cViewer_s007b_6570;
 struct GfxA {
@@ -1134,9 +1134,9 @@ struct FitJob {
 // ---- items of slice s007b6570 end
 
 // ---- items of slice s007b7ac0 begin
-extern float g_Pi;                          // 0x0153c158
-extern uint32_t g_shaderData223;            // 0x016f6e34
-extern float g_OneOver180;                  // 0x0140ffcc
+float g_Pi = 3.1415927f;                          // 0x0153c158
+uint32_t g_shaderData223 = 0;            // 0x016f6e34
+float g_OneOver180 = 0.0055555557f;                  // 0x0140ffcc
 #pragma intrinsic(_InterlockedExchange)
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -2308,7 +2308,7 @@ __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s007bde20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fFltMax;      // [0x140fd1c]
 extern float g_fNegFltMax;   // [0x13f51ac]
-extern float g_fVecX;  // 0x01635640
+float g_fVecX = 0.0f;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
 struct Vec3_s007b_de20 { float x, y, z; Vec3_s007b_de20(const float& a, const float& b, const float& c) { x = a; y = b; z = c; } Vec3_s007b_de20() {} };

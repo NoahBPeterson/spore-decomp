@@ -654,7 +654,7 @@ struct ActiveShaderState {
 
 extern ID3D9DeviceProxy* g_d3d9Device;                               // 0x016f89d0
 extern StreamSlot g_streams[];                                       // 0x016f9138
-extern ActiveShaderState* g_shader;                                  // 0x016f6568
+ActiveShaderState* g_shader = 0;                                  // 0x016f6568
 
 void __fastcall ApplyVertexDescriptor(const VertexDescriptor* vd);   // 0x011f2bc0
 void __cdecl D3D9Sync();                                             // 0x011f21a0

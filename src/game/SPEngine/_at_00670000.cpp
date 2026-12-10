@@ -8,13 +8,13 @@ extern "C" void FUN_00c2e4e0();
 
 // Retail globals used by this module. The name is the slice's own unnamed
 // name; the address is in each comment.
-extern void* g_016f6ed0;   // 0x016f6ed0: constant block (role is a guess)
-extern void* g_016f6eb0;   // 0x016f6eb0
-extern void* g_016f6eb4;   // 0x016f6eb4
-extern float* g_016f6e74;  // 0x016f6e74
-extern float* g_016f6e7c;  // 0x016f6e7c
-extern float* g_016f6e80;  // 0x016f6e80
-extern float* g_016f6e98;  // 0x016f6e98: 12-float constant block
+void* g_016f6ed0 = 0;   // 0x016f6ed0: constant block (role is a guess)
+void* g_016f6eb0 = 0;   // 0x016f6eb0
+void* g_016f6eb4 = 0;   // 0x016f6eb4
+float* g_016f6e74 = 0;  // 0x016f6e74
+float* g_016f6e7c = 0;  // 0x016f6e7c
+float* g_016f6e80 = 0;  // 0x016f6e80
+float* g_016f6e98 = 0;  // 0x016f6e98: 12-float constant block
 
 // Size in dwords of each register-table entry, indexed by (key - 0x233).
 unsigned int gRegisterSizes[0x434 / 4];

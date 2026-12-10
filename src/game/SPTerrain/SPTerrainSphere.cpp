@@ -170,10 +170,10 @@ typedef void (__thiscall* PinModelFn)(TerrainModelObj* self, TerrainModel* m, in
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
 extern "C" long __cdecl _InterlockedIncrement(long volatile*);
-extern int g_TerrainInitCount;                  // 0x016c9e64
+int g_TerrainInitCount = 0;                  // 0x016c9e64
 extern bool g_TerrainStaticsReady;              // 0x016c9e60
-extern uint32_t g_TerrainPoolParam;             // 0x016c9e74
-extern uint32_t g_SharedResourceID;             // 0x015b1120
+uint32_t g_TerrainPoolParam = 0;             // 0x016c9e74
+uint32_t g_SharedResourceID = 0xe5230445;             // 0x015b1120
 extern const char kAllocTagSimulator[];         // 0x013f09b4
 extern const char kEastlAllocFile[];            // 0x013ebb38
 #pragma intrinsic(_InterlockedExchange, _InterlockedExchangeAdd, _InterlockedIncrement)
@@ -391,7 +391,7 @@ struct SharedPtr {
         return *this;
     }
 };
-extern const char kImpostorRenderTargetName[];  // 0x01490dfc
+extern const char kImpostorRenderTargetName[] = "TerrainSphereImpostorBuffer";  // 0x01490dfc
 struct TextureRef {                        // 4-byte intrusive texture handle
     void* mp;
     void Set(void* texture);                // 0x00576650
@@ -527,21 +527,21 @@ inline It MedianElem16(It a, It b, It c, Compare compare)
 
 // ---- items of slice s00fa3860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kPi;                // 0x015b1190
-extern const float kLerpBase[3];       // 0x015b11ac..0x015b11b4
+extern const float kLerpBase[3] = { 1.0f, 1.0f, 1.0f };       // 0x015b11ac..0x015b11b4
 extern char gSpecialMode;                 // 0x01654c10
-extern int g_lightIdCounter;                       // 0x15b14e4
+int g_lightIdCounter = 1;                       // 0x15b14e4
 extern unsigned g_rasterStageDirty;               // 0x16fa3a8
 extern void** g_ppRaster16c9f58;                  // 0x16c9f58
 int gCurrentRaster;
 extern void* g_rasterTable16f9650[17];            // 0x16f9650
-extern unsigned g_16f9554;                        // 0x16f9554
-extern int g_16fa1c4;                             // 0x16fa1c4
-extern int g_16fa1c8;                             // 0x16fa1c8
-extern int g_16fa1d4;                             // 0x16fa1d4
-extern int g_16fa1d8;                             // 0x16fa1d8
-extern int g_16fa1dc;                             // 0x16fa1dc
-extern unsigned g_16fa3a0;                        // 0x16fa3a0
-extern int g_16f9480;                             // 0x16f9480
+unsigned g_16f9554 = 0;                        // 0x16f9554
+int g_16fa1c4 = 0;                             // 0x16fa1c4
+int g_16fa1c8 = 0;                             // 0x16fa1c8
+int g_16fa1d4 = 0;                             // 0x16fa1d4
+int g_16fa1d8 = 0;                             // 0x16fa1d8
+int g_16fa1dc = 0;                             // 0x16fa1dc
+unsigned g_16fa3a0 = 0;                        // 0x16fa3a0
+int g_16f9480 = 0;                             // 0x16f9480
 extern int g_15b1200;                             // 0x15b1200
 extern int g_15b1208;                             // 0x15b1208
 extern int g_15b1210;                             // 0x15b1210
@@ -903,7 +903,7 @@ float gTerrainZeroVec[3];  // zero vector (x, y, z)
 extern float g_Ident[9];                                // 0x016c9f24 (3x3 block to 0x016c9f44)
 uint32_t* gpLayerRTTFlags;  // bit 2: base layer redrawn, bit 8: reflection layer redrawn
 void* gBaseLayerResource;
-extern void* g_16c9f5c;                                          // 0x016c9f5c
+void* g_16c9f5c = 0;                                          // 0x016c9f5c
 bool gClearViewerAfterLayerRTT = true;
 struct Vec3f { float x, y, z; };
 struct cQuad {
@@ -1394,7 +1394,7 @@ static __forceinline bool GetTyped(PropList* l, uint32_t id, int type, Property_
 // ---- items of slice s00faa5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int gTerrainMapJobFlags;                     // 0x016c9e64
 extern void TerrainMapJobCallback();                // 0x00fa9830
-extern int   g16c9e7c[3];                                       // 0x016c9e7c
+int g16c9e7c[3];                                       // 0x016c9e7c
 extern void __cdecl FUN_00fbf570(int arg, float radius, int count);             // 0x00fbf570
 #pragma intrinsic(_InterlockedExchange)
 namespace EA {
@@ -1955,13 +1955,13 @@ namespace SP {
 int   Sub_fb7bc0(void* self);                 // 0x00fb7bc0
 }
 namespace SP {
-extern int   g_16c9f50;      // 0x016c9f50
+int g_16c9f50 = 0;      // 0x016c9f50
 }
 namespace SP {
-extern const float K_1div3;  // 0x013ec4d0   (1/255 scaled)
+extern const float K_1div3 = 100.0f;  // 0x013ec4d0   (1/255 scaled)
 }
 namespace SP {
-extern const float K_140;    // 0x0140f334
+extern const float K_140 = 64.0f;    // 0x0140f334
 }
 class cTerrainOverlay {
 public:
@@ -2007,9 +2007,9 @@ extern uint32_t g_16f9110;           // 0x016f9110  soft-state-dirty flags
 extern uint8_t  g_16ca3d4[];         // 0x016ca3d4  terrain-editor rect-id table
 extern void*    g_sAppProps;         // 0x015fd918  SP::App::sAppProperties
 extern const float  C_1485720;       // 0x01485720 = 1.0f
-extern const float  C_1471064;       // 0x01471064 effect scale
-extern const float  C_13f9428;       // 0x013f9428 lod epsilon
-extern const float  C_15b118c;       // 0x015b118c fov scale
+extern const float C_1471064 = 0.5f;       // 0x01471064 effect scale
+extern const float C_13f9428 = 0.001f;       // 0x013f9428 lod epsilon
+extern const float C_15b118c = 0.7853982f;       // 0x015b118c fov scale
 extern const float  C_13ec4b8;       // 0x013ec4b8 1e-08f
 extern const float  C_13eb1bc;       // 0x013eb1bc -1.0f
 extern "C" int __stdcall QueryPerformanceCounter_imp(long long* out);  // IAT 0x013cc2b8
@@ -2175,7 +2175,7 @@ struct cTerrainSphere_s00f9_77c0 {
 // ---- items of slice s00f9a610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;        // 0x01485720 == 1.0f
 extern const float kTwo;        // 0x01470f1c == 2.0f
-extern const float kBig;        // 0x01465544 == 500.0f
+extern const float kBig = 500.0f;        // 0x01465544 == 500.0f
 extern void* vtbl_01490908;     // 0x01490908
 extern void* vtbl_01490904;     // 0x01490904
 extern void* vtbl_01490940;     // 0x01490940
@@ -2351,17 +2351,17 @@ struct cLightSet400 {
 
 // ---- items of slice s00f9b620 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_sAppProperties;      // 0x015fd918
-extern float g_fHalf;               // 0x01471064 == 0.5f
-extern float g_fColorScale;         // 0x013eecd4 == 1/255
-extern uint32_t g_imgIdsA[];        // 0x014904ac
-extern uint32_t g_imgIdsB[];        // 0x0149047c
-extern uint32_t g_imgIdsC[];        // 0x01490494
+float g_fHalf = 0.5f;               // 0x01471064 == 0.5f
+float g_fColorScale = 0.003921569f;         // 0x013eecd4 == 1/255
+uint32_t g_imgIdsA[9] = { 0xb2f0bac7, 0xb2f0bac6, 0xb2f0bac5, 0xb2f0bac4, 0xb2f0bac3, 0xb2f0bac2, 0x40490fdb, 0x3f490fdb, 0x437f0000 };        // 0x014904ac
+uint32_t g_imgIdsB[6] = { 0x4ed7a117, 0x4ed7a116, 0x4ed7a115, 0x4ed7a114, 0x4ed7a113, 0x4ed7a112 };        // 0x0149047c
+uint32_t g_imgIdsC[6] = { 0x3b5ba863, 0x3b5ba862, 0x3b5ba861, 0x3b5ba860, 0x3b5ba867, 0x3b5ba866 };        // 0x01490494
 extern void* g_imgMgr;              // 0x015b11f0
-extern float g_dat15b1194;          // 0x015b1194
-extern float g_dat15b1198;          // 0x015b1198
-extern float g_dat15b119c;          // 0x015b119c
+float g_dat15b1194 = 0.0f;          // 0x015b1194
+float g_dat15b1198 = 1.0f;          // 0x015b1198
+float g_dat15b119c = 0.0f;          // 0x015b119c
 extern void* g_dat016c9e40;         // 0x016c9e40
-extern int   g_dat016c9e44[];       // 0x016c9e44
+int g_dat016c9e44[6];       // 0x016c9e44
 extern uint32_t g_colorMap[2];      // 0x015b1218
 void*  __cdecl SP_TerrainEditor();                        // 0x00f48a70
 void*  __cdecl SP_MaterialManager();                      // 0x0067dd70
@@ -2593,22 +2593,22 @@ static inline void EnsureRaster(RasterObj* r)
 
 // ---- items of slice s00f9c470 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int*   g_p16c9f5c;         // 0x016c9f5c
-extern const float g_f24;         // 0x016c9f24
-extern const float g_f28;         // 0x016c9f28
-extern const float g_f2c;         // 0x016c9f2c
-extern const float g_f30;         // 0x016c9f30
-extern const float g_f34;         // 0x016c9f34
-extern const float g_f38;         // 0x016c9f38
-extern const float g_f3c;         // 0x016c9f3c
-extern const float g_f40;         // 0x016c9f40
-extern const float g_f44;         // 0x016c9f44
-extern const float g_8d4;         // 0x016ca584
-extern const float g_8d8;         // 0x016ca588
-extern const float g_8dc;         // 0x016ca58c
+extern const float g_f24 = 0.0f;         // 0x016c9f24
+extern const float g_f28 = 0.0f;         // 0x016c9f28
+extern const float g_f2c = 0.0f;         // 0x016c9f2c
+extern const float g_f30 = 0.0f;         // 0x016c9f30
+extern const float g_f34 = 0.0f;         // 0x016c9f34
+extern const float g_f38 = 0.0f;         // 0x016c9f38
+extern const float g_f3c = 0.0f;         // 0x016c9f3c
+extern const float g_f40 = 0.0f;         // 0x016c9f40
+extern const float g_f44 = 0.0f;         // 0x016c9f44
+extern const float g_8d4 = 0.0f;         // 0x016ca584
+extern const float g_8d8 = 0.0f;         // 0x016ca588
+extern const float g_8dc = 0.0f;         // 0x016ca58c
 extern const float g_1c8;         // 0x015b11c8
-extern const float g_1cc;         // 0x015b11cc
-extern const float g_1d0;         // 0x015b11d0
-extern const float g_1d4;         // 0x015b11d4
+extern const float g_1cc = 0.0f;         // 0x015b11cc
+extern const float g_1d0 = 0.0f;         // 0x015b11d0
+extern const float g_1d4 = 1.0f;         // 0x015b11d4
 extern uint8_t g_faceRecs[6 * 0x40];  // 0x015b1340
 extern const float kEps;          // 0x014904d0 = 1.5258789e-05f
 struct Quat { float x, y, z, w; };
@@ -2743,7 +2743,7 @@ namespace SP {
 extern void*    g_rasterSlots[17];              // 0x016f9650
 }
 namespace SP {
-extern uint8_t  g_scatterDescFlag;             // 0x016ca5a4
+uint8_t g_scatterDescFlag = 0;             // 0x016ca5a4
 }
 namespace SP {
 extern char*    g_appProps;                    // 0x015fd918
@@ -2795,17 +2795,17 @@ virtual void v60();
 // ---- items of slice s00f9df20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_16fa3a8;          // 0x016fa3a8 raster stage dirty bits
 extern uint8_t g_15b11a0[];          // 0x015b11a0
-extern uint32_t g_15b1150[];       // 0x015b1150
-extern uint32_t g_15b115c[];       // 0x015b115c
-extern uint32_t g_15b1168[];       // 0x015b1168
+uint32_t g_15b1150[3] = { 0x1ef76889, 0x5b65f1f4, 0x7090963c };       // 0x015b1150
+uint32_t g_15b115c[3] = { 0xd71823f4, 0x89551053, 0xc7b9538f };       // 0x015b115c
+uint32_t g_15b1168[5] = { 0x3d9d6417, 0xa2c0f712, 0x6a437dae, 0x7f7fffff, 0x40c90fdb };       // 0x015b1168
 extern uint32_t* g_16c9e44[6];     // 0x016c9e44
 extern uint8_t g_1490418[];         // 0x01490418
 extern void __cdecl SetTexture(int slot, uint32_t h);             // 0x006dd2e0
 extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006ddcc0
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
-extern uint32_t g_15b11f0;                                          // 0x015b11f0
+uint32_t g_15b11f0 = 0x40a02200;                                          // 0x015b11f0
 uint32_t gScatterTextureSize = 256;
-extern const float k_13ec4d8;                                       // 0x013ec4d8
+extern const float k_13ec4d8 = 90.0f;                                       // 0x013ec4d8
 extern const float g_16c9f24;                                       // 0x016c9f24
 extern const float g_hkRealOne;                                     // 0x01485720 (_HK_REAL_ONE)
 float gScatterRadiusChangeThreshold = 10.0f;
@@ -2972,7 +2972,7 @@ struct PlanetPass {
     Viewer* viewer;        // +0x20
     void Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x00f9e4d0
 };
-extern LazyRes* g_16c9f54;          // 0x016c9f54
+LazyRes* g_16c9f54 = 0;          // 0x016c9f54
 static inline Vec3f MkV(float x, float y, float z) { Vec3f r; r.x = x; r.y = y; r.z = z; return r; }
 static inline void SetV(float* v, float x, float y, float z) { *(Vec3f*)v = MkV(x, y, z); }
 static inline void PutF(float* d, float v) { union { float f; uint32_t u; } t; t.f = v; *(uint32_t*)d = t.u; }
@@ -3012,7 +3012,7 @@ struct cViewQuad {
     uint32_t height;                                                // +0x0c
 };
 extern cScatterResource* g_pScatterTex1;                            // 0x016c9f54
-extern cScatterResource* g_pScatterTex1b;                           // 0x016c9f58
+cScatterResource* g_pScatterTex1b = 0;                           // 0x016c9f58
 extern cScatterResource* g_pScatterTex2;                            // 0x016c9f5c
 extern cScatterViewer   g_scatterViewer1;                           // 0x016c9f60
 extern cScatterViewer   g_scatterViewer2;                           // 0x016ca260
@@ -3210,11 +3210,11 @@ extern cImageSlot g_imageSlot1b;                                    // 0x016c9f5
 // ---- items of slice s00f9fef0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned g_rttHandles[6];        // 0x016c9e44
 extern unsigned g_rttNames[6][2];       // 0x016ca3d4
-extern unsigned char g_rttActive;       // 0x016c9e60
+unsigned char g_rttActive = 0;       // 0x016c9e60
 extern void* g_pRTT0;                   // 0x016c9f58
 extern void* g_pRTT1;                   // 0x016c9f5c
-extern unsigned g_texTerrain;           // 0x016c9e40
-extern void* g_pSomeTex;                // 0x016c9e6c
+unsigned g_texTerrain = 0;           // 0x016c9e40
+void* g_pSomeTex = 0;                // 0x016c9e6c
 extern unsigned g_colorMap[2];          // 0x015b1218
 struct TerrainViewer {
     bool Init(bool b);              // 0x007c4dd0
@@ -3520,9 +3520,9 @@ struct TerrainSphereReg {
 
 // ---- items of slice s00fa1bc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011e073e(void* dst, int zero, unsigned size);   // 0x011e073e memset thunk
-extern float g_Float016c9e98[4];        // 0x016c9e98 .. 0x016c9ea4
-extern float g_Float015b117c[4];        // 0x015b117c .. 0x015b1188
-extern int   g_TerrainSphereCount;      // 0x016c9e88
+float g_Float016c9e98[4];        // 0x016c9e98 .. 0x016c9ea4
+float g_Float015b117c[4] = { 1.0f, 1.0f, 1.0f, 1.0f };        // 0x015b117c .. 0x015b1188
+int g_TerrainSphereCount = 0;      // 0x016c9e88
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned size);  // 0x011e0744 memcpy
 extern "C" void* __cdecl FUN_00f9f8f0(const void* a, const void* b, const void* c,
                                       const void* d, const void* e);                 // 0x00f9f8f0
@@ -4234,7 +4234,7 @@ namespace ResourceMan {
 }
 }
 typedef EA::ResourceMan::Key_s00fa_9300 Key_s00fa_9300;
-extern cTerrainSphere_s00fa_9300* g_pTerrainSphere_s00fa_9300;      // 0x016c9e5c
+cTerrainSphere_s00fa_9300* g_pTerrainSphere_s00fa_9300 = 0;      // 0x016c9e5c
 struct cMessageServer_s00fa_9300 {
 virtual void v00();
 virtual void v04();

@@ -101,9 +101,9 @@ struct NTbl {
 // ---- items of slice s009205e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_154df28[];
 extern "C" __declspec(dllimport) void __stdcall OutputDebugStringA(const char*);
-extern wchar_t* g_pNullStr;             // 0x1667b88
+wchar_t* g_pNullStr = 0;             // 0x1667b88
 extern unsigned g_boundLo[];   // 0x143d850
-extern unsigned g_boundHi[];   // 0x143dc50
+unsigned g_boundHi[2] = { 0xfffffffb, 0xffffffff };   // 0x143dc50
 #pragma warning(disable:4035)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 struct EapdLock {

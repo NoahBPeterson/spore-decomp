@@ -13,11 +13,11 @@
 extern "C" void* __cdecl operator_new(uint32_t nSize, const char* pTag, int nA, int nB, const char* pFile, int nLine); // 0x00f473a0
 extern char g_szSimulator[];        // 0x013f09b4 "Simulator"
 extern char g_szEastlFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
-extern bool g_bStackReady;          // 0x0167a1b5
-extern char g_szStackHeader[];      // 0x01459b54 "Interaction Stack:\n"
+bool g_bStackReady = false;          // 0x0167a1b5
+char g_szStackHeader[] = "Interaction Stack:\n";      // 0x01459b54 "Interaction Stack:\n"
 extern char g_szEmptyText[];        // 0x01459b67 ""
-extern char g_szPtrLine[];          // 0x01459b40 "%s (ptr 0x%08x)\n"
-extern char g_szDots[];             // 0x01459b38 "... \n"
+char g_szPtrLine[] = "%s (ptr 0x%08x)\n";          // 0x01459b40 "%s (ptr 0x%08x)\n"
+char g_szDots[] = "... \n";             // 0x01459b38 "... \n"
 void* __cdecl SP_BehaviorManager();                              // 0x00b3d260
 void __cdecl FUN_005f9450(void* pString, const char* pFormat, ...);  // 0x005f9450 append_sprintf
 void __cdecl FUN_00454cb0(void* pString, const char* pBegin, const char* pEnd); // 0x00454cb0 assign

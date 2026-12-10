@@ -180,7 +180,7 @@ static inline const float& MaxF(const float& a, const float& b) { return (a < b)
 // ---- items of slice s00e52060 end
 
 // ---- items of slice s00e54b80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char  g_16b3c00;             // 0x016b3c00
+char g_16b3c00 = 0;             // 0x016b3c00
 void* FUN_0067dd40();                                   // 0x0067dd40
 void  FUN_007c4be0(void* self, void* p, int b);         // 0x007c4be0
 void  FUN_007c3c50(int v);                              // 0x007c3c50
@@ -200,11 +200,11 @@ void SP_sActivateGfx();  // 0x00e55120 (stays in the slice: not this object's)
 // ---- items of slice s00e558c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" bool   __cdecl FUN_00e83380(void*, unsigned int, float*);
 extern "C" double __cdecl FUN_00e503a0(int);
-extern "C" float g_15a853c;      // DAT_015a853c
-extern "C" float g_14854c8;      // DAT_014854c8 (2.2f)
+extern "C" float g_15a853c = -200.0f;      // DAT_015a853c
+extern "C" float g_14854c8 = 2.2f;      // DAT_014854c8 (2.2f)
 struct SomeObj { void* Lookup(); };     // 0xe51900
 extern uint8_t* g_CellGame;      // cCellGame* at 0x16b3c04
-extern int      g_16b3c10;       // 0x16b3c10
+int g_16b3c10 = 0;       // 0x16b3c10
 extern "C" double __cdecl FUN_00e55770(int);
 extern "C" double __cdecl FUN_00e513d0(int, int, float, int, int);
 extern "C" int    __cdecl SP_sGetSourceLevel();
@@ -351,10 +351,10 @@ void FUN_00e57ec0(int param_1);  // 0x00e57ec0 (stays in the slice: not this obj
 
 // ---- items of slice s00e58730 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char  gspCellGame_16b3c04[];   // holds SP::cCellGame*
-extern "C" int   gLvlTableA[];            // 0x01483c14, stride 7 dwords
-extern "C" int   gLvlTableB[];            // 0x01483c34
+extern "C" int gLvlTableA[6] = { 1328730206, 1343554297, 1356825718, 1074389570, 128, 128 };            // 0x01483c14, stride 7 dwords
+extern "C" int gLvlTableB[139] = { 0, 0, 1065353216, 1065353216, 489603236, 0, 1, 50, 5, 1071476900, 1065353216, 489603236, 0, 2, 100, 10, 1077936128, 1077936128, 489603236, 0, 2, 150, 13, 1084647014, 1077936128, 489603236, 0, 3, 200, 16, 1092616192, 1092616192, 489603237, 1048576000, 3, 250, 19, 1099589222, 1092616192, 489603237, 1048576000, 4, 300, 22, 1106247680, 1106247680, 489603237, 1048576000, 4, 350, 25, 1112539136, 1106247680, 489603237, 1048576000, 5, 400, 28, 1120403456, 1120403456, 489603238, 1056964608, 5, 450, 31, 1127022592, 1120403456, 489603238, 1056964608, 6, 500, 34, 1133903872, 1133903872, 489603238, 1056964608, 6, 550, 37, 1140981760, 1133903872, 489603238, 1056964608, 7, 600, 40, 1148846080, 1148846080, 489603239, 1061158912, 7, 650, 43, 1155022848, 1148846080, 489603239, 1061158912, 8, 700, 46, 1161527296, 1161527296, 489603239, 1061158912, 8, 750, 49, 1168277504, 1161527296, 489603239, 1061158912, 9, 800, 52, 1176256512, 1176256512, 489603232, 1065353216, 9, 850, 55, 1183262720, 1176256512, 489603232, 1065353216, 10, 900, 58, 1189765120, 1189765120, 489603232, 1065353216, 10, 950, 61, 1196105728, 1189765120, 489603232, 1065353216 };            // 0x01483c34
 extern "C" int   gLvlTable1000[];         // 0x01483e60
-extern "C" float k1488874;                // 0x01488874  0.1f
+extern "C" float k1488874 = 0.1f;                // 0x01488874  0.1f
 #define G (*(char**)gspCellGame_16b3c04)
 static inline cObjectPool& CellsPool() { return *(cObjectPool*)(G + 0x1c); }
 static inline cObjectPool& SecPool()   { return *(cObjectPool*)(G + 0x8c); }
@@ -379,14 +379,14 @@ float FUN_00e58b60(float a, float b);  // 0x00e58b60 (stays in the slice: not th
 
 // ---- items of slice s00e59640 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kf13eb8c8;  // 0.3f
-extern const float kf1477fc0;  // 300.0f
+extern const float kf1477fc0 = 300.0f;  // 300.0f
 extern const float kf15a7c40;
 extern float g16b4434, g16b4438, g16b443c;
 extern int   g16b4440;
 extern const float gExtentXMin;  // 0x016b3c88
 extern const float gExtentYMin;  // 0x016b3c8c
-extern const float gExtentXMax;  // 0x016b3c94
-extern const float gExtentYMax;  // 0x016b3c98
+extern const float gExtentXMax = 0.0f;  // 0x016b3c94
+extern const float gExtentYMax = 0.0f;  // 0x016b3c98
 struct CellGame_s00e5_9640 { char pad0[0x1c]; cObjectPool mCells; };
 extern CellGame_s00e5_9640* gspCellGame_s00e5_9640;   // 0x016b3c04  SP::cCellGame*
 void  FUN_00e57a10(void* cell, int x);             // 0x00e57a10
@@ -413,7 +413,7 @@ struct CbRec {
 // ---- items of slice s00e59640 end
 
 // ---- items of slice s00e5a430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kLevelSize[];                                      // 0x01483bd0, one float per level
+float kLevelSize[17] = { 10.0f, 30.0f, 100.0f, 300.0f, 1000.0f, 3000.0f, 10000.0f, 30000.0f, 100000.0f, 300000.0f, 1e+06f, 3e+06f, 1e+07f, 3e+07f, 1e+08f, 3e+08f, 1e+09f };                                      // 0x01483bd0, one float per level
 struct cCellGameTC { char pad[0x514c]; float mLevelScale; };   // only the field this function reads
 extern cCellGameTC* gspCellGame_s00e5_a430;                               // 0x016b3c04
 namespace SP {
@@ -747,7 +747,7 @@ void __cdecl CreateEffectSafe(IEffectsWorld* world, uint32_t effectId, int a, AR
 // ---- items of slice s00e61000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gCellTwoPi;                        // 0x016b3dd0, 2*pi, set at startup
 extern float  g_1485720;
-extern float  g_1485548;
+float g_1485548 = 1.5f;
 extern float  g_16b3c28_s00e6_1000;
 int   __cdecl FUN_00e5c9d0(void);                                               // 0x00e5c9d0
 void  __cdecl FUN_00e83910(void*, int, int, int);                               // 0x00e83910
@@ -1130,8 +1130,8 @@ struct EffDesc { u16 a, b; Vector3 pos; float scale; float m[9]; };
 // ---- items of slice s00e66980 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float  g_minus1;            // 0x013eb1bc  -1.0f
 extern float  g_half;              // 0x01471064  0.5f
-extern float  g_0p1_1488874;       // 0x01488874  0.1f
-extern float  g_neg0p1_13eb964;    // 0x013eb964  -0.1f
+float g_0p1_1488874 = 0.1f;       // 0x01488874  0.1f
+float g_neg0p1_13eb964 = -0.1f;    // 0x013eb964  -0.1f
 struct cSPBoundingBox_s0137_d820;
 extern struct cSPBoundingBox_s0137_d820 gCellGameExtents;    // 0x016b3c88  minX,minY,minZ,maxX,maxY,maxZ
 char   gEditorViewer[0x1d0];     // 0x016b42b8  (ctor target in sShutdownGfx)
@@ -1245,7 +1245,7 @@ struct cSPTransform_s00e6_7890 {
 // ---- items of slice s00e67890 end
 
 // ---- items of slice s00e695f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float g_14007f4;                 // 15.0f
+extern "C" float g_14007f4 = 15.0f;                 // 15.0f
 extern "C" float g_16b3c28_s00e6_95f0;
 int sHashInitFlags, sMoveStateId, sCarnivoreStateId, sHerbivoreStateId;
 extern "C" void  __cdecl FUN_00e82be0(int, int);
@@ -1267,15 +1267,15 @@ struct UIHints { void Update(); };
 
 // ---- items of slice s00e6b370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gT_016b3c28[3];          // 0x016b3c28 (identity transform translation)
-extern float gT_016b3c54[3];          // 0x016b3c54
-extern float gR_016b3c60[9];          // 0x016b3c60 (identity 3x3 rotation)
+float gT_016b3c54[3];          // 0x016b3c54
+float gR_016b3c60[9];          // 0x016b3c60 (identity 3x3 rotation)
 extern float gMatrix_016b3dac;        // 0x016b3dac (matrix source)
 extern float gOne;                    // 0x01485720 = 1.0f
-extern float gMinPos;                 // 0x014851ec = 1.5258789e-05f
-extern float gTwo;                    // 0x01470f1c = 2.0f
+float gMinPos = 1.5258789e-05f;                 // 0x014851ec = 1.5258789e-05f
+float gTwo = 2.0f;                    // 0x01470f1c = 2.0f
 extern float gEpsilon;                // 0x013ec4b8 = 1e-08f
-extern float gFrac05;                 // 0x013ec478 = 0.05f
-extern float gFar;                    // 0x013f0620 = 10000.0f
+float gFrac05 = 0.05f;                 // 0x013ec478 = 0.05f
+float gFar = 10000.0f;                    // 0x013f0620 = 10000.0f
 #pragma intrinsic(sqrt)
 typedef uint8_t  uint8;
 typedef uint16_t uint16;
@@ -1713,7 +1713,7 @@ extern cCellCameraState* gspCellCamera;     // 0x016b3c0c
 extern Vector3f gCellWorldCenter_s00e6_db70;            // 0x016b3c28
 extern Matrix3_s00e6_db70 gCellWorldOrient;            // 0x016b3c60
 extern Matrix3_s00e6_db70 gCellTileOrient;             // 0x016b3dac
-extern const float kLevelSize_s00e6_db70[];            // 0x01483bd0
+extern const float kLevelSize_s00e6_db70[17] = { 10.0f, 30.0f, 100.0f, 300.0f, 1000.0f, 3000.0f, 10000.0f, 30000.0f, 100000.0f, 300000.0f, 1e+06f, 3e+06f, 1e+07f, 3e+07f, 1e+08f, 3e+08f, 1e+09f };            // 0x01483bd0
 extern const cCellStageInfo kCellStages[];  // 0x01483c14
 extern const cCellStageInfo kCellEditorStage;   // 0x01483e60
 void SnapToGrid(Vector3f& v, float grid);   // 0x00e4f920 (in place: floor(v / grid) * grid)
@@ -1833,9 +1833,9 @@ extern float  gBasis_15a7c4c;     // 0x015a7c4c  orthogonal basis
 extern float  gBasis_15a7c50;
 extern float  gBasis_15a7c54;
 extern float  gBasis_15a7c58;
-extern float  gk_1440f84;         // 0x01440f84  1/6
-extern float  gk_1471064;         // 0x01471064  0.5f
-extern float  gk_13f9428;         // 0x013f9428  0.001f
+float gk_1440f84 = 0.16666667f;         // 0x01440f84  1/6
+float gk_1471064 = 0.5f;         // 0x01471064  0.5f
+float gk_13f9428 = 0.001f;         // 0x013f9428  0.001f
 extern "C" float  __cdecl FUN_00e69480(void* cell, int handle, int flag);  // 0x00e69480
 extern "C" int    __cdecl FUN_00e693f0(void* cell, void* a, void* b, float f, int* out); // 0x00e693f0
 extern "C" void   __cdecl FUN_00e52a00(void);                             // 0x00e52a00 frame tick
@@ -1881,9 +1881,9 @@ cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 
 // ---- items of slice s00e72430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_00e4ff50(int);
-extern uint8_t* gspCellState;   // 0x16b3c0c
+uint8_t* gspCellState = 0;   // 0x16b3c0c
 extern "C" int   g_15a7c4c_s00e7_2430, g_15a7c50, g_15a7c54, g_15a7c58;  // default orientation/scale
-extern "C" float g_1486d94;     // 0.125f
+extern "C" float g_1486d94 = 0.125f;     // 0.125f
 extern "C" void  __cdecl FUN_00e59710(int, int, int, float, float, int);
 extern "C" float __fastcall FUN_00e4eef0(void* self, int v);          // CellLevel_GetRatio
 extern "C" void  __cdecl FUN_00e57170(float);
@@ -2153,7 +2153,7 @@ struct cSPFluidParticles_s00e7_3f60 {
 struct cCellUI_s00e7_3f60 { uint32 pad[0x48 / 4]; Vector3f mCursorPosition; };   // +0x48
 struct cBoundingBox { Vector3f lower; Vector3f upper; };
 extern cCellGame_s00e7_3f60* gspCellGame_s00e7_3f60;                // 0x016b3c04
-extern cCellGfx_s00e7_3f60* gspCellGfx_s00e7_3f60;                  // 0x016b3c08
+cCellGfx_s00e7_3f60* gspCellGfx_s00e7_3f60 = 0;                  // 0x016b3c08
 extern cCellUI_s00e7_3f60* gspCellUI;                    // 0x016b3c0c
 extern cBoundingBox sVisibleBackgroundBBox;   // 0x016b3c88
 void FUN_00e64e10();                                                   // 0x00e64e10
@@ -2379,8 +2379,8 @@ union P8 { uint8 flag; float radius; };
 char FUN_00e68630(int cell);                             // 0x00e68630
 
 // ---- items of slice s00e76880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gOrientUp[3];            // 0x015a7c34 orientation basis
-extern float gUp_015a7c40[3];         // 0x015a7c40 reference "up"
+float gOrientUp[3] = { 0.0f, 1.0f, 0.0f };            // 0x015a7c34 orientation basis
+float gUp_015a7c40[3] = { 0.0f, 0.0f, 1.0f };         // 0x015a7c40 reference "up"
 #pragma intrinsic(sin)
 #pragma intrinsic(cos)
 #define U(p,o) (*(uint32*)((char*)(p) + (o)))
@@ -2552,16 +2552,16 @@ cTriggerMgr_s00e7_94f0* GetTriggerMgr();                 // 0x00b3d4d0
 extern "C" float* FUN_00e5eb20_f(float* out, int cell); // 0x00e5eb20
 
 // ---- items of slice s00e794f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  gK_1414a84;         // 0x01414a84  3.5f
-extern float  gK_1483f34;         // 0x01483f34  4.5f
-extern float  gK_13eecd8;         // 0x013eecd8  20.0f
+float gK_1414a84 = 3.5f;         // 0x01414a84  3.5f
+float gK_1483f34 = 4.5f;         // 0x01483f34  4.5f
+float gK_13eecd8 = 20.0f;         // 0x013eecd8  20.0f
 extern "C" void  FUN_00e5f010(int a, int b, float d, int c);               // 0x00e5f010
 extern "C" void  __fastcall FUN_00e79460(float* center, int pool, float radius, int exclude); // 0x00e79460
 extern "C" int   FUN_00e5cde0(void* cell);                                 // 0x00e5cde0 cell-visibility
-extern float  gK_1471064;         // 0x01471064  0.5f
+float gK_1471064 = 0.5f;         // 0x01471064  0.5f
 extern float  gK_13ec4b8;         // 0x013ec4b8  1e-08f
-extern float  gK_13ec480;         // 0x013ec480  0.2f
-extern float  gK_1473c70;         // 0x01473c70  10.0f
+float gK_13ec480 = 0.2f;         // 0x013ec480  0.2f
+float gK_1473c70 = 10.0f;         // 0x01473c70  10.0f
 extern float  gK_14853e0;         // 0x014853e0  4.0f
 extern "C" void  FUN_00e70e30(int a, int b, float c);                      // 0x00e70e30
 extern "C" void  FUN_00e6f660(int cell, float* pos, float dt, float f, int x); // 0x00e6f660
@@ -2576,8 +2576,8 @@ extern int    gFwd_16b3c28_s00e7_94f0;       // 0x016b3c28  camera forward (copi
 extern int    gFwd_16b3c2c_s00e7_94f0;       // 0x016b3c2c
 extern int    gFwd_16b3c30_s00e7_94f0;       // 0x016b3c30
 extern int    gBasis_15a7c4c_s00e7_94f0;     // 0x015a7c4c  orthogonal basis
-extern int    gBasis_15a7c50_s00e7_94f0;
-extern int    gBasis_15a7c54_s00e7_94f0;
+int gBasis_15a7c50_s00e7_94f0 = 0;
+int gBasis_15a7c54_s00e7_94f0 = 0;
 extern int    gBasis_15a7c58_s00e7_94f0;
 struct cCellCmd_s00e7_94f0 {
     char  pad00[4];
@@ -2604,8 +2604,8 @@ struct cCellCmd_s00e7_94f0 {
 };
 extern "C" void* FUN_00e52910_s00e7_94f0(int handle);                                 // 0x00e52910 resolve handle
 extern float  gK_1486110;         // 0x01486110  5.0f
-extern float  gK_14007f4;         // 0x014007f4  15.0f
-extern float  gK_13ec5b4;         // 0x013ec5b4  1000.0f
+float gK_14007f4 = 15.0f;         // 0x014007f4  15.0f
+float gK_13ec5b4 = 1000.0f;         // 0x013ec5b4  1000.0f
 extern "C" void  __fastcall FUN_00e78b20(float* center, int pool, float radius, int exclude); // 0x00e78b20
 extern "C" void  FUN_00e577a0(int cell, float* dir);                       // 0x00e577a0
 extern "C" void* FUN_00e74a20(int pool, void* pos, int z, int entry);      // 0x00e74a20 CreateCell
@@ -2792,10 +2792,10 @@ void  FUN_00e7b7c0(void* list, void* x, void* pos, float t);       // forward
 // ---- items of slice s00e7b0a0 end
 
 // ---- items of slice s00e7ce10 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int    g_keyDefaultFood;        // 0x016b3c14  (default-food resource handle)
-extern int    g_levelMaxTime;          // 0x01483c2c  (clamp target for level[0x1c])
-extern float  g_147b9f0;               // 0x0147b9f0
-extern float  g_1440f84;               // 0x01440f84  (1/6)
+int g_keyDefaultFood = 0;        // 0x016b3c14  (default-food resource handle)
+int g_levelMaxTime = 1000;          // 0x01483c2c  (clamp target for level[0x1c])
+float g_147b9f0 = 6.0f;               // 0x0147b9f0
+float g_1440f84 = 0.16666667f;               // 0x01440f84  (1/6)
 extern float  g_1470f1c;               // 0x01470f1c  (2.0f)
 extern float  g_half_1471064;          // 0x01471064  (0.5f)
 extern "C" int   FUN_00e4fca0(void);                                // 0x00e4fca0

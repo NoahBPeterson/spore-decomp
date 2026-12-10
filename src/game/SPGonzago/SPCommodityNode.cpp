@@ -222,34 +222,34 @@ namespace Simulator {
 extern AttrSlot cCommodityNode_sAttributes[15];   // 0x01570a60
 }
 namespace Simulator {
-extern uint8_t  cCommodityNode_sDefault_0168d181;   // 0x0168d181
+uint8_t cCommodityNode_sDefault_0168d181 = 0;   // 0x0168d181
 }
 namespace Simulator {
-extern uint32_t cCommodityNode_sDefault_0168d184;   // 0x0168d184
+uint32_t cCommodityNode_sDefault_0168d184 = 0;   // 0x0168d184
 }
 namespace Simulator {
-extern uint32_t cCommodityNode_sDefault_0168d188;   // 0x0168d188
+uint32_t cCommodityNode_sDefault_0168d188 = 0;   // 0x0168d188
 }
 namespace Simulator {
-extern int      cCommodityNode_sDefault_0168d18c;   // 0x0168d18c
+int cCommodityNode_sDefault_0168d18c = 0;   // 0x0168d18c
 }
 namespace Simulator {
-extern int      cCommodityNode_sDefault_0168d190;   // 0x0168d190
+int cCommodityNode_sDefault_0168d190 = 0;   // 0x0168d190
 }
 namespace Simulator {
-extern int      cCommodityNode_sDefault_0168d194;   // 0x0168d194
+int cCommodityNode_sDefault_0168d194 = 0;   // 0x0168d194
 }
 namespace Simulator {
-extern int      cCommodityNode_sDefault_0168d198;   // 0x0168d198
+int cCommodityNode_sDefault_0168d198 = 0;   // 0x0168d198
 }
 namespace Simulator {
-extern float    cCommodityNode_sDefault_0168d19c;   // 0x0168d19c
+float cCommodityNode_sDefault_0168d19c = 0.0f;   // 0x0168d19c
 }
 namespace Simulator {
-extern float    cCommodityNode_sDefault_0168d1a0;   // 0x0168d1a0
+float cCommodityNode_sDefault_0168d1a0 = 0.0f;   // 0x0168d1a0
 }
 namespace Simulator {
-extern float    cCommodityNode_sDefault_0168d1a4;   // 0x0168d1a4
+float cCommodityNode_sDefault_0168d1a4 = 0.0f;   // 0x0168d1a4
 }
 namespace Simulator {
 #define FLOAT_ATTR(R, W, RT, WT, V, TX) Read_00572810_##R, Write_00ac88f0_##W, ReadText_006930b0_##RT, \

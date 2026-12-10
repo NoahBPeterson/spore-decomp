@@ -53,7 +53,7 @@ typedef eastl::hash_map<eastl::string8, EA::AutoRefCount<cExprFunction>, eastl::
 
 extern "C" char     g_1667bac[];        // 0x01667bac eastl empty-string sentinel
 extern "C" char     g_13ebb38[];        // 0x013ebb38 allocator.h file name
-extern "C" char     g_141b18c[];        // 0x0141b18c "ArgScript"
+extern "C" char g_141b18c[] = "ArgScript";        // 0x0141b18c "ArgScript"
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744 CRT memcpy
 extern void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
 extern ExprMapNode* gEmptyBucketArray[]; // 0x0154df28
@@ -72,7 +72,7 @@ namespace eastl {
 bool operator==(const string8& a, const char* b); // 0x00555020
 }
 
-extern float g_1548a1c; // 0x01548a1c
+float g_1548a1c = 3.1415927f; // 0x01548a1c
 static const float kDegToRad = 0.0055555557f; // 1/180
 static const float kRadToDeg = 180.0f;
 

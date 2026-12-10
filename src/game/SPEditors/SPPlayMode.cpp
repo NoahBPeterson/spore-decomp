@@ -211,14 +211,14 @@ struct cAppModeEditorBaseT {
 
 // ---- items of slice s00628d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float gAngleRef; // 0x15f6e6c (opaque constant block)
-extern const float gTwo;       // 0x1470f1c
-extern const float gMs;        // 0x13f9428 (0.001f)
+extern const float gTwo = 2.0f;       // 0x1470f1c
+extern const float gMs = 0.001f;        // 0x13f9428 (0.001f)
 extern const float gOne;       // 0x15f6de4
-extern const float gAngleScale;// 0x15f6ee4
-extern const float gA; // 0x013fe0e4
-extern const float gB; // 0x01522250
-extern const float gC; // 0x015224b0
-extern const float gSpeed; // 0x013fe0a8
+extern const float gAngleScale = 0.0f;// 0x15f6ee4
+extern const float gA = 1.35f; // 0x013fe0e4
+extern const float gB = 3.1415927f; // 0x01522250
+extern const float gC = 2.5f; // 0x015224b0
+extern const float gSpeed = 2.5f; // 0x013fe0a8
 struct V3 {
   float x, y, z;
   V3() {}
@@ -1711,8 +1711,8 @@ void __fastcall cSPPlayMode_dtor(void* self)
 
 // ---- HandleMessage (0x0062b5c0): the IHandler sub-object of cSPPlayMode (this + 8) -------------------------
 extern const wchar_t kFmt_013f5c04[];     // 0x013f5c04
-extern const wchar_t kFmt_013fe12c[];     // 0x013fe12c
-extern const wchar_t kStr_013fe144[];     // 0x013fe144
+extern const wchar_t kFmt_013fe12c[] = L" %s";     // 0x013fe12c
+extern const wchar_t kStr_013fe144[] = L"***";     // 0x013fe144
 extern const wchar_t kStr_013ec468[];     // 0x013ec468
 extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
 extern "C" void* __cdecl FUN_0041e050(void* out, const wchar_t* fmt, ...);   // 0x0041e050 WStr_Format

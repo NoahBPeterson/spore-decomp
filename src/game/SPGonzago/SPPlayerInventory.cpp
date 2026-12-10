@@ -327,8 +327,8 @@ struct cSPPlayerInventory : cSpaceInvBase {
     void* GetToolFromToolID(u32* key);                 // 0x00ff3d40
 };
 extern cTranslator* g_16e0d08;   // 0x016e0d08
-extern u32 gToolKey[3];                 // 0x016dadec
-extern u32 gCargoKey[3];                // 0x016daedc
+u32 gToolKey[3];                 // 0x016dadec
+u32 gCargoKey[3];                // 0x016daedc
 // ---- items of slice s00ff4120 end
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -401,7 +401,7 @@ struct cPlayerInventory_s00ff_4d50 {
 // ---- items of slice s00ff4d50 end
 
 // ---- items of slice s01399700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned char g_didInit;   // 0x16daddc (01399700 sets it to 1)
+unsigned char g_didInit = 0;   // 0x16daddc (01399700 sets it to 1)
 typedef unsigned int uint;
 struct PropDesc {
     const char* name;    // +0x00

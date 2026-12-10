@@ -69,8 +69,8 @@ struct TooltipManager {
 // ---- items of slice s008356e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t g_emptyStr;     // 0x1667bac
 extern wchar_t g_emptyCap;     // 0x1667bae
-extern float g_tipOffX;        // 0x1548558
-extern float g_tipOffY;        // 0x154855c
+float g_tipOffX = 0.0f;        // 0x1548558
+float g_tipOffY = 30.0f;        // 0x154855c
 extern void* g_tooltipMgrPtr;  // 0x164f328 (points at manager+8)
 static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {

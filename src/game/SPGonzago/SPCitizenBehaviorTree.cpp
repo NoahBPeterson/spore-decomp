@@ -615,31 +615,31 @@ namespace SP {
 class Citizen;
 }
 namespace SP {
-extern const float kFlTwo;          // 0x01470f1c = 2.0f
+extern const float kFlTwo = 2.0f;          // 0x01470f1c = 2.0f
 }
 namespace SP {
-extern const float kFlHalf;         // 0x01471064 = 0.5f
+extern const float kFlHalf = 0.5f;         // 0x01471064 = 0.5f
 }
 namespace SP {
-extern const float kFlFifteen;      // 0x014007f4 = 15.0f
+extern const float kFlFifteen = 15.0f;      // 0x014007f4 = 15.0f
 }
 namespace SP {
 extern const float kFlOne;          // 0x01485720 = 1.0f
 }
 namespace SP {
-extern const float kFlSix;          // 0x0147b9f0 = 6.0f
+extern const float kFlSix = 6.0f;          // 0x0147b9f0 = 6.0f
 }
 namespace SP {
-extern float       gForcedDeathDistSq;  // 0x0169f204
+float gForcedDeathDistSq = 0.0f;  // 0x0169f204
 }
 namespace SP {
-extern uint32_t    gForcedDeathInit;    // 0x0169f208
+uint32_t gForcedDeathInit = 0;    // 0x0169f208
 }
 namespace SP {
-extern const float kFlForcedDeathDistSq;// 0x0147c11c = 22500.0f
+extern const float kFlForcedDeathDistSq = 22500.0f;// 0x0147c11c = 22500.0f
 }
 namespace SP {
-extern const float kFlThree;        // 0x013eb95c = 3.0f
+extern const float kFlThree = 3.0f;        // 0x013eb95c = 3.0f
 }
 namespace SP {
 extern const float kFlFour;         // 0x014853e0 = 4.0f
@@ -781,7 +781,7 @@ extern float g169f20c;   // 0x0169f20c
 extern float g169f210;   // 0x0169f210
 extern float g169f214;   // 0x0169f214
 extern float g1470f1c;   // 0x01470f1c  2.0f
-extern float g13ec4b4;   // 0x013ec4b4  0.9f
+float g13ec4b4 = 0.9f;   // 0x013ec4b4  0.9f
 extern float g147c0f4;   // 0x0147c0f4  FLT_MAX
 extern float g1485720;   // 0x01485720  1.0f
 #define nullptr 0

@@ -1387,7 +1387,7 @@ struct CE {
 // ---- items of slice s00d0d0e0 end
 
 // ---- items of slice s00d0e170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kCommunityEditorMessageIDs[26];     // 0x01479158
+extern const uint32_t kCommunityEditorMessageIDs[26] = { 0x71d4dfc3, 0x71d4dfc4, 0x71d4dfc5, 0x71d4dfc6, 0x71d4dfc7, 0x62ec2a6, 0x31ed82c3, 0x71d4dfca, 0x71d4dfcb, 0x71d4dfcc, 0x332a303a, 0x332a303b, 0x609ea30, 0x71d4dfcd, 0x71d4dfce, 0xb2e18705, 0x133b269e, 0x53850bae, 0x44ef2b8, 0x5132389, 0x4a314e6, 0x522f9cd, 0x522f9ce, 0x63bdfbe, 0x63c0504, 0x63c0580 };     // 0x01479158
 extern bool g_bCommunityEditorFirstActivate;              // 0x0158236c
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);           // 0x00f473a0 (EA allocator new)

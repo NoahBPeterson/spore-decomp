@@ -1059,9 +1059,9 @@ public:
     virtual IWindow* GetMainWindow();             // +0x04
 };
 cWindowManager* WindowManager();                  // 0x0067caa0
-extern const float kHalf;                         // 0x01471064
+extern const float kHalf = 0.5f;                         // 0x01471064
 }
-extern "C" const float g_13f6adc;   // 0x013f6adc, 0.00125f
+extern "C" const float g_13f6adc = 0.00125f;   // 0x013f6adc, 0.00125f
 extern "C" const float g_1485720;   // 0x01485720, 1.0f
 
 // @ 0x005a4990

@@ -435,10 +435,10 @@ extern void* kBaseVtbl[];             // 0x013ec458 (cITransaction base vtable)
 extern void* kVtbl13fc52c[]; extern void* kVtbl13fc550[]; extern void* kVtbl13fc574[];
 extern void* kVtbl13fc598[]; extern void* kVtbl13fc5bc[]; extern void* kVtbl13fc484[]; extern void* kVtbl13fc4a8[];
 extern char gEmptyString8[];            // 0x01667bac
-extern void* gFreeListA;   // 0x015f52e4
-extern void* gFreeListB;   // 0x015f5194
-extern void* gFreeListC;   // 0x015f51d8 (cAssetUploadTransaction pool)
-extern void* gFreeListD;   // 0x015f5590 (cModelUploadTransaction pool)
+void* gFreeListA = 0;   // 0x015f52e4
+void* gFreeListB = 0;   // 0x015f5194
+void* gFreeListC = 0;   // 0x015f51d8 (cAssetUploadTransaction pool)
+void* gFreeListD = 0;   // 0x015f5590 (cModelUploadTransaction pool)
 extern void JobFn68f5a0();                // 0x0068f5a0
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct ResourceKey_s0061_6360 { uint32_t instanceID, typeID, groupID; };
@@ -740,8 +740,8 @@ extern void* kVtbl13fc598[];
 extern void* kVtbl13fc5bc[];
 extern void* kVtbl13fc5e0[];
 extern void* kVtbl13fc698[];
-extern void* gFreeList15f52c4;
-extern void* gFreeList15f5304;
+void* gFreeList15f52c4 = 0;
+void* gFreeList15f5304 = 0;
 extern void* kVtbl15206f0[];
 #pragma intrinsic(_InterlockedDecrement)
 void operator delete[](void* p);                                                    // 0x00f47380
@@ -1614,7 +1614,7 @@ class cFeedTransactionBase : public cITransaction_s0061_8150 {  // retail layout
 }
 namespace SP {
 namespace Pollen {
-extern void* gFreeListGetAssetEx;  // 0x015f55b0
+void* gFreeListGetAssetEx = 0;  // 0x015f55b0
 }
 }
 namespace SP {
@@ -1822,12 +1822,12 @@ struct Key {
 }
 namespace SP {
 namespace Pollen {
-extern void* gFree1;  // 0x015f53d4
+void* gFree1 = 0;  // 0x015f53d4
 }
 }
 namespace SP {
 namespace Pollen {
-extern void* gFree2;  // 0x015f5614
+void* gFree2 = 0;  // 0x015f5614
 }
 }
 namespace SP {
@@ -3081,7 +3081,7 @@ struct FeedEvent {
 }
 namespace SP {
 namespace Pollen {
-extern void* gFeedEventPoolHead;   // 0x15f5264, free list head of the pool at 0x15f5254
+void* gFeedEventPoolHead = 0;   // 0x15f5264, free list head of the pool at 0x15f5254
 }
 }
 namespace SP {

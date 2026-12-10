@@ -379,7 +379,7 @@ namespace Simulator {
 const char* gGameModeDefault;    // default value written by the mGameMode attribute
 }
 namespace Simulator {
-extern uint8_t     g_0167e068;    // 0x0167e068
+uint8_t g_0167e068 = 0;    // 0x0167e068
 }
 namespace Simulator {
 extern uint8_t     g_01654c01;    // 0x01654c01

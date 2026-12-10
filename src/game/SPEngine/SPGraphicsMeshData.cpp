@@ -17,7 +17,7 @@ namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 
 // ---- items of slice s0071e390 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_PrimTab5c[10];         // 0x0140cf5c
+int g_PrimTab5c[10] = { 0, 1, 2, 2, 3, 3, 0, 4, 4, 5 };         // 0x0140cf5c
 extern signed char g_PrimTab84[12]; // 0x0140cf84
 extern signed char g_PrimTab90[12]; // 0x0140cf90
 extern signed char g_PrimTab9c[12]; // 0x0140cf9c

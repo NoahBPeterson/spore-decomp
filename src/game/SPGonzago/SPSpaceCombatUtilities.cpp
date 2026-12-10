@@ -223,16 +223,16 @@ extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
 
 // ---- items of slice s010297e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_100;        // 0x013ec4d0
-extern float g_1_1;        // 0x013ef54c
+float g_100 = 100.0f;        // 0x013ec4d0
+float g_1_1 = 1.1f;        // 0x013ef54c
 extern float g_13ec5b4;    // 0x013ec5b4
 extern float g_15b7504;    // 0x015b7504
 extern float g_v0, g_v1, g_v2;     // 0x015b74d0, 0x015b74d4, 0x015b74d8
-extern float g_16de114;              // 0x016de114
-extern float g_16de118;              // 0x016de118
-extern float g_16de11c;              // 0x016de11c
+float g_16de114 = 0.0f;              // 0x016de114
+float g_16de118 = 0.0f;              // 0x016de118
+float g_16de11c = 0.0f;              // 0x016de11c
 extern float g_13eb1bc;              // 0x013eb1bc
-extern float g_140f7ac;              // 0x0140f7ac
+float g_140f7ac = 5000.0f;              // 0x0140f7ac
 typedef unsigned int uint;
 struct cPropertyList;
 struct GetsFloat {
@@ -386,7 +386,7 @@ struct TerrainSphere {
 struct NounMgrObj {
     TerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
 };
-extern cPropertyList* g_15b7518;   // 0x015b7518
+cPropertyList* g_15b7518 = 0;   // 0x015b7518
 template<class T> inline const T& tmin(const T& a, const T& b) { return a < b ? a : b; }
 template<class T> inline const T& tmax(const T& a, const T& b) { return a < b ? b : a; }
 struct cStarManager {

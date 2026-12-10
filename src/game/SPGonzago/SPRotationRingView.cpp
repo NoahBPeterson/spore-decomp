@@ -29,7 +29,7 @@ using SP::cRotationRing;
 extern float g_defR;            // 0x016c5a60
 extern float g_defG;            // 0x016c5a64
 extern float g_defB;            // 0x016c5a68
-extern float g_k13ebc68;        // 0x013ebc68  (1.0f)
+float g_k13ebc68 = 18.0f;        // 0x013ebc68  (1.0f)
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 void* __cdecl FUN_0067de30();                                       // 0x0067de30

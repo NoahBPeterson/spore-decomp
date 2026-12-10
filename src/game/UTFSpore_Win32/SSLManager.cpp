@@ -25,9 +25,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_143ff28[]; // 0x0143ff28 EA::SSL::SSLManager vftable
 extern "C" char g_143ff24[]; // 0x0143ff24 EA::SSL::FileSystemDefault vftable
-extern "C" void* g_16f198c;  // 0x016f198c OpenSSL BIO_new_file override hook
-extern "C" void* g_16f1990;  // 0x016f1990 OpenSSL BIO_new_fp-style hook
-extern "C" void* g_16f1994;  // 0x016f1994 OpenSSL file-free hook
+extern "C" void* g_16f198c = 0;  // 0x016f198c OpenSSL BIO_new_file override hook
+extern "C" void* g_16f1990 = 0;  // 0x016f1990 OpenSSL BIO_new_fp-style hook
+extern "C" void* g_16f1994 = 0;  // 0x016f1994 OpenSSL file-free hook
 extern "C" void FUN_0094ee60(); // 0x0094ee60
 
 extern "C" void FUN_0094eb40(); // 0x0094eb40
@@ -178,7 +178,7 @@ extern "C" {
     extern char  g_szCiphers[];     // 0x0143ff2c "ALL:!ADH:!LOW:!EXP:!MD5:@STRENGTH"
 }
 
-extern EA::SSL::SSLManager* g_spSSLManager; // 0x0166aaa8
+EA::SSL::SSLManager* g_spSSLManager = 0; // 0x0166aaa8
 
 struct MutexInit {
     void* Construct(int a, int b); // 0x009222a0 EA::Thread::Mutex::Mutex

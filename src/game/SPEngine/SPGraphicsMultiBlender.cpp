@@ -31,7 +31,7 @@ extern "C" void Interpolator_Blend128();                             // 0x011fe7
 extern "C" void* __cdecl MemCopy(void* dst, const void* src, unsigned n); // 0x011e0744
 
 extern int g_cMultiBlenderVTable[];                                  // 0x0153813c
-extern const float kSlerpAngle;                                      // 0x01538360 (5 degrees in radians)
+extern const float kSlerpAngle = 0.08726647f;                                      // 0x01538360 (5 degrees in radians)
 
 namespace {
 

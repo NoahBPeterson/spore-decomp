@@ -12,7 +12,7 @@
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
-extern bool gbLoadExtraResources;  // 0x015D115C
+bool gbLoadExtraResources = false;  // 0x015D115C
 #include <string.h>
 #include "SP/cJobManager.h"
 #include "EA/ArgScript/cIParser.h"
@@ -237,7 +237,7 @@ struct ResourceCollector {
 // ---- items of slice s00401b80 end
 
 // ---- items of slice s00402470 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_PreloadPropertyGroup;  // 0x015D12B8
+uint32_t g_PreloadPropertyGroup = 0;  // 0x015D12B8
 struct ResourceKey_s0040_2470 {
     uint32_t instanceID;
     uint32_t typeID;
@@ -1053,8 +1053,8 @@ struct BakeSpritesResource : BakeSprites, cCreatureAbility {
 bool __cdecl BakeSpritesCreate(RefVector* vecA, uint32_t f24, uint32_t f28, uint32_t f20, RefVector* vecB, Vector8* v8, Elem24Vec* elems, TransformVec* xf);  // 0x0042ffb0 (stays in the slice: not this object's)
 
 // ---- items of slice s00403af0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const unsigned int kMessageIDs[13];  // 0x0150C008
-extern int kSortTableCount;      // 0x013EC430
+extern const unsigned int kMessageIDs[13] = { 0x29d57f4, 0x2458018, 0x67b65f1, 0x67b65f2, 0x245801e, 0x29d252f, 0x29d3c4c, 0x3f32d78, 0x522264d, 0x52deb99, 0x5302b02, 0x530781e, 0x52deb9e };  // 0x0150C008
+int kSortTableCount = 91;      // 0x013EC430
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                      const char* pFile, int line);
 void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
@@ -3139,7 +3139,7 @@ public:
 // ---- items of slice s00413cc0 end
 
 // ---- items of slice s004145c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned int g_015d13e8;
+unsigned int g_015d13e8 = 0;
 struct DefaultRefCounted_s0041_45c0 {
     void* vtable;
     int mnRefCount;
@@ -3980,8 +3980,8 @@ struct Loader {
 
 // ---- items of slice s004186c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_PropListGroup;  // 0x015D13E8
-extern const float kDefaultScale;  // 0x013EBA80
-extern const float kDefaultItemScale;  // 0x013EB2B0
+extern const float kDefaultScale = 0.035f;  // 0x013EBA80
+extern const float kDefaultItemScale = 0.01f;  // 0x013EB2B0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement)
 struct DefaultRefCounted_s0041_86c0 {
     uint32_t pad0;
@@ -4268,7 +4268,7 @@ struct ResPtr {
 
 // ---- items of slice s00419000 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);
-extern uint32_t g_DefaultKey;                         // 0x015d126c
+uint32_t g_DefaultKey = 0;                         // 0x015d126c
 struct Item_s0041_9000 { char d[0x8c]; };
 struct ItemVec { Item_s0041_9000* begin; Item_s0041_9000* end; int size() const { return (int)(end - begin); } };
 struct ModelData { uint32_t pad[0x26]; ItemVec items; uint32_t pad2[0x12]; float* weights; };
@@ -5129,7 +5129,7 @@ public:
 
 // ---- items of slice s0040aeb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430
-extern const float kPartYaw;            // 0x015d1318
+extern const float kPartYaw = 0.0f;            // 0x015d1318
 struct Vector3_s0040_aeb0 { float x, y, z; };
 struct Matrix3_s0040_aeb0 { float m[9]; };
 struct Modifier {
@@ -5582,11 +5582,11 @@ public:
 
 // ---- items of slice s0040d2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_13eb2ac;  // 0x13eb2ac
-extern int g_KeyA;  // 0x13eb2cc
-extern int g_KeyB;  // 0x13eb2d0
+int g_KeyA = -382626818;  // 0x13eb2cc
+int g_KeyB = -462660974;  // 0x13eb2d0
 extern int g_KeyC;  // 0x13eb2d4
-extern int g_KeyD;  // 0x13eb2c4
-extern int g_KeyE;  // 0x13eb2c8
+int g_KeyD = 555744430;  // 0x13eb2c4
+int g_KeyE = -1247775306;  // 0x13eb2c8
 struct RefreshWStr_s0040_d2d0 {                                            // eastl wstring built from a C string
     void* mp[4];
     RefreshWStr_s0040_d2d0(const wchar_t* s, const char& alloc);           // 0x0041df50

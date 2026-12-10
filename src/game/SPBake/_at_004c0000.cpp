@@ -961,7 +961,7 @@ public:
     void Update(float value);
 };
 extern IEditorManager* g_pEditorManager;
-extern IPropertyManager* g_pPropertyManager;   // 0x15fd8a8, via SP::PropertyManager()
+IPropertyManager* g_pPropertyManager = 0;   // 0x15fd8a8, via SP::PropertyManager()
 // ---- items of slice s004ca430 end
 
 // ---- items of slice s004ca6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1086,7 +1086,7 @@ void pushShaderDataNull();  // pushShaderDataNull
 extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
 extern "C" void      FUN_011fd820(void);                        // StateCacheEnd
 extern "C" int       FUN_004cdd70(int, void*);                  // vertex-chunk allocator
-extern float g_013f05ac;                                        // 0x013f05ac part draw scale
+float g_013f05ac = 0.0048828125f;                                        // 0x013f05ac part draw scale
 template <int N> inline void ScratchSlots_s004c_b340() { uint32_t s[N]; }
 struct NodeWeightAllocator {
     NodeWeightAllocator(const AllocTag& tag);        // 0x00429360

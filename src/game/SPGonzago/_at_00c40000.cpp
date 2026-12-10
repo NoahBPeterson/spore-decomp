@@ -627,9 +627,9 @@ void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)
 namespace SP {
 struct Vec3_s00c4_bdc0 { float x, y, z; };
 struct Vec3Range_s00c4_bdc0 { Vec3_s00c4_bdc0* mpBegin; Vec3_s00c4_bdc0* mpEnd; };
-extern float g_168f5e8;   // 0x0168f5e8
-extern float g_168f5ec;   // 0x0168f5ec
-extern float g_168f5f0;   // 0x0168f5f0
+float g_168f5e8 = 0.0f;   // 0x0168f5e8
+float g_168f5ec = 0.0f;   // 0x0168f5ec
+float g_168f5f0 = 0.0f;   // 0x0168f5f0
 extern float g_146da4c;   // 0x0146da4c
 
 // the element of the range nearest to *p (a default point when the range is empty)

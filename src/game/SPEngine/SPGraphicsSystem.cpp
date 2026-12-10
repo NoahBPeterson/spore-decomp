@@ -92,10 +92,10 @@ struct IDirect3D9_007a49e0 {
 
 extern "C" D3DCaps9_007a49e0* __cdecl GetD3DCaps9();               // 0x011f8af0
 extern IDirect3D9_007a49e0* g_D3D9;                                // 0x016f89c8
-extern unsigned int g_D3D9AdapterFormat;                           // 0x01712458
-extern unsigned int g_D3D9DepthStencilFormat;                      // 0x016f8bc4
+unsigned int g_D3D9AdapterFormat = 0;                           // 0x01712458
+unsigned int g_D3D9DepthStencilFormat = 0;                      // 0x016f8bc4
 extern "C" void* sAppProperties;
-extern int       sBufferTexturePropertyKeys[4];
+int sBufferTexturePropertyKeys[4] = { 108483576, 108483581, 108483585, 108483588 };
 extern char      g_VtblGraphicsSystemIGraphics[];
 extern char      g_VtblGraphicsSystemRefCount[];
 extern char      g_VtblRefCountBase[];

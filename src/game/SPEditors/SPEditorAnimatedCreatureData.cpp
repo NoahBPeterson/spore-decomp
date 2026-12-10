@@ -9,9 +9,9 @@
 #include <math.h>
 #pragma intrinsic(sqrt)
 
-extern "C" const float g_13f64b0;   // 5.0f, the target-position length limit
+extern "C" const float g_13f64b0 = 5.0f;   // 5.0f, the target-position length limit
 static const float g_13ec5b4 = 1000.0f;   // 1000.0f
-extern "C" const float g_1465544;   // 500.0f
+extern "C" const float g_1465544 = 500.0f;   // 500.0f
 
 namespace SP {
 // Retail's view of the model-world picking interface (the dev header's slots differ from retail's).

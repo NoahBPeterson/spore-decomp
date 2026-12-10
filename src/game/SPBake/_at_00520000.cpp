@@ -326,7 +326,7 @@ float* Vector3Scale(float* out, float* a, float* b);                   // 0x0041
 // ---- items of slice s0052a400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern signed char DAT_013f18d0[3];   // 0x013f18d0
 extern signed char DAT_013f18d8[3];   // 0x013f18d8
-extern float   _DAT_0150cb00;
+float _DAT_0150cb00 = 0.866f;
 extern "C" const float g_zero0;     // 0x01485378
 extern uint8_t DAT_013f1f10[64];
 void  ClustersAndEdges(void* mesh, int flags);                     // 0x00735470 / CreateClustersAndEdges
@@ -403,7 +403,7 @@ struct PairVec {
 // ---- items of slice s0052a400 end
 
 // ---- items of slice s0052b340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_150cb04;                                                             // 0150cb04
+float g_150cb04 = 0.7f;                                                             // 0150cb04
 struct Vec3 { float x, y, z; };
 Vec3 __cdecl Vec3Sub(const Vec3& a, const Vec3& b);                 // 0041db10
 float __cdecl VectorLength(const Vec3* v);                          // 0040ae50

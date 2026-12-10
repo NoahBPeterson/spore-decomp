@@ -37,7 +37,7 @@ void  __fastcall SetResponsePrimitiveSource(void* prim, uint32_t dummy, void* sr
 // Retail string literals & globals.
 extern char kSuffixUnderscoreXBegin[];   // 0x014530c8
 extern char kSuffixUnderscoreXEnd[];     // 0x014530ca
-extern char kSuffixDensityBegin[];       // 0x014530bc "_density"
+char kSuffixDensityBegin[] = "_density";       // 0x014530bc "_density"
 extern char kSuffixDensityEnd[];         // 0x014530c4
 extern char kAxisYStr[];                 // 0x014335e8
 extern char kAxisZStr[];                 // 0x014335e4

@@ -11,7 +11,7 @@ namespace SP { class cSPEditorTuning; }
 using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_const_zero;   // 0x015d4578 (equiv t3)
+float g_const_zero = 0.0f;   // 0x015d4578 (equiv t3)
 extern float g_const_one;
 extern void* vtbl_13ef1c0[];   // cSPEditorHandle vtable (0x013ef1c0)
 extern void* vtbl_13ef1ac[];   // its refcount vtable (0x013ef1ac)
@@ -84,7 +84,7 @@ struct cSPEditorBlock {
     float mPosX, mPosY, mPosZ;    // +0x48
 };
 // ---- objects owned by slice s0047f520 (the deform/ball-connector handle family)
-extern const float kDefaultHandleOffset[3];                // 0x15d4aa8
+extern const float kDefaultHandleOffset[3] = { 0 };                // 0x15d4aa8
 extern void __fastcall cSPEditorHandle_Shutdown(void* self);   // 0x47e2c0 SP::cSPEditorHandle::Shutdown
 extern void __fastcall cSPEditorHandle_BaseDtor(void* self);   // 0x47d870 ~cSPEditorHandle
 typedef uint32_t u32;

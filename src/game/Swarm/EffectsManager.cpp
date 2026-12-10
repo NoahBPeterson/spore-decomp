@@ -28,29 +28,29 @@ extern "C" __declspec(dllimport) unsigned long strtoul(const char*, char**, int)
 extern "C" __declspec(dllimport) size_t strlen(const char*);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* p); // 0x013cc2b8
 
-extern float gEC;                    // 0x016768ec
-extern float gF0;                    // 0x016768f0
-extern float gF4;                    // 0x016768f4
-extern float gC4;                    // 0x016768c4
-extern float gC8;                    // 0x016768c8
-extern float gCC;                    // 0x016768cc
+float gEC = 0.0f;                    // 0x016768ec
+float gF0 = 0.0f;                    // 0x016768f0
+float gF4 = 0.0f;                    // 0x016768f4
+float gC4 = 0.0f;                    // 0x016768c4
+float gC8 = 0.0f;                    // 0x016768c8
+float gCC = 0.0f;                    // 0x016768cc
 extern const char  kFXIdentity4[];   // 0x01676930
 extern const char  kCameraInstr[];   // 0x01676998
 extern const float kMilli;           // 0x013f9428 = 0.001f
-extern int   gTblB[];                // 0x01675eb0
+int gTblB[8];                // 0x01675eb0
 extern int   gTblBEnd;               // 0x016766b0
-extern int   gTblA[];                // 0x016759f8
+int gTblA[7];                // 0x016759f8
 extern int   gTblAEnd;               // 0x01675e78
-extern const char  kStatsFmt[];      // 0x01455b10
-extern const char  kDensityFmt[];    // 0x01455b00
-extern const char  kSwarmSurface[];  // 0x01455c48
-extern const char  kSwarm[];         // 0x013f1fdc
+extern const char kStatsFmt[] = "sim %4.1f ms, live:%d, run:%d, cmpts:%d, p_quad:%d/%d p_model:%d/%d p_meta:%d, mdl:%d dcl:%d rib:%d snd:%d";      // 0x01455b10
+extern const char kDensityFmt[] = ", density: %f";    // 0x01455b00
+extern const char kSwarmSurface[] = "Swarm/Surface";  // 0x01455c48
+extern const char kSwarm[] = "Swarm";         // 0x013f1fdc
 extern const float kOne;             // 0x01485720
 extern const float kTwo;             // 0x01470f1c = 2.0f
 extern const float kZero;            // 0x01485378
-extern const float kPoint1;          // 0x01488874
-extern const float kPoint9;          // 0x013ec4b4
-extern const float kPoint4;          // 0x013ec434
+extern const float kPoint1 = 0.1f;          // 0x01488874
+extern const float kPoint9 = 0.9f;          // 0x013ec4b4
+extern const float kPoint4 = 0.4f;          // 0x013ec434
 extern char  gEmptyString16[];       // 0x01667bac
 extern char  kVtA2c[];               // 0x01455a2c
 extern char  kVtA64[];               // 0x01455a64

@@ -32,7 +32,7 @@ using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00d54ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gInteractionAgentTypeInfo;                         // 0x013f94d4
-extern void* gsAirRaidEffect;                                   // 0x0169ebe0
+void* gsAirRaidEffect = 0;                                   // 0x0169ebe0
 extern void* g_vtbl_147b900;                                    // 0x0147b900
 extern void* g_vtbl_147b8ec;                                    // 0x0147b8ec
 class cCombatant {
@@ -448,7 +448,7 @@ static int SlotEnd(SP::SlotVector* pVec)
 extern "C" double __cdecl cos(double);
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl sqrt(double);
-extern float g_169ebf0;     // base angular step (radians)
+float g_169ebf0 = 0.0f;     // base angular step (radians)
 #pragma intrinsic(cos, sin, sqrt)
 inline void* operator new(unsigned int, void* p) throw() { return p; }
 struct Vector3_s00d5_57f0 {
@@ -1187,7 +1187,7 @@ public:
 };
 }
 namespace SP {
-extern float gAirRaidHealthLimit;                                   // 0x013ec4d0
+float gAirRaidHealthLimit = 100.0f;                                   // 0x013ec4d0
 }
 // ---- items of slice s00d56c30_action end
 

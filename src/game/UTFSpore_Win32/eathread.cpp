@@ -27,7 +27,7 @@ struct ThreadGroup {
 };
 
 extern ThreadGroup g_ThreadGroup;
-extern unsigned long g_ThreadTlsIndex;   // 0x0154DF38
+unsigned long g_ThreadTlsIndex = 0xffffffff;   // 0x0154DF38
 
 }  // namespace Thread
 }  // namespace EA

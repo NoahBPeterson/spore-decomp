@@ -218,7 +218,7 @@ typedef void  (__thiscall *PF_this_i)(void*, int);
 // ---- items of slice s00e972b0 end
 
 // ---- items of slice s00e97bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gXformDefaultTranslation[3];                             // 0x016c6344
+float gXformDefaultTranslation[3];                             // 0x016c6344
 struct Matrix33
 {
     float m[9];

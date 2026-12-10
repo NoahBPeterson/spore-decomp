@@ -31,15 +31,15 @@
 void KillSeti(int);  // 0x004a88d0
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_1477fbc;                                  // 0x1477fbc (~200.0f)
+float g_1477fbc = 200.0f;                                  // 0x1477fbc (~200.0f)
 static const float g_14853e0 = 4.0f;                                  // 0x14853e0 (4.0f)
-extern float g_13f6a28;                                  // 0x13f6a28 (-4.0f)
+float g_13f6a28 = -4.0f;                                  // 0x13f6a28 (-4.0f)
 extern float g_15e97f8, g_15e97fc, g_15e9800;            // 0x15e97f8.. (direction)
 extern float g_1488874;                                  // 0x1488874
 extern float g_15e9874, g_15e9878, g_15e987c;            // 0x15e9874.. (direction)
 
 // ---- items of slice s005b0f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13f5c90;                                  // 0x13f5c90 (0.45f)
+float g_13f5c90 = 0.45f;                                  // 0x13f5c90 (0.45f)
 extern float g_1485378;                                  // 0x1485378 (0.0f)
 struct cSPEditorBlock;
 struct cSPEditorModel;
@@ -605,7 +605,7 @@ namespace SP {
 extern const float g_defaultBlockScale;         // 0x014853e0 (4.0f)
 }
 namespace SP {
-extern const float g_stackScaleFactor;          // 0x013f5698 (0.667f)
+extern const float g_stackScaleFactor = 0.667f;          // 0x013f5698 (0.667f)
 }
 namespace SP {
 extern const float g_alignmentEpsilon;          // 0x013eb960 (0.01f)
@@ -614,10 +614,10 @@ namespace SP {
 extern const float g_minusOne;                  // 0x013eb1bc (-1.0f)
 }
 namespace SP {
-extern int g_killSetAlignmentOff;               // 0x015ea600
+int g_killSetAlignmentOff = 0;               // 0x015ea600
 }
 namespace SP {
-extern int g_killSetAlignmentOn;                // 0x015ea668
+int g_killSetAlignmentOn = 0;                // 0x015ea668
 }
 namespace SP {
 }
@@ -697,7 +697,7 @@ struct CSpEditorManip {
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" double __cdecl fabs(double);
 extern "C" double __cdecl sqrt(double);
-extern float gStackingHeightTolerance;  // 0x015134dc (0.05)
+float gStackingHeightTolerance = 0.05f;  // 0x015134dc (0.05)
 #pragma intrinsic(fabs, sqrt)
 typedef unsigned int size_type;
 void __cdecl operator delete[](void* p);  // 0x00f47380

@@ -353,7 +353,7 @@ namespace SP {
 cScaleSource* __cdecl FUN_0107bcb0();                  // 0x0107bcb0
 }
 namespace SP {
-extern uint32_t g_placeloyaltyBooster;                 // 0x01691670 `k_placeloyaltybooster`
+uint32_t g_placeloyaltyBooster = 0;                 // 0x01691670 `k_placeloyaltybooster`
 }
 namespace SP {
 struct tU32Vector {

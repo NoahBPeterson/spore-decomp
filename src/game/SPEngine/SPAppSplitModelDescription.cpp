@@ -27,16 +27,16 @@ extern const char* gCmdKeySplitKernelDirection;     // 0x0153f1c0
 extern const char* gCmdKeySplitKernelOrigin;        // 0x0153f1c4
 extern const cSPVector3 gDefaultVector;             // 0x01638c48
 
-extern int gSplitModelKernelInfoA;                  // 0x01675c54
-extern int gSplitModelKernelInfoB;                  // 0x01675c58
-extern int gSplitModelKernelCreateFunc;             // 0x01675c3c
-extern int gSplitModelKernelReadFunc;               // 0x01675c48
-extern int gSplitModelKernelWriteFunc;              // 0x01675c4c
-extern int gSplitControllerAddCommandsFunc;         // 0x016763d4
-extern int gSplitControllerCreateFunc;              // 0x016763dc
-extern int gSplitControllerGuiFunc;                 // 0x016763e0
-extern int gSplitControllerFlagA;                   // 0x016763e8
-extern int gSplitControllerFlagB;                   // 0x016763ec
+int gSplitModelKernelInfoA = 0;                  // 0x01675c54
+int gSplitModelKernelInfoB = 0;                  // 0x01675c58
+int gSplitModelKernelCreateFunc = 0;             // 0x01675c3c
+int gSplitModelKernelReadFunc = 0;               // 0x01675c48
+int gSplitModelKernelWriteFunc = 0;              // 0x01675c4c
+int gSplitControllerAddCommandsFunc = 0;         // 0x016763d4
+int gSplitControllerCreateFunc = 0;              // 0x016763dc
+int gSplitControllerGuiFunc = 0;                 // 0x016763e0
+int gSplitControllerFlagA = 0;                   // 0x016763e8
+int gSplitControllerFlagB = 0;                   // 0x016763ec
 
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 

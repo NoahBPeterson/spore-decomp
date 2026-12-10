@@ -11,7 +11,7 @@ extern "C" void FUN_011e0744_(void* a, void* b, int c);
 extern "C" char g_14613b8[];   // IListener vftable
 extern void* g_SerCollection_vftable[];       // 0x1446abc
 extern void* g_hashEmptyBucketArray[];        // 0x154df28 (eastl gpEmptyBucketArray)
-extern const wchar_t g_emptyWString[];        // 0x13fe144
+extern const wchar_t g_emptyWString[] = L"***";        // 0x13fe144
 
 struct WString16b {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;

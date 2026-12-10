@@ -183,18 +183,18 @@ struct RandomLinearCongruential_s00af_ab70 {
 // ---- items of slice s00afbaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char g_szSimulator[] = "Simulator";  // 0x013f09b4
 extern const char g_szAllocFile[];  // ".../EASTL/include/EASTL/allocator.h"
-extern float    g_f2f1c;            // 0x01470f1c
-extern float    g_f8a0;             // 0x013eb8a0
-extern float    g_fSpace;           // 0x0167aec4
-extern float    g_fSpaceB;          // 0x0167aec8
-extern float    g_fSpaceC;          // 0x0167aecc
-extern float    g_fVec7c;           // 0x0156737c
-extern float    g_fVec80;           // 0x01567380
-extern float    g_fVec84;           // 0x01567384
-extern float    g_fVec88;           // 0x01567388
+float g_f2f1c = 2.0f;            // 0x01470f1c
+float g_f8a0 = 0.25f;             // 0x013eb8a0
+float g_fSpace = 0.0f;           // 0x0167aec4
+float g_fSpaceB = 0.0f;          // 0x0167aec8
+float g_fSpaceC = 0.0f;          // 0x0167aecc
+float g_fVec7c = 0.0f;           // 0x0156737c
+float g_fVec80 = 0.0f;           // 0x01567380
+float g_fVec84 = 0.0f;           // 0x01567384
+float g_fVec88 = 1.0f;           // 0x01567388
 extern float    g_f8c5448;          // 0x01485548
 extern const float kUnsetFloat = -1.0f;   // 0x013eb1bc
-extern int32_t  g_nSlots;           // 0x0156734c
+int32_t g_nSlots = 1;           // 0x0156734c
 extern void*    g_pSlotVtable;      // 0x0154df28
 extern float    g_f1_48;            // 0x01485720  (1.0f)
 struct tFloat4 {
@@ -565,7 +565,7 @@ struct cPlanetModel_s00af_9aa0 {
 // ---- items of slice s00af9aa0 end
 
 // ---- items of slice s00afd1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_PI;                  // 0x0167af14
+float g_PI = 0.0f;                  // 0x0167af14
 namespace SP {
 struct cSPVector3_s00af_d1c0 { float x, y, z; };
 }

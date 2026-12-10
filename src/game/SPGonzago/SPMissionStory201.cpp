@@ -286,9 +286,9 @@ static bool TagNameHelper(cPlanet* planet, wstring* out)
 // ---- items of slice s00c5f530 end
 
 // ---- items of slice s00c602b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char kScannedRuinTrigger[];                // 0x01470088 "SPG_Story201ScannedRuin"
+extern const char kScannedRuinTrigger[] = "SPG_Story201ScannedRuin";                // 0x01470088 "SPG_Story201ScannedRuin"
 extern const float kEps;                                // 0x013ec4b8 (1e-8f)
-extern const float kOffsetScale;                        // 0x013eecd8 (20.0f)
+extern const float kOffsetScale = 20.0f;                        // 0x013eecd8 (20.0f)
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();

@@ -318,28 +318,28 @@ void gfxstub_deleteforkey(void* key);   // 0xa4c170
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spOpenpanelClass;   // 0x1675498
+t_class* spOpenpanelClass = 0;   // 0x1675498
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spSavepanelClass;   // 0x167549c
+t_class* spSavepanelClass = 0;   // 0x167549c
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_gfxstub* gfxstub_list;     // 0x1675494
+t_gfxstub* gfxstub_list = 0;     // 0x1675494
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_class* spGfxstubClass;     // 0x16754a0
+t_class* spGfxstubClass = 0;     // 0x16754a0
 }
 }
 }

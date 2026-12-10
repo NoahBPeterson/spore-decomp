@@ -3219,7 +3219,7 @@ void GraphicsTabF10::FE0()
 
 // ---- cGraphicsTab members that walk the settings controls (0x00603820, 0x00603920, 0x006044b0) ----
 extern uint32_t g_151d5b4[];   // 0x0151d5b4  zero-terminated list of the graphics option ids
-extern int g_1440aec;          // 0x01440aec  offset from a child-list link to its window
+int g_1440aec = -4;          // 0x01440aec  offset from a child-list link to its window
 struct ChildLink14 { ChildLink14* mpNext; };
 struct ChildIter14 { ChildLink14* mpLink; };
 struct ChildWin14 {

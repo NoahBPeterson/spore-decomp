@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_149c1f0[];
 extern "C" char g_13f6b3c[];      // operator_new's source-name string
-extern "C" wchar_t g_149c200[];   // L"RolloverSpaceCityButton"
+extern "C" wchar_t g_149c200[] = L"RolloverSpaceCityButton";   // L"RolloverSpaceCityButton"
 extern "C" char g_149c230[];      // CmdObj vtable
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
@@ -121,8 +121,8 @@ struct ByteString {
 // ---- items of slice s00bbb9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int*  GetActivePlanet2();          // 0x8414c0
 extern "C" uint32_t g_dw168a488;              // 0x168a488 empty-key sentinel
-extern "C" uint32_t g_dw168a48c;              // 0x168a48c
-extern "C" uint32_t g_dw168a490;              // 0x168a490
+extern "C" uint32_t g_dw168a48c = 0;              // 0x168a48c
+extern "C" uint32_t g_dw168a490 = 0;              // 0x168a490
 #pragma warning(disable: 4100)
 struct PlanetRecord;
 extern "C" PlanetRecord* GetActivePlanet();   // 0x1021260
@@ -175,9 +175,9 @@ SpeciesMgr* FUN_00b3d420();      // 0xb3d420
 // ---- items of slice s00bbb9d0 end
 
 // ---- items of slice s01064990 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    gBakePhase;            // 0x016e2830
-extern uint32_t gBakePhaseInit;        // 0x016e2834
-extern float    gBakePhaseSpeed;       // 0x015b90e0
+float gBakePhase = 0.0f;            // 0x016e2830
+uint32_t gBakePhaseInit = 0;        // 0x016e2834
+float gBakePhaseSpeed = 3.1415927f;       // 0x015b90e0
 typedef void  (__thiscall *Tc2ii)(void*, int, int);
 typedef void  (__thiscall *Tc3iii)(void*, int, int, int);
 typedef int   (__thiscall *TcRi)(void*);
@@ -227,18 +227,18 @@ public:
 // ---- items of slice s01064990 end
 
 // ---- items of slice s01066a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*     gDAT_016e2234;   // 0x016e2234 (global "gate" object)
+void* gDAT_016e2234 = 0;   // 0x016e2234 (global "gate" object)
 extern float     gF_016e2230;     // 0x016e2230 (bullseye refresh threshold)
-extern float     gF_13ec4d0;      // 0x013ec4d0  100.0f
-extern float     gF_13f9c6c;      // 0x013f9c6c -100.0f
-extern float     gF_13ec4b0;      // 0x013ec4b0    0.6f
+float gF_13ec4d0 = 100.0f;      // 0x013ec4d0  100.0f
+float gF_13f9c6c = -100.0f;      // 0x013f9c6c -100.0f
+float gF_13ec4b0 = 0.6f;      // 0x013ec4b0    0.6f
 extern float     gF_13eb1bc;      // 0x013eb1bc   -1.0f
 extern float     gF_1485720;      // 0x01485720    1.0f
 extern float     gF_1471064;      // 0x01471064    0.5f
-extern float     gF_149c1a0;      // 0x0149c1a0   25.0f
+float gF_149c1a0 = 25.0f;      // 0x0149c1a0   25.0f
 extern float     gF_1485378;      // 0x01485378    0.0f
-extern float     gF_1486374;      // 0x01486374  bullseye threshold hi
-extern float     gF_13ec434;      // 0x013ec434  bullseye threshold lo
+float gF_1486374 = 0.8f;      // 0x01486374  bullseye threshold hi
+float gF_13ec434 = 0.4f;      // 0x013ec434  bullseye threshold lo
 extern char      gS_13f6b3c[];    // 0x013f6b3c  allocator name
 extern char      gImg_15b9390[];  // 0x015b9390  far bullseye image key
 extern char      gImg_15b939c[];  // 0x015b939c  mid bullseye image key
@@ -402,7 +402,7 @@ extern void*             gTokenTranslator; // 0x016e0d08
 #pragma warning(disable : 4100)
 typedef unsigned int  u32;
 typedef unsigned char u8;
-extern const u32         kIconTableA[];    // 0x0149c1a4
+extern const u32 kIconTableA[3] = { 0x41d00000, 0x51dec70, 0x51decd0 };    // 0x0149c1a4
 extern const u32         kIconTableB[];    // 0x0149c1b0
 void* SP_NounManager();                    // 0x00b3d300
 void* SP_SpaceGameGet();                   // 0x01002bd0
@@ -754,10 +754,10 @@ extern "C" void* __stdcall TerraformingManagerFn(void* slot);   // 0x00b3d430
 
 // ---- items of slice s0106a0a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*       gSpaceTokenTranslator;   // 0x016e0d08, +0xc = active planet record
-extern const float kFHalf;                  // 0x01471064  0.5f
-extern const float kF10000;                 // 0x013f0620  10000.0f
+extern const float kFHalf = 0.5f;                  // 0x01471064  0.5f
+extern const float kF10000 = 10000.0f;                 // 0x013f0620  10000.0f
 extern const float kFOne;                   // 0x01485720  1.0f
-extern const float kFNeg10000;              // 0x013f4fd0 -10000.0f
+extern const float kFNeg10000 = 4.2949673e+09f;              // 0x013f4fd0 -10000.0f
 extern float       gEfxVec[3];              // 0x016e2824
 extern rw::math::fpu::Matrix33Template<float, 0> gEfxMatrixSrc;  // 0x016e2800
 void* SP_GetNounManager();                  // 0x00b3d230
@@ -938,7 +938,7 @@ static __forceinline void VCallV2u(void* o, u32 off, u32 a, u32 b) {
 // ---- items of slice s0106a0a0 end
 
 // ---- items of slice s0106ada0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t DAT_015b9108;   // 0x015b9108
+uint32_t DAT_015b9108 = 0x408a0000;   // 0x015b9108
 extern void*    DAT_01667bac;   // 0x01667bac  eastl::gEmptyString16
 extern uint32_t DAT_01667bae;   // 0x01667bae
 extern void* FUN_00b3d3d0();                                            // 0xb3d3d0
@@ -1624,7 +1624,7 @@ public:
 extern uint8_t gAudioDebugA;   // 0x016e06ec
 extern uint8_t gAudioDebugB;   // 0x016e06ed
 extern float   gNextSoundTime; // 0x016e2230
-extern const float kSoundPeriod; // 0x0149c174 (0.77f)
+extern const float kSoundPeriod = 0.77f; // 0x0149c174 (0.77f)
 extern const float kNegOne;      // 0x013eb1bc (-1.0f)
 extern char gSoundPtrA[];        // 0x015b9274
 extern char gSoundPtrB[];        // 0x015b9278
@@ -2400,7 +2400,7 @@ bool __stdcall FUN_00bbce00(int count, PlanetRecord* pRecord);     // 0xbbce00
 // ---- items of slice s01065c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sqrtf_s0106_5c30(float);  // the CRT sqrtf; math.h declares sqrtf inline, which compiles differently
 extern "C" double atan2(double, double);
-extern float g_180;                  // 0x013eb17c
+float g_180 = 180.0f;                  // 0x013eb17c
 float gSpaceUIPi = 3.14159274f;
 float gPolarRadiusScale = 20.0f;
 float gDegreesPerRadian;
@@ -3274,25 +3274,25 @@ namespace SP {
 void SPUIHelpers_GetMainWindowArea(Rect4* out);                      // 0x00805EA0
 }
 namespace SP {
-extern uint32_t gStarMeterIDs[5];                                    // 0x0149C158
+uint32_t gStarMeterIDs[5] = { 0x6567060, 0x657a850, 0x657a848, 0x657a838, 0x657a840 };                                    // 0x0149C158
 }
 namespace SP {
 extern const float kFxOffsetX;                                       // 0x016E2824
 }
 namespace SP {
-extern const float kFxOffsetY;                                       // 0x016E2828
+extern const float kFxOffsetY = 0.0f;                                       // 0x016E2828
 }
 namespace SP {
-extern const float kFxOffsetZ;                                       // 0x016E282C
+extern const float kFxOffsetZ = 0.0f;                                       // 0x016E282C
 }
 namespace SP {
 extern const Matrix3f kFxMatrixSrc;                                  // 0x016E2800
 }
 namespace SP {
-extern const float kEffectFade;                                      // 0x01488874
+extern const float kEffectFade = 0.1f;                                      // 0x01488874
 }
 namespace SP {
-extern const float kRolloverBlockHeight;                             // 0x0149C1A4 (26.0f)
+extern const float kRolloverBlockHeight = 26.0f;                             // 0x0149C1A4 (26.0f)
 }
 namespace SP {
 namespace SPUIHelpers {
@@ -4332,12 +4332,12 @@ extern const Key_s0106_f5b0 g_propKeyToolSlot;
 // ---- items of slice s0106f5b0 end
 
 // ---- items of slice s01071a00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kRefreshInterval;                   // 0x016e2230
+extern const float kRefreshInterval = 0.0f;                   // 0x016e2230
 extern bool gDebugFlag6ec;                             // 0x016e06ec
 extern bool gDebugFlag6ed;                             // 0x016e06ed
 extern bool gDebugFlag6ee;                             // 0x016e06ee
 extern void* __cdecl rt_memcpy(void* dst, const void* src, unsigned size);   // 0x011e0744
-extern const float kRatioScale;                        // 0x013ec4d0
+extern const float kRatioScale = 100.0f;                        // 0x013ec4d0
 extern void FUN_00ad48b0();                            // 0x00ad48b0 (game-data vector filter)
 extern void FUN_00cd7d10();   // 0x00cd7d10
 extern void FUN_00d3d420();   // 0x00d3d420
@@ -4600,7 +4600,7 @@ public:
 // ---- items of slice s01071a00 end
 
 // ---- items of slice s01079260 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_UIGlowScale;                   // 0x016e339c
+float g_UIGlowScale = 0.0f;                   // 0x016e339c
 extern uint8_t g_alloc_13ebb38[];      // 0x013ebb38 eastl allocator tag
 extern char    g_str_Simulator[];      // 0x013f09b4 "Simulator"
 extern char    g_fmt_013f01bc[];       // 0x013f01bc digit format string
@@ -5403,7 +5403,7 @@ struct cUpdater {
 };
 }
 namespace SP {
-extern uint32_t DAT_015b90d8;                              // 0x015b90d8
+uint32_t DAT_015b90d8 = 0xcccccccc;                              // 0x015b90d8
 }
 namespace SP {
 extern uint32_t DAT_015b9108_s0107_27e0;                              // 0x015b9108
@@ -5412,7 +5412,7 @@ namespace SP {
 extern uint8_t  DAT_013ec468;                              // 0x013ec468
 }
 namespace SP {
-extern const float kHalf;                                  // 0x01471064
+extern const float kHalf = 0.5f;                                  // 0x01471064
 }
 namespace SP {
 extern const float kOne_s0107_27e0;                                   // 0x01485720
@@ -5466,8 +5466,8 @@ using SP::Vec3i;
 // ---- items of slice s010727e0 end
 
 // ---- items of slice s01078120 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_LayoutPropIDs[5];                                  // 0x0149c5e8
-extern uint32_t g_MessageIDs[1];                                     // 0x0149c614
+uint32_t g_LayoutPropIDs[5] = { 0x77b15602, 0x9c7fadcb, 0x220f9c2, 0xe9ba89eb, 0x637f09bd };                                  // 0x0149c5e8
+uint32_t g_MessageIDs[1] = { 0x62b4605 };                                     // 0x0149c614
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;
     ResourceKey() {}
@@ -7468,7 +7468,7 @@ u8 cSPUISpace_s0106_78e0::FUN_01067b60()
     return 1;
 }
 
-extern float g_zero_1477fbc;   // 0x01477fbc 0.0f
+float g_zero_1477fbc = 200.0f;   // 0x01477fbc 0.0f
 struct IWinArea_01067c50 {     // the window's area rectangle (vtable +0x38)
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();

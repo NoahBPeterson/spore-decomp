@@ -225,12 +225,12 @@ extern "C" char* PTR_s_events_0152072c;                          // "<_events>"
 }
 namespace SP {
 namespace Pollen {
-extern "C" unsigned short DAT_015f5880;
+extern "C" unsigned short DAT_015f5880 = 0;
 }
 }
 namespace SP {
 namespace Pollen {
-extern "C" unsigned short DAT_015f5888;
+extern "C" unsigned short DAT_015f5888 = 0;
 }
 }
 namespace SP {
@@ -838,7 +838,7 @@ struct PollenDirIter {            // EA::IO::DirectoryIterator state, 0x678 byte
   char pad416[0x678 - 0x416];
 };
 extern const wchar_t* g_1520738;                                                              // 0x01520738  file mask
-extern const wchar_t g_13eb9cc[];                                                             // 0x013eb9cc  L"%ls%ls"
+extern const wchar_t g_13eb9cc[] = L"%ls%ls";                                                             // 0x013eb9cc  L"%ls%ls"
 int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
 int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
 void __cdecl PollenFindFinish(PollenDirIter* it);                                            // 0x0092e9b0

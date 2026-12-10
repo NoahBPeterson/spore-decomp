@@ -22,7 +22,7 @@ void  FUN_00991f90(char* p);                                         // WatchGra
 // ---- items of slice s00992480 end
 
 // ---- items of slice s009913d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_13f18d4;  // 1e-07f          0x013f18d4
+extern const float g_13f18d4 = 1e-07f;  // 1e-07f          0x013f18d4
 extern void* g_vtbl_1446078;   // 0x01446078  WatchGraph::vftable
 extern void* g_vtbl_1445f58;   // 0x01445f58  WatchGraph::vftable (IWindow subobject)
 #pragma intrinsic(fabs)

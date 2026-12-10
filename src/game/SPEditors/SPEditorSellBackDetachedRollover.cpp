@@ -168,7 +168,7 @@ cSellBackTextControl* FUN_005994b0(EA::UTFWin::IWindow* window);   // 0x005994b0
 void SetMoneyString(double value, wchar_t* buf, int n, const wchar_t* fmt, const wchar_t* sym);   // 0x008822e0 (cdecl)
 
 static const float kFive = 5.0f;     // 0x01486110  5.0f
-extern const float kSeven;    // 0x013f8698  7.0f
+extern const float kSeven = 7.0f;    // 0x013f8698  7.0f
 
 // @ 0x005cc120
 void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price, bool bVisible)

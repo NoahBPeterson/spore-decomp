@@ -39,9 +39,9 @@ void FUN_011432a0(int);                               // 0x11432a0
 extern "C" SndVoice* g_voices;      // 0x16e7c78
 extern "C" int16_t g_voiceCount;    // 0x16e7c20
 extern "C" int16_t g_order[];       // 0x16e8050
-extern "C" uint32_t g_orderFlag;    // 0x16e805c
+extern "C" uint32_t g_orderFlag = 0;    // 0x16e805c
 extern "C" uint32_t g_tick;         // 0x16e7c24
-extern "C" uint8_t g_voiceMode;     // 0x16e7bfb
+extern "C" uint8_t g_voiceMode = 0;     // 0x16e7bfb
 
 // @ 0x01140cb0
 namespace  {

@@ -1748,7 +1748,7 @@ static inline void DeleteViewer(SP::cViewer_s0057_6140*& viewer)
 // ---- items of slice s00576140 end
 
 // ---- items of slice s00577130 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_preloadGroup;                   // 0x0150cdd4
+uint32_t g_preloadGroup = 0x40600100;                   // 0x0150cdd4
 #undef META
 namespace SP {
 namespace EditorUtils {
@@ -2263,12 +2263,12 @@ public:
 };
 }
 using SP::cAppModeEditorBase_s0057_9e20;
-extern unsigned g_mf0;                           // 0x015da7f0
-extern unsigned g_mf4;                           // 0x015da7f4
-extern unsigned g_mf8;                           // 0x015da7f8
-extern unsigned g_d44;                           // 0x015daa44
-extern unsigned g_d48;                           // 0x015daa48
-extern unsigned g_d4c;                           // 0x015daa4c
+unsigned g_mf0 = 0;                           // 0x015da7f0
+unsigned g_mf4 = 0;                           // 0x015da7f4
+unsigned g_mf8 = 0;                           // 0x015da7f8
+unsigned g_d44 = 0;                           // 0x015daa44
+unsigned g_d48 = 0;                           // 0x015daa48
+unsigned g_d4c = 0;                           // 0x015daa4c
 #define F(T, off) (*(T**)((char*)this + (off)))
 #define REL(off, slot) { V* p_ = F(V, off); if (p_) p_->s##slot(); }
 #define ARRDEL(off) { void* a_ = F(void, off); if (a_ && ((int*)a_)[-1]) operator_delete__(a_); }
@@ -3704,8 +3704,8 @@ struct CharVec { char* mpBegin; char* mpEnd; };
 
 // ---- items of slice s0057f6c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString[];   // 0x01667bac
-extern const float kPainterRangeMin;   // 0x013ec478
-extern const float kPainterRangeMax;   // 0x013f0318
+extern const float kPainterRangeMin = 0.05f;   // 0x013ec478
+extern const float kPainterRangeMax = 0.028f;   // 0x013f0318
 template <class T> inline void intrusive_ptr_add_ref(T* p) { p->AddRef(); }
 template <class T> inline void intrusive_ptr_release(T* p) { p->Release(); }
 template <class T> class intrusive_ptr {
@@ -4343,7 +4343,7 @@ public:
 
 // ---- items of slice s00582fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kAngleScale;                                  // 0x015e50a0
-extern const float kCreatureSpeed;                               // 0x015e4f9c
+extern const float kCreatureSpeed = 0.0f;                               // 0x015e4f9c
 struct Matrix3_s0058_2fe0 {
     Vector3 row[3];
     Matrix3_s0058_2fe0(const Matrix3_s0058_2fe0& m);                                   // 0x0041cb40
@@ -4755,8 +4755,8 @@ public:
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy/memmove thunk
 extern wchar_t gEmptyString16[2];     // 0x01667BAC
 extern float gFloatThreshold;    // 0x01485378
-extern float gDefaultA;          // 0x013EC478
-extern float gDefaultB;          // 0x013F0318
+float gDefaultA = 0.05f;          // 0x013EC478
+float gDefaultB = 0.028f;          // 0x013F0318
 typedef unsigned int uint;
 struct WStrE {   // eastl::basic_string<wchar_t> (default constructed)
     wchar_t* mb;
@@ -4818,7 +4818,7 @@ struct TokenTranslator {
     void SetOldModelName(const wchar_t* n);   // 0x005D6090
     void FUN_005d60c0(const wchar_t* n);      // 0x005D60C0
 };
-extern TokenTranslator* gEditorTokenTranslator;     // 0x015EEBEC
+TokenTranslator* gEditorTokenTranslator = 0;     // 0x015EEBEC
 struct CreatureMgr {   // cSPEditorAnimatedCreatureManager
     void RemoveCreature(uint id);                                    // 0x0059C6E0
     void SetCreaturePreserveHeight(uint id, int v);                  // 0x0059CF60
@@ -5392,7 +5392,7 @@ namespace SP {
 extern cDirectPropertyList_s0058_7a20* g_pAppProperties;   // 0x015fd918
 }
 namespace SP {
-extern uint32_t* g_pRenderFlags;                // 0x016f6ee0
+uint32_t* g_pRenderFlags = 0;                // 0x016f6ee0
 }
 namespace SP {
 extern uint32_t g_RenderTargetValue;            // 0x015eebec
@@ -6480,12 +6480,12 @@ public:
 
 // ---- items of slice s0058d430 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t kGroupCreature;                                  // 0x0150ce74
-extern uint32_t kGroupBuilding;                                  // 0x0150ce78
-extern uint32_t kGroupVehicle;                                   // 0x0150ce7c
+uint32_t kGroupBuilding = 0x40626200;                                  // 0x0150ce78
+uint32_t kGroupVehicle = 0x40636200;                                   // 0x0150ce7c
 extern uint32_t kGroupUFO;                                       // 0x0150ce80
-extern uint32_t kGroupFlora;                                     // 0x0150ce84
+uint32_t kGroupFlora = 0x40656200;                                     // 0x0150ce84
 extern uint32_t kGroupCell;                                      // 0x0150ce88
-extern bool sTimingEnabled;                                      // 0x015deff8
+bool sTimingEnabled = false;                                      // 0x015deff8
 extern bool sValidityInitialized;                                // 0x015da6e4
 extern char gEmptyString_s0058_d430[];                                      // 0x01667bac
 struct string8 {
@@ -11875,7 +11875,7 @@ char __cdecl FileExists_580(const wchar_t* path);                               
 cArea_580* __cdecl GetSaveArea_580(uint32_t id);                                  // 0x006b1f90
 void* __cdecl ZoneNew_580(int size, const char* name, int a, int b, int c, int d);   // 0x00926020
 void* __cdecl MemCopy_580(void* dst, const void* src, unsigned n);               // 0x011e0744
-extern const wchar_t kFmtDb[];                                                // 0x013f5c68
+extern const wchar_t kFmtDb[] = L"%s.db";                                                // 0x013f5c68
 extern const wchar_t kFmtDbTmp[];                                             // 0x013f5c74
 extern const char kSimulatorName[];                                           // 0x013f09b4
 extern char g_150d100[];                                                      // 0x0150d100
@@ -12390,8 +12390,8 @@ namespace n583900 {
 struct Box24 { Vector3 mMin; Vector3 mMax; };
 extern const Matrix3_s0058_2fe0 kIdentityBasis;                  // 0x015e505c
 extern const float kOne;                                         // 0x01485720
-extern const float kHalf;                                        // 0x01471064
-extern const float kThreeTenths;                                 // 0x013eb8c8
+extern const float kHalf = 0.5f;                                        // 0x01471064
+extern const float kThreeTenths = 0.3f;                                 // 0x013eb8c8
 extern float g_defaultFloat;                                     // 0x015d1168
 struct cXform {
     uint16_t mFlags;                                             // +0x00

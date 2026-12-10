@@ -420,8 +420,8 @@ inline int RoundInt(float x) { return (int)(x + 0.5f); }
 // ---- items of slice s00512400 end
 
 // ---- items of slice s00512840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDecalAngleBias;   // 0x015DD788
-extern float gDecalAngleScale;  // 0x015DD784
+float gDecalAngleBias = 0.0f;   // 0x015DD788
+float gDecalAngleScale = 0.0f;  // 0x015DD784
 struct RwVector2 {
     float x, y;
     RwVector2() {}
@@ -837,7 +837,7 @@ namespace Simulator {
 extern uint32_t cStarManager_sGameTimeManagerContainer;       // 0x01689644
 }
 namespace Simulator {
-extern uint32_t cStarManager_sRelationshipManagerContainer;   // 0x01689640
+uint32_t cStarManager_sRelationshipManagerContainer = 0;   // 0x01689640
 }
 namespace Simulator {
 extern uint32_t cStarManager_sNameCountMap;                   // 0x0156c64c
@@ -1709,26 +1709,26 @@ void InitStarManagerAttributes()
 // retail addresses the tables and callbacks live at (named so the link places them)
 extern "C" SimAttr g_156cb70[14];
 extern "C" SimAttr g_156cfe0[8];
-extern "C" char g_1411e88[];
-extern "C" char g_145bc18[];
-extern "C" char g_145ca9c[];
-extern "C" char g_1465750[];
-extern "C" char g_1466534[];
-extern "C" char g_1466540[];
-extern "C" char g_1466558[];
-extern "C" char g_1466570[];
-extern "C" char g_1466584[];
-extern "C" char g_1466598[];
-extern "C" char g_14665a4[];
-extern "C" char g_14665b4[];
-extern "C" char g_14665c8[];
+extern "C" char g_1411e88[] = "name";
+extern "C" char g_145bc18[] = "mPosition";
+extern "C" char g_145ca9c[] = "mFlags";
+extern "C" char g_1465750[] = "mKey";
+extern "C" char g_1466534[] = "planetCount";
+extern "C" char g_1466540[] = "savedGameVersionMinor";
+extern "C" char g_1466558[] = "savedGameVersionMajor";
+extern "C" char g_1466570[] = "savedGameTimeStamp";
+extern "C" char g_1466584[] = "lastObservedTime";
+extern "C" char g_1466598[] = "empireID";
+extern "C" char g_14665a4[] = "mStarterWorldID";
+extern "C" char g_14665b4[] = "citizenSpeciesKey";
+extern "C" char g_14665c8[] = "mTechLevel";
 extern "C" char g_14665d4[];
-extern "C" char g_1466778[];
-extern "C" char g_1466788[];
-extern "C" char g_1466790[];
-extern "C" char g_1466798[];
-extern "C" char g_14667a8[];
-extern "C" char g_14667b8[];
+extern "C" char g_1466778[] = "mLootDropTimeS";
+extern "C" char g_1466788[] = "mHealth";
+extern "C" char g_1466790[] = "mAmmo";
+extern "C" char g_1466798[] = "mArtifactType";
+extern "C" char g_14667a8[] = "mObjectPosition";
+extern "C" char g_14667b8[] = "mObjectType";
 extern "C" void FUN_00572810();
 extern "C" void FUN_00572840();
 extern "C" void FUN_0057cde0();

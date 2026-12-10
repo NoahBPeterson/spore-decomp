@@ -296,16 +296,16 @@ extern EA::Random::RandomLinearCongruential_s00e9_3c60 sMathRandom;     // 0x016
 extern "C" void* __cdecl FUN_00b5b800(void);                            // 0x00b5b800 SP::GetCurrentGameMode
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
 extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
-extern       const char aSimulatorCVehicleView[];                       // 0x01460cdc "Simulator/cVehicleView"
+extern const char aSimulatorCVehicleView[] = "Simulator/cVehicleView";                       // 0x01460cdc "Simulator/cVehicleView"
 extern float  DAT_014853e0;                    // 0x014853e0 tether angle bias
 float gZeroVector3[3];                         // default position for mb4/mb8/mbc
-extern float  DAT_016c62ac;                    // 0x016c62ac
-extern float  DAT_016c62b0;                    // 0x016c62b0
-extern float  DAT_016c62b4;                    // 0x016c62b4
-extern float  DAT_016c6288[];                  // 0x016c6288 identity matrix source
-extern uint32_t DAT_015a8a48;                  // 0x015a8a48
-extern uint32_t DAT_015a8a4c;                  // 0x015a8a4c
-extern uint32_t DAT_015a8a50;                  // 0x015a8a50
+float DAT_016c62ac = 0.0f;                    // 0x016c62ac
+float DAT_016c62b0 = 0.0f;                    // 0x016c62b0
+float DAT_016c62b4 = 0.0f;                    // 0x016c62b4
+float DAT_016c6288[9];                  // 0x016c6288 identity matrix source
+uint32_t DAT_015a8a48 = 0x3f800000;                  // 0x015a8a48
+uint32_t DAT_015a8a4c = 0x3f800000;                  // 0x015a8a4c
+uint32_t DAT_015a8a50 = 0x3f800000;                  // 0x015a8a50
 extern void*  DAT_01654c10;                    // 0x01654c10 space game-mode singleton
 struct Vec3_s00e9_4b60 {
     float x, y, z;
@@ -422,19 +422,19 @@ namespace SP {
 extern const Vector3 kWobbleAxisCos;     // 0x016C627C
 }
 namespace SP {
-extern float gWobbleAmplitude;           // 0x015A8A54
+float gWobbleAmplitude = 3.1415927f;           // 0x015A8A54
 }
 namespace SP {
-extern float gScaleOverrideThreshold;    // 0x0169CAB4
+float gScaleOverrideThreshold = 0.0f;    // 0x0169CAB4
 }
 namespace SP {
-extern bool  gShowDebugVehicleEffect;    // 0x0168BCF4
+bool gShowDebugVehicleEffect = false;    // 0x0168BCF4
 }
 namespace SP {
-extern uint32_t gModelWorldEffectGroup;  // 0x015A8A44
+uint32_t gModelWorldEffectGroup = 0xe53090d6;  // 0x015A8A44
 }
 namespace SP {
-extern uint32_t gVehicleSpeedSoundParam; // 0x015A8AB0
+uint32_t gVehicleSpeedSoundParam = 0x26341ede; // 0x015A8AB0
 }
 namespace SP {
 uint32_t GetCurrentGameMode();                                        // 0x00B5B800

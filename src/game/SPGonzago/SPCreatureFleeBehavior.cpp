@@ -222,7 +222,7 @@ namespace SP {
 extern float DAT_015d9c6c;                                // 0x015d9c6c
 }
 namespace SP {
-extern float DAT_013ec4b4;                                // 0x013ec4b4
+float DAT_013ec4b4 = 0.9f;                                // 0x013ec4b4
 }
 namespace SP {
 extern const float kMaxFloat;
@@ -255,9 +255,9 @@ extern Vector3 DAT_0169ed0c;                                 // 0x0169ed0c
 
 // ---- items of slice s00d6b020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char DAT_01654c10;                                      // game-mode object
-extern float DAT_01582e18;
-extern float DAT_01582e08;
-extern float DAT_01583f98;
+float DAT_01582e18 = 5.0f;
+float DAT_01582e08 = 10.0f;
+float DAT_01583f98 = 1.5707964f;
 #define PVCAT2_s00d6_b020(a, b) a##b
 #define PVCAT_s00d6_b020(a, b) PVCAT2_s00d6_b020(a, b)
 #define PV_s00d6_b020 virtual void PVCAT_s00d6_b020(pv_, __COUNTER__)();

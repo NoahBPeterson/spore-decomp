@@ -79,8 +79,8 @@ StreamSourceCache gStream0Source;                                             //
 void* gActiveIndexBuffer;                                                     // last buffer passed to SetIndices
 StreamSourceCache gStreamSourceCache[3];                                      // retail 0x016f9144, streams 1..3
 extern void* DAT_016079a0;
-extern rw::graphics::IndexBuffer* DAT_016079a4;
-extern int DAT_016f9200;
+rw::graphics::IndexBuffer* DAT_016079a4 = 0;
+int DAT_016f9200 = 0;
 
 extern AppPropertiesState* _sAppProperties;
 
@@ -119,7 +119,7 @@ class CBufferDraw {
   void Unlock();                                                              // 0x006dd8b0
 };
 
-extern CBufferDraw* g_bufferDraw;                                             // 0x01607728
+CBufferDraw* g_bufferDraw = 0;                                             // 0x01607728
 
 // @ 0x006dd250
 rw::graphics::VertexBuffer* LockVertexBatch(

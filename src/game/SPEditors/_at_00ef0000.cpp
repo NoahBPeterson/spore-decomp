@@ -313,7 +313,7 @@ void RemoveHandler(void* server, uint handler, uint msg, uint prio, uint flags);
 extern "C" Vec3* normalized_safe(Vec3* pOut, const Vec3* pIn);   // 0x00449C20
 
 // ---- items of slice s00ef07d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern CCitySim*       DAT_0167a690;      // 0x167a690 cCitySimulator singleton
+CCitySim* DAT_0167a690 = 0;      // 0x167a690 cCitySimulator singleton
 CSimSingleton* gEditorSimSingleton;      // lazily created SimSingleton
 extern "C" void*  FUN_0067cab0();                                       // 0x67cab0
 extern "C" SNounMgr*  FUN_00b3d230();                                       // 0xb3d230 (no-arg getter)
@@ -367,16 +367,16 @@ unsigned char gLastWheelValid = 1;        // dedup state valid
 unsigned gLastWheelX = 0xbf800000u;       // float bits (-1.0f)
 unsigned gLastWheelY = 0xbf800000u;       // float bits (-1.0f)
 unsigned gLastWheelArg = 0xffffffffu;     // last mouse-wheel event, for dedup
-extern u8          DAT_016c7b34;      // 0x16c7b34
-extern u8          DAT_016c7b35;      // 0x16c7b35
-extern u8          DAT_016c7b36;      // 0x16c7b36
-extern u32         DAT_016c7aa8;      // 0x16c7aa8
+u8 DAT_016c7b34 = 0;      // 0x16c7b34
+u8 DAT_016c7b35 = 0;      // 0x16c7b35
+u8 DAT_016c7b36 = 0;      // 0x16c7b36
+u32 DAT_016c7aa8 = 0;      // 0x16c7aa8
 extern u32         DAT_016c7aac;      // 0x16c7aac
-extern u32         DAT_016c7b44;      // 0x16c7b44
-extern u32         DAT_016c7b48;      // 0x16c7b48
-extern u32         DAT_013f6b68;      // 0x13f6b68 (float bits)
-extern u32         DAT_014007f4;      // 0x14007f4 (float bits)
-extern u8          DAT_0169e37c;      // 0x169e37c
+u32 DAT_016c7b44 = 0;      // 0x16c7b44
+u32 DAT_016c7b48 = 0;      // 0x16c7b48
+u32 DAT_013f6b68 = 0x41400000;      // 0x13f6b68 (float bits)
+u32 DAT_014007f4 = 0x41700000;      // 0x14007f4 (float bits)
+u8 DAT_0169e37c = 0;      // 0x169e37c
 extern "C" u8     FUN_00805180();                                       // 0x805180 WinB0
 extern "C" void*  FUN_00b3d350(u32 a);                                  // 0xb3d350 SP::PlanetModel
 extern "C" void   FUN_00eff790(u32 a);                                  // 0xeff790
@@ -653,16 +653,16 @@ extern "C" void __fastcall FUN_00ed5d70(void*);                      // 0xed5d70
 extern "C" void __fastcall FUN_00ebd220(void*);                      // 0xebd220
 extern "C" char  G_15acc30[];      // 0x15acc30  the Sim singleton
 extern "C" char  G_15accc8[];      // 0x15accc8  the scenario record
-extern "C" int   G_15acc2c;        // 0x15acc2c
-extern "C" int   G_15accec;        // 0x15accec
-extern "C" int   G_15accf0;        // 0x15accf0
+extern "C" int G_15acc2c = 1082786048;        // 0x15acc2c
+extern "C" int G_15accec = 1;        // 0x15accec
+extern "C" int G_15accf0 = 0;        // 0x15accf0
 extern "C" int   G_15acce0;        // 0x15acce0
 extern "C" char  G_15accf8[];      // 0x15accf8
 extern "C" void* G_16c7b30;        // 0x16c7b30  record factory RefPtr
 extern "C" void* G_13effa8[];      // 0x13effa8  base record vtbl
 extern "C" void* G_148b0b4[];      // 0x148b0b4  derived record vtbl
 extern "C" float G_14853e0;        // 0x14853e0
-extern "C" float G_1470f1c;        // 0x1470f1c
+extern "C" float G_1470f1c = 2.0f;        // 0x1470f1c
 extern "C" void* G_148b018[];      // 0x148b018  listener id table (8 entries)
 #define VFN(o, off, T) ((T)(*(void***)(o))[((off) >> 2)])
 typedef void  (__thiscall *TC_v)(void*);
@@ -923,7 +923,7 @@ struct INoun {
     uint8_t mFlag135;                                  // +0x135
     int FUN_00bcc800();                                // 0x00bcc800
 };
-extern "C" int32_t g_15acb44;                          // 0x015acb44
+extern "C" int32_t g_15acb44 = 500;                          // 0x015acb44
 struct IObj28 {
     V8 V2
     virtual int v28();                                 // +0x28
@@ -980,7 +980,7 @@ struct PlanetModel { void ComputeContinents(); };         // 0xb87dc0
 void FUN_00ef2c70(int ms);  // 0x00ef2c70 (stays in the slice: not this object's)
 
 // ---- items of slice s00ef3370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int   DAT_015acd3c;                  /* 0x015acd3c */
+int DAT_015acd3c = 1095123200;                  /* 0x015acd3c */
 // ---- items of slice s00ef3370 end
 
 // ---- items of slice s00ef40d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1503,10 +1503,10 @@ struct cSPScenarioModeSporepediaLargeAssetView : IWinProc {
 // ---- items of slice s00ef50a0 end
 
 // ---- items of slice s00ef5dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kViewMessages[3];                           // 0x0148b43c
+extern const uint32_t kViewMessages[3] = { 0x7a43c598, 0x9818ab6c, 0x1dd7bda9 };                           // 0x0148b43c
 extern uint8_t g_allocTag13f6b3c;                       // 0x013f6b3c
-extern uint32_t g_dw15ace34;                            // 0x015ace34
-extern const uint32_t g_textGroups[];                   // 0x0148b39c
+uint32_t g_dw15ace34 = 0x41464100;                            // 0x015ace34
+extern const uint32_t g_textGroups[6] = { 0x34000000, 0x7d86c6a, 0x7d86c7c, 0x7d86c87, 0x7d86c9f, 0x7d86ca8 };                   // 0x0148b39c
 template <class T> struct ARef {
     T* mp;
     __forceinline ARef& operator=(T* p)
@@ -1937,9 +1937,9 @@ void __cdecl FormatString(void* pStr, uint32_t unused, const char* fmt, int64_t 
 // ---- items of slice s00ef6db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*      gAppPreferences;     // 0x015fd91c
 extern char       g_16c7b80[];         // 0x016c7b80
-extern uint32_t   g_16c7b84;           // 0x016c7b84
+uint32_t g_16c7b84 = 0;           // 0x016c7b84
 extern char       g_16c7b60[];         // 0x016c7b60
-extern int        g_15acef0;           // 0x015acef0
+int g_15acef0 = -1;           // 0x015acef0
 extern "C" int   sscanf(const char*, const char*, ...);
 extern "C" void* memcpy(void*, const void*, unsigned);
 extern void* gVtbl_A;   // 0x0148b59c
@@ -2070,7 +2070,7 @@ struct CHash {
 // ---- items of slice s00ef7d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_simMgr;    // 0x016c7aa4
 extern int g_appPrefs;  // 0x015fd91c
-extern int     g_16c7b64;
+int g_16c7b64 = 0;
 extern __int64 g_deadline;         // 0x16c7b78 (LARGE_INTEGER)
 extern "C" void* __cdecl EA_Audio_GetSystemAT();   // 0xa206f0
 struct Stub {  // generic thiscall target carrier (only conventions matter)
@@ -2171,7 +2171,7 @@ struct Qpc {                       // LARGE_INTEGER
     __int64 q;                     // +0x00
 };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(Qpc* out);  // [0x13cc2b8]
-extern int     g_16c7b60_s00ef_7d90;
+int g_16c7b60_s00ef_7d90 = 0;
 struct SimManager {                // the global simulator manager (0x016c7aa4)
     char  pad0[0x14];
     Stub* mpAudio;                 // +0x14  audio/voice object
@@ -2179,9 +2179,9 @@ struct SimManager {                // the global simulator manager (0x016c7aa4)
 // ---- items of slice s00ef7d90 end
 
 // ---- items of slice s00ef8dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gGroupTitles0[5];     // 0x0148b560
+uint32_t gGroupTitles0[5] = { 0x79c152c, 0x79c1531, 0x79c1550, 0x79c1570, 0x79c1586 };     // 0x0148b560
 extern uint32_t gGroupTitles1[5];     // 0x0148b574
-extern int gGroupCount[2];            // 0x0148b5d0
+int gGroupCount[2] = { 5, 1 };            // 0x0148b5d0
 extern wchar_t gEmptyWStr[2];         // 0x01667bac
 void* __cdecl operator new(unsigned size, const char* name, int flags, int debugFlags, int file, int line);   // 0x00f473a0
 struct Rect_s00ef_8dc0 {
@@ -2685,10 +2685,10 @@ struct Stub_s00ef_8dc0 {
 extern "C" void* __cdecl FUN_0067cac0();           // 0x0067cac0
 extern "C" void __cdecl RefreshChecklist();              // 0x00efbce0 (call with this already in ecx)
 extern void*    g_AppPreferences;      // 0x015fd91c
-extern uint32_t g_msgNames[11];        // 0x0148b5d8
-extern int      g_catTableA[];         // 0x0148b450 {lo,hi,hash,flag} x 0x10
-extern int      g_catTableB[];         // 0x0148b510
-extern uint8_t  g_16c7b50[2];          // 0x016c7b50
+uint32_t g_msgNames[11] = { 0x4519b5f, 0x74baf67, 0x7956d8a, 0x743b6fa, 0x79816bd, 0x7a12a49, 0x539a4ce, 0x539a4cf, 0x7bb7345, 0x7bb7346, 0x7bb7347 };        // 0x0148b5d8
+int g_catTableA[48] = { 1, 2, 130526122, 0, 3, 14, 124989760, 0, 15, 20, 127350106, 1, 21, 24, 127669539, 1, 25, 42, 124989761, 2, 43, 48, 127669605, 2, 49, 61, 127308516, 2, 62, 84, 124989764, 3, 85, 101, 127316448, 3, 102, 119, 124989763, 4, 120, 127, 127341285, 4, 128, 134, 127339481, 4 };         // 0x0148b450 {lo,hi,hash,flag} x 0x10
+int g_catTableB[20] = { 135, 141, 126980378, 0, 142, 153, 127669562, 0, 154, 157, 126980380, 0, 158, 163, 126980379, 0, 164, 172, 126980377, 0 };         // 0x0148b510
+uint8_t g_16c7b50[2];          // 0x016c7b50
 #define SP_GetSomeMgr FUN_0067cac0
 struct CatUpdate { char mPad[0x40]; char mbHintShown; void f(int); };   // 0x00ef7ec0, ret 4
 struct EntryUpdate { void f(int); };                     // 0x00ef9af0, ret 4
@@ -2959,7 +2959,7 @@ struct CLimit { void SetTimeLimit(int, int); };
 // ---- items of slice s00efc270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void** g_016c7b88;              // 0x016c7b88
 extern uint8_t g_15ad344;              // 0x015ad344
-extern uint8_t g_16c7d18;              // 0x016c7d18
+uint8_t g_16c7d18 = 0;              // 0x016c7d18
 extern float  g_16c7b98, g_16c7b9c, g_16c7ba0;  // Vector3 globals
 extern float  g_15ad338, g_15ad33c, g_15ad340, g_15ad29c;
 extern float  g_1485720, g_1471064, g_13ec4d0, g_1477fc0, g_1441a88;
@@ -3007,7 +3007,7 @@ void* __fastcall FUN_007c4900(void*, int);
 // ---- items of slice s00efc270 end
 
 // ---- items of slice s00efd020 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_15ad294;
+unsigned g_15ad294 = 0x7a98d04;
 struct VObj_s00ef_d020 {
     virtual void s0();
     virtual void s1();
@@ -3376,8 +3376,8 @@ void* __cdecl FUN_007c4010(void*);
 // ---- items of slice s00efdee0 end
 
 // ---- items of slice s00efee60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void*    g_mgr;           // 0x016c7b88 (singleton pointer variable)
-extern float   g_016c7d20;       // 0x016c7d20
+void* g_mgr = 0;           // 0x016c7b88 (singleton pointer variable)
+float g_016c7d20 = 0.0f;       // 0x016c7d20
 float gAudioMuteFlag;             // toggled between 0 and 1
 extern uint8_t g_016065f8;       // 0x016065f8
 extern uint8_t g_015ad298[];     // 0x015ad298
@@ -9676,7 +9676,7 @@ void UI_s00ef_ee60::f_eff3b0()
     }
 }
 
-extern const float kMinimumObjectScale; // 0x0148cfe8, 3.0f
+extern const float kMinimumObjectScale = 3.0f; // 0x0148cfe8, 3.0f
 void SetGlobalProperty(int id, float value); // 0x005ca880
 
 // @ 0x00eff4c0

@@ -508,7 +508,7 @@ struct PtrVec { void** mpBegin; void** mpEnd; void** mpCapacity; };
 // ---- items of slice s00bed920 end
 
 // ---- items of slice s00bee450 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_LinkRowIds[14];   // 0x01468f98
+uint32_t g_LinkRowIds[14] = { 0x4af5171, 0x4af5174, 0x4af5178, 0x4af517a, 0x4af517e, 0x4af5181, 0x4af5183, 0x4af5186, 0x4af5189, 0x4af518c, 0x4af518e, 0x4af5191, 0x4af545e, 0x4af5466 };   // 0x01468f98
 inline void* operator new(size_t, void* p) { return p; }
 struct Vector3_s00be_e450 {
     float x, y, z;
@@ -656,12 +656,12 @@ struct cCityWalls_s00be_e450 {
 
 // ---- items of slice s00beeb70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 0x011e073e
-extern float g_C478;   // 0x0168c478
-extern float g_C47C;   // 0x0168c47c
-extern float g_C480;   // 0x0168c480
-extern float g_C484;   // 0x0168c484
-extern float g_C488;   // 0x0168c488
-extern float g_C48C;   // 0x0168c48c
+float g_C478 = 0.0f;   // 0x0168c478
+float g_C47C = 0.0f;   // 0x0168c47c
+float g_C480 = 0.0f;   // 0x0168c480
+float g_C484 = 0.0f;   // 0x0168c484
+float g_C488 = 0.0f;   // 0x0168c488
+float g_C48C = 0.0f;   // 0x0168c48c
 extern char g_smDataSerializerList_cCultureSet[];   // 0x0156fa30
 #pragma function(memset)
 struct Vector3_s00be_eb70 {
@@ -894,16 +894,16 @@ struct cVarListSerializer_s00be_eb70 {
 // ---- items of slice s00befc40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_167a60c;                                // 0x167a60c SimSingleton
 extern float g_1485378;                                // 0x1485378
-extern float g_1486374;                                // 0x1486374
+float g_1486374 = 0.8f;                                // 0x1486374
 extern float g_13ec480;                                // 0x13ec480
-extern float g_13eb1c0;                                // 0x13eb1c0
-extern float g_13ec434;                                // 0x13ec434
+float g_13eb1c0 = 1.2f;                                // 0x13eb1c0
+float g_13ec434 = 0.4f;                                // 0x13ec434
 extern float g_1488874;                                // 0x1488874
 extern const float kInitialBestDistance = 3.402823466e+38f;   // 0x146933c
-extern const float kAccumulatorCap;   // 0x1469358
-extern float g_168c514;                                // 0x168c514
-extern float g_168c518;                                // 0x168c518
-extern float g_168c51c;                                // 0x168c51c
+extern const float kAccumulatorCap = 999999.0f;   // 0x1469358
+float g_168c514 = 0.0f;                                // 0x168c514
+float g_168c518 = 0.0f;                                // 0x168c518
+float g_168c51c = 0.0f;                                // 0x168c51c
 static const char g_13f09b4[] = "Simulator";                         // 0x13f09b4 "Simulator"
 static const char g_145f924[] = "Simulator/SimSingleton";                         // 0x145f924 "Simulator/SimSingleton"
 typedef unsigned char u8;

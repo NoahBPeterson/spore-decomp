@@ -41,7 +41,7 @@ void __cdecl FUN_00a52840(char* obj, int a, int b, int argc, int* argv);
 // ---- items of slice s00a52080 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern void* spControlClass;        // 0x1675518
+void* spControlClass = 0;        // 0x1675518
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 void __cdecl FUN_00a52780(char* obj);  // 0x00a52780 (stays in the slice: not this object's)

@@ -146,7 +146,7 @@ public:
 // ---- items of slice s010cfcf0 end
 
 // ---- items of slice s010d0920 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkTtMultiSphereTriangle[];        // 0x014a4584 ("TtMultiSphereTriangle")
+extern const char hkTtMultiSphereTriangle[] = "TtMultiSphereTriangle";        // 0x014a4584 ("TtMultiSphereTriangle")
 class __declspec(align(16)) hkVector4_s010d_0920 { public: float x, y, z, w; };
 class hkTransform_s010d_0920 { public: hkVector4_s010d_0920 m_col0, m_col1, m_col2, m_translation; };   // 0x40 bytes
 class hkShape_s010d_0920 {  // 0xc bytes

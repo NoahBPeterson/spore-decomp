@@ -526,7 +526,7 @@ namespace SP {
 void SortSectionMembers(cSPCreatureBase_s00d7_9470** first, cSPCreatureBase_s00d7_9470** last, cSPVector3 center);
 }
 namespace SP {
-extern const uint32_t kDanceMoves[7];    // 0x0158441c
+extern const uint32_t kDanceMoves[7] = { 0x2c39904, 0x2c39801, 0x2c39812, 0x2c39812, 0x2c39813, 0x2c39830, 0x2c39521 };    // 0x0158441c
 }
 namespace SP {
 extern float kPartyWalkSpeedA;           // 0x01572070

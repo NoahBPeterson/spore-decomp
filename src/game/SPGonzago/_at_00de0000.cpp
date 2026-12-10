@@ -82,9 +82,9 @@ extern uint8_t gInterfaceStarted;
 
 // ---- items of slice s00de6170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned char DAT_016a0e08;
-extern unsigned char DAT_016a140c;
+unsigned char DAT_016a140c = 0;
 extern unsigned char DAT_016a0e18;
-extern unsigned int  DAT_016a1408;
+unsigned int DAT_016a1408 = 0;
 class CFind70 {
 public:
     void* find(void* out, void* key);
@@ -828,9 +828,9 @@ extern "C" void  __fastcall FUN_00df6db0(void* self, int, int state);           
 extern "C" void  __fastcall FUN_00df9510(void* self, int);                          // 0xdf9510
 extern "C" void* __fastcall FUN_00e012b0(void* self, int, uint32_t id);             // 0xe012b0  cSPUIGlobalUI::FindWindowByID
 extern uint8_t  g_CBEnabled;      // 0x16a1348
-extern uint8_t  g_CBIndex;        // 0x16a0fa8
+uint8_t g_CBIndex = 0;        // 0x16a0fa8
 extern float    g_fAbsThreshold;  // 0x16a0f68
-extern uint8_t  g_bSomeFlag;      // 0x16a0e78
+uint8_t g_bSomeFlag = 0;      // 0x16a0e78
 extern void*    kGUI_PanelIDs_s00de_81b0;    // 0x16a1344
 static const float kfMsScale = 1000.0f;   // 0x13ec5b4
 static const float kfHalf    = 0.5f;      // 0x1471064

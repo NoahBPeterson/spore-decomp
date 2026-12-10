@@ -560,7 +560,7 @@ extern void* __cdecl SP_GetCivilization(void* city);       // 0x00bd9bf0
 extern void* __cdecl FUN_00be8680(void* a, int b, int c, int d, int e,
                                   int f, int g, int h, int i, int j);   // 0x00be8680
 extern void* __cdecl GetPlayerEmpireIDFn();                // 0x01021090
-extern unsigned g_placeEmbassy;                            // 0x016db738
+unsigned g_placeEmbassy = 0;                            // 0x016db738
 struct FixedPoolBase {
     void* mpHead;                                  // +0x00
     void* mpUnk04;                                 // +0x04  (never written here)
@@ -998,34 +998,34 @@ namespace SP {
 extern char gFn_00ae7080[];    // 0x00ae7080
 }
 namespace SP {
-extern char gStr_spgspg[];     // 0x01495078 "spg_war_music_level"
+char gStr_spgspg[] = "spg_war_music_level";     // 0x01495078 "spg_war_music_level"
 }
 namespace SP {
-extern char gStr_SimSingleton[]; // 0x0145f924 "Simulator/SimSingleton"
+char gStr_SimSingleton[] = "Simulator/SimSingleton"; // 0x0145f924 "Simulator/SimSingleton"
 }
 namespace SP {
 extern const float gF_1485378;  // 0x01485378 0.0
 }
 namespace SP {
-extern const float gF_13ec4d0;  // 0x013ec4d0 100.0
+extern const float gF_13ec4d0 = 100.0f;  // 0x013ec4d0 100.0
 }
 namespace SP {
-extern const float gF_15b60d8;  // 0x015b60d8
+extern const float gF_15b60d8 = 0.007f;  // 0x015b60d8
 }
 namespace SP {
 extern uint32_t gU_15b8690;     // 0x015b8690
 }
 namespace SP {
-extern void* gSim_1699ab8;      // 0x01699ab8
+void* gSim_1699ab8 = 0;      // 0x01699ab8
 }
 namespace SP {
 extern uint32_t gKey_016db5c4;  // 0x016db5c4
 }
 namespace SP {
-extern uint32_t gKey_016db5c8;  // 0x016db5c8
+uint32_t gKey_016db5c8 = 0;  // 0x016db5c8
 }
 namespace SP {
-extern uint32_t gKey_016db5cc;  // 0x016db5cc
+uint32_t gKey_016db5cc = 0;  // 0x016db5cc
 }
 namespace SP {
 extern EA::Random::RandomLinearCongruential sMathRandom; // 0x01601760
@@ -1198,7 +1198,7 @@ extern char g_nounListUFO[];           // 0x018ebadc
 extern char g_nounListHarvest[];       // 0x0142db2a
 extern uint32_t g_planetBusterKey[3];  // 0x016db5c4 planet-buster bomb key
 extern uint32_t g_missionPreventKey;   // 0x016db434
-extern float    g_defaultVector[3];    // 0x016db418
+float g_defaultVector[3];    // 0x016db418
 extern char     g_szUFOString[];       // 0x015b60ec
 extern void*    g_slotMessageVtable[]; // 0x013eb844
 extern void*    g_slotMessageBaseVtable[]; // 0x013eb90c

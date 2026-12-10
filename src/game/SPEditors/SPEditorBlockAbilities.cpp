@@ -600,11 +600,11 @@ struct VerbIconVec {
 
 // ---- items of slice s005a0510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];   // 0x01667bac, EASTL's shared empty string
-extern float kAbilityMargin;     // 0x0150f16c (2.0)
-extern float kAbilityLevelPad;   // 0x0150f170 (16.0)
-extern float kAbilityIconPad;    // 0x0150f174 (8.0)
-extern float kAbilityRowPad;     // 0x0150f178 (6.0)
-extern float kAbilityIconScale;  // 0x0150f17c (1.0)
+float kAbilityMargin = 2.0f;     // 0x0150f16c (2.0)
+float kAbilityLevelPad = 16.0f;   // 0x0150f170 (16.0)
+float kAbilityIconPad = 8.0f;    // 0x0150f174 (8.0)
+float kAbilityRowPad = 6.0f;     // 0x0150f178 (6.0)
+float kAbilityIconScale = 1.0f;  // 0x0150f17c (1.0)
 namespace EA {
 namespace ResourceMan {
 struct Key_s005a_0510 {

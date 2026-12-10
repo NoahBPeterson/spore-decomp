@@ -180,8 +180,8 @@ class cToolExtra {
 // ---- items of slice s00bcc010 end
 
 // ---- items of slice s00bce1e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_f169c1b0;   // 0x0169c1b0
-extern float g_f169c1b4;   // 0x0169c1b4
+float g_f169c1b0 = 0.0f;   // 0x0169c1b0
+float g_f169c1b4 = 0.0f;   // 0x0169c1b4
 float gDefaultFloatValue;   // 0x015d9c6c
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -788,11 +788,11 @@ virtual void s14();
 // ---- items of slice s00bcf6f0 end
 
 // ---- items of slice s00bd1820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gExtentMin;           // 0x01437c88
-extern float gExtentMax;           // 0x013eeda0
-extern float gPropDefault;         // 0x013ec5b4
+float gExtentMin = -8.0f;           // 0x01437c88
+float gExtentMax = 8.0f;           // 0x013eeda0
+float gPropDefault = 1000.0f;         // 0x013ec5b4
 extern wchar_t gEmptyString16[];   // 0x01667bac (static empty eastl wide string)
-extern const wchar_t gBuildingName[]; // 0x01467a64 L"UNINITIALIZED BUILDING NAME"
+extern const wchar_t gBuildingName[] = L"UNINITIALIZED BUILDING NAME"; // 0x01467a64 L"UNINITIALIZED BUILDING NAME"
 extern char cBuilding_vtable0[];                 // 0x014670b8
 extern char cBuilding_vtable1[];                 // 0x014670a4
 extern char cBuilding_vtable2[];                 // 0x01466fe0
@@ -944,7 +944,7 @@ struct cBuilding_s00bd_1820 {
 // ---- items of slice s00bd2840 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_f1486110;  // 0x01486110  5.0f
 extern const float g_f13ec4b8;  // 0x013ec4b8  +1e-08f
-extern const wchar_t kWUint32[];    // 0x01401158  L"uint32_t"
+extern const wchar_t kWUint32[] = L"uint32_t";    // 0x01401158  L"uint32_t"
 extern "C" float __fastcall SampleChildField260(void* child);       // 0x00bebe40
 extern "C" void* __fastcall CommunityKey(void* self);              // 0x00c9fee0
 extern "C" void* __cdecl FUN_00cd7d10();                           // 0x00cd7d10

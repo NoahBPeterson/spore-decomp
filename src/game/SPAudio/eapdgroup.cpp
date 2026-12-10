@@ -12,7 +12,7 @@ extern void* gVtblA52b40;                           // 0x1403934
 
 // ---- items of slice s00a52080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int   gOutletCount;          // 0x167545c
-extern void* spGroupsizeClass;      // 0x167551c
+void* spGroupsizeClass = 0;      // 0x167551c
 struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 namespace EA {
 namespace Audio {
@@ -118,7 +118,7 @@ struct GroupsizeObject {
   void* mpCanvas;  // +0x2c
   unsigned int mOpaque30[3];
 };
-extern void* spGroupClass;          // 0x1675520
+void* spGroupClass = 0;          // 0x1675520
 // ---- items of slice s00a52080 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)

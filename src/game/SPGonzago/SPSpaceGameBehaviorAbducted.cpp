@@ -428,11 +428,11 @@ void DoCommunityReaction(City* city, float amount, const Vec3* center);   // 0x0
 extern uint DAT_016df328;
 
 // ---- items of slice s010327b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_016ded38;              // 0x016ded38  default event origin, x
-extern float g_016ded3c;              // 0x016ded3c  default event origin, y
-extern float g_016ded40;              // 0x016ded40  default event origin, z
-extern const float g_01470f1c;        // 0x01470f1c  2.0f
-extern const float g_013ec4b4;        // 0x013ec4b4  0.9f
+float g_016ded38 = 0.0f;              // 0x016ded38  default event origin, x
+float g_016ded3c = 0.0f;              // 0x016ded3c  default event origin, y
+float g_016ded40 = 0.0f;              // 0x016ded40  default event origin, z
+extern const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
+extern const float g_013ec4b4 = 0.9f;        // 0x013ec4b4  0.9f
 static const float g_01485720 = 1.0f;        // 0x01485720  1.0f
 extern const float g_014996fc;        // 0x014996fc  FLT_MAX
 extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f

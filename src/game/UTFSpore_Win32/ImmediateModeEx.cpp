@@ -7,7 +7,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_011f5010(int*, int, int, int, int, int);  // 0x11f5010
-extern void* g_pfnIndexBuffer;                                         // 0x16f4ae4
+void* g_pfnIndexBuffer = 0;                                         // 0x16f4ae4
 
 // ---- items of slice s00962ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011f36d0(int*, int, int, int);            // 0x11f36d0
@@ -19,7 +19,7 @@ extern "C" void  __cdecl FUN_011f9e50(void* out, unsigned p, int b); // 0x011f9e
 extern "C" void  __cdecl FUN_011f9ba0(int a, int b, int c);       // 0x011f9ba0
 extern "C" void  __cdecl FUN_011f9c10(int a, int b);               // 0x011f9c10
 extern "C" void  __cdecl FUN_011f9b10();                           // 0x011f9b10
-extern void* g_pfnFree;              // 0x016f4aec
+void* g_pfnFree = 0;              // 0x016f4aec
 extern char  g_texParams;            // 0x015d07b0
 struct ResDesc { int a, b, c, d, e; };
 extern "C" void __cdecl  FUN_011f51d0_s0096_2ff0(ResDesc*, int, int, int, int);   // GetResourceDescriptor 0x11f51d0

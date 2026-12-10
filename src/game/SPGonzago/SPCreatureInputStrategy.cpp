@@ -210,7 +210,7 @@ struct cMgr {
 // ---- items of slice s00d2ec50 end
 
 // ---- items of slice s00d2f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gFlag01582df6;                       // 0x01582df6
+char gFlag01582df6 = 1;                       // 0x01582df6
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV_s00d2_f940 virtual void PVCAT(pv_, __COUNTER__)();
@@ -677,28 +677,28 @@ namespace SP {
 extern const Vector3 g_NoGoal;           // 0x0169e17c
 }
 namespace SP {
-extern float g_StopMaxDistance;          // 0x01582ba8
+float g_StopMaxDistance = 50.0f;          // 0x01582ba8
 }
 namespace SP {
-extern float g_MoveGoalMinDist;          // 0x01582bac
+float g_MoveGoalMinDist = 0.1f;          // 0x01582bac
 }
 namespace SP {
-extern float g_MoveGoalMaxDist;          // 0x01582bb0
+float g_MoveGoalMaxDist = 0.65f;          // 0x01582bb0
 }
 namespace SP {
 extern uint32_t g_ClickMoveTimeMs;       // 0x01582bc8
 }
 namespace SP {
-extern float g_StopRadiusCap;            // 0x01582bd0
+float g_StopRadiusCap = 1.0f;            // 0x01582bd0
 }
 namespace SP {
-extern float g_MaxRayLength;             // 0x013ec5b4 (1000.0)
+float g_MaxRayLength = 1000.0f;             // 0x013ec5b4 (1000.0)
 }
 namespace SP {
-extern float g_StepLength;               // 0x01486114 (2.5)
+float g_StepLength = 2.5f;               // 0x01486114 (2.5)
 }
 namespace SP {
-extern float g_HalfFactor;               // 0x01471064 (0.5)
+float g_HalfFactor = 0.5f;               // 0x01471064 (0.5)
 }
 namespace SP {
 const float kFloatMax = 3.4028234663852886e+38f;
@@ -718,7 +718,7 @@ public:
 // ---- items of slice s00d31a70 end
 
 // ---- items of slice s00d34f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int     g_modelCreateArg;  // 0x0169e1c8  third model-create argument
+int g_modelCreateArg = 0;  // 0x0169e1c8  third model-create argument
 struct Vtbl { void* mSlots[0x200 / 4]; };
 typedef void* (__thiscall *VFn_pi)(void*, int);
 typedef void* (__thiscall *VFn_piii)(void*, int, int, int);
@@ -1188,13 +1188,13 @@ namespace SP {
 extern cUIRefPtr g_pSelectedUI;        // 0x0168e814
 }
 namespace SP {
-extern float g_TargetPickRange;        // 0x01582d20
+float g_TargetPickRange = 70.0f;        // 0x01582d20
 }
 namespace SP {
-extern int g_TargetPickMaxCount;       // 0x01582d1c
+int g_TargetPickMaxCount = 5;       // 0x01582d1c
 }
 namespace SP {
-extern float g_DNAReward[4];           // 0x01582e38
+float g_DNAReward[4] = { 1000.0f, 2000.0f, 3000.0f, 4000.0f };           // 0x01582e38
 }
 namespace SP {
 extern const Vector3_s00d3_5190 g_KillDamageDir;  // 0x0169e17c
@@ -1657,10 +1657,10 @@ namespace SP {
 void SetAvatarMoveTarget(cCreatureAnimal_s00d3_2330* avatar, const Vector3_s00d3_2330& target);   // 0x00d2ec50
 }
 namespace SP {
-extern bool g_bMouseCaptured;            // 0x0169e22c
+bool g_bMouseCaptured = false;            // 0x0169e22c
 }
 namespace SP {
-extern bool g_bLastAutoRun;              // 0x0169e37d
+bool g_bLastAutoRun = false;              // 0x0169e37d
 }
 namespace SP {
 extern bool g_bKeyboardTurning;          // 0x0169e37f
@@ -1675,13 +1675,13 @@ namespace SP {
 extern Vector3_s00d3_2330 g_KeyboardGoalDir;        // 0x0169e388
 }
 namespace SP {
-extern float g_TurnSpeed;                // 0x01582bb4
+float g_TurnSpeed = 20.0f;                // 0x01582bb4
 }
 namespace SP {
-extern float g_TurnSpeedSpace;           // 0x01582bb8
+float g_TurnSpeedSpace = 20.0f;           // 0x01582bb8
 }
 namespace SP {
-extern float g_TurnSpeedAtRest;          // 0x01582bc4
+float g_TurnSpeedAtRest = 50.0f;          // 0x01582bc4
 }
 namespace SP {
 extern float g_TurnSlowdownFactor;       // 0x01582bc0
@@ -1793,7 +1793,7 @@ namespace SP {
 cApp_s00d3_2330* App_s00d3_2330();                                   // 0x0067dd10
 }
 namespace SP {
-extern bool g_bLookModeActive;       // 0x0169e37e  tracks the 0x16 ('V') key mode
+bool g_bLookModeActive = false;       // 0x0169e37e  tracks the 0x16 ('V') key mode
 }
 namespace SP {
 extern bool g_bAcceptKeyboardInput;  // 0x0169e170  gates the keyboard goal steering
@@ -2076,10 +2076,10 @@ class cPropertyList_s00d3_0990 {
 };
 }
 namespace SP {
-extern float sTunable1582ba0;              // 0x01582ba0
+float sTunable1582ba0 = 1.0f;              // 0x01582ba0
 }
 namespace SP {
-extern float sTunable1582ba4;              // 0x01582ba4
+float sTunable1582ba4 = 5.0f;              // 0x01582ba4
 }
 namespace SP {
 extern float sTunable1582bb4;              // 0x01582bb4
@@ -2088,43 +2088,43 @@ namespace SP {
 extern float sTunable1582bb8;              // 0x01582bb8
 }
 namespace SP {
-extern float sTunable1582bc0;              // 0x01582bc0
+float sTunable1582bc0 = 0.25f;              // 0x01582bc0
 }
 namespace SP {
 extern float sTunable1582bc4;              // 0x01582bc4
 }
 namespace SP {
-extern float sTunable1582bbc;              // 0x01582bbc
+float sTunable1582bbc = 1.0f;              // 0x01582bbc
 }
 namespace SP {
-extern unsigned int g_ClickMoveTimeMs_s00d3_0990;     // 0x01582bc8
+unsigned int g_ClickMoveTimeMs_s00d3_0990 = 700;     // 0x01582bc8
 }
 namespace SP {
-extern unsigned int sTunable1582bcc;       // 0x01582bcc
+unsigned int sTunable1582bcc = 200;       // 0x01582bcc
 }
 namespace SP {
-extern float sTunable1582bd4;              // 0x01582bd4
+float sTunable1582bd4 = 10.0f;              // 0x01582bd4
 }
 namespace SP {
-extern float sPickBoxMaxScale;             // 0x01582bd8
+float sPickBoxMaxScale = 2.0f;             // 0x01582bd8
 }
 namespace SP {
-extern float sPickBoxMinCameraDist;        // 0x01582bdc
+float sPickBoxMinCameraDist = 10.0f;        // 0x01582bdc
 }
 namespace SP {
-extern float sPickBoxMaxCameraDist;        // 0x01582be0
+float sPickBoxMaxCameraDist = 100.0f;        // 0x01582be0
 }
 namespace SP {
-extern float sPickBoxMinSpeed;             // 0x01582be4
+float sPickBoxMinSpeed = 3.0f;             // 0x01582be4
 }
 namespace SP {
-extern float sPickBoxMaxSpeed;             // 0x01582be8
+float sPickBoxMaxSpeed = 5.0f;             // 0x01582be8
 }
 namespace SP {
-extern float sPickBoxMaxSize;              // 0x01582bf0
+float sPickBoxMaxSize = 4.0f;              // 0x01582bf0
 }
 namespace SP {
-extern float sPickBoxConeCos;              // 0x01582bec
+float sPickBoxConeCos = 0.95f;              // 0x01582bec
 }
 namespace SP {
 #define READ_FLOAT(id, dst)                                                    \

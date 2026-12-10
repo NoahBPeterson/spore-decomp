@@ -17,10 +17,10 @@ extern "C" char g_147c4d8[];
 
 // unnamed retail callees and globals (address in the comment)
 extern float   DAT_013ec4d0;   // 0x013ec4d0
-extern float   DAT_01473c70;   // 0x01473c70
-extern float   DAT_0169fa68;   // 0x0169fa68
-extern float   DAT_0169fa6c;   // 0x0169fa6c
-extern float   DAT_0169fa70;   // 0x0169fa70
+float DAT_01473c70 = 10.0f;   // 0x01473c70
+float DAT_0169fa68 = 0.0f;   // 0x0169fa68
+float DAT_0169fa6c = 0.0f;   // 0x0169fa6c
+float DAT_0169fa70 = 0.0f;   // 0x0169fa70
 extern void* __stdcall SP_PlanetModel(void* a);  // 0xb3d350
 extern void* SP_PlanetModel();                   // 0xb3d350
 #include <math.h>
@@ -68,12 +68,12 @@ using SP::cCombatant;
 // ---- items of slice s00dc48e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float   DAT_013eb1bc;   // 0x013eb1bc
 extern float   DAT_013ec4b8;   // 0x013ec4b8
-extern float   DAT_013eecd8;   // 0x013eecd8
+float DAT_013eecd8 = 20.0f;   // 0x013eecd8
 extern float   DAT_01470f1c;   // 0x01470f1c
-extern float   DAT_014763b0;   // 0x014763b0
-extern float   DAT_0147c368;   // 0x0147c368
-extern float   DAT_0147c36c;   // 0x0147c36c
-extern float   DAT_0147c390;   // 0x0147c390
+float DAT_014763b0 = 16.0f;   // 0x014763b0
+float DAT_0147c368 = 4.0f;   // 0x0147c368
+float DAT_0147c36c = 8.0f;   // 0x0147c36c
+float DAT_0147c390 = 60.0f;   // 0x0147c390
 extern float   DAT_01485378;   // 0x01485378
 extern float   DAT_01485720;   // 0x01485720
 struct Obj;
@@ -412,8 +412,8 @@ struct BufHolder {
     uint32_t pad0[2];
     void*    mp8;                                                  // +0x08
 };
-extern char* g_sVehiclesToRemoveBegin;                             // 0x016a0058
-extern char* g_sVehiclesToRemoveEnd;                               // 0x016a005c
+char* g_sVehiclesToRemoveBegin = 0;                             // 0x016a0058
+char* g_sVehiclesToRemoveEnd = 0;                               // 0x016a005c
 // ---- items of slice s00dc67d0 end
 
 // ---- items of slice s00dc8d10 begin (TODO(rewrite): local stubs, replace by canonical classes)

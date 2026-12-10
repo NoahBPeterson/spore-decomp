@@ -65,9 +65,9 @@ extern void* g_vtbl_PaintTheme0;
 extern void* g_vtbl_PaintTheme1;
 extern cSPColorRGB gDefaultSkinColor;       // 0x015d6b98
 extern cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
-extern uint32_t gPropListType;              // 0x015d6cc8
+uint32_t gPropListType = 0;              // 0x015d6cc8
 static const char kEditorAllocName[] = "Editor";       // 0x013eb430
-extern uint32_t gRegionMaskGroupId;         // 0x015d6f64
+uint32_t gRegionMaskGroupId = 0;         // 0x015d6f64
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 

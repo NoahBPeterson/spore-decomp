@@ -374,7 +374,7 @@ void* ConfigManager();                                        // 0x0067dd30
 struct PropValue {
   bool* GetBool();                                            // 0x0041e920 cProperty::GetBool
 };
-extern int g_1527554;                                         // 0x01527554
+int g_1527554 = 1095123200;                                         // 0x01527554
 static void SetLayoutSlot(void** slot, Dlg* p) {
   Dlg* cur = (Dlg*)*slot;
   if (p != cur) {

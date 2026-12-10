@@ -50,9 +50,9 @@ public:
 // ---- items of slice s01045200 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char kAllocatorFile[];                       // 0x013ebb38 "…/EASTL/allocator.h"
 extern float gMatrixDefault;        // 0x016e0690
-extern float gVisualPosX;           // 0x016e06b4
-extern float gVisualPosY;           // 0x016e06b8
-extern float gVisualPosZ;           // 0x016e06bc
+float gVisualPosX = 0.0f;           // 0x016e06b4
+float gVisualPosY = 0.0f;           // 0x016e06b8
+float gVisualPosZ = 0.0f;           // 0x016e06bc
 extern const float kRealOne;        // 0x01485720
 typedef unsigned char byte;
 struct Vector3_s0104_5200 { float x, y, z; };
@@ -302,9 +302,9 @@ void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value);  // 0x01045370
 
 // ---- items of slice s01046160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb1bc;      // 0x013eb1bc
-extern float g_1488874;      // 0x01488874
+float g_1488874 = 0.1f;      // 0x01488874
 extern float g_1499dac;      // 0x01499dac
-extern float g_1465544;      // 0x01465544
+float g_1465544 = 500.0f;      // 0x01465544
 void*  __cdecl FUN_01002bd0();                                        // 0x01002bd0
 void*  __cdecl FUN_00a1ad60(void* a);                                 // 0x00a1ad60
 void*  __cdecl FUN_00ffbe50();                                        // 0x00ffbe50
@@ -594,7 +594,7 @@ struct CSingleton {
   void ZeroSub(int a);               // 0xca09f0 (ecx = this+0x20)
   IEffectInst* FUN_01045120(uint32_t key, int id);   // 0x1045120
 };
-extern CSingleton* g_Singleton;      // 0x16e00d4
+CSingleton* g_Singleton = 0;      // 0x16e00d4
 void* __cdecl operator_new6(size_t n, const char* tag, int a, int b, int c, int d);   // 0xf473a0
 void  __cdecl operator_delete_arr(void* p);        // 0xf47380
 void* __cdecl RBTreeIncrement(void* n);            // 0x921580

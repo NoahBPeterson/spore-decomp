@@ -367,8 +367,8 @@ extern float kViewScale2;      // 0x01582fc8
 extern float kViewScale3;      // 0x01582fcc
 extern float kViewScale4;      // 0x01582fd0
 extern float kViewScale5;      // 0x01582fd4
-extern unsigned int g_0145f8d4;    // 0x0145f8d4  serialized blob version
-extern unsigned int g_0145f8d8;    // 0x0145f8d8  serialized blob sub-version
+unsigned int g_0145f8d4 = 37;    // 0x0145f8d4  serialized blob version
+unsigned int g_0145f8d8 = 3;    // 0x0145f8d8  serialized blob sub-version
 extern unsigned char g_015829b8;   // 0x015829b8  var-list descriptor table
 extern char g_01654c10;            // 0x01654c10  "space" game-mode record
 extern char g_01654c01;            // 0x01654c01  "creature" game-mode record
@@ -999,11 +999,11 @@ float gCollisionRadiusSq = 25.0f;                                 // 0x01582f38
 extern void* vtbl_cContentValidationSummarizer_0147abec;   // 0x0147abec
 extern void* vtbl_cContentValidationSummarizer_013ec458;   // 0x013ec458
 extern float gPlanetFocusX;      // 0x0167ea30
-extern float gPlanetFocusY;      // 0x0167ea34
-extern float gPlanetFocusZ;      // 0x0167ea38
+float gPlanetFocusY = 0.0f;      // 0x0167ea34
+float gPlanetFocusZ = 0.0f;      // 0x0167ea38
 extern float gLastSurfaceX;      // 0x0169e298
 extern float gLastSurfaceY;      // 0x0169e29c
-extern float gLastSurfaceZ;      // 0x0169e2a0
+float gLastSurfaceZ = 0.0f;      // 0x0169e2a0
 struct Vec3 { float x, y, z; };
 class CachedObject                    // vtable: +4 release, +8 set, +0xc stop, +0x10 active
 {
@@ -1439,116 +1439,116 @@ struct cDeactivateNotifyC { void Notify(); };      // 0x00b33cf0
 // ---- items of slice s00d3b920 end
 
 // ---- items of slice s00d3d870 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const bool     kDefaultBoolValue; // 0x015d115d
-extern const int      kDefaultInt32Value; // 0x015d1160
+extern const bool kDefaultBoolValue = false; // 0x015d115d
+extern const int kDefaultInt32Value = 0; // 0x015d1160
 extern const uint32_t kDefaultUInt32Value; // 0x015d1164
 extern const float    kDefaultFloatValue;   // 0x015d1168
 extern const char kTerrainTuningKeys[];                                // 0x01654c00
 extern int64_t g_01582df8;
-extern int g_01582e5c;
+int g_01582e5c = 10;
 extern int g_01582ec4, g_01582ec8;
 extern float g_01582ecc, g_01582ed0;
 extern float g_01550aa8;
 extern float g_01550aac;
-extern float g_01582df0;
-extern bool g_01582df4;
+float g_01582df0 = 1.0f;
+bool g_01582df4 = true;
 extern bool g_01582df5;
 extern bool g_01582df6;
-extern float g_01582e00;
+float g_01582e00 = 30.0f;
 extern float g_01582e04;
 extern float g_01582e08;
 extern float g_01582e0c;
-extern float g_01582e10;
-extern float g_01582e14;
+float g_01582e10 = 1.0f;
+float g_01582e14 = 0.3f;
 extern float g_01582e18;
-extern float g_01582e1c;
-extern uint32_t g_01582e20;
+float g_01582e1c = 0.5f;
+uint32_t g_01582e20 = 1500;
 extern uint32_t g_01582e24;
-extern float g_01582e28;
-extern float g_01582e2c;
+float g_01582e28 = 0.25f;
+float g_01582e2c = 1.25f;
 extern float g_01582e30;
-extern float g_01582e34;
+float g_01582e34 = 20.0f;
 extern float g_01582e38;
 extern float g_01582e3c;
 extern float g_01582e40;
 extern float g_01582e44;
-extern float g_01582e48;
-extern float g_01582e4c;
-extern float g_01582e50;
+float g_01582e48 = 5.0f;
+float g_01582e4c = 10.0f;
+float g_01582e50 = 30.0f;
 extern float g_01582e54;
-extern int g_01582e58;
-extern float g_01582e60;
-extern float g_01582e64;
+int g_01582e58 = 30;
+float g_01582e60 = 1.0f;
+float g_01582e64 = 0.5f;
 extern float g_01582e68;
 extern float g_01582e6c;
 extern float g_01582e70;
-extern float g_01582e74;
-extern float g_01582e78;
+float g_01582e74 = 8.5f;
+float g_01582e78 = 1.5f;
 extern float g_01582e7c;
-extern float g_01582e80;
-extern float g_01582e84;
-extern float g_01582e88;
+float g_01582e80 = 1.0f;
+float g_01582e84 = 20.0f;
+float g_01582e88 = 75.0f;
 extern float g_01582e8c;
-extern float g_01582eb0;
-extern uint32_t g_01582eb4;
-extern uint32_t g_01582eb8;
-extern float g_01582ebc;
+float g_01582eb0 = 20.0f;
+uint32_t g_01582eb4 = 3;
+uint32_t g_01582eb8 = 10;
+float g_01582ebc = 10.0f;
 extern float g_01582ec0;
-extern float g_01582ed4;
-extern float g_01582ed8;
-extern float g_01582edc;
-extern float g_01582ee0;
-extern float g_01582ee4;
+float g_01582ed4 = 0.75f;
+float g_01582ed8 = 0.8f;
+float g_01582edc = 1.0f;
+float g_01582ee0 = 1.5f;
+float g_01582ee4 = 1.0f;
 extern uint32_t g_01582ee8;
-extern float g_01582eec;
+float g_01582eec = 1.0f;
 extern float g_01582ef0;
 extern float g_01582ef4;
-extern float g_01582ef8;
-extern float g_01582efc;
-extern uint32_t g_01582f00;
-extern uint32_t g_01582f04;
-extern float g_01582f08;
-extern float g_01582f0c;
+float g_01582ef8 = 3.0f;
+float g_01582efc = 0.2f;
+uint32_t g_01582f00 = 10;
+uint32_t g_01582f04 = 2;
+float g_01582f08 = 60.0f;
+float g_01582f0c = 100.0f;
 extern uint32_t g_01582f10;
 extern uint32_t g_01582f14;
 extern float g_01582f18;
 extern float g_01582f1c;
-extern float g_01582f20;
+float g_01582f20 = 10.0f;
 extern float g_01582f24;
-extern float g_01582f28;
-extern float g_01582f2c;
-extern float g_01582f30;
-extern int g_01582f34;
-extern float g_01582f3c;
-extern float g_01582f40;
-extern float g_01582f44;
-extern float g_01582f48;
-extern uint32_t g_01582f4c;
-extern float g_01582f50;
-extern float g_01582f54;
-extern float g_01582f58;
-extern float g_01582f5c;
+float g_01582f28 = 10.0f;
+float g_01582f2c = 0.25f;
+float g_01582f30 = 12.0f;
+int g_01582f34 = 2;
+float g_01582f3c = 100.0f;
+float g_01582f40 = 10.0f;
+float g_01582f44 = 25.0f;
+float g_01582f48 = 1.0f;
+uint32_t g_01582f4c = 2;
+float g_01582f50 = 1.0f;
+float g_01582f54 = 0.1f;
+float g_01582f58 = 0.3f;
+float g_01582f5c = 50.0f;
 extern float g_01582f60;
-extern float g_01582f64;
-extern float g_01582f80;
-extern float g_01582f88;
+float g_01582f64 = 3.0f;
+float g_01582f80 = 100.0f;
+float g_01582f88 = 5.0f;
 extern float g_01582f8c;
-extern float g_01582f90;
-extern uint32_t g_01582f94;
-extern uint32_t g_01582f98;
-extern float g_01582f9c;
-extern float g_01582fa0;
-extern float g_01582fa4;
-extern float g_01582fa8;
-extern int g_01582fac;
-extern int g_01582fb0;
-extern int g_01582fb4;
-extern float g_01582fb8;
+float g_01582f90 = 50.0f;
+uint32_t g_01582f94 = 5000;
+uint32_t g_01582f98 = 4000;
+float g_01582f9c = 20.0f;
+float g_01582fa0 = 650.0f;
+float g_01582fa4 = 50.0f;
+float g_01582fa8 = 10.0f;
+int g_01582fac = 2;
+int g_01582fb0 = 3;
+int g_01582fb4 = 5;
+float g_01582fb8 = 10.0f;
 extern float g_01582fbc;
 extern float g_01582fc0;
 extern int g_01582fc4;
 extern int g_01582fc8;
-extern int g_01582fcc;
+int g_01582fcc = 3;
 extern int g_01582fd0;
 extern int g_01582fd4;
 extern float g_01582fd8;
@@ -1559,15 +1559,15 @@ extern float g_01582fe8;
 extern float g_01582fec;
 extern float g_01582ff0;
 extern float g_01582ff4;
-extern float g_01582ff8;
+float g_01582ff8 = 15.0f;
 extern float g_0169e278;
-extern float g_0169e27c;
+float g_0169e27c = 0.0f;
 extern float g_0169e280;
 extern float g_0169e284;
 extern float g_0169e288;
-extern float g_0169e28c;
-extern bool g_0169e290;
-extern bool g_0169e291;
+float g_0169e28c = 0.0f;
+bool g_0169e290 = false;
+bool g_0169e291 = false;
 struct Property {
     void*    mpData;      // +0x00 (array data, or the inline value itself)
     uint32_t pad04[3];
@@ -2003,11 +2003,11 @@ extern void* __cdecl FUN_00d3d420();
 extern void* __cdecl FUN_00bbf9b0();
 extern void* __cdecl FUN_00b1e500();
 extern uint32_t __cdecl PackARGB(int a, int r, int g, int b);         // 0x0067ac80
-extern uint8_t g_flag;                                                // 0x01583344
-extern uint8_t g_flag2;                                               // 0x01583345
-extern float g_t1;                                                    // 0x01583348
-extern float g_t2;                                                    // 0x0158334c
-extern float g_t3;                                                    // 0x01583350
+uint8_t g_flag = 0;                                                // 0x01583344
+uint8_t g_flag2 = 0;                                               // 0x01583345
+float g_t1 = 75.0f;                                                    // 0x01583348
+float g_t2 = 50.0f;                                                    // 0x0158334c
+float g_t3 = 75.0f;                                                    // 0x01583350
 static inline int RoundToInt(float v)
 {
     int r;
@@ -2123,7 +2123,7 @@ public:
     void RemoveIcon(void* id, int removeWindow, int flags);           // 0x00e0f9c0
     void AddIcon(void* id, const cIconInfo* info, int a, int b);      // 0x00e10580
 };
-extern cMinimapWin* g_minimap;                                        // 0x0169e3e4
+cMinimapWin* g_minimap = 0;                                        // 0x0169e3e4
 struct cPropList;
 struct cStrategy { char pad[0xb4]; cPropList* mpProps; };
 extern cStrategy* g_strategy;                                         // 0x0169e294
@@ -2515,15 +2515,15 @@ extern Attribute g_creatureEditorAttributes[3];            // 0x015833f0
 void** X_FUN_00d38080(void** first, void** last, void** value);  // 0x00d38080 (stays in the slice: not this object's)
 
 // ---- items of slice s00d3c970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float* DAT_0169e35c;                                     // vector begin
-extern float* DAT_0169e360;                                     // vector end
+float* DAT_0169e35c = 0;                                     // vector begin
+float* DAT_0169e360 = 0;                                     // vector end
 extern "C" void Fn_00d3c3b0();                                  // 0x00d3c3b0
 extern "C" void __cdecl RemoveHandler(void* a, void* b, void* c, void* d, unsigned int e); // 0x00571db0
 extern int* Fn_00d3b3c0(int* pSrcBegin, int* pSrcEnd, int* pDst);          // 0x00d3b3c0
 extern void Fn_00f47380(void* p);                                          // 0x00f47380
 extern unsigned char g_bUnlockFlag;                     // 0x0169e290
-extern float g_fUnlockX;                                // 0x0169e298
-extern float g_fUnlockY;                                // 0x0169e29c
+float g_fUnlockX = 0.0f;                                // 0x0169e298
+float g_fUnlockY = 0.0f;                                // 0x0169e29c
 extern float g_fUnlockZ;                                // 0x0169e2a0
 struct TutorialState {                                          // global at 0x169e230
     virtual void v00();                                         // +0x00
@@ -2856,8 +2856,8 @@ unsigned int GetGameModeId();                           // 0x00b5b800
 // ---- items of slice s00d41560 end
 
 // ---- items of slice s00d41a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern double     g_MatecallTime;        // 0x0169e2c0
-extern int        g_MatecallState;       // 0x0169e2c8
+double g_MatecallTime = 0.0;        // 0x0169e2c0
+int g_MatecallState = 0;       // 0x0169e2c8
 struct Vector3_s00d4_1a70 { float x, y, z; };
 inline Vector3_s00d4_1a70 operator-(const Vector3_s00d4_1a70& a, const Vector3_s00d4_1a70& b)
 {
@@ -3223,7 +3223,7 @@ float kSlotRadius0 = 0.5f;                     // 0x01582f70
 float kSlotRadius1 = 0.5f;                     // 0x01582f74
 float kChanceNear = 1.0f;                      // 0x01582f78
 float kChanceFar = 0.3f;                       // 0x01582f7c
-extern const float kMsToSec;                        // 0x013f9428 (0.001f)
+extern const float kMsToSec = 0.001f;                        // 0x013f9428 (0.001f)
 float kTimerLimit = 20.0f;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
 struct ItemPair { uint32_t a, b; };
@@ -5554,7 +5554,7 @@ struct cUIRootStub { char pad00[0x58]; cLayoutHolderStub* mpHolder58; };
 struct cUIOwnerStub { char pad00[0x68]; cUIRootStub* mpUi68; };
 struct cMinimapAllocStub { cMinimapWin* FUN_00e0fc90(int w, int h, const Vec3* b, const Vec3* a, float f, int n); };   // 0x00e0fc90 (pops 24)
 void* __cdecl FUN_009512d0(int size, int align, const char* name, void* alloc);   // 0x009512d0 (pops 16)
-extern char g_147acf0[];                              // 0x0147acf0 "UI/CRG_Minimap"
+char g_147acf0[] = "UI/CRG_Minimap";                              // 0x0147acf0 "UI/CRG_Minimap"
 
 // @ 0x00d3c430
 void FUN_00d3c430()

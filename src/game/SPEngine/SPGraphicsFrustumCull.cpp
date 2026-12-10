@@ -13,7 +13,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 unsigned char gFrustumCullDisabled;    // 0x1628c38 clip-disable flag
-extern int  g_planeIndices[6];     // 0x1534e4c
+int g_planeIndices[6] = { 0, 1, 2, 4, 5, 3 };     // 0x1534e4c
 
 // ---- items of slice s006ff170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VertexCtx {

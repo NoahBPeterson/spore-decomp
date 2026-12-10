@@ -266,8 +266,8 @@ int  gStageT40;
 int  gStageT50;
 int  gStageT60;
 int  gStageT70;
-extern float   DAT_016ace10f;                               // 0x016ace10 pow constant
-extern float   DAT_016ace20f;                               // 0x016ace20 pow exponent
+float DAT_016ace10f = 0.0f;                               // 0x016ace10 pow constant
+float DAT_016ace20f = 0.0f;                               // 0x016ace20 pow exponent
 struct Object {
     virtual int  AddRef();                 // +0x00
     virtual int  Release();                // +0x04
@@ -517,8 +517,8 @@ static float cSPUITimeline_GetScreenWidth()
 // ---- items of slice s00e36ff0 end
 
 // ---- items of slice s00e37f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool gbCardInitialised;                   // 0x016acc58
-extern bool gbBackgroundLayoutSeeded;            // 0x016acc5c
+bool gbCardInitialised = false;                   // 0x016acc58
+bool gbBackgroundLayoutSeeded = false;            // 0x016acc5c
 #define nullptr 0
 struct Vector2_s00e3_7f90 {
     float x;
@@ -1140,9 +1140,9 @@ unsigned int  gState4Duration;  // 0x016acda0
 unsigned int  gState5Duration;  // 0x016acdb0
 unsigned int  gState6Duration;  // 0x016acdc0
 unsigned int  gState7Duration;  // 0x016acdd0
-extern "C" float         DAT_016acecc;                       // 0x016acecc
-extern "C" float         DAT_016acde0;                       // 0x016acde0
-extern "C" float         DAT_016acf0c;                       // 0x016acf0c
+extern "C" float DAT_016acecc = 0.0f;                       // 0x016acecc
+extern "C" float DAT_016acde0 = 0.0f;                       // 0x016acde0
+extern "C" float DAT_016acf0c = 0.0f;                       // 0x016acf0c
 float          gHalfPi = 1.57079637f;  // 0x015a5890
 // a resource key (id, type, group) per game mode
 unsigned int  gModeHintKeys[12] = { 0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c00705u, 0x00b1b104u, 0x3629f036u, 0xbb0a7e62u, 0x00b1b104u, 0x3629f036u, 0xa9a6bab4u, 0x00b1b104u, 0x3629f036u };  // 0x015a5984
@@ -2038,13 +2038,13 @@ float  g_flHeightLimit;                                           // 0x016ace30
 // ---- items of slice s00e3eca0 end
 
 // ---- items of slice s00e43270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kTimelineF_0_5;           // 0x01471064 = 0.5
-extern const float kTimelineF_8;             // 0x013eeda0 = 8.0
-extern const float kTimelineF_0_25;          // 0x013eb8a0 = 0.25
-extern const float kTimelineF_5;             // 0x01481c9c = 5.0
-extern const float kTimelineF_0_3;           // 0x01481cd0 = 0.3
+extern const float kTimelineF_0_5 = 0.5f;           // 0x01471064 = 0.5
+extern const float kTimelineF_8 = 8.0f;             // 0x013eeda0 = 8.0
+extern const float kTimelineF_0_25 = 0.25f;          // 0x013eb8a0 = 0.25
+extern const float kTimelineF_5 = 5.0f;             // 0x01481c9c = 5.0
+extern const float kTimelineF_0_3 = 0.3f;           // 0x01481cd0 = 0.3
 extern const float kTimelineF_1;             // 0x01485720 = 1.0
-extern const float kTimelineF_2;             // 0x01470f1c = 2.0
+extern const float kTimelineF_2 = 2.0f;             // 0x01470f1c = 2.0
 namespace EA {
 class Stopwatch_s00e4_3270 { public:
     uint64_t mnStartTime;                  // +0x00
@@ -2680,11 +2680,11 @@ extern "C" void  __cdecl cString_Dtor(void* pStr);                              
 extern "C" void* __cdecl GetCities(void* pCivData);                                  // 0x005c65e0
 extern void* gKeySentinel654c10;                                                     // 0x01654c10
 extern uint32_t gKeyA_15accc8;   // 0x015accc8
-extern uint32_t gKeyA_15accd0;   // 0x015accd0
-extern uint32_t gKeyB_15accd4;   // 0x015accd4
-extern uint32_t gKeyB_15accdc;   // 0x015accdc
+uint32_t gKeyA_15accd0 = 0;   // 0x015accd0
+uint32_t gKeyB_15accd4 = 0;   // 0x015accd4
+uint32_t gKeyB_15accdc = 0;   // 0x015accdc
 extern uint32_t gKeyC_15acce0;   // 0x015acce0
-extern uint32_t gKeyC_15acce8;   // 0x015acce8
+uint32_t gKeyC_15acce8 = 0;   // 0x015acce8
 extern "C" void  __cdecl FUN_00e3abf0(void* pThis, const void* pKey);   // 0x00e3abf0 UpdateTransition
 extern "C" void  __cdecl IncPauseGate(void* pMgr, uint32_t gate);       // 0x00b32220
 extern "C" void  __cdecl DecPauseGate(void* pMgr, uint32_t gate);       // 0x00b32250

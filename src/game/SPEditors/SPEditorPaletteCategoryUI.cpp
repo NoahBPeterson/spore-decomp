@@ -516,7 +516,7 @@ namespace SP {
 bool GetPropertyColors(cPropertyList_s005c_2d30* list, uint32_t id, int* count, cSPColorRGB** colors);      // 0x006a0a70
 }
 namespace SP {
-extern uint32_t kPaintPropertyGroup;  // 0x01515094
+uint32_t kPaintPropertyGroup = 0x406a0200;  // 0x01515094
 }
 namespace SP {
 inline bool GetPropFloat(cPropertyList_s005c_2d30* list, uint32_t id, float& value) {
@@ -1403,13 +1403,13 @@ struct AutoHandler {
 };
 }
 namespace SP {
-extern const uint32_t gPaletteMsgIds[2];  // 0x013f7f6c
+extern const uint32_t gPaletteMsgIds[2] = { 0x90e08f60, 0xb2e18705 };  // 0x013f7f6c
 }
 namespace SP {
 void SetWindowAreaToParent(IWindow* w);  // 0x00806bf0, cdecl
 }
 namespace SP {
-extern uint32_t gSwatchDefault;           // 0x015150a4
+uint32_t gSwatchDefault = 0x40606000;           // 0x015150a4
 }
 namespace SP {
 class cSPPaletteCategoryUI_s005c_53c0 {
@@ -1462,7 +1462,7 @@ class cSPPaletteCategoryUI_s005c_53c0 {
 // ---- items of slice s005c53c0 end
 
 // ---- items of slice s005c3cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int gChildLinkOffset;  // 0x01440aec
+int gChildLinkOffset = -4;  // 0x01440aec
 struct ChildLink { ChildLink* mpNext; };
 struct ChildIter { ChildLink* mpLink; };
 namespace EA {

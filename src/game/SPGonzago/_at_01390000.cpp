@@ -24,29 +24,29 @@ extern void FUN_013c9dd0(void);   // reverse-release callback for the first laye
 extern void FUN_013c9e00(void);   // reverse-release callback for the second layer table
 
 // posse state used by the ring/offset initializers
-extern float g_posseBase;         // 0x15b625c
-extern float g_pfo_048;           // 0x16dc048
-extern float g_pfo_04c;           // 0x16dc04c
-extern float g_pfo_050;           // 0x16dc050
-extern float g_pfo_054;           // 0x16dc054
-extern float g_pfo_058;           // 0x16dc058
-extern float g_pfo_05c;           // 0x16dc05c
+float g_posseBase = 3.1415927f;         // 0x15b625c
+float g_pfo_048 = 0.0f;           // 0x16dc048
+float g_pfo_04c = 0.0f;           // 0x16dc04c
+float g_pfo_050 = 0.0f;           // 0x16dc050
+float g_pfo_054 = 0.0f;           // 0x16dc054
+float g_pfo_058 = 0.0f;           // 0x16dc058
+float g_pfo_05c = 0.0f;           // 0x16dc05c
 extern float g_pfo_out[15];       // 0x16dc060
 extern float g_ring_0;            // 0x16dba24
-extern float g_ring_1;            // 0x16dba28
-extern float g_ring_2;            // 0x16dba30
-extern float g_ring_3;            // 0x16dba34
-extern float g_ring_4;            // 0x16dba3c
-extern float g_ring_5;            // 0x16dba40
-extern float g_ring_6;            // 0x16dba48
-extern float g_ring_7;            // 0x16dba4c
-extern float g_ring_8;            // 0x16dba54
-extern float g_ring_9;            // 0x16dba58
+float g_ring_1 = 0.0f;            // 0x16dba28
+float g_ring_2 = 0.0f;            // 0x16dba30
+float g_ring_3 = 0.0f;            // 0x16dba34
+float g_ring_4 = 0.0f;            // 0x16dba3c
+float g_ring_5 = 0.0f;            // 0x16dba40
+float g_ring_6 = 0.0f;            // 0x16dba48
+float g_ring_7 = 0.0f;            // 0x16dba4c
+float g_ring_8 = 0.0f;            // 0x16dba54
+float g_ring_9 = 0.0f;            // 0x16dba58
 extern float g_ang_0;             // 0x16dc0d4
-extern float g_ang_1;             // 0x16dc0d8
-extern float g_ang_2;             // 0x16dc0dc
-extern float g_ang_3;             // 0x16dc0e0
-extern float g_ang_4;             // 0x16dc0e4
+float g_ang_1 = 0.0f;             // 0x16dc0d8
+float g_ang_2 = 0.0f;             // 0x16dc0dc
+float g_ang_3 = 0.0f;             // 0x16dc0e0
+float g_ang_4 = 0.0f;             // 0x16dc0e4
 typedef unsigned int uint;
 struct PropDesc {
     const char* name;    // +0x00

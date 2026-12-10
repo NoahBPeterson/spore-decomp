@@ -59,21 +59,21 @@ using SP::cTextureInstanceInternal;
 
 // Retail globals & vtable symbols
 extern "C" void*    g_D3D9Device;                   // 0x016f89d0
-extern "C" unsigned int g_MutexAttribute;           // 0x0140fa10
+extern "C" unsigned int g_MutexAttribute = 0xffffffff;           // 0x0140fa10
 extern "C" void*    g_EmptyBucketArray;             // 0x0154df28
 extern "C" char     g_TextureInstanceNodeClassId[]; // 0x01634f5c
-extern "C" int      g_MipLodSetting;                // 0x0153bce0
+extern "C" int g_MipLodSetting = 256;                // 0x0153bce0
 extern "C" void*    g_AppProperties;                // 0x015fd918
-extern "C" void*    g_TextureNodeFreeList;          // 0x01634f6c
-extern "C" uint32_t g_TextureCounter;               // 0x0164efec
+extern "C" void* g_TextureNodeFreeList = 0;          // 0x01634f6c
+extern "C" uint32_t g_TextureCounter = 0;               // 0x0164efec
 extern "C" char     g_ArenaHtA;                     // 0x01547f54
 extern "C" void*    g_ArenaHtABuckets;              // 0x01547f58
-extern "C" uint32_t g_ArenaHtACount;                // 0x01547f5c
-extern "C" uint32_t g_ArenaHtAFlag;                 // 0x01547f60
+extern "C" uint32_t g_ArenaHtACount = 1;                // 0x01547f5c
+extern "C" uint32_t g_ArenaHtAFlag = 0;                 // 0x01547f60
 extern "C" char     g_ArenaHtB;                     // 0x01547f78
 extern "C" void*    g_ArenaHtBBuckets;              // 0x01547f7c
-extern "C" uint32_t g_ArenaHtBCount;                // 0x01547f80
-extern "C" uint32_t g_ArenaHtBFlag;                 // 0x01547f84
+extern "C" uint32_t g_ArenaHtBCount = 1;                // 0x01547f80
+extern "C" uint32_t g_ArenaHtBFlag = 0;                 // 0x01547f84
 
 extern "C" char vtbl_ExtJobA[];                     // 0x013eb90c
 extern "C" char vtbl_ExtJobB[];                     // 0x013eb844

@@ -115,7 +115,7 @@ extern "C" Entry14* __cdecl f646030(Entry14* first, Entry14* last, const Key12* 
 extern "C" float __cdecl GetElapsedSeconds();       // FUN_00805080
 extern "C" void  __cdecl FUN_808230(void*, void*);  // FUN_00808230
 extern void* g_data15ee298;            // 0x015ee298 (object, field +0x3c)
-extern float g_fNegTwo;                                // 0x013ef61c
+float g_fNegTwo = -2.0f;                                // 0x013ef61c
 extern float g_fOne;                                   // 0x01485720
 static inline void** VT(void* p) { return *(void***)p; }
 struct PBase1 {
@@ -498,7 +498,7 @@ struct GridEntry_s0065_0630 {
 
 // ---- items of slice s006515a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* lpPerformanceCount);
-extern unsigned int g_layoutKeyId;                                      // 0x01525e7c
+unsigned int g_layoutKeyId = 0x41464100;                                      // 0x01525e7c
 extern const char g_assetViewName[];                                    // 0x013f6b3c
 extern const unsigned int g_msgIds[3];                                  // 0x013ffaec
 struct EntryView_s0065_15a0 : EntryPrimary, IRefCount {};   // IRefCount at +0x10
@@ -1174,7 +1174,7 @@ extern IAppSystem* __cdecl GetAppSystem();                               // 0x00
 
 // ---- items of slice s0064eb60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_0066a800(int);  // AssetViewAt(index)
-extern uint32_t g_140042c;
+uint32_t g_140042c = 0x4543c5ec;
 extern "C" int FUN_0066a5c0(uint32_t value);
 struct FeedFilterStub {
     char AllHaveAssets(unsigned mode);           // 0x00661b10
@@ -2463,8 +2463,8 @@ void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition
     first[position] = value;
 }
 
-extern "C" const float g_147b9f0;   // default scroll speed (6.0f)
-extern "C" const float g_13f9428;   // milliseconds to seconds (0.001f)
+extern "C" const float g_147b9f0 = 6.0f;   // default scroll speed (6.0f)
+extern "C" const float g_13f9428 = 0.001f;   // milliseconds to seconds (0.001f)
 extern "C" const float g_1485720;   // 1.0f
 
 // @ 0x0064fa20
@@ -2585,7 +2585,7 @@ extern "C" float __cdecl FUN_004e1c70(void* props, uint32_t id, float def);   //
 extern "C" bool __fastcall FUN_00657dd0(void* card);                           // 0x00657dd0 AssetView::IsReady
 extern "C" bool __fastcall FUN_00659270(void* card);                           // 0x00659270
 extern const float g_1486110;                                                  // 0x01486110 (5.0f)
-extern const float g_13eb95c;                                                  // 0x013eb95c (3.0f)
+extern const float g_13eb95c = 3.0f;                                                  // 0x013eb95c (3.0f)
 // ---- end of bodies
 
 // @ 0x0064fc40

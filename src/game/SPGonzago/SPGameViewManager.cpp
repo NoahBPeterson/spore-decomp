@@ -105,9 +105,9 @@ struct CObj3ba0 {
 // ---- items of slice s00b34610 end
 
 // ---- items of slice s00b35300 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_na;                                       // 0x167ea5c
-extern float g_nb;                                       // 0x167ea60
-extern float g_nc;                                       // 0x167ea64
+float g_na = 0.0f;                                       // 0x167ea5c
+float g_nb = 0.0f;                                       // 0x167ea60
+float g_nc = 0.0f;                                       // 0x167ea64
 typedef uint8_t  u8_s00b3_5300;
 typedef uint16_t u16;
 typedef uint32_t u32_s00b3_5300;

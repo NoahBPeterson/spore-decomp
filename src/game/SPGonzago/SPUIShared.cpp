@@ -14,8 +14,8 @@
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern char   g_szStripLayout[];        // 0x01481838 "UI/cSPUIRelationshipStripLayout"
-extern wchar_t g_szStripName[];         // 0x01481814 L"RelationshipStrip"
+char g_szStripLayout[] = "UI/cSPUIRelationshipStripLayout";        // 0x01481838 "UI/cSPUIRelationshipStripLayout"
+wchar_t g_szStripName[] = L"RelationshipStrip";         // 0x01481814 L"RelationshipStrip"
 extern void*  g_stripDtorVtable[];      // 0x01481858 the panel's vtable while it tears itself down
 extern void*  g_summarizerVtable[];     // 0x013ec458 Simulator::cContentValidationSummarizer
 extern uint32_t g_uiImageKey;           // 0x00ef3c47cf

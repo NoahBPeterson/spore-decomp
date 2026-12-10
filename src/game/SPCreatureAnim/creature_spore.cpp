@@ -123,13 +123,13 @@ __forceinline Vec3f QuaternionVectorTransformInverseInline(const Quat4f& q, cons
 // Retail constants (SPCreatureAnim/creature_spore)
 extern const float kFloatOne;             // 0x01485720 (1.0f)
 extern const float kFloatHalf;            // 0x01471064 (0.5f)
-extern const float kFloatTwo;             // 0x01470f1c (2.0f)
+extern const float kFloatTwo = 2.0f;             // 0x01470f1c (2.0f)
 extern const float kFloatSmall;           // 0x013eb960 (0.01f)
 extern const float kFloatMax;             // 0x01447408 (FLT_MAX)
-extern const float kFootClearanceRatio;   // 0x0155123c
+extern const float kFootClearanceRatio = 0.1f;   // 0x0155123c
 extern const char kFormatString[];        // 0x013f5b98 ("%s")
-extern const char kDefaultFootName[];     // 0x014478ac
-extern const char kFootJointFormat[];     // 0x0144789c
+extern const char kDefaultFootName[] = "0x40600000!0x6b2c0771.prop";     // 0x014478ac
+extern const char kFootJointFormat[] = "fake_foot_b%d";     // 0x0144789c
 
 extern const char* kCmdKeywordName;       // 0x01550fe4
 extern const char* kCmdKeywordIsPlant;    // 0x01550fec

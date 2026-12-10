@@ -52,7 +52,7 @@ extern "C" long __cdecl _InterlockedDecrement(long volatile* p);
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* p, long v);
 extern "C" long __cdecl _InterlockedExchange(long volatile* p, long v);
 extern "C" void __cdecl __debugbreak(void);
-extern void* gHavokStackArea;                // 0x015EED9C
+void* gHavokStackArea = 0;                // 0x015EED9C
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long dwTlsIndex);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
 #pragma intrinsic(__debugbreak)
@@ -982,7 +982,7 @@ bool __cdecl ReadKey(const wchar_t* key, ResourceKey_s0083_6bd0* out);          
 int  __cdecl OpenRecordAsStream(int type, ResourceKey_s0083_6bd0* key, int* stream); // 0x00808660
 void __cdecl CloseStream(int record);                                                // 0x006861d0
 extern "C" const wchar_t* g_utfresPrefix;    // 0x01548784  L"utfres:"
-extern "C" int            g_utfresPrefixLen; // 0x0164f730  == 7
+extern "C" int g_utfresPrefixLen = 0; // 0x0164f730  == 7
 // eastl::fixed_string<wchar_t, 32>: retail calls its constructor and destructor out of line
 struct FixedString32_s0083_6bd0 {
     wchar_t* mBegin;        // +0x00

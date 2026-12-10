@@ -269,7 +269,7 @@ virtual void v5();
 
 // ---- items of slice s0056b680 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kPartCountWeight = 10.0f;     // 0x01473c70 (10.0f)
-extern uint32_t gTextureGroup;           // 0x015e45a4
+uint32_t gTextureGroup = 0;           // 0x015e45a4
 
 struct Alloc { Alloc() {} };
 
@@ -1230,7 +1230,7 @@ struct cSwatchColorLookupB {
     bool Init();                     // @ 0x0056cde0
     unsigned GetAllocated(const void* a);   // @ 0x0056cf70
 };
-extern cSwatchColorLookupB* gSwatchColors_s0056_d2b0;   // 0x015e4468
+cSwatchColorLookupB* gSwatchColors_s0056_d2b0 = 0;   // 0x015e4468
 struct WStrB_s0056_d2b0 {                       // eastl::basic_string<wchar_t>; ctor body out of line (0x0045dac0)
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     WStrB_s0056_d2b0() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(); }

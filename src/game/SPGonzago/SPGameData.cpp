@@ -78,7 +78,7 @@ namespace SP {
 extern void* vtbl_Base1;       // 0x013ec458
 }
 namespace SP {
-extern int gGameDataCount;     // 0x0167be2c
+int gGameDataCount = 0;     // 0x0167be2c
 }
 namespace SP {
 extern cApp* gApp;             // 0x016c7aa4

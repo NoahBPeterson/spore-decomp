@@ -29,7 +29,7 @@ using EA::IO::IStream;
 float gDefaultModelCenter[3];   // x, y, z of a new model description
 extern char g_empty1[];   // 0x01667bac
 extern char g_empty2[];   // 0x01667bad
-extern float kFX2Pi;      // 0x0163703c
+float kFX2Pi = 0.0f;      // 0x0163703c
 extern const char* kVisibleCommands[];                   // 0x0153d728
 extern const char* kDeformHandleCommands[];              // 0x0153d678
 extern const char* kModelSplitterTypeCommands[];         // 0x0153d7c8

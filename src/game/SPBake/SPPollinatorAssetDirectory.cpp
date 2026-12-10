@@ -143,8 +143,8 @@ extern const wchar_t gTagSeparator[];              // 0x013f027c (L", ")
 extern const wchar_t gMetadataAuthorFormat[];      // 0x013f3da0 (L"%hs")
 extern const uint32_t kSaveTimeout;                // 0x013f3cb0
 extern const Key kSaveKey;                         // 0x015e3294
-extern const uint32_t kSaveMagic;                  // 0x013f3cec (0x2198da60)
-extern const uint32_t kSaveVersion;                // 0x013f3ce8
+extern const uint32_t kSaveMagic = 0x2198da60;                  // 0x013f3cec (0x2198da60)
+extern const uint32_t kSaveVersion = 6;                // 0x013f3ce8
 const int64_t kLocalAuthorID = -2;
 const uint64_t kInvalidAssetId = 0xFFFFFFFFFFFFFFFFULL;
 

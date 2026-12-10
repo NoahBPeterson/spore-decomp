@@ -263,7 +263,7 @@ GameNounManager* NounManager();                          // 0x00b3d300
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_13f9428 = 0.001f;                              // 0.001
-extern float g_01581354;                             // read by SpawnToolIcon (0x00c9cfd0)
+float g_01581354 = 0.0f;                             // read by SpawnToolIcon (0x00c9cfd0)
 extern const float kTimeSinceCreationUnset = FLT_MAX;   // FLT_MAX, returned while the timer is stopped
 extern void** g_13f94d4;                             // cCombatant interface id (address)
 struct IRefCounted {
@@ -379,7 +379,7 @@ virtual void     v19();
 // ---- items of slice s00c9de50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const int      kDefaultInt32Value;   // 015d1160
 extern const uint32_t kDefaultUInt32Value;  // 015d1164
-extern bool gTribeToolsLoaded;              // 01699a44
+bool gTribeToolsLoaded = false;              // 01699a44
 extern const uint32_t kPropTypeIndex;       // 0157c578
 extern const uint32_t kPropSubIndex;        // 0157c57c
 extern const uint32_t kPropKey;             // 0157c580

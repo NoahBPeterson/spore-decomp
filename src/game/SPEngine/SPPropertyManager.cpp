@@ -102,7 +102,7 @@ extern const cSPVector4   kDefaultVector4;     // 0x016029dc
 extern const cSPColorRGB  kDefaultColorRGB;    // 0x0152f070
 extern const cSPColorRGBA kDefaultColorRGBA;   // 0x0152f0d0
 static const float g_one = 1.0f;               // 0x01485720 (1.0f)
-extern const float        g_zeroMatrix3[9];    // 0x01602b10 (zero matrix)
+extern const float g_zeroMatrix3[9] = { 0 };    // 0x01602b10 (zero matrix)
 
 extern char gEmptyStr[];                       // 0x01667bac
 extern const char* gCmdName_Property;          // 0x0152ee54

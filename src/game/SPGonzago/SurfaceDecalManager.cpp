@@ -58,7 +58,7 @@ typedef unsigned int u32;
 typedef unsigned char u8;
 extern const float DAT_013ec4b8;      // 1e-08f guard added to the normal-length sum
 float g_1567354 = 3.14159274f;               // pi, the density scale of emitters 1 and 2 (0x1567354)
-extern const float DAT_01471064;      // 0.5f
+extern const float DAT_01471064 = 0.5f;      // 0.5f
 extern const float DAT_01470f1c;      // emitter 3 spacing scale
 float gSurfaceOrigin[3];               // surface origin x/y/z (0x167aec4)
 float gSurfaceDefaultUp[3];            // default up x/y/z (0x167aef4)

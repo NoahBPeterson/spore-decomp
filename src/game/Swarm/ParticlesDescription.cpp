@@ -150,16 +150,16 @@ extern Vec3 gDefaultVector;              // 0x016792c4
 extern float gEmitR;                     // 0x01679158
 extern float gEmitG;                     // 0x0167915c
 extern float gEmitB;                     // 0x01679160
-extern const float kFloat2;              // 0x01470f1c
+extern const float kFloat2 = 2.0f;              // 0x01470f1c
 extern const float kFloat1;              // 0x01485720
 extern const float kFloatMinus1;         // 0x013eb1bc
 extern const float kFloatHundredth;      // 0x013eb960
-extern const float kFloat30;             // 0x014853bc
-extern const float kFloatNeg1e9;         // 0x01457d54
-extern const float kFloatNeg1e4;         // 0x01418f90
-extern const float kFloatPos1e4;         // 0x013f0620
+extern const float kFloat30 = 30.0f;             // 0x014853bc
+extern const float kFloatNeg1e9 = -1e+09f;         // 0x01457d54
+extern const float kFloatNeg1e4 = -10000.0f;         // 0x01418f90
+extern const float kFloatPos1e4 = 10000.0f;         // 0x013f0620
 extern const float kFloat5;              // 0x01486110
-extern const float kFloatQuarter;        // 0x013eb8a0
+extern const float kFloatQuarter = 0.25f;        // 0x013eb8a0
 
 struct cSurfaceElementTail {
     int a, b, c, d, e, f;
@@ -554,7 +554,7 @@ void __cdecl ScaleVec3Vec(float scale, SimpleVectorV3* curves);     // 0x007ecc3
 float kPiOver180 = 0.017453292f;                    // 0x01679348
 float kTimeScale = 1.0f;                            // 0x016792c0
 float sSinTable[32];                                // 0x01677840 (16-entry sin/cos pairs)
-extern float kWigglePhaseScale;                     // 0x0167935c (scales the 0..1 random wiggle phase)
+float kWigglePhaseScale = 0.0f;                     // 0x0167935c (scales the 0..1 random wiggle phase)
 float kDefaultGravity[3] = {0.0f, 0.0f, -1.0f};     // 0x016792c4
 
 struct cEastlString {

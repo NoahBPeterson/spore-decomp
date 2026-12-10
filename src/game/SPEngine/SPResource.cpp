@@ -104,7 +104,7 @@ struct Mutex {
     int Lock(const int& timeout);
     int Unlock();
 };
-extern const int kTimeoutNone;   // 0x014093b4
+extern const int kTimeoutNone = -1;   // 0x014093b4
 struct LockGuard {
     Mutex* m;
     LockGuard(Mutex* mm) : m(mm) { m->Lock(kTimeoutNone); }

@@ -108,7 +108,7 @@ extern "C" HashThing* FUN_0067cac0(unsigned hash);          // 0x0067cac0
 typedef unsigned char      u8;
 typedef int                i32;
 void* __cdecl GetLocaleManager();                              // 0x0067de40
-extern const wchar_t g_1403c98[];                              // 0x01403c98 L"fr-fr"
+extern const wchar_t g_1403c98[] = L"fr-fr";                              // 0x01403c98 L"fr-fr"
 struct Loc_s00d49b60 {
     virtual void* v00();
     virtual void* v04();

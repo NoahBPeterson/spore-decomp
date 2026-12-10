@@ -235,9 +235,9 @@ struct S99f090 { S99f090* f(); };
 
 // ---- items of slice s0099f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const uint32_t kAnimElemSize[16];        // 0x015504cc : bytes per channel element, by type nibble
-extern int g_animSerial;                        // 0x0166b260
+int g_animSerial = 0;                        // 0x0166b260
 extern const float g_one;                       // 0x01485720
-extern const float kQuatEpsilon;                // 0x013f11c8 (1e-6)
+extern const float kQuatEpsilon = 1e-06f;                // 0x013f11c8 (1e-6)
 typedef unsigned int uint;
 static inline int Strlen(const char* s)
 {
@@ -337,7 +337,7 @@ struct AnimPaintDest {
 // ---- items of slice s0099f0b0 end
 
 // ---- items of slice s0099f970 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern int g_quatBlendFlag;              // 0x015504f8
+int g_quatBlendFlag = 1;              // 0x015504f8
 typedef uint32_t u32;
 typedef uint8_t u8;
 struct TrackDesc {
@@ -428,9 +428,9 @@ static inline float Clamp01(float f)
 // ---- items of slice s0099bf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
 extern "C" double acos(double);
-extern const float g_eps;    // 0x013ebca0  0.0001f
+extern const float g_eps = 0.0001f;    // 0x013ebca0  0.0001f
 extern const float g_zero;   // 0x01485378  0.0f
-extern const float g_two;    // 0x01470f1c  2.0f
+extern const float g_two = 2.0f;    // 0x01470f1c  2.0f
 extern const float g_negone; // 0x013eb1bc
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedExchangeAdd)
 #pragma intrinsic(sqrt)
@@ -676,7 +676,7 @@ void AnimWarning(const char* fmt, ...);                                         
 
 // ---- items of slice s009a2c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int  FUN_009a1c20(int, int, int);
-extern int g_15504e0;
+int g_15504e0 = -704643072;
 #pragma inline_depth(0)
 struct S9a1b00 {
   int f(int, int);                                               // 0x9a1b00

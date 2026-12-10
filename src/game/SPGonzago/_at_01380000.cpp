@@ -39,7 +39,7 @@ namespace Simulator {
 extern MyCaptainLevels  g_myCaptainLevels;         // 0x016c7a18
 }
 namespace Simulator {
-extern MyCaptainLevels* g_myCaptainLevelsHead;     // 0x015aca38
+MyCaptainLevels* g_myCaptainLevelsHead = 0;     // 0x015aca38
 }
 namespace Simulator {
 extern ::EA::LimitStopwatch g_limitStopwatch;      // 0x016c7b60
@@ -47,7 +47,7 @@ extern ::EA::LimitStopwatch g_limitStopwatch;      // 0x016c7b60
 // ---- items of slice s0137ef90 end
 
 // ---- items of slice s013894f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_spScenarioModeUI;    // 0x015ad334 (the constructed UI object)
+void* g_spScenarioModeUI = 0;    // 0x015ad334 (the constructed UI object)
 extern char  g_spScenarioModeAux[]; // 0x015ad328 (0x0c bytes before the UI pointer)
 typedef bool (*ReadFn)(void*, void*);
 typedef bool (*WriteFn)(void*, void*);
@@ -427,9 +427,9 @@ void wt_p12_00695010(char*, void*);
 void wt_p14_00695040(char*, void*);
 void wt_p8_00695080(char*, void*);
 
-extern "C" unsigned g_16c8474; extern "C" unsigned g_16c8470;   // guard bit, default value (0x016c8474, 0x016c8470)
+extern "C" unsigned g_16c8474 = 0; extern "C" unsigned g_16c8470;   // guard bit, default value (0x016c8474, 0x016c8470)
 struct StoreDefault00f26ac0 { void operator()() const { if (!(g_16c8474 & 1)) g_16c8474 |= 1; g_16c8470 = 0; } };
-extern "C" unsigned g_16c847c; extern "C" unsigned g_16c8478;   // guard bit, default value (0x016c847c, 0x016c8478)
+extern "C" unsigned g_16c847c = 0; extern "C" unsigned g_16c8478;   // guard bit, default value (0x016c847c, 0x016c8478)
 struct StoreDefault00f26c60 { void operator()() const { if (!(g_16c847c & 1)) g_16c847c |= 1; g_16c8478 = 0; } };
 
 Attribute gClassAttributes[7];   // 0x015ae5f0

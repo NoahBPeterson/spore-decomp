@@ -479,25 +479,25 @@ namespace SP {
 extern const Vector3_s0105_d790 kUnit;              // 0x015b8db4  (reference unit vector)
 }
 namespace SP {
-extern const float kSpinMin;             // 0x015b8dfc
+extern const float kSpinMin = 10.0f;             // 0x015b8dfc
 }
 namespace SP {
-extern const float kSpinMax;             // 0x015b8e00
+extern const float kSpinMax = -0.0002f;             // 0x015b8e00
 }
 namespace SP {
-extern const float kUpBlend;             // 0x015b8e04
+extern const float kUpBlend = 30.0f;             // 0x015b8e04
 }
 namespace SP {
-extern const float kFalloff;             // 0x015b8e08
+extern const float kFalloff = 2.0f;             // 0x015b8e08
 }
 namespace SP {
-extern const float kCapMax;              // 0x015b8e0c
+extern const float kCapMax = 400.0f;              // 0x015b8e0c
 }
 namespace SP {
-extern const float kCapMin;              // 0x015b8e10
+extern const float kCapMin = 5.0f;              // 0x015b8e10
 }
 namespace SP {
-extern const float kMagnitudeScale;      // 0x013f9428
+extern const float kMagnitudeScale = 0.001f;      // 0x013f9428
 }
 namespace SP {
 extern const float kHalf;                // 0x01471064
@@ -506,7 +506,7 @@ namespace SP {
 extern const float kNegOne;              // 0x013eb1bc
 }
 namespace SP {
-extern const float kMinLength;           // 0x0149bfc0 = 1.5258789e-05
+extern const float kMinLength = 1.5258789e-05f;           // 0x0149bfc0 = 1.5258789e-05
 }
 // ---- items of slice s0105d790 end
 
@@ -516,8 +516,8 @@ extern const float kVectorEpsilon;         // 0x013ec4b8: 1e-8f
 extern const float kHalf;                  // 0x01471064: 0.5f
 extern const float kSpeedScale;            // 0x013ebc5c: 25.0f
 extern const float kOne;                   // 0x01485720: 1.0f
-extern const float kNormalSpeed;           // 0x015b8d8c
-extern const float kBoostSpeed;            // 0x015b8d90
+extern const float kNormalSpeed = 3.0f;           // 0x015b8d8c
+extern const float kBoostSpeed = 1.0f;            // 0x015b8d90
 typedef unsigned char uchar;
 struct Vector3_s0105_e6d0 {
     float x;

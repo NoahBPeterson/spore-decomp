@@ -19,9 +19,9 @@ const int kClockBytes = 0x18;               // sizeof(t_clock) in the game's all
 const float kMillisecondsToSeconds = 0.001f;
 
 extern t_clock*     s_clocklist;            // 0x1675410  head of the ordered list of set clocks
-extern double       s_time;                 // 0x1675420  logical time
-extern const double s_ctime;                // 0x1454410  initial c_settime for a new clock
-extern const double s_timescale;            // 0x1454428  guess: scale used by clock_gettimesince; value not confirmed
+double s_time = 0.0;                 // 0x1675420  logical time
+extern const double s_ctime = -1.0;                // 0x1454410  initial c_settime for a new clock
+extern const double s_timescale = 999.999952502551;            // 0x1454428  guess: scale used by clock_gettimesince; value not confirmed
 
 void* getbytes(int n, const char* tag);     // 0xa49610
 

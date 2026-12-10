@@ -401,7 +401,7 @@ struct cShadowWorld_s0078_19d0 {
 
 // ---- items of slice s00782860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
-extern float g_13f4fd0;
+float g_13f4fd0 = 4.2949673e+09f;
 extern float g_14853e0;
 float g_153ae10 = 3.14159274f;
 float gSqrt2;

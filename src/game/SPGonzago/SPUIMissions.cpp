@@ -7,7 +7,7 @@ extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_13f6b3c[];
 extern "C" char g_13f09b4[];
-extern "C" unsigned int g_147fdd0[3];
+extern "C" unsigned int g_147fdd0[3] = { 0x38cf2ff, 0x38cf2fd, 0xf46092d0 };
 extern "C" char g_147fe50[];
 extern "C" char g_147fe60[];
 extern "C" char g_16c7aa4[];
@@ -527,7 +527,7 @@ struct CIndexedArray
 
 // ---- items of slice s00e1d020 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];                                // 0x01667bac
-extern uint32_t gDefaultCardColors[3];              // 0x015a50d4
+uint32_t gDefaultCardColors[3] = { 0x43c19c67, 0x2f7d0004, 0x2e9a2ca };              // 0x015a50d4
 class IWindow_s00e1_d020 {
 public:
     virtual void Slot000();             // +0x000
@@ -784,8 +784,8 @@ extern char   g_szStatusOther[];        // 0x015a56f8
 extern char   g_szStatusLocked[];       // 0x015a5704
 extern char   g_szStatusBusy[];         // 0x015a5710
 extern float  g_kOne;                   // 0x01485720 1.0f
-extern float  g_kHalf;                  // 0x01471064 0.5f
-extern float  g_kTenPercent;            // 0x01488874 0.1f
+float g_kHalf = 0.5f;                  // 0x01471064 0.5f
+float g_kTenPercent = 0.1f;            // 0x01488874 0.1f
 extern float  g_kTwenty;                // 0x013eecd8 20.0f
 void*    __stdcall TerraformingManager(void* pNoun);                   // 0x00b3d430
 class tIWindow;
@@ -2264,12 +2264,12 @@ public:
 // ---- items of slice s00e15c00 end
 
 // ---- items of slice s00e16a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_AlertTimeLimit;   // 0x015a4cc8
-extern float g_TimerWarnSeconds; // 0x015a4cd8
-extern uint32_t g_Limit15a4ccc;   // 0x015a4ccc
-extern uint32_t g_Limit15a4cd0;   // 0x015a4cd0
-extern uint32_t g_Limit15a4cd4;   // 0x015a4cd4
-extern float    g_f10;            // 0x01473c70
+uint32_t g_AlertTimeLimit = 2;   // 0x015a4cc8
+float g_TimerWarnSeconds = 30.0f; // 0x015a4cd8
+uint32_t g_Limit15a4ccc = 500;   // 0x015a4ccc
+uint32_t g_Limit15a4cd0 = 1000;   // 0x015a4cd0
+uint32_t g_Limit15a4cd4 = 1000;   // 0x015a4cd4
+float g_f10 = 10.0f;            // 0x01473c70
 extern float    g_f5;             // 0x01486110
 struct Rect_s00e1_6a70 {
     float x1, y1, x2, y2;
@@ -2692,7 +2692,7 @@ namespace SP {
 void FUN_00e1c8b0(void* a, void* b, void* c);                                       // 0x00e1c8b0
 }
 namespace SP {
-extern const uint32_t g_missionMessageIds[5];                                       // 0x014802b0
+extern const uint32_t g_missionMessageIds[5] = { 0x38cf2fe, 0x38cf2ff, 0x38cf2fd, 0xf46092d0, 0x51cf9f0 };                                       // 0x014802b0
 }
 namespace SP {
 namespace EA {
