@@ -210,9 +210,6 @@ struct cRefObj {
     cRefObj* Init(void* o);
     void Destroy();
 };
-struct cSPUILayoutObj {
-    void Shutdown(unsigned flags);       // 0x00811ad0
-};
 extern void* gCurrentRot_169dda0; // 0x0169dda0
 // ---- items of slice s00d1cdf0 end
 
@@ -604,7 +601,7 @@ cRefObj* cRefObj::Init(void* o)
 void cRefObj::Destroy()
 {
     if (mp_04) {
-        ((cSPUILayoutObj*)mp_04)->Shutdown(1);
+        ((cSPUILayout*)mp_04)->Shutdown(true);
         void* c = mp_04;
         if (c) {
             mp_04 = 0;
