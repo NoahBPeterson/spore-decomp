@@ -741,6 +741,7 @@ struct cAppSystem {
     bool FUN_007e6630();
     void FUN_007e65d0(bool add);
     int  PreShutdown();
+    bool Shutdown();
     void LoadEffectCollections();
     bool Init(CommandLine* cmd);
     bool LoadPlugins();
@@ -1952,11 +1953,258 @@ void cAppSystem::SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir)
     mPrivateDirName.push_back(L'\\');
 }
 
+#define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
+// the global registrations and teardown helpers Shutdown calls (cdecl; the argument is 0 where a registration is cleared)
+void __cdecl FUN_0067def0(int);                  // 0x0067def0
+void __cdecl FUN_006ad850(void*);                // 0x006ad850
+void __cdecl FUN_006b4780();                     // 0x006b4780
+void __cdecl FUN_0067dff0(int);                  // 0x0067dff0
+void __cdecl FUN_0067e000(int);                  // 0x0067e000
+void* __cdecl FUN_006bbb10(void*, void*);        // 0x006bbb10
+void __cdecl FUN_0067dee0(int);                  // 0x0067dee0
+void __cdecl FUN_008d3120(int);                  // 0x008d3120
+void __cdecl FUN_0067ded0(int);                  // 0x0067ded0
+void __cdecl FUN_0067e0d0(int);                  // 0x0067e0d0
+void __cdecl FUN_0067df40(int);                  // 0x0067df40
+void __cdecl FUN_006b3610();                     // 0x006b3610
+void __cdecl FUN_008de1b0(int);                  // 0x008de1b0
+void __cdecl FUN_0067dec0(int);                  // 0x0067dec0
+void __cdecl FUN_0067df10(int);                  // 0x0067df10
+void __cdecl FUN_0067e040(int);                  // 0x0067e040
+void __cdecl FUN_0067e0b0(int);                  // 0x0067e0b0
+void __cdecl FUN_006895c0(int);                  // 0x006895c0
+void __cdecl FUN_0067e060(int);                  // 0x0067e060
+void __cdecl FUN_0067e030(int);                  // 0x0067e030
+void __cdecl FUN_00883870(int);                  // 0x00883870
+void __cdecl FUN_0067deb0(int);                  // 0x0067deb0
+void __cdecl FUN_0068f4c0(int);                  // 0x0068f4c0
+void __cdecl FUN_0068c4d0();                     // 0x0068c4d0 (thunk to 0x0068c460)
+void __cdecl FUN_0067e0a0(int);                  // 0x0067e0a0
+void __cdecl FUN_00929ca0();                     // 0x00929ca0 (EA::CallbackSystem::Shutdown)
+void __cdecl FUN_0067e080(int);                  // 0x0067e080
+void __cdecl FUN_00c2e4e0();                     // 0x00c2e4e0
+void __cdecl FUN_007cdd80();                     // 0x007cdd80
+void __cdecl FUN_00936410(int);                  // 0x00936410
+void* __cdecl FUN_0094cd50(int);                 // 0x0094cd50
+void* __cdecl FUN_0094f0d0();                    // 0x0094f0d0
+void __cdecl FUN_0094f0e0(int);                  // 0x0094f0e0
+bool __cdecl FUN_006bb4b0(const wchar_t* path, const char* verb, int flag);   // 0x006bb4b0
+extern const char g_13ec47c[];                   // 0x013ec47c
+struct ViewerOps  { void Shutdown(); /* 0x007c3ba0 */ void Destroy(); /* 0x007c4000 */ };
+struct PackOps    { void Clear(); /* 0x007db8b0 */ void Destroy(); /* 0x007a41a0 */ };
+struct LocaleOps  { void Shutdown(); /* 0x00695f00 */ void Detach(); /* 0x00695c30 */ };
+struct GarbageOps { void Shutdown(); /* 0x0068c4e0 */ };
+struct SSLOps     { void Shutdown(); /* 0x0094fcc0 */ };
+extern const wchar_t g_1413dcc[];                // 0x01413dcc (L"\ehome\ehshell.exe")
+
 // @ 0x007e9450
-void cAppSystemShutdown(void* self)
+bool cAppSystem::Shutdown()
 {
-    // 1453-byte shutdown sequence not reconstructed; see partial.txt.
-    (void)self;
+    FUN_0067def0(0);
+    if (mResourceManager) {
+        for (int i = 3; i != 0; --i)
+            ((void(__thiscall*)(void*, int, int))VSLOT(mResourceManager, 0x70))(mResourceManager, 0, 0);
+        FUN_006ad850(mResourceManager);
+    }
+    FUN_006b4780();
+    if (mEffectsManager) {
+        FUN_0067dff0(0);
+        if (mEffectsParser) {
+            void* collection = ((void*(__thiscall*)(void*))VSLOT(mEffectsParser, 0x38))(mEffectsParser);
+            VC1(mEffectsManager, 0x68, (int)collection);
+        }
+        int count = (int)(mEffectRefs.mpEnd - mEffectRefs.mpBegin);
+        for (int i = 0; i < count; i++)
+            VC1(mEffectsManager, 0x68, (int)mEffectRefs.mpBegin[i]);
+        mEffectRefs.Erase(mEffectRefs.mpBegin, mEffectRefs.mpEnd);
+        VC0(mEffectsManager, 4);
+        void* p = mEffectsManager;
+        if (p) {
+            mEffectsManager = 0;
+            VC0(p, 0xc);
+        }
+    }
+    if (mEffectsParser) {
+        FUN_0067e000(0);
+        VC0(mEffectsParser, 0xc);
+        void* p = mEffectsParser;
+        if (p) {
+            mEffectsParser = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mGraphicsSystem) {
+        VC0(mGraphicsSystem, 0x14);
+        void* p = mGraphicsSystem;
+        if (p) {
+            mGraphicsSystem = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mMainViewer) {
+        ((ViewerOps*)mMainViewer)->Shutdown();
+        ViewerOps* viewer = (ViewerOps*)mMainViewer;
+        if (viewer) {
+            viewer->Destroy();
+            operator_delete__(viewer);
+        }
+        mMainViewer = 0;
+    }
+    if (mCanvas) {
+        void* hwnd = ((void*(__thiscall*)(void*))VSLOT(mCanvas, 0x94))(mCanvas);
+        FUN_006bbb10(hwnd, mpDropTarget);
+        while (mLockCount)
+            VC0(this, 0x70);
+        FUN_0067dee0(0);
+        VC0(mCanvas, 8);
+        if (mCanvas)
+            VC1(mCanvas, 0, 1);
+        mCanvas = 0;
+    }
+    if (mInputManager) {
+        FUN_008d3120(0);
+        FUN_0067ded0(0);
+        VC0(mInputManager, 8);
+        if (mInputManager)
+            VC1(mInputManager, 0, 1);
+        mInputManager = 0;
+    }
+    if (mPackManager) {
+        ((PackOps*)mPackManager)->Clear();
+        FUN_0067e0d0(0);
+        PackOps* packs = (PackOps*)mPackManager;
+        if (packs) {
+            packs->Destroy();
+            operator_delete__(packs);
+        }
+        mPackManager = 0;
+    }
+    if (mConfigManager) {
+        FUN_0067df40(0);
+        VC0(mConfigManager, 0x10);
+        void* p = mConfigManager;
+        if (p) {
+            mConfigManager = 0;
+            VC0(p, 4);
+        }
+    }
+    FUN_006b3610();
+    if (mLocaleManager)
+        ((LocaleOps*)mLocaleManager)->Shutdown();
+    if (mResourceManager) {
+        FUN_008de1b0(0);
+        FUN_0067dec0(0);
+        VC0(mResourceManager, 8);
+        if (mResourceManager)
+            VC1(mResourceManager, 0, 1);
+        mResourceManager = 0;
+    }
+    FUN_0067df10(0);
+    if (mPreferences) {
+        cPropertyList* p = mPreferences;
+        mPreferences = 0;
+        p->Release();
+    }
+    if (mPropertyManager) {
+        FUN_0067e040(0);
+        VC0(mPropertyManager, 0x14);
+        void* p = mPropertyManager;
+        if (p) {
+            mPropertyManager = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mTelemetry) {
+        FUN_0067e0b0(0);
+        VC0(mTelemetry, 8);
+        AppInit::cTelemetry* t = mTelemetry;
+        if (t) {
+            mTelemetry = 0;
+            VC0((char*)t + 8, 4);
+        }
+    }
+    if (mCommandServer) {
+        FUN_006895c0(0);
+        VC0(mCommandServer, 0x14);
+        if (mCommandServer)
+            VC1(mCommandServer, 8, 1);
+        mCommandServer = 0;
+    }
+    if (mLocaleManager) {
+        FUN_0067e060(0);
+        ((LocaleOps*)mLocaleManager)->Detach();
+        void* p = mLocaleManager;
+        if (p) {
+            mLocaleManager = 0;
+            VC0(p, 8);
+        }
+    }
+    if (mCheatManager) {
+        FUN_0067e030(0);
+        VC0(mCheatManager, 0x10);
+        IRefObj* p = mCheatManager;
+        if (p) {
+            mCheatManager = 0;
+            VC0(p, 4);
+        }
+    }
+    if (mMessageServer) {
+        FUN_00883870(0);
+        FUN_0067deb0(0);
+        VC0(mMessageServer, 8);
+        if (mMessageServer)
+            VC1(mMessageServer, 0, 1);
+        mMessageServer = 0;
+    }
+    if (mJobManager) {
+        VC0(mJobManager, 0xc);
+        if (mJobManager)
+            VC1(mJobManager, 0, 1);
+        mJobManager = 0;
+        FUN_0068f4c0(0);
+    }
+    if (mGarbageMan) {
+        FUN_0068c4d0();
+        FUN_0067e0a0(0);
+        GarbageOps* garbage = (GarbageOps*)mGarbageMan;
+        if (garbage) {
+            garbage->Shutdown();
+            operator_delete__(garbage);
+        }
+        mGarbageMan = 0;
+    }
+    FUN_00929ca0();
+    if (mIDGen) {
+        FUN_0067e080(0);
+        if (mIDGen)
+            VC1(mIDGen, 0, 1);
+        mIDGen = 0;
+    }
+    FUN_00c2e4e0();
+    FUN_007cdd80();
+    FUN_00936410(0);
+    ((void(__thiscall*)(void*, int))VSLOT(&mPluginLibraries, 0x18))(&mPluginLibraries, 1);
+    VC0(&mPluginLibraries, 8);
+    void* stub = FUN_0094cd50(0);
+    if (stub) {
+        VC0(stub, 8);
+        VC1(stub, 0, 1);
+    }
+    void* ssl = FUN_0094f0d0();
+    if (ssl) {
+        ((SSLOps*)ssl)->Shutdown();
+        FUN_0094f0e0(0);
+        VC1(ssl, 0, 1);
+    }
+    if (mServerCheatFlag) {
+        WStr path;
+        wchar_t buffer[0x100];
+        GetSystemPath(2, buffer, 0);
+        path.assignC(buffer);
+        path.appendRaw(g_1413dcc);
+        FUN_006bb4b0(path.mpBegin, g_13ec47c, 0);
+    }
+    return true;
 }
 
 extern const char g_13eb898[];       // 0x013eb898 (the key filter's vtable)

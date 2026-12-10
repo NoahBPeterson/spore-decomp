@@ -16,3 +16,4 @@
 007e7b50 0 inline: cAppSystem logging setup complete (LocalLogging.txt or Logging.txt, sinclude, SetNames); retail does not update the unwind state around the final string clean-up
 007e9a00 0 schedule: cAppSystem::LoadEffectCollections complete (unload, id list, key list per collection); register allocation and the frame size differ
 007ea2f0 0 inline: app-control cheat constructor complete (cArgumentSpec with 13 options); ours stores its own vtable first, then retail's
+007e9450 0 inline: cAppSystem::Shutdown complete (every subsystem torn down in retail order, the media-center shell launch at the end); retail inlines the effect-reference vector clear, ours calls 0x00e25bd0
