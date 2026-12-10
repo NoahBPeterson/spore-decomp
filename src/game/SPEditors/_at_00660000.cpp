@@ -184,51 +184,87 @@ struct ObjA { char pad0[0xc]; void* c; };
 struct ObjB { char pad0[0xc]; void* c; };
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
                    int file, int line);   // 0x00f473a0 (EA allocator, 6 args)
-struct SpHandler {                          // refcounted handler: [vt][refcount](+field)
-    virtual void v0();
-    virtual void AddRef();                  // +0x04
-    virtual void Release();                 // +0x08
-    int mRefCount;                          // +0x04 in memory: vptr is at +0
-    SpHandler() : mRefCount(0) {}
+extern "C" char g_14004e0[];   // vtable of SpHandlerB
+extern "C" char g_1400500[];   // vtables of the eight 8-byte handlers (0x20 apart)
+extern "C" char g_1400520[];
+extern "C" char g_1400540[];
+extern "C" char g_1400560[];
+extern "C" char g_1400580[];
+extern "C" char g_14005a0[];
+extern "C" char g_14005c0[];
+extern "C" char g_14005e0[];
+extern "C" char g_1400600[];   // vtable of SpHandlerA
+// Refcounted handler: [vtable][refcount](+kind).  The vtables are retail data, so the objects hold
+// the vtable pointer themselves; slot 1 (+4) is AddRef, slot 2 (+8) is Release.
+struct SpHandlerIface {   // never constructed: calls go through the object's own vtable pointer
+    virtual void v0() = 0;
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
 };
-template <int N> struct SpHandlerN : SpHandler {      // eight distinct 8-byte handler classes
-    virtual void Apply();
+struct SpHandler {
+    void** mpVtbl;
+    int mRefCount;
+    SpHandler(void* vt) { mRefCount = 0; mpVtbl = (void**)vt; }
+    void AddRef()  { ((SpHandlerIface*)this)->AddRef(); }
+    void Release() { ((SpHandlerIface*)this)->Release(); }
+};
+struct SpHandlerN : SpHandler {                       // eight distinct 8-byte handler classes
+    SpHandlerN(void* vt) : SpHandler(vt) {}
 };
 struct SpHandlerA : SpHandler {                        // vtable 0x01400600, 12 bytes
     int mKind;
-    SpHandlerA(int k) : mKind(k) {}
-    virtual void Apply();
+    SpHandlerA(int k) : SpHandler(g_1400600) { mKind = k; }
 };
 struct SpHandlerB : SpHandler {                        // vtable 0x014004e0, 12 bytes
     int mKind;
-    SpHandlerB(int k) : mKind(k) {}
-    virtual void Apply();
+    SpHandlerB(int k) : SpHandler(g_14004e0) { mKind = k; }
 };
 struct SpHandlerVec {                       // global vector of refcounted handlers (0x015fb120)
     SpHandler** mBegin;                     // +0x00
     SpHandler** mEnd;                       // +0x04
     SpHandler** mCap;                       // +0x08
-    void DoInsertValueEnd(SpHandler** pos, const struct SpRef& v);   // 0x005c8480 (thiscall, ret 8)
+    void DoInsertValueEnd(SpHandler** pos, const struct SpRefSlot& v);   // 0x005c8480 (thiscall, ret 8)
 };
 extern SpHandlerVec gSpHandlers;            // 0x015fb120
+struct SpRefSlot { SpHandler* mp; };
 struct SpRef {                              // AutoRefCount<SpHandler>
     SpHandler* mp;
     SpRef(SpHandler* q) { mp = q; if (q) q->AddRef(); }
     ~SpRef() { if (mp) mp->Release(); }
 };
 #define REGISTER_HANDLER(EXPR) { \
-    SpHandler* raw = EXPR; \
-    SpRef r(raw); \
+    SpHandler* p = EXPR; \
+    SpRefSlot r; \
+    r.mp = p; \
+    if (p) p->AddRef(); \
     if (gSpHandlers.mEnd < gSpHandlers.mCap) { \
-        SpHandler** slot = gSpHandlers.mEnd; \
-        gSpHandlers.mEnd = slot + 1; \
+        SpHandler** slot = gSpHandlers.mEnd++; \
         if (slot) { \
-            *slot = r.mp; \
-            if (r.mp) r.mp->AddRef(); \
+            *slot = p; \
+            if (p) p->AddRef(); \
         } \
     } else { \
         gSpHandlers.DoInsertValueEnd(gSpHandlers.mEnd, r); \
+        p = r.mp; \
     } \
+    if (p) p->Release(); \
+}
+#define REGISTER_HANDLER_LAST(EXPR) { \
+    SpHandler* p = EXPR; \
+    SpRefSlot r; \
+    r.mp = p; \
+    if (p) p->AddRef(); \
+    if (gSpHandlers.mEnd < gSpHandlers.mCap) { \
+        SpHandler** slot = gSpHandlers.mEnd++; \
+        if (slot) { \
+            *slot = p; \
+            if (p) p->AddRef(); \
+        } \
+    } else { \
+        gSpHandlers.DoInsertValueEnd(gSpHandlers.mEnd, r); \
+        p = r.mp; \
+    } \
+    if (p) return p->Release(); \
 }
 #define NEW_SP(T, args) new ("Sporepedia", 0, 0, 0, 0) T args
 // ---- items of slice s0066afd0 end
@@ -617,14 +653,14 @@ void __cdecl FUN_0066b0c0(unsigned** vec)
 // @ 0x0066b480
 void __cdecl FUN_0066b480()
 {
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<0>, ()))
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<1>, ()))
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<2>, ()))
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<3>, ()))
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<4>, ()))
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<5>, ()))
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<6>, ()))
-    REGISTER_HANDLER(NEW_SP(SpHandlerN<7>, ()))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_1400500)))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_1400520)))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_1400540)))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_1400560)))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_1400580)))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_14005a0)))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_14005c0)))
+    REGISTER_HANDLER(NEW_SP(SpHandlerN, (g_14005e0)))
     REGISTER_HANDLER(NEW_SP(SpHandlerA, (0)))
     REGISTER_HANDLER(NEW_SP(SpHandlerA, (1)))
     REGISTER_HANDLER(NEW_SP(SpHandlerA, (2)))
@@ -632,5 +668,5 @@ void __cdecl FUN_0066b480()
     REGISTER_HANDLER(NEW_SP(SpHandlerB, (1)))
     REGISTER_HANDLER(NEW_SP(SpHandlerB, (2)))
     REGISTER_HANDLER(NEW_SP(SpHandlerB, (3)))
-    REGISTER_HANDLER(NEW_SP(SpHandlerB, (4)))
+    REGISTER_HANDLER_LAST(NEW_SP(SpHandlerB, (4)))
 }

@@ -17,12 +17,12 @@ extern "C" void* __cdecl EA_operator_new(int size, const char* name, int a, int 
 extern "C" void __cdecl SPUIHelpers_UpdateMouseFocus(int v);
 int __cdecl GetSetting3();   // 0x00401030
 static inline void* SP_AssetBrowser() { return (void*)GetSetting3(); }
-extern "C" void* __cdecl SP_ConfigManager();
-extern "C" void* __cdecl SP_AuthManager();
+extern "C" void* __cdecl SP_ConfigManager();   // 0x0067dd30
+extern "C" void* __cdecl SP_AuthManager();   // 0x00607a60
 extern "C" void* __cdecl SP_PropertyManager();
 void* __cdecl MessageServer();   // 0x0067dcc0
 static inline void* SP_MessageServer() { return MessageServer(); }
-extern "C" bool __fastcall FUN_006418e0(void* p);
+extern "C" bool __fastcall FUN_006418e0(void* p);   // 0x006418e0
 extern "C" void* __fastcall FUN_00656240(void* a, void* b);
 extern "C" void FUN_00654e20();
 extern "C" char g_13f6b3c[];
@@ -222,7 +222,6 @@ inline void AssignLayout(void** slot, void* p) {
 extern cPropertyList* g_pAppProperties;                // 0x15fd918
 struct G {
     void FUN_00834930(int a);
-    void FUN_006596b0();
     void FUN_00657ad0(int a);
     void FUN_00657e60();
     void FUN_00659ec0();
@@ -379,6 +378,8 @@ struct cSPUIAssetView_s0065_a070 {
     void  FUN_006589d0(char force);                               // 0x006589d0 (ret 4)
     void  FUN_00658c70(struct UIEvent_s0065_7bc0* ev);            // 0x00658c70 (ret 4)
     void  FUN_00659a20();                                         // 0x00659a20
+    void  FUN_006596b0();                                         // 0x006596b0
+    void  FUN_00659270();                                         // 0x00659270
     void  m57640(void* a1, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7, void** out, void* a9);   // 0x00657640 (ret 0x24)
 };
 struct SpVec {
@@ -425,21 +426,93 @@ void SetEnabled(VObj* o, int, bool b);  // 0x00657420
 struct LayoutCtorStub {
   void* Ctor();  // 0x00810000
 };
+struct SiblingWinChild {  // object at SiblingWin+0x54
+  virtual void c0();
+  virtual void Release_c1();
+  virtual void c2();
+  virtual void c3();
+  virtual SiblingWinChild* GetOwner();  // +0x10
+  virtual void c5();
+  virtual void c6();
+  virtual void c7();
+  virtual void c8();
+  virtual void c9();
+  virtual void c10();
+  virtual void c11();
+  virtual void c12();
+  virtual void c13();
+  virtual void c14();
+  virtual void c15();
+  virtual void c16();
+  virtual void c17();
+  virtual void c18();
+  virtual void c19();
+  virtual void c20();
+  virtual void c21();
+  virtual void c22();
+  virtual void c23();
+  virtual void c24();
+  virtual void c25();
+  virtual void c26();
+  virtual void c27();
+  virtual void c28();
+  virtual void c29();
+  virtual void c30();
+  virtual void c31();
+  virtual void c32();
+  virtual void c33();
+  virtual void c34();
+  virtual void c35();
+  virtual void c36();
+  virtual void c37();
+  virtual void c38();
+  virtual void c39();
+  virtual void c40();
+  virtual void c41();
+  virtual void c42();
+  virtual void c43();
+  virtual void c44();
+  virtual void c45();
+  virtual void c46();
+  virtual void c47();
+  virtual void c48();
+  virtual void c49();
+  virtual void c50();
+  virtual void c51();
+  virtual void c52();
+  virtual void c53();
+  virtual void c54();
+  virtual void c55();
+  virtual void RemoveWindow(SiblingWinChild*);  // slot 56, +0xe0
+};
 struct SiblingWin {
-  void** vt;
-  char pad[0x13];
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void v4();
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void v8();
+  virtual void v9();
+  virtual void v10();
+  virtual void v11();
+  virtual void v12();
+  virtual void v13();
+  virtual void v38(bool);                   // slot 14, +0x38
+  virtual void v3c(ResourceKey*);  // slot 15, +0x3c
+  virtual void v40();                       // slot 16, +0x40
+  char pad[0x13 - 0x0];
   bool m17;
   char pad18[4];
-  int m1c;             // +0x1c
-  ILayoutObj* mpLayout;  // +0x20
-  void* mpParent;      // +0x24
+  bool m1c;            // +0x1c
+  cSPUILayout* mpLayout;  // +0x20
+  EA::UTFWin::IWindow* mpParent;      // +0x24
   char pad28[0x2c];
-  void* m54;           // +0x54
+  SiblingWinChild* m54;           // +0x54
   char pad58[0x9c];
   bool mf4;            // +0xf4
-  void v38(bool);
-  void v3c(ResourceKey*);
-  void v40();
   // @ 0x0065af90
   void FUN_0065af90(bool active, int unused);
 };
@@ -672,30 +745,24 @@ void cSPUIAssetView::m57460(bool b)
     self->mBf4 = b;
     if (self->mPublished) {
         void* res = 0;
-        if (self->mP90 == 0) {
-            res = 0;
-        }
-        else {
+        if (self->mP90 != 0)
             res = vcp1((char*)self->mP90 + 0x10, 0xc, 0x13d55dc8);
-        }
-        bool f1 = false, f2 = false;
-        if (res) {
-            f1 = FUN_006418e0(res) != 0;
-            f2 = ((long long(__thiscall*)(void*))(*(void**)((char*)*(void**)res + 0x54)))(res) != 0;
-        }
+        bool f1 = res && FUN_006418e0(res);
+        bool f2 = res && ((long long(__thiscall*)(void*))(*(void**)((char*)*(void**)res + 0x54)))(res) != 0;
         void* cfg = SP_ConfigManager();
         bool cfgv = (vcr1(cfg, 0x30, 0x5de7b4a) != 0);
-        bool authv = vcr0(SP_AuthManager(), 0x24) != 0;
+        void* auth = SP_AuthManager();
+        bool authv = ((bool(__thiscall*)(void*))(*(void**)((char*)*(void**)auth + 0x24)))(auth);
         bool en;
-        if (b && !cfgv && !authv && (f1 == authv) && (f2 != authv)) {
-            void* app = *(void**)0x15fd918;
-            void* pm = *(void**)((char*)app + 0x3c);
+        if (b && !cfgv && !authv && f1 == authv && f2 != authv) {
+            void* pm = *(void**)((char*)g_pAppProperties + 0x3c);
             en = (*(int*)((char*)pm + 0x118) == 0);
         }
         else {
             en = false;
         }
-        vc2(self->mPublished, 0x7c, 2, en ? 1 : 0);
+        b = en;  // retail reuses the argument slot and pushes it whole
+        vc2(self->mPublished, 0x7c, 2, *(int*)&b);
         vc2(self->mPublished, 0x7c, 0x10, en ? 0 : 1);
     }
     if (self->mBf6) {
@@ -898,28 +965,29 @@ void AssetView::SetWindowArea(char animate)
     char* s = (char*)this;
     if (!*(void**)(s + 0x4c) || !*(void**)(s + 0x50))
         return;
+    int a = *(int*)&animate;  // retail pushes the whole argument slot
     {
         void* w = *(void**)(s + 0x4c);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, animate);
+        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, a);
     }
     {
         void* w = *(void**)(s + 0x50);
-        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, animate);
+        (*(void(__thiscall**)(void*, int, int))((char*)*(void**)w + 0x7c))(w, 1, a);
     }
-    SetFirstUpdate(s[0x15]);
+    SetFirstUpdate((unsigned char)s[0x15]);
     if (!*(void**)(s + 0x28) || !*(void**)(s + 0x24) || !s[0xfc])
         return;
     void* target = *(void**)(s + 0x24);
     float* r = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)target + 0x38))(target);
-    float x0 = r[0], y0 = r[1], x1 = r[2], y1 = r[3];
+    float v[4] = { r[0], r[1], r[2], r[3] };
     if (!animate) {
         void* src = *(void**)(s + 0x4c);
         float* r2 = (float*)(*(void*(__thiscall**)(void*))((char*)*(void**)src + 0x34))(src);
-        y1 = (r2[3] - r2[1]) + y1;
+        v[3] = (r2[3] - r2[1]) + v[3];
     }
     void* dst = *(void**)(s + 0x28);
-    (*(void(__thiscall**)(void*, float, float))((char*)*(void**)dst + 0x74))(dst, x1 - x0,
-                                                                             y1 - y0);
+    (*(void(__thiscall**)(void*, float, float))((char*)*(void**)dst + 0x74))(dst, v[2] - v[0],
+                                                                             v[3] - v[1]);
 }
 
 struct UIEvent_s0065_7bc0 {
@@ -1278,119 +1346,152 @@ void FUN_00659340(void* self)
 void FUN_006593c0(void* self)
 { (void)self; }
 
+// Objects reached through the asset view's pointers in FUN_006596b0.
+struct AVThumbSource {      // +0x90: slot 6 (0x18) and slot 7 (0x1c) fill a 3-dword key, slot 22 (0x58) picks which
+  virtual void t0();
+  virtual void t1();
+  virtual void t2();
+  virtual void t3();
+  virtual void t4();
+  virtual void t5();
+  virtual unsigned* GetKeyA(unsigned* out);
+  virtual unsigned* GetKeyB(unsigned* out);
+  virtual void t8();
+  virtual void t9();
+  virtual void t10();
+  virtual void t11();
+  virtual void t12();
+  virtual void t13();
+  virtual void t14();
+  virtual void t15();
+  virtual void t16();
+  virtual void t17();
+  virtual void t18();
+  virtual void t19();
+  virtual void t20();
+  virtual void t21();
+  virtual bool IsFlipped();
+};
+struct AVAreaWindow {       // +0x40: slot 14 (0x38) returns the window rectangle
+  virtual void t0();
+  virtual void t1();
+  virtual void t2();
+  virtual void t3();
+  virtual void t4();
+  virtual void t5();
+  virtual void t6();
+  virtual void t7();
+  virtual void t8();
+  virtual void t9();
+  virtual void t10();
+  virtual void t11();
+  virtual void t12();
+  virtual void t13();
+  virtual float* GetArea();
+};
+struct AVImageView {        // result of UIImageView(): slot 0 and slot 1 are the reference-count pair
+  virtual void AddRef();
+  virtual void Release();
+};
+struct AVRasterImage {      // UI::Image over an asset's raster (0x14 bytes)
+  AVRasterImage* Ctor(void* raster);   // 0x008333b0
+  int GetC();                          // 0x008332a0
+  int GetE();                          // 0x008332d0
+};
+struct AVImageViewMem {
+  AVImageView* Ctor(AVRasterImage* img, int c, int e, float u0, float v0, float u1, float v1, int flag);   // 0x009579f0
+};
+
+extern "C" char g_13ffd40[];   // "UI/Image"
 // @ 0x006596b0
-void FUN_006596b0(void* pSelf)
+void cSPUIAssetView_s0065_a070::FUN_006596b0()
 {
-    char* self = (char*)pSelf;
+    if (!mpField98 || !mpField9c)
+        FUN_00659270();
 
-    // Both asset images must be available; otherwise rescan the list.
-    if (*(int*)(self + 0x98) == 0 || *(int*)(self + 0x9c) == 0)
-        FUN_00659270(pSelf);
-
-    void* pThumb = *(void**)(self + 0x90);
-    if (pThumb == 0)
+    AVThumbSource* t = (AVThumbSource*)mP90;
+    if (!t)
         return;
+#define THUMB ((AVThumbSource*)mP90)
 
-    // ---------------- main image (self+0x3c) ----------------
-    if (*(int*)(self + 0x3c) != 0) {
-        bool bZoomed = ((bool (*)(void*))(*(void***)pThumb)[0x58 / 4])(pThumb);
-        if (!bZoomed) {
-            if (*(int*)(self + 0x98) == 0) {
-                // No asset image: just give the window the thumbnail bitmap.
-                void* pBitmap = ((void* (*)(void*, int))(*(void***)pThumb)[0x18 / 4])(pThumb, -1);
-                SPUIHelpers_SetWindowImage(*(void**)(self + 0x3c), pBitmap, -1);
-            } else {
-                // Build a UIImage over the asset's image and hand it to the window.
-                UIImageS69* pImage = 0;
-                void* pSrc = DbgNew(0x14, "\x01", 0, 0, 0, 0);
-                if (pSrc)
-                    pSrc = (void*)S69::UI::Image::Image(*(void**)(self + 0x98));
-                void* pMem = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
-                if (pMem) {
-                    pImage = (UIImageS69*)pMem;
-                    pImage->Init(pSrc, (void*)((RefHolder*)pSrc)->GetC(), (void*)((RefHolder*)pSrc)->GetE());
-                    if (pImage)
-                        ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
-                }
-                FUN_008068D0(*(void**)(self + 0x3c), pImage, -1);
-                if (pImage)
-                    pImage->Release();
-            }
+    // ---------------- window at +0x3c ----------------
+    if (mWinAuthor) {
+        if (t->IsFlipped()) {
+            FUN_008068D0(mWinAuthor, 0, -1);
+        } else if (mpField98) {
+            void* mem = EASTL_Alloc(0x14, g_13f6b3c, 0, 0, 0, 0);
+            AVRasterImage* src = mem ? ((AVRasterImage*)mem)->Ctor(mpField98) : 0;
+            void* mem2 = EASTL_Alloc(0x2c, g_13ffd40, 0, 0, 0, 0);
+            AVImageView* view = mem2 ? ((AVImageViewMem*)mem2)->Ctor(src, src->GetC(), src->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0) : 0;
+            if (view)
+                view->AddRef();
+            FUN_008068D0(mWinAuthor, view, -1);
+            if (view)
+                view->Release();
         } else {
-            FUN_008068D0(*(void**)(self + 0x3c), 0, -1);
+            unsigned tmp1[3];
+            void* w = mWinAuthor;
+            SPUIHelpers_SetWindowImage(w, THUMB->GetKeyA(tmp1), -1);
         }
     }
 
-    // ---------------- rollover image (self+0x40) ----------------
-    if (*(int*)(self + 0x40) == 0)
+    // ---------------- window at +0x40 ----------------
+    if (!mWinTimestamp)
         return;
 
-    float fRect[3] = { 0.0f, 0.0f, 0.0f };
-    bool bZoomed2 = ((bool (*)(void*))(*(void***)pThumb)[0x58 / 4])(pThumb);
-
-    int nAsset;
-    void* pSrcRect;
-    if (!bZoomed2) {
-        nAsset = *(int*)(self + 0x9c);
-        pSrcRect = ((void* (*)(void*, float*))(*(void***)pThumb)[0x1c / 4])(pThumb, fRect);
+    unsigned key[3] = { 0, 0, 0 };
+    unsigned tmp[3];
+    void* raster;
+    bool flipped;
+    unsigned* got;
+    if (THUMB->IsFlipped()) {
+        flipped = true;
+        raster = mpField98;
+        got = THUMB->GetKeyA(tmp);
     } else {
-        nAsset = *(int*)(self + 0x98);
-        pSrcRect = ((void* (*)(void*, float*))(*(void***)pThumb)[0x18 / 4])(pThumb, fRect);
+        flipped = false;
+        raster = mpField9c;
+        got = THUMB->GetKeyB(tmp);
     }
-    float fSrc[3];
-    fSrc[0] = ((float*)pSrcRect)[0];
-    fSrc[1] = ((float*)pSrcRect)[1];
-    fSrc[2] = ((float*)pSrcRect)[2];
+    key[0] = got[0];
+    key[1] = got[1];
+    key[2] = got[2];
 
-    if (nAsset == 0) {
-        SPUIHelpers_SetWindowImage(*(void**)(self + 0x40), fSrc, -1);
-        return;
-    }
-
-    void* pSrc = DbgNew(0x14, "\x01", 0, 0, 0, 0);
-    if (pSrc)
-        pSrc = (void*)S69::UI::Image::Image((void*)nAsset);
-
-    // Fit the source rect into the window's client rect.
-    float fOffY = 0.0f;
-    float fOffX = 0.0f;
-    float fScaleX = 1.0f;
-    float fScaleY = 1.0f;
-    if (bZoomed2) {
-        void* pWin = *(void**)(self + 0x40);
-        int nSrcW = (int)((RefHolder*)pSrc)->GetC();
-        int nSrcH = (int)((RefHolder*)pSrc)->GetE();
-        float* pRect = ((float* (*)(void*))(*(void***)pWin)[0x38 / 4])(pWin);
-        float fWinW = pRect[2];
-        float fWinX = pRect[0];
-        float* pRect2 = ((float* (*)(void*))(*(void***)pWin)[0x38 / 4])(pWin);
-        float fWinH = pRect2[3] - pRect2[1];
-
-        if (nSrcW > 0 && nSrcH > 0 && fWinW - fWinX > 0.0f && fWinH > 0.0f) {
-            float fAspectSrc = (fWinW - fWinX) / fWinH;
-            float fRatio = fAspectSrc / ((float)nSrcW / (float)nSrcH);
-            if (1.0f <= fAspectSrc) {
-                fScaleY = 1.0f / fRatio;
-                fOffX = (1.0f - fScaleY) * 0.5f;
-            } else {
-                fOffY = (1.0f - fRatio) * 0.5f;
-                fScaleX = fRatio;
+    if (raster) {
+        void* mem = EASTL_Alloc(0x14, g_13f6b3c, 0, 0, 0, 0);
+        AVRasterImage* src = mem ? ((AVRasterImage*)mem)->Ctor(raster) : 0;
+        float u0 = 0.0f, v0 = 0.0f, u1 = 1.0f, v1 = 1.0f;
+        if (flipped) {
+            float c = (float)src->GetC();
+            float e = (float)src->GetE();
+            float* r = ((AVAreaWindow*)mWinTimestamp)->GetArea();
+            float w = r[2] - r[0];
+            r = ((AVAreaWindow*)mWinTimestamp)->GetArea();
+            float h = r[3] - r[1];
+            if (c > 0.0f && e > 0.0f && w > 0.0f && h > 0.0f) {
+                float winAspect = w / h;
+                float ratio = winAspect / (c / e);
+                if (1.0f > winAspect) {
+                    u1 = ratio;
+                    u0 = (1.0f - ratio) * 0.5f;
+                } else {
+                    v1 = 1.0f / ratio;
+                    v0 = (1.0f - v1) * 0.5f;
+                }
             }
         }
+        void* mem2 = EASTL_Alloc(0x2c, g_13ffd40, 0, 0, 0, 0);
+        AVImageView* view = mem2 ? ((AVImageViewMem*)mem2)->Ctor(src, src->GetC(), src->GetE(), u0, v0, u1, v1, 0) : 0;
+        if (view)
+            view->AddRef();
+        FUN_008068D0(mWinTimestamp, view, -1);
+        if (view)
+            view->Release();
+    } else {
+        SPUIHelpers_SetWindowImage(mWinTimestamp, key, -1);
     }
-
-    void* pMem = DbgNew(0x2c, "UI/Image", 0, 0, 0, 0);
-    UIImageS69* pImage = 0;
-    if (pMem) {
-        pImage = (UIImageS69*)pMem;
-        pImage->Init(pSrc, (void*)((RefHolder*)pSrc)->GetC(), (void*)((RefHolder*)pSrc)->GetE());
-        if (pImage)
-            ((void (*)(UIImageS69*))(*(void***)pImage)[0])(pImage);
-    }
-    FUN_008068D0(*(void**)(self + 0x40), pImage, -1);
-    if (pImage)
-        pImage->Release();
 }
+#undef THUMB
 
 bool __cdecl IsBakeableType(uint32_t type, uint8_t useSpecial);               // 0x004bbe20
 extern "C" void* __cdecl CastSub(void** p);                                   // 0x00657440
@@ -1582,7 +1683,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
     SetFirstUpdate(mFirstUpdate);
     AssignWin_s0065_a070(&mWinAuthor, mLayout->FindWindowByID(0xf3c6d819, 1));
     AssignWin_s0065_a070(&mWinTimestamp, mLayout->FindWindowByID(0x13d938db, 1));
-    ((G*)this)->FUN_006596b0();
+    FUN_006596b0();
 
     AssignWin_s0065_a070(&mWinLoading, mLayout->FindWindowByID(0x53d6fe29, 1));
     if (mWinLoading) {
@@ -1862,46 +1963,46 @@ void SiblingWin::FUN_0065af90(bool active, int)
   ResourceKey k;
   v3c(&k);
   if (k.a == g_key_1526560.mInstance && k.b == g_key_1526560.mType && k.c == g_key_1526560.mGroup && active) {
-    if ((int)(((int*)g_15fa01c - (int*)g_15fa018)) <= (int)g_15f9f40_s0065_af90)
-      SporepediaVecSetSize((int)g_15f9f40_s0065_af90 + 1);
-    ILayoutObj* pNew = (ILayoutObj*)g_15fa018[g_15f9f40_s0065_af90];
-    ILayoutObj* pOld = mpLayout;
-    g_15f9f40_s0065_af90 = g_15f9f40_s0065_af90 + 1;
+    if (g_15f9f40 >= (int)(((int*)g_sporeVec.end - (int*)g_sporeVec.begin)))
+      SporepediaVecSetSize(g_15f9f40 + 1);
+    cSPUILayout* pNew = ((cSPUILayout**)g_sporeVec.begin)[g_15f9f40];
+    g_15f9f40 = g_15f9f40 + 1;
+    cSPUILayout* pOld = mpLayout;
     if (pNew != pOld) {
       if (pNew)
-        pNew->a1();
+        pNew->AddRef();
       mpLayout = pNew;
       if (pOld)
-        pOld->a2();
+        pOld->Release();
     }
-    m1c = 1;
+    m1c = true;
   } else {
     void* obj = operator_new_ea(0x18, "Sporepedia", 0, 0, 0, 0);
-    ILayoutObj* pNew = obj ? (ILayoutObj*)((LayoutCtorStub*)obj)->Ctor() : 0;
-    ILayoutObj* pOld = mpLayout;
+    cSPUILayout* pNew;
+    if (obj)
+      pNew = new (obj) cSPUILayout();
+    else
+      pNew = 0;
+    cSPUILayout* pOld = mpLayout;
     if (pNew != pOld) {
       if (pNew)
-        pNew->a1();
+        pNew->AddRef();
       mpLayout = pNew;
       if (pOld)
-        pOld->a2();
+        pOld->Release();
     }
-    mpLayout->a43();  // placeholder for Init
-    m1c = 0;
+    mpLayout->Init(*(EA::ResourceMan::Key*)&k, true, 0x5b598fa);
+    m1c = false;
   }
-  mpLayout->a65(mpParent);
-  mpLayout->a66((void*)&SetEnabled);
+  mpLayout->SetParentWin(mpParent, true, 0x5b598fa);
+  mpLayout->SetReloadCallback((void(__cdecl*)(void*, cSPUILayout*, bool))&SetEnabled, this);
   v40();
-  if (m54) {
-    ILayoutObj* p = (ILayoutObj*)m54;
-    int v = p->a43();  // 0x10 slot accessor stand-in
-    (void)v;
-    if (p->a43()) {
-      ILayoutObj* q = (ILayoutObj*)p->a43();
-      q->a56();
-      ILayoutObj* r = (ILayoutObj*)m54;
+  if (m54 && m54->GetOwner()) {
+    m54->GetOwner()->RemoveWindow(m54);
+    if (m54) {
+      SiblingWinChild* c = m54;
       m54 = 0;
-      r->a1();
+      c->Release_c1();
     }
   }
   v38(mf4);
