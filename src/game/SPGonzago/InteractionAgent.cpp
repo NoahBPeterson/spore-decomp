@@ -870,15 +870,27 @@ E12* UninitCopy12(E12* first, E12* last, E12* dest)
 }
 
 // @ 0x00478620
+void QuickSortImpl(SortKey* first, SortKey* last, int depth, KeyLess pred);
+float* InsertionSort8F(float* first, float* last);
+void InsertionSort8F2(float* first, float* last);
 void IntrosortRange(char* first, char* last, char pred)
 {
     if (first != last) {
-        uint n = (uint)(last - first) >> 3;
-        uint depth = 0;
-        for (uint t = n; t != 0; t >>= 1) ++depth;
+        int n = (int)(last - first) >> 3;
+        int log2plus1 = 0;
+        while (n != 0) {
+            n >>= 1;
+            ++log2plus1;
+        }
+        KeyLess less;
         (void)pred;
-        // introsort: depth-limited quicksort then insertion sort
-        (void)depth;
+        QuickSortImpl((SortKey*)first, (SortKey*)last, log2plus1 * 2 - 2, less);
+        if (((int)(last - first) >> 3) > 28) {
+            InsertionSort8F((float*)first, (float*)(first + 0xe0));
+            InsertionSort8F2((float*)(first + 0xe0), (float*)last);
+        } else {
+            InsertionSort8F((float*)first, (float*)last);
+        }
     }
 }
 
