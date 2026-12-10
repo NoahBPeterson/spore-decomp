@@ -65,4 +65,3 @@ extern "C" bool __cdecl FUN_00b95d50(float a4, float a8, float a12, float a16, f
     }
     return (bool)((false));
 }
-
