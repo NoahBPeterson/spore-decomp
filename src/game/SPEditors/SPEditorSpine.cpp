@@ -649,6 +649,41 @@ static hkRefObj* hkAlloc(int size) {
 }
 }
 namespace SP {
+struct SpineVec2 {
+  float x, y;
+};
+// the editor block as the spine sees it (child list, spine coordinates, flags)
+struct SpineBlock {
+  virtual void v0();
+  virtual void AddRef();
+  virtual void Release();
+  char pad04[0x340 - 0x04];
+  SpineBlock** mpChildrenBegin;       // +0x340 (a vector: begin, end, capacity, allocator)
+  SpineBlock** mpChildrenEnd;         // +0x344
+  SpineBlock** mpChildrenCapacity;    // +0x348
+  unsigned mChildrenAllocator[2];     // +0x34c
+  char pad354[0xdc0 - 0x354];
+  SpineVec2 mSpineParam;              // +0xdc0
+  unsigned mFlags;                    // +0xdc8
+};
+// eastl::fixed_vector<SpineBlock*, 8>: the inline 8-element buffer comes first
+struct __declspec(align(8)) SpineBlockList {
+  SpineBlock** mpBegin;               // +0x00
+  SpineBlock** mpEnd;                 // +0x04
+  SpineBlock** mpCapacity;            // +0x08
+  unsigned mAllocator[2];             // +0x0c
+  unsigned mOverflow;                 // +0x14
+  void* mBuffer[8];                   // +0x18
+  SpineBlockList()
+  {
+    mpBegin = mpEnd = (SpineBlock**)mBuffer;
+    mpCapacity = mpBegin + 8;
+    mOverflow = 0;
+  }
+  SpineBlockList& CopyFrom(const void* source);   // 0x00453f20
+};
+}
+namespace SP {
 // eastl::vector<T*> with the sp_vector_allocator: begin, end, capacity
 struct LimbVec {
   void** mpBegin;     // +0
@@ -701,6 +736,8 @@ class cSpine76 {
   LimbVec mLimbs;            // +0x108
   char pad114[8];
   float mVertebraHalfWidth;  // +0x11c
+  void* mpCurve120;          // +0x120
+  void* mpCurve124;          // +0x124
 
   void SetTuning(int unused);                        // 005d2740
   void Refresh();                                    // 005d2790 (tail-jumps into 005d1f30, so no stack args)
@@ -709,6 +746,8 @@ class cSpine76 {
   __declspec(noinline) void FUN_005d1d40();          // 005d1d40
   void FUN_005d1f30();                               // 005d1f30 (ReconstructChain)
   void DisableBody();                                // 005d14a0
+  bool UpdateBlockCoordinates();                     // 005d1640
+  struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 005cf110
   void EnableBody();                                 // 005d1530
   __declspec(noinline) void FUN_005d2480(int key);   // 005d2480
   __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 005d25c0
@@ -2168,8 +2207,38 @@ void cSpine75::SetFlag(bool enable, int)
 
 // @ 0x005d1640
 namespace SP {
-void FUN_005d1640(int)
-{}
+bool cSpine76::UpdateBlockCoordinates()
+{
+  if (!mpCurve120 || !mpCurve124)
+    return false;
+  SpineBlock* block = (SpineBlock*)mFirstVertebra;
+  while (block) {
+    SpineBlockList children;
+    children.CopyFrom(&block->mpChildrenBegin);
+    for (unsigned int i = 0; i < (unsigned int)(children.mpEnd - children.mpBegin); ++i) {
+      SpineBlock* child = children.mpBegin[i];
+      if (child)
+        child->AddRef();
+      unsigned int bits = child->mFlags;
+      if (!((bits >> 7) & 1)) {
+        SpineVec2 param;
+        NearestParam(&param, child);
+        child->mSpineParam = param;
+      }
+      child->Release();
+    }
+    block = (SpineBlock*)FUN_004a5970(block);
+    SpineBlock** it = children.mpBegin;
+    SpineBlock** last = children.mpEnd;
+    for (; it < last; ++it) {
+      if (*it)
+        (*it)->Release();
+    }
+    if (children.mpBegin && ((int*)children.mpBegin)[-1])
+      operator_delete__(children.mpBegin);
+  }
+  return true;
+}
 }  // namespace SP
 
 // @ 0x005d1780

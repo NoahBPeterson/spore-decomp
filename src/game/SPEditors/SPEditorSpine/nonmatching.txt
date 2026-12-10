@@ -25,3 +25,4 @@
 005d1530  21  regalloc: same calls and stores as retail (EnableBody: DisableBody, GetAllLimbs, build a limb per entry, push into mLimbs); cl keeps the zero and the loop counter in other registers (ours 219 bytes, retail 207)
 005d1ba0  9  regalloc: same calls, stores and branches as retail (hinge strength per vertebra pair from the clamped scale ratio); the two inlined map lookups share registers differently (ours 398 bytes, retail 407)
 005d1d40  12  other: retail compiles this one with x87 floats (fld/fistp) while the rest of the file is SSE; same calls and stores otherwise (ours 280 bytes, retail 292)
+005d1640  18  schedule: same calls, stores and branches as retail (nearest spine parameter for every child block); the bit-7 flag test (shr/test cl,1 vs test byte) and loop-top alignment differ (ours 288 bytes vs retail 315)
