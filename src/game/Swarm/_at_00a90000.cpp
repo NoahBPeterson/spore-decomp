@@ -804,7 +804,6 @@ extern void Sub_ReadVec0C(void* stream, void* dst);                // 0x7ed920
 extern void Sub_ReadFVec(void* stream, void* dst);                 // 0x7d27d0
 extern void __cdecl Elem1C_Write1(void* stream, void* elem);     // 0xa79710
 extern void __cdecl Elem1C_Write2(void* stream, void* elem);     // 0xa797a0
-extern void __stdcall Elem1C_Dtor(void* first, void* last, void* cap); // 0x6fd250
 int  __cdecl EA_IO_WriteUint32(void* stream, const unsigned int* p, unsigned int n, int a); // 0x93aa70
 struct Elem1C {
     float w[7];
@@ -815,6 +814,7 @@ struct Elem1CVec {
     Elem1C* mpCapacity;
     const char* mpName;
     int mpExtra;
+    void insert(Elem1C* pos, unsigned int n, const Elem1C* v);           // 0x00a99410
 };
 struct FVec5 {                       // 5-word eastl::vector<float>
     float* mpBegin;
@@ -853,8 +853,9 @@ void    Elem1C_fill(Elem1C* dst, unsigned int n, const Elem1C* v);
 void    Elem1C_fill_off14(Elem1C* dst, unsigned int n, const Elem1C* v);
 void* Elem1C_write_vector(void* stream, Elem1CVec* vec);
 void* Elem1C_write_vector2(void* stream, Elem1CVec* vec);
-void Elem1C_insert(Elem1CVec* vec, Elem1C* pos, unsigned int n, const Elem1C* v);
-extern void __stdcall Elem1C_DtorAndFill(void* dst, void* end, const Elem1C* v); // 0x6fd140
+extern "C" void FUN_006fd140(void*, void*, void*);                      // 0x006fd140
+extern "C" void FUN_006fd250(void*, void*, void*);                      // 0x006fd250
+extern "C" char g_13ebb38[];                                            // EASTL allocator name
 // ---- items of slice s00a987c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -3064,61 +3065,48 @@ void* Elem1C_write_vector2(void* stream, Elem1CVec* vec)
 }
 
 // @ 0x00a99410
-void Elem1C_insert(Elem1CVec* vec, Elem1C* pos, unsigned int n, const Elem1C* v)
+void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
 {
-    unsigned int cap = (unsigned int)(((char*)vec->mpCapacity - (char*)vec->mpBegin) / 0x1c);
-    if (cap < n) {
-        // grow
-        unsigned int oldN = (unsigned int)(((char*)vec->mpEnd - (char*)vec->mpBegin) / 0x1c);
+    unsigned int capLeft = (unsigned int)(((char*)mpCapacity - (char*)mpEnd) / 0x1c);
+    if (capLeft < n) {
+        unsigned int oldN = (unsigned int)(((char*)mpEnd - (char*)mpBegin) / 0x1c);
         unsigned int newCap = oldN * 2;
         if (oldN == 0) newCap = 1;
         unsigned int want = oldN + n;
-        if (want > newCap) newCap = want;
-        char* p = (char*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, 0, 0xd1);
-        Elem1C* q = Elem1C_copy_range(vec->mpBegin, pos, (Elem1C*)p);
+        if (newCap <= want) newCap = want;
+        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        Elem1C* q = Elem1C_copy_range(mpBegin, pos, mem);
         Elem1C_fill(q, n, v);
-        Elem1C* r = Elem1C_copy_range(pos, vec->mpEnd, q + n);
-        if (vec->mpBegin && *(int*)((char*)vec->mpBegin - 4) != 0)
-            operator_delete(vec->mpBegin);
-        vec->mpBegin = (Elem1C*)p;
-        vec->mpEnd = r;
-        vec->mpCapacity = (Elem1C*)(p + newCap * 0x1c);
+        Elem1C* r = Elem1C_copy_range(pos, mpEnd, q + n);
+        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
+            operator_delete(mpBegin);
+        mpBegin = mem;
+        mpEnd = r;
+        mpCapacity = mem + newCap;
         return;
     }
 
     if (n == 0) return;
 
-    unsigned int rem = (unsigned int)(((char*)vec->mpEnd - (char*)pos) / 0x1c);
-    unsigned int nn = n;
     Elem1C tmp = *v;
+    Elem1C* slot;
+    Elem1C* oldEnd = mpEnd;
+    unsigned int after = (unsigned int)(((char*)oldEnd - (char*)pos) / 0x1c);
 
-    if (nn < rem) {
-        char* dstBase = (char*)vec->mpEnd - nn * 0x1c;
-        Elem1C* r = Elem1C_ctor_range(0, (Elem1C*)dstBase, vec->mpEnd, vec->mpEnd);
-        (void)r;
-        unsigned int off = nn * 0x1c;
-        vec->mpEnd = (Elem1C*)((char*)vec->mpEnd + off);
-        Elem1C_Dtor((char*)pos, dstBase, vec->mpEnd);
-        unsigned int n2 = n * 0x1c;
-        Elem1C_DtorAndFill(pos, (char*)pos + n2, &tmp);
+    if (n < after) {
+        Elem1C* last = oldEnd - n;
+        Elem1C_ctor_range(&slot, last, oldEnd, oldEnd);
+        mpEnd += n;
+        FUN_006fd250(pos, last, oldEnd);
+        FUN_006fd140(pos, pos + n, &tmp);
         return;
     }
 
-    // nn >= rem
-    unsigned int extra = nn - rem;
-    Elem1C_fill(vec->mpEnd, extra, &tmp);
-    vec->mpEnd = (Elem1C*)((char*)vec->mpEnd + extra * 0x1c);
-    {
-        Elem1C* dst = vec->mpEnd;
-        Elem1C* o = pos;
-        unsigned int m = rem;
-        do {
-            if (dst) *dst = *o;
-            ++dst; ++o;
-        } while (--m);
-        vec->mpEnd = (Elem1C*)((char*)vec->mpEnd + rem * 0x1c);
-    }
-    Elem1C_DtorAndFill(pos, (char*)pos + rem * 0x1c, &tmp);
+    Elem1C_fill(oldEnd, n - after, &tmp);
+    mpEnd += n - after;
+    Elem1C_ctor_range(&slot, pos, oldEnd, mpEnd);
+    mpEnd += after;
+    FUN_006fd140(pos, oldEnd, &tmp);
 }
 
 // @ 0x00a99640
