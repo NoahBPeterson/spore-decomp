@@ -300,7 +300,6 @@ cParticlesEffect::cParticlesEffect(cParticlesDescription* pDesc, void* pOwner)
     mStarted = false;
     mDelayedStopActive = false;
     mPad16[0] = 1;                                          // +0x16: enabled
-    mPad16[1] = 0;
     mParticles.mpNext = (cParticle*)&mParticles.mpNext;           // intrusive list head
     mParticles.mpPrev = (cParticle*)&mParticles.mpNext;
     mTime38 = 0.0;
