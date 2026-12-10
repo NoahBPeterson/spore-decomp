@@ -195,6 +195,24 @@ struct ByteVec {
     }
 };
 
+struct U16Vec {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCap;
+    void DoInsertValue(uint16_t* pos, const uint16_t& v); // 0x006f5bc0
+    void push_back(const uint16_t& v) {
+        if (mpEnd < mpCap) { uint16_t* e = mpEnd++; if (e) *e = v; }
+        else DoInsertValue(mpEnd, v);
+    }
+};
+
+struct DescVec {
+    FilterDesc* mpBegin;
+    FilterDesc* mpEnd;
+    FilterDesc* mpCap;
+    void PushBack(const FilterDesc* d); // 0x006f9c70 (the cFilterChain's +0x120 vector)
+};
+
 struct RectVec {
     PairInt* mpBegin;
     PairInt* mpEnd;
@@ -536,6 +554,12 @@ struct ScreenFilterNew : cScreenFilter {
 struct FilterBase0 { void* vtbl0; };
 struct FilterListener { void* vtbl1; };
 struct FilterBase2 { void* vtbl2; };
+// the shader-constant block at cFilterChain+0x10: retail's GfxConst::FUN_0077ca20 (ecx = the block, 5 args, ret 0x14)
+struct CustomSDRetail {
+    char pad[0x100];
+    void SetParam(unsigned index, float a, float b, float c, float d);   // 0x0077ca20
+};
+
 struct cFilterChain : FilterBase0, FilterListener, FilterBase2 {
     int32_t mRefCount;             // +0x00c
     cShaderDataCustom mCustomSD;   // +0x010 (0x100 bytes)
@@ -1064,8 +1088,8 @@ void cFilterChain::W6f6f40(FilterTables* t, FilterOp* op, int p3, int p4, int p5
     u = ix[4]; if (u != 0xff) b = t->floats[u];
     u = ix[5]; if (u != 0xff) { Vec2 v = t->vec2s[u]; c = v.x; e = v.y; }
     u = ix[7]; if (u != 0xff) g = t->floats[u];
-    mCustomSD.SetCustomParam(0, a, b, c, e);
-    mCustomSD.SetCustomParam(1, g, 0.0f, 0.0f, 0.0f);
+    ((CustomSDRetail*)&mCustomSD)->SetParam(0, a, b, c, e);
+    ((CustomSDRetail*)&mCustomSD)->SetParam(1, g, 0.0f, 0.0f, 0.0f);
     FixedVecPair vec;
     u = op->s[0]; if (u != 0xff) vec.push_back(((PairInt*)t->keys)[u]);
     u = op->s[6];
@@ -1554,22 +1578,10 @@ void cFilterChain::Shutdown() {
 
 // @ 0x006f9e20
 void cFilterChain::Notify3(int a, int* out, unsigned short c) {
-    ((void(__thiscall*)(void*, int))0x006f9c70)(&mDescBegin, a);
-    if (mBitsEnd < mBitsCap) {
-        *mBitsEnd++ = 1;
-    } else {
-        uint8_t tmp = 1;
-        ((void(__cdecl*)(void*, void*))0x00426730)(mBitsEnd, &tmp);
-    }
-    if (mArrEnd < mArrCap) {
-        *mArrEnd++ = c;
-    } else {
-        ((void(__cdecl*)(void*, void*))0x006f5bc0)(mArrEnd, &c);
-    }
-    int cnt = (int)(mDescEnd - mDescBegin);
-    *out = cnt + 0xc;
-    int idx = (int)(short)c;
-    mIndex[idx] = cnt - 1;
-    cScreenFilter* filter = mFilters.mpBegin[idx];
-    filter->CreateScreenFilterInternal((FilterDesc*)a);
+    ((DescVec*)&mDescBegin)->PushBack((const FilterDesc*)a);
+    ((ByteVec*)&mBitsBegin)->push_back(1);
+    ((U16Vec*)&mArrBegin)->push_back(c);
+    *out = (int)(mDescEnd - mDescBegin) + 0xc;
+    mIndex[(short)c] = (int)(mDescEnd - mDescBegin) - 1;
+    mFilters.mpBegin[(short)c]->CreateScreenFilterInternal((FilterDesc*)a);
 }

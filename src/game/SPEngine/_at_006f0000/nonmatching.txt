@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-006f4020 161 Tick154: x87 compare emits fld1/fcompi/ja instead of the original fld1/fxch/fcompi/jb (same relation). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-006f4280 110 UpdateEffects: algorithm complete; x87 fild/fsubr and loop addressing differ. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 006f4330 94 cGraphicsHash::Resize: behavior complete; this/bytes/hash pointers are allocated to different registers (esi/ebx/edi). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 006f4a10 96 camera-distance-to-point init; complete, size 152 vs 370. Sets +0x1a4 to the enable flag; when enabled, divides the point distance by +0x150, clamps +0x1a8 to 1.0, zeroes +0x1ac and stores the extra int at +0x1b0. equiv FAIL is a harness artifact (stubbed callee at 0x300000f8 faults). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006f4b90 452 rw::graphics::CompiledState setup; complete, size 723 vs 921. Saves/restores the render-state globals (0x16f9230/0x16f922c/0x16f9218/0x16f9200/0x16f923c), dispatches the CompiledState, fills a 4-quad grid from the render-target dimensions (0.16077c4/c8 scaled by 2.0, colour packed by SP::ColorRGBAToU32 at 0.003921569), then re-issues FUN_006ddd10(3, ...). equiv FAIL is a harness artifact (stubbed callee at 0x11ee310 faults). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

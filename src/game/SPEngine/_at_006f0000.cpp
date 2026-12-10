@@ -94,6 +94,7 @@ struct cGraphicsHash {
     unsigned int mCount; // +0x8
     void Resize(unsigned int newSize);
 };
+extern float kMilli;   // 0x013f9428  0.001f
 // ---- items of slice s006f3410 end
 
 // ---- items of slice s006f43e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -406,6 +407,8 @@ struct cFilterChain2 {
 // ---- items of slice s006f7430 end
 
 // ---- items of slice s006f8380 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" char g_13eb384[];
+extern float g_1471064;   // 0x1471064  0.5f
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
@@ -527,7 +530,8 @@ extern "C" void  __cdecl EASTL_deallocate_(void* p);            // 0x00f47380 (a
 struct Elem14 { char pad[0x14]; Elem14& operator=(const Elem14&); ~Elem14(); };
 struct Elem78 {
   Elem14 m0, m1, m2, m3, m4, m5;
-  Elem78& operator=(const Elem78&);
+  Elem78& operator=(const Elem78&);   // 0x006f9910
+  void AssignDescB(const Elem78* src); // 0x006f95e0 (copy-constructs *this from src)
 };
 struct Vec78 {
   Elem78* begin;
@@ -564,28 +568,33 @@ FilterElem28_s006f_9250* __cdecl AssignFilterRange(FilterElem28_s006f_9250* dst,
                                         const FilterElem28_s006f_9250* last);                // 0x006f8140
 struct Vec8_s006f_9250 {                                          // generic 8-byte-element vector
   void* begin; void* end; void* cap;
-  void assign(const Vec8_s006f_9250& src);                        // reserve + memmove
+  void InitFill(int n, const void* value);                        // 0x00799d00 vector(n, value), thiscall
 };
 struct Vec12 {                                          // 12-byte-element vector
   void* begin; void* end; void* cap;
+  void Assign(const Vec12* src);                        // 0x006f50f0, thiscall
 };
 struct Vec4 {                                           // 4-byte-element vector
   void* begin; void* end; void* cap;
+  void InitFill(int n, const void* value);              // 0x004aa350 vector(n, value), thiscall
 };
 struct FilterDesc {                                     // the 0x78-byte descriptor
   Vec28  v00;   // +0x00  (vector<FilterElem28>)
+  int    pad0c[2];                        // +0x0c  (allocator state: every vector below is 0x14 bytes)
   Vec8_s006f_9250   v14;   // +0x14  (8-byte elements)
+  int    pad20[2];
   Vec4   v28;   // +0x28  (4-byte elements)
+  int    pad34[2];
   Vec12  v3c;   // +0x3c  (12-byte elements)
+  int    pad48[2];
   Vec8_s006f_9250   v50;   // +0x50  (8-byte elements)
+  int    pad5c[2];
   Vec8_s006f_9250   v64;   // +0x64  (8-byte elements)
+  int    pad70[2];
 
-  void AssignDescA(const FilterDesc* src);             // 0x006f9520
-  void AssignDescB(const FilterDesc* src);             // 0x006f95e0
+  void AssignDescA(const FilterDesc* src);             // 0x006f9520 (retail also returns this in eax)
+  void AssignDescB(const FilterDesc* src);             // 0x006f95e0 (retail also returns this in eax)
 };
-void* __cdecl VecReserve8(void* self, int n);          // 0x00799d00
-void* __cdecl VecReserve4(void* self, int n);          // 0x004aa350
-void* __cdecl VecReserve12(void* self, const void* src); // 0x006f50f0
 void* __cdecl CopyElems8(void** outEnd, const void* first, const void* last, void* dst); // 0x0076ffd0
 void* __cdecl CopyElems8f(void** outEnd, const void* first, const void* last, void* dst); // 0x00714bc0
 struct CFilterChain {
@@ -622,10 +631,9 @@ struct CFilterChain {
   void SubSF(int a, int b);                     // 0x006f9c70
 };
 struct Vec78Ins { Elem78* begin; Elem78* end; Elem78* cap; };
-Elem78* __cdecl CopyRange78(Elem78* dst, const Elem78* first, const Elem78* last);   // 0x006f9880
-Elem78* __cdecl AssignRange78(Elem78* dst, const Elem78* first, const Elem78* last); // 0x006f8100
-Elem78* __cdecl CopyBackward78(Elem78* dstEnd, const Elem78* first, const Elem78* last); // 0x006f99e0
-void  __cdecl Destroy78(Elem78* first, Elem78* last);                                // 0x006f5170
+Elem78* __cdecl CopyRange78(Elem78* first, Elem78* last, Elem78* result);    // 0x006f9880
+void __cdecl FixupRange78(Elem78* first, Elem78* last, Elem78* result);      // 0x006f8100
+extern "C" Elem78* __cdecl copy_backward79(Elem78* first, Elem78* last, Elem78* result); // 0x006f99e0
 // ---- items of slice s006f9250 end
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -689,8 +697,7 @@ struct CellVector {
     void erase(void* first, void* last);  // 0x00d73090
     void insert(void* pos, unsigned n, void* value);  // 0x006fd330
 };
-bool  __cdecl FUN_00777840(EA::IO::IStream* stream, unsigned flag, void* arg);
-void  __cdecl FUN_006fd990(void* self);
+__declspec(noinline) void  __cdecl FUN_006fd990(void* self);   // 0x006fd990
 struct Vec1c {
     char* begin;   // +0x00
     char* end;     // +0x04
@@ -718,6 +725,7 @@ struct StreamCtx {
     // two arrays of 0x14-byte vertex-declaration vectors (ElementVec), at
     // +0x48 and +0x188; each holds 0x1c-byte cVertDecl elements.
     bool ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg);
+    bool ReadHeader(EA::IO::IStream* stream, unsigned flag, void* arg);   // 0x00777840 (cShaderBase::Read, ecx = this)
 };
 // ---- items of slice s006fd520 end
 
@@ -903,15 +911,17 @@ cViewer* cRenderInstanceSet::Setup180(void* src)
     return mViewer180;
 }
 
+#pragma float_control(precise, off, push)
 // @ 0x006f4020
 void cRenderInstanceSet::Tick154(int dt)
 {
     float old = mF154;
     float target = mF1a8;
     if (old != target) {
-        mF154 = (target - old) * mF1ac + old;
-        mF1ac = fabsf((float)(unsigned int)dt * mF1b0 * 0.001f) + mF1ac;
-        if (mF1ac < 1.0f) return;
+        float acc = mF1ac;
+        mF154 = (target - old) * acc + old;
+        mF1ac = (float)fabs((double)((float)(unsigned int)dt * mF1b0 * kMilli)) + acc;
+        if (!(mF1ac >= 1.0f)) return;
         mF154 = target;
     }
     mF1ac = 0.0f;
@@ -1005,12 +1015,12 @@ cViewer* cRenderInstanceSet::RenderRange(void* src)
 void cRenderInstanceSet::UpdateEffects(int dt)
 {
     Tick154(dt);
-    for (int i = 0; i < 2; i++) {
+    for (unsigned i = 0; i < 2; i++) {
         float* p = ((float**)mModelArray)[i];
         if (*p > 0.0f) {
-            *p = *p - (float)(unsigned int)dt * 0.001f;
+            *p = *p - (float)(unsigned int)dt * kMilli;
             if (*p < 0.0f) {
-                if (p[1] == 1) {
+                if (((int*)p)[1] == 1) {
                     v8((mRangeEnd - mRangeBegin) / 120);
                 }
                 *p = 0.0f;
@@ -1018,6 +1028,8 @@ void cRenderInstanceSet::UpdateEffects(int dt)
         }
     }
 }
+
+#pragma float_control(pop)
 
 // @ 0x006f4330
 void cGraphicsHash::Resize(unsigned int newSize)
@@ -1665,13 +1677,13 @@ extern "C" FilterElem28** __cdecl CopyFilterRange(FilterElem28** dst, const Filt
 // @ 0x006f8d40
 cFilterChain::cFilterChain()
 {
-  vtbl1 = (void*)0x13eb384;
-  vtbl2 = (void*)0x13ec458;
+  vtbl1 = (void*)g_13eb384;
+  vtbl2 = (void*)g_13ec458;
   m00c = 0;
   mCustomSD.Init();
-  vtbl0 = (void*)0x140b7b8;
-  vtbl1 = (void*)0x140b7a8;
-  vtbl2 = (void*)0x140b798;
+  vtbl0 = (void*)g_140b7b8;
+  vtbl1 = (void*)g_140b7a8;
+  vtbl2 = (void*)g_140b798;
 
   m110 = g1619524;
   m114 = g1619528;
@@ -1686,9 +1698,9 @@ cFilterChain::cFilterChain()
   mTexCap = 0;
   m14c = g1477fbc;
   m150 = g13f1160;
-  m154 = 0.5f;      // orig reads [0x1471064] (0.5f)
-  m158 = 2.0f;      // orig reads [0x1470f1c] (2.0f), not 1.0f
-  m15c = 0.5f;      // orig reads [0x1471064] (0.5f)
+  m154 = g_1471064;
+  m158 = g_1470f1c;
+  m15c = g_1471064;
   m160 = g1477fbc;
   m170 = g1485720;
   mViewer = 0;
@@ -1701,7 +1713,7 @@ cFilterChain::cFilterChain()
   m19c = g_CameraPosZ;
   m1a0 = 0.0f;
   m1a4 = 0;
-  m1a8 = 0.5f;      // orig keeps xmm1 = [0x1471064] (0.5f) alive and stores it here
+  m1a8 = g_1471064;
   m1ac = 0.0f;
   m1b0 = g1485544;
   m1f8 = 0;
@@ -1757,16 +1769,14 @@ void EvChain::Notify(int a0, int a1, int a2, int a3)
 // @ 0x006f9520
 void FilterDesc::AssignDescA(const FilterDesc* src)
 {
-  int n = (int)((src->v00.end - src->v00.begin) / 0x28);
+  int n = (int)(src->v00.end - src->v00.begin) / 0x28;
   FilterElem28_s006f_9250* newBuf = 0;
-  if (n != 0) {
-    newBuf = (FilterElem28_s006f_9250*)EASTL_allocate_((unsigned)(n * 0x28), "Graphics", 0, 0,
-                                            (const char*)0x013ebb38, 0xd1);
-  }
+  if (n != 0)
+    newBuf = (FilterElem28_s006f_9250*)AllocGraphics((unsigned)n * 0x28);
   v00.begin = newBuf;
   v00.end = newBuf;
   v00.cap = (FilterElem28_s006f_9250*)((char*)newBuf + n * 0x28);
-  void* endSlot = v00.end;
+  void* endSlot = 0;
   CopyFilterRange_s006f_9250(&endSlot, src->v00.begin, src->v00.end, newBuf);
   v00.end = (FilterElem28_s006f_9250*)endSlot;
 }
@@ -1778,34 +1788,32 @@ void FilterDesc::AssignDescB(const FilterDesc* src)
 
   {                                                     // +0x14 vector<8-byte>
     int n = (int)((char*)src->v14.end - (char*)src->v14.begin) >> 3;
-    VecReserve8(&v14, n);
+    v14.InitFill(n, (const char*)src + 0x20);
     void* endSlot = 0;
     CopyElems8(&endSlot, src->v14.begin, src->v14.end, v14.begin);
     v14.end = endSlot;
   }
   {                                                     // +0x28 vector<4-byte>
     int n = (int)((char*)src->v28.end - (char*)src->v28.begin) >> 2;
-    VecReserve4(&v28, n);
+    v28.InitFill(n, (const char*)src + 0x34);
     int bytes = (int)((char*)src->v28.end - (char*)src->v28.begin);
-    memmove(v28.begin, src->v28.begin, bytes);
-    v28.end = (char*)v28.begin + bytes;
+    memcpy(v28.begin, src->v28.begin, bytes);
+    v28.end = (char*)v28.begin + (bytes >> 2) * 4;
   }
-  {                                                     // +0x3c vector<12-byte>
-    VecReserve12(&v3c, &src->v3c);
-  }
+  v3c.Assign(&src->v3c);                                // +0x3c vector<12-byte>
   {                                                     // +0x50 vector<8-byte>
     int n = (int)((char*)src->v50.end - (char*)src->v50.begin) >> 3;
-    VecReserve8(&v50, n);
+    v50.InitFill(n, (const char*)src + 0x5c);
     void* endSlot = 0;
     CopyElems8f(&endSlot, src->v50.begin, src->v50.end, v50.begin);
     v50.end = endSlot;
   }
   {                                                     // +0x64 vector<8-byte>
     int n = (int)((char*)src->v64.end - (char*)src->v64.begin) >> 3;
-    VecReserve8(&v64, n);
+    v64.InitFill(n, (const char*)src + 0x70);
     int bytes = (int)((char*)src->v64.end - (char*)src->v64.begin);
-    memmove(v64.begin, src->v64.begin, bytes);
-    v64.end = (char*)v64.begin + bytes;
+    memcpy(v64.begin, src->v64.begin, bytes);
+    v64.end = (char*)v64.begin + (bytes >> 3) * 8;
   }
 }
 
@@ -1891,36 +1899,38 @@ Elem78* Vec78::erase(Elem78* first, Elem78* last)
 // @ 0x006f9ac0
 void CFilterChain::Notify2(int a, int b)
 {
-  Vec78Ins* self = (Vec78Ins*)&m120;     // begin @+0x120, end @+0x124, cap @+0x128
-  Elem78* where = (Elem78*)(void*)a;     // insertion position
-  Elem78* src   = (Elem78*)(void*)b;     // element to copy
-  if (self->end == self->cap) {
+  // retail's `this` is the vector<Elem78> itself (begin, end, cap), not a cFilterChain
+  Vec78Ins* self = (Vec78Ins*)this;
+  Elem78* where = (Elem78*)a;     // insertion position
+  Elem78* src   = (Elem78*)b;     // element to copy
+  if (self->end != self->cap) {
+    // spare capacity: shift the tail by one and copy the element in
+    Elem78* s = src;
+    if (s >= where && s < self->end)
+      s = s + 1;                  // the source moves with the tail
+    Elem78* last = self->end;
+    if (last != 0)
+      last->AssignDescB(last - 1);
+    copy_backward79(where, self->end - 1, self->end);
+    *where = *s;
+    self->end = self->end + 1;
+  } else {
     // no spare capacity: reallocate
-    int n = (int)((char*)self->end - (char*)self->begin) / 0x78;
-    if (n == 0) {
-      n = 1;
-    } else {
-      n += n;
-    }
-    Elem78* nb = (Elem78*)EASTL_allocate_((unsigned)(n * 0x78), (const char*)0x013ebb38,
-                                          0, 0, (const char*)0x013eb8a4, 0xd1);
-    Elem78* pos = CopyRange78(nb, self->begin, where);      // copy [begin, where)
-    AssignRange78(pos, where, self->end);                    // copy [where, end)
-    // destroy the old records and free the old buffer
-    Destroy78(self->begin, self->end);
+    unsigned size = (unsigned)(self->end - self->begin);
+    unsigned n = size ? size * 2 : 1;
+    Elem78* nb = n ? (Elem78*)AllocGraphics(n * 0x78) : 0;
+    Elem78* pos = CopyRange78(self->begin, where, nb);
+    FixupRange78(self->begin, where, nb);
+    if (pos != 0)
+      pos->AssignDescB(src);
+    Elem78* e = CopyRange78(where, self->end, pos + 1);
+    FixupRange78(where, self->end, pos + 1);
     if (self->begin != 0 && *((int*)self->begin - 1) != 0)
       EASTL_deallocate_(self->begin);
-    self->end = (Elem78*)((char*)nb + ((char*)self->end - (char*)self->begin));
+    self->end = e;
     self->begin = nb;
-    self->cap = (Elem78*)((char*)nb + n * 0x78);
-  } else {
-    // spare capacity: shift the tail by one and copy the element in
-    Elem78* newLast = (Elem78*)((char*)self->end + 0x78);
-    CopyBackward78(newLast, where, self->end);
-    AssignRange78(where, src, (const Elem78*)((const char*)src + 0x78));
-    self->end = (Elem78*)((char*)self->end + 0x78);
+    self->cap = nb + n;
   }
-  m224 = 0;
 }
 
 // @ 0x006fcdc0
@@ -1966,56 +1976,45 @@ bool FragRec::Write(IO* io)
 // @ 0x006fd330
 void Vec25::insert_moved(void* pos, unsigned n, const void* src)
 {
-  uint32_t cap = (uint32_t)(uintptr_t)((char*)mpCap - (char*)mpBegin) / 0x1c;
-  if (n > cap) {
-    uint32_t size = (uint32_t)(uintptr_t)((char*)mpEnd - (char*)mpBegin) / 0x1c;
-    uint32_t newCap = size * 2;
+  if (n <= (unsigned)(mpCap - mpEnd)) {
+    if (n != 0) {
+      FragRec seven = *(const FragRec*)src;
+      FragRec* p = (FragRec*)pos;
+      FragRec* end = mpEnd;
+      unsigned after = (unsigned)(end - p);
+
+      if (n < after) {
+        FragRec* mid = end - n;
+        FUN_006fd170(&seven, mid, end, end, p);
+        mpEnd = end + n;
+        FUN_006fd250(p, mid, end);
+        FUN_006fd140(p, p + n, &seven);
+      } else {
+        unsigned extra = n - after;
+        FUN_006fd220(end, extra, &seven);
+        mpEnd = end + extra;
+        FUN_006fd170(&seven, p, end, mpEnd, p);
+        mpEnd = mpEnd + after;
+        FUN_006fd140(p, end, &seven);
+      }
+    }
+  } else {
+    unsigned size = (unsigned)(mpEnd - mpBegin);
+    unsigned newCap = size * 2;
     if (size == 0)
       newCap = 1;
-    uint32_t want = size + n;
+    unsigned want = size + n;
     if (want < newCap)
       want = newCap;
-    char* buf = want ? (char*)AllocGraphics(want * 0x1c) : 0;
-    char* e1 = (char*)FUN_00847ff0(mpBegin, pos, buf);
+    FragRec* buf = want ? (FragRec*)AllocGraphics(want * 0x1c) : 0;
+    FragRec* e1 = (FragRec*)FUN_00847ff0(mpBegin, pos, buf);
     FUN_006fd220(e1, n, src);
-    char* e2 = (char*)FUN_00847ff0(pos, mpEnd, e1 + n * 0x1c);
+    FragRec* e2 = (FragRec*)FUN_00847ff0(pos, mpEnd, e1 + n);
     if (mpBegin != 0 && ((int*)((char*)mpBegin - 4))[0] != 0)
       FUN_00f47380(mpBegin);
-    mpBegin = (FragRec*)buf;
-    mpEnd = (FragRec*)e2;
-    mpCap = (FragRec*)(buf + want * 0x1c);
-    return;
-  }
-
-  if (n == 0)
-    return;
-
-  uint32_t seven[7];
-  {
-    volatile uint32_t* d7 = seven;
-    const volatile uint32_t* s7 = (const volatile uint32_t*)src;
-    for (int i = 0; i < 7; ++i)
-      d7[i] = s7[i];
-  }
-
-  char* p = (char*)pos;
-  char* end = (char*)mpEnd;
-  uint32_t after = (uint32_t)(uintptr_t)(end - p) / 0x1c;
-
-  if (n < after) {
-    uint32_t nb = n * 0x1c;
-    char* mid = end - nb;
-    FUN_006fd170(seven, mid, end, end, p);
-    FUN_006fd250(p, mid, end);
-    mpEnd = (FragRec*)(end + nb);
-    FUN_006fd140(p, p + nb, seven);
-  } else {
-    uint32_t extra = n - after;
-    FUN_006fd220(end, extra, seven);
-    mpEnd = (FragRec*)(end + extra * 0x1c);
-    FUN_006fd170(seven, p, end, mpEnd, p);
-    mpEnd = (FragRec*)((char*)mpEnd + after * 0x1c);
-    FUN_006fd140(p, end, seven);
+    mpBegin = buf;
+    mpEnd = e2;
+    mpCap = buf + want;
   }
 }
 
@@ -2034,7 +2033,7 @@ void Vec1c::Resize(unsigned n)
 // @ 0x006fd5d0
 bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
 {
-    if (!FUN_00777840(stream, flag, arg))
+    if (!ReadHeader(stream, flag, arg))
         return false;
     EA::IO::ReadBytes(stream, &flag, 1);
     while ((unsigned char)flag != 0xff) {
