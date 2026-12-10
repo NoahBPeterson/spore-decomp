@@ -1769,9 +1769,6 @@ struct IObject_s0057_7130 {
     virtual void AddRef();                        // +0x4
     virtual void Release();                       // +0x8
 };
-struct ISkinManager_s0057_7130 {
-    void* GetSkin(int);                           // 0x4c49e0
-};
 struct ObjF8 {
     void SomeMethod(int);                         // 0x697a10
 };
@@ -5678,7 +5675,6 @@ uint64_t __cdecl MapModeToId(uint v);                                           
 IDGen* __cdecl GetIDGenerator();                                                           // 0x0067DE60
 void* __cdecl RBTreeIncrement(void* node);                                                 // 0x00921580
 bool __cdecl FUN_004edf40(int a, int b);
-struct SkinManager { SkinManager* GetSkin(int a); };       // 0x004C49E0
 struct AnimCreatureMgr { bool HandleAnimatedEvent(AnimEventInfo_s0058_9ce0* e); };   // 0x0059D300
 struct UIHints_s0058_9ce0 { void SetEnabled(); };               // 0x0067C420
 struct AuthMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -9784,7 +9780,7 @@ void SP::cAppModeEditorBase_s0057_7130::SetTorsoBlock(void* block, char param)
 bool SP::cAppModeEditorBase_s0057_7130::HasSkin()
 {
     if (Ref<int>(this, 0x360) != 0 && Ref<int>(this, 0x150) != 0) {
-        if (Field<ISkinManager_s0057_7130>(this, 0x150)->GetSkin(1) != 0)
+        if (Field<SP::cSPEditorSkinManager>(this, 0x150)->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs) != 0)
             return true;
     }
     return false;
@@ -9947,8 +9943,8 @@ bool SP::cAppModeEditorBase_s0057_7130::LoadSomething(void* param)
 // @ 0x00577dd0
 void SP::cAppModeEditorBase_s0057_7130::SomeLoader()
 {
-    if (Ref<int>(this, 0x360) != 0 && Field<ISkinManager_s0057_7130>(this, 0x150) != 0 &&
-        Field<ISkinManager_s0057_7130>(this, 0x150)->GetSkin(1) != 0)
+    if (Ref<int>(this, 0x360) != 0 && Field<SP::cSPEditorSkinManager>(this, 0x150) != 0 &&
+        Field<SP::cSPEditorSkinManager>(this, 0x150)->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs) != 0)
         return;
     Field<ModelObj_s0057_7130>(this, 0x98)->Reset();
     Ref<char>(this, 0x385) = 0;
@@ -11511,7 +11507,6 @@ bool FUN_006ab760(void* str, const wchar_t* rhs);   // 0x006AB760
 class cPaintThemeSource { public: void FUN_005f9230(uint32_t id, eastl::wstring_s0059_1fa0* out); };   // 0x005F9230
 cPaintThemeSource* GetPaintThemeSource();   // 0x005F7930
 class cSPEditorModel { public: const wchar_t* FUN_004ae000(); };   // 0x004AE000
-class cSPEditorSkinManager { public: bool FUN_004c58b0(); };            // 0x004C58B0
 class cEditor { public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -11519,7 +11514,7 @@ class cEditor { public:
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual cSPEditorModel* GetSaveModel();   // +0x40
     char pad04[0x150 - 0x04];
-    cSPEditorSkinManager* mpSkinManager;      // +0x150
+    SP::cSPEditorSkinManager* mpSkinManager; // +0x150
     char pad154[0x2a8 - 0x154];
     uint32_t m2a8;
     char pad2ac[0x2b0 - 0x2ac];
@@ -13787,7 +13782,7 @@ void SP::cAppModeEditorBase_s0058_9ce0::LoadModel(int mode, int a, int b)
     M(uint, 0x198) = 0;
 
     if (M(uint, 0x194) && M(void*, 0x360)) {
-        SkinManager* skin = M(void*, 0x150) ? ((SkinManager*)M(void*, 0x150))->GetSkin(1) : 0;
+        SP::cSPEditorSkinPart* skin = M(void*, 0x150) ? ((SP::cSPEditorSkinManager*)M(void*, 0x150))->GetSkinPart(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs) : 0;
         if (skin && mode != 2) {
             if (M(uint, 0x364) == 0) {
                 FUN_00582fe0(0, 0);
