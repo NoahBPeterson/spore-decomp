@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+00dce8c0  4  schedule: retail keeps a separate "mov al,1; pop ebx; ret" for the early return when the held target is still valid; cl merges it into the shared epilogue; angr: very likely EQUIVALENT
