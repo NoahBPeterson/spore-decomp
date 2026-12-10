@@ -184,6 +184,7 @@ class cDistributeEffect { public:
 
   void PinSamplesToSurface(int first, int last);
   void CreateRenderSet();
+  void ClearSamples(char clearAll);                // 0x00a8d350
   void Start(void* a, void* b, int* counts);
   void Shutdown();
   void Start(int renderSet);
@@ -302,77 +303,149 @@ void cDistributeEffect::PinSamplesToSurface(int first, int last)
 
 // ================================================================================
 // @ 0x00a91bc0
-// Creates (or re-creates) the render set for the effect and copies the current
-// state snapshot into the renderer.
+// Creates (or re-creates) the effect's render-set entry: asks the renderer's stream to build it from the
+// effect's descriptor snapshot and the effect buffer range, caches the returned handle and flag bytes, and
+// when no handle comes back clears the effect's samples.
+namespace EA { namespace Swarm {
+
+struct cDistSnap {                       // 8 dwords copied from the descriptor at +0x138
+  uint32_t w[8];
+  uint8_t b(int byteIndex) const { return ((const uint8_t*)w)[8 + byteIndex]; }   // bytes of w[2]
+  void setB(int byteIndex, uint8_t v) { ((uint8_t*)w)[8 + byteIndex] = v; }
+};
+
+struct cDistDesc {
+  uint32_t mPad00[2];                    // +0x00
+  uint32_t mFlags;                       // +0x08
+  int      mField0c;                     // +0x0c
+  int      mField10;                     // +0x10
+  uint8_t  mByte14;                      // +0x14
+  uint8_t  mPad15[0x138 - 0x15];
+  cDistSnap mSnap;                       // +0x138
+};
+
+struct cDistSub {                        // second-level object (vtable +0x24)
+  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+  virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+  virtual uint8_t Resolve(uint32_t lo, uint32_t hi, int flag);   // +0x24
+};
+
+struct cDistTarget {                     // returned by the renderer's slot 0x30
+  virtual void t0(); virtual void t1(); virtual void t2(); virtual void t3(); virtual void t4();
+  virtual cDistSub* GetSub();                                        // +0x14
+  virtual void t6(); virtual void t7(); virtual void t8(); virtual void t9(); virtual void t10();
+  virtual void t11(); virtual void t12(); virtual void t13(); virtual void t14(); virtual void t15();
+  virtual void t16(); virtual void t17(); virtual void t18(); virtual void t19(); virtual void t20();
+  virtual void t21(); virtual void t22(); virtual void t23(); virtual void t24(); virtual void t25();
+  virtual void t26(); virtual void t27();
+  virtual cDistDesc* Prepare(uint8_t type, int arg1, int arg2);      // +0x70
+};
+
+struct cDistStream {                     // returned by the renderer's slot 0x20
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  virtual void SetFlags(int flag, uint8_t* out);                     // +0x10
+  virtual void v5();
+  virtual void Build2d(int* key, cDistSnap* snap, int* outHandle);   // +0x18
+  virtual void v7(); virtual void v8();
+  virtual void Commit2d(int handle, int on);                         // +0x24
+  virtual void v10();
+  virtual void Build3d(int* key, cDistSnap* snap, int* outHandle);   // +0x2c
+  virtual void v12(); virtual void v13();
+  virtual void Commit3d(int handle, int on);                         // +0x38
+};
+
+struct cDistWorld {                      // effect +0x1c
+  virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+  virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+  virtual cDistStream* GetStream();                                  // +0x20
+  virtual void w9(); virtual void w10(); virtual void w11();
+  virtual cDistTarget* GetTarget();                                  // +0x30
+};
+
+cDistributeSample* FUN_00a8a0a0(cDistributeSample* a, cDistributeSample* b, cDistributeSample* c);   // 0x00a8a0a0 (cdecl)
+
+} }
+
 void cDistributeEffect::CreateRenderSet()
 {
-  if ((this->flags() >> 0xb & 1) != 0) {
-    this->at<int>(0xd4) = *(int*)(unsigned)(this->at<int>(0x14) + 0xc);
+  if ((this->flags() >> 0xb) & 1) {
+    this->at<int>(0xd4) = this->at<cDistDesc*>(0x14)->mField0c;
     return;
   }
 
-  int desc = this->at<int>(0x14);
-  uint32_t descFlags = *(uint32_t*)(unsigned)(desc + 8);
+  cDistDesc* desc = this->at<cDistDesc*>(0x14);
+  if ((desc->mFlags >> 0xe) & 1)
+    desc = this->at<cDistWorld*>(0x1c)->GetTarget()->Prepare(this->at<cDistDesc*>(0x14)->mByte14,
+                                                              this->at<cDistDesc*>(0x14)->mField10,
+                                                              this->at<int>(0x18));
 
-  if ((descFlags >> 0xe & 1) != 0) {
-    cRenderTarget* tgt = this->at<cRenderer*>(0x1c)->GetTarget();
-    (void)tgt;
-    *(int*)(unsigned)this->at<int>(0x18) =
-        *(int*)(unsigned)(desc + 0x10);
-    (void)tgt;
-  }
-
-  if ((descFlags & 0x100) == 0)
-    this->setFlags(this->flags() & ~0x4000u);
-  else
+  bool is3d = ((desc->mFlags >> 8) & 1) != 0;
+  if (is3d)
     this->setFlags(this->flags() | 0x4000u);
+  else
+    this->setFlags(this->flags() & ~0x4000u);
 
-  // Snapshot 8 dwords of [desc+0x138] and merge with the effect buffer range.
-  uint32_t snap[8];
-  for (int i = 0; i < 8; ++i)
-    snap[i] = *(uint32_t*)(unsigned)(desc + 0x138 + i * 4);
-
+  cDistSnap snap = desc->mSnap;
   uint32_t lo = this->at<uint32_t>(0xf0);
   uint32_t hi = this->at<uint32_t>(0xf4);
-
-  if ((lo & hi) == 0xffffffffu) {
-    if (snap[0] == 0 && snap[1] == 0)
-      goto done;
-  } else if ((descFlags & 0x100) == 0 && (uint8_t)(snap[2] >> 8) == 0x0f &&
-             ((snap[6] & snap[7]) != 0xffffffffu)) {
-    snap[6] = lo;
-    snap[7] = hi;
-    if (lo == 0 && hi == 0)
-      goto done;
+  bool snapEmpty = (snap.w[0] | snap.w[1]) == 0;
+  bool build;
+  if ((lo & hi) != 0xffffffffu) {
+    if (!is3d && snap.b(1) == 0x0f && (snap.w[6] & snap.w[7]) != 0xffffffffu) {
+      snap.w[6] = lo;
+      snap.w[7] = hi;
+    } else {
+      snap.w[0] = lo;
+      snap.w[1] = hi;
+    }
+    build = (lo | hi) != 0;
   } else {
-    snap[0] = lo;
-    snap[1] = hi;
-    if (lo == 0 && hi == 0)
-      goto done;
+    build = !snapEmpty;
   }
 
-  {
-    cRenderTarget* target = this->at<cRenderer*>(0x1c)->GetTarget();
-    cRenderTarget* rt = target;
-    (void)rt;
+  if (build) {
+    snap.setB(2, snap.b(2) | 4);
+    snap.setB(0, is3d ? 9 : 0);
+    if (snap.b(1) == 0x0f) {
+      if (!is3d && (snap.w[6] & snap.w[7]) != 0xffffffffu && (lo & hi) != 0xffffffffu) {
+        snap.w[6] = lo;
+        snap.w[7] = hi;
+        snap.w[0] = desc->mSnap.w[0];
+        snap.w[1] = desc->mSnap.w[1];
+      }
+      snap.setB(0, this->at<cDistWorld*>(0x1c)->GetTarget()->GetSub()->Resolve(snap.w[0], snap.w[1], snap.b(0)));
+    }
 
-    if ((this->flags() & 1) && (this->flags() >> 1 & 1) && this->at<int>(0xd4) > 0 &&
-        this->at<int>(0xd4) == this->at<int>(0xd0))
-      this->at<int>(0xec) = this->at<int>(0xec);  // renderer slot invoked below
+    cDistStream* stream = this->at<cDistWorld*>(0x1c)->GetStream();
+    int* handle = &this->at<int>(0xec);
+    if (is3d)
+      stream->Build3d(&this->at<int>(0x10), &snap, handle);
+    else
+      stream->Build2d(&this->at<int>(0x0c), &snap, handle);
 
-    this->at<uint8_t>(0xf8) = (uint8_t)snap[0];
-    *(uint32_t*)(unsigned)this->at<int>(0x14) = this->at<uint32_t>(0xf8);
-    this->at<int>(0xd4) = *(int*)(unsigned)(this->at<int>(0x14) + 0xc);
+    int id = *handle;
+    if (id >= 0) {
+      if ((this->flags() & 1) && ((this->flags() >> 1) & 1) && this->at<int>(0xd4) > 0 &&
+          this->at<int>(0xd4) == this->at<int>(0xd0)) {
+        if (is3d)
+          stream->Commit3d(id, 1);
+        else
+          stream->Commit2d(id, 1);
+      }
+      uint8_t flag = snap.b(0);
+      this->at<uint8_t>(0xf8) = flag;
+      stream->SetFlags(flag, &this->at<uint8_t>(0xf9));
+      this->at<int>(0xd4) = this->at<cDistDesc*>(0x14)->mField0c;
+    }
   }
 
-done:
   if (this->at<int>(0xec) < 0) {
     this->at<int>(0xd4) = 0;
-    FUN_00a8d350(0);
-    uint8_t* b = this->samples().mpBegin;
-    SampleVec& sv = this->samples();
-    VectorCopySamples(sv.mpEnd, sv.mpEnd, b);
-    sv.mpEnd += (int)((sv.mpEnd - b)) / 0x4c * 0x4c;
+    ClearSamples(0);
+    cDistributeSample* first = this->at<cDistributeSample*>(0xa8);
+    cDistributeSample* last = this->at<cDistributeSample*>(0xac);
+    FUN_00a8a0a0(last, last, first);
+    this->at<char*>(0xac) += ((int)((char*)first - (char*)last) / 0x4c) * 0x4c;
   }
 }
 

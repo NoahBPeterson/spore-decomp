@@ -247,10 +247,10 @@ struct cPlane {
   float mD;                          // +0x44
 };
 
-extern Vector3 g_zeroVector;         // 0x0167764c
-extern Matrix3 g_identityMatrix;     // 0x016776f8
-extern float g_one;                  // 0x01485720
-extern float g_projectionEpsilon;    // 0x013f11c8
+extern Vector3 g_167764c;         // 0x0167764c
+extern Matrix3 g_16776f8;     // 0x016776f8
+extern float g_1485720;                  // 0x01485720
+extern float g_13f11c8;    // 0x013f11c8
 
 // @ 0x00a7df80
 void __stdcall BuildQuadOutput(const QuadPlaneSource* src, const cSPTransform* xf,
@@ -262,20 +262,20 @@ void __stdcall BuildQuadOutput(const QuadPlaneSource* src, const cSPTransform* x
     out->mTransform = *altXf;
   } else {
     cSPTransform identity;
-    identity.mTranslation = g_zeroVector;
+    identity.mTranslation = g_167764c;
     identity.mFlags = 0;
     identity.mModificationCount = 0;
-    identity.mScale = g_one;
-    identity.mRotation.CopyFrom(&g_identityMatrix);
+    identity.mScale = g_1485720;
+    identity.mRotation.CopyFrom(&g_16776f8);
     out->mTransform = identity;
   }
   QuadPlaneElement* p = src->mpBegin;
   if (p != src->mpEnd) {
     out->mNormal = p->mNormal;
-    out->mD = p->mD;
+    out->mD = src->mpBegin->mD;
   } else {
-    out->mNormal = g_zeroVector;
-    out->mD = g_one;
+    out->mNormal = g_167764c;
+    out->mD = g_1485720;
   }
 }
 
@@ -285,7 +285,7 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3* pPoint, Vector
   cSPTransform* xf = &pPlane->mTransform;
   Vector3 p = *pPoint;
 
-  if (xf->mScale != g_one || (xf->mFlags & 6) != 0) {
+  if (xf->mScale != g_1485720 || (xf->mFlags & 6) != 0) {
     if (xf->mFlags & 2) {
       Vector3 r;
       r.x = xf->mRotation.row[1].x * p.y + xf->mRotation.row[2].x * p.z + xf->mRotation.row[0].x * p.x;
@@ -299,13 +299,13 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3* pPoint, Vector
 
   Vector3 rel(p.x - pPlane->mOrigin.x,
               p.y - pPlane->mOrigin.y,
-              p.z - pPlane->mOrigin.z + g_projectionEpsilon);
+              p.z - pPlane->mOrigin.z + g_13f11c8);
   float dist = sqrtf(rel.x * rel.x + rel.y * rel.y + rel.z * rel.z);
   float d = pPlane->mD + offset;
   if (d <= dist)
     return false;
 
-  float inv = g_one / dist;
+  float inv = g_1485720 / dist;
   Vector3 n = rel * inv;
   Vector3 projected = pPlane->mOrigin + n * d;
   xf->TransformInversePoint(&projected);
