@@ -431,13 +431,13 @@ namespace SP {
 void* __cdecl FUN_00ffbe50();                           // 0x00ffbe50
 }
 namespace SP {
-bool __cdecl FUN_00c328c0(int* pKey);                   // 0x00c328c0
+struct cEmpire_s00c328c0 { bool FUN_00c328c0(int* pKey); };   // 0x00c328c0
 }
 namespace SP {
-void __cdecl FUN_00b3d2a0(int* pKey);                   // 0x00b3d2a0
+struct cStarPickState_s00ba9f80 { bool FUN_00ba9f80(int* pKey); };   // 0x00ba9f80
+void* __cdecl FUN_00b3d2a0();                           // 0x00b3d2a0
 }
 namespace SP {
-bool __cdecl FUN_00ba9f80(int* pKey);                   // 0x00ba9f80
 }
 namespace SP {
 struct cPlayerProfile {
@@ -811,14 +811,12 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
                      pInventory->mKey.mName == (uint32_t)pKey[2];
         bool bBanned = bSame;
         if (!bSame) {
-            GetPlayerEmpire();
-            bBanned = FUN_00c328c0(pKey) != 0;
+            bBanned = ((cEmpire_s00c328c0*)GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
         }
         if (bBanned)
             result = 3;
     }
-    FUN_00b3d2a0(pKey);
-    if (FUN_00ba9f80(pKey))
+    if (((cStarPickState_s00ba9f80*)FUN_00b3d2a0())->FUN_00ba9f80(pKey))
         return 3;
     return result;
 }
