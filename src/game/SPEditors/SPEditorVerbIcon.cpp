@@ -22,6 +22,7 @@
 #include <new>
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" const float g_1471064;   // 0x01471064 kHalf
 namespace SP {
 struct cVerbIconInterpolationValue_s005e_16c0 {
     float mTarget;      // +0x00
@@ -373,6 +374,7 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
   bool mForceEnable;                                             // +0x6f
   bool mIsEnabled;                                               // +0x70
   bool mHasChargeDial;                                           // +0x71
+  bool pad72[2];
   int mDirection;                                                // +0x74
   uint32_t pad78[4];
   Math::Rectangle mArea;                                         // +0x88
@@ -390,6 +392,7 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
   uint32_t mCollectionID;                                        // +0x17c
   float mAspectRatio;                                            // +0x180
 
+  cSPEditorVerbIcon_s005e_2470();                                // 0x005e2000
   float GetLevel(bool current);
   float GetWidth(bool scaled);
   float GetHeight(bool scaled);
@@ -1159,8 +1162,102 @@ void SP::cSPEditorVerbIcon_s005e_16c0::SetFlag(char b)
 }
 
 // @ 0x005e2000
-void FUN_005e2000(void* self)
-{ (void)self; }
+namespace SP {
+cSPEditorVerbIcon_s005e_2470::cSPEditorVerbIcon_s005e_2470()
+{
+  mRefCount = 0;
+  mLayout.mpObject = 0;
+  mWinRoot.mpObject = 0;
+  mWinIcon.mpObject = 0;
+  mWinLevel.mpObject = 0;
+  mWinHighlight.mpObject = 0;
+  mWinShortcutText.mpObject = 0;
+  mWin24.mpObject = 0;
+  mWinFlashingGlow.mpObject = 0;
+  mWinChargeDial.mpObject = 0;
+  const float half = g_1471064;
+  for (int i = 0; i < 5; ++i)
+    mWinLevelPips[i].mpObject = 0;
+  pad44 = 0;
+  mNormalKey.instanceID = 0;
+  mNormalKey.typeID = 0;
+  mNormalKey.groupID = 0;
+  pad54[0] = 0;
+  pad54[1] = 0;
+  pad54[2] = 0;
+  mRolloverLayout = 0;
+  mState = 6;
+  pad6a[1] = 0;
+  pad6a[2] = 0;
+  mForceEnable = 0;
+  mHasChargeDial = 0;
+  pad72[0] = 0;
+  pad72[1] = 0;
+  mAnimate = 1;
+  mIsVisible = 1;
+  pad6a[0] = 1;
+  mShowingLevel = 1;
+  mLevelHighlightShown = 1;
+  mIsEnabled = 1;
+  mCharge.mTargetValue = 1.0f;
+  mCharge.mCurrentValue = 1.0f;
+  mCharge.mElapsedTime = 0.0f;
+  mCharge.mInitialValue = 1.0f;
+  mCharge.mDuration = 0.0f;
+  mScaleX.mTargetValue = 1.0f;
+  mScaleX.mCurrentValue = 1.0f;
+  mScaleX.mElapsedTime = 0.0f;
+  mScaleX.mInitialValue = 1.0f;
+  mScaleX.mDuration = 0.0f;
+  mScaleX.mOverShoot = 0.0f;
+  mScaleX.mDampenPercent = 0.0f;
+  mScaleY.mTargetValue = 1.0f;
+  mScaleY.mCurrentValue = 1.0f;
+  mScaleY.mElapsedTime = 0.0f;
+  mScaleY.mInitialValue = 1.0f;
+  mScaleY.mDuration = 0.0f;
+  mScaleY.mOverShoot = 0.0f;
+  mScaleY.mDampenPercent = 0.0f;
+  mLevel.mTargetValue = 1.0f;
+  mLevel.mCurrentValue = 1.0f;
+  mLevel.mElapsedTime = 0.0f;
+  mLevel.mInitialValue = 1.0f;
+  mLevel.mDuration = 0.0f;
+  mUpgradeScale.mTargetValue = 1.0f;
+  mUpgradeScale.mCurrentValue = 1.0f;
+  mUpgradeScale.mElapsedTime = 0.0f;
+  mUpgradeScale.mInitialValue = 1.0f;
+  mUpgradeScale.mDuration = 0.0f;
+  mUpgradeScale.mOverShoot = 0.0f;
+  mUpgradeScale.mDampenPercent = 0.0f;
+  mUpgradeHighlightFade.mEndValue = 1.0f;
+  mUpgradeHighlightFade.mMiddleValue = 1.0f;
+  mUpgradeHighlightFade.mCurrentValue = 1.0f;
+  mUpgradeHighlightFade.mElapsedTime = 0.0f;
+  mUpgradeHighlightFade.mInitialValue = 1.0f;
+  mUpgradeHighlightFade.mMiddleStart = half;
+  mUpgradeHighlightFade.mMiddleEnd = half;
+  mUpgradeHighlightFade.mDuration = 0.0f;
+  mIconAlpha.mEndValue = 1.0f;
+  mIconAlpha.mMiddleValue = 1.0f;
+  mIconAlpha.mCurrentValue = 1.0f;
+  mIconAlpha.mElapsedTime = 0.0f;
+  mIconAlpha.mInitialValue = 1.0f;
+  mIconAlpha.mMiddleStart = half;
+  mIconAlpha.mMiddleEnd = half;
+  mIconAlpha.mDuration = 0.0f;
+  mFlashAlpha.mInitialValue = 0.0f;
+  mFlashAlpha.mEndValue = 0.0f;
+  mFlashAlpha.mCurrentValue = 0.0f;
+  mFlashAlpha.mElapsedTime = 0.0f;
+  mFlashAlpha.mDuration = 0.0f;
+  mFlashAlpha.mSpeed = 0.0f;
+  mIconData.mpObject = 0;
+  mRollover.mpObject = 0;
+  mCollectionID = 0;
+  mAspectRatio = 1.0f;
+}
+}  // namespace SP
 
 // @ 0x005e2280
 void FUN_005e2280(void* self)
