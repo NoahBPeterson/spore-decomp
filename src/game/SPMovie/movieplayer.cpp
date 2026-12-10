@@ -211,7 +211,7 @@ namespace core {
 namespace filesys {
 class AsyncOp_s00fc_a300
 { public:
-    AsyncOp_s00fc_a300();
+    AsyncOp_s00fc_a300();                                  // 0x011e84f0
     int  OpenPath(const char* path, int, int, int, int);   // 0x011e8a40
     void Run(void* a);                                     // 0x011e8740
     int  Wait();                                           // 0x011e8770
