@@ -36,14 +36,13 @@ typedef unsigned __int64   u64;
 #define MOPS(p) ((COps*)(p))
 static inline void** vtbl(const void* p) { return *(void***)p; }
 void* FUN_01021300();                                  // 0x01021300
-void* __stdcall FUN_01002bd0(u32 key);                 // 0x01002bd0
 void* __stdcall FUN_00b3d3e0();                        // 0x00b3d3e0
 void  __stdcall FUN_00c47b10(u32 arg);                 // 0x00c47b10
 struct COps
 {
     u8  FUN_00bb9c00();                    // 0x00bb9c00
+    i32 FUN_00dd8640(u32, u32, u32, u32, u32, u32);   // 0x00dd8640 (ret 0x18)
     void* FUN_00bfc5f0();                  // 0x00bfc5f0
-    u8  FUN_00fe4180();                    // 0x00fe4180
     u8  FUN_00c31c50();                    // 0x00c31c50
     u8  FUN_00c31bc0();                    // 0x00c31bc0
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
@@ -692,7 +691,12 @@ virtual void t48();
 virtual void t4c();
     virtual void RegisterMissionManager(void* mgr);   // +0x50
 };
-void*             StarManager();               // 0x00b3d2a0
+struct cStarManagerStub
+{
+    uint32_t GetStarEmpireID();                // 0x00885c90
+    void*    GetEmpirePropList(void* empire);  // 0x00baf700  ret 4
+};
+cStarManagerStub* StarManager();               // 0x00b3d2a0
 void*             GetPlayerEmpire();           // 0x01021300
 void*             GetPlayerHomePlanet();       // 0x01021370
 struct cVectorMapper { void Assign(uint32_t n); };
@@ -702,8 +706,6 @@ struct cPlanet
     uint32_t      pad00[0x13c / 4];   // +0x00
     TC_PlanetRec* mpRecord;           // +0x13c
 };
-void* GetEmpirePropList(void* empire);                  // 0x00baf700
-uint32_t GetStarEmpireID(void* starManager, void* star);// 0x00885c90
 struct cMissionRequisitesParser
 {
     void FillList(void* out);                           // 0x00fef9f0
@@ -1106,7 +1108,6 @@ struct IHTTPRequest {
 };
 void* __cdecl FUN_00fef670();
 void  __cdecl FUN_00fef6b0();
-extern "C" void* __cdecl FUN_00b3d3e0(u32, u32, u32, u32, u32, u32); // SP::EventLog
 IHTTPRequest* sHttpRequest;                               // HTTPRequest singleton
 void*         gMissionManagerInstance;                   // cSPMissionManager::sInstance
 u32           gCachedMissionSlotValues[4];               // values cached per mission slot
@@ -1130,7 +1131,7 @@ struct IVM06 : IVM05            { virtual void  FUN_8c(); };                   /
 struct IVM07 : IVM06            { virtual void  FUN_90(); };                   // +0x90
 struct IVM08 : IVM07            { virtual void  FUN_94(); };                   // +0x94
 struct IVM09 : IVM08            { virtual void  FUN_98(); };                   // +0x98
-struct IVM10 : VPad<2, IVM09>   { virtual void* FUN_a4(void*, void*, void*, void*); }; // +0xa4
+struct IVM10 : VPad<2, IVM09>   { virtual int FUN_a4(); }; // +0xa4
 struct cSourcePlanet;
 struct cSPMission_s00fe_f140 : IVM10 {
     u8  pad004[0x130 - 0x04];
@@ -1162,12 +1163,12 @@ struct cMissionVec {                                     // vector<cSPMission*> 
     cSPMission_s00fe_f140**  mpEnd;                                 // +0x08
 };
 struct cStarRecordRef {
-    void* GetCommContext(u32, int, u32);                 // 0x00ce6950 (ret 0x0c)
+    void* GetCommContext();                              // 0x00ce6950
 };
 struct cCommScreen {
-    void* FindEntry(void*, void*);                       // 0x00ae93f0 (ret 8)
-    void  RemoveMatching(void*, void*);                  // 0x00aea720 (ret 8)
-    void  FUN_00aeb7a0(void*, void*);                    // 0x00aeb7a0 (ret 8)
+    void* FindEntry(void* stars, void* ctx, int a, int b, u32 key);   // 0x00ae93f0 (ret 20)
+    void  RemoveMatching(void* stars, void* ctx, void* obj);          // 0x00aea720 (ret 12)
+    void  FUN_00aeb7a0(void* stars, void* ctx, int slotId, u32 key, void* obj, int a, int b);  // 0x00aeb7a0 (ret 28)
     bool  IsActive();                                    // 0x00ae9390
 };
 struct cSerializerUser {
@@ -1379,9 +1380,7 @@ u8 cSPMissionManager::IsNPCMissionAvailable(void* empire, i32 index)
     for (i32 i = 0; i < n; i++)
     {
         u32 id = req->mSpeciesIDsBegin[i];
-        void* noun = FUN_01002bd0(id);
-        void* a = MOPS(noun)->FUN_00bfc5f0();
-        u8 ok = MOPS(a)->FUN_00fe4180();
+        u8 ok = ((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(id);
         if (!ok)
             return 0;
     }
@@ -1410,9 +1409,7 @@ u8 cSPMissionManager::FUN_00febd30(i32 index)
     for (i32 i = 0; i < n; i++)
     {
         u32 id = req->mSpeciesIDsBegin[i];
-        void* noun = FUN_01002bd0(id);
-        void* a = MOPS(noun)->FUN_00bfc5f0();
-        u8 ok = MOPS(a)->FUN_00fe4180();
+        u8 ok = ((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(id);
         if (!ok)
             return 0;
     }
@@ -2280,7 +2277,7 @@ uint32_t cSPMissionManager_s00fe_d430::GetMissionWeightForEmpire(void* empire, u
 
     uint32_t propID = 0x5760d54;
     uint32_t* ep = (uint32_t*)empire;
-    if (ep[0x84 / 4] != GetStarEmpireID(StarManager(), 0))
+    if (ep[0x84 / 4] != StarManager()->GetStarEmpireID())
     {
         if (ep[0x5c / 4] != ep[0x60 / 4])
             propID = 0x5760d66;
@@ -2288,7 +2285,7 @@ uint32_t cSPMissionManager_s00fe_d430::GetMissionWeightForEmpire(void* empire, u
             propID = 0x5760d6d;
     }
 
-    cPropertyList* empireProps = (cPropertyList*)GetEmpirePropList(empire);
+    cPropertyList* empireProps = (cPropertyList*)StarManager()->GetEmpirePropList(empire);
 
     uint32_t* weightsBegin = 0; uint32_t* weightsEnd = 0; uint32_t* weightsCap = 0;
     if (propID != 0 && empireProps != 0)
@@ -3321,24 +3318,24 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
 
     void* stars = *(void**)((u8*)empire + 0x84);
     cStarRecordRef* rec = (cStarRecordRef*)hp;
-    void* ctx = rec->GetCommContext(0x8b756f4b, -1, 0);
+    void* ctx = rec->GetCommContext();
     cCommScreen* cs = (cCommScreen*)FUN_00b3d4a0();
-    void* entry = cs->FindEntry(stars, ctx);
+    void* entry = cs->FindEntry(stars, ctx, 0, -1, 0x8b756f4b);
     if (entry != 0 && *(void**)((u8*)entry + 0x40) != 0) {
         u32 id = ((cSPMission_s00fe_f140*)*(void**)((u8*)entry + 0x40))->GetMissionID();
         if (FUN_00fee930(id)) {
             void* obj = *(void**)((u8*)entry + 0x40);
             void* stars2 = *(void**)((u8*)empire + 0x84);
-            void* ctx2 = rec->GetCommContext(0x8b756f4b, -1, 0);
+            void* ctx2 = rec->GetCommContext();
             cCommScreen* cs2 = (cCommScreen*)FUN_00b3d4a0();
-            cs2->RemoveMatching(stars2, ctx2);
+            cs2->RemoveMatching(stars2, ctx2, obj);
         }
     }
 
     void* stars3 = *(void**)((u8*)empire + 0x84);
-    void* ctx3 = rec->GetCommContext(0x8b756f4b, -1, 0);
+    void* ctx3 = rec->GetCommContext();
     cCommScreen* cs3 = (cCommScreen*)FUN_00b3d4a0();
-    if (cs3->FindEntry(stars3, ctx3) != 0)
+    if (cs3->FindEntry(stars3, ctx3, 0, -1, 0x8b756f4b) != 0)
         return;
 
     if (GetNextAvailableTutorialMission() == -1)
@@ -3348,11 +3345,11 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
         cFeedHelper* fh = (cFeedHelper*)gMissionManagerInstance;
         void* obj = fh->FUN_00feed30(empire, hp);
         if (obj != 0) {
-            void* r = ((IVM10*)obj)->FUN_a4((void*)0x8b756f4b, obj, 0, 0);
+            int slotId = ((IVM10*)obj)->FUN_a4();
             void* stars4 = *(void**)((u8*)empire + 0x84);
-            void* ctx4 = rec->GetCommContext(0x8b756f4b, -1, 0);
+            void* ctx4 = rec->GetCommContext();
             cCommScreen* cs4 = (cCommScreen*)FUN_00b3d4a0();
-            cs4->FUN_00aeb7a0(stars4, ctx4);
+            cs4->FUN_00aeb7a0(stars4, ctx4, slotId, 0x8b756f4b, obj, 0, 0);
         }
         mFlag_16 = 0;
         return;
@@ -3367,8 +3364,8 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
     }
     if (!skipCompare) {
         void* ap = FUN_01021260();
-        void* a1 = ((cStarRecordRef*)*(void**)((u8*)ap + 0x13c))->GetCommContext(0, 0, 0);
-        void* a2 = rec->GetCommContext(0, 0, 0);
+        void* a1 = ((cStarRecordRef*)*(void**)((u8*)ap + 0x13c))->GetCommContext();
+        void* a2 = rec->GetCommContext();
         if (a2 == a1)
             return;
     }
@@ -3376,20 +3373,18 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
         cFeedHelper* fh = (cFeedHelper*)gMissionManagerInstance;
         void* obj = fh->FUN_00feed30(empire, hp);
         if (obj != 0) {
-            ((IVM10*)obj)->FUN_a4((void*)0x8b756f4b, obj, 0, 0);
+            int slotId = ((IVM10*)obj)->FUN_a4();
             void* stars6 = *(void**)((u8*)empire + 0x84);
-            void* ctx6 = rec->GetCommContext(0x8b756f4b, -1, 0);
+            void* ctx6 = rec->GetCommContext();
             cCommScreen* cs6 = (cCommScreen*)FUN_00b3d4a0();
-            cs6->FUN_00aeb7a0(stars6, ctx6);
+            cs6->FUN_00aeb7a0(stars6, ctx6, slotId, 0x8b756f4b, obj, 0, 0);
         }
     }
     {
         void* a = FUN_010212a0();
         void* b = FUN_01021370();
         if (a != b) {
-            cSerializerUser* u =
-                (cSerializerUser*)FUN_00b3d3e0(0xe737105a, 0x131a9f54, 0, 0, 1, 0);
-            u->SetSerializer();
+            MOPS(FUN_00b3d3e0())->FUN_00dd8640(0xe737105a, 0x131a9f54, 0, 0, 1, 0);
         }
     }
 }
