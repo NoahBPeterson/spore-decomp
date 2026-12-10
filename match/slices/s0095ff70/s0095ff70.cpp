@@ -60,4 +60,3 @@ extern "C" void __fastcall FUN_0095ff70(char* self, int edx_unused, float a4, fl
     ((il2c_vc0*)((int)(self)))->s27((int)(t1010));
     return;
 }
-
