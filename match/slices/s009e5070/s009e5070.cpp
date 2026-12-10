@@ -229,23 +229,26 @@ void  EAAllocateEx(void);   // declared only to keep the tag strings below reach
 typedef unsigned int uint32;
 
 // RandomLinearCongruential state (0x0c) used by the animation sampler.
-struct Rng { int a, b, c; };
+struct Rng {
+    int a, b, c;
+    void SetSeed(uint32 seed);      // 0x00936090 (ret 4)
+};
 
 // The game's random-bytes request: fills the 4-byte {min,max} delta range.
 struct RandRange { int m0; int m1; };
 RandRange RandomBytes(RandRange r);      // 0x00936050, C++ mangled wrapper
 
-int*  GameData_AnimItemBegin(void* gameData);    // 0x009ce420 (returns &vec)
-int*  GameData_AnimItemEnd(void* gameData);
-float GameData_AnimSampleRange(void* gameData);  // 0x00c370d0
-int*  GetAnimWalkTable(void* gameData);          // 0x00ff3ba0
+struct GameData {
+    int*  AnimItemBegin();          // 0x009ce420 (returns &vec)
+    float AnimSampleRange();        // 0x00c370d0
+    int*  GetAnimWalkTable();       // 0x00ff3ba0
+    int   FUN_009d0c80();           // 0x009d0c80
+};
 
 uint32 HashName(const char* s, uint32 basis, int one);                   // 0x00932e80 FNV-1a
-void   LCG_SetSeed(Rng* lcg, uint32 seed);                               // 0x00936090
 float  LCG_RandomDoubleUniform(Rng* lcg);                                // 0x009360d0
 extern "C" double iat_floor(double);                                     // 0x011e0906
 void*  EAAllocate(unsigned size, const char* tag, int a, int b, int* allocator, int line); // 0x00f473a0
-int    FUN_009d0c80(int a, int b);                                       // 0x009d0c80
 
 extern void* g_name_map;        // 0x0166c06c name -> object map
 
@@ -293,7 +296,10 @@ struct Gcmdst {             // 0x30
     EntryArrG arr;          // +0x18
     Gcmdst();                                                       // 0x009e56a0
     void __thiscall ResetDefault();                                // 0x009e4aa0
-    void __thiscall ReadFromText(void* buf, int n);                // 0x009e4e30
+    void __thiscall ReadFromText(void* buf, int n);                // 0x009e4e30 (ret 8)
+    void __thiscall Build(const void* buf);                        // 0x009e1760 (ret 4)
+    void __thiscall Load(const void* buf);                         // 0x009e5070 (ret 4)
+    void* __thiscall ScalarDelete(unsigned flags);                 // 0x009a95e0 (ret 4)
 };
 
 // The per-motion walk element list: three vector-of-int slots followed by padding.
@@ -311,22 +317,24 @@ struct MtTable {            // begin/end/cap of 0x38-byte motion records
     MtRecord* cap;
 };
 
+// Virtual stream interface (vtable slots 0, 1, 2).
+struct IStream {
+    virtual int SetPosition(int pos, int mode);
+    virtual int GetSize();
+    virtual int Read(void* dst, int n);
+};
+
 // The raw gait-record buffer read from a stream (header + payload bytes).
 struct SrcBuf {
     unsigned size;          // +0x00 (this is the requested byte count)
     char     data[1];
 };
 
-void GaitRecordReadFromText(SrcBuf* buf);   // 0x009e4e30
 
-void*  GcmdstBuild(void* gameData, const void* src);            // 0x009e56d0
-void*  BuildGaits(void* self, void* g);                         // 0x009e2490
-void   StreamReset(Src* stream, int a, int b);                  // 0x009e1760
+void*  __stdcall GcmdstBuild(void* gameData, const void* src);  // 0x009e56d0 (ret 8)
+void   __stdcall BuildGaits(void* g);                           // 0x009e2490 (ret 4)
 
 // stream vtable helpers used by 009e59b0
-int    StreamRead(Src* s, void* dst, int n);                    // (*(*s + 8))(dst, n)
-int    StreamReadCount(Src* s);                                 // (*(*s + 4))()
-void   Gcmdst_dtor_1(Gcmdst* g);                                // 0x009a95e0
 
 struct DummyGcmdstBuildDecl {};
 
@@ -414,24 +422,25 @@ int GaitRecordLookupOrBuild(int self, unsigned nameHash, void* src)
         // already built and complete enough: reuse it
         int inner = *(int*)((char*)node->value + 0x1c);
         unsigned have = ((*(int*)((char*)inner + 0x14) - *(int*)((char*)inner + 0x10)) / 12) & 0xffffffff;
-        unsigned want = (unsigned)FUN_009d0c80((int)(size_t)&node, 0);
+        unsigned want = (unsigned)((GameData*)src)->FUN_009d0c80();
         if (want >= have)
             goto done;
     }
 
-    result = (int)GcmdstBuild((void*)self, src);
+    result = (int)GcmdstBuild(src, (const void*)(size_t)nameHash);
     if (result != 0) {
         void** slot = map->find_or_insert(&key);
         *slot = (void*)result;
     }
 done:
-    BuildGaits((void*)self, (void*)result);
+    BuildGaits((void*)result);
     return result;
 }
 
 // @ 0x009e56d0
-void* GcmdstBuild(void* gameData, const void* src)
+void* __stdcall GcmdstBuild(void* gameData, const void* src)
 {
+    GameData* gd = (GameData*)gameData;
     Inner in;                       // results built from the sampled walk data
     MtTable* recs;                  // the per-motion walk table
     float duration;
@@ -441,12 +450,13 @@ void* GcmdstBuild(void* gameData, const void* src)
     in.f8 = 0;
 
     // size the sampled list to the walk item count, then seed the RNG.
-    in.items.reserve((GameData_AnimItemEnd(gameData) - GameData_AnimItemBegin(gameData)) >> 2);
+    int* itemVec = gd->AnimItemBegin();
+    in.items.reserve((itemVec[1] - itemVec[0]) >> 2);
     Rng rng;
     RandRange seed = RandomBytes(RandRange());
-    LCG_SetSeed(&rng, seed.m0);
+    rng.SetSeed(seed.m0);
 
-    recs = (MtTable*)GetAnimWalkTable(gameData);
+    recs = (MtTable*)gd->GetAnimWalkTable();
     int nMotions = (int)((char*)recs->e - (char*)recs->b) / 0x38;
     if (nMotions > 0) {
         MtRecord* cur = recs->b;
@@ -454,11 +464,11 @@ void* GcmdstBuild(void* gameData, const void* src)
             int count = (int)((char*)cur->a.e - (char*)cur->a.b) / 4;
             while (count > 0) {
                 float r = LCG_RandomDoubleUniform(&rng) - 0.5f;
-                r = r * GameData_AnimSampleRange(gameData) * 0.8f;
+                r = r * gd->AnimSampleRange() * 0.8f;
                 GaitState st;
                 st.started = 0;
                 st.phase = r - (float)iat_floor(r);
-                duration = GameData_AnimSampleRange(gameData);
+                duration = gd->AnimSampleRange();
                 st.duration = duration;
                 in.items.push_back(*(const Item*)&st);   // sampled vector grows here
                 count--;
@@ -499,38 +509,40 @@ void* GcmdstBuild(void* gameData, const void* src)
 }
 
 // @ 0x009e59b0
-// Reads a gait record from a virtual stream: peeks the 12-byte header, and either
-// parses a "GAIT" record (magic 0x54494147) into a fresh Gcmdst, or a "vers"/"verS"
-// record (0x73726576 / 0x76657273) into a TypeBuilder-backed dynamic object.
-// (Register-ABI in the original: the tag arrives in ebp, the stream in ecx/esi.)
-void* ReadGaitRecordStaticDataFromStreamWrapper(Src* stream, int tag)
+// Reads a gait record from a virtual stream: peeks the 12-byte header (tag, size, version),
+// and either parses a "GAIT" record (magic 0x54494147) into a fresh Gcmdst, or a "vers"/"verS"
+// text record (0x73726576 / 0x76657273) into one with ReadFromText.
+void* ReadGaitRecordStaticDataFromStreamWrapper(Src* stream)
 {
-    unsigned char hdr[12];
-    StreamRead(stream, hdr, 12);                 // (*(*stream + 8))(hdr, 12)
+    IStream* st = (IStream*)stream;
+    unsigned hdr[3];
+    st->Read(hdr, 12);
+    unsigned tag = hdr[0];
 
     if (tag == 0x54494147) {                     // "GAIT"
-        if (*(int*)hdr == 0xb) {
-            SrcBuf* buf = (SrcBuf*)EAAllocate(0x24, "Anim/bingr", 0, 0, 0, 0);
+        if (hdr[2] == 0xb) {
+            char* buf = (char*)EAAllocate(hdr[1], "Anim/bingr", 0, 0, 0, 0);
             Gcmdst* g = (Gcmdst*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
-            if (g) new (g) Gcmdst();
-
-            StreamReset(stream, 0, 0);
-            if (StreamRead(stream, buf, (int)(size_t)buf) != 0xc) {
-                if (g) Gcmdst_dtor_1(g);
+            if (g) g = new (g) Gcmdst();
+            st->SetPosition(0, 0);
+            if (st->Read(buf, hdr[1]) != (int)hdr[1]) {
+                if (g) g->ScalarDelete(1);
                 operator delete[](buf);
                 return 0;
             }
-            GaitRecordReadFromText(buf);                     // 0x009e4e30
+            g->Build(buf);
+            g->Load(buf);
+            operator delete[](buf);
             return g;
         }
     } else if (tag == 0x73726576 || tag == 0x76657273) {     // "vers" / "verS"
-        StreamReset(stream, 0, 2);
-        int n = StreamReadCount(stream);                     // (*(*stream + 4))()
-        SrcBuf* buf = (SrcBuf*)EAAllocate(n, (const char*)0, 0, 0, 0, 0);
-        StreamReset(stream, 0, 0);
-        StreamRead(stream, buf, n);
+        st->SetPosition(0, 2);
+        int n = st->GetSize();
+        char* buf = (char*)EAAllocate(n, (const char*)0, 0, 0, 0, 0);
+        st->SetPosition(0, 0);
+        st->Read(buf, n);
         Gcmdst* g = (Gcmdst*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
-        if (g) new (g) Gcmdst();
+        if (g) g = new (g) Gcmdst();
         if (g) g->ReadFromText(buf, n);                      // 0x009e4e30
         if (buf && ((int*)buf)[-1]) operator delete[](buf);
         return g;
