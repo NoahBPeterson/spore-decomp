@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
 #include "EA/Messaging/IHandler.h"
 using EA::Messaging::IHandler;
 extern "C" void _ReadWriteBarrier(void);
@@ -23,7 +24,6 @@ void* EASTL_allocator_allocate(uint32_t n, const char* name, int flags, unsigned
                                const char* file, int line);   // 0x00f473a0
 void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
-void  VecFill(unsigned n, const void* value);                  // 0x0068e8a0
 void* EA_Messaging_GetServer();                                // 0x00883860
 extern wchar_t gEmptyString16[];   // 0x01667bac
 struct WString {
@@ -50,6 +50,7 @@ struct ByteVector {      // eastl::vector<unsigned char>
     uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity;
     ByteVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     void resize(unsigned n);          // 0x004c0410
+    void AssignFill(unsigned n, const void* pValue);   // 0x0068e8a0
     void clear();
 };
 inline void ByteVector::clear() {
@@ -257,6 +258,7 @@ struct WString_s0084_af40 {
         }
     }
     WString_s0084_af40& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+    void push_back(wchar_t ch);     // 0x004f6510
     WString_s0084_af40& operator=(const WString_s0084_af40& o)
     {
         if (this != &o)
@@ -273,6 +275,7 @@ struct CharPtrVec {
     wchar_t** mpBegin;   // +0x00
     wchar_t** mpEnd;     // +0x04
     wchar_t** mpCapacity;// +0x08
+    void resize(unsigned n);   // 0x00999fb0
 };
 struct IMECompositionStringDataEx_s0084_af40 {
     // The candidate vector lives at +0x90 absolute, i.e. at +0x24 of this object.  The two vector
@@ -329,11 +332,9 @@ struct IMEServerWin32_s0084_af40 {
     long WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam);   // 0x0084b600
 };
 void  __cdecl eastl_VectorResize(void* pVec, unsigned nCount);            // 0x00999fb0
-void  __cdecl WStringPushBack(WString_s0084_af40* pStr, wchar_t ch);                 // 0x004f6510
 void* __cdecl CopyWStrings(void* pDst, const void* pFirst, const void* pLast);  // 0x0084ab40
 void  __cdecl VectorWStringDoDestroyValues(void* pVec, void* pFirst, void* pLast); // 0x0084aad0
 void  __cdecl CopyBytes(void* pDst, const void* pSrc, unsigned n);        // 0x011e0744
-void  __cdecl IMECompositionStringDataExCtor(void* pThis);                // 0x0084a700
 extern "C" void* __stdcall ImmGetContext_s0084_af40(void* hWnd);                                        // 0x012094f2
 extern "C" int   __stdcall ImmReleaseContext_s0084_af40(void* hWnd, void* hIMC);                        // 0x012094e6
 // ---- items of slice s0084af40 end
@@ -597,7 +598,7 @@ void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
             (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin)) {
             unsigned c = (unsigned)(mCompData.mStringData.mpEnd - mCompData.mStringData.mpBegin);
             uint8_t zero = 0;
-            VecFill(c, &zero);
+            mCompData.mTextAttributeData.AssignFill(c, &zero);
         }
     }
     if (flags & 0x800) {
@@ -610,7 +611,7 @@ void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
             (unsigned)(mCompData.mResultStringData.mpEnd - mCompData.mResultStringData.mpBegin)) {
             unsigned c = (unsigned)(mCompData.mResultStringData.mpEnd - mCompData.mResultStringData.mpBegin);
             uint8_t zero = 0;
-            VecFill(c, &zero);
+            mCompData.mTextAttributeData.AssignFill(c, &zero);
         }
         mCompData.mbCompositionStarted = true;
     }
@@ -637,19 +638,19 @@ void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
 // @ 0x0084af40
 void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
 {
-    if (mCandidates.mpEnd == mCandidates.mpCapacity) {
+    if (mCandidates.mpBegin == mCandidates.mpEnd) {
         mpStringDataArray = 0;
         mnStringDataArrayLength = 0;
         return;
     }
     unsigned nCount = (unsigned)(mCandidates.mpEnd - mCandidates.mpBegin);
     mnStringDataArrayLength = nCount;
-    eastl_VectorResize(&mPtrs, nCount);
+    mPtrs.resize(nCount);
 
     for (unsigned i = 0; i < mnStringDataArrayLength; ++i) {
         WString_s0084_af40* pStr = &mCandidates.mpBegin[i];
-        if (pStr->mpEnd == pStr->mpBegin || pStr->mpBegin[(pStr->mpEnd - pStr->mpBegin) - 1] != 0)
-            WStringPushBack(pStr, 0);
+        if (pStr->mpEnd == pStr->mpBegin || pStr->mpBegin[pStr->mpEnd - pStr->mpBegin] != 0)
+            pStr->push_back(0);
         mPtrs.mpBegin[i] = pStr->mpBegin;
     }
     mpStringDataArray = mPtrs.mpBegin;
@@ -728,14 +729,14 @@ void IMECompositionStringDataEx_s0084_af40::ResizeCandidates(unsigned nCount)
 }
 
 // @ 0x0084b2e0
-void* IMEServerWin32Ctor(void* pThis)
+void* __fastcall IMEServerWin32Ctor(void* pThis)
 {
     char* p = (char*)pThis;
     *(void**)p = (void*)0x0141cb28;
     p[4] = 0;
     p[5] = 1;
     *(int*)(p + 8) = 0;
-    IMECompositionStringDataExCtor(p + 0xc);          // 0x0084a700
+    new (p + 0xc) IMECompositionStringDataEx();         // 0x0084a700
     ((IMECompositionStringDataEx_s0084_af40*)(p + 0x6c))->Reset();
     *(void**)(p + 0xbc) = (void*)0x013eb394;
     *(int*)(p + 0xc0) = 0;
