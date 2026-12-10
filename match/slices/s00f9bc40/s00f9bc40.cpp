@@ -69,4 +69,3 @@ extern "C" void __fastcall FUN_00f9bc40(char* self, int edx_unused, int a4, int 
     FUN_006ddef0((unsigned int)((int)(a4)));
     return;
 }
-
