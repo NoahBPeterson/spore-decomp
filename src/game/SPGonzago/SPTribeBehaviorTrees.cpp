@@ -206,7 +206,6 @@ struct cTool;
 void* __cdecl FUN_00d999d0(void* block);                        // 0x00d999d0 WatchMemoryBlock
 void* __cdecl FUN_00d998d0(void* block, u32 key);               // 0x00d998d0
 void* __cdecl FUN_00ac80d0(void* block, u32 key);               // 0x00ac80d0
-void* __stdcall FUN_00b3d2c0(int a, int b, int c);                // 0x00b3d2c0 RelationshipManager
 void* __stdcall FUN_00af13b0(void* c, int n, float* out);        // 0x00af13b0
 struct Obj50g {                                                  // FUN_00b3d480 result
 virtual void g00();
@@ -476,7 +475,7 @@ virtual void da8();
     cTool*              GetToolOfType(int type);                 // 0x00c8f6e0
 };
 struct RelMgr {                                                  // FUN_00b3d2c0 result
-    int FUN_d00a70();                                            // 0x00d00a70
+    int FUN_d00a70(u32 a, u32 b, u32 c);                         // 0x00d00a70 ClampClassify (ret 12)
 };
 struct cAgentOrderManager {
     int FindSlot(int a, int b, int c, int d);                    // 0x00bca0c0
@@ -797,43 +796,68 @@ typedef char   (__thiscall *TFCI)(void*, int, float, float);
 typedef s32    (__thiscall *TCi_p)(void*);
 typedef void*  (__thiscall *TCp_p)(void*);
 typedef s32    (__thiscall *TCi_pu)(void*, u32);
-typedef s32    (__thiscall *TClookup)(void*, u32, void*);        // FUN_00af0bd0 (ecx = mgr)
-float  __cdecl FUN_00c0b9c0(void* self);              // 0x00c0b9c0 (thiscall)
-float  __cdecl FUN_00bfc490(void* self);              // 0x00bfc490 (thiscall)
-void*  __cdecl FUN_00c22f50(void* self);              // 0x00c22f50 GetTribe (thiscall)
-s32    __cdecl FUN_00c22dc0(void* self);              // 0x00c22dc0 (thiscall)
-s32    __cdecl FUN_00c22dd0(void* self);              // 0x00c22dd0 (thiscall)
-s32    __cdecl FUN_00c0b780(void* self);              // 0x00c0b780 (thiscall)
-s32    __cdecl FUN_00c0b7a0(void* self);              // 0x00c0b7a0 (thiscall)
-s32    __cdecl FUN_00c0d560(void* self, float a, float b); // 0x00c0d560 (thiscall)
-void*  __cdecl FUN_00c420d0();                       // 0x00c420d0 (thiscall: ecx = self+0xc0)
+// Retail's thiscall functions below belong to classes this slice does not define yet: the object arrives in ecx.
+// Each is a member (its address in the comment) of this opaque stand-in, and the free function of the same name
+// forwards to it, so a call site keeps passing the object as its first argument.
+struct ThisCall_s00da_9600 {
+    float FUN_00c0b9c0();                                 // 0x00c0b9c0
+    float FUN_00bfc490();                                 // 0x00bfc490
+    void* FUN_00c22f50();                                 // 0x00c22f50 GetTribe
+    s32   FUN_00c22dc0();                                 // 0x00c22dc0
+    s32   FUN_00c22dd0();                                 // 0x00c22dd0
+    s32   FUN_00c0b780();                                 // 0x00c0b780
+    s32   FUN_00c0b7a0();                                 // 0x00c0b7a0
+    char  FUN_00c0d560(void* other, float a, float b);    // 0x00c0d560 (ret 12)
+    void* FUN_00c420d0();                                 // 0x00c420d0
+    void* FUN_00d997e0();                                 // 0x00d997e0 behavior_stimuli::GetAny
+    s32   FUN_00c8f730(u32 a);                            // 0x00c8f730
+    void  FUN_00c8f470(u32 a, u32 b, float c, void* d);   // 0x00c8f470 SetStimuli (ret 16)
+    s32   FUN_00c8f6e0(u32 a);                            // 0x00c8f6e0 GetToolOfType
+    void* FUN_00c8fe20();                                 // 0x00c8fe20 GetClosestWater
+    void  FUN_00c24680(u32 a, u32 b, float c, u32 d, u32 e, u32 f); // 0x00c24680 (ret 24)
+    void* FUN_00bc96a0(u32 a, u32 b);                     // 0x00bc96a0 Play
+    void  FUN_00bc97f0(u32 a, u32 b, float c, void* d);   // 0x00bc97f0 (ret 16)
+    void  FUN_00bc98f0(u32 a, u32 b);                     // 0x00bc98f0 ClearAll
+    s32   FUN_00d00a70(u32 a, u32 b, u32 c);              // 0x00d00a70 ClampClassify (ret 12)
+    void* FUN_00a1ad60();                                 // 0x00a1ad60 GetPlayerInventory
+    s32   FUN_00c38990(u32 a);                            // 0x00c38990
+    void  FUN_00c238b0();                                 // 0x00c238b0 UpdateCreatureToolInteractions
+    s32   FUN_00b1fbf0();                                 // 0x00b1fbf0 predicate
+};
+#define TC9600(p) ((ThisCall_s00da_9600*)(p))
+inline float FUN_00c0b9c0(void* self) { return TC9600(self)->FUN_00c0b9c0(); }
+inline float FUN_00bfc490(void* self) { return TC9600(self)->FUN_00bfc490(); }
+inline void* FUN_00c22f50(void* self) { return TC9600(self)->FUN_00c22f50(); }
+inline s32   FUN_00c22dc0(void* self) { return TC9600(self)->FUN_00c22dc0(); }
+inline s32   FUN_00c22dd0(void* self) { return TC9600(self)->FUN_00c22dd0(); }
+inline s32   FUN_00c0b780(void* self) { return TC9600(self)->FUN_00c0b780(); }
+inline s32   FUN_00c0b7a0(void* self) { return TC9600(self)->FUN_00c0b7a0(); }
+inline char  FUN_00c0d560(void* self, void* other, float a, float b) { return TC9600(self)->FUN_00c0d560(other, a, b); }
+inline void* FUN_00c420d0(void* creature) { return TC9600((char*)creature + 0xc0)->FUN_00c420d0(); }   // ecx = creature+0xc0
+inline void* FUN_00d997e0(void* self) { return TC9600(self)->FUN_00d997e0(); }
+inline s32   FUN_00c8f730(void* self, u32 a) { return TC9600(self)->FUN_00c8f730(a); }
+inline void  FUN_00c8f470(void* self, u32 a, u32 b, float c, void* d) { TC9600(self)->FUN_00c8f470(a, b, c, d); }
+inline s32   FUN_00c8f6e0(void* self, u32 a) { return TC9600(self)->FUN_00c8f6e0(a); }
+inline void* FUN_00c8fe20(void* self) { return TC9600(self)->FUN_00c8fe20(); }
+inline void  FUN_00c24680(void* self, u32 a, u32 b, float c, u32 d, u32 e, u32 f) { TC9600(self)->FUN_00c24680(a, b, c, d, e, f); }
+inline void* FUN_00bc96a0(void* self, u32 a, u32 b) { return TC9600(self)->FUN_00bc96a0(a, b); }
+inline void  FUN_00bc97f0(void* self, u32 a, u32 b, float c, void* d) { TC9600(self)->FUN_00bc97f0(a, b, c, d); }
+inline void  FUN_00bc98f0(void* self, u32 a, u32 b) { TC9600(self)->FUN_00bc98f0(a, b); }
+inline void* FUN_00a1ad60(void* self) { return TC9600(self)->FUN_00a1ad60(); }
+inline s32   FUN_00c38990(void* self, u32 a) { return TC9600(self)->FUN_00c38990(a); }
+inline void  FUN_00c238b0(void* self) { TC9600(self)->FUN_00c238b0(); }
+inline s32   FUN_00b1fbf0(void* self) { return TC9600(self)->FUN_00b1fbf0(); }
 void*  __cdecl FUN_00d99470(void* a);                 // 0x00d99470
 void*  __cdecl FUN_00d994c0(void* a);                 // 0x00d994c0
 void*  __cdecl FUN_00d99420(void* a, u32 b);          // 0x00d99420
 void*  __cdecl FUN_00d996e0(void* a, void* b);        // 0x00d996e0
-void*  __cdecl FUN_00d997e0(void* self);              // 0x00d997e0 behavior_stimuli::GetAny (thiscall)
-s32    __cdecl FUN_00c8f730(void* self, u32 a);       // 0x00c8f730 (thiscall)
-void   __cdecl FUN_00c8f470(void* self, u32 a, u32 b, u32 c, void* d); // 0x00c8f470 SetStimuli (thiscall)
-s32    __cdecl FUN_00c8f6e0(void* self, u32 a);       // 0x00c8f6e0 GetToolOfType (thiscall)
-void*  __cdecl FUN_00c8fe20(void* self);              // 0x00c8fe20 GetClosestWater (thiscall)
-void   __cdecl FUN_00c24680(u32 a, u32 b, float c, u32 d, u32 e, u32 f); // 0x00c24680
-void*  __cdecl FUN_00bc96a0(void* self, u32 a, u32 b); // 0x00bc96a0 Play (thiscall)
-void   __cdecl FUN_00bc97f0(u32 a, u32 b, void* c, void* d); // 0x00bc97f0
-void   __cdecl FUN_00bc98f0(void* self, u32 a, u32 b); // 0x00bc98f0 ClearAll (thiscall)
 float  __cdecl FUN_00da82f0(void* tribe, u32 key);    // 0x00da82f0
 float  __cdecl FUN_00da83b0(void* tribe, void* a);    // 0x00da83b0
-s32    __cdecl FUN_00d00a70(void* a, void* b, u32 c);  // 0x00d00a70
 char   __cdecl FUN_00da6b10(void* a, void* b);        // 0x00da6b10
-void*  __cdecl FUN_00af13b0(void* a, u32 b, void* c);  // 0x00af13b0 CreateLayoutManager
-s32    __cdecl FUN_00af0bd0(void* a, u32 b, void* c);  // 0x00af0bd0 LayoutMgr::LookupB
-void*  __cdecl FUN_00b3d2c0(void);                    // 0x00b3d2c0 RelationshipManager
+RelMgr* __cdecl FUN_00b3d2c0(void);                   // 0x00b3d2c0 RelationshipManager
 void*  __cdecl FUN_00b5b800(void);                    // 0x00b5b800 SP::GetCurrentGameMode
 void*  __cdecl FUN_00ffbe50(void);                    // 0x00ffbe50 SP::GetUFOSimulator
-void*  __cdecl FUN_00a1ad60(void* self);              // 0x00a1ad60 GetPlayerInventory (thiscall)
-s32    __cdecl FUN_00c38990(void* self, u32 a);       // 0x00c38990 (thiscall)
-void   __cdecl FUN_00c238b0(void* self);              // 0x00c238b0 UpdateCreatureToolInteractions
 void*  __cdecl FUN_010407c0(void);                    // 0x010407c0 SP::GetSpaceRelationshipTuning
-s32    __cdecl FUN_00b1fbf0(void* self);              // 0x00b1fbf0 (thiscall) predicate
 // ---- items of slice s00da9600 end
 
 // ---- items of slice s00daa530 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6455,7 +6479,7 @@ u8 __cdecl FUN_00da6b10(cSPCreatureCitizen* a, cSPCreatureCitizen* b)
             b->mpOrders->FindSlot(1, 2, 0, 0) != -1 ||
             b->mpBTree->mKey1d8 == 0xd59a3b60)
             set = true;
-        u32 v = ((RelMgr*)FUN_00b3d2c0(id1, id2, 1))->FUN_d00a70();
+        u32 v = FUN_00b3d2c0()->FUN_d00a70(id1, id2, 1);
         if (set || v > 1)
             return 0;
         return 1;
@@ -7214,7 +7238,7 @@ F10 __cdecl FUN_00da9600(void* p)
   F10 fRadius = ((TFF)(*(void***)pOwner)[0x60 / 4])((void*)pOwner);
   int ownerId = ((TFI)(*(void***)pOwner)[0x4c / 4])((void*)pOwner);
 
-  int* pList = (int*)FUN_00c420d0();
+  int* pList = (int*)FUN_00c420d0(p);
   int* pEnd = (int*)pList[1];
   for (int* pCur = (int*)*pList; pCur != pEnd; pCur = pCur + 1) {
     void* pStimulus;
@@ -7228,7 +7252,7 @@ F10 __cdecl FUN_00da9600(void* p)
     if (pCandidate == 0) continue;
     int candidateId = ((TFI)(*(void***)pCandidate)[0x4c / 4])((void*)pCandidate);
     if (candidateId == ownerId) continue;
-    char bNear = (char)FUN_00c0d560(pCandidate, 1.0f, 0.0f);
+    char bNear = FUN_00c0d560(p, pCandidate, 1.0f, 0.0f);
     if (bNear == 0) {
       bNear = ((TFCFF)(*(void***)p)[0xc0 / 4])(p, 1.0f, 0.0f);
       if (bNear == 0) continue;
@@ -7254,7 +7278,7 @@ F10 __cdecl FUN_00da9600(void* p)
     }
     if (fDistSq < fRadius * fRadius) {
       void* pTribe = FUN_00c22f50(p);
-      FUN_00c8f470(pTribe, 0, 0x4000, 0x40a00000, pCandidate);
+      FUN_00c8f470(pTribe, 0, 0x4000, g_f1486110, pCandidate);
       break;
     }
   }
@@ -7308,8 +7332,8 @@ F10 __cdecl FUN_00da9a00(void* p, u32, u32, u8 param_4, void* stim, u8* outflag)
   float fStack_4 = 0.0f;
   if ((char)FUN_00c0b7a0(p) == 0) return 0.0f;
 
-  void* mgr = FUN_00af13b0(p, 4, &fStack_4);
-  if ((char)((TClookup)FUN_00af0bd0)(mgr, 4, &fStack_4) == 0) return 0.0f;
+  LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 4, &fStack_4);
+  if (mgr->LookupB() == 0) return 0.0f;
 
   void* tribe = FUN_00c22f50(p);
   F10 fVar5 = (F10)FUN_00da82f0(tribe, 0x569236e);
@@ -7348,8 +7372,8 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
     return 0.0f;
   }
 
-  void* mgr = FUN_00af13b0(p, 5, &fStack_4);
-  if ((char)((TClookup)FUN_00af0bd0)(mgr, 5, &fStack_4) == 0) return 0.0f;
+  LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 5, &fStack_4);
+  if (mgr->LookupB() == 0) return 0.0f;
 
   if (FUN_00c22dc0(p) != 8) {
     if ((param_4 & 1) != 0) return 0.0f;
@@ -7362,7 +7386,7 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
   {
     u32 q = *(u32*)0x0169ef30;
     float fv = *(float*)0x0147c218;
-    FUN_00c24680(0, 0x800, fv, q, 0, 0);
+    FUN_00c24680(p, 0, 0x800, fv, q, 0, 0);
   }
   {
     void* e = (char*)p + 0xb4c;
@@ -7376,20 +7400,20 @@ F10 __cdecl FUN_00da9ad0(void* p, u32, u32, u8 param_4)
 // @ 0x00da9c10
 F10 __cdecl FUN_00da9c10(void* p, u32, u32, u8 param_4)
 {
-  if ((char)((TCi_p)FUN_00c0b780)(p) == 0) return 0.0f;
+  if ((char)FUN_00c0b780(p) == 0) return 0.0f;
   void* gm = FUN_00b5b800();
   if (gm == (void*)0x01654c02) return 0.0f;
 
-  void* fStack = 0;
-  void* mgr = FUN_00af13b0(p, 3, &fStack);
-  if ((char)((TClookup)FUN_00af0bd0)(mgr, 3, &fStack) == 0) return 0.0f;
+  float fStack = 0.0f;
+  LayoutMgr* mgr = (LayoutMgr*)FUN_00af13b0(p, 3, &fStack);
+  if (mgr->LookupB() == 0) return 0.0f;
 
-  if (((TCi_p)FUN_00c22dd0)(p) == 1) return 1.0f;
-  void* tribe = ((TCp_p)FUN_00c22f50)(p);
-  char cVar2 = (char)((TCi_pu)FUN_00c8f730)(tribe, 1);
+  if (FUN_00c22dd0(p) == 1) return 1.0f;
+  void* tribe = FUN_00c22f50(p);
+  char cVar2 = (char)FUN_00c8f730(tribe, 1);
   if ((param_4 & 1) == 0 && cVar2 != 0) {
     F10 fVar5 = (F10)FUN_00da82f0(tribe, 0x5218bb3);
-    if (fVar5 < (F10)(float)(int)fStack) return 1.0f;
+    if (fVar5 < (F10)fStack) return 1.0f;
   }
   return 0.0f;
 }
@@ -7420,7 +7444,7 @@ F10 __cdecl FUN_00da9ca0(int* p)
             ((fSelfZ - fTargetZ) * (fSelfZ - fTargetZ) + (fSelfY - fTargetY) * (fSelfY - fTargetY)) +
             (fSelfX - fTargetX) * (fSelfX - fTargetX)) -
         (fSelfRadius + (float)dist));
-    char bResult = (char)FUN_00c0d560((void*)pTarget, 1.0f, (float)d);
+    char bResult = FUN_00c0d560(p, (void*)pTarget, 1.0f, (float)d);
     if (bResult == 0) {
       bResult = ((TFCI)(*(void***)p)[0xc0 / 4])(p, pTarget, 1.0f, (float)d);
       if (bResult == 0) return 0.0f;
@@ -7448,9 +7472,9 @@ F10 __cdecl FUN_00da9db0(int* p, double dTime, u32 nFlags, u32, u32, int in20)
     return 0.0f;
   }
 
-  FUN_00b3d2c0();
+  RelMgr* pRel = FUN_00b3d2c0();
   int iVarBase = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
-  int* ppEnd = (int*)FUN_00c420d0();
+  int* ppEnd = (int*)FUN_00c420d0(p);
   int* ppCur = (int*)*ppEnd;
   ppEnd = (int*)ppEnd[1];
   if (ppCur != ppEnd) {
@@ -7460,14 +7484,14 @@ F10 __cdecl FUN_00da9db0(int* p, double dTime, u32 nFlags, u32, u32, int in20)
           (pCitizen = (int*)((TFVU)(*(void***)(void*)*ppCur)[0xb8 / 4])((void*)*ppCur, 0x4f176642),
            pCitizen != 0) &&
           ((nScratch = ((TFI)(*(void***)pCitizen)[0x4c / 4])((void*)pCitizen), nScratch == iVarBase) ||
-           (nScratch = FUN_00d00a70((void*)iVarBase, (void*)nScratch, 1), 2 < nScratch))) {
+           (nScratch = pRel->FUN_d00a70(iVarBase, nScratch, 1), 2 < nScratch))) {
         int iVar4b = (int)FUN_00bc96a0((void*)(pCitizen[0x2d3] + 8), 0, 0x80);
         if (iVar4b != 0) {
           void* pStimBlock = FUN_00d999d0((void*)iVar4b);
           int* piVar7b = (int*)FUN_00d994c0(pStimBlock);
           if (piVar7b == 0 ||
               ((TFI)(*(void***)piVar7b)[0x4c / 4])((void*)piVar7b) != iVarBase) {
-            FUN_00bc97f0(0, 0x80, *(void**)(iVar4b + 8), *(void**)(iVar4b + 0x2c));
+            FUN_00bc97f0((void*)(p[0x2d3] + 8), 0, 0x80, *(float*)(iVar4b + 8), *(void**)(iVar4b + 0x2c));
             break;
           }
         }
@@ -7570,11 +7594,11 @@ F10 __cdecl FUN_00daa170(int* p, u32, u32, u32, void* stim, u8* outflag)
         float fVar10 = (float)(int)pvVar2 - pfVar7[1];
         float fVar9 = (float)(int)pvVar1 - *pfVar7;
         if ((fVar11 * fVar11 + fVar10 * fVar10) + fVar9 * fVar9 <= 1.0f) {
-          FUN_00b3d2c0();
+          RelMgr* pRel = FUN_00b3d2c0();
           int iVar4b = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
           if (iVar4b == iVar6 ||
-              FUN_00d00a70((void*)iVar4b, (void*)iVar6, 1) > 2 ||
-              FUN_00d00a70((void*)iVar6, (void*)iVar4b, 1) > 2) {
+              pRel->FUN_d00a70(iVar4b, iVar6, 1) > 2 ||
+              pRel->FUN_d00a70(iVar6, iVar4b, 1) > 2) {
             if (stim != 0) {
               FUN_00d997e0(stim);
             }
