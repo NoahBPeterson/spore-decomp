@@ -25,7 +25,7 @@ struct cSPTransform {                                    // 0x38 bytes
     }
     cSPTransform(int) {}                                 // uninitialised (fields filled by the caller)
     cSPTransform& operator=(const cSPTransform& o);      // 0x00537dc0
-    void PostTransformBy();                              // 0x00a7d770
+    void Invert();                                       // 0x00a7d770 cSPTransform::Invert
 };
 
 struct Matrix3 {
@@ -258,7 +258,7 @@ void cAnimGroup::Place(const cSPTransform* base, float p2, float z0, float z1, c
                 t3.mPos[2] = pre->mPos[2];
                 t3.mScale = pre->mScale;
                 ((Matrix3*)t3.mRot)->Assign((const Matrix3*)pre->mRot);
-                t3.PostTransformBy();
+                t3.Invert();
                 t2.PostTransformBy(&t3);
                 if (0.0f < t2.mScale) {
                     w->SetTransform(&t2);
