@@ -2139,7 +2139,7 @@ struct cSPCreatureBase_s00c1_5310 {
   void FUN_00c12640(float fDelta);                 // 0xc12640 (UpdateRangedAttacks)
   float FUN_00c15920();                            // 0xc15920
   float FUN_00c15970();                            // 0xc15970
-  void  FUN_00c15470(s32 a2, RefCnt* a3, u8 a4);   // 0xc15470
+  void  FUN_00c15470(s32 a2, s32 nPartIdx, RefCnt* a3, u8 a4);   // 0xc15470 (ret 0x10)
   u8    FUN_00c159c0(u32 a2, u32 a3, u8 a4);       // 0xc159c0
   void* FUN_00c15bd0(u32 a2, u8 a3, u32 a4);       // 0xc15bd0
   u8    FUN_00c15d50(u32 a2, u32 a3, u32 a4);      // 0xc15d50
@@ -2166,7 +2166,7 @@ float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2); // 
 u32  __cdecl FUN_00c0f620_();                               // 0xc0f620
 u32  __cdecl FUN_00c0dfb0_();                               // 0xc0dfb0
 u8   __cdecl FUN_00c11f50(cSPCreatureBase_s00c1_5310*, u32, u32, u32, u32); // 0xc11f50
-void __cdecl FUN_00c14f70(cSPCreatureBase_s00c1_5310*, u32, u32, u32);      // 0xc14f70
+void __fastcall FUN_00c14f70(cSPCreatureBase_s00c1_5310*, int unused, u32, u32, u32);      // 0xc14f70 (thiscall, ret 0xc)
 void* __cdecl EffectsManager();                                  // 0x67ddd0
 struct tEntry {
   u32   mId_00;                                    // 0x00
@@ -2253,7 +2253,7 @@ void   __cdecl FUN_00c13db0(u32, void*);              // 0xc13db0
 int    __fastcall FUN_00c06000_tc(void* thisptr);      // 0xc06000 (ecx=arg)
 u8     __fastcall FUN_00c15150_tc(void* thisobj, int dummy, void* a1, u32 a2); // 0xc15150
 void   __cdecl FUN_00c0fae0(void*);                   // 0xc0fae0
-void   __cdecl FUN_00c0f490(void*);                   // 0xc0f490
+void   __fastcall FUN_00c0f490(void*);                // 0xc0f490 (thiscall)
 void   __cdecl FUN_00c0ca00(Vec3f*, Vec3f*, float, void*, void*); // 0xc0ca00
 u32    __cdecl FUN_00c0de60(cSPCreatureBase_s00c1_5310*, u32, u32);   // 0xc0de60
 void   __cdecl FUN_00b453a0(void*);                   // 0xb453a0
@@ -2377,6 +2377,8 @@ struct AbilityObj {
   u8  pad00[0x88];
   u32 mpEffect_88;      // 0x88 (parent effect object)
   u32 mEffectId_8c;     // 0x8c (effect resource id passed to EffectsMgr)
+  u8  pad90[0xb0 - 0x90];
+  float mF_b0;          // 0xb0
 };
 struct BodyEntry {
   u8      mB_00;                          // 0x00
@@ -11515,7 +11517,7 @@ void __thiscall cSPCreatureBase_s00c1_5310::func64h(float a3)
 {
   // Recharge the abilities whose bit is set in mRechargeBits_bf8.
   if (mRechargeBits_bf8[0] != 0 || mRechargeBits_bf8[1] != 0 || mRechargeBits_bf8[2] != 0) {
-    u32 count = ((SimCreature*)this)->mpVtbl->GetAbilitiesCount();
+    u32 count = ((cSPCreatureBaseVtbl*)this)->GetAbilitiesCount();
     u32 words[3];
     words[0] = mRechargeBits_bf8[0];
     words[1] = mRechargeBits_bf8[1];
@@ -11532,7 +11534,7 @@ void __thiscall cSPCreatureBase_s00c1_5310::func64h(float a3)
           cAbilityState* pState = (cAbilityState*)mpAbilityStates_c28 + idx;
           words[wi] &= ~bit;
           if (1.0f > pState->mF_04) {
-            cCreatureAbility* pAb = ((SimCreature*)this)->mpVtbl->GetAbility(idx);
+            cCreatureAbility* pAb = ((cSPCreatureBaseVtbl*)this)->GetAbility(idx);
             pState->mF_04 = (1.0f / pAb->mF_9c) * fDelta + pState->mF_04;
           } else {
             pState->mF_04 = 1.0f;
@@ -11547,10 +11549,20 @@ void __thiscall cSPCreatureBase_s00c1_5310::func64h(float a3)
     FUN_00c12640(a3);
 }
 
+struct IBodyEffect_s00c1_5470 {
+  virtual void v00(); virtual void Release(); virtual void Start(int a);
+  virtual void v0c(); virtual void v10(); virtual void v14();
+  virtual void SetTransform(const Transform* t);   // 0x18
+};
+struct ITargetObj_s00c1_5470 {
+  virtual void v00(); virtual void v04();
+  virtual SpatSub* GetSpatial();                   // 0x08
+};
+
 // @ 0x00c15470
-void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, RefCnt* a3, u8 a4)
+void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, s32 nPartIdx, RefCnt* a3, u8 a4)
 {
-  u32 count = ((SimCreature*)this)->mpVtbl->GetAbilitiesCount();
+  u32 count = ((cSPCreatureBaseVtbl*)this)->GetAbilitiesCount();
   if ((u32)a2 >= count)
     return;
   BodyEntry* pBase = (BodyEntry*)this->mBodyBlock_eb0;
@@ -11570,9 +11582,7 @@ void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, RefCnt* a3, u8 a4)
   }
   if (pBase == 0)
     return;
-  void* pAbilityRaw = ((SimCreature*)this)->mpVtbl->GetAbility(a2);
-  AbilityObj* pAbility = (AbilityObj*)pAbilityRaw;
-  u32 pBoneless = (u32)(SIZE_T)pAbility;
+  AbilityObj* pAbility = (AbilityObj*)((cSPCreatureBaseVtbl*)this)->GetAbility(a2);
   e->mU32_04 = 1;
   e->mU32_20 = a2;
   RefCnt* pOld = e->mpTarget_28;
@@ -11584,63 +11594,75 @@ void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, RefCnt* a3, u8 a4)
       ((ObjVtbl*)pOld)->Slot64();
   }
   e->mB_00 = a4;
-  u8* pSpat = (u8*)&this->mSpatial;
   e->mF_24 = 0.0f;
   Vec3f box[2];
   Vec3f* pb = this->mSpatial.GetBox(box);
   float midX = (pb[1].x + pb[0].x) * 0.5f;
   float midY = (pb[1].y + pb[0].y) * 0.5f;
   float midZ = (pb[1].z + pb[0].z) * 0.5f;
-  if (a2 == -1) {
+  if (nPartIdx == -1) {
     e->mF_24 = -this->mSpatial.GetRadius();
   } else {
     void* pAnimWorld = this->mpAnimWorld_b54;
     u32 pArr = *(u32*)((u8*)pAnimWorld + 0x17c);
     Vec3f t;
-    FUN_0099c1a0(&t, (void*)(pArr + 0x3c), (Vec3f*)(*(u32*)(pArr + 0x2e4) + a2 * 700 + 0x10));
+    FUN_0099c1a0(&t, (void*)(pArr + 0x3c), (Vec3f*)(*(u32*)(pArr + 0x2e4) + nPartIdx * 700 + 0x10));
     midX = t.x + *(float*)(pArr + 0x18);
     midY = t.y + *(float*)(pArr + 0x1c);
     midZ = t.z + *(float*)(pArr + 0x20);
     FUN_00c15150_tc(this, 0, (void*)(pAbility->mpEffect_88 + (u32)(SIZE_T)e), 0);
-    FUN_00c14f70(this, (u32)(SIZE_T)pAbility, pAbility->mpEffect_88,
+    FUN_00c14f70(this, 0, nPartIdx, pAbility->mpEffect_88,
                  pAbility->mpEffect_88 + (u32)(SIZE_T)e);
   }
   e->mF_08 = midX;
   e->mF_0c = midY;
   e->mF_10 = midZ;
   e->mB_01 = 1;
+  Vec3f center = { midX, midY, midZ };
   if (a3 == 0) {
-    e->mF_14 = 1.0f;
-    e->mF_18 = 1.0f;
-    e->mF_1c = 1.0f;
+    Vec3f dirBuf;
+    Vec3f* pDir = this->mSpatial.GetBounds(&dirBuf);
+    e->mF_14 = pAbility->mF_b0 * pDir->x;
+    e->mF_18 = pAbility->mF_b0 * pDir->y;
+    e->mF_1c = pAbility->mF_b0 * pDir->z;
   } else {
     Vec3f b2[2];
-    Vec3f* pb2 = this->mSpatial.GetBox(b2);
-    float c0 = (pb2[1].x + pb2[0].x) * 0.5f;
-    float c1 = (pb2[1].y + pb2[0].y) * 0.5f;
-    float c2 = (pb2[1].z + pb2[0].z) * 0.5f;
-    Vec3f c = { c0, c1, c2 };
-    FUN_00c0ca00(&c, &c, 0.0f, &e->mF_14, gF_168d910);
+    Vec3f* pb2 = ((ITargetObj_s00c1_5470*)a3)->GetSpatial()->GetBox(b2);
+    Vec3f center2;
+    center2.x = (pb2[1].x + pb2[0].x) * 0.5f;
+    center2.y = (pb2[1].y + pb2[0].y) * 0.5f;
+    center2.z = (pb2[1].z + pb2[0].z) * 0.5f;
+    FUN_00c0ca00(&center, &center2, pAbility->mF_b0, &e->mF_14, gF_168d910);
   }
   EffectsMgr* mgr = (EffectsMgr*)(void*)EffectsManager();
-  BodyEffect* pEff = e->mpEffect_2c;
   BodyEffect** ppEff = &e->mpEffect_2c;
+  BodyEffect* pEff = *ppEff;
   if (pEff != 0) {
     *ppEff = 0;
     ((ObjVtbl*)pEff)->Slot04();
   }
   u8 ok = mgr->Slot2c(pAbility->mEffectId_8c, 0, (void**)ppEff);
-  (void)pSpat; (void)pBoneless;
   if (ok != 0) {
-    Vec3f fwd = { e->mF_14, e->mF_18, e->mF_1c };
-    float len2 = fwd.x * fwd.x + fwd.y * fwd.y + fwd.z * fwd.z;
-    float inv = 1.0f / len2;
-    Vec3f norm = { fwd.x * inv, fwd.y * inv, fwd.z * inv };
-    Vec3f up = { midX, midY, midZ };
-    Vec3f out;
-    FUN_0069b440(&out, &norm, &up);
-    ((ObjVtbl*)(*ppEff))->Slot18();
-    ((ObjVtbl*)(*ppEff))->Slot08();
+    Transform xf;
+    xf.mFlags = 0;
+    xf.mVersion = 0;
+    xf.mOffset = gV_168d988;
+    xf.mScale = 1.0f;
+    Matrix3Assign(&xf.mRot, &gM_168d964);
+    xf.mFlags |= 4;
+    xf.mOffset = Vector3Ops(midX, midY, midZ);
+    xf.mVersion++;
+    float fInv = 1.0f / sqrtf(midX * midX + midY * midY + midZ * midZ);
+    Vector3Ops up(midX * fInv, midY * fInv, midZ * fInv);
+    float fwdInv = 1.0f / sqrtf(e->mF_14 * e->mF_14 + e->mF_18 * e->mF_18 + e->mF_1c * e->mF_1c);
+    Vector3Ops fwd(e->mF_14 * fwdInv, e->mF_18 * fwdInv, e->mF_1c * fwdInv);
+    Matrix3 rot;
+    Matrix3FromFacingAndUp(&rot, &fwd, &up);
+    xf.mRot = rot;
+    xf.mFlags |= 2;
+    xf.mVersion++;
+    ((IBodyEffect_s00c1_5470*)*ppEff)->SetTransform(&xf);
+    ((IBodyEffect_s00c1_5470*)*ppEff)->Start(0);
   }
 }
 
