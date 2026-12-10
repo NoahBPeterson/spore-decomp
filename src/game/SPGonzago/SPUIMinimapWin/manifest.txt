@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RemoveAllIcons@cSPUIMinimapWin_s00e0_f050@@QAE_NXZ  00e0fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0bdc0@ObjC@@QAEPAU1@ABU1@@Z  00e0bdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ProjectEvent@cMinimapOverlay@@QAE_NPBUVec2@@PAUVec3@@@Z  00e0de40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ??1cSPUIMinimapWin_s00e0_f050@@QAE@XZ  00e0f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

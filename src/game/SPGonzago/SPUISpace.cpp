@@ -2020,10 +2020,17 @@ public:
     void FUN_0107a9a0();
     void FUN_0107abb0();
 
-    uint8_t  pad000[0x90];                               // +0x000 .. +0x08f
+    uint8_t  pad000[0x0c];                               // +0x000 .. +0x00b
+    uint8_t  mField0C;                                   // +0x00c  message-handler target
+    uint8_t  pad00d[0x90 - 0x0d];                        // +0x00d .. +0x08f
     int32_t  mField90;                                   // +0x090
-    uint8_t  pad094[0xe8 - 0x94];                        // +0x094 .. +0x0e7
+    uint8_t  pad094[0x9c - 0x94];                        // +0x094 .. +0x09b
+    uint8_t  mByte9C;                                    // +0x09c
+    uint8_t  pad09d[0xe8 - 0x9d];                        // +0x09d .. +0x0e7
     bool     mFlagE8;                                    // +0x0e8
+    uint8_t  padE9[0x114 - 0xe9];                        // +0x0e9 .. +0x113
+    void*    mpHandler114;                               // +0x114 registered message handler
+    void*    mArgs118[4];                                // +0x118 handler arguments
 };
 }
 // ---- items of slice s0107a510 end
@@ -12694,8 +12701,30 @@ void UISpace::F107a300()
 }
 
 // @ 0x0107a510
+extern uint32_t g_149c61c[4];                            // 0x0149c61c message ids
 void __thiscall SP::cToolWidget::FUN_0107a510()
 {
+    if (!mFlagE8) {
+        cPlayerInventory_s0107_7470* inv =
+            ((cSPSimulatorSpaceGame_s0107_7470*)SP_SpaceGameGet())->GetPlayerInventory();
+        if (inv != 0) {
+            void* item = inv->FUN_00ff3f00();
+            if (item != 0)
+                ((UISpace*)this)->F107a070((ISpaceWin*)item);
+        }
+        void* target = &mField0C;
+        Obj* ms = SP_MessageServer();
+        mpHandler114 = ms;
+        mArgs118[0] = target;
+        mArgs118[1] = (void*)g_149c61c;
+        mArgs118[2] = (void*)4;
+        mArgs118[3] = 0;
+        if (ms != 0 && target != 0) {
+            for (u32 o = 0; o < 0x10; o += 4)
+                ((Fn_v_ppi)VTSLOT(ms, 0x24))(ms, target, *(int*)((u8*)g_149c61c + o));
+        }
+        mFlagE8 = true;
+    }
 }
 
 // @ 0x0107a5b0
@@ -12710,8 +12739,62 @@ void __thiscall SP::cToolWidget::FUN_0107a6b0()
 }
 
 // @ 0x0107a9a0
+struct SpaceItemVec {
+    uint32_t* mpBegin;                                   // +0x00
+    uint32_t* mpEnd;                                     // +0x04
+    uint32_t* mpCapacity;                                // +0x08
+    void DoInsertKey4(uint32_t* pWhere, const uint32_t& value);   // 0x00b96600
+};
+extern uint32_t g_149c62c[4];                            // 0x0149c62c message ids
 void __thiscall SP::cToolWidget::FUN_0107a9a0()
 {
+    if (!mFlagE8) {
+        cPlayerInventory_s0107_7470* inv =
+            ((cSPSimulatorSpaceGame_s0107_7470*)SP_SpaceGameGet())->GetPlayerInventory();
+        if (inv != 0) {
+            SpaceItemVec pending;
+            pending.mpBegin = 0;
+            pending.mpEnd = 0;
+            pending.mpCapacity = 0;
+            int count = ((int(__thiscall*)(void*))VTSLOT(inv, 0x5c))(inv);
+            for (int i = 0; i < count; ++i) {
+                uint32_t item = (uint32_t)((void*(__thiscall*)(void*, int))VTSLOT(inv, 0x60))(inv, i);
+                if (((Fn_b_pp)VTSLOT(this, 0x38))(this, (void*)item)) {
+                    if (mByte9C != 0 && ((ISpaceWin*)item)->mSel24 == -1) {
+                        if (pending.mpEnd < pending.mpCapacity) {
+                            uint32_t* slot = pending.mpEnd++;
+                            if (slot != 0)
+                                *slot = item;
+                        } else {
+                            pending.DoInsertKey4(pending.mpEnd, item);
+                        }
+                    } else {
+                        ((UISpace*)this)->F107a070((ISpaceWin*)item);
+                    }
+                }
+            }
+            uint32_t* first = pending.mpBegin;
+            uint32_t n = (uint32_t)(pending.mpEnd - first);
+            for (uint32_t k = 0; k < n; ++k)
+                ((UISpace*)this)->F107a070((ISpaceWin*)first[k]);
+            ((UISpace*)this)->F107a300();
+            if (first != 0 && ((AllocHeader*)first)[-1].mCookie != 0)
+                operator_delete_eastl((int)first);
+        }
+        void* target = &mField0C;
+        Obj* ms = SP_MessageServer();
+        mpHandler114 = ms;
+        mArgs118[0] = target;
+        mArgs118[1] = (void*)g_149c62c;
+        mArgs118[2] = (void*)4;
+        mArgs118[3] = 0;
+        if (ms != 0 && target != 0) {
+            for (u32 o = 0; o < 0x10; o += 4)
+                ((Fn_v_ppi)VTSLOT(ms, 0x24))(ms, target, *(int*)((u8*)g_149c62c + o));
+        }
+        mFlagE8 = true;
+        ((cSPUISpaceTrading*)this)->FUN_01077d30();
+    }
 }
 
 // @ 0x0107ab20
