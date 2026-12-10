@@ -646,7 +646,7 @@ struct PlanetFilter {
   void FUN_00ba8220();    // 0x00ba8220 (destructor)
 };
 struct TargetObj {
-  void FUN_00c74690();    // 0x00c74690
+  void FUN_00c74690(void* key, char a, char b);    // 0x00c74690 (ret 12)
 };
 struct Mission {
   Vtbl*   mpVtable;       // +0x000
@@ -679,9 +679,8 @@ struct Mission {
   int   ReadTargetPlanetType();   // 0x00c45b40
   void* GetPlanetRecordFromTargetType(int t); // 0x00c474b0
   void  FUN_00c47180(void* p);    // 0x00c47180
-  int   ReadTargetAnimalSpeciesType(void* p); // 0x00c45b60
-  void* GetAnimalSpeciesFromType(int t);      // 0x00c47610
-  void* GetTargetPlanet(void* p, int a, int b); // 0x00970b30 (3-arg)
+  int   ReadTargetAnimalSpeciesType();        // 0x00c45b60
+  void  GetAnimalSpeciesFromType(int t, void* key);  // 0x00c47610 (ret 8)
   void* PickPlanet(void* filter); // 0x00c47e20
   int   FUN_00c45b40();           // 0x00c45b40 (alias: ReadTargetPlanetType)
   void  FUN_00c4a0c0();           // 0x00c4a0c0
@@ -1092,10 +1091,8 @@ char Mission::FUN_00c5ea60()
   uint8_t bit = (uint8_t)(*(volatile uint32_t*)&mField130 >> 3);
   if ((bit & 1) != 0 && (uint32_t)mField078 == 0x89238409u) {
     void* p = (void*)((char*)this + 0x170);
-    int species = ReadTargetAnimalSpeciesType(p);
-    GetAnimalSpeciesFromType(species);
-    void* obj = GetTargetPlanet(p, 0, 0);
-    ((TargetObj*)obj)->FUN_00c74690();
+    GetAnimalSpeciesFromType(ReadTargetAnimalSpeciesType(), p);
+    ((TargetObj*)GetTargetPlanet())->FUN_00c74690(p, 0, 0);
   }
 
   if (GetTargetPlanet() == 0) {
