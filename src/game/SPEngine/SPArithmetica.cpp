@@ -414,9 +414,10 @@ void cArithmeticaProgram::LookupRun(void* key)
       continue;
     Vec4 emptyF;
     VecU emptyU;
-    mVM.fs.sub_50d4e0(emptyF);
-    mVM.us.sub_50d4e0(emptyU);
-    mVM.Execute(&mInstructions, mVariables.b, (int)((Label*)mLabels.b)[i].start, -1);
+    VMContext* vm = &mVM;
+    vm->fs.sub_50d4e0(emptyF);
+    vm->us.sub_50d4e0(emptyU);
+    vm->Execute(&mInstructions, mVariables.b, (int)((Label*)mLabels.b)[i].start, -1);
     return;
   }
 }
