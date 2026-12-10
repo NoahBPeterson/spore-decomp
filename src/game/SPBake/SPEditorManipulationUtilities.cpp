@@ -3130,15 +3130,15 @@ extern "C" const float g_1485378;
 struct Vector3T_s0049_cfd0 {
     float x, y, z;
     Vector3T_s0049_cfd0() {}
-    Vector3T_s0049_cfd0(const Vector3T_s0049_cfd0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3T_s0049_cfd0(const Vector3T_s0049_cfd0& v);   // @ 0x4098a0 (Vector3Template copy)
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
 struct Matrix33T_s0049_cfd0 {
     Vector3T_s0049_cfd0 xAxis, yAxis, zAxis;
     Matrix33T_s0049_cfd0() {}
-    Matrix33T_s0049_cfd0(const Matrix33T_s0049_cfd0& m) : xAxis(m.xAxis), yAxis(m.yAxis), zAxis(m.zAxis) {}
-    void Assign(const Matrix33T_s0049_cfd0& m) { xAxis = m.xAxis; yAxis = m.yAxis; zAxis = m.zAxis; }
+    Matrix33T_s0049_cfd0(const Matrix33T_s0049_cfd0& m) { Assign(m); }
+    Matrix33T_s0049_cfd0& Assign(const Matrix33T_s0049_cfd0& m);   // @ 0x41cb40
 };
 struct cSPVector3_s0049_cfd0 : Vector3T_s0049_cfd0 {
     cSPVector3_s0049_cfd0() {}
