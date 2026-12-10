@@ -569,9 +569,9 @@ void* __cdecl operator new(uint32_t nSize, const char* pName, int32_t nA, int32_
 double __cdecl sqrt(double dValue);                                                 // CRT intrinsic
 float g_fRealZero;                      // 0x01485378 _HK_REAL_ZERO
 float g_fRealOne;                       // 0x01485720 _HK_REAL_ONE
-uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
-uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
-uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
+extern uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
+extern uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
+extern uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
 uint8_t  g_funAE5EA0;                   // 0x00ae5ea0 game-data vector callback
 uint8_t  g_funACDFF0;                   // 0x00acdff0 game-data vector callback
 uint8_t  g_funAE72D0;                   // 0x00ae72d0 game-data vector callback

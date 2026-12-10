@@ -49,10 +49,10 @@ struct TX {                       // generic object with the common tail
 };
 }
 namespace Eapd {
-t_class* gpInletClass;            // 0x0167582c
+extern t_class* gpInletClass;            // 0x0167582c
 }
 namespace Eapd {
-t_class* gpMenuClass;             // 0x01675834
+extern t_class* gpMenuClass;             // 0x01675834
 }
 namespace Eapd {
 t_class* gpTableClass;            // 0x01675838
@@ -61,7 +61,7 @@ namespace Eapd {
 t_class* gpRandWeightedClass;     // 0x0167583c
 }
 namespace Eapd {
-t_symbol gEmptySymbol;            // 0x0167589c
+extern t_symbol gEmptySymbol;            // 0x0167589c
 }
 namespace Eapd {
 t_symbol gFloatSymbol;            // 0x016758c4
@@ -467,7 +467,7 @@ PgSymbol  gGrpSymbol;           // 0x01675884
 namespace EA {
 namespace Audio {
 namespace Eapd {
-PgSymbol  gSymbolSymbol;        // 0x01675894
+extern PgSymbol  gSymbolSymbol;        // 0x01675894
 }
 }
 }

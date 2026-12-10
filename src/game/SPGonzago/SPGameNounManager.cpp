@@ -1261,10 +1261,10 @@ uint8_t  g_funB21080;                   // 0x00b21080 game-data vector callback
 uint8_t  g_funB22E80;                   // 0x00b22e80 ClearHolderVec
 uint8_t  g_funB22EA0;                   // 0x00b22ea0 PushBackCast
 uint8_t  g_funB1E520;                   // 0x00b1e520 game-data vector callback
-uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
-uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
+extern uint8_t  g_funCD7D10;                   // 0x00cd7d10 game-data vector callback
+extern uint8_t  g_funD3D420;                   // 0x00d3d420 game-data vector callback
 uint8_t  g_funACCBB0;                   // 0x00accbb0 game-data vector callback
-uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
+extern uint8_t  g_funB1E500;                   // 0x00b1e500 game-data vector callback
 uint8_t  g_classKey18c6d19;             // 0x018c6d19 the class the noun lookup walks
 uint8_t  g_gameModeAssembling;          // 0x01654c01
 uint8_t  g_gameModeAdventuring;         // 0x01654c02

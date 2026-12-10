@@ -940,8 +940,8 @@ inline Vector3 operator*(float s, const Vector3& a) { return Vector3(s * a.x, s 
 
 Vector3 gReferenceUp;
 Vector3 gFallbackUp;
-float gIdentityQuat[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
-float gHalfPi = 1.5707964f;
+extern float gIdentityQuat[4];
+extern float gHalfPi;
 float gUnitX[3] = { 1.0f, 0.0f, 0.0f };
 float gUnitY[3] = { 0.0f, 1.0f, 0.0f };
 unsigned int kSimpleRotationRingSpatialKey[3] = { 0x236f0405u, 0x2f4e681bu, 0x079a8ee7u };
