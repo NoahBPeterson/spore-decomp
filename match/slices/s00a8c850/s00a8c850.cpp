@@ -8,6 +8,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ef094[];
+extern "C" char g_140b5a0[];
 extern "C" char g_13f21d4[];
 extern "C" char g_14582fc[];
 extern "C" char g_1458300[];
@@ -349,16 +350,16 @@ static void AssignMapRef(cIMap*& slot, cIEffectsManager* mgr, uint32 idA, uint32
 // @ 0x00a8c850
 cDistributeEffect::cDistributeEffect(void* desc, int index)
 {
-    mVtblRefCount = 0x13ef094;
+    mVtblRefCount = (int)g_13ef094;
     mRefCount = 0;
-    mVtblTextureStreamer = 0x140b5a0;
-    mVtblModelStreamer = 0x140b5a0;
+    mVtblTextureStreamer = (int)g_140b5a0;
+    mVtblModelStreamer = (int)g_140b5a0;
     mDesc = desc;
     mCollectionIndex = index;
-    mVtblIComponent = 0x1458308;
-    mVtblRefCount = 0x1458304;
-    mVtblTextureStreamer = 0x1458300;
-    mVtblModelStreamer = 0x14582fc;
+    mVtblIComponent = (int)g_1458308;
+    mVtblRefCount = (int)g_1458304;
+    mVtblTextureStreamer = (int)g_1458300;
+    mVtblModelStreamer = (int)g_14582fc;
 
     mWorld = 0;
     mGlobalParams = 0;
