@@ -943,7 +943,6 @@ public:
     i32_s00c2_5a50   FUN_00c26170();  // 0x00c26170 (cSPCreatureCitizen::FUN_00c26170)
     void  FUN_00c26310(void* pTree);  // 0x00c26310 (cSPCreatureCitizen::FUN_00c26310)
     bool  IsWaitingForTool(i32_s00c2_5a50 nTool);  // 0x00c26380 (cSPCreatureCitizen::IsWaitingForTool)
-    void  SetToolOnAnimEvent(i32_s00c2_5a50 nTool);  // 0x00c263e0 (cSPCreatureCitizen::SetToolOnAnimEvent)
     void  FUN_00c26450();  // 0x00c26450 (cSPCreatureCitizen::FUN_00c26450)
 
     // fields
@@ -3565,17 +3564,17 @@ bool cSPCreatureCitizen_s00c2_5a50::IsWaitingForTool(i32_s00c2_5a50 nTool)
 }
 
 // @ 0x00c263e0
-void cSPCreatureCitizen_s00c2_5a50::SetToolOnAnimEvent(i32_s00c2_5a50 nTool)
+void SP::cSPCreatureCitizen::SetToolOnAnimEvent(SP::eTribeToolType nTool)
 {
-    i32_s00c2_5a50 tool = nTool;
+    SP::eTribeToolType tool = nTool;
     if (!HasSpecializedTool(tool))
-        tool = 0;
-    i32_s00c2_5a50 eff = GetToolEffect((u32)tool);
-    if (mnCurTool_ffc != eff) {
-        if ((i32_s00c2_5a50)(intptr_t)GetCurrentAnimationGUID() == 0x2c39200) {
-            nTool = -1;
-            if (WaitForAnimEventOrEnd(gToolEffectEventId, &nTool, 0xffffffff, 0, 1))
-                SetCurrentToolEffect(eff, (u32)nTool);
+        tool = SP::kTribeToolNone;
+    eToolEffect eff = GetToolEffect(tool);
+    if (mCurrentToolEffect != eff) {
+        if (GetCurrentAnimationGUID() == 0x2c39200) {
+            unsigned int nEvent = 0xffffffff;
+            if (WaitForAnimEventOrEnd(gToolEffectEventId, nEvent, 0xffffffff, 0, true))
+                SetCurrentToolEffect(eff, nEvent);
         }
     }
 }
