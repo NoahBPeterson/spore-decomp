@@ -47,7 +47,7 @@ extern char* g_1711ef8;         // 0x01711ef8 current descriptor string
 extern char  DAT_01711fd0;      // adapter identifier buffer
 extern char  DAT_017121d0;
 extern int   DAT_015d0814[9];
-extern int   DAT_015d07e0[4];
+extern int   DAT_015d07e0[3];
 extern int   DAT_015d07ec[4];
 
 // ---- callees ---------------------------------------------------------------
@@ -840,7 +840,7 @@ void* __cdecl FUN_011f88c0(void** p, int n)
         record += 0x44;
         ++adapter;
         adapterDwords += 0x11;
-    } while (adapter < g_adapterCount);
+    } while ((unsigned)adapter < (unsigned)g_adapterCount);
 
     return base;
 }
