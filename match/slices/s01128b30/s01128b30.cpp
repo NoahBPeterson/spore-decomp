@@ -402,7 +402,6 @@ struct hkPairwiseCollisionFilterListener {
     void entityRemovedCallback(hkEntity* e);
 };
 
-extern void hkEntity_removeEntityListener(hkEntity* e, void* listener);  // 0x01088a20
 
 // @ 0x011293c0
 void hkPairwiseCollisionFilterListener::entityRemovedCallback(hkEntity* e)
@@ -418,7 +417,7 @@ void hkPairwiseCollisionFilterListener::entityRemovedCallback(hkEntity* e)
         }
     }
     m_n = n;
-    hkEntity_removeEntityListener(e, (void*)((char*)this - 0x18));
+    e->removeEntityListener(this ? (void*)((char*)this - 0x18) : 0);
 }
 
 // ---------------------------------------------------------------- 01129420 / 011294e0 / 01129500
@@ -523,16 +522,15 @@ struct hkMotorAction {
     void applyAction(const void* stepInfo);
     hkMotorAction* clone(const void* newEntities, const void* newPhantoms) const;
 };
-hkMotorAction* hkMotorAction_ctor(hkMotorAction* self, hkpRigidBody* body, const hkVector4& axis,
-                                  float maxVelocity, float strength);
 
-extern void hkUnaryAction_ctor(void* self, hkEntity* body, unsigned int ud);  // 0x0120b890
+// hkUnaryAction constructor, a thiscall
+struct hkUnaryActionStub { void ctor(hkEntity* body, unsigned int ud); };   // 0x0120b890
 
 // @ 0x01129640
 hkMotorAction::hkMotorAction(hkpRigidBody* body, const hkVector4& axis,
                              float maxVelocity, float strength)
 {
-    hkUnaryAction_ctor(this, (hkEntity*)(void*)body, 0);
+    ((hkUnaryActionStub*)this)->ctor((hkEntity*)(void*)body, 0);
     m_axis = axis;
     m_maxVelocity = maxVelocity;
     m_strength = strength;
@@ -596,8 +594,8 @@ hkMotorAction* hkMotorAction::clone(const void* newEntities, const void* newPhan
 
     hkMotorAction* r = (hkMotorAction*)hkMemory::s_instance->allocateChunk(0x40, 0x26);
     ((hkReferencedObject*)(void*)r)->m_memSizeAndFlags = 0x40;
-    hkMotorAction_ctor(r, (hkpRigidBody*)(void*)*(const int*)entities[0],
-                       m_axis, m_maxVelocity, m_strength);
+    new (r) hkMotorAction((hkpRigidBody*)(void*)*(const int*)entities[0],
+                          m_axis, m_maxVelocity, m_strength);
     r->m_enabled = m_enabled;
     r->m_userData = m_userData;
     return r;
