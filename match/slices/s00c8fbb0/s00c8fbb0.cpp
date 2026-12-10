@@ -56,6 +56,54 @@ public:
     virtual void* QueryInterface(uint32_t interfaceId);  // +0x0c
 };
 
+// Citizen creature as far as PromoteChieftain touches it.
+class cCitizenCreature;
+class cLocoPart {
+public:
+    virtual void l00(); virtual void l04(); virtual void l08(); virtual void l0c();
+    virtual void l10(); virtual void l14(); virtual void l18(); virtual void l1c();
+    virtual void l20(); virtual void l24(); virtual void l28(); virtual void l2c();
+    virtual void l30(); virtual void l34(); virtual void l38(); virtual void l3c();
+    virtual void SetFloat(float value);                  // +0x40
+};
+class cFlagPart {
+public:
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14(); virtual void f18(); virtual void f1c();
+    virtual void f20(); virtual void f24(); virtual void f28();
+    virtual void SetFlag(int value);                     // +0x2c
+};
+struct cFlagTarget {
+    uint8_t pad000[0x5fc];                               // +0x000 .. +0x5fb
+    uint32_t mFlags;                                     // +0x5fc
+};
+class cCitizenCreature {
+public:
+    virtual void c00(); virtual void c04(); virtual void c08(); virtual void c0c();
+    virtual void c10(); virtual void c14(); virtual void c18(); virtual void c1c();
+    virtual void c20(); virtual void c24(); virtual void c28(); virtual void c2c();
+    virtual void c30(); virtual void c34(); virtual void c38(); virtual void c3c();
+    virtual void c40(); virtual void c44(); virtual void c48(); virtual void c4c();
+    virtual void c50(); virtual void c54(); virtual void c58(); virtual void c5c();
+    virtual void c60(); virtual void c64(); virtual void c68(); virtual void c6c();
+    virtual void c70(); virtual void c74(); virtual void c78(); virtual void c7c();
+    virtual float GetFloat(int arg);                     // +0x80
+
+    uint8_t     pad004[0xbc];                            // +0x004 .. +0x0bf
+    cLocoPart   mLoco;                                   // +0x0c0
+    uint8_t     pad0c4[0x4e4];                           // +0x0c4 .. +0x5a7
+    cFlagPart   mFlagPart;                               // +0x5a8
+    uint8_t     pad5ac[0x5a0];                           // +0x5ac .. +0xb4b
+    cFlagTarget* mpFlagTarget;                           // +0xb4c
+    uint8_t     padb50[0xe];                             // +0xb50 .. +0xb5d
+    uint8_t     mbB5e;                                   // +0xb5e
+
+    bool IsBaby();                                       // 0x00c0b770
+    void SetSpecializedTool(int tool);                   // 0x00c279a0
+    void FUN_00c26310(int arg);                          // 0x00c26310
+};
+void __fastcall FUN_00c0bbe0(cCitizenCreature* pCreature); // 0x00c0bbe0
+
 class cCommunity {
 public:
     uint8_t         pad000[0x34];                        // +0x000 .. +0x033
@@ -98,7 +146,8 @@ public:
     tVec3* GetCenter(tVec3* pOut);
     tVec3* GetPoliticalCenter(tVec3* pOut);
     void* GetChieftain();
-    void  PromoteChieftain(uint32_t civId);
+    void  PromoteChieftain(cCitizenCreature* pCreature);
+    void  FUN_00c00660(cCitizenCreature* pCreature);     // 0x00c00660
     void  GetClosestWater(tVec3* pOut);
     void  InitDomesticatedAnimalsHerd(uint32_t speciesId);
     void  FUN_00c8fc50(bool flag);
@@ -170,9 +219,30 @@ void* __thiscall cTribe::GetChieftain()
 }
 
 // @ 0xc8fd50 cTribe::PromoteChieftain
-void __thiscall cTribe::PromoteChieftain(uint32_t civId)
+void __thiscall cTribe::PromoteChieftain(cCitizenCreature* pCreature)
 {
-    (void)civId;
+    if (!pCreature) {
+        if (mpPointerStackBegin == mpPointerStackEnd)
+            return;
+        void** pEnd = mpPointerStackEnd;
+        for (void** it = mpPointerStackBegin; it != pEnd; ++it) {
+            cCitizenCreature* pCandidate = (cCitizenCreature*)*it;
+            if (pCandidate->IsBaby() && !pCandidate->mbB5e) {
+                pCreature = pCandidate;
+                break;
+            }
+        }
+        if (!pCreature)
+            return;
+    }
+    FUN_00c00660(pCreature);
+    pCreature->mLoco.SetFloat(pCreature->GetFloat(0));
+    pCreature->SetSpecializedTool(11);
+    pCreature->mFlagPart.SetFlag(1);
+    FUN_00c0bbe0(pCreature);
+    if (pCreature->mpFlagTarget)
+        pCreature->mpFlagTarget->mFlags |= 0x20;
+    pCreature->FUN_00c26310(-1);
 }
 
 // 0xc8fe20 cTribe::GetClosestWater (attempt lives in SPTribe.cpp)

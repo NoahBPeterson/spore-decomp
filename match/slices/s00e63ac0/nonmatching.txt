@@ -7,3 +7,4 @@
 00e646d0  40  cCellGfx ctor-ish init: complete; nested inline-field store schedule differs [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'ret'] vs ['call', 'call',]
 00e647d0  33  cCellGfx zero-init + list: complete; memset fold and member order differ
 00e64980  40  spawn cell-data into gfx list: complete; RTTI/hash consts and insert schedule differ
+00e64090 6 other: same calls and stores; the inline string-rep release (lock xadd decrement, read, restore) uses three pointer copies in retail (edi, ebx, eax) and c2 merges the final add here (509 bytes vs 515)
