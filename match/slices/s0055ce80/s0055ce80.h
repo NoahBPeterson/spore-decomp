@@ -614,7 +614,7 @@ public:
     bool FUN_0055d790(void* pKey, void* pList);
     char FUN_0055d9e0(void* pObj, int count, void* pItems, char flag);
     char FUN_0055db30(void* pObj);
-    bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);
+    static bool FUN_0055cd90(void* pKey, void* pOut, void* pIn);   // 0x0055cd90 (cdecl: not a member in retail)
     int  FUN_00560c30(void* pKey);
     void FUN_00561850(int index);
     bool FUN_00558bf0(int a, int b);
