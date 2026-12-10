@@ -19,10 +19,24 @@ TwoFloats* TwoFloats::Set(float x, float y)
 // ---------------------------------------------------------------------------
 // Helpers used by the 0x508400 teardown (all masked relocations).
 // ---------------------------------------------------------------------------
-void DestroyKeyRange(void* begin, void* end);        // eastl::copy_impl do_copy
-void DestroyPairRange(void* begin, void* end);       // vector<pair<int,float>>::erase
-void DestroyRangeA(void* begin, void* end);          // 0x0050e690
-void DestroyRangeB(void* begin, void* end);          // 0x004769b0 (DwordVector::erase)
+// Vector members: begin and end pointers first; each erase(first, last) is a distinct retail thiscall.
+struct RangeVec { char* mpBegin; char* mpEnd; };
+struct KeyVec : RangeVec {
+    void erase(void* first, void* last);                // 0x0050f740
+    void Clear() { erase(mpBegin, mpEnd); }
+};
+struct PairVec : RangeVec {
+    void erase(void* first, void* last);                // 0x00530c80
+    void Clear() { erase(mpBegin, mpEnd); }
+};
+struct VecA : RangeVec {
+    void erase(void* first, void* last);                // 0x0050e690
+    void Clear() { erase(mpBegin, mpEnd); }
+};
+struct DwordVec : RangeVec {
+    void erase(void* first, void* last);                // 0x004769b0
+    void Clear() { erase(mpBegin, mpEnd); }
+};
 
 struct BigContainer {
     char pad[0x200];
@@ -37,24 +51,30 @@ struct BigContainer {
 void BigContainer::Clear()
 {
     char* b = (char*)this;
-    DestroyKeyRange(b + 8, b + 0xc);
-    DestroyKeyRange(b + 0x1c, b + 0x20);
-    DestroyPairRange(b + 0x30, b + 0x34);
-    DestroyRangeA(b + 0x44, b + 0x48);
-    DestroyRangeB(b + 0x58, b + 0x5c);
-    DestroyRangeB(b + 0x6c, b + 0x70);
-    DestroyRangeB(b + 0x80, b + 0x84);
-    DestroyRangeB(b + 0x94, b + 0x98);
-    DestroyRangeB(b + 0xa8, b + 0xac);
-    DestroyRangeB(b + 0xbc, b + 0xc0);
-    DestroyRangeB(b + 0x110, b + 0x114);
-    DestroyRangeB(b + 0x138, b + 0x13c);
-    DestroyPairRange(b + 0x124, b + 0x128);
+    ((KeyVec*)(b + 0x08))->Clear();
+    ((KeyVec*)(b + 0x1c))->Clear();
+    ((PairVec*)(b + 0x30))->Clear();
+    ((VecA*)(b + 0x44))->Clear();
+    ((DwordVec*)(b + 0x58))->Clear();
+    ((DwordVec*)(b + 0x6c))->Clear();
+    ((DwordVec*)(b + 0x80))->Clear();
+    ((DwordVec*)(b + 0x94))->Clear();
+    ((DwordVec*)(b + 0xa8))->Clear();
+    ((DwordVec*)(b + 0xbc))->Clear();
+    ((DwordVec*)(b + 0x110))->Clear();
+    ((DwordVec*)(b + 0x138))->Clear();
+    ((PairVec*)(b + 0x124))->Clear();
     for (int i = 0; i < Count(); ++i) {
         int* p = At(i);
-        if (p) { /* destroy *p then free */ DestroyRangeB(p, p); }
+        if (p) { /* destroy *p then free */ ((DwordVec*)p)->Clear(); }
         *At(i) = 0;
     }
+    ((DwordVec*)(b + 0xe4))->Clear();
+    ((PairVec*)(b + 0x1b8))->Clear();
+    ((DwordVec*)(b + 0x168))->Clear();
+    ((DwordVec*)(b + 0x17c))->Clear();
+    ((DwordVec*)(b + 0x190))->Clear();
+    ((DwordVec*)(b + 0x1a4))->Clear();
 }
 
 // ---------------------------------------------------------------------------
