@@ -19,6 +19,7 @@ extern "C" char g_1465dc8[];
 #include "SP/cPropertyManager.h"
 #include "SP/cStarClue.h"
 #include "SP/cStarRecord.h"
+#include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTelemetry.h"
 #include <math.h>
@@ -1141,16 +1142,7 @@ struct TypeTagger {
     RefObj* mp1dc;              // +0x1dc
     void SetIfType(void* typeTag);   // 0x00ba8160
 };
-struct LookupObj {
-    void* Hash();               // 0x00bb9de0 (declared, not defined)
-};
-bool  FUN_006ab760(void* a, const wchar_t* b);// 0x006ab760
-struct HashOwner {
-    char pad0[0xc8];
-    void** mp0c8;               // +0xc8
-    void** mp0cc;               // +0xcc
-    void* Lookup(void* key);    // 0x00ba81b0
-};
+bool  FUN_006ab760(const eastl::basic_string<wchar_t, eastl::allocator>& a, const wchar_t* b);// 0x006ab760
 struct TwoArrayOwner {
     char pad0[0x20];
     void* mp20;                 // +0x20
@@ -1230,15 +1222,11 @@ struct UnsignedVoidMap {
 struct cStarManager_s00ba_8830 {
     char pad_0000[0x150];
     UnsignedVoidMap mEmpires;  // +0x150
-    char pad_016c[0x1a4 - 0x16c];
-    void* mpProperties;        // +0x1a4  (property table)
-    char pad_01a8[0x1d8 - 0x1a8];
+    char pad_016c[0x1d8 - 0x16c];
     int mEmpireID;             // +0x1d8
 
     int   GetEmpireByID(unsigned int empireID);
     void* GetByFieldID();
-    void  GenerateStarField(void* star);
-    void  BuildPlanet(void* system, void* out, float p4, float p5, void* p6);
 };
 extern "C" void* __cdecl RBTreeIncrement_s00ba_8830(void* node);                  // 0x921580
 struct WStr {
@@ -1302,7 +1290,7 @@ static inline void StarBody_Release(void* o)
 {
     (*(void (__thiscall**)(void*))((char*)*(void**)o + 4))(o);
 }
-static void* MakeStarBody(cStarManager_s00ba_8830* self, StarSystem* star, void* nameGen,
+static void* MakeStarBody(SP::cStarManager* self, StarSystem* star, void* nameGen,
                           int kind, int subKind, int flag194, bool useCached)
 {
     void* obj = 0;
@@ -3916,22 +3904,23 @@ void TypeTagger::SetIfType(void* typeTag)
 }
 
 // @ 0x00ba81b0
-void* HashOwner::Lookup(void* key)
+SP::cStarRecord* SP::cStarManager::FindStarByName(wchar_t const* name)
 {
-    void** p = mp0c8;
-    if (p != mp0cc) {
+    typedef eastl::vector<EA::AutoRefCount<SP::cStarRecord>, eastl::sp_vector_allocator> StarRow;
+    StarRow* row = mStarRecordGrid.mpBegin;
+    if (row != mStarRecordGrid.mpEnd) {
         do {
-            void** e = (void**)*p;
-            if (e != (void**)p[1]) {
+            EA::AutoRefCount<SP::cStarRecord>* e = row->mpBegin;
+            if (e != row->mpEnd) {
                 do {
-                    void* obj = *e;
-                    if (FUN_006ab760(((LookupObj*)obj)->Hash(), (const wchar_t*)key))
+                    SP::cStarRecord* obj = e->get();
+                    if (FUN_006ab760(obj->GetName(), name))
                         return obj;
                     ++e;
-                } while (e != (void**)p[1]);
+                } while (e != row->mpEnd);
             }
-            p += 5;
-        } while (p != mp0cc);
+            ++row;
+        } while (row != mStarRecordGrid.mpEnd);
     }
     return 0;
 }
@@ -4026,7 +4015,7 @@ float* RandomConeDirection(float* out, float spread)
 }
 
 // @ 0x00ba8830
-void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
+void SP::cStarManager::GenerateStarField(void* starPtr)
 {
     StarSystem* star = (StarSystem*)starPtr;
     if (FUN_00bb9af0(star, 0, 0x8000))
@@ -4097,7 +4086,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
 }
 
 // @ 0x00ba8c40
-void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, float p5, void* p6)
+void SP::cStarManager::BuildPlanet(void* system, void* out, float p4, float p5, void* p6)
 {
     unsigned char* o = (unsigned char*)out;
     *o = 0;
@@ -4119,7 +4108,7 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     }
 
     // Inclination (degrees, clamped) converted to radians.
-    float incl = FUN_010431e0(mpProperties, 0x1960001);
+    float incl = FUN_010431e0(mSolarPropList, 0x1960001);
     if (incl < 0.0f) incl = 0.0f;
     if (incl > kfMaxInclination) incl = kfMaxInclination;
     incl *= kfDegToRad;
@@ -4162,7 +4151,7 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     *(float*)(o + 0x1c) = (inv * side[2]) * p4;
 
     // Density weight: the smaller of the property and the radius ratio.
-    float w1 = FUN_010431e0(mpProperties, 0x1960000);
+    float w1 = FUN_010431e0(mSolarPropList, 0x1960000);
     if (w1 < 0.0f) w1 = 0.0f;
     if (w1 > kfWeightMax) w1 = kfWeightMax;
     float ratio = (p5 - p4) / (p4 + p5);
@@ -4172,13 +4161,13 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
 
     if (p6 == 0) {
         float mass = FUN_00c841a0(FUN_00801920(system, 0));
-        float density = GetPropertyFloat(mpProperties, 0x1960021, kfDensityDefault);
+        float density = GetPropertyFloat(mSolarPropList, 0x1960021, kfDensityDefault);
         float dm = density / mass;
         *(float*)(o + 0x20) = (float)sqrt((double)(((p4 * p4) * p4) * (dm * dm) * kfVolumeScaleStar));
     } else {
         int kind = *(int*)((char*)p6 + 0x28);
         uint32_t key = 0x1960020u + (kind != 1 ? 0x3bb977bu : 0u);
-        float density = GetPropertyFloat(mpProperties, key, kfDensityGas);
+        float density = GetPropertyFloat(mSolarPropList, key, kfDensityGas);
         *(float*)(o + 0x20) = (float)sqrt((double)((density * density) * ((p4 * p4) * p4) * kfVolumeScaleRocky));
     }
     FUN_00fe8450(out, 0);
