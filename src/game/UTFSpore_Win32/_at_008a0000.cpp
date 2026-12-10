@@ -89,6 +89,7 @@ class RangeFit
 {
 public:
     RangeFit(ColourSet const* colours);   // 0x008A5920
+    void Compress(void* block);           // 0x008A59D0 (labelled SingleColourFit::Compress4 in the symbol table)
 private:
     void* mpVtable;                   // +0x00
     ColourSet const* mpColours;       // +0x04
@@ -349,12 +350,26 @@ float ColorFit::Fit(Vec3_s008a_6430* start, Vec3_s008a_6430* end)
     return error;
 }
 
+struct ClusterFit_8a76e0 {
+    ClusterFit_8a76e0(ColourSet const* colours);   // 0x008A5BA0
+    void Compress(void* block);                    // 0x008A7400
+    char m_data[0x2b4];
+};
+
 // @ 0x008a76e0
 void FUN_008a76e0(int a1, void* a2, int a3, int a4, int a5)
 {
-    // PARTIAL: dispatch wrapper building a 0x430-byte scratch record and branching on
-    // a tag field, then calling the setup passes.
-    (void)a1; (void)a2; (void)a3; (void)a4; (void)a5;
+    (void)a5;
+    // squish colour block compression: a single distinct colour takes the range fit, otherwise the cluster fit
+    void* colourBlock = (char*)a2 + 8;
+    ColourSet colours((unsigned char const*)a1, a3, a4);
+    if (colours.GetCount() == 1) {
+        RangeFit fit(&colours);
+        fit.Compress(colourBlock);
+    } else {
+        ClusterFit_8a76e0 fit(&colours);
+        fit.Compress(colourBlock);
+    }
 }
 
 // @ 0x008a7790
