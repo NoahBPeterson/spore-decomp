@@ -447,11 +447,13 @@ struct cMessageServer {
 };
 }
 namespace SP {
-struct cFixedPoolBase {
+struct cFixedPoolHead {
     void*    mpHead;                                         // +0x00
-    uint32_t mPad04[5];                                      // +0x04
     void init(void* memory, uint32_t blockSize, uint32_t blockCount,
               uint32_t alignment, uint32_t flags);           // 0x00921260
+};
+struct cFixedPoolBase : cFixedPoolHead {
+    uint32_t mPad04[5];                                      // +0x04
 };
 }
 namespace SP {
@@ -552,7 +554,6 @@ struct cCreatureDisplayStrategy_s00d2_cea0 {
     uint32_t mCursorCount198;                                // +0x198
     cGonzagoTimer_s00d2_cea0 mTimer158;                                 // +0x158
 
-    cCreatureDisplayStrategy_s00d2_cea0* Construct(void* a, void* b);
     cCreatureDisplayStrategy_s00d2_cea0* Init();
     void Deactivate();
     void Tick();
@@ -1482,26 +1483,60 @@ void cCreatureDisplayStrategy_s00d2_cea0::Tick()
 }
 }  // namespace SP
 
-// @ 0x00d2d300
+// eastl::fixed_hashtable_allocator, and the fixed hash table cCreatureDisplayStrategy keeps at +0x190
 namespace SP {
-cCreatureDisplayStrategy_s00d2_cea0* cCreatureDisplayStrategy_s00d2_cea0::Construct(void* a, void* b)
+struct cFixedTableAllocator : cFixedPoolHead {
+    uint32_t mPad04;                                         // +0x04
+    void*    mpPoolBegin;                                    // +0x08
+    void*    mpPoolEnd;                                      // +0x0c
+    uint32_t mnNodeSize;                                     // +0x10
+    void*    mpBucketBuffer;                                 // +0x14
+};
+struct cRehashPolicy {                                       // eastl::prime_rehash_policy
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    uint32_t mnNextResize;
+    uint32_t GetBucketCount(uint32_t elementCount) const;    // 0x009213c0
+};
+struct cFixedTable {
+    uint32_t      mPad00;                                    // +0x00
+    void**        mpBuckets;                                 // +0x04
+    uint32_t      mnBucketCount;                             // +0x08
+    uint32_t      mnElementCount;                            // +0x0c
+    cRehashPolicy mRehashPolicy;                             // +0x10
+    uint32_t      mPool[6];                                  // +0x1c
+    void*         mBuckets[9];                               // +0x34
+    uint8_t       mNodes[0xc0];                              // +0x58
+
+    cFixedTable* Construct(const void* hash, const void* equal);
+    cFixedTable* Base(uint32_t bucketCount, const void* hash, const void* h1, const void* h2, const void* equal,
+                      const void* extract, cFixedTableAllocator* allocator);   // 0x00d2c3e0
+    void Rehash(uint32_t bucketCount);                       // 0x00d2bf60
+};
+}
+
+// @ 0x00d2d300
+SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
 {
-    cFixedPoolBase pool;
-    pool.mpHead = 0;
-    pool.init(&mPad58[0], 0xc0, 0x18, 4, 0);
+    cFixedTableAllocator allocator;
+    allocator.mpHead = 0;
+    allocator.init(mNodes, sizeof(mNodes), 0x18, 4, 0);
+    allocator.mpPoolBegin = mNodes;
+    allocator.mpPoolEnd = mNodes + sizeof(mNodes);
+    allocator.mnNodeSize = 0x18;
+    allocator.mpBucketBuffer = mBuckets;
+    Base((uint32_t)FUN_00921340(8), hash, &equal, &equal, equal, &equal, &allocator);
 
-    void* node = FUN_00921340(8);
-    FUN_00d2c3e0(node, a, (void**)&b, (void**)&b, b, (void**)&b, &pool);
-
-    mMaxValue = 10000.0f;
-    mMinValue = 2.0f;
-    mpList = 0;
-    uint32_t count = FUN_009213c0(mpAllocator);
-    if (mCapacity < count)
-        FUN_00d2bf60(count);
+    cRehashPolicy policy;
+    policy.mfMaxLoadFactor = 10000.0f;
+    policy.mfGrowthFactor = 2.0f;
+    policy.mnNextResize = 0;
+    mRehashPolicy = policy;
+    uint32_t count = policy.GetBucketCount(mnElementCount);
+    if (count > mnBucketCount)
+        Rehash(count);
     return this;
 }
-}  // namespace SP
 
 // @ 0x00d2d3d0
 namespace SP {
@@ -1577,26 +1612,46 @@ void cRoundedQueue::Append(float value)
 }
 }  // namespace SP
 
-// @ 0x00d2d5c0
 namespace SP {
-cRectHashTable* cRectHashTable::Construct(void* a, void* b)
+struct cRectTable {                                          // the same table over 16 buckets, 12-byte nodes
+    uint32_t      mPad00;                                    // +0x00
+    void**        mpBuckets;                                 // +0x04
+    uint32_t      mnBucketCount;                             // +0x08
+    uint32_t      mnElementCount;                            // +0x0c
+    cRehashPolicy mRehashPolicy;                             // +0x10
+    uint32_t      mPool[6];                                  // +0x1c
+    void*         mBuckets[0x12];                            // +0x34
+    uint8_t       mNodes[0xc0];                              // +0x7c
+
+    cRectTable* Construct(const void* hash, const void* equal);
+    cRectTable* Base(uint32_t bucketCount, const void* hash, const void* h1, const void* h2, const void* equal,
+                     const void* extract, cFixedTableAllocator* allocator);    // 0x00b5d6b0
+    void Rehash(uint32_t bucketCount);                       // 0x00b5d220
+};
+}
+
+// @ 0x00d2d5c0
+SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
 {
-    cFixedPoolBase pool;
-    pool.mpHead = 0;
-    pool.init(mPoolStorage, 0xc0, 0xc, 4, 0);
+    cFixedTableAllocator allocator;
+    allocator.mpHead = 0;
+    allocator.init(mNodes, sizeof(mNodes), 0xc, 4, 0);
+    allocator.mpPoolBegin = mNodes;
+    allocator.mpPoolEnd = mNodes + sizeof(mNodes);
+    allocator.mnNodeSize = 0xc;
+    allocator.mpBucketBuffer = mBuckets;
+    Base((uint32_t)FUN_00921340(0x11), hash, &equal, &equal, equal, &equal, &allocator);
 
-    void* node = FUN_00921340(0x11);
-    FUN_00b5d6b0(node, a, &b, &b, b, &b, &pool);
-
-    mDefaultMaxX = gDefaultMax;
-    mDefaultMaxY = gDefaultMin;
-    mpIterator = 0;
-    uint32_t count = FUN_009213c0((void*)mPad0c);
-    if (mBucketCount < count)
-        FUN_00b5d220(count);
+    cRehashPolicy policy;
+    policy.mfMaxLoadFactor = 10000.0f;
+    policy.mfGrowthFactor = 2.0f;
+    policy.mnNextResize = 0;
+    mRehashPolicy = policy;
+    uint32_t count = policy.GetBucketCount(mnElementCount);
+    if (count > mnBucketCount)
+        Rehash(count);
     return this;
 }
-}  // namespace SP
 
 // @ 0x00d2d690
 namespace SP {

@@ -7392,7 +7392,7 @@ void* SL71::v09e70(void* a2, void* a3)
     ((void (__fastcall *)(void*))FUN_00579a90)(a3);   // RangeInitialize(a3), ecx = this+0x18
     *(void**)(self + 0x1c) = a2;
     if (a2 != 0)
-        ((vt_v)*(void**)a2)(a2);
+        ((vt_v)vfn(a2, 0))(a2);
     *(unsigned*)(self + 0x20) = 1;
     *(void**)(self + 0x24) = 0;
     *(void**)(self + 0x28) = 0;
@@ -7517,13 +7517,13 @@ void SL71::v0a360(void* a2, void* a3)
     if (end != *(char**)(self + 8))
     {
         if ((char*)a2 <= (char*)a3 && (char*)a3 < end)
-            a3 = (char*)a3 + 1;
+            a3 = (char*)a3 + 4;
         if (end)
         {
             void* ref = *(void**)(end - 4);
             *(void**)end = ref;
             if (ref)
-                ((vt_v)*(void**)ref)(ref);
+                ((vt_v)vfn(ref, 0))(ref);
         }
         FUN_00ac97a0(a2, *(char**)(self + 4) - 4, *(char**)(self + 4));
         a3 = *(void**)a3;
@@ -7531,7 +7531,7 @@ void SL71::v0a360(void* a2, void* a3)
         if (a3 != old)
         {
             if (a3)
-                ((vt_v)*(void**)a3)(a3);
+                ((vt_v)vfn(a3, 0))(a3);
             *(void**)a2 = a3;
             if (old)
                 ((vt_v)vfn(old, 4))(old);
@@ -7546,22 +7546,22 @@ void SL71::v0a360(void* a2, void* a3)
         n *= 2;
     void* buf = n ? operator new[](n * 4, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1) : 0;
     size_t bytes = (char*)a2 - *(char**)self;
-    char* d = (char*)FUN_00a11310(*(void**)self, a2, buf);
+    char* d = (char*)memcpy_thunk(buf, *(void**)self, bytes) + bytes;
     void* elem = *(void**)a3;
     if (d)
     {
         *(void**)d = elem;
         if (elem)
-            ((vt_v)*(void**)elem)(elem);
+            ((vt_v)vfn(elem, 0))(elem);
     }
-    char* d2 = (char*)FUN_00a11310(a2, *(void**)end, d + 4);
+    size_t rest = *(char**)(self + 4) - (char*)a2;
+    char* d2 = (char*)memcpy_thunk(d + 4, a2, rest) + rest;
     char* oldp = *(char**)self;
     if (oldp != 0 && *(int*)(oldp - 4) != 0)
         operator delete[](oldp);
     *(char**)(self + 4) = d2;
     *(char**)self = (char*)buf;
     *(char**)(self + 8) = (char*)buf + n * 4;
-    (void)bytes;
 }
 
 // @ 0x00a0a520
@@ -7812,7 +7812,7 @@ void SL71::v0aaa0()
         if (v == 1)
         {
             *pc = 1;
-            ((vt_v_i)*(void**)pu)(pu, 1);
+            ((vt_v_i)vfn(pu, 0))(pu, 1);
         }
     }
     void* r = *(void**)(self + 0x50);

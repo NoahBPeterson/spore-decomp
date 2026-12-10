@@ -846,17 +846,17 @@ extern "C" void  __cdecl FUN_01127680(int shape, float s, void* out);   // hkIne
 extern "C" int   __cdecl FUN_00b64a00(int id, float s);        // 0x00b64a00
 extern "C" void  __cdecl FUN_01081bb0(float s);                // 0x01081bb0 (hkMatrix3::mul)
 extern "C" float DAT_01481064;                                 // 0.5f
-struct EastlFixedPool {
+struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
     void*    mpHead;        // +0x00
-    uint32_t mnBegin;       // +0x04
-    uint32_t mnBlockSize;   // +0x08
-    uint32_t mnEnd;         // +0x0c
-    uint32_t mnBase;        // +0x10
-    uint32_t mnAlign;       // +0x14
+    uint32_t mn04;          // +0x04
+    void*    mpPoolBegin;   // +0x08
+    void*    mpPoolEnd;     // +0x0c
+    uint32_t mnNodeSize;    // +0x10
+    void*    mpBucketBuffer; // +0x14
     void init(void* begin, uint32_t size, uint32_t block, uint32_t align, uint32_t flags); // 0x00921260 (thiscall)
 };
-struct PoolScratch {
-    uint32_t m0, m4, m8;
+struct PoolScratch {         // eastl::prime_rehash_policy
+    uint32_t mfMaxLoadFactor, mfGrowthFactor, mnNextResize;
     uint32_t calc(void* list);      // 0x009213c0
 };
 class cPoolHolderA {
@@ -901,6 +901,7 @@ public:
     uint32_t m10;                       // +0x10
     uint32_t m14;                       // +0x14
     uint32_t m18;                       // +0x18
+    uint8_t  pad1c[0x34 - 0x1c];        // +0x1c
     uint32_t mArenaHead;                // +0x34
     uint8_t  pad38[0x5c - 0x38];        // +0x38
     uint8_t  mPoolBuf[0x80];            // +0x5c
@@ -3738,15 +3739,18 @@ cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
     PoolScratch scratch;
     pool.mpHead = 0;
     pool.init(&mPoolBuf[0], 0xc00, 0xc, 4, 0);
-    pool.mnBegin = (uint32_t)&mArenaHead;
-    pool.mnBlockSize = 0xc;
-    pool.mnEnd = (uint32_t)&mArenaEnd;
-    pool.mnBase = (uint32_t)&mPoolBuf[0];
+    pool.mpPoolBegin = mPoolBuf;
+    pool.mpPoolEnd = mPoolBuf + sizeof(mPoolBuf);
+    pool.mnNodeSize = 0xc;
+    pool.mpBucketBuffer = &mArenaHead;
     void* p = FUN_00921340(0x101);
     RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
-    m10 = 0x461c4000;
-    m14 = 0x40000000;
-    m18 = 0;
+    scratch.mfMaxLoadFactor = 0x461c4000;
+    scratch.mfGrowthFactor = 0x40000000;
+    scratch.mnNextResize = 0;
+    m10 = scratch.mfMaxLoadFactor;
+    m14 = scratch.mfGrowthFactor;
+    m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
     if (mnCapacity < n)
         Resize(n);
@@ -3760,15 +3764,18 @@ cPoolHolderB* cPoolHolderB::Init(int a2, int a3)
     PoolScratch scratch;
     pool.mpHead = 0;
     pool.init(&mPoolBuf[0], 0x1000, 0x10, 4, 0);
-    pool.mnBegin = (uint32_t)&mArenaHead;
-    pool.mnBlockSize = 0x10;
-    pool.mnEnd = (uint32_t)&mArenaEnd;
-    pool.mnBase = (uint32_t)&mPoolBuf[0];
+    pool.mpPoolBegin = mPoolBuf;
+    pool.mpPoolEnd = mPoolBuf + sizeof(mPoolBuf);
+    pool.mnNodeSize = 0x10;
+    pool.mpBucketBuffer = &mArenaHead;
     void* p = FUN_00921340(0x101);
     RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
-    m10 = 0x461c4000;
-    m14 = 0x40000000;
-    m18 = 0;
+    scratch.mfMaxLoadFactor = 0x461c4000;
+    scratch.mfGrowthFactor = 0x40000000;
+    scratch.mnNextResize = 0;
+    m10 = scratch.mfMaxLoadFactor;
+    m14 = scratch.mfGrowthFactor;
+    m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
     if (mnCapacity < n)
         Resize(n);
@@ -3782,15 +3789,18 @@ cPoolHolderC* cPoolHolderC::Init(int a2, int a3)
     PoolScratch scratch;
     pool.mpHead = 0;
     pool.init(&mPoolBuf[0], 0x80, 0x10, 4, 0);
-    pool.mnBegin = (uint32_t)&mArenaHead;
-    pool.mnBlockSize = 0x10;
-    pool.mnEnd = (uint32_t)&mArenaEnd;
-    pool.mnBase = (uint32_t)&mPoolBuf[0];
+    pool.mpPoolBegin = mPoolBuf;
+    pool.mpPoolEnd = mPoolBuf + sizeof(mPoolBuf);
+    pool.mnNodeSize = 0x10;
+    pool.mpBucketBuffer = &mArenaHead;
     void* p = FUN_00921340(9);
     RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
-    m10 = 0x461c4000;
-    m14 = 0x40000000;
-    m18 = 0;
+    scratch.mfMaxLoadFactor = 0x461c4000;
+    scratch.mfGrowthFactor = 0x40000000;
+    scratch.mnNextResize = 0;
+    m10 = scratch.mfMaxLoadFactor;
+    m14 = scratch.mfGrowthFactor;
+    m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
     if (mnCapacity < n)
         Resize(n);
