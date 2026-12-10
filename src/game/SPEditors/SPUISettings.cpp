@@ -1023,6 +1023,7 @@ IMessageServerStub* GetMessageServer();   // 0x0067dcc0
 struct IRefCounted2 { virtual int AddRef(); virtual int Release(); };
 struct IntrusivePtr2 {
   IRefCounted2* mpObject;
+  IntrusivePtr2(const IntrusivePtr2& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
   IntrusivePtr2& operator=(const IntrusivePtr2& x) {
     IRefCounted2* const p = x.mpObject;
     IRefCounted2* const pOld = mpObject;
@@ -1034,18 +1035,15 @@ struct IntrusivePtr2 {
     return *this;
   }
 };
-struct SubObj14 {
-  uint32_t pad[5];
-  SubObj14& operator=(const SubObj14&);
-};
 struct SettingsRecord {
   IntrusivePtr2 m0;          // +0x00
   uint32_t f4, f8;           // +0x04, +0x08
   eastl::string16_s0060_0e80 mName;     // +0x0c
   uint32_t f1c, f20, f24, f28, f2c, f30, f34, f38;   // +0x1c..+0x38
-  SubObj14 m3c;              // +0x3c
+  SP::cString m3c;           // +0x3c
   uint32_t f50, f54;         // +0x50, +0x54
-  SettingsRecord& operator=(const SettingsRecord& o);
+  SettingsRecord(const SettingsRecord& o);              // 0x00601a70
+  SettingsRecord& operator=(const SettingsRecord& o);   // 0x00601c50
 };
 struct LayoutShutdown { void Shutdown(int a); };   // 0x00811ad0
 struct SPUISettingsStub {
@@ -2015,8 +2013,17 @@ namespace Thumbnail {
 typedef eastl::hashtable_s0060_3820<KeyGuidPair_s0060_3820, EA::ResourceMan::Key, EA::ResourceMan::KeyHash_s0060_3820> KeyGuidMap_s0060_3820;
 }
 }
+struct ConfigIdVec14 {   // eastl::vector<uint32_t> as retail inlines it: the array is freed when its size header is nonzero
+  uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+  ConfigIdVec14() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~ConfigIdVec14() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete(mpBegin); }
+};
 struct ConfigManagerStub14 {
-  PV_s0060_3820(0) PV_s0060_3820(1) PV_s0060_3820(2) PV_s0060_3820(3) PV_s0060_3820(4) PV_s0060_3820(5) PV_s0060_3820(6) PV_s0060_3820(7) PV_s0060_3820(8) PV_s0060_3820(9) PV_s0060_3820(10) PV_s0060_3820(11) PV_s0060_3820(12) PV_s0060_3820(13) PV_s0060_3820(14)
+  PV_s0060_3820(0) PV_s0060_3820(1) PV_s0060_3820(2) PV_s0060_3820(3) PV_s0060_3820(4) PV_s0060_3820(5) PV_s0060_3820(6) PV_s0060_3820(7) PV_s0060_3820(8) PV_s0060_3820(9) PV_s0060_3820(10)
+  virtual void vt2c(uint32_t id, int value);                               // +0x2c SetValue
+  virtual int vt30(uint32_t id);                                           // +0x30 GetValue
+  virtual int vt34(uint32_t id);                                           // +0x34 GetDefaultValue
+  virtual void vt38(struct ConfigIdVec14* out);   // +0x38 GetValueIDs
   virtual void vt3c();                     // +0x3c
 };
 ConfigManagerStub14* ConfigManager_s0060_3820();      // 0x0067dd30
@@ -2575,7 +2582,11 @@ void FUN_00601930()
 {}
 
 // @ 0x00601a70
-void FUN_00601a70()
+SettingsRecord::SettingsRecord(const SettingsRecord& o)
+  : m0(o.m0), f4(o.f4), f8(o.f8), mName(o.mName),
+    f1c(o.f1c), f20(o.f20), f24(o.f24), f28(o.f28),
+    f2c(o.f2c), f30(o.f30), f34(o.f34), f38(o.f38),
+    m3c(o.m3c), f50(o.f50), f54(o.f54)
 {}
 
 // @ 0x00601c50
@@ -3090,14 +3101,6 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
   MessageServer_s0060_2940()->AddListener(h, 0x5c5594a);
 }
 
-// @ 0x00603820
-void FUN_00603820()
-{}
-
-// @ 0x00603920
-void FUN_00603920()
-{}
-
 // @ 0x00603a10
 void FUN_00603a10()
 {}
@@ -3149,6 +3152,9 @@ struct GraphicsTabF10 {
   VecMap14 mData;            // +0x24
   void F10();                // 0x00603f10
   void FE0();                // 0x00603fe0
+  void load_config_options(bool bDefaultsOnly, bool bUseDefaults);   // 0x00603820
+  void init_lmh_control(uint32_t id);                                // 0x00603920
+  void load_list_options(SP::cPropertyList* pList);                  // 0x006044b0
 };
 
 // @ 0x00603f10
@@ -3187,6 +3193,93 @@ void GraphicsTabF10::FE0()
   }
 }
 
+// ---- cGraphicsTab members that walk the settings controls (0x00603820, 0x00603920, 0x006044b0) ----
+extern uint32_t g_151d5b4[];   // 0x0151d5b4  zero-terminated list of the graphics option ids
+extern int g_1440aec;          // 0x01440aec  offset from a child-list link to its window
+struct ChildLink14 { ChildLink14* mpNext; };
+struct ChildIter14 { ChildLink14* mpLink; };
+struct ChildWin14 {
+  PV(0) PV(1) PV(2)
+  virtual void* vt0c(uint32_t id);                       // +0x0c Cast
+  PV(4) PV(5) PV(6) PV(7)
+  virtual uint32_t vt20();                               // +0x20 GetCommandId
+};
+struct ListWin14 {
+  virtual void vt00();                                   // +0x00 AddRef
+  virtual void vt04();                                   // +0x04 Release
+  PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+  PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27)
+  PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39)
+  PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50)
+  virtual ChildIter14* ChildBegin(ChildIter14* out);     // +0xcc
+  virtual ChildIter14* ChildEnd(ChildIter14* out);       // +0xd0
+};
+Pair8* __cdecl LowerBoundPair14(Pair8* first, Pair8* last, const uint32_t* key, uint8_t flag);   // 0x005701b0
+
+// @ 0x00603820
+void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
+{
+  ConfigIdVec14 ids;
+  ConfigManager_s0060_3820()->vt38(&ids);
+  if (g_151d5b4[0]) {
+    for (const uint32_t* pId = g_151d5b4; *pId; ++pId) {
+      if (!bDefaultsOnly) {
+        Pair8* it = LowerBoundPair14(mData.mpBegin, mData.mpEnd, pId, mData.mCompare);
+        if (it == mData.mpEnd || *pId < it->first) it = mData.mpEnd;
+        if (it->second != 0xffffffffu) continue;
+      }
+      uint32_t* pFound = ids.mpEnd;
+      if (!bUseDefaults) {
+        for (pFound = ids.mpBegin; pFound != ids.mpEnd; ++pFound)
+          if (*pFound == *pId) break;
+      }
+      int value;
+      if (!bUseDefaults && pFound != ids.mpEnd)
+        value = ConfigManager_s0060_3820()->vt30(*pId);
+      else
+        value = ConfigManager_s0060_3820()->vt34(*pId);
+      mData[*pId] = value;
+    }
+  }
+}
+
+// @ 0x00603920
+void GraphicsTabF10::init_lmh_control(uint32_t id)
+{
+  const uint32_t target = mData[id];
+  WinA14* w = (WinA14*)mLayout.FindWindowByID(mId, 1);
+  ListWin14* list = (ListWin14*)w->vtf0(id, 1);
+  if (list) {
+    list->vt00();
+    ChildIter14 it, tmp;
+    list->ChildBegin(&it);
+    while (it.mpLink != list->ChildEnd(&tmp)->mpLink) {
+      ChildWin14* node = (ChildWin14*)((char*)it.mpLink + g_1440aec);
+      if (node->vt20() == target) {
+        if (node) {
+          Obj14* b = (Obj14*)node->vt0c(0x8ed27e7a);
+          if (b) b->vt28(4, true);
+        }
+      }
+      it.mpLink = it.mpLink->mpNext;
+    }
+    list->vt04();
+  }
+}
+
+// @ 0x006044b0
+void GraphicsTabF10::load_list_options(SP::cPropertyList* pList)
+{
+  if (g_151d5b4[0]) {
+    for (const uint32_t* pId = g_151d5b4; *pId; ++pId) {
+      const EA::Variant* var;
+      if (pList && pList->GetProperty(*pId, &var) && var->mTypeId == EA::Variant::kTypeUint32)
+        mData[*pId] = *var->GetUint32();
+    }
+  }
+  load_config_options(false, false);
+}
+
 // @ 0x006041f0
 bool Handler14::HandleMessage(uint32_t msg, void* unused)
 {
@@ -3207,10 +3300,6 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 
 // @ 0x00604260
 void FUN_00604260()
-{}
-
-// @ 0x006044b0
-void FUN_006044b0()
 {}
 
 // @ 0x00604520
