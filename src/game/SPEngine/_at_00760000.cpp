@@ -487,12 +487,8 @@ extern "C" void* __cdecl CreateRaster(int a, int b, int c, int d, int e);       
 extern "C" void  __cdecl SetCubeMap(void* a, void* b, int c, int d, int e);          // 0x6e51b0
 extern "C" void  __cdecl FUN_7c4be0(void* p, void* a, int b);                         // 0x7c4be0
 extern "C" void  __cdecl QuatFromMatrix(void* out, void* m, float f);          // 0x472b80
-extern "C" void  __cdecl Basis3Build(void* out, void* a, void* b);                    // 0x6b9440
-namespace SP {
-void CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned short size, int arg5, int arg6, bool flip, int arg8);   // 0x006e4210
-}
-extern const int g_1488874;   // 0x01488874  the near distance (a float)
-extern const int g_13f0620;   // 0x013f0620  the far distance (a float)
+extern "C" void  __cdecl CaptureCubeMap(void* worlds, float* w, void* center, int size, float nearDist,
+float farDist, void* dir, int flags);          // 0x6e4210
 extern "C" extern char vtbl_13ec458[];
 extern "C" extern char vtbl_140e254[];
 extern "C" extern char vtbl_140e244[];
@@ -1799,9 +1795,9 @@ E28* __cdecl CopyRange28(E28* first, E28* last, E28* dest)
 }
 
 // @ 0x0076ba30
-void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, unsigned short faceSize, Vec3* center, int a3, int a4, bool orient, char a6, unsigned char a7, int a8, unsigned char a9, Vec3* dir, bool a11, int a12)
+void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, Vec3* center, int a4, int a5, char orient, char a7, unsigned char a8, int a9, unsigned char a10, Vec3* dir, int a12)
 {
-    (void)unused; (void)a3;
+    (void)unused; (void)a4; (void)a5;
     self->mBasis[0] = 0.0f;
     self->mBasis[1] = 0.0f;
     self->mBasis[2] = 0.0f;
@@ -1813,7 +1809,7 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, unsigned short 
         self->mBasis[1] = dir->y;
         self->mBasis[2] = dir->z;
     }
-    float rotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    float w = 1.0f;
     if (orient) {
         cSPTransform_s0076_acd0 xf;                       // orientation basis for the capture
         xf.mFlags = 0;
@@ -1831,19 +1827,16 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, unsigned short 
         float basis[16];                        // 4x4 basis the quaternion is read from
         xf.Build(basis);
         float* quat = (float*)QuatFromBasis(&basis[8], basis, 0.0f);
-        rotation[0] = quat[0];
-        rotation[1] = quat[1];
-        rotation[2] = quat[2];
-        rotation[3] = quat[3];
+        w = quat[3];
     }
-    self->m58 = a8;
-    self->m54 = a7;
-    self->m60 = (void*)a4;
-    self->m5d = a6;
+    self->m58 = a9;
+    self->m54 = a8;
+    self->m60 = (void*)a5;
+    self->m5d = a7;
     self->mFaceSize = faceSize;
-    self->m5c = a9;
+    self->m5c = a10;
     ((void(__thiscall**)(void*, int))*(void***)self->mRenderCtx)[0x44 / 4](self->mRenderCtx, 1);
-    SP::CaptureCubeMap((int*)self->mPhysA, &from.x, rotation, faceSize, g_1488874, g_13f0620, a11, a12);
+    CaptureCubeMap(self->mPhysA, &w, &from, faceSize, 0.1f, 10000.0f, dir, a12);
 }
 
 // @ 0x0076bc50

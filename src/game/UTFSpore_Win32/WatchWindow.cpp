@@ -3,8 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include <string.h>
-#include "EA/Text/TextStyle.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_negMask;        // 0x013eb8b0  (-x sign flip); 0x013ec4d8 for WatchWindow ctor
@@ -71,77 +69,44 @@ void __fastcall WatchWindow_Clear(char* self)
     }
 }
 
-// Retail callees of the WatchWindow constructor, as the members they are (this = ecx).
-extern "C" void* vt_14462b0[];                          // 0x014462b0  vtable WatchWindow
-extern "C" void* vt_1446190[];                          // 0x01446190  vtable of the IWindow base
-extern const float g_13ec4d8;                           // 0x013ec4d8
-extern const float g_13f8734;                           // 0x013f8734  font size
-extern const float g_142eae0;                           // 0x0142eae0  font weight
-// Names below are the ones symbols/ records for these retail addresses (so the build relocates the calls).
-struct S962a10 {
-    S962a10* f();                                       // 0x00962a10  UTFWin::Window::Window
-};
-struct Win {
-    void SetFlag(unsigned int flag, unsigned char on);  // 0x00961760
-};
-namespace EA {
-namespace Text {
-struct TextStyle_s0088_f1b0;                            // stand-in spelling retail's symbol uses
-struct FontServer_s0088_f1b0;
-struct Layout {
-    void Init();                                        // 0x00890f50  Layout::Layout (called on embedded storage)
-    void UpdateFontSelection(const TextStyle_s0088_f1b0* style, Layout* other, FontServer_s0088_f1b0* fonts);   // 0x0088ffa0
-};
-struct StyleManager {
-    const TextStyle* GetStyle(unsigned int id, TextStyle* base) const;   // 0x00894670
-    void AddStyle(unsigned int id, const TextStyle* style);              // 0x00894970
-};
-}
-}
-typedef EA::Text::Layout WatchTextLayout;
-typedef EA::Text::StyleManager WatchStyleMgr;
-
 // @ 0x00992650
 void* __fastcall WatchWindow_ctor(char* self, int)
 {
-    reinterpret_cast<S962a10*>(self)->f();   // UTFWin::Window::Window()
-    Win* win = reinterpret_cast<Win*>(self + 4);
+    Obj962a10_f(self);                                  // UTFWin::Window::Window()
+    char* win = self + 4;
     char* ring = self + 0x20c;
-    *reinterpret_cast<void***>(self) = vt_14462b0;
-    *reinterpret_cast<void***>(win) = vt_1446190;
+    st32(self, 0, 0x14462b0u);                          // vtbl WatchWindow
+    st32(win, 0, 0x1446190u);
     *(char**)(ring + 4) = ring;                         // sentinel self-link
     *(char**)ring = ring;
     stf(self, 0x214, 0.0f);
     stf(self, 0x218, 0.0f);
-    stf(self, 0x21c, g_13ec4d8);
+    stf(self, 0x21c, g_negMask);                        // [0x13ec4d8]
     *(u8*)(self + 0x220) = 1;
-    WatchTextLayout* layoutA = reinterpret_cast<WatchTextLayout*>(self + 0x224);
-    WatchTextLayout* layoutB = reinterpret_cast<WatchTextLayout*>(self + 0x5a0);
-    layoutA->Init();
-    layoutB->Init();
+    WindowLayoutInit(self + 0x224);                     // FUN_00890f50
+    WindowLayoutInit(self + 0x5a0);                     // FUN_00890f50
     st32(self, 0x91c, 0x863d517fu);
     st32(self, 0x920, 0x6e8a9dc4u);
-    win->SetFlag(0x10, 1);
-    WatchStyleMgr* mgr = reinterpret_cast<WatchStyleMgr*>(GetStyleManager(1));
+    Win_SetFlag(win, 0x10, 1);
+    char* mgr = GetStyleManager(1);
     if (mgr) {
-        EA::Text::TextStyle ts;
-        wcscpy(ts.mFamilyNameArray[0], L"Trebuchet MS");
-        ts.mfSize = g_13f8734;
-        ts.mHAlignment = EA::Text::kHARight;
-        ts.mfWeight = g_142eae0;
-        ts.mSmooth = EA::Text::kSmoothEnabled;
-        ts.mTextWrap = EA::Text::kTWNone;
-        ts.mColor = 0xffa7b8ffu;
-        if (!mgr->GetStyle(0x6fb342b7u, 0)) mgr->AddStyle(0x6fb342b7u, &ts);
-        ts.mHAlignment = EA::Text::kHALeft;
-        ts.mColor = 0xffffffffu;
-        if (!mgr->GetStyle(0x6fb342b8u, 0)) mgr->AddStyle(0x6fb342b8u, &ts);
-        const EA::Text::TextStyle* styleA = mgr->GetStyle(0x6fb342b7u, 0);
-        layoutA->UpdateFontSelection(reinterpret_cast<const EA::Text::TextStyle_s0088_f1b0*>(styleA), 0, 0);
-        const EA::Text::TextStyle* styleB = mgr->GetStyle(0x6fb342b8u, 0);
-        layoutB->UpdateFontSelection(reinterpret_cast<const EA::Text::TextStyle_s0088_f1b0*>(styleB), 0, 0);
+        TextStyleLocal ts;                              // local_278 (TextStyle)
+        TextStyle_ctor(&ts);
+        TextStyle_AssignFamily(&ts, (const u16*)0x1441ca0);   // L"Trebuchet MS"
+        ts.mfSize()   = 9.0f;      // [0x13f8734]
+        ts.mHAlign()  = 2;
+        ts.mfWeight() = 700.0f;    // [0x142eae0]
+        ts.mSmooth()  = 1;
+        ts.mTextWrap() = 0;
+        ts.mColor()   = 0xffa7b8ffu;
+        if (!GetStyle(mgr, 0x6fb342b7u, 0)) StyleManager_AddStyle(mgr, 0x6fb342b7u, &ts);
+        ts.mHAlign() = 0;
+        ts.mColor()  = 0xffffffffu;
+        if (!GetStyle(mgr, 0x6fb342b8u, 0)) StyleManager_AddStyle(mgr, 0x6fb342b8u, &ts);
+        Layout_SetStyle(self + 0x224, GetStyle(mgr, 0x6fb342b7u, 0), 0, 0);   // FUN_0088ffa0
+        Layout_SetStyle(self + 0x5a0, GetStyle(mgr, 0x6fb342b8u, 0), 0, 0);
     }
-    win->SetFlag(8, 1);
+    Win_SetFlag(win, 8, 1);
     return self;
 }
 

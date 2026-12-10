@@ -86,9 +86,7 @@ extern void* g_168d828;                                 // cached reflection obj
 extern unsigned g_168d82c;                              // its init guard
 void* __cdecl SP_GetCurrentGameMode();                  // 0xb5b800
 void* __cdecl SP_NounManager();                         // 0xb3d300
-struct SpeciesMgrAvatar_c049f0 {
-    void* GetAvatarProfile();   // 0x004df420
-};
+void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
 void  __cdecl operator_delete_(void*);                  // 0xf47380
 float __cdecl FUN_00c0b440(void*);                      // 0xc0b440
@@ -143,13 +141,15 @@ struct HerdObj {
   char pad154[0x164 - 0x154];
   void* mpAnimal;           // +0x164
 };
-struct GameThing {};   // avatar; vtable slot 0xd8 returns its profile id
+struct GameThing { void* GetProfile(); };   // avatar, slot 0xd8
 struct cGameNounManagerStub { void* GetAvatar(); };
 typedef void  (__thiscall *FnVoid)(void*);
 typedef float (__thiscall *FnFloat)(void*);
 typedef void  (__thiscall *FnFloatArg)(void*, float);
 typedef void* (__thiscall *FnPtr)(void*);
 typedef int   (__thiscall *FnInt)(void*);
+float __cdecl FUN_00c0c1c0(void*, char);                // 0xc0c1c0 (Speed1)
+bool  __cdecl FUN_00c0c2d0(void*);                      // 0xc0c2d0 (IsDefaultSpecies)
 struct CreatureBase_c22210 {
   void FUN_00c22210(int mode);   // 0x00c22210 (thiscall)
   void FUN_00c042e0();           // 0x00c042e0 (thiscall)
@@ -191,7 +191,9 @@ extern float gF_1485720;   // 0x01485720  1.0f
 extern float gF_168d830;   // 0x0168d830  1.0471976f (pi/3, computed once)
 uint32_t sPiOver3InitGuard; // 0x0168d834  computed-once guard
 extern char   g_169e37f;   // 0x0169e37f  flag byte
-extern struct Vector3_s g_169e388;   // 0x0169e388 (unit axis)
+extern float gF_169e388;   // 0x0169e388
+extern float gF_169e38c;   // 0x0169e38c
+extern float gF_169e390;   // 0x0169e390
 void* sLocomotionStrategyTemplate;    // 0x0168d838  cLocomotionStrategy template cache
 extern "C" char g_13ec458[]; // 0x013ec458 EA::RefCountVTemplate<int> vftable
 extern "C" char g_1469e38[]; // 0x01469e38 cLocomotionStrategy_Template vftable (+0x0)
@@ -205,8 +207,8 @@ void  __cdecl FUN_00ac4060(void*, int, int, int);            // 0x00ac4060 (vect
 void* __cdecl operator_new_eastl(size_t, const char*, int, int, int, int); // 0x00f473a0
 void  __cdecl operator_delete__(void*);                      // 0x00f47380
 void* __cdecl RotateVector(void* out, const void* v, const void* q); // 0x0059aed0
-bool  __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
-void* __cdecl FUN_00799320(void* out, const void* q);        // 0x00799320 (normalize quaternion)
+void* __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
+void  __cdecl FUN_00c0d1e0(void* v);                         // 0x00c0d1e0 (SetPosition)
 void  __cdecl FUN_00c1bbd0(void*);                           // 0x00c1bbd0
 void* __cdecl FUN_00b532b0(void*);                           // 0x00b532b0
 void* __cdecl FUN_00bca0c0(void*, int, int, int, int);       // 0x00bca0c0 FindSlot
@@ -243,8 +245,7 @@ struct CB {
     uint8_t  pad1[0x1000 - 0xb5c];
     float    mField1000;                 // +0x1000
 
-    void func74h(int param_3);                  // 0x00c053b0
-    void FUN_00c0d1e0(void* v);                 // 0x00c0d1e0 (SetPosition)
+    void func74h(int param_2, int param_3);     // 0x00c053b0
     void func58h(float dt);                     // 0x00c05810
     void func5a8h(int param_2);                 // 0x00c05a80
     float func5bf0();                           // 0x00c05bf0
@@ -582,11 +583,11 @@ void __cdecl FUN_00c04960(void** heap, int root, int i, void* value)
 }
 
 // @ 0x00c049f0
-float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2)
+float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float param_3)
 {
-  float v = Speed1(param_2);
-  if (IsAvatarCreature()) {
-    v = v * FUN_00d2e800(this);
+  float v = FUN_00c0c1c0(this, param_2);
+  if (FUN_00c0c2d0(this)) {                              // IsDefaultSpecies
+    v = FUN_00d2e800(this);
   } else {
     void* e = mpE84;
     if (e != 0) {
@@ -594,7 +595,7 @@ float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2)
       if (d > 0.0f) {
         SpeciesProfile* sp = (SpeciesProfile*)mpSpeciesProfile;
         float x = sp->aabb_extents.x, y = sp->aabb_extents.y, z = sp->aabb_extents.z;
-        v = v * (d / (float)sqrt((double)(z * z + y * y + x * x)));
+        v = d / (float)sqrt((double)(z * z + y * y + x * x));
       }
     }
   }
@@ -607,13 +608,12 @@ float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2)
     if ((mFlags0b58 & 1) != 0)
       v = gF_150c8d0 * v;
   }
-  if ((void*)mpSpeciesProfile == ((SpeciesMgrAvatar_c049f0*)FUN_00401090())->GetAvatarProfile()) {
+  FUN_00401090();
+  if ((void*)mpSpeciesProfile == FUN_004df420()) {
     cGameNounManagerStub* nm = (cGameNounManagerStub*)SP_NounManager();
     GameThing* av = (GameThing*)nm->GetAvatar();
-    if (av != 0) {
-      void* profile = ((void*(__thiscall*)(void*))(*(void***)av)[0xd8 / 4])(av);
-      return v * FUN_00c0b440(profile) * gF_1582df0;
-    }
+    if (av != 0)
+      return v * FUN_00c0b440(av->GetProfile()) * gF_1582df0;
   }
   return v * gF_1582df0;
 }
@@ -829,70 +829,67 @@ void CreatureBase_s00c0_45a0::Sub50b0()
 }
 
 // @ 0x00c053b0
-void CB::func74h(int param_3)
+void CB::func74h(int param_2, int param_3)
 {
     void* body = (char*)this + 0xc0;
-    float* p = (float*)((void*(__thiscall*)(void*))(*(void***)body)[0x2c / 4])(body);
+    float* p = (float*)(*(void*(__thiscall**)(void*))((*(void***)body)[0x2c / 4]))(body);
     float px = p[0], py = p[1], pz = p[2];
 
-    Vector3_s dir;
+    Vector3_s pos, dir;
     if (((mGeneralFlags >> 9) & 1) && g_169e37f) {
-        Vector3_s a, b;
-        ((void(__thiscall*)(void*, void*))(*(void***)body)[0x5c / 4])(body, &a);
-        ((void(__thiscall*)(void*, void*))(*(void***)body)[0x60 / 4])(body, &b);
+        (*(void(__thiscall**)(void*, void*))((*(void***)body)[0x5c / 4]))(body, &pos);
+        (*(void(__thiscall**)(void*, void*))((*(void***)body)[0x60 / 4]))(body, &dir);
         if (!(sPiOver3InitGuard & 1)) {
             sPiOver3InitGuard |= 1;
             gF_168d830 = 1.0471976f;
         }
-        Vector3_s c;
-        c.x = a.y * g_169e388.z - a.z * g_169e388.y;
-        c.y = a.z * g_169e388.x - a.x * g_169e388.z;
-        c.z = a.x * g_169e388.y - a.y * g_169e388.x;
-        float d = b.z * c.z + b.y * c.y + b.x * c.x;
-        float half = gF_168d830 * gF_1471064;
-        float ang = (d > gF_1485378) ? half : -half;
-        float s = (float)sin(ang);
-        float q[4];
-        q[0] = s * b.x;
-        q[1] = s * b.y;
-        q[2] = s * b.z;
-        q[3] = (float)cos(ang);
-        float qn[4];
-        float* nq = (float*)FUN_00799320(qn, q);
-        q[0] = nq[0]; q[1] = nq[1]; q[2] = nq[2]; q[3] = nq[3];
-        Vector3_s res;
-        float* r = (float*)RotateVector(&res, &g_169e388, q);
-        dir.x = r[0]; dir.y = r[1]; dir.z = r[2];
+        float d = dir.x * (dir.z * gF_169e388 - dir.y * gF_169e390) +
+                  dir.y * (dir.x * gF_169e390 - dir.z * gF_169e388) +
+                  dir.z * (dir.y * gF_169e388 - dir.x * gF_169e390);
+        if (d > gF_1485378) {
+            float a = gF_168d830 * gF_1471064;
+            float s = (float)sin(a);
+            float c = (float)cos(a);
+            Vector3_s v;
+            v.x = px * s; v.y = py * s; v.z = pz * s;
+            (void)c;
+            RotateVector(&v, &v, &a);
+        } else {
+            float a = -(gF_168d830 * gF_1471064);
+            float s = (float)sin(a);
+            float c = (float)cos(a);
+            Vector3_s v;
+            v.x = px * s; v.y = py * s; v.z = pz * s;
+            (void)c;
+            RotateVector(&v, &v, &a);
+        }
     } else {
-        Vector3_s pos;
         pos.x = *(float*)(param_3 + 0x14) - px;
         pos.y = *(float*)(param_3 + 0x18) - py;
         pos.z = *(float*)(param_3 + 0x1c) - pz;
         float len = (float)sqrt((double)(pos.z * pos.z + pos.y * pos.y) + (double)(pos.x * pos.x));
         if (len > gF_15716c0) {
-            float inv = gF_1485720 / len;
-            dir.x = inv * pos.x;
-            dir.y = inv * pos.y;
-            dir.z = inv * pos.z;
+            float inv = 1.0f / len;
+            pos.x = pos.x * inv;
+            pos.y = pos.y * inv;
+            pos.z = pos.z * inv;
         } else {
-            Vector3_s neg;
-            neg.x = -g_169e388.x;
-            neg.y = -g_169e388.y;
-            neg.z = -g_169e388.z;
-            Vector3_s tmp = neg;
-            float* r = (float*)RotateVector(&pos, &tmp, (char*)mpStrat + 0x10);
-            dir.x = r[0]; dir.y = r[1]; dir.z = r[2];
-            if (!FUN_0059ab70(&dir))
-                dir = neg;
+            pos.x = -gF_169e388;
+            pos.y = -gF_169e38c;
+            pos.z = -gF_169e390;
+            Vector3_s res;
+            RotateVector(&res, &pos, (char*)this + 0x164);
+            if (!FUN_0059ab70(&res))
+                ;
         }
     }
     float w = gF_15716bc;
     float k = gF_1485720 - gF_15716b8;
     void* ac = mpStrat;
     Vector3_s out;
-    out.x = (*(float*)((char*)ac + 0x164) * gF_15716b8) + (dir.x * w + px) * k;
-    out.y = (*(float*)((char*)ac + 0x168) * gF_15716b8) + (dir.y * w + py) * k;
-    out.z = (*(float*)((char*)ac + 0x16c) * gF_15716b8) + (dir.z * w + pz) * k;
+    out.x = (*(float*)((char*)ac + 0x164) * gF_15716b8) + (pos.x * w + px) * k;
+    out.y = (*(float*)((char*)ac + 0x168) * gF_15716b8) + (pos.y * w + py) * k;
+    out.z = (*(float*)((char*)ac + 0x16c) * gF_15716b8) + (pos.z * w + pz) * k;
     FUN_00c0d1e0(&out);
 }
 

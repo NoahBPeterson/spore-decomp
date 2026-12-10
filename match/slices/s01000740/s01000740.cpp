@@ -33,8 +33,6 @@ struct ListHead {            // eastl::list node base, 0x10 bytes (only 8 used)
     uint32_t mPad0;          // 0x0c
 };
 
-struct cWords9 { uint32_t w[9]; };
-
 // model-world instance (SP::cMWModel)
 class cMWModel {
 public:
@@ -46,7 +44,7 @@ public:
     int32_t  field_10;        // 0x10
     int32_t  field_14;        // 0x14
     float    field_18;        // 0x18
-    cWords9  mData_1c;        // 0x1c  (9 dwords copied from g_016dc0a4)
+    uint32_t mData_1c[9];     // 0x1c  (9 dwords copied from DAT_016dc0a4)
     int32_t  mRefCount;       // 0x40
     uint32_t pad_44[8];       // 0x44
     void*    mpOwner_64;      // 0x64  (bound cCivData*)
@@ -179,11 +177,7 @@ void*  EAllocNew(uint32_t size, const char* name, uint32_t a, uint32_t b,
 class cSPSimulatorPlayerUFO;                       // fwd
 
 extern uint32_t g_016dc004;                        // 0x016dc004
-extern cWords9  g_016dc0a4;                        // 0x016dc0a4
-extern "C" char g_13eb394[];                       // 0x013eb394 IHandler vtable
-extern "C" char g_14951c4[];                       // 0x014951c4 vtable
-extern "C" char g_14951a0[];                       // 0x014951a0 vtable
-extern "C" char g_1495198[];                       // 0x01495198 vtable
+extern uint32_t g_016dc0a4[9];                     // 0x016dc0a4
 extern int32_t  g_016dba18;                        // 0x016dba18
 extern int32_t  g_016dba1c;                        // 0x016dba1c
 extern int32_t  g_016dba20;                        // 0x016dba20
@@ -205,7 +199,6 @@ public:
     void BuildStarRecords(cCivData* civ);    // 0x1001360
 
     // ---- declared elsewhere in the original binary ----
-    void FUN_00b5b6c0();                     // 0xb5b6c0 cGonzagoSimulator::cGonzagoSimulator
     void OnContextChange(uint32_t ctx);      // 0xffe130
     void SetTarget(int a, void* b);          // 0xffd710
 
@@ -388,16 +381,16 @@ void FUN_01000dc0(void)
 }
 
 // ===========================================================================
-// @ 0x01000740
+// ctor @ 0x01000740
 // ===========================================================================
 cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO()
 {
-    FUN_00b5b6c0();                                    // cGonzagoSimulator::cGonzagoSimulator
+    ((void(__thiscall*)(void*))0xb5b6c0)(this);        // cGonzagoSimulator::cGonzagoSimulator
 
-    mpVftable2 = (uint32_t)g_13eb394;
-    mpVftable0 = (uint32_t)g_14951c4;
-    mpVftable1 = (uint32_t)g_14951a0;
-    mpVftable2 = (uint32_t)g_1495198;
+    mpVftable2 = 0x13eb394;
+    mpVftable0 = 0x14951c4;
+    mpVftable1 = 0x14951a0;
+    mpVftable2 = 0x1495198;
 
     mUIButton_ZoomIn  = 0;
     mUIButton_ZoomOut = 0;
@@ -457,7 +450,7 @@ cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO()
     for (int remaining = 1000; remaining != 0; --remaining) {
         cMWModel* m = ((cMWModel*(__thiscall*)(void*, uint32_t, uint32_t, uint32_t))
                            VT(mpModelWorld_6C)[0x0c / 4])(mpModelWorld_6C, 0x2e81370, g_016dc004, 0x10);
-        m->mData_1c = g_016dc0a4;
+        for (int k = 0; k < 9; ++k) m->mData_1c[k] = g_016dc0a4[k];
         m->field_18 = 1.0f;
         m->field_0c = g_016dba18;
         m->field_10 = g_016dba1c;
@@ -543,9 +536,9 @@ cSPSimulatorPlayerUFO::cSPSimulatorPlayerUFO()
 // ===========================================================================
 cSPSimulatorPlayerUFO::~cSPSimulatorPlayerUFO()
 {
-    mpVftable0 = (uint32_t)g_14951c4;
-    mpVftable1 = (uint32_t)g_14951a0;
-    mpVftable2 = (uint32_t)g_1495198;
+    mpVftable0 = 0x14951c4;
+    mpVftable1 = 0x14951a0;
+    mpVftable2 = 0x1495198;
     g_016dba14 = 0;
 
     int n = (int)((char*)mHitSpheres.mpEnd - (char*)mHitSpheres.mpBegin) >> 2;
@@ -595,7 +588,7 @@ cSPSimulatorPlayerUFO::~cSPSimulatorPlayerUFO()
         SP_RemoveHandler(h, mAutoHandler_30, mAutoHandler_34, mAutoHandler_38, mAutoHandler_3C);
     }
 
-    mpVftable2 = (uint32_t)g_13eb394;
+    mpVftable2 = 0x13eb394;
     mpVftable1 = 0x13eb938;
     mpVftable0 = 0x13ec458;
 }

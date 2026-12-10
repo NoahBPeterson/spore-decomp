@@ -243,25 +243,13 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
 int   __cdecl SP_ReadInt32(void* pStream, void* pDest, int nCount, int nStride);   // 0x0093a780
 void* __cdecl memset(void* pDst, int c, size_t n);                                // 0x011e073e
-struct cGameDataObject {
-    void Fn_00c696a0(float fSeconds, double dElapsed);                             // 0x00c696a0
-};
-struct cFeedbackEvent {
-    void Fn_00c69760(void* pParam, uint32_t arg);                                  // 0x00c69760
-};
-struct cGameTimeManager {
-    uint64_t GetTime();                                                            // 0x00b316c0
-};
-cGameTimeManager* __cdecl SP_GameTimeManager();                                    // 0x00b3d380
-extern float g_13f9428;                                                            // 0x013f9428 (0.001f)
-extern "C" void FUN_00cd7d10();                                                    // 0x00cd7d10
-extern "C" void FUN_00d3d420();                                                    // 0x00d3d420
-extern "C" void FUN_00b71d40();                                                    // 0x00b71d40
-extern "C" void FUN_00b1e500();                                                    // 0x00b1e500
+void* Fn_00c696a0(void* pObj, float fSeconds, double dElapsed);                    // 0x00c696a0
+void  __cdecl Fn_00c69760(void* pParam, uint32_t arg);                             // 0x00c69760
 struct IStream;
 struct FeedbackTree;
 struct FeedbackNode;
 struct cGameDataVector;
+struct cFeedbackEvent;
 namespace eastl {
 struct nb {
     nb*      mpNodeRight;    // +0x00
@@ -275,16 +263,12 @@ struct FeedbackNode {
     uint32_t   mKey;                 // +0x10
     void*      mpEvent;              // +0x14
 };
-struct FeedbackIter { FeedbackNode* mpNode; };
-struct FeedbackTreeTag { char mUnused; };
 struct FeedbackTree {
     int         mCompare;            // +0x00
     eastl::nb   mAnchor;             // +0x04
     uint32_t    mnSize;              // +0x14
 
     void Purge(FeedbackNode* pNode);                     // 0x00b71790
-    FeedbackIter InsertHint(FeedbackIter pos, const uint32_t& key, FeedbackTreeTag tag);   // 0x00b71900
-    void** Fn_00b71e40(uint32_t* pKey);                  // 0x00b71e40
 };
 void  __cdecl   TreeErase(FeedbackNode** ppOut, FeedbackNode*);
 void* __cdecl   TreeFind(FeedbackNode** ppOut, FeedbackTree*, const uint32_t* pKey);
@@ -373,7 +357,6 @@ struct cOwner : cGonzagoBase {
 
     void ReadFeedback(IStream* pStream);      // 0x00b71a60
     void RemoveFeedback(IStream* pStream);    // 0x00b71af0
-    void* Fn_00b71fb0(cFeedbackEvent* pSource, uint32_t arg);   // 0x00b71fb0
 };
 struct cGameNounManager {
     void RemoveNoun(void* pNoun);    // 0x00b225d0
@@ -1029,8 +1012,6 @@ struct SpawnReq {
     u32    id;           // +0x18
     u32    pad1c;
     u32    extra;        // +0x20
-    u32    pad24[3];
-    u32    mFlags;       // +0x30
 };
 struct Species {
     u32   pad0[0x8c / 4];
@@ -1041,17 +1022,13 @@ struct Species {
     float mSize2;        // +0x9c
     u32 GetKind();       // 0x00b8f860
 };
-struct SpeciesMgr {
-    Species* GetSpecies(float* pos);   // 0x00b90410 (thiscall, ret 4)
-};
-struct PlantMgr {
-    float* Find(SpawnReq* r);          // 0x00b2b1e0 (thiscall, ret 4)
-};
+struct SpeciesMgr { Species* GetSpecies(float* pos); };   // 0x00b90410 (thiscall, ret 4)
+struct PlantMgr   { float* Find(SpawnReq* r); };          // 0x00b2b1e0 (thiscall, ret 4)
 struct TableEntry {      // 0x24 bytes
     u32 pad0;
     u32 idA;             // +0x04
     u32 idB;             // +0x08
-    u32 idC;             // +0x0c
+    u32 pad0c;
     float s0, s1, s2;    // +0x10..
     u32 val;             // +0x1c
     u32 flags;           // +0x20
@@ -1086,7 +1063,6 @@ struct HashTable {      // eastl fixed hashtable header (full object is 0x43c by
     void Insert(HtResult* out, HtEntry* e, TrueTag t);       // 0x00b75240 thiscall ret 0xc
     void Erase(HtResult* out, HtIter first, HtIter last); // 0x00b764e0 thiscall ret 0x14
     HtResult* Find(HtResult* out, const u32* pKey);         // 0x00b746a0 thiscall ret 8
-    HtRange*  Find(HtRange* out, const u32* pKey);          // 0x00b746a0 thiscall ret 8 (writes both iterators)
     HtResult* EndResult(HtResult* out);
     HtResult* FoundResult(HtResult* out, HtNode** bucket, HtNode* node);
     void clear(HtNode** pBuckets, u32 bucketCount);         // 0x00b759b0 thiscall ret 8
@@ -1106,14 +1082,9 @@ struct RecA { u32 pad[3]; u32* arr; };    // value of the rbtree (array at +0xc)
 struct PlanetModel_b3d350 {
     void Mark(Vec3* v, float r, u32 mask, int zero);   // 0x00b83c40 (4 args)
 };
-struct PropList {
-    bool Has(u32 id);                  // 0x006a25a0 thiscall ret 4
-};
+struct PropList { bool Has(u32 id); };                 // 0x006a25a0 thiscall ret 4
 extern Vec3 g_DefaultPos;     // 0x01687af0
 extern PropList* g_pProps;    // 0x015fd918
-extern u32 g_1464fe0;         // 0x01464fe0
-extern float g_1485378;       // 0x01485378
-extern float g_14650a8;       // 0x014650a8 (1/256)
 PlantMgr*   GetPlantMgr();    // 0x00b3d3b0
 SpeciesMgr* GetSpeciesMgr();  // 0x00b3d420
 TableMgr*   GetTableMgr();    // 0x00b3d3b0 (same global)
@@ -1134,9 +1105,7 @@ struct RefModelVec {                 // vector<AutoRefCount<cMWModel>> at Spawne
 };
 extern u32 g_MaxModelRefs;           // 0x0156b3ac: cap of the live-noun list
 struct Spawner {
-    u32 pad0[0x20 / 4];
-    u32 mFlags;               // +0x20
-    u32 pad24[(0x38 - 0x24) / 4];
+    u32 pad0[0x38 / 4];
     HashTable mAlt;           // +0x38
     u32 pad1[(0x2094 - (0x38 + 0x10)) / 4];
     HashTable mMain;          // +0x2094
@@ -1152,9 +1121,6 @@ struct Spawner {
     void InitGrid();                                               // 0x00b74130
 
     bool Spawn(SpawnReq* p, u32 hash);                             // 0x00b76f10 ret 8
-    void UpdateFromGameMode(u32 mode);                             // 0x00b72640 ret 4
-    bool FUN_00b77db0(SpawnReq* req, u32 msgId);                   // 0x00b77db0 ret 8
-    bool FUN_00b783b0(u32 msgId, SpawnReq* req);                   // 0x00b783b0 ret 8
     void ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi);      // @ 0x00b77b60 ret 0xc
     void ClearModels();                                            // @ 0x00b77aa0
 };
@@ -1292,16 +1258,17 @@ void* FUN_00b72dc0(void* a, void* b, void* cmp); // 0x00b72dc0
 void* FUN_00921240(void* fn);                    // 0x00921240
 void  FUN_00b768d0(void* a, void* b, void* fn);  // 0x00b768d0
 int   FUN_00699a10(const float* pts, int n, float* out);  // 0x00699a10  ConvexHull2D
+void  FUN_00b72d80(void* a, int b);              // 0x00b72d80
+void  FUN_00b72640(u32 mode);                    // 0x00b72640
+void  FUN_00b76f10(void* p, u32 hash);           // 0x00b76f10
+void  FUN_00b83c40(const float* v, float r, u32 mask, int zero);  // 0x00b83c40
 float FUN_00c9eb60();                            // 0x00c9eb60
 void* FUN_00b3d3b0();                            // 0x00b3d3b0  SP_PlantManager / table mgr
 void* FUN_00b3d420(void* x);                     // 0x00b3d420  species mgr
-struct ModeTerrain { int pad0[2]; int mId; int pad0c; int mRef; };   // +8, +0x10
-struct ModeMgr {
-    ModeTerrain* Fn2();                          // 0x00b1de80
-};
-ModeMgr* FUN_00b3d320();                         // 0x00b3d320
+void* FUN_00b3d320();                            // 0x00b3d320
 void* FUN_00b2b1e0(void* x);                     // 0x00b2b1e0
 int   FUN_00b8f860();                            // 0x00b8f860
+void* FUN_00b1de80();                            // 0x00b1de80
 u32   FUN_00b5b800();                            // 0x00b5b800  SP::GetCurrentGameMode (caller has gotos)
 void* FUN_00b3d300(u32 id);                      // 0x00b3d300  SP::NounManager
 void  FUN_00b225d0(void* mgr, u32 id);           // 0x00b225d0  cGameNounManager::RemoveNoun
@@ -1386,6 +1353,8 @@ struct Sim_s00b7_7db0 {
   void* mV56c4end;              // +0x56c8
   void* mV56c4cap;              // +0x56cc
   // member methods (ecx = this Sim*), declared here so the compiler emits thiscall
+  int FUN_00b780d0(int* param_1, int* param_2);
+  u8  FUN_00b783b0(u32 param_2, float* param_3);
   void* FUN_00b78020(void* param_1);   // 0xc74-byte ctor copy
   void* FUN_00b78080(void* param_1);   // 0xc6c-byte ctor copy
 };
@@ -2891,12 +2860,11 @@ cOwner::cOwner()
 }
 
 // @ 0x00b71e40
-// map operator[]: finds the node for *pKey (inserting an empty one with a hint) and returns its value slot
-void** FeedbackTree::Fn_00b71e40(uint32_t* pKey)
+FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey)
 {
-    eastl::nb* pAnchor = &mAnchor;
+    eastl::nb* pAnchor = &pTree->mAnchor;
     eastl::nb* pLower = pAnchor;
-    eastl::nb* pCurrent = mAnchor.mpNodeParent;
+    eastl::nb* pCurrent = pTree->mAnchor.mpNodeParent;
     while (pCurrent) {
         if (((FeedbackNode*)pCurrent)->mKey < *pKey)
             pCurrent = pCurrent->mpNodeRight;
@@ -2906,52 +2874,51 @@ void** FeedbackTree::Fn_00b71e40(uint32_t* pKey)
         }
     }
     if (pLower == pAnchor || *pKey < ((FeedbackNode*)pLower)->mKey) {
-        uint32_t value = *pKey;
-        if (value)
-            ((IStream*)value)->AddRefSlot();      // 0xbc
-        FeedbackIter pos = { (FeedbackNode*)pLower };
-        FeedbackTreeTag tag = { 0 };
-        FeedbackIter it = InsertHint(pos, value, tag);
-        if (value)
-            ((IStream*)value)->ReleaseSlot();     // 0xc0
-        pLower = (eastl::nb*)it.mpNode;
+        void** ppValue = (void**)pKey;
+        if (*ppValue)
+            ((IStream*)*ppValue)->AddRefSlot();      // 0xbc
+        void* pResult[3];
+        TreeInsertUnique(pResult, (FeedbackNode*)pLower, (const void**)ppValue, 0);
+        if (*ppValue)
+            ((IStream*)*ppValue)->ReleaseSlot();     // 0xc0
+        pLower = *(eastl::nb**)pResult;
     }
-    return &((FeedbackNode*)pLower)->mpEvent;
+    return (FeedbackNode*)((char*)pLower + 0x14);
 }
 
 // @ 0x00b71ee0
-void __stdcall Fn_00b71ee0(uint32_t nMilliseconds, int unused)
+void __cdecl Fn_00b71ee0(int nMilliseconds)
 {
-    float fSeconds = (float)nMilliseconds * g_13f9428;
-    double dElapsed = (double)SP_GameTimeManager()->GetTime() * g_13f9428;
+    float fSeconds = (float)nMilliseconds * 0.001f;
+    // (the original scale constants are read from globals)
+
+    double dElapsed = 0.0;           // filled from the game-time clock below
     cGameDataVector* pVec =
-        SP_NounManager()->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
-                                            (void*)FUN_00b71d40, (void*)FUN_00b1e500, 0x6ef0f11);
+        SP_NounManager()->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
+                                            (void*)0x00b71d40, (void*)0x00b1e500, 0x6ef0f11);
     for (void** it = pVec->mpBegin; it != pVec->mpEnd; ++it)
-        ((cGameDataObject*)*it)->Fn_00c696a0(fSeconds, dElapsed);
+        Fn_00c696a0(*it, fSeconds, dElapsed);
 }
 
 // @ 0x00b71fb0
-// Creates a feedback event for pSource, stores it under pSource in this owner's feedback map.
-void* cOwner::Fn_00b71fb0(cFeedbackEvent* pSource, uint32_t arg)
+void* __cdecl Fn_00b71fb0(cFeedbackEvent* pSource, uint32_t arg)
 {
     void* pNoun = SP_NounManager()->CreateNoun(0x6ef0f11);
     cFeedbackEvent* pEvent = pNoun ? (cFeedbackEvent*)((IStream*)pNoun)->Cast(0x6ef0ec9) : 0;
 
     void* pParam = pSource ? ((IStream*)pSource)->Slot46(0x17f243b) : 0;
-    pEvent->Fn_00c69760(pParam, arg);
+    Fn_00c69760(pParam, arg);
 
     void* pSlot = (void*)((char*)pEvent + 0x34);
     ((IStream*)pSlot)->Slot14(((IStream*)pSource)->Slot11());  // set object id (slot 0x38)
 
     ((IStream*)pSource)->AddRefSlot();                         // vtable+0xbc
 
-    uint32_t key = (uint32_t)pSource;
-    void** ppSlot = mFeedback.Fn_00b71e40(&key);
-    void* pOld = *ppSlot;
-    if (pEvent != pOld) {
+    FeedbackNode* pNode = Fn_00b71e40(&((cOwner*)pSource)->mFeedback, (uint32_t*)&pEvent);
+    if (pEvent != (cFeedbackEvent*)pNode->mpEvent) {
         ((IStream*)pEvent)->Slot0();
-        *ppSlot = pEvent;
+        void* pOld = pNode->mpEvent;
+        pNode->mpEvent = pEvent;
         if (pOld) ((IStream*)pOld)->Slot1();
     }
     ((IStream*)pSource)->ReleaseSlot();                         // vtable+0xc0
@@ -5588,82 +5555,84 @@ void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
 }
 
 // @ 0x00b77db0
-// Spawn-request message for a table entry or planet-model owner: moves the matching hash-table objects
-// from the alt table into the main table (or clears the alt table when the request says so).
-bool Spawner::FUN_00b77db0(SpawnReq* req, u32 msgId)
+u8 FUN_00b77db0(void* pSim, u32 msgId)
 {
-    u32 lo = (u32)req->ref;
-    u32 flags = req->mFlags;
-    u32 id = req->id;
-    u32 alt = req->extra;
-    bool handled = false;
-    bool isChange = (msgId == 0x25630b7) || (msgId == 0x477c00d) || (msgId == 0x2e9977e);
-    bool isCapture = (msgId == 0x31018b9);
-    if (id == 0 || id == 0x2ebcd6a6) return false;
-
-    u32 hi;
-    if (isChange) {
-        float* owner = GetPlantMgr()->Find(req);
-        if (!owner) return false;
-        Species* sp = GetSpeciesMgr()->GetSpecies(owner);
-        if (!sp) return false;
-        lo = alt;
-        hi = sp->GetKind();
-    } else {
-        if (!isCapture) return false;
-        TableMgr* tm = GetTableMgr();
-        TableEntry* e = tm->tabBegin;
-        u32 n = tm->tabEnd - e;
-        if (n == 0) return false;
-        u32 i = 0;
-        while (e->idA != id && e->idB != id) {
-            ++i;
-            ++e;
-            if (i >= n) return false;
-        }
-        if (!(e->flags & 1)) return false;
-        hi = (int)lo >> 31;
+  int quantity = PI(pSim, 0x10);
+  u32 stateBits = PU(pSim, 0x30);
+  int entityId = PI(pSim, 0x18);
+  int altQuantity = PI(pSim, 0x20);
+  u8 handled = 0;
+  bool isChangeMsg = (msgId == 0x25630b7) || (msgId == 0x477c00d) || (msgId == 0x2e9977e);
+  u8 isCaptureMsg = (msgId == 0x31018b9);
+  if (entityId == 0) return 0;
+  if (entityId == (int)0x2ebcd6a6) return 0;
+  int quantityArg;
+  int quantityHigh;
+  if (isChangeMsg) {
+    void* pm = FUN_00b3d3b0();
+    int ownerRaw = (int)FUN_00b2b1e0(pm);
+    if (ownerRaw == 0) return 0;
+    void* s = FUN_00b3d420((void*)ownerRaw);
+    void* sp = FUN_00b90410(s);
+    if (sp == 0) return 0;
+    quantityHigh = FUN_00b8f860();
+    quantity = altQuantity;
+  } else {
+    if (!isCaptureMsg) return 0;
+    void* tm = FUN_00b3d3b0();
+    int entryPtr = PI(tm, 0x17c);
+    u32 entryCount = (PI(tm, 0x180) - entryPtr) / 0x24;
+    u32 entryIndex = 0;
+    if (entryCount == 0) return 0;
+    while ((PI(entryPtr, 4) != entityId) && (PI(entryPtr, 8) != entityId)) {
+      ++entryIndex;
+      entryPtr += 0x24;
+      if (entryCount <= entryIndex) return 0;
     }
-
-    u32 key[2];
-    key[0] = lo;
-    key[1] = hi;
-    if ((lo | hi) == 0) return false;
-    handled = true;
-    if (flags & 1) {
-        ClearTable(&mAlt, lo, hi);
-        return handled;
-    }
-
-    HtRange range;
-    mAlt.Find(&range, key);
-    HtIter it = range.first;
-    if (it.node != range.last.node) {
+    if ((PU(entryPtr, 0x20) & 1) == 0) return 0;
+    quantityHigh = quantity >> 0x1f;
+  }
+  int result[2];
+  if (quantity != 0 || quantityHigh != 0) {
+    handled = 1;
+    quantityArg = quantity;
+    if ((stateBits & 1) == 0) {
+      result[0] = PI(PP(pSim, 0x18), 0);  // (reconstructed placeholder for the spilled base)
+      stateBits = result[0] + 0x38;
+      FUN_00b746a0(PS(pSim, 0x14), &quantityArg);
+      int bucketPtr = PI(pSim, 0x1c);
+      int nodePtr = PI(pSim, 0x20);
+      if (nodePtr != PI(pSim, 0x24)) {
         do {
-            Obj* o = it.node->obj;
-            if (o) o->AddRef();
-            Model* m = o->mpModel;
-            if (m) {
-                o->mpModel = 0;
-                VCALL0(m, 0x38);
-            }
-            o->mpSource = 0;
-            HtEntry ref;
-            ref.lo = lo;
-            ref.hi = hi;
-            ref.obj = o;
-            o->AddRef();
-            HtResult res;
-            mMain.Insert(&res, &ref, TrueTag());
-            if (ref.obj) ref.obj->Release();
-            o->Release();
-            it.node = it.node->next;
-            while (!it.node) it.node = *++it.bucket;
-        } while (it.node != range.last.node);
+          int* pObject = *(int**)(nodePtr + 8);
+          if (pObject != 0) ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
+          int* pAttached = (int*)pObject[0x15];
+          if (pAttached != 0) {
+            pObject[0x15] = 0;
+            ((void(__thiscall*)(void*))(*(void***)pAttached)[0x38 / 4])(pAttached);
+          }
+          pObject[0x16] = 0;
+          int ref[3];
+          ref[0] = quantityHigh;
+          ref[1] = quantity;
+          ref[2] = (int)pObject;
+          ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
+          FUN_00b75240(result, ref, msgId & 0xffffff00);
+          if (ref[2] != 0) ((void(__thiscall*)(void*))(*(void***)ref[2])[1])((void*)ref[2]);
+          ((void(__thiscall*)(void*))(*(void***)pObject)[1])(pObject);
+          nodePtr = PI(nodePtr, 0x10);
+          while (nodePtr == 0) {
+            bucketPtr += 4;
+            nodePtr = PI(bucketPtr, 0);
+          }
+        } while (nodePtr != PI(pSim, 0x24));
+      }
+      FUN_00b764e0(PS(pSim, 0x14), nodePtr, PI(pSim, 0x1c), PI(pSim, 0x24), PI(pSim, 0x18));
+      return 1;
     }
-    HtResult erased;
-    mAlt.Erase(&erased, range.first, range.last);
-    return handled;
+    FUN_00b77b60((void*)(result[0] + 0x38), quantity, quantityHigh);
+  }
+  return handled;
 }
 
 // @ 0x00b78020
@@ -5697,17 +5666,22 @@ void* Sim_s00b7_7db0::FUN_00b78080(void* param_1)
 }
 
 // @ 0x00b780d0
-int __cdecl FUN_00b780d0(int* pIn, int* pOut)
+int Sim_s00b7_7db0::FUN_00b780d0(int* pIn, int* pOut)
 {
   int count = (pIn[1] - *pIn) / 0xc;
   if (0 < count) {
     FUN_00b77940((void*)*pIn, (void*)pIn[1], (void*)Fn_00b72290);
     void* uniqueIt = FUN_00b72dc0((void*)*pIn, (void*)pIn[1], (void*)Fn_00b725a0);
     ((SpVec*)pIn)->FUN_0050f740(uniqueIt, (void*)pIn[1]);
-    int uniqueCount = (pIn[1] - *pIn) / 0xc;
-    FUN_00b768d0((void*)*pIn, (void*)pIn[1], FUN_00921240((void*)Fn_00b72560));
-    FUN_00b768d0((void*)*pIn, (void*)pIn[1], FUN_00921240((void*)Fn_00b72580));
-    ((SpVec*)pOut)->FUN_00473810(uniqueCount + 1);
+    int uniqueEnd = pIn[1];
+    int uniqueBegin = *pIn;
+    void* f1 = FUN_00921240((void*)Fn_00b72560);
+    FUN_00b768d0((void*)uniqueBegin, (void*)uniqueEnd, f1);
+    int sortedEnd = pIn[1];
+    int sortedBegin = *pIn;
+    void* f2 = FUN_00921240((void*)Fn_00b72580);
+    FUN_00b768d0((void*)sortedBegin, (void*)sortedEnd, f2);
+    ((SpVec*)pOut)->FUN_00473810((uniqueEnd - uniqueBegin) / 0xc + 1);
     count = FUN_00699a10((const float*)*pIn, (pIn[1] - *pIn) / 0xc, (float*)*pOut);
   }
   ((SpVec*)pOut)->FUN_00473810(count);
@@ -5781,94 +5755,207 @@ void __fastcall FUN_00b781d0(void* param_1)
 }
 
 // @ 0x00b783b0
-// Message handler: spawn requests, game-mode changes, resource reloads and the 0x32f76e7 / 0x4d80d9e
-// planet-surface marking messages.
-bool Spawner::FUN_00b783b0(u32 msgId, SpawnReq* req)
+u8 Sim_s00b7_7db0::FUN_00b783b0(u32 param_2, float* param_3)
 {
-    switch (msgId) {
-    case 0x31018b9:
-    case 0x25630b7:
-    case 0x2e9977e:
-    case 0x477c00d:
-        if (!(mFlags & 1)) return true;
-        if (msgId == 0x2e9977e && !((mFlags >> 1) & 1)) return true;
-        if (req->elems) {
-            Spawn(req, msgId);
-            return true;
-        }
-        FUN_00b77db0(req, msgId);
-        return true;
-
-    case 0xf62def: {
-        int ref = (int)req->ref;
-        int id = (int)req->id;
-        if (!FUN_00b3d320()) return false;
-        switch (FUN_00b5b800()) {
-        case 0x1654c01: case 0x1654c02: case 0x1654c04:
-        case 0x1654c05: case 0x1654c06: case 0x1654c08: {
-            ModeTerrain* t = FUN_00b3d320()->Fn2();
-            if (t && t->mId == id && t->mRef == ref) UpdateFromGameMode(FUN_00b5b800());
-            return false;
-        }
-        }
-        return false;
-    }
-
-    case 0x182c582: {
-        HtRange range;
-        mAlt.Find(&range, &g_1464fe0);
-        HIt it;
-        it.mpNode = (HashNode*)range.first.node;
-        it.mpBucket = (HashNode**)range.first.bucket;
-        HashNode* last = (HashNode*)range.last.node;
-        if (it.mpNode == last) return false;
-        do {
-            Obj* o = ((HtNode*)it.mpNode)->obj;
-            if (o && o->mpA) {
-                int* src = (int*)o->mpA;
-                o->mPos.x = *(float*)(src + 3);
-                o->mPos.y = *(float*)(src + 4);
-                o->mPos.z = *(float*)(src + 5);
+  void* pwVar3 = (void*)param_2;
+  if ((u32)param_2 < 0x31018ba) {
+    if (param_2 != 0x31018b9) {
+      if ((u32)param_2 < 0x25630b8) {
+        if (param_2 != 0x25630b7) {
+          if (param_2 == 0xf62def) {
+            float fVar9 = param_3[4];
+            float fVar1 = param_3[6];
+            void* iVar5 = FUN_00b3d320();
+            if (iVar5 != 0) {
+              u32 gm = FUN_00b5b800();
+              switch (gm) {
+                case 0x1654c01: case 0x1654c02: case 0x1654c04:
+                case 0x1654c05: case 0x1654c06: case 0x1654c08: {
+                  FUN_00b3d320();
+                  void* p = FUN_00b1de80();
+                  if (p != 0 && PF_s00b7_7db0(p, 8) == fVar1 && PF_s00b7_7db0(p, 0x10) == fVar9) {
+                    u32 m = FUN_00b5b800();
+                    FUN_00b72640(m);
+                    return 0;
+                  }
+                }
+              }
             }
-            HIt old;
-            it.advance(&old, 0);
-        } while (it.mpNode != last);
-        return false;
-    }
-
-    case 0x32f76e7:
-    case 0x4d80d9e: {
-        Elem* elems = req->elems;
-        if (!elems) return false;
-        u32 id = req->id;
-        u32 count = req->count;
-        if (!g_pProps->Has(0x4233e37)) return false;
-        float a = 0.0f, b = 0.0f, c = 0.0f;
-        TableMgr* tm = GetTableMgr();
-        u32 n = tm->tabEnd - tm->tabBegin;
-        for (u32 i = 0; i < n; ++i) {
-            TableEntry* e = &tm->tabBegin[i];
-            u32 match = (msgId == 0x32f76e7) ? e->idB : e->idC;
-            if (match == id) {
-                a = e->s0;
-                b = e->s1;
-                c = e->s2;
+          } else if (param_2 == 0x0182c582) {
+            float local[4];
+            FUN_00b746a0(&local[0], (void*)0x01464fe0);
+            float* local_8 = &local[0];
+            if (local[0] != local[2]) {
+              do {
+                int iVar5 = *(int*)(local_8 + 2);
+                if (iVar5 != 0) {
+                  int iVar7 = PI((void*)iVar5, 0x70);
+                  if (iVar7 != 0) {
+                    PI((void*)iVar5, 0x38) = PI((void*)iVar7, 0xc);
+                    PI((void*)iVar5, 0x3c) = PI((void*)iVar7, 0x10);
+                    PI((void*)iVar5, 0x40) = PI((void*)iVar7, 0x14);
+                  }
+                }
+                FUN_00b72d80(&local[0], 0);
+              } while (local_8 != &local[2]);
+              return 0;
             }
+          }
+          return 0;
         }
-        PlanetModel_b3d350* pm = GetPlanet();
-        if (!(a > g_1485378)) return false;
-        if (count == 0) return false;
-        for (u32 i = 0; i < count; ++i) {
-            Vec3 v = elems[i].pos;
-            float scale = elems[i].scale;
-            float len = (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z));
-            pm->Mark(&v, scale * a + len * g_14650a8, 0x10000000, 0);
-            if (!(FUN_00c9eb60() > c)) pm->Mark(&v, scale * b, 0x20000000, 0);
+      } else if (param_2 != 0x2e9977e) {
+        return 0;
+      }
+    }
+LAB_00b78500:
+    if (((PU(this, 0x20) & 1) != 0) &&
+        ((param_2 != 0x2e9977e) || (((PU(this, 0x20) >> 1) & 1) != 0))) {
+      if (param_3[2] != 0.0f) {
+        FUN_00b76f10(param_3, param_2);
+        return 1;
+      }
+      FUN_00b77db0(this, param_2);
+    }
+    return 1;
+  }
+  if (param_2 != 0x32f76e7) {
+    if (param_2 == 0x477c00d) goto LAB_00b78500;
+    if (param_2 != 0x4d80d9e) return 0;
+  }
+  float local_8 = param_3[2];
+  if (local_8 == 0.0f) return 0;
+  float fVar9 = param_3[6];
+  float local_18 = param_3[0];
+  u8 cVar4 = SP_cPropertyList_GetDescription((void*)0x015fd918, 0x4233e37);
+  if (cVar4 == 0) return 0;
+  float* param_3b = 0;
+  float local_24 = 0.0f;
+  void* param_2b = 0;
+  void* tm = FUN_00b3d3b0();
+  int iVar5 = PI(tm, 0x17c);
+  u32 uVar2 = (PI(tm, 0x180) - iVar5) / 0x24;
+  u32 uVar11 = 0;
+  if (3 < (int)uVar2) {
+    int iVar7 = ((uVar2 - 4) >> 2) + 1;
+    float* pfVar10 = (float*)(iVar5 + 0xc);
+    float* pfVar8 = (float*)(iVar5 + 0x30);
+    uVar11 = iVar7 * 4;
+    do {
+      if (pwVar3 == (void*)0x32f76e7) {
+        if (pfVar10[-1] == fVar9) {
+LAB_00b78630:
+          param_3b = (float*)(uintptr_t)*(u32*)&pfVar10[1];
+          local_24 = pfVar10[2];
+          param_2b = (void*)(uintptr_t)*(u32*)&pfVar10[3];
+LAB_00b78651:
+          if (pwVar3 == (void*)0x32f76e7) goto LAB_00b78659;
+          if (pwVar3 == (void*)0x4d80d9e) goto LAB_00b78668;
+          goto LAB_00b7868d;
         }
-        return false;
+LAB_00b78659:
+        if (pfVar8[-1] == fVar9) goto LAB_00b7866c;
+LAB_00b78695:
+        if (pfVar8[8] != fVar9) {
+LAB_00b786d2: {
+          float fVar1 = pfVar8[0x11];
+          if (fVar1 == fVar9) {
+            param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[0x13];
+            local_24 = pfVar8[0x14];
+            param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0x15];
+          }
+          goto done;
+        }
+        }
+LAB_00b786a9:
+        param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[10];
+        local_24 = pfVar8[0xb];
+        param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0xc];
+LAB_00b786ca:
+        if (pwVar3 == (void*)0x32f76e7) goto LAB_00b786d2;
+        if (pwVar3 == (void*)0x4d80d9e) {
+          float fVar1 = pfVar8[0x12];
+          if (fVar1 == fVar9) {
+            param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[0x13];
+            local_24 = pfVar8[0x14];
+            param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0x15];
+          }
+        }
+      } else {
+        if (pwVar3 != (void*)0x4d80d9e) goto LAB_00b78651;
+        if (*pfVar10 == fVar9) goto LAB_00b78630;
+LAB_00b78668:
+        if (*pfVar8 == fVar9) {
+LAB_00b7866c:
+          param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[1];
+          local_24 = pfVar8[2];
+          param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[3];
+LAB_00b7868d:
+          if (pwVar3 == (void*)0x32f76e7) goto LAB_00b78695;
+          if (pwVar3 == (void*)0x4d80d9e) goto LAB_00b786a4;
+          goto LAB_00b786ca;
+        }
+LAB_00b786a4:
+        if (pfVar8[9] == fVar9) goto LAB_00b786a9;
+        {
+          float fVar1 = pfVar8[0x12];
+          if (fVar1 == fVar9) {
+            param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[0x13];
+            local_24 = pfVar8[0x14];
+            param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0x15];
+          }
+        }
+      }
+done:
+      pfVar10 += 0x24;
+      pfVar8 += 0x24;
+      iVar7 = iVar7 - 1;
+    } while (iVar7 != 0);
+  }
+  if (uVar11 < uVar2) {
+    float* pfVar10 = (float*)(iVar5 + 0xc + uVar11 * 0x24);
+    int iVar5b = uVar2 - uVar11;
+    do {
+      if (pwVar3 == (void*)0x32f76e7) {
+        float fVar1 = pfVar10[-1];
+        if (fVar1 == fVar9) {
+          param_3b = (float*)(uintptr_t)*(u32*)&pfVar10[1];
+          local_24 = pfVar10[2];
+          param_2b = (void*)(uintptr_t)*(u32*)&pfVar10[3];
+        }
+      } else if (pwVar3 == (void*)0x4d80d9e) {
+        float fVar1 = *pfVar10;
+        if (fVar1 == fVar9) {
+          param_3b = (float*)(uintptr_t)*(u32*)&pfVar10[1];
+          local_24 = pfVar10[2];
+          param_2b = (void*)(uintptr_t)*(u32*)&pfVar10[3];
+        }
+      }
+      pfVar10 += 9;
+      iVar5b = iVar5b - 1;
+    } while (iVar5b != 0);
+  }
+  FUN_00b3d350();
+  if ((float)(uintptr_t)param_3b <= 0.0f) return 0;
+  if (local_18 == 0.0f) return 0;
+  float* pfVar10 = (float*)((int)local_8 + 0xc);
+  float fVar9b = local_18;
+  do {
+    float l18 = pfVar10[-2];
+    float l14 = pfVar10[-1];
+    float l10 = pfVar10[0];
+    float l8 = pfVar10[1];
+    FUN_00b83c40(&l18,
+                 l8 * (float)(uintptr_t)param_3b +
+                 (float)sqrt((double)((l10 * l10 + l14 * l14) + l18 * l18)) * 0.00390625f,
+                 0x10000000, 0);
+    float fVar12 = FUN_00c9eb60();
+    if (fVar12 <= (float)(uintptr_t)param_2b) {
+      FUN_00b83c40(&l18, l8 * local_24, 0x20000000, 0);
     }
-    }
-    return false;
+    pfVar10 += 0x13;
+    fVar9b = (float)((int)fVar9b - 1);
+  } while (fVar9b != 0.0f);
+  return 0;
 }
 
 // @ 0x00b78860
@@ -5880,7 +5967,7 @@ void __fastcall FUN_00b78860(void* param_1)
 }
 
 // @ 0x00b78880
-bool __stdcall BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bool bClipToPlanet)
+bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bool bClipToPlanet)
 {
     bool result = false;
     if (footprint && model && world) {

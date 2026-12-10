@@ -3,8 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "SP/cString.h"
-#include <new>
 #include "cSPUILayout.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
@@ -131,14 +129,8 @@ extern uint32_t gSaveDialogKey;
 extern uint32_t gSaveDialogKey;
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
-extern char vtbl_Behavior[];             // 0x01452a38
-extern unsigned int g_cityMusicThumbFlag;          // 0x0140e35c (value read)
-extern const float kTooltipWidth;         // 0x01400a58
-extern const char kAudioAllocName[];      // 0x0140a5a0 "Audio"
-extern const char kCityMusicThumbnail[];  // 0x01487290 "CityMusicThumbnail"
-void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-void* __cdecl FUN_0067caa0();            // 0x0067caa0 window manager (WindowManager)
+extern void** vtbl_UI_BehaviorMessage;   // 0x013eb90c
+extern void** vtbl_Behavior;             // 0x01452a38
 extern void* vtbl_LoadSave_00[];         // 0x01487280
 extern void* vtbl_LoadSave_08[];         // 0x0148727c
 extern void* vtbl_LoadSave_0c[];         // 0x01487260
@@ -153,18 +145,10 @@ static inline void** VTP(void* p) { return *(void***)p; }
 void* __cdecl operator new(unsigned int size);
 void* __cdecl FUN_0067dda0();            // UI manager
 void* __cdecl FUN_0067dd50();            // window manager
-struct cSPUILayout_s00ea_28f0;
 struct cSPUITooltipPanel_s00ea_2a60 {
-    cSPUITooltipPanel_s00ea_2a60* Construct(float width, cSPUILayout_s00ea_28f0* layout, void* a, void* b);  // 0x00e36150
+    cSPUITooltipPanel_s00ea_2a60* ctor(float fScale, void* layout, void* a, void* b);   // 0x00e36150
 };
-struct SaveDialogOwner_s00ea_2a60 {
-    u8 mPad_00[0x178];
-    const unsigned short* mpName_178;                // +0x178 current name (wide string)
-    u8 mPad_17c[0x188 - 0x17c];
-    u32 mField_188;                       // +0x188
-};
-extern "C" long _InterlockedExchange(long volatile*, long);
-#pragma intrinsic(_InterlockedExchange)
+struct cSPUILayout_s00ea_28f0;
 struct LoadSaveKey {                     // 12-byte resource key
     u32 mType_00;
     u32 mGroup_04;
@@ -625,94 +609,70 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     ((cCityMusicViewer_s00ea_28f0*)mpViewer_18)->Redraw();
     mpLayout_1c->SetParentWin(0, false, 0x5b598fa);
 
-    // ask the UI manager for the thumbnail-sized rect of the music viewer
+    // ask the window manager for the thumbnail-sized rect of the music viewer
     void* pm = FUN_0067dda0();
     u32 rect[2];
-    u32* pRect = ((u32* (__thiscall*)(void*, u32*, u32, u32, u32, s32, s32, u32))VTP(pm)[0x10 / 4])(
-        pm, rect, 0x80, 0x80, g_cityMusicThumbFlag, 1, -1, 0);
-    mField_2c = pRect[0];
-    mField_30 = pRect[1];
+    ((void (__thiscall*)(void*, u32*, u32, s32, s32, s32, u32, u32))VTP(pm)[0x10 / 4])(
+        pm, rect, 0x80, 0x80, 1, -1, 0, 0);
+    mField_2c = rect[0];
+    mField_30 = rect[1];
 
     // create the "CityMusicThumbnail" property on the music object
     void* pw = FUN_0067dda0();
     ((void (__thiscall*)(void*, u32, u32, const char*))VTP(pw)[0x48 / 4])(
-        pw, mField_2c, mField_30, kCityMusicThumbnail);
+        pw, mField_2c, mField_30, "CityMusicThumbnail");
 
     // tooltip panel over the thumbnail
-    void* mem = EAAllocate(0x30, kAudioAllocName, 0, 0, 0, 0);
-    cSPUITooltipPanel_s00ea_2a60* tooltip = 0;
+    void* mem = operator new(0x30);
+    void* tooltip = 0;
     if (mem)
-        tooltip = ((cSPUITooltipPanel_s00ea_2a60*)mem)->Construct(kTooltipWidth, mpLayout_1c, (void*)mField_2c, (void*)mField_30);
+        tooltip = ((cSPUITooltipPanel_s00ea_2a60*)mem)->ctor(128.0f, mpLayout_1c, (void*)(uintptr_t)mField_2c, (void*)(uintptr_t)mField_30);
     if (tooltip)
         ((void (__thiscall*)(void*))VTP(tooltip)[0])(tooltip);
 
     // a small behaviour object that forwards the thumbnail click
-    void* mem2 = EAAllocate(0x18, kAudioAllocName, 0, 0, 0, 0);
+    void* mem2 = operator new(0x18);
     void* behavior = 0;
     if (mem2) {
         *(u32*)((char*)mem2 + 0x10) = 0;
         *(void**)mem2 = vtbl_UI_BehaviorMessage;
-        _InterlockedExchange((volatile long*)((char*)mem2 + 4), 0);
-        *(void* volatile*)mem2 = vtbl_Behavior;  // volatile: retail reloads the vtable before AddRef
+        *(u32*)((char*)mem2 + 4) = 0;
+        *(void**)mem2 = vtbl_Behavior;
         behavior = mem2;
         ((void (__thiscall*)(void*))VTP(behavior)[1])(behavior);
     }
     *(void**)((char*)behavior + 8) = this;
 
     struct DialogMsg {
-        u32 mField_00;
-        u32 mField_04;
-        u8  mFlag_08;
-        u8  mPad_09[3];
-        u32 mField_0c;
-        u32 mField_10;
-        u32 mType_14;
-        void* mpObj_18;
-        u32 mPad_1c[4];
+        u32 mPad_00[4];
+        u32 mType_10;
+        void* mpObj_14;
+        u32 mPad_18[4];
     } msg;
-    msg.mField_00 = 1;
-    msg.mField_04 = 0;
-    msg.mFlag_08 = 1;
-    msg.mField_0c = 0;
-    msg.mField_10 = 0;
-    msg.mType_14 = 0x50b4709;
-    msg.mpObj_18 = behavior;
-    msg.mPad_1c[0] = 0;
-    msg.mPad_1c[1] = 0;
-    msg.mPad_1c[2] = 0;
-    msg.mPad_1c[3] = 0;
+    msg.mPad_00[0] = 0;
+    msg.mPad_00[1] = 0;
+    msg.mPad_00[2] = 1;
+    msg.mPad_00[3] = 0;
+    msg.mType_10 = 0x50b4709;
+    msg.mpObj_14 = behavior;
+    msg.mPad_18[0] = 0;
+    msg.mPad_18[1] = 0;
+    msg.mPad_18[2] = 0;
+    msg.mPad_18[3] = 0;
 
     void* pmgr = FUN_0067dd50();
-    mpWindow_28 = ((void* (__thiscall*)(void*, void*, void*, void*))VTP(pmgr)[0x78 / 4])(
+    mField_2c = (u32)((void* (__thiscall*)(void*, void*, void*, void*))VTP(pmgr)[0x78 / 4])(
         pmgr, tooltip, 0, &msg);
     mFlag_26 = 1;
 
     cSPUILayout_s00ea_28f0* dlg = mpLayout_20->FindWindowByID(0x50232c0, 1);
     void* btn = ((void* (__thiscall*)(cSPUILayout_s00ea_28f0*, u32, s32))VTP(dlg)[0xf0 / 4])(dlg, 0x50229a8, 0);
 
-    SaveDialogOwner_s00ea_2a60* owner = (SaveDialogOwner_s00ea_2a60*)mpField_14;
-    if (*owner->mpName_178 == 0) {
-        void* iface = 0;
-        if (btn)
-            iface = ((void* (__thiscall*)(void*, u32))VTP(btn)[0xc / 4])(btn, 0xcf428691);
-        // constructed in place so retail's frame carries no unwind state
-        char textMem[sizeof(SP::cString)];
-        SP::cString* pText = new (textMem) SP::cString(0xc047e881, 0x58c84e6, 0);
-        ((void (__thiscall*)(void*, const wchar_t*))VTP(iface)[0x60 / 4])(iface, pText->c_str());
-        ((void (__thiscall*)(void*, u32, u32))VTP(iface)[0x8c / 4])(iface, 0, 0);
-        ((void (__thiscall*)(void*, u32, u32, u32))VTP(iface)[0x9c / 4])(iface, 9, 0, 1);
-        void* wm = FUN_0067caa0();
-        ((void (__thiscall*)(void*, u32, void*))VTP(wm)[0x4c / 4])(wm, 0, btn);
-        pText->~cString();
-    } else {
-        ((void (__thiscall*)(void*, const unsigned short*))VTP(btn)[0x80 / 4])(btn, owner->mpName_178);
-    }
-
     void* label = ((void* (__thiscall*)(cSPUILayout_s00ea_28f0*, u32, s32))VTP(dlg)[0xf0 / 4])(dlg, 0x5023398, 0);
-    ((void (__thiscall*)(void*, u32))VTP(label)[0x80 / 4])(label, owner->mField_188);
+    ((void (__thiscall*)(void*, u32))VTP(label)[0x80 / 4])(label, mField_30);
 
     StartDialog(dlg);
     ((void (__thiscall*)(void*))VTP(behavior)[2])(behavior);
-    if (tooltip)
-        ((void (__thiscall*)(void*))VTP(tooltip)[1])(tooltip);
+    if (btn)
+        ((void (__thiscall*)(void*))VTP(btn)[1])(btn);
 }
