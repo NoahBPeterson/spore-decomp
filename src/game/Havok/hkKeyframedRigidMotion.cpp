@@ -97,9 +97,6 @@ void  hkMemCpy(void* dst, const void* src, uint n);// 0x0107f440 hkString::memCp
 extern const hkVector4_s0109_5320 DAT_016e42d0;
 extern const hkVector4_s0109_5320 DAT_015b9b50;
 inline float SqrtF(float f) { return sqrtf(f); }
-void hkQuatSetMul(void* out, const void* a, const void* b);  // 0x01082210 ?setMul@hkQuaternion@@QAEXABV1@0@Z
-void hkQuatNormalize(void* q);                                // 0x010821a0 ?normalize@hkQuaternion@@QAEXXZ
-void hkRotationSet(void* rot, const void* q);                 // 0x010824a0 ?set@hkRotation@@QAEXABVhkQuaternion@@@Z
 // ---- items of slice s01095320 end
 
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -420,8 +417,8 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
 
     hkQuaternion_s0109_60e0 qb;
     qb.x = dw; qb.y = dx; qb.z = dy; qb.w = dz;
-    hkQuatSetMul(&qb, &qa, &qb);
-    hkQuatNormalize(&qb);
+    qb.setMul(qa, qb);
+    qb.normalize();
 
     hkVector4_s0109_60e0& local = sw.m_centerOfMassLocal;
     local.x = qb.x + qb.x;
@@ -430,8 +427,8 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     local.w = qb.w + qb.w;
     local.w = SqrtF(ang2) * DAT_014a1c00;
 
-    sw.m_rotation1 = qa;
-    hkRotationSet(&sw.m_rotation1, &qb);
+    sw.m_rotation1 = qb;
+    ms.m_transform.m_rotation.set(sw.m_rotation1);
 
     float r1 = local.x;
     float r2 = local.y;

@@ -135,8 +135,6 @@ extern unsigned long g_hkMonitorStreamCurTls;   // 0x016e42a4
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
 extern char vtable_Simulator_cCreatureAbility; // 0x013ef094 (the dtor's final vtable store)
 void __stdcall FUN_01099cb0(void* entities, int numEntities, void* world);  // 0x01099cb0
-void* FUN_0111ccf0();                         // 0x0111ccf0 hkDefaultToiResourceMgr ctor
-void* FUN_0107db10(void* mem, int a, int b, int c);  // 0x0107db10 deallocateChunk
 void FUN_0107f530(void* array, int elemSize);         // 0x0107f530 hkArray::grow
 void* hkMemoryAlloc(int size, int align);     // hkMemory::s_instance vtable+0x10
 extern unsigned long g_hkThreadMemoryTls_s010f_1350;     // 0x016e4174
@@ -148,12 +146,13 @@ public:
     virtual void* v0();          // +0x00  deleting destructor
     uint16_t m_memSizeAndFlags;  // +0x04
     uint16_t m_referenceCount;   // +0x06
-    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment);
+    void deallocateChunk(void* chunk, uint32_t size, uint32_t alignment); // 0x0107db10
 };
 // hkDefaultToiResourceMgr, accessed at +0x24 of the continuous simulation (and of the simulator after it)
 class hkDefaultToiResourceMgr
 {
 public:
+    hkDefaultToiResourceMgr();              // 0x0111ccf0
     virtual ~hkDefaultToiResourceMgr();     // +0x00  (retail drops this call)
 };
 struct hkMonitorStreamRecord
@@ -179,7 +178,6 @@ struct ProcessCollisionInput;
 void FUN_0120a260(float dt, void* motionState);           // 0x0120a260 backStepMotionState
 struct hkRotation_s010f_1350;
 void FUN_010fc180(AgentEntry* agent, ProcessCollisionInput* input, AgentOutput* output); // 0x010fc180 hkAgentNnMachine_processAgent
-void FUN_010f0b00(int self, AgentEntry* agent, AgentOutput* output);   // 0x010f0b00 (thiscall)
 struct AgentOutput
 {
     void* mData;             // +0x00  points at mInline once initialised
@@ -263,6 +261,8 @@ struct ContinuousSim {
     void collideIsland(SimIsland* island, ProcessCollisionInput* input);
     void processAgentCollide(AgentEntry* agent, ProcessCollisionInput* input, AgentOutput* output);
     void* scalarDelete(unsigned int flags);
+    void* FUN_010f19b0(int owner);   // 0x010f19b0 (hkContinuousSimulation ctor)
+    void addToiEvent(AgentOutput* output, AgentEntry* agent);   // 0x010f0b00
     void destroy();             // 0x010f1a10
     void f0bb0(int a, int b);   // 0x010f0bb0
 };
@@ -1919,9 +1919,9 @@ void FUN_010f18d0(Island* island, FlagList* flagList)
 }
 
 // @ 0x010f19b0
-void* FUN_010f19b0(void* self, int owner)
+void* ContinuousSim::FUN_010f19b0(int owner)
 {
-    char* s = (char*)self;
+    char* s = (char*)this;
     *(unsigned short*)(s + 6) = 1;
     *(char*)(s + 0xc) = 1;
     *(int*)(s) = 0x14a59d0;
@@ -1933,10 +1933,10 @@ void* FUN_010f19b0(void* self, int owner)
     void* tm = g_hkMemory;
     void* alloc = hkMemoryAlloc(0xc, 0x12);
     *(unsigned short*)((char*)alloc + 4) = 0xc;
-    void* mgr = FUN_0111ccf0();
+    void* mgr = new (alloc) hkDefaultToiResourceMgr();
     *(int*)(s + 0x28) = 0;
     *(int*)(s + 0x24) = (int)mgr;
-    return self;
+    return this;
 }
 
 // @ 0x010f1a10
@@ -1997,7 +1997,7 @@ void ContinuousSim::collideIsland(SimIsland* island, ProcessCollisionInput* inpu
                         agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, &out);
                 }
                 if (out.m3994 < 3.40282e+38f)
-                    FUN_010f0b00((int)this, agent, &out);
+                    addToiEvent(&out, agent);
                 agent = (AgentEntry*)((char*)agent + agent->mSize);
             }
         }
@@ -2026,7 +2026,7 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
                 agent->mpOwner, agent->mOwnerArg0, agent->mOwnerArg1, input, output);
         }
         if (output->m3994 < 3.40282e+38f)
-            FUN_010f0b00((int)this, agent, output);
+            addToiEvent(output, agent);
     }
 }
 
@@ -2039,9 +2039,8 @@ void* ContinuousSim::scalarDelete(unsigned int flags)
         ((void(__thiscall*)(void*, int))vt[0])(mResourceMgr, 1);
     }
     if (mCapacityAndFlags >= 0) {
-        void* tm = TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
-        FUN_0107db10(tm, (int)mArrayData,
-                     (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
+        hkThreadMemory_s010f_1350* tm = (hkThreadMemory_s010f_1350*)TlsGetValue(g_hkThreadMemoryTls_s010f_1350);
+        tm->deallocateChunk(mArrayData, (mCapacityAndFlags & 0x3fffffff) << 6, 0x14);
     }
     mVtable = &vtable_Simulator_cCreatureAbility;
     if (flags & 1) {

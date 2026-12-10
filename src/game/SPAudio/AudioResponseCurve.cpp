@@ -74,8 +74,6 @@ struct RcdVec {
 // ---- items of slice s00a1a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static __forceinline void** VtOf(void* p) { return *(void***)p; }
 void  __cdecl FUN_00ab94c0(void* self, uint32_t cap);    // FloatVec::reserve
-void  __cdecl FUN_00a1a1e0(void* vec, float* val);       // FloatVec::push_back
-void  __cdecl FUN_00a1a500(void* vec, uint32_t n);       // RcdVec::resize
 double __cdecl FUN_0092dc50(const char* s, float* out);  // eastl::atof
 int   __cdecl isalnum(int c);                            // CRT import (via 0x13cc510 thunk)
 struct FloatVec_s00a1_a590 {
@@ -84,6 +82,7 @@ struct FloatVec_s00a1_a590 {
     float* mpCapacity;    // +0x08
     float* mpPoolBegin;   // +0x0c
     char   mPool[0x100];  // +0x10
+    void insert(float* pos, const float& value);   // 0x00a1a1e0 (FloatVec::insert, thiscall)
 };
 struct ResponseCurve_s00a1_a590 {
     ResponseCurveData* mpBegin;    // +0x00
@@ -302,7 +301,7 @@ bool EA::Audio::ResponseCurve::SetResponseCurveData(float const * pts, int n)
     // clear() then resize(): the end pointer is rewound to begin and the vector re-grown
     // to n entries.
     mResponseCurveDataArray.mpEnd = mResponseCurveDataArray.mpBegin;
-    FUN_00a1a500(this, (uint32_t)n);
+    ((RcdVec*)this)->resize((unsigned)n);
 
     // The retail body fills four entries per iteration with an identical block; the shape
     // below is the same computation for one entry at a time.
@@ -434,7 +433,7 @@ uint8_t ResponseCurve_s00a1_a590::ParseString(char* str, char sep)
         if (vec.mpEnd < vec.mpCapacity)
             *vec.mpEnd++ = value;
         else
-            FUN_00a1a1e0(&vec, &value);
+            vec.insert(vec.mpEnd, value);
 
         if (str[i] == '\0')
             break;
