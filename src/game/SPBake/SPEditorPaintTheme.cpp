@@ -66,6 +66,7 @@ extern void* g_vtbl_PaintTheme1;
 extern cSPColorRGB gDefaultSkinColor;       // 0x015d6b98
 extern cSPColorRGB gDefaultSkinResetColor;  // 0x015d6e2c
 extern uint32_t gPropListType;              // 0x015d6cc8
+extern const char kEditorAllocName[];       // 0x013eb430
 extern uint32_t gRegionMaskGroupId;         // 0x015d6f64
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -1701,18 +1702,66 @@ void SP::cSPEditorPaintThemeRetail::GenerateSkinPaintFromRegionPaint(SP::cSPEdit
     }
 }
 
+struct SkinEffectKeyVec {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCap;
+    uint32_t mAllocator[2];
+    SkinEffectKeyVec();                                                     // 0x00540470
+    ~SkinEffectKeyVec();                                                    // 0x00540520
+    void push_back(const EA::ResourceMan::Key& value);                      // 0x004e19a0
+};
+extern "C" void GetPropertyAsKeyArrayChecked(SP::cPropertyList* list, uint32_t id, int* outCount, EA::ResourceMan::Key** outData); // 0x006a0ae0
+
 // @ 0x004b4470
 bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* model, SP::cSPPalette* palette, uint32_t seed)
 {
-    uint32_t modelKind = InitVerbCollection(model->mModelType);
-    if (!SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind)) {
-        if (!SP::cSPEditorPaintTheme::IsRegionPaintType(modelKind))
-            return false;
-        GenerateSkinPaintFromRegionPaint(model);
-        return true;
+    uint32_t modelKind = InitVerbCollection(model->GetModelType());
+    if (SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind))
+        return ExtractFromModel(model);
+    if (!SP::cSPEditorPaintTheme::IsRegionPaintType(modelKind))
+        return false;
+    GenerateSkinPaintFromRegionPaint(model);
+
+    EA::Random::RandomLinearCongruential rng(0xffffffffu);
+    rng.SetSeed(seed);
+    SkinEffectKeyVec sets[3];
+    PaletteCursorRef cursor(new(kEditorAllocName, 0, 0, 0, 0) PaletteCursor());
+    if (!cursor.mp)
+        return false;
+
+    int count = 0;
+    cursor.mp->SetPalette(palette);
+    SP::cSPPaletteItem* item = cursor->First(0, 0, 0, 0);
+    while (item) {
+        if (item->GetItemType() == SP::cSPPaletteItem::kBlockPaint) {
+            EA::ResourceMan::Key key = item->mItemKey;
+            PropertyListRef list((SP::cPropertyList*)0);
+            if (SP_PropertyManager()->GetPropertyList(key.mInstance, gPropListType, list.AsOutParam())) {
+                EA::ResourceMan::Key* keys = 0;
+                GetPropertyAsKeyArrayChecked(list.mpObject, 0xb0e066a7u, &count, &keys);
+                if (count == 3) {
+                    if (keys[0].mInstance != 0 && keys[1].mInstance == 0 && keys[2].mInstance == 0)
+                        sets[0].push_back(keys[0]);
+                    else if (keys[0].mInstance == 0 && keys[1].mInstance != 0 && keys[2].mInstance == 0)
+                        sets[1].push_back(keys[1]);
+                    else if (keys[0].mInstance == 0 && keys[1].mInstance == 0 && keys[2].mInstance != 0)
+                        sets[2].push_back(keys[2]);
+                }
+            }
+        }
+        item = cursor->Next(0, 0, 0, 0);
     }
-    (void)palette; (void)seed;
-    return ExtractFromModel(model);
+    cursor.mp->Finish();
+    for (int i = 0; i < count; i++) {
+        int available = (int)(sets[i].mpEnd - sets[i].mpBegin);
+        if (available > 0) {
+            uint32_t pick = rng.RandomUint32Uniform(available);
+            mSkinEffects[i] = sets[i].mpBegin[pick].mInstance;
+            mSkinEffectSeeds[i] = 1234;
+        }
+    }
+    return true;
 }
 
 struct EmptyAlloc004b4930 {
@@ -2058,11 +2107,80 @@ EditorValidityBits* EditorResourceValidity::GetValidity(EditorValidityBits* out,
     return out;
 }
 
+// ---- 0x004badd0: load an editor model from a resource key ----
+struct LoadedResource {
+    virtual void v00();
+    virtual void Release();                                               // +4
+};
+struct LoadResourceMgr {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key* key, LoadedResource** out, int a, int b, int c, int d);   // +0xc
+};
+LoadResourceMgr* GetLoadResourceMgr();                                    // 0x0067dcd0
+void* InterfaceCastResource(LoadedResource** ref);                        // 0x00421eb0
+struct ModelRefCount {
+    void* vptr;
+    int mnRefCount;
+    int AddRef() { return ++mnRefCount; }
+    int Release();                                                        // 0x00453540
+};
+struct LoadedEditorModel {
+    void* vptrNameProvider;                                               // +0x00
+    ModelRefCount mRefCount;                                              // +0x04
+    char pad0c[0x58 - 0x0c];
+    uint32_t mModelType;                                                  // +0x58
+    char pad5c[0xe0 - 0x5c];
+    LoadedEditorModel();                                                  // 0x004ab690
+    bool LoadFromBinary(LoadedResource* stream);                          // 0x004ae3b0
+};
+
 // @ 0x004badd0
-int ApplyPaintThemeStub(void* self, int* a, void* b)
+bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** outModel, EditorValidityBits* outValidity)
 {
-    (void)self; (void)a; (void)b;
-    return 0;
+    LoadResourceMgr* mgr = GetLoadResourceMgr();
+    LoadedResource* stream = 0;
+    bool result;
+    if (mgr) {
+        if (stream) {
+            LoadedResource* pTemp = stream;
+            stream = 0;
+            pTemp->Release();
+        }
+        if (mgr->GetResource(key, &stream, 0, 0, 0, 0)) {
+            LoadedEditorModel* model = new (kEditorAllocName, 0, 0, 0, 0) LoadedEditorModel;
+            if (model)
+                model->mRefCount.AddRef();
+            if (model->LoadFromBinary(stream)) {
+                uint32_t type = InitVerbCollection((SP::eModelType)model->mModelType);
+                if (type == key->mType || (type == 0x438f6347 && key->mType == 0x2b978c46)) {
+                    LoadedEditorModel* taken = model;
+                    model = 0;
+                    *outModel = taken;
+                    if (outValidity) {
+                        EditorResourceValidity* validity = (EditorResourceValidity*)InterfaceCastResource(&stream);
+                        if (validity) {
+                            EditorValidityBits bits;
+                            *outValidity = *validity->GetValidity(&bits, false);
+                        }
+                    }
+                    result = true;
+                    if (model)
+                        model->mRefCount.Release();
+                    if (stream)
+                        stream->Release();
+                    return result;
+                }
+            }
+            if (model)
+                model->mRefCount.Release();
+        }
+    }
+    result = false;
+    if (stream)
+        stream->Release();
+    return result;
 }
 
 // @ 0x004bbe90
