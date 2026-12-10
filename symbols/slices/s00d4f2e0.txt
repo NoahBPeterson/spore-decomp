@@ -5,5 +5,5 @@
 00d4fea0 ?ShouldDeactivate@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAE_NXZ  # cMeteorStrikeEvent_s00d4_f2e0::ShouldDeactivate migrated from s00d4f2e0 (verbatim, slice spelling)
 00d4fef0 ?PostLoad@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAEXI@Z  # cMeteorStrikeEvent_s00d4_f2e0::PostLoad migrated from s00d4f2e0 (verbatim, slice spelling)
 00d4ff50 ?ShouldActivate@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAE_NXZ  # cMeteorStrikeEvent_s00d4_f2e0::ShouldActivate migrated from s00d4f2e0 (verbatim, slice spelling)
-00d50040 ?FUN_00d50040@@YGPAXIABUVec3_s00d4_f2e0@@MM@Z  # FUN_00d50040 migrated from s00d4f2e0 (verbatim, slice spelling)
+00d50040 ?FUN_00d50040@@YAPAXIABUVec3_s00d4_f2e0@@MM@Z  # FUN_00d50040 migrated from s00d4f2e0 (verbatim, slice spelling)
 00d50260 ?Write@cMeteorStrikeEvent_s00d4_f2e0@SP@@QAE_NPAX@Z  # cMeteorStrikeEvent_s00d4_f2e0::Write migrated from s00d4f2e0 (verbatim, slice spelling)
