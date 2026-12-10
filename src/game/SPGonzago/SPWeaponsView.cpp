@@ -232,9 +232,18 @@ struct cSubObject {
     char  pad000[0x034];
     void* mOwnerObj;                                 // 0x034  embedded owner sub-object (its vtable pointer); the owner's slot 0xa8/0xac take its address
     char  pad038[0x504 - 0x038];
-    void* mpTool;                                    // 0x504  current tool instance
+    void* mToolObj;                                  // 0x504  embedded tool sub-object (its vtable pointer); slot 0x18 takes its address
     char  pad508[0x5e0 - 0x508];
     cProjectileQuery* mpField5e0;                    // 0x5e0
+    int   FUN_00cb37c0();                            // 0x00cb37c0
+};
+struct XformMsg {                                    // what an effect handle's slots 0x18/0x20 pass
+    unsigned short mFlags;                           // 0x00
+    unsigned short mCount;                                    // 0x02
+    Vector3 mPos;                                    // 0x04
+    float mScale;                                    // 0x10
+    float mRot[9];                                   // 0x14
+    XformMsg();                                      // 0x00434040
 };
 struct cToolInstance {
     char    pad000[0x544];
@@ -306,8 +315,9 @@ extern int g_169aab0;                                // 0x0169aab0
 struct cSpaceDefenseMissileView_s00cc_3220 : cSpatialObjectView_s00cc_3220 {
     static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3570
 };
+extern char g_1460608[];                             // 0x01460608  cArtilleryProjectileView vtable
 struct cArtilleryProjectileView : cSpatialObjectView_s00cc_3220 {
-    static void* MakeView(cSpatialObject* p);        // 0x00cc3730
+    static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3730
 };
 // ---- items of slice s00cc3220 end
 
@@ -1022,13 +1032,15 @@ void* cSpatialObjectView_s00cc_3220::FUN_00cc36d0(u8 flag)
 }
 
 // @ 0x00cc3730
-void* cArtilleryProjectileView::MakeView(cSpatialObject* p)
+void* __stdcall cArtilleryProjectileView::MakeView(cSpatialObject* p)
 {
     cArtilleryProjectileView* v = (cArtilleryProjectileView*)
         EANew(0x34, "Simulator/cArtilleryProjectileView", 0, 0, 0, 0);
     if (v) {
         v->ctor();
-        v->mpVtbl = (void*)0x1460608;
+        v->mpVtbl = g_1460608;
+    } else {
+        v = 0;
     }
     VT_24_1(v, p);
 
@@ -1038,44 +1050,43 @@ void* cArtilleryProjectileView::MakeView(cSpatialObject* p)
     if (!sub)
         return v;
 
-    int mode = FUN_00cb37c0();
+    cSpatialObject* obj = (cSpatialObject*)v->mpObject;
+    int mode = sub->FUN_00cb37c0();
     if (mode == 2) {
-        FUN_00c8b130(0x5cd27dc5, 0, 0x46e9287);
-        void* e = ((cSpatialObject*)v)->GetEffectObject(0x46e9287);
-        if (e) {
-            void* q = VT_18_0(sub->mpTool);
-            if (q) {
-                void* m = VT_5C_1(q, 0xce9f6639);
-                if (m) {
-                    FUN_00434040();
-                    EffectUpdate blk;
-                    blk.mFlags = 0;
-                    blk.mCount = 0;
-                    VT_20_1(e, &blk);
-                    blk.mScale = VT_34_F(&sub->mOwnerObj);
-                    VT_18_1(e, &blk);
-                    VT_44_3(e, 5, (float*)VT_E0_0(m), 3);
-                }
-            }
-        }
+        obj->StartEffect(0x5cd27dc5, 0, 0x46e9287);
+        cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0x46e9287);
+        if (!e)
+            return v;
+        void* q = ((void* (__thiscall*)(void*))*((void***)sub->mToolObj + 0x18 / 4))(&sub->mToolObj);
+        if (!q)
+            return v;
+        void* m = VT_5C_1(q, 0xce9f6639);
+        if (!m)
+            return v;
+        XformMsg blk;
+        VT_20_1(e, &blk);
+        blk.mScale = VT_34_F(&sub->mOwnerObj);
+        blk.mCount++;
+        VT_18_1(e, &blk);
+        e->SetParam(5, (const float*)VT_E0_0(m), 3);
         return v;
     }
     if ((u32)(mode - 3) > 1) {
-        FUN_00c8b130(0x364ea7b9, 0, 0);
+        obj->StartEffect(0x364ea7b9, 0, 0);
         return v;
     }
-    u32 kind = (FUN_00cb37c0() == 3) ? 0x91a80211 : 0x6211b885;
-    FUN_00c8b130(kind, 0, 0);
+    u32 kind = (sub->FUN_00cb37c0() == 3) ? 0x91a80211 : 0x6211b885;
+    obj->StartEffect(kind, 0, 0);
     if (VT_4C_0(sub) != -1) {
-        u32 id = VT_4C_0(sub);
-        cNounObject* obj = (cNounObject*)SP::NounManager(id)->GetCivilizationById(id);
-        if (obj) {
-            EffectUpdate blk;
-            blk.mFlags = obj->mEffectParam;
-            blk.mCount = 0;
-            void* e = ((cSpatialObject*)v)->GetEffectObject(0);
+        u8* noun = (u8*)SP_NounLookup()->FindNounByEmpireID(VT_4C_0(sub));
+        if (noun) {
+            Vector3 pos;
+            pos.x = *(float*)(noun + 0xc4);
+            pos.y = *(float*)(noun + 0xc8);
+            pos.z = *(float*)(noun + 0xcc);
+            cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0);
             if (e)
-                VT_44_3(e, 5, (float*)&blk, 3);
+                e->SetParam(5, &pos.x, 3);
         }
     }
     return v;
