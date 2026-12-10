@@ -261,19 +261,16 @@ void* __cdecl FUN_0067de60();                                     // 0x0067de60
 void* __cdecl FUN_0067dcd0();                                     // 0x0067dcd0
 void* __cdecl FUN_00675250();                                     // 0x00675250
 u8    __cdecl FUN_006ab760(void* a, const u16* b);                // 0x006ab760
-i32*  __cdecl FUN_0041ea00();                                     // 0x0041ea00
+i32*  __cdecl FUN_0041ea00();                                     // 0x0041ea00 (retail: Property::GetUInt, ecx = the property; proved-equivalent row keeps this spelling)
 void* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 u64   __cdecl FUN_00593980(u32 a, i32 b);                         // 0x00593980
-void  __cdecl FUN_004ba150(void* out);                            // 0x004ba150
 u8    __cdecl FUN_006ad010(char* name);                           // 0x006ad010
 void* __cdecl FUN_008de1a0();                                     // 0x008de1a0
 void* __cdecl FUN_006b1f90(u32 area, u32 b, void* c);             // 0x006b1f90
 void  __cdecl FUN_006b4b60(void* a, void* b);                     // 0x006b4b60
 void* __cdecl FUN_00401090();                                     // 0x00401090
-void* __cdecl FUN_009289f0(void* pool, u32 a, u32 b, u32 c, u32 d, u32 e); // 0x009289f0
 void* __cdecl FUN_008ddb00(void* a, void* b, void* c, void* d, u32 e, void* f); // 0x008ddb00
 u8    __cdecl FUN_008ddb90(void* a, void* b, void* c, void* d, u32 e); // 0x008ddb90
-void  __cdecl FUN_009276c0(void* pool, void* p);                  // 0x009276c0
 i32   __cdecl FUN_00e82770(void* p);                              // 0x00e82770
 void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
 void  __cdecl FUN_0059c190(f32* mat, f32* q);                     // 0x0059c190
@@ -310,9 +307,13 @@ struct COps
     void  FUN_00423650(const u16* first, const u16* last);// 0x00423650
     void  FUN_00475ab0(u32 n);                         // 0x00475ab0
     void  FUN_00550cf0(u16** wstr);                    // 0x00550cf0
-    void* FUN_005508c0(u32 id, u32 a, u32 b);          // 0x005508c0
-    void  FUN_00551240(void* a, const u16* name, const u16* summary,
-                       u32 b, void* c, u32 d, u32 e);  // 0x00551240
+    void* FUN_005508c0();                              // 0x005508c0 (thiscall, no args)
+    void  FUN_00551240(void* a, const void* name, const void* summary,
+                       u32 b, u32 c, u32 d);           // 0x00551240 (thiscall, ret 24)
+    void* FUN_00550450();                              // 0x00550450 (Meta constructor, returns this)
+    void  FUN_004ba150(void** out);                    // 0x004ba150 (thiscall, ret 4)
+    void* FUN_009289f0(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);   // 0x009289f0 (thiscall on the pool, ret 24)
+    void  FUN_009276c0(void* p);                       // 0x009276c0 (thiscall on the pool, ret 4)
     void* FUN_005a9080();                              // 0x005a9080
     void  FUN_005a9080_b();                            // 0x005a9080
 };
@@ -1042,7 +1043,7 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
             MOPS(ed->mpCollectables)->FUN_005942e0();
         }
         void* blk = 0;
-        FUN_004ba150(&blk);
+        MOPS(obj)->FUN_004ba150(&blk);
         *((u32*)blk + 2) = local_40.v0;
         *((u32*)blk + 3) = local_40.v1;
         *((u32*)blk + 4) = local_40.v2;
@@ -1075,11 +1076,11 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
                     res, &keyA, 0, 1, 6, 0, &keyA.v2);
         if (c1 && keyA.v2 != 0xffffffff)
         {
-            void* p = FUN_009289f0(gMemPool, keyA.v2, 0, 0, 0, 0);
+            void* p = MOPS(gMemPool)->FUN_009289f0(keyA.v2, 0, 0, 0, 0, 0);
             void* r2 = FUN_008ddb00(res, &keyA, p, (void*)keyA.v2, 1, 0);
             if (r2 == (void*)keyA.v2)
                 flag = FUN_008ddb90(sa2, &keyA, p, r2, 1);
-            if (p) FUN_009276c0(gMemPool, p);
+            if (p) MOPS(gMemPool)->FUN_009276c0(p);
             if (flag)
             {
                 keyA.v1 = (keyA.v1 & 0xffffff01) | 1;
@@ -1087,11 +1088,11 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
                             res, &keyA, 0, 1, 6, 0, &keyA.v2);
                 if (c2 && keyA.v2 != 0xffffffff)
                 {
-                    void* q = FUN_009289f0(gMemPool, keyA.v2, 0, 0, 0, 0);
+                    void* q = MOPS(gMemPool)->FUN_009289f0(keyA.v2, 0, 0, 0, 0, 0);
                     void* r3 = FUN_008ddb00(res, &keyA, q, (void*)keyA.v2, 1, 0);
                     if (r3 == (void*)keyA.v2)
                         flag = FUN_008ddb90(sa2, &keyA, q, r3, 1);
-                    if (q) FUN_009276c0(gMemPool, q);
+                    if (q) MOPS(gMemPool)->FUN_009276c0(q);
                 }
             }
         }
@@ -1105,37 +1106,34 @@ void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3)
     if (flag)
     {
         void* mgr2 = FUN_0067dcd0();
-        if (guard2) Release(guard2);
-        void* obj2 = 0;
+        if (guard2) { void* g = guard2; guard2 = 0; Release(g); }
         if (((u8 (__thiscall*)(void*, void*, void**, u32, u32, u32, u32))VT(mgr2)[0x0c / 4])(
-                mgr2, &keyB, &obj2, 0, 0, 0, 0))
+                mgr2, &keyB, &guard2, 0, 0, 0, 0))
         {
-            void* meta = obj2
-                ? ((void* (__thiscall*)(void*, u32))VT(obj2)[0x0c / 4])(obj2, 0x30bdee3)
+            void* meta = guard2
+                ? ((void* (__thiscall*)(void*, u32))VT(guard2)[0x0c / 4])(guard2, 0x30bdee3)
                 : 0;
             void* aobj = operator new[](0xd8, "Pollinator", 0, 0, 0, 0);
-            if (aobj)
-            {
-                void* md = MOPS(aobj)->FUN_005a9080();
-                if (md) Release(md);
-            }
+            void* newMeta = aobj ? MOPS(aobj)->FUN_00550450() : 0;
+            if (newMeta)
+                ((void (__thiscall*)(void*))VT(newMeta)[0])(newMeta);   // AddRef
             u16* ws0 = gEmptyString16;
             u16* ws1 = gEmptyString16;
             u16* ws2 = gString16_b;
             MOPS(meta)->FUN_00550cf0(&ws0);
-            void* mid = MOPS(meta)->FUN_005508c0((u32)ws0, (u32)meta, 0);
+            void* mid = MOPS(meta)->FUN_005508c0();
             void* nm = MOPS(meta)->FUN_00414e10();
-            MOPS(meta)->FUN_00551240(&keyB, (const u16*)nm, (const u16*)mid,
-                                     (u32)ws0, &keyB, 0, 0);
+            MOPS(newMeta)->FUN_00551240(&keyB, nm, mid, (u32)ws0, arg1, 0);
             void* mgr3 = FUN_0067dcd0();
-            ((void (__thiscall*)(void*, void*, u32, void*, u32, u32))VT(mgr3)[0x20 / 4])(
-                mgr3, meta, 0, sa2, 0, 0);
+            ((void (__thiscall*)(void*, void*, u32, u32, u32, u32))VT(mgr3)[0x20 / 4])(
+                mgr3, newMeta, 0, arg2, 0, 0);
             if (((u32)ws2 - (u32)ws0 & 0xfffffffe) > 2 && ws0)
                 operator delete[](ws0);
-            Release(meta);
+            Release(newMeta);
         }
         Release(guard2);
     }
+    Release(obj);
 }
 
 // @ 0x00e83e30
