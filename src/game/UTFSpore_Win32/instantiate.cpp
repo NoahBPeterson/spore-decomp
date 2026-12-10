@@ -1945,10 +1945,12 @@ FloatVec& FloatVec::operator=(const FloatVec& x)
             mpCapacity = mpBegin + n;
         } else if (n > static_cast<uint32_t>(mpEnd - mpBegin)) {
             uint32_t* pMiddle = x.mpBegin + (mpEnd - mpBegin);
-            CopyFloats(x.mpBegin, pMiddle, mpBegin);
+            memcpy(mpBegin, x.mpBegin, (pMiddle - x.mpBegin) * sizeof(uint32_t));
             CopyFloats(pMiddle, x.mpEnd, mpEnd);
         } else {
-            CopyFloats(x.mpBegin, x.mpEnd, mpBegin);
+            uint32_t count = static_cast<uint32_t>(x.mpEnd - x.mpBegin);
+            memcpy(mpBegin, x.mpBegin, count * sizeof(uint32_t));
+            for (uint32_t* p = mpBegin + count; p < mpEnd; ++p) {}
         }
         mpEnd = mpBegin + n;
     }

@@ -83,7 +83,7 @@ void Imdct12X1Local(float* in, float* out);                                 // l
 namespace rw {
 namespace audio {
 namespace core {
-void __fastcall HELPER_Imdct36X1(const float* win, float* out, float* in);  // 0x0116e4f0
+static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, float* in);  // 0x0116e4f0
 }
 }
 }
@@ -1907,7 +1907,7 @@ void HELPER_CMpegLayer3Base_s0116dd70::Antialias(int gr, int ch, float* xr)
 
 // @ 0x0116e4f0
 namespace rw { namespace audio { namespace core {
-void __fastcall HELPER_Imdct36X1(const float* win, float* out, float* in)
+static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, float* in)
 {
     IN(17) += IN(16); IN(16) += IN(15); IN(15) += IN(14); IN(14) += IN(13);
     IN(13) += IN(12); IN(12) += IN(11); IN(11) += IN(10); IN(10) += IN(9);

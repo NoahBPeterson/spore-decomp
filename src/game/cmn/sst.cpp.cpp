@@ -174,8 +174,8 @@ int    SNDI_stopStream(int handle);                                             
 int    SNDI_closeStream(int handle);                                                  // 0x0113f750
 int    SNDI_getQueuedPackets(int handle);                                             // 0x0113f720
 int    SNDI_getPacketCount(int handle);                                               // 0x0113f6c0
-void   SND_lock();                                                                    // 0x01133450
-void   SND_unlock();                                                                  // 0x01133460
+extern "C" void FUN_01133450();                                                     // 0x01133450  lock
+extern "C" void FUN_01133460();                                                     // 0x01133460  unlock
 void   SNDMEMI_alloc(void* p, int size);                                              // 0x0113ec90
 void   SNDI_removeCallback(void* proc);                                               // 0x011416b0
 int    SNDPKTPLAY_submit(int handle, SndPacket* packet);                              // 0x0113f5c0
@@ -249,17 +249,18 @@ void SndStream_startStream(SndStreamState* self)
     }
     if (self->hasPanOverride == 0) {
         unsigned n2 = self->numChannels;
+        const uint8_t* panRow = g_defaultPanTable + n2 * 3 * 2;
         for (unsigned k = 0; k < n2; ++k) {
             short s = g_voiceSlots[n].subVoices[k];
             SndVoiceSlot& slot = g_voiceSlots[s];
             char c = g_channelMap[self->numChannels * 6 + k];
             float f = self->channels[c].pan;
             if (f == -1.0e6f) {
-                slot.pan = static_cast<uint16_t>(static_cast<uint16_t>(g_defaultPanTable[k + n2 * 6]) << 8);
+                slot.pan = static_cast<uint16_t>(static_cast<uint16_t>(panRow[k]) << 8);
             } else {
                 slot.pan = static_cast<uint16_t>(static_cast<int16_t>(RwFloat2Int(f * 182.04445f)));
                 if (self->channels[c].panMode == 0)
-                    slot.pan = static_cast<uint16_t>((static_cast<uint16_t>(g_defaultPanTable[k + n2 * 6]) * 0x100) + slot.pan);
+                    slot.pan = static_cast<uint16_t>((static_cast<uint16_t>(panRow[k]) * 0x100) + slot.pan);
             }
             SNDI_updateVoicePan(s);
         }
@@ -438,7 +439,7 @@ int SndStream_purge(int index)
 {
     if (g_streamInitialized == 0)
         return 0xfffffff6;
-    SND_lock();
+    FUN_01133450();
     if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0 &&
         g_streamStates[index] != 0) {
         SndStreamState* s = g_streamStates[index];
@@ -464,10 +465,10 @@ int SndStream_purge(int index)
         SNDMEMI_alloc(&s->headerFmtWord, 4);
         SNDMEMI_alloc(s->activeHeader, 100);
         SNDMEMI_alloc(s->pendingHeader, 100);
-        SND_unlock();
+        FUN_01133460();
         return 0;
     }
-    SND_unlock();
+    FUN_01133460();
     return 0xfffffff8;
 }
 
@@ -504,10 +505,11 @@ void SndStream_parseData(SndStreamState* s, SndChunk* chunk)
 // @ 0x011328c0
 void SndStream_parseChunk()
 {
-    SND_lock();
+    FUN_01133450();
     if (g_streamCount != 0) {
-        for (int idx = 0; idx < static_cast<int>(static_cast<unsigned>(g_streamCount)); ++idx) {
-            SndStreamState* s = g_streamStates[idx];
+        SndStreamState** pState = g_streamStates;
+        for (int idx = 0; idx < static_cast<int>(static_cast<unsigned>(g_streamCount)); ++idx, ++pState) {
+            SndStreamState* s = *pState;
             if (s == 0 || s->lineQueue.count == 0)
                 continue;
 
@@ -552,7 +554,7 @@ void SndStream_parseChunk()
             } while (n > 0);
         }
     }
-    SND_unlock();
+    FUN_01133460();
 }
 
 // @ 0x01132a10
@@ -560,7 +562,7 @@ int SndStream_destroy(int index)
 {
     if (g_streamInitialized == 0)
         return 0xfffffff6;
-    SND_lock();
+    FUN_01133450();
     if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0 &&
         g_streamStates[index] != 0) {
         SndStreamState* s = g_streamStates[index];
@@ -576,12 +578,12 @@ int SndStream_destroy(int index)
         }
         SNDI_closeStream(s->streamHandle);
         g_streamStates[index] = 0;
-        SND_unlock();
+        FUN_01133460();
         if (s->isExternalStream == 0)
             s->stream->Destroy();
         return 0;
     }
-    SND_unlock();
+    FUN_01133460();
     return 0xfffffff8;
 }
 
