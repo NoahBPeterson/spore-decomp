@@ -1,0 +1,1 @@
+00804920 20 schedule: same calls, virtual slots and stores; retail stores the visitor's 0 as an immediate and loads 1.0f before the int-to-float convert, c2 here reuses eax for the zero and orders the float loads differently; flags /O2 /MD /Gy /EHsc /GS- /TP

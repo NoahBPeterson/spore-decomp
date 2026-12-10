@@ -1,0 +1,1 @@
+007e5de0 3 regalloc: c2 loads the priority global into eax instead of ecx before the in-place argument store and tail jump; same calls, same behaviour (angr: equivalent)
