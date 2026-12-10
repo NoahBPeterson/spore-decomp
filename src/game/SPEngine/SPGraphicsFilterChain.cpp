@@ -189,11 +189,22 @@ struct ByteVec {
     unsigned char* mpEnd;
     unsigned char* mpCap;
     unsigned char* DoAllocateAndCopy(unsigned n, const unsigned char* f, const unsigned char* l); // 0x00426950
-    void DoInsertValue(unsigned char* pos, const unsigned char& v) { FUN_00426730(this, 0, pos, &v); }   // 0x00426730
+    void DoInsertValue(unsigned char* pos, const unsigned char& v); // 0x00426730
     void erase(unsigned char* first, unsigned char* last) {
         memcpy(first, last, mpEnd - last);
         mpEnd -= (last - first);
     }
+    void push_back(unsigned char v) {
+        if (mpEnd < mpCap) { unsigned char* e = mpEnd++; if (e) *e = v; }
+        else DoInsertValue(mpEnd, v);
+    }
+};
+
+struct BitsVec {                  // the cFilterChain's +0x1fc vector<u8>
+    unsigned char* mpBegin;
+    unsigned char* mpEnd;
+    unsigned char* mpCap;
+    void DoInsertValue(unsigned char* pos, const unsigned char& v) { FUN_00426730(this, 0, pos, &v); }   // 0x00426730
     void push_back(unsigned char v) {
         if (mpEnd < mpCap) { unsigned char* e = mpEnd++; if (e) *e = v; }
         else DoInsertValue(mpEnd, v);
@@ -1584,7 +1595,7 @@ void cFilterChain::Shutdown() {
 // @ 0x006f9e20
 void cFilterChain::Notify3(int a, int* out, unsigned short c) {
     ((DescVec*)&mDescBegin)->PushBack((const FilterDesc*)a);
-    ((ByteVec*)&mBitsBegin)->push_back(1);
+    ((BitsVec*)&mBitsBegin)->push_back(1);
     ((U16Vec*)&mArrBegin)->push_back(c);
     *out = (int)(mDescEnd - mDescBegin) + 0xc;
     mIndex[(short)c] = (int)(mDescEnd - mDescBegin) - 1;
