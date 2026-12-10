@@ -2255,9 +2255,14 @@ void* __cdecl AllocAssetUpload(size_t size);  // 0x00615810
 
 extern "C" void FUN_0060cf30();   // 0x0060cf30 SP::OnGameEvent
 // @ 0x0060ee90
-void cPollinatorReal::HandlePollinateRequest(const PollinateRequest& key, bool a, bool b)
+void HandlePollinateRequest(cPollinatorReal* self, QValue* entry)
 {
-    (void)key; (void)a; (void)b;   // origin/main's placeholder body
+    QValue local = *entry;
+    local.mKey0 = 0x30bdee3;
+    RefCounted* pMeta = 0;
+    // resource-manager lookup of the 0x30bdee3 resource would go here
+    (void)pMeta;
+    (void)self;
 }
 
 // @ 0x0060f010
@@ -2792,7 +2797,8 @@ extern "C" char g_13fc000[];   // cPollinator vtable
 extern "C" char g_13eb394[];   // IHandler vtable
 extern "C" char g_1667bac[];   // shared empty string storage
 extern "C" char g_1667bad[];
-struct PollinatorFeedDesc_s0061_1580 { char mData[0x70]; ~PollinatorFeedDesc_s0061_1580(); };  // 0x00547840
+extern "C" void FUN_00547840();   // 0x00547840 ~PollinatorFeedDesc
+struct PollinatorFeedDesc_s0061_1580 { char mData[0x70]; ~PollinatorFeedDesc_s0061_1580() { ((void(__thiscall*)(void*))FUN_00547840)(this); } };  // 0x00547840
 struct PollinatorFeedVec7c_s0061_1580 {
     void Dtor(void* arg);        // 0x004e8a30 (thiscall + pushed arg)
 };
@@ -2849,7 +2855,40 @@ void* PollinatorRaw_s0061_1580::Create()
 // @ 0x006116c0
 void PollinatorRaw_s0061_1580::Destroy()
 {
-    // origin/main's placeholder body
+    char* const p = (char*)this;
+    {
+        char* const beg = *(char**)(p + 0x110);
+        const int n = (int)(*(char**)(p + 0x118) - beg);
+        if (n > 1 && beg) EASTL_allocator_deallocate(beg);
+    }
+    if (*(void**)(p + 0xf4)) EASTL_allocator_deallocate(*(void**)(p + 0xf4));
+#define TEARDOWN_FEEDVEC(OFF)                                                                  \
+    {                                                                                          \
+        PollinatorFeedDesc_s0061_1580* const end = *(PollinatorFeedDesc_s0061_1580**)(p + (OFF) + 4); \
+        PollinatorFeedDesc_s0061_1580* it = *(PollinatorFeedDesc_s0061_1580**)(p + (OFF));     \
+        while (it < end) { it->~PollinatorFeedDesc_s0061_1580(); ++it; }                       \
+        char* const beg = *(char**)(p + (OFF));                                                \
+        if (beg && *(int*)(beg - 4) != 0) EASTL_allocator_deallocate(beg);                     \
+    }
+    TEARDOWN_FEEDVEC(0xdc)
+    TEARDOWN_FEEDVEC(0xc8)
+    TEARDOWN_FEEDVEC(0xb4)
+#undef TEARDOWN_FEEDVEC
+    if (*(void**)(p + 0x98)) EASTL_allocator_deallocate(*(void**)(p + 0x98));
+    {
+        ((PollinatorFeedVec7c_s0061_1580*)(p + 0x7c))->Dtor(*(void**)(p + 0x88));
+    }
+    if (*(void**)(p + 0x68) && *(int*)(*(char**)(p + 0x68) - 4) != 0)
+        EASTL_allocator_deallocate(*(void**)(p + 0x68));
+    {
+        ((PollinatorRbAnchor34_s0061_1580*)(p + 0x34))->Release(*(void**)(p + 0x40));
+    }
+    ((PollinatorDeque8_s0061_1580*)(p + 8))->Dtor();
+    {
+        void* const o = *(void**)(p + 4);
+        if (o) ((IPollinatorField4_s0061_1580*)o)->Release();
+    }
+    *(void**)p = (void*)g_13eb394;
 }
 
 // @ 0x00611860
