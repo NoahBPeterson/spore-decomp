@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00935e60  40  frame: complete OpenFile (282 vs 283 bytes); ours gets an SEH/EH frame from the string temporary (retail has none, ebx holds the url), and ours keeps the function pointer in a register instead of reloading; same LoadLibrary/GetProcAddress/http:// prefix/ShellExecuteW/FreeLibrary sequence
