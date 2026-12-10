@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "cSPUILayout.h"
 #include <new>
 #include <intrin.h>
 
@@ -15,9 +16,7 @@ void* __cdecl SP_WindowManager();
 void SetComboAlpha(float v);  // 0x00969ae0
 struct RCObj { virtual void r0(); virtual void Release(); };
 class cSPUILayout_s0080_2a30 { public:
-  void* FindWindowByID(uint32_t id, int recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
   bool Init();
-  void Shutdown(bool recursive);  // 0x00811ad0 (cSPUILayout::Shutdown)
 };
 struct Dbg_s0080_2a30 {
   char data[0x50];
@@ -85,7 +84,7 @@ void __cdecl DebugConsole_Output(void* self, char* a, char* b)
 void Dbg_s0080_2a30::Show(int show)
 {
   char* p = (char*)this;
-  void* w = ((cSPUILayout_s0080_2a30*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
+  void* w = ((cSPUILayout*)(p + 0x10))->FindWindowByID(0x14a4606, true);
   if (!w)
     return;
   if (((void* (__thiscall*)(void*))VFN(w, 0x1c))(w) != (void*)0x14a4606)
@@ -93,7 +92,7 @@ void Dbg_s0080_2a30::Show(int show)
   if (!w)
     return;
   ((void (__thiscall*)(void*, int, int))VFN(w, 0x7c))(w, 1, show);
-  void* w2 = ((cSPUILayout_s0080_2a30*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
+  void* w2 = ((cSPUILayout*)(p + 0x10))->FindWindowByID(0x14a4606, true);
   if (!w2)
     w2 = 0;
   else if (((void* (__thiscall*)(void*))VFN(w2, 0x1c))(w2) != (void*)0x14a4608)
@@ -116,7 +115,7 @@ void Dbg_s0080_2a30::Show(int show)
 // @ 0x00802b20
 bool Dbg_s0080_2a30::IsEnabled()
 {  char* p = (char*)this;
-  void* w = ((cSPUILayout_s0080_2a30*)(p + 0x10))->FindWindowByID(0x14a4606, 1);
+  void* w = ((cSPUILayout*)(p + 0x10))->FindWindowByID(0x14a4606, true);
   if (w) {
     void* target;
     if (((void* (__thiscall*)(void*))VFN(w, 0x1c))(w) == (void*)0x14a4606)
