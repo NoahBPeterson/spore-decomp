@@ -9,4 +9,3 @@ extern "C" void __cdecl FUN_0117c420(int a4, int a8)
     ((int (__cdecl*)(int, int, int))(t1003))((int)((int)(a4)), (int)((int)6), (int)((int)(a8)));
     return;
 }
-
