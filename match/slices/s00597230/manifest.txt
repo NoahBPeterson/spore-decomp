@@ -5,3 +5,4 @@ slices/s00597230/s00597230.cpp  ?DoFreeNode@SummaryMap@SP@@QAEXPAUSummaryNode@2@
 slices/s00597230/s00597230.cpp  ?DoFreeNodes@SummaryMap@SP@@QAEXPAPAUSummaryNode@2@I@Z  00597b30  /O2 /MD /Gy /TP /GS-
 slices/s00597230/s00597230.cpp  ?resize@fixed_vector_u64@SP@@QAEXIAB_K@Z  00597530  /O2 /MD /Gy /TP /GS-
 slices/s00597230/s00597230.cpp  ?UnlockFirstItemInSet@cCollectableItems@SP@@QAE_N_KH@Z  005973a0  /O2 /MD /Gy /TP /GS-
+slices/s00597230/s00597230.cpp  ??1cCollectableItems@SP@@QAE@XZ  00597b80  /O2 /MD /Gy /TP /GS-
