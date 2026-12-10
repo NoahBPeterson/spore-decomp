@@ -81,7 +81,8 @@ ARCHIVE = ["src/game", "match/include", "tools/matching", "tools/difftest", "sym
 ARCHIVE_OPTIONAL = [":(glob)tools/ci/*.py", ":(glob)match/slices/**/*.h", ":(glob)match/slices/**/*.hpp",
                     ":(glob)match/slices/**/*.inl"]
 # compiler options refused before compiling (gate.py refuses everything outside its list; these are the dangerous ones)
-BAD_FLAG = re.compile(r"^(@|/B|/F[^p]|/Y|/link|/Fe|/Fo|/Fp)", re.I)
+# (/fp:fast is a floating-point option, not one of the /F file options)
+BAD_FLAG = re.compile(r"^(@|/B|/F(?!p:)|/Y|/link)", re.I)
 
 
 def git(repo, *args, binary=False):
