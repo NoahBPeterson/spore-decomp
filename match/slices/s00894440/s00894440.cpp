@@ -338,7 +338,7 @@ uint32_t TextStyleReaderSkipCommand(int32_t* pStream)
 }
 
 // @ 0x008950f0  eastl::hashtable<fixed_string<char,12,1>,...>::DoRehash
-void NameStringMapDoRehash(void* pHashtable, uint32_t nNewBucketCount)
+void __fastcall NameStringMapDoRehash(void* pHashtable, int, uint32_t nNewBucketCount)
 {
     uint8_t* p = (uint8_t*)pHashtable;
     uint32_t newBuckets = 0;
@@ -379,7 +379,7 @@ void* FixedStringAssign(void* pThis, const char* pText)
 }
 
 // @ 0x00895450  eastl::hashtable<...>::DoCreateNode(const fixed_string&)
-void* NameStringMapDoCreateNode(void* pHashtable, uint32_t* pNode)
+void* __fastcall NameStringMapDoCreateNode(void* pHashtable, int, uint32_t* pNode)
 {
     uint8_t* p = (uint8_t*)pHashtable;
     uint32_t* pFree = *(uint32_t**)(p + 0x1c);
@@ -413,7 +413,7 @@ void NameStringMapDoInsertValue(void* pHashtable, void* pResult, uint32_t* pNode
             return;
         node = (uint32_t*)node[9];
     }
-    void* pNew = NameStringMapDoCreateNode(pHashtable, pNode);
+    void* pNew = NameStringMapDoCreateNode(pHashtable, 0, pNode);
     (void)pNew;
 }
 

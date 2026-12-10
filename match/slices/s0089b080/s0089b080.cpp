@@ -10,8 +10,8 @@
 // compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned size);   // 0x011e0744
-extern "C" void  __cdecl FUN_00d018d0(void* self, int* beg, int* end);        // 0x00d018d0
-extern "C" void  __cdecl FUN_00899420(void* self, int* beg, int* end);        // 0x00899420
+extern "C" void __fastcall FUN_00d018d0(void* self, int, int* beg, int* end);        // 0x00d018d0
+extern "C" void __fastcall FUN_00899420(void* self, int, int* beg, int* end);        // 0x00899420
 
 struct Obj0089b080 {
     char  pad0[0x2c];
@@ -49,8 +49,8 @@ void Obj0089b080::Clear()
     e2 = e2 - (e2 - b2);
     m30 = e2;
 
-    FUN_00d018d0(m40, m40, m44);
-    FUN_00899420(m54, m54, m58);
+    FUN_00d018d0(&m40, 0, m40, m44);
+    FUN_00899420(&m54, 0, m54, m58);
 
     int* e4 = m6c;
     int* b4 = m68;

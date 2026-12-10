@@ -23,7 +23,7 @@ extern "C" void  glyph_CloseContour(void*);                           // 0x008af
 extern "C" void  Delete_GlyphClass(void*);                            // 0x008b0280
 extern "C" void  Type1BuildChar(void*, uint8*, int, int, void*, int); // 0x008b71c0
 extern "C" int16 backwardsATOI(const uint8*);                         // 0x008b6b50
-extern "C" int16 ATOI(const uint8*);                                  // 0x008b6a20
+extern "C" int16 __fastcall ATOI(const uint8*);                                // 0x008b6a20
 extern "C" int   ATOFixed(const uint8*, int);                         // 0x008b6a70
 extern "C" char* tsi_T1Find(void*, const char*, int, int);            // 0x008b6e90
 extern "C" void* tsi_AllocMem(tsiMemObject*, uint32);                 // 0x008d1260

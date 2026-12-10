@@ -193,7 +193,7 @@ namespace EA { namespace ResourceMan {
 void ExtTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                 // 0x008d6be0
 void KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                 // 0x008d6d90
 void ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0
-void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* pKey, bool bLeft); // 0x008d6830
+void __fastcall ExtTreeDoInsertValueImpl(RBTree* pTree, int, RBNode** ppOutNode, RBNode* pPosition, const String16* pKey, bool bLeft); // 0x008d6830
 void KeyTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const void* pKey, bool bLeft);      // 0x008d6e20
 RBNode* KeyTreeErase(RBTree* pTree, RBNode* pNode);                      // 0x008d6d20
 }}
@@ -560,7 +560,7 @@ void DatabaseDirectoryFiles::CloseOpenRecords()
 }
 
 // @ 0x008d6830
-void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* pKey, bool bLeft)
+void __fastcall ExtTreeDoInsertValueImpl(RBTree* pTree, int, RBNode** ppOutNode, RBNode* pPosition, const String16* pKey, bool bLeft)
 {
     bool bInsertLeft = false;
     if (!bLeft && pPosition != Anchor(pTree))
@@ -576,6 +576,7 @@ void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* 
 
     RBTreeInsert(pNode, pPosition, Anchor(pTree), bInsertLeft ? 1 : 0);
     ++pTree->mnCount;
+    *ppOutNode = pNode;
 }
 
 // @ 0x008d68c0
@@ -672,8 +673,9 @@ void ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, c
     {
         if (pNode == pTree->mpBegin)
         {
-            ExtTreeDoInsertValueImpl(pTree, pNode, pKey, false);
-            *ppOutNode  = 0;
+            RBNode* pInserted;
+            ExtTreeDoInsertValueImpl(pTree, 0, &pInserted, pNode, pKey, false);
+            *ppOutNode  = pInserted;
             *pbInserted = true;
             return;
         }
@@ -683,8 +685,9 @@ void ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, c
     const String16* pNodeKey = NodeExtKey(pNode);
     if (BasicStringCompare(pNodeKey->mpBegin, pNodeKey->mpEnd, pKey->mpBegin, pKey->mpEnd) < 0)
     {
-        ExtTreeDoInsertValueImpl(pTree, pNode, pKey, false);
-        *ppOutNode  = 0;
+        RBNode* pInserted;
+        ExtTreeDoInsertValueImpl(pTree, 0, &pInserted, pNode, pKey, false);
+        *ppOutNode  = pInserted;
         *pbInserted = true;
         return;
     }

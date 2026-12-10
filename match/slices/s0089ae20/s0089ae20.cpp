@@ -43,7 +43,7 @@ struct Vec16 {
     Allocator16 mAllocator; // +0x0c
 
     void assign(Rec16* first, Rec16* last);
-    Rec16* DoAssign(Rec16* first, Rec16* last);     // 0x0089a510
+    Rec16* DoAssign(size_type n, Rec16* first, Rec16* last);     // 0x0089a510 (allocates n elements and copies [first, last); ignores this)
 };
 
 // @ 0x0089ae20
@@ -52,7 +52,7 @@ void Vec16::assign(Rec16* first, Rec16* last)
     Rec16* begin = *(Rec16**)this;
     const size_type n = (size_type)(last - first);
     if (n > (size_type)(mpCapacity - begin)) {
-        Rec16* p = DoAssign(first, last);
+        Rec16* p = DoAssign(n, first, last);
         Rec16* b = mpBegin;
         if (b != 0 && b != mpCapacity)
             EastlFree(b);

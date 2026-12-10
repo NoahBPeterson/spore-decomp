@@ -42,11 +42,11 @@ void     OperatorDelete(void* p);
 const void* StyleManagerGetStyle(uint32_t pManager, uint32_t nId, void* pStyle);
 
 // helpers only referenced from the name->id map constructor-initialiser
-void* FixedPoolInit(void* pPool, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);
+void* __fastcall FixedPoolInit(void* pPool, int, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);   // 0x00921260
 void* AllocBootstrap(uint32_t nBytes);
 void  NameStringMapBuild(void* pState, ...);
 uint32_t RehashPrime(uint32_t n);
-void  NameStringMapDoRehash(void* pMap, uint32_t nNewBuckets);
+void __fastcall NameStringMapDoRehash(void* pMap, int, uint32_t nNewBuckets);   // 0x008950f0
 
 // The retail reporter entry points are entered with the reader in ecx and one stack argument
 // (ret 4), i.e. the same shape as a member call.  Declaring them as one keeps the call sequence
@@ -693,11 +693,11 @@ bool TextStyleReader::ReadStyles()
 
 // @ 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor-initialiser
 // Entered with the map (this) in ecx and two allocator parameters on the stack (ret 8).
-void* TextStyleReaderNameMapInit(void* pMap, void* pPoolBase, void* pParamB)
+void* __fastcall TextStyleReaderNameMapInit(void* pMap, int, void* pPoolBase, void* pParamB)
 {
     uint8_t* pThis = (uint8_t*)pMap;
 
-    FixedPoolInit(pThis + 0x78, 0x258, 0x28, 4, 0, 0);
+    FixedPoolInit(pThis + 0x78, 0, 0x258, 0x28, 4, 0, 0);
 
     AllocBootstrap(0x10);
 
@@ -709,7 +709,7 @@ void* TextStyleReaderNameMapInit(void* pMap, void* pPoolBase, void* pParamB)
 
     uint32_t n = RehashPrime(*(uint32_t*)(pThis + 0xc));
     if (*(uint32_t*)(pThis + 8) < n)
-        NameStringMapDoRehash(pThis, n);
+        NameStringMapDoRehash(pThis, 0, n);
 
     return pThis;
 }
@@ -739,7 +739,7 @@ TextStyleReader* TextStyleReader::Construct(uint32_t pManager, const char* pBegi
     reinterpret_cast<StringView*>(&mTokenValue)->mpEnd      = pEmpty;
     reinterpret_cast<StringView*>(&mTokenValue)->mpCapacity = (void*)(pEmpty + 1);
 
-    TextStyleReaderNameMapInit(mStyleNames, (void*)pBegin, (void*)pEnd);
+    TextStyleReaderNameMapInit(mStyleNames, 0, (void*)pBegin, (void*)pEnd);
 
     mpCallback        = 0;
     mpCallbackContext = 0;

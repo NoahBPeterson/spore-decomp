@@ -641,10 +641,10 @@ void TokenReader::MatchWhileHex(void* pred)
 // @ 0x008d4ef0
 // TriggerTokenReader::Advance -- produce the next token.
 // ---------------------------------------------------------------------------
-extern "C" uint FUN_00894e30(TokenReader* t, const char* s);    // 0x00894e30  Skip<char>
-extern "C" void FUN_008950b0(TokenReader* t);                   // 0x008950b0  SkipToEoL
-extern "C" uint FUN_008951c0(TokenReader* t, const char* s);    // 0x008951c0  SkipUntil<n>
-extern "C" void FUN_00895770(TokenReader* t, const char* s);    // 0x00895770  Match<Alternative>
+extern "C" uint __fastcall FUN_00894e30(TokenReader* t, int, const char* s);    // 0x00894e30  Skip<char>
+extern "C" void __fastcall FUN_008950b0(TokenReader* t);                   // 0x008950b0  SkipToEoL
+extern "C" uint __fastcall FUN_008951c0(TokenReader* t, int, const char* s);    // 0x008951c0  SkipUntil<n>
+extern "C" void __fastcall FUN_00895770(TokenReader* t, int, const char* s);    // 0x00895770  Match<Alternative>
 
 extern "C" uint32 g_1667a78;
 extern char g_142ef10[];
@@ -669,13 +669,13 @@ uint8 TokenReader::Advance()
             break;
     }
 
-    if (FUN_00894e30(this, g_142ef10)) {
+    if (FUN_00894e30(this, 0, g_142ef10)) {
         FUN_008950b0(this);
         mToken = 1;
         return 1;
     }
-    if (FUN_00894e30(this, g_142ef0c)) {
-        FUN_008951c0(this, g_142ef08);
+    if (FUN_00894e30(this, 0, g_142ef0c)) {
+        FUN_008951c0(this, 0, g_142ef08);
         mToken = 1;
         return 1;
     }
@@ -749,7 +749,7 @@ uint8 TokenReader::Advance()
             if ((uint)((int)c - 0x30) < 10) {
                 matchText.push_back(*p);
                 scanPos = scanPos + 1;
-                FUN_00895770(this, g_1667a80);
+                FUN_00895770(this, 0, g_1667a80);
                 mTokenValue = (int)strtoul(matchText.mpBegin, 0, 10);
                 mToken = 3;
                 return 1;
