@@ -80,11 +80,14 @@ struct HT_00a6e9e0 {
 };
 struct T00a6ea80 { void* FUN_00a6ea80(void* o, int a); };       // 0x00a6ea80
 struct MapStrFind { void Find(void** out, void* key); };        // 0x00b20930
-void __cdecl InitSphereRadius(float radius);                    // 0x006e9910
-void __cdecl SymmetrizeBounds(void* v);                         // 0x00a93c60
-
-struct Vec3Helper {
-  void Set(float a, float b, float c);  // 0x00a9a1c0
+// The source's bounding box (min corner, max corner) and the three retail members that grow it. They are
+// thiscall members of the box (this = the box in ecx), defined as members of three differently named classes.
+struct S5 { void m9910(float d); };                                  // 0x006e9910 grow by d on every axis
+struct cSampleRange { void Erase(const Vector3& v); };               // 0x00a93c60 grow by v per axis
+struct Float6 {
+  Vector3 mMin;
+  Vector3 mMax;
+  void Shift(float x, float y, float z);                             // 0x00a9a1c0
 };
 
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -1161,9 +1164,11 @@ cCloudDescription::cCloudDescription()
 void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
 {
     float vout[3];
-    float lo0 = g_cloudDir.x, lo1 = g_cloudDir.y, lo2 = g_cloudDir.z;
-    float hi0 = lo0, hi1 = lo1, hi2 = lo2;
+    Float6 bounds;
+    bounds.mMin = g_cloudDir;
+    bounds.mMax = g_cloudDir;
     const char* const* a;
+    const char* const* b;
 
     args->MainArguments(0);
     mParams->mFlags &= ~0x10u;
@@ -1171,57 +1176,58 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     if (!args->HasFlag("point")) {
         if ((a = args->OptionArguments("square", 1)) != 0) {
             float d = ParseFloat(mParser, a[0]);
-            if (lo0 != g_fUnset && lo0 != -g_fUnset) {
-                lo0 -= d; lo1 -= d; hi0 += d; hi1 += d;
+            if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
+                bounds.mMin.x -= d; bounds.mMin.y -= d; bounds.mMax.x += d; bounds.mMax.y += d;
             }
         } else if ((a = args->OptionArguments("quad", 1)) != 0) {
             ParseVec2(mParser, vout, a[0]);
-            if (lo0 != g_fUnset && lo0 != -g_fUnset) {
-                lo0 -= vout[0]; lo1 -= vout[1]; hi0 += vout[0]; hi1 += vout[1];
+            if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
+                bounds.mMin.x -= vout[0]; bounds.mMin.y -= vout[1];
+                bounds.mMax.x += vout[0]; bounds.mMax.y += vout[1];
             }
         } else if ((a = args->OptionArguments("cube", 1)) != 0) {
-            InitSphereRadius(ParseFloat(mParser, a[0]));
+            ((S5*)&bounds)->m9910(ParseFloat(mParser, a[0]));
         } else if ((a = args->OptionArguments("box", 1)) != 0) {
             ParseVec3(mParser, vout, a[0]);
-            SymmetrizeBounds(vout);
+            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
         } else if ((a = args->OptionArguments("circle", 1)) != 0) {
             mParams->mFlags |= 0x10u;
             float r = ParseFloat(mParser, a[0]);
-            ((Vec3Helper*)vout)->Set(r, r, 0.0f);
+            bounds.Shift(r, r, 0.0f);
         } else if ((a = args->OptionArguments("sphere", 1)) != 0) {
             mParams->mFlags |= 0x10u;
-            InitSphereRadius(ParseFloat(mParser, a[0]));
+            ((S5*)&bounds)->m9910(ParseFloat(mParser, a[0]));
         } else if ((a = args->OptionArguments("ellipse", 1)) != 0 ||
                    (a = args->OptionArguments("ellipsoid", 1)) != 0) {
             mParams->mFlags |= 0x10u;
             ParseVec3(mParser, vout, a[0]);
-            SymmetrizeBounds(vout);
-        } else if ((a = args->OptionArguments("ring", 2)) != 0) {
-            float r = ParseFloat(mParser, a[0]);
-            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            ((Vec3Helper*)vout)->Set(r, r, 0.0f);
-        } else if ((a = args->OptionArguments("torus", 2)) != 0) {
-            ParseVec3(mParser, vout, a[0]);
-            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
-            SymmetrizeBounds(vout);
+            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
+        } else if ((b = args->OptionArguments("ring", 2)) != 0) {
+            float r = ParseFloat(mParser, b[0]);
+            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, b[1], 0.0f, 1.0f);
+            bounds.Shift(r, r, 0.0f);
+        } else if ((b = args->OptionArguments("torus", 2)) != 0) {
+            ParseVec3(mParser, vout, b[0]);
+            mParams->mRingInner = EA::ArgScript::ParseRangedFloat(mParser, b[1], 0.0f, 1.0f);
+            ((cSampleRange*)&bounds)->Erase(*(Vector3*)vout);
         }
     }
 
     a = args->OptionArguments("offset", 1);
     if (a) {
         float* p = (float*)ParseVec3(mParser, vout, a[0]);
-        if (lo0 != g_fUnset && lo0 != -g_fUnset) {
-            hi0 += p[0]; lo0 += p[0];
-            lo1 += p[1]; hi1 += p[1];
-            lo2 += p[2]; hi2 += p[2];
+        if (bounds.mMin.x != g_fUnset && bounds.mMin.x != -g_fUnset) {
+            bounds.mMin.x += p[0]; bounds.mMax.x += p[0];
+            bounds.mMin.y += p[1]; bounds.mMax.y += p[1];
+            bounds.mMin.z += p[2]; bounds.mMax.z += p[2];
         }
     }
-    mParams->mPosMaxX = hi0;
-    mParams->mPosMaxY = hi1;
-    mParams->mPosMaxZ = hi2;
-    mParams->mPosMinX = lo0;
-    mParams->mPosMinY = lo1;
-    mParams->mPosMinZ = lo2;
+    mParams->mPosMaxX = bounds.mMax.x;
+    mParams->mPosMaxY = bounds.mMax.y;
+    mParams->mPosMaxZ = bounds.mMax.z;
+    mParams->mPosMinX = bounds.mMin.x;
+    mParams->mPosMinY = bounds.mMin.y;
+    mParams->mPosMinZ = bounds.mMin.z;
     if (args->HasFlag("scaleCloud"))    mParams->mFlags |= 0x800u;
     if (args->HasFlag("resetIncoming")) mParams->mFlags |= 0x4000000u;
 }
