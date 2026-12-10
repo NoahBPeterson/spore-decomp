@@ -6,7 +6,7 @@
                receiver is resolved wrongly). flags /O2 /MD /Gy /TP /arch:SSE
 01021110   89  planet float-order comparator: approximate; the two FUN_00c70f90
                calls are written as int casts rather than x87 floats.
-01021300   77  GetPlayerEmpire: approximate; the StarManager vtable call is [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 target, ret#4 esi, ret#4 edi]
+01021300   77  GetPlayerEmpire: approximate; the StarManager vtable call is [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 target, ret#4 esi, ret#4 edi] | link pass 2026-12-10: the empire lookup is cStarManager::GetEmpireByID(id) 0x00ba9370 on the StarManager (was a vtable call), same calls and stores as retail now
                written as a slot-0 call rather than GetEmpireByID.
                refcount addref/release helpers match but the loop schedule does not.
 01021500  193  insertion-heap sort variant: approximate; same.

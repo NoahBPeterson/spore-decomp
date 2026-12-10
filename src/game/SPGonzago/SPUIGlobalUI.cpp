@@ -8,6 +8,8 @@ extern "C" char g_13ec458[];
 extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
 extern "C" char g_147f198[];
+extern "C" char g_147f238[];
+extern "C" char g_147f1a4[];
 
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Stopwatch.h"
@@ -545,11 +547,14 @@ extern "C" void* __cdecl FUN_0067dcc0();                        // 0x0067dcc0 Me
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
 extern "C" void* __cdecl FUN_00b5b820();                        // 0x00b5b820 GetCurrentGameModeAlt
 extern "C" void* __cdecl FUN_01021370();                        // 0x01021370 home planet
-extern "C" void* __cdecl FUN_00e01620(int, int);                // 0x00e01620
+extern "C" void* __cdecl FUN_00e01620(int, int);
+extern "C" void* __cdecl FUN_005ca960(void*);                    // 0x005ca960 interface_cast
+extern "C" void  __cdecl FUN_00806de0(void*, void*, int, int);   // 0x00806de0 SetTooltipText                // 0x00e01620
 extern "C" char  __cdecl FUN_00e00ac0();                        // 0x00e00ac0
 extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
 extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
+extern "C" void* __fastcall FUN_00810000(void*);                 // 0x00810000 cSPUILayout::cSPUILayout
 extern "C" void  __cdecl FUN_00e09600();                        // 0x00e09600
 extern "C" void  __cdecl FUN_00e097c0();                        // 0x00e097c0
 extern "C" void  __cdecl FUN_00dd14b0();                        // 0x00dd14b0
@@ -683,6 +688,7 @@ struct cSPUIGlobalUI_s00e0_33d0 {
     int              miHandlerExtra;// +0x64
 
     bool __thiscall Init(int param);                                // 0x00e03620
+    char __thiscall FUN_00e02af0();                                 // 0x00e02af0
     bool __thiscall Shutdown();                                     // 0x00e03740
     void* __thiscall Construct();                                   // 0x00e03ab0
     void __thiscall Destroy();                                      // 0x00e03b20
@@ -697,8 +703,8 @@ extern "C" void  __cdecl FUN_00571db0_s00e0_33d0(void*, void*, int, int, int); /
 static unsigned char& g_bPaused_s00e0_33d0        = *(unsigned char*)0x016a1890;
 static void*&         g_pTranslator_s00e0_33d0    = *(void**)0x0169e3e8;
 static const unsigned kUIStrings       = 0x0147f238;
-static inline void  GameTime_Dec(unsigned gate) { ((TC_VI)0x00b32250)(FUN_00b3d380(), (int)gate); }
-static inline void  GameTime_Inc(unsigned gate) { ((TC_VI)0x00b32220)(FUN_00b3d380(), (int)gate); }
+static inline void  GameTime_Dec(unsigned gate) { ((GameTimeManager*)FUN_00b3d380())->DecPauseGate((int)gate); }
+static inline void  GameTime_Inc(unsigned gate) { ((GameTimeManager*)FUN_00b3d380())->IncPauseGate((int)gate); }
 // ---- items of slice s00e033d0 end
 
 // ---- items of slice s00e00760 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -878,7 +884,8 @@ char FUN_00e00b00_impl()
     void* w = ((TC*)FUN_0080fee0(0x5f1bfc10))->F_00810620();
     if (w != 0) {
         void* a = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x615b50d, 1);
-        if (a != 0 && (((VFnC)VSLOT(a, 0x28))(a) & 1)) {
+        char t1 = (a != 0) ? (char)(((VFnC)VSLOT(a, 0x28))(a) & 1) : 0;
+        if (t1 != 0) {
             void* wm = SP_WindowManager();
             void* g = ((VFnP)VSLOT(wm, 0x84))(wm);
             if (g != 0 && ((VFnI)VSLOT(g, 0x1c))(g) == 0x6318e78) {
@@ -1091,8 +1098,8 @@ void* OptObj::DelDtor(unsigned int flags)
 void* WinObj::Ctor(void* arg)
 {
     void* self = this;
-    *(void**)((char*)self + 4) = (void*)0x13eb384;
-    *(void**)((char*)self + 8) = (void*)0x13ec458;
+    *(void**)((char*)self + 4) = (void*)g_vtblListenerBase;
+    *(void**)((char*)self + 8) = (void*)g_vtblContentValidationSummarizer;
     *(void**)((char*)self + 0xc) = 0;
     *(void**)self = (void*)0x147f1c8;
     *(void**)((char*)self + 4) = (void*)0x147f1b8;
@@ -1113,11 +1120,11 @@ void* WinObj::Ctor(void* arg)
     void* ms = SP_MessageServer();
     *(void**)((char*)self + 0x10) = ms;
     *(void**)((char*)self + 0x14) = (char*)self + 4;
-    *(void**)((char*)self + 0x18) = (void*)0x147f1a4;
+    *(void**)((char*)self + 0x18) = (void*)g_147f1a4;
     *(void**)((char*)self + 0x1c) = (void*)1;
     *(void**)((char*)self + 0x20) = 0;
-    if (ms != 0) {
-        (*(void(__thiscall**)(void*, void*, uint32_t))(*(void**)((char*)ms + 0x24)))(ms, (char*)self + 4, 0x685d440);
+    if (ms != 0 && (char*)self + 4 != 0) {
+        ((void(__thiscall*)(void*, void*, uint32_t))VT(ms, 0x24))(ms, (char*)self + 4, 0x685d440);
     }
     return self;
 }
@@ -1983,15 +1990,13 @@ char UIThing::FUN_00e02af0()
     ((HintsSink*)FUN_0067cac0())->Set(&g15a4ae0);
     {
         void* r = operator new[](0x30, gSimulatorName, 0, 0, 0, 0);
-        void* gp;
-        if (r == 0)
-            gp = 0;
+        if (r != 0)
+            g169e3e8 = FUN_00d486f0(r);
         else
-            gp = FUN_00d486f0(r);
-        g169e3e8 = gp;
+            g169e3e8 = 0;
         void* q2 = FUN_0067de40();
         void* q3 = ((VFP)(*(void***)q2)[0x20 / 4])(q2);
-        ((VF1)(*(void***)q3)[0x1c / 4])(q3, (int)gp);
+        ((VF1)(*(void***)q3)[0x1c / 4])(q3, (int)g169e3e8);
     }
     return piVar2 != 0;
 }
@@ -2350,19 +2355,18 @@ bool cSPUIGlobalUI_s00e0_33d0::Init(int param)
     void* ms = FUN_0067dcc0();
     this->mpHandler      = ms;
     this->mpHandlerThis  = this;
-    this->miHandlerTag   = (int)0x0147f238;
+    this->miHandlerTag   = (int)g_147f238;
     this->miHandlerCount = 0xb;
     this->miHandlerExtra = 0;
     if (ms != 0 && this != 0) {
         for (unsigned i = 0; i < 0x2c; i += 4) {
-            int tag = *(int*)(kUIStrings + i);
+            int tag = *(int*)(g_147f238 + i);
             ((TFnVII)VT(ms, 0x24))(ms, (int)this, tag);
         }
     }
 
-    void* dlg = cof_new(0x18, "Simulator", 0, 0, 0, 0);
-    if (dlg != 0)
-        dlg = (void*)((TC_P)0x00810000)(dlg);
+    void* mem = cof_new(0x18, "Simulator", 0, 0, 0, 0);
+    void* dlg = (mem != 0) ? FUN_00810000(mem) : 0;
 
     void* old = this->mpLayout;
     if (dlg != old) {
@@ -2375,9 +2379,9 @@ bool cSPUIGlobalUI_s00e0_33d0::Init(int param)
 
     bool ok = false;
     if (this->mpLayout != 0) {
-        if (((TFnPII)VT(this->mpLayout, 0x00))(this->mpLayout, 0, 0)) {
-            ((TC_V)0x00e02af0)(this);
-            ok = true;
+        if (((cSPUILayout*)this->mpLayout)->Init(*(const EA::ResourceMan::Key*)param, true, 0x2edd95ca)) {
+            if (this->FUN_00e02af0())
+                ok = true;
         }
     }
 
@@ -2763,8 +2767,8 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
 {
     if (msg <= 0x05d1536c) {
         if (msg == 0x05d1536c) {
-            if (this->mpOptions != 0 && this->mpOptions->miType != 0) {
-                void* w = FUN_008105b0(this->mpOptions->miType, 0x44ea79e, 1);
+            if (this->mpOptions != 0 && this->mpOptions->miId != 0) {
+                void* w = ((cSPUILayout*)(void*)this->mpOptions->miId)->FindWindowByID(0x44ea79e, true);
                 if (w != 0) {
                     void* b = ((TFnPI)VT(w, 0x0c))(w, (int)0x8ed27e7a);
                     if (b != 0)
@@ -2787,23 +2791,22 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
                 }
             } else if (msg == 0x03867294) {
                 if (this->mpLayout != 0) {
-                    void* w = ((TC_PII)0x008105b0)(this->mpLayout, 0xd305ca84, 1);
-                    void* b = (void*)((TC_P)0x005ca960)(w);
+                    void* w = ((cSPUILayout*)(void*)this->mpLayout)->FindWindowByID(0xd305ca84, true);
+                    void* b = FUN_005ca960(w);
                     if (b != 0) {
-                        char str[8];
-                        ((TC_V)0x006b5060)(str);
+                        SP::cString str;
+                        unsigned id;
                         if ((*(unsigned char*)((char*)FUN_00b3d380() + 0x48) & 1) == 0) {
                             ((TFnVII)VT(b, 0x28))(b, 4, 0);
-                            ((TC_VII)0x006b54b0)(str, 0xf81c278b, 0);
+                            id = 0xf81c278b;
                         } else {
                             ((TFnVII)VT(b, 0x28))(b, 4, 1);
-                            ((TC_VII)0x006b54b0)(str, 0x0655200d, 0);
+                            id = 0x0655200d;
                         }
-                        ((TC_VII)0x006b54b0)(str, 0xc0152a6d, 0);
-                        const wchar_t* txt = (const wchar_t*)((TC_P)0x006b55c0)(str);
-                        void* w2 = ((TFnPI)VT(b, 0x10))(b, (int)txt);
-                        ((TC_VP)0x00806de0)(this, w2);
-                        ((TC_V)0x006b5240)(str);
+                        str.Load(0xc0152a6d, id, 0);
+                        const wchar_t* txt = str.c_str();
+                        void* w2 = ((TFnP)VT(b, 0x10))(b);
+                        FUN_00806de0(w2, (void*)txt, -1, 1);
                         return true;
                     }
                 }
@@ -2825,14 +2828,14 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
     } else if (msg < 0x07bd0aab) {
         if (msg == 0x07bd0aaa) {
             if (FUN_00685520(2) != 0) {
-                this->mBan.AddRow(arg, (const wchar_t*)*(int*)(arg + 4),
+                this->mBan.AddRow(*(int*)arg, (const wchar_t*)*(int*)(arg + 4),
                                   (const wchar_t*)*(int*)(arg + 8));
                 return true;
             }
         } else if (msg == 0x06202731) {
-            if (this->mpOptions != 0 && this->mpOptions->miType != 0) {
-                void* w = FUN_008105b0(this->mpOptions->miType, 0x62025f9, 1);
-                void* b = (void*)((TC_P)0x005ca960)(w);
+            if (this->mpOptions != 0 && this->mpOptions->miId != 0) {
+                void* w = ((cSPUILayout*)(void*)this->mpOptions->miId)->FindWindowByID(0x62025f9, true);
+                void* b = FUN_005ca960(w);
                 if (b != 0)
                     ((TFnVII)VT(b, 0x28))(b, 4, 0);
                 if (FUN_00e00ac0() != 0) {

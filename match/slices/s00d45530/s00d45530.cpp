@@ -14,6 +14,7 @@
 
 #include "types.h"
 #include <stddef.h>
+#include "sse_helpers.h"
 
 // --- external helpers ------------------------------------------------------------------------
 void* __cdecl operator new(unsigned size, const char* name, int flags, unsigned debugFlags,
@@ -37,8 +38,9 @@ struct cGameTimeManager {                                 // 0x00b3d380
 cGameTimeManager* __cdecl GameTimeManager();              // 0x00b3d380
 
 // The two static game-mode objects this handler keys off. Only their addresses matter.
-extern char gGameModeNormal;   // 0x01654c00 (normal / tribal game mode)
-extern char gGameModeCreature; // 0x01654c01 (creature game mode)
+// these are mode ids (plain numbers that happen to look like addresses), not addresses of objects
+static const unsigned kGameModeNormal   = 0x01654c00; // normal / tribal game mode
+static const unsigned kGameModeCreature = 0x01654c01; // creature game mode
 
 // --- misc types ------------------------------------------------------------------------------
 struct cGameMode;
@@ -156,22 +158,6 @@ static cEffectsManagerVtbl* EffectsManagerVtbl(void* eff) {
     return *(cEffectsManagerVtbl**)eff;
 }
 
-#pragma warning(disable:4035)
-// EA math FloorToInt: the app's inline SSE helper (round, then step down when the rounded value
-// ended up above the input). Same helper as used by the SP editor / purchases code.
-__forceinline int FloorToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        sub      ecx, 1
-        ucomiss  xmm0, xmm1
-        cmovb    eax, ecx
-    }
-}
-
 // @ 0x00d45530
 void cModeStrategy::PostGameModeTransition(cGameMode* from, cGameMode* to) {
     if (mpVtbl->GetGameMode(this) == to)
@@ -180,14 +166,14 @@ void cModeStrategy::PostGameModeTransition(cGameMode* from, cGameMode* to) {
     // record the mode we are entering before anything else
     mpVtbl->SetGameMode(this, to);
 
-    if (from != (cGameMode*)&gGameModeCreature) {
-        if (to != (cGameMode*)&gGameModeCreature) {
+    if (from != (cGameMode*)kGameModeCreature) {
+        if (to != (cGameMode*)kGameModeCreature) {
             mpVtbl->OnTransitionEnd(this);
             return;
         }
     } else {
         // leaving the creature game mode
-        if (to != (cGameMode*)&gGameModeCreature) {
+        if (to != (cGameMode*)kGameModeCreature) {
             if ((int)to == kModePlanet) {
                 void* ms = MessageServer();
                 if (ms != 0) {
@@ -199,7 +185,7 @@ void cModeStrategy::PostGameModeTransition(cGameMode* from, cGameMode* to) {
                             SlotMessageVtbl(obj)->Init(obj);
                     }
                     obj->m30 = 0x90a03fdf;
-                    obj->m08 = FloorToInt(FUN_00d2e350());
+                    obj->m08 = SseFloorToInt(FUN_00d2e350());
                     obj->m10 = AvatarVtbl(avatar)->GetActionId(avatar);
                     const int id = obj->m30;
                     obj->m18 = 1;
@@ -223,7 +209,7 @@ void cModeStrategy::PostGameModeTransition(cGameMode* from, cGameMode* to) {
     void* eff = SP_EffectsManager();
     EffectsManagerVtbl(eff)->SetCreatureMode(eff, 8, 1);
 
-    m41 |= (from == (cGameMode*)&gGameModeNormal);
+    m41 |= (from == (cGameMode*)kGameModeNormal);
     m98 = 0;
     m9c = (int)from;
     ma0 = (int)to;

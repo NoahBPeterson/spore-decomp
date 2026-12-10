@@ -766,10 +766,11 @@ u8 SP::cGameEditModeStrategy::Shutdown()
 }
 
 // @ 0x00d1c610
-extern "C" u8 FUN_00d1c610(int hash, int flag)
+extern "C" __declspec(noinline) u8 FUN_00d1c610(int hash, int flag)
 {
     (void)hash;
     (void)flag;
+    _ReadWriteBarrier();   // keeps the compiler from dropping the calls to this placeholder
     return 0;
 }
 
@@ -803,7 +804,7 @@ void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
     }
     if (mode != (void*)0x1654c01) {
         void* eff = EffectsManagerPtr();
-        ((VFnVii)((void**)eff)[0x98 / 4])(eff, 8, 0);
+        ((VFnVii)VFN(eff, 0x98))(eff, 8, 0);
     }
     ((VFnV)mpVftable0[0x4c / 4])(this);
 }

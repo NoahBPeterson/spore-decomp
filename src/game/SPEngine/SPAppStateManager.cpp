@@ -284,7 +284,6 @@ struct cAppStateManagerOps : public cAppStateManager {
     cAppStateManagerOps* CopyCtor(char* src);      // 0x007e2ae0
     void PerformActionsView(int idx);
     void DoStateTransitionView(int a, int b);
-    bool SwitchToStateView(uint32_t next);
     void AddActionView(cArguments* args, RefObj* msg);
     void AddMessageView(cArguments* args, RefObj* msg, char c);
 };
@@ -1088,7 +1087,6 @@ bool SP::cAppStateManager::HandleMessage(unsigned int id, void * msg)
     return false;
 }
 
-// @ 0x007e3b40
 struct StateActionsNode {
     uint32_t mKey;
     int mVal;
@@ -1117,50 +1115,47 @@ struct UintVecView {
             *e = value;
     }
 };
-bool cAppStateManagerOps::SwitchToStateView(uint32_t next)
+// the 0x40-byte "App" message announcing a state change (retail inlines its constructor here)
+struct BehaviorMessageHold {      // releases the message when it leaves scope, also while an exception unwinds
+    BehaviorMessage* mp;
+    ~BehaviorMessageHold() { if (mp) mp->b2(); }
+};
+static __forceinline void PostStateChange(cAppStateManager* mgr, uint32_t next, uint32_t id)
+{
+    BehaviorMessageHold hold;
+    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
+    hold.mp = m;
+    if (m)
+        m->b1();
+    m->field08 = mgr->mCurrentState;
+    m->field10 = next;
+    m->field18 = (int)mgr;
+    cMessageServer* srv = MessageServer();
+    if (mgr->mDispatchMethod == 0)
+        srv->Post(id, m, 0, 0);
+    else if (mgr->mDispatchMethod == 1)
+        srv->Send(id, m, 0);
+}
+
+// @ 0x007e3b40
+bool SP::cAppStateManager::SwitchToState(unsigned int next)
 {
     if (mCurrentState == next)
         return true;
-    if (mSendTransitionMessages) {
-        StateChangeMessage* m = new ("App", 0, 0, 0, 0) StateChangeMessage;
-        if (m)
-            m->AddRef();
-        m->mOld = mCurrentState;
-        m->mNew = next;
-        m->mMgr = this;
-        cMessageServer* srv = MessageServer();
-        if (mDispatchMethod == 0)
-            srv->Post(0x2319914, m, 0, 0);
-        else if (mDispatchMethod == 1)
-            srv->Send(0x2319914, m, 0);
-        if (m)
-            m->Release();
-    }
+    if (mSendTransitionMessages)
+        PostStateChange(this, next, 0x2319914);
     LeaveState(mCurrentState);
     mNextState = 0xffffffff;
-    DoStateTransitionView((int)mCurrentState, (int)next);
+    ((cAppStateManagerOps*)this)->DoStateTransitionView((int)mCurrentState, (int)next);
     {
         StateActionsNode* out;
         StateActionsMapView* map = (StateActionsMapView*)&mStateActionsMap;
         map->find(&out, &next);
         if (out != map->mpBucketArray[map->mnBucketCount])
-            PerformActionsView(out->mVal);
+            ((cAppStateManagerOps*)this)->PerformActionsView(out->mVal);
     }
-    if (mSendTransitionMessages) {
-        StateChangeMessage* m = new ("App", 0, 0, 0, 0) StateChangeMessage;
-        if (m)
-            m->AddRef();
-        m->mOld = mCurrentState;
-        m->mNew = next;
-        m->mMgr = this;
-        cMessageServer* srv = MessageServer();
-        if (mDispatchMethod == 0)
-            srv->Post(0x2319915, m, 0, 0);
-        else if (mDispatchMethod == 1)
-            srv->Send(0x2319915, m, 0);
-        if (m)
-            m->Release();
-    }
+    if (mSendTransitionMessages)
+        PostStateChange(this, next, 0x2319915);
     if (mCurrentState != 0xffffffff)
         ((UintVecView*)&mPreviousStates)->push_back(mCurrentState);
     mCurrentState = next;
