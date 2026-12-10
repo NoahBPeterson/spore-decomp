@@ -274,14 +274,20 @@ struct ArenaIterator
 };
 
 // Section header of the manifest's external-arena list.
-struct ArenaSectionHeader
+struct ArenaSectionTypeRef
 {
     unsigned int mnTypeId;              // +0x00
+};
+
+struct ArenaSectionHeader
+{
+    ArenaSectionTypeRef* mpType;        // +0x00  the section's type; its first dword is the type id
     unsigned int mnValue;               // +0x04
 };
 
 struct ArenaSectionList
 {
+    unsigned int mnPad00;               // +0x00
     unsigned int mnCount;               // +0x04
     ArenaSectionHeader** mpSections;    // +0x08
 };
@@ -310,18 +316,24 @@ struct ArenaHeader
 };
 
 // Accumulator used by Arena::GetResourceDescriptor; it starts with its own descriptor array.
+struct SectionSlot
+{
+    unsigned int mnWords[8];            // written by the rw_section_init_* helpers
+};
+
 struct DescriptorList
 {
     SizeAndAlignment m_descriptors[4];  // +0x00
-    SizeAndAlignment mSectionA;         // +0x20
-    char mPad_28[0x1c];                 // +0x28
-    SizeAndAlignment mSectionB;         // +0x44
-    char mPad_4c[0x14];                 // +0x4c
-    SizeAndAlignment mSectionC;         // +0x60
-    char mPad_68[0x18];                 // +0x68
-    SizeAndAlignment mSectionD;         // +0x80
+    SectionSlot mSectionA;              // +0x20
+    SectionSlot mSectionB;              // +0x40
+    SectionSlot mSectionC;              // +0x60
+    SectionSlot mSectionD;              // +0x80
 
-    DescriptorList();
+    DescriptorList()
+    {
+        m_descriptors[0].mnBase = 0x98;
+        m_descriptors[0].mnAlignment = 4;
+    }
     void Add(const SizeAndAlignment* pDescriptor);                   // 0x011e23b0
 };
 
@@ -841,38 +853,28 @@ void Arena::GetResourceDescriptor(SizeAndAlignment* pOut, unsigned int nCount, u
     {
         list.Add((SizeAndAlignment*)rw_section_init_descriptor(&list.mSectionA,
                                                                pManifest->mnCount));
-        for (unsigned int i = 0; i < pManifest->mnCount; ++i)
+        for (unsigned int i = 0; i != pManifest->mnCount; ++i)
         {
             ArenaSectionHeader* pSection = pManifest->mpSections[i];
             if (pSection == 0)
                 continue;
-            switch (pSection->mnTypeId)
-            {
-            case 0x10005:
-                list.Add((SizeAndAlignment*)rw_section_init_descriptor(&list.mSectionA,
-                                                                       pSection->mnValue));
-                break;
-            case 0x10006:
-                list.Add((SizeAndAlignment*)rw_section_init_table12(&list.mSectionB,
-                                                                    pSection->mnValue));
-                break;
-            case 0x10007:
+            unsigned int nTypeId = pSection->mpType->mnTypeId;
+            if (nTypeId == 0x10005)
+                list.Add((SizeAndAlignment*)rw_section_init_descriptor(&list.mSectionA, pSection->mnValue));
+            else if (nTypeId == 0x10006)
+                list.Add((SizeAndAlignment*)rw_section_init_table12(&list.mSectionB, pSection->mnValue));
+            else if (nTypeId == 0x10007)
                 list.Add((SizeAndAlignment*)rw_section_init_table1c(&list.mSectionC));
-                break;
-            case 0x10008:
+            else if (nTypeId == 0x10008)
                 list.Add((SizeAndAlignment*)rw_section_init_table0c(&list.mSectionD));
-                break;
-            default:
-                break;
-            }
         }
         list.Add(pExtra);
     }
 
-    SizeAndAlignment total;
-    total.mnBase = nCount * 0x18;
-    total.mnAlignment = 4;
-    list.Add(&total);
+    SizeAndAlignment total[4];
+    total[0].mnBase = nCount * 0x18;
+    total[0].mnAlignment = 4;
+    list.Add(total);
 
     memcpy(pOut, list.m_descriptors, sizeof(list.m_descriptors));
 }
