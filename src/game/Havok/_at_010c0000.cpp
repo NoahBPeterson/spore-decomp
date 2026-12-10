@@ -7,6 +7,7 @@ extern "C" char g_14a3c54[];
 extern "C" char g_14a43a4[];
 
 #include "game/types.h"
+#include "hkThreadMemory.h"
 #include <intrin.h>
 #include <string.h>
 #include <math.h>
@@ -17,35 +18,35 @@ extern "C" char g_14a43a4[];
 struct hkCollisionDispatcherOps
 {
     void setFlag(char v);                       // 0x010ccbc0
-    void registerAlternateShapeTypes();         // 0x010e7d70
-    void reg010e7ce0();                         // 0x010e7ce0
-    void reg010e6a70();                         // 0x010e6a70
-    void reg010e5540();                         // 0x010e5540
-    void reg010e1c70();                         // 0x010e1c70
-    void reg010ceee0();                         // 0x010ceee0
-    void reg010e1720();                         // 0x010e1720
-    void reg010e1510();                         // 0x010e1510
-    void reg010e0500();                         // 0x010e0500
-    void reg010df500();                         // 0x010df500
-    void reg010df2c0();                         // 0x010df2c0
-    void reg010de080();                         // 0x010de080
-    void reg010cef70();                         // 0x010cef70
-    void reg010dcfc0();                         // 0x010dcfc0
-    void reg010d9f10();                         // 0x010d9f10
-    void registerAgentFuncs(int, int);          // 0x01100cf0
-    void reg010ff6d0();                         // 0x010ff6d0
-    void reg010d9e50();                         // 0x010d9e50
-    void reg010fdec0();                         // 0x010fdec0
-    void reg010d92a0();                         // 0x010d92a0
-    void reg010d8940();                         // 0x010d8940
-    void reg010d75f0();                         // 0x010d75f0
-    void reg010d64a0();                         // 0x010d64a0
-    void reg010d5320();                         // 0x010d5320
-    void reg010d41f0();                         // 0x010d41f0
-    void reg010fda70();                         // 0x010fda70
-    void reg010d2730();                         // 0x010d2730
-    void reg010cff70();                         // 0x010cff70
-    void reg010cf000();                         // 0x010cf000
+    static void registerAlternateShapeTypes(hkCollisionDispatcherOps* d);         // 0x010e7d70
+    static void reg010e7ce0(hkCollisionDispatcherOps* d);                         // 0x010e7ce0
+    static void reg010e6a70(hkCollisionDispatcherOps* d);                         // 0x010e6a70
+    static void reg010e5540(hkCollisionDispatcherOps* d);                         // 0x010e5540
+    static void reg010e1c70(hkCollisionDispatcherOps* d);                         // 0x010e1c70
+    static void reg010ceee0(hkCollisionDispatcherOps* d);                         // 0x010ceee0
+    static void reg010e1720(hkCollisionDispatcherOps* d);                         // 0x010e1720
+    static void reg010e1510(hkCollisionDispatcherOps* d);                         // 0x010e1510
+    static void reg010e0500(hkCollisionDispatcherOps* d);                         // 0x010e0500
+    static void reg010df500(hkCollisionDispatcherOps* d);                         // 0x010df500
+    static void reg010df2c0(hkCollisionDispatcherOps* d);                         // 0x010df2c0
+    static void reg010de080(hkCollisionDispatcherOps* d);                         // 0x010de080
+    static void reg010cef70(hkCollisionDispatcherOps* d);                         // 0x010cef70
+    static void reg010dcfc0(hkCollisionDispatcherOps* d);                         // 0x010dcfc0
+    static void reg010d9f10(hkCollisionDispatcherOps* d);                         // 0x010d9f10
+    static int FUN_01100cf0(hkCollisionDispatcherOps* d, int a, int b);          // 0x01100cf0
+    static void reg010ff6d0(hkCollisionDispatcherOps* d);                         // 0x010ff6d0
+    static void reg010d9e50(hkCollisionDispatcherOps* d);                         // 0x010d9e50
+    static void reg010fdec0(hkCollisionDispatcherOps* d);                         // 0x010fdec0
+    static void reg010d92a0(hkCollisionDispatcherOps* d);                         // 0x010d92a0
+    static void reg010d8940(hkCollisionDispatcherOps* d);                         // 0x010d8940
+    static void reg010d75f0(hkCollisionDispatcherOps* d);                         // 0x010d75f0
+    static void reg010d64a0(hkCollisionDispatcherOps* d);                         // 0x010d64a0
+    static void reg010d5320(hkCollisionDispatcherOps* d);                         // 0x010d5320
+    static void reg010d41f0(hkCollisionDispatcherOps* d);                         // 0x010d41f0
+    static void reg010fda70(hkCollisionDispatcherOps* d);                         // 0x010fda70
+    static void reg010d2730(hkCollisionDispatcherOps* d);                         // 0x010d2730
+    static void reg010cff70(hkCollisionDispatcherOps* d);                         // 0x010cff70
+    static void reg010cf000(hkCollisionDispatcherOps* d);                         // 0x010cf000
 };
 // ---- items of slice s010c19a0 end
 
@@ -365,8 +366,7 @@ public:
 
 // ---- items of slice s010caa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls;                        // 0x016e4174
-extern "C" void* hkConvexPieceShape_ctor(void* self, float radius);              // 0x010eb440
-extern "C" void  hkThreadMemory_deallocateChunk(void* self, void* p, int n, int c); // 0x0107db10
+struct hkConvexPieceShape { hkConvexPieceShape(float radius); };                  // ctor 0x010eb440
 typedef unsigned char  hkUint8;
 typedef unsigned short hkUint16;
 typedef unsigned int   hkUint32;
@@ -566,9 +566,6 @@ struct hkLessUint { };
 extern "C" void* FUN_0107f4a0(void* arr, int n, int elem);                // hkArrayUtil::_reserveExactly
 extern "C" void  FUN_010e49c0(int a, int b, void* cp, void* c1, void* c2);
 extern "C" void  FUN_010e4d50(int a, int b, int c, void* collector);
-extern "C" void  FUN_010810f0(void* dst, int dummy, float* a, float* b);  // __thiscall setMulInverseMul
-extern "C" void  FUN_01081360(void* dst, int dummy, void* tr, float* v);  // __thiscall setTransformedPos
-extern "C" void  FUN_010814a0(void* dst, int dummy, void* tr, void* v);   // __thiscall setRotatedDir
 extern "C" void FUN_01103bc0(void* p);                                    // hkAgent1nMachine::Create
 extern "C" __declspec(dllimport) void* __stdcall TlsSetValue_s010c_ea90(unsigned idx, void* v);
 struct HkMemory {
@@ -605,6 +602,7 @@ struct PointCollector {
 };
 struct HkTransform {
     float m[16];
+    void setMulInverseMul(const HkTransform& a, const HkTransform& b);   // 0x010810f0
 };
 struct CdPoint {
     float pos[4];     // +0x00
@@ -637,7 +635,11 @@ struct BvStreamAgent {
     int          arrCap;     // +0x38
 };
 #define BV_ARR(p) (*(HkArray*)((char*)(p) + 0x30))
-struct V4 { float v[4]; };
+struct V4 {
+    float v[4];
+    void setTransformedPos(const HkTransform& tr, const V4& pos);   // 0x01081360
+    void setRotatedDir(const HkTransform& tr, const V4& dir);       // 0x010814a0
+};
 struct ContactPoint {
     V4 p;   // +0x00
     V4 n;   // +0x10
@@ -669,7 +671,7 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
     int i;
 
     monMark(0x14a4478);   // "TtmultiRay-cvx"
-    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
+    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
@@ -723,43 +725,43 @@ static __forceinline void mrClosestPoints(int* bodyA, int* bodyB, int* input, in
 void FUN_010c25a0(void* mgr_)
 {
     hkCollisionDispatcherOps* mgr = (hkCollisionDispatcherOps*)mgr_;
-    mgr->registerAlternateShapeTypes();
-    mgr->reg010e7ce0();
-    mgr->reg010e6a70();
+    hkCollisionDispatcherOps::registerAlternateShapeTypes(mgr);
+    hkCollisionDispatcherOps::reg010e7ce0(mgr);
+    hkCollisionDispatcherOps::reg010e6a70(mgr);
     mgr->setFlag(0);
-    mgr->reg010e5540();
-    mgr->reg010e1c70();
-    mgr->reg010ceee0();
-    mgr->reg010e1720();
+    hkCollisionDispatcherOps::reg010e5540(mgr);
+    hkCollisionDispatcherOps::reg010e1c70(mgr);
+    hkCollisionDispatcherOps::reg010ceee0(mgr);
+    hkCollisionDispatcherOps::reg010e1720(mgr);
     mgr->setFlag(1);
     mgr->setFlag(0);
-    mgr->reg010e1510();
+    hkCollisionDispatcherOps::reg010e1510(mgr);
     mgr->setFlag(1);
-    mgr->reg010e0500();
-    mgr->reg010df500();
+    hkCollisionDispatcherOps::reg010e0500(mgr);
+    hkCollisionDispatcherOps::reg010df500(mgr);
     mgr->setFlag(0);
-    mgr->reg010df2c0();
+    hkCollisionDispatcherOps::reg010df2c0(mgr);
     mgr->setFlag(1);
-    mgr->reg010de080();
-    mgr->reg010cef70();
-    mgr->reg010dcfc0();
-    mgr->reg010d9f10();
-    mgr->registerAgentFuncs(1, 1);
-    mgr->reg010ff6d0();
-    mgr->reg010d9e50();
-    mgr->reg010fdec0();
-    mgr->reg010d92a0();
-    mgr->reg010d8940();
-    mgr->reg010d75f0();
-    mgr->registerAgentFuncs(6, 4);
-    mgr->registerAgentFuncs(4, 6);
-    mgr->reg010d64a0();
-    mgr->reg010d5320();
-    mgr->reg010d41f0();
-    mgr->reg010fda70();
-    mgr->reg010d2730();
-    mgr->reg010cff70();
-    mgr->reg010cf000();
+    hkCollisionDispatcherOps::reg010de080(mgr);
+    hkCollisionDispatcherOps::reg010cef70(mgr);
+    hkCollisionDispatcherOps::reg010dcfc0(mgr);
+    hkCollisionDispatcherOps::reg010d9f10(mgr);
+    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 1, 1);
+    hkCollisionDispatcherOps::reg010ff6d0(mgr);
+    hkCollisionDispatcherOps::reg010d9e50(mgr);
+    hkCollisionDispatcherOps::reg010fdec0(mgr);
+    hkCollisionDispatcherOps::reg010d92a0(mgr);
+    hkCollisionDispatcherOps::reg010d8940(mgr);
+    hkCollisionDispatcherOps::reg010d75f0(mgr);
+    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 6, 4);
+    hkCollisionDispatcherOps::FUN_01100cf0(mgr, 4, 6);
+    hkCollisionDispatcherOps::reg010d64a0(mgr);
+    hkCollisionDispatcherOps::reg010d5320(mgr);
+    hkCollisionDispatcherOps::reg010d41f0(mgr);
+    hkCollisionDispatcherOps::reg010fda70(mgr);
+    hkCollisionDispatcherOps::reg010d2730(mgr);
+    hkCollisionDispatcherOps::reg010cff70(mgr);
+    hkCollisionDispatcherOps::reg010cf000(mgr);
 }
 
 // @ 0x010c3880
@@ -1394,7 +1396,7 @@ int hkConvexTransformShape::getCollisionSpheres(void* p1)
 void* hkConvexPieceMeshShape::getChildShape(hkUint32 key, char (&storage)[0xc0])
 {
     hkConvexShape* child = (hkConvexShape*)storage;
-    void* shape = (child == 0) ? 0 : hkConvexPieceShape_ctor(child, m_radius);
+    void* shape = (child == 0) ? 0 : (void*)new ((void*)child) hkConvexPieceShape(m_radius);
     *(float*)((char*)shape + 0x18) = m_radius;
 
     hkConvexPieceStreamData* s = m_convexPieceStream;
@@ -1526,9 +1528,9 @@ void hkCollisionFilterList::dtor()
         }
     }
     if (*(int*)((char*)self + 0x20) >= 0) {
-        void* mem = TlsGetValue(g_hkThreadMemoryTls);
-        hkThreadMemory_deallocateChunk(mem, *(void**)((char*)self + 0x18),
-                                       (*(int*)((char*)self + 0x20) & 0x3fffffff) << 2, 0x14);
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
+        mem->deallocateChunk(*(void**)((char*)self + 0x18),
+                             (*(int*)((char*)self + 0x20) & 0x3fffffff) << 2, 0x14);
     }
     *(void**)((char*)self + 0x14) = (void*)0x013ef82c;
     *(void**)((char*)self + 0x10) = (void*)0x013ef824;
@@ -1848,7 +1850,7 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
     int i;
 
     monMark(0x14a4478);
-    FUN_010810f0(&t, 0, (float*)bodyB[2], (float*)bodyA[2]);
+    t.setMulInverseMul(*(const HkTransform*)bodyB[2], *(const HkTransform*)bodyA[2]);
 
     n = shapeA[4];
     ray = (float*)shapeA[3];
@@ -1882,8 +1884,8 @@ void __fastcall FUN_010cf8d0(MRayAgent* self, int, int* bodyA, int* bodyB, int* 
             pt->p.v[1] = p1[1] * 1.0f + p0[1] * f;
             pt->p.v[2] = p1[2] * 1.0f + p0[2] * f;
             pt->p.v[3] = p1[3] * 1.0f + p0[3] * f;
-            FUN_01081360(pt, 0, (void*)bodyB[2], pt->p.v);
-            FUN_010814a0(pt->n.v, 0, (void*)bodyB[2], nrm);
+            pt->p.setTransformedPos(*(const HkTransform*)bodyB[2], pt->p);
+            pt->n.setRotatedDir(*(const HkTransform*)bodyB[2], *(const V4*)nrm);
             pt->n.v[3] = (1.0f - 1.0f) * ray[3] + *(float*)((char*)shapeA + 0x18);
 
             id = MRAY_MAP(self)[i];
