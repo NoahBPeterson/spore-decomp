@@ -253,6 +253,7 @@ public:
     void Find(cTreeNode** ppOut, const uint32_t* pKey);             // 0x00e5c780
 };
 namespace SP {
+class cInventoryBlock;
 class cPlayer_s00c7_7380 {
 public:
     void* mpVtbl00;                                 // +0x0000
@@ -264,7 +265,7 @@ public:
     cHashtableHeader mFlagMap698;                   // +0x0698  flag hashtable (0x698..0x6c7)
 
     uint8_t mPad6c8[0x10b4 - 0x6c8];                // +0x06c8
-    void*   mpBlock10b4;                            // +0x10b4
+    cInventoryBlock* mpBlock10b4;                   // +0x10b4
 
     uint8_t mPad10b8[0x111c - 0x10b8];              // +0x10b8
     cHashtableHeader mKeySet111c;                   // +0x111c  single-word key set (0x111c..0x114b)
@@ -299,7 +300,7 @@ public:
     // 0x00c78450
     void NoteWarEndedWithPlayer(void* pEmpire);  // 0x00c78450 (SP::cPlayer::NoteWarEndedWithPlayer)
     // 0x00c772c0 - presence of an arbitrary key in the +0x111c set
-    bool HasCheatFlagEx(const uint32_t* pKey);
+    bool HasCheatFlagEx(uint32_t nKey);
 };
 }
 class cPlayerPropertySource {
@@ -390,6 +391,8 @@ public:
     void NoteWarEndedWithPlayer(int otherPlayer);           // 0x00C78450
     void ResetWarDataWithPlayer(int otherPlayer);           // 0x00C7BE30
     void FUN_00c7ba90(int starRecord);                      // 0x00C7BA90
+    bool HasFlagOrInsert(uint32_t nKey);                    // 0x00C77BF0
+    void RemoveStarFromPlayerCaptureProgressList(int starRecord);   // 0x00C7AD40
 
     void SetWarFlag1(int key);                              // 0x00C7BB60
     void SetWarFlag2(int key);                              // 0x00C7BB80
@@ -413,6 +416,8 @@ struct PlayerPlanetData {
     uint8_t mTimer[0x20];                    // +0x80
     void* Construct();                       // 0x00ba2f90  field-clear constructor body
     void  Destroy();                         // 0x00ba2f20  destructor body
+    PlayerPlanetData* CopyCtor(const PlayerPlanetData& rSrc);   // 0x00ba3ca0
+    PlayerPlanetData* Assign(const PlayerPlanetData& rSrc);     // 0x00ba4430
     uint8_t mA0; uint8_t mA1; uint8_t mA2; uint8_t mPad[0xd];  // +0xa0
 };
 
