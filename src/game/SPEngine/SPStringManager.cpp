@@ -218,27 +218,39 @@ struct StringSetNode { cString_s006b_6920* value; StringSetNode* next; };
 void __cdecl operator delete[](void*) throw();
 extern SP::StringSetNode* gEmptyBucketArray[];   // 0x0154df28
 namespace SP {
+struct StringSetRehashResult { bool mbRehash; uint32_t mnNewBucketCount; };
+struct StringSetRehashPolicy {
+    float mfMaxLoadFactor;          // +0x00
+    float mfGrowthFactor;           // +0x04
+    uint32_t mnNextResize;          // +0x08
+    void DoGetRehashRequired(StringSetRehashResult* out, uint32_t nBucketCount, uint32_t nElementCount,
+                             uint32_t nElementAdd);   // 0x00921440
+};
+struct StringSetInsertResult {
+    StringSetNode* mpNode;
+    StringSetNode** mpBucket;
+    bool mbInserted;
+};
 struct StringSet {
     uint32_t mAlloc;                // +0x00
     StringSetNode** mpBucketArray;  // +0x04
     uint32_t mnBucketCount;         // +0x08
     uint32_t mnElementCount;        // +0x0c
-    float mfMaxLoadFactor;          // +0x10
-    float mfGrowthFactor;           // +0x14
-    uint32_t mnNextResize;          // +0x18
+    StringSetRehashPolicy mRehashPolicy;   // +0x10
     uint32_t mPad;                  // +0x1c
 
     StringSet()
     {
-        mfMaxLoadFactor = 1.0f;
-        mfGrowthFactor = 2.0f;
+        mRehashPolicy.mfMaxLoadFactor = 1.0f;
+        mRehashPolicy.mfGrowthFactor = 2.0f;
         mnBucketCount = 1;
         mpBucketArray = gEmptyBucketArray;
         mnElementCount = 0;
-        mnNextResize = 0;
+        mRehashPolicy.mnNextResize = 0;
     }
     int erase(cString_s006b_6920** key);       // 0x006b6740
-    void insert(char* out, cString_s006b_6920** key, InsertTag tag);
+    void insert(StringSetInsertResult* out, cString_s006b_6920** key, InsertTag tag);   // 0x006b67b0
+    void DoRehash(uint32_t nNewBucketCount);   // 0x006b6690
     void DoFreeNodes(StringSetNode** buckets, uint32_t nBuckets) throw();   // 0x006b6570
     ~StringSet() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -362,12 +374,51 @@ unsigned char App::ByteStream::ReadByte()
 }
 
 // @ 0x006b6740
-void FUN_006b6740()
-{}
+int SP::StringSet::erase(cString_s006b_6920** key)
+{
+    uint32_t nOld = mnElementCount;
+    StringSetNode** ppNode = &mpBucketArray[(uint32_t)*key % mnBucketCount];
+    while (*ppNode && (*ppNode)->value != *key)
+        ppNode = &(*ppNode)->next;
+    while (*ppNode && (*ppNode)->value == *key) {
+        StringSetNode* pNode = *ppNode;
+        *ppNode = pNode->next;
+        ::operator delete(pNode);
+        --mnElementCount;
+    }
+    return (int)(nOld - mnElementCount);
+}
 
 // @ 0x006b67b0
-void FUN_006b67b0()
-{}
+void SP::StringSet::insert(StringSetInsertResult* out, cString_s006b_6920** key, InsertTag)
+{
+    uint32_t nHash = (uint32_t)*key;
+    uint32_t nBucket = nHash % mnBucketCount;
+    for (StringSetNode* pNode = mpBucketArray[nBucket]; pNode; pNode = pNode->next) {
+        if (pNode->value == *key) {
+            out->mpNode = pNode;
+            out->mpBucket = &mpBucketArray[nBucket];
+            out->mbInserted = false;
+            return;
+        }
+    }
+    StringSetRehashResult rehash;
+    mRehashPolicy.DoGetRehashRequired(&rehash, mnBucketCount, mnElementCount, 1);
+    StringSetNode* pNewNode = (StringSetNode*)EASTL_ALLOC(8);
+    if (pNewNode)
+        pNewNode->value = *key;
+    pNewNode->next = 0;
+    if (rehash.mbRehash) {
+        nBucket = nHash % rehash.mnNewBucketCount;
+        DoRehash(rehash.mnNewBucketCount);
+    }
+    pNewNode->next = mpBucketArray[nBucket];
+    mpBucketArray[nBucket] = pNewNode;
+    ++mnElementCount;
+    out->mpNode = pNewNode;
+    out->mpBucket = &mpBucketArray[nBucket];
+    out->mbInserted = true;
+}
 
 // @ 0x006b68a0
 void FUN_006b68a0()
@@ -499,8 +550,8 @@ SP::cStringManager::cStringManager()
 // @ 0x006b6e50
 bool SP::cStringManager::AddString(SP::cString_s006b_6920* p)
 {
-    char result[12];
-    mStringList.insert(result, &p, InsertTag());
+    StringSetInsertResult result;
+    mStringList.insert(&result, &p, InsertTag());
     return true;
 }
 

@@ -233,7 +233,6 @@ extern "C" float __cdecl sinf(float);
 extern "C" float __cdecl cosf(float);
 extern "C" float __cdecl sqrtf(float);
 extern "C" unsigned int __cdecl strlen(const char*);
-extern float DAT_016063f8[9];
 extern float DAT_016062b8, DAT_016062bc, DAT_016062c0;
 extern const char DAT_015311fc;
 typedef unsigned int DWORD;
@@ -272,6 +271,10 @@ struct MatX {
     float    r14, r18, r1c, r20, r24, r28, r2c, r30, r34;
     void Rotate(float a);
 };
+struct Matrix3 {
+    float m[9];
+    void Assign(const void* src);                                   // 0x0041cb40
+};
 struct BasisM {
     uint16_t flags;      // +0x00
     uint16_t count;      // +0x02
@@ -279,9 +282,7 @@ struct BasisM {
     float    f8;         // +0x08
     float    mc;         // +0x0c
     float    m10;        // +0x10
-    float    row0[3];    // +0x14
-    float    row1[3];    // +0x20
-    float    row2[3];    // +0x2c
+    Matrix3  rot;        // +0x14  rows at +0x14, +0x20, +0x2c
     uint32_t Save(void* io);
     uint32_t Load(void* io);
     void     Build(float* out);
@@ -365,10 +366,6 @@ struct EStrW {
     ~EStrW() { if (((char*)mpCapacity - (char*)mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 int __cdecl EStrW_format(EStrW* s, const wchar_t* fmt, ...);
-struct Matrix3 {
-    float m[9];
-    void Assign(const void* src);                                   // 0x0041cb40
-};
 struct cTransform {
     float    tx, ty, tz;
     uint16_t flags;
@@ -732,7 +729,7 @@ uint32_t BasisM::Save(void* io)
         float v = m10;
         FUN_WriteUint32(io, &v, 1, 0);
     }
-    if (f & 2) FUN_IO_Field1(io, &row0[0]);
+    if (f & 2) FUN_IO_Field1(io, &rot);
     if (f & 4) FUN_IO_Field2(io, &f4);
     return (uint32_t)io;
 }
@@ -740,9 +737,7 @@ uint32_t BasisM::Save(void* io)
 // @ 0x006b9230
 uint32_t BasisM::Load(void* io)
 {
-    row0[0] = DAT_016063f8[0]; row0[1] = DAT_016063f8[1]; row0[2] = DAT_016063f8[2];
-    row1[0] = DAT_016063f8[3]; row1[1] = DAT_016063f8[4]; row1[2] = DAT_016063f8[5];
-    row2[0] = DAT_016063f8[6]; row2[1] = DAT_016063f8[7]; row2[2] = DAT_016063f8[8];
+    rot = DAT_016063f8_s006b_a2f0;
     m10 = 1.0f;
     f4 = DAT_016062b8;
     f8 = DAT_016062bc;
@@ -751,7 +746,7 @@ uint32_t BasisM::Load(void* io)
     count = 0;
     FUN_ReadUint16_93a700(io, this, 1, 0);
     if (flags & 1) FUN_ReadInt32(io, &m10, 1, 0);
-    if (flags & 2) FUN_IO_ReadField1(io, &row0[0]);
+    if (flags & 2) FUN_IO_ReadField1(io, &rot);
     if (flags & 4) FUN_IO_ReadField2(io, &f4);
     return (uint32_t)io;
 }
@@ -779,9 +774,9 @@ void Basis3::Normalize(const float* src)
 void BasisM::Build(float* out)
 {
     float s = m10;
-    out[0] = row0[0] * s; out[1] = row0[1] * s; out[2] = row0[2] * s;
-    out[4] = row1[0] * s; out[5] = row1[1] * s; out[6] = row1[2] * s;
-    out[8] = row2[0] * s; out[9] = row2[1] * s; out[10] = row2[2] * s;
+    out[0] = rot.m[0] * s; out[1] = rot.m[1] * s; out[2] = rot.m[2] * s;
+    out[4] = rot.m[3] * s; out[5] = rot.m[4] * s; out[6] = rot.m[5] * s;
+    out[8] = rot.m[6] * s; out[9] = rot.m[7] * s; out[10] = rot.m[8] * s;
     out[12] = f4; out[13] = f8; out[14] = mc;
     out[3] = 0.0f; out[7] = 0.0f; out[11] = 0.0f; out[15] = 1.0f;
 }
