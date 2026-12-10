@@ -67,7 +67,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-virtual void v2c();
+virtual const Vector3_s0104_5200* GetPosition();   // +0x2c
 virtual void v30();
 virtual void v34();
 virtual void v38();
@@ -184,6 +184,7 @@ struct StarMapVisual {
   uint32_t mKey;               // +0x18
   uint32_t mGroup;             // +0x1c
   uint32_t mFlags;             // +0x20
+  uint8_t  mFlagBits;          // +0x24
 };
 struct RBNode {
   RBNode* mpLeft;
@@ -222,10 +223,10 @@ class cStarMap {
   RBTree mObjectVisuals;               // 0x58
   uint32_t mVisualCount;               // 0x74
 
-  VEffect* CreateVisual(cStarRecord* rec, int kind, int key, int group,
+  VEffect* CreateVisual(cStarRecord* rec, void* ref, int key, int group,
                         bool flagA, bool flagB);
   VEffect* CreateStarRecordVisual(cStarRecord* rec, int key, int group);
-  VEffect* CreatePlanetRecordVisual(cStarRecord* rec, int key, int group,
+  VEffect* CreatePlanetRecordVisual(void* ref, int key, int group,
                                     bool flagA, bool flagB);
   void RemoveVisual(VEffect* object, bool destroy);
   void RemoveVisual(uint32_t mapKey, uint32_t keyLo, uint32_t keyHi, bool destroy);
@@ -237,19 +238,14 @@ class cStarMap {
   void SetInitialVisuals();
   void BuildVisual(VisualCtx* ctx, void* object);
   void Init();                 // SP::cStarMap::Init
+  char  FUN_01044bf0(void* object);                       // 0x01044bf0
+  void* FUN_01045120(void* instance, uint32_t id);        // 0x01045120
 };
-void*  StarManager(cStarRecord* rec);                     // 0x00b3d2a0
-void   FUN_00b3d2a0(PtrVector* vec);                      // 0x00b3d2a0
-int    FUN_00baf460(PtrVector* vec);                      // 0x00baf460
-void*  FUN_00ba6dc0(void* mgr, cStarRecord* rec);         // 0x00ba6dc0
-void*  FUN_00ba6d80(void* mgr, cStarRecord* rec);         // 0x00ba6d80
-void*  cCivData_GetCities(void* civ);                     // 0x005c65e0
-void*  cCivData_GetCitiesOverload(void* civ, float r, void* out); // 0x00b8de30
 char   FUN_00fe3b30(void* x);                             // 0x00fe3b30
 int    cSPLivingUniverse_GetUniverseContext();            // 0x01021080
-void*  cStarManager_GetOrActivatePlanet(void* mgr, cStarRecord* rec); // 0x00bb59b0
-void*  BioProtectorSort_op(void* x);                      // 0x00b8de30
-void   Matrix3_Assign(void* dst, const void* src);        // 0x0041cb40
+void* __fastcall cCivData_GetCities(void* civ);           // 0x005c65e0
+void* __fastcall BioProtectorSort_op(void* civ);          // 0x00b8de30
+void* __fastcall Matrix3_Assign(void* dst, int, const void* src);  // 0x0041cb40
 void   FUN_01044f80(Deque64<cStarRecord*>* d, int a, int b);// 0x01044f80
 void*  operator_new(uint32_t size, const char* name, int a, int b,
                     const char* file, int line);          // 0x00f473a0
@@ -259,10 +255,9 @@ RBNode* RBTreeIncrement(RBNode* node);                    // 0x00921580
 void   RBTreeErase(RBNode* node, RBNode** anchor);        // 0x00921880
 RBNode* FUN_010450b0(void* key);                          // 0x010450b0
 EffectsMgr* EffectsManagerPtr();                          // 0x0067ddd0
-void*  cStarRecordRef_GetCommContext(void* ref);          // 0x00ce6950
-char   FUN_01044bf0(cStarMap* self, cStarRecord* rec);    // 0x01044bf0
-void*  FUN_01045120(cStarMap* self, void* key, uint32_t id); // 0x01045120
-void   FUN_01043d10(void* x);                             // 0x01043d10
+void* __fastcall cStarRecordRef_GetCommContext(void* ref); // 0x00ce6950
+struct VecF32;
+void   FUN_01043d10(const float* from, const float* to, float step, VecF32* out); // 0x01043d10
 void*  cSPLivingUniverse_GetPlayerEmpire();               // 0x01021300
 class EmpireContext {
  public:
@@ -282,10 +277,11 @@ static void VisualDestroy(VEffect* obj, bool a)
     obj->Destroy(a);
 }
 struct VisualCtx {
-  VEffect* mpEffect;
-  uint32_t mPad04;
-  uint32_t mPad08;
-  uint32_t mKind;
+  VEffect* mpEffect;           // +0x00 the effect being built (RefPtr)
+  uint32_t mId;                // +0x04 visual id (mVisualCount before the bump)
+  uint32_t mKey;               // +0x08 filter key
+  uint32_t mKind;              // +0x0c 0 = star record, 1 = empire
+  uint8_t  mFlags;             // +0x10 1 = flagA, 2 = flagB / forced
 };
 class DebugWriter {
  public:
@@ -302,45 +298,37 @@ void FUN_01045370(Deque64<cStarRecord*>* d, cStarRecord** value);  // 0x01045370
 extern float g_13eb1bc;      // 0x013eb1bc
 extern float g_1488874;      // 0x01488874
 extern float g_1499dac;      // 0x01499dac
+extern float g_1499db0;      // 0x01499db0
 extern float g_1465544;      // 0x01465544
 void*  __cdecl FUN_01002bd0();                                        // 0x01002bd0
-void*  __cdecl FUN_00a1ad60(void* a);                                 // 0x00a1ad60
+void* __fastcall FUN_00a1ad60(void* a);                               // 0x00a1ad60
 void*  __cdecl FUN_00ffbe50();                                        // 0x00ffbe50
-float  __cdecl FUN_00ffbfd0(void* a);                                 // 0x00ffbfd0
-void*  __cdecl FUN_01021240(void* a, void* b);                        // 0x01021240
-void*  __cdecl FUN_005c65e0(void* a);                                 // 0x005c65e0
-void*  __cdecl FUN_00b3d2a0(void* a);                                 // 0x00b3d2a0
-void*  __cdecl FUN_00bb1080(void* a);                                 // 0x00bb1080
-bool   __cdecl FUN_01044bf0(void* a, void* b);                        // 0x01044bf0
+float __fastcall FUN_00ffbfd0(void* a);                               // 0x00ffbfd0
+void*  __cdecl FUN_01021240();                                        // 0x01021240
 void*  __cdecl FUN_0067ddd0();                                        // 0x0067ddd0
-void*  __cdecl FUN_01045200(void* a, void* b, void* c);               // 0x01045200
-void   __cdecl FUN_01045490(void* a, void* b, void* c, void* d);      // 0x01045490
 void*  __cdecl FUN_00feb0f0(void* a);                                 // 0x00feb0f0
 void*  __cdecl FUN_0067dd50();                                        // 0x0067dd50
 void   __cdecl FUN_01045b90(void* a, int b, int c);                   // 0x01045b90
 void   __cdecl FUN_01045a60(void* a, void* b, int c);                 // 0x01045a60
 void*  __cdecl FUN_00996460(void* a);                                 // 0x00996460
-bool   __cdecl FUN_00bb9af0(void* a, int b);                          // 0x00bb9af0
-void*  __cdecl FUN_01045120(void* a, void* b, void* c);               // 0x01045120
-void*  __cdecl FUN_00ba6f20(void* a);                                 // 0x00ba6f20
-void   __cdecl FUN_004e0880(void* a, int b);                          // 0x004e0880
-void   __cdecl FUN_00455660(void* a, void* b, void* c);               // 0x00455660
+bool  __fastcall FUN_00bb9af0(void* a, int, int b);                   // 0x00bb9af0
+void   __fastcall FUN_004e0880(void* a, int, int b);                  // 0x004e0880
+void   __fastcall FUN_00455660(void* a, int, void* b, void* c);       // 0x00455660
 void*  __cdecl FUN_00feb9f0();                                        // 0x00feb9f0
-bool   __cdecl FUN_00fecbf0(void* a);                                 // 0x00fecbf0
+bool  __fastcall FUN_00fecbf0(void* a);                               // 0x00fecbf0
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0
 void*  __cdecl FUN_00b3d300();                                        // 0x00b3d300
-void*  __cdecl FUN_00f67d90(void* a);                                 // 0x00f67d90
+void* __fastcall FUN_00f67d90(void* a);                               // 0x00f67d90
 void*  __cdecl FUN_01021090();                                        // 0x01021090
-bool   __cdecl FUN_00c7a710(void* a, void* b);                        // 0x00c7a710
-bool   __cdecl FUN_00d01f20(void* a, void* b, void* c);               // 0x00d01f20
-bool   __cdecl FUN_00c75d70(void* a, void* b, void* c);               // 0x00c75d70 (SP::cPersonalityUnlockTable::TryGet: no symbols name yet)
-void*  __cdecl FUN_00ba9370(void* a);                                 // 0x00ba9370
-void*  __cdecl FUN_00c308d0(void* a);                                 // 0x00c308d0
-void*  __cdecl FUN_00bba790(void* a);                                 // 0x00bba790
-int    __cdecl FUN_00b8dab0(void* a);                                 // 0x00b8dab0
-bool   __cdecl FUN_00fee3d0(void* a, void* b, void* c);               // 0x00fee3d0
+bool  __fastcall FUN_00c7a710(void* a, int, void* b);                 // 0x00c7a710
+bool  __fastcall FUN_00d01f20(void* a, int, void* b, void* c);        // 0x00d01f20
+bool  __fastcall FUN_00c75d70(void* a, int, void* b, void* c);        // 0x00c75d70 (SP::cPersonalityUnlockTable::TryGet: no symbols name yet)
+void* __fastcall FUN_00c308d0(void* a);                               // 0x00c308d0
+void* __fastcall FUN_00bba790(void* a);                               // 0x00bba790
+int   __fastcall FUN_00b8dab0(void* a);                               // 0x00b8dab0
+bool  __fastcall FUN_00fee3d0(void* a, int, void* b, void* c);        // 0x00fee3d0
 float  __cdecl FUN_010434c0(void* a, void* b);                        // 0x010434c0
-bool   __cdecl FUN_00bba870(void* a, int b);                          // 0x00bba870
+bool  __fastcall FUN_00bba870(void* a, int, int b);                   // 0x00bba870
 void*  __cdecl FUN_00921580(void* a);                                 // 0x00921580
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct V3 { float x, y, z; };
@@ -430,7 +418,11 @@ public:
     void Pump_010463b0(uint32_t key);                   // 0x010463b0
     void Pump_010468f0(uint32_t key);                   // 0x010468f0
     void Fill_01046f30(SP::cIObjectDatabaseIStream* arg);                   // 0x01046f30
-    void Bind(void* cand, uint32_t key, uint32_t propKey);
+    uint32_t Bind(void* cand, uint32_t key, uint32_t propKey);
+    char  FUN_01044bf0(void* object);                       // 0x01044bf0
+    void* FUN_01045120(void* instance, uint32_t id);        // 0x01045120
+    void  FUN_01045200(VisualCtx* ctx, void* object);       // 0x01045200 (cStarMap::BuildVisual)
+    RBTree* Visuals() { return (RBTree*)&mPad58; }          // the object-visual tree at +0x58
 
     uint8_t   mFlag0;           // +0x00
     uint8_t   mFlag1;           // +0x01
@@ -447,67 +439,61 @@ public:
 };
 static void PushF32(VecF32* v, float f)                 // vector<float> push_back
 {
-    if (v->mFirst < v->mLast)
-        *v->mFirst++ = f;
+    if (v->mLast < v->mEnd)
+        *v->mLast++ = f;
     else
-        FUN_00455660(v, v->mFirst, &f);
+        FUN_00455660(v, 0, v->mLast, &f);
 }
-void cPropView::Bind(void* candv, uint32_t key, uint32_t propKey)
+// Creates the effect `propKey` for `cand`, builds it and adds it to the visual tree; returns its id (0 if none).
+uint32_t cPropView::Bind(void* candv, uint32_t key, uint32_t propKey)
 {
     cMatItem* cand = (cMatItem*)candv;
-    void*     p70  = cand->mpField70;
-    cHandle   h;
+    void*     object = cand->mpField70;
+    VisualCtx ctx;
 
-    mField74++;
-    h.mpObj    = 0;
-    h.mField04 = mField74;
-    h.mField08 = key;
-    h.mField0c = 1;
-    h.mField10 = 0;
+    ctx.mId = mField74;
+    mField74 = ctx.mId + 1;
+    ctx.mpEffect = 0;
+    ctx.mKey = key;
+    ctx.mKind = 1;
+    ctx.mFlags = 0;
 
     if (key != 0x166521a5u && key != 0x70930c64u && key != 0xc3f6ca28u) {
-        if (!((bool(__thiscall*)(void*, void*))FUN_01044bf0)(this, cand)) {
-            if (h.mpObj != 0) {
-                void* p = h.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            }
-            return;
-        }
+        if (!FUN_01044bf0(cand))
+            return 0;
     }
 
-    h.mField10 |= 2;
-    void* d = FUN_0067ddd0();
-    if (h.mpObj != 0) {
-        void* p = h.mpObj;
-        h.mpObj = 0;
-        ((void(__thiscall*)(void*))VF(p, 4))(p);
+    ctx.mFlags |= 2;
+    EffectsMgr* mgr = EffectsManagerPtr();
+    if (ctx.mpEffect != 0) {
+        VEffect* old = ctx.mpEffect;
+        ctx.mpEffect = 0;
+        old->Release();
     }
 
-    if (((bool(__thiscall*)(void*, uint32_t, int, void*))VF(d, 0x2c))(d, propKey, 0, &h)) {
-        {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*, int))VF(p, 8))(p, 0);
-        }
-        FUN_01045200(this, &h, p70);
-        {
-            cHandle copy;
-            copy.mpObj    = p70;
-            copy.mField04 = h.mField04;
-            copy.mField08 = h.mField08;
-            copy.mField0c = h.mField0c;
-            copy.mField10 = h.mField10;
-            if (h.mpObj != 0) {
-                void* q = h.mpObj;
-                ((void(__thiscall*)(void*))VF(q, 0))(q);
-            }
-            FUN_01045490(&mPad58, &copy, &h, 0);
-        }
+    uint32_t id = 0;
+    if (mgr->Create(propKey, 0, &ctx.mpEffect)) {
+        ctx.mpEffect->SetVisible(false);
+        FUN_01045200(&ctx, object);
+
+        RBNode node;
+        node.mpKey = object;
+        node.mValue.mpObject = ctx.mpEffect;
+        if (ctx.mpEffect != 0)
+            ctx.mpEffect->v00();                // AddRef for the node's copy
+        node.mValue.mKey = ctx.mId;
+        node.mValue.mGroup = key;
+        node.mValue.mFlags = ctx.mKind;
+        node.mValue.mFlagBits = ctx.mFlags;
+        Visuals()->DoInsertValueImpl((const uint32_t*)&node.mpKey, false);
+        if (node.mValue.mpObject != 0)
+            node.mValue.mpObject->Release();
+        id = ctx.mId;
     }
 
-    if (h.mpObj != 0) {
-        void* p = h.mpObj;
-        ((void(__thiscall*)(void*))VF(p, 4))(p);
-    }
+    if (ctx.mpEffect != 0)
+        ctx.mpEffect->Release();
+    return id;
 }
 // ---- items of slice s01046160 end
 
@@ -585,6 +571,11 @@ struct CStarManager {
   TradeMgr* FUN_00ba6490();          // 0xba6490
   CEmpire* FUN_00ba6d80(int id);     // 0xba6d80
   CEmpire* GetEmpireByID(int id);    // 0xba9370
+  void* FUN_00ba6dc0(uint32_t id);                       // 0xba6dc0
+  void  GetOrActivatePlanet(void* planetRec, VEffect** out);  // 0xbb59b0
+  int   FUN_00baf460(PtrVector* out);                    // 0xbaf460
+  void  GetStarRecords(const void* pos, void* criteria, void* out);  // 0xbb1080
+  void* FUN_00ba6f20(void* item);                        // 0xba6f20
 };
 struct CFlagSrc { bool FUN_00feb0b0(CEmpire* e); };   // 0xfeb0b0, global at 0x16e0688
 #define AT(T, p, off) (*(T*)((char*)(p) + (off)))
@@ -760,7 +751,6 @@ struct RBTree_s0104_4360 {
     uint32_t mSize;        // +0x10
     uint32_t mPad14;       // +0x14
     uint32_t mPad18;       // +0x18
-    uint32_t mPad1c;       // +0x1c
     void equal_range(NodeRange_s0104_4360* out, const uint32_t* key); // 0x00d4b450
 };
 }
@@ -909,7 +899,7 @@ namespace SP {
 cPropertyManager_s0104_4360* __cdecl PropertyManager();               // 0x0067de30
 }
 namespace SP {
-void __cdecl FUN_00feb060(const void* table);              // 0x00feb060
+void __fastcall FUN_00feb060(const void* table);            // 0x00feb060
 }
 namespace SP {
 cBannerList* __cdecl StarManager_s0104_4360();                        // 0x00b3d2a0
@@ -1214,22 +1204,27 @@ void cStarMap_s0104_4360::Init()
     cProperty* property = 0;
     cPropertyManager_s0104_4360* manager = PropertyManager();
     if (property) {
-        property->mpVtable = 0;
+        cProperty* old = property;
+        property = 0;
+        ((void (__thiscall*)(cProperty*))((void**)old->mpVtable)[1])(old);
     }
     manager->GetProperty(0xddb63e53, 0x2ae0c7e, &property);
-    if (!property)
-        return;
-    cProperty* value = 0;
-    if (property->Query(0x2ba603e, &value)) {
-        if (value->mType == 9)
-            mTravelTrailLength = *value->GetInt();
+    if (property) {
+        cProperty* value = 0;
+        if (property->Query(0x2ba603e, &value)) {
+            if (value->mType == 9)
+                mTravelTrailLength = *value->GetInt();
+        }
     }
-    cProperty* zoom = 0;
-    if (property->Query(0x54030ee, &zoom)) {
-        if (zoom->mType == 0xd)
-            mZoomRequestHeight = *zoom->GetFloat();
+    if (property) {
+        cProperty* zoom = 0;
+        if (property->Query(0x54030ee, &zoom)) {
+            if (zoom->mType == 0xd)
+                mZoomRequestHeight = *zoom->GetFloat();
+        }
     }
-    ((void (__thiscall*)(cProperty*))((void**)property->mpVtable)[1])(property);
+    if (property)
+        ((void (__thiscall*)(cProperty*))((void**)property->mpVtable)[1])(property);
 }
 }  // namespace SP
 
@@ -1463,29 +1458,27 @@ uint32_t cStarMap_s0104_4360::FindEntryByLongId(uint32_t key, uint32_t lo, uint3
 // @ 0x01045200
 void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
 {
-  cStarRecord* rec = (cStarRecord*)object;
+  uint32_t id = (uint32_t)object;
   float x, y, z;
 
   if (ctx->mKind == 0) {
-    void* mgr = StarManager(rec);
-    void* civ = FUN_00ba6dc0(mgr, rec);
-    if (FUN_00fe3b30(civ) != 0 &&
+    uint32_t record = (uint32_t)StarManager()->FUN_00ba6dc0(id);
+    if (FUN_00fe3b30((void*)record) != 0 &&
         cSPLivingUniverse_GetUniverseContext() == 1) {
-      void* planet = cStarManager_GetOrActivatePlanet(FUN_00ba6dc0(mgr, rec), rec);
-      VEffect* vis = (VEffect*)planet;
-      const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)vis;
+      VEffect* planet = 0;
+      StarManager()->GetOrActivatePlanet((void*)record, &planet);
+      const Vector3_s0104_5200* p = planet->GetPosition();
       x = p->x; y = p->y; z = p->z;
-      if (vis != 0)
-        vis->Detach();
+      if (planet != 0)
+        planet->Detach();
     } else {
-      void* civ2 = BioProtectorSort_op(civ);
-      const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)cCivData_GetCities(civ2);
+      const Vector3_s0104_5200* p =
+          (const Vector3_s0104_5200*)cCivData_GetCities(BioProtectorSort_op((void*)record));
       x = p->x; y = p->y; z = p->z;
     }
   } else if (ctx->mKind == 1) {
-    void* mgr = StarManager(rec);
-    void* civ = FUN_00ba6d80(mgr, rec);
-    const Vector3_s0104_5200* p = (const Vector3_s0104_5200*)cCivData_GetCities(civ);
+    const Vector3_s0104_5200* p =
+        (const Vector3_s0104_5200*)cCivData_GetCities(StarManager()->FUN_00ba6d80((int)id));
     x = p->x; y = p->y; z = p->z;
   } else {
     x = y = z = 0.0f;
@@ -1505,7 +1498,7 @@ void cStarMap::BuildVisual(VisualCtx* ctx, void* object)
   block.mCount = 0;
   block.mFlags = 0;
   block.mScale = kRealOne;
-  Matrix3_Assign(&block.mMatrix[0], &gMatrixDefault);
+  Matrix3_Assign(&block.mMatrix[0], 0, &gMatrixDefault);
   block.mFlags |= 4;
   block.mCount = (int16_t)(block.mCount + 1);
 
@@ -1664,53 +1657,72 @@ byte FUN_010455e0(DebugWriter* writer, const char* label, Deque64<cStarRecord*>*
 }
 
 // @ 0x01045740
-VEffect* cStarMap::CreateVisual(cStarRecord* rec, int kind, int key, int group, bool flagA, bool flagB)
+// Retail returns the new visual's id in eax; the declaration still says VEffect* because the matched wrapper at
+// 0x010458f0 returns what this returns.
+VEffect* cStarMap::CreateVisual(cStarRecord* rec, void* ref, int key, int group, bool flagA, bool flagB)
 {
-  uint32_t id = this->mVisualCount;
-  this->mVisualCount = id + 1;
+  VisualCtx ctx;
+  ctx.mId = this->mVisualCount;
+  this->mVisualCount = ctx.mId + 1;
+  ctx.mKey = key;
+  ctx.mFlags = 0;
+  ctx.mpEffect = 0;
 
-  void* commCtx = 0;
-  if (rec == 0) {
-    commCtx = rec ? (void*)rec->mpInstance : 0;
+  void* object;
+  if (ref != 0) {
+    ctx.mKind = 0;
+    object = cStarRecordRef_GetCommContext(ref);
   } else {
-    commCtx = cStarRecordRef_GetCommContext(rec);
+    object = rec->mpInstance;
+    ctx.mKind = 1;
   }
 
   if (rec != 0 &&
       key != 0x166521a5 && key != 0x70930c64 &&
       key != (int)0xc3f6ca28 &&
       group != 0x7c2917e7 && group != 0x41bc3bc4 &&
-      FUN_01044bf0(this, rec) == 0) {
+      FUN_01044bf0(rec) == 0) {
+    if (ctx.mpEffect != 0)
+      ctx.mpEffect->Release();
     return 0;
   }
 
-  VisualCtx ctx;
-  ctx.mpEffect = 0;
-  ctx.mPad04 = 0;
-  ctx.mPad08 = 0;
-  ctx.mKind = kind;
-  (void)commCtx;
-
-  if (flagA) ctx.mPad04 |= 1;
-  if (flagB) ctx.mPad04 |= 2;
+  if (flagA) ctx.mFlags |= 1;
+  if (flagB) ctx.mFlags |= 2;
 
   EffectsMgr* mgr = EffectsManagerPtr();
-  VEffect* eff = 0;
-  if (!mgr->Create((uint32_t)group, 0, &eff))
+  if (ctx.mpEffect != 0) {
+    VEffect* old = ctx.mpEffect;
+    ctx.mpEffect = 0;
+    old->Release();
+  }
+  if (!mgr->Create((uint32_t)group, 0, &ctx.mpEffect)) {
+    if (ctx.mpEffect != 0)
+      ctx.mpEffect->Release();
     return 0;
+  }
 
-  eff->SetVisible(false);
-  BuildVisual(&ctx, rec);
+  ctx.mpEffect->SetVisible(false);
+  BuildVisual(&ctx, object);
 
-  // store into the map keyed by the object pointer
+  // store into the map keyed by the object
   RBNode node;
-  node.mpKey = (void*)id;
-  node.mValue.mpObject = eff;
-  node.mValue.mGroup = (uint32_t)group;
-  node.mValue.mFlags = 0;
+  node.mpKey = object;
+  node.mValue.mpObject = ctx.mpEffect;
+  if (ctx.mpEffect != 0)
+    ctx.mpEffect->v00();                // AddRef for the node's copy
+  node.mValue.mKey = ctx.mId;
+  node.mValue.mGroup = (uint32_t)key;
+  node.mValue.mFlags = ctx.mKind;
+  node.mValue.mFlagBits = ctx.mFlags;
   this->mObjectVisuals.DoInsertValueImpl((const uint32_t*)&node.mpKey, false);
+  if (node.mValue.mpObject != 0)
+    node.mValue.mpObject->Release();
 
-  return eff;
+  uint32_t id = ctx.mId;
+  if (ctx.mpEffect != 0)
+    ctx.mpEffect->Release();
+  return (VEffect*)id;
 }
 
 // @ 0x010458f0
@@ -1720,37 +1732,59 @@ VEffect* cStarMap::CreateStarRecordVisual(cStarRecord* rec, int key, int group)
 }
 
 // @ 0x01045910
-VEffect* cStarMap::CreatePlanetRecordVisual(cStarRecord* rec, int key, int group, bool flagA, bool flagB)
+// Returns the new visual's id, like CreateVisual.
+VEffect* cStarMap::CreatePlanetRecordVisual(void* ref, int key, int group, bool flagA, bool flagB)
 {
-  uint32_t id = this->mVisualCount;
-  this->mVisualCount = id + 1;
-
-  void* instance = (rec != 0) ? rec->mpInstance : 0;
-
   VisualCtx ctx;
+  ctx.mId = this->mVisualCount;
+  this->mVisualCount = ctx.mId + 1;
+  ctx.mKey = key;
+  ctx.mFlags = 0;
   ctx.mpEffect = 0;
-  ctx.mPad04 = 0;
-  ctx.mPad08 = 0;
-  ctx.mKind = 0;
-  if (flagA) ctx.mPad04 |= 1;
-  if (flagB) ctx.mPad04 |= 2;
+
+  void* object;
+  if (ref != 0) {
+    ctx.mKind = 0;
+    object = cStarRecordRef_GetCommContext(ref);
+  } else {
+    object = 0;
+    ctx.mKind = 1;
+  }
+  if (flagA) ctx.mFlags |= 1;
+  if (flagB) ctx.mFlags |= 2;
 
   EffectsMgr* mgr = EffectsManagerPtr();
-  VEffect* eff = 0;
-  if (!mgr->Create((uint32_t)group, 0, &eff))
+  if (ctx.mpEffect != 0) {
+    VEffect* old = ctx.mpEffect;
+    ctx.mpEffect = 0;
+    old->Release();
+  }
+  if (!mgr->Create((uint32_t)group, 0, &ctx.mpEffect)) {
+    if (ctx.mpEffect != 0)
+      ctx.mpEffect->Release();
     return 0;
+  }
 
-  eff->SetVisible(false);
-  BuildVisual(&ctx, rec);
-  (void)instance;
+  ctx.mpEffect->SetVisible(false);
+  BuildVisual(&ctx, object);
 
   RBNode node;
-  node.mpKey = (void*)id;
-  node.mValue.mpObject = eff;
-  node.mValue.mGroup = (uint32_t)group;
-  node.mValue.mFlags = 0;
+  node.mpKey = object;
+  node.mValue.mpObject = ctx.mpEffect;
+  if (ctx.mpEffect != 0)
+    ctx.mpEffect->v00();                // AddRef for the node's copy
+  node.mValue.mKey = ctx.mId;
+  node.mValue.mGroup = (uint32_t)key;
+  node.mValue.mFlags = ctx.mKind;
+  node.mValue.mFlagBits = ctx.mFlags;
   this->mObjectVisuals.DoInsertValueImpl((const uint32_t*)&node.mpKey, false);
-  return eff;
+  if (node.mValue.mpObject != 0)
+    node.mValue.mpObject->Release();
+
+  uint32_t id = ctx.mId;
+  if (ctx.mpEffect != 0)
+    ctx.mpEffect->Release();
+  return (VEffect*)id;
 }
 
 // @ 0x01045a60
@@ -1895,41 +1929,64 @@ void cStarMap::FilterHelperTravelTrail(int filter)
       cur = blockPtr[-1] + 0x40;
     cStarRecord* next = cur[-1];
     if (rec != next) {
-      uint32_t id = this->mVisualCount;
-      this->mVisualCount = id + 1;
-
-      VEffect* eff = 0;
+      VisualCtx ctx;
+      ctx.mId = this->mVisualCount;
+      this->mVisualCount = ctx.mId + 1;
+      void* object = rec->mpInstance;
+      ctx.mpEffect = 0;
+      ctx.mKey = filter;
+      ctx.mKind = 1;
+      ctx.mFlags = 0;
       if (filter == 0x166521a5 || filter == 0x70930c64 ||
-          filter == (int)0xc3f6ca28 || FUN_01044bf0(this, rec) != 0) {
+          filter == (int)0xc3f6ca28 || FUN_01044bf0(rec) != 0) {
+        ctx.mFlags |= 2;
         EffectsMgr* mgr = EffectsManagerPtr();
-        if (mgr->Create(0x3ab4709, 0, &eff)) {
-          eff->SetVisible(false);
-          VisualCtx ctx;
+        if (ctx.mpEffect != 0) {
+          VEffect* old = ctx.mpEffect;
           ctx.mpEffect = 0;
-          ctx.mPad04 = 0;
-          ctx.mPad08 = 0;
-          ctx.mKind = 0;
-          BuildVisual(&ctx, rec);
+          old->Release();
+        }
+        if (mgr->Create(0x3ab4709, 0, &ctx.mpEffect)) {
+          ctx.mpEffect->SetVisible(false);
+          BuildVisual(&ctx, object);
 
           RBNode node;
-          node.mpKey = (void*)id;
-          node.mValue.mpObject = eff;
-          node.mValue.mGroup = 0;
-          node.mValue.mFlags = 0;
+          node.mpKey = object;
+          node.mValue.mpObject = ctx.mpEffect;
+          if (ctx.mpEffect != 0)
+            ctx.mpEffect->v00();            // AddRef for the node's copy
+          node.mValue.mKey = ctx.mId;
+          node.mValue.mGroup = (uint32_t)filter;
+          node.mValue.mFlags = ctx.mKind;
+          node.mValue.mFlagBits = ctx.mFlags;
           this->mObjectVisuals.DoInsertValueImpl((const uint32_t*)&node.mpKey, false);
+          if (node.mValue.mpObject != 0)
+            node.mValue.mpObject->Release();
 
+          uint32_t id = ctx.mId;
+          if (ctx.mpEffect != 0)
+            ctx.mpEffect->Release();
           if (id != 0) {
-            VEffect* obj = (VEffect*)FUN_01045120(this, rec->mpInstance, id);
+            VEffect* obj = (VEffect*)FUN_01045120(object, id);
             if (obj != 0) {
-              float f = ((float)index / this->mTravelTrailLength) * -0.45f + 0.5f;
+              float f = ((float)index / this->mTravelTrailLength) * g_1499db0 + 0.5f;
               obj->SetParam(4, &f, 1);
-              void* cities = 0;
-              cCivData_GetCitiesOverload((void*)rec, 0.1f, &cities);
-              FUN_01043d10(cities);
-              obj->SetParam(0xd, cities, 0);
+              VecF32 path;
+              path.mFirst = 0;
+              path.mLast = 0;
+              path.mEnd = 0;
+              FUN_01043d10((const float*)cCivData_GetCities(rec),
+                           (const float*)cCivData_GetCities(next), 0.1f, &path);
+              obj->SetParam(0xd, path.mFirst, (int)(path.mLast - path.mFirst));
+              if (path.mFirst != 0 && ((cVecHdr*)path.mFirst - 1)->mPool != 0)
+                operator_delete__(path.mFirst);
             }
           }
+        } else if (ctx.mpEffect != 0) {
+          ctx.mpEffect->Release();
         }
+      } else if (ctx.mpEffect != 0) {
+        ctx.mpEffect->Release();
       }
       ++index;
     }
@@ -1944,45 +2001,47 @@ void cStarMap::FilterHelperVisited(uint32_t filter)
   visited.mpEnd = 0;
   visited.mpCap = 0;
 
-  FUN_00b3d2a0(&visited);
-  if (FUN_00baf460(&visited) != 0) {
+  if (StarManager()->FUN_00baf460(&visited) != 0) {
     for (void** p = visited.mpBegin; p != visited.mpEnd; ++p) {
       cStarRecord* rec = (cStarRecord*)*p;
-      uint32_t id = this->mVisualCount;
-      this->mVisualCount = id + 1;
-      void* instance = rec->mpInstance;
+      VisualCtx ctx;
+      ctx.mId = this->mVisualCount;
+      this->mVisualCount = ctx.mId + 1;
+      void* object = rec->mpInstance;
+      ctx.mpEffect = 0;
+      ctx.mKey = filter;
+      ctx.mKind = 1;
+      ctx.mFlags = 0;
 
-      VEffect* eff = 0;
       if (filter == 0x166521a5 || filter == 0x70930c64 ||
-          filter == (uint32_t)0xc3f6ca28 || FUN_01044bf0(this, rec) != 0) {
+          filter == (uint32_t)0xc3f6ca28 || FUN_01044bf0(rec) != 0) {
+        ctx.mFlags |= 2;
         EffectsMgr* mgr = EffectsManagerPtr();
-        if (eff != 0) {
-          eff->Release();
-          eff = 0;
+        if (ctx.mpEffect != 0) {
+          VEffect* old = ctx.mpEffect;
+          ctx.mpEffect = 0;
+          old->Release();
         }
-        if (mgr->Create(0xbfdea3f7, 0, &eff)) {
-          eff->SetVisible(false);
-          VisualCtx ctx;
-          ctx.mpEffect = eff;
-          ctx.mPad04 = 0;
-          ctx.mPad08 = 0;
-          ctx.mKind = 0;
-          BuildVisual(&ctx, instance);
+        if (mgr->Create(0xbfdea3f7, 0, &ctx.mpEffect)) {
+          ctx.mpEffect->SetVisible(false);
+          BuildVisual(&ctx, object);
 
           RBNode node;
-          node.mpKey = instance;
-          node.mValue.mpObject = eff;
+          node.mpKey = object;
+          node.mValue.mpObject = ctx.mpEffect;
+          if (ctx.mpEffect != 0)
+            ctx.mpEffect->v00();            // AddRef for the node's copy
+          node.mValue.mKey = ctx.mId;
           node.mValue.mGroup = filter;
-          node.mValue.mFlags = 0;
-          if (eff != 0)
-            eff->v00();                 // AddRef before publishing
+          node.mValue.mFlags = ctx.mKind;
+          node.mValue.mFlagBits = ctx.mFlags;
           this->mObjectVisuals.DoInsertValueImpl((const uint32_t*)&node.mpKey, false);
-          if (eff != 0)
-            eff->Release();
+          if (node.mValue.mpObject != 0)
+            node.mValue.mpObject->Release();
         }
       }
-      if (eff != 0)
-        eff->Release();
+      if (ctx.mpEffect != 0)
+        ctx.mpEffect->Release();
     }
   }
 
@@ -1998,15 +2057,14 @@ void cStarMap::FilterHelperVisited(uint32_t filter)
 // @ 0x01046160
 void cPropView::Pump_01046160(uint32_t key)
 {
-    void* w = FUN_01002bd0();
-    void* g = ((void*(__thiscall*)(void*))FUN_00a1ad60)(w);
+    void* g = FUN_00a1ad60(FUN_01002bd0());
     if (g == 0)
         return;
     if (!((bool(__thiscall*)(void*, uint32_t))VF(g, 0x74))(g, 0x016e01a8u))
         return;
 
-    VecPtr  vec;                                       // esp+0x2c
-    PropReq req;                                       // esp+0x58
+    VecPtr  vec;
+    PropReq req;
     vec.mFirst = 0;
     vec.mLast  = 0;
     vec.mEnd   = 0;
@@ -2017,96 +2075,26 @@ void cPropView::Pump_01046160(uint32_t key)
     req.mField18 = 0;
     req.mField00 = 4;
     req.mField0c = g_13eb1bc;
-    req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
+    req.mField10 = FUN_00ffbfd0(FUN_00ffbe50());
 
-    void* r = FUN_01021240(&req, &vec);
-    void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = FUN_00b3d2a0(s);
-    ((void(__thiscall*)(void*))FUN_00bb1080)(t);
+    StarManager()->GetStarRecords(cCivData_GetCities(FUN_01021240()), &req, &vec);
 
-    void** it  = vec.mFirst;
-    void** end = vec.mLast;
-    if (it == end)
-        goto done;
+    for (void** it = vec.mFirst; it != vec.mLast; ++it)
+        Bind(*it, key, 0x28684c04u);
 
-    for (; it != end; ++it) {
-        void*     obj = *it;
-        cMatItem* mi  = (cMatItem*)obj;
-        cHandle   h;
-
-        mField74++;
-        h.mpObj    = 0;
-        h.mField04 = mField74;
-        h.mField08 = key;
-        h.mField0c = 1;
-        h.mField10 = 0;
-
-        if (key != 0x166521a5 && key != 0x70930c64 && key != 0xc3f6ca28) {
-            if (((bool(__thiscall*)(void*, void*))FUN_01044bf0)(this, obj))
-                goto keep;
-            if (h.mpObj != 0) {
-                void* p = h.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            }
-            continue;
-        }
-
-    keep:
-        h.mField10 |= 2;
-        void* d = FUN_0067ddd0();
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
-            h.mpObj = 0;
+    for (void** b = vec.mFirst; b < vec.mLast; ++b) {
+        void* p = *b;
+        if (p != 0)
             ((void(__thiscall*)(void*))VF(p, 4))(p);
-        }
-        bool ok = ((bool(__thiscall*)(void*, uint32_t, int, void*))VF(d, 0x2c))
-                      (d, 0x28684c04u, 0, &h);
-        if (!ok) {
-            if (h.mpObj != 0) {
-                void* p = h.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            }
-            continue;
-        }
-        {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*, int))VF(p, 8))(p, 0);
-        }
-        FUN_01045200(this, &h, mi->mpField70);
-        {
-            cHandle h2 = h;
-            if (h2.mpObj != 0) {
-                void* p = h2.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 0))(p);
-            }
-        }
-        FUN_01045490(&mPad58, &h, &h, 0);
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*))VF(p, 4))(p);
-        }
     }
-
-done:
-    {
-        void** b = vec.mFirst;
-        void** e = vec.mLast;
-        while (b < e) {
-            void* p = *b;
-            if (p != 0)
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            ++b;
-        }
-        if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            FUN_00f47380(vec.mFirst);
-    }
+    if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
+        FUN_00f47380(vec.mFirst);
 }
 
 // @ 0x010463b0
 void cPropView::Pump_010463b0(uint32_t key)
 {
-    void* w = FUN_01002bd0();
-    void* g = ((void*(__thiscall*)(void*))FUN_00a1ad60)(w);
+    void* g = FUN_00a1ad60(FUN_01002bd0());
     if (g == 0)
         return;
     if (!((bool(__thiscall*)(void*, uint32_t))VF(g, 0x74))(g, 0x016e01a8u))
@@ -2124,135 +2112,64 @@ void cPropView::Pump_010463b0(uint32_t key)
     req.mField18 = 0;
     req.mField00 = 4;
     req.mField0c = g_13eb1bc;
-    req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
+    req.mField10 = FUN_00ffbfd0(FUN_00ffbe50());
 
-    void* r = FUN_01021240(&req, &vec);
-    void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = FUN_00b3d2a0(s);
-    ((void(__thiscall*)(void*))FUN_00bb1080)(t);
+    StarManager()->GetStarRecords(cCivData_GetCities(FUN_01021240()), &req, &vec);
 
-    void** it  = vec.mFirst;
-    void** end = vec.mLast;
-    if (it == end)
-        goto done;
-
-    for (; it != end; ++it) {
+    for (void** it = vec.mFirst; it != vec.mLast; ++it) {
         cMatItem* mi = (cMatItem*)*it;
-        if (!((bool(__thiscall*)(void*, int))FUN_00bb9af0)(mi, 0x10000))
+        if (!FUN_00bb9af0(mi, 0, 0x10000))
             continue;
 
-        cHandle h;
-        mField74++;
-        h.mpObj    = 0;
-        h.mField04 = mField74;
-        h.mField08 = key;
-        h.mField0c = 1;
-        h.mField10 = 0;
-
-        if (key != 0x166521a5u && key != 0x70930c64u && key != 0xc3f6ca28u) {
-            if (!((bool(__thiscall*)(void*, void*))FUN_01044bf0)(this, mi)) {
-                if (h.mpObj != 0) {
-                    void* p = h.mpObj;
-                    ((void(__thiscall*)(void*))VF(p, 4))(p);
-                }
-                continue;
-            }
-        }
-
-        h.mField10 |= 2;
-        void* d = FUN_0067ddd0();
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
-            h.mpObj = 0;
-            ((void(__thiscall*)(void*))VF(p, 4))(p);
-        }
-        if (!((bool(__thiscall*)(void*, uint32_t, int, void*))VF(d, 0x2c))
-                 (d, 0x4ac5fb61u, 0, &h)) {
-            if (h.mpObj != 0) {
-                void* p = h.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            }
+        uint32_t id = Bind(mi, key, 0x4ac5fb61u);
+        if (id == 0)
             continue;
+        VEffect* sel = (VEffect*)FUN_01045120(mi->mpField70, id);
+        if (sel == 0)
+            continue;
+
+        const V3* a = (const V3*)cCivData_GetCities(mi);
+        const V3* b = (const V3*)cCivData_GetCities(StarManager()->FUN_00ba6f20(mi));
+
+        VecF32 tmp;
+        tmp.mFirst = 0;
+        tmp.mLast  = 0;
+        tmp.mEnd   = 0;
+        FUN_004e0880(&tmp, 0, 0x1c5);
+
+        float px = a->x, py = a->y, pz = a->z;
+        float dx = b->x - a->x;
+        float dy = b->y - a->y;
+        float dz = b->z - a->z;
+        float inv = 1.0f / (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+        float nx = dx * inv * g_1488874;
+        float ny = dy * inv * g_1488874;
+        float nz = dz * inv * g_1488874;
+
+        for (int step = 0x96; step != 0; --step) {
+            PushF32(&tmp, px);
+            PushF32(&tmp, py);
+            PushF32(&tmp, pz);
+            px += nx;
+            py += ny;
+            pz += nz;
         }
-        {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*, int))VF(p, 8))(p, 0);
-        }
-        FUN_01045200(this, &h, mi->mpField70);
-        {
-            cHandle hi = h;
-            if (hi.mpObj != 0) {
-                void* p = hi.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 0))(p);
-            }
-        }
+        PushF32(&tmp, b->x);
+        PushF32(&tmp, b->y);
+        PushF32(&tmp, b->z);
 
-        void* sel = FUN_01045120(this, h.mpObj, mi->mpField70);
-        if (sel != 0) {
-            float* ca = (float*)((void*(__thiscall*)(void*))FUN_005c65e0)(mi);
-            float* cb = (float*)((void*(__thiscall*)(void*))FUN_005c65e0)
-                            (((void*(__thiscall*)(void*))FUN_00ba6f20)(FUN_00b3d2a0(mi)));
+        sel->SetParam(0xd, tmp.mFirst, (int)(tmp.mLast - tmp.mFirst));
+        if (tmp.mFirst != 0 && ((cVecHdr*)tmp.mFirst - 1)->mPool != 0)
+            FUN_00f47380(tmp.mFirst);
+    }
 
-            VecF32 tmp;
-            tmp.mFirst = 0;
-            tmp.mLast  = 0;
-            tmp.mEnd   = 0;
-            FUN_004e0880(&tmp, 0x1c5);
-
-            V3 va;
-            va.x = ca[0]; va.y = ca[1]; va.z = ca[2];
-            V3 vb;
-            vb.x = cb[0]; vb.y = cb[1]; vb.z = cb[2];
-
-            float dx = vb.x - va.x;
-            float dy = vb.y - va.y;
-            float dz = vb.z - va.z;
-            float len = 1.0f / (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-            V3 n;
-            n.x = dx * len * g_1488874;
-            n.y = dy * len * g_1488874;
-            n.z = dz * len * g_1488874;
-
-            PushF32(&tmp, va.x);
-            PushF32(&tmp, va.y);
-            PushF32(&tmp, va.z);
-            PushF32(&tmp, n.x);
-            PushF32(&tmp, n.y);
-            PushF32(&tmp, n.z);
-            PushF32(&tmp, va.x);
-            PushF32(&tmp, va.y);
-            PushF32(&tmp, va.z);
-
-            float* pd = (float*)FUN_00b3d2a0(mi);
-            PushF32(&tmp, pd[0]);
-            PushF32(&tmp, pd[1]);
-            PushF32(&tmp, pd[2]);
-
-            int nverts = (int)(tmp.mFirst - (float*)tmp.mFirst) + 4;
-            ((void(__thiscall*)(void*, float*, int, int))VF(h.mpObj, 0x44))
-                (h.mpObj, (float*)tmp.mFirst, nverts, 0);
-            FUN_00f47380((float*)tmp.mFirst);
-        }
-
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
+    for (void** b = vec.mFirst; b < vec.mLast; ++b) {
+        void* p = *b;
+        if (p != 0)
             ((void(__thiscall*)(void*))VF(p, 4))(p);
-        }
     }
-
-done:
-    {
-        void** b = vec.mFirst;
-        void** e = vec.mLast;
-        while (b < e) {
-            void* p = *b;
-            if (p != 0)
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            ++b;
-        }
-        if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            FUN_00f47380(vec.mFirst);
-    }
+    if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
+        FUN_00f47380(vec.mFirst);
 }
 
 // @ 0x010468f0
@@ -2260,12 +2177,11 @@ void cPropView::Pump_010468f0(uint32_t key)
 {
     // ---- phase 1: scan the game-data view list for the best renderable ----
     void* a = FUN_00feb9f0();
-    if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
+    if (FUN_00fecbf0(a)) {
         void* ctx = SP_RelationshipManager();
-        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(FUN_00b3d300());
+        void* e1  = FUN_00f67d90(FUN_00b3d300());
         void* e2  = FUN_01021090();
-        void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)
-                        (((void*(__cdecl*)())FUN_01021240)());
+        void* clr = cCivData_GetCities(FUN_01021240());
 
         cGameRoot* root = (cGameRoot*)FUN_01002bd0();
         cViewList* list = (cViewList*)root->mpField30;
@@ -2276,11 +2192,11 @@ void cPropView::Pump_010468f0(uint32_t key)
             cListNode* node = (cListNode*)it;
             void* item = node->mpField10;
             if (item != e2
-                && ((bool(__thiscall*)(void*, void*))FUN_00c7a710)(e1, item)
-                && !((bool(__thiscall*)(void*, void*, void*))FUN_00d01f20)(ctx, item, e2)) {
-                void* o = ((void*(__thiscall*)(void*))FUN_00ba9370)(FUN_00b3d2a0(item));
+                && FUN_00c7a710(e1, 0, item)
+                && !FUN_00d01f20(ctx, 0, item, e2)) {
+                void* o = StarManager()->GetEmpireByID((int)item);
                 if (o != 0
-                    && ((bool(__thiscall*)(void*, void*, void*))FUN_00c75d70)(e1, o, 0)) {
+                    && FUN_00c75d70(e1, 0, o, 0)) {
                     void*        tag = FUN_00feb9f0();
                     cContainer*  cnt = (cContainer*)FUN_00c308d0(o);
                     float        best = g_1499dac;
@@ -2294,9 +2210,8 @@ void cPropView::Pump_010468f0(uint32_t key)
                         for (void** k = lst->mFirst; k != lst->mLast; ++k) {
                             void* sub = *k;
                             if (FUN_00b8dab0(sub) == 5
-                                && ((bool(__thiscall*)(void*, void*, void*))FUN_00fee3d0)(tag, o, sub)) {
-                                float f = ((float(__thiscall*)(void*, void*))FUN_010434c0)
-                                              (((void*(__thiscall*)(void*))FUN_005c65e0)(cand), clr);
+                                && FUN_00fee3d0(tag, 0, o, sub)) {
+                                float f = FUN_010434c0(cCivData_GetCities(cand), clr);
                                 if (f > best) {
                                     best    = f;
                                     bestObj = cand;
@@ -2326,16 +2241,13 @@ void cPropView::Pump_010468f0(uint32_t key)
     req.mField18 = 0;
     req.mField00 = 0x1ff1;
     req.mField0c = g_13eb1bc;
-    req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
+    req.mField10 = FUN_00ffbfd0(FUN_00ffbe50());
 
-    void* r = FUN_01021240(&req, &vec);
-    void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = FUN_00b3d2a0(s);
-    ((void(__thiscall*)(void*))FUN_00bb1080)(t);
+    StarManager()->GetStarRecords(cCivData_GetCities(FUN_01021240()), &req, &vec);
 
     for (void** it = vec.mFirst; it != vec.mLast; ++it) {
         void* obj = *it;
-        if (((bool(__thiscall*)(void*, int))FUN_00bba870)(obj, 1))
+        if (FUN_00bba870(obj, 0, 1))
             Bind(obj, key, 0x7a10d0cdu);
     }
 
