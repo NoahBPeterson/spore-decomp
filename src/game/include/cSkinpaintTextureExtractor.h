@@ -38,7 +38,7 @@ class cSkinpaintTextureExtractor : public EA::Messaging::IHandler /* +0x0 */, pu
   virtual void Start();                                                  // slot 4, (no retail slot)
   virtual bool Render();                                                 // slot 5, (no retail slot)
 
-  cSkinpaintTextureExtractor(int, unsigned int, unsigned int, bool, int, bool); // dev only
+  cSkinpaintTextureExtractor(int, unsigned int, unsigned int, bool, int, bool, bool); // 0x0051c470
 
  public:  // data (retail offsets)
   unsigned int mInstance;                                      // 0x018 relaid
@@ -47,6 +47,7 @@ class cSkinpaintTextureExtractor : public EA::Messaging::IHandler /* +0x0 */, pu
   int mDXTQuality;                                             // 0x024 relaid
   bool mDropMipLevel;                                          // 0x028 relaid
   bool mSave;                                                  // 0x029 relaid
+  bool mProgressive;                                           // 0x02a (retail constructor 0x0051c470 stores its 4th argument here)
   unsigned int mDXTJobsComplete;                               // 0x02c relaid
   EA::AutoRefCount<SP::cImageDataVectorRC> mMips;              // 0x030 relaid
   EA::Messaging::AutoHandler mAutoMsg;                         // 0x034 relaid
