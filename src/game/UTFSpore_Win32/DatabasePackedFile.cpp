@@ -571,7 +571,7 @@ public:
     bool RemoveFile(const void* key, void* out);         // 0x8db850
     bool Read(void* buf, unsigned a3, unsigned count, char flag); // 0x8db9b0
     int GetFiles(void* vec, void* filter);               // 0x8dbcf0
-    unsigned GetAllFiles(int a2, unsigned a3, int a4, void* vec); // 0x8dbdb0
+    unsigned GetAllFiles(void* vec); // 0x8dbdb0 (returns the element count)
     void PutFileInfo(int a1, int* info);                 // 0x8dbeb0
 };
 struct RBTree {
@@ -2819,12 +2819,13 @@ int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
 }
 
 // @ 0x008dbdb0
-unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, void* vec)
+unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(void* vec)
 {
-    (void)a4;
+    unsigned a2 = mItemsMap.mnElementCount;
+    unsigned a3 = 0;
     HTNode** big = (HTNode**)((void* (__thiscall*)(void*, unsigned, const char*, int))
                               (*(void***)mpAllocator)[8 / 4])(
-        mpAllocator, mItemsMap.mnElementCount * 4, (const char*)0x140a248, 0);
+        mpAllocator, mItemsMap.mnElementCount * 4, "Resource/PFIndex", 0);
     HTNode** pb = mItemsMap.mpBucketArray;
     HTNode* p = *pb;
     if (p == 0) {
@@ -2839,7 +2840,6 @@ unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, 
         p = p->mpNext;
         while (p == 0) { ++pb; p = *pb; }
     }
-    a3 &= 0xffffff00;
     FUN_008dbba0(big, (char*)big + a2 * 4, (void*)a3);
     for (HTNode** q = big; q < out; ++q) {
         char* w = *(char**)((char*)vec + 4);
@@ -2857,7 +2857,7 @@ unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, 
     }
     ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)mpAllocator))[0xc / 4]))(
         mpAllocator, big, 0);
-    return a3;
+    return a2;
 }
 
 // @ 0x008dbeb0
