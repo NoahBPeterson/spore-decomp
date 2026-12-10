@@ -72,14 +72,7 @@ using SP::cAnimatingCreature;
 using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cSPUIEventLog; }
-namespace SP { ::SP::cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
-namespace SP { class cSPToolManager; }
-namespace SP { ::SP::cSPToolManager* ToolManager(); }  // 0x00b3d390
-=======
 void FUN_00c004a0();  // 0x00c004a0
->>>>>>> origin/main
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
@@ -3863,6 +3856,7 @@ public:
 extern "C" void  FUN_00bd1ab0();                 // 0xbd1ab0
 extern "C" void  FUN_00b21340();                 // 0xb21340  cGameNounManager::GetGameDataVector
 extern "C" void  FUN_00bf1780();                 // 0xbf1780
+extern "C" void* __cdecl FUN_00b3d390();                                      // 0x00b3d390 SP::ToolManager
 extern "C" void  FUN_01050070();                 // 0x1050070 SP::cSPToolManager::UseToolStart
 extern "C" void  FUN_00b25ca0();                 // 0xb25ca0  cGameNounManager::GetCivilizationList
 extern "C" void* __cdecl FUN_00b3d2c0(int, int); // 0xb3d2c0  SP::RelationshipManager
@@ -5131,6 +5125,7 @@ virtual void v8c();
 };
 void*    __cdecl NounManager_s00be_b6d0();                                    // 0x00b3d300
 int      __cdecl GetPlayerEmpireOrMinus1();                        // 0x00b1f9d0
+void*    __cdecl EventLog();                                       // 0x00b3d3e0
 uint32_t __cdecl FNV1_String16(const void* s, uint32_t hash, int len); // 0x00932f30
 float    __cdecl FUN_00b685e0(void* obj);                          // 0x00b685e0
 void     __cdecl FUN_00b69930(void* obj, float f, int a);          // 0x00b69930
@@ -7127,7 +7122,7 @@ void CStub::FUN_00bdc1a0(int kind, int param)
     pos[1] = base[1] + dy;
     pos[2] = base[2] + dz;
     float* circ = m320 ? (float*)((char*)m320 + 0x34) : 0;
-    ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tgt, circ, pos, -1, 0, 0, 1);
+    ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tgt, circ, pos, -1, 0, 0, 1);
     if (kind == 1) {
         void** list = (void**)((NounMgrStub*)nounMgr())->FUN_00b25ca0();
         void** begin = (void**)*list;
@@ -9669,7 +9664,7 @@ void S::FUN_00be41b0()
       vec[2] = q[2] + z * inv * 10.0f;
       char* t = mp320;
       if (t) t += 0x34;
-      ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
+      ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
       ++count;
       ((char*)elem)[0x762] = 1;
     }
@@ -9716,7 +9711,7 @@ void S::FUN_00be4400()
       vec[2] = q[2] + z * inv * 60.0f;
       char* t = mp320;
       if (t) t += 0x34;
-      ((ToolMgrStub*)SP::ToolManager())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
+      ((ToolMgrStub*)FUN_00b3d390())->UseToolStart(tool, t, vec, -1, 0, 0, 1);
       ((char*)elem)[0x762] = 1;
     }
   }
@@ -11105,7 +11100,7 @@ void Sim_s00be_b6d0::sub_beb6d0()
         if ((uint32_t)(t >> 32) == 0 && (uint32_t)t <= 999) {
             void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)sub_034 + 4))(sub_034);
             uint32_t h = FNV1_String16(s, 0x811c9dc5, 1);
-            ((EventLogOps*)SP::EventLog())->RemoveAllEventsOfSameType(0x38320b95, 0, h);
+            ((EventLogOps*)EventLog())->RemoveAllEventsOfSameType(0x38320b95, 0, h);
         }
     }
 

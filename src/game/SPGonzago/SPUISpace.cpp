@@ -50,21 +50,7 @@ using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
-<<<<<<< HEAD
-namespace SP { class cSPSpaceTrading; }
-namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
-namespace SP { class cGameInputManager; }
-namespace SP { ::SP::cGameInputManager* GameInputManager(); }  // 0x00b3d250
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
-char __stdcall FUN_0106b7e0(void*, void*);  // 0x0106b7e0
-=======
 void* SP_GetGameTerrainCursor();  // 0x00b30d70
->>>>>>> origin/main
 unsigned int TerraDistClass(float, float);  // 0x00fc2080
 void NoOp();  // 0x00c2e4e0
 struct Blk28;
@@ -421,6 +407,7 @@ extern const u32         kIconTableB[];    // 0x0149c1b0
 void* SP_NounManager();                    // 0x00b3d300
 void* SP_SpaceGameGet();                   // 0x01002bd0
 void* SP_GameTimeManager();                // 0x00b3d380
+void* SP_GameInputManager();               // 0x00b3d250
 void* SP_CommManager();                    // 0x00b3d4a0
 void* SP_WindowManager();                  // 0x0067caa0
 void* SP_GetActivePlanet();                // 0x01021260
@@ -954,6 +941,7 @@ static __forceinline void VCallV2u(void* o, u32 off, u32 a, u32 b) {
 extern uint32_t DAT_015b9108;   // 0x015b9108
 extern void*    DAT_01667bac;   // 0x01667bac  eastl::gEmptyString16
 extern uint32_t DAT_01667bae;   // 0x01667bae
+extern void* FUN_00b3d3d0();                                            // 0xb3d3d0
 extern void* FUN_00b3d3f0(int a, int b);                                // 0xb3d3f0
 extern void* FUN_00b3d3e0(int,int,int,int,int,int);                     // 0xb3d3e0 SP::EventLog
 extern void* FUN_00a206f0();                                            // 0xa206f0 EA::Audio::GetSystemAT
@@ -964,6 +952,7 @@ extern void* FUN_0067de30();                                            // 0x67d
 extern void  FUN_006a1360(void* prop, int key, void* out);              // 0x6a1360 SP::GetPropertyAsText
 extern void  FUN_006a12a0(void* prop, int key, void* out);              // 0x6a12a0 SP::GetPropertyAsKeyInstance
 extern void  FUN_00806230(void* res, void** out, int a, int b, int c);  // 0x806230 CreateImageFromResource2
+extern void* FUN_0067dcd0();                                            // 0x67dcd0 EA::ResourceMan::GetManager
 extern void* FUN_009512c0();                                            // 0x9512c0
 extern void* FUN_009512d0(int a, int b, const char* name, void* c);     // 0x9512d0
 extern void* FUN_00c37230(void* a, void* b, void* c);                     // 0xc37230
@@ -2364,6 +2353,7 @@ extern "C" int   __cdecl FUN_01021090();                        // GetPlayerEmpi
 extern "C" void* __cdecl FUN_01002bd0(int);                     // SpaceGameGet
 extern "C" void* __cdecl FUN_0067dcc0();                        // MessageServer
 extern "C" void* __cdecl FUN_00b3d470();                        // GetTerraformingManager-ish
+extern "C" void* __cdecl FUN_00b3d350();                       // SP::PlanetModel
 #define VF(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 struct Key12_bbca30 { int a, b, c; };   // a resource key (instance, type, group)
 
@@ -2553,6 +2543,7 @@ virtual void w77();
 void* ConfigManager();                                   // 0x0067dd30
 void* SpaceGameGet_s0106_5c30();                                    // 0x01002bd0
 void* GetUFOSimulator_s0106_5c30();                                 // 0x00ffbe50
+void* App();                                             // 0x0067dd10
 void* __stdcall GameTimeManager(uint id);               // 0x00b3d380
 struct SpGameTime {                                     // 0x4bf38a9 singleton
     void IncPauseGate();                                // 0x00b32220
@@ -5200,12 +5191,9 @@ void*    GetUFOSimulator_s0107_27e0();                          // 0x00ffbe50, c
 uint8_t  FUN_00ffc0c0(void* ecx);                    // 0x00ffc0c0, thiscall, no args
 void*    FUN_01021240_s0107_27e0();                             // 0x01021240, cdecl, no args
 void*    GetPlayerEmpire_s0107_27e0();                          // 0x01021300, cdecl, no args
-<<<<<<< HEAD
-void*    GetGameTerrainCursor();                     // 0x00b30d70, cdecl, no args
-=======
 void*    GameInputManager();                         // 0x00b3d250, cdecl, no args
->>>>>>> origin/main
 void*    GameTimeManager_s0107_27e0();                          // 0x00b3d380, cdecl, no args
+void*    GetResourceManager();                       // 0x0067dcd0, cdecl, no args
 void*    GetUpdater490();                            // 0x00b3d490, cdecl, no args
 void*    GetSpeciesManager_s0107_27e0();                        // 0x00401090, cdecl, no args
 void*    FUN_00b3d3f0_s0107_27e0();                             // 0x00b3d3f0, cdecl, no args
@@ -6392,7 +6380,7 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int pTargetKey)
     pl->F_c71da0(t0);
     if (planet == FUN_01021260()) {
         if (FUN_01021080() == 0) {
-            TObj* pm = (TObj*)SP::PlanetModel();
+            TObj* pm = (TObj*)FUN_00b3d350();
             TObj* sub = (TObj*)*(void**)((char*)pm + 0x24);
             if (sub != 0) {
                 TObj* terr = (TObj*)((void*(__thiscall*)(void*))VF(sub, 0x10))(sub);
@@ -6721,7 +6709,7 @@ void __stdcall FUN_01066310(int* src)
 // @ 0x01066390
 float FUN_01066390(float* p, float s)
 {
-    void* viewer = ((AppObj*)SP::App())->GetViewer();
+    void* viewer = ((AppObj*)App())->GetViewer();
     float cam[3];
     ((cViewer*)viewer)->GetCameraLocationInfo(0, 0, cam, 0);
     float a[3];
@@ -7580,7 +7568,7 @@ struct cModalWin_7f60 : public EA::UTFWin::Window {
 void cSPUISpace_s0106_78e0::FUN_01067f60(u32 on)
 {
     u32 flag = *(volatile u32*)&on;
-    cGameInputManager* gim = (cGameInputManager*)SP::GameInputManager();
+    cGameInputManager* gim = (cGameInputManager*)SP_GameInputManager();
     if ((u8)flag) gim->m110 = gim->m110 + 1;
     else          gim->m110 = gim->m110 - 1;
     void* wm = SP_WindowManager();
@@ -8860,7 +8848,7 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
 
     void* tribe = ((Engine*)FUN_01002bd0())->FUN_00bfc5f0();
 
-    void* mgr = SP::SpaceTrading();
+    void* mgr = FUN_00b3d3d0();
     char  ok  = ((Engine*)mgr)->FUN_0103a040();
 
     void* win = ((Engine*)this->mGlobalUI)->FUN_00e012b0(0x664c270);
@@ -9091,7 +9079,7 @@ void cSPUISpace_s0106_ada0::FUN_0106b500(void* item)
 // @ 0x0106b630
 void cSPUISpace_s0106_ada0::FUN_0106b630()
 {
-    ((Engine*)SP::SpaceTrading())->FUN_0103a040();
+    ((Engine*)FUN_00b3d3d0())->FUN_0103a040();
     void* win = ((Engine*)this->mGlobalUI)->FUN_00e012b0(0x664c270);
 
     if (this->mSetiEffect != 0) {
@@ -9185,7 +9173,7 @@ int FUN_0106b860(void* res)
     desc.mType     = DAT_015b9108;
 
     void* out = 0;
-    void* mgr = SP::ResourceManager();
+    void* mgr = FUN_0067dcd0();
     if (out != 0) {
         void* t = out; out = 0;
         ((VFn_v)VSLOT(t, 4))(t);
@@ -11025,7 +11013,7 @@ void SP::cSPUISpace_s0107_27e0::ShowCreatureTooltip(void* pActiveFlag, uint32_t 
         iconKey[2] = DAT_015b9108_s0107_27e0;
 
         void* res = 0;
-        void* mgr = SP::ResourceManager();
+        void* mgr = GetResourceManager();
         ((FnVP2_6)Vt(mgr)[0xc / 4])(mgr, iconKey, &res, 0, 0, 0, 0);
         if (res) {
             void* asset = VCallP1(res, 0xc, 0x30bdee3u);
@@ -11085,7 +11073,7 @@ void SP::cSPUISpace_s0107_27e0::ShowCreatureTooltip(void* pActiveFlag, uint32_t 
 
     void* game2 = SpaceGameGet_s0107_27e0();
     void* spaceUI2 = game2 ? *(void**)((uint8_t*)game2 + 0x14) : 0;
-    ((cInputMgr*)SP::GameInputManager())->mCounter++;
+    ((cInputMgr*)GameInputManager())->mCounter++;
     void* wm = WindowManager_s0107_27e0();
     void* modal = ((FnObj)Vt(wm)[4 / 4])(wm);
     if (modal && (uint8_t*)modal - 4 != 0)
@@ -11222,7 +11210,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
             return true;
         if (GetUniverseContext() != 0)
             return true;
-        void* input = SP::GameInputManager();
+        void* input = GameInputManager();
         ((FnV2)Vt(input)[0x64 / 4])(input, 0x37ab944u, 1);
         void* cursor = SP_GetGameTerrainCursor();
         VCallV0(cursor, 0x64);

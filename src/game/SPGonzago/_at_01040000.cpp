@@ -19,11 +19,6 @@
 #include "SP/cString.h"
 #include "SP/cTerrainSphere.h"
 #include "EA/COM/IUnknown32.h"
-<<<<<<< HEAD
-namespace SP { class cGameTimeManager; }
-namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
-=======
->>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)

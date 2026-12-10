@@ -4,13 +4,6 @@
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
-<<<<<<< HEAD
-void SelectAbility(int);  // 0x00d48b00
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-int GetRecorderState();  // 0x00435e90
-void* FUN_00d1e830(int);  // 0x00d1e830
-void* FUN_00d1e610();  // 0x00d1e610
-=======
 float F_d200a0(int);  // 0x00d200a0
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 void* FUN_00d1e610();  // 0x00d1e610
@@ -19,7 +12,6 @@ unsigned int F_d1fb30(unsigned int);  // 0x00d1fb30
 int GetRecorderState();  // 0x00435e90
 void SelectAbility(int);  // 0x00d48b00
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
->>>>>>> origin/main
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* SP_GetCurrentGameMode(void);               // 0x00b5b800

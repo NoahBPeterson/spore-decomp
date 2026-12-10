@@ -42,12 +42,6 @@ using SP::cSPEditorBudget;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
-unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
-=======
->>>>>>> origin/main
 float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
 unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
 int WeaponClassFromHash(unsigned int);  // 0x00c9ed00
@@ -660,6 +654,7 @@ virtual void v19();
 // ---- items of slice s00d0a160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl PropertyManager();                          // 0xbd9d10-ish
 extern "C" void* __cdecl MessageServer();                            // 0x67dcc0
+extern "C" void* __cdecl WindowManagerObj();                         // 0x67caa0
 extern "C" void* __cdecl AppObject();                                // SP::App
 extern "C" void* __cdecl NounManagerObj();                           // 0xb3d300
 extern "C" void* __cdecl NounManager(void* noun);                    // 0xb3d300
@@ -5077,19 +5072,19 @@ void cCommunityEditor_s00d0_a160::ShowPlacementCursor()
 {  mpWindowCtrl_2f8->mWindow_04.Slot7c(1, 1);
   WindowCtrl* c = mpWindowCtrl_2f8;
   void* p = (c != 0) ? (void*)&c->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot58(1, p);
+  ((IWindowMgr*)WindowManagerObj())->Slot58(1, p);
   WindowCtrl* c2 = mpWindowCtrl_2f8;
   void* q = (c2 != 0) ? (void*)&c2->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot58(0, q);
+  ((IWindowMgr*)WindowManagerObj())->Slot58(0, q);
 }
 
 // @ 0x00d0a5b0
 void cCommunityEditor_s00d0_a160::HidePlacementCursor()
 {
   void* p = (mpWindowCtrl_2f8 != 0) ? (void*)&mpWindowCtrl_2f8->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot5c(1, p);
+  ((IWindowMgr*)WindowManagerObj())->Slot5c(1, p);
   void* q = (mpWindowCtrl_2f8 != 0) ? (void*)&mpWindowCtrl_2f8->mWindow_04 : 0;
-  ((IWindowMgr*)SP::WindowManager())->Slot5c(0, q);
+  ((IWindowMgr*)WindowManagerObj())->Slot5c(0, q);
   mpWindowCtrl_2f8->mWindow_04.Slot7c(1, 0);
 }
 

@@ -34,12 +34,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new kept
 #include "SP/cGonzagoSubsystem.h"
 using SP::cGonzagoSubsystem;
 #include "rw/math/vpu/Vector3.h"
-<<<<<<< HEAD
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-=======
 float __stdcall FUN_01005c60(unsigned int);  // 0x01005c60
->>>>>>> origin/main
 using EA::Random::RandomLinearCongruential;
 using rw::math::vpu::Vector3;
 using SP::cGonzagoTimer;
@@ -1134,6 +1129,7 @@ void  GetFloatProperty(void* list, uint id, void* out);                        /
 void* SpaceGameGet_s0103_a480();                                                          // 0x01002bd0
 void* StarManager_s0103_a480();                                                           // 0x00b3d2a0
 void* NounManager();                                                           // 0x00b3d300
+void* PlanetModel();                                                           // 0x00b3d350
 void* GetPlayerEmpire();                                                       // 0x01021300
 int   GetCurrentGameMode();                                                    // 0x00b5b800
 void* RBTreeIncrement(void* node);                                             // 0x00921580
@@ -2783,7 +2779,7 @@ void FUN_0103ad50(void* self, int* p2, int a3, int a4)
                 Vec3f apos;
                 a->mPos.get_38(&apos);
                 int angle = a->mPos.get_2c();
-                ModelAd* model = (ModelAd*)SP::PlanetModel();
+                ModelAd* model = (ModelAd*)PlanetModel();
                 int orient = model->build(angle, &apos);
                 a->mPos.set_3c(orient);
                 a->f_c69090();

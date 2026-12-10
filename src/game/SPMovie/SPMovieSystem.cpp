@@ -26,10 +26,6 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "sse_helpers.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
-namespace SP { class cIMaterialManager; }
-namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
 // ---- items of slice s00fd71e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -480,10 +476,7 @@ extern u32   DAT_01493980;
 extern u32   DAT_01493990;
 extern u8    DAT_013eb8a4[];  // "Graphics"
 extern u8    DAT_013ebc58[];  // "App"
-<<<<<<< HEAD
-=======
 void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
->>>>>>> origin/main
 void* __cdecl  FUN_0067dcc0();                       // SP::MessageServer
 void* __cdecl  FUN_0067de20();                       // SP::CheatManager
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0

@@ -36,13 +36,6 @@ using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
-namespace SP { class cSPLivingUniverse; }
-namespace SP { ::SP::cSPLivingUniverse* LivingUniverse(); }  // 0x00b3d460
-=======
->>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
@@ -492,6 +485,7 @@ void __cdecl SP_GetPropertyAsKey(cIUnknown* pValue, uint32_t nKey, Key* pOut);
 void __cdecl SP_Start3dSoundByName(uint32_t nName, cIVisualEffect* pEffect,
                                    float fX, float fY, float fZ);   // 0x00571f80
 void __cdecl FUN_00572020(cIVisualEffect* pEffect, int32_t nMode);  // 0x00572020
+void __cdecl FUN_00b3d460();                     // 0x00b3d460
 int32_t __cdecl FUN_00e98a40(cSpatialObject* pModel);  // 0x00e98a40
 int32_t __cdecl FUN_00c37360();                  // 0x00c37360
 char __cdecl FUN_00c37500();                     // 0x00c37500
@@ -2640,7 +2634,7 @@ void cSPUFOGfx::UpdateTrail()
 
     cSpatialObject* pObj = (cSpatialObject*)pModel;
     bool bInSpace = pObj->m_nKind714 != 0;
-    SP::LivingUniverse();
+    FUN_00b3d460();
     int32_t nContext = SP_GetUniverseContext();
     int32_t nEffectId = 0;
 

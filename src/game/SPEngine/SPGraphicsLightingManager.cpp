@@ -32,13 +32,8 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
-<<<<<<< HEAD
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-=======
 char* FUN_0099efa0(char*, char*, char*);  // 0x0099efa0
 void CalcConeZH(float, float*);  // 0x007831d0
->>>>>>> origin/main
 void CalcHemisphereZH(float*);  // 0x00783380
 void CalcConeZH(float, float*);  // 0x007831d0
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744

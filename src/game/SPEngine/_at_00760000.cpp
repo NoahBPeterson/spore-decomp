@@ -24,10 +24,7 @@ extern const float kDepthBiasStep;
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
 bool FUN_006ddcc0(int, int, int, int);  // 0x006ddcc0
-<<<<<<< HEAD
-=======
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
->>>>>>> origin/main
 using SP::cRenderTargetRectID;
 using EA::Messaging::IHandlerRC;
 

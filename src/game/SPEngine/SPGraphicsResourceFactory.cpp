@@ -48,18 +48,6 @@
 #include "rw/graphics/IndexBuffer.h"
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
-<<<<<<< HEAD
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace SP { class cIMaterialManager; }
-namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
-bool FUN_006ae2f0(char*, void*);  // 0x006ae2f0
-void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
-void* FUN_00761650(int);  // 0x00761650
-=======
->>>>>>> origin/main
 namespace SP { void AddRegistrationCallback(unsigned int, void*); }  // 0x006adfe0
 void* FUN_00761650(int);  // 0x00761650
 void* FUN_00761840(int);  // 0x00761840
@@ -131,10 +119,7 @@ void* __cdecl GetGlobal67de80();                                                
 void* __cdecl MaterialManager();                                                  // 0x0067dd70
 void* __cdecl GetManager();                                                       // 0x0067dcd0
 void* __cdecl GetAsyncMgrRaw();                                                   // 0x0067de70
-<<<<<<< HEAD
-=======
 void* __cdecl MessageServer();
->>>>>>> origin/main
 void __cdecl RemoveRegistrationCallback(int id, void* cb);                        // 0x006ad070
 void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140

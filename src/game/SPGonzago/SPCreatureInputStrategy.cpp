@@ -31,11 +31,6 @@
 #include "SP/cConfigManager.h"
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
-<<<<<<< HEAD
-namespace SP { class cIModelManager; }
-namespace SP { ::SP::cIModelManager* ModelManager(); }  // 0x0067dd80
-=======
->>>>>>> origin/main
 int GetRecorderState();  // 0x00435e90
 void SetCreatureDisplayMode(int, char);  // 0x00d2e4a0
 bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0

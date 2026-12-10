@@ -39,14 +39,7 @@ extern "C" char g_16ac2c8[];
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SPGonzago/cSPUIPosseItemBase.h"
-<<<<<<< HEAD
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-=======
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
->>>>>>> origin/main
 bool FUN_00e217c0(void*, void*);  // 0x00e217c0
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -877,10 +870,6 @@ static inline void ReleaseI(void* p) { ((void (__thiscall*)(void*))VT(p)[1])(p);
 void* __cdecl FUN_00f473a0(u32 size, void* file, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_00b5b800();                              // 0x00b5b800
 void* __cdecl FUN_0067dcc0();                              // 0x0067dcc0
-<<<<<<< HEAD
-float __cdecl FUN_00805080();                              // 0x00805080
-=======
->>>>>>> origin/main
 void* __cdecl FUN_007f81d0(void* out, void* win, float scale, float t, float k, int z); // 0x007f81d0
 void* __cdecl FUN_00cd40b0();                              // 0x00cd40b0
 void  __cdecl FUN_00435ed0(u32 a, void* b);                // 0x00435ed0

@@ -29,15 +29,8 @@ extern "C" char g_13f6b3c[];
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-=======
 class cSPUIShaderProxy;
 cSPUIShaderProxy* AcquireShaderProxy();  // 0x0082f630
->>>>>>> origin/main
 void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
@@ -992,6 +985,7 @@ public:
     virtual void AddPoints(uint32_t a1, uint32_t a2, const Vector4* pPoints,
                            uint32_t a3);         // +0x0c
 };
+void* __cdecl SP_WindowManager();                // 0x0067caa0
 void* __cdecl cSPBoundingBox_AddBoundingBox();   // 0x0067cad0
 void* __cdecl FUN_009512c0();                    // 0x009512c0
 void* __stdcall FUN_009512d0(uint32_t nSize, uint32_t nAlign,
@@ -2139,7 +2133,7 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
 // @ 0x00e362f0
 void cSPUITooltipPanel::Render(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
 {
-    cWindowManager* pManager = (cWindowManager*)SP::WindowManager();
+    cWindowManager* pManager = (cWindowManager*)SP_WindowManager();
     cViewer viewer;
     viewer.Construct();
     viewer.Init(false);

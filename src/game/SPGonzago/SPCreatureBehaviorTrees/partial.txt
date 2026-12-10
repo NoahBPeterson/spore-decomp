@@ -9,4 +9,5 @@
 00d9f130  75  SP::FindPrimaryAgentForSocialBandGroup: approximate; 128 vs 133 B - equiv FAIL (returns 1 where the original returns 2) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d9f2c0  609  SP::SOCIAL_BAND_REACT_Tick: stub only; 11 vs 616 B - the full behaviour tick is not reconstructed flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00d9f580  312  partial_sort over 0x20-byte elements: approximate; 279 vs 222 B - make_heap/loop/pop helper shapes differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00d9f7e0  418  SOCIAL_PROPOSE constructor: stub only; 88 vs 419 B - only field-zeroing is reconstructed flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 return target, ret#0 eax]
 00d9f990  348  vector<0xc>::insert(position,n,value): approximate; 359 vs 390 B - growth/rotate/fill helper usage differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

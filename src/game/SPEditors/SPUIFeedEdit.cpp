@@ -53,21 +53,9 @@ extern void* g_vt_13ec458;
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWinProc.h"
-<<<<<<< HEAD
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cGonzagoPhysics; }
-namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
-namespace SP { class cICheatManager; }
-namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
-char FUN_00e00ac0_impl();  // 0x00e00ac0
-=======
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
 bool ShowSettingsWindow(int);  // 0x006035d0
 void ShowContextSensitiveSporepedia(void*);  // 0x00e02040
->>>>>>> origin/main
 char FUN_00809db0(void*, void const*);  // 0x00809db0
 namespace EA { namespace UTFWin { class Image; } }
 ::EA::UTFWin::Image* GetImageFromTexture(int, int, int, int);  // 0x008060d0
@@ -1696,10 +1684,7 @@ void* __cdecl FUN_009512c0(void);
 void* __cdecl FUN_009512d0(int, int, const char*, void*);
 void  __cdecl FUN_008085d0(void*, void*, int, int, int);
 void UpdateMouseFocus(int v);  // 0x00804f50
-<<<<<<< HEAD
-=======
 void* __cdecl SP_EffectsManager(void);                          // 0x67ddd0
->>>>>>> origin/main
 void* __cdecl SP_WindowManager(void);                           // 0x67caa0
 void* PosseSim_Instance();  // 0xd539d0
 struct S_e277b0 {

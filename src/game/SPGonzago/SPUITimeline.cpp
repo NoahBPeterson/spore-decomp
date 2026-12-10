@@ -38,16 +38,9 @@ using SP::cPropertyList;
 using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cGameTimeManager; }
-namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
-=======
 float FUN_00cdb8b0();  // 0x00cdb8b0
 unsigned int GetGameModeHash();  // 0x00e36c80
 unsigned int GetGameModeIndex(unsigned int);  // 0x00e36f50
->>>>>>> origin/main
 float RandomRange(float, float);  // 0x00572a10
 float FUN_00d386a0();  // 0x00d386a0
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -729,6 +722,7 @@ struct Pool;
 cSPUILayout_s00e3_8ce0* __cdecl FUN_0067de90_s00e3_8ce0();          // 0x0067de90 - active layout
 void*        __cdecl FUN_0067cb30();          // 0x0067cb30
 void*        __cdecl SP_GetCurrentGameMode_s00e3_8ce0(); // 0x00b5b800
+void*        __cdecl SP_GameTimeManager();    // 0x00b3d380
 void*        __cdecl SPUIHelpers_GetMainWindowArea(void* out); // 0x00805ea0
 float        __cdecl SPUIHelpers_GetElapsedSeconds(float a, s32 b, void* c, s32 d); // 0x00805080
 AnimRaw_s00e3_8ce0*     __cdecl SPUICreateWindowAnimationTargetPosition(AnimRaw_s00e3_8ce0* buf, void* wnd,
@@ -840,7 +834,7 @@ struct Rand {
 #define G_LAST_RANDOM   (*(u32*)0x016acc60)
 static u32 NowMs(void)
 {
-  GameTimeMgr* m = (GameTimeMgr*)SP::GameTimeManager();
+  GameTimeMgr* m = (GameTimeMgr*)SP_GameTimeManager();
   u64_s00e3_8ce0 t = m->GetTicks();
   return (u32)(t / 1000);
 }
@@ -1986,6 +1980,7 @@ struct cSPUILayoutManager_s00e3_eca0 {
     void PreloadModelBounds();
 };
 struct ModelHash;
+void*    EA_ResourceMan_GetManager();                             // 0x0067dcd0
 PropertyManager* SP_PropertyManager();                            // 0x0067de30
 bool     SP_GetPropertyAsKeyInstance(Property* pProp, uint32_t prop,
                                      uint32_t* pOut);             // 0x006a12a0
@@ -2664,9 +2659,11 @@ extern "C" void __cdecl EA_Messaging_RemoveHandler(void* server, void* a, void* 
 extern char gVt_1481eb4[], gVt_1481e98[], gVt_1481e48[], gVt_1481e44[], gVt_1481e2c[];
 extern char gVt_13eb938[], gVt_13eb394[];
 extern "C" void* __cdecl GetPlayerEmpire();                                          // 0x01021300
+extern "C" void* __cdecl ResourceMan_GetManager();                                   // 0x0067dcd0
 extern "C" void* __cdecl MsgServer();                                                // 0x0067dcc0
 extern "C" void* __cdecl FUN_0067de40();                                             // 0x0067de40
 extern "C" void* __cdecl FUN_0067cab0();                                             // 0x0067cab0
+extern "C" void* __cdecl GameTimeManager();                                          // 0x00b3d380
 bool CreateAndBindEditorImage(void* pHost, void* pKey);  // 0x00e3a6b0
 extern "C" void  __cdecl FUN_00e3b0f0(void* pThis);                                  // 0x00e3b0f0
 extern "C" void  __cdecl FUN_00e3b180(void* pThis);                                  // 0x00e3b180
@@ -5274,7 +5271,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
             ak.mGroup    = gKeyA_15accc8 ? gKeyA_15accd0 : gKeyB_15accdc;
 
             void* hRes = 0;
-            IResourceManager* pMan = (IResourceManager*)SP::ResourceManager();
+            IResourceManager* pMan = (IResourceManager*)ResourceMan_GetManager();
             if (hRes) { void* p = hRes; hRes = 0; ((AssetMeta*)p)->Release(); }
             pMan->Find(&ak, &hRes, 0, 0, 0, 0);
 
@@ -5352,7 +5349,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
         IMessageServer_s00e3_dca0* pMsg = (IMessageServer_s00e3_dca0*)MsgServer();
         pMsg->Post(0x490a868, (void*)&pKey, 0);
         if (bFlag) {
-            void* pGT = SP::GameTimeManager();
+            void* pGT = GameTimeManager();
             IncPauseGate(pGT, 0x4bf38a7);
         }
     } else {
@@ -5362,7 +5359,7 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
         if (mb48c)
             FUN_00e3b180(this);
         if (bFlag) {
-            void* pGT = SP::GameTimeManager();
+            void* pGT = GameTimeManager();
             DecPauseGate(pGT, 0x4bf38a7);
         }
         IMessageServer_s00e3_dca0* pMsg = (IMessageServer_s00e3_dca0*)MsgServer();
@@ -5420,7 +5417,7 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
         ak.mType     = 0x30bdee3;
         ak.mGroup    = v1e4;
         void* hRes = 0;
-        IResourceManager* pMan = (IResourceManager*)SP::ResourceManager();
+        IResourceManager* pMan = (IResourceManager*)ResourceMan_GetManager();
         if (hRes) {
             void* pOld = hRes;
             hRes = 0;
@@ -5644,7 +5641,7 @@ void cSPUILayoutManager_s00e3_eca0::PreloadModelBounds()
     KeyVector12  models  = { 0, 0, 0 };
     ResourceKey_s00e3_eca0  listKey = { 0x013f662c, 0x00b1b104, 0xe1d7164f };
 
-    ((ModelManager*)SP::ResourceManager())->GetModels(&models, &listKey, 0);
+    ((ModelManager*)EA_ResourceMan_GetManager())->GetModels(&models, &listKey, 0);
 
     ResetTree(m_worlds);
     ResetTree(m_bounds);

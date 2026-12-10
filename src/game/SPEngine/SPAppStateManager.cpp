@@ -26,12 +26,6 @@
 #include <string.h>
 #include <intrin.h>
 #include <math.h>
-<<<<<<< HEAD
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-=======
->>>>>>> origin/main
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -169,6 +163,7 @@ struct ICheatMgr {
 ICheatMgr* CheatManager();                                                     // 0x0067de20
 struct cMessageServer;
 cMessageServer* MessageServer();                                               // 0x0067dcc0
+void* EffectsManager();                                                        // 0x0067ddd0
 void SetMessageString8(void* msg, int a, const void* s);                       // 0x00618bd0
 void* SP_CheatManager();
 void __cdecl FUN_008df050(void* first, void* last, void* result);              // 0x008df050
@@ -906,7 +901,7 @@ void cAppStateManagerOps::PerformActionsView(int idx)
             }
         }
     }
-    void* em = SP::EffectsManager();
+    void* em = EffectsManager();
     if (em) {
         for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
             cAppFlagSetting* flag = &actions->mEffectAppFlags[k];

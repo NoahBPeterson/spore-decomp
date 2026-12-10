@@ -53,11 +53,6 @@ extern "C" char g_1579e2c[];
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
-=======
->>>>>>> origin/main
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 float StarSpanRadius(int);  // 0x00c84420
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;

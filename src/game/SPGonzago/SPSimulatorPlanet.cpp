@@ -46,10 +46,6 @@ using SP::cGonzagoTimer;
 using SP::cSPTimer;
 using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
-<<<<<<< HEAD
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-=======
 bool FUN_0102b690(int, int, unsigned int);  // 0x0102b690
 struct ResourceKey;
 struct Vec3;
@@ -58,7 +54,6 @@ class cZooMarkerMgr;
 namespace SP { void SetZooMarker(cZooMarkerMgr*, ResourceKey const*, Vec3 const*, cSpaceNoun*); }  // 0x01043fd0
 int FUN_00ff53f0(int);  // 0x00ff53f0
 char IsHostileToAll(void*);  // 0x0102c600
->>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using rw::math::vpu::Quaternion;
 
@@ -533,6 +528,7 @@ extern void  __cdecl FUN_00c74a30(void* a);                // 0x00c74a30
 extern void  __cdecl FUN_00c74860(void* a);                // 0x00c74860
 extern void  __cdecl FUN_00f924e0(void* a, float f);       // 0x00f924e0
 extern void  __cdecl FUN_00dd85c0(void* a, void* b);       // 0x00dd85c0
+extern void* __cdecl SP_PropertyManager();                 // 0x0067de30
 extern void  __cdecl SP_GetPropertyAsKeyInstance(void* a, unsigned k, void* out);  // 0x006a12a0
 extern void* __cdecl SP_CreateNoun(void* self, unsigned key);    // 0x00b20c60
 extern void* __cdecl SP_QuaternionFromDirections(void* q, void* d, void* up);      // 0x00698180
@@ -2909,7 +2905,7 @@ void FUN_00ff8560(int param_1, float* param_2, unsigned param_3)
     if (taken == 0)
         FUN_00ac9200(param_2);
 
-    void* pm   = SP::PropertyManager();
+    void* pm   = SP_PropertyManager();
     SP_GetPropertyAsKeyInstance(pm, 0x30608f0bu, param_2);
     void* tool = SP_CreateNoun(SP_NounManager(), 0x4e3fab5u);
     void* prop = tool ? ((RCObject*)tool)->v0c(0x4e3faaf) : 0;

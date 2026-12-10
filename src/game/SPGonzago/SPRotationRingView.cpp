@@ -17,12 +17,6 @@ extern "C" char g_1486b1c[];
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
-=======
->>>>>>> origin/main
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
@@ -38,11 +32,7 @@ extern float g_defB;            // 0x016c5a68
 extern float g_k13ebc68;        // 0x013ebc68  (1.0f)
 struct V3 { float x, y, z; };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
-<<<<<<< HEAD
-float __cdecl GetPropertyF(uint32_t group, int a, uint32_t prop, float def);  // 0x00bcea30
-=======
 void* __cdecl FUN_0067de30();                                       // 0x0067de30
->>>>>>> origin/main
 void  __cdecl FUN_006bb5e0();                                       // 0x006bb5e0
 void  __cdecl FUN_006bb600();                                       // 0x006bb600
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))

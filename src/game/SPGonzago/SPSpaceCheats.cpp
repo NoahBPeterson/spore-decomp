@@ -26,19 +26,10 @@ extern "C" char g_1495c98[];
 using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-=======
->>>>>>> origin/main
 unsigned int SPIDFromName(char const*);  // 0x00571cf0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
 unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
-<<<<<<< HEAD
-namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
-=======
->>>>>>> origin/main
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
 
@@ -213,10 +204,7 @@ u32   FUN_00c37120();                                         // 0xc37120
 void  FUN_00c3daa0(float f);                                  // 0xc3daa0
 void* FUN_00b3d2a0(void* p);                                  // 0xb3d2a0  StarManager
 void* FUN_00b3d300();                                         // 0xb3d300  NounManager
-<<<<<<< HEAD
-=======
 void* FUN_00b3d350();                                         // 0xb3d350  PlanetModel
->>>>>>> origin/main
 void* FUN_00ffbe50();                                         // 0xffbe50  GetUFOSimulator
 void* FUN_00bb57b0(void* p);                                  // 0xbb57b0
 void* FUN_00bba790(void* p);                                  // 0xbba790

@@ -40,16 +40,11 @@ using EA::UTFWin::Image;
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
-<<<<<<< HEAD
-float RandomRange(float, float);  // 0x00572a10
-int FUN_00921340(unsigned int);  // 0x00921340
-=======
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
 void UpdateCreatureToolInteractions(void*);  // 0x00c238b0
 int FUN_00921340(unsigned int);  // 0x00921340
 void FUN_00d9aa20(void*);  // 0x00d9aa20
 float RandomRange(float, float);  // 0x00572a10
->>>>>>> origin/main
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)

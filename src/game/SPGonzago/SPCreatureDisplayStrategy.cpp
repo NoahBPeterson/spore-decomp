@@ -25,11 +25,6 @@
 #include <string.h>
 using SP::cSPTimer;
 #include "rw/math/vpu/Vector3.h"
-<<<<<<< HEAD
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
-=======
->>>>>>> origin/main
 int FUN_00921340(unsigned int);  // 0x00921340
 void RefreshUITooltips();  // 0x00b6c280
 using SP::cString;

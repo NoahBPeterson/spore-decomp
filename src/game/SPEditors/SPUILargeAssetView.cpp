@@ -9,12 +9,7 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
-<<<<<<< HEAD
-namespace SP { class cIAppSystem; }
-namespace SP { ::SP::cIAppSystem* AppSystem(); }  // 0x0067dd00
-=======
 char FUN_00809db0(void*, void const*);  // 0x00809db0
->>>>>>> origin/main
 void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 

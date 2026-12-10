@@ -25,20 +25,6 @@ extern const float kNodeRatioThreshold;
 #include "cSPUIPosse.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Allocator/GlobalOperators.h"
-<<<<<<< HEAD
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-namespace SP { class cSPUIEventLog; }
-namespace SP { ::SP::cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
-namespace SP { class cGameCameraController; }
-namespace SP { ::SP::cGameCameraController* ActiveGameCamera(); }  // 0x00b3d280
-float* FUN_00ca10a0();  // 0x00ca10a0
-namespace EA { namespace Messaging { class IHandler; } }
-namespace EA { namespace Messaging { class Server; } }
-namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-=======
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(::EA::Messaging::Server*, ::EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -47,7 +33,6 @@ namespace eastl { struct rbtree_node_base; }
 namespace eastl { void RBTreeErase(::eastl::rbtree_node_base*, ::eastl::rbtree_node_base*); }  // 0x00921880
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
->>>>>>> origin/main
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanet;
 using SP::cCivilization;
@@ -264,10 +249,7 @@ typedef unsigned int u32;
 void  __cdecl FUN_00ce8d00(void*, void*, void*);                   // 0x00ce8d00
 void* __cdecl FUN_00cf74c0();                                      // 0x00cf74c0 cCivModeStrategy::Get
 void  __fastcall FUN_00cf74d0(void* self, void* edx);                                      // 0x00cf74d0
-<<<<<<< HEAD
-=======
 void* __cdecl FUN_00b3d280();                                      // 0x00b3d280 GetCameraCtl
->>>>>>> origin/main
 void* __cdecl FUN_00b3d350();                                      // 0x00b3d350 PlanetModel
 void* __cdecl FUN_00b30d70();                                      // 0x00b30d70 GetGameTerrainCursor
 void* __cdecl FUN_0067ddd0();                                      // 0x0067ddd0 EffectsManager

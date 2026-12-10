@@ -20,12 +20,7 @@ extern "C" char g_146f688[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPGameDataUFO.h"
-<<<<<<< HEAD
-namespace SP { class cGameTimeManager; }
-namespace SP { ::SP::cGameTimeManager* GameTimeManager(); }  // 0x00b3d380
-=======
 void* FUN_01021370();  // 0x01021370
->>>>>>> origin/main
 int FUN_0102b010(void*, unsigned int, unsigned int);  // 0x0102b010
 using SP::cSpatialObject;
 using SP::cEmpire;

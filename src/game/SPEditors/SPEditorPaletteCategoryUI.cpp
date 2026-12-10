@@ -37,12 +37,6 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
-<<<<<<< HEAD
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
-=======
->>>>>>> origin/main
 void KillSeti(int);  // 0x004a88d0
 void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using SP::cString;
@@ -723,6 +717,7 @@ class IMessageServer {
 }
 }
 namespace SP {
+EA::Messaging::IMessageServer* MessageServer();
 }
 namespace SP {
 struct PageUIEntry_s005c_2d30 {
@@ -2372,7 +2367,7 @@ void cSPPaletteCategoryUI_s005c_2d30::OnPageChanged(int oldIndex, int newIndex)
   msg.mData[0].mUint32 = (uint32_t)this;
   msg.mData[1].mUint32 = newIndex;
   msg.mData[2].mUint32 = oldIndex;
-  SP::MessageServer()->MessageSend(msg.mID, (EA::Messaging::IMessageRC_s005c_2d30*)&msg, 0);
+  MessageServer()->MessageSend(msg.mID, (EA::Messaging::IMessageRC_s005c_2d30*)&msg, 0);
   msg.Destruct();
 }
 }  // namespace SP
@@ -2917,7 +2912,7 @@ void cSPPaletteCategoryUI_s005c_53c0::Init(cSPPaletteCategory_s005c_53c0* data, 
       }
     }
 
-    EA::Messaging::Server* server = (EA::Messaging::Server*)(void*)SP::MessageServer();
+    EA::Messaging::Server* server = (EA::Messaging::Server*)(void*)MessageServer();
     mAutoMsgHandler.mServer = (IMessageServer_s005c_53c0*)server;
     mAutoMsgHandler.mHandler = this;
     mAutoMsgHandler.mIds = gPaletteMsgIds;

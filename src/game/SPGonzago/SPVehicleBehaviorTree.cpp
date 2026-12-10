@@ -59,11 +59,6 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cAStar; }
-namespace SP { ::SP::cAStar* GamePathManager(); }  // 0x00b3d290
-=======
->>>>>>> origin/main
 float fn264b0(void*);  // 0x00f264b0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cCombatant;

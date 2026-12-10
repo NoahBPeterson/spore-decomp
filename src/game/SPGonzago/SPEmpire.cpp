@@ -16,14 +16,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
-<<<<<<< HEAD
-namespace SP { class cSPSpaceTrading; }
-namespace SP { ::SP::cSPSpaceTrading* SpaceTrading(); }  // 0x00b3d3d0
-namespace SP { class cSPUIEventLog; }
-namespace SP { ::SP::cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
-=======
 void MarkNearestColors();  // 0x00b6f180
->>>>>>> origin/main
 char FUN_00b6e1e0(int);  // 0x00b6e1e0
 void ApplyFilterConstraints(void*, char);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
@@ -276,6 +269,7 @@ extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
 void* __cdecl FUN_0067dcc0(void);                              // 0x0067dcc0  MessageServer
 void* __cdecl FUN_00b3d300(void);                              // 0x00b3d300  NounManager
+void* __cdecl FUN_00b3d3e0(void);                              // 0x00b3d3e0  EventLog
 void* __cdecl FUN_01021240(void);                              // 0x01021240
 void* __cdecl FUN_01021080(void);                              // 0x01021080  GetUniverseContext
 void* __cdecl FUN_01021090_s00c3_3ab0(void);                              // 0x01021090  GetPlayerEmpireID
@@ -544,6 +538,7 @@ public:
     virtual void v08();          // +0x08
     virtual void v0c();          // +0x0c
 };
+void*  FUN_00b3d3d0();
 void*  FUN_00b3d3f0();
 void*  MessageServer_67dcc0();
 class cString12;
@@ -2715,7 +2710,7 @@ void SP::cEmpire_s00c3_3ab0::Destroy()
     if (g_16e0d08 != 0) *(void**)((char*)g_16e0d08 + 0x1c) = this;
 
     {
-        void* log = SP::EventLog();
+        void* log = FUN_00b3d3e0();
         ((MC*)log)->f_00dd8640(0x88426556, 0x131a9f54, 0, 0, 1, 0);
     }
 
@@ -3256,7 +3251,7 @@ void cEmpire_s0106_4990::Init_01064fd0()
     if (!differ)
         return;
 
-    SP::SpaceTrading();
+    FUN_00b3d3d0();
     mpFeedList->FUN_00662920(0);
     (void)0;
 

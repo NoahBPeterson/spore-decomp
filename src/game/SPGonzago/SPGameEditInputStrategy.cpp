@@ -34,11 +34,6 @@ extern "C" char g_1667bae[];
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "rw/math/fpu/VectorTemplates.h"
-<<<<<<< HEAD
-namespace SP { class cICheatManager; }
-namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
-=======
->>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int GetGameplayMarkerClassId(unsigned int);  // 0x00d15b30
 char* FUN_00b21490(int);  // 0x00b21490

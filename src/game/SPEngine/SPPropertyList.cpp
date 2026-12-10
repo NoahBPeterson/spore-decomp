@@ -20,8 +20,6 @@
 #include <new>
 #include <string.h>
 #include <intrin.h>
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 
 extern "C" long _InterlockedExchange(volatile long*, long);
@@ -44,10 +42,7 @@ void Memset32(void* dest, int value, int count);                              //
 void* MemCopy(void* d, const void* s, size_t n);                              // 0x011e0744
 void PairsCopyBytes(void* dst, const void* src, unsigned int size);           // 0x011e0744
 
-<<<<<<< HEAD
-=======
 void* PropertyManager();                                                      // 0x0067de30
->>>>>>> origin/main
 SP::cPollinator* GetPollinator();                                             // 0x0067cb30
 
 namespace EA {

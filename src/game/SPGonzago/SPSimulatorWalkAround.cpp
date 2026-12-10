@@ -7,20 +7,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/EditorBaseHelpers.h"
-<<<<<<< HEAD
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cIConfigManager; }
-namespace SP { ::SP::cIConfigManager* ConfigManager(); }  // 0x0067dd30
-namespace SP { class cSPSimTicker; }
-namespace SP { ::SP::cSPSimTicker* SimTicker(); }  // 0x00b3d330
-namespace SP { class cGonzagoPhysics; }
-namespace SP { ::SP::cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
-namespace SP { class cIApp; }
-namespace SP { ::SP::cIApp* App(); }  // 0x0067dd10
-=======
 void AudioSetListener3(int, float, float, float);  // 0x009fbc50
->>>>>>> origin/main
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1471064;
@@ -33,10 +20,15 @@ typedef unsigned short u16;
 typedef unsigned long long u64;
 void* __stdcall SP_NounManager(int p);                  // 0x00b3d300 (ret 4)
 void* __cdecl   FUN_00b3d3c0();                         // 0x00b3d3c0
+void* __cdecl   FUN_00b3d310();                         // 0x00b3d310
 void* __cdecl   FUN_00b3d230(int id);                   // 0x00b3d230 (ret 4)
 void* __cdecl   FUN_00b3d4d0();                         // 0x00b3d4d0
 void* __cdecl   SP_NounManager();                       // 0x00b3d300 (no args)
+void* __cdecl   SP_SimTicker();                         // 0x00b3d330
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
+void* __cdecl   SP_App();                               // 0x0067dd10
+void* __cdecl   SP_ConfigManager();                     // 0x0067dd30
+void* __cdecl   SP_EffectsManager();                    // 0x0067ddd0
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
 void* __cdecl   FUN_010408b0();                         // 0x010408b0
 void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
@@ -335,7 +327,7 @@ void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
 // @ 0x010168c0
 void cSPSimulatorWalkAround::ShutdownForGame()
 {
-    void* ticker = SP::SimTicker();
+    void* ticker = SP_SimTicker();
     (**(void(__thiscall**)(void*, void*))(*(void***)ticker + 0x15))(ticker, this);
     while (ClearOldestPlant())
         ;
@@ -385,7 +377,7 @@ void cSPSimulatorWalkAround::FUN_01016950()
     }
     void* hints = FUN_0067cac0(1, 1);
     (**(void(__thiscall**)(void*, int, int))(*(void***)hints + 0))(hints, 1, 1);
-    ((GameMgr*)SP::GonzagoPhysics())->mField_20 = 2;
+    ((GameMgr*)FUN_00b3d310())->mField_20 = 2;
     while (ClearOldestPlant())
         ;
     void* ui = FUN_010666a0();
@@ -393,14 +385,14 @@ void cSPSimulatorWalkAround::FUN_01016950()
         (**(void(__thiscall**)(void*, int))(*(void***)ui + 0))(ui, 1);
     void* b = FUN_00b3d230(0x1103193);
     (**(void(__thiscall**)(void*))(*(void***)b + 0))(b);
-    void* app = SP::App();
+    void* app = SP_App();
     void* av1 = (**(void*(__thiscall**)(void*))(*(void***)app + 0x14))(app);
     void* av2 = (**(void*(__thiscall**)(void*))(*(void***)av1 + 0xe))(av1);
     if (av2 != 0)
         (**(void(__thiscall**)(void*, int))(*(void***)av2 + 3))(av2, 0x303154cd);
     mIsWalkingAround = false;
     if (((void*)FUN_00fd9c60()) != 0) {
-        void* cm = SP::ConfigManager();
+        void* cm = SP_ConfigManager();
         void* v = (**(void*(__thiscall**)(void*, int))(*(void***)cm + 0xc))(cm, 0x679b880);
         void* x = ((void*(__stdcall*)(void*))FUN_00fd9c60)(v);
         (**(void(__thiscall**)(void*))(*(void***)x + 0))(x);
@@ -408,9 +400,9 @@ void cSPSimulatorWalkAround::FUN_01016950()
     mBeamingState = 0;
     mBeamingTimer.Stop();
     (**(void(__thiscall**)(void*))(*(void***)((char*)FUN_00b3d3c0())))(FUN_00b3d3c0());
-    void* em = SP::EffectsManager();
+    void* em = SP_EffectsManager();
     (**(void(__thiscall**)(void*, int, int))(*(void***)em + 0x26))(em, 0x11, 0);
-    void* em2 = SP::EffectsManager();
+    void* em2 = SP_EffectsManager();
     (**(void(__thiscall**)(void*, int, int))(*(void***)em2 + 0x26))(em2, 0x14, 1);
     void* sim = SP_GetUFOSimulator();
     UFOInv* inv = (UFOInv*)((void*(__thiscall*)(void*))(*(void***)sim + 0x10))(sim);

@@ -7,12 +7,7 @@
 #include "SP/eVerbIconCategory.h"
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
-<<<<<<< HEAD
-namespace EA { namespace ResourceMan { class Manager; } }
-namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
-=======
 unsigned int GetEditorConfigValue(unsigned int);  // 0x004d1370
->>>>>>> origin/main
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 unsigned int GetPropIDForAbilityHash(unsigned int);  // 0x004e6920
 namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
@@ -27,6 +22,7 @@ extern "C" void  __cdecl BuildNamedIcon(void* ref, int* host, int param, float r
 extern "C" void  __cdecl Emit7da0(int res, int* host);                          // 0x4e7da0
 extern "C" void  __cdecl Emit6c10(int res, int* host);                          // 0x4e6c10
 extern "C" int   __cdecl InterfaceCastEditor(void** ref);                       // 0x421eb0
+extern "C" void* __cdecl ResourceMan_GetManager2();                             // 0x67dcd0
 
 // ---- items of slice s004e5050 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct VerbObject {
@@ -634,7 +630,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef res;
         res.mp = 0;
-        ResMan* rm = (ResMan*)SP::ResourceManager();
+        ResMan* rm = (ResMan*)ResourceMan_GetManager2();
         if (res.mp != 0) {
             void* tmp = res.mp;
             res.mp = 0;
@@ -661,7 +657,7 @@ char ComputeVerbIconData(Key3 key, uint32_t verbId, int* host, float rate)
     {
         AutoRef res;
         res.mp = 0;
-        ResMan* rm = (ResMan*)SP::ResourceManager();
+        ResMan* rm = (ResMan*)ResourceMan_GetManager2();
         if (res.mp != 0) {
             void* tmp = res.mp;
             res.mp = 0;

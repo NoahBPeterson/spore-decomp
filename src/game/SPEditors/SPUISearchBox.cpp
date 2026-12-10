@@ -18,10 +18,6 @@ extern "C" char g_1400ea4[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
-namespace EA { namespace UTFWin { class IWindowMgr; } }
-namespace SP { ::EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
-namespace EA { namespace Messaging { class Server; } }
-namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 namespace SP { class cSPUIAssetBrowser; }
 namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 namespace SP { class cSPUIAssetBrowser; }
@@ -45,10 +41,7 @@ enum {
 struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
 
-<<<<<<< HEAD
-=======
 void* WindowManager();
->>>>>>> origin/main
 struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
 int GetTutorialToolPrice(void* a, unsigned key, int def); // 0x004e1c30
 void* MessageServer(); // 0x0067dcc0

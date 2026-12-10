@@ -23,26 +23,7 @@ extern "C" void FUN_00d3d420();
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
-<<<<<<< HEAD
-namespace SP { class cStarManager; }
-namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
-namespace SP { class cBundleManager; }
-namespace SP { ::SP::cBundleManager* BundleManager(); }  // 0x00b3d2b0
-namespace SP { class cGameBehaviorManager; }
-namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
-namespace SP { class cPlanetModel; }
-namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
-namespace EA { namespace Swarm { class cIEffectsManager; } }
-namespace SP { ::EA::Swarm::cIEffectsManager* EffectsManager(); }  // 0x0067ddd0
-namespace SP { class cICheatManager; }
-namespace SP { ::SP::cICheatManager* CheatManager(); }  // 0x0067de20
-namespace SP { class cIPropertyManager; }
-namespace SP { ::SP::cIPropertyManager* PropertyManager(); }  // 0x0067de30
-namespace SP { class cGamePlantManager; }
-namespace SP { ::SP::cGamePlantManager* GamePlantManager(); }  // 0x00b3d3b0
-=======
 namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
->>>>>>> origin/main
 void* FUN_00befc00(void*, void*);  // 0x00befc00
 void* FUN_00befbc0(void*, void*);  // 0x00befbc0
 void FUN_01002ee0();  // 0x01002ee0
@@ -53,6 +34,7 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  *SP_NounManager();                         // 0x00b3d300
 extern "C" void  *GetTriggerMgr();                          // 0x00b3d4d0
+extern "C" void  *CheatManager();                           // 0x0067de20
 void * __fastcall SP_GetTerrainSphere(void *self, void *edx);   // 0x00f67d90 cTerrainEditor::GetCurrentTerrainSphere
 extern "C" void  *GetPlayerCivilization(void *mgr);         // 0x00b25fb0
 extern "C" bool   FUN_007cd9c0(void *o);                    // 0x007cd9c0
@@ -205,9 +187,16 @@ cRangeOut __cdecl ForEachNode(cCivNode** first, cCivNode** last, cRangeOut actio
 // ---- items of slice s00cf9ba0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl SP_GetCurrentGameMode();          // 0x00b5b800
 extern "C" void* __cdecl SP_GameTimeManager();             // 0x00b3d380
+extern "C" void* __cdecl SP_EffectsManager();              // 0x0067ddd0
+extern "C" void* __cdecl SP_PropertyManager();             // 0x0067de30
+extern "C" void* __cdecl SP_BehaviorManager();             // 0x00b3d260
+extern "C" void* __cdecl SP_PlanetModel();                 // 0x00b3d350
 extern "C" void* __cdecl SP_TerraformingManager();         // 0x00b3d430
 extern "C" void* __cdecl SP_GetCameraCtl();                // 0x00b3d280
+extern "C" void* __cdecl SP_StarManager();                 // 0x00b3d2a0
 extern "C" void* __cdecl SP_GameInputManager();            // 0x00b3d250
+extern "C" void* __cdecl SP_00b3d3b0();                    // 0x00b3d3b0
+extern "C" void* __cdecl SP_00b3d2b0();                    // 0x00b3d2b0
 extern "C" void* __cdecl SP_0067ddc0();                    // 0x0067ddc0
 extern "C" void* __cdecl SP_00c9efc0();                    // 0x00c9efc0
 extern "C" void* __cdecl SP_01021260();                    // 0x01021260
@@ -1285,7 +1274,7 @@ void FUN_00cf7150()
 // @ 0x00cf7360
 void ShutdownGonzagoSubsystem()
 {
-    void *cm = SP::CheatManager();
+    void *cm = CheatManager();
     void **vtbl = *(void ***)cm;
     typedef void (__thiscall *ExecFn)(void *self, const char *cmd);
     ((ExecFn)vtbl[0x1c / 4])(cm, "globalthermonuclearwar");
@@ -1735,7 +1724,7 @@ void Strat_s00cf_7dc0::OnTechLevelUpgradeButtonPress()
         float f;
         city->FUN_00bd7f70(&vec, &f);
         V3 dir;
-        PlanetModel2* pm = (PlanetModel2*)SP::PlanetModel();
+        PlanetModel2* pm = (PlanetModel2*)SP_PlanetModel();
         V3* d = pm->DirectionToSurfacePosition(&dir, &vec);
         dir = *d;
 
@@ -2190,7 +2179,7 @@ bool __fastcall FUN_00cfa120(void* self)
     int thr = *(int*)((char*)civ + 0x4bc);
     if (civ->RefAtB0() > thr) {
         int* local = 0;
-        int* eff = (int*)SP::EffectsManager();
+        int* eff = (int*)SP_EffectsManager();
         if (local) {
             int* t = local;
             local = 0;
@@ -2269,7 +2258,7 @@ void __cdecl FUN_00cfa410()
         return;
     if (obj->Active() != 0)
     {
-        PropMgr* props = (PropMgr*)SP::PropertyManager();
+        PropMgr* props = (PropMgr*)SP_PropertyManager();
         if (holder != 0) {
             void* old = holder;
             holder = 0;
@@ -2280,7 +2269,7 @@ void __cdecl FUN_00cfa410()
         {
         Universe* uni = (Universe*)SP_01021260();
         void* planet = uni->GetPlanet();
-        ((PM*)SP::PlanetModel())->SetPlanet(planet, 1, 1);
+        ((PM*)SP_PlanetModel())->SetPlanet(planet, 1, 1);
         void* marker = 0;
         if (SP_GetPropertyAsUint32(holder, 0xe01c9c03, &marker) && marker != 0) {
             FUN_00d1c610((int)marker, 0);
@@ -2288,13 +2277,13 @@ void __cdecl FUN_00cfa410()
             uni->Erase9(-9);
             uni->EraseKeyBC();
             uni->EraseKeyD0();
-            ((StarMgr*)SP::StarManager())->Find(uni, 0);
+            ((StarMgr*)SP_StarManager())->Find(uni, 0);
         }
-        void* pm = SP::PlanetModel();
+        void* pm = SP_PlanetModel();
         ((SecBase*)((char*)pm + 4))->SetKey(0x2ccd1d2, &DAT_01654c04);
         void* tfm = SP_TerraformingManager();
         ((TFnPIV)VTFN(tfm, 6))(tfm, 0x2ccd1d2, &DAT_01654c04);
-        void* x = SP::GamePlantManager();
+        void* x = SP_00b3d3b0();
         ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, &DAT_01654c04);
         FUN_00ba1c60(&DAT_01654c04);
         ((Noun*)SP_NounManager())->ProcessPending();
@@ -2332,13 +2321,13 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         return;
     }
 
-    void* eff = SP::EffectsManager();
+    void* eff = SP_EffectsManager();
     ((TFnVII)VTFN(eff, 0x98 / 4))(eff, 0xb, 0);
     RefreshUITooltips();
     this->miState_0xe0 = -1;
 
     if ((void*)newMode == (void*)0x01654c08) {
-        void* p = SP::BundleManager();
+        void* p = SP_00b3d2b0();
         ((TFnV)VTFN(p, 0x5c / 4))(p);
         ((DayStats*)FUN_00b26930())->SysGui();
     }
@@ -2355,7 +2344,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     ((Preload*)this->mpPreloadA_0x10c)->Free();
     ((Preload*)this->mpPreloadB_0x110)->Free();
     FUN_00cfeac0();
-    ((BehaviorMgr*)SP::BehaviorManager())->Clear();
+    ((BehaviorMgr*)SP_BehaviorManager())->Clear();
     ((VehicleTree*)SP_00c9efc0())->Fn7540();
     ((Sub4*)((char*)this - 4))->Fn86d0();
     }
@@ -2431,7 +2420,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         ((TFnVI)VTFN(mgr, 0x28 / 4))(mgr, 0);
         ((TFnV)VTFN(mgr, 0x24 / 4))(mgr);
     }
-    ((BehaviorMgr*)SP::BehaviorManager())->Clear();
+    ((BehaviorMgr*)SP_BehaviorManager())->Clear();
     ((TFnV)VTFN(this, 0x48 / 4))(this);
 }
 
