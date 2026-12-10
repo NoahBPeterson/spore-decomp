@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00959b70  365  b70: complete (bool slot-setup predicate); movzx/lea reg choices + add-vs-sub -4 differ; difftest WEAK (4101 valid, 38.8% coverage, no mismatch); /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast
 00959cf0  146  cf0: complete (slot-change notify via vtable slot 0x4c + GameViewManager event 0xb); regalloc/branch layout differ; difftest PASS (217 valid inputs, 64.2% coverage)
 0095a140  852  UpdateRenderState: complete (ours 1200B vs orig 973B); regalloc/order differ; /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2; difftest UNSUPPORTED (0/400 valid; fault(read) 356, fake-arity 39)
