@@ -154,4 +154,3 @@ extern "C" void __cdecl FUN_00feda00(int a4, int a8)
     ((il2c_vc2*)(t1063))->s7();
     return;
 }
-
