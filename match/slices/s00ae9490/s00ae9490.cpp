@@ -129,7 +129,7 @@ struct StringImpl {
     void FUN_00454cb0(char* first, char* last);          // basic_string::assign, ret 8
 };
 struct HashImpl {
-    void* FUN_00aea1b0(u32 key);                         // hashtable::find, ret 8
+    void* FUN_00aea1b0(void* out, const u32* key);       // hashtable::find, ret 8
 };
 struct TriggerObj {
     void FUN_00ae0930(int a, int b, int c, int d, int e, int f);  // ret 0x18
@@ -196,7 +196,7 @@ struct HashTable {
     u32    mBucketCount;   // +0x00
     void** mpBuckets;      // +0x04
     u32    mEndIndex;      // +0x08
-    void*  FUN_00aea1b0(u32 key);                   // 0x00aea1b0 find
+    void*  FUN_00aea1b0(void* out, const u32* key); // 0x00aea1b0 find (writes the iterator through out)
 };
 struct SpaceTool {
     char   pad00[0x20];
@@ -919,7 +919,9 @@ void Entry::dtor()
 bool SpaceTool::CheckEntry(void* e)
 {
     u32 key = (u32)EI(e, 0x3c);
-    void* it = mHash.FUN_00aea1b0(key);
+    struct { void* mpNode; void** mpBucket; } found;
+    mHash.FUN_00aea1b0(&found, &key);
+    void* it = found.mpNode;
     if (it == mHash.mpBuckets[mHash.mEndIndex])
         return false;
     RelMgr* rel = SP_RelationshipManager();
