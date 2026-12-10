@@ -27,8 +27,6 @@ inline void VCallV(void* o, int off) {
     ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)o + off)))(o);
 }
 void* f_5701b0(void* a, void* b, void* c, unsigned d); // hash find
-void  f_50e200(void* p);                              // hash free node
-void  f_56f3e0(void* a, void* b);                     // hash lookup
 void* f_8ac360(int n, void* p);                       // allocate raw
 void  f_7fcff0(void* p);                              // refcount release
 void  f_7fd140(void* p);                              // refcount add
@@ -58,6 +56,16 @@ struct Vec8 {
     void* Insert(void* pos, void* value);
     void* Emplace(void* pos, void* value);
 };
+// the refcount map at 0x164b414: a vec of 8-byte (key, count) pairs, kept sorted
+struct RefMap {
+    Vec8 mVec;                                  // +0x00
+    void* m10;                                  // +0x10
+    unsigned char mFlag;                        // +0x14
+    void equal_range(void* out, void* key);     // 0x0056f3e0
+    void erase(void* node);                     // 0x0050e200
+    void** MapFindInsert(void** out, unsigned* key);  // 0x007fd090
+};
+extern RefMap g_164b414;
 // ---- items of slice s007fc880 end
 
 // ---- items of slice s007fd840 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -266,21 +274,21 @@ void RefCountRelease(void* p)
     if (p == 0)
         return;
     void* node;
-    f_56f3e0(&node, &p);
+    g_164b414.equal_range(&node, &p);
     void* n = (node == 0) ? 0 : node;
     if (n != 0 && (*(int*)((char*)n + 4) = *(int*)((char*)n + 4) - 1, *(int*)((char*)n + 4) == 0)) {
         VCallV(p, 0xa0);
-        f_50e200(n);
+        g_164b414.erase(n);
         VCallV(p, 4);
     }
 }
 
 // @ 0x007fd090
-void** MapFindInsert(void** self, void** out, unsigned* key)
+void** RefMap::MapFindInsert(void** out, unsigned* key)
 {
-    unsigned* found = (unsigned*)f_5701b0(*self, self[1], key, *(unsigned char*)(self + 5));
-    if (found == (unsigned*)self[1] || *key < *found) {
-        *out = ((Vec8*)0)->Emplace(found, key);
+    unsigned* found = (unsigned*)f_5701b0(mVec.b, mVec.e, key, mFlag);
+    if (found == (unsigned*)mVec.e || *key < *found) {
+        *out = mVec.Emplace(found, key);
         *((unsigned char*)out + 4) = 1;
     } else {
         *out = found;
@@ -296,13 +304,13 @@ void RefCountAdd(void* p)
         return;
     int c = 1;
     void* node;
-    f_56f3e0(&node, &p);
+    g_164b414.equal_range(&node, &p);
     void* n = (node == 0) ? 0 : node;
     if (n == 0) {
         void* v = p;
         int cc = c;
         unsigned char res[8];
-        MapFindInsert((void**)0, (void**)res, (unsigned*)&v);
+        g_164b414.MapFindInsert((void**)res, (unsigned*)&v);
         VCallV(p, 0);
     } else {
         *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;
