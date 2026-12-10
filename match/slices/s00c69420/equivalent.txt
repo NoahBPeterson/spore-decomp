@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00c69420/s00c69420.cpp  ?SnapToPlanet@@YAXPAD@Z  00c6a100  /O2 /MD /Gy /TP /arch:SSE /fp:fast
