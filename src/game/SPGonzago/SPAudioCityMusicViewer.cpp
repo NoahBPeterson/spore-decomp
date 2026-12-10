@@ -12,10 +12,6 @@ void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f
 // ---- items of slice s00ea4330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
 namespace Audio {
-struct cUILayout {
-    void* mpVtable;                                     // +0x00
-    void SetVisibility(bool visible);                   // 0x00810590
-};
 }
 }
 namespace SP {
@@ -90,7 +86,7 @@ namespace SP {
 namespace Audio {
 struct cCityMusicViewer {
     unsigned char mPad00[0xd8];                          // +0x000
-    cUILayout* mpLayout;                                 // +0x0d8
+    cSPUILayout* mpLayout;                               // +0x0d8
     cCityMusicNoteEditor* mpNoteEditor;                  // +0x0dc
     unsigned char mPadE0[0x0f4 - 0xe0];                  // +0x0e0
     unsigned char mNoteSoundsOn;                         // +0x0f4

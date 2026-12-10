@@ -921,7 +921,6 @@ struct Svc8ba0  { void Call(); };                    // 0x00cc8ba0
 struct SvcE31130{ void Call(); };                    // 0x00e31130
 struct SvcEB6280{ void Call(void* node); };          // 0x00eb6280
 struct SvcB225d0{ void Call(void* noun); };          // 0x00b225d0
-struct Svc81ad0 { void Shutdown(u32 flag); };        // 0x00811ad0
 struct Svc5f0a60{ void RemoveContent(); };           // 0x005f0a60
 struct SvcReleaseIf { void Call(); };                // 0x006f33d0
 struct SvcAssign  { void* Call(const void* src); };  // 0x00537dc0 cSPTransformOps::Assign
@@ -3536,7 +3535,7 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     }
 
     if (m74 != 0) {
-        ((Svc81ad0*)m74)->Shutdown(1);
+        ((cSPUILayout*)m74)->Shutdown(true);
         c74Obj* p = m74;
         if (p != 0) {
             m74 = 0;
