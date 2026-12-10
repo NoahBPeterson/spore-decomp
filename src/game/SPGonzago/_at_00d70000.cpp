@@ -415,7 +415,7 @@ struct Arg1 {
 
 // ---- items of slice s00d78ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00F47380(void* p);                        // operator delete (cdecl-1)
-extern "C" void  __stdcall FUN_00436CE0(void* pOut, const void* pIn);  // callee pops
+extern "C" void  __cdecl FUN_00436CE0(void* pOut, const void* pIn);  // 0x00436ce0, caller pops
 extern float gFloat_147B9F0;      // 0x147b9f0
 extern float gFloat_1470F1C;      // 0x1470f1c  (2.0f)
 extern float gFloat_1572070;      // 0x1572070
@@ -488,17 +488,39 @@ struct VT {
     virtual char  q62();                       // +0xf8
     virtual void  q63();                       // +0xfc
 };
-struct FnC0BA30  { char   __thiscall f(); };
-struct FnC263E0  { void   __thiscall f(int); };
-struct FnC22A70  { U32    __thiscall f(); };
-struct FnC22F50  { void*  __thiscall f(); };
-struct FnC22F50B { void*  __thiscall f(void* pOut, int unused); };
-struct FnC91190  { void*  __thiscall f(); };
-struct FnC14750  { void   __thiscall f(int); };
-struct FnC0CFF0  { void   __thiscall f(int); };
-struct FnC0E0C0  { char   __thiscall f(int); };
-struct FnC12190  { void   __thiscall f(int, int, int); };
-struct FnC42E20  { char   __thiscall f(); };
+struct FnC0BA30 {
+    char f();   // 0x00c0ba30 thiscall
+};
+struct FnC263E0 {
+    void f(int);   // 0x00c263e0 thiscall
+};
+struct FnC22A70 {
+    U32 f();   // 0x00c22a70 thiscall
+};
+struct FnC22F50 {
+    void* f();   // 0x00c22f50 thiscall
+};
+struct FnC22F50B {
+    void* f(void* pOut, int unused);   // 0x00c22f50 thiscall
+};
+struct FnC91190 {
+    void* f();   // 0x00c91190 thiscall
+};
+struct FnC14750 {
+    void f(int);   // 0x00c14750 thiscall
+};
+struct FnC0CFF0 {
+    void f(int);   // 0x00c0cff0 thiscall
+};
+struct FnC0E0C0 {
+    char f(int);   // 0x00c0e0c0 thiscall
+};
+struct FnC12190 {
+    void f(int, int, int);   // 0x00c12190 thiscall
+};
+struct FnC42E20 {
+    char f();   // 0x00c42e20 thiscall
+};
 extern "C" void* FUN_0059AED0(void* pOut, const void* pTable, U32 key);
 extern U8    gTable169EFD4;       // 0x169efd4
 extern U8    gTable169EFE0;       // 0x169efe0
