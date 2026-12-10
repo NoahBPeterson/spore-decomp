@@ -1427,20 +1427,17 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     break; }
 
                 case 0x15: {
-                    if (!(CITIZEN->GetSkill() <= DAT_01687a14))
-                        goto CASE15_SPOT;
-                    if (!(0.01f < SUB34->Radius()))
-                        goto CASE15_SPOT;
-                    iv = SUB34->Handle();
-                    if (iv == 0) {
-                        CITIZEN->InterruptAnimation(0x2796b31, CITIZEN->AnimHandle(), 0);
-                    } else {
-                        CITIZEN->InterruptAnimationWithTarget(
-                            0x2796b31, (int)((char*)iv + 0x34), -1, CITIZEN->AnimHandle());
+                    if (CITIZEN->GetSkill() <= DAT_01687a14 && 0.01f < SUB34->Radius()) {
+                        iv = SUB34->Handle();
+                        if (iv == 0) {
+                            CITIZEN->InterruptAnimation(0x2796b31, CITIZEN->AnimHandle(), 0);
+                        } else {
+                            CITIZEN->InterruptAnimationWithTarget(
+                                0x2796b31, (int)((char*)iv + 0x34), -1, CITIZEN->AnimHandle());
+                        }
+                        pRec[0] = 0x16;
+                        break;
                     }
-                    pRec[0] = 0x16;
-                    break;
-                CASE15_SPOT:
                     cOut = 0;
                     pfS = 0.0f;
                     FUN_00c9af30(pRec[2], &pfS, fDir, &cOut);
