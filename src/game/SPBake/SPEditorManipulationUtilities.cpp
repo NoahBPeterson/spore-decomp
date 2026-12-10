@@ -11523,21 +11523,54 @@ bool PostXformEffect(unsigned int id, char* src, void** out)
     return true;
 }
 
+extern "C" const float g_13ef588;
+extern "C" const float g_1485720;
+extern "C" const float g_13eb1bc;
+struct V3_s004a_89e0b {
+    float x, y, z;
+    V3_s004a_89e0b() {}
+    void CopyFrom(const V3_s004a_89e0b& o);                            // @ 0x4098a0
+    V3_s004a_89e0b(float a, float b, float c) { x = a; y = b; z = c; }
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct M3_s004a_89e0 {
+    V3_s004a_89e0b m[3];
+    M3_s004a_89e0(float a, float b, float c, float d, float e, float f, float g, float h, float i);   // @ 0x4a8d70
+    void AssignMat(const M3_s004a_89e0& o);                             // @ 0x449cc0
+};
+V3_s004a_89e0b* VecNegate_89e0(V3_s004a_89e0b* out, const V3_s004a_89e0b* v);                       // @ 0x422020
+V3_s004a_89e0b* VecCross_89e0(V3_s004a_89e0b* out, const V3_s004a_89e0b* a, const V3_s004a_89e0b* b);   // @ 0x44e460
+V3_s004a_89e0b* VecNormalize_89e0(V3_s004a_89e0b* out, const V3_s004a_89e0b* v);                    // @ 0x436ce0
+float VecLength_89e0(const V3_s004a_89e0b* v);                                                       // @ 0x40ae50
+float VecDot3_89e0(const V3_s004a_89e0b* a, const V3_s004a_89e0b* b);                               // @ 0x455cc0
 // @ 0x004a89e0
-void* BuildSomeMatrix(void* result, void* axis, void* unusedArg)
+M3_s004a_89e0* BuildSomeMatrix(M3_s004a_89e0* result, const V3_s004a_89e0b* a, const V3_s004a_89e0b* b)
 {
-    float v0[3], v1[3], v2[3], v3[3], v4[3], v5[3], v6[3], v7[3];
-    char b1[12], b2[12];
-    void* q = FUN_00422020(b1, axis);
-    v0[0] = ((float*)q)[0]; v0[1] = ((float*)q)[1]; v0[2] = ((float*)q)[2];
-    FUN_004098a0(unusedArg);
-    q = FUN_0044e460(b2, v0, v1);
-    v2[0] = ((float*)q)[0]; v2[1] = ((float*)q)[1]; v2[2] = ((float*)q)[2];
-    if ((double)0.005 <= FUN_0040ae50(v2)) {
-        // best effort placeholder
+    V3_s004a_89e0b B;
+    V3_s004a_89e0b C;
+    V3_s004a_89e0b A;
+    V3_s004a_89e0b tmp;
+    A = *VecNegate_89e0(&tmp, a);
+    B.CopyFrom(*b);
+    C = *VecCross_89e0(&tmp, &A, &B);
+    if (g_13ef588 > VecLength_89e0(&C)) {
+        if (0.0f > VecDot3_89e0(&B, &A)) {
+            B = V3_s004a_89e0b(g_1485378, g_1485720, g_1485378);
+            A = V3_s004a_89e0b(g_1485378, g_1485378, g_13eb1bc);
+            C = V3_s004a_89e0b(g_1485720, g_1485378, g_1485378);
+        } else {
+            B = V3_s004a_89e0b(g_1485378, g_1485720, g_1485378);
+            A = V3_s004a_89e0b(g_1485378, g_1485378, g_1485720);
+            C = V3_s004a_89e0b(g_13eb1bc, g_1485378, g_1485378);
+        }
+    } else {
+        B = *VecCross_89e0(&tmp, &C, &A);
+        A = *VecNormalize_89e0(&tmp, &A);
+        B = *VecNormalize_89e0(&tmp, &B);
+        C = *VecNormalize_89e0(&tmp, &C);
     }
-    FUN_00449cc0(v7);
-    (void)v3; (void)v4; (void)v5; (void)v6;
+    M3_s004a_89e0 m(C[0], C[1], C[2], A[0], A[1], A[2], B[0], B[1], B[2]);
+    result->AssignMat(m);
     return result;
 }
 
