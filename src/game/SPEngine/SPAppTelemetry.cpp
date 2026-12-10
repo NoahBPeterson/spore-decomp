@@ -1362,41 +1362,7 @@ int __cdecl CRYPTO_set_ex_data(CRYPTO_EX_DATA* ad, int idx, void* val)
   return 1;
 }
 
-// @ 0x011843b0
-int __cdecl int_new_ex_data(int class_index, void* obj, CRYPTO_EX_DATA* ad)
-{
-  CRYPTO_EX_DATA_FUNCS** storage = 0;
-  EX_CLASS_ITEM* item = ex_class_item_get();
-  if (item == 0)
-    return 0;
-  ad->sk = 0;
-  CRYPTO_lock(5, 2, ".\\crypto\\ex_data.c", 0x199);
-  int mx = sk_num(item->meth);
-  if (0 < mx) {
-    storage = (CRYPTO_EX_DATA_FUNCS**)CRYPTO_malloc(mx * 4, ".\\crypto\\ex_data.c", 0x19d);
-    if (storage != 0) {
-      for (int i = 0; i < mx; ++i)
-        storage[i] = (CRYPTO_EX_DATA_FUNCS*)sk_value(item->meth, i);
-    }
-  }
-  CRYPTO_lock(6, 2, ".\\crypto\\ex_data.c", 0x1a4);
-  if ((0 < mx) && (storage == 0)) {
-    ERR_put_error(0xf, 0x6c, 0x41, 0, 0);
-    return 0;
-  }
-  for (int i = 0; i < mx; ++i) {
-    CRYPTO_EX_DATA_FUNCS* fn = storage[i];
-    if ((fn != 0) && (fn->new_func != 0)) {
-      void* ptr = 0;
-      if (ad->sk != 0 && i < sk_num(ad->sk))
-        ptr = sk_value(ad->sk, i);
-      fn->new_func(obj, ptr, ad, i, fn->argl, fn->argp);
-    }
-  }
-  if (storage != 0)
-    CRYPTO_free(storage);
-  return 1;
-}
+// 0x011843b0 int_new_ex_data: built from the OpenSSL source in match/slices/s01183b20/oss_ex_data.cpp
 
 // @ 0x011844e0
 int __cdecl int_dup_ex_data(int class_index, CRYPTO_EX_DATA* to, CRYPTO_EX_DATA* from)
@@ -1438,43 +1404,7 @@ int __cdecl int_dup_ex_data(int class_index, CRYPTO_EX_DATA* to, CRYPTO_EX_DATA*
   return 1;
 }
 
-// @ 0x01184640
-void __cdecl int_free_ex_data(int class_index, void* obj, CRYPTO_EX_DATA* ad)
-{
-  CRYPTO_EX_DATA_FUNCS** storage = 0;
-  EX_CLASS_ITEM* item = ex_class_item_get();
-  if (item == 0)
-    return;
-  CRYPTO_lock(5, 2, ".\\crypto\\ex_data.c", 0x1f0);
-  int mx = sk_num(item->meth);
-  if (0 < mx) {
-    storage = (CRYPTO_EX_DATA_FUNCS**)CRYPTO_malloc(mx * 4, ".\\crypto\\ex_data.c", 500);
-    if (storage != 0) {
-      for (int i = 0; i < mx; ++i)
-        storage[i] = (CRYPTO_EX_DATA_FUNCS*)sk_value(item->meth, i);
-    }
-  }
-  CRYPTO_lock(6, 2, ".\\crypto\\ex_data.c", 0x1fb);
-  if ((0 < mx) && (storage == 0)) {
-    ERR_put_error(0xf, 0x6b, 0x41, 0, 0);
-    return;
-  }
-  for (int i = 0; i < mx; ++i) {
-    CRYPTO_EX_DATA_FUNCS* fn = storage[i];
-    if ((fn != 0) && (fn->free_func != 0)) {
-      void* ptr = 0;
-      if (ad->sk != 0 && i < sk_num(ad->sk))
-        ptr = sk_value(ad->sk, i);
-      fn->free_func(obj, ptr, ad, i, fn->argl, fn->argp);
-    }
-  }
-  if (storage != 0)
-    CRYPTO_free(storage);
-  if (ad->sk != 0) {
-    sk_free(ad->sk);
-    ad->sk = 0;
-  }
-}
+// 0x01184640 int_free_ex_data: built from the OpenSSL source in match/slices/s01183b20/oss_ex_data.cpp
 
 // @ 0x01184770
 BUF_MEM* __cdecl BUF_MEM_new(void)
@@ -1690,52 +1620,7 @@ BIGNUM* BN_CTX_get(BN_CTX* ctx)
 void lib_cblock_FUN_01187be0(void)
 {}
 
-// @ 0x01190db0
-bool PEM_get_EVP_CIPHER_INFO(char* header, int* cipher)
-{
-  *cipher = 0;
-  char* p = header;
-  if (p == 0 || *p == '\0' || *p == '\n')
-    return true;
-  if (strncmp(p, "Proc-Type: ", 0xb) != 0) {
-    ERR_put_error(9, 0x6b, 0x6b, 0, 0);
-    return false;
-  }
-  if (p[0xb] != '4' || p[0xc] != ',')
-    return false;
-  p += 0xd;
-  if (strncmp(p, "ENCRYPTED", 9) != 0) {
-    ERR_put_error(9, 0x6b, 0x6a, 0, 0);
-    return false;
-  }
-  while (*p != '\n') {
-    if (*p == '\0') {
-      ERR_put_error(9, 0x6b, 0x70, 0, 0);
-      return false;
-    }
-    ++p;
-  }
-  if (strncmp(p + 1, "DEK-Info: ", 10) != 0) {
-    ERR_put_error(9, 0x6b, 0x69, 0, 0);
-    return false;
-  }
-  p += 0xb;
-  char* q = p;
-  char c;
-  while (((c = *q) > '@' && c < '[') || c == '-' || (unsigned char)(c - '0') < 10)
-    ++q;
-  *q = '\0';
-  OBJ_sn2nid(p);
-  int nid = EVP_get_cipherbyname(p);
-  *cipher = nid;
-  *q = c;
-  p = q + 1;
-  if (nid == 0) {
-    ERR_put_error(9, 0x6b, 0x72, 0, 0);
-    return false;
-  }
-  return PEM_get_EVP_CIPHER_INFO_iv(&p, cipher + 1) != 0;
-}
+// 0x01190db0 PEM_get_EVP_CIPHER_INFO: built from the OpenSSL source in match/slices/s01190840/oss_pem_lib.cpp
 
 // @ 0x01191470
 EVP_PKEY* EVP_PKEY_new(void)
