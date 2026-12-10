@@ -248,7 +248,7 @@ __forceinline void PlanarInter::PostEvent(uint32_t id)
   if (msg)
     msg->AddRef();
   Blk* target = (Blk*)m1c;
-  Model* model = target ? target->model : 0;
+  Model* model = (target == 0) ? 0 : target->model;
   msg->MessagePost(id, target, model, 0, false, 0.0f, 0, -1, 1.0f);
   if (msg)
     msg->Release();
@@ -261,9 +261,9 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
     using namespace PM;
     Blk* block = (Blk*)m1c;
     uint32_t flags = block->flags;
-    if ((flags >> 1) & 1) {
+    if ((unsigned char)(flags >> 1) & 1) {
       PostEvent(0x428e920);
-    } else if (!((flags >> 2) & 1)) {
+    } else if (!((unsigned char)(flags >> 2) & 1)) {
       if (m44)
         PostEvent(0x8e04ce1a);
       else
@@ -272,16 +272,18 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
   }
   {
     using namespace PM;
-    Blk* block = (Blk*)m1c;
-    Model* model = block->model;
+    Model* model = ((Blk*)m1c)->model;
     if (model) {
+      int i = 0;
       int count = (int)model->GetBlockCount();
-      for (int i = 0; i < count; ++i) {
-        if (model->GetBlock(i)->socket == 0)
-          model->GetBlock(i)->SetSymmetrySign(-2);
+      for (; i < count; ++i) {
+        if (model->GetBlock(i)->socket == 0) {
+          Blk* b = model->GetBlock(i);
+          b->SetSymmetrySign(-2);
+        }
       }
     }
-    DeleteInvalidBlocks(block, &mPile);
+    DeleteInvalidBlocks((Blk*)m1c, &mPile);
   }
   PM::GetMsgMgr()->Remove(0x16d0daed);
   return true;
