@@ -6,6 +6,9 @@
 extern "C" char g_1417cac[];
 extern "C" char g_1417cb0[];
 extern "C" char g_1417cb4[];
+extern "C" char g_13fa72c[];
+extern "C" char g_13fa750[];
+extern "C" char g_1417bc0[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -862,10 +865,10 @@ void ModalBind::Fn(IWin* w)
     int* raw = (int*)op_new(0xc, 4, "cDoModalWinProc", alloc);
     int* obj;
     if (raw) {
-        raw[1] = 0x13fa72c;
+        *(void* volatile*)&raw[1] = (void*)g_13fa72c;
         raw[2] = 0;
-        raw[0] = 0x1417bc0;
-        raw[1] = 0x13fa750;
+        raw[0] = (int)g_1417bc0;
+        raw[1] = (int)g_13fa750;
         obj = raw;
     } else {
         obj = 0;

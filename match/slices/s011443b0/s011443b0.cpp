@@ -27,7 +27,7 @@ extern "C" const float g_lsfIsTable[2][32];     // DAT_014cb688  MPEG-2 intensit
 
 // 0x01144270: SSE mid/side matrix over the whole granule (argument in EAX in the original,
 // a static same-TU helper).
-void MsStereoSSE(float* xr);
+extern "C" void FUN_01144270(float* xr);   // 0x01144270 rw::audio::core::Butterfly576; our build reads xr from the stack
 
 struct GrInfo {               // 0x18 bytes
     char pad0[4];
@@ -248,6 +248,6 @@ void Layer3Decoder::Stereo(int gr, float xr[2][SBLIMIT][SSLIMIT]) {
             }
         }
     } else if (ms_stereo) {
-        MsStereoSSE(&xr[0][0][0]);
+        FUN_01144270(&xr[0][0][0]);
     }
 }

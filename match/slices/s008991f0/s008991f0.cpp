@@ -35,8 +35,8 @@ struct cRecordVector {
     cRecordVector* Grow(u32 nCount, cRecord20* pFirst, cRecord20* pLast);  // 0x00898e10
 };
 
-void __cdecl FUN_00c06600(cRecord20* pDst, cRecord20* pFirst, cRecord20* pLast);     // 0x00c06600
-void* __cdecl FUN_00c04920(cRecord20* pDst, cRecord20* pFirst, cRecord20* pLast, cRecord20* pDstEnd);  // 0x00c04920
+void __cdecl FUN_00c06600(cRecord20* pFirst, cRecord20* pLast, cRecord20* pDst);     // 0x00c06600
+void __cdecl FUN_00c04920(void* pRet, cRecord20* pFirst, cRecord20* pLast, cRecord20* pDst, const void* tag);  // 0x00c04920
 
 // @ 0x008991f0
 cRecordVector* __fastcall FUN_008991f0(cRecordVector* pThis, void* edxUnused, const cRecordVector* pOther)
@@ -46,32 +46,31 @@ cRecordVector* __fastcall FUN_008991f0(cRecordVector* pThis, void* edxUnused, co
         return pThis;
 
     u32 nOther = (u32)(pOther->mEnd - pOther->mBegin);
-    if (nOther > (u32)(pThis->mEnd - pThis->mBegin)) {
+    u32 nCap = (u32)(pThis->mCapacity - pThis->mBegin);
+    if (nOther > nCap) {
         // the new range does not fit: allocate a new buffer, release the old one and swap it in
-        u32 nGrown = (u32)pThis->Grow(nOther, pOther->mBegin, pOther->mEnd);
+        cRecord20* pNew = (cRecord20*)pThis->Grow(nOther, pOther->mBegin, pOther->mEnd);
         if (pThis->mBegin != 0) {
-            u32 nUsed = (u32)(pThis->mEnd - pThis->mBegin);
+            u32 nOld = (u32)(pThis->mCapacity - pThis->mBegin);
             void** vtbl = *(void***)pThis->mpAllocator;
             ((void (__thiscall*)(cRecordAllocator*, cRecord20*, u32))vtbl[0x0c / 4])(
-                pThis->mpAllocator, pThis->mBegin, nUsed * 0x20);
+                pThis->mpAllocator, pThis->mBegin, nOld * 0x20);
         }
-        u32 nNewEnd = nGrown + nOther * 0x20;
-        u32 nNewCap = nGrown + nOther * 0x20;
-        pThis->mBegin = (cRecord20*)nGrown;
-        pThis->mCapacity = (cRecord20*)nNewCap;
-        pThis->mEnd = (cRecord20*)nNewEnd;
+        pThis->mEnd = pNew + nOther;
+        pThis->mBegin = pNew;
+        pThis->mCapacity = pNew + nOther;
         return pThis;
     }
 
-    u32 nFree = (u32)(pThis->mCapacity - pThis->mEnd);
-    if (nOther > nFree) {
-        // the room after the end is too small: shift the tail up by the shortfall, then append
-        u32 nShift = nOther - nFree;
-        FUN_00c06600(pThis->mEnd, pThis->mBegin, pOther->mEnd);
-        FUN_00c04920(pThis->mEnd, pThis->mBegin, pOther->mEnd, pThis->mBegin + nShift);
+    u32 nSize = (u32)(pThis->mEnd - pThis->mBegin);
+    if (nOther > nSize) {
+        // copy over the live part, construct the rest at the end
+        FUN_00c06600(pOther->mBegin, pOther->mBegin + nSize, pThis->mBegin);
+        int tmp;
+        FUN_00c04920(&tmp, pOther->mBegin + (u32)(pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd, pOther);
     } else {
-        FUN_00c04920(pThis->mEnd, pThis->mBegin, pOther->mEnd, pThis->mEnd);
+        FUN_00c06600(pOther->mBegin, pOther->mEnd, pThis->mBegin);
     }
-    pThis->mEnd = pThis->mBegin + (u32)(pThis->mEnd - pThis->mBegin) + nOther;
+    pThis->mEnd = pThis->mBegin + nOther;
     return pThis;
 }

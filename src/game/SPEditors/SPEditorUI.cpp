@@ -1429,7 +1429,13 @@ struct cMessage;
 struct cMessageSet { cInsertResult insert(cMessage* const& value); };        // 0x00a18440
 struct cSubPanel { void HandleMessage(void* pMessage); };                // 0x00de6e80
 struct cMessage { uint32_t pad[2]; int mValue; };                        // +08
-class cSPEditorUI : public cSPUIAssetBrowserCallback, public IWinProc, public IHandlerRC {
+// DoMessage lives in the message-handler subobject at +8: retail's function receives that pointer in ecx
+// (it reads this-8 for the whole editor), so the virtual is introduced by this base, not by cSPEditorUI.
+class cEditorMessageHandler : public IHandlerRC {
+public:
+    virtual bool DoMessage(uint32_t messageID, void* pMessage);
+};
+class cSPEditorUI : public cSPUIAssetBrowserCallback, public IWinProc, public cEditorMessageHandler {
 public:
     uint32_t pad0C[(0x38 - 0xc) / 4];
     IHandlerForward* mpForwardHandler;       // +38
@@ -1474,7 +1480,7 @@ public:
     uint8_t pad255[0x270 - 0x255];
     bool mbInputLocked;                      // +270
 
-    virtual bool DoMessage(uint32_t messageID, void* pMessage);
+    virtual bool DoMessage(uint32_t messageID, void* pMessage);          // overrides cEditorMessageHandler's
 
     void UpdateLoginButton(bool b);          // 0x00de5040
     void OnBrowserClosed();                  // 0x00de4630
