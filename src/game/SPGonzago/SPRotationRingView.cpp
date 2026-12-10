@@ -17,6 +17,7 @@ extern "C" char g_1486b1c[];
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+extern const Matrix33 g_16c5afc;                  // 0x016c5afc
 using SP::cRotationRing;
 
 // ---- items of slice s00e90e00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -166,10 +167,11 @@ int __cdecl GetPropertyI(uint32_t group, int a, uint32_t prop, int def);      //
 
 void* __cdecl GonzagoModelWorld();                                       // 0x00b3d520
 void* __cdecl GetCurrentGameMode();                                      // 0x00b5b800
-void  Matrix3Assign(void* dst, const void* src);                         // 0x0041cb40
 void* Matrix3FromFacingAndUp(void* out, const void* facing, const void* up); // 0x0069b440
 void* Mat3MulV3(void* out, const void* m, const void* v);                // 0x0059aed0
-void* cSPTransformAssign(void* self, const void* src);                   // 0x00537dc0
+struct cSPTransformOps {
+    cSPTransformOps* Assign(const void* pSrc);                           // 0x00537dc0
+};
 float __cdecl pow_f(double x, double y);                                 // 0x011e08f0
 const float  f_13ec4b8 = 1e-08f;
 const float  f_147b9f0 = 30.0f;
@@ -604,7 +606,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     ndir.z = inv * dir.z;
 
     Matrix33 mat;
-    Matrix3Assign(&mat, (void*)0x016c5afc);
+    mat.Assign(g_16c5afc);
 
     V3 sum;
     sum.x = base.x + off2.x;
@@ -629,7 +631,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     xf.trans = sum;
     xf.scale = 1.0f;
     memcpy(&xf.rot, &faceOut, sizeof(Matrix33));
-    cSPTransformAssign((char*)mModel + 8, &xf);
+    ((cSPTransformOps*)((char*)mModel + 8))->Assign(&xf);
 
     uint32_t* modc = (uint32_t*)((char*)mModel + 0xc);
     (void)modc;
