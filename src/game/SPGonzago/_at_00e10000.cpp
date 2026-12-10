@@ -21,6 +21,7 @@ extern "C" char g_14803ac[];
 #include <stddef.h>
 #include <math.h>
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void   FUN_00e5c780(void *tree, void *out, void *key); // 0x00e5c780 eastl::rbtree find
@@ -650,7 +651,6 @@ extern "C" void  __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d); // 0x
 typedef unsigned short u16;
 typedef          int   s32;
 extern "C" u32   __cdecl FUN_00bda3b0(int a, int b, int c, int d); // 0x00bda3b0
-uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u32 c, u32 d); // 0x00e1e500
 extern "C" void  __fastcall FUN_00663860(void* p, int, void* w, u32 a, u32 b, u32 c); // 0x00663860 configure feed list
 extern "C" void  __fastcall FUN_00e30a60_s00e1_eab0(void* self, int, int a);   // 0x00e30a60
@@ -2042,8 +2042,8 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
             void* nouns2 = FUN_00b3d300();
             void* tribe2 = FUN_00bfc5f0(nouns2);
             const char* name = FUN_00c8e850(tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
-            u32 a = FNV1_String8(name, 0x811c9dc5, 1);
-            u32 b = FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
+            u32 a = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
+            u32 b = EA::Hash::FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
             qk = FUN_00bda3b0(b, 0, a, 0x41);
         }
     } else {

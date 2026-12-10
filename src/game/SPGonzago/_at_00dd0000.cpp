@@ -33,6 +33,9 @@ extern float gMinusOneFloat;                                        // 0x013eb1b
 #include <intrin.h>
 #include "SP/FunctionalMatch/Constraint.h"
 #include "eastl/allocator.h"
+int FUN_00b6e250();  // 0x00b6e250
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+float RandomRange(float, float);  // 0x00572a10
 using eastl::sp_vector_allocator;
 
 // ---- items of slice s00dd0230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -235,7 +238,6 @@ struct SceneKey {
 StarManagerObj* __cdecl StarManager();                   // 0x00b3d2a0
 int __cdecl GetUniverseContext();                                    // 0x1021080
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
-bool __cdecl FUN_00b6e250();                                         // 0x00b6e250
 uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
 void* __cdecl NounManager();                                         // 0x00b3d300
 struct GameNounManagerObj {
@@ -685,7 +687,6 @@ struct RandomLinearCongruential
     double RandomDoubleUniform();                                      // 0x009360d0
 };
 extern RandomLinearCongruential g_Random;                              // 0x01601760
-float RandomFloatRange(float lo, float hi);                            // 0x00572a10 (cdecl)
 static __forceinline float RandInline(float lo, float hi)
 {
     double dlo = lo;
@@ -745,7 +746,6 @@ virtual void v24();
     virtual void Find(uint hash, int zero, IEff** out);                // +0x2c (ret 0xc)
 };
 EffectsMgr* EffectsManager();                                          // 0x0067ddd0
-uint FNV1_String16(const wchar_t* s, uint seed, int mode);             // 0x00932f30 (cdecl)
 struct StrRange { const wchar_t* mpBegin; const wchar_t* mpEnd; };
 extern StrRange g_effectName;                                          // 0x016a109c
 struct Stopwatch                                                       // 0x18 bytes
@@ -2414,7 +2414,7 @@ void Swarm_s00dd_be40::SpawnOne()
             if (g_effectName.mpBegin != g_effectName.mpEnd)
             {
                 EffectsMgr* em = EffectsManager();
-                em->Find(FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
+                em->Find(EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
                 if (eff)
                 {
                     eff->Slot0();
@@ -2428,7 +2428,7 @@ void Swarm_s00dd_be40::SpawnOne()
             float c = cosf(half);
             boid->mRot = MakeQuat(s * g_axis.x, s * g_axis.y, s * g_axis.z, c);
 
-            float half2 = RandomFloatRange(0.0f, g_maxAngle) * 0.5f;
+            float half2 = RandomRange(0.0f, g_maxAngle) * 0.5f;
             float s2 = sinf(half2);
             float c2 = cosf(half2);
             Quat q2 = MakeQuat(boid->mAxis.x * s2, boid->mAxis.y * s2, boid->mAxis.z * s2, c2);
@@ -2445,12 +2445,12 @@ void Swarm_s00dd_be40::SpawnOne()
                 boid->mPos.z = RandInline(-600.0f, boid->mE0);
             } while (len < k_min35 && FindNearest(&boid->mPos, 0) < 30.0f && cnt++ < 1000);
 
-            boid->mE0 = RandomFloatRange(0.0f, g_maxE0);
-            float r = RandomFloatRange(g_scaleLo, g_scaleHi);
+            boid->mE0 = RandomRange(0.0f, g_maxE0);
+            float r = RandomRange(g_scaleLo, g_scaleHi);
             boid->mA8 = r;
             boid->m98 = r;
             boid->mD4 = 0;
-            boid->mDC = RandomFloatRange(g_dLo, g_dHi);
+            boid->mDC = RandomRange(g_dLo, g_dHi);
             boid->mV18.x = 0.0f; boid->mV18.y = 0.0f; boid->mV18.z = g_z;
             push_back(pBoid);
         }

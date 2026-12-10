@@ -156,6 +156,7 @@ void __cdecl wstr_Ctor(void* self, const void* other);               // 0x0056e2
 
 // ---- items of slice s00bac830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/SpeciesManagerTypes.h"
+int FUN_00bef920(int);  // 0x00bef920
 void __cdecl FreeBlock(void* p);                        // 0xf47380  operator_delete_array
 struct KeyVec_s00ba_c830 {                                         // eastl::vector<Key, sp_vector_allocator>
     Key* mBegin;                                        // +0x00
@@ -593,7 +594,6 @@ int   __cdecl GameTime();                                                       
 void* __cdecl GetActivePlanet();                                                     // 0x01021260
 int   __cdecl ProgressLookup(int value);                                             // 0x00b6f0c0
 int   __cdecl ProgressToColor(int value);                                            // 0x00458a40
-int   __cdecl StateToMode(int index);                                                // 0x00bef920
 int   __fastcall GetStateIndex(void* p, int edx);                                    // 0x00bf0f40
 float __cdecl GetProgressFloat(void* p);                                             // 0x00bd80d0
 static inline void  WShow(void* w)                        { ((void (__thiscall*)(void*))(*(void***)w)[0])(w); }
@@ -2405,7 +2405,7 @@ void cSPUIGlobalUICiv_s00e0_43c0::ActivateCommRelPanel(int index)
     ((void (__thiscall*)(void*, int, int))0x00831170)((void*)labelId2, 2, value);
 
     // Fly-in value: 0 for mode 1, 67.0f for mode 2, otherwise 100.0f.
-    int mode = StateToMode(GetStateIndex(context, 0));
+    int mode = FUN_00bef920(GetStateIndex(context, 0));
     float target = 100.0f;
     if (mode == 1)
         target = 0.0f;

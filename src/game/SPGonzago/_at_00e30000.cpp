@@ -29,6 +29,7 @@ extern "C" char g_13f6b3c[];
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
 
@@ -161,7 +162,6 @@ void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void operator_delete__(void* pMemory);
 void* MessageServer();
 uint32_t GetCurrentGameMode();
-void SetGlobalProperty(uint32_t key, uint32_t valueBits);
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
 void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
 void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c, float fAngle,

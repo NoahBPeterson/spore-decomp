@@ -62,6 +62,19 @@ int gGameMode;                    // 4 == in-game
 using SP::cString;
 #include "EA/UTFWin/IWinProc.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void FUN_00d491b0(char);  // 0x00d491b0
+void FUN_00f20440();  // 0x00f20440
+bool VerbTray_HandleKeyPress(int);  // 0x00d4a4a0
+int GetRecorderState();  // 0x00435e90
+void FUN_00f20fe0();  // 0x00f20fe0
+void FUN_00f24390();  // 0x00f24390
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void fn24d30();  // 0x00f24d30
+namespace SP { void LoadCreatureGameplayTuning(unsigned int, unsigned int); }  // 0x00d3d870
+void fn24d90();  // 0x00f24d90
+void* __fastcall ZeroLocalInputState(void*);  // 0x00697960
+namespace EA { namespace ResourceMan { class Key; } }
+int f00eed8c0(::EA::ResourceMan::Key const*);  // 0x00eed8c0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 using EA::Stopwatch;
@@ -86,7 +99,6 @@ struct IObj4  { uint pad0; IObj m; };                 // IObj's vptr at +0x04
 struct IObj8  { uint pad0[2]; IObj m; };              // +0x08
 struct IObj38 { uint pad0[0x38 / 4]; IObj m; };       // +0x38
 struct IObj3c { uint pad0[0x3c / 4]; IObj m; };       // +0x3c
-void __fastcall InitLocalInputState(SP::cLocalInputState* p);  // 0x00697960
 struct cScenarioNode;
 class CEditor {
 public:
@@ -315,7 +327,6 @@ struct Obj_00f03d80 {
 struct Obj_00ef8dc0 {
     void FUN_00ef8dc0();                                                       // 0x00ef8dc0
 };
-extern "C" void   FUN_00f24d90();                                       // 0xf24d90
 extern "C" void   FUN_00f21040();                                       // 0xf21040
 extern "C" void   FUN_00ebfad0();                                       // 0xebfad0
 extern "C" void   FUN_00f19010();                                       // 0xf19010
@@ -331,10 +342,8 @@ struct Obj_00ebd340 {
     void FUN_00ebd340();                                                       // 0x00ebd340
 };
 extern "C" void   __fastcall FUN_00b0f6f0(void* r);                     // 0xb0f6f0 (thiscall, no args)
-extern "C" void   FUN_00d491b0(int a);                                  // 0xd491b0
 void InitButtonTable();  // 0xd48a00
 extern "C" void   FUN_00f084a0();                                       // 0xf084a0
-extern "C" void   FUN_00f20440();                                       // 0xf20440
 extern "C" void   FUN_00ebfc20();                                       // 0xebfc20
 extern "C" void   FUN_00f039a0(int a);                                  // 0xf039a0
 extern "C" void   __fastcall FUN_00b18dd0(void* m);                     // 0xb18dd0
@@ -347,7 +356,6 @@ struct SSimCamera {
 extern "C" SSimCamera* FUN_00b3d3c0_0();                                    // 0xb3d3c0 (no-arg query)
 extern float       DAT_0169e384;      // 0x169e384
 void FreeButtonTable();  // 0xd48ae0
-extern "C" void    FUN_00f24390();                                       // 0xf24390
 extern "C" void    FUN_00f096c0();                                       // 0xf096c0
 extern "C" void    FUN_00ef0cd0_f();                                     // 0xef0cd0 (free form)
 typedef unsigned char u8;
@@ -592,15 +600,12 @@ extern "C" void  __cdecl op_delete(void* p);                                    
 extern "C" int   __fastcall FUN_00f3be30(void*);                                      // 0xf3be30 (thiscall)
 extern "C" int   __cdecl FUN_00efc520(void);                                          // 0xefc520
 extern "C" void  __cdecl FUN_00efc8c0(int);                                           // 0xefc8c0
-extern "C" int   __cdecl GetRecorderState(void);                                      // 0x435e90
-extern "C" void  __cdecl KillSetiEffects(int, int);                                   // 0x435ed0
 extern "C" int*  __fastcall FUN_006c0200(void*);                                      // 0x6c0200 (thiscall)
 extern "C" void  __fastcall FUN_00ee31d0(void*);                                      // 0xee31d0 (thiscall)
 struct CombatantObj {
     void SetHealthPoints(float hp);                                                   // 0x00f924e0
 };
 extern "C" void  __fastcall FUN_00ef72c0(void*);                                      // 0xef72c0 (thiscall, no args)
-extern "C" int   __cdecl VerbTray_HandleKeyPress(int key);                            // 0xd4a4a0
 extern "C" void  __cdecl FUN_00ebf160(void);                                          // 0xebf160
 extern "C" void* __cdecl FUN_00b60a50(int);                                           // 0xb60a50
 extern "C" void  __cdecl FUN_00f09580(void);                                          // 0xf09580  CreateBubblePanels
@@ -620,9 +625,6 @@ extern "C" void  __cdecl FUN_00ec92b0(void);                                    
 extern "C" int*  __cdecl FUN_010408b0(void);                                          // 0x10408b0
 extern "C" void  __fastcall FUN_01041bc0(void*);                                      // 0x1041bc0 (thiscall)
 extern "C" void  __cdecl FUN_00f02c10(void);                                          // 0xf02c10
-extern "C" void  __cdecl FUN_00f20fe0(void);                                          // 0xf20fe0
-extern "C" void  __cdecl FUN_00f24d30(void);                                          // 0xf24d30
-extern "C" void  __cdecl LoadCreatureGameplayTuning(int, int);                        // 0xd3d870
 extern "C" void* __stdcall GetTriggerMgr(int);                                        // 0xb3d4d0
 extern "C" void  __cdecl FUN_00adf390(int);                                           // 0xadf390 (thiscall TriggerMgr) UNUSED
 extern "C" int   __stdcall GetSetting5(int);                                          // 0x401050
@@ -1780,7 +1782,6 @@ struct cSPEditorVerbIconTray_s00ef_5dd0 {
     void SetCaption(const wchar_t* text);   // 0x00ef5da0
 };
 extern cSPEditorVerbIconTray_s00ef_5dd0* gAdventureTray;                     // 0x015ee298
-int __cdecl AdventurePointsFor(const EA::ResourceMan::Key* k);                     // 0x00eed8c0
 int __cdecl IsAssetUnlocked(const EA::ResourceMan::Key* k);                        // 0x00552300
 struct PrimaryBase { virtual void p00(); };
 struct Primary : PrimaryBase, IMessageListener {                  // the large asset view proper
@@ -2918,7 +2919,6 @@ struct CUI {
 };
 void  __cdecl FUN_00804ed0(float*, float*);
 void  __cdecl FUN_00efcae0();
-void  __cdecl SP_KillSetiEffects(int, int);
 void* __cdecl EA_GetSystemAT();
 void* __cdecl SP_ConfigManager_s00ef_b4e0();
 struct MapIter { void* first; void* second; };
@@ -3623,7 +3623,7 @@ CEditor* CEditor::Construct()
     mpField14 = 0;
     mpField18 = 0;
     mpField1c = 0;
-    InitLocalInputState(&mInput);
+    ZeroLocalInputState(&mInput);
     mpField68 = 0;
     mpField6c = 0;
     mpField70 = 0;
@@ -4239,7 +4239,7 @@ void __thiscall Strategy::FUN_00ef1460()
         FUN_00ec94d0();
         FUN_00f0c290();
     }
-    FUN_00f24d90();
+    fn24d90();
     FUN_00f21040();
     FUN_00ebfad0();
 
@@ -4271,7 +4271,7 @@ void __thiscall Strategy::FUN_00ef1460()
             ((void(__thiscall*)(void*))(*((char**)((char*)*(void**)o + 0xc))))((char*)o + 4);
         }
     }
-    FUN_00f24d90();
+    fn24d90();
     FUN_00f21040();
     FUN_00ebfad0();
 
@@ -4426,7 +4426,7 @@ u8 cSim::FUN_00ef16a0(u32 key, int state)
             u32 k = key - 0x31;
             if (k < n1 && k != n2) {
                 FUN_00efc8c0((int)k);
-                KillSetiEffects(0xe10deda0, GetRecorderState());
+                RecordEvent2(0xe10deda0, GetRecorderState());
                 FUN_00ee31d0(FUN_006c0200(*(void**)((char*)this + 0x14)));
             }
         }
@@ -4666,7 +4666,7 @@ void cSim::FUN_00ef1e00(void)
     SETREF(*(void**)(base + 0x74), 0x1fc, "Simulator", FUN_00f3fad0_c, 8, 4, 8);
     ((Stub447*)*(void**)(base + 0x74))->F(empty);
     FUN_00f20fe0();
-    FUN_00f24d30();
+    fn24d30();
     if (!empty) {
         ((Stub660*)((char*)*(void**)(base + 0x74) + 0x128))->F(G_15accf8);
         if (((Stub466*)*(void**)(base + 0x74))->F(G_15accc8)) {
@@ -4675,7 +4675,7 @@ void cSim::FUN_00ef1e00(void)
             ((cSim*)G_15acc30)->FUN_00ef1ca0();
         }
     }
-    LoadCreatureGameplayTuning(G_15acc2c, 0x2980610e);
+    SP::LoadCreatureGameplayTuning(G_15acc2c, 0x2980610e);
     FUN_00ebf160();
     void* mgr2 = FUN_00b3d230_s00ef_16a0();
     ((PluginObj*)mgr2)->FUN_00b5cde0(0);
@@ -6128,7 +6128,7 @@ bool AssetView::SetAsset(IRefCounted* a1, cAssetData_s00ef_5dd0* asset, uint32_t
     }
 
     if (mWinCaption) {
-        gAdventureTray->mAdventurePoints = AdventurePointsFor(mAsset->GetKey());
+        gAdventureTray->mAdventurePoints = f00eed8c0(mAsset->GetKey());
         cString_s00ef_5dd0 s;
         s.Load(0x6f5943eb, 0x2100002, L"*adventure points*");
         mWinCaption->SetCaption(s.GetText());
@@ -8038,14 +8038,14 @@ bool CUI::f_efc120(int param_2, int param_3)
             int v = 0;
             if (at != 0)
                 v = ((FN0_i)((*(void***)at)[8]))(at);
-            SP_KillSetiEffects(0xcc089e57, v);
+            RecordEvent2(0xcc089e57, v);
         } else {
             f_ef7a00();
             void* at = EA_GetSystemAT();
             int v = 0;
             if (at != 0)
                 v = ((FN0_i)((*(void***)at)[8]))(at);
-            SP_KillSetiEffects(0x6e649e21, v);
+            RecordEvent2(0x6e649e21, v);
         }
         return false;
     }

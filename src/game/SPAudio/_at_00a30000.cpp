@@ -21,6 +21,9 @@ extern "C" char g_1453948[];
 #include "EA/Audio/System.h"
 #include "SP/cViewer.h"
 #include "EA/ArgScript/cArguments.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+bool NotEqual(void const*, void const*);  // 0x0041dd90
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -296,7 +299,6 @@ static inline bool IsFiniteInline(float f)
 }
 bool Vector3_NotEqual(const V3* a, const V3* b);   // 0x0041dd30 (cdecl)
 V3* normalized_safe(V3* out, const V3* v);         // 0x00449c20 (cdecl)
-bool Matrix33_NotEqual(const M33* a, const M33* b);// 0x0041dd90 (cdecl)
 void Matrix33_Convert(M33* out, const M33* in);    // 0x0041ded0 (cdecl)
 class IConfiguration_s00a3_bc70;
 struct ResponseCurve_s00a3_bc70 {
@@ -469,7 +471,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 #define VP virtual void CAT(pad_, __COUNTER__)();
 void SetGlobalProperty(int a, float b);
-int  FNV1_String8(const char* s, unsigned seed, int flag);          // 0x00932e80
 int  FUN_00a67d00(void);
 struct HTable28Ctor {
     void ctor(int* a, int* b);   // 0x00a144c0
@@ -605,13 +606,11 @@ void* getbytes(int n, const char* tag);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  freebytes(void* p, int n);
 }
 }
 }
 namespace EA {
 namespace Hash {
-int FNV1_String8(const char* s, unsigned seed, int flag);   // 0x00932e80
 }
 }
 namespace EA {
@@ -1037,7 +1036,7 @@ void cListener::Update(cViewer* viewer)
         if (p.x == 0.0f && p.y == 0.0f && p.z == 0.0f)
             p.x = kTinyX;
         if (p.x != mListenerPosition.x || p.y != mListenerPosition.y || p.z != mListenerPosition.z
-            || Matrix33_NotEqual(&m, &mListenerMatrix)) {
+            || NotEqual(&m, &mListenerMatrix)) {
             mListenerMatrix = m;
             mListenerPosition = p;
             Matrix33_Convert(&conv, &m);
@@ -1107,7 +1106,7 @@ void cMixEventInlineCommand::Execute(EA::ArgScript::cArguments_s00a3_cbb0* args)
     MapDescription* d = (MapDescription*)::operator new(0x14, "Swarm", 0, 0, 0, 0);
     if (d) new (d) MapDescription();
     if (d) d->mRefCount++;
-    d->mHash = FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
+    d->mHash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
     if (count > 1)
         d->mGain = (float)mpValueProvider->Slot38((const char*)a[1]);
     if (count > 2)

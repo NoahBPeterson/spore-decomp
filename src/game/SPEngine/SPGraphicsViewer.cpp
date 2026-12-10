@@ -20,6 +20,8 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using SP::cViewer;
 using SP::cShaderDataRenderType;
@@ -43,10 +45,8 @@ extern uint8_t g_forceAspect;                // 0x0153c988
 
 extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 extern "C" float tanf(float);
-extern "C" void  DrawShader(int cmd, void* data, bool changed);           // 0x00777ae0
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
-extern "C" void* EASTL_Allocate(void* pAllocator, uint32_t size, uint32_t alignment, int flags); // 0x0042dee0
 extern "C" void  _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -732,7 +732,7 @@ __declspec(noinline) bool SP::cViewer::BeginUpdate() const
     }
     mShaderDataRT->mRenderType = (unsigned int)mRenderType;
     mShaderDataRT->mVariantType = (uint8_t)mRenderTypeVariation;
-    DrawShader(0x201, mShaderDataRT, changed);
+    FUN_00777ae0(0x201, mShaderDataRT, changed);
     return true;
 }
 

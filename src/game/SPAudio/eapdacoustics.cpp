@@ -3,6 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { bool x_gui_setup(); } } }  // 0x00a4c610
+namespace EA { namespace Audio { namespace Eapd { bool x_coll_all_setup(); } } }  // 0x00a598d0
+namespace EA { namespace Audio { namespace Eapd { bool x_time_setup(); } } }  // 0x00a60470
+namespace EA { namespace Audio { namespace Eapd { bool x_note_setup(); } } }  // 0x00a5eb20
+namespace EA { namespace Audio { namespace Eapd { bool x_misc_setup(); } } }  // 0x00a5da10
 
 // ---- items of slice s00a510e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -29,7 +34,6 @@ bool FUN_00a5c7c0();
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a60470();
 }
 }
 }
@@ -43,7 +47,6 @@ bool x_arithmetic_setup();
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a5da10();
 }
 }
 }
@@ -57,7 +60,6 @@ bool x_random_setup();
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a4c610();
 }
 }
 }
@@ -85,14 +87,12 @@ bool x_thisinstance_setup();
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a598d0();
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool FUN_00a5eb20();
 }
 }
 }
@@ -177,16 +177,16 @@ bool control_objects_init()
     ok &= x_acoustics_setup();
     ok &= thunk_FUN_00a5ebe0();
     ok &= FUN_00a5c7c0();
-    ok &= FUN_00a60470();
+    ok &= EA::Audio::Eapd::x_time_setup();
     ok &= x_arithmetic_setup();
-    ok &= FUN_00a5da10();
+    ok &= EA::Audio::Eapd::x_misc_setup();
     ok &= x_random_setup();
-    ok &= FUN_00a4c610();
+    ok &= EA::Audio::Eapd::x_gui_setup();
     ok &= FUN_00a5d5a0();
     ok &= x_input_setup();
     ok &= x_thisinstance_setup();
-    ok &= FUN_00a598d0();
-    ok &= FUN_00a5eb20();
+    ok &= EA::Audio::Eapd::x_coll_all_setup();
+    ok &= EA::Audio::Eapd::x_note_setup();
     ok &= fx_register_all();
     ok &= x_menu_setup();
     return ok;

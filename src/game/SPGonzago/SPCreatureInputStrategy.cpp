@@ -31,6 +31,9 @@
 #include "SP/cConfigManager.h"
 #include "SP/cPlanet.h"
 #include "EA/COM/IRefCount.h"
+int GetRecorderState();  // 0x00435e90
+bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+void FUN_00b676a0();  // 0x00b676a0
 using EA::COM::IRefCount;
 
 // unnamed retail callees and globals (address in the comment)
@@ -149,7 +152,6 @@ virtual void v30();
     virtual void FUN_0038(int mode);             // +0x38
 };
 cGameInputManager* GameInputManager();           // 0x00b3d250
-bool IsModifierKeyDown(int key);                 // 0x008d2fb0
 class cSub128 {
 public:
     void FUN_00d2d560(float value);              // 0x00d2d560
@@ -1131,7 +1133,6 @@ namespace SP {
 float Dot3(const Vector3_s00d3_5190& a, const Vector3_s00d3_5190& b);   // 0x00455cc0
 }
 namespace SP {
-int GetRecorderState();                       // 0x00435e90
 }
 namespace SP {
 cCreatureAnimal_s00d3_5190* interface_cast_Animal(void* obj);           // 0x00ac8960
@@ -1161,7 +1162,6 @@ namespace SP {
 void SetHUDHidden(int hidden, int animate);                  // 0x00d2e4a0
 }
 namespace SP {
-void ToggleDebugDisplay();                                   // 0x00b676a0
 }
 namespace SP {
 void TribeToolEndMode(int v);                                // 0x00e09a50
@@ -1649,7 +1649,6 @@ namespace SP {
 bool IsWindowFocused();                       // 0x00805180
 }
 namespace SP {
-bool IsModifierKeyDown(int key);              // 0x008d2fb0
 }
 namespace SP {
 void GetCameraMoveVectors(Vector3_s00d3_2330* forward, Vector3_s00d3_2330* right);   // 0x00d2ee70
@@ -2339,7 +2338,7 @@ bool cCreatureModeInputStrategy::IsStrafeLeftDown()
     cGameInputManager* mgr = GameInputManager();
     if (mgr->IsKeyDown(5))
         return true;
-    if (!IsModifierKeyDown(0x3ea))
+    if (!IsMouseButtonDown(0x3ea))
         return false;
     return mgr->IsKeyDown(3);
 }
@@ -2350,7 +2349,7 @@ bool cCreatureModeInputStrategy::IsStrafeRightDown()
     cGameInputManager* mgr = GameInputManager();
     if (mgr->IsKeyDown(6))
         return true;
-    if (!IsModifierKeyDown(0x3ea))
+    if (!IsMouseButtonDown(0x3ea))
         return false;
     return mgr->IsKeyDown(4);
 }
@@ -3136,11 +3135,11 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
       break;
     }
 
-    if (!IsModifierKeyDown(0x3ea) && GameInputManager_s00d3_2330()->IsKeyDown(3)) {
+    if (!IsMouseButtonDown(0x3ea) && GameInputManager_s00d3_2330()->IsKeyDown(3)) {
       angle = turnSpeed * kDegToRad;
       g_bKeyboardTurning = true;
     }
-    if (!IsModifierKeyDown(0x3ea) && GameInputManager_s00d3_2330()->IsKeyDown(4)) {
+    if (!IsMouseButtonDown(0x3ea) && GameInputManager_s00d3_2330()->IsKeyDown(4)) {
       angle -= turnSpeed * kDegToRad;
       g_bKeyboardTurning = true;
     }
@@ -3642,7 +3641,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   }
 
   case 0x65fa504:
-    ToggleDebugDisplay();
+    FUN_00b676a0();
     return true;
 
   case 0x64d50e0: {   // target the picked creature

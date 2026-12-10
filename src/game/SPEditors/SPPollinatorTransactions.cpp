@@ -51,6 +51,9 @@ extern void* kVtbl13fc52c[];
 #include "SP/Pollen/cUserMatchTransaction.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IWindow.h"
+void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+bool SetCachingType(int, void*);  // 0x006ac040
 #pragma intrinsic(_InterlockedExchange)
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma intrinsic(wcscmp)
@@ -667,8 +670,6 @@ struct cAssetMetadataLite : IAddRef {
 };
 struct cPollinatorDir { char pad[0x58]; cAssetDirectory* mpAssetDirectory; };
 cPollinatorDir* GetPollinatorDir();       // 0x0067cb30
-void __cdecl SetCachingType(int type, void* a);   // 0x006ac040
-void* __cdecl GetSaveArea(uint32_t id);           // 0x006b1f90
 struct cResponseObj {                     // cServerResponse: IStream subobject at +8
     char pad[8];
     IStreamLite stream;
@@ -861,7 +862,6 @@ struct cMeta {                          // SP::Pollen::cAssetMetadata (only Remo
     bool RemoveFeedURI(const string8_s0061_7130* uri);     // 0x00551ff0
 };
 void CreateDownloadJob(IObj* pDb, void* pOwner, const ResourceKey_s0061_7130* pKey);   // 0x00616d60 (defined in s00614f20/s00616360)
-uint32_t __cdecl FNV1_String8(const char* s, uint32_t seed, int a);     // 0x00932e80
 struct cHttpResult_s0061_7130 {
     char pad[0xf3c];
     IRel2_s0061_7130* mpResponse;                    // +0xf3c
@@ -894,7 +894,7 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
         cMeta* meta = p.mp ? (cMeta*)p.mp->Cast(0x30bdee3) : 0;
         if (meta->RemoveFeedURI(uri)) {
             *(ResourceKey_s0061_7130*)((char*)p.mp + 8) = k;
-            void* area = GetSaveArea(0x11ac19d);
+            void* area = SP_GetSaveArea(0x11ac19d);
             SetCachingType(10, p.mp);
             Fn6ad010(p.mp);
             CreateDownloadJob((IObj*)p.mp, area, 0);
@@ -1529,7 +1529,6 @@ struct cMsgString8 : IMsgBaseA, IMsgBaseB {
 };
 }
 }
-unsigned int FNVHash(const char* s, unsigned int seed, int lowercase);  // 0x00932e80
 int GetFeedTypeFromURI(const char* uri);                                // 0x005419c0
 namespace SP {
 namespace Pollen {
@@ -1730,7 +1729,6 @@ struct SessionRef {  // EA::AutoRefCount<DownloadSession>
 }
 namespace SP {
 namespace Pollen {
-void* GetSaveArea(uint32_t id);  // 0x006b1f90
 }
 }
 namespace SP {
@@ -3024,7 +3022,6 @@ void* GetResourceManager();                                   // 0x67dcd0
 }
 namespace SP {
 namespace Pollen {
-void* GetSaveArea(unsigned id);                               // 0x6b1f90
 }
 }
 namespace SP {
@@ -3207,7 +3204,6 @@ unsigned FNV1_String16(const wchar_t* s, unsigned seed, int flag);     // 0x932f
 }
 namespace SP {
 namespace Pollen {
-unsigned FNV1_String8(const char* s, unsigned seed, int flag);         // 0x932e80 cdecl
 }
 }
 namespace SP {
@@ -4044,7 +4040,7 @@ bool cTxDownload::HandleResult(int err, void* a, void* b)
         scratch.typeID = 0x1a99b06b;
         scratch.groupID = mKey.groupID;
         IAddRef* meta = mpMetadata;
-        CreateDownloadJob(meta, (SubOwner_s0061_6360*)GetSaveArea(0x11ac19d), &scratch);
+        CreateDownloadJob(meta, (SubOwner_s0061_6360*)SP_GetSaveArea(0x11ac19d), &scratch);
         return true;
     }
     cAssetDirectory* dir = GetPollinatorDir()->mpAssetDirectory;
@@ -4066,7 +4062,7 @@ bool cTxThumbnail::ConstructRequest(char** ppOut)
             char* entry = feed->mpEntriesBegin + mnEntryIndex * 0x118;
             ResourceKey_s0061_6360 key = mAssetKey;
             key.typeID = 0x2f7d0004;
-            IDatabase* db = (IDatabase*)GetSaveArea(0x11ac19d);
+            IDatabase* db = (IDatabase*)SP_GetSaveArea(0x11ac19d);
             if (db) {
                 IRel2** pRecord = &mpRecord;
                 if (*pRecord) {
@@ -4149,7 +4145,7 @@ void __cdecl RemoveFeedFromAll(cPendingAssetSet* self, const string8_s0061_7130*
         msg.key.instanceID = 0;
         msg.key.typeID = 0;
         msg.key.groupID = 0;
-        msg.hash = FNV1_String8(uri->mpBegin, 0x811c9dc5, 0);
+        msg.hash = EA::Hash::FNV1_String8(uri->mpBegin, 0x811c9dc5, 0);
         msg.minusOne = 0xffffffffu;
         hnode** bucket = self->mpBucketArray;
         hnode* node = *bucket;
@@ -4185,13 +4181,13 @@ void RemoveFeedByName(const string8_s0061_7130* name)
     sTemplateDB* db = ObjectTemplateDB();
     QueryFn* pQuery = (QueryFn*)((char*)db->vtbl + 0x34);
     const char* nm = name->mpBegin;
-    (*pQuery)(db, &results, FunctionalMatch::Constraint(0x3cc89b1, 0, FNV1_String8(nm, 0x811c9dc5, 0)),
+    (*pQuery)(db, &results, FunctionalMatch::Constraint(0x3cc89b1, 0, EA::Hash::FNV1_String8(nm, 0x811c9dc5, 0)),
               FunctionalMatch::Constraint(0));
     sFeedMsg msg;
     msg.key.instanceID = 0;
     msg.key.typeID = 0;
     msg.key.groupID = 0;
-    msg.hash = FNV1_String8(name->mpBegin, 0x811c9dc5, 0);
+    msg.hash = EA::Hash::FNV1_String8(name->mpBegin, 0x811c9dc5, 0);
     msg.minusOne = 0xffffffffu;
     ResourceKey_s0061_7130* end = results.mpEnd;
     for (ResourceKey_s0061_7130* it = results.mpBegin; it != end; ++it) {
@@ -4535,7 +4531,7 @@ namespace SP { namespace Pollen {
 void FillFeedInfo(const FeedSource* src, FeedInfo* dst)
 {
   dst->mURI = src->mURI;
-  dst->mURIHash = FNVHash(dst->mURI.mpBegin, 0x811c9dc5, 1);
+  dst->mURIHash = EA::Hash::FNV1_String8(dst->mURI.mpBegin, 0x811c9dc5, 1);
   dst->mTitle = src->mTitle;
   dst->mDesc = src->mDesc;
   dst->mKey[0] = src->mKey[0];
@@ -4587,7 +4583,7 @@ bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
   if (doc) {
     if (mIndex <= (unsigned int)(doc->mpEntriesEnd - doc->mpEntriesBegin)) {
       AtomEntry* entry = doc->mpEntriesBegin + mIndex;
-      if (GetSaveArea(0x11ac19d)) {
+      if (SP_GetSaveArea(0x11ac19d)) {
         mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
         mSession.Set(new ("Pollinator", 0, 0, 0, 0) DownloadSession());
         mSession.mp->Bind(mTarget.mp);
@@ -5372,7 +5368,7 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
   cAssetDirectory_s0061_c350* dir = mgr->mpDirectory;
   if (PI(feed, 0x60) == PI(feed, 0x64)) return 0;
   char notifyDone = *(char*)((char*)feed + 0x74);
-  GetSaveArea(0x11ac19d);
+  SP_GetSaveArea(0x11ac19d);
   GetResourceManager();
   IndexVec idx = { 0, 0, 0 };
   idx.Resize((unsigned)(((char*)PI(feed, 0x64) - (char*)PI(feed, 0x60)) / 0x118));
@@ -5440,14 +5436,14 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
               U(obj, 8) = k.a;
               U(obj, 0xc) = k.b;
               U(obj, 0x10) = k.c;
-              void* sa = GetSaveArea(0x11ac19d);
+              void* sa = SP_GetSaveArea(0x11ac19d);
               FUN_006ac0a0(10, obj);
               FUN_006ad010(obj);
               FUN_00616d60(obj, sa, 0);
               unsigned* kp = md2->GetKeyPair();
               if (!dir->FUN_0054e740(kp[0], kp[1]) && before != md2->FUN_005508e0()) {
                 struct { unsigned hash; int one; Key3 key; } msg;
-                msg.hash = FNV1_String8(*(const char**)((char*)feed + 8), 0x811c9dc5, 0);
+                msg.hash = EA::Hash::FNV1_String8(*(const char**)((char*)feed + 8), 0x811c9dc5, 0);
                 msg.one = 1;
                 msg.key = local;
                 GetMessageServer_s0061_c350()->Post(0x64e331c, &msg, 0);

@@ -13,6 +13,7 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* PosseSim_Instance();  // 0x00d539d0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
 
@@ -479,7 +480,6 @@ void   FUN_00d70b10(float dt, cSPCreatureBase* self, void* ctx);  // 0x00d70b10
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
 void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
-void*  cPosseSimulatorInstance();                        // 0x00d539d0
 void*  Achievements();                                   // 0x00675250
 void*  AchievementsAccessor(void* c);                    // 0x00675370
 bool   AchievementsHas(void* c, int id);                 // 0x00675e80
@@ -840,7 +840,7 @@ bool EAT_CARCASS_Tick(cSPCreatureBase* self, int, int, int, int, CarcassCtx* ctx
             if (((self->mFlagsB58 >> 9) & 1) != 0 && !self->SomeBool())
             {
                 self->ve8(1);
-                if (cPosseSimulatorInstance())
+                if (PosseSim_Instance())
                     FUN_00d52e40(1);
             }
             ctx->mState = 4;

@@ -12,6 +12,7 @@
 #include "SP/cViewer.h"
 #include <math.h>
 #include <new>
+void KillSeti(int);  // 0x004a88d0
 
 // ---- items of slice s005b1e30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gSlerpEpsilonAngle;   // 0x01512690 (about 5 degrees in radians)
@@ -634,7 +635,6 @@ cSPEditorBlock_s005b_2d90* PickBlockForPinning(cSPEditorBlock_s005b_2d90* block,
 }
 namespace SP {
 namespace EditorUtils {
-void PlayFeedback(uint32_t id);                                                                    // 0x004a88d0 (name guessed)
 }
 }
 namespace SP {
@@ -1133,11 +1133,11 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
           mBlock->SetIsOnGround(setOnGround);
         }
         if (!mAlignFeedbackOn) {
-          EditorUtils::PlayFeedback(kPinningAlignOnFeedback);
+          KillSeti(kPinningAlignOnFeedback);
           mAlignFeedbackOn = true;
         }
       } else if (mAlignFeedbackOn) {
-        EditorUtils::PlayFeedback(kPinningAlignOffFeedback);
+        KillSeti(kPinningAlignOffFeedback);
         mAlignFeedbackOn = false;
       }
 

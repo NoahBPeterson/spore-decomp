@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a49670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -257,7 +258,6 @@ void* getbytes(int n, const char* tag);                          // 0xa49610
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  freebytes(void* p, int n);                                 // 0xa49650
 }
 }
 }
@@ -505,12 +505,12 @@ void inlet_free(t_inlet* x)
         while (i->i_next != x) {
             i = i->i_next;
             if (i) continue;
-            freebytes(x, 0x28);
+            EA::Audio::Eapd::freebytes(x, 0x28);
             return;
         }
         i->i_next = x->i_next;
     }
-    freebytes(x, 0x28);
+    EA::Audio::Eapd::freebytes(x, 0x28);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -744,12 +744,12 @@ void outlet_free(t_outlet* x)
         while (o->o_next != x) {
             o = o->o_next;
             if (o) continue;
-            freebytes(x, 0x1c);
+            EA::Audio::Eapd::freebytes(x, 0x1c);
             return;
         }
         o->o_next = x->o_next;
     }
-    freebytes(x, 0x1c);
+    EA::Audio::Eapd::freebytes(x, 0x1c);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -842,13 +842,13 @@ void obj_disconnect(t_object* source, int outno, t_object* sink, int inno)
         oc2 = oc->oc_next;
         if (oc->oc_to == i) {
             o->o_connections = oc2;
-            freebytes(oc, 8);
+            EA::Audio::Eapd::freebytes(oc, 8);
             return;
         }
         while (oc2) {
             if (oc2->oc_to == i) {
                 oc->oc_next = oc2->oc_next;
-                freebytes(oc2, 8);
+                EA::Audio::Eapd::freebytes(oc2, 8);
                 return;
             }
             oc = oc2;

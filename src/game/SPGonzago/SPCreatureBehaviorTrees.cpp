@@ -27,6 +27,7 @@
 using EA::COM::IRefCount;
 using SP::cTribe;
 #include "EA/Text/GlyphLayoutInfo.h"
+void SetGlobalProperty(int, float);  // 0x005ca880
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
@@ -256,7 +257,6 @@ void*  SP_GetCurrentGameMode();                           // 0x00b5b800 (returns
 void*  EA_Audio_GetSystemAT();                            // 0x00a206f0
 void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
 void*  FUN_00d37cb0();                                    // 0x00d37cb0
-void   SetGlobalProperty(uint key, float v);              // 0x005ca880
 void   NotifyEvent(float f);                           // 0x00d2e8a0 (cdecl, one argument)
 float  FUN_00c03440(int a);                               // 0x00c03440
 // The goal resolver is the object FUN_00b3d4c0 returns (a global at 0x0167eb4c); the three values retail pushes before

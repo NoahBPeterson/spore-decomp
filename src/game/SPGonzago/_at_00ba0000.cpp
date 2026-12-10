@@ -32,6 +32,7 @@ using eastl::rbtree_node_base;
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
+int FUN_00bef920(int);  // 0x00bef920
 using SP::cVarListSerializer;
 using EA::IO::IStream;
 
@@ -338,7 +339,6 @@ struct cPropertyManager
     virtual bool  GetProperty(unsigned key, float def, void** out);   // slot 0x2c
 };
 void*    __cdecl FUN_00b6e3d0(unsigned color);          // 0x00b6e3d0
-unsigned __cdecl FUN_00bef920(unsigned value);          // 0x00bef920
 int      __cdecl FUN_00b93550(cCity* city, void* ctx);  // 0x00b93550
 void     __cdecl FUN_0059c190(Matrix3* out, const float* quat);  // Matrix3FromQuaternion
 extern float g_identityMatrix;   // 0x01688924  identity basis copied into the placement

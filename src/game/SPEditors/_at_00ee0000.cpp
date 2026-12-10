@@ -62,6 +62,12 @@ extern "C" char g_15ac738[];
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SPEditors/EditorHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+int FUN_00efc910();  // 0x00efc910
+void SetGlobalProperty(int, float);  // 0x005ca880
+void FUN_00e12f80(void*, int);  // 0x00e12f80
+void FormatCurrencyAlt(double, wchar_t*, int, wchar_t const*);  // 0x00881f00
+int IsSomething();  // 0x008053b0
+void FUN_00e12fa0(void*, int);  // 0x00e12fa0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::UTFWin::IWinProc;
 
@@ -495,11 +501,9 @@ int   __cdecl ScenarioTutorials_GetActive();                                    
 void  __cdecl Tutorial_Prepare(Tutorial* t);                                         // 0x00f0be80
 bool  __cdecl Tutorial_IsComplete(Tutorial* t);                                      // 0x00ecb6b0
 void  __cdecl SetPageLabel(IWindow* w, int page);                                    // 0x00ed1350
-void  __cdecl SetButtonEnabled(IWindow* w, bool enabled);                            // 0x00e12fa0
 void  __cdecl SetWindowText(IWindow* w, const wchar_t* text);                        // 0x00e12fc0
 int   __cdecl IndexOfCounted(const uint32_t& v, const uint32_t* table, const uint32_t& count); // 0x00edcec0
 void  __cdecl SetNumberString(int64_t value, wchar_t* buf, int size);                // 0x00881ae0
-void  __cdecl SetNumberStringF(double value, wchar_t* buf, int size, int decimals);  // 0x00881f00
 void  __cdecl ShowValue(uint32_t id, float value);                                   // 0x00ee1510
 void  __cdecl SetSlider(IWindow* w, float value, float minValue, float maxValue);    // 0x00eddf90
 float __cdecl GetStepTarget(EA::ResourceMan::Key key, float value);                           // 0x00eeebd0
@@ -547,7 +551,6 @@ extern "C" void* SP_MessageServer();
 extern "C" void  SPUIHelpers_CreateCallbackWinProc(void*, void*, int, int, void*);
 extern "C" void* FUN_00a206f0();                  // EA::Audio::GetSystemAT
 extern "C" void  FUN_00ed8a30(int, int);          // cdecl 2
-extern "C" int   FUN_00efc910();                  // ScenarioTutorials_GetObjectA
 extern "C" int   FUN_00efe5c0();
 extern "C" int   FUN_00ece300();                  // thiscall (obj)
 extern "C" int   FUN_00f2bd10();                  // thiscall (obj)
@@ -1146,14 +1149,11 @@ void  __cdecl MoveWindowTo(IWindow_s00ee_4390* w, Point p);                     
 bool  __cdecl IsSlotCompatible(int selected, int a, int b, int act);      // 0x00ee3800
 bool  __cdecl CanPlace(ScenarioItem* item, int selected, uint32_t controlID, int index, bool commit); // 0x00ee41e0
 bool  __cdecl IsTextFieldActive(IWindow_s00ee_4390* w, int a, int b);                // 0x00ec7490
-bool  __cdecl IsEditing();                                                // 0x008053b0
-void  __cdecl SetWindowVisible(IWindow_s00ee_4390* w, bool visible);                 // 0x00e12f80
 void  __cdecl SetPageLabel(IWindow_s00ee_4390* w, int page);                         // 0x00ed1350
 bool  __cdecl EndModal(IWindow_s00ee_4390* w, int ok, bool b);                      // 0x00809c50
 bool  __cdecl BeginModal(IWindow_s00ee_4390* w, void* proc, bool b);                 // 0x008099a0
 int   __cdecl GetRecorderState();                                         // 0x00435e90
 void  __cdecl PlayUISound(uint32_t id, int state);                        // 0x00435ed0
-void  __cdecl SetGlobalProperty(int id, float value);                     // 0x005ca880
 void* __cdecl GetObjectByID(int id);                                      // 0x00b18e00
 void  __cdecl ClearBehaviorSelection();                                   // 0x00ecb730
 void  __cdecl ShowItemPanel(ScenarioItem* item);                          // 0x00f0bc80
@@ -1222,7 +1222,6 @@ struct cXPicker {
 struct PropListObj {
     bool BoolProp(u32 id);                                                                   // 0x006a25a0
 };
-extern "C" void   FUN_00e12f80(void* win, int a);                                        // 0xe12f80
 extern "C" void   FUN_00ed1350(void* win, int a);                                        // 0xed1350
 extern "C" bool   FUN_00f31e50(void* ctx);                                               // 0xf31e50
 extern "C" void   FUN_00f343a0(void* ctx, int a);                                        // 0xf343a0
@@ -1252,7 +1251,6 @@ struct ObjCtx_f31c20 {
     void FUN_00f31c20(int a);                                                                // 0x00f31c20
 };
 extern "C" void   FUN_00435ed0(void* sys, u32 id);                                       // 0x435ed0 KissSetiEffects
-extern "C" void   FUN_005ca880(u32 id, float v);                                         // 0x5ca880 SetGlobalProperty
 extern "C" void   __fastcall FUN_005a5ec0(void* self, int, void* win, u32 a, int b, int c);// 0x5a5ec0
 extern "C" void*  __fastcall cSPUILayout_FindWindowByID(void* self, int, u32 id, int a); // 0x8105b0
 #define CALL_CSPUILAYOUT_FindWindowByID cSPUILayout_FindWindowByID
@@ -1985,7 +1983,6 @@ uint32_t FUN_00ee7810(Msg* msg);             // 0xee7810
 uint8_t FUN_00c70c00(void* pThis);            // 0xc70c00
 void*  GetRecorderState_s00ee_9840();                   // 0x435e90
 void   KillSetiEffects(uint32_t id, void* sys); // 0x435ed0
-void   SetGlobalProperty(uint32_t id, float v); // 0x5ca880
 IAudioSystem* GetSystemAT();                 // 0xa206f0
 void*  MessageServer_s00ee_9840();                      // 0x67dcc0
 struct RefMsg {
@@ -3302,8 +3299,8 @@ void TutorialPanel::Refresh()
             IWindow* titleText = FindWindow(0x76a93c52);
             if (pageLabel && nextButton && prevButton && titleText) {
                 SetPageLabel(pageLabel, tut->mPage);
-                SetButtonEnabled(prevButton, mode > 0);
-                SetButtonEnabled(nextButton, mode < count - 1);
+                FUN_00e12fa0(prevButton, mode > 0);
+                FUN_00e12fa0(nextButton, mode < count - 1);
                 SP::cString title(0xefdb68ec, 0x96a94d76, 0);
                 SetWindowText(titleText, title.c_str());
             }
@@ -3471,7 +3468,7 @@ void TutorialPanel::Refresh()
         }
 
         if (tut->HasValue470()) {
-            SetNumberStringF((int)(step->mValue494 * 100.0f), text, 0x20, 0);
+            FormatCurrencyAlt((int)(step->mValue494 * 100.0f), text, 0x20, 0);
             SetValueField(FindWindow(0x7c8a7d0), step->mValue494, false, false, 0x7cc8a44, text);
         }
 
@@ -3481,7 +3478,7 @@ void TutorialPanel::Refresh()
             case 0x24682294:
             case 0x476a98c7:
                 fmt = 0x7cc8a4b;
-                SetNumberStringF((int)(step->mValue490 * 100.0f), text, 0x20, 0);
+                FormatCurrencyAlt((int)(step->mValue490 * 100.0f), text, 0x20, 0);
                 break;
             case 0x2b978c46:
                 fmt = 0x7cc8a48;
@@ -4344,9 +4341,9 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
         }
         if (msg.focus.a0 != 0)
             break;
-        if (mbNameFocused && !IsEditing() && !IsTextFieldActive(mpWindow, 0, 1)) {
+        if (mbNameFocused && !IsSomething() && !IsTextFieldActive(mpWindow, 0, 1)) {
             PlayUISound(0x1db24d95, GetRecorderState());
-            SetWindowVisible(mpWindow->FindWindowByID(0x75f60b0, true), false);
+            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
             mbNameFocused = false;
         }
         if (mbPieMenuShown && !IsTextFieldActive(mpPieWindow, 0, 1)) {
@@ -4382,7 +4379,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
             break;
         if (msg.focus.window->GetControlID() != 0x743b978)
             break;
-        SetWindowVisible(mpWindow->FindWindowByID(0x75f60b0, true), true);
+        FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), true);
         SetPageLabel(mpWindow->FindWindowByID(0x453ef531, true), 1);
         PlayUISound(0x72d342a9, GetRecorderState());
         mbNameFocused = true;
@@ -4496,7 +4493,7 @@ bool SP::cScenarioEditModeBehaviorUI::HandleUIMessage(IWindow_s00ee_4390* window
             break;
 
         case 0x453ef531:
-            SetWindowVisible(mpWindow->FindWindowByID(0x75f60b0, true), false);
+            FUN_00e12f80(mpWindow->FindWindowByID(0x75f60b0, true), false);
             PlayUISound(0x1db24d95, GetRecorderState());
             mbNameFocused = false;
             return false;
@@ -4954,7 +4951,7 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
                     FUN_00f32150(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x7b1794db, rgb.z + rgb.y + rgb.x);
+                SetGlobalProperty(0x7b1794db, rgb.z + rgb.y + rgb.x);
                 return 0;
             case 1:
                 FUN_00f33bf0(ctx);
@@ -4963,7 +4960,7 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
                     FUN_00f321a0(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x7b1794db, rgb.z + rgb.y + rgb.x);
+                SetGlobalProperty(0x7b1794db, rgb.z + rgb.y + rgb.x);
                 return 0;
             case 2:
                 FUN_00f33bf0(ctx);
@@ -4972,7 +4969,7 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
                     FUN_00f321f0(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
+                SetGlobalProperty(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
                 return 0;
             case 3:
                 FUN_00f33bf0(ctx);
@@ -4981,7 +4978,7 @@ u32 __fastcall FUN_00ee7240(Pane* this_, int, u32 code, void* param)
                     FUN_00f32100(ctx, v);
                 }
                 FUN_00f34560(ctx);
-                FUN_005ca880(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
+                SetGlobalProperty(0x9b06d0eb, rgb.z + rgb.y + rgb.x);
                 return 0;
             default:
                 break;

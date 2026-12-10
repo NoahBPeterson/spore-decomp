@@ -2,6 +2,7 @@
 // Object file: SPGonzago/_at_00d40000.obj.
 
 #include "game/types.h"
+void* FUN_00d1e610();  // 0x00d1e610
 
 // Local stand-ins for classes that have no canonical header yet. Each one names the retail address it describes.
 // Replace them with the real class header once it exists.
@@ -9,7 +10,6 @@
 void operator delete(void* p);                                              // 0x00f47380
 void* operator new(uint32_t size, const char* name, int, int, int, int);   // 0x00f473a0
 int GetCurrentGameMode();                                                   // 0x00b5b800
-void* GetAbilityUser();                                                     // 0x00d1e610 (unnamed retail callee)
 void UseAbility(void* user, int index);                                     // 0x00d1e930
 void ActivateAbilityTarget(int index);                                      // 0x00d1fe00
 
@@ -137,7 +137,7 @@ void FreeButtonTable()
 // @ 0x00d48b00
 void SelectAbility(int index)
 {
-    void* user = GetAbilityUser();
+    void* user = FUN_00d1e610();
     if (user == 0)
         return;
 

@@ -9,6 +9,8 @@
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
 using EA::ResourceMan::Key;
 
@@ -54,7 +56,6 @@ void* SP_AudioSystem();                                                         
 void* SP_PlanetModel();                                                               // 0x00b3d350
 void* SP_MessageServer();                                                             // 0x0067dcc0
 void* SP_NounManager();                                                               // 0x00b3d300
-void* SP_RelationshipManager();                                                       // 0x00b3d2c0
 void* SP_RelationshipManager2();                                                      // 0x00b3d3c0
 u32   SP_GetCurrentGameMode();                                                        // 0x00b5b800
 void* GetActiveStar();                                                                // 0x01021230
@@ -637,9 +638,9 @@ void Prim::Update0(float dt, u32 id)
         return;
     if (SP_GetCurrentGameMode() == 0xdbdba1)
         return;
-    if (SP_RelationshipManager() == 0)
+    if (SP::RelationshipManager() == 0)
         return;
-    *(float*)&this->m28 = ((RelMgr2*)SP_RelationshipManager())->GetRelationship(avatar, owner, 0);
+    *(float*)&this->m28 = ((RelMgr2*)SP::RelationshipManager())->GetRelationship(avatar, owner, 0);
 }
 
 // 0x00ea55b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ea55b0/s00ea55b0.cpp

@@ -30,6 +30,10 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cCivilization.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
@@ -136,7 +140,6 @@ extern void* vtbl_cCitySoundLoopView;   // 0x0148625c
 extern char g_allocTag_013f6b3c;               // 0x013f6b3c (allocation tag)
 extern "C" void* GetCurrentGameMode();                    // 0x00b5b800
 void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
-extern "C" void* GonzagoModelWorld();                      // 0x00b3d520
 extern "C" void* PropertyManager();                       // 0x0067de30
 extern char  g_gameModeCity_1654c10;                      // 0x01654c10
 typedef unsigned short u16;
@@ -338,7 +341,6 @@ void* operator new(unsigned int, const char*, int, int, int, int);
 void  operator delete(void*);
 void  operator delete[](void*);
 extern void          Start3dSoundByName(u32, u32, float, float, float);  // 0x00571f80
-extern void          FUN_00572020(u32, u8);   // 0x00572020  audio effect dispatch thunk
 struct IObj {
     virtual void   v00();
     virtual void   v04();
@@ -794,7 +796,6 @@ Vec3*          normalized_safe(Vec3* out, const Vec3* in);   // 0x00449c20
 Vec3*          Swarm_Normalize(Vec3* out, const Vec3* in);   // 0x006e6df0
 float*         Matrix3FromQuaternion(float* out, void* q);   // 0x0059c190
 float*         sub_4a9b40(float* out, void* q);              // 0x004a9b40
-u32            FNV1_String8(const char* s, u32 seed, int n); // 0x00932e80
 namespace SP {
 void UpdateCloudTendril(class cBuildingView_s00e8_a510* v);      // 0x00e87600 (cdecl)
 }
@@ -1466,12 +1467,10 @@ struct cCityTerritoryView_s00e8_97a0 {
 extern float g_1486370;           // 0x01486370
 typedef int            i32;
 u32  GetCurrentGameMode_s00e8_b7a0();                                             // 0x00b5b800
-void FUN_00572020(u32 handle, u32 b);                                  // 0x00572020
 void* FUN_00b3d300();                                                  // 0x00b3d300 SP::NounManager
 void* FUN_00a206f0();                                                  // 0x00a206f0 GetSystemAT
 void FUN_01043860(void* p, void* pRef, bool b);                        // 0x01043860
 void FUN_01043a50(void* p, void* pRef, bool b);                        // 0x01043a50
-uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 void FUN_00e87600(void* pView);                                        // 0x00e87600 UpdateCloudTendril
 void* FUN_00cf74c0();                                                  // 0x00cf74c0 cCivModeStrategy::Get
 void FUN_00cd7d10();                                                   // 0x00cd7d10
@@ -2210,7 +2209,7 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
         local = *w;
         ref = &local;
     }
-    VC4(void, this, 0x28, void*, p2, void*, GonzagoModelWorld(), void*, ref, void*, &mColor);
+    VC4(void, this, 0x28, void*, p2, void*, SP::GonzagoModelWorld(), void*, ref, void*, &mColor);
 
     u32 kind = VC0(u32, p2, 0x38);
     if (mpObject != 0) {
@@ -2549,7 +2548,7 @@ void SP::cCulturalTargetView::FUN_00e89eb0(u32 key, u8 val)
     void* node = it.mpNode;
     if (node != endNode) {
         u32* slot = map->lookup(key);
-        FUN_00572020(*slot, (u32)val);
+        PostSoundMessage(*slot, (u32)val);
         map->erase_00e89eb0(&it, MapIter_00e89eb0(node, it.mpBucket));
     }
 }
@@ -3011,7 +3010,7 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
     }
 
     {
-        u32 h = FNV1_String8("SG_ufo_static_cling_stunned_building", 0x811c9dc5, 1);
+        u32 h = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_building", 0x811c9dc5, 1);
         bool arg = ((cCombatant_s00e8_a510*)(C + 0x120))->IsAlive();
         mpObject->sub_b220(h, 0x5f8d750, arg, 0);
     }
@@ -3112,7 +3111,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
         float* pO = (float*)vcall0(mpObject, 0x30);
         if (m34 == pO[0] && m38 == pO[1] && m3c == pO[2] && m40 == pO[3]) {
             if (m44 != 0) {
-                FUN_00572020(m44, (u8)0);
+                PostSoundMessage(m44, (u8)0);
                 m44 = 0;
             }
         } else if (isCivMode) {
@@ -3128,7 +3127,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
             }
         } else {
             if (m44 != 0) {
-                FUN_00572020(m44, (u8)0);
+                PostSoundMessage(m44, (u8)0);
                 m44 = 0;
             }
         }
@@ -3169,7 +3168,7 @@ void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3
     }
     pCtx->m84 &= ~0x800u;
 
-    u32 hash = FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
+    u32 hash = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
     bool bCombat = pCombat->FUN_00bfc600();
     mpObject->FUN_00c8b220(hash, 0x5f8d750, bCombat, 0);
     u32 v2 = (pCtx->m684 > 0 || pCombat->FUN_00bfc600()) ? 1 : 0;

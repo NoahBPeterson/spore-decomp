@@ -15,9 +15,10 @@
 #include "EA/Text/TextStyle.h"
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/VAlignment.h"
+namespace EA { namespace Text { class FontServer; } }
+namespace EA { namespace Text { ::EA::Text::FontServer* GetFontServer(bool); } }  // 0x00885a60
 
 extern "C" double __cdecl iat_floor(double); // 0x011e0906
-extern "C" void* EA_Text_GetFontServer(int bSomething); // 0x00885a60
 
 namespace EA {
 namespace Text {
@@ -666,7 +667,7 @@ void Layout::UpdateFontSelection(const TextStyle* pTextStyle, Layout* pLayout, F
         pTextStyle = &pLayout->mLayoutSettings.mTextStyleDefault;
 
     if (!pFontServer)
-        pFontServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
+        pFontServer = static_cast<FontServer*>(EA::Text::GetFontServer(1));
 
     FontSelection& fontSelection = GetFontSelection(pLayout->mLayoutSettings);
 
@@ -864,7 +865,7 @@ int Layout::LayoutTextLine(int a1, int a2, float fX, float fY, const TextStyle* 
         FontSelection& fontSelection = GetFontSelection(mLayoutSettings);
         if (fontSelection.mnSize == 0)
         {
-            FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
+            FontServer* pServer = static_cast<FontServer*>(EA::Text::GetFontServer(1));
             fontSelection.clear();
             CallFontServerGetFont(pServer, pCurStyle, fontSelection, kScriptDefault, 1, 0xffffffff, 1);
         }
@@ -945,7 +946,7 @@ int Layout::LayoutTextParagraph(int a2, int a3, float fX1, float fY1, float fX2,
         FontSelection& fontSelection = GetFontSelection(mLayoutSettings);
         if (fontSelection.mnSize == 0)
         {
-            FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
+            FontServer* pServer = static_cast<FontServer*>(EA::Text::GetFontServer(1));
             fontSelection.clear();
             CallFontServerGetFont(pServer, pCurStyle, fontSelection, kScriptDefault, 1, 0xffffffff, 1);
         }
@@ -1075,7 +1076,7 @@ float Layout::GetMaxBaseline(const TextStyle* pStyle)
     {
         FontSelection& sel = GetFontSelection(settings);
         pCur = &settings;
-        FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
+        FontServer* pServer = static_cast<FontServer*>(EA::Text::GetFontServer(1));
         sel.clear();
         CallFontServerGetFont(pServer, pStyle, sel, kScriptDefault, 1, 0xffffffff, 1);
     }
@@ -1105,7 +1106,7 @@ float Layout::GetMinDescent(const TextStyle* pStyle)
     {
         FontSelection& sel = GetFontSelection(settings);
         pCur = &settings;
-        FontServer* pServer = static_cast<FontServer*>(EA_Text_GetFontServer(1));
+        FontServer* pServer = static_cast<FontServer*>(EA::Text::GetFontServer(1));
         sel.clear();
         CallFontServerGetFont(pServer, pStyle, sel, kScriptDefault, 1, 0xffffffff, 1);
     }

@@ -7,6 +7,7 @@
 #include "SP/cSPCreatureBase.h"
 #include "cSPUILayout.h"
 #include "SP/cSpeciesProfile.h"
+double GetTerrainHeight();  // 0x00d2e360
 
 // ---- items of slice s00e07e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define CAT2_(a, b) a##b
@@ -258,7 +259,6 @@ int                   SP_GetCurrentGameMode();                      // 0x00b5b80
 cSporeGuide*          SP_SporeGuide();                              // 0x00401040
 cGameTimeManager*     SP_GameTimeManager();                         // 0x00b3d380
 cGameNounManager*     SP_NounManager();                             // 0x00b3d300
-float                 FUN_00d2e360();
 cPosseSimulator*      cPosseSimulator_Instance();                   // 0x00d539d0
 cApp*                 SP_App();                                     // 0x0067dd10
 cValue14*             FUN_00b60a50(int id);
@@ -373,7 +373,7 @@ bool GonzagoHintConditions(unsigned int condition)
         {
             cAvatar*     avatar    = SP_NounManager()->GetAvatar();
             const float& threshold = *DAT_0169e35c;
-            if (!(FUN_00d2e360() >= threshold))
+            if (!(GetTerrainHeight() >= threshold))
                 return false;
             if (!avatar->FUN_00c0b770())
                 return false;

@@ -10,6 +10,7 @@
 #include "SPGonzago/VectorOperators.h"
 #include "SP/EditorSlotMap.h"
 #include <stdarg.h>
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
@@ -101,7 +102,6 @@ struct BigVector {
 };
 inline void UnusedTemp() { unsigned int p[14]; }
 void* memcpy(void*, const void*, unsigned int);
-void* AllocateAligned(void* allocator, unsigned int size, unsigned int align, unsigned int offset);  // 0x0042dee0
 inline void FreeBlock(void* p) { operator delete[](p); }
 struct PtrVector {
     void** mpBegin;
@@ -984,7 +984,7 @@ void BigVector::emplace_back(int arg)
 // @ 0x004207e0
 void PtrVector::reserve(unsigned int n)
 {    if (n > (unsigned int)(mpCapacity - mpBegin)) {
-        void** pNew = n ? (void**)AllocateAligned(allocator, n * 4, 4, 0) : 0;
+        void** pNew = n ? (void**)EASTL_Allocate(allocator, n * 4, 4, 0) : 0;
         void** result;
         struct Helper {
             static __forceinline void** ReturnEnd(void** f, void** l, void** d) {

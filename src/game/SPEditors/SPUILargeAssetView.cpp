@@ -9,6 +9,8 @@
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
 #include <stdio.h>
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gF13eb960;   // 0x013eb960
@@ -698,10 +700,8 @@ namespace SP {
 uint32_t __cdecl RemapTypeId(uint32_t modelType);                         // 00432F10
 }
 namespace SP {
-void __cdecl KillSetiEffects(uint32_t instanceID, uint32_t groupID);      // 00435ED0
 }
 namespace SP {
-void __cdecl PlayEditorSound(uint32_t id, uint32_t param, float value, int flags); // 00435F40
 }
 namespace SP {
 void __cdecl SetShaderParam(int index, float* value, int count);          // 00777AE0
@@ -1624,13 +1624,13 @@ void cSPUILargeAssetView_s0066_daf0::LoadAssetViewLarge()
                                              editorProps.AsPPTypeParam())) {
             uint32_t soundGroup = 0;
             if (GetPropertyAsKeyInstance(editorProps, 0x5d29fdd, &soundGroup)) {
-                KillSetiEffects(soundGroup, 0x5d2b737);
-                PlayEditorSound(0x5d2b737, 0xbd5385c8, 0.0f, 0);
+                RecordEvent2(soundGroup, 0x5d2b737);
+                RecordEvent4(0x5d2b737, 0xbd5385c8, 0.0f, 0);
                 if (mVerbIcons) {
                     int iconCount = mVerbIcons->GetIconCount();
                     for (int i = 0; i < iconCount; ++i) {
                         if (mVerbIcons->GetSlot(i)->GetSoundID() > 0)
-                            PlayEditorSound(0x1d6253c0, mVerbIcons->GetSlot(i)->GetSoundID(),
+                            RecordEvent4(0x1d6253c0, mVerbIcons->GetSlot(i)->GetSoundID(),
                                             mVerbIcons->GetSlot(i)->GetSize(), 0);
                     }
                 }

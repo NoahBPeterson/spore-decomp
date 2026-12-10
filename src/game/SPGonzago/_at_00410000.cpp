@@ -6,6 +6,7 @@
 #include "game/types.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // unnamed retail callees and globals (address in the comment)
@@ -17,7 +18,6 @@ extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 void __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
 inline void* operator new(unsigned int, void* p) { return p; }
 struct Alloc { int unused; };
-void* __cdecl AllocatorAllocate(Alloc* a, unsigned size, unsigned align, unsigned off);   // 0x0042dee0
 struct ThreadedObject {
     void* vtable; volatile long mnRefCount;
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
@@ -41,7 +41,7 @@ struct RefVector : RefVectorBase {
     void DoErase(Ref* first, Ref* last);                                           // 0x00426280
     Ref* DoAllocate(unsigned n) {
         int u0, u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11, u12;
-        return n ? (Ref*)AllocatorAllocate(&alloc, n * 4, 4, 0) : 0;
+        return n ? (Ref*)EASTL_Allocate(&alloc, n * 4, 4, 0) : 0;
     }
     void ins(Ref* pos, unsigned n, Ref* val) { DoInsertN(pos, n, val); }
     void er(unsigned n) {
@@ -71,7 +71,6 @@ template <class T> struct ptr {
     ptr() : p(0) {}
     ~ptr() { if (p) p->Release(); }
 };
-void* AllocAllocate(void* alloc, size_t n, size_t align, size_t off);  // 0x0042DEE0
 template <int N> inline void PadN() { uint32_t s[N]; }
 struct Elem16 { uint32_t pad[4]; };
 struct Elem20 {
@@ -116,7 +115,7 @@ template <class T> struct Vec {
     Vec(const Vec& o);
     Vec& operator=(const Vec& x);
     T* DoAllocateAndCopy(size_t n, T* first, T* last);
-    T* DoAllocate(size_t n) { return n ? (T*)AllocAllocate(&alloc, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(size_t n) { return n ? (T*)EASTL_Allocate(&alloc, n * sizeof(T), 4, 0) : 0; }
 
     // free a block obtained from the allocator (EASTL frees only blocks with a nonzero header word)
     void FreeImpl(void* p) { operator delete[](p); }
@@ -220,7 +219,6 @@ struct Owner {
     ~Owner();
 };
 struct Alloc;
-void* AllocBlock(Alloc* a, int size, int align, int flags);          // 0x0042dee0 (cdecl)
 uint* CopyRange(uint* first, uint* last, uint* dest);                // 0x004e8c80 (cdecl)
 struct UIntVec {
     uint* mpBegin; uint* mpEnd; uint* mpCap;
@@ -493,7 +491,7 @@ ElemList::~ElemList()
 UIntVec::UIntVec(const UIntVec& other)
 {
     int n = other.mpEnd - other.mpBegin;
-    mpBegin = n ? (uint*)AllocBlock((Alloc*)&mAlloc, n * 4, 4, 0) : 0;
+    mpBegin = n ? (uint*)EASTL_Allocate((Alloc*)&mAlloc, n * 4, 4, 0) : 0;
     mpEnd = mpBegin;
     mpCap = mpBegin + n;
     mpEnd = CopyRange(other.mpBegin, other.mpEnd, mpBegin);

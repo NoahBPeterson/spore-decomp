@@ -64,6 +64,11 @@
 #include "rw/graphics/VertexBuffer.h"
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace ResourceMan { class Key; } }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKey(::SP::cPropertyList const*, unsigned int, ::EA::ResourceMan::Key*); }  // 0x006a1250
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+void RegisterGameModelWithBox(void*, unsigned int, unsigned int);  // 0x007544e0
 
 using EA::Audio::Allocator;
 using rw::graphics::CompiledState;
@@ -100,7 +105,6 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
                    const char* file, int line);                      // 0x00f473a0
 void operator delete(void* p, const char* name, int flags, unsigned debugFlags,
                      const char* file, int line);
-void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset); // 0x0042dee0
 void* EASTL_Allocate(void* alloc, unsigned int n, unsigned int align, unsigned int offset);        // 0x0042dee0
 void* PoolAlloc(void* allocator, unsigned bytes, int align, int flags); // 0x00511810
 
@@ -325,7 +329,7 @@ struct RefPtrVec {
 
     inline TextureRefPtr* DoAllocate(uint32_t n)
     {
-        return n ? static_cast<TextureRefPtr*>(AllocatorAllocate(&mAllocator, n * sizeof(TextureRefPtr), 4, 0)) : 0;
+        return n ? static_cast<TextureRefPtr*>(EASTL_Allocate(&mAllocator, n * sizeof(TextureRefPtr), 4, 0)) : 0;
     }
     inline void deallocate(void* p, uint32_t)
     {
@@ -405,7 +409,6 @@ struct ResourceKey {
     const EA::ResourceMan::Key& AsKey() const { return *static_cast<const EA::ResourceMan::Key*>(static_cast<const void*>(this)); }
 };
 
-void SetupResource(void* self, uint32_t instance, uint32_t group);   // 0x007544e0
 void ReleaseResourceData(EA::ResourceMan::Resource* p);              // 0x006ad050
 
 // Out-of-line folded vector empty() predicate (0x00526430)
@@ -701,7 +704,6 @@ bool GetPropertyAsKey(const SP::cPropertyList* prop, unsigned int key, EA::Resou
 float GetAppFloatProperty(uint32_t prop);                            // 0x006a2710
 int   InitVerbCollection(uint32_t modelType);                         // 0x004bb860
 void  GetFloatProperty(SP::cPropertyList* obj, uint32_t key, float* out); // 0x0040cf10
-bool  SP_GetPropertyAsKey(SP::cPropertyList* prop, uint32_t key, EA::ResourceMan::Key* out); // legacy alias
 EA::ResourceMan::Key* ExtractVariantKeyArray(const EA::Variant* v);  // 0x00446ff0
 EA::ResourceMan::Key* ExtractVariantKeySingle(const EA::Variant* v); // 0x006bb640
 
@@ -1173,7 +1175,7 @@ cMeshAORenderRetail::~cMeshAORenderRetail()
 namespace nSPSkinner {
 void cMeshAORenderRetail::Load(uint32_t instance, uint32_t group)
 {
-    SetupResource(this, instance, group);
+    RegisterGameModelWithBox(this, instance, group);
     ResourceKey key(instance, 0xe6bce5, group);
     EA::ResourceMan::GetManager()->GetLoadedResource(key.AsKey(), &mResource);
 }
@@ -2279,7 +2281,7 @@ bool nSPSkinner::cPaintSplatAlphaJob::Render()
         if ((blocks[mBlock].mFlags & 1) != 0)
             continue;
         EA::ResourceMan::Key key;
-        if (SP_GetPropertyAsKey(aSkin->mBlockProps[mBlock].get(), 0x2424657, &key)) {
+        if (SP::GetPropertyAsKey(aSkin->mBlockProps[mBlock].get(), 0x2424657, &key)) {
             SP::cTextureInstance* tex = GetTexMgrKeyByVal()->GetTexture(
                 key, OrTexFlags(SP::cITextureManager::kUseFlagKeepMIPS, SP::cITextureManager::kUseFlagImmediateLoad));
             if (tex != 0) {

@@ -33,6 +33,8 @@ extern "C" char g_1567e48[];
 using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using eastl::sp_vector_allocator;
@@ -180,7 +182,6 @@ virtual void v8c();
     virtual void v94(void* arg);                  // 0x94
 };
 void*    __cdecl NounManager();                                    // 0x00b3d300
-void*    __cdecl GonzagoModelWorld();                              // 0x00b3d520
 void*    __cdecl PlanetModel();                                    // 0x00b3d350
 int      __cdecl FUN_00c9e8e0(int kind, const Vector3* p);         // 0x00c9e8e0
 void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
@@ -317,7 +318,6 @@ namespace SP {
 void  __cdecl FUN_011e073e(void* dest, int val, uint32_t size);       // 0x011e073e
 }
 namespace SP {
-void* __cdecl GonzagoModelWorld();                   // 0x00b3d520
 }
 namespace SP {
 struct RefCounted {
@@ -1611,7 +1611,7 @@ void __cdecl FUN_00bed920(uint32_t prop, uint32_t value)
         var.Construct(0x20, 0x98, keys.mpBegin, 0xc,
                       (uint32_t)(keys.mpEnd - keys.mpBegin));
         list.SetProperty(0x49b48ee, var);
-        ((GonzagoWorld*)GonzagoModelWorld())->v18(&list, value);
+        ((GonzagoWorld*)SP::GonzagoModelWorld())->v18(&list, value);
 
         if (var.mFlags & 4) {
             var.Destruct(0);

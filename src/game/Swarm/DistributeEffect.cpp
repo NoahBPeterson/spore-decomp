@@ -31,6 +31,7 @@
 #include "EA/Swarm/cDistributeEffect.h"
 #include "EA/RefCountTemplate.h"
 #include "sse_helpers.h"
+namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 #pragma intrinsic(_InterlockedExchange)
 
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2f;
@@ -108,7 +109,6 @@ extern "C" void* __cdecl EAAllocate(unsigned size, const char* tag, int a, int b
 extern "C" void  __cdecl OperatorDelete(void* p);                                                               // 0x00f47380
 extern "C" void* __cdecl MemMove(void* dst, const void* src, unsigned n);                                       // 0x011e0744
 extern "C" double RandomRange(float lo, float hi);                                                              // 0x007d45d0
-double RandomSymmetric(float range);                                                                            // 0x00a78f80
 
 static const char* const kEASTLFile = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char* const kEASTLTag  = "EASTL";
@@ -1199,7 +1199,7 @@ void cDistributeEffect::RigidTransformRange(int first, int last)
                 float roll = SampleCurve1P(mDesc->mRollCurve, t) + mDesc->mRollOffset;
                 float rollVary = mDesc->mRollVary;
                 if (rollVary > 0.0f)
-                    roll = static_cast<float>(RandomSymmetric(rollVary) * roll);
+                    roll = static_cast<float>(EA::Swarm::RandomRangeAboutZero(rollVary) * roll);
                 mSamples.mpBegin[i].mTransform.PreRotateY(kDegToRad * roll);
             }
 
@@ -1207,7 +1207,7 @@ void cDistributeEffect::RigidTransformRange(int first, int last)
                 float pitch = SampleCurve1P(mDesc->mPitchCurve, t) + mDesc->mPitchOffset;
                 float pitchVary = mDesc->mPitchVary;
                 if (pitchVary > 0.0f)
-                    pitch = static_cast<float>(RandomSymmetric(pitchVary) * pitch);
+                    pitch = static_cast<float>(EA::Swarm::RandomRangeAboutZero(pitchVary) * pitch);
                 mSamples.mpBegin[i].mTransform.PreRotateX(kDegToRad * pitch);
             }
 
@@ -1215,7 +1215,7 @@ void cDistributeEffect::RigidTransformRange(int first, int last)
                 float heading = SampleCurve1P(mDesc->mHeadingCurve, t) + mDesc->mHeadingOffset;
                 float headingVary = mDesc->mHeadingVary;
                 if (headingVary > 0.0f)
-                    heading = static_cast<float>(RandomSymmetric(headingVary) * heading);
+                    heading = static_cast<float>(EA::Swarm::RandomRangeAboutZero(headingVary) * heading);
                 mSamples.mpBegin[i].mTransform.PreRotateZ(kDegToRad * heading);
             }
         }

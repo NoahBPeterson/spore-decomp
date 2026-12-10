@@ -30,6 +30,16 @@ using SP::cSolarSystem;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+namespace SP { bool FUN_01044920(); }  // 0x01044920
+void* __fastcall FUN_00998820(void*);  // 0x00998820
+void FUN_0102b620();  // 0x0102b620
+void FUN_00b6a530();  // 0x00b6a530
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+bool TransitionFromSolarToGalaxy();  // 0x010422e0
+bool f53a0();  // 0x010053a0
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+bool FUN_010423d0();  // 0x010423d0
 using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using rw::math::vpu::Quaternion;
@@ -283,7 +293,6 @@ H00b3d230* __stdcall FUN_00b3d230(unsigned id);                    // 0x00b3d230
 H00b3d300* __stdcall NounManager(unsigned id);                     // 0x00b3d300
 H00b3d380* GameTimeManager();                             // 0x00b3d380
 H00b3d240* FUN_00b3d240();                                // 0x00b3d240
-void* GonzagoModelWorld();                                // 0x00b3d520
 void* PlanetModel();                                      // 0x00b3d350
 int   GetUniverseContext();                               // 0x01021080
 void* FUN_01021230();                                     // 0x01021230
@@ -308,7 +317,6 @@ float FUN_01017070(int ctx);                              // 0x01017070
 float FUN_01017010(int ctx, float f);                     // 0x01017010
 void  __fastcall FUN_00ff9390(void* p);                   // 0x00ff9390
 cSPSimulatorSpaceGame* GetUFOSimulator();                 // 0x00ffbe50
-unsigned FNVHash(const char* s, unsigned basis, int a);   // 0x00932e80
 cCitySimulator*        g_167a690;        // 0x0167a690
 SimSingleton*          g_167a60c;        // 0x0167a60c
 void*                  g_167ea54;        // 0x0167ea54
@@ -451,7 +459,6 @@ void  __cdecl FUN_00fde3e0(void* self);        // 0x00fde3e0 TransitionFromPlane
 void  __cdecl FUN_00fdbf90(void* self);        // 0x00fdbf90 AwardSpaceAchievements
 void  __cdecl FUN_00801360(void* self);        // 0x00801360 Show
 void  __cdecl FUN_00801380(void* self);        // 0x00801380 Hide
-bool  __cdecl FUN_01044920();                  // 0x01044920
 bool  __cdecl FUN_00ffc5b0(void* self);        // 0x00ffc5b0
 void  __cdecl FUN_00b7daf0(void* self);        // 0x00b7daf0
 void* __cdecl FUN_00b3d360(void* p);           // 0x00b3d360
@@ -513,9 +520,7 @@ void* __cdecl FUN_00c75a50(void* self);              // 0x00c75a50
 void* __cdecl FUN_01005d80(void* self, int a, int b); // 0x01005d80
 void* __cdecl FUN_008de1a0();                        // 0x008de1a0 ObjectError
 void* __cdecl FUN_00926020(int a, u32 b, int c, int d, int e, int f); // 0x00926020 ZoneObject_new
-void* __cdecl FUN_00998820(void* self);              // 0x00998820
 void* __cdecl FUN_0067dcd0();                        // 0x0067dcd0 GetManager
-void* __cdecl FUN_00b6a530();                        // 0x00b6a530
 void* __cdecl FUN_00ff5b50(void* self);              // 0x00ff5b50
 void* __cdecl FUN_00ffbf60(void* self);              // 0x00ffbf60
 namespace SP { void* GetMissionManager(); }
@@ -524,7 +529,6 @@ void* __cdecl FUN_00e184d0(void* self);              // 0x00e184d0
 void* __cdecl FUN_00685520_s0100_6880(int flag);                // 0x00685520 IsWorldLayoutFlagSet
 void* __cdecl FUN_00b3d400_s0100_6880();                        // 0x00b3d400
 void* __cdecl FUN_00c32980(void* self);              // 0x00c32980
-void* __cdecl FUN_0102b620();                        // 0x0102b620
 namespace SP { void* __cdecl AddAlliedUFOs(); }
 float __cdecl FUN_00c3ae70();                        // 0x00c3ae70
 void* __cdecl FUN_0059aed0(void* out, void* a, void* b); // 0x0059aed0
@@ -1194,7 +1198,6 @@ inline uint32_t* VTableOf(void* pObject) { return *(uint32_t**)pObject; }
 extern "C" char g_13eb428[];
 void* CopyImpl(void* first, void* last, void* dest);                                // 0x006782c0
 extern "C" char g_15b6618[];
-extern "C" uint32_t FNV1_String8(const char* s, uint32_t seed, int n);   // 0x00932e80
 extern "C" void FUN_00c8bc10(uint32_t p);                                          // 0x00c8bc10
 namespace SP { void DoEvolutionSim(uint32_t p); }
 extern "C" void EA_IO_WriteUint32(void* dst, const void* src, int n, int flag);    // 0x0093aa70
@@ -1723,9 +1726,6 @@ cSimState*        __cdecl GetSimStateB();        // 0x01021240
 cGameUI*          __cdecl GetGameUI();           // 0x00fd9c60
 cPropertyManager_s0100_9df0* __cdecl GetPropertyManager();  // 0x0067cac0
 cMessageServer*   __cdecl GetMessageServer();    // 0x00b3d3e0
-bool  __cdecl GateA();                           // 0x010422e0
-bool  __cdecl GateB();                           // 0x010053a0
-bool  __cdecl GateC();                           // 0x010423d0
 void  __cdecl NotifySpace();                     // 0x01002f30
 float __cdecl GetThresholdA(int one);            // 0x01017030
 float __cdecl GetThresholdB(int one);            // 0x01017070
@@ -2103,7 +2103,7 @@ void __fastcall FUN_01003160(SimGame_s0100_21a0* self)
     if (FUN_00b3d400_s0100_21a0() != 0)
         FUN_00b3d400_s0100_21a0()->SetCardsVisibility(false);
     RefMgr* mgr = g_0167ea54;
-    uint32_t id = FNV1_String8("Planet_Space", 0x811c9dc5, 1);
+    uint32_t id = EA::Hash::FNV1_String8("Planet_Space", 0x811c9dc5, 1);
     mgr->Slot30((void*)id);
 }
 
@@ -2229,7 +2229,7 @@ void cSPSimulatorSpaceGame::GalaxyContextActivate()
     ::cStarMap* map = (::cStarMap*)FUN_01046fc0();               // 0x01046fc0
     map->FilterHelperRebuildAll();                           // 0x01048ce0
 
-    void* gm = GonzagoModelWorld();                          // 0x00b3d520
+    void* gm = SP::GonzagoModelWorld();                          // 0x00b3d520
     if (gm != 0)
         (*(PFNvf*)((char*)*(void**)gm + 0x154))(gm, 0.0f);
 }
@@ -2327,10 +2327,10 @@ void cSPSimulatorSpaceGame::FUN_01003690()
     TerraformingManager1(1)->FUN_00bc0180();                 // 0x00b3d430 / 0x00bc0180
 
     void* sys = g_167ea54;
-    unsigned hash = FNVHash("Planet_Space", 0x811c9dc5, 1);   // 0x00932e80
+    unsigned hash = EA::Hash::FNV1_String8("Planet_Space", 0x811c9dc5, 1);   // 0x00932e80
     (*(PFNvu*)((char*)*(void**)sys + 0x30))(sys, hash);
 
-    void* gm = GonzagoModelWorld();                          // 0x00b3d520
+    void* gm = SP::GonzagoModelWorld();                          // 0x00b3d520
     if (gm != 0)
         (*(PFNvf*)((char*)*(void**)gm + 0x154))(gm, FUN_00b3d240()->FUN_00b35fa0()); // 0x00b3d240 / 0x00b35fa0
 
@@ -2436,7 +2436,7 @@ void FUN_01003a50()
         (*(PFNv_di*)((char*)*(void**)msg + 0x14))(msg, 0x1cd20f0, (void*)1, 0);
     }
 
-    void* gm = GonzagoModelWorld();                          // 0x00b3d520
+    void* gm = SP::GonzagoModelWorld();                          // 0x00b3d520
     if (gm != 0)
         (*(PFNvf*)((char*)*(void**)gm + 0x154))(gm, 0.0f);
 }
@@ -3140,7 +3140,7 @@ void __fastcall FUN_01006370(void* self, void* /*edx*/)
   // True when the tool UI should be shown (flag 0x77 set), false when it should be cleared.
   bool showToolUI = false;
   bool gameActive = false;
-  if (FUN_01044920()) {
+  if (SP::FUN_01044920()) {
     void* ufo = SP_GetUFOSimulator();
     if (FUN_00ffc5b0(ufo)) {
       gameActive = true;
@@ -4404,7 +4404,7 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
                 float fStart = fNow - gfTimeBias;
 
                 if (GetThresholdA(1) >= fStart)
-                    bNotify = GateA();
+                    bNotify = TransitionFromSolarToGalaxy();
             }
 
             if (bNotify) {
@@ -4415,7 +4415,7 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
                     return;
                 }
 
-                if (pState->GetKind() == 2 && GateB()) {
+                if (pState->GetKind() == 2 && f53a0()) {
                     GetGameUI()->ShowNotifyB();
                     return;
                 }
@@ -4446,7 +4446,7 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
                 float fEnd = *(volatile float*)&fNow + gfTimeBias;
 
                 if (fEnd >= GetThresholdB(1)) {
-                    if (GateC()) {
+                    if (FUN_010423d0()) {
                         GetGameUI()->ShowNotifyC();
                         return;
                     }

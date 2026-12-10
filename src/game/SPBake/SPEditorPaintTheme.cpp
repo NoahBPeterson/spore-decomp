@@ -26,6 +26,7 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/map.h"
 #include "eastl/vector.h"
+unsigned int FUN_004bb860(unsigned int);  // 0x004bb860
 
 namespace SP {
 struct cMWModel;
@@ -45,7 +46,6 @@ extern "C" void ApplyBlockRegionPaint(SP::tSPEditorPaint* paint, int region);   
 extern "C" void ApplyRegionSkinPaint();                                                             // 0x004b8180
 extern "C" void FreeVectorBuffer(void* vec);                                                        // 0x00425990
 extern "C" void FreeFixedVectorBuffer(void* vec);                                                   // 0x00455290
-extern "C" uint32_t InitVerbCollection(SP::eModelType modelType);                                   // 0x004bb860
 extern "C" bool ColorsNotEqual(const cSPColorRGB* a, const cSPColorRGB* b);                         // 0x0041dd30
 extern "C" void FindPaintRegionEntry(void* outIter, const int* regionKey);                          // 0x004553b0
 extern "C" SP::tSPEditorPaint* InsertPaintRegionEntry(const int* regionKey);                        // 0x00454420
@@ -923,7 +923,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractFromModel(SP::cSPEditorModel* model)
 {
     Clear();
     if (model != 0) {
-        uint32_t modelKind = InitVerbCollection(model->mModelType);
+        uint32_t modelKind = FUN_004bb860(model->mModelType);
         if (SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind)) {
             if (!SP::cSPEditorPaintTheme::IsSkinPaintType(mResourceType))
                 return false;
@@ -1185,7 +1185,7 @@ struct PropertyListRefInit_004b2f80 {
 void SP::cSPEditorPaintThemeRetail::Apply(SP::cSPEditorModel* model, uint32_t regionMaskPropId)
 {
     if (model != 0) {
-        uint32_t modelKind = InitVerbCollection(static_cast<EditorModelOps_004b2f80*>(model)->GetModelTypeInline());
+        uint32_t modelKind = FUN_004bb860(static_cast<EditorModelOps_004b2f80*>(model)->GetModelTypeInline());
         if (SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind)) {
             for (int i = 0; i < 3; i++) {
                 if (mSkinEffects[i] != 0) {
@@ -1715,7 +1715,7 @@ extern "C" void GetPropertyAsKeyArrayChecked(SP::cPropertyList* list, uint32_t i
 // @ 0x004b4470
 bool SP::cSPEditorPaintThemeRetail::ExtractSkinPaintData(SP::cSPEditorModel* model, SP::cSPPalette* palette, uint32_t seed)
 {
-    uint32_t modelKind = InitVerbCollection(model->GetModelType());
+    uint32_t modelKind = FUN_004bb860(model->GetModelType());
     if (SP::cSPEditorPaintTheme::IsSkinPaintType(modelKind))
         return ExtractFromModel(model);
     if (!SP::cSPEditorPaintTheme::IsRegionPaintType(modelKind))
@@ -1844,7 +1844,7 @@ bool SP::cSPEditorPaintThemeRetail::ExtractRegionPaintData(SP::cSPEditorModel* m
     // Locals named to reproduce /Od stack-slot order (od_names.py):
     // top scope: p30=cursor, v=rng, t32=item, t21=paintIds, n30=props, b=effects, owner=modelKind, obj=paintCount
     // j-loop:    p14=pick, p6=flags, p10=colorA, p21=pl, n6=flagCount, p22=colorB, p24=next
-    uint32_t owner = InitVerbCollection(model->GetModelType());
+    uint32_t owner = FUN_004bb860(model->GetModelType());
     if (SP::cSPEditorPaintTheme::IsRegionPaintType(owner))
         return ExtractFromModel(model);
     if (!SP::cSPEditorPaintTheme::IsSkinPaintType(owner))
@@ -2152,7 +2152,7 @@ bool ApplyPaintThemeStub(const EA::ResourceMan::Key* key, LoadedEditorModel** ou
             if (model)
                 model->mRefCount.AddRef();
             if (model->LoadFromBinary(stream)) {
-                uint32_t type = InitVerbCollection((SP::eModelType)model->mModelType);
+                uint32_t type = FUN_004bb860((SP::eModelType)model->mModelType);
                 if (type == key->mType || (type == 0x438f6347 && key->mType == 0x2b978c46)) {
                     LoadedEditorModel* taken = model;
                     model = 0;

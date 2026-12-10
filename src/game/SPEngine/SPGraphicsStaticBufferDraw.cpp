@@ -6,7 +6,6 @@
 #include "EA/Allocator/GlobalOperators.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int __cdecl FUN_007c3af0(const char* fmt);         // vertex-format lookup by name
 extern char gVertexFormatsDirty;       // 0x0153b690 (starts nonzero)
 extern int gVertexFormats[12];         // 0x01634770
 #include <intrin.h>
@@ -21,12 +20,12 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cViewer.h"
 #include <math.h>
 #include <stdlib.h>
+int FUN_007c3af0(char const*);  // 0x007c3af0
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
 // ---- items of slice s007a3260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cStaticBufferDraw;
 extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
-extern "C" int __cdecl FUN_007c3af0(const char* fmt);         // vertex-format lookup by name
 struct SingletonBaseStub {
     SingletonBaseStub(cStaticBufferDraw* p) { gStaticBufferDraw = p; }
     ~SingletonBaseStub();

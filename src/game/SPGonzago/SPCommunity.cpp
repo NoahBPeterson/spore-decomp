@@ -27,6 +27,7 @@ char gLanePayloadVarList[0xb8];
 #include "SP/cISPEditorNameProvider.h"
 #include <intrin.h>   // _ReadWriteBarrier (scheduling barrier, emits no code)
 #include <float.h>
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -363,7 +364,6 @@ void* SP_GetActivePlanetRecord();                    // 0x010212a0
 void* SP_GetSpaceCombatTuning();                     // 0x01029940
 void* SP_ConfigManager();                            // 0x0067dd30
 void* SP_GetAudioSystem();                           // 0x00a206f0
-u32   FNV1_String16(const wchar_t*, u32, int);       // 0x00932f30
 void  FUN_0040cf10(void* mgr, u32 id, float* out);   // 0x0040cf10 GetPropertyT
 void* FUN_00ac86d0(void*);                           // 0x00ac86d0
 void* FUN_00b3d4d0();                                // 0x00b3d4d0 (message manager)
@@ -901,7 +901,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
                 void* nameProvider = self + 0x34;
                 const wchar_t* name = ((const wchar_t* (__thiscall*)(void*))
                                        VSLOT(nameProvider, 0x04))(nameProvider);
-                u32 nameHash = FNV1_String16(name, 0x811c9dc5u, 1);
+                u32 nameHash = EA::Hash::FNV1_String16(name, 0x811c9dc5u, 1);
 
                 void* iface = ((void* (__thiscall*)(void*, u32))VSLOT(self, 0x0c))
                     (self, 0xee9b2232u);

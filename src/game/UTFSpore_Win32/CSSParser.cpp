@@ -14,6 +14,7 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+void __fastcall Fn8e2ed0(void*);  // 0x008e2ed0
 
 extern "C" {
 size_t __cdecl wcslen(const wchar_t*);
@@ -193,7 +194,6 @@ const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end,
 __declspec(noinline) void EqualRange(const SymbolEntry** out, const SymbolEntry* first,
                                      const SymbolEntry* last, const wchar_t* const* key); // 0x008f3790
 uint32_t MakeColor(uint8_t p1, uint8_t p2, uint8_t p3, uint8_t p4);           // 0x008f2ce0
-void __fastcall DestroyCSSParser(void* pThis);                                // 0x008e2ed0
 void __fastcall ClearStylesheet(Stylesheet* pSheet);                          // 0x008f9ed0
 void __fastcall InsertImportURL(Stylesheet* pSheet, int, const wchar_t** pos,
                                 const wchar_t** val);                         // 0x00899480
@@ -2302,7 +2302,7 @@ bool CSSParser::ParsePropertyByID(int propID, wchar_t* pSource, cStackAllocator*
     parser.mpErrorListener = pErrorListener;
     parser.Advance();
     bool result = parser.ParsePropertyValue(propID, pList);
-    DestroyCSSParser(&parser);
+    Fn8e2ed0(&parser);
     return result;
 }
 

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t kTokenError[];      // 0x0147ae78 L"*TOKEN ERROR*"
@@ -49,7 +50,6 @@ public:
 };
 extern const wchar_t kTokenError[];      // 0x0147ae78 L"*TOKEN ERROR*"
 extern const wchar_t kTokenNumberSep[];  // 0x013ec468 number prefix text
-uint32_t __cdecl FNV1_String16(const wchar_t* s, uint32_t seed, int fold);   // 0x00932f30
 void __cdecl SetNumberString(int64_t value, wchar_t* buf, int cch);          // 0x00881ae0
 void __cdecl FormatNumberDouble(double value, wchar_t* buf, int cch, int flags); // 0x00881ea0
 static inline void AssignWideLiteral(WString* out, const wchar_t* s)
@@ -65,7 +65,7 @@ static inline void AssignWideLiteral(WString* out, const wchar_t* s)
 bool cCreatureTokenTranslator::TranslateToken(const wchar_t* token, WString* out)
 {
     wchar_t buf[64];
-    switch (FNV1_String16(token, 0x811c9dc5, 1))
+    switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1))
     {
     case 0x7142102a:                        // species profile name
         AssignWideLiteral(out, kTokenError);

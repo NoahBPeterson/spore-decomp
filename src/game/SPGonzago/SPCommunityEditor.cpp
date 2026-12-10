@@ -42,6 +42,13 @@ using SP::cSPEditorBudget;
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cSPEditorEconomy.h"
 #include "rw/math/fpu/VectorTemplates.h"
+unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
+float FUN_00bcdea0(unsigned int);  // 0x00bcdea0
+float FUN_00bcde40(unsigned int);  // 0x00bcde40
+bool FUN_00b673c0(void*);  // 0x00b673c0
+float FUN_00bcde70(unsigned int);  // 0x00bcde70
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+float FUN_00bcea30(unsigned int, unsigned int, unsigned int, float);  // 0x00bcea30
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ResourceMan::Key;
@@ -246,7 +253,6 @@ extern "C" void* __cdecl GetCameraCtl();                             // 0x00b3d2
 extern "C" void* __cdecl SP_App();                                   // 0x0067dd10
 extern "C" void* __cdecl FUN_0067caf0();                             // 0x0067caf0
 extern "C" void  __cdecl sub_64a990(void*);                          // 0x0064a990
-extern "C" char  __cdecl FUN_00b673c0(void*);                        // 0x00b673c0
 extern "C" char  __cdecl FUN_00b188b0(void*);                        // 0x00b188b0
 extern "C" char  __cdecl FUN_00b18740(void*);                        // 0x00b18740
 extern "C" char  __cdecl FUN_00b18760(void*);                        // 0x00b18760
@@ -265,9 +271,6 @@ extern "C" u32   __cdecl SP_GetCurrentGameMode();                    // 0x00b5b8
 extern "C" void* __cdecl GameTimeManager_s00d0_84d0();                          // 0x00b3d380
 extern "C" void* __cdecl FUN_0067cac0_s00d0_84d0();                             // 0x0067cac0
 extern "C" u32   __cdecl SP_GetPlayerEmpireID();                     // 0x01021090
-extern "C" float __cdecl FUN_00bcde40(u32);                          // 0x00bcde40
-extern "C" float __cdecl FUN_00bcde70(u32);                          // 0x00bcde70
-extern "C" float __cdecl FUN_00bcdea0(u32);                          // 0x00bcdea0
 extern "C" float __cdecl FUN_00bce400(u32);                          // 0x00bce400
 struct CameraCtl {
     void Do(u32* v, u32 a);              // 0x00b13bb0
@@ -952,7 +955,6 @@ u32   __cdecl FUN_005c7e20(u32,u32,u32,u32); // 0x5c7e20
 s32   __cdecl GetPlayerBuildingCostFromType(); // 0xc9e7c0
 s32   __cdecl FUN_00c9e7c0_();            // fallback (same idea)
 s32   __cdecl FUN_00bda3b0(u32 id);       // 0xbda3b0
-s32   __cdecl FUN_00c9cec0(u32 a);        // 0xc9cec0
 s32   __cdecl FUN_00c9cfd0();             // 0xc9cfd0
 u8    __cdecl FUN_00d09710(IWindow* p);   // 0xd09710
 u8    __cdecl FUN_00d096b0(IWindow* p);   // 0xd096b0
@@ -994,10 +996,8 @@ struct EffectTransform {
     float    w;          // +0x10
     Matrix33 m;          // +0x14
 };
-uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
-static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
+static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 uint32_t __cdecl SPIDFromName(const char* name);                        // 0x00571cf0
-float GetPropertyF(uint32_t group, int, uint32_t prop, float def);       // 0x00bcea30
 void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                    const char* pFile, int line);                         // 0x00f473a0
 struct IMessageServer_s00d0_b090 {
@@ -1949,7 +1949,6 @@ namespace SP {
 bool GetPropertyAsText(cPropertyList_s00d0_e170* props, uint32_t id, cString_s00d0_e170* out);   // 0x006a1360
 }
 namespace SP {
-float GetPropertyF(uint32_t group, int, uint32_t prop, float def);         // 0x00bcea30
 }
 namespace SP {
 int   GetPropertyInt(uint32_t group, int, uint32_t prop, int def);         // 0x00bda3b0
@@ -2409,7 +2408,6 @@ namespace SP {
 void Start3dSoundByName(uint32_t soundID, uint32_t state, Vector3_s00d1_0840 position);   // 0x00571f80 (cdecl)
 }
 namespace SP {
-int FUN_00c9cec0(int toolType);                                  // 0x00c9cec0 (cdecl)
 }
 namespace SP {
 void FUN_00e398e0(uint32_t id, char* pKey, const Vector3_s00d1_0840* pPos, int a, uint32_t b, int c, int d);   // 0x00e398e0 (cdecl)
@@ -5380,7 +5378,7 @@ void cCommunityEditor_s00d0_a160::SetRotationRingVisibility(u8 bShow)
 // @ 0x00d0b090
 float cCommunityEditor_s00d0_b090::GetMaxCameraAnchorDistanceFromCommunityCenter()
 {
-    float smallDist = GetPropertyF(id("CommunityEditor"), 0,
+    float smallDist = FUN_00bcea30(id("CommunityEditor"), 0,
                                    id("CameraMaxDistanceFromCenterSmallCity"), 155.0f);
     if (mpCommunity.mpObject) {
         cSpatialObject_s00d0_b090* city = mpCommunity.mpObject
@@ -5391,17 +5389,17 @@ float cCommunityEditor_s00d0_b090::GetMaxCameraAnchorDistanceFromCommunityCenter
             if (city->GetMode()) {
                 if (city->GetMode()->GetMode()) {
                     if ((int)city->GetMode()->GetMode() != 2) {
-                        return GetPropertyF(((uint32_t (__cdecl *)(const char *))SPIDFromName)("CommunityEditor"), 0,
+                        return FUN_00bcea30(((uint32_t (__cdecl *)(const char *))SPIDFromName)("CommunityEditor"), 0,
                                             ((uint32_t (__cdecl *)(const char *))SPIDFromName)("CameraMaxDistanceFromCenterLargeCity"),
                                             45.0f);
                     }
                 }
-                return GetPropertyF(id("CommunityEditor"), 0,
+                return FUN_00bcea30(id("CommunityEditor"), 0,
                                     id("CameraMaxDistanceFromCenterSmallCity"), 30.0f);
             }
         }
         else if (tribe) {
-            return GetPropertyF(id("CommunityEditor"), 0,
+            return FUN_00bcea30(id("CommunityEditor"), 0,
                                 id("CameraMaxDistanceFromCenterTribe"), 15.0f);
         }
     }
@@ -5411,7 +5409,7 @@ float cCommunityEditor_s00d0_b090::GetMaxCameraAnchorDistanceFromCommunityCenter
 // @ 0x00d0b220
 float cCommunityEditor_s00d0_b090::GetDefaultCameraDistance()
 {
-    float smallDist = GetPropertyF(id("CommunityEditor"), 0,
+    float smallDist = FUN_00bcea30(id("CommunityEditor"), 0,
                                    id("CameraDefaultZoomSmallCity"), 155.0f);
     if (mpCommunity.mpObject) {
         cSpatialObject_s00d0_b090* city = mpCommunity.mpObject
@@ -5422,17 +5420,17 @@ float cCommunityEditor_s00d0_b090::GetDefaultCameraDistance()
             if (city->GetMode()) {
                 if (city->GetMode()->GetMode()) {
                     if ((int)city->GetMode()->GetMode() != 2) {
-                        return GetPropertyF(((uint32_t (__cdecl *)(const char *))SPIDFromName)("CommunityEditor"), 0,
+                        return FUN_00bcea30(((uint32_t (__cdecl *)(const char *))SPIDFromName)("CommunityEditor"), 0,
                                             ((uint32_t (__cdecl *)(const char *))SPIDFromName)("CameraDefaultZoomLargeCity"),
                                             190.0f);
                     }
                 }
-                return GetPropertyF(id("CommunityEditor"), 0,
+                return FUN_00bcea30(id("CommunityEditor"), 0,
                                     id("CameraDefaultZoomSmallCity"), 155.0f);
             }
         }
         else if (tribe) {
-            return GetPropertyF(id("CommunityEditor"), 0,
+            return FUN_00bcea30(id("CommunityEditor"), 0,
                                 id("CameraDefaultZoomTribe"), 100.0f);
         }
     }
@@ -5452,7 +5450,7 @@ void cCommunityEditor_s00d0_b090::SetDefaultCamera(bool b)
         V3 angles;
         Quat q1, q2;
         cam->GetAnglesB(&angles.x, &q1.x, &q2.x);
-        float phi = GetPropertyF(id("CommunityEditor"), 0, id("CameraDefaultPhi"), 0.8f);
+        float phi = FUN_00bcea30(id("CommunityEditor"), 0, id("CameraDefaultPhi"), 0.8f);
         float dist = GetDefaultCameraDistance();
         cam->FUN_00b10340(angles.x, phi, dist);
         if (b) {
@@ -5524,7 +5522,7 @@ int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(void* a, void* snapP
         cSpatialObject_s00d0_b090* city = (cSpatialObject_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeCity);
         float maxDist = FLT_MAX;
         if (!b && GetCameraCtl_s00d0_b090()) {
-            float zoom = GetPropertyF(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f);
+            float zoom = FUN_00bcea30(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f);
             cCameraCtl* cam = GetCameraCtl_s00d0_b090();
             Quat orient;
             cam->GetTargetOrientation(&orient);
@@ -6054,8 +6052,8 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             camera->SetZoomProgram(GetCameraZoomProgramID());
             camera->mb10 = false;
             camera->SetPreRotate(
-                SP::GetPropertyF(id("CommunityEditor"), 0, id("CameraPreRotateX"), 0.07f),
-                SP::GetPropertyF(id("CommunityEditor"), 0, id("CameraPreRotateZ"), 0.15f));
+                FUN_00bcea30(id("CommunityEditor"), 0, id("CameraPreRotateX"), 0.07f),
+                FUN_00bcea30(id("CommunityEditor"), 0, id("CameraPreRotateZ"), 0.15f));
         }
         SetDefaultCamera(bSpaceGame);
 

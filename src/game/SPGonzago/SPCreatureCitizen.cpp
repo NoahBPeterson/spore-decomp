@@ -43,6 +43,8 @@ extern "C" char g_146ad60[];
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
+float FUN_00c0b440(unsigned int);  // 0x00c0b440
+float RandomRange(float, float);  // 0x00572a10
 using SP::cSpeciesArchetype;
 using SP::cAnimatingCreature;
 using SP::cSPTimer;
@@ -373,7 +375,6 @@ public:
     float GetCreatorScaleModifier(cSpeciesProfile_s00c2_2fc0* pProfile);
 };
 extern cScaleContext gSpeciesScaleContext;       // 0x01581208
-float FUN_00c0b440(int nLevel);                  // 0x00c0b440
 extern void* gCreatureToolContext;
 extern float gMaxFloat;
 typedef int intptr_t;
@@ -565,7 +566,6 @@ public:
 void* PlanetModelGet();
 void* NounManager();
 void* GetCreatureRoot();
-float GetRandomFloat(float fMin, float fMax);
 void PreserveAnimation(uint32_t nAnimationGuid, uint32_t nFlags);
 void PlayCreatureSocialAnimation(int a, int b, void* pCreature, float fSpeed, void* pParams, int c);
 void* GetCreatureBehaviour(int nMode);
@@ -2473,7 +2473,7 @@ float cCreatureBase::CalculateScale(int nUnused)
         if (((cSPCreatureCitizen*)this)->IsLeader())
             fScale = gLeaderScaleBonus * fScale;
         else
-            fScale = GetRandomFloat(gFollowerScaleBonus, gLeaderScaleBonus) * fScale;
+            fScale = RandomRange(gFollowerScaleBonus, gLeaderScaleBonus) * fScale;
     }
     int nBrainLevel = (*(int (__thiscall**)(void*))(*(uint8_t**)this + 0xd8))(this);
     fScale = FUN_00c0b440(nBrainLevel) * fScale;
@@ -2541,7 +2541,7 @@ bool cSPCreatureCitizen::IsBefriended() const
 // @ 0x00c23e90
 char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
 {
-    float fDamage = GetRandomFloat(0.0f, 1.0f);
+    float fDamage = RandomRange(0.0f, 1.0f);
     char bApplied = ApplyAttackEffect(pTarget, pAttack, pContext);
     if (bApplied == 0 || fDamage <= 0.0f)
         return bApplied;

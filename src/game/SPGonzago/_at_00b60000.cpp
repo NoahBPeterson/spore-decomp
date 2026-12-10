@@ -37,6 +37,15 @@ extern "C" char g_14613b8[];
 using SP::cGonzagoTimer;
 using SP::cSpeciesProfile;
 #include "eastl/map.h"
+void FUN_00b67440(float, void const*, void*);  // 0x00b67440
+unsigned int FUN_00c00ad0(int);  // 0x00c00ad0
+int FUN_00b674d0(unsigned int);  // 0x00b674d0
+int FUN_00b67530(unsigned int, char);  // 0x00b67530
+int FUN_00b675a0(unsigned int);  // 0x00b675a0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using eastl::rbtree_node_base;
 using SP::cStringTokenTranslator;
 
@@ -790,7 +799,6 @@ struct LabelMgr
 };
 void* __cdecl SP_NounManager();                       // 0x00b3d300
 void* __cdecl SP_StarManager();                       // 0x00b3d2a0
-void* __cdecl SP_RelationshipManager();               // 0x00b3d2c0
 void* __cdecl SP_App();                               // 0x0067dd10
 int   __cdecl FUN_01021090();                         // 0x01021090  player empire id
 void* __cdecl FUN_00b3d4c0();                         // 0x00b3d4c0
@@ -809,7 +817,6 @@ void* __cdecl FUN_00ac8960(void*);                    // 0x00ac8960
 void* __cdecl FUN_00ac86d0(void*);                    // 0x00ac86d0
 void* __cdecl FUN_00b1fc00(void*);                    // 0x00b1fc00
 int   __cdecl FUN_00b677a0(void*);                    // 0x00b677a0
-int   __cdecl FUN_00c00ad0(int);                      // 0x00c00ad0
 void* __cdecl FUN_00b67700(void*);                    // 0x00b67700
 char  __cdecl FUN_00c88e30(void*);                    // 0x00c88e30
 struct AppVtbl
@@ -1036,10 +1043,6 @@ bool  __cdecl FUN_00b69cf0(void* c, float* p2, float* p3);                      
 bool  __cdecl FUN_00b67ef0(void* c, float* p2, float* p3);                         // 0x00b67ef0
 bool  __cdecl FUN_00b69010(Label* l, float a, float b);                            // 0x00b69010
 static void FUN_00b686a0(int* p);                                                  // 0x00b686a0
-int   __cdecl FUN_00b675a0(int a);                                                 // 0x00b675a0
-int   __cdecl FUN_00b67530(int a, char b);                                         // 0x00b67530
-int   __cdecl FUN_00b674d0(int a);                                                 // 0x00b674d0
-void  __cdecl FUN_00b67440(float a, const void* color, IV* ui);                    // 0x00b67440
 void  __cdecl FUN_00b693b0(void* src, IV* ui, float a);                            // 0x00b693b0
 void  __cdecl FUN_00b6a720(Label* l, const float* pair, int v, int b1, int b2);    // 0x00b6a720
 void  __cdecl SetNumberString(int value, int hi, wchar_t* buf, int count);         // 0x00881ae0
@@ -2022,7 +2025,6 @@ struct StringSetT {
   StrMap_s00b6_e3d0 mMap;
   const wchar_t* Get(int idx);  // @ 0xb6a6e0
 };
-unsigned int FNV1_String16(const wchar_t* s, unsigned int basis, int lower);  // @ 0x932f30
 struct ColorTranslator : cStringTokenTranslator {
   wstr mText0;        // +8
   wstr mText1;        // +0x18
@@ -2176,7 +2178,6 @@ void*  __cdecl FUN_00b3d230();              // 0x00b3d230
 struct Checkable { unsigned char Check(); };// 0x00b5ca60
 void*  __cdecl WindowManager();             // 0x0067caa0
 int    __cdecl GetRecorderState();          // 0x00435e90
-void   __cdecl KillSetiEffects(uint32_t id, int state);   // 0x00435ed0
 int    __cdecl FUN_00b67c70(IV_s00b6_94a0* o);         // 0x00b67c70
 Label_s00b6_94a0* __cdecl FUN_00b68aa0(IV_s00b6_94a0* o, int kind, float f);   // 0x00b68aa0
 void*  __cdecl FUN_00b676e0(IV_s00b6_94a0* o);         // 0x00b676e0
@@ -3582,7 +3583,7 @@ int FUN_00b68090(Obj* o)
 	Obj* c = (Obj*)o->vt->query(o, 0xb033b403);
 	if (c != 0 && ((ObjC37710*)c)->Func_c37710() != 0)
 	{
-		if (!((RelMgr*)SP_RelationshipManager())->Func_d01b50(owner, player))
+		if (!((RelMgr*)SP::RelationshipManager())->Func_d01b50(owner, player))
 		{
 			void* v = FUN_00b67700(((ObjC37710*)c)->Func_c37710());
 			if (v != 0 && *(char*)((char*)v + 0x21c) != 0)
@@ -3590,7 +3591,7 @@ int FUN_00b68090(Obj* o)
 		}
 	}
 
-	switch (((RelMgr*)SP_RelationshipManager())->Func_d00a70(owner, player, 1))
+	switch (((RelMgr*)SP::RelationshipManager())->Func_d00a70(owner, player, 1))
 	{
 	case 0:
 		return 5;
@@ -4381,7 +4382,7 @@ void FUN_00b69990(IV_s00b6_94a0* o)
         void* t = FUN_00b676e0(o);
         if (t && ((bool(__thiscall*)(void*))VT((char*)t + 0x34, 0x58))((char*)t + 0x34)) {
             int r = GetRecorderState();
-            KillSetiEffects(0xa47319c2, r);
+            RecordEvent2(0xa47319c2, r);
         }
     }
     e->f44 = g_11f;
@@ -5862,7 +5863,7 @@ bool ColorTranslator::Translate(const wchar_t* token, wstr* out)
 {
   unsigned int key;
   bool ok = true;
-  switch (FNV1_String16(token, 0x811c9dc5, 1)) {
+  switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
     case 0x24b3c25fu: out->append(mSetC->Get(1)); break;
     case 0x0e76b271u: out->append(mSetA->Get(0)); break;
     case 0x04603dc6u: out->append(mSetC->Get(0)); break;

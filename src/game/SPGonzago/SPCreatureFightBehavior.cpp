@@ -14,6 +14,8 @@ extern "C" char g_1601760[];
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPTimer.h"
 #include "SP/SpeciesManagerTypes.h"
+unsigned int FUN_00c9cec0(int);  // 0x00c9cec0
+float fn264b0(void*);  // 0x00f264b0
 
 // ---- items of slice s00d65250 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gRandomMax;        // 0x01582ec8
@@ -1163,7 +1165,6 @@ namespace SP {
 bool       FUN_00d65c40(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, TargetObj_s00d6_7d30* t);
 }
 namespace SP {
-float      FUN_00f264b0(cSPCreatureBase_s00d6_7d30* c);
 }
 namespace SP {
 int        FUN_00d998f0(const void* p);
@@ -1495,7 +1496,6 @@ namespace SP {
 bool     FUN_0064f350(int p, uint32_t hash, int z);
 }
 namespace SP {
-Obj*     FUN_00c9cec0(int which);
 }
 namespace SP {
 Vec3*    normalized_safe(Vec3* out, const Vec3* in);
@@ -2657,7 +2657,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         return false;
 
     if (IsCreatureGame()) {
-        if (*pDist > FUN_00f264b0(self)) {
+        if (*pDist > fn264b0(self)) {
             mem->mFrustrationTimer = dt + mem->mFrustrationTimer;
             if (mem->mFrustrationTimer > 5.0f && mem->mFrustrationAnim == 0)
                 mem->mFrustrationAnim = self->InterruptAnimation(0x3238f953, -1, 0);

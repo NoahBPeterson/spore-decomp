@@ -13,6 +13,9 @@
 #include "cSPVector3.h"
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
+void FUN_00956a30();  // 0x00956a30
+class cSPUIShaderProxy;
+bool LayerProcRelease(cSPUIShaderProxy*);  // 0x0082e6c0
 
 using EA::Allocator::FixedAllocatorBase;
 typedef EA::Allocator::FixedAllocatorBase::Chunk Chunk;
@@ -94,7 +97,6 @@ extern "C" MatMgr* __cdecl GetMatMgr();                                         
 extern "C" int __cdecl Handle(int);                                                     // 0x11fa000
 extern "C" void __cdecl ReleaseShaderProxyHook(void*);                                  // 0x951d10
 extern "C" bool __cdecl Check2DSystemReady(int);                                        // 0x9568c0
-extern "C" void __cdecl Shutdown2DSystemHook();                                         // 0x956a30
 extern "C" void __cdecl CleanupViewer();                                                // 0x7c3c10
 extern "C" void* __cdecl LowerBound16(void*, void*, void*, uint8_t);                    // 0xe23ee0
 extern "C" void* __cdecl CopyVec4Range(void* src, void* srcEnd, void* dst);             // 0xc7ea30
@@ -105,7 +107,6 @@ extern "C" MapEntry* __cdecl RunInfoCopy(MapEntry* first, MapEntry* last, MapEnt
 PropertyManager* __cdecl GetPropertyManager();                                          // 0x67de30
 extern bool __cdecl GetPropertyAsUint32Array(PropertyList* list, uint32_t id, uint32_t& count, uint32_t*& arr); // 0x6a0840
 void LayerProcDraw(void* a1, void* a2, int a3);                                         // 0x0082e300
-void DestroyLayerProc(cSPUIShaderProxy* p);
 
 struct AppPropsConfig {
     uint32_t mWords[0x45];
@@ -665,7 +666,7 @@ int __fastcall ShaderProxy_ReleaseRef(cSPUIShaderProxy* self, int)
     _ReadWriteBarrier();
     int n = old - 1;
     self->mRefCount = n;
-    if (n == 0 && g_layerFlag0d) DestroyLayerProc(self);
+    if (n == 0 && g_layerFlag0d) LayerProcRelease(self);
     return n;
 }
 
@@ -1103,7 +1104,7 @@ void Shutdown2DSystem()
 {
     if (!g_bShaderInited)
         return;
-    Shutdown2DSystemHook();
+    FUN_00956a30();
     SPUIShader2D* o = g_pShader2D;
     if (--*(int*)((char*)o + 0xc60) == 0)
         ((BlobObj*)((char*)o + 0xc28))->Shutdown();

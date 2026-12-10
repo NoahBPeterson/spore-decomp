@@ -32,6 +32,8 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
+void CalcHemisphereZH(float*);  // 0x00783380
+void CalcConeZH(float, float*);  // 0x007831d0
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
 extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // 0x011e0744
 using SP::cLocalLightInfo;
@@ -1143,8 +1145,6 @@ void RotateZHToSH(const cSPVector3& dir, int numBands, const float* zh, SseVec4*
 void RotateZHToSHAdd(const cSPVector3& dir, int numBands, const SseVec4& color, const float* zh,
                      SseVec4* coeffs);                                                             // 0x00794E80
 void AddGroundBounce(int numBands, SseVec4* coeffs, const SseVec4& diffuse, const SseVec4& specular); // 0x00784420
-void GetHemisphereZH(float* zh);                                                                   // 0x00783380
-void GetConeZH(float cosAngle, float* zh);                                                         // 0x007831D0
 }  // namespace SP
 
 template <class T> class RefPtr : public EA::AutoRefCount<T> {
@@ -3993,7 +3993,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     cSPVector3* hemi;
     if (SP::GetPropertyArrayVector3(props, 0x566caea, &count, &hemi) && count > 0) {
         float zh[7];
-        SP::GetHemisphereZH(zh);
+        CalcHemisphereZH(zh);
         memset(coeffs, 0, sizeof(coeffs));
         int j;
         for (j = 0; j < mNumSHBands; ++j) {
@@ -4033,7 +4033,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
             cSPVector3 dir = MakeVec3(cones[j + 1].x, cones[j + 1].y, cones[j + 1].z);
             float intensity = cones[j].w;
             float zh[7];
-            SP::GetConeZH(cones[j + 1].w, zh);
+            CalcConeZH(cones[j + 1].w, zh);
             SP::RotateZHToSHAdd(dir, mNumSHBands, intensity * color, zh, coeffs);
         }
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x5678419);

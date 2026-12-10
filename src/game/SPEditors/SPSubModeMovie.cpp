@@ -54,6 +54,10 @@ using SP::cStarRecord;
 using SP::cGameInfo;
 using EA::Stopwatch;
 #include "EA/COM/IRefCount.h"
+void UpdateMouseFocus(int);  // 0x00804f50
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace EA { namespace Text { int StrncpyUTF8ToUTF16(char*, unsigned int, wchar_t const*, int); } }  // 0x0093cf10
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using EA::COM::IRefCount;
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
@@ -405,7 +409,6 @@ struct IPropertyManager {
     virtual bool GetPropertyList(uint32_t instanceId, uint32_t groupId, IPropertyList** out);   // +0x2C
 };
 IPropertyManager* GetPropertyManager();             // 0x0067DE30
-uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int a);   // 0x00932F30 (cdecl)
 bool GetPropertyAsString8(IPropertyList* l, uint32_t id, eastl::string* out);   // 0x006A13B0 (cdecl)
 void Decrypt(eastl::string* src, eastl::string* dst);    // 0x0060BF00 (cdecl)
 struct ILocale { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -489,7 +492,6 @@ struct cEditorYouTubeVideoUploadMessage {   // 0x6c
     ~cEditorYouTubeVideoUploadMessage();
 };
 int Sprintf16(wchar_t* dst, const wchar_t* fmt, ...);                                    // 0x009399C0 (cdecl)
-void StrncpyUTF8ToUTF16(char* dst, int dstSize, const wchar_t* src, int srcLen);         // 0x0093CF10 (cdecl)
 struct ISaveArea { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
                    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
                    virtual const wchar_t* GetPath(); };   // +0x28
@@ -1001,7 +1003,6 @@ struct cMovieHandler {   // IHandler subobject at movie+0x14: offsets are movie 
     cSPPlayModeSubModeMovie_s0063_caf0* Movie() { return (cSPPlayModeSubModeMovie_s0063_caf0*)((char*)this - 0x14); }
     bool HandleMessage(uint32_t id, cMsg* msg);   // 0x0063D2F0
 };
-void KillSetiEffects(uint32_t id, uint32_t state);   // 0x00435ED0 (cdecl)
 struct IAudioSystem {
 virtual void a0();
 virtual void a1();
@@ -1318,7 +1319,6 @@ virtual void s20();
     virtual void SetName(const wchar_t* name, int a, int b);         // +0x54 (index 21)
 };
 ISaveArea_s0063_d9e0* __cdecl GetSaveArea_s0063_d9e0(uint32_t id);                         // 0x006B1F90
-void __cdecl Utf16ToUtf8(char* dst, unsigned n, const wchar_t* src, int len);   // 0x0093CF10
 struct IPropList;
 bool __cdecl TryGetUIntProperty(IPropList* pl, uint32_t id, uint32_t* out);   // 0x00410370
 bool __cdecl GetBoolProperty(IPropList* pl, uint32_t id, bool* out);          // 0x00407190
@@ -2047,7 +2047,6 @@ IMovieSystem_s00f0_4140*          MovieSystem_s00f0_4140();             // 0x006
 ISaveArea_s00f0_4140*             GetSaveArea_s00f0_4140(uint32_t id);  // 0x006B1F90
 IAudioSystem_s00f0_4140*          AudioGetSystemAT();        // 0x00A206F0
 bool                   GetYTPrompt();             // 0x0063B890
-void SP_UpdateMouseFocus(int a);                                               // 0x00804F50
 struct CEdObj { void Method(bool a); };                                        // 0x00ED4F00
 struct cPlayModeTokenTranslator { cPlayModeTokenTranslator* ctor(); };         // 0x006345B0
 struct CSPUILayoutCtor { CSPUILayoutCtor* ctor(); };                           // 0x00810000
@@ -2129,7 +2128,6 @@ extern "C" const char gEmptyString16[];              // 0x1667bac
 extern "C" void* __cdecl Audio_GetSystemAT();                      // 0xa206f0
 extern "C" void __cdecl ScenarioTutorials_CloseWindow();           // 0xefcae0
 extern "C" void* __cdecl GetTriggerMgr();                          // 0xb3d4d0
-extern "C" void __cdecl UpdateMouseFocus(int on);                  // 0x804f50
 extern "C" void* __cdecl SP_GetSaveArea(int id);                   // 0x6b1f90
 extern "C" void* __cdecl UIHints_Get();                // 0x67cac0
 extern "C" void* __cdecl WindowManager();              // 0x67caa0
@@ -2951,7 +2949,7 @@ void cSPPlayModeSubModeMovie_s0063_ba50::LoadYouTubeCredentials()
     AutoRef<IPropertyList> list;
     IPropertyManager* pm = GetPropertyManager();
     list = 0;
-    uint32_t id = FNV1_String16(gYTPropName, 0x811c9dc5, 1);
+    uint32_t id = EA::Hash::FNV1_String16(gYTPropName, 0x811c9dc5, 1);
     pm->GetPropertyList(id, 0x11ac192, &list.mpObject);
     if (list.mpObject) {
         GetPropertyAsString8(list.mpObject, 0x5664bf5, &mYTUsername);
@@ -2973,10 +2971,10 @@ void cSPPlayModeSubModeMovie_s0063_ba50::OnMovieRecorded()
     wchar_t wbuf[0x104];
     char cbuf[0x104];
     Sprintf16(wbuf, gFmtW, ((IMovieSystem*)(void*)mpMovieSystem)->GetMovieName());
-    StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
+    EA::Text::StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
     sprintf(mCurrFilename, gFmtS, cbuf);
     Sprintf16(wbuf, gFmtW, GetSaveArea_s0063_ba50(0x11ac197)->GetPath());
-    StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
+    EA::Text::StrncpyUTF8ToUTF16(cbuf, 0x104, wbuf, -1);
     sprintf(mCurrPathname, gFmtS, cbuf);
     IWindow_s0063_ba50* w = mUI->FindPlayModeUIWindow(0x42cadb8);
     if (w) {
@@ -3363,7 +3361,7 @@ void cSPPlayModeSubModeMovie_s0063_caf0::ToggleRecordingIndicator(char b)
 {
     if (b == 0) {
         IAudioSystem* s = GetSystemAT();
-        KillSetiEffects(0xcb4ad069, s ? s->v8() : 0);
+        RecordEvent2(0xcb4ad069, s ? s->v8() : 0);
         FUN_0063cd30();
     }
     IWindow_s0063_caf0* w = mUI->FindPlayModeUIWindow(0x42cadb8);
@@ -3594,11 +3592,11 @@ bool cSPPlayModeSubModeMovie_s0063_d9e0::HandleButton(int id)
             SP::cString_s0063_d9e0 title;
             title.Load(0x7518573e, 0x5dbc9ee, L"Movie Name (PLACEHOLDER)");
             Sprintf16(wide, L"%s", title.GetText());
-            Utf16ToUtf8(narrow, 0x104, wide, -1);
+            EA::Text::StrncpyUTF8ToUTF16(narrow, 0x104, wide, -1);
             sprintf(mCurrFilename, "%s", narrow);
 
             Sprintf16(wide, L"%s", GetSaveArea_s0063_d9e0(0x11ac197)->GetPath());
-            Utf16ToUtf8(narrow, 0x104, wide, -1);
+            EA::Text::StrncpyUTF8ToUTF16(narrow, 0x104, wide, -1);
             sprintf(mCurrPathname, "%s", narrow);
 
             uint32_t width, height;
@@ -3925,7 +3923,7 @@ void Simulator::cScenarioYouTube::FUN_00f04bd0()
     mBool79 = true;
     mpWin30->SetFlag(1, 1);
     mpWin34->SetFlag(1, 0);
-    SP_UpdateMouseFocus(1);
+    UpdateMouseFocus(1);
     mField74 = 0;
 }
 

@@ -16,6 +16,11 @@ typedef nSPSkinner::cExportHelper::node node;
 typedef nSPSkinner::cExportHelper::bone bone;
 typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cMeshData.h"
+namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+int FUN_004bd9c0(int);  // 0x004bd9c0
+bool FUN_004bf770(int*, int);  // 0x004bf770
 using SP::cMeshData;
 
 // unnamed retail callees and globals (address in the comment)
@@ -33,17 +38,14 @@ extern int FUN_004bd9f0(int);                                      // 0x4bd9f0
 extern bool FUN_004bdc60(int a, int b, bool c);                    // 0x4bdc60
 extern bool FUN_004be5d0();                                        // 0x4be5d0
 extern bool ReadRuntimeCreatureData(int data, uint32_t handle);    // 0x4bf430
-extern bool WriteRuntimeCreatureData(int* data, int handle);       // 0x4bf770
 extern int WriteBinaryEditorModel(int data);                       // 0x4b0010
 extern bool ReadBinaryEditorModel(StreamObject* stream, uint32_t key); // 0x4bf9f0
-extern bool SetAssetData(uint32_t type, uint8_t flag);             // 0x4bbe20
 extern void SetCachingType2(int, void*);                           // 0x6ac040
 extern void DestroyFixedBufferShared(void*);                       // 0x4bca10
 extern void* EditorAlloc(uint32_t size, const char* name, int, int, int, int);  // 0xf473a0
 extern char g_vtbl_Anim_BackgroundLoading[];
 extern char g_vtbl_Resource_PFRecordRead[];
 extern char g_vtbl_scalar_deleting_dtor[];
-extern "C" void FreeMemory(void* p);   // 0x926060
 extern "C" long _InterlockedExchange(volatile long* Target, long Value);
 #pragma intrinsic(_InterlockedExchange)
 
@@ -395,7 +397,6 @@ public:
     wchar_t mText[256];     // 0x3AB0
 };
 int MapKind(uint32_t value);   // 0x004BD850
-int MapType(uint32_t value);   // 0x004BD9C0
 wchar_t* FtoaEnglish16(double value, wchar_t* buf, int bufSize, int precision, bool trim);
 class IXmlWriter {
 public:
@@ -773,7 +774,6 @@ struct VecBase {
 // ---- items of slice s004b11f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template <int N> inline void ScratchSlots_s004b_11f0() { uint32_t s[N]; }
 void EASTLFree(void* p);                                                         // 0x00F47380 operator delete[]
-void* EASTLAlloc(void* allocator, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042DEE0
 namespace eastl {
 struct false_type {};
 }
@@ -874,7 +874,7 @@ class vector_s004b_11f0 { public:
     EASTLAllocator mAllocator;
 
     inline uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
@@ -1005,7 +1005,7 @@ FactoryObject* FactoryObject::Destroy(uint32_t param_2)
     vptr = g_vtbl_Resource_PFRecordRead;
     vptr = g_vtbl_Anim_BackgroundLoading;
     if (param_2 & 1)
-        FreeMemory(this);
+        EA::Trace::ZoneObject_delete(this);
     return this;
 }
 
@@ -1067,7 +1067,7 @@ bool SP::cSPEditorResourceFactory::CanConvert(unsigned int inType, unsigned int 
 bool cSPEditorResourceFactory::CreateResource(StreamObject_s004b_bfb0* obj, int* out, uint32_t param_4, int typeHash)
 {
     RefCounted_s004b_bfb0* local_8 = 0;
-    if (!SetAssetData((uint32_t)typeHash, 0)) {
+    if (!IsBakeableType((uint32_t)typeHash, 0)) {
         if (typeHash != 0xf43029a)
             return false;
         EditorCreature* c = (EditorCreature*)EditorAlloc(0x128, "Editor", 0, 0, 0, 0);
@@ -1134,12 +1134,12 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
         bool ok = false;
         if (handle != 0) {
             int data = target->v18(handle);
-            if (WriteRuntimeCreatureData((int*)data, handle))
+            if (FUN_004bf770((int*)data, handle))
                 ok = true;
         }
         return ok;
     }
-    bool bakeable = SetAssetData((uint32_t)typeHash, 0);
+    bool bakeable = IsBakeableType((uint32_t)typeHash, 0);
     if (!bakeable && typeHash != 0x1a99b06b)
         return false;
     int data = target->v18((int)stream, typeHash);
@@ -1718,7 +1718,7 @@ bool ParseKindAndType(XmlParseContext* ctx)
     if (!ctx->ParseUInt(&kind) || !ctx->ParseUInt(&type))
         return false;
     node->mKind = MapKind(kind);
-    node->mType = MapType(type);
+    node->mType = FUN_004bd9c0(type);
     return true;
 }
 

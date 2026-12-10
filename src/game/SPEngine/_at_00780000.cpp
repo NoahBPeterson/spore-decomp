@@ -19,6 +19,7 @@ extern float g_140e8f8;
 #include <math.h>
 #include <stdlib.h>
 #include "SP/cPropertyList.h"
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cPropertyList;
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -98,7 +99,6 @@ extern int g_Unk153a2e8;
 void* Graphics_67dd60();
 void* Graphics_67dda0();
 void* Graphics_67dd50();
-void  FUN_00777ae0(int a, int b, int c);
 void  FUN_00761110(void* p);
 extern int   g_16fa3a8;
 extern int   g_16f954c, g_16f9550, g_16f9558, g_16f955c;

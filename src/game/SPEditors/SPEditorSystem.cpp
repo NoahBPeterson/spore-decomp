@@ -15,6 +15,14 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+void InitSkinPaintCommands();  // 0x00525ce0
+struct Drawable;
+void SetGlobalAppearance(Drawable*);  // 0x00621c80
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* SporeGuide(); }  // 0x00401040
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
+void* FUN_0092ac90(void*);  // 0x0092ac90
 
 // ---- items of slice s005d53e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -393,13 +401,11 @@ namespace SP {
 cEditorBakeQueue* EditorBakeQueue();    // 0x00621C70
 }
 namespace SP {
-void SetEditorBakeQueue(void*);         // 0x00621C80
 }
 namespace SP {
 void SetResourceProvider(void*);        // 0x008FE930
 }
 namespace SP {
-void SetHavokWorld(void*);              // 0x0092AC90
 }
 namespace SP {
 struct ICommandServer {
@@ -437,7 +443,6 @@ namespace SP {
 void EditorCommandHandler();            // 0x005CBB70
 }
 namespace SP {
-void InitEditorMessages();              // 0x00525CE0
 }
 namespace SP {
 struct IEditorUpdatable {
@@ -453,10 +458,8 @@ namespace SP {
 cSPSwatchManager* SwatchManager();      // 0x00401020
 }
 namespace SP {
-cSPUIAssetBrowser_s005d_61b0* AssetBrowser();      // 0x00401030
 }
 namespace SP {
-cSPUIAssetBrowser_s005d_61b0* SporeGuide();        // 0x00401040
 }
 namespace SP {
 IEditorUpdatable* EditorAnimWorld();    // 0x0067CB20
@@ -1111,13 +1114,13 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
         SP::SetEditorGameData(0);
     if (SP::cEditorBakeQueue* pQueue = SP::EditorBakeQueue()) {
         pQueue->Shutdown();
-        SP::SetEditorBakeQueue(0);
+        SetGlobalAppearance(0);
     }
     if (EA::XHTML::Resource::IResourceProvider* pProvider = EA::XHTML::Resource::GetResourceProvider()) {
         pProvider->Shutdown();
         SP::SetResourceProvider(0);
     }
-    SP::SetHavokWorld(0);
+    FUN_0092ac90(0);
     hkBaseSystem_quit();
     gHavokMemoryPool->Free(gHavokStackArea);
     gHavokStackArea = 0;
@@ -1302,7 +1305,7 @@ void InitHavokBaseSystem()
 bool SP::cEditorSystem_s005d_61b0::PreInit(int)
 {
     SP::App()->GetCommandServer()->AddCommandHandler((void*)SP::EditorCommandHandler, 0);
-    SP::InitEditorMessages();
+    InitSkinPaintCommands();
     InitHavokBaseSystem();
     return true;
 }

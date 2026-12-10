@@ -23,6 +23,11 @@ extern "C" void FUN_00d3d420();
 #include "SP/cPlanetModel.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
+void* FUN_00befc00(void*, void*);  // 0x00befc00
+void FUN_00cfeac0();  // 0x00cfeac0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+void FUN_01002ee0();  // 0x01002ee0
+void* FUN_00befbc0(void*, void*);  // 0x00befbc0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  *SP_NounManager();                         // 0x00b3d300
@@ -46,8 +51,6 @@ extern "C" void *GameInputManager();    // 0x00b3d250
 extern "C" void  FUN_00697b20();        // 0x00697b20 cLocalInputState::OnMouseWheel (thiscall)
 extern "C" bool WriteUint32();          // 0x0093aa70 EA::IO::WriteUint32 (cdecl)
 extern "C" bool ReadInt32();            // 0x0093a780 EA::IO::ReadInt32 (cdecl)
-extern "C" void FUN_00befc00(void *stream, void *elem);   // 0x00befc00 write one record
-extern "C" void FUN_00befbc0(void *stream, void *elem);   // 0x00befbc0 read one record
 extern "C" void *AchievementsController();      // 0x00675250
 extern "C" void  FUN_00676e90();                // 0x00676e90 Achievements::Controller::AutoTest (thiscall)
 extern "C" void  FUN_00676710();                // 0x00676710 Achievements::Controller::AwardAchievement (thiscall)
@@ -107,7 +110,6 @@ struct CivEventReq {
     u32 m_pad04;    // +0x04
     u32 m_hash;     // +0x08 (0xaa9a8ed7)
 };
-extern "C" u32 FNVHash(const char *s, u32 seed, int flag);      // 0x00932e80
 namespace SP { extern cDirectPropertyList* sAppProperties; }     // 0x015fd918
 struct Vec3f { u32 x, y, z; };
 extern u8   g_serTable[];               // 0x168caf0 .. 0x168cb44 (stride 0x1c)
@@ -207,11 +209,9 @@ extern "C" void* __cdecl FUN_00b3d4f0_1();                 // 0x00b3d4f0 (no arg
 extern "C" int   __cdecl SP_01021230();                    // 0x01021230
 extern "C" void  __cdecl FUN_00ba1c60(void*);              // 0x00ba1c60
 void RefreshUITooltips();                                  // 0x00b6c280
-extern "C" void  __cdecl FUN_01002ee0();                   // 0x01002ee0
 void* __fastcall FUN_00c30c80(void* empire, void* edx);       // 0x00c30c80
 extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
-extern "C" void  __cdecl FUN_00cfeac0();                   // 0x00cfeac0
 void HotSpotsShutdown();                                   // 0x00c9a080
 extern "C" void  __cdecl operator_delete__(void*);         // 0x00f47380
 extern "C" void* __cdecl SP_0067caf0(float,float,float,void*,int,float,float,float,int,int); // 0x0067caf0
@@ -1589,9 +1589,9 @@ void __fastcall FUN_00cf7ad0(void *self, void * /*edx*/)
     MarkCivEventId(0x64e6679);
     u32 h;
     if (SP::sAppProperties->BoolProp(0x61b67b6)) {
-        h = FNVHash("CVG-CamRotate-MAC", 0x811c9dc5, 1);
+        h = EA::Hash::FNV1_String8("CVG-CamRotate-MAC", 0x811c9dc5, 1);
     } else {
-        h = FNVHash("CVG-CamRotate", 0x811c9dc5, 1);
+        h = EA::Hash::FNV1_String8("CVG-CamRotate", 0x811c9dc5, 1);
     }
     FUN_0067c8c0(FUN_0067cac0(), 0, h, 1);
     FUN_0067c8c0(FUN_0067cac0(), 0, 0x5f011813, 1);

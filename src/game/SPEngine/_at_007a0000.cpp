@@ -24,6 +24,8 @@
 #include "SP/cTextRenderer.h"
 #include <xmmintrin.h>
 #include "rw/graphics/CompiledState.h"
+void FUN_007a0410(void*);  // 0x007a0410
+void FUN_007a0360(void*, void*);  // 0x007a0360
 using rw::graphics::CompiledState;
 
 // unnamed retail callees and globals (address in the comment)
@@ -171,7 +173,6 @@ struct SplitState2 {
     void Reset(int a, int b);     // 0x7a0de0
 };
 struct IntVecVec { V20* mpBegin; V20* mpEnd; V20* mpCap; unsigned mAllocator[2]; };
-void ClearVecVec(IntVecVec* v);                            // 0x7a0410
 // Retail nine-slot dynamic-draw interface; later dev-only slots are absent.
 struct BaseA {
     virtual int AddRef();          // 0x51e340 AddRef
@@ -248,7 +249,6 @@ struct IModelSplitter {
     void Process(int a, V12* vec);          // 0x7a0ee0
     void Split(int meshes, V12* out);       // 0x7a0f90
 };
-void CompileSplitModels(V12* models, V12* out);        // 0x7a0360 (cdecl)
 struct MapNode { MapNode* a; MapNode* b; int pad[2]; int key; };
 struct V12Src {                          // vector built from the host's manager; inline dtor
     V20* b; V20* e; V20* c; int x; int y;
@@ -617,7 +617,7 @@ void* Tc::m_007a0460(void* other_)
 // @ 0x007a09f0
 SplitDrawBase::~SplitDrawBase()
 {
-    ClearVecVec((IntVecVec*)&mVec);
+    FUN_007a0410((IntVecVec*)&mVec);
 }
 
 // @ 0x007a0ae0
@@ -693,7 +693,7 @@ void IModelSplitter::Split(int meshes, V12* out)
 {
     V12 tmp;
     Process(meshes, &tmp);
-    CompileSplitModels(&tmp, out);
+    FUN_007a0360(&tmp, out);
 }
 
 // @ 0x007a1000

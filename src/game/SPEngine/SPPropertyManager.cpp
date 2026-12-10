@@ -55,6 +55,8 @@ __forceinline cSPBoundingBox::cSPBoundingBox(cSPVector3 const& a, cSPVector3 con
 #include <math.h>
 #include <float.h>
 #include <intrin.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { wchar_t const* GetDirFromID(unsigned int); }  // 0x006886b0
 
 using SP::cPropertyManager;
 using SP::cPropertyList;
@@ -732,7 +734,6 @@ IResMgr* __cdecl GetResourceManager_Res();               // 0x0067dcd0
 ICheatMgr* __cdecl CheatManager();                       // 0x0067de20
 IParser* __cdecl CreateParser();                         // 0x008408d0
 IFileParser* __cdecl CreateFileParser();                 // 0x00840940
-const wchar_t* __cdecl GetDirFromID(unsigned id);        // 0x006886b0
 void __cdecl ParseHashDefault(IParser* parser, Key* key); // 0x008476b0
 unsigned* __cdecl RBTreeIncrement(void* node);           // 0x00921580
 
@@ -1287,7 +1288,6 @@ struct ArgParserView {
     void Tag(void* a, int tag);              // 0x0083d240
     void EvalString(void* a, void* out);     // 0x0083dc00
 };
-unsigned int FnvHashEh(const char* s, unsigned int seed, int dummy);   // 0x00932e80
 // @ 0x006a4190
 unsigned int __stdcall FUN_006a4190(void* a, ArgParserView* p)
 {
@@ -1295,7 +1295,7 @@ unsigned int __stdcall FUN_006a4190(void* a, ArgParserView* p)
     p->Tag(a, 0x28);
     p->EvalString(a, &s);
     p->Tag(a, 0x29);
-    return FnvHashEh(s.mpBegin, 0x811c9dc5u, 1);
+    return EA::Hash::FNV1_String8(s.mpBegin, 0x811c9dc5u, 1);
 }
 
 // @ 0x006a3dd0
@@ -2917,7 +2917,7 @@ bool cPropertyManager::Init()
     mParsingAndTree[0] = 1;
     IFileParser*& fp = *(IFileParser**)&mFileParser;
     if (fp) {
-        InitStr16 path(GetDirFromID(0xa0214f));
+        InitStr16 path(SP::GetDirFromID(0xa0214f));
         const wchar_t* name = L"Properties.txt";
         const wchar_t* nameEnd = name;
         while (*nameEnd)

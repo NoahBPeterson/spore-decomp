@@ -144,6 +144,9 @@ inline bool IsNaNF(float f)
 // ---- items of slice s00490a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/ScratchSlots.h"
 #include "SP/EditorStandInBase.h"
+namespace SP { class cISPEditorTactilityManager; }
+namespace SP { ::SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 struct Vec3 {
     float x, y, z;
     Vec3() {}
@@ -1978,7 +1981,6 @@ struct cSPEditorModel_s004a_1a70 {
 struct IMessageManager { void Post(uint32_t id, int a, void* data, int b); };   // 0x45ae40
 struct IMessageServer_s004a_1a70 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
                         virtual void Send(uint32_t id, int a, int b); };      // +0x14
-void* FUN_00401060();                                               // editor context
 IMessageManager* MessageManager_s004a_1a70();                                  // 0x401050
 IMessageServer_s004a_1a70* MessageServer_s004a_1a70();                                    // 0x67dcc0
 void BuildPileList(cSPEditorBlock_s004a_1a70* b, BlockVec_s004a_1a70* v, int flag);       // 0x48c790
@@ -2120,7 +2122,6 @@ inline void Set(Vector3T_s004a_9920& v, float x, float y, float z) { v.x = x; v.
 inline void Set(rw::math::fpu::Vector3Template<float, 0>& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
 }
 namespace SP {
-void* EASTLAlloc(void* allocator, unsigned int n, unsigned int align, unsigned int flags);   // @ 0x42dee0
 }
 namespace SP {
 void EASTLFree(void* p);                                                                     // @ 0xf47380
@@ -2155,7 +2156,7 @@ template<class T> struct evector {
     T* mpCapacity;
     uint32_t mAllocator[2];
     evector(uint32_t n, const uint32_t& allocator);
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void push_back(const T& value) {
         if (mpEnd < mpCapacity) ::new(mpEnd++) T(value);
         else DoInsertValue(mpEnd, value);
@@ -4964,7 +4965,6 @@ class cSPEditorLimbStructure_s0048_a4e0 { public:
 // ---- items of slice s0048a4e0 end
 
 // ---- items of slice s004aa760 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* EASTL_Allocate(void* alloc, int size, int align, int flags); // 0x42dee0
 struct V3_s004a_a760 {  // copy ctor 0x4098a0
     float x, y, z;
     V3_s004a_a760(const V3_s004a_a760& src);
@@ -10296,7 +10296,7 @@ void FUN_4a1a70(void* unused, cSPEditorBlock_s004a_1a70* block)
 {
     if (block) {
         if (!block->GetBooleanAttribute(0x2a)) {
-            void* ctx = FUN_00401060();
+            void* ctx = SP::EditorTactilityManager();
             if (ctx) {
                 rwVec3 v(*(rwVec3*)&block->mField144);
                 Alloc_s004a_1a70 al;
@@ -10359,7 +10359,7 @@ bool FUN_4a1e10(cSPEditorBlock_s004a_1a70* block)
 {
     bool result = false;
     if (block->GetBooleanAttribute(0x2a)) {
-        void* ctx = FUN_00401060();
+        void* ctx = SP::EditorTactilityManager();
         if (ctx) {
             BlockVec_s004a_1a70 vec;
             {

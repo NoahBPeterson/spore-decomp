@@ -11,14 +11,16 @@ extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "EA/IO/IStream.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 using EA::IO::IStream;
 
 // ---- items of slice s00a77c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* pName, int a, int b, const char* file, int line);  // 0xf473a0
 void* operator new[](size_t size, const char* pName, int a, int b, const char* file, int line);
 bool ReadUInt64(void* s, void* p, unsigned n, int endian);   // 0x93a800
-bool ReadInt32(void* s, void* p, unsigned n, int endian);    // 0x93a780
-bool ReadBytes(void* s, void* p, unsigned n);                // 0x93a6c0
 struct IRefObj { virtual void AddRef(); virtual void Release(); };   // slots 0 (AddRef), 1 (Release)
 struct B4 {                      // second base at +4: vptr + counter
     virtual ~B4() {}
@@ -605,15 +607,15 @@ void ReadMapDescription(IStream* s, int unused, MapDescription* d)
 {
     ReadUInt64(s, &d->mA8, 1, 0);
     int32_t v;
-    ReadInt32(s, &v, 1, 0);
+    EA::IO::ReadInt32(s, &v, 1, 0);
     d->mFlags = v & 0x3ff;
     uint8_t b;
-    ReadBytes(s, &b, 1);
+    EA::IO::ReadBytes(s, &b, 1);
     d->mKind = b;
     ReadUInt64(s, &d->mI18, 1, 0);
     s->Read(d->mV20, 0x10);
-    ReadBytes(s, &d->mType30, 1);
-    ReadBytes(s, &d->mFlag31, 1);
+    EA::IO::ReadBytes(s, &d->mType30, 1);
+    EA::IO::ReadBytes(s, &d->mFlag31, 1);
     for (int i = 0; i < 4; ++i) ReadUInt64(s, &d->mPairs[i * 2], 1, 0);
     for (int i = 0; i < 4; ++i) s->Read(&d->mVecs[i * 4], 0x10);
 }

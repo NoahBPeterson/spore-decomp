@@ -40,6 +40,8 @@ using EA::UTFWin::Image;
 using EA::Messaging::IHandlerRC;
 #include "rw/math/vpu/Quaternion.h"
 #include "EA/Allocator/GlobalOperators.h"
+float RandomRange(float, float);  // 0x00572a10
+int FUN_00921340(unsigned int);  // 0x00921340
 using rw::math::vpu::Quaternion;
 
 // ---- items of slice s00d9dce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1672,7 +1674,6 @@ namespace SP {
 unsigned        RandomUint32Uniform(unsigned n);             // 0xa68fb0 (thiscall on gMathRandom)
 }
 namespace SP {
-float           RandomFloatRange(float lo, float hi);        // 0x572a10
 }
 namespace SP {
 void*           FUN_00c41ec0(Loco* loco);                    // 0xc41ec0 -> loco+0x1f4
@@ -1853,7 +1854,6 @@ void      FUN_00da63e0(void*, void*);                      // 0x00da63e0 (cdecl)
 float     GetPropertyT(int, int, float);                   // 0x004e1c70 (cdecl)
 Vec3*     normalized_safe(Vec3*, Vec3*);                   // 0x00449c20 (cdecl)
 Vec3*     FUN_0059aed0(Vec3*, Vec3*, Vec3*);               // 0x0059aed0 (cdecl)
-float     RandomFloatRange(float, float);                  // 0x00572a10 (cdecl)
 Vec3*     MakeRandomWorldPosition(Vec3*, void*, float, float);   // 0x00b81780
 Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
 #define RAND_1601760 ((RandObj*)0x1601760)
@@ -3736,7 +3736,6 @@ namespace SP {
 extern const float g_13ebc4c;           // 0x013ebc4c  60.0  worship stimulus value
 }
 namespace SP {
-float FUN_00572a10(float lo, float hi);                 // 0x00572a10  RandomFloatRange
 }
 namespace SP {
 void* WatchMemoryBlock(uint32_t block);                 // 0x00d999d0
@@ -5970,7 +5969,6 @@ struct IdleBlock_s00db7d60 {
 // ---- items of slice s00db7d60 end
 
 // ---- items of slice s00db7fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned FUN_00921340(unsigned n);    // 0x00921340
 struct EmptyA_00db7fc0 {};
 struct EmptyB_00db7fc0 {};
 struct EmptyC_00db7fc0 {};
@@ -8891,7 +8889,7 @@ unsigned TRIBE_DOMESTICATE_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int,
             bGoalFar = d * d < dx * dx + dy * dy + dz * dz;
         }
         if (!bGoalFar) {
-            float r = -(RandomFloatRange(0.0f, 1.0f) + radius);
+            float r = -(RandomRange(0.0f, 1.0f) + radius);
             const Vec3_s00da_cd40* facing = c->mLoco.GetFacing();
             Vec3_s00da_cd40 off(facing->x * r, facing->y * r, facing->z * r);
             const Vec3_s00da_cd40* p = c->mLoco.GetPosition();
@@ -9080,7 +9078,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
             switch (st->mState) {
             case 0: {
                 c->FUN_00c0d0c0(6, 1);
-                float height = c->mLoco.GetSpeed() * FUN_00572a10(1.0f, g_1486114)
+                float height = c->mLoco.GetSpeed() * RandomRange(1.0f, g_1486114)
                                + tgt->mLoco.GetSpeed();
                 float dist = c->mLoco.GetDistance();
                 c->MoveToPointAtSpeed(2, &st->mPos, dist, height + dist);
@@ -9099,7 +9097,7 @@ bool FUN_00dae0b0(cSPCreatureBase_s00da_dce0* c, int, int, int, int, ChaseBlock*
             case 2:
                 if (c->AnimationFinished(st->mHandle)) {
                     st->mState = 1;
-                    st->mfTimer = FUN_00572a10(1.0f, g_1470f1c_s00da_dce0);
+                    st->mfTimer = RandomRange(1.0f, g_1470f1c_s00da_dce0);
                 }
                 break;
             default:
@@ -9611,7 +9609,7 @@ uint8_t __cdecl FUN_00daf2e0(CC* self, int a1, int a2, int a3, int a4, StateFlee
             Vec3 nrm;
             normalized_safe(&nrm, &dir);
 
-            float ang = RandomFloatRange(-1.4f, 1.4f);
+            float ang = RandomRange(-1.4f, 1.4f);
             Vec3 axis;
             normalized_safe(&axis, pSelfPos);
 

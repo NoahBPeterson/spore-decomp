@@ -7,6 +7,7 @@
 #include <string.h>
 #include <new>
 #include "eastl/allocator.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 using eastl::sp_vector_allocator;
 
 // ---- items of slice s004b0490 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -73,7 +74,6 @@ struct AutoRef_s004b_11f0 {
 };
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 void EASTLFree(void* p);                                                         // 0x00F47380 operator delete[]
-void* EASTLAlloc(void* allocator, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042DEE0
 namespace eastl {
 struct false_type {};
 }
@@ -207,7 +207,7 @@ class vector_s004b_11f0 { public:
     EASTLAllocator mAllocator;
 
     inline uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    inline T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     inline void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }

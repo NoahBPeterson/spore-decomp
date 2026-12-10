@@ -8,6 +8,7 @@
 #include "EA/Audio/Sound.h"
 #include "EA/Variant.h"
 #include "SP/Audio/cAudioPreferences.h"
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
 
 // ---- items of slice s00a40cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define CAT2(a, b) a##b
@@ -37,7 +38,6 @@ struct cPropertyList_s00a4_0cd0 {
 extern cPropertyList_s00a4_0cd0* sPrefs;             // 0x015fd91c
 namespace SP {
 namespace EditorUtils {
-void PlayEditorSound(unsigned a, unsigned b, float c, int d);     // 0x00435f40
 }
 }
 void  SetGlobalProperty(int key, float value);
@@ -90,15 +90,15 @@ bool cAudioPreferences_s00a4_0cd0::Init()
     if (sys && p) {
         float v;
         if (PrefGetVolume(p, 0xADED51D5, &v))
-            SP::EditorUtils::PlayEditorSound(0x419c2c6e, 0x25df0108, v, 1);
+            RecordEvent4(0x419c2c6e, 0x25df0108, v, 1);
         if (PrefGetVolume(p, 0x8BDD39EC, &v))
-            SP::EditorUtils::PlayEditorSound(0x48d40dfa, 0x25df0108, v, 1);
+            RecordEvent4(0x48d40dfa, 0x25df0108, v, 1);
         if (PrefGetVolume(p, 0x09A0474A, &v))
-            SP::EditorUtils::PlayEditorSound(0x18af3b80, 0x25df0108, v, 1);
+            RecordEvent4(0x18af3b80, 0x25df0108, v, 1);
         if (PrefGetVolume(p, 0x3AF239C4, &v)) {
-            SP::EditorUtils::PlayEditorSound(0xeafa4162, 0x25df0108, v, 1);
-            SP::EditorUtils::PlayEditorSound(0x3db1ffe5, 0x25df0108, v, 1);
-            SP::EditorUtils::PlayEditorSound(0x19c4e8ab, 0x25df0108, v, 1);
+            RecordEvent4(0xeafa4162, 0x25df0108, v, 1);
+            RecordEvent4(0x3db1ffe5, 0x25df0108, v, 1);
+            RecordEvent4(0x19c4e8ab, 0x25df0108, v, 1);
         }
     }
     return true;
@@ -177,15 +177,15 @@ void __stdcall cAudioPreferences_s00a4_0cd0::SetVolume(unsigned key, float value
     cPropertyList_s00a4_0cd0* p = sPrefs;
     if (!p) return;
     if (key == 0x8BDD39EC) {
-        SP::EditorUtils::PlayEditorSound(0x48d40dfa, 0x25df0108, value, 1);
+        RecordEvent4(0x48d40dfa, 0x25df0108, value, 1);
     } else if (key == 0x09A0474A) {
-        SP::EditorUtils::PlayEditorSound(0x18af3b80, 0x25df0108, value, 1);
+        RecordEvent4(0x18af3b80, 0x25df0108, value, 1);
     } else if (key == 0x3AF239C4) {
-        SP::EditorUtils::PlayEditorSound(0xeafa4162, 0x25df0108, value, 1);
-        SP::EditorUtils::PlayEditorSound(0x3db1ffe5, 0x25df0108, value, 1);
-        SP::EditorUtils::PlayEditorSound(0x19c4e8ab, 0x25df0108, value, 1);
+        RecordEvent4(0xeafa4162, 0x25df0108, value, 1);
+        RecordEvent4(0x3db1ffe5, 0x25df0108, value, 1);
+        RecordEvent4(0x19c4e8ab, 0x25df0108, value, 1);
     } else if (key == 0xADED51D5) {
-        SP::EditorUtils::PlayEditorSound(0x419c2c6e, 0x25df0108, value, 1);
+        RecordEvent4(0x419c2c6e, 0x25df0108, value, 1);
     }
     Variant_s00a4_0cd0 v;
     v.mTypeId = 0;

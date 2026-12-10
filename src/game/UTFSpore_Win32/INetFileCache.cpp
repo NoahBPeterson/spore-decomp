@@ -15,6 +15,11 @@ extern const float kMemStreamOpt2;        // 0x01470F1C
 #include <stdlib.h>
 #include <intrin.h>
 #include "EA/Internet/URL.h"
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const*); } } }  // 0x00931fd0
+namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } }  // 0x00931fa0
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
+int GetTempDirectoryPath(wchar_t*);  // 0x00932190
+__int64 GetTime64();  // 0x00941bb0
 
 // ---- items of slice s00947d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl memcpy(void*, const void*, unsigned int);
@@ -23,7 +28,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 void __cdecl operator_delete__(void*) throw();   // 0x00f47380
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int);   // EASTL form
-int __cdecl GetTime64();   // 0x00941bb0
 int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...);   // 0x009399c0
 struct str8 {
     char* mpBegin;
@@ -121,17 +125,14 @@ bool __cdecl ConcatenatePathComponents(wchar_t* out, const wchar_t* dir, const w
 }
 namespace EA {
 namespace IO {
-bool __cdecl FileRemove(const wchar_t* path);       // 0x931fd0
 }
 }
 namespace EA {
 namespace IO {
-bool __cdecl FileExists(const wchar_t* path);       // 0x931fa0
 }
 }
 namespace EA {
 namespace IO {
-bool __cdecl DirExists(const wchar_t* path);        // 0x9322b0
 }
 }
 namespace EA {
@@ -584,8 +585,6 @@ inline ListNode* FindReverse(ListNode* first, ListNode* last, IStream* value) {
 
 // ---- items of slice s00949cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool  __cdecl CreateDirectoryPath(const wchar_t*);
-bool  __cdecl Directory_Exists(const wchar_t*);
-void  __cdecl GetDriveFreeSpace(wchar_t*);
 // ---- items of slice s00949cc0 end
 
 // @ 0x00947d50
@@ -613,7 +612,7 @@ bool EA::Internet::INetFileCache::RemoveCachedFile(eastl::basic_string<wchar_t, 
     wchar_t buf[260];
     if (name.mpEnd - name.mpBegin != 0) {
         EA::IO::ConcatenatePathComponents(buf, msCacheDirectory.mpBegin, name.mpBegin);
-        return EA::IO::FileRemove(buf);
+        return EA::IO::File::Remove(buf);
     }
     return false;
 }
@@ -663,7 +662,7 @@ bool INetFileCache_s0094_7d50::UpdateCacheIniFile()
     wchar_t value[2048];
     if (mnEnabledLocations & 2) {
         EA::IO::ConcatenatePathComponents(iniPath, msCacheDirectory.mpBegin, msIniFileName.mpBegin);
-        EA::IO::FileRemove(iniPath);
+        EA::IO::File::Remove(iniPath);
         EA::IO::IniFile ini(iniPath, 1);
         int idx = 0;
         Node* n = mDataMap.mpBucketArray[0];
@@ -801,7 +800,7 @@ bool INetFileCache_s0094_7d50::SetCacheDirectory(const wchar_t* dir)
         }
         msCacheDirectory.Assign(dir, dir + (e - dir));
         NormalizeDirectory(&msCacheDirectory);
-        if (EA::IO::DirExists(msCacheDirectory.mpBegin))
+        if (EA::IO::Directory::Exists(msCacheDirectory.mpBegin))
             r = true;
         else
             r = CreateDirectoryPath(msCacheDirectory.mpBegin);
@@ -816,8 +815,8 @@ bool INetFileCache_s0094_7d50::SetIniFileName(const wchar_t* name)
 {
     wchar_t buf[260];
     EA::IO::ConcatenatePathComponents(buf, msCacheDirectory.mpBegin, msIniFileName.mpBegin);
-    if (EA::IO::FileExists(buf))
-        EA::IO::FileRemove(buf);
+    if (EA::IO::File::Exists(buf))
+        EA::IO::File::Remove(buf);
     const wchar_t* e = name;
     while (*e)
         ++e;
@@ -1450,7 +1449,7 @@ bool EA::Internet::INetFileCache::Init()
     if (!mbInitialized) {
         if (msCacheDirectory.length() == 0) {
             wchar_t buf[260];
-            GetDriveFreeSpace(buf);
+            GetTempDirectoryPath(buf);
             const wchar_t* e = buf;
             while (*e) ++e;
             unsigned int n = (unsigned int)(e - buf);
@@ -1461,7 +1460,7 @@ bool EA::Internet::INetFileCache::Init()
             unsigned int n2 = (unsigned int)(le - lit);
             msCacheDirectory.append(lit, lit + n2);
         }
-        if (!Directory_Exists(msCacheDirectory.c_str()))
+        if (!EA::IO::Directory::Exists(msCacheDirectory.c_str()))
             bOk = CreateDirectoryPath(msCacheDirectory.c_str());
         ReadCacheIniFile();
         RemoveUnusedCachedFiles();

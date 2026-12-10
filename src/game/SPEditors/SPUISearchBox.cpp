@@ -18,6 +18,8 @@ extern "C" char g_1400ea4[];
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 
 // ---- stubs for the retail functions and data this object file calls but does not own ----
 struct VObj { void** vt; };
@@ -39,7 +41,6 @@ struct BigInt { int lo; int hi; };
 void QueryPerformanceCounter(BigInt* out);
 
 void* WindowManager();
-void* AssetBrowser(); // 0x00401030
 struct Stopwatch { void Init(int a, int b); long long GetElapsedTime(); void Restart(); };
 int GetTutorialToolPrice(void* a, unsigned key, int def); // 0x004e1c30
 void* MessageServer(); // 0x0067dcc0
@@ -264,8 +265,8 @@ void cSPUISearchBox::Update_(int unused)
 {
   (void)unused;
   int threshold = 0x12c;
-  if (AssetBrowser() && *(void**)((char*)AssetBrowser() + 0x18)) {
-    void* holder = *(void**)((char*)AssetBrowser() + 0x18);
+  if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18)) {
+    void* holder = *(void**)((char*)SP::AssetBrowser() + 0x18);
     threshold = GetTutorialToolPrice(holder, 0x6062a61a, 0x12c);
   }
   unsigned long long elapsed = ((Stopwatch*)((char*)this + 0x18))->GetElapsedTime();

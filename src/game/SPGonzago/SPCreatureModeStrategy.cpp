@@ -50,6 +50,13 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
+double GetTerrainHeight();  // 0x00d2e360
+float FUN_00c0b440(unsigned int);  // 0x00c0b440
+char const* EvaluateEvent(int);  // 0x00d38800
+void SetClampedValue(float);  // 0x00d2e480
+class cAvatar;
+double GetRecomputedZoom(cAvatar*);  // 0x00d2e800
+void SetGlobalProperty(int, float);  // 0x005ca880
 using EA::Random::RandomLinearCongruential;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cGameNounManager;
@@ -631,7 +638,6 @@ public:
     unsigned int     mBits38[3];   // +0x38  (0x58-bit result mask)
     unsigned char    mTail[0xa14 - 0x44];
 };
-void  SetGlobalProperty(unsigned int id, float value);   // 0x005ca880
 void* GetCurrentGameMode();                              // 0x00b5b800
 struct GoalMgrStub { void FUN_00ba4350(void* p, int mode); };   // 0x00ba4350 Goal::Set10 (pops 8)
 GoalMgrStub* FUN_00b3d4c0();                              // 0x00b3d4c0 (takes no argument)
@@ -1774,7 +1780,6 @@ extern "C" void*       __cdecl SP_PosseSimulatorInstance(); // 0x00d539d0
 extern "C" void*       __cdecl FUN_00b3d480(int);       // 0x00b3d480
 extern "C" void*       __cdecl FUN_00401090();          // 0x00401090 GetSetting9
 extern "C" void*       __cdecl FUN_00d2b6e0(int, int);  // 0x00d2b6e0
-extern "C" int         __cdecl FUN_00d38800(int);       // 0x00d38800 cCreatureLevelUpScenario::EvaluateEvent
 extern "C" void        __cdecl FUN_00ba5e10(void*, int); // 0x00ba5e10
 struct cCombatantStub { void FUN_00f924e0(float hp); };   // 0x00f924e0 SetHealthPoints (this in ecx, pops 4)
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 memcpy
@@ -1784,12 +1789,9 @@ extern "C" int         __cdecl FUN_0040cf10(void*, unsigned, void*); // GetPrope
 extern "C" void*       __cdecl FUN_004a9b40(void*, void*); // QuaternionToMatrix
 extern "C" void*       __cdecl FUN_00472b80(void*, void*, float); // QuaternionFromMatrix33
 extern "C" float       __cdecl FUN_011e08c2(float);     // 0x011e08c2 float helper
-extern "C" float       __cdecl FUN_00c0b440(int);       // 0x00c0b440 (float result in st0)
 extern "C" float       __cdecl FUN_00d2e350();          // 0x00d2e350
 double GetTierHeight(int tier);  // 0x00d2e380
-extern "C" float       __cdecl FUN_00d2e480(float);     // 0x00d2e480
 extern "C" void        __cdecl FUN_00d2e720();          // 0x00d2e720
-extern "C" float       __cdecl FUN_00d2e800(int);       // 0x00d2e800
 int GetTierForTerrain();  // 0x00d2e830
 extern "C" void* __cdecl op_new(unsigned, const char*, int, int, const char*, int);
 extern "C" void  __cdecl op_delete_array(void*);
@@ -2613,7 +2615,6 @@ virtual void v8();
 virtual void v9();
                    virtual void v10(); virtual void v11(); virtual int Query(uint32_t id); };   // +0x30
 ConfigMgr* ConfigManager();                                     // 0x0067dd30
-float FUN_d2e360();                                             // 0x00d2e360
 namespace SP {
 class cCreatureModeStrategy_s00d3_c970 {
 public:
@@ -3711,7 +3712,6 @@ namespace SP {
 int32_t __stdcall ScaleTicks(int64_t ticks, int32_t scale, int32_t flags); // 0x011e0970
 }
 namespace SP {
-float FUN_d2e360();                                        // 0x00d2e360
 }
 namespace SP {
 float FUN_d2e350();                                        // 0x00d2e350
@@ -4720,7 +4720,7 @@ cTelemetryItem_s00d3_9670* cCreatureModeStrategy_s00d3_9670::AddStat(unsigned in
     int64_t ticks = GameTimeManager_s00d3_9670()->GetTicks();
     pItem->mpData->mTicks = ScaleTicks(ticks, 1000, 0);
     pItem->mpData->mNounId = pAvatar->GetNounID();
-    pItem->mpData->mTimeA = FUN_d2e360();
+    pItem->mpData->mTimeA = GetTerrainHeight();
     pItem->mpData->mTimeB = FUN_d2e350();
     pItem->mpData->mNounCount = pNouns->GetNounList()->size();
     // Retail copies the three floats separately, reloading the payload pointer
@@ -5829,7 +5829,7 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         }
         cSPCreatureBase_s00d3_c970* avatar = NounManager_s00d3_c970()->GetAvatar();
         float* pThresh = DAT_0169e35c;
-        if (pThresh != DAT_0169e360 && *pThresh <= FUN_d2e360() && avatar->FUN_c0b770() &&
+        if (pThresh != DAT_0169e360 && *pThresh <= GetTerrainHeight() && avatar->FUN_c0b770() &&
             !avatar->mbB5e && !HasCreatureTutorialOccurred(0x56b6c955))
             state->SetStageB(0x85aca414);
         if (FUN_d38900()) {
@@ -6274,9 +6274,9 @@ void __cdecl FUN_00d3fcf0()
 
     float fa = FUN_00c0b440(mode);
     float fb = FUN_00c0b440(level);
-    float fc = FUN_00d2e800(0);
+    float fc = GetRecomputedZoom(0);
     FUN_00d2e720();
-    float fd = FUN_00d2e800(0);
+    float fd = GetRecomputedZoom(0);
     float scale = (fa / fb) / fc * fd;
 
     NounVec_s00d3_f9e0* vec = SP_NounManager()->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00ace0f0,
@@ -6366,7 +6366,7 @@ bool Scenario::EvalTrigger(int event, int* ctx)
         int level = ((TFnI)VT(av, 0xd8))(av);
         if (level <= 0)
             return false;
-        int r = FUN_00d38800(level);
+        int r = EvaluateEvent(level);
         if (((TC_II)0x00ad7db0)(SP_GetTriggerMgr(), r) != ctx[2])
             return false;
         if (level != 4)
@@ -6410,7 +6410,7 @@ int Scenario::EvaluateEvent(float dt)
             float prop = 1.0f;
             FUN_0040cf10(*(void**)(0x0169e294 + 0xb4), 0x57ae947d, &prop);
             float t = FUN_00d2e350() * prop;
-            FUN_00d2e480(t);
+            SetClampedValue(t);
 
             void* sphere = SP_NounManager()->GetCurrentTerrainSphere();
             float one = *(float*)0x01485720;               // 1.0f

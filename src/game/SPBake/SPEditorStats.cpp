@@ -7,10 +7,11 @@
 #include "SP/eVerbIconCategory.h"
 #include "SP/cSPEditorVerbIconData.h"
 #include "SP/cSpeciesProfile.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using SP::cSPEditorVerbIconData;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int   __cdecl Editor_GetConfigFromModelType(int modelType);       // 0x432f10
 extern "C" void* __cdecl GetPropertyManager67de30();                         // 0x67de30
 extern "C" void* __cdecl GetPropertyManager();                            // 0x67de30
 extern "C" void* __cdecl Func4e8850(void* self);                          // 0x4e8850
@@ -270,7 +271,6 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags); // 0x004e5d00
 
 // ---- items of slice s004e7990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
-extern "C" uint32_t __cdecl FNV1_String8(const char* s, uint32_t basis, int flag);   // 0x00932e80
 void* __cdecl operator new(unsigned int size, const char* tag, int a, int b, int c, int d) throw();  // 0x00f473a0 (EASTL_allocator_allocate)
 struct IRefObj {
     virtual int AddRef();
@@ -378,7 +378,7 @@ struct TreeHead {
     void FreeNode(TreeNode* node); // 0x004e8a30
     void Reset();                  // @ 0x004e8850
 };
-#define HASH_NAME(s) FNV1_String8(s, 0x811c9dc5, 1)
+#define HASH_NAME(s) EA::Hash::FNV1_String8(s, 0x811c9dc5, 1)
 struct Entry8 { uint32_t a, b; };
 struct EntryVec {
     Entry8* mBegin;
@@ -487,7 +487,7 @@ struct ListRef004e5050 {
 // @ 0x004e5050
 Key3* GetVerbIconKeyForModelType(Key3* out, int modelType)
 {
-    int config = Editor_GetConfigFromModelType(modelType);
+    int config = SP::Editor::GetConfigFromModelType(modelType);
     if (config == -1) {
         out->w[0] = Lo(0);
         out->w[1] = 0;

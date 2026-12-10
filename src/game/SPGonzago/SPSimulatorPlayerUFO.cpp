@@ -25,6 +25,8 @@
 #include "SP/cViewer.h"
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+bool FUN_01043500(unsigned int, int);  // 0x01043500
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cSPTimer;
 
@@ -318,7 +320,6 @@ extern "C" void*        __cdecl MessageServer(void);  // 0x0067dcc0
 extern "C" void*        __cdecl GetSpaceCombatTuning(void); // 0x01029940
 extern "C" void*        __cdecl FUN_00b3d230(void);   // 0x00b3d230
 extern "C" bool         __cdecl FUN_0102af80(int uId, void* pObj); // 0x0102af80
-extern "C" uint32_t     __cdecl FUN_00932e80(const char* s, uint32_t seed, int flag); // 0x00932e80 FNV
 extern "C" void         __cdecl FUN_010424c0(void* pDst, const void* pSrc); // 0x010424c0
 extern "C" void*        __cdecl FUN_0059aed0(void* pOut, const void* pV, const void* pQ); // 0x0059aed0
 extern "C" void*        __cdecl QuaternionFromFacingAndUp(void* pOut, const void* pFacing, const void* pUp); // 0x0069b600
@@ -974,9 +975,7 @@ struct cSPSimulatorPlayerUFO_s00ff_c230 {
 
 // ---- items of slice s010021a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void operator_delete__(void* p);   // 0x00f47380
-extern "C" void FUN_01043500(uint32_t id, int z);
 extern "C" int FUN_01021090();
-extern "C" uint32_t FNV1_String8(const char* s, uint32_t seed, int n);   // 0x00932e80
 extern "C" void FUN_01041c50(const char* s, uint32_t id, int z);
 extern "C" void FUN_01017000(void* p);
 extern "C" void* operator_new(uint32_t size, const char* file, uint32_t line, uint32_t a, void* alloc, uint32_t tag);   // 0x00f473a0
@@ -2203,7 +2202,7 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FlyToPlanet(SP::cPlanet* pPlan
         ((cSPGameDataUFO*)mpGameDataUFO)->mTimer648.Reset();
         ((tHost*)((tHost*)NounManager_s00ff_d220())->FUN_00f67d90())->FUN_00c77bf0(0x56e2b88);
 
-        uint32_t nKey = FUN_00932e80(g_szReticleGotoScreen, 0x811c9dc5, 1);
+        uint32_t nKey = EA::Hash::FNV1_String8(g_szReticleGotoScreen, 0x811c9dc5, 1);
 
         struct tFlyLocals { void* pHandle; tXformMsg msg; };
         tFlyLocals loc;
@@ -2759,7 +2758,7 @@ void Cls::Run(Civ* target)
     IVisualEffect* e0 = eff.p;
     if (e0)
         e0->v3(1);
-    uint32_t hash = FNV1_String8("UI_common_reticle_goto_screen", 0x811c9dc5, 1);
+    uint32_t hash = EA::Hash::FNV1_String8("UI_common_reticle_goto_screen", 0x811c9dc5, 1);
     EffectsManagerT* em = FUN_0067ddd0();
     if (em->GetEffect(hash, 0, eff.AsPPTypeParam())) {
         XformMsg msg;

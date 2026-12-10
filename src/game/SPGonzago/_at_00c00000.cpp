@@ -11,6 +11,10 @@
 #include "rw/math/vpu/Quaternion.h"
 #include "SPGonzago/NodePool.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+void* GetTableValue(void*);  // 0x00b532b0
+bool FUN_00c0be70(int);  // 0x00c0be70
+bool FUN_00c0bea0(int);  // 0x00c0bea0
+void NoOp();  // 0x00c2e4e0
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
@@ -20,7 +24,6 @@ extern uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
 #define NOINLINE __declspec(noinline)
 void*    SP_GameTimeManager();                                          // 0x00b3d380
 extern uint32_t g_168d248;              // 0x0168d248  application mode (0..4)
-void  SP_Eapd_sys_gui();                // 0x00c2e4e0  empty in this build
 struct cGameTimeMgr {                   // 0x00b316c0  Ticks() (thiscall, returns edx:eax)
     uint64_t Ticks();
 };
@@ -118,8 +121,6 @@ NOINLINE bool  __thiscall CreatureBase_s00c0_45a0::Flag388()
 }
 void  __cdecl FUN_00c14cb0(void*);                      // 0xc14cb0 (base OnJumpLand)
 void  __cdecl FUN_00c14e10(void*);                      // 0xc14e10 (base OnStartSwimming)
-int   __cdecl FUN_00c0be70(int);                        // 0xc0be70
-int   __cdecl FUN_00c0bea0(int);                        // 0xc0bea0
 struct AnimGUIDHolder { unsigned GetCurrentAnimationGUID(); };  // 0xc0e040
 template <typename T> struct AutoRef { T* mpObject; };
 struct SpeciesProfile {
@@ -210,7 +211,6 @@ void* __cdecl RotateVector(void* out, const void* v, const void* q); // 0x0059ae
 void* __cdecl FUN_0059ab70(const void* v);                   // 0x0059ab70
 void  __cdecl FUN_00c0d1e0(void* v);                         // 0x00c0d1e0 (SetPosition)
 void  __cdecl FUN_00c1bbd0(void*);                           // 0x00c1bbd0
-void* __cdecl FUN_00b532b0(void*);                           // 0x00b532b0
 void* __cdecl FUN_00bca0c0(void*, int, int, int, int);       // 0x00bca0c0 FindSlot
 void* __cdecl FUN_00c06000();                                 // 0x00c06000
 struct Vector3_s { float x, y, z; };
@@ -297,7 +297,7 @@ struct CCM : SP::cSPCreatureBase {
 void FUN_00c004a0()
 {
     if (g_168d248 != 2 && g_168d248 != 1 && g_168d248 == 4) {
-        SP_Eapd_sys_gui();
+        NoOp();
     }
 }
 
@@ -909,7 +909,7 @@ void CB::func58h(float dt)
     ((Fn17de0*)self)->f(dt);
     if (*(int*)(self + 0xeac) == 2) {
         char* body = self + 0xc0;
-        void* loco = FUN_00b532b0(body);
+        void* loco = GetTableValue(body);
         if (loco) {
             float* vel = (float*)((Fn20610*)body)->f();
             float vx = vel[0], vy = vel[1], vz = vel[2];

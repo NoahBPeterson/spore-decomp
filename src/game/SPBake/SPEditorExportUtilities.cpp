@@ -94,6 +94,11 @@ struct pair<unsigned int, unsigned int> {
 #include "nSPSkinner/cPaintSystem.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+namespace SP { struct cMeshData; }
+namespace SP { int GetFormatIndex(::SP::cMeshData const*, int, int); }  // 0x0071e040
+namespace SP { class cPropertyList; }
+namespace SP { bool GetPropertyAsKeyInstance(::SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 
 namespace eastl {
 struct fixed_alloc_tag {
@@ -1404,7 +1409,6 @@ struct cPropListInit : public SP::cPropertyList {
     void SetParentList(SP::cPropertyList* parent); // 0x006a1710
 };
 void BuildKeyHelper(KeyTriple* key, SP::cPropertyList* holder); // 0x006acfe0
-bool GetPropertyAsKeyInstance(SP::cPropertyList* list, uint32_t id, void* result); // 0x006a0b00
 
 // ---- DumpEditorModelZPR & ZPR export helpers ----
 struct cMeshRef {
@@ -1514,7 +1518,6 @@ bool Variant_GetBool(EA::Variant* v);              // 0x0041e920
 bool GetFloatProperty(SP::cPropertyList* list, int key, float* out); // 0x0040cf10
 bool GetBoolProperty(SP::cPropertyList* list, uint32_t id, bool* out); // 0x00407190
 bool GetPropertyAsFloatArray(SP::cPropertyList* pl, uint32_t id, int* count, float** arr); // 0x006a08b0
-uint32_t RemapTypeId(uint32_t id);                 // 0x00432f10
 
 // Forward declarations for intra-TU calls
 void OffsetBoneSubtree(cRetailCreatureBlock* bones, int count, int root, Vec3Copy offs); // 0x00460b50
@@ -1577,7 +1580,6 @@ void ApplyModelTransform(const cSPTransform* xf, cBakedModel* m); // 0x00734d00
 void PrepareModel(SP::cMeshData* m);               // 0x00733ed0
 void CreateClustersAndEdges(SP::cMeshData* m, int flag); // 0x00735470
 SP::cEltArrayRef* FindStream(SP::cMeshData* m, int a, int b, int c, int d); // 0x0071de40
-int  FindFormatEntry(SP::cMeshData* m, int section, int elts); // 0x0071e040
 bool FindMeshStreams(SP::cMeshData* model, int meshIndex, int count, int* semantics, int* usageIndex,
                      int* formats, int* outIdx);   // 0x0071e110
 void FindPrimitives(SP::cMeshData* m, eastl::vector<int, sp_vector_allocator>* out, int section, int type, int aux); // 0x0071ee10
@@ -2799,10 +2801,10 @@ void cBlockGeomExporter::ExportMeshAccum(nSPSkinner::cExportHelper* helper,
         (void)a;
         for (int v = 0, w = ((const MDSectionVec*)&q->mSections)->count(); v < w; v++) {
             SP::cMDSection* g = &q->mSections[v];
-            int u = FindFormatEntry(q, v, p[0]);
-            int ab = FindFormatEntry(q, v, p[1]);
-            int x = FindFormatEntry(q, v, p[2]);
-            int ah = FindFormatEntry(q, v, p[3]);
+            int u = SP::GetFormatIndex(q, v, p[0]);
+            int ab = SP::GetFormatIndex(q, v, p[1]);
+            int x = SP::GetFormatIndex(q, v, p[2]);
+            int ah = SP::GetFormatIndex(q, v, p[3]);
             (void)x;
             PrimIntVec ao((AllocTag()));
             FindPrimitives(q, (eastl::vector<int, sp_vector_allocator>*)&ao, v, 4, -1);
@@ -4248,7 +4250,7 @@ cSPVector3 GetTranslationOffset(eastl::vector<cSPBoundingBox, sp_vector_allocato
     bool ak = false;
     float l = f;
     SP::eModelType r = model ? model->GetModelType() : (SP::eModelType)((cSerializedModelRetail*)&creature->mModel)->mModelType;
-    uint32_t u = RemapTypeId((uint32_t)r);
+    uint32_t u = SP::Editor::GetConfigFromModelType((uint32_t)r);
     if (u == 0xffffffff)
         return *(const cSPVector3*)&kZeroVec3;
 
@@ -4844,7 +4846,7 @@ void ExportCreatureBlocksFile(const wchar_t* baseName, cRetailExportCreatureMode
             if (GetPropertyManagerRetail()->GetPropertyList(base->mInstanceId, base->mGroupId, &tmp.AsOutParam())) {
                 uint32_t other = 0;
                 const uint32_t len = 0xf48eb09;
-                if (GetPropertyAsKeyInstance(tmp, len, &other)) {
+                if (SP::GetPropertyAsKeyInstance(tmp, len, &other)) {
                     if (other == base->mInstanceId)
                         ptr = true;
                 }

@@ -39,6 +39,7 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
 
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
@@ -131,7 +132,6 @@ struct cImportReader {
   bool Read(FileStream* pStream, cImportInfo* pInfo, int32_t zero);  // 0x005fbb00
 };
 cImportReader* GetImportReader();                                          // 0x005f7930
-bool __cdecl FUN_004bbe20(uint32_t asset, int32_t zero);                  // 0x004bbe20 SetAssetData
 struct V3Vector {                                          // eastl::sp_vector<V3>
   V3* mpBegin;                                             // +0x00
   V3* mpEnd;                                               // +0x04
@@ -205,7 +205,7 @@ bool cSPEditorDevUI::RefreshGrids(int32_t argUnused, void* pObj)
       stream.Dtor();
       return false;
     }
-    if (!FUN_004bbe20(asset, 0)) {
+    if (!IsBakeableType(asset, 0)) {
       stream.Dtor();
       return false;
     }

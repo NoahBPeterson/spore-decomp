@@ -26,6 +26,11 @@ extern "C" char g_14771e0[];
 #include "SP/cGameNounManager.h"
 #include "Simulator/cCityDisplayStrategy.h"
 #include "EA/Allocator/GlobalOperators.h"
+void cSPPieMenu_HideUTFMenu(char);  // 0x00b7c810
+unsigned int RadiusTableValue(int, int);  // 0x00c9e6d0
+int GetRecorderState();  // 0x00435e90
+void FUN_00e099d0(signed char);  // 0x00e099d0
+void FUN_00e09a50(signed char);  // 0x00e09a50
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00cf0cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -712,15 +717,12 @@ NounMgr*       __cdecl NounManager();             // 0x00b3d300
 CivModeStrategy* __cdecl GetCivModeStrategy();    // 0x00cf74c0
 CommManager*   __cdecl GetCommManager();          // 0x00b3d4a0
 Planet*        __cdecl GetActivePlanet();         // 0x01021260
-uint32_t       __cdecl GetRecorderState();        // 0x00435e90
 void           __cdecl KillSetiEffects(uint32_t hash, uint32_t state);   // 0x00435ed0
 Cursor*        __cdecl GetGameTerrainCursor_s00cf_2fd0();    // 0x00b30d70
 void*          __cdecl InterfaceCastBuilding(void* p);   // 0x00cf1090
 struct Item34 { int Func_8E7F80(); };                  // 0x008e7f80 (mov eax,[ecx+0x34])
 Item34*        __cdecl Func_AE6740(void* p);      // 0x00ae6740
-int            __cdecl Func_C9E6D0(int a, int b); // 0x00c9e6d0
 Vehicle*       __cdecl CastVehicle(void** it);    // 0x00bd8440
-void           __cdecl HideUTFMenu(int flag);     // 0x00b7c810
 struct Zero16 { int a, b, c, d; };
 void __cdecl EditorLaunch(uint32_t id, void* pObj, uint32_t key, void* pSel, Zero16 z, int flag);   // 0x005a94d0
 struct ObjVec {                    // eastl::vector<AutoRefCount<cSpatialObject>, sp_vector_allocator>
@@ -768,8 +770,6 @@ PathMgr* GetPathManager();             // 0x00b3d290
 void __cdecl SortVehicles(Vehicle** first, Vehicle** last, Vec3_s00cf_2fd0 pos);   // 0x00cf2440
 void __cdecl EndBanMode(int flag);     // 0x00dd1840 (cUIBanningContent::EndBanMode)
 void __cdecl ToggleTribeBanMode(int flag);   // 0x00dd17f0 (cTribeInputStrategy::ToggleBanningContent)
-void __cdecl Func_00E09A50(int flag);  // 0x00e09a50 (leaves the mode-2 ban UI)
-void __cdecl Func_00E099D0(int flag);  // 0x00e099d0 (enters the mode-2 ban UI)
 extern Vec3_s00cf_2fd0 g_banDefaultPos;           // 0x0169cc8c (position meaning "keep the current order")
 // ---- items of slice s00cf2fd0 end
 
@@ -1940,14 +1940,14 @@ void CityInputStrategy_s00cf_2fd0::ToggleCityBanning()
     if (mBanMode == 2) {
         mBanMode = 0;
         SetDefaultPickPriorities();
-        Func_00E09A50(1);
+        FUN_00e09a50(1);
         return;
     }
     mBanId = -1;
     GetCivModeStrategy()->GetBanOwner()->Func_CE96B0(1);
     mBanMode = 2;
     Func_CF2D60();
-    Func_00E099D0(1);
+    FUN_00e099d0(1);
 }
 
 // @ 0x00cf30b0
@@ -1994,7 +1994,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         Obj* hall = mp110->GetOwner();
         City* city = hall ? (City*)hall->Cast(0xee9b2232) : 0;
         Civilization* civ = city->GetCivilization();
-        ResourceKey* key = civ->GetModelTypeKey(Func_C9E6D0(quot, rem));
+        ResourceKey* key = civ->GetModelTypeKey(RadiusTableValue(quot, rem));
         city->Func_BDDDA0(quot, rem, *key, 0);
     }
 
@@ -2002,7 +2002,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
     case 0x38b:
         if (mp10c)
             EndObjectPlacement(mp10c->GetOwner())->Func_BE1820(0);
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
 
     case 0x37e95b9: {
@@ -2029,7 +2029,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
 
@@ -2040,7 +2040,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
                 mp10c->GetPlaced()->Func_BE9250(NounManager()->GetPlayerEmpireOrMinus1()));
             NounManager()->GetCurrentTerrainSphere()->Func_C77BF0(0x52da1f7);
         }
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
 
     case 0x37e95ba: {
@@ -2063,7 +2063,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
 
@@ -2088,7 +2088,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
 
@@ -2105,7 +2105,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
 
@@ -2118,14 +2118,14 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         City* city2 = hall2 ? (City*)hall2->Cast(0xee9b2232) : 0;
         city2->Func_BE33E0(mp10c);
         mp10c = 0;
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
 
     case 0x37eaf2b:
         EndObjectPlacement(mp10c->GetOwner())->Func_BE33E0(mp10c);
         mp10c = 0;
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
 
     case 0x37eaf2a: {
@@ -2167,7 +2167,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         Planet* pPlanet = GetActivePlanet();
         pComm->ShowCommEvent(mp10c->Func_BCD630(), mp10c->GetPlaced(),
                              pPlanet->GetStar()->GetCommContext(), 0xdbf385bf, 0xee4f8f7f, 0);
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
 
@@ -2192,7 +2192,7 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
             }
         }
         objects.Destroy();
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
 
@@ -2201,12 +2201,12 @@ bool CityInputStrategy_s00cf_2fd0::HandleMenuItem(int id)
         Planet* pPlanet = GetActivePlanet();
         pComm->ShowCommEvent(mp10c->Func_BCD630(), mp10c->GetPlaced(),
                              pPlanet->GetStar()->GetCommContext(), 0xdbf385bf, 0x942bfb93, 0);
-        HideUTFMenu(1);
+        cSPPieMenu_HideUTFMenu(1);
         return true;
     }
     }
 
-    HideUTFMenu(1);
+    cSPPieMenu_HideUTFMenu(1);
     return true;
 }
 

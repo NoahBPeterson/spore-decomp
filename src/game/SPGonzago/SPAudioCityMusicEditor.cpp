@@ -16,6 +16,7 @@ extern uint32_t     gListBase1440aec; // 0x01440aec
 using EA::COM::IRefCount;
 #include "EA/Audio/IConfiguration.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::Audio::IConfiguration;
 using SP::cGameNounManager;
@@ -118,7 +119,6 @@ struct cAmbienceLayerManager {
     uint8_t         mItSamplePts[0x40];           // +0x7b4
 };
 void*       EA_GetSystemAT(void);                       // 0x00a206f0
-void        __cdecl SetGlobalProperty(uint key, float value);      // 0x005ca880
 void        __cdecl RecordEvent4(uint id, uint hash, float value, uint extra); // 0x00435f40
 bool __fastcall FUN_00e9fca0(cAmbienceLayerManager* self, void* edx);  // 0x00e9fca0 (defined below; used by a stub's inline body)
 struct Thiscall {

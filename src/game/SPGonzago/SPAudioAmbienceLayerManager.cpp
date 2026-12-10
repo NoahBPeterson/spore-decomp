@@ -14,6 +14,8 @@
 #include <new.h>
 #include <new>
 #include "EA/Audio/ResponseCurve.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // unnamed retail callees and globals (address in the comment)
 extern uint32_t gAmbCheatArg;    // 0x01487138  (arg to CheatManager::s1c)
@@ -257,7 +259,6 @@ extern const wchar_t* gAttrTerm2;      // 0x013f3978  L"term"  (category handler
 extern const wchar_t* gAttrScheme;     // 0x013f397c  L"scheme"
 extern "C" __declspec(dllimport) unsigned long wcstoul(const wchar_t*, wchar_t**, int);
 #pragma intrinsic(wcscmp)
-unsigned int FNV1_String16(const wchar_t* s, unsigned int hash, int lower);  // 0x00932f30
 struct Alloc {                       // empty allocator: passed by reference (1-byte temp)
     char mDummy;
     Alloc() {}
@@ -592,7 +593,6 @@ struct EAStopwatch
     void Restart();                                      // 0x00571e80 (ret 0)
     void Destroy();                                      // 0x0093a2e0 (ret 0)
 };
-uint32_t FNVHash(const char* s, uint32_t seed, int mode);  // 0x00932e80 (cdecl)
 static __forceinline cAmbienceTag_s00e9_ed80* AcquireTag()
 {
     cAmbienceTag_s00e9_ed80* tag = g_freeTags;
@@ -805,7 +805,7 @@ void Ctx40::FUN_005439d0(int* attrs)
                 continue;
             }
             if (wcscmp(key, gAttrScheme) == 0)
-                schemeHash = FNV1_String16(val, 0x811c9dc5, 1);
+                schemeHash = EA::Hash::FNV1_String16(val, 0x811c9dc5, 1);
         }
         switch (schemeHash) {
         case 0x326cb657:
@@ -1260,7 +1260,7 @@ bool cAmbienceLayerManager_s00e9_ed80::InsertTag(uint32_t key, float x, float y,
 // @ 0x00e9faa0
 bool cAmbienceLayerManager_s00e9_ed80::FUN_00e9faa0(const char* name)
 {
-    uint32_t hash = FNVHash(name, 0x811c9dc5, 1);
+    uint32_t hash = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
     if (FUN_00e9dd20(hash))
         return false;
 

@@ -10,6 +10,7 @@
 #include "EA/Thread/Mutex.h"
 #include <new>
 #include <string.h>
+namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
 #pragma warning(disable: 4100)
 
 using EA::Messaging::AutoHandler;
@@ -334,7 +335,6 @@ public:
 };
 
 // Declared external helpers for cMixMode and ZoneObject::operator delete
-void __cdecl ZoneObject_delete(void*); // 0x00926060
 struct cMixModeDispatch {
     bool Start();             // 0x00ea8f90
     bool Stop(bool flag);     // 0x00ea9260
@@ -418,7 +418,7 @@ void* cFactoryMixModeImpl::scalar_deleting_destructor(unsigned char flags)
     mMutex.~Mutex();
     mVtbl = (void*)g_vtblBackgroundLoading;
     if (flags & 1)
-        ZoneObject_delete(this);
+        EA::Trace::ZoneObject_delete(this);
     return this;
 }
 }} // namespace SP::Audio

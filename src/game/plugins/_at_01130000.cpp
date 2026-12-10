@@ -26,6 +26,7 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char u8;
@@ -164,7 +165,6 @@ namespace rw { namespace audio { namespace core { int __cdecl FUN_01139500(void*
 
 // ---- items of slice s011399e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void operator_delete__(void*);            // 0x00f47380
-extern "C" void EA_Audio_sys_gui(void);              // 0x00c2e4e0
 namespace rw {
 namespace audio {
 namespace core {
@@ -596,7 +596,7 @@ void RevObj::F_eb0()
 {
     void* p = this;
     for (int i = 5; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d770();
-    EA_Audio_sys_gui();
+    NoOp();
     for (int i = 2; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d770();
     *(void**)p = (void*)0x14bc0fc;
 }

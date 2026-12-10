@@ -9,10 +9,10 @@ extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty 
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
-extern "C" void* __cdecl FUN_009309b0(void* dest, const wchar_t* src, int a3, int a4);  // 0x9309b0
 #include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
 #include <ctype.h>    // tolower
 #include <intrin.h>   // _ReadWriteBarrier
+namespace EA { namespace IO { wchar_t* FUN_009309b0(wchar_t*, wchar_t const*, wchar_t const*, int); } }  // 0x009309b0
 
 // ---- items of slice s00687c20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
@@ -21,7 +21,6 @@ extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimpor
 extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,
                    const char* pFile, int line);      // 0xf473a0 EA 6-arg operator new
-extern "C" void* __cdecl FUN_009309b0(void* dest, const wchar_t* src, int a3, int a4);  // 0x9309b0
 struct WStr {
   wchar_t* mpBegin;
   wchar_t* mpEnd;
@@ -366,7 +365,7 @@ void RegisterDirectory(unsigned key, const wchar_t* path)
 {
   wchar_t buf[260];
   const wchar_t* src = path;
-  if (FUN_009309b0(buf, path, 0, 4))
+  if (EA::IO::FUN_009309b0(buf, path, 0, 4))
     src = buf;
   WStr s(src);
   int n = (int)((char*)s.mpEnd - (char*)s.mpBegin) >> 1;

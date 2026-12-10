@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <malloc.h>
 #include <windows.h>
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a5c460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
@@ -204,7 +205,6 @@ void* getbytes(int size, const char* name);                           // 0x00a49
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void freebytes(void* p, int size);                                    // 0x00a49650
 }
 }
 }
@@ -342,7 +342,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void alist_list(t_alist* self, t_symbol sel, int argc, t_atom* argv)
 {
     if (self->atoms != 0)
-        freebytes(self->atoms, self->count * sizeof(t_atom));
+        EA::Audio::Eapd::freebytes(self->atoms, self->count * sizeof(t_atom));
     self->atoms = (t_atom*)getbytes(argc * sizeof(t_atom), "EAPd/t_list_atoms");
     if (self->atoms == 0) {
         self->count = 0;
@@ -406,7 +406,7 @@ void list_append_list(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
         buf[argc + i] = self->a.atoms[i];
     outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
-        freebytes(buf, bytes);
+        EA::Audio::Eapd::freebytes(buf, bytes);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -429,7 +429,7 @@ void list_append_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* arg
         buf[argc + 1 + i] = self->a.atoms[i];
     outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
-        freebytes(buf, bytes);
+        EA::Audio::Eapd::freebytes(buf, bytes);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -484,7 +484,7 @@ void list_prepend_list(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
         buf[self->a.count + i] = argv[i];
     outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
-        freebytes(buf, bytes);
+        EA::Audio::Eapd::freebytes(buf, bytes);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -507,7 +507,7 @@ void list_prepend_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* ar
         buf[self->a.count + 1 + i] = argv[i];
     outlet_list(self->outlet, gListSymbol, n, buf);
     if (n >= 100)
-        freebytes(buf, bytes);
+        EA::Audio::Eapd::freebytes(buf, bytes);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -516,7 +516,7 @@ namespace EA { namespace Audio { namespace Eapd {
 void list_prepend_free(t_alist_obj* self)
 {
     if (self->a.atoms != 0)
-        freebytes(self->a.atoms, self->a.count * sizeof(t_atom));
+        EA::Audio::Eapd::freebytes(self->a.atoms, self->a.count * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -587,7 +587,7 @@ void list_split_anything(t_list_split* self, t_symbol sel, int argc, t_atom* arg
         buf[i + 1] = argv[i];
     list_split_list(self, gListSymbol, n, buf);
     if (n >= 100)
-        freebytes(buf, bytes);
+        EA::Audio::Eapd::freebytes(buf, bytes);
 }
 }}}  // namespace EA::Audio::Eapd
 

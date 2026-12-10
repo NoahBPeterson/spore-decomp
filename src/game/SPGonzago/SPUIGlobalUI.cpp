@@ -19,6 +19,18 @@ extern "C" char g_147f198[];
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
 #include <intrin.h>
+void on_ban_content_button();  // 0x00e009f0
+bool IsGameModeAllowed();  // 0x00e00a40
+void FUN_00e3c6f0(char, unsigned int);  // 0x00e3c6f0
+char FUN_00e00c40_impl();  // 0x00e00c40
+char FUN_00e00d20_impl();  // 0x00e00d20
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+void FUN_00e097c0();  // 0x00e097c0
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+char FUN_00e00ac0_impl();  // 0x00e00ac0
+void* FUN_010666a0();  // 0x010666a0
+void* FUN_01021370();  // 0x01021370
+void FUN_00e09600();  // 0x00e09600
 #pragma intrinsic(_ReadWriteBarrier)
 
 class cEffectsManager;
@@ -48,10 +60,8 @@ extern "C" void  __cdecl FUN_0064a990(void*);                    // 0x64a990 Adv
 extern "C" void  __cdecl FUN_0064aba0(void*);                    // 0x64aba0 LaunchSporeGuide
 extern "C" void* __cdecl FUN_00fd9c60(void*);                    // 0xfd9c60
 extern "C" void* __cdecl FUN_0067cab0();                         // 0x67cab0
-extern "C" void  __cdecl FUN_00809db0(void*, void*);             // 0x809db0 CalloutMessageBox
 extern "C" void* __cdecl FUN_00a16f40(void*);                    // 0xa16f40 AsPPTypeParam
 extern "C" void  __cdecl FUN_006a12a0(void*, uint32_t, void*);   // 0x6a12a0 GetPropertyAsKeyInstance
-extern "C" void* __cdecl FUN_010666a0();                         // 0x10666a0
 extern "C" uint8_t      g_bPaused;       // @ 0x16a1890
 extern "C" char g_vtblContentValidationSummarizer[];  // @ 0x13ec458
 extern "C" char g_147f1c8[];   // vtables retail relocates here (cSPUIGlobalUIRootWinProc and its
@@ -389,9 +399,6 @@ typedef unsigned short wchar16;
 typedef unsigned int   uint32;
 void*     MessageServer();                             // 0x0067dcc0
 void*     FUN_00b3d410();                              // 0x00b3d410
-char      FUN_00e00a40();                              // 0x00e00a40
-char      FUN_00e00c40();                              // 0x00e00c40
-char      FUN_00e00d20();                              // 0x00e00d20
 void*     FUN_00b3d380();                              // 0x00b3d380  GameTimeManager
 void*     FUN_01021080();                              // 0x01021080  GetUniverseContext
 void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapObject::operator_new
@@ -401,13 +408,11 @@ void*     FUN_0067cae0();                              // 0x0067cae0
 void*     FUN_00cf74c0();                              // 0x00cf74c0  cCivModeStrategy::Get
 void*     FUN_00cd40b0();                              // 0x00cd40b0  cTribeModeStrategy::Instance
 void*     FUN_01002bd0();                              // 0x01002bd0  SpaceGameGet
-void      FUN_00e3c6f0(int a, int b);                  // 0x00e3c6f0
 void* __stdcall FUN_00b3d3f0(int a);                   // 0x00b3d3f0
 void* __stdcall FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 EventLog
 void* __stdcall FUN_0067de90(int a);                   // 0x0067de90
 void*     FUN_00572020(void* p, int v);                // 0x00572020
 void*     FUN_00435ed0(uint32 id, void* p);            // 0x00435ed0  KillSetiEffects
-void      FUN_00e009f0();                              // 0x00e009f0  on_ban_content_button
 void      FUN_00809c50(void* p, int a, int b);         // 0x00809c50  SPUIHelpers::EndModal
 void* __fastcall FUN_00644b10(void* self);             // 0x00644b10  (returns self)
 void  __fastcall FUN_00644b60(void* self);             // 0x00644b60  (dtor)
@@ -544,20 +549,15 @@ extern "C" void* __cdecl FUN_0067dd20();                        // 0x0067dd20
 extern "C" void* __cdecl FUN_0067dcc0();                        // 0x0067dcc0 MessageServer
 extern "C" void* __cdecl FUN_00b3d340(int, int);                // 0x00b3d340
 extern "C" void* __cdecl FUN_00b5b820();                        // 0x00b5b820 GetCurrentGameModeAlt
-extern "C" void* __cdecl FUN_01021370();                        // 0x01021370 home planet
 extern "C" void* __cdecl FUN_00e01620(int, int);                // 0x00e01620
-extern "C" char  __cdecl FUN_00e00ac0();                        // 0x00e00ac0
 extern "C" char  __cdecl FUN_00e09540();                        // 0x00e09540
 extern "C" char  __cdecl FUN_00dd1230();                        // 0x00dd1230
 extern "C" void  __cdecl FUN_00e02200();                        // 0x00e02200
-extern "C" void  __cdecl FUN_00e09600();                        // 0x00e09600
-extern "C" void  __cdecl FUN_00e097c0();                        // 0x00e097c0
 extern "C" void  __cdecl FUN_00dd14b0();                        // 0x00dd14b0
 extern "C" void  __cdecl FUN_00dd12f0();                        // 0x00dd12f0
 extern "C" void* __cdecl FUN_00e038e0(void*, void*, void*);     // 0x00e038e0
 extern "C" void  __cdecl FUN_00e02e10(void*);                   // 0x00e02e10
 extern "C" int   __cdecl WStr_Format(wchar_t*, unsigned, ...);  // 0x0041e050
-extern "C" unsigned __cdecl FNV1_String16(const wchar_t*, unsigned, int); // 0x00932f30
 typedef void  (__thiscall* TFnV)(void*);
 typedef void  (__thiscall* TFnVI)(void*, int);
 typedef void  (__thiscall* TFnVII)(void*, int, int);
@@ -709,7 +709,6 @@ extern "C" void* __cdecl FUN_00b3d4a0();                 // 0x00b3d4a0
 extern "C" void  __cdecl FUN_00b32280();
 extern "C" void  __cdecl FUN_00b32250();
 extern "C" void  __cdecl FUN_00b32220();
-extern "C" void  __cdecl FUN_00e3c6f0();
 extern "C" bool  __cdecl FUN_006035d0(void* mode);   // ShowSettingsWindow
 extern "C" void  __cdecl FUN_006a17e0();
 extern "C" void* __stdcall FUN_0080fee0(uint32_t tag);
@@ -1332,7 +1331,6 @@ void* PodObj::Copy(void* o)
     return s;
 }
 
-void FUN_00e3c6f0(bool a, int b);
 
 // @ 0x00e01620
 void FUN_00e01620_impl(bool pause, int* arg)
@@ -1784,14 +1782,14 @@ void UIThing::FUN_00e02580(unsigned char enable)
         return;
     }
     m0c = 1;
-    char cFlag = FUN_00e00a40();
+    char cFlag = IsGameModeAllowed();
     void* w1 = ((Layout*)m10)->FindWindowByID(0x10f366e, 1);
     void* w2 = ((Layout*)m10)->FindWindowByID(0x44ea79e, 1);
     void* w3 = ((Layout*)m10)->FindWindowByID(0x62025f9, 1);
     void* w4 = ((Layout*)m10)->FindWindowByID(0x447060a, 1);
     if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         FUN_01002bd0();
-    char cVar3 = FUN_00e00c40();
+    char cVar3 = FUN_00e00c40_impl();
     char bVar1;
     if (SP::GetCurrentGameMode() == SP::kCivMode &&
         *(char*)((char*)FUN_00cf74c0() + 0x148) == 1)
@@ -1825,7 +1823,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
         uint32 v;
         if (bVar1 != 0)
             v = 0;
-        else if (FUN_00e00d20() != 0)
+        else if (FUN_00e00d20_impl() != 0)
             v = 1;
         else
             v = 0;
@@ -2143,7 +2141,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
         }
         case 0x10f366d:
             ((Telemetry*)FUN_0067de90(-1))->Flush();
-            FUN_00e009f0();
+            on_ban_content_button();
             FUN_00572020(&g147f0a8, 1);
             FUN_00435ed0(0x6d719e97, &g147f0a8);
             switch (SP::GetCurrentGameMode()) {
@@ -2155,7 +2153,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             case SP::kCivMode:
             case SP::kSpaceMode:
                 if (m5c->m04->m0c != 0) {
-                    if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
+                    if (IsGameModeAllowed() != 0 && FUN_00e00c40_impl() == 0) {
                         m24 = 3; FUN_00e00bd0();
                         return 0;
                     }
@@ -2169,7 +2167,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             }
         case 0x10f366e:
             ((Telemetry*)FUN_0067de90(-1))->Flush();
-            FUN_00e009f0();
+            on_ban_content_button();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
             if (SP::GetCurrentGameMode() == SP::kSpaceMode && FUN_01021080() == 0) {
@@ -2183,7 +2181,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
             }
             return 0;
         case 0x2268ba4:
-            FUN_00e009f0();
+            on_ban_content_button();
             FUN_00572020(&g147f0a4, 1);
             FUN_00435ed0(0x31c0d295, &g147f0a4);
             if (SP::GetCurrentGameMode() != 0x01654c10) {
@@ -2191,7 +2189,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
                     m24 = 10; FUN_00e01d00();
                     return 0;
                 }
-                if (FUN_00e00a40() != 0 && FUN_00e00c40() == 0) {
+                if (IsGameModeAllowed() != 0 && FUN_00e00c40_impl() == 0) {
                     m24 = 4; FUN_00e00bd0();
                     return 0;
                 }
@@ -2505,7 +2503,7 @@ bool cSPUIGlobalOptions_s00e0_33d0::HandleMessage(int arg, UIMessage* msg)
                         this->Reactivate();
                         return true;
                     }
-                    FUN_00e009f0();
+                    on_ban_content_button();
                 }
                 return true;
             }
@@ -2607,7 +2605,7 @@ void cSPUIGlobalUI_s00e0_33d0::Destroy()
 // @ 0x00e03b80
 bool BanTranslator::Format(const wchar_t* key, wchar_t* out)
 {
-    unsigned h = FNV1_String16(key, 0x811c9dc5, 1);
+    unsigned h = EA::Hash::FNV1_String16(key, 0x811c9dc5, 1);
     switch (h) {
     case 0x2f009dd8:
         WStr_Format(out, (int)g_13f01bc, this->miId);
@@ -2770,7 +2768,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
                     if (b != 0)
                         ((TFnVII)VT(b, 0x28))(b, 4, 0);
                 }
-                if (FUN_00e00ac0() != 0) {
+                if (FUN_00e00ac0_impl() != 0) {
                     this->mpOptions->Enable(1);
                     return true;
                 }
@@ -2835,7 +2833,7 @@ bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
                 void* b = (void*)((TC_P)0x005ca960)(w);
                 if (b != 0)
                     ((TFnVII)VT(b, 0x28))(b, 4, 0);
-                if (FUN_00e00ac0() != 0) {
+                if (FUN_00e00ac0_impl() != 0) {
                     this->mpOptions->Enable(1);
                     return true;
                 }

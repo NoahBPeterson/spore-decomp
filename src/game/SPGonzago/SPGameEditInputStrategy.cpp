@@ -34,6 +34,8 @@ extern "C" char g_1667bae[];
 #include "EA/DateTime/DateTime.h"
 #include "EA/ResourceMan/KeyFilter.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using EA::ArgScript::cArgumentSpec;
@@ -379,7 +381,6 @@ Obj*  __cdecl SP_PropertyManager();                   // 0x0067de30
 Obj*  __cdecl SP_GetGameTerrainCursor();              // 0x00b30d70
 cGameNounManager_s00d1_5440* __cdecl SP_NounManager();            // 0x00b3d300
 void* __cdecl FUN_00d1bf00();                         // 0x00d1bf00  GetEditSelection
-u32   __cdecl EA_Hash_FNV1_String16(const wchar_t* p, u32 seed, int flag); // 0x00932f30
 void  __cdecl EA_Messaging_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
 void* __cdecl FUN_009512c0();                         // 0x009512c0
 void* __cdecl FUN_009512d0(int size, int align, const char* name, void* pPool); // 0x009512d0
@@ -482,7 +483,6 @@ struct cGameEditInputStrategy {
 // ---- items of slice s00d16f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_01479b60[];                 // 0x01479b60  handler id table (0x23 entries)
 extern void*    g_01440aec;                   // 0x01440aec  element container base
-extern uint32_t FNV1_String16(const wchar_t* text, uint32_t seed, int mode);  // 0x00932f30
 extern uint32_t FUN_00d15b30(uint32_t markerType);            // 0x00d15b30 GetGameplayMarkerClassId
 extern char     FUN_00d16620(uint32_t markerType, int* out);  // 0x00d16620 GetGameplayMarkerTypes
 #pragma pack(push, 4)
@@ -820,7 +820,6 @@ eastl::string8_s00d1_a2b0 ConvertToString8(const eastl::string16_s00d1_a2b0& s);
 }
 namespace EA {
 namespace Hash {
- uint32_t FNV1_String16(const wchar_t* p, uint32_t seed, int caseMode);   // 0x00932f30
 }
 }
 namespace EA {
@@ -1917,7 +1916,6 @@ cPlanetModel_s00d1_97a0* PlanetModel_s00d1_97a0();                          // 0
 IGameInput* GameInputManager();                       // 0x00b3d250
 IMessageServer* MessageServer_s00d1_97a0();                      // 0x0067dcc0
 cEditMode* GetEditMode();                             // 0x00d1bf00
-uint32_t HashName(const wchar_t* pName);              // 0x00572c50
 uint32_t GetPlanetThing();                            // 0x0067dd50
 void PrepareDialog();                                 // 0x00b908c0
 int GetCurrentGameModeAlt();                          // 0x00b5b820
@@ -2765,7 +2763,7 @@ u32 __cdecl GetGameplayMarkerClassId(u32 classId)
     Obj* pm = SP_PropertyManager();
     (void)pm;
 
-    u32 h = EA_Hash_FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
+    u32 h = EA::Hash::FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
 
     if (((Fn_b_pui)VTSLOT(pm, 0x30))(pm, h, &prop)) {
         Obj* table = (Obj*)((Fn_p_pi)VTSLOT(prop, 0x28))(prop, 0x69623444);
@@ -2879,7 +2877,7 @@ u32 SP::cGameEditInputStrategy_s00d1_5440::GetGameplayMarkerTypeFromUI()
     Obj* pm = SP_PropertyManager();
     (void)pm;
 
-    u32 h = EA_Hash_FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
+    u32 h = EA::Hash::FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
 
     if (((Fn_b_pui)VTSLOT(pm, 0x30))(pm, h, &prop)) {
         Obj* win = mLayout.FindWindowByID((int)0xabc0fff8, 1);
@@ -2898,7 +2896,7 @@ u32 SP::cGameEditInputStrategy_s00d1_5440::GetGameplayMarkerTypeFromUI()
                     base = (*(u16*)((char*)table + 0x12) != 0) ? (void*)table : (void*)0;
 
                 const wchar_t* label = *(const wchar_t**)((char*)base + idx * 16);
-                u32 h2 = EA_Hash_FNV1_String16(label, 0x811c9dc5, 1);
+                u32 h2 = EA::Hash::FNV1_String16(label, 0x811c9dc5, 1);
 
                 ((Fn_v_p)VTSLOT(combo, 4))(combo);
                 if (prop != 0)
@@ -3158,7 +3156,7 @@ void cGameEditInputStrategy_s00d1_6f40::CommitChangesToGameplayMarker(cGameEditM
             selectedText.mpObject = 0;
             selectedText.mpObject->v04();
         }
-        uint32_t editorHash = FNV1_String16(L"LevelEditor", 0x811c9dc5, 1);
+        uint32_t editorHash = EA::Hash::FNV1_String16(L"LevelEditor", 0x811c9dc5, 1);
         if (pm->p30(editorHash, &selectedText.mpObject)) {
             scenario->mMarkerType    = GetGameplayMarkerTypeFromUI();
             scenario->mMarkerClassId = FUN_00d15b30(scenario->mMarkerType);
@@ -3623,7 +3621,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
                 if (sel == 0)
                     gMarkerVisibilityMode = 0;
                 else
-                    gMarkerVisibilityMode = HashName((const wchar_t*)mVisibilityCombo->GetText(sel));
+                    gMarkerVisibilityMode = IDFromName16((const wchar_t*)mVisibilityCombo->GetText(sel));
             }
             break;
         }
@@ -3686,7 +3684,7 @@ bool cGameEditInputStrategy_s00d1_97a0::HandleUIMessage(IWindow* pWindow, const 
         wchar_t name[256];
         EA::IO::SplitPath(pPath, 0, 0, name, 0, 4);
         NounManager_s00d1_97a0()->RemoveNounsOfType(0x36be27e);
-        InterfaceCast(HashName(name), 1);
+        InterfaceCast(IDFromName16(name), 1);
         mLevelNameTextEdit->SetText(name, 0);
         return true;
     }

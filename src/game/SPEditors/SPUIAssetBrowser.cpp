@@ -36,6 +36,10 @@ extern "C" char g_13ff800[];
 #include "SP/cSPUIAssetBrowserLaunch.h"
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
+void UpdateMouseFocus(int);  // 0x00804f50
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+int GetRecorderState();  // 0x00435e90
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 using EA::UTFWin::IModalWindowCallback;
 
 // ---- items of slice s00644b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -231,7 +235,6 @@ struct BrowserB { void Fn990(); };
 struct Obj3 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual Key3* GetKey(); };
 struct WinMgr { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void SetWin(uint32_t, void*); };
 WinMgr* GetWindowManager();                               // SP::WindowManager (0x67caa0)
-void ErrDlg(void* a, const Key3* k);                      // FUN_00809db0
 struct SvcA { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void Do13(uint32_t a, uint32_t b); };
 struct SvcB { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual SvcA* Get(); };
 SvcB* GetSvcB();                                          // FUN_0067de40
@@ -541,7 +544,6 @@ static __forceinline void SummarizePart(const Key* key, Key* newKey, uint32_t ha
 // ---- items of slice s00646370 end
 
 // ---- items of slice s00649f60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __cdecl UpdateMouseFocus(int); // 0x00804f50
 extern "C" void* g_15ee298;                          // 0x015ee298
 extern "C" unsigned int g_152579c;                   // 0x0152579c
 extern "C" const char g_szAssetAnimatorName[];       // 0x013ff910
@@ -1364,7 +1366,6 @@ struct cSPUIAssetBrowser_s0064_70b0 {
 cSPUIAssetBrowser_s0064_70b0* __cdecl AssetBrowser_s0064_70b0();         // SP::AssetBrowser (0x401030)
 IMessageServer_s0064_70b0* __cdecl MessageServer();           // SP::MessageServer (0x67dcc0)
 IAudioSystem* __cdecl GetSystemAT();               // EA::Audio::GetSystemAT (0xa206f0)
-void __cdecl KillSetiEffects(unsigned id, int handle);   // SP::cSPUISpace::KillSetiEffects (0x435ed0)
 float __cdecl GetElapsedSeconds(float duration, int zero);                        // SPUIHelpers::GetElapsedSeconds (0x805080)
 AnimTarget* __cdecl CreatePositionTarget(AnimTarget* out, IWindowS* win, float x, float y, float dur);   // 0x7f80d0
 AnimTarget* __cdecl CreateShadeAlphaTarget(AnimTarget* out, IWindowS* win, int alpha, float dur);        // 0x7f8290
@@ -1391,7 +1392,6 @@ struct SlotCall { virtual void s0(); virtual void s1(); };
 #define OF(T, off) (*(T*)((char*)o + (off)))
 struct Msg910 { Key3 k; uint8_t flag; uint8_t pad[3]; Key3 out; };
 extern Key3 g1525858, g1525864, g1525870, g152587c, g15258ac;
-void Dlg809db0(void* a, const Key3* k);
 struct HubD {
     void Fn990();
     void Fn_a40();
@@ -1891,8 +1891,6 @@ IGameModeManager* GameModeManager();                             // 0x0067dd10
 cSPUILayoutCollection* LayoutCollection();                       // 0x0067cab0
 SporeGuideState* SporeGuide_s0064_c8e0();                                   // 0x00401040
 cSPUIAssetBrowser_s0064_c8e0* AssetBrowser_s0064_c8e0();                               // 0x00401030
-uint32_t GetRecorderState();                                     // 0x00435e90
-void KillSetiEffects(uint32_t id, uint32_t state);               // 0x00435ed0
 uint32_t SPIDFromName(const char* name);                         // 0x00571cf0
 void CalloutMessageBox(IModalWindowCallback* cb, const ResourceKey_s0064_c8e0* key);   // 0x00809db0
 bool KeysEqual(const ResourceKey_s0064_c8e0* a, const ResourceKey_s0064_c8e0* b);      // 0x004eb930
@@ -1991,7 +1989,7 @@ void HubD::Fn990()
     k.a = p->a;
     k.b = p->b;
     k.c = p->c;
-    Dlg809db0(&AT(char, 4), &k);
+    FUN_00809db0(&AT(char, 4), &k);
     AT(uint32_t, 0x230) = 1;
 }
 
@@ -2208,7 +2206,7 @@ void Browser::Fn_160()
             }
             if (!Query(&k, &out)) {
                 AT(uint32_t, 0x230) = 7;
-                ErrDlg(&AT(char, 4), &out);
+                FUN_00809db0(&AT(char, 4), &out);
                 return;
             }
             ++i;
@@ -2225,9 +2223,9 @@ void Browser::Fn_260()
     Obj6p* o = AT(Obj6p*, 0x228);
     if (o && ((Obj6c*)o)->Check()) {
         GetSvcB()->Get()->Do13(AT(Obj6p*, 0x228)->f28, 0);
-        ErrDlg(&AT(char, 4), &g1525894);
+        FUN_00809db0(&AT(char, 4), &g1525894);
     } else {
-        ErrDlg(&AT(char, 4), &g15258a0);
+        FUN_00809db0(&AT(char, 4), &g15258a0);
     }
     _ReadWriteBarrier();
     AT(uint32_t, 0x230) = 5;
@@ -2901,7 +2899,7 @@ void __thiscall cSPUIAssetBrowser_s0064_70b0::SetLargeCardVisibililty(bool visib
         if (mFlag24) flag = cur->IsReady() ? true : false;
         mCurrentLargeAssetView.p->Show((int)mpMsgServerHandle, (int)cur, mCallerID, flag, mFlag23d);
         IAudioSystem* audio = GetSystemAT();
-        KillSetiEffects(0x6c329b06, audio ? audio->GetSetiHandle() : 0);
+        RecordEvent2(0x6c329b06, audio ? audio->GetSetiHandle() : 0);
         MessageServer()->PostMessage(0x5c81b19, 0, 0);
         return;
     }
@@ -4567,7 +4565,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
         break;
 
     case 0x062d7860:
-        KillSetiEffects(0x2ddb6155, GetRecorderState());
+        RecordEvent2(0x2ddb6155, GetRecorderState());
         HideLargeViewB();
         break;
 
@@ -4662,7 +4660,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
         break;
 
     case 0x14ac4938:
-        KillSetiEffects(0x2ddb6155, GetRecorderState());
+        RecordEvent2(0x2ddb6155, GetRecorderState());
         SetLargeCardVisibility(false, false, false);
         if (mbIsForEditor) {
             if (mpAssetGrid && mpAssetGrid->mbIsEditorGrid && GetSelectedID() && GetSelectedAsset()) {

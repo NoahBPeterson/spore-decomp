@@ -28,6 +28,8 @@ extern "C" void  FUN_007cdbe0(float* out, float* box);                          
 #include "cSPTransform.h"
 #include <intrin.h>
 #include <new>
+void* ReadIntVector(void*, void*);  // 0x007d27d0
+namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 
 // ---- items of slice s00a81110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -135,7 +137,6 @@ virtual void v11();
 // ---- items of slice s00a84ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  __cdecl operator_delete__(void* p);                            // 0x00f47380
 extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0x00a84d40
-extern void  __cdecl FUN_007d27d0(void* s, void* p);                        // 0x007d27d0
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { void __thiscall Assign(const void* src); };                  // 0x0041cb40
 struct Xf    { void __thiscall RotateZ(float); void __thiscall PreRotateX(float);
@@ -413,7 +414,6 @@ extern const float DAT_01485378;          // 0.0f
 extern const float kMinDistributeSize;    // 0.0001f, the smallest size Initialize divides by
 extern const float DAT_01564f38;
 extern "C" void FUN_007ed920(void* s, void* dst);                          // embed-reader
-double RandomSymmetric(float range);  // exp/curve helper
 extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
@@ -993,7 +993,7 @@ extern "C" void FUN_00a84da0(EA::IO::IStream* s, void* unused, int32_t* d)
     s->Read(d + 3, 8);
     EA::IO::ReadInt32(s, d + 5, 1, 0);
     EA::IO::ReadBytes(s, d + 6, 1);
-    FUN_007d27d0(s, d + 7);
+    ReadIntVector(s, d + 7);
     s->Read(d + 12, 0xc);
     EA::IO::ReadInt32(s, d + 16, 1, 0);
     FUN_00a84d40(s, d + 17);
@@ -1063,13 +1063,13 @@ extern "C" void FUN_00a84fb0(EA::IO::IStream* s, int, cSimDescIO* d)
     d->mMask = tmp & 0x3ff;
     EA::IO::ReadUint16(s, &d->mParam0c, 1, 0);
     EA::IO::ReadInt32(s, &d->mParam10, 1, 0);
-    FUN_007d27d0(s, &d->mCurves[0]);
-    FUN_007d27d0(s, &d->mCurves[1]);
-    FUN_007d27d0(s, &d->mCurves[2]);
-    FUN_007d27d0(s, &d->mCurves[3]);
-    FUN_007d27d0(s, &d->mCurves[4]);
-    FUN_007d27d0(s, &d->mCurves[5]);
-    FUN_007d27d0(s, &d->mCurves[6]);
+    ReadIntVector(s, &d->mCurves[0]);
+    ReadIntVector(s, &d->mCurves[1]);
+    ReadIntVector(s, &d->mCurves[2]);
+    ReadIntVector(s, &d->mCurves[3]);
+    ReadIntVector(s, &d->mCurves[4]);
+    ReadIntVector(s, &d->mCurves[5]);
+    ReadIntVector(s, &d->mCurves[6]);
     EA::IO::ReadUint64(s, &d->mParamA0, 1, 0);
     EA::IO::ReadUint16(s, &d->mParamA8, 1, 0);
 }
@@ -1429,11 +1429,11 @@ void ReadDesc(EA::IO::IStream* stream, cDescIO* d)
     EA::IO::ReadBytes(stream, &d->mParam0d, 1);
     FUN_00a85b00_s00a8_5c00(stream, &d->mCurve10);
     EA::IO::ReadInt32(stream, &d->mParam30, 1, 0);
-    FUN_007d27d0(stream, &d->mCurve34);
-    FUN_007d27d0(stream, &d->mCurve48);
-    FUN_007d27d0(stream, &d->mCurve5c);
+    ReadIntVector(stream, &d->mCurve34);
+    ReadIntVector(stream, &d->mCurve48);
+    ReadIntVector(stream, &d->mCurve5c);
     FUN_007ed920(stream, &d->mCurve70);
-    FUN_007d27d0(stream, &d->mCurve84);
+    ReadIntVector(stream, &d->mCurve84);
     EA::IO::ReadInt32(stream, &d->mParam98, 1, 0);
     EA::IO::ReadInt32(stream, &d->mParam9c, 1, 0);
     EA::IO::ReadInt32(stream, &d->mParamA0, 1, 0);
@@ -1641,7 +1641,7 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
         mParam68 = (float)v;
     }
     if (d->mParamA0 > DAT_01485378)
-        mParam6c = RandomSymmetric(d->mParamA0);
+        mParam6c = EA::Swarm::RandomRangeAboutZero(d->mParamA0);
     else
         mParam6c = DAT_01485720;
 

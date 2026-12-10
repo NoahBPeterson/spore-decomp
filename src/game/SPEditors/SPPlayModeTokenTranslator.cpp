@@ -15,6 +15,8 @@
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using SP::cStringTokenTranslator;
 
 // ---- items of slice s00634490 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -57,8 +59,6 @@ struct PropertyListG {
     bool GetBool(uint32_t id);    // 0x006a25a0
 };
 extern PropertyListG* gPropList;  // 0x015fd918
-uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int caseFold);   // 0x00932f30
-void SetNumberString(double v, wchar_t* buf, int len, int flag);          // 0x00881ea0
 #define STR_CASE(h, field)                \
     case h:                               \
         if (field) {                      \
@@ -78,7 +78,7 @@ void SetNumberString(double v, wchar_t* buf, int len, int flag);          // 0x0
     case h: {                                    \
         *out = L"";                              \
         wchar_t buf[64];                         \
-        SetNumberString((double)(uint32_t)(field), buf, 0x40, 0); \
+        EA::Locale::SetNumberString((double)(uint32_t)(field), buf, 0x40, 0); \
         buf[63] = 0;                             \
         *out = buf;                              \
         return true;                             \
@@ -118,7 +118,7 @@ static void FixSlashes(wstring16* s)
 // @ 0x006346e0
 bool cPlayModeTokenTranslator::TranslateToken(const wchar_t* token, wstring16* out)
 {
-    uint32_t h = FNV1_String16(token, 0x811c9dc5, 1);
+    uint32_t h = EA::Hash::FNV1_String16(token, 0x811c9dc5, 1);
     switch (h) {
         STR_CASE(0x15277637, movieName)
         STR_CASE_FIX(0x0ebf0c84, mayaExportPath)

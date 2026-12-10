@@ -21,6 +21,8 @@
 #include <math.h>
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
@@ -214,7 +216,6 @@ void* GetSpaceGfx2();                                  // 0x00b3d240
 cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 void* SpaceApp();                                      // 0x0067dd10  SP::App
 void* GetResourceManager();                            // 0x0067dcd0  EA::ResourceMan::GetManager
-void* RBTreeIncrement(void* pNode);                    // 0x00921580
 void* operator_delete_array(void* p);                  // 0x00f47380
 float FUN_01036610();                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0

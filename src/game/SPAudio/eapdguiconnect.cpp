@@ -5,6 +5,12 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <string.h>
+void sys_vgui(unsigned int, unsigned int, unsigned int);  // 0x00a671b0
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol);  // 0x00a67620
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int); } } }  // 0x00a48a30
 
 // ---- items of slice s00a4e2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -221,7 +227,6 @@ bool      class_addanything(t_class* c, void* fn);                     // 0xa47f
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool      class_addmethod(t_class* c, void* fn, t_symbol name, void* a1); // 0xa48a30
 }
 }
 }
@@ -242,7 +247,6 @@ void*     pd_findbyclass(uint32_t a, void* b, t_class* c);             // 0xa671
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      pd_bind(void* x, t_symbol s);                                // 0xa67620
 }
 }
 }
@@ -263,7 +267,6 @@ void      pd_typedmess(void* x, t_symbol s, int argc, t_atom* argv);   // 0xa481
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void      sys_vgui(unsigned int a, unsigned int b, unsigned int c);     // 0xa671b0
 }
 }
 }
@@ -393,7 +396,7 @@ bool g_guiconnect_setup()
     ok = (spGuiconnectClass != 0);
     ok &= class_addanything(spGuiconnectClass, (void*)guiconnect_anything);
     s = gensym(&tmp, "signoff");
-    ok &= class_addmethod(spGuiconnectClass, (void*)guiconnect_signoff, *s, 0);
+    ok &= EA::Audio::Eapd::class_addmethod(spGuiconnectClass, (void*)guiconnect_signoff, *s, 0);
     guiconnectlist = 0;
     return ok;
 }

@@ -46,6 +46,7 @@ using SP::cGonzagoTimer;
 using SP::cSPTimer;
 using SP::cEmpire;
 #include "rw/math/vpu/Quaternion.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using rw::math::vpu::Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
@@ -172,7 +173,6 @@ void*                  __cdecl FUN_010212a0();   // 0x010212a0 active planet rec
 void*                  __cdecl FUN_01021370();   // 0x01021370 player home planet
 struct cActivePlanet;
 cActivePlanet*         __cdecl FUN_01021260();   // 0x01021260 active planet
-uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80 FNVHash
 void                   __cdecl FUN_01043c60(void*, const void*);    // 0x01043c60
 void                   __cdecl SetZooMarker(void*, const void*, const Vec3*, void*); // 0x01043fd0
 Vec3*                  __cdecl Swarm_Normalize(Vec3*, void*);       // 0x006e6df0
@@ -536,7 +536,6 @@ extern void* __cdecl SP_SpaceGameGet(void* ufo);           // 0x01002bd0
 extern void* __cdecl SP_GetSpaceCombatTuning();            // 0x01029940
 extern void* __cdecl SP_EffectsManager();                  // 0x0067ddd0
 extern void* __cdecl SP_GetSystemAT();                     // 0x00a206f0
-extern int   __cdecl SP_FNVHash(const char* s, unsigned seed, int a);   // 0x00932e80
 extern void* __cdecl SP_GetUFOSimulator();                 // 0x00ffbe50
 extern void* __cdecl SP_GetPlayerInventory(void* sim);     // 0x00a1ad60
 extern void  __cdecl SP_Matrix3Assign(void* m, void* src); // 0x0041cb40
@@ -2332,8 +2331,8 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartCVG2SPG(u32 param2, u8 flag)
         inv->FUN_00c3daa0(sqrtf(off.x * off.x + off.y * off.y + off.z * off.z) + g_f1486110);
     }
     m1e4.FUN_007d01d0(0x9c377c26, 0);
-    u32 h1 = FNV1_String8("cinematics_spg", 0x811c9dc5, 1);
-    u32 h2 = FNV1_String8("UFOCreateText", 0x811c9dc5, 1);
+    u32 h1 = EA::Hash::FNV1_String8("cinematics_spg", 0x811c9dc5, 1);
+    u32 h2 = EA::Hash::FNV1_String8("UFOCreateText", 0x811c9dc5, 1);
     TriggerCtx ctx;
     ctx.a = param2;
     ctx.b = 0;
@@ -3089,7 +3088,7 @@ void FUN_00ff8ad0(void)
 void cSPSimPlanetHighLOD_s00ff_8460::SpawnRallyChargeup(void* pTarget, float* pPos)
 {
     void* fx     = SP_EffectsManager();
-    unsigned hash = (unsigned)SP_FNVHash("SG_ufo_raider_rally_chargeup", 0x811c9dc5u, 1);
+    unsigned hash = (unsigned)EA::Hash::FNV1_String8("SG_ufo_raider_rally_chargeup", 0x811c9dc5u, 1);
     RCObject* effect = (RCObject*)((RCObject*)fx)->v0c((int)hash);
 
     if (effect != 0) {

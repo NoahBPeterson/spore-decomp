@@ -28,6 +28,7 @@
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "SP/cSPPlayModeSubModeDance.h"
 #include "SP/cSPPlayModeSubModeMovie.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gDefaultSpeedB;                                            // 0x015F81B4
@@ -540,7 +541,6 @@ struct Stopwatch {
     uint32_t mField[4];
     uint32_t pad[2];
 };
-void KillSetiEffects(uint32_t id, int v);                               // 0x00435ED0 (cdecl)
 int GetRecorderState();                                                 // 0x00435E90
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
@@ -614,8 +614,8 @@ public:
     char pad100[0x104 - 0x100];
     void* mField104; void* mField108; void* mField10c;                  // +0x104
 };
-#define KILL_SETI_REC() KillSetiEffects(0xa03e74b2, GetRecorderState())
-#define KILL_SETI_AT() { cAudioSys* at = GetSystemAT(); KillSetiEffects(0xa03e74b2, at ? at->GetState() : 0); }
+#define KILL_SETI_REC() RecordEvent2(0xa03e74b2, GetRecorderState())
+#define KILL_SETI_AT() { cAudioSys* at = GetSystemAT(); RecordEvent2(0xa03e74b2, at ? at->GetState() : 0); }
 // ---- items of slice s0063aa90 end
 
 // @ 0x00638750

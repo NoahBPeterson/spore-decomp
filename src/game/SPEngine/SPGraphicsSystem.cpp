@@ -26,6 +26,11 @@
 #include "SP/cViewer.h"
 #include "cSPVector3.h"
 #include "eastl/string.h"
+void FUN_007a4320();  // 0x007a4320
+void DestroyEffectsRendererSystem();  // 0x006efc10
+namespace SP { void FlushCache(int); }  // 0x006ad7c0
+void RegisterBufferCheats();  // 0x006e1010
+bool RegisterModelResource(void*, unsigned int, unsigned int);  // 0x00754310
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -47,12 +52,9 @@ extern "C" void* VectorDoInsertValue(void* dest, void* position, unsigned int by
 extern "C" void  VectorErase(void*, void*, void*);                 // eastl::vector<...>::erase
 extern "C" void  DestroyBuiltinModelVector(void*);                 // 0x00a23920
 extern "C" void  ReleaseAutoRefElement(void*);                     // 0x00576620
-extern "C" void  DestroyEffectsRendererSystem();                   // 0x006efc10
 extern "C" void  ClearEffectsResources();                          // 0x006f2620
 extern "C" void  DestroyShadowWorld();                             // 0x00782b00
 extern "C" __declspec(noinline) void  ShutdownGraphicsSubsystems();                     // 0x007a8360
-extern "C" void  RegisterBufferCheats();                           // 0x006e1010
-extern "C" void  UnregisterGraphicsCheats();                       // 0x007a4320
 extern "C" void  ShutdownTextureSubsystems();                      // 0x006ddc90
 extern "C" void  ShutdownMaterialSubsystems();                     // 0x007c3910
 extern "C" void  NotifyRendererShutdown(int);                      // 0x0067df60
@@ -71,7 +73,6 @@ extern "C" void* GetGraphicsSystem();                              // 0x0067dd40
 extern "C" void* GetManager();                                     // ResourceManager getter
 extern "C" int   TryGetUIntProperty(void* props, int key, int* out);
 extern "C" void  CopyAutoRefRange(void*, void*, void*);            // 0x00ac97a0
-extern "C" void  SetDebugFlushFlag(unsigned int);                  // 0x006ad7c0
 extern "C" void* CreateDefaultRenderer();                          // 0x0075fb90
 struct D3DCaps9_007a49e0 {
     unsigned int DeviceType;     // +0x00
@@ -692,7 +693,6 @@ void CreateMesh_d960(cIMeshBuilder* mb, float a, float b, int c, int d);        
 void CreateArrowheadMesh(cIMeshBuilder* mb, float size);                             // 0x0071d0d0
 void CreateMesh_d2f0(cIMeshBuilder* mb, float size);                                 // 0x0071d2f0
 void CompileMeshData(cMeshData* data, cGameModelResource* model, int a, int b);      // 0x0072c0a0
-bool RegisterModel(cGameModelResource* model, uint32_t instanceID, uint32_t groupID); // 0x00754310
 extern const BuiltinVec3 kOneVector;                                                 // 0x0153b70c
 
 struct BuiltinModelVector {
@@ -724,7 +724,7 @@ __forceinline void cGraphicsSystemModelBuilder::AddBuiltinModel(cIMeshBuilder* m
         mBuiltinModels.push_back(model);
     }
     CompileMeshData(mb->GetMeshData(), mBuiltinModels.back(), -1, 0);
-    RegisterModel(mBuiltinModels.back(), instanceID, kBuiltinModelGroup);
+    RegisterModelResource(mBuiltinModels.back(), instanceID, kBuiltinModelGroup);
 }
 } // namespace SP
 
@@ -924,10 +924,10 @@ void cGraphicsSystemView::UpdateManagers(unsigned int param1, float param2)
     bool flag = *(int*)(*(int*)((char*)sAppProperties + 0x3c) + 0x130) != 0;
     if (mDebugFlushState != (unsigned char)flag) {
         mDebugFlushState = (unsigned char)flag;
-        SetDebugFlushFlag(4);
-        SetDebugFlushFlag(5);
-        SetDebugFlushFlag(9);
-        SetDebugFlushFlag(10);
+        SP::FlushCache(4);
+        SP::FlushCache(5);
+        SP::FlushCache(9);
+        SP::FlushCache(10);
     }
     char* const light = (char*)mLightingManager;
     if (light != 0) {
@@ -1638,7 +1638,7 @@ bool cGraphicsSystemView::Shutdown()
             if (p) { mTextureManager = 0; ((void(__thiscall*)(void*))((*(void***)p)[1]))(p); }
         }
         RegisterBufferCheats();
-        UnregisterGraphicsCheats();
+        FUN_007a4320();
         ShutdownTextureSubsystems();
         ShutdownMaterialSubsystems();
 

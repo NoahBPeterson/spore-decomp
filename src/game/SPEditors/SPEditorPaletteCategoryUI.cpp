@@ -37,6 +37,8 @@ extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n);  // 
 #include "SP/cGonzagoSimulator.h"
 #include "EA/UTFWin/Message.h"
 #include "SP/cString.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+void KillSeti(int);  // 0x004a88d0
 using SP::cString;
 
 // ---- items of slice s005c1d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1760,11 +1762,9 @@ class PageUIVecOwner : public PageUIVec {
 };
 }
 namespace SP {
-void KillSeti(int id);                                  // 0x004a88d0 (cdecl)
 }
 namespace SP {
 namespace cSPUISpace {
- void KillSetiEffects(uint32_t id, uint32_t state);   // 0x00435ed0 (cdecl)
 }
 }
 namespace SP {
@@ -2466,7 +2466,7 @@ bool cSPPaletteCategoryUI_s005c_3cb0::HandleUIMessage(EA::UTFWin::IWindow_s005c_
       return true;
     }
     EA::Audio::IAudioSystem_s005c_3cb0* audio = EA::Audio::GetSystemAT_s005c_3cb0();
-    cSPUISpace::KillSetiEffects(0x38eb66f8, audio ? audio->GetState() : 0);
+    RecordEvent2(0x38eb66f8, audio ? audio->GetState() : 0);
     SetSelectedPack(msg.mpSource->GetControlID());
     return true;
   }

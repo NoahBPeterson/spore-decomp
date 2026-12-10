@@ -53,6 +53,8 @@ extern "C" char g_1579e2c[];
 #include "SP/cMWModel.h"
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
+float StarSpanRadius(int);  // 0x00c84420
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cEmpire;
 using SP::cPlanetRecord;
@@ -85,7 +87,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, uint32_t);
 #pragma intrinsic(memcpy)
 #pragma intrinsic(_InterlockedIncrement)
 struct Allocator { const char* mpName; };
-void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // FUN_0042dee0
 struct Counted { char pad[0x40]; int mnRefCount; void Release(); };  // count at +0x40, plain; Release = FUN_0040f360
 typedef Counted* CountedPtr;
 struct ByteBuffer
@@ -678,7 +679,6 @@ virtual void v8();
 };
 
 bool  __cdecl IsGasType(int t);                                  // 0x00c8b450
-float __cdecl GetGasValue(int t);                                // 0x00c84420
 float __cdecl GetStarTemperature(int t);                         // 0x00c84310
 __forceinline float CachedStarValue(int t)
 {
@@ -686,7 +686,7 @@ __forceinline float CachedStarValue(int t)
     if (*p < 0.0f) {
         float v;
         if (IsGasType(t)) {
-            v = GetGasValue(t);
+            v = StarSpanRadius(t);
         } else {
             v = 30.0f;
             switch (t) {
@@ -1351,7 +1351,7 @@ void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
     {
         int count = (int)(mEnd - mBegin);
         uint32_t newCount = count ? count * 2 : 1;
-        Record56* newBuf = newCount ? (Record56*)AllocatorAllocate(&mAllocator, newCount * sizeof(Record56), 4, 0) : 0;
+        Record56* newBuf = newCount ? (Record56*)EASTL_Allocate(&mAllocator, newCount * sizeof(Record56), 4, 0) : 0;
 
         Record56* ins = UninitializedCopyRecords(mBegin, pos, newBuf);
         if (ins)
@@ -1372,7 +1372,7 @@ void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
 // @ 0x00423be0
 ByteBuffer::ByteBuffer(uint32_t n, const Allocator*)
 {
-    mBegin = n ? (char*)AllocatorAllocate(&mAllocator, n, 1, 0) : 0;
+    mBegin = n ? (char*)EASTL_Allocate(&mAllocator, n, 1, 0) : 0;
     mEnd = mBegin;
     mCapacity = mBegin + n;
 }
@@ -1409,7 +1409,7 @@ void CountedPtrVector::DoInsertValue(CountedPtr* pos, CountedPtr* value)
     {
         int count = (int)(mEnd - mBegin);
         uint32_t newCount = count ? count * 2 : 1;
-        CountedPtr* newBuf = newCount ? (CountedPtr*)AllocatorAllocate(&mAllocator, newCount * 4, 4, 0) : 0;
+        CountedPtr* newBuf = newCount ? (CountedPtr*)EASTL_Allocate(&mAllocator, newCount * 4, 4, 0) : 0;
 
         CountedPtr* head = (CountedPtr*)memcpy(newBuf, mBegin, (char*)pos - (char*)mBegin);
         CountedPtr* ins = head + (pos - mBegin);
@@ -2175,12 +2175,12 @@ void cSolarSystem_s00c8_5a30::InitStar(cStar_s00c8_5a30* pStar)
 
     int type = pStar->GetType();
     if (gStarCache[type] < 0.0f)
-        gStarCache[type] = IsGasType(type) ? GetGasValue(type) : GetStarRadius(type);
+        gStarCache[type] = IsGasType(type) ? StarSpanRadius(type) : GetStarRadius(type);
     float hiRadius = gStarCache[type] + GetStarTemperature(type) * 85.0f;
 
     type = pStar->GetType();
     if (gStarCache[type] < 0.0f)
-        gStarCache[type] = IsGasType(type) ? GetGasValue(type) : GetStarRadius(type);
+        gStarCache[type] = IsGasType(type) ? StarSpanRadius(type) : GetStarRadius(type);
     float loRadius = gStarCache[type] + GetStarTemperature(type) * 15.0f;
 
     cPlanetVector* pPlanets = cStarManager_planets(pStar->mpPlanetManager);

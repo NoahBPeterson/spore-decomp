@@ -23,6 +23,7 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
+bool FUN_006ddcc0(int, int, int, int);  // 0x006ddcc0
 using SP::cRenderTargetRectID;
 using EA::Messaging::IHandlerRC;
 
@@ -45,7 +46,6 @@ extern Alloc16c8b44* g_alloc;          // 0x16c8b44
 // ---- items of slice s00761dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011fb220(void* p);
 extern "C" void* __cdecl FUN_011f1120();
-extern "C" void* __cdecl FUN_006ddcc0(int a, int b, int c, int d);
 extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
 extern "C" unsigned int __cdecl SP_ColorRGBAToU32(int a);
 extern float g_16f8bec, g_16f8be0, g_16f8bfc, g_16f8bf0;

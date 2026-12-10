@@ -53,6 +53,9 @@
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
 typedef nSPSkinner::cPaintVarEvalList::Entry Entry;
 
 // ---- items of slice s005f16d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -280,7 +283,6 @@ namespace SW {
 void FUN_005a8ed0(Key key, cPropertyList*& out);
 }
 namespace SW {
-int RemapTypeId(int id);                                                       // 0x00432f10
 }
 namespace SW {
 class cSPPaletteInfo {
@@ -811,13 +813,11 @@ namespace SP {
 cRenderManager* RenderManager();  // 0x0067cad0
 }
 namespace SP {
-bool IsKeyDown(int key);                     // 0x008d2fb0
 }
 namespace SP {
 int GetAudioSystem();                        // 0x00435e90
 }
 namespace SP {
-void PlayAudio(uint32_t id, int system);     // 0x00435ed0
 }
 namespace SP {
 void GetWindowGlobalArea(RectT_s005f_2780* area, IWindow_s005f_2780* window);  // 0x00805fe0
@@ -1647,7 +1647,6 @@ namespace SP {
 cPropertyManager_s005f_36d0* PropertyManager();               // 0x0067de30
 }
 namespace SP {
-int GetConfigFromModelType(uint32_t id);           // 0x00432f10
 }
 namespace SP {
 bool GetPropertyAsKey(void* prop, uint32_t key, Key_s005f_36d0* out);  // 0x006a1250
@@ -3749,7 +3748,7 @@ void cSPSwatchPlannerReal::SetModel(cPropertyList*& out)
     FUN_005a8ed0(mModelKey, out);
     return;
   }
-  PropertyManager()->GetPropertyList(RemapTypeId(mModelKind), g_ModelGroup, out);
+  PropertyManager()->GetPropertyList(SP::Editor::GetConfigFromModelType(mModelKind), g_ModelGroup, out);
 }
 }  // namespace SW
 
@@ -3951,11 +3950,11 @@ bool cSPSwatch_s005f_2780::DoMessage(IWindow_s005f_2780* window, const Message_s
       case 0x1b:
         if (!IsDragging() && message.mParam0c == 1 && message.mpWindow == mBaseWindow) {
           mMouseOverWindow = true;
-          const bool left = IsKeyDown(1000);
-          const bool right = IsKeyDown(0x3ea);
-          const bool middle = IsKeyDown(0x3e9);
+          const bool left = IsMouseButtonDown(1000);
+          const bool right = IsMouseButtonDown(0x3ea);
+          const bool middle = IsMouseButtonDown(0x3e9);
           if (!left && !right && !middle) {
-            PlayAudio(0xbb58117e, GetAudioSystem());
+            RecordEvent2(0xbb58117e, GetAudioSystem());
             OnMouseEnter();
           }
         }
@@ -4335,7 +4334,7 @@ uint32_t GetThumbnailCameraID(uint32_t modelType, uint32_t unused)
     case 0xe6bce5: return 0xff4641e7;
   }
   uint32_t cameraID = 0xff4641e7;
-  int config = GetConfigFromModelType(id);
+  int config = SP::Editor::GetConfigFromModelType(id);
   if (config != -1) {
     cPropertyManager_s005f_36d0* pm = PropertyManager();
     void* prop = 0;
@@ -4798,11 +4797,11 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
         return;
       if (mIsLocked)
         return;
-      PlayAudio(0x4fc39619, GetAudioSystem());
+      RecordEvent2(0x4fc39619, GetAudioSystem());
       return;
     }
     if (status == 3) {
-      PlayAudio(0xdc91625a, GetAudioSystem());
+      RecordEvent2(0xdc91625a, GetAudioSystem());
       return;
     }
     if (status != 1)
@@ -4821,7 +4820,7 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
     int sound = 0;
     if (audio != 0)
       sound = audio->FUN_00a206f0();
-    PlayAudio(0xe5469985, sound);
+    RecordEvent2(0xe5469985, sound);
     UpdateCursor();
     Point2D_s005f_4310 mousePos;
     WindowManager_s005f_4310()->GetMousePosition(&mousePos);

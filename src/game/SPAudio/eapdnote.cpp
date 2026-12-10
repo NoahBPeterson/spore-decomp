@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <windows.h>
 #include "EA/Random/RandomLinearCongruential.h"
+namespace EA { namespace Audio { namespace Eapd { void* getbytes(int, char const*); } } }  // 0x00a49610
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 
 // ---- items of slice s00a5d3c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char byte;
@@ -28,7 +30,6 @@ void* pd_new(void* c);
 void* outlet_new(void* x, const char* type, void* sel);
 void* floatinlet_new(void* x, void* val);
 void outlet_float(void* outlet, float f);
-void* getbytes(int size, const char* tag);
 void* g_polyClass_16756ac;
 void* g_stripnoteClass_16756b0;
 void* g_makenoteClass_16756b8;
@@ -226,14 +227,12 @@ void* outlet_new(void* owner, t_symbol_s00a5_e0f0 s);                           
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* getbytes(int n, const char* tag);                                  // 0xa49610
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  freebytes(void* p, int n);                                         // 0xa49650
 }
 }
 }
@@ -382,7 +381,7 @@ void* poly_new(float f1, float f2)
         if (voices < 1)
             voices = 1;
         *(int*)((char*)x + 0x28) = voices;
-        void** voice = (void**)getbytes(voices * 0xc, "EAPd/t_voice");
+        void** voice = (void**)EA::Audio::Eapd::getbytes(voices * 0xc, "EAPd/t_voice");
         *(void***)((char*)x + 0x2c) = voice;
         for (int i = voices; i--; voice += 3)
         {
@@ -555,7 +554,7 @@ void poly_clear(char* x)
 namespace EA { namespace Audio { namespace Eapd {
 void poly_free(char* x)
 {
-    freebytes(*(void**)(x + 0x2c), *(int*)(x + 0x28) * 0xc);
+    EA::Audio::Eapd::freebytes(*(void**)(x + 0x2c), *(int*)(x + 0x28) * 0xc);
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -599,7 +598,7 @@ void bag_float(char* x, float f)
 {
     t_bagelem *bagelem, *e2, *e3;
     if (*(float*)(x + 0x28) != 0.0f) {
-        bagelem = (t_bagelem*)getbytes(8, "EAPd/t_bagelem");
+        bagelem = (t_bagelem*)EA::Audio::Eapd::getbytes(8, "EAPd/t_bagelem");
         bagelem->be_next = 0;
         bagelem->be_value = f;
         if (!*(t_bagelem**)(x + 0x2c)) {
@@ -615,13 +614,13 @@ void bag_float(char* x, float f)
         if ((*(t_bagelem**)(x + 0x2c))->be_value == f) {
             bagelem = *(t_bagelem**)(x + 0x2c);
             *(t_bagelem**)(x + 0x2c) = (*(t_bagelem**)(x + 0x2c))->be_next;
-            freebytes(bagelem, 8);
+            EA::Audio::Eapd::freebytes(bagelem, 8);
             return;
         }
         for (e2 = *(t_bagelem**)(x + 0x2c); e3 = e2->be_next; e2 = e3)
             if (e3->be_value == f) {
                 e2->be_next = e3->be_next;
-                freebytes(e3, 8);
+                EA::Audio::Eapd::freebytes(e3, 8);
                 return;
             }
     }
@@ -639,7 +638,7 @@ void bag_flush(char* x)
             t_outlet* o = *(t_outlet**)(x + 0xc);
             outlet_cnt(o, v);
             *(t_bagelem**)(x + 0x2c) = el->be_next;
-            freebytes(el, 8);
+            EA::Audio::Eapd::freebytes(el, 8);
             el = *(t_bagelem**)(x + 0x2c);
         } while (el);
     }
@@ -653,7 +652,7 @@ void bag_clear(char* x)
     t_bagelem* el = *(t_bagelem**)(x + 0x2c);
     while (el) {
         *(t_bagelem**)(x + 0x2c) = el->be_next;
-        freebytes(el, 8);
+        EA::Audio::Eapd::freebytes(el, 8);
         el = *(t_bagelem**)(x + 0x2c);
     }
 }

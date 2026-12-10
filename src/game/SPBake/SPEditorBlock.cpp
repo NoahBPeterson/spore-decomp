@@ -34,6 +34,10 @@
 #include <xmmintrin.h>
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
+bool NotEqual(void const*, void const*);  // 0x0041dd90
+namespace SP { class cISPEditorTactilityManager; }
+namespace SP { ::SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
+void KillSeti(int);  // 0x004a88d0
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using EA::COM::IUnknown32;
 
@@ -469,8 +473,6 @@ struct cSPFadeController {               // at +0xdd0
     void Start(uint32_t a, float t);     // 0x4342f0
 };
 }
-void* GetCurrentThing();                  // 0x401060
-void PostMessageId(uint32_t id);          // 0x4a88d0
 cSPMatrix3_s0043_bbc0 MatA(SP::cSPEditorBlock_s0043_bbc0* o, cSPMatrix3_s0043_bbc0 m);   // 0x49e880
 cSPMatrix3_s0043_bbc0 MatB(SP::cSPEditorBlock_s0043_bbc0* o);                 // 0x494270
 float Vec3Dist(const cSPVector3_s0043_bbc0& a, const cSPVector3_s0043_bbc0& b);   // 0x454aa0
@@ -2676,7 +2678,6 @@ V3* __cdecl VecAdd(V3* out, const V3* a, const V3* b);        // 0x0041dc10
 V3* __cdecl VecScale(V3* out, const V3* a, const float* s);   // 0x0041dca0
 V3* __cdecl VecMulMat(V3* out, const V3* a, const M3* m);     // 0x0041daf0
 M3* __cdecl MulMat(M3* out, const M3* a, const M3* b);        // 0x0041de20
-bool __cdecl MatNotEqual(const M3* a, const M3* b);           // 0x0041dd90
 void __cdecl Orthonormalize(M3* m);                      // 0x00698650
 __declspec(align(16)) struct hkVec4 {
     float v[4];
@@ -5624,7 +5625,7 @@ void SP::cSPEditorBlock_s0043_bbc0::F_43c710()
 {
     bool ok = false, value = false, ret = false;
     if (mEditorModel) { ok = mEditorModel->Func4adb80(); value = mEditorModel->Func4adbc0(); }
-    void* obj = GetCurrentThing();
+    void* obj = SP::EditorTactilityManager();
     if (obj) {
         if (!mFlags.test(25)) {
             for (int i = 0; i < 3; i++) {
@@ -5645,7 +5646,7 @@ void SP::cSPEditorBlock_s0043_bbc0::F_43c710()
                 ret = true;
             }
         }
-        if (ret) PostMessageId(0xa95d8242);
+        if (ret) KillSeti(0xa95d8242);
     }
 }
 
@@ -7791,7 +7792,7 @@ void Blk_s0044_9ed0::A4a0e0(M3 orient, bool updatePhysics)
     Orthonormalize(&orient);
     mBaseOrientation = orient;
     M3 prod0;
-    if (MatNotEqual(&mOrientation, MulMat(&prod0, &mUserOrientation, &mBaseOrientation)))
+    if (NotEqual(&mOrientation, MulMat(&prod0, &mUserOrientation, &mBaseOrientation)))
         SetBooleanAttribute(9, 1);
     M3 prod1;
     mOrientation = *MulMat(&prod1, &mUserOrientation, &mBaseOrientation);
