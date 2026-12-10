@@ -31,15 +31,6 @@ extern "C" char g_14468e0[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void  FUN_0087cde0(void* a);                                 // 0x87cde0
-extern "C" char  FUN_0087ce00(void* a);                                 // 0x87ce00
-extern "C" char  FUN_0087d0b0(void* a, void* b);                        // 0x87d0b0
-extern "C" void* FUN_0087ced0(int a);                                   // 0x87ced0
-extern "C" char  FUN_0087cf00(void* a, void* b, int c);                 // 0x87cf00
-extern "C" void  FUN_0087cef0(void* a);                                 // gfree
-extern "C" void  FUN_0087d070(void);                                    // 0x87d070
-extern "C" void  FUN_00957300(void* a, int b, void* c);                 // 0x957300
-extern "C" void  FUN_00957230(void* a, int b, void* c);                 // 0x957230
 extern "C" unsigned g_frameMapTypes[];                                 // 0x1446868
 extern "C" long _InterlockedDecrement(volatile long*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedDecrement)
@@ -47,15 +38,6 @@ extern "C" long _InterlockedDecrement(volatile long*);
 // ---- items of slice s00996f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
-extern "C" void  FUN_0087cde0(void* a);                                 // 0x87cde0
-extern "C" char  FUN_0087ce00(void* a);                                 // 0x87ce00
-extern "C" char  FUN_0087d0b0(void* a, void* b);                        // 0x87d0b0
-extern "C" void* FUN_0087ced0(int a);                                   // 0x87ced0
-extern "C" char  FUN_0087cf00(void* a, void* b, int c);                 // 0x87cf00
-extern "C" void  FUN_0087cef0(void* a);                                 // gfree
-extern "C" void  FUN_0087d070(void);                                    // 0x87d070
-extern "C" void  FUN_00957300(void* a, int b, void* c);                 // 0x957300
-extern "C" void  FUN_00957230(void* a, int b, void* c);                 // 0x957230
 extern "C" unsigned g_frameMapTypes[];                                 // 0x1446868
 struct Obj33 {
     char pad[0x18];
@@ -274,49 +256,69 @@ int Obj33::Release()
     return n;
 }
 
+// Stream reader that decodes the hit-mask image (the Stream of _at_00870000.cpp)
+struct ImageStream {
+    void*         mpVtbl;     // +0x00
+    void*         mpFile;     // +0x04
+    void*         mpFormat;   // +0x08
+    int           mHandle;    // +0x0c
+    unsigned char mbOpen;     // +0x10
+
+    char  AttachA(void* pFile);                                 // 0x0087ce00
+    bool  OpenByIdA(int type, int* pResult);                    // 0x0087d0b0
+    char* CallA(int arg);                                       // 0x0087ced0
+    bool  ReadA(const char* pImage, void* pBuffer, int nRowBytes); // 0x0087cf00
+    void  DestroyA();                                           // 0x0087d070
+};
+ImageStream* __fastcall Stream_CtorA(ImageStream* self);       // 0x0087cde0
+void __stdcall gfree(void* p);                                  // 0x0087cef0
+
 // @ 0x00997dc0
-bool ReadResource(char* self, char* p2, void* p3)
+bool __stdcall ReadResource(char* self, char* p2, int /*unused*/, void* p3)
 {
     int i2 = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x10))(self);
     unsigned ebx = *(unsigned*)(i2 + 4) - 0x2f7d0000;
     if (p2 == 0)
         return false;
-    char* ebp = (char*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)p2 + 0xc))(p2, 0xf074e1c8);
-    if (ebp == 0)
+    HitMask* mask = (HitMask*)(*(void*(__thiscall**)(char*, int))((char*)*(void**)p2 + 0xc))(p2, 0xf074e1c8);
+    if (mask == 0)
         return false;
     int q = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x10))(self);
     int ca = *(int*)(q + 0);
-    int cb = *(int*)(q + 4);
     int cc = *(int*)(q + 8);
     *(int*)(p2 + 8) = ca;
     *(int*)(p2 + 0xc) = (int)p3;
     *(int*)(p2 + 0x10) = cc;
-    int local[2];
-    FUN_0087cde0(local);
+    ImageStream stream;
+    Stream_CtorA(&stream);
     int u = (*(int(__thiscall**)(char*))((char*)*(void**)self + 0x18))(self);
-    if (!FUN_0087ce00((void*)u))
+    if (!stream.AttachA((void*)u)) {
+        stream.DestroyA();
         return false;
-    if (!FUN_0087d0b0((void*)(ebx + 0x0), local))
+    }
+    int result;
+    if (!stream.OpenByIdA((int)ebx, &result)) {
+        stream.DestroyA();
         return false;
-    char* img = (char*)FUN_0087ced0(0);
-    if (img == 0) {
-        FUN_0087d070();
-        return true;
     }
-    int w = *(int*)(img + 0x10);
-    int row = ((*(int*)(img + 0x18) + (*(int*)(img + 0x18) >> 31 & 7)) >> 3) * w;
-    int h = *(int*)(img + 0x14);
-    unsigned char* buf = (unsigned char*)operator new[](h * row, "UTFWin/HitMaskImage", 0, 0, 0, 0);
-    if (FUN_0087cf00(img, buf, row)) {
-        if (*(int*)(img + 0x18) == 0x20)
-            FUN_00957300(local, w, buf);
-        else if (*(int*)(img + 0x18) == 8)
-            FUN_00957230(local, w, buf);
+    char* img = stream.CallA(0);
+    if (img != 0) {
+        int dims[2];
+        dims[0] = *(int*)(img + 0x10);
+        dims[1] = *(int*)(img + 0x14);
+        int bpp = *(int*)(img + 0x18);
+        int row = ((bpp + (bpp >> 31 & 7)) >> 3) * dims[0];
+        unsigned char* buf = (unsigned char*)operator new[](dims[1] * row, "UTFWin/HitMaskImage", 0, 0, 0, 0);
+        if (stream.ReadA(img, buf, row)) {
+            if (*(int*)(img + 0x18) == 0x20)
+                mask->BuildFromAlpha(dims, dims[0], buf);
+            else if (*(int*)(img + 0x18) == 8)
+                mask->BuildFromMask(dims, dims[0], buf);
+        }
+        operator delete[](buf);
+        gfree(img);
     }
-    operator delete[](buf);
-    FUN_0087cef0(img);
-    FUN_0087d070();
-    (void)cb;
+    stream.DestroyA();
     return true;
 }
 
