@@ -3527,11 +3527,12 @@ void ActsBarUI::FUN_00edb4c0(int* level)
                 (*(FnV)(*(void**)(*(char**)old + 4)))(old);
         }
         uint32_t tmpl[3] = {0xa10d844a, 0x510a95b, 0x40464100};
-        for (int i = 0; i < 10; ++i) {
+        for (unsigned off = 0; off < 0x78; off += sizeof(ActsEntry)) {
+            const ActsEntry* e = (const ActsEntry*)((const char*)g_acts + off);
             cString c;
             const wchar_t* text = 0;
-            if (g_acts[i].b) {
-                c.Load(g_acts[i].b, g_acts[i].c, 0);
+            if (e->b) {
+                c.Load(e->b, e->c, 0);
                 text = c.c_str();
             }
             int* item = (int*)((PopupMenuWin*)menu)->AddMenuItem(tmpl, 0, text, true);
