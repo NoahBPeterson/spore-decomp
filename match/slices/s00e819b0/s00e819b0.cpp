@@ -94,11 +94,11 @@ void  FUN_00e66980();                     // 0x00e66980
 void  FUN_00e661c0();                     // 0x00e661c0
 void  FUN_00e4ce20();                     // 0x00e4ce20
 int   FUN_00e823e0();                     // 0x00e823e0
-void  FUN_00e646d0();                     // 0x00e646d0
-void  FUN_00e647d0();                     // 0x00e647d0
-void  FUN_00e61aa0();                     // 0x00e61aa0
+void* __fastcall FUN_00e646d0(void* self);   // 0x00e646d0 cCellGame ctor
+void* __fastcall FUN_00e647d0(void* self);   // 0x00e647d0 cCellGfx ctor
+void* __fastcall FUN_00e61aa0(void* self);   // 0x00e61aa0 cell UI state ctor
 void  FUN_00e61b00();                     // 0x00e61b00
-void  FUN_00e834d0();                     // 0x00e834d0
+void  FUN_00e834d0(void* array, int a, int b);   // 0x00e834d0
 void  FUN_00e4c8c0();                     // 0x00e4c8c0
 void  FUN_00e4db10();                     // 0x00e4db10
 void  FUN_00e4fe50();                     // 0x00e4fe50
@@ -108,9 +108,6 @@ void  FUN_00e4c9e0();                     // 0x00e4c9e0
 int   FUN_00f473a0(int sz, const char* name, int a, int b, int c, int d);  // operator new
 void  FUN_00f47380(void* p);              // operator delete
 void  FUN_013c7e60();                     // 0x013c7e60
-void  FUN_00692f60();                     // 0x00692f60
-void  FUN_00692850();                     // 0x00692850
-int   FUN_00ab30c0();                     // 0x00ab30c0
 struct C006a17e0 { void FUN_006a17e0(int a, int b); };
 extern int* gField_15fd918;               // 0x015fd918
 
@@ -547,24 +544,105 @@ int FUN_00e81c90(int param_1, int param_2)
     return 1;
 }
 
+// ---- 0x00e81cf0: the cell game mode's static init ----
+void* EffectsManagerPtr();                                   // 0x0067ddd0
+extern "C" char g_14853ac[];                                 // 0x014853ac the node's vtable
+extern "C" char g_1485b78[];                                 // 0x01485b78 "Simulator/Cell/Game"
+extern "C" char g_1485b64[];                                 // 0x01485b64 "Simulator/Cell/Gfx"
+extern "C" char g_1485410[];                                 // 0x01485410 "Simulator/Cell/UI"
+extern "C" char g_15a839c[];                                 // 0x015a839c
+extern "C" int  g_16b44ec;                                   // 0x016b44ec static-init guard bits
+struct cRegNode16 {                                          // 0x016b44d8, a lazily resolved registration node
+    void* mpVtable;
+    int mField4;
+    int mField8;
+    char mResolved;                                          // 0x0c
+    cRegNode16* FUN_00692f60(void* p);                       // 0x00692f60 Construct
+    char FUN_00ab30c0();                                     // 0x00ab30c0
+    bool FUN_00692850();                                     // 0x00692850 Resolve
+};
+extern "C" cRegNode16 g_16b44d8;                             // 0x016b44d8
+struct cProperty16 {
+    char pad0[0x12];
+    short mType;                                             // 0x12
+    bool* FUN_0041e920();                                    // 0x0041e920 GetBool
+};
+struct cPropertyList16 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8();
+    virtual bool Get(unsigned key, cProperty16** out);       // 0x24
+};
+extern "C" cPropertyList16* g_15fd918;                       // 0x015fd918
+struct cMsgListener16 { int mField0; };
+struct cMessageServer16 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8();
+    virtual void AddListener(cMsgListener16* listener, unsigned msg);                  // 0x24
+    virtual void AddCallback(void* cb, int a, unsigned msg, int b, int c);            // 0x28
+};
+struct cEffectsManager16 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
+    virtual void s0c(); virtual void s0d(); virtual void s0e(); virtual void s0f();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s1a(); virtual void s1b();
+    virtual void s1c(); virtual void s1d(); virtual void s1e(); virtual void s1f();
+    virtual void s20(); virtual void s21();
+    virtual void Slot88(unsigned id, int a, void* b);        // 0x88
+};
+struct cCellMode16 {
+    int mField0;
+    cMsgListener16 mListener;                                // 0x04
+    char mFlag8;                                             // 0x08
+    bool FUN_00e81cf0(int unused);                           // 0x00e81cf0
+};
 // @ 0x00e81cf0
-int __fastcall FUN_00e81cf0(int param_1)
+bool cCellMode16::FUN_00e81cf0(int)
 {
-    if ((gField_016b44ec & 1) == 0) {
-        gField_016b44ec |= 1;
-        FUN_00692f60();
-        gField_016b44d8 = &gInitMarker;
+    if ((g_16b44ec & 1) == 0) {
+        g_16b44ec |= 1;
+        g_16b44d8.FUN_00692f60(0);
+        g_16b44d8.mpVtable = g_14853ac;
         atexit(FUN_013c7e60);
     }
-    if (FUN_00ab30c0() == 0)
-        FUN_00692850();
-    gspCellGame = 0;
-    gspCellGfx = 0;
-    gspCellState = 0;
+    if (g_16b44d8.FUN_00ab30c0() == 0)
+        g_16b44d8.FUN_00692850();
+    {
+        void* mem = (void*)FUN_00f473a0(0x51e4, g_1485b78, 0, 0, 0, 0);
+        gspCellGame = mem ? (cCellGame*)FUN_00e646d0(mem) : 0;
+    }
+    {
+        void* mem = (void*)FUN_00f473a0(0x1625c, g_1485b64, 0, 0, 0, 0);
+        gspCellGfx = mem ? (cCellGfx*)FUN_00e647d0(mem) : 0;
+    }
+    {
+        void* mem = (void*)FUN_00f473a0(0x944, g_1485410, 0, 0, 0, 0);
+        gspCellState = mem ? (CellState*)FUN_00e61aa0(mem) : 0;
+    }
     gspCellGame->mByte4121 = 0;
     gspCellGame->mField410c = 0;
     gspCellGame->mField4110 = 0;
-    return 1;
+    ((cMessageServer16*)MessageServer())->AddCallback((void*)FUN_00e81c90, 0, 0x212d3e7, 0, -1);
+    ((cEffectsManager16*)EffectsManagerPtr())->Slot88(0x1010003, 0, g_15a839c);
+    FUN_00e834d0(gspCellGfx->mArray40, 0x14, 0xf);
+    FUN_00e4c8c0();
+    FUN_00e4db10();
+    ((cMessageServer16*)MessageServer())->AddListener(this ? &mListener : 0, 0x4519b5a);
+    ((cMessageServer16*)MessageServer())->AddListener(this ? &mListener : 0, 0x47c1d19);
+    ((cMessageServer16*)MessageServer())->AddListener(this ? &mListener : 0, 0x5120262);
+    ((cMessageServer16*)MessageServer())->AddListener(this ? &mListener : 0, 0x539a4ce);
+    ((cMessageServer16*)MessageServer())->AddListener(this ? &mListener : 0, 0x539a4cf);
+    if (g_15fd918) {
+        cProperty16* prop;
+        if (g_15fd918->Get(0x64a44a8, &prop) && prop->mType == 1)
+            mFlag8 = *prop->FUN_0041e920();
+    }
+    FUN_00e4fe50();
+    return true;
 }
 
 // @ 0x00e81f30
