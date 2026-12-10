@@ -17,10 +17,7 @@ void* __cdecl SP_WindowManager();                 // 0x0067caa0
 void* __cdecl SP_MessageServer();                 // 0x0067dcc0
 void* __cdecl FUN_0067cb30();                      // 0x0067cb30
 void* __cdecl FUN_00666b20(void* out, void* a, unsigned key);
-void  __cdecl FUN_00667ac0(void* self);
-void  __cdecl FUN_00667ae0(void* self);
 void  __cdecl FUN_00668070(void* self);
-void  __cdecl FUN_00667b00(void* self);            // OnLeftMouseDown
 void  __cdecl FUN_0066b00_dummy();
 void  __cdecl WString_Assign(void* dest, const wchar_t* first, const wchar_t* last);
 bool  __cdecl FUN_0087da10(const wchar_t* a, void* b);
@@ -150,6 +147,9 @@ struct FeedItem {
     TailObj* mTail;             // 0x184
 
     bool FUN_00667c80(void* a1, void* msg);
+    void FUN_00667ac0();                       // 0x00667ac0
+    void FUN_00667ae0();                       // 0x00667ae0
+    void FUN_00667b00();                       // 0x00667b00 OnLeftMouseDown
     void FUN_00668000(const wchar_t* s);
     __declspec(noinline) void FUN_00668070();
     void FUN_00668550(unsigned dt);
@@ -175,7 +175,7 @@ bool FeedItem::FUN_00667c80(void* a1, void* msg) {
                 void* r = ((FnPtrV)VT(wm)[18])(wm);
                 if (!FUN_00805150(*(void**)((char*)self + 0xa0), r)) {
                     *(uint8_t*)((char*)self + 0xc1) = 0;
-                    FUN_00667ae0(self);
+                    FUN_00667ae0();
                 }
             }
             if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
@@ -252,7 +252,7 @@ bool FeedItem::FUN_00667c80(void* a1, void* msg) {
             unsigned char b3 = StartBanMode(0x3e9);
             if (!b1 && !b2 && !b3) {
                 *(uint8_t*)((char*)self + 0xc1) = 1;
-                FUN_00667ac0(self);
+                FUN_00667ac0();
             }
         }
         if (*(void**)((char*)msg + 0x18) == *(void**)((char*)self + 0xa0)) return false;
@@ -265,7 +265,7 @@ bool FeedItem::FUN_00667c80(void* a1, void* msg) {
     case 6: {
         if (*(void**)((char*)msg + 4) != *(void**)((char*)self + 0xa0)) return false;
         if (*(int*)((char*)msg + 0x18) != 0x3e8) return false;
-        FUN_00667b00(self);
+        FUN_00667b00();
         return false;
     }
     case 9: {
