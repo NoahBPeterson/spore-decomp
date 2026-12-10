@@ -157,6 +157,7 @@ virtual void v8c();
 virtual void v9c();
 virtual void va0();
     virtual void RefreshModelWorld();                // +0xa4
+    virtual void va8();                              // +0xa8
     virtual void* GetModel();                        // +0xac
     // the same slot as GetModelKey, called with a name (retail's other call sites pass one)
     Vector3* GetModelWorld(const char* name) { return ((Vector3* (__thiscall*)(void*, const char*))(*(void***)this)[0x98 / 4])(this, name); }
@@ -263,6 +264,7 @@ virtual void v2c();
     bool mbHighlighted;                    // +0xdf
     uint8_t padE0[0x108 - 0xe0];
     int mState;                            // +0x108
+    uint8_t pad10c[4];
     int mLevel;                            // +0x110
     uint8_t pad114[0x120 - 0x114];
     bool mbModelDirty;                     // +0x120
@@ -514,14 +516,15 @@ void cNestView_s00e8_e0d0::SetupNestModelKey(cSimulatorObject* pObject)
             int nState = 0;
             if (pObject->mpCreature != 0 && pObject->mpCreature->mb84 != 0)
                 nState = GetDramaMgr()->GetState();
-            if (nState == 0)
-                key.mType = 0x87b2acc2;
-            else if (nState == 1)
-                key.mType = 0x87b2acc3;
-            else
-                key.mType = 0x87b2acc0;
+            switch (nState) {
+            case 0: key.mType = 0x87b2acc2; break;
+            case 1: key.mType = 0x87b2acc3; break;
+            default: key.mType = 0x87b2acc0; break;
+            }
         } else {
-            key.mType = (pObject->mpCreature->mb190 != 0) ? 0xfe29a98e : 0x2d12268b;
+            key.mType = 0xfe29a98e;
+            if (pObject->mpCreature->mb190 == 0)
+                key.mType = 0x2d12268b;
         }
         key.mGroup = 0;
         key.mInstance = 0;

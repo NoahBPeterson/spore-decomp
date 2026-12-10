@@ -114,6 +114,12 @@ struct cEventTimerValue
 
     cFeedbackEvent* Event() { return (cFeedbackEvent*)mKey.mpRef; }
 };
+struct cTimerNode;
+struct cTimerInsertResult                  // eastl pair<iterator, bool>
+{
+    cTimerNode* mpNode;
+    bool        mbInserted;
+};
 struct cTimerNode : public cTreeNode
 {
     cEventTimerValue mValue;              // +0x10
@@ -138,6 +144,7 @@ public:
     void find(cTimerNode** ppOut, cFeedbackEvent** ppKey); // 0x00e5c780
     void InsertNode(cTreeNode** ppOut, int nZero,
                     cEventTimerValue* pValue, int nFlag);  // 0x00cc5c70
+    void InsertUnique(cTimerInsertResult* pOut, const cEventTimerValue* pValue, int nTrueType);   // 0x00cc57c0 (ret 12)
     void reset();
     ~cTimerMap() { NukeSubtree((cTimerNode*)mpNodeParent); }
 };
@@ -1519,10 +1526,10 @@ void __declspec(noinline) cCreatureTimerMap::Read(cSerializer* pSerializer)
 
         cKeyRef key(pEvent);
         cEventTimerValue value(&key.mpRef, timer);
-        cTimerNode* pNode = 0;
-        InsertNode((cTreeNode**)&pNode, 0, &value, 0);
-        if (pNode)
-            pNode->mValue.mTimer = timer;
+        cTimerInsertResult result;
+        InsertUnique(&result, &value, 0);
+        if (!result.mbInserted)
+            result.mpNode->mValue.mTimer = timer;
         if (pEvent)
             pEvent->Release();
     }
