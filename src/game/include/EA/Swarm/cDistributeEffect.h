@@ -151,8 +151,8 @@ struct cDistributeSampleVector : public SpVectorView<cDistributeSample> {
 };
 
 struct cSurfaceObject {
-    virtual int AddRef();                                                            // +0x00
-    virtual int Release();                                                           // +0x04
+    virtual int Release();                                                           // +0x00
+    virtual int AddRef();                                                            // +0x04
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
