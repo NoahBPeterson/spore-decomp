@@ -15,6 +15,17 @@ struct PickupCandidatePrefix {
 typedef char PickupCandidateStateOffset[(offsetof(PickupCandidatePrefix, mPickupState_fc) == 0xfc) ? 1 : -1];
 typedef char PickupCandidatePrefixSize[(sizeof(PickupCandidatePrefix) == 0x100) ? 1 : -1];
 
+// thiscall callees (this in ecx; the callee pops its stack arguments)
+struct cRectArg { int mLeft; int mRight; int mTop; };                                  // 12 bytes pushed by value
+struct cUIMissionCardPanel { void SetPanelArea(cRectArg area); };                      // 0x00e14d00
+struct cPanel { void FUN_00e19350(unsigned int a, int b); };                           // 0x00e19350
+struct cAnimatingCreature_s00a0_3da0 {
+  void FUN_00a04a90(unsigned char a);                                                  // 0x00a04a90
+  void FUN_00a04ab0(unsigned char a);                                                  // 0x00a04ab0
+};
+struct cRefHolder { void* Assign(void* counted); };                                    // 0x00478db0 (RefPtr::operator=)
+extern int gK_150d6d8;                                                                 // 0x0150d6d8
+
 extern "C" {
   int       __cdecl FUN_00e57340(PickupCandidatePrefix* p);
   char      __cdecl FUN_00e4ff10(char* p);
@@ -43,9 +54,7 @@ extern "C" {
   bool      __cdecl FUN_00e53280();
   void*     __cdecl FUN_00b3d400(int a);
   void*     __cdecl FUN_00b3d3f0(int a);
-  void      __cdecl FUN_00e14d00(int a, int b, int c);
   void      __cdecl FUN_00e51580();
-  void      __cdecl FUN_00e19350(int a, int b);
   void      __cdecl FUN_00e17df0(void* p);
   void      __cdecl FUN_00e5da10();
   // --- helpers used by the reconstructed 0xe5ce90 / 0xe5d2b0 / 0xe5d7b0 bodies ---
@@ -55,9 +64,6 @@ extern "C" {
   void*     __cdecl FUN_00e4cc40(void* handle, void** out);      // 0x00e4cc40 thunk -> 0x00e823a0
   void      __cdecl FUN_00e628450(int a, int b, int c, void** out); // 0x00628450 CreateEffectSafe
   void      __cdecl FUN_00e4efb0(int a);                         // 0x00e4efb0 (edi = this)
-  void      __cdecl FUN_00a04a90();                              // 0x00a04a90 derive
-  void      __cdecl FUN_00a04ab0();                              // 0x00a04ab0 derive
-  void      __cdecl FUN_00478db0(void);                          // 0x00478db0 (thiscall helper below)
   void      __cdecl FUN_00e84e40(char* msg);                     // 0x00e84e40 warning reporter
   void      __cdecl FUN_00e83430(int a);                         // 0x00e83430
   void      __cdecl FUN_00e82690(int a, float b);                // 0x00e82690
@@ -434,15 +440,15 @@ void FUN_00e5d7b0(int slot, int arg4) {
 
   FUN_00e83430(key);
   void* card = ((void* (__cdecl*)())FUN_00b3d400)();
-  ((void (__thiscall*)(void*, int, int, int))FUN_00e14d00)
-      (card, 0, 0x00b1b104, *(int*)0x0150d6d8);
+  cRectArg area = { key, 0x00b1b104, gK_150d6d8 };
+  ((cUIMissionCardPanel*)card)->SetPanelArea(area);
   FUN_00e51580();
   if (FUN_00e530e0() < 1)
     FUN_00e82d10((int)0x83932384);
 
   FUN_00e4fac0((char*)(*(int*)(game + 0x5190) + 0x34));
   void* panel = ((void* (__cdecl*)())FUN_00b3d3f0)();
-  ((void (__thiscall*)(void*, int, int))FUN_00e19350)(panel, -0xf, key);
+  ((cPanel*)panel)->FUN_00e19350(-0xf, key);
 
   void* refresh = ((void* (__cdecl*)())FUN_00b3d400)();
   if (refresh != 0)
@@ -498,8 +504,8 @@ void FUN_00e5ce90(int* rawSelf, int spriteHandle, int variant, int* layer, char 
     int* o = (int*)MakeEffectModel(other, &scratch);
     self->m_model = (void*)o;
     if (o != 0) {
-      ((void (__thiscall*)(void*, int))FUN_00a04a90)(o, 0);
-      ((void (__thiscall*)(void*, int))FUN_00a04ab0)(o, 0);
+      ((cAnimatingCreature_s00a0_3da0*)o)->FUN_00a04a90(0);
+      ((cAnimatingCreature_s00a0_3da0*)o)->FUN_00a04ab0(0);
       ((void (__thiscall*)(void*, int, int))((void**)Vt(o))[1])(o, 0, 0);
     }
     ReleaseSmart(self);
@@ -507,7 +513,7 @@ void FUN_00e5ce90(int* rawSelf, int spriteHandle, int variant, int* layer, char 
     void* fac = *(void**)(gfx + 0x161cc);
     int* eff = (int*)((void* (__thiscall*)(void*, int, int, int))((void**)Vt(fac))[3])
                      (fac, arg6, arg8, 0);
-    ((void (__thiscall*)(void*, int*))FUN_00478db0)(&self->m_effect, eff);
+    ((cRefHolder*)&self->m_effect)->Assign(eff);
     EffectObj* e = (EffectObj*)self->m_effect;
     e->m_flags |= 4;
     e->m_v4[0] = *(int*)0x015a7bbc;
@@ -542,8 +548,8 @@ void FUN_00e5ce90(int* rawSelf, int spriteHandle, int variant, int* layer, char 
         int scratch = 0;
         int* o = (int*)MakeEffectModel(other, &scratch);
         if (o != 0) {
-          ((void (__thiscall*)(void*, int))FUN_00a04a90)(o, 0);
-          ((void (__thiscall*)(void*, int))FUN_00a04ab0)(o, 0);
+          ((cAnimatingCreature_s00a0_3da0*)o)->FUN_00a04a90(0);
+          ((cAnimatingCreature_s00a0_3da0*)o)->FUN_00a04ab0(0);
           ((void (__thiscall*)(void*, int, int))((void**)Vt(o))[1])(o, 0, 0);
           self->m_slots[self->m_count++] = o;
         }
