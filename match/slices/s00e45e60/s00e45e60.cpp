@@ -8,7 +8,9 @@ struct QueryObject {
 
 // @ 0x00e45e60
 void* QueryObject::QueryInterface(uint32_t id) {
-  if (id == 0xee3f516e || id == 0x14e255be)
+  if (id == 0xee3f516e)
+    return this;
+  if (id == 0x14e255be)
     return this;
   return id == 0x2f009dd0 ? this : 0;
 }
