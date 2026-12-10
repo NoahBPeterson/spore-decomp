@@ -15,4 +15,3 @@ extern "C" int __fastcall FUN_007b10a0(char* self, int edx_unused)
     ((C_007b1040*)((int)(self)))->FUN_007b1040((unsigned int)(((int)(t1007 + (int)1))));
     return (int)(((int)(t1007)));
 }
-
