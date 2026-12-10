@@ -703,15 +703,13 @@ extern "C" void FUN_00726c20(void* p, float f, int one, void* p4);
 extern "C" void FUN_00725130(void* p);
 extern "C" void FUN_00735a90(void* p);
 extern "C" void FUN_00737ef0(void* p);
-extern "C" void FUN_00733070(int n, void* alloc);
+struct IdxVecRaw { void Init(int n, void* alloc); };  // 0x00733070
 extern "C" void FUN_0047c800(void** srcPtr, void* begin, void* end, void* dst, void* src);
-extern "C" void FUN_00723af0(void* dst, void* end, void* src);
+struct Vec56Raw { void DoAssign(void* first, void* last, void* tag); };  // 0x00723af0
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
 extern "C" void FUN_00726960(void* begin, void* end);
 extern "C" void FUN_00720070(void* p);
-extern "C" void FUN_00723930(void* p);
-extern "C" void FUN_00723a70(void* dst, void* src);
 extern "C" void FUN_00723cb0(void* pos, void* oldEnd, void* newEnd);
 extern "C" void* FUN_00723c20(void* begin, void* pos, void* dst);
 extern "C" void FUN_00720c20(void* begin, void* pos, void* dst);
@@ -733,8 +731,9 @@ extern "C" void FUN_00723bf0(int first, int last, int tmp);
 
 struct Elem68 {
     char mData[0x68];
-    void Destroy() { FUN_00723930(this); }
-    void CopyCtor(void* src) { FUN_00723a70(this, src); }
+    Elem68() {}
+    Elem68(const Elem68& o);                    // 0x00723930
+    Elem68& operator=(const Elem68& o);         // 0x00723a70
     void Init() {
         int* p = (int*)mData;
         p[0] = -1; p[1] = 0; p[2] = 0; p[3] = -1; p[4] = -1;
@@ -761,7 +760,7 @@ struct UVGenJobInfo {
     void* mField0C; void* mField10; void* mField14; void* mField18; void* mField1C;
     int mField20; eastl::vector_s004c_f770<eastl::Word32> mWords; void* mField34;  // +0x24 (the stand-in has a 4-byte allocator; retail's is 8)
     void* mField38; void* mField3C; void* mField40;
-    UVGenJobInfo* Init(void* src, int mode, const eastl::Word32* p4, void* p5);
+    UVGenJobInfo* Init(void* src, int mode, const eastl::Word32* p4, void* p5, int p6);
     void Destroy();
 };
 struct UVGenJobBase0 { virtual void Slot0(); ~UVGenJobBase0() {} };
@@ -3151,14 +3150,16 @@ void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
     }
 }
 
+extern "C" char g_140d0d4[];  // UVGenJobInfoObj vtable (cILayer part)
+extern "C" char g_140d0d0[];  // UVGenJobInfoObj vtable (GmeRefCount part)
 // @ 0x007280b0
-UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, const eastl::Word32* p4, void* p5)
+UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, const eastl::Word32* p4, void* p5, int p6)
 {
     int* s = (int*)src;
-    mVtbl0 = 0;
-    mVtbl1 = 0;
+    mVtbl0 = (void*)g_140d0d4;
+    mVtbl1 = (void*)g_140d0d0;
     mRefCount = 0;
-    FUN_00733070((s[1] - s[0]) >> 2, (char*)src + 0xc);
+    ((IdxVecRaw*)&mField0C)->Init((s[1] - s[0]) >> 2, (char*)src + 0xc);
     FUN_0047c800((void**)&src, *(void**)src, ((void**)src)[1], mField0C, src);
     mField10 = src;
     mField20 = mode;
@@ -3172,7 +3173,7 @@ UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, const eastl::Word32* p4, v
     if (p4)
         mWords.DoAssignFromIterator(p4, p4 + count, eastl::random_access_iterator_tag());
     if (p5)
-        FUN_00723af0(p5, (char*)p5 + count * 0x38, src);
+        ((Vec56Raw*)&mField38)->DoAssign(p5, (char*)p5 + count * 0x38, src);
     return this;
 }
 
@@ -3209,28 +3210,29 @@ void ClusterVec::Resize(unsigned n)
 void Vec68::Insert(Elem68* pos, Elem68* value)
 {
     if (mpEnd != mpCap) {
+        Elem68* src = value;
         if (pos <= value && value < mpEnd)
-            ++value;
+            ++src;
         if (mpEnd)
-            FUN_00723930(mpEnd - 1);
+            ::new (mpEnd) Elem68(*(mpEnd - 1));
         FUN_00723cb0(pos, mpEnd - 1, mpEnd);
-        FUN_00723a70(value, value);
+        *pos = *src;
         ++mpEnd;
         return;
     }
 
     int cap = (int)(mpEnd - mpBegin);
     cap = (cap == 0) ? 1 : cap * 2;
-    Elem68* buf = (Elem68*)operator_new(cap * 0x68, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    Elem68* buf = cap ? (Elem68*)operator_new(cap * 0x68, "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     Elem68* mid = (Elem68*)FUN_00723c20(mpBegin, pos, buf);
     FUN_00720c20(mpBegin, pos, buf);
     if (mid)
-        FUN_00723930(value);
+        ::new (mid) Elem68(*value);
     Elem68* newEnd = (Elem68*)FUN_00723c20(pos, mpEnd, mid + 1);
     FUN_00720c20(pos, mpEnd, mid + 1);
     if (mpBegin && *((int*)mpBegin - 1) != 0)
-        FUN_00723930(mpBegin);
+        EASTL_allocator_deallocate(mpBegin);
     mpBegin = buf;
     mpEnd = newEnd;
     mpCap = buf + cap;
