@@ -767,7 +767,7 @@ int *__fastcall FUN_007965c0(int *pPose)
     p[26] = 1.0f;
     pPose[0x20] = 0;
     pPose[0x21] = 0;
-    pPose[0x22] = 0xc2e4e0;
+    pPose[0x22] = (int)&FUN_00c2e4e0;
     pPose[0x23] = 0;
     pPose[0x24] = 0;
     *(char *)(pPose + 0x25) = 0;
