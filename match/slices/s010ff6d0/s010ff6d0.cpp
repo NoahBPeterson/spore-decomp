@@ -138,12 +138,12 @@ void* HK_CALL hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry* entry, v
 	void* shapeB = (void*)input.m_bodyB->m_shape;
 	void* shapeA = (void*)input.m_bodyA->m_shape;
 
-	if (((hkConvexShapeView*)shapeB)->getType() == 6)
-		hkGsk_initVertexCache(shapeA, shapeB, &input.m_aTb);
-	else
-		hkGsk_initFaceCache(shapeA, shapeB, &input.m_aTb);
-
 	hkGskCache* c = (hkGskCache*)cache;
+	if (((hkConvexShapeView*)shapeB)->getType() == 6)
+		c->initVertexCache(shapeA, shapeB, &input.m_aTb);
+	else
+		c->initFaceCache(shapeA, shapeB, &input.m_aTb);
+
 	const int zero = 0;
 	entry->m_numContactPoints = 0;
 	*(int*)((char*)cache + 0xc) = zero;
@@ -169,25 +169,25 @@ void HK_CALL hkPredGskAgent3_sepNormal(const hkAgent3Input& input, void* agentDa
 	char      featureB_raw[164];
 	hkVector4* featureB = (hkVector4*)featureB_raw;
 	(void)featureB;
-	float featureInfo[8];
+	hkGsk gsk;
+	hkVector4 featureDir;
 
-	featureInfo[1] = 0.0f;
-	featureInfo[0] = 0.0f;
+	gsk.m_numA = numA;
+	gsk.m_numB = numB;
 
 	shapeA->getSupportingVertices((const unsigned short*)agentData, numA, featureA);
 	shapeB->getSupportingVertices((const unsigned short*)((const char*)agentData + idOfsA * 2), numB,
 	                              featureB);
 
-	hkGsk_getClosestFeature(shapeA, shapeB, &input.m_aTb, featureInfo);
+	gsk.getClosestFeature(shapeA, shapeB, &input.m_aTb, (float*)&featureDir);
 
-	if (featureInfo[1] != 0.0f)
-		hkGsk_updateVertexCache(featureInfo);
+	if (gsk.m_hasFeature)
+		gsk.sortFeatureIndices(agentData);
 
 	const hkTransform* transA = (const hkTransform*)input.m_bodyA->m_motion;
-	const float f0 = featureInfo[0], f1 = featureInfo[1], f2 = featureInfo[2], f3 = featureInfo[3];
-	normal.x = f0 * transA->m_rot[0].x + f2 * transA->m_rot[1].x + f3 * transA->m_rot[2].x;
-	normal.y = f0 * transA->m_rot[0].y + f2 * transA->m_rot[1].y + f3 * transA->m_rot[2].y;
-	normal.z = f0 * transA->m_rot[0].z + f2 * transA->m_rot[1].z + f3 * transA->m_rot[2].z;
+	normal.x = featureDir.x * transA->m_rot[0].x + featureDir.y * transA->m_rot[1].x + featureDir.z * transA->m_rot[2].x;
+	normal.y = featureDir.x * transA->m_rot[0].y + featureDir.y * transA->m_rot[1].y + featureDir.z * transA->m_rot[2].y;
+	normal.z = featureDir.x * transA->m_rot[0].z + featureDir.y * transA->m_rot[1].z + featureDir.z * transA->m_rot[2].z;
 	normal.w = 0.0f;
-	normal.w = (featureInfo[4] - shapeA->m_radius) - shapeB->m_radius;
+	normal.w = (featureDir.w - shapeA->m_radius) - shapeB->m_radius;
 }
