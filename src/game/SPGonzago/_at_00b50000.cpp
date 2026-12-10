@@ -534,7 +534,7 @@ struct Pair8 { int a, b; };
 struct Ext {
     u32_s00b5_1b00   FUN_00c763d0(u32_s00b5_1b00);
     int*  FUN_00b51780(void*, u32_s00b5_1b00);
-    int*  FUN_00b51780(void*, const uint*);   // 0x00b51780
+    int*  FUN_00b51780(void*, const unsigned*);   // 0x00b51780
     void  FUN_00833840(void*, void*);
     int*  FUN_00645ed0(void*, void*);
     void  FUN_00b4f930(void*, void*, void*);
