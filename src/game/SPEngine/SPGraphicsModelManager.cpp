@@ -693,6 +693,7 @@ static __forceinline int cModelInstance_IntersectsSphere(void* inst, const float
     return ((cModelInstanceQ*)inst)->IntersectsSphere(pos, xf, b);
 }
 void  translateTransform(void* out, void* a, const void* b);
+void  FUN_006271a0(void* out, void* a, const void* b);   // 0x006271a0 same function as translateTransform
 struct CullModel_s0074_8800 {
     unsigned char pad0[0x0c];
     uint32_t mFlags;         // +0x0c
@@ -1423,7 +1424,7 @@ struct CookieRef {
       }
     }
   }
-  CookieRef& operator=(const CookieRef& o);   // 0x00609ea0 AutoRefCount<cCookie>::operator=
+  CookieRef& FUN_00609ea0(const CookieRef& o);   // 0x00609ea0 AutoRefCount<cCookie>::operator=
 };
 struct cB4Obj {
   uint32_t first;
@@ -1431,6 +1432,7 @@ struct cB4Obj {
   void* FUN_007454f0();           // 0x007454f0
 };
 struct cModelWorld_s0074_d4b0;
+#pragma pack(push, 4)   // retail puts the 64-bit mask at +0x4c
 struct cModelNode {
   cModelNode* mpNext;       // +0x00
   cModelNode* mpPrev;       // +0x04
@@ -1460,6 +1462,7 @@ struct cModelNode {
   cModelNode(cModelWorld_s0074_d4b0* world);   // 0x00746e50
   void* Obj() { return (char*)this + 8; }
 };
+#pragma pack(pop)
 struct cFixedAlloc {          // EA::Allocator fixed pool at 0x0162ed08
   char pad[0x10];
   void** mpFree;              // +0x10 (0x0162ed18) head of the free list
@@ -2615,6 +2618,7 @@ void DrawRecord_CtorProto(void* owner);
 struct cSPTransform_s0074_7920 {
     unsigned short mFlags; unsigned short mModificationCount;
     Vec3 mTranslation; float mScale; float mRotation[9];
+    void FUN_004ff6d0(Vec3* p);   // 0x004ff6d0 BackTransformPoint
 };
 void* operator_new(uint32_t n, const char* name, int a, int b, const char* file, int line);
 struct CullModel_s0074_7920 {
@@ -4537,7 +4541,7 @@ void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* ou
         (*(void(__thiscall**)(void*))((char*)(*(void**)q) + 4))(q);
     }
     if (p->mCookie2 == 0 && p->mProps != 0) {
-        void* variant[4] = { 0, 0, 0, 0 };
+        void* variant[4];
         if ((*(bool(__thiscall**)(void*, uint32_t, void*))
                   ((char*)(**(void***)&p->mProps) + 0x24))(p->mProps, 0xf9efc0, variant)) {
             uint32_t* key = VariantTypeTraits_Key_GetTPTR_00454b10(variant[0]);
@@ -4554,7 +4558,7 @@ void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* ou
                     ++i;
                 if (i == 6)
                     return;
-                ((CookieRef*)&p->mCookie2)->operator=(ref);
+                ((CookieRef*)&p->mCookie2)->FUN_00609ea0(ref);
                 FUN_007453d0(((AutoRefSlot*)&anim[i])->Release(), ref.p, p->mCreateFlags);
                 ref.p->FUN_0073ab40(anim[i]);
                 *((uint8_t*)p + 0xd0) = (uint8_t)i;
@@ -4811,7 +4815,7 @@ struct PickQuery_00746cf0 {
 };
 bool __fastcall FUN_00746cf0(void* self, int, float x, float y, void* viewer)
 {
-    uint8_t any = 0;
+    bool any = false;
     int hit = 0;
     float best = 0.0f;
     float dist;
@@ -4822,14 +4826,15 @@ bool __fastcall FUN_00746cf0(void* self, int, float x, float y, void* viewer)
     query.mKind = 4;
     query.mFlag = any;
     query.mCallback = (void*)FUN_00743b20;
+    char* n = *(char**)((char*)self + 0x14);
     char* end = (char*)self + 0x10;
-    for (char* n = *(char**)((char*)self + 0x14); n != end; n = (char*)RBTreeIncrement(n)) {
+    for (; n != end; n = (char*)RBTreeIncrement(n)) {
         void* obj = *(void**)(n + 0x14);
         if (*((char*)obj + 0x24) != 0) {
             int r = (*(int(__thiscall**)(void*, void*, void*, float*, void*))
                      (*(char**)obj + 0x28))(obj, vecA, vecB, &dist, &query);
             if (r && dist > best) { best = dist; hit = r; }
-            any = 1;
+            any = true;
         }
     }
     if (hit) {
@@ -5075,7 +5080,7 @@ void FUN_00747340(int param_1)
         if (*(int*)(b + 0x9c + i * 4) != 0) {
             *(char*)(b + 0xcc + i) = (char)slotIndex;
             cCookie* ck = *(cCookie**)(b + 0x9c + i * 4);
-            uint32_t* slot = (uint32_t*)(b + 0xb4 + i * 4);
+            uint32_t* slot = (uint32_t*)(b + 0xb4 + slotIndex * 4);
             FUN_007453d0(((AutoRefSlot*)slot)->Release(), ck, *(uint32_t*)(b + 0x138));
             ck->FUN_0073ab40(*slot);
             ++slotIndex;
@@ -5565,8 +5570,15 @@ int* FUN_00748470(int first, int last, int* dst)
 }
 
 // @ 0x00748530
-int FilterModelSphere(CullModel_s0074_7920* model, float* pos, SphereArg* arg)
+int FilterModelSphere(CullModel_s0074_7920* model, float* pos, float radius, SphereArg* arg)
 {
+    cSPTransform_s0074_7920 local;
+    memset(&local, 0, sizeof(local));
+    local.mTranslation.x = g_f162eb0c;
+    local.mTranslation.y = g_f162eb10;
+    local.mTranslation.z = g_f162eb14;
+    local.mScale = g_f1485720;
+    Matrix3_Assign(local.mRotation, &g_m162ec4c);
     if (!(model->mFlags & 1)) return 1;
     if (!((arg->a == 0 && arg->b == 0) ||
           (model->mMaskB & arg->b) != 0 || (model->mMaskA & arg->a) != 0))
@@ -5576,13 +5588,6 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, SphereArg* arg)
     if (arg->cb != 0 && !arg->cb((char*)model + 8))
         return 1;
     unsigned char b = ((arg->f & 1) && ((model->mFlags >> 8) & 1)) ? model->mC0 : arg->e;
-    cSPTransform_s0074_7920 local;
-    memset(&local, 0, sizeof(local));
-    local.mTranslation.x = g_f162eb0c;
-    local.mTranslation.y = g_f162eb10;
-    local.mTranslation.z = g_f162eb14;
-    local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_m162ec4c);
     cSPTransform_Assign(&local, model->mXform);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
         local.mModificationCount++;
@@ -5591,12 +5596,28 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, SphereArg* arg)
     float dx = pos[0] - local.mTranslation.x;
     float dy = pos[1] - local.mTranslation.y;
     float dz = pos[2] - local.mTranslation.z;
-    float reach = model->mRadius * local.mScale;
-    if (dx * dx + dy * dy + dz * dz < reach * reach) {
-        if (b != 0 && model->mBoxMinX <= model->mBoxMaxX)
-            return BoxDistSq(pos, 0.0f, &model->mBoxMinX) == 0;
+    float reach = model->mRadius * local.mScale + radius;
+    if (reach * reach <= dx * dx + dy * dy + dz * dz)
+        return 1;
+    if (b >= 3 && model->mInst1 != 0 && *(int*)((char*)model->mInst1 + 0xcc) != 0) {
+        char tmp[56];
+        FUN_006271a0(tmp, model->mTransform, &local);
+        return cModelInstance_PickLine(model->mInst1, pos, radius, tmp, b == 3) == 0;
     }
-    return 1;
+    if (b >= 2 && model->mInst2 != 0 && *(int*)((char*)model->mInst2 + 0xcc) != 0) {
+        char tmp[56];
+        FUN_006271a0(tmp, model->mTransform, &local);
+        return cModelInstance_PickLine(model->mInst2, pos, radius, tmp, true) == 0;
+    }
+    if (b >= 1 && model->mBoxMinX <= model->mBoxMaxX) {
+        Vec3 p = { pos[0], pos[1], pos[2] };
+        float r = radius;
+        local.FUN_004ff6d0(&p);
+        if (local.mScale != g_f1485720)
+            r = radius / local.mScale;
+        return BoxDistSq(&p.x, r, &model->mBoxMinX) == 0;
+    }
+    return 0;
 }
 
 // @ 0x00748800
@@ -7013,7 +7034,7 @@ void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags
   n->mCreateFlags = flags;
   {
     // n->mCookie = res (AutoRefCount<cCookie>::operator=)
-    ((CookieRef*)&n->mCookie)->operator=(res);
+    ((CookieRef*)&n->mCookie)->FUN_00609ea0(res);
   }
   cCookie* ck = res.p;
   n->mRadius = ck->mScale;

@@ -149,6 +149,18 @@ void GetDayOfWeekStringStub(int day, cEAWString16* out, bool useResource)
   }
 }
 
+extern "C" __int64 __stdcall FUN_011e09e0(int dividendLo, int dividendHi, int divisorLo, int divisorHi);   // 0x011e09e0 _alldiv
+union Int64Words {
+  __int64 q;
+  struct { int lo, hi; };
+};
+static __forceinline __int64 Div64(__int64 a, int b)
+{
+  Int64Words w;
+  w.q = a;
+  return FUN_011e09e0(w.lo, w.hi, b, 0);
+}
+
 // @ 0x005cd340
 bool GetTimeStringStub(__int64 time, cEAWString16* out)
 {
@@ -159,8 +171,8 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
   now.Set(2);
   __int64 local = GetLocalTimeBias() + time;
   __int64 elapsed = now.mnSeconds - local;
-  __int64 weekNow = now.mnSeconds / 604800;
-  __int64 weekThen = local / 604800;
+  __int64 weekNow = Div64(now.mnSeconds, 604800);
+  __int64 weekThen = Div64(local, 604800);
 
   if (out->mpBegin != out->mpEnd) {
     *(wchar_t*)out->mpBegin = 0;
@@ -177,14 +189,14 @@ bool GetTimeStringStub(__int64 time, cEAWString16* out)
     return true;
   }
   if (elapsed < 3600) {
-    g_15ee298->mMinutes = (unsigned int)(elapsed / 60);
+    g_15ee298->mMinutes = (unsigned int)Div64(elapsed, 60);
     SP::cString text;
     text.Load(0x7c6511a1, 0x5b175f1, L"*Minutes Ago*");
     out->Append(text.c_str());
     return true;
   }
   if (elapsed < 86400) {
-    g_15ee298->mHours = (unsigned int)(elapsed / 3600);
+    g_15ee298->mHours = (unsigned int)Div64(elapsed, 3600);
     SP::cString text;
     text.Load(0x7c6511a1, 0x5b175f2, L"*Hours Ago*");
     out->Append(text.c_str());

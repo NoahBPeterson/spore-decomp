@@ -441,6 +441,8 @@ static inline int FloatToInt(float f) { __asm cvtss2si eax, f }
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 void  operator delete[](void* p);
 void  operator delete(void* p); // 0x00f47380
+void __cdecl FUN_00f47380(void* p);   // 0x00f47380 operator delete
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, size_t n);   // 0x011e0744 memcpy
 inline void* operator new(size_t, void* p) throw() { return p; }
 namespace EA {
 namespace ResourceMan {
@@ -774,7 +776,7 @@ struct KeyHash_s0060_0e80 {
 namespace eastl {
 struct allocator_s0060_0e80 {
   void* allocate(size_t n) { return operator new[](n, "Editor", 0, 0, "allocator.h", 0xd1); }
-  void deallocate(void* p) { operator delete(p); }
+  void deallocate(void* p) { FUN_00f47380(p); }
 };
 }
 namespace eastl {
@@ -801,7 +803,8 @@ class basic_string_s0060_0e80 {
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 1;
   }
-  void AllocateSelf(size_type n);
+  void FUN_00429760(size_type n);   // 0x00429760
+  void AllocateSelf(size_type n) { FUN_00429760(n); }
   T* DoAllocate(size_type n) { return (T*)mAllocator.allocate(n * sizeof(T)); }
   void DoFree(T* p, size_type) { if (p) mAllocator.deallocate(p); }
   void DeallocateSelf() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (size_type)(mpCapacity - mpBegin)); }
@@ -813,7 +816,7 @@ class basic_string_s0060_0e80 {
     *mpEnd = 0;
   }
   static T* CharStringUninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDestination) {
-    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(T));
+    FUN_011e0744(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(T));
     return pDestination + (pSourceEnd - pSource);
   }
   iterator erase(iterator pFirst, iterator pLast) {
@@ -2029,7 +2032,7 @@ typedef eastl::hashtable_s0060_3820<KeyGuidPair_s0060_3820, EA::ResourceMan::Key
 struct ConfigIdVec14 {   // eastl::vector<uint32_t> as retail inlines it: the array is freed when its size header is nonzero
   uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
   ConfigIdVec14() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~ConfigIdVec14() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete(mpBegin); }
+  ~ConfigIdVec14() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) FUN_00f47380(mpBegin); }
 };
 struct ConfigManagerStub14 {
   PV_s0060_3820(0) PV_s0060_3820(1) PV_s0060_3820(2) PV_s0060_3820(3) PV_s0060_3820(4) PV_s0060_3820(5) PV_s0060_3820(6) PV_s0060_3820(7) PV_s0060_3820(8) PV_s0060_3820(9) PV_s0060_3820(10)
@@ -3146,7 +3149,8 @@ struct VecMap14 {
   uint8_t pad0c[8];                              // +0x0c
   uint8_t mCompare;                              // +0x14
   uint8_t pad15[3];
-  __declspec(noalias) uint32_t& operator[](const uint32_t& key); // 0x00564a10
+  __declspec(noalias) uint32_t& FUN_00564a10(const uint32_t& key); // 0x00564a10
+  __declspec(noalias) uint32_t& operator[](const uint32_t& key);   // 0x00564a10, same function as FUN_00564a10
   Pair8* find(const uint32_t& key);              // 0x00ea9bb0
 };
 struct LayoutFind14 {
@@ -3243,10 +3247,11 @@ void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
   ConfigIdVec14 ids;
   ConfigManager_s0060_3820()->vt38(&ids);
   if (g_151d5b4[0]) {
+    VecMap14* map = &mData;
     for (const uint32_t* pId = g_151d5b4; *pId; ++pId) {
       if (!bDefaultsOnly) {
-        Pair8* it = LowerBoundPair14(mData.mpBegin, mData.mpEnd, pId, mData.mCompare);
-        if (it == mData.mpEnd || *pId < it->first) it = mData.mpEnd;
+        Pair8* it = LowerBoundPair14(map->mpBegin, map->mpEnd, pId, map->mCompare);
+        if (it == map->mpEnd || *pId < it->first) it = map->mpEnd;
         if (it->second != 0xffffffffu) continue;
       }
       uint32_t* pFound = ids.mpEnd;
@@ -3259,7 +3264,7 @@ void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
         value = ConfigManager_s0060_3820()->vt30(*pId);
       else
         value = ConfigManager_s0060_3820()->vt34(*pId);
-      mData[*pId] = value;
+      map->FUN_00564a10(*pId) = value;
     }
   }
 }
@@ -3267,7 +3272,7 @@ void GraphicsTabF10::load_config_options(bool bDefaultsOnly, bool bUseDefaults)
 // @ 0x00603920
 void GraphicsTabF10::init_lmh_control(uint32_t id)
 {
-  const uint32_t target = mData[id];
+  const uint32_t target = mData.FUN_00564a10(id);
   WinA14* w = (WinA14*)mLayout.FindWindowByID(mId, 1);
   ListWin14* list = (ListWin14*)w->vtf0(id, 1);
   if (list) {
@@ -3294,8 +3299,10 @@ void GraphicsTabF10::load_list_options(SP::cPropertyList* pList)
   if (g_151d5b4[0]) {
     for (const uint32_t* pId = g_151d5b4; *pId; ++pId) {
       const EA::Variant* var;
-      if (pList && pList->GetProperty(*pId, &var) && var->mTypeId == EA::Variant::kTypeUint32)
-        mData[*pId] = *var->GetUint32();
+      if (pList && pList->GetProperty(*pId, &var) && var->mTypeId == EA::Variant::kTypeUint32) {
+        const uint32_t* pValue = (var->mFlags & 0x30) ? (const uint32_t*)var->mPointer.mpData : &var->mUint32;
+        mData.FUN_00564a10(*pId) = *pValue;
+      }
     }
   }
   load_config_options(false, false);
@@ -3354,9 +3361,9 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
       on_data_changed();
       return true;
     }
-    mData[key] = pMsg->mParam14;
+    mData.FUN_00564a10(key) = pMsg->mParam14;
     if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
-      mData[0x472a9c4] = 0;
+      mData.FUN_00564a10(0x472a9c4) = 0;
     on_data_changed();
     return true;
   }
@@ -3364,21 +3371,21 @@ bool GraphicsTabF10::DoMessageTab(void* pWindow, const Msg14* pMsg)
     uint32_t v = pMsg->mParam14;
     eastl::string16_s0060_0e80 text;
     WStr_Format14(&text, g_13fa490, v);
-    mData[0x46170a4] = v >> 8;
+    mData.FUN_00564a10(0x46170a4) = v >> 8;
     if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
-      mData[0x472a9c4] = 0;
+      mData.FUN_00564a10(0x472a9c4) = 0;
     on_data_changed();
     return true;
   }
   if (pMsg->mType == 0x17 && pMsg->mParam0c == 0x472a5c0) {
     if (mbOnDataChanged != true && (uint32_t)(mpProfileEnd - mpProfileBegin) > 0u)
-      mData[0x472a9c4] = 0;
+      mData.FUN_00564a10(0x472a9c4) = 0;
     load_config_options(true, true);
     on_data_changed();
     return true;
   }
   if (pMsg->mType == 0x4cab02d) {
-    mData[0x46170a1] = pMsg->mParam10;
+    mData.FUN_00564a10(0x46170a1) = pMsg->mParam10;
     return true;
   }
   return false;
@@ -3563,19 +3570,19 @@ bool cLastTab::OnModalWindowEnd(uint32_t result)
   mConfigID = 0;
   mViewID = 0;
   switch (result) {
-  case 0x16554c00:
+  case 0x1654c00:
     mConfigID = 0x679b833; mViewID = 0x679bebd;
     break;
-  case 0x16554c01:
+  case 0x1654c01:
     mConfigID = 0x679b85e; mViewID = 0x679bed6;
     break;
-  case 0x16554c02:
+  case 0x1654c02:
     mConfigID = 0x679b868; mViewID = 0x679bee7;
     break;
-  case 0x16554c04:
+  case 0x1654c04:
     mConfigID = 0x679b873; mViewID = 0x679bef7;
     break;
-  case 0x16554c05:
+  case 0x1654c05:
     mConfigID = 0x679b880; mViewID = 0x679bf0b;
     break;
   default:
@@ -3623,7 +3630,7 @@ void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint3
   }
   if (g_151d5b4[0]) {
     for (const uint32_t* pId = g_151d5b4; *pId; ++pId)
-      mData[*pId] = 0xffffffffu;
+      mData.FUN_00564a10(*pId) = 0xffffffffu;
   }
   init_profile_data();
   load_config_options(true, false);
