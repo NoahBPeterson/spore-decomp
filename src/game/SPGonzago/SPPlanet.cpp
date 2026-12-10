@@ -2765,6 +2765,7 @@ struct XformOps {
     Xform* Assign(const void* src);  // 0x537dc0
 };
 void* __cdecl translateTransform(void* out, void* src, void* xform);   // 0x6271a0
+uint64_t __cdecl __allshl(uint64_t value, uint32_t count);             // 0x11e06e0
 struct Mgr_s00b0_7980
 {
     bool     FindExisting(Range* out, void* key, uint32_t kind, uint32_t count, Group* g);          // 0xb034f0 (ret 0x14)
@@ -5779,6 +5780,8 @@ uint32 cFruitGroupOps::FindNth(uint32 a, uint32 b, uint32 c) // a=m58, b=m50, c=
     return 0;
 }
 
+uint32 __cdecl FUN_011e08d0(uint32 hi, uint32 lo, int sh);   // 0x011e08d0 (64-bit shift right)
+void  __cdecl FUN_011e06e0(uint32* out, int sh);          // 0x011e06e0 (returns edx:eax)
 // @ 0x00b033b0
 void cFruitGroup::FillSlots(cFruitGroup* group)
 {
@@ -5787,14 +5790,13 @@ void cFruitGroup::FillSlots(cFruitGroup* group)
     if (node == 0)
         return;
     // popcount of the high dword of the 64-bit "used slot" mask at +0x48/+0x4c
-    uint64 used = ((uint64)group->m4c << 32) | group->m48;
-    int nShift = 0x20;
-    uint32 hi = (uint32)(used >> nShift);
+    uint32 hi = FUN_011e08d0(group->m4c, group->m48, 0x20);
     uint32 v = hi - (hi >> 1 & 0x55555555);
     v = (v >> 2 & 0x33333333) + (v & 0x33333333);
     uint32 count = ((v >> 4) + v & 0x0f0f0f0f) * 0x01010101 >> 24;
     for (uint32 i = 0; i < count; ++i) {
-        uint64 mask = (uint64)1 << i;
+        uint64 mask;
+        FUN_011e06e0((uint32*)&mask, (int)i);  // mask = 1 << i
         uint32 ml = (uint32)mask;
         uint32 mh = (uint32)(mask >> 32);
         if ((ml & group->m48) != 0 || (mh & group->m4c) != 0)
@@ -7881,7 +7883,7 @@ bool Mgr_s00b0_7980::FUN_00b08260(uint32_t eventId, SimEvent* ev)
                         translateTransform(&tmp, (char*)o->mpMatrixA4 + i * 0x38, &o->mXform58);
                         ((XformOps*)((char*)transforms + slot * 0x4c))->Assign(&tmp);
                         if (bits) {
-                            uint64_t mask = (uint64_t)1 << i;
+                            uint64_t mask = __allshl(1, i);
                             if ((bits->mMaskLo & (uint32_t)mask) == 0 &&
                                 (bits->mMaskHi & (uint32_t)(mask >> 32)) == 0)
                                 ((SlotOwner*)this)->SetShadow(slot, 0.0f);
@@ -8200,6 +8202,9 @@ Scatter::Scatter(const Scatter &src)
 // ---- F09740 / Place from slice s00b09570 (landed by hand: the module spells the callees differently)
 extern "C" Mgr  *FUN_00b3d440_p9();
 struct PtrVecOps {
+    void* mpBegin;
+    void** mpEnd;
+    void** mpCap;
     void DoInsertValue(void *pPos, void *const *ppValue);  // 0x00aea5d0 (ret 8, this in ecx)
 };
 struct HavokSysOps {
@@ -8263,15 +8268,16 @@ Scatter *Mgr::Place(u32 index, int *pOut)
             pMan = FUN_00b3d440_p9();
             ItemManager *pItems = (ItemManager *)pMan;
             Item_s00b0_8670 **pEnd = pItems->mpEnd;
-            if (pEnd < pItems->mpCap) {
-                pItems->mpEnd = pEnd + 1;
+            PtrVecOps *pVec = (PtrVecOps *)&pItems->mpBegin;
+            if ((void **)pEnd < pVec->mpCap) {
+                pVec->mpEnd = (void **)(pEnd + 1);
                 pEntry = pNew;
                 if (pEnd != 0) {
                     *pEnd = (Item_s00b0_8670 *)pNew;
                     vc_v_p9(pNew, 0);
                 }
             } else {
-                ((PtrVecOps *)&pItems->mpBegin)->DoInsertValue(pEnd, (void *const *)&pOut);
+                pVec->DoInsertValue(pEnd, (void *const *)&pOut);
                 pEntry = (Scatter *)pOut;
             }
             vc_v_p9(pEntry, 0x5c);
@@ -9015,9 +9021,8 @@ void cPlanetManager::Unload(bool bUnloadRecords)
         ClearContainer(&mContainerA, 0, 0);
         ClearContainer(&mContainerB, 0, 0);
         if (mTracked.mCount != 0) {
-            cTrackedTree copy(mTracked);
-            cTrackedTreeNode* pEnd = copy.End();
-            for (cTrackedTreeNode* pNode = copy.First(); pNode != pEnd;
+            cTrackedTreeNode* pEnd = mTracked.End();
+            for (cTrackedTreeNode* pNode = mTracked.First(); pNode != pEnd;
                  pNode = pNode->Next()) {
                 if (pNode->mpObject != 0)
                     pNode->mpObject->ReleaseRef(true);
