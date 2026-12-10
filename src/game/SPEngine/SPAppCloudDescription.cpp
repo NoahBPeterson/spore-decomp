@@ -13,6 +13,7 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/IO/IStream.h"
+#include "eastl/string.h"
 #include <xmmintrin.h>
 #include <string.h>
 #include <stddef.h>
@@ -70,9 +71,15 @@ struct cArguments_s00f5_4af0 {
 
 extern "C" void  MakeCaseInsensitive(void* s);                  // 0x008409b0
 extern "C" void* HashtableFind(void* out, void* ht);            // 0x007e2ea0
-extern "C" void  EffectMapFind(void** out, void* map);          // 0x00a6e9e0
-extern "C" void  EffectMapInsert(void** out, void* map);        // 0x00a6ea80
-extern "C" void  StringMapFind(void** out, void* key);          // 0x00b20930
+// the effect-name maps and the string map, thiscall members (this = the map in ecx)
+struct HT_00a6e9e0 {
+    struct node { const char* key; unsigned int pad[3]; long long mValue; node* mpNext; };
+    struct iterator { node* mpNode; node** mpBucket; iterator() {} };
+    unsigned int pad0; node** mpBucketArray; unsigned int mnBucketCount;
+    iterator find(const char* const& k);                        // 0x00a6e9e0
+};
+struct T00a6ea80 { void* FUN_00a6ea80(void* o, int a); };       // 0x00a6ea80
+struct MapStrFind { void Find(void** out, void* key); };        // 0x00b20930
 void __cdecl InitSphereRadius(float radius);                    // 0x006e9910
 void __cdecl SymmetrizeBounds(void* v);                         // 0x00a93c60
 
@@ -849,8 +856,7 @@ extern "C" void ReadEffect(Archive* reader, void* unused, char* dst)
     *(uint32_t*)(dst + 8) = flags & 0xf;
     uint32_t n = 0;
     EA::IO::ReadInt32(reader, &n, 1, 0);
-    extern void WStringResize(void*, uint32_t);
-    WStringResize(dst, n);
+    ((eastl::string16*)(dst + 0xc))->resize(n);   // 0x00429520
     extern void ReadRaw(void*, void*, uint32_t, int); // 0x0093a700
     ReadRaw(reader, *(void**)(dst + 0xc), n, 0);
     EA::IO::ReadTriple(reader, dst + 0x20, 1, 0);
@@ -929,11 +935,10 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
     nameStr->assign(s, p - 1);
     MakeCaseInsensitive(nameStr);
     if (idx < 0x13) {
-        char* ep = mEditors + idx * 0x20;
-        void* found[3];
-        EffectMapFind(found, ep);
-        if ((int)found[0] != *(int*)(*(int*)(ep + 4) + *(int*)(ep + 8) * 4))
-            return ((long long*)found[0])[2];
+        HT_00a6e9e0* ep = (HT_00a6e9e0*)(mEditors + idx * 0x20);
+        HT_00a6e9e0::iterator found = ep->find(reinterpret_cast<const char* const&>(nameStr->mpBegin));
+        if (found.mpNode != ep->mpBucketArray[ep->mnBucketCount])
+            return found.mpNode->mValue;
     }
     if (idx == 1) {
         int a = MapFindC(nameStr->mpBegin, 1);
@@ -949,9 +954,10 @@ long long cEffectsParser::LookupRes(int idx, const char* s)
             return *(long long*)found;
         if (((mFlags >> 1) & 1) == 0) {
             void* it[2];
-            StringMapFind(it, nameStr);
-            if ((int)it[0] == (int)((char*)this + 0x3d8 + idx * 0x1c))
-                EffectMapInsert(it, nameStr);
+            MapStrFind* msf = (MapStrFind*)((char*)this + 0x3d4 + idx * 0x1c);
+            msf->Find(it, nameStr);
+            if ((int)it[0] == (int)((char*)msf + 4))
+                ((T00a6ea80*)msf)->FUN_00a6ea80(it, (int)nameStr);
         }
     }
     return -1;
