@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 
 // ---- items of slice s0113ec90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define A8(a)  (*(unsigned char*)(a))
@@ -10,26 +11,98 @@
 #define A32(a) (*(unsigned int*)(a))
 #define Af(a)  (*(float*)(a))
 #define Ap(a)  (*(void**)(a))
-int   __cdecl Sub_1140760(void);                       // 0x1140760
-void  __cdecl Sub_1140780(void);                       // 0x1140780
-int   __cdecl Sub_11330e0(void);                       // 0x11330e0
-void  __cdecl Sub_1156380(void);                       // 0x1156380
-void  __cdecl Sub_1142690(void);                       // 0x1142690
-void  __cdecl SNDPLATFORM_restore(void);               // 0x1140870
-void  __cdecl Sub_1133450(void);                       // 0x1133450
-void  __cdecl Sub_1133460(void);                       // 0x1133460
-int   __cdecl SNDPLATFORM_init(void);                  // 0x1140810
-void  __cdecl Sub_1156480(int a);                      // 0x1156480
-void  __cdecl Sub_11563b0(void);                       // 0x11563b0
-void  __cdecl SNDI_precalcaztospkrvol(void);           // 0x1155f40
-void  __cdecl MIX_create(void* desc);                  // 0x1142a80
-void  __fastcall Sys16_Free(void* self, int pad, void* p, int z);   // 0x112c850
-void* __fastcall Sys16_Alloc(void* self, int pad, unsigned size, const char* name,
-                             unsigned align, unsigned zero);        // 0x112c820
+int   __cdecl FUN_01140760(void);                       // 0x1140760
+void  __cdecl FUN_01140780(void);                       // 0x1140780
+int   __cdecl FUN_011330e0(void);                       // 0x11330e0
+void  __cdecl FUN_01156380(void);                       // 0x1156380
+void  __cdecl FUN_01142690(void);                       // 0x1142690
+void  __cdecl FUN_01140870(void);               // 0x1140870
+void  __cdecl FUN_01133450(void);                       // 0x1133450
+void  __cdecl FUN_01133460(void);                       // 0x1133460
+int   __cdecl FUN_01140810(void);                  // 0x1140810
+void  __cdecl FUN_01156480(int a);                      // 0x1156480
+void  __cdecl FUN_011563b0(void);                       // 0x11563b0
+void  __cdecl FUN_01155f40(void);           // 0x1155f40
+void  __cdecl FUN_01142a80(void* desc);                  // 0x1142a80
 // ---- items of slice s0113ec90 end
+
+class Sys16
+{
+public:
+    void* Alloc(unsigned size, const char* name, unsigned align, unsigned zero);   // 0x112c820
+    void  Free(void* p, int z);                                                    // 0x112c850
+};
+void  __cdecl FUN_01141020(int);                       // 0x1141020  (SNDVOICEI_free)
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
+extern unsigned char g_16e7c1d;   // 0x16e7c1d
+extern unsigned char g_16e7c1e;   // 0x16e7c1e
+extern unsigned char g_16e7c22;   // 0x16e7c22
+extern short         g_16e7c20;   // 0x16e7c20
+extern int           g_16e7c24;   // 0x16e7c24
+extern unsigned char g_16e7be4;   // 0x16e7be4
+extern unsigned int  g_16e7be8;   // 0x16e7be8
+extern unsigned int  g_16e7bec;   // 0x16e7bec
+extern void*         g_16e7c7c;   // 0x16e7c7c
+extern int           g_15bfe38;   // 0x15bfe38
+extern float         g_15bfe34;   // 0x15bfe34
+extern float         g_16e6264;   // 0x16e6264
+extern const float   g_1485720;   // 0x1485720  1.0f
+extern const float   g_1473c70;   // 0x1473c70  10.0f
+extern void*         g_16e61a8;   // 0x16e61a8  Snd9 system object
+
+// the sound configuration block (seven dwords, copied whole by F_0113eda0) at 0x16e7bf0
+struct SndCfg
+{
+    unsigned char b0;                 // +0x00
+    unsigned char pad1[3];
+    unsigned int  d4;                 // +0x04
+    union {
+        unsigned int d8;              // +0x08
+        struct {
+            unsigned short w8;        // +0x08
+            unsigned char  ba;        // +0x0a
+            unsigned char  bb;        // +0x0b
+        };
+    };
+    union {
+        unsigned int dc;              // +0x0c
+        struct {
+            unsigned char bc;         // +0x0c
+            unsigned char bd;         // +0x0d
+            unsigned char be;         // +0x0e
+            unsigned char bf;         // +0x0f
+        };
+    };
+    union {
+        unsigned int d10;             // +0x10
+        unsigned char b10;            // +0x10
+    };
+    unsigned int  d14;                // +0x14
+    unsigned int  d18;                // +0x18
+};
+extern SndCfg g_16e7bf0;              // 0x16e7bf0
+struct SndCfgSaved
+{
+    unsigned int d0, d4, d8, dc;
+};
+extern SndCfgSaved g_16e7c0c;         // 0x16e7c0c
+struct SndVoiceSlot
+{
+    unsigned char pad[0x64];
+    float*        mpGains;            // +0x64
+    unsigned char pad2[0x1c];
+};
+extern SndVoiceSlot* g_16e7c78;       // 0x16e7c78
+struct SndMixDesc
+{
+    int           rate;               // +0x00
+    void*         fn;                 // +0x04
+    unsigned char a;                  // +0x08
+    unsigned char b;                  // +0x09
+    unsigned char c;                  // +0x0a
+};
 
 // @ 0x0113ec90
 void SNDMEMI_alloc(void* dst, int size)
@@ -64,55 +137,54 @@ void SNDMEMI_alloc(void* dst, int size)
 // @ 0x0113eda0
 int F_0113eda0(unsigned* out)
 {
-    if (A32(0x16e7bec) == 0) {
-        A8(0x16e7bf0) = 0xff;
-        A16(0x16e7bf8) = 0x10;
-        A8(0x16e7bfe) = 0x10;
-        A8(0x16e7bfb) = 1;
-        A8(0x16e7bfa) = 0x20;
-        A8(0x16e7bfd) = 0x19;
-        A8(0x16e7bff) = 5;
-        A8(0x16e7c00) = 1;
-        A32(0x16e7be8) = Sub_1140760();
-        A32(0x16e7c0c) = A32(0x16e7bf4);
-        A32(0x16e7c10) = A32(0x16e7bf8);
-        A32(0x16e7c14) = A32(0x16e7bfc);
-        A32(0x16e7c18) = A32(0x16e7c00);
-        A32(0x16e7bec) = 1;
+    if (g_16e7bec == 0) {
+        g_16e7bf0.b0 = 0xff;
+        g_16e7bf0.w8 = 0x10;
+        g_16e7bf0.be = 0x10;
+        g_16e7bf0.bb = 1;
+        g_16e7bf0.ba = 0x20;
+        g_16e7bf0.bd = 0x19;
+        g_16e7bf0.bf = 5;
+        g_16e7bf0.b10 = 1;
+        g_16e7be8 = FUN_01140760();
+        g_16e7c0c.d0 = g_16e7bf0.d4;
+        g_16e7c0c.d4 = g_16e7bf0.d8;
+        g_16e7c0c.d8 = g_16e7bf0.dc;
+        g_16e7c0c.dc = g_16e7bf0.d10;
+        g_16e7bec = 1;
     }
-    unsigned r = A32(0x16e7be8);
-    unsigned* src = (unsigned*)0x16e7bf0;
-    for (int i = 0; i < 7; i++) out[i] = src[i];
+    unsigned r = g_16e7be8;
+    *(SndCfg*)out = g_16e7bf0;
     return (int)r;
 }
 
 // @ 0x0113ee40
 int F_0113ee40(unsigned* p)
 {
-    A32(0x16e7bf4) = p[1];
-    A32(0x16e7bf8) = p[2];
-    A32(0x16e7bfc) = p[3];
-    A32(0x16e7c00) = p[4];
-    A32(0x16e7c04) = p[5];
-    A32(0x16e7c08) = p[6];
+    g_16e7bf0.d4 = p[1];
+    g_16e7bf0.d8 = p[2];
+    g_16e7bf0.dc = p[3];
+    g_16e7bf0.d10 = p[4];
+    g_16e7bf0.d14 = p[5];
+    g_16e7bf0.d18 = p[6];
     unsigned ecx = p[3];
     if ((unsigned char)(ecx >> 16) > 0x20) {
-        A8(0x16e7bfe) = 0x20;
+        g_16e7bf0.be = 0x20;
     }
     unsigned edx = p[2];
-    unsigned char al = A8(0x16e7bf0);
+    unsigned char al = g_16e7bf0.b0;
     if ((unsigned char)(edx >> 16) > al) {
-        A8(0x16e7bfa) = al;
+        g_16e7bf0.ba = al;
     }
-    unsigned short ax = A8(0x16e7bfa);
-    A16(0x16e7c20) = ax;
-    if (ax > 0xff) A16(0x16e7c20) = 0xff;
-    Sub_1140780();
-    A32(0x16e7c0c) = A32(0x16e7bf4);
-    A32(0x16e7c18) = A32(0x16e7c00);
-    Af(0x16e6264) = 10.0f;
-    A32(0x16e7c10) = A32(0x16e7bf8);
-    A32(0x16e7c14) = A32(0x16e7bfc);
+    short ax = g_16e7bf0.ba;
+    g_16e7c20 = ax;
+    if (ax > 0xff) g_16e7c20 = 0xff;
+    FUN_01140780();
+    g_16e7c0c.d0 = g_16e7bf0.d4;
+    g_16e7c0c.dc = g_16e7bf0.d10;
+    g_16e6264 = g_1473c70;
+    g_16e7c0c.d4 = g_16e7bf0.d8;
+    g_16e7c0c.d8 = g_16e7bf0.dc;
     return 0;
 }
 
@@ -120,19 +192,19 @@ int F_0113ee40(unsigned* p)
 namespace  {
 int SNDSYS_restore()
 {
-    if (Sub_11330e0() == 0) return -14;
+    if (FUN_011330e0() == 0) return -14;
     if (Ap(0x16e7c68) != 0) ((void(__cdecl*)())Ap(0x16e7c68))();
     if (Ap(0x16e7c6c) != 0) ((void(__cdecl*)())Ap(0x16e7c6c))();
     if (Ap(0x16e7c74) != 0) ((void(__cdecl*)())Ap(0x16e7c74))();
-    Sub_1156380();
+    FUN_01156380();
     if (Ap(0x16e7c70) != 0) ((void(__cdecl*)(int))Ap(0x16e7c70))(-1);
-    Sub_1142690();
-    SNDPLATFORM_restore();
-    Sub_1133450();
+    FUN_01142690();
+    FUN_01140870();
+    FUN_01133450();
     void* sys = Ap(0x16e61a8);
-    Sys16_Free(sys, 0, Ap(0x16e7c78), 0);
-    Sys16_Free(sys, 0, Ap(0x16e7c7c), 0);
-    Sub_1133460();
+    ((Sys16*)sys)->Free(Ap(0x16e7c78), 0);
+    ((Sys16*)sys)->Free(Ap(0x16e7c7c), 0);
+    FUN_01133460();
     g_16e7c1c = 0;
     return 0;
 }
@@ -142,30 +214,18 @@ int SNDSYS_restore()
 namespace  {
 int SNDSYSI_chanpubinit()
 {
-    int nch = (int)(short)A16(0x16e7c20);
-    int chan = A32(0x15bfe38) + 0x21;
-    int size = chan * nch * 4;
-    void* sys = Ap(0x16e61a8);
-    void* base = Sys16_Alloc(sys, 0, (unsigned)size, "Common Voice State", 0x10, 0);
-    A32(0x16e7c78) = (unsigned)base;
-    SNDMEMI_alloc((char *)base, size);
-    int stride = A32(0x15bfe38);
-    int off = nch * 0x84 + (int)base;
-    int i = 0;
-    if (nch > 0) {
-        do {
-            *(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) = off;
-            int n = A32(0x15bfe38);
-            int j = 0;
-            if (n > 0) {
-                do {
-                    *(float*)(*(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) + j * 4) = 1.0f;
-                    j++;
-                } while (j < (int)A32(0x15bfe38));
-            }
-            i++;
-            off += A32(0x15bfe38) * 4;
-        } while (i < nch);
+    int nch = g_16e7c20;
+    int size = (g_15bfe38 + 0x21) * nch * 4;
+    void* base = ((Sys16*)g_16e61a8)->Alloc((unsigned)size, "Common Voice State", 0x10, 0);
+    g_16e7c78 = (SndVoiceSlot*)base;
+    SNDMEMI_alloc(base, size);
+    float one = g_1485720;
+    float* off = (float*)(g_16e7c20 * 0x84 + (int)g_16e7c78);
+    for (int i = 0; i < g_16e7c20; i++) {
+        g_16e7c78[i].mpGains = off;
+        for (int j = 0; j < g_15bfe38; j++)
+            g_16e7c78[i].mpGains[j] = one;
+        off += g_15bfe38;
     }
     return 0;
 }
@@ -176,44 +236,41 @@ namespace  {
 int SNDSYSI_init()
 {
     if (g_16e7c1c != 0) return 0;
-    if (A16(0x16e7c20) == 0) {
-        int r = F_0113eda0((unsigned*)0x16e7bf0);
+    if (g_16e7c20 == 0) {
+        int r = F_0113eda0((unsigned*)&g_16e7bf0);
         if (r < 0) return r;
-        F_0113ee40((unsigned*)0x16e7bf0);
+        F_0113ee40((unsigned*)&g_16e7bf0);
     }
-    Sub_1156480((int)A32(0x16e7bf4));
+    FUN_01156480((int)g_16e7bf0.d4);
     g_16e7c1c = 1;
-    Sub_1133450();
+    FUN_01133450();
     SNDSYSI_chanpubinit();
-    unsigned sz = (unsigned)A16(0x16e7bf8) * 8;
-    void* sys = Ap(0x16e61a8);
-    void* p = Sys16_Alloc(sys, 0, sz, "Bank List Array", 0x10, 0);
-    A32(0x16e7c7c) = (unsigned)p;
-    SNDMEMI_alloc((char *)p, (int)sz);
-    Sub_1133460();
-    A32(0x16e7c24) = 0;
-    Af(0x15bfe34) = 1.0f;
-    A8(0x16e7c22) = 0;
-    A8(0x16e7c1d) = 0;
-    A8(0x16e7c1e) = 0;
-    int r = SNDPLATFORM_init();
+    unsigned sz = (unsigned)g_16e7bf0.w8 * 8;
+    void* p = ((Sys16*)g_16e61a8)->Alloc(sz, "Bank List Array", 0x10, 0);
+    g_16e7c7c = p;
+    SNDMEMI_alloc(p, (int)(unsigned)g_16e7bf0.w8 * 8);
+    FUN_01133460();
+    g_16e7c24 = 0;
+    g_15bfe34 = g_1485720;
+    g_16e7c22 = 0;
+    g_16e7c1d = 0;
+    g_16e7c1e = 0;
+    int r = FUN_01140810();
     if (r < 0) {
-        SNDPLATFORM_restore();
+        FUN_01140870();
         g_16e7c1c = 0;
         return r;
     }
-    unsigned char body[0x14];
-    *(unsigned char*)&body[0] = A8(0x16e7bfa);
-    *(unsigned char*)&body[1] = (unsigned char)(A8(0x16e7c00) + A8(0x16e7bff));
-    float sr = Af((unsigned)Ap(0x16e61a8) + 0xc0);
-    *(int*)&body[2] = (int)sr;
-    void* fp = (void*)0x1141020;
-    *(void**)&body[6] = fp;
-    body[0x0a] = 0;
-    MIX_create(body);
-    A8(0x16e7be4) = (unsigned char)(A8(0x16e7c00) + A8(0x16e7bff));
-    Sub_11563b0();
-    SNDI_precalcaztospkrvol();
+    SndMixDesc body;
+    body.a = g_16e7bf0.ba;
+    body.b = (unsigned char)(g_16e7bf0.b10 + g_16e7bf0.bf);
+    body.rate = SseRoundToInt(*(float*)((char*)g_16e61a8 + 0xc0));
+    body.fn = (void*)FUN_01141020;
+    body.c = 0;
+    FUN_01142a80(&body);
+    g_16e7be4 = (unsigned char)(g_16e7bf0.b10 + g_16e7bf0.bf);
+    FUN_011563b0();
+    FUN_01155f40();
     return 0;
 }
-}  // namespace 
+}  // namespace
