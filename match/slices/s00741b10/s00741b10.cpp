@@ -57,7 +57,7 @@ struct Vec {
     void Grow(T* pos, const T& v);       // out-of-line slow path (thiscall)
     void PushSlow(const T& v);           // out-of-line push_back (thiscall)
     void Insert(T* pos, uint32_t n, const T& v);
-    void push(const T& v) {
+    __forceinline void push(const T& v) {
         if (mpEnd < mpCap) {
             T* p = mpEnd;
             mpEnd = p + 1;
@@ -76,7 +76,7 @@ struct FixedObjVec {
     FixedObjVec() { mpBegin = buf; mpEnd = buf; mpCap = buf + 16; mpPool = buf; }
     ~FixedObjVec() { if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin); }
     void Grow(Obj** pos, Obj* const& v);          // 0x006c1570
-    void push(Obj* o) {
+    __forceinline void push(Obj* o) {
         Obj* v = o;
         if (mpEnd < mpCap) {
             Obj** p = mpEnd;
