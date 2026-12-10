@@ -66,12 +66,14 @@ void __cdecl FUN_00b93c60(int a, void* b);
 void __cdecl FUN_0076ffd0(void* a, int b, int c, int d, void* e);
 void*__cdecl FUN_0081b750(int a);
 void __cdecl FUN_0081b7d0(int a);
-void __cdecl FUN_00aea5d0(void* at, void* val);
 void __cdecl FUN_00805310(void* a, int b, void* c);
 void __cdecl FUN_01012f30(void* a);
 void __cdecl RBTreeInsert(int node, int parent, int where, int dir);
 void __cdecl FUN_00b93c60_n(int a, void* b);
-void*__cdecl cSPUILayout_FindWindowByID(void* layout, int id, int b);
+// cSPUILayout (this in ecx): FindWindowByID(id, recursive) pops 8.
+struct UILayout {
+    void* FindWindowByID(unsigned id, bool recursive);               // 0x008105b0
+};
 
 void __cdecl FUN_00ec8050(void* v);                      // 0x00ec8050
 void __cdecl FUN_00ec88e0(int cmd, void* v, void* v2);   // 0x00ec88e0
@@ -207,7 +209,7 @@ void FUN_00ec8f40(QueueOwner* self)
                     item->Start();
             }
         } else {
-            FUN_00aea5d0(g_16c75a0, &item);
+            g_ObjectQueue.Append2((QueueItem**)g_16c75a0, &item);
         }
         if (item)
             item->Finish();
@@ -305,11 +307,11 @@ void FUN_00ec92b0(void)
             ((void(__thiscall*)(void*))((int*)old[0])[2])(old);
     }
     (void)local_c;
-    int* w = (int*)cSPUILayout_FindWindowByID((void*)*g_16c7584, 0x8de6960, 1);
+    int* w = (int*)((UILayout*)*g_16c7584)->FindWindowByID(0x8de6960, true);
     ((void(__thiscall*)(void*))((int*)w[0])[0x41])(w);
-    w = (int*)cSPUILayout_FindWindowByID((void*)*g_16c7584, 0x8de6958, 1);
+    w = (int*)((UILayout*)*g_16c7584)->FindWindowByID(0x8de6958, true);
     ((void(__thiscall*)(void*,int,int))((int*)w[0])[0x1f])(w, 1, 0);
-    w = (int*)cSPUILayout_FindWindowByID((void*)*g_16c7584, 0xcdfa1006, 1);
+    w = (int*)((UILayout*)*g_16c7584)->FindWindowByID(0xcdfa1006, true);
     int i5 = -0x3205e000;
     int i4 = 10;
     char st[0x18];

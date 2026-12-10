@@ -32,7 +32,10 @@ struct CCreature {
     char* ptr_b20;                                                         // +0xb20
     void MoveToPointAtSpeed(int state, Vec3 const* pos, float a, float b); // 0x00c1c1d0
     bool Hover(bool on);                                                   // 0x00c13a30
-    bool TryJumpToTarget(Vec3 const* a, Vec3 const* b);                    // 0x00c190e0
+    bool TryJumpToTarget(Vec3 const* a, Vec3 const* b, Vec3 const* c, float d, bool e); // 0x00c190e0
+    void Sub0cff0(int);                                                    // 0x00c0cff0
+    void* GetCivData();                                                    // 0x006c0200
+    char* Sub4750();                                                       // 0x00c04750
     void MoveStop(int);                                                    // 0x00c14750
     bool IsBehaving();                                                     // 0x00c0e420
 };
@@ -90,17 +93,18 @@ extern const float k1;                  // 0x01485720
 void __cdecl FUN_00ec02e0(void* creature);                    // 0x00ec02e0
 void* __cdecl FUN_00ec2f30(void* creature);                    // 0x00ec2f30
 bool __cdecl FUN_00ec0d00(void* creature, void* entry);        // 0x00ec0d00
-void __cdecl FUN_00c14750(void* creature, int);                // 0x00c14750
-void __cdecl FUN_00c0cff0(int);                                // 0x00c0cff0
-void* __cdecl FUN_00b3d290(void*);                              // 0x00b3d290
-void __cdecl FUN_00ac4ef0(void*);                              // 0x00ac4ef0
+// 0x00ac4ef0: cAStar::release (this = the A* object, one stack argument)
+struct AStar {
+    bool release(void* node);                                  // 0x00ac4ef0
+};
+AStar* __cdecl FUN_00b3d290(void);                             // 0x00b3d290
 void* __cdecl FUN_00c41ec0(void);                              // 0x00c41ec0
 char __cdecl FUN_00c0e420(void* creature);                     // 0x00c0e420
 void* __cdecl SP_AppSystem();                                  // 0x0067dd00
-void* __cdecl SP_PlanetModel();                                // 0x00b3d350
-void* __cdecl FUN_004b5ad0(void* pos, void* val);              // 0x004b5ad0
-void* __cdecl FUN_00b81630(void* a, void* b);                  // 0x00b81630
-void __cdecl FUN_00510350(void*, int, int, void*);             // 0x00510350
+struct PlanetModel {
+    Vec3* GetPoint(Vec3* out, Vec3 const* in);                 // 0x00b81630
+};
+PlanetModel* __cdecl SP_PlanetModel();                         // 0x00b3d350
 void __cdecl FUN_00eec760(void*, void*);                       // 0x00eec760
 
 // External __thiscall callees (ECX = self).
@@ -111,12 +115,14 @@ struct CExt {
 };
 void __cdecl FUN_00f47380(void* p);                            // 0x00f47380
 double __cdecl RandUniform(void* rng);                         // 0x009360d0
-void* __cdecl FUN_006c0200(void* self);                        // 0x006c0200
-void* __cdecl FUN_00c04750(void* self);                        // 0x00c04750
-char __cdecl FUN_006135d0(uint32_t id, float* out);            // 0x006135d0
-char __cdecl FUN_00613660(uint32_t id, float* out);            // 0x00613660
-int __cdecl GetDamageState(void* c);                           // 0x008e7f80
-void* __cdecl AssignTarget(void* self, void* obj);             // 0x00c70110
+// cPropertyBag: this = the bag (ecx), id and out pointer on the stack.
+struct PropBag {
+    char GetFloat(uint32_t id, float* out);                    // 0x006135d0
+    char GetInt32(uint32_t id, int* out);                      // 0x00613660
+};
+struct DamageObj {
+    int GetState();                                            // 0x008e7f80
+};
 
 extern char g_1601760;                  // 0x01601760  sMathRandom
 struct RandObj { double Next(); };
@@ -174,6 +180,8 @@ struct Collector {
     float f28;                            // +0x28
     int n2c;                              // +0x2c
     Collector* Init();
+    void DoInsertValue(Vec3* pos, Vec3 const* v);                      // 0x004b5ad0
+    void Insert(Vec3* pos, int a, int b, void* c);                     // 0x00510350
 };
 
 // Navigation / move request built on the stack by the jump setup action.
@@ -183,7 +191,6 @@ struct GoalRequest {
     char* p50() const { return *(char**)(raw + 0x50); }
 };
 
-extern int tmp_dummy;                     // scratch for FUN_00b81630
 
 // Per-node jump state used by the jump command.
 struct JumpState {
@@ -195,6 +202,7 @@ struct JumpState {
     char pad0e[2];
     Vec3 v10;                             // +0x10
     char pad1c[0x30 - 0x1c];
+    void* Assign(void* obj);              // 0x00c70110
 };
 
 // ---------------------------------------------------------------- 0x00ec3520
@@ -419,8 +427,8 @@ uint32_t CNode::Compare(Holder* a, Holder* b, bool ascending) {
     case 0x190e18aa: {
         float x = 0.0f;
         float y = 0.0f;
-        char ca = ((char(__cdecl*)(uint32_t, float*))FUN_006135d0)(0x190e18aa, &x);
-        char cb = ((char(__cdecl*)(uint32_t, float*))FUN_006135d0)(key, &y);
+        char ca = ((PropBag*)va)->GetFloat(0x190e18aa, &x);
+        char cb = ((PropBag*)vb)->GetFloat(key, &y);
         if (ca) {
             if (!cb)
                 return 0xffffffff;
@@ -438,18 +446,18 @@ uint32_t CNode::Compare(Holder* a, Holder* b, bool ascending) {
     case 0x11576eea:
     case 0x35c95bc4:
     case 0x5bd7a6a4: {
-        float x = 0.0f;
-        float y = 0.0f;
-        char ca = ((char(__cdecl*)(uint32_t, float*))FUN_00613660)(key, &x);
-        char cb = ((char(__cdecl*)(uint32_t, float*))FUN_00613660)(key, &y);
+        int x = 0;
+        int y = 0;
+        char ca = ((PropBag*)va)->GetInt32(key, &x);
+        char cb = ((PropBag*)vb)->GetInt32(key, &y);
         if (ca) {
             if (!cb)
                 return 0xffffffff;
             if (!ascending) {
                 if (x != y)
-                    return (int)x <= (int)y ? 0xffffffff : 1;
+                    return x <= y ? 0xffffffff : 1;
             } else if (x != y) {
-                return (int)y <= (int)x ? 0xffffffff : 1;
+                return y <= x ? 0xffffffff : 1;
             }
             return 0;
         }
@@ -471,8 +479,8 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
     if (s->p00) {
         char* o = (char*)VC1(s->p00, 0xb8, 0x17f243b);
         if (!VCB0(o, 0x2c)) {
-            void* dmg = (void*)VC1(o, 0xc, (int)&g_13f94d4);
-            if (dmg != 0 && GetDamageState(dmg) == 2) {
+            DamageObj* dmg = (DamageObj*)VC1(o, 0xc, (int)&g_13f94d4);
+            if (dmg != 0 && dmg->GetState() == 2) {
                 void* old = s->p00;
                 s->p00 = 0;
                 VC0(old, 0xc0);
@@ -490,6 +498,7 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
     if (s->f04 > 2.0f && !s->b0d) {
         void* t = FUN_00ec2f30(c);
         if (t != 0 && t != s->p00) {
+            bool skipAssign = false;
             if (s->p00) {
                 Vec3* a = (Vec3*)VC0(sp, 0x2c);
                 Vec3* b = (Vec3*)VC0(t, 0x2c);
@@ -498,20 +507,19 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
                 float dz = b->z - a->z;
                 float d = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
                 if (d >= 32.0f)
-                    goto after_move;
+                    skipAssign = true;
             }
-            AssignTarget(s, t);
-            s->v10.x = g_16c74a0;
-            s->v10.y = g_16c74a4;
-            s->v10.z = g_16c74a8;
-            bFlag = false;
+            if (!skipAssign) {
+                s->Assign(t);
+                s->v10.x = g_16c74a0;
+                s->v10.y = g_16c74a4;
+                s->v10.z = g_16c74a8;
+                bFlag = false;
+            }
         }
-    after_move:
         s->f04 = 0.0f;
     }
-    if (s->p00 == 0 || (s->f08 <= 0.2f && !bFlag))
-        goto done;
-    {
+    if (!(s->p00 == 0 || (s->f08 <= 0.2f && !bFlag))) {
         void* tgt = s->p00;
         Vec3* pos = (Vec3*)VC0(sp, 0x2c);
         Vec3* tpos = (Vec3*)VC0(tgt, 0x2c);
@@ -529,13 +537,10 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
             void* em = ((CSpatial*)sp)->GetSomething();
             bool b1 = bFlag ? (f21 > 80.0f) : (f21 > 1.0f);
             bool b2 = bFlag && (d < 90.0f);
-            if (*(int*)((char*)em + 0x5c) != 0 && !b1) {
-                if (!b2)
-                    goto clear_timer;
-            }
-            {
+            bool settled = *(int*)((char*)em + 0x5c) != 0 && !b1 && !b2;
+            if (!settled) {
                 void* q = (void*)((char*)c + 0x194);
-                FUN_00ac4ef0(FUN_00b3d290(q));
+                FUN_00b3d290()->release(q);
             }
             {
                 char* tp = (char*)s->p00;
@@ -543,8 +548,8 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
                 if (*(char*)(tp + 0x77) == 0 && (*(uint32_t*)(tp + 0x50) & 0x1000) == 0 &&
                     *(char*)((char*)c + 0x137) != 0 && *(int*)(c->ptr_b20 + 0x610) > 0) {
                     if (*(int*)(c->ptr_b20 + 0x61c) == 0) {
-                        Vec3* v = (Vec3*)VC1(s->p00, 0x2c, 0);
-                        c->TryJumpToTarget(0, v);
+                        Vec3* v = (Vec3*)VC0(s->p00, 0x2c);
+                        c->TryJumpToTarget(0, v, (Vec3*)&g_16c74a0, 0.0f, false);
                     } else {
                         float f4 = *(float*)VC0(sp, 0x74) + f21;
                         Vec3* v = (Vec3*)VCF2(s->p00, 0x2c, f21, f4);
@@ -562,17 +567,17 @@ uint32_t __cdecl FUN_00ec30e0(void*, CCreature* c, void*, void*, void*, JumpStat
                 s->b0c = false;
                 s->v10 = *(Vec3*)VC0(s->p00, 0x2c);
             }
-            goto clear_timer;
+            s->f08 = 0.0f;
         } else if (!s->b0c) {
             VC0(sp, 0xec);
             s->b0c = true;
             if (s->b0d)
                 return 0;
+            s->f08 = 0.0f;
+        } else {
+            s->f08 = 0.0f;
         }
     }
-clear_timer:
-    s->f08 = 0.0f;
-done:
     if (s->b0c && !FUN_00c0e420(c)) {
         c->MoveStop(0);
     }
@@ -590,8 +595,8 @@ uint32_t __cdecl FUN_00ec35a0(CCreature* c, int, int, int, void** out) {
     if (str != 0 && ((unsigned int*)str)[-1] != 0) {
         FUN_00f47380(str);
     }
-    FUN_00c0cff0(0);
-    FUN_00c14750(c, 0);
+    c->Sub0cff0(0);
+    c->MoveStop(0);
     *out = 0;
     return 1;
 }
@@ -604,7 +609,7 @@ uint32_t __cdecl FUN_00ec3880(CCreature* c, int, int, int, unsigned char flags, 
         col->Init();
     }
     VC0(sp, 0xec);
-    void* pm = FUN_006c0200(c);
+    char* pm = (char*)c->GetCivData();
     if (pm == 0) {
         Vec3* v = (Vec3*)VC0(sp, 0x2c);
         if (col->end < col->cap) {
@@ -613,7 +618,7 @@ uint32_t __cdecl FUN_00ec3880(CCreature* c, int, int, int, unsigned char flags, 
             if (dst != 0)
                 *dst = *v;
         } else {
-            FUN_004b5ad0(col->end, v);
+            col->DoInsertValue(col->end, v);
         }
         Vec3* o = (Vec3*)VC0(sp, 0x5c);
         Vec3 tmp;
@@ -630,10 +635,10 @@ uint32_t __cdecl FUN_00ec3880(CCreature* c, int, int, int, unsigned char flags, 
             if (dst != 0)
                 *dst = tmp;
         } else {
-            FUN_004b5ad0(col->end, &tmp);
+            col->DoInsertValue(col->end, &tmp);
         }
     } else {
-        SP_PlanetModel();
+        PlanetModel* planet = SP_PlanetModel();
         if (col->end < col->cap) {
             Vec3* dst = col->end;
             col->end = dst + 1;
@@ -643,33 +648,30 @@ uint32_t __cdecl FUN_00ec3880(CCreature* c, int, int, int, unsigned char flags, 
                 dst->z = *(float*)((char*)c + 0x165c);
             }
         } else {
-            FUN_004b5ad0(col->end, (char*)c + 0x1654);
+            col->DoInsertValue(col->end, (Vec3*)((char*)c + 0x1654));
         }
         int idx = *(int*)(*(char**)(g_16c7aa4 + 0x78) + 0xb8) * 0x34;
-        char* rec = (char*)pm + idx + 0x28;
-        FUN_00510350(col->end, *(int*)(rec + 0x1c), *(int*)(rec + 0x20), c);
+        char* rec = *(char**)(pm + 0x28) + idx;
+        col->Insert(col->end, *(int*)(rec + 0x1c), *(int*)(rec + 0x20), c);
         int n = (int)(col->end - col->begin);
         for (int i = 0; i < n; i++) {
             Vec3* p = col->begin + i;
-            Vec3* r = (Vec3*)FUN_00b81630(&tmp_dummy, p);
+            Vec3 tmpPt;
+            Vec3* r = planet->GetPoint(&tmpPt, p);
             *p = *r;
         }
-        char* m = (char*)FUN_00c04750(c);
-        if (m[0x4c8] != 0) {
+        char* m = c->Sub4750();
+        if (m[0x4c8] != 0)
             col->n14 = flags & 1;
-            goto set_done;
-        }
-        if (*(int*)(m + 0x4b8) == 4) {
-            col->n14 = (*(int*)(m + 0x30 + 0x28) == 2) ? 2 : 0;
-            goto set_done;
-        }
-        if (*(int*)(m + 0x4b8) == 6) {
+        else if (*(int*)(m + 0x4b8) == 4)
+            col->n14 = (*(int*)(rec + 0x30) == 2) ? 2 : 0;
+        else if (*(int*)(m + 0x4b8) == 6)
             col->n14 = 1;
-            goto set_done;
-        }
+        else
+            col->n14 = 0;
     }
-    col->n14 = 0;
-set_done:
+    if (pm == 0)
+        col->n14 = 0;
     col->b18 = true;
     col->n20 = 0;
     return 1;
