@@ -65,7 +65,6 @@ extern "C" void* __cdecl FUN_0067dcc0(void);         // MessageServer
 extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
 extern "C" void* __cdecl FUN_00b3d2c0(void);         // RelationshipManager
 extern "C" void* __cdecl FUN_00b3d380(void);         // GameTimeManager
-extern "C" void  __cdecl FUN_01009a40(void*, void*);
 extern "C" float sinf(float);
 extern "C" float cosf(float);
 extern "C" float sqrtf(float);
@@ -91,7 +90,6 @@ extern "C" bool  __cdecl FUN_0102aa50(void* t, void* self, void* p); // cSPSpace
 extern "C" void* __cdecl FUN_010666a0(void*);
 extern "C" void  __cdecl FUN_006a07d0(void* p, uint32_t prop, void* outCount, void* outArr);
 extern "C" void  __cdecl FUN_006a12a0(void* p, uint32_t key, void* out);
-extern "C" uint32_t __cdecl FUN_011e0970(uint32_t lo, uint32_t hi, uint32_t b, uint32_t z);
 extern "C" void _ReadWriteBarrier(void);
 extern float DAT_016de6d4, DAT_016de6d8, DAT_016de6dc, DAT_016de6e0;
 extern float DAT_016de6e4, DAT_016de6e8, DAT_016de6ec, DAT_016de6f0, DAT_016de6f4, DAT_016de6f8;
@@ -173,7 +171,6 @@ extern "C" void* __cdecl FUN_0067dcc0(void);         // MessageServer
 extern "C" void* __cdecl FUN_00a206f0(void);         // Audio::GetSystemAT
 extern "C" void* __cdecl FUN_00b3d2c0(void);         // RelationshipManager
 extern "C" void* __cdecl FUN_00b3d380(void);         // GameTimeManager
-extern "C" void  __cdecl FUN_01009a40(void*, void*);
 class Owner01402 {
 public:
     uint32_t vtbl;    // @0x00
@@ -216,7 +213,6 @@ struct MsgRC5 {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void  __cdecl FUN_006a07d0(void* p, uint32_t prop, void* outCount, void* outArr);
 extern "C" void  __cdecl FUN_006a12a0(void* p, uint32_t key, void* out);
-extern "C" uint32_t __cdecl FUN_011e0970(uint32_t lo, uint32_t hi, uint32_t b, uint32_t z);
 extern RLC DAT_1601760;
 extern Obj DAT_015b7510;
 
@@ -508,14 +504,12 @@ void* BeginGameModeIteration();
 void* SpaceGameGet();
 void* SpaceGameGet(uint32_t nA, int nB);
 void* ResolveNoun(void* pNoun);
-void* GetMissionManager(void* pA);
 void* GetActivePlanet();
 void* RandomMath();
 char ResolveSpaceObject(void* pObject);
 char ResolvePlanet(void* pPlanet);
 char IsTribeOwned(void* pOwner);
 char CheckMissionAllowed(void* pOwner, void* pMission);
-char DoMissionsPreventHostility(void* pOwner, void* pMission);
 char GetPropertyAsColorRGB(void* pProperties, uint32_t nId, void* pOut);
 int GetCreatureCount(void* pData);
 int GetCombatantDamageState(void* pCombatant);
@@ -527,9 +521,15 @@ int IsCreatureComplete(void* pCreature);
 uint32_t RandomUint32Uniform(void* pRandom, int nRange);
 float fsinf(float fAngle);
 float fcosf(float fAngle);
-void ReleaseRef(void* pObject);
+struct cRefObject {
+    virtual void AddRef();
+    virtual void Release();                                       // vtable +0x04
+};
+inline void ReleaseRef(void* pObject) { ((cRefObject*)pObject)->Release(); }
 void* SelectCombatTargets(void* pA, void* pB);
-void ClearActionGroup(int nSlot);
+struct cActionPlanet {
+    void ClearActionGroup(int nSlot);                             // 0x00c70bc0
+};
 void ResetCreatureAction(void* pCreature);
 void UpdateMissionState(void* pCreature);
 void RemoveCreatureFromGroup(void* pCreature);
@@ -1155,7 +1155,7 @@ int* __cdecl FUN_0102b1d0(void* param_1, int param_2, int param_3)
         piVar2[0x1ce] = pv[2];
         piVar2[0x1cf] = pv[3];
     }
-    FUN_01009a40(FUN_01002bd0(), piVar2);
+    ((Obj*)FUN_01002bd0())->F_9a40(piVar2);
     return piVar2;
 }
 
@@ -1305,6 +1305,8 @@ void __cdecl FUN_0102b780(void* param_1, float* param_2)
     ((Obj*)((char*)ufo + 0x508))->F_bfc470(1);
 }
 
+extern "C" uint64_t __stdcall FUN_011e0970(uint32_t lo, uint32_t hi, uint32_t b, uint32_t z);   // 0x011e0970 (__aulldiv)
+
 // @ 0x0102ba30
 void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, void* param_4)
 {
@@ -1354,7 +1356,7 @@ void __cdecl FUN_0102ba30(uint32_t param_1, uint32_t param_2, uint32_t param_3, 
         *(uint8_t*)(rbuf + 0x12) = 7;
         Obj* gtm = (Obj*)FUN_00b3d380();
         uint64_t t = gtm->F_316c0();
-        *(uint32_t*)(rbuf + 0x18) = FUN_011e0970((uint32_t)t, (uint32_t)(t >> 32), 1000, 0);
+        *(uint32_t*)(rbuf + 0x18) = (uint32_t)FUN_011e0970((uint32_t)t, (uint32_t)(t >> 32), 1000, 0);
         uint32_t uVar2 = *(uint32_t*)((char*)planetRec + 0x138);
         if (uVar2 < *(uint32_t*)((char*)planetRec + 0x13c)) {
             *(uint32_t*)((char*)planetRec + 0x138) = uVar2 + 0x2c;
@@ -1533,7 +1535,7 @@ void UpdatePosseMembers(void* pNest)
         ResolveNoun(pCreature);
         (void)pMember;
         if (ResolvePlanet(pMember) == 0) {
-            ClearActionGroup(0);
+            ((cActionPlanet*)pMember)->ClearActionGroup(0);
             continue;
         }
 
@@ -1559,7 +1561,7 @@ void UpdatePosseMembers(void* pNest)
         }
         if (pBuffer != nullptr && pBuffer[-1] != 0)
             operator_delete__(pBuffer);
-        ClearActionGroup(0);
+        ((cActionPlanet*)pMember)->ClearActionGroup(0);
     }
 }
 
@@ -1654,46 +1656,35 @@ struct cSpaceObject {
 };
 
 // @ 0x0102c600
+extern "C" char __cdecl FUN_00fe3b10(void*);                   // 0x00fe3b10
+extern "C" void* __cdecl FUN_00acdff0(void);
+extern "C" char g_16de144[];
+struct cHostilePlanet {
+    int GetTechLevel();                                           // 0x00c70e00
+};
+struct cHostileMissionMgr {
+    char DoMissionsPreventHostility(void* pOwner, void* pData);   // 0x00fedea0
+};
 char IsHostileToAll(void* pPlanet)
 {
-    if (ResolveSpaceObject(pPlanet) == 0)
+    if (FUN_00fe3b10(pPlanet) == 0)
         return 0;
-    int nMode = GetLanguageId(nullptr);
-    if (nMode != 5 && nMode != 4)
+    cHostilePlanet* planet = (cHostilePlanet*)pPlanet;
+    if (planet->GetTechLevel() != 5 && planet->GetTechLevel() != 4)
         return 0;
 
-    cObjectVector* pCreatures = (cObjectVector*)GetCreatureDataVector();
-    void** pBegin = pCreatures->mpBegin;
-    int nCount = (int)(((uint8_t*)pCreatures->mpEnd - (uint8_t*)pBegin) >> 2);
-    for (int i = 0; i < nCount; ++i) {
-        void* pCreature = pBegin[i];
-        void* pOwner = ((void* (*)(void*))((void**)*(void**)pCreature)[0x4c >> 2])(pCreature);
-        (void)pOwner;
-        int nEmpire = GetLanguageOwner(0);
-        int nPlayerEmpire = GetEmpireId(nullptr);
-        if (nEmpire == nPlayerEmpire)
+    struct GameVec { int pad0; Planet_s0102_97e0_fp** mpBegin; Planet_s0102_97e0_fp** mpEnd; };
+    GameVec* vec = (GameVec*)((Obj*)FUN_00b3d300())->F_21340((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                               (void*)FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x18c43e8);
+    for (unsigned int i = 0; i < (unsigned int)(vec->mpEnd - vec->mpBegin); ++i) {
+        Planet_s0102_97e0_fp* pCreature = vec->mpBegin[i];
+        Obj4c* emp = ((cStarManager_s0102_97e0_fp*)StarManager())->GetEmpireByID(pCreature->base.v4c());
+        Obj4c* player = (Obj4c*)GetPlayerEmpire();
+        if (emp == player || pCreature->f748 >= 100.0f)
             continue;
-        if ((float)((int*)pCreature)[0x1d2] < 100.0f) {
-            if (0.0f < (float)((int*)pCreature)[0x88])
-                goto CheckPrevention;
-            if (nEmpire != 0) {
-                (void)CheckMissionAllowed((void*)(intptr_t)nEmpire, (void*)(intptr_t)nPlayerEmpire);
-                if (IsCreatureComplete((void*)(intptr_t)nEmpire) != 0)
-                    goto CheckPrevention;
-            }
-        }
-        continue;
-
-CheckPrevention:
-        {
-            void* pMission = nullptr;
-            (void)pMission;
-            void* pManager = GetMissionManager(pPlanet);
-            (void)pManager;
-            if (DoMissionsPreventHostility(pPlanet, (void*)0x016de144) == 0)
-                return 1;
-            return 0;
-        }
+        if (pCreature->f220 > 0.0f ||
+            (emp && ((cRelationshipManager*)RelationshipManager())->RecordEvent(emp, player)))
+            return ((cHostileMissionMgr*)GetMissionManager())->DoMissionsPreventHostility(pPlanet, (void*)g_16de144) == 0;
     }
     return 0;
 }
