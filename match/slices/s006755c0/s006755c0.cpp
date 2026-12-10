@@ -558,6 +558,7 @@ bool __fastcall FUN_00675e80(SortedListOwner* pThis, int, uint32_t nKey)
 struct cObjectDatabase {
     virtual void v0();   // +0x00
     virtual void v1();   // +0x04
+    cObjectDatabase* Ctor_0069fa60(void* pArea);   // 0x0069FA60 (thiscall, one argument; returns this)
 };
 struct SaveAreaHolder {                                  // Holder in the save-area code
     uint32_t mu00;   // +0x00
@@ -585,7 +586,6 @@ struct SaveSession {
 void*     __cdecl SP_GetSaveArea(void* pKey);                    // 0x006B1F90
 void*     __cdecl ZoneObjectNew(unsigned nSize, const char* pName,
                                 int a, int b, int c, int d);     // 0x00926020
-cObjectDatabase* __cdecl ObjectDatabaseCtor(cObjectDatabase* pThis, void* pArea);  // 0x0069FA60
 extern char gSaveAreaDatabaseKey;   // 0x01529498
 
 // @ 0x00675ED0
@@ -594,10 +594,10 @@ char __fastcall FUN_00675ed0(SaveSession* pThis)
     void* pArea = SP_GetSaveArea((void*)0x011AC19C);
     cObjectDatabase* pDatabase =
         (cObjectDatabase*)ZoneObjectNew(0x24, "Simulator", 0, 0, 0, 0);
-    if (pDatabase != 0) {
-        ObjectDatabaseCtor(pDatabase, pArea);
+    if (pDatabase != 0)
+        pDatabase = pDatabase->Ctor_0069fa60(pArea);
+    if (pDatabase != 0)
         pDatabase->v0();
-    }
 
     SaveAreaScope scope;
     scope.Init();
