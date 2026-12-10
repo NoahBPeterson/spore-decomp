@@ -80,6 +80,7 @@ typedef int   (__thiscall *VCallI2)(void*, int, int);
 typedef int   (__thiscall *VCallI3)(void*, int, int, int);
 typedef int   (__thiscall *VCallI4)(void*, int, int, int, int);
 typedef int   (__thiscall *VCallI5)(void*, int, int, int, int, int);
+typedef int   (__thiscall *VCallI6)(void*, int, int, int, int, int, int);
 typedef void* (__thiscall *VCallP0)(void*);
 typedef void* (__thiscall *VCallP1)(void*, int);
 typedef void  (__thiscall *VCallV0)(void*);
@@ -127,6 +128,8 @@ struct SpVector {
     unsigned int mAlloc[2];                                // +0x0c
 
     T* erase(T* first, T* last);
+    void SetSize(unsigned int n);                          // 0x004548d0
+    void DoInsertKey(void* pos, const void* key);          // 0x004e3e10
 };
 
 struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
@@ -641,30 +644,31 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
     self->mLoaded = true;
 
     void* sa = SP_GetSaveArea(0x11ac19c);
-    unsigned char fromSave = 1;
+    unsigned char fromSave;
+    void* rec = 0;
     Key keyBlk(0x5528db9, 0x5528d58, 0x40a00200);
-    unsigned int record = 0;
-    if ((unsigned char)((VCallI4)(*(void***)sa)[0x34 / 4])(sa, (int)&keyBlk, (int)&record, 1, 6)) {
-        void* stream = ((VCallP0)(*(void***)self)[0x18 / 4])(self);
-        unsigned int version = 0;
+    fromSave = 1;
+    if ((unsigned char)((VCallI6)(*(void***)sa)[0x34 / 4])(sa, (int)&keyBlk, (int)&rec, 1, 6, 1, 0)) {
+        void* stream = ((VCallP0)(*(void***)rec)[0x18 / 4])(rec);
+        unsigned int version;
         EA_IO_ReadInt32(stream, &version, 1, 0);
         if (((int)version < 0) && ((version & 0x7fffffff) == 2)) {
             fromSave = 0;
             for (int i = 0; i < 4; ++i) {
-                unsigned int cnt = 0;
+                unsigned int cnt;
                 EA_IO_ReadInt32(stream, &cnt, 1, 0);
-                Vec12_SetSize(&self->mVec[i], (int)cnt);
+                self->mVec[i].SetSize(cnt);
                 EA_IO_ReadInt32(stream, self->mVec[i].mpBegin, (int)((cnt * 0xc) >> 2), 0);
             }
         }
-        ((VCallI0)(*(void***)self)[0x24 / 4])(self);
+        ((VCallV0)(*(void***)rec)[0x24 / 4])(rec);
     }
 
     if (fromSave) {
         void* pm = SP_PropertyManager();
         cPropertyList* slot = 0;
         unsigned int idVec[3] = { 0, 0, 0 };
-        for (unsigned int k = 0xa3; (int)k <= 0xab; ++k) {
+        for (int k = 0xa3; k <= 0xab; ++k) {
             int group = (int)(((k & 0xff) | 0x418400) << 8);
             ((VCallI2)(*(void***)pm)[0x48 / 4])(pm, group, (int)idVec);
             int count = (int)(idVec[1] - idVec[0]) >> 2;
@@ -692,25 +696,23 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
                         SpVector<Vector3>* bucket = &self->mVec[dist];
                         Key* end = (Key*)bucket->mpEnd;
                         if (end < (Key*)bucket->mpCapacity) {
-                            *end = nk;
                             bucket->mpEnd = (Vector3*)(end + 1);
+                            if (end)
+                                *end = nk;
                         } else {
-                            SpVectorKey_DoInsertKey(bucket, &nk);
+                            bucket->DoInsertKey(end, &nk);
                         }
                     }
                 }
             }
         }
-        if (slot)
-            slot->Release();
-    }
-
-    {
-        SP_GetSaveArea(0x31389b5);
-        int wv[3] = { 0, 0, 0 };
-        int res = ((VCallI5)(*(void***)self)[0x34 / 4])(self, (int)wv, (int)&wv[1], 2, 6, 1);
-        if ((unsigned char)res) {
-            void* stream = ((VCallP0)(*(void***)(void*)wv[1])[0x18 / 4])((void*)wv[1]);
+        if (rec) {
+            void* old = rec;
+            rec = 0;
+            ((VCallV0)(*(void***)old)[2])(old);
+        }
+        if ((unsigned char)((VCallI6)(*(void***)sa)[0x34 / 4])(sa, (int)&keyBlk, (int)&rec, 2, 6, 1, 0)) {
+            void* stream = ((VCallP0)(*(void***)rec)[0x18 / 4])(rec);
             unsigned int marker = 0x80000002;
             EA_IO_WriteUint32(stream, &marker, 1, 0);
             for (int i = 0; i < 4; ++i) {
@@ -718,70 +720,96 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
                 EA_IO_WriteUint32(stream, &cnt, 1, 0);
                 EA_IO_WriteUint32(stream, self->mVec[i].mpBegin, (int)((cnt * 0xc) >> 2), 0);
             }
-            ((VCallI0)(*(void***)(void*)wv[1])[0x24 / 4])((void*)wv[1]);
+            ((VCallV0)(*(void***)rec)[0x24 / 4])(rec);
         }
-        if (wv[0] && *(unsigned int*)(wv[0] - 4))
-            op_delete((void*)wv[0]);
+        if (idVec[0] && ((unsigned int*)idVec[0])[-1])
+            op_delete((void*)idVec[0]);
+        if (slot)
+            slot->Release();
     }
 
     ((VCallI0)(*(void***)self)[0x24 / 4])(self);
+    if (rec)
+        ((VCallV0)(*(void***)rec)[2])(rec);
     return 1;
 }
 
+struct Property {
+    unsigned int* GetUInt();                               // 0x0041ea00
+};
+struct ResourceKey {
+    unsigned int mInstance;
+    unsigned int mType;
+    unsigned int mGroup;
+};
+struct Variant_s006a_6340 {
+    template <class T> Variant_s006a_6340& operator=(const T& v);  // 0x00422f40 (ResourceKey)
+};
+namespace SP {
+struct cDirectPropertyList_s006a_22a0 {
+    bool GetDescription(unsigned int id) const;            // 0x006a25a0
+};
+}
+extern "C" cPropertyList* __fastcall FUN_006a1b90(void* mem, int, const char* name);  // 0x006a1b90 cPropertyList::cPropertyList(const char*)
+extern "C" void __fastcall FUN_006a1710(void* list, int, void* parent);  // 0x006a1710 cPropertyList::SetParent
+extern "C" char __cdecl FUN_006b4b60(void*, void*, int, int);            // 0x006b4b60 SP_AsyncSave
 // @ 0x00f94480
 extern "C" cPropertyList* __fastcall cTerrainResourceManager_CreatePlanetProps(
-    cTerrainResourceManager* self, int, int, const Key* orig2, int orig3)
+    cTerrainResourceManager* self, int, const Key* key, int instance, int group)
 {
     void* pm = SP_PropertyManager();
     cPropertyList* local = 0;
-    if (!(unsigned char)((VCallI3)(*(void***)pm)[0x2c / 4])(pm, (int)orig2, orig3, (int)&local)) {
+    if (!(unsigned char)((VCallI3)(*(void***)pm)[0x2c / 4])(pm, instance, group, (int)&local)) {
         if (local)
             local->Release();
         return 0;
     }
-    if (!local)
-        return 0;
     if (local->HasProperty(0x6369b24)) {
-        local->Release();
+        if (local)
+            local->Release();
         return 0;
     }
-    {
-        const EA::Variant* pv = 0;
+    if (local) {
+        const EA::Variant* pv;
         if (local->GetProperty(0xd2f669ec, &pv) && pv->mTypeId == EA::Variant::kTypeUint32) {
-            unsigned int* q = (unsigned int*)Property_GetUInt(pv);
-            if (*q < 1) {
-                local->Release();
+            if (*((Property*)pv)->GetUInt() < 1) {
+                if (local)
+                    local->Release();
                 return 0;
             }
         }
     }
 
     void* listMem = EAAllocate(0x38, "Terrain/ResourceManager/cPropertyList", 0, 0, 0, 0);
-    cPropertyList* cls = listMem ? PropertyList_ctor(listMem, "PlanetDefinition") : 0;
+    cPropertyList* cls = 0;
+    if (listMem)
+        cls = FUN_006a1b90(listMem, 0, "PlanetDefinition");
 
-    cPropertyList* appProps = g_appProperties;
-    if (PropertyList_GetDescription(appProps, 0x636d04e)) {
-        cls->DeepCopy((cPropertyList*)self);
-    } else if ((orig3 & 0xff00) == 0xa100 && PropertyList_GetDescription(appProps, 0x636d04d)) {
-        cls->DeepCopy((cPropertyList*)self);
+    const SP::cDirectPropertyList_s006a_22a0* appProps = (const SP::cDirectPropertyList_s006a_22a0*)g_appProperties;
+    if (appProps->GetDescription(0x636d04e) ||
+        ((group & 0xff00) == 0xa100 && appProps->GetDescription(0x636d04d))) {
+        cls->DeepCopy(local);
     } else {
-        PropertyList_SetParent(cls, self);
+        FUN_006a1710(cls, 0, local);
     }
 
-    cTerrainResourceManager_PickPlanetProps(self, 0, orig2->mInstance, cls);
-    ((VCallI3)(*(void***)pm)[0x34 / 4])(pm, (int)cls, (int)orig2->mInstance, (int)orig2->mGroup);
+    cTerrainResourceManager_PickPlanetProps(self, 0, key->mInstance, cls);
+    ((VCallI3)(*(void***)pm)[0x34 / 4])(pm, (int)cls, (int)key->mInstance, (int)key->mGroup);
 
-    EA::Variant var;
-    var.mTypeId = 0x20;
-    var.mFlags = EA::Variant::kfInvariant;
-    Key keyVec((unsigned int)orig3, 0xb1b104, (unsigned int)orig3);
-    Variant_SetKey(&var, &keyVec);
-    cls->SetProperty(0x3d03f84, var);
-    if (var.mFlags & EA::Variant::kfDestruct)
-        Variant_Destruct(&var, 0);
+    {
+        EA::Variant var;
+        var.mTypeId = 0x20;
+        var.mFlags = EA::Variant::kfInvariant;
+        ResourceKey rk;
+        rk.mInstance = (unsigned int)instance;
+        rk.mType = 0xb1b104;
+        rk.mGroup = (unsigned int)group;
+        *(Variant_s006a_6340*)&var = rk;
+        cls->SetProperty(0x3d03f84, var);
+    }
 
     void* sa = SP_GetSaveArea(0x31389b5);
-    SP_AsyncSave(cls, sa);
+    FUN_006b4b60(cls, sa, 0, 0);
 
     if (local)
         local->Release();
