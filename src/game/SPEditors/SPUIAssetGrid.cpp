@@ -2646,11 +2646,11 @@ bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
                 ev->m14 = 0;
                 ev->m18 = 0;
                 ev->m19 = 0;
-                ((void(__thiscall*)(void*))ev->mpVtbl0[1])(ev);
+                ((void(__thiscall*)(void*))(*(void** volatile*)ev)[1])(ev);
             }
             MessageServer_fa20()->Post(0x94174b89u, ev, 0);
             if (ev)
-                ((void(__thiscall*)(void*))ev->mpVtbl0[2])(ev);
+                ((void(__thiscall*)(void*))(*(void** volatile*)ev)[2])(ev);
         }
         return false;
     }
