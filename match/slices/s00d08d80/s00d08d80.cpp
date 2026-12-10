@@ -138,4 +138,3 @@ extern "C" bool __stdcall FUN_00d08d80(int a4)
     }
     return (bool)((false));
 }
-
