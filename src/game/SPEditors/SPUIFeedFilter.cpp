@@ -54,6 +54,8 @@ struct WindowSet4 {
 // ---- items of slice s0065ea00 end
 
 // ---- items of slice s0065f970 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" const char kEditorAllocName[];   // 0x013eb430 "Editor"
+extern "C" const char kEastlAllocFile[];    // 0x013ebb38 EASTL allocator.h path
 extern uint32_t g_feedKey1;   // 0x0140042c
 extern uint32_t g_feedKey2;   // 0x0140041c
 extern uint32_t g_feedTable[24];  // 0x01400480
@@ -416,22 +418,13 @@ struct FlagKeyStub {
 };
 extern "C" void __stdcall FUN_00660720(void* a, void* b);   // 0x00660720
 extern "C" void  EA_Messaging_RemoveHandler(void* a, void* b, void* c, void* d, void* e);
-struct Vec12Stub {
-    void* erase(void* first, void* last);   // 0x0050f740
-};
-extern "C" void  Fun0066_0ad0(void* a, void* b, void* c, void* d, void* e);   // 0x00660ad0 (equiv t1)
+extern "C" void  DoCopyKeys(void* first, void* last, void* dest);
+extern "C" void  Fun0066_0ad0(void** out, void* first, void* last, void* init);   // 0x00660ad0 (equiv t1)
 extern "C" void* Fun0066_0b30(void* a, void* b, void* c);   // 0x00660b30 (equiv t1)
 extern "C" void  Fun0066_0510(void* a, void* b, void* c);   // 0x00660510 (equiv t1)
 extern "C" void* Fun0066_0d70(void* a, void* b, void* c);   // 0x00660d70 (equiv t1)
-extern "C" void* __stdcall Fun0066_0fc0(unsigned n, void* a, void* b);   // 0x00660fc0
-struct AreaRecStub {
-    void* AssignChecked(const void* key, const void* src);   // 0x006603d0
-};
-struct MapNode24;
-struct MapEntry24;
-struct MapInsertStub {
-    void DoInsertValue(void** out, MapNode24* hint, MapEntry24* value, uint32_t key);   // 0x00660ca0
-};
+extern "C" void* FUN_006603d0();   // 0x006603d0  AreaRec::AssignChecked (__thiscall dst,key,src; ret 8)
+extern "C" void  FUN_00660ca0();   // 0x00660ca0  map node insert (__thiscall map,out,node,value,key; ret 0x10)
 extern "C" char  FUN_006a12a0(void* obj, int k, void* out);
 struct Blob14 { uint8_t x[0x14];
     void Assign(Blob14* src);        // 0x006609a0
@@ -446,7 +439,11 @@ struct E34 {
     char     pad1d[3];
     Blob14   e;          // 0x20
 };
-struct Vec34 { E34* begin; E34* end; E34* cap; void FUN_00661670(); void FUN_00661700(); void DestroyRange(E34* first, E34* last); };   // DestroyRange: 0x00646d70
+struct Vec34 { E34* begin; E34* end; E34* cap;
+    Vec34* FUN_00661390(Vec34* other);   // 0x00661390 (vector<E34>::operator=, ret 4)
+    E34* FUN_006614d0(E34* pos, E34* value);   // 0x006614d0 (vector<E34>::insert, ret 8)
+    void FUN_00661670(); void FUN_00661700(); void DestroyRange(E34* first, E34* last);
+    E34* AllocCopy(unsigned n, E34* first, E34* last); };   // AllocCopy: 0x00660fc0 (ret 12)   // DestroyRange: 0x00646d70
 struct MapVal20 {
     void*   mp0;        // +0x00  refcounted object
     uint8_t mb4;        // +0x04
@@ -734,10 +731,6 @@ struct FeedTreeNode_s0066_1d10 {
     IWindow_s0066_1d10* mWin;     // +0x14
     bool b18;          // +0x18
     bool b19;          // +0x19
-};
-struct FeedSub {
-    void FUN_00661700();          // 0x00661700 (thiscall)
-    void FUN_00661390(void* arg); // 0x00661390 (thiscall, 1 arg)
 };
 struct FeedFilterA_s0066_1d10 {
     int m0, m4; IWindow_s0066_1d10* m8; IWindow_s0066_1d10* mWin[4];
@@ -1632,39 +1625,37 @@ void* MapRoot34::FUN_006612b0(void* key)
 }
 
 // @ 0x00661390
-void* FUN_00661390(void* self, void* other)
+__declspec(noinline) Vec34* Vec34::FUN_00661390(Vec34* o)
 {
-    Vec34* v = (Vec34*)self;
-    Vec34* o = (Vec34*)other;
-    if (o != v) {
+    if (o != this) {
         unsigned n = (unsigned)(o->end - o->begin);
-        unsigned cap = (unsigned)(v->cap - v->begin);
+        unsigned cap = (unsigned)(this->cap - begin);
         if (cap < n) {
-            E34* buf = (E34*)Fun0066_0fc0(n, o->begin, o->end);
-            FUN_00646d70(v->begin, v->end);
-            if (v->begin && *(int*)((char*)v->begin - 4) != 0) EASTL_allocator_deallocate(v->begin);
-            v->end = buf + n; v->begin = buf; v->cap = buf + n;
-            return self;
+            E34* buf = AllocCopy(n, o->begin, o->end);
+            FUN_00646d70(begin, end);
+            if (begin && *(int*)((char*)begin - 4) != 0) EASTL_allocator_deallocate(begin);
+            end = buf + n; begin = buf; this->cap = buf + n;
+            return this;
         }
-        unsigned have = (unsigned)(v->end - v->begin);
+        unsigned have = (unsigned)(end - begin);
         if (have < n) {
-            E34* mid = v->begin + have;
-            Fun0066_0d70(o->begin, o->begin + have, v->begin);
-            Fun0066_0ad0(o->begin + have, o->end, mid, v->end, o->end);
-            v->end = v->begin + n;
-            return self;
+            Fun0066_0d70(o->begin, o->begin + have, begin);
+            void* tmp = o->end;
+            Fun0066_0ad0(&tmp, o->begin + have, o->end, end);
+            end = begin + n;
+            return this;
         }
-        Fun0066_0d70(o->begin, o->end, v->begin);
-        FUN_00646d70(v->begin + n, v->end);
-        v->end = v->begin + n;
+        E34* last = (E34*)Fun0066_0d70(o->begin, o->end, begin);
+        FUN_00646d70(last, end);
+        end = begin + n;
     }
-    return self;
+    return this;
 }
 
 // @ 0x006614d0
-void* FUN_006614d0(void* self, void* pos, void* value)
+__declspec(noinline) E34* Vec34::FUN_006614d0(E34* pos, E34* value)
 {
-    Vec34* v = (Vec34*)self;
+    Vec34* v = this;
     E34* end = v->end;
     if (end != v->cap) {
         E34* val = (E34*)value;
@@ -1685,8 +1676,8 @@ void* FUN_006614d0(void* self, void* pos, void* value)
     unsigned n = (unsigned)(end - v->begin);
     unsigned nc = n ? n * 2 : 1;
     E34* buf = 0;
-    if (nc) buf = (E34*)EASTL_allocator_allocate(nc * 0x34, "Editor", 0, 0,
-                                                (const char*)0x13ebb38, 0xd1);
+    if (nc) buf = (E34*)EASTL_allocator_allocate(nc * 0x34, kEditorAllocName, 0, 0,
+                                                kEastlAllocFile, 0xd1);
     if (buf) {
         E34* p = (E34*)Fun0066_0b30(v->begin, pos, buf);
         Fun0066_0510(v->begin, pos, buf);
@@ -1720,8 +1711,7 @@ void Vec34::FUN_00661670()
     Tmp34 tmp;
     tmp.w08 = 0; tmp.w0c = 0; tmp.w10 = 0;
     tmp.w20 = 0; tmp.w24 = 0; tmp.w28 = 0;
-    { typedef void* (__thiscall *FInsert)(void*, E34*, E34*);
-      ((FInsert)&FUN_006614d0)(self, e, (E34*)&tmp); }
+    FUN_006614d0(e, (E34*)&tmp);
     void* pe = (void*)tmp.w20;
     if (pe && *(int*)((char*)pe - 4) != 0) EASTL_allocator_deallocate(pe);
     void* pc = (void*)tmp.w08;
@@ -1729,7 +1719,7 @@ void Vec34::FUN_00661670()
 }
 
 // @ 0x00661700
-void Vec34::FUN_00661700()
+__declspec(noinline) void Vec34::FUN_00661700()
 {
     Vec34* v = this;
     E34* begin = v->begin;
@@ -2043,12 +2033,12 @@ void FeedList::FUN_00662540()
         FUN_006624d0(m14);
         DoMessage();
         ((FeedFilterA_s0066_1d10*)((char*)this + 0xd8))->Update4();
-        ((FeedSub*)((char*)this + 0x30))->FUN_00661700();
+        ((Vec34*)((char*)this + 0x30))->FUN_00661700();
         FUN_00661900((void*)m14, (char*)this + 0x30);
         if (m14 == m18) {
-            ((FeedSub*)((char*)this + 0x1c))->FUN_00661390((char*)this + 0x30);
+            ((Vec34*)((char*)this + 0x1c))->FUN_00661390((Vec34*)((char*)this + 0x30));
         } else {
-            ((FeedSub*)((char*)this + 0x1c))->FUN_00661700();
+            ((Vec34*)((char*)this + 0x1c))->FUN_00661700();
             FUN_00661900((void*)m18, (char*)this + 0x1c);
         }
         GetSupportedFilterTypes(m18);

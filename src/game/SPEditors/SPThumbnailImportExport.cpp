@@ -416,12 +416,43 @@ struct PairKK {
   PairKK(const Key3& x, const Key3& y) : a(x), b(y) {}
 };
 struct IterBool { int it[3]; };
+extern "C" const char kEditorAllocName[];   // 0x013eb430 "Editor"
+extern "C" const char kEastlAllocFile[];    // 0x013ebb38 EASTL allocator.h path
+void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
+struct RehashPolicyB {
+  float mMaxLoad, mGrowth;
+  unsigned mNextResize;
+  struct Result { bool first; unsigned second; };
+  Result GetRehashRequired(unsigned nBuckets, unsigned nElements, unsigned nAdd);  // 0x00921440
+};
+struct NodeWK {  // 0x1c bytes of value, then the chain link
+  WStr s;
+  Key3 k;
+  NodeWK* next;
+};
+struct NodeKW {
+  Key3 k;
+  WStr s;
+  NodeKW* next;
+};
 struct MapWK {  // 0x005f9470
-  char d[0x20];
+  int pad0;
+  NodeWK** mBuckets;
+  unsigned mBucketCount;
+  unsigned mCount;
+  RehashPolicyB mPolicy;
+  int pad1c;
+  void Rehash(unsigned n);  // 0x005f85c0
   void Insert(IterBool* out, const ValueWK& v, bool b);  // 0x005f9470
 };
 struct MapKW {  // 0x005f95a0
-  char d[0x20];
+  int pad0;
+  NodeKW** mBuckets;
+  unsigned mBucketCount;
+  unsigned mCount;
+  RehashPolicyB mPolicy;
+  int pad1c;
+  void Rehash(unsigned n);  // 0x005f7ad0
   void Insert(IterBool* out, const ValueKW& v, bool b);  // 0x005f95a0
 };
 struct MapKK {  // 0x005f8170
@@ -830,7 +861,7 @@ class cImportExport_s005f_a8d0 {
   eastl::string16_s005f_a8d0 mExportCityMusicFolderPath;  // +0x14c
   bool mUseShipDir;                            // +0x15c
 
-  bool CreateExportThumb(void* pImage, const Key_s005f_a8d0& key, void* pInfo);   // 0x005fa8d0
+  bool CreateExportThumb(void* pModel, void* pPixels, void* pSaveDb, int zero, bool flag);   // 0x005fa8d0 (ret 0x14)
   bool RemoveExportThumb(const Key_s005f_a8d0& key);                              // 0x005faec0
   bool ImportFromFolder(const Key_s005f_a8d0& key, void* pArg);                   // 0x005fafb0
   bool Shutdown();                                                     // 0x005fae40
@@ -1917,10 +1948,12 @@ struct cImportExportCtor : IHandlerBase8 {
   cImageDataEmbed8 mEmbed;                     // +0x88
   uint32_t xf8, xfc, x100;                     // +0xf8
   eastl::string16_s005f_c330 s104, s114, s124, s134, s144, s154, s164, s174;
+  unsigned char mFlag184;                      // +0x184
 
   cImportExportCtor();                         // 0x005fcf40
   bool CreateKey(IN::FileStream* s, IN::ImpInfo* info, IN::IRefObj** pp);   // 0x005fbb00
   unsigned char ScanForImports();              // 0x005fd0a0
+  bool Init(unsigned char useFirst);           // 0x005fd880
   bool ImportNewAsset(const wchar_t* path, Key_s005f_c330* pOut);   // 0x005fc330
   bool ScanFolder(const void* a, void* b, void* c);   // 0x005fc9f0
 };
@@ -2187,9 +2220,9 @@ typedef eastl::hashtable_s005f_d260<KeyGuidPair_s005f_d260, Key_s005f_d260, EA::
 }
 }
 struct VecHandle { void* mpBegin; uint32_t a; uint32_t b; uint32_t c; uint32_t d; };
-void __stdcall FUN_005fd260(void* p, VecHandle* out);      // 0x005fd260
 struct HandlerStub {
   bool Handler(uint32_t id, void* p);
+  void ImportAssets(void* a, VecHandle* out);   // 0x005fd260 (ret 8)
 };
 // ---- items of slice s005fd260 end
 
@@ -2517,12 +2550,66 @@ basic_string_s005f_8fe0<char>* basic_string_s005f_8fe0<char>::append_sprintf(con
 }  // namespace eastl
 
 // @ 0x005f9470
-void FUN_005f9470()
-{}
+void MapWK::Insert(IterBool* out, const ValueWK& v, bool)
+{
+  unsigned hash = 0x811c9dc5;
+  for (const wchar_t* p = v.s.mpBegin; *p; ++p)
+    hash = (hash * 0x1000193) ^ *p;
+  unsigned idx = hash % mBucketCount;
+  NodeWK** slot = &mBuckets[idx];
+  for (NodeWK* n = *slot; n; n = n->next) {
+    if (Str16Equal(&v, n)) {
+      out->it[0] = (int)n;
+      out->it[1] = (int)slot;
+      ((char*)out)[8] = 0;
+      return;
+    }
+  }
+  RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
+  NodeWK* node = (NodeWK*)EASTL_allocator_allocate(0x20, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+  if (node)
+    new (node) ValueWK(*(const PairWK*)&v);
+  node->next = 0;
+  if (r.first) {
+    idx = hash % r.second;
+    Rehash(r.second);
+  }
+  node->next = mBuckets[idx];
+  mBuckets[idx] = node;
+  ++mCount;
+  out->it[0] = (int)node;
+  out->it[1] = (int)&mBuckets[idx];
+  ((char*)out)[8] = 1;
+}
 
 // @ 0x005f95a0
-void FUN_005f95a0()
-{}
+void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
+{
+  RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
+  if (r.first)
+    Rehash(r.second);
+  unsigned idx = (v.k.a ^ v.k.c) % mBucketCount;
+  NodeKW* node = (NodeKW*)EASTL_allocator_allocate(0x20, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+  if (node)
+    new (node) ValueKW(*(const PairKW*)&v);
+  node->next = 0;
+  NodeKW* head = mBuckets[idx];
+  NodeKW* p = head;
+  for (; p; p = p->next) {
+    if (v.k.a == p->k.a && v.k.b == p->k.b && v.k.c == p->k.c)
+      break;
+  }
+  if (p) {
+    node->next = p->next;
+    p->next = node;
+  } else {
+    node->next = head;
+    mBuckets[idx] = node;
+  }
+  ++mCount;
+  out->it[0] = (int)node;
+  out->it[1] = (int)&mBuckets[idx];
+}
 
 // @ 0x005f9680
 namespace eastl {
@@ -2862,9 +2949,10 @@ bool SP::Thumbnail::cImportExport_s005f_9920::RestoreImportTable()
 }
 
 // @ 0x005fa8d0
-bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(void* pImage, const Key_s005f_a8d0& key, void* pInfo)
+bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(void* pModel, void* pPixels, void* pSaveDb, int zero, bool flag)
 {
-  if (!pInfo) return false;
+  (void)pModel; (void)pPixels; (void)zero; (void)flag;
+  if (!pSaveDb) return false;
   // Reconstructed (behavioural) form; the exact inner sprite/file pipeline is not reproduced.
   return false;
 }
@@ -3411,14 +3499,60 @@ unsigned char cImportExportCtor::ScanForImports()
   return 0;
 }
 
-// @ 0x005fd260
-void FUN_005fd260()
-{
+namespace SP {
+namespace Thumbnail {
+struct IMessageServerListen {
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
+  virtual void AddListener(uint32_t id, void* listener);   // +0x24
+};
+IMessageServerListen* GetMessageServer24();   // 0x0067dcc0
 }
+}
+struct SysInfoBlock {  // 0xd8-byte CBig-style block filled by GetSystemInfo
+  char d[0xd8];
+  SysInfoBlock();               // 0x006b8460
+  ~SysInfoBlock();              // 0x005f8910
+};
+void __stdcall GetSystemInfoBlock(SysInfoBlock* out);                              // 0x006b8680
+uint32_t __cdecl FNV1_String8(const char* s, uint32_t seed, int flags);            // 0x00932e80
+int __cdecl GetDriveSerialNumber(const wchar_t* drive, wchar_t* out);              // 0x00932220
+void __cdecl StringCtorW(void* out, int alloc, const void* lit, const void* src);  // 0x00473020
+extern "C" char kDriveString[];                                                    // 0x013f3da0
+extern void* g_15fd918;                                                            // 0x015fd918
 
 // @ 0x005fd880
-void FUN_005fd880()
+bool cImportExportCtor::Init(unsigned char useFirst)
 {
+  SysInfoBlock info;
+  GetSystemInfoBlock(&info);
+  mnMachineID = FNV1_String8(*(const char**)(info.d + 4), 0x811c9dc5, 0);
+  mnMachineID = FNV1_String8(*(const char**)(info.d + 0x60), mnMachineID, 0);
+
+  struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; } drive;
+  StringCtorW(&drive, 0, kDriveString, 0);
+  wchar_t serial[0x20];
+  if (GetDriveSerialNumber(drive.mpBegin, serial) == 10)
+    mnMachineID = FNV1_String16(serial, mnMachineID, 0);
+
+  mFlag184 = useFirst;
+  SP::Thumbnail::cImportExport* self = (SP::Thumbnail::cImportExport*)this;
+  self->SetupExportFolderPath(0x54a8fe1, &s114, 0xffffffff);
+  if (*(int*)(*(char**)((char*)g_15fd918 + 0x3c) + 0x118) == 0) {
+    self->SetupExportFolderPath(0x54a8fe0, &s104, 0xffffffff);
+    self->SetupExportFolderPath(0x54a8fe2, &s124, 0xffffffff);
+    self->SetupExportFolderPath(0x54a8fe3, &s134, 0xffffffff);
+    self->SetupExportFolderPath(0x54a8fe4, &s144, 0xffffffff);
+    self->SetupExportFolderPath(0x54a8fe5, &s154, 0xffffffff);
+    self->SetupExportFolderPath(0x55d09da, &s164, 0xffffffff);
+    self->SetupExportFolderPath(0x8d780fde, &s174, 0xbf170c98);
+  }
+  ((SP::Thumbnail::cImportExport_s005f_9920*)this)->RestoreImportTable();
+  if (ScanForImports())
+    ((SP::Thumbnail::cImportExport_s005f_a8d0*)this)->Save();
+  SP::Thumbnail::GetMessageServer24()->AddListener(0x24ce123, this);
+  if ((((char*)drive.mpCapacity - (char*)drive.mpBegin) & ~1) > 2 && drive.mpBegin)
+    EA_Deallocate(drive.mpBegin);
+  return true;
 }
 
 // @ 0x005fda40
@@ -3428,8 +3562,15 @@ bool HandlerStub::Handler(uint32_t id, void* p)
     VecHandle v;
     VecHandle* pv = &v;
     v.mpBegin = 0; v.a = 0; v.b = 0;
-    FUN_005fd260(p, pv);
+    ImportAssets(p, pv);
     if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete(v.mpBegin);
   }
   return true;
+}
+
+// @ 0x005fd260
+__declspec(noinline) void HandlerStub::ImportAssets(void* a, VecHandle* out)
+{
+  (void)a;
+  out->mpBegin = 0;   // placeholder: no imported assets until the import loop is reconstructed
 }

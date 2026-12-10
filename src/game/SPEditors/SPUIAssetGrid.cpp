@@ -12,6 +12,7 @@
 #include "SP/cSPUISearchBox.h"
 #include "EA/Stopwatch.h"
 #include "SP/cString.h"
+#include "sse_helpers.h"
 #include <math.h>
 #include "cSPUIAnimator.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
@@ -2318,6 +2319,127 @@ void UninitFillNEntries(SP::cSPAssetGridEntry_s0064_eb60* dest, unsigned int n, 
     }
 }
 
+// ---- items of slice s0064fa20 (scrolling, pending card, message handling) begin
+struct PropertyHolder;
+float GetPropertyFloat(PropertyHolder* props, int key, float def);       // 0x004e1c70 SP::GetPropertyT<float>
+int   GetGlobal_15f9f40();                                              // 0x006573e0
+void  __cdecl RecordEvent2(uint32_t id, uint32_t value);                 // 0x00435ed0
+void  SporepediaVecSetSize(int n);                                       // 0x0065aed0
+extern "C" char g_13ff800[];   // 0x013ff800
+extern "C" char g_13ff7fc[];   // 0x013ff7fc (event vtables: +0 is at 0x013ff7fc, +4 at 0x013ff800)
+struct IAudioSystem_fa20 {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual int  SetAudioState();                                        // +0x20
+};
+IAudioSystem_fa20* __cdecl GetSystemAT_fa20();                           // 0x00a206f0 EA::Audio::GetSystemAT
+struct IMsgServer_fa20 {
+    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c(); virtual void m10();
+    virtual void Post(uint32_t id, void* payload, int flag);             // +0x14
+};
+IMsgServer_fa20* __cdecl MessageServer_fa20();                           // 0x0067dcc0
+struct EventPayload_fa20 {                  // 0x1c bytes, vtable pointers stored as data
+    void**   mpVtbl0;                       // +0x00
+    void*    mpVtbl4;                       // +0x04
+    uint32_t m08, m0c;
+    uint8_t  m10;
+    uint32_t m14;
+    uint8_t  m18, m19;
+};
+struct IWindowInner_fa20 {                  // scroll frame's inner window (at +0x20)
+    virtual void i00(); virtual void i04(); virtual void i08(); virtual void i0c();
+    virtual void i10(); virtual void i14(); virtual void i18(); virtual void i1c(); virtual void i20();
+    virtual void SetRange(int v, int flag);                              // +0x24
+    virtual int  GetContentHeight();                                     // +0x28
+    virtual void i2c(); virtual void i30(); virtual void i34(); virtual void i38(); virtual void i3c();
+    virtual int  GetColumns();                                           // +0x40
+    virtual void i44(); virtual void i48();
+    virtual void SetMin(int v);                                          // +0x4c
+    virtual void i50();
+    virtual void SetMax(int v);                                          // +0x54
+};
+struct IWindowChild_fa20 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual int  GetId();                                                // +0x10
+};
+struct ScrollFrame_fa20 {
+    uint32_t pad00[4];
+    int      mId;                           // +0x10
+    uint32_t pad14;
+    IWindowChild_fa20* mpChild;             // +0x18
+    uint32_t pad1c;
+    IWindowInner_fa20* mpInner;             // +0x20
+};
+struct AssetView_fa20 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c();
+    virtual void SetState(int a, int b);                                 // +0x30
+    char  IsReady();                                                     // 0x00657dd0
+    void  FUN_00659340();                                                // 0x00659340
+    void  SetPos(float x, float y, bool flag);                           // 0x00658e00
+    void  FUN_00658e80();                                                // 0x00658e80
+};
+struct GridEntry_fa20 {
+    uint8_t  pad00[0x10];
+    AssetView_fa20* mpCard;                 // +0x10
+    float    mPosX;                         // +0x14
+    float    mPosY;                         // +0x18
+    uint32_t pad1c;
+};
+struct GridMessage_fa20 {
+    uint32_t mObj;                          // +0x00
+    uint32_t mId;                           // +0x04
+    uint32_t mType;                         // +0x08
+    uint32_t mSub;                          // +0x0c
+    uint32_t pad10;
+    uint32_t mCount;                        // +0x14
+    uint32_t mIndex;                        // +0x18
+};
+struct cSPUIAssetGrid_fa20 {                // retail layout, only the members these functions reach
+    uint8_t   pad00[0x2c];
+    void*     mpWinFeedHeader;              // +0x2c
+    uint8_t   pad30[0x5c - 0x30];
+    void*     mpWin5c;                      // +0x5c
+    uint8_t   pad60[0xe8 - 0x60];
+    GridEntry_fa20* mpGridBegin;            // +0xe8
+    GridEntry_fa20* mpGridEnd;              // +0xec
+    uint8_t   padf0[0xfc - 0xf0];
+    GridEntry_fa20* mpPendingEntry;         // +0xfc
+    bool      mbPendingReady;               // +0x100
+    uint8_t   pad101[3];
+    float     mfCellSpacingX;               // +0x104
+    float     mfCellSpacingY;               // +0x108
+    uint32_t  pad10c;
+    int       mnColumns;                    // +0x110
+    int       mnRows;                       // +0x114
+    uint8_t   pad118[0x180 - 0x118];
+    float     mfScrollTarget;               // +0x180
+    float     mfScrollActual;               // +0x184
+    float     mfScrollMax;                  // +0x188
+    ScrollFrame_fa20* mpScrollFrame;        // +0x18c
+    bool      mbMouseFocusSet;              // +0x190
+    uint8_t   pad191[3];
+    int       mnScrollDir;                  // +0x194
+    int       mnRefreshState;               // +0x198
+
+    void UpdateScrolling(unsigned delta);                                // 0x0064fa20
+    void FUN_64fc40();                                                   // 0x0064fc40
+    bool FUN_64fd00();                                                   // 0x0064fd00
+    bool FUN_64fde0(int* pState);                                        // 0x0064fde0
+    bool DoMessage(void* win, GridMessage_fa20* msg);                    // 0x00650190
+    void SetEntryState(int idx, bool force);                             // 0x0064eb60
+};
+struct IRefDtor_fa20 {
+    virtual void r0();
+    virtual void Release();                                              // +0x04
+};
+struct Holder10_fa20 {                      // owner whose ref-counted sub-object sits at +0x10
+    uint32_t pad[4];
+    IRefDtor_fa20 obj;                      // +0x10
+};
+// ---- items of slice s0064fa20 (scrolling, pending card, message handling) end
+
 // @ 0x0064f990
 void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition, int position, SP::cSPAssetGridEntry_s0064_eb60 value, SP::TypeGridEntrySort* compare)
 {
@@ -2331,8 +2453,40 @@ void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition
 }
 
 // @ 0x0064fa20
-void __fastcall sub_64fa20(void*)
-{}
+void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
+{
+    float step = 6.0f;
+    int minArg = 0x96;
+    int maxArg = 8;
+    if (GetAssetBrowser() && GetAssetBrowser()->mpTool) {
+        step = GetPropertyFloat((PropertyHolder*)GetAssetBrowser()->mpTool, 0xac40f7e5, 6.0f);
+        minArg = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xdfcb730e, 0x96);
+        maxArg = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xdf8c884d, 8);
+    }
+
+    mfScrollTarget = SseClamp(mfScrollTarget, 0.0f, mfScrollMax);
+
+    if (mpWinFeedHeader && mpGridBegin != mpGridEnd && mfScrollTarget != mfScrollActual) {
+        float c = SseClamp((float)delta * step * 0.001f, 0.0f, 1.0f);
+        mnScrollDir = (mfScrollTarget > mfScrollActual) ? 1 : 0;
+        ScrollFrame_fa20* sf = mpScrollFrame;
+        float na = (mfScrollTarget - mfScrollActual) * c + mfScrollActual;
+        mfScrollActual = na;
+        if (sf)
+            sf->mpInner->SetRange((int)na, 1);
+        if (mnRefreshState == 0)
+            mnRefreshState = 2;
+        if (fabsf(mfScrollTarget - mfScrollActual) < 0.5f)
+            mfScrollActual = mfScrollTarget;
+    }
+
+    if (mfScrollActual == mfScrollTarget)
+        mbMouseFocusSet = false;
+    if (mpScrollFrame) {
+        mpScrollFrame->mpInner->SetMin(minArg);
+        mpScrollFrame->mpInner->SetMax(maxArg);
+    }
+}
 
 // @ 0x0064fc40
 void __fastcall sub_64fc40(void*)
@@ -2343,20 +2497,168 @@ void __fastcall sub_64fd00(void*)
 {}
 
 // @ 0x0064fde0
-void __fastcall sub_64fde0(void*)
-{}
+bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
+{
+    GridEntry_fa20* pending = mpPendingEntry;
+    if (pending) {
+        if (!pending->mpCard)
+            return false;
+        if (!pending->mpCard->IsReady() && !mbPendingReady)
+            return false;
+
+        GridEntry_fa20* entry = mpPendingEntry;
+        mpPendingEntry = 0;
+        mbPendingReady = false;
+        if (entry) {
+            AssetView_fa20* view = entry->mpCard;
+            int extra = 4;
+            if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+                extra = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0x93bfdfa9, 4);
+            int total = (mnRows + extra) * mnColumns;
+            SporepediaVecSetSize(total + 1);
+            view->SetState(1, 1);
+            view->FUN_00659340();
+
+            bool useEntryPos = true;
+            if (*pState == 2) {
+                if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+                    useEntryPos = ParseHelper((SP::cPropertyList*)GetAssetBrowser()->mpTool, 0x49ff89dd, true);
+                if (useEntryPos) {
+                    view->SetPos(entry->mPosX, entry->mPosY, false);
+                    view->FUN_00658e80();
+                }
+            } else {
+                useEntryPos = false;
+            }
+            if (!useEntryPos) {
+                float d = mfScrollActual - mfCellSpacingY;
+                view->SetPos(0.0f, d > 0.0f ? d : 0.0f, false);
+            }
+            if (GetGlobal_15f9f40() > total)
+                FUN_64fc40();
+        }
+    }
+    if (!FUN_64fd00())
+        *pState = 0;
+    return true;
+}
 
 // @ 0x0064ff90
-void __fastcall sub_64ff90(void*)
-{}
+// Entry comparator, __stdcall with sixteen dword parameters (retail pops 0x40). The live ones are the left key
+// (a1..a3, valid when holder a4 is set), the right key (a9..a11, valid when holder a12 is set) and the four
+// ref-counted holders, which it releases before returning.
+bool __stdcall CompareGridKeys(uint32_t a1, uint32_t a2, uint32_t a3, Holder10_fa20* a4, IRefDtor_fa20* a5,
+                               uint32_t a6, uint32_t a7, uint32_t a8,
+                               uint32_t a9, uint32_t a10, uint32_t a11, Holder10_fa20* a12, IRefDtor_fa20* a13,
+                               uint32_t a14, uint32_t a15, uint32_t a16)
+{
+    (void)a6; (void)a7; (void)a8; (void)a14; (void)a15; (void)a16;
+    uint32_t l1 = 0, l2 = 0, l3 = 0;
+    uint32_t r1 = 0, r2 = 0, r3 = 0;
+    if (a4) { l1 = a1; l2 = a2; l3 = a3; }
+    if (a12) { r1 = a9; r2 = a10; r3 = a11; }
+
+    bool less;
+    if (l1 != r1)
+        less = l1 < r1;
+    else if (l3 != r3)
+        less = l3 < r3;
+    else
+        less = l2 < r2;
+
+    if (a5) a5->Release();
+    if (a4) a4->obj.Release();
+    if (a13) a13->Release();
+    if (a12) a12->obj.Release();
+    return less;
+}
 
 // @ 0x00650020
 void __fastcall sub_650020(void*)
 {}
 
 // @ 0x00650190
-void __fastcall sub_650190(void*)
-{}
+bool cSPUIAssetGrid_fa20::DoMessage(void* win, GridMessage_fa20* m)
+{
+    (void)win;
+    uint32_t type = m->mType;
+    if (type > 0x287259f6u) {
+        if (type != 0x8ef0c8ddu)
+            return false;
+        ScrollFrame_fa20* sf = mpScrollFrame;
+        if (!sf || m->mId != (uint32_t)sf->mId)
+            return false;
+        if (!mbMouseFocusSet) {
+            float fv = (float)sf->mpInner->GetContentHeight();
+            mnScrollDir = (fv > mfScrollActual) ? 1 : 0;
+            mfScrollActual = fv;
+            mfScrollTarget = fv;
+        }
+        if (mnRefreshState == 0)
+            mnRefreshState = 2;
+        return false;
+    }
+
+    if (type == 0x287259f6u) {
+        if (m->mSub == 0x14580f81u) {
+            IAudioSystem_fa20* a = GetSystemAT_fa20();
+            RecordEvent2(0xbbc12fc8u, a ? a->SetAudioState() : 0);
+            MessageServer_fa20()->Post(0xbf7280e2u, 0, 0);
+            return true;
+        }
+        for (int i = 0; i < 24; ++i) {
+            if (m->mSub == g_GridWinIDs[i]) {
+                IAudioSystem_fa20* a = GetSystemAT_fa20();
+                RecordEvent2(0x3e89cd9eu, a ? a->SetAudioState() : 0);
+                SetEntryState(i, false);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    if (type == 6) {
+        bool hit = (m->mId == (uint32_t)mpWinFeedHeader);
+        if (!hit) {
+            ScrollFrame_fa20* sf = mpScrollFrame;
+            if (!sf)
+                return false;
+            hit = (m->mId == (uint32_t)sf->mpChild->GetId());
+        }
+        if (hit) {
+            EventPayload_fa20* ev = (EventPayload_fa20*)EASTL_allocator_allocate(0x1c, g_assetViewName, 0, 0, 0, 0);
+            if (ev) {
+                ev->m08 = 0;
+                ev->mpVtbl0 = (void**)g_13ff800;
+                ev->mpVtbl4 = g_13ff7fc;
+                ev->m0c = 0;
+                ev->m10 = 0;
+                ev->m14 = 0;
+                ev->m18 = 0;
+                ev->m19 = 0;
+                ((void(__thiscall*)(void*))(*(void** volatile*)ev)[1])(ev);
+            }
+            MessageServer_fa20()->Post(0x94174b89u, ev, 0);
+            if (ev)
+                ((void(__thiscall*)(void*))(*(void** volatile*)ev)[2])(ev);
+        }
+        return false;
+    }
+
+    if (type == 9) {
+        uint32_t id = m->mId;
+        if (id != (uint32_t)mpWinFeedHeader && id != (uint32_t)mpScrollFrame->mpChild && id != (uint32_t)mpWin5c)
+            return false;
+        float pct = 0.8f;
+        if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+            pct = GetPropertyFloat((PropertyHolder*)GetAssetBrowser()->mpTool, 0xfd92843d, 0.8f);
+        mfScrollTarget = SseClamp(mfScrollTarget - (float)(int)m->mIndex * pct, 0.0f, mfScrollMax);
+        mbMouseFocusSet = true;
+        SPUIHelpers_UpdateMouseFocus(1);
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00650470
 void __fastcall sub_650470(void*)
