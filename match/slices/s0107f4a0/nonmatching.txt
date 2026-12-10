@@ -2,10 +2,9 @@
 0107f4a0 57 havok-equivalent
 0107f530 77 havok-equivalent [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 0107f820 115 havok-equivalent
-0107f910 679 havok-equivalent
-0107fbe0 483 havok-equivalent
 0107ff60 86 havok-equivalent
 01080040 86 havok-equivalent
 01080170 69 havok-equivalent
 010803c0 106 havok-equivalent
-0107fdd0 366 havok-equivalent
+0107fbe0  -  regalloc: complete body (_allocateFromRow inlined, page malloc through the 0x15b9a34 slot); same shape, ebx/edx/ebp roles and one compare direction differ (465 vs 483 bytes)
+0107fdd0  -  regalloc: complete body (_allocateFromRow inlined); same shape, register roles differ and retail keeps the lock pointer in ebp (390 vs 393 bytes)

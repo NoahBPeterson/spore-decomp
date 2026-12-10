@@ -325,7 +325,7 @@ public:
     void Write(cOutStream* pStream);            // 0x00ff0e20
 
     // copy the three terrain keys named by a terrain-sphere rule into the shared slots
-    void CopyThreeKeys(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKeyC)
+    __forceinline void CopyThreeKeys(uint32_t nKeyA, uint32_t nKeyB, uint32_t nKeyC)
     {
         uint32_t nSlotA = FindModelKeyIndex(nKeyA);
         uint32_t nSlotB = FindModelKeyIndex(nKeyB);
@@ -700,12 +700,17 @@ cTribeData::cTribeData()
 void cCivData::CopyTerrainKeys()
 {
     int32_t nSphereType = NounManager()->GetCurrentTerrainSphere()->mSphereType;
-    if (nSphereType == 0x0a35d0f5)
+    switch (nSphereType) {
+    case 0x0a35d0f5:
         CopyThreeKeys(0x7d433fad, 0x8f963dcb, 0x441cd3e6);
-    else if (nSphereType == 0x3360727f)
+        break;
+    case 0x3360727f:
         CopyThreeKeys(0xf670aa43, 0x2a5147a9, 0x1a4e0708);
-    else if (nSphereType == 0x6aeb96a1)
+        break;
+    case 0x6aeb96a1:
         CopyThreeKeys(0x9ad7d4aa, 0x1f2a25b6, 0x449c040f);
+        break;
+    }
 }
 
 // @ 0x00ff0cd0  SP::cCivData::GetResourceKey

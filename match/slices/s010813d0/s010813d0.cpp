@@ -107,24 +107,35 @@ void hkRotation::setTranspose(const hkRotation& r)
 	d[9] = s[6];
 }
 
+// one column of isApproximatelyEqual: only x, y and z are tested (the w difference is computed by the binary but
+// masked out). A component fails when eps < |difference| (fcomp / test ah,5 / jp): NaN differences pass.
+static __forceinline bool hkColumnDiffers(const hkReal* a, const hkReal* b, hkReal eps)
+{
+	hkX87Real d0 = (hkX87Real)a[0] - b[0];
+	hkX87Real d1 = (hkX87Real)a[1] - b[1];
+	hkX87Real d2 = (hkX87Real)a[2] - b[2];
+	hkX87Real d3 = (hkX87Real)a[3] - b[3];
+	float a0 = (float)fabs(d0);          // stored to [esp+0x10]
+	hkX87Real a1 = fabs(d1);             // X87-PRECISION: |d1| stays on the x87 stack
+	float a2 = (float)fabs(d2);          // stored to [esp+0x18]
+	float a3 = (float)fabs(d3);          // stored to [esp+0x1c]
+	bool x = (eps < a0);
+	bool y = (eps < a1);
+	bool z = (eps < a2);
+	bool w = (eps < a3);
+	int mask = (z << 1) | (y << 2) | (-x << 3) | w;
+	return (mask & 0xe) != 0;
+}
+
 // @ 0x010815a0
 hkBool hkMatrix3::isApproximatelyEqual(const hkMatrix3& m, hkReal eps) const
 {
-	// Per column only x, y and z are tested (the w difference is computed by the binary but masked out). A component
-	// fails when eps < |difference| (fcomp / test ah,5 / jp): NaN differences pass.
-	for (int c = 0; c < 3; ++c)
-	{
-		int b = c * 4;
-		hkX87Real d0 = (hkX87Real)m_el[b + 0] - m.m_el[b + 0];
-		hkX87Real d1 = (hkX87Real)m_el[b + 1] - m.m_el[b + 1];
-		hkX87Real d2 = (hkX87Real)m_el[b + 2] - m.m_el[b + 2];
-		float a0 = (float)fabs(d0);          // stored to [esp+0x10]
-		hkX87Real a1 = fabs(d1);             // X87-PRECISION: |d1| stays on the x87 stack
-		float a2 = (float)fabs(d2);          // stored to [esp+0x18]
-		bool fail = (eps < a2) || (eps < a1) || (eps < a0);
-		if (fail)
-			return hkBool(false);
-	}
+	if (hkColumnDiffers(&m_el[0], &m.m_el[0], eps))
+		return hkBool(false);
+	if (hkColumnDiffers(&m_el[4], &m.m_el[4], eps))
+		return hkBool(false);
+	if (hkColumnDiffers(&m_el[8], &m.m_el[8], eps))
+		return hkBool(false);
 	return hkBool(true);
 }
 

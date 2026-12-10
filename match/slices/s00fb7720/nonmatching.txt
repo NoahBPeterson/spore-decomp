@@ -1,4 +1,3 @@
-00fb77b0 302 QuadSubdivide: 4-child alloc/transform loop; only a reduced body survives DCE; equiv UNSUPPORTED (0/400 inputs valid)
 00fb79b0 145 FUN_00fb79b0_impl: element-wise vector release; equiv UNSUPPORTED (register ABI)
 00fb7a90 123 QuadInitParams: field-init order and FP constant schedule differ; equiv PASS (memory identical)
 00fb7bf0 46 QuadSetHeight: x87 compare ok; p*c1-c2 register schedule + const layout differ; equiv UNSUPPORTED (intra-slice struct symbols unresolved)
@@ -8,3 +7,4 @@
 00fb8060 142 ReplicateRows: nested stride-0x400 copy loop; equiv memory identical, only leftover eax differs (void fn)
 00fb8100 715 BuildQuadTiles: hand-unrolled 4-way lerp loop; unroll/constant layout differ; equiv PASS (memory identical)
 00fb8410 195 CopySubBuffer: stride-4 row copy/expansion; loop tail and extent differ; equiv memory identical, only leftover eax differs
+00fb77b0  -  schedule: complete body (subdivide into four children); same shape (74% alike), retail builds the two rectangle corners with 2-vector helpers so the scalar scheduling differs
