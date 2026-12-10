@@ -11,6 +11,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13ebb38[];
 extern "C" char g_13ef094[];
+extern "C" char g_13f2194[];
 extern "C" char g_13f21d4[];
 extern "C" char g_1459638[];
 extern "C" char g_145963c[];
@@ -74,6 +75,12 @@ static __forceinline int vcall_ptr(void* o, int off, void* a, void* b, void* c)
 
 // A 12-byte element (Vector3).
 struct V3 { float x, y, z; };
+extern float g_1459634;              // 0x01459634
+extern const float g_1485720;        // 0x01485720  1.0f
+struct V2 { float x, y; };
+extern V2 g_16797c0;                 // 0x016797c0
+extern V3 g_1679790;          // 0x01679790
+struct M3Assign { char m[0x24]; void Assign(const void* src); /* 0x0041cb40 */ };
 
 // eastl::vector<Vector3> with an inline buffer; the buffer pointer lives at +0x10 and is compared
 // against mpBegin before every free (that is the `?? 0 && ?? != mInline` test in every helper).
@@ -492,15 +499,16 @@ void SwarmXformPair::FUN_00ab9320(const void* a2, const void* a3)
 Big* Big::ctor(int param)
 {
     char* s = base();
+    M3Assign* rot;
 
-    *(void**)(s + 0x008) = (void*)0x013ef094;
+    *(void* volatile*)(s + 0x008) = (void*)g_13ef094;
     *(int*)(s + 0x00C)   = 0;
-    *(void**)(s + 0x004) = (void*)0x013f21d4;
-    *(void**)(s + 0x008) = (void*)0x013f2194;
-    *(float*)(s + 0x044) = -999.0f;
-    *(void**)(s + 0x000) = (void*)0x01459678;
-    *(void**)(s + 0x004) = (void*)0x0145963c;
-    *(void**)(s + 0x008) = (void*)0x01459638;
+    *(void**)(s + 0x004) = (void*)g_13f21d4;
+    *(void* volatile*)(s + 0x008) = (void*)g_13f2194;
+    *(float*)(s + 0x044) = g_1459634;
+    *(void**)(s + 0x000) = (void*)g_1459678;
+    *(void**)(s + 0x004) = (void*)g_145963c;
+    *(void**)(s + 0x008) = (void*)g_1459638;
     *(char*)(s + 0x010)  = 0;
     *(char*)(s + 0x011)  = 1;
     *(char*)(s + 0x012)  = 0;
@@ -514,7 +522,7 @@ Big* Big::ctor(int param)
     *(int*)(s + 0x038)   = 0;
     *(float*)(s + 0x03C) = 0.0f;
     *(float*)(s + 0x040) = 0.0f;
-    *(float*)(s + 0x048) = 1.0f;
+    *(float*)(s + 0x048) = g_1485720;
     *(float*)(s + 0x04C) = 0.0f;
     *(float*)(s + 0x050) = 0.0f;
     *(float*)(s + 0x054) = 0.0f;
@@ -524,65 +532,67 @@ Big* Big::ctor(int param)
     *(float*)(s + 0x064) = 0.0f;
     *(float*)(s + 0x068) = 0.0f;
     *(float*)(s + 0x06C) = 0.0f;
-    *(float*)(s + 0x070) = 1.0f;
+    *(float*)(s + 0x070) = g_1485720;
     *(float*)(s + 0x074) = 0.0f;
     *(float*)(s + 0x078) = 0.0f;
     *(short*)(s + 0x07C) = 0;
     *(short*)(s + 0x07E) = 0;
-    *(int*)(s + 0x080)   = *(int*)0x016797dc;
-    *(int*)(s + 0x084)   = *(int*)0x016797e0;
-    *(int*)(s + 0x088)   = *(int*)0x016797e4;
-    *(float*)(s + 0x08C) = 1.0f;
-    mat3_assign(s + 0x090, (void*)0x01679888);
+    *(float*)(s + 0x080) = g_16797dc.x;
+    *(float*)(s + 0x084) = g_16797dc.y;
+    *(float*)(s + 0x088) = g_16797dc.z;
+    *(float*)(s + 0x08C) = g_1485720;
+    rot = (M3Assign*)(s + 0x090);
+    rot->Assign(&g_1679888);
     *(short*)(s + 0x0B6) = 0;
     *(short*)(s + 0x0B4) = 0;
-    *(int*)(s + 0x0B8)   = *(int*)0x016797dc;
-    *(int*)(s + 0x0BC)   = *(int*)0x016797e0;
-    *(int*)(s + 0x0C0)   = *(int*)0x016797e4;
-    *(float*)(s + 0x0C4) = 1.0f;
-    mat3_assign(s + 0x0C8, (void*)0x01679888);
+    *(float*)(s + 0x0B8) = g_16797dc.x;
+    *(float*)(s + 0x0BC) = g_16797dc.y;
+    *(float*)(s + 0x0C0) = g_16797dc.z;
+    *(float*)(s + 0x0C4) = g_1485720;
+    rot = (M3Assign*)(s + 0x0C8);
+    rot->Assign(&g_1679888);
     *(short*)(s + 0x0EC) = 0;
     *(short*)(s + 0x0EE) = 0;
-    *(int*)(s + 0x0F0)   = *(int*)0x016797dc;
-    *(int*)(s + 0x0F4)   = *(int*)0x016797e0;
-    *(int*)(s + 0x0F8)   = *(int*)0x016797e4;
-    *(float*)(s + 0x0FC) = 1.0f;
-    *(float*)(s + 0x100) = 1.0f;
-    *(int*)(s + 0x104)   = *(int*)0x016797c0;
-    *(int*)(s + 0x108)   = *(int*)0x016797c4;
-    *(int*)(s + 0x10C)   = *(int*)0x016797c0;
-    *(int*)(s + 0x110)   = *(int*)0x016797c4;
-    *(float*)(s + 0x114) = 1.0f;
-    *(float*)(s + 0x118) = 1.0f;
-    *(int*)(s + 0x11C)   = *(int*)0x01679790;
-    *(int*)(s + 0x120)   = *(int*)0x01679794;
-    *(int*)(s + 0x124)   = *(int*)0x01679798;
+    *(float*)(s + 0x0F0) = g_16797dc.x;
+    *(float*)(s + 0x0F4) = g_16797dc.y;
+    *(float*)(s + 0x0F8) = g_16797dc.z;
+    *(float*)(s + 0x0FC) = g_1485720;
+    *(float*)(s + 0x100) = g_1485720;
+    *(float*)(s + 0x104) = g_16797c0.x;
+    *(float*)(s + 0x108) = g_16797c0.y;
+    *(float*)(s + 0x10C) = g_16797c0.x;
+    *(float*)(s + 0x110) = g_16797c0.y;
+    *(float*)(s + 0x114) = g_1485720;
+    *(float*)(s + 0x118) = g_1485720;
+    *(float*)(s + 0x11C) = g_1679790.x;
+    *(float*)(s + 0x120) = g_1679790.y;
+    *(float*)(s + 0x124) = g_1679790.z;
     *(char*)(s + 0x130)  = 0;
     *(int*)(s + 0x128)   = -1;
 
     {
         char* buf = s + 0x14c;
         V12* v = (V12*)(s + 0x134);
-        v->mBegin  = (V3*)buf;
-        v->mEnd    = (V3*)buf;
         v->mInline = buf;
+        v->mEnd    = (V3*)buf;
+        v->mBegin  = (V3*)buf;
         v->mCap    = (V3*)(buf + 0x3f0);
     }
     {
         char* buf = s + 0x554;
         V12* v = (V12*)(s + 0x53c);
-        v->mBegin  = (V3*)buf;
-        v->mEnd    = (V3*)buf;
         v->mInline = buf;
+        v->mEnd    = (V3*)buf;
+        v->mBegin  = (V3*)buf;
         v->mCap    = (V3*)(buf + 0x18);
     }
     *(float*)(s + 0x56C) = 0.0f;
     {
         char* buf = s + 0x588;
         V12* v = (V12*)(s + 0x570);
-        v->mBegin  = (V3*)buf;
-        v->mEnd    = (V3*)buf;
         v->mInline = buf;
+        v->mEnd    = (V3*)buf;
+        v->mBegin  = (V3*)buf;
         v->mCap    = (V3*)(buf + 0x150);
     }
     *(int*)(s + 0x6D8)  = 0;

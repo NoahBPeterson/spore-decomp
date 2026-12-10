@@ -1,2 +1,2 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not byte-exact)
-00fd97c0 528 Render: complete and equivalence WEAK (251 valid, no mismatch, 13% 13.2% coverage). Compiled 702 B vs the original's 943 B - the branch-specific store blocks were CSE'd together. flags /O2 /MD /Gy /TP /arch:SSE
+00fd97c0 528 other: complete and behaves like retail (quad written into the buffer FUN_006ddcc0 returns through its out-pointer, width/height read from the frame as unsigned ints, uv slots retail leaves uninitialised written as 0); 730 vs 943 B: retail builds each Vec3 position in a stack temp and copies the uv pairs as dwords from stack locals, ours stores floats directly. flags /O2 /MD /Gy /TP /arch:SSE

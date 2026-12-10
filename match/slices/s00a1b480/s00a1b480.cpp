@@ -177,7 +177,7 @@ bool Sound::StartEmitter(float param)
     u32 f = mFlags;
     if (f & 0x20)
         return true;
-    if ((int)f < 0)
+    if (f & 0x80)
         return false;
 
     if (mb9f != 0) {
@@ -235,6 +235,9 @@ fail:
 // ===========================================================================
 // 0x00a1b730  Sound::Init
 // ===========================================================================
+struct AbilitySlot_00a10920 {
+    void Assign(void* emitter);   // 0x00a10920 (thiscall, pops 4)
+};
 // @ 0x00a1b730
 bool Sound::Init()
 {
@@ -247,7 +250,7 @@ bool Sound::Init()
 
     void* local = 0;
     ((void(__thiscall*)(void*, u32, void**, int))VTSLOT(sys, 0x138))(sys, 0x25238ae2, &local, 0x21407ee);
-    ((void(__thiscall*)(void*, void*))VTSLOT((char*)this + 0xe4, 0x24))((char*)this + 0xe4, local);
+    ((AbilitySlot_00a10920*)((char*)this + 0xe4))->Assign(local);
 
     mPauseFader.mTarget = g_1485720;
     mPauseFader.mCurrent = g_1485720;
@@ -258,7 +261,6 @@ bool Sound::Init()
 
     ((void(__thiscall*)(void*, void*, int, int))VTSLOT(sys, 0x184))(sys, (char*)this + 0x1e0c, 0, 0);
 
-    ((void(__thiscall*)(Sound*))VTSLOT(this, 0x34))(this);
     mStartDelay = 0.0f;
     mElapsed = 0.0f;
     mMode = 0;
@@ -334,7 +336,7 @@ bool Sound::Start(double time)
         float v;
         if (((bool(__thiscall*)(Sound*, u32, float*))VTSLOT(this, 0xac))(this, 0x56e7c242, &v)) {
             int r = rand();
-            float x = ((float)r * (v * 2.0f)) * g_140d4f8 - v;
+            float x = ((float)r * (v * g_1470f1c)) * g_140d4f8 - v;
             float one = 1.0f;
             ((void(__thiscall*)(Sound*, u32, float*))VTSLOT(this, 0xac))(this, 0x71bc3009, &one);
             mPitch = one + x;
@@ -351,17 +353,17 @@ bool Sound::Start(double time)
                 return false;
             }
             if ((mFlags & 0x10) && mpEmitter != 0) {
-                float f = (float)*(int*)((char*)this + 0x40);
+                int a = *(int*)((char*)this + 0x40);
                 int b = *(int*)((char*)this + 0xe0);
-                struct { float f; int b, c; } loc2;
-                loc2.f = f; loc2.b = b; loc2.c = 0x21407ee;
+                struct { int a, b, c; } loc2;
+                loc2.a = a; loc2.b = b; loc2.c = 0x21407ee;
                 ((void(__thiscall*)(void*, void*))VTSLOT(mpEmitter, 0x28))(mpEmitter, &loc2);
             }
         }
     }
 
     ((void(__thiscall*)(Sound*, int))VTSLOT(this, 0x70))(this, 0);
-    if ((int)mFlags < 0)
+    if (mFlags & 0x80)
         return false;
     if (!(mFlags & 8)) {
         ((void(__thiscall*)(void*, Sound*))VTSLOT(sys, 0x70))(sys, this);
@@ -633,6 +635,9 @@ bool Sound::CalculateDistanceToListener()
 // ===========================================================================
 // 0x00a1c2f0  Sound::CreateEmitter
 // ===========================================================================
+struct RefPtrAssign_00ac9480 {
+    RefPtrAssign_00ac9480* assign(RefPtrAssign_00ac9480* src);   // 0x00ac9480 (thiscall, pops 4)
+};
 // @ 0x00a1c2f0
 bool Sound::CreateEmitter()
 {
@@ -648,6 +653,7 @@ bool Sound::CreateEmitter()
         have = ((bool(__thiscall*)(void*, u32, void**))VTSLOT(sys, 0x178))(sys, id, (void**)&mEmitterType);
     if (have) {
         void* arc = 0;
+        bool ok = false;
         if (((bool(__thiscall*)(void*, void*, void**))VTSLOT(sys, 0x180))(sys, (void*)mEmitterType, &arc)) {
             struct { int a, b, c; } loc;
             loc.a = (int)id; loc.b = (int)mEmitterType; loc.c = 0x21407ee;
@@ -656,12 +662,13 @@ bool Sound::CreateEmitter()
             u32 rt = ((u32(__thiscall*)(Sound*))VTSLOT(this, 0x54))(this);
             ((void(__thiscall*)(void*, u32))VTSLOT(arc, 0x24))(arc, rt);
             if (((bool(__thiscall*)(void*))VTSLOT(arc, 8))(arc)) {
-                ((void(__thiscall*)(void*, void*))0xac9480)((char*)this + 0x44, &arc);
-                return true;
+                ((RefPtrAssign_00ac9480*)((char*)this + 0x44))->assign((RefPtrAssign_00ac9480*)&arc);
+                ok = true;
             }
-            if (arc)
-                ((void(__thiscall*)(void*))VTSLOT(arc, 4))(arc);
         }
+        if (arc)
+            ((void(__thiscall*)(void*))VTSLOT(arc, 4))(arc);
+        return ok;
     }
     return false;
 }
