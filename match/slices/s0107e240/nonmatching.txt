@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+0107e4a0 40 regalloc: hkPointerMapBase<unsigned __int64>::resizeTable: retail keeps this in esi and oldCount in edi and tests `test edi,edi` before the loop; vc71 swaps esi/edi and emits cmp with i. Behaviour is the same (same calls, writes and branches).
