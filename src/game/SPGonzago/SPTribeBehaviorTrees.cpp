@@ -1844,9 +1844,9 @@ struct NodeState980 {
     uint8_t   FUN_00a75010();                              // 0x00a75010 (thiscall)
 };
 struct RelMgr_s00da_e980 {
-    float CalculateRelationshipAbsolute(void*, void*);
-    void  FUN_00d00780(float);
-    void  RecordEvent(void*, void*);
+    float CalculateRelationshipAbsolute(void*, void*, int);   // 0x00d05a20 (ret 12)
+    void  FUN_00d00780(float);                                 // 0x00d00780
+    float RecordEvent(void*, void*, unsigned, float);          // 0x00d06240 (ret 16)
 };
 struct NounMgrX {
     int   GetPlayerEmpireOrMinus1();
@@ -3931,7 +3931,7 @@ virtual void q1c();
 virtual void q20();
 virtual void q24();
 virtual void q28();
-    virtual void* Slot2c(void* a);                                  // +0x2c
+    virtual void* Slot2c();                                         // +0x2c
 };
 }
 namespace SP {
@@ -4044,7 +4044,7 @@ struct nSPBehaviorTree {
 namespace SP {
 struct cSomeMgr {
     cVecRange* FUN_00bc7610(uint32_t key, int zero);                // 0x00bc7610 (ret 8)
-    uint32_t   FUN_00bc65f0();                                      // 0x00bc65f0
+    uint32_t   FUN_00bc65f0(const void* elem, const void* b, const void* a);   // 0x00bc65f0 (ret 0xc)
     bool       FUN_00bc3df0(uint32_t id);                           // 0x00bc3df0 (ret 4)
     void       FUN_00bc5040(uint32_t id);                           // 0x00bc5040 (ret 4)
     uint32_t   FUN_00bc4900(uint32_t id);                           // 0x00bc4900 (ret 4)
@@ -9177,11 +9177,9 @@ uint32_t TRIBE_VIGNETTE_Activate(cSPCreatureBase_s00da_dce0* c, int, int, int, i
             if (index < count) {
                 Vec3_s00da_dce0 tmp;
                 void* a = tribe->mSub.Slot5c(&tmp);
-                void* b = tribe->mSub.Slot2c(a);
-                uint32_t elem = (uint32_t)((char*)list->begin + index * 0x7b4);
-                tribe->m26c = (int32_t)FUN_00b3d4e0_b()->FUN_00bc65f0();
-                (void)elem;
-                (void)b;
+                void* b = tribe->mSub.Slot2c();
+                const void* elem = (const char*)list->begin + index * 0x7b4;
+                tribe->m26c = (int32_t)FUN_00b3d4e0_b()->FUN_00bc65f0(elem, b, a);
             }
         }
         if (tribe->m26c == -1)
@@ -9231,7 +9229,7 @@ float WORSHIP_ARTIFACT_Decide(cSPCreatureBase_s00da_dce0* c, int, int, int, int,
             return 0.0f;
         c->mLoco.NotifyEc();
         c->mpBehavior->Attach(node, c, 0, 0);
-        mgr->FUN_00bc4900(node->GetId3(0, c, 0));
+        mgr->FUN_00bc4900((void*)node->GetId1(0), c, 0);
         return 1.0f;
     }
 
@@ -9250,7 +9248,7 @@ float WORSHIP_ARTIFACT_Decide(cSPCreatureBase_s00da_dce0* c, int, int, int, int,
 
         uint8_t tmp[12];
         void* a = art->mSub.Slot5c(tmp);
-        void* b = art->mSub.Slot2c(a);
+        void* b = art->mSub.Slot2c();
         uint32_t target = mgr->FUN_00bc64a0(0xd2ebf76c, 0xa080e6cd, b, a);
         int32_t count = mgr->FUN_00bc3db0(target);
 
@@ -9267,7 +9265,7 @@ float WORSHIP_ARTIFACT_Decide(cSPCreatureBase_s00da_dce0* c, int, int, int, int,
             if (old != 0)
                 old->Release();
         }
-        mgr->FUN_00bc4900(created->GetId3(0, c, 0));
+        mgr->FUN_00bc4900((void*)created->GetId1(0), c, 0);
         return 1.0f;
     }
     return 0.0f;
@@ -9455,14 +9453,13 @@ uint8_t __cdecl FUN_00dae980(CC* self, int a1, int a2, int a3, int a4, int* a5)
             st->mFlag1ac = 1;
             int empire = NounManager()->GetPlayerEmpireOrMinus1();
             void* o1 = self->base.Slot19();
-            float f1 = RelationshipManager()->CalculateRelationshipAbsolute(o1, (void*)(uint32_t)empire);
+            float f1 = RelationshipManager()->CalculateRelationshipAbsolute(o1, (void*)(uint32_t)empire, 0);
             RelationshipManager()->FUN_00d00780(f1);
             float d = g_1581368 - f1;
             if (d > 0.0f) {
-                NounByTag(0x530cf07, d);
                 int e2 = NounManager()->GetPlayerEmpireOrMinus1();
                 void* o2 = self->base.Slot19();
-                RelationshipManager()->RecordEvent(o2, (void*)(uint32_t)e2);
+                RelationshipManager()->RecordEvent(o2, (void*)(uint32_t)e2, 0x530cf07, d);
             }
             st->mpRef1a8.Assign(self->GetTribe());
             if (g_1581374 != 0) {
