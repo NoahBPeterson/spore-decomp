@@ -39,7 +39,6 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 void* __cdecl EASTL_allocator_deallocate(void*);
 unsigned int __cdecl EA_Hash_FNV1(const void*, unsigned int, unsigned int);
 int __cdecl EA_Thread_ThreadSleep(void*);
-int64_t __cdecl _alldiv(int, int, int, int);
 
 unsigned int* __cdecl cpuid_version_info(int);
 int* __cdecl cpuid_basic_info(int);
@@ -207,7 +206,7 @@ float __cdecl GetWindowsCPUSpeed(void)
     int64_t freq = 0, start = 0;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&start);
-    int64_t ticks = _alldiv((int)freq, (int)(freq >> 32), 4, 0);
+    int64_t ticks = freq / 4;
     int64_t deadline = start + ticks;
     unsigned int lo, hi;
     __asm { rdtsc }
@@ -223,7 +222,7 @@ float __cdecl GetWindowsCPUSpeed(void)
     unsigned int deltaHi = end_hi - hi - (end_lo < lo);
     SetThreadPriority(hThread, nPriority);
     SetPriorityClass(hProcess, dwPriorityClass);
-    unsigned int speed = (unsigned int)_alldiv((int)deltaLo, (int)deltaHi, 250000, 0);
+    unsigned int speed = (unsigned int)((int64_t)(((uint64_t)deltaHi << 32) | deltaLo) / 250000);
     if (speed > 1000) speed = ((speed + 50) / 100) * 100;
     unsigned int rem = speed % 100;
     if (speed < 200) {
