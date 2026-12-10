@@ -8,6 +8,9 @@
 extern "C" char g_1483e9c[];
 extern "C" char g_1483efc[];
 extern "C" char g_15a83d0[];
+extern "C" char g_15a83dc[];
+extern "C" char g_15a8400[];
+extern "C" char g_15a840c[];
 extern "C" char g_15a83e8[];
 extern "C" char g_15a83f4[];
 extern "C" char g_16b3de8[];
@@ -49,21 +52,22 @@ extern "C" {
   void      __cdecl FUN_00e18200(void*, int, int, int);
   void*     __cdecl FUN_00b3d4d0();
   void      __cdecl FUN_00ad7e40(void*);
-  unsigned long long __cdecl FUN_00593980(void* mgr, int instance, ...);
-  void      __cdecl FUN_00596da0(unsigned long long, int);
-  void      __cdecl FUN_00596e10(unsigned long long);
-  void      __cdecl FUN_00597a20(void*);
+  unsigned long long __cdecl FUN_00593980(void* mgr, int instance);   // 0x00593980
 
-  struct cSpaceInv16 { bool Load(int a, int b, void* c); }; // 0x00599440
-  void __cdecl LoadInv16();  // 0x00599440 (this in ECX)
-  void      __cdecl FUN_00599440(int, int, void*);
-  void      __cdecl FUN_00598db0(int, int, int, int, int, int, int, float, int);
-  struct cCollectableItems16 { void FUN_005942e0(); };
+  // the collectable-items object, passed to its members in ecx
+  struct cCollectableItems16 {
+    void FUN_00597a20();                                                   // 0x00597a20
+    bool FUN_00599440(int a, int b, void* mgr);                            // 0x00599440
+    void FUN_00598db0(int, int, int, int, int, int, int, float, int);      // 0x00598db0
+    bool UnlockItem(unsigned long long key, int v);                        // 0x00596da0
+    bool ResetItem(unsigned long long key);                                // 0x00596e10
+    void FUN_005942e0();                                                   // 0x005942e0
+  };
 }
 
 extern char* g_16b3c0c;  // 0x016b3c0c (pointer global)
 extern char* g_16b3c04;  // 0x016b3c04 (pointer global)
-extern void* g_150d6d8;
+extern "C" void* g_150d6d8;
 
 // The app getter at virtual offset 0x58 returns the current viewer.
 struct ProjectionApp16 {
@@ -396,26 +400,25 @@ static float FUN_00e4f9d0(int handle) {
 extern "C" float FUN_00e4f9d0_standin(int h) { return FUN_00e4f9d0(h); }
 
 // @ 0x00e4fac0  configure collectable items for the current state
-void FUN_00e4fac0(char* self, int* state) {
-  int* table = state;
-  int* const at = (int*)0x150d6d8;
-  FUN_00597a20(self);
-  ((cSpaceInv16*)self)->Load(0, 0, (int*)0x150d6d8);
+void FUN_00e4fac0(char* self, int* table) {
+  cCollectableItems16* items = (cCollectableItems16*)self;
+  items->FUN_00597a20();
+  items->FUN_00599440(0, 0, g_150d6d8);
   self[0xc] = 0;
-  int* p = (int*)0x1483e9c;
+  int* p = (int*)g_1483e9c;
   do {
-    FUN_00598db0(p[0], 0, 0, 0, 0, 0, 0, 0.0f, 0);
+    items->FUN_00598db0(p[0], 0, 0, 0, 0, 0, 0, 0.0f, 0);
     int v = table[p[-1]];
-    if (v == 1) { unsigned long long k = FUN_00593980(at, p[0], 0); FUN_00596da0(k, 0); }
-    else if (v == 0) { unsigned long long k = FUN_00593980(at, p[0]); FUN_00596e10(k); }
+    if (v == 1) items->UnlockItem(FUN_00593980(g_150d6d8, p[0]), 0);
+    else if (v == 0) items->ResetItem(FUN_00593980(g_150d6d8, p[0]));
     p += 2;
-  } while ((int)p < 0x1483efc);
-  ((cCollectableItems16*)self)->FUN_005942e0();
-  p = (int*)0x1483e9c;
+  } while ((int)p < (int)g_1483efc);
+  items->FUN_005942e0();
+  p = (int*)g_1483e9c;
   do {
-    if (table[p[-1]] == 2) { unsigned long long k = FUN_00593980(at, p[0], 0); FUN_00596da0(k, 0); }
+    if (table[p[-1]] == 2) items->UnlockItem(FUN_00593980(g_150d6d8, p[0]), 0);
     p += 2;
-  } while ((int)p < 0x1483efc);
+  } while ((int)p < (int)g_1483efc);
 }
 
 struct cUIMissionCardPanel16 {
@@ -439,18 +442,24 @@ void FUN_00e4fe90(int idx, int mode) {
 }
 
 // @ 0x00e500a0  UI notification handler (messages)
-int FUN_00e500a0(char* self, int mode) {
+struct cCellNotify {
+  int mField0;
+  int mKind;      // 0x04
+  int mFlag;      // 0x08
+  void FUN_00e500a0(int unused, int mode);   // 0x00e500a0
+};
+void cCellNotify::FUN_00e500a0(int, int mode) {
   switch (mode) {
     case 0x5107b17:
-      if (*(int*)(self + 8) == 0) {
-        if (*(int*)(self + 4) == 0) { FUN_00809db0((void*)0x15a8400, (void*)0x15a83dc); return 0; }
-        if (*(int*)(self + 4) == 1) { FUN_00809db0((void*)0x15a840c, (void*)0x15a83dc); return 0; }
+      if (mFlag == 0) {
+        if (mKind == 0) { FUN_00809db0(g_15a8400, g_15a83dc); return; }
+        if (mKind == 1) { FUN_00809db0(g_15a840c, g_15a83dc); return; }
       } else {
         g_16b3c0c[0x936] = 1;
-        if (*(int*)(self + 4) == 0) {
+        if (mKind == 0) {
           void* cm = SP_CheatManager();
           (*(void(__thiscall**)(void*, const char*))((char*)Vt(cm) + 0x20))(cm, "quit");
-        } else if (*(int*)(self + 4) == 1) {
+        } else if (mKind == 1) {
           void* cm = FUN_0067dd20();
           (*(void(__thiscall**)(void*))((char*)Vt(cm) + 0x40))(cm);
         }
@@ -461,12 +470,11 @@ int FUN_00e500a0(char* self, int mode) {
         void* ms = SP_MessageServer();
         (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x1cd20f0, 0, 0);
         g_16b3c0c[0x936] = 1;
-        if (*(int*)(self + 4) == 0) *(int*)(g_16b3c04 + 0x51e0) = 2;
-        else if (*(int*)(self + 4) == 1) *(int*)(g_16b3c04 + 0x51e0) = 1;
+        if (mKind == 0) *(int*)(g_16b3c04 + 0x51e0) = 2;
+        else if (mKind == 1) *(int*)(g_16b3c04 + 0x51e0) = 1;
       }
       break;
   }
-  return 0;
 }
 
 extern "C" void CellConfirmDialog(void*, void*); // 0x00e82db0

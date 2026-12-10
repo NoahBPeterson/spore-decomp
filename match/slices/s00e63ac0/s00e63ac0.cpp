@@ -477,14 +477,43 @@ void __cdecl FUN_00e64980(int param1) {
 }
 
 // ================================================================ 00e645b0
+// eastl rbtree<unsigned, big mapped value>::DoInsertValue, unique-key flavour
+namespace eastl {
+struct rbtree_node_base { rbtree_node_base* mpNodeRight; rbtree_node_base* mpNodeLeft;
+                          rbtree_node_base* mpNodeParent; char mColor; };
+enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
+void RBTreeInsert(rbtree_node_base* pNode, rbtree_node_base* pNodeParent, rbtree_node_base* pNodeAnchor, RBTreeSide side);  // 0x009216a0
+}
+extern "C" char g_13ebb38[];   // 0x013ebb38 allocator file name
+extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
+struct sTreeMapped {
+    char pad0[0x1294];
+    void FUN_00e62a20(const sTreeMapped* src);              // 0x00e62a20 copy construct
+};
+struct sTreeValue { int mKey; sTreeMapped mMapped; };
+struct sTreeNode : eastl::rbtree_node_base { sTreeValue mValue; };   // value at +0x10
+struct sTreeIter { eastl::rbtree_node_base* mpNode; };
 struct TreeObj {
     char pad0[4];
-    void* InsertNode(char isHint, void* hint, int* pParent, int* pValue, char unused);
+    eastl::rbtree_node_base mAnchor;   // +4
+    unsigned mnSize;                   // +0x14
+    sTreeIter InsertNode(eastl::rbtree_node_base* pParent, const sTreeValue& value, bool bForceToLeft);   // 0x00e645b0
 };
 // @ 0x00e645b0
-void* TreeObj::InsertNode(char isHint, void* hint, int* pParent, int* pValue, char unused) {
-    (void)isHint; (void)hint; (void)pParent; (void)unused;
-    return pValue;
+sTreeIter TreeObj::InsertNode(eastl::rbtree_node_base* pParent, const sTreeValue& value, bool bForceToLeft) {
+    const eastl::RBTreeSide side =
+        (bForceToLeft || pParent == &mAnchor || value.mKey < ((sTreeNode*)pParent)->mValue.mKey)
+            ? eastl::kRBTreeSideLeft : eastl::kRBTreeSideRight;
+    sTreeNode* pNew = (sTreeNode*)operator_new(0x12a4, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+    if (&pNew->mValue) {
+        pNew->mValue.mKey = value.mKey;
+        pNew->mValue.mMapped.FUN_00e62a20(&value.mMapped);
+    }
+    eastl::RBTreeInsert(pNew, pParent, &mAnchor, side);
+    ++mnSize;
+    sTreeIter it;
+    it.mpNode = pNew;
+    return it;
 }
 
 // ================================================================ 00e646d0

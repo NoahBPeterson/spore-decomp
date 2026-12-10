@@ -8,15 +8,15 @@
 static inline void* VFN(void* obj, int off) { return *(void**)(*(unsigned int*)obj + off); }
 
 extern "C" {
-    unsigned int DAT_016b3c28, DAT_016b3c2c, DAT_016b3c30;
-    unsigned int DAT_016b3dac, DAT_016b3db0, DAT_016b3db4, DAT_016b3db8;
-    unsigned int DAT_016b3dbc, DAT_016b3dc0, DAT_016b3dc4, DAT_016b3dc8, DAT_016b3dcc;
-    unsigned int DAT_016b44c8, DAT_016b44a0, DAT_016b44a4, DAT_016b44a8, DAT_016b44ac;
-    unsigned int DAT_016b44b0, DAT_016b44b4, DAT_016b44b8, DAT_016b44bc, DAT_016b44c0, DAT_016b44c4;
-    unsigned int DAT_016b4498, DAT_016b449c;
-    unsigned int DAT_016b3c0c;                // cLocalInputState* base (as int)
-    unsigned int g_CellGame;                  // 0x016b3c04 base of SP::gspCellGame
-    unsigned int g_CellGfx;                   // 0x016b3c08 base of SP::gspCellGfx
+    extern unsigned int DAT_016b3c28, DAT_016b3c2c, DAT_016b3c30;
+    extern unsigned int DAT_016b3dac, DAT_016b3db0, DAT_016b3db4, DAT_016b3db8;
+    extern unsigned int DAT_016b3dbc, DAT_016b3dc0, DAT_016b3dc4, DAT_016b3dc8, DAT_016b3dcc;
+    extern unsigned int DAT_016b44c8, DAT_016b44a0, DAT_016b44a4, DAT_016b44a8, DAT_016b44ac;
+    extern unsigned int DAT_016b44b0, DAT_016b44b4, DAT_016b44b8, DAT_016b44bc, DAT_016b44c0, DAT_016b44c4;
+    extern unsigned int DAT_016b4498, DAT_016b449c;
+    extern unsigned int DAT_016b3c0c;                // cLocalInputState* base (as int)
+    extern unsigned int g_CellGame;                  // 0x016b3c04 base of SP::gspCellGame
+    extern unsigned int g_CellGfx;                   // 0x016b3c08 base of SP::gspCellGfx
     extern double g_RandomState;               // 0x01601760 EA::Random singleton
 }
 
@@ -32,12 +32,11 @@ extern "C" {
     int   FUN_00e4ce40(void*);
     void  FUN_00743b50();
     void  FUN_00e82130();
-    int   FUN_00e87200(unsigned int, void*, void*, void*, unsigned int, unsigned int);
+    int   FUN_00e87200(unsigned int, void*, void*, void*, unsigned int, float);   // 0x00e87200 collectSphere
     char  FUN_00e62120(void*, unsigned int);
     char  FUN_00e6b500(void*);
     unsigned int SP_App();
-    void  SP_cViewer_GetWorldRayFromScreenCoords(void*, unsigned int, unsigned int, void*, void*);
-    void  SP_cLocalInputState_OnMouseDown(void*, int, unsigned int, unsigned int, unsigned int);
+    extern float g_14851e8;   // 0x014851e8
     void  FUN_00e643e0(unsigned int);
     bool  FUN_00e85190();
     unsigned int FUN_00e510f0(bool);
@@ -341,48 +340,66 @@ int FUN_00e6c780(void)
     return 0;
 }
 
+struct cGuard6c {                                                  // scope guard over a model-world handle
+    int mHandle;
+    void FUN_00743b50();                                          // 0x00743b50
+    void FUN_00e82130();                                          // 0x00e82130
+};
+struct cViewer6c {
+    void FUN_007c4730(float x, float y, void* a, void* b);       // 0x007c4730 world ray from screen coords
+};
+struct cProjectionApp6c {                                         // SP::App()'s vtable
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual cViewer6c* GetViewer();                               // +0x58
+};
+struct cLocalInputState6c {                                       // g_16b3c0c
+    char pad0[0xc0];
+    void* mpPicked;                                               // 0xc0 first hit under the mouse
+    void* mpTarget;                                               // 0xc4 the cell the click chose
+    void OnMouseDown(unsigned button, float x, float y, unsigned modifiers);   // 0x00697ab0
+};
+
 // @ 0x00e6c860
-unsigned int FUN_00e6c860(int param_1, unsigned int param_2, unsigned int param_3, unsigned int param_4)
+bool __cdecl FUN_00e6c860(int button, float x, float y, unsigned modifiers)
 {
-    SP_cLocalInputState_OnMouseDown((void*)DAT_016b3c0c, param_1, param_2, param_3, param_4);
-    if ((param_4 & 3) != 0)
+    ((cLocalInputState6c*)DAT_016b3c0c)->OnMouseDown(button, x, y, modifiers);
+    if ((modifiers & 3) != 0)
     {
-        int* piVar3 = (int*)SP_App();
-        unsigned char auStack_818[12];
-        unsigned char auStack_80c[12];
-        float afStack_800[512];
-        void* pcVar4 = (void*)((void*(__thiscall*)(void*, unsigned int, unsigned int, void*, void*))
-                                    VFN(piVar3, 0x58))(piVar3, param_2, param_3, auStack_80c, auStack_818);
-        SP_cViewer_GetWorldRayFromScreenCoords(pcVar4, param_2, param_3, auStack_80c, auStack_818);
-        int iVar2 = FUN_00e87200(*(unsigned int*)(g_CellGame + 0x40fc), auStack_80c, auStack_818,
-                                 afStack_800, 0x200, 0x7f7fffff);
-        if (iVar2 != 0)
-            *(float*)(DAT_016b3c0c + 0x40) = afStack_800[0];
-        return 1;
+        float rayOrigin[3];
+        float rayDir[3];
+        void* hits[512];
+        ((cProjectionApp6c*)SP_App())->GetViewer()->FUN_007c4730(x, y, rayDir, rayOrigin);
+        if (FUN_00e87200(*(unsigned int*)(g_CellGame + 0x40fc), rayDir, rayOrigin, hits, 0x200, g_14851e8) != 0)
+            ((cLocalInputState6c*)DAT_016b3c0c)->mpPicked = hits[0];
+        return true;
     }
-    unsigned int uVar1 = FUN_00e6c780();
-    if (param_1 == 1000 && uVar1 != 0)
-        FUN_00e643e0(uVar1);
-    FUN_00743b50();
-    unsigned char auStack_81c[4];
-    int iVar2 = FUN_00e4ce40(auStack_81c);
-    iVar2 = *(int*)(iVar2 + 0xd4);
-    FUN_00e82130();
-    if (iVar2 == 1)
+    void* target = (void*)FUN_00e6c780();
+    if (button == 1000 && target != 0)
+        FUN_00e643e0((unsigned int)target);
+    cGuard6c guard;
+    guard.FUN_00743b50();
+    int mode = *(int*)(FUN_00e4ce40(&guard) + 0xd4);
+    guard.FUN_00e82130();
+    if (mode == 1)
     {
-        if ((param_1 == 1000 || param_1 == 0x3ea) && uVar1 != 0)
+        if ((button == 1000 || button == 0x3ea) && target != 0)
         {
-            *(unsigned int*)(DAT_016b3c0c + 0x40) = uVar1;
-            return 1;
+            ((cLocalInputState6c*)DAT_016b3c0c)->mpTarget = target;
+            return true;
         }
     }
-    else if (iVar2 == 2 && param_1 == 1000 && uVar1 != 0)
+    else if (mode == 2 && button == 1000 && target != 0)
     {
-        *(unsigned int*)(DAT_016b3c0c + 0x40) = uVar1;
-        return 1;
+        ((cLocalInputState6c*)DAT_016b3c0c)->mpTarget = target;
+        return true;
     }
-    *(unsigned int*)(DAT_016b3c0c + 0x40) = 0;
-    return 0;
+    ((cLocalInputState6c*)DAT_016b3c0c)->mpTarget = 0;
+    return false;
 }
 
 struct Obj_00e51430 { int  FUN_00e51430(); };
