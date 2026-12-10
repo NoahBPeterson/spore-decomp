@@ -715,6 +715,9 @@ namespace SP {
 extern char VT_1477640[];
 }
 namespace SP {
+extern char VT_1477668[];
+}
+namespace SP {
 class cTribeModeStrategy_s00cd_8e70;
 }
 namespace SP {
@@ -742,7 +745,7 @@ bool __cdecl GetPropertyAsUint32Array(uint32_t group, uint32_t id, uint32_t* cou
 }
 namespace SP {
 struct FixedPoolDesc {                                  // fixed_pool_base scratch descriptor
-    uint32_t m00[7];
+    uint32_t m00[6];
     void Init(void* begin, int blockSize, int count, int align, int pad);   // 0x00921260
 };
 }
@@ -799,7 +802,19 @@ struct TribeRecord {                                    // 0x1c bytes
 };
 }
 namespace SP {
-struct TribeSub {                                       // lives at strategy + 0xa8
+struct EmptyFn {};                                      // stateless eastl function object (hash, equal_to, extract_key)
+struct PrimeRehashPolicy {                              // eastl::prime_rehash_policy
+    float    mMaxLoadFactor;                            // +0x00
+    float    mGrowthFactor;                             // +0x04
+    uint32_t mNextResize;                               // +0x08
+    uint32_t GetBucketCount(uint32_t n) const;          // 0x009213c0
+};
+uint32_t __cdecl GetPrevBucketCountOnly(uint32_t n);    // 0x00921340
+}
+extern "C" float g_13f0620;                             // 0x013f0620 (10000.0f)
+extern "C" float g_1470f1c;                             // 0x01470f1c (2.0f)
+namespace SP {
+struct TribeSub {                                       // lives at strategy + 0xa8, 0xf0 bytes
     uint32_t m00;                                       // +0x00
     uint32_t m04;                                       // +0x04
     uint32_t m08;                                       // +0x08
@@ -811,12 +826,10 @@ struct TribeSub {                                       // lives at strategy + 0
     uint32_t m34;                                       // +0x34
     uint32_t mPad38[9];                                 // +0x38 .. +0x5b
     uint32_t mPoolBegin;                                // +0x5c
-    uint32_t mPad60[0x16];                              // +0x60 .. +0xbb
-    uint32_t mPoolEnd;                                  // +0xbc
+    uint32_t mPad60[0x24];                              // +0x60 .. +0xef (pool nodes to +0xbb, then the 13 fixed buckets)
 
-    TribeSub* Init(int arg1, int arg2);                 // 0x00cd91e0
-    void Configure(int a1, int a2, int a3, int a4, int a5, void* pool);  // 0x00cd6560
-    uint32_t PoolSize(uint32_t n);                      // 0x009213c0
+    TribeSub* Init(EmptyFn h, EmptyFn eq);              // 0x00cd91e0
+    void Configure(uint32_t nBuckets, EmptyFn h1, const EmptyFn& h2, const EmptyFn& h3, EmptyFn eq, const EmptyFn& ek, const FixedPoolDesc& alloc);  // 0x00cd6560
     void GrowTo(uint32_t n);                            // 0x00b5d220
 };
 }
@@ -914,9 +927,10 @@ virtual void v23();
     uint32_t m24c;                                      // +0x24c
     uint32_t m250;                                      // +0x250
     uint32_t m254;                                      // +0x254
-    uint32_t m258[0x9c / 4];                            // +0x258 .. +0x2f3
+    uint32_t m258[0xa0 / 4];                            // +0x258 .. +0x2f7
     uint32_t m2f8;                                      // +0x2f8
     uint32_t m2fc;                                      // +0x2fc
+    uint32_t m300;                                      // +0x300
     TribeRecord* mpRecordBegin;                         // +0x304
     TribeRecord* mpRecordEnd;                           // +0x308
     TribeRecord* mpRecordCapacity;                      // +0x30c
@@ -6513,17 +6527,28 @@ uint32_t cTribeModeStrategy_s00cd_8e70::GetSelectedCreatureCount()
 
 // @ 0x00cd91e0
 namespace SP {
-TribeSub* TribeSub::Init(int arg1, int arg2)
+TribeSub* TribeSub::Init(EmptyFn arg1, EmptyFn arg2)
 {
-    FixedPoolDesc desc;
-    desc.m00[0] = 0;
-    desc.Init(&mPoolBegin, 0x60, 0xc, 4, 0);
-    Configure(arg1, arg2, arg2, arg2, arg2, this);
-    m10 = 10000.0f;
-    m14 = 2.0f;
-    m18 = 0;
-    uint32_t n = PoolSize(m0c);
-    if (m08 < n) GrowTo(n);
+    {
+        FixedPoolDesc desc;
+        desc.m00[0] = 0;
+        desc.Init(&mPoolBegin, 0x60, 0xc, 4, 0);
+        desc.m00[2] = (uint32_t)&mPoolBegin;
+        desc.m00[3] = (uint32_t)&mPoolBegin + 0x60;
+        desc.m00[4] = 0xc;
+        desc.m00[5] = (uint32_t)&m34;
+        uint32_t nBuckets = GetPrevBucketCountOnly(9);
+        Configure(nBuckets, arg1, arg2, arg2, arg2, arg2, desc);
+    }
+    PrimeRehashPolicy policy;
+    policy.mMaxLoadFactor = g_13f0620;
+    policy.mGrowthFactor = g_1470f1c;
+    m10 = policy.mMaxLoadFactor;
+    m14 = policy.mGrowthFactor;
+    policy.mNextResize = 0;
+    m18 = policy.mNextResize;
+    uint32_t n = policy.GetBucketCount(m0c);
+    if (n > m08) GrowTo(n);
     return this;
 }
 }  // namespace SP
@@ -6672,6 +6697,7 @@ cTribeModeStrategy_s00cd_8e70::cTribeModeStrategy_s00cd_8e70()
     mpVtbl1 = VT_14426a0;
     mpVtbl2 = VT_13eb394;
     cGonzagoSubsystem_ctor(&mpVtbl3);
+    *(void**)this = (void*)VT_1477668;
     mpVtbl1 = VT_1477648;
     mpVtbl2 = VT_1477640;
     mpVtbl3 = VT_14775f0;
@@ -6683,7 +6709,7 @@ cTribeModeStrategy_s00cd_8e70::cTribeModeStrategy_s00cd_8e70()
     cGonzagoTimer_ctor(&mTimer);
     m78 = 0; m7c = 0; m80 = 0; m84 = 0;
     m94 = 0; m98 = 0; m9c = 0;
-    mSub.Init(0, 0);
+    mSub.Init(EmptyFn(), EmptyFn());
     mb198 = false;
     m19c = 0;
     m1a0 = 0.0f;
@@ -6698,7 +6724,7 @@ cTribeModeStrategy_s00cd_8e70::cTribeModeStrategy_s00cd_8e70()
     m23c = 0; m240 = 0; m244 = 0;
     mb248 = false; mb249 = false; mb24a = false;
     m24c = 0; m250 = 0; m254 = 0;
-    for (int i = 0; i < (int)(0x9c / 4); ++i) m258[i] = 0;
+    for (int i = 0; i < (int)(0xa0 / 4); ++i) m258[i] = 0;
     m2f8 = 0; m2fc = 0;
     mpRecordBegin = maRecordBuffer;
     mpRecordEnd = maRecordBuffer;

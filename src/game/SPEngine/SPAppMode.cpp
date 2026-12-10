@@ -18,6 +18,7 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 inline void* operator new(size_t, void* p) { return p; }
+inline void operator delete(void*, void*) {}
 void ea_free(void* p); // 0x00f47380
 inline void operator delete(void* p, const char*, int, unsigned, const char*, int)
 { operator delete[](p); }
@@ -147,6 +148,7 @@ struct AppModeVec {
     SP::cAppModeInfo* mpEnd;            // +0x04
     SP::cAppModeInfo* mpCapacity;       // +0x08
     void DoInsertValue(SP::cAppModeInfo* value); // @ 0x007d90a0 (thiscall)
+    void InsertAppMode(SP::cAppModeInfo* position, const SP::cAppModeInfo& value); // @ 0x007d8e40 (vector::DoInsertValue)
 };
 
 extern char gEmptyString[];             // 0x1667bac
@@ -235,7 +237,6 @@ class cApp { public:
     bool SetAppMode(unsigned id);                            // @ 0x007d8c30
     bool SetAppModeByIndex(int index);                       // @ 0x007d8c80
     void AddAppMode(IAppMode* mode, unsigned id, const char* name); // @ 0x007d9260
-    void InsertAppMode(cAppModeInfo* position, const cAppModeInfo& value); // @ 0x007d8e40
     bool RemoveAppMode(unsigned id);                         // @ 0x007d8ff0
     bool Shutdown();                                         // @ 0x007d9120
 };
@@ -691,33 +692,32 @@ SP::cApp* CreateApp()
 }
 
 // @ 0x007d8e40
-void SP::cApp::InsertAppMode(cAppModeInfo* position, const cAppModeInfo& value)
+void AppModeVec::InsertAppMode(SP::cAppModeInfo* position, const SP::cAppModeInfo& value)
 {
-    if (mAppModesEnd != mAppModesCapacity) {
+    using SP::cAppModeInfo;
+    if (mpEnd != mpCapacity) {
         const cAppModeInfo* p = &value;
-        if (&value >= position && &value < mAppModesEnd)
+        if (&value >= position && &value < mpEnd)
             p = &value + 1;
-        if (mAppModesEnd != 0)
-            new (mAppModesEnd) cAppModeInfoC(*reinterpret_cast<cAppModeInfoC*>(mAppModesEnd - 1));
-        cAppModeInfoAssignBackward(position, mAppModesEnd - 1, mAppModesEnd);
+        if (mpEnd != 0)
+            new (mpEnd) cAppModeInfoC(*reinterpret_cast<cAppModeInfoC*>(mpEnd - 1));
+        cAppModeInfoAssignBackward(position, mpEnd - 1, mpEnd);
         position->operator=(*p);
-        mAppModesEnd = mAppModesEnd + 1;
+        mpEnd = mpEnd + 1;
     } else {
-        int n = AppModeCount();
+        int n = (int)(mpEnd - mpBegin);
         int newCap = (n != 0) ? (2 * n) : 1;
-        cAppModeInfo* newBuf = static_cast<cAppModeInfo*>(operator new[](newCap * sizeof(cAppModeInfo), ALLOC_NAME, 0, 0, ALLOC_FILE, 0xd1));
-        size_type posIndex = static_cast<size_type>(position - mAppModesBegin);
-        cAppModeInfo* mid = static_cast<cAppModeInfo*>(AppModeInfoUninitializedCopy(mAppModesBegin, position, newBuf));
-        cAppModeInfoDestroyRange(mAppModesBegin, position);
+        cAppModeInfo* newBuf = newCap ? static_cast<cAppModeInfo*>(operator new[](newCap * sizeof(cAppModeInfo), ALLOC_NAME, 0, 0, ALLOC_FILE, 0xd1)) : 0;
+        cAppModeInfo* mid = static_cast<cAppModeInfo*>(AppModeInfoUninitializedCopy(mpBegin, position, newBuf));
+        cAppModeInfoDestroyMove(mpBegin, position, newBuf);
         new (mid) cAppModeInfoC(*reinterpret_cast<const cAppModeInfoC*>(&value));
-        cAppModeInfo* end = static_cast<cAppModeInfo*>(AppModeInfoUninitializedCopy(position, mAppModesEnd, mid + 1));
-        cAppModeInfoDestroyRange(position, mAppModesEnd);
-        if (mAppModesBegin != 0 && reinterpret_cast<int*>(mAppModesBegin)[-1] != 0)
-            ea_free(mAppModesBegin);
-        mAppModesBegin = newBuf;
-        mAppModesEnd = end;
-        mAppModesCapacity = newBuf + newCap;
-        (void)posIndex;
+        cAppModeInfo* end = static_cast<cAppModeInfo*>(AppModeInfoUninitializedCopy(position, mpEnd, mid + 1));
+        cAppModeInfoDestroyMove(position, mpEnd, mid + 1);
+        if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
+            ea_free(mpBegin);
+        mpBegin = newBuf;
+        mpEnd = end;
+        mpCapacity = newBuf + newCap;
     }
 }
 

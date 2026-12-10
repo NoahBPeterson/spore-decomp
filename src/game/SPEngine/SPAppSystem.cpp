@@ -486,9 +486,10 @@ struct WStr {
     bool empty() const { return mpBegin == mpEnd; }
     WStr& operator=(const WStr& o) { if (&o != this) assign(o.mpBegin, o.mpEnd); return *this; }
 };
-inline WStr::WStr(const WStr& o) {
-    size_t n = o.mpEnd - o.mpBegin;
-    size_t cap = n + 1;
+__forceinline WStr::WStr(const WStr& o) {
+    const wchar_t* first = o.mpBegin;
+    const wchar_t* last = o.mpEnd;
+    size_t cap = (last - first) + 1;
     wchar_t* p;
     if (cap > 1) {
         p = (wchar_t*)operator_new(cap * 2, "App", 0, 0, kEastlAllocFile, 0xd1);
@@ -497,9 +498,9 @@ inline WStr::WStr(const WStr& o) {
         p = gEmptyWStr;
         mpCapacity = gEmptyWStr + 1;
     }
-    memcpy(p, o.mpBegin, n * 2);
+    memcpy(p, first, (last - first) * 2);
     mpBegin = p;
-    mpEnd = p + n;
+    mpEnd = p + (last - first);
     *mpEnd = 0;
 }
 WStr __cdecl StrConcat(const WStr& a, const wchar_t* b); // 0x0057cba0

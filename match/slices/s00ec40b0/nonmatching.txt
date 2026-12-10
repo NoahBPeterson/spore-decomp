@@ -1,4 +1,3 @@
-00ec40b0  297  complete source; equiv UNSUPPORTED 0/400 valid (write-protect faults: allocator/messaging table) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4500   82  complete source; equiv WEAK 43 valid (need 200) 25% coverage flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4570   95  complete source; equiv PASS 400 valid 100% coverage (EASTL median-of-three, regalloc) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec46c0  138  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

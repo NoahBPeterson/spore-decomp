@@ -62,7 +62,8 @@ class hkPointerMapBase { public:
     void insert(hkUlong32 key, hkUlong32 value);   // 0x0107de70 (equiv t2)
 };
 class hkStringMapBase { public:
-    hkStringMapBase();
+    void* m_elem; int m_numElems; int m_hashMod;   // same three words as hkPointerMapBase (0xc bytes)
+    hkStringMapBase();   // 0x01209a70
     ~hkStringMapBase();
     void* getIterator() const;
     void isValid(bool* out, void* it) const;   // 0x012098f0: *out = it <= m_size, ret 8
@@ -101,6 +102,7 @@ struct hkClassNameRegistry : hkReferencedObject {
     virtual const hkClass* getClassByName(const char* name) const;                     // 3
     virtual void registerList(const hkClass* const* classes);                          // 4
     virtual void merge(const hkClassNameRegistry& from);                               // 5
+    HK_CLASS_ALLOC(hkClassNameRegistry, 0x12)
 };
 
 class hkFinishLoadedObjectRegistry : public hkReferencedObject { public:
@@ -109,6 +111,7 @@ class hkFinishLoadedObjectRegistry : public hkReferencedObject { public:
     virtual void finishLoadedObject(void* obj, const char* className) const;           // 3
     virtual void merge(const hkFinishLoadedObjectRegistry& from);                       // 4
     void deletingDtor(unsigned flags);   // 0x0112bc30, this in ECX
+    HK_CLASS_ALLOC(hkFinishLoadedObjectRegistry, 0x12)
 };
 
 class hkVtableClassRegistry : public hkReferencedObject { public:
@@ -118,6 +121,7 @@ class hkVtableClassRegistry : public hkReferencedObject { public:
     virtual void merge(const hkVtableClassRegistry& from);                              // 4
     void registerList(const hkTypeInfo* const* infos, const hkClass* const* classes);
     void deletingDtor(unsigned flags);   // 0x0112bbf0, this in ECX
+    HK_CLASS_ALLOC(hkVtableClassRegistry, 0x12)
 };
 
 class hkBuiltinTypeRegistry : public hkReferencedObject { public:
@@ -672,20 +676,23 @@ void hkFinishLoadedObjectRegistry::deletingDtor(unsigned flags)
 // @ 0x0112bc70
 hkDefaultBuiltinTypeRegistry::hkDefaultBuiltinTypeRegistry()
 {
-    m_classNameRegistry = new hkClassNameRegistry();
-    m_classNameRegistry->registerList(g_StaticLinkedClasses);
+    hkClassNameRegistry* names = new hkClassNameRegistry();
+    m_classNameRegistry = names;
+    names->registerList(g_StaticLinkedClasses);
 
-    m_loadedObjectRegistry = new hkFinishLoadedObjectRegistry();
+    hkFinishLoadedObjectRegistry* loaded = new hkFinishLoadedObjectRegistry();
+    m_loadedObjectRegistry = loaded;
     const hkTypeInfo* const* ti = g_StaticLinkedTypeInfos;
     if (*ti != 0) {
         do {
-            m_loadedObjectRegistry->registerTypeInfo(*ti);
+            loaded->registerTypeInfo(*ti);
             ++ti;
         } while (*ti != 0);
     }
 
-    m_vtableClassRegistry = new hkVtableClassRegistry();
-    m_vtableClassRegistry->registerList(g_StaticLinkedTypeInfos, g_StaticLinkedClasses);
+    hkVtableClassRegistry* vtables = new hkVtableClassRegistry();
+    m_vtableClassRegistry = vtables;
+    vtables->registerList(g_StaticLinkedTypeInfos, g_StaticLinkedClasses);
 }
 
 // @ 0x0112bd80

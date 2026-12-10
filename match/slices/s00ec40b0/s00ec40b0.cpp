@@ -1,4 +1,8 @@
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13fa29c[];
+extern "C" char g_1489008[];
+extern "C" char g_1489028[];
+extern "C" char g_1489048[];
 extern "C" char g_148906c[];
 extern "C" char g_148907c[];
 extern "C" char g_1489090[];
@@ -83,31 +87,36 @@ namespace EA { namespace Stopwatch { void* Stopwatch(void* self, int a, int b); 
 // FUN_0066b050, which stores them in the Sporepedia messaging table.
 // =====================================================================================================
 // @ 0x00ec40b0
-extern "C" void* FUN_00ec40b0()
+extern "C" void FUN_00ec40b0()
 {
-    // Each block is {vptr, refcount, payload}; the vptr is the class's scalar-deleting-destructor table.
+    // Each block is {vptr, refcount, payload}; the vptr is the class's vtable (retail addresses 0x1489008/28/48).
+    // Written as `new T(...)` expands: the pointer is null-checked and the constructor stores run only if non-null.
     struct Blk { void* vptr; void* refcount; uint32_t payload; };
-    void* r = 0;
+    const char* tag = (const char*)g_13fa29c;
 
-    Blk* a = (Blk*)EAAllocate(8, "Sporepedia", 0, 0, 0, 0);
-    if (a) { a->refcount = 0; a->vptr = (void*)0x01489008; }
+    Blk* a = (Blk*)EAAllocate(8, tag, 0, 0, 0, 0);
+    a = a ? (a->refcount = 0, a->vptr = (void*)g_1489008, a) : 0;
     FUN_0066b050(a);
 
-    Blk* b = (Blk*)EAAllocate(8, "Sporepedia", 0, 0, 0, 0);
-    if (b) { b->refcount = 0; b->vptr = (void*)0x01489028; }
+    Blk* b = (Blk*)EAAllocate(8, tag, 0, 0, 0, 0);
+    b = b ? (b->refcount = 0, b->vptr = (void*)g_1489028, b) : 0;
     FUN_0066b050(b);
 
-    for (uint32_t i = 0; i < 4; ++i)
-    {
-        Blk* c = (Blk*)EAAllocate(0xc, "Sporepedia", 0, 0, 0, 0);
-        if (c) { c->refcount = 0; c->vptr = (void*)0x01489048;
-                 c->payload = (i == 0) ? 0x190e18aa : (i == 1) ? 0x35c95bc4
-                            : (i == 2) ? 0x11576eea : 0x5bd7a6a4; }
-        FUN_0066b050(c);
-        r = c;
-    }
-    (void)r;
-    return r;
+    Blk* c = (Blk*)EAAllocate(12, tag, 0, 0, 0, 0);
+    c = c ? (c->refcount = 0, c->vptr = (void*)g_1489048, c->payload = 0x190e18aa, c) : 0;
+    FUN_0066b050(c);
+
+    Blk* d = (Blk*)EAAllocate(12, tag, 0, 0, 0, 0);
+    d = d ? (d->refcount = 0, d->vptr = (void*)g_1489048, d->payload = 0x35c95bc4, d) : 0;
+    FUN_0066b050(d);
+
+    Blk* e = (Blk*)EAAllocate(12, tag, 0, 0, 0, 0);
+    e = e ? (e->refcount = 0, e->vptr = (void*)g_1489048, e->payload = 0x11576eea, e) : 0;
+    FUN_0066b050(e);
+
+    Blk* f = (Blk*)EAAllocate(12, tag, 0, 0, 0, 0);
+    f = f ? (f->refcount = 0, f->vptr = (void*)g_1489048, f->payload = 0x5bd7a6a4, f) : 0;
+    FUN_0066b050(f);
 }
 
 // =====================================================================================================
