@@ -35,8 +35,11 @@ extern "C" void  __cdecl FUN_011e07ef(void*);        // 0x011e07ef atexit
 extern "C" void* __cdecl FUN_011f8b00(void);         // 0x011f8b00 GetNonD3DDeviceInfo
 void* __cdecl FUN_011f9250(int*, char*);                // 0x011f9250
 extern "C" int   __cdecl sprintf_(char*, const char*, ...); // 0x013cc4a0
-__declspec(noinline) uint32_t Arena_IdToObject_imp(void* arena, uint32_t id); // 0x011e2300 (ecx=arena)
-#define Arena_IdToObject(arena, id) Arena_IdToObject_imp(arena, id)
+struct Arena { void* IdToObject(uint32_t id); };      // 0x011e2300 (__thiscall, ecx=arena)
+void __cdecl GlobalState_D3D9Sync(void);          // 0x011f21a0 GlobalState::D3D9Sync
+uint8_t* __cdecl DevCapsManager_GetD3DCAPS9(void);      // 0x011f8af0 GetD3DCAPS9 (returns the device-info block)
+extern uint32_t g_16f85a8;        // 0x016f85a8  _m_primitiveType
+extern uint32_t g_16f9110;        // 0x016f9110  _m_softStateUpdated
 
 extern "C" void* __cdecl memset(void*, int, size_t);  // 0x013cc??? MSVCRT memset
 
@@ -387,16 +390,14 @@ uint32_t f011f94a0(uint32_t param_1)
 // @ 0x011f94f0
 uint32_t f011f94f0(uint32_t param_1, uint32_t param_2)
 {
-    uint32_t* arena = *(uint32_t**)(param_2 + 0x78);
     uint32_t* block = (uint32_t*)param_1;
-    const uint32_t id = block[2];
+    block[2] = (uint32_t)(*(Arena**)(param_2 + 0x78))->IdToObject(block[2]);
     uint32_t n = block[4];
     uint32_t i = 0;
-    block[2] = Arena_IdToObject(arena, id);
     if (n != 0) {
         uint32_t* p = block + 9;
         do {
-            *p = Arena_IdToObject(arena, *p);
+            *p = (uint32_t)(*(Arena**)(param_2 + 0x78))->IdToObject(*p);
             i++;
             p++;
             n = block[4];
@@ -407,20 +408,24 @@ uint32_t f011f94f0(uint32_t param_1, uint32_t param_2)
 
 // ---------------------------------------------------------------- 0x011f9560
 // Resets every cached D3D9 stream source.
+// IDirect3DDevice9 is a COM object: its methods are __stdcall with the device pushed as the first argument.
+typedef int (__stdcall *PFN_D3D9SETSTREAM)(void*, uint, int, int, int);
+typedef int (__stdcall *PFN_D3D9ONE)(void*, uint);
+typedef int (__stdcall *PFN_D3D9DRAW)(void*, uint, uint, uint);
+typedef int (__stdcall *PFN_D3D9DRAWIDX)(void*, uint, uint, uint, uint, int, uint);
 // @ 0x011f9560
-typedef int (__thiscall *PFN_D3D9STATE)(void*, int, int, int, int);
 void f011f9560(void)
 {
     g_16f8afc = 0;
     void* dev = g_16f89d0;
-    (*(void(__thiscall**)(void*, int))(*(uint32_t*)dev + 0x1a0))(dev, 0);
-    int n = 0;
+    (*(PFN_D3D9ONE*)(*(uint32_t*)dev + 0x1a0))(dev, 0);
+    uint n = 0;
     for (uint i = 0; i < 0x30; i += 0xc) {
         dev = g_16f89d0;
         *(uint32_t*)(g_16f9138 + i) = 0;
         *(uint32_t*)(g_16f9138 + i + 4) = 0;
         *(uint32_t*)(g_16f9138 + i + 8) = 0;
-        (*(PFN_D3D9STATE*)(*(uint32_t*)dev + 0x190))(dev, n, 0, 0, 0);
+        (*(PFN_D3D9SETSTREAM*)(*(uint32_t*)dev + 0x190))(dev, n, 0, 0, 0);
         n++;
     }
 }
@@ -434,6 +439,7 @@ struct SASDesc {
     void f96b0(int a);
     void f96e0(int a);
     void f9ae0(int* out, int a);
+    void f9710();
 };
 // @ 0x011f95c0
 int SASDesc::method(int param_2)
@@ -482,31 +488,29 @@ void SASDesc::f9ae0(int* param_2, int param_3)
 // ---------------------------------------------------------------- 0x011f9710
 // Pushes the cached stream/FVF state to the D3D9 device.
 // @ 0x011f9710
-void f011f9710(int param_1)
+void SASDesc::f9710()
 {
-    f011f9560();
-    int rc = (*(int(__cdecl**)(int))(*(uint32_t*)g_16f6568 + 0x14))(param_1);
-    if (rc == 0) return;
-    g_1719b14 = 0;
-    if (*(int*)(param_1 + 0x10) == 1) {
-        g_1718614 = *(uint32_t*)(*(int*)(param_1 + 0x24) + 8);
+    uint8_t* self = (uint8_t*)this;
+    GlobalState_D3D9Sync();
+    if (((int (__cdecl*)(void*))*(uint32_t*)((uint8_t*)g_16f6568 + 0x14))(self) == 0) return;
+    g_16f9110 = 0;
+    if (*(int*)(self + 0x10) == 1) {
+        g_1718614 = *(uint32_t*)(*(int*)(self + 0x24) + 8);
         g_1718618 = g_1718614;
     }
     uint32_t stream = 0;
-    if (*(int*)(param_1 + 0x10) != 0) {
-        int* p = (int*)(param_1 + 0x24);
+    if (*(uint32_t*)(self + 0x10) != 0) {
+        int* p = (int*)(self + 0x24);
         uint8_t* cache = (uint8_t*)(g_16f9138 + 4);
         do {
             int* src = (int*)*p;
-            int span = 0;      // iStack_c
-            uint32_t stride = 0; // uVar7
-            int spanBytes = 0;   // iVar3
+            int span = 0;
+            uint32_t stride = 0;
+            int spanBytes = 0;
             if (src != 0) {
-                int caps;
                 span = src[1];
                 stride = *(uint8_t*)(*src + 0xf);
-                caps = (*(int(__thiscall**)(int))(*(uint32_t*)g_16f6568 + 0x18))((int)param_1);
-                if ((*(uint8_t*)(caps + 0xd4) & 1) == 0) {
+                if ((*(uint8_t*)(DevCapsManager_GetD3DCAPS9() + 0xd4) & 1) == 0) {
                     spanBytes = 0;
                 } else {
                     spanBytes = src[2] * (int)stride;
@@ -517,7 +521,7 @@ void f011f9710(int param_1)
             if (((*(uint32_t*)(cache - 4) != (uint32_t)span) ||
                  (*(uint32_t*)(cache) != (uint32_t)spanBytes)) ||
                 (*(uint32_t*)(cache + 4) != stride)) {
-                int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, uint32_t))(*(uint32_t*)g_16f89d0 + 0x190))
+                int hr = (*(PFN_D3D9SETSTREAM*)(*(uint32_t*)g_16f89d0 + 0x190))
                              (g_16f89d0, stream, span, spanBytes, stride);
                 if (hr < 0) return;
                 *(uint32_t*)(cache - 4) = (uint32_t)span;
@@ -527,13 +531,13 @@ void f011f9710(int param_1)
             stream++;
             p++;
             cache += 0xc;
-        } while (stream < *(uint32_t*)(param_1 + 0x10));
+        } while (stream < *(uint32_t*)(self + 0x10));
     }
     if (stream < g_15d0934) {
         uint8_t* p = (uint8_t*)(g_16f9138 + 4 + stream * 0xc);
         uint32_t n = g_15d0934;
         do {
-            int hr = (*(int(__thiscall**)(void*, uint32_t, int, int, int))(*(uint32_t*)g_16f89d0 + 0x190))
+            int hr = (*(PFN_D3D9SETSTREAM*)(*(uint32_t*)g_16f89d0 + 0x190))
                          (g_16f89d0, stream, 0, 0, 0);
             n = g_15d0934;
             if (hr < 0) return;
@@ -543,33 +547,29 @@ void f011f9710(int param_1)
             stream++;
             p += 0xc;
         } while (stream < n);
-        g_15d0934 = *(uint32_t*)(param_1 + 0x10);
+        g_15d0934 = *(uint32_t*)(self + 0x10);
     }
-    uint32_t prim = g_1719b18;
-    if (*(int*)(param_1 + 4) == g_1719b18) {
-        g_1718610 = *(uint32_t*)(param_1 + 0xc);
+    uint32_t prim = g_16f85a8;
+    if (*(uint32_t*)(self + 4) == prim) {
+        g_1718610 = *(uint32_t*)(self + 0xc);
     } else {
-        g_1718610 = (*(int(__cdecl**)(uint32_t))(*(uint32_t*)g_16f6568))(g_1719b18);
+        g_1718610 = method(prim);
     }
-    int* tbl = *(int**)(param_1 + 8);
+    int* tbl = *(int**)(self + 8);
     if (tbl == 0) {
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint32_t*)g_16f89d0 + 0x144))
+        (*(PFN_D3D9DRAW*)(*(uint32_t*)g_16f89d0 + 0x144))
             (g_16f89d0, prim, g_1718618, g_1718610);
     } else {
         int id = *tbl;
-        uint32_t cached = g_16f8afc;
-        if (id == g_16f8afc) {
-        use_cached:
-            g_16f8afc = cached;
-            (*(int(__thiscall**)(void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))
-                 (*(uint32_t*)g_16f89d0 + 0x148))
-                (g_16f89d0, prim, g_1718614, *(uint32_t*)(param_1 + 0x1c),
-                 *(uint32_t*)(param_1 + 0x20), tbl[1] + *(int*)(param_1 + 0x14), g_1718610);
-            return;
+        if (id != (int)g_16f8afc) {
+            int hr = (*(PFN_D3D9ONE*)(*(uint32_t*)g_16f89d0 + 0x1a0))(g_16f89d0, id);
+            if (hr < 0) return;
+            prim = g_16f85a8;
+            g_16f8afc = id;
         }
-        int hr = (*(int(__thiscall**)(void*, int))(*(uint32_t*)g_16f89d0 + 0x1a0))(g_16f89d0, id);
-        cached = id;
-        if (-1 < hr) goto use_cached;
+        (*(PFN_D3D9DRAWIDX*)(*(uint32_t*)g_16f89d0 + 0x148))
+            (g_16f89d0, prim, g_1718614, *(uint32_t*)(self + 0x1c),
+             *(uint32_t*)(self + 0x20), tbl[1] + *(int*)(self + 0x14), g_1718610);
     }
 }
 
@@ -681,7 +681,7 @@ int* f011f9a90(uint32_t* param_1, int param_2)
     p[7] = 0;
     p[8] = 0;
     p[4] = param_2;
-    for (int i = 0; i < param_2; i++) p[9 + i] = 0;
+    for (uint i = 0; i < (uint)param_2; i++) p[9 + i] = 0;
     return p;
 }
 

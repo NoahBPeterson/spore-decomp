@@ -251,20 +251,17 @@ void StrBuf::appendFill(unsigned int n, char c)
 // =====================================================================
 // @ 0x45edf0  out = matrix * vector (4x4 * vec4)
 // =====================================================================
-void TransformVec4(float* out, const float* v, const float* m)
+float* TransformVec4(float* out, const float* v, const float* m)
 {
-    float v0 = v[0];
-    float v1 = v[1];
-    float v2 = v[2];
-    float v3 = v[3];
-    out[0] = m[0] * v0 + m[4] * v1 + m[8] * v2 + m[12] * v3;
-    out[1] = m[1] * v0 + m[5] * v1 + m[9] * v2 + m[13] * v3;
-    out[2] = m[2] * v0 + m[6] * v1 + m[10] * v2 + m[14] * v3;
-    out[3] = m[3] * v0 + m[7] * v1 + m[11] * v2 + m[15] * v3;
-
-    // The retail image's only return-value trace is a dead `mov eax,[ebp+8]` (arg1 = out) placed
-    // right before the epilogue; keep the destination in a local so the /Od codegen ends the same.
-    float* const pOut = out;
-    (void)pOut;
-    return;
+    // All four products are formed before anything is stored, so `out` may alias `m` or `v`.
+    float r[4];
+    r[0] = m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12] * v[3];
+    r[1] = m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13] * v[3];
+    r[2] = m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14] * v[3];
+    r[3] = m[3] * v[0] + m[7] * v[1] + m[11] * v[2] + m[15] * v[3];
+    out[0] = r[0];
+    out[1] = r[1];
+    out[2] = r[2];
+    out[3] = r[3];
+    return out;   // eax = out; BuildMatrix reads the rows back through it
 }

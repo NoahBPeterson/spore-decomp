@@ -27,6 +27,8 @@ using SP::cSPEditorPhysicsWorld;
 using rw::graphics::Camera;
 
 // unnamed retail callees and globals (address in the comment)
+extern const float g_1485720;                // 0x01485720 (1.0f)
+extern const float g_141034c;                // 0x0141034c (1000.0f)
 extern float g_tanScaleA;                    // 0x0153c7a8
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 extern float g_defaultLod;                   // 0x0010000f
@@ -42,6 +44,8 @@ extern uint8_t g_forceAspect;                // 0x0153c988
 
 extern "C" void* EANew(int size, const char* name, int, int, int, int);  // 0x00f473a0
 extern "C" float tanf(float);
+extern "C" double tan(double);
+#pragma intrinsic(tan)
 extern "C" void  DrawShader(int cmd, void* data, bool changed);           // 0x00777ae0
 extern "C" void  ReleaseRaster_011f38f0(int a, uint32_t b);              // 0x011f38f0
 extern "C" void* memcpy(void*, const void*, uint32_t);                   // 0x011e0744
@@ -53,7 +57,7 @@ extern "C" void  _ReadWriteBarrier(void);
 // ---- Local helpers and retail-vtable views
 
 struct CameraOps : public Camera {
-    void  AssignTo(void* out);                   // 0x007779e0
+    void* AssignTo(void* out);                   // 0x007779e0 (returns out)
     int   Check();                               // 0x011f3f20
     void  SetTexture(void* t);                   // 0x007c3b70
     void  SetSize(int x, int y, int w, int h);   // 0x0076d7d0
@@ -455,7 +459,7 @@ SP::cViewer::~cViewer()
 }
 
 // @ 0x007c4010
-EA::RectT<int> SP::cViewer::GetViewport() const
+__declspec(noinline) EA::RectT<int> SP::cViewer::GetViewport() const
 {
     Camera* c = mCamera;
     unsigned short x = (unsigned short)c->m_viewport.X;
@@ -622,8 +626,7 @@ __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID c
 __declspec(noinline) void SP::cViewer::SetTransform(cSPMatrix4 const & transform)
 {
     const float* m = &transform.xAxis.x;
-    float* c2w = &mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) c2w[i] = m[i];
+    mCameraToWorldTransform = transform;
     float* d = (float*)&mCamera->m_transform;
     d[0] = -m[0]; d[1] = -m[1]; d[2] = -m[2]; d[3] = -m[0];
     d[4] =  m[8]; d[5] =  m[9]; d[6] =  m[10]; d[7] =  m[8];
@@ -663,8 +666,9 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
     }
 
     Camera* cam = mCamera;
-    cam->m_nearPlane = 1.0f;
-    cam->m_farPlane = 1000.0f;
+    const float one = g_1485720;
+    cam->m_nearPlane = one;
+    cam->m_farPlane = g_141034c;
 
     uint16_t* def = (uint16_t*)g_defaultCameraRaster;
     uint16_t w = def[6];
@@ -674,34 +678,33 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
     cam->m_viewport.Width = w;
     cam->m_viewport.Height = h;
     cam->m_viewport.MinZ = 0.0f;
-    cam->m_viewport.MaxZ = 1.0f;
+    cam->m_viewport.MaxZ = one;
 
     float* d = (float*)&cam->m_transform;
-    d[0]=1.0f; d[1]=0; d[2]=0; d[3]=0;
-    d[4]=0; d[5]=1.0f; d[6]=0; d[7]=0;
-    d[8]=0; d[9]=0; d[10]=1.0f; d[11]=0;
+    d[0]=one; d[1]=0; d[2]=0; d[3]=0;
+    d[4]=0; d[5]=one; d[6]=0; d[7]=0;
+    d[8]=0; d[9]=0; d[10]=one; d[11]=0;
     d[12]=0; d[13]=0; d[14]=0; d[15]=0;
 
-    float* c2w = (float*)&mCameraToWorldTransform;
-    for (int i = 0; i < 16; i++) c2w[i] = g_identityMatrix[i];
+    mCameraToWorldTransform = *(const cSPMatrix4*)g_identityMatrix;
 
     cam->m_raster[0] = (rw::graphics::Raster*)g_defaultCameraRaster;
     cam->m_zbuffer   = (rw::graphics::Raster*)g_defaultZBufferRaster;
 
     if (!windowed) {
         cam->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
-        float t = tanf(g_tanScaleA * g_tanScaleB * g_defaultFov);
+        float t = (float)tan((double)g_tanScaleA * g_tanScaleB * g_defaultFov);
         cam->m_viewWindow.y = t;
         float a = ((float)w / (float)h) * t;
         cam->m_viewWindow.x = a;
-        cam->m_recipViewWindow.x = 1.0f / a;
-        cam->m_recipViewWindow.y = 1.0f / t;
+        cam->m_recipViewWindow.x = one / a;
+        cam->m_recipViewWindow.y = one / t;
     } else {
         cam->m_projectionType = Camera::PROJECTION_PARALLEL;
-        cam->m_viewWindow.x = 1.0f;
-        cam->m_viewWindow.y = 1.0f;
-        cam->m_recipViewWindow.y = 1.0f;
-        cam->m_recipViewWindow.x = 1.0f;
+        cam->m_viewWindow.x = one;
+        cam->m_viewWindow.y = one;
+        cam->m_recipViewWindow.y = one;
+        cam->m_recipViewWindow.x = one;
     }
     UpdateTransformsInternal();
     return true;
@@ -752,13 +755,10 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
     mCamera->m_viewOffset.x = sc->m_viewOffset.x;
     mCamera->m_viewOffset.y = sc->m_viewOffset.y;
 
-    char local[0x40];
-    ((CameraOps*)sc)->AssignTo(local);
-    ((CameraOps*)mCamera)->SetTexture(local);
+    cSPMatrix4 local;
+    ((CameraOps*)mCamera)->SetTexture(((CameraOps*)sc)->AssignTo(&local));
 
-    float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    const float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
+    mCameraToWorldTransform = src->mCameraToWorldTransform;
     mCamera->m_raster[0] = sc->m_raster[0];
     if (!copyZBuffer)
         mCamera->m_zbuffer = sc->m_zbuffer;
@@ -773,8 +773,8 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
     Camera* dc = mCamera;
     dc->m_viewWindow.x = vx;
     dc->m_viewWindow.y = vy;
-    dc->m_recipViewWindow.x = 1.0f / vx;
-    dc->m_recipViewWindow.y = 1.0f / vy;
+    dc->m_recipViewWindow.x = g_1485720 / vx;
+    dc->m_recipViewWindow.y = g_1485720 / vy;
     UpdateTransformsInternal();
     return true;
 }

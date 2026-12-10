@@ -2,6 +2,6 @@
 007c4b50 13 set aspect: complete; the 1.0f and height values land in different xmm registers
 007c4c40 192 SIMD 3x3 transpose with sign flip; scalar C++ does not reproduce unpcklps schedule [equiv: PASS 913 valid, 100% cov]
 007c4d20 109 builds affine 4x4 into locals then calls 4c40; SIMD local layout differs [equiv: PASS 1200 valid, 100% cov]
-007c4dd0 428 cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
-007c50b0 425 cViewer::Copy; emitted size differs from original range (no similar-size symbol)
+007c4dd0 428 schedule: cViewer::Init: now uses the retail globals for 1.0f (0x01485720) and the far plane (0x0141034c), copies the identity matrix with a struct copy and inlines fptan through tan(double); register allocation and frame differ
+007c50b0 425 schedule: cViewer::Copy: passes the AssignTo result to SetTexture, struct-copies the camera-to-world matrix, divides with 0x01485720; GetViewport stays an out-of-line call; the register allocation and the matrix copy schedule differ [emulator mismatch is the faked GetViewport call]
 007c5240 275 cViewer::CopyFrom; SIMD 4x4 copy + reciprocal schedule differs [equiv: PASS 1200 valid, 100% cov]

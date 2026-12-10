@@ -46,6 +46,9 @@ void __fastcall CompiledState_Dispatch(void* cs);
 void __cdecl GlobalState_D3D9Sync();
 void __cdecl VecBool_DoInsertValue(void* a, void* b, uint32_t n);   // eastl::vector<bool> helper
 
+extern "C" void* __cdecl memset(void*, int, uint32_t);
+extern char g_15d07b0[];                                   // 0x015d07b0
+void* __cdecl FUN_00f473a0(uint32_t size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0 EAAllocate
 void* __cdecl operator_new(uint32_t size, const char* tag, int a, int b, const char* file, int line);
 void  __cdecl operator_delete__(void* p);
 void  __cdecl operator_new__(void* p, int a, int b);
@@ -98,7 +101,8 @@ void FUN_006dd2e0(void* param_1, void* param_2)   // @ 0x006dd2e0
 }
 
 // 0x006dd310: cBufferDrawImpl constructor body
-int __fastcall FUN_006dd310(void* self)   // @ 0x006dd310
+// @ 0x006dd310
+int __fastcall FUN_006dd310(void* self)
 {
     char* p = (char*)self;
     *(uint32_t*)(p + 0x30) = 0;
@@ -114,13 +118,14 @@ int __fastcall FUN_006dd310(void* self)   // @ 0x006dd310
     *(uint32_t*)(p + 0x1a8) = 0;
     *(uint32_t*)(p + 0x1ac) = 0;
     *(uint8_t*)(p + 0x1b0) = 0;
-    operator_new__(p + 0x70, 0, 0x30);
-    operator_new__(p + 0xa0, 0, 0x30);
+    memset(p + 0x70, 0, 0x30);
+    memset(p + 0xa0, 0, 0x30);
     return (int)self;
 }
 
 // 0x006dd390: create all vertex declarations and channel buffers
-void __fastcall FUN_006dd390(void* self)   // @ 0x006dd390
+// @ 0x006dd390
+void __fastcall FUN_006dd390(void* self)
 {
     char* p = (char*)self;
     FUN_006de2a0();
@@ -147,13 +152,13 @@ void __fastcall FUN_006dd390(void* self)   // @ 0x006dd390
         piVar4[0xf] = 0;
         piVar4[0x1b] = 0;
         piVar4[0x27] = 0;
-        piVar4[0x33] = (int)operator_new(*(uint8_t*)(*piVar4 + 0xf), "Graphics", 0, 0, 0, 0);
+        piVar4[0x33] = (int)FUN_00f473a0(*(uint8_t*)(*piVar4 + 0xf), "Graphics", 0, 0, 0, 0);
         piVar4[0x3f] = 0;
         piVar4[0x4b] = 0;
         piVar4 = piVar4 + 1;
         iVar1 = iVar1 - 1;
     } while (iVar1 != 0);
-    uint32_t uVar2 = (uint32_t)FUN_00762c60((void*)0, 0x3ff0, 0xbfd0, 8, 4, 0);
+    uint32_t uVar2 = (uint32_t)FUN_00762c60((void*)g_15d07b0, 0x3ff0, 0xbfd0, 8, 4, 0);
     *(uint32_t*)(p + 0x194) = 0;
     *(uint32_t*)(p + 0x30) = uVar2;
 }
