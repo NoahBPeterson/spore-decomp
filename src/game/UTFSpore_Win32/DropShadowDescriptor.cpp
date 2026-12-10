@@ -15,9 +15,6 @@ extern "C" void  FUN_011e0744(void*, void*, unsigned);          // vector<bool>:
 using EA::Text::GlyphLayoutInfo;
 #pragma intrinsic(sqrt)
 double __cdecl iat_floor(double x);   // 0x011e0906 (jumps to the CRT floor)
-extern const float g_1471064;   // 0.5f (kHalf)
-extern const float g_1485720;   // 1.0f
-extern const float g_13f2100;   // 255.0f
 
 // ---- items of slice s0096e3a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  g_sQuality[];                  // 0x154f514
@@ -72,10 +69,10 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
         dst->f14 = 0.0f;
         dst->f18 = 0.0f;
         if (0.0f < src->f14)
-            dst->f0c = g_1485720;
+            dst->f0c = 1.0f;
         if (src->f18 <= 0.0f)
             return;
-        dst->f10 = g_1485720;
+        dst->f10 = 1.0f;
         return;
     } else if (q == (int)0xcfffffff) {
         halve = true;
@@ -94,12 +91,12 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
         if (dst->f04 > 9) dst->f04 = 9;
         dst->SetMode((int)dst->f04);
         dst->f00 = 0;
-        dst->f14 = (float)iat_floor((double)(src->f14 * g_1471064));
-        dst->f18 = (float)iat_floor((double)(src->f18 * g_1471064));
-        if (0.0f < src->f14 && g_1485720 > dst->f14)
-            dst->f14 = g_1485720;
-        if (0.0f < src->f18 && g_1485720 > dst->f18)
-            dst->f18 = g_1485720;
+        dst->f14 = (float)iat_floor((double)(src->f14 * 0.5f));
+        dst->f18 = (float)iat_floor((double)(src->f18 * 0.5f));
+        if (0.0f < src->f14 && 1.0f > dst->f14)
+            dst->f14 = 1.0f;
+        if (0.0f < src->f18 && 1.0f > dst->f18)
+            dst->f18 = 1.0f;
     }
 }
 
@@ -168,7 +165,7 @@ void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsi
                 float t = (amp / rad1) * (1.0f - (eu * eu + ev * ev) / rad2) + bias;
                 if (t < 0.0f) t = 0.0f;
                 else if (t > 1.0f) t = 1.0f;
-                int alpha = (int)X87RoundToInt64(t * g_13f2100);
+                int alpha = (int)X87RoundToInt64(t * 255.0f);
                 (*(void(__thiscall**)(int*, int))((char*)*(void**)sink + 4))(sink, (alpha << 24) + baseColor);
                 (*(void(__thiscall**)(int*, void*, void*, unsigned))((char*)*(void**)sink + 0x30))(sink, g_vec1c0[0], g_vec1d4[0], count);
             }
