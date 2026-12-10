@@ -185,7 +185,7 @@ extern "C" void* __cdecl SP_GetCurrentGameMode();          // 0x00b5b800
 extern "C" void* __cdecl SP_GameTimeManager();             // 0x00b3d380
 extern "C" void* __cdecl SP_EffectsManager();              // 0x0067ddd0
 extern "C" void* __cdecl SP_PropertyManager();             // 0x0067de30
-extern "C" void* __cdecl SP_BehaviorManager();             // 0x00b3d260
+extern "C" void* __cdecl FUN_00b3d260();             // 0x00b3d260
 extern "C" void* __cdecl SP_PlanetModel();                 // 0x00b3d350
 extern "C" void* __cdecl SP_TerraformingManager();         // 0x00b3d430
 extern "C" void* __cdecl SP_GetGameTerrainCursor();        // 0x00b30d70
@@ -193,9 +193,9 @@ extern "C" void* __cdecl SP_GetCameraCtl();                // 0x00b3d280
 extern "C" void* __cdecl SP_StarManager();                 // 0x00b3d2a0
 extern "C" void* __cdecl SP_GameInputManager();            // 0x00b3d250
 extern "C" void* __cdecl SP_00b3d3b0();                    // 0x00b3d3b0
-extern "C" void* __cdecl SP_00b3d2b0();                    // 0x00b3d2b0
-extern "C" void* __cdecl SP_0067ddc0();                    // 0x0067ddc0
-extern "C" void* __cdecl SP_00c9efc0();                    // 0x00c9efc0
+extern "C" void* __cdecl FUN_00b3d2b0();                    // 0x00b3d2b0
+extern "C" void* __cdecl FUN_0067ddc0();                    // 0x0067ddc0
+extern "C" void* __cdecl FUN_00c9efc0();                    // 0x00c9efc0
 extern "C" void* __cdecl SP_01021260();                    // 0x01021260
 extern "C" void* __cdecl SP_01021300();                    // 0x01021300
 extern "C" void* __cdecl SP_EA_Messaging();                // 0x00883860
@@ -262,6 +262,7 @@ struct Strat {
     void* mpEditor_0xe4;                               // +0xe4
     void* mpHintTarget_0xe8;                           // +0xe8
     void* mpSomething_0xec;                            // +0xec
+    int   mPad_0xf0;                                   // +0xf0
     void* mpMode_0xf4;                                 // +0xf4 (result slot)
     char  pad2[0x0c];                                  // +0xf8
     void* mpUndo_0x104;                                // +0x104
@@ -906,6 +907,7 @@ struct cEditorResult {
 virtual void v00();
 virtual void v04();
     virtual void Release();                // +0x08
+    uint32_t pad04[2];                     // +0x04 (vptr at 0, mEditorID at 0x0c)
     uint32_t mEditorID;                    // +0x0c
     uint32_t pad10;
     uint32_t mExitReason;                  // +0x14
@@ -939,7 +941,7 @@ struct cCivModeStrategyRaw {
     uint8_t pad0[0xe8];
     struct { uint8_t pad[0x134]; bool mbFlag; }* mpInputStrategy;   // +0xe8
 };
-cCivModeStrategyRaw* gCivModeStrategy;   // singleton pointer: read by the hint and message code
+extern cCivModeStrategyRaw* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
 namespace SP {
 class cGonzagoSubsystem_s00cf_d3a0 { public:
     virtual void s00();
@@ -2314,20 +2316,14 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         return;
     ((TFnVI)VTFN(this, 0x40 / 4))(this, newMode);
 
-    if ((void*)oldMode != (void*)0x01654c04) {
-        if ((void*)newMode == (void*)0x01654c04 && (void*)oldMode != (void*)0x00dbdba1)
-            FUN_01002ee0();
-        ((TFnV)VTFN(this, 0x48 / 4))(this);
-        return;
-    }
-
+    if ((void*)oldMode == (void*)0x01654c04) {
     void* eff = SP_EffectsManager();
     ((TFnVII)VTFN(eff, 0x98 / 4))(eff, 0xb, 0);
     RefreshUITooltips();
     this->miState_0xe0 = -1;
 
     if ((void*)newMode == (void*)0x01654c08) {
-        void* p = SP_00b3d2b0();
+        void* p = FUN_00b3d2b0();
         ((TFnV)VTFN(p, 0x5c / 4))(p);
         ((DayStats*)FUN_00b26930())->SysGui();
     }
@@ -2344,8 +2340,8 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     ((Preload*)this->mpPreloadA_0x10c)->Free();
     ((Preload*)this->mpPreloadB_0x110)->Free();
     FUN_00cfeac0();
-    ((BehaviorMgr*)SP_BehaviorManager())->Clear();
-    ((VehicleTree*)SP_00c9efc0())->Fn7540();
+    ((BehaviorMgr*)FUN_00b3d260())->Clear();
+    ((VehicleTree*)FUN_00c9efc0())->Fn7540();
     ((Sub4*)((char*)this - 4))->Fn86d0();
     }
 
@@ -2415,13 +2411,18 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         }
     }
 
-    void* mgr = SP_0067ddc0();
+    void* mgr = FUN_0067ddc0();
     if (mgr) {
         ((TFnVI)VTFN(mgr, 0x28 / 4))(mgr, 0);
         ((TFnV)VTFN(mgr, 0x24 / 4))(mgr);
     }
-    ((BehaviorMgr*)SP_BehaviorManager())->Clear();
+    ((BehaviorMgr*)FUN_00b3d260())->Clear();
     ((TFnV)VTFN(this, 0x48 / 4))(this);
+    } else {
+        if ((void*)newMode == (void*)0x01654c04 && (void*)oldMode != (void*)0x00dbdba1)
+            FUN_01002ee0();
+        ((TFnV)VTFN(this, 0x48 / 4))(this);
+    }
 }
 
 // @ 0x00cfa990
@@ -2546,6 +2547,10 @@ void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
 void FUN_00cfb660(void)
 {}
 
+extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
+extern const float g_1485720;   // 0x01485720 (1.0f)
+extern const float g_1485548;   // 0x01485548 (1.5f)
+
 // @ 0x00cfd3a0
 namespace SP {
 bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* message)
@@ -2630,7 +2635,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
 
     case 0x5356bb5: {
         float start = msg->mfParam0;
-        if (1.5f > GetElapsedSeconds() - start) {
+        if (g_1485548 > GetElapsedSeconds() - start) {
             MessageServer()->PostDelayed(0x5356bb5, msg, 0, 0);
             return false;
         }
@@ -2649,7 +2654,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             ISpatialObject* hall = &NounManager_s00cf_d3a0()->GetPlayerCity()->GetCityHall()->mSpatial;
             world->SetModelVisible(hall->GetModel(), -1);
             world->SetModelLOD(hall->GetModel(), -1.0f);
-            float value = 1.0f;
+            float value = g_1485720;
             world->SetModelEffect(hall->GetModel(), 0x13, &value, 1, 0);
             for (int i = 0; i < mOptionalBakedItems.size(); i++) {
                 ResourceKey key = mOptionalBakedItems.mpBegin[i];
@@ -2674,7 +2679,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
                 if (civ->HasTool(civ->GetTool(0x756d422)) || civ->HasTool(civ->GetTool(0x45cdf1a)) ||
                     civ->HasTool(civ->GetTool(0xc0617b2f))) {
                     PauseForHint();
-                    GetHintManager()->ShowHint(kHintPosSea, &kHintDataSea, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+                    GetHintManager()->ShowHint(kHintPosSea, &kHintDataSea, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
                     return false;
                 }
             }
@@ -2833,9 +2838,9 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
     case 0x6270d2f:
         if (ConfigManager()->GetConfig(0x4ea96cb) > 0) {
             PauseForHint();
-            GetHintManager()->ShowHint(kHintPosA, &kHintDataA, 0, -1.0f, -1.0f, 0.0f, 0, 0);
-            GetHintManager()->ShowHint(kHintPosB, &kHintDataA, 0, -1.0f, -1.0f, 0.0f, 0, 0);
-            GetHintManager()->ShowHint(kHintPosC, &kHintDataC, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+            GetHintManager()->ShowHint(kHintPosA, &kHintDataA, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
+            GetHintManager()->ShowHint(kHintPosB, &kHintDataA, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
+            GetHintManager()->ShowHint(kHintPosC, &kHintDataC, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
             MissionLog()->FUN_e2f270(1);
             return false;
         }
