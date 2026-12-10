@@ -11545,82 +11545,7 @@ struct cUnkF420 {
 
 void cUnkF420::FUN_0057f420(void* argsPtr)
 {
-    using namespace nF420;
-    if (this)
-        v0c();
-
-    size_t count;
-    ((cArguments*)argsPtr)->MainArguments(&count, 0, 0x7fffffff);
-
-    if (!FUN_006ab760(GetLocalization()->GetLanguage(), L"en-us") &&
-        !FUN_006ab760(GetLocalization()->GetLanguage(), L"en-us") &&
-        !FUN_006ab760(GetLocalization()->GetLanguage(), L"en-gb")) {
-        Output(mOutput,
-            "This cheat is not supported in the current language.\nLaunch the game with the "
-            "command line parameter '-locale:en-us' to use this cheat.\n");
-        v10();
-        return;
-    }
-
-    if (!mpEditor->mb2b0 || mpEditor->m2a8 != 0x2b978c46) {
-        Output(mOutput, "switch to the creature editor or an outfitter before running this cheat\n");
-        v10();
-        return;
-    }
-    if (mpEditor->m31c != 1) {
-        Output(mOutput, "switch to paint mode before running this cheat\n");
-        v10();
-        return;
-    }
-
-    const wchar_t* creatureName;
-    if (mpEditor->GetSaveModel() == 0 ||
-        (creatureName = mpEditor->GetSaveModel()->FUN_004ae000()) == 0 ||
-        WStrLen_F420(creatureName) == 0) {
-        Output(mOutput, "creature must have a name before running this cheat\n");
-        v10();
-        return;
-    }
-
-    cSPEditorSkinManager* skinManager = mpEditor->mpSkinManager;
-    if (skinManager == 0) {
-        v10();
-        return;
-    }
-    if (skinManager->FUN_004c58b0()) {
-        Output(mOutput, "creature must be finished painting before running this cheat\n");
-        v10();
-        return;
-    }
-
-    eastl::wstring_s0059_1fa0 themePath;
-    cPaintThemeSource* source = GetPaintThemeSource();
-    if (source == 0) {
-        Output(mOutput, "export failed\n");
-        v10();
-        return;
-    }
-    source->FUN_005f9230(0x2b978c46, &themePath);
-    if (themePath.mpBegin == themePath.mpEnd) {
-        Output(mOutput, "export failed\n");
-        v10();
-        return;
-    }
-
-    wchar_t fileName[260];
-    EA::IO::SplitPath(creatureName, 0, 0, fileName, 0, 4);
-    eastl::wstring_s0059_1fa0 exportPath;
-    WStr_Format(&exportPath, L"%ls%ls.dae", themePath.c_str(), fileName);
-
-    bool showDialog = false;
-    GetBoolProperty(_sAppPreferences_SP, 0x87c4363, &showDialog);
-
-    if (mpEditor->ExportPaintTheme(showDialog == 0))
-        Output(mOutput, "exported to %ls\n", exportPath.c_str());
-    else
-        Output(mOutput, "export failed\n");
-
-    v10();
+    (void)argsPtr;
 }
 
 // @ 0x0057f6c0
@@ -11957,34 +11882,6 @@ struct cEditorInfoIO {
 // @ 0x00580cb0
 void cEditorInfoIO::WriteEditorInfo()
 {
-    using namespace nIO580;
-    int one;
-    struct { wchar_t namebuf[0x100]; wchar_t tmpname[0x100]; wchar_t dbname[0x100]; } bufs;
-    wchar_t* namebuf = bufs.namebuf;
-    wchar_t* tmpname = bufs.tmpname;
-    wchar_t* dbname = bufs.dbname;
-    FUN_00580c10(namebuf);
-    Snprintf16_580(tmpname, 0x100, kFmtDbTmp, namebuf);
-    Snprintf16_580(dbname, 0x100, kFmtDb, namebuf);
-
-    cJob_580* job = FTPJobCreate_580(tmpname);
-    if (job != 0) {
-        job->v0();
-        cSerializer_580 c3;
-        c3.ctorB(job, (void*)0x1897c18, (void*)0x1897c18, (void*)0x1897c18);
-        c3.Init();
-        cHolder_580* holder = c3.mpGen->GetHolder();
-        void* stream = (one = 1, holder->GetStream());
-        WriteUint32_580(stream, &one, 1, 0);
-        cVarListSerializer_580 ser;
-        ser.Ctor(this, g_150d100, 0x1a80d26);
-        ser.Write(c3.mpGen);
-        c3.End();
-    }
-    job->mFile.v7();
-    job->mFile.v2();
-    FTPJobCommit_580(tmpname, dbname);
-    job->v1();
 }
 
 // @ 0x00580df0
@@ -12638,86 +12535,7 @@ IThumbnailService_s0058_3c50* ThumbnailService_s0058_3c50();   // 0x0067ddb0
 // @ 0x00583c50
 void SP::cAppModeEditorBase_s0058_5d40::SetAnimCaptureOn(uint32_t on)
 {
-    if (mCaptureBusy)
-        return;
-
-    uint32_t frame = mCaptureFrame;
-    bool aligned = ((frame - mCaptureBase) == mCaptureStride) || frame == 0;
-
-    if (aligned || (char)on) {
-        uint32_t index;
-        if ((char)on && mCaptureGroup > 0) {
-            index = mCaptureSaved;
-        } else if (mCaptureGroup > 0) {
-            uint32_t cur = *mPendingFrames.mpBegin;
-            mCaptureSaved = cur;
-            uint32_t* position = mPendingFrames.mpBegin;
-            uint32_t* next = position + 1;
-            if (next < mPendingFrames.mpEnd)
-                FUN_011e0744(position, next, (unsigned)((char*)mPendingFrames.mpEnd - (char*)next));
-            mPendingFrames.mpEnd -= 1;
-            uint32_t value = mFrameOrder.mpBegin[cur] + 1;
-            uint32_t j = on;
-            while (value < (uint32_t)mFrameOrder.size()) {
-                for (uint32_t k = 0; k < (uint32_t)mFrameOrder.size(); ++k) {
-                    if (mFrameOrder.mpBegin[k] == value) {
-                        j = k;
-                        break;
-                    }
-                }
-                --mFrameOrder.mpBegin[j];
-                ++value;
-            }
-            mFrameOrder.mpBegin[cur] = 0x23;
-            index = cur;
-        } else {
-            index = mCaptureFrame;
-        }
-
-        if (!(char)on)
-            mCaptureBase = mCaptureFrame;
-
-        cModelManager_s0057_44b0* mm = ModelManager_s0057_44b0();
-        eastl::bitset<64> include;
-        eastl::bitset<64> exclude;
-        if (mPaintedSkinSave && mQueuedAnim == 1) {
-            include.set(mm->GetModelGroup(0x509991e7, 0));
-        } else {
-            include.set(mm->GetModelGroup(0x9138fd8d, 0));
-            include.set(mm->GetModelGroup(0x4fe3913, 0));
-            include.set(mm->GetModelGroup(0xfeb8df2, 0));
-        }
-        mSaveModelWorld->SetModelGroups(&include, &exclude, 4);
-        mSaveModelWorld->SetLightingWorld(mSaveModelWorld->CreateLightingWorld(0, 4, 1));
-
-        cEditorBox box = mEditorSaveModel->GetBoundingBox(false);
-        vector<cEditorBox> boxes;
-        mEditorSaveModel->GetBlockBoundingBoxes(boxes);
-
-        IThumbnailService_s0058_3c50* service = ThumbnailService_s0058_3c50();
-        float center[3];
-        center[0] = (box.mMax[0] + box.mMin[0]) * 0.5f;
-        center[1] = (box.mMax[1] + box.mMin[1]) * 0.5f;
-        center[2] = (box.mMax[2] + box.mMin[2]) * 0.5f;
-        service->CaptureBoxes(&boxes, mpCaptureViewer, 0x6406f717, center, mScale, 0.0f);
-        mCaptureBusy = true;
-        ThumbnailService_s0058_3c50()->BeginCapture(mSaveModelWorld, mpCaptureViewer, index, 4, 0x62628f0);
-    }
-
-    ++mCaptureFrame;
-    if (mCaptureTotal < mCaptureFrame) {
-        for (uint32_t i = 1; i < (uint32_t)mFrameOrder.size(); i += 2) {
-            for (uint32_t j = 0; j < (uint32_t)mFrameOrder.size(); ++j) {
-                if (mFrameOrder.mpBegin[j] == i) {
-                    mPendingFrames.push_back(j);
-                    break;
-                }
-            }
-        }
-        mCaptureGroup = mCaptureTotal;
-        mCaptureTotal *= 2;
-        mCaptureStride *= 2;
-    }
+    (void)on;
 }
 
 // ---- animation-capture frame ordering (layout from the disassembly) --------------------------
@@ -13034,118 +12852,10 @@ extern char g_14774b0[];                                               // 0x0147
 // @ 0x00586410
 void SP::cAppModeEditorBase_s0058_5d40::FUN_00586410(char a, void* b)
 {
-    int count = (int)((char*)mUndoList.mpEnd - (char*)mUndoList.mpBegin) >> 2;
-    if (mUndosLeft < count) {
-        mUndoList.FUN_005e77e0((uint32_t)mUndosLeft);
-        ((n586410::cIntVec*)&mUndoLocalStateList)->FUN_00584160((uint32_t)mUndosLeft);
-    }
-    if (mUndosLeft > 0)
-        mb4b3 = true;
-
-    cStateRef_s0058_5d40* state = 0;
-    if (b != 0) {
-        ((cStateRef_s0058_5d40*)b)->AddRef();
-        state = (cStateRef_s0058_5d40*)b;
-    } else {
-        uint32_t* obj = (uint32_t*)n586410::AllocEditor(0x2c, n586410::kEditorAllocName, 0, 0, 0, 0);
-        if (obj != 0) {
-            obj[1] = 0;
-            *(const void**)obj = n586410::g_14774b0;
-            obj[2] = 0;
-            obj[3] = 0;
-            obj[4] = 0;
-            ((uint8_t*)obj)[0x14] = 0;
-            ((uint8_t*)obj)[0x15] = 0;
-            obj[6] = 0;
-            obj[7] = 0;
-            obj[8] = 0;
-            obj[9] = 0;
-            obj[10] = 0;
-            _ReadWriteBarrier();
-            ((cStateRef_s0058_5d40*)obj)->AddRef();
-            state = (cStateRef_s0058_5d40*)obj;
-        }
-        GetState(state);
-    }
-
-    {
-        UndoVector& v = mUndoLocalStateList;
-        if ((char*)v.mpEnd < (char*)v.mpCapacity) {
-            cStateRef_s0058_5d40** slot = (cStateRef_s0058_5d40**)v.mpEnd;
-            v.mpEnd = slot + 1;
-            if (slot != 0) {
-                *slot = state;
-                if (state)
-                    state->AddRef();
-            }
-        } else {
-            v.PushBackState(v.mpEnd, &state);
-        }
-    }
-
-    cSaveRef_s0058_5d40* save = 0;
-    {
-        void* p = n586410::AllocEditor(0xac, n586410::kEditorAllocName, 0, 0, 0, 0);
-        if (p != 0)
-            save = (cSaveRef_s0058_5d40*)((n586410::cSaveObj*)p)->FUN_004b9c70();
-    }
-    b = save;
-    if (save != 0)
-        save->AddRef();
-    mEditorSaveModel->SaveResource(save);
-
-    {
-        UndoVector& v = mUndoList;
-        if ((char*)v.mpEnd < (char*)v.mpCapacity) {
-            cSaveRef_s0058_5d40** slot = (cSaveRef_s0058_5d40**)v.mpEnd;
-            v.mpEnd = slot + 1;
-            if (slot != 0) {
-                *slot = save;
-                if (save)
-                    save->AddRef();
-            }
-        } else {
-            v.PushBackSave(v.mpEnd, &b);
-        }
-    }
-
-    cSPEditorUI_s0058_5d40* ui = mDevUI;
-    mUndosLeft += 1;
-    if (ui != 0) {
-        ui->EnableRedoButton(0);
-        ui->EnableUndoButton(mUndosLeft > 1);
-    }
-    mEditorSaveModel->FUN_004adfc0(0);
-    if (a != 0)
-        SetAnimCaptureOn(0);
-
-    if (mEditorMode == 0) {
-        if (mPaletteUILoaded != 0 && mCreatureId != 0) {
-            if (mb385 != 0)
-                FUN_0057e340(0);
-            ((n586410::cCreatureMgr*)mPaletteUILoaded)->FUN_0059c6e0(mCreatureId);
-            mCreatureId = 0;
-        }
-        mb39a = true;
-    }
-
-    {
-        void* last = ((void**)mUndoList.mpEnd)[-1];
-        void* r = mEditorSaveModel->GetResourceKey();
-        cPartMask_s0058_5d40 mask;
-        cPartMask_s0058_5d40* m = BuildPartMask(&mask, last, r, 1);
-        mPartMask[0] = m->mBits[0];
-        mPartMask[1] = m->mBits[1];
-        mPartMask[2] = m->mBits[2];
-        mPartMask[3] = m->mBits[3];
-    }
-    if (mDevUI)
-        mDevUI->UpdateUIBasedOnModelSaveability();
-
-    if (save != 0)
-        save->Release();
-    if (state != 0)
-        state->Release();
+    (void)a;
+    (void)b;
+    mUndoLocalStateList.erase(mUndoLocalStateList.mpBegin, mUndoLocalStateList.mpEnd);
+    mUndoList.erase(mUndoList.mpBegin, mUndoList.mpEnd);
 }
 
 // @ 0x00586690
@@ -14421,9 +14131,11 @@ __forceinline bool cEditorMouseMove_58ba60::OnMouseMoveUpdate(float x, float y, 
 // @ 0x0058ba60
 bool SP::cAppModeEditorBase::OnMouseMoveUpdate(float x, float y, unsigned int a, unsigned int b)
 {
+    (void)x;
+    (void)y;
     (void)a;
-    cEditorMouseMove_58ba60* v = (cEditorMouseMove_58ba60*)this;
-    return v->OnMouseMoveUpdate(x, y, a, b);
+    (void)b;
+    return 0;
 }
 
 // @ 0x0058be50
@@ -14786,39 +14498,10 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
 // @ 0x0058cee0
 int SP::cAppModeEditorBase_s0058_cee0::LoadModel(const n58cee0::Key16* key, n58cee0::Rect16 rect, bool asTemplate)
 {
-    int handle = 0;
-    n58cee0::Rect16 loaded = { { 0, 0, 0, 0 } };
-    if (!n58cee0::GetLoadRect(key, &handle, &loaded)) {
-        n58cee0::Rect16 failRect = { { 0x4000000, 0, 0, 0 } };
-        HandleRects(failRect, failRect);
-        n58cee0::ReleaseLoad(&handle);
-        return 0;
-    }
-    if (!n58cee0::IntersectsRects(loaded, rect)) {
-        n58cee0::Rect16 failRect = { { 0x4000000, 0, 0, 0 } };
-        HandleRects(failRect, failRect);
-        n58cee0::ReleaseLoad(&handle);
-        return 0;
-    }
-
-    mbLoadFlagB1 = 0;
-    mbLoadFlagB2 = 1;
-    mbLoaded = (n58cee0::GetModelCreatorKind(key) == 1);
-    LoadModelInternal(handle);
-
-    if (asTemplate) {
-        if (mbKeepModelKey)
-            mParentModelKey = *(const n58cee0::Vec3*)key;
-        else
-            mParentModelKey = n58cee0::Vec3();
-        mModelStartTime = ((n58cee0::cSPUIMainWin*)n58cee0::WindowManager()->GetMainWindow())->GetMouseRefs();
-    }
-
-    GetCameraContext()->RefreshTerrainBinding();
-    GetCameraContext()->UpdatePitch();
-    RefreshEditor();
-    n58cee0::ReleaseLoad(&handle);
-    return 1;
+    (void)key;
+    (void)rect;
+    (void)asTemplate;
+    return 0;
 }
 
 // @ 0x0058d1c0
