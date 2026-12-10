@@ -493,7 +493,7 @@ struct FixedBlockVector_s005d_12c0 : BlockVector_s005d_12c0 {
     mpCapacity = mpBegin + 8;
     mOverflow = 0;
   }
-  FixedBlockVector_s005d_12c0& operator=(const BlockVector_s005d_12c0& src);  // 0x00453f20
+  FixedBlockVector_s005d_12c0& Assign(const BlockVector_s005d_12c0& src);  // 0x00453f20 (operator=)
 };
 // eastl::vector<unsigned int>.
 struct U32Vector_s005d_12c0 {
@@ -561,7 +561,7 @@ struct VertebraMap {
   int pad18;            // +0x18 (the map object spans 0x1c bytes)
 
   RBNode** find(RBNode** it, const unsigned int* key) const;    // 0x00e5c780
-  cSPEditorVertebraInfo_s005d_1f30& operator[](const unsigned int& key);   // 0x00632e90
+  cSPEditorVertebraInfo_s005d_1f30& At(const unsigned int& key);   // 0x00632e90 (map::operator[])
   // the vertebra record for key, or 0 when the map has none (the lookup retail inlines, then operator[])
   cSPEditorVertebraInfo_s005d_1f30* Find(unsigned int key)
   {
@@ -577,7 +577,7 @@ struct VertebraMap {
       hit = &mAnchor;
     if (hit == &mAnchor)
       return 0;
-    return &(*this)[key];
+    return &At(key);
   }
 };
 }
@@ -2523,7 +2523,8 @@ bool cSpine76::UpdateBlockCoordinates()
       if (child)
         child->AddRef();
       unsigned int bits = child->mFlags;
-      if (!((bits >> 7) & 1)) {
+      bool flagged = (bits >> 7) & 1;
+      if (!flagged) {
         SpineVec2 param;
         NearestParam(&param, child);
         child->mSpineParam = param;
@@ -2559,12 +2560,14 @@ void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
   cSPEditorBlock_s005d_12c0* block = mpBlockHead;
   while (block) {
     FixedBlockVector_s005d_12c0 children;
-    children = block->mChildren;
+    children.Assign(block->mChildren);
     int n = (int)(children.mpEnd - children.mpBegin);
     for (int i = 0; i < n; ++i) {
       cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
       if (child) child->AddRef();
-      if (!((child->mFlags >> 7) & 1) && lo <= child->mFieldDC0 && child->mFieldDC0 < hi) {
+      unsigned int bits = child->mFlags;
+      bool flagged = (bits >> 7) & 1;
+      if (!flagged && lo <= child->mFieldDC0 && child->mFieldDC0 < hi) {
         unsigned val = (unsigned)child;
         if (blocks.mpEnd < blocks.mpCapacity) {
           unsigned* slot = blocks.mpEnd;
@@ -2615,12 +2618,14 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
   cSPEditorBlock_s005d_12c0* block = mpBlockHead;
   while (block) {
     FixedBlockVector_s005d_12c0 children;
-    children = block->mChildren;
+    children.Assign(block->mChildren);
     int n = (int)(children.mpEnd - children.mpBegin);
     for (int i = 0; i < n; ++i) {
       cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
       if (child) child->AddRef();
-      if (!((child->mFlags >> 7) & 1) && lo <= child->mFieldDC0 && child->mFieldDC0 <= hi) {
+      unsigned int bits = child->mFlags;
+      bool flagged = (bits >> 7) & 1;
+      if (!flagged && lo <= child->mFieldDC0 && child->mFieldDC0 <= hi) {
         unsigned val = (unsigned)child;
         if (blocks.mpEnd < blocks.mpCapacity) {
           unsigned* slot = blocks.mpEnd;
@@ -2731,7 +2736,7 @@ __declspec(noinline) void cSpine76::FUN_005d1e70()
       }
       if (hit != anchor && key < ((RBNode*)hit)->mKey)
         hit = anchor;
-      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &mVertebrae.mAnchor) ? &mVertebrae[key] : 0;
+      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &mVertebrae.mAnchor) ? &mVertebrae.At(key) : 0;
       if (info->mpHingeConstraint) {
         char removed;
         mpHavokWorld_14->removeConstraint(&removed, info->mpHingeConstraint);
@@ -2764,7 +2769,7 @@ void cSpine76::FUN_005d1f30()
 
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* info =
-        (*mVertebrae.find(&hit, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[key];
+        (*mVertebrae.find(&hit, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(key);
 
     if (!mSpineVertebraHavokPaddingFactor || key == (unsigned int)(size_t)mFirstVertebra ||
         key == (unsigned int)(size_t)mLastVertebra) {
@@ -2787,7 +2792,7 @@ void cSpine76::FUN_005d1f30()
       bAbort = true;
       break;
     }
-    cSPEditorVertebraInfo_s005d_1f30* nextInfo = &mVertebrae[nextKey];
+    cSPEditorVertebraInfo_s005d_1f30* nextInfo = &mVertebrae.At(nextKey);
 
     float halfWidth = mVertebraHalfWidth;
     float fStep = (halfWidth * 2.0f) * 0.25f;
@@ -2852,7 +2857,7 @@ void cSpine76::FUN_005d1f30()
        k = (unsigned int)(size_t)FUN_004a5970((void*)(size_t)k)) {
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* vi =
-        (*mVertebrae.find(&hit, &k) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[k];
+        (*mVertebrae.find(&hit, &k) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(k);
     chainBody->addEntity(vi ? vi->mpRigidBody : 0);
   }
 
@@ -2874,7 +2879,7 @@ void cSpine76::FUN_005d2480(int key)
   RBNode* node;
   cSPEditorVertebraInfo_s005d_1f30* info = (*mVertebrae.find(&node, &keyLocal) == (RBNode*)&mVertebrae.mAnchor)
                                     ? 0
-                                    : &mVertebrae[keyLocal];
+                                    : &mVertebrae.At(keyLocal);
 
   FUN_005cdae0(info);
 
@@ -2904,7 +2909,7 @@ void SP::cSpine76::FUN_005d25c0(unsigned int key)
 {
   RBNode* node;
   cSPEditorVertebraInfo_s005d_1f30* info =
-      (*mVertebrae.find(&node, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[key];
+      (*mVertebrae.find(&node, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(key);
 
   int order = info->mOrderInSpine;
   if (order < 0 || order >= mVertebrae.mnSize) return;
@@ -2916,7 +2921,7 @@ void SP::cSpine76::FUN_005d25c0(unsigned int key)
   while (it != 0) {
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* itInfo =
-        (*mVertebrae.find(&hit, &it) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[it];
+        (*mVertebrae.find(&hit, &it) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(it);
 
     int j = (idx >= 0) ? idx : order;
     float f;
