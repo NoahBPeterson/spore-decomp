@@ -56,13 +56,16 @@ struct cVector3Array {
     void   Clear() { erase(mpBegin, mpEnd); }
     void   Push(const float* pValue)
     {
-        if (mpEnd < mpCapacity) {
-            mpEnd[0] = pValue[0];
-            mpEnd[1] = pValue[1];
-            mpEnd[2] = pValue[2];
-            mpEnd += 3;
+        float* pPos = mpEnd;
+        if (pPos < mpCapacity) {
+            mpEnd = pPos + 3;
+            if (pPos) {
+                pPos[0] = pValue[0];
+                pPos[1] = pValue[1];
+                pPos[2] = pValue[2];
+            }
         } else {
-            DoInsertValue(mpEnd, pValue);
+            DoInsertValue(pPos, pValue);
         }
     }
 };
