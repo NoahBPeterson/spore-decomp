@@ -1421,6 +1421,7 @@ struct AtomEntry {  // 0x118 bytes
   uint32_t pad1[(0xb8 - 0x38) / 4];
   const char* mURL;  // +0xb8
   uint32_t pad2[(0x118 - 0xbc) / 4];
+  void Destruct();  // 0x00546f80
 };
 }
 }
@@ -3287,6 +3288,24 @@ void RemoveFeedFromAll(void* a, void* b);                              // 0x6175
 }
 namespace SP {
 namespace Pollen {
+struct FeedDocRef_s0061_d240 {
+  AtomDocument* mp;
+  FeedDocRef_s0061_d240(AtomDocument* p) : mp(p) {}
+  ~FeedDocRef_s0061_d240() { if (mp) mp->Release(); }
+};
+struct AtomEntryVec_s0061_d240 {
+  AtomEntry* mpBegin;
+  AtomEntry* mpEnd;
+  AtomEntry* mpCapacity;
+  AtomEntryVec_s0061_d240() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  static void DestroyRange(AtomEntry* first, AtomEntry* last) {
+    for (; first < last; ++first) first->Destruct();
+  }
+  ~AtomEntryVec_s0061_d240() {
+    DestroyRange(mpBegin, mpEnd);
+    if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin);
+  }
+};
 class cFeedStateTransaction : public cITransaction_s0061_c350 {
  public:
   string8_s0061_c350 mS8;            // +0x08
@@ -3294,9 +3313,10 @@ class cFeedStateTransaction : public cITransaction_s0061_c350 {
   string16_s0061_c350 mS1c;          // +0x1c
   string16_s0061_c350 mS2c;          // +0x2c
   uint32_t pad3c;
-  uint32_t m40, m44, m48, m4c;
+  uint32_t m40, m44, m48;
+  FeedDocRef_s0061_d240 m4c;         // +0x4c
   string8_s0061_c350 mS50;           // +0x50
-  uint32_t mV60, mV64, mV68;
+  AtomEntryVec_s0061_d240 mEntries;  // +0x60
   uint32_t pad6c, pad70;
   uint8_t m74;
   string16_s0061_c350 mS78;          // +0x78
@@ -3352,16 +3372,34 @@ int SubHelper(int a, int b, int c, int d);  // 0x0093abd0
 }
 namespace SP {
 namespace Pollen {
+struct FDIter_s0061_d240 {
+  FeedDescription_s0061_c350* mp;
+  FDIter_s0061_d240(FeedDescription_s0061_c350* p) : mp(p) {}
+  FDIter_s0061_d240(const FDIter_s0061_d240& x) : mp(x.mp) {}
+};
+struct FDVecIter_s0061_d240 {
+  FeedDescription_s0061_c350* mpBegin;
+  FeedDescription_s0061_c350* mpEnd;
+  FeedDescription_s0061_c350* mpCapacity;
+  void AssignBackward(FDIter_s0061_d240 last, FDIter_s0061_d240 first, int tag);  // 0x0061c610
+  void Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, int tag);  // 0x0061c760
+};
 class cHandshakeTransaction_s0061_d240 : public cITransaction_s0061_d240 {
  public:
-  uint8_t pad[0x70 - 0x8];
+  FDVecIter_s0061_d240* mpFeedsA;      // +0x08
+  FDVecIter_s0061_d240* mpFeedsB;      // +0x0c
+  FDVecIter_s0061_d240* mpFeedsC;      // +0x10
+  FeedDescription_s0061_c350* mpA14;   // +0x14
+  FeedDescription_s0061_c350* mpA18;   // +0x18
+  uint8_t pad1c[0x28 - 0x1c];
+  FeedDescription_s0061_c350* mpB28;   // +0x28
+  FeedDescription_s0061_c350* mpB2c;   // +0x2c
+  uint8_t pad30[0x3c - 0x30];
+  FeedDescription_s0061_c350* mpC3c;   // +0x3c
+  FeedDescription_s0061_c350* mpC40;   // +0x40
+  uint8_t pad44[0x70 - 0x44];
   bool HandleResult(int code, void* result, void* queue);
 };
-}
-}
-namespace SP {
-namespace Pollen {
-void* AssetHelper288(void* self, void* a);
 }
 }
 namespace SP {
@@ -5479,15 +5517,19 @@ bool cEditFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque
 // @ 0x0061d1c0
 namespace SP { namespace Pollen {
 cFeedStateTransaction::cFeedStateTransaction()
-: m40(0), m44(0), m48(0xffffffff), m4c(0), mV60(0), mV64(0), mV68(0), m74(0) {}
+: m40(0), m44(0), m48(0xffffffff), m4c(0), m74(0) {}
 }}  // namespace SP::Pollen
 
 // @ 0x0061d240
 namespace SP { namespace Pollen {
-void* AssetHelper288(void* self, void* a)
+cFeedStateTransaction::~cFeedStateTransaction()
 {
-  (void)a;
-  return self;
+  _ReadWriteBarrier();
+  AtomDocument* const pDoc = m4c.mp;
+  if (pDoc) {
+    m4c.mp = 0;
+    pDoc->Release();
+  }
 }
 }}  // namespace SP::Pollen
 
@@ -5515,10 +5557,20 @@ bool EditFeedConstructRequest(void* self, void* ppRequest)
 namespace SP { namespace Pollen {
 bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void* queue)
 {
-  (void)code;
-  (void)result;
   (void)queue;
-  return false;
+  if (result) {
+    void* o = PI(result, 0xf3c);
+    if (o) VFN(o, 0x18, void, (void*))(o);
+  }
+  GetPollenMgr();
+  const bool ok = (code == 0);
+  if (ok) {
+    mpFeedsA->AssignBackward(mpA18, mpA14, (int)result);
+    mpFeedsB->Assign(mpB28, mpB2c, (int)result);
+    mpFeedsC->Assign(mpC3c, mpC40, (int)result);
+    GetMessageServer_s0061_c350()->Post(0x4bf2fc9, (char*)this + 0x50, 0);
+  }
+  return ok;
 }
 }}  // namespace SP::Pollen
 
