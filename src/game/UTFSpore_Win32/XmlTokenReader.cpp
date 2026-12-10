@@ -10,6 +10,10 @@
 #include <intrin.h>
 #include <new>
 #include <stdarg.h>
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint64(::EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, unsigned int); } }  // 0x0093a9a0
 #pragma intrinsic(wcslen)
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -21,13 +25,11 @@ extern "C" void* __cdecl MemSet(void* p, int nVal, unsigned int nSize);        /
 
 extern "C" int  io_ReadInt32(EA::IO::IStream* s, void* dst, int count, int flags);          // 0x93a780
 extern "C" int  io_ReadUint16(EA::IO::IStream* s, void* dst, int count, int flags);         // 0x93a700
-extern "C" bool io_ReadUInt64(EA::IO::IStream* s, void* dst, int count, int flags);         // 0x93a800
 extern "C" int  io_ReadBool(EA::IO::IStream* s, void* dst);                                 // 0x93ac80
 extern "C" int  io_ReadBytes(EA::IO::IStream* s, void* dst, int count);                     // 0x93a6c0
 extern "C" int  io_WriteUint32(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93aa70
 extern "C" int  io_WriteUint16(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93a9d0
 extern "C" int  io_WriteUInt64(EA::IO::IStream* s, const void* src, int count, int flags);  // 0x93ab10
-extern "C" int  io_WriteBytes(EA::IO::IStream* s, const void* src, int count);              // 0x93a9a0
 void StackAllocCallback();                                                                  // 0x925bf0
 void StackFreeCallback();                                                                   // 0x925c20
 
@@ -529,7 +531,7 @@ bool EA::XML::WriteString(EA::IO::IStream* pStream, const wchar_t* sIn, TokenIOC
         } while (!wide);
         {
             unsigned char wb = wide ? 1 : 0;
-            io_WriteBytes(pStream, &wb, 1);
+            EA::IO::StreamWrite(pStream, &wb, 1);
         }
         if (wide) {
             pStream->Write(s, len * 2);
@@ -676,7 +678,7 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
 int EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext* ctx)
 {
     unsigned char type = (unsigned char)p->mToken;
-    io_WriteBytes(pStream, &type, 1);
+    EA::IO::StreamWrite(pStream, &type, 1);
     WriteString(pStream, p->msName, ctx);
     WriteString(pStream, p->msValue, ctx);
     io_WriteUint32(pStream, &p->mnDepth, 1, 0);
@@ -744,7 +746,7 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
         }
     } else if ((unsigned short)hdr1 == 0 && (unsigned short)hdr2 == 0x5450) {
         unsigned __int64 v = 0;
-        if (!io_ReadUInt64(pStream, &v, 1, 0))
+        if (!EA::IO::ReadUint64(pStream, &v, 1, 0))
             return false;
         head = (TokenNode*)(unsigned)v;
     } else {

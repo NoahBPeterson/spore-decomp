@@ -13,9 +13,9 @@
 #include "SP/cSPPlayModeUI.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // ---- items of slice s0063aa90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void KillSetiEffects(uint32_t id, int v);                               // 0x00435ED0 (cdecl)
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
 cAudioSys* GetSystemAT();                                               // 0x00A206F0
@@ -53,7 +53,7 @@ public:
     void* mSubModeParams;                                               // +0xc
     cSPPlayMode* mPlayMode;                                             // +0x10
 };
-#define KILL_SETI_AT() { cAudioSys* at = GetSystemAT(); KillSetiEffects(0xa03e74b2, at ? at->GetState() : 0); }
+#define KILL_SETI_AT() { cAudioSys* at = GetSystemAT(); RecordEvent2(0xa03e74b2, at ? at->GetState() : 0); }
 class cSPPlayModeSubModeDance : public cSPPlayModeSubModeBase {
 public:
     cSPPlayModeSubModeDance();

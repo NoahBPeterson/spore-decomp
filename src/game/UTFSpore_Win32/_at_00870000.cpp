@@ -88,8 +88,8 @@ static unsigned bi_reverse(unsigned code, int len) {
     } while (--len > 0);
     return res >> 1;
 }
-void* g_0165039c;   // 0x165039c  list of importer formats
-void* g_01650398;   // 0x1650398  list of importer formats (B)
+extern void* g_0165039c;   // 0x165039c  list of importer formats
+extern void* g_01650398;   // 0x1650398  list of importer formats (B)
 struct FmtTable {
     void* f00; void* f04; void* f08;
     void* f0c; void* f10; void* f14; void* f18; void* f1c;

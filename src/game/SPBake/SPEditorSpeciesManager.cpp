@@ -66,6 +66,8 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace eastl {
 struct Vector3F {
     float x, y, z;
@@ -324,7 +326,6 @@ inline bool GetUInt32_s004d_06e0(const PropertyList_s004d_06e0* pPropList, uint3
 }
 }
 App::cPropertyManager* PropertyManager_s004d_06e0();                            // 0x0067DE30
-uint32_t RemapTypeId(uint32_t modelType);                            // 0x00432F10
 struct Vector2 {
     float x, y;
     Vector2(const Vector2& v) { x = v.x; y = v.y; }
@@ -1246,7 +1247,6 @@ extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
 typedef char* va_list;
 #define va_start(ap, v) (ap = (va_list)&v + ((sizeof(v) + 3) & ~3))
 #define va_end(ap) (ap = (va_list)0)
-void* EASTLAlloc(void* allocator_s004e_01d0, uint32_t n, uint32_t align, uint32_t offset);  // 0x0042DEE0
 namespace EA {
 template <class T> class RefCountTemplate_s004e_01d0 {
 public:
@@ -1283,7 +1283,7 @@ template <class T> class vector_s004e_01d0 { public:
     T* mpCapacity;
     sp_vector_allocator_s004e_01d0 mAllocator;
 
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTLAlloc(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
     static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
@@ -1938,7 +1938,6 @@ void* LockVertexBuffer(uint32_t handle);             // 0x011FD7E0
 
 // ---- items of slice s004ce310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* memmove(void* dst, const void* src, unsigned int count);  // @ 0x013cc480
-extern void* EASTL_Allocate(void* allocator, unsigned int n, int align, int flags);  // @ 0x0042dee0
 extern void* Elem8Copy(void* first, void* last, void* dst);                          // @ 0x004554f0
 extern void  Elem8FillN(void* dst, unsigned int n, void* value, int* flag);          // @ 0x0052c8f0
 extern void* MovePtr8(void* first, void* last, void* dst);                           // @ 0x004d0960
@@ -2275,7 +2274,7 @@ struct fixed_word_vector {                       // vector<Word32, fixed_vector_
     void* mpPoolBegin;
 
     inline uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    inline Word32* DoAllocate(uint32_t n) { return n ? (Word32*)EASTLAlloc(&mAllocator, n * sizeof(Word32), 2, 0) : 0; }
+    inline Word32* DoAllocate(uint32_t n) { return n ? (Word32*)EASTL_Allocate(&mAllocator, n * sizeof(Word32), 2, 0) : 0; }
     inline void DoFree(Word32* p, uint32_t n) { if (p) deallocate(p, n * sizeof(Word32)); }
     inline void deallocate(void* p, uint32_t) { if (p != mpPoolBegin) FreeBlock(p); }
     static void FreeBlock(void* p) { void* pBlock = p; EASTLFree(pBlock); }
@@ -3431,7 +3430,7 @@ float GetSkinLevelValue(int level)
 // @ 0x004d1370
 uint32_t GetEditorConfigValue(uint32_t modelType)
 {
-    uint32_t nID = RemapTypeId(modelType);
+    uint32_t nID = SP::Editor::GetConfigFromModelType(modelType);
     App::PropertyListPtr_s004d_06e0 pProp;
     PropertyManager_s004d_06e0()->GetPropertyList(nID, gSpeciesEditorConfigGroup, pProp.reset_get());
     if (pProp) {

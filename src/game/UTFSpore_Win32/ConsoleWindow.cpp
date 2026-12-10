@@ -30,11 +30,11 @@
 #include <stddef.h>
 #include <string.h>
 #include <intrin.h>
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
 // External retail callees and globals (retail addresses in comments)
-extern "C" uint32_t __cdecl FNV1_String8(const char*, uint32_t, uint32_t); // 0x00932e80
 extern "C" void __cdecl CopyMemoryBlock(void*, const void*, int);          // 0x011e0744
 extern "C" int __cdecl IsByteSpace(unsigned char);                         // 0x00a66e30
 extern "C" void* __cdecl GetDefaultAllocator();                            // 0x009512c0
@@ -751,7 +751,7 @@ void ConsoleWindow::Clear()
 // @ 0x0096ab90
 void ChannelColorMap::Find(ChannelColorIter* out, const char** pkey)
 {
-  uint32_t hash = FNV1_String8(*pkey, 0x811c9dc5u, 0);
+  uint32_t hash = EA::Hash::FNV1_String8(*pkey, 0x811c9dc5u, 0);
   uint32_t nbuckets = mnBucketCount;
   ChannelColorNode** buckets = mpBuckets;
   ChannelColorNode** slot = buckets + (hash % nbuckets);

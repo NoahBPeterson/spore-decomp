@@ -14,6 +14,7 @@ extern "C" char g_1418dd4[];
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include <intrin.h>
+void UpdateMouseFocus(int);  // 0x00804f50
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void Dealloc(void*);
@@ -243,7 +244,6 @@ struct cSPUIMessageBoxW {
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  cSPUILayout_ctor(void*);                    // 0x00810000
 extern "C" void  SPUIHelpers_EndModal(void*, void*, int);
-extern "C" void  SPUIHelpers_UpdateMouseFocus(int);
 extern "C" bool  SP_GetPropertyAsText(int id, int owner, void* out); // 0x006a1360
 extern "C" const wchar_t* cString_GetText(void*);            // 0x006b55c0
 extern "C" void  cString_ctor(void*);                        // 0x006b5060
@@ -306,7 +306,7 @@ bool CalloutMessageBox::sub816990()
         ((Helper815310*)ecx)->Fn(this);
     }
     layout.Shutdown(0);
-    SPUIHelpers_UpdateMouseFocus(1);
+    UpdateMouseFocus(1);
     return true;
 }
 

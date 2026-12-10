@@ -59,10 +59,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cAStar; }
-namespace SP {
-cAStar* GamePathManager();  // 0x00b3d290
-}
+float fn264b0(void*);  // 0x00f264b0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cCombatant;
 #pragma pack(push,1)
@@ -625,7 +622,6 @@ void   AttemptRepark(BehaviorObj* self);                // 0x00dc9430
 void   FUN_00dc4ed0(float* a, float* b, BehaviorObj* self, void* obj); // 0x00dc4ed0
 void   FUN_00ca97a0(float* pos, float a, float b);      // 0x00ca97a0
 void   FUN_00c9fb40(float x, float y, float z, float a, float b); // 0x00c9fb40
-float  FUN_00f264b0(BehaviorObj* self);                 // 0x00f264b0
 float  FUN_00bfc400();                                  // 0x00bfc400
 int    __fastcall GetDamageState(void* combatant);      // SP::cCombatant
 char   __fastcall Flag388(void* obj);                   // 0x00c0c0e0
@@ -705,6 +701,7 @@ public:
 // ---- items of slice s00dcc830 end
 
 // ---- items of slice s00dce4d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_00b3d290(void);
 extern "C" void* __cdecl FUN_00b3d300(void);                                    // SP::NounManager
 extern "C" void  __cdecl FUN_00dc8d10(void*, int, void**);
 extern "C" void  __cdecl FUN_00ae6e70(void*, void*);
@@ -3464,7 +3461,7 @@ cVehicleTicker_s00dc_77d0::cVehicleTicker_s00dc_77d0()
 void cConvertCityOrder5::FUN_00dc7dd0(cSrc5* src)
 {
   mSub64.SetFrom(src);
-  cMgr5* mgr = (cMgr5*)SP::GamePathManager();
+  cMgr5* mgr = (cMgr5*)FUN_00b3d290();
   mGen90 = mgr->Get();
 }
 
@@ -3472,7 +3469,7 @@ void cConvertCityOrder5::FUN_00dc7dd0(cSrc5* src)
 void cConvertCityOrder5::Init(cSrc5* src)
 {
   mSub64.SetFrom(src);
-  cMgr5* mgr = (cMgr5*)SP::GamePathManager();
+  cMgr5* mgr = (cMgr5*)FUN_00b3d290();
   mGen90 = mgr->Get();
 
   void* obj = src->mpObj;
@@ -3838,7 +3835,7 @@ uint32_t FUN_00dcb8e0(BehaviorObj* self, CombatCtx* ctx, float dt)
 
   void* mode = SP_GetCurrentGameMode();
   if (mode == &DAT_01654c10) {
-    limit = FUN_00f264b0(self);
+    limit = fn264b0(self);
     if (dist <= limit) {
       ctx->mTimer = 0.0f;
     } else {
@@ -4524,7 +4521,7 @@ void TObj::FUN_00dce970(void* param_2)
     char* d = (char*)this;
     char* s = (char*)param_2;
     ((TObj*)(d + 0x64))->F_ca0940(param_2);
-    cMgr5* t = (cMgr5*)SP::GamePathManager();
+    cMgr5* t = (cMgr5*)FUN_00b3d290();
     *(uint32_t*)(d + 0x90) = t->Get();
     void* src = *(void**)(s + 0);
     void* nv;

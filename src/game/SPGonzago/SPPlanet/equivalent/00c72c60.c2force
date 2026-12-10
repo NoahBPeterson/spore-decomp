@@ -1,3 +1,0 @@
-# 0x00c72c60: c2's choices that make cl 15.00 build retail's bytes from SPPlanet.cpp (tools/c2force/c2force.py)
-reg ?AddDebugInfo@cPlanet@SP@@UAEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z local8 edx
-scratch ?AddDebugInfo@cPlanet@SP@@UAEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z t158 eax

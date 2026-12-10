@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d998f0    49  (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast) GetExtinguishAnchor: 125 vs 130 bytes; both return-creature sites share a block in the original (placed after the mB5a8 return) while cl keeps the first occurrence inline, all other code identical

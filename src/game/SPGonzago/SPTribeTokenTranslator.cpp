@@ -69,7 +69,6 @@ struct cTribeTokenTranslator {
     bool TranslateToken(const wchar_t* token, WString* out);
 };
 }
-extern "C" uint32_t __cdecl FNV1_String16(const wchar_t* s, uint32_t seed, int mode); // 0x00932f30
 extern "C" void __cdecl SetNumberString64(long long value, wchar_t* buf, int size);    // 0x00881ae0
 extern "C" void __cdecl SetNumberString(int value, int sign, wchar_t* buf, int size);  // 0x00881ae0 (value, sign form)
 namespace SP {
@@ -82,11 +81,12 @@ extern "C" float gTokenValue;                                                   
 
 // @ 0x00ce6660
 #include "sse_helpers.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace SP { struct cSpeciesManager { cProfile* GetAvatarProfile(); }; }
 namespace SP { extern "C" cSpeciesManager* __cdecl GetSpeciesManager(); }
 bool SP::cTribeTokenTranslator::TranslateToken(const wchar_t* token, SP::WString* out)
 {
-    switch (FNV1_String16(token, 0x811c9dc5, 1)) {
+    switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
     case 0x1cb36f87: {
         wchar_t buf[0x40];
         SetNumberString64(mValue0c, buf, 0x40);

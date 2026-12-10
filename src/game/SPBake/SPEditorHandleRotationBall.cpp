@@ -9,7 +9,8 @@
 #include "SP/cMWModel.h"
 #include "SP/cSPEditorHandleDeform.h"
 #include "rw/math/vpu/Vector3.h"
-using rw::math::vpu::Vector3;
+#include "rw/math/fpu/VectorTemplates.h"
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cMWModel;
 
 // ---- items of slice s00482670 begin (TODO(rewrite): local stubs, replace by canonical classes)

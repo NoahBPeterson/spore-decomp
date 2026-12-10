@@ -29,10 +29,7 @@ extern "C" char g_13f6b3c[];
 using SP::cSPAssetData;
 #include "SP/cSPUIAssetView.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-}
+void SetGlobalProperty(int, float);  // 0x005ca880
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cSPUIAssetView;
 
@@ -163,8 +160,8 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void operator_delete__(void* pMemory);
+void* MessageServer();
 uint32_t GetCurrentGameMode();
-void SetGlobalProperty(uint32_t key, uint32_t valueBits);
 float GetElapsedSeconds(int nStart, int a, void* pTarget, int b);
 void* CreateScaleAnimation(void* pBuffer, void* pTarget, int nStart, float fDuration);
 void* CreateRotationAnimation(void* pBuffer, void* pTarget, int a, int b, int c, float fAngle,
@@ -1139,11 +1136,11 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
 // @ 0x00e300f0
 void cSPUIAssetDiscoveryManager::Shutdown()
 {
-    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
+    cMessageServer* pServer = (cMessageServer*)MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xf62defu, 0xffffd8f1);
-    pServer = (cMessageServer*)SP::MessageServer();
+    pServer = (cMessageServer*)MessageServer();
     pServer->v2c((cMessageTarget*)this, 0xd33b6aa2u, 0xffffd8f1);
-    pServer = (cMessageServer*)SP::MessageServer();
+    pServer = (cMessageServer*)MessageServer();
     pServer->v2c((cMessageTarget*)this, 0x533b6aa4u, 0xffffd8f1);
 
     if (mpSelectedCard != nullptr) {

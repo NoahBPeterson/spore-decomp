@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-006307a0  113  rbtree insert helper: complete; operator-new line-info args and node field copy schedule [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#2 esp]
 00630a50   87  cSPPlayModePhotoBrowser ctor: complete; retail keeps the object base in eax and reuses one register for the 0x6c/0x84 sub-pointers (`mov eax,ecx` prologue, `lea ecx,[eax+...]`); building the 0x6c pointer from self first and recovering the base from it also leaves our eax = self on the void return; remaining diff is the zero/pointer register choice (ecx/edx swapped), size 174 vs 186; difftest PASS (400 valid, 100.0% cov)
 00630b30  207  vector<cSettingsTab*>::DoInsertValue: complete; reallocation path memmove/DoInsertValue shape

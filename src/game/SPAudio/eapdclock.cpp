@@ -1,3 +1,4 @@
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 // src/game/SPAudio/eapdclock.cpp -- EA::Audio::Eapd clock (logical time and the ordered timer list).
 // Object file: SPAudio/eapdclock.obj. Each function keeps its '// @ 0xVA' marker.
 
@@ -23,7 +24,6 @@ extern const double s_ctime;                // 0x1454410  initial c_settime for 
 extern const double s_timescale;            // 0x1454428  guess: scale used by clock_gettimesince; value not confirmed
 
 void* getbytes(int n, const char* tag);     // 0xa49610
-void  freebytes(void* p, int n);            // 0xa49650
 
 // @ 0x00a49080
 t_clock* clock_new(void* owner, void* fn)
@@ -135,7 +135,7 @@ double clock_getlogicaltimeafter(float delay)
 void clock_free(t_clock* c)
 {
     clock_unset(c);
-    freebytes(c, kClockBytes);
+    EA::Audio::Eapd::freebytes(c, kClockBytes);
 }
 
 }  // namespace Eapd

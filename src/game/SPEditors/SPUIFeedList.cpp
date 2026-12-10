@@ -13,6 +13,8 @@
 #include <intrin.h>
 #include "SP/cSPUIFeedListCategory.h"
 #include "EA/UTFWin/IWindow.h"
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { ::SP::cSPUIAssetBrowser* AssetBrowser(); }  // 0x00401030
 using EA::UTFWin::IWindow;
 
 // ---- items of slice s00661d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -106,7 +108,6 @@ struct FeedList {
 // ---- items of slice s00661d10 end
 
 // ---- items of slice s00662d70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* SP_AssetBrowser(); // 0x00401030
 struct PropertyHolder;
 float GetPropertyFloat(PropertyHolder* props, int key, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 extern "C" void  SPUIHelpers_UpdateScrollFrameVertical(void* w);
@@ -435,11 +436,11 @@ void cSPUIFeedList::Update()
     void* cli = *(void**)((char*)*(void**)(p + 0x34) + 0x20);
     if (cli) {
         int t1 = 0x96, t2 = 8;
-        void* ab = SP_AssetBrowser();
+        void* ab = SP::AssetBrowser();
         if (ab && *(void**)((char*)ab + 0x18)) {
-            ab = SP_AssetBrowser();
+            ab = SP::AssetBrowser();
             t1 = cTribeTool_GetTutorialToolPrice((int)*(void**)((char*)ab + 0x18), 0x2690b86e, 0x96);
-            ab = SP_AssetBrowser();
+            ab = SP::AssetBrowser();
             t2 = cTribeTool_GetTutorialToolPrice((int)*(void**)((char*)ab + 0x18), 0x908bbe2d, 8);
         }
         (*(void(__thiscall*)(void*, int))Vslot(cli, 0x4c))(cli, t1);
@@ -454,9 +455,9 @@ char cSPUIFeedList::DoMessage(int msg, int* data)
     if (data[2] == 9) {
         if (data[1] == (int)mpWinScrollRoot || data[1] == mpWinScrollClientArea->m18) {
             float mult = 0.8f;
-            void* ab = SP_AssetBrowser();
+            void* ab = SP::AssetBrowser();
             if (ab && *(void**)((char*)ab + 0x18)) {
-                ab = SP_AssetBrowser();
+                ab = SP::AssetBrowser();
                 mult = GetPropertyFloat((PropertyHolder*)*(void**)((char*)ab + 0x18), 0xfd92843d, 0.8f);
             }
             float t = mTarget - (float)data[6] * mult;
@@ -521,9 +522,9 @@ void* cSPUIFeedList::Ctor()
 void cSPUIFeedList::UpdateScrolling(unsigned dt)
 {
     float speed = 6.0f;
-    void* ab = SP_AssetBrowser();
+    void* ab = SP::AssetBrowser();
     if (ab && *(void**)((char*)ab + 0x18)) {
-        ab = SP_AssetBrowser();
+        ab = SP::AssetBrowser();
         speed = GetPropertyFloat((PropertyHolder*)*(void**)((char*)ab + 0x18), 0xac40f7e5, 6.0f);
     }
     if (mpWinScrollRoot && mTarget != mActual) {

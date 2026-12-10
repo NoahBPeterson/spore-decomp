@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00c3fe70 109 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) ornament shutdown; the count/step table walk and the member frees are modelled with unresolved helpers; equiv FAIL (first mismatch execution) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00c3ff10 179 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) ornament attach effect; the effect id switch and the effects-manager instance creation are unresolved so most of the body collapses; equiv UNSUPPORTED (unresolved effect helpers) flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

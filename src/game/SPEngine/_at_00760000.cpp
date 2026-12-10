@@ -23,10 +23,7 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
-namespace EA { namespace Messaging { class Server; } }
-namespace SP {
-EA::Messaging::Server* MessageServer();  // 0x0067dcc0
-}
+bool FUN_006ddcc0(int, int, int, int);  // 0x006ddcc0
 using SP::cRenderTargetRectID;
 using EA::Messaging::IHandlerRC;
 
@@ -49,7 +46,6 @@ extern Alloc16c8b44* g_alloc;          // 0x16c8b44
 // ---- items of slice s00761dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl FUN_011fb220(void* p);
 extern "C" void* __cdecl FUN_011f1120();
-extern "C" void* __cdecl FUN_006ddcc0(int a, int b, int c, int d);
 extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
 extern "C" unsigned int __cdecl SP_ColorRGBAToU32(int a);
 extern float g_16f8bec, g_16f8be0, g_16f8bfc, g_16f8bf0;
@@ -478,6 +474,7 @@ typedef SP::cGraphicsResourceFactory_s0076_89a0 Factory;
 
 // ---- items of slice s0076acd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl Alloc6(uint32_t size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
+extern "C" void* __cdecl MessageServer();                                             // 0x67dcc0
 extern "C" void* __cdecl App6750();                                                   // 0x67dd50
 extern "C" void* __cdecl App6740();                                                   // 0x67dd40
 extern "C" void* __cdecl App67dda0();                                                 // 0x67dda0
@@ -1533,7 +1530,7 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
 bool __fastcall RegisterListener(RTTCapture* self, int unused)
 {
     (void)unused;
-    void* ms = SP::MessageServer();
+    void* ms = MessageServer();
     if (ms) {
         static const int tags[9] = {0x1c91267, 0x3ea7e1b, 0x1c7f3db, 0x1c7f90a, 0x1c7fd85,
                                     0x202ce02, 0x1fb2458, 0x1c91276, 0x1c9127b};
@@ -1623,8 +1620,8 @@ bool __fastcall RefreshCubeMap(void* self, int, int unused)
     ((void(__thiscall**)(void*, char*, char*))*(void***)m3)[5](m3, s + 0xc, s + 0x10);
     if (*(char*)(s + 0x5d))
         SetCubeMap(raster, *(void**)(s + 0x50), *(unsigned char*)(s + 0x5c), *(int*)(s + 0x58), 0);
-    if (*(void**)(s + 0x60) && SP::MessageServer()) {
-        void* ms = SP::MessageServer();
+    if (*(void**)(s + 0x60) && MessageServer()) {
+        void* ms = MessageServer();
         ((void(__thiscall**)(void*, void*, int, int, int))*(void***)ms)[6](ms, *(void**)(s + 0x60), 0, 0, 0);
     }
     void* m4 = *(void**)(s + 0x70);
@@ -2013,7 +2010,7 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
 {
     void* appCheck = App6740();
     if ((unsigned char)((FnI0)(*(void***)appCheck)[0x3c / 4])(appCheck)) {
-        void* ms = SP::MessageServer();
+        void* ms = MessageServer();
         ((FnI3)(*(void***)ms)[0x14 / 4])(ms, (int)payload, 0, 0);
         return false;
     }

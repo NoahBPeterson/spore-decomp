@@ -7,7 +7,6 @@ extern "C" char g_1455648[];
 extern "C" char g_1486a80[];
 extern "C" char g_1486b1c[];
 
-#include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <intrin.h>
 #include "game/types.h"
@@ -18,6 +17,9 @@ extern "C" char g_1486b1c[];
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 using SP::cRotationRing;
 
@@ -27,10 +29,9 @@ extern float g_defG;            // 0x016c5a64
 extern float g_defB;            // 0x016c5a68
 extern float g_k13ebc68;        // 0x013ebc68  (1.0f)
 struct V3 { float x, y, z; };
-uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x00932e80
-static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
+static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 float __cdecl GetPropertyF(uint32_t group, int a, uint32_t prop, float def);  // 0x00bcea30
-void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
+void* __cdecl FUN_0067de30();                                       // 0x0067de30
 void  __cdecl FUN_006bb5e0();                                       // 0x006bb5e0
 void  __cdecl FUN_006bb600();                                       // 0x006bb600
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
@@ -163,7 +164,6 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
 V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def); // 0x00e914f0
 int __cdecl GetPropertyI(uint32_t group, int a, uint32_t prop, int def);      // 0x00bda3b0
 
-void* __cdecl GonzagoModelWorld();                                       // 0x00b3d520
 void* __cdecl GetCurrentGameMode();                                      // 0x00b5b800
 void  Matrix3Assign(void* dst, const void* src);                         // 0x0041cb40
 void* Matrix3FromFacingAndUp(void* out, const void* facing, const void* up); // 0x0069b440
@@ -211,7 +211,7 @@ bool cViewA::GetFlag0()
 V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
 {
     void* guard = 0;
-    void* obj = SP::PropertyManager();
+    void* obj = FUN_0067de30();
     if (guard != 0)
         ((void(__thiscall*)(void*))VF(guard, 4))(guard);
 
@@ -250,7 +250,7 @@ V3* __cdecl GetPropertyV3a(V3* out, uint32_t group, int a, uint32_t prop, V3 def
 V3* __cdecl GetPropertyV3b(V3* out, uint32_t group, int a, uint32_t prop, V3 def)
 {
     void* guard = 0;
-    void* obj = SP::PropertyManager();
+    void* obj = FUN_0067de30();
     if (guard != 0)
         ((void(__thiscall*)(void*))VF(guard, 4))(guard);
 
@@ -415,7 +415,7 @@ cViewA* cSpatialObjectView::MakeView_91990(void* gamedata)
             ((void(__thiscall*)(void*))VF(old2, 4))(old2);
     }
 
-    void* world = SP_GonzagoModelWorld();
+    void* world = SP::GonzagoModelWorld();
     void* wf = ((void*(__thiscall*)(void*, const char*))VF(world, 0x58))(world, "$");
     (void)wf;
 
@@ -653,7 +653,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
 
     float f0 = 0.0f;
     float f1 = 0.0f;
-    void* gw = GonzagoModelWorld();
+    void* gw = SP::GonzagoModelWorld();
     VC2(void, gw, 0x80, void*, mModel, void*, 0);   // (model, animID, &f0, &f1, 0)
     (void)f0; (void)f1;
 
@@ -661,10 +661,10 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     int popMs = GetPropertyI(id("CommunityEditor"), 0, id("RotationHandlePopTimeMS"), 200);
     double dd = pow_f((double)mLifeTimer, (double)popMs);
     float v = (float)(dd * (1.0 - 0.0) * pct + 0.0);
-    void* gw2 = GonzagoModelWorld();
+    void* gw2 = SP::GonzagoModelWorld();
     VC2(void, gw2, 0x74, void*, mModel, void*, 0);  // (model, animID, v, 0)
     (void)v;
-    void* gw3 = GonzagoModelWorld();
+    void* gw3 = SP::GonzagoModelWorld();
     VC1(void, gw3, 0x10c, void*, mModel);
     mLifeTimer++;
     if ((uint32_t)popMs < (uint32_t)mLifeTimer)

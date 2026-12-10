@@ -11,9 +11,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
 extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
-extern "C" void  ZoneObject_delete(void* p);                                  // 0x00926060
 extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
-extern "C" void* DefaultAllocator();                                         // 0x00925cb0
 extern "C" unsigned __cdecl strlen(const char*);
 extern "C" unsigned __cdecl wcslen(const wchar_t*);
 extern void* g_vtbl_bg6;       // 0x013effb8 (first base vtable)
@@ -25,6 +23,8 @@ extern void* g_vtbl_gfar_b;    // 0x0143eb78 (GraphicsFactoryAsyncRequest vtable
 #include <intrin.h>
 #include "sse_helpers.h"
 #include <new>
+namespace EA { namespace Trace { void ZoneObject_delete(void*); } }  // 0x00926060
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 #pragma intrinsic(strlen)
 #pragma intrinsic(wcslen)
 
@@ -33,9 +33,7 @@ typedef unsigned int uint32;
 typedef unsigned int size_type;
 extern "C" void* MemCpyThunk(void* dst, const void* src, size_t n);          // 0x011e0744
 extern "C" void  EASTL_deallocate(void* p);                                  // 0x00f47380
-extern "C" void  ZoneObject_delete(void* p);                                  // 0x00926060
 extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
-extern "C" void* DefaultAllocator();                                         // 0x00925cb0
 namespace EA {
 namespace IO {
 class SharedPointer_s0093_b9e0 { public:
@@ -184,7 +182,7 @@ SharedPointer_s0093_b9e0::SharedPointer_s0093_b9e0(void* pData, unsigned char fr
     vtable = (void*)&g_vtbl_bg;
     base2.vtable = (void*)&g_vtbl_bg2;
     if (alloc == 0)
-        alloc = DefaultAllocator();
+        alloc = EA::Trace::GetDefaultAllocatorX();
     mpAllocator = alloc;
     field_10 = (long)pData;
     field_14 = freeData;
@@ -199,7 +197,7 @@ EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::Init(void* p
     _InterlockedExchange(&base2.mnRefCount, 0);
     vtable = (void*)&g_vtbl_bg;
     base2.vtable = (void*)&g_vtbl_bg2;
-    mpAllocator = DefaultAllocator();
+    mpAllocator = EA::Trace::GetDefaultAllocatorX();
     field_10 = (long)((ICoreAllocator_s0093_b9e0*)mpAllocator)->Alloc(pData, nSize, 0);
     field_14 = 1;
     return this;
@@ -214,7 +212,7 @@ EA::IO::SharedPointer_s0093_b9e0* EA::IO::SharedPointer_s0093_b9e0::InitWithAllo
     vtable = (void*)&g_vtbl_bg;
     base2.vtable = (void*)&g_vtbl_bg2;
     if (alloc == 0)
-        alloc = DefaultAllocator();
+        alloc = EA::Trace::GetDefaultAllocatorX();
     mpAllocator = alloc;
     field_10 = (long)((ICoreAllocator_s0093_b9e0*)alloc)->Alloc(pData, nSize, 0);
     field_14 = 1;
@@ -248,7 +246,7 @@ void* EA::IO::SharedPointer_s0093_b9e0::Destroy(unsigned char flags)
     base2.vtable = (void*)&g_vtbl_hkref;
     vtable = (void*)&g_vtbl_bg6;
     if (flags & 1)
-        ZoneObject_delete(this);
+        EA::Trace::ZoneObject_delete(this);
     return this;
 }
 
@@ -270,7 +268,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
         result = true;
     } else {
         if (alloc == 0)
-            alloc = DefaultAllocator();
+            alloc = EA::Trace::GetDefaultAllocatorX();
         void* data = pData;
         if (copy == 0)
             data = ((void*(__thiscall*)(void*, size_type, int, int))((void**)alloc)[2])(alloc, nSize, 0, 0);
@@ -328,7 +326,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Grow(size_type nSize)
     if (mpSharedPointer != 0 && mpSharedPointer->mpAllocator != 0)
         alloc = mpSharedPointer->mpAllocator;
     else
-        alloc = DefaultAllocator();
+        alloc = EA::Trace::GetDefaultAllocatorX();
     SharedPointer_s0093_b9e0* sp = 0;
     if (nSize != 0) {
         sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);

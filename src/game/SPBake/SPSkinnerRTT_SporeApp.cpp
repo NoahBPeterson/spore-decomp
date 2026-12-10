@@ -12,6 +12,7 @@ extern "C" char g_16fa38c[];
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include <xmmintrin.h>
+void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
 using SP::cRenderTargetRectID;
 
 // unnamed retail callees and globals (address in the comment)
@@ -58,7 +59,6 @@ void RwGfxCall(int, void*);                            // 0x004cdd70
 void StateCacheEnd();                                  // 0x011fd820
 void RwShutdown2();                                    // 0x011fd7d0
 int  RwCheck();                                        // 0x011f3f20
-void RwSetMode(int, void*, int);                       // 0x00777ae0
 struct StateBits {
     char pad[8];
     uint32_t mFlags;
@@ -335,7 +335,7 @@ EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
     }
     for (int j = 0; j < maxparam; ++j)
         g_15ded98.SetShConst((unsigned short)j, params[j][0], params[j][1], params[j][2], params[j][3]);
-    RwSetMode(0x201, &g_15dea6c, 0);
+    FUN_00777ae0(0x201, &g_15dea6c, 0);
     return shaderState;
 }
 

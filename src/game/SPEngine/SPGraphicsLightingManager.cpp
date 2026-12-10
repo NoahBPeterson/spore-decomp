@@ -32,10 +32,8 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
 #include "cSPVector2.h"
-namespace SP { class cIPropertyManager; }
-namespace SP {
-cIPropertyManager* PropertyManager();  // 0x0067de30
-}
+void CalcHemisphereZH(float*);  // 0x00783380
+void CalcConeZH(float, float*);  // 0x007831d0
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x011e0744
 extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // 0x011e0744
 using SP::cLocalLightInfo;
@@ -1147,8 +1145,6 @@ void RotateZHToSH(const cSPVector3& dir, int numBands, const float* zh, SseVec4*
 void RotateZHToSHAdd(const cSPVector3& dir, int numBands, const SseVec4& color, const float* zh,
                      SseVec4* coeffs);                                                             // 0x00794E80
 void AddGroundBounce(int numBands, SseVec4* coeffs, const SseVec4& diffuse, const SseVec4& specular); // 0x00784420
-void GetHemisphereZH(float* zh);                                                                   // 0x00783380
-void GetConeZH(float cosAngle, float* zh);                                                         // 0x007831D0
 }  // namespace SP
 
 template <class T> class RefPtr : public EA::AutoRefCount<T> {
@@ -1583,6 +1579,7 @@ typedef char LWOffset_mLocalLightGrid[offsetof(cRetailLightingWorld, mLocalLight
 typedef char LWOffset_mLocalLightCells[offsetof(cRetailLightingWorld, mLocalLightCells) == 0x63c ? 1 : -1];
 
 // ---- items of slice s0070de90 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void* __cdecl PropertyManager(void);        // 0x0067de30
 typedef SP::cRetailLightingConfig LConfig;
 struct LConfigVec_s0070_de90 {
     LConfig* mpBegin; LConfig* mpEnd; LConfig* mpCap;
@@ -3996,7 +3993,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
     cSPVector3* hemi;
     if (SP::GetPropertyArrayVector3(props, 0x566caea, &count, &hemi) && count > 0) {
         float zh[7];
-        SP::GetHemisphereZH(zh);
+        CalcHemisphereZH(zh);
         memset(coeffs, 0, sizeof(coeffs));
         int j;
         for (j = 0; j < mNumSHBands; ++j) {
@@ -4036,7 +4033,7 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
             cSPVector3 dir = MakeVec3(cones[j + 1].x, cones[j + 1].y, cones[j + 1].z);
             float intensity = cones[j].w;
             float zh[7];
-            SP::GetConeZH(cones[j + 1].w, zh);
+            CalcConeZH(cones[j + 1].w, zh);
             SP::RotateZHToSHAdd(dir, mNumSHBands, intensity * color, zh, coeffs);
         }
         AddSHCoeffs(config, coeffs, mNumSHBands, props, 0x5678419);
@@ -4570,7 +4567,7 @@ char __fastcall cLightingManager_HandleMessage(LightingMsgTarget* self, int, int
         if (found == 0)
         {
             HandleMsgPropHold prop;
-            void* pm = SP::PropertyManager();
+            void* pm = PropertyManager();
             prop.Release();
             if (((PropertyList_s0070_de90*)pm)->GetPropertyByKey(state, key, (PropValue**)&prop.mpProp))
             {
@@ -4639,7 +4636,7 @@ struct ReloadPropHold {
 void LightingMgr::Reload()
 {
     PropSpan span;
-    void* pm = SP::PropertyManager();
+    void* pm = PropertyManager();
     ((PropertyList_s0070_de90*)pm)->EnumKeys(gLightingConfigGroupId, (void*)&span);
     ReloadPropHold prop;
     mConfigs.Resize((unsigned)(((char*)span.mpEnd - (char*)span.mpBegin) >> 2));

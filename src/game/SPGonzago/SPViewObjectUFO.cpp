@@ -36,10 +36,7 @@ using SP::cPlanet;
 using SP::cSPMission;
 #include "SP/cSPObjectTemplateDB.h"
 #include "rw/math/fpu/VectorTemplates.h"
-namespace SP { class cIApp; }
-namespace SP {
-cIApp* App();  // 0x0067dd10
-}
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef SP::cSPObjectTemplateDB::AssetInfo AssetInfo;
 
@@ -623,6 +620,7 @@ extern Vector3_s00e9_98d0 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
 extern Vector3_s00e9_98d0 g_upAxis;             // @0x15a8b08
 int     SP_GetUniverseContext_s00e9_98d0();                                   // @0x1021080
+void*   SP_App();                                                  // @0x67dd10
 void*   SP_PlanetModel(void* in);                                  // @0xb3d350
 void*   SP_PlanetModel(void* out, void* in);                       // @0xb3d350
 void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
@@ -632,7 +630,6 @@ void    SP_Vector3_Normalize(Vector3_s00e9_98d0* dest, Vector3_s00e9_98d0* src);
 Vector3_s00e9_98d0* SP_normalized_safe(Vector3_s00e9_98d0* out, Vector3_s00e9_98d0* in);            // @0x449c20
 Matrix3 SP_Matrix3FromFacingAndUp(const void* facing, const void* up); // @0x69b440
 Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c190
-int     SP_FNVHash(const char* str, u32 seed, int mode);           // @0x932e80
 void*   SP_GetUFOSimulator();                                      // @0xffbe50
 float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
 float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
@@ -2773,7 +2770,7 @@ void cSPUFOGfx_s00e9_98d0::UpdateShadow()
         return;
     }
 
-    void* app     = SP::App();
+    void* app     = SP_App();
     void* app2    = (*(void* (__thiscall**)(void*))(*(void***)app)[0x50 / 4])(app);
     cViewer* view = (cViewer*)(*(void* (__thiscall**)(void*))(*(void***)app2)[0x1c / 4])(app2);
 
@@ -2977,10 +2974,10 @@ void cSPUFOGfx_s00e9_98d0::UpdateE9A1F0(cSpatialObj* obj)
     int key = 0;
     if (obj->HasFlag(7)) {
         obj->SetFlag(7, 0);
-        key = SP_FNVHash("UI_unlock_space_rare", 0x811c9dc5, 1);
+        key = EA::Hash::FNV1_String8("UI_unlock_space_rare", 0x811c9dc5, 1);
     } else if (obj->HasFlag(5)) {
         obj->SetFlag(5, 0);
-        key = SP_FNVHash("UI_unlock_space_tool", 0x811c9dc5, 1);
+        key = EA::Hash::FNV1_String8("UI_unlock_space_tool", 0x811c9dc5, 1);
     } else if (obj->HasFlag(6)) {
         obj->SetFlag(6, 0);
     }

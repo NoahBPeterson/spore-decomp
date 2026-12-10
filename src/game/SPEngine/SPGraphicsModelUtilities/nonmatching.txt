@@ -2,7 +2,6 @@
 004103c0 1504 large /Od function (2299 bytes); behaviorally approximate source, inlined smart-pointer/EH structure not reproduced
 00429e00 312 RefVector::DoInsertN (vector of intrusive refs insert(pos,n,value)): same structure and calls; frame 0x9c vs 0xf0, dead-slot layout of inline layers differs flags: /Od /Ob1 /MD /Gy /TP
 00430450 835 BuildMaterials: frame/slot layout differs (orig 0xc8 locals) and the bit-field key helper constant-folds differently on 2 of 3 inlined calls; stream otherwise follows original flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-00430ca0 285 /Od /Ob1 /arch:SSE; structure matches (inline-helper temps, frame 0x38 vs 0x54, PtrVec conversion temps differ)
 00753e00 358 complete behaviourally (load vertex attribute arrays: three GetPropertyAsFloatArray/GetPropertyAsIntArray calls keyed 0x61b99cd -> float at record+0, 0x61b99ce -> byte at record+5, 0x61b99cf -> record+4=(v>>3) and record+6=(v&7); stride 8, clamping the count to n and filling the tail from src[0]); ours emits the same per-element code with a slightly different register/branch schedule (diff 332/383). flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 [equiv: WEAK]
 007545b0 92 complete behaviourally (refcounted swap into m44+0x13c); register allocation of this/object/slot differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
 00754620 218 complete (property lookup loop, key registration); register allocation differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2

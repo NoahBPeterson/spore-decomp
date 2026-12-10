@@ -24,6 +24,8 @@ using SP::cCityWalls;
 #include "SP/cSpatialObject.h"
 using SP::cSpatialObject;
 #include "SP/cCity.h"
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(::EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 using SP::cCity;
 
 // ---- items of slice s00c432e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -501,7 +503,6 @@ struct cLocomotiveObject_s00c4_3c10 {
 };
 }
 namespace SP {
-bool __cdecl ReadInt32(void* pStream, int32_t* pValue, unsigned int count, int endian); // 0x93a780
 }
 namespace SP {
 void FUN_00c88b00();                                               // 0xc88b00 cSpatialObject::Read (this, stream)
@@ -1007,7 +1008,7 @@ bool cLocomotiveObject_s00c4_3c10::Read(cIObjectDatabaseIStream& stream)
 {
     int version;
     EA::IO::IStream* pStream = stream.GetRecord()->GetStream();
-    ReadInt32(pStream, &version, 1, 0);
+    EA::IO::ReadInt32(pStream, &version, 1, 0);
 
     ((void (__thiscall*)(cLocomotiveObject_s00c4_3c10*, cIObjectDatabaseIStream*))FUN_00c88b00)(this, &stream);
 

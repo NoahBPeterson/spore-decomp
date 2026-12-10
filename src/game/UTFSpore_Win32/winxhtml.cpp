@@ -27,6 +27,7 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 
 using eastl::intrusive_list_node;
 
@@ -75,7 +76,6 @@ void RenderCtx_End2D(EA::UTFWin::RenderContext* ctx);                           
 float Stopwatch_GetElapsedTimeSec(EA::Stopwatch* sw);                                  // 0x005ff1a0
 
 namespace Hash {
-uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int a);                        // 0x00932f30
 }
 
 // Local 16-bit string helper matching retail eastl::basic_string<wchar_t> destructor/empty-buffer semantics.
@@ -1478,7 +1478,7 @@ void EA::UTFWinExtras::WinXHTML::CreateFormControl(EA::XHTML::DOM::FormControl* 
             EA::UTFWinControls::IWinButton* pButton =
                 new (4, "UTFWin/WinXHTML/Button", GetUTFWinAllocator()) RetailWinButton();
             pButton->SetButtonType(kButtonTypeRadio);
-            pButton->SetButtonGroupID(Hash::FNV1_String16(pName, 0x811c9dc5, 0));
+            pButton->SetButtonGroupID(EA::Hash::FNV1_String16(pName, 0x811c9dc5, 0));
             pWindow = AsWindow(pButton->AsIWindow());
             pWindow->SetFillColor(kFormFillColor);
             pWindow->SetFill(view->mFormCtrlDrawable[3]);

@@ -8,3 +8,4 @@ slices/s00fee3d0/s00fee3d0.cpp  ?DebugDraw@cSPMissionManager@@QAEXXZ  00fee8d0  
 slices/s00fee3d0/s00fee3d0.cpp  ?FUN_00feebb0@cSPMissionManager@@QAEDXZ  00feebb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fee3d0/s00fee3d0.cpp  ?FUN_00feec30@cSPMissionManager@@QAEDXZ  00feec30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fee3d0/s00fee3d0.cpp  ?FUN_00feecb0@cSPMissionManager@@QAEDXZ  00feecb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00fee3d0/s00fee3d0_lift.cpp  @FUN_00fee3d0@16  00fee3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

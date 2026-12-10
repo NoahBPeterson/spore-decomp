@@ -5,6 +5,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
+int FUN_00921340(unsigned int);  // 0x00921340
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
@@ -30,7 +33,6 @@ extern "C" void SendFloatToAll();               // 0x00a647b0
 extern "C" void SendSymbolToAll();              // 0x00a64820
 extern "C" void SendSymbolList();               // 0x00a64870
 
-uint32_t GetPrevBucketCount(uint32_t n);        // 0x00921340  (SP::GetPrevBucketCountOnly)
 extern "C" void* memset_f(void* d, int c, unsigned n); // 0x011e073e
 
 // ---- Editor/resource hashtable (0x006859b0, 0x006861d0) ----
@@ -92,7 +94,6 @@ struct PgSymbol {              // t_symbol: by-value pair (hash, name pointer)
 extern PgSymbol gEmptySymbol;         // 0x0167589c
 extern PgSymbol gGroupOverrideSymbol; // 0x01675874
 
-void*     canvas_getcurrent();                                  // 0x00a4a430
 PgSymbol* canvas_realizedollar2(PgSymbol* out, void* glist);    // 0x00a4a5d0
 void      glist_getname(PgSymbol* out, void* glist);             // 0x00a4a600
 PgSymbol* GetGroupSymbol(PgSymbol* out);                        // 0x00a635d0
@@ -812,7 +813,7 @@ PgSymbol* GetGroupSymbol(PgSymbol* out)
         gGroupOverrideSymbol.mpName = empty.mpName;
         return out;
     }
-    void* canvas = canvas_getcurrent();
+    void* canvas = EA::Audio::Eapd::canvas_getcurrent();
     if (canvas != 0) {
         PgSymbol tmp;
         PgSymbol* r = canvas_realizedollar2(&tmp, canvas);
@@ -1369,7 +1370,7 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
     if (n < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = GetPrevBucketCount(n) + 1;
+        mnBucketCount = FUN_00921340(n) + 1;
     uint32_t want = mnBucketCount * 4;
     if (want == 0x14)
         ok = Init(0x14, size + 1, a1, a2);

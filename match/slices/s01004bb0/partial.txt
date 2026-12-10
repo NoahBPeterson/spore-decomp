@@ -7,7 +7,6 @@
                present but the BioProtectorSort, cStar record loop and the
                CommContext/local-cleanup tail are collapsed.
                flags /O2 /MD /Gy /TP /arch:SSE
-01004fc0  270  embassy/species lookup: approximate. The eastl::find guard and the
                record loop are sketched; the 0x504/0x508/0x50c walk is present
                but the active-planet tail is not faithful.
                flags /O2 /MD /Gy /TP /arch:SSE

@@ -1,4 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPPlanet.cpp  ?Reset@cSplitSerializer@@QAEXXZ  00b00150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SpatialEntryResetRangeWithOutput@@YAPAUcSpatialEntry@@PAU1@00@Z  00b01470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanet.cpp  ?AddDebugInfo@cPlanet@SP@@UAEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00c72c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

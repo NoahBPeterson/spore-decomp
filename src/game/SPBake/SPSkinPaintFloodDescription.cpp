@@ -11,6 +11,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
 #include "cSPTransform.h"
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 #pragma intrinsic(strlen)
 
 // ---- items of slice s00534cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -77,7 +78,6 @@ extern "C" size_t __cdecl strlen(const char*);
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00535d00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);   // 0x0042dee0
 struct Elem16 {
     uint32_t d[4];
 };

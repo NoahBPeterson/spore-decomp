@@ -2,6 +2,8 @@
 // Object file: UTFSpore_Win32/t2ksc.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
+int util_FixMul(int, int);  // 0x008d1590
 
 typedef uint8_t uint8;
 typedef int32_t int32;
@@ -95,8 +97,6 @@ void   tsi_DeAllocMem(tsiMemObject* mem, void* p);                      // 0x008
 void*  tsi_AllocMem(tsiMemObject* mem, int32 size);                     // 0x008d1260
 void*  tsi_ReAllocMem(tsiMemObject* mem, void* p, int32 size);          // 0x008d1330
 uint8* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 tag);        // 0x008d14d0
-long   util_FixDiv(long a, long b);                                     // 0x008d16d0
-long   util_FixMul(long a, long b);                                     // 0x008d1590
 
 extern tsiScanConv* gOutlineOut;                                        // ebx in ComputeOutlineBBox
 extern long*        gOutlineRows;                                       // second coordinate array

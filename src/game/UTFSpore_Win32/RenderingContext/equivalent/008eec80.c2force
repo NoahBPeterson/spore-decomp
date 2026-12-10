@@ -1,2 +1,0 @@
-# 0x008eec80: c2's choices that make cl 15.00 build retail's bytes from RenderingContext.cpp (tools/c2force/c2force.py)
-order ?DrawImage2@RenderingContext@Layout@XHTML@EA@@QAEXMMMMPAX@Z 1 9 < 10 < 4

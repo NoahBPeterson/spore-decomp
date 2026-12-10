@@ -8,7 +8,6 @@
 #   UNSUPPORTED  : 00966f90, 009673b0 (helper symbols cannot be resolved by the
 #                  harness)
 #
-00966b20  switch/table and register allocation match; the unsigned->float
           conversion uses fild where the original uses cvtsi2ss, because the
           byte-cast case expression loses VC8's 0..3 range proof.
           in ecx so each case can `and cl,8`); byte-mask codegen differs.
@@ -16,7 +15,6 @@
           complete: begin/end iterators, RTTI cast, vcall 0x28 on the match).
           original keeps (inlined-base-ctor DSE, same as the factories).
 00966ed0  same dead base-vtable stores at +4/+0xc removed by /O2.
-00966f30  same dead base-vtable stores at +4/+0xc removed by /O2.
           (thiscall bases at +0x280/+0x7b0/+0x860 modelled correctly now).
 009671c0  WinButton::CreateDefault; behaviour matches (3 stack args, ctor return
           value, d+0xc secondary subobject to slot 0x60), but VC8 lays the
@@ -25,6 +23,5 @@
           float in x87 instead of spilling it to a stack slot for SSE compares.
 009676a0  alignment helper: VC8 folds ((n-1)|7)+1-1 into a plain mask, while the
           original keeps the inc/dec pair and tail-merges the two zero exits.
-00967b10  WinComboBox::OnMouseDown; bool return and 4-arg ABI match, but the
           original marshals the two float args through x87 stack slots.
 00967bc0  WinComboBox::OnMouseUp; same float-argument marshalling difference.

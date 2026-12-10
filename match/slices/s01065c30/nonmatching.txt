@@ -1,8 +1,6 @@
 # <va> <diff-bytes> <reason>
-01065d20 160 complete state-machine toggle; ConfigManager::Lookup is vtable slot +0x30 (was modelled at +0x4), and 0x67c830 is a thiscall on the manager returned by 0x67cac0 (one stack id, ret 4); chk diff 160; difftest PASS (900 valid, 74.1% coverage)
 01065f00 112 complete __cdecl (out,planet) dominant-species key; 2/4/5 type dispatch, empire scannable check, profile key; prologue keeps planet in ebp vs ours esi and original has a dead prof[0x508] local; flags /O2 /MD /Gy /TP /arch=SSE; difftest PASS (395 valid, 81.2%) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 01065fe0 298 complete UpdateGlobal; inventory ratio via vtable+0x58, GlobalUI::SetProgress, EA_SetNumberString, cString tooltip and two vtable predicates; flags /O2 /MD /Gy /TP /arch=SSE; difftest UNSUPPORTED (0/400 valid: read faults/fake-arity)
 01066390 193 complete camera-relative screen distance; GetCameraLocationInfo, two projections, sqrtf, 25% window-height clamp; flags /O2 /MD /Gy /TP /arch=SSE; difftest UNSUPPORTED (unresolved _sqrtf)
 01066480 66 complete OnState1 refcount swap + CalloutMessageBox state tail; residual vtable-load register roles and folded state==2; flags /O2 /MD /Gy /TP /arch=SSE; difftest WEAK (292 valid, 59.0%)
 01066720 75 complete SetWindowImage helper; original receives its key in EAX (custom/LTCG ABI), reconstructed as cdecl 1-arg; flags /O2 /MD /Gy /TP /arch=SSE; difftest UNSUPPORTED (custom register ABI)
-010669a0 59 complete CmdObj dtor; vtable+0x108, Shutdown(1), release, base dtor; flags /O2 /MD /Gy /TP /arch=SSE; difftest PASS (301 valid, 73.2%)

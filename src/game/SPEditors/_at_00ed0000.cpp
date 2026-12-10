@@ -15,6 +15,13 @@
 extern "C" EA::ResourceMan::Key g_15ac580;  // 0x015ac580
 #include "SP/cString.h"
 #include "EA/Text/Typesetter.h"
+int FUN_00efcd90();  // 0x00efcd90
+bool IsMouseButtonDown(unsigned int);  // 0x008d2fb0
+void SetGlobalProperty(int, float);  // 0x005ca880
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
+char FUN_00809db0(void*, void const*);  // 0x00809db0
 typedef EA::Text::Typesetter::RunInfo RunInfo;
 using SP::cString;
 
@@ -112,7 +119,6 @@ extern unsigned g_015da7cc; // 0x015da7cc
 extern unsigned g_015da7d0; // 0x015da7d0
 void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int);  // 0xf473a0
 int   __stdcall FUN_00ed1f00(void*, int);                                         // 0xed1f00
-void* __cdecl eastl_RBTreeIncrement(void*);              // 0x00921580
 void  __cdecl eastl_RBTreeErase(void*, void*);           // 0x00921880
 void  __cdecl eastl_RBTreeInsert(void*, void*, void*, int); // 0x009216a0
 void* __cdecl eastl_RBTreeDecrement(void*);              // 0x009215c0
@@ -726,7 +732,6 @@ struct cGlobals {
 extern cGlobals* g_16c7aa4_s00ed_74f0;                          // 0x016c7aa4
 cUIHints*       __cdecl UIHints();                   // 0x0067cac0
 cNotifyHost*    __cdecl NotifyHost();                // 0x0067de40
-void            __cdecl CalloutMessageBox(void* where, const Key12* key);   // 0x00809db0
 int             __stdcall HintForState(int state);   // 0x00f3b2c0 ($E366)
 struct cVerbIconTray {
 virtual void v0();
@@ -913,12 +918,10 @@ void  __cdecl FUN_00ed95d0(int* out1, int* out2, float* pos, Step95d0* step);
 void  __cdecl FUN_00ed9560(int* out, void* pos, int key);
 void* __cdecl SP_GameInputManager(void);       // 0xb3d250
 void* __cdecl FUN_00efc510(void);
-char  __cdecl FUN_00efcd90(void);
 void* __cdecl FUN_0067cab0(void);
 int   __fastcall FUN_008013c0(void*, int);         // cCursorManager::GetCursor (edx = dummy)
 void  __fastcall FUN_00801bb0(void*, int, int);    // cCursorManager::SetCursor (edx = dummy)
 void* __cdecl SP_App(void);                    // 0x67dd10
-int   __cdecl FUN_008d2fb0(int);               // 0x8d2fb0
 char  __fastcall FUN_00b0f9a0(void*, int);     // 0xb0f9a0 (edx = dummy)
 void* __cdecl FUN_00b3d4d0(void);              // 0xb3d4d0
 void* __cdecl FUN_00b3d230(void);              // 0xb3d230
@@ -998,7 +1001,6 @@ struct ResourceMan {
 };
 extern "C" void* MessageServer_s00ed_9f10();                     // 0x0067dcc0
 extern "C" void  cSPUISpace_KillSetiEffects(uint32_t, uint32_t); // 0x00435ed0
-extern "C" void  SetGlobalProperty(uint32_t, float);  // 0x005ca880
 extern "C" ResourceMan* ResourceMan_GetManager();     // 0x0067dcd0
 struct InputStrategy {
     void*    mVtbl;               // +0x00
@@ -1079,7 +1081,6 @@ extern void  FUN_00efbbe0(int, int);       // 0x00efbbe0
 extern int   EA_Messaging_MessageServer(); // 0x0067dcc0
 extern void  EA_Messaging_RemoveHandler(void* h, void* a, void* b, void* c, void* d); // 0x00571db0
 extern int   ScenarioTutorials_GetActive();// 0x00efc520
-extern void  SP_cSPUISpace_KillSetiEffects(int, int); // 0x00435ed0
 extern int   FUN_00f3be60(int);            // 0x00f3be60
 extern void  FUN_00edfda0(int, int*);      // 0x00edfda0
 extern int   FUN_006c0200();               // 0x006c0200
@@ -1738,7 +1739,7 @@ void RefMap::Erase(void** result, RBNode* node)
     void* next;
     RBNode* n = node;
     mSize--;
-    next = (void*)eastl_RBTreeIncrement(n);
+    next = (void*)RBTreeIncrement(n);
     eastl_RBTreeErase(n, &mAnchor);
     if (RefObj* v = (RefObj*)n->mpValue)
         v->mpVtbl->mSlot0c(v);
@@ -1926,7 +1927,7 @@ void SimPalette::RemoveCategory(int unused, void* arg)
     while (node != nodeEnd) {
         if (category == node->mpValue)
             break;
-        node = (RBNode*)eastl_RBTreeIncrement(node);
+        node = (RBNode*)RBTreeIncrement(node);
     }
     if (node == (RBNode*)&mMap.mAnchor)
         node = mMap.mBegin;
@@ -2390,11 +2391,11 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
         if (sim->Classify(&out)) {
             if (sim->f3b950()) {
                 key = g_15ac208;
-                CalloutMessageBox(&mCallout, &key);
+                FUN_00809db0(&mCallout, &key);
                 mCallout.mKey = key.a;
             } else {
                 key = g_15ac1f0;
-                CalloutMessageBox(&mCallout, &key);
+                FUN_00809db0(&mCallout, &key);
                 mCallout.mKey = key.a;
             }
         } else {
@@ -2408,7 +2409,7 @@ bool Panel::FUN_00ed8130(int msg, int type, int extra)
                 cNotifyTarget* t = NotifyHost()->GetTarget();
                 if (h == 0) t->SetText(g_13ec468, 0);
                 else        t->SetText(h->mText.GetText(), 0);
-                CalloutMessageBox(&mCallout, &key);
+                FUN_00809db0(&mCallout, &key);
                 mCallout.mKey = key.a;
             }
         }
@@ -3013,11 +3014,11 @@ bool __stdcall FUN_00ed9e60(char a)
         return false;
 
     if (a != 0) {
-        if (FUN_008d2fb0(1000) != 0)
+        if (IsMouseButtonDown(1000) != 0)
             return false;
-        if (FUN_008d2fb0(1002) != 0)
+        if (IsMouseButtonDown(1002) != 0)
             return false;
-        if (FUN_008d2fb0(1001) != 0)
+        if (IsMouseButtonDown(1001) != 0)
             return false;
     }
 
@@ -3654,7 +3655,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
         void* ar = 0;
         if (snd)
             ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
-        SP_cSPUISpace_KillSetiEffects(0xe76c9b4f, (int)ar);
+        RecordEvent2(0xe76c9b4f, (int)ar);
         return true;
     }
     if (id == 0x685a2b9) {
@@ -3662,7 +3663,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
         void* ar = 0;
         if (snd)
             ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
-        SP_cSPUISpace_KillSetiEffects(0xe76c9b4f, (int)ar);
+        RecordEvent2(0xe76c9b4f, (int)ar);
     } else if (id == 0x287259f6) {
         char* obj = *(char**)(m + 4);
         int idx = (int)(*(FnP)(*(void**)(*(char**)obj + 0x1c)))(obj) - 0x7c7a720;
@@ -3708,7 +3709,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
             void* ar2 = 0;
             if (snd2)
                 ar2 = (*(FnP)(*(void**)(*(char**)snd2 + 0x20)))(snd2);
-            SP_cSPUISpace_KillSetiEffects(0x29a5412f, (int)ar2);
+            RecordEvent2(0x29a5412f, (int)ar2);
             for (int i = 0; i < 4; ++i)
                 FUN_00edb120(i);
             return true;
@@ -3721,7 +3722,7 @@ bool ActsBarUI::FUN_00edb750(void* window, void* msg)
             g3->FUN_00f03ff0(v, self + 0x8c + idx * 0xc, 0);
         }
         int rs = GetRecorderState_s00ed_af10();
-        SP_cSPUISpace_KillSetiEffects(0xe10deda0, rs);
+        RecordEvent2(0xe10deda0, rs);
         FUN_00edb730();
         return true;
     }
@@ -3955,7 +3956,7 @@ bool __fastcall FUN_00edbef0(char* self, int, int id, int* p)
                 void* ar = 0;
                 if (snd)
                     ar = (*(FnP)(*(void**)(*(char**)snd + 0x20)))(snd);
-                SP_cSPUISpace_KillSetiEffects(0xe76c9b4f, (int)ar);
+                RecordEvent2(0xe76c9b4f, (int)ar);
                 int rec = ((cSPRecorder*)*(void**)(g_pMagic + 0x14))->FUN_006c0200();
                 ((cSPRecording*)rec)->FUN_00ee31d0();
             }

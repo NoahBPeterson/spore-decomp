@@ -38,10 +38,12 @@ extern float g_f1569648;   // 0x01569648
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include <intrin.h>
 #include <stddef.h>
-namespace SP { class cPlanetModel; }
-namespace SP {
-cPlanetModel* PlanetModel();  // 0x00b3d350
-}
+void FUN_00b57bf0(void*, void*, float);  // 0x00b57bf0
+int FUN_00921340(unsigned int);  // 0x00921340
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+int GetRecorderState();  // 0x00435e90
+void SetGlobalProperty(int, float);  // 0x005ca880
 
 // ---- items of slice s00b40a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -1478,7 +1480,6 @@ struct cWorldObj {
 };
 extern cWorldObj* g_167eb70_s00b4_8110;                                     // 0x0167eb70
 extern char  __cdecl FUN_0064f350(void* pNode, uint key, int flag);
-uint32_t FNV1_String8(const char* str, uint32_t hash, int mode);  // 0x00932e80
 static const int& Min_s00b4_8110(const int& a, const int& b) { return a < b ? a : b; }
 static int SampleCount(int k)
 {
@@ -1638,6 +1639,7 @@ extern "C" void  FUN_00b3d870();   // 0xb3d870  __fastcall(this) -> *this += 4
 extern "C" int*  FUN_00c420d0();   // 0xc420d0  __fastcall(this) -> this+0x278
 extern "C" int   FUN_00bc96a0();   // 0xbc96a0  PlayIdleAnimation (thiscall, 2 args)
 extern "C" int   FUN_00d99980(int); // 0xd99980 SP::GetAnimalFromStimulus
+extern "C" void* FUN_00b3d350();   // 0xb3d350  SP::PlanetModel
 extern "C" float FUN_00b7e430();   // 0xb7e430  (thiscall, 2 args) -> float
 extern "C" void  FUN_00b7ee70();   // 0xb7ee70  (thiscall, 2 args)
 extern "C" void  FUN_00b47600();   // 0xb47600  SteerVec::DoInsertValue (thiscall, 2 args)
@@ -1740,7 +1742,6 @@ void FUN_00b48f20(ActionCtx* ctx, float a, void* b, float c);   // 0x00b48f20
 
 // ---- items of slice s00b4a720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern bool gFlag74;          // 0x167eb74
-extern "C" void* __cdecl FUN_00921340(int n); // 0x921340
 extern "C" bool __stdcall FUN_00b489d0(void* a, void* b, float* delta, float dist,
                                        float* outA, float* outB); // 0xb489d0
 extern "C" bool __stdcall FUN_00b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
@@ -2092,9 +2093,6 @@ extern float g_thr400;    // 0x01569aec  (400.0f)
 extern float g_thr10000;  // 0x01569af0  (10000.0f)
 extern float g_thr50;     // 0x01569af4  (50.0f)
 u32   __cdecl GetSystemAT();                          // 0x00a206f0 EA::Audio::GetSystemAT
-u32   __cdecl GetRecorderState();                     // 0x00435e90
-void  __cdecl KillSetiEffects(u32 id, u32 state);     // 0x00435ed0 SP::cSPUISpace::KillSetiEffects
-void  __cdecl SetGlobalProperty(u32 id, float v);     // 0x005ca880
 u32   __cdecl GetCurrentGameMode_s00b4_e1d0();                   // 0x00b5b800 SP::GetCurrentGameMode
 u32   __cdecl AudioSystem();                          // 0x0067cb00 SP::AudioSystem
 void  __cdecl Simulator_OnEvent(void* info);          // 0x00f31220 Simulator_OnEvent
@@ -2601,7 +2599,6 @@ struct Recv {
 };
 extern void  __stdcall FUN_00b4a720(void* obj, uint param, uchar b30, int flag);
 extern void* __fastcall FUN_00c41ec0_s00b4_c270(void* self);   // 0xc41ec0  __fastcall(this) -> this+0x1f4
-extern void  __cdecl FUN_00b57bf0(SP::cSpatialObject* pA, SP::cSpatialObject* pB, float time);
 extern int   __cdecl FUN_004e1c30(void* obj, uint id, int z);   // SP::cTribeTool::GetTutorialToolPrice
 struct RefObj_s00b4_c270 {
     virtual void  AddRef();     // slot 0 == byte offset 0x00
@@ -4826,7 +4823,7 @@ void cSim_s00b4_8110::Fn_00b48770(cGameObject* pObj, bool bFlag)
 
     if ((sPhantomKeyGuard & 1) == 0) {
         sPhantomKeyGuard |= 1;
-        sPhantomKey = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+        sPhantomKey = EA::Hash::FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
     }
 
     uint  id    = vtGetId(pObj);
@@ -5251,7 +5248,7 @@ void FUN_00b49730(void* pAgent)
     }
   }
 
-  int* edi = (int*)SP::PlanetModel();
+  int* edi = (int*)FUN_00b3d350();
   float r = ((float (__thiscall*)(void*, void*, int))FUN_00b7e430)(edi, pAgent, 0);
   if (r > -1.0f) {
     float pushDir[3];
@@ -5740,7 +5737,7 @@ void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
             }
             if ((sCollisionPhantomKeyGuard & 1) == 0) {
                 sCollisionPhantomKeyGuard |= 1;
-                sCollisionPhantomKey = FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+                sCollisionPhantomKey = EA::Hash::FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
             }
             void* key = FUN_00b532f0((void*)((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0));
             void* node = FUN_00b41ee0(obj, key);
@@ -6590,7 +6587,7 @@ uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
                 FUN_00b41020();
             }
         } else if (msg == 0x182c582) {
-            void* planet = SP::PlanetModel();
+            void* planet = FUN_00b3d350();
             if (planet != 0 && *(void**)((char*)planet + 0x24) != 0) {
                 float* d = (float*)data;
                 float x = d[2];
@@ -6874,7 +6871,7 @@ void __cdecl FUN_00b4e620(u32 a1, float a2, float a3, u32 a4, float a5, float a6
         if (!(d2 > thr)) {
             if (g_recorder == 0) {
                 g_recorder = GetRecorderState();
-                KillSetiEffects(g_patchId, g_recorder);
+                RecordEvent2(g_patchId, g_recorder);
             }
             SetGlobalProperty(0x393e0cdeu, (float)a1);
             SetGlobalProperty(0x393e0cddu, (float)a4);

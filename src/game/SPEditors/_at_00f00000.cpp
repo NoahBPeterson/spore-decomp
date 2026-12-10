@@ -18,7 +18,6 @@ extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
-extern "C" void* __cdecl FUN_00eec0d0(void*);          // 0x00eec0d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
@@ -47,6 +46,9 @@ extern "C" void  __cdecl FUN_00eee760(void*, void*);   // 0x00eee760
 #include "EA/IO/FileStream.h"
 #include "EA/LimitStopwatch.h"
 #include "SP/cGameNounManager.h"
+void* f_00eec0d0(void*);  // 0x00eec0d0
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+void UpdateMouseFocus(int);  // 0x00804f50
 
 // ---- items of slice s00f00610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_mgr;             // 0x016c7b88 (singleton pointer variable)
@@ -60,7 +62,6 @@ extern "C" void* __cdecl FUN_00b18e00(void*);          // 0x00b18e00
 extern "C" void* __cdecl FUN_00eebf80(void*);          // 0x00eebf80 GetRefCounted18
 extern "C" void  __cdecl f_eff4c0_impl(void*, float);  // 0x00eff4c0 (thiscall in real code)
 extern "C" void  __cdecl FUN_00eec3d0(void*, void*);   // 0x00eec3d0
-extern "C" void* __cdecl FUN_00eec0d0(void*);          // 0x00eec0d0
 extern "C" float __cdecl FUN_00f409a0(void*, void*, float, int, void*); // 0x00f409a0 ScenarioNode_ClampValue
 extern "C" int   __cdecl FUN_00eece20(void*);          // 0x00eece20 ResourceKeyToIcon
 extern "C" void* __cdecl FUN_0067dcc0();               // 0x0067dcc0 MessageServer
@@ -658,8 +659,6 @@ extern "C" void* __cdecl FUN_00eeca30(void*);                  // 0x00eeca30
 extern "C" void  __cdecl FUN_00efcec0(void*, void*);           // 0x00efcec0
 extern "C" void* __cdecl FUN_0067dd60();                       // 0x0067dd60
 extern "C" void* __cdecl FUN_00b3d300();                       // 0x00b3d300
-extern "C" void  __cdecl FUN_00809db0(void*, void*);           // 0x00809db0
-extern "C" void  __cdecl SPUI_UpdateMouseFocus(int);           // 0x00804f50
 extern "C" void* __cdecl EA_ConvertToString16(void*, int);     // 0x0093c6d0
 extern "C" void  __cdecl SPUI_AutoSizeWindowForText(void*, int, int); // 0x00806e40
 extern "C" void  __cdecl EA_RemoveHandler(void*, void*, void*, void*, void*); // 0x00571db0
@@ -946,7 +945,7 @@ char UI::ApplyPlacement(void* p)
     }
     pGame->F45970();
     b6 = 1;
-    void* r = FUN_00eec0d0(Place(p));
+    void* r = f_00eec0d0(Place(p));
     FUN_00efe260();
     FwdC6E0(r);
     ((ThV1)vslot(this, 0x18))(this, 1);
@@ -1022,7 +1021,7 @@ char UI::ApplyPlacementEx(void* p)
         }
     }
     void* h2 = FUN_00eebf80(p);
-    void* r2 = FUN_00eec0d0(pGame->F445C0(h2));
+    void* r2 = f_00eec0d0(pGame->F445C0(h2));
     char c = CheckObject(r2);
     pGame->F3BBD0((int)r2, c == 0);
     FUN_00efe260();
@@ -1959,7 +1958,7 @@ void PL_s00f0_31a0::f031d0()
         void* v = pGame->GetAt(&tmp);
         typedef void (__thiscall *SetObject)(PL_s00f0_31a0*, void*);
         SetObject* slot = (SetObject*)((char*)vtable + 0x20);
-        void* object = FUN_00eec0d0(v);
+        void* object = f_00eec0d0(v);
         (*slot)(this, object);
 
         if (tmp.p20c && tmp.p20c[-1])
@@ -2346,7 +2345,7 @@ void UI_s00f0_31a0::f03e40()
     mbToggled = b;
     mpWinToggleOn->v7c(1, *(int*)&b);
     mpWinToggleOff->v7c(1, b == 0);
-    SPUI_UpdateMouseFocus(1);
+    UpdateMouseFocus(1);
 }
 
 // @ 0x00f03e90

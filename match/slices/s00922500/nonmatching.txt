@@ -1,6 +1,5 @@
 00922570  28   EASemaphoreData::UpdateCancelCount: complete; calls kernel32 InterlockedCompareExchange/InterlockedExchangeAdd like the original; equiv PASS (400 valid, 90.7% cov)
 00922690  schedule: Semaphore::Wait: complete; the timeout must be read through the pTimeout reference into eax with esi holding the result and the intra block must come second; cl forwards the reference into esi and compares the other way. See src/game/UTFSpore_Win32/eathread_semaphore/nonmatching.txt.
-00922740  71   Semaphore::Post: complete; cancel-count exchange schedule differs
 009228c0  50   Semaphore::Create: complete; local SemaphoreData layout/schedule differs
 00922c40  0    SetThreadIdealProcessor: complete; now member (ecx); equiv WEAK (737 valid, 12.7% coverage, GetSystemInfo import discards); processor-count atomic/div schedule differs
 00922940 103  WaitForEnd: complete; schedule differs (191 vs 199); flags /O2 /MD /Gy /EHsc /TP /GS-; difftest WEAK (259 valid, 44.3% cov)

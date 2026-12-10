@@ -22,6 +22,7 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include <math.h>
 #include "SP/cVarListSerializer.h"
 #include "EA/Allocator/GlobalOperators.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s00f1faa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sqrtf(float);
@@ -537,7 +538,6 @@ void  FUN_00f20be0(void* out, void* a, unsigned int b, unsigned int c,
                    unsigned int d, unsigned int e);                     // 0x00f20be0
 void  FUN_00f20cb0(void* a, void* b);                                   // 0x00f20cb0
 int*  FUN_00f213f0(void* a, void* b, int c);                            // 0x00f213f0
-unsigned int FNV1_String8(const char* s, unsigned int basis, int flags); // 0x00932e80
 void* SP_PropertyManager(void);                                         // 0x0067de30
 struct Fns {
     void   c0d0c0(unsigned a, int b);            // 0x00c0d0c0  CCB::d0c0
@@ -1661,7 +1661,7 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
 void* FUN_00f238e0(int* arg)
 {
     void* local = 0;
-    unsigned int h = FNV1_String8(DAT_0148c398, 0x811c9dc5u, 1);
+    unsigned int h = EA::Hash::FNV1_String8(DAT_0148c398, 0x811c9dc5u, 1);
     void* pm = SP_PropertyManager();
     if (local) {
         void* t = local;

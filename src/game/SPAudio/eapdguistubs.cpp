@@ -3,6 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Audio::Eapd::t_class*, void*, ::EA::Audio::Eapd::t_symbol, int); } } }  // 0x00a48a30
+void pd_send_bang(unsigned int, unsigned int);  // 0x00a67210
 
 namespace EA {
 namespace Audio {
@@ -76,12 +80,10 @@ bool      class_addbang(t_class* c, void* fn);                                 /
 bool      class_addsymbol(t_class* c, void* fn);                               // 0x00a47f50
 bool      class_addlist(t_class* c, void* fn);                                 // 0x00a47f70
 bool      class_addanything(t_class* c, void* fn);                             // 0x00a47f90
-bool      class_addmethod1(t_class* c, void* fn, t_symbol name, int a1);       // 0x00a48a30
 void*     pd_new(t_class* c);                                                  // 0x00a49390
 void*     outlet_new(void* owner, t_symbol name);                              // 0x00a49d30
 void      outlet_bang(t_outlet* o);                                            // 0x00a49da0
 void      outlet_float(t_outlet* o, float f);                                  // 0x00a49570
-void      pd_send_bang(uint32_t hash, uint32_t name);                          // 0x00a67210
 void      pd_send_float(uint32_t hash, uint32_t name, float f);                // 0x00a67230
 void      pd_send_float(t_symbol sym, float f);                                // 0x00a67230
 int       atom_getint_at(int idx, int argc, t_atom* argv);                     // 0x00a46920
@@ -149,7 +151,7 @@ bool g_bng_setup()
     ok &= class_addlist(spBngClass, reinterpret_cast<void*>(bng_any));
     ok &= class_addanything(spBngClass, reinterpret_cast<void*>(bng_any));
     sym = gensym(&s, "loadbang");
-    ok &= class_addmethod1(spBngClass, reinterpret_cast<void*>(bng_loadbang), *sym, 0);
+    ok &= EA::Audio::Eapd::class_addmethod(spBngClass, reinterpret_cast<void*>(bng_loadbang), *sym, 0);
     return ok;
 }
 
@@ -260,7 +262,7 @@ uint8_t g_toggle_setup(void)
     ok &= class_addbang(spToggleClass, reinterpret_cast<void*>(toggle_bang));
     ok &= class_doaddfloat(spToggleClass, reinterpret_cast<void*>(toggle_float));
     p = gensym(&s, "loadbang");
-    ok &= class_addmethod1(spToggleClass, reinterpret_cast<void*>(toggle_loadbang), *p, 0);
+    ok &= EA::Audio::Eapd::class_addmethod(spToggleClass, reinterpret_cast<void*>(toggle_loadbang), *p, 0);
     return ok;
 }
 
@@ -357,7 +359,7 @@ uint8_t g_hslider_setup(void)
     ok &= class_addbang(spSliderClass, reinterpret_cast<void*>(slider_float));
     ok &= class_doaddfloat(spSliderClass, reinterpret_cast<void*>(slider_setfloat));
     p = gensym(&s, "loadbang");
-    ok &= class_addmethod1(spSliderClass, reinterpret_cast<void*>(slider_loadbang), *p, 0);
+    ok &= EA::Audio::Eapd::class_addmethod(spSliderClass, reinterpret_cast<void*>(slider_loadbang), *p, 0);
     return ok;
 }
 

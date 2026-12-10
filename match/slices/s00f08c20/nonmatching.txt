@@ -13,7 +13,6 @@
 # stack) plus a different register allocation / basic-block layout.  Per-row difftest verdicts
 # below come from tools/difftest/equiv.py on the 17 non-byte-exact VAs (one gate run; 00f09c90
 # originally FAILed on a real bug - the third insert argument - and was fixed and re-checked).
-00f08d10  134  complete; size 146 vs 152; loop/branch layout and callee-saved reg assignment differ; difftest PASS 347 valid, 100% coverage
 00f08ef0  259  complete; size 420 vs 415; reg alloc + the sret Init overload handling differ; difftest UNSUPPORTED (2 unresolved refs: Layout::Init / Layout::SetVisibility)
 00f09170  109  complete; size 116 vs 123; node-chain walk reg alloc differs; difftest UNSUPPORTED (0/400 valid inputs)
 00f093a0  40  schedule: pivot's rank is recomputed inside both loops in the original (`mov ecx,[esp+0x1c]; mov esi,[ecx+0x24]` then `cmp esi,2` in the scan, `xor edx,edx; cmp esi,2` in the descent), so it stays in esi across the loop. Re-reading `*pivot` per comparison gets the reloads but c2 hoists the pivot pointer into the loop preheader, which needs two more callee-saved registers and doubles the loop body; naming the rank in a local hoists it out (one expansion). Remaining: that register/schedule choice plus the descent's `mov ecx,[edi-4]; sub edi,4` form. difftest UNSUPPORTED (0/400 valid inputs)

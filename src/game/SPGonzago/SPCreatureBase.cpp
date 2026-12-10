@@ -72,6 +72,10 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPVector3.h"
 #include <xmmintrin.h>
 #include "EA/ResourceMan/DatabasePackedFile.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+float RandomRange(float, float);  // 0x00572a10
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 using EA::ResourceMan::DatabasePackedFile;
 using EA::Random::RandomLinearCongruential;
 using SP::cSPTimer;
@@ -1864,7 +1868,6 @@ void*       FUN_00449c20(void* out, const void* v);               // 0x00449c20 
 void*       FUN_00ae66f0(void* creature);                          // 0x00ae66f0 CastCreature
 void*       FUN_00d38840();                                        // 0x00d38840 cCreatureModeStrategy::Instance
 float       FUN_004e1c70(int a, int key, float def);               // 0x004e1c70 SP::GetPropertyT<float>
-void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520 SP::GonzagoModelWorld
 void*       FUN_00b3d310(void* a, int b);                          // 0x00b3d310
 int         FUN_0064f350(int a, int key, int b);                   // 0x0064f350 parser/state
 void        FUN_00d7d220(void* a, void* b);                        // 0x00d7d220
@@ -3356,7 +3359,6 @@ class cPropertyBag {
 public:
     int FUN_00c14350();     // 0x00c14350
 };
-extern "C" uint          __cdecl FNVHash(const char* name, uint start, int flag); // 0x00932e80
 extern "C" float         __cdecl SP_GetPropertyT_float(uint hashA, int zero, uint hashB, float fallback); // 0x00bcea30
 extern "C" cPropertyBag* __cdecl FUN_00b3d310_s00c1_f580();                  // 0x00b3d310
 class cBehaviorTreeData {
@@ -4765,7 +4767,6 @@ struct Transform {
 Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);             // 0x0059c190
 Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3Ops* facing, const Vector3Ops* up);  // 0x0069b440
 Vector3Ops* QuaternionVectorTransform(Vector3Ops* out, const Quaternion* q, const Vector3Ops* v);  // 0x0099c1a0
-float RandomFloatRange(float a, float b);                                      // 0x00572a10
 int CCB_d050(void* creature, float f);                                         // 0x00c0d050
 float CCM_e4f0(void* creature);                                                // 0x00c0e4f0
 bool C_C5b0(void* self, int id, int* out);                                     // 0x00c0c5b0
@@ -10207,7 +10208,7 @@ void CreatureBase::PlayAnimationRange(uint32_t id, float a, float b)
 {
     int handle = PlayAnimation(id, true, -1);
     if (handle) {
-        float r = RandomFloatRange(b, a);
+        float r = RandomRange(b, a);
         mpAnimatedCreature->V44((void*)handle, r);
     }
 }
@@ -10788,7 +10789,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
             continue;
 
         if (prop->Get() == 0) {
-            void* world = SP_GonzagoModelWorld();
+            void* world = SP::GonzagoModelWorld();
             if (world)
                 ((IModelWorld*)world)->Slot00();
             ((PropData*)prop)->mFlags50 |= 8;
@@ -14879,8 +14880,8 @@ cSPCreatureBase_s00c1_f580::cSPCreatureBase_s00c1_f580()
     mSampleC0.mField54  = 1;                // +0x114
 
     // ---- health / combat numbers out of the property bag -----------------
-    uint hashHealth = FNVHash("StandardCreatureHealth", 0x811c9dc5, 1);
-    uint hashCombat = FNVHash("Combat", 0x811c9dc5, 1);
+    uint hashHealth = EA::Hash::FNV1_String8("StandardCreatureHealth", 0x811c9dc5, 1);
+    uint hashCombat = EA::Hash::FNV1_String8("Combat", 0x811c9dc5, 1);
     float property = SP_GetPropertyT_float(hashCombat, 0, hashHealth, 100.0f);
     mCombatant5a8.mHealth2c = property;     // +0x5d4
     mCombatant5a8.mCombat38 = property;     // +0x5e0

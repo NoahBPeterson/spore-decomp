@@ -5,6 +5,8 @@
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "SP/cPropertyList.h"
+namespace SP { class cSPEditorTuning; }
+namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 using SP::cPropertyList;
 
 // unnamed retail callees and globals (address in the comment)
@@ -81,7 +83,6 @@ struct cSPEditorBlock {
     float mPosX, mPosY, mPosZ;    // +0x48
 };
 // ---- objects owned by slice s0047f520 (the deform/ball-connector handle family)
-extern void* EditorTuning();                  // 0x00401070 tuning struct, Vec3 members at +0x6c.. +0x90
 extern const float kDefaultHandleOffset[3];                // 0x15d4aa8
 extern void __fastcall cSPEditorHandle_Shutdown(void* self);   // 0x47e2c0 SP::cSPEditorHandle::Shutdown
 extern void __fastcall cSPEditorHandle_BaseDtor(void* self);   // 0x47d870 ~cSPEditorHandle
@@ -269,7 +270,7 @@ Vec3* cSPEditorHandle_s0047_f520::GetHandlePosition(Vec3* out)
 // @ 0x0047f9e0
 Vec3* cSPEditorHandle::GetTuningVec90(Vec3* out)
 {
-    char* tuning = (char*)EditorTuning();
+    char* tuning = (char*)SP::EditorTuning();
     *out = *(Vec3*)(tuning + 0x90);
     return out;
 }

@@ -63,6 +63,8 @@ char gICBMProjectileSerializerList[0x78];   // zero-initialized serializer table
 #include "SP/cAttachment.h"
 #include "SP/cTribe.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cDataSerializationInfo;
 using SP::cCity;
@@ -1760,7 +1762,6 @@ extern "C" void* DAT_013f94d4 = 0;             // 0x013f94d4  space-tool interfa
 extern "C" void* gRandom = 0;                  // 0x01601760  EA::Random global (this)
 struct Obj_s00cb_a050;
 void*   __cdecl SP_PlanetModel();                               // 0x00b3d350 (no arguments: 0x00cbad00 pushes nothing)
-void*   __cdecl SP_RelationshipManager();                       // 0x00b3d2c0
 void*   __cdecl SP_EffectsManagerPtr();                         // 0x0067ddd0
 void*   __cdecl SP_NounManager();                               // 0x00b3d300
 void*   __cdecl SP_ToolManager();                               // 0x00b3d240
@@ -5823,7 +5824,7 @@ void SP::cCulturalProjectile_s00cb_a050::Explode()
         if ((void*)((Fn_p_p)VTSLOT(pOther, 0x4c))(pOther) !=
             (void*)((Fn_p_p)VTSLOT(this, 0x4c))(this)) {
             ((Fn_v_p)VTSLOT(pOther, 0x4c))(pOther);
-            Obj_s00cb_a050* pRel = (Obj_s00cb_a050*)SP_RelationshipManager();
+            Obj_s00cb_a050* pRel = (Obj_s00cb_a050*)SP::RelationshipManager();
             ((void (__thiscall*)(void*, float))0x00d06270)(pRel, 1.0f);
             Obj_s00cb_a050* pNoun = (Obj_s00cb_a050*)SP_NounManager();
             if ((int)((Fn_p_p)VTSLOT(this, 0x4c))(this) == GetPlayerEmpireOrMinus1()) {

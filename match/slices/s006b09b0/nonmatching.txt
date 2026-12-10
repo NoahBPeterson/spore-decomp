@@ -1,14 +1,11 @@
 # Complete (all paths present) but not byte-exact. diff is chk.py's best-symbol delta.
 006b0c00  65  frame: complete; vtables now named (g_14095cc, g_13ef094, g_14096c4, g_14096c0); retail has an EH frame for the base-class subobject and stores the base vtables first; map fields 0x20..0x28 zeroing order differs
 006b0da0  60  schedule: complete (re-read 2026-12-10); only store order and register picks differ
-006b0e40  70  regalloc: complete; fixed to touch only what retail does (no nodePrev/0x3c/0x48 stores, byte store at 0x28)
 006b0f40  100 regalloc: complete; now returns the delta added to the list total (int64, edx:eax) as retail does
 006b1000  132  flush: eastl erase(begin,end) dead-copy-loop + total arithmetic shape differs
 006b10a0  324  callback filter; Call38 returns full 32-bit (not bool); local 16-entry 12-byte key vector growth helper not reproduced
-006b13b0  120 schedule: complete; Insert gets (k.a, k.b) and SetPosition takes two 32-bit arguments as retail does
 006b1200  100 regalloc: complete; entry count is read into a local, not into the remaining-bytes counter
 006b15b0  120 regalloc: complete; GetRecords takes 2 args, key is {rec.a, score}, job->Step()->Value(), AddOrUpdate(rec) and the list relink follow retail; EH AutoJob; register picks differ
-006b13b0  332  deserialize; key/entry struct and Insert/Read call shapes approximate
 006b14f0  163  load: AutoRefCount temporary and stream Call34 argument shape approximate [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'ret'] vs ['call', 'call',]
 006b1200  323  WEAK: reconstructed entry deserializer; 352/352 valid inputs behave identically (0 mismatches), coverage 23.5% (<60% bar); stack/register shape differs from retail
 006b15b0  463  UNSUPPORTED: original faults on all 400 inputs (discards fault(read)=399, fault=1), so equivalence is undecidable; per-world refresh loop reconstructed best-effort

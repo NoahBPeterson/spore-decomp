@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s007ebf40/s007ebf40_lift.cpp  @FUN_007ebf40@8  007ebf40  /O2 /MD /Gy /EHsc /TP /GS-

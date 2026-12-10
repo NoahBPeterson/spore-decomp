@@ -28,6 +28,7 @@
 #include "hkShape.h"
 #include "hkTransform.h"
 #include "hkVector4.h"
+void KillSeti(int);  // 0x004a88d0
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_1477fbc;                                  // 0x1477fbc (~200.0f)
@@ -619,7 +620,6 @@ namespace SP {
 extern int g_killSetAlignmentOn;                // 0x015ea668
 }
 namespace SP {
-void KillSeti(int id);                                                          // 0x004a88d0
 }
 namespace SP {
 cSPEditorBlock_s005b_c0f0* FUN_004a3dc0(cSPEditorBlock_s005b_c0f0* block, void* pile, cSPVector3_s005b_c0f0 origin,

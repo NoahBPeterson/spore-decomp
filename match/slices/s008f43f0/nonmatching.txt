@@ -11,4 +11,3 @@
 008f4600  319  reconstruction (CSSParser::ParseFontFamily); flags as above; difftest WEAK (243 valid inputs, 33.3% coverage) -- equivalent on the covered paths
 008f4b80  423  reconstruction (CSSParser::ParseCounterReset); flags as above; difftest WEAK (391 valid inputs, 14.0% coverage) -- equivalent on the covered paths
 008f4da0  423  reconstruction (CSSParser::ParseCounterIncrement); flags as above; difftest WEAK (395 valid inputs, 14.0% coverage) -- equivalent on the covered paths
-008f5560   19  reconstruction (CSSParser::MatchLength); flags as above; difftest WEAK (396 valid inputs, 14.3% coverage); remaining diff is register allocation in the mDefaultUnits store and the mTokenValue/mMatchText swap order

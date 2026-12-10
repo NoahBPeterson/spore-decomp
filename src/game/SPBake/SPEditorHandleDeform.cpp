@@ -14,6 +14,8 @@
 #include "SP/cSPEditorTrianglePinningInfo.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cSPEditorTuning; }
+namespace SP { ::SP::cSPEditorTuning* EditorTuning(); }  // 0x00401070
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cMWModel;
 
@@ -27,7 +29,6 @@ struct EditorTuningKeys {
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern void* EditorTuning();                       // 0x00401070 retail editor tuning
 extern void  __fastcall Transform_Ctor(void* t);              // 0x409930 (ecx = &mTransform)
 extern void  __fastcall TrianglePinningInfo_Ctor(void* p);    // FUN_004e8f70 (ecx = this)
 extern void  __fastcall TrianglePinningInfo_Dtor(void* p);    // FUN_004ae250 (ecx = this)
@@ -458,7 +459,7 @@ void cSPEditorHandleDeform::Init(cSPModelManager* mgr, cSPEditorBlock* block,
 // @ 0x00480280
 EA::ResourceMan::Key* cSPEditorHandleDeform::GetPropListKey(EA::ResourceMan::Key* out)
 {
-    const EditorTuningKeys* tuning = (const EditorTuningKeys*)EditorTuning();
+    const EditorTuningKeys* tuning = (const EditorTuningKeys*)SP::EditorTuning();
     switch (mData.mField3c) { // mAnimationID in cModelDeformationHandle
     case 0x503283aa:
         *out = tuning->mKeyb8e88bec;

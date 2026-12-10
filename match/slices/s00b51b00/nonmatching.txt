@@ -1,10 +1,8 @@
-00b51b00  171  FUN_00b51b00 hashtable/resource-pool ctor; complete behavior (fixed_pool init, empty-table sentinel at 0x154df28, arena alloc via 0x921360/0xc763d0); equiv=PASS 211/211
 00b51bb0  90  FUN_00b51bb0 find(key); complete behavior (bucket walk, end-bucket fallback); returns out in eax (caller 00b57840 reads eax); equiv=PASS 251/251 100% /O2 /MD /Gy /EHsc /TP --require-all
 00b51cc0  137  FUN_00b51cc0 erase-one->iterator; complete behavior (bucket/prev-chain unlink + recycle); equiv=UNSUPPORTED (0/400 synthetic inputs valid: this-object deref faults for both)
 00b51d50  150  FUN_00b51d50 tick/expire over embedded table at +0x1858; complete behavior (dt decrement + erase<=0); equiv=PASS 241/241
 00b51ee0  313  FUN_00b51ee0 intrusive-ptr release; complete behavior (refcount==1 gate, recursive +0x70 release, conditional map unlink via 0xb51e30/0xb4f8a0); equiv=WEAK 353 valid, 50.4% cov
 00b52020  120  FUN_00b52020 map erase-by-key; complete behavior (find, release value, erase); equiv=PASS 400/400 (68.6% cov) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp]
 00b520a0  115  FUN_00b520a0 free-all-nodes; complete behavior (walk buckets, release each, DoFreeNodes 0x7611f0, clear count); equiv=PASS 400/400 (60.5% cov)
-00b52120  163  FUN_00b52120 insert; complete behavior (mod-hash, rehash policy 0x921440, node alloc 0xb576d0, bucket splice); the return type is int** and both paths `return out` -- the original ends each path with out in eax (`mov 0x1c(%esp),%eax` then the three out stores); equiv=PASS 222/222 (90.2% cov, 74/82 insns); chk 197 vs 207
 00b52230  430  FUN_00b52230 apply rigid-body transform to style object; complete behavior; equiv=UNSUPPORTED (virtual target faults under synthetic input, 0/400 valid)
 00b523e0  679  FUN_00b523e0 sync body position/rotation quaternion; complete behavior (0.001 epsilon compare + setPosition/setRotation + condition-gated AABB update); equiv=UNSUPPORTED (virtual target faults under synthetic input, 0/400 valid)

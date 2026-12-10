@@ -34,6 +34,11 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
+namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
+char FUN_00809db0(void*, void const*);  // 0x00809db0
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SPUIHelpers { bool EndModal(::EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
+int GetRecorderState();  // 0x00435e90
 using EA::UTFWin::IWindow;
 using SP::cString;
 
@@ -227,7 +232,6 @@ struct AutoRef {
         return *this;
     }
 };
-void  EndModal(IWindow* w, int a, int b);           // 0x00809C50 (cdecl)
 struct Stopwatch {
     uint64_t mnStartTime;
     uint64_t mnTotalElapsedTime;
@@ -288,7 +292,6 @@ virtual void s8();
 virtual void s9();
                    virtual const wchar_t* GetPath(); };   // +0x28
 ISaveArea* GetSaveArea(uint32_t id);                       // 0x006B1F90 (cdecl)
-void ShowMessageBoxEx(const void* a, const void* b);       // 0x00809DB0 (cdecl)
 struct cAutoHandler_s0063_e880 {
     uint32_t a, b, c, d, e;
     cAutoHandler_s0063_e880() : a(0), b(0), c(0), d(0), e(0) {}
@@ -390,7 +393,6 @@ virtual void s21();
     virtual void Commit();                                                               // +0x58
 };
 IAudioSystemAT* GetSystemAT();   // 0x00A206F0
-void FUN_009322b0(const wchar_t* p);   // 0x009322B0 (cdecl)
 void FUN_00932960(const wchar_t* p);   // 0x00932960 (cdecl)
 namespace eastl {
 template <typename ForwardIterator, typename T>
@@ -503,7 +505,6 @@ struct cString_s0063_f740 {  // 0x006B5060 / 0x006B5240
     cString_s0063_f740();
     ~cString_s0063_f740();
 };
-void FUN_00809db0(void* a, void* b);                         // 0x00809DB0 (cdecl)
 struct CAchievementController { void AutoTest(uint32_t a, int b); };   // 0x00676E90
 CAchievementController* FUN_00675250();                      // 0x00675250
 struct cSPPlayModeSubModePhoto_s0063_f740 {
@@ -701,7 +702,6 @@ namespace Audio {
 IAudioSystem* GetSystemAT_s0064_04f0();        // 0x00A206F0
 }
 }
-uint32_t GetRecorderState();                                              // 0x00435E90 (cdecl, out of line)
 void PlayAudio(uint32_t soundID, uint32_t state);                         // 0x00435ED0 (cdecl)
 bool TryGetUIntProperty(void* propList, uint32_t id, uint32_t* out);      // 0x00410370 (cdecl)
 class cUIHints { public: void SetEnabled(bool on, bool b); };                    // 0x0067C420
@@ -820,12 +820,12 @@ void SP::cSPPlayModeSubModePhoto::ShowErrorDialog(unsigned int id, wchar_t const
     switch (id) {
     case 0x4585f1f:
         BeginProfScope(0, 1)->End();
-        ShowMessageBoxEx(gMsgA, gMsgB);
+        FUN_00809db0(gMsgA, gMsgB);
         mDialogInProgress = (SP::cSPPlayModeSubModePhoto::ePhotoDialogType)(8);
         break;
     case 0x4585f49:
         BeginProfScope(0, 1)->End();
-        ShowMessageBoxEx(gMsgA, gMsgC);
+        FUN_00809db0(gMsgA, gMsgC);
         mDialogInProgress = (SP::cSPPlayModeSubModePhoto::ePhotoDialogType)(8);
         break;
     }
@@ -837,7 +837,7 @@ bool cSPPlayModeSubModePhoto_s0063_e880::IsPhotosWriting(bool arg)
     cString s;
     if (mPhotoBrowser.FUN_006304e0()) {
         BeginProfScope(0, 1)->End();
-        ShowMessageBoxEx(gMsgA, gMsgD);
+        FUN_00809db0(gMsgA, gMsgD);
         mDialogInProgress = (arg == false) + 4;
         return true;
     }
@@ -859,7 +859,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::CloseSendPhotoWindow()
     IWindow* w = mUI->FindEditorUIWindow(0x3f67620);
     if (w) {
         w->SetFlag(1, 0);
-        EndModal(w, 0, 0);
+        SPUIHelpers::EndModal(w, 0, 0);
         BeginProfScope(1, 1)->End();
     }
     mPhotoBrowser.FUN_006303a0();
@@ -877,7 +877,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::DefaultPathA()
     ISaveArea* sa = GetSaveArea(0x11ac196);
     if (sa && sa->GetTypeID() == 0x34728492)
         path = sa->GetPath();
-    FUN_009322b0(path);
+    EA::IO::Directory::Exists(path);
 }
 
 // @ 0x0063ed50

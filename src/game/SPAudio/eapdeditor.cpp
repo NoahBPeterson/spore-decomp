@@ -5,6 +5,15 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
+namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_outlet* outlet_new(::EA::Audio::Eapd::t_object*, ::EA::Audio::Eapd::t_symbol); } } }  // 0x00a49d30
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { float glist_dpixtody(::EA::Audio::Eapd::t_glist*, float); } } }  // 0x00a4e2a0
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { float glist_dpixtodx(::EA::Audio::Eapd::t_glist*, float); } } }  // 0x00a4e260
 
 // ---- items of slice s00a4c300 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -200,7 +209,6 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, int a1);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* x, t_symbol s);
 }
 }
 }
@@ -228,7 +236,6 @@ void* getbytes(int n, const char* tag);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void freebytes(void* p, int n);
 }
 }
 }
@@ -396,14 +403,12 @@ void glist_checkgraph(t_glist* x);   // 0xa4e560
 namespace EA {
 namespace Audio {
 namespace Eapd {
-double glist_dpixtody(t_glist* x, float f);   // 0xa4e2a0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-double glist_dpixtodx(t_glist* x, float f);   // 0xa4e260
 }
 }
 }
@@ -861,8 +866,8 @@ void canvas_properties(t_glist* x)
                 x->gl_x1, x->gl_y1, x->gl_x2, x->gl_y2, x->gl_pixwidth,
                 x->gl_pixheight, x->gl_xmargin, x->gl_ymargin);
     } else {
-        sprintf(buf, "pdtk_canvas_dialog %%s %g %g %d %g %g %g %g %d %d %d %d\n", glist_dpixtodx(x, 1.0f),
-                -glist_dpixtody(x, 1.0f), 0, 0.0, -1.0, 1.0, 1.0, x->gl_pixwidth, x->gl_pixheight,
+        sprintf(buf, "pdtk_canvas_dialog %%s %g %g %d %g %g %g %g %d %d %d %d\n", EA::Audio::Eapd::glist_dpixtodx(x, 1.0f),
+                -EA::Audio::Eapd::glist_dpixtody(x, 1.0f), 0, 0.0, -1.0, 1.0, 1.0, x->gl_pixwidth, x->gl_pixheight,
                 x->gl_xmargin, x->gl_ymargin);
     }
     gfxstub_new(x, x, buf);
@@ -959,7 +964,7 @@ void canvas_connect(t_glist* x, float fwhoout, float foutno, float fwhoin, float
         int nFout = (int)foutno;
         _ReadWriteBarrier();
         while (nFout >= nOut) {
-            outlet_new(objsrc, gEmptySymbol);
+            EA::Audio::Eapd::outlet_new(objsrc, gEmptySymbol);
             nOut = obj_noutlets(objsrc);
         }
     }
@@ -1061,7 +1066,7 @@ void glist_deselect(t_glist* x, t_gobj* y)
             }
             t_widgetbehavior* wb = sel2->sel_what->g_pd->c_wb;
             if (wb && wb->w_selectfn) wb->w_selectfn(sel2->sel_what, x, 0);
-            freebytes(sel2, 8);
+            EA::Audio::Eapd::freebytes(sel2, 8);
         } while (0);
         if (z) {
             char* buf;

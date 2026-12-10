@@ -3,4 +3,3 @@
 00968400 591 Refresh /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL (5/285; component-area layout uncertain)
 009686b0 1241 ShowListBox /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest WEAK (317 valid, 4.0% coverage)
 00968c10 28 GetValue /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest PASS 317/317
-00968c50 119 SetCurrentSelection /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest PASS 369/369

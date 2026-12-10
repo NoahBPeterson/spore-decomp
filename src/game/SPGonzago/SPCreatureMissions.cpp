@@ -58,6 +58,11 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cSPCreatureSpeciesMission.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/MissionMgr.h"
+int GetRecorderState();  // 0x00435e90
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+int FUN_00b6e290(int);  // 0x00b6e290
+void SetGlobalProperty(int, float);  // 0x005ca880
+int FUN_00b6e270(int);  // 0x00b6e270
 using SP::cString;
 extern SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
 
@@ -241,8 +246,6 @@ struct RelClassifyStub { int FUN_00d00a70(void* a, void* b, int c); };  // 0x00d
 extern "C" TribeStub* FUN_00cd40b0();                   // 0x00cd40b0 cTribeModeStrategy::Instance
 extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
 PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
-extern "C" int   FUN_00b6e270(int);
-extern "C" int   FUN_00b6e290(int);
 extern "C" void  FUN_00c46500(void*);
 extern "C" void  FUN_00c449c0();
 extern "C" void __cdecl SP_cCreatureModeStrategy_NotifyEvent(float); // 0x00d2e8a0
@@ -263,9 +266,6 @@ extern "C" void* FUN_00b3d240();                  // 0x00b3d240
 extern "C" int   FUN_00bfc5f0();                  // 0x00bfc5f0
 extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
 extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int); // 0x00806230
-extern "C" void  __cdecl SetGlobalProperty(unsigned int, float);                  // 0x005ca880
-extern "C" void  __cdecl RecordEvent2(unsigned int, unsigned int);                // 0x00435ed0
-extern "C" int   __cdecl GetRecorderState();                                      // 0x00435e90
 extern "C" void* __cdecl FUN_00a206f0();                                          // 0x00a206f0 audio system
 extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
 // Three bytes of the game-mode records compared against by pointer

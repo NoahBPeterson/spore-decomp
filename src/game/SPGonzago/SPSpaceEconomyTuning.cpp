@@ -8,6 +8,7 @@ extern "C" char g_14996d4[];
 #include "SP/cSPCreatureCitizen.h"
 #include <math.h>
 #include "SP/cEmpire.h"
+float RandomRange(float, float);  // 0x00572a10
 using SP::cEmpire;
 
 // Retail tuning constants loaded from the game's data segments.
@@ -65,7 +66,6 @@ struct cSPSpaceEconomyTuning {
 void  GetTurretAndBuildingCounts(int placeBits, int* turrets, int* buildings);   // 0x00c70380
 void* __stdcall GetStarManagerForEmpire(cEmpire* e);     // 0x00b3d2a0, ret 4
 struct StarManagerObj { void* GetHomeStar(); };          // 0x00baf700, thiscall(ecx=mgr)
-float RandomFloatRange(float lo, float hi);              // 0x00572a10
 float f010307a0(void* props, uint idA, uint idB);        // 0x010307a0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -239,7 +239,7 @@ float f010307a0(void* props, uint idA, uint idB)
         sel2 = &hi;
     float lo = *sel2;
     if (hi < lo)
-        return RandomFloatRange(hi, lo);
+        return RandomRange(hi, lo);
     return hi;
 }
 

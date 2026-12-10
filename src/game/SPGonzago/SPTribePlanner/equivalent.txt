@@ -1,5 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_STEALING_FOOD_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUStealState@@PAUWorkerFilter@@M@Z  00ce1810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce5a80@PlannerStepVector@@QAEXXZ  00ce5a80  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce0f70@@YIXPAUcTribePlanData@@@Z  00ce0f70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GIFTING_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAUGiftState@@@Z  00ce18f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

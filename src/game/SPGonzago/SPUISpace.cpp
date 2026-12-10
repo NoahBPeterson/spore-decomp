@@ -50,6 +50,10 @@ using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
+char __stdcall FUN_0106b7e0(void*, void*);  // 0x0106b7e0
+unsigned int TerraDistClass(float, float);  // 0x00fc2080
+void* FUN_01021370();  // 0x01021370
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 using EA::UTFWin::IWinProc;
 
 // ---- items of slice s00435d40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -106,7 +110,6 @@ struct ByteString {
 
 // ---- items of slice s00bbb9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int*  GetActivePlanet2();          // 0x8414c0
-extern "C" int   TerraDistClass(float a, float b);         // 0xfc2080
 extern "C" uint32_t g_dw168a488;              // 0x168a488 empty-key sentinel
 extern "C" uint32_t g_dw168a48c;              // 0x168a48c
 extern "C" uint32_t g_dw168a490;              // 0x168a490
@@ -637,7 +640,6 @@ extern "C" void  __cdecl op_del_array(void* p);                 // 0x00f47380
 extern "C" void  __cdecl SP_SetImageFromKey(void* win, void* key); // 0x00e2f5c0
 extern "C" void* __stdcall SP_GetMissionManager(void* obj);     // 0x00feb9f0
 extern "C" void* __cdecl SP_PropertyManager();   // 0x0067de30
-extern "C" void* __cdecl FUN_01021370();                      // 0x01021370
 extern "C" void* __cdecl FUN_00e2eba0(void* a);              // 0x00e2eba0
 extern "C" void* __cdecl SP_PropertyManager2();               // 0x0067de30
 typedef int            s32;
@@ -2340,7 +2342,6 @@ cC10666a0* __cdecl GetC10666a0();  // 0x010666a0
 extern "C" void* __cdecl FUN_010212a0();                       // SP::cSPLivingUniverse::GetActivePlanetRecord
 extern "C" void* __cdecl FUN_00401090();                       // SP::cSPEditorSpeciesManager singleton
 extern "C" bool  __cdecl EA_ResKeyNeq(void*, void*);           // EA::ResourceMan::operator!=
-extern "C" int   __cdecl FUN_00fc2080(float, float);            // 0xfc2080  TerraDistClass
 extern "C" void* __cdecl FUN_01021080();                        // GetUniverseContext
 extern "C" int   __cdecl FUN_01021090();                        // GetPlayerEmpireID
 extern "C" void* __cdecl FUN_01002bd0(int);                     // SpaceGameGet
@@ -4093,7 +4094,6 @@ namespace SP {
 int  GetRecorderState();                               // 0x00435e90
 }
 namespace SP {
-void KillSetiEffects(uint32_t hash, uint32_t value);   // 0x00435ed0
 }
 namespace SP {
 struct cTerraformingManager { int GetUnlockedCount(); };           // 0x00bbe470
@@ -4740,7 +4740,6 @@ Marker*  F010666a0();                         // 0x010666a0 (cdecl, no args)
 IObj_s0107_9260*    F01077b40(IObj_s0107_9260* src);                // 0x01077b40 (cdecl)
 Painter* F0059ed00(uint v);                   // 0x0059ed00 (cdecl)
 uint     GetRecorderState_s0107_9260();                  // 0x00435e90
-void     KillSetiEffects(uint id, uint arg);  // 0x00435ed0
 void     EA_Messaging_RemoveHandler(void* h, uint a, uint b, uint c, uint d);  // 0x00571db0
 IObj_s0107_9260*    GetSystemAT_s0107_9260();                       // 0x00a206f0 (returns global)
 int  __cdecl FUN_01077fb0(int dst, int src, int last);   // uninitialised move fwd
@@ -5091,7 +5090,6 @@ struct StarMap {
 };
 StarMap* __cdecl GetStarMap();                                       // 0x01046fc0
 int __cdecl GetRecorderState();                                      // 0x00435e90
-void __cdecl KillSetiEffects(uint id, int state);                    // 0x00435ed0
 extern uint g15b929c;                                                // 0x015b929c
 extern uint g15b9294;                                                // 0x015b9294
 struct UIGlobals { char pad[0x14]; uint f14; char pad2[0xc]; void* f24; };
@@ -6344,7 +6342,7 @@ int __stdcall FUN_00bbce40(PlanetRecord* pRecord)
     if (pRecord == 0) {
         recForDist = GetActivePlanetRecord();
     }
-    int tier = FUN_00fc2080(recForDist->unk_b0, recForDist->unk_b4);
+    int tier = TerraDistClass(recForDist->unk_b0, recForDist->unk_b4);
     if (tier > 0) {
         int needed = tier * 3;
         do {
@@ -9991,7 +9989,7 @@ bool cSPUISpace_s0106_f5b0::DoFocusChange(IFocusTarget* pOld, const cFocusChange
             if (pRecord->mKind18 == 0)
             {
                 // species / planet record: the localised name becomes the tooltip
-                KillSetiEffects(0xd0840db7, GetRecorderState());
+                RecordEvent2(0xd0840db7, GetRecorderState());
                 cSPEditorSpeciesProfile* pProfile =
                     FUN_00401090(pRecord->mKey04)->GetProfile(pRecord->mKey04);
                 if (pProfile != 0)
@@ -10085,12 +10083,12 @@ bool cSPUISpace_s0106_f5b0::DoFocusChange(IFocusTarget* pOld, const cFocusChange
         if ((pOld->GetFocusFlags() & 2) != 0)
         {
             cAudioSystem* pAudio = GetSystemAT();
-            KillSetiEffects(0xe784e681, pAudio != 0 ? (uint32_t)pAudio->GetParam() : 0);
+            RecordEvent2(0xe784e681, pAudio != 0 ? (uint32_t)pAudio->GetParam() : 0);
         }
         else
         {
             cAudioSystem* pAudio = GetSystemAT();
-            KillSetiEffects(0xb284b22, pAudio != 0 ? (uint32_t)pAudio->GetParam() : 0);
+            RecordEvent2(0xb284b22, pAudio != 0 ? (uint32_t)pAudio->GetParam() : 0);
         }
     }
 
@@ -10910,7 +10908,6 @@ void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
 }
 
 // @ 0x010727e0
-uint8_t __stdcall FUN_0106b7e0_s0107_27e0(void* self, void* icon);  // 0x0106b7e0
 #define FnU0 FnU0_s0107_27e0
 #define FnV0 FnV0_s0107_27e0
 #define FnV2 FnV2_s0107_27e0
@@ -11053,7 +11050,7 @@ void SP::cSPUISpace_s0107_27e0::ShowCreatureTooltip(void* pActiveFlag, uint32_t 
 
             w = mpLayout->FindWindowByID(0x756083b, 1);
             if (w) {
-                if (FUN_0106b7e0_s0107_27e0(w, imgKey)) {
+                if (FUN_0106b7e0(w, imgKey)) {
                     float* area = (float*)VCall0(w, 0x38);
                     float x0 = area[0], y0 = area[1];
                     float x1 = area[2], y1 = area[3];
@@ -11605,7 +11602,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
     char* m = (char*)msg;
     switch (msgID) {
     case 0x62b45bb:
-        KillSetiEffects(0xefaaa0c7, GetRecorderState());
+        RecordEvent2(0xefaaa0c7, GetRecorderState());
         Outer()->F106e5e0();
         return true;
     case 0x38cf2fc:
@@ -11715,7 +11712,7 @@ bool UIHandler::HandleMessage(uint msgID, void* msg)
             Outer()->F106aab0(false);
         return false;
     case 0x62b45c3:
-        KillSetiEffects(0xefaaa0c7, GetRecorderState());
+        RecordEvent2(0xefaaa0c7, GetRecorderState());
         Outer()->F106e630();
         return true;
     case 0x64e43b9:
@@ -12340,12 +12337,12 @@ bool UISpace::HandleMessage(IWin* win, Msg* msg)
         switch (id) {
         case 0x5f72d7c:
             F1078ec0();
-            KillSetiEffects(0xa25c8861, GetRecorderState_s0107_9260());
+            RecordEvent2(0xa25c8861, GetRecorderState_s0107_9260());
             return true;
         case 0x5f72d8a: {
             F1078fa0();
             IObj_s0107_9260* at = GetSystemAT_s0107_9260();
-            KillSetiEffects(0xa25c8861, at ? at->GetFlags() : 0);
+            RecordEvent2(0xa25c8861, at ? at->GetFlags() : 0);
             return true;
         }
         case 0x34ef68d:
@@ -12354,7 +12351,7 @@ bool UISpace::HandleMessage(IWin* win, Msg* msg)
             bool ok = F1077900(o);
             IObj_s0107_9260* at = GetSystemAT_s0107_9260();
             uint v = at ? at->GetFlags() : 0;
-            KillSetiEffects(ok ? 0xa9c4342u : 0x42f52773u, v);
+            RecordEvent2(ok ? 0xa9c4342u : 0x42f52773u, v);
             result = true;
             if (ok && o && o->CheckFlag() && !CommManager_s0107_9260()->F0ae9390()) {
                 Inventory* inv = SpaceGameGet_s0107_9260()->GetPlayerInventory();
@@ -12378,7 +12375,7 @@ bool UISpace::HandleMessage(IWin* win, Msg* msg)
         default:
             if (id - 0x5f72da0u <= 9u) {
                 F1079040(id - 0x5f72da0u);
-                KillSetiEffects(0xa25c8861, GetRecorderState_s0107_9260());
+                RecordEvent2(0xa25c8861, GetRecorderState_s0107_9260());
                 return true;
             }
             return false;

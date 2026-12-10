@@ -32,6 +32,7 @@ using eastl::rbtree_node_base;
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
+int FUN_00bef920(int);  // 0x00bef920
 using SP::cVarListSerializer;
 using EA::IO::IStream;
 
@@ -338,7 +339,6 @@ struct cPropertyManager
     virtual bool  GetProperty(unsigned key, float def, void** out);   // slot 0x2c
 };
 void*    __cdecl FUN_00b6e3d0(unsigned color);          // 0x00b6e3d0
-unsigned __cdecl FUN_00bef920(unsigned value);          // 0x00bef920
 int      __cdecl FUN_00b93550(cCity* city, void* ctx);  // 0x00b93550
 void     __cdecl FUN_0059c190(Matrix3* out, const float* quat);  // Matrix3FromQuaternion
 extern float g_identityMatrix;   // 0x01688924  identity basis copied into the placement
@@ -782,7 +782,7 @@ void  __cdecl EA_ConvertToString16(void* out, const char* s, uint n); // 0x0093c
 char  __cdecl FUN_00ac8050(void* iface, int a, void* e);    // 0x00ac8050
 void* __cdecl UninitCopy16(char* const* dstEnd, const void* src, const void* srcEnd, void* dst, void* tag); // 0x007f1890
 void* __cdecl Copy8(char* const* dstEnd, const void* src, const void* srcEnd, void* dst, void* tag);        // 0x0076ffd0
-char  g_1654c10;                                            // 0x01654c10
+extern char  g_1654c10;                                            // 0x01654c10
 float g_f1485720 = 1.0f;                                    // 0x01485720
 float g_f1470f1c = 2.0f;                                    // 0x01470f1c
 void* g_154df28;                                            // 0x0154df28

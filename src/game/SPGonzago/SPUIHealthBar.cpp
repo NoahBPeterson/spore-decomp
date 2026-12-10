@@ -12,6 +12,7 @@
 #include "SP/GameMode.h"
 #include <string.h>
 #include <intrin.h>
+namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 using SP::cCivilization;
 
 // ---- items of slice s00e06220 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -362,7 +363,6 @@ namespace SP {
 float __cdecl FUN_00bd80d0(cNoun* pNoun);        // 0x00bd80d0
 }
 namespace SP {
-void __cdecl FUN_00881ea0(double value, void* buffer, int maxLen, int flags);   // 0x00881ea0
 }
 namespace SP {
 extern wchar_t DAT_013ec468[];                   // 0x013ec468
@@ -1104,7 +1104,7 @@ void cSPUIMineralBar::UpdateMeter()
     nameSlot.mPhaseInt = (int)nameSlot.mPhase;
     wchar_t buffer[40];
     buffer[0] = 0;
-    FUN_00881ea0((double)nameSlot.mPhaseInt, buffer, 0x28, 0);
+    EA::Locale::SetNumberString((double)nameSlot.mPhaseInt, buffer, 0x28, 0);
 
     WStr phaseText;
     phaseText.RangeInitialize(buffer);

@@ -14,7 +14,6 @@ extern "C" char g_13eb394[];   // IHandler vtable
 extern "C" char g_13eb938[];   // +0x04 base vtable
 extern "C" char g_1403758[];   // cIJobManager vtable
 
-#include "SP/Accessor.h"
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
@@ -27,6 +26,7 @@ extern void* g_pMutexTag;                            // 0x01493900
 #include "sse_helpers.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
+namespace EA { namespace Trace { void* GetDefaultAllocatorX(); } }  // 0x00925cb0
 
 // ---- items of slice s00fd71e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // cMovieSystem's three bases (vtables at +0x00/+0x04/+0x08); the third is the message handler.
@@ -325,6 +325,7 @@ void* GetDefaultAllocator();                                // 0x0041df40
 void* SP_MessageServer_s00fd_8190();                                   // 0x0067dcc0
 void* FUN_0067dd50_s00fd_8190();                                       // 0x0067dd50
 void* FUN_0067dda0_s00fd_8190();                                       // 0x0067dda0
+void* EA_ResourceMan_GetManager();                          // 0x0067dcd0
 void* EA_Audio_GetSystemAT_s00fd_8190();                               // 0x00a206f0
 void* LockedAlloc(int,int,int,int,int,int);                 // 0x009289f0
 void  MemPool_Free(void* thisp, void* p);                   // 0x009276c0
@@ -475,7 +476,9 @@ extern u32   DAT_01493980;
 extern u32   DAT_01493990;
 extern u8    DAT_013eb8a4[];  // "Graphics"
 extern u8    DAT_013ebc58[];  // "App"
-void* __cdecl  FUN_00925cb0();                       // EA::Allocator::ICoreAllocator::GetDefaultAllocator
+void* __cdecl  FUN_0067dd70();                       // SP::MaterialManager
+void* __cdecl  FUN_0067dcc0();                       // SP::MessageServer
+void* __cdecl  FUN_0067de20();                       // SP::CheatManager
 void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 void  __cdecl  FUN_011e5cd0(void*);                  // 0x011e5cd0
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
@@ -1159,7 +1162,7 @@ bool cMovieSystem_s00fd_8190::PlayMovie(int /*unused*/, int* pInfo)
     char* p = (char*)this;
     if (*(void**)(p + 0x34) != 0) return false;
 
-    void* rm = SP::ResourceManager();
+    void* rm = EA_ResourceMan_GetManager();
     void* res = ((Fp1)Vt(rm)[0x58 / 4])(rm, (int)pInfo);
     if (!res) return false;
 
@@ -1289,7 +1292,7 @@ void cMovieCheat::Execute(int argc)
 // @ 0x00fd90c0
 bool MovieSys::Init()
 {
-    void* mm = SP::MaterialManager();
+    void* mm = FUN_0067dd70();
     ((void(__thiscall*)(void*, u32, void*, void*))VTP(mm)[0x2c / 4])(
         mm, 4, &DAT_01493980, raw + 0x24);
 
@@ -1303,7 +1306,7 @@ bool MovieSys::Init()
     *(void**)(raw + 0x10) = p;
 
     p = operator new[](0x1c, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
-    p = p ? E(p)->FUN_00fc7dd0(FUN_00925cb0()) : 0;
+    p = p ? E(p)->FUN_00fc7dd0(EA::Trace::GetDefaultAllocatorX()) : 0;
     *(void**)(raw + 0x18) = p;
 
     p = operator new[](0x24, (const char*)DAT_013eb8a4, 0, 0, 0, 0);
@@ -1342,27 +1345,27 @@ bool MovieSys::Init()
     }
     *(void**)(raw + 0x68) = p;
     void** vt = (void**)(*(void**)p) ;
-    ((void(__thiscall*)(void*, void*))vt[1])(p, FUN_00925cb0());
+    ((void(__thiscall*)(void*, void*))vt[1])(p, EA::Trace::GetDefaultAllocatorX());
     ((void(__thiscall*)(void*, u32))VTP(*(void**)(raw + 0x68))[0x24 / 4])(*(void**)(raw + 0x68), *(u32*)(raw + 0x328));
     ((void(__thiscall*)(void*, int))VTP(*(void**)(raw + 0x68))[0x2c / 4])(*(void**)(raw + 0x68), 2);
 
     p = operator new[](0x110, (const char*)DAT_013ebc58, 0, 0, 0, 0);
     p = p ? E(p)->FUN_00fd8c40(this) : 0;
-    void* cheat = SP::CheatManager();
+    void* cheat = FUN_0067de20();
     ((void(__thiscall*)(void*, const char*, void*, int))VTP(cheat)[0x18 / 4])(
         cheat, "movie", p, 0);
 
     void* param = raw + 8;
     void* ms;
-    ms = SP::MessageServer();
+    ms = FUN_0067dcc0();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee1008);
-    ms = SP::MessageServer();
+    ms = FUN_0067dcc0();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee100e);
-    ms = SP::MessageServer();
+    ms = FUN_0067dcc0();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x1ee100f);
-    ms = SP::MessageServer();
+    ms = FUN_0067dcc0();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9a);
-    ms = SP::MessageServer();
+    ms = FUN_0067dcc0();
     ((void(__thiscall*)(void*, void*, u32))VTP(ms)[0x24 / 4])(ms, param, 0x44edd9c);
     return true;
 }

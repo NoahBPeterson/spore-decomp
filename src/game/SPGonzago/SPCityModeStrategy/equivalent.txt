@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPCityModeStrategy.cpp  ?IsCivTriggerActive@@YA_NXZ  00cf7a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

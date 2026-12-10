@@ -5,4 +5,3 @@
 01036d30 170 codegen mismatch (227 vs 220) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#2 esp, ret#3 esp]
 01036e20 286 codegen/register-allocation mismatch (378 vs 414)
 010372b0 130 codegen/loop-structure mismatch (1075 vs 1091)
-010378f0 169 cSPSpaceGfx::cSPSpaceGfx: same constructor (base ctor 0x00b5b960, the vptrs 0x01499908/0x01499900, the +0x1c..+0x38 zero block, the +0x40 intrusive link with both +0x40/+0x44 pointing at itself, +0x50, the +0x58/+0x59 bytes, +0x5c = 1, the +0x60..+0xc0 zero block, +0xc4 = 0, the timer-owner ctor 0x00af14b0 at +0xc8, byte +0x100 and dword +0x13c), but the zero stores are grouped differently and the body is 238 vs 249 bytes. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-, equiv FAIL (5/5 valid inputs mismatched, first at memory pool 0x400100c8)

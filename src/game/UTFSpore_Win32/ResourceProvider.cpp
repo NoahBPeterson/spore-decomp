@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+unsigned short const* FindFirstOf(unsigned short const*, unsigned short const*, unsigned short const*, unsigned short const*);  // 0x008fe3f0
 
 #pragma function(memcpy)
 #pragma intrinsic(strlen)
@@ -376,7 +377,6 @@ struct WStr2 {
     WStr2(const uint16_t* f, const uint16_t* l, const Alloc4&); // 0x00630750
 };
 
-const uint16_t* __cdecl CharTypeFindFirstOf(const uint16_t* f, const uint16_t* l, const uint16_t* a, const uint16_t* b);
 
 struct VBase {
     void* mpBegin;
@@ -1073,7 +1073,7 @@ PIter* PMap::DoInsertValue(PIter* out, SrcNode* kv, TagT)
 void* ResourceProvider::ResolveProtocol(const uint16_t* s)
 {
     const uint16_t* end = s + 0x40;
-    const uint16_t* p = CharTypeFindFirstOf(s, end, gSep1, gSep2);
+    const uint16_t* p = FindFirstOf(s, end, gSep1, gSep2);
     if (p != end && *p == ':') {
         union TagKey {
             Alloc4 t;

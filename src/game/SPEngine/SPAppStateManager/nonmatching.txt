@@ -17,7 +17,5 @@
 007e44c0  -  regalloc: noStop command Execute; one byte larger (add [mem],ecx instead of add ecx,imm) because cl turns +0xcef220dd into a subtraction
 007e45e0  -  frame: command Execute queueing message 0xe11333 with AddMessageView inlined; retail duplicates the AddRef/Release per branch and keeps an EH frame
 007e4760  -  frame: type/group/instance message command Execute; same calls, retail keeps an EH frame
-007e4e00  -  regalloc: cAppStateManager::GetStateNames(names, ids), ret 8; same loop and calls as retail
-007e4e90  -  frame: SP::cAppStateCheat::cAppStateCheat(owner), ret 4; same calls; retail has an EH frame
 007e4f40  -  frame: SP::cAppStateCheat::Execute; same branches and calls; retail passes the list entry's string by value to Output (16-byte copy) and has an EH frame
 007e5890  -  frame: vector<cActions>::DoInsert(pos,value), ret 8; same calls as retail; EH frame and registers differ

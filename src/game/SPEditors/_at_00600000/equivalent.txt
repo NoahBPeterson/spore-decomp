@@ -1,3 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/_at_00600000.cpp  ??0cDBCheckDialog@UI@@QAE@XZ  0060b150  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00600000.cpp  ??0cInsertDiscDialog_s0060_b730@UI@@QAE@XZ  0060b730  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

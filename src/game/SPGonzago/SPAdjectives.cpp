@@ -3,13 +3,13 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // ---- items of slice s005718f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x932e80
 // ---- items of slice s005718f0 end
 
 // @ 0x00571cf0
 unsigned int SPIDFromName(char const * name)
 {
-    return FNVHash(name, 0x811c9dc5, 1);
+    return EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
 }

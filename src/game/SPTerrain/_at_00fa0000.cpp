@@ -18,6 +18,8 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+void DestroyIndexBufferEntry(void*);  // 0x00762a30
+void DestroyVertexBufferEntry(void*);  // 0x00762a00
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -516,10 +518,8 @@ IndexBuffer_s00fa_e800* CreateIndexBuffer(void* desc, unsigned int numIndices,
                                unsigned int b, unsigned int c);    // 0x00762c60
 }
 namespace SP {
-void DestroyVertexBuffer(VertexBuffer_s00fa_e800* vb);                // 0x00762a00
 }
 namespace SP {
-void DestroyIndexBuffer(IndexBuffer_s00fa_e800* ib);                  // 0x00762a30
 }
 namespace SP {
 void MapCubeFaceUV(int* face, float* u, float* v, int a, int b, int c);
@@ -992,10 +992,10 @@ void SP::cTerrainMeshListHolder::Destroy()
     IndexBuffer_s00fa_e800** pp = &SP::gTerrainMeshSlots[0].mpIndexBuffer;
     do {
         if (pp[-1])
-            DestroyVertexBuffer((VertexBuffer_s00fa_e800*)pp[-1]);
+            DestroyVertexBufferEntry((VertexBuffer_s00fa_e800*)pp[-1]);
         pp[-1] = 0;
         if (*pp)
-            DestroyIndexBuffer(*pp);
+            DestroyIndexBufferEntry(*pp);
         *pp = 0;
         pp += 4;
     } while ((int)pp < (int)&SP::gTerrainMeshSlots[0xC00].mpIndexBuffer);

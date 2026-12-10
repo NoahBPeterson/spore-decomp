@@ -12,10 +12,11 @@ extern "C" char g_13fa1d4[];
 #include "SP/cStarManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include <math.h>
-namespace SP { class cStarManager; }
-namespace SP {
-cStarManager* StarManager();  // 0x00b3d2a0
-}
+void CloseCommScreenToSpace();  // 0x0102cd40
+void ClearAttackRequest();  // 0x0102d7e0
+void ResumeSpaceGame();  // 0x0102cd30
+void ClearTradeRoute(void*);  // 0x0102c980
+void* FUN_01021370();  // 0x01021370
 
 // ---- items of slice s0102be20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
@@ -77,11 +78,11 @@ struct cSpaceGameSub {
     void StopStory();
     void PauseStory();
 };
+void* NounManager();
 void* SpaceGameGet();
 void* SpaceGameGet(uint32_t nA, int nB);
 void* ResolveNoun(void* pNoun);
 void* GetMissionManager(void* pA);
-void* GetPlayerHomePlanet();
 void* GetActivePlanet();
 void* GetPlayerEmpire();
 void* GetSpaceRelationshipTuning();
@@ -224,12 +225,8 @@ Obj* Fn_00b3d4d0();
 Obj* Fn_00675250();                        // Achievements::Controller::Get
 void Fn_01044640();
 void Fn_0102caa0(int arg, Planet* p);
-void Fn_0102c980(Obj* x);
-void Fn_0102cd30();
-void Fn_0102cd40();
 void Fn_0102c9e0(int arg, Planet* p, int x);
 void Fn_0102cc30(int arg, Planet* p);
-void Fn_0102d7e0();
 void Fn_0102d820();
 void Fn_0102daa0(Obj* x);
 void Fn_0102d0b0(int arg, Obj* x);
@@ -587,7 +584,7 @@ static void Release(void* p)
 // @ 0x0102c980
 void ClearTradeRoute(void* pRoute)
 {
-    int nDelta = ((cNounManager*)SP::StarManager())->GetTradeRouteManager()->RemoveTradeRoute(pRoute);
+    int nDelta = ((cNounManager*)NounManager())->GetTradeRouteManager()->RemoveTradeRoute(pRoute);
     if (nDelta > 0) {
         ((cPlayer*)SpaceGameGet())->GetTribe()->RemoveTradeRouteReward(0x19, -nDelta);
     }
@@ -596,7 +593,7 @@ void ClearTradeRoute(void* pRoute)
 // @ 0x0102c9e0
 void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3)
 {
-    void* pCount = ((cSpaceGamePart*)SP::StarManager())->ResolvePlanetPart(pPlanet);
+    void* pCount = ((cSpaceGamePart*)NounManager())->ResolvePlanetPart(pPlanet);
 
     cMissionKey* pKey = pMissionData->mpMissionKey;
     cMission* pMission;
@@ -615,7 +612,7 @@ void StartMission(void* pPlanet, cMissionData* pMissionData, void* pParam3)
         nKeyB = 0x8b756f4b;
     } else {
         nKeyA = 0xc8fbf7d7;
-        nKeyB = (pKey != GetPlayerHomePlanet()) ? 0x8053662e : 0x303878af;
+        nKeyB = (pKey != FUN_01021370()) ? 0x8053662e : 0x303878af;
     }
 
     void* pLookup = pKey->GetRewardTable();
@@ -1214,11 +1211,11 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Fn_0102caa0(arg, planet);
         return;
     case (int)0x8a43c6d9:
-        Fn_0102c980(planet->emp->m_b8de30());
+        ClearTradeRoute(planet->emp->m_b8de30());
         LogTail(arg, planet, (int)0x80e15bcf);
         return;
     case (int)0x86eb5442:
-        Fn_0102cd30();
+        ResumeSpaceGame();
         return;
     case (int)0x9320dbba:
         TryPeaceOffer(arg, Fn_0102f810()->m_1030930(3, StarManager()->m_ba9370(arg)));
@@ -1426,7 +1423,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         if (mission) mission->m_c485c0();
         return;
     case 0x2027bc64:
-        Fn_0102d7e0();
+        ClearAttackRequest();
         LogTail(arg, planet, 0x2ea8fb98);
         return;
     case 0x2125a82a:
@@ -1486,7 +1483,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Obj* t = StarManager()->m_ba6dc0((Obj*)idx);
         Fn_0102d0b0(arg, t);
         GetPlayerEmpire_s0102_df20()->m_c31a00(-Fn_0102f810()->m_1030650((int)t));
-        Fn_0102d7e0();
+        ClearAttackRequest();
         Fn_00b3d4a0()->m_aea210();
         return;
     }
@@ -1523,7 +1520,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         return;
     }
     case 0x75ad98bb:
-        Fn_0102cd40();
+        CloseCommScreenToSpace();
         return;
     case 0x7b1f7d82:
         Fn_0102c9e0(arg, planet, msg[1]);

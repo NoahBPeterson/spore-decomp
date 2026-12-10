@@ -32,6 +32,7 @@
 #include <string.h>
 #include <time.h>
 #include <windows.h>
+void* AppendSprintf(void*, char const*, ...);  // 0x00923dc0
 
 using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;
@@ -130,7 +131,6 @@ struct VaString {
     void AppendVSprintf(const char* fmt, char* ap);   // 0x91a530
 };
 
-void __cdecl FormatInto(FixedString2048* s, const char* fmt, ...);  // 0x00923dc0
 
 inline unsigned CharStrlen(const char* p) {
     const char* q = p;
@@ -1407,7 +1407,7 @@ const char* EA::Trace::LogFormatterSimpleDtor::FormatRecord(const EA::Trace::Log
     if (n == 0 || mLine.mpBegin[n - 1] != '\n') mLine.push_back('\n');
     const EA::Trace::TraceHelper* info = r.mTraceHelper;
     if (info->mLevel >= 100)
-        FormatInto(&mLine, "%s(%d): %s\n", info->mReportingLocation.mFile, info->mReportingLocation.mLine, info->mReportingLocation.mFunction);
+        AppendSprintf(&mLine, "%s(%d): %s\n", info->mReportingLocation.mFile, info->mReportingLocation.mLine, info->mReportingLocation.mFunction);
     return mLine.mpBegin;
 }
 
@@ -1455,7 +1455,7 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
         unsigned n = ((EA::Trace::FixedString2048*)mLine)->size();
         if (n == 0 || line->mpBegin[n - 1] != '\n') line->push_back('\n');
         if (info->mLevel >= mnFileInfoLevel)
-            FormatInto(line, "%s(%d): %s\n", info->mReportingLocation.mFile, info->mReportingLocation.mLine, info->mReportingLocation.mFunction);
+            AppendSprintf(line, "%s(%d): %s\n", info->mReportingLocation.mFile, info->mReportingLocation.mLine, info->mReportingLocation.mFunction);
         text = line->mpBegin;
     }
     return text;

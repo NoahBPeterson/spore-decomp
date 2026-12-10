@@ -7,7 +7,6 @@
 # whose residue is cl register-allocation / store-scheduling only).  Two of those rows are worth calling
 # out for follow-up work and are therefore repeated here as caveats rather than as missing bodies:
 #
-00c37a90  381  Read(void*): the message-registration loop at the end (the 2-element g_aui146bb58 array
 #                dispatched through the message server's vtable slot 9 into mp804..mp814) is reproduced
 #                from the observed instruction sequence with an index loop; the original's rotated form
 #                is not recovered, and the equivalence gate cannot arbitrate because 0/400 inputs are

@@ -112,6 +112,9 @@ using SP::cSPTimer;
 using EA::Stopwatch;
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cRelationshipManager; }
+namespace SP { ::SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using eastl::sp_vector_allocator;
 
@@ -4308,7 +4311,6 @@ struct SimGlobal_s00d5_b0c0 {
 u32 SP_GetCurrentGameMode_s00d5_b0c0();                         // 0x00b5b800
 SimGlobal_s00d5_b0c0* FUN_00b3d4d0_s00d5_b0c0();                           // 0x00b3d4d0
 void __cdecl Start3dSoundByName(u32 snd, u32 handle, float x, float y, float z);   // 0x00571f80
-void __cdecl KillSetiEffects(u32 a, u32 handle);     // 0x00435ed0
 extern u32 g_tab147ba00[];                           // 0x0147ba00
 extern u32 g_tab147b9f4[];                           // 0x0147b9f4
 extern u32 g_tab01583e6c[];                          // 0x01583e6c
@@ -7062,7 +7064,7 @@ void Viz_s00d5_b0c0::UpdateBackgroundNoise()
         u32 nh = at ? at->Create() : 0;
         F<u32>(this, 0xb50) = nh;
         if (indoors) {
-            KillSetiEffects(g_tab147ba00[F<int>(CITY, 0x29c)], nh);
+            RecordEvent2(g_tab147ba00[F<int>(CITY, 0x29c)], nh);
             F<bool>(this, 0xb54) = true;
         } else if (!VC0_s00d5_b0c0<bool>((char*)CITY + 0x120, 0x58 / 4)) {
             CITY->FUN_00bd9480(&tmp);
@@ -7809,7 +7811,6 @@ IGameObject* __cdecl GetActivePlanet_s00d5_d880();             // 0x01021260
 void* __cdecl FUN_01021300();                                  // 0x01021300
 IGameObject* __cdecl FUN_01015df0();                // 0x01015df0
 bool __cdecl FUN_00a98020(IGameObject* pNode);      // 0x00a98020
-void* __cdecl FUN_00b3d2c0();                                  // 0x00b3d2c0 (the relationship manager)
 void __cdecl ActivateWorshipPosture();              // 0x00d5bf50 region
 
 // @ 0x00d5e0c0
@@ -7879,7 +7880,7 @@ int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
     if (nOwner == nPlayer) {
         fChance = 10.0f;
     } else {
-        fChance = ((ThisCall*)FUN_00b3d2c0())->FUN_00d00a10(nOwner, nPlayer, 0);
+        fChance = ((ThisCall*)SP::RelationshipManager())->FUN_00d00a10(nOwner, nPlayer, 0);
     }
 
     if (nPackingMode == 2) {

@@ -4,15 +4,14 @@
 
 #include "game/types.h"
 #include "SP/cGameNounManager.h"
-namespace SP { class cGameNounManager; }
-namespace SP {
-cGameNounManager* NounManager();  // 0x00b3d300
-}
+void SelectAbility(int);  // 0x00d48b00
+void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
+int GetRecorderState();  // 0x00435e90
+void* FUN_00d1e830(int);  // 0x00d1e830
+void* FUN_00d1e610();  // 0x00d1e610
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* SP_GetCurrentGameMode(void);               // 0x00b5b800
-extern "C" void* FUN_00d1e610(void);                        // 0x00d1e610
-extern "C" void* FUN_00d1e830(int a);                       // 0x00d1e830
 extern "C" int   FUN_00d2e490(void);                        // 0x00d2e490
 extern "C" int   FUN_00d1f650(void* p, int a);              // 0x00d1f650
 extern "C" int   FUN_00d1fb30(int a);                       // 0x00d1fb30
@@ -100,9 +99,6 @@ struct AttackTargeter {
     bool FUN_00f1b360(void* target);                        // 0x00f1b360
 };
 extern "C" HashThing* FUN_0067cac0(unsigned hash);          // 0x0067cac0
-extern "C" unsigned GetRecorderState(void);                 // 0x00435e90
-extern "C" void KillSetiEffects(int a, int b);              // 0x00435ed0
-extern "C" void FUN_00d48b00(int ability);                  // 0x00d48b00
 // ---- items of slice s00d48f20 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -219,6 +215,7 @@ extern ButtonTable* gButtonTable;         // 0x0169e3ec
 // ---- items of slice s00d4a4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* cTribeModeStrategy_Instance(void); // 0x00cd40b0
 extern "C" int   FUN_00d4a370(int slot, int key, int which); // 0x00d4a370 verb lookup
+extern "C" void* SP_NounManager_s00d4_a4a0(void);             // 0x00b3d300
 struct VerbIcon {
     char pad00[0x0c];
     int  mKind;                                    // +0x0c
@@ -618,9 +615,9 @@ void sPlayerUseAbility(int param)
     case 0:
         if (!FUN_00d49110((int)param)) {
             unsigned st = GetRecorderState();
-            KillSetiEffects(0xa03e74b2, st);
+            RecordEvent2(0xa03e74b2, st);
         }
-        FUN_00d48b00((int)param);
+        SelectAbility((int)param);
         return;
     case 2:
         FUN_0067cac0(0xc30cd054)->FUN_0067c830();
@@ -789,7 +786,7 @@ bool VerbTray_HandleKeyPress(int key)
     switch ((int)SP_GetCurrentGameMode()) {
     case 0x1654c10: {
         int verb = FUN_00d4a370(FUN_00d2e490(), key, 0);
-        VerbIcon* icon = ((cGameNounManager_s00d4_a4a0*)SP::NounManager())->GetAvatar()->SlotB4(verb);
+        VerbIcon* icon = ((cGameNounManager_s00d4_a4a0*)SP_NounManager_s00d4_a4a0())->GetAvatar()->SlotB4(verb);
         if (icon != 0 && icon->mKind == 2)
             verb = FUN_00d4a370(FUN_00d2e490(), key, 1);
         if (verb == -1)

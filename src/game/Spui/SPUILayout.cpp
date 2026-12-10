@@ -30,6 +30,7 @@
 #include "EA/XML/TokenIOContext.h"
 #include <intrin.h>
 #include <new>
+namespace SP { void FlushCache(int); }  // 0x006ad7c0
 
 using EA::COM::InterfaceId;
 
@@ -71,7 +72,6 @@ extern char vtbl_SkinnerPaintSystem;
 extern char vtbl_UI_cConnectionDialog;
 extern char vtbl_SimContentValidationSummarizer;
 
-extern void __cdecl FlushCache(int);
 extern void __cdecl operator_delete__(void *);                         // 0x00f47380
 extern void *__cdecl operator_new(u32, const void *, int, int, const char *, int); // 0x00f473a0
 extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
@@ -389,7 +389,7 @@ void cSPUILayoutObjectCollection::subscribe_to_resource_changed_notifications(bo
 void cSPUILayoutObjectCollection::ResourceChanged()
 {
     if (mpReloadCallback != 0) {
-        FlushCache(6);
+        SP::FlushCache(6);
         Reload();
     }
 }
@@ -964,7 +964,7 @@ bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p
         return true;
     u32 t = p->mData[0];
     if (t == 0x050f4731 || t == 0x250fe9a2 || t == 0xefbda3ff) {
-        FlushCache(6);
+        SP::FlushCache(6);
         LayoutMsgPayload *m = static_cast<LayoutMsgPayload *>(
             operator_new(sizeof(LayoutMsgPayload), "UI/tSPMessage", 0, 0, 0, 0));
         LayoutMsgPayload *node = 0;

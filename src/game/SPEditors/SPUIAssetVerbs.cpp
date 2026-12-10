@@ -15,6 +15,8 @@ extern const int kVerbWindowIDs[5] = { 0x54acb9f6, 0x54acb9e0, 0x54acb9f1, 0x54a
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
 #include <intrin.h>
+bool IsBakeableType(unsigned int, unsigned char);  // 0x004bbe20
+namespace SP { namespace Editor { int GetConfigFromModelType(int); } }  // 0x00432f10
 using EA::UTFWin::IWindow;
 
 // unnamed retail callees and globals (address in the comment)
@@ -123,8 +125,6 @@ struct Params { uint32_t id; bool f0, f1, f2; int index; bool f3;
 struct WindowMgr { IWindow* FindWindowByID(uint32_t id, bool recursive); };
 struct Game { int Get645d90(); int Get6447b0(); bool Is6448e0(); };
 Game* GetGame();
-bool FUN_004bbe20(uint32_t type, int);
-int FUN_00432f10(int);
 void FUN_00806bf0(int);
 struct Panel {
   char pad0[0x10];
@@ -481,10 +481,10 @@ void Panel::Update(bool show, const Params* p, ItemVec* items)
     if (items->size() == 1) {
       IItem* it = items->mpBegin[0];
       e = f1 && it->Is60();
-      if (FUN_004bbe20(it->GetKey()->typeID, 0)) {
+      if (IsBakeableType(it->GetKey()->typeID, 0)) {
         int x = GetGame()->Get645d90();
         int y = GetGame()->Get6447b0();
-        if (x == -1) x = FUN_00432f10(it->Get24());
+        if (x == -1) x = SP::Editor::GetConfigFromModelType(it->Get24());
         g = s.f3 && x != y && it->Is60() && it->GetKey()->typeID == 0x2b978c46;
       }
     } else if (!all70) {

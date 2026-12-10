@@ -1,10 +1,8 @@
 01012730 226 not reconstructed in this pass (SP::cSimulatorUniverse grob-shock helper; out of budget); not byte-exact; size 0 vs 226; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01012820 230 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 230; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 010129c0 222 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 222; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-01012aa0 175 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 175; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01012b50 199 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 199; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01012c20 133 not reconstructed in this pass (eastl::map<uint,unsigned __int64>::operator[]: rbtree lower_bound then DoInsertValue at 0x1011280); not byte-exact; size 0 vs 133; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01012ff0 357 not reconstructed in this pass (eastl::partial_sort for tGrobShockData*); not byte-exact; size 0 vs 357; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-01013160 159 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 159; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01013200 435 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 435; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 010133c0 270 not reconstructed in this pass (SP::PirateRaidPlunderEvent::TryCreateMission); not byte-exact; size 0 vs 270; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
