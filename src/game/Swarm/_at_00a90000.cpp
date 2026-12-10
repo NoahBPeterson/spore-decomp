@@ -2720,17 +2720,15 @@ void SwarmCtrl::Update(float dt, float param3, UpdateCtx* ctx)
 	mn15c = mn144;
 	mf14c = ((mf11c - mf118) * param3 + mf118) * mf134;
 
-	Desc24* av;
-	if ((d->mFlags & 1) == 0 && ((d->mFlags >> 1) & 1) == 0) {
-		av = mp24;
-	} else {
-		av = mp24;
+	Desc24* av = mp24;
+	bool scaleAmount = true;
+	if ((d->mFlags & 1) != 0 || ((d->mFlags >> 1) & 1) != 0) {
 		if (*d->mp60 <= (float)(int)av->mf08)
-			goto LAB_ae9;
+			scaleAmount = false;
 	}
-	mf148 = mf148 * av->mf00;
+	if (scaleAmount)
+		mf148 = mf148 * av->mf00;
 
-LAB_ae9:
 	{
 		Desc1c* p = mp1c;
 		mTimeD = (double)(dt + (float)mTimeD);
@@ -3551,17 +3549,13 @@ void cField::Reset(int arg)
 {
     char* info = *(char**)((char*)this + 0xc);
 
-    if (arg == 0)
-        goto reset;
-    if (*(int*)(info + 0x80) == 0)
-        goto reset;
-    if ((*(unsigned int*)(info + 8) >> 2) & 1)
-        goto reset;
-    if ((int)*(unsigned int*)(info + 8) < 0)
-        goto reset;
-    return;
+    bool doReset = arg == 0
+                   || *(int*)(info + 0x80) == 0
+                   || ((*(unsigned int*)(info + 8) >> 2) & 1)
+                   || (int)*(unsigned int*)(info + 8) < 0;
+    if (!doReset)
+        return;
 
-reset:
     if (*(int*)(info + 0x128) >= 0) {
         m_b0 = 0.0;
         m_21 = 0;
@@ -3921,8 +3915,9 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
 // @ 0x00a9ddd0
 bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
 {
-    bool fromVolume;
+    bool fromVolume = false;
     bool hasQuat;
+    bool haveVel = false;
     Vec3_s00a9_ddd0 tmp;
     Vec3_s00a9_ddd0 dir;
     float spd;
@@ -3936,12 +3931,10 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
     if (Bit(desc->flags[0], 0x1a)) {
         uint32_t* r = &p218;
         if (p218 == p21c) r = (uint32_t*)((char*)desc + 0x2a8);
-        if (FUN_00a79660(&p->age, r)) {
+        if (FUN_00a79660(&p->age, r))
             fromVolume = true;
-            goto after_pos;
-        }
     }
-    fromVolume = false;
+    if (!fromVolume) {
     {
         Desc* d = desc;
         Vec3_s00a9_ddd0* v;
@@ -3987,8 +3980,8 @@ bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
             }
         }
     }
+    }
 
-after_pos:
     {
         float v;
         v = desc->sizeVary;
@@ -4118,17 +4111,20 @@ after_pos:
                     nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * 2.0f
                          + (1.0f - (qy * qy + qx * qx) * 2.0f) * p->vel.z;
                     hasQuat = true;
-                    goto store_vel;
+                    haveVel = true;
+                    break;
                 }
             }
         }
     }
-    if (xf30.flags & 2) {
+    if (!haveVel && (xf30.flags & 2)) {
         float y = p->vel.y, z = p->vel.z, x = p->vel.x;
         nx = (xf30.m[3] * y + xf30.m[6] * z) + x * xf30.m[0];
         ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
         nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
-store_vel:
+        haveVel = true;
+    }
+    if (haveVel) {
         p->vel.x = nx;
         p->vel.y = ny;
         p->vel.z = nz;

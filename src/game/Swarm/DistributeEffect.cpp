@@ -541,7 +541,7 @@ extern RenderFn gRenderFns[];                                                   
 // Helper vector routines (other TUs / this TU)
 void* UninitCopySamplesToOut(cDistributeSample** out, const cDistributeSample* first,
                              const cDistributeSample* last, cDistributeSample* dst, const void* alloc); // 0x00a89e40
-void* __fastcall VectorDoAllocate(void* self, int unused, unsigned n, const void* alloc);              // 0x00a89840
+void* VectorDoAllocate(void* self, unsigned n, const void* alloc);                                      // 0x00a89840
 cSurfaceRec* UninitCopySurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfaceRec* dst);      // 0x00a88250
 cIComponent** MoveComponents(cIComponent** first, cIComponent** last, cIComponent** dst);         // 0x00a882a0
 cIComponent** MoveBackComponents(cIComponent** first, cIComponent** last, cIComponent** dstEnd);  // 0x00a882f0
@@ -2116,7 +2116,7 @@ void cSurfaceRecVector::Destroy()
 namespace EA { namespace Swarm {
 void cDistributeSampleVector::CopyInit(const cDistributeSampleVector& src)
 {
-    VectorDoAllocate(this, 0, src.size(), &src.mAllocatorSlot);
+    VectorDoAllocate(this, src.size(), &src.mAllocatorSlot);
     UninitCopySamplesToOut(&mpEnd, src.mpBegin, src.mpEnd, mpBegin, &src.mAllocatorSlot);
 }
 }}  // namespace EA::Swarm

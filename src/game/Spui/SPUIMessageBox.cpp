@@ -12,8 +12,6 @@ extern "C" char g_1418dd4[];
 #include "cSPUIMessageBox.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
-#include "EA/Stopwatch.h"
-#include <new>
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -243,12 +241,15 @@ struct cSPUIMessageBoxW {
 
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* SP_WindowManager();
+extern "C" void  cSPUILayout_ctor(void*);                    // 0x00810000
 extern "C" void  SPUIHelpers_EndModal(void*, void*, int);
 extern "C" void  SPUIHelpers_UpdateMouseFocus(int);
 extern "C" bool  SP_GetPropertyAsText(int id, int owner, void* out); // 0x006a1360
 extern "C" const wchar_t* cString_GetText(void*);            // 0x006b55c0
 extern "C" void  cString_ctor(void*);                        // 0x006b5060
 extern "C" void  cString_dtor(void*);                        // 0x006b5240
+extern "C" void  EA_Stopwatch_ctor(void*, int);              // 0x0093a560
+extern "C" void  EA_LimitStopwatch_SetTimeLimit(void*, int, int); // 0x0093a480
 struct CStr14_816b20 { u32 m0, m1, m2, m3, m4; };
 struct Helper815310 { void Fn(void* arg); };
 static inline void  Vv1(void* p, int off, int a) {
@@ -339,14 +340,14 @@ CalloutMessageBox* CalloutMessageBox::ctor816cb0(int cb)
     *(u32 volatile*)((char*)this + 0x08) = 0;
     *(void**)((char*)this + 0x00) = (void*)g_1418dd4;
     *(void**)((char*)this + 0x04) = (void*)g_1418dc4;
-    new (&layout) cSPUILayout();
+    ((void(__thiscall*)(void*))cSPUILayout_ctor)(&layout);
     mEnterBtn = -1;
     mEscBtn = -1;
     b2c = 0;
     mResult = 0x1510d07;
     *(u32*)((char*)this + 0x34) = 0;
-    new (stopwatch) EA::Stopwatch(4, false);
-    reinterpret_cast<LimitStopwatchW*>(stopwatch)->SetTimeLimit(0, false);
+    ((void(__thiscall*)(void*, int, bool))EA_Stopwatch_ctor)(stopwatch, 4, false);
+    ((void(__thiscall*)(void*, int, bool))EA_LimitStopwatch_SetTimeLimit)(stopwatch, 0, false);
     mpCallback = (void*)cb;
     *(u8 volatile*)((char*)this + 0x5c) = 1;
     *(u32 volatile*)((char*)this + 0x60) = 0;

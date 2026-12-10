@@ -2883,7 +2883,11 @@ struct HoleTreeDoInsertThunk {
 
 void* HoleTreeDoInsertThunk::DoInsert(void** ppOut, void* pAfter, const int* pRange)
 {
-    FUN_008dbc20(this, 0, ppOut, pAfter, (void*)pRange, 0);
+    struct Flag { bool b; };
+    typedef void* (__thiscall* Fn)(void*, void*, void*, void*, Flag);
+    Flag f;
+    f.b = false;
+    ((Fn)FUN_008dbc20)(this, ppOut, pAfter, (void*)pRange, f);
     return ppOut;
 }
 
