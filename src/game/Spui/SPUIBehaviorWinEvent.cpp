@@ -164,6 +164,8 @@ struct WinEvent {
   void BaseCtor();                       // 0x007fbf40
   void BaseDtor();                       // 0x007fc200
   void BaseSetValue(int);                // 0x007f9ae0
+  void BaseSerUpdate();                  // 0x007fa1d0
+  void SerUpdateWin();                   // 0x007feb70
   __declspec(noinline) WinEvent* Ctor(unsigned type, unsigned winId, bool broadcast); // 0x007ff400
   void* DeletingDtor(unsigned char flags); // 0x007fea90
   bool IsThisType();                     // 0x007fe7a0
@@ -328,27 +330,27 @@ bool SerReadB(SerItem* out, void* src) {
 }
 
 // @ 0x007feb70
-void SerUpdateWin(WinEvent* ev) {
-  ev->BaseSetValue(0);
-  unsigned u = ev->mMessageType;
+void WinEvent::SerUpdateWin() {
+  BaseSerUpdate();
+  unsigned u = mMessageType;
   IMsgServer* s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
-  if (s && ev->mbMessageTargetRegistered) {
-    s->UnregisterTarget(&ev->mDispatcher, u, -9999);
-    ev->mbMessageTargetRegistered = false;
+  if (s && mbMessageTargetRegistered) {
+    s->UnregisterTarget(&mDispatcher, u, -9999);
+    mbMessageTargetRegistered = false;
   }
-  u = ev->mMessageType;
+  u = mMessageType;
   s = static_cast<IMsgServer*>(EA_Messaging_GetServer());
-  if (s && !ev->mbMessageTargetRegistered) {
-    IBehaviorWindow* w = ev->mpWindow;
+  if (s && !mbMessageTargetRegistered) {
+    IBehaviorWindow* w = mpWindow;
     if (w) {
       unsigned winId = w->GetId();
-      if (!ev->IsWinState(winId)) {
-        s->RegisterTarget(&ev->mDispatcher, u);
-        ev->mbMessageTargetRegistered = true;
+      if (!IsWinState(winId)) {
+        s->RegisterTarget(&mDispatcher, u);
+        mbMessageTargetRegistered = true;
       }
     }
   }
-  reinterpret_cast<IBehaviorMsg*>(&ev->mpTarget)->SetStateFlag(0);
+  reinterpret_cast<IBehaviorMsg*>(&mpTarget)->SetStateFlag(0);
 }
 
 // @ 0x007fec00
