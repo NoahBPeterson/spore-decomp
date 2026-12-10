@@ -2062,11 +2062,12 @@ bool WinProcHandlerSubobject::OnMessage(int msg, void* arg)
 // @ 0x007fc600
 bool BehaviorWinProcDispatcher::DispatchWinMsg(EA::COM::IRefCount* win, WinEventMsg* winMsg)
 {
+  BehaviorMsg* filled;
   BehaviorMsg msg;
-  msg.Ctor();
-  BehaviorMsg* filled = FillBehaviorMessage(&msg, win, winMsg);
+  bool ok;
+  filled = FillBehaviorMessage(&msg, win, winMsg);
   mNotifier.Notify(msg.mBasic.mId, filled);
-  bool ok = false;
+  ok = false;
   msg.Dtor();
   return ok;
 }
