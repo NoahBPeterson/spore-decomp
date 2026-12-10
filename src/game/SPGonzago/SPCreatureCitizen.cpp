@@ -487,7 +487,6 @@ public:
 class cSPCreatureCitizen : public cSPCreatureBase_s00c2_2fc0 {
 public:
     void SetBundlePlacement(cBundle* pBundle);
-    Vec3* GetBundlePosition(Vec3* pOut);
     bool IsLeader();
     bool IsBefriended() const;
     int GetToolEffect(uint32_t nToolId);
@@ -499,6 +498,28 @@ public:
     uint8_t mbBundleHidden;                     // 0x1160
     uint8_t mPad1161[0x3d];                     // 0x1161
     void* mpBundle;                             // 0x119e
+};
+struct IPositioned_s00c2_3110 {              // vtable of the embedded spatial object
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual Vec3* GetPosition();                // +0x2c
+};
+struct cCreatureView_s00c2_3110 {               // the creature itself (the bundle holder minus 0x34)
+    struct cSlot { uint32_t mCombatant; };
+    cSlot* FindSlotByCombatant(int nCombatant, uint32_t* pIndex);                          // 0x00c0fa10
+    bool   GetBodyPartPositionAndOrientation(Vec3* pPos, void* pOrient, uint32_t nSlot, bool bWorld);  // 0x00c11b50 (ret 16)
+};
+struct cBundleView_s00c2_3110 {                 // this = creature + 0x34
+    uint8_t mPad00[0x8c];                       // 0x00
+    IPositioned_s00c2_3110 mSpatial_8c;         // 0x8c
+    uint8_t mPad90[0xfce - 0x90];               // 0x90
+    uint8_t mbBundleHidden;                     // 0xfce
+    uint8_t mPadFcf;                            // 0xfcf
+    float mfToolTargetX;                        // 0xfd0
+    float mfToolTargetY;                        // 0xfd4
+    float mfToolTargetZ;                        // 0xfd8
+    Vec3* GetBundlePosition(Vec3* pOut, int nUnused);   // 0x00c23110 (ret 8)
 };
 class cGameNounManager : public IRefCounted_s00c2_2fc0 {
 public:
@@ -1970,7 +1991,7 @@ void cSPCreatureCitizen::SetBundlePlacement(cBundle* pBundle)
     position.mZ = pOrigin->mZ;
 
     Vec3 offset;
-    Vec3* pOffset = GetBundlePosition(&offset);
+    Vec3* pOffset = ((cBundleView_s00c2_3110*)((uint8_t*)this + 0x34))->GetBundlePosition(&offset, 0);
     position.mX = position.mX + pOffset->mX;
     position.mY = pOffset->mY + position.mY;
     position.mZ = pOffset->mZ + position.mZ;
@@ -1993,10 +2014,10 @@ void cSPCreatureCitizen::SetBundlePlacement(cBundle* pBundle)
 }
 
 // @ 0x00c23110
-Vec3* cSPCreatureCitizen::GetBundlePosition(Vec3* pOut)
+Vec3* cBundleView_s00c2_3110::GetBundlePosition(Vec3* pOut, int /*nUnused*/)
 {
     if (mbBundleHidden == 0) {
-        Vec3* pPosition = ((cSpatialObject*)mpSpatialObject)->GetPosition();
+        Vec3* pPosition = mSpatial_8c.GetPosition();
         pOut->mX = pPosition->mX;
         pOut->mY = pPosition->mY;
         pOut->mZ = pPosition->mZ;
@@ -2008,18 +2029,17 @@ Vec3* cSPCreatureCitizen::GetBundlePosition(Vec3* pOut)
         return pOut;
     }
 
-    void* pCreature = GetCreatureChain(this);
-    void* pPart = nullptr;
-    if (pCreature != nullptr)
-        pPart = GetCreatureRoot();
-    if (pPart != nullptr) {
-        Vec3 orientation;
-        GetBundlePosition(pOut);
-        pOut->mX = orientation.mX;
+    void* pTarget = FUN_00cee330(this);
+    int nCombatant = pTarget ? (int)((uint8_t*)pTarget + 0x34) : 0;
+    cCreatureView_s00c2_3110* pCreature = (cCreatureView_s00c2_3110*)((uint8_t*)this - 0x34);
+    cCreatureView_s00c2_3110::cSlot* pSlot = pCreature->FindSlotByCombatant(nCombatant, 0);
+    if (pSlot != nullptr) {
+        Vec3 orientation[2];
+        pCreature->GetBodyPartPositionAndOrientation(pOut, orientation, pSlot->mCombatant, true);
         return pOut;
     }
 
-    Vec3* pPosition = ((cSpatialObject*)mpSpatialObject)->GetPosition();
+    Vec3* pPosition = mSpatial_8c.GetPosition();
     pOut->mX = pPosition->mX;
     pOut->mY = pPosition->mY;
     pOut->mZ = pPosition->mZ;
