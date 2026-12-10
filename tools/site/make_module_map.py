@@ -5,7 +5,8 @@ belongs to, for the per-module bars on the public progress site.
 Maintainer tool: it reads work/migrate/modmap.json (made from the development build's debug database) and
 work/kinds.json (tools/status.py's function kinds), which are not in the repository.  A function modmap does not
 assign falls back, in order, to:
-  - its open-source library (symbols/lib_names.txt): "Open-source libraries";
+  - its open-source library (symbols/lib_names.txt): "Open-source libraries" (for OpenSSL and the other C libraries,
+    which the linker put in one block, this comes before modmap);
   - compiler-generated code: an entry of the C runtime's dynamic-initializer table, a global's atexit destructor or a
     jump thunk (status.py kind "global"), and anything else unassigned in the block the linker put after the
     initializers (atexit destructors, exception-handling funclets): "Compiler-generated code";
@@ -35,11 +36,13 @@ def main():
     M = MM["functions"]
     gaps = sorted((int(g["lo"], 16), int(g["hi"], 16), g.get("before") or "", g.get("after") or "") for g in MM.get("gaps", []))
     los = [g[0] for g in gaps]
-    libs = set()
+    libs, cblock = set(), set()     # cblock: OpenSSL and the other C libraries, which the linker put in one block
     for line in open(os.path.join(ROOT, "symbols", "lib_names.txt")):
         p = line.split("#", 1)[0].split()
         if len(p) >= 2:
             libs.add(int(p[0], 16))
+            if p[1].startswith(("lib_openssl::", "lib_cblock::")) and 0x01170000 <= int(p[0], 16) < 0x011e2000:
+                cblock.add(int(p[0], 16))
     try:
         kinds = json.load(open(os.path.join(ROOT, "work", "kinds.json")))
     except OSError:
@@ -52,6 +55,8 @@ def main():
         return "EA sound library" if top in SOUND_DIRS else top
 
     def module(va):
+        if va in cblock:            # surer than modmap, which reaches this block only by its neighbours' guesses
+            return LIBS
         top = topdir((M.get("%08x" % va) or {}).get("module") or "")
         if top:
             return top
@@ -120,7 +125,8 @@ def main():
         return None
 
     def fill():
-        """An unattributed run with the same directory on both sides takes it (holdout: 29,180 right, 51 wrong)."""
+        """An unattributed run with the same directory on both sides takes it (holdout: 29,180 right, 51 wrong), as
+        does a short one inside the block of C libraries."""
         add, i = {}, 0
         while i < len(vas):
             if lab[vas[i]] != OTHER:
@@ -130,7 +136,8 @@ def main():
             while j < len(vas) and lab[vas[j]] == OTHER:
                 j += 1
             b4, af = (lab[vas[i - 1]] if i else None), (lab[vas[j]] if j < len(vas) else None)
-            if b4 and b4 == af and b4 not in skip:
+            if b4 and b4 == af and (b4 not in skip or
+                                    (b4 == LIBS and j - i <= 4 and vas[i - 1] in cblock and vas[j] in cblock)):
                 add.update((vas[k], b4) for k in range(i, j))
             i = j
         return add
