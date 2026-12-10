@@ -16,6 +16,7 @@
 #include "EA/Allocator/ZoneObject.h"
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
+#include "sse_helpers.h"
 
 using EA::ArgScript::cError;
 using EA::ArgScript::cExpression;
@@ -50,13 +51,17 @@ extern "C" long double __cdecl CIpow();
 
 typedef eastl::hash_map<eastl::string8, EA::AutoRefCount<cExprFunction>, eastl::hash<eastl::string8>, eastl::equal_to<eastl::string8>, eastl::allocator, 0>::node_type ExprMapNode;
 
-extern char         gEmptyString[];
+extern "C" char     g_1667bac[];        // 0x01667bac eastl empty-string sentinel
+extern "C" char     g_13ebb38[];        // 0x013ebb38 allocator.h file name
+extern "C" char     g_141b18c[];        // 0x0141b18c "ArgScript"
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n); // 0x011e0744 CRT memcpy
 extern void*        g_TI_cError;        // 0x014f9174 (ThrowInfo of cError)
 extern ExprMapNode* gEmptyBucketArray[]; // 0x0154df28
 extern float gOne;               // 0x01485720
 extern float gTwo;               // 0x01470f1c
 
-__declspec(noreturn) void __cdecl CxxThrowException(void* obj, void* throwInfo); // 0x011e0912
+__declspec(noreturn)
+void __cdecl CxxThrowException(void* obj, void* throwInfo); // 0x011e0912
 void   __cdecl ThrowCError(void* out, const char* fmt, ...);                      // 0x0052df30
 double __cdecl ParseReal(const char* s, const char** end);                        // 0x0092dc50
 float  __cdecl ExpF(float x);                                                     // 0x00571cc0
@@ -67,13 +72,10 @@ namespace eastl {
 bool operator==(const string8& a, const char* b); // 0x00555020
 }
 
-extern float kPi; // 0x01548a1c
+extern float g_1548a1c; // 0x01548a1c
 static const float kDegToRad = 0.0055555557f; // 1/180
 static const float kRadToDeg = 180.0f;
 
-static const char g_allocFile[] =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-static const char g_allocName[] = "ArgScript";
 
 struct ExprString : public eastl::string8 {
     void RangeInitialize(unsigned n); // 0x00475ab0
@@ -109,21 +111,22 @@ struct ExprName : public eastl::string8 {
 struct ScopedString8 : public eastl::string8 {
     ScopedString8()
     {
-        mpBegin    = gEmptyString;
+        mpBegin    = g_1667bac;
         mpEnd      = mpBegin;
         mpCapacity = mpBegin + 1;
     }
-    ScopedString8(const char* first, const char* last)
+    __forceinline ScopedString8(const char* first, unsigned nLength)
     {
+        const char* last = first + nLength;
         unsigned n = static_cast<unsigned>(last - first) + 1;
         if (n <= 1) {
-            mpBegin    = gEmptyString;
-            mpCapacity = gEmptyString + 1;
+            mpBegin    = g_1667bac;
+            mpCapacity = g_1667bac + 1;
         } else {
-            mpBegin    = static_cast<char*>(EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1));
+            mpBegin    = static_cast<char*>(EASTL_allocator_allocate(n, g_141b18c, 0, 0, g_13ebb38, 0xd1));
             mpCapacity = mpBegin + n;
         }
-        memcpy(mpBegin, first, static_cast<unsigned>(last - first));
+        FUN_011e0744(mpBegin, first, static_cast<unsigned>(last - first));
         mpEnd  = mpBegin + (last - first);
         *mpEnd = 0;
     }
@@ -431,7 +434,7 @@ float cExpression::EvalRealNumber(const char*& p)
     }
     ExprName name(start, static_cast<unsigned>(p - start), ExprAlloc());
     for (int _w = 1; _w; _w = 0) {}
-    if (name == "pi")    return kPi;
+    if (name == "pi")    return g_1548a1c;
     else if (name == "e")     return exp(1.0f);
     else if (name == "sqrt")  return sqrt(EvalRealParentheses(p));
     else if (name == "exp")   return ExpF(EvalRealParentheses(p));
@@ -443,18 +446,18 @@ float cExpression::EvalRealNumber(const char*& p)
     else if (name == "asin")  return asin(EvalRealParentheses(p));
     else if (name == "acos")  return acos(EvalRealParentheses(p));
     else if (name == "atan")  return atan(EvalRealParentheses(p));
-    else if (name == "sind")  return sin(EvalRealParentheses(p) * kPi * kDegToRad);
-    else if (name == "cosd")  return cos(EvalRealParentheses(p) * kPi * kDegToRad);
-    else if (name == "tand")  return tan(EvalRealParentheses(p) * kPi * kDegToRad);
-    else if (name == "dasin") return asin(EvalRealParentheses(p)) / kPi * kRadToDeg;
-    else if (name == "dacos") return acos(EvalRealParentheses(p)) / kPi * kRadToDeg;
-    else if (name == "datan") return atan(EvalRealParentheses(p)) / kPi * kRadToDeg;
+    else if (name == "sind")  return sin(EvalRealParentheses(p) * g_1548a1c * kDegToRad);
+    else if (name == "cosd")  return cos(EvalRealParentheses(p) * g_1548a1c * kDegToRad);
+    else if (name == "tand")  return tan(EvalRealParentheses(p) * g_1548a1c * kDegToRad);
+    else if (name == "dasin") return asin(EvalRealParentheses(p)) / g_1548a1c * kRadToDeg;
+    else if (name == "dacos") return acos(EvalRealParentheses(p)) / g_1548a1c * kRadToDeg;
+    else if (name == "datan") return atan(EvalRealParentheses(p)) / g_1548a1c * kRadToDeg;
     else if (name == "floor") return floor(EvalRealParentheses(p));
     else if (name == "ceil")  return CeilToFloat(EvalRealParentheses(p));
     else if (name == "sqr")   { float x = EvalRealParentheses(p); return x * x; }
     else if (name == "pow")   { float x, y; EvalRealParentheses2(p, x, y); return pow(x, y); }
     else if (name == "atan2") { float x, y; EvalRealParentheses2(p, x, y); return atan2(x, y); }
-    else if (name == "datan2"){ float x, y; EvalRealParentheses2(p, x, y); return atan2(x, y) / kPi * kRadToDeg; }
+    else if (name == "datan2"){ float x, y; EvalRealParentheses2(p, x, y); return atan2(x, y) / g_1548a1c * kRadToDeg; }
 
     ExprHashtable* tbl = reinterpret_cast<ExprHashtable*>(&mFunctions);
     ExprNode* it = tbl->find(name).mpNode;
@@ -505,6 +508,7 @@ void cExpression::EvalString(const char*& p, eastl::string8* out)
         if (*p != ')') {
             char buf[16];
             ThrowCError(buf, "Expected '%c'", ')');
+            CxxThrowException(buf, &g_TI_cError);
         }
         ++p;
         return;
@@ -649,9 +653,8 @@ float cExpression::EvalRealTerm(const char*& p)
                 d = static_cast<float>(pow(static_cast<double>(d), static_cast<double>(EvalRealFactor(p))));
             }
             if (c == '%') {
-                float q = acc / d;
-                float r = static_cast<float>(floor(static_cast<double>(q)) * static_cast<double>(d));
-                acc = acc - r;
+                double r = floor(static_cast<double>(acc) / static_cast<double>(d)) * static_cast<double>(d);
+                acc = static_cast<float>(static_cast<double>(acc) - r);
             } else {
                 acc = acc * d;
             }
@@ -744,51 +747,51 @@ int cExpression::EvalIntNumber(const char*& p)
     if (isdigit(static_cast<unsigned char>(*p))) {
         while (*p == '0' && isdigit(static_cast<unsigned char>(p[1])))
             ++p;
-        return static_cast<int>(strtoul(p, const_cast<char**>(&p), 0));
+        char* end;
+        unsigned long v = strtoul(p, &end, 0);
+        p = end;
+        return static_cast<int>(v);
     }
     if (*p == '(')
         return EvalIntParentheses(p);
-    if (!isalpha(static_cast<unsigned char>(*p)))
-        throw cError("Bad integer expression");
-    const char* start = p;
-    ++p;
-    while (isalnum(static_cast<unsigned char>(*p)) || *p == '_')
+    if (isalpha(static_cast<unsigned char>(*p))) {
+        const char* start = p;
         ++p;
-    ScopedString8 name(start, p);
+        while (isalnum(static_cast<unsigned char>(*p)) || *p == '_')
+            ++p;
+        ScopedString8 name(start, static_cast<unsigned>(p - start));
 
-    if (name == "abs") {
-        int v = EvalIntParentheses(p);
-        return v < 0 ? -v : v;
-    }
-    if (name == "floor") {
-        float x = EvalRealParentheses(p);
-        int i = static_cast<int>(x);
-        if (x < static_cast<float>(i))
-            --i;
-        return i;
-    }
-    if (name == "ceil") {
-        float x = EvalRealParentheses(p);
-        int i = static_cast<int>(x);
-        if (static_cast<float>(i) < x)
-            ++i;
-        return i;
-    }
-    if (name == "round")
-        return static_cast<int>(EvalRealParentheses(p));
-    if (name == "sqr") {
-        int v = EvalIntParentheses(p);
-        return v * v;
-    }
-    if (name == "true" || name == "on")
-        return 1;
-    if (name == "false" || name == "off")
-        return 0;
+        if (name == "abs") {
+            int v = EvalIntParentheses(p);
+            return v < 0 ? -v : v;
+        }
+        if (name == "floor") {
+            return SseFloorToInt(EvalRealParentheses(p));
+        }
+        if (name == "ceil") {
+            return SseCeilToInt(EvalRealParentheses(p));
+        }
+        if (name == "round")
+            return SseRoundToInt(EvalRealParentheses(p));
+        if (name == "sqr") {
+            int v = EvalIntParentheses(p);
+            return v * v;
+        }
+        if (name == "true" || name == "on")
+            return 1;
+        if (name == "false" || name == "off")
+            return 0;
 
-    ExprNode* node = FindExprNode(this, name);
-    if (node != 0)
-        return reinterpret_cast<cExprFunction*>(node->mpObj)->EvalInt(p, this);
-    throw cError("Unknown int function '%s'", name.mpBegin);
+        ExprNode* it = FindExprNode(this, name);
+        if (it != 0)
+            return reinterpret_cast<cExprFunction*>(it->mpObj)->EvalInt(p, this);
+        char buf[16];
+        ThrowCError(buf, "Unknown int function '%s'", name.mpBegin);
+        CxxThrowException(buf, &g_TI_cError);
+    }
+    char buf[16];
+    ThrowCError(buf, "Bad integer expression");
+    CxxThrowException(buf, &g_TI_cError);
 }
 
 // @ 0x0083e9d0
@@ -886,19 +889,25 @@ int cExpression::EvalBool(const char*& p)
         return EvalBoolParentheses(p);
     if (isalpha(static_cast<unsigned char>(*p))) {
         const char* start = p;
-        ++p;
-        while (isalnum(static_cast<unsigned char>(*p)) || *p == '_')
-            ++p;
-        ScopedString8 name(start, p);
-        if (name == "true" || name == "on")
+        const char* q = start + 1;
+        while (isalnum(static_cast<unsigned char>(*q)) || *q == '_')
+            ++q;
+        ScopedString8 name(start, static_cast<unsigned>(q - start));
+        if (name == "true" || name == "on") {
+            p = q;
             return 1;
-        if (name == "false" || name == "off")
+        }
+        if (name == "false" || name == "off") {
+            p = q;
             return 0;
-        ExprNode* node = FindExprNode(this, name);
-        if (node != 0)
-            return reinterpret_cast<cExprFunction*>(node->mpObj)->EvalBool(p, this);
+        }
+        ExprNode* it = FindExprNode(this, name);
+        if (it != 0) {
+            p = q;
+            return reinterpret_cast<cExprFunction*>(it->mpObj)->EvalBool(p, this);
+        }
     }
-    return static_cast<unsigned char>(EvalIntExpression(p));
+    return EvalIntExpression(p);
 }
 
 // @ 0x0083edc0
@@ -967,7 +976,7 @@ int cExpression::EvalBoolFactor(const char*& p)
         ++p;
         while (isalpha(static_cast<unsigned char>(*p)))
             ++p;
-        ScopedString8 name(start, p);
+        ScopedString8 name(start, static_cast<unsigned>(p - start));
         if (name == "not") {
             int v = EvalBoolFactor(p);
             return (v == 0);
@@ -990,7 +999,7 @@ int cExpression::EvalBoolTerm(const char*& p)
         ++p;
         while (isalpha(static_cast<unsigned char>(*p)))
             ++p;
-        ScopedString8 name(start, p);
+        ScopedString8 name(start, static_cast<unsigned>(p - start));
         if (name == "and") {
             int v = EvalBoolFactor(p);
             result = (v != 0) && (result != 0);
@@ -1015,7 +1024,7 @@ int cExpression::EvalBoolExpression(const char*& p)
         ++p;
         while (isalpha(static_cast<unsigned char>(*p)))
             ++p;
-        ScopedString8 name(start, p);
+        ScopedString8 name(start, static_cast<unsigned>(p - start));
         if (name == "or") {
             int v = EvalBoolTerm(p);
             result = (v != 0) || (result != 0);

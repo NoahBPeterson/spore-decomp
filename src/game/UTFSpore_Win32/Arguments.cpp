@@ -30,7 +30,8 @@ inline void CopyElems(const char** first, const char** last, const char** dest) 
 inline void CopyElems(cOptionArgInfo* first, cOptionArgInfo* last, cOptionArgInfo* dest) {
     CopyOptionArgInfo(first, last, dest);
 }
-__declspec(noreturn) void __cdecl CxxThrow(void*, void*);                  // 0x011e0912 _CxxThrowException
+__declspec(noreturn)
+void __cdecl CxxThrow(void*, void*);                  // 0x011e0912 _CxxThrowException
 struct cOptionArgInfo {
     char* mName;                 // +0
     int   mFirstArgumentIndex;   // +4
@@ -248,6 +249,14 @@ void cArguments::GatherUnprocessed(void* outList)
     }
 }
 
+void __cdecl ConstructCError(void* pOut, const char* pFormat, ...);     // 0x0052df30 (SP::cError ctor)
+static __forceinline void ThrowArgError(const char* pMessage)
+{
+    char err[0x10];
+    ConstructCError(err, pMessage);
+    CxxThrow(err, (void*)g_14f9174);
+}
+
 // @ 0x008383c0
 void cArguments::SplitIntoArguments(const char* text)
 {
@@ -273,14 +282,14 @@ void cArguments::SplitIntoArguments(const char* text)
                 if (depth == 0 && p != q) { tokenEnded = true; break; }
                 do {
                     ++q;
-                    if (*q == 0) throw cError("missing end quote");
+                    if (*q == 0) ThrowArgError("missing end quote");
                 } while (*q != '"');
                 if (depth == 0) { tokenEnded = true; break; }
             } else if (ch == '(') {
                 if (depth == 0 && p != q) { tokenEnded = true; break; }
                 ++depth;
             } else if (ch == ')') {
-                if (depth == 0) throw cError("unexpected ')'");
+                if (depth == 0) ThrowArgError("unexpected ')'");
                 --depth;
                 if (depth == 0) { tokenEnded = true; break; }
             } else if (depth == 0 && isspace(ch)) {
@@ -289,14 +298,14 @@ void cArguments::SplitIntoArguments(const char* text)
             }
             ++q;
         } while (*q != 0);
-        if (!tokenEnded && depth != 0) throw cError("missing ')'");
+        if (!tokenEnded && depth != 0) ThrowArgError("missing ')'");
         unsigned n = q - p;
         if (*p == '"' || *p == '(') {
             ++p;
             ++q;
             --n;
         }
-        if (isOption && n == 1) throw cError("option has no label");
+        if (isOption && n == 1) ThrowArgError("option has no label");
         if (isalpha((unsigned char)p[1]) && isOption) {
             opts->push_back(cOptionArgInfo());
             cOptionArgInfo* e = mOptionArguments.mpEnd - 1;

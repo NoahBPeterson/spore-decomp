@@ -15,7 +15,7 @@ bool ReadUint16(IStream* pStream, uint16_t* pData, uint32_t count, int endianSou
 bool ReadInt32(IStream* pStream, int32_t* pData, uint32_t count, int endianSource);              // 0x0093a780
 bool ReadUint64(IStream* pStream, uint64_t* pData, uint32_t count, int endianSource);            // 0x0093a800
 bool HasRoom(IStream* pStream, int nElements, int nElementSize);                                 // 0x0093a890
-uint32_t ReadLine(IStream* pStream, char* pLine);                                                // 0x0093a8b0
+uint32_t ReadLine(IStream* pStream, char* pLine, uint32_t nLineLength);                          // 0x0093a8b0
 bool StreamWrite(IStream* pStream, const void* pData, uint32_t nSize);                           // 0x0093a9a0
 bool WriteUint16(IStream* pStream, const uint16_t* pData, uint32_t count, int endianDest);       // 0x0093a9d0
 bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endianDest);       // 0x0093aa70
