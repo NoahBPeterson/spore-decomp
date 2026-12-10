@@ -784,6 +784,7 @@ struct NetObj {
     uint32_t GetEventFlags() const;
     void  FUN_00e00db0(float dt);
     char  FUN_00e00e90(uint32_t msg, void* arg);
+    char  FUN_00e01750(void* pWin, void* pMsg);   // 0x00e01750 (window message handler)
     uint8_t pad00[0x10];
     float   f10;         // +0x10
     float   f14;         // +0x14
@@ -1396,10 +1397,64 @@ void* NetObj::DelDtor(unsigned int flags)
 }
 
 // @ 0x00e01750
-char Dispatch(void* self, void* win, void* msg)
+extern "C" void  __fastcall FUN_00b5f950(void** pRef, int unused, void* pObject);   // 0x00b5f950 (AutoRefCount::operator=)
+extern "C" void* __cdecl    FUN_005ca960(void* pWin);                                // 0x005ca960 (interface_cast to IWinButton)
+extern "C" void* __cdecl    FUN_005c2570(void** pRef);                               // 0x005c2570 (interface_cast to IWinButton)
+struct MsgSrvHandlers {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void AddHandler(void* pHandler, uint32_t msg);                           // +0x20
+    virtual void v09(); virtual void v0a();
+    virtual void RemoveHandler(void* pHandler, uint32_t msg, int priority);          // +0x2c
+};
+struct IButtonState {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual int  GetFlags();                                                         // +0x20
+    virtual void SetFlags(int flags);                                                // +0x24
+    virtual void v0a();
+    virtual int  GetState();                                                         // +0x2c
+    virtual void SetState(int state);                                                // +0x30
+};
+char NetObj::FUN_00e01750(void* pWin, void* pMsg)
 {
-    // Large switch; see nonmatching.txt.
-    (void)self; (void)win; (void)msg;
+    switch (*(int*)((char*)pMsg + 8)) {
+    case 0xc:
+        FUN_00e00db0(0.0f);
+        break;
+    case 0x11: {
+        FUN_00b5f950(&p2c, 0, pWin);
+        FUN_00b5f950(&p30, 0, ((VFnPUI)VSLOT(pWin, 0xf0))(pWin, 0x5ac5f58, 1));
+        void* pHandler = this ? (char*)this + 0xc : 0;
+        ((MsgSrvHandlers*)SP_MessageServer())->AddHandler(pHandler, 0x656435b);
+        break;
+    }
+    case 0x12: {
+        void* pHandler = this ? (char*)this + 0xc : 0;
+        ((MsgSrvHandlers*)SP_MessageServer())->RemoveHandler(pHandler, 0x656435b, -9999);
+        if (p2c) {
+            void* pOld = p2c;
+            p2c = 0;
+            ((VFnV)VSLOT(pOld, 4))(pOld);
+        }
+        if (p30) {
+            void* pOld = p30;
+            p30 = 0;
+            ((VFnV)VSLOT(pOld, 4))(pOld);
+        }
+        break;
+    }
+    case 0x13:
+        if (pWin == p2c && p30 != 0) {
+            IButtonState* pFrom = (IButtonState*)FUN_005ca960(pWin);
+            IButtonState* pTo = (IButtonState*)FUN_005c2570(&p30);
+            pTo->SetState(pFrom->GetState());
+            pTo->SetFlags(pFrom->GetFlags());
+        }
+        break;
+    default:
+        break;
+    }
     return 0;
 }
 
