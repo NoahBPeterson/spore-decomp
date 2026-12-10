@@ -429,12 +429,12 @@ int  __cdecl Sprintf8(char* dst, const char* fmt, ...);                         
 void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                              // 0xf473a0
 void  __cdecl EA_Free(void* p);                                                     // 0xf47380
-bool  __cdecl FUN_0061e040(void* dst, int a);                                       // 0x61e040
-void  __cdecl FUN_0061e430(void* out, void* in);                                    // 0x61e430
-void  __cdecl FUN_0061eba0(void);                                                   // 0x61eba0
-void  __cdecl FUN_0061ec30(void);                                                   // 0x61ec30
-void* __cdecl FileStream_ctor(void* self, void* path);                              // 0x931e10
-void* __cdecl EncryptedStream_ctor(void* self, void* stream);                       // 0x609790
+struct FileStreamCtor {
+  void* Ctor(void* path);                                                           // 0x00931e10
+};
+struct EncryptedStreamCtor {
+  void* Ctor(void* stream);                                                         // 0x00609790
+};
 void  __cdecl File_Remove(void* path);                                              // 0x931fd0
 void* __cdecl JobManager();                                                         // 0x68f4d0
 void  __cdecl Job_Queue(void* item);                                                // 0x6b47a0
@@ -547,6 +547,7 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   uint32_t mLimit;        // +0x6c
   void*    mPad70[3];     // +0x70
 
+  bool FUN_0061e040(void* dst, int a);      // 0061e040
   void OnPoll(void* pFeed);                 // 0061f3a0
   bool Pump(void* pA);                      // 0061f530
   bool Load(void* arg);                     // 0061f670
@@ -1409,7 +1410,7 @@ bool cFeedManager::Load(void* arg)
   if (!FUN_0061e040(path, 0)) return true;
 
   void* fs = EA_Allocate(0x22c, "Pollinator", 0, 0, 0, 0);
-  if (fs) fs = FileStream_ctor(fs, path);
+  if (fs) fs = ((FileStreamCtor*)fs)->Ctor(path);
   void* old = mpStream;
   if (fs != old) {
     if (fs) ((FRef_V)Vt(fs)[1])(fs);
@@ -1418,7 +1419,7 @@ bool cFeedManager::Load(void* arg)
   }
 
   void* es = EA_Allocate(0xb0, "Pollinator", 0, 0, 0, 0);
-  if (es) es = EncryptedStream_ctor(es, mpStream);
+  if (es) es = ((EncryptedStreamCtor*)es)->Ctor(mpStream);
   old = mpOut;
   if (es != old) {
     if (es) ((FRef_V)Vt(es)[1])(es);
@@ -1428,7 +1429,7 @@ bool cFeedManager::Load(void* arg)
 
   // Decoded stream name: wide-path -> char buffer.
   char name[0x1c];
-  FUN_0061e430(name, path);
+  SP::Pollen::ConvertToString8(name, (const wchar_t*)path);
   bool ok = (*(bool(__thiscall*)(void*, void*))Vt(mpOut)[15])(mpOut, name);  // +0x3c
   if (ok)
     ok = ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0);              // +0x4c
@@ -1452,8 +1453,11 @@ bool cFeedManager::Load(void* arg)
     }
     for (uint32_t i = 0; i < patLen; ++i) strBeg[i] = pat[i];
     strBeg[patLen] = 0;
-    FUN_0061eba0();     // TrimLeft on the marker
-    FUN_0061ec30();     // TrimRight on the marker
+    SP::Pollen::String8 marker;
+    marker.mpBegin = strBeg; marker.mpEnd = strBeg + patLen; marker.mpCapacity = strCap; marker.mAllocator = 0;
+    marker.TrimLeft();
+    marker.TrimRight();
+    strBeg = marker.mpBegin;
 
     // Scan the stream for the marker.  `match` is the running match offset into
     // the marker; `lastMatch` records the byte offset one past the match.
@@ -1470,7 +1474,7 @@ bool cFeedManager::Load(void* arg)
           uint16_t m = (uint16_t)match;
           ++match;
           if (strBeg[m] == readbuf[i]) {
-            if ((uint16_t)match == (uint16_t)(-(int)strBeg)) {  // == patLen
+            if ((uint16_t)match == (uint16_t)(marker.mpEnd - strBeg)) {  // == the trimmed marker length
               found = (int)(i + 1) + consumed;
               match = 0;
             }
