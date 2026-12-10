@@ -442,7 +442,6 @@ void cSlotPool_s0102_f0d0::FUN_0102f340()
     int* self = (int*)this;
     bool desc = g_15fd918->GetDescription(0x60476f2);
     KeyMap set;
-    set.KeyMap::KeyMap();
     uint want = ((uint)self[8] + 1) & ~(uint)self[8] & 7;
     if (want != 0) {
         uint idx = (uint)(float)want;                 // the compiler's float->int exponent trick
@@ -482,10 +481,10 @@ void cSlotPool_s0102_f0d0::FUN_0102f4a0()
     int* self = (int*)this;
     bool desc = g_15fd918->GetDescription(0x60476f2);
     KeyMap set;
-    set.KeyMap::KeyMap();
     uint want = ((uint)self[0x57] + 1) & ~(uint)self[0x57] & 7;
     if (want != 0) {
-        uint idx = (uint)(float)want;
+        float fw = (float)want;
+        uint idx = ((*(uint*)&fw) >> 23) - 0x7f;      // exponent of (float)want = bit index
         int* e = (int*)((char*)self + (idx * 3 + 0x4b) * 4);
         self[idx + 0x54] = 0;                         // +0x150
         LayoutSet_dtor(e, 0);
