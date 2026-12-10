@@ -9,7 +9,7 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast (x87 fsqrt/fdiv for 1/sqrt, SSE for the rest).
 //
-// @ 0x00b86a10
+// 0x00b86a10
 
 #include <intrin.h>
 #include <string.h>
