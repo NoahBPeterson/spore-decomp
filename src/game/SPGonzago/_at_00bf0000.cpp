@@ -890,7 +890,7 @@ struct CityEventSub
 struct VehicleFactory
 {
     void* CreateVehicle(void* p2, void* p3, void* p4, void* p5,
-                        void* p6, void* p7);  // 0x00bf57b0
+                        void* p6, void* p7, bool bRecord);  // 0x00bf57b0
 };
 struct VecC
 {
@@ -3924,7 +3924,7 @@ void FeedbackSink::AddPair(void* obj)
 }
 
 // @ 0x00bf57b0
-void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void* p6, void* p7)
+void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void* p6, void* p7, bool bRecord)
 {
     void* mgr = FUN_00b3d300();
     void* noun = ((void* (__thiscall*)(void*, void*))FUN_00b20c60)
@@ -3974,14 +3974,14 @@ void* VehicleFactory::CreateVehicle(void* p2, void* p3, void* p4, void* p5, void
 
     ((void (__thiscall*)(void*, void*))_vt(vehicle, 0x0c))(vehicle, (void*)0x01186577);
 
-    if ((unsigned char)(int)p2 != 0) {
+    if (bRecord) {
         void* planet = FUN_01021260_s00bf_51d0();
         if (planet != 0) {
             void* id = ((void* (__thiscall*)(void*))_vt(this, 0x4c))(this);
             void* planetData = ((void* (__thiscall*)(void*, void*))FUN_00c71040)
                                    (planet, id);
             if (planetData != 0) {
-                void* recorder = operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+                void* recorder = EAAllocate(0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
                 void* snapshot = 0;
                 if (recorder != 0)
                     snapshot = ((void* (__thiscall*)(void*, void*))FUN_00ff0db0)

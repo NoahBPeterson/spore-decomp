@@ -124,6 +124,7 @@ struct C103 {
     void  FillCounts();                    // 0x00d07770
     void* Destroy(u8 flags);               // 0x00d07890
     u8    CreateLayout(void* param);       // 0x00d078d0
+    u8    CreateLayoutB(void* param);      // 0x00d075d0
     void* Init(void* param);               // 0x00d07a40
     u8    PickEventId();                   // 0x00d07ab0
     int   GetValue(int which);             // 0x00d07bb0
@@ -347,13 +348,6 @@ void* __thiscall cCountedSlot2::FUN_00d07590(uint32_t flags)
 }
 }  // namespace SP
 
-// @ 0x00d075d0
-namespace SP {
-void __fastcall FUN_00d075d0(void* this_, int unused)
-{
-    (void)this_;
-}
-}  // namespace SP
 
 // @ 0x00d07770
 extern "C" char g_countFormat_13f01bc[];    // 0x013f01bc the UTF-16 count format
@@ -390,6 +384,47 @@ void C103::FillCounts()
         FUN_009399c0(buf, g_countFormat_13f01bc, c);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
+}
+
+extern "C" char g_13eb430[];                          // 0x013eb430 allocation name
+void* __cdecl EAAllocate(unsigned size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
+
+// @ 0x00d075d0
+u8 C103::CreateLayoutB(void* param)
+{
+    char* p = (char*)this;
+    void* mem = EAAllocate(0x18, g_13eb430, 0, 0, 0, 0);
+    void* dlg = (mem != 0) ? ((Ext*)mem)->DialogCtor() : 0;
+
+    void* old = *(void**)(p + 4);
+    if (dlg != old) {
+        if (dlg != 0) (*(void(__thiscall**)(void*))((char*)*(void**)dlg + 4))(dlg);
+        *(void**)(p + 4) = dlg;
+        if (old != 0) (*(void(__thiscall**)(void*))((char*)*(void**)old + 8))(old);
+    }
+
+    int key[3];
+    key[2] = 0x40464100;
+    key[1] = 0x0510a95b;
+    key[0] = 0xae4e7b5b;
+    Ext* lay = (Ext*)*(void**)(p + 4);
+    if (lay->LayoutInit(key, 1, 0x5b598fa) == 0) return 0;
+
+    ((Ext*)*(void**)(p + 4))->SetParentWin(param, 1, 0x5b598fa);
+
+    void* w = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x53439d0, 1);
+    if (w != 0) {
+        void** vt = *(void***)w;
+        float* r = (float*)(*(void*(__thiscall**)(void*))((char*)vt + 0x34))(w);
+        (*(void(__thiscall**)(void*, float, float))((char*)vt + 0x64))(w, -(r[2] - r[0]), 0.0f);
+    }
+
+    u32 col = FUN_00458a40(FUN_00b6f0c0(0x53dbcf1));
+    void* a = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x6270a65, 1);
+    if (a != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)a + 0x5c))(a, col);
+    void* b = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x6270a66, 1);
+    if (b != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)b + 0x5c))(b, col);
+    return 1;
 }
 
 // @ 0x00d07890
