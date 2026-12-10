@@ -60,8 +60,8 @@ public:
     virtual void v0();                 // vt[0]
     virtual void v1();                 // vt[1]
     virtual void v2(void* cfg);        // vt[2] (+0x8)
-    Decoder* CtorB00();                // 0x0113fb00
-    Decoder* CtorA50();                // 0x0113fa50
+    Decoder* FUN_0113fb00();                // 0x0113fb00
+    Decoder* FUN_0113fa50();                // 0x0113fa50
 };
 
 // SNDPKTPLAY_submit reads count at +4 and the per-channel offset table at +0xc.
@@ -142,11 +142,12 @@ void FUN_0112ebf0(char* p)
     *(char*)(p + 0x1c) = (char)RoundToInt(**(f32**)(*(int*)(p + 0x14) + 0xc) * 127.0f);
 
     // Retail re-reads the channel count from +0x8e on every iteration (`movzbl 0x8e(%esi),%edx`
-    // at the bottom of the loop) while the 6*count table offset is hoisted once, so a count
-    // that the destination array overlaps terminates the loop early. Taking a local copy ran
+    // at the bottom of the loop) while the address of the 6*count table row is hoisted once, so a
+    // count that the destination array overlaps terminates the loop early. Taking a local copy ran
     // a full count and wrote over +0xa0 (the decoder id) with channel data.
+    const u8* channelRow = g_channelOrder + (u32)*(u8*)(p + 0x8e) * 6;
     for (int i = 0; i < (int)*(u8*)(p + 0x8e); ++i)
-        *(short*)(p + 0x30 + i * 2) = (u16)(g_channelOrder[i + (u32)*(u8*)(p + 0x8e) * 6] << 8);
+        *(short*)(p + 0x30 + i * 2) = (u16)(channelRow[i] << 8);
 
     uVar4 = FUN_0113f250(*(u32*)(p + 0xa0), (void*)(p + 0x8c), (void*)(p + 0x28), puVar1);
     *(int*)(p + 0xa4) = (int)uVar4;
@@ -155,32 +156,20 @@ void FUN_0112ebf0(char* p)
         FUN_0113fba0(uVar4, 0);
 
     // Switch on the decoder kind. Only the arms that picked a decoder store it into +0xac
-    // (0x112ee59 `mov %eax,0xac(%esi)`); kind 1 and any other value jump straight to the
-    // shared tail at 0x112ee5f, which used to be modelled as storing uVar4 again -- that
-    // wrote the SNDPKTPLAY_start result (often 0xfffffff6) into +0xac and then dereferenced
-    // it, faulting where retail calls through whatever the caller had left there.
+    // (0x112ee59 `mov %eax,0xac(%esi)`); kind 1 and any other value keep whatever the caller left there.
     short sVar3 = *(short*)(p + 0xc2);
-    if (sVar3 != 1)
+    if (sVar3 == 2)
     {
-        if (sVar3 == 2)
-        {
-            int iVar5 = FUN_011402c0(0x18);
-            if (iVar5 == 0) uVar4 = 0;
-            else uVar4 = (u32)((Decoder*)iVar5)->CtorB00();
-        }
-        else if (sVar3 == 3)
-        {
-            int iVar5 = FUN_011402c0(0x18);
-            if (iVar5 == 0) uVar4 = 0;
-            else uVar4 = (u32)((Decoder*)iVar5)->CtorA50();
-        }
-        else
-        {
-            goto LAB_ee5f;
-        }
+        int iVar5 = FUN_011402c0(0x18);
+        uVar4 = iVar5 == 0 ? 0 : (u32)((Decoder*)iVar5)->FUN_0113fb00();
         *(int*)(p + 0xac) = (int)uVar4;
     }
-LAB_ee5f:
+    else if (sVar3 == 3)
+    {
+        int iVar5 = FUN_011402c0(0x18);
+        uVar4 = iVar5 == 0 ? 0 : (u32)((Decoder*)iVar5)->FUN_0113fa50();
+        *(int*)(p + 0xac) = (int)uVar4;
+    }
     ((Decoder*)*(int*)(p + 0xac))->v2((void*)(p + 0xc0));
     {
         u32 uVar7 = *(u32*)(p + 0xa8);
