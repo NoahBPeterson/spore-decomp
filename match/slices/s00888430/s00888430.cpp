@@ -27,4 +27,3 @@ extern "C" int __cdecl il2c_caller_00888430(int t1000)
 {
     return FUN_00888430(t1000);
 }
-
