@@ -587,7 +587,7 @@ struct SlotObj {
 #pragma inline_depth()
 void cHierGrid_Remove(void* grid, int id);                                     // 0x00704100
 void FUN_00745340(void);                                                       // 0x00745340
-void  operator_delete_(void* p);
+void  operator_delete_(void* p);   // 0x00f47380
 struct RCObj {
     virtual void s0();
     virtual void s1();
@@ -600,19 +600,33 @@ struct RCObj {
     int mRefCount;   // +4
 };
 struct OccInfo { int mId; Vec3 mPosition; float mRadius; };   // 0x14
+struct ModelListener { virtual void v0(); virtual void OnModelShutdown(void* model); };
+struct ListenerSet {
+    unsigned char pad0[0x4c];
+    ModelListener** mpBegin;             // +0x4c
+    ModelListener** mpEnd;               // +0x50
+};
+struct HierGridStub { void Remove(unsigned id); };   // 0x00702da0
+struct VViewer;
+struct ShutdownNode;
 struct CModelWorld {
     unsigned char pad0[0x14];
     int mNumModels;                      // +0x14 (anchor of mModelList dummy)
-    unsigned char pad18[0x2bc - 0x18];
+    ListenerSet* mpListeners;            // +0x18
+    unsigned char pad1c[0x118 - 0x1c];
+    HierGridStub mHierGrid;              // +0x118
+    unsigned char pad119[0x1cc - 0x119];
+    VViewer* mpViewer;                   // +0x1cc
+    unsigned char pad1d0[0x2bc - 0x1d0];
     OccInfo* mOccluders;                 // +0x2bc
 
     void SetWorldBounds(Vec3 bounds[2], float a, float b);
     void UpdateOccluder(int idx, Vec3* pos, float radius);
-    void ShutdownModel(int model);
+    void ShutdownModel(ShutdownNode* node);   // 0x00746b90
 };
 struct VViewer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-                 virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-                 virtual void v8(); };
+                 virtual void v4(); virtual void ReleaseHandle(int id); virtual void v6(); virtual void v7();
+                 virtual void ReleaseGroup(int id); };
 struct Mat3 { float m[9]; void Assign(const void* src); };   // 0x0041cb40
 struct Rec48 {
     int a, b, c;      // +0 +4 +8
@@ -2731,7 +2745,7 @@ struct cSPBoundingBox_s0074_a290 {
     float w[6];
     void TransformBy(const void* xf);   // 0x409dd0
 };
-struct IRel { virtual void v0(); virtual void Release(); };
+struct IRel { virtual void v0(); virtual void Release(); virtual void v2(); virtual void Reset(int flag); };
 struct Rec48_s0074_a290 {
     uint32_t id;       // +0
     uint32_t id2;      // +4
@@ -4740,52 +4754,50 @@ void CModelWorld::UpdateOccluder(int idx, Vec3* pos, float radius)
     mOccluders[idx].mRadius = radius;
 }
 
+struct ShutdownNode {
+    unsigned char pad0[8];
+    unsigned char mModel[0xdc - 8];      // +0x08 (the model subobject listeners are told about)
+    Rec48_s0074_a290* mpRecs;            // +0xdc
+    int* mpHandles;                      // +0xe0 (count, four more words, then the handles)
+    unsigned char pade4[0x120 - 0xe4];
+    int mGridId;                         // +0x120
+    unsigned char pad124[0x134 - 0x124];
+    int mGroupId;                        // +0x134
+};
+
 // @ 0x00746b90
-void cModelWorld_ShutdownModel(CModelWorld* self, int model)
+void CModelWorld::ShutdownModel(ShutdownNode* node)
 {
-    unsigned char* b = (unsigned char*)self;
-    if (*(int*)(model + 0x120) >= 0) {
-        cHierGrid_Remove(b + 0x118, *(int*)(model + 0x120));
-        *(int*)(model + 0x120) = -1;
+    if (node->mGridId >= 0) {
+        mHierGrid.Remove(node->mGridId);
+        node->mGridId = -1;
     }
-    if (*(int*)(model + 0x134) != 0) {
-        VViewer* v = *(VViewer**)(b + 0x224);
-        // vtable slot at +0x20
-        (*(void(__thiscall**)(VViewer*, int))(((char*)(*(void**)v) + 0x20)))(v, *(int*)(model + 0x134));
-        *(int*)(model + 0x134) = 0;
+    if (node->mGroupId != 0) {
+        mpViewer->ReleaseGroup(node->mGroupId);
+        node->mGroupId = 0;
     }
-    int p = *(int*)(model + 0xdc);
-    if (p) {
-        int q = p + 8;
-        int* it = *(int**)(p + 8);
-        while (it) {
-            (*(void(__thiscall**)(int*, int))((char*)(*it) + 0xc))(it, 1);
-            int* nx = (int*)(q + 0x48);
-            q += 0x48;
-            it = (int*)*nx;
-        }
-        int* raw = (int*)p;
-        operator_delete_((char*)raw - 4);
-        *(int*)(model + 0xdc) = 0;
+    if (Rec48_s0074_a290* recs = node->mpRecs) {
+        for (Rec48_s0074_a290* r = recs; r->obj; ++r)
+            r->obj->Reset(1);
+        if (node->mpRecs)
+            delete[] node->mpRecs;
+        node->mpRecs = 0;
     }
-    if (*(int**)(model + 0xe0)) {
-        int* arr = *(int**)(model + 0xe0);
-        int n = *arr;
-        for (int i = 0; i < n; ++i) {
-            int v = *(int*)(arr + 5 + i);
-            if (v != -1) {
-                VViewer* vw = *(VViewer**)(b + 0x224);
-                (*(void(__thiscall**)(VViewer*, int))(((char*)(*(void**)vw) + 0x14)))(vw, v);
-                *(int*)(arr + 5 + i) = -1;
+    if (int* handles = node->mpHandles) {
+        for (int i = 0; i < handles[0]; ++i) {
+            int id = handles[5 + i];
+            if (id != -1) {
+                mpViewer->ReleaseHandle(id);
+                node->mpHandles[5 + i] = -1;
             }
         }
-        operator_delete_(arr);
-        *(int*)(model + 0xe0) = 0;
+        operator_delete_(node->mpHandles);
+        node->mpHandles = 0;
     }
-    unsigned char* l = *(unsigned char**)(b + 0x4c);
-    unsigned char* e = *(unsigned char**)(b + 0x50);
-    for (; l != e; l += 4)
-        (*(void(__thiscall**)(void*, void*))((char*)(**(void***)l) + 4))(*(void**)l, (void*)(model + 8));
+    ModelListener** it = mpListeners->mpBegin;
+    ModelListener** end = mpListeners->mpEnd;
+    for (; it != end; ++it)
+        (*it)->OnModelShutdown(node->mModel);
 }
 
 // @ 0x00746cc0
