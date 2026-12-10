@@ -6,6 +6,7 @@
 extern "C" char g_13ef094[];
 
 #include "game/types.h"
+#include "SP/cSPUIEventLog.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
 #include "SP/cGameData.h"
@@ -246,11 +247,8 @@ struct Iface2B8 {                               // object stored at strategy+0x2
     PV(12) PV(13) PV(14)
     virtual void* pv15();                       // +0x3c  animation target handle
 };
-struct cSPUIEventLog {                          // SP::cSPUIEventLog
-    void SetVisibility(int visible);            // 0x00dd8da0
-};
 namespace SP {
- cSPUIEventLog* EventLog();   // 0x00b3d3e0
+ SP::cSPUIEventLog* EventLog();   // 0x00b3d3e0
 }
 struct CurMgr {                                 // CurMgr
     char FindLocal(unsigned id);                // 0x00801bb0
