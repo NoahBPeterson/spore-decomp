@@ -3494,6 +3494,9 @@ struct U32Table {
     void  InsertPair(InsertRes_s00a2_90b0* out, const void* pair, Tag tag);   // 0x00a26ce0
     void  PairInsert(InsertRes_s00a2_90b0* out, const void* pair, Tag tag);   // 0x00a136f0
     HIter_s00a2_8120* FindA(HIter_s00a2_8120* out, const void* key);          // 0x00a23ef0
+    HIter_s00a2_8120* findKey12(HIter_s00a2_8120* out, const void* key);      // 0x00833840
+    void  InsertPair16(InsertRes_s00a2_90b0* out, const void* pair, Tag tag);  // 0x00a26b00
+    HIter_s00a2_8120* eraseNode(HIter_s00a2_8120 it, HIter_s00a2_8120* out);   // 0x00a27660
     void  InsertKey(InsertRes_s00a2_90b0* out, const unsigned* key, Tag tag);  // 0x00a26be0
 };
 void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);                // 0x00a23ef0
@@ -7703,11 +7706,34 @@ bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* 
     return true;
 }
 
+// the resource an LRU node points at, and the layers record it hands out
+struct LruLayers_s00a2_8120 {
+    virtual void AddRef();
+    virtual void Release();
+    unsigned pad4;                  // +0x04
+    Key12    key;                   // +0x08
+    unsigned pad14;                 // +0x14
+    int      size;                  // +0x18
+};
+struct LruOwner_s00a2_8120 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v2();
+    virtual void v3();
+    virtual bool IsReady();                                    // +0x10
+    virtual bool GetLayers(LruLayers_s00a2_8120** out);        // +0x14
+};
+struct LruPair_s00a2_8120 {
+    Key12 key;
+    AutoRefCount<LruLayers_s00a2_8120> value;
+    LruPair_s00a2_8120(const Key12* k, LruLayers_s00a2_8120* l) : key(*k), value(l) {}
+};
+
 // @ 0x00a28810
 void Sys_s00a2_8120::MaintainLRU()
 {
-    HIter_s00a2_8120 res;
-    void** bucket = mLRUTable.mpBuckets;
+    U32Table* lru = &mLRUTable;
+    void** bucket = lru->mpBuckets;
     void* node = *bucket;
     if (!node) {
         ++bucket;
@@ -7715,48 +7741,47 @@ void Sys_s00a2_8120::MaintainLRU()
             ++bucket;
         node = *bucket;
     }
-    void* last = mLRUTable.mpBuckets[mLRUTable.mnBuckets];
+    void* last = lru->mpBuckets[lru->mnBuckets];
     while (node != last) {
-        Snd_s00a2_8120* snd = (Snd_s00a2_8120*)((ENode_s00a2_8120*)node)->owner;
+        LruOwner_s00a2_8120* owner = (LruOwner_s00a2_8120*)((ENode_s00a2_8120*)node)->owner;
         bool linked = false;
-        if (snd->IsPlaying()) {
-            void* layers = 0;
-            if (snd->GetLayers(&layers)) {
+        if (owner->IsReady()) {
+            AutoRefCount<LruLayers_s00a2_8120> layers(0);
+            if (owner->GetLayers(&layers.mpObject)) {
                 if (mTexEnabled) {
-                    void** act = mActiveTable.mpBuckets;
+                    U32Table* act = &mActiveTable;
+                    void* end = act->mpBuckets[act->mnBuckets];
+                    const Key12* k = &layers.mpObject->key;
                     HIter_s00a2_8120 it;
-                    T4Find(&mActiveTable, &it, (char*)layers + 8);
-                    void* expected = act[mActiveTable.mnBuckets];
-                    if (*(void**)it.node == expected) {
-                        mLRUBytes += *(int*)((char*)layers + 0x18);
-                        Key4_s00a2_8120 pair;
-                        pair.a = *(unsigned*)((char*)layers + 8);
-                        pair.b = *(unsigned*)((char*)layers + 0xc);
-                        pair.c = *(unsigned*)((char*)layers + 0x10);
-                        pair.d = (unsigned)layers;
-                        ((SndA*)layers)->AddRef();
-                        HIter_s00a2_8120 it2;
-                        T4Insert2(&mActiveTable, &it2, &pair, 0);
-                        if (layers)
-                            ((SndA*)layers)->Release();
-                        mLRUIterNode = mActiveTable.mpBuckets[mActiveTable.mnBuckets];
-                        mLRUIterBucket = &mActiveTable.mpBuckets[mActiveTable.mnBuckets];
+                    if (act->findKey12(&it, k)->node == end) {
+                        mLRUBytes += layers.mpObject->size;
+                        LruPair_s00a2_8120 pair(k, layers.mpObject);
+                        InsertRes_s00a2_90b0 out;
+                        Tag tag;
+                        tag.b = false;
+                        act->InsertPair16(&out, &pair, tag);
+                        mLRUIterNode = act->mpBuckets[act->mnBuckets];
+                        mLRUIterBucket = &act->mpBuckets[act->mnBuckets];
                     }
                 }
                 linked = true;
             }
         }
         if (linked) {
-            res = *PairErase(&mLRUTable, node, bucket);
-            node = res.node;
-            bucket = res.bucket;
+            HIter_s00a2_8120 it;
+            HIter_s00a2_8120 cur;
+            cur.node = node;
+            cur.bucket = bucket;
+            HIter_s00a2_8120* res = lru->eraseNode(cur, &it);
+            node = res->node;
+            bucket = res->bucket;
         } else {
             node = ((ENode_s00a2_8120*)node)->next;
             if (!node) {
-                ++bucket;
-                while (!*bucket)
+                do {
+                    node = bucket[1];
                     ++bucket;
-                node = *bucket;
+                } while (!node);
             }
         }
     }
