@@ -37,13 +37,13 @@ class cActionCircle {
     bool IsOccupied() const;                                               // dev only
     cSPVector3 const & GetPosition() const;                                // dev only
     unsigned int GetReservingId() const;                                   // dev only
-    void Reserve(unsigned int);                                            // dev only
+    void Reserve(unsigned int);                                            // 0x00afa070
     ~tSlot();                                                              // dev only
     SP::cGameData * GetReservingNoun() const;                              // dev only
-    void Reserve(SP::cGameData *);                                         // dev only
-    void Clear();                                                          // dev only
-    tSlot(SP::cActionCircle::tSlot const &);                               // dev only
-    SP::cActionCircle::tSlot & operator=(SP::cActionCircle::tSlot const &); // dev only
+    void Reserve(SP::cGameData *);                                         // 0x00afa030
+    void Clear();                                                          // 0x00afa0a0
+    tSlot(SP::cActionCircle::tSlot const &);                               // 0x00afa110
+    SP::cActionCircle::tSlot & operator=(SP::cActionCircle::tSlot const &); // 0x00afa230
     tSlot(cSPVector3);                                                     // dev only
     SP::cInteractionAgent * GetReservingAgent() const;                     // dev only
 
@@ -56,25 +56,27 @@ class cActionCircle {
   // sizeof(tSlot) expected 0x18 (unverified)
 
   void RemoveAgent(SP::cGameData *);                                     // 0x00afae50
+  int IsNonDefault() const;                                              // 0x00af9ee0
+  SP::cActionCircle::tSlot * SlotAt(unsigned int);                       // 0x00af9ff0
   ~cActionCircle();                                                      // 0x00afbad0
   SP::cActionCircle & operator=(SP::cActionCircle const &);              // 0x00d5d4b0
   cSPVector3 const & GetCenter() const;                                  // dev only
   void SetCenter(cSPVector3);                                            // dev only
   float GetRadius() const;                                               // dev only
   void SetOrientation(cSPQuaternion const &);                            // dev only
-  void Init(cSPVector3 const &, float, cSPVector3 const &, float);       // dev only
-  void InitRelative(cSPVector3 const &, cSPQuaternion const &, float);   // dev only
+  void Init(cSPVector3 const &, float, cSPVector3 const &, float);       // 0x00af9cf0
+  void InitRelative(cSPVector3 const &, cSPQuaternion const &, float);   // 0x00af9d60
   static float RadiusRequiredForHexPacking(float, int);                  // dev only
   static float RadiusRequiredForWedgePacking(float, int);                // dev only
   bool IsInited() const;                                                 // dev only
   int SlotCount() const;                                                 // dev only
-  SP::cActionCircle::tSlot * GetFirstAvailableSlot();                    // dev only
+  SP::cActionCircle::tSlot * GetFirstAvailableSlot();                    // 0x00af9f30
   int OpenSlotCount() const;                                             // dev only
   int ReservedSlotCount() const;                                         // dev only
   SP::cActionCircle::tSlot const * GetSlot(int) const;                   // dev only
   SP::cActionCircle::tSlot * GetSlot(int);                               // dev only
-  int FindClosestAvailableSlotIndex(cSPVector3 const &);                 // dev only
-  int FindClosestAvailableSlotIndex(cSPVector3 const &, cSPVector3 const &, float); // dev only
+  int FindClosestAvailableSlotIndex(cSPVector3 const &);                 // 0x00afa5d0
+  int FindClosestAvailableSlotIndex(cSPVector3 const &, cSPVector3 const &, float); // 0x00afa7c0
   int FindClosestSlotIndex(cSPVector3 const &);                          // dev only
   int FindAgentSlot(SP::cGameData *);                                    // dev only
   SP::cActionCircle::tSlot & GetCenterSlot();                            // dev only
