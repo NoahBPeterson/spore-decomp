@@ -2285,6 +2285,7 @@ void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
     pEffect->Start(0);
 }
 
+extern const float g_13ec4d0;                       // 0x013ec4d0 (100.0f)
 struct CamCtl_s00ce_a970 {
     void*  FUN_00b13900(void* pOut);                // 0x00b13900
     float* FUN_00b10200();                          // 0x00b10200 (cTerrainCameraController)
@@ -2342,7 +2343,7 @@ void Simulator::cCityDisplayStrategy::RefreshCivUI(void* pArg)
             PosseItem_s00ce_a970* pItem = (PosseItem_s00ce_a970*)mPosses[i]->FindItem(pNode->mValue.second);
             if (pVehicle != 0 && pItem != 0) {
                 float fRatio = ((CityDisplayRatioCalls*)((char*)pVehicle + 0x508))->NodeRatio();
-                pItem->SetValue(0x3d99162, fRatio * 100.0f, 1, 0);
+                pItem->SetValue(0x3d99162, fRatio * g_13ec4d0, 1, 0);
             }
             pNode = (VehiclePosseMap::Node*)FUN_00921580(pNode);
         } while ((void*)pNode != (void*)pEnd);

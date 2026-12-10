@@ -1606,8 +1606,10 @@ void __cdecl FUN_00cf1ca0(void** pFirst, int nTop, int nLen, int nHole, void* pV
     int nChild = nHole * 2 + 2;
     while (nChild < nLen) {
         void* pLeft = pFirst[nChild - 1];
+        void* pLeftKey = pLeft ? (void*)((u8*)pLeft + 0x34) : 0;
         void* pRight = pFirst[nChild];
-        if (compare.Compare(pRight ? (void*)((u8*)pRight + 0x34) : 0, pLeft ? (void*)((u8*)pLeft + 0x34) : 0))
+        void* pRightKey = pRight ? (void*)((u8*)pRight + 0x34) : 0;
+        if (compare.Compare(pRightKey, pLeftKey))
             nChild--;
         void* pNew = pFirst[nChild];
         void* pOld = pFirst[nHole];
@@ -1707,8 +1709,10 @@ void __cdecl FUN_00cf20b0(void** pFirst, void** pMiddle, void** pLast, OriginCom
     FUN_00cf1e70(pFirst, pMiddle, compare);
     for (void** p = pMiddle; p < pLast; p++) {
         void* pFirstElem = *pFirst;
+        void* pFirstKey = pFirstElem ? (void*)((u8*)pFirstElem + 0x34) : 0;
         void* pElem = *p;
-        if (!compare.Compare(pElem ? (void*)((u8*)pElem + 0x34) : 0, pFirstElem ? (void*)((u8*)pFirstElem + 0x34) : 0))
+        void* pElemKey = pElem ? (void*)((u8*)pElem + 0x34) : 0;
+        if (!compare.Compare(pElemKey, pFirstKey))
             continue;
         void* pValue = *p;
         if (pValue)
@@ -1796,6 +1800,7 @@ class cActionCircle_s00af_ab70 {
 };
 }  // namespace SP
 extern int g_1581994;                                               // 0x01581994
+extern const float g_14763b0;                                       // 0x014763b0 (16.0f)
 
 // @ 0x00cf2520
 bool CityInputStrategy_s00cf_2fd0::EndSelection(int nUnused, uint32_t nFlags, const Vec3_s00cf_1ca0* pDir)
@@ -1819,7 +1824,7 @@ bool CityInputStrategy_s00cf_2fd0::EndSelection(int nUnused, uint32_t nFlags, co
                 int nPlaced = 0;
                 int nStamp = GetIdSource()->NextId();
                 SP::cActionCircle_s00af_ab70 circle;
-                float fRadius = (float)(FUN_00af9dd0(8.0f, (int)(list.mpEnd - list.mpBegin)) + 16.0f);
+                float fRadius = (float)(FUN_00af9dd0(8.0f, (int)(list.mpEnd - list.mpBegin)) + g_14763b0);
                 Vec3_s00cf_1ca0 vFacing = gSurfaceDir;
                 Vec3_s00cf_1ca0 vSurface;
                 GetPlanetModel()->FUN_00b7f190(&vSurface, pDir);
