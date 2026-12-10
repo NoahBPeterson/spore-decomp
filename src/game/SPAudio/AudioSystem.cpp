@@ -5289,7 +5289,7 @@ bool __fastcall HandleMessage_00a21710(char* self, void* dummy, unsigned msg, vo
         VPTR(void, esi, 0x3c, unsigned, float)(esi, 0x3475398, *(float*)(edi + 0x20));
         VPTR(void, esi, 0x58)(esi);
         return true;
-    case 0xff0ed1:
+    case 0xff0ec1:
         vt = *(void**)esi;
         VPTR(void, esi, 0x38, unsigned)(esi, 0x3475365);
         edi = (char*)info;
@@ -5310,14 +5310,15 @@ bool __fastcall HandleMessage_00a21710(char* self, void* dummy, unsigned msg, vo
         }
         VPTR(void, esi, 0x58)(esi);
         return true;
-    case 0xff0ee1:
+    case 0xff0ed1:
         vt = *(void**)esi;
         VPTR(void, esi, 0x38, unsigned)(esi, 0x347536b);
         edi = (char*)info;
         VPTR(void, esi, 0x40, unsigned, int)(esi, 0x3475385, *(int*)(edi + 8));
         VPTR(void, esi, 0x40, unsigned, int)(esi, 0x34753a0, *(int*)(edi + 0x10));
+        VPTR(void, esi, 0x58)(esi);
         return true;
-    case 0xff0f01:
+    case 0xff0f2c:
         vt = *(void**)esi;
         VPTR(void, esi, 0x38, unsigned)(esi, 0x347536f);
         edi = (char*)info;
