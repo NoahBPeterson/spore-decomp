@@ -519,7 +519,7 @@ NOINLINE bool Play::Init(unsigned maxVoices, unsigned maxParams, void* a3, void*
     rec.name = g_eapdAlloc;
     bool r = mVoices.mPool.Init(0xc, maxParams, &rec, &rec);
     if (r) {
-        r = FUN_00a65e40(a4, (void*)maxVoices, &rec) != 0;
+        r = mParameters.FUN_00a65e40(a4, (void*)maxVoices, &rec) != 0;
     }
     mnMaxParameters = maxVoices;
     mnMaxVoices = maxParams;

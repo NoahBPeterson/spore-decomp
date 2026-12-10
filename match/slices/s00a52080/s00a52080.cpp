@@ -384,7 +384,7 @@ struct GroupHolder { char pad[0x38]; void* helper;
 struct GroupHelper {
   void __thiscall FreeGroup(int a, int b, int g);                 // 0xa65470
 };
-int   __cdecl FUN_00a65360(int, int, int, void*);
+struct EapdInstance { int CreateGroup(int, int, int, void*); };   // 0x00a65360 (ret 16)
 struct HashStub { void* __thiscall GetGroup(int a, int b); };
 
 // @ 0x00a529e0
@@ -402,7 +402,7 @@ void* __cdecl FUN_00a529e0(int a, int b, int argc, int* argv)
   *(void**)(p + 0x28) = out;
   *(int*)(p + 0x2c) = v1;
   *(int*)(p + 0x30) = v2;
-  int g = FUN_00a65360(v1, v2, argc - 1, argv + 3);
+  int g = ((EapdInstance*)inst)->CreateGroup(v1, v2, argc - 1, argv + 3);
   *(int*)(p + 0x34) = g;
   *(void**)(p + 0x38) = inst;
   if (*(int*)(p + 0x28) != 0 && g != 0)
