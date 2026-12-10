@@ -251,17 +251,23 @@ void* GetUniverseContext();// 0x01021080
 cMissionMgr* __stdcall GetMissionManager();         // 0x00feb9f0
 void  TryGetUIntProperty(void* obj, unsigned id, unsigned* out);  // 0x00410370
 struct cSPMission {
-    char pad_00[0x180];
+    char pad_00[0x14c];
+    wstring mUIShortDescription;                        // +0x14c
+    char pad_158[0x180 - 0x158];
 
     void     FUN_00c46b80();                            // 0x00c46b80
     bool     Init();                                    // 0x00c4ad50
     cPlanet* GetTargetPlanet();                         // 0x00970b30
+    bool     IsActive();                                // 0x00c44c80
+    void     TriggerUIUpdate();                         // 0x00c47d80
+    void     GetText(unsigned textID, wstring* out);    // 0x00c487d0
     bool     GetTagString(unsigned tag, wstring* out);  // 0x00c491c0
     void     FUN_00c4a0c0();                            // 0x00c4a0c0
 };
 struct cSPMissionStory201 : cSPMission {
     void*    m180;   // +0x180
-    char     pad_184[0x1f4 - 0x184];
+    char     pad_184[0x1f0 - 0x184];
+    unsigned mState; // +0x1f0
     cPlanet* m1f4;   // +0x1f4
     unsigned m1f8;   // +0x1f8
     unsigned m1fc;   // +0x1fc
@@ -269,12 +275,15 @@ struct cSPMissionStory201 : cSPMission {
     bool PickUFOWreckPlanet();                          // 0x00c5f530
     void FUN_00c5f5f0();                                // 0x00c5f5f0
     bool GetTagString(unsigned tag, wstring* out);      // 0x00c5f640
-    void GetUIShortDescription();                       // 0x00c5f690
+    void GetUIShortDescription(wstring* out);           // 0x00c5f690 (ret 4)
     bool FUN_00c5f770();                                // 0x00c5f770
     bool FUN_00c5fcf0();                                // 0x00c5fcf0
     void FUN_00c5fe00();                                // 0x00c5fe00
-    void FUN_00c5ff50();                                // 0x00c5ff50
-    void OnArtifactScanned();                           // 0x00c60120
+    void FUN_00c5ff50(int nFlag);                       // 0x00c5ff50 (ret 4)
+    void OnArtifactScanned(void* pArtifact);            // 0x00c60120 (ret 4)
+    void FUN_00c5ed90(int nState);                      // 0x00c5ed90
+    void FUN_00c5f280();                                // 0x00c5f280
+    void FUN_00c5f2c0();                                // 0x00c5f2c0
 };
 static bool TagNameHelper(cPlanet* planet, wstring* out)
 {
@@ -369,6 +378,10 @@ struct cGameNoun {
 struct cGameNounManager_s00c6_02b0 {
     cGameNoun* CreateNoun(uint32_t type);   // 0x00b20c60
     cTerrainSphere* GetCurrentTerrainSphere();   // 0x00f67d90
+    struct cTerrainTracker_s00c5_ff50* GetTerrainTracker();   // 0x00f67d90
+};
+struct cTerrainTracker_s00c5_ff50 {
+    bool FUN_00c772c0(uint32_t nID);                // 0x00c772c0
 };
 struct cToolID {
     uint32_t mGroup;                // +0x00
@@ -389,6 +402,7 @@ struct cPlayerInventory {
     PV4                                     // +0x64 .. +0x070
     virtual bool HasToolID(const cToolID* pID);     // +0x74
     cTool* GetToolFromToolID(const cToolID* pID);   // 0x00ff3d40
+    void FUN_00ff3e80();                            // 0x00ff3e80
     void SetNormal(const float* pNormal);           // 0x00c3be70
     void SetDistance(float distance);               // 0x00c3daa0
 };
@@ -405,10 +419,12 @@ struct cActionTarget {
     cActionTarget();                // 0x00ad7940
     ~cActionTarget();               // 0x00ad7ad0
     float* GetLocation();           // 0x00ad7b50
+    cActionTarget(void* pObject);   // 0x00ad7a30
 };
 struct cTriggerManager {
     int FindTrigger(const char* pName);                     // 0x00ad7db0
     uint32_t AddTrigger(uint32_t id, cActionTarget* pTarget);  // 0x00adb2a0
+    void PostAction(uint32_t id, cActionTarget* pTarget, int nFlag);   // 0x00ae09b0
 };
 struct cAudioSystem {
     PV8
@@ -861,8 +877,45 @@ bool cSPMissionStory201::GetTagString(unsigned tag, wstring* out)
 }
 
 // @ 0x00c5f690
-void cSPMissionStory201::GetUIShortDescription()
-{}
+struct cLivingStar_s00c5_f690 {
+    int SortBanners();                                  // 0x00b8de30
+};
+cLivingStar_s00c5_f690* __cdecl FUN_01021370_s00c5_f690();   // 0x01021370
+int __cdecl FUN_01021240_s00c5_f690();                       // 0x01021240
+void* __cdecl FUN_01021080_s00c5_f690();                     // 0x01021080 (SP::GetUniverseContext)
+void cSPMissionStory201::GetUIShortDescription(wstring* out)
+{
+    wstring* pText = &mUIShortDescription;
+    if (pText->mpBegin != pText->mpEnd) {
+        if (pText != out)
+            out->assign(pText->mpBegin, pText->mpEnd);
+        return;
+    }
+    switch (mState) {
+    case 0:
+        GetText(0xfc450fcc, out);
+        break;
+    case 1:
+        GetText(0x778cb1b2, out);
+        break;
+    case 2:
+        if (FUN_01021370_s00c5_f690()->SortBanners() == FUN_01021240_s00c5_f690() && (int)FUN_01021080_s00c5_f690() != 2)
+            GetText(0x97bdf79a, out);
+        else
+            GetText(0xae8dba04, out);
+        break;
+    case 3:
+        GetText(0xa6b35149, out);
+        break;
+    case 4:
+        GetText(0x4e1f8fa8, out);
+        break;
+    default:
+        break;
+    }
+    if (out != pText)
+        pText->assign(out->mpBegin, out->mpEnd);
+}
 
 // @ 0x00c5f770
 __declspec(noinline) bool cSPMissionStory201::FUN_00c5f770()
@@ -913,13 +966,123 @@ void* FUN_00c5fd90()
 void cSPMissionStory201::FUN_00c5fe00()
 {}
 
+struct Str3_s00c5_ff50 {                                // eastl::string8, passed by value
+    char*    mpBegin;                                   // +0x00
+    char*    mpEnd;                                     // +0x04
+    char*    mpCapacity;                                // +0x08
+    uint32_t mAllocator;                                // +0x0c
+    void RangeInitialize(uint32_t nCapacity);           // 0x00475ab0
+};
+struct cSporeSim_s00c5_ff50 {
+    bool AddMission(Str3_s00c5_ff50 name, int nMissionID, int nFlag);   // 0x0100a7c0 (ret 0x18)
+};
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned nSize);   // 0x011e0744
+extern const char kEnteredUFOWreckTrigger[];            // 0x01470048 "SPG_Story201EnteredUFOWreckPlanet"
+extern const char kEnteredRuinTrigger[];                // 0x01470028 "SPG_Story201EnteredRuinPlanet"
+static cSporeSim_s00c5_ff50* GetSporeSim_s00c5_ff50()    // SpaceGameGet() viewed as the sim
+{
+    return (cSporeSim_s00c5_ff50*)SpaceGameGet();
+}
+static bool AddStoryMission(const char* pName, uint32_t nLength, int nMissionID)
+{
+    Str3_s00c5_ff50 name;
+    name.mpBegin = 0;
+    name.mpEnd = 0;
+    name.mpCapacity = 0;
+    name.RangeInitialize(nLength + 1);
+    memcpy(name.mpBegin, pName, nLength);
+    name.mpEnd = name.mpBegin + nLength;
+    *name.mpEnd = 0;
+    return GetSporeSim_s00c5_ff50()->AddMission(name, nMissionID, 1);
+}
+void* FUN_00c5fe00_s00c5_ff50();                        // 0x00c5fe00
+
 // @ 0x00c5ff50
-void cSPMissionStory201::FUN_00c5ff50()
-{}
+void cSPMissionStory201::FUN_00c5ff50(int nFlag)
+{
+    if (nFlag != 1 || !IsActive())
+        return;
+    void* pActive = FUN_01021260();
+    if (mState == 0 && pActive == m1f4) {
+        mState = 1;
+        TriggerUIUpdate();
+    }
+    if (pActive == m1f4) {
+        if (!NounManager_s00c6_02b0()->GetTerrainTracker()->FUN_00c772c0(0x4922e1e)) {
+            if (AddStoryMission(kEnteredUFOWreckTrigger, 0x21, 0x4922e1e)) {
+                cActionTarget target(FUN_00c5fd90());
+                GetTriggerMgr()->PostAction(0x1838a3f5, &target, 0);
+            }
+        }
+    }
+    if (mState == 2 && pActive == GetTargetPlanet() && mState != 3) {
+        mState = 3;
+        TriggerUIUpdate();
+    }
+    if (pActive == GetTargetPlanet()) {
+        if (!NounManager_s00c6_02b0()->GetTerrainTracker()->FUN_00c772c0(0x4922e20)) {
+            if (AddStoryMission(kEnteredRuinTrigger, 0x1d, 0x4922e20)) {
+                cActionTarget target(FUN_00c5fe00_s00c5_ff50());
+                GetTriggerMgr()->PostAction(0x1838a3f5, &target, 0);
+            }
+        }
+    }
+}
 
 // @ 0x00c60120
-void cSPMissionStory201::OnArtifactScanned()
-{}
+struct Position3_s00c5_0120 {
+    float x;
+    float y;
+    float z;
+};
+struct cScanLocation_s00c5_0120 {
+    bool FUN_0102f660(Position3_s00c5_0120* pPosition);                // 0x0102f660
+};
+struct cScanView_s00c5_0120 {
+    uint8_t pad000[0x160];
+    cScanLocation_s00c5_0120* mpLocation;               // +0x160
+};
+cScanView_s00c5_0120* __cdecl FUN_00fd9c60();           // 0x00fd9c60
+void __cdecl FUN_0102b4f0(int nKind, Position3_s00c5_0120* pPosition); // 0x0102b4f0
+void __cdecl FUN_01041c50(const char* pName, int nID, int nFlag);   // 0x01041c50
+struct cTailEffect_s00c5_0120 {
+    void FUN_01065d20();                                // 0x01065d20
+};
+cTailEffect_s00c5_0120* __cdecl FUN_010666a0();         // 0x010666a0
+extern const char kScannedUFOWreckTrigger[];            // 0x0147006c "SPG_Story201ScannedUFOWreck"
+void* FUN_00c5fe00_s00c5_ff50();                        // 0x00c5fe00
+void cSPMissionStory201::OnArtifactScanned(void* pArtifact)
+{
+    if (mState == 1) {
+        if (pArtifact != 0 && ((cNoun*)pArtifact)->m228 == 0x611a05f) {
+            if (--m1f8 <= 0) {
+                FUN_00c5ed90(2);
+                cActionTarget target(FUN_00c5fd90());
+                GetTriggerMgr()->PostAction(0x1838a3f5, &target, 0);
+                ((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetPlayerInventory()->FUN_00ff3e80();
+                FUN_01041c50(kScannedUFOWreckTrigger, 0x4922e1f, 1);
+                FUN_00c5f2c0();
+                FUN_010666a0()->FUN_01065d20();
+            }
+        }
+    } else if (mState == 3) {
+        if (pArtifact != 0 && ((cNoun*)pArtifact)->m228 == 0x611a05e) {
+            if (--m1fc <= 0) {
+                FUN_00c5f280();
+                Position3_s00c5_0120 position;
+                position.x = 0.0f;
+                position.y = 0.0f;
+                position.z = 0.0f;
+                FUN_00fd9c60()->mpLocation->FUN_0102f660(&position);
+                FUN_0102b4f0(3, &position);
+                cActionTarget target(FUN_00c5fe00_s00c5_ff50());
+                GetTriggerMgr()->PostAction(0x1838a3f5, &target, 0);
+                ((cSPSimulatorSpaceGame_s00c6_02b0*)SpaceGameGet())->GetPlayerInventory()->FUN_00ff3e80();
+                FUN_01041c50(kScannedRuinTrigger, 0x4922e21, 1);
+            }
+        }
+    }
+}
 
 // @ 0x00c602b0
 bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
