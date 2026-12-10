@@ -3432,6 +3432,18 @@ void* Partition4(void** first, void** last, void* pred, int (*cmp)(void*, void*)
 }
 
 // @ 0x00b95500
+// looks the planet's terrain resource key up and fetches its file name (the name is not kept)
+struct PlanetInfoStr8 {
+    char* mpBegin;                                                   // +0x00
+    char* mpEnd;                                                     // +0x04
+    char* mpCap;                                                     // +0x08
+    void assign(const char* first, const char* last);                // 0x00454cb0
+};
+struct PlanetInfoStr16 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; };
+extern "C" char g_1667bac[];                                         // 0x01667bac shared empty string storage
+PlanetInfoStr8* __cdecl PlanetInfoToString8(PlanetInfoStr8* out, const PlanetInfoStr16* in);   // 0x0093c570 EA::ConvertToString8
+extern "C" char __cdecl PlanetInfoGetKey(void* property, unsigned id, unsigned* out3);         // 0x006a1250
+void* __cdecl PlanetInfoOperatorDelete(void* p);
 void cTerrainResourceManager_GetPlanetInfo(void* self)
 {
     void* pm = SP_PlanetModel();
@@ -3439,17 +3451,32 @@ void cTerrainResourceManager_GetPlanetInfo(void* self)
     if (!p) return;
     if (!((Thiscall0)((void**)*(void**)p)[8 / 4])(p)) return;
 
-    unsigned int a = 0, b = 0, c = 0;
-    void* r = ((Thiscall2)((void**)*(void**)p)[8 / 4])(p, 0x3d03f84, (int)&a);
-    if (!SP_GetPropertyAsKey(r)) return;
+    unsigned key[3];
+    key[0] = 0;
+    key[1] = 0;
+    key[2] = 0;
+    if (!PlanetInfoGetKey(((Thiscall0)((void**)*(void**)p)[8 / 4])(p), 0x3d03f84, key)) return;
 
+    PlanetInfoStr8 name;
+    PlanetInfoStr16 path;
+    path.mpBegin = (wchar_t*)g_1667bac;
+    path.mpEnd = (wchar_t*)g_1667bac;
+    path.mpCap = (wchar_t*)(g_1667bac + 2);
+    name.mpBegin = g_1667bac;
+    name.mpEnd = g_1667bac;
+    name.mpCap = g_1667bac + 1;
     void* mgr = EA_ResourceMan_GetManager();
-    unsigned int k3 = (unsigned int)&gEmptyString16;
-    unsigned int k2 = (unsigned int)&gEmptyString16;
-    unsigned int k1 = (unsigned int)&gEmptyString16;
-    ((Thiscall2)((void**)*(void**)mgr)[0x7c / 4])(mgr, (int)&a, (int)&k1);
-
-    (void)b; (void)c;
+    ((void(__thiscall*)(void*, unsigned*, PlanetInfoStr16*))((*(void***)mgr)[0x7c / 4]))(mgr, key, &path);
+    PlanetInfoStr8 converted;
+    PlanetInfoStr8* r = PlanetInfoToString8(&converted, &path);
+    if (r != &name)
+        name.assign(r->mpBegin, r->mpEnd);
+    if (converted.mpCap - converted.mpBegin > 1 && converted.mpBegin != 0)
+        operator delete(converted.mpBegin);
+    if (name.mpCap - name.mpBegin > 1 && name.mpBegin != 0)
+        operator delete(name.mpBegin);
+    if ((((char*)path.mpCap - (char*)path.mpBegin) & ~1) > 2 && path.mpBegin != 0)
+        operator delete(path.mpBegin);
 }
 
 // @ 0x00b95630
