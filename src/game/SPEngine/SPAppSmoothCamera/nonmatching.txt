@@ -10,3 +10,6 @@
 007dd070 1562 complete, flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast : all 11 direct calls and 6 vtable slots in original order; remaining diff = local Vec3 copy kept on the stack, spill/register choices
 007dd880 3559 SP::cSmoothCameraController::ConfigUpdated; complete (all property reads incl. zoom/FOV, clip, pitch and orientation arrays), this lives in esi instead of ebx and frame is 4 bytes smaller
 007df230 16 SP::cSmoothCameraController::SetPitchAngles; complete, only the mpEnd-before-value load order in the push_back loop differs; difftest WEAK (54% coverage, no mismatch)
+007dc340 0 schedule: HandleRequest complete (all seven requests; the zoom-in request clamps with ConstrainDistanceAlongCurve and finds the new level); retail keeps the clamped distance in a stack slot and its search loop is scheduled differently
+007dc7b0 0 inline: ViewerOrientationFromPositionAndLookAt complete (look-at basis, three normalisations with the vector epsilon, QuaternionFromMatrix33); retail builds the matrix and result through stack copies that ours does not
+007dcc30 0 inline: ViewerPositionAndOrientationFromDistanceAlongCurve complete (pitch from the zoom interpolation, tan, position on the orbit, look basis, quaternion composed with the relative orientation); retail inlines the quaternion product through int copies

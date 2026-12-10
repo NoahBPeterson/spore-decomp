@@ -101,10 +101,10 @@ extern "C" void* SP_App();                              // 0x0067dd10 SP::App
 extern "C" void* SP_LightingManager();                  // 0x0067dd90 SP::LightingManager
 extern "C" void  cSPMatrix3_Assign(void* self, const void* src);   // 0x0041cb40
 extern "C" unsigned SP_ColorRGBAToU32(float* rgba);     // 0x004580c0
-float g_CameraPosX;   // camera position x
-float g_CameraPosY;   // camera position y
-float g_CameraPosZ;   // camera position z
-float g_CameraMat3[9]; // camera orientation, row-major Matrix33
+extern float g_CameraPosX;   // 0x16194f8 camera position x
+extern float g_CameraPosY;   // 0x16194fc camera position y
+extern float g_CameraPosZ;   // 0x1619500 camera position z
+extern float g_CameraMat3[9]; // 0x1619638 camera orientation, row-major Matrix33
 extern float g_1485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
 float kByteToUnitFloat = 0.003921569f;   // 1/255, converts a color byte to 0..1
 extern float g_1470f1c;   // 0x1470f1c  2.0f
@@ -1107,7 +1107,7 @@ bool __stdcall FUN_006f4500(unsigned int id, void* unused, cImageHost* host)
 }
 
 // @ 0x006f4a10
-void __fastcall FUN_006f4a10(char* self, float* point, int extra, char enabled)
+void __fastcall FUN_006f4a10(char* self, int /*edx unused*/, float* point, int extra, char enabled)
 {
     if (enabled) {
         CamVec pos;

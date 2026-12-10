@@ -17,6 +17,8 @@
 #include <math.h>
 #include <new>
 #include <intrin.h>
+#include <xmmintrin.h>
+#include "sse_helpers.h"
 #include "../../../src/game/include/SP/eBundleType.h"
 
 typedef unsigned int  uint;
@@ -53,16 +55,20 @@ extern int   g_16f9528;   // 0x016f9528
 extern int   g_16fa3a0;   // 0x016fa3a0
 extern int   g_16f96a0;   // 0x016f96a0
 extern int   g_16fa380;   // 0x016fa380
-extern char  g_mtx_16fa4f0[]; // 0x016fa4f0 (4x4 float matrix)
+extern __m128 g_16fa4f0[4]; // 0x016fa4f0 (4x4 float matrix, one row per vector)
 extern float kf_13ec480;  // 0x013ec480
 extern float kf_1471064;  // 0x01471064
 extern float kf_1459f10;  // 0x01459f10 (== 255.0f)
 extern float kf_1565bfc;  // 0x01565bfc
 
 extern "C" void* __cdecl FUN_0067dd50();             // 0x0067dd50 (returns an object pointer)
-extern "C" void* __cdecl FUN_007c40f0(void*, void*); // 0x007c40f0
-extern "C" char __cdecl cViewer_Update(void*);       // 0x007c4fd0
-extern "C" void __cdecl FUN_007c3c10(void*);         // 0x007c3c10
+// The viewer the path buffer renders through (thiscall members, this in ecx).
+struct cSPTransform;
+struct cViewer_s007c_4be0 {
+    void FUN_007c40f0(cSPTransform* out);            // 0x007c40f0
+    bool Update();                                   // 0x007c4fd0
+    void FUN_007c3c10();                             // 0x007c3c10
+};
 extern "C" void __cdecl FUN_006dde30(int, int, void*); // 0x006dde30
 extern "C" int  __cdecl FUN_006dde90(int, void*, void*, void*); // 0x006dde90
 extern "C" void __cdecl FUN_006ddee0();              // 0x006ddee0
@@ -266,7 +272,7 @@ cSPTransform* __cdecl do_copy_6c90(const cSPTransform* first, const cSPTransform
 // ================================================================================================
 // 0x00ac6da0 -- copy [first,last) into dst via operator= + float tail; returns advanced dst.
 // @ 0x00ac6da0
-cSPTransform* __cdecl do_assign_6da0(const cSPTransform* first, const cSPTransform* last, cSPTransform* dst)
+__declspec(noinline) cSPTransform* __cdecl do_assign_6da0(const cSPTransform* first, const cSPTransform* last, cSPTransform* dst)
 {
     while (first != last) {
         *dst = *first;
@@ -433,14 +439,8 @@ void cGroundLayer::addInterpolated(cSPTransform* src, float scale)
 }
 
 // ================================================================================================
-// 0x00ac7120 -- build a trail/ribbon mesh from the point vector.
-//
-// Setup: builds an identity-ish cSPTransform temp, hands it to the viewer, stores the viewport
-// dimensions at +0x1c/+0x20/+0x24, bumps the global frame counter and a 4x4 identity basis, then
-// opens a debug-render scope (0x6dde30) and walks the point vector emitting a 0x18-byte vertex
-// stream (position + packed colour + uv) through 0x6dde90. The exact SSE ordering of the per-point
-// corner generation is reproduced below in scalar form; it is faithful to the arithmetic but is
-// NOT byte-identical (see scratch notes).
+// 0x00ac7120 -- build the ribbon mesh from the point vector: set up the debug-render state, then
+// emit one quad (4 vertices of 0x18 bytes: position, packed colour, uv) per point through 0x6dde90.
 // @ 0x00ac7120
 void cPathBuffer::buildMesh(void* a1, void* a2, void* a3, cPathCtx* ctx)
 {
@@ -455,85 +455,87 @@ void cPathBuffer::buildMesh(void* a1, void* a2, void* a3, cPathCtx* ctx)
     tmp.w = kf_1485720;
     tmp.mat.Assign((const Matrix3*)kM_167a2dc);
 
-    void* viewer = *(void**)a3;
-    FUN_007c40f0(viewer, &tmp);
+    cViewer_s007c_4be0* viewer = *(cViewer_s007c_4be0**)a3;
+    viewer->FUN_007c40f0(&tmp);
     i1c = *(int*)&tmp.x;
     i20 = *(int*)&tmp.y;
     i24 = *(int*)&tmp.z;
 
-    viewer = *(void**)a3;
-    if (!cViewer_Update(viewer))
-        goto cleanup;
+    if (!(*(cViewer_s007c_4be0**)a3)->Update())
+        return;
 
-    {
-        float oldFrame = *(float*)&g_16f94ec;
-        g_16f9528 |= 1;
-        g_16fa3a0 |= 0x10000000;
-        g_16f96a0 = 4;
-        g_16fa380 = (int)g_mtx_16fa4f0;
-        float (*M)[4] = (float(*)[4])g_mtx_16fa4f0;
-        M[0][0] = 1; M[0][1] = 0; M[0][2] = 0; M[0][3] = 0;
-        M[1][0] = 0; M[1][1] = 1; M[1][2] = 0; M[1][3] = 0;
-        M[2][0] = 0; M[2][1] = 0; M[2][2] = 1; M[2][3] = 0;
-        M[3][0] = 0; M[3][1] = 0; M[3][2] = 0; M[3][3] = 0;
-        *(float*)&g_16f94ec = kf_1565bfc + oldFrame;
-    }
+    int oldFrame = g_16f94ec;
+    g_16f9528 |= 1;
+    g_16fa3a0 |= 0x10000000;
+    g_16f96a0 = 4;
+    g_16fa380 = (int)g_16fa4f0;
+    g_16fa4f0[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    g_16fa4f0[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    g_16fa4f0[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    g_16fa4f0[3] = _mm_setzero_ps();
+    float frame = kf_1565bfc + *(float*)&oldFrame;
+    g_16f94ec = *(int*)&frame;
 
     FUN_006dde30(3, 2, p08);
 
-    int count = (int)((mpEnd - mpBegin) / (int)sizeof(cSPTransform));
+    int count = (int)(mpEnd - mpBegin);
     int idx = 0;
-    if (count > 0) {
-        do {
-            ctx->iBatch += 1;
-            int stride = 0;
-            void* base = 0;
-            int n = FUN_006dde90((count - idx) * 4, &stride, &base, ctx) / 4;
-            if (n <= 0 || stride != 0x18)
-                break;
-            char* out = (char*)base;
-            for (int k = 0; k < n; k++) {
-                cSPTransform* pt = mpBegin + idx + k;
-                float scale = pt->w * kf_1471064;
-                float cx = pt->mat.m[6] * kf_13ec480;
-                float cy = pt->mat.m[7] * kf_13ec480;
-                float cz = pt->mat.m[8] * kf_13ec480;
-                float px = pt->x - cx;
-                float py = pt->y - cy;
-                float pz = pt->z - cz;
-                float tx = pt->mat.m[0] * scale;
-                float ty = pt->mat.m[1] * scale;
-                float tz = pt->mat.m[2] * scale;
-                float a = pt->s;
-                if (a < 0.0f) a = 0.0f;
-                a = a * kf_1459f10;
-                if (a > kf_1459f10) a = kf_1459f10;
-                uint col = 0xffffffu | ((uint)(int)a << 24);
-                for (int c = 0; c < 3; c++) {
-                    float* v = (float*)out;
-                    v[0] = px + tx * (c == 0 ? -1.0f : 1.0f);
-                    v[1] = py + ty * (c == 2 ? 1.0f : -1.0f);
-                    v[2] = pz + tz * (c == 0 ? -1.0f : 1.0f);
-                    *(uint*)(out + 0xc) = col;
-                    out += 0x18;
-                }
-            }
-            idx = count;
-        } while (idx < count);
+    while (idx < count) {
+        ctx->iBatch += 1;
+        int stride = 0;
+        char* out = 0;
+        int n = FUN_006dde90((count - idx) * 4, &out, &stride, ctx) / 4;
+        if (n == 0 || stride != 0x18)
+            break;
+        for (int k = 0; k < n; k++) {
+            cSPTransform* pt = mpBegin + idx + k;
+            float scale = pt->w * kf_1471064;
+            float px = pt->x - pt->mat.m[6] * kf_13ec480;
+            float py = pt->y - pt->mat.m[7] * kf_13ec480;
+            float pz = pt->z - pt->mat.m[8] * kf_13ec480;
+            float ux = pt->mat.m[0] * scale, uy = pt->mat.m[1] * scale, uz = pt->mat.m[2] * scale;
+            float vx = pt->mat.m[3] * scale, vy = pt->mat.m[4] * scale, vz = pt->mat.m[5] * scale;
+            uint col = ((uint)SseSaturate255ToByte(pt->s) << 24) | 0xffffffu;
+            float* v;
+
+            v = (float*)out;                       // (0,0): P - U - V
+            v[0] = px - ux - vx; v[1] = py - uy - vy; v[2] = pz - uz - vz;
+            *(uint*)(out + 0xc) = col;
+            v[4] = 0.0f; v[5] = 0.0f;
+            out += 0x18;
+
+            v = (float*)out;                       // (1,0): P + U - V
+            v[0] = (ux + px) - vx; v[1] = (uy + py) - vy; v[2] = (uz + pz) - vz;
+            *(uint*)(out + 0xc) = col;
+            v[4] = 1.0f; v[5] = 0.0f;
+            out += 0x18;
+
+            v = (float*)out;                       // (1,1): P + U + V
+            v[0] = (ux + px) + vx; v[1] = (uy + py) + vy; v[2] = (uz + pz) + vz;
+            *(uint*)(out + 0xc) = col;
+            v[4] = 1.0f; v[5] = 1.0f;
+            out += 0x18;
+
+            v = (float*)out;                       // (0,1): P - U + V
+            v[0] = (px - ux) + vx; v[1] = (py - uy) + vy; v[2] = (pz - uz) + vz;
+            *(uint*)(out + 0xc) = col;
+            v[4] = 0.0f; v[5] = 1.0f;
+            out += 0x18;
+        }
+        idx += n;
+        FUN_006ddee0();
     }
 
-cleanup:
-    FUN_006ddee0();
-    FUN_006ddef0((void*)ctx->iBuffer);
+    FUN_006ddef0(ctx);
     g_16fa3a0 |= 0x10000000;
-    *(float*)&g_16f94ec = tmp.x;
+    g_16f94ec = oldFrame;
     {
         cSPTransform* b = mpBegin;
         cSPTransform* e = mpEnd;
         do_assign_6da0(e, e, b);
-        mpEnd = b;
+        mpEnd += (b - e);
     }
-    FUN_007c3c10(ctx->pObject);
+    (*(cViewer_s007c_4be0**)a3)->FUN_007c3c10();
 }
 
 // ================================================================================================

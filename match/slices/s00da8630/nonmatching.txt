@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00da9020 40 frame: flags: /O2 /MD /Gy /TP /arch:SSE2 /fp:fast. same calls, stores and branches; retail keeps the radius difference in the stack slot of the first radius (frame 0xc) and sums dz*dz first, ours uses a 0x10 frame and spills the difference elsewhere (310 bytes vs 314)

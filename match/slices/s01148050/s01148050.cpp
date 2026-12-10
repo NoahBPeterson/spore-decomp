@@ -19,9 +19,8 @@ public:
 extern System* g_pSystem;                 // 0x16e61a8
 extern const short g_bitRateTable[];      // 0x14ce430
 extern const unsigned short g_sampFreqTable[];  // 0x14ce43c
-extern float g_synthScratch[32];          // 0x16e8280
-extern const float g_synthMatrixA[];      // 0x15c2f00
-extern const float g_synthMatrixB[];      // 0x15c3300
+extern float g_16e8280[32];               // 0x16e8280
+extern const float g_15c2f00[512];       // 0x15c2f00 (matrix A, 16 rows of 16; matrix B follows at +0x400)
 extern const float g_synthWindow[];       // 0x14cc1b0 (16 floats before 0x14cc1f0)
 extern const float g_mw0[];               // 0x14cc1f0
 extern const float g_mw1[];               // 0x14cca74
@@ -158,200 +157,62 @@ void CMpegBase::PolySynth(int iChannel, float* pOutSamples, float* pInSamples)
     }
 }
 
+// Sum of the 16 products row . v (v is 4 aligned vectors), pairing the lanes as the original does:
+// ((p0 + p1) + (p3 + p2)) where p = (v0*r0 + v1*r1) + (v2*r2 + v3*r3).
+static __forceinline float DotRow(const __m128* v, const float* row)
+{
+    __m128 p = _mm_add_ps(_mm_add_ps(_mm_mul_ps(v[0], _mm_load_ps(row)),
+                                     _mm_mul_ps(v[1], _mm_load_ps(row + 4))),
+                          _mm_add_ps(_mm_mul_ps(v[2], _mm_load_ps(row + 8)),
+                                     _mm_mul_ps(v[3], _mm_load_ps(row + 12))));
+    p = _mm_add_ps(p, _mm_shuffle_ps(p, p, 0xb1));
+    p = _mm_add_ps(p, _mm_shuffle_ps(p, p, 3));
+    float r;
+    _mm_store_ss(&r, p);
+    return r;
+}
+
 // @ 0x01148340
 void SynthesisMatrix(int dst, float* out2, const float* in)
 {
-    float* S = g_synthScratch;
-    float* D = g_synthScratch + 16;
+    float* S = g_16e8280;          // sums    in[i] + in[31 - i]
+    float* D = g_16e8280 + 16;     // differences in[i] - in[31 - i]
+    for (int i = 0; i < 4; i++) {
+        __m128 lo = _mm_load_ps(in + 4 * i);
+        __m128 hi = _mm_shuffle_ps(_mm_load_ps(in + 28 - 4 * i), _mm_load_ps(in + 28 - 4 * i), 0x1b);
+        _mm_store_ps(S + 4 * i, _mm_add_ps(lo, hi));
+        _mm_store_ps(D + 4 * i, _mm_sub_ps(lo, hi));
+    }
 
-    S[0] = in[0] + in[31];  S[1] = in[1] + in[30];  S[2] = in[2] + in[29];  S[3] = in[3] + in[28];
-    D[0] = in[0] - in[31];  D[1] = in[1] - in[30];  D[2] = in[2] - in[29];  D[3] = in[3] - in[28];
-    S[4] = in[4] + in[27];  S[5] = in[5] + in[26];  S[6] = in[6] + in[25];  S[7] = in[7] + in[24];
-    D[4] = in[4] - in[27];  D[5] = in[5] - in[26];  D[6] = in[6] - in[25];  D[7] = in[7] - in[24];
-    S[8] = in[8] + in[23];  S[9] = in[9] + in[22];  S[10] = in[10] + in[21]; S[11] = in[11] + in[20];
-    D[8] = in[8] - in[23];  D[9] = in[9] - in[22];  D[10] = in[10] - in[21]; D[11] = in[11] - in[20];
-    S[12] = in[12] + in[19]; S[13] = in[13] + in[18]; S[14] = in[14] + in[17]; S[15] = in[15] + in[16];
-    D[12] = in[12] - in[19]; D[13] = in[13] - in[18]; D[14] = in[14] - in[17]; D[15] = in[15] - in[16];
+    // Rows 0..8 of the first matrix go down from dst + 0x400 (row 8 also opens out2); rows 9..15 follow in out2.
+    {
+        __m128 v[4];
+        for (int i = 0; i < 4; i++)
+            v[i] = _mm_load_ps(S + 4 * i);
+        char* d = (char*)dst + 0x400;
+        for (int r = 0; r < 8; r++, d -= 0x80)
+            *(float*)d = DotRow(v, g_15c2f00 + r * 16);
+        float row8 = DotRow(v, g_15c2f00 + 8 * 16);
+        *(float*)d = row8;
+        float* o = out2;
+        *o = row8;
+        o += 0x20;
+        for (int r = 9; r < 16; r++, o += 0x20)
+            *o = DotRow(v, g_15c2f00 + r * 16);
+    }
 
-    float* pfVar20 = (float*)(dst + 0x400);
-    const float* pfVar17 = g_synthMatrixA;
-    int iVar18 = 0;
-    int iVar19 = 0;
-    const float* pfVar16 = pfVar17;
-    float fVar3 = 0, fVar21 = 0, fVar22 = 0, fVar23 = 0, fVar24 = 0, fVar25 = 0;
-    float fVar26 = 0, fVar27 = 0, fVar28 = 0, fVar29 = 0, fVar30 = 0, fVar31 = 0, fVar32 = 0;
-    float fVar33 = 0, fVar34 = 0, fVar35 = 0, fVar36 = 0, fVar37 = 0, fVar38 = 0, fVar39 = 0;
-    float fVar40 = S[4], fVar41 = 0, fVar42 = S[5], fVar43 = 0, fVar44 = S[15];
-    float fVar45 = S[6], fVar46 = 0, fVar47 = S[7], fVar48 = 0, fVar49 = 0, fVar50 = 0;
-    float fVar51 = 0, fVar52 = 0, fVar53 = S[12], fVar54 = S[13], fVar55 = S[14], fVar56 = S[15];
-
-    do {
-        iVar19 = iVar18;
-        pfVar16 = pfVar17;
-        fVar44 = S[15]; fVar39 = S[14]; fVar36 = S[13]; fVar33 = S[12];
-        fVar29 = S[7];  fVar26 = S[6];  fVar23 = S[5];  fVar3 = S[4];
-        fVar21 = S[0] * pfVar16[0x10];
-        fVar24 = S[1] * pfVar16[0x11];
-        fVar27 = S[2] * pfVar16[0x12];
-        fVar30 = S[3] * pfVar16[0x13];
-        fVar41 = pfVar16[0x14]; fVar43 = pfVar16[0x15]; fVar46 = pfVar16[0x16]; fVar48 = pfVar16[0x17];
-        fVar34 = S[8] * pfVar16[0x18];
-        fVar35 = S[9] * pfVar16[0x19];
-        fVar37 = S[10] * pfVar16[0x1a];
-        fVar38 = S[11] * pfVar16[0x1b];
-        fVar49 = pfVar16[0x1c]; fVar50 = pfVar16[0x1d]; fVar51 = pfVar16[0x1e]; fVar52 = pfVar16[0x1f];
-        iVar18 = iVar19 + 2;
-        *pfVar20 = (((S[0] * pfVar16[0] + fVar40 * pfVar16[4]) + (S[8] * pfVar16[8] + fVar53 * pfVar16[0xc])) +
-                    ((S[1] * pfVar16[1] + fVar42 * pfVar16[5]) + (S[9] * pfVar16[9] + fVar54 * pfVar16[0xd]))) +
-                   (((S[3] * pfVar16[3] + fVar47 * pfVar16[7]) + (S[11] * pfVar16[0xb] + fVar56 * pfVar16[0xf])) +
-                    ((S[2] * pfVar16[2] + fVar45 * pfVar16[6]) + (S[10] * pfVar16[10] + fVar55 * pfVar16[0xe])));
-        pfVar20[-0x20] = (((fVar21 + fVar40 * fVar41) + (fVar34 + fVar53 * fVar49)) +
-                          ((fVar24 + fVar42 * fVar43) + (fVar35 + fVar54 * fVar50))) +
-                         (((fVar30 + fVar47 * fVar48) + (fVar38 + fVar56 * fVar52)) +
-                          ((fVar27 + fVar45 * fVar46) + (fVar37 + fVar55 * fVar51)));
-        fVar30 = S[15]; fVar27 = S[14]; fVar24 = S[13]; fVar21 = S[12];
-        fVar52 = pfVar16[0x1b]; fVar51 = pfVar16[0x1a]; fVar50 = pfVar16[0x19]; fVar49 = pfVar16[0x18];
-        fVar48 = pfVar16[0x17]; fVar46 = pfVar16[0x16]; fVar43 = pfVar16[0x15]; fVar41 = pfVar16[0x14];
-        pfVar20 = pfVar20 - 0x40;
-        pfVar17 = pfVar16 + 0x20;
-        fVar40 = fVar3; fVar42 = fVar23; fVar45 = fVar26; fVar47 = fVar29;
-        fVar53 = fVar33; fVar54 = fVar36; fVar55 = fVar39; fVar56 = fVar44;
-    } while (iVar18 != 8);
-
-    fVar40 = (((S[0] * pfVar16[0x20] + fVar3 * pfVar16[0x24]) + (S[8] * pfVar16[0x28] + fVar33 * pfVar16[0x2c])) +
-              ((S[1] * pfVar16[0x21] + fVar23 * pfVar16[0x25]) + (S[9] * pfVar16[0x29] + fVar36 * pfVar16[0x2d]))) +
-             (((S[3] * pfVar16[0x23] + fVar29 * pfVar16[0x27]) + (S[11] * pfVar16[0x2b] + fVar44 * pfVar16[0x2f])) +
-              ((S[2] * pfVar16[0x22] + fVar26 * pfVar16[0x26]) + (S[10] * pfVar16[0x2a] + fVar39 * pfVar16[0x2e])));
-    iVar19 = iVar19 + 3;
-    *pfVar20 = fVar40;
-    *out2 = fVar40;
-    pfVar20 = out2 + 0x20;
-    pfVar17 = pfVar16 + 0x30;
-
-    do {
-        pfVar16 = pfVar17;
-        fVar38 = S[15]; fVar37 = S[14]; fVar35 = S[13]; fVar34 = S[12];
-        fVar44 = S[7];  fVar39 = S[6];  fVar36 = S[5];  fVar33 = S[4];
-        fVar22 = S[0] * pfVar16[0x10];
-        fVar25 = S[1] * pfVar16[0x11];
-        fVar28 = S[2] * pfVar16[0x12];
-        fVar31 = S[3] * pfVar16[0x13];
-        fVar40 = pfVar16[0x14]; fVar42 = pfVar16[0x15]; fVar45 = pfVar16[0x16]; fVar47 = pfVar16[0x17];
-        fVar53 = pfVar16[0x18]; fVar54 = pfVar16[0x19]; fVar55 = pfVar16[0x1a]; fVar56 = pfVar16[0x1b];
-        fVar3 = pfVar16[0x1c]; fVar23 = pfVar16[0x1d]; fVar26 = pfVar16[0x1e]; fVar29 = pfVar16[0x1f];
-        iVar19 = iVar19 + 2;
-        *pfVar20 = (((S[0] * pfVar16[0] + fVar41 * pfVar16[4]) + (fVar49 * pfVar16[8] + fVar21 * pfVar16[0xc])) +
-                    ((S[1] * pfVar16[1] + fVar43 * pfVar16[5]) + (fVar50 * pfVar16[9] + fVar24 * pfVar16[0xd]))) +
-                   (((S[3] * pfVar16[3] + fVar48 * pfVar16[7]) + (fVar52 * pfVar16[0xb] + fVar30 * pfVar16[0xf])) +
-                    ((S[2] * pfVar16[2] + fVar46 * pfVar16[6]) + (fVar51 * pfVar16[10] + fVar27 * pfVar16[0xe])));
-        pfVar20[0x20] = (((fVar22 + fVar41 * fVar40) + (fVar49 * fVar53 + fVar21 * fVar3)) +
-                         ((fVar25 + fVar43 * fVar42) + (fVar50 * fVar54 + fVar24 * fVar23))) +
-                        (((fVar31 + fVar48 * fVar47) + (fVar52 * fVar56 + fVar30 * fVar29)) +
-                         ((fVar28 + fVar46 * fVar45) + (fVar51 * fVar55 + fVar27 * fVar26)));
-        fVar56 = D[15]; fVar55 = D[14]; fVar54 = D[13]; fVar53 = D[12];
-        fVar47 = D[11]; fVar45 = D[10]; fVar42 = D[9];  fVar40 = D[8];
-        pfVar20 = pfVar20 + 0x40;
-        pfVar17 = pfVar16 + 0x20;
-        fVar41 = fVar33; fVar43 = fVar36; fVar46 = fVar39; fVar48 = fVar44;
-        fVar49 = S[8]; fVar50 = S[9]; fVar51 = S[10]; fVar52 = S[11];
-        fVar21 = fVar34; fVar24 = fVar35; fVar27 = fVar37; fVar30 = fVar38;
-    } while (iVar19 != 0xf);
-
-    iVar18 = 0;
-    pfVar17 = g_synthMatrixB;
-    *pfVar20 = (((S[0] * pfVar16[0x20] + fVar33 * pfVar16[0x24]) + (S[8] * pfVar16[0x28] + fVar34 * pfVar16[0x2c])) +
-                ((S[1] * pfVar16[0x21] + fVar36 * pfVar16[0x25]) + (S[9] * pfVar16[0x29] + fVar35 * pfVar16[0x2d]))) +
-               (((S[3] * pfVar16[0x23] + fVar44 * pfVar16[0x27]) + (S[11] * pfVar16[0x2b] + fVar38 * pfVar16[0x2f])) +
-                ((S[2] * pfVar16[0x22] + fVar39 * pfVar16[0x26]) + (S[10] * pfVar16[0x2a] + fVar37 * pfVar16[0x2e])));
-    pfVar20 = (float*)(dst + 0x3c0);
-    fVar41 = D[4]; fVar43 = D[5]; fVar46 = D[6]; fVar48 = D[7];
-    do {
-        fVar22 = D[15]; fVar38 = D[14]; fVar37 = D[13]; fVar35 = D[12];
-        fVar34 = D[7];  fVar30 = D[6];  fVar44 = D[5];  fVar27 = D[4];
-        fVar49 = pfVar17[0];
-        const float* pfVar4 = pfVar17 + 1;
-        const float* pfVar5 = pfVar17 + 2;
-        const float* pfVar6 = pfVar17 + 3;
-        const float* pfVar16b = pfVar17 + 4;
-        const float* pfVar7 = pfVar17 + 5;
-        const float* pfVar8 = pfVar17 + 6;
-        const float* pfVar9 = pfVar17 + 7;
-        const float* pfVar1 = pfVar17 + 8;
-        const float* pfVar10 = pfVar17 + 9;
-        const float* pfVar11 = pfVar17 + 10;
-        const float* pfVar12 = pfVar17 + 11;
-        const float* pfVar2 = pfVar17 + 12;
-        const float* pfVar13 = pfVar17 + 13;
-        const float* pfVar14 = pfVar17 + 14;
-        const float* pfVar15 = pfVar17 + 15;
-        fVar25 = D[0] * pfVar17[0x10];
-        fVar28 = D[1] * pfVar17[0x11];
-        fVar31 = D[2] * pfVar17[0x12];
-        fVar32 = D[3] * pfVar17[0x13];
-        fVar50 = pfVar17[0x14]; fVar51 = pfVar17[0x15]; fVar52 = pfVar17[0x16]; fVar3 = pfVar17[0x17];
-        fVar23 = pfVar17[0x18]; fVar26 = pfVar17[0x19]; fVar29 = pfVar17[0x1a]; fVar33 = pfVar17[0x1b];
-        fVar21 = pfVar17[0x1c]; fVar36 = pfVar17[0x1d]; fVar24 = pfVar17[0x1e]; fVar39 = pfVar17[0x1f];
-        pfVar17 = pfVar17 + 0x20;
-        iVar18 = iVar18 + 2;
-        *pfVar20 = (((D[0] * fVar49 + fVar41 * *pfVar16b) + (fVar40 * *pfVar1 + fVar53 * *pfVar2)) +
-                    ((D[1] * *pfVar4 + fVar43 * *pfVar7) + (fVar42 * *pfVar10 + fVar54 * *pfVar13))) +
-                   (((D[3] * *pfVar6 + fVar48 * *pfVar9) + (fVar47 * *pfVar12 + fVar56 * *pfVar15)) +
-                    ((D[2] * *pfVar5 + fVar46 * *pfVar8) + (fVar45 * *pfVar11 + fVar55 * *pfVar14)));
-        pfVar20[-0x20] = (((fVar25 + fVar41 * fVar50) + (fVar40 * fVar23 + fVar53 * fVar21)) +
-                          ((fVar28 + fVar43 * fVar51) + (fVar42 * fVar26 + fVar54 * fVar36))) +
-                         (((fVar32 + fVar48 * fVar3) + (fVar47 * fVar33 + fVar56 * fVar39)) +
-                          ((fVar31 + fVar46 * fVar52) + (fVar45 * fVar29 + fVar55 * fVar24)));
-        pfVar20 = pfVar20 - 0x40;
-        fVar41 = fVar27; fVar43 = fVar44; fVar46 = fVar30; fVar48 = fVar34;
-        fVar40 = D[8]; fVar42 = D[9]; fVar45 = D[10]; fVar47 = D[11];
-        fVar53 = fVar35; fVar54 = fVar37; fVar55 = fVar38; fVar56 = fVar22;
-    } while (iVar18 != 8);
-
-    out2 = out2 + 0x10;
-    iVar18 = 8;
-    do {
-        fVar3 = D[15]; fVar52 = D[14]; fVar51 = D[13]; fVar50 = D[12];
-        fVar49 = D[7];  fVar48 = D[6];  fVar46 = D[5];  fVar43 = D[4];
-        fVar40 = pfVar17[0];
-        const float* pfVar2 = pfVar17 + 1;
-        const float* pfVar4 = pfVar17 + 2;
-        const float* pfVar5 = pfVar17 + 3;
-        const float* pfVar20b = pfVar17 + 4;
-        const float* pfVar6 = pfVar17 + 5;
-        const float* pfVar7 = pfVar17 + 6;
-        const float* pfVar8 = pfVar17 + 7;
-        const float* pfVar16c = pfVar17 + 8;
-        const float* pfVar9 = pfVar17 + 9;
-        const float* pfVar10 = pfVar17 + 10;
-        const float* pfVar11 = pfVar17 + 11;
-        const float* pfVar1 = pfVar17 + 12;
-        const float* pfVar12 = pfVar17 + 13;
-        const float* pfVar13 = pfVar17 + 14;
-        const float* pfVar14 = pfVar17 + 15;
-        fVar23 = D[0] * pfVar17[0x10];
-        fVar26 = D[1] * pfVar17[0x11];
-        fVar29 = D[2] * pfVar17[0x12];
-        fVar33 = D[3] * pfVar17[0x13];
-        fVar42 = pfVar17[0x14]; fVar45 = pfVar17[0x15]; fVar47 = pfVar17[0x16]; fVar53 = pfVar17[0x17];
-        fVar21 = D[8] * pfVar17[0x18];
-        fVar36 = D[9] * pfVar17[0x19];
-        fVar24 = D[10] * pfVar17[0x1a];
-        fVar39 = D[11] * pfVar17[0x1b];
-        fVar54 = pfVar17[0x1c]; fVar55 = pfVar17[0x1d]; fVar56 = pfVar17[0x1e]; fVar41 = pfVar17[0x1f];
-        pfVar17 = pfVar17 + 0x20;
-        iVar18 = iVar18 + 2;
-        *out2 = (((D[0] * fVar40 + fVar27 * *pfVar20b) + (D[8] * *pfVar16c + fVar35 * *pfVar1)) +
-                 ((D[1] * *pfVar2 + fVar44 * *pfVar6) + (D[9] * *pfVar9 + fVar37 * *pfVar12))) +
-                (((D[3] * *pfVar5 + fVar34 * *pfVar8) + (D[11] * *pfVar11 + fVar22 * *pfVar14)) +
-                 ((D[2] * *pfVar4 + fVar30 * *pfVar7) + (D[10] * *pfVar10 + fVar38 * *pfVar13)));
-        out2[0x20] = (((fVar23 + fVar27 * fVar42) + (fVar21 + fVar35 * fVar54)) +
-                      ((fVar26 + fVar44 * fVar45) + (fVar36 + fVar37 * fVar55))) +
-                     (((fVar33 + fVar34 * fVar53) + (fVar39 + fVar22 * fVar41)) +
-                      ((fVar29 + fVar30 * fVar47) + (fVar24 + fVar38 * fVar56)));
-        out2 = out2 + 0x40;
-        fVar27 = fVar43; fVar44 = fVar46; fVar30 = fVar48; fVar34 = fVar49;
-        fVar35 = fVar50; fVar37 = fVar51; fVar38 = fVar52; fVar22 = fVar3;
-    } while (iVar18 != 0x10);
+    // The second matrix uses the differences: rows 0..7 down from dst + 0x3c0, rows 8..15 up from out2 + 0x10.
+    {
+        __m128 v[4];
+        for (int i = 0; i < 4; i++)
+            v[i] = _mm_load_ps(D + 4 * i);
+        char* d = (char*)dst + 0x3c0;
+        for (int r = 0; r < 8; r++, d -= 0x80)
+            *(float*)d = DotRow(v, (g_15c2f00 + 256) + r * 16);
+        float* o = out2 + 0x10;
+        for (int r = 8; r < 16; r++, o += 0x20)
+            *o = DotRow(v, (g_15c2f00 + 256) + r * 16);
+    }
 }
 
 // @ 0x01148710

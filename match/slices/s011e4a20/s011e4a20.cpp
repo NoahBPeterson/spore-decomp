@@ -6,6 +6,7 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast   (see nonmatching.txt)
 #include "types.h"
+#include <intrin.h>
 
 typedef unsigned char      uint8;
 typedef unsigned short     uint16;
@@ -123,9 +124,8 @@ void* __cdecl rw_ArenaSectionTypes_Initialize(void** out, uint32 n)
 {
     uint32* p = (uint32*)*out;
     uint32  bytes = n * 4 + 0xc;
-    uint8*  q = (uint8*)p;
-    for (uint32 i = 0; i < bytes; ++i)
-        q[i] = 0;
+    __stosd((unsigned long*)p, 0, bytes >> 2);
+    __stosb((unsigned char*)p + (bytes & ~3u), 0, bytes & 3);
     p[0] = FUN_011e21b0(0x10005);
     p[1] = n;
     p[2] = (uint32)(p + 3);
@@ -146,7 +146,7 @@ void __cdecl rw_section_types_advance(void* section, rwSerCtx* ctx)
 }
 
 // @ 0x011e4ad0
-void __cdecl rw_section_init_table12(uint32* p, uint32 n)
+uint32* __cdecl rw_section_init_table12(uint32* p, uint32 n)
 {
     p[1] = 1;
     p[3] = 1;
@@ -158,6 +158,7 @@ void __cdecl rw_section_init_table12(uint32* p, uint32 n)
     p[6] = 0;
     p[0] = n * 8 + 0xc;
     p[1] = 4;
+    return p;
 }
 
 // @ 0x011e4b20
@@ -165,13 +166,12 @@ void* __cdecl rw_ArenaSectionExternalArenas_Initialize(void** out, uint32 n)
 {
     uint32* p = (uint32*)*out;
     uint32  bytes = n * 8 + 0xc;
-    uint8*  q = (uint8*)p;
-    for (uint32 i = 0; i < bytes; ++i)
-        q[i] = 0;
+    __stosd((unsigned long*)p, 0, bytes >> 2);
+    __stosb((unsigned char*)p + (bytes & ~3u), 0, bytes & 3);
     p[0] = FUN_011e21b0(0x10006);
     p[1] = n;
     p[2] = (uint32)((char*)p + n * 4 + 0xc);
-    uint32 vmgr = 0x0140a578;
+    uint32 vmgr = (uint32)g_arenaMgrVtbl;
     ArenaMgrDataFn dataFn = *(ArenaMgrDataFn*)&g_arenaMgrData;
     uint32 iVar3 = *(uint32*)(dataFn(&vmgr) + 8);
     *(uint32*)(p[2]) = 0;
@@ -414,20 +414,22 @@ void* __cdecl rw_NullSections_Initialize(int* param)
     local_10[2] = 0;
     local_10[3] = 0;
     rw_ArenaSectionExternalArenas_Initialize((void**)local_10, 3);
-    *(uint32*)(iVar1 + 0x60) = FUN_011e21b0(0x10007);
-    *(uint32*)(iVar1 + 0x64) = 0;
-    *(uint32*)(iVar1 + 0x78) = 0;
-    *(uint32*)(iVar1 + 0x70) = 0;
-    *(uint32*)(iVar1 + 0x74) = 0;
-    *(uint32*)(iVar1 + 0x68) = 0;
-    *(uint32*)(iVar1 + 0x6c) = 0;
-    *(uint32*)(iVar1 + 0x7c) = FUN_011e21b0(0x10008);
-    *(uint32*)(iVar1 + 0x80) = 0;
-    *(uint32*)(iVar1 + 0x84) = 0;
+    uint32* q = (uint32*)(iVar1 + 0x60);
+    q[0] = FUN_011e21b0(0x10007);
+    q[1] = 0;
+    q[6] = 0;
+    q[4] = 0;
+    q[5] = 0;
+    q[2] = 0;
+    q[3] = 0;
+    uint32* r = (uint32*)(iVar1 + 0x7c);
+    r[0] = FUN_011e21b0(0x10008);
+    r[1] = 0;
+    r[2] = 0;
     *(uint32*)(iVar1 + 0xc) = (uint32)(iVar1 + 0x1c);
-    *(uint32*)(iVar1 + 0x14) = (uint32)(iVar1 + 0x60);
+    *(uint32*)(iVar1 + 0x14) = (uint32)q;
     *(uint32*)(iVar1 + 0x10) = (uint32)(iVar1 + 0x3c);
-    *(uint32*)(iVar1 + 0x18) = (uint32)(iVar1 + 0x7c);
+    *(uint32*)(iVar1 + 0x18) = (uint32)r;
     return (void*)iVar1;
 }
 
@@ -599,7 +601,7 @@ uint32 __cdecl rw_ArenaSectionAtoms_serialize(void** section, int ar)
     *(uint32**)((char*)section + 8) = puVar6;
     *puVar6 = *(uint32*)(*(int*)(ar + 0x78) + 0x30);
     *(uint32*)((char*)section + 0xc) = *(uint32*)((char*)ar + 0x78);
-    uint32 vmgr = 0x0140a578;
+    uint32 vmgr = (uint32)g_arenaMgrVtbl;
     ArenaMgrDataFn dataFn = *(ArenaMgrDataFn*)&g_arenaMgrData;
     int iVar3 = *(int*)(dataFn(&vmgr) + 8);
     *(uint32*)(*(int*)((char*)section + 8) + 4) = *(uint32*)(iVar3 + 0x30);
@@ -751,7 +753,7 @@ struct rwStreamBase {
 };
 
 // @ 0x011e59b0
-void __cdecl rw_stream_push(int a, int b)
+void __stdcall rw_stream_push(int a, int b)
 {
     rwStreamBase* mem = (rwStreamBase*)FUN_011e6d20(0x130);
     rwStreamBase* p;
@@ -764,7 +766,7 @@ void __cdecl rw_stream_push(int a, int b)
     uint32* prev = (uint32*)*slot;
     uint32 n = head[2];
     p->vf = 0;
-    p->ordinal = n + 1;
+    head[2] = n + 1;
     *slot = (uint32)p;
     if (prev != 0) {
         *prev = (uint32)p;

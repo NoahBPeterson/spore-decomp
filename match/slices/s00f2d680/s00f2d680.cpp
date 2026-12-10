@@ -3,6 +3,7 @@
 // Class layouts reconstructed from the disassembly; no real names were recoverable for this
 // region from the 2008 dev PDB.
 #include "types.h"
+#include "SP/cVarListSerializer.h"
 
 // ---------------------------------------------------------------- masked externals
 void* __cdecl EA_Alloc(size_t, const char*, int, int, const char*, int);  // 0x00F473A0
@@ -249,14 +250,88 @@ void __cdecl SerializeVec4e0(void* reader, Vec4e0* vec)
     pReader->Finish();
 }
 
+struct Vec44_f2e440 {                       // inner 0x44-element vector header of an Entry188
+    void* mpBegin;                          // +0x00
+    void* mpEnd;                            // +0x04
+    void* mpCap;                            // +0x08
+    char  pad0c[8];
+    void* mOwner;                           // +0x14
+    void __thiscall DestroyRange(void* first, void* last);     // 0x00DFAAF0 (ret 8)
+};
+struct Entry188 {                           // 0x188 bytes
+    unsigned m00, m04, m08, m0c;            // +0x00
+    unsigned char m10;                      // +0x10
+    char pad11[3];
+    unsigned m14;                           // +0x14
+    Vec44_f2e440 mVec;                      // +0x18
+    char pad30[0x184 - 0x30];               // inline storage
+    unsigned m184;                          // +0x184
+    Entry188& __thiscall ctorr(const Entry188& o);             // 0x00DFD020 (ret 4)
+    void Init()
+    {
+        m00 = 0;
+        m04 = (unsigned)-1;
+        m08 = (unsigned)-1;
+        m0c = 0;
+        m10 = 1;
+        m14 = 0;
+        char* beg = (char*)this + 0x30;
+        mVec.mpBegin = beg;
+        mVec.mpEnd = beg;
+        mVec.mOwner = 0;
+        mVec.mpCap = (char*)this + 0x184;
+        m184 = (unsigned)-1;
+    }
+    void Destroy()
+    {
+        mVec.DestroyRange(mVec.mpBegin, mVec.mpEnd);
+        if (mVec.mpBegin && ((int*)mVec.mpBegin)[-1])
+            EA_Delete(mVec.mpBegin);
+    }
+};
+struct Vec188 {
+    Entry188* mpBegin;                      // +0x00
+    Entry188* mpEnd;                        // +0x04
+    Entry188* mpCapacity;                   // +0x08
+    void __thiscall EraseRange(void* first, void* last);       // 0x00DFC600 (ret 8)
+    void __thiscall set_capacity(unsigned n);                  // 0x00F2DCB0
+    Entry188* __thiscall Insert(Entry188* position, const Entry188& value);   // 0x00F2E0E0 (ret 8)
+};
+char* __cdecl UninitCopy188(char* first, char* last, char* dest);    // 0x00DFD250
+extern SP::cDataSerializerGeneric g_15ae5f0[];                       // 0x015AE5F0
+
 // @ 0x00F2E440
-void SerializeVec188(void* vec, void* owner)
+void SerializeVec188(void* reader, void* vec_)
 {
+    Vec188* vec = (Vec188*)vec_;
+    {
+        Entry188* first = vec->mpBegin;
+        Entry188* last = vec->mpEnd;
+        char* it = UninitCopy188((char*)last, (char*)last, (char*)first);
+        vec->EraseRange(it, vec->mpEnd);
+        vec->mpEnd -= (last - first);
+    }
     unsigned count = 0;
-    void* stream = GetStream(owner);
+    IStreamOwner* pReader = (IStreamOwner*)reader;
+    IStreamOwner* pChild = (IStreamOwner*)pReader->GetChild();
+    void* stream = pChild->GetStream();
     ReadInt32(stream, &count, 1, 0);
-    (void)vec;
-    (void)count;
+    vec->set_capacity(count);
+    for (unsigned i = 0; i < count; ++i) {
+        Entry188 tmp;
+        tmp.Init();
+        SP::cVarListSerializer ser(&tmp, g_15ae5f0, 0x01a80d26u);
+        ser.Serialize(*(SP::cIObjectDatabaseIStream*)reader);
+        if (vec->mpEnd < vec->mpCapacity) {
+            Entry188* slot = vec->mpEnd++;
+            if (slot)
+                slot->ctorr(tmp);
+        } else {
+            vec->Insert(vec->mpEnd, tmp);
+        }
+        tmp.Destroy();
+    }
+    pReader->Finish();
 }
 
 // @ 0x00F2E5D0

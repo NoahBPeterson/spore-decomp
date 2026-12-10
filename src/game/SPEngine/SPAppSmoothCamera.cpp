@@ -32,6 +32,10 @@
 namespace SP { class cICameraManager; }
 namespace EA { namespace IO { class IStream; } }
 
+extern const float g_1473c70;          // 0x01473c70
+extern const float g_13ef580;          // 0x013ef580
+extern const float g_1485378;          // 0x01485378 (0.0f)
+extern const float g_13ec4b8;          // 0x013ec4b8 (vector epsilon)
 extern bool g_cameraDebug;              // 0x016389d0 (debug flag, name coined)
 extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
 extern const float g_kPiOver6; // 0x0153f194 (0.5235988)
@@ -45,6 +49,7 @@ struct Matrix3 {
     float m[9];
     Matrix3& Assign(const Matrix3& other);                 // 0x0041cb40 (thiscall, ret 4)
 };
+Quat* __cdecl FUN_00472b80(Quat* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
 extern Quat g_kQuatIdent;               // 0x016389f8
 extern Matrix3 g_kMatrix3Identity;      // 0x01638b1c
@@ -558,26 +563,34 @@ void cSmoothCameraController::UpdateSubjectMotion(unsigned int)
 // @ 0x007dc340
 bool cSmoothCameraController::HandleRequest(unsigned int id)
 {
-    if (id == 0x2ca2978b) {
+    switch (id) {
+    case 0x2ca2978b:
         mKeyboardRotation.mTarget = 0.0f;
         return true;
-    }
-    if (id == 0x0101b527) {
+    case 0x0101b527: {
         float f = mZoomLevels.mpBegin[mCurrentZoomLevel];
-        ConstrainDistanceAlongCurve(f);
+        float d = ConstrainDistanceAlongCurve(f - (f + g_1473c70) * mKeyboardZoomScale * g_13ef580);
+        mContinuousZoomDistance = d;
+        unsigned int n = (unsigned int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin) - 1;
+        unsigned int i = 0;
+        while (i < n && !(d >= mZoomLevels.mpBegin[i]))
+            i++;
+        SetCurrentZoomLevel(i);
         return true;
     }
-    if (id == 0x0101b52d) return true;
-    if (id == 0x0101b52f) return true;
-    if (id == 0x2ca298e9) {
+    case 0x0101b52d:
+        SetCurrentDiscreteOrientation(mCurrentOrientation - 1);
+        return true;
+    case 0x0101b52f:
+        SetCurrentDiscreteOrientation(mCurrentOrientation + 1);
+        return true;
+    case 0x2ca298e9:
         SetCurrentZoomLevel(mCurrentZoomLevel - 1);
         return true;
-    }
-    if (id == 0xcca2977c) {
+    case 0xcca2977c:
         SetCurrentZoomLevel((int)(mZoomLevels.mpEnd - mZoomLevels.mpBegin) - 1);
         return true;
-    }
-    if (id == 0xcca298c4) {
+    case 0xcca298c4:
         SetCurrentZoomLevel(mCurrentZoomLevel + 1);
         return true;
     }
@@ -638,8 +651,27 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
     float dx = lookAt.x - position.x;
     float dy = lookAt.y - position.y;
     float dz = lookAt.z - position.z;
-    (void)up; (void)dx; (void)dy; (void)dz;
-    orientation->x = 0; orientation->y = 0; orientation->z = 0; orientation->w = 1.0f;
+
+    cSPVector3 v1, v3;
+    v1.x = up.m[8] * dy - up.m[7] * dz;
+    v1.y = up.m[6] * dz - up.m[8] * dx;
+    v1.z = up.m[7] * dx - dy * up.m[6];
+
+    v3.x = v1.y * dz - v1.z * dy;
+    v3.y = v1.z * dx - v1.x * dz;
+    v3.z = v1.x * dy - v1.y * dx;
+
+    float axes[9];
+    float i1 = 1.0f / sqrtf(v1.z * v1.z + v1.y * v1.y + v1.x * v1.x + g_13ec4b8);
+    axes[0] = v1.x * i1; axes[1] = v1.y * i1; axes[2] = v1.z * i1;
+    float i2 = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + g_13ec4b8);
+    axes[3] = dx * i2; axes[4] = dy * i2; axes[5] = dz * i2;
+    float i3 = 1.0f / sqrtf(v3.z * v3.z + v3.y * v3.y + v3.x * v3.x + g_13ec4b8);
+    axes[6] = v3.x * i3; axes[7] = v3.y * i3; axes[8] = v3.z * i3;
+
+    Quat tmp;
+    Quat* q = FUN_00472b80(&tmp, (const Matrix3*)axes, 0.0f);
+    *orientation = *q;
 }
 
 // @ 0x007dca30
@@ -674,12 +706,57 @@ void FUN_007dcb00(float* out, const float* a, const float* b)
 // @ 0x007dcc30
 void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve(cSPVector3* position, Quat* orientation, float distance, bool flag) const
 {
-    const cSPVector3& src = flag ? mBufferedSubjectPosition.mTarget : mBufferedSubjectPosition.mCurrent;
-    position->x = src.x;
-    position->y = src.y;
-    position->z = src.z;
-    orientation->x = 0.0f; orientation->y = 0.0f; orientation->z = 0.0f; orientation->w = 1.0f;
-    (void)distance;
+    float slope = mViewSlope;
+    if (mAdjustablePitch && mMinPitches.mpBegin != mMinPitches.mpEnd) {
+        unsigned int lower, upper;
+        float t;
+        ZoomInterpolationParamsFromDistanceAlongCurve(&lower, &upper, &t, distance);
+        float pitchMin = (mMinPitches.mpBegin[upper] - mMinPitches.mpBegin[lower]) * t + mMinPitches.mpBegin[lower];
+        float pitchMax = (mMaxPitches.mpBegin[upper] - mMaxPitches.mpBegin[lower]) * t + mMaxPitches.mpBegin[lower];
+        float param = flag ? mBufferedPitchParam.mCurrent : mBufferedPitchParam.mTarget;
+        slope = tanf(pitchMin + (pitchMax - pitchMin) * param);
+    }
+    distance = distance / sqrtf(slope * slope + 1.0f);
+
+    const cSPVector3& subject = flag ? mBufferedSubjectPosition.mCurrent : mBufferedSubjectPosition.mTarget;
+    float cx = mxyzSubjectOffset.x + subject.x;
+    float cy = mxyzSubjectOffset.y + subject.y;
+    float cz = mxyzSubjectOffset.z + subject.z;
+    float heading = flag ? mBufferedHeading.mCurrent : mBufferedHeading.mTarget;
+    float angle = mHeadingRelative + heading;
+
+    position->x = cx + distance * cosf(angle);
+    position->z = cz + distance * slope;
+    position->y = cy + distance * sinf(angle);
+
+    // look direction from the camera to the subject
+    float fx = cx - position->x;
+    float fy = cy - position->y;
+    float fz = cz - position->z;
+    float inv = 1.0f / sqrtf(fy * fy + fz * fz + fx * fx + g_13ec4b8);
+    fx *= inv; fy *= inv; fz *= inv;
+
+    float inv2 = 1.0f / sqrtf(fx * fx + fy * fy);
+    float rx = fy * inv2;
+    float ry = -fx * inv2;
+    float rz = inv2 * g_1485378;
+
+    Matrix3 m;
+    m.m[0] = rx; m.m[1] = ry; m.m[2] = rz;
+    m.m[3] = fx; m.m[4] = fy; m.m[5] = fz;
+    m.m[6] = ry * fz - rz * fy;
+    m.m[7] = rz * fx - fz * rx;
+    m.m[8] = fy * rx - ry * fx;
+
+    Quat tmp;
+    const Quat* q = FUN_00472b80(&tmp, &m, 0.0f);
+    const Quat& r = mRelativeOrientation.mCurrent;
+    Quat out;
+    out.x = (q->x * r.w + q->w * r.x) + (r.y * q->z - r.z * q->y);
+    out.y = (q->y * r.w + r.y * q->w) + (r.z * q->x - q->z * r.x);
+    out.z = (q->z * r.w + r.z * q->w) + (q->y * r.x - r.y * q->x);
+    out.w = r.w * q->w - ((r.z * q->z + r.y * q->y) + r.x * q->x);
+    *orientation = out;
 }
 
 // the message words are copied bit for bit (retail uses integer moves, not x87 loads)

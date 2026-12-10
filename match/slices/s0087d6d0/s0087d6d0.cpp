@@ -55,6 +55,7 @@ struct FixedBuf {
     wchar_t  mBuf[N];
 
     LocBuf& AppendElement(const wchar_t* first, const wchar_t* last);
+    void Append(const wchar_t* first, const wchar_t* last);   // 0x0042f9d0
     void ReleaseHeap()
     {
         wchar_t* p = mpBegin;
@@ -457,7 +458,7 @@ LocFmt* LocFmt::Assign(const LocFmt* src)
     sec.mpEnd      = sec.mBuf;
     sec.mpBegin    = sec.mBuf;
     *sec.mpBegin   = 0;
-    sec.AppendElement(src->mSecond.mpBegin, src->mSecond.mpEnd);
+    sec.Append(src->mSecond.mpBegin, src->mSecond.mpEnd);
     return this;
 }
 

@@ -190,7 +190,8 @@ struct Variant {
 struct cPropertyList {
     virtual int  AddRef();                                  // +0x00
     virtual int  Release();                                 // +0x04
-    char    mPad008[0x1c];                                  // +0x08 .. +0x23
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();   // +0x08 .. +0x23
+    virtual void v18(); virtual void v1c(); virtual void v20();
     virtual bool GetPropertyAsVariant(uint32_t nProperty, Variant* pOut);   // +0x24
 };
 
@@ -550,34 +551,44 @@ bool IsOnCulturalTarget(int32_t nKind, const Vector3* pPosition)
     return false;
 }
 
+// Owning reference to a property list (released through vtable slot +0x04).
+struct cPropertyListRef {
+    cPropertyList* mp;
+    cPropertyListRef() : mp(0) {}
+    void Reset() {
+        cPropertyList* p = mp;
+        if (p) {
+            mp = 0;
+            p->Release();
+        }
+    }
+    ~cPropertyListRef() { Reset(); }
+};
+
 // @ 0x00bda3b0
 int32_t GetPropertyInt(uint32_t nInstanceID, uint32_t nGroupID, uint32_t nPropertyID, int32_t nDefault)
 {
+    cPropertyListRef list;
     cIPropertyManager* pManager = PropertyManager();
-    cPropertyList* pList = 0;
-    if (!pManager->GetPropertyListRaw(nInstanceID, nGroupID, &pList))
+    list.Reset();
+    if (!pManager->GetPropertyListRaw(nInstanceID, nGroupID, &list.mp))
         return nDefault;
     Variant value;
-    if (!pList->GetPropertyAsVariant(nPropertyID, &value)) {
-        if (pList)
-            pList->Release();
+    if (!list.mp->GetPropertyAsVariant(nPropertyID, &value))
         return nDefault;
-    }
-    uint32_t nResult;
+    const uint32_t* pResult;
     uint16_t nType = value.mType;
     if (nType == 9 || nType == 0x10) {
         if (value.mFlags & 0x30)
-            nResult = *(uint32_t*)value.mData;
+            pResult = *(const uint32_t**)&value;
         else if (nType != 0)
-            nResult = (uint32_t)&value;
+            pResult = (const uint32_t*)&value;
         else
-            nResult = 0;
+            pResult = 0;
     } else {
-        nResult = g_kDefaultPropertyVariant;
+        pResult = &g_kDefaultPropertyVariant;
     }
-    if (pList)
-        pList->Release();
-    return (int32_t)nResult;
+    return (int32_t)*pResult;
 }
 
 // @ 0x00bda470

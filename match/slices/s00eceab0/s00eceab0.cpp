@@ -31,6 +31,7 @@ extern char vtbl_1489738[];
 struct MemberCtor560 { void ctor(int a, int b); };   // 0x0093a560
 struct MemberCtor480 { void ctor(int a, int b); };   // 0x0093a480
 struct SwatchItemBase { void ctor(); };              // 0x00ece990
+struct SwatchLoader { __declspec(noinline) void FUN_00eceab0(int a, int b, int c, int d); };   // 0x00eceab0
 
 void* __cdecl FUN_00401020();
 void  __cdecl FUN_005f0c60(int a, int b);
@@ -58,7 +59,6 @@ int   __cdecl FUN_00834e30();
 int   __cdecl FUN_00ece410(void* a);
 int   __cdecl FUN_00ece3b0(int a);
 void  __cdecl FUN_00ecf000();
-void  __cdecl FUN_00ecf320(int a, int b, int c, int d, int e);
 void  __cdecl FUN_00ecd9a0();
 void  __cdecl FUN_00ecd9c0();
 void  __cdecl SPUIHelpers_VisitWindowTreeDepthFirst(int a, void* f, int b);
@@ -73,8 +73,9 @@ void* __cdecl UI_TextZoomName_ctor();
 
 // ============================================================ 0x00eceab0 (LoadLayout, big)
 // @ 0x00eceab0
-void FUN_00eceab0(int param_1, int param_2)
+void SwatchLoader::FUN_00eceab0(int param_2, int, int, int)
 {
+    int param_1 = (int)this;
     // reference-counted palette-item assignment + property push; partial.
     int* cur = *(int**)(param_1 + 4);
     if ((int*)param_2 != cur) {
@@ -226,34 +227,57 @@ int* __fastcall FUN_00ecf150(int* param_1)
     return param_1;
 }
 
+extern float g_1489588;                                   // 0x01489588
+void* __cdecl FUN_00957f30();                             // 0x00957f30 GetManager
+struct TextZoomName {                                     // UI::TextZoomName
+    virtual void v0();
+    virtual void AddRef();                                // +0x04
+    virtual void Release();                               // +0x08
+    char pad04[0x70];
+    TextZoomName();                                       // 0x008345c0
+    void Deactivate(unsigned a);                          // 0x00834c60
+    void SetTargetWindow(int win, int a, int b, int c, int d, int e, int f);   // 0x00834fa0
+};
+struct SwatchMsgHandler {
+    bool FUN_00ecf6d0(int msg, int arg2, int arg3);
+    bool FUN_00ecf800(int msg, int arg2, int arg3);
+    void FUN_00ecf320(int a, int b, int c, int d);
+};
+inline void* operator new(unsigned, void* p) { return p; }
+
 // ============================================================ 0x00ecf320 (ReloadCallback)
+extern char g_13ffd30[];                                  // 0x013ffd30 "UI/TextZoomName"
+bool __cdecl FUN_00807d30(void* window, bool (__cdecl* visit)(void*, void*), void* arg);   // 0x00807d30
+bool __cdecl FUN_00ecd9a0(void* window, void* arg);       // 0x00ecd9a0
+void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 // @ 0x00ecf320
-void FUN_00ecf320(int param_1, int param_2, int param_3, int param_4, int param_5)
+void SwatchMsgHandler::FUN_00ecf320(int a, int b, int c, int d)
 {
-    FUN_00eceab0(param_2, param_3);
-    if (*(int*)(param_1 + 0x1c) != 0) {
-        int iVar2 = (param_1 == 0x24) ? 0 : param_1 + 0x48;
-        SPUIHelpers_VisitWindowTreeDepthFirst(*(int*)(param_1 + 0x1c), (void*)&FUN_00ecd9a0, iVar2);
+    char* self = (char*)this;
+    ((SwatchLoader*)this)->FUN_00eceab0(a, b, c, d);
+    if (*(void**)(self + 0x1c) != 0) {
+        char* outer = self - 0x24;
+        FUN_00807d30(*(void**)(self + 0x1c), FUN_00ecd9a0, outer ? outer + 0x6c : 0);
     }
-    int* nw = (int*)operator new(0x78);
-    if (nw == 0)
-        nw = 0;
+    TextZoomName* nw;
+    void* mem = FUN_00f473a0(0x78, g_13ffd30, 0, 0, 0, 0);
+    if (mem != 0)
+        nw = new (mem) TextZoomName();
     else
-        nw = (int*)UI_TextZoomName_ctor();
-    int* cur = *(int**)(param_1 + 0x58);
+        nw = 0;
+    TextZoomName* cur = *(TextZoomName**)(self + 0x58);
     if (nw != cur) {
         if (nw)
-            ((void(__thiscall*)(void*))(((void**)nw)[1]))(nw);
-        *(int**)(param_1 + 0x58) = nw;
+            nw->AddRef();
+        *(TextZoomName**)(self + 0x58) = nw;
         if (cur)
-            ((void(__thiscall*)(void*))(((void**)cur)[2]))(cur);
+            cur->Release();
     }
-    int* w = (int*)cSPUILayout_FindWindowByID3(*(void**)(param_1 + 0x2c), 0x79591e0);
+    int* w = (int*)((LayoutQuery*)*(void**)(self + 0x2c))->FindWindowByID(0x79591e0, true);
     int u = 0;
     if (w)
         u = K1(w, 0xc, 0xf15f4bd);
-    FUN_00834fa0(u, 0, 0, 0, 0, 0, 0);
-    (void)param_4; (void)param_5;
+    (*(TextZoomName**)(self + 0x58))->SetTargetWindow(u, 0, 0, 0, 0, 0, 0);
 }
 
 // ============================================================ 0x00ecf400
@@ -307,9 +331,6 @@ static inline void SetWinFlag_00ecf6d0(char* base, unsigned id, bool flag)
         if (w) C2B(w, 0x7c, 1, flag);
     }
 }
-struct SwatchMsgHandler {
-    bool FUN_00ecf6d0(int msg, int arg2, int arg3);
-};
 
 // ============================================================ 0x00ecf6d0
 // @ 0x00ecf6d0
@@ -337,40 +358,25 @@ bool SwatchMsgHandler::FUN_00ecf6d0(int msg, int arg2, int arg3)
 
 // ============================================================ 0x00ecf800
 // @ 0x00ecf800
-unsigned FUN_00ecf800(int param_1, int* param_2)
+bool SwatchMsgHandler::FUN_00ecf800(int msg, int, int)
 {
-    int iVar1 = K0(param_2, 0x1c);
-    if (iVar1 == 0x4a1cb6e) {
+    char* param_1 = (char*)this;
+    if (K0((int*)msg, 0x1c) == (int)0x4a1cb6e) {
         int u = *(int*)(param_1 - 0x20);
-        FUN_00401020();
-        FUN_005f0c60(u, 0x40a00000);
+        ((ValueSink*)FUN_00401020())->SetValue(u, g_1489588);
     }
-    int* mgr = (int*)FUN_0113ae10();
-    iVar1 = K1(mgr, 0x48, 1);
-    if (iVar1 != 0) {
-        int r = K1(*(int**)(param_1 - 0x2c), 0xf8, iVar1);
-        if ((char)r != 0)
-            return r & 0xffffff00;
-    }
-    if (*(char*)(param_1 + 0xd) == 0) {
-        int* w = (int*)cSPUILayout_FindWindowByID3(*(void**)(param_1 - 0x1c), 0x7b6b2cd);
-        if (w) C2(w, 0x7c, 1, 0);
-        if (*(char*)(param_1 + 0xd) == 0) {
-            w = (int*)cSPUILayout_FindWindowByID3(*(void**)(param_1 - 0x1c), 0x4a1cb6d);
-            if (w) C2(w, 0x7c, 1, 0);
-            if (*(char*)(param_1 + 0xd) == 0) {
-                w = (int*)cSPUILayout_FindWindowByID3(*(void**)(param_1 - 0x1c), 0x73272b0);
-                if (w) C2(w, 0x7c, 1, 0);
-                if (*(char*)(param_1 + 0xd) == 0) {
-                    w = (int*)cSPUILayout_FindWindowByID3(*(void**)(param_1 - 0x1c), 0x7464588);
-                    if (w) C2(w, 0x7c, 1, 0);
-                }
-            }
-        }
-    }
-    unsigned r = FUN_00834c60(0);
+    void* mgr = FUN_00957f30();
+    int obj = K1(mgr, 0x48, 1);
+    if (obj != 0 && (char)K1(*(void**)(param_1 - 0x2c), 0xf8, obj))
+        return false;
+    char* base = param_1 - 0x6c;
+    SetWinFlag_00ecf6d0(base, 0x7b6b2cd, false);
+    SetWinFlag_00ecf6d0(base, 0x4a1cb6d, false);
+    SetWinFlag_00ecf6d0(base, 0x73272b0, false);
+    SetWinFlag_00ecf6d0(base, 0x7464588, false);
+    ((TextZoomName*)*(int*)(param_1 + 0x10))->Deactivate(0);
     *(char*)(param_1 + 0xc) = 0;
-    return r & 0xffffff00;
+    return false;
 }
 
 // ============================================================ 0x00ecf910

@@ -90,7 +90,7 @@ struct SPVectorAllocator {  // SP's header-tracked allocator
 template <typename T, typename A>
 struct Vector;
 template <typename T, typename A>
-void VectorDoInsertValue(Vector<T, A>* v, T* position, const T& value);
+__forceinline void VectorDoInsertValue(Vector<T, A>* v, T* position, const T& value);
 
 template <typename T, typename A>
 struct Vector {
@@ -98,6 +98,8 @@ struct Vector {
     T* mpEnd;
     T* mpCapacity;
     A mAllocator;
+
+    void DoInsertValue(T* position, const T& value);
 
     size_type GetNewCapacity(size_type currentCapacity) {
         return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
@@ -134,7 +136,7 @@ struct Vector {
             if (pEnd)
                 ::new ((void*)pEnd) T(value);
         } else {
-            VectorDoInsertValue(this, mpEnd, value);
+            DoInsertValue(mpEnd, value);
         }
     }
 };
@@ -147,7 +149,7 @@ typedef Vector<Entry32, SPVectorAllocator> EntryVector;
 // definition would carry two VAs on one line and the resolver would map both
 // instantiations to the first address).
 template <typename T, typename A>
-void VectorDoInsertValue(Vector<T, A>* v, T* position, const T& value) {
+__forceinline void VectorDoInsertValue(Vector<T, A>* v, T* position, const T& value) {
     if (v->mpEnd != v->mpCapacity) {
         const T* pValue = &value;
         if ((pValue >= position) && (pValue < v->mpEnd))
@@ -173,13 +175,15 @@ void VectorDoInsertValue(Vector<T, A>* v, T* position, const T& value) {
 }
 
 // @ 0x00eeee80
-void DoInsertValue_Key(KeyVector* v, Key_* position, const Key_& value) {
-    VectorDoInsertValue(v, position, value);
+template <>
+void Vector<Key_, KeyAllocator>::DoInsertValue(Key_* position, const Key_& value) {
+    VectorDoInsertValue(this, position, value);
 }
 
 // @ 0x00eeefb0
-void DoInsertValue_Entry32(EntryVector* v, Entry32* position, const Entry32& value) {
-    VectorDoInsertValue(v, position, value);
+template <>
+void Vector<Entry32, SPVectorAllocator>::DoInsertValue(Entry32* position, const Entry32& value) {
+    VectorDoInsertValue(this, position, value);
 }
 
 // Force the four instantiations.
@@ -522,7 +526,7 @@ void FUN_00eef330(void* param_1, Key_* key) {
     if (tmp.mpEnd < tmp.mpCapacity)
         *tmp.mpEnd++ = *key;
     else
-        VectorDoInsertValue(&tmp, tmp.mpEnd, *key);
+        tmp.DoInsertValue(tmp.mpEnd, *key);
 
     FUN_006a0ee0(param_1, (void*)g_16c7a58,
                  int(tmp.mpEnd - tmp.mpBegin), tmp.mpBegin);

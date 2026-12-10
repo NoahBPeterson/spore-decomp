@@ -84,7 +84,20 @@ void* EAAllocate(uint32_t size, const char* name, int a, int b,
 void  operator delete(void* p);                                // 0x00f47380
 inline void  operator delete(void*, void*) {}
 struct ResizableVec { void __thiscall resize(int n); };                 // 0xa6f010
-void  FUN_00a6a2f0(void* dst, const void* src);
+struct Rec84 {                                                          // 0x84-byte description record
+    char    pad0[0x44];
+    int*    mpArray;                                                    // +0x44, counted array (count at [-1])
+    char    pad1[0x3c];
+    Rec84(const Rec84& o);                                              // 0x00a6a2f0
+    ~Rec84() { if (mpArray && mpArray[-1] != 0) operator delete(mpArray); }
+};
+struct DescRecVec {                                                     // EASTL vector of Rec84
+    char*   mpBegin;
+    char*   mpEnd;
+    char*   mpCapacity;
+    void    Insert(char* pos, u32 n, const Rec84* value);               // 0x00a84a80
+};
+extern "C" char g_13ebb38[];                                            // EASTL allocator name
 void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d);
 void  FUN_00a6eab0(void* a, void* b, void* c);
 void* FUN_00a6e9a0(void* a, void* b, void* c);
@@ -97,7 +110,6 @@ void* WriteRecList(IOStream* s, void* v);                      // 0x00a846c0
 void* WriteDescRec(IOStream* s, void* v);                      // 0x00a84720
 void* ReadLODScales(IOStream* s, void* v);                     // 0x00a84850
 void  ReadDescRec(IOStream* s, void* v);                       // 0x00a848d0
-void  ResizeDescRecs(void* self, u32 n, const void* val, void* out); // 0x00a84a80
 struct StreamW { virtual void v0();virtual void v1();virtual void v2();virtual void v3();
 virtual void v4();
 virtual void v5();
@@ -909,51 +921,49 @@ void ReadDescRec(IOStream* s, void* v)
     ReadInt32(s, p + 0x80, 1, 0);}
 
 // @ 0x00a84a80
-void ResizeDescRecs(void* self, u32 n, const void* val, void* out)
+void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
 {
-    char* v = (char*)self;
-    u32 cap = (u32)((*(char**)(v + 8) - *(char**)(v + 4)) / 0x84);
-    if (cap < n) {
-        char* begin = *(char**)v;
-        char* end = *(char**)(v + 4);
+    u32 capLeft = (u32)((mpCapacity - mpEnd) / 0x84);
+    if (capLeft < n) {
+        char* begin = mpBegin;
+        char* end = mpEnd;
         u32 have = (u32)((end - begin) / 0x84);
         u32 want = have * 2;
         if (want == 0) want = 1;
         u32 total = have + n;
-        if (total > want) want = total;
-        char* mem = want ? (char*)EAAllocate(want * 0x84, "EASTL", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
-                        : 0;
-        void* first = (void*)FUN_00a6e9a0(begin, (void*)val, mem);
-        FUN_00a6e460(begin, (void*)val, mem);
-        FUN_00a847f0(first, n, val);
-        void* mid = (void*)FUN_00a6e9a0((void*)val, end, (char*)first + n * 0x84);
-        FUN_00a6e460((void*)val, end, (char*)first + n * 0x84);
+        if (total >= want) want = total;
+        char* mem = want ? (char*)EAAllocate(want * 0x84, "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+        void* first = FUN_00a6e9a0(begin, pos, mem);
+        FUN_00a6e460(begin, pos, mem);
+        FUN_00a847f0(first, n, value);
+        void* mid = FUN_00a6e9a0(pos, end, (char*)first + n * 0x84);
+        FUN_00a6e460(pos, end, (char*)first + n * 0x84);
         if (begin && ((int*)begin)[-1] != 0) operator delete(begin);
-        *(char**)v = mem;
-        *(char**)(v + 4) = (char*)mid;
-        *(char**)(v + 8) = mem + want * 0x84;
+        mpBegin = mem;
+        mpEnd = (char*)mid;
+        mpCapacity = mem + want * 0x84;
         return;
     }
     if (n != 0) {
-        FUN_00a6a2f0(out, val);
-        char* end = *(char**)(v + 4);
-        u32 have = (u32)((end - (char*)val) / 0x84);
+        Rec84 tmp(*value);
+        char* slot;
+        char* end = mpEnd;
+        u32 after = (u32)((end - pos) / 0x84);
         char* inserted;
-        if (n < have) {
+        if (n < after) {
             char* last = end - n * 0x84;
-            FUN_00a6a9c0(out, last, end, end, out);
-            *(char**)(v + 4) += n * 0x84;
-            FUN_00a6eab0((void*)val, last, end);
-            inserted = (char*)val + n * 0x84;
+            FUN_00a6a9c0(&slot, last, end, end, slot);
+            mpEnd += n * 0x84;
+            FUN_00a6eab0(pos, last, end);
+            inserted = pos + n * 0x84;
         } else {
-            FUN_00a847f0(end, n - have, out);
-            *(char**)(v + 4) += (n - have) * 0x84;
-            FUN_00a6a9c0(out, (void*)val, end, *(char**)(v + 4), out);
-            *(char**)(v + 4) += have * 0x84;
+            FUN_00a847f0(end, n - after, &tmp);
+            mpEnd += (n - after) * 0x84;
+            FUN_00a6a9c0(&slot, pos, end, mpEnd, slot);
+            mpEnd += after * 0x84;
             inserted = end;
         }
-        FUN_00a84820((void*)val, inserted, out);
+        FUN_00a84820(pos, inserted, &tmp);
     }
 }
 

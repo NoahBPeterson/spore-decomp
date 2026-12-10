@@ -617,7 +617,8 @@ struct TreeExpanderDrawable {
 struct TreeNodeListMarshaller {
     static char Write(EA::UTFWin::SerItem* out, const EA::UTFWin::SerItem* item,
                       const EA::UTFWin::SerPropertyInfo* prop, EA::UTFWin::ISerializer* serCtx);  // 0x009903a0
-    bool Read(void* a, void* container, void* b);  // 0x00991710
+    static bool Read(EA::UTFWin::SerItem* out, const EA::UTFWin::SerItem* item,
+                     const EA::UTFWin::SerPropertyInfo* prop, EA::UTFWin::ISerializer* serCtx);  // 0x00991710
 };
 
 class BasicFactory_TreeExpanderDrawable {
@@ -1945,9 +1946,30 @@ void __fastcall TreeNode_Collapse(EA::UTFWinControls::TreeNode* p)
 }
 
 // @ 0x00991710
-bool EA::UTFWinControls::TreeNodeListMarshaller::Read(void* a, void* container, void* b)
+bool EA::UTFWinControls::TreeNodeListMarshaller::Read(EA::UTFWin::SerItem* out, const EA::UTFWin::SerItem* item,
+                                                      const EA::UTFWin::SerPropertyInfo* prop,
+                                                      EA::UTFWin::ISerializer*)
 {
-    (void)a; (void)container; (void)b;
+    TreeNode* owner = static_cast<TreeNode*>(static_cast<void*>(static_cast<char*>(out->mpBase) + prop->offset));
+    TreeNodeBase** items = static_cast<TreeNodeBase**>(item->mpBase);
+    const unsigned int count = item->mCount;
+    for (unsigned int i = 0; i < count; ++i) {
+        if (items[i] != 0) {
+            TreeNodeBase* node = static_cast<TreeNodeBase*>(items[i]->AsInterface(static_cast<EA::COM::InterfaceId>(0xd02afc2bu)));
+            if (node != 0)
+                node->AddRef();
+        }
+    }
+    owner->ChildRemoveAll();
+    for (unsigned int i = 0; i < count; ++i) {
+        if (items[i] != 0) {
+            TreeNode* node = static_cast<TreeNode*>(items[i]->AsInterface(static_cast<EA::COM::InterfaceId>(0xd02afc2bu)));
+            if (node != 0) {
+                TreeNode::ChildIter end = { static_cast<TreeNode*>(&owner->mChildren.mAnchor) };
+                owner->ChildInsert(end, node);
+            }
+        }
+    }
     return true;
 }
 

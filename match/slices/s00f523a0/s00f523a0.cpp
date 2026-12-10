@@ -1,5 +1,7 @@
 // slice s00f523a0 -- SP camera-controller / map emit-colour helpers
 
+#include <math.h>
+#include <intrin.h>
 typedef unsigned int u32;
 
 // ---- globals ----
@@ -33,6 +35,10 @@ struct cGameCameraController {
 
     u32 MoveCamera(float a, float b, float c, float d);
     bool FUN_00f52af0(int a, float b, float c, int d);
+    void FUN_00f526c0(int ms, struct cViewer* viewer);   // 0x00f526c0
+    void FUN_00f4fb80(float dt);                         // 0x00f4fb80
+    void FUN_00f502b0(float dt);                         // 0x00f502b0
+    void FUN_00f4fb00();                                 // 0x00f4fb00
 };
 
 // @ 0x00f52af0
@@ -196,7 +202,7 @@ void EA_Swarm_cTransform_PreRotateY(cTransform* t, float angle);
 void cSPTransformOps_Assign(cSPTransform* dst, const void* src);
 
 // @ 0x00f523a0
-void FUN_00f523a0(int param_1)
+void __fastcall FUN_00f523a0(int param_1)
 {
     cTransform   local_a8;
     cSPTransform local_38;
@@ -268,49 +274,69 @@ void FUN_00f523a0(int param_1)
 }
 
 // ================= 00f526c0 : SendZoomChangedMessage =================
+struct cTerrainSphere {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual struct cTerrainMapSet* GetMapSet(float* position);      // vtable +0x0c
+};
+struct cTerrainMapSet { float GetHeightAt(); };                     // 0x00f927c0
+cTerrainSphere* __cdecl GetActiveTerrainSphere();                   // 0x00f48aa0
+float __fastcall FUN_00f987f0(cTerrainSphere* sphere, int unused);  // 0x00f987f0 (this in ecx)
+void  __cdecl FUN_006f32e0(int, float);                             // 0x006f32e0
+
 namespace SP {
-    struct cTerrainMapSet { float GetHeightAt(float* v); };
-    int* cDistGrid_DebugDrawGrid();
-    int* MessageServer();
+    struct cMessageServer {
+        virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+        virtual void Send(unsigned key, void* message, int flags);   // vtable +0x14
+    };
+    cMessageServer* MessageServer();                                 // 0x0067dcc0
 }
 
-float sqrtf(float);
-void  FUN_00f4fb80(float);
-void  FUN_00f502b0(float);
-void  FUN_00f4fb00();
-float FUN_00f987f0();
-void  FUN_006f32e0(int, float);
-void  FUN_007c4d00(void*);
-void  FUN_007c4ba0(int);
-void  FUN_007c4bc0(int);
-void  LOCK();
-void  UNLOCK();
-extern void* PTR_FUN_013eb844;
-struct MessageBasicRC5 { ~MessageBasicRC5(); };
+struct cViewer {
+    void SetBasis(void* xform);      // 0x007c4d00
+    void FUN_007c4ba0(float v);      // 0x007c4ba0
+    void FUN_007c4bc0(float v);      // 0x007c4bc0
+};
+
+extern float g_13f9428;     // 0x013f9428  0.001f
+extern float g_1488874;     // 0x01488874  0.1f
+extern float g_1485378;     // 0x01485378  0.0f
+extern float g_13fec70;     // 0x013fec70  zoom message limit
+extern char  g_13eb90c[];   // 0x013eb90c  RefBase vtable
+extern char  g_13eb844[];   // 0x013eb844  zoom message vtable
+
+struct SlotMessage {
+    void* vtbl;
+    long  mRef;
+    float mZoom;            // +0x08
+    unsigned pad0c;
+    float mLimit;           // +0x10
+    char  pad14[0x30 - 0x14];
+    unsigned m30;           // +0x30
+    unsigned pad34;
+    unsigned m38;           // +0x38
+    void Destruct();        // 0x00421cf0
+};
 
 // @ 0x00f526c0
-void FUN_00f526c0(int param_1, float param_2)
+void cGameCameraController::FUN_00f526c0(int ms, cViewer* viewer)
 {
-    char* base = (char*)param_1;
-    int*  p    = (int*)param_1;
+    char* base = (char*)this;
 
-    float fVar10 = (float)(int)param_2;
-    if ((int)param_2 < 0) fVar10 += 4.2949673e+09f;
+    float dt = (float)(unsigned)ms * g_13f9428;
+    float cap = g_1488874;
+    const float* sel0 = &dt;
+    if (!(g_1488874 > dt)) sel0 = &cap;
+    dt = *sel0;
 
-    float  fStack_5c = 0.1f;
-    float* pfVar4 = &param_2;
-    param_2 = fVar10 * 0.001f;
-    if (0.1f <= fVar10 * 0.001f) pfVar4 = &fStack_5c;
-    param_2 = *pfVar4;
+    FUN_00f4fb80(dt);
 
-    FUN_00f4fb80(param_2);
-
-    fVar10 = DAT_016c9170;
-    float* pfVar7 = (float*)(base + 0x154);   // param_1[0x55]
-    float* pfVar8;
-    float* pfVar1 = (float*)(base + 0x28c);   // param_1[0xa3]
-    pfVar4 = (float*)(base + 0x15c);          // param_1[0x57]
-    pfVar8 = pfVar4;
+    float fVar10 = DAT_016c9170;
+    float* pfVar7 = (float*)(base + 0x154);
+    float* pfVar1 = (float*)(base + 0x28c);
+    float* pfVar4 = (float*)(base + 0x15c);
+    float* pfVar8 = pfVar4;
     if (*pfVar7 < *pfVar4 || *pfVar7 == *pfVar4) pfVar8 = pfVar7;
     if (*pfVar1 <= *pfVar8 && *pfVar8 != *pfVar1) pfVar8 = pfVar1;
     if (*pfVar8 <= DAT_016c9170) {
@@ -329,61 +355,56 @@ void FUN_00f526c0(int param_1, float param_2)
         *pfVar1 -= fVar10;
     }
 
-    if (0.0f < param_2) FUN_00f502b0(param_2);
+    if (g_1485378 < dt) FUN_00f502b0(dt);
 
-    int* piVar2 = SP::cDistGrid_DebugDrawGrid();
-    if (piVar2 != 0) {
-        float a = *(float*)(base + 0x2d0);   // param_1[0xb4]
-        float b = *(float*)(base + 0x2d4);   // param_1[0xb5]
-        float c = *(float*)(base + 0x2d8);   // param_1[0xb6]
-        fStack_5c = sqrtf(a * a + b * b + c * c);
-        float fVar9 = FUN_00f987f0();
-        p[0x9d] = (int)(fStack_5c - fVar9);
-        FUN_006f32e0(p[0xc3], fStack_5c - fVar9);
+    cTerrainSphere* sphere = GetActiveTerrainSphere();
+    if (sphere != 0) {
+        float a = *(float*)(base + 0x2d0);
+        float b = *(float*)(base + 0x2d4);
+        float c = *(float*)(base + 0x2d8);
+        float len = (float)sqrt((double)(a * a + b * b + c * c));
+        float h = FUN_00f987f0(sphere, 0);
+        *(float*)(base + 0x274) = len - h;
+        FUN_006f32e0(*(int*)(base + 0x30c), len - h);
     }
 
-    FUN_00f523a0(param_1);
+    FUN_00f523a0((int)this);
 
     if (*(char*)(base + 0x365) != 0)
-        (**(void (__thiscall**)(void*, float))(*p + 0x58))(p, param_2);
+        (**(void (__thiscall**)(void*, float))(*(int*)this + 0x58))(this, dt);
 
     if (*(char*)(base + 0x31a) != 0) {
         *(char*)(base + 0x31a) = 0;
         FUN_00f4fb00();
     }
 
-    if (piVar2 != 0) {
-        float fStack_58 = *(float*)(base + 0x2d0);
-        float fStack_54 = *(float*)(base + 0x2d4);
-        float fStack_50 = *(float*)(base + 0x2d8);
-        float* pf4 = &fStack_58;
-        SP::cTerrainMapSet* pcVar3 =
-            (SP::cTerrainMapSet*)(**(void* (__thiscall**)(void*, float*))(*piVar2 + 0xc))(piVar2, pf4);
-        float hv = pcVar3->GetHeightAt(pf4);
-        float hz = FUN_00f987f0();
+    if (sphere != 0) {
+        float pos[3];
+        pos[0] = *(float*)(base + 0x2d0);
+        pos[1] = *(float*)(base + 0x2d4);
+        pos[2] = *(float*)(base + 0x2d8);
+        float hv = sphere->GetMapSet(pos)->GetHeightAt();
+        float hz = FUN_00f987f0(sphere, 0);
         float* sel = &hz;
         if (hz <= hv) sel = &hv;
-        float fVar10b = *(float*)(base + 0x2b4) + *sel;   // param_1[0xad]
-        float len = sqrtf(fStack_58 * fStack_58 + (fStack_54 * fStack_54 + fStack_50 * fStack_50));
-        if (len < fVar10b) {
-            *(unsigned short*)(base + 0x2cc) |= 4;        // param_1[0xb3]
+        float radius = *(float*)(base + 0x2b4) + *sel;
+        float len = (float)sqrt((double)(pos[0] * pos[0] + (pos[1] * pos[1] + pos[2] * pos[2])));
+        if (len < radius) {
+            *(unsigned short*)(base + 0x2cc) |= 4;
             *(short*)(base + 0x2ce) += 1;
             float inv = 1.0f / len;
-            float nx = (inv * fStack_58) * fVar10b;
-            float ny = (fStack_54 * inv) * fVar10b;
-            float nz = (fStack_50 * inv) * fVar10b;
-            *(float*)(base + 0x2d0) = nx;
-            *(float*)(base + 0x2d4) = ny;
-            *(float*)(base + 0x2d8) = nz;
-            float d = fVar10b - len;
+            *(float*)(base + 0x2d0) = (inv * pos[0]) * radius;
+            *(float*)(base + 0x2d4) = (pos[1] * inv) * radius;
+            *(float*)(base + 0x2d8) = (pos[2] * inv) * radius;
+            float d = radius - len;
             if (*(float*)(base + 0x20) <= *(float*)(base + 0x1c)) {
                 d = *(float*)(base + 0x30) + d;
                 *(float*)(base + 0x30) = d;
                 *(float*)(base + 0x2c) = d;
                 *(float*)(base + 0x28) = d;
                 *(float*)(base + 0x24) = d;
-                *(float*)(base + 0x34) = d * 0.0f;
-                *(float*)(base + 0x38) = d * 0.0f;
+                *(float*)(base + 0x34) = d * g_1485378;
+                *(float*)(base + 0x38) = d * g_1485378;
                 *(char*)(base + 0x18) = 0;
                 *(char*)(base + 0x19) = 0;
             }
@@ -405,21 +426,21 @@ void FUN_00f526c0(int param_1, float param_2)
         }
     }
 
-    FUN_007c4d00(base + 0x2cc);
-    FUN_007c4ba0(p[0xc4]);
-    FUN_007c4bc0(p[0xc5]);
+    viewer->SetBasis(base + 0x2cc);
+    viewer->FUN_007c4ba0(*(float*)(base + 0x310));
+    viewer->FUN_007c4bc0(*(float*)(base + 0x314));
 
-    piVar2 = SP::MessageServer();
-    if (piVar2 != 0) {
-        char msg[0x30];
-        LOCK();
-        *(unsigned*)&msg[0] = 0;
-        UNLOCK();
-        *(int*)&msg[4] = p[0x43];
-        *(void**)&msg[8] = &PTR_FUN_013eb844;
-        *(unsigned*)&msg[0xc] = 0;
-        *(unsigned*)&msg[0x14] = 0x44bb8000;
-        (**(void (__thiscall**)(void*, unsigned, void*, int))(*piVar2 + 0x14))(piVar2, 0x60e4e46e, &msg[8], 0);
-        ((MessageBasicRC5*)&msg[0])->~MessageBasicRC5();
+    SP::cMessageServer* server = SP::MessageServer();
+    if (server != 0) {
+        SlotMessage msg;
+        msg.m38 = 0;
+        msg.vtbl = g_13eb90c;
+        _InterlockedExchange(&msg.mRef, 0);
+        msg.m30 = 0;
+        msg.mZoom = *(float*)(base + 0x10c);
+        msg.mLimit = g_13fec70;
+        msg.vtbl = g_13eb844;
+        server->Send(0x60e4e46e, &msg, 0);
+        msg.Destruct();
     }
 }

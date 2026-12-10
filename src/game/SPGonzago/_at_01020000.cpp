@@ -246,7 +246,10 @@ struct KeyMap {
     void    Set(uint key, const Triple& v);  // 0x00bf4a60
 };
 void*          ConfigManager();                        // 0x00401010
-bool           AppPropertyGetDescription(uint key);    // 0x006a25a0 (cDirectPropertyList::GetDescription)
+struct cAppPropertyList {
+    bool GetDescription(uint key) const;                   // 0x006a25a0 (cDirectPropertyList::GetDescription)
+};
+extern cAppPropertyList* gAppProperties;               // 0x015fd918
 void           LayoutCreate(int key, Triple* out);     // 0x00bf4a60
 void           LayoutSet_dtor(void* s, int z);         // 0x0102c7f0
 void           EA_Messaging_RemoveHandler(void* h, int a, int b, int c, int d);  // 0x00571db0
@@ -266,6 +269,7 @@ struct cSPSpaceEconomyTuning {
     int   GetPeaceVeryBadOfferDelta(cEmpire* e);          // 0x01030a30
     int   GetPeaceGoodOfferDelta(cEmpire* e);             // 0x01030aa0
     float f0102f8c0(int index);                           // 0x0102f8c0
+    int   f0102f8d0(cEmpire* e, float* out);              // 0x0102f8d0
 };
 // ---- items of slice s0102f0d0 end
 
@@ -353,158 +357,6 @@ void ApplyFilterConstraints(void* pUnused, char bSecond)
     MatchEvaluate(&filter, nullptr);
 }
 
-// @ 0x0102f0d0
-bool f0102f0d0(int* planet, int* record)
-{
-    int  keyA = record[2];
-    int  keyB = record[6];
-    int* keyC = (int*)record[4];
-
-    if (keyB == (int)0x476a98c7) {
-        if (planet[0x57] & 1) {
-            if (planet[0x4b] == keyA && planet[0x4c] == keyB && planet[0x4d] == (int)keyC)
-                planet[0x54] = 0;
-        }
-        if (planet[0x57] & 2) {
-            if (planet[0x4e] == keyA && planet[0x4f] == keyB && planet[0x50] == (int)keyC)
-                planet[0x55] = 0;
-        }
-        if (planet[0x57] & 4) {
-            if (planet[0x51] == keyA && planet[0x52] == keyB && planet[0x53] == (int)keyC)
-                planet[0x56] = 0;
-        }
-        return true;
-    }
-
-    int* mask = planet + 0x48;                 // +0x120
-    int  base = 3;                             // first entry is planet[3] (byte 0xc)
-    for (int slot = 0; slot < 3; ++slot) {
-        uint bit = 1u << slot;
-        if ((uint)planet[8] & bit) {           // +0x20
-            uint b = 1;
-            int  idx = 0;
-            do {
-                if (b & (uint)*mask) {
-                    int* e = planet + base + idx * 3;
-                    if (e[0] == keyA && e[1] == keyB && e[2] == (int)keyC)
-                        *mask = ~(int)b & *mask;
-                }
-                ++idx;
-                b = (b << 1) | (b >> 31);
-            } while (idx < 7);
-        }
-        ++mask;
-        base += 7;
-    }
-    return true;
-}
-
-// @ 0x0102f340
-void f0102f340(int* self)
-{
-    bool desc = AppPropertyGetDescription(0x60476f2);
-    KeyMap set;
-    set.KeyMap::KeyMap();
-    uint want = ((uint)self[8] + 1) & ~(uint)self[8] & 7;
-    if (want != 0) {
-        uint idx = (uint)(float)want;                 // the compiler's float->int exponent trick
-        self[idx + 0x48] = 0;                         // +0x120
-        int* e = (int*)((char*)self + (int)idx * 0x54 + 0x24);
-        uint bit = 1;
-        for (int i = 0; i < 0x1c; i += 4) {
-            Triple* t = set.Get(g_ProtoKeys[i / 4]);
-            e[0] = t->a; e[1] = t->b; e[2] = t->c;
-            if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
-                self[idx + 0x48] |= (int)bit;
-                if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
-                    int tag[3];
-                    tag[0] = 0x12375893;
-                    tag[1] = 0;
-                    tag[2] = 7;
-                    ((VtableCfg*)ConfigManager())->c4c(e, tag);
-                }
-            }
-            e += 3;
-            bit = (bit << 1) | (bit >> 31);
-        }
-        self[8] |= (int)want;
-    }
-    KeyNode* n = set.mpRoot;
-    while (n) {
-        set.DoNukeSubtree(n);
-        KeyNode* next = (KeyNode*)n->mpLeft;
-        operator_delete_(n);
-        n = next;
-    }
-}
-
-// @ 0x0102f4a0
-void f0102f4a0(int* self)
-{
-    bool desc = AppPropertyGetDescription(0x60476f2);
-    KeyMap set;
-    set.KeyMap::KeyMap();
-    uint want = ((uint)self[0x57] + 1) & ~(uint)self[0x57] & 7;
-    if (want != 0) {
-        uint idx = (uint)(float)want;
-        int* e = (int*)((char*)self + (idx * 3 + 0x4b) * 4);
-        self[idx + 0x54] = 0;                         // +0x150
-        LayoutSet_dtor(e, 0);
-        if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
-            self[idx + 0x54] = 1;
-            if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
-                int tag[3];
-                tag[0] = 0x12375893;
-                tag[1] = 0;
-                tag[2] = 6;
-                ((VtableCfg*)ConfigManager())->c4c(e, tag);
-            }
-        }
-        self[0x57] |= (int)want;
-    }
-    KeyNode* n = set.mpRoot;
-    while (n) {
-        set.DoNukeSubtree(n);
-        KeyNode* next = (KeyNode*)n->mpLeft;
-        operator_delete_(n);
-        n = next;
-    }
-}
-
-// @ 0x0102f5a0
-bool f0102f5a0(int* self, int arg)
-{
-    (void)arg;
-    bool found = false;
-    uint slot = (uint)self[0x58];                   // +0x160
-    for (int i = 0; i < 3; ++i) {
-        if (self[0x48 + (int)slot] == 0) {          // +0x120
-            found = true;
-            break;
-        }
-        slot = (slot + 1) % 3;
-    }
-    int* e = (int*)((char*)self + (int)slot * 0x54 + 0x24);
-    for (int j = 0; j < 0x1c; j += 4) {
-        LayoutCreate(g_ProtoKeys[j / 4], (Triple*)e);
-        e += 3;
-    }
-    self[8] &= ~(1 << (int)slot);
-    int cur = self[8];
-    if ((int)slot == self[0x58])
-        self[0x58] = (self[0x58] + 1) % 3;
-    while (cur != 7) {
-        f0102f340(self);
-        cur = self[8];
-    }
-    int curB = self[0x57];
-    while (curB != 7) {
-        f0102f4a0(self);
-        curB = self[0x57];
-    }
-    return found;
-}
-
 class cPoolRefCount_s0102_f0d0 {                 // subobject at +0x004
 public:
     cPoolRefCount_s0102_f0d0() : mpVtbl(g_013ef094), mRefs(0) {}
@@ -518,6 +370,10 @@ public:
     cSlotPool_s0102_f0d0();                         // 0x0102f710
     bool Take(Triple* out);                         // 0x0102f660
     void Reset();                                   // 0x0102f220
+    bool f0102f0d0(int* pUnused, int* record);      // 0x0102f0d0
+    void f0102f340();                               // 0x0102f340
+    void f0102f4a0();                               // 0x0102f4a0
+    bool f0102f5a0(int arg);                        // 0x0102f5a0
 
     void*   mpVtbl;                                 // +0x000
     cPoolRefCount_s0102_f0d0 mRef;                  // +0x004
@@ -533,7 +389,140 @@ public:
     int32_t mNext;                                  // +0x164
 };
 
-typedef void (__thiscall* SlotUpdateFn)(void* self);
+// @ 0x0102f0d0
+bool cSlotPool_s0102_f0d0::f0102f0d0(int* pUnused, int* record)
+{
+    (void)pUnused;
+    int keyA = record[2];
+    int keyC = record[4];
+    int keyB = record[6];
+
+    if (keyB == (int)0x476a98c7) {
+        for (int i = 0; i < 3; ++i) {
+            if (((uint)mCacheMask & (1u << i)) && (int)mSlots[i].a == keyA && (int)mSlots[i].b == keyB &&
+                (int)mSlots[i].c == keyC)
+                mTaken[i] = 0;
+        }
+        return true;
+    }
+
+    for (int slot = 0; slot < 3; ++slot) {
+        if ((uint)mSlotMask & (1u << slot)) {
+            uint b = 1;
+            for (int idx = 0; idx < 7; ++idx) {
+                if (b & (uint)mTaken5[slot]) {
+                    Triple* e = &mEntries[slot * 7 + idx];
+                    if ((int)e->a == keyA && (int)e->b == keyB && (int)e->c == keyC)
+                        mTaken5[slot] = ~(int)b & mTaken5[slot];
+                }
+                b = (b << 1) | (b >> 31);
+            }
+        }
+    }
+    return true;
+}
+
+// @ 0x0102f340
+void cSlotPool_s0102_f0d0::f0102f340()
+{
+    bool desc = gAppProperties->GetDescription(0x60476f2);
+    KeyMap set;
+    uint want = ((uint)mSlotMask + 1) & ~(uint)mSlotMask & 7;
+    if (want != 0) {
+        union { float f; uint u; } cv;
+        cv.f = (float)want;
+        uint idx = (cv.u >> 23) - 0x7f;               // exponent of the single set bit
+        mTaken5[idx] = 0;
+        Triple* e = &mEntries[idx * 7];
+        uint bit = 1;
+        for (int i = 0; i < 0x1c; i += 4) {
+            Triple* t = set.Get(g_ProtoKeys[i / 4]);
+            e->a = t->a; e->b = t->b; e->c = t->c;
+            if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+                mTaken5[idx] |= (int)bit;
+                if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+                    struct { uint id; unsigned short a, b; } tag;
+                    tag.id = 0x12375893;
+                    tag.a = 0;
+                    tag.b = 7;
+                    ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+                }
+            }
+            ++e;
+            bit = (bit << 1) | (bit >> 31);
+        }
+        mSlotMask |= (int)want;
+    }
+    KeyNode* n = set.mpRoot;
+    while (n) {
+        set.DoNukeSubtree(n->mpRight);
+        KeyNode* next = n->mpLeft;
+        operator_delete_(n);
+        n = next;
+    }
+}
+
+// @ 0x0102f4a0
+void cSlotPool_s0102_f0d0::f0102f4a0()
+{
+    bool desc = gAppProperties->GetDescription(0x60476f2);
+    KeyMap set;
+    uint want = ((uint)mCacheMask + 1) & ~(uint)mCacheMask & 7;
+    if (want != 0) {
+        union { float f; uint u; } cv;
+        cv.f = (float)want;
+        uint idx = (cv.u >> 23) - 0x7f;               // exponent of the single set bit
+        Triple* e = &mSlots[idx];
+        mTaken[idx] = 0;
+        LayoutSet_dtor(e, 0);
+        if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+            mTaken[idx] = 1;
+            if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+                struct { uint id; unsigned short a, b; } tag;
+                tag.id = 0x12375893;
+                tag.a = 0;
+                tag.b = 6;
+                ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+            }
+        }
+        mCacheMask |= (int)want;
+    }
+    set.DoNukeSubtree(set.mpRoot);
+}
+
+// @ 0x0102f5a0
+bool cSlotPool_s0102_f0d0::f0102f5a0(int arg)
+{
+    (void)arg;
+    bool found = false;
+    int slot = mNext5;
+    for (int i = 0; i < 3; ++i) {
+        if (mTaken5[slot] == 0) {
+            found = true;
+            break;
+        }
+        slot = (slot + 1) % 3;
+    }
+    Triple* e = &mEntries[slot * 7];
+    for (int j = 0; j < 0x1c; j += 4) {
+        LayoutCreate(g_ProtoKeys[j / 4], e);
+        ++e;
+    }
+    mSlotMask &= ~(1 << slot);
+    int cur = mSlotMask;
+    if (slot == mNext5)
+        mNext5 = (mNext5 + 1) % 3;
+    while (cur != 7) {
+        f0102f340();
+        cur = mSlotMask;
+    }
+    int curB = mCacheMask;
+    while (curB != 7) {
+        f0102f4a0();
+        curB = mCacheMask;
+    }
+    return found;
+}
 
 // @ 0x0102f660
 bool cSlotPool_s0102_f0d0::Take(Triple* out)
@@ -554,12 +543,12 @@ bool cSlotPool_s0102_f0d0::Take(Triple* out)
         mNext = (next + 1) % 3;
     int cur = mSlotMask;
     while (cur != 7) {
-        ((SlotUpdateFn)f0102f340)(this);
+        f0102f340();
         cur = mSlotMask;
     }
     int curB = mCacheMask;
     while (curB != 7) {
-        ((SlotUpdateFn)f0102f4a0)(this);
+        f0102f4a0();
         curB = mCacheMask;
     }
     return found;
@@ -634,12 +623,12 @@ cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
         ((VtableMsg*)server)->m24(this, 0x695e243);
     int cur = mSlotMask;
     while (cur != 7) {
-        ((SlotUpdateFn)f0102f340)(this);
+        f0102f340();
         cur = mSlotMask;
     }
     int curB = mCacheMask;
     while (curB != 7) {
-        ((SlotUpdateFn)f0102f4a0)(this);
+        f0102f4a0();
         curB = mCacheMask;
     }
 }
@@ -675,13 +664,13 @@ float cSPSpaceEconomyTuning::f0102f8c0(int index)
 }
 
 // @ 0x0102f8d0
-int f0102f8d0(cSPSpaceEconomyTuning* self, cEmpire* e, float* out)
+int cSPSpaceEconomyTuning::f0102f8d0(cEmpire* e, float* out)
 {
     int    count = 0;
     float* data = 0;
     float  lo = 0.0f;
     int    result;
-    GetPropertyAsFloatArray(self->mPropList, 0x5e8fcdd, &count, &data);
+    GetPropertyAsFloatArray(mPropList, 0x5e8fcdd, &count, &data);
     if (count > 0) {
         int n = f0102f820(e);
         int hi = count - 1;

@@ -140,6 +140,15 @@ struct RBTree
     uint32_t mnCount;     // +0x14
     void*   mpAllocIface; // +0x18 ICoreAllocator*
     uint32_t mnAllocName; // +0x1c
+
+    struct InsertResult   // eastl::pair<iterator,bool>; the constructor makes it a hidden-pointer return
+    {
+        RBNode* mpNode;
+        bool    mbInserted;
+        InsertResult(RBNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    struct TrueType {};   // eastl::true_type tag, passed by value (4 bytes on the stack)
+    InsertResult DoInsertValue(const String16* pKey, TrueType bUnique); // 0x008d69f0
 };
 
 // list<AutoRefCount<DDFRecord>> node (extends the anchor so the head/tail node is the anchor)
@@ -193,7 +202,7 @@ namespace EA { namespace ResourceMan {
 void ExtTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                 // 0x008d6be0
 void KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                 // 0x008d6d90
 void ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0
-void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* pKey, bool bLeft); // 0x008d6830
+RBNode* ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* pKey, bool bLeft); // 0x008d6830
 void KeyTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const void* pKey, bool bLeft);      // 0x008d6e20
 RBNode* KeyTreeErase(RBTree* pTree, RBNode* pNode);                      // 0x008d6d20
 }}
@@ -560,7 +569,7 @@ void DatabaseDirectoryFiles::CloseOpenRecords()
 }
 
 // @ 0x008d6830
-void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* pKey, bool bLeft)
+RBNode* ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* pKey, bool bLeft)
 {
     bool bInsertLeft = false;
     if (!bLeft && pPosition != Anchor(pTree))
@@ -576,6 +585,7 @@ void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const String16* 
 
     RBTreeInsert(pNode, pPosition, Anchor(pTree), bInsertLeft ? 1 : 0);
     ++pTree->mnCount;
+    return pNode;
 }
 
 // @ 0x008d68c0
@@ -648,15 +658,15 @@ DDFRecordListData* DDFRecordListDataConstruct(DDFRecordListData* pThis, const DD
 }
 
 // @ 0x008d69f0
-void ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, const String16* pKey)
+RBTree::InsertResult RBTree::DoInsertValue(const String16* pKey, TrueType)
 {
-    RBNode* pNode   = Anchor(pTree);
+    RBNode* pNode   = Anchor(this);
     RBNode* pParent = 0;
     bool    bLeft   = true;
 
-    if (pTree->mpRoot != 0)
+    if (this->mpRoot != 0)
     {
-        pParent = pTree->mpRoot;
+        pParent = this->mpRoot;
         do
         {
             pNode = pParent;
@@ -670,12 +680,9 @@ void ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, c
 
     if (bLeft)
     {
-        if (pNode == pTree->mpBegin)
+        if (pNode == this->mpBegin)
         {
-            ExtTreeDoInsertValueImpl(pTree, pNode, pKey, false);
-            *ppOutNode  = 0;
-            *pbInserted = true;
-            return;
+            return InsertResult(ExtTreeDoInsertValueImpl(this, pNode, pKey, false), true);
         }
         pNode = reinterpret_cast<RBNode*>(RBTreeDecrement(pNode));
     }
@@ -683,14 +690,10 @@ void ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, c
     const String16* pNodeKey = NodeExtKey(pNode);
     if (BasicStringCompare(pNodeKey->mpBegin, pNodeKey->mpEnd, pKey->mpBegin, pKey->mpEnd) < 0)
     {
-        ExtTreeDoInsertValueImpl(pTree, pNode, pKey, false);
-        *ppOutNode  = 0;
-        *pbInserted = true;
-        return;
+        return InsertResult(ExtTreeDoInsertValueImpl(this, pNode, pKey, false), true);
     }
 
-    *ppOutNode  = pNode;
-    *pbInserted = false;
+    return InsertResult(pNode, false);
 }
 
 // @ 0x008d6b20
@@ -757,9 +760,7 @@ bool DatabaseDirectoryFiles::AddExtensionMapping(const wchar_t* pExtension, uint
     ExtPair pair;
     pair.Construct(key, nValue);
 
-    RBNode* pOut = 0;
-    bool bInserted = false;
-    ExtTreeDoInsertValue(&mExtensionToTypeMap, &pOut, &bInserted, &pair.mKey);
+    mExtensionToTypeMap.DoInsertValue(&pair.mKey, RBTree::TrueType());
 
     FreeString16(&pair.mKey);
     FreeString16(&key);

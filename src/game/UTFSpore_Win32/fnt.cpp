@@ -19,7 +19,7 @@ extern "C" unsigned int fnt_RoundToHalfGrid(int unused, int d, int a);     // 0x
 extern "C" int fnt_XProject(void* st, int x, int y);                       // 0x008ac360
 extern "C" int fnt_YProject(void* st, int x, int y);                       // 0x010cca50
 
-int util_MulDiv(int a, int b, int c);                                      // 0x008d1600
+int util_FixMulDiv(int a, int b);                                          // 0x008d1600
 
 struct TTZone;
 struct TTGraphicsState;
@@ -34,7 +34,7 @@ typedef int (*TTSingleWidthFn)(TTExecCtx*);
 
 extern "C" int fnt_SuperRound(TTExecCtx* st, int d, int a);                // 0x008ac0b0
 extern "C" int fnt_Super45Round(TTExecCtx* st, int d, int a);              // 0x008ac100
-void fnt_SH_Common(TTExecCtx* ctx, int* a, int* b);                        // 0x008ad850
+TTZone* fnt_SH_Common(TTExecCtx* ctx, int* dx, int* dy, int* point);     // 0x008ad850
 static void fnt_SHP_Common(TTExecCtx* c, int dx, int dy);                  // 0x008ad950
 static int fnt_GetCVTScale(TTExecCtx* s);                                  // 0x008ac370
 unsigned char* fnt_MovePoint(TTExecCtx* env, TTZone* zone, int idx, int delta); // 0x008ac1a0
@@ -724,19 +724,53 @@ void fnt_SFVTL(TTExecCtx* s)
 // @ 0x008adac0
 void fnt_SHE(TTExecCtx* c)
 {
-  int x = 0;
-  fnt_SH_Common(c, &x, &x);
+  int dx, dy, point;
+  TTZone* ref = fnt_SH_Common(c, &dx, &dy, &point);
   c->mStack -= 1;
   int idx = *c->mStack;
-  TTZone* z = &c->mZp2[idx];
+  TTZone* z = &c->mZp2Ref[idx];
   int n = z->mContourCount;
-  short* endPts = z->mEndPts;
-  short refY = endPts[n * 2 - 2];
-  short refX = *z->mStartPts;
-  if (static_cast<void*>(z) != static_cast<void*>(&x))
-    x = -1;
-  (void)refX;
-  (void)refY;
+  int end = z->mEndPts[n - 1];
+  int start = *z->mStartPts;
+  if (ref != z)
+    point = -1;
+  unsigned char touch = 0;
+  if (c->mSingleX != 0) {
+    int* p = z->mOrgX + start;
+    for (short k = static_cast<short>(point - start - 1); k >= 0; k--)
+      *p++ += dx;
+    short m;
+    if (point == -1) {
+      m = static_cast<short>(end - start);
+    } else {
+      m = static_cast<short>(end - point - 1);
+      p++;
+    }
+    for (; m >= 0; m--)
+      *p++ += dx;
+    touch = 1;
+  }
+  if (c->mSingleY != 0) {
+    unsigned char* f = z->mTouchFlags + start;
+    int* p = z->mOrgY + start;
+    for (short k = static_cast<short>(point - start - 1); k >= 0; k--) {
+      *p++ += dy;
+      *f++ |= touch;
+    }
+    short m;
+    if (point == -1) {
+      m = static_cast<short>(end - start);
+    } else {
+      m = static_cast<short>(end - point - 1);
+      p++;
+      f++;
+    }
+    touch |= 2;
+    for (; m >= 0; m--) {
+      *p++ += dy;
+      *f++ |= touch;
+    }
+  }
 }
 
 static __declspec(noinline) void fnt_SHP_Common(TTExecCtx* c, int dx, int dy)
@@ -1300,32 +1334,23 @@ void fnt_Arithmetic(TTExecCtx* c)
   int* st = c->mStack;
   int b = st[-1];
   int a = st[-2];
-  unsigned int op = static_cast<unsigned int>(c->mOpcode - 0x50);
   st -= 2;
-  if (op > 0x3c) {
-    c->mStack = st;
-    return;
+  switch (c->mOpcode32) {
+  case 0x50: st[0] = a <  b; break;                       // LT
+  case 0x51: st[0] = a <= b; break;                       // LTEQ
+  case 0x52: st[0] = a >  b; break;                       // GT
+  case 0x53: st[0] = a >= b; break;                       // GTEQ
+  case 0x54: st[0] = a == b; break;                       // EQ
+  case 0x55: st[0] = a != b; break;                       // NEQ
+  case 0x5a: st[0] = (a != 0) && (b != 0); break;         // AND
+  case 0x5b: st[0] = (a != 0) || (b != 0); break;         // OR
+  case 0x60: st[0] = a + b; break;                        // ADD
+  case 0x61: st[0] = a - b; break;                        // SUB
+  case 0x62: st[0] = (a << 6) / b; break;                 // DIV
+  case 0x63: st[0] = util_FixMulDiv(a, b); break;         // MUL
+  case 0x8b: st[0] = (a < b) ? b : a; break;              // MAX
+  case 0x8c: st[0] = (a > b) ? b : a; break;              // MIN
+  default: c->mStack = st; return;
   }
-  int r;
-  switch (op) {
-  case 0x00: r = a <  b; break;
-  case 0x01: r = a <= b; break;
-  case 0x02: r = a >  b; break;
-  case 0x03: r = a >= b; break;
-  case 0x04: r = a == b; break;
-  case 0x05: r = a != b; break;
-  case 0x06: r = (a != 0) && (b != 0); break;
-  case 0x07: r = (a != 0) || (b != 0); break;
-  case 0x08: r = a + b; break;
-  case 0x09: r = a - b; break;
-  case 0x0a: r = util_MulDiv(a, b, 0); break;
-  case 0x0b: r = (a << 6) / b; break;
-  case 0x0c: r = (a < b) ? b : a; break;
-  case 0x0d: r = (a > b) ? b : a; break;
-  case 0x0e: r = util_MulDiv(a, b, 1); break;
-  case 0x0f: r = util_MulDiv(a, b, 2); break;
-  default:   r = util_MulDiv(a, b, 3); break;
-  }
-  st[0] = r;
   c->mStack = st + 1;
 }

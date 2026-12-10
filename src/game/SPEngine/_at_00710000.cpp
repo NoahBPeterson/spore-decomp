@@ -2849,18 +2849,21 @@ void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
 }
 
 // @ 0x0071d2f0
+extern const float g_1485720;   // 0x01485720 (1.0f)
+extern const float g_1488874;   // 0x01488874 (0.1f)
+extern const float g_13eb964;   // 0x013eb964 (-0.1f)
 void __cdecl CreateMesh_d2f0(IVt* self, float size)
 {
     ((Fn0)self->mpVtbl[3])(self);
 
     // Twelve vertices of a three-part gizmo (one part per 4 vertices).
-    static const float s_verts[36] = {
-        0.0f, 0.0f, 0.1f,   1.0f, 0.0f, 0.0f,
-        0.0f, 0.1f, 0.0f,   0.0f, -0.1f, 0.0f,
-        0.0f, 0.0f, 0.1f,   0.0f, 1.0f, 0.0f,
-        0.1f, 0.0f, 0.0f,   -0.1f, 0.0f, 0.0f,
-        0.0f, 0.1f, 0.0f,   0.0f, 0.0f, 1.0f,
-        0.1f, 0.0f, 0.0f,   -0.1f, 0.0f, 0.0f,
+    const float s_verts[36] = {
+        0.0f, 0.0f, g_1488874,   g_1485720, 0.0f, 0.0f,
+        0.0f, g_1488874, 0.0f,   0.0f, g_13eb964, 0.0f,
+        0.0f, 0.0f, g_1488874,   0.0f, g_1485720, 0.0f,
+        g_1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
+        0.0f, g_1488874, 0.0f,   0.0f, 0.0f, g_1485720,
+        g_1488874, 0.0f, 0.0f,   g_13eb964, 0.0f, 0.0f,
     };
 
     for (int k = 0; k < 12; ++k) {

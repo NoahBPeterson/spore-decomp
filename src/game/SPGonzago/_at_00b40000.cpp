@@ -6446,13 +6446,15 @@ void Sim_s00b4_c270::cbf0(void* obj, int mode)
     if (obj != 0) {
         void* p;
         if (((VObj24*)obj)->v24(0x100e7b1c, &p)) {
-            uint k = (unsigned short)*(unsigned short*)((char*)p + 0x12);
+            uint k = *(unsigned short*)((char*)p + 0x12);
+            void** src;
             if (k == 10 || k == 0x10) {
-                if ((*(uchar*)((char*)p + 0x10) & 0x30) != 0) target = *(void**)p;
-                else target = (void*)((uint)(-(int)k) & (uint)p);
+                if ((*(uchar*)((char*)p + 0x10) & 0x30) != 0) src = *(void***)p;
+                else src = (void**)((uint)(-(int)(unsigned short)k) & (uint)p);
             } else {
-                target = g_164dc58;
+                src = &g_164dc58;
             }
+            target = *src;
         }
     }
     if (target == 0) return;

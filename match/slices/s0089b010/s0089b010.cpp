@@ -9,10 +9,10 @@
 // from a zero-valued global (adds a load) and via a shared local — all keep the ebx form.
 #include "types.h"
 
-extern float g_f_01485720;   // 0x01485720
+extern "C" float g_01485720;   // 0x01485720
 
-struct SubA { char pad[0xe0]; void ctor(); };   // 0x0089a570, at +0x14
-struct SubB { char pad[0x278]; void ctor(); };  // 0x008941d0, at +0xf8
+struct SubA { char pad[0xe0]; void ctor(); };   // 0x0089a570 (at +0x14 of S89B010)
+struct SubB { char pad[0x278]; void ctor(); };  // 0x008941d0 (at +0xf8 of S89B010)
 
 struct S89B010 {
     void* p0;                       // +0x000
@@ -44,7 +44,7 @@ S89B010* S89B010::ctor()
     a.ctor();
     mF4 = 1;
     b.ctor();
-    float f = g_f_01485720;
+    float f = g_01485720;
     m370 = 0;
     m378 = 0;
     m379 = 0;

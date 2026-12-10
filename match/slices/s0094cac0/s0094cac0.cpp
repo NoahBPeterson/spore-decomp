@@ -159,8 +159,11 @@ struct CacheNode {
     CacheNode* left;      // +0x00
     CacheNode* right;     // +0x04
     CacheNode* parent;    // +0x08
+    unsigned   color;     // +0x0c
     char*      str;       // +0x10  (key: string begin)
     char*      strEnd;    // +0x14
+    char*      strCap;    // +0x18
+    unsigned   mAlloc;    // +0x1c
     unsigned   value;     // +0x20
     unsigned   deadline;  // +0x24
 };
@@ -170,6 +173,32 @@ struct MutexLike {
     void Unlock();                                  // 0x922270
     MutexLike(const void* name, bool recursive);    // 0x9222a0
     ~MutexLike();                                   // 0x922130
+};
+
+struct LayoutTree;
+struct LayoutKey { const char* mpBegin; const char* mpEnd; };   // the key's string view (begin, end)
+
+// eastl::rbtree<string,...> embedded at LayoutCache+0x0c: +0x04 header node, +0x08 leftmost, +0x0c root.
+struct LayoutTree {
+    struct InsertResult {   // pair<iterator,bool>: the constructor makes it a hidden-pointer return
+        CacheNode* mpNode;
+        bool       mbInserted;
+        InsertResult(CacheNode* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    struct Iterator {       // rbtree::iterator, also returned through a hidden pointer
+        CacheNode* mpNode;
+        Iterator(CacheNode* pNode) : mpNode(pNode) {}
+    };
+    struct TrueType {};     // eastl::true_type tag, passed by value
+
+    unsigned    m0;            // +0x00
+    CacheNode*  mpHeader[1];   // +0x04 (header node: left/right/parent follow)
+    CacheNode*  mpBegin;       // +0x08 leftmost node
+    CacheNode*  mpRoot;        // +0x0c root node
+    unsigned    m10[3];        // +0x10 .. +0x18
+
+    InsertResult FindInsert(const LayoutKey* pKey, TrueType bUnique);              // 0x0094ce40
+    Iterator     DoInsertValueImpl(CacheNode* pPosition, const LayoutKey* pKey, bool bRight); // 0x0094cdb0
 };
 
 struct LayoutCache {
@@ -185,7 +214,7 @@ struct LayoutCache {
     unsigned   m24;              // +0x24
     MutexLike  mMutex;           // +0x28
 
-    void  FindInsert(void** out, void* key, unsigned value, unsigned timeout);     // 0x0094ce40
+    LayoutTree* Tree() { return reinterpret_cast<LayoutTree*>(&mC0c); }
     void  Dtor();                                                                  // 0x0094cf40
     bool  SetEntry(const char* name, unsigned value, unsigned timeout);            // 0x0094cf60
     CacheNode* Find(const char* name);                                             // 0x0094d0e0
@@ -208,47 +237,42 @@ struct NukeHelper { void __thiscall Do(void* node); };          // 0x00e84940
 void  __cdecl eastl_DoInsertValue(void* dst, const char* src, unsigned n);  // 0x011e0744
 void* __cdecl EAThread_GetThreadTime();                      // 0x0094d340
 void* __cdecl operator_new(unsigned size);                   // 0x00f473a0
-void* __cdecl FUN_0094cdb0(void** out, void* hint, void* key, unsigned char right);  // 0x0094cdb0 (other object)
 extern char g_eastlEmptyString[];                            // 0x01667bac
 
 // @ 0x0094ce40
-void LayoutCache::FindInsert(void** out, void* key, unsigned value, unsigned timeout)
+LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
 {
-    CacheNode* last = 0;
-    unsigned char less = 1;
-    CacheNode* node = *(CacheNode**)((char*)this + 0x0c);
-    unsigned kl = ((unsigned*)key)[1] - ((unsigned*)key)[0];
+    CacheNode* last = reinterpret_cast<CacheNode*>(&mpHeader[0]);
+    bool less = true;
+    CacheNode* node = mpRoot;
+    unsigned kl = static_cast<unsigned>(pKey->mpEnd - pKey->mpBegin);
     if (node != 0) {
         do {
             last = node;
-            unsigned nl = *(unsigned*)((char*)node + 0x14) - *(unsigned*)((char*)node + 0x10);
+            unsigned nl = static_cast<unsigned>(node->strEnd - node->str);
             unsigned len = kl <= nl ? kl : nl;
-            int r = eastl_Compare_((void*)(unsigned)((unsigned*)key)[0],
-                                   *(void**)((char*)node + 0x10), (int)len);
+            int r = eastl_Compare_(const_cast<char*>(pKey->mpBegin), node->str, static_cast<int>(len));
             if (r == 0)
-                r = (kl < nl) ? -1 : (int)(nl < kl);
+                r = (kl < nl) ? -1 : static_cast<int>(nl < kl);
             less = (r < 0);
-            node = less ? *(CacheNode**)((char*)node + 0x04) : *(CacheNode**)node;
+            node = less ? node->right : node->left;
         } while (node != 0);
     }
     CacheNode* cand = last;
     bool useUpper = false;
     if (less) {
-        if (last == *(CacheNode**)((char*)this + 0x08)) {
+        if (last == mpBegin) {
             useUpper = true;
         } else {
-            cand = (CacheNode*)eastl_RBTreeDecrement(last);
+            cand = static_cast<CacheNode*>(eastl_RBTreeDecrement(last));
         }
     }
     if (!useUpper) {
-        if (!FUN_00812210((char*)cand + 0x10, (void*)key)) {
-            *out = cand;
-            *((unsigned char*)out + 4) = 0;
-            return;
-        }
+        if (!FUN_00812210(&cand->str, const_cast<LayoutKey*>(pKey)))
+            return InsertResult(cand, false);
+        return InsertResult(DoInsertValueImpl(cand, pKey, false).mpNode, true);
     }
-    FUN_0094cdb0(out, cand, key, 0);
-    *((unsigned char*)out + 4) = 1;
+    return InsertResult(DoInsertValueImpl(last, pKey, false).mpNode, true);
 }
 
 // @ 0x0094cf40
@@ -288,7 +312,7 @@ bool LayoutCache::SetEntry(const char* name, unsigned value, unsigned timeout)
     MapStrFind_Find(&it, dst);
     if (it == (void*)((char*)this + 0x10)) {
         unsigned* pair = (unsigned*)FUN_00e847f0_(&value, &it);
-        FindInsert((void**)((char*)this + 0x0c), pair, value, deadline);
+        Tree()->FindInsert(reinterpret_cast<const LayoutKey*>(pair), LayoutTree::TrueType());
     } else {
         *(unsigned*)((char*)it + 0x20) = value;
         *(unsigned*)((char*)it + 0x24) = deadline;

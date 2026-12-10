@@ -72,6 +72,7 @@ struct Cmd_f640 {
 void* __cdecl operator new(unsigned int, const char*, int, int, const char*, int) throw(); // 0x00f473a0
 inline void* __cdecl operator new(unsigned int, void* p) { return p; }
 inline void __cdecl operator delete(void*, void*) {}
+void __cdecl operator delete(void*, const char*, int, int, const char*, int) throw();   // 0x00f47380 (EH cleanup of the 6-argument new)
 void __cdecl operator delete(void*) throw();   // 0x00f47380
 #define EA_ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 struct NodeHdr { NodeHdr* right; NodeHdr* left; NodeHdr* parent; char color; char pad[3]; };
@@ -91,6 +92,7 @@ virtual void AddRef();
 virtual void Release();
 };
 struct EAlloc { EAlloc() {} };
+extern "C" char g_1667bac[];   // 0x1667bac shared empty string
 struct EStr {
     char* b; char* e; char* c; int al;
     EStr() : b(0), e(0), c(0) {}
@@ -106,8 +108,8 @@ struct EStr {
             b = (char*)operator new(cap, "App", 0, 0, EA_ALLOC_H, 0xd1);
             c = b + cap;
         } else {
-            b = (char*)0x1667bac;
-            c = (char*)0x1667bad;
+            b = g_1667bac;
+            c = g_1667bac + 1;
         }
         memcpy(b, s, n);
         e = b + (send - s);
@@ -383,6 +385,12 @@ class ICCheatMgr {
   virtual void pad5();
   virtual void AddCheat(const char* pName, void* pCommand, int flag);  // +0x18
 };
+struct CmdHold {   // AutoRefCount<cICommand> local
+  EA::ICmd* mp;
+  explicit CmdHold(EA::ICmd* p) : mp(p) { if (mp) mp->AddRef(); }
+  ~CmdHold() { if (mp) mp->Release(); }
+};
+
 class IArgParser {
  public:
   virtual void pad0();
@@ -391,6 +399,7 @@ class IArgParser {
   virtual void pad3();
   virtual void pad4();
   virtual void pad5();
+  virtual void pad6();
   virtual void RegisterCommand(void* pCommand);            // +0x1c
   virtual EA::ICmd* FindCommand(const char* pName);        // +0x20
 };
@@ -633,8 +642,8 @@ const char* ClearConsoleCommand::Description(int idx)
 // @ 0x0067e480
 void cCheatManager::AddBuiltInCheats()
 {
-  EA::ICmd* pCmd = mParser->FindCommand("help");
-  if (pCmd) pCmd->AddRef();
+  CmdHold hold(mParser->FindCommand("help"));
+  EA::ICmd* pCmd = hold.mp;
   if (pCmd) mParser->RegisterCommand(pCmd);
   HelpCommand* pH = new ("App/CheatManager", 0, 0, 0, 0) HelpCommand(this, pCmd);
   AddCheat("help", pH, 0);
@@ -642,7 +651,6 @@ void cCheatManager::AddBuiltInCheats()
   AddCheat("history", pI, 0);
   ClearConsoleCommand* pC = new ("App/CheatManager", 0, 0, 0, 0) ClearConsoleCommand(this);
   AddCheat("clear", pC, 0);
-  if (pCmd) pCmd->Release();
 }
 
 // @ 0x0067e5c0

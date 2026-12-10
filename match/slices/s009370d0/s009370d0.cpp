@@ -59,175 +59,184 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
     const C* p = pFormat + 1;
     unsigned int c = FormatChar(*p);
 
-    if (c == '%') {
-        nType = '%';
-        goto done;
-    }
-
-    // flags
-    while (c - 0x20 <= 0x10) {
-        if (c == ' ') {
-            if (nSign != 2)
-                nSign = 3;
-        } else if (c == '#') {
-            bAlternativeForm = 1;
-        } else if (c == '+') {
-            nSign = 2;
-        } else if (c == '-') {
-            nAlignment = 0;
-        } else if (c == '0') {
-            if (nAlignment != 0) {
-                if (nAlignment != 2)
-                    nPrevAlignment = nAlignment;
-                nAlignment = 2;
-            }
-        } else {
+    bool bBadSize = false;
+    do {
+        if (c == '%') {
+            nType = '%';
             break;
         }
-        c = FormatChar(*++p);
-    }
 
-    // width
-    if (c == '*') {
-        nWidth = va_arg(*pArguments, int);
-        if (nWidth < 0) {
-            nWidth = -nWidth;
-            nAlignment = 0;
-        }
-        c = FormatChar(*++p);
-        if (nWidth > 0x400)
-            goto done;
-    } else if (c - '0' < 10) {
-        do {
-            nWidth = nWidth * 10 + (c - '0');
+        // flags
+        while (c - 0x20 <= 0x10) {
+            if (c == ' ') {
+                if (nSign != 2)
+                    nSign = 3;
+            } else if (c == '#') {
+                bAlternativeForm = 1;
+            } else if (c == '+') {
+                nSign = 2;
+            } else if (c == '-') {
+                nAlignment = 0;
+            } else if (c == '0') {
+                if (nAlignment != 0) {
+                    if (nAlignment != 2)
+                        nPrevAlignment = nAlignment;
+                    nAlignment = 2;
+                }
+            } else {
+                break;
+            }
             c = FormatChar(*++p);
-        } while (c - '0' < 10);
-        if (nWidth > 0x400)
-            goto done;
-    }
+        }
 
-    // precision
-    if (c == '.') {
-        c = FormatChar(*++p);
+        // width
         if (c == '*') {
-            nPrecision = va_arg(*pArguments, int);
-            if (nPrecision < 0)
-                nPrecision = 0;
+            nWidth = va_arg(*pArguments, int);
+            if (nWidth < 0) {
+                nWidth = -nWidth;
+                nAlignment = 0;
+            }
             c = FormatChar(*++p);
-        } else {
-            nPrecision = 0;
-            while (c - '0' < 10) {
-                nPrecision = nPrecision * 10 + (c - '0');
+            if (nWidth > 0x400)
+                break;
+        } else if (c - '0' < 10) {
+            do {
+                nWidth = nWidth * 10 + (c - '0');
                 c = FormatChar(*++p);
-            }
+            } while (c - '0' < 10);
+            if (nWidth > 0x400)
+                break;
         }
-        if (nPrecision > 0x400 && nPrecision != 0x7fffffff)
-            goto done;
-    }
 
-    // length modifier
-    switch (c) {
-        case 'I': {
-            unsigned int c1 = FormatChar(p[1]);
-            if (c1 == '8') {
-                nModifier = 10;
-                ++p;
-            } else if (c1 == '1' && FormatChar(p[2]) == '6') {
-                nModifier = 11;
-                p += 2;
-            } else if (c1 == '3' && FormatChar(p[2]) == '2') {
+        // precision
+        if (c == '.') {
+            c = FormatChar(*++p);
+            if (c == '*') {
+                nPrecision = va_arg(*pArguments, int);
+                if (nPrecision < 0)
+                    nPrecision = 0;
+                c = FormatChar(*++p);
+            } else {
+                nPrecision = 0;
+                while (c - '0' < 10) {
+                    nPrecision = nPrecision * 10 + (c - '0');
+                    c = FormatChar(*++p);
+                }
+            }
+            if (nPrecision > 0x400 && nPrecision != 0x7fffffff)
+                break;
+        }
+
+        // length modifier
+        switch (c) {
+            case 'I': {
+                unsigned int c1 = FormatChar(p[1]);
+                if (c1 == '8') {
+                    nModifier = 10;
+                    ++p;
+                } else if (c1 == '1' && FormatChar(p[2]) == '6') {
+                    nModifier = 11;
+                    p += 2;
+                } else if (c1 == '3' && FormatChar(p[2]) == '2') {
+                    nModifier = 12;
+                    p += 2;
+                } else if (c1 == '6' && FormatChar(p[2]) == '4') {
+                    nModifier = 13;
+                    p += 2;
+                } else if (c1 == '1' && FormatChar(p[2]) == '2' && FormatChar(p[3]) == '8') {
+                    nModifier = 14;
+                    p += 3;
+                } else {
+                    bBadSize = true;
+                    break;
+                }
+                c = FormatChar(*++p);
+                break;
+            }
+            case 'L':
+                nModifier = 8;
+                c = FormatChar(*++p);
+                break;
+            case 'h':
+                if (FormatChar(p[1]) == 'h') {
+                    nModifier = 1;
+                    ++p;
+                } else {
+                    nModifier = 2;
+                }
+                c = FormatChar(*++p);
+                break;
+            case 'j':
+                nModifier = 5;
+                c = FormatChar(*++p);
+                break;
+            case 'l':
+                if (FormatChar(p[1]) == 'l') {
+                    nModifier = 4;
+                    ++p;
+                } else {
+                    nModifier = 3;
+                }
+                c = FormatChar(*++p);
+                break;
+            case 't':
+                nModifier = 7;
+                c = FormatChar(*++p);
+                break;
+            case 'z':
+                nModifier = 6;
+                c = FormatChar(*++p);
+                break;
+            default:
+                break;
+        }
+
+        if (bBadSize)
+            break;
+
+        nType = (int)c;
+
+        // type-dependent defaults
+        switch (c) {
+            case 'X': case 'b': case 'd': case 'i': case 'o': case 'u': case 'x':
+                if (nPrecision == 0x7fffffff)
+                    nPrecision = 1;
+                else if (nAlignment == 2)
+                    nAlignment = 1;
+                break;
+            case 'G': case 'g':
+                if (nPrecision == 0)
+                    nPrecision = 1;
+                else if (nPrecision == 0x7fffffff)
+                    nPrecision = 6;
+                break;
+            case 'A': case 'E': case 'F': case 'a': case 'e': case 'f':
+                if (nPrecision == 0x7fffffff)
+                    nPrecision = 6;
+                break;
+            case 'p':
                 nModifier = 12;
-                p += 2;
-            } else if (c1 == '6' && FormatChar(p[2]) == '4') {
-                nModifier = 13;
-                p += 2;
-            } else if (c1 == '1' && FormatChar(p[2]) == '2' && FormatChar(p[3]) == '8') {
-                nModifier = 14;
-                p += 3;
-            } else {
-                goto done;
-            }
-            c = FormatChar(*++p);
-            break;
+                nPrecision = 1;
+                nType = 'x';
+                if (sizeof(C) == 1)
+                    bAlternativeForm = 1;   // the narrow engine prints %p with a 0x prefix, the wide one does not
+                break;
+            case 'C': case 'S': case 'c': case 's':
+                if (nAlignment == 2)
+                    nAlignment = nPrevAlignment;
+                if (nModifier == 2)
+                    nModifier = 1;
+                else if (nModifier == 3)
+                    nModifier = 9;
+                else
+                    nModifier = (sizeof(C) == 1) ? ((c == 's') ? 1 : 9) : ((c == 's') ? 9 : 1);
+                break;
+            default:
+                break;
         }
-        case 'L':
-            nModifier = 8;
-            c = FormatChar(*++p);
-            break;
-        case 'h':
-            if (FormatChar(p[1]) == 'h') {
-                nModifier = 1;
-                ++p;
-            } else {
-                nModifier = 2;
-            }
-            c = FormatChar(*++p);
-            break;
-        case 'j':
-            nModifier = 5;
-            c = FormatChar(*++p);
-            break;
-        case 'l':
-            if (FormatChar(p[1]) == 'l') {
-                nModifier = 4;
-                ++p;
-            } else {
-                nModifier = 3;
-            }
-            c = FormatChar(*++p);
-            break;
-        case 't':
-            nModifier = 7;
-            c = FormatChar(*++p);
-            break;
-        case 'z':
-            nModifier = 6;
-            c = FormatChar(*++p);
-            break;
-        default:
-            break;
-    }
 
-    nType = (int)c;
+    } while (0);
 
-    // type-dependent defaults
-    switch (c) {
-        case 'X': case 'b': case 'd': case 'i': case 'o': case 'u': case 'x':
-            if (nPrecision == 0x7fffffff)
-                nPrecision = 1;
-            else if (nAlignment == 2)
-                nAlignment = 1;
-            break;
-        case 'G': case 'g':
-            if (nPrecision == 0)
-                nPrecision = 1;
-            else if (nPrecision == 0x7fffffff)
-                nPrecision = 6;
-            break;
-        case 'A': case 'E': case 'F': case 'a': case 'e': case 'f':
-            if (nPrecision == 0x7fffffff)
-                nPrecision = 6;
-            break;
-        case 'p':
-            nModifier = 12;
-            nPrecision = 1;
-            nType = 'x';
-            break;
-        case 'C': case 'S': case 'c': case 's':
-            if (nAlignment == 2)
-                nAlignment = nPrevAlignment;
-            if (nModifier == 2)
-                nModifier = 1;
-            else if (nModifier == 3)
-                nModifier = 9;
-            else
-                nModifier = (c == 's') ? 9 : 1;
-            break;
-        default:
-            break;
-    }
-
-done:
     pData->mAlignment = nAlignment;
     pData->mSign = nSign;
     pData->mbAlternativeForm = bAlternativeForm;

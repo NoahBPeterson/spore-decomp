@@ -119,7 +119,7 @@ struct IBehaviorDispatcher {
 };
 
 struct IBehaviorBroadcastServer {
-  int Add(void* a, void* b, char c); // 0x007fa390
+  bool Add(void* a, void* b, char c); // 0x007fa390
 };
 extern "C" IBehaviorBroadcastServer* kBehaviorBroadcastServer; // 0x0164b1f8
 

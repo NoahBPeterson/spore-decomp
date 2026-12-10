@@ -283,7 +283,7 @@ struct cSpaceTradeRouteManager_s0103_93a0 {
 // ---- items of slice s013a55c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct AttrRec {
     const char* mpName;              // +0x00
-    void*       mpField;             // +0x04
+    uint32_t    mHash;               // +0x04
     int32_t     mFieldOfs;           // +0x08
     int32_t     mUnk0c;              // +0x0c  (left indeterminate, as in the original)
     int32_t     mUnk10;              // +0x10
@@ -298,10 +298,6 @@ struct AttrRec {
     void*       mpFn34;              // +0x34
     void*       mpFn38;              // +0x38
 };
-char g_55271b4;  char g_55271ba;  char g_55271c0;  char g_55271c4;
-char g_5540e28;  char g_5540e44;  char g_55271c7;  char g_55555c7;
-char g_692ca0;   char g_572810;   char g_572840;   char g_693090;
-char g_694f00;   char g_b1fbf0;   char g_675ca0;   char g_ac88f0;
 AttrRec g_t15b7dc0[8];
 // ---- items of slice s013a55c0 end
 
@@ -743,121 +739,131 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
     MessageServer()->SendMSG(msg.mMessageID, &msg, 0);
 }
 
+void FUN_00572810();
+void FUN_00572840();
+void FUN_00675ca0();
+void FUN_00692ca0();
+void FUN_00693090();
+void FUN_006930b0();
+void FUN_00694f00();
+void FUN_00694fc0();
+void FUN_00ac88f0();
+void FUN_00acbb80();
+void FUN_00b1fbf0();
 // @ 0x013a5c20
 void FUN_013a5c20(void)
 {
-    extern char g_55271b4; extern char g_55271ba; extern char g_55271c0; extern char g_55271c4; extern char g_55271c7; extern char g_5540e28; extern char g_5540e44; extern char g_55555c7; extern char g_572810; extern char g_572840; extern char g_675ca0; extern char g_692ca0; extern char g_693090; extern char g_6930b0; extern char g_694f00; extern char g_694fc0; extern char g_ac88f0; extern char g_acbb80; extern char g_b1fbf0;
     AttrRec rec;
 
     rec.mpName     = "mPoliticalID1";
-    rec.mpField    = (void*)&g_55271b4;
+    rec.mHash      = 0x55271b4;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_572840;
-    rec.mpFn2c     = (void*)&g_693090;
-    rec.mpFn30     = (void*)&g_694f00;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_675ca0;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00572840;
+    rec.mpFn2c     = (void*)&FUN_00693090;
+    rec.mpFn30     = (void*)&FUN_00694f00;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00675ca0;
     rec.mFieldOfs  = 4;
     g_t15b7dc0[0] = rec;
 
     rec.mpName     = "mPoliticalID2";
-    rec.mpField    = (void*)&g_55271ba;
+    rec.mHash      = 0x55271ba;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_572840;
-    rec.mpFn2c     = (void*)&g_693090;
-    rec.mpFn30     = (void*)&g_694f00;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_675ca0;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00572840;
+    rec.mpFn2c     = (void*)&FUN_00693090;
+    rec.mpFn30     = (void*)&FUN_00694f00;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00675ca0;
     rec.mFieldOfs  = 8;
     g_t15b7dc0[1] = rec;
 
     rec.mpName     = "mStarID1";
-    rec.mpField    = (void*)&g_55271c0;
+    rec.mHash      = 0x55271c0;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_572840;
-    rec.mpFn2c     = (void*)&g_693090;
-    rec.mpFn30     = (void*)&g_694f00;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_675ca0;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00572840;
+    rec.mpFn2c     = (void*)&FUN_00693090;
+    rec.mpFn30     = (void*)&FUN_00694f00;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00675ca0;
     rec.mFieldOfs  = 0xc;
     g_t15b7dc0[2] = rec;
 
     rec.mpName     = "mStarID2";
-    rec.mpField    = (void*)&g_55271c4;
+    rec.mHash      = 0x55271c4;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_572840;
-    rec.mpFn2c     = (void*)&g_693090;
-    rec.mpFn30     = (void*)&g_694f00;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_675ca0;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00572840;
+    rec.mpFn2c     = (void*)&FUN_00693090;
+    rec.mpFn30     = (void*)&FUN_00694f00;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00675ca0;
     rec.mFieldOfs  = 0x10;
     g_t15b7dc0[3] = rec;
 
     rec.mpName     = "mTimeSinceLastUFOMS";
-    rec.mpField    = (void*)&g_5540e28;
+    rec.mHash      = 0x5540e28;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_572840;
-    rec.mpFn2c     = (void*)&g_693090;
-    rec.mpFn30     = (void*)&g_694f00;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_675ca0;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00572840;
+    rec.mpFn2c     = (void*)&FUN_00693090;
+    rec.mpFn30     = (void*)&FUN_00694f00;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00675ca0;
     rec.mFieldOfs  = 0x1c;
     g_t15b7dc0[4] = rec;
 
     rec.mpName     = "mTimeSinceLastSimMS";
-    rec.mpField    = (void*)&g_5540e44;
+    rec.mHash      = 0x5540e44;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_572840;
-    rec.mpFn2c     = (void*)&g_693090;
-    rec.mpFn30     = (void*)&g_694f00;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_675ca0;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00572840;
+    rec.mpFn2c     = (void*)&FUN_00693090;
+    rec.mpFn30     = (void*)&FUN_00694f00;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00675ca0;
     rec.mFieldOfs  = 0x20;
     g_t15b7dc0[5] = rec;
 
     rec.mpName     = "mTradeRouteProgress";
-    rec.mpField    = (void*)&g_55271c7;
+    rec.mHash      = 0x55271c7;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_ac88f0;
-    rec.mpFn2c     = (void*)&g_6930b0;
-    rec.mpFn30     = (void*)&g_694fc0;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_acbb80;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00ac88f0;
+    rec.mpFn2c     = (void*)&FUN_006930b0;
+    rec.mpFn30     = (void*)&FUN_00694fc0;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00acbb80;
     rec.mFieldOfs  = 0x14;
     g_t15b7dc0[6] = rec;
 
     rec.mpName     = "mRouteLength";
-    rec.mpField    = (void*)&g_55555c7;
+    rec.mHash      = 0x55555c7;
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
-    rec.mpFn20     = (void*)&g_692ca0;
-    rec.mpFn24     = (void*)&g_572810;
-    rec.mpFn28     = (void*)&g_ac88f0;
-    rec.mpFn2c     = (void*)&g_6930b0;
-    rec.mpFn30     = (void*)&g_694fc0;
-    rec.mpFn34     = (void*)&g_b1fbf0;
-    rec.mpFn38     = (void*)&g_acbb80;
+    rec.mpFn20     = (void*)&FUN_00692ca0;
+    rec.mpFn24     = (void*)&FUN_00572810;
+    rec.mpFn28     = (void*)&FUN_00ac88f0;
+    rec.mpFn2c     = (void*)&FUN_006930b0;
+    rec.mpFn30     = (void*)&FUN_00694fc0;
+    rec.mpFn34     = (void*)&FUN_00b1fbf0;
+    rec.mpFn38     = (void*)&FUN_00acbb80;
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
 }

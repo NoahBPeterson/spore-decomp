@@ -29,7 +29,7 @@ extern "C" void  __cdecl F_6de020(void* tex, void* slot, int arg);              
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
 extern "C" void  __cdecl F_6a10c0(void* bag, int id, void* out1);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
-extern "C" void  __stdcall F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
+extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
 extern void* g_15fd918;             // 0x015fd918
 extern int   g_1633c90;             // 0x01633c90

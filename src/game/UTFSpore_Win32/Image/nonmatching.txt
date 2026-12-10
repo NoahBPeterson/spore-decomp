@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+00957c40 30 frame: Fn00957c40 complete (lock, snapshot the pending tagged-pointer vector into a 64-entry fixed vector with AssignRange, clear it, unlock, run each entry's tagged/untagged virtual then Release, free an overflow buffer); same calls and branches; retail's frame is 4 bytes larger (one more local before the allocator slot) and it keeps edx/eax differently around the vector copy

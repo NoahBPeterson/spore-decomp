@@ -84,7 +84,7 @@ extern "C" __declspec(dllimport) void* __stdcall LocalFree(void*);
 DWORD __stdcall FUN_GetFileVersionInfoSizeA(const char*, DWORD*);                 // 0x11e170e
 int   __stdcall FUN_GetFileVersionInfoA(const char*, DWORD, DWORD, void*);        // 0x11e1708
 int   __stdcall FUN_VerQueryValueA(const void*, const char*, void**, DWORD*);     // 0x11e1702
-const char* __cdecl StrIStr(const char* hay, const char* needle);                 // 0x92cc00
+uint8_t* __cdecl StrIStr(uint8_t* hay, uint8_t* needle);                         // 0x92cc00
 float __cdecl GetWindowsCPUSpeed(void);                                           // 0x6b7b90
 bool  __cdecl FUN_006b80e0(void);
 bool  __cdecl FUN_006b8080(void);
@@ -154,9 +154,9 @@ void __cdecl FUN_006b8680(CBig* out)
     *(int*)(vendor + 4) = cpuidRegs[3];        // EDX
     *(int*)(vendor + 8) = cpuidRegs[2];        // ECX
     vendor[12] = 0;
-    bool isAmd = StrIStr(vendor, "AMD") != 0;
+    bool isAmd = StrIStr((uint8_t*)vendor, (uint8_t*)"AMD") != 0;
     bool isIntel;
-    if (!isAmd) isIntel = StrIStr(vendor, "INTEL") != 0;
+    if (!isAmd) isIntel = StrIStr((uint8_t*)vendor, (uint8_t*)"INTEL") != 0;
     else isIntel = false;
     SetStr(out->mStrings[6], vendor);
 

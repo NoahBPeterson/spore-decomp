@@ -8,6 +8,7 @@
 #include <new>
 #include <intrin.h>
 #include <string.h>
+#include <float.h>
 #include <emmintrin.h>
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -15,9 +16,9 @@ extern "C" int         vp6_decode_frame(int, int, int, int, int); // 0xfd6bf0
 extern "C" int         vp6_get_info(int, void*);            // 0xfd6a50
 typedef unsigned char  u8;
 struct DecodeOptions;
-static unsigned int cw_ctl(unsigned int newv, unsigned int mask)
+static inline unsigned int cw_ctl(unsigned int newv, unsigned int mask)
 {
-    return ((unsigned int (__cdecl*)(unsigned int, unsigned int))0x13cc384)(newv, mask);
+    return _control87(newv, mask);                                   // msvcr90!_control87 (import 0x013cc384)
 }
 struct VideoDecoder_Vp6 {
     void*      m_vtbl;        // +0x00
@@ -57,9 +58,9 @@ struct DecodeOptions {
     u8     mFlag50;     // +0x50
     u8     mFlag51;     // +0x51
 };
-extern "C" StreamChunk* rw_Stream_GetChunk(void* stream);   // 0x11e6b50
-extern "C" void        rw_Chunk_Release(StreamChunk* c);    // 0x11e7c70
-extern "C" void        util_Copy16(u8*, u8*, int);          // 0x11ea910
+extern "C" StreamChunk* rw_Stream_GetChunk(void* stream);   // 0x011e6b50
+extern "C" void        rw_Chunk_Release(StreamChunk* c);    // 0x011e7c70
+extern "C" void        util_Copy16(u8*, u8*, int);          // 0x011ea910
 // rw::movie::VideoEncoder_Jpeg (retail member offsets; see SPMovie/videoencoder_jpeg.cpp).
 // Partial stream view through the embedded decoder handle; not a complete size claim.
 // ---- items of slice s00fcd210 end

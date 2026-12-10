@@ -629,10 +629,40 @@ void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
 }
 
 // @ 0x00e34e00
+bool __cdecl FUN_00b673c0(void* pObject);   // 0x00b673c0
+bool __cdecl FUN_00b7c780();                // 0x00b7c780
+bool __cdecl FUN_00b188b0(void* pObject);   // 0x00b188b0 KindIsActive
+bool __cdecl FUN_00b18740(void* pObject);   // 0x00b18740 IsDestroyedCheck
+bool __cdecl FUN_00b18760(void* pObject);   // 0x00b18760 creature tag
+bool __cdecl FUN_00b187b0(void* pObject);   // 0x00b187b0
+bool __cdecl FUN_00b18790(void* pObject);   // 0x00b18790
+bool __cdecl FUN_00b187f0(void* pObject);   // 0x00b187f0
+void __cdecl FUN_00b69990(void* pObject);   // 0x00b69990
+
 void HandleAssetSwatchObject(void* pObject)
 {
     if (!pObject)
         return;
+    if (!FUN_00b673c0(pObject))
+        return;
+    if (FUN_00b7c780())
+        return;
+    int state = GameState()->mMode;
+    if (state == 1 || state == 2)
+        return;
+    if (GetCurrentGameMode() == kGameCiv) {
+        if (FUN_00b188b0(pObject))
+            return;
+        if (FUN_00b18740(pObject) && !FUN_00b18760(pObject))
+            return;
+        if (FUN_00b187b0(pObject))
+            return;
+        if (FUN_00b18790(pObject))
+            return;
+        if (FUN_00b187f0(pObject))
+            return;
+    }
+    FUN_00b69990(pObject);
 }
 
 // @ 0x00e351b0

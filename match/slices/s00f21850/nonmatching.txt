@@ -5,3 +5,5 @@
 00f21cd0   92  eastl::multimap::equal_range: identical lower_bound/upper_bound tree walk; cl picks a
                different callee-saved register set (ebp vs ebx) and a shorter prologue. equiv=PASS
                (381 valid inputs, 100% instruction coverage).
+00f21850  -  regalloc: complete body (property scale/orientation reader); callee-saved registers differ (ebx/esi/edi/ebp roles) and retail re-reads the ref pointer into ebp before each call; 531 vs 566 bytes
+00f21d30  -  schedule: complete body (spawn effect at a transform); same shape, two stores and the or/inc flag updates are scheduled differently (85% alike)

@@ -6,6 +6,9 @@
 extern "C" char g_13eb938[];
 extern "C" char g_13ec458[];
 extern "C" char g_13f6b3c[];
+extern "C" char g_13f09b4[];
+extern "C" unsigned int g_147fdd0[3];
+extern "C" void* FUN_0067dcc0();                         // 0x0067dcc0 message server
 extern "C" char g_147fe50[];
 extern "C" char g_147fe60[];
 extern "C" char g_16c7aa4[];
@@ -49,6 +52,8 @@ struct RectT_s00e1_4a30 {
 };  // namespace EA
 }
 struct IWindow;
+struct cUnlockPanel;                                    // defined in _at_00e40000.cpp
+struct PanelAreaKey { uint32_t mA, mB, mC; };            // 12 bytes, passed by value
 struct IRefCounted {
     virtual void AddRef();
     virtual void Release();
@@ -217,7 +222,8 @@ public:
 };
 typedef AutoRefCount<cUICard> CardRef;
 struct cUIMissionCardPanelBase {
-    uint8_t mPad00[0x28];
+    uint8_t mPad00[0x24];
+    AutoRefCount<IWindow> mpMainWin;           // 0x24
     ~cUIMissionCardPanelBase();                           // 0x00e132c0
 };
 class cUIMissionCardPanel : public cUIMissionCardPanelBase {
@@ -229,8 +235,8 @@ public:
     void UpdateCardPositions();                           // 0x00e14b70
     void SetCardsVisibility(bool bVisible);               // 0x00e14c10
     cSPUILayout_s00e1_4a30* GetPanelLayout();                        // 0x00e14c70
-    void SetPanelArea(EA::RectT_s00e1_4a30<float> area);             // 0x00e14d00
-    void UpdateProgressWindows();                         // 0x00e154d0
+    void SetPanelArea(PanelAreaKey key);             // 0x00e14d00
+    void UpdateProgressWindows(bool bShowRows);                         // 0x00e154d0
     void UpdateScenarioWindows();                         // 0x00e15620
     void ExpandMissionCard(int missionId);                // 0x00e15b90
     void ShowAllCards();                                  // 0x00e15b70
@@ -241,7 +247,7 @@ public:
     CardRef* mpCardsCapacity;
     void* mPad34;
     void* mPad38;
-    AutoRefCount<cSPUILayout_s00e1_4a30> mPanelBackdrop;   // 0x3c
+    AutoRefCount<cUnlockPanel> mUnlockPanel;   // 0x3c
     void* mpMsgHandler;                         // 0x40
     int mHandlerOwner;                          // 0x44
     int mHandlerId;                             // 0x48
@@ -251,11 +257,9 @@ public:
     float mCardSpacing;                         // 0x58
     float mCardStride;                          // 0x5c
     float mCardStartY;                          // 0x60
-    uint8_t mPad64[0x1c];                       // 0x64
-    AutoRefCount<IWindow> mpMainWin;             // 0x80
-    uint8_t mPad84[0x70];                       // 0x84
+    uint8_t mPad64[0x90];                       // 0x64
     UI::TextZoomName* mpTextZoom;               // 0xf4
-    cUIMissionCardPanel();
+    cUIMissionCardPanel(uint32_t unused) throw();                       // 0x00e15a10
     ~cUIMissionCardPanel();
 };
 class cUICardMissionCard : public cUICard {
@@ -291,7 +295,7 @@ public:
 };
 struct Property {
     virtual void p00();
-    virtual void p04();
+    virtual void Release();
     virtual void p08();
     virtual void p0c();
     virtual void p10();
@@ -302,6 +306,7 @@ struct Property {
     virtual bool GetPropertyFrom(uint32_t propertyId, Property** ppProperty);  // 0x24
     uint8_t mPad04[0x0e];
     uint16_t mType;             // 0x12
+    float* GetFloat();          // 0x0041ea70
 };
 struct IPropertyContainer {
     virtual void v00();
@@ -313,7 +318,22 @@ struct IPropertyContainer {
     virtual void v18();
     virtual void v1c();
     virtual void v20();
-    virtual bool GetProperty(uint32_t propertyId, Property** ppProperty);   // 0x24
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual bool GetProperty(uint32_t propertyId, Property** ppProperty);   // 0x30
+};
+struct IMessageServerReg {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void AddListener(void* pListener, uint32_t messageId);          // 0x24
 };
 float GetPropertyAsFloat(Property* pProperty);
 class cScenarioProgressBar {
@@ -340,6 +360,7 @@ extern "C" void   FUN_00e492d0(void *o);                    // 0x00e492d0
 extern "C" void  *FUN_00e147a0(void *o);                     // 0x00e147a0
 extern "C" void  *FUN_00e141a0(void *o);                     // 0x00e141a0
 extern "C" void  *FUN_00e4a6e0(void *o);                     // 0x00e4a6e0
+extern "C" void   FUN_00e4a790(void *o);                     // 0x00e4a790 cUnlockPanel::FUN_00e4a790(Key12)
 extern "C" void   FUN_00aea5d0(void **v, void *last, void *val); // 0x00aea5d0 vector push_back
 extern "C" void   FUN_00e14b70(void *panel);                 // 0x00e14b70 UpdateCardPositions
 extern "C" void   FUN_00e49360(void *o, void *v);            // 0x00e49360
@@ -3582,21 +3603,26 @@ cSPUILayout_s00e1_4a30* cUIMissionCardPanel::GetPanelLayout()
 }
 
 // @ 0x00e14d00
-void cUIMissionCardPanel::SetPanelArea(EA::RectT_s00e1_4a30<float> area)
+void cUIMissionCardPanel::SetPanelArea(PanelAreaKey key)
 {
-    if (mPanelBackdrop.mpObject == nullptr) {
-        cSPUILayout_s00e1_4a30* pOld = mPanelBackdrop.mpObject;
-        cSPUILayout_s00e1_4a30* pNew = new ("Simulator", 0, 0, 0, 0) cSPUILayout_s00e1_4a30();
+    if (mUnlockPanel.mpObject == nullptr) {
+        void* pRaw = operator_new(0xa4, (u32)g_13f09b4, 0, 0, 0, 0);
+        void* pNew;
+        if (pRaw != nullptr)
+            pNew = ((void* (__thiscall*)(void*))FUN_00e4a6e0)(pRaw);
+        else
+            pNew = nullptr;
+        cUnlockPanel* pOld = mUnlockPanel.mpObject;
         if (pNew != pOld) {
             if (pNew != nullptr)
-                pNew->AddRef();
-            mPanelBackdrop.mpObject = pNew;
+                ((void (__thiscall*)(void*))(*(void***)pNew)[2])(pNew);
+            mUnlockPanel.mpObject = (cUnlockPanel*)pNew;
             if (pOld != nullptr)
-                pOld->Release();
+                ((void (__thiscall*)(void*))(*(void***)pOld)[3])(pOld);
         }
-        mPanelBackdrop.mpObject->Init(&area.mLeft, false, 0);
+        ((void (__thiscall*)(void*, void*))FUN_00e49a40)(mUnlockPanel.mpObject, nullptr);
     }
-    mPanelBackdrop.mpObject->SetVisibility(true);
+    ((void (__thiscall*)(void*, PanelAreaKey))FUN_00e4a790)(mUnlockPanel.mpObject, key);
 }
 
 // @ 0x00e15060
@@ -3743,31 +3769,30 @@ bool cUICard::Init(bool bVisible)
 }
 
 // @ 0x00e154d0
-void cUIMissionCardPanel::UpdateProgressWindows()
+void cUIMissionCardPanel::UpdateProgressWindows(bool bShowRows)
 {
-    IWindow* pMain = mpMainWin.mpObject;
-    IWindow* pWin = pMain->FindWindowByID(0x7a15028, 1);
+    IWindow* pWin = mpMainWin.mpObject->FindWindowByID(0x7a15028, 1);
     pWin->Show(1, 0);
-    pWin = pMain->FindWindowByID(0x7a15027, 1);
+    pWin = mpMainWin.mpObject->FindWindowByID(0x7a15027, 1);
     pWin->Show(1, 0);
-    pWin = pMain->FindWindowByID(0x7a15027, 1);
+    pWin = mpMainWin.mpObject->FindWindowByID(0x7a15027, 1);
     pWin->Show(1, 1);
 
-    int value = pMain->FindWindowByID(0x792f6d1, 1)->GetValue();
+    int value = mpMainWin.mpObject->FindWindowByID(0x792f6d1, 1)->GetValue();
 
-    cGameData* pGameData = (cGameData*)FindGameData();
-    if (!mCardStartY)
+    if (!bShowRows)
         return;
 
-    int count = pGameData->mpProgressBar->GetCount();
+    cMissionLog* pLog = (cMissionLog*)(*(ScrollGlobals**)g_16c7aa4)->mpHost;
+    int count = pLog->GetEntryCount();
     if (count > 0) {
         int id = 0x792dcc5;
         for (int i = 0; i < count; ++i) {
-            pMain->FindWindowByID(id + 0x41, 1)->Show(1, 0);
-            IWindow* pRow = pMain->FindWindowByID(id, 1);
+            mpMainWin.mpObject->FindWindowByID(id + 0x41, 1)->Show(1, 0);
+            IWindow* pRow = mpMainWin.mpObject->FindWindowByID(id, 1);
             pRow->Show(2, 0);
             pRow->FindChild(0x8ed27e7a)->v4c(1, value);
-            pMain->FindWindowByID(id + 0x101b8b, 1)->Show(1, 1);
+            mpMainWin.mpObject->FindWindowByID(id + 0x101b8b, 1)->Show(1, 1);
             ++id;
         }
     }
@@ -3935,32 +3960,34 @@ cUIMissionCardPanel_s00e1_5910::~cUIMissionCardPanel_s00e1_5910()
 }
 
 // @ 0x00e15a10
-cUIMissionCardPanel::cUIMissionCardPanel()
+cUIMissionCardPanel::cUIMissionCardPanel(uint32_t /*unused, popped by the callee*/) throw()
 {
-    mCardSpacing = 0.0f;
-    mCardStride = 0.0f;
-    mCardStartY = 0.0f;
+    // the message-listener subobject lives at +0x24
+    void* pListener = (this != nullptr) ? (void*)&mpMainWin : nullptr;
+    IMessageServerReg* pServer = (IMessageServerReg*)FUN_0067dcc0();
+    mpMsgHandler = pServer;
+    mHandlerOwner = (int)pListener;
+    mHandlerId = (int)g_147fdd0;
+    mHandlerCount = 3;
+    mHandlerExtra = 0;
+    if (pServer != nullptr && pListener != nullptr) {
+        for (uint32_t i = 0; i < 3; ++i)
+            pServer->AddListener(pListener, g_147fdd0[i]);
+    }
 
     IPropertyContainer* pProperties = (IPropertyContainer*)PropertyManager();
     Property* pRoot = nullptr;
-    if (pProperties != nullptr && pProperties->GetProperty(0x5c770db7, &pRoot) &&
-        pRoot != nullptr) {
+    if (pProperties->GetProperty(0x5c770db7, &pRoot) && pRoot != nullptr) {
         Property* pValue = nullptr;
-        if (pRoot->GetPropertyFrom(0xedf3b85e, &pValue) && pValue != nullptr &&
-            pValue->mType == 0xd) {
-            mCardSpacing = GetPropertyAsFloat(pValue);
-        }
-        pValue = nullptr;
-        if (pRoot->GetPropertyFrom(0x59d87305, &pValue) && pValue != nullptr &&
-            pValue->mType == 0xd) {
-            mCardStartY = GetPropertyAsFloat(pValue);
-        }
-        pValue = nullptr;
-        if (pRoot->GetPropertyFrom(0x296a0412, &pValue) && pValue != nullptr &&
-            pValue->mType == 0xd) {
-            mCardStride = GetPropertyAsFloat(pValue);
-        }
+        if (pRoot->GetPropertyFrom(0xedf3b85e, &pValue) && pValue->mType == 0xd)
+            mCardSpacing = *pValue->GetFloat();
+        if (pRoot->GetPropertyFrom(0x59d87305, &pValue) && pValue->mType == 0xd)
+            mCardStartY = *pValue->GetFloat();
+        if (pRoot->GetPropertyFrom(0x296a0412, &pValue) && pValue->mType == 0xd)
+            mCardStride = *pValue->GetFloat();
     }
+    if (pRoot != nullptr)
+        pRoot->Release();
 }
 
 // @ 0x00e15b70

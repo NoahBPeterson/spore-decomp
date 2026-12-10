@@ -6,8 +6,8 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
-extern int   __cdecl FUN_01143420(int, int, int, int*, void*);       // 0x01143420
-extern void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
+extern "C" int   __cdecl FUN_01143420(int, int, int, int*, void*);       // 0x01143420
+extern "C" void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
 
 // ---- items of slice s01133a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
@@ -17,12 +17,12 @@ public:
 	void* Alloc(int size, const char* name, int align, int flags);   // 0x0112c820
 	void  Free(void* p, int flags);                                  // 0x0112c850
 };
-extern int   __cdecl FUN_01143420(int, int, int, int*, void*);       // 0x01143420
-extern void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
+extern "C" int   __cdecl FUN_01143420(int, int, int, int*, void*);       // 0x01143420
+extern "C" void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
 // ---- items of slice s01133a80 end
 
 // @ 0x01133fc0
-void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4)
+void* __stdcall FUN_01133fc0(int* desc, int param_2, int param_3, System* param_4)
 {
 	int iStack_8 = ((int (__cdecl*)(int, int**))desc[0])(param_2, &desc);
 	int iStack_4 = param_3 * 0x14;

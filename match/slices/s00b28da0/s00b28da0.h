@@ -137,7 +137,7 @@ extern uint8_t g_word1897c18[];                      // 0x01897c18
 extern uint8_t g_singleton167a60c[];                 // 0x0167a60c  (SimSingleton*)
 extern uint8_t g_defName167df60[];                   // 0x0167df60  (eastl wstring)
 extern uint8_t g_defNameEnd167df64[];                // 0x0167df64
-extern uint8_t g_u__spo_15689a8[];                   // 0x015689a8
+extern const wchar_t* g_u__spo_15689a8;                // 0x015689a8: pointer to L".spo" (retail reads the value)
 
 void   __cdecl FUN_00c8b570v(void* a);
 void   __cdecl FUN_00c8b590v(uint32_t a);

@@ -261,6 +261,13 @@ uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t** endptr,
 }
 
 // ---------------------------------------------------------------------------
+// The number does not fit: end the buffer before the last place written and report failure.
+static __forceinline char* TruncateNumber(char* buffer, int n)
+{
+    buffer[((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1)] = '\0';
+    return 0;
+}
+
 // @ 0x0092d730 : char-buffer float formatter (like _gcvt / _ecvt based)
 //   FUN_0092d730(value, buffer, size, precision, useScientific)
 // ---------------------------------------------------------------------------
@@ -316,7 +323,7 @@ char* __cdecl FUN_0092d730(double value, char* buffer, int size, int precision, 
     }
     if (fabs(value) < 1.0) {
         if (size <= n)
-            goto Overflow;
+            return TruncateNumber(buffer, n);
         buffer[n] = '0';
         ++n;
     }
@@ -325,7 +332,7 @@ char* __cdecl FUN_0092d730(double value, char* buffer, int size, int precision, 
             if (digits[pos] == '\0')
                 break;
             if (size <= n)
-                goto Overflow;
+                return TruncateNumber(buffer, n);
             buffer[n] = digits[pos];
             ++pos;
             ++n;
@@ -343,11 +350,11 @@ char* __cdecl FUN_0092d730(double value, char* buffer, int size, int precision, 
         } while (cp != '\0');
         if (pos < lastNonZero && 0 < precision) {
             if (size <= n)
-                goto Overflow;
+                return TruncateNumber(buffer, n);
             buffer[n] = '.';
             for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
                 if (size <= n)
-                    goto Overflow;
+                    return TruncateNumber(buffer, n);
                 buffer[n] = '0';
             }
             int cnt = 0;
@@ -381,10 +388,7 @@ char* __cdecl FUN_0092d730(double value, char* buffer, int size, int precision, 
         buffer[n] = '\0';
         return buffer;
     }
-
-Overflow:
-    buffer[((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1)] = '\0';
-    return 0;
+    return TruncateNumber(buffer, n);
 }
 
 // ---------------------------------------------------------------------------
@@ -535,10 +539,9 @@ long double __cdecl FUN_0092dc50(const char* nptr, const char** endptr)
             long double frac = scale;
             do {
                 frac = frac * 0.1;
-                d = (int)(signed char)*s;
-                ++s;
                 value = (long double)(d - 0x30) * frac + value;
                 d = (int)(signed char)*s;
+                ++s;
             } while ((unsigned int)(d - 0x30) < 10);
         }
     }

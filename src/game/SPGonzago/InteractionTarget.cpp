@@ -34,8 +34,12 @@ struct SlotEntry {
     u8         mPad04[0x08];                        // +0x04
     InnerDeque mInner;                              // +0x0c
 };
-struct TargetSlotVec {
+struct VecDtor_s00ac_0180 {
     void dtor();                                    // 0xae6970
+};
+struct RefItem {
+    virtual void AddRef();
+    virtual void Release();
 };
 struct cInteractionTarget {
     void*  mpVftable;                               // +0x00
@@ -43,6 +47,7 @@ struct cInteractionTarget {
     void*  mpEnd;                                   // +0x08
     void*  mpCapacity;                              // +0x0c
 
+    void   RemoveRef(RefItem* entry);               // 0xac0340
     cInteractionTarget* ctor();                     // 0xac03d0
     void   FUN_00ac0450();                          // 0xac0450
     void   FUN_00ac0520();                          // 0xac0520
@@ -51,32 +56,32 @@ struct cInteractionTarget {
 // ---- items of slice s00ac0180 end
 
 // @ 0x00ac0340
-void __fastcall Object_virtual_dtor(RefObj* self, int* entry)
+void cInteractionTarget::RemoveRef(RefItem* entry)
 {
-    int n = (int)(((char*)self->mpVftable2 - (char*)self->mpVftable) >> 2);
+    int n = (int)(((char*)mpEnd - (char*)mpBegin) >> 2);
     if (n <= 0)
         return;
-    RefObj** slots = (RefObj**)self->mpVftable;
+    RefItem** slots = (RefItem**)mpBegin;
     int i = 0;
-    while ((int*)slots[i] != entry) {
+    while (slots[i] != entry) {
         if (++i >= n)
             return;
     }
-    RefObj** begin = (RefObj**)self->mpVftable;
-    int  cnt   = (int)(((char*)self->mpVftable2 - (char*)self->mpVftable) >> 2);
-    RefObj* lastv = begin[cnt - 1];
-    RefObj* oldv  = begin[i];
+    RefItem** begin = (RefItem**)mpBegin;
+    int cnt = (int)(((char*)mpEnd - (char*)mpBegin) >> 2);
+    RefItem* lastv = begin[cnt - 1];
+    RefItem* oldv = begin[i];
     if (lastv != oldv) {
         if (lastv != 0)
-            ((void(__fastcall*)(void*))(*(void***)lastv)[0])(lastv);
+            lastv->AddRef();
         begin[i] = lastv;
         if (oldv != 0)
-            ((void(__fastcall*)(void*))(*(void***)oldv)[1])(oldv);
+            oldv->Release();
     }
-    self->mpVftable2 = (void*)((char*)self->mpVftable2 - 4);
-    RefObj* tail = *(RefObj**)self->mpVftable2;
+    mpEnd = (void*)((char*)mpEnd - 4);
+    RefItem* tail = *(RefItem**)mpEnd;
     if (tail != 0)
-        ((void(__fastcall*)(void*))(*(void***)tail)[1])(tail);
+        tail->Release();
 }
 
 // @ 0x00ac03d0
@@ -152,7 +157,7 @@ void cInteractionTarget::FUN_00ac0520()
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((TargetSlotVec*)((char*)this + 4))->dtor();
+    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
 }
 
 // @ 0x00ac0540
@@ -160,7 +165,7 @@ cInteractionTarget* cInteractionTarget::FUN_00ac0540(char free)
 {
     mpVftable = VTBL_01459be8;
     FUN_00ac0450();
-    ((TargetSlotVec*)((char*)this + 4))->dtor();
+    ((VecDtor_s00ac_0180*)((char*)this + 4))->dtor();
     if (free & 1)
         operator_delete_array(this);
     return this;

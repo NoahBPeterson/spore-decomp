@@ -178,7 +178,7 @@ void* __cdecl FUN_00a522f0()
 {
   void* p = EA::Audio::Eapd::pd_new(spPowtodbClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, &gFloatSymbol, gOutletDstA);
+    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
 }
 
@@ -198,7 +198,7 @@ void* __cdecl FUN_00a523b0()
 {
   void* p = EA::Audio::Eapd::pd_new(spDbtopowClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, &gFloatSymbol, gOutletDstA);
+    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
 }
 
@@ -220,7 +220,7 @@ void* __cdecl FUN_00a52490()
 {
   void* p = EA::Audio::Eapd::pd_new(spDbtormsClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, &gFloatSymbol, gOutletDstA);
+    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   return p;
 }
 
@@ -384,7 +384,7 @@ struct GroupHolder { char pad[0x38]; void* helper;
 struct GroupHelper {
   void __thiscall FreeGroup(int a, int b, int g);                 // 0xa65470
 };
-int   __cdecl FUN_00a65360(int, int, int, void*);
+struct CanvasInstance { int FUN_00a65360(int a, int b, int argc, int* argv); };   // 0x00a65360
 struct HashStub { void* __thiscall GetGroup(int a, int b); };
 
 // @ 0x00a529e0
@@ -398,11 +398,11 @@ void* __cdecl FUN_00a529e0(int a, int b, int argc, int* argv)
   char* p = (char*)EA::Audio::Eapd::pd_new(spGroupClass);
   if (!p)
     return 0;
-  void* out = EA::Audio::Eapd::outlet_new(p, &gFloatSymbol, gOutletDstA);
+  void* out = EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
   *(void**)(p + 0x28) = out;
   *(int*)(p + 0x2c) = v1;
   *(int*)(p + 0x30) = v2;
-  int g = FUN_00a65360(v1, v2, argc - 1, argv + 3);
+  int g = ((CanvasInstance*)inst)->FUN_00a65360(v1, v2, argc - 1, argv + 3);
   *(int*)(p + 0x34) = g;
   *(void**)(p + 0x38) = inst;
   if (*(int*)(p + 0x28) != 0 && g != 0)

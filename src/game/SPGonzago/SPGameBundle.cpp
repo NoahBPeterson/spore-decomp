@@ -140,13 +140,13 @@ namespace Simulator {
 bool ToXml_00acbb80(void* pData, const char* pName, int depth);  // 0x00acbb80
 }
 namespace Simulator {
-bool Read_00c362d0(ISerializerReadStream* pStream, void* pData);
+bool Read_00c362d0(ISerializerReadStream* pStream, void* pData);  // 0x00c362d0
 }
 namespace Simulator {
-bool Write_00c364e0(ISerializerWriteStream* pStream, void* pData);
+bool Write_00c364e0(ISerializerWriteStream* pStream, void* pData);  // 0x00c364e0
 }
 namespace Simulator {
-bool Validate_00c35d90();
+bool Validate_00c35d90();  // 0x00c35d90
 }
 namespace Simulator {
 struct AttrStorage { char data[sizeof(Attribute)]; };
@@ -156,6 +156,33 @@ AttrStorage cItem_sAttributes[5];   // 0x01573038
 }
 // ---- items of slice s01336df0 end
 
+namespace Simulator {
+bool Read_00572810_1(ISerializerReadStream* pStream, void* pData);  // 0x00572810
+}
+namespace Simulator {
+bool Read_00572810_2(ISerializerReadStream* pStream, void* pData);  // 0x00572810
+}
+namespace Simulator {
+bool Validate_00b1fbf0_1();  // 0x00b1fbf0
+}
+namespace Simulator {
+bool Validate_00b1fbf0_2();  // 0x00b1fbf0
+}
+namespace Simulator {
+bool Validate_00b1fbf0_3();  // 0x00b1fbf0
+}
+namespace Simulator {
+bool Write_00572840_1(ISerializerWriteStream* pStream, void* pData);  // 0x00572840
+}
+namespace Simulator {
+void ReadText_00692ff0_1(const string8_s0133_6df0& text, void* pData);  // 0x00692ff0
+}
+namespace Simulator {
+void WriteText_00694ee0_1(char* pBuffer, void* pData);  // 0x00694ee0
+}
+namespace Simulator {
+bool ToXml_0057cde0_1(void* pData, const char* pName, int depth);  // 0x0057cde0
+}
 // @ 0x01337610
 namespace Simulator {
 void InitItemAttributes()
@@ -174,20 +201,20 @@ void InitItemAttributes()
     }
     {
         Attribute a("mType", 0x22553f4, 0x12c,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  Read_00572810_1, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
+                  Validate_00b1fbf0_1, ToXml_0057cde0);
         *(Attribute*)&cItem_sAttributes[2] = a;
     }
     {
         Attribute a("mDisplayType", 0x22553f5, 0x130,
-                  Read_00572810, Write_00572840, ReadText_00692ff0, WriteText_00694ee0,
-                  Validate_00b1fbf0, ToXml_0057cde0);
+                  Read_00572810_2, Write_00572840_1, ReadText_00692ff0_1, WriteText_00694ee0_1,
+                  Validate_00b1fbf0_2, ToXml_0057cde0_1);
         *(Attribute*)&cItem_sAttributes[3] = a;
     }
     {
         Attribute a("mLoose", 0x6c3d90d, 0x124,
                   Read_00ac8750, Write_00ac8780, ReadText_00693090, WriteText_00694fa0,
-                  Validate_00b1fbf0, ToXml_0057ce00);
+                  Validate_00b1fbf0_3, ToXml_0057ce00);
         *(Attribute*)&cItem_sAttributes[4] = a;
     }
 }

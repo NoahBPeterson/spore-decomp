@@ -34,6 +34,7 @@ struct EStrWInsert {
     wchar_t* mpCapacity;
     void*    mpAllocator;
     void insert(wchar_t* dst, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
+    ~EStrWInsert() { if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_dealloc(mpBegin); }
 };
 // ---- items of slice s006ba2f0 end
 
@@ -41,7 +42,7 @@ struct EStrWInsert {
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(HWND, const char*, const char*, UINT);
 
 // @ 0x006baec0
-void __cdecl FUN_006baec0(void* path)
+bool __cdecl FUN_006baec0(void* path)
 {
     EStrWInsert* str = (EStrWInsert*)path;
     EStrWInsert local;
@@ -49,7 +50,7 @@ void __cdecl FUN_006baec0(void* path)
     local.mpEnd = (wchar_t*)gEmptyString16;
     local.mpCapacity = (wchar_t*)gEmptyString16 + 1;
 
-    bool found = false;
+    bool found;
     if (FUN_009322b0(str->mpBegin)) {
         found = true;
     } else {
@@ -59,7 +60,7 @@ void __cdecl FUN_006baec0(void* path)
             while (*last != 0) ++last;
             local.insert(local.mpBegin, first, last);
 
-            if (!FUN_009322b0(local.mpBegin)) break;
+            if (!FUN_009322b0(local.mpBegin)) { found = false; break; }
 
             first = DAT_01409f64;
             last = first;
@@ -69,10 +70,8 @@ void __cdecl FUN_006baec0(void* path)
             if (FUN_009322b0(str->mpBegin)) { found = true; break; }
         }
     }
-    (void)found;
 
-    if ((local.mpCapacity - local.mpBegin) > 1 && local.mpBegin != 0)
-        EASTL_dealloc(local.mpBegin);
+    return found;
 }
 
 // @ 0x006baff0

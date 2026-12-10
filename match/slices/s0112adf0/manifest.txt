@@ -16,3 +16,4 @@ slices/s0112adf0/s0112adf0.cpp  ?merge@hkFinishLoadedObjectRegistry@@UAEXABV1@@Z
 slices/s0112adf0/s0112adf0.cpp  ??0hkPackfileObjectUpdateTracker@@QAE@PAUhkPackfileData@@@Z  0112b460  /vc71 /O2 /MD /Gy /TP
 slices/s0112adf0/s0112adf0.cpp  ?replaceObject@hkPackfileObjectUpdateTracker@@UAEXPAX0PBVhkClass@@@Z  0112b570  /vc71 /O2 /MD /Gy /TP
 slices/s0112adf0/s0112adf0.cpp  ?getContentsWithRegistry@hkBinaryPackfileReader@@UAEPAXPBDPBVhkFinishLoadedObjectRegistry@@@Z  0112b390  /vc71 /O2 /MD /Gy /TP
+slices/s0112adf0/s0112adf0.cpp  ??0hkDefaultBuiltinTypeRegistry@@QAE@XZ  0112bc70  /vc71 /O2 /MD /Gy /TP

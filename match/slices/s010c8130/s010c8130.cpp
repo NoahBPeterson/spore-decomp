@@ -9,6 +9,7 @@
 #include <new>
 #if defined(_M_IX86) || defined(_M_X64) || defined(__SSE__)
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #endif
 #if defined(_MSC_VER)
 #include <intrin.h>
@@ -70,7 +71,7 @@ static inline uint32_t hkRdtscLow()
     return (uint32_t)__builtin_ia32_rdtsc();
 #endif
 }
-static inline void hkMonitorStamp(const char* name)
+static __forceinline void hkMonitorStamp(const char* name)
 {
     void* end = hkTlsGet(g_hkMonitorStreamEndTls);
     void* cur = hkTlsGet(g_hkMonitorStreamCurTls);
@@ -695,13 +696,9 @@ void hkCylinderShape::calcStatistics(hkStatisticsCollector* c) const
 float hkFpuRoundingProbe()
 {
     volatile float x = 0.0f;
-    volatile int32_t rounded = 0;
     for (;;) {
-        // fistp(x) is zero exactly while x is below the rounding threshold.  With the
-        // default round-to-nearest FPU mode (and x >= 0) that threshold is 0.5 (0.5
-        // itself rounds to even zero); the probe never produces a negative value.
-        rounded = (x > 0.5f);
-        if (rounded != 0) return x;
+        // fld x; fistp: rounds under the current FPU rounding mode, which is the point of the probe
+        if (X87RoundToInt64(x) != 0) return x;
         // X87-PRECISION: fst stores the rounded float, but fcomp compares the unrounded
         // extended sum x + 0.01f against 1.1f (consts @ 0x013eb960, 0x013ef54c).
         float sum = x + 0.01f;

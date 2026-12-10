@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+006053a0 -  regalloc: Layout complete (icon, two label windows, three stacked rows, root resize, bounds manager call; float rect copies as field loads); same calls and branches, ebx/ebp swap, locals sit at different frame slots, size 1131 vs about 1130

@@ -184,15 +184,15 @@ bool PFRecordReadIstream::SetPosition(int delta, int mode)
     case 0:
         if (delta < 0)
             outer->mnPosition = 0;
-        else if (delta > static_cast<int>(outer->mnSize))
+        else if (static_cast<uint32_t>(delta) > outer->mnSize)
             outer->mnPosition = outer->mnSize;
         else
             outer->mnPosition = static_cast<uint32_t>(delta);
         return true;
     case 1:
-        if (delta < 0 && -delta > static_cast<int>(outer->mnPosition))
+        if (delta < 0 && static_cast<uint32_t>(-delta) > outer->mnPosition)
             outer->mnPosition = 0;
-        else if (delta > 0 && static_cast<int>(outer->mnPosition) + delta > static_cast<int>(outer->mnSize))
+        else if (delta > 0 && outer->mnPosition + static_cast<uint32_t>(delta) > outer->mnSize)
             outer->mnPosition = outer->mnSize;
         else
             outer->mnPosition += delta;
@@ -200,7 +200,7 @@ bool PFRecordReadIstream::SetPosition(int delta, int mode)
     case 2:
         if (delta >= 0)
             outer->mnPosition = outer->mnSize;
-        else if (-delta > static_cast<int>(outer->mnSize))
+        else if (static_cast<uint32_t>(-delta) > outer->mnSize)
             outer->mnPosition = 0;
         else
             outer->mnPosition = outer->mnSize + delta;

@@ -54,6 +54,12 @@ extern "C" float mfCPUUnitsToCyclesSeconds;                  // 0x1669998
 extern "C" float mfCPUUnitsToCyclesMinutes;                  // 0x1669964
 extern "C" uint64_t mnCPUCycleReadingOverhead;               // 0x16699a8
 
+extern "C" const float g_143ea90;   // 1e9 (nanoseconds per second)
+extern "C" const float g_13ef548;   // 1e6
+extern "C" const float g_13ec5b4;   // 1e3
+extern "C" const float g_13f1f0c;   // 1/60
+extern "C" const float g_1485720;   // 1.0f
+
 // ------------------------------------------------------------------ Stopwatch
 struct Stopwatch {
     uint64_t mnStartTime;                         // 0x00
@@ -292,6 +298,7 @@ unsigned ReadLine(IOStream* s, char* buf) {
     if (buf == 0)
         alloc = s->v24(0);
     char ch = 0;
+    bool atLineEnd = false;
     if (s->v30(&ch, 1) == 1) {
         do {
             ++n;
@@ -302,17 +309,16 @@ unsigned ReadLine(IOStream* s, char* buf) {
                     r = s->v30(&ch2, 1);
                 if (r == 1 && ch2 != '\n')
                     s->v28(-1, 1);
-                goto done;
+                atLineEnd = true;
+                break;
             }
             if (buf != 0 && len < 0xffffffffu)
                 *buf++ = ch;
             ++len;
         } while (s->v30(&ch, 1) == 1);
-        if (n != 0)
-            goto done;
     }
-    len = 0xfffffffe;
-done:
+    if (!atLineEnd && n == 0)
+        len = 0xfffffffe;
     if (buf == 0) {
         s->v28((int)alloc, 0);
         return len;
@@ -492,7 +498,7 @@ void GetCPUFrequency() {
             tsc1 = __rdtsc();
             elapsed = (double)(qpc1 - qpc0) / (double)qpcFreq;
         } while (elapsed < 0.25);
-        mnCPUFrequency = (uint64_t)((double)(tsc1 - tsc0) / elapsed);
+        mnCPUFrequency = (uint64_t)(int64_t)((double)(tsc1 - tsc0) / elapsed);
     }
 
     QueryPerformanceFrequency((int64_t*)&mnStopwatchFrequency);
@@ -500,22 +506,22 @@ void GetCPUFrequency() {
     SetThreadPriority(hThread, threadPrio);
 
     {
-        float base = (float)(1.0 / (double)mnStopwatchFrequency);
-        float nano = base * 1e9f;
-        float micro = base * 1e6f;
-        float milli = base * 1e3f;
+        float base = (float)(1.0 / (double)(int64_t)mnStopwatchFrequency);
+        float nano = base * g_143ea90;
+        float micro = base * g_13ef548;
+        float milli = base * g_13ec5b4;
         float secs = base;
-        float mins = base * 0.016666668f;
+        float mins = base * g_13f1f0c;
         mfStopwatchCyclesToNanosecondsCoefficient = nano;
         mfStopwatchCyclesToMicrosecondsCoefficient = micro;
         mfStopwatchCyclesToMillisecondsCoefficient = milli;
         mfStopwatchCyclesToSecondsCoefficient = secs;
         mfStopwatchCyclesToMinutesCoefficient = mins;
-        mfStopwatchUnitsToCyclesNanoseconds = 1.0f / nano;
-        mfStopwatchUnitsToCyclesMicroseconds = 1.0f / micro;
-        mfStopwatchUnitsToCyclesMilliseconds = 1.0f / milli;
-        mfStopwatchUnitsToCyclesSeconds = 1.0f / secs;
-        mfStopwatchUnitsToCyclesMinutes = 1.0f / mins;
+        mfStopwatchUnitsToCyclesNanoseconds = g_1485720 / nano;
+        mfStopwatchUnitsToCyclesMicroseconds = g_1485720 / micro;
+        mfStopwatchUnitsToCyclesMilliseconds = g_1485720 / milli;
+        mfStopwatchUnitsToCyclesSeconds = g_1485720 / secs;
+        mfStopwatchUnitsToCyclesMinutes = g_1485720 / mins;
     }
 
     uint64_t qpcOverhead = 0xffffffffffffffffull;
@@ -530,22 +536,22 @@ void GetCPUFrequency() {
     mnStopwatchCycleReadingOverhead = qpcOverhead;
 
     {
-        float base = (float)(1.0 / (double)mnCPUFrequency);
-        float nano = base * 1e9f;
-        float micro = base * 1e6f;
-        float milli = base * 1e3f;
+        float base = (float)(1.0 / (double)(int64_t)mnCPUFrequency);
+        float nano = base * g_143ea90;
+        float micro = base * g_13ef548;
+        float milli = base * g_13ec5b4;
         float secs = base;
-        float mins = base * 0.016666668f;
+        float mins = base * g_13f1f0c;
         mfCPUCyclesToNanosecondsCoefficient = nano;
         mfCPUCyclesToMicrosecondsCoefficient = micro;
         mfCPUCyclesToMillisecondsCoefficient = milli;
         mfCPUCyclesToSecondsCoefficient = secs;
         mfCPUCyclesToMinutesCoefficient = mins;
-        mfCPUUnitsToCyclesNanoseconds = 1.0f / nano;
-        mfCPUUnitsToCyclesMicroseconds = 1.0f / micro;
-        mfCPUUnitsToCyclesMilliseconds = 1.0f / milli;
-        mfCPUUnitsToCyclesSeconds = 1.0f / secs;
-        mfCPUUnitsToCyclesMinutes = 1.0f / mins;
+        mfCPUUnitsToCyclesNanoseconds = g_1485720 / nano;
+        mfCPUUnitsToCyclesMicroseconds = g_1485720 / micro;
+        mfCPUUnitsToCyclesMilliseconds = g_1485720 / milli;
+        mfCPUUnitsToCyclesSeconds = g_1485720 / secs;
+        mfCPUUnitsToCyclesMinutes = g_1485720 / mins;
     }
 
     uint64_t tscOverhead = 0xffffffffffffffffull;

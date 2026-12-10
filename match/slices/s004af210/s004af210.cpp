@@ -5,6 +5,8 @@ extern void* FUN_0042dee0(void* p, int size, int align, int flags);
 extern void FUN_004b03f0(void* a, void* b, void* c);
 extern void FUN_f47380(void* p);
 
+extern "C" const float g_1485378;  // 0.0f
+
 struct Block194 { uint32_t d[0x76]; };
 
 struct BBox24 { char b[0x18]; void FUN_00409c00(); };            // 0x409c00 (thiscall ctor)
@@ -73,7 +75,7 @@ void VecBase::Resize4F(unsigned int n)
 {
     unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
     if (count < n) {
-        float local = 0.0f;
+        float local = g_1485378;
         FUN_004b0a10(mpEnd, (int)(n - count), (void**)&local);
     }
     else {

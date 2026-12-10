@@ -24,6 +24,7 @@ extern void* DAT_01654c02;
 // free callees
 // ---------------------------------------------------------------------------
 void* __cdecl FUN_00b3d2a0();                        // StarManager
+void* __stdcall FUN_00b3d2a0(void*);                 // 0x00b3d2a0 (one argument)
 void* __cdecl FUN_00ffbe50();                        // GetUFOSimulator
 void* __cdecl FUN_0067de00();                        // 0x0067de00
 void* __cdecl FUN_0067dd80();                        // SP::ModelManager
@@ -32,7 +33,7 @@ void* __cdecl FUN_0067de30();                        // SP::PropertyManager
 void* __cdecl FUN_00b5b800();                        // GetCurrentGameMode
 void* __cdecl FUN_00b3d350();                        // SP::PlanetModel
 void* __cdecl FUN_00b3d380();                        // GameTimeManager
-void* __cdecl FUN_00675250(u32, int);                // AchievementsController
+void* __cdecl FUN_00675250();                         // AchievementsController
 void* __cdecl FUN_00f473a0(int, const char*, int, int, int, int);
 void  __cdecl FUN_00f47380(void*);
 void* __cdecl FUN_00c70f90_float(void*, int);        // 0x00c70f90
@@ -62,13 +63,23 @@ struct Ext {
     void* FUN_00c31730();
     void* FUN_00ba9370();
     void  FUN_00bb3750();
-    void  FUN_00bb59b0();
+    void  FUN_00bb59b0(void* out);                       // 0x00bb59b0 GetOrActivatePlanet
+    void  AutoTest(u32 id, int n);                       // 0x00676e90
     void* FUN_00b8de30();
     void  FUN_00b3d2a0i(int);    void  FUN_00ad92d0();
     void* FUN_00ff3f00();
     void  FUN_0140efa0();
 };
 static inline Ext* E(void* p) { return (Ext*)p; }
+
+// cSPBackgroundSimManager-like object: planet list at +0x20/+0x24
+struct BgSimMgr {
+    char  mPad00[0x20];
+    int** mBegin;                            // +0x20
+    int** mEnd;                              // +0x24
+    void  RemovePlayerColony(void* record);  // 0x01021ab0 (ret 4)
+    BgSimMgr* DeletingDtor(u8 flags);        // 0x01021da0 (ret 4)
+};
 static inline void** VTP(void* o) { return *(void***)o; }
 
 static inline void RefAssign(int*& dst, int* src) {
@@ -229,11 +240,25 @@ int FUN_01021240() {
 // ===========================================================================
 // 0x01021260 SP::cSPLivingUniverse::GetActivePlanet
 // ===========================================================================
+// The active-planet slot is read through a reference that binds either to the member or to a
+// temporary null handle; only the temporary is released (virtual slot 0xc0) afterwards.
 // @ 0x01021260
-__declspec(noinline) void* FUN_01021260() {
-    void* s = DAT_016dda8c;
-    void* p = *(void**)((char*)s + 4);
-    return p;
+void* FUN_01021260() {
+    void* volatile tmp = 0;
+    unsigned char flags = 0;
+    void* volatile* ptr;
+    if (DAT_016dda8c) {
+        ptr = (void* volatile*)((char*)DAT_016dda8c + 4);
+    } else {
+        tmp = 0;
+        flags |= 1;
+        ptr = &tmp;
+    }
+    void* v = *ptr;
+    void* t = tmp;
+    if ((flags & 1) && t)
+        ((void(__thiscall*)(void*))(*(void***)t)[0xc0 / 4])(t);
+    return v;
 }
 
 // ===========================================================================
@@ -241,10 +266,22 @@ __declspec(noinline) void* FUN_01021260() {
 // ===========================================================================
 // @ 0x010212a0
 void* FUN_010212a0() {
-    void* s = DAT_016dda8c;
-    void* p = *(void**)((char*)s + 4);
-    if (!p) return 0;
-    return *(void**)((char*)p + 0x13c);
+    void* volatile tmp = 0;
+    unsigned char flags = 0;
+    void* volatile* ptr;
+    if (DAT_016dda8c) {
+        ptr = (void* volatile*)((char*)DAT_016dda8c + 4);
+    } else {
+        tmp = 0;
+        flags |= 1;
+        ptr = &tmp;
+    }
+    void* v = *ptr;
+    void* t = tmp;
+    if ((flags & 1) && t)
+        ((void(__thiscall*)(void*))(*(void***)t)[0xc0 / 4])(t);
+    if (!v) return 0;
+    return *(void**)((char*)v + 0x13c);
 }
 
 // ===========================================================================
@@ -374,12 +411,96 @@ void FUN_010216a0(int** a, int** b) {
 // ===========================================================================
 // 0x01021740  (approximate)
 // ===========================================================================
+#include <math.h>
+struct Vec3_01021740 { float x, y, z; };
+struct Mat3_01021740 {
+    float m[9];
+    Mat3_01021740& __thiscall Assign(const Mat3_01021740& other);          // 0x0041cb40
+};
+struct Quat_01021740 { float x, y, z, w; };
+struct TransformData_01021740 {                                            // 0x38 bytes
+    unsigned short flags;
+    unsigned short count;
+    Vec3_01021740 pos;
+    float scale;
+    Mat3_01021740 rot;
+    void __thiscall Invert();                                              // 0x0040efa0
+};
+struct Transform_01021740 : TransformData_01021740 {
+    Transform_01021740();                                                  // 0x00409930
+};
+Mat3_01021740& __cdecl Matrix3FromQuaternion_01021740(Mat3_01021740& out, const Quat_01021740& q);  // 0x0059c190
+void __cdecl QuaternionFromDirections_01021740(Quat_01021740* out, const Vec3_01021740* a, const Vec3_01021740* b); // 0x00698180
+extern Vec3_01021740 g_15b7080;                                            // 0x015b7080
+struct TerrainSink_01021740 {
+    void __thiscall SetFromQuaternion(const Vec3_01021740* pos, const Quat_01021740* q);   // 0x00fbad70 (ret 8)
+};
+void* __cdecl FUN_0067de00_01021740();                                     // 0x0067de00
+void* __cdecl FUN_00b3d350_01021740();                                     // 0x00b3d350
+void* __cdecl FUN_0067dd80_01021740();                                     // 0x0067dd80
+typedef void* (__thiscall *VCall0_01021740)(void*);
+typedef void* (__thiscall *VCall1_01021740)(void*, void*);
+
 // @ 0x01021740
 void FUN_01021740(int* param) {
-    void* s = DAT_016dda8c;
-    if (param != *(int**)((char*)s + 4)) return;
-    if (*(int*)((char*)s + 0x10) != 0) return;
-    (void)param;
+    int* s = (int*)DAT_016dda8c;
+    if (param != (int*)s[1] || s[4] != 0)
+        return;
+    TransformData_01021740 t1;
+    // inline construction: default position, unit scale, identity rotation
+    t1.pos.x = DAT_016dda90;
+    t1.pos.y = DAT_016dda94;
+    t1.pos.z = DAT_016dda98;
+    t1.flags = 0;
+    t1.count = 0;
+    t1.scale = 1.0f;
+    t1.rot.Assign(*(const Mat3_01021740*)&DAT_016ddb10);
+    void** vt = *(void***)param;
+    t1.pos = *(Vec3_01021740*)((VCall0_01021740)vt[0x2c / 4])(param);
+    t1.flags |= 4;
+    t1.count++;
+    Quat_01021740* q0 = (Quat_01021740*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param);
+    {
+        Mat3_01021740 tmp1;
+        t1.rot = Matrix3FromQuaternion_01021740(tmp1, *q0);
+    }
+    t1.flags |= 2;
+    t1.count++;
+    void* mgr = FUN_0067de00_01021740();
+    ((VCall1_01021740)(*(void***)mgr)[0xdc / 4])(mgr, &t1);
+    t1.Invert();
+    float px = t1.pos.x, py = t1.pos.y, pz = t1.pos.z;
+    float len = 1.0f / (float)sqrtf(px * px + py * py + pz * pz + DAT_013ec4b8);
+    Vec3_01021740 n;
+    n.x = px * len;
+    n.y = py * len;
+    n.z = pz * len;
+    void* pm = FUN_00b3d350_01021740();
+    void* ter = *(void**)((char*)pm + 0x24);
+    if (!ter)
+        return;
+    ((TerrainSink_01021740*)((VCall0_01021740)(*(void***)ter)[0x10 / 4])(ter))->SetFromQuaternion(
+        (const Vec3_01021740*)((VCall0_01021740)(*(void***)param)[0x2c / 4])(param),
+        (const Quat_01021740*)((VCall0_01021740)(*(void***)param)[0x30 / 4])(param));
+    Transform_01021740 t2;
+    Quat_01021740 q;
+    QuaternionFromDirections_01021740(&q, &g_15b7080, &n);
+    {
+        Mat3_01021740 tmp2;
+        t2.rot = Matrix3FromQuaternion_01021740(tmp2, q);
+    }
+    t2.flags |= 2;
+    t2.count++;
+    void* mm = FUN_0067dd80_01021740();
+    if (!mm)
+        return;
+    void* w = ((VCall0_01021740)(*(void***)mm)[0x20 / 4])(mm);
+    if (!w)
+        return;
+    void* x = ((void*(__thiscall*)(void*, int))(*(void***)w)[0x144 / 4])(w, 0);
+    if (!x)
+        return;
+    ((VCall1_01021740)(*(void***)x)[0x28 / 4])(x, &t2);
 }
 
 // ===========================================================================
@@ -400,51 +521,75 @@ void FUN_01021960(int param) {
 }
 
 // ===========================================================================
-// 0x010219b0  (approximate)
+// 0x010219b0
 // ===========================================================================
+struct BioElemSort_010219b0 {
+    int __thiscall SortBanners();                                          // 0x00b8de30
+};
+struct StarManager_010219b0 {
+    void __thiscall FindStar(int id, void** out);                          // 0x00bb3750
+    void __thiscall GetOrActivatePlanet(void* record, void** out);         // 0x00bb59b0
+};
+StarManager_010219b0* __cdecl SP_StarManager_010219b0();                   // 0x00b3d2a0
 // @ 0x010219b0
-void FUN_010219b0(int param_1, int* param_2) {
-    int ivar4 = (int)(intptr_t)param_2;
+void FUN_010219b0(int param_1, BioElemSort_010219b0* param_2) {
     if (param_2) {
-        int r = (int)(intptr_t)E(param_2)->FUN_00b8de30();
-        if (r != param_1) ivar4 = 0;
+        if (param_2->SortBanners() != param_1)
+            param_2 = 0;
     }
-    int* local = 0;
-    FUN_00b3d2a0();
-    int*& slot8 = *(int**)((char*)DAT_016dda8c + 8);
-    int* old = slot8;
-    int* newv = local;
-    if (old != newv) {
-        if (newv) ((void(__thiscall*)(void*))VTP(newv)[0])(newv);
-        slot8 = newv;
-        if (old) ((void(__thiscall*)(void*))VTP(old)[1])(old);
+    void* star = 0;
+    SP_StarManager_010219b0()->FindStar(param_1, &star);
+    {
+        void** slot = (void**)((char*)DAT_016dda8c + 8);
+        if (*slot != star) {
+            void* old = *slot;
+            void* newv = star;
+            if (star)
+                ((void(__thiscall*)(void*))(*(void***)star)[0])(star);
+            *slot = newv;
+            if (old)
+                ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
+        }
     }
-    (void)ivar4;
+    void* planet = 0;
+    if (param_2)
+        SP_StarManager_010219b0()->GetOrActivatePlanet(param_2, &planet);
+    {
+        void** slot = (void**)((char*)DAT_016dda8c + 4);
+        if (*slot != planet) {
+            void* old = *slot;
+            void* newv = planet;
+            if (planet)
+                ((void(__thiscall*)(void*))(*(void***)planet)[0xbc / 4])(planet);
+            *slot = newv;
+            if (old)
+                ((void(__thiscall*)(void*))(*(void***)old)[0xc0 / 4])(old);
+        }
+    }
+    if (planet)
+        ((void(__thiscall*)(void*))(*(void***)planet)[0xc0 / 4])(planet);
+    if (star)
+        ((void(__thiscall*)(void*))(*(void***)star)[1])(star);
 }
 
 // ===========================================================================
 // 0x01021ab0 SP::cSPBackgroundSimManager::RemovePlayerColony  (approximate)
 // ===========================================================================
 // @ 0x01021ab0
-void FUN_01021ab0(void* self, int param) {
-    int* s = (int*)self;
+void BgSimMgr::RemovePlayerColony(void* record) {
     int* local = 0;
-    FUN_00b3d2a0();
-    int* begin = (int*)s[8];
-    int* end = (int*)s[9];
-    int* it = begin;
-    while (it != end && (int*)*it != local) ++it;
+    E(FUN_00b3d2a0(record))->FUN_00bb59b0(&local);
+    int** it = mBegin;
+    int** end = mEnd;
+    while (it != end && *it != local) ++it;
     if (it == end) { Release(local); return; }
-    int* v = (int*)*it;
-    int* last = (int*)*(end - 1);
-    if (last != v) { RefAssign(*(int**)it, last); }
-    int*& cap = (int*&)s[9];
-    cap = cap - 1;
-    Release((int*)*cap);
-    void* ach = FUN_00675250(0xfd534550, 1);
-    ((void(__thiscall*)(void*, u32, int))VTP(ach)[0])(ach, 0xfd534550, 1);
+    int* v = *it;
+    int* last = end[-1];
+    if (last != v) { RefAssign(*it, last); }
+    mEnd = mEnd - 1;
+    Release(*mEnd);
+    E(FUN_00675250())->AutoTest(0xfd534550, 1);
     Release(local);
-    (void)param;
 }
 
 // ===========================================================================
@@ -525,8 +670,8 @@ void FUN_01021d40() {
 // 0x01021da0  (deleting destructor)
 // ===========================================================================
 // @ 0x01021da0
-int FUN_01021da0(void* self, u8 flags) {
-    char* s = (char*)self;
+BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
+    char* s = (char*)this;
     E(s + 0x20)->FUN_00ad92d0();
     int* p1 = *(int**)(s + 0x1c);
     if (p1) ((void(__thiscall*)(void*))VTP(p1)[1])(p1);
@@ -540,7 +685,7 @@ int FUN_01021da0(void* self, u8 flags) {
     int* p3 = *(int**)(s + 4);
     if (p3) ((void(__thiscall*)(void*))VTP(p3)[0xc0 / 4])(p3);
     if (flags & 1) FUN_00f47380(s);
-    return (int)(intptr_t)s;
+    return this;
 }
 
 // ===========================================================================

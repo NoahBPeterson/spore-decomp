@@ -3,3 +3,4 @@
 00d53a80 135 6-slot loop: i64->float conversion and vector growth path differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d53b50 1531 cRingPlacer::Place (names Claude-coined): complete; 22/23 call sites in order (original duplicates the found->noun release tail), same vtable slots 0x2c/0x5c/0x74, size 0.99x; quaternion-rotate scheduling and register allocation differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00d54330 70 complete; cPosseSimulator::AddPosseMember (names Claude-coined): plausible simplified body (three-member cap, enemy/duplicate/avatar checks, sound, herd removal, achievements); heavily entangled with globals, size 91 vs 893 flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00d52d80  -  other: complete body written for the linked build (same calls, stores and branches as retail); remaining byte differences are scheduling or register choices

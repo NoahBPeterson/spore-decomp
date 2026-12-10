@@ -682,7 +682,7 @@ int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, 
 }
 
 // ===========================================================================
-// @ 0x0071f300  assignment loop over 0x8c-byte entries
+// 0x0071f300  assignment loop over 0x8c-byte entries
 // ===========================================================================
 struct FixedIdVec {                 // 3 pointers followed by allocator data
     int* mpBegin; int* mpEnd; int* mpCap;
@@ -711,6 +711,7 @@ struct EntryCopy {                  // 0x8c bytes
     char pad_50[0x8c - 0x50];
 };
 
+// @ 0x0071f300
 void CopyEntries(EntryCopy* first, EntryCopy* last, EntryCopy* src)
 {
     for (; first != last; ++first, ++src) {

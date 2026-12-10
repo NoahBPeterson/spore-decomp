@@ -575,12 +575,17 @@ static void AttachTargetInfo(cSimCreature* pCreature, void* pTarget,
 // ---- items of slice s00d9ec20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(push, 4)
 typedef bool (__cdecl* CompareFn)(const void* a, const void* b);
+struct tBandPad_s00d9_f1c0 { uint8_t pad[0x5a8]; };
+struct tBandAspect_s00d9_f1c0 { int mField; };            // second base of the band target, at +0x5a8
+struct tBandTarget_s00d9_f1c0 : tBandPad_s00d9_f1c0, tBandAspect_s00d9_f1c0 {};
 struct cSocialBand_s00d9_ec20 {
     int   mField00;                     // +0x00
     int   mField04;                     // +0x04
     int   mTribeID;                     // +0x08
     int   mField0c;                     // +0x0c
     Vec3  mPos;                         // +0x10
+    uint8_t pad1c[0xe4 - 0x1c];         // +0x1c .. +0xe3
+    tBandTarget_s00d9_f1c0* mpTarget;   // +0xe4
 
     void Free();                        // 0x008e2b20 (Vec2b::Free shape)
 };
@@ -2017,6 +2022,7 @@ extern "C" void* FUN_006782c0(void* first, void* last, void* dst);  // 0x006782c
 extern "C" float gDAT_158131c;                                   // 0x0158131c
 void* EAAllocate(unsigned int size, const char* name, int flags, int debugFlags, const char* file,
                  int line);                                        // 0x00f473a0
+extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
 void __cdecl EastlFree(void* p);                                   // 0x00f47380
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
@@ -2953,26 +2959,55 @@ bool FindPrimaryAgentForSocialBandGroup(cSPCreatureBase_s00d9_ec20* self, void* 
 }
 
 // @ 0x00d9f1c0
-bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, void* out)
+#define F1C0_CAT2(a, b) a##b
+#define F1C0_CAT(a, b) F1C0_CAT2(a, b)
+#define F1C0_PAD virtual void F1C0_CAT(pad_, __COUNTER__)();
+#define F1C0_PAD2 F1C0_PAD F1C0_PAD
+#define F1C0_PAD4 F1C0_PAD2 F1C0_PAD2
+#define F1C0_PAD8 F1C0_PAD4 F1C0_PAD4
+#define F1C0_PAD16 F1C0_PAD8 F1C0_PAD8
+struct tSpatialSub_s00d9_f1c0 {                            // object embedded at creature +0xc0
+    F1C0_PAD16 F1C0_PAD16 F1C0_PAD16 F1C0_PAD8 F1C0_PAD2 F1C0_PAD   // slots 0 .. 0xe8
+    virtual void Slot_ec();                                // +0xec
+};
+struct tBrainEntry_s00d9_f1c0 {                            // object at brain +0x600 (id at +0x1a8)                            // object at brain +0x600 (id at +0x1a8)
+    void* CurrentId();                                     // 0x00bc9b10
+    bool  SetCurrent(void* pCreature);                     // 0x00bc9b20
+};
+bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block* a5, nSPBehaviorTree::behavior_memory_block* a6, float a7)
 {
-    int a = 0;
-    if (out) {
-        ((int*)out)[0] = 0;
-        ((int*)out)[1] = 0;
-        ((int*)out)[2] = 0;
-        ((int*)out)[3] = 0;
-        ((char*)out)[0x10] = 0;
+    nSPBehaviorTree::behavior_memory_block* pBlock = a5;
+    if (pBlock) {
+        pBlock->Data[0] = 0;
+        pBlock->Data[1] = 0;
+        pBlock->Data[2] = 0;
+        pBlock->Data[3] = 0;
+        ((char*)pBlock)[0x10] = 0;
     }
-    if (self) {
-        void** vt = *(void***)self;
-        a = ((int(__thiscall*)(void*, unsigned int))vt[3])(self, 0x4f176642);
+    nSPBehaviorTree::behavior_memory_block* pIface = 0;
+    if (self)
+        pIface = (nSPBehaviorTree::behavior_memory_block*)self->v0c(0x4f176642);
+    a5 = pIface;
+    tBrainEntry_s00d9_f1c0* pEntry = *(tBrainEntry_s00d9_f1c0**)(*(char**)((char*)self + 0xb4c) + 0x600);
+    unsigned int u = *(unsigned int*)((char*)pEntry + 0x1a8) & 0xbfffffff;
+    cSocialBand_s00d9_ec20* band;
+    if (u < (unsigned int)(((char*)g_SocialBandPool.mpEnd - (char*)g_SocialBandPool.mpBegin) / 0x210)) {
+        unsigned int* slot = (unsigned int*)((char*)g_SocialBandPool.mpBegin + u * 0x210);
+        unsigned char usedByte = (unsigned char)(*slot >> 31);
+        band = !(usedByte & 1) ? (cSocialBand_s00d9_ec20*)(slot + 1) : 0;
+    } else {
+        band = 0;
     }
-    int* brain = (int*)(*(int*)((char*)self + 0xb4c));
-    int* owner = (int*)((char*)brain[0x600/sizeof(int)]);   // +0x600
-    (void)owner;
-    /*
-     * NOTE: the exact owner probe is reconstructed below through named access.
-     */
+    if (a5) {
+        char* pCurrent = (char*)pEntry->CurrentId();
+        if (*(int*)(*(char**)(pCurrent + 0xb4c) + 0x1d8) != (int)0xb46e8803)
+            pEntry->SetCurrent(self);
+    }
+    ((tSpatialSub_s00d9_f1c0*)((char*)self + 0xc0))->Slot_ec();
+    tBandAspect_s00d9_f1c0* pAspect = band->mpTarget;
+    self->v84((int)pAspect, 0, 2);
+    pBlock->Data[1] = 0;
+    pBlock->Data[0] = 0;
     return true;
 }
 
@@ -3107,45 +3142,47 @@ void Fd9f7e0(int* self)
 }
 
 // @ 0x00d9f990
-void* Fd9f990(int* self, int* pos, unsigned int n, const void* value)
+struct Vec3Vector_s00d9_f990 {
+    Vec3Data* mpBegin;   // +0x00
+    Vec3Data* mpEnd;     // +0x04
+    Vec3Data* mpCap;     // +0x08
+};
+void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Data* pos, unsigned int n, const Vec3Data* value)   // ecx = vector, 3 stack args
 {
-    int* begin = (int*)self[0];
-    int* cur = (int*)self[1];
-    int* end = (int*)self[2];
-    unsigned int cap = (unsigned int)((cur - begin) / 3);
-    if ((unsigned int)((end - cur) / 3) < n) {
-        unsigned int newcap = cap * 2;
-        if (cap == 0)
+    if ((unsigned int)(self->mpCap - self->mpEnd) < n) {
+        unsigned int count = (unsigned int)(self->mpEnd - self->mpBegin);
+        unsigned int newcap = count * 2;
+        if (count == 0)
             newcap = 1;
-        if (newcap <= cap + n)
-            newcap = cap + n;
-        int* nb = (int*)F7ec550(begin, pos, 0);
+        if (newcap <= count + n)
+            newcap = count + n;
+        Vec3Data* nb = (Vec3Data*)F7ec550(self->mpBegin, pos, 0);
         F6a4100(nb, n, value);
-        int* nc = (int*)F7ec550(pos, cur, (char*)nb + n * 0xc);
-        self[0] = 0;
-        self[1] = (int)(size_t)nc;
-        self[2] = (int)(size_t)((char*)nb + newcap * 0xc);
+        Vec3Data* nc = (Vec3Data*)F7ec550(pos, self->mpEnd, nb + n);
+        self->mpBegin = 0;
+        self->mpEnd = nc;
+        self->mpCap = (Vec3Data*)(newcap * sizeof(Vec3Data));
     } else if (n != 0) {
-        int lc = ((int*)value)[0];
-        int l8 = ((int*)value)[1];
-        int l4 = ((int*)value)[2];
-        unsigned int elems = (unsigned int)(cur - pos) / 3;
+        Vec3Data tmp = *value;
+        Vec3Data* cur = self->mpEnd;
+        unsigned int elems = (unsigned int)(cur - pos);
         if (n < elems) {
-            int* p = cur - n * 3;
-            F4797a0((void*)value, p, cur, cur, pos);
-            self[1] = (int)(size_t)(cur + n * 3);
-            Fabced0(pos, p, cur);
-            Fa177f0(pos, (char*)pos + n * 0xc, &lc);
-            return self;
+            Vec3Data* p = cur - n;
+            Vec3Data* out;
+            F4797a0(&out, p, cur, cur, pos);
+            self->mpEnd += n;
+            Fabced0(out, p, cur);
+            Fa177f0(out, out + n, &tmp);
+            return;
         }
         unsigned int extra = n - elems;
-        F6a4100(cur, extra, &lc);
-        self[1] = (int)(size_t)(cur + extra * 3);
-        F4797a0(pos, pos, cur, (int*)(size_t)self[1], pos);
-        self[1] = (int)(size_t)((int*)(size_t)self[1] + elems * 3);
-        Fa177f0(pos, cur, &lc);
+        F6a4100(cur, extra, &tmp);
+        self->mpEnd += extra;
+        Vec3Data* out;
+        F4797a0(&out, pos, cur, self->mpEnd, pos);
+        self->mpEnd += elems;
+        Fa177f0(pos, cur, &tmp);
     }
-    return self;
 }
 
 // @ 0x00d9fb20
@@ -4761,15 +4798,14 @@ void cSocialBandPool_s00da_49f0::Reserve(uint n)
     if ((uint)nCount < n) {
         cSocialBandEntry* pNew = 0;
         if (n != 0)
-            pNew = (cSocialBandEntry*)EAAlloc((int)(n * 0x210), "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            pNew = (cSocialBandEntry*)EAAlloc((int)(n * 0x210), "Simulator", 0, 0, g_13ebb38, 0xd1);
         cSocialBandEntry* pOldBegin = mpBegin;
         cSocialBandEntry* pOldEnd = mpEnd;
         FUN_00da55c0(pOldBegin, pOldEnd, pNew);
         FUN_00d9b7f0(pOldBegin, pOldEnd, pNew);
         if (mpBegin)
             EAFree(mpBegin);
-        int nOld = (int)((uint8_t*)pOldEnd - (uint8_t*)pOldBegin) / 0x210;
+        int nOld = (int)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / 0x210;
         mpBegin = pNew;
         mpEnd = (cSocialBandEntry*)((uint8_t*)pNew + nOld * 0x210);
         mpCap = (cSocialBandEntry*)((uint8_t*)pNew + n * 0x210);

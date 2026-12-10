@@ -127,7 +127,7 @@ struct FileWatcher {
     bool         Stop();                                         // 0x0092f5f0
     void         Worker(uint32_t filter);                        // 0x0092f650
     void         Watch(uint32_t mode, const unsigned short* path); // 0x0092f8b0
-    bool         Close();                                        // 0x0092f9e0
+    __declspec(noinline) bool Close();                                      // 0x0092f9e0
     bool         Start();                                        // 0x0092faf0
     uint32_t     Arm(uint32_t);                                  // 0x0092fbe0
     void         Destroy();                                      // 0x0092fc50
@@ -555,42 +555,60 @@ int* __cdecl CopyBackwardSpecsRev(int* first, int* last, int* dst)
     return dst;
 }
 
+struct FileNotifyHashTable_83fde0;
+struct FileNotifyRehashPolicy_83fde0 {
+    // thiscall, 4 stack args; writes {bool needRehash; unsigned newBucketCount;} to out
+    void GetRehashRequired(void* out, int nBuckets, int nElem, int nAdd);  // 0x00921440
+};
+struct FileNotifyHashTable_83fde0 {
+    int mPad0;                                  // +0x00
+    char** mpBucketArray;                       // +0x04
+    unsigned mnBucketCount;                     // +0x08
+    int mnElementCount;                         // +0x0c
+    FileNotifyRehashPolicy_83fde0 mRehashPolicy; // +0x10
+    void* AllocateNode(int* key);               // 0x0083fb40 thiscall
+    void DoRehash(unsigned n);                  // 0x0083cf50 thiscall
+};
+
 // @ 0x0083fde0
-void __fastcall HashInsertFileNotify(int* self, int, int* outIt, int* key)
+void __fastcall HashInsertFileNotify(int* selfPtr, int, int* outIt, int* key, int /*tag*/)
 {
+    FileNotifyHashTable_83fde0* self = (FileNotifyHashTable_83fde0*)selfPtr;
     const unsigned char* p = (const unsigned char*)*key;
     uint32 h = 0x811c9dc5;
-    unsigned char c = *p;
-    while (c) { ++p; h = h * 0x1000193 ^ c; c = *p; }
-    unsigned n = h % *(unsigned*)((char*)self + 8);
-    char** slot = (char**)(*(char**)((char*)self + 4) + n * 4);
+    unsigned c = *p;
+    while (c) { h = h * 0x1000193; ++p; h ^= c; c = *p; }
+    unsigned bc = self->mnBucketCount;
+    unsigned n = h % bc;
+    char** bk = self->mpBucketArray;
+    char** slot = bk + n;
     char* node = *slot;
-    char* chain = (char*)slot;
+    char** chain = slot;
     for (;;) {
         if (node == 0) {
-            int changed = 0;
-            HashNodeAlloc(&changed, *(int*)((char*)self + 8), *(int*)((char*)self + 0xc), 1);
-            node = (char*)MakeFileNotifyNode(key);
-            if ((char)changed) {
-                n = h % *(unsigned*)((char*)self + 0xc);
-                HashDoRehash(*(void**)((char*)self + 4), *(int*)((char*)self + 0xc));
+            struct { unsigned char need; unsigned char pad[3]; unsigned newCount; } res;
+            self->mRehashPolicy.GetRehashRequired(&res, self->mnBucketCount, self->mnElementCount, 1);
+            node = (char*)self->AllocateNode(key);
+            if (res.need) {
+                n = h % res.newCount;
+                self->DoRehash(res.newCount);
             }
-            *(char**)(node + 0x14) = *(char**)(*(char**)((char*)self + 4) + n * 4);
-            *(char**)(*(char**)((char*)self + 4) + n * 4) = node;
-            ++*(int*)((char*)self + 0xc);
+            *(char**)(node + 0x14) = self->mpBucketArray[n];
+            self->mpBucketArray[n] = node;
+            ++self->mnElementCount;
             *(char**)outIt = node;
-            *((char**)outIt + 1) = (char*)*(void**)((char*)self + 4) + n * 4;
+            *((char***)outIt + 1) = self->mpBucketArray + n;
             *((unsigned char*)outIt + 8) = 1;
             return;
         }
         if (HashFindNode(key, node)) {
             *(char**)outIt = node;
-            *((char**)outIt + 1) = chain;
+            *((char***)outIt + 1) = chain;
             *((unsigned char*)outIt + 8) = 0;
             return;
         }
-        chain = node + 0x14;
-        node = *(char**)(node + 0x14);
+        chain = (char**)(node + 0x14);
+        node = *chain;
     }
 }
 
@@ -692,11 +710,69 @@ cFileParser::~cFileParser()
         Shutdown();
 }
 
+struct FileWatcherIter_840340 {
+    char** mpBucket;
+    char*  mpNode;
+    FileWatcherIter_840340(char** bucket)
+    {
+        mpNode = *bucket;
+        mpBucket = bucket;
+        if (!mpNode) {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+    }
+    void Next()
+    {
+        mpNode = *(char**)(mpNode + 0x14);
+        if (!mpNode) {
+            do {
+                mpNode = *++mpBucket;
+            } while (!mpNode);
+        }
+    }
+};
+
+struct FileWatcherMap_840340 {
+    int       mPad0;       // +0x00
+    char**    mpBuckets;   // +0x04
+    unsigned  mnBuckets;   // +0x08
+    int       mnSize;      // +0x0c
+    char* end() { return mpBuckets[mnBuckets]; }
+    void FreeNodes(char** buckets, unsigned count);  // 0x0083fee0 thiscall, ret 8
+};
+
+struct FileParserLayout_840340 {
+    char                         mPad0[0x14];
+    char*                        mpSpecBegin;  // +0x14
+    char*                        mpSpecEnd;    // +0x18
+    char                         mPad1c[0x2c - 0x1c];
+    FileWatcherMap_840340        mWatchers;    // +0x2c
+};
+
 // @ 0x00840340
 void __fastcall FileParser_ClearFilePaths(int* self)
 {
-    IterateWatchersStub((void*)((char*)self + 0x28));
-    HashResetNotifyStub((void*)((char*)self + 0x28));
+    FileParserLayout_840340* fp = (FileParserLayout_840340*)self;
+    for (FileWatcherIter_840340 it(fp->mWatchers.mpBuckets); it.mpNode != fp->mWatchers.end(); it.Next())
+        ((FileWatcher*)*(void**)(it.mpNode + 0x10))->Close();
+    FileWatcherMap_840340* map = &fp->mWatchers;
+    map->FreeNodes(map->mpBuckets, map->mnBuckets);
+    map->mnSize = 0;
+    // Destroy and drop the input file specs (0x14 bytes each).
+    int* first = (int*)fp->mpSpecBegin;
+    int* end = (int*)fp->mpSpecEnd;
+    int* p = CopyBackwardSpecs(end, end, first);
+    int* stop = (int*)fp->mpSpecEnd;
+    while (p < stop) {
+        char* b = (char*)p[0];
+        if (p[2] - (int)b > 1 && b)
+            EASTL_allocator_deallocate(b);
+        p += 5;
+    }
+    fp->mpSpecEnd += (((int)end - (int)first) / -0x14) * 0x14;
 }
 
 // Local string types with the retail inline constructor / destructor (eastl/string.h has none).

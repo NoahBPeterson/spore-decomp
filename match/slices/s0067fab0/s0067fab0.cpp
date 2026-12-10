@@ -124,19 +124,31 @@ struct CheatManager {
   unsigned char f64; // +0x64
 };
 
+extern "C" char g_13ef094[];   // vtable ??_7GmeRefCount@@6B@
+extern "C" char g_1401b78[];   // vtbl_App::CheatManager
+extern "C" char g_1401b74[];   // vtbl_App::CheatManager (second base)
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
+
 CheatManager* __fastcall CheatManager_ctor(CheatManager* p) {
-  p->vt4 = (void*)0x13ef094;
+  p->vt4 = g_13ef094;
+  _ReadWriteBarrier();
   p->f8 = 0;
-  p->vt0 = (void*)0x1401b78;
-  p->vt4 = (void*)0x1401b74;
+  p->vt0 = g_1401b78;
+  p->vt4 = g_1401b74;
   p->fc = 0;
-  p->f14 = 0; p->f18 = 0; p->f1cWord = 0; p->f18 = 0;
-  p->f1c = 0;
+  p->f14 = 0; _ReadWriteBarrier();
+  p->f18 = 0; _ReadWriteBarrier();
+  p->f1cWord = 0; _ReadWriteBarrier();
+  p->f18 = 0; _ReadWriteBarrier();
+  p->f1c = 0; _ReadWriteBarrier();
   p->f20 = 0;
+  _ReadWriteBarrier();
   p->f10 = (char*)p + 0x10;
   p->f14 = (char*)p + 0x10;
   p->f28 = 0;
   p->f30 = 0; p->f34 = 0; p->f38 = 0;
+  _ReadWriteBarrier();
   p->f2c = (char*)p + 0x2c;
   p->f30 = (char*)p + 0x2c;
   p->f34 = 0;
@@ -144,11 +156,13 @@ CheatManager* __fastcall CheatManager_ctor(CheatManager* p) {
   p->f3c = 0;
   p->f44 = 0;
   p->f50 = 0;
-  p->f4c = (char*)p + 0x4c;
-  *(unsigned*)((char*)p + 0x54) = 0;
-  *(unsigned*)((char*)p + 0x58) = 0;
-  p->f4c = (char*)p + 0x4c;
-  p->f50 = (char*)p + 0x4c;
+  _ReadWriteBarrier();
+  char* const n4c = (char*)p + 0x4c;
+  *(unsigned*)(n4c + 8) = 0;
+  *(unsigned*)(n4c + 0xc) = 0;
+  _ReadWriteBarrier();
+  p->f4c = n4c;
+  p->f50 = n4c;
   p->f54 = 0;
   p->f58 = 0;
   p->f5c = 0;
@@ -457,13 +471,16 @@ struct CheatNamePair {
 };
 
 struct CheatMapNode { void* link[4]; CheatName key; ICheatCmd* val; };   // key +0x10, value +0x20
+struct InsHint { CheatMapNode* node; InsHint() throw() {} InsHint(const InsHint& o) throw() : node(o.node) {} };   // iterator by value
+struct InsTag { char c; };   // one-byte by-value tag, pushed as a dword
 
+struct InsResult { void* node; char inserted; };
 struct CheatCmdMap {
   void* hdr;                                     // +0
   CheatMapNode anchor_;                               // +4 header node
   void LowerBound(CheatMapNode** ppOut, const CheatName* k);                       // 0x0067e5c0, ret 8
-  CheatMapNode** Insert(CheatMapNode** ppOut, CheatMapNode* hint, CheatNamePair* v, bool tag);  // 0x0067f790, ret 0x10
-  void InsertKey(void* pOut, const CheatName* k, bool tag);                   // 0x0067f0c0, ret 0xc
+  CheatMapNode** Insert(CheatMapNode** ppOut, InsHint hint, CheatNamePair* v, InsTag tag);  // 0x0067f790, ret 0x10
+  void InsertKey(InsResult* pOut, const CheatName* k, InsTag tag);                   // 0x0067f0c0, ret 0xc
   ICheatCmd** AddCheat(const CheatName* k);                                        // 0x0067fb80
 };
 
@@ -475,9 +492,12 @@ ICheatCmd** CheatCmdMap::AddCheat(const CheatName* k) {
     return &pos->val;
   ICheatCmd* zero = 0;
   CheatNamePair pair;
-  bool tag = false;
+  InsTag tag;
+  tag.c = 0;
+  InsHint hint;
+  hint.node = pos;
   CheatMapNode* res;
-  Insert(&res, pos, pair.Make(k, &zero), tag);
+  Insert(&res, hint, pair.Make(k, &zero), tag);
   CheatMapNode* n = res;
   return &n->val;
 }
@@ -508,8 +528,10 @@ void CheatMgr::AddCheat(const char* pName, ICheatCmd* pCmd, bool pFlag) {
   }
   if (pFlag) {
     CheatName key2(pName);
-    bool tag = false;
-    ((CheatCmdMap*)mapB)->InsertKey(&pName, &key2, tag);
+    InsTag tag;
+    tag.c = 0;
+    InsResult res;
+    ((CheatCmdMap*)mapB)->InsertKey(&res, &key2, tag);
   }
 }
 

@@ -83,21 +83,23 @@ struct FieldDesc {
     void*       f38;      // +0x38
 };
 
-extern char FUN_00692ca0;   // 0x692ca0 (Simulator::Attribute::DefaultOffset)
-extern char FUN_00572810;   // 0x572810
-extern char FUN_00572840;   // 0x572840
-extern char FUN_00692ff0;   // 0x692ff0
-extern char FUN_00694ee0;   // 0x694ee0
-extern char FUN_0057cde0;   // 0x57cde0
-extern char FUN_00584230;   // 0x584230
-extern char FUN_005767f0;   // 0x5767f0
-extern char FUN_00c2e4e0;   // 0xc2e4e0
-extern char FUN_00692fb0;   // 0x692fb0
-extern char FUN_00b1fbf0;   // 0xb1fbf0
-extern char FUN_0057efa0;   // 0x57efa0
-extern char FUN_00576880;   // 0x576880
-extern char FUN_00572880;   // 0x572880
-extern char FUN_00576f60;   // 0x576f60
+extern "C" void FUN_00692ca0();   // 0x692ca0 (Simulator::Attribute::DefaultOffset)
+extern "C" void FUN_00572810();   // 0x572810
+extern "C" void FUN_00572840();   // 0x572840
+extern "C" void FUN_00692ff0();   // 0x692ff0
+extern "C" void FUN_00694ee0();   // 0x694ee0
+extern "C" void FUN_0057cde0();   // 0x57cde0
+extern "C" void FUN_00584230();   // 0x584230
+extern "C" void FUN_005767f0();   // 0x5767f0
+extern "C" void FUN_00c2e4e0();   // 0xc2e4e0
+extern "C" void FUN_00692fb0();   // 0x692fb0
+extern "C" void FUN_00b1fbf0();   // 0xb1fbf0
+extern "C" void FUN_0057efa0();   // 0x57efa0
+extern "C" void FUN_00576880();   // 0x576880
+extern "C" void FUN_00572880();   // 0x572880
+extern "C" void FUN_00576f60();   // 0x576f60
+
+extern "C" FieldDesc g_150d100[8];   // 0x0150d100
 
 // @ 0x01277f40
 void init_150d100()
@@ -108,110 +110,110 @@ void init_150d100()
     r.editorId = 0x4ec;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00572810;
-    r.f28      = &FUN_00572840;
-    r.f2c      = &FUN_00692ff0;
-    r.f30      = &FUN_00694ee0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057cde0;
-    *(FieldDesc*)0x150d100 = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00572810;
+    r.f28      = (void*)&FUN_00572840;
+    r.f2c      = (void*)&FUN_00692ff0;
+    r.f30      = (void*)&FUN_00694ee0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057cde0;
+    g_150d100[0] = r;
 
     r.name     = "mActionStatus";
     r.hash     = 0x5344d70;
     r.editorId = 0x4d8;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00584230;
-    r.f28      = &FUN_005767f0;
-    r.f2c      = &FUN_00c2e4e0;
-    r.f30      = &FUN_00692fb0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057efa0;
-    *(FieldDesc*)0x150d13c = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    g_150d100[1] = r;
 
     r.name     = "mNumEditorEntriesByEditor";
     r.hash     = 0x63bdb1a;
     r.editorId = 0x4f0;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00576880;
-    r.f28      = &FUN_00572880;
-    r.f2c      = &FUN_00692ff0;
-    r.f30      = &FUN_00694ee0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057cde0;
-    *(FieldDesc*)0x150d178 = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00576880;
+    r.f28      = (void*)&FUN_00572880;
+    r.f2c      = (void*)&FUN_00692ff0;
+    r.f30      = (void*)&FUN_00694ee0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057cde0;
+    g_150d100[2] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeCell]";
     r.hash     = 0x63bdb1b;
     r.editorId = 0x508;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00584230;
-    r.f28      = &FUN_005767f0;
-    r.f2c      = &FUN_00c2e4e0;
-    r.f30      = &FUN_00692fb0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057efa0;
-    *(FieldDesc*)0x150d1b4 = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    g_150d100[3] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeCreature]";
     r.hash     = 0x63bdb1c;
     r.editorId = 0x51c;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00584230;
-    r.f28      = &FUN_005767f0;
-    r.f2c      = &FUN_00c2e4e0;
-    r.f30      = &FUN_00692fb0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057efa0;
-    *(FieldDesc*)0x150d1f0 = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    g_150d100[4] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeBuilding]";
     r.hash     = 0x63bdb1d;
     r.editorId = 0x530;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00584230;
-    r.f28      = &FUN_005767f0;
-    r.f2c      = &FUN_00c2e4e0;
-    r.f30      = &FUN_00692fb0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057efa0;
-    *(FieldDesc*)0x150d22c = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    g_150d100[5] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeVehicle]";
     r.hash     = 0x63bdb1e;
     r.editorId = 0x544;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00584230;
-    r.f28      = &FUN_005767f0;
-    r.f2c      = &FUN_00c2e4e0;
-    r.f30      = &FUN_00692fb0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057efa0;
-    *(FieldDesc*)0x150d268 = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    g_150d100[6] = r;
 
     r.name     = "mActionStatusByEditor [kEditorTypeAccessories]";
     r.hash     = 0x63bdb1f;
     r.editorId = 0x558;
     r.zero0    = 0;
     r.zero1    = 0;
-    r.offset   = 0x692ca0;
-    r.f24      = &FUN_00584230;
-    r.f28      = &FUN_005767f0;
-    r.f2c      = &FUN_00c2e4e0;
-    r.f30      = &FUN_00692fb0;
-    r.f34      = &FUN_00b1fbf0;
-    r.f38      = &FUN_0057efa0;
-    *(FieldDesc*)0x150d2a4 = r;
+    r.offset   = (uint32_t)&FUN_00692ca0;
+    r.f24      = (void*)&FUN_00584230;
+    r.f28      = (void*)&FUN_005767f0;
+    r.f2c      = (void*)&FUN_00c2e4e0;
+    r.f30      = (void*)&FUN_00692fb0;
+    r.f34      = (void*)&FUN_00b1fbf0;
+    r.f38      = (void*)&FUN_0057efa0;
+    g_150d100[7] = r;
 }

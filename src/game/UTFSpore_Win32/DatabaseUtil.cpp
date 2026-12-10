@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/ResourceMan/Key.h"
 #include "eastl/allocator.h"
 #include "EA/ResourceMan/Manager.h"
@@ -74,11 +75,94 @@ extern "C" void FUN_008dd8d0(void* a, void* b)
     g_pfn_154c468 = b;
 }
 
+extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
+extern "C" void* __cdecl FUN_00422950(int* holder);                 // 0x00422950 QueryByHolder
+extern "C" int __cdecl FUN_008de1a0(void);                          // 0x008de1a0 ObjectError
+
 // @ 0x008dd8f0
-extern "C" int FUN_008dd8f0(int* self, void* out)
+extern "C" bool FUN_008dd8f0(EA::ResourceMan::Key* key, const wchar_t* name, unsigned int type, unsigned int group,
+                             void* manager, int* holder)
 {
-    (void)self; (void)out;
-    return 0;
+    if (name == 0 || name[0] == 0)
+        return false;
+    key->mType = type;
+    const wchar_t* typeName = 0;
+    const wchar_t* nameEnd = wcschr(name, L'.');
+    if (nameEnd != 0)
+        typeName = nameEnd + 1;
+    else
+        nameEnd = name + wcslen(name);
+
+    // Split [name, nameEnd) at the first '!' into group (before) and instance (after).
+    const wchar_t* instanceBegin = name;
+    const wchar_t* groupEnd = name;
+    unsigned int remaining = (unsigned int)(nameEnd - name);
+    const wchar_t* scan = name;
+    while (remaining != 0) {
+        if (*scan == L'!') {
+            groupEnd = scan;
+            instanceBegin = scan + 1;
+            key->mGroup = 0xffffffff;
+            break;
+        }
+        ++scan;
+        --remaining;
+    }
+    if (groupEnd == name && instanceBegin == name)
+        key->mGroup = group;
+
+    if (instanceBegin != nameEnd) {
+        const wchar_t* hex = (const wchar_t*)FUN_008dd820((unsigned short*)instanceBegin, (unsigned short*)nameEnd, 1, 1);
+        if (hex != 0)
+            key->mInstance = wcstoul(hex, 0, 0x10);
+        else
+            key->mInstance = FUN_008dd7d0((const unsigned short*)instanceBegin, (int)(nameEnd - instanceBegin));
+    } else {
+        key->mInstance = 0xffffffff;
+    }
+
+    if (name != groupEnd) {
+        const wchar_t* hex = (const wchar_t*)FUN_008dd820((unsigned short*)name, (unsigned short*)groupEnd, 1, 0);
+        if (hex != 0)
+            key->mGroup = wcstoul(hex, 0, 0x10);
+        else
+            key->mGroup = FUN_008dd7d0((const unsigned short*)name, (int)(groupEnd - name));
+    }
+
+    if (key->mType == 0) {
+        key->mType = 0xffffffff;
+        if (typeName != 0 && typeName[0] != 0) {
+            const wchar_t* typeEnd = typeName + wcslen(typeName);
+            const wchar_t* hex = (const wchar_t*)FUN_008dd820((unsigned short*)typeName, (unsigned short*)typeEnd, 0, 0);
+            if (hex != 0) {
+                key->mType = wcstoul(hex, 0, 0x10);
+                return true;
+            }
+            if (holder != 0) {
+                void* byHolder = FUN_00422950(holder);
+                if (byHolder != 0) {
+                    unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
+                                      (((void**)*(void**)byHolder)[0x5c / 4]))(byHolder, typeName);
+                    if (v != 0xffffffff) {
+                        key->mType = v;
+                        return true;
+                    }
+                }
+            }
+            if (manager == 0)
+                manager = (void*)FUN_008de1a0();
+            if (manager != 0) {
+                unsigned int v = ((unsigned int (__thiscall*)(void*, const wchar_t*))
+                                  (((void**)*(void**)manager)[0x88 / 4]))(manager, typeName);
+                if (v != 0xffffffff) {
+                    key->mType = v;
+                    return true;
+                }
+            }
+            key->mType = FUN_008dd7d0((const unsigned short*)typeName, (int)(typeEnd - typeName));
+        }
+    }
+    return true;
 }
 
 struct Stream_s008ddb00 {
@@ -175,12 +259,68 @@ extern "C" char FUN_008ddc10(int a1, void* out, void* pKey)
     return 1;
 }
 
+// eastl::basic_string<wchar_t, eastl::allocator> as retail lays it out, with its out-of-line members.
+struct WStr16 {
+    wchar_t* mpBegin;    // +0x00
+    wchar_t* mpEnd;      // +0x04
+    wchar_t* mpEndCap;   // +0x08
+    void*    mpAllocName;// +0x0c (left uninitialised by the stack-string constructor)
+    void assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+    void append(const wchar_t* first, const wchar_t* last);  // 0x00429580
+};
+extern wchar_t g_1667bac[2];                      // 0x01667bac (empty-string sentinel)
+extern const wchar_t g_14369d8[];                 // 0x014369d8 L"0x%08x!0x%08x.%ls"
+extern const wchar_t g_14369ac[];                 // 0x014369ac L"0x%08x!0x%08x.0x%08x"
+extern const wchar_t g_13fe614[];                 // 0x013fe614 L"_"
+extern "C" void __cdecl FUN_0041e050(void* out, const wchar_t* format, ...);          // 0x0041e050 WStr_Format
+extern "C" void* __cdecl FUN_006309e0(void* out, const wchar_t* left, const void* right); // 0x006309e0 operator+
+extern "C" void __cdecl FUN_00f47380(void* p);                                        // 0x00f47380 operator delete
+
 // @ 0x008ddc80
 namespace EA {
 namespace ResourceMan {
-void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, eastl::allocator> & out, Manager const * a3, Database const * a4, wchar_t const * a5)
+void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, eastl::allocator> & out, Manager const * manager, Database const * database, wchar_t const * prefix)
 {
-    (void)key; (void)out; (void)a3; (void)a4; (void)a5;
+    unsigned int typeName = 0;
+    if (database != 0 && database->GetDatabaseType() == 0x34728492) {
+        typeName = ((unsigned int (__thiscall*)(const void*, unsigned int))
+                    (((void**)*(void**)database)[0x60 / 4]))(database, key.mType);
+    } else {
+        const void* typeSource = manager;
+        if (typeSource == 0)
+            typeSource = (const void*)FUN_008de1a0();
+        if (typeSource != 0)
+            typeName = ((unsigned int (__thiscall*)(const void*, unsigned int))
+                        (((void**)*(void**)typeSource)[0x8c / 4]))(typeSource, key.mType);
+    }
+
+    WStr16 text;
+    text.mpBegin = g_1667bac;
+    text.mpEnd = g_1667bac;
+    text.mpEndCap = g_1667bac + 1;
+    if (typeName != 0)
+        FUN_0041e050(&text, g_14369d8, key.mGroup, key.mInstance, typeName);
+    else
+        FUN_0041e050(&text, g_14369ac, key.mGroup, key.mInstance, key.mType);
+
+    WStr16* result = reinterpret_cast<WStr16*>(&out);
+    if (prefix != 0) {
+        const wchar_t* prefixScan = prefix;
+        while (*prefixScan)
+            ++prefixScan;
+        const wchar_t* prefixEnd = prefix + (prefixScan - prefix);
+        result->assign(prefix, prefixEnd);
+        WStr16 joined;
+        WStr16* appended = (WStr16*)FUN_006309e0(&joined, g_13fe614, &text);
+        result->append(appended->mpBegin, appended->mpEnd);
+        if ((((char*)joined.mpEndCap - (char*)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
+            FUN_00f47380(joined.mpBegin);
+    } else {
+        if (&text != result)
+            result->assign(text.mpBegin, text.mpEnd);
+    }
+    if ((((char*)text.mpEndCap - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
+        FUN_00f47380(text.mpBegin);
 }
 }
 }  // namespace EA::ResourceMan

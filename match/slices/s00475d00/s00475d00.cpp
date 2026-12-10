@@ -1,3 +1,4 @@
+// Flags: /Od /Ob1 /MD /Gy /TP
 // Slice s00475d00: eastl::vector<T,sp_vector_allocator> helper members for several element
 // types (erase, uninitialized_copy/relocate, DoInsertValue). Built /Od /Ob1 /MD /Gy /TP.
 #include "types.h"
@@ -182,14 +183,14 @@ E12* UninitCopy12(E12* first, E12* last, E12* dest)
 }
 
 // @ 0x004769b0
-void* MoveRange4(void* first, void* last, void* dest);      // out of line range move
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int bytes);   // 0x011e0744 (memcpy)
 struct Vec4 {
     uint* mpBegin; uint* mpEnd; uint* mpCapacity; void* mAllocator;
     uint* erase(uint* first, uint* last);
 };
 uint* Vec4::erase(uint* first, uint* last)
 {
-    uint* newEnd = (uint*)MoveRange4(last, mpEnd, first);
+    uint* newEnd = (uint*)FUN_011e0744(first, last, (char*)mpEnd - (char*)last) + (mpEnd - last);
     for (uint* p = newEnd; p < mpEnd; ++p) {}
     mpEnd -= (last - first);
     return first;

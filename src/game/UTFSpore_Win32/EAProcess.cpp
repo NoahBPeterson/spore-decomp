@@ -56,13 +56,48 @@ bool SearchEnvironmentPath(char const * file, char * buf, char const * env)
 }
 }  // namespace EA::Process
 
-// @ 0x00935e60
+struct OpenFileString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    OpenFileString(const wchar_t* text) throw();                                 // 0x00579a90
+    unsigned int find(const wchar_t* text, unsigned int pos) const throw();      // 0x00608340
+    void insert(wchar_t* where, const wchar_t* first, const wchar_t* last) throw(); // 0x005f7da0
+};
+extern "C" __declspec(dllimport) void* __stdcall LoadLibraryW(const wchar_t*);
+extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
+extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);
+extern "C" void* g_1669940;                       // 0x01669940 shell32 module handle
+extern "C" unsigned int (__stdcall* g_166993c)(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int); // 0x0166993c ShellExecuteW
+extern "C" void __cdecl FUN_00f47380(void* p);    // 0x00f47380 operator delete
+
 namespace EA {
 namespace Process {
 bool OpenFile(wchar_t const * url)
 {
-    (void)url;
-    return false;
+    OpenFileString text(url);
+    unsigned int result = 0;
+    g_1669940 = LoadLibraryW(L"shell32.dll");
+    if (g_1669940)
+        g_166993c = (unsigned int (__stdcall*)(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int))GetProcAddress(g_1669940, "ShellExecuteW");
+    if (g_166993c) {
+        if (text.find(L"http://", 0) == 0) {
+            const wchar_t* prefix = L"url:";
+            const wchar_t* prefixEnd = prefix;
+            while (*prefixEnd)
+                ++prefixEnd;
+            text.insert(text.mpBegin, prefix, prefix + (prefixEnd - prefix));
+            result = g_166993c(0, L"open", text.mpBegin, 0, 0, 1);
+        } else {
+            result = g_166993c(0, L"open", url, 0, 0, 1);
+        }
+    }
+    if (g_1669940)
+        FreeLibrary(g_1669940);
+    bool opened = result > 0x20;
+    if ((((char*)text.mpCapacity - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
+        FUN_00f47380(text.mpBegin);
+    return opened;
 }
 }
 }  // namespace EA::Process

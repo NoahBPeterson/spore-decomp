@@ -264,7 +264,7 @@ struct CreateArtifact {
     char          mPad00[0x134];                              // +0x000
     ArtifactSlot* mpSlotsBegin;                               // +0x134
     ArtifactSlot* mpSlotsEnd;                                 // +0x138
-    static int Start(CreateArtifact* pArtifact);              // 0x0100f7c0
+    static int __stdcall Start(CreateArtifact* pArtifact);             // 0x0100f7c0
 };
 
 // ---- heap helpers --------------------------------------------------------------------------
@@ -380,7 +380,7 @@ double SP::PirateRaidAllyEvent::GetEventFrequency(uint64 deltaMs)
 
 // ===========================================================================================
 // @ 0x0100f7c0
-int CreateArtifact::Start(CreateArtifact* pArtifact)
+int __stdcall CreateArtifact::Start(CreateArtifact* pArtifact)
 {
     int nSlots = (int)(pArtifact->mpSlotsEnd - pArtifact->mpSlotsBegin);
     int n = 0;

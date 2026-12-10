@@ -50,12 +50,21 @@ struct ScratchVec {
     u32* capacity;  // +0x08
 };
 
+// The object at decoder+8: its slot 0 is a cdecl function taking the object as its first argument.
+struct SampleSource {
+    int (__cdecl** vtbl)(SampleSource* self, int n, void* out, void* scratch, int flag);
+};
+
 class CSubbandDecoder {
 public:
     void*       vftable;       // +0x00
-    u8          pad04[0x14 - 0x04];
+    u8          pad04[0x08 - 0x04];
+    SampleSource* mpSource;    // +0x08
+    u8          pad0c[0x14 - 0x0c];
     int         mPos;          // +0x14 (bits used >> 3)
-    u8          pad18[0x1c - 0x18];
+    u8          pad18[0x1a - 0x18];
+    u8          mFlag1a;       // +0x1a
+    u8          pad1b[0x1c - 0x1b];
     const u8*   mpQuantTable;  // +0x1c
     int         mAllocMode;    // +0x20
     union {
@@ -97,9 +106,9 @@ public:
     u32   FUN_01158880(int dst);
     void  FUN_01158a80();
     void* FUN_01158ad0(u8 flags);
-    int   FUN_01159130(int n);
-    int   FUN_011592c0(int n, const void* a, void* b);
-    int   FUN_01159500(int n, void* a, void* b);
+    static int __cdecl FUN_01159130(CSubbandDecoder* self, int n);                              // 0x01159130
+    static int __cdecl FUN_011592c0(CSubbandDecoder* self, int n, const void* a, void* b);      // 0x011592c0
+    static int __cdecl FUN_01159500(CSubbandDecoder* self, int n, void* a, void* b);            // 0x01159500
 
     int BitsUsed() const { return (int)((mpRead - mpStart) * 8 - mBitCount); }
 };
@@ -506,30 +515,32 @@ void FlushScratch2(CSubbandDecoder* self, int count, int* out)
     self->mField3c = 0;
 }
 
+// Retail takes the decoder as its first stack argument (cdecl), not in ecx.
 // @ 0x01159130
-int CSubbandDecoder::FUN_01159130(int param_2)
+int __cdecl CSubbandDecoder::FUN_01159130(CSubbandDecoder* self, int param_2)
 {
-    if (mField38 < param_2) {
-        int iVar6 = mBitsLeft;
+    if (self->mField38 < param_2) {
+        int iVar6 = self->mBitsLeft;
         int param_1 = 0;
         int iVar3 = 0;
         int iVar5 = 0;
-        u8* pbVar7 = (u8*)mpQuantTable;
-        float fVar11 = *(const float*)((char*)this + 0x28);
+        u8* pbVar7 = (u8*)self->mpQuantTable;
+        float fVar11 = self->mScaleB;
         float fVar10 = fVar11;
-        int rem = param_2 - mField38;
+        int rem = param_2 - self->mField38;
         if (0 < rem) {
-            int iVar4 = mBlockSize;
+            int iVar4 = self->mBlockSize;
             do {
                 if (iVar6 < iVar4)
                     break;
                 if (iVar6 < iVar4 * 2) {
-                    iVar5 = mBlockSize;
+                    iVar5 = self->mBlockSize;
                     iVar3 = 0;
                     fVar10 = fVar11;
                 } else {
-                    float fVar8 = *(const float*)((char*)this + 0x24);
+                    float fVar8 = self->mScaleA;
                     iVar3 = iVar4 / 2 + (int)*pbVar7;
+                    bool bTake;   // the second candidate (b) won
                     if (1.0f <= fVar8) {
                         fVar8 = (float)iVar4 * fVar8;
                         fVar10 = ((float)iVar4 + fVar11) - fVar8;
@@ -541,10 +552,11 @@ int CSubbandDecoder::FUN_01159130(int param_2)
                         if (fVar8 < 0.0f)
                             fVar9 = -fVar8;
                         ++pbVar7;
-                        if (fVar9 <= fVar11)
-                            goto LAB_01159211;
-                        iVar5 = mBlockSize;
-                        iVar3 = 0;
+                        bTake = (fVar9 <= fVar11);
+                        if (!bTake) {
+                            iVar5 = self->mBlockSize;
+                            iVar3 = 0;
+                        }
                     } else {
                         fVar8 = (float)iVar4 * fVar8;
                         fVar10 = ((float)iVar4 + fVar11) - fVar8;
@@ -555,25 +567,27 @@ int CSubbandDecoder::FUN_01159130(int param_2)
                         float fVar9 = fVar8;
                         if (fVar8 < 0.0f)
                             fVar9 = -fVar8;
-                        if (fVar9 <= fVar11) {
+                        bTake = (fVar9 <= fVar11);
+                        if (bTake) {
                             pbVar7 += 2;
                             iVar3 = -iVar3;
-                        LAB_01159211:
-                            fVar10 = fVar8;
-                            if (iVar3 < 0)
-                                iVar5 = mBlockSize * 2;
-                            else
-                                iVar5 = mBlockSize;
                         } else {
-                            iVar5 = mBlockSize;
+                            iVar5 = self->mBlockSize;
                             ++pbVar7;
                             iVar3 = 0;
                         }
                     }
+                    if (bTake) {
+                        fVar10 = fVar8;
+                        if (iVar3 < 0)
+                            iVar5 = self->mBlockSize * 2;
+                        else
+                            iVar5 = self->mBlockSize;
+                    }
                 }
                 param_1 += iVar5;
                 iVar6 -= iVar5;
-                iVar4 = mBlockSize;
+                iVar4 = self->mBlockSize;
                 if (rem <= iVar5 + iVar3) {
                     rem = 0;
                     break;
@@ -591,22 +605,23 @@ int CSubbandDecoder::FUN_01159130(int param_2)
                     iVar5 += rem;
             }
         }
-        if (mBitCount < iVar5)
-            return iVar5 - mBitCount;
+        if (self->mBitCount < iVar5)
+            return iVar5 - self->mBitCount;
     }
     return 0;
 }
 
+// Retail takes the decoder as its first stack argument (cdecl), not in ecx.
 // @ 0x011592c0
-int CSubbandDecoder::FUN_011592c0(int param_2, const void* param_3, void* param_4)
+int __cdecl CSubbandDecoder::FUN_011592c0(CSubbandDecoder* self, int param_2, const void* param_3, void* param_4)
 {
-    int take = mField38;
-    if (param_2 <= mField38)
+    int take = self->mField38;
+    if (param_2 <= self->mField38)
         take = param_2;
-    memcpy(param_4, (char*)this + 0x838 + mField3c * 4, take * 4);
+    memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, take * 4);
     param_4 = (char*)param_4 + take * 4;
-    mField3c += take;
-    mField38 -= take;
+    self->mField3c += take;
+    self->mField38 -= take;
     int iVar4 = param_2 - take;
     if (iVar4 == 0)
         return take;
@@ -615,17 +630,18 @@ int CSubbandDecoder::FUN_011592c0(int param_2, const void* param_3, void* param_
     int total = take;
     if (0 < iVar4) {
         do {
-            int iVar3 = mBlockSize;
-            if (mBitsLeft < iVar3)
+            int iVar3 = self->mBlockSize;
+            if (self->mBitsLeft < iVar3)
                 break;
-            if (mBitsLeft < iVar3 * 2) {
+            if (self->mBitsLeft < iVar3 * 2) {
                 param_1 = 0;
             } else {
-                u8* pbVar5 = (u8*)mpQuantTable;
-                float fVar9 = *(const float*)((char*)this + 0x24);
-                float fVar8 = *(const float*)((char*)this + 0x28);
+                u8* pbVar5 = (u8*)self->mpQuantTable;
+                float fVar9 = self->mScaleA;
+                float fVar8 = self->mScaleB;
                 param_1 = iVar3 / 2 + (int)*pbVar5;
                 float fVar7 = (float)iVar3;
+                bool bSkipInc = false;
                 if (1.0f <= fVar9) {
                     float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
                     fVar8 = ((float)(param_1 + iVar3) + fVar8) - fVar7 * fVar9;
@@ -636,13 +652,11 @@ int CSubbandDecoder::FUN_011592c0(int param_2, const void* param_3, void* param_
                     if (fVar8 < 0.0f)
                         fVar7 = -fVar8;
                     if (fVar7 <= fVar9) {
-                        *(float*)((char*)this + 0x28) = fVar8;
+                        self->mScaleB = fVar8;
                     } else {
-                        *(float*)((char*)this + 0x28) = fVar6;
+                        self->mScaleB = fVar6;
                         param_1 = 0;
                     }
-                LAB_01159423:
-                    ++pbVar5;
                 } else {
                     float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
                     fVar8 = ((float)(iVar3 * 2 - param_1) + fVar8) - (fVar7 * fVar9) * 2.0f;
@@ -653,38 +667,41 @@ int CSubbandDecoder::FUN_011592c0(int param_2, const void* param_3, void* param_
                     if (fVar8 < 0.0f)
                         fVar7 = -fVar8;
                     if (fVar9 < fVar7) {
-                        *(float*)((char*)this + 0x28) = fVar6;
+                        self->mScaleB = fVar6;
                         param_1 = 0;
-                        goto LAB_01159423;
+                    } else {
+                        pbVar5 += 2;
+                        param_1 = -param_1;
+                        self->mScaleB = fVar8;
+                        bSkipInc = true;
                     }
-                    pbVar5 += 2;
-                    param_1 = -param_1;
-                    *(float*)((char*)this + 0x28) = fVar8;
                 }
-                mpQuantTable = pbVar5;
+                if (!bSkipInc)
+                    ++pbVar5;
+                self->mpQuantTable = pbVar5;
             }
-            FlushScratch2(this, param_1, (int*)&param_3);
-            int iVar3b = mField38;
-            if (iVar4 <= mField38)
+            FlushScratch2(self, param_1, (int*)&param_3);
+            int iVar3b = self->mField38;
+            if (iVar4 <= self->mField38)
                 iVar3b = iVar4;
-            memcpy(param_4, (char*)this + 0x838 + mField3c * 4, iVar3b * 4);
-            mField3c += iVar3b;
-            mField38 -= iVar3b;
+            memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, iVar3b * 4);
+            self->mField3c += iVar3b;
+            self->mField38 -= iVar3b;
             total += iVar3b;
             param_4 = (char*)param_4 + iVar3b * 4;
             iVar4 -= iVar3b;
         } while (0 < iVar4);
         const void* pvVar2 = param_3;
         if (0 < param_1) {
-            memcpy((char*)this + 0x40, param_3, mBlockSize * 4);
-            mBitCount = mBlockSize;
-            pvVar2 = (const char*)pvVar2 + mBlockSize * 4;
+            memcpy((char*)self + 0x40, param_3, self->mBlockSize * 4);
+            self->mBitCount = self->mBlockSize;
+            pvVar2 = (const char*)pvVar2 + self->mBlockSize * 4;
         }
         if (0 < iVar4) {
-            if (mBitsLeft < iVar4)
-                iVar4 = mBitsLeft;
+            if (self->mBitsLeft < iVar4)
+                iVar4 = self->mBitsLeft;
             memcpy(param_4, pvVar2, iVar4 * 4);
-            mBitsLeft -= iVar4;
+            self->mBitsLeft -= iVar4;
             total += iVar4;
         }
     }
@@ -697,31 +714,30 @@ void FUN_011594e0(CSubbandDecoder* self, int n)
     *(float*)((char*)self + 0x24) = (float)n * kInv4096;
 }
 
+// Retail takes the decoder as its first stack argument (cdecl) and calls slot 0 of the object at +8 with that
+// object as the first stack argument (cdecl), not as `this`.
 // @ 0x01159500
-int CSubbandDecoder::FUN_01159500(int n, void* a, void* b)
+int __cdecl CSubbandDecoder::FUN_01159500(CSubbandDecoder* self, int n, void* a, void* b)
 {
-    if (mBitsLeft == 0) {
-        return ((int (__thiscall*)(CSubbandDecoder*, int, void*, void*, int))
-                (*(void**)((char*)this + 8)))(this, 0xc8, b, a, (int)*(u8*)((char*)this + 0x1a));
-    }
-    int u = FUN_01159130(n);
-    if (mAllocMode >= 0) {
-        if (FUN_0113f720(mAllocMode) < u)
+    if (self->mBitsLeft == 0)
+        return (*self->mpSource->vtbl[0])(self->mpSource, 0xc8, b, a, (int)self->mFlag1a);
+    int u = FUN_01159130(self, n);
+    if (self->mAllocMode >= 0) {
+        if (FUN_0113f720(self->mAllocMode) < u)
             return 0;
     }
     if (u > 0) {
-        if ((u * 4) != mAllocCap && mAllocCap <= u * 4) {
+        if ((u * 4) != self->mAllocCap && self->mAllocCap <= u * 4) {
             int need = (u & 0xffffffc0) + 0x40;
-            if (mAllocSize < need)
-                GrowScratch((void**)&mpAlloc, &mAllocSize, need, 4);
-            a = (char*)mpAlloc + 8;
+            if (self->mAllocSize < need)
+                GrowScratch((void**)&self->mpAlloc, &self->mAllocSize, need, 4);
+            a = (char*)self->mpAlloc + 8;
         }
-        int r = ((int (__thiscall*)(CSubbandDecoder*, int, void*, void*, int))
-                 (*(void**)((char*)this + 8)))(this, u, b, a, (int)*(u8*)((char*)this + 0x1a));
+        int r = (*self->mpSource->vtbl[0])(self->mpSource, u, b, a, (int)self->mFlag1a);
         if (r < 1)
             return r;
     }
-    int got = FUN_011592c0(n, a, b);
+    int got = FUN_011592c0(self, n, a, b);
     if (got < n)
         SNDMEMI_alloc((char*)b + got * 4, (n - got) * 4);
     return n;

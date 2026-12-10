@@ -83,11 +83,13 @@ struct PairUW {
   PairUW(const PairUW& o);
 };
 struct IterPair { void* first; void* second; };
+struct InsHint { void* node; InsHint() throw() {} InsHint(const InsHint& o) throw() : node(o.node) {} };   // iterator passed by value (copy-constructed into the argument slot)
+struct InsTag { char c; };        // one-byte by-value tag, pushed as a dword
 struct DirMap {
   char pad0[4];
   void Find(void** out, const unsigned* key);   // 0xe5c780 (hidden out-ptr)
   WStr* OpBr(const unsigned* key);              // @ 0x688ad0
-  IterPair Insert(void* pos, PairUW* p, const void* keyTag);  // 0x6889e0 (sret)
+  void* Insert(void** out, InsHint pos, PairUW* p, InsTag tag);  // 0x6889e0 (writes the iterator through out, returns out)
 };
 extern DirMap g_dirMap;                          // 0x152ba34
 // ---- items of slice s00687c20 end
@@ -336,21 +338,25 @@ WStr* DirMap::OpBr(const unsigned* key)
   void* pos = anchor;
   void* n = *(void**)((char*)this + 0xc);
   if (n) {
+    const unsigned k = *key;
     do {
-      if (*(unsigned*)((char*)n + 0x10) < *(unsigned*)key)
-        n = *(void**)n;
-      else {
+      if (!(*(unsigned*)((char*)n + 0x10) < k)) {
         pos = n;
         n = *(void**)((char*)n + 4);
-      }
+      } else
+        n = *(void**)n;
     } while (n);
   }
   if (pos == anchor || *key < *(unsigned*)((char*)pos + 0x10)) {
     WStr tmp;
     PairUW p(key, tmp);
-    const void* keyTag = (const void*)((uintptr_t)key & 0xffffff00u);
-    IterPair res = Insert(pos, &p, keyTag);
-    pos = res.first;
+    InsTag tag;
+    tag.c = 0;
+    InsHint hint;
+    hint.node = pos;
+    void* res;
+    Insert(&res, hint, &p, tag);
+    pos = res;
   }
   return (WStr*)((char*)pos + 0x14);
 }

@@ -124,7 +124,7 @@ namespace Thread {
 class Mutex_s0092_15c0 {
 public:
     EAMutexData mMutexData;      // +0x00, size 0x30
-    Mutex_s0092_15c0(const MutexParameters* p = 0, bool bDefault = true);   // 0x009222a0
+    __declspec(noinline) Mutex_s0092_15c0(const MutexParameters* p = 0, bool bDefault = true) throw();   // 0x009222a0
     __declspec(noinline) ~Mutex_s0092_15c0();                              // 0x00922130
     bool Init(const MutexParameters* p);                        // 0x00922150
     int  Lock(unsigned const& timeout);                         // 0x009221b0
@@ -154,7 +154,7 @@ namespace Thread {
 class Condition_s0092_15c0 {
 public:
     EAConditionData mConditionData;                      // +0x00, size 0x60
-    Condition_s0092_15c0(const ConditionParameters* p = 0, bool bInit = true);  // 0x00921f00
+    Condition_s0092_15c0(const ConditionParameters* p = 0, bool bInit = true) throw();  // 0x00921f00
     __declspec(noinline) ~Condition_s0092_15c0();                    // 0x00921e40
     bool Init(const ConditionParameters* pParameters);   // 0x00921e60
     int  Wait(Mutex_s0092_15c0* pMutex, unsigned const& timeout);   // 0x00921f80
@@ -182,6 +182,7 @@ struct EARWMutexData {
     Mutex_s0092_15c0     mMutex;           // +0x10
     Condition_s0092_15c0 mReadCondition;   // +0x40
     Condition_s0092_15c0 mWriteCondition;  // +0xa0
+    __forceinline EARWMutexData() : mnReadWaiters(0), mnWriteWaiters(0), mnReaders(0), mThreadIdWriter(0) {}
 };
 }
 }
@@ -191,8 +192,9 @@ class RWMutex {
 public:
     enum LockType { kLockTypeNone = 0, kLockTypeRead = 1, kLockTypeWrite = 2 };
     EARWMutexData mRWMutexData;         // +0x00, size 0x100
+    RWMutex(const RWMutexParameters* pParameters, bool bDefault);   // 0x00922500
     ~RWMutex();                         // 0x00922310
-    bool Init(const RWMutexParameters* pParameters);  // 0x00922330
+    bool Init(const RWMutexParameters* pParameters) throw();  // 0x00922330
     int  Lock(LockType lockType, unsigned const& timeout);   // 0x009223a0
     int  Unlock();                      // 0x00922480
 };
@@ -303,25 +305,27 @@ bool Mutex_s0092_15c0::Init(const MutexParameters* p)
 // @ 0x009221b0
 int EA::Thread::Mutex::Lock(unsigned int const & timeout)
 {
-    if (!mMutexData.mbIntraProcess) {
+    if (mMutexData.mbIntraProcess) {
+        if (timeout == 0xffffffffu) {
+            EnterCriticalSection((CRITICAL_SECTION*)this);
+        } else if (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
+            for (;;) {
+                unsigned now = GetThreadTime();
+                if (now >= timeout) return -2;
+                unsigned one = 1;
+                ThreadSleep(&one);
+                if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
+            }
+        }
+    } else {
         unsigned t = timeout;
         if (t != 0xffffffffu && t != 0) {
             unsigned now = GetThreadTime();
-            t = (now < t) ? (t - now) : 0;
+            t = (now < timeout) ? (timeout - now) : 0;
         }
         DWORD r = WaitForSingleObject(*(HANDLE*)mMutexData.mData, t);
         if (r == 0x102) return -2;
         if (r != 0) return -1;
-    } else if (timeout == 0xffffffffu) {
-        EnterCriticalSection((CRITICAL_SECTION*)this);
-    } else if (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
-        for (;;) {
-            unsigned now = GetThreadTime();
-            if (timeout <= now) return -2;
-            unsigned one = 1;
-            ThreadSleep(&one);
-            if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
-        }
     }
     return ++mMutexData.mnLockCount;
 }
@@ -337,7 +341,7 @@ int EA::Thread::Mutex::Unlock()
 
 // @ 0x009222a0
 namespace EA { namespace Thread {
-Mutex_s0092_15c0::Mutex_s0092_15c0(const MutexParameters* p, bool bDefault)
+Mutex_s0092_15c0::Mutex_s0092_15c0(const MutexParameters* p, bool bDefault) throw()
 {
     mMutexData.mnLockCount = 0;
     mMutexData.mThreadId = 0;
@@ -399,7 +403,15 @@ int RWMutex::Lock(LockType lockType, unsigned const& timeout)
 }}  // namespace EA::Thread
 
 // @ 0x00922500
-void FUN_00922500(void* self, void* a2, char a3)
+namespace EA { namespace Thread {
+RWMutex::RWMutex(const RWMutexParameters* pParameters, bool bDefault)
 {
-    (void)self; (void)a2; (void)a3;
+    RWMutexParameters defaults;
+    if (pParameters == 0 && bDefault) {
+        defaults.mbIntraProcess = 1;
+        defaults.mName[0] = 0;
+        pParameters = &defaults;
+    }
+    Init(pParameters);
 }
+}}  // namespace EA::Thread

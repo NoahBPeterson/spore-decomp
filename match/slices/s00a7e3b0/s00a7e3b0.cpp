@@ -12,6 +12,7 @@ extern float g_1457c90;   // 0x01457c90  -0.8f
 extern float g_1486374;   // 0x01486374   0.8f
 extern float g_13f11c8;   // 0x013f11c8   1e-06f
 extern float g_1485720;   // 0x01485720   1.0f
+extern double g_13f11c0;  // 0x013f11c0   threshold the second length is compared with
 
 // x87 vector length: SQRT(products summed in extended precision), stored as float
 static float X87Len3(float a, float b, float c)
@@ -36,17 +37,36 @@ struct CspBase
     bool GetPos(void* out, void* p1, void* p2, void* p3);   // 0x007cda70  (vtable +0x10 target)
 };
 
+// Camera: slot 4 of its vtable (+0x10) fills `out` with the point the camera looks at.
 struct Camera
 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual int GetLookPoint(int a, int b, float* out, int c, int d, int e);          // vtable +0x10
     uint32_t FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, int p7);  // 0x00a7eba0
-    uint32_t FUN_00a7eec0(int p2, int p3);                                           // 0x00a7eec0
+    bool FUN_00a7eec0(int unused1, int target, float* vec, float* outQuat, int unused5, int unused6);  // 0x00a7eec0
+};
+
+// The animated transform the three FUN_00a7e* helpers read: flags at +0, translation at +4, scale
+// at +0x10, 3x3 rotation at +0x14, centre of the shell at +0x38 and its radius at +0x44.
+struct cAnimXformA
+{
+    uint16_t mFlags;                 // +0x00
+    uint16_t mModificationCount;     // +0x02
+    float    mTranslation[3];        // +0x04
+    float    mScale;                 // +0x10
+    float    mRot[9];                // +0x14
+    float    mCenter[3];             // +0x38
+    float    mRadius;                // +0x44
+    void Apply(float* v);            // 0x007cda70
 };
 
 extern void __cdecl FUN_00a81b80(void* m, void* basis);           // 0x00a81b80
-extern void* __cdecl FUN_00472b80(void* m, void* basis, int w);   // 0x00472b80
+extern void* __cdecl FUN_00472b80(void* out, void* basis, float w);   // 0x00472b80  QuaternionFromMatrix33
 extern void* __cdecl FUN_007dcb00(void* a, void* b, void* out);   // 0x007dcb00
-extern bool  __cdecl FUN_00a7cfb0(void* out, void* in, void* p, void* out2); // 0x00a7cfb0
-extern void  __cdecl FUN_007cda70(void* m);                       // 0x007cda70
+extern bool  __stdcall FUN_00a7cfb0(void* unused, float* p, float radius, float* dir); // 0x00a7cfb0  ClampToShell
 extern void  __cdecl FUN_0093aa70(void* p, void* val, int n, int z); // 0x0093aa70 write
 extern void  __cdecl FUN_0093ab10(void* p, void* val, int n, int z); // 0x0093ab10 write
 extern void  __cdecl FUN_007ec580(void* p, void* v);              // 0x007ec580
@@ -58,82 +78,81 @@ struct cSPTransform
 
 // ---------------------------------------------------------------------------
 // @ 0x00a7e3b0
+// Project `pos` onto the shell around the transform's centre: returns the point on the shell, its
+// outward direction and (when asked) the quaternion for that direction.
 // ---------------------------------------------------------------------------
-uint32_t __stdcall FUN_00a7e3b0(float* pos, float* outPos, float* outDir,
-                                uint32_t* outQuat, uint16_t* tf)
+bool __stdcall FUN_00a7e3b0(float* pos, float* outPos, float* outDir,
+                            uint32_t* outQuat, cAnimXformA* tf, int unused6)
 {
-    float px = pos[0];
-    float py = pos[1];
-    float pz = pos[2];
-    float scale = *(float*)((char*)tf + 0x10);
-    float sx = px, sy = py, sz = pz;
+    float x = pos[0];
+    float y = pos[1];
+    float z = pos[2];
+    float scale = tf->mScale;
+    bool transformed = scale != 1.0f || (tf->mFlags & 6) != 0;
 
-    if (scale != 1.0f || (*tf & 6) != 0)
+    if (transformed)
     {
-        if ((*tf & 2) != 0)
+        if ((tf->mFlags & 2) != 0)
         {
-            sx = (*(float*)((char*)tf + 0x14) * py + *(float*)((char*)tf + 0x1c) * pz) +
-                 *(float*)((char*)tf + 0x0c) * px;
-            sy = (*(float*)((char*)tf + 0x18) * py + *(float*)((char*)tf + 0x20) * pz) +
-                 *(float*)((char*)tf + 0x10) * px;
-            sz = (*(float*)((char*)tf + 0x1c) * py + *(float*)((char*)tf + 0x24) * pz) +
-                 *(float*)((char*)tf + 0x14) * px;
+            float nx = (tf->mRot[3] * y + tf->mRot[6] * z) + tf->mRot[0] * x;
+            float ny = (tf->mRot[4] * y + tf->mRot[7] * z) + tf->mRot[1] * x;
+            float nz = (tf->mRot[5] * y + tf->mRot[8] * z) + tf->mRot[2] * x;
+            x = nx; y = ny; z = nz;
         }
-        px = *(float*)((char*)tf + 0x04) + scale * sx;
-        py = *(float*)((char*)tf + 0x08) + scale * sy;
-        pz = *(float*)((char*)tf + 0x0c) + scale * sz;
+        x = tf->mTranslation[0] + scale * x;
+        y = tf->mTranslation[1] + scale * y;
+        z = tf->mTranslation[2] + scale * z;
     }
 
-    float d0 = px - *(float*)((char*)tf + 0x28);
-    float d1 = py - *(float*)((char*)tf + 0x2c);
-    float d2 = (pz - *(float*)((char*)tf + 0x30)) + g_13f11c8;
-    float radius = *(float*)((char*)tf + 0x34);
+    float d0 = x - tf->mCenter[0];
+    float d1 = y - tf->mCenter[1];
+    float d2 = (z - tf->mCenter[2]) + g_13f11c8;
+    float radius = tf->mRadius;
 
     float len = X87Len3(d0, d1, d2);
-    if (len >= g_13f11c8)
+    if (!(len >= g_13f11c8))
+        return false;
+
+    float inv = 1.0f / len;
+    float dir[3];
+    dir[0] = d0 * inv;
+    dir[1] = d1 * inv;
+    dir[2] = d2 * inv;
+
+    float p[3];
+    p[0] = tf->mCenter[0] + dir[0] * radius;
+    p[1] = tf->mCenter[1] + dir[1] * radius;
+    p[2] = tf->mCenter[2] + dir[2] * radius;
+
+    float world[3] = { dir[0], dir[1], dir[2] };
+    if (transformed)
     {
-        float inv = 1.0f / len;
-        d0 *= inv;
-        d1 *= inv;
-        d2 *= inv;
-
-        float wx = *(float*)((char*)tf + 0x28) + d0 * radius;
-        float wy = *(float*)((char*)tf + 0x2c) + d1 * radius;
-        float wz = *(float*)((char*)tf + 0x30) + d2 * radius;
-
-        float r0 = d0, r1 = d1, r2 = d2;
-        if (*(float*)((char*)tf + 0x10) != 1.0f || (*tf & 6) != 0)
+        tf->Apply(p);
+        if ((tf->mFlags & 2) != 0)
         {
-            FUN_007cda70(&wx);
-            if ((*tf & 2) != 0)
-            {
-                r0 = (*(float*)((char*)tf + 0x1c) * r2 + *(float*)((char*)tf + 0x18) * r1) +
-                     *(float*)((char*)tf + 0x14) * r0;
-                r1 = (*(float*)((char*)tf + 0x20) * r2 + *(float*)((char*)tf + 0x1c) * r1) +
-                     *(float*)((char*)tf + 0x18) * r0;
-                r2 = (*(float*)((char*)tf + 0x24) * r2 + *(float*)((char*)tf + 0x20) * r1) +
-                     *(float*)((char*)tf + 0x1c) * r0;
-            }
+            world[0] = (tf->mRot[2] * dir[2] + tf->mRot[1] * dir[1]) + tf->mRot[0] * dir[0];
+            world[1] = (tf->mRot[5] * dir[2] + tf->mRot[4] * dir[1]) + tf->mRot[3] * dir[0];
+            world[2] = (tf->mRot[8] * dir[2] + tf->mRot[7] * dir[1]) + tf->mRot[6] * dir[0];
         }
-
-        outPos[0] = wx; outPos[1] = wy; outPos[2] = wz;
-        if (outDir != 0)
-        {
-            outDir[0] = r0; outDir[1] = r1; outDir[2] = r2;
-        }
-        if (outQuat != 0)
-        {
-            float basis[9];
-            FUN_00a81b80(&d0, basis);
-            void* q = FUN_00472b80(&r0, basis, 0);
-            outQuat[0] = ((uint32_t*)q)[0];
-            outQuat[1] = ((uint32_t*)q)[1];
-            outQuat[2] = ((uint32_t*)q)[2];
-            outQuat[3] = ((uint32_t*)q)[3];
-        }
-        return 1;
     }
-    return 0;
+
+    outPos[0] = p[0]; outPos[1] = p[1]; outPos[2] = p[2];
+    if (outDir != 0)
+    {
+        outDir[0] = world[0]; outDir[1] = world[1]; outDir[2] = world[2];
+    }
+    if (outQuat != 0)
+    {
+        float basis[9];
+        float qbuf[4];
+        FUN_00a81b80(world, basis);
+        uint32_t* q = (uint32_t*)FUN_00472b80(qbuf, basis, 0.0f);
+        outQuat[0] = q[0];
+        outQuat[1] = q[1];
+        outQuat[2] = q[2];
+        outQuat[3] = q[3];
+    }
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -146,52 +165,53 @@ void __stdcall FUN_00a7e740(int unused, int unused2, cSPTransform* src, cSPTrans
 
 // ---------------------------------------------------------------------------
 // @ 0x00a7e760
+// Transform `pos` into the shell's frame, clamp it onto the shell of `radius` (ClampToShell), then
+// write the clamped point back through `pos` and its direction to `outDir`.
 // ---------------------------------------------------------------------------
-uint32_t __stdcall FUN_00a7e760(int unused, int out4, float* pos, float* out, uint8_t* tf)
+bool __stdcall FUN_00a7e760(float radius, int unused2, float* pos, float* outDir,
+                            cAnimXformA* tf, int unused6)
 {
-    float px = pos[0];
-    float py = pos[1];
-    float pz = pos[2];
-    float wx = px, wy = py, wz = pz;
+    float x = pos[0];
+    float y = pos[1];
+    float z = pos[2];
 
-    if ((*tf & 2) != 0)
+    if ((tf->mFlags & 2) != 0)
     {
-        wx = (*(float*)(tf + 0x2c) * pz + *(float*)(tf + 0x20) * py) +
-             *(float*)(tf + 0x14) * px;
-        wy = (*(float*)(tf + 0x30) * pz + *(float*)(tf + 0x24) * py) +
-             *(float*)(tf + 0x18) * px;
-        wz = (*(float*)(tf + 0x34) * pz + *(float*)(tf + 0x28) * py) +
-             *(float*)(tf + 0x1c) * px;
+        float nx = (tf->mRot[6] * z + tf->mRot[3] * y) + tf->mRot[0] * x;
+        float ny = (tf->mRot[7] * z + tf->mRot[4] * y) + tf->mRot[1] * x;
+        float nz = (tf->mRot[8] * z + tf->mRot[5] * y) + tf->mRot[2] * x;
+        x = nx; y = ny; z = nz;
     }
-    float scale = *(float*)(tf + 0x10);
-    float lx = *(float*)(tf + 0x04) + scale * wx;
-    float ly = *(float*)(tf + 0x08) + scale * wy;
-    float lz = *(float*)(tf + 0x0c) + scale * wz;
 
-    float* pv = &wx;
-    if (!FUN_00a7cfb0(&wx, &lx, (void*)unused, &wx))
-        return 0;
+    float local[3];
+    local[0] = tf->mTranslation[0] + tf->mScale * x;
+    local[1] = tf->mTranslation[1] + tf->mScale * y;
+    local[2] = tf->mTranslation[2] + tf->mScale * z;
 
-    FUN_007cda70(&lx);
-    if ((*tf & 2) != 0)
+    float dir[3];
+    if (!FUN_00a7cfb0(dir, local, radius, dir))
+        return false;
+
+    tf->Apply(local);
+    if ((tf->mFlags & 2) != 0)
     {
-        float a = *(float*)(tf + 0x14) * wx;
-        float b = *(float*)(tf + 0x1c) * wz;
-        float c = *(float*)(tf + 0x24) * wy;
-        wx = (*(float*)(tf + 0x18) * wy + *(float*)(tf + 0x1c) * wz) + *(float*)(tf + 0x14) * wx;
-        wy = (*(float*)(tf + 0x20) * wx + *(float*)(tf + 0x24) * wy) + *(float*)(tf + 0x18) * wz;
-        wz = (*(float*)(tf + 0x28) * wy + *(float*)(tf + 0x2c) * wx) + *(float*)(tf + 0x1c) * wz;
-        (void)a; (void)b; (void)c;
+        float dx = dir[0], dy = dir[1], dz = dir[2];
+        dir[0] = (tf->mRot[1] * dy + tf->mRot[2] * dz) + tf->mRot[0] * dx;
+        dir[1] = (tf->mRot[4] * dy + tf->mRot[5] * dz) + tf->mRot[3] * dx;
+        dir[2] = (tf->mRot[7] * dy + tf->mRot[8] * dz) + tf->mRot[6] * dx;
     }
-    out[0] = lx; out[1] = ly; out[2] = lz;
-    out[3] = wx; out[4] = wy; out[5] = wz;
-    return 1;
+    pos[0] = local[0]; pos[1] = local[1]; pos[2] = local[2];
+    outDir[0] = dir[0]; outDir[1] = dir[1]; outDir[2] = dir[2];
+    return true;
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x00a7e980
+// Nearest point on the two-lobe shell (centres at x = -0.8 and x = +0.8) to `pos`, with its direction
+// and (when asked) the quaternion for that direction.
 // ---------------------------------------------------------------------------
-uint32_t __stdcall FUN_00a7e980(float* pos, float* outPos, float* outDir, uint32_t* outQuat)
+bool __stdcall FUN_00a7e980(float* pos, float* outPos, float* outDir, uint32_t* outQuat,
+                            int unused5, int unused6)
 {
     float px = pos[0];
     float py = pos[1];
@@ -221,6 +241,7 @@ uint32_t __stdcall FUN_00a7e980(float* pos, float* outPos, float* outDir, uint32
     float vy = inv * py;
 
     outPos[0] = qx; outPos[1] = vy; outPos[2] = vz;
+    float dir[3] = { vx, vy, vz };
     if (outDir != 0)
     {
         outDir[0] = vx; outDir[1] = vy; outDir[2] = vz;
@@ -228,14 +249,15 @@ uint32_t __stdcall FUN_00a7e980(float* pos, float* outPos, float* outDir, uint32
     if (outQuat != 0)
     {
         float basis[9];
-        FUN_00a81b80(&vx, basis);
-        void* q = FUN_00472b80(&qx, basis, 0);
-        outQuat[0] = ((uint32_t*)q)[0];
-        outQuat[1] = ((uint32_t*)q)[1];
-        outQuat[2] = ((uint32_t*)q)[2];
-        outQuat[3] = ((uint32_t*)q)[3];
+        float qbuf[4];
+        FUN_00a81b80(dir, basis);
+        uint32_t* q = (uint32_t*)FUN_00472b80(qbuf, basis, 0.0f);
+        outQuat[0] = q[0];
+        outQuat[1] = q[1];
+        outQuat[2] = q[2];
+        outQuat[3] = q[3];
     }
-    return 1;
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -320,52 +342,53 @@ uint32_t Camera::FUN_00a7eba0(int mask, int p3, int p4, float* outDir, int p6, i
 
 // ---------------------------------------------------------------------------
 // @ 0x00a7eec0
+// Turn `vec` so it is perpendicular to the camera's look point: vec = (vec x t) x t scaled back to
+// the old length, and (when asked) write the quaternion that takes the old vec to the new one.
 // ---------------------------------------------------------------------------
-uint32_t Camera::FUN_00a7eec0(int p2, int p3)
+bool Camera::FUN_00a7eec0(int unused1, int target, float* vec, float* outQuat, int unused5, int unused6)
 {
-    float tmp[9];
-    ((CspBase*)this)->GetPos(tmp, (void*)p3, 0, 0);
+    float t[3];
+    GetLookPoint(target, target, t, 0, 0, 0);
 
-    float* p = tmp;
-    float len = X87Len3(p[0], p[1], p[2]);
+    float len = X87Len3(vec[0], vec[1], vec[2]);
     if (len > g_13f11c8)
     {
-        float cross0 = p[1] * tmp[3] - p[2] * tmp[4];
-        float cross1 = p[2] * tmp[5] - p[0] * tmp[3];
-        float cross2 = p[0] * tmp[4] - p[1] * tmp[5];
-        float v0 = tmp[3] * cross0 - tmp[5] * cross2;
-        float v1 = tmp[5] * cross1 - tmp[4] * cross0;
-        float v2 = tmp[4] * cross2 - tmp[3] * cross1;
-        float sum = X87Len3(v0, v1, v2);
-        if (sum > g_13f11c8)
+        float c0 = vec[1] * t[2] - vec[2] * t[1];
+        float c1 = vec[2] * t[0] - vec[0] * t[2];
+        float c2 = vec[0] * t[1] - vec[1] * t[0];
+        float w0 = t[1] * c2 - t[2] * c1;
+        float w1 = t[2] * c0 - t[0] * c2;
+        float w2 = t[0] * c1 - t[1] * c0;
+        float sum = X87Len3(w2, w1, w0);
+        if (sum > g_13f11c0)
         {
-            float* r = (float*)p2;
-            if (r != 0)
+            if (outQuat != 0)
             {
-                float qx = p[2] * sum + v1 * len;
-                float qy = p[1] * sum + v0 * len;
-                float qz = p[0] * sum + v2 * len;
-                float inv = 1.0f / (X87Len3(qx, qy, qz) * len);
+                float qx = vec[0] * sum + w0 * len;
+                float qy = vec[1] * sum + w1 * len;
+                float qz = vec[2] * sum + w2 * len;
+                float inv = 1.0f / (X87Len3(qz, qy, qx) * len);
                 qx *= inv; qy *= inv; qz *= inv;
-                float w = p[1] * qz - p[2] * qy;
-                float x = p[2] * qx - p[0] * qz;
-                float y = p[0] * qy - p[1] * qx;
-                float s = (p[1] * qy + p[2] * qz) + p[0] * qx;
-                float basis[4] = { w, x, y, s };
-                void* q = FUN_007dcb00(&w, basis, r);
-                r[0] = ((float*)q)[0];
-                r[1] = ((float*)q)[1];
-                r[2] = ((float*)q)[2];
-                r[3] = ((float*)q)[3];
+                float a[4];
+                a[0] = vec[1] * qz - vec[2] * qy;
+                a[1] = vec[2] * qx - vec[0] * qz;
+                a[2] = vec[0] * qy - vec[1] * qx;
+                float b[4];
+                b[0] = a[0]; b[1] = a[1]; b[2] = a[2];
+                b[3] = (vec[1] * qy + vec[2] * qz) + vec[0] * qx;
+                float* q = (float*)FUN_007dcb00(a, b, outQuat);
+                outQuat[0] = q[0];
+                outQuat[1] = q[1];
+                outQuat[2] = q[2];
+                outQuat[3] = q[3];
             }
             float scaled = len / sum;
-            float* o = (float*)p3;
-            o[0] = v0 * scaled;
-            o[1] = v1 * scaled;
-            o[2] = v2 * scaled;
+            vec[0] = w0 * scaled;
+            vec[1] = w1 * scaled;
+            vec[2] = w2 * scaled;
         }
     }
-    return 1;
+    return true;
 }
 
 // ---------------------------------------------------------------------------

@@ -7834,6 +7834,8 @@ class cIHintProcessor_s0057_ce80      { public: virtual void vIHint(); };
 struct cISPEditorNameProvider_s0057_ce80 { virtual void vIName(); };
 struct RefCountVTemplateInt { virtual void vRef(); int mRefCount; RefCountVTemplateInt() : mRefCount(0) {} };
 struct cIUnknownBase7       { virtual void vBase7(); };
+struct IHandlerRC_s0057_ce80 { virtual void vHandlerRC(); };   // retail inlines this base's constructor (vtable store only)
+extern "C" char g_013f57f8[], g_013f57e4[], g_013f57e0[], g_013f57c8[], g_013f57b8[], g_013f57a8[], g_013f57a4[];
 struct WString {                                      // eastl::basic_string<wchar_t> (16 bytes)
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     WString() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
@@ -7858,7 +7860,7 @@ extern cAppModeEditorBase_s0057_ce80* sInstance;                 // 0x15e4ef0
 }
 namespace SP {
 class cAppModeEditorBase_s0057_ce80 : public cIAppMode_s0057_ce80, public cILayer_s0057_ce80, public cIHintProcessor_s0057_ce80,
-                           public cISPEditorNameProvider_s0057_ce80, public IHandlerRC,
+                           public cISPEditorNameProvider_s0057_ce80, public IHandlerRC_s0057_ce80,
                            public RefCountVTemplateInt, public cIUnknownBase7 {
 public:
     cAppModeEditorBase_s0057_ce80();
@@ -10837,6 +10839,15 @@ cAppModeEditorBase_s0057_ce80::cAppModeEditorBase_s0057_ce80()
       f478(0.3f), f47c(10.0f), f488(30.0f), f4ac(1), f4d0(57.29578f), f5a0(1.0f),
       mStopwatch(4, 0)
 {
+    // the base constructors above only set placeholder vtables; store retail's
+    void** vt = (void**)this;
+    vt[0] = g_013f57f8;
+    vt[1] = g_013f57e4;
+    vt[2] = g_013f57e0;
+    vt[3] = g_013f57c8;
+    vt[4] = g_013f57b8;
+    vt[5] = g_013f57a8;
+    vt[7] = g_013f57a4;
     sInstance = this;
 }
 }  // namespace SP

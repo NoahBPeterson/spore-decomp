@@ -218,9 +218,10 @@ bool TerrainEditorStub::SynthesizeAboveTextureDecal(ILayer* layer, DecalInfo* in
     a[0] = sign;
     a[1] = 1.0f;
     a[2] = sign;
-    unsigned char ia = g_faceAxes[face >> 1][0];
-    unsigned char ib = g_faceAxes[face >> 1][1];
-    unsigned char ic = g_faceAxes[face >> 1][2];
+    const unsigned char* axes = g_faceAxes[face >> 1];
+    unsigned char ia = axes[0];
+    unsigned char ib = axes[1];
+    unsigned char ic = axes[2];
     (void)row;
     float f0 = a[ia];
     float f1 = a[ib];

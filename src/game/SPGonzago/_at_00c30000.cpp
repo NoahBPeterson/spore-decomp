@@ -59,7 +59,7 @@ extern uint8_t g_p146ba58[];     // 0x0146ba58
 extern uint8_t g_p146bac0[];     // 0x0146bac0
 extern void* g_p15816b8;         // 0x015816b8
 extern const wchar_t g_wcGameBundleContainer[];  // 0x0146b874
-extern uint8_t g_p16dda8c[];     // 0x016dda8c  background-sim manager global
+extern void* g_p16dda8c;         // 0x016dda8c  background-sim manager global
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
@@ -108,7 +108,7 @@ extern float g_f168df3c;         // 0x0168df3c
 extern float g_f168df40;         // 0x0168df40
 extern void* g_p15816b8;         // 0x015816b8
 extern const wchar_t g_wcGameBundleContainer[];  // 0x0146b874
-extern uint8_t g_p16dda8c[];     // 0x016dda8c  background-sim manager global
+extern void* g_p16dda8c;         // 0x016dda8c  background-sim manager global
 extern float g_f168df28;         // 0x0168df28
 extern float g_f168df2c;         // 0x0168df2c
 extern float g_f168df30;         // 0x0168df30
@@ -121,8 +121,6 @@ uint32_t __cdecl FUN_00ac8730(void* p);              // 0x00ac8730
 uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
 uint32_t __cdecl FUN_00ba5bc0(void* a, uint32_t b);  // 0x00ba5bc0
 uint32_t __cdecl FUN_00c70150(void* obj, void* emp, uint32_t c); // 0x00c70150
-uint32_t __cdecl FUN_00c34ee0(void* a, uint32_t b);  // 0x00c34ee0
-uint32_t __cdecl FUN_00c316c0(void* self, void* planet); // 0x00c316c0
 uint32_t __stdcall FUN_00b3d350(uint32_t a, uint32_t b); // 0x00b3d350 (PlanetModel)
 void*    __cdecl FUN_0067ddd0();                      // 0x0067ddd0 (EffectsManagerPtr)
 void     __cdecl FUN_00c36300(void* self);            // 0x00c36300
@@ -139,7 +137,9 @@ public:
     uint32_t mFieldB0;        // +0xb0
     uint32_t mCommContext;    // +0xb4
 
-    uint32_t Remove(void* planet);   // 0x00c35810
+    bool Remove(void* planet);       // 0x00c35810
+    void SetHomePlanet(void* planet);        // 0x00c316c0
+    bool RemoveStar(void* star, bool b);     // 0x00c34ee0
 };
 class cGameBundle {
 public:
@@ -293,9 +293,9 @@ struct NounMgr {
 struct StarMgr {
     void* GetPlayerStar();                // 0x00885c90
 };
-struct C0B8DE30v { uint32_t Run(); };        // thiscall on planet
-struct C0BBA790v { uint32_t* Get(); };       // thiscall on star
-struct C0CE6950v { uint32_t GetComm(); };    // thiscall GetCommContext
+struct C0B8DE30v { uint32_t Run(); };        // 0x00b8de30 thiscall on planet
+struct C0BBA790v { uint32_t* Get(); };       // 0x00bba790 thiscall on star
+struct C0CE6950v { uint32_t GetComm(); };    // 0x00ce6950 thiscall GetCommContext
 struct C01021AB0 { void Notify(void* obj); };// 0x01021ab0 thiscall on global
 struct MsgSrv {
 virtual void v0();
@@ -304,7 +304,7 @@ virtual void v2();
 virtual void v3();
 virtual void v4();
 virtual void v5();
-    void Emit4(uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // slot 6 (+0x18)
+    virtual void Emit4(uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // slot 6 (+0x18)
 };
 struct EffMgr {
 virtual void v0();
@@ -729,10 +729,10 @@ struct CMarkerBase {
 // ---- items of slice s00c3ee20 end
 
 // @ 0x00c35810
-uint32_t cEmpire::Remove(void* planet)
+bool cEmpire::Remove(void* planet)
 {
     if (planet == 0)
-        return 0;
+        return false;
     if (mEmpireId == FUN_01021090())
         ((C01021AB0*)g_p16dda8c)->Notify(planet);
 
@@ -788,10 +788,10 @@ uint32_t cEmpire::Remove(void* planet)
     if (found != 0)
     {
         if (mCommContext == (uint32_t)-1)
-            FUN_00c316c0(this, (void*)(uint32_t)found);
-        return 1;
+            SetHomePlanet((void*)(uint32_t)found);
+        return true;
     }
-    return FUN_00c34ee0(this, 1);
+    return RemoveStar((void*)found, true);
 }
 
 // @ 0x00c359a0

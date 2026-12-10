@@ -881,10 +881,62 @@ void WideFixedStr::EnsureCapacity(uint32_t n)
 }
 }  // namespace eastl
 
+// eastl::vector<uint32_t, fixed_vector_allocator>: begin / end / capacity, then the allocator with its inline buffer pointer
+struct FixedUIntVec {
+    uint32_t* mpBegin;                 // +0x00
+    uint32_t* mpEnd;                   // +0x04
+    uint32_t* mpCapacity;              // +0x08
+    uint32_t  mAllocatorPad;           // +0x0c
+    uint32_t* mpInlineBuffer;          // +0x10 (never freed)
+
+    FixedUIntVec& Assign(const FixedUIntVec& other);                                       // 0x004c2740
+    uint32_t* FUN_0042e5b0(uint32_t n, const uint32_t* first, const uint32_t* last);       // 0x0042e5b0 (allocate and copy)
+};
+uint32_t* __cdecl FUN_00511f70(const uint32_t* first, const uint32_t* last, uint32_t* dest);  // 0x00511f70 (uninitialized copy)
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSrc, size_t n);                   // 0x011e0744
+
 // @ 0x004c2740
-void VectorAssign4(uint32_t* self, uint32_t* other)
+FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
 {
-    (void)self; (void)other;
+    if (&other != this) {
+        uint32_t n = (uint32_t)(other.mpEnd - other.mpBegin);
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
+            uint32_t* pNew = FUN_0042e5b0(n, other.mpBegin, other.mpEnd);
+            for (uint32_t* p = mpBegin; p < mpEnd; ++p) {
+            }
+            uint32_t oldCapacity = (uint32_t)(mpCapacity - mpBegin);
+            uint32_t* pOld = mpBegin;
+            if (pOld && pOld != mpInlineBuffer) {
+                uint32_t* pFree = pOld;
+                EASTL_allocator_deallocate(pFree);
+            }
+            (void)oldCapacity;
+            mpBegin = pNew;
+            mpCapacity = mpBegin + n;
+        } else if (n > (uint32_t)(mpEnd - mpBegin)) {
+            // copy what fits over the live elements, construct the rest at the end
+            uint32_t* pDest = mpBegin;
+            uint32_t* pSplit = other.mpBegin + (mpEnd - mpBegin);
+            uint32_t* pFirst = other.mpBegin;
+            char bTrivialA = 0, bTrivialB = 0, bTrivialC = 1;
+            memcpy(pDest, pFirst, (char*)pSplit - (char*)pFirst);
+            FUN_00511f70(other.mpBegin + (mpEnd - mpBegin), other.mpEnd, mpEnd);
+            (void)bTrivialA; (void)bTrivialB; (void)bTrivialC;
+        } else {
+            // everything fits: copy over the front, destroy the surplus
+            uint32_t* pDest = mpBegin;
+            uint32_t* pLast = other.mpEnd;
+            uint32_t* pFirst = other.mpBegin;
+            char bTrivialA = 0, bTrivialB = 0, bTrivialC = 1;
+            uint32_t count = (uint32_t)(pLast - pFirst);
+            uint32_t* pNewEnd = (uint32_t*)memcpy(pDest, pFirst, (char*)pLast - (char*)pFirst) + count;
+            for (uint32_t* p = pNewEnd; p < mpEnd; ++p) {
+            }
+            (void)bTrivialA; (void)bTrivialB; (void)bTrivialC;
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
 }
 
 // 0x004c29c0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004c29c0/s004c29c0.cpp

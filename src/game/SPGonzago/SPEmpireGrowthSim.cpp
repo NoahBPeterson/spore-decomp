@@ -386,21 +386,21 @@ extern "C" unsigned FNVHash(const char* s, unsigned seed, int init);  // 0x00932
 
 // ---- items of slice s0138d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyDesc {
-    unsigned int name;   // +0x00  const char* (VA)
+    const char* name;    // +0x00
     unsigned int hash;   // +0x04
     unsigned int size;   // +0x08  byte size of the value
     unsigned int unk0c;  // +0x0c  uninitialised in the original
     unsigned int unk10;  // +0x10  uninitialised in the original
     unsigned int unk14;  // +0x14  uninitialised in the original
-    unsigned int fn0;    // +0x18
-    unsigned int fn1;    // +0x1c
-    unsigned int fn2;    // +0x20
-    unsigned int fn3;    // +0x24
-    unsigned int fn4;    // +0x28
-    unsigned int fn5;    // +0x2c
-    unsigned int fn6;    // +0x30
-    unsigned int fn7;    // +0x34
-    unsigned int fn8;    // +0x38
+    const void* fn0;    // +0x18
+    const void* fn1;    // +0x1c
+    const void* fn2;    // +0x20
+    const void* fn3;    // +0x24
+    const void* fn4;    // +0x28
+    const void* fn5;    // +0x2c
+    const void* fn6;    // +0x30
+    const void* fn7;    // +0x34
+    const void* fn8;    // +0x38
 };
 // ---- items of slice s0138d560 end
 
@@ -1002,24 +1002,111 @@ cEmpireGrowthSim::cEmpireGrowthSim()
         FreeArray(buf);
 }
 
+extern "C" void FUN_00572810();   // 0x00572810
+extern "C" void FUN_00572840();   // 0x00572840
+extern "C" void FUN_0057cde0();   // 0x0057cde0
+extern "C" void FUN_0057ce00();   // 0x0057ce00
+extern "C" void FUN_00595a70();   // 0x00595a70
+extern "C" void FUN_00692ca0();   // 0x00692ca0
+extern "C" void FUN_00692fd0();   // 0x00692fd0
+extern "C" void FUN_00692ff0();   // 0x00692ff0
+extern "C" void FUN_00693090();   // 0x00693090
+extern "C" void FUN_00694ec0();   // 0x00694ec0
+extern "C" void FUN_00694ee0();   // 0x00694ee0
+extern "C" void FUN_00694fa0();   // 0x00694fa0
+extern "C" char g_14947d8[];
+extern "C" char g_14947ec[];
+extern "C" char g_14947f8[];
+extern "C" char g_1494808[];
+extern "C" char g_149481c[];
+extern "C" char g_1494838[];
+extern "C" void FUN_00ac8750();   // 0x00ac8750
+extern "C" void FUN_00ac8780();   // 0x00ac8780
+extern "C" void FUN_00aff840();   // 0x00aff840
+extern "C" void FUN_00aff870();   // 0x00aff870
+extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
+extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
+
 // @ 0x01396440
 void init_15b47b8()
 {
-    static const PropertyDesc desc[6] = {
-        { 0x1494838, 0x42a2fbd, 0x38,  0,0,0, 0,0,
-          0x692ca0, 0xaff840, 0xaff870, 0x692fd0, 0x694ec0, 0xb1fbf0, 0x595a70 },
-        { 0x149481c, 0x5a5bc48, 0x40,  0,0,0, 0,0,
-          0x692ca0, 0xaff840, 0xaff870, 0x692fd0, 0x694ec0, 0xb1fbf0, 0x595a70 },
-        { 0x1494808, 0x54ffe6e, 0x58,  0,0,0, 0,0,
-          0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0 },
-        { 0x14947f8, 0x54ffe6d, 0x5c,  0,0,0, 0,0,
-          0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0 },
-        { 0x14947ec, 0x57e1d98, 0x48,  0,0,0, 0,0,
-          0x692ca0, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00 },
-        { 0x14947d8, 0x66b6169, 0x49,  0,0,0, 0,0,
-          0x692ca0, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00 },
-    };
-    PropertyDesc* dst = (PropertyDesc*)0x15b47b8;
-    for (int i = 0; i < 6; ++i)
-        dst[i] = desc[i];
+    PropertyDesc d;
+    d.name = g_1494838;
+    d.hash = 0x42a2fbd;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00aff840;
+    d.fn4 = (const void*)FUN_00aff870;
+    d.fn5 = (const void*)FUN_00692fd0;
+    d.fn6 = (const void*)FUN_00694ec0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_00595a70;
+    d.size = 0x38;
+    g_15b47b8[0] = d;
+    d.name = g_149481c;
+    d.hash = 0x5a5bc48;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00aff840;
+    d.fn4 = (const void*)FUN_00aff870;
+    d.fn5 = (const void*)FUN_00692fd0;
+    d.fn6 = (const void*)FUN_00694ec0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_00595a70;
+    d.size = 0x40;
+    g_15b47b8[1] = d;
+    d.name = g_1494808;
+    d.hash = 0x54ffe6e;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00572810;
+    d.fn4 = (const void*)FUN_00572840;
+    d.fn5 = (const void*)FUN_00692ff0;
+    d.fn6 = (const void*)FUN_00694ee0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_0057cde0;
+    d.size = 0x58;
+    g_15b47b8[2] = d;
+    d.name = g_14947f8;
+    d.hash = 0x54ffe6d;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00572810;
+    d.fn4 = (const void*)FUN_00572840;
+    d.fn5 = (const void*)FUN_00692ff0;
+    d.fn6 = (const void*)FUN_00694ee0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_0057cde0;
+    d.size = 0x5c;
+    g_15b47b8[3] = d;
+    d.name = g_14947ec;
+    d.hash = 0x57e1d98;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00ac8750;
+    d.fn4 = (const void*)FUN_00ac8780;
+    d.fn5 = (const void*)FUN_00693090;
+    d.fn6 = (const void*)FUN_00694fa0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_0057ce00;
+    d.size = 0x48;
+    g_15b47b8[4] = d;
+    d.name = g_14947d8;
+    d.hash = 0x66b6169;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00ac8750;
+    d.fn4 = (const void*)FUN_00ac8780;
+    d.fn5 = (const void*)FUN_00693090;
+    d.fn6 = (const void*)FUN_00694fa0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_0057ce00;
+    d.size = 0x49;
+    g_15b47b8[5] = d;
 }

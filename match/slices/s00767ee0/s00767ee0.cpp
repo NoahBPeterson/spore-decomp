@@ -291,24 +291,121 @@ C68370::~C68370()
 // ===========================================================================
 // @ 0x00768650  load a set of 0x7c records and attach visual effects
 // ===========================================================================
-struct C68650 {
-    char pad[0x108];
-    void* vecBegin;           // +0x108
-    char pad10c[4];
-    void* vecEnd;             // +0x10c  (approximate)
+extern "C" bool __cdecl FUN_006ac040(int cachingType, void* resource);     // 0x006ac040 SetCachingType
+extern "C" void* __cdecl FUN_00576790(void** holder);                       // 0x00576790 holder.get()
+extern "C" void* __cdecl FUN_0067dcd0();                                    // 0x0067dcd0 GetManager
+
+struct RefObj {
+    virtual void AddRef();                  // +0
+    virtual void Release();                 // +4
 };
-bool __stdcall LoadRecords(void* stream, int obj) {
+// An out-param reference holder: dropping the reference on destruction.
+struct HolderRef {
+    RefObj* p;
+    HolderRef() : p(0) {}
+    ~HolderRef() { if (p) p->Release(); }
+    void** FUN_00a16f40();                  // 0x00a16f40 AsPPTypeParam: release and hand out the slot
+};
+struct EffectRef {
+    RefObj* p;
+    EffectRef& FUN_004535d0(void* value);   // 0x004535d0 assign
+};
+// Intrusive refcounted object whose deleting destructor is vtable slot 0.
+struct RCObj {
+    virtual void* Delete(unsigned flags);   // +0
+    int mRefCount;                          // +4
+};
+struct CellSlot {
+    RCObj* p;
+    CellSlot& FUN_0041cc60(void* value);    // 0x0041cc60 TargetPtr::Assign
+};
+struct CellArray {
+    CellArray(const void* records, uint32_t count);   // 0x007003a0
+};
+struct Rec7c {
+    char data[0x74];
+    EffectRef effect;                       // +0x74
+    CellSlot cells;                         // +0x78
+};
+struct RecVec {                             // vector<Rec7c> at obj+0x108
+    Rec7c* mpBegin;
+    Rec7c* mpEnd;
+    Rec7c* mpCap;
+    void FUN_007682a0(uint32_t n);          // 0x007682a0 Resize
+};
+// fixed_vector<0xa0-byte cell records, 32> living on the stack.
+struct CellRecordVec {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
+    uint32_t mAlloc;
+    char* mpFixed;
+    char pad14[0xc];
+    char mBuf[0x1400];
+    CellRecordVec() { mpFixed = mBuf; mpEnd = mBuf; mpBegin = mBuf; mpCap = mBuf + 0x1400; }
+    ~CellRecordVec() { if (mpBegin != 0 && mpBegin != mpFixed) Dealloc(mpBegin); }
+    void FUN_00767290(uint32_t n);          // 0x00767290 Resize
+};
+struct RecordOwner {
+    char pad[0x108];
+    RecVec mRecords;                        // +0x108
+};
+typedef char (__thiscall *FnGetResource)(void*, int*, void*, int, int, int, int);
+
+bool __stdcall LoadRecords(void* stream, RecordOwner* obj, int unused) {
+    (void)unused;
     uint32_t count;
     if (!ReadValue68(stream, &count, 4))
         return false;
     if (!WriteValue68(stream, 0x38, count))
         return false;
-    // per-record load + visual-effect attach (structurally modelled)
+    RecVec* records = &obj->mRecords;
+    records->FUN_007682a0(count);
+    CellRecordVec cellVec;
     for (uint32_t i = 0; i < count; i++) {
-        void* rec = (void*)(*(int*)(obj + 0x108) + i * 0x7c);
+        Rec7c* rec = (Rec7c*)((char*)records->mpBegin + i * 0x7c);
         if (!ReadValue68(stream, rec, 0x38)) return false;
         if (!ReadValue68(stream, (char*)rec + 0x38, 0x38)) return false;
         if (!ReadValue68(stream, (char*)rec + 0x70, 4)) return false;
+        int key[3];
+        key[0] = 0; key[1] = 0; key[2] = 0;
+        if (!ReadValue68(stream, key, 0xc)) return false;
+        if (key[0] == -1) {
+            RefObj* old = rec->effect.p;
+            if (old) {
+                rec->effect.p = 0;
+                old->Release();
+            }
+        } else {
+            HolderRef holder;
+            void* mgr = FUN_0067dcd0();
+            if (((FnGetResource)(*(void***)mgr)[0xc / 4])(mgr, key, holder.FUN_00a16f40(), 0, 0, 0, 0)) {
+                rec->effect.FUN_004535d0(FUN_00576790((void**)&holder));
+                if (rec->effect.p == 0) return false;
+                FUN_006ac040(2, rec->effect.p);
+            }
+        }
+        int hasCells;
+        if (!ReadValue68(stream, &hasCells, 4)) return false;
+        RCObj* oldCells = rec->cells.p;
+        if (oldCells) {
+            rec->cells.p = 0;
+            if (--oldCells->mRefCount == 0) {
+                oldCells->mRefCount = 1;
+                oldCells->Delete(1);
+            }
+        }
+        if (hasCells) {
+            uint32_t cellCount;
+            if (!ReadValue68(stream, &cellCount, 4)) return false;
+            if (!WriteValue68(stream, 0xa0, cellCount)) return false;
+            cellVec.FUN_00767290(cellCount);
+            if (!ReadValue68(stream, cellVec.mpBegin, cellCount * 0xa0)) return false;
+            CellArray* cells = (CellArray*)Alloc6(0x10, "RenderAsset", 0, 0, 0, 0);
+            if (cells)
+                new (cells) CellArray(cellVec.mpBegin, cellCount);
+            rec->cells.FUN_0041cc60(cells);
+        }
     }
     return true;
 }

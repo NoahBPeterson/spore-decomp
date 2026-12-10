@@ -665,18 +665,15 @@ void hkVtableClassRegistry::registerList(hkTypeInfo const* const* types,
         return;
     int delta = (int)((const char*)classes - (const char*)types);
     hkTypeInfo const* const* p = types;
-    for (;;)
+    do
     {
         hkClass* c = *(hkClass**)((const char*)p + delta);
         if (c == 0)
-            return;
+            break;
         hkTypeInfo* ti = (hkTypeInfo*)*p;
         registerOne(*(void**)((char*)ti + 8), c);
-        hkTypeInfo const* nxt = p[1];
         ++p;
-        if (nxt == 0)
-            return;
-    }
+    } while (*p != 0);
 }
 
 extern "C" char g_14a7c44[];     // the lock owner tag the rwaudio System passes to its mutexes

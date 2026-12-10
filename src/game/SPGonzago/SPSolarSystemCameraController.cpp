@@ -3413,15 +3413,54 @@ char Cam::f20e80(int msg, int* p)
     return 0;
 }
 
+struct cSPPlanetCameraMode {            // the planet camera controller's mode switch (state at +0x138)
+    u8   pad00[0x6c];
+    f32  mFarZoomHeight;                // +0x6c
+    u8   pad70[0x88 - 0x70];
+    f32  mTargetHeight;                 // +0x88
+    u8   pad8c[0xcc - 0x8c];
+    u8   mFlagCC;                       // +0xcc
+    u8   padCD[0x138 - 0xcd];
+    u32  mMode;                         // +0x138
+    void FUN_0101aea0(float dt);                // 0x0101aea0 (ret 4)
+    f32  FUN_01017bb0();                        // 0x01017bb0
+    void FUN_0101d130(int a, int b);            // 0x0101d130 (ret 8)
+    void FUN_0101ec40(int a, int b);            // 0x0101ec40 (ret 8)
+    void FUN_0101ed80(int a, int b);            // 0x0101ed80 (ret 8)
+    void FUN_01020eb0(int percent, int arg);    // 0x01020eb0 (ret 8)
+};
+template <class T> static __forceinline const T& MinRef(T& a, const T& b) { return a < b ? a : b; }
+
 // @ 0x01020eb0
-void FUN_01020eb0(void* self, int param_2, int param_3)
+void cSPPlanetCameraMode::FUN_01020eb0(int percent, int arg)
 {
-    char* s = (char*)self;
-    int local = 100;
-    int* p = &param_2;
-    if (param_2 >= 100) p = &local;
-    FUN_00b3d380();
-    (void)param_3;
+    FUN_0101aea0((float)MinRef(percent, 100) * DAT_013f9428);
+    int clamped = MinRef(percent, 100);
+    u8 timeFlag = ((cGameTimeManager*)FUN_00b3d380())->m48 & 1;
+    if (timeFlag) {
+        if (mMode == 0 || mMode == 3 || mMode == 4) {
+            mFlagCC = 0;
+            mMode = 2;
+            mTargetHeight = mFarZoomHeight;
+        }
+    } else if (mMode == 2) {
+        f32 height = FUN_01017bb0();
+        mMode = 0;
+        mTargetHeight = height;
+    }
+    switch (mMode) {
+    case 0:
+    case 3:
+    case 4:
+        FUN_0101d130(clamped, arg);
+        break;
+    case 1:
+        FUN_0101ec40(clamped, arg);
+        break;
+    case 2:
+        FUN_0101ed80(clamped, arg);
+        break;
+    }
 }
 
 // @ 0x01020fc0

@@ -1166,10 +1166,42 @@ void __thiscall tRelSub::FUN_00d03b10(tRelNode* pNode)
 
 // @ 0x00d03b80
 namespace SP {
-void __cdecl GetPropertyListForPersonality(uint32_t personalityId, void* pOut)
+struct PlPropList { virtual void AddRef(); virtual void Release(); };
+struct PlPropMgr {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual bool GetList(uint32_t key, uint32_t group, PlPropList** out);   // +0x2c
+};
+extern "C" PlPropMgr* __cdecl FUN_0067de30();
+struct PlPersonaNode { PlPersonaNode* r; PlPersonaNode* l; PlPersonaNode* p; uint32_t color; uint32_t key; PlPropList* list; };
+struct PlPersonaMap {                           // map<unsigned, intrusive_ptr<PropertyList>> at 0x01581f30
+    uint32_t pad00;
+    PlPersonaNode mAnchor;                      // +0x04 (end node)
+    PlPersonaNode** find(PlPersonaNode** out, const uint32_t* key);          // 0x00e5c780
+    PlPropList** __thiscall Subscript(const uint32_t* key);                  // 0x00dd85c0
+};
+extern "C" PlPersonaMap g_1581f30;
+void* __cdecl GetPropertyListForPersonality(uint32_t personalityId)
 {
-    (void)personalityId;
-    (void)pOut;
+    PlPersonaNode* found;
+    g_1581f30.find(&found, &personalityId);
+    if (found != &g_1581f30.mAnchor)
+        return found->list;
+    PlPropList* list = 0;
+    PlPropMgr* mgr = FUN_0067de30();
+    if (list) { PlPropList* t = list; list = 0; t->Release(); }
+    mgr->GetList(personalityId, 0x568de14, &list);
+    PlPropList** slot = g_1581f30.Subscript(&personalityId);
+    PlPropList* old = *slot;
+    if (list != old) {
+        if (list) list->AddRef();
+        *slot = list;
+        if (old) old->Release();
+    }
+    PlPropList* result = list;
+    if (list) list->Release();
+    return result;
 }
 }  // namespace SP
 
@@ -1286,8 +1318,55 @@ void __thiscall cRelationshipManager_s00d0_58a0::RecordFoughtEnemyEvent()
 
 // @ 0x00d06400
 namespace SP {
+struct PlQNode {                                // eastl rbtree node of the pending map
+    PlQNode* mpRight;                           // +0x00
+    PlQNode* mpLeft;                            // +0x04
+    PlQNode* mpParent;                          // +0x08
+    uint32_t mColor;                            // +0x0c
+    uint32_t mKey;                              // +0x10
+    uint32_t mValue;                            // +0x14
+};
+struct PlRelQueueView {                         // the parts of cRelationshipManager this function touches
+    char      pad00[0x24];
+    char      mTree[4];                         // +0x24 pending tree object (anchor follows at +0x28)
+    PlQNode*  mpAnchorRight;                    // +0x28 anchor node: right, left, parent, color
+    PlQNode*  mpAnchorLeft;                     // +0x2c
+    PlQNode*  mpAnchorParent;                   // +0x30
+    uint32_t  mAnchorColor;                     // +0x34
+    char      pad38[0x48 - 0x38];
+    uint32_t* mpVecBegin;                       // +0x48 sorted key vector
+    uint32_t* mpVecEnd;                         // +0x4c
+    char      pad50[0x5c - 0x50];
+    uint8_t   mCompareFlag;                     // +0x5c
+    char      pad5d[0x78 - 0x5d];
+    PlQNode*  mpIter;                           // +0x78 current node of the walk
+    void __thiscall FUN_00d06030(void* tree, uint32_t key, uint32_t value);   // 0x00d06030
+};
+extern "C" uint32_t* __cdecl FUN_00555a20(uint32_t* first, uint32_t* last, const uint32_t* key, int flag);
+
 void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d06400()
 {
+    PlRelQueueView* self = (PlRelQueueView*)this;
+    if (self->mpVecBegin == self->mpVecEnd)
+        return;
+    if (self->mpIter != (PlQNode*)&self->mpAnchorRight) {
+        do {
+            uint32_t* pEnd = self->mpVecEnd;
+            PlQNode* pNode = self->mpIter;
+            uint32_t key = pNode->mKey;
+            uint32_t* pFound = FUN_00555a20(self->mpVecBegin, pEnd, &key, self->mCompareFlag);
+            if (pFound == pEnd || key < *pFound)
+                pFound = pEnd;
+            if (pFound != pEnd)
+                self->FUN_00d06030(self->mTree, key, pNode->mValue);
+            self->mpIter = (PlQNode*)RBTreeIncrement(self->mpIter);
+        } while (self->mpIter != (PlQNode*)&self->mpAnchorRight);
+    }
+    uint32_t* pEnd = self->mpVecEnd;
+    uint32_t* pBegin = self->mpVecBegin;
+    MemCopyThunk(pBegin, pEnd, (unsigned)((char*)pEnd - (char*)pEnd));
+    self->mpVecEnd = self->mpVecEnd - (pEnd - pBegin);
+    self->mpIter = self->mpAnchorLeft;
 }
 }  // namespace SP
 
@@ -1368,11 +1447,52 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d068c0(uint32_t a1, uint3
 }  // namespace SP
 
 // @ 0x00d06920
+struct PlAllyNoun {
+    void AddAlly(void* other);   // 0x00c34680 (cEmpire::AddAlly)
+};
+struct PlStarMgr {
+    int GetHomeStarEmpireId();   // 0x00885c90
+};
+extern "C" PlStarMgr* __cdecl FUN_00b3d2a0();                 // SP::StarManager
 void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire * allianceId)
 {
-    uint32_t allianceId_v = (uint32_t)allianceId;
-    (void)pOther;
-    (void)allianceId_v;
+    SP::cEmpire* player = (SP::cEmpire*)GetPlayerEmpire();
+    if (!pOther)
+        pOther = player;
+    SP::cEmpire* civB = allianceId;
+    StartPeace(civB, pOther);
+
+    ::cRelationshipManager* manager = (::cRelationshipManager*)this;
+    uint32_t idA = pOther->mPoliticalID;
+    uint32_t idB = civB->mPoliticalID;
+    ::cRelObj32* relationship = (::cRelObj32*)manager->FUN_00d01410(manager->FUN_00d01ab0(idB, idA, idB, idA));
+    if (relationship)
+        relationship->f04 |= 2;
+    if (pOther != player) {
+        relationship = (::cRelObj32*)manager->FUN_00d01410(manager->FUN_00d01ab0(idA, idB, idA, idB));
+        if (relationship)
+            relationship->f04 |= 2;
+    }
+    ((PlAllyNoun*)civB)->AddAlly(pOther);
+    ((PlAllyNoun*)pOther)->AddAlly(civB);
+    if (pOther == player) {
+        BehaviorMsg msg;
+        msg.arg = 0;
+        msg.vptr = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&msg.refCount, 0);
+        msg.vptr = vtbl_SlotMessage;
+        msg.mask = 0;
+        msg.slot0 = (uint32_t)civB;
+        msg.slot1 = (uint32_t)pOther;
+        EA::Messaging::GetServer()->Post(0x4445d43, &msg, 0);
+        msg.Destruct();
+    }
+    ((Noun*)civB)->Finish();
+    ((Noun*)pOther)->Finish();
+    uint32_t idHome = civB->mPoliticalID;
+    if ((int)idHome == FUN_00b3d2a0()->GetHomeStarEmpireId()) {
+        ((cRelationshipManager_s00d0_58a0*)this)->FUN_00d068c0(player->mPoliticalID, 0x68b2938, 1.0f);
+    }
 }
 
 // @ 0x00d06c30

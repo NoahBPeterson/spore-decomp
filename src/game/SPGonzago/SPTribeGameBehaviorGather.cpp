@@ -755,7 +755,8 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
         }
         else
         {
-            dist = kGroundSearch;
+            const float* pGround = &kGroundSearch;   // 0x015d9c6c
+            dist = *pGround;
         }
     }
     else
@@ -775,7 +776,7 @@ cGameObject* SP_PickNearbyFruitTree(cGameObject* a1, FruitState* a2)
     if (!a1->mLoco_c0.pv22())
         dist = (float)GetPropFloat(g_pPropertyMgr, 0x8c8f9f71u, kThirty);
 
-    void* aStack[64];
+    void* aStack[256];
     void** begin = aStack;
     void** end   = begin;
 

@@ -33,6 +33,15 @@ struct DequeIter {
     DequeIter& operator+=(int n);    // @ 0x0056a270
     bool operator!=(const DequeIter& o) const { return mpCurrent != o.mpCurrent; }
     Pair& operator*() const { return *mpCurrent; }
+
+    DequeIter() {}
+    DequeIter(const DequeIter& x);                                         // 0x00420050
+    DequeIter* FUN_00569e60(const DequeIter* src, bool tag);               // 0x00569e60 construct from an iterator
+    DequeIter* FUN_005677a0(const DequeIter* src, bool tag);               // 0x005677a0 construct from an iterator
+    DequeIter* FUN_00569eb0(DequeIter* out, int n);                        // 0x00569eb0 out = *this + n
+    Pair& FUN_005658b0();                                                  // 0x005658b0 operator*
+    void FUN_00569ef0(DequeIter* out, const DequeIter* a, const DequeIter* b, bool tag);  // 0x00569ef0 range copy toward the front
+    void FUN_00569f40(const DequeIter* a, const DequeIter* b, bool tag);   // 0x00569f40 range copy toward the back
 };
 
 void DequeIter::SetSubarray(Pair** p)
@@ -65,7 +74,8 @@ struct DequeBase {
     void FreeSubarrays(Pair** first, Pair** last); // @ 0x00569290
     void push_front(const Pair& value);       // @ 0x00568f00
     void push_back(const Pair& value);        // @ 0x00568f70
-    void Insert(DequeIter position, const Pair& value); // @ 0x00568ff0
+    unsigned FUN_00565780();                  // 0x00565780 size()
+    DequeIter Insert(DequeIter position, const Pair& value);
     void DoPushFront(const Pair& value);      // @ 0x00569d20
     void DoPushBack(const Pair& value);       // @ 0x00569dc0
 };
@@ -231,18 +241,37 @@ void Vec12::Insert(V12* position, const V12* first, const V12* last)
 }
 
 // ---------------------------------------------------------------- eastl::deque::insert (single)
-void DequeBase::Insert(DequeIter position, const Pair& value)         // @ 0x00568ff0
+// eastl::deque::insert(position, value): shift whichever half is shorter, then write the value at the position.
+// @ 0x00568ff0
+DequeIter DequeBase::Insert(DequeIter position, const Pair& value)
 {
-    push_back(value);
-    DequeIter it = mItEnd;
-    --it;
-    while (it != position) {
-        DequeIter prev = it;
-        --prev;
-        *it = *prev;
-        it = prev;
+    Pair valueSaved = value;
+    int i = (int)(mItBegin.mpLast - mItBegin.mpCurrent)
+          + (int)(position.mpCurrent - position.mpFirst)
+          + (((int)(position.mpNode - mItBegin.mpNode) - 1) << 5);
+    if (i < (int)(FUN_00565780() >> 1)) {
+        push_front(mItBegin.FUN_005658b0());
+        DequeIter moved;
+        position = *mItBegin.FUN_00569eb0(&moved, i);
+        DequeIter itPosition, itBegin, itBegin2, itOut;
+        itPosition.FUN_00569e60(&position, false);
+        itBegin.FUN_00569e60(&mItBegin, false);
+        itBegin2.FUN_00569e60(&itBegin, false);
+        bool tag;
+        itBegin.FUN_00569ef0(&itOut, &itBegin2, &itPosition, tag);
+    } else {
+        DequeIter last;
+        push_back(last.FUN_005677a0(&mItEnd, false)->FUN_005658b0());
+        DequeIter moved;
+        position = *mItBegin.FUN_00569eb0(&moved, i);
+        DequeIter itEnd, itEnd2;
+        itEnd.FUN_005677a0(&mItEnd, false);
+        itEnd2.FUN_005677a0(&itEnd, false);
+        bool tag;
+        itEnd.FUN_00569f40(&position, &itEnd2, tag);
     }
-    *position = value;
+    position.FUN_005658b0() = valueSaved;
+    return position;
 }
 
 // ---------------------------------------------------------------- lower_bound over 8-byte keyed elements

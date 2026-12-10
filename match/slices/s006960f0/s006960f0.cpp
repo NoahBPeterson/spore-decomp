@@ -404,12 +404,11 @@ struct ILocaleBroadcastTarget {
   virtual void* v10(); virtual void* v14(); virtual void* v18(); virtual void* v1c();
   virtual void* v20(); virtual void* v24(); virtual void* v28(); virtual void* v2c();
   virtual void* v30();
-  virtual int   Dispatch(void* list, LocaleBroadcastMessage* msg);   // +0x34
+  virtual int   Dispatch(const wchar_t* name, LocaleBroadcastMessage* msg);   // +0x34
 };
 
 // @ 0x006960f0
 int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list) {
-  (void)name;
   if (GetManager() == 0) return 0;
 
   List16 head;
@@ -430,7 +429,7 @@ int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list) {
   {
     LocaleBroadcastMessage msg;
     msg.mList = &head;
-    result = ((ILocaleBroadcastTarget*)GetManager())->Dispatch(list, &msg);
+    result = ((ILocaleBroadcastTarget*)GetManager())->Dispatch(name, &msg);
   }
   for (LocaleNode* n = (LocaleNode*)head.mNext; n != (LocaleNode*)&head; ) {
     LocaleNode* next = n->mNext;

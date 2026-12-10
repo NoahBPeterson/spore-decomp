@@ -81,8 +81,8 @@ class hkMemory
 
 struct hkArrayUtil
 {
-    static void _reserveMore(void* array, int numElements, int elementSize);  // 0x0107f530
-    static void _reserve(void* array, int n, int elementSize, int copy);      // 0x0107f4a0
+    static void _reserveMore(void* array, int elementSize);  // 0x0107f530
+    static void _reserve(void* array, int n, int elementSize);      // 0x0107f4a0
 };
 
 enum
@@ -504,6 +504,21 @@ class hkArray
     int    m_size;               // +4
     hkUint32 m_capacityAndFlags; // +8
     int capacity() const { return (int)(m_capacityAndFlags & 0x3fffffff); }
+    T* expandOne()
+    {
+        if (m_size == capacity())
+            hkArrayUtil::_reserveMore(this, sizeof(T));
+        T* p = &m_data[m_size];
+        m_size = m_size + 1;
+        return p;
+    }
+    void pushBack(const T& v)
+    {
+        if (m_size == capacity())
+            hkArrayUtil::_reserveMore(this, sizeof(T));
+        m_data[m_size] = v;
+        m_size = m_size + 1;
+    }
 };
 
 // Coined name: the 0x48-byte per-subpart storage block owned by hkStorageMeshShape.
@@ -548,7 +563,7 @@ struct hkStorageMeshShape : hkMeshShape
 
     hkStorageMeshShape* finish(hkFinishLoadedObjectFlag f);  // 0x010c5ee0
     void addSubpart(const hkMeshShapeSubpart& subpart);      // 0x010c5f50
-    void hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpart* dst, hkStorageMeshSubpartStorage* sp, const hkMeshShapeSubpart& p);
+    __forceinline void hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpart* dst, hkStorageMeshSubpartStorage* sp, const hkMeshShapeSubpart& p);
 };
 
 extern hkUchar g_emptyMaterialTable[];   // 0x016e42d0
@@ -596,15 +611,15 @@ hkStorageMeshSubpartStorage::~hkStorageMeshSubpartStorage()
 hkStorageMeshShape* hkStorageMeshShape::finish(hkFinishLoadedObjectFlag f)
 {
     init(f);
-    *(void**)this = (void*)0x014a3d84;
+    *(void**)this = (void*)g_vtbl_hkStorageMeshShape;
     if (f.m_finishing != 0) {
-        int count = m_subparts.m_size;
         int i = 0;
-        if (count > 0) {
+        if (m_subparts.m_size > 0) {
             int off = 0;
             do {
-                hkStorageMeshSubpartStorage* st = m_storage.m_data[i];
+                hkStorageMeshSubpartStorage** stp = m_storage.m_data;
                 hkMeshShapeSubpart* sp = (hkMeshShapeSubpart*)((char*)m_subparts.m_data + off);
+                hkStorageMeshSubpartStorage* st = stp[i];
                 sp->m_vertices = st->m_vertices.m_data;
                 if (sp->m_has16BitIndices == 1)
                     sp->m_indices = st->m_indices16.m_data;
@@ -617,7 +632,7 @@ hkStorageMeshShape* hkStorageMeshShape::finish(hkFinishLoadedObjectFlag f)
                 sp->m_materials = st->m_materials.m_data;
                 i++;
                 off += 0x30;
-            } while (i < count);
+            } while (i < m_subparts.m_size);
         }
     }
     return this;
@@ -626,20 +641,14 @@ hkStorageMeshShape* hkStorageMeshShape::finish(hkFinishLoadedObjectFlag f)
 // @ 0x010c5f50
 void hkStorageMeshShape::addSubpart(const hkMeshShapeSubpart& p)
 {
-    hkMeshShapeSubpart* dst;
-    hkStorageMeshSubpartStorage* st;
+    hkMeshShapeSubpart* dst = m_subparts.expandOne();
 
-    if (m_subparts.m_size == (int)(m_subparts.m_capacityAndFlags & 0x3fffffff))
-        hkArrayUtil::_reserveMore(&m_subparts, 30, 1);
-    dst = (hkMeshShapeSubpart*)((char*)m_subparts.m_data + m_subparts.m_size * 30);
-    m_subparts.m_size = m_subparts.m_size + 1;
-
-    st = (hkStorageMeshSubpartStorage*)hkMemory::getInstance()->allocate(0x48, 0x22);
+    hkStorageMeshSubpartStorage* st =
+        (hkStorageMeshSubpartStorage*)hkMemory::getInstance()->allocate(sizeof(hkStorageMeshSubpartStorage), HK_MEMORY_CLASS_MESH);
     if (st != 0) {
         hkUint32 zero = 0;
         hkUint32 neg = 0x80000000;
         hkUint32* f = (hkUint32*)st;
-        dst = (hkMeshShapeSubpart*)((char*)m_subparts.m_data + m_subparts.m_size * 30);
         f[0] = zero; f[1] = zero; f[2] = neg;
         f[3] = zero; f[4] = zero; f[5] = neg;
         f[6] = zero; f[7] = zero; f[8] = neg;
@@ -648,12 +657,8 @@ void hkStorageMeshShape::addSubpart(const hkMeshShapeSubpart& p)
         f[15] = zero; f[16] = zero; f[17] = neg;
     }
 
-    if (m_storage.m_size == (int)(m_storage.m_capacityAndFlags & 0x3fffffff))
-        hkArrayUtil::_reserveMore(&m_storage, 4, 1);
-    m_storage.m_data[m_storage.m_size] = st;
-    int n = m_storage.m_size + 1;
-    m_storage.m_size = n;
-    hkStorageMeshSubpartStorage* sp = m_storage.m_data[n - 1];
+    m_storage.pushBack(st);
+    hkStorageMeshSubpartStorage* sp = m_storage.m_data[m_storage.m_size - 1];
 
     hkStorageMeshShape_addSubpartElements(dst, sp, p);
 }
@@ -666,9 +671,8 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
     int vTotal = vOld + p.m_numVertices * 3;
     if (sp->m_vertices.capacity() < vTotal) {
         int cap = sp->m_vertices.capacity() * 2;
-        if (cap <= vTotal)
-            cap = vTotal;
-        hkArrayUtil::_reserve(&sp->m_vertices, cap, 4, 1);
+        cap = (vTotal < cap) ? cap : vTotal;
+        hkArrayUtil::_reserve(&sp->m_vertices, cap, 4);
     }
     sp->m_vertices.m_size = vTotal;
     {
@@ -708,9 +712,8 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
         int total = old + add;
         if (sp->m_indices16.capacity() < total) {
             int cap = sp->m_indices16.capacity() * 2;
-            if (cap <= total)
-                cap = total;
-            hkArrayUtil::_reserve(&sp->m_indices16, cap, 2, 1);
+            cap = (total < cap) ? cap : total;
+            hkArrayUtil::_reserve(&sp->m_indices16, cap, 2);
         }
         sp->m_indices16.m_size = total;
         hkUint16* idst = sp->m_indices16.m_data + old;
@@ -744,9 +747,8 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
         int total = old + add;
         if (sp->m_indices32.capacity() < total) {
             int cap = sp->m_indices32.capacity() * 2;
-            if (cap <= total)
-                cap = total;
-            hkArrayUtil::_reserve(&sp->m_indices32, cap, 4, 1);
+            cap = (total < cap) ? cap : total;
+            hkArrayUtil::_reserve(&sp->m_indices32, cap, 4);
         }
         sp->m_indices32.m_size = total;
         hkUint32* idst = sp->m_indices32.m_data + old;
@@ -778,7 +780,7 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
         if (p.m_materialType == 1) {
             if (p.m_materialIndexStride == 0) {
                 if (sp->m_materialIndices8.m_size == sp->m_materialIndices8.capacity())
-                    hkArrayUtil::_reserveMore(&sp->m_materialIndices8, 1, 1);
+                    hkArrayUtil::_reserveMore(&sp->m_materialIndices8, 1);
                 int old = sp->m_materialIndices8.m_size;
                 sp->m_materialIndices8.m_data[old] = *(const hkUchar*)matIdx;
                 sp->m_materialIndices8.m_size = old + 1;
@@ -788,9 +790,8 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
                 int total = p.m_numTriangles + old;
                 if (sp->m_materialIndices8.capacity() < total) {
                     int cap = sp->m_materialIndices8.capacity() * 2;
-                    if (cap <= total)
-                        cap = total;
-                    hkArrayUtil::_reserve(&sp->m_materialIndices8, cap, 1, 1);
+                    cap = (total < cap) ? cap : total;
+                    hkArrayUtil::_reserve(&sp->m_materialIndices8, cap, 1);
                 }
                 sp->m_materialIndices8.m_size = total;
                 hkUchar* d = sp->m_materialIndices8.m_data + old;
@@ -807,7 +808,7 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
             }
         } else if (p.m_materialIndexStride == 0) {
             if (sp->m_materialIndices16.m_size == sp->m_materialIndices16.capacity())
-                hkArrayUtil::_reserveMore(&sp->m_materialIndices16, 2, 1);
+                hkArrayUtil::_reserveMore(&sp->m_materialIndices16, 2);
             int old = sp->m_materialIndices16.m_size;
             sp->m_materialIndices16.m_data[old] = *(const hkUint16*)matIdx;
             sp->m_materialIndices16.m_size = old + 1;
@@ -817,9 +818,8 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
             int total = p.m_numTriangles + old;
             if (sp->m_materialIndices16.capacity() < total) {
                 int cap = sp->m_materialIndices16.capacity() * 2;
-                if (cap <= total)
-                    cap = total;
-                hkArrayUtil::_reserve(&sp->m_materialIndices16, cap, 2, 1);
+                cap = (total < cap) ? cap : total;
+                hkArrayUtil::_reserve(&sp->m_materialIndices16, cap, 2);
             }
             sp->m_materialIndices16.m_size = total;
             hkUint16* d = sp->m_materialIndices16.m_data + old;
@@ -857,9 +857,8 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
         int total = p.m_numMaterials + old;
         if (sp->m_materials.capacity() < total) {
             int cap = sp->m_materials.capacity() * 2;
-            if (cap <= total)
-                cap = total;
-            hkArrayUtil::_reserve(&sp->m_materials, cap, 4, 1);
+            cap = (total < cap) ? cap : total;
+            hkArrayUtil::_reserve(&sp->m_materials, cap, 4);
         }
         hkUint32* d = sp->m_materials.m_data;
         sp->m_materials.m_size = total;
@@ -877,7 +876,7 @@ void hkStorageMeshShape::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpar
         dst->m_materials = sp->m_materials.m_data;
     } else {
         if (sp->m_materials.m_size == sp->m_materials.capacity())
-            hkArrayUtil::_reserveMore(&sp->m_materials, 4, 1);
+            hkArrayUtil::_reserveMore(&sp->m_materials, 4);
         int old = sp->m_materials.m_size;
         sp->m_materials.m_data[old] = *(const hkUint32*)p.m_materials;
         sp->m_materials.m_size = old + 1;

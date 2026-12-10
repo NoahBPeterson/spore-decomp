@@ -16,16 +16,17 @@ typedef long           LONG;
 // --- kernel32 imports used by the semaphore code -----------------------------
 // Spore calls every one of these through the IAT (call dword ptr [0x13cc1xx]),
 // so they are declared as imported function pointers, not as plain functions.
+// kernel32 imports, called through the IAT (call dword ptr [0x13cc1xx])
 extern "C" {
-    extern HANDLE (__stdcall *CreateSemaphoreA)(void* sa, LONG max, LONG initial, const char* name);
-    extern DWORD (__stdcall *WaitForSingleObject)(HANDLE h, DWORD ms);
-    extern BOOL (__stdcall *ReleaseSemaphore)(HANDLE h, LONG count, LONG* prev);
-    extern BOOL (__stdcall *CloseHandle)(HANDLE h);
-    extern LONG (__stdcall *InterlockedIncrement)(volatile LONG* p);
-    extern LONG (__stdcall *InterlockedDecrement)(volatile LONG* p);
-    extern LONG (__stdcall *InterlockedExchange)(volatile LONG* p, LONG v);
-    extern LONG (__stdcall *InterlockedExchangeAdd)(volatile LONG* p, LONG v);
-    extern LONG (__stdcall *InterlockedCompareExchange)(volatile LONG* p, LONG exch, LONG comp);
+    __declspec(dllimport) HANDLE __stdcall CreateSemaphoreA(void* sa, LONG initial, LONG max, const char* name);
+    __declspec(dllimport) DWORD  __stdcall WaitForSingleObject(HANDLE h, DWORD ms);
+    __declspec(dllimport) BOOL   __stdcall ReleaseSemaphore(HANDLE h, LONG count, LONG* prev);
+    __declspec(dllimport) BOOL   __stdcall CloseHandle(HANDLE h);
+    __declspec(dllimport) LONG   __stdcall InterlockedIncrement(volatile LONG* p);
+    __declspec(dllimport) LONG   __stdcall InterlockedDecrement(volatile LONG* p);
+    __declspec(dllimport) LONG   __stdcall InterlockedExchange(volatile LONG* p, LONG v);
+    __declspec(dllimport) LONG   __stdcall InterlockedExchangeAdd(volatile LONG* p, LONG v);
+    __declspec(dllimport) LONG   __stdcall InterlockedCompareExchange(volatile LONG* p, LONG exch, LONG comp);
 }
 extern "C" int __cdecl strncpy_s_dummy(void);
 
@@ -66,7 +67,6 @@ class Semaphore { public:
 };
 
 DWORD GetThreadTime(void);                                        // 0x011ec7f0
-void  RwSemaphoreData_UpdateCancelCount(RwSemaphoreData* d, int n); // 0x011ed350
 void __fastcall CloseHandleIfSet(HANDLE* h);                      // 0x011ed3f0
 
 } } }
@@ -328,29 +328,32 @@ uint* rw::core::stdc::Memset32(uint* dst, uint value, uint size)
 // 0x011ed350: rw::core::thread::RwSemaphoreData::UpdateCancelCount
 // ---------------------------------------------------------------------------
 // @ 0x011ed350
-void rw::core::thread::RwSemaphoreData_UpdateCancelCount(RwSemaphoreData* d, int n)
+void rw::core::thread::Semaphore::UpdateCancelCount(int n)
 {
-    if (n <= 0)
-        return;
-    LONG cur = d->mnCount;
-    if (cur >= 0)
-        goto tail;
-    for (;;) {
-        LONG want = cur + n;
-        if (want > 0)
-            want = 0;
-        LONG got = InterlockedCompareExchange(&d->mnCount, want, cur);
-        if (got == cur) {
-            n = n + (got - want);
-            break;
-        }
-        cur = got;
-        if (got >= 0)
-            break;
-    }
-tail:
     if (n > 0)
-        InterlockedExchangeAdd(&d->mnCancelCount, n);
+    {
+        LONG cur = mSemaphoreData.mnCount;
+        if (cur < 0)
+        {
+            for (;;)
+            {
+                LONG want = cur + n;
+                if (want > 0)
+                    want = 0;
+                LONG got = InterlockedCompareExchange(&mSemaphoreData.mnCount, want, cur);
+                if (got == cur)
+                {
+                    n = n + (got - want);
+                    break;
+                }
+                cur = got;
+                if (got >= 0)
+                    break;
+            }
+        }
+        if (n > 0)
+            InterlockedExchangeAdd(&mSemaphoreData.mnCancelCount, n);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -380,12 +383,12 @@ byte rw::core::thread::Semaphore::Init(const void* p)
             byte intra = *(const byte*)(pp + 4);
             mSemaphoreData.mbIntraProcess = intra;
             if (intra != 0) {
-                mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0x3fffffff, 0, 0);
+                mSemaphoreData.mhSemaphore = CreateSemaphoreA(0, 0, 0x3fffffff, 0);
             } else {
                 const char* nm = pp + 5;
                 const char* name = (*nm != 0) ? nm : 0;
                 mSemaphoreData.mhSemaphore =
-                    CreateSemaphoreA(0, 0x3fffffff, mSemaphoreData.mnCount, name);
+                    CreateSemaphoreA(0, mSemaphoreData.mnCount, 0x3fffffff, name);
             }
             result = mSemaphoreData.mhSemaphore != 0;
         }

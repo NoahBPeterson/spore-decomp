@@ -73,6 +73,9 @@ void __cdecl RBTreeInsert(int node, int parent, int where, int dir);
 void __cdecl FUN_00b93c60_n(int a, void* b);
 void*__cdecl cSPUILayout_FindWindowByID(void* layout, int id, int b);
 
+void __cdecl FUN_00ec8050(void* v);                      // 0x00ec8050
+void __cdecl FUN_00ec88e0(int cmd, void* v, void* v2);   // 0x00ec88e0
+void __cdecl FUN_00ec8970(int cmd, void* v);             // 0x00ec8970
 // generic nuke on a rbtree node
 void __cdecl DoNukeSubtree(int node);
 
@@ -467,25 +470,89 @@ int* TreeFind2::FUN_00ec9820(int* param_2)
 }
 
 // ------------------------------------------------------------------ 0x00ec98d0
+struct IntVec_00ec98d0 {
+    int* begin;
+    int* end;
+    void erase(int* first, int* last)
+    {
+        memcpy(first, last, (char*)end - (char*)last);
+        end -= (last - first);
+    }
+};
+struct RbTree_00ec98d0 {
+    int pad0;
+    int head;
+    int* leftmost;
+    int* root;
+    char color;
+    int count;
+    int pad18;
+    void __thiscall Nuke(int* node);   // 0x005d9320
+    void reset()
+    {
+        leftmost = &head;
+        root = 0;
+        color = 0;
+        count = 0;
+        head = (int)&head;
+    }
+};
+struct MapObj_00ec98d0 {
+    int pad0;
+    IntVec_00ec98d0 v;
+    int pad0c[3];
+    RbTree_00ec98d0 t[4];
+};
+
 // @ 0x00ec98d0
 void FUN_00ec98d0(void)
 {
-    int* r = g_16c757c;
-    int* v = (int*)r[1];
-    v[0] = v[1];
-    // clear one subtree then reset several maps to empty
-    DoNukeSubtree(r[9]);
-    r[8] = (int)(r + 7); r[9] = 0; *((char*)r + 0x28) = 0; r[0xb] = 0;
-    r[7] = (int)(r + 7);
-    DoNukeSubtree(r[0x10]);
-    r[0xf] = (int)(r + 0xe); r[0x10] = 0; *((char*)r + 0x44) = 0; r[0x12] = 0;
-    r[0xe] = (int)(r + 0xe);
-    DoNukeSubtree(r[0x17]);
-    r[0x16] = (int)(r + 0x15); r[0x17] = 0; *((char*)r + 0x60) = 0; r[0x19] = 0;
-    r[0x15] = (int)(r + 0x15);
-    DoNukeSubtree(r[0x1e]);
-    r[0x1d] = (int)(r + 0x1c); r[0x1e] = 0; *((char*)r + 0x7c) = 0; r[0x20] = 0;
-    r[0x1c] = (int)(r + 0x1c);
+    int key;
+    IntVec_00ec98d0* v = &((MapObj_00ec98d0*)g_16c757c)->v;
+    v->erase(v->begin, v->end);
+    {
+        RbTree_00ec98d0* t = &((MapObj_00ec98d0*)g_16c757c)->t[0];
+        t->Nuke(t->root);
+        t->reset();
+    }
+    {
+        RbTree_00ec98d0* t = &((MapObj_00ec98d0*)g_16c757c)->t[1];
+        t->Nuke(t->root);
+        t->reset();
+    }
+    {
+        RbTree_00ec98d0* t = &((MapObj_00ec98d0*)g_16c757c)->t[2];
+        t->Nuke(t->root);
+        t->reset();
+    }
+    {
+        RbTree_00ec98d0* t = &((MapObj_00ec98d0*)g_16c757c)->t[3];
+        t->Nuke(t->root);
+        t->head = (int)&t->head;
+        t->leftmost = &t->head;
+        t->root = 0;
+        t->color = 0;
+        t->count = 0;
+    }
+    if (g_16c757c[0] != 0) {
+        FUN_00ec8050(g_16c757c + 1);
+        for (int* it = (int*)g_16c757c[1]; it != (int*)g_16c757c[2]; ++it) {
+            int cur = *it;
+            key = cur;
+            int* a = ((TreeFind*)((char*)g_16c757c + 0x34))->FUN_00ec9530(&key);
+            int* b = ((TreeFind*)((char*)g_16c757c + 0x18))->FUN_00ec9530(&key);
+            FUN_00ec88e0(cur, b, a);
+            int* c = ((TreeFind2*)((char*)g_16c757c + 0x50))->FUN_00ec9820(&key);
+            FUN_00ec8970(cur, c);
+            for (int* q = (int*)c[0]; q != (int*)c[1]; ++q) {
+                int k2 = *q;
+                key = k2;
+                int* d = ((TreeFind*)((char*)g_16c757c + 0x6c))->FUN_00ec9530(&key);
+                if (d[0] == d[1])
+                    FUN_00ec8e50(k2, (int)((TreeFind*)((char*)g_16c757c + 0x6c))->FUN_00ec9530(&key));
+            }
+        }
+    }
 }
 
 // ------------------------------------------------------------------ 0x00ec9a80

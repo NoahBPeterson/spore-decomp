@@ -7,3 +7,4 @@
 0075b830 1690 flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; complete keyframe-pair nlerp/slerp + translation lerp; written with SSE intrinsics, instruction selection and register allocation differ
 0075c070 2004 complete RebuildBlend (scalar form of the original 4-wide SSE matrix product + matrix stack + MatrixToQuat); flags /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast; original is hand-vectorized (__m128), frame 0x11d4 vs 0x10d4
 0075ca60 791 complete UpdateBlend (weighted blend + additive quaternion layers, scalar); original uses a 16-byte-aligned frame with spilled vector temps (1204 vs ~1011 bytes) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+0075cf20  -  other: body written (link/bodies-13); bytes differ from retail, mostly EH state stores / register choice

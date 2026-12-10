@@ -184,10 +184,11 @@ int   __cdecl EA_ReadBlock(void* io, void* p, int n);                           
 int   __cdecl EA_ReadUint32(void* io, void* p, int n, int f);                       // 0x0093a780
 int   __cdecl EA_ReadUint16(void* io, void* p, int n, int f);                       // 0x0093a700
 int   __cdecl BinaryFindPixelShader(const char* key, const void* begin, unsigned count); // 0x006fdab0
-struct PixelFragRecordVec { void PushBack(); };                                      // 0x006fb0e0 (this = the record vector global in ecx)
+void  __cdecl PixelFrag_PushBack();                                                 // 0x006fb0e0
 __declspec(noinline) char* __cdecl SP_TextCopy(char* d, const char* s);             // 0x006fd9a0
 extern "C" void StringSetCapacity();                                                // 0x0047d240
 extern "C" void FragVecSetCapacity();                                               // 0x006fc540
+void  __cdecl Vec130Resize(void* vec, unsigned n);                                  // 0x006ff060
 void  __cdecl VecU8DoInsertValues();                                                // 0x004c10e0
 
 void  __cdecl BuildVsName(int a, int b);                                            // 0x006fe3c0
@@ -642,7 +643,7 @@ __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
             idx = BinaryFindPixelShader(key, records, (unsigned)count);
         }
         idx = -1 - idx;
-        ((PixelFragRecordVec*)&gVsRecordsBegin)->PushBack();
+        PixelFrag_PushBack();
         if (idx < count)
             memmove(&records[idx + 1], &records[idx], (size_t)((count - idx) * sizeof(VsRecord)));
         VsRecord* rec = &records[idx];
@@ -766,7 +767,7 @@ void __cdecl ReadVSFragments(void* io)
     unsigned count;
     EA_ReadUint32(io, &version, 1, 0);
     EA_ReadUint32(io, &count, 1, 0);
-    ((Vec130*)gVertexShaderBegin)->Resize(count);
+    ((void(__thiscall*)(void*, unsigned))Vec130Resize)(&gVsRecordsBegin, count);
     if ((int)(count + 0x10) > (int)gMaxVsCount)
         gMaxVsCount = count + 0x10;
     VecU8 buf;

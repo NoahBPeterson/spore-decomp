@@ -153,7 +153,7 @@ struct NString {                           // eastl::basic_string (0x10)
     void assign(const void* first, const void* last);     // 0x00454cb0
 };
 
-struct cBrushEffectCommand {               // (anonymous)::cBrushEffectCommand, 0x160
+struct AppPropsFields {                    // 0x40 bytes
     void* vtbl;                            // +0x00
     void* mComponent;                      // +0x04
     uint32 pad08[10];                      // +0x08..+0x30
@@ -161,6 +161,18 @@ struct cBrushEffectCommand {               // (anonymous)::cBrushEffectCommand, 
     uint32 pad34;                          // +0x34
     uint32 mStateID;                       // +0x38
     uint32 pad3c;                          // +0x3c
+    AppPropsFields();                      // 0x0083cdd0
+};
+
+struct VtblObj;
+extern VtblObj kBrushEffectCmdVtbl;        // 0x0148decc
+extern "C" void FUN_00b51bc6();              // 0x00b51bc6  (stored at +0x38, a function address)
+struct cBrushEffectBase : AppPropsFields {
+    cBrushEffectBase() { vtbl = (void*)&kBrushEffectCmdVtbl; mStateID = (uint32)(uintptr_t)FUN_00b51bc6; }
+};
+
+struct cBrushEffectCommand : cBrushEffectBase {   // (anonymous)::cBrushEffectCommand, 0x160
+    cBrushEffectCommand();                 // inline in retail
     cTerrainBrushDescription mDesc;        // +0x40
     void* pad148;                          // +0x148
     uint32 pad14c;                         // +0x14c
@@ -354,6 +366,18 @@ extern VtblObj kBrushCreateVtbl;                     // 0x0148e714
 extern VtblObj kBrushCreateVtbl2;                    // 0x0148e710
 extern VtblObj kBrushEffectCmdVtbl;                  // 0x0148decc
 extern VtblObj kGroupBrushCmdVtbl;                   // 0x0148deb0
+extern char g_empty1667bac[];                        // 0x01667bac  empty eastl string (its end is +1)
+
+cBrushEffectCommand::cBrushEffectCommand()
+{
+    mDescName.mpBegin = g_empty1667bac;
+    mDescName.mpEnd = g_empty1667bac;
+    mDescName.mpCapacity = g_empty1667bac + 1;
+}
+
+struct cGroupBrushCommand : cCommandBase {         // (anonymous) group command, 0x10
+    cGroupBrushCommand() { vtbl = &kGroupBrushCmdVtbl; }
+};
 
 // ============================================================ functions =====
 // @ 0x00f4aaf0
@@ -394,15 +418,15 @@ void SWARM_TerrainBrushAddCommands(Registrar* groups, Registrar* commands)
 {
     cBrushEffectCommand* c =
         new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand;
-    commands->RegisterKey(&g15b09a4, c);
+    commands->RegisterKey(g15b09a4, c);
 
     c = new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand;
-    commands->RegisterKey(&g15b09a8, c);
+    commands->RegisterKey(g15b09a8, c);
 
-    groups->RegisterGroup(&g15b099c, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cCommandBase);
-    groups->RegisterGroup(&g15b09a4, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cCommandBase);
-    groups->RegisterGroup(&g15b09a0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cCommandBase);
-    groups->RegisterGroup(&g15b09a8, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cCommandBase);
+    groups->RegisterGroup(g15b099c, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
+    groups->RegisterGroup(g15b09a4, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
+    groups->RegisterGroup(g15b09a0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
+    groups->RegisterGroup(g15b09a8, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
 }
 
 // @ 0x00f4adf0

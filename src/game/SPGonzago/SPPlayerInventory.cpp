@@ -437,6 +437,7 @@ class cSpaceInventoryItem;
 struct RawPtrVec;
 bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem);  // 0x00c87090
 bool WriteItemList(void* pStream, RawPtrVec* pItems);                // 0x00c875f0
+extern "C" void FUN_00c2e4e0();   // 0x00c2e4e0, the f2c slot callback
 void FUN_00c87630();
 void FUN_00c87c00();
 void FUN_00c87f80();
@@ -1159,7 +1160,7 @@ void PropTableInit_99700()
     d.name = "mUnlockableTools"; d.hash = 0x3851188u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c87f80;
-    d.f28 = (void*)&FUN_00c87c00; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&FUN_00c87c00; d.f2c = (void*)&FUN_00c2e4e0;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteItemList;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x4cu;
@@ -1168,7 +1169,7 @@ void PropTableInit_99700()
     d.name = "mUpgradedToolIds"; d.hash = 0x6786ec4u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c95780;
-    d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&FUN_00c2e4e0;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&SP::AlwaysTrue;
     d.f38 = (void*)&FUN_00c6c4e0;
     d.offset = 0x74u;
@@ -1177,7 +1178,7 @@ void PropTableInit_99700()
     d.name = "mpDropCargoTool"; d.hash = 0x61c7e21u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00bceb00;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x88u;
@@ -1186,7 +1187,7 @@ void PropTableInit_99700()
     d.name = "mpActiveTool"; d.hash = 0x61c7e4au;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00bceb00;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x8cu;
@@ -1195,7 +1196,7 @@ void PropTableInit_99700()
     d.name = "mpActiveCargoItem"; d.hash = 0x61c7e5du;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c87630;
-    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&FUN_00bd1780; d.f2c = (void*)&FUN_00c2e4e0;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&FUN_00ac8050;
     d.offset = 0x90u;

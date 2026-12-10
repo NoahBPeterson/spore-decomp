@@ -1424,8 +1424,7 @@ bool GenOwner::InitGenerators()
     if (mGenerator.mpObject == 0) {
         StringCmdGeneratorData* p = new StringCmdGeneratorData();
         mGenerator = p;
-        if (mGenerator.mpObject)
-            ((IRefCounted*)mGenerator.mpObject)->Init();
+        ((IRefCounted*)mGenerator.mpObject)->Init();
     }
     return true;
 }
@@ -1436,15 +1435,13 @@ bool CommandServerImpl::InitDispatchers()
     if (!HasSet()) {
         cMessageCommandDispatcher* d = new cMessageCommandDispatcher();
         mpMessageCommandDispatcher = d;
-        if (mpMessageCommandDispatcher.mpObject)
-            ((IRefCounted*)mpMessageCommandDispatcher.mpObject)->Init();
+        ((IRefCounted*)mpMessageCommandDispatcher.mpObject)->Init();
         SetDispatcher((IRefCounted*)mpMessageCommandDispatcher.mpObject);
     }
     {
         StringCmdGeneratorData* g = new StringCmdGeneratorData();
         mpStringCommandGenerator = g;
-        if (mpStringCommandGenerator.mpObject)
-            ((IRefCounted*)mpStringCommandGenerator.mpObject)->Init();
+        ((IRefCounted*)mpStringCommandGenerator.mpObject)->Init();
         SetGenerator((IRefCounted*)mpStringCommandGenerator.mpObject);
     }
     return true;

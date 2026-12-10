@@ -26,7 +26,7 @@ void  __cdecl EastlFree(void* p);                                    // 0x00f473
 
 // eastl::uninitialized_copy(first, last, dest): the destination travels as a writable
 // iterator (its address), which is how cl compiles the call.
-void __cdecl UninitializedCopy(Rec16** dest, Rec16* first, Rec16* last, int unused);   // 0x007f1890
+void __cdecl UninitializedCopy(Rec16** pResult, Rec16* first, Rec16* last, Rec16* dest, int tag);   // 0x007f1890
 
 struct Allocator16 {        // EASTL allocator at this+0x0c (name 0x013f2150, file 0x013ebb38)
     unsigned int mA;        // +0x00
@@ -42,37 +42,31 @@ struct Vec16 {
     Rec16*     mpCapacity;  // +0x08
     Allocator16 mAllocator; // +0x0c
 
-    void assign(Rec16* first, Rec16* last);
-    Rec16* DoAssign(Rec16* first, Rec16* last);     // 0x0089a510
+    void assign(Rec16* first, Rec16* last, int tag);   // 0x0089AE20  ret 0xc
+    Rec16* DoAssign(size_type n, Rec16* first, Rec16* last);     // 0x0089A510
 };
 
 // @ 0x0089ae20
-void Vec16::assign(Rec16* first, Rec16* last)
+void Vec16::assign(Rec16* first, Rec16* last, int tag)
 {
-    Rec16* begin = *(Rec16**)this;
     const size_type n = (size_type)(last - first);
-    if (n > (size_type)(mpCapacity - begin)) {
-        Rec16* p = DoAssign(first, last);
+    if (n > (size_type)(mpCapacity - mpBegin)) {
+        Rec16* p = DoAssign(n, first, last);
         Rec16* b = mpBegin;
-        if (b != 0 && b != mpCapacity)
+        if (b != 0 && b != (Rec16*)mAllocator.mB)
             EastlFree(b);
         Rec16* end = (Rec16*)((char*)p + (n << 4));
         mpBegin = p;
         mpCapacity = end;
         mpEnd = end;
+    } else if (n > (size_type)(mpEnd - mpBegin)) {
+        const size_type oldSize = (size_type)(mpEnd - mpBegin);
+        Rec16* mid = first + oldSize;
+        ClearRange16(first, mid, mpBegin);
+        Rec16* out;
+        UninitializedCopy(&out, mid, last, mpEnd, tag);
+        mpEnd = out;
     } else {
-        const size_type oldSize = (size_type)(mpEnd - begin);
-        if (n > oldSize) {
-            Rec16* p = (Rec16*)((char*)begin + (oldSize << 4));
-            p = (Rec16*)ClearRange16(p, last, first);
-            mpEnd = p;
-        } else {
-            Rec16* p = (Rec16*)((char*)begin + (n << 4));
-            p = (Rec16*)ClearRange16(p, last, first);
-            Rec16* cur = p;
-            Rec16* end = mpEnd;
-            UninitializedCopy(&cur, p, end, 0);
-            mpEnd = cur;
-        }
+        mpEnd = (Rec16*)ClearRange16(first, last, mpBegin);
     }
 }

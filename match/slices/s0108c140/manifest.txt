@@ -6,3 +6,4 @@ slices/s0108c140/s0108c140.cpp  ?addOverlappingCollidable@hkSimpleShapePhantom@@
 slices/s0108c140/s0108c140.cpp  ??0hkSimpleShapePhantom@@QAE@PBVhkShape@@ABVhkTransform@@I@Z  0108c750  /vc71 /O2 /MD /Gy /TP
 slices/s0108c140/s0108c140.cpp  ??1hkSimpleShapePhantom@@UAE@XZ  0108c790  /vc71 /O2 /MD /Gy /TP
 slices/s0108c140/s0108c140.cpp  ?calcStatistics@hkSimpleShapePhantom@@UBEXPAVhkStatisticsCollector@@@Z  0108c670  /vc71 /O2 /MD /Gy /TP
+slices/s0108c140/s0108c140.cpp  ?clone@hkSimpleShapePhantom@@UBEPAV1@XZ  0108c7e0  /vc71 /O2 /MD /Gy /TP

@@ -373,7 +373,8 @@ extern void WriteTextULong();           // 0x00694fa0
 extern void ToXmlULong();               // 0x0057ce00
 extern void WriteTextKey();             // 0x00694f00
 extern void ToXmlKey();                 // 0x00675ca0
-extern void ReadSolarSystem();          // 0x00c8bfa0
+extern "C" void FUN_00c8bfa0();          // 0x00c8bfa0 ReadSolarSystem
+extern "C" void FUN_00c2e4e0();          // 0x00c2e4e0 parse no-op
 extern void WriteSolarSystem();         // 0x01006600
 extern void WriteTextSolarSystem();     // 0x00692fb0
 extern void ValidSolarSystem();         // 0x00fd9e80
@@ -838,89 +839,105 @@ void SP_GenerateNewStarName(cStar* star)
 // @ 0x013547b0
 void InitAttributeTable()
 {
-    cAttributeDesc d;
+    {
+        cAttributeDesc d;
+        d.mpName = "mPrimaryType";
+        d.mpKey = (const char*)0x041f80ad;
+        d.mUnk18 = 0;
+        d.mUnk1c = 0;
+        d.mpDefaultOffset = &DefaultOffset;
+        d.mpRead = &Read4Int;
+        d.mpWrite = &Write4;
+        d.mpParse = &ParseLong;
+        d.mpTextWrite = &WriteTextLong;
+        d.mpValid = &AlwaysValid;
+        d.mpToXml = &ToXmlInt;
+        d.mOffset = 0x34;
+        gAttributeTable[0] = d;
+    }
 
-    d.mpName = (const char*)0x01473a38;
-    d.mpKey = (const char*)0x041f80ad;
-    d.mUnk18 = 0;
-    d.mUnk1c = 0;
-    d.mpDefaultOffset = &DefaultOffset;
-    d.mpRead = &Read4Int;
-    d.mpWrite = &Write4;
-    d.mpParse = &ParseLong;
-    d.mpTextWrite = &WriteTextLong;
-    d.mpValid = &AlwaysValid;
-    d.mpToXml = &ToXmlInt;
-    d.mOffset = 0x34;
-    gAttributeTable[0] = d;
+    {
+        cAttributeDesc d;
+        d.mpName = "mSecondaryType";
+        d.mpKey = (const char*)0x041f80b0;
+        d.mUnk18 = 0;
+        d.mUnk1c = 0;
+        d.mpDefaultOffset = &DefaultOffset;
+        d.mpRead = &Read4Int;
+        d.mpWrite = &Write4;
+        d.mpParse = &ParseLong;
+        d.mpTextWrite = &WriteTextLong;
+        d.mpValid = &AlwaysValid;
+        d.mpToXml = &ToXmlInt;
+        d.mOffset = 0x38;
+        gAttributeTable[1] = d;
+    }
 
-    d.mpName = (const char*)0x01473a28;
-    d.mpKey = (const char*)0x041f80b0;
-    d.mUnk18 = 0;
-    d.mUnk1c = 0;
-    d.mpDefaultOffset = &DefaultOffset;
-    d.mpRead = &Read4Int;
-    d.mpWrite = &Write4;
-    d.mpParse = &ParseLong;
-    d.mpTextWrite = &WriteTextLong;
-    d.mpValid = &AlwaysValid;
-    d.mpToXml = &ToXmlInt;
-    d.mOffset = 0x38;
-    gAttributeTable[1] = d;
+    {
+        cAttributeDesc d;
+        d.mpName = "mActivatedPlanets";
+        d.mpKey = (const char*)0x03755020;
+        d.mUnk18 = 0;
+        d.mUnk1c = 0;
+        d.mpDefaultOffset = &DefaultOffset;
+        d.mpRead = &ReadULong;
+        d.mpWrite = &WriteULong;
+        d.mpParse = &ParseULong;
+        d.mpTextWrite = &WriteTextULong;
+        d.mpValid = &AlwaysValid;
+        d.mpToXml = &ToXmlULong;
+        d.mOffset = 0x3c;
+        gAttributeTable[2] = d;
+    }
 
-    d.mpName = (const char*)0x01473a14;
-    d.mpKey = (const char*)0x03755020;
-    d.mUnk18 = 0;
-    d.mUnk1c = 0;
-    d.mpDefaultOffset = &DefaultOffset;
-    d.mpRead = &ReadULong;
-    d.mpWrite = &WriteULong;
-    d.mpParse = &ParseULong;
-    d.mpTextWrite = &WriteTextULong;
-    d.mpValid = &AlwaysValid;
-    d.mpToXml = &ToXmlULong;
-    d.mOffset = 0x3c;
-    gAttributeTable[2] = d;
+    {
+        cAttributeDesc d;
+        d.mpName = "mKey";
+        d.mpKey = (const char*)0x0355fa98;
+        d.mUnk18 = 0;
+        d.mUnk1c = 0;
+        d.mpDefaultOffset = &DefaultOffset;
+        d.mpRead = &Read4Int;
+        d.mpWrite = &Write4;
+        d.mpParse = &ParseULong;
+        d.mpTextWrite = &WriteTextKey;
+        d.mpValid = &AlwaysValid;
+        d.mpToXml = &ToXmlKey;
+        d.mOffset = 0x4c;
+        gAttributeTable[3] = d;
+    }
 
-    d.mpName = (const char*)0x01465750;
-    d.mpKey = (const char*)0x0355fa98;
-    d.mUnk18 = 0;
-    d.mUnk1c = 0;
-    d.mpDefaultOffset = &DefaultOffset;
-    d.mpRead = &Read4Int;
-    d.mpWrite = &Write4;
-    d.mpParse = &ParseULong;
-    d.mpTextWrite = &WriteTextKey;
-    d.mpValid = &AlwaysValid;
-    d.mpToXml = &ToXmlKey;
-    d.mOffset = 0x4c;
-    gAttributeTable[3] = d;
+    {
+        cAttributeDesc d;
+        d.mpName = "mSolarSystem";
+        d.mpKey = (const char*)0x039d4a3f;
+        d.mUnk18 = 0;
+        d.mUnk1c = 0;
+        d.mpDefaultOffset = &DefaultOffset;
+        d.mpRead = &FUN_00c8bfa0;
+        d.mpWrite = &WriteSolarSystem;
+        d.mpParse = &FUN_00c2e4e0;
+        d.mpTextWrite = &WriteTextSolarSystem;
+        d.mpValid = &ValidSolarSystem;
+        d.mpToXml = &ToXmlSolarSystem;
+        d.mOffset = 0x40;
+        gAttributeTable[4] = d;
+    }
 
-    d.mpName = (const char*)0x01473a04;
-    d.mpKey = (const char*)0x039d4a3f;
-    d.mUnk18 = 0;
-    d.mUnk1c = 0;
-    d.mpDefaultOffset = &DefaultOffset;
-    d.mpRead = &ReadSolarSystem;
-    d.mpWrite = &WriteSolarSystem;
-    d.mpParse = &NoOp;
-    d.mpTextWrite = &WriteTextSolarSystem;
-    d.mpValid = &ValidSolarSystem;
-    d.mpToXml = &ToXmlSolarSystem;
-    d.mOffset = 0x40;
-    gAttributeTable[4] = d;
-
-    d.mpName = (const char*)0x014739f0;
-    d.mpKey = (const char*)0x056cfe97;
-    d.mUnk18 = 0;
-    d.mUnk1c = 0;
-    d.mpDefaultOffset = &DefaultOffset;
-    d.mpRead = &ReadULong;
-    d.mpWrite = &WriteULong;
-    d.mpParse = &ParseULong;
-    d.mpTextWrite = &WriteTextULong;
-    d.mpValid = &AlwaysValid;
-    d.mpToXml = &ToXmlULong;
-    d.mOffset = 0x44;
-    gAttributeTable[5] = d;
+    {
+        cAttributeDesc d;
+        d.mpName = "mPlayerCanCapture";
+        d.mpKey = (const char*)0x056cfe97;
+        d.mUnk18 = 0;
+        d.mUnk1c = 0;
+        d.mpDefaultOffset = &DefaultOffset;
+        d.mpRead = &ReadULong;
+        d.mpWrite = &WriteULong;
+        d.mpParse = &ParseULong;
+        d.mpTextWrite = &WriteTextULong;
+        d.mpValid = &AlwaysValid;
+        d.mpToXml = &ToXmlULong;
+        d.mOffset = 0x44;
+        gAttributeTable[5] = d;
+    }
 }

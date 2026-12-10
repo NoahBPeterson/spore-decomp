@@ -1,4 +1,5 @@
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "EA/Stopwatch.h"
 #include "EA/LimitStopwatch.h"
 
@@ -36,7 +37,8 @@ void EA::Stopwatch::SetUnits(int units)
     case 0:
         break;
     case 1:
-        mfStopwatchCyclesToUnitsCoefficient = (float)mnStopwatchFrequency / (float)mnCPUFrequency;
+        if (mnStopwatchFrequency != mnCPUFrequency)
+            mfStopwatchCyclesToUnitsCoefficient = (float)((double)mnStopwatchFrequency / (double)mnCPUFrequency);
         break;
     case 2:
         mfStopwatchCyclesToUnitsCoefficient = mfStopwatchCyclesToNanosecondsCoefficient;
@@ -107,7 +109,8 @@ void EA::LimitStopwatch::SetTimeLimit(unsigned int ms, bool start)
 {
     int64_t now;
     QueryPerformanceCounter(&now);
-    int64_t ticks = (int64_t)((double)ms / (double)mfStopwatchCyclesToUnitsCoefficient);
+    // retail rounds with fld/fistp (round to nearest), as the helper does
+    int64_t ticks = X87RoundToInt64((float)((double)ms / (double)mfStopwatchCyclesToUnitsCoefficient));
     mnEndTime = ticks + now;
     if (start && mnStartTime == 0) {
         if (mnUnits == 1) {

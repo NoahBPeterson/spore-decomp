@@ -345,9 +345,9 @@ struct NounObj {
 };
 void* __cdecl GameNounManager_GetAvatar(void* pNoun);                     // 0x00b1fdb0
 void* __cdecl GetStringFromId(void* out, uint32_t id, int flag, void* pString);   // 0x00b6ec50
-void* __cdecl FUN_00401090(void* pData);                    // 0x00401090
+void* __cdecl FUN_00401090();                               // 0x00401090 (no arguments)
 void* __fastcall FUN_004df400(void* pData);                 // 0x004df400 (ecx=pData)
-unsigned char __cdecl FUN_004eb930(void* pA);               // 0x004eb930
+unsigned char __cdecl FUN_004eb930(void* pA, void* pB);     // 0x004eb930 (DeclareParam const&, DeclareParam const&)
 extern wchar_t gEmptyString16[];                            // 0x01667bac
 class AssetDiscovery_Data {
 public:
@@ -1446,7 +1446,7 @@ void AssetDiscovery_Data::UpdateEnumValue()
         case 1: mEnumValue = 2; return;
         case 6: case 7:
             {
-                unsigned char r = FUN_004eb930(FUN_004df400(FUN_00401090(&mField_04)));
+                unsigned char r = FUN_004eb930(FUN_004df400(FUN_00401090()), &mField_04);
                 mEnumValue = (-(uint32_t)r & 0x7ffffffau) + 5;
             }
             return;

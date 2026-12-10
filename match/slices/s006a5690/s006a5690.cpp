@@ -72,7 +72,7 @@ public:
     virtual void* v000();                                                   // +0x00
     virtual void* v004();                                                   // +0x04
     virtual void* v008();                                                   // +0x08
-    virtual char  v00c(const void* pValue, void* pOut, uint32_t a, uint32_t b,
+    virtual bool  v00c(const void* pValue, void* pOut, uint32_t a, uint32_t b,
                        uint32_t c, uint32_t d);                             // +0x0c
     virtual void* v010();                                                   // +0x10
     virtual char  v014(const void* pKey, void** ppHeld);                    // +0x14
@@ -520,7 +520,7 @@ bool ArgMgr::FUN_006a60b0(int a, int b, void** out)
     MapIter iter;
     mMap.find(&iter, &key);
 
-    char ok = 0;
+    bool ok = false;
     if (iter.mpNode == mMap.end()) {
         ok = mpExprMgr->v00c(&value, out, 0, 0, 0, 0);
         if (ok) {
@@ -548,10 +548,10 @@ bool ArgMgr::FUN_006a60b0(int a, int b, void** out)
         if (handle != 0) {
             *out = (void*)handle;
             ((cRefObj*)handle)->Hold();
-            ok = 1;
+            ok = true;
         }
     }
-    return ok != 0;
+    return ok;
 }
 
 // ---------------------------------------------------------------------------

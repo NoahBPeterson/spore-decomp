@@ -1,3 +1,4 @@
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 // Slice s00f21850 (batch gold1) — SP drama-event / held-object helpers.
 // Module "Spore" (VS2008 SP1). /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 
@@ -22,7 +23,7 @@ extern "C" {
     int   FUN_00f3e8a0(unsigned int);
     int   FUN_00f27670();
     unsigned int FUN_00eede20(void*, void*, void*, ...);
-    unsigned int FUN_00f200c0(unsigned int, float);
+    float FUN_00f200c0(unsigned int, int);
     void  FUN_00eed0b0(unsigned int, void*, void*);
     void  FUN_00f20be0(void*, void*, unsigned int, unsigned int, unsigned int, unsigned int);
     void* FUN_00f20c60(void*, void*, unsigned int);
@@ -42,22 +43,81 @@ namespace eastl {
     void basic_string_DeallocateSelf();
 }
 
+struct Prop_00f21850 {
+    char pad[0x12];
+    unsigned short type;                       // +0x12
+    float* __thiscall GetFloat();              // 0x0041ea70
+    unsigned* __thiscall GetUInt();            // 0x0041ea00
+};
+typedef bool (__thiscall *HasPropFn_00f21850)(void* self, unsigned id, Prop_00f21850** out);
+
+// reads one float property of the property-manager entry, if present
+#define F21850_REF_RELEASE(p) ((void(__thiscall*)(void*))VFN((p), 4))((p))
+
 // @ 0x00f21850
-void FUN_00f21850(float* param_1, float* param_2, float* param_3, unsigned int param_4,
-                  unsigned int param_5, float* param_6)
+void FUN_00f21850(unsigned int* param_1, float* param_2, float* param_3, float* param_4,
+                  float* param_5, float* param_6)
 {
     *param_6 = 1.0f;
     *param_3 = 1.0f;
     *param_2 = 1.0f;
     void* local = 0;
-    void* piVar4 = (void*)SP_PropertyManager();
-    char cVar3 = ((char(__thiscall*)(void*, float, float, void**))VFN(piVar4, 0x2c))
-                     (piVar4, param_1[0], param_1[2], (void**)&local);
-    if (cVar3 == 0)
+    void* mgr = (void*)SP_PropertyManager();
+    if (local) {
+        void* t = local;
+        local = 0;
+        F21850_REF_RELEASE(t);
+    }
+    if (!((bool(__thiscall*)(void*, unsigned, unsigned, void**))VFN(mgr, 0x2c))(mgr, param_1[0], param_1[2], &local)) {
+        if (local)
+            F21850_REF_RELEASE(local);
         return;
-    *param_1 = *param_2;
-    *param_2 = *param_3;
-    (void)param_4; (void)param_5;
+    }
+    Prop_00f21850* prop;
+    void* o = local;
+    if (o) {
+        if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611535u, &prop) && prop->type == 0xd)
+            *param_6 = *prop->GetFloat();
+        o = local;
+        if (o) {
+            if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611549u, &prop) && prop->type == 0xd)
+                *param_2 = *prop->GetFloat();
+            o = local;
+            if (o) {
+                if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x761154fu, &prop) && prop->type == 0xd)
+                    *param_3 = *prop->GetFloat();
+                o = local;
+            }
+        }
+    }
+    *param_4 = *param_2;
+    *param_5 = *param_3;
+    if (param_1[9] != 2) {
+        if (local)
+            F21850_REF_RELEASE(local);
+        return;
+    }
+    unsigned kind;
+    if (local && ((HasPropFn_00f21850)VFN(local, 0x24))(local, DAT_016c83b8, &prop) && prop->type == 0xa)
+        kind = *prop->GetUInt();
+    else
+        kind = (unsigned)param_1;
+    float scale = FUN_00f200c0(param_1[0xb], (int)kind);
+    *param_6 = *param_6 * scale;
+    *param_2 = *param_2 * scale;
+    *param_3 = *param_3 * scale;
+    *param_4 = *param_2;
+    *param_5 = *param_3;
+    if (kind == 8 || kind == 0xf || kind == 0xb) {
+        float lo, hi;
+        FUN_00eed0b0((unsigned)((char*)param_1 + 0x28), &lo, &hi);
+        const float* m1 = (*param_2 > lo) ? &lo : param_2;
+        *param_2 = *m1;
+        const float* m2 = (hi > *param_3) ? &hi : param_3;
+        *param_3 = *m2;
+    }
+    if (local)
+        F21850_REF_RELEASE(local);
 }
 
 // @ 0x00f21a90
@@ -184,25 +244,61 @@ void eastl::DramaEventMultiMap::equal_range(void** out, const unsigned int* key)
     out[0] = lower;
 }
 
+struct Vec3_f21d { float x, y, z; };
+struct Quat_f21d { float x, y, z, w; };
+struct Mat3_f21d {
+    float m[9];
+    Mat3_f21d& __thiscall Assign(const Mat3_f21d& other);                  // 0x0041cb40
+};
+struct TransformData_f21d {                                                // 0x38 bytes
+    unsigned short flags;
+    unsigned short count;
+    Vec3_f21d pos;
+    float scale;
+    Mat3_f21d rot;
+};
+Mat3_f21d& __cdecl QuaternionToMatrix_f21d(Mat3_f21d& out, const Quat_f21d& q);   // 0x004a9b40
+void* __cdecl EffectsManagerPtr_f21d();                                    // 0x0067ddd0
+typedef void* (__thiscall *VFn0_f21d)(void*);
+typedef void* (__thiscall *VFn1_f21d)(void*, void*);
+typedef char  (__thiscall *VFnSpawn_f21d)(void*, unsigned, int, void**);
+typedef void  (__thiscall *VFnInt_f21d)(void*, int);
+
 // @ 0x00f21d30
-void FUN_00f21d30(float* pos, float* orient, float scale, unsigned int spid)
+void FUN_00f21d30(Vec3_f21d* pos, Quat_f21d* orient, float scale, unsigned int spid)
 {
-    (void)pos; (void)orient; (void)scale; (void)spid;
     void* local = 0;
-    void* piVar3 = (void*)SP_EffectsManager();
-    char cVar2 = ((char(__thiscall*)(void*, void**))VFN(piVar3, 0x2c))(piVar3, (void**)&local);
-    if (cVar2 == 0)
-        return;
-    unsigned char s[0x40];
-    *(unsigned int*)(s + 0x00) = 0;
-    *(unsigned int*)(s + 0x04) = DAT_016c8398;
-    *(unsigned int*)(s + 0x08) = DAT_016c839c;
-    *(unsigned int*)(s + 0x0c) = DAT_016c83a0;
-    *(unsigned int*)(s + 0x10) = 0x3f800000u;
-    *(unsigned short*)(s + 0x00) = 0;
-    *(unsigned short*)(s + 0x00) = *(unsigned short*)(s + 0x00) | 4;
-    *(short*)(s + 0x02) = *(short*)(s + 0x02) + 1;
-    (void)scale;
+    void* mgr = EffectsManagerPtr_f21d();
+    if (local) {
+        void* t = local;
+        local = 0;
+        ((VFn0_f21d)(*(void***)t)[1])(t);
+    }
+    if (((VFnSpawn_f21d)(*(void***)mgr)[0x2c / 4])(mgr, spid, 0, &local)) {
+        TransformData_f21d t;
+        t.pos.x = *(float*)&DAT_016c8398;
+        t.pos.y = *(float*)&DAT_016c839c;
+        t.pos.z = *(float*)&DAT_016c83a0;
+        t.flags = 0;
+        t.count = 0;
+        t.scale = 1.0f;
+        t.rot.Assign(*(const Mat3_f21d*)&DAT_016c8374);
+        t.pos = *pos;
+        t.flags |= 4;
+        t.count++;
+        {
+            Mat3_f21d tmp;
+            t.rot = QuaternionToMatrix_f21d(tmp, *orient);
+        }
+        t.flags |= 2;
+        t.count++;
+        t.scale = scale;
+        t.count++;
+        ((VFn1_f21d)(*(void***)local)[0x18 / 4])(local, &t);
+        ((VFnInt_f21d)(*(void***)local)[2])(local, 0);
+    }
+    if (local)
+        ((VFn0_f21d)(*(void***)local)[1])(local);
 }
 
 // @ 0x00f21e60
@@ -225,7 +321,7 @@ unsigned int FUN_00f21e60(int* param_1)
     if (cVar3 == 0)
     {
         unsigned int uVar6 = FUN_00ac8fa0b(param_1[6], DAT_016c83a4);
-        FUN_00f21d30((float*)&uStack_28, (float*)&uStack_10, fVar9, uVar6);
+        FUN_00f21d30((Vec3_f21d*)&uStack_28, (Quat_f21d*)&uStack_10, fVar9, uVar6);
     }
     if (puVar5b == 0)
     {

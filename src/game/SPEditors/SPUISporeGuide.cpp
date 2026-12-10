@@ -32,16 +32,12 @@ struct EString {
   long long Find(unsigned short* sub, int pos);
   EString* AssignFrom(EString* other);
 };
-struct FrameSet {
-  void Ctor(int a); void Dtor(); void* GetFrame(void* key); void Clear(); void Release();
-  void SetCursors(unsigned a, unsigned b, unsigned c, unsigned d);   // 0x00996280
-  bool FindFrames(void* a, unsigned key);                            // 0x009979f0
-};
+void FUN_00996280(int a, int b, int c, int d);
+bool FUN_009979f0(void* a, unsigned key);
+struct FrameSet { void Ctor(int a); void Dtor(); void* GetFrame(void* key); void Clear(); void Release(); };
 void operator_delete_(void* p);
 void SetScrollbarDrawable(void* frame, int a, void* drawable);
-struct WinXHTMLStub {
-  void SetXHTMLFlag(unsigned flag, bool v);   // 0x00992dc0
-};
+void FUN_00992dc0(int a, int b);
 void* interface_cast(void* p); // 0x0081d780
 void CStringDetokenizer_ProcessString(void* self, unsigned short* a, unsigned short* b);
 void* g_1528cfc;
@@ -368,8 +364,8 @@ struct DetokenizerActionIterator {
 bool GuidePage::Init(void* a)
 {
   if (!a) return false;
-  ((FrameSet*)((char*)this + 8))->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
-  if (!((FrameSet*)((char*)this + 8))->FindFrames(a, 0x58c80f8)) return false;
+  FUN_00996280(0x1002, 0x1006, 0x1003, 0x1024);
+  if (!FUN_009979f0(a, 0x58c80f8)) return false;
   void* fr = ((FrameSet*)((char*)this + 8))->GetFrame(g_1528cfc);
   void* old = mFrame;
   if (fr != old) {
@@ -390,7 +386,7 @@ bool GuidePage::Init(void* a)
       void* dr = interface_cast(d);
       if (dr) {
         SetScrollbarDrawable(mFrame, 1, dr);
-        ((WinXHTMLStub*)mFrame)->SetXHTMLFlag(1, false);
+        FUN_00992dc0(1, 0);
       }
     }
   }

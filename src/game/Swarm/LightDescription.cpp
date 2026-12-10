@@ -169,7 +169,7 @@ extern void* g_vtbl_LightStrength;  // 0x014588b8
 extern void* g_vtbl_LightSize;      // 0x014588d0
 extern void* g_vtbl_LightSpotWidth; // 0x014588e8
 extern void* g_vtbl_LightEffectSub;  // 0x01458848
-extern void* g_vtbl_GroupLight;   // 0x01458830
+extern char g_vtbl_GroupLight[];   // 0x01458830
 extern void __stdcall Vec0C_erase(void* first, void* last);   // 0x9e0480 (ret 8)
 extern void __stdcall VecClear3(void* vec, void* p1, int zero);   // 0x11e0744
 void __stdcall ArgScript_Text_SetUserData(void* self, void* p);      // 0xfd9450
@@ -322,6 +322,7 @@ struct IVtScript {    virtual void v00();
     virtual void v04();
     virtual void v08();
     virtual void v0c();
+    virtual void v10();
     virtual void AddCommand(const char* slot, void* cmd, void* state);   // +0x14
     virtual void AddCommand18(const char* slot, void* cmd);              // +0x18
 };
@@ -518,7 +519,7 @@ void AddToScript(void* state, void* parser)
     unsigned char* cmd = (unsigned char*)EAAllocate(0x10, g_str_GroupLight, 0, 0, 0, 0);
     if (cmd) {
         ((CtorHost*)cmd)->ctor();             // cCommandBase::cCommandBase (0x83c800)
-        *(void**)cmd = g_vtbl_GroupLight;
+        *(void**)cmd = (void*)g_vtbl_GroupLight;
     } else {
         cmd = 0;
     }

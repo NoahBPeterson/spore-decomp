@@ -7,13 +7,12 @@
 0087e510 254 register schedule in the 0x112c-byte ctor (now returns `this` in eax like the original, fixing the caller-visible eax); equiv PASS 400/400 (218/218 insns); flags /O2 /MD /Gy /EHsc /TP /GS-
 0087ed70 46 register-allocation difference (original begin/end in ecx/eax, this in eax; mine swaps); equiv UNSUPPORTED (external AppendElement unresolved); flags /O2 /MD /Gy /EHsc /TP /GS-
 0087edd0 53 register-allocation difference; equiv UNSUPPORTED (external AppendElement unresolved); flags /O2 /MD /Gy /EHsc /TP /GS-
-0087ee50 429 size/register mismatch (541B vs 681B) - eastl rbtree find + prefix search loop; equiv UNSUPPORTED (4 unresolved externals); flags /O2 /MD /Gy /EHsc /TP /GS-
+0087ee50  n/a  inline: GetClosestLanguageId behaves like retail (the empty fallback string is now a real FixedWString<16>, so its release is compiled, but c2 merges the duplicated tails retail keeps: 10 calls vs 14, 528B vs 656B).
 0087f100 127 register-allocation difference (now returns `this` in eax like the original); equiv PASS 400/400 (58/58 insns); flags /O2 /MD /Gy /EHsc /TP /GS-
-0087f210 198 register-allocation difference; equiv UNSUPPORTED (iswctype/wcsncpy/_wcslwr/AppendElement unresolved); flags /O2 /MD /Gy /EHsc /TP /GS-
+0087f210  n/a  regalloc: GetCanonicalLocaleId now calls msvcr90 wcsncpy/_wcslwr/iswctype through the import table as retail does (dllimport; iswctype through a function pointer) and takes the string end as src+1 hoisted; retail keeps the argument in edi and the count in esi, ours swaps them and places the 12-byte zero buffer 4 bytes lower. Behaviour matches retail.
 0087f370 302 register schedule / code layout in the large format-string loop (371B); equiv WEAK 175 valid 9.0% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
 0087f580 16 same buf/end-store scheduling as 0087f4f0 (93B); equiv WEAK 151 valid 100% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
 0087f5e0 189 register allocation / instruction selection in IsLocaleAvailable (274B); equiv WEAK 316 valid 48.5% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
-0087f700  271  register allocation in CRTFindAliasDataByLocaleId (497B); equiv WEAK 329 valid 22.8% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
 0087f900 226 register/format-schedule difference (420B); equiv UNSUPPORTED (_setlocale unresolved); flags /O2 /MD /Gy /EHsc /TP /GS-
 0087fd10 281 locale-availability compare (248B, mine 324B) size/schedule mismatch; semantics match; equiv WEAK 305 valid 33.7% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
 0087fe90  EQUIV (c2force): double-branch Loc<16> formatter; writing the shared AppendElement+Release at the end of each branch (early return from the len==10 arm) keeps retail's duplicated tail instead of c2's tail merge, and a _ReadWriteBarrier() after the else arm's InitCap stops the argument load from being hoisted. Only the InitCap store order inside the two arms remains; recorded as c2force-equivalent with two order directives (equivalent/0087fe90.c2force).

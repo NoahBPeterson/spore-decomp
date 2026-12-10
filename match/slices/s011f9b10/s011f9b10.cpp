@@ -422,8 +422,8 @@ void __cdecl RemoveShader(u32 key)
 {
     if (g_shaderCount == 0)
         return;
-    void** head = &g_shaderHash[key & 0x7f];
-    void* cur = *head;
+    u32 slot = key & 0x7f;
+    void* cur = g_shaderHash[slot];
     void* prev = 0;
     if (cur == 0)
         return;
@@ -436,7 +436,7 @@ void __cdecl RemoveShader(u32 key)
     }
     void* next = *(void**)((u8*)cur + 0x40);
     if (prev == 0)
-        *head = next;
+        g_shaderHash[slot] = next;
     else
         *(void**)((u8*)prev + 0x40) = next;
     *(void**)((u8*)cur + 0x40) = 0;
@@ -722,7 +722,20 @@ void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShad
     }
     else
     {
-        D3DXMatrixMultiply(&m, g_transform, &g_matrixB10);
+        // The original inlines the row-by-matrix product with packed SSE: each row of the live transform
+        // scales the rows of the cached matrix, summed in order ((r0 + r1) + r2) + r3.
+        const Matrix44* a = (const Matrix44*)g_transform;
+        const float* rowsA[4] = { a->xAxis, a->yAxis, a->zAxis, a->wAxis };
+        float* rowsM[4] = { m.xAxis, m.yAxis, m.zAxis, m.wAxis };
+        const float* b = g_matrixB10.xAxis;
+        for (int i = 0; i < 4; ++i)
+        {
+            for (int c = 0; c < 4; ++c)
+            {
+                rowsM[i][c] = ((rowsA[i][0] * b[c] + rowsA[i][1] * b[4 + c]) + rowsA[i][2] * b[8 + c]) +
+                              rowsA[i][3] * b[12 + c];
+            }
+        }
         data = &m;
     }
     if (vertexShader != 0)

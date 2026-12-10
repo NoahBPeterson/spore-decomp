@@ -40,6 +40,12 @@ struct Pose {
     float p[3];
 };
 
+struct PoseS {
+    float q[4];
+    float p[3];
+    float s[3];
+};
+
 struct InterpInit {
     Interpolator* mpInterp;
     int mUnused[3];
@@ -98,6 +104,7 @@ static inline int CallInterpolatorSetAnimation(Interpolator* self, KeyframeAnima
 }
 extern "C" void Interpolator_SetTime();                                            // 0x011fe600
 extern void __cdecl BlendNodes(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011ff680
+extern void __cdecl BlendNodesGeneric(Pose* dst, Pose* src, Pose* b, unsigned fmt, float w); // 0x011fed20
 extern void __cdecl InitInterpolator(InterpInit* ii, unsigned numNodes, unsigned fmt, int z); // 0x011fe0d0
 extern void __cdecl SetIdentityNodes(void* dst, ControllerFormat* fmt, unsigned count, int stride); // 0x0075a980
 extern void __cdecl QuaternionFromMatrix33(float* outQuat, const float* m4x4, const float* threshold); // 0x0075ad80
@@ -956,12 +963,66 @@ void cMultiBlender::UpdateBlend() {
 }
 
 // @ 0x0075cf20
+// Same blend as UpdateBlend, for formats with a scale triple (numReals > 3): the generic blend at 0x011fed20
+// and a per-node scale multiply.
 __declspec(noinline) void cMultiBlender::Rebuild() {
-    // Partial: the full body is 2400 bytes of SSE band math; kept as a bounded
-    // placeholder that preserves the observable "mark buffer valid" contract.
-    extern void RebuildMayThrow();
-    RebuildMayThrow();
-    m_bufferValid = 1;
+    int firstBlend = mFirstBlend;
+    unsigned numNodes = m_numNodes;
+    float baseWeight = 0.0f;
+    FormatWord fw;
+    fw.fmt = m_outputFormat;
+
+    if (firstBlend != mMaxAnims && mTotalWeight >= 1.0f) {
+        baseWeight = mWeights[firstBlend];
+        MemCopy(OutputBuf(), InterpNode(firstBlend, 0), m_maxNodeSize * numNodes);
+        firstBlend++;
+    } else {
+        if (firstBlend != mMaxAnims) {
+            baseWeight = 1.0f - mTotalWeight;
+        }
+        if (mPoseKeys)
+            MemCopy(OutputBuf(), mPoseKeys, m_maxNodeSize * numNodes);
+        else
+            SetIdentityNodes(OutputBuf(), &m_outputFormat, numNodes, m_maxNodeSize);
+    }
+
+    PoseS* dst = (PoseS*)OutputBuf();
+    for (unsigned n = 0; n < numNodes; n++) {
+        int numAnims = mNumAnims;
+        float total = baseWeight;
+        for (int a = firstBlend; a < numAnims; a++) {
+            if (mBlending[a]) {
+                float w = mWeights[a];
+                total = w + total;
+                if (0.0f < w)
+                    BlendNodesGeneric((Pose*)dst, (Pose*)dst, InterpNode(a, (int)n), fw.word, w / total);
+            }
+        }
+        for (int a = mFirstAdd; a < mNumAnims; a++) {
+            if (!mBlending[a]) {
+                PoseS* k = (PoseS*)(m_maxNodeSize * n + mPoseKeys);
+                PoseS* p = (PoseS*)InterpNode(a, (int)n);
+                float p0 = p->q[0], p1 = p->q[1], p2 = p->q[2], p3 = p->q[3];
+                float k0 = -k->q[0], k1 = -k->q[1], k2 = -k->q[2], k3 = k->q[3];
+                float q0 = (k3 * p0 + p3 * k0) + (p2 * k1 - p1 * k2);
+                float q1 = (p1 * k3 + p3 * k1) + (k2 * p0 - p2 * k0);
+                float q2 = (p2 * k3 + p3 * k2) + (p1 * k0 - p0 * k1);
+                float qw = p->q[3] * k->q[3] - ((p2 * k2 + p0 * k0) + p1 * k1);
+                dst->p[0] = dst->p[0] + (p->p[0] - k->p[0]);
+                dst->p[1] = (p->p[1] - k->p[1]) + dst->p[1];
+                dst->p[2] = (p->p[2] - k->p[2]) + dst->p[2];
+                float r1 = dst->q[1], r2 = dst->q[2], r0 = dst->q[0], r3 = dst->q[3];
+                dst->q[0] = (r3 * q0 + qw * r0) + (r1 * q2 - r2 * q1);
+                dst->q[1] = (r3 * q1 + r1 * qw) + (r2 * q0 - r0 * q2);
+                dst->q[2] = (r3 * q2 + r2 * qw) + (r0 * q1 - r1 * q0);
+                dst->q[3] = dst->q[3] * qw - ((r1 * q1 + r2 * q2) + r0 * q0);
+                dst->s[0] = dst->s[0] * p->s[0];
+                dst->s[1] = dst->s[1] * p->s[1];
+                dst->s[2] = dst->s[2] * p->s[2];
+            }
+        }
+        dst = (PoseS*)((char*)dst + m_maxNodeSize);
+    }
 }
 
 // @ 0x0075d440

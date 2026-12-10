@@ -24,33 +24,33 @@ void  __fastcall SP_cGonzagoSimulator_ctor(void*);              // 0x00B5B6C0 (e
 void  __cdecl SP_cGonzagoSimulator_a(void*);                   // 0x00B5B6F0 (pushed)
 void  __cdecl SP_cGonzagoSimulator_b(void*);                   // 0x00B5B690
 void  __cdecl operator_delete__(void*);                        // 0x00F47380
-void* __cdecl FUN_00f3f950(void*);                            // 0x00F3F950
-int   __cdecl FUN_00c7d070(void*);                             // 0x00C7D070
-bool  __cdecl FUN_00c7d6d0(void*, void*);                      // 0x00C7D6D0
-int   __cdecl FUN_006c0200(void*);                             // 0x006C0200
-bool  __cdecl FUN_00bfc480(void*);                             // 0x00BFC480
-int   __cdecl Resource_GetFileCount(void*);                    // 0x008E7F80
+void* __fastcall FUN_00f3f950(void*, int, void*);              // 0x00F3F950 (this in ecx, one pushed arg)
+void* __fastcall FUN_00c7d070(void*);                          // 0x00C7D070 (this in ecx)
+int   __fastcall FUN_00c7d6d0(void*, int, void*);               // 0x00C7D6D0 (this in ecx, one pushed arg)
+int*  __fastcall FUN_006c0200(void*);                          // 0x006C0200 (this in ecx)
+bool  __fastcall FUN_00bfc480(void*);                          // 0x00BFC480 (this in ecx)
+int   __fastcall Resource_GetFileCount(void*);                 // 0x008E7F80 (this in ecx)
 void* __cdecl FUN_00ac80d0(void*, void*, void*, void*, void*, void*, void*, void*, void*, void*, void*); // 0x00AC80D0
 void* __cdecl FUN_01021260(void);                              // 0x01021260
-float __cdecl FUN_00c70a20(void*);                             // 0x00C70A20
-void* __cdecl FUN_01049a10(void);                              // 0x01049A10
-float __cdecl cTerraformTuning_GetLavaThreshold(void*);        // 0x01049BF0
+float __fastcall FUN_00c70a20(void*);                          // 0x00C70A20 cPlanet::GetTemperatureScore (this in ecx)
+void* __cdecl FUN_01049a10(void);                              // 0x01049A10 (cdecl, no args; returns the tuning object)
+float __fastcall cTerraformTuning_GetLavaThreshold(void*);     // 0x01049BF0 (this in ecx)
 void* __cdecl SP_PlanetModel(void);                            // 0x00B3D350
-float __cdecl cPlanetModel_GetWaterHeight(void*);              // 0x00B7E390
-bool  __cdecl FUN_00b7e3e0(void*, void*);                      // 0x00B7E3E0
+float __fastcall cPlanetModel_GetWaterHeight(void*);           // 0x00B7E390 (this in ecx)
+bool  __fastcall FUN_00b7e3e0(void*, int, void*);              // 0x00B7E3E0 (this in ecx, one pushed arg)
 void* __cdecl SP_NounManager(void);                            // 0x00B3D300
-void* __cdecl cGameNounManager_GetGameDataVector(void*, void*, void*, void*, void*, void*); // 0x00B21340
-void* __cdecl FUN_00b3d320(void*, int);                        // 0x00B3D320
-void* __cdecl TerrainMgr_Fn1(void*);                           // 0x00B1DAF0
+void* __fastcall cGameNounManager_GetGameDataVector(void*, int, void*, void*, void*, void*, unsigned); // 0x00B21340 (this in ecx, five pushed args)
+void* __stdcall FUN_00b3d320(void*, int);                      // 0x00B3D320 (callee pops 8)
+void* __fastcall TerrainMgr_Fn1(void*);                        // 0x00B1DAF0 (this in ecx)
 bool  __cdecl SP_GetPropertyAsFloatArray(void*, unsigned, void*, void*); // 0x006A08B0
-void  __cdecl SpVectorM_resize(void*, int);                    // 0x004AFC80
+void  __fastcall SpVectorM_resize(void*, int, int);             // 0x004AFC80 (this in ecx, one pushed arg)
 void  __cdecl FUN_00f23d20(void*, void*, void*);               // 0x00F23D20
-void* __cdecl FUN_00bc97f0(int, int, int, int);                // 0x00BC97F0
+void* __fastcall FUN_00bc97f0(void*, int, int, int, float, int); // 0x00BC97F0 (this in ecx, four pushed args)
 void* __cdecl FUN_00f30210(void*, void*, void*, void*);        // 0x00F30210 PairBlock::ctor
 void  __cdecl FUN_00f30290(void*, void*);                      // 0x00F30290 Scenario_TouchDamage
 void  __cdecl FUN_00f305d0(void*, void*, void*, void*, void*, void*, void*, void*, void*, void*, void*); // 0x00F305D0 Scenario_Impact
 void  __cdecl FUN_00f307e0(void*);                             // 0x00F307E0 PairBlock::dtor
-float __cdecl FUN_00c03250(void*);                             // 0x00C03250
+float __fastcall FUN_00c03250(void*);                          // 0x00C03250 (this in ecx)
 void  __cdecl FUN_00b1e500(void);                              // 0x00B1E500
 void  __cdecl FUN_00ace0f0(void);                              // 0x00ACE0F0
 void  __cdecl FUN_00d3d420(void);                              // 0x00D3D420
@@ -286,7 +286,7 @@ void __fastcall SimSingleton_dtor(void* self)
 
 // ---------------------------------------------------------------------------
 // @ 0x00f30cc0
-void* __cdecl Scenario_PickNearest(void* mgr, float range)
+void* __stdcall Scenario_PickNearest(void* mgr, float rangeMin, float rangeMax)
 {
     if (!mgr) return 0;
     void* cis = (*(void*(__thiscall**)(void*, unsigned))(*(char**)mgr + 0x5c))(mgr, 0x7b3a16f);
@@ -294,7 +294,7 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
 
     int mg = g_16c7aa4;
     void* a = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0xc))(mgr);
-    void* ctx = FUN_00f3f950(a);
+    void* ctx = FUN_00f3f950(*(void**)((char*)mg + 0x74), 0, a);
     void* b = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0xc))(mgr);
     unsigned ownerId = (*(unsigned(__thiscall**)(void*))(*(char**)b + 0x4c))(b);
     int stateId = -1;
@@ -305,18 +305,18 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
     float* pos = (float*)(*(void*(__thiscall**)(void*))(*(char**)c + 0x2c))(c);
     float px = pos[0], py = pos[1], pz = pos[2];
 
-    void* v = (void*)FUN_00c7d070((void*)cis);
+    void* v = FUN_00c7d070(cis);
     unsigned* it = *(unsigned**)v;
     unsigned* end = *(unsigned**)((char*)v + 4);
 
     void* best = 0;
     float bestDist = *(float*)&g_148cec4;
-    char f13 = 0, b10 = 0, b13 = 0, hasBest = 0;
+    bool prevB9 = false, prevB29 = false, prevB11 = false, prevB12 = false;
 
     for (; it != end; ++it) {
         void* e = (void*)*it;
         if (!e) continue;
-        void* cbt = (*(void*(__thiscall**)(void*, void*))(*(char**)e + 0xb8))(e, (void*)&g_13f94d4);
+        void* cbt = (*(void*(__thiscall**)(void*, unsigned))(*(char**)e + 0xb8))(e, 0x13f94d4);
         if (!cbt) continue;
         if (Resource_GetFileCount(cbt) == 2) continue;
         unsigned v25 = (*(unsigned(__thiscall**)(void*))(*(char**)cbt + 0x10))(cbt);
@@ -328,11 +328,12 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
         float* ep = (float*)(*(void*(__thiscall**)(void*))(*(char**)e + 0x2c))(e);
         float f4 = ep[0], f5 = ep[1], f6 = ep[2];
         float rad = (*(float(__thiscall**)(void*))(*(char**)e + 0x74))(e);
-        float dist = SqrtFF((f6 - pz) * (f6 - pz) + (f5 - py) * (f5 - py) + (f4 - px) * (f4 - px));
+        float dist = SqrtFF((f4 - px) * (f4 - px) + (f5 - py) * (f5 - py) + (f6 - pz) * (f6 - pz));
         dist -= rad;
 
-        (*(int(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
-        bool b29 = FUN_00c7d6d0((void*)((char*)mgr + 0xc), 0);
+        void* cy = (*(void*(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
+        unsigned targetKey = *(unsigned*)((char*)cy + 0x24);
+        bool b29 = FUN_00c7d6d0((void*)((char*)mgr + 0xc), 0, &targetKey) != 0;
         bool b11 = false;
         if (stateId != -1) {
             void* cz = (*(void*(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
@@ -343,27 +344,28 @@ void* __cdecl Scenario_PickNearest(void* mgr, float range)
         bool b15 = false;
         bool b9 = true;
         if (ctx && *(int*)((char*)ctx + 0x4b8) == 1) {
-            if (!(range <= dist || dist <= *(float*)&g_148cec4 || range <= 0.0f)) {
+            if (!(dist < rangeMin) || rangeMax >= dist || !(0.0f < rangeMin)) {
                 b9 = false;
-                if (!hasBest) b15 = true;
+                if (!prevB9) b15 = true;
             }
         }
         void* cw = (*(void*(__thiscall**)(void*))(*(char**)cbt + 0xc))(cbt);
         int kind2 = (*(int(__thiscall**)(void*))(*(char**)cw + 0x20))(cw);
-        bool accept = ((kind2 != 0x70703b3 || !((b11 || b12) && !FUN_00bfc480(cbt)))
-                       && (!b29 || b13)
-                       && (b11 || !b10)
-                       && (b9 || !hasBest)
-                       && (b15 || (b12 || !f13))
-                       && ((b13 && !b29) || ((b11 && !b10) || (b9 && !hasBest))
-                           || (((!b15 && b12) && !f13) || dist < bestDist)));
+        if (kind2 == 0x70703b3 && ((!b11 && !b12) || FUN_00bfc480(cbt))) continue;
+        bool closer = bestDist > dist;
+        if (b29 && !prevB29) continue;
+        if (!b11 && prevB11) continue;
+        if (!b9 && prevB9) continue;
+        if (!b15 && !b12 && prevB12) continue;
+        bool accept = (prevB29 && !b29) || (b11 && !prevB11) || (b9 && !prevB9)
+                      || (!b15 && b12 && !prevB12) || closer;
         if (accept) {
             bestDist = dist;
             best = cbt;
-            hasBest = b9;
-            b10 = b11;
-            f13 = b12;
-            b13 = b29;
+            prevB9 = b9;
+            prevB11 = b11;
+            prevB12 = b12;
+            prevB29 = b29;
         }
     }
     return best;
@@ -469,7 +471,7 @@ void __cdecl Simulator_OnEvent(int* p)
 
 // ---------------------------------------------------------------------------
 // @ 0x00f31500
-float __cdecl Simulator_GetTuningValue(int self, int unused, unsigned idx)
+float __fastcall Simulator_GetTuningValue(int self, int /*edx*/, int unused, unsigned idx)
 {
     int* vec = (int*)(self + 0x10);
     if (*(int*)(self + 0x10) == *(int*)(self + 0x14)) {
@@ -479,7 +481,7 @@ float __cdecl Simulator_GetTuningValue(int self, int unused, unsigned idx)
             int n = 0, ptr = 0;
             bool ok = SP_GetPropertyAsFloatArray(t, 0xc0b3b39a, &n, &ptr);
             if (ok) {
-                SpVectorM_resize(vec, n);
+                SpVectorM_resize(vec, 0, n);
                 for (int i = 0; i < n; ++i)
                     ((float*)*vec)[i] = ((float*)ptr)[i];
             }
@@ -493,12 +495,12 @@ float __cdecl Simulator_GetTuningValue(int self, int unused, unsigned idx)
 
 // ---------------------------------------------------------------------------
 // @ 0x00f315a0
-void __cdecl Simulator_PlaceEffect(float* pos, float radius, int a, int b)
+void __stdcall Simulator_PlaceEffect(float* pos, float radius, int a, int b)
 {
     void* nm = SP_NounManager();
-    void* vec = cGameNounManager_GetGameDataVector(nm, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    void* vec = cGameNounManager_GetGameDataVector(nm, 0, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                    (void*)FUN_00ace0f0, (void*)FUN_00b1e500,
-                                                   (void*)&g_18eb45e);
+                                                   0x18eb45e);
     unsigned* end = *(unsigned**)((char*)vec + 8);
     for (unsigned* it = *(unsigned**)((char*)vec + 4); it != end; ++it) {
         void* o = (void*)*it;
@@ -508,14 +510,14 @@ void __cdecl Simulator_PlaceEffect(float* pos, float radius, int a, int b)
         float* op = (float*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q);
         float dx = op[0] - pos[0], dy = op[1] - pos[1], dz = op[2] - pos[2];
         float dist = SqrtFF(dx * dx + dy * dy + dz * dz);
-        if (!(dist < FUN_00c03250(q) + radius)) continue;
+        if (!(dist < FUN_00c03250(o) + radius)) continue;
         int sel = a;
         if (b != -1 &&
             (*(int(__thiscall**)(void*))(*(char**)o + 0x4c))(o) != b) {
             if (a == 0) sel = 1;
             else if (a == 1) sel = 0;
         }
-        void* r = FUN_00bc97f0(0, 0x80000, *(int*)&g_13eb8a0, 0);
+        void* r = FUN_00bc97f0(*(char**)((char*)o + 0xb4c) + 8, 0, 0, 0x80000, *(float*)&g_13eb8a0, 0);
         *(float*)((char*)r + 0xc) = pos[0];
         *(float*)((char*)r + 0x10) = pos[1];
         *(float*)((char*)r + 0x14) = pos[2];
@@ -525,7 +527,7 @@ void __cdecl Simulator_PlaceEffect(float* pos, float radius, int a, int b)
 
 // ---------------------------------------------------------------------------
 // @ 0x00f316d0
-void __cdecl DebugDraw3DTerraformBullseye(float scale)
+void __stdcall DebugDraw3DTerraformBullseye(float scale)
 {
     void* lu = FUN_01021260();
     float lava = FUN_00c70a20(lu);
@@ -535,9 +537,9 @@ void __cdecl DebugDraw3DTerraformBullseye(float scale)
     void* pm = SP_PlanetModel();
     float water = cPlanetModel_GetWaterHeight(pm);
     void* nm = SP_NounManager();
-    void* vec = cGameNounManager_GetGameDataVector(nm, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+    void* vec = cGameNounManager_GetGameDataVector(nm, 0, (void*)FUN_00cd7d10, (void*)FUN_00d3d420,
                                                    (void*)FUN_00ace0f0, (void*)FUN_00b1e500,
-                                                   (void*)&g_18eb45e);
+                                                   0x18eb45e);
     unsigned* end = *(unsigned**)((char*)vec + 8);
     for (unsigned* it = *(unsigned**)((char*)vec + 4); it != end; ++it) {
         void* o = (void*)*it;
@@ -545,20 +547,19 @@ void __cdecl DebugDraw3DTerraformBullseye(float scale)
         void* res = (void*)((char*)o + 0x5a8);
         if (Resource_GetFileCount(res) == 2) continue;
         void* q = (void*)((char*)o + 0xc0);
-        if (!FUN_00b7e3e0(pm, (void*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q))) continue;
+        if (!FUN_00b7e3e0(pm, 0, (void*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q))) continue;
         float* op = (float*)(*(void*(__thiscall**)(void*))(*(char**)q + 0x2c))(q);
         float len = SqrtFF(op[0] * op[0] + op[1] * op[1] + op[2] * op[2]) - water;
         if (!(*(float*)&g_15b0124 < len)) continue;
-        void* base = *(char**)res;
-        float f = (*(float(__thiscall**)(void*, int, int, void*, int))(*(char**)q + 0x58))(q, -1, 0x12, &g_16c848c, 0);
-        (*(void(__thiscall**)(void*, float))(*(char**)q + 0x18))(q, (f * scale) * *(float*)&g_1471064);
-        (void)base;
+        void* vt = *(char**)res;
+        float f = (*(float(__thiscall**)(void*, int, int, void*, int))((char*)vt + 0x58))(res, -1, 0x12, &g_16c848c, 0);
+        (*(void(__thiscall**)(void*, float))((char*)vt + 0x18))(res, (f * scale) * *(float*)&g_1471064);
     }
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x00f31810
-void __cdecl TerraformUpdate(unsigned lo, unsigned hi)
+void __stdcall TerraformUpdate(unsigned lo, unsigned hi)
 {
     unsigned __int64 bits = ((unsigned __int64)hi << 32) | lo;
     float f = (float)((double)bits * *(float*)&g_13f9428);

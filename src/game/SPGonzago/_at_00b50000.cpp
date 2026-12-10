@@ -856,7 +856,9 @@ struct EastlFixedPool {     // eastl::fixed_hashtable_allocator
     void init(void* begin, uint32_t size, uint32_t block, uint32_t align, uint32_t flags); // 0x00921260 (thiscall)
 };
 struct PoolScratch {         // eastl::prime_rehash_policy
-    uint32_t mfMaxLoadFactor, mfGrowthFactor, mnNextResize;
+    union { uint32_t mfMaxLoadFactor; float mfMaxLoadFactorF; };
+    union { uint32_t mfGrowthFactor; float mfGrowthFactorF; };
+    uint32_t mnNextResize;
     uint32_t calc(void* list);      // 0x009213c0
 };
 class cPoolHolderA {
@@ -3735,27 +3737,31 @@ int C54640::FUN_00b54640(int a2)
 // @ 0x00b547b0
 cPoolHolderA* cPoolHolderA::Init(int a2, int a3)
 {
-    EastlFixedPool pool;
+    {
+        EastlFixedPool pool;
+        pool.mpHead = 0;
+        uint8_t* nodes = mPoolBuf;
+        pool.init(nodes, 0xc00, 0xc, 4, 0);
+        pool.mpPoolBegin = nodes;
+        nodes += 0xc00;
+        pool.mpPoolEnd = nodes;
+        pool.mnNodeSize = 0xc;
+        pool.mpBucketBuffer = &mArenaHead;
+        void* p = FUN_00921340(0x101);
+        RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
+    }
+    {
     PoolScratch scratch;
-    pool.mpHead = 0;
-    uint8_t* nodes = mPoolBuf;
-    pool.init(nodes, 0xc00, 0xc, 4, 0);
-    pool.mpPoolBegin = nodes;
-    nodes += 0xc00;
-    pool.mpPoolEnd = nodes;
-    pool.mnNodeSize = 0xc;
-    pool.mpBucketBuffer = &mArenaHead;
-    void* p = FUN_00921340(0x101);
-    RegisterPool(p, a2, &a3, &a3, a3, &a3, &pool);
-    scratch.mfMaxLoadFactor = 0x461c4000;
-    scratch.mfGrowthFactor = 0x40000000;
-    scratch.mnNextResize = 0;
+    scratch.mfMaxLoadFactorF = F_013f0620;
+    scratch.mfGrowthFactorF = F_01470f1c;
     m10 = scratch.mfMaxLoadFactor;
     m14 = scratch.mfGrowthFactor;
+    scratch.mnNextResize = 0;
     m18 = scratch.mnNextResize;
     uint32_t n = scratch.calc(mpBucketList);
-    if (mnCapacity < n)
+    if (n > mnCapacity)
         Resize(n);
+    }
     return this;
 }
 

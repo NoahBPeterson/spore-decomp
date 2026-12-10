@@ -350,7 +350,7 @@ struct Property_s0104_cf20 {
     short type;   // 1 bool, 9 int, 0xa uint, 0xd float
     bool* GetBool();
     int* GetInt();  // 0x0041e990 (Property::GetInt)
-    uint32_t* GetUInt();
+    uint32_t* GetUInt();   // 0x0041ea00 (Property::GetUInt)
     float* GetFloat();
 };
 struct PropertyList {
@@ -630,12 +630,54 @@ struct cEffectLists {
     void* mpList3[3];                           // 0x24
     uint8_t mPad30[0x14];                       // 0x30
 };
+// Retail's tool-selection helpers take the owner and the tool they work on as stack arguments and leave ecx unused.
+#define TM_SLOT(n) virtual void s##n();
+struct IToolSelection_s0104_e570 {           // a selected tool entry
+    TM_SLOT(00) TM_SLOT(04)
+    virtual void Release();                  // +0x08
+    TM_SLOT(0c) TM_SLOT(10) TM_SLOT(14)
+    virtual void* v18();                     // +0x18
+    TM_SLOT(1c) TM_SLOT(20)
+    virtual void v24(IToolSelection_s0104_e570** ppOut);   // +0x24
+    uint8_t mPad04[0xc];                     // +0x04
+    uint32_t mnField10;                      // +0x10
+    uint32_t mnKey14;                        // +0x14
+};
+struct IToolOwner_s0104_e570 {               // the object that receives the selection
+    TM_SLOT(00) TM_SLOT(04) TM_SLOT(08) TM_SLOT(0c) TM_SLOT(10) TM_SLOT(14) TM_SLOT(18) TM_SLOT(1c) TM_SLOT(20) TM_SLOT(24)
+    TM_SLOT(28) TM_SLOT(2c) TM_SLOT(30) TM_SLOT(34) TM_SLOT(38) TM_SLOT(3c) TM_SLOT(40) TM_SLOT(44) TM_SLOT(48) TM_SLOT(4c)
+    TM_SLOT(50) TM_SLOT(54) TM_SLOT(58) TM_SLOT(5c) TM_SLOT(60) TM_SLOT(64) TM_SLOT(68) TM_SLOT(6c)
+    virtual bool v70(uint32_t nKey, void* pValue);   // +0x70
+    TM_SLOT(74) TM_SLOT(78) TM_SLOT(7c)
+    virtual void v80(IToolSelection_s0104_e570* pSelection, int nA, int nB);   // +0x80
+};
+struct SelectionLookup_s0104_e620 {
+    void* Find(const Key* pKey);             // 0x00b90410 (thiscall, ret 4)
+};
+struct ToolDataInit_s0104_e340 {             // a freshly built cSpaceToolData
+    TM_SLOT(00)
+    virtual void AddRef();                   // +0x04
+    TM_SLOT(08) TM_SLOT(0c) TM_SLOT(10)
+    virtual void SetKey(const Key* pKey);    // +0x14
+    uint8_t mPad04[0xc];                     // +0x04
+    uint32_t mnField10;                      // +0x10
+    uint32_t mPad14;                         // +0x14
+    uint32_t mnField18;                      // +0x18
+    uint8_t mbField1c;                       // +0x1c
+    uint8_t mPad1d[0x5f];                    // +0x1d
+    int mnCharges;                           // +0x7c
+    void SetPropList(PropertyList* pList);   // 0x00c877f0 (cSpaceInventoryItem::SetPropList)
+};
+extern "C" Key g_16e12d8;                    // 0x016e12d8 the empty tool key
+void* FUN_00b3d420(void);                    // 0x00b3d420
+void* FUN_00b3d450(void);                    // 0x00b3d450
+void __fastcall FUN_00ac0cb0(void* pManager, int nArg4, IToolSelection_s0104_e570** ppOut, const Key* pKey, int nArg4b, int nZero);   // 0x00ac0cb0
 class cSPToolManager : public IRefCounted {
 public:
-    bool CreateToolFromToolID(uint32_t nToolId);
+    bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut);   // 0x0104e340 (ret 8)
     int GetChargesForDiscoverableTool(const Key& toolKey);
-    void SelectTool(void* pTool, int nFlags, int bInstant);
-    void ActivateToolEffect(void* pTool);
+    static void __cdecl SelectTool(struct IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4);          // 0x0104e570 (cdecl)
+    static void __cdecl ActivateToolEffect(struct IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4);  // 0x0104e620 (cdecl)
     void ShutdownGonzagoSubsystem();
     void ClearToolEffects();
     void TryDeselectAfterUse(class cSPSpaceToolData_s0104_e060* pTool);  // 0x0104e260
@@ -654,8 +696,8 @@ public:
     cSPToolManager* mpToolManager;              // 0x00
     cSpatialObject* mpToolTarget;               // 0x04
 };
-void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
-void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
+void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);   // 0x00f473a0
+void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);   // 0x00f473a0
 void operator_delete__(void* pMemory);
 void* PropertyManager();
 void* App();
@@ -1483,6 +1525,36 @@ struct PropDesc {
         f[0] = f0; f[1] = a; f[2] = b; f[3] = c; f[4] = d; f[5] = e; f[6] = ff; off = o;
     }
 };
+void FUN_00572810();
+void FUN_00572840();
+void FUN_0057cde0();
+void FUN_0057ce00();
+void FUN_00692ca0();
+void FUN_00692fb0();
+void FUN_00692ff0();
+void FUN_00693090();
+void FUN_006930b0();
+void FUN_00694ee0();
+void FUN_00694fa0();
+void FUN_00694fc0();
+void FUN_00ac8050();
+void FUN_00ac8750();
+void FUN_00ac8780();
+void FUN_00ac88f0();
+void FUN_00acbb80();
+void FUN_00ae3310();
+void FUN_00ae3470();
+void FUN_00ae3490();
+void FUN_00b1fbf0();
+void FUN_00b6f550();
+void FUN_00bca770();
+void FUN_00bca7e0();
+void FUN_00bca960();
+void FUN_00bdc650();
+void FUN_00bdd350();
+void FUN_00c2e4e0();
+void FUN_0104e750();
+void FUN_0104e780();
 extern PropDesc g_015b8850, g_015b888c, g_015b88c8, g_015b8904, g_015b8940, g_015b897c, g_015b89b8, g_015b89f4, g_015b8a30, g_015b8a6c, g_015b8aa8, g_015b8ae4, g_015b8b20, g_015b8b5c, g_015b8b98, g_015b8bd4;
 // ---- items of slice s013ac650 end
 
@@ -2099,29 +2171,6 @@ bool SP::cSPSpaceToolData_s0104_bcc0::NeedsCharges()
     return UsesAmmo() && mAmmo7c <= 0;
 }
 
-// @ 0x0104e340
-bool cSPToolManager::CreateToolFromToolID(uint32_t nToolId)
-{
-    cPropertyList* pPropertyManager = (cPropertyList*)PropertyManager();
-    pPropertyManager->v2c();
-
-    cSPSpaceToolData_s0104_e060* pTool = AllocateToolData();
-    pTool->SetPropertyList(0x30608f0bu);
-    pTool->mFlags = 0;
-    pTool->mnCharges = 1;
-
-    uint32_t nValue = 0;
-    if (HasToolProperty(0x30608f0bu, 0xf0609eceu, &nValue))
-        pTool->mpName = (void*)(intptr_t)nValue;
-    if (HasToolProperty(0x30608f0bu, 0xf0609ed9u, &nValue))
-        pTool->mDelayedValue = nValue;
-
-    mpSelectedTool = pTool;
-    pTool->Release();
-    SetToolProperty(nToolId);
-    return true;
-}
-
 struct PropertyManager_0104e470 {
     virtual void v00();
     virtual void v04();
@@ -2183,50 +2232,79 @@ int cSPToolManager::GetChargesForDiscoverableTool(const Key& toolKey)
     return 1;
 }
 
-// @ 0x0104e570
-void cSPToolManager::SelectTool(void* pTool, int nFlags, int bInstant)
+// @ 0x0104e340
+bool cSPToolManager::CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut)
 {
-    if (pTool == nullptr)
+    PropertyList* pPropList = nullptr;
+    PropertyManager_0104e470* pPropertyManager = (PropertyManager_0104e470*)FUN_0067de30();
+    if (pPropList != nullptr) {
+        PropertyList* pOld = pPropList;
+        pPropList = nullptr;
+        pOld->v1();
+    }
+    pPropertyManager->GetPropertyList(pToolKey->instance, 0x30608f0bu, &pPropList);
+    if (pPropList == nullptr)
+        return false;
+
+    void* pMemory = operator_new(0x2a0, "Simulator/cSpaceToolData", 0, 0, 0, 0);
+    ToolDataInit_s0104_e340* pTool = pMemory != nullptr ? (ToolDataInit_s0104_e340*)new (pMemory) SP::cSPSpaceToolData_s0104_bcc0() : nullptr;
+    pTool->SetKey(pToolKey);
+    pTool->mbField1c = 1;
+    pTool->mnField10 = 1;
+    pTool->SetPropList(pPropList);
+
+    Property_s0104_cf20* pProperty;
+    if (pPropList != nullptr && pPropList->Get(0xf0609eceu, &pProperty) && pProperty->type == 0xa)
+        pTool->mnField18 = *pProperty->GetUInt();
+    if (pPropList != nullptr && pPropList->Get(0xf0609ed9u, &pProperty) && pProperty->type == 9)
+        pTool->mnCharges = *pProperty->GetInt();
+
+    *ppOut = (cSPSpaceToolData_s0104_e060*)pTool;
+    pTool->AddRef();
+    if (pPropList != nullptr)
+        pPropList->v1();
+    return true;
+}
+
+// @ 0x0104e570
+void cSPToolManager::SelectTool(IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4)
+{
+    if (pKey->instance == g_16e12d8.instance && pKey->type == g_16e12d8.type && pKey->group == g_16e12d8.group)
         return;
 
-    void* pCandidate = nullptr;
-    SelectInventoryTool(pTool);
-    RemoveEffectFromTree(pCandidate, pTool);
-
-    cSpatialObject* pObject = (cSpatialObject*)pCandidate;
-    if (pObject != nullptr) {
-        uint32_t nValue = 0;
-        (void)nValue;
-        bool bAdded = AddSelectedToolToInventory(pCandidate);
-        if (mpSelectedTool != nullptr || bAdded) {
-            mpEffectTreeRoot = (void*)&pObject;
-            if (!bAdded)
-                mpEffectTreeRoot = (void*)((uint8_t*)mpEffectTreeRoot - 4);
+    IToolSelection_s0104_e570* pSelection = nullptr;
+    FUN_00ac0cb0(FUN_00b3d450(), nArg4, &pSelection, pKey, nArg4, 0);
+    if (pSelection != nullptr) {
+        bool bHandled = pOwner->v70(pSelection->mnKey14, pSelection->v18());
+        if (*pnCount > 0 || bHandled) {
+            pOwner->v80(pSelection, 0, 1);
+            if (!bHandled)
+                --*pnCount;
         }
+        pSelection->Release();
     }
-    (void)nFlags;
-    (void)bInstant;
 }
 
 // @ 0x0104e620
-void cSPToolManager::ActivateToolEffect(void* pTool)
+void cSPToolManager::ActivateToolEffect(IToolOwner_s0104_e570* pOwner, const Key* pKey, int* pnCount, int nArg4)
 {
-    if (pTool == nullptr)
+    if (pKey->instance == g_16e12d8.instance && pKey->type == g_16e12d8.type && pKey->group == g_16e12d8.group)
         return;
 
-    void* pEffect = nullptr;
-    void* pObject = JoinToolEffect(pTool);
-    if (pObject != nullptr) {
-        bool bAdded = AddSelectedToolToInventory(pObject);
-        if (mpSelectedTool != nullptr || bAdded) {
-            void* pConfig = nullptr;
-            pConfig = GetToolEffectConfig(pObject);
-            mpEffectTreeRoot = (void*)&mpSelectedTool;
-            if (!bAdded)
-                mpEffectTreeRoot = (void*)((uint8_t*)mpEffectTreeRoot - 4);
+    IToolSelection_s0104_e570* pSource = (IToolSelection_s0104_e570*)((SelectionLookup_s0104_e620*)FUN_00b3d420())->Find(pKey);
+    if (pSource != nullptr) {
+        bool bHandled = pOwner->v70(pSource->mnKey14, pSource->v18());
+        if (*pnCount > 0 || bHandled) {
+            IToolSelection_s0104_e570* pSelection = nullptr;
+            pSource->v24(&pSelection);
+            pSelection->mnField10 = nArg4;
+            pOwner->v80(pSelection, 0, 1);
+            if (!bHandled)
+                --*pnCount;
+            if (pSelection != nullptr)
+                pSelection->Release();
         }
     }
-    (void)pEffect;
 }
 
 // @ 0x0104e6f0
@@ -3867,36 +3945,36 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 // @ 0x013ac650
 void FUN_013ac650()
 {
-    g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)0x00692ca0,
-        (fp)0x00572810, (fp)0x00572840, (fp)0x00692ff0, (fp)0x00694ee0, (fp)0x00b1fbf0, (fp)0x0057cde0);
-    g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)0x00692ca0,
-        (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)0x00692ca0,
-        (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)0x00692ca0,
-        (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)0x00692ca0,
-        (fp)0x00ae3470, (fp)0x00ae3490, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00ae3310, (fp)0x00ac8050);
-    g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)0x00692ca0,
-        (fp)0x00bdc650, (fp)0x00bdd350, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)0x00692ca0,
-        (fp)0x00bdc650, (fp)0x00bdd350, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    g_015b89f4 = PropDesc("mTargetDamagePointId", 0x063fc849u, 284, (fp)0x00692ca0,
-        (fp)0x00572810, (fp)0x00572840, (fp)0x00692ff0, (fp)0x00694ee0, (fp)0x00b1fbf0, (fp)0x0057cde0);
-    g_015b8a30 = PropDesc("mpArea", 0x03850926u, 288, (fp)0x00692ca0,
-        (fp)0x0104e750, (fp)0x00bca960, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    g_015b8a6c = PropDesc("mpBeam", 0x03850927u, 292, (fp)0x00692ca0,
-        (fp)0x0104e780, (fp)0x00bca960, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00b6f550, (fp)0x00ac8050);
-    g_015b8aa8 = PropDesc("mpAppTarget", 0x03850929u, 300, (fp)0x00692ca0,
-        (fp)0x00bca770, (fp)0x00bca960, (fp)0x00c2e4e0, (fp)0x00692fb0, (fp)0x00bca7e0, (fp)0x00ac8050);
-    g_015b8ae4 = PropDesc("mInterruptedByDamage", 0x03850952u, 316, (fp)0x00692ca0,
-        (fp)0x00ac8750, (fp)0x00ac8780, (fp)0x00693090, (fp)0x00694fa0, (fp)0x00b1fbf0, (fp)0x0057ce00);
-    g_015b8b20 = PropDesc("mDamageMultiplier", 0x038509c7u, 324, (fp)0x00692ca0,
-        (fp)0x00572810, (fp)0x00ac88f0, (fp)0x006930b0, (fp)0x00694fc0, (fp)0x00b1fbf0, (fp)0x00acbb80);
-    g_015b8b5c = PropDesc("mRangeMultiplier", 0x038509d5u, 328, (fp)0x00692ca0,
-        (fp)0x00572810, (fp)0x00ac88f0, (fp)0x006930b0, (fp)0x00694fc0, (fp)0x00b1fbf0, (fp)0x00acbb80);
-    g_015b8b98 = PropDesc("mProjectileScale", 0x039fb1a8u, 332, (fp)0x00692ca0,
-        (fp)0x00572810, (fp)0x00ac88f0, (fp)0x006930b0, (fp)0x00694fc0, (fp)0x00b1fbf0, (fp)0x00acbb80);
-    g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)0x00692ca0,
-        (fp)0x00ac8750, (fp)0x00ac8780, (fp)0x00693090, (fp)0x00694fa0, (fp)0x00b1fbf0, (fp)0x0057ce00);
+    g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)&FUN_00692ca0,
+        (fp)&FUN_00572810, (fp)&FUN_00572840, (fp)&FUN_00692ff0, (fp)&FUN_00694ee0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057cde0);
+    g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)&FUN_00692ca0,
+        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
+    g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)&FUN_00692ca0,
+        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
+    g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)&FUN_00692ca0,
+        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
+    g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)&FUN_00692ca0,
+        (fp)&FUN_00ae3470, (fp)&FUN_00ae3490, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00ae3310, (fp)&FUN_00ac8050);
+    g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)&FUN_00692ca0,
+        (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
+    g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)&FUN_00692ca0,
+        (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
+    g_015b89f4 = PropDesc("mTargetDamagePointId", 0x063fc849u, 284, (fp)&FUN_00692ca0,
+        (fp)&FUN_00572810, (fp)&FUN_00572840, (fp)&FUN_00692ff0, (fp)&FUN_00694ee0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057cde0);
+    g_015b8a30 = PropDesc("mpArea", 0x03850926u, 288, (fp)&FUN_00692ca0,
+        (fp)&FUN_0104e750, (fp)&FUN_00bca960, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
+    g_015b8a6c = PropDesc("mpBeam", 0x03850927u, 292, (fp)&FUN_00692ca0,
+        (fp)&FUN_0104e780, (fp)&FUN_00bca960, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00b6f550, (fp)&FUN_00ac8050);
+    g_015b8aa8 = PropDesc("mpAppTarget", 0x03850929u, 300, (fp)&FUN_00692ca0,
+        (fp)&FUN_00bca770, (fp)&FUN_00bca960, (fp)&FUN_00c2e4e0, (fp)&FUN_00692fb0, (fp)&FUN_00bca7e0, (fp)&FUN_00ac8050);
+    g_015b8ae4 = PropDesc("mInterruptedByDamage", 0x03850952u, 316, (fp)&FUN_00692ca0,
+        (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)&FUN_00693090, (fp)&FUN_00694fa0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057ce00);
+    g_015b8b20 = PropDesc("mDamageMultiplier", 0x038509c7u, 324, (fp)&FUN_00692ca0,
+        (fp)&FUN_00572810, (fp)&FUN_00ac88f0, (fp)&FUN_006930b0, (fp)&FUN_00694fc0, (fp)&FUN_00b1fbf0, (fp)&FUN_00acbb80);
+    g_015b8b5c = PropDesc("mRangeMultiplier", 0x038509d5u, 328, (fp)&FUN_00692ca0,
+        (fp)&FUN_00572810, (fp)&FUN_00ac88f0, (fp)&FUN_006930b0, (fp)&FUN_00694fc0, (fp)&FUN_00b1fbf0, (fp)&FUN_00acbb80);
+    g_015b8b98 = PropDesc("mProjectileScale", 0x039fb1a8u, 332, (fp)&FUN_00692ca0,
+        (fp)&FUN_00572810, (fp)&FUN_00ac88f0, (fp)&FUN_006930b0, (fp)&FUN_00694fc0, (fp)&FUN_00b1fbf0, (fp)&FUN_00acbb80);
+    g_015b8bd4 = PropDesc("mIsInUse", 0x057f830fu, 128, (fp)&FUN_00692ca0,
+        (fp)&FUN_00ac8750, (fp)&FUN_00ac8780, (fp)&FUN_00693090, (fp)&FUN_00694fa0, (fp)&FUN_00b1fbf0, (fp)&FUN_0057ce00);
 }

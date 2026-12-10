@@ -7,6 +7,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "s00a4b3a0.h"
 #include <intrin.h>
+#include <string.h>
 
 namespace EA { namespace Audio { namespace Eapd {
 
@@ -113,7 +114,7 @@ void canvas_relocate(int flags, void* obj, const char* geom, int originY, const 
         sscanf(geom2, "%dx%d+%d+%d", &w2, &h2, &x2, &y2);
     }
     if (w > 5 && h > 5) {
-        canvas_setbounds(x, h + x, w + y, y);
+        canvas_setbounds((t_glist*)obj, x, h + x, w + y, y);
     }
     (void)flags;
     (void)obj;
@@ -128,27 +129,36 @@ void canvas_relocate(int flags, void* obj, const char* geom, int originY, const 
 // 0x00a4b750  canvas_setbounds: move/resize the canvas and re-displace its objects
 // ===========================================================================
 // @ 0x00a4b750
-void canvas_setbounds(int x1, int y1, int x2, int y2)
+void canvas_setbounds(t_glist* c, int x1, int y1, int x2, int y2)
 {
-    t_glist* c = gCurrentCanvas;
-    t_gobj* g;
-    int dx = x2 - x1;
-    int dy = y2 - y1;
+    int heightwas = y2 - y1;
+    int heightchange = heightwas - (c->gl_screeny2 - c->gl_screeny1);
     if (c->gl_screenx1 == x1 && c->gl_screeny1 == y1 &&
         c->gl_screenx2 == x2 && c->gl_screeny2 == y2) {
         return;
     }
-    int oldx1 = c->gl_screenx1;
-    int oldy1 = c->gl_screeny1;
     c->gl_screenx1 = x1;
     c->gl_screeny1 = y1;
     c->gl_screenx2 = x2;
     c->gl_screeny2 = y2;
-    g = c->gl_list;
-    (void)oldx1;
-    (void)oldy1;
-    (void)dy;
-    (void)g;
+    if (c->gl_isgraph)
+        return;
+    if (c->gl_y1 > c->gl_y2) {
+        float span = c->gl_y1 - c->gl_y2;
+        c->gl_y1 = (float)heightwas * span;
+        c->gl_y2 = c->gl_y1 - span;
+        for (t_gobj* g = c->gl_list; g != 0; g = g->g_next) {
+            if (pd_checkobject((t_class**)g))
+                gobj_displace(g, c, 0, heightchange);
+        }
+        if (!c->gl_loading) {
+            t_glist* top = glist_getcanvas(c);
+            if (top->gl_mapped) {
+                canvas_map(c, 0.0f);
+                canvas_map(c, 1.0f);
+            }
+        }
+    }
 }
 
 // ===========================================================================
@@ -215,32 +225,90 @@ void canvas_rename_method(t_glist* c, void* s, t_atom* argv, int /*unused*/)
 // 0x00a4b8c0  canvas_new: create a canvas object from an atom argument list
 // ===========================================================================
 // @ 0x00a4b8c0
-int canvas_new(int kind, t_symbol* s, t_symbol* c, int argc, t_atom* argv)
+int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* argv)
 {
-    void* x = (void*)pd_new(gpCanvasClass);
+    t_glist* x = (t_glist*)(intptr_t)pd_new(gpCanvasClass);
     if (x == 0)
         return 0;
-    (void)pd_findbyclass(0, gCanvasClassData8C0, gCanvasClassData8BC);
-    int px = 0, py = 0, w = 0, h = 0;
+    t_glist* owner = (t_glist*)pd_findbyclass(gCanvasClassData8BC, gCanvasClassData8C0, (unsigned)(uintptr_t)gpCanvasClass);
+    t_symbol s;
+    s.s_hash = (uint32_t)(uintptr_t)gEmptySymbol;
+    s.s_name = (const char*)(uintptr_t)gGfxstubDataA0;
+    int vis = 0;
+    int named = 0;
+    int width = 450, height = 300;
+    int xloc = 0, yloc = 0;
+    int font = owner ? owner->gl_font : gDefaultFont;
     if (argc == 5) {
-        px = atom_getint_at(0, argc, argv);
-        py = atom_getint_at(1, 5, argv);
-        w = atom_getint_at(2, 5, argv);
-        h = atom_getint_at(3, 5, argv);
+        xloc = atom_getint_at(0, argc, argv);
+        yloc = atom_getint_at(1, 5, argv);
+        width = atom_getint_at(2, 5, argv);
+        height = atom_getint_at(3, 5, argv);
+        font = atom_getint_at(4, 5, argv);
     } else if (argc == 6) {
-        px = atom_getint_at(0, argc, argv);
-        py = atom_getint_at(1, 6, argv);
-        w = atom_getint_at(2, 6, argv);
-        h = atom_getint_at(3, 6, argv);
-        atom_getsymbol_at(4, 6, argv, 0);
+        xloc = atom_getint_at(0, argc, argv);
+        yloc = atom_getint_at(1, 6, argv);
+        width = atom_getint_at(2, 6, argv);
+        height = atom_getint_at(3, 6, argv);
+        s = *atom_getsymbol_at(&s, 4, 6, argv);
+        vis = atom_getint_at(5, 6, argv);
+        named = 1;
     }
-    (void)kind;
-    (void)s;
-    (void)c;
-    (void)px;
-    (void)py;
-    (void)w;
-    (void)h;
+    x->gl_obj.te_flags = (x->gl_obj.te_flags & ~2u) | 1u;
+    x->gl_owner = owner;
+    x->gl_name = (s.s_hash == (uint32_t)(uintptr_t)gEmptySymbol) ? gDefaultCanvasName : s;
+    unsigned inst;
+    if (owner == 0) {
+        x->gl_next = gGlistList;
+        gGlistList = x;
+        inst = FUN_00a67cd0()->AddInstance((unsigned)(uintptr_t)x);
+    } else {
+        inst = owner->gl_instance;
+    }
+    x->gl_instance = inst;
+    if (!named) {
+        t_canvasenvironment* env = (t_canvasenvironment*)getbytes(0x14, g_1454630);
+        x->gl_env = env;
+        env->ce_dir = *GetGroupSymbol(&s);
+        if ((uint32_t)(uintptr_t)gEmptySymbol == env->ce_dir.s_hash)
+            env->ce_dir = x->gl_name;
+        env->ce_argc = gNewArgc;
+        env->ce_argv = (t_atom*)getbytes(gNewArgc * 12, g_145461c);
+        memcpy(env->ce_argv, gNewArgv, env->ce_argc * 12);
+        env->ce_dollarzero = gDollarZero++;
+        gNewArgc = 0;
+        gNewArgv = 0;
+        vis = font;
+    } else {
+        x->gl_env = 0;
+    }
+    if (yloc < 0) yloc = 0;
+    if (xloc < 0) xloc = 0;
+    x->gl_x1 = 0.0f;
+    x->gl_y1 = 0.0f;
+    x->gl_x2 = gOneF;
+    x->gl_y2 = gOneF;
+    canvas_setbounds(x, xloc, yloc, xloc + width, yloc + height);
+    if (strcmp(x->gl_name.s_name, g_1454548) != 0) {
+        t_symbol* b = canvas_makebindsym(&s, x->gl_name.s_hash, x->gl_name.s_name);
+        pd_bind(x, b->s_hash, b->s_name);
+    }
+    x->gl_loading = 1;
+    x->gl_goprect = 0;
+    if (vis != 0 && owner != 0) {
+        t_glist* e = owner;
+        while (e->gl_env == 0) {
+            e = e->gl_owner;
+            if (e == 0)
+                break;
+        }
+        if (e != 0 && e->gl_owner != 0)
+            vis = 0;
+    }
+    x->gl_willvis = vis;
+    x->gl_edit = strncmp(x->gl_name.s_name, g_1454610, 8) == 0;
+    x->gl_font = sys_nearestfontsize(font);
+    pd_pushsym(x);
     return (int)(intptr_t)x;
 }
 
@@ -273,9 +341,61 @@ int subcanvas_new(int sym, int name)
 // 0x00a4bd50  g_canvas_setup: register the canvas class and its methods
 // ===========================================================================
 // @ 0x00a4bd50
-void g_canvas_setup(void)
+bool g_canvas_setup()
 {
-    class_new(gEmptySymbol, 0, 0, 0);
+    t_symbol tmp;
+    gDefaultCanvasName.s_hash = (uint32_t)(uintptr_t)gEmptySymbol;
+    gDefaultCanvasName.s_name = (const char*)(uintptr_t)gGfxstubDataA0;
+    t_symbol* p = gensym(&tmp, "loadbang");
+    gLoadbangSym = *p;
+    p = gensym(&tmp, "pause");
+    gPauseSym = *p;
+    p = gensym(&tmp, "canvas");
+    gpCanvasClass = class_new_m1(p->s_hash, p->s_name, 0, (void*)canvas_free, 0x84, 8, 0);
+    bool ok = gpCanvasClass != 0;
+    p = gensym(&tmp, "canvas");
+    ok &= class_addmethod1(gpMakerClass, (void*)canvas_new, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "restore");
+    ok &= class_addmethod1(gpCanvasClass, (void*)FUN_00a4b3a0, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "coords");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_coords, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "obj");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_obj, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "msg");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_msg, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "floatatom");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_floatatom, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "symbolatom");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_symbolatom, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "text");
+    ok &= class_addmethod1(gpCanvasClass, (void*)glist_text, p->s_hash, p->s_name, (void*)9, 0);
+    p = gensym(&tmp, "pop");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_pop, p->s_hash, p->s_name, (void*)5, 0);
+    p = gensym(&tmp, "relocate");
+    ok &= class_addmethod2(gpCanvasClass, (void*)canvas_relocate, p->s_hash, p->s_name, (void*)2, (void*)2, 0);
+    p = gensym(&tmp, "vis");
+    ok &= class_addmethod1(gpCanvasClass, (void*)FUN_00c2e4e0, p->s_hash, p->s_name, (void*)1, 0);
+    p = gensym(&tmp, "menu-open");
+    ok &= class_addmethod0(gpCanvasClass, (void*)FUN_00c2e4e0, p->s_hash, p->s_name, 0);
+    p = gensym(&tmp, "map");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_map, p->s_hash, p->s_name, (void*)1, 0);
+    class_setdrawfunction(gpCanvasClass, (void*)canvas_properties);
+    p = gensym(&tmp, "pause");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_pause, p->s_hash, p->s_name, (void*)1, 0);
+    p = gensym(&tmp, "clear");
+    ok &= class_addmethod0(gpCanvasClass, (void*)glist_clear, p->s_hash, p->s_name, 0);
+    p = gensym(&tmp, "pd");
+    ok &= class_addcreator_m2((void*)subcanvas_new, p->s_hash, p->s_name, (void*)6, 0);
+    p = gensym(&tmp, "page");
+    ok &= class_addcreator_m2((void*)subcanvas_new, p->s_hash, p->s_name, (void*)6, 0);
+    p = gensym(&tmp, "click");
+    ok &= class_addmethod5(gpCanvasClass, (void*)FUN_00c2e4e0, p->s_hash, p->s_name,
+                           (void*)1, (void*)1, (void*)1, (void*)1, (void*)1, 0);
+    p = gensym(&tmp, "rename");
+    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_rename_method, p->s_hash, p->s_name, (void*)9, 0);
+    ok &= graph_setup();
+    ok &= g_editor_setup();
+    return ok;
 }
 
 // ===========================================================================

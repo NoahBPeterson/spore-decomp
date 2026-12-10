@@ -94,10 +94,9 @@ void  SubObject_dtor(void* p);                               // 0x011ec2d0
 void  Mutex_Destroy(void* p);                                // 0x011ec0f0
 void  RefCounted_dtor(void* p);                              // 0x011ecb00
 void  __fastcall CriticalSection_enter(void* cs);            // 0x011ecdb0
-void  CriticalSection_leave(void* cs);                       // 0x011ecdb0/0x011ecdd0 family
-void  CriticalSection_ctor(void* cs);                        // 0x011ecd90
-void  CriticalSection_ctorD(void* cs);                       // 0x011ecdd0
-void  CriticalSection_dele(void* cs);                        // 0x011ecde0
+void  __fastcall CriticalSection_ctor(void* cs);             // 0x011ecd90 (this in ecx)
+void  __fastcall CriticalSection_ctorD(void* cs);            // 0x011ecdd0 (this in ecx; takes the lock)
+void  __fastcall CriticalSection_dele(void* cs);             // 0x011ecde0 (this in ecx; releases the lock)
 u32   FUN_011ebd30(void);                                    // drive-letter enumeration
 void  ArenaPathHolder_Split(const char* path);               // 0x011e5900
 u32   FUN_011e58f0(void);                                    // global filesys context accessor

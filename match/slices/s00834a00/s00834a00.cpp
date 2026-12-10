@@ -28,11 +28,9 @@ extern float g_13fdcf8;          // 0x13fdcf8
 extern char  g_1548560;          // 0x1548560
 
 extern "C" float FUN_00805080(void);   // SPUIHelpers::GetElapsedSeconds
-extern "C" void  FUN_0080fee0(void);   // MultiHeapObject::operator_new
 extern "C" void  FUN_00805ea0(void);   // SPUIHelpers::GetMainWindowArea
 extern "C" void  FUN_006237d0(void);   // eastl copy_impl
 extern "C" void* FUN_0067de30(void);   // SP::PropertyManager
-extern "C" void* __cdecl FUN_00810620(void);             // cSPUILayoutManager::GetWorldMainWindow
 extern "C" void* __stdcall FUN_0067cad0(void*, u32, u32);  // cSPBoundingBox::AddBoundingBox
 extern "C" bool  __cdecl FUN_00805150(int, int);         // SPUIHelpers::Contains
 extern "C" void  __cdecl FUN_00834730(void*, u32, u32, u32);
@@ -41,8 +39,6 @@ extern "C" void  __cdecl FUN_00834660(int);
 extern "C" void  __cdecl FUN_007f8f00(void*);            // cSPUIAnimator::ClearAll
 extern "C" void  __cdecl FUN_00808d20(void*, void*, u32);
 extern "C" void* __cdecl FUN_009512c0(void);
-extern "C" void* __cdecl FUN_009512d0(int, int, const char*);
-extern "C" char  __cdecl FUN_004eb930(void);
 extern "C" void  __cdecl FUN_00811ad0(void*, u32);       // cSPUILayout::Shutdown
 extern "C" void* __cdecl FUN_008105b0(void*, int, int);  // cSPUILayout::FindWindowByID
 
@@ -59,9 +55,9 @@ extern "C" void  __cdecl FUN_0080d710(void*, u32, u32);  // SPUIHelpers::Rendere
 struct ZoomWin {
     virtual void v00();            // +0x00  AddRef
     virtual void v04();            // +0x04  Release
-    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v08(); virtual void v0c(); virtual ZoomWin* v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v28(); virtual void v2c(); virtual u32 v30(); virtual void v34();
     virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
     virtual void v48(); virtual void v4c(u32, u32); virtual void v50();
     virtual void v54(); virtual void v58(); virtual void v5c(u32); virtual void v60();
@@ -73,6 +69,9 @@ struct ZoomWin {
     virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0();
     virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0();
     virtual void vd4(); virtual void vd8(void*); virtual void vdc(); virtual void ve0(u32);
+    virtual void ve4(); virtual void ve8(); virtual void vec(); virtual void vf0();
+    virtual void vf4(); virtual void vf8(); virtual void vfc(); virtual void v100();
+    virtual void v104(void*); virtual void v108(void*);
 };
 
 // ---------------------------------------------------------------- UI::TooltipManager (retail layout)
@@ -110,24 +109,55 @@ struct TooltipWinProc {
     uint32_t GetEventMask();
 };
 
+// a resource key passed by value (three dwords on the stack)
+struct Key3 {
+    u32 instance, type, group;
+};
+extern Key3 g_164f240;   // 0x0164F240  the empty key
+extern Key3 g_164f234;   // 0x0164F234  the key the layout loads when none is given
+bool FUN_004eb930(const Key3& a, const Key3& b);   // 0x004EB930  keys equal
+
+// the layout object embedded in a TextZoomName (cSPUILayout)
+struct UILayout {
+    u8 d[0x18];
+    bool Init(const Key3* key, bool one, u32 id);                // 0x008120D0  ret 0xc
+    bool SetParentWin(ZoomWin* parent, bool one, u32 id);        // 0x008121B0  ret 0xc
+    ZoomWin* FindWindowByID(u32 id, int zero);                   // 0x008105B0  ret 8
+};
+// the refcounted reference to the parent window
+struct WinRef {
+    ZoomWin* p;
+    WinRef& Assign(ZoomWin* w);                                  // 0x00B5F950  AutoRefCount::operator=
+};
+struct WinText {
+    u8 pad[0x20c];
+    ZoomWin mIface;                                              // +0x20c
+    WinText* Construct();                                        // 0x00989000
+};
+struct UIManager {
+    ZoomWin* GetWorldMainWindow();                               // 0x00810620
+};
+UIManager* __stdcall GetUIManager(u32 id);                       // 0x0080FEE0
+void* __cdecl AllocAligned(int size, int align, const char* name, void* heap);   // 0x009512D0
+
 // ---------------------------------------------------------------- UI::TextZoomName (retail layout)
 // Reached through the 0x834f30 message dispatch; ecx = this (an offset into a
 // larger object, so several fields are addressed from this pointer).
 struct TextZoomName {
-    char pad0[0x10];
+    char pad0[0xc];
+    u8   mProc[4];            // +0x0c  message handler sub-object
     u8   animator[0x20];      // +0x10  cSPUIAnimator (updated/cleared)
-    u8   layout[0x18];        // +0x30  cSPUILayout (FindWindowByID / Shutdown / Init)
-    void* targetId;           // +0x48  (layer id passed to Activate/Deactivate)
-    char pad4c[0x8];          // +0x4c..+0x53
+    UILayout layout;          // +0x30  cSPUILayout (FindWindowByID / Shutdown / Init)
+    Key3 mKey;                // +0x48  (resource key of the loaded layout)
     u32  savedParam;          // +0x54  (param stored by Activate / SetTargetWindow)
     float width;              // +0x58
     float height;             // +0x5c
     u8   b60;                 // +0x60  (animator active)
     char pad61[0x3];
-    void* winA;               // +0x64  (sub-window / source)
-    void* winB;               // +0x68  (target window)
-    void* winC;               // +0x6c  (parent layout window)
-    void* winD;               // +0x70  (props window)
+    ZoomWin* winA;            // +0x64  (sub-window / source)
+    ZoomWin* winB;            // +0x68  (target window)
+    WinRef winC;              // +0x6c  (parent layout window)
+    ZoomWin* winD;            // +0x70  (props window)
     u32  field74;             // +0x74
 
     // Real member functions so `this` lands in `ecx` and the stack arguments
@@ -135,8 +165,8 @@ struct TextZoomName {
     u32  Activate(u32 param);                       // 0x00834a00  ret 4
     void Deactivate(u32 param);                     // 0x00834c60  ret 4
     void Shutdown();                                // 0x00834e30  ret
-    u32  SetTargetWindow(void* p2, void* p3, u32 p4, u32 p5,
-                         void* p6, void* p7, void* p8);  // 0x00834fa0  ret 0x1c
+    bool SetTargetWindow(ZoomWin* src, ZoomWin* parent, ZoomWin* props, u32 param,
+                         Key3 key);                      // 0x00834fa0  ret 0x1c
 };
 
 // The message handler's `this` sits 0xc bytes before the TextZoomName, so the
@@ -184,8 +214,6 @@ extern "C" void   __cdecl FUN_008347f0(void*, u32, u32);
 extern "C" void   __cdecl FUN_00834660(int);
 extern "C" void   __cdecl FUN_007f8f00(void*);           // cSPUIAnimator::ClearAll
 extern "C" void*  __cdecl FUN_009512c0(void);            // WinText factory
-extern "C" void*  __cdecl FUN_009512d0(int, int, const char*);
-extern "C" char   __cdecl FUN_004eb930(void);
 
 // ================================================================ bodies
 
@@ -347,9 +375,9 @@ void TextZoomName::Shutdown() {
             (*(void(**)(void*))(*(u32**)dead + (0x04 / 4)))(dead);
         }
     }
-    if (self->winC != 0) {
-        void* const dead = self->winC;
-        self->winC = 0;
+    if (self->winC.p != 0) {
+        void* const dead = self->winC.p;
+        self->winC.p = 0;
         (*(void(**)(void*))(*(u32**)dead + (0x04 / 4)))(dead);
     }
     if (self->b60 != 0) {
@@ -391,108 +419,107 @@ bool TextZoomProc::OnMessage(u32 sender, u32 msg) {
 // and layout windows, create the "UI/cSPUITextZoom" window when needed and
 // re-initialise the layout.  `ret 0x1c` with `ecx` at entry (7 stack args).
 // ---------------------------------------------------------------------------
-u32 TextZoomName::SetTargetWindow(void* p2, void* p3, u32 p4, u32 p5,
-                                  void* p6, void* p7, void* p8) {
-    TextZoomName* const self = this;
-    (void)p4;
-    (void)p5;
-    int* const srcWin = (int*)p2;
-    int* const parentWin = (int*)p3;
-    if (srcWin == 0) {
-        return 0;
+bool TextZoomName::SetTargetWindow(ZoomWin* src, ZoomWin* parent, ZoomWin* props, u32 param,
+                                   Key3 key) {
+    if (src == 0) {
+        return false;
     }
-    u32* const sv = *(u32**)srcWin;
-    char* const inner = (char*)(*(GetObjFn)(sv + (0x10 / 4)))(srcWin);
-    const u32 inner2 = (*(u32(**)(char*))(*(u32**)inner + (0x10 / 4)))(inner);
-    if (inner2 == 0) {
-        return 0;
+    if (src->v10()->v10() == 0) {
+        return false;
     }
-    if ((void*)self->winB == (void*)srcWin &&
-        ((p6 != (void*)0x164f240 || p7 != (void*)0x164f244) ||
-         p8 != (void*)0x164f248)) {
-        if (FUN_004eb930() != 0 && (void*)self->winC == (void*)parentWin) {
-            return 1;
+    if (winB == src && (key.instance != g_164f240.instance || key.type != g_164f240.type ||
+                        key.group != g_164f240.group)) {
+        if (FUN_004eb930(key, mKey) && winC.p == parent) {
+            return true;
         }
     }
 
-    self->Shutdown();
+    Shutdown();
 
-    if ((void*)srcWin != self->winB) {
-        (*(void(**)(int*))(sv + 0))(srcWin);
-        void* const old = self->winB;
-        self->winB = srcWin;
-        if (old != 0) {
-            (*(void(**)(void*))(*(u32**)old + (0x04 / 4)))(old);
+    ZoomWin* oldB = winB;
+    if (src != oldB) {
+        src->v00();
+        winB = src;
+        if (oldB != 0) {
+            oldB->v04();
         }
     }
+    field74 = winB->v10()->v30();
 
-    u32* const bw = *(u32**)self->winB;
-    char* const bwInner = (char*)(*(GetObjFn)(bw + (0x10 / 4)))(self->winB);
-    self->field74 = (*(u32(**)(char*))(*(u32**)bwInner + (0x30 / 4)))(bwInner);
-
-    void* created = FUN_009512d0(0x834, 4, "UI/cSPUITextZoom");
-    char* winText = 0;
+    WinText* created = (WinText*)AllocAligned(0x834, 4, "UI/cSPUITextZoom", FUN_009512c0());
     if (created != 0) {
-        void* const wt = FUN_009512c0();
-        if (wt != 0) {
-            winText = (char*)wt + 0x20c;
-        }
+        created = created->Construct();
     }
-    if (winText != self->winA) {
+    ZoomWin* winText = created != 0 ? &created->mIface : 0;
+    ZoomWin* oldA = winA;
+    if (winText != oldA) {
         if (winText != 0) {
-            (*(void(**)(char*))(*(u32**)winText + 0))(winText);
+            winText->v00();
         }
-        void* const oldA = self->winA;
-        self->winA = winText;
+        winA = winText;
         if (oldA != 0) {
-            (*(void(**)(void*))(*(u32**)oldA + (0x04 / 4)))(oldA);
+            oldA->v04();
         }
     }
 
-    char* const a = (char*)(*(GetObjFn)(*(u32**)self->winA + (0x10 / 4)))(
-        self->winA);
-    if ((void*)parentWin != self->winC) {
-        if (parentWin != 0) {
-            (*(void(**)(int*))(*(u32**)parentWin + 0))(parentWin);
+    ZoomWin* a = winA->v10();
+    ZoomWin* oldC = winC.p;
+    if (parent != oldC) {
+        if (parent != 0) {
+            parent->v00();
         }
-        void* const oldC = self->winC;
-        self->winC = parentWin;
+        winC.p = parent;
         if (oldC != 0) {
-            (*(void(**)(void*))(*(u32**)oldC + (0x04 / 4)))(oldC);
+            oldC->v04();
         }
     }
-    if (self->winC == 0) {
-        void* const world = FUN_00810620();
-        self->winC = world;
+    if (winC.p == 0) {
+        winC.Assign(GetUIManager(0x5b598f6)->GetWorldMainWindow());
     }
-    (*(void(**)(void*, u32*))(*(u32**)self->winC + (0xd8 / 4)))(
-        self->winC, (u32*)a);
-    (*(void(**)(char*, u32, u32))(*(u32**)a + (0x7c / 4)))(a, 1, 0);
-    (*(void(**)(char*, u32, u32))(*(u32**)a + (0x7c / 4)))(a, 0x10, 1);
+    winC.p->vd8(a);
+    a->v7c(1, 0);
+    a->v7c(0x10, 1);
 
-    if (self->winD != 0) {
-        (*(void(**)(void*, char*))(*(u32**)self->winD + (0x108 / 4)))(
-            self->winD, (char*)self + 0x0c);
+    if (winD != 0) {
+        winD->v108(mProc);
     }
-    void* const oldD = self->winD;
-    if ((void*)self->winD != 0) {
-        self->winD = 0;
-        (*(void(**)(void*))(*(u32**)oldD + (0x04 / 4)))(oldD);
+    ZoomWin* oldD = winD;
+    if (props != oldD) {
+        if (props != 0) {
+            props->v00();
+        }
+        winD = props;
+        if (oldD != 0) {
+            oldD->v04();
+        }
     }
-    self->savedParam = 0;
-    if (self->winD != 0) {
-        (*(void(**)(void*, char*))(*(u32**)self->winD + (0x104 / 4)))(
-            self->winD, (char*)self + 0x0c);
+    savedParam = param;
+    if (winD != 0) {
+        winD->v104(mProc);
     }
 
-    (*(void(**)(char*, u32, u32, u32))(*(u32**)a + (0x7c / 4)))(a, 1, 0, 0);
-    (*(void(**)(char*, u32, u32))(*(u32**)a + (0x7c / 4)))(a, 1, 0);
-
-    char* const sub = (char*)FUN_008105b0((char*)self + 0x30, 0x626e3b8, 0);
+    Key3 loadKey = key;
+    if (key.instance == g_164f240.instance && key.type == g_164f240.type &&
+        key.group == g_164f240.group) {
+        loadKey = g_164f234;
+    }
+    if (layout.Init(&loadKey, true, 0x5b598fa)) {
+        mKey.instance = loadKey.instance;
+        mKey.type = loadKey.type;
+        mKey.group = loadKey.group;
+    } else {
+        mKey.instance = g_164f240.instance;
+        mKey.type = g_164f240.type;
+        mKey.group = g_164f240.group;
+    }
+    if (mKey.instance != g_164f240.instance || mKey.type != g_164f240.type || mKey.group != g_164f240.group) {
+        layout.SetParentWin(winC.p, true, 0x5b598fa);
+    }
+    ZoomWin* sub = layout.FindWindowByID(0x626e3b8, 0);
     if (sub != 0) {
-        (*(void(**)(char*, u32, u32))(*(u32**)sub + (0x7c / 4)))(sub, 1, 0);
+        sub->v7c(1, 0);
     }
-    return 1;
+    return true;
 }
 
 // ---------------------------------------------------------------------------

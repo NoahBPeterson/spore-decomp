@@ -26,8 +26,10 @@ extern uint16_t g_edgeMaskTable[256];     // 0x015e2658
 extern uint8_t g_cornerBit[24];           // 0x015e2858 (12 edges x 2)
 extern uint8_t g_edgeIndex[24];           // 0x015e28d0
 extern uint8_t g_edgeLut[64];             // 0x015e28e8: [maskA*8+maskB] -> edge id
-extern Face g_faces[6];                   // 0x015e2a38
-extern uint32_t g_cornerTable[8];         // 0x015e2d08 (8 corners x 4 bytes)
+struct FaceTable { Face f[6]; };
+extern FaceTable g_faces;                 // 0x015e2a38
+struct CornerTable { Corner c[8]; };
+extern CornerTable g_cornerTable;         // 0x015e2d08 (8 corners x 4 bytes)
 extern Entry4 g_entryA[64];               // 0x015e2928 (+2 = 0x015e292a)
 extern Entry4 g_entryB[64];               // 0x015e25f8
 extern Entry4 g_entryC[64];               // 0x015e2870
@@ -99,25 +101,25 @@ cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
     uint8_t f4a[4] = { 0, 0, 0, 0 }, f4b[4] = { 1, 0, 0, 0 }, f4c[4] = { 1, 1, 0, 0 }, f4d[4] = { 0, 1, 0, 0 }, f4n[4] = { 0, 0, 0xff, 0 };
     uint8_t f5a[4] = { 0, 0, 1, 0 }, f5b[4] = { 1, 0, 1, 0 }, f5c[4] = { 1, 1, 1, 0 }, f5d[4] = { 0, 1, 1, 0 }, f5n[4] = { 0, 0, 1, 0 };
 
-    Face faces[6];
-    faces[0].Init(0, (uint32_t*)f0a, (uint32_t*)f0b, (uint32_t*)f0c, (uint32_t*)f0d, (uint32_t*)f0n);
-    faces[1].Init(1, (uint32_t*)f1a, (uint32_t*)f1b, (uint32_t*)f1c, (uint32_t*)f1d, (uint32_t*)f1n);
-    faces[2].Init(2, (uint32_t*)f2a, (uint32_t*)f2b, (uint32_t*)f2c, (uint32_t*)f2d, (uint32_t*)f2n);
-    faces[3].Init(3, (uint32_t*)f3a, (uint32_t*)f3b, (uint32_t*)f3c, (uint32_t*)f3d, (uint32_t*)f3n);
-    faces[4].Init(4, (uint32_t*)f4a, (uint32_t*)f4b, (uint32_t*)f4c, (uint32_t*)f4d, (uint32_t*)f4n);
-    faces[5].Init(5, (uint32_t*)f5a, (uint32_t*)f5b, (uint32_t*)f5c, (uint32_t*)f5d, (uint32_t*)f5n);
-    for (int n = 0; n < 6; n++) ((Face*)g_faces)[n] = faces[n];
+    FaceTable faces;
+    faces.f[0].Init(0, (uint32_t*)f0a, (uint32_t*)f0b, (uint32_t*)f0c, (uint32_t*)f0d, (uint32_t*)f0n);
+    faces.f[1].Init(1, (uint32_t*)f1a, (uint32_t*)f1b, (uint32_t*)f1c, (uint32_t*)f1d, (uint32_t*)f1n);
+    faces.f[2].Init(2, (uint32_t*)f2a, (uint32_t*)f2b, (uint32_t*)f2c, (uint32_t*)f2d, (uint32_t*)f2n);
+    faces.f[3].Init(3, (uint32_t*)f3a, (uint32_t*)f3b, (uint32_t*)f3c, (uint32_t*)f3d, (uint32_t*)f3n);
+    faces.f[4].Init(4, (uint32_t*)f4a, (uint32_t*)f4b, (uint32_t*)f4c, (uint32_t*)f4d, (uint32_t*)f4n);
+    faces.f[5].Init(5, (uint32_t*)f5a, (uint32_t*)f5b, (uint32_t*)f5c, (uint32_t*)f5d, (uint32_t*)f5n);
+    g_faces = faces;
 
-    Corner corners[8];
-    corners[0].v[0] = 0; corners[0].v[1] = 0; corners[0].v[2] = 0; corners[0].v[3] = 0;
-    corners[1].v[0] = 1; corners[1].v[1] = 0; corners[1].v[2] = 0; corners[1].v[3] = 0;
-    corners[2].v[0] = 0; corners[2].v[1] = 1; corners[2].v[2] = 0; corners[2].v[3] = 0;
-    corners[3].v[0] = 1; corners[3].v[1] = 1; corners[3].v[2] = 0; corners[3].v[3] = 0;
-    corners[4].Set(1, 0, 0, 0);
-    corners[5].Set(1, 0, 1, 0);
-    corners[6].Set(1, 1, 0, 0);
-    corners[7].Set(1, 1, 1, 0);
-    for (int n = 0; n < 8; n++) g_cornerTable[n] = *(uint32_t*)&corners[n];
+    CornerTable corners;
+    corners.c[0].v[0] = 0; corners.c[0].v[1] = 0; corners.c[0].v[2] = 0; corners.c[0].v[3] = 0;
+    corners.c[1].v[0] = 1; corners.c[1].v[1] = 0; corners.c[1].v[2] = 0; corners.c[1].v[3] = 0;
+    corners.c[2].v[0] = 0; corners.c[2].v[1] = 1; corners.c[2].v[2] = 0; corners.c[2].v[3] = 0;
+    corners.c[3].v[0] = 1; corners.c[3].v[1] = 1; corners.c[3].v[2] = 0; corners.c[3].v[3] = 0;
+    corners.c[4].Set(1, 0, 0, 0);
+    corners.c[5].Set(1, 0, 1, 0);
+    corners.c[6].Set(1, 1, 0, 0);
+    corners.c[7].Set(1, 1, 1, 0);
+    g_cornerTable = corners;
 
     uint32_t i;
     for (i = 0; i < 0x40; i++)
@@ -140,7 +142,7 @@ cSPSkinPaintParticle::cSPSkinPaintParticle(float rate)
         g_edgeIndex[i] = g_edgeCorners[(i >> 1) * 2 + (i & 1)];
 
     for (i = 0; i < 6; i++) {
-        Face* face = g_faces + i;
+        Face* face = g_faces.f + i;
         int step = (i & 1) ? 1 : -1;
         for (int j = 0; j < 4; j++) {
             int c0 = Wrap(step * 0 + j, 4, 0);

@@ -215,7 +215,18 @@ void cModelInstanceSet::v0(IVertexSink* pSink) {
         int stride;
         int n = pSink->Lock(remaining, &dst, &stride);
         remaining -= n;
-        for (int i = 0; i < n; ++i) {
+        int i = 0;
+        for (; i <= n - 4; i += 4) {
+            WriteInstance(dst, matOff, colOff, src++, color, white);
+            dst += stride;
+            WriteInstance(dst, matOff, colOff, src++, color, white);
+            dst += stride;
+            WriteInstance(dst, matOff, colOff, src++, color, white);
+            dst += stride;
+            WriteInstance(dst, matOff, colOff, src++, color, white);
+            dst += stride;
+        }
+        for (; i < n; ++i) {
             WriteInstance(dst, matOff, colOff, src++, color, white);
             dst += stride;
         }

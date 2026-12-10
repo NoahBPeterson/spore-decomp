@@ -118,6 +118,11 @@ struct cTimerNode : public cTreeNode
 {
     cEventTimerValue mValue;              // +0x10
 };
+struct cTimerInsertResult
+{
+    cTimerNode* mpNode;                   // +0x00
+    bool        mbInserted;               // +0x04
+};
 class cTimerMap
 {
 public:
@@ -138,6 +143,7 @@ public:
     void find(cTimerNode** ppOut, cFeedbackEvent** ppKey); // 0x00e5c780
     void InsertNode(cTreeNode** ppOut, int nZero,
                     cEventTimerValue* pValue, int nFlag);  // 0x00cc5c70
+    void Insert(cTimerInsertResult* pOut, cEventTimerValue* pValue, bool bHint);   // 0x00cc57c0 (ret 12)
     void reset();
     ~cTimerMap() { NukeSubtree((cTimerNode*)mpNodeParent); }
 };
@@ -571,7 +577,7 @@ public:
 class cCreatureTimerMap : public cTimerMap
 {
 public:
-    void Read(cSerializer* pSerializer);                     // 0x00cc5d40
+    static void __cdecl Read(cSerializer* pSerializer, cCreatureTimerMap* pMap);   // 0x00cc5d40
     cGonzagoTimer& operator[](cIRefCounted** ppKey);         // 0x00cc5ee0
 };
 class cGameDataVector
@@ -1220,8 +1226,8 @@ int64_t __declspec(noinline) cFeedbackTimerMap::GetRemainingTime(cFeedbackEvent*
 // @ 0x00cc5100
 long double __declspec(noinline) cFeedbackTimerMap::GetElapsedRatio(cFeedbackEvent* pEvent)
 {
-    long double nRemaining = (long double)GetRemainingTime(pEvent);
-    return 1.0L - nRemaining / (long double)gTimeLimit;
+    long double nRemaining = (long double)(uint64_t)GetRemainingTime(pEvent);
+    return 1.0L - nRemaining / (long double)(uint64_t)gTimeLimit;
 }
 
 // @ 0x00cc5170
@@ -1499,10 +1505,10 @@ void __declspec(noinline) cNpcTribeController::CollectResourceKeys(cSPVectorKeys
 }
 
 // @ 0x00cc5d40
-void __declspec(noinline) cCreatureTimerMap::Read(cSerializer* pSerializer)
+void __declspec(noinline) __cdecl cCreatureTimerMap::Read(cSerializer* pSerializer, cCreatureTimerMap* pMap)
 {
-    NukeSubtree((cTimerNode*)mpNodeParent);
-    reset();
+    pMap->NukeSubtree((cTimerNode*)pMap->mpNodeParent);
+    pMap->reset();
 
     EA::IO::IStream_s00cc_4fa0* pStream = pSerializer->GetOwner()->GetStream();
     uint32_t nCount = 0;
@@ -1519,10 +1525,10 @@ void __declspec(noinline) cCreatureTimerMap::Read(cSerializer* pSerializer)
 
         cKeyRef key(pEvent);
         cEventTimerValue value(&key.mpRef, timer);
-        cTimerNode* pNode = 0;
-        InsertNode((cTreeNode**)&pNode, 0, &value, 0);
-        if (pNode)
-            pNode->mValue.mTimer = timer;
+        cTimerInsertResult result;
+        pMap->Insert(&result, &value, false);
+        if (!result.mbInserted)
+            result.mpNode->mValue.mTimer = timer;
         if (pEvent)
             pEvent->Release();
     }

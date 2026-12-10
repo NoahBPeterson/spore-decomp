@@ -526,8 +526,9 @@ struct cStaticBufferDraw_s007a_41c0 {
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
                                           unsigned debugFlags, const char* file, int line); // 0x00f473a0
 extern "C" void  EASTL_allocator_deallocate(void* p); // 0x00f47380
+extern const char kAllocFile_007a8910[]; // 0x013ebb38 EASTL/allocator.h path
 extern "C" void  FUN_00c50ad0(void*, void*, void*);
-extern "C" void* FUN_00951bb0(unsigned int, unsigned int, void*);
+extern "C" void* FUN_00951bb0(void*, void*, void*);  // 0x00951bb0 uninitialized_copy of 0x14-byte records
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct Layout; struct TextStyle; struct TextRenderWare;
 struct PtrPair {                                // 0x190/0x194 pair owner (eastl vector-like)
@@ -545,7 +546,9 @@ struct GlyphVec {
     void* begin;    // +0
     void* end;      // +4
     void* cap;      // +8
-    void* InsertAt(void* position, void* value);
+    void* mAllocatorState;  // +0x0c
+    void* mInline;  // +0x10 (the fixed buffer the vector must not free)
+    void InsertAt(void* position, void* value);  // 0x007a8910
 };
 // ---- items of slice s007a7d50 end
 
@@ -984,50 +987,35 @@ void* TextRenderWare::ScalarDelete(unsigned char flags)
 }
 
 // @ 0x007a8910
-extern "C" void* FUN_007a8910(GlyphVec* self, void* position, void* value)
+void GlyphVec::InsertAt(void* position, void* value)
 {
-    if (self->end != self->cap) {
-        if (position <= value && value < self->end)
+    if (end != cap) {
+        if (position <= value && value < end)
             value = (char*)value + 0x14;
-        void* end = self->end;
-        if (end) {
-            *(uint32_t*)((char*)end + 0x00) = *(uint32_t*)((char*)end - 0x14);
-            *(uint32_t*)((char*)end + 0x04) = *(uint32_t*)((char*)end - 0x10);
-            *(uint32_t*)((char*)end + 0x08) = *(uint32_t*)((char*)end - 0x0c);
-            *(uint32_t*)((char*)end + 0x0c) = *(uint32_t*)((char*)end - 0x08);
-            *(uint32_t*)((char*)end + 0x10) = *(uint32_t*)((char*)end - 0x04);
+        void* last = end;
+        if (last) {
+            *(uint32_t*)((char*)last + 0x00) = *(uint32_t*)((char*)last - 0x14);
+            *(uint32_t*)((char*)last + 0x04) = *(uint32_t*)((char*)last - 0x10);
+            *(uint32_t*)((char*)last + 0x08) = *(uint32_t*)((char*)last - 0x0c);
+            *(uint32_t*)((char*)last + 0x0c) = *(uint32_t*)((char*)last - 0x08);
+            *(uint32_t*)((char*)last + 0x10) = *(uint32_t*)((char*)last - 0x04);
         }
-        FUN_00c50ad0((char*)self->end - 0x14, position, self->end);
+        FUN_00c50ad0(position, (char*)end - 0x14, end);
         *(uint32_t*)((char*)position + 0x00) = *(uint32_t*)((char*)value + 0x00);
         *(uint32_t*)((char*)position + 0x04) = *(uint32_t*)((char*)value + 0x04);
         *(uint32_t*)((char*)position + 0x08) = *(uint32_t*)((char*)value + 0x08);
         *(uint32_t*)((char*)position + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
         *(uint32_t*)((char*)position + 0x10) = *(uint32_t*)((char*)value + 0x10);
-        self->end = (char*)self->end + 0x14;
-        return 0;
+        end = (char*)end + 0x14;
+        return;
     }
 
-    int count = (int)((char*)self->end - (char*)self->begin) / 0x14;
-    int newCap;
-    void* newBegin;
-    if (count == 0) {
-        newCap = 1;
-        newBegin = EASTL_allocator_allocate((unsigned)(newCap * 0x14 * 4), "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    }
-    else {
-        newCap = count * 2;
-        if (newCap != 0) {
-            newBegin = EASTL_allocator_allocate((unsigned)(newCap * 0x14 * 4), "Graphics", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                0xd1);
-        } else {
-            newBegin = 0;
-        }
-    }
-    void* newEnd = (void*)FUN_00951bb0((unsigned)newBegin, (unsigned)self->begin,
-                                       (void*)((char*)position - (char*)self->begin));
+    int count = (int)((char*)end - (char*)begin) / 0x14;
+    int newCap = (count == 0) ? 1 : count * 2;
+    void* newBegin = 0;
+    if (newCap != 0)
+        newBegin = EASTL_allocator_allocate((unsigned)(newCap * 0x14), "Graphics", 0, 0, kAllocFile_007a8910, 0xd1);
+    void* newEnd = FUN_00951bb0(begin, position, newBegin);
     if (newEnd) {
         *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
         *(uint32_t*)((char*)newEnd + 0x04) = *(uint32_t*)((char*)value + 0x04);
@@ -1035,14 +1023,13 @@ extern "C" void* FUN_007a8910(GlyphVec* self, void* position, void* value)
         *(uint32_t*)((char*)newEnd + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
         *(uint32_t*)((char*)newEnd + 0x10) = *(uint32_t*)((char*)value + 0x10);
     }
-    void* r = FUN_00951bb0((unsigned)((char*)newEnd + 0x14), (unsigned)position,
-                           (void*)((char*)self->end - (char*)position));
-    if (self->begin && *(int*)((char*)self->begin - 4) != 0)
-        EASTL_allocator_deallocate(self->begin);
-    self->begin = newBegin;
-    self->end = r;
-    self->cap = (char*)newBegin + newCap * 0x14;
-    return self->begin;
+    void* r = FUN_00951bb0(position, end, (char*)newEnd + 0x14);
+    void* old = begin;
+    if (old && old != mInline)
+        EASTL_allocator_deallocate(old);
+    begin = newBegin;
+    end = r;
+    cap = (char*)newBegin + newCap * 0x14;
 }
 
 // @ 0x007a9130

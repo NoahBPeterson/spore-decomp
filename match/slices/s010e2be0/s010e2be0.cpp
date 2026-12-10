@@ -1,4 +1,4 @@
-// @ 0x010E2BE0  hkBvTreeAgent::prepareCollisionPartnersLinearCast(bodyA, bodyB, linearCastInput)   (Havok 3.1.0, thiscall, ret 0xC)
+// 0x010E2BE0  hkBvTreeAgent::prepareCollisionPartnersLinearCast(bodyA, bodyB, linearCastInput)   (Havok 3.1.0, thiscall, ret 0xC)
 // Like prepareCollisionPartners, but the aabb comes from calcAabbLinearCast and is always cached (no early-out and no
 // memory-limit check); the hits are sorted before the in-place/merge partner update.
 #include "../s010e1340/hk31_agents.h"

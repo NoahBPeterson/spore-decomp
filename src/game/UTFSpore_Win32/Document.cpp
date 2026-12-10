@@ -58,15 +58,12 @@ void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);               
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
-extern "C" int   AppendWStrCall(void* p, int n);                                       // 0x008e25d0
 extern "C" void  Fn829110(void*, void*, void*, void*, void*);                          // 0x00829110
 extern "C" void  Fnac97a0(void*, void*, void*);                                        // 0x00ac97a0
 extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
 extern "C" void  Fn8e2ae0();                                                           // 0x008e2ae0
-extern "C" void* Fn8e42d0_get(void* elem);                                             // 0x008e42d0
-extern "C" void  Fn8e3230(void* pos, void* val);                                       // 0x008e3230
-extern "C" void* Fn8e3620(void* vec, void* val);                                       // 0x008e3620
+void* __fastcall Fn8e42d0_get(void* elem);                                       // 0x008e42d0
 char __fastcall  Fn8e42c0(void* p);                                                    // 0x008e42c0
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
 extern "C" void* Fn8f3900(void* self, int a, wchar_t* s);                              // 0x008f3900
@@ -81,6 +78,22 @@ static void FreeWCStr(char* begin, char* capacity)
     if (((capacity - begin) & ~1) > 2 && begin)
         operator_delete__(begin);
 }
+
+extern "C" char g_13ebb38[];   // EASTL allocator.h source path
+extern "C" char g_13f2150[];   // "EASTL"
+
+// The data members of eastl::fixed_vector<EA::AutoRefCount<Stylesheet>, N> plus its range insertion (0x008e2f30).
+struct StylesheetVector {
+    Stylesheet** mpBegin;       // 0x00
+    Stylesheet** mpEnd;         // 0x04
+    Stylesheet** mpCapacity;    // 0x08
+    uint32_t     mAllocator;    // 0x0c
+    Stylesheet** mpPoolBegin;   // 0x10
+    void DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int tag); // 0x008e2f30
+    void DoInsertValue(Stylesheet** pos, Stylesheet** value);   // 0x008e3230
+    void push_back(Stylesheet** value);                         // 0x008e3620
+    Stylesheet** erase(Stylesheet** first, Stylesheet** last);  // 0x00e25bd0
+};
 
 struct StackAllocHelper : public StackAllocator {
     bool AllocateNewBlockBool(unsigned n); // 0x00928ba0
@@ -139,7 +152,6 @@ struct VI {
 
 struct ResourceProvider {
     virtual void* r0();
-    virtual void* r1();
     virtual void* Load(void* out, void* url, void* cb, void* self, void* listener, int flags);
 };
 
@@ -379,6 +391,7 @@ struct DocumentExt : public Document {
     void     LoadResource(int relUrl, int resType, void* resIdx, int required, int flags); // 0x008e3100
     void     FetchResourcesRoot(void* arg);
     void     ResetAll();
+    void*    StylesheetsRebuilt();   // 0x008e37e0
 };
 
 // @ 0x008e2430
@@ -707,46 +720,35 @@ void* DocumentExt::CreateElement(const wchar_t* name, const AttrSrc* attrs, unsi
 }
 
 // @ 0x008e2dd0
-void* __fastcall Fn8e2dd0(int* pThis, int param_2)
+Document::Document(const wchar_t* documentURI)
+    : mAllocator(0, 0xffffffffu, 0, 0, 0)
 {
-    void** p = (void**)pThis;
-    p[0] = (void*)0x01436d94;
-    p[1] = 0;
-    p[0] = (void*)0x01436ddc;
-    StackAllocator* pool = (StackAllocator*)(p + 2);
-    new (pool) StackAllocator(0, 0xffffffffu, 0, 0, 0);
-    ((unsigned char*)p)[0x2c] = 0;
-    p[0xc] = 0;
-    p[0xd] = GetXHTMLResourceProvider();
-    p[0xe] = 0;
-    p[0xf] = 0;
-    p[0x10] = 0;
-    p[0x11] = 0;
-    p[0x12] = 0;
-    p[0x13] = 0;
+    mbDocumentChanged = false;
+    mpTextToken = 0;
+    mpResourceProvider = (EA::XHTML::Resource::IResourceProvider*)GetXHTMLResourceProvider();
+    mpFormControlMgr = 0;
+    mpEventListener = 0;
+    mpDocumentElement = 0;
+    mpErrorListener = 0;
+    mpDocumentURI = 0;
+    mpBaseURI = 0;
 
-    p[0x14] = p + 0x1a;
-    p[0x15] = p + 0x1a;
-    p[0x18] = p + 0x1a;
-    p[0x16] = p + 0x2a;
+    mStylesheets.mpBegin = mStylesheets.mpEnd = mStylesheets.GetBuffer();
+    mStylesheets.mpPoolBegin = mStylesheets.mpBegin;
+    mStylesheets.mpCapacity = mStylesheets.GetBuffer() + 16;
+    mUserStylesheets.mpBegin = mUserStylesheets.mpEnd = mUserStylesheets.GetBuffer();
+    mUserStylesheets.mpPoolBegin = mUserStylesheets.mpBegin;
+    mUserStylesheets.mpCapacity = mUserStylesheets.GetBuffer() + 16;
+    InList* requests = (InList*)&mPendingRequests;
+    requests->mpPrev = requests;
+    requests->mpNext = requests;
+    mResourceTable.mpBegin = mResourceTable.mpEnd = mResourceTable.GetBuffer();
+    mResourceTable.mpPoolBegin = mResourceTable.mpBegin;
+    mResourceTable.mpCapacity = mResourceTable.GetBuffer() + 127;
 
-    p[0x2a] = p + 0x30;
-    p[0x2b] = p + 0x30;
-    p[0x2e] = p + 0x30;
-    p[0x2c] = p + 0x40;
-
-    p[0x40] = p + 0x40;
-    p[0x41] = p + 0x40;
-
-    p[0x42] = p + 0x48;
-    p[0x43] = p + 0x48;
-    p[0x46] = p + 0x48;
-    p[0x44] = p + 199;
-
-    pool->Init(0, 0, 0, 0, 0);
-    if (param_2 != 0)
-        p[0x12] = (void*)AppendWStrCall((void*)param_2, -1);
-    return p;
+    mAllocator.Init(0, 0, 0, 0, 0);
+    if (documentURI != 0)
+        mpDocumentURI = static_cast<DocumentExt*>(this)->AppendWStr(documentURI, -1);
 }
 
 // @ 0x008e2ed0
@@ -759,99 +761,100 @@ void __fastcall Fn8e2ed0(void* pThis)
 }
 
 // @ 0x008e2f30
-void Fn8e2f30(int* pThis, char* first, char* last, char* pos)
+void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int)
 {
-    if (last == pos)
+    if (first == last)
         return;
-    int* end = (int*)pThis[1];
-    unsigned n = (pos - last) >> 2;
+    unsigned n = last - first;
+    Stylesheet** const oldEnd = mpEnd;
+    void* tmp;
 
-    if (n <= (unsigned)(((char*)pThis[2] - (char*)end) >> 2)) {
-        unsigned off = ((char*)end - first) >> 2;
-        if (off <= n) {
-            char* mid = last + off * 4;
-            Fn829110(0, mid, pos, end, last);
-            pThis[1] = (int)((char*)pThis[1] + (n - off) * 4);
-            Fn829110(0, first, end, (void*)pThis[1], last);
-            pThis[1] = (int)((char*)pThis[1] + off * 4);
-            Fnac97a0(last, mid, first + off * 4);
-            return;
+    if (n <= (unsigned)(mpCapacity - oldEnd)) {
+        unsigned nExtra = oldEnd - pos;
+        if (n < nExtra) {
+            Fn829110(&tmp, oldEnd - n, oldEnd, oldEnd, 0);
+            mpEnd += n;
+            Fnac97a0(pos, oldEnd - n, oldEnd);
+            Fn6782c0(first, last, pos);
+        } else {
+            Stylesheet** mid = first + nExtra;
+            Fn829110(&tmp, mid, last, oldEnd, 0);
+            mpEnd += n - nExtra;
+            Fn829110(&tmp, pos, oldEnd, mpEnd, 0);
+            mpEnd += nExtra;
+            Fnac97a0(first, mid, pos + nExtra);
         }
-        unsigned offBytes = n * 4;
-        char* split = (char*)end - offBytes;
-        Fn829110(0, split, end, end, last);
-        pThis[1] = (int)((char*)pThis[1] + offBytes);
-        Fnac97a0(first, split, end);
-        Fn6782c0(last, pos, first);
         return;
     }
 
-    unsigned used   = ((char*)end - (char*)pThis[0]) >> 2;
+    unsigned used = oldEnd - mpBegin;
     unsigned newCap = (used == 0) ? 1 : (used * 2);
-    unsigned want   = n + used;
+    unsigned want = n + used;
     if (want < newCap)
         want = newCap;
 
-    int* nb = (want == 0) ? 0 : (int*)operator_new((int)want * 4);
-    unsigned headBytes = first - (char*)pThis[0];
-    char* headEnd = (char*)nb + (headBytes >> 2) * 4;
-    if (headBytes != 0)
-        memcpy(nb, (void*)pThis[0], headBytes);
-    Fn829110(0, last, pos, headEnd, last);
-    unsigned tailBytes = (char*)pThis[1] - first;
-    char* tailStart = headEnd + (n * 4);
-    if (tailBytes != 0)
-        memcpy(tailStart, first, tailBytes);
+    Stylesheet** newBegin = 0;
+    if (want != 0)
+        newBegin = (Stylesheet**)FnF473a0_new(want * 4, g_13f2150, 0, 0, (int)g_13ebb38, 0xd1);
+    unsigned headBytes = (char*)pos - (char*)mpBegin;
+    memcpy(newBegin, mpBegin, headBytes);
+    Stylesheet** headEnd = newBegin + (headBytes >> 2);
+    Fn829110(&tmp, first, last, headEnd, 0);
+    unsigned tailBytes = (char*)mpEnd - (char*)pos;
+    memcpy(tmp, pos, tailBytes);
+    Stylesheet** newEnd = (Stylesheet**)tmp + (tailBytes >> 2);
 
-    int* old = (int*)pThis[0];
-    if (old != 0 && old != (int*)pThis[4])
-        operator_delete__(old);
-    pThis[1] = (int)(tailStart + (tailBytes >> 2) * 4);
-    pThis[0] = (int)nb;
-    pThis[2] = (int)((char*)nb + want * 4);
+    if (mpBegin != 0 && mpBegin != mpPoolBegin)
+        operator_delete__(mpBegin);
+    mpEnd = newEnd;
+    mpBegin = newBegin;
+    mpCapacity = newBegin + want;
 }
 
 // @ 0x008e3100
-void __fastcall Fn8e3100(void* pThis, int relUrl, void* resType, void* resIdx, char required, int flags)
+void DocumentExt::LoadResource(int relUrl, int resType, void* resIdx, int required, int flags)
 {
-    Document* doc = (Document*)pThis;
-    if (doc->mpResourceProvider == 0)
+    if (mpResourceProvider == 0)
         return;
 
-    wchar_t* url[2] = { 0, 0 };
-    wchar_t* base = doc->mpDocumentURI;
+    // eastl::fixed_string<wchar_t, 96> holding the resolved URL
+    struct FixedUrl {
+        wchar_t* mpBegin;      // 0x00
+        wchar_t* mpEnd;        // 0x04
+        wchar_t* mpCapacity;   // 0x08
+        void*    mAllocator;   // 0x0c
+        wchar_t* mpFixed;      // 0x10
+        wchar_t  mBuffer[96];  // 0x14
+    } url;
+    url.mpBegin = url.mpEnd = url.mpFixed = url.mBuffer;
+    url.mpCapacity = url.mBuffer + 96;
+    url.mBuffer[0] = 0;
+
+    wchar_t* base = mpBaseURI;
     if (base == 0)
-        base = doc->mpBaseURI;
-    Fn8e3fa0((void**)url, base, (wchar_t*)relUrl);
+        base = mpDocumentURI;
+    Fn8e3fa0((void**)&url, base, (wchar_t*)relUrl);
 
-    Document::LoadRequest* req;
-    if ((doc->mAllocator.mpCurrentBlockEnd - doc->mAllocator.mpCurrentObjectBegin) >= (int)sizeof(Document::LoadRequest)) {
-        req = (Document::LoadRequest*)doc->mAllocator.mpCurrentObjectBegin;
-        doc->mAllocator.mpCurrentObjectBegin = (char*)req + sizeof(Document::LoadRequest);
-        doc->mAllocator.mpCurrentObjectEnd   = (char*)req + sizeof(Document::LoadRequest);
-        if (req != 0) {
-            req->mpPrev = 0;
-            req->mpNext = 0;
-        }
-    } else {
-        req = (Document::LoadRequest*)((StackAllocHelper*)&doc->mAllocator)->AllocateNewBlockBool(sizeof(Document::LoadRequest));
+    LoadRequest* req = (LoadRequest*)RawAlloc(&mAllocator, sizeof(LoadRequest));
+    if (req != 0) {
+        req->mpPrev = 0;
+        req->mpNext = 0;
     }
-
-    req->mResourceType  = (EA::XHTML::DOM::ResourceType)(int)(size_t)resType;
+    req->mResourceType  = (EA::XHTML::DOM::ResourceType)resType;
     req->mResourceIndex = (unsigned int)(size_t)resIdx;
     req->mbRequired     = (required != 0);
     req->mJobId         = 0;
-    InList* listHead = (InList*)&doc->mPendingRequests;
+    InList* listHead = (InList*)&mPendingRequests;
     req->mpPrev = (eastl::intrusive_list_node*)listHead->mpPrev;
     req->mpNext = (eastl::intrusive_list_node*)listHead;
     listHead->mpPrev = (InList*)req;
     req->mpPrev->mpNext = req;
 
-    void* listener = doc->mpErrorListener;
-    ((ResourceProvider*)doc->mpResourceProvider)->Load(
-        &req->mJobId, (void*)url, (void*)&Fn8e2ae0, doc, listener, flags);
-    if (listener != 0 && listener != (void*)&Fn8e2ae0 && listener != doc)
-        operator_delete__(listener);
+    ((ResourceProvider*)mpResourceProvider)->Load(
+        &req->mJobId, url.mpBegin, (void*)&Fn8e2ae0, this, mpErrorListener, flags);
+
+    if ((((char*)url.mpCapacity - (char*)url.mpBegin) & ~1) > 2 && url.mpBegin != 0 && url.mpBegin != url.mpFixed)
+        operator_delete__(url.mpBegin);
 }
 
 struct ElemSlot2 {
@@ -1009,10 +1012,9 @@ void DocumentExt::FetchResourcesRoot(void* arg)
 }
 
 // @ 0x008e3660
-void __fastcall Fn8e3660(void* pThis, void* elem)
+void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
 {
-    Document* doc = (Document*)pThis;
-    Element*  e   = (Element*)elem;
+    Element* e = elem;
 
     if (e->mElementType == 7) {
         StylesheetProvider* q = (StylesheetProvider*)Fn8e42d0_get(e);
@@ -1022,15 +1024,16 @@ void __fastcall Fn8e3660(void* pThis, void* elem)
         if (s == 0)
             return;
         s->AddRef();
-        Stylesheet** end = (Stylesheet**)doc->mStylesheets.mpEnd;
-        if (end < (Stylesheet**)doc->mStylesheets.mpCapacity) {
-            doc->mStylesheets.mpEnd = (EA::AutoRefCount<Stylesheet>*)(end + 1);
+        StylesheetVector* sheets = (StylesheetVector*)&mStylesheets;
+        Stylesheet** end = sheets->mpEnd;
+        if (end < sheets->mpCapacity) {
+            sheets->mpEnd = end + 1;
             if (end != 0) {
                 *end = s;
                 s->AddRef();
             }
         } else {
-            Fn8e3230(end, &s);
+            sheets->DoInsertValue(end, &s);
         }
         if (s != 0)
             s->Release();
@@ -1062,7 +1065,7 @@ void __fastcall Fn8e3660(void* pThis, void* elem)
         if (s == 0)
             return;
         s->AddRef();
-        Fn8e3620(&doc->mStylesheets, &s);
+        ((StylesheetVector*)&mStylesheets)->push_back(&s);
         if (s != 0)
             s->Release();
         return;
@@ -1071,23 +1074,25 @@ void __fastcall Fn8e3660(void* pThis, void* elem)
     Node* stop = (Node*)&e->mpParent;
     for (Node* child = ListNext((Node*)&e->mpParent); child != stop; child = ListNext(child)) {
         if (child->Type() == 1)
-            Fn8e3660(pThis, child);
+            GetStylesheets((Element*)child);
     }
 }
 
 // 0x008e37e0: not byte-exact; lifted version is in match/slices/s008e37e0/s008e37e0.cpp
-void* __fastcall Fn8e37e0(Document* pThis)
+void* DocumentExt::StylesheetsRebuilt()
 {
+    DocumentExt* pThis = this;
     if (pThis->mbDocumentChanged) {
-        pThis->mStylesheets.mpEnd = pThis->mStylesheets.mpBegin;
-        Fn8e2f30((int*)pThis->mStylesheets.mpEnd,
-                 (char*)pThis->mUserStylesheets.mpBegin,
-                 (char*)pThis->mUserStylesheets.mpEnd,
-                 (char*)pThis);
+        StylesheetVector* sheets = (StylesheetVector*)&pThis->mStylesheets;
+        sheets->erase(sheets->mpBegin, sheets->mpEnd);
+        sheets->DoInsertFromIterator(
+            sheets->mpEnd,
+            (Stylesheet**)pThis->mUserStylesheets.mpBegin,
+            (Stylesheet**)pThis->mUserStylesheets.mpEnd, 0);
         if (pThis->mpDocumentElement != 0) {
             Element* head = ((Element*)pThis->mpDocumentElement)->FindChildNodeByName(STR_head_1436e7c, 0);
             if (head != 0)
-                Fn8e3660(pThis, head);
+                pThis->GetStylesheets(head);
         }
         pThis->mbDocumentChanged = false;
     }

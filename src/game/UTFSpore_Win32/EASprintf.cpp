@@ -26,16 +26,39 @@ struct SnprintfContext8 {
     int   mnMaxCount;         // +8
     char  mbMaxCountReached;  // +0xc
 };
+extern "C" void* __cdecl memcpy(void* pDestination, const void* pSource, unsigned int nCount);
+
+// @ 0x00938370
 __declspec(noinline) static int StringWriter8(const char* pData, int nCount, void* pContext) {
     SnprintfContext8* p = (SnprintfContext8*)pContext;
-    int n = 0;
-    if (p->mnCount < p->mnMaxCount) {
-        n = p->mnMaxCount - p->mnCount;
-        if (n > nCount) n = nCount;
-        for (int i = 0; i < n; ++i) p->mpDestination[p->mnCount + i] = pData[i];
-        p->mnCount += n;
+    if (p->mbMaxCountReached)
+        return 0;
+    unsigned int nAvailable = (unsigned int)(p->mnMaxCount - p->mnCount);
+    unsigned int n = (unsigned int)nCount;
+    if (n > nAvailable) {
+        // The text does not fit: keep only whole UTF-8 characters.
+        p->mbMaxCountReached = 1;
+        unsigned int i = 0;
+        unsigned int nCharLength = 1;
+        while (i + nCharLength <= nAvailable) {
+            unsigned char c = (unsigned char)pData[i];
+            if (c < 0xc2)
+                nCharLength = 1;
+            else if (c < 0xe0)
+                nCharLength = 2;
+            else if (c < 0xf0)
+                nCharLength = 3;
+            else
+                nCharLength = nAvailable - i + 1;
+            i += nCharLength;
+            if (i > n)
+                break;
+        }
+        n = i;
     }
-    return n;
+    memcpy(p->mpDestination + p->mnCount, pData, n);
+    p->mnCount += (int)n;
+    return (int)n;
 }
 struct FormatData8 {
     int  mAlignment;          // +0x00  0 = left, 1 = right, 2 = zero-fill
@@ -225,6 +248,8 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
                 nModifier = 12;
                 nPrecision = 1;
                 nType = 'x';
+                if (sizeof(C) == 1)
+                    bAlternativeForm = 1;   // the narrow engine prints %p with a 0x prefix, the wide one does not
                 break;
             case 'C': case 'S': case 'c': case 's':
                 if (nAlignment == 2)
@@ -234,7 +259,7 @@ static __forceinline const C* ReadFormatT(va_list* pArguments, const C* pFormat,
                 else if (nModifier == 3)
                     nModifier = 9;
                 else
-                    nModifier = (c == 's') ? 9 : 1;
+                    nModifier = (sizeof(C) == 1) ? ((c == 's') ? 1 : 9) : ((c == 's') ? 9 : 1);
                 break;
             default:
                 break;
@@ -1291,6 +1316,8 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
     fd.mnType = 0;
 
     int nCount = 0;
+    int nValue = 0;            // signed 32-bit argument slot (kept between specs, as in retail)
+    unsigned int uValue = 0;   // unsigned 32-bit argument slot
     short szBuffer[0x408];
     const wchar_t* pCur = pFormat;
 
@@ -1327,38 +1354,36 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
                     fd.mModifier = 4;
                     bSigned64 = true;
                 } else {
-                    long long v;
-                    if (fd.mModifier == 3 || fd.mModifier == 8) v = va_arg(arguments, int);
-                    else if (fd.mModifier == 0xe) { arguments += 16; v = 0; }
+                    if (fd.mModifier == 3 || fd.mModifier == 8) nValue = va_arg(arguments, int);
+                    else if (fd.mModifier == 0xe) arguments += 16;
                     else {
-                        v = va_arg(arguments, int);
-                        if (fd.mModifier == 2 || fd.mModifier == 0xb) v = (short)v;
-                        else if (fd.mModifier == 1 || fd.mModifier == 0xa) v = (signed char)v;
+                        nValue = va_arg(arguments, int);
+                        if (fd.mModifier == 2 || fd.mModifier == 0xb) nValue = (short)nValue;
+                        else if (fd.mModifier == 1 || fd.mModifier == 0xa) nValue = (signed char)nValue;
                     }
-                    pOut = WriteInteger16_s0093_8bc0((unsigned int)v, &fd, szBuffer + 0x408);
+                    pOut = WriteInteger16_s0093_8bc0((unsigned int)nValue, &fd, szBuffer + 0x408);
                     bHaveString = true;
                 }
                 break;
             }
 
             case 'X': case 'b': case 'o': case 'u': case 'x': {
-                if (fd.mModifier == 3) {
-                    unsigned int v = va_arg(arguments, unsigned int);
-                    pOut = WriteInteger16_s0093_8bc0(v, &fd, szBuffer + 0x408);
-                    bHaveString = true;
-                } else if (fd.mModifier == 4) {
+                if (fd.mModifier == 4) {
                     bSigned64 = true;
                 } else if (fd.mModifier == 0xd) {
                     fd.mModifier = 4;
                     bSigned64 = true;
-                } else if (fd.mModifier == 0xe) {
-                    arguments += 16;
-                    bSigned64 = true;
                 } else {
-                    unsigned int v = va_arg(arguments, unsigned int);
-                    if (fd.mModifier == 2 || fd.mModifier == 0xb) v = (unsigned short)v;
-                    else if (fd.mModifier == 1 || fd.mModifier == 0xa) v = (unsigned char)v;
-                    pOut = WriteInteger16_s0093_8bc0(v, &fd, szBuffer + 0x408);
+                    if (fd.mModifier == 3) {
+                        uValue = va_arg(arguments, unsigned int);
+                    } else if (fd.mModifier == 0xe) {
+                        arguments += 16;
+                    } else {
+                        uValue = va_arg(arguments, unsigned int);
+                        if (fd.mModifier == 2 || fd.mModifier == 0xb) uValue = (unsigned short)uValue;
+                        else if (fd.mModifier == 1 || fd.mModifier == 0xa) uValue = (unsigned char)uValue;
+                    }
+                    pOut = WriteInteger16_s0093_8bc0(uValue, &fd, szBuffer + 0x408);
                     bHaveString = true;
                 }
                 break;
@@ -1433,10 +1458,10 @@ static int VprintfCore16(const wchar_t* pFormat, WriteFunction16 pWriteFunction,
             bHaveString = true;
         }
         if (bHaveString) {
-            if (pOut) {
-                nOut = (int)((szBuffer + 0x407) - pOut);
+            if (!pOut) {
+                bInvalid = true;
             } else {
-                nOut = 0;
+                nOut = (int)((szBuffer + 0x407) - pOut);
             }
         }
         if (bInvalid) {

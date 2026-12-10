@@ -155,6 +155,10 @@ struct cSPSimulatorSpaceGame;
 struct cSPMissionManager;
 struct cMoviePlayer;
 struct cCity;
+struct cCivilization;
+struct cPlanetRecordObj;
+struct cCityData_s00ff_9100;
+struct cCitySummary_s00ff_9100;
 cPlanetModel*          __cdecl FUN_00b3d350();   // 0x00b3d350 SP::PlanetModel
 cGameNounManager*      __cdecl FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 cTerraformingManager*  __cdecl FUN_00b3d430();   // 0x00b3d430 SP::TerraformingManager
@@ -268,11 +272,32 @@ struct cGovernment {
 };
 struct cCivilization {
     cGovernment* FUN_00bef8e0();       // 0x00bef8e0
+    void FUN_00bf8170(int politicalId, char flag, int key, char flag2);   // 0x00bf8170
+    void AddCity(cCity* pCity);        // 0x00bf4370
+    void FUN_00bebdd0(const u32* pKey);   // 0x00bebdd0
 };
 struct cCity : RefObj {
     cCivilization* GetCivilization();             // 0x00bd9bf0
     cCityHall*     GetCityHall();                 // 0x00bd9b40
     void           FUN_00bd7f70(Vec3*, void*);    // 0x00bd7f70
+    void           FUN_00be8680(void* pPosition, float fValue, int a, int b, int c, int d, u32 key, int e, void* pParams, int f);   // 0x00be8680
+    void           UpdateZone(bool bFlag);        // 0x00c01e20
+    void           FUN_00bd81e0(void* pObject);   // 0x00bd81e0
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48(u32 empireId);   // +0x48
 };
 struct cZooMarkerMgr {
     u8           pad00[0x2c];
@@ -288,8 +313,17 @@ struct cPlanetModel {
     bool  FUN_00b83870(Vec3*);            // 0x00b83870
     void* FUN_00b7f190(void*, void*);     // 0x00b7f190
 };
+struct cNounObj_s00ff_9100 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual cCivilization* v0c(u32 hash);
+};
 struct cGameNounManager {
     void*  CreateNoun(void*);             // 0x00b20c60
+    cNounObj_s00ff_9100* FUN_00b20c60(u32 key);   // 0x00b20c60
+    cCivilization* GetPlayerCivilization();       // 0x00b25fb0
+    u32    FUN_00b1f9d0();                        // 0x00b1f9d0 (GetPlayerPoliticalID)
     cCity* FUN_00b25c30();                // 0x00b25c30
 };
 struct cMoviePlayer { void FUN_01066dd0(); };   // 0x01066dd0
@@ -308,7 +342,7 @@ virtual void v04();
 virtual void v08();
 virtual void v0c();
 virtual void v10();
-virtual void v14();
+    virtual void v14(u32 message, u32 a, u32 b);
     virtual void v18(u32, u32, u32, u32);
 };
 struct cEffectsManager {
@@ -339,6 +373,8 @@ struct cPlayerInventory {
     f32       m6b8;                       // +0x6b8
 };
 struct cSPSimulatorSpaceGame {
+    uint8_t mPad_00[0x18];                    // +0x00
+    uint8_t mbFlag18;                         // +0x18
     cPlayerInventory* GetPlayerInventory();   // 0x00a1ad60
 };
 struct cMissionList { void** mBegin; void** mEnd; };
@@ -351,7 +387,14 @@ struct cSPMissionManager {
     cMissionList* GetMissionList();       // 0x00fedd50
 };
 struct cActivePlanet {
+    uint8_t mPad_000[0x13c];              // +0x000
+    cPlanetRecordObj* mpRecord;           // +0x13c
     void* FUN_008414c0();                 // 0x008414c0
+    void  FUN_00c70de0(int flags);        // 0x00c70de0
+    int   FUN_00c710c0();                 // 0x00c710c0 (the number of city summaries)
+    cCitySummary_s00ff_9100* FUN_00c71030(int index);   // 0x00c71030
+    void  FUN_00c710b0(cCitySummary_s00ff_9100* pSummary);   // 0x00c710b0
+    void  FUN_00c6ffa0();                 // 0x00c6ffa0
     void  FUN_00c7e2f0(u32);              // 0x00c7e2f0
 };
 struct cInvInner {
@@ -804,7 +847,7 @@ struct BehaviorManager {
 namespace SP {
 struct CheatManager {
     PV4 PV2 PV
-    virtual void Slot1c(void*);                                     // +0x1c
+    virtual void Slot1c(uint32_t);                                  // +0x1c
 };
 }
 namespace SP {
@@ -3100,42 +3143,107 @@ void FUN_00ff9070(void)
         }
     }}
 
+struct cSpeciesProfile_s00ff_9100 {
+    uint8_t mPad_000[0x504];                    // +0x000
+    u32     mKey[3];                            // +0x504
+};
+struct cSpeciesManager_s00ff_9100 {
+    cSpeciesProfile_s00ff_9100* FUN_004df420(); // 0x004df420 (GetAvatarProfile)
+};
+cSpeciesManager_s00ff_9100* __cdecl FUN_00401090();   // 0x00401090
+struct cStarRecord_s00ff_9100 {
+    void SetKey(const u32* pKey);               // 0x00bb9b90
+};
+struct cPlanetRecordObj {
+    cStarRecord_s00ff_9100* FUN_00b8de30();     // 0x00b8de30
+};
+struct cCityData_s00ff_9100 {
+    cCityData_s00ff_9100* FUN_00ff23b0(cCity* pCity);   // 0x00ff23b0 (construct)
+};
+struct cCitySummary_s00ff_9100 {
+    uint8_t mPad_00[0x3c];                      // +0x00
+    void**  mpField3c;                          // +0x3c
+    cCitySummary_s00ff_9100* FUN_00ff3360(cCivilization* pCivilization);   // 0x00ff3360 (construct)
+    int  FUN_00ff0420();                        // 0x00ff0420 (GetAccessFlags)
+    void AddRecord(cCityData_s00ff_9100* pData);   // 0x00ff2c70
+};
+struct cEmpire_s00ff_9100 {
+    void FUN_00c34e70(cPlanetRecordObj* pRecord);   // 0x00c34e70
+};
+cEmpire_s00ff_9100* __cdecl FUN_01021300();     // 0x01021300
+
 // @ 0x00ff9100
-void* FUN_00ff9100(int arg0, void* arg1)
+void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
 {
-    void* setting = SP_GetSetting9();
-    if (setting == 0)
+    cSpeciesManager_s00ff_9100* pSpecies = FUN_00401090();
+    if (pSpecies == 0)
         return 0;
 
-    void* profile = SP_GetAvatarProfile(setting);
-    void* nounVec = SP_GetGameDataVector(SP_NounManager(),
-                                         0x18c43e8u, 0, 0, 0, 0);
-    (void)profile; (void)nounVec;
+    cSpeciesProfile_s00ff_9100* pProfile = pSpecies->FUN_004df420();
+    cGameNounManager_s00ff_8460* pNouns = (cGameNounManager_s00ff_8460*)FUN_00b3d300();
+    GameDataList* pVector = pNouns->GetGameDataVector((void*)FUN_00cd7d10, (void*)FUN_00d3d420,
+                                                      (void*)FUN_00acdff0, (void*)FUN_00b1e500,
+                                                      (void*)0x018c43e8);
+    GameDataRange* pRange = &pVector->mRange;
+    bool bEmpty = pRange->mpBegin == pRange->mpEnd;
 
-    RCObject* city = (RCObject*)CreateCityObject(arg1, 0);
-    if (city == 0)
+    cCity* pCity = (cCity*)CreateCityObject(pPosition, 0);
+    if (pCity == 0)
         return 0;
 
-    RCObject* player = (RCObject*)SP_GetPlayerCivilization(SP_NounManager());
-    if (player == 0) {
-        RCObject* created = (RCObject*)SP_CreateNoun(SP_NounManager(), 0x18c816au);
-        if (created)
-            player = (RCObject*)created->v0c(0x901f1362);
-        SP_SetPlayerEmpire(player, SP_GetPlayerEmpireOrMinus1(), 1, 0x53dbcf2u, 0);
+    cCivilization* pPlayer = FUN_00b3d300()->GetPlayerCivilization();
+    if (pPlayer == 0) {
+        cNounObj_s00ff_9100* pCreated = FUN_00b3d300()->FUN_00b20c60(0x18c816a);
+        pPlayer = pCreated ? pCreated->v0c(0x901f1362) : 0;
+        pPlayer->FUN_00bf8170((int)FUN_00b3d300()->FUN_00b1f9d0(), 1, 0x53dbcf2, 0);
+    }
+    pPlayer->AddCity(pCity);
+
+    pCity->FUN_00be8680(pPosition, 0.0f, 0, 0, 1, 0, 0xfd701f6f, 0, pParams, 0);
+    int empireId = FUN_01021090();
+    pCity->v48((u32)empireId);
+    pCity->UpdateZone(false);
+
+    cActivePlanet* pActive = FUN_01021260();
+    if (pActive) {
+        pActive->mpRecord->FUN_00b8de30()->SetKey(pProfile->mKey);
+        pActive->FUN_00c70de0(5);
+        int count = pActive->FUN_00c710c0();
+        cCitySummary_s00ff_9100* pFound = 0;
+        for (int i = 0; i < count; ++i) {
+            cCitySummary_s00ff_9100* pSummary = pActive->FUN_00c71030(i);
+            if (pSummary->FUN_00ff0420() == empireId) {
+                pFound = pSummary;
+                break;
+            }
+        }
+        if (pFound) {
+            void* pMemory = operator_new(0xc4, "Simulator/cCityData", 0, 0, 0, 0);
+            cCityData_s00ff_9100* pData = pMemory ? ((cCityData_s00ff_9100*)pMemory)->FUN_00ff23b0(pCity) : 0;
+            pCity->FUN_00bd81e0(pData);
+            pFound->AddRecord(pData);
+        } else {
+            cCivilization* pCivilization = pCity->GetCivilization();
+            if (pCivilization) {
+                void* pMemory = operator_new(0x50, "Simulator/cCivData", 0, 0, 0, 0);
+                cCitySummary_s00ff_9100* pSummary =
+                    pMemory ? ((cCitySummary_s00ff_9100*)pMemory)->FUN_00ff3360(pCivilization) : 0;
+                pActive->FUN_00c710b0(pSummary);
+                pCivilization->FUN_00bebdd0(pProfile->mKey);
+                pCity->FUN_00bd81e0(*pSummary->mpField3c);
+            }
+        }
     }
 
-    SP_ReduceCitiesOnPlanet(player, city);
-
-    RCObject* civil = (RCObject*)SP_GetCivilization(city);
-    if (civil == 0)
-        return city;
-
-    void* mem = operator_new(0x50, "Simulator/cCivData", 0, 0, 0, 0);
-    if (mem)
-        FUN_00be8680(mem, 0, 0, 0, 1, 0, 0, 0, 1, 0);
-
-    (void)arg0;
-    return city;
+    cEmpire_s00ff_9100* pEmpire = FUN_01021300();
+    if (pEmpire)
+        pEmpire->FUN_00c34e70(FUN_01021260()->mpRecord);
+    if (bEmpty)
+        FUN_0067dcc0()->v14(0x4446533, 0, 0);
+    FUN_0067dcc0()->v14(0x43f2583, 0, 0);
+    pActive->FUN_00c6ffa0();
+    FUN_00ffbe50()->mbFlag18 = 0;
+    return pCity;
 }
 
 // @ 0x00ffa2c0
@@ -3196,7 +3304,7 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffa2c0()
         nm->FUN_00b22960();
         nm->FUN_00b222a0();
         BehaviorManager_()->Slot44();
-        CheatManager_()->Slot1c(&gU_15b8690);
+        CheatManager_()->Slot1c(gU_15b8690);
         if (gSim_1699ab8 == 0) {
             SimSingleton* s = (SimSingleton*)operator_new(0x58, gStr_SimSingleton, 0, 0, 0, 0);
             gSim_1699ab8 = s ? (void*)s->ctor() : 0;

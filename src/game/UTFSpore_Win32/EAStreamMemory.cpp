@@ -23,6 +23,7 @@ extern void* g_vtbl_bg2;       // 0x0143eb70 (BackgroundLoading vtable, +4)
 extern void* g_vtbl_gfar;      // 0x013f3a68 (base vtable)
 extern void* g_vtbl_gfar_b;    // 0x0143eb78 (GraphicsFactoryAsyncRequest vtable)
 #include <intrin.h>
+#include "sse_helpers.h"
 #include <new>
 #pragma intrinsic(strlen)
 #pragma intrinsic(wcslen)
@@ -57,9 +58,10 @@ class SharedPointer_s0093_b9e0 { public:
 }
 namespace EA {
 namespace IO {
-inline void SharedRelease(SharedPointer_s0093_b9e0* p)
+// drops one reference; p is known to be non-null
+inline void SharedReleaseNonNull(SharedPointer_s0093_b9e0* p)
 {
-    if (p != 0) {
+    {
         SharedPointer_s0093_b9e0::SharedRef* r = &p->base2;
         long remaining = _InterlockedDecrement(&r->mnRefCount);
         if (remaining == 0) {
@@ -73,6 +75,12 @@ inline void SharedRelease(SharedPointer_s0093_b9e0* p)
             }
         }
     }
+}
+
+inline void SharedRelease(SharedPointer_s0093_b9e0* p)
+{
+    if (p != 0)
+        SharedReleaseNonNull(p);
 }
 }
 }
@@ -326,7 +334,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Grow(size_type nSize)
         sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);
         if (sp == 0)
             return false;
-        sp->InitWithAlloc(0, alloc, nSize);
+        sp->InitWithAlloc((void*)nSize, alloc, 0);
         if (sp == 0)
             return false;
         _InterlockedIncrement(&sp->base2.mnRefCount);
@@ -338,7 +346,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Grow(size_type nSize)
                 copy = nSize;
             MemCpyThunk((void*)sp->field_10, (void*)mpSharedPointer->field_10, copy);
         }
-        SharedRelease(mpSharedPointer);
+        SharedReleaseNonNull(mpSharedPointer);
     }
     mpSharedPointer = sp;
     mnCapacity = nSize;
@@ -392,15 +400,14 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::WriteBuffer(const void* pData, 
             take = mnSize - mnPosition;
         } else {
             float want = (float)cap * mfResizeFactor + (float)mnResizeIncrement;
-            // The retail object was built without SSE: its float->unsigned conversion is an x87 fistp,
-            // i.e. round-to-nearest, not the truncation a C++ cast performs here.
-            size_type need = (size_type)(want < 0.0f ? want - 0.5f : want + 0.5f);
-            if (need < end)
-                need = end;
+            // retail converts with an x87 fistp (round to nearest), not a truncating cast
+            size_type need = (size_type)X87RoundToInt64(want);
+            need = (need < end) ? end : need;
             if (!Grow(need))
                 return false;
+            mnSize = end;
         }
-    } else if (end > mnSize) {
+    } else if (mnSize < end) {
         mnSize = end;
     }
     MemCpyThunk((char*)mpSharedPointer->field_10 + mnPosition, pData, take);

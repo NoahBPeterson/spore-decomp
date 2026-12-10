@@ -71,34 +71,57 @@ void __fastcall QuadFree(int* self)
 // ===========================================================================
 // @ 0x00fb77b0  build the quad's 4 children (subdividing the sphere region)
 // ===========================================================================
-void __fastcall QuadSubdivide(int* self)
+struct SphereQuad_fb77b0 {
+    int* mRoot;                     // +0x00
+    int pad04;
+    SphereQuad_fb77b0* mChild[4];   // +0x08
+    char pad18[4];
+    unsigned mLevel;                // +0x1c
+    float mX0, mY0, mX1, mY1;       // +0x20
+    char pad30[0x94 - 0x30];
+    int mFlag94;                    // +0x94
+    void __thiscall Setup(int* root, int parent, unsigned level, int* a, int* b, int c);   // 0x00fb4e10
+    void __thiscall SetRibbonGeometryOnChildren();                                         // 0x00fb75b0
+};
+SphereQuad_fb77b0* __fastcall FUN_00fb4c90_fb77b0(SphereQuad_fb77b0* self);                // 0x00fb4c90
+void __fastcall FUN_00fb5090_fb77b0(SphereQuad_fb77b0* self);                              // 0x00fb5090
+
+void __fastcall QuadSubdivide(int* self_)
 {
-    float half = *(float*)0x01471064;                       // 0.5f
-    float px = (*(float*)((uint8_t*)self + 0x20) + *(float*)((uint8_t*)self + 0x28)) * half;
-    float py = (*(float*)((uint8_t*)self + 0x24) + *(float*)((uint8_t*)self + 0x2c)) * half;
-
-    int* slot = (int*)((uint8_t*)self + 8);
+    SphereQuad_fb77b0* self = (SphereQuad_fb77b0*)self_;
+    float midx = (self->mX0 + self->mX1) * 0.5f;
+    float midy = (self->mY0 + self->mY1) * 0.5f;
+    int valid = 0;
     for (int i = 0; i < 4; ++i) {
-        uint8_t* o = (uint8_t*)EAAllocate(
+        SphereQuad_fb77b0* o = (SphereQuad_fb77b0*)EAAllocate(
             0x1b8, "Terrain/SphereQuad/cTerrainSphereQuad", 0, 0, 0, 0);
-        if (o != 0) {
-            FUN_00fb4c90(o);
-        } else {
+        if (o)
+            o = FUN_00fb4c90_fb77b0(o);
+        else
             o = 0;
+        self->mChild[i] = o;
+        float a[2], b[2];
+        a[0] = self->mX0;
+        a[1] = self->mY0;
+        b[0] = midx;
+        b[1] = midy;
+        float dx = midx - self->mX0;
+        float dy = midy - self->mY0;
+        if (i & 1) {
+            a[0] = dx + self->mX0;
+            b[0] = dx + midx;
         }
-        slot[i] = (int)o;
-
-        float x0 = *(float*)((uint8_t*)self + 0x20);
-        float y0 = *(float*)((uint8_t*)self + 0x24);
-        float dx = px - x0;
-        float dy = py - y0;
-
-        float lx = x0, rx = px;
-        float ly = y0, ry = py;
-        if (i & 1) { lx = x0 + dx; rx = x0; }
-        if (i & 2) { ly = y0 + dy; ry = y0; }
-        (void)rx; (void)ry;
+        if (i & 2) {
+            a[1] = dy + self->mY0;
+            b[1] = dy + midy;
+        }
+        o->Setup(self->mRoot, (int)self, self->mLevel, (int*)a, (int*)b, 0);
+        valid += (self->mChild[i]->mFlag94 != 0);
     }
+    if (valid != 4)
+        FUN_00fb5090_fb77b0(self);
+    else
+        self->SetRibbonGeometryOnChildren();
 }
 
 // ===========================================================================

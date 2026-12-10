@@ -663,35 +663,129 @@ cPlanetObjectData* cPlanetRecordTable::FindOrCreate(const uint* pKey)
     return &pRecord->mData;
 }
 
+// The planet object payload as the streaming loader sees it (the retail "Scatter", 0x19a0 bytes): three
+// vectors of reference-counted objects at +0x44/+0x9c/+0xf4 and three vectors of 0x80-byte blocks at
+// +0x158/+0x970/+0x1188. Its destructor is inlined in the loader.
+class cPlanetBlock
+{
+ public:
+    virtual void v00();
+    virtual void v04();
+    virtual ~cPlanetBlock();
+    char mBody[0x7c];
+};
+
+struct cScatterRefVec
+{
+    cSlotObject** mBegin;            // +0x00
+    cSlotObject** mEnd;              // +0x04
+    char mBody[0x58 - 8];
+};
+
+struct cScatterBlockVec
+{
+    cPlanetBlock* mBegin;            // +0x00
+    cPlanetBlock* mEnd;              // +0x04
+    char mBody[0x818 - 8];
+};
+
+extern "C" void FreeBlock(void* p);                                                // 0x00f47380
+
+class cScatter
+{
+ public:
+    cScatter();                                                      // 0x00b04270
+    cScatter(const cScatter& src);                                   // 0x00b09570
+    __forceinline ~cScatter()
+    {
+        DestroyBlocks(mBlocksC);
+        DestroyBlocks(mBlocksB);
+        DestroyBlocks(mBlocksA);
+        DestroyRefs(mRefC);
+        DestroyRefs(mRefB);
+        DestroyRefs(mRefA);
+    }
+    char ReadFrom(IObjectPipe* pPipe);                               // 0x00b09740
+    cScatter& AssignFrom(const cScatter& src);                       // 0x00b0a3f0
+
+    static __forceinline void DestroyBlocks(cScatterBlockVec& v)
+    {
+        for (cPlanetBlock* p = v.mBegin; p < v.mEnd; ++p)
+            p->~cPlanetBlock();
+        if (v.mBegin != 0 && ((int*)v.mBegin)[-1] != 0)
+            FreeBlock(v.mBegin);
+    }
+    static __forceinline void DestroyRefs(cScatterRefVec& v)
+    {
+        for (cSlotObject** pp = v.mBegin; pp < v.mEnd; ++pp) {
+            if (*pp != 0)
+                (*pp)->Release();
+        }
+        if (v.mBegin != 0 && ((int*)v.mBegin)[-1] != 0)
+            FreeBlock(v.mBegin);
+    }
+
+    char mHead[0x44];                // +0x00
+    cScatterRefVec mRefA;            // +0x44
+    cScatterRefVec mRefB;            // +0x9c
+    cScatterRefVec mRefC;            // +0xf4
+    char mMid[0x158 - 0x14c];        // +0x14c
+    cScatterBlockVec mBlocksA;       // +0x158
+    cScatterBlockVec mBlocksB;       // +0x970
+    cScatterBlockVec mBlocksC;       // +0x1188
+};
+
+struct cScatterRecord
+{
+    cScatterRecord(uint nKey, const cScatter& data) : mKey(nKey), mData(data) {}
+
+    uint mKey;                       // +0x00
+    uint mPad;                       // +0x04
+    cScatter mData;                  // +0x08
+};
+
+// the copy / destroy helpers the table clear-out uses
+extern cPlanetRecord* CopyRecords(cPlanetRecord* pFirst, cPlanetRecord* pLast, cPlanetRecord* pDest); // 0x00b0a4f0
+class cRecordDestroyer
+{
+ public:
+    void DestroyRange(cPlanetRecord* pFirst, cPlanetRecord* pLast);  // 0x00b051f0 (thiscall, 2 args)
+};
+
 // @ 0x00b0c730
 void LoadPlanetRecords(IObjectPipe* pPipe, cPlanetRecordTable* pTable)
 {
-    pTable->ReleaseAll();
-    int nCount = 0;
-    EA::IO::ReadInt32(pPipe->Stream()->GetBytes(), &nCount, 1, 0);
-    for (int i = 0; i < nCount; ++i) {
-        cPlanetObjectReader reader;
-        int nKey = 0;
+    // clear the table (erase of the whole range)
+    cPlanetRecord* pFirst = pTable->mBegin;
+    cPlanetRecord* pLast = pTable->mEnd;
+    cPlanetRecord* pNewEnd = CopyRecords(pLast, pLast, pFirst);
+    ((cRecordDestroyer*)pTable)->DestroyRange(pNewEnd, pTable->mEnd);
+    pTable->mEnd += pLast - pFirst;
+
+    uint nCount = 0;
+    EA::IO::ReadInt32(pPipe->Stream()->GetBytes(), (int*)&nCount, 1, 0);
+    for (uint i = 0; i < nCount; ++i) {
+        cScatter reader;
+        int nKey;
         EA::IO::ReadInt32(pPipe->Stream()->GetBytes(), &nKey, 1, 0);
         pPipe->BeginRecord();
-        reader.ReadFrom(*pPipe);
+        reader.ReadFrom(pPipe);
         pPipe->BeginRecord();
-        reader.mKey = (uint)nKey;
-        reader.Initialize();
-        cPlanetRecord* pEnd = pTable->mEnd;
-        cPlanetRecord* pFound =
-            LowerBoundRecords(pTable->mBegin, pEnd, &reader.mKey, pTable->mbSorted);
+        cPlanetRecord* pFound;
         bool bInserted;
-        cPlanetRecord* pRecord;
-        if (pFound == pEnd || reader.mKey < pFound->mKey) {
-            pRecord = pTable->InsertRecord(pFound, &reader.mKey);
-            bInserted = true;
-        } else {
-            pRecord = pFound;
-            bInserted = false;
+        {
+            cScatterRecord record((uint)nKey, reader);
+            cPlanetRecord* pEnd = pTable->mEnd;
+            pFound = LowerBoundRecords(pTable->mBegin, pEnd, &record.mKey, pTable->mbSorted);
+            if (pFound != pEnd && record.mKey >= pFound->mKey) {
+                bInserted = false;
+            } else {
+                pFound = pTable->InsertRecord(pFound, &record.mKey);
+                bInserted = true;
+            }
         }
         if (!bInserted)
-            pRecord->mData = reader.mData;
+            ((cScatter*)&pFound->mData)->AssignFrom(reader);
     }
     pPipe->BeginRecord();
 }

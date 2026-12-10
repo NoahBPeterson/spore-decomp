@@ -373,7 +373,7 @@ struct hkMemoryVtbl {
     virtual void s3();
     virtual void* alloc(int size, int align);
 };
-extern hkMemoryVtbl g_hkMemoryInstance;  // 0x016e4178
+extern hkMemoryVtbl* g_hkMemory;  // 0x016e4178 (the pointer, not the object)
 
 // 0x011285f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s011285f0/s011285f0.cpp
 hkSpringAction::hkSpringAction(hkEntity* a, hkEntity* b, unsigned int userData)
@@ -462,7 +462,7 @@ hkSpringAction* hkSpringAction::clone(const void* newEntities, const void* newPh
     const int* entities = (const int*)newEntities;
     const int* phantoms = (const int*)newPhantoms;
     if (entities[1] == 2 && phantoms[1] == 0) {
-        hkSpringAction* a = (hkSpringAction*)g_hkMemoryInstance.alloc(0x60, 0x26);
+        hkSpringAction* a = (hkSpringAction*)g_hkMemory->alloc(0x60, 0x26);
         *(unsigned short*)((char*)a + 4) = 0x60;
         hkEntity* e0 = *(hkEntity**)entities[0];
         hkEntity* e1 = ((hkEntity**)entities[0])[1];

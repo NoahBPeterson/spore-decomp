@@ -238,7 +238,7 @@ struct cSPSimulatorSpaceGame {
 };
 }
 namespace SP {
-static bool TravelToSystem(uint32_t actionId)
+static __forceinline bool TravelToSystem(uint32_t actionId)
 {
     cGameNounManager_s0104_4360* nouns = NounManager();
     NounQueryResult* result = nouns->GetGameDataVector(

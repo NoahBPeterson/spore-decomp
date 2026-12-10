@@ -31,7 +31,7 @@ struct COps
 {
     u8  FUN_00bb9c00();                    // 0x00bb9c00
     u8  FUN_00c31c50();                    // 0x00c31c50
-    u8  FUN_00c31bc0(void* empire);        // 0x00c31bc0 (ret 4)
+    u8  FUN_00c31bc0();                    // 0x00c31bc0
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
@@ -60,9 +60,9 @@ struct QuadVert
 typedef unsigned __int64   u64;
 #define MOPS_s00fe_b120(p) ((COps_s00fe_b120*)(p))
 void* FUN_00ffbe50();                                  // 0x00ffbe50
-void* __cdecl FUN_00b3d3f0();                          // 0x00b3d3f0
-void* __cdecl FUN_00b3d2a0();                          // 0x00b3d2a0
-void* __cdecl FUN_01021230();                          // 0x01021230
+void* __stdcall FUN_00b3d3f0(void* avatar);            // 0x00b3d3f0
+void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
+void* __stdcall FUN_01021230(void* box, void* vec);    // 0x01021230
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
 u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
 void* __cdecl   memcpy(void* d, const void* s, unsigned int n);    // 0x011e0744
@@ -73,8 +73,8 @@ struct COps_s00fe_b120
     void* FUN_00bfc5f0();                  // 0x00bfc5f0
     u8  FUN_00fe4180();                    // 0x00fe4180
     u8  FUN_00c31c50();                    // 0x00c31c50
-    u8  FUN_00c31bc0(void* empire);        // 0x00c31bc0 (ret 4)
-    u8  FUN_00e18c70(u32 arg);             // 0x00e18c70 (ret 4)
+    u8  FUN_00c31bc0();                    // 0x00c31bc0
+    u8  FUN_00e18c70();                    // 0x00e18c70
     u8  FUN_00feba90();                    // 0x00feba90
     u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  FUN_010449e0(u32 arg);             // 0x010449e0
@@ -85,10 +85,10 @@ struct COps_s00fe_b120
     void FUN_007c3c10();                   // 0x007c3c10
     void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bc3110();                   // 0x00bc3110
-    void FUN_00bb1080(void* pos, void* criteria, void* out);   // 0x00bb1080 (ret 0xc)
+    void FUN_00bb1080();                   // 0x00bb1080
     void FUN_00e25bd0(void* begin, void* end); // 0x00e25bd0
     u32  FUN_00b1fdb0();                   // 0x00b1fdb0
-    u32  FUN_00ba9370(u32 id);             // 0x00ba9370 (ret 4)
+    u32  FUN_00ba9370();                   // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
     void* FUN_00c308d0();                  // 0x00c308d0
     void* FUN_00bef6c0();                  // 0x00bef6c0
@@ -293,7 +293,7 @@ void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
     dir[2] = inv * posB.z;
 
     void* playerEmpire = FUN_01021300();
-    u8 colorEnabled = MOPS_s00fe_b120(playerEmpire)->FUN_00c31bc0(empire);
+    u8 colorEnabled = MOPS_s00fe_b120(playerEmpire)->FUN_00c31bc0();
 
     void* mat = (*(void* (__thiscall**)(u32, void*))((char*)vtbl(MaterialManager()) + 0x28))(0x71f30f82, empire);
 
@@ -364,10 +364,10 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     MOPS_s00fe_b120((void*)0x16dabfc)->FUN_00e25bd0((void*)*(u32*)0x16dac00,
                                          (void*)*(u32*)0x16dabfc);
 
-    void* rec = FUN_01021230();
+    void* rec = FUN_01021230(&box, (void*)0x16dabfc);
     void* r2 = MOPS_s00fe_b120(rec)->FUN_00c8b360();
-    void* sm = FUN_00b3d2a0();
-    MOPS_s00fe_b120(sm)->FUN_00bb1080(r2, &box, (void*)0x16dabfc);
+    void* sm = FUN_00b3d2a0(r2);
+    MOPS_s00fe_b120(sm)->FUN_00bb1080();
 
     if ((*guard & 2) == 0)
     {
@@ -414,21 +414,21 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     for (i32 i = 0; i < n; i++)
     {
         u32 id = (*(u32**)0x16dabe4)[i];
-        void* star = FUN_00b3d2a0();
-        void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370(id);
+        void* star = FUN_00b3d2a0((void*)id);
+        void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370();
 
         FUN_01021090();
 
         bool draw = false;
         if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(1) != 0)
             draw = true;
-        else if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(0) != 0 &&
+        else if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_010449e0(id) != 0 &&
                  FUN_01021300() == emp)
             draw = true;
 
         if (draw)
         {
-            if (MOPS_s00fe_b120(FUN_00b3d3f0())->FUN_00e18c70(0) == 0)
+            if (MOPS_s00fe_b120(FUN_00b3d3f0((void*)id))->FUN_00e18c70() == 0)
                 DrawEmpire(emp, mesh);
         }
     }

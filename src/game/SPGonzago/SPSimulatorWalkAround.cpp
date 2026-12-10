@@ -102,7 +102,7 @@ struct cSPSimulatorWalkAround {
     void ShutdownForGame();                            // 010168c0
     void FUN_01016950();                               // 01016950
     void FUN_01016ad0();                               // 01016ad0
-    void FUN_01016e50(void* a);                        // 01016e50 ret 4
+    void FUN_01016e50(void* a, void* pUnused);         // 01016e50 ret 8
 
     // external thiscall callees
     void  RemoveNoun0(void* noun);                     // 0x00b225d0 ret 4
@@ -520,8 +520,9 @@ void cSPSimulatorWalkAround::FUN_01016ad0()
 }
 
 // @ 0x01016e50
-void cSPSimulatorWalkAround::FUN_01016e50(void* param_2)
+void cSPSimulatorWalkAround::FUN_01016e50(void* param_2, void* pUnused)
 {
+    (void)pUnused;
     if (mBeamingState != 0)
         FUN_01016ad0();
     if (mIsWalkingAround && mpStrategy != 0) {

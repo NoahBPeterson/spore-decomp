@@ -228,38 +228,39 @@ bool HasRoom(IStream* pStream, int nElements, int nElementSize)
 
 // @ 0x0093a8b0
 namespace EA { namespace IO {
-uint32_t ReadLine(IStream* pStream, char* pLine)
+uint32_t ReadLine(IStream* pStream, char* pLine, uint32_t nLineLength)
 {
     if (pStream->GetState())
         return 0;
     uint32_t len = 0;
+    uint32_t nRead = 0;
     long startPos = 0;
     if (pLine == 0)
         startPos = pStream->GetPosition(kPositionTypeBegin);
-    char ch = 0;
-    if (pStream->Read(&ch, 1) == 1) {
-        do {
-            if (ch == '\r' || ch == '\n') {
-                char ch2 = ch;
-                unsigned r = 1;
-                if (ch == '\r')
-                    r = pStream->Read(&ch2, 1);
-                if (r == 1 && ch2 != '\n')
-                    pStream->SetPosition(-1, kPositionTypeCurrent);
-                break;
-            }
-            if (pLine != 0 && len < 0xffffffffu)
-                *pLine++ = ch;
-            ++len;
-        } while (pStream->Read(&ch, 1) == 1);
-    } else {
-        len = 0xfffffffe;
+    char ch;
+    unsigned r = pStream->Read(&ch, 1);
+    while (r == 1) {
+        ++nRead;
+        if (ch == '\r' || ch == '\n') {
+            char ch2 = ch;
+            if (ch == '\r')
+                r = pStream->Read(&ch2, 1);
+            if (r == 1 && ch2 != '\n')
+                pStream->SetPosition(-1, kPositionTypeCurrent);
+            break;
+        }
+        if (pLine != 0 && len < nLineLength - 1)
+            *pLine++ = ch;
+        ++len;
+        r = pStream->Read(&ch, 1);
     }
-    if (pLine == 0) {
-        pStream->SetPosition(startPos, kPositionTypeBegin);
+    if (r != 1 && nRead == 0)
+        len = 0xfffffffe;
+    if (pLine != 0) {
+        *pLine = 0;
         return len;
     }
-    *pLine = 0;
+    pStream->SetPosition(startPos, kPositionTypeBegin);
     return len;
 }
 }}  // namespace EA::IO
@@ -311,20 +312,15 @@ bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int en
     if (pStream->GetState() != 0)
         return false;
     if (endian == 1)
-        return pStream->Write(pData, count * 4) != 0;
+        return pStream->Write(pData, count * 4);
     bool ok = true;
-    if (count != 0) {
-        for (;;) {
-            uint32_t v = *pData;
-            pData++;
-            count--;
-            uint32_t tmp = _byteswap_ulong(v);
-            if (!pStream->Write(&tmp, 4)) {
-                ok = false;
-                break;
-            }
-            if (count == 0)
-                return true;
+    while (count != 0) {
+        uint32_t tmp = _byteswap_ulong(*pData);
+        --count;
+        ++pData;
+        if (!pStream->Write(&tmp, 4)) {
+            ok = false;
+            break;
         }
     }
     return ok;

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <setjmp.h>
+#include <intrin.h>
 #include "EA/Messaging/IHandler.h"
 using EA::Messaging::IHandler;
 
@@ -190,11 +191,12 @@ class cParser { public:
 }
 }
 void* ObjectErrorSingleton();       // 0x008de1a0
-void  cCommandBase_ctor(void* p);   // 0x0083c800
+void* __fastcall cCommandBase_ctor(void* p);   // 0x0083c800 (thiscall, no stack arguments)
 struct IncludeRecord {
     void*    mvftable;     // +0x00
     EA::ArgScript::cParser* mParser;      // +0x04
     int      mRefCount;    // +0x08
+    int      mPad0C;       // +0x0c
     void*    mField10;     // +0x10
     void*    mField14;     // +0x14
 };
@@ -506,17 +508,17 @@ const char* __cdecl NextToken(const char* s, int* len, const char* delims)
 }
 
 // @ 0x008476b0
-char __cdecl FUN_008476b0(void*, void* a2)
+char __cdecl FUN_008476b0(void* a1, void* a2)
 {
     char result = 0;
     int* app = (int*)ObjectErrorSingleton();
-    int* parser = (int*)((int(__thiscall*)(int*, void*))*(int*)(*app + 0x58))(app, a2);
-    if (parser) {
-        unsigned char local = 0;
-        char ok = ((char(__thiscall*)(int*, void*, void*, int, int, int, int))*(int*)(*parser + 0x34))(
-            parser, a2, &local, 1, 6, 1, 0);
-        result = 0;
+    int* owner = (int*)((int(__thiscall*)(int*, void*))*(int*)(*app + 0x58))(app, a2);
+    void* local = 0;
+    if (owner) {
+        char ok = ((char(__thiscall*)(int*, void*, void**, int, int, int, int))*(int*)(*owner + 0x34))(
+            owner, a2, &local, 1, 6, 1, 0);
         if (ok) {
+            void* stream = ((void*(__thiscall*)(void*))*(int*)(*(int*)local + 0x18))(local);
             IncludeRecord* rec = (IncludeRecord*)EAAllocate(0x18, "IncludeRecord", 0, 0, 0, 0);
             if (rec) {
                 int* src = (int*)a2;
@@ -525,18 +527,22 @@ char __cdecl FUN_008476b0(void*, void* a2)
                 rec->mField10 = (void*)src[2];
                 rec->mField14 = (void*)src[1];
             }
-            ((void(__thiscall*)(int*, int*))*(int*)(*parser + 0x18))(parser, (int*)rec);
-            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)parser + 0x14))(parser, "include", rec);
-            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)parser + 0x14))(parser, "sinclude", rec);
-            ((void(__thiscall*)(void*))*(int*)(*(int*)parser + 0x30))(parser);
-            char r = ((char(__thiscall*)(void*, void*))*(int*)(*(int*)parser + 0x4c))(parser, rec);
-            ((void(__thiscall*)(void*, int))*(int*)(*(int*)parser + 0x34))(parser, r == 0);
+            _ReadWriteBarrier();
+            if (rec)
+                ((void(__thiscall*)(void*))*(int*)(*(int*)rec + 0xc))(rec);
+            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)a1 + 0x14))(a1, "include", rec);
+            ((void(__thiscall*)(void*, const char*, void*))*(int*)(*(int*)a1 + 0x14))(a1, "sinclude", rec);
+            ((void(__thiscall*)(void*))*(int*)(*(int*)a1 + 0x30))(a1);
+            char r = ((char(__thiscall*)(void*, void*))*(int*)(*(int*)a1 + 0x4c))(a1, stream);
+            ((void(__thiscall*)(void*, int))*(int*)(*(int*)a1 + 0x34))(a1, r == 0);
+            ((void(__thiscall*)(void*))*(int*)(*(int*)local + 0x24))(local);
+            _ReadWriteBarrier();
             if (rec)
                 ((void(__thiscall*)(void*))*(int*)(*(int*)rec + 0x10))(rec);
             result = r;
         }
-        if (parser)
-            ((void(__thiscall*)(void*))*(int*)(*parser + 8))(parser);
+        if (local)
+            ((void(__thiscall*)(void*))*(int*)(*(int*)local + 8))(local);
     }
     return result;
 }
@@ -749,7 +755,7 @@ int TGA_display_check(u8* arr, int count, int elemsize)
 }
 
 // @ 0x0084faf0
-int EmitSamples(void* out, int count, int fmt, int table, int flag, int alpha, uint8_t* src)
+static int EmitSamples(void* out, int count, int fmt, const uint8_t* table, int flag, int alpha, uint8_t* src)
 {
     uint16_t uVar1;
     uint16_t* dst = (uint16_t*)out;
@@ -817,7 +823,7 @@ int EmitSamples(void* out, int count, int fmt, int table, int flag, int alpha, u
                             dst += 1;
                             src += 4;
                         } else if (fmt == 8) {
-                            *(uint8_t*)dst = *(uint8_t*)((uint32_t)src[0] + table);
+                            *(uint8_t*)dst = table[src[0]];
                             dst = (uint16_t*)((int)dst + 1);
                             src += 1;
                         }
@@ -852,7 +858,7 @@ int EmitSamples(void* out, int count, int fmt, int table, int flag, int alpha, u
                 p = (uint16_t*)((int)dst + 3);
                 src += n0 * 4;
             } else if (fmt == 8) {
-                *(uint8_t*)p = *(uint8_t*)((uint32_t)src[0] + table);
+                *(uint8_t*)p = table[src[0]];
                 p = dst + 1;
                 src += n0;
             }
@@ -888,7 +894,7 @@ int EmitSamples(void* out, int count, int fmt, int table, int flag, int alpha, u
                 dst += 1;
                 src += 4;
             } else if (fmt == 8) {
-                *(uint8_t*)(dst) = *(uint8_t*)((uint32_t)src[0] + table);
+                *(uint8_t*)(dst) = table[src[0]];
                 dst = (uint16_t*)((int)dst + 1);
                 src += 1;
             }
@@ -924,7 +930,25 @@ static __declspec(noinline) int CheckUniformRun(int count, uint8_t* dst, uint8_t
 }
 
 // @ 0x0084ff00
-void EncodeMcuHuff(int* stream, int* cinfo = 0)
+// Writes a TGA image: header, optional palette, then one row of samples at a time from the bottom row up.
+#pragma pack(push, 1)
+struct TgaHeader {
+    uint8_t  idLength;      // +0x00
+    uint8_t  hasPalette;    // +0x01
+    uint8_t  imageType;     // +0x02
+    uint16_t paletteFirst;  // +0x03
+    uint16_t paletteCount;  // +0x05
+    uint8_t  paletteBits;   // +0x07
+    uint16_t xOrigin;       // +0x08
+    uint16_t yOrigin;       // +0x0a
+    uint16_t width;         // +0x0c
+    uint16_t height;        // +0x0e
+    uint8_t  bitsPerPixel;  // +0x10
+    uint8_t  descriptor;    // +0x11
+};
+#pragma pack(pop)
+
+int __stdcall EncodeMcuHuff(int* cinfo, int* stream, uint8_t* data, int stride)
 {
     int height    = cinfo[5];        // +0x14
     int width     = cinfo[4];        // +0x10
@@ -946,12 +970,12 @@ void EncodeMcuHuff(int* stream, int* cinfo = 0)
     int iVar5 = 0;
     int iVar1 = 0x20;
     unsigned char bVar10 = (unsigned char)(((prec > 8) ? 1 : 0) + 1);
-    int ok_flag = (num_comps != 0);
-    int alpha = ok_flag;
+    int alpha = (num_comps != 0);
 
-    unsigned char buf[0x400];
+    unsigned char pal[0x100];
+    unsigned char buf[0x3f0];
     if (prec < 9) {
-        iVar5 = CheckUniformRun(num_comps, buf, (unsigned char*)cinfo + 0x28);
+        iVar5 = CheckUniformRun(num_comps, pal, (unsigned char*)cinfo + 0x28);
         if (iVar5 != 0) {
             bVar10 = 3;
             alpha = 0;
@@ -1010,44 +1034,43 @@ void EncodeMcuHuff(int* stream, int* cinfo = 0)
         }
     }
 
-    // build the 0x12-byte JPEG scan header in a local image of the retail frame
-    unsigned char hdr[0x12];
-    hdr[0]  = 0;
-    hdr[1]  = (unsigned char)alpha;
-    hdr[2]  = bVar10;
-    *(unsigned short*)(hdr + 3) = (unsigned short)prec;
-    *(unsigned short*)(hdr + 5) = (unsigned short)height;
-    *(unsigned short*)(hdr + 7) = (unsigned short)width;
-    *(unsigned short*)(hdr + 9) = (unsigned short)num_comps;
-    hdr[0xb] = (unsigned char)iVar1;
-    *(unsigned short*)(hdr + 0xc) = *(unsigned short*)((char*)cinfo + 0x450);
-    *(unsigned short*)(hdr + 0xe) = (unsigned short)cinfo[8];
-    *(unsigned short*)(hdr + 0x10) = (unsigned short)-(short)*(short*)((char*)cinfo + 0x454);
+    TgaHeader hdr;
+    hdr.hasPalette   = (uint8_t)alpha;
+    hdr.paletteFirst = (uint16_t)cinfo[8];
+    hdr.bitsPerPixel = (uint8_t)prec;
+    hdr.idLength     = 0;
+    hdr.imageType    = bVar10;
+    hdr.paletteCount = (uint16_t)num_comps;
+    hdr.paletteBits  = (uint8_t)iVar1;
+    hdr.xOrigin      = *(uint16_t*)((char*)cinfo + 0x450);
+    hdr.yOrigin      = (uint16_t)-(short)*(short*)((char*)cinfo + 0x454);
+    hdr.width        = (uint16_t)width;
+    hdr.height       = (uint16_t)height;
+    hdr.descriptor   = (uint8_t)data_prec;
 
-    int res = gwrite_s0084_faf0(*(void**)((char*)stream + 0x10), hdr, 0x12);
-    int count = 0;
+    int res = gwrite_s0084_faf0((void*)stream[4], &hdr, 0x12);
 
     if (res != 0 && iVar5 == 0) {
         int n = (iVar1 * num_comps + ((iVar1 * num_comps >> 0x1f) & 7)) >> 3;
         if (n != 0)
-            res = gwrite_s0084_faf0(*(void**)((char*)stream + 0x10), buf, n);
+            res = gwrite_s0084_faf0((void*)stream[4], buf, n);
     }
 
     void* mem = galloc(((prec * width + ((prec * width) >> 0x1f & 7)) >> 3) * 3 + 0x10);
     if (mem != 0) {
-        count = 0;
-        while (count < height) {
-            bool stop = (res == 0);
-            res = 0;
-            if (stop)
-                break;
-            unsigned outSize = EmitSamples(mem, width, prec, 0, cinfo[0x10b],
-                                           data_prec, buf);
-            res = gwrite_s0084_faf0(*(void**)((char*)stream + 0x10), mem, (int)outSize);
-            ++count;
+        int count = 0;
+        if (height > 0) {
+            uint8_t* row = data + (height - 1) * stride;
+            do {
+                if (res == 0)
+                    break;
+                int outSize = EmitSamples(mem, width, prec, pal, cinfo[0x10b], data_prec, row);
+                res = gwrite_s0084_faf0((void*)stream[4], mem, outSize);
+                row += -stride;
+                ++count;
+            } while (count < height);
         }
         gfree_s0084_faf0(mem);
     }
-    (void)iVar1;
-    return;
+    return res > 0;
 }

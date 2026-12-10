@@ -338,29 +338,31 @@ void init_1546064()
 }
 
 // @ 0x012fdc00
+struct PtrVec_164e9f8 { int* mpBegin; int* mpEnd; int* mpCapacity; };
+extern "C" PtrVec_164e9f8 g_164e9f8;   // 0x0164e9f8: begin, end (0x164e9fc), capacity (0x164ea00)
 void init_164e9f8()
 {
-    void* p = EAAlloc(0x40, (void*)0x13f6b3c, 0, 0,
+    void* p = EAAlloc(0x40, (void*)"UI", 0, 0,
                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    *(void**)0x164e9f8 = p;
-    *(void**)0x164ea00 = (char*)p + 0x40;
+    g_164e9f8.mpBegin = (int*)p;
+    g_164e9f8.mpCapacity = (int*)((char*)p + 0x40);
     ((int*)p)[0] = 0;
-    ((int*)*(void**)0x164e9f8)[1] = 0;
-    ((int*)*(void**)0x164e9f8)[2] = 0;
-    ((int*)*(void**)0x164e9f8)[3] = 0;
-    ((int*)*(void**)0x164e9f8)[4] = 0;
-    ((int*)*(void**)0x164e9f8)[5] = 0;
-    ((int*)*(void**)0x164e9f8)[6] = 0;
-    ((int*)*(void**)0x164e9f8)[7] = 0;
-    ((int*)*(void**)0x164e9f8)[8] = 0;
-    ((int*)*(void**)0x164e9f8)[9] = 0;
-    ((int*)*(void**)0x164e9f8)[10] = 0;
-    ((int*)*(void**)0x164e9f8)[11] = 0;
-    ((int*)*(void**)0x164e9f8)[12] = 0;
-    ((int*)*(void**)0x164e9f8)[13] = 0;
-    ((int*)*(void**)0x164e9f8)[14] = 0;
-    ((int*)*(void**)0x164e9f8)[15] = 0;
-    *(void**)0x164e9fc = (char*)*(void**)0x164e9f8 + 0x40;
+    g_164e9f8.mpBegin[1] = 0;
+    g_164e9f8.mpBegin[2] = 0;
+    g_164e9f8.mpBegin[3] = 0;
+    g_164e9f8.mpBegin[4] = 0;
+    g_164e9f8.mpBegin[5] = 0;
+    g_164e9f8.mpBegin[6] = 0;
+    g_164e9f8.mpBegin[7] = 0;
+    g_164e9f8.mpBegin[8] = 0;
+    g_164e9f8.mpBegin[9] = 0;
+    g_164e9f8.mpBegin[10] = 0;
+    g_164e9f8.mpBegin[11] = 0;
+    g_164e9f8.mpBegin[12] = 0;
+    g_164e9f8.mpBegin[13] = 0;
+    g_164e9f8.mpBegin[14] = 0;
+    g_164e9f8.mpBegin[15] = 0;
+    g_164e9f8.mpEnd = g_164e9f8.mpBegin + 16;
     atexit(&FUN_013c08c0);
 }
 

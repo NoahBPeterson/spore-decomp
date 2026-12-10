@@ -125,6 +125,7 @@ class cSPVerbIconRollover_s0060_4890 : public cSPUIPropertyLayout_s0060_4890 {
   void Shutdown();  // 0x00605270 (cSPVerbIconRollover::Shutdown)
   void SetVisibility(uint32_t windowID, uint32_t arg2);  // 0x006052c0 (cSPVerbIconRollover::SetVisibility)
   bool Init();  // 0x00605340 (cSPVerbIconRollover::Init)
+  void Layout();  // 0x006053a0 (cSPVerbIconRollover::Layout)
 
   uint32_t mVec24;       // +0x24 begin
   uint32_t mVec28;       // +0x28 end
@@ -184,22 +185,92 @@ bool cSPVerbIconRollover_s0060_4890::Init()
   return result;
 }
 
+struct Rect_s0060_53a0 {
+  float x0, y0, x1, y1;
+  Rect_s0060_53a0() {}
+  Rect_s0060_53a0(const Rect_s0060_53a0& o) : x0(o.x0), y0(o.y0), x1(o.x1), y1(o.y1) {}
+};
+struct IWindowText_s0060_53a0 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  virtual void v4(); virtual void v5(); virtual void v6();
+  virtual void SetVisible(int v);   // +0x1c
+};
+struct IBoundsMgr_s0060_53a0 {
+  void FUN_0080d710(void* w, int a, int b);   // 0x0080d710
+};
+IWindowText_s0060_53a0* __cdecl FUN_005994b0(IWindow_s0060_4890* w);   // 0x005994b0
+IBoundsMgr_s0060_53a0* __cdecl FUN_0067cad0();                          // 0x0067cad0
+extern const float g_1486110;   // 0x01486110
+extern const float g_1485378;   // 0x01485378
+
 // @ 0x006053a0
-void SP_cSPVerbIconRollover_Layout(int self)
+void cSPVerbIconRollover_s0060_4890::Layout()
 {
-  cSPUILayout_s0060_4890* const layout = (cSPUILayout_s0060_4890*)(self + 0xc);
-  IWindow_s0060_4890* const root = layout->FindWindowByID(0x6bacc30u, 1);
+  IWindow_s0060_4890* root = mLayout.FindWindowByID(0x6bacc30u, 1);
   if (!root) return;
-  IWindow_s0060_4890* const icon = layout->FindWindowByID(0x4d982f8u, 1);
-  if (!icon || !(icon->GetFlag28() & 1)) return;
-  IWindow_s0060_4890* const w3 = layout->FindWindowByID(0x331cc0eu, 1);
-  IWindow_s0060_4890* const w4 = layout->FindWindowByID(0x4d97708u, 1);
-  float area[4];
-  float* r = (float*)icon->GetRect();
-  area[0] = r[0]; area[1] = r[1]; area[2] = r[2]; area[3] = r[3];
-  (void)w3;
-  (void)w4;
-  icon->SetArea(area);
+  float y = 0.0f;
+  IWindow_s0060_4890* const icon = mLayout.FindWindowByID(0x4d982f8u, 1);
+  if (icon && (icon->GetFlag28() & 1)) {
+    IWindow_s0060_4890* const w3 = mLayout.FindWindowByID(0x331cc0eu, 1);
+    IWindow_s0060_4890* const w4 = mLayout.FindWindowByID(0x4d97708u, 1);
+    float h1 = 0.0f, h2 = 0.0f;
+    Rect_s0060_53a0 area = *(Rect_s0060_53a0*)icon->GetRect();
+    float oldW3 = 0.0f, newW3 = 0.0f, oldW4 = 0.0f, newW4 = 0.0f;
+    if (w3 && (w3->GetFlag28() & 1)) {
+      const Rect_s0060_53a0* r = (const Rect_s0060_53a0*)w3->GetRect();
+      oldW3 = r->x1 - r->x0;
+      FUN_005994b0(w3)->SetVisible(0);
+      r = (const Rect_s0060_53a0*)w3->GetRect();
+      h1 = r->y1;
+      newW3 = r->x1 - r->x0;
+    }
+    if (w4 && (w4->GetFlag28() & 1)) {
+      const Rect_s0060_53a0* r = (const Rect_s0060_53a0*)w4->GetRect();
+      oldW4 = r->x1 - r->x0;
+      FUN_005994b0(w4)->SetVisible(0);
+      Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)w4->GetRect();
+      h2 = rect.y1;
+      newW4 = rect.x1 - rect.x0;
+      const float delta = oldW4 - newW4;
+      rect.x0 = delta + rect.x0;
+      rect.x1 = rect.x1 + delta;
+      w4->SetArea(&rect.x0);
+    }
+    const float tallest = h1 > h2 ? h1 : h2;
+    area.y1 = tallest + g_1486110 + area.y0;
+    icon->SetArea(&area.x0);
+    y = ((const Rect_s0060_53a0*)icon->GetRect())->y1 + g_1486110;
+    float grow = newW3 - oldW3 + newW4 - oldW4;
+    if (grow > g_1485378) {
+      Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)root->GetRect();
+      rect.x1 = rect.x1 + grow;
+      root->SetArea(&rect.x0);
+    }
+  }
+  IWindow_s0060_4890* const w5 = mLayout.FindWindowByID(0x4d97710u, 1);
+  if (w5 && (w5->GetFlag28() & 1)) {
+    Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)w5->GetRect();
+    const float bottom = rect.y1 - rect.y0 + y;
+    rect.y0 = y;
+    rect.y1 = bottom;
+    w5->SetArea(&rect.x0);
+    y = bottom + g_1486110;
+  }
+  IWindow_s0060_4890* const w6 = mLayout.FindWindowByID(0x331cc0fu, 1);
+  if (w6 && (w6->GetFlag28() & 1)) {
+    ((IWindowText_s0060_53a0*)w6->Cast(0xf15f4bdu))->SetVisible(1);
+    Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)w6->GetRect();
+    const float bottom = rect.y1 - rect.y0 + y;
+    rect.y0 = y;
+    rect.y1 = bottom;
+    w6->SetArea(&rect.x0);
+    y = bottom + g_1486110;
+  }
+  Rect_s0060_53a0 rect = *(const Rect_s0060_53a0*)root->GetRect();
+  rect.y1 = rect.y0 + y;
+  root->SetArea(&rect.x0);
+  if (FUN_0067cad0())
+    FUN_0067cad0()->FUN_0080d710(root, 1, 1);
 }
 
 // @ 0x00605320

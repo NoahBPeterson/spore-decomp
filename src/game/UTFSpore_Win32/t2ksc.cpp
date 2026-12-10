@@ -92,6 +92,8 @@ enum {
 typedef uint8* (*FF_GetCacheMemoryPtr)(void* theCache, long size);
 
 void   tsi_DeAllocMem(tsiMemObject* mem, void* p);                      // 0x008d1440
+void*  tsi_AllocMem(tsiMemObject* mem, int32 size);                     // 0x008d1260
+void*  tsi_ReAllocMem(tsiMemObject* mem, void* p, int32 size);          // 0x008d1330
 uint8* tsi_FastAllocN(tsiMemObject* mem, int32 size, int32 tag);        // 0x008d14d0
 long   util_FixDiv(long a, long b);                                     // 0x008d16d0
 long   util_FixMul(long a, long b);                                     // 0x008d1590
@@ -99,7 +101,7 @@ long   util_FixMul(long a, long b);                                     // 0x008
 extern tsiScanConv* gOutlineOut;                                        // ebx in ComputeOutlineBBox
 extern long*        gOutlineRows;                                       // second coordinate array
 
-T2KInterSectType* AllocFreeNodes(tsiScanConv* sc);                      // 0x008c77d0
+__declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc);   // 0x008c77d0
 void ComputeScanBBox(tsiScanConv* t);                                   // 0x008c79c0
 void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
                               long x0, long y0, long x1, long y1,
@@ -210,16 +212,123 @@ static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
 }
 
 // @ 0x008c77d0
-T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
+__declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
 {
-    (void)sc;
-    return 0;
+    if (sc->freeMemBlockMaxCount == 0) {
+        sc->freeMemBlocks = sc->freeMemBlocksBuffer;
+        sc->freeMemBlockMaxCount = 32;
+        sc->freeMemBlockN = 0;
+        sc->freeMemBlocks[0] = sc->firstMemBlockBuffer;
+        sc->free = sc->firstMemBlockBuffer;
+        sc->freeEnd = sc->firstMemBlockBuffer + 1024;
+        return sc->firstMemBlockBuffer;
+    }
+    int count = ((sc->outlineYMax - sc->outlineYMin - sc->outlineXMin + sc->outlineXMax) >> 6) + 0x100;
+    sc->freeMemBlockN++;
+    if (sc->freeMemBlockN >= sc->freeMemBlockMaxCount) {
+        sc->freeMemBlockMaxCount = sc->freeMemBlockN * 2;
+        if (sc->freeMemBlocks == sc->freeMemBlocksBuffer) {
+            T2KInterSectType** blocks = (T2KInterSectType**)tsi_AllocMem(sc->mem, sc->freeMemBlockMaxCount * 4);
+            sc->freeMemBlocks = blocks;
+            for (int i = 0; i < 32; i++)
+                sc->freeMemBlocks[i] = sc->freeMemBlocksBuffer[i];
+        } else {
+            sc->freeMemBlocks = (T2KInterSectType**)tsi_ReAllocMem(sc->mem, sc->freeMemBlocks, sc->freeMemBlockMaxCount * 4);
+        }
+    }
+    T2KInterSectType* node = (T2KInterSectType*)tsi_AllocMem(sc->mem, count * 8);
+    sc->freeMemBlocks[sc->freeMemBlockN] = node;
+    sc->free = node;
+    sc->freeEnd = node + count;
+    return node;
 }
 
 // @ 0x008c79c0
 void ComputeScanBBox(tsiScanConv* t)
 {
-    (void)t;
+    long lo0 = 0x7fffffff;      // running minimum of the x extent
+    long hi0 = (long)0x80000001; // running maximum of the x extent
+    long lo1 = 0x7fffffff;      // running minimum of the y extent
+    long hi1 = (long)0x80000001; // running maximum of the y extent
+
+    long lo = t->minYIndex;
+    long hi = t->maxYIndex;
+    T2KInterSectType** head = t->yEdgeHead;
+    for (; lo <= hi && head[lo] == 0; lo++) {}
+    if (lo <= hi) {
+        long v = (lo << 6) + 0x20;
+        if (v < 0x7fffffff)
+            lo1 = v;
+        for (; lo <= hi && head[hi] == 0; hi--) {}
+        v = (hi << 6) + 0x20;
+        if (v > (long)0x80000001)
+            hi1 = v;
+    }
+    if (lo <= hi) {
+        T2KInterSectType** p = t->yEdgeHead + lo;
+        for (long n = hi - lo + 1; n != 0; n--, p++) {
+            T2KInterSectType* node = *p;
+            if (node != 0) {
+                long v = node->coordinate25Dot6_flag1 >> 1;
+                if (v < lo0)
+                    lo0 = v;
+                while (node->next != 0)
+                    node = node->next;
+                v = node->coordinate25Dot6_flag1 >> 1;
+                if (v > hi0)
+                    hi0 = v;
+            }
+        }
+    }
+    t->minYIndex = lo;
+    t->maxYIndex = hi;
+
+    if (t->doXEdges) {
+        lo = t->minXIndex;
+        hi = t->maxXIndex;
+        head = t->xEdgeHead;
+        for (; lo <= hi && head[lo] == 0; lo++) {}
+        if (lo <= hi) {
+            long v = (lo << 6) + 0x20;
+            if (v < lo0)
+                lo0 = v;
+            for (; lo <= hi && head[hi] == 0; hi--) {}
+            v = (hi << 6) + 0x20;
+            if (v > hi0)
+                hi0 = v;
+        }
+        t->minXIndex = lo;
+        t->maxXIndex = hi;
+        if (lo <= hi) {
+            T2KInterSectType** p = t->xEdgeHead + lo;
+            for (long n = hi - lo + 1; n != 0; n--, p++) {
+                T2KInterSectType* node = *p;
+                if (node != 0) {
+                    long v = node->coordinate25Dot6_flag1 >> 1;
+                    if (v < lo1)
+                        lo1 = v;
+                    while (node->next != 0)
+                        node = node->next;
+                    v = node->coordinate25Dot6_flag1 >> 1;
+                    if (v > hi1)
+                        hi1 = v;
+                }
+            }
+        }
+    }
+    if (lo0 > hi0) {
+        lo0 = 0;
+        hi0 = 0;
+    }
+    if (lo1 > hi1) {
+        lo1 = 0;
+        hi1 = 0;
+    }
+    t->xminSC = lo0;
+    t->xmaxSC = hi0;
+    t->yminSC = lo1;
+    t->ymaxSC = hi1;
+    t->scanBBoxIsComputed = 1;
 }
 
 // @ 0x008c7be0
@@ -254,9 +363,8 @@ void KeepComputeOutlineBBox_008c7be0(tsiScanConv* out, long* x, long* y, long la
 }
 
 // @ 0x008c7c40
-void __fastcall drawLine(void* unused, tsiScanConv* sc, long x0, long y0, long x1, long y1)
+static __declspec(noinline) void drawLine(tsiScanConv* sc, long x0, long y0, long x1, long y1)
 {
-    (void)unused;
     long startX = 0;
     long startY = 0;
     long endX = 0;
@@ -460,7 +568,7 @@ void drawParabola(tsiScanConv* sc, long x0, long y0, long x1, long y1, long x2, 
             x0 = midX;
             y0 = midY;
         }
-        drawLine(sc->onCurve, sc, x2, y2, x0, y0);
+        drawLine(sc, x2, y2, x0, y0);
         if (fp <= frame)
             break;
         level = fp[-1];
@@ -526,7 +634,7 @@ void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
             x3 = splitX;
             y3 = splitY;
         }
-        drawLine(sc->onCurve, sc, x0, y0, x3, y3);
+        drawLine(sc, x0, y0, x3, y3);
         if (fp <= frame)
             break;
         level = fp[-1];
@@ -659,7 +767,7 @@ void Make3rdDegreeEdgeList(tsiScanConv* sc)
                 curX = endBezierX;
                 curY = endBezierY;
             } else {
-                drawLine(onCurve, sc, curX, curY, nextX, nextY);
+                drawLine(sc, curX, curY, nextX, nextY);
                 remaining--;
                 curX = nextX;
                 curY = nextY;

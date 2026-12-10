@@ -105,28 +105,28 @@ struct SimAttr {
     attr.key    = (uint32_t)(ky);                        \
     attr.z18    = 0;                                     \
     attr.z1c    = 0;                                     \
-    attr.dflt   = (void*)0x692ca0;                       \
+    attr.dflt   = (void*)FUN_00692ca0;                       \
     attr.w24    = (void*)(f24);                          \
     attr.w28    = (void*)(f28);                          \
     attr.w2c    = (void*)(f2c);                          \
     attr.w30    = (void*)(f30);                          \
-    attr.offset = (uint32_t)(of);                        \
-    attr.w34    = (void*)0xb1fbf0;                       \
+    attr.w34    = (void*)FUN_00b1fbf0;                       \
     attr.w38    = (void*)(f38);                          \
+    attr.offset = (uint32_t)(of);                        \
     *(SimAttr*)(dst) = attr;
 #define ROWF(dst, nm, ky, of, f24, f28, f2c, f30, f34, f38) \
     attr.name   = (const char*)(nm);                         \
     attr.key    = (uint32_t)(ky);                            \
     attr.z18    = 0;                                         \
     attr.z1c    = 0;                                         \
-    attr.dflt   = (void*)0x692ca0;                           \
+    attr.dflt   = (void*)FUN_00692ca0;                           \
     attr.w24    = (void*)(f24);                              \
     attr.w28    = (void*)(f28);                              \
     attr.w2c    = (void*)(f2c);                              \
     attr.w30    = (void*)(f30);                              \
-    attr.offset = (uint32_t)(of);                            \
     attr.w34    = (void*)(f34);                              \
     attr.w38    = (void*)(f38);                              \
+    attr.offset = (uint32_t)(of);                            \
     *(SimAttr*)(dst) = attr;
 // ---- items of slice s013277d0 end
 
@@ -239,15 +239,17 @@ inline bool Le(Keyed* a, Keyed* b, uint8_t desc)
     return desc ? (y > x) : (x > y);
 }
 struct P2 { int first; int second; };
-void* UninitCopyP2A(void* first, void* last, void* dest);   // 0x0040cce0
-void* UninitCopyP2B(void* first, void* last, void* dest);   // 0x00476290
+struct ForwardIteratorTag_s0051_07d0 {};   // eastl::forward_iterator_tag: an empty argument that still takes a stack slot
+void* UninitCopy8Destruct(void* first, void* last, void* dest);   // @ 0x004763a0
+void* Copy8Range(const void* first, const void* last, void* dest);   // @ 0x00476290
+P2** Shift8Out(P2** out, P2* first, P2* last, P2* dest);   // @ 0x00479c00
 struct Vec8I {
     P2* mpBegin;
     P2* mpEnd;
     P2* mpCapacity;
     uint32_t mAlloc;
 
-    void insert(P2* position, P2* first, P2* last);
+    void insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_07d0 tag);   // 0x005107d0 (ret 0x10)
 };
 void* UninitCopy24A(void* first, void* last, void* dest);   // 0x004b?? (24-byte)
 void* UninitCopy24B(void* first, void* last, void* dest);
@@ -1175,8 +1177,9 @@ void Vec12I::insert(T12* position, T12* first, T12* last)
 }
 
 // @ 0x005107d0
-void Vec8I::insert(P2* position, P2* first, P2* last)
+void Vec8I::insert(P2* position, P2* first, P2* last, ForwardIteratorTag_s0051_07d0 tag)
 {
+    (void)tag;
     if (first != last) {
         const uint32_t n = (uint32_t)(last - first);
         if ((uint32_t)(mpCapacity - mpEnd) < n) {
@@ -1184,10 +1187,9 @@ void Vec8I::insert(P2* position, P2* first, P2* last)
             const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
             const uint32_t nNewSize = (nPrevSize + n < nGrowSize) ? nGrowSize : (nPrevSize + n);
             P2* const pNewData = nNewSize ? (P2*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(P2), 4, 0) : 0;
-            P2* pNewEnd = (P2*)UninitCopyP2A(mpBegin, position, pNewData);
-            pNewEnd = (P2*)UninitCopyP2B(first, last, pNewEnd);
-            pNewEnd = (P2*)UninitCopyP2A(position, mpEnd, pNewEnd);
-            for (P2* p = position; p != mpEnd; ++p) {}
+            P2* pNewEnd = (P2*)UninitCopy8Destruct(mpBegin, position, pNewData);
+            pNewEnd = (P2*)Copy8Range(first, last, pNewEnd);
+            pNewEnd = (P2*)UninitCopy8Destruct(position, mpEnd, pNewEnd);
             if (mpBegin && ((uint32_t*)mpBegin)[-1]) {
                 void* q = mpBegin;
                 EASTL_allocator_deallocate(q);
@@ -1199,25 +1201,26 @@ void Vec8I::insert(P2* position, P2* first, P2* last)
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             P2* const pOldEnd = mpEnd;
             if (n < nExtra) {
-                for (uint32_t i = 0; i < n; ++i)
-                    pOldEnd[i] = pOldEnd[i - n];
-                for (P2* d = pOldEnd, *s = pOldEnd - n; d != position; ) {
-                    --d;
+                P2* pMoved;
+                Shift8Out(&pMoved, pOldEnd - n, pOldEnd, pOldEnd);
+                mpEnd += n;
+                for (P2* d = pOldEnd, *s = pOldEnd - n; s != position; ) {
                     --s;
+                    --d;
                     *d = *s;
                 }
-                mpEnd = pOldEnd + n;
-                for (uint32_t i = 0; i < n; ++i)
-                    position[i] = first[i];
+                for (P2* d = position, *s = first; s != last; ++s, ++d)
+                    *d = *s;
             } else {
-                for (uint32_t i = 0; i < n - nExtra; ++i)
-                    pOldEnd[i] = first[i];
-                mpEnd = pOldEnd + (n - nExtra);
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    mpEnd[i] = position[i];
-                mpEnd += nExtra;
-                for (uint32_t i = 0; i < nExtra; ++i)
-                    position[i] = first[i + (n - nExtra)];
+                P2* pTail = (P2*)Copy8Range(first + nExtra, last, mpEnd);
+                mpEnd = pTail;
+                pTail = (P2*)Copy8Range(position, pOldEnd, mpEnd);
+                mpEnd = pTail;
+                for (P2* d = position + nExtra, *s = first + nExtra; s != first; ) {
+                    --s;
+                    --d;
+                    *d = *s;
+                }
             }
         }
     }
@@ -1703,36 +1706,104 @@ void InitStarManagerAttributes()
 }
 }  // namespace Simulator
 
+// retail addresses the tables and callbacks live at (named so the link places them)
+extern "C" SimAttr g_156cb70[14];
+extern "C" SimAttr g_156cfe0[8];
+extern "C" char g_1411e88[];
+extern "C" char g_145bc18[];
+extern "C" char g_145ca9c[];
+extern "C" char g_1465750[];
+extern "C" char g_1466534[];
+extern "C" char g_1466540[];
+extern "C" char g_1466558[];
+extern "C" char g_1466570[];
+extern "C" char g_1466584[];
+extern "C" char g_1466598[];
+extern "C" char g_14665a4[];
+extern "C" char g_14665b4[];
+extern "C" char g_14665c8[];
+extern "C" char g_14665d4[];
+extern "C" char g_1466778[];
+extern "C" char g_1466788[];
+extern "C" char g_1466790[];
+extern "C" char g_1466798[];
+extern "C" char g_14667a8[];
+extern "C" char g_14667b8[];
+extern "C" void FUN_00572810();
+extern "C" void FUN_00572840();
+extern "C" void FUN_0057cde0();
+extern "C" void FUN_00595a50();
+extern "C" void FUN_00675ca0();
+extern "C" void FUN_00692ca0();
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00692ff0();
+extern "C" void FUN_00693030();
+extern "C" void FUN_00693070();
+extern "C" void FUN_00693090();
+extern "C" void FUN_006930b0();
+extern "C" void FUN_006930f0();
+extern "C" void FUN_00693150();
+extern "C" void FUN_00694c10();
+extern "C" void FUN_00694c80();
+extern "C" void FUN_00694ee0();
+extern "C" void FUN_00694f00();
+extern "C" void FUN_00694f40();
+extern "C" void FUN_00694f80();
+extern "C" void FUN_00694fc0();
+extern "C" void FUN_00695010();
+extern "C" void FUN_00695080();
+extern "C" void FUN_00ac8050();
+extern "C" void FUN_00ac87c0();
+extern "C" void FUN_00ac87f0();
+extern "C" void FUN_00ac88c0();
+extern "C" void FUN_00ac88f0();
+extern "C" void FUN_00acbb80();
+extern "C" void FUN_00acbba0();
+extern "C" void FUN_00acbbc0();
+extern "C" void FUN_00ae3430();
+extern "C" void FUN_00ae3450();
+extern "C" void FUN_00ae5720();
+extern "C" void FUN_00b1fbf0();
+extern "C" void FUN_00b26970();
+extern "C" void FUN_00b26990();
+extern "C" void FUN_00b6e3a0();
+extern "C" void FUN_00bb9cd0();
+extern "C" void FUN_00bb9d00();
+extern "C" void FUN_00bc3270();
+extern "C" void FUN_00bc3470();
+extern "C" void FUN_00c2e4e0();
+extern "C" void FUN_00ff05d0();
+
 // @ 0x013277d0
 void __cdecl FUN_013277d0(void)
 {
     SimAttr attr;
-    ROW(0x156cb70, 0x1465750, 0x3d58bf2, 0x70, 0x572810, 0x572840, 0x693090, 0x694f00, 0x675ca0)
-    ROW(0x156cbac, 0x145bc18, 0x3d58bf1, 0x3c, 0xb6e3a0, 0xac88c0, 0x6930f0, 0x695010, 0xacbba0)
-    ROW(0x156cbe8, 0x14665d4, 0x3e95e04, 0x48, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0x57cde0)
-    ROW(0x156cc24, 0x14665c8, 0x3d58bf6, 0x4c, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0x57cde0)
-    ROW(0x156cc60, 0x1411e88, 0x3d58bf4, 0x60, 0xac87c0, 0xac87f0, 0x694c80, 0x694c10, 0xacbbc0)
-    ROW(0x156cc9c, 0x145ca9c, 0x3d58bf3, 0x5c, 0x572810, 0x572840, 0x693090, 0x694f00, 0x675ca0)
-    ROW(0x156ccd8, 0x14665b4, 0x3d58bf5, 0x74, 0xae3430, 0xae3450, 0x693150, 0x695080, 0xae5720)
-    ROW(0x156cd14, 0x14665a4, 0x3d58bf7, 0x58, 0x572810, 0x572840, 0x693090, 0x694f00, 0x675ca0)
-    ROW(0x156cd50, 0x1466598, 0x3f1389b, 0x54, 0x572810, 0x572840, 0x693090, 0x694f00, 0x675ca0)
-    ROW(0x156cd8c, 0x1466584, 0x3f1389a, 0x0c, 0x572810, 0x572840, 0x693090, 0x694f00, 0x675ca0)
-    ROW(0x156cdc8, 0x1466570, 0x3f1389c, 0x18, 0xb26970, 0xb26990, 0xc2e4e0, 0x692fb0, 0xac8050)
-    ROW(0x156ce04, 0x1466558, 0x3f1389d, 0x10, 0x572810, 0x572840, 0x693090, 0x694f00, 0x675ca0)
-    ROW(0x156ce40, 0x1466540, 0x3f1389e, 0x14, 0x572810, 0x572840, 0x693090, 0x694f00, 0x675ca0)
-    ROW(0x156ce7c, 0x1466534, 0x51a1188, 0xac, 0xbb9cd0, 0xbb9d00, 0x693070, 0x694f80, 0x595a50)
+    ROW(&g_156cb70[0], g_1465750, 0x3d58bf2, 0x70, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
+    ROW(&g_156cb70[1], g_145bc18, 0x3d58bf1, 0x3c, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00acbba0)
+    ROW(&g_156cb70[2], g_14665d4, 0x3e95e04, 0x48, FUN_00572810, FUN_00572840, FUN_00692ff0, FUN_00694ee0, FUN_0057cde0)
+    ROW(&g_156cb70[3], g_14665c8, 0x3d58bf6, 0x4c, FUN_00572810, FUN_00572840, FUN_00692ff0, FUN_00694ee0, FUN_0057cde0)
+    ROW(&g_156cb70[4], g_1411e88, 0x3d58bf4, 0x60, FUN_00ac87c0, FUN_00ac87f0, FUN_00694c80, FUN_00694c10, FUN_00acbbc0)
+    ROW(&g_156cb70[5], g_145ca9c, 0x3d58bf3, 0x5c, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
+    ROW(&g_156cb70[6], g_14665b4, 0x3d58bf5, 0x74, FUN_00ae3430, FUN_00ae3450, FUN_00693150, FUN_00695080, FUN_00ae5720)
+    ROW(&g_156cb70[7], g_14665a4, 0x3d58bf7, 0x58, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
+    ROW(&g_156cb70[8], g_1466598, 0x3f1389b, 0x54, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
+    ROW(&g_156cb70[9], g_1466584, 0x3f1389a, 0x0c, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
+    ROW(&g_156cb70[10], g_1466570, 0x3f1389c, 0x18, FUN_00b26970, FUN_00b26990, FUN_00c2e4e0, FUN_00692fb0, FUN_00ac8050)
+    ROW(&g_156cb70[11], g_1466558, 0x3f1389d, 0x10, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
+    ROW(&g_156cb70[12], g_1466540, 0x3f1389e, 0x14, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00675ca0)
+    ROW(&g_156cb70[13], g_1466534, 0x51a1188, 0xac, FUN_00bb9cd0, FUN_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00595a50)
 }
 
 // @ 0x01328ee0
 void __cdecl FUN_01328ee0(void)
 {
     SimAttr attr;
-    ROWF(0x156cfe0, 0x14667b8, 0x4e3b373, 0x00, 0x572810, 0x572840, 0x693090, 0x694f00, 0xb1fbf0, 0x675ca0)
-    ROWF(0x156d01c, 0x14667a8, 0x4e3b37d, 0x04, 0xb6e3a0, 0xac88c0, 0x6930f0, 0x695010, 0xb1fbf0, 0xacbba0)
-    ROWF(0x156d058, 0x145ca9c, 0x4e3b37e, 0x28, 0xbb9cd0, 0xbb9d00, 0x693070, 0x694f80, 0xb1fbf0, 0x595a50)
-    ROWF(0x156d094, 0x1466798, 0x4e3b37f, 0x12, 0xbb9cd0, 0xbb9d00, 0x693070, 0x694f80, 0xb1fbf0, 0x595a50)
-    ROWF(0x156d0d0, 0x1466790, 0x4e3b380, 0x10, 0xbc3270, 0xff05d0, 0x693030, 0x694f40, 0xb1fbf0, 0xbc3470)
-    ROWF(0x156d10c, 0x1466788, 0x5c41511, 0x14, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80)
-    ROWF(0x156d148, 0x1466778, 0x5d0f859, 0x18, 0x572810, 0x572840, 0x693090, 0x694f00, 0xb1fbf0, 0x675ca0)
-    ROWF(0x156d184, 0x1465750, 0x5de82a2, 0x1c, 0xae3430, 0xae3450, 0x693150, 0x695080, 0xb1fbf0, 0xae5720)
+    ROWF(&g_156cfe0[0], g_14667b8, 0x4e3b373, 0x00, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
+    ROWF(&g_156cfe0[1], g_14667a8, 0x4e3b37d, 0x04, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00b1fbf0, FUN_00acbba0)
+    ROWF(&g_156cfe0[2], g_145ca9c, 0x4e3b37e, 0x28, FUN_00bb9cd0, FUN_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00b1fbf0, FUN_00595a50)
+    ROWF(&g_156cfe0[3], g_1466798, 0x4e3b37f, 0x12, FUN_00bb9cd0, FUN_00bb9d00, FUN_00693070, FUN_00694f80, FUN_00b1fbf0, FUN_00595a50)
+    ROWF(&g_156cfe0[4], g_1466790, 0x4e3b380, 0x10, FUN_00bc3270, FUN_00ff05d0, FUN_00693030, FUN_00694f40, FUN_00b1fbf0, FUN_00bc3470)
+    ROWF(&g_156cfe0[5], g_1466788, 0x5c41511, 0x14, FUN_00572810, FUN_00ac88f0, FUN_006930b0, FUN_00694fc0, FUN_00b1fbf0, FUN_00acbb80)
+    ROWF(&g_156cfe0[6], g_1466778, 0x5d0f859, 0x18, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
+    ROWF(&g_156cfe0[7], g_1465750, 0x5de82a2, 0x1c, FUN_00ae3430, FUN_00ae3450, FUN_00693150, FUN_00695080, FUN_00b1fbf0, FUN_00ae5720)
 }

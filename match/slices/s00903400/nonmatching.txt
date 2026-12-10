@@ -14,7 +14,6 @@
 
 009036b0  storeRawNames   size 165 vs 152, 177 diff. Equivalence FAIL (eax: the function returns the bool in al, ours in eax, and the eastl DoInsertValue call is indirect in ours). Body is the correct walker.
 
-009037a0  addBinding      size 43 vs 325, 324 diff. Equivalence WEAK (237 valid, 8.9% coverage). Only the name-length prefix is transcribed; the parser state arrives in ebx, and the pool-alloc / rehash tail could not be reproduced.
 
 009038f0  handleUnknownEncoding size 246 vs 281, 248 diff. Equivalence UNSUPPORTED (all inputs fault(read) -- the state arrives in esi). Body follows the Ghidra control flow (handler call, decoder alloc, init dispatch) but the register-passed state and the 0x414 stack buffer prologue differ.
 
@@ -32,3 +31,9 @@
 
 
 00903750  externalEntityContentProcessor size 80 vs 80 (equal!), 47 diff. Equivalence UNSUPPORTED (args fault(write)). Byte-equal size and identical call shape, but the last argument (`*(char*)(state+0x1e4) == '\0'`) is materialised as `sete al; movzx ecx,al` in the original and as `xor eax,eax; sete al; push eax` in ours, and the first two arguments are loaded in a different order, so the instruction stream shifts.
+009037a0  0x30  other: expat addBinding, complete; parser state arrives in ebx in retail (static helper, register ABI), here it is the first stack argument
+00903a10  0x30  other: expat processInternalEntity, complete; parser in esi in retail (register ABI), here the first stack argument
+00903bb0  0x40  other: expat reportDefault, complete; parser in esi, encoding in ebx, end in eax in retail (register ABI)
+00903c60  0x40  other: expat defineAttribute, complete; type in esi, isId in dl, parser in ebx in retail (register ABI)
+00903dd0  0x60  inline: expat lookup(), complete; table in edi in retail (register ABI); retail does not inline XmlHash on the first-allocation path
+00904170  0x10  other: expat poolGrow, complete and byte-equal apart from the pool arriving in esi (register ABI) in retail

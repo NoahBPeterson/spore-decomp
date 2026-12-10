@@ -30,10 +30,9 @@ struct StubHandle {
 // ---- items of slice s00795ec0 end
 
 // ---- items of slice s00796910 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct CtlFrames79 {
-  float* FrameAt(unsigned int frame);   // 0x011fda50
-};
+extern int FUN_011fda50(...);
 extern int (*DAT_01634378_s0079_6910)(...);
+typedef float* (__thiscall* FrameAtProc)(void*, unsigned int);
 // ---- items of slice s00796910 end
 
 // ---- items of slice s00796ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -936,7 +935,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
     boneByteOffset = 0;
     pStackTop = matStack + 75;
     do {
-      float *pBone = ((CtlFrames79*)pPose)->FrameAt(boneIndex);
+      float *pBone = ((FrameAtProc)FUN_011fda50)((void*)pPose, boneIndex);
       float qx = sqrt2Vec[0] * pBone[0];
       float qy = sqrt2Vec[1] * pBone[1];
       float qz = sqrt2Vec[2] * pBone[2];
@@ -1431,7 +1430,8 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
     baseMatrixOffset = 0;
     pMatrixStackTop = cacheMatrix.data;
     do {
-      pFrame = ((CtlFrames79*)pAnimFrames)->FrameAt(boneIndex);
+      typedef float *(__thiscall *FrameAtFn)(void *, unsigned int);
+      pFrame = ((FrameAtFn)FUN_011fda50)((void *)pAnimFrames, boneIndex);
       frameScaleX = pFrame[7];
       frameScaleY = pFrame[8];
       frameScaleZ = pFrame[9];
@@ -2059,7 +2059,7 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
     matrixStack = matrixStackBuf;
     do {
       if (*(int *)(pJob + 0x10) == 0x30) {
-        nextScaleStack = ((CtlFrames79*)pJob)->FrameAt(itemIndex);
+        nextScaleStack = (float *)FUN_011fda50(itemIndex);
         srcQuatX = *nextScaleStack;
         srcQuatY = nextScaleStack[1];
         srcQuatZ = nextScaleStack[2];
@@ -2074,7 +2074,7 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
         boneXformExtraB = nextScaleStack[0xb];
       }
       else {
-        nextScaleStack = ((CtlFrames79*)pJob)->FrameAt(itemIndex);
+        nextScaleStack = (float *)FUN_011fda50(itemIndex);
         srcQuatX = *nextScaleStack;
         srcQuatY = nextScaleStack[1];
         srcQuatZ = nextScaleStack[2];

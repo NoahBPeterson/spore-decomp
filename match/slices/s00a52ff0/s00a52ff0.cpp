@@ -511,19 +511,17 @@ NOINLINE Play::~Play()
 }
 
 // @ 0xa53b90
-NOINLINE bool Play::Init(unsigned maxVoices, unsigned maxParams, void* a3, void* a4)
+NOINLINE bool Play::Init(InitAllocator* allocator, unsigned maxVoices, unsigned maxParams)
 {
     InitAllocator rec;
-    rec.vftable = (void*)0x1454fac;
+    rec.vftable = g_allocVftable;
     rec.field4 = 0;
     rec.name = g_eapdAlloc;
-    bool r = mVoices.mPool.Init(0xc, maxParams, &rec, &rec);
-    if (r) {
-        r = FUN_00a65e40(a4, (void*)maxVoices, &rec) != 0;
-    }
-    mnMaxParameters = maxVoices;
-    mnMaxVoices = maxParams;
-    return r;
+    bool ok = mVoices.mPool.Init(0xc, maxVoices, allocator, &rec);
+    ok &= mParameters.Init(maxParams, allocator, &rec);
+    mnMaxVoices = maxVoices;
+    mnMaxParameters = maxParams;
+    return ok;
 }
 
 // @ 0xa53c20

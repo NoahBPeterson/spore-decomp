@@ -625,9 +625,32 @@ void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)
 
 // @ 0x00c4bdc0
 namespace SP {
-void __fastcall FUN_00c4bdc0(cSPMissionBase_s00c4_bc00* this_, int unused, void* a, void* b, void* c)
+struct Vec3_s00c4_bdc0 { float x, y, z; };
+struct Vec3Range_s00c4_bdc0 { Vec3_s00c4_bdc0* mpBegin; Vec3_s00c4_bdc0* mpEnd; };
+extern float g_168f5e8;   // 0x0168f5e8
+extern float g_168f5ec;   // 0x0168f5ec
+extern float g_168f5f0;   // 0x0168f5f0
+extern float g_146da4c;   // 0x0146da4c
+
+// the element of the range nearest to *p (a default point when the range is empty)
+Vec3_s00c4_bdc0 __cdecl FUN_00c4bdc0(const Vec3Range_s00c4_bdc0* range, const Vec3_s00c4_bdc0* p)
 {
-    (void)this_; (void)a; (void)b; (void)c;
+    Vec3_s00c4_bdc0 best;
+    best.x = g_168f5e8;
+    best.y = g_168f5ec;
+    best.z = g_168f5f0;
+    float bestDist = g_146da4c;
+    for (const Vec3_s00c4_bdc0* it = range->mpBegin; it != range->mpEnd; ++it) {
+        float dx = it->x - p->x;
+        float dz = it->z - p->z;
+        float dy = it->y - p->y;
+        float d = dz * dz + dx * dx + dy * dy;
+        if (d < bestDist) {
+            best = *it;
+            bestDist = d;
+        }
+    }
+    return best;
 }
 }  // namespace SP
 

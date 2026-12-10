@@ -19,7 +19,7 @@ static int ByteCmp(const byte* a, const byte* b, unsigned n) {
     return 0;
 }
 
-static int StrCmp(const byte* a, const byte* b) {
+static __forceinline int StrCmp(const byte* a, const byte* b) {
     while (*a != 0 && *a == *b) { ++a; ++b; }
     return (int)*a - (int)*b;
 }
@@ -71,7 +71,7 @@ extern unsigned g_1711efc;        // 0x01711efc
 extern byte     g_171be38[];      // 0x0171be38 attribute -> register offset table
 
 // vertex-shader effect definitions + texcoord info
-extern byte     g_vsEffectDefs[];         // 0x0171a538 D3D9VertexShaderEffectDefs (stride 0x10)
+
 extern byte     g_vsEffectTexCoords[];    // 0x0171bd38 D3D9VertexShaderEffectTexCoords
 extern byte     g_vsEffectTexCoordDims[]; // 0x0171bf38 ...TexCoordsDimensions
 extern char     g_vsHlslBuffer[];         // 0x0171c0c0 D3D9HLSLTextBuffer
@@ -81,6 +81,16 @@ extern const char* g_vsRetFmt;            // 0x015d07d8 -> "\nreturn Out;\n}\n"
 // effect callbacks
 typedef char* (__cdecl* VSFnGen)(char* dest, int effect, int ctx);
 typedef char* (__cdecl* VSFnDump)(char* dest, int effect, int texCount);
+
+// One D3D9VertexShaderEffectDefs entry (stride 0x10).
+struct VsEffectDef
+{
+    unsigned inputMask;    // +0x00
+    unsigned outputMask;   // +0x04
+    VSFnGen  generate;     // +0x08 writes the effect's HLSL
+    VSFnDump dump;         // +0x0c writes the effect's use in main
+};
+extern VsEffectDef g_vsEffectDefs[];   // 0x0171a538 D3D9VertexShaderEffectDefs
 
 // ---- callees -----------------------------------------------------------------
 char* __cdecl D3D9TextCopy(char* dst, const char* src);                                  // 0x011fd6d0
@@ -395,9 +405,10 @@ done:
 
 // ===========================================================================
 // @ 0x011f7650  rw::graphics::(anonymous)::rwg_D3D9BinaryFindVertexShader
-// LTCG internal convention: ecx = table base, eax = entry count, stack = key.
+// Retail passes ecx = table base, eax = entry count (an LTCG-internal convention) and the key on the stack, and the
+// callee pops nothing; as cdecl we match the nothing-popped part and keep every argument on the stack.
 // ===========================================================================
-int __fastcall FUN_011f7650(int table, unsigned count, const byte* key)
+int __cdecl FUN_011f7650(int table, unsigned count, const byte* key)
 {
     int lo = 0;
     unsigned n = count;
@@ -514,11 +525,11 @@ char* FUN_011f78d0(int param_1)
         unsigned e = *(byte*)(param_1 + idx);
         if (e == 0)
             break;
-        unsigned off = e * 0x10;
-        outMask |= *(unsigned*)(g_vsEffectDefs + off + 4);
-        inMask  |= *(unsigned*)(g_vsEffectDefs + off + 0);
-        if (*(VSFnGen*)(g_vsEffectDefs + off + 8) != 0)
-            dest = (*(VSFnGen*)(g_vsEffectDefs + off + 8))(dest, (int)e, *(int*)(param_1 + 0x20 + idx * 4));
+        const VsEffectDef& def = g_vsEffectDefs[e];
+        outMask |= def.outputMask;
+        inMask  |= def.inputMask;
+        if (def.generate != 0)
+            dest = def.generate(dest, (int)e, *(int*)(param_1 + 0x20 + idx * 4));
         unsigned n = g_vsEffectTexCoords[e];
         if (n != 0) {
             byte dim = g_vsEffectTexCoordDims[e];
@@ -541,8 +552,8 @@ char* FUN_011f78d0(int param_1)
         unsigned e = *(byte*)(param_1 + idx);
         if (e == 0)
             break;
-        if (*(VSFnDump*)(g_vsEffectDefs + e * 0x10 + 0xc) != 0)
-            dest = (*(VSFnDump*)(g_vsEffectDefs + e * 0x10 + 0xc))(dest, (int)e, (int)texCount);
+        if (g_vsEffectDefs[e].dump != 0)
+            dest = g_vsEffectDefs[e].dump(dest, (int)e, (int)texCount);
         texCount += g_vsEffectTexCoords[e];
     }
     dest = (char*)FUN_011f7550(dest, outMask, texCount);

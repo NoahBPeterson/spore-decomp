@@ -30,6 +30,55 @@ void  FUN_00a04d00(int a);                              // 0x00a04d00
 void* FUN_00b3d4d0();                                   // 0x00b3d4d0
 void  FUN_00ad7e40(void* p);                            // 0x00ad7e40
 
+// ---- cell effect objects (the receiver of 0x00e4f040 / 0x00e4f100 / 0x00e4f330) ----
+struct cVecTmp {
+    int mField0;
+    void FUN_00743b50();                                // 0x00743b50
+    void FUN_00e82130();                                // 0x00e82130
+};
+struct sEntry { int pad0; int kind; char pad8[0x20]; };  // 0x28 bytes, kind 3 = a gfx slot
+struct sEntryList { char pad0[0x14]; sEntry* mpEntries; int mCount; };
+sEntryList* FUN_00e4cc40(int key, cVecTmp* guard);      // 0x00e4cc40 (cdecl)
+struct cGfxObj {
+    virtual void vSlot00();                             // 0x00
+    virtual void vSlot04();                             // 0x04
+    virtual int  vAdd(int arg, int z);                  // 0x08
+    virtual void vSetMode(int h, int mode);             // 0x0c
+    virtual void vSlot10(int h, int v);                 // 0x10
+    virtual void vSetFloat14(int h, float v);           // 0x14
+    virtual void vSlot18(int h);                        // 0x18
+    virtual void vSetFloat1c(int h, float v);           // 0x1c
+    virtual void vSlot20(int h, int v);                 // 0x20
+    virtual void vSetFloat24(int h, float v);           // 0x24
+    virtual void vSetFloat28(int h, float v);           // 0x28
+    virtual void vSetFloat2c(int h, float v);           // 0x2c
+    virtual void vSetFloat30(int h, float v);           // 0x30
+    virtual void vSetFloat34(int h, float v);           // 0x34
+    virtual void vSlot38();                             // 0x38
+    virtual void vSlot3c(int h, int v);                 // 0x3c
+    virtual void vSlot40();
+    virtual void vSlot44();
+    virtual void vSlot48();
+    virtual void vSlot4c();
+    virtual void vSlot50();
+    virtual void vSlot54();
+    virtual void vSlot58();
+    virtual void vSlot5c();
+    virtual float vGetFloat60(int arg);                 // 0x60
+    bool FUN_00a02b40(int arg);                         // 0x00a02b40
+};
+struct EffectObj {
+    char pad0[0x14];
+    int mKey;                                           // 0x14
+    char pad18[0xc];
+    cGfxObj* mpMain;                                    // 0x24
+    char pad28[4];
+    cGfxObj* mSlots[1];                                 // 0x2c (one per entry)
+    void FUN_00e4f100(int id, float v, int a, int b);   // 0x00e4f100
+    float FUN_00e4f040(int r);                          // 0x00e4f040
+    void FUN_00e4f330(int a, float b, float c, float d, int e);  // 0x00e4f330
+};
+
 // ---- globals ----
 extern int   g_15a7b94_hex;         // 0x015a7b94
 extern float g_15a7b94f;            // alias
@@ -263,32 +312,32 @@ int FUN_00e4efb0(void* self, int arg)
 // =====================================================================
 // @ 0x00e4f040
 // =====================================================================
-float FUN_00e4f040(int* self, int arg)
+float EffectObj::FUN_00e4f040(int arg)
 {
-    if (self[9]) {
-        float f = (*(float(__thiscall**)(void*, void*))((char*)Vt((void*)self[9]) + 0x60))((void*)self[9], &arg);
+    if (mpMain) {
+        float f = mpMain->vGetFloat60(arg);
         if (f == 0.0f) return 1.0f;
         return f;
     }
-    char local[4];
-    FUN_00743b50(local);
-    int* r = (int*)thunk_FUN_00e823a0((void*)self[5], local);
-    int n = *(int*)((char*)r + 0x18);
+    cVecTmp local;
+    local.FUN_00743b50();
+    sEntryList* r = FUN_00e4cc40(mKey, &local);
+    int n = r->mCount;
     int i = 0;
     if (n > 0) {
-        int* p = (int*)((char*)self + 0x2c);
-        int* q = (int*)(*(int*)((char*)r + 0x14) + 4);
-        while (!(*q == 3 && *p != 0)) {
-            ++i; ++p; q += 10;
-            if (i >= n) goto done;
+        cGfxObj** p = mSlots;
+        sEntry* q = r->mpEntries;
+        while (!(q->kind == 3 && *p != 0)) {
+            ++i; ++p; ++q;
+            if (i >= n) {
+                local.FUN_00e82130();
+                return 1.0f;
+            }
         }
-        {
-            float f = (*(float(__thiscall**)(void*, void*))((char*)Vt((void*)*p) + 0x60))((void*)*p, &arg);
-            if (f != 0.0f) { FUN_00e82130(local); return f; }
-        }
+        float f = (*p)->vGetFloat60(arg);
+        if (f != 0.0f) { local.FUN_00e82130(); return f; }
     }
-done:
-    FUN_00e82130(local);
+    local.FUN_00e82130();
     return 1.0f;
 }
 
@@ -383,105 +432,86 @@ void FUN_00e4e8d0(int param_1)
 // =====================================================================
 // @ 0x00e4f100
 // =====================================================================
-struct cGfxObj {
-    void* slot8(void* p, void* a);
-    void* slotc(void* p, void* a);
-    void* slot14(void* p, void* a);
-    void* slot18(void* p);
-    void* slot1c(void* p, void* a);
-    void* slot24(void* p, void* a);
-    void* slot28(void* p, void* a);
-    void* slot2c(void* p, void* a);
-    void* slot30(void* p, void* a);
-    void* slot34(void* p, void* a);
-    void* slot3c(void* p, void* a);
-};
-void FUN_00e4f100(int* self, void* arg, void* p3, void* p4)
+void EffectObj::FUN_00e4f100(int arg, float v, int flag, int p4)
 {
-    char local[4];
-    FUN_00743b50(local);
-    int* r = (int*)thunk_FUN_00e823a0((void*)self[5], local);
-    int n = *(int*)((char*)r + 0x18);
-    int i = 0;
-    if (n > 0) {
-        int* items = (int*)((char*)self + 0x2c);
-        int* q = (int*)(*(int*)((char*)r + 0x14) + 4);
+    cVecTmp local;
+    local.FUN_00743b50();
+    sEntryList* r = FUN_00e4cc40(mKey, &local);
+    if (r->mCount > 0) {
+        int i = 0;
         do {
-            if (*q == 3 && *items != 0 && !(*(char(__thiscall**)(void*, void*))((char*)Vt((void*)*items) + 0x20))((void*)*items, arg)) {
-                cGfxObj* o = (cGfxObj*)*items;
-                void* h = o->slot8(o, arg);
-                o->slotc(o, (void*)2);
-                o->slot14(o, (void*)0);
-                o->slot18(o);
-                o->slot34(o, p3);
-                o->slot28(o, (void*)0);
-                o->slot2c(o, (void*)0);
-                o->slot30(o, (void*)0);
-                o->slot24(o, 0);
-                o->slot1c(o, (void*)0x447a0000);
-                o->slot3c(o, p4);
+            cGfxObj* o = mSlots[i];
+            if (r->mpEntries[i].kind == 3 && o != 0 && !o->FUN_00a02b40(arg)) {
+                int h = o->vAdd(arg, 0);
+                o->vSetMode(h, 2);
+                o->vSetFloat14(h, 0.0f);
+                o->vSlot18(h);
+                o->vSetFloat34(h, v);
+                o->vSetFloat28(h, 0.0f);
+                o->vSetFloat2c(h, 0.0f);
+                o->vSetFloat30(h, 0.0f);
+                o->vSetFloat24(h, (char)flag ? g_13eb1bc : 1.0f);
+                o->vSetFloat1c(h, g_13ec5b4);
+                o->vSlot3c(h, p4);
             }
-            ++i; ++items; q += 10;
-        } while (i < n);
+            ++i;
+        } while (i < r->mCount);
     }
-    if (self[9]) {
-        cGfxObj* o = (cGfxObj*)self[9];
-        void* h = o->slot8(o, arg);
-        o->slotc(o, (void*)2);
-        o->slot14(o, (void*)0);
-        o->slot18(o);
-        o->slot34(o, p3);
-        o->slot28(o, (void*)0);
-        o->slot2c(o, (void*)0);
-        o->slot30(o, (void*)0);
-        o->slot24(o, 0);
-        o->slot1c(o, (void*)0x447a0000);
+    if (mpMain && !mpMain->FUN_00a02b40(arg)) {
+        int h = mpMain->vAdd(arg, 0);
+        mpMain->vSetMode(h, 2);
+        mpMain->vSetFloat14(h, 0.0f);
+        mpMain->vSlot18(h);
+        mpMain->vSetFloat34(h, v);
+        mpMain->vSetFloat28(h, 0.0f);
+        mpMain->vSetFloat2c(h, 0.0f);
+        mpMain->vSetFloat30(h, 0.0f);
+        mpMain->vSetFloat24(h, (char)flag ? g_13eb1bc : 1.0f);
+        mpMain->vSetFloat1c(h, g_13ec5b4);
     }
-    FUN_00e82130(local);
+    local.FUN_00e82130();
 }
 
 // =====================================================================
 // @ 0x00e4f330
 // =====================================================================
-void FUN_00e4f330(int* self, void* arg, void* p3, int flag)
+void EffectObj::FUN_00e4f330(int arg, float b, float c, float d, int e)
 {
-    char local[4];
-    FUN_00743b50(local);
-    int* r = (int*)thunk_FUN_00e823a0((void*)self[5], local);
-    int n = *(int*)((char*)r + 0x18);
-    int i = 0;
-    if (n > 0) {
-        int* items = (int*)((char*)self + 0x2c);
-        int* q = (int*)(*(int*)((char*)r + 0x14) + 4);
+    cVecTmp local;
+    local.FUN_00743b50();
+    sEntryList* r = FUN_00e4cc40(mKey, &local);
+    if (r->mCount > 0) {
+        int i = 0;
         do {
-            if (*q == 3 && *items != 0) {
-                cGfxObj* o = (cGfxObj*)*items;
-                void* h = o->slot8(o, arg);
-                o->slotc(o, (void*)1);
-                o->slot14(o, p3);
-                o->slot18(o);
-                o->slot34(o, p3);
-                o->slot28(o, (void*)0);
-                o->slot2c(o, (void*)0);
-                o->slot30(o, (void*)h);
-                if (flag) { o->slot24(o, (void*)1); o->slot24(o, (void*)0xbf800000); }
+            cGfxObj* o = mSlots[i];
+            if (r->mpEntries[i].kind == 3 && o != 0) {
+                int h = o->vAdd(arg, 0);
+                o->vSetMode(h, 1);
+                o->vSetFloat14(h, d);
+                o->vSlot10(h, e);
+                o->vSlot18(h);
+                o->vSetFloat34(h, b);
+                o->vSetFloat28(h, 0.0f);
+                o->vSetFloat2c(h, 0.0f);
+                o->vSetFloat30(h, c);
+                if ((char)e) { o->vSlot20(h, 1); o->vSetFloat24(h, g_13eb1bc); }
             }
-            ++i; ++items; q += 10;
-        } while (i < n);
+            ++i;
+        } while (i < r->mCount);
     }
-    if (self[9]) {
-        cGfxObj* o = (cGfxObj*)self[9];
-        void* h = o->slot8(o, arg);
-        o->slotc(o, (void*)1);
-        o->slot14(o, p3);
-        o->slot18(o);
-        o->slot34(o, p3);
-        o->slot28(o, (void*)0);
-        o->slot2c(o, (void*)0);
-        o->slot30(o, (void*)0);
-        if (flag) { o->slot24(o, (void*)1); o->slot24(o, (void*)0xbf800000); }
+    if (mpMain) {
+        int h = mpMain->vAdd(arg, 0);
+        mpMain->vSetMode(h, 1);
+        mpMain->vSetFloat14(h, d);
+        mpMain->vSlot10(h, e);
+        mpMain->vSlot18(h);
+        mpMain->vSetFloat34(h, b);
+        mpMain->vSetFloat28(h, 0.0f);
+        mpMain->vSetFloat2c(h, 0.0f);
+        mpMain->vSetFloat30(h, c);
+        if ((char)e) { mpMain->vSlot20(h, 1); mpMain->vSetFloat24(h, g_13eb1bc); }
     }
-    FUN_00e82130(local);
+    local.FUN_00e82130();
 }
 
 // =====================================================================

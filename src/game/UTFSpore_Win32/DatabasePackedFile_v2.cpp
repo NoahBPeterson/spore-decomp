@@ -206,7 +206,7 @@ struct PFIndexV2 {
     virtual uint64 GetFarthestFileExtent() const;                   // +0x18 (slot 6)
     virtual void* GetKeyList(uint32 a, uint32 b);                   // +0x1c (slot 7)
     virtual void Slot08();                                          // +0x20 (slot 8)
-    virtual bool PopulateHoleTable(PFHoleTableV2* table, int a, int b, uint32 lo); // +0x24 (slot 9)
+    virtual bool PopulateHoleTable(PFHoleTableV2* table, int a, int b, uint32 lo, uint32 hi); // +0x24 (slot 9)
     virtual PFRecordInfoV2* FindRecord(const Key* key);             // +0x28 (slot 10)
     virtual void AddRecord(const Key* key, const PFRecordInfoV2* entry); // +0x2c (slot 11)
     virtual bool DeleteRecord(const Key* key, PFRecordInfoV2* out); // +0x30 (slot 12)
@@ -863,7 +863,7 @@ void DatabasePackedFile::RebuildHoleTable()
             return;
         }
         if (mHoleTable0.AllocateAt(mHeaderInfo[8], mHeaderInfo[9], mHeaderInfo[11], 0) &&
-            mpIndex->PopulateHoleTable(&mHoleTable0, 0x78, 0, lo))
+            mpIndex->PopulateHoleTable(&mHoleTable0, 0x78, 0, lo, hi))
             return;
         mHoleTable0.Reset(lo, hi);
         mHoleTable1.Reset(lo, hi);
@@ -1084,21 +1084,24 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
         mpAllocator->Free(buf, 0);
     }
 
-    int64_t diskPos = 0;
-    uint32 storedSize = (pCompressed != 0) ? cSize : size;
+    uint32 diskLo = 0;
+    uint32 diskHi = 0;
+    uint64 storedSize = (pCompressed != 0) ? cSize : size;
     bool bAlloc = false;
     {
         EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
         if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0) {
-            diskPos = mHoleTable0.Allocate(storedSize, 0);
+            uint64 allocated = (uint64)mHoleTable0.Allocate((uint32)storedSize, 0);
+            diskLo = (uint32)allocated;
+            diskHi = (uint32)(allocated >> 32);
             bAlloc = true;
         }
     }
 
     PFRecordInfoV2 newEntry;
-    newEntry.posLo = diskPos;
-    newEntry.posHi = diskPos >> 32;
-    newEntry.size = storedSize;
+    newEntry.posLo = diskLo;
+    newEntry.posHi = diskHi;
+    newEntry.size = (uint32)storedSize;
     newEntry.usize = size;
     newEntry.flags = cFlags;
     newEntry.compressed = 0;
@@ -1131,9 +1134,9 @@ bool DatabasePackedFile::CloseRecord(PFRecordV2* rec)
             mbIndexDirty = true;
             bAdded = true;
         } else if (bAlloc) {
-            if (diskPos != 0) {
+            if ((diskLo | diskHi) != 0) {
                 if (storedSize != 0) {
-                    mHoleTable0.Free(diskPos, diskPos >> 32, storedSize, 0);
+                    mHoleTable0.Free(diskLo, diskHi, (uint32)storedSize, (uint32)(storedSize >> 32));
                     mbHoleTableDirty = true;
                 }
             }
@@ -1364,120 +1367,107 @@ bool DatabasePackedFile::OpenRecord(Key* key, PFRecordV2** ppRecord, uint32 desi
                               int createDisposition, char flag, PFRecordInfoOut* pInfo)
 {
     PFRecordV2* record = 0;
-    if ((desiredAccess & 3) == 0)
-        return false;
+    if ((desiredAccess & 3) != 0) {
+        EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
+        if (mnAccessFlags == 0)
+            AutoOpen();
+        if (mnAccessFlags != 0) {
+            PFRecordInfoV2* rec = mpIndex->FindRecord(key);
+            bool found = (rec != 0);
+            bool create = false;
 
-    EA::Thread::AutoLock lock(mIndexMutex, kMutexTimeout);
-    if (mnAccessFlags == 0) {
-        if (!AutoOpen())
-            return false;
-    }
-
-    PFRecordInfoV2* rec = 0;
-    if (mpIndex != 0)
-        rec = mpIndex->FindRecord(key);
-
-    if (rec != 0 && pInfo != 0) {
-        pInfo->mFormat = 0xffffffff;
-        pInfo->mOffset = rec->size;
-        pInfo->mSize = rec->usize;
-        pInfo->mCompression = rec->flags;
-    }
-    if (ppRecord == 0)
-        return rec != 0;
-
-    int disposition = createDisposition;
-    if (disposition == 6)
-        disposition = ((desiredAccess & 2) != 0) + 3;
-
-    bool reject;
-    if (rec != 0)
-        reject = (disposition == 1);
-    else {
-        if (disposition == 3)
-            return false;
-        reject = (disposition == 5);
-    }
-    if (reject || (mnAccessFlags & desiredAccess) != desiredAccess)
-        return false;
-
-    bool create = false;
-    if (disposition == 2 || disposition == 5)
-        create = true;
-
-    RecNode* end = mOpenRecords.Anchor();
-
-    if (rec != 0) {
-        if (((desiredAccess & 2) == 0 || !create) &&
-            rec->flags != 0 && (flag & 1) == 0)
-            return false;
-
-        if ((desiredAccess & 2) == 0) {
-            RecNode* found = 0;
-            RecNode** it = mOpenRecords.Find(&found, key);
-            if (*it == end) {
-                record = CreateReadRecord(desiredAccess, rec, key);
-            } else {
-                PFRecordV2* openInfo = (*it)->mpValue;
-                if (openInfo->mnMagic != 0x6492fe4)
-                    return false;
-                record = CreateSharedRecord(desiredAccess, openInfo, key);
+            if (found && pInfo != 0) {
+                pInfo->mFormat = 0xffffffff;
+                pInfo->mOffset = rec->size;
+                pInfo->mSize = rec->usize;
+                pInfo->mCompression = rec->flags;
             }
-        } else {
-            RecNode* found = 0;
-            RecNode** it = mOpenRecords.Find(&found, key);
-            if (*it != end)
+            if (ppRecord == 0)
+                return found;
+
+            int disposition = createDisposition;
+            if (disposition == 6)
+                disposition = ((desiredAccess & 2) != 0) + 3;
+
+            bool reject;
+            if (found)
+                reject = (disposition == 1);
+            else
+                reject = (disposition == 3 || disposition == 5);
+            if (reject || (mnAccessFlags & desiredAccess) != desiredAccess)
                 return false;
 
-            if (!create) {
-                if (rec->flags == 0) {
-                    record = CreateWriteRecord(desiredAccess, rec->posLo, rec->posHi, rec->size, key);
-                } else {
-                    void* buffer = mpAllocator->Alloc(rec->usize, "Resource/Raw", 0);
-                    if (buffer != 0) {
-                        if (DecompressRecord(rec->flags, rec->posLo,
-                                             rec->posHi, rec->size,
-                                             rec->usize, buffer)) {
-                            record = CreateMemoryRecord(desiredAccess, buffer, rec->usize, key);
-                            if (record != 0) {
-                                record->AddRef();
-                                OpenRecordPair pair;
-                                pair.mKey = *key;
-                                pair.mpRecord = record;
-                                mOpenRecords.Insert(&desiredAccess, &pair);
-                                record->AddRef();
-                                *ppRecord = record;
-                                return true;
-                            }
-                        }
-                        mpAllocator->Free(buffer, 0);
-                    }
-                }
-            } else {
+            if (disposition == 2 || disposition == 5)
+                create = true;
+            RecNode* end = mOpenRecords.Anchor();
+            bool addEmpty = false;
+
+            if (!found) {
                 record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
                 if (record != 0) {
                     MakeIndexModifiableV();
-                    DeleteRecordByKey(key);
+                    addEmpty = true;
+                }
+            } else {
+                if (((desiredAccess & 2) == 0 || !create) &&
+                    rec->flags != 0 && (flag & 1) == 0)
+                    return false;
+
+                RecNode* node = 0;
+                if ((desiredAccess & 2) == 0) {
+                    RecNode** it = mOpenRecords.Find(&node, key);
+                    if (*it == end) {
+                        record = CreateReadRecord(desiredAccess, rec, key);
+                    } else {
+                        PFRecordV2* openInfo = (*it)->mpValue;
+                        if (openInfo->mnMagic == 0x6492fe4)
+                            record = CreateSharedRecord(desiredAccess, openInfo, key);
+                    }
+                } else {
+                    RecNode** it = mOpenRecords.Find(&node, key);
+                    if (*it == end) {
+                        if (create) {
+                            record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
+                            if (record != 0) {
+                                MakeIndexModifiableV();
+                                DeleteRecordByKey(key);
+                                addEmpty = true;
+                            }
+                        } else if (rec->flags == 0) {
+                            record = CreateWriteRecord(desiredAccess, rec->posLo, rec->posHi, rec->size, key);
+                        } else {
+                            void* buffer = mpAllocator->Alloc(rec->usize, "Resource/Raw", 0);
+                            if (buffer != 0) {
+                                if (DecompressRecord(rec->flags, rec->posLo,
+                                                     rec->posHi, rec->size,
+                                                     rec->usize, buffer))
+                                    record = CreateMemoryRecord(desiredAccess, buffer, rec->usize, key);
+                                if (record == 0)
+                                    mpAllocator->Free(buffer, 0);
+                            }
+                        }
+                    }
                 }
             }
-        }
-    } else {
-        record = CreateWriteRecord(desiredAccess, 0, 0, 0, key);
-        if (record != 0)
-            MakeIndexModifiableV();
-    }
 
-    if (record != 0) {
-        record->AddRef();
-        OpenRecordPair pair;
-        pair.mKey = *key;
-        pair.mpRecord = record;
-        mOpenRecords.Insert(&desiredAccess, &pair);
+            if (addEmpty) {
+                PFRecordInfoV2 empty = {};
+                mpIndex->AddRecord(key, &empty);
+            }
+            if (record != 0) {
+                record->AddRef();
+                OpenRecordPair pair;
+                pair.mKey = *key;
+                pair.mpRecord = record;
+                mOpenRecords.Insert(&desiredAccess, &pair);
+            }
+        }
     }
 
     if (record != 0)
         record->AddRef();
-    *ppRecord = record;
+    if (ppRecord != 0)
+        *ppRecord = record;
     return record != 0;
 }
 

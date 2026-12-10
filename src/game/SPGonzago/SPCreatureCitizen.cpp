@@ -487,7 +487,6 @@ public:
 class cSPCreatureCitizen : public cSPCreatureBase_s00c2_2fc0 {
 public:
     void SetBundlePlacement(cBundle* pBundle);
-    Vec3* GetBundlePosition(Vec3* pOut);
     bool IsLeader();
     bool IsBefriended() const;
     int GetToolEffect(uint32_t nToolId);
@@ -499,6 +498,56 @@ public:
     uint8_t mbBundleHidden;                     // 0x1160
     uint8_t mPad1161[0x3d];                     // 0x1161
     void* mpBundle;                             // 0x119e
+};
+struct IPositioned_s00c2_3110 {              // vtable of the embedded spatial object
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual Vec3* GetPosition();                // +0x2c
+};
+struct cCreatureView_s00c2_3110 {               // the creature itself (the bundle holder minus 0x34)
+    struct cSlot { uint32_t mCombatant; };
+    cSlot* FUN_00c0fa10(int nCombatant, uint32_t* pIndex);                          // 0x00c0fa10
+    bool   FUN_00c11b50(Vec3* pPos, void* pOrient, uint32_t nSlot, bool bWorld);  // 0x00c11b50 (ret 16)
+};
+struct cBundleView_s00c2_3110 {                 // this = creature + 0x34
+    uint8_t mPad00[0x8c];                       // 0x00
+    IPositioned_s00c2_3110 mSpatial_8c;         // 0x8c
+    uint8_t mPad90[0xfce - 0x90];               // 0x90
+    uint8_t mbBundleHidden;                     // 0xfce
+    uint8_t mPadFcf;                            // 0xfcf
+    float mfToolTargetX;                        // 0xfd0
+    float mfToolTargetY;                        // 0xfd4
+    float mfToolTargetZ;                        // 0xfd8
+    Vec3* GetBundlePosition(Vec3* pOut, int nUnused);   // 0x00c23110 (ret 8)
+};
+struct cOrder_s00c2_3750 { uint32_t mType; };
+struct cOrderMgr_s00c2_3750 {
+    cOrder_s00c2_3750* FUN_00bca2c0();          // 0x00bca2c0
+};
+struct cToolOwner_s00c2_3750 {                  // has its own vtable at +0
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual float GetInteractionRange();        // +0x60
+    uint8_t mPad04[0x120 - 4];                  // 0x04
+    IPositioned_s00c2_3110 mSpatial_120;        // 0x120
+};
+struct cCitizen_s00c2_3750 {
+    uint8_t mPad00[0xc0];                       // 0x00
+    IPositioned_s00c2_3110 mSpatial_c0;         // 0xc0
+    uint8_t mPadC4[0x1014 - 0xc4];              // 0xc4
+    cToolOwner_s00c2_3750* mpOwner;             // 0x1014
+};
+cCitizen_s00c2_3750* FUN_00ae3390(void* pTarget);   // 0x00ae3390 (cdecl)
+struct cCreatureView_s00c2_3750 {
+    uint8_t mPad00[0xb4c];                      // 0x00
+    cOrderMgr_s00c2_3750* mpOrders;             // 0xb4c
+    void* FUN_00c0ee60();                       // 0x00c0ee60
+    uint32_t GetCreatureToolInteraction();      // 0x00c23750
 };
 class cGameNounManager : public IRefCounted_s00c2_2fc0 {
 public:
@@ -772,7 +821,7 @@ public:
 };
 class cAgentOrderManager {
 public:
-    void* FirstPending();                   // 0x00bca2c0
+    void* FUN_00bca2c0();                   // 0x00bca2c0
     u8 mPad_04[4];
     cOrderPlay mPlay_08;                    // +0x08
 };
@@ -856,12 +905,14 @@ public:
     f32 FUN_0104bdb0();                     // 0x0104bdb0
     f32 FUN_00bfc490();                     // 0x00bfc490
 };
+extern cConstObj g_1581208;                  // 0x01581208
 class cSPCreatureCitizen_s00c2_5a50 {
 public:
     // callees borrowed from the creature base (masked relocations)
     int   GetToolEffect(u32 nTool);                     // 0x00c235e0
     bool  HasSpecializedTool(i32_s00c2_5a50 nTool);                // 0x00c236e0
     bool  IsLeader();                                   // 0x00c232d0
+    cConstObj* FUN_00c0ee60();                          // 0x00c0ee60
     void  PerformSocialAction(i32_s00c2_5a50 nMode, u32 nAnim);    // 0x00c23300
     void  InterruptAnimation(u32 id, i32_s00c2_5a50 a, i32_s00c2_5a50 b);     // 0x00c12310
     bool  AnimationFinished(u32 id);                    // 0x00c123f0
@@ -924,8 +975,8 @@ public:
     u8   mPad_1018[0x102c - 0x1018];
     i32_s00c2_5a50   mnToolEffectIndex;                // +0x102c
 };
-void* FUN_005727b0(void* p);                                    // 0x005727b0
-void* FUN_005727e0(void* p);                                    // 0x005727e0
+void* __fastcall FUN_005727b0(void* p);                                    // 0x005727b0
+void* __fastcall FUN_005727e0(void* p);                                    // 0x005727e0
 // ---- items of slice s00c25a50 end
 
 // ---- items of slice s00c267e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1195,7 +1246,7 @@ struct AgentOrderManager {
     BehaviorStimuli mStimuli;              // +0x08
     u8 pad_48[0x118];
     OrderRec mRecs[1];                     // +0x160
-    OrderRec* FirstPending();
+    OrderRec* FUN_00bca2c0();
     u32 FUN_00bc5040(u32 a);
     u32 FUN_00bc3db0(u32 a);
     u32 FUN_00bc3df0(u32 a);
@@ -1992,7 +2043,7 @@ void cSPCreatureCitizen::SetBundlePlacement(cBundle* pBundle)
     position.mZ = pOrigin->mZ;
 
     Vec3 offset;
-    Vec3* pOffset = GetBundlePosition(&offset);
+    Vec3* pOffset = ((cBundleView_s00c2_3110*)((uint8_t*)this + 0x34))->GetBundlePosition(&offset, 0);
     position.mX = position.mX + pOffset->mX;
     position.mY = pOffset->mY + position.mY;
     position.mZ = pOffset->mZ + position.mZ;
@@ -2015,10 +2066,10 @@ void cSPCreatureCitizen::SetBundlePlacement(cBundle* pBundle)
 }
 
 // @ 0x00c23110
-Vec3* cSPCreatureCitizen::GetBundlePosition(Vec3* pOut)
+Vec3* cBundleView_s00c2_3110::GetBundlePosition(Vec3* pOut, int /*nUnused*/)
 {
     if (mbBundleHidden == 0) {
-        Vec3* pPosition = ((cSpatialObject*)mpSpatialObject)->GetPosition();
+        Vec3* pPosition = mSpatial_8c.GetPosition();
         pOut->mX = pPosition->mX;
         pOut->mY = pPosition->mY;
         pOut->mZ = pPosition->mZ;
@@ -2030,18 +2081,17 @@ Vec3* cSPCreatureCitizen::GetBundlePosition(Vec3* pOut)
         return pOut;
     }
 
-    void* pCreature = GetCreatureChain(this);
-    void* pPart = nullptr;
-    if (pCreature != nullptr)
-        pPart = GetCreatureRoot();
-    if (pPart != nullptr) {
-        Vec3 orientation;
-        GetBundlePosition(pOut);
-        pOut->mX = orientation.mX;
+    void* pTarget = FUN_00cee330(this);
+    int nCombatant = pTarget ? (int)((uint8_t*)pTarget + 0x34) : 0;
+    cCreatureView_s00c2_3110* pCreature = (cCreatureView_s00c2_3110*)((uint8_t*)this - 0x34);
+    cCreatureView_s00c2_3110::cSlot* pSlot = pCreature->FUN_00c0fa10(nCombatant, 0);
+    if (pSlot != nullptr) {
+        Vec3 orientation[2];
+        pCreature->FUN_00c11b50(pOut, orientation, pSlot->mCombatant, true);
         return pOut;
     }
 
-    Vec3* pPosition = ((cSpatialObject*)mpSpatialObject)->GetPosition();
+    Vec3* pPosition = mSpatial_8c.GetPosition();
     pOut->mX = pPosition->mX;
     pOut->mY = pPosition->mY;
     pOut->mZ = pPosition->mZ;
@@ -2272,25 +2322,25 @@ bool cSPCreatureCitizen::HasSpecializedTool(int nToolId)
 }
 
 // @ 0x00c23750
-uint32_t GetCreatureToolInteraction()
+uint32_t cCreatureView_s00c2_3750::GetCreatureToolInteraction()
 {
-    uint32_t* pInteraction = (uint32_t*)GetCreatureBehaviour(0);
-    if (pInteraction == nullptr)
+    cOrder_s00c2_3750* pOrder = mpOrders->FUN_00bca2c0();
+    if (pOrder == nullptr)
         return 0;
 
-    switch (*pInteraction) {
+    switch (pOrder->mType) {
     case 7: {
-        void* pCitizen = (void*)GetLeaderOfCommunity();
+        cCitizen_s00c2_3750* pCitizen = FUN_00ae3390(FUN_00c0ee60());
         if (pCitizen != nullptr) {
-            int* pOwner = *(int**)((uint8_t*)pCitizen + 0x1014);
+            cToolOwner_s00c2_3750* pOwner = pCitizen->mpOwner;
             if (pOwner != nullptr) {
-                Vec3* pToolPos = (Vec3*)(intptr_t)((cSpatialObject*)*(void**)((uint8_t*)pOwner + 0x48))->GetPosition();
-                Vec3* pOwnerPos = (Vec3*)(intptr_t)((cSpatialObject*)*(void**)((uint8_t*)pCitizen + 0xc0))->GetPosition();
-                float fRange = (**(float (__stdcall***)(void))(*(uint8_t**)pOwner + 0x60))();
+                Vec3* pToolPos = pOwner->mSpatial_120.GetPosition();
+                Vec3* pOwnerPos = pCitizen->mSpatial_c0.GetPosition();
                 float fDx = pOwnerPos->mX - pToolPos->mX;
                 float fDy = pOwnerPos->mY - pToolPos->mY;
                 float fDz = pOwnerPos->mZ - pToolPos->mZ;
-                if (fDz * fDz + (fDx * fDx + fDy * fDy) < fRange * fRange)
+                float fRange = pOwner->GetInteractionRange();
+                if (fRange * fRange > fDz * fDz + fDx * fDx + fDy * fDy)
                     return 0xad1a17du;
             }
         }
@@ -3428,7 +3478,7 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26120()
 // @ 0x00c26170
 i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
 {
-    cOrder* pOrder = (cOrder*)mpOrders_b4c->FirstPending();
+    cOrder* pOrder = (cOrder*)mpOrders_b4c->FUN_00bca2c0();
     if (pOrder == 0)
         return mnCurTool_ffc;
     switch (pOrder->mType_00) {
@@ -3468,9 +3518,8 @@ i32_s00c2_5a50 cSPCreatureCitizen_s00c2_5a50::FUN_00c26170()
         return 0x11;
     case 0x18:
         {
-            cConstObj* pObj = (cConstObj*)FUN_00cee330(&mSub_034);
-            f32 a = pObj->FUN_00bfc490();
-            f32 b = ((cConstObj*)0x1581208)->FUN_0104bdb0();
+            f32 a = FUN_00c0ee60()->FUN_00bfc490();
+            f32 b = g_1581208.FUN_0104bdb0();
             return (a < b) ? 0 : 0x13;
         }
     default:
@@ -3539,7 +3588,7 @@ void cSPCreatureCitizen_s00c2_5a50::FUN_00c26450()
 {
     if (mpOwnerTribe_1014 == 0)
         return;
-    cOrder* pOrder = (cOrder*)mpOrders_b4c->FirstPending();
+    cOrder* pOrder = (cOrder*)mpOrders_b4c->FUN_00bca2c0();
     if (pOrder == 0)
         return;
     if (pOrder->mn_28 == 0 && pOrder->mb_38 != 0) {

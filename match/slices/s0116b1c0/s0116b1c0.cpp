@@ -27,8 +27,8 @@ extern "C" void  FUN_0116bec0(void);                     // 0x116bec0  reader te
 // 0x016e817c : int16 -> float conversion routine (set at run time)
 extern "C" void (__cdecl* g_converter_16e817c)(int, void*, void*);  // 0x16e817c
 
-// 0x013eb8b0 : -0.0f (only its sign bit is used, by the DCT-II sign fold)
-extern "C" float g_negZero_13eb8b0;                      // 0x13eb8b0
+// 0x014d96f0 : synthesis-window coefficients, read backwards from the offset FilterTransform picks
+extern "C" float g_14d96f0[];                            // 0x014d96f0
 
 // 0x011765b0 / 0x01175ca0 : __thiscall constructors that take the object in ECX and return
 // it, modelled as member functions of an opaque type.
@@ -58,6 +58,8 @@ struct Bus {
 // between the seven variants, so several of them are union-like.
 // ---------------------------------------------------------------------------
 struct Reader {
+    void FilterTransform(u32 ch, float* out, const float* in);   // 0x0116b1c0 (thiscall, ret 0xc)
+
     int  (*pfnRead)(Reader*, int, int*);    // +0x00
     void (*pfnClose)(Reader*);              // +0x04
     int  f08;                               // +0x08
@@ -72,14 +74,17 @@ struct Reader {
     int  f2c;                               // +0x2c  available / duplex count
     int  f30;                               // +0x30  mode (2 = the "N of M" variant)
     int  f34;                               // +0x34  duplex source / bus object
-    u8   f38;                               // +0x38  channel index
+    u8   f38;                               // +0x38  channel index (FilterTransform: one byte per channel from here)
     u8   f39[3];
     int  f3c;                               // +0x3c  mid/side stereo state
     int  f40;                               // +0x40  frame counter
     int  f44;                               // +0x44  current frame
     int  f48;                               // +0x48  frames available
     float f4c;                              // +0x4c
-    float f50;                              // +0x50
+    union {
+        float f50;                          // +0x50
+        float* pHistory;                    // +0x50  (synthesis-filter sample history, FilterTransform)
+    };
     int  f54;                               // +0x54
     int  f58;                               // +0x58
 };
@@ -105,27 +110,27 @@ int  Reader_Pull_116c0f0(Reader* r, int n, int* buf);
 // ---------------------------------------------------------------------------
 // 0x01169f50  Dct32 -- 32-point DCT, defined in another part of this object.
 // ---------------------------------------------------------------------------
-extern "C" void Dct32(float* a, float* b);
+extern "C" void FUN_01169f50(float* a, float* b, const float* in);   // 0x01169f50 (Snd::Dct32)
 
 // ===========================================================================
 // 0x0116b1c0  synthesis-filter transform: 18 blocks x (17 complex legs + 1 real leg).
 // ===========================================================================
 // @ 0x0116b1c0
-void FilterTransform(Reader* r, u32 ch, float* out)
+void Reader::FilterTransform(u32 ch, float* out, const float* in)
 {
-    u8 n = (u8)((r->f38 - 1) & 0xf);
-    r->f38 = n;
+    u8 n = (u8)(((&f38)[ch] - 1) & 0xf);
+    (&f38)[ch] = n;
     int even = n & 1;
     int odd  = even ^ 1;
     int off  = n + odd;
 
-    float* base = (float*)(odd * 0x480 + (int)ch * 0x900 + r->f10);
-    int    stride = off * 2;
+    float* hist = (float*)((char*)pHistory + (int)ch * 0x900);
+    float* base = hist + odd * 0x120;
     float* src  = base;
     float* dst  = out;
-    float* coef = (float*)((char*)&g_negZero_13eb8b0 - off * 4);
+    float* coef = g_14d96f0 - off;
 
-    Dct32(base, coef);          // fills the 16 coefficient windows at coef[0x20*k]
+    FUN_01169f50(hist + (((n + even) & 0xf) + even * 0x120), base + off, in);   // fills the 16 coefficient windows
 
     for (int k = 0; k < 16; k++, coef += 0x20, src += 0x10, dst++) {
         float acc = coef[0] * src[0];

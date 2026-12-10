@@ -41,9 +41,7 @@
                D3DXMatrixTranspose import).
 011fa630  111  ActiveStateSetTransformConstantB: complete; equiv UNSUPPORTED (unresolved
                D3DXMatrixTranspose/D3DXMatrixMultiply imports).
-011fa6d0  n/a  ActiveStateSetTransformConstantC: complete; the original inlines the whole
-               SSE 4x4 multiply (485 B) while we call D3DXMatrixMultiply (96 B).  Equiv
-               UNSUPPORTED (unresolved D3DXMatrixMultiply import).
+011fa6d0 n/a other: ActiveStateSetTransformConstantC: the original inlines the row-by-matrix product of the live transform and the cached matrix (packed SSE, rows summed ((r0+r1)+r2)+r3); written here as that product instead of the D3DXMatrixMultiply import, so no d3dx call is made. Same device vtable call (+0x178 vertex / +0x1b4 pixel); quick check: emulator found no mismatch.
 011fa920  112  ActiveStateSetTransposedMatrixA: complete; equiv UNSUPPORTED (unresolved
                D3DXMatrixTranspose import).
 011fa9d0   78  ActiveStateSetTransposedMatrixB: complete; equiv UNSUPPORTED (unresolved

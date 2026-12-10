@@ -27,7 +27,7 @@ class hkThreadMemory { public:
     // 0x0107db10
     void  deallocateChunk(void* p, int size, int memClass);
 };
-// @ 0x0107f530
+// 0x0107f530 (defined in s0107f4a0)
 extern "C++" void hkArrayUtil_reserveMore(void* array, int elemSize);
 
 // ---- shared Havok types -------------------------------------------------

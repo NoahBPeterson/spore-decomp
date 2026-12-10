@@ -467,7 +467,7 @@ public:
     void SetMutexLocked(bool bLock);                                  // 0x008d5de0
     bool OpenRecord(void* pKey, void* pName, void* pContext, RecordOpenResult* pResult);  // 0x008d5e10
     bool OpenRecordFromPath(const wchar_t* pPath, void* pResult);     // 0x008d5ea0
-    bool SetLocation(unsigned int nFlags, int nType);                 // 0x008d5fe0
+    bool SetLocation(unsigned int nFlags, int nType, int nReserved);  // 0x008d5fe0
     int  GetTypeByExtension(const wchar_t* pExtension);               // 0x008d61e0
     const wchar_t* GetExtensionByType(unsigned int nType);            // 0x008d6290
 
@@ -728,7 +728,7 @@ namespace ResourceMan {
 class DatabaseDirectoryFiles_s008d_62f0
 {
 public:
-    bool SetManager(bool bAttach, Manager_s008d_62f0* pManager, void* pContext);        // 0x008d62f0
+    bool SetManager(bool bAttach, Manager_s008d_62f0* pManager, bool bNotify);          // 0x008d62f0 (vtable +0x44)
     bool CloseUnreferencedRecords();                                         // 0x008d6410
     int  GetRecordCount(const Key_s008d_62f0& key);                          // 0x008d64a0
     bool GetRecordName(const Key_s008d_62f0& key, wchar_t* pName);           // 0x008d6510
@@ -768,8 +768,6 @@ public:
     uint32_t mKnownTypesBits[0x20];    // 0x0b8
 
     EA::Thread::Mutex_s008d_62f0 mMutex;  // 0x138
-
-    void SetSource(void* pArg0, Manager_s008d_62f0* pOld, void* pContext);  // vtable +0x44
 };
 }
 }
@@ -1838,7 +1836,7 @@ bool BackgroundRecordLoad::Release()
 
 // @ 0x008d5fe0
 namespace EA { namespace ResourceMan {
-bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType)
+bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType, int nReserved)
 {
     if (!mbInitialized)
         return false;
@@ -1925,48 +1923,58 @@ const wchar_t* DatabaseDirectoryFiles::GetExtensionByType(unsigned int nType)
 
 // @ 0x008d62f0
 namespace EA { namespace ResourceMan {
-bool DatabaseDirectoryFiles_s008d_62f0::SetManager(bool bAttach, Manager_s008d_62f0* pManager, void* pContext)
+bool DatabaseDirectoryFiles_s008d_62f0::SetManager(bool bAttach, Manager_s008d_62f0* pManager, bool bNotify)
 {
+    typedef bool (__thiscall *ManagerSetManagerFn)(Manager_s008d_62f0*, int, DatabaseDirectoryFiles_s008d_62f0*, bool);
+    typedef bool (__thiscall *SelfSetManagerFn)(DatabaseDirectoryFiles_s008d_62f0*, bool, Manager_s008d_62f0*, bool);
+    bool bResult = false;
     if (bAttach)
     {
         Manager_s008d_62f0* pOld = mpManager;
         if (pOld != 0 && pManager != pOld)
-            SetSource(0, pOld, pContext);
-
-        if (pManager == 0)
-            return false;
-
-        if (pContext == 0)
         {
-            typedef bool (__thiscall *SetManagerFn)(Manager_s008d_62f0*, int, DatabaseDirectoryFiles_s008d_62f0*, void*);
-            SetManagerFn pfn = *reinterpret_cast<SetManagerFn*>(*reinterpret_cast<uint8_t**>(pManager) + 0x50);
-            return pfn(pManager, 1, this, 0);
+            SelfSetManagerFn pfnSelf = *reinterpret_cast<SelfSetManagerFn*>(*reinterpret_cast<uint8_t**>(this) + 0x44);
+            pfnSelf(this, false, pOld, bNotify);
         }
 
-        mpManager = pManager;
-
-        RBNode_s008d_62f0* pEnd = Anchor(&mRecordDataMap);
-        for (RBNode_s008d_62f0* pNode = mRecordDataMap.mpBegin; pNode != pEnd; pNode = reinterpret_cast<RBNode_s008d_62f0*>(RBTreeIncrement(pNode)))
+        if (pManager != 0)
         {
-            typedef void (__thiscall *AddRecursiveFn)(Manager_s008d_62f0*, const Key_s008d_62f0*, const wchar_t*);
-            AddRecursiveFn pfn = *reinterpret_cast<AddRecursiveFn*>(*reinterpret_cast<uint8_t**>(mpManager) + 0x80);
-            pfn(mpManager, NodeKey(pNode), NodeValue(pNode)->mName.mpBegin);
+            if (!bNotify)
+            {
+                ManagerSetManagerFn pfn = *reinterpret_cast<ManagerSetManagerFn*>(*reinterpret_cast<uint8_t**>(pManager) + 0x50);
+                bResult = pfn(pManager, 1, this, false);
+            }
+            else
+            {
+                mpManager = pManager;
+                bResult = true;
+
+                RBNode_s008d_62f0* pEnd = Anchor(&mRecordDataMap);
+                for (RBNode_s008d_62f0* pNode = mRecordDataMap.mpBegin; pNode != pEnd; pNode = reinterpret_cast<RBNode_s008d_62f0*>(RBTreeIncrement(pNode)))
+                {
+                    typedef void (__thiscall *AddRecursiveFn)(Manager_s008d_62f0*, const Key_s008d_62f0*, const wchar_t*);
+                    AddRecursiveFn pfn = *reinterpret_cast<AddRecursiveFn*>(*reinterpret_cast<uint8_t**>(mpManager) + 0x80);
+                    pfn(mpManager, NodeKey(pNode), NodeValue(pNode)->mName.mpBegin);
+                }
+            }
         }
-        return true;
+        return bResult;
     }
 
     if (pManager != 0 && pManager != mpManager)
         return false;
 
-    if (pContext != 0)
+    if (bNotify)
     {
         mpManager = 0;
-        return true;
+        bResult = true;
     }
-
-    typedef bool (__thiscall *SetManagerFn)(Manager_s008d_62f0*, int, DatabaseDirectoryFiles_s008d_62f0*, void*);
-    SetManagerFn pfn = *reinterpret_cast<SetManagerFn*>(*reinterpret_cast<uint8_t**>(mpManager) + 0x50);
-    return pfn(mpManager, 0, this, 0);
+    else
+    {
+        ManagerSetManagerFn pfn = *reinterpret_cast<ManagerSetManagerFn*>(*reinterpret_cast<uint8_t**>(mpManager) + 0x50);
+        bResult = pfn(mpManager, 0, this, false);
+    }
+    return bResult;
 }
 }}  // namespace EA::ResourceMan
 

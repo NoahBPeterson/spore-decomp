@@ -6,7 +6,5 @@
 010534c0  156  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) full species scan; planet-model and species accessors are unresolved; equiv UNSUPPORTED (unresolved PlanetModel/cPlanet)
 01053980  524  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) use-location validity; space-game inventory, item direction and event-log calls are unresolved so the target/range checks collapse; equiv UNSUPPORTED (unresolved accessors)
 01053be0  328  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) test terrain location search; planet-model direction and random-surface helpers are unresolved; equiv UNSUPPORTED (unresolved PlanetModel helpers)
-01053db0  71  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) beam tool stop; the effect-release helpers are unresolved, so only the refcount sequence remains; equiv UNSUPPORTED (unresolved AddToolCharge)
-01053e00  189  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) beam update; the projectile target query and position accessors are unresolved; equiv UNSUPPORTED (unresolved position accessors)
 01053f20  118  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) AoE area update; the area/target position accessors are unresolved; equiv UNSUPPORTED (unresolved position accessors)
 01053fb0  106  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) scan tool activation; the terrain-sphere refresh is modelled as a species lookup through an unresolved noun manager; equiv UNSUPPORTED (unresolved NounManager)

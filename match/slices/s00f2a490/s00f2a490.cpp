@@ -8,8 +8,17 @@ typedef unsigned int   uint;
 typedef unsigned char  uint8_t;
 typedef unsigned long long uint64_t;
 
-struct Sub { void assign(Sub* other); };          // 0x00473500
-struct Elem34 { float f; int d[12]; };            // 0x34
+struct Sub {                                       // 0x14-byte vector<Pod12>
+    char d[0x14];
+    Sub& operator=(const Sub& other);              // 0x00473500
+};
+struct Elem34 {                                    // 0x34
+    float f;
+    int a, b, c;
+    int e0, e1, e2;
+    Sub sub;                                       // +0x1c
+    int tail;                                      // +0x30
+};
 struct BuildData {                                 // 0x38, scalar fields (no /GS buffer)
     int  f00, f04, f08, f0c;
     int  f10, f14, f18;
@@ -193,17 +202,19 @@ void TutCmds::Build_00f2a6a0()
         rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
         push8(v, &rec);
     }
+    bool needsTarget = true;
     if (*(int*)(self + 0x4b4) == 2) {
         rec.d[3] = 4; rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = 0; rec.d[7] = -1;
     } else if (*(int*)(self + 0x4b0) == 3) {
         rec.d[3] = 3; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
         rec.d[6] = 2; rec.d[7] = *(int*)(self + 0x4c0);
     } else {
-        goto tail;
+        needsTarget = false;
     }
-    rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-    push8(v, &rec);
-tail:
+    if (needsTarget) {
+        rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
+        push8(v, &rec);
+    }
     rec.d[4] = -1; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
     rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
     switch (*(int*)(self + 0x4b8)) {
@@ -219,44 +230,54 @@ tail:
 // ---------------------------------------------------------------------------
 // 0x00f2aac0  initialise the tutorial-command object (size 0x234)
 // ---------------------------------------------------------------------------
+extern const float g_16c8418;   // 0x016c8418
+extern const float g_16c841c;   // 0x016c841c
+extern const float g_16c8420;   // 0x016c8420
+extern const float g_15ada9c;   // 0x015ada9c
+extern const float g_15adaa0;   // 0x015adaa0
+extern const float g_15adaa4;   // 0x015adaa4
+extern const float g_15adaa8;   // 0x015adaa8
+extern const float g_1471064;   // 0x01471064 (0.5f)
+extern const float g_1485720;   // 0x01485720 (1.0f)
+
 // @ 0x00f2aac0
 TutCmds* TutCmds::Build_00f2aac0()
 {
     char* self = (char*)this;
-    *(volatile int*)(self + 0x00) = -1;
-    *(volatile float*)(self + 0x04) = 0.0f;
-    *(volatile float*)(self + 0x08) = 0.0f;
-    *(volatile float*)(self + 0x0c) = 0.0f;
-    *(volatile float*)(self + 0x10) = 0.0f;
-    *(volatile float*)(self + 0x14) = 0.0f;
-    *(volatile float*)(self + 0x18) = 0.0f;
-    *(volatile float*)(self + 0x1c) = 1.0f;
-    *(volatile float*)(self + 0x20) = 1.0f;
-    *(volatile float*)(self + 0x24) = 0.5f;
-    *(volatile char**)(self + 0x28) = self + 0x40;
-    *(volatile char**)(self + 0x2c) = self + 0x40;
-    *(volatile char**)(self + 0x30) = self + 0x1e0;
-    *(volatile int*)(self + 0x3c) = 0;
-    *(volatile float*)(self + 0x1e0) = 1.0f;
-    *(volatile float*)(self + 0x1e4) = 1.0f;
-    *(volatile float*)(self + 0x1e8) = 0.0f;
-    *(volatile float*)(self + 0x1ec) = 0.0f;
-    *(volatile float*)(self + 0x1f0) = 0.0f;
-    *(volatile float*)(self + 0x1f4) = 0.0f;
-    *(volatile float*)(self + 0x1f8) = 0.0f;
-    *(volatile float*)(self + 0x1fc) = 0.0f;
-    *(volatile float*)(self + 0x200) = 1.0f;
-    *(volatile float*)(self + 0x204) = 1.0f;
-    *(volatile uint8_t*)(self + 0x208) = 0;
-    *(volatile uint8_t*)(self + 0x209) = 0;
-    *(volatile int*)(self + 0x20c) = 0;
-    *(volatile int*)(self + 0x210) = 0;
-    *(volatile int*)(self + 0x214) = 0;
-    *(volatile float*)(self + 0x220) = 0.0f;
-    *(volatile int*)(self + 0x224) = 0;
-    *(volatile int*)(self + 0x228) = -1;
-    *(volatile int*)(self + 0x22c) = -1;
-    *(volatile int*)(self + 0x230) = -1;
+    *(int*)(self + 0x00) = -1;
+    *(float*)(self + 0x04) = g_16c8418;
+    *(float*)(self + 0x08) = g_16c841c;
+    *(float*)(self + 0x0c) = g_16c8420;
+    *(float*)(self + 0x10) = g_15ada9c;
+    *(float*)(self + 0x14) = g_15adaa0;
+    *(float*)(self + 0x18) = g_15adaa4;
+    *(float*)(self + 0x1c) = g_15adaa8;
+    *(float*)(self + 0x20) = g_1485720;
+    *(float*)(self + 0x24) = g_1471064;
+    *(int*)(self + 0x3c) = 0;
+    *(char**)(self + 0x28) = self + 0x40;
+    *(char**)(self + 0x2c) = self + 0x40;
+    *(char**)(self + 0x30) = self + 0x1e0;
+    *(float*)(self + 0x1e0) = g_1485720;
+    *(float*)(self + 0x1e4) = g_1485720;
+    *(float*)(self + 0x1e8) = g_16c8418;
+    *(float*)(self + 0x1ec) = g_16c841c;
+    *(float*)(self + 0x1f0) = g_16c8420;
+    *(float*)(self + 0x1f4) = g_15ada9c;
+    *(float*)(self + 0x1f8) = g_15adaa0;
+    *(float*)(self + 0x1fc) = g_15adaa4;
+    *(float*)(self + 0x200) = g_15adaa8;
+    *(float*)(self + 0x204) = g_1485720;
+    *(uint8_t*)(self + 0x208) = 0;
+    *(uint8_t*)(self + 0x209) = 0;
+    *(int*)(self + 0x20c) = 0;
+    *(int*)(self + 0x210) = 0;
+    *(int*)(self + 0x214) = 0;
+    *(float*)(self + 0x220) = 0.0f;
+    *(int*)(self + 0x224) = 0;
+    *(int*)(self + 0x228) = -1;
+    *(int*)(self + 0x22c) = -1;
+    *(int*)(self + 0x230) = -1;
     return this;
 }
 

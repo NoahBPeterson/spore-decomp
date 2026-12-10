@@ -6,6 +6,7 @@
 #include "EA/Debug/ReportWriter.h"
 #include "EA/Dasm/DisassemblerX86.h"
 #include <stdarg.h>
+#include <intrin.h>
 
 // ---- items of slice s0091d6b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* HANDLE;
@@ -216,6 +217,7 @@ struct ExceptionHandler_s0091_e650 {
     char pad2d[3];
     HandlerNode mNode;           // +0x30
     CString msBuildDescription;  // +0x3c
+    void* mpBuildDescAllocator;  // +0x48
     wchar_t mDir[255];           // +0x4c
     ExceptionHandler_s0091_e650();                             // e810 0x0091e810
     ~ExceptionHandler_s0091_e650();                            // e8d0 0x0091e810
@@ -544,6 +546,7 @@ ExceptionHandler_s0091_e650::ExceptionHandler_s0091_e650()
     msBuildDescription.mpEnd = (char*)0x1667bac;
     msBuildDescription.mpCapacity = (char*)0x1667bad;
     mDir[0] = 0;
+    _ReadWriteBarrier();
     ReportWriter_s0091_e650** src = mpEnd;
     ReportWriter_s0091_e650** dst = mpBegin;
     DoInsertValue(dst, src, (unsigned)(src - src));

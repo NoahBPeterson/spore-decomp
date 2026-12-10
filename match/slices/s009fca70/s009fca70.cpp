@@ -53,7 +53,7 @@ extern void   VecDeformResize(void* self, int n);               // 0x009fd530  t
 extern float  g_1550b84;   // 0x01550b84  threshold
 extern float  g_1485720;   // 0x01485720  float literal (1.0f)
 extern void*  g_166c074;   // 0x0166c074  global rbtree (map)
-extern void*  g_1667bac;   // 0x01667bac  eastl::gEmptyString16 sentinel
+extern char   g_1667bac[];   // 0x01667bac  eastl::gEmptyString16 sentinel (used by address)
 
 // ---------------------------------------------------------------- nSPCreatureAnim::capability_name
 // Flat 0x14-byte element {string{begin,end,capacity}, 4 pad, uint32 fourcc}.  Reuses the exact
@@ -88,7 +88,7 @@ __forceinline void ElemInitCopy(Elem14* d, const Elem14& s)
         d->c = (char*)d->b + (n + 1);
     } else {
         d->b = g_1667bac;
-        d->c = (char*)g_1667bac + 1;
+        d->c = g_1667bac + 1;
     }
     d->e = d->b;
     DoInsertValue(d->b, s.b, n);

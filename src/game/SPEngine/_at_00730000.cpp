@@ -163,7 +163,6 @@ struct ResObj6e0 : ResIface0, ResRefBase
     int mPad[2];
     int mLast;              // +0x20
 };
-struct EltArray_s0073_4380;
 struct ResObj760 : ResIface0, ResRefBase
 {
     ResObj760(const int arg);
@@ -171,7 +170,6 @@ struct ResObj760 : ResIface0, ResRefBase
     IntArrayView mArr;      // +0x0c
     int mPad[2];
     int mLast;              // +0x20
-    EltArray_s0073_4380* Make4(void* tmp);   // 0x00732ff0
 };
 inline void* operator new(size_t, void* p) { return p; }
 struct CtorObj
@@ -201,7 +199,6 @@ struct EltArray_s0073_4380
     uint16_t mEltSize;
     uint16_t mEltStride;
     void*    mRC;
-    EltArray_s0073_4380* Assign(const EltArray_s0073_4380* src);   // 0x00424f70
 };
 struct SlotObj
 {
@@ -214,7 +211,13 @@ struct SlotObj
 struct VObj { void* vt[1]; };
 #define VT(p) (((VObj*)(p))->vt)
 typedef void      (__thiscall *Fn_vv)(void*);
+typedef void      (__thiscall *Fn_vvp)(void*, void*);
+typedef void*     (__thiscall *Fn_pvi)(void*, int);
+typedef EltArray_s0073_4380* (__thiscall *Fn_pav)(void*, void*);
 void  FUN_00734380(int, int, float);
+int*  FUN_00733760(int);
+EltArray_s0073_4380* FUN_00732ff0(void*);
+void  FUN_00424f70(void*);
 void* FUN_00758630(uint32_t, int, int);
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
@@ -983,8 +986,8 @@ void FUN_00734380(int param_1, int param_2, float fac)
     uint16_t stride = slot->mElt.mEltStride;
 
     void* mem = EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
-    ResObj760* obj;
-    if (mem != 0) obj = new (mem) ResObj760((int)n);
+    void* obj;
+    if (mem != 0) obj = ((Fn_pvi)FUN_00733760)(mem, (int)n);
     else          obj = 0;
 
     if (obj != 0) ((Fn_vv)VT(obj)[0])(obj);
@@ -1004,7 +1007,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
         }
     }
 
-    EltArray_s0073_4380* ea = obj->Make4(f3);
+    EltArray_s0073_4380* ea = ((Fn_pav)FUN_00732ff0)(obj, f3);
 
     SlotObj tmp;
     tmp.m0     = param_2;
@@ -1016,7 +1019,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
 
     slot->m0 = param_2;
     slot->m8 = 7;
-    slot->mElt.Assign(&tmp.mElt);
+    ((Fn_vvp)FUN_00424f70)(&slot->mElt, &tmp.mElt);
 
     if (tmp.mElt.mRC != 0) ((Fn_vv)VT(tmp.mElt.mRC)[1])(tmp.mElt.mRC);
     void* h30 = 0;              // original reads an unwritten frame slot here

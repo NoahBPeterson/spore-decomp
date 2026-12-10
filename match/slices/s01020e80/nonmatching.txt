@@ -12,3 +12,7 @@
                and the FUN_00c8b360 tail differ. flags /O2 /MD /Gy /TP /arch:SSE
                stores schedule differently. flags /O2 /MD /Gy /TP /arch:SSE
 01021420 15 regalloc: c2force-equivalent (regalloc directives give retail's bytes); insertion-heap sort: approximate (difftest timed out); the
+01021260  -  regalloc: complete body (active planet via reference to member or released temporary); same shape, register choice differs; angr very likely EQUIVALENT
+010212a0  -  regalloc: complete body (active planet record); same shape, register choice and the order of the final test differ
+010219b0  -  schedule: complete body (set active star and planet handles); retail re-compares the pointers inside the inlined assignment (extra cmp), 240 vs 246 bytes
+01021740  -  schedule: flags /O2 /MD /Gy /TP /arch:SSE /fp:fast: complete body (camera-relative hologram transform update); same shape (83% alike); retail loads x,y,z into xmm registers before the x87 reciprocal square root

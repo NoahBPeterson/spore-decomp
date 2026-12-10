@@ -142,7 +142,7 @@ struct SlotDeque {
 };
 
 struct ObjListWrapper : public eastl::list<void*, eastl::allocator> {
-    void CopyFrom(const ObjListWrapper& other);                                           // 0x00701170
+    ObjListWrapper* CopyFrom(const ObjListWrapper& other);                                // 0x00701170
 };
 
 struct EhLocalGuard {
@@ -496,7 +496,7 @@ bool __cdecl HashTableBucketNonEmpty(const CellHashMap* table, const unsigned* k
 }
 
 // @ 0x00701170
-__declspec(noinline) void __thiscall ObjListWrapper::CopyFrom(const ObjListWrapper& other)
+__declspec(noinline) ObjListWrapper* __thiscall ObjListWrapper::CopyFrom(const ObjListWrapper& other)
 {
     mNode.mpNext = &mNode;
     mNode.mpPrev = &mNode;
@@ -505,6 +505,7 @@ __declspec(noinline) void __thiscall ObjListWrapper::CopyFrom(const ObjListWrapp
     ListIterator last;
     last.mpNode = reinterpret_cast<ObjListNode*>(const_cast<eastl::ListNodeBase*>(&other.mNode));
     ListInsertRange(static_cast<ObjListNode*>(&mNode), first, last, 0);
+    return this;
 }
 
 // @ 0x007011d0

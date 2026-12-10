@@ -18,7 +18,6 @@ struct cPlanetModel;
 struct cCommunity;
 struct cVehicle;
 struct cSimSingleton;
-struct ObjectTemplateDB_t;
 
 struct Constraint;
 struct ConstraintTail {
@@ -29,6 +28,9 @@ struct ConstraintTail {
     void DoDestroyValues(Constraint* first, Constraint* last); // 0x004e39a0
 };
 struct Constraint {
+    Constraint* FUN_00558960(uint a, int b, int c);  // 0x00558960 Constraint::Constraint(int,int,int)
+    void FUN_00606880(const Constraint* src);        // 0x00606880 copy constructor
+    void FUN_006066f0();                             // 0x006066f0 destructor
     union {
         uchar m[0x24]; // Existing unconverted helpers retain their byte view.
         struct {
@@ -48,6 +50,15 @@ struct ConstraintVector {
     void insert(Constraint* pos, uint count, const Constraint* value);  // 0x00bf8dd0
     void erase(Constraint* first, Constraint* last);            // 0x00565b50
     void resize(uint count);                                            // 0x00bf9250
+    void FUN_004e39d0(Constraint* pos, const Constraint* value);        // 0x004e39d0 DoInsertValue
+};
+
+// ObjectTemplateDB (0x0067cb40 returns it); only the constraint query is used here.
+struct ObjectTemplateDB_t {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
+    virtual void Slot3(); virtual void Slot4(); virtual void Slot5();
+    virtual void Slot6(); virtual void Slot7(); virtual void Slot8();
+    virtual void FindConstraints(ConstraintVector* result, int count, ConstraintVector* constraints); // vtable +0x24
 };
 
 // ---------------------------------------------------------------- external helpers
@@ -104,7 +115,6 @@ void  FUN_00606730(void*, void*, void*);                               // 0x0060
 void  FUN_00606880(void*);                                             // 0x00606880
 Constraint* __fastcall ConstructDefaultConstraint(Constraint*);                             // 0x005587f0  Constraint::Constraint()
 void  __fastcall FUN_00565b50(void*, int, void*, void*);               // 0x00565b50  vector::erase(first,last)
-void  Constraint_ctor(void*, uint, int, int);                          // 0x00558960
 
 // ---------------------------------------------------------------- the civilization
 struct cCivilization {
@@ -391,8 +401,21 @@ void ConstraintVector::resize(uint count)
     }
 }
 
+// Appends a constraint the way eastl::vector::push_back does (0x004e39d0 is DoInsertValue).
+static void ConstraintVectorPushBack(ConstraintVector* vec, Constraint* value)
+{
+    if (vec->mEnd < vec->mCap) {
+        Constraint* e = vec->mEnd;
+        vec->mEnd = e + 1;
+        if (e != 0)
+            e->FUN_00606880(value);
+    } else {
+        vec->FUN_004e39d0(vec->mEnd, value);
+    }
+}
+
 // @ 0x00bf8ff0
-void ConstraintVectorFindOrInsert(ConstraintVector* vec, uint key, Constraint* out)
+void __stdcall ConstraintVectorFindOrInsert(ConstraintVector* vec, uint key, Constraint* out)
 {
     ConstraintVector found;
     found.mBegin = 0;
@@ -400,76 +423,47 @@ void ConstraintVectorFindOrInsert(ConstraintVector* vec, uint key, Constraint* o
     found.mCap = 0;
     ObjectTemplateDB_t* db = (ObjectTemplateDB_t*)SP_ObjectTemplateDB();
 
-    if (key == 0x2090a11b) {
+    int value = 0;
+    if (key == 0x2090a11b)
+        value = 0x5c972f1;
+    else if (key == 0xbc1041e6)
+        value = 0x5c972ea;
+    else if (key == 0xc15695da)
+        value = 0x5c972ee;
+    if (value != 0) {
         Constraint tmp;
-        Constraint_ctor(&tmp, 0x5c96ff0, 0, 0x5c972f1);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_004e39a0(0, 0, 0, 0);
-    } else if (key == 0xbc1041e6) {
-        Constraint tmp;
-        Constraint_ctor(&tmp, 0x5c96ff0, 0, 0x5c972ea);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_006066f0();
-    } else if (key == 0xc15695da) {
-        Constraint tmp;
-        Constraint_ctor(&tmp, 0x5c96ff0, 0, 0x5c972ee);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_006066f0();
+        tmp.FUN_00558960(0x5c96ff0, 0, value);
+        ConstraintVectorPushBack(vec, &tmp);
+        tmp.mTail.DoDestroyValues(tmp.mTail.mBegin, tmp.mTail.mEnd);
+        if (tmp.mTail.mBegin && reinterpret_cast<int*>(tmp.mTail.mBegin)[-1])
+            operator_delete__(tmp.mTail.mBegin);
     }
 
-    (*(void (__fastcall**)(ObjectTemplateDB_t*, int, ConstraintVector*, int))(*(int*)db + 0x24))(db, 0, &found, 1);
+    db->FindConstraints(&found, 1, vec);
 
-    if (found.mBegin == vec->mBegin) {
-        vec->mEnd = (Constraint*)((uchar*)vec->mEnd - 0x24);
+    if (found.mBegin == found.mEnd) {
+        // Nothing matched: drop the constraint just added and retry with the default one.
+        vec->mEnd = vec->mEnd - 1;
         Constraint* last = vec->mEnd;
-        FUN_004e39a0(0, 0, *(void**)((uchar*)last + 0x10), *(void**)((uchar*)last + 0x14));
-        void* sub = *(void**)((uchar*)last + 0x10);
-        if (sub != 0 && *(int*)((uchar*)sub - 4) != 0)
-            operator_delete__(sub);
+        last->mTail.DoDestroyValues(last->mTail.mBegin, last->mTail.mEnd);
+        if (last->mTail.mBegin && reinterpret_cast<int*>(last->mTail.mBegin)[-1])
+            operator_delete__(last->mTail.mBegin);
 
         Constraint tmp;
-        Constraint_ctor(&tmp, 0x2dc9d1e, 0, 0x8f963dcb);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_004e39a0(0, 0, 0, 0);
-        (*(void (__fastcall**)(ObjectTemplateDB_t*, int, ConstraintVector*, int))(*(int*)db + 0x24))(db, 0, &found, 1);
-        if (found.mBegin == vec->mBegin)
-            goto done;
+        tmp.FUN_00558960(0x2dc9d1e, 0, 0x8f963dcb);
+        ConstraintVectorPushBack(vec, &tmp);
+        tmp.mTail.DoDestroyValues(tmp.mTail.mBegin, tmp.mTail.mEnd);
+        if (tmp.mTail.mBegin && reinterpret_cast<int*>(tmp.mTail.mBegin)[-1])
+            operator_delete__(tmp.mTail.mBegin);
+        db->FindConstraints(&found, 1, vec);
     }
 
-    out->m[0] = found.mBegin->m[0];
-    *(int*)&out->m[0] = *(int*)&found.mBegin->m[0];
-    *(int*)&out->m[4] = *(int*)&found.mBegin->m[4];
-    *(int*)&out->m[8] = *(int*)&found.mBegin->m[8];
+    if (found.mBegin != found.mEnd) {
+        out->mParameter = found.mBegin->mParameter;
+        out->mType = found.mBegin->mType;
+        out->mIntVal[0] = found.mBegin->mIntVal[0];
+    }
 
-done:
-    if (found.mBegin != 0 && *(int*)((uchar*)found.mBegin - 4) != 0)
+    if (found.mBegin != 0 && reinterpret_cast<int*>(found.mBegin)[-1] != 0)
         operator_delete__(found.mBegin);
 }
