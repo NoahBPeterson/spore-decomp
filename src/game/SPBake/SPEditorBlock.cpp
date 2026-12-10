@@ -3055,26 +3055,51 @@ struct M3_s0044_bcf0 {
     M3_s0044_bcf0& operator=(const M3_s0044_bcf0&);
 };
 struct Blk_s0044_bcf0 {
-    char pad0[0x48];
+    char pad0[0x10];
+    Obj* mModel;        // +0x10
+    char pad14[0x34 - 0x14];
+    bool m34;           // +0x34
+    char pad35[0x48 - 0x35];
     Vec1 mVec;          // +0x48
     char gap1[0xc];
     M3_s0044_bcf0 mMat;            // +0x60
     char pad1[0x1c4 - 0x84];
     int m1c4;           // +0x1c4
-    char pad2[0x3e0 - 0x1c8];
+    char pad2[0x340 - 0x1c8];
+    Blk_s0044_bcf0** mChildrenBegin;   // +0x340
+    Blk_s0044_bcf0** mChildrenEnd;     // +0x344
+    char pad3[0x3e0 - 0x348];
     Blk_s0044_bcf0* m3e0;          // +0x3e0
+    char pad4[0x3f0 - 0x3e4];
+    Obj* m3f0;          // +0x3f0
+    char pad5[0xdc8 - 0x3f4];
+    unsigned int mFlags[2];        // +0xdc8 (bitset<60>)
 
     Blk_s0044_bcf0* Child() { return m3e0; }
+    bool GetFlag(unsigned int n) const {
+        bool r;
+        if (n < 60u) {
+            unsigned int w = mFlags[n / 32];
+            r = (w & (1u << (n % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
 
-    void Abcf0();
+    bool FUN_0044c030();                          // 0x0044c030
+    void SetBooleanAttribute(int id, bool v);     // 0x00435a10
+    bool IsSymmetryLocked();                      // 0x00435c80
+    void Abcf0(bool a, bool b);
     int C050();  // 0x0044c050 (Blk::C050)
-    void C0e0();
-    void C270();
+    void C0e0(int& a, int& b, int& c);
+    int C270(M3_s0044_bcf0 m);
     int C450();
     void C480(int v);  // 0x0044c480 (Blk::C480)
     void C4d0(int a);
     void C5a0(int a);
 };
+bool FUN_004a7e60(Blk_s0044_bcf0* b);             // 0x004a7e60
 // ---- items of slice s0044bcf0 end
 
 // ---- items of slice s0044d4f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7944,8 +7969,28 @@ void Blk_s0044_ae00::Ba20(bool a, bool b)
 }
 
 // @ 0x0044bcf0
-void Blk_s0044_bcf0::Abcf0()
+void Blk_s0044_bcf0::Abcf0(bool a, bool b)
 {
+    if (mModel) {
+        if (!FUN_0044c030()) {
+            SetBooleanAttribute(9, true);
+            if (!(GetFlag(10) || GetFlag(11)))
+                mModel->flags.set(0, true);
+            if (m3f0 && !GetFlag(5))
+                m3f0->flags.set(0, true);
+            m34 = true;
+        }
+        int n = (int)(mChildrenEnd - mChildrenBegin);
+        for (int i = 0; i < n; i++) {
+            if (FUN_004a7e60(this) && mChildrenBegin[i]->IsSymmetryLocked()) {
+                mChildrenBegin[i]->Abcf0(a, true);
+            } else if (b) {
+                mChildrenBegin[i]->Abcf0(a, b);
+            }
+        }
+        if (a && m3e0)
+            m3e0->Abcf0(false, false);
+    }
 }
 
 // @ 0x0044c050
@@ -7957,13 +8002,50 @@ int Blk_s0044_bcf0::C050()
 }
 
 // @ 0x0044c0e0
-void Blk_s0044_bcf0::C0e0()
+void Blk_s0044_bcf0::C0e0(int& a, int& b, int& c)
 {
+    bool x = false;
+    if (GetFlag(0x13) || GetFlag(0x28))
+        x = true;
+    bool y = GetFlag(0x11);
+    if (y && x) {
+        b = 0;
+        c = 2;
+        a = 1;
+    } else {
+        b = 1;
+        c = 0;
+        if (!x)
+            c = 2;
+        a = 0;
+        if (b == 0)
+            a = 1;
+        else if (c == 0)
+            a = 2;
+    }
 }
 
 // @ 0x0044c270
-void Blk_s0044_bcf0::C270()
+int Blk_s0044_bcf0::C270(M3_s0044_bcf0 m)
 {
+    int r = 0;
+    if (GetFlag(0x30))
+        return 0;
+    int a, b, c;
+    C0e0(a, b, c);
+    float v = m.m[b * 3];
+    if (g_eps > fabsf(v)) {
+        r = 0;
+    } else {
+        float n = -v;
+        r = (int)(-g_eps > n ? -1.0f : (n > g_eps ? 1.0f : 0.0f));
+    }
+    if (r == 0) {
+        float w = m.m[c * 3];
+        float n = -w;
+        r = (int)(-g_eps > n ? -1.0f : (n > g_eps ? 1.0f : 0.0f));
+    }
+    return r;
 }
 
 // @ 0x0044c450
