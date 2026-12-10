@@ -1,1 +1,0 @@
-00898630 24 schedule: same calls and branches; retail loads the password char and style pointer in a different order and keeps the font server's vtable pointer in edx

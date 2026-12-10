@@ -1,2 +1,0 @@
-# source  symbol  va  flags
-slices/s0088f790/s0088f790.cpp  ?SetTextRunArray@TextRunIterator@Text@EA@@QAEXPBUTextRun@23@IIII@Z  0088f790  /O2 /MD /Gy /TP /arch:SSE /fp:fast

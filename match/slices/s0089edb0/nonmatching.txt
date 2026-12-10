@@ -1,1 +1,0 @@
-0089edb0 24 regalloc: behaves as retail (same calls/branches); retail keeps loop index in ebp and temp.mTag zeroed once per entry, ours spills the index and is 24 bytes longer (2 tries: size_t/uint32_t index)

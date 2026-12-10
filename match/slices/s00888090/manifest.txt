@@ -1,5 +1,0 @@
-# source  symbol  va  flags
-slices/s00888090/s00888090.cpp  ?IsCharCategory@Text@EA@@YA_N_WH@Z  00888090  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00888090/s00888090.cpp  ??DTextRunIterator@Text@EA@@QBE_WXZ  008880c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00888090/s00888090.cpp  ?SetPosition@TextRunIterator@Text@EA@@QAEAAV123@I@Z  008880e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00888090/s00888090.cpp  ??ETextRunIterator@Text@EA@@QAEAAV012@XZ  00888160  /O2 /MD /Gy /TP /arch:SSE /fp:fast

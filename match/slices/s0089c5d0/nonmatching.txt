@@ -1,1 +1,0 @@
-0089c5d0 60 other: same calls and stores as retail; 372 vs 400 bytes. Retail divides the line-space scale with divss before the x87 floor/ceil chain, saves ceil's float argument, and clears the LineLayout arrays through one base pointer (add esi,0x418); ours does the divide in x87 and addresses the arrays from this (4 tries on float expression forms)

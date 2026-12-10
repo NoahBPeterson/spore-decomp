@@ -1,2 +1,0 @@
-00886de0 46 inline: same fill-insert logic (capacity check, shift or grow, memcpy/memmove calls); retail lays the grow path out after the in-place path and allocates through vtbl[2] directly
-008931d0 91 inline: unsigned short variant of 00886de0; same logic, retail fills with rep stosw

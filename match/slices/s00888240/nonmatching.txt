@@ -1,1 +1,0 @@
-00888240 20 regalloc: same calls and branches; cNext/cCurrent swap esi/edi and the CR test is not merged with the Hangul tail, so 20 bytes longer

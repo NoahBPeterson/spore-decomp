@@ -1,1 +1,0 @@
-slices/s008a59d0/s008a59d0.cpp  ?Compress4@SingleColourFit@squish@@UAEXPAX@Z  008a59d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

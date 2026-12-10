@@ -1,1 +1,0 @@
-00899420 4 regalloc: same copy loop; retail keeps the source and destination in edx/ebx and restores first from its argument, ours folds the offset into one register

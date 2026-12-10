@@ -1,1 +1,0 @@
-0089cdf0 3 schedule: same calls, stores and branches (68 vs 68 instructions); ours loads the char array's begin pointer before the two stores to the layout, retail after them

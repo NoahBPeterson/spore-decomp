@@ -1,1 +1,0 @@
-008933e0 17 inline: same resize (insert default Vertex3D or truncate); retail zeroes the temporary through edx and keeps the begin pointer in ebx

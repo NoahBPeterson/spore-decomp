@@ -1,2 +1,0 @@
-00899590 8 regalloc: same single-element insert; retail keeps the new end pointer in edx before the shift loop
-008996d0 6 regalloc: same insert and grow path; edx/eax/ecx assignment for the begin pointer around the copy calls differs

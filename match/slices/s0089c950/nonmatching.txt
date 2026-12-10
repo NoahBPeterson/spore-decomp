@@ -1,1 +1,0 @@
-0089c950 28 frame: same calls, stores and branches; ours reserves 8 more bytes of frame and keeps the loop counter in ebx/ebp swapped, and zero-inits FontMetrics with xorps rather than a stored 0 (1 try)

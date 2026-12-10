@@ -1,3 +1,0 @@
-00892970 16 regalloc: same lookup; retail builds the result in a stack temporary and copies it to the hidden return slot, ours returns it directly
-008929d0 2 regalloc: same insert; bucket count and bucket index swap ebp/ebx
-00893170 12 other: operator[] of the polygon glyph map; same find, insert-default and return; ours zero-initialises the value pair differently
