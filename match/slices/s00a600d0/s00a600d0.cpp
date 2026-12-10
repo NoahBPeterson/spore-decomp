@@ -40,4 +40,3 @@ extern "C" void __cdecl FUN_00a600d0(int a4)
     }
     return;
 }
-
