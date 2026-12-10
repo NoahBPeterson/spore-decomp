@@ -1,4 +1,8 @@
 013eecd4 kByteToUnitFloat
+013f9428 kMilli
+01624710 g_fragTable
+01628c20 g_vs_begin
+01628c24 g_vs_end
 016194f8 g_CameraPosX
 016194fc g_CameraPosY
 01619500 g_CameraPosZ
