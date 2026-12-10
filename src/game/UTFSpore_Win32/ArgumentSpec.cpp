@@ -669,7 +669,7 @@ tArgType cArgumentSpec::ArgTypeFromName(const char* name) const
 
     const RetailEnumVec* enums = reinterpret_cast<const RetailEnumVec*>(&mEnumSpecs);
     for (unsigned int i = 0; i < (unsigned int)(enums->mpEnd - enums->mpBegin); ++i) {
-        if (StrEqualI2((const char**)&enums->mpBegin[i], name))
+        if (StrEqualI(enums->mpBegin[i].mName.c_str(), name))
             return (tArgType)((i + EA::ArgScript::kTypeEnumBegin) | flags);
     }
     return EA::ArgScript::kTypeInvalid;
