@@ -540,39 +540,40 @@ void __fastcall FUN_010ed000(void* self, void* edxDummy, const hkCdBody& a, cons
     HK_TIMER_END1C(DAT_0143cd94);
 }
 
-// @ 0x010ede30  (__stdcall) hkArray<hkVector4> copy helper: when the source is not a
+// @ 0x010ede30  (cdecl) hkArray<hkVector4> copy helper: when the source is not a
 // 16-byte-aligned block of stride-16 elements the elements are staged through a
 // temporary hkArray (12 bytes copied per element) that is released afterwards.
+struct hkStridedVerticesHead { const char* m_vertices; int m_numVertices; int m_striding; };
 struct hkArrayHead { void* m_data; int m_size; int mCapacityAndFlags; };
 
-void __stdcall FUN_010ede30(hkArrayHead* a, int x, int y, int z)
+void FUN_010ede30(hkStridedVerticesHead* verts, int x, int y, int z)
 {
-    if (a->mCapacityAndFlags == 0x10 && (((unsigned)a->m_data) & 0xf) == 0) {
-        FUN_0111c2e0(a->m_data, a->m_size, x, y, z);
+    if (verts->m_striding == 0x10 && (((unsigned)verts->m_vertices) & 0xf) == 0) {
+        FUN_0111c2e0((void*)verts->m_vertices, verts->m_numVertices, x, y, z);
         return;
     }
-    int n = a->m_size;
-    int stride = n / 16 * 4;
+    int stride = verts->m_striding / 4 * 4;
     hkArrayHead tmp;
     tmp.m_data = 0;
     tmp.m_size = 0;
     tmp.mCapacityAndFlags = (int)0x80000000;
-    for (int i = 0; i < n; ++i) {
+    const char* src = verts->m_vertices;
+    for (int i = 0; i < verts->m_numVertices; ++i) {
         int cap = tmp.mCapacityAndFlags & 0x3fffffff;
-        if (cap < i + 1) {
+        if (cap < tmp.m_size + 1) {
             int newCap = cap * 2;
-            if (i + 1 >= newCap)
-                newCap = i + 1;
+            if (tmp.m_size + 1 >= newCap)
+                newCap = tmp.m_size + 1;
             hkArrayUtil_reserveExactly(&tmp, newCap, 0x10);
         }
-        tmp.m_size = i + 1;
-        const char* src = (const char*)a->m_data + i * stride;
-        char* dst = (char*)tmp.m_data + i * 16;
-        *(int*)(dst + 0) = *(const int*)(src + 0);
-        *(int*)(dst + 4) = *(const int*)(src + 4);
-        *(int*)(dst + 8) = *(const int*)(src + 8);
+        int* dst = (int*)((char*)tmp.m_data + tmp.m_size * 16);
+        tmp.m_size = tmp.m_size + 1;
+        dst[0] = *(const int*)(src + 0);
+        dst[1] = *(const int*)(src + 4);
+        dst[2] = *(const int*)(src + 8);
+        src += stride;
     }
-    FUN_0111c2e0(tmp.m_data, a->m_size, x, y, z);
+    FUN_0111c2e0(tmp.m_data, verts->m_numVertices, x, y, z);
     if (tmp.mCapacityAndFlags >= 0)
         hkThreadMemory_deallocateChunk((void*)TlsGetValue(g_tlsMem), tmp.m_data,
                                        (tmp.mCapacityAndFlags & 0x3fffffff) * 16, 0x14);
