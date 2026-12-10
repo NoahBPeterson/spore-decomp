@@ -604,7 +604,6 @@ void cSurfaceDecalManager::Destroy()
   mVtbl4 = &gVtblIEventModifier;
 }
 
-// @ 0x00a80dd0
 static inline DecalCell** CopyDecalPtrs(DecalCell** first, DecalCell** last, DecalCell** dst)
 {
   ptrdiff_t d = (const char*)last - (const char*)first;
@@ -616,6 +615,7 @@ static inline void CopyBackwardDecalPtrs(DecalCell** first, DecalCell** last, De
   memmove(dst - (last - first), first, (const char*)last - (const char*)first);
 }
 
+// @ 0x00a80dd0
 void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
 {
   if (mEnd != mCap) {
