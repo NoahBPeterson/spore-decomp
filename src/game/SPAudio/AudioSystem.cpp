@@ -3473,12 +3473,16 @@ struct HIter_s00a2_8120 {
     HIter_s00a2_8120() {}
     HIter_s00a2_8120(const HIter_s00a2_8120& x) : node(x.node), bucket(x.bucket) {}
 };
+struct Tag;
+struct InsertRes_s00a2_90b0;
 struct U32Table {
     char     pad0[4];
     void**   mpBuckets;      // +4
     unsigned mnBuckets;      // +8
     void  find(HIter_s00a2_8120* out, const void* key);                  // 0x00645ed0
     HIter_s00a2_8120* erase(HIter_s00a2_8120* out, HIter_s00a2_8120 it);    // 0x00d2c9f0 (returns the iterator through out)
+    void  InsertPair(InsertRes_s00a2_90b0* out, const void* pair, Tag tag);   // 0x00a26ce0
+    void  PairInsert(InsertRes_s00a2_90b0* out, const void* pair, Tag tag);   // 0x00a136f0
 };
 void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);                // 0x00a23ef0
 void  T4Op(U32Table* t, HIter_s00a2_8120* it, const void* key, int tag);          // 0x00a26be0
@@ -3574,127 +3578,128 @@ Voice** RefMapFindOrInsert(U32Table* t, const void* key);                // 0x00
 void*   PoolAlloc(void* pool, int cb);                                   // 0x00a10ef0
 struct SoundStartRecord;
 struct Sys_s00a2_8120 {
+virtual void vsHidden();   // +0x00 (retail slot 0; the comments below count slots from +4)
 virtual void vs0();
-void vs1();
-void vs2();
-void vs3();
+virtual void vs1();
+virtual void vs2();
+virtual void vs3();
 virtual void vs4();
-void vs5();
-void vs6();
-void vs7();
+virtual void vs5();
+virtual void vs6();
+virtual void vs7();
 virtual void vs8();
-void vs9();
-void vs10();
-void vs11();
+virtual void vs9();
+virtual void vs10();
+virtual void vs11();
 virtual void vs12();
-void vs13();
-void vs14();
-void vs15();
+virtual void vs13();
+virtual void vs14();
+virtual void vs15();
 virtual void vs16();
-void vs17();
-void vs18();
-void vs19();
+virtual void vs17();
+virtual void vs18();
+virtual void vs19();
 virtual void vs20();
-void vs21();
-void vs22();
-void vs23();
+virtual void vs21();
+virtual void vs22();
+virtual void vs23();
 virtual void vs24();
-void vs25();
-void vs26();
-void vs27();
+virtual void vs25();
+virtual void vs26();
+virtual void vs27();
 virtual void vs28();
-void vs29();
-void vs30();
-void vs31();
+virtual void vs29();
+virtual void vs30();
+virtual void vs31();
 virtual void vs32();
-void vs33();
-void vs34();
-void vs35();
+virtual void vs33();
+virtual void vs34();
+virtual void vs35();
     virtual bool     StartSound(unsigned key, unsigned a2, void* data, Vec3_s00a2_8120* pos, Snd_s00a2_8120** out); // slot 36 (+0x94)
     virtual bool     StopSound2(unsigned id, int a2);                           // slot 37 (+0x98)
 virtual void vs38();
-void vs39();
-void vs40();
-void vs41();
+virtual void vs39();
+virtual void vs40();
+virtual void vs41();
 virtual void vs42();
-void vs43();
-void vs44();
-void vs45();
+virtual void vs43();
+virtual void vs44();
+virtual void vs45();
 virtual void vs46();
-void vs47();
-void vs48();
-void vs49();
+virtual void vs47();
+virtual void vs48();
+virtual void vs49();
 virtual void vs50();
-void vs51();
-void vs52();
-void vs53();
+virtual void vs51();
+virtual void vs52();
+virtual void vs53();
 virtual void vs54();
-void vs55();
-void vs56();
-void vs57();
+virtual void vs55();
+virtual void vs56();
+virtual void vs57();
 virtual void vs58();
-void vs59();
+virtual void vs59();
     virtual unsigned SymbolToId(char const* name);                              // slot 60 (+0xf4)
 virtual void vs61();
-void vs62();
-void vs63();
-void vs64();
+virtual void vs62();
+virtual void vs63();
+virtual void vs64();
 virtual void vs65();
-void vs66();
-void vs67();
-void vs68();
+virtual void vs66();
+virtual void vs67();
+virtual void vs68();
 virtual void vs69();
-void vs70();
-void vs71();
-void vs72();
+virtual void vs70();
+virtual void vs71();
+virtual void vs72();
 virtual void vs73();
-void vs74();
-void vs75();
-void vs76();
+virtual void vs74();
+virtual void vs75();
+virtual void vs76();
 virtual void vs77();
-void vs78();
-void vs79();
-void vs80();
+virtual void vs78();
+virtual void vs79();
+virtual void vs80();
 virtual void vs81();
-void vs82();
-void vs83();
-void vs84();
+virtual void vs82();
+virtual void vs83();
+virtual void vs84();
     virtual void vs85();
     virtual int      AddPlaylistRef(unsigned id, int a2);                       // slot 86 (+0x15c)
 virtual void vs87();
-void vs88();
-void vs89();
+virtual void vs88();
+virtual void vs89();
     virtual bool     RegisterKey(void* key);                                    // slot 90 (+0x16c)
     virtual bool     UnregisterKey(void* key);                                  // slot 91 (+0x170)
 virtual void vs92();
-void vs93();
-void vs94();
-void vs95();
+virtual void vs93();
+virtual void vs94();
+virtual void vs95();
     virtual void vs96();
     virtual bool     FindPlaylistTable(Key4_s00a2_8120* key, void* out);                   // slot 97 (+0x188)
     virtual bool     GetPlaylistOwner(Key4_s00a2_8120* key, void* out);                    // slot 98 (+0x18c)
     virtual bool     GetPlaylistOwner2(Key4_s00a2_8120* key, void* out);                   // slot 99 (+0x190)
 virtual void vs100();
-void vs101();
-void vs102();
+virtual void vs101();
+virtual void vs102();
     virtual void vs103();
     virtual int      ReleasePlaylistRef(unsigned id);                           // slot 104 (+0x1a4)
 virtual void vs105();
-void vs106();
-void vs107();
-void vs108();
+virtual void vs106();
+virtual void vs107();
+virtual void vs108();
 virtual void vs109();
-void vs110();
-void vs111();
-void vs112();
+virtual void vs110();
+virtual void vs111();
+virtual void vs112();
 virtual void vs113();
-void vs114();
-void vs115();
+virtual void vs114();
+virtual void vs115();
     virtual Snd_s00a2_8120*     FindSound(unsigned id);                                    // slot 116 (+0x1d4)
 virtual void vs117();
-void vs118();
-void vs119();
-void vs120();
+virtual void vs118();
+virtual void vs119();
+virtual void vs120();
 
     char pad_[0x118a1c - 0x4];
     U32Table mActiveTable;        // +0x118a1c (buckets +0x118a20, count +0x118a24)
@@ -7953,22 +7958,27 @@ int Sys_s00a2_8120::AddCounter(unsigned key, int delta)
     U32Table* map = &mCounterA;
     HIter_s00a2_8120 it;
     map->find(&it, &key);
-    if (it.node != map->mpBuckets[map->mnBuckets]) {
-        int* p = (int*)((char*)it.node + 4);
-        *p += delta;
-        return *p;
+    if (it.node == map->mpBuckets[map->mnBuckets]) {
+        PairU pair;
+        pair.first = key;
+        pair.second = (void*)delta;
+        InsertRes_s00a2_90b0 out;
+        Tag tag;
+        tag.b = false;
+        map->InsertPair(&out, &pair, tag);
+        return delta;
     }
-    Key4_s00a2_8120 pair;
-    pair.a = key;
-    pair.b = 0;
-    pair.c = 0;
-    pair.d = delta;
-    HIter_s00a2_8120 it2;
-    T4Insert3(map, &it2, &pair, 0);
-    return delta;
+    int* p = (int*)((char*)it.node + 4);
+    *p += delta;
+    return *p;
 }
 
 // @ 0x00a28f10
+struct KeyRef_s00a2_8120 {
+    unsigned first;
+    AutoRefCount<Snd_s00a2_8120> second;
+    KeyRef_s00a2_8120(unsigned k, Snd_s00a2_8120* o) : first(k), second(o) {}
+};
 bool Sys_s00a2_8120::TrackPlayingKey(Snd_s00a2_8120* obj)
 {
     if (!obj)
@@ -7977,21 +7987,13 @@ bool Sys_s00a2_8120::TrackPlayingKey(Snd_s00a2_8120* obj)
         return false;
     if (!RegisterKey((char*)obj + 4))
         return false;
-    obj->AddRef();                          // local AutoRefCount
-    obj->AddRef();                          // pair's smart-pointer copy
-    unsigned key = obj->GetKey();
-    obj->AddRef();                          // map value's reference
-    Key4_s00a2_8120 pair;
-    pair.a = key;
-    pair.b = (unsigned)obj;
-    pair.c = 0;
-    pair.d = 0;
-    HIter_s00a2_8120 it;
-    PairInsert(&mKeyMap, &it, &pair, 0);
-    if (obj)
-        obj->Release();
-    if (obj)
-        obj->Release();
+    obj->AddRef();
+    AutoRefCount<Snd_s00a2_8120> keep(obj);
+    KeyRef_s00a2_8120 pair(obj->GetKey(), obj);
+    InsertRes_s00a2_90b0 out;
+    Tag tag;
+    tag.b = false;
+    mKeyMap.PairInsert(&out, &pair, tag);
     return true;
 }
 
@@ -8144,11 +8146,16 @@ unsigned Sys_s00a2_90b0::PopIdC()
         r->mBegin = r->cBegin;
     r->mSize -= 1;
     InsertRes_s00a2_90b0 out;
-    Tag tag;
-    tag.b = false;
-    mPoolC.table.InsertKey(&out, &v, tag);
-    tag.b = false;
-    mPoolA.table.InsertKey(&out, &v, tag);
+    {
+        Tag tag;
+        tag.b = false;
+        mPoolC.table.InsertKey(&out, &v, tag);
+    }
+    {
+        Tag tag;
+        tag.b = false;
+        mPoolA.table.InsertKey(&out, &v, tag);
+    }
     return v;
 }
 
