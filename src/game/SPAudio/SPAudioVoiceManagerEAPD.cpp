@@ -9,7 +9,7 @@ extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
 extern "C" extern void* g_p16e61a8;   // DAT_016e61a8
 extern "C" void __cdecl EASTL_deallocate(void* p);   // 0x00f47380
-static const double gMaxAge = 2.0;   // 0x013f1298
+extern "C" extern double g_13f1298;   // 2.0
 
 // ---- items of slice s00a459d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct EvSub {};
@@ -250,7 +250,7 @@ public:
     SPAudioVoiceManagerEAPD();                             // ctor at 0x00a465b0
     virtual ~SPAudioVoiceManagerEAPD() throw() {}          // scalar deleting dtor: 0x00a46620
     virtual double GetTime();                              // 0x00a45fd0 (vtable slot 1, same body as GetAudioTime)
-    virtual bool StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key,
+    virtual bool StartVoice(int a, int unused, double time, EvPropList* props, unsigned key,
                     int instId, int unused2, int* out);    // 0x00a46160 (vtable slot 2)
 };
 double SPAudioVoiceManagerEAPD::GetTime() { return 0.0; }
@@ -336,9 +336,9 @@ unsigned VMHash::erase(const unsigned& key)
 }
 
 // @ 0x00a46160
-bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropList* props, const unsigned* key, int instId, int unused2, int* out)
+bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropList* props, unsigned key, int instId, int unused2, int* out)
 {
-    if (GetTime() - time > gMaxAge)
+    if (GetTime() - time > g_13f1298)
         return false;
     bool result = false;
     AudioSystem* sys = GetSystemAT();
@@ -354,6 +354,11 @@ bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropL
         EvRef<EvResA> pA;
         {
             AudioSystem* s2 = GetSystemAT();
+            if (pA.p) {
+                EvResA* old = pA.p;
+                pA.p = 0;
+                old->Release();
+            }
             s2->LookupB(&vk, &pA.p);
         }
         EvRef<EvResB> pB;
@@ -370,7 +375,7 @@ bool SPAudioVoiceManagerEAPD::StartVoice(int a, int unused, double time, EvPropL
             q = (EvSub*)pB.p;
         }
         VMHash::Iter it;
-        mInstanceToGroup.find(&it, key);
+        mInstanceToGroup.find(&it, &key);
         int group = 0;
         if (mInstanceToGroup.mpBucketArray[mInstanceToGroup.mnBucketCount] != it.node)
             group = (int)it.node->val;

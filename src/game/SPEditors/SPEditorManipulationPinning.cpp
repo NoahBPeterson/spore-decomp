@@ -877,10 +877,10 @@ cSPQuaternion_s005b_1e30 Slerp(const cSPQuaternion_s005b_1e30& a, const cSPQuate
   }
   if (dot > cos(gSlerpEpsilonAngle))
     return Nlerp(q0, b, t);
-  float omega = acos(dot);
-  float inv = 1.0f / sin(omega);
-  float s0 = sin((1.0f - t) * omega) * inv;
-  float s1 = sin(t * omega) * inv;
+  double omega = acos((double)dot);
+  double inv = 1.0 / sin(omega);
+  float s0 = (float)(sin((1.0f - t) * omega) * inv);
+  float s1 = (float)(sin(t * omega) * inv);
   return q0 * s0 + q1 * s1;
 }
 

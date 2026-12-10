@@ -16,20 +16,19 @@ struct Vec4u { u32 a, b, c, d; };
 
 // ---------------------------------------------------------------------------
 // external constants / globals (address in the comment)
-extern const float g_one;      // 0x1485720 = 1.0f
-extern const float g_zero;     // 0x1485378 = 0.0f  (used as the zero multiplier)
-extern const float g_q;        // 0x148862c = 0.25f
-extern const float g_three_q;  // 0x1488630 = 0.75f
-extern const float g_4over3;   // 0x1454fd8 = 1.3333334f
-extern const float g_8over3;   // 0x1488698 = 2.6666667f
-extern const float g_5over6;   // 0x1488694 = 0.8333333f
-extern const float g_1over6;   // 0x1440f84 = 0.16666667f
-extern const float g_point1;   // 0x1488628 = 0.1f
-extern const float g_eps;      // 0x1488690 = 1.5258789e-05f
-extern const float g_pi;       // 0x15a9408 = 3.1415927f
-extern const float g_deg2rad;  // 0x1488678 = 0.017453292f
-extern const u32   g_vec3[3];   // 0x16c7284, 0x16c7288, 0x16c728c
-extern char g_defProp[];       // 0x15d1168 default property placeholder
+extern const float g_1485720;      // 0x1485720 = 1.0f
+extern const float g_148862c;        // 0x148862c = 0.25f
+extern const float g_1488630;  // 0x1488630 = 0.75f
+extern const float g_1454fd8;   // 0x1454fd8 = 1.3333334f
+extern const float g_1488698;   // 0x1488698 = 2.6666667f
+extern const float g_1488694;   // 0x1488694 = 0.8333333f
+extern const float g_1440f84;   // 0x1440f84 = 0.16666667f
+extern const float g_1488628;   // 0x1488628 = 0.1f
+extern const float g_1488690;      // 0x1488690 = 1.5258789e-05f
+extern const float g_15a9408;       // 0x15a9408 = 3.1415927f
+extern const float g_1488678;  // 0x1488678 = 0.017453292f
+extern const u32   g_16c7284[3];   // 0x16c7284, 0x16c7288, 0x16c728c
+extern char g_15d1168[];       // 0x15d1168 default property placeholder
 
 // ---------------------------------------------------------------------------
 // helpers / callees
@@ -144,15 +143,15 @@ struct CTerrainCam {
 // @ 0x00eb2eb0
 void Spring3::Init()
 {  u32* d = (u32*)this;
-  d[0] = g_vec3[0];
-  d[1] = g_vec3[1];
-  d[2] = g_vec3[2];
-  memcpy(&v0c, g_vec3, sizeof(v0c));
+  d[0] = g_16c7284[0];
+  d[1] = g_16c7284[1];
+  d[2] = g_16c7284[2];
+  memcpy(&v0c, g_16c7284, sizeof(v0c));
   v18 = v00;
   m28 = 0.0f;
-  d[0xb] = g_vec3[0];
-  d[0xc] = g_vec3[1];
-  d[0xd] = g_vec3[2];
+  d[0xb] = g_16c7284[0];
+  d[0xc] = g_16c7284[1];
+  d[0xd] = g_16c7284[2];
   b24 = 0;}
 
 // @ 0x00eb2f50
@@ -236,20 +235,20 @@ float __stdcall DistSq(Vec3f a, Vec3f b)
 // @ 0x00eb3250
 void Lerp3::Set(int, float t, bool smooth)
 {
-  float ab[2];
-  if (t < g_one) { ab[0] = t; ab[1] = g_one; } else { ab[0] = g_one; ab[1] = t; }
-  float v = g_zero > ab[0] ? g_zero : ab[0];
-  v = ab[1] < v ? ab[1] : v;
+  float lo, hi;
+  if (g_1485720 > t) { lo = t; hi = g_1485720; } else { lo = g_1485720; hi = t; }
+  float v = SseClamp(0.0f, lo, hi);
   mt = v;
   if (smooth) {
-    if (g_q <= mt) {
-      if (g_three_q <= mt)
-        mt = (g_4over3 - (mt - g_three_q) * g_8over3) * (mt - g_three_q) + g_5over6;
-      else
-        mt = (mt - g_q) * g_4over3 + g_1over6;
+    float x = mt;
+    if (g_148862c > x) {
+      x = (x * x) * g_1488698;
+    } else if (g_1488630 > x) {
+      x = (x - g_148862c) * g_1454fd8 + g_1440f84;
     } else {
-      mt = (mt * mt) * g_8over3;
+      x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
     }
+    mt = x;
   }
   m04 = (m08 - m00) * mt + m00;
 }
@@ -257,29 +256,31 @@ void Lerp3::Set(int, float t, bool smooth)
 // @ 0x00eb3340
 void Lerp3::SetWrap(int, float t, bool smooth)
 {
-  float a, b;
-  if (t < g_one) { a = t; b = g_one; } else { a = g_one; b = t; }
-  float v = g_zero;
-  if (v < a) v = a;
-  if (v > b) v = b;
+  float lo, hi;
+  if (g_1485720 > t) { lo = t; hi = g_1485720; } else { lo = g_1485720; hi = t; }
+  float v = SseClamp(0.0f, lo, hi);
   mt = v;
   if (smooth) {
-    if (g_q <= mt) {
-      if (g_three_q <= mt)
-        mt = (g_4over3 - (mt - g_three_q) * g_8over3) * (mt - g_three_q) + g_5over6;
-      else
-        mt = (mt - g_q) * g_4over3 + g_1over6;
+    float x = mt;
+    if (g_148862c > x) {
+      x = (x * x) * g_1488698;
+    } else if (g_1488630 > x) {
+      x = (x - g_148862c) * g_1454fd8 + g_1440f84;
     } else {
-      mt = (mt * mt) * g_8over3;
+      x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
     }
+    mt = x;
   }
-  float negPi = -g_pi;
-  float twoPi = g_pi - negPi;
+  float negPi = -g_15a9408;
+  float twoPi = g_15a9408 - negPi;
   float d = m08 - m00;
-  if (d < negPi) {
-    do { d = twoPi + d; } while (d < negPi);
-  } else if (d >= g_pi) {
-    do { d = d - twoPi; } while (d >= g_pi);
+  if (!(0.0f >= twoPi)) {
+    if (d < negPi) {
+      do { d = twoPi + d; } while (d < negPi);
+    }
+    if (d >= g_15a9408) {
+      do { d = d - twoPi; } while (d >= g_15a9408);
+    }
   }
   m04 = mt * d + m00;
 }
@@ -287,20 +288,20 @@ void Lerp3::SetWrap(int, float t, bool smooth)
 // @ 0x00eb3490
 void Spring3::Set(int, float t, bool smooth)
 {
-  float ab[2];
-  if (t < g_one) { ab[0] = t; ab[1] = g_one; } else { ab[0] = g_one; ab[1] = t; }
-  float v = g_zero > ab[0] ? g_zero : ab[0];
-  v = ab[1] < v ? ab[1] : v;
+  float lo, hi;
+  if (g_1485720 > t) { lo = t; hi = g_1485720; } else { lo = g_1485720; hi = t; }
+  float v = SseClamp(0.0f, lo, hi);
   m28 = v;
   if (smooth) {
-    if (g_q <= m28) {
-      if (g_three_q <= m28)
-        m28 = (g_4over3 - (m28 - g_three_q) * g_8over3) * (m28 - g_three_q) + g_5over6;
-      else
-        m28 = (m28 - g_q) * g_4over3 + g_1over6;
+    float x = m28;
+    if (g_148862c > x) {
+      x = (x * x) * g_1488698;
+    } else if (g_1488630 > x) {
+      x = (x - g_148862c) * g_1454fd8 + g_1440f84;
     } else {
-      m28 = (m28 * m28) * g_8over3;
+      x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
     }
+    m28 = x;
   }
 
   if (!b24) {
@@ -313,7 +314,7 @@ void Spring3::Set(int, float t, bool smooth)
 
   float dOut = m00 * m00 + m04 * m04 + m08 * m08;
   float dSrt = m0c * m0c + m10 * m10 + m14 * m14;
-  if (dOut <= g_eps || dSrt <= g_eps) {
+  if (dOut <= g_1488690 || dSrt <= g_1488690) {
     m00 = m0c; m04 = m10; m08 = m14;
     return;
   }
@@ -321,55 +322,55 @@ void Spring3::Set(int, float t, bool smooth)
   float nT0 = m18, nT1 = m1c, nT2 = m20;
   float invT = (float)(1.0 / sqrt((double)(nT2 * nT2 + (nT1 * nT1 + nT0 * nT0))));
   nT0 = invT * nT0;
-  float nS0 = m0c, nS1 = m10, nS2 = m14;
+  float nS[3];
+  nS[0] = m0c; nS[1] = m10; nS[2] = m14;
   nT2 = invT * nT2;
   nT1 = invT * nT1;
-  float invS = (float)(1.0 / sqrt((double)(nS2 * nS2 + (nS1 * nS1 + nS0 * nS0))));
-  nS0 = invS * nS0;
-  nS2 = invS * nS2;
-  nS1 = invS * nS1;
+  float invS = (float)(1.0 / sqrt((double)(nS[2] * nS[2] + (nS[1] * nS[1] + nS[0] * nS[0]))));
+  nS[0] = invS * nS[0];
+  nS[2] = invS * nS[2];
+  nS[1] = invS * nS[1];
 
   float near = 1;
   float dx = m18 - m0c; if (dx < 0.0f) dx = -dx;
-  if (dx <= g_eps) {
+  if (dx <= g_1488690) {
     float dy = m1c - m10; if (dy < 0.0f) dy = -dy;
-    if (dy <= g_eps) {
+    if (dy <= g_1488690) {
       float dz = m20 - m14; if (dz < 0.0f) dz = -dz;
-      if (dz <= g_eps)
+      if (dz <= g_1488690)
         near = 0;
     }
   }
 
   if (near) {
     float p[3], q[3], dst[3];
-    p[0] = nS0; p[1] = nS1; p[2] = nS2;
+    p[0] = nS[0]; p[1] = nS[1]; p[2] = nS[2];
     q[0] = nT0; q[1] = nT1; q[2] = nT2;
     float* r = RotateTowards(dst, q, p, m28);
     nT0 = r[0]; nT1 = r[1]; nT2 = r[2];
-    float lo = (float)sqrt((double)(m0c * m0c + m10 * m10 + m14 * m14));
     float hi = (float)sqrt((double)(m18 * m18 + m1c * m1c + m20 * m20));
-    float len = (hi - lo) * m28 + lo;
-    nS0 = nT0 * len; nS1 = nT1 * len; nS2 = nT2 * len;
-    m00 = nS0; m04 = nS1; m08 = nS2;
-    Vector3_Normalize(&nS0, &m00);
-    return;
+    float lo = (float)sqrt((double)(m0c * m0c + m10 * m10 + m14 * m14));
+    float len = (lo - hi) * m28 + hi;
+    m00 = nT0 * len; m04 = nT1 * len; m08 = nT2 * len;
+  } else {
+    m00 = m0c; m04 = m10; m08 = m14;
   }
-
-  // Straight-line case: normalise the (start-to-target) direction and re-derive.
-  m00 = m0c; m04 = m10; m08 = m14;
-  Vector3_Normalize(&nS0, &m00);
+  float mag = (float)sqrt((double)(m00 * m00 + m04 * m04 + m08 * m08));
+  Vector3_Normalize(nS, &m00);
   IPlanetWorld* pw = *(IPlanetWorld**)(PlanetModel() + 0x24);
   cTerrainMapSet* tms = pw->GetTerrainMapSet();
   float h = tms->GetHeightAt(&m00);
   float water = tms->m3c * tms->m38 + tms->m34;
   float* pick = (h <= water) ? &water : &h;
-  float lim = *pick + g_point1;
-  if ((float)sqrt((double)(m00 * m00 + m04 * m04 + m08 * m08)) < lim) {
-    m00 = nS0 * lim;
-    m04 = nS1 * lim;
-    m08 = nS2 * lim;
+  float lim = *pick + g_1488628;
+  if (lim > mag) {
+    m00 = nS[0] * lim;
+    m04 = nS[1] * lim;
+    m08 = nS[2] * lim;
   }
-  m0c = m00; m10 = m04; m14 = m08;
+  if (!near) {
+    m0c = m00; m10 = m04; m14 = m08;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -381,7 +382,7 @@ static float* PropFloatPtr(void* p)
       return *(float**)p;
     return (float*)(type != 0 ? p : 0);
   }
-  return (float*)g_defProp;
+  return (float*)g_15d1168;
 }
 
 // @ 0x00eb39f0
@@ -422,8 +423,8 @@ void CTerrainCam::InitProps()
     }
   }
 
-  m54 = g_vec3[0]; m58 = g_vec3[1]; m5c = g_vec3[2];
-  m60 = g_vec3[0]; m64 = g_vec3[1]; m68 = g_vec3[2];
+  m54 = g_16c7284[0]; m58 = g_16c7284[1]; m5c = g_16c7284[2];
+  m60 = g_16c7284[0]; m64 = g_16c7284[1]; m68 = g_16c7284[2];
   m6c = m54; m70 = m58; m74 = m5c;
   b78 = 0;
   m48 = 0.0f;

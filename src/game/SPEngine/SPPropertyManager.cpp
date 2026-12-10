@@ -998,21 +998,26 @@ unsigned int SP::cPropertyManager::GetSupportedTypes(unsigned int * p, unsigned 
     return 1;
 }
 
+#pragma float_control(precise, off, push)
+#pragma intrinsic(atan2, sqrt)
+extern const float g_13f9428;   // 0.001f
+
 // @ 0x006a3430
 float* EulerFromMatrix(float* out, const float* m)
 {
-    float len = sqrtf(m[0] * m[0] + m[1] * m[1]);
-    if (len > 0.001f) {
-        out[0] = atan2f_(m[5], m[8]);
-        out[1] = atan2f_(-m[2], len);
-        out[2] = atan2f_(m[1], m[0]);
+    double len = sqrt((double)(m[0] * m[0] + m[1] * m[1]));
+    if (len > g_13f9428) {
+        out[0] = (float)atan2((double)m[5], (double)m[8]);
+        out[1] = (float)atan2((double)-m[2], len);
+        out[2] = (float)atan2((double)m[1], (double)m[0]);
         return out;
     }
     out[2] = 0.0f;
-    out[0] = atan2f_(-m[7], m[4]);
-    out[1] = atan2f_(-m[2], len);
+    out[0] = (float)atan2((double)-m[7], (double)m[4]);
+    out[1] = (float)atan2((double)-m[2], len);
     return out;
 }
+#pragma float_control(pop)
 
 // @ 0x006a34a0
 VariantLocal& VariantLocal::SetVec21(const void* p)
