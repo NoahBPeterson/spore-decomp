@@ -195,4 +195,3 @@ extern "C" void __fastcall FUN_00c3fe70(char* self, int edx_unused)
     ((C_00c8b2e0*)(t1045))->FUN_00c8b2e0();
     return;
 }
-
