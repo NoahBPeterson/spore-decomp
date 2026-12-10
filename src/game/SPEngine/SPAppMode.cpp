@@ -4,6 +4,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_AppModeCheatVtbl[]; // 0x014124e8 (cAppModeCheat vtable)
+extern "C" char g_13eb90c[];          // 0x013eb90c RefBaseA22 vtable
+extern "C" char g_13eb844[];          // 0x013eb844 slot message vtable
 
 #include "game/types.h"
 #include "EA/Messaging/IHandlerRC.h"
@@ -90,15 +92,18 @@ struct MessageData {
 };
 
 struct ModeChangeMsg {
-    int         mField00;               // 0x00
-    int         mField04;               // 0x04
-    const void* mVtbl;                  // 0x08
-    int         mField0c;               // 0x0c
+    const void* mVtbl;                  // 0x00
+    int         mRefCount;              // 0x04
+    unsigned    mField08;               // 0x08
+    unsigned    mField0c;               // 0x0c
     unsigned    mField10;               // 0x10
     unsigned    mField14;               // 0x14
     unsigned    mField18;               // 0x18
     unsigned    mField1c;               // 0x1c
-    int         mReserved[4];           // 0x20
+    int         mReserved20[4];         // 0x20
+    int         mField30;               // 0x30
+    int         mField34;               // 0x34
+    int         mField38;               // 0x38
 };
 
 struct CmdBase {
@@ -456,14 +461,15 @@ bool SP::cApp::SwitchMode()
         return false;
     SP::cAppModeInfo* info = mAppModesBegin + index;
     info->mpMode->OnExit();
-    IMessageServer* server = GetMessageServer();
+    IMessageServer* server = GetModeMessageServer();
     if (server != 0) {
         ModeChangeMsg msg;
-        msg.mField00 = 0;
-        msg.mField04 = 0;
-        msg.mVtbl = reinterpret_cast<const void*>(0x013eb844);
-        msg.mField0c = 0;
-        msg.mField14 = 0;
+        msg.mField30 = 0;
+        msg.mVtbl = g_13eb90c;
+        msg.mRefCount = 0;
+        msg.mVtbl = g_13eb844;
+        msg.mField38 = 0;
+        msg.mField08 = 0;
         msg.mField18 = info->mID;
         server->PostMessage(0x212d3e7, &msg, 0);
         server->PostMessage(0x22d1adc, &msg, 0);
@@ -499,13 +505,12 @@ void SP::cApp::ApplyAppMode(int index)
     IMessageServer* server = GetModeMessageServer();
     if (server != 0) {
         ModeChangeMsg msg;
-        msg.mField00 = 0;
-        msg.mField04 = 0;
-        msg.mVtbl = reinterpret_cast<const void*>(0x013eb844);
-        msg.mField0c = 0;
-        msg.mField10 = 0;
-        msg.mField14 = mAppModesBegin[mModeIndex].mID;
-        msg.mField18 = 0;
+        msg.mField30 = 0;
+        msg.mVtbl = g_13eb90c;
+        msg.mRefCount = 0;
+        msg.mVtbl = g_13eb844;
+        msg.mField38 = 0;
+        msg.mField08 = mAppModesBegin[mModeIndex].mID;
         msg.mField1c = prevID;
         server->PostMessage(0x212d3e7, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
@@ -513,13 +518,12 @@ void SP::cApp::ApplyAppMode(int index)
     mAppModesBegin[mModeIndex].mpMode->OnEnter();
     if (server != 0) {
         ModeChangeMsg msg;
-        msg.mField00 = 0;
-        msg.mField04 = 0;
-        msg.mVtbl = reinterpret_cast<const void*>(0x013eb844);
-        msg.mField0c = 0;
-        msg.mField10 = 0;
-        msg.mField14 = mAppModesBegin[mModeIndex].mID;
-        msg.mField18 = 0;
+        msg.mField30 = 0;
+        msg.mVtbl = g_13eb90c;
+        msg.mRefCount = 0;
+        msg.mVtbl = g_13eb844;
+        msg.mField38 = 0;
+        msg.mField08 = mAppModesBegin[mModeIndex].mID;
         msg.mField1c = prevID;
         server->PostMessage(0x22d1adc, &msg, 0);
         ((SlotMessage*)&msg)->Destruct();
