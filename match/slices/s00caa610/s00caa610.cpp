@@ -245,6 +245,7 @@ struct cPropHolder {
 // eastl::basic_string<wchar_t> (only ever passed by address).
 struct WString {
     u8 mData[0x1c];
+    void FUN_00423650(const wchar_t* first, const wchar_t* last);  // 0x00423650  eastl wstring assign
 };
 
 // The editor serializer handed to FUN_00cab0e0 (and used by the cVarListSerializer ctor).
@@ -269,6 +270,8 @@ struct cVarListSerializer {
     cVarListSerializer() {}
     cVarListSerializer(void* pObject, void* pList, u32 signature);   // 0x00692f90
     char Read(void* pStream);                                        // 0x00693e10
+    void FUN_00692f90(void* obj, void* list, u32 sig);  // 0x00692f90  cVarListSerializer ctor
+    char FUN_00693e10(void* stream);  // 0x00693e10  cVarListSerializer::Read
 };
 
 // ---------------------------------------------------------------- cVehicle
@@ -367,40 +370,53 @@ struct cVehicleSpatialView {
 // explicit cast at the call site (MSVC rejects __thiscall on free functions).
 extern "C" {
     void* SP_NounManager();                                 // 0x00b3d300
-    void* FUN_00b25f40(void* mgr, int id);                  // 0x00b25f40
+struct NounMgrT {
+    void* FUN_00b25f40(int id);  // 0x00b25f40
+    void FUN_00b225d0(void* noun);  // 0x00b225d0  RemoveNoun
+};
     void* FUN_00b3d240();                                   // 0x00b3d240
     void* FUN_00b3d260();                                   // 0x00b3d260  BehaviorManager
-    void  FUN_00befd80(float fRadius, int a);               // 0x00befd80  civic_radius_accum
-    void  FUN_00ff1ff0(void* p);                            // 0x00ff1ff0
-    void  FUN_00bf3c50(void* p);                            // 0x00bf3c50
-    void  FUN_00b225d0();                                   // 0x00b225d0  RemoveNoun
-    void  FUN_00c9e7c0();                                   // 0x00c9e7c0
-    void  FUN_00c9f250();                                   // 0x00c9f250
-    void  FUN_00c9f7c0();                                   // 0x00c9f7c0
+    struct NounT {
+        void FUN_00befd80(float fRadius, int a);        // 0x00befd80  civic_radius_accum
+        void FUN_00bf3c50(void* p);                     // 0x00bf3c50
+    };
+    struct CivDataT { void FUN_00ff1ff0(void* v); };          // 0x00ff1ff0
+struct VehT {
+    void FUN_00c9e7c0();  // 0x00c9e7c0
+    void FUN_00c9f250();  // 0x00c9f250
+    void FUN_00c9f7c0();  // 0x00c9f7c0
+    void FUN_00ca2ae0();  // 0x00ca2ae0  CreateDefaultTool
+    void FUN_00caa360(int a, int b);  // 0x00caa360  DestroyVehicle
+    void FUN_00c9f650(Vec3* out);  // 0x00c9f650
+};
     void* FUN_00ca10a0();                                   // 0x00ca10a0  Vec3*
     void* FUN_00ca1130();                                   // 0x00ca1130  Vec3*
-    void  FUN_00ca8860();                                   // 0x00ca8860
+struct VecT {
+    void FUN_00ca8860(int n);  // 0x00ca8860
+};
     void  FUN_00ca7710();                                   // 0x00ca7710
-    void  FUN_00ca2ae0();                                   // 0x00ca2ae0  CreateDefaultTool
-    void  FUN_00caa360();                                   // 0x00caa360  DestroyVehicle
-    void  FUN_00692f90();                                   // 0x00692f90  cVarListSerializer ctor
-    char  FUN_00693e10();                                   // 0x00693e10  cVarListSerializer::Read
     void  FUN_0093a780(void* pStream, void* pValue, int nCount, int nZero);
     void  FUN_006a1400();                                   // 0x006a1400  GetPropertyAsString16
     char  FUN_006a07d0();                                   // 0x006a07d0  GetPropertyAsIntArray
     char  FUN_006a0ae0();                                   // 0x006a0ae0  reserve
     void  FUN_0040cf10();                                   // 0x0040cf10  GetPropertyT<int>
-    void  FUN_00423650();                                   // 0x00423650  eastl wstring assign
     int   FUN_0067dcd0();                                   // 0x0067dcd0  ResourceManager::GetManager
     void* FUN_0067de30();                                   // 0x0067de30  PropertyManager
     u32   FUN_00b5b800();                                   // 0x00b5b800  GetCurrentGameMode
     void* FUN_00b3d390();                                   // 0x00b3d390  cSPToolManager::Get
-    void  FUN_0104e340();                                   // 0x0104e340  CreateToolFromToolID
-    void  FUN_00ceec10();                                   // 0x00ceec10
-    const wchar_t* FUN_00414e10();                          // 0x00414e10  cAssetMetadata::GetName
-    void  FUN_00c893f0();                                   // 0x00c893f0  cSpatialObject::func93F0
-    void  FUN_00c8a550();                                   // 0x00c8a550  cSpatialObject::LoadModel
-    void  FUN_00c9f650();                                   // 0x00c9f650
+struct ToolMgrT {
+    char FUN_0104e340(u32* pToolID, void** outTool);  // 0x0104e340  CreateToolFromToolID
+};
+struct CeecT {
+    void FUN_00ceec10(u32 faction, float a2, float a3, float a4, float* a5, float* a6, float* a7);  // 0x00ceec10
+};
+struct MetaT {
+    const wchar_t* FUN_00414e10();  // 0x00414e10  cAssetMetadata::GetName
+};
+struct SpatialT {
+    void FUN_00c893f0(Vec3* a, Vec3* b);  // 0x00c893f0  cSpatialObject::func93F0
+    char FUN_00c8a550(int modelType);  // 0x00c8a550  cSpatialObject::LoadModel
+};
     void  FUN_006a0ca0();                                   // 0x006a0ca0  SetProperty<bool>
     extern float DAT_0157c714;                              // 0x0157c714  1.0f
     extern float DAT_0157c718;                              // 0x0157c718  1.0f
@@ -411,18 +427,18 @@ extern "C" {
 }
 
 // Convenience call shims with the real conventions.
-inline void  CallB225d0(void* mgr, void* noun) { ((void (__thiscall*)(void*, void*))FUN_00b225d0)(mgr, noun); }
-inline void  CallC9e7c0(void* self)            { ((void (__thiscall*)(void*))FUN_00c9e7c0)(self); }
-inline void  CallC9f250(void* self)            { ((void (__thiscall*)(void*))FUN_00c9f250)(self); }
-inline void  CallC9f7c0(void* self)            { ((void (__thiscall*)(void*))FUN_00c9f7c0)(self); }
-inline void  CallCa8860(void* vec, int n)      { ((void (__thiscall*)(void*, int))FUN_00ca8860)(vec, n); }
-inline void  CallCa2ae0(void* self)            { ((void (__thiscall*)(void*))FUN_00ca2ae0)(self); }
-inline void  CallCaa360(void* self, int a, int b) { ((void (__thiscall*)(void*, int, int))FUN_00caa360)(self, a, b); }
+inline void  CallB225d0(void* mgr, void* noun) { ((NounMgrT*)mgr)->FUN_00b225d0(noun); }
+inline void  CallC9e7c0(void* self)            { ((VehT*)self)->FUN_00c9e7c0(); }
+inline void  CallC9f250(void* self)            { ((VehT*)self)->FUN_00c9f250(); }
+inline void  CallC9f7c0(void* self)            { ((VehT*)self)->FUN_00c9f7c0(); }
+inline void  CallCa8860(void* vec, int n)      { ((VecT*)vec)->FUN_00ca8860(n); }
+inline void  CallCa2ae0(void* self)            { ((VehT*)self)->FUN_00ca2ae0(); }
+inline void  CallCaa360(void* self, int a, int b) { ((VehT*)self)->FUN_00caa360(a, b); }
 inline void  Call692f90(cVarListSerializer* s, void* obj, void* list, u32 sig) {
-    ((void (__thiscall*)(cVarListSerializer*, void*, void*, u32))FUN_00692f90)(s, obj, list, sig);
+    ((cVarListSerializer*)s)->FUN_00692f90(obj, list, sig);
 }
 inline char  Call693e10(cVarListSerializer* s, void* stream) {
-    return ((char (__thiscall*)(cVarListSerializer*, void*))FUN_00693e10)(s, stream);
+    return ((cVarListSerializer*)s)->FUN_00693e10(stream);
 }
 inline void  Call6a1400(void* pl, u32 key, WString* out) {
     ((void (__cdecl*)(void*, u32, WString*))FUN_006a1400)(pl, key, out);
@@ -437,26 +453,25 @@ inline void  Call40cf10(void* pl, u32 key, void* out) {
     ((void (__cdecl*)(void*, u32, void*))FUN_0040cf10)(pl, key, out);
 }
 inline void  Call423650(WString* s, const wchar_t* first, const wchar_t* last) {
-    ((void (__thiscall*)(WString*, const wchar_t*, const wchar_t*))FUN_00423650)(s, first, last);
+    ((WString*)s)->FUN_00423650(first, last);
 }
 inline void  CallC893f0(void* self, Vec3* a, Vec3* b) {
-    ((void (__thiscall*)(void*, Vec3*, Vec3*))FUN_00c893f0)(self, a, b);
+    ((SpatialT*)self)->FUN_00c893f0(a, b);
 }
 inline void  CallC9f650(void* self, Vec3* out) {
-    ((void (__thiscall*)(void*, Vec3*))FUN_00c9f650)(self, out);
+    ((VehT*)self)->FUN_00c9f650(out);
 }
 inline char  CallC8a550(void* self, int modelType) {
-    return ((char (__thiscall*)(void*, int))FUN_00c8a550)(self, modelType);
+    return ((SpatialT*)self)->FUN_00c8a550(modelType);
 }
 inline void  CallCeec10(u32 faction, float a2, float a3, float a4, float* a5, float* a6, float* a7) {
-    ((void (__thiscall*)(void*, u32, float, float, float, float*, float*, float*))FUN_00ceec10)
-        ((void*)0x169c9c8, faction, a2, a3, a4, a5, a6, a7);
+    ((CeecT*)0x169c9c8)->FUN_00ceec10(faction, a2, a3, a4, a5, a6, a7);
 }
 inline void  Call6a0ca0(void* pl, u32 key, int n, void* v) {
     ((void (__thiscall*)(void*, u32, int, void*))FUN_006a0ca0)(pl, key, n, v);
 }
 inline char  Call104e340(void* mgr, u32* pToolID, void** outTool) {
-    return ((char (__thiscall*)(void*, u32*, void**))FUN_0104e340)(mgr, pToolID, outTool);
+    return ((ToolMgrT*)mgr)->FUN_0104e340(pToolID, outTool);
 }
 
 // Vtable dispatch helpers.
@@ -474,13 +489,13 @@ void __fastcall SP_cVehicle_DisbandUnit(cVehicle* this_, char param_2)
 {
     int polID = ((int (__thiscall*)(cVehicle*))this_->m_vtbl[0x4c / 4])(this_);
     void* nounMgr = SP_NounManager();
-    FUN_00b25f40(nounMgr, polID);
+    NounT* civNoun = (NounT*)((NounMgrT*)nounMgr)->FUN_00b25f40(polID);
 
     if (param_2 != 0) {
         CallC9e7c0(this_);
         float r;
         __asm { fstp r }
-        FUN_00befd80(r, 0);
+        civNoun->FUN_00befd80(r, 0);
     }
 
     cVehicleSpatial* sp = &this_->m_spatial;
@@ -553,15 +568,15 @@ void __fastcall SP_cVehicle_DisbandUnit(cVehicle* this_, char param_2)
     ((void (__thiscall*)(void*, void*))VFN(behMgr)[0x3c / 4])(behMgr, &this_->m_behaviorHandle);
 
     if (this_->m_ptrD08 != 0) {
-        FUN_00ff1ff0(this_->m_ptrD0c);
+        ((CivDataT*)this_->m_ptrD08)->FUN_00ff1ff0(this_->m_ptrD0c);
         this_->m_ptrD0c = 0;
     }
 
     polID = ((int (__thiscall*)(cVehicle*))this_->m_vtbl[0x4c / 4])(this_);
     nounMgr = SP_NounManager();
-    void* obj = FUN_00b25f40(nounMgr, polID);
+    void* obj = ((NounMgrT*)nounMgr)->FUN_00b25f40(polID);
     if (obj != 0) {
-        FUN_00bf3c50(this_);
+        ((NounT*)obj)->FUN_00bf3c50(this_);
         return;
     }
     nounMgr = SP_NounManager();
@@ -615,7 +630,7 @@ void __fastcall SP_cVehicle_ReadWeaponsFromPropList(cVehicle* this_)
         asset.get() != 0 &&
         (meta = (cAssetMetadata*)asset->GetSub(0x30bdee3)) != 0) {
         named = meta;
-        const wchar_t* name = ((const wchar_t* (__thiscall*)(void*))FUN_00414e10)(meta);
+        const wchar_t* name = ((MetaT*)meta)->FUN_00414e10();
         int len = 0;
         while (name[len] != 0)
             ++len;
