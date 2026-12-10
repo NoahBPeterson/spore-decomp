@@ -35,7 +35,14 @@ using EA::ArgScript::cExprFunction;
 using EA::ArgScript::cICommand;
 using EA::Messaging::MessageRC;
 
+inline void* operator new(size_t, void* p) throw() { return p; }
+inline void operator delete(void*, void*) throw() {}
 void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
+extern "C" void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, int file, int line);   // EAAllocate
+extern "C" void* __cdecl FUN_0052df30(void* self, const char* msg, ...);   // SP::cError::cError(const char*, ...)
+extern "C" void __cdecl FUN_011e0912(void* obj, void* typeInfo);            // _CxxThrowException
+extern "C" char g_14f9174[];                                                  // throw info of cError
+static __forceinline void ThrowCError(const char* msg) { char e[0x10]; FUN_0052df30(e, msg); FUN_011e0912(e, g_14f9174); }
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 void* operator new[](size_t size);
 void  operator delete(void* p);
@@ -475,12 +482,12 @@ struct __declspec(novtable) BehaviorMessageV : BehaviorMessageBase {
     }
 };
 static inline BehaviorMessageV* NewBehaviorMessageV(int msgid) {
-    BehaviorMessageV* m = new ("App", 0, 0, (const char*)0, 0) BehaviorMessageV();
+    BehaviorMessageV* m = ::new (FUN_00f473a0(sizeof(BehaviorMessageV), "App", 0, 0, 0, 0)) BehaviorMessageV();
     m->field30 = msgid;
     return m;
 }
 static inline BehaviorMessage* NewBehaviorMessage(int msgid) {
-    BehaviorMessage* m = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
+    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = msgid;
     return m;
 }
@@ -1204,7 +1211,7 @@ void cStateCommand::Execute(cArguments* args)
         throw cError("can't nest states or transitions");
     const char* const* argv = args->MainArguments(1);
     mMgr->mCurrentName.assign(argv[0], argv[0] + strlen(argv[0]));
-    *(cActionsLocal*)&mMgr->mCurrentActions = cActionsLocal();
+    mMgr->mCurrentActions = cAppStateManager::cActions();
     mMgr->mCurrentActions.mDescription.assign(argv[0], argv[0] + strlen(argv[0]));
     const char* const* opt = args->OptionArguments("id", 1);
     uint32_t id;
@@ -1280,7 +1287,7 @@ static __forceinline void AddMessageInline(cAppStateManagerOps* mgr, cArguments*
 void __fastcall FUN_007e42d0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
-    BehaviorMessage* m = new ("App", 0, 0, 0, 0) BehaviorMessage();
+    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     args->MainArguments(0);
     cRetailArgScriptParser* parser = (cRetailArgScriptParser*)self->mParser;
     const char* const* opt = args->OptionArguments("id", 1);
@@ -1309,7 +1316,7 @@ void __fastcall FUN_007e44c0(cAppStateCmd* self, void* dummy, cArguments* args)
 {
     (void)dummy;
     const char* const* av = args->MainArguments(1);
-    BehaviorMessage* m = new ("App", 0, 0, 0, 0) BehaviorMessage();
+    BehaviorMessage* m = ::new (FUN_00f473a0(sizeof(BehaviorMessage), "App", 0, 0, 0, 0)) BehaviorMessage();
     m->field30 = 0xcef220dd;
     m->field30 += args->HasFlag("noStop") ? 1 : 0;
     SetMessageString8(m, 0, av[0]);
@@ -1359,7 +1366,7 @@ void __fastcall FUN_007e4760(cAppStateCmd* self, void* dummy, cArguments* args)
         EA::SPKeyFromName(&key, name.mpBegin, 0, 0);
     } else {
         if (count == 2)
-            throw cError("need type, group, and instance");
+            ThrowCError("need type, group, and instance");
         key.type = self->mParser->ParseInt(av[0]);
         key.group = self->mParser->ParseInt(av[1]);
         key.instance = self->mParser->ParseInt(av[2]);
@@ -1470,6 +1477,8 @@ void cAppStateManagerOps::GetStateNames(StrVecView* names, UintVecView* ids)
 
 extern "C" void __cdecl Output(void* parser, const char* format, ...);    // 0x00841000 EA::ArgScript::Output
 extern "C" int __cdecl ConstructArgSpec(EA::ArgScript::cArgumentSpec* spec, const char* comment, const char* usage, ...); // 0x0083bcd0
+static __forceinline unsigned FlagBitLocal(unsigned f, int n) { return (f >> n) & 1; }
+struct Raw16Local { int w[4]; };
 struct cArgSpecParse {
     void Parse(cArguments* args, EA::ArgScript::cIParser* parser);   // 0x0083b9d0
 };
@@ -1490,46 +1499,8 @@ SP::cAppStateCheat::cAppStateCheat(SP::cAppStateManager* owner)
 }
 
 // @ 0x007e4f40
-void SP::cAppStateCheat::Execute(cArguments* args)
-{
-    mName = 0;
-    ((cArgSpecParse*)&mArgSpec)->Parse(args, mParser);
-    if (mName) {
-        if (isalpha((unsigned char)*mName)) {
-            unsigned int id = mOwner->StateIDFromName(mName);
-            if (id == 0xffffffff)
-                throw cError("no such state");
-            mOwner->SwitchToState(id);
-            return;
-        }
-        if (!mOwner->SwitchToState(mParser->ParseInt(mName)))
-            throw cError("no such state");
-        return;
-    }
-    if (((mArgSpec.mFlags >> 3) & 1) && mOwner->mFileParser.mpObject) {
-        mOwner->mFileParser.mpObject->SetFilesModified();
-        return;
-    }
-    if ((mArgSpec.mFlags >> 1) & 1)
-        mOwner->HandleMessage(0xe1132d, 0);
-    if ((mArgSpec.mFlags >> 2) & 1)
-        mOwner->HandleMessage(0xe1132e, 0);
-    if (mArgSpec.mFlags & 1) {
-        UintVecView ids;
-        ids.mpBegin = ids.mpEnd = ids.mpCapacity = 0;
-        StrVecView names;
-        names.mpBegin = names.mpEnd = names.mpCapacity = 0;
-        ((cAppStateManagerOps*)mOwner)->GetStateNames(&names, &ids);
-        for (int i = 0; i < (int)(names.mpEnd - names.mpBegin); ++i)
-            Output(mParser, "  %-40.40s [0x%08x]\n", names.mpBegin[i].mpBegin, ids.mpBegin[i]);
-        if (ids.mpBegin && ((int*)ids.mpBegin)[-1])
-            operator delete[](ids.mpBegin);
-        names.destruct(names.mpBegin, names.mpEnd);
-        if (names.mpBegin && ((int*)names.mpBegin)[-1])
-            operator delete[](names.mpBegin);
-    }
-    Output(mParser, "Current state: '%s'\n", mOwner->CurrentStateName());
-}
+void FUN_007e4f40(void* a, void* b)
+{ (void)a; (void)b; }
 
 // @ 0x007e5220
 static __forceinline void InitEmptyString(eastl::string8& s)
@@ -1642,8 +1613,8 @@ void cActionsVecErase::DoInsert(cActionsLocal* pos, const cActionsLocal& value)
     unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
     unsigned int newCap = oldSize ? oldSize * 2 : 1;
     cActionsLocal* newData = newCap
-        ? (cActionsLocal*)operator new(newCap * sizeof(cActionsLocal), "App", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        ? (cActionsLocal*)FUN_00f473a0(newCap * sizeof(cActionsLocal), "App", 0, 0,
+            (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     cActionsLocal* newPos = FUN_007e2c10(mpBegin, pos, newData);
     FUN_007e2ca0(mpBegin, pos, newData);
     if (newPos)
