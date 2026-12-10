@@ -352,7 +352,7 @@ struct cSPSkinPaintDistributeParticlesCommand : EA::ArgScript::cMetaCommandT<cSP
     cSPSkinPaintDistributeParticlesCommand() {}
     virtual void Execute(cArguments& args);
     virtual bool Parse(const EA::ArgScript::Line& line);
-    void OnEndParse();
+    void OnEndParse(bool error);
 };
 
 struct cSPSkinPaintDistributeSpacingCommand : EA::ArgScript::cCommandT<cSPSkinPaintDistributeEffectCommand> {
@@ -433,7 +433,7 @@ bool cSPSkinPaintDistributeParticlesCommand::Parse(const EA::ArgScript::Line& li
 }
 
 // @ 0x0052f170
-void cSPSkinPaintDistributeParticlesCommand::OnEndParse()
+void cSPSkinPaintDistributeParticlesCommand::OnEndParse(bool)
 {
     ParticleSelectVector& select = mState->mDesc.mParticleSelect;
     int count = select.count();
