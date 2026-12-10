@@ -28,7 +28,7 @@ static inline int vcallR(T* p) {
 int   FUN_00ab22f0(void* self, int value);   // 0x00ab22f0 (thiscall)
 struct Obj { void Fn(int); };                // 0x00ab22f0 as __thiscall
 void  operator_delete_arr(void* p);          // 0x00f47380  ??3@YAXPAX@Z
-void  FUN_007cda70(void* a);                 // 0x007cda70
+struct cAnimXformA { void Apply(float* v); };   // 0x007cda70 (ret 4)
 
 extern "C" {
 extern float DAT_01565620;   // 0x01565620
@@ -335,12 +335,12 @@ static inline void swapres(IRes*& field, IRes* got)
     }
 }
 
-void  FUN_00a8d020(void* a, void* b);                    // 0x00a8d020
+struct EffectVector { void erase(void* first, void* last); };   // 0x00a8d020 (ret 8)
 void  FUN_00a7fc10(void* ctx, void* a, void* b, float* c, float* d, void* e); // 0x00a7fc10
-void  FUN_004c10e0(void* dst, int n, void* val);         // 0x004c10e0
+struct ByteVec { void DoInsert(void* pos, int n, void* val); };   // 0x004c10e0 (ret 12)
 void  FUN_004c10e0_blk(void* dst, void* src);            // 0x011e0744 (eastl vector insert)
-void  ScaleCurve3(void* dst, const void* src);           // 0x007ed1b0 (EA::Swarm::ScaleCurve)
-void  SimpleVectorFloat_PushBack(void* dst, const float* v);  // 0x00455660
+struct Vec3Vec { void ScaleCurve(void* pos, const void* value); };          // 0x007ed1b0 (ret 8)
+struct SimpleVecF { void DoInsertValue(void* pos, const float* value); };    // 0x00455660 (ret 8)
 void  FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0
 
 extern "C" {
@@ -351,7 +351,6 @@ extern float DAT_016795bc;   // 0x016795bc
 extern float DAT_016795c0;   // 0x016795c0
 extern float DAT_016795c4;   // 0x016795c4
 }
-void  FUN_007cda70(void* a);                             // 0x007cda70 (redundant)
 
 // @ 0x00ab22f0
 void FUN_00ab22f0(void* self, IRes* ctx)
@@ -380,7 +379,7 @@ void FUN_00ab22f0(void* self, IRes* ctx)
         *(int*)(s + 0x8c) = *(int*)(*(int*)(s + 0x24) + 0x234);
         *(int*)(s + 0x90) = *(int*)(*(int*)(s + 0x24) + 0x238);
         *(int*)(s + 0x94) = *(int*)(*(int*)(s + 0x24) + 0x23c);
-        FUN_007cda70(s + 0x8c);
+        ((cAnimXformA*)(s + 0x100))->Apply((float*)(s + 0x8c));
         *(float*)(s + 0x98) = 1.0f;
     }
 
@@ -434,7 +433,7 @@ void FUN_00ab22f0(void* self, IRes* ctx)
             r = *(IRes**)(s + 0x1b8);
             if (r != 0) { r->Init(); *(uint8_t*)(s + 0x1be) = (uint8_t)r->Query(); }
         }
-        FUN_00a8d020(*(void**)(s + 0x1e4), *(void**)(s + 0x1e8));
+        ((EffectVector*)(s + 0x1e4))->erase(*(void**)(s + 0x1e4), *(void**)(s + 0x1e8));
 
         {
             char* c2 = (char*)(*(int*)(s + 0x24));
@@ -447,7 +446,7 @@ void FUN_00ab22f0(void* self, IRes* ctx)
                 int   base = *(int*)(s + 0x1fc);
                 if ((uint)((int)pend - base) < (uint)(int)l8[0]) {
                     uint32_t val = 0;
-                    FUN_004c10e0(pend, (base - (int)pend) + (int)l8[0], &val);
+                    ((ByteVec*)(s + 0x1fc))->DoInsert(pend, (base - (int)pend) + (int)l8[0], &val);
                     return;
                 }
                 void* ins = (void*)(base + (int)l8[0]);
@@ -509,21 +508,21 @@ void* FUN_00ab2a50(void* self)
     {
         int* v;
         v = p + 0x13; if (*v < p[0x14]) { int* d = (int*)*v; p[0x13] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
+        else { float tmp[3] = {1.0f,1.0f,1.0f}; ((Vec3Vec*)(v - 1))->ScaleCurve((void*)*v, tmp); }
         v = p + 0x1d; if (*v < p[0x1e]) { int* d = (int*)*v; p[0x1d] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
+        else { float tmp[3] = {1.0f,1.0f,1.0f}; ((Vec3Vec*)(v - 1))->ScaleCurve((void*)*v, tmp); }
         v = p + 0x18; if (*v < p[0x19]) { int* d = (int*)*v; p[0x18] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
+        else { ((SimpleVecF*)(v - 1))->DoInsertValue((void*)*v, &one); }
         v = p + 0x22; if (*v < p[0x23]) { int* d = (int*)*v; p[0x22] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
+        else { ((SimpleVecF*)(v - 1))->DoInsertValue((void*)*v, &one); }
         v = p + 0x27; if (*v < p[0x28]) { int* d = (int*)*v; p[0x27] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
+        else { float tmp[3] = {1.0f,1.0f,1.0f}; ((Vec3Vec*)(v - 1))->ScaleCurve((void*)*v, tmp); }
         v = p + 0x2c; if (*v < p[0x2d]) { int* d = (int*)*v; p[0x2c] = (int)(d + 3); if (d) { d[0] = 0x3f800000; d[1] = 0x3f800000; d[2] = 0x3f800000; } }
-        else { float tmp[3] = {1.0f,1.0f,1.0f}; ScaleCurve3(v, tmp); }
+        else { float tmp[3] = {1.0f,1.0f,1.0f}; ((Vec3Vec*)(v - 1))->ScaleCurve((void*)*v, tmp); }
         v = p + 0x36; if (*v < p[0x37]) { int* d = (int*)*v; p[0x36] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
+        else { ((SimpleVecF*)(v - 1))->DoInsertValue((void*)*v, &one); }
         v = p + 0x31; if (*v < p[0x32]) { int* d = (int*)*v; p[0x31] = (int)(d + 1); if (d) { d[0] = 0x3f800000; } }
-        else { SimpleVectorFloat_PushBack(v, &one); }
+        else { ((SimpleVecF*)(v - 1))->DoInsertValue((void*)*v, &one); }
     }
     return self;
 }
