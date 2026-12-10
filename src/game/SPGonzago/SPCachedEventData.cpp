@@ -10,8 +10,8 @@ extern "C" char g_1494378[];
 #include "EA/Messaging/HandlerHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float    g_14853bc;      // 0x014853bc
-extern float    g_13eb1bc;      // 0x013eb1bc
+static const float g_14853bc = 30.0f;      // 0x014853bc
+static const float g_13eb1bc = -1.0f;      // 0x013eb1bc
 extern uint32_t g_16dc798;      // 0x016dc798  (gSimUniverse)
 uint32_t gLoyaltyBoostEntryType;      // 0x016da84c
 uint32_t gBioProtectionEntryType;      // 0x016da858
@@ -55,8 +55,6 @@ struct MC {
     void* f_008105b0(unsigned id, int b);// 0x008105b0  FindWindowByID
     void* f_00c8b360();                  // 0x00c8b360  cStar::GetPosition (ecx only)
 };
-extern float    g_14853bc;      // 0x014853bc
-extern float    g_13eb1bc;      // 0x013eb1bc
 extern uint32_t g_16dc798;      // 0x016dc798  (gSimUniverse)
 extern uint32_t g_3f10658;      // 0x03f10658
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))

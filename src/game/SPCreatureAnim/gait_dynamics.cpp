@@ -532,18 +532,18 @@ struct HighlightVec {
 // creature_static_data,creature_instance_data}.h have retail-vs-dev layout shifts; unified
 // retail-layout types are defined below.
 
-extern float kEpsilonSmall;         // 0x014479b0 (1e-06f)
-extern float kOneFloat;             // 0x01485720 (1.0f)
+static const float kEpsilonSmall = 1e-06f;         // 0x014479b0 (1e-06f)
+static const float kOneFloat = 1.0f;             // 0x01485720 (1.0f)
 extern float kZeroFloat;            // 0x01485378 (0.0f)
-extern float kNegOneFloat;          // 0x013eb1bc (-1.0f)
+static const float kNegOneFloat = -1.0f;          // 0x013eb1bc (-1.0f)
 extern float kHalfFloat;            // 0x01471064 (0.5f)
 extern float kTwoFloat;             // 0x01470f1c (2.0f)
 extern int   kEnableFootRoll;       // 0x015509e0 (1)
 extern float kMinRestY;             // 0x01551474 (0.15f)
-extern float kPiFloat;              // 0x014479a4 (pi)
+static const float kPiFloat = 3.1415927f;              // 0x014479a4 (pi)
 extern float kTwoPiFloat;           // 0x0155145c (2*pi)
 extern float kHalfPiFloat;          // 0x01551458 (pi/2)
-extern float kHalfPi_01447a08;      // 0x01447a08 (pi/2)
+static const float kHalfPi_01447a08 = 1.5707964f;      // 0x01447a08 (pi/2)
 extern float kCurveTimeScale;       // 0x0155125c (100.0f)
 extern int   gEnableCurveGait;      // 0x015515dc (gait curve toggle)
 extern float kStancePhaseThresh;    // 0x0155147c
@@ -578,8 +578,8 @@ extern float kLargeNeg;             // 0x013ef654 (-1000000.0f)
 extern float kBlendFilterAlpha;     // 0x015514a0 (0.8f)
 extern float kHalfScale;            // 0x015514a4 (0.5f)
 extern float kTurnReduction;        // 0x015514a8 (0.9f)
-extern const float kSpinMax_01447a30; // 0x01447a30
-extern const float kSpinMin_01447a34; // 0x01447a34
+static const float kSpinMax_01447a30 = 1.3962635f; // 0x01447a30
+static const float kSpinMin_01447a34 = 0.34906587f; // 0x01447a34
 
 float __cdecl SmoothStep5(float value, float inMin, float inMax, float outMin, float outMax); // 0x009cdbe0
 float __cdecl WrapAngle(float x, float period);                                                // 0x009b3c10

@@ -647,7 +647,7 @@ float    gRelationshipResetValue;     // 0x01581378  relationship reset value
 extern uint64_t g_t15812c0;     // 0x015812c0  elapsed-time threshold (64-bit)
 extern void DoInsertKey4(void* v, uint32_t* where, const uint32_t& value);   // 0x00b96600
 extern void FillEntryPushBack(void* v, const void* value);                   // 0x004e19a0
-extern float g_f13f9428;        // 0x013f9428  seconds->milliseconds scale
+static const float g_f13f9428 = 0.001f;        // 0x013f9428  seconds->milliseconds scale
 struct Vec3 { float x, y, z; };
 class cSpatial
 {

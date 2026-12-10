@@ -209,7 +209,7 @@ struct StarQuery {
     void* FUN_00c8b360();                          // 0x00c8b360 GetPosition
 };
 StarQuery* __cdecl FUN_01021230();                 // 0x01021230
-extern float g_13eb1bc;                            // 0x013eb1bc
+static const float g_13eb1bc = -1.0f;                            // 0x013eb1bc
 extern const float g_14853bc;                      // 0x014853bc
 struct IMessageServer {
     virtual void s00();

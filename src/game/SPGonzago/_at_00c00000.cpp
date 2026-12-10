@@ -183,11 +183,11 @@ extern float gF_1582e80;   // 0x01582e80  1.0f
 extern float gF_1582f50;   // 0x01582f50  1.0f
 extern float gF_150c888;   // 0x0150c888  0.25f
 extern float gF_1485378;   // 0x01485378  0.0f
-extern float gF_1471064;   // 0x01471064  0.5f
+static const float gF_1471064 = 0.5f;   // 0x01471064  0.5f
 extern float gF_15716c0;   // 0x015716c0  0.1f
 extern float gF_15716b8;   // 0x015716b8  0.75f
 extern float gF_15716bc;   // 0x015716bc  10.0f
-extern float gF_1485720;   // 0x01485720  1.0f
+static const float gF_1485720 = 1.0f;   // 0x01485720  1.0f
 extern float gF_168d830;   // 0x0168d830  1.0471976f (pi/3, computed once)
 uint32_t sPiOver3InitGuard; // 0x0168d834  computed-once guard
 extern char   g_169e37f;   // 0x0169e37f  flag byte

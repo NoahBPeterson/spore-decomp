@@ -1183,7 +1183,7 @@ namespace SP {
 // ---- items of slice s00c91a40 end
 
 // ---- items of slice s00c91ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalfPi;            // 0x0157aad4
+static const float kHalfPi = 1.5707964f;            // 0x0157aad4
 extern const char kCombatantIID[];     // 0x013f94d4
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -1446,7 +1446,7 @@ struct cSpear {
 // ---- items of slice s00c91ca0 end
 
 // ---- items of slice s00c92a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const char FUN_00_ALLOC_FILE[];                                                                   // EASTL allocator.h path string
+static const char FUN_00_ALLOC_FILE[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                                                   // EASTL allocator.h path string
 extern int DAT_0157b7d0;                                              // type descriptor handed to the serializer
 #define VF(p, off) (*(void**)((char*)(*(void**)p) + (off)))
 struct Vec3_s00c9_2a90 {
@@ -1532,7 +1532,7 @@ public:
 // ---- items of slice s00c93a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl operator_delete__(void* p);
 extern const char g_EastlAllocator[];          // 0x013ebb38 (only its address is used)
-extern const char g_SimulatorName[];           // 0x013f09b4
+static const char g_SimulatorName[] = "Simulator";           // 0x013f09b4
 extern "C" void* __cdecl FUN_00cd40b0();                                 // 0x00cd40b0
 extern "C" void* __cdecl FUN_00829110(void** out, void* first, void* last,
                                       void* dst, void* ctx);             // 0x00829110

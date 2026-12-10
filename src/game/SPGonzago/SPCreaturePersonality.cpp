@@ -216,7 +216,7 @@ class cNearNoun {
 public:
     const Vector3* GetPosition(); // 0x00c6acc0
 };
-extern const float g_1470f1c_s00d6_de00; // 0x01470f1c, 2.0f
+static const float g_1470f1c_s00d6_de00 = 2.0f; // 0x01470f1c, 2.0f
 // ---- items of slice s00d6de00 end
 
 // ---- items of slice s00d6de50 begin (TODO(rewrite): local stubs, replace by canonical classes)

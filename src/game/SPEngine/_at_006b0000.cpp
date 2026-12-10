@@ -352,7 +352,7 @@ static inline void RotScaleElem(const XformKernel* xf, float* p)
 
 // ---- items of slice s006ba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t g_emptyStrW[];                                 // 0x1667bae
-extern const float        DAT_01485720;                             // 0x1485720
+static const float DAT_01485720 = 1.0f;                             // 0x1485720
 typedef unsigned int UINT;
 typedef void* HWND;
 extern "C" __declspec(dllimport) int __stdcall MessageBoxW(HWND, const wchar_t*, const wchar_t*, UINT);

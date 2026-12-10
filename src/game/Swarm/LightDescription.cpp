@@ -17,7 +17,7 @@ extern void* EA_ArgScript_OptionArguments();                               // (0
 extern void AppPropsFields_ctor();                                         // (0x83cdd0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
-extern float   g_realOne;             // (0x1485720)
+static const float g_realOne = 1.0f;             // (0x1485720)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
 extern char vtable_Light0[];          // (0x145884c)
 extern char vtable_Light1[];          // (0x1458848)
@@ -36,7 +36,6 @@ extern void* EA_ArgScript_OptionArguments();                               // (0
 extern void AppPropsFields_ctor();                                         // (0x83cdd0)
 extern void  FUN_007ec580(void* stream, void* v);                         // (0x7ec580)
 extern void  FUN_007d0250(void* stream, void* v);                         // (0x7d0250)
-extern float   g_realOne;             // (0x1485720)
 extern u16     gEmptyString16[];      // (0x1667bac) eastl empty 16-bit string sentinel
 extern u16     gEmptyString16Cap[];   // (0x1667bad)
 extern char vtable_IEvent[];          // (0x13ef094) SP::Audio::IEventModifier
@@ -160,7 +159,7 @@ extern const char g_str_LightEffect[];       // 0x014589a0
 extern const char g_str_GroupLight[];        // 0x01458988
 extern const char g_str_ambient[];           // 0x01565248 (table->name)
 extern const char g_str_penumbra[];          // 0x014589b8
-extern const char g_str_Swarm[];             // 0x013f1fdc
+static const char g_str_Swarm[] = "Swarm";             // 0x013f1fdc
 extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0xf473a0
 extern void* g_vtbl_LightType;      // 0x01458870
 extern void* g_vtbl_LightLife;      // 0x01458888

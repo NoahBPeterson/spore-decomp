@@ -38,12 +38,12 @@ extern int   g_Unk153a2e8;          // 0x0153a2e8
 extern int   g_table1633e34[];      // 0x01633e34
 extern const float g_1486110;       // 0x01486110
 extern const float g_13ec4d0;       // 0x013ec4d0
-extern const float g_1485720;       // 0x01485720
+static const float g_1485720 = 1.0f;       // 0x01485720
 extern const float g_13ef61c;       // 0x013ef61c
-extern const float g_13eb1bc;       // 0x013eb1bc
-extern const float g_1488874;       // 0x01488874
-extern const float g_140e968;       // 0x0140e968
-extern const float g_1471064;       // 0x01471064
+static const float g_13eb1bc = -1.0f;       // 0x013eb1bc
+static const float g_1488874 = 0.1f;       // 0x01488874
+static const float g_140e968 = 0.015625f;       // 0x0140e968
+static const float g_1471064 = 0.5f;       // 0x01471064
 extern float g_140e8f8;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8

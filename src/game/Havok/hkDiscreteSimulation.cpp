@@ -100,7 +100,7 @@ typedef int32_t  hkInt32;
 // ---- items of slice s01098200 end
 
 // ---- items of slice s01098e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkMonitorTimerEndTag[];             // 0x0149cc34 (end-of-timer marker)
+static const char hkMonitorTimerEndTag[] = "Et";             // 0x0149cc34 (end-of-timer marker)
 extern "C" void FUN_01099670(void* pair, void* input, void* output);
 class hkTransform_s0109_8e50;
 class hkTransform_s0109_8e50

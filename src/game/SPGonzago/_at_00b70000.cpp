@@ -230,7 +230,7 @@ struct RBTreeFind
 // ---- items of slice s00b71a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* gTuningSerializerList;         // cDataSerializerGeneric* list
 extern int gPoolCounter;             // 0x0156b380
-extern const char kPoolName[];       // 0x01464f9c "Simulator/cObjectPool"
+static const char kPoolName[] = "Simulator/cObjectPool";       // 0x01464f9c "Simulator/cObjectPool"
 extern unsigned gMessageIds[8];                          // 0x01465004
 extern float gTune_0156b390, gTune_0156b394, gTune_0156b398;
 struct Vec3f_s00b7_1a60 { float x, y, z; };
@@ -465,8 +465,8 @@ bool __cdecl ClosestPointsOnSegments(const float* pA0, const float* pA1,
 // ---- items of slice s00b71a60 end
 
 // ---- items of slice s00b72b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_one;    // 0x01485720 = 1.0f
-extern const float g_eps;    // 0x013ec4b8 = 1e-8
+static const float g_one = 1.0f;    // 0x01485720 = 1.0f
+static const float g_eps = 0.001f;    // 0x013ec4b8 = 1e-8
 extern const float g_fb4;    // 0x0156b3b4
 extern const float g_fb8;    // 0x0156b3b8
 extern const float g_fbc;    // 0x0156b3bc
@@ -564,7 +564,7 @@ extern int g_156b470;
 extern int g_156b424;
 extern unsigned int g_168814c;   // init flag (bit 0)
 extern char g_1687ad0;
-extern float g_1485720;
+static const float g_1485720 = 1.0f;
 void __stdcall FUN_00a887b0(int a, float f);      // 0xa887b0  (thiscall: this, int, float)
 void* SP_NounManager(int id);                      // 0xb3d300
 void* SP_cGameNounManager_CreateNoun(void* m, int id);  // 0xb20c60
@@ -1566,9 +1566,9 @@ struct cSpawner {
 // ---- items of slice s00b7a4a0 end
 
 // ---- items of slice s00b7b070 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  DAT_01485720;                                   // 1.0f
+static const float DAT_01485720 = 1.0f;                                   // 1.0f
 extern float  DAT_013ec4b8;                                   // 1e-08f
-extern float  DAT_013f9428;                                   // 0.001f seconds-per-millisecond
+static const float DAT_013f9428 = 0.001f;                                   // 0.001f seconds-per-millisecond
 extern char   DAT_0156b478[];                                 // cVarListSerializer name
 extern char   DAT_013eb394[];                                 // base vtable
 extern char   DAT_014650cc[], DAT_014650e8[], DAT_014650c8[]; // manager vtables
@@ -2173,7 +2173,7 @@ void __fastcall FUN_00b7d7b0(ListNode** p);
 // ---- items of slice s00b7cc60 end
 
 // ---- items of slice s00b74f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13eb960;                // 0x13eb960 (0.01f)
+static const float g_13eb960 = 0.01f;                // 0x13eb960 (0.01f)
 typedef char (__cdecl *CmpV3)(ObstaclePoint*, ObstaclePoint*);
 struct Stream { void** vptr; };
 typedef void* (__thiscall *Fn20)(void* self);

@@ -473,8 +473,8 @@ static __forceinline bool HasTimerForKey(cTimerList* pList, void* pArg)
 // ---- items of slice s00fec590 end
 
 // ---- items of slice s00fed430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_fWeightScale;          // 0x01488874
-extern float g_fWeightBase;           // 0x013f9428
+static const float g_fWeightScale = 0.1f;          // 0x01488874
+static const float g_fWeightBase = 0.001f;           // 0x013f9428
 #define CAT2_(a, b) a##b
 #define CAT_(a, b) CAT2_(a, b)
 #define PV virtual void CAT_(_pv, __COUNTER__)();

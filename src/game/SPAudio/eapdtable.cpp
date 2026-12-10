@@ -13,11 +13,11 @@ bool __cdecl fx_register_core();  // 0x00a62cc0 (stays in the slice: not this ob
 
 // ---- items of slice s00a61f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int g_refDepth_167545c;        // 0x0167545c  (recursion guard, limit 1000)
-extern const char g_fxEmptyStr_13f2ce4[];  // 0x013f2ce4
-extern const char g_fxMetaStr_14546a4[];   // 0x014546a4
-extern const char g_fxTableStr_145454c[];  // 0x0145454c "table"
-extern const char g_fxFmt_1432d80[];       // 0x01432d80
-extern const char g_fxFmt3_1455518[];      // 0x01455518
+static const char g_fxEmptyStr_13f2ce4[] = "set";  // 0x013f2ce4
+static const char g_fxMetaStr_14546a4[] = "obj";   // 0x014546a4
+static const char g_fxTableStr_145454c[] = "table";  // 0x0145454c "table"
+static const char g_fxFmt_1432d80[] = "ff";       // 0x01432d80
+static const char g_fxFmt3_1455518[] = "iissf";      // 0x01455518
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 typedef unsigned char      uint8;
@@ -129,8 +129,8 @@ bool __cdecl fx_register_decal()
 }
 
 // @ 0x00a627d0
-extern const float  g_1485720;      // 0x01485720 (1.0f)
-extern const float  g_13eb95c;      // 0x013eb95c (3.0f)
+static const float g_1485720 = 1.0f;      // 0x01485720 (1.0f)
+static const float g_13eb95c = 3.0f;      // 0x013eb95c (3.0f)
 extern const double g_14554f8;      // 0x014554f8 (1/6)
 
 static __forceinline void fx_decal_send(FXTableBase* self, float v)

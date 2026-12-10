@@ -13,7 +13,7 @@ namespace SP { class cSpatialObjectView; }
 
 // unnamed retail callees and globals (address in the comment)
 extern const float kOne;           // 0x01485720 (1.0f)
-extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
+static const float kOneAndAHalf = 1.5f;   // 0x01485548 (1.5f)
 #include <math.h>
 #include <string.h>
 #include "SP/cBuildingData.h"
@@ -45,7 +45,6 @@ typedef unsigned int       u32;
 #define VC3(R, o, off, T1, a1, T2, a2, T3, a3) \
     ((R (__thiscall*)(void*, T1, T2, T3))VS(o, off))((void*)(o), (a1), (a2), (a3))
 extern const float kOne;           // 0x01485720 (1.0f)
-extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 struct Vec3 { float x, y, z; };
 struct cGonzagoTimer {
     void Construct();                                // 0x00b63890
@@ -124,9 +123,9 @@ struct cMinimapWin { void RemoveIcon(void* view, int a, int b); };// 0x00e0f9c0 
 // ---- items of slice s00e86d40 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern const float kHalf;          // 0x01471064 (0.5f)
+static const float kHalf = 0.5f;          // 0x01471064 (0.5f)
 extern const float kForty;         // 0x013f08c0 (40.0f)
-extern const float kTiny;          // 0x013ec4b8 (1e-08f)
+static const float kTiny = 1e-06f;          // 0x013ec4b8 (1e-08f)
 extern const float kTenth;         // 0x01488874 (0.1f)
 
 // ---- items of slice s00e88c30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -307,7 +306,7 @@ extern Vec3  g_cityColor_15a87b4;                         // 0x015a87b4 (RGB vec
 // ---- items of slice s00e88c30 end
 
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float   g_1485720;        // 0x01485720  1.0f
+static const float g_1485720 = 1.0f;        // 0x01485720  1.0f
 extern float   g_1470f1c;        // 0x01470f1c  0.4f
 extern float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
 extern float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)

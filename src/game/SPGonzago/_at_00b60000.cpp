@@ -840,7 +840,7 @@ extern "C"
 	extern const float DAT_013f6b64;                  // 0x013f6b64
 	extern const float DAT_01464988;                  // 0x01464988
 	extern const float DAT_013ec488;                  // 0x013ec488  -0.5
-	extern const float DAT_01471064;                  // 0x01471064  0.5
+	static const float DAT_01471064 = 0.5f;                  // 0x01471064  0.5
 	extern const float DAT_013eb1bc;                  // 0x013eb1bc  -1.0
 	extern char DAT_01654c02;                         // 0x01654c02
 	extern char DAT_01654c05;                         // 0x01654c05
@@ -850,7 +850,7 @@ extern "C"
 // ---- items of slice s00b677e0 end
 
 // ---- items of slice s00b68720 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kColourScale;              // 0x013f2100  255.0f
+static const float kColourScale = 255.0f;              // 0x013f2100  255.0f
 extern char gVtbl13f94d4;               // 0x013f94d4  RTTI-ish token passed to slot 3
 extern int  __cdecl FUN_00bfc480();     // 0x00bfc480
 extern void* __cdecl cConnectionDialog_ctor(void*);          // 0x00810000
@@ -946,7 +946,7 @@ static __inline float Clamp01Inline(float v)
 extern "C" extern char DAT_01654c01[], DAT_01654c02_s00b6_a420[], DAT_01654c05_s00b6_a420[], DAT_01654c10_s00b6_a420[];
 extern float DAT_01464980;                              // FLT_MAX sentinel
 extern float DAT_01485378;                              // 0.0f sentinel
-extern float DAT_01473c70;                              // subtract constant in FUN_00b6a720
+static const float DAT_01473c70 = 10.0f;                              // subtract constant in FUN_00b6a720
 extern float DAT_013f2100;                              // 255.0f
 // default label-manager settings (0, 0.5f, 4.0f, 4.0f, 2.0f as raw words), copied into the manager at start-up
 int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 };
@@ -2086,14 +2086,14 @@ extern int   g_widgetIds[4];                // 0x0156aeb4
 extern int   g_layout[16];                  // 0x0156aec8
 extern float g_1687940, g_1687944, g_1687948;
 extern float g_20000;                       // 0x01464c14 = 20000.0f
-extern float g_half;                        // 0x01471064 = 0.5f
+static const float g_half = 0.5f;                        // 0x01471064 = 0.5f
 extern float g_0f;                          // 0x01485378 = 0.0f
 extern float g_1f;                          // 0x01485720 = 1.0f
 extern float g_neg05;                       // 0x013ec488 = -0.5f
-extern float g_11f;                         // 0x0140c7a4 = 11.0f
-extern float g_neg1;                        // 0x013eb1bc = -1.0f
+static const float g_11f = 11.0f;                         // 0x0140c7a4 = 11.0f
+static const float g_neg1 = -1.0f;                        // 0x013eb1bc = -1.0f
 extern float g_eps;                         // 0x01464984 = 1.5258789e-05f
-extern float g_fltmax;                      // 0x01464980
+static const float g_fltmax = 3.4028234663852886e+38f;                      // 0x01464980
 extern float g_09f;                         // 0x013ec4b4 = 0.9f
 struct IV_s00b6_94a0 {
     VS(0)  VS(1)  VS(2)  VS(3)  VS(4)  VS(5)  VS(6)  VS(7)
@@ -5453,7 +5453,7 @@ void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5)
 }
 
 // @ 0x00b6d160
-extern const float _HK_REAL_ONE;   // 0x01485720
+static const float _HK_REAL_ONE = 1.0f;   // 0x01485720
 void FUN_00b6d160(int key, int index)
 {
     UICtx* pCtx = ShowHealthBar(key);

@@ -16,8 +16,8 @@ extern "C" char g_147c4d8[];
 #include "SP/cLocomotiveObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern float   DAT_013ec4d0;   // 0x013ec4d0
-extern float   DAT_01473c70;   // 0x01473c70
+static const float DAT_013ec4d0 = 100.0f;   // 0x013ec4d0
+static const float DAT_01473c70 = 10.0f;   // 0x01473c70
 extern float   DAT_0169fa68;   // 0x0169fa68
 extern float   DAT_0169fa6c;   // 0x0169fa6c
 extern float   DAT_0169fa70;   // 0x0169fa70
@@ -65,16 +65,16 @@ using SP::cCombatant;
 #pragma pack(pop)
 
 // ---- items of slice s00dc48e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float   DAT_013eb1bc;   // 0x013eb1bc
+static const float DAT_013eb1bc = -1.0f;   // 0x013eb1bc
 extern float   DAT_013ec4b8;   // 0x013ec4b8
 extern float   DAT_013eecd8;   // 0x013eecd8
-extern float   DAT_01470f1c;   // 0x01470f1c
+static const float DAT_01470f1c = 2.0f;   // 0x01470f1c
 extern float   DAT_014763b0;   // 0x014763b0
-extern float   DAT_0147c368;   // 0x0147c368
-extern float   DAT_0147c36c;   // 0x0147c36c
+static const float DAT_0147c368 = 4.0f;   // 0x0147c368
+static const float DAT_0147c36c = 8.0f;   // 0x0147c36c
 extern float   DAT_0147c390;   // 0x0147c390
 extern float   DAT_01485378;   // 0x01485378
-extern float   DAT_01485720;   // 0x01485720
+static const float DAT_01485720 = 1.0f;   // 0x01485720
 struct Obj;
 typedef void          (__thiscall *VfnRaw)(void);
 typedef void          (__thiscall *Vfn0)(void*);

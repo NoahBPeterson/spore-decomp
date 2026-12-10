@@ -6,7 +6,7 @@
 #include "cSPUILayout.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float  gRealOne;         // 0x01485720 (_HK_REAL_ONE)
+static const float gRealOne = 1.0f;         // 0x01485720 (_HK_REAL_ONE)
 extern const float  gConst1486110;    // 0x01486110
 extern uint32_t     gEditorSoundHandles[6];   // 0x01487198
 extern uint32_t     gListBase1440aec; // 0x01440aec

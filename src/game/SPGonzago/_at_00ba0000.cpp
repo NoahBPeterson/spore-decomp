@@ -977,7 +977,7 @@ void* __cdecl SP_GetTerrainSphere(void* mgr);            // 0x00c3b0f0
 
 // ---- items of slice s00ba6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned char gBannerListMatchActive;                  // re-entry guard of BannerList::Match
-extern float g_13eb1bc;                                // 0x13eb1bc -1.0f
+static const float g_13eb1bc = -1.0f;                                // 0x13eb1bc -1.0f
 extern float g_1459c40;                                // 0x1459c40 64
 extern float g_156c638;                                // 0x156c638
 extern unsigned char g_1654c05;                        // 0x1654c05 game-mode tag
@@ -1059,7 +1059,7 @@ int FUN_00ba6b40(int* vec, int start, void* civ, float threshold);  // 0x00ba6b4
 
 // ---- items of slice s00ba7720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01689c4c;
-extern float DAT_01471064;
+static const float DAT_01471064 = 0.5f;
 extern float DAT_0156c52c, DAT_0156c530, DAT_0156c534;
 extern float DAT_0156c538, DAT_0156c53c, DAT_0156c540;
 void* operator_new(uint size, const char* pName, int a, int b, int c, int d); // 0x00f473a0
@@ -1365,8 +1365,8 @@ static inline int RecKey(int* rec) { return *(int*)((char*)rec + 0x28); }
 // ---- items of slice s00ba8830 end
 
 // ---- items of slice s00ba9810 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char gSimulatorName[];                                      // 0x013f09b4  "Simulator"
-extern const char gAllocatorFile[];                                      // 0x013ebb38  EASTL/allocator.h
+static const char gSimulatorName[] = "Simulator";                                      // 0x013f09b4  "Simulator"
+static const char gAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                      // 0x013ebb38  EASTL/allocator.h
 typedef unsigned short wchar_t16;
 void* operator_new(uint32_t nSize, const char* pName, int a, int b, const char* pFile, int nLine); // 0x00f473a0
 void operator_delete_array(void* pMem);                                  // 0x00f47380

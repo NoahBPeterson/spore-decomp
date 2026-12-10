@@ -41,7 +41,7 @@ extern void* vtbl_CacheEntryA;       // 0x01409630
 extern void* vtbl_CacheEntryB;       // 0x0140961c
 extern void* vtbl_CacheEntryC;       // 0x014095f4
 extern void* vtbl_CacheMgrData;      // 0x014084f0
-extern const char kEastlAllocFile[]; // 0x013ebb38
+static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"; // 0x013ebb38
 
 extern "C" {
 void* RBTreeIncrement(void*);                                       // 0x00921580

@@ -1611,8 +1611,8 @@ float RelBook::FindRelFeedback(RelTree* tree, uint32_t a, uint32_t b, uint32_t k
     return result;
 }
 
-extern const char kRelationshipAllocatorName[]; // 0x013f09b4
-extern const char kRelationshipAllocatorFile[]; // 0x013ebb38
+static const char kRelationshipAllocatorName[] = "Simulator"; // 0x013f09b4
+static const char kRelationshipAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"; // 0x013ebb38
 extern "C" void* __cdecl AllocateRelationshipNode(unsigned int size, const char* name, int flags, int alignment, const char* file, int line); // 0x00f473a0
 struct RelationshipEventTree {
     void Copy(const RelationshipEventTree* source); // 0x00d01a40
@@ -1665,8 +1665,8 @@ Iter RelationshipInsertionTree::Insert(RBNode* parent, const RelationshipNodePay
     return Iter(node);
 }
 
-extern const float kRelationshipMinimum; // 0x01478d5c
-extern const float kRelationshipMaximum; // 0x01478d60
+static const float kRelationshipMinimum = -10.0f; // 0x01478d5c
+static const float kRelationshipMaximum = 10.0f; // 0x01478d60
 
 // @ 0x00d00a10
 float RelBook::GetRel(uint32_t a, uint32_t b, int flag)

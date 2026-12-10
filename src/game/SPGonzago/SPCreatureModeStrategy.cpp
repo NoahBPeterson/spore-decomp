@@ -14,7 +14,7 @@ extern "C" char g_147adf8[];
 #include "SP/cTerrainSphere.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kColorScale;                      // 0x1465434 = 255.0f
+static const float kColorScale = 255.0f;                      // 0x1465434 = 255.0f
 extern int g_16881e8;                                 // 0x16881e8
 extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include <xmmintrin.h>
@@ -71,7 +71,6 @@ inline bool operator!=(const Vector3& a, const Vector3& b) { return a.x != b.x |
 namespace SP {
  Vector3 __cdecl normalized_safe(const Vector3& v);   // 0x449c20
 }
-extern const float kColorScale;                      // 0x1465434 = 255.0f
 __forceinline uint8_t UnitToByte(float v)
 {
     __asm {
@@ -3334,7 +3333,7 @@ extern cUILayoutManager* gUILayoutManager;   // 0x016c7aa4
 // ---- items of slice s00d48010 end
 
 // ---- items of slice s00d38a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_1485720;   // 0x01485720  _HK_REAL_ONE = 1.0f
+static const float g_1485720 = 1.0f;   // 0x01485720  _HK_REAL_ONE = 1.0f
 float kForageRadiusScaleMode3 = 10.0f;   // 0x01582e90  10.0f
 float kForageRadiusScaleMode4 = 50.0f;   // 0x01582e94  50.0f
 float kForageRadiusScaleMode5 = 10.0f;   // 0x01582e98  10.0f
@@ -7457,8 +7456,8 @@ BigC* __fastcall FUN_00d47380(BigC* self, void* dummy, void* p2, void* p3)
   return self;
 }
 
-extern const char g_simulatorName_13f09b4[]; // 0x013f09b4 "Simulator"
-extern const char g_allocFile_13ebb38[];     // 0x013ebb38 EASTL allocator.h path
+static const char g_simulatorName_13f09b4[] = "Simulator"; // 0x013f09b4 "Simulator"
+static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";     // 0x013ebb38 EASTL allocator.h path
 
 // @ 0x00d473e0
 void* __fastcall FUN_00d473e0(void* self, void* dummy, u32 arg)

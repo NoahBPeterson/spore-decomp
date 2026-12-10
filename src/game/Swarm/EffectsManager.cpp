@@ -37,17 +37,17 @@ extern float gC8;                    // 0x016768c8
 extern float gCC;                    // 0x016768cc
 extern const char  kFXIdentity4[];   // 0x01676930
 extern const char  kCameraInstr[];   // 0x01676998
-extern const float kMilli;           // 0x013f9428 = 0.001f
+static const float kMilli = 0.001f;           // 0x013f9428 = 0.001f
 extern int   gTblB[];                // 0x01675eb0
 extern int   gTblBEnd;               // 0x016766b0
 extern int   gTblA[];                // 0x016759f8
 extern int   gTblAEnd;               // 0x01675e78
-extern const char  kStatsFmt[];      // 0x01455b10
-extern const char  kDensityFmt[];    // 0x01455b00
+static const char kStatsFmt[] = "sim %4.1f ms, live:%d, run:%d, cmpts:%d, p_quad:%d/%d p_model:%d/%d p_meta:%d, mdl:%d dcl:%d rib:%d snd:%d";      // 0x01455b10
+static const char kDensityFmt[] = ", density: %f";    // 0x01455b00
 extern const char  kSwarmSurface[];  // 0x01455c48
-extern const char  kSwarm[];         // 0x013f1fdc
-extern const float kOne;             // 0x01485720
-extern const float kTwo;             // 0x01470f1c = 2.0f
+static const char kSwarm[] = "Swarm";         // 0x013f1fdc
+static const float kOne = 1.0f;             // 0x01485720
+static const float kTwo = 2.0f;             // 0x01470f1c = 2.0f
 extern const float kZero;            // 0x01485378
 extern const float kPoint1;          // 0x01488874
 extern const float kPoint9;          // 0x013ec4b4

@@ -262,8 +262,8 @@ char   __cdecl FUN_006a1250(void* a, u32 b, void* c);  // 0x006a1250 SP::GetProp
 extern void*    g_16dda8c;   // 0x016dda8c
 extern void*    g_16e0d08;   // 0x016e0d08
 extern char     g_13ebb38[]; // 0x013ebb38  allocator name
-extern const float g_1471064;   // 0x01471064  (0.5f)
-extern float    g_13eb1bc;   // 0x013eb1bc  (-1.0f)
+static const float g_1471064 = 0.5f;   // 0x01471064  (0.5f)
+static const float g_13eb1bc = -1.0f;   // 0x013eb1bc  (-1.0f)
 typedef unsigned int uintptr_t;
 void* __cdecl operator_new_sp(unsigned size, const char* name,
                               int a, int b, void* c, int d);   // 0x00f473a0
@@ -668,7 +668,7 @@ static inline cEmpire_s0106_4990* empireFromC(void* p) { return (cEmpire_s0106_4
 // ---- items of slice s01064990 end
 
 // ---- items of slice s00c32980 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13f1cac;    // 0x013f1cac
+static const float g_13f1cac = 50.0f;    // 0x013f1cac
 extern "C" char g_1667bac[];  // 0x01667bac  eastl::gEmptyString16
 extern char  g_13ef094[];  // 0x013ef094  base vtable
 extern char  g_13eb938[];  // 0x013eb938  base vtable

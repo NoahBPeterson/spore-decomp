@@ -26,9 +26,9 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // unnamed retail callees and globals (address in the comment)
-extern float g_1485720;    // 1.0f
-extern float g_13ec4d0;
-extern float g_13ebca0;
+static const float g_1485720 = 1.0f;    // 1.0f
+static const float g_13ec4d0 = 100.0f;
+static const float g_13ebca0 = 0.0001f;
 
 // ---- items of slice s01016540 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -37,9 +37,6 @@ typedef unsigned short u16;
 void* __cdecl   FUN_00b3d470();                         // 0x00b3d470
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 float  __cdecl  FUN_01041cd0(float a, float b, float c);  // 0x01041cd0 (ret 0xc)
-extern float g_1485720;    // 1.0f
-extern float g_13ec4d0;
-extern float g_13ebca0;
 struct Vec3 { float x, y, z; };
 struct Property {
     u8  pad_00[0x12];
@@ -681,13 +678,13 @@ class cSPSpacePlanetCameraController_s0101_80e0 {
 
 // ---- items of slice s01019f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sqrt(double);
-extern const float kFloatOne;           // 0x01485720 (_HK_REAL_ONE)
+static const float kFloatOne = 1.0f;           // 0x01485720 (_HK_REAL_ONE)
 extern const float kFacingDefaultX;     // 0x016dd444
 extern const float kFacingDefaultY;     // 0x016dd448
 extern const float kFacingDefaultZ;     // 0x016dd44c
-extern const float kCamDistance;        // 0x01465544 (1000.0f)
-extern const float kCamFOV;             // 0x013f1cac (50.0f)
-extern const float kCamMaxZoom;         // 0x01488874 (0.1f)
+static const float kCamDistance = 500.0f;        // 0x01465544 (1000.0f)
+static const float kCamFOV = 50.0f;             // 0x013f1cac (50.0f)
+static const float kCamMaxZoom = 0.1f;         // 0x01488874 (0.1f)
 extern char vtbl_BehaviorMessage[];     // 0x013eb90c (UI::BehaviorMessage base vtable)
 extern char vtbl_SlotMessage[];         // 0x013eb844 (SlotMessage derived vtable)
 extern const float kEffectMaxDistance;  // 0x013fec70 (1500.0f)

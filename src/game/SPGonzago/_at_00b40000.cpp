@@ -15,11 +15,11 @@ extern unsigned int sPhantomKeyGuard, sPhantomKey, sCollisionPhantomKeyGuard, sC
 extern float gForceScale;
 extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
 	g_1569678, g_1569680, g_1569684, g_1569688, g_156968c, g_1569690, g_1569694;
-extern float g_hkRealOne;                  // 0x01485720
-extern float g_013eb960;                   // 0x013eb960
-extern float g_01470f1c;                   // 0x01470f1c
-extern float g_013ec4d0;                   // 0x013ec4d0
-extern float g_013f1cac;                   // 0x013f1cac
+static const float g_hkRealOne = 1.0f;                  // 0x01485720
+static const float g_013eb960 = 0.01f;                   // 0x013eb960
+static const float g_01470f1c = 2.0f;                   // 0x01470f1c
+static const float g_013ec4d0 = 100.0f;                   // 0x013ec4d0
+static const float g_013f1cac = 50.0f;                   // 0x013f1cac
 extern float g_f167eb78, g_f167eb7c, g_f167eb80, g_f167eb84;   // 0x0167eb78..
 extern float g_f15695fc;   // 0x015695fc
 extern float g_f15695f8;   // 0x015695f8
@@ -153,11 +153,6 @@ extern float g_156964c, g_1569650, g_1569654, g_156965c, g_15695f0, g_15695f4,
 	g_1569678, g_1569680, g_1569684, g_1569688, g_156968c, g_1569690, g_1569694;
 struct SphereTuning { uint8 pad0[0xa8]; float fA8; float fAC; float fB0; float fB4; int iB8; };
 extern SphereTuning* g_pTuning;            // 0x0167eb70
-extern float g_hkRealOne;                  // 0x01485720
-extern float g_013eb960;                   // 0x013eb960
-extern float g_01470f1c;                   // 0x01470f1c
-extern float g_013ec4d0;                   // 0x013ec4d0
-extern float g_013f1cac;                   // 0x013f1cac
 extern float g_f167eb78, g_f167eb7c, g_f167eb80, g_f167eb84;   // 0x0167eb78..
 extern float g_f15695fc;   // 0x015695fc
 extern float g_f15695f8;   // 0x015695f8
@@ -1333,11 +1328,11 @@ extern void  __cdecl FUN_00b539e0(void* p);
 extern void  __cdecl FUN_00b43710(void* p);
 extern void  __cdecl FUN_00b47ee0(void* p);
 extern void  __cdecl FUN_00b475b0(void** pBegin, void** pEnd, void* pRandom);
-extern const float g_1488874;    // 0x01488874  0.1f
-extern const float g_13eb8a0;    // 0x013eb8a0  0.25f
-extern const float g_13f7344;    // 0x013f7344  0.95f
+static const float g_1488874 = 0.1f;    // 0x01488874  0.1f
+static const float g_13eb8a0 = 0.25f;    // 0x013eb8a0  0.25f
+static const float g_13f7344 = 0.95f;    // 0x013f7344  0.95f
 extern const float g_1470f1c;    // 0x01470f1c  2.0f
-extern const float g_1471064;    // 0x01471064  0.5f
+static const float g_1471064 = 0.5f;    // 0x01471064  0.5f
 extern void __cdecl operator_delete__(void* p);                  // 0x00f47380
 #pragma intrinsic(sqrt)
 typedef unsigned int  uint;
@@ -1750,9 +1745,9 @@ extern "C" bool __stdcall FUN_00b489d0(void* a, void* b, float* delta, float dis
 extern "C" bool __stdcall FUN_00b45540(void* a, void* b, void* c, void* d, void* e); // 0xb45540
 extern "C" void* __cdecl FUN_00b41ea0(void* first, void* last, void* key, unsigned flags); // 0xb41ea0
 extern "C" char __cdecl FUN_00b3fc80(void* node); // 0xb3fc80
-extern float g_13f51ac;             // -FLT_MAX
+static const float g_13f51ac = -3.4028234663852886e+38f;             // -FLT_MAX
 extern float g_167eb8c, g_167eb90, g_167eb94;
-extern float g_1485720;             // 1.0f
+static const float g_1485720 = 1.0f;             // 1.0f
 struct Vec3_s00b4_a720 {
     float x, y, z;
     Vec3_s00b4_a720() {}
@@ -2049,8 +2044,8 @@ extern void  __cdecl  FUN_00b4b910(uint mode);
 // ---- items of slice s00b4b590 end
 
 // ---- items of slice s00b4d220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_oneF;                     // 0x01485720  (1.0f)
-extern float g_scale3f;                  // 0x013f6bf8
+static const float g_oneF = 1.0f;                     // 0x01485720  (1.0f)
+static const float g_scale3f = 0.033333335f;                  // 0x013f6bf8
 extern char  g_useSabotage;              // 0x0167ecd8
 extern char* g_physObj;                  // 0x0167ecd0
 typedef signed   int   i32;
@@ -2086,10 +2081,10 @@ struct HkObj {
 
 // ---- items of slice s00b4e1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_pi;        // 0x01569b18  (3.14159f)
-extern float g_third;     // 0x013f26dc  (0.33333334f)
-extern float g_three;     // 0x013eb95c  (3.0f)
+static const float g_third = 0.33333334f;     // 0x013f26dc  (0.33333334f)
+static const float g_three = 3.0f;     // 0x013eb95c  (3.0f)
 extern float g_one;       // 0x015695f8  (1.0f)
-extern float g_two;       // 0x01470f1c  (2.0f)
+static const float g_two = 2.0f;       // 0x01470f1c  (2.0f)
 extern float g_eps;       // 0x014612dc  (1.5258789e-05f)
 extern float g_thr1;      // 0x01569ae8  (1.0f)
 extern float g_thr400;    // 0x01569aec  (400.0f)
@@ -2537,7 +2532,7 @@ struct ObjFFB0 {
 // ---- items of slice s00b4fd80 end
 
 // ---- items of slice s00b4c270 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13f9428;         // 0x013f9428  per-tick scale (0.001f)
+static const float g_13f9428 = 0.001f;         // 0x013f9428  per-tick scale (0.001f)
 extern int   g_167ecd0;         // 0x0167ecd0
 extern void* g_164dc58;         // 0x0164dc58  pointer cell (dereferenced)
 extern char  g_15d9c68;         // 0x015d9c68  default target constant address

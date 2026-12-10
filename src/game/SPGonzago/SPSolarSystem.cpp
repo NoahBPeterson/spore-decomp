@@ -127,8 +127,8 @@ struct Record56Vector
 
 // ---- items of slice s00c84120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float gDefault;                 // 0x014853bc
-extern float gCase1;                   // 0x01477fc0
-extern float gCase23;                  // 0x013ec4d0
+static const float gCase1 = 300.0f;                   // 0x01477fc0
+static const float gCase23 = 100.0f;                  // 0x013ec4d0
 namespace Simulator {
 struct cPtrVector {
     void* mpBegin;                                           // +0x00
@@ -183,7 +183,7 @@ struct PropDesc {
 
 // ---- items of slice s00c830f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" uint8_t g_1579d78;                             // 0x01579d78
-extern float g_147346c;                                   // 0x0147346c
+static const float g_147346c = 3.4028234663852886e+38f;                                   // 0x0147346c
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
                    const char* file, int line);                                   // 0x00f473a0
 void operator delete[](void* p);                                                 // 0x00f47380
@@ -1212,7 +1212,7 @@ bool GetFloatProperty(PropertyList_s00c8_41a0* list, unsigned int id, float* out
 // ---- items of slice s00c841a0 end
 
 // ---- items of slice s00c842a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gScale;                   // 0x01473464
+static const float gScale = 0.017453292f;                   // 0x01473464
 struct PropertyList_s00c8_42a0 {
     virtual void v0();
     virtual void v1();
@@ -1229,7 +1229,7 @@ extern PropertyList_s00c8_42a0** gStarProperties_s00c8_42a0; // 0x01694c54
 // ---- items of slice s00c842a0 end
 
 // ---- items of slice s00c84420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gHeight;     // 0x13ec4d8  90.0f
+static const float gHeight = 90.0f;     // 0x13ec4d8  90.0f
 void  __cdecl c8b470(int type, int* a, int* b);  // 0x00c8b470
 float __cdecl GetStarTuning(int type);           // 0x00c841a0
 struct Vec3 {
@@ -1260,7 +1260,7 @@ extern float __cdecl FUN_01034630(void* pSizeSource, float fDistance,
 extern float gBodyColorR;                                       // 0x01694c94
 extern float gBodyColorG;                                       // 0x01694c98
 extern float gBodyColorB;                                       // 0x01694c9c
-extern float g_f01485720;                                       // 0x01485720 (default body radius)
+static const float g_f01485720 = 1.0f;                                       // 0x01485720 (default body radius)
 struct cSPMatrix3_s00c8_4950 {                                 // 36-byte 3x3 matrix
     float m[9];
     void Assign(const void* pSource);               // 0x0041cb40

@@ -327,8 +327,8 @@ struct StampSpan {
 };
 extern "C" int FUN_00685450(int maxVal, int *pCoord, int count, StampSpan *pOut); // 0x685450
 extern "C" float acosf(float);
-extern const float kHalf;     // 0x1471064 = 0.5f
-extern const float kNegOne;   // 0x13eb1bc = -1.0f
+static const float kHalf = 0.5f;     // 0x1471064 = 0.5f
+static const float kNegOne = -1.0f;   // 0x13eb1bc = -1.0f
 // ---- items of slice s00b80630 end
 
 // ---- items of slice s00b85380 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2018,7 +2018,7 @@ Vector3_s00b8_4270__g8 gNoSurfacePosition;                                 // po
 // ---- items of slice s00b84270_g8 end
 
 // ---- items of slice s00b815a0_match begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kVectorEpsilon;
+static const float kVectorEpsilon = 1e-08f;
 namespace SP {
 struct Quat_s00b8_15a0__match {
   float x, y, z, w;

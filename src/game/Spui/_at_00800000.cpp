@@ -59,8 +59,8 @@ extern "C" void* dbgnew(unsigned size, const void* data, int a, int b, const cha
 extern "C" void*  GetUTFManager();                         // 0x00957f30
 extern "C" void*  GetUIAllocator();                        // 0x009512c0
 extern "C" void*  op_new(unsigned size, int align, const char* name, void* alloc); // 0x009512d0
-extern float       g_half_1471064;   // 0x01471064
-extern float       g_zero_13eb1bc;   // 0x013eb1bc
+static const float g_half_1471064 = 0.5f;   // 0x01471064
+static const float g_zero_13eb1bc = -1.0f;   // 0x013eb1bc
 struct WM {
     virtual void w0();                              // +0x00
     virtual void* w1();                             // +0x04
@@ -166,7 +166,7 @@ struct ModalBind {
 void __fastcall FUN_00809e40(HelperObj* self);  // 0x00809e40 (stays in the slice: not this object's)
 
 // ---- items of slice s0080a700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_const_13ef548;
+static const float g_const_13ef548 = 1000000.0f;
 struct Ref {
     virtual void AddRef();     // +0
     virtual void Release();    // +4

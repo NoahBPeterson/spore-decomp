@@ -1290,7 +1290,7 @@ using SP::IAuthService;
 
 // ---- items of slice s00602940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyStr16[2];                          // 0x01667bac
-    extern float gF1485720; // 0x01485720
+    static const float gF1485720 = 1.0f; // 0x01485720
     extern float gF151d728; // 0x0151d728
 namespace EA {
 namespace ResourceMan {

@@ -2849,8 +2849,8 @@ void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax)
 }
 
 // @ 0x0071d2f0
-extern const float g_1485720;   // 0x01485720 (1.0f)
-extern const float g_1488874;   // 0x01488874 (0.1f)
+static const float g_1485720 = 1.0f;   // 0x01485720 (1.0f)
+static const float g_1488874 = 0.1f;   // 0x01488874 (0.1f)
 extern const float g_13eb964;   // 0x013eb964 (-0.1f)
 void __cdecl CreateMesh_d2f0(IVt* self, float size)
 {

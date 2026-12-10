@@ -78,10 +78,10 @@ using rw::graphics::VertexDescriptor;
 extern const uint32_t kTextureExtractorMessageIDs[];                 // 0x0150cad8
 extern unsigned g_softStateUpdated;                                  // 0x016f9110
 extern const VertexDescriptor* g_vertexDescriptor;                   // 0x016f65a0
-extern const float kOne;                                             // 0x01485720
+static const float kOne = 1.0f;                                             // 0x01485720
 extern const float kZero;                                            // 0x01485378
-extern const float kDefaultDiffScale;                                // 0x01486110
-extern const float kDiffDivisor;                                     // 0x013eb95c
+static const float kDefaultDiffScale = 5.0f;                                // 0x01486110
+static const float kDiffDivisor = 3.0f;                                     // 0x013eb95c
 extern cSPVector3 kSkinPaintUserColors[];                            // 0x015df0f0
 extern SP::cDirectPropertyList* gAppProperties;                      // 0x015df0f0 vicinity
 extern SP::cStaticBufferDraw* gStaticBufferDraw;                     // 0x015ddc84

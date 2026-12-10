@@ -262,7 +262,7 @@ GameNounManager* NounManager();                          // 0x00b3d300
 // ---- items of slice s00c9d230 end
 
 // ---- items of slice s00c9c1b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13f9428;                              // 0.001
+static const float g_13f9428 = 0.001f;                              // 0.001
 extern float g_01581354;                             // read by SpawnToolIcon (0x00c9cfd0)
 extern const float kTimeSinceCreationUnset = FLT_MAX;   // FLT_MAX, returned while the timer is stopped
 extern void** g_13f94d4;                             // cCombatant interface id (address)
@@ -396,7 +396,7 @@ extern const uint32_t kPropAbilityList;     // 0157c5a8
 extern const uint32_t kPropM30;             // 0157c5ac
 extern const uint32_t kPropM34;             // 0157c5b0
 extern const uint32_t kPropM3c;             // 0157c5b4
-extern const char kNameFormat[];            // 0x013f5b98
+static const char kNameFormat[] = "%s";            // 0x013f5b98
 struct ResourceKey {
     uint32_t instance, type, group;
     ResourceKey() {}

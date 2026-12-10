@@ -1163,8 +1163,8 @@ struct IPos_ac0730 {
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual float* GetPosition();   // +0x2c
 };
-extern "C" float g_13eb960;   // 0x013eb960  +0.01
-extern "C" float g_140ced4;   // 0x0140ced4  -0.01
+static const float g_13eb960 = 0.01f;   // 0x013eb960  +0.01
+static const float g_140ced4 = -0.01f;   // 0x0140ced4  -0.01
 
 // @ 0x00ac0730
 int ThiscallStub::FUN_00ac0730(void* a, void* b)
@@ -1195,8 +1195,8 @@ int ThiscallStub::FUN_00ac0810(void* a, void* b)
 {
     float* self = (float*)this;
     extern float* __fastcall cCivData_GetCities(void*); // 0x5c65e0
-    extern float g_1459c48; // +1.5258789e-05
-    extern float g_13f89b8; // -1.5258789e-05
+    static const float g_1459c48 = 1.5258789e-05f; // +1.5258789e-05
+    static const float g_13f89b8 = -1.5258789e-05f; // -1.5258789e-05
     float* pa = cCivData_GetCities(a);
     float dxa = self[0] - pa[0];
     float dya = self[1] - pa[1];

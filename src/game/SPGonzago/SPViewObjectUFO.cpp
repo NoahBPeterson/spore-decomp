@@ -510,7 +510,7 @@ void __cdecl cGonzagoTimer_Construct();          // 0x00b63890
 // ---- items of slice s00e998d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
 extern float   g_distEpsilon;        // @0x15a8b4c
-extern float   g_normEpsilon;        // @0x13ec4b8
+static const float g_normEpsilon = 1e-08f;        // @0x13ec4b8
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -682,9 +682,9 @@ struct cSPUFOGfx_s00e9_98d0 {
 
 // ---- items of slice s00e97bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetActivePlanet();                       // 0x01021260
-extern "C" float gDetailRatioHalf;                    // 0x01471064 (0.5f)
-extern "C" float gDetailRatioThird;                   // 0x013ef568 (0.33f)
-extern "C" float gDetailRatioFifth;                   // 0x013ec480 (0.2f)
+static const float gDetailRatioHalf = 0.5f;                    // 0x01471064 (0.5f)
+static const float gDetailRatioThird = 0.33f;                   // 0x013ef568 (0.33f)
+static const float gDetailRatioFifth = 0.2f;                   // 0x013ec480 (0.2f)
 extern "C" void* __cdecl GetMissionMgr();             // 0x00feb9f0
 extern "C" uint32_t __cdecl FUN_00c4cb90(void* a, void* b);   // 0x00c4cb90
 struct SimPlanetOrbitView;

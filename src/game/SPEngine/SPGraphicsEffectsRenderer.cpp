@@ -557,8 +557,8 @@ extern void   f777ae0(int, int, int);
 extern void   f7789d0();
 extern void   f7a3e60(int, int);
 extern float  g1533c74;
-extern float  g1471064;
-extern float  g1470f1c;     // 0x01470f1c
+static const float g1471064 = 0.5f;
+static const float g1470f1c = 2.0f;     // 0x01470f1c
 extern float  g1533c98;
 extern float  g1533c9c;
 extern float  g1533ca0;
@@ -2002,7 +2002,7 @@ struct RefIface {
     virtual void AddRef();       // 0x00
     virtual void Release();      // 0x04
 };
-extern const char g_13ebb38[];   // 0x013ebb38 allocator.h path
+static const char g_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // 0x013ebb38 allocator.h path
 extern "C" RefIface** __cdecl FUN_0042f5b0(RefIface** first, RefIface** last, RefIface** dest);   // 0x0042f5b0 copy_backward with AddRef/Release
 struct S8 {
     char mBytes[0x30d80];

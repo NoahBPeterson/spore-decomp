@@ -206,7 +206,7 @@ struct CResourceProjectileW2 {
 
 // ---- items of slice s00cb44b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1em5;                          // 0x01475160
-extern float g_1em3;                          // 0x013f9428
+static const float g_1em3 = 0.001f;                          // 0x013f9428
 typedef unsigned int   uint;
 struct Vector3 { float x, y, z; };
 struct RefCounted {
@@ -704,8 +704,8 @@ extern "C" float __fastcall FUN_00ce6940(void* self);                           
 extern "C" unsigned int __fastcall RandomUint32Uniform(void* self, unsigned int n);  // 0x00a68fb0
 extern "C" void __fastcall FUN_00ad92d0(void* vec);                               // 0x00ad92d0 eastl::vector dtor
 extern void* gMathRandom;                                                        // 0x01601760
-extern float DAT_01485720;      // _HK_REAL_ONE
-extern float DAT_013ec4d0;
+static const float DAT_01485720 = 1.0f;      // _HK_REAL_ONE
+static const float DAT_013ec4d0 = 100.0f;
 extern float DAT_0169aa18;
 extern float DAT_0169aa1c;
 extern float DAT_0169aa20;
@@ -1746,11 +1746,11 @@ public:
 // ---- items of slice s00cb7e50 end
 
 // ---- items of slice s00cba050 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01470f1c;                     // 0x01470f1c  2.0f   guide arrival radius
-extern float DAT_01486110;                     // 0x01486110  5.0f   ICBM ground clearance
+static const float DAT_01470f1c = 2.0f;                     // 0x01470f1c  2.0f   guide arrival radius
+static const float DAT_01486110 = 5.0f;                     // 0x01486110  5.0f   ICBM ground clearance
 extern float DAT_0147515c;                     // 0x0147515c  FLT_MAX
-extern float DAT_01471064;                     // 0x01471064  0.5f   radius half
-extern float DAT_013eeda0;                     // 0x013eeda0  8.0f   radius scale
+static const float DAT_01471064 = 0.5f;                     // 0x01471064  0.5f   radius half
+static const float DAT_013eeda0 = 8.0f;                     // 0x013eeda0  8.0f   radius scale
 struct Matrix3Rows { float m[3][3]; };
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_pf)(void*, float);
@@ -1947,7 +1947,6 @@ extern "C" int vtbl_0145dca8[];   // 0x0145dca8
 extern "C" int vtbl_01476350[];   // 0x01476350
 extern "C" int vtbl_01476240[];   // 0x01476240
 extern "C" int vtbl_01476214[];   // 0x01476214
-extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
 extern "C" int PTR_FUN_013f94d4[];                                   // 0x013f94d4
 void __fastcall SP_cGameData_ctor(void* self);            // 0x00b18660
 void __fastcall FUN_00c43860(void* self);                 // 0x00c43860

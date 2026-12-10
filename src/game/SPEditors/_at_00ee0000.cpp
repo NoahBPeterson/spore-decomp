@@ -1216,7 +1216,7 @@ public:
 
 // ---- items of slice s00ee6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*    DAT_015fd918;         // 0x15fd918 app property list (also 0x15ac72c key)
-extern const char DAT_013f6b3c[];     // 0x13f6b3c allocator name
+static const char DAT_013f6b3c[] = "UI";     // 0x13f6b3c allocator name
 extern "C" EA::ResourceMan::Key g_15ac72c;                                                       // 0x015ac72c
 struct cXPicker {
     cXPicker();                                                                              // 0x005a5a50
@@ -2397,7 +2397,7 @@ int gDefaultLookupValue;
 int gNoColor = -1;
 int gDefaultColor = 0xffaabeff;
 extern char  DAT_015acb40;
-extern float g_1485720;     // 1.0f
+static const float g_1485720 = 1.0f;     // 1.0f
 float gTierSmallMin, gTierSmallMax, gTierMediumMin, gTierMediumMax, gTierLargeMin, gTierLargeMax;
 float gClampMinGroupA, gClampMaxGroupA, gClampMinGroupB, gClampMaxGroupB;
 float gPickRadiusMargin = 0.5f;
@@ -2408,7 +2408,7 @@ extern "C" int       FUN_00eec760(int*, int);
 extern "C" unsigned  FUN_00eec870(int);
 extern "C" void*     FUN_00eeca60(void* out, const void* in);
 extern "C" bool      GetPropertyT(void* list, unsigned hash, void* out);   // 0x0040cf10
-extern const char aSimulator_013f09b4[];            // 0x013f09b4 "Simulator"
+static const char aSimulator_013f09b4[] = "Simulator";            // 0x013f09b4 "Simulator"
 extern "C" bool FUN_005bf0e0(int, int**);
 #define VCF(p,off)      (((float (__thiscall*)(void*))     VTP(p)[(off)/4])((void*)(p)))
 #define VCP(p,off)      (((float* (__thiscall*)(void*))    VTP(p)[(off)/4])((void*)(p)))

@@ -586,8 +586,8 @@ struct Mat16 { float m[16]; };
 // ---- items of slice s007b55f0 end
 
 // ---- items of slice s007b6570 begin
-extern float kOne;                  // 0x01485720
-extern float g_1485720;
+static const float kOne = 1.0f;                  // 0x01485720
+static const float g_1485720 = 1.0f;
 extern int g_16f8b10[16];
 extern int g_16f8c70[16];
 extern float kAvoidDistanceScale;                              // 0x013ec4b4
@@ -595,7 +595,7 @@ extern float kVectorEpsilon;                                   // 0x013ec4b8
 extern float kFitPaddingScale;                                 // 0x0140ffc8
 extern float kFitNearPlane;                                    // 0x013eb960
 extern float kMaxFitIterations;                                // 0x0140f7ac
-extern float kHalf;                                            // 0x01471064
+static const float kHalf = 0.5f;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; struct cViewer_s007b_6570;
 struct GfxA {
     virtual void v00();
@@ -2305,8 +2305,8 @@ __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s007bced0 end
 
 // ---- items of slice s007bde20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_fFltMax;      // [0x140fd1c]
-extern float g_fNegFltMax;   // [0x13f51ac]
+static const float g_fFltMax = 3.4028234663852886e+38f;      // [0x140fd1c]
+static const float g_fNegFltMax = -3.4028234663852886e+38f;   // [0x13f51ac]
 extern float g_fVecX;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
@@ -3477,7 +3477,6 @@ namespace SPL {
 struct Mat3 { float m[9]; void Assign(const void* src); };      // 0x0041CB40 (thiscall, ret 4)
 extern const float kMat3Src[9];                                  // 0x01635788
 extern const float kTransPos[3];                                 // 0x01635648
-extern const float kOne;                                         // 0x01485720
 struct Xform {
     unsigned short mFlags;
     unsigned short mCount;

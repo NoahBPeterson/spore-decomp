@@ -26,7 +26,7 @@ float gEventFadeDuration;         // shade-alpha animation length
 extern float g_016a0adc;         // iconic-mode threshold
 float gEventFadeDelay;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
-extern float g_013eb1bc;         // -1.0f
+static const float g_013eb1bc = -1.0f;         // -1.0f
 extern float g_01477fbc;         // 100.0f
 extern wchar_t g_01667bac[];     // eastl empty string storage
 extern const char g_015d9c70;
@@ -34,7 +34,7 @@ extern const char g_015d9c70;
 
 // ---- items of slice s00dd5a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_016a095c;      // iconic-mode image layout id
-extern float g_01486110;         // +5.0 area padding
+static const float g_01486110 = 5.0f;         // +5.0 area padding
 struct Object {
     virtual int AddRef();          // +0x00 slot 0
     virtual int Release();         // +0x04 slot 1
@@ -420,7 +420,7 @@ struct cSPUIEventLog_s00dd_6a70 {
 
 // ---- items of slice s00dd4b20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t gEventLogItemName[];                          // 0x0147cdf0
-extern const char gEventLogLayoutName[];                           // 0x0147ce0c
+static const char gEventLogLayoutName[] = "UI/EventLogItemLayout";                           // 0x0147ce0c
 struct ChildIter {
     void* mpNode;
     ChildIter() : mpNode(0) {}

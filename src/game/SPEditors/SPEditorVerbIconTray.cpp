@@ -594,7 +594,7 @@ bool GetPropertyAsText(cPropertyList_s005e_7830* list, uint32_t id, cString_s005
 }
 extern "C" char* g_15ee298;                            // 0x015ee298 text-substitution table
 extern "C" const wchar_t g_13f01bc[];                  // 0x013f01bc number format
-extern "C" const float g_13f9428;                      // 0x013f9428 0.001f
+static const float g_13f9428 = 0.001f;                      // 0x013f9428 0.001f
 extern "C" const float g_13eb95c;                      // 0x013eb95c dampen limit
 extern "C" const float g_13f967c;                      // 0x013f967c
 extern "C" const float g_13f9678;                      // 0x013f9678
@@ -1277,7 +1277,7 @@ bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
 
 // @ 0x005e7390
 namespace SP {
-extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern "C" char g_13ebb38[];                // 0x013ebb38 EASTL allocator name
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744 (memcpy thunk)
 extern "C" void* __cdecl FUN_011e073e(void* dst, int value, unsigned int n);         // 0x011e073e (memset thunk)

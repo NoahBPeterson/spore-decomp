@@ -12,9 +12,9 @@ extern "C" char g_1432218[];
 #include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kScale31;      // 0x014321FC (31.0f)
-extern const float kScale63;      // 0x014321F8 (63.0f)
-extern const float kRoundHalf;    // 0x01471064 (0.5f)
+static const float kScale31 = 31.0f;      // 0x014321FC (31.0f)
+static const float kScale63 = 63.0f;      // 0x014321F8 (63.0f)
+static const float kRoundHalf = 0.5f;    // 0x01471064 (0.5f)
 
 // ---- items of slice s008a47f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3 { float x, y, z; };
@@ -22,9 +22,6 @@ static inline Vec3 Load(const Vec3* a, int i) { return a[i]; }
 static inline Vec3 Scale(const Vec3& a, float s) { Vec3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
 static inline Vec3 AddScaled(const Vec3& a, const Vec3& p, float s) { Vec3 r; r.x = p.x * s + a.x; r.y = p.y * s + a.y; r.z = p.z * s + a.z; return r; }
 static inline Vec3 Sub(const Vec3& a, float x, float y, float z) { Vec3 r; r.x = a.x - x; r.y = a.y - y; r.z = a.z - z; return r; }
-extern const float kScale31;      // 0x014321FC (31.0f)
-extern const float kScale63;      // 0x014321F8 (63.0f)
-extern const float kRoundHalf;    // 0x01471064 (0.5f)
 // ---- items of slice s008a47f0 end
 
 // ---- items of slice s008a5700 begin (TODO(rewrite): local stubs, replace by canonical classes)

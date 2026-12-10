@@ -186,7 +186,7 @@ extern "C" void  operator_delete(void* p);                                      
 extern void* __stdcall SP_PlanetModel();                 // 0xb3d350
 extern void* __stdcall SP_GonzagoModelWorld();           // 0xb3d520
 extern void* __stdcall SP_EffectsManager();              // 0x67ddd0
-extern const char g_str_Simulator[];   // 0x13f09b4
+static const char g_str_Simulator[] = "Simulator";   // 0x13f09b4
 extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
@@ -850,7 +850,7 @@ extern float    DAT_0167eb94;
 float kEmptyBoundsMin = 3.402823466e+38f;   // FLT_MAX: start value of an empty bounding box
 extern float    DAT_01461154;   // 1.5258789e-05f
 extern float    DAT_013f51ac;   // -FLT_MAX
-extern float    DAT_01485720;   // 1.0f
+static const float DAT_01485720 = 1.0f;   // 1.0f
 struct Matrix33
 {
     float m[9];

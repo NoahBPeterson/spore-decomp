@@ -491,7 +491,7 @@ static __forceinline void transformPoints(const hkTransform_s0111_2950& t, const
 
 // ---- items of slice s01114370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;   // 0x01485378
-extern const float kOne;    // 0x01485720
+static const float kOne = 1.0f;    // 0x01485720
 class hkBool_s0111_4370 { public:
     char m_bool;
     hkBool_s0111_4370() {}
@@ -1266,8 +1266,8 @@ typedef hkInplaceArray<WeightedLine, 16> LineArray;   // 0x14c bytes, 0x150 on t
 // ---- items of slice s0111d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float __cdecl FUN_0120ac90(float x);                                  // 0x0120ac90  hkFloor
 extern int   __cdecl FUN_0120ad30(float x);                                  // 0x0120ad30  hkFloatToInt
-extern float g_01488874;   // 0x1488874   0.1f
-extern float g_013eb964;   // 0x13eb964  -0.1f
+static const float g_01488874 = 0.1f;   // 0x1488874   0.1f
+static const float g_013eb964 = -0.1f;   // 0x13eb964  -0.1f
 struct MoppCodeWriter
 {
     char pad00[0x0c];

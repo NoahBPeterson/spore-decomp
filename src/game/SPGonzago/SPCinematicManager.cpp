@@ -79,8 +79,8 @@ struct WString {
     void Erase(wchar_t* first, wchar_t* last);                     // 0x0042e2f0
 };
 
-extern const char g_EditorName[];     // "Editor"
-extern const char g_AllocatorHdr[];   // ".../EASTL/include/EASTL/allocator.h"
+static const char g_EditorName[] = "Editor";     // "Editor"
+static const char g_AllocatorHdr[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // ".../EASTL/include/EASTL/allocator.h"
 typedef uint16_t wchar16;
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags,
                                        int align, const char* file, int line);

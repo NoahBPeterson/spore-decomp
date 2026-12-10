@@ -56,7 +56,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
-extern const char hkMonitorTimerEndTag[];           // 0x0149cc34
+static const char hkMonitorTimerEndTag[] = "Et";           // 0x0149cc34
 typedef float hkReal;
 struct __declspec(align(16)) hkVector4_s010c_2890          // 16 bytes, HK_ALIGN16
 {
@@ -216,7 +216,7 @@ class hkCdBody_s010c_3860
 // ---- items of slice s010c44d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkMonitorStreamCurTls;   // 0x016e42a4
 extern const char    hkTimerEnd[];              // 0x0149cc34 (timer end marker)
-extern const char    hkTtrcTriangle[];          // 0x014a3c30 ("TtrcTriangle")
+static const char hkTtrcTriangle[] = "TriangleShp";          // 0x014a3c30 ("TtrcTriangle")
 extern "C" void hkArrayUtil_grow(void* array, int elemSize);                  // 0x0107f530
 extern "C" void hkArrayUtil_reserveExactly(void* array, int n, int elemSize); // 0x0107f4a0
 #pragma pack(push, 4)

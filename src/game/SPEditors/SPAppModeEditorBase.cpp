@@ -3704,8 +3704,8 @@ struct CharVec { char* mpBegin; char* mpEnd; };
 
 // ---- items of slice s0057f6c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString[];   // 0x01667bac
-extern const float kPainterRangeMin;   // 0x013ec478
-extern const float kPainterRangeMax;   // 0x013f0318
+static const float kPainterRangeMin = 0.05f;   // 0x013ec478
+static const float kPainterRangeMax = 0.028f;   // 0x013f0318
 template <class T> inline void intrusive_ptr_add_ref(T* p) { p->AddRef(); }
 template <class T> inline void intrusive_ptr_release(T* p) { p->Release(); }
 template <class T> class intrusive_ptr {

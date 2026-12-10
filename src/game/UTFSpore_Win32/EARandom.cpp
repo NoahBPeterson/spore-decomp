@@ -28,7 +28,7 @@ unsigned int EA::Random::RandomLinearCongruential::RandomUint32Uniform()
 // @ 0x009360d0
 double EA::Random::RandomLinearCongruential::RandomDoubleUniform()
 {    extern const float g_143e8d4;
-    extern const float g_1471064;
+    static const float g_1471064 = 0.5f;
     if (mnSeed == 0)
         mnSeed = (uint32_t)__rdtsc();
     uint32_t v = mnSeed * 0x278dde6d;

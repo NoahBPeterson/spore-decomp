@@ -110,7 +110,7 @@ void PauseStory(void* pSub);
 // ---- items of slice s0102df20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_key_016de7e4[];
 extern int g_TargetPlanetIndex;             // 0x15b751c
-extern const char k_Military_Planet[];      // 0x0149963c "SPG_SystemSurrender_Military_Planet"
+static const char k_Military_Planet[] = "SPG_SystemSurrender_Military_Planet";      // 0x0149963c "SPG_SystemSurrender_Military_Planet"
 typedef unsigned int uint;
 struct Vec3 { float x, y, z; };
 struct Quat { float x, y, z, w; };

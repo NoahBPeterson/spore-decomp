@@ -2229,7 +2229,7 @@ extern bool gbFlag16a0ee8;                                      // 0x016a0ee8
 extern bool gbFlag16a0e48;                                      // 0x016a0e48
 extern uint32_t gThemeIconCount;                                // 0x016a0db0
 extern const uint32_t kGUI_PanelButtonIDs[6];                   // 0x0147e4d8
-extern const float kRealOne;                                    // 0x01485720
+static const float kRealOne = 1.0f;                                    // 0x01485720
 struct Key {
     uint32_t mnA;                                               // 0x000
     uint32_t mnB;                                               // 0x004
@@ -3405,8 +3405,8 @@ struct Holder { char pad[8]; Sim* m8; };            // object taking the new Sim
 // ---- items of slice s00df2d80 end
 
 // ---- items of slice s00df5670 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float DAT_01486114;   // 0x01486114
-extern const float DAT_01485720;   // 0x01485720
+static const float DAT_01486114 = 2.5f;   // 0x01486114
+static const float DAT_01485720 = 1.0f;   // 0x01485720
 extern const float DAT_01486110;   // 0x01486110
 extern const float DAT_014853e0;   // 0x014853e0
 extern const float DAT_01471064;   // 0x01471064
@@ -4299,8 +4299,8 @@ extern "C" void* __fastcall FUN_00dda920(void* mem);                            
 extern "C" int   __stdcall  FUN_00b3d230(int v);                                                 // 0x00b3d230
 extern "C" void  __fastcall FUN_00b5e9a0(int v);                                                 // 0x00b5e9a0
 extern "C" void* __cdecl    FUN_006895b0();                                                      // 0x006895b0
-extern const char gSimulatorName[];   // "Simulator"          @ 0x013f09b4
-extern const char gPatchMgrName[];    // "UI/GGE/PatchManager" @ 0x0147d3a4
+static const char gSimulatorName[] = "Simulator";   // "Simulator"          @ 0x013f09b4
+static const char gPatchMgrName[] = "UI/GGE/PatchManager";    // "UI/GGE/PatchManager" @ 0x0147d3a4
 extern char gCheatArg;                // 0x0147d2ec
 extern unsigned char gFlag0c80;       // 0x016a0c80
 extern "C" unsigned __int64 __cdecl __rdtsc();

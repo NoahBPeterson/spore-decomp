@@ -25,7 +25,7 @@ extern "C" char g_147cc88[];
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyString16[];                            // 0x01667bac
-extern float gMinusOneFloat;                                        // 0x013eb1bc = -1.0f
+static const float gMinusOneFloat = -1.0f;                                        // 0x013eb1bc = -1.0f
 #include <math.h>
 #include <new>
 #include "EA/Stopwatch.h"
@@ -402,7 +402,6 @@ public:
 };
 void __fastcall TimelineSporepediaCardData_Ctor(void* pThis);        // 0x00642100 (ecx=this)
 void __fastcall TimelineSporepediaCardData_Dtor(void* pThis);        // 0x00642190 (ecx=this)
-extern float gMinusOneFloat;                                        // 0x013eb1bc = -1.0f
 struct cVGO_PredView {
     PV2 PV
     virtual void* PredSlot3();
@@ -651,10 +650,10 @@ extern float g_maxAngle;                                               // 0x016a
 extern float g_scaleLo, g_scaleHi;                                     // 0x016a0fd8 / 0x016a0fe8
 extern float g_dHi, g_dLo;                                             // 0x016a1018 / 0x016a1028
 extern float g_z;                                                      // 0x016a1038
-extern float g_maxE0;                                                  // 0x013eecd8
+static const float g_maxE0 = 20.0f;                                                  // 0x013eecd8
 extern char  g_boidGlobal;                                             // 0x016a0c00
-extern const float k_range50;                                          // 0x0147d244
-extern const float k_min35;                                            // 0x0147d240
+static const float k_range50 = 50.0f;                                          // 0x0147d244
+static const float k_min35 = 35.0f;                                            // 0x0147d240
 extern uint32_t      g_scanInit;                         // 0x016a0c78 (bit 0 = scratch list initialised)
 extern "C" int   atexit(void (*fn)(void));               // 0x011e07ef (lib_crt)
 extern "C" void* memcpy(void* dst, const void* src, unsigned int n);   // 0x011e0744 (lib_crt)

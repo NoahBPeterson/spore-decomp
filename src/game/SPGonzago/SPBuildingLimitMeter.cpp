@@ -7,7 +7,7 @@
 #pragma warning(disable : 4100)
 
 void* __cdecl FUN_00f473a0(unsigned size, const char* pName, int a, int b, int c, int d);  // 0x00f473a0 (operator new[])
-extern "C" const char g_13eb430[];                                                          // 0x013eb430 (editor allocation name)
+static const char g_13eb430[] = "Editor";                                                          // 0x013eb430 (editor allocation name)
 void* __cdecl FUN_00b6f0c0(unsigned id);                                                    // 0x00b6f0c0 (GetColor)
 unsigned __cdecl FUN_00458a40(void* pColor);                                                // 0x00458a40 (ColorRGBToU32)
 

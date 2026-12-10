@@ -277,11 +277,11 @@ extern "C" void* __cdecl FUN_00b3d300();                       // SP::NounManage
 extern "C" void* __cdecl FUN_00b5b800();                       // SP::GetCurrentGameMode
 extern "C" int   __cdecl FUN_00d99470(void* p);
 extern "C" float __cdecl FUN_00d99ac0(void* a, void* b, int c);
-extern "C" float g_1470f1c;    // 0x01470f1c  2.0f
+static const float g_1470f1c = 2.0f;    // 0x01470f1c  2.0f
 extern "C" float g_13ec480;    // 0x013ec480  0.2f
 extern const float kArrivalDistance;   // 0x01468908  2.1f
-extern "C" float g_1486110;    // 0x01486110  5.0f
-extern "C" float g_1471064;    // 0x01471064  0.5f
+static const float g_1486110 = 5.0f;    // 0x01486110  5.0f
+static const float g_1471064 = 0.5f;    // 0x01471064  0.5f
 extern "C" float g_1582f18;    // 0x01582f18
 #pragma warning(disable : 4100)
 typedef unsigned int u32;
@@ -1376,7 +1376,7 @@ struct cTribeModeStrategy {
 // ---- items of slice s00da1330 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_markerAngle;      // 0x01593470
 extern uint32_t g_vtxInit[3];    // 0x0169f32c
-extern const float kBehaviorFloatMax;                          // 0x0147c190
+static const float kBehaviorFloatMax = 3.4028234663852886e+38f;                          // 0x0147c190
 extern const float kSmallEpsilon;                      // 0x0147c194
 extern const float g_reactionTimer;                    // 0x0158132c
 Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);    // 0x0059aed0
@@ -2022,7 +2022,7 @@ extern "C" void* FUN_006782c0(void* first, void* last, void* dst);  // 0x006782c
 extern "C" float gDAT_158131c;                                   // 0x0158131c
 void* EAAllocate(unsigned int size, const char* name, int flags, int debugFlags, const char* file,
                  int line);                                        // 0x00f473a0
-extern const char g_13ebb38[];                                     // 0x013ebb38 EASTL allocator.h path
+static const char g_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                     // 0x013ebb38 EASTL allocator.h path
 void __cdecl EastlFree(void* p);                                   // 0x00f47380
 #define EASTL_FILE                                                            \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"

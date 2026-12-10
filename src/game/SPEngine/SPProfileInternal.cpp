@@ -9,7 +9,7 @@
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
-extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
+static const char g_allocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                      // 0x13ebb38 EASTL/allocator.h path
 extern wchar_t* g_regPath;                            // 0x152b344 SOFTWARE\Electronic Arts\... subkey path
 extern int g_maxAddonID;                              // 0x152b348
 extern "C" wchar_t* eastl_search(const wchar_t* f1, const wchar_t* l1, const wchar_t* f2, const wchar_t* l2);  // 0x5e8ff0
@@ -23,7 +23,6 @@ extern "C" void __cdecl WStr_Format(void* out, const wchar_t* fmt, ...);
 extern wchar_t gEmptyWString[];                       // 0x1667bac shared empty string
 extern "C" void EASTL_allocator_deallocate(void* p);  // 0xf47380
 extern "C" void* memcpy(void*, const void*, unsigned);  // E8 call (non-dllimport thunk)
-extern const char g_allocFile[];                      // 0x13ebb38 EASTL/allocator.h path
 extern wchar_t* g_regPath;                            // 0x152b344 SOFTWARE\Electronic Arts\... subkey path
 extern int g_maxAddonID;                              // 0x152b348
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags,

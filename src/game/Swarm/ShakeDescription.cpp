@@ -9,14 +9,14 @@
 extern void* const vtbl_14599ec;                  // 0x014599ec
 extern void* const vtbl_14599e8;                  // 0x014599e8
 extern void* const vtbl_13ef094;                  // 0x013ef094
-extern const float kOne_1485720;                  // 0x01485720
+static const float kOne_1485720 = 1.0f;                  // 0x01485720
 extern const float k63_14321f8;                   // 0x014321f8
 extern const float k9e84;                         // 0x01679e84
 extern const float k9e88;                         // 0x01679e88
 extern float* g_tabA_begin;                       // 0x01679e5c
 extern float* g_tabA_end;                         // 0x01679e60
 extern float* g_tabB_begin;                       // 0x01679e8c
-extern const char kSwarm[];                       // 0x013f1fdc
+static const char kSwarm[] = "Swarm";                       // 0x013f1fdc
 extern "C" double __cdecl sqrt(double);
 
 // ---- items of slice s00abd170 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -47,14 +47,12 @@ struct CTrans {
 extern void* const vtbl_14599ec;                  // 0x014599ec
 extern void* const vtbl_14599e8;                  // 0x014599e8
 extern void* const vtbl_13ef094;                  // 0x013ef094
-extern const float kOne_1485720;                  // 0x01485720
 extern const float k63_14321f8;                   // 0x014321f8
 extern const float k9e84;                         // 0x01679e84
 extern const float k9e88;                         // 0x01679e88
 extern float* g_tabA_begin;                       // 0x01679e5c
 extern float* g_tabA_end;                         // 0x01679e60
 extern float* g_tabB_begin;                       // 0x01679e8c
-extern const char kSwarm[];                       // 0x013f1fdc
 struct RandObj { double RandomDoubleUniform(); }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
 void* __cdecl EAAllocate(uint32_t sz, const char* name, int, int, int, int); // 0x00f473a0
@@ -89,7 +87,7 @@ extern RandObj g_random_16778dc;                  // 0x016778dc
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
-extern float g_hkRealOne;    // 0x1485720
+static const float g_hkRealOne = 1.0f;    // 0x1485720
 extern float g_noiseSeed;    // 0x1679f4c
 extern "C" void FUN_00abb820(void* dst, int count, void* src);
 extern "C" void FUN_00d018d0(void* first, void* last);

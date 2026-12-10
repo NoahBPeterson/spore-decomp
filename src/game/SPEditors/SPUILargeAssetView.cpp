@@ -10,8 +10,8 @@
 #include <stdio.h>
 
 // unnamed retail callees and globals (address in the comment)
-extern float gF13eb960;   // 0x013eb960
-extern float gF13ef580;   // 0x013ef580
+static const float gF13eb960 = 0.01f;   // 0x013eb960
+static const float gF13ef580 = 0.02f;   // 0x013ef580
 extern int   gVt140075c;  // 0x0140075c
 
 // ---- items of slice s0066afd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -37,8 +37,6 @@ struct cSPUILayout_s0066_afd0 {
 };
 void* __cdecl SP_AssetBrowser();                   // 0x00401030
 struct Prop { float* GetFloat(); };                // 0x0041ea70
-extern float gF13eb960;   // 0x013eb960
-extern float gF13ef580;   // 0x013ef580
 extern int   gVt140075c;  // 0x0140075c
 struct ColourCfg {
     void FUN_0066bd80(cSPUILayout_s0066_afd0* layout);
@@ -928,7 +926,7 @@ void __fastcall FUN_0066c370(void* self)
 // ---- the large asset view's message handlers and constructor body -----------------------------------------
 extern const char kUserTagFormat[];       // 0x014007c4  "tag:spore.com,2006:user/%I64u"
 extern const char kShareMessageText[];    // 0x01527f38
-extern float kHalf;                       // 0x01471064
+static const float kHalf = 0.5f;                       // 0x01471064
 extern void* vtLargeViewWinProcInit[];    // 0x013eb384 (transient, stored by the base constructors first)
 extern void* vtLargeViewAuxInit[];        // 0x01400744
 extern void* vtLargeViewRefCountInit[];   // 0x013ec458

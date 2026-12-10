@@ -59,7 +59,7 @@ struct OrderQueueEx {
   int      mFieldC;                                                                    // +0x0c
   void* PlayEx(uint32_t lo, uint32_t hi, float f, void* pTarget);                   // 0x00bc97f0
 };
-extern "C" const float g_1486110;                                                    // 0x01486110
+static const float g_1486110 = 5.0f;                                                    // 0x01486110
 char   __fastcall FUN_00c0c0e0(void* pCreature);       // 0x00c0c0e0
 void*  SP_NounManager();                               // SP::NounManager
 void*  SP_PlanetModel();                               // 0xb3d350

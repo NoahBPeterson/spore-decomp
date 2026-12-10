@@ -63,16 +63,16 @@ extern char gEmptyString8[2];                                           // 0x016
 extern wchar_t gEmptyString16[2];                                       // 0x01667bac
 extern const int kDefaultInt32;                                         // 0x015d1160
 extern const uint32_t kDefaultUInt32;                                   // 0x015d1164
-extern const float kQuarter;                                            // 0x013eb8a0
-extern const float kRect2W;                                             // 0x013eecd8
-extern const float kRect2H;                                             // 0x01419d38
-extern const float kRect1W;                                             // 0x01419d40
-extern const float kSpin80;                                             // 0x014763c4
-extern const float kBtn2Y;                                              // 0x0140c7a4
-extern const float kAdv30;                                              // 0x014853bc
-extern const float kRowAdvance;                                         // 0x01419dd4
-extern const float kEditW;                                              // 0x01477fbc
-extern const float kEditH;                                              // 0x013eecd8
+static const float kQuarter = 0.25f;                                            // 0x013eb8a0
+static const float kRect2W = 20.0f;                                             // 0x013eecd8
+static const float kRect2H = 10.0f;                                             // 0x01419d38
+static const float kRect1W = 60.0f;                                             // 0x01419d40
+static const float kSpin80 = 80.0f;                                             // 0x014763c4
+static const float kBtn2Y = 11.0f;                                              // 0x0140c7a4
+static const float kAdv30 = 30.0f;                                              // 0x014853bc
+static const float kRowAdvance = 210.0f;                                         // 0x01419dd4
+static const float kEditW = 200.0f;                                              // 0x01477fbc
+static const float kEditH = 20.0f;                                              // 0x013eecd8
 extern const wchar_t kBtnTextA[];                                       // 0x01419de8
 extern const wchar_t kBtnTextB[];                                       // 0x013faf54
 
@@ -2195,7 +2195,7 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
 }
 
 
-extern const char kTextEditName[];  // 0x01419dec
+static const char kTextEditName[] = "UI/UI/WinTextEdit";  // 0x01419dec
 void* __cdecl GetUIAllocator();     // 0x009512c0
 void* __cdecl AllocUIAligned(unsigned int size, int align, const char* name, void* alloc);  // 0x009512d0
 

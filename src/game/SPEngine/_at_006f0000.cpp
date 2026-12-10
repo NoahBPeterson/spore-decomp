@@ -105,7 +105,7 @@ extern float g_CameraPosX;   // 0x16194f8 camera position x
 extern float g_CameraPosY;   // 0x16194fc camera position y
 extern float g_CameraPosZ;   // 0x1619500 camera position z
 extern float g_CameraMat3[9]; // 0x1619638 camera orientation, row-major Matrix33
-extern float g_1485720;   // 0x1485720  _HK_REAL_ONE = 1.0f
+static const float g_1485720 = 1.0f;   // 0x1485720  _HK_REAL_ONE = 1.0f
 float kByteToUnitFloat = 0.003921569f;   // 1/255, converts a color byte to 0..1
 extern float g_1470f1c;   // 0x1470f1c  2.0f
 extern float g_16077c4;   // 0x16077c4  (small int bit pattern, treated as float)

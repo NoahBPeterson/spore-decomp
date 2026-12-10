@@ -15,7 +15,7 @@ struct CallbackProcessor;   // forward (removed when 0x929f80/0x92a220 stop bein
 inline CallbackProcessor* ProcFor(int proc);
 } }
 extern unsigned g_timeNone;                                // 0x143e340
-extern const float kFloatOne;                              // 0x1485720
+static const float kFloatOne = 1.0f;                              // 0x1485720
 #include <intrin.h>
 #include <new>
 
@@ -108,7 +108,6 @@ struct RandomLinearCongruential_s0092_9a70 {
 };
 }
 }
-extern const float kFloatOne;                              // 0x1485720
 namespace EA {
 namespace CallbackSystem {
 struct IRefCount {

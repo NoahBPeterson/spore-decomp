@@ -49,7 +49,7 @@ extern "C" void __cdecl FUN_013c4150();
 // ---- items of slice s00c68280 end
 
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13eb1bc;   // 0x013eb1bc
+static const float g_13eb1bc = -1.0f;   // 0x013eb1bc
 void* NounManager();                                                       // 0x00b3d300
 void* FUN_01021260();                                                      // 0x01021260
 void  GetPropertyAsKey(void* obj, int key, void* out);                     // 0x006a1250

@@ -146,8 +146,8 @@ void AlignedPairVector<T, A>::DoInsertValue(T* position, const T& value)
 // ---------------------------------------------------------------------------
 // AppProps hash-map field initializer (0x0083cdd0)
 // ---------------------------------------------------------------------------
-extern float gAppPropsMin;
-extern float gAppPropsMax;
+static const float gAppPropsMin = 1.0f;
+static const float gAppPropsMax = 2.0f;
 extern void* gAppPropsBuckets[];
 extern void* vtbl_AppProps;                                                   // 0x0141b5e4
 
@@ -522,7 +522,7 @@ extern void* sSkinnerMeshVtbl;                                                //
 extern void* sGmeRefCountVtbl;                                                // 0x013ef094
 extern const signed char gCode3[3];                                           // 0x013f18d0
 extern const signed char gOff3[3];                                            // 0x013f18d8
-extern const float kFloatMax;                                                 // 0x013f18c4
+static const float kFloatMax = 3.4028234663852886e+38f;                                                 // 0x013f18c4
 
 void __fastcall VecRelease4(void* member);                                    // 0x00425990
 void __fastcall VecRelease8(void* member);                                    // 0x0045daf0

@@ -17,8 +17,8 @@ using SP::cString;
 // unnamed retail callees and globals (address in the comment)
 extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
-extern const float gTooltipX;              // 0x1486110
-extern const float gTooltipY;              // 0x13f6ad8
+static const float gTooltipX = 5.0f;              // 0x1486110
+static const float gTooltipY = -15.0f;              // 0x13f6ad8
 
 // ---- items of slice s0062da00_ui begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct AnimLoadInfo {
@@ -80,8 +80,6 @@ void* operator new(unsigned int size, int align, const char* name, void* alloc);
 void* GetAllocator();   // FUN_009512c0
 extern const uint32_t kAnimButtonMap[24];  // 0x013fe288
 extern const char kTooltipExtra[];         // 0x013fe27c (object, passed by address)
-extern const float gTooltipX;              // 0x1486110
-extern const float gTooltipY;              // 0x13f6ad8
 struct GlobalPageInfo { uint32_t pad[10]; uint32_t pageCount; uint32_t field; };  // +0x28, +0x2c
 extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4
 struct AnimController;   // object at creature+0x184
@@ -143,7 +141,7 @@ extern GlobalPageInfo* gPageInfo;          // 0x015f7cf4
 
 // ---- items of slice s0062e7e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gAnimResourceGroup;       // 0x01522dac
-extern const float gOneF;                 // 0x01485720
+static const float gOneF = 1.0f;                 // 0x01485720
 extern const uint32_t kAnimPanelIconMap[4];        // 0x013fe2e8
 extern const uint32_t kAnimPanelIconShadowMap[4];  // 0x013fe2f8
 struct ResourceKey;

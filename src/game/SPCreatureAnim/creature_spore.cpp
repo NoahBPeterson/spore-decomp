@@ -115,8 +115,8 @@ __forceinline Vec3f QuaternionVectorTransformInverseInline(const Quat4f& q, cons
 }
 
 // Retail constants (SPCreatureAnim/creature_spore)
-extern const float kFloatOne;             // 0x01485720 (1.0f)
-extern const float kFloatHalf;            // 0x01471064 (0.5f)
+static const float kFloatOne = 1.0f;             // 0x01485720 (1.0f)
+static const float kFloatHalf = 0.5f;            // 0x01471064 (0.5f)
 extern const float kFloatTwo;             // 0x01470f1c (2.0f)
 extern const float kFloatSmall;           // 0x013eb960 (0.01f)
 extern const float kFloatMax;             // 0x01447408 (FLT_MAX)

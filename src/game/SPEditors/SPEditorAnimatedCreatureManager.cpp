@@ -14,8 +14,8 @@ extern float gAnimVecX;     // 0x015e590c
 extern float gAnimVecY;     // 0x015e5910
 extern float gAnimVecZ;     // 0x015e5914
 extern float gAnimScale;    // 0x015e5984
-extern float gAnimHalf;     // 0x01471064
-extern float gAnim2_5;      // 0x013f6488
+static const float gAnimHalf = 0.5f;     // 0x01471064
+static const float gAnim2_5 = 2.5f;      // 0x013f6488
 #include <math.h>
 #include <intrin.h>
 #include "SP/cAnimInfo.h"
@@ -102,7 +102,7 @@ public:
 // ---- items of slice s0059acb0 end
 
 // ---- items of slice s0059b4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float kPi59;      // 0x013f64d4
+static const float kPi59 = 3.1415927f;      // 0x013f64d4
 extern float kTwoPi59;   // 0x0150dff4
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
 inline void* operator new(size_t, void* p) { return p; }

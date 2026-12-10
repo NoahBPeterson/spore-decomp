@@ -35,7 +35,7 @@ int RemapTypeIdG4f(int id);                  // 0x00432f10
 struct Vec3G4f { float x, y, z; };
 struct Mat3G4f { float m[9]; };
 extern const Vec3G4f gDefaultSocketOffset;   // 0x015dabac
-extern const float g_13eb1bc;                // -1.0f
+static const float g_13eb1bc = -1.0f;                // -1.0f
 extern const float g_13ec4cc;                // 0.06f
 extern const float g_13ec4c8;                // -0.19f
 extern const float g_13ec4c4;                // -0.07f
@@ -44,10 +44,10 @@ extern const float g_13ec4c0;                // 0.19f
 extern const float g_13ec4bc;                // 0.07f
 extern const float g_144359c;                // 0.03f
 extern const float g_1485378;                // 0.0f
-extern const float g_1471064;                // 0.5f
+static const float g_1471064 = 0.5f;                // 0.5f
 extern const float g_13f108c;                // 1.2f
 
-extern const float g_1485720;                // 1.0f
+static const float g_1485720 = 1.0f;                // 1.0f
 
 // ---- helpers shared by the model-budget functions 0x004f1ff0 .. 0x004f3650
 struct PropertyG4f {                         // property record: type tag at +0x12 (9 = int)
@@ -823,7 +823,7 @@ struct cEditorModel {
 
 // ---- items of slice s004f01f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl fabs(double);
-extern const float kMinSizeDefault;                  // 0x013f106c (FLT_MIN)
+static const float kMinSizeDefault = 1.1754944e-38f;                  // 0x013f106c (FLT_MIN)
 #pragma intrinsic(fabs)
 struct ValidityBits_s004f_01f0 {
     uint32_t mWord[4];
@@ -1767,7 +1767,7 @@ void UpgradeParts(DeclareParam param, Vec* out)
 }
 
 // Palette objects used by the paint/part collectors (constructors and members are plain calls in retail).
-extern "C" const char kEditorAllocName[];   // 0x013eb430
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 extern "C" void* EASTL_allocator_allocate(uint32_t size, const char* name, int a, int b, int c, int d); // 0x00f473a0
 struct PaletteG4e {
     virtual void v0();

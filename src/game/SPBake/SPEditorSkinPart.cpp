@@ -18,7 +18,7 @@ extern "C" char g_13f05a8[];
 #include "SP/cDirectPropertyList.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 #pragma pack(push, 4)
 
 // ---- items of slice s004ca6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -579,9 +579,8 @@ struct BlockVec {
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*    FUN_00f473a0(uint32_t size, const char* name,
                                  int, int, int, int);                    // 0x00f473a0 operator new (editor)
-extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
-extern float g_014854c8;                                                 // 0x014854c8
-extern float g_013ec434;                                                 // 0x013ec434
+static const float g_014854c8 = 2.2f;                                                 // 0x014854c8
+static const float g_013ec434 = 0.4f;                                                 // 0x013ec434
 extern const float kSkinPartRadiusBias = 0.08f;                          // 0x013ef550
 extern const float kSkinUVChartPadding = 0.006f;                         // 0x013f059c
 namespace EA { namespace Thread { void ThreadSleep(unsigned int const& pMilliseconds); } }  // 0x00921df0

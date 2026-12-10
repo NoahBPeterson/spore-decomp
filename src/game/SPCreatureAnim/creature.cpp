@@ -2340,7 +2340,7 @@ using nSPCreatureAnim::SpatialObject;
 // ---- items of slice s009b8720 end
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_1485720;  // 1.0f               0x01485720
+static const float g_1485720 = 1.0f;  // 1.0f               0x01485720
 void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
 void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float __cdecl FUN_009b3110(void* p);                                     // 0x009b3110

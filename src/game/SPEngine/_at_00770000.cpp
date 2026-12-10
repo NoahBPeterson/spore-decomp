@@ -559,8 +559,8 @@ extern "C" void              __cdecl operator_delete__(void* p);   // 0xf47380
 extern char g_matDesc[];                 // 0x1631058
 extern float g_xfInit[3];                // 0x1630df8
 extern float g_vec4[4];                   // 0x1539bc8
-extern float g_one;                       // 0x1485720 (1.0f)
-extern float g_two;                       // 0x1470f1c (2.0f)
+static const float g_one = 1.0f;                       // 0x1485720 (1.0f)
+static const float g_two = 2.0f;                       // 0x1470f1c (2.0f)
 extern float g_vec3[3];                   // 0x1630eb8
 extern char g_emptyBuckets[];             // 0x154df28
 struct Matrix3_s0077_6730 {
@@ -1156,8 +1156,8 @@ extern float* g_lights0;   // 0x16f8914
 extern float  g_1632e28, g_1632e2c, g_1632e30, g_1632e34;  // 0x1632e28
 extern void* g_vtbl_13ef094;  // 0x13ef094
 extern void* g_vtbl_140e878;  // 0x140e878
-extern const char kAllocName[]; // 0x013eb8a4  "Graphics"
-extern const char kAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
+static const char kAllocName[] = "Graphics"; // 0x013eb8a4  "Graphics"
+static const char kAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"; // 0x013ebb38  ".../EASTL/allocator.h"
 extern "C" void* __cdecl FUN_00706ab0(const void* first, const void* last, void* dst);      // 0x00706ab0
 extern "C" void* __cdecl FUN_0047c1c0(const void* first, const void* last, void* dest);     // 0x0047c1c0
 extern "C" void  __cdecl FUN_0047cae0(void* dst, unsigned n, const void* value, void* pos);  // 0x0047cae0

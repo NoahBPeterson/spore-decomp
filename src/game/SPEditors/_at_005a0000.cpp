@@ -9,8 +9,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl fabs(double);
 extern float kOne_1485720;
-extern float kHalf_1471064;
-extern float k0_1_1488874;
+static const float kHalf_1471064 = 0.5f;
+static const float k0_1_1488874 = 0.1f;
 extern float kDiv_150f2c4;
 extern float k0_52_13f69b0;
 extern float k0_1_150f2c8;
@@ -86,8 +86,6 @@ struct Cam {
     bool OnMouseWheel(int a, float b, float x, int y);               // 0x005a2580
 };
 extern float kOne_1485720;
-extern float kHalf_1471064;
-extern float k0_1_1488874;
 extern float kDiv_150f2c4;
 extern float k0_52_13f69b0;
 extern float k0_1_150f2c8;

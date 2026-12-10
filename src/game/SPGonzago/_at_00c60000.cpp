@@ -781,7 +781,7 @@ struct A {
 
 // ---- items of slice s00c65940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1693D74, g_1693D78, g_1693D7C;
-extern const float g_1485720;
+static const float g_1485720 = 1.0f;
 extern const float g_13EC4B8;
 extern void* vtbl_cMorphHandleSub[];   // 0x14711a4
 extern void* vtbl_ringPrimary[];       // 0x1471288
@@ -919,7 +919,7 @@ struct cSimpleRotationBall : cMorphHandle_s00c6_5940 {
 // ---- items of slice s00c66760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
-extern float gF_1471064;      // 0x1471064  half (0.5f)
+static const float gF_1471064 = 0.5f;      // 0x1471064  half (0.5f)
 extern float gF_15777a8;      // 0x15777a8  sin/cos table build angle
 extern float gF_1693de0;      // 0x1693de0  table 1 basis X
 extern float gF_1693de4;      // 0x1693de4  table 1 basis Y
@@ -1399,7 +1399,7 @@ struct cGameData_s00c6_9300 {
 // ---- items of slice s00c69300 end
 
 // ---- items of slice s00c6e710 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01471064;   // 0.5f
+static const float DAT_01471064 = 0.5f;   // 0.5f
 extern float DAT_01486374;   // 0.8f
 extern float DAT_01693eac;   // 2*pi / segment
 typedef unsigned int   u32;

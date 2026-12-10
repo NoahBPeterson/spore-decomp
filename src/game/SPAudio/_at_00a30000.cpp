@@ -269,8 +269,8 @@ struct cListener_s00a3_af80 {
 // ---- items of slice s00a3af80 end
 
 // ---- items of slice s00a3bc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kTinyX;                         // 0x013eb960 (0.01f)
-extern const float kOne;                           // 0x01485720 (1.0f)
+static const float kTinyX = 0.01f;                         // 0x013eb960 (0.01f)
+static const float kOne = 1.0f;                           // 0x01485720 (1.0f)
 extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
 extern "C" void* __cdecl FUN_00f473a0(uint32_t nSize, const char* pName,
                                       int32_t a1, int32_t a2, int32_t a3, int32_t a4);  // 0x00f473a0 operator new

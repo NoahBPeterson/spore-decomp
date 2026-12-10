@@ -2467,9 +2467,9 @@ void PromoteHeapEntries(SP::cSPAssetGridEntry_s0064_eb60* first, int topPosition
     first[position] = value;
 }
 
-extern "C" const float g_147b9f0;   // default scroll speed (6.0f)
-extern "C" const float g_13f9428;   // milliseconds to seconds (0.001f)
-extern "C" const float g_1485720;   // 1.0f
+static const float g_147b9f0 = 6.0f;   // default scroll speed (6.0f)
+static const float g_13f9428 = 0.001f;   // milliseconds to seconds (0.001f)
+static const float g_1485720 = 1.0f;   // 1.0f
 
 // @ 0x0064fa20
 void cSPUIAssetGrid_fa20::UpdateScrolling(unsigned delta)
@@ -2589,7 +2589,7 @@ extern "C" float __cdecl FUN_004e1c70(void* props, uint32_t id, float def);   //
 extern "C" bool __fastcall FUN_00657dd0(void* card);                           // 0x00657dd0 AssetView::IsReady
 extern "C" bool __fastcall FUN_00659270(void* card);                           // 0x00659270
 extern const float g_1486110;                                                  // 0x01486110 (5.0f)
-extern const float g_13eb95c;                                                  // 0x013eb95c (3.0f)
+static const float g_13eb95c = 3.0f;                                                  // 0x013eb95c (3.0f)
 // ---- end of bodies
 
 // @ 0x0064fc40

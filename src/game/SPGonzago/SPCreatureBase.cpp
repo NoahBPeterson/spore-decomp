@@ -2508,7 +2508,7 @@ uint32_t QueryCreatureBodyParts(cSPCreatureBase_s00c1_7350* self, int32_t kind, 
 // ---- items of slice s00c18b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kRealZero;      // 0x01485378  _HK_REAL_ZERO
 extern const float kSqrtEpsilon;   // 0x013ec4b8
-extern const float kThree;         // 0x013eb95c
+static const float kThree = 3.0f;         // 0x013eb95c
 extern float  gZeroVecX;           // 0x0168d910
 extern float  gZeroVecY;           // 0x0168d914
 extern float  gZeroVecZ;           // 0x0168d918
@@ -2527,7 +2527,7 @@ extern int gAbilityStatesAllocator;  // 0x013ebb38 (eastl allocator)
 extern const float kLeapRadiusScale; // 0x01582fd8
 extern const float kDefaultSpeedCap; // 0x01582fc0
 extern const float kCe80Boost;       // 0x0150c900
-extern const float kHalf;            // 0x01471064
+static const float kHalf = 0.5f;            // 0x01471064
 extern const float kClampLow;        // 0x013eb8c8
 extern const float kPlenEpsilon;     // 0x01488874
 typedef unsigned int   uint32;
@@ -4593,7 +4593,7 @@ extern "C" int     FUN_00c02790(void*);
 extern float g_015d96b8;   // 0x015d96b8
 float gRandomScaleMin;   // 0x01687a54
 float gRandomScaleMax;   // 0x01687a58
-extern float g_01471064;   // 0x01471064
+static const float g_01471064 = 0.5f;   // 0x01471064
 float gCreatureHalfPi = 1.5707964f;           // 0x01571278
 float gCreatureAxisX[3] = {1.0f, 0.0f, 0.0f};   // 0x0157127c
 float gCreatureAxisY[3] = {0.0f, 1.0f, 0.0f};   // 0x01571288
@@ -5419,7 +5419,7 @@ extern "C" GameModeObj* __cdecl FUN_00b3d320_s00c1_6340();                      
 extern float const kLookAtScale;        // 0x01473c70  (10.0f)
 extern float const kZero;               // 0x01485378
 extern float const kEpsilon;            // 0x013ec4b8  (1e-8f)
-extern float const kMilli;              // 0x013f9428  (0.001f)
+static const float kMilli = 0.001f;              // 0x013f9428  (0.001f)
 extern float const kNetScaleA;          // 0x01571728
 extern float const kNetScaleB;          // 0x0157172c
 extern bool const gUseGroundMotion;     // 0x0169e381
@@ -10923,8 +10923,8 @@ cContentValidationSummarizer* GetContentValidationSummarizer()
     p->f();
     return sSingleton;}
 
-extern const char g_simulatorName_13f09b4[];   // 0x013f09b4 "Simulator"
-extern const char g_allocFile_13ebb38[];       // 0x013ebb38 EASTL allocator.h path
+static const char g_simulatorName_13f09b4[] = "Simulator";   // 0x013f09b4 "Simulator"
+static const char g_allocFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";       // 0x013ebb38 EASTL allocator.h path
 
 // @ 0x00c144e0
 void* Pool_s00c1_4350::Alloc(uint32_t* out)

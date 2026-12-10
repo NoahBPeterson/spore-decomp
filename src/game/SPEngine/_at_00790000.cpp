@@ -57,8 +57,8 @@ extern int V_140f570;
 extern int V_140f578;
 extern "C" void* EASTL_allocator_allocate(size_t size, const char* name, int flags,
                                          int debugFlags, const char* file, int line);
-extern "C" const char g_013eb8a4[];
-extern "C" const char g_013ebb38[];
+static const char g_013eb8a4[] = "Graphics";
+static const char g_013ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
 #define ABS(x) fabs(x)
 extern int (*DAT_01634378_s0079_8d30)(...);

@@ -20,7 +20,7 @@ extern "C" char g_13f05a8[];
 using rw::math::vpu::Vector3;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QBDB
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430 ?kEditorAllocName@@3QBDB
 #pragma pack(push, 4)
 
 // ---- items of slice s004c38e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1077,7 +1077,6 @@ public:
 // ---- items of slice s004ca6e0 end
 
 // ---- items of slice s004cb340 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char   kEditorAllocName[];                                  // 0x013eb430 ?kEditorAllocName@@3QBDB
 extern "C" uint32_t FUN_004bb860(uint32_t workid);   // 0x004bb860 ?FUN_004bb860@@YAII@Z
 extern "C" void FUN_0052b340(void* p1, void* p2, void* p3, void* p4, void* vs,
                              uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10);

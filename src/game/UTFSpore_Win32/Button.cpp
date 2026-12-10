@@ -34,7 +34,7 @@ extern "C" char vtbl_WinButton_IWindow[];            // 0x01441120
 extern "C" char vtbl_WinButton_ISerializable[];      // 0x01441240
 
 // Retail float constants used for button sprite-sheet UVs.
-extern const float kQuarter;                         // 0x013eb8a0 (0.25f)
+static const float kQuarter = 0.25f;                         // 0x013eb8a0 (0.25f)
 extern const float kSixth;                           // 0x01440f84 (1/6)
 extern const float kOne;                             // 0x01485720 (1.0f)
 extern int gWindowNodeOffset;                        // 0x01440aec

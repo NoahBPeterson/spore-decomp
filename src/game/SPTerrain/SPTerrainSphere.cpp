@@ -174,7 +174,7 @@ extern bool g_TerrainStaticsReady;              // 0x016c9e60
 extern uint32_t g_TerrainPoolParam;             // 0x016c9e74
 extern uint32_t g_SharedResourceID;             // 0x015b1120
 extern const char kAllocTagSimulator[];         // 0x013f09b4
-extern const char kEastlAllocFile[];            // 0x013ebb38
+static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";            // 0x013ebb38
 #pragma intrinsic(_InterlockedExchange, _InterlockedExchangeAdd, _InterlockedIncrement)
 void* __cdecl operator new(unsigned size, const char* name, int a, int b,
                            const char* file, int line);                  // 0x00f473a0
@@ -2010,7 +2010,7 @@ extern uint8_t  g_16ca3d4[];         // 0x016ca3d4  terrain-editor rect-id table
 extern void*    g_sAppProps;         // 0x015fd918  SP::App::sAppProperties
 extern const float  C_1485720;       // 0x01485720 = 1.0f
 extern const float  C_1471064;       // 0x01471064 effect scale
-extern const float  C_13f9428;       // 0x013f9428 lod epsilon
+static const float C_13f9428 = 0.001f;       // 0x013f9428 lod epsilon
 extern const float  C_15b118c;       // 0x015b118c fov scale
 extern const float  C_13ec4b8;       // 0x013ec4b8 1e-08f
 extern const float  C_13eb1bc;       // 0x013eb1bc -1.0f
@@ -2177,7 +2177,7 @@ struct cTerrainSphere_s00f9_77c0 {
 
 // ---- items of slice s00f9a610 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;        // 0x01485720 == 1.0f
-extern const float kTwo;        // 0x01470f1c == 2.0f
+static const float kTwo = 2.0f;        // 0x01470f1c == 2.0f
 extern const float kBig;        // 0x01465544 == 500.0f
 extern void* vtbl_01490908;     // 0x01490908
 extern void* vtbl_01490904;     // 0x01490904
@@ -2811,7 +2811,7 @@ extern bool __cdecl LockDraw(int a, int b, float** out, void* info);   // 0x006d
 extern void __cdecl IssueDraw(int a, uint32_t b);                 // 0x006ddd10
 extern uint32_t g_15b11f0;                                          // 0x015b11f0
 uint32_t gScatterTextureSize = 256;
-extern const float k_13ec4d8;                                       // 0x013ec4d8
+static const float k_13ec4d8 = 90.0f;                                       // 0x013ec4d8
 extern const float g_16c9f24;                                       // 0x016c9f24
 extern const float g_hkRealOne;                                     // 0x01485720 (_HK_REAL_ONE)
 float gScatterRadiusChangeThreshold = 10.0f;
@@ -2820,7 +2820,7 @@ uint8_t gScatterUpdateEnabled;
 extern void __cdecl IssueScatterShader(uint32_t id, uint32_t a, uint32_t b);   // 0x00777ae0
 extern "C" float __cdecl sqrtf(float);
 extern "C" float __cdecl fabsf(float);
-extern const float g_1471064;                                       // 0x01471064
+static const float g_1471064 = 0.5f;                                       // 0x01471064
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(sqrtf, fabsf)
 struct Raster_s00f9_df20;

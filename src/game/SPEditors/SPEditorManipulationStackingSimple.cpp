@@ -206,9 +206,9 @@ float GetAlignmentPosition_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pi
                                       cSPVector3_s005b_c0f0* outPos, cSPMatrix3_s005b_c0f0* outRot, bool* flag, int mode,
                                       cSPMatrix3_s005b_c0f0 m1);                                      // 0x00490a70
 }
-extern const float g_13eb1bc;   // -1.0f
+static const float g_13eb1bc = -1.0f;   // -1.0f
 void* __cdecl EAAllocate(unsigned int n, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
-extern const char kEditorAllocName[];   // 0x013eb430
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 // ---- items of slice s005bc0f0 end
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)

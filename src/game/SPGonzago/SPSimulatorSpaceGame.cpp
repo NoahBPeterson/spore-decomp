@@ -410,7 +410,7 @@ bool  f53a0();
 // ---- items of slice s01004bb0 end
 
 // ---- items of slice s01005800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float DAT_01485720;    // _HK_REAL_ONE = 1.0f
+static const float DAT_01485720 = 1.0f;    // _HK_REAL_ONE = 1.0f
 float kDegreesToRadians = 0.0174532924f;   // not const: cl would fold the value into the code, and retail loads it
 
 typedef          int   s32;
@@ -543,7 +543,7 @@ extern const float   kDist1000;        // 0x015b688c  1000.0f
 extern const float   kDist500;         // 0x015b6890  500.0f
 extern const float   kDist5;           // 0x015b6894  5.0f
 extern const float   kNearTargetDist;  // 0x015b6898  state-6 approach threshold
-extern const float   kNearPosDist;     // 0x01477fc0  300.0f
+static const float kNearPosDist = 300.0f;     // 0x01477fc0  300.0f
 extern const float   kOrbitSpeed;      // 0x016dc720  per-UFO orbit angle seed scale
 extern const Vector3 kYAxis;           // 0x015b64c4  (0,1,0)
 extern const Vector3 kZAxis;           // 0x015b64d0  (0,0,1)
@@ -862,12 +862,12 @@ public:
 // ---- items of slice s00bf1ba0 end
 
 // ---- items of slice s0100a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float         g_13ec5b4;     // 0x013ec5b4
+static const float g_13ec5b4 = 1000.0f;     // 0x013ec5b4
 extern float         g_1495390;     // 0x01495390
 extern float         g_16dc100;     // 0x016dc100
 extern float         g_16dc104;     // 0x016dc104
 extern float         g_16dc108;     // 0x016dc108
-extern float         g_1485720;     // 0x01485720
+static const float g_1485720 = 1.0f;     // 0x01485720
 extern float         g_16dc6f0[9];  // 0x016dc6f0
 extern const uint8_t g_16dc714[16]; // 0x016dc714
 extern char          g_1667bac;     // 0x01667bac (shared empty string)
@@ -1585,8 +1585,8 @@ struct ElementVector {
 // ---- items of slice s01009c60 end
 
 // ---- items of slice s01009df0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float gfTimeBias;                     // 0x01495390
-extern "C" float gfSpawnScale;                   // 0x013f9428
+static const float gfTimeBias = 1.5258789e-05f;                     // 0x01495390
+static const float gfSpawnScale = 0.001f;                   // 0x013f9428
 typedef int i32;
 struct cApp {
     u8 mPad00[0x48];

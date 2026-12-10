@@ -209,11 +209,11 @@ struct cAppModeEditorBaseT {
 
 // ---- items of slice s00628d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float gAngleRef; // 0x15f6e6c (opaque constant block)
-extern const float gTwo;       // 0x1470f1c
-extern const float gMs;        // 0x13f9428 (0.001f)
+static const float gTwo = 2.0f;       // 0x1470f1c
+static const float gMs = 0.001f;        // 0x13f9428 (0.001f)
 extern const float gOne;       // 0x15f6de4
 extern const float gAngleScale;// 0x15f6ee4
-extern const float gA; // 0x013fe0e4
+static const float gA = 1.35f; // 0x013fe0e4
 extern const float gB; // 0x01522250
 extern const float gC; // 0x015224b0
 extern const float gSpeed; // 0x013fe0a8
@@ -413,7 +413,7 @@ struct cSPPlayModeUI_s0063_54c0 {
 };
 }
 extern cPlayModeTokenTranslator* gTokenTranslator;   // 0x015f7cf4
-extern const char kEditorAllocName[];                // 0x013eb430 ?kEditorAllocName@@3QBDB
+static const char kEditorAllocName[] = "Editor";                // 0x013eb430 ?kEditorAllocName@@3QBDB
 struct cSPPlayModeAnimation_s0062_9c50 {         // the animator embedded at +0x3588
   virtual void slot0();
   virtual void Init(Editor* editor, cSPPlayModeUI_s0063_4490* ui);   // slot 1
@@ -479,7 +479,7 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 // ---- items of slice s0062abd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* CALLEE_572400(...);
 extern "C" void CALLEE_62ffd0(...);
-extern float gHalf;              // 0x1471064
+static const float gHalf = 0.5f;              // 0x1471064
 typedef void  (__thiscall *TF0)(void*);
 typedef void  (__thiscall *TF1)(void*, int);
 typedef void  (__thiscall *TF2)(void*, int, int);

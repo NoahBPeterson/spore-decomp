@@ -24,9 +24,9 @@ struct Vec3f { float x, y, z; Vec3f() {} Vec3f(const Vec3f& o) : x(o.x), y(o.y),
 extern float kDefaultBrushLocX;                                       // 0x016c8f18
 extern float kDefaultBrushLocY;                                       // 0x016c8f1c
 extern float kDefaultBrushLocZ;                                       // 0x016c8f20
-extern const float kFive;                                             // 0x01486110  5.0f
-extern const char  kEASTLName[];                                      // 0x013f2150 "EASTL"
-extern const char  kAllocatorFile[];                                  // 0x013ebb38 allocator.h path
+static const float kFive = 5.0f;                                             // 0x01486110  5.0f
+static const char kEASTLName[] = "EASTL";                                      // 0x013f2150 "EASTL"
+static const char kAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                  // 0x013ebb38 allocator.h path
 extern const char  kTable18[];                                        // 0x0148de18  (global/name table)
 extern const char  kSmoothTable[];                                    // 0x0148dd58  (smooth enum table)
 extern const char  kReplaceTable[];                                   // 0x0148de30  (replace enum table)

@@ -321,7 +321,7 @@ extern float  kFlt156cfb8;                                      // 0x0156CFB8
 extern float  kFlt156cfbc;                                      // 0x0156CFBC
 extern float  kFlt156cfc0;                                      // 0x0156CFC0
 extern float  kFlt156cfc4;                                      // 0x0156CFC4
-extern float  kFlt14666f0;                                      // 0x014666F0
+static const float kFlt14666f0 = 1.5258789e-05f;                                      // 0x014666F0
 void  FUN_00af0d40(void* out);                                  // 0x00AF0D40
 void  FUN_00bc0740(void* base, int a, int b, int c,
                    uint32_t v0, uint32_t v1, uint32_t v2);      // 0x00BC0740
@@ -1678,7 +1678,7 @@ void* __cdecl Grid_NewArray(void* owner, unsigned tag, unsigned size);
 
 // ---- items of slice s00bc8ff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_0168B548;                // 0x0168B548 its init guard (bit 0)
-extern const float g_0146697C;   // 0x0146697c (FLT_MAX)
+static const float g_0146697C = 3.4028234663852886e+38f;   // 0x0146697c (FLT_MAX)
 #pragma pack(pop)
 #pragma pack(push, 1)
 struct Node_s00bc_8ff0;
@@ -2095,9 +2095,9 @@ extern void* vtbl_cAnimalTrapSpatial[1];                                        
 extern int s_serializerGeneric;                                                 // 0x0156d600
 extern int s_serializerGenericList;                                             // 0x0156d2a8
 extern float g_matrixSeed;                                                      // 0x0168b5fc
-extern float g_eps0;                                                            // 0x013ec4b8
-extern float g_defaultRadius;                                                   // 0x01473c70
-extern float g_bigDistance;                                                     // 0x01466bac
+static const float g_eps0 = 1e-08f;                                                            // 0x013ec4b8
+static const float g_defaultRadius = 10.0f;                                                   // 0x01473c70
+static const float g_bigDistance = 9999999.0f;                                                     // 0x01466bac
 void* wrapper_alloc(unsigned size, void* p);                                        // 0x006abeb0
 void  wrapper_free(void* p);                                                        // 0x00f47410
 struct string16_s00bc_b0b0 {

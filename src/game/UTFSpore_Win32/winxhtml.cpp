@@ -54,7 +54,7 @@ extern const wchar_t* gValReset;        // 0x01550150
 extern const wchar_t* gValImage;        // 0x01550154
 extern const wchar_t* gValHidden;       // 0x01550158
 extern float g_kScrollbarSize;          // 0x013eecd8
-extern float g_kDefaultBorderWidth;     // 0x01470f1c
+static const float g_kDefaultBorderWidth = 2.0f;     // 0x01470f1c
 
 void* GetUTFWinAllocator();                                                            // 0x009512c0
 void* operator new(unsigned int size, int align, const char* name, void* alloc);       // 0x009512d0

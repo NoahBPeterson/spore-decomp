@@ -190,14 +190,14 @@ extern "C" void  FUN_00b93f40(int pos, int self, int p3, int p4);// 0x00b93f40
 extern "C" int   FUN_00b94090(void* a0, void* a1, int type, int id,
                               int unused, int* out, char load);  // 0x00b94090
 extern "C" __declspec(dllimport) int __cdecl msvcr90_rand();     // 0x013cc560 imported rand
-extern float DAT_01465960;      // 70.0f
+static const float DAT_01465960 = 70.0f;      // 70.0f
 extern float DAT_01465984;      // FLT_MAX
 extern float DAT_014659c8;      // 55.0f
 extern float DAT_01465a04;      // 0x42420000
 extern float DAT_01465a08;      // 0x42832560
 extern float DAT_013ec4b8;      // 1e-08f
-extern float DAT_01470f1c;      // 2.0f
-extern float DAT_01471064;      // 0.5f
+static const float DAT_01470f1c = 2.0f;      // 2.0f
+static const float DAT_01471064 = 0.5f;      // 0.5f
 extern float DAT_01488874;      // 0.1f
 extern float DAT_013eecd8;      // 20.0f
 extern float DAT_0168894c;      // direction vector base
@@ -309,7 +309,7 @@ extern int   g_169ca74;                                  // 0x169ca74
 extern float g_1688890;                                  // 0x1688890  Vec3 sentinel .x
 extern float g_1688894;                                  // 0x1688894  Vec3 sentinel .y
 extern float g_1688898;                                  // 0x1688898  Vec3 sentinel .z
-extern float g_1485720;                                  // 0x1485720  1.0f
+static const float g_1485720 = 1.0f;                                  // 0x1485720  1.0f
 extern char  g_1688924[];                                // 0x1688924  Matrix33 const
 extern float g_1688948;                                  // 0x1688948  RandomRange hi
 extern int   g_1465a0c[10];                              // 0x1465a0c  tool type ids
@@ -417,7 +417,7 @@ struct CB : VBaseB {
 // ---- items of slice s00b95160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d); // 0xf473a0
 extern "C" void  operator_delete(void* p);                                                    // 0xf47380
-extern const char g_str_Simulator[];   // 0x13f09b4 ("Simulator")
+static const char g_str_Simulator[] = "Simulator";   // 0x13f09b4 ("Simulator")
 extern void* g_allocator_13ebb38;      // 0x13ebb38 (EASTL allocator)
 extern void __stdcall HeapFixdown(void* base, int i, int n, int extra);   // 0xb93a90
 extern void __stdcall SwapElems(void* a, void* b);   // 0xb2af00
@@ -537,7 +537,7 @@ extern float DAT_01688880;
 extern float DAT_0168887c;
 extern char  DAT_01688890;
 extern char  _sMathRandom_SP__3VRandomLinearCongruential_Random_EA__A;
-extern const char kAllocFile[];
+static const char kAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 #pragma warning(disable: 4100)
 typedef unsigned int uint;
 typedef unsigned char undefined1;

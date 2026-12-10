@@ -790,9 +790,9 @@ public:
 
 // ---- items of slice s00d50380 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kEps;        // 0x013ec4b8 (1.0e-8)
-extern const float kTiny;       // 0x0147af24 (1.5258789e-05 = 2^-16)
+static const float kTiny = 1e-06f;       // 0x0147af24 (1.5258789e-05 = 2^-16)
 extern const float kSeventy;    // 0x01443c8c (70.0f)
-extern const float kTen;        // 0x01473c70 (10.0f)
+static const float kTen = 10.0f;        // 0x01473c70 (10.0f)
 extern const float kF_13ebc4c;  // 0x013ebc4c (default spawn-distance scalar)
 extern const float kF_15d9c6c;  // 0x015d9c6c (default property scalar)
 extern const float kF_14853bc;  // 0x014853bc (stimulus radius)
@@ -1081,7 +1081,7 @@ extern Attribute g_mateBehaviourAttributes[8];             // 0x01583b00
 // ---- items of slice s01364b20 end
 
 // ---- items of slice s00d4f2e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kMilli;      // 0x013f9428  (0.001 ms -> s)
+static const float kMilli = 0.001f;      // 0x013f9428  (0.001 ms -> s)
 extern "C" void* __cdecl SP_GameTimeManager();              // 0x00b3d380
 extern "C" void* __cdecl SP_EffectsManager();               // 0x0067ddd0
 struct cBigList_s00d4_f2e0;

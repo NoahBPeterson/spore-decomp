@@ -551,7 +551,7 @@ void* __cdecl FUN_0067de30();                          // 0x0067de30 PropertyMan
 
 // ---- items of slice s00d58a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char   gAbandonedVtbl;   // 0x0147b9ec
-extern float  gConst77FBC;      // 0x01477fbc (200.0f)
+static const float gConst77FBC = 200.0f;      // 0x01477fbc (200.0f)
 extern float  gConst853E0;      // 0x014853e0 (4.0f)
 typedef unsigned int uintptr_t;
 #define PVCAT2(a, b) a##b
@@ -1471,14 +1471,14 @@ extern int gStat0, gStat1, gStat2;   // 0x0167a37c, 0x0167a380, 0x0167a384
 extern int gCurrentID;     // 0x0169e370
 extern int gMaxPerTick;    // 0x01565d04
 extern const char kSimulatorName[];      // 0x013f09b4  "Simulator"
-extern const char kAllocatorFile[];      // 0x013ebb38  "allocator.h"
+static const char kAllocatorFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";      // 0x013ebb38  "allocator.h"
 extern const char kCityVisualizerName[]; // 0x0145a270  "Simulator/cCityVisualizer"
 extern const char kAbandonedName[];      // 0x0145a248  "Simulator/cAbandonedCitizenVisualizer"
 extern void* g_EmptyBuckets;          // 0x0154df28  empty bucket array (1 bucket)
 extern const float kOne;              // 0x01485720
-extern const float kTwo;              // 0x01470f1c
-extern const float kHalf;             // 0x01471064
-extern const float kQuarter;          // 0x013eb8a0
+static const float kTwo = 2.0f;              // 0x01470f1c
+static const float kHalf = 0.5f;             // 0x01471064
+static const float kQuarter = 0.25f;          // 0x013eb8a0
 extern const float kZero;             // 0x01485378
 extern const wchar_t kEmptyString16[];// 0x01667bac  eastl empty string
 struct Quat4 { float x, y, z, w; };
@@ -4144,8 +4144,8 @@ struct Elem16 {
 // ---- items of slice s00d56c30 end
 
 // ---- items of slice s00d59b00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_szSimulator[];        // 0x013f09b4 "Simulator"
-extern const char g_szAllocatorH[];       // 0x013ebb38 eastl allocator.h path
+static const char g_szSimulator[] = "Simulator";        // 0x013f09b4 "Simulator"
+static const char g_szAllocatorH[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";       // 0x013ebb38 eastl allocator.h path
 extern const float g_HK_REAL_ZERO;        // 0x01485378
 extern const float g_HK_REAL_ONE;         // 0x01485720
 extern const float g_zero_13eb1bc;        // 0x013eb1bc (0.0f)
@@ -4255,7 +4255,7 @@ struct Timer_s00d5_b0c0 {
     u64  GetElapsedTime();          // 0x00bc3190
     void Restart();                 // 0x00bc3130
 };
-extern const float g_14853e0;                   // 0x014853e0  decal scale
+static const float g_14853e0 = 4.0f;                   // 0x014853e0  decal scale
 struct AudioSystem {
 virtual void v00();
 virtual void v04();
@@ -4773,9 +4773,9 @@ struct TribeTrailOwner
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // thunk 0x011e0744
 extern char g_Init169ec25;     // 0x0169ec25
 extern float g_eps_13ec4b8;   // 0x013ec4b8
-extern float g_c1470f1c;      // 0x01470f1c
-extern float g_c1471064;      // 0x01471064
-extern float g_c147b9a4;      // 0x0147b9a4
+static const float g_c1470f1c = 2.0f;      // 0x01470f1c
+static const float g_c1471064 = 0.5f;      // 0x01471064
+static const float g_c147b9a4 = 1.5258789e-05f;      // 0x0147b9a4
 struct IRef {
     virtual void AddRef();
     virtual void Release();

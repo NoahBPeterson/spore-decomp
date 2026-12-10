@@ -454,7 +454,7 @@ extern const float kFloat1, kFloat2;
 extern bool __cdecl GetBoolProperty(void* p, unsigned id, bool* out);   // 0x00407190
 extern bool __cdecl GetPropertyAsUint32(void* p, unsigned id, unsigned* out);   // 0x004af210
 extern bool __cdecl GetFloatProperty(void* p, unsigned id, float* out);   // 0x0040cf10
-extern const float kFloat1;
+static const float kFloat1 = 1.0f;
 extern char g_Logger[];              // 0x01568584
 extern void __cdecl LogError(void* logger, const char* fmt, ...);   // 0x00b21060
 extern void* vtbl_PaintSystemA[];   // 0x0145ef10

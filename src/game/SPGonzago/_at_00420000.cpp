@@ -28,8 +28,8 @@ struct Wrapper {
 // ---- items of slice s0041f940 end
 
 // ---- items of slice s004202f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kOne;    // 0x01485720
-extern const float kTwo;    // 0x01470f1c
+static const float kOne = 1.0f;    // 0x01485720
+static const float kTwo = 2.0f;    // 0x01470f1c
 extern unsigned int g_EmptyBuffer[];   // 0x0154df28
 void EASTL_allocator_deallocate(void* p); // 0x00f47380
 struct AtomicRefCounted {

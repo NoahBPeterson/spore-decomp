@@ -17,7 +17,7 @@ extern "C" float sqrtf(float);
 extern char g_16c8328;                          // 0x016c8328
 extern float kCtlEps;                           // 0x013ec4b8 (FLT_EPSILON)
 extern float kCtlHalf;                          // 0x01471064 (0.5f)
-extern const float kCtlOne;                     // 0x01485720 (1.0f)
+static const float kCtlOne = 1.0f;                     // 0x01485720 (1.0f)
 #include <intrin.h>
 #include <math.h>
 #include "SP/cVarListSerializer.h"
@@ -203,7 +203,6 @@ struct UIRoot2 { char pad000[0x78]; ScenarioSub* sub; };
 extern char g_16c8328;                          // 0x016c8328
 extern float kCtlEps;                           // 0x013ec4b8 (FLT_EPSILON)
 extern float kCtlHalf;                          // 0x01471064 (0.5f)
-extern const float kCtlOne;                     // 0x01485720 (1.0f)
 void __cdecl FUN_00eede20(void* out, int a, int b, float c, int d, int e,
                           int f, int g, int h);                  // 0x00eede20
 void __cdecl FUN_00f196f0(void* obj);                            // 0x00f196f0
@@ -467,8 +466,8 @@ struct CombatList {
 // ---- items of slice s00f20a60 end
 
 // ---- items of slice s00f22630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float gDefault;
-extern float gScale;
+static const float gDefault = 1.0f;
+static const float gScale = 0.6f;
 extern const char gKeyName[];
 struct Vec3 { float x, y, z; };
 extern Vec3 gOrigin;
@@ -703,7 +702,7 @@ extern "C" void* sub_f21bb0(void*, void*);   // fills a Vector3 at arg0, returns
 extern "C" int   sub_005f7930(void);
 extern "C" void* sub_manager_0067cb30(void);
 extern "C" int   sub_00552300(void*);
-extern float g_1485720;   // 0x01485720  1.0f
+static const float g_1485720 = 1.0f;   // 0x01485720  1.0f
 extern float g_148c3b8;   // 0x0148c3b8  0.111110926f
 extern float g_1471064;   // 0x01471064  0.5f
 extern float g_1488874;   // 0x01488874  0.1f

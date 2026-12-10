@@ -1033,7 +1033,7 @@ struct W {
 
 // ---- items of slice s00c75e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char  g_szAllocator[];        // 0x013ebb38 eastl allocator.h path
-extern float       g_f0p001;               // 0x013f9428, 0.001f
+static const float g_f0p001 = 0.001f;               // 0x013f9428, 0.001f
 typedef unsigned int   U32;
 typedef unsigned char  U8;
 typedef unsigned __int64 U64;

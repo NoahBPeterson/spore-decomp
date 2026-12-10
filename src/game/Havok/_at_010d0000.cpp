@@ -23,7 +23,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
-extern const char hkMonitorTimerEndTag[];           // 0x0149cc34 ("Et")
+static const char hkMonitorTimerEndTag[] = "Et";           // 0x0149cc34 ("Et")
 extern const char hkTtMultiSphereTri[];             // 0x014a4570 ("TtMultiSphereTri")
 extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <intrin.h>
@@ -37,7 +37,6 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int __stdcall TlsSetValue(unsigned long, void*);
 extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
-extern const char hkMonitorTimerEndTag[];           // 0x0149cc34 ("Et")
 extern const char hkTtMultiSphereTri[];             // 0x014a4570 ("TtMultiSphereTri")
 struct hkMonitorCommand { const char* m_command; uint32_t m_time0; uint32_t m_pad; };
 static __forceinline void hkTimerCommand(const char* name)
@@ -852,7 +851,7 @@ struct hkSymPointCollectorLocal_s010d_6420
 // ---- items of slice s010d6420 end
 
 // ---- items of slice s010dcd40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char hkMonitorEndTag[];                // string at 0x00143cd94
+static const char hkMonitorEndTag[] = "Et";                // string at 0x00143cd94
 #ifdef _WIN32
 #endif
 typedef float hkReal;

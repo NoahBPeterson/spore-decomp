@@ -47,7 +47,7 @@ struct cBioElemSort {                                     // sort predicate obje
 // ---- items of slice s00b8d190 end
 
 // ---- items of slice s0100d0d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kfMillisecondsPerUnit;   // 0x013f9428
+static const float kfMillisecondsPerUnit = 0.001f;   // 0x013f9428
 extern const float kfHalfLog;               // 0x013fdf1c
 extern const float kfHalfLogPerUnit;        // 0x01495720
 extern const float kfThousand;              // 0x013ec5b4

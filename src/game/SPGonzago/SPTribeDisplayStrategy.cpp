@@ -576,7 +576,7 @@ static inline void** vtbl(const void* p)       { return *(void***)p; }
 // ---- items of slice s00ccaff0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g1582ff0;
 extern float g1582ff4;
-extern float g1471064;
+static const float g1471064 = 0.5f;
 extern float g13ef53c;
 extern float g13ebc5c;
 extern float g1485720;

@@ -661,7 +661,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern char gVtblFruitView[];         // 0x0145c6d0
 extern char gVtblFruitGroup[];        // 0x0145c71c
 extern char gVtblRegNodeSdtor[];                 // 0x0145c6c0
-extern float g_HK_REAL_ONE;       // 0x01485720
+static const float g_HK_REAL_ONE = 1.0f;       // 0x01485720
 extern char  g_matrixIdentity[];  // 0x0167b554
 extern float g_zero3a[];          // 0x0167af5c, 0x0167af60, 0x0167af64
 #pragma intrinsic(memset, memcpy)
@@ -2824,7 +2824,7 @@ RBNode* __cdecl RBTreeIncrement(RBNode* n);             // 0x921580
 extern uint32_t g_15673a4;                 // 0x015673a4 (state-2 timeout)
 extern uint32_t g_167b550;                 // 0x0167b550 (state-4 timeout)
 extern uint32_t g_167afa8;                 // 0x0167afa8
-extern const float g_1485720;              // 0x01485720 (_HK_REAL_ONE)
+static const float g_1485720 = 1.0f;              // 0x01485720 (_HK_REAL_ONE)
 struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 #define CAT2_(a, b) a##b
 #define CAT_(a, b) CAT2_(a, b)

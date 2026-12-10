@@ -888,8 +888,8 @@ struct Draw2DWindowMgr {
 // ---- items of slice s00952390 end
 
 // ---- items of slice s00953430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_half;       // 0x01471064
-extern float g_one;        // 0x01485720
+static const float g_half = 0.5f;       // 0x01471064
+static const float g_one = 1.0f;        // 0x01485720
 void FUN_011e0744(void* dst, const void* src, uint32_t bytes);                                  // 0x011e0744
 struct MemPool_s0095_3430 {
   void* LockedAlloc(uint32_t size, int, int, int, int, int);  // 0x009289f0

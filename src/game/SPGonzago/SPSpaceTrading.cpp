@@ -338,7 +338,7 @@ typedef int (*ItemPtrCompare)(cSpaceInventoryItem*, cSpaceInventoryItem*);
 // ---- items of slice s010393a0 end
 
 // ---- items of slice s0103b3e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_13f4fd0;           // 0x013f4fd0
+static const float g_13f4fd0 = 4.2949673e+09f;           // 0x013f4fd0
 
 void GetPropertyAsText(PropertyList* pList, uint32_t id, void* pOut);             // 0x006a1360
 class cString_s0103_b3e0 {
@@ -705,7 +705,7 @@ struct RBNode_s0103_d380 {
 // ---- items of slice s0103d380 end
 
 // ---- items of slice s0103e8e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kHalf;                                                   // 0x01471064
+static const float kHalf = 0.5f;                                                   // 0x01471064
 struct PropertyList_s0103_e8e0 {
     virtual int AddRef();
     virtual int Release();

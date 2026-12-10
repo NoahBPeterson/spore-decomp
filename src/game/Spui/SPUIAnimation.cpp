@@ -40,7 +40,7 @@ inline cSPVector4::cSPVector4(const cSPVector4& other) {
 extern void* g_cAnimationVtable;       // 0x013f6400 (cSPUIAnimator::cAnimation)
 extern void* g_cAnimationTimerVtable;  // 0x013f63fc (cSPUIAnimator::cAnimationTimer)
 extern void* g_cAnimInfoVtable;        // 0x014153bc (cSPUIAnimationSequence::cAnimInfo)
-extern const float g_maxFrameDelta;    // maximum per-frame delta clamp in cSPUIAnimator::Update
+static const float g_maxFrameDelta = 0.1f;    // maximum per-frame delta clamp in cSPUIAnimator::Update
 
 // Interface mirror of EA::UTFWin::IWindow vtable slots 0..29 (from EA/UTFWin/Window.h),
 // since src/game/include/EA/UTFWin/IWindow.h omits the 71 IWindow virtual methods.

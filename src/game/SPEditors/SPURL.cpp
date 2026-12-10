@@ -46,7 +46,7 @@ extern uint32_t* gMapB;        // 0x15f5bd4
 extern uint32_t* gMapBEnd;     // 0x15f5bd8
 extern uint8_t   gMapBCmp;     // 0x15f5be8
 extern char gEmptyString16[];                 // 0x01667bac
-extern const char gSchemeSeparators[];        // 0x013fce5c ":/\"
+static const char gSchemeSeparators[] = ":/\\";        // 0x013fce5c ":/\"
 void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                              // 0xf473a0
 extern const wchar_t gURLFormat[];  // 0x13f3da0

@@ -657,8 +657,8 @@ extern "C" char  G_15accf8[];      // 0x15accf8
 extern "C" void* G_16c7b30;        // 0x16c7b30  record factory RefPtr
 extern "C" void* G_13effa8[];      // 0x13effa8  base record vtbl
 extern "C" void* G_148b0b4[];      // 0x148b0b4  derived record vtbl
-extern "C" float G_14853e0;        // 0x14853e0
-extern "C" float G_1470f1c;        // 0x1470f1c
+static const float G_14853e0 = 4.0f;        // 0x14853e0
+static const float G_1470f1c = 2.0f;        // 0x1470f1c
 extern "C" void* G_148b018[];      // 0x148b018  listener id table (8 entries)
 #define VFN(o, off, T) ((T)(*(void***)(o))[((off) >> 2)])
 typedef void  (__thiscall *TC_v)(void*);
@@ -9676,7 +9676,7 @@ void UI_s00ef_ee60::f_eff3b0()
     }
 }
 
-extern const float kMinimumObjectScale; // 0x0148cfe8, 3.0f
+static const float kMinimumObjectScale = 3.0f; // 0x0148cfe8, 3.0f
 void SetGlobalProperty(int id, float value); // 0x005ca880
 
 // @ 0x00eff4c0

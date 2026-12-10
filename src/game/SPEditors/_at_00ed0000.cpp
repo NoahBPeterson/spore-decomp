@@ -649,9 +649,9 @@ struct Obj4730 { char pad[0x38]; void f(Vec_ed4730* list); };
 
 // ---- items of slice s00ed74f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t g_13ec468[];    // L"" 0x013ec468
-extern const float g_1488874;        // 0x01488874: 0.1f
+static const float g_1488874 = 0.1f;        // 0x01488874: 0.1f
 extern const float g_1485378;        // 0x01485378: 0.0f
-extern const float g_148a228;        // 0x0148a228: FLT_MAX
+static const float g_148a228 = 3.4028234663852886e+38f;        // 0x0148a228: FLT_MAX
 extern char     g_1489fe8;           // 0x01489fe8: terrain hint blocks, 0x30 bytes apart
 extern char     g_148a018;           // 0x0148a018
 extern char     g_148a048;           // 0x0148a048

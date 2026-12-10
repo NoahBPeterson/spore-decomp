@@ -22,15 +22,12 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void _ReadWriteBarrier(void);
-extern float     DAT_014853bc;               // 0x014853bc
-extern float     _HK_REAL_ONE;               // 0x01485720
-extern float     DAT_01473c70;               // 0x01473c70
+static const float DAT_014853bc = 30.0f;               // 0x014853bc
+static const float _HK_REAL_ONE = 1.0f;               // 0x01485720
+static const float DAT_01473c70 = 10.0f;               // 0x01473c70
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s0103fe90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float     DAT_014853bc;               // 0x014853bc
-extern float     _HK_REAL_ONE;               // 0x01485720
-extern float     DAT_01473c70;               // 0x01473c70
 class cSpaceTuningInit {
 public:
     uint32_t m00;                // +0x00

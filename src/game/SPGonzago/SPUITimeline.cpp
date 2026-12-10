@@ -3422,7 +3422,7 @@ void cSPUITimeline::FUN_00e37840(IWindow* target, float a, float b, float c, flo
         int   i17;
         float f18, f19;
     } st;
-    extern float _HK_REAL_ONE;
+    static const float _HK_REAL_ONE = 1.0f;
     st.f0  = a;
     st.f1  = b;
     st.i2  = -1;

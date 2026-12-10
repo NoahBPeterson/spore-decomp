@@ -517,7 +517,7 @@ extern float g_1582858;
 extern float g_158285c;
 extern float g_1582860;
 extern float g_1582864;
-extern const float g_13eb95c;   // 0x013eb95c
+static const float g_13eb95c = 3.0f;   // 0x013eb95c
 extern const float g_1470f1c;   // 0x01470f1c
 extern float g_1582870;
 extern float g_1582874;
@@ -874,7 +874,7 @@ struct Cam {
 
 // ---- items of slice s00d25ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_13eb8c8;
-extern float g_1485720;
+static const float g_1485720 = 1.0f;
 extern uint8_t g_169defc;
 #ifndef nullptr
 #endif

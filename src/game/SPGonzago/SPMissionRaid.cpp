@@ -951,7 +951,7 @@ extern void* g_MissionElemVtable[4];   // 0x0146f688  {0xc5ae30, 0xc5aea0, 0xc5b
 extern float g_elemPosX;               // 0x01691fc8
 extern float g_elemPosY;               // 0x01691fcc
 extern float g_elemPosZ;               // 0x01691fd0
-extern float g_elemNegOne;             // 0x013eb1bc
+static const float g_elemNegOne = -1.0f;             // 0x013eb1bc
 float sinf(float fValue);
 float cosf(float fValue);
 struct Vec3_s00c5_c860__g7 {

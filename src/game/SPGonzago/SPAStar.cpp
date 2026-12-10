@@ -41,8 +41,8 @@ extern wchar_t gEmptyString16[];       // 0x01667BAC  eastl::gEmptyString16
 extern char    g_bWriteTypeAttribute;  // 0x015D8B51
 void EAFree(void* p);                                                            // 0x00F47380
 void* EAAllocate(unsigned int n, const char* name, int a, int b, const char* file, int line); // 0x00F473A0
-extern "C" const char g_editorAllocName_13eb430[];      // ?kEditorAllocName@@3QBDB
-extern "C" const char g_eastlAllocatorFile_13ebb38[];   // ".../EASTL/allocator.h"
+static const char g_editorAllocName_13eb430[] = "Editor";      // ?kEditorAllocName@@3QBDB
+static const char g_eastlAllocatorFile_13ebb38[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";   // ".../EASTL/allocator.h"
 struct HashInsertResult {
     void* mpNode;     // +0x00
     void* mpBucket;   // +0x04

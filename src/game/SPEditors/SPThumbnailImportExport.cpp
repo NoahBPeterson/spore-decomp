@@ -416,8 +416,8 @@ struct PairKK {
   PairKK(const Key3& x, const Key3& y) : a(x), b(y) {}
 };
 struct IterBool { int it[3]; };
-extern "C" const char kEditorAllocName[];   // 0x013eb430 "Editor"
-extern "C" const char kEastlAllocFile[];    // 0x013ebb38 EASTL allocator.h path
+static const char kEditorAllocName[] = "Editor";   // 0x013eb430 "Editor"
+static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";    // 0x013ebb38 EASTL allocator.h path
 void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 struct RehashPolicyB {
   float mMaxLoad, mGrowth;

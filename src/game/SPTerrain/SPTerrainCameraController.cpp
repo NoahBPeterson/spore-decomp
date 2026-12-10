@@ -8,7 +8,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern const float g_zero;      // 0x13eb1bc = 0.0f
-extern const float g_one;       // 0x1485720 = 1.0f
+static const float g_one = 1.0f;       // 0x1485720 = 1.0f
 extern const float g_pi;        // 0x1567dc8
 extern float g_edgeX;           // 0x167bc14
 extern float g_edgeY;           // 0x167bc18
@@ -20,7 +20,6 @@ typedef unsigned char u8;
 typedef void* (__thiscall *tc1_t)(void*, int);
 static inline void* vt1(void* p, int slot, int a) { return ((tc1_t*)(*(void***)p))[slot](p, a); }
 extern const float g_zero;      // 0x13eb1bc = 0.0f
-extern const float g_one;       // 0x1485720 = 1.0f
 extern const float g_pi;        // 0x1567dc8
 extern float g_edgeX;           // 0x167bc14
 extern float g_edgeY;           // 0x167bc18
@@ -111,7 +110,7 @@ struct ScaledDirection {            // result of a direction scaled by a distanc
 };
 ScaledDirection gCurrentOffset;     // current direction (m54..m5c) scaled by m28
 ScaledDirection gTargetOffset;      // target direction (m6c..m74) scaled by m30
-extern float g_kMinInterpTime;   // +0x1488874 = 0.1
+static const float g_kMinInterpTime = 0.1f;   // +0x1488874 = 0.1
 extern "C" void* DebugDrawGrid_00f48aa0(void*);          // SP::cDistGrid::DebugDrawGrid
 extern "C" float FUN_00f987f0(void*);
 extern "C" float GetHeightAt_00f927c0(void*, void*);

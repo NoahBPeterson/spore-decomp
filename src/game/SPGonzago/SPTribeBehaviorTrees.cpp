@@ -186,12 +186,12 @@ static void AttachTargetInfo(cSimCreature* pCreature, void* pTarget,
 // ---- items of slice s00d9dce0 end
 
 // ---- items of slice s00da6880 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float g_f147c218;          // 0x0147c218
-extern const float g_f147c21c;          // 0x0147c21c
-extern const float g_f1473c70;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
-extern const float g_f13ec4d0;          // 0x013ec4d0 (100.0f)
-extern const float g_f13eecd8;          // 0x013eecd8 (20.0f)
-extern const float g_f1486110;          // 0x01486110 (5.0f)
+static const float g_f147c218 = 3.4028234663852886e+38f;          // 0x0147c218
+static const float g_f147c21c = 1.5258789e-05f;          // 0x0147c21c
+static const float g_f1473c70 = 10.0f;          // 0x01473c70 duration (20.0f), next to the 0x0147c21c family
+static const float g_f13ec4d0 = 100.0f;          // 0x013ec4d0 (100.0f)
+static const float g_f13eecd8 = 20.0f;          // 0x013eecd8 (20.0f)
+static const float g_f1486110 = 5.0f;          // 0x01486110 (5.0f)
 extern const float g_f1687a0c;          // 0x01687a0c
 extern const float g_f1687a10;          // 0x01687a10
 extern const float g_f1687a14;          // 0x01687a14
@@ -753,7 +753,7 @@ struct TribeMemberStateInterface {
 };
 
 // ---- items of slice s00da8630 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float  g_f400;         // 0x013f0e84  400.0
+static const float g_f400 = 400.0f;         // 0x013f0e84  400.0
 extern "C" int   g_flag169f3b4;                              // 0x0169f3b4
 extern "C" float g_dist169f3b0;                              // 0x0169f3b0
 typedef unsigned int   uint;
@@ -1147,7 +1147,7 @@ extern float DAT_01581298;
 extern float DAT_015812a0;
 extern float DAT_0158129c;
 extern float DAT_01687a00;
-extern float DAT_01485720;
+static const float DAT_01485720 = 1.0f;
 typedef unsigned char  byte;
 #define VT(o, off)  (*(void***)(o))[(off) / 4]
 typedef void  (__thiscall *Fn_v) (void*);
@@ -1860,10 +1860,10 @@ Vec3*     DirectionToSurfacePosition(Vec3*, Vec3*);        // 0x00b815a0
 // ---- items of slice s00dae980 end
 
 // ---- items of slice s00daf820 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDot01;        // 0x013eb960  0.01f
-extern const float kDot001;       // 0x013f9428  0.001f
-extern const float kTwo;          // 0x01470f1c  2.0f
-extern const float kFive;         // 0x01486110  5.0f
+static const float kDot01 = 0.01f;        // 0x013eb960  0.01f
+static const float kDot001 = 0.001f;       // 0x013f9428  0.001f
+static const float kTwo = 2.0f;          // 0x01470f1c  2.0f
+static const float kFive = 5.0f;         // 0x01486110  5.0f
 extern uint8_t    DAT_01654c02;   // 0x01654c02
 extern "C" void* FUN_00b3d260();                       // 0x00b3d260 BehaviourManager
 class cTribeModeStrategy;
@@ -2162,13 +2162,13 @@ struct EffectBlock {
 // ---- items of slice s00db2060 end
 
 // ---- items of slice s00db2fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kPropDefaultA;                                // 0x013ec5b4
-extern const float kPropDefaultB;                                // 0x01473c70
-extern const float kSpeedScale;                                  // 0x0140e968
-extern const float kProbeStep;                                  // 0x01470f1c
+static const float kPropDefaultA = 1000.0f;                                // 0x013ec5b4
+static const float kPropDefaultB = 10.0f;                                // 0x01473c70
+static const float kSpeedScale = 0.015625f;                                  // 0x0140e968
+static const float kProbeStep = 2.0f;                                  // 0x01470f1c
 extern const float kInvalidPos;                                  // 0x0169f3b8
-extern const char  kAllocFile[];                                 // 0x013ebb38
-extern const char  kAllocTag[];                                  // 0x013f09b4
+static const char kAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";                                 // 0x013ebb38
+static const char kAllocTag[] = "Simulator";                                  // 0x013f09b4
 #define PV_s00db_2fd0(n) virtual void pv##n();
 struct Vector3f { float x, y, z; };
 class cPropSet;
@@ -4305,7 +4305,7 @@ extern const float k1470f1c;
 extern const float k13ec4b4;
 extern const float k147c218;
 extern const float k1485378;
-extern const float k1473c70;
+static const float k1473c70 = 10.0f;
 extern float       k157206c, k1572070;
 extern void*       g_p1e1c;                            // 0x0158128c
 extern const char  kDomesticate[];                     // 0x0147c260

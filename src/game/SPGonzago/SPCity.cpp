@@ -89,9 +89,9 @@ extern "C" void* __cdecl FUN_00b3d4d0();                              // 0x00b3d
 extern "C" void* __cdecl FUN_01021260();                              // 0x01021260 GetActivePlanet
 extern "C" void* __cdecl FUN_010212a0();                              // 0x010212a0 GetActivePlanetRecord
 extern "C" void  __cdecl FUN_00ac8d60(void* a);                       // 0x00ac8d60
-extern float g_13f1cac;         // 0x013f1cac  (50.0f)
-extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
-extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
+static const float g_13f1cac = 50.0f;         // 0x013f1cac  (50.0f)
+static const float g_13ec4b8 = 1e-08f;         // 0x013ec4b8  (1e-08f)
+static const float g_13ec4d0 = 100.0f;         // 0x013ec4d0  (100.0f)
 extern const float kPlanetProbeRange = 70.0f;
 extern void* g_1601760;         // 0x01601760  (math random state)
 #pragma warning(disable : 4100)
@@ -154,9 +154,6 @@ u32   __fastcall RandomUint32Uniform(void* ecx_this, void* edx, u32 n);     // 0
 char  __fastcall FUN_00c004c0(void* ecx_this, void* edx, int a);     // 0x00c004c0
 extern u32   g_168d248;         // 0x0168d248
 extern u32   g_169c088;         // 0x0169c088
-extern float g_13f1cac;         // 0x013f1cac  (50.0f)
-extern float g_13ec4b8;         // 0x013ec4b8  (1e-08f)
-extern float g_13ec4d0;         // 0x013ec4d0  (100.0f)
 extern void* g_1601760;         // 0x01601760  (math random state)
 struct cSPTimer
 {
@@ -479,7 +476,7 @@ extern const float   kCityFloatMax = 3.402823466e38f;
 extern const float   kTenFold;                              // 0x01473c70
 float kEmitScale = 4.0f;   // not const: cl would fold the value into the code, and retail loads it
 extern const float   kSqrtEpsilon;                          // 0x013ec4b8
-extern const float   kGrowStep;                             // 0x013eeda0
+static const float kGrowStep = 8.0f;                             // 0x013eeda0
 extern const char    kDefaultCivilizationData;              // 0x0156e14c
 struct ResourceKey {
     uint32_t mInstanceID;                                   // +0x00
@@ -1292,7 +1289,7 @@ extern const float kZeroEpsilon;                            // 0x013ec4b8
 extern const float kRepairFraction;                         // 0x01470f1c
 extern const float kGrowFraction;                           // 0x01485544
 extern const float kOne;                                    // 0x01485720
-extern const float kNegOne;                                 // 0x013eb1bc
+static const float kNegOne = -1.0f;                                 // 0x013eb1bc
 struct cVec3 {
     float x;                                                // +0x00
     float y;                                                // +0x04
@@ -3889,7 +3886,7 @@ struct S {
 
 // ---- items of slice s00be6310 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float        DAT_013f1cac;                      // +0x013f1cac  50.0f
-extern const float        DAT_01473c70;                      // +0x01473c70  10.0f
+static const float DAT_01473c70 = 10.0f;                      // +0x01473c70  10.0f
 extern const float        DAT_013eecd8;                      // +0x013eecd8  20.0f
 float gPerBuildingScale;
 extern const float DAT_01471064;                              // +0x01471064  0.5f
@@ -5073,7 +5070,7 @@ public:
 // ---- items of slice s00bea930 end
 
 // ---- items of slice s00beb6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g13eb1bc;      // 0x013eb1bc  -1.0f
+static const float g13eb1bc = -1.0f;      // 0x013eb1bc  -1.0f
 struct SpVector {
     Vector3* mpBegin;
     Vector3* mpEnd;

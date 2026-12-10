@@ -497,7 +497,7 @@ struct Query {
 
 // ---- items of slice s00a23360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, unsigned int);
-extern float g_1485720;
+static const float g_1485720 = 1.0f;
 struct AudioCoreSystem_s00a2_1220 {   // rw::audio::core::System
     char pad0[8];
     double mTime;                      // +8
@@ -2403,10 +2403,10 @@ extern void* g_vtRefBase[];             // 0x013effa8
 extern void* g_vtFactoryA[];            // 0x01452a44
 extern void* g_vtFactoryB[];            // 0x01452a78
 extern void* g_vtFactoryC[];            // 0x01452ac0
-extern const char g_audioName[];        // 0x0140a5a0 "Audio"
+static const char g_audioName[] = "Audio";        // 0x0140a5a0 "Audio"
 extern int g_FsAllocatorManager;                            // 0x016f4b10
 extern char g_1552da0[];                // 0x01552da0
-extern const char g_systemName[];       // 0x01452d1c "system"
+static const char g_systemName[] = "system";       // 0x01452d1c "system"
 extern uint32_t g_teardownFlag;             // 0x0166d9fc
 extern float kPromptReleaseTime;            // 0x013ef548
 #define V1(n) virtual void n();
@@ -2832,7 +2832,7 @@ void BitVec::EraseAll()
 // ---- items of slice s00a31170 end
 
 // ---- items of slice s00a0f350 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_audioAllocatorFile[];
+static const char g_audioAllocatorFile[] = "..\\..\\..\\..\\Core\\Audio\\Audio\\source\\AudioAllocator.cpp";
 struct MemPool {
     void* LockedAlloc(int a, int b, int zero, const char* name, int c, int d);                  // 0x9289f0
     void* LockedAligned(int a, int b, int c, int d, int zero, const char* name, int e, int f);  // 0x928a30

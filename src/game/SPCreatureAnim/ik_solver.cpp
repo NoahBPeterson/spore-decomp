@@ -44,8 +44,8 @@ extern int   g_collideFlag;       // 0x01550a68
 extern int   g_holdEnabled;       // 0x01550ad4
 extern float g_blend;             // 0x0166c000
 
-extern const float g_negOne;      // 0x013eb1bc (-1.0f)
-extern const float HK_REAL_ONE;   // 0x01485720
+static const float g_negOne = -1.0f;      // 0x013eb1bc (-1.0f)
+static const float HK_REAL_ONE = 1.0f;   // 0x01485720
 extern const float g_IKConst70;   // 0x01470f1c
 extern const float g_IKConst84;   // 0x014853e0
 extern const float g_IKConst1c;   // 0x013ef61c

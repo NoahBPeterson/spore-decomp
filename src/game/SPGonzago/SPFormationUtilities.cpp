@@ -9,7 +9,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_fEps;           // 0x13ec4b8 = 1e-8f
-extern float g_fNegOne;        // 0x13eb1bc = -1.0f
+static const float g_fNegOne = -1.0f;        // 0x13eb1bc = -1.0f
 extern float g_defCenter[3];   // 0x167aec4
 extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include <math.h>
@@ -181,7 +181,7 @@ struct RandomLinearCongruential_s00af_ab70 {
 // ---- items of slice s00afab70 end
 
 // ---- items of slice s00afbaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const char g_szSimulator[];  // 0x013f09b4
+static const char g_szSimulator[] = "Simulator";  // 0x013f09b4
 extern const char g_szAllocFile[];  // ".../EASTL/include/EASTL/allocator.h"
 extern float    g_f2f1c;            // 0x01470f1c
 extern float    g_f8a0;             // 0x013eb8a0

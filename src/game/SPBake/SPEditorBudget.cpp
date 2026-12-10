@@ -11,11 +11,11 @@
 #include "EA/ResourceMan/Key.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const char kEditorAllocName[];                                 // 0x013eb430
+static const char kEditorAllocName[] = "Editor";                                 // 0x013eb430
 extern float kBudgetColor[3];                                         // 0x015d2998
 extern void* SP_MessageServer();                    // 0x0067dcc0
 extern int   FUN_00458b80(int id);                  // 0x00458b80
-extern float kOne;                                  // 0x01485720
+static const float kOne = 1.0f;                                  // 0x01485720
 #include <xmmintrin.h>
 #include <math.h>
 using SP::cSPEditorEconomy;
