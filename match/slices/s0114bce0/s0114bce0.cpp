@@ -446,6 +446,7 @@ struct QueueState
 struct QueuedBlock
 {
     int Read(void* pDst, int count);            // 0x0115d180
+    int GetSourceLength(unsigned char index);   // 0x011378a0 (thiscall, ret 4)
 };
 
 // One entry of the pitched voice's region table (0x30 bytes).
@@ -514,7 +515,6 @@ struct PitchedVoice
     bool HasSource(unsigned char index);                            // 0x011376a0
 };
 
-extern int GetSourceLength(unsigned char index);                    // 0x011378a0
 
 int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix);
 
@@ -603,7 +603,7 @@ int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
     queueLeft = (unsigned int)remaining;
     pVoice->mpQueued = pRegion->mpBlock;
 
-    int available = GetSourceLength(pVoice->mSlots[pVoice->mCurrentChannel].mSourceChannel);
+    int available = pVoice->mpQueued->GetSourceLength(pVoice->mSlots[pVoice->mCurrentChannel].mSourceChannel);
     int take = pRegion->mChunkLength;
     if (available < take)
         take = available;
@@ -674,7 +674,7 @@ int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
             pVoice->mCurrentChannel = channel;
             if (pVoice->mpQueued != 0 && pVoice->mSlots[channel].mState == 1)
             {
-                left = (unsigned int)GetSourceLength(pVoice->mSlots[channel].mSourceChannel);
+                left = (unsigned int)pVoice->mpQueued->GetSourceLength(pVoice->mSlots[channel].mSourceChannel);
                 srcPos = (int)left;
             }
         } while (left == 0);
