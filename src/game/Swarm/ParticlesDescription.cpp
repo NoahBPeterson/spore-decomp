@@ -541,7 +541,6 @@ extern "C" float* __cdecl ParseRangedVector3(float* out, void* parser, const cha
                                              float lo, float hi);   // 0x00840e10
 void __stdcall ScaleCurve(void* dst, const void* src);              // 0x007ed1b0
 void __cdecl ScaleVec3Vec(float scale, SimpleVectorV3* curves);     // 0x007ecc30
-void PushWiggleTransform(float* v);                                 // 0x00a9a7a0
 
 float kPiOver180 = 0.017453292f;                    // 0x01679348
 float kTimeScale = 1.0f;                            // 0x016792c0
@@ -815,7 +814,7 @@ struct Float6 {
     void Shift(float dx, float dy, float dz);                          // 0x00a9a1c0 (proved equiv)
 };
 
-extern "C" void __cdecl ReserveFloatBuffer(int n, const void* src);    // 0x004aa350
+
 extern "C" float* __cdecl CopyFloatRange(float* dst, const float* src,
                                          unsigned bytes);              // 0x011e0744
 
@@ -847,6 +846,10 @@ struct cElemVector {
     uint8_t   m_30;                                 // +0x30
 
     cElemVector* operator=(const cElemVector* src);
+};
+
+struct FloatEVector {                                // the evector at cElemVector +0x1c
+    void ReserveFloatBuffer(unsigned n, void* const* alloc);   // 0x004aa350 (evector ctor)
 };
 
 #define FLT_MAX 3.402823466e+38f
@@ -1023,7 +1026,7 @@ cElemVector* cElemVector::operator=(const cElemVector* src)
 {
     m_elem = src->m_elem;
     int count = src->m_end - src->m_begin;
-    ReserveFloatBuffer(count, src->m_alloc);
+    reinterpret_cast<FloatEVector*>(&m_begin)->ReserveFloatBuffer(count, &src->m_alloc);
     unsigned bytes = count * sizeof(float);
     float* p = CopyFloatRange(m_begin, src->m_begin, bytes);
     m_end = p + count;
@@ -2044,34 +2047,35 @@ void cParticleWarpCommand::Execute(EA::ArgScript::cArguments& args)
             float w1 = -(((cc - (sc * frac) * 0.5f) * frac + sc) * phase);
             float w2 = (cc - ((cc * frac) * 0.5f + sc) * frac) * phase;
 
-            float wig[5];
-            wig[0] = amp;
-            wig[1] = freq;
-            wig[2] = 0.0f;
-            wig[3] = w2;
-            wig[4] = w1;
-            PushWiggleTransform(wig);
+            cElem wig;
+            wig.w = freq;
+            wig.m[0] = 0.0f;
+            wig.m[1] = 0.0f;
+            wig.m[2] = amp;
+            wig.v[0] = w2;
+            wig.v[1] = w1;
+            wig.v[2] = 0.0f;
+            reinterpret_cast<cElemVec*>(&desc.mWiggles)->push_back(&wig);
         }
     }
     {
         int cnt = 0;
         const char* const* wd = args.OptionArguments("wiggleDir", &cnt, 2, 3);
         if (wd) {
-            Parser()->ParseFloat(wd[0]);
+            cElem wig;
+            wig.w = Parser()->ParseFloat(wd[0]);
             float tmp[3];
             float* v = Parser()->ParseVector3(tmp, wd[1]);
-            float dir[3];
-            dir[0] = v[0]; dir[1] = v[1]; dir[2] = v[2];
-            float axis[3];
-            axis[0] = kDefaultGravity[0];
-            axis[1] = kDefaultGravity[1];
-            axis[2] = kDefaultGravity[2];
+            wig.v[0] = v[0]; wig.v[1] = v[1]; wig.v[2] = v[2];
+            wig.m[0] = kDefaultGravity[0];
+            wig.m[1] = kDefaultGravity[1];
+            wig.m[2] = kDefaultGravity[2];
             if (cnt > 2) {
                 float t2[3];
                 float* v2 = Parser()->ParseVector3(t2, wd[2]);
-                axis[0] = v2[0]; axis[1] = v2[1]; axis[2] = v2[2];
+                wig.m[0] = v2[0]; wig.m[1] = v2[1]; wig.m[2] = v2[2];
             }
-            PushWiggleTransform(dir);
+            reinterpret_cast<cElemVec*>(&desc.mWiggles)->push_back(&wig);
         }
     }
     {
