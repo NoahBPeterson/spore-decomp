@@ -7371,7 +7371,11 @@ struct cStarManager_s00de_8ad0 {
     void RefreshState();                                                 // 0x00bb7620
 };
 cStarManager_s00de_8ad0* StarManager_s00de_8ad0();                                             // 0x00b3d2a0
-struct cPollenEntry { uint32_t pad[0xb8 / 4]; struct cPollenItem* mpItem; };  // 0xbc bytes
+struct cPollenEntry {                                                    // 0xbc bytes
+    uint32_t pad[0xb8 / 4]; struct cPollenItem* mpItem;
+    cPollenEntry* CopyConstruct(const cPollenEntry* pSource);           // 0x00de60f0
+    void Destruct();                                                     // 0x00b26db0
+};
 struct cPollenItem { void Refresh(); };                                  // 0x00df6740
 template <typename T> struct sp_vector {
     T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator;
@@ -7534,6 +7538,11 @@ struct cEntryVector {
 };
 cPollenEntry* CopyConstructEntries(cPollenEntry* first, cPollenEntry* last,
                                    cPollenEntry* dest);                   // 0x00de6070
+cPollenEntry** __cdecl FUN_00de6b60(cPollenEntry** pOut, cPollenEntry* first, cPollenEntry* last, cPollenEntry* dest); // 0x00de6b60
+cPollenEntry* __cdecl FUN_00de60b0(cPollenEntry* first, cPollenEntry* last, cPollenEntry* destEnd);  // 0x00de60b0
+void __cdecl FUN_00de6b30(cPollenEntry* first, cPollenEntry* last, const cPollenEntry* pValue);      // 0x00de6b30
+void __cdecl FUN_00de7490(cPollenEntry* dest, unsigned int count, const cPollenEntry* pValue);       // 0x00de7490
+cPollenEntry* __cdecl FUN_00de6ba0(cPollenEntry* first, cPollenEntry* last, cPollenEntry* dest);     // 0x00de6ba0
 void* __cdecl MessageAllocate(unsigned int size, const char* name, int flags,
                               int align, const char* file, int line);      // 0x00f473a0
 void __cdecl MessageFree(void* p);                                        // 0x00f47380
@@ -11866,37 +11875,50 @@ cPollenEntry* cEntryVector::MoveTail(cPollenEntry* first, cPollenEntry* last)
 // @ 0x00de97f0
 void cEntryVector::insert(cPollenEntry* position, unsigned int count, const cPollenEntry& value)
 {
-    if (count == 0)
-        return;
-
-    const unsigned int index = (unsigned int)(position - mpBegin);
-    const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
-
-    if (count > (unsigned int)(mpCapacity - mpEnd)) {
-        unsigned int grow = oldSize * 2;
-        if (oldSize == 0)
+    if (count <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (count != 0) {
+            cPollenEntry temp;
+            cPollenEntry* tmpIt;
+            temp.CopyConstruct(&value);
+            cPollenEntry* oldEnd = mpEnd;
+            const unsigned int after = (unsigned int)(oldEnd - position);
+            if (count < after) {
+                cPollenEntry* mid = oldEnd - count;
+                FUN_00de6b60(&tmpIt, mid, oldEnd, oldEnd);
+                mpEnd += count;
+                FUN_00de60b0(position, mid, oldEnd);
+                FUN_00de6b30(position, position + count, &temp);
+            } else {
+                FUN_00de7490(oldEnd, count - after, &temp);
+                mpEnd += count - after;
+                FUN_00de6b60(&tmpIt, position, oldEnd, mpEnd);
+                mpEnd += after;
+                FUN_00de6b30(position, oldEnd, &temp);
+            }
+            temp.Destruct();
+        }
+    } else {
+        const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+        unsigned int grow = size * 2;
+        if (size == 0)
             grow = 1;
-        const unsigned int newSize = grow > oldSize + count ? grow : oldSize + count;
-        cPollenEntry* newData = newSize
-            ? (cPollenEntry*)MessageAllocate(newSize * sizeof(cPollenEntry),
-                                             (const char*)0x013f09b4, 0, 0,
-                                             (const char*)0x013ebb38, 0xd1)
+        const unsigned int need = size + count;
+        const unsigned int newCap = grow > need ? grow : need;
+        cPollenEntry* newData = newCap
+            ? (cPollenEntry*)MessageAllocate(newCap * sizeof(cPollenEntry), g_13f09b4, 0, 0, g_13ebb38, 0xd1)
             : 0;
-        if (oldSize)
-            memmove(newData, mpBegin, oldSize * sizeof(cPollenEntry));
+        cPollenEntry* mid = FUN_00de6ba0(mpBegin, position, newData);
+        FUN_00de58c0((RecBC*)mpBegin, (RecBC*)position, (RecBC*)newData);
+        FUN_00de7490(mid, count, &value);
+        cPollenEntry* fillEnd = mid + count;
+        cPollenEntry* newEnd = FUN_00de6ba0(position, mpEnd, fillEnd);
+        FUN_00de58c0((RecBC*)position, (RecBC*)mpEnd, (RecBC*)fillEnd);
         if (mpBegin != 0 && *((unsigned int*)mpBegin - 1) != 0)
             MessageFree(mpBegin);
         mpBegin = newData;
-        mpEnd = newData + oldSize;
-        mpCapacity = newData + newSize;
+        mpEnd = newEnd;
+        mpCapacity = newData + newCap;
     }
-
-    position = mpBegin + index;
-    memmove(position + count, position,
-            (unsigned int)(mpEnd - position) * sizeof(cPollenEntry));
-    for (unsigned int i = 0; i < count; ++i)
-        position[i] = value;
-    mpEnd += count;
 }
 
 // @ 0x00de9a00
