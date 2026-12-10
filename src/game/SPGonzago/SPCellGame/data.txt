@@ -16,3 +16,4 @@
 016b448c sCarnivoreStateId
 016b4490 sMoveStateId
 016b4494 sHashInitFlags
+01601760 SP::sMathRandom
