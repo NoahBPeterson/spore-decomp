@@ -1,0 +1,11 @@
+{
+  "SP::cSPMission": {
+    "insert": [
+      {"after": "mGiveOnAcceptMoney", "name": "mRetailInt188", "size": 4, "desc": "prim:int"},
+      {"after": "mRetailInt188", "name": "mVisibleInStarmap", "size": 1, "desc": "prim:bool"},
+      {"after": "mVisibleInStarmap", "name": "mRetailInt190", "size": 4, "desc": "prim:int"},
+      {"after": "mGiveOnAcceptPlantIDs", "name": "mRetailUnk1d0", "size": 24, "desc": "bytes"}
+    ],
+    "evidence": "retail layout from the stand-in structs in SPMission.cpp (their offsets are read from the retail functions): mMissionID +0x78, state +0x84, owner empire +0x90, source planet +0x9c, flags +0x130, property list +0x180, give-on-accept money +0x184, SetVisibleInStarmap writes the byte +0x18c (0x00c44ed0), key vectors at +0x194/+0x1a8/+0x1bc (RemoveToolVector194/1a8/1bc), target planet +0x1e8, derived classes start at +0x1ec."
+  }
+}
