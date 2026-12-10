@@ -190,6 +190,7 @@ struct cModelWorld : IModelWorld {
     void  StallUntilLoaded2(Model*, uint32_t);
     void  GetHull(Model*, struct HullQuery*);   // 0x00746360
     int   GetRuntimeModel(Model*, void* out, const struct ResKey3* key);   // 0x00746610
+    bool  GetModelBounds(Model*, float* a);   // 0x007466e0
     void  AnimAction(Model*, int, int, float, int);
     void  MoveToTime(Model*, int, float, int);
     void  SetWeight(Model*, int, float, int);
@@ -526,17 +527,23 @@ struct MWInternal {
     unsigned char padAC[0xd8 - 0xac];
     ObjD8 mD8;               // +0xd8 (embedded)
 };
-struct HullModel {
+struct cMI3 {                          // the model's hull / runtime model instance
     unsigned char pad0[0xa8];
     Vec3 mMin;     // +0xa8
     Vec3 mMax;     // +0xb4
+    float mScale;  // +0xc0
+    bool Sub34b0(float* a);   // 0x007434b0
 };
 struct ModelInternal {
-    unsigned char pad0[0x78];
-    Vec3 mMin;     // +0x78
-    Vec3 mMax;     // +0x84
-    unsigned char pad90[0xac - 0x90];
-    HullModel* mHull;   // +0xac
+    unsigned char pad0[0xc];
+    uint32_t mFlags;                    // +0x0c
+    unsigned char pad10[0x74 - 0x10];
+    float mRadius;                      // +0x74
+    cSPBoundingBox_s0074_5ac0 mBox;     // +0x78
+    unsigned char pad90[0x9c - 0x90];
+    cMI3* mInstance;    // +0x9c
+    unsigned char padA0[0xac - 0xa0];
+    cMI3* mHull;        // +0xac
     unsigned char padB0[0xe4 - 0xb0];
     cSPTransform_s0074_5ac0 mTransform; // +0xe4
 };
@@ -4566,7 +4573,7 @@ void cModelWorld::GetHull(Model* model, HullQuery* out)
 void CModelWorldStub::GetHullBoundingBox(void* handle, cSPBoundingBox_s0074_5ac0* out)
 {
     ModelInternal* p = handle ? (ModelInternal*)((char*)handle - 8) : 0;
-    HullModel* h = p->mHull;
+    cMI3* h = p->mHull;
     if (h) {
         out->mMax = h->mMax;
         out->mMin = h->mMin;
@@ -4574,8 +4581,8 @@ void CModelWorldStub::GetHullBoundingBox(void* handle, cSPBoundingBox_s0074_5ac0
         if (xf.mScale != g_f1485720 || (*(unsigned char*)&xf & 6))
             out->Transform(xf);
     } else {
-        out->mMax = p->mMax;
-        out->mMin = p->mMin;
+        out->mMax = p->mBox.mMax;
+        out->mMin = p->mBox.mMin;
     }
 }
 
@@ -4598,33 +4605,31 @@ int cModelWorld::GetRuntimeModel(Model* handle, void* out, const ResKey3* key)
 }
 
 // @ 0x007466e0
-int FUN_007466e0(void* self, void* handle)
+bool cModelWorld::GetModelBounds(Model* handle, float* a)
 {
-    (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
+    StallUntilLoaded(handle);
     ModelInternal* p = handle ? (ModelInternal*)((char*)handle - 8) : 0;
-    if (*(void**)((char*)p + 0x9c) == 0)
-        return 0;
-    if (!FUN_007434b0((int)handle))
-        return 0;
-    if (!((*(uint32_t*)((char*)p + 0xc) >> 9) & 1)) {
-        HullModel* h = (HullModel*)*(void**)((char*)p + 0xac);
-        (void)h;
-        Vec3 mn = *(Vec3*)((char*)p + 0xa8);
-        (void)mn;
-        // Copy bounding box out of the model instance (offsets as in retail).
-        Vec3 srcMax = *(Vec3*)((char*)p + 0xc0);
-        (void)srcMax;
-        float scale = p->mTransform.mScale;
-        if (scale != g_f1485720 || (*(unsigned char*)&p->mTransform & 6)) {
-            // recompute bounding radius
-            float a = *(float*)((char*)p + 0xe8);
-            float b = *(float*)((char*)p + 0xec);
-            float c = *(float*)((char*)p + 0xf0);
-            float r = sqrtf(a * a + b * b + c * c);
-            (void)r;
+    cMI3* inst = p->mInstance;
+    if (!inst)
+        return false;
+    if (!inst->Sub34b0(a))
+        return false;
+    if (!((p->mFlags >> 9) & 1)) {
+        cMI3* src = p->mInstance;
+        p->mBox.mMax = src->mMax;
+        p->mBox.mMin = src->mMin;
+        const cSPTransform_s0074_5ac0& xf = p->mTransform;
+        if (xf.mScale != g_f1485720 || (*(unsigned char*)&xf & 6))
+            p->mBox.Transform(xf);
+        p->mRadius = p->mInstance->mScale;
+        if (xf.mScale != g_f1485720 || (*(unsigned char*)&xf & 6)) {
+            float scaled = p->mRadius * xf.mScale;
+            p->mRadius = scaled;
+            p->mRadius = sqrtf(xf.mTranslation.x * xf.mTranslation.x + xf.mTranslation.y * xf.mTranslation.y +
+                               xf.mTranslation.z * xf.mTranslation.z) + scaled;
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x007467f0
