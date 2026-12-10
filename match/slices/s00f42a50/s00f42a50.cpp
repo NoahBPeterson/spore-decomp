@@ -173,9 +173,11 @@ struct FmEntry {
 };
 
 // inlined eastl::vector<FmEntry>
-struct FmEntryVec { FmEntry* mpBegin; FmEntry* mpEnd; FmEntry* mpCapacity; };
-void __cdecl FmEntryVec_slow(FmEntryVec* v, FmEntry* end, FmEntry* value);   // 0x4e39d0
-void __cdecl FmEntryVec_dtor(FmEntryVec* v);                                // 0x4e1780
+struct FmEntryVec {
+    FmEntry* mpBegin; FmEntry* mpEnd; FmEntry* mpCapacity;
+    void DoInsertValue(FmEntry* pos, const FmEntry* value);   // 0x004e39d0
+    void Destroy();                                            // 0x004e1780
+};
 
 static void fm_push(FmEntryVec* v, int32_t a, int32_t b, int32_t c)
 {
@@ -186,7 +188,7 @@ static void fm_push(FmEntryVec* v, int32_t a, int32_t b, int32_t c)
         if (p != 0)
             p->Construct(*e);
     } else {
-        FmEntryVec_slow(v, v->mpEnd, e);
+        v->DoInsertValue(v->mpEnd, e);
     }
     tmp.Destroy();
 }
@@ -219,10 +221,9 @@ struct FmObj544 {
     char    pad5A0[0x5AC - 0x5A0];
     float   f5AC;                       // +0x5ac
     float   f5B0;                       // +0x5b0
-    FmObj544* FUN_004df550();           // 0x004df550
 };
 struct FmObj401090 {
-    FmObj544* FUN_004df550();   // 0x004df550
+    FmObj544* FUN_004df550(const void* key);   // 0x004df550
 };
 
 struct FmSub5A8 {
@@ -254,6 +255,7 @@ struct FmRecord {
     int32_t m10, m14, m18, m1C;         // +0x10
     float   f20;                        // +0x20
     char    pad24[0x234 - 0x24];
+    FmRecord* FUN_00f2aac0();           // 0x00f2aac0
 };
 
 struct FmBuilder {
@@ -292,13 +294,12 @@ void  FUN_00eef810(void* out, int32_t tag, int32_t a, int32_t b);        // 0x00
 void* FUN_0067cb40(void);                                                // 0x0067cb40
 void* FUN_0067dcd0(void);                                                // 0x0067dcd0
 void* FUN_0067de30(void);                                                // 0x0067de30
-void* FUN_00401090(const void* desc);                                    // 0x00401090
+FmObj401090* FUN_00401090();                                             // 0x00401090
 void* FUN_00b3d300(void);                                                // 0x00b3d300
 void  FUN_00f3c1d0(const void* desc, void* a, void* b, void* c);         // 0x00f3c1d0
 void  FUN_006a08b0(void* src, int32_t tag, void** arr, int32_t* count);  // 0x006a08b0
 void  FUN_00f3fa20(void* dst, int32_t a);                                // 0x00f3fa20
 void  FUN_00f3da90(void* self, FmRecord* rec, int32_t a);                // 0x00f3da90
-void* FUN_00f2aac0(void* rec);                                           // 0x00f2aac0
 
 extern float   g_148d33c;   // 0x0148d33c
 extern void*   g_15b052c;   // 0x015b052c
@@ -348,8 +349,7 @@ void __cdecl f_42a50(Action* self, const ActionDesc* desc)
         break;
     }
     case 0x2b978c46: {
-        void* holder = FUN_00401090(desc);
-        FmObj544* o = ((FmObj401090*)holder)->FUN_004df550();
+        FmObj544* o = FUN_00401090()->FUN_004df550(desc);
         if (o != 0) {
             if (o->f5AC > o->f5B0)
                 self->m4AC = 0;
@@ -481,7 +481,7 @@ FmTriple __cdecl f_43010(void)
         out.m04 = v.mpBegin->m04;
         out.m08 = v.mpBegin->m08;
     }
-    FmEntryVec_dtor(&v);
+    v.Destroy();
     return out;
 }
 
@@ -516,7 +516,7 @@ bool __cdecl f_43200(FmTriple* out, void* a, int32_t b)
         } else if (b != -1) {
             result = f_43200(out, a, -1);
         }
-        FmEntryVec_dtor(&v);
+        v.Destroy();
     } else {
         FmLookupResult r;
         FUN_00eef810(&r, 0x6031c03a, 0, 0);
@@ -556,7 +556,7 @@ FmRecord* FmBuilder::Build(const FmTriple& a, const FmQuad& b)
 
     FmRecord* rec = (FmRecord*)eastl_alloc(0x234, (const char*)0x148d340, 0, 0, (const char*)0, 0);
     if (rec != 0)
-        rec = (FmRecord*)FUN_00f2aac0(rec);
+        rec = rec->FUN_00f2aac0();
     mp8C = rec;
 
     rec->m00 = -2;
