@@ -6306,21 +6306,25 @@ void __cdecl sort_by_distance(void** first, void** last, const float* pos)
     FUN_00b03d20(first, last, pos);
 }
 
-// @ 0x00b04670
-void __cdecl sort_and_visit(void** first, void** last, const float* pos)
+// @ 0x00b04670 ?sort_and_visit@@YAXPAPAX00MMM@Z
+void __cdecl sort_and_visit(void** first, void** middle, void** last, float px, float py, float pz)
 {
-    float px = pos[0];
-    float py = pos[1];
-    float pz = pos[2];
-    make_heap_range(first, last, HeapPos(px, py, pz));
-    void** it = first;
-    void** hi = last;
-    while (it < hi) {
-        void* n = *it;
-        (void)n;
-        ++it;
+    make_heap_range(first, middle, HeapPos(px, py, pz));
+    for (void** it = middle; it < last; ++it) {
+        float* cur = (float*)*it;
+        float* top = (float*)*first;
+        float dcur = (pz - cur[6]) * (pz - cur[6])
+                   + (px - cur[4]) * (px - cur[4])
+                   + (py - cur[5]) * (py - cur[5]);
+        float dtop = (pz - top[6]) * (pz - top[6])
+                   + (py - top[5]) * (py - top[5])
+                   + (px - top[4]) * (px - top[4]);
+        if (dtop > dcur) {
+            *it = top;
+            FUN_00b02930(first, (void*)0, (int)((char*)middle - (char*)first) >> 2, 0, (void*)cur, px, py, pz);
+        }
     }
-    FUN_00b03d20(first, last, pos);
+    sort_heap_range(first, middle, px, py, pz);
 }
 
 // @ 0x00b047b0
@@ -6337,7 +6341,7 @@ void* FUN_00b047b0(void** first, void** middle, void** last, float px, float py,
         float dtop = (pz - top[2]) * (pz - top[2])
                    + (py - top[1]) * (py - top[1])
                    + (px - top[0]) * (px - top[0]);
-        if (dtop < dcur) {
+        if (dtop > dcur) {
             *it = top;
             heap_adjust(first, 0, (int)((char*)middle - (char*)first) >> 2,
                         0, cur, px, py, pz);
