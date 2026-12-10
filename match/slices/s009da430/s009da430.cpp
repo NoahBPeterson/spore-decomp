@@ -34,4 +34,3 @@ extern "C" void __cdecl FUN_009da430(int a4, int a8, int a12)
     }
     return;
 }
-
