@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00aa61c0  780  complete cParticleWarpCommand::Execute (original 968, emitted 780): "screw"/"spiral" -> warp angle +0x170 (spiral also sets flag 0x20000000), "wiggle" (4 args) builds the wiggle amplitude/frequency/phase/random vector through a sin table and calls 0x00a9a7a0, "wiggleDir" (2-3 args) overrides the wiggle direction/axis, "bloomAlpha"/"bloomSize" quantize to bytes at +0x188..+0x18b   (mangled ?cParticleWarpExecute@cCommand@@QAEXPAUcArguments@ArgScript@EA@@@Z)
 # Gate: .venv/bin/python tools/difftest/equiv.py s00aa5940 --inputs 200
