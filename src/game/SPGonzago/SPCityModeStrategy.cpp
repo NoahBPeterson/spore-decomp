@@ -2548,8 +2548,6 @@ void FUN_00cfb660(void)
 {}
 
 extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
-extern const float g_1485720;   // 0x01485720 (1.0f)
-extern const float g_1485548;   // 0x01485548 (1.5f)
 
 // @ 0x00cfd3a0
 namespace SP {
@@ -2635,7 +2633,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
 
     case 0x5356bb5: {
         float start = msg->mfParam0;
-        if (g_1485548 > GetElapsedSeconds() - start) {
+        if (1.5f > GetElapsedSeconds() - start) {
             MessageServer()->PostDelayed(0x5356bb5, msg, 0, 0);
             return false;
         }
@@ -2654,7 +2652,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             ISpatialObject* hall = &NounManager_s00cf_d3a0()->GetPlayerCity()->GetCityHall()->mSpatial;
             world->SetModelVisible(hall->GetModel(), -1);
             world->SetModelLOD(hall->GetModel(), -1.0f);
-            float value = g_1485720;
+            float value = 1.0f;
             world->SetModelEffect(hall->GetModel(), 0x13, &value, 1, 0);
             for (int i = 0; i < mOptionalBakedItems.size(); i++) {
                 ResourceKey key = mOptionalBakedItems.mpBegin[i];
