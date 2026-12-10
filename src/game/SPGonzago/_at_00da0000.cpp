@@ -595,10 +595,14 @@ struct OrderRec {
 struct BehaviorStimuli {
     u32   mField00;                        // +0x00
     void* mField04;                        // +0x04
-    u8    pad_08[0x38];
+    u8    pad_08[4];
+    f32   mPosX, mPosY, mPosZ;             // +0x0c
+    i32   mField18;                        // +0x18
+    u8    pad_1c[0x24];
     u32 Play(u32 a, u32 flags);
     u32 ClearAll(u32 a, u32 flags);
     void GetAny();
+    void FUN_00bc97f0(u32 a, u32 b, f32 f, void* obj);   // 0x00bc97f0
 };
 struct AgentOrderManager {
     u8 pad_00[8];
@@ -637,6 +641,8 @@ struct Obj0xc0 {
     u8    V_58()      { return (*(u8 (__thiscall**)(void*))(*(char**)this + 0x58))(this); }
     u8    V_f8()      { return (*(u8 (__thiscall**)(void*))(*(char**)this + 0xf8))(this); }
     void  V_ec()      { (*(void (__thiscall**)(void*))(*(char**)this + 0xec))(this); }
+    u8    V_48()      { return (*(u8 (__thiscall**)(void*))(*(char**)this + 0x48))(this); }
+    struct ListVecD8* FUN_00c420d0();   // 0x00c420d0
     void  V_54(u32 a) { (*(void (__thiscall**)(void*, u32))(*(char**)this + 0x54))(this, a); }
     void* V_2c()      { return (*(void* (__thiscall**)(void*))(*(char**)this + 0x2c))(this); }
     void  FUN_00c41d60(void* p);
@@ -654,6 +660,7 @@ struct cTribe_s00da_7780 {
     u8  pad_290[0x2c8];
     cSub558 mSub558;                       // +0x558
     void FindSpot(u32 a, u32 b);  // 0x00c98750 (cTribe::FindSpot)
+    struct PosVec* FUN_00c97020();  // 0x00c97020
     void FUN_00c950f0(Creature* p);
     void V_9c(Creature* p, u32 a) { (*(void (__thiscall**)(void*, Creature*, u32))(*(char**)this + 0x9c))(this, p, a); }
 };
@@ -711,6 +718,11 @@ struct Creature {
     u8    AnimationFinished(u32 a);
     u32   FUN_00c0b760();
     u8    FUN_00c0b770();
+    u8    FUN_00c0b780();                          // 0x00c0b780
+    u8    FUN_00c0c0e0();                          // 0x00c0c0e0 IsEpic
+    u8    FUN_00c0d560(Creature* c, f32 a, f32 b); // 0x00c0d560
+    i32   V_4c() { return (*(i32 (__thiscall**)(void*))(*(char**)this + 0x4c))(this); }
+    u8    V_c0(Creature* c, f32 a, f32 b) { return (*(u8 (__thiscall**)(void*, Creature*, f32, f32))(*(char**)this + 0xc0))(this, c, a, b); }
     void* FUN_00c22a70();
     void* FUN_00c22dc0();
     void* FUN_00c26120();
@@ -736,6 +748,39 @@ TriggerMgr* FUN_00b3d4d0();
 extern float  g_half;         // 0x01471064  0.5
 typedef long double    float10;
 struct Vec3_s00da_8630 { float x, y, z; };
+struct PosVec { Vec3* mBegin; Vec3* mEnd; };
+struct ListObjD8 {
+    void* vptr;
+    f32*  V_2c() { return (*(f32* (__thiscall**)(void*))(*(char**)this + 0x2c))(this); }
+    void* V_b8(u32 id) { return (*(void* (__thiscall**)(void*, u32))(*(char**)this + 0xb8))(this, id); }
+};
+struct ListVecD8 { ListObjD8** mBegin; ListObjD8** mEnd; };
+struct CandD8 {
+    void* vptr;
+    u8    pad_004[0x131];
+    u8    mB135;                           // +0x135
+    u8    pad_136[0xb50 - 0x136];
+    i32   mB50;                            // +0xb50
+    u8    pad_b54[0xb5e - 0xb54];
+    u8    mB5E;                            // +0xb5e
+    u8    pad_b5f[0xb84 - 0xb5f];
+    f32   mB84;                            // +0xb84
+    void* V_20() { return (*(void* (__thiscall**)(void*))(*(char**)this + 0x20))(this); }
+    u8    V_2c() { return (*(u8 (__thiscall**)(void*))(*(char**)this + 0x2c))(this); }
+};
+extern f32 g_147c218;                      // 0x0147c218
+extern f32 g_1485378;                      // 0x01485378
+Creature* __cdecl FUN_00d99500(void* r);   // 0x00d99500
+#pragma intrinsic(sqrt)
+struct PlanetModelX { void FUN_00b815a0(Vec3* out, const Vec3* pos); };   // 0x00b815a0 DirectionToSurfacePosition
+PlanetModelX* __cdecl FUN_00b3d350();                                      // 0x00b3d350
+extern f32 g_146d060;                                                      // 0x0146d060
+static inline void CopyBits3(void* dst, const void* src)
+{
+    ((u32*)dst)[0] = ((const u32*)src)[0];
+    ((u32*)dst)[1] = ((const u32*)src)[1];
+    ((u32*)dst)[2] = ((const u32*)src)[2];
+}
 void* GetTribe(void* c);                              // 0x00c22f50 (thiscall)
 void* GetChieftain(void* tribe);                      // 0x00c8fd30 (thiscall)
 double RandomDoubleUniform(void* rng);                // 0x009360d0
@@ -1233,21 +1278,112 @@ void FUN_00da8630(int self)
 }
 
 // @ 0x00da8a40
-void FUN_00da8a40(int self)
+f32 FUN_00da8a40(Creature* p, i32, i32, i32 flags, BehaviorStimuli* s, u8* out)
 {
-    (void)self;
+    Obj0xc0* loco = &p->mObjC0;
+    if (!loco->V_48() && (flags & 0x300))
+        return 0.0f;
+    if (p->FUN_00c0b780() != 0) {
+        f32* pos = (f32*)loco->V_2c();
+        CandD8* best = 0;
+        CandD8* fallback = 0;
+        f32 bestDist = g_147c218;
+        ListVecD8* v = loco->FUN_00c420d0();
+        ListObjD8** end = v->mEnd;
+        for (ListObjD8** it = v->mBegin; it != end; ++it) {
+            ListObjD8* o = *it;
+            if (o == 0) continue;
+            CandD8* r = (CandD8*)o->V_b8(0x17f243b);
+            if (r == 0) continue;
+            if (r->V_20() != (void*)0x18eb45e) continue;
+            if (r->V_2c() != 0) continue;
+            if (r->mB135 == 0) continue;
+            if (r->mB5E == 0) continue;
+            if (!(r->mB84 > g_1485378)) continue;
+            f32* cpos = o->V_2c();
+            f32 dx = pos[0] - cpos[0];
+            f32 dy = pos[1] - cpos[1];
+            f32 dz = pos[2] - cpos[2];
+            f32 d = dz * dz + dx * dx + dy * dy;
+            if (bestDist > d) {
+                bestDist = d;
+                fallback = best;
+                if (r->mB50 == 0) best = r;
+            }
+        }
+        if (best == 0) best = fallback;
+        if (best != 0) {
+            if (s != 0)
+                s->GetAny();
+            s->mField04 = best ? (void*)((u8*)best + 0x5a8) : 0;
+            *out = 1;
+            return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 
 // @ 0x00da8c40
-void FUN_00da8c40(int self)
+f32 FUN_00da8c40(Creature* p, i32, i32, i32, BehaviorStimuli*, u8*)
 {
-    (void)self;
+    Obj0xc0* loco = &p->mObjC0;
+    f32* pos = (f32*)loco->V_2c();
+    i32 key = p->V_4c();
+    f32 bestDist = g_147c218;
+    Creature* best = 0;
+    ListVecD8* v = loco->FUN_00c420d0();
+    ListObjD8** end = v->mEnd;
+    for (ListObjD8** it = v->mBegin; it != end; ++it) {
+        ListObjD8* o = *it;
+        if (o == 0) continue;
+        CandD8* r = (CandD8*)o->V_b8(0x17f243b);
+        if (r == 0) continue;
+        Creature* c = FUN_00d99500(r->V_20() == (void*)0x18eb45e ? r : 0);
+        if (c == 0) continue;
+        if (c->FUN_00c0b770() == 0) continue;
+        if (c->FUN_00c0c0e0() != 0) continue;
+        if (c->V_4c() == key) continue;
+        if (c->FUN_00c04710() != 0) continue;
+        f32* cpos = (f32*)c->mObjC0.V_2c();
+        f32 dx = pos[0] - cpos[0];
+        f32 dy = pos[1] - cpos[1];
+        f32 dz = pos[2] - cpos[2];
+        f32 d = dx * dx + dy * dy + dz * dz;
+        if (bestDist > d) {
+            f32 dist = (f32)sqrt((double)d);
+            if (p->FUN_00c0d560(c, dist, 1.0f) != 0 || p->V_c0(c, 1.0f, dist) != 0) {
+                bestDist = d;
+                best = c;
+            }
+        }
+    }
+    if (best != 0)
+        p->mpAgentOrders->mStimuli.FUN_00bc97f0(0x8000, 0, g_147c218, best);
+    return 0.0f;
 }
 
 // @ 0x00da8e20
-void FUN_00da8e20(int self)
+f32 FUN_00da8e20(Creature* p, i32, i32, i32, BehaviorStimuli* s, u8* out)
 {
-    (void)self;
+    cTribe_s00da_7780* tribe = p->GetTribe();
+    PosVec* spots = tribe->FUN_00c97020();
+    if (spots->mBegin != spots->mEnd) {
+        Vec3 target;
+        FUN_00b3d350()->FUN_00b815a0(&target, spots->mBegin);
+        f32* here = (f32*)p->mObjC0.V_2c();
+        f32 dx = here[0] - target.x;
+        f32 dy = here[1] - target.y;
+        f32 dz = here[2] - target.z;
+        if (g_146d060 > dx * dx + dy * dy + dz * dz)
+            CopyBits3(&target, ((Obj0xc0*)((u8*)tribe + 0x120))->V_2c());
+        if (s != 0)
+            s->GetAny();
+        CopyBits3(&s->mPosX, &target);
+        s->mField18 = 2;
+        *out = 1;
+        return 1.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00da8f20

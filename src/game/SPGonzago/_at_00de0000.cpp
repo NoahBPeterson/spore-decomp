@@ -660,7 +660,7 @@ struct FeedbackWriter {
     virtual void End(const wchar_t* pName);         // +0x04
 };
 bool WriteKeyValue(void* pWriter, int nZero, const void* pKey, const wchar_t* pTypeName);
-bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap);
+bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap);
 struct WorldNode : RbNode {                         // node of map<Key, cSPUILayoutManager::cWorld>
     Key      mKey;                                  // +0x10
     uint32_t mValueA;                               // +0x1c
@@ -1552,26 +1552,59 @@ void ReadWorldMap(Reader* pReader, WorldMap* pMap)
     pReader->NextKey();
 }
 
+struct cWStr16 {                                    // eastl::basic_string<wchar_t> (begin, end, capacity, allocator)
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCap;
+    int      mAlloc;
+    void FUN_00579a90(const wchar_t* p);            // 0x00579a90 RangeInitialize
+    void FUN_0056e2d0(const cWStr16* src);          // 0x0056e2d0 copy constructor
+};
+void* __cdecl FUN_0093c5a0(cWStr16* out, const char* s, int len);   // 0x0093c5a0 ConvertToString16
+char  __cdecl FUN_00ae5530(void* w, const char* a, void* v, const wchar_t* type);   // 0x00ae5530
+extern const wchar_t g_13f6254[];                   // 0x013f6254  L""
+
 // @ 0x00de7330
-bool SerializeFeedback(FeedbackWriter* pWriter, const wchar_t* pName, FeedbackMap* pMap)
+bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap)
 {
-    if (pMap->mCount == 0)
-        return true;
-
-    const wchar_t* pKeyName = pName ? pName : L"";
-    pWriter->Begin(pKeyName);
-
     bool bOk = true;
-    for (RbNode* pNode = pMap->mAnchor.mpRight; pNode != &pMap->mAnchor;
-         pNode = RBTreeIncrement(pNode)) {
-        if (bOk)
-            bOk = WriteKeyValue(pWriter, 0, &((FeedbackNode*)pNode)->mpValue,
-                                L"EA::ResourceMan::Key");
-        else
-            bOk = false;
-    }
+    if (pMap->mCount != 0) {
+        cWStr16 tmpA;
+        cWStr16 tmpB;
+        cWStr16 name;
+        const cWStr16* src;
+        int live;
+        if (pName != 0) {
+            src = (const cWStr16*)FUN_0093c5a0(&tmpA, pName, -1);
+            live = 1;
+        } else {
+            tmpB.mpBegin = 0;
+            tmpB.mpEnd = 0;
+            tmpB.mpCap = 0;
+            tmpB.FUN_00579a90(0);
+            src = &tmpB;
+            live = 2;
+        }
+        name.FUN_0056e2d0(src);
+        if ((live & 2) != 0 && ((((char*)tmpB.mpCap - (char*)tmpB.mpBegin) & ~1) > 2) && tmpB.mpBegin != 0)
+            operator_delete__(tmpB.mpBegin);
+        if ((live & 1) != 0 && ((((char*)tmpA.mpCap - (char*)tmpA.mpBegin) & ~1) > 2) && tmpA.mpBegin != 0)
+            operator_delete__(tmpA.mpBegin);
 
-    pWriter->End(pKeyName);
+        wchar_t* pBegin = name.mpBegin;
+        pWriter->Begin(pBegin != name.mpEnd ? pBegin : g_13f6254);
+        for (RbNode* pNode = pMap->mAnchor.mpRight; pNode != &pMap->mAnchor;
+             pNode = RBTreeIncrement(pNode)) {
+            if (bOk)
+                bOk = FUN_00ae5530(pWriter, 0, &((FeedbackNode*)pNode)->mpValue,
+                                   L"EA::ResourceMan::Key") != 0;
+            else
+                bOk = false;
+        }
+        pWriter->End(pBegin != name.mpEnd ? pBegin : g_13f6254);
+        if (((((char*)name.mpCap - (char*)pBegin) & ~1) > 2) && pBegin != 0)
+            operator_delete__(pBegin);
+    }
     return bOk;
 }
 
