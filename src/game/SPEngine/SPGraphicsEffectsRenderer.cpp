@@ -4940,15 +4940,23 @@ S8* S8::m730()
     return this;
 }
 
+IRefCounted** __cdecl CopyPtrs(IRefCounted** first, IRefCounted** last, IRefCounted** dst);  // 0x0042f530
+
 // @ 0x006ec840
+// evec<AutoRefCount<IRefCounted> >::erase(first, last): slide the tail down, release the vacated slots, shrink.
 void S8::m840(int a, int b)
 {
-    char* self = (char*)this;
-    // eastl::vector<AutoRefCount<...>>::erase + release tail; approximate
-    int* end = *(int**)(self + 4);
-    int* it = end;
-    for (; it < end; it++) { }
-    (void)a; (void)b;
+    evec<AutoRefCount<IRefCounted> >* v = (evec<AutoRefCount<IRefCounted> >*)this;
+    AutoRefCount<IRefCounted>* first = (AutoRefCount<IRefCounted>*)a;
+    AutoRefCount<IRefCounted>* last = (AutoRefCount<IRefCounted>*)b;
+    AutoRefCount<IRefCounted>* end = v->mpEnd;
+    AutoRefCount<IRefCounted>* it = (AutoRefCount<IRefCounted>*)CopyPtrs((IRefCounted**)last, (IRefCounted**)v->mpEnd, (IRefCounted**)first);
+    end = v->mpEnd;
+    for (; it < end; ++it) {
+        if (it->mpObject)
+            it->mpObject->Release();
+    }
+    v->mpEnd -= (last - first);
 }
 
 // @ 0x006ec8a0
@@ -5876,14 +5884,85 @@ bool cEffectsRendererSystem::Init() {
     return true;
 }
 
+extern "C" void __cdecl f_47410(int p);                      // 0x00f47410
+extern "C" void __cdecl FUN_00762a00(void* p);               // 0x00762a00
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);  // 0x011e0744
+void* __cdecl EASTL_allocator_allocate_aligned(unsigned n, unsigned align, unsigned off, const char* name, int flags,
+                                               int a, const char* file, int line);  // 0x00f473d0
+
+typedef rw::graphics::VertexDescriptor* VDescPtr;
+
 // @ 0x006efa90
 bool cEffectsRendererSystem::Shutdown() {
+    if (mInstancingMesh)
+        f_47410((int)mInstancingMesh);
+    if (mInstancingVB)
+        FUN_00762a00(mInstancingVB);
+    {
+        VDescPtr* first = mInstancingTestVDescs.mpBegin;
+        VDescPtr* last = mInstancingTestVDescs.mpEnd;
+        memcpy(first, last, (char*)mInstancingTestVDescs.mpEnd - (char*)last);
+        mInstancingTestVDescs.mpEnd -= (last - first);
+    }
+    {
+        VDescPtr* first = mInstancingDispatchVDescs.mpBegin;
+        VDescPtr* last = mInstancingDispatchVDescs.mpEnd;
+        memcpy(first, last, (char*)mInstancingDispatchVDescs.mpEnd - (char*)last);
+        mInstancingDispatchVDescs.mpEnd -= (last - first);
+    }
+    if (mDebugRaster.mpObject) {
+        long* p = (long*)((char*)mDebugRaster.mpObject + 8);
+        mDebugRaster.mpObject = 0;
+        _InterlockedExchangeAdd(p, -1);
+        long n = _InterlockedExchangeAdd(p, 0);
+        if (n < 1)
+            _InterlockedExchangeAdd(p, 1);
+        else
+            _InterlockedExchangeAdd(p, 0);
+    }
+    cEffectsModel2** debugModelPtr = (cEffectsModel2**)&mDebugModel;
+    if (*debugModelPtr) {
+        Release((cEffectsModelR*)*debugModelPtr);
+        cEffectsModel2* old = *debugModelPtr;
+        if (old) {
+            *debugModelPtr = 0;
+            int n = old->mnRefCount - 1;
+            old->mnRefCount = old->mnRefCount - 1;
+            if (n == 0) {
+                old->mnRefCount = 1;
+                _ReadWriteBarrier();
+                ((void (__thiscall*)(void*, int))old->mpVtable[0])(old, 1);
+            }
+        }
+    }
     return true;
 }
 
 // @ 0x006efb90
 void CreateEffectsRendererSystem()
 {
+    cEffectsRendererSystem* sys = (cEffectsRendererSystem*)EASTL_allocator_allocate_aligned(
+        0x30d90, 0x10, 0, "Graphics/EffectsRendererSystem", 0, 0, 0, 0);
+    if (sys) {
+        sys->mDebugRaster.mpObject = 0;
+        sys->mDebugModel.mpObject = 0;
+        sys->mInstancingVDesc = 0;
+        sys->mInstancingTestVDescs.mpBegin = 0;
+        sys->mInstancingTestVDescs.mpEnd = 0;
+        sys->mInstancingTestVDescs.mpCapacity = 0;
+        sys->mInstancingDispatchVDescs.mpBegin = 0;
+        sys->mInstancingDispatchVDescs.mpEnd = 0;
+        sys->mInstancingDispatchVDescs.mpCapacity = 0;
+        sys->mInstancingMesh = 0;
+        sys->mInstancingVB = 0;
+        sys->mInstancingVBCursor = 0;
+        g_1618d10 = sys;
+        sys->Init();
+        return;
+    }
+    cEffectsRendererSystem* none = 0;
+    g_1618d10 = none;
+    none->Init();
 }
 
 // @ 0x006efc10

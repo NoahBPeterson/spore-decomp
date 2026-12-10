@@ -775,12 +775,30 @@ struct StateSource {
 struct cLightingWorld_s0070_9cf0 {
     void SetLightingState(void* state);  // 0x0070a560 (cLightingWorld::SetLightingState)
     void Update();                       // 0x7094c0
-    void Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
+    bool Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
     bool LoadProperties();
     void ConfigFromProperties(int* self);
     void DestroySlotDequeEh();           // 0x70a070
     void ConstructSampleVec(int n);      // 0x70a0d0
-    void CopyConfig(int* self);          // 0x70a130
+};
+// Light configuration copied by value: a vector of 0x20-byte samples and a vector of pointers, each followed by its
+// allocator word, then one int.
+struct PtrVecCtor {
+    void construct(unsigned n, const unsigned* allocator);   // 0x004aa350 (evector<cSPEditorPart*>(n, value))
+};
+struct LightCfgCopy {
+    V32* mpBegin0;       // +0x00
+    V32* mpEnd0;         // +0x04
+    V32* mpCap0;         // +0x08
+    unsigned mAlloc0;    // +0x0c
+    int mPad10;          // +0x10
+    void** mpBegin1;     // +0x14
+    void** mpEnd1;       // +0x18
+    void** mpCap1;       // +0x1c
+    unsigned mAlloc1;    // +0x20
+    int mPad24;          // +0x24
+    int mField28;        // +0x28
+    LightCfgCopy* CopyFrom(LightCfgCopy* other);   // 0x0070a130
 };
 // ---- items of slice s00709cf0 end
 
@@ -946,7 +964,7 @@ struct cLightingWorld_s0070_a5b0 {
     bool mLocalRescan;              // +0x660
 
     void Update(uint32_t param);  // 0x0070a5b0 (cLightingWorld::Update)
-    void Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
+    bool Shutdown();  // 0x0070a3f0 (cLightingWorld::Shutdown)
     void UpdateEnvLightSample(void* sample);                    // 0x00706170
     void UpdateLocalLightSample(int handle);                    // 0x00707370
 };
@@ -3360,6 +3378,13 @@ bool cLightingWorld_s0070_9cf0::LoadProperties()
 // @ 0x0070a070
 void cLightingWorld_s0070_9cf0::DestroySlotDequeEh()
 {
+    // `this` is the slot deque: pop and destroy every element, then free its block map.
+    Deque38* deque = (Deque38*)this;
+    while (*(void**)deque != deque->mpData)
+        deque->PopDestroy();
+    void* map = *(void**)deque;
+    if (map)
+        EastlFree(map);
 }
 
 // Construction view of the sample vector 0x0070a0d0 builds: the vector base takes the inline pool (+0x18) and frees
@@ -3385,9 +3410,18 @@ SampleVec_70a0d0::SampleVec_70a0d0(int n) : SampleVecBase_70a0d0(mBuffer)
 }
 
 // @ 0x0070a130
-void cLightingWorld_s0070_9cf0::CopyConfig(int* self)
+LightCfgCopy* LightCfgCopy::CopyFrom(LightCfgCopy* other)
 {
-    (void)self;
+    ((Vec20*)this)->init((int)((char*)other->mpEnd0 - (char*)other->mpBegin0) >> 5, (int)&other->mAlloc0);
+    V32* out;
+    copy_705c40(&out, other->mpBegin0, other->mpEnd0, mpBegin0);
+    mpEnd0 = out;
+    ((PtrVecCtor*)&mpBegin1)->construct((unsigned)((int)((char*)other->mpEnd1 - (char*)other->mpBegin1) >> 2), &other->mAlloc1);
+    int bytes = (int)((char*)other->mpEnd1 - (char*)other->mpBegin1);
+    void* dst = memcpy(mpBegin1, other->mpBegin1, bytes);
+    mpEnd1 = (void**)((char*)dst + (bytes >> 2) * 4);
+    mField28 = other->mField28;
+    return this;
 }
 
 // @ 0x0070a1f0
@@ -3417,9 +3451,73 @@ void cLightingWorld_s0070_9cf0::ConfigFromProperties(int* self)
     (void)self;
 }
 
+struct SlotDequeFull : SlotDeque {
+    int mField18;   // +0x18
+    int mField1c;   // +0x1c
+};
+struct StarDequeView {
+    void clear();   // 0x00996460
+};
+struct PtrRange {
+    void** mpBegin;
+    void** mpEnd;
+    void EraseAll() {
+        void** first = mpBegin;
+        void** last = mpEnd;
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= last - first;
+    }
+};
+struct RingNode {
+    RingNode* mpNext;
+    RingNode* mpPrev;
+};
+
 // @ 0x0070a3f0
-void cLightingWorld_s0070_9cf0::Shutdown()
+bool cLightingWorld_s0070_9cf0::Shutdown()
 {
+    char* self = (char*)this;
+    ((ClearVec*)this)->clear();
+    *(int*)(self + 0x10) = 0;
+    *(char*)(self + 0x590) = 0;
+
+    SlotDequeFull* slotsA = (SlotDequeFull*)(self + 0x594);
+    slotsA->DestroyAll((int)this);
+    slotsA->mField18 = 0x3fffffff;
+    slotsA->mField1c = 0x3fffffff;
+    ((PtrRange*)(self + 0x5b4))->EraseAll();
+
+    *(int*)(self + 0x5c8) = -1;
+    *(char*)(self + 0x5cc) = 0;
+    SlotDequeFull* slotsB = (SlotDequeFull*)(self + 0x608);
+    slotsB->DestroyAll((int)this);
+    slotsB->mField18 = 0x3fffffff;
+    slotsB->mField1c = 0x3fffffff;
+    ((PtrRange*)(self + 0x628))->EraseAll();
+
+    Deque38* elems = (Deque38*)(self + 0x63c);
+    while (*(void**)elems != elems->mpData)
+        elems->PopDestroy();
+    SlotDequeFull* elemsTail = (SlotDequeFull*)elems;
+    elemsTail->mField18 = 0x3fffffff;
+    elemsTail->mField1c = 0x3fffffff;
+
+    *(char*)(self + 0x660) = 0;
+    *(int*)(self + 0x65c) = -1;
+    *(int*)(self + 0x5d0) = 0;
+    RingNode* ring = (RingNode*)(self + 0x600);
+    for (RingNode* node = ring->mpNext; node != ring; ) {
+        RingNode* next = node->mpNext;
+        node->mpPrev = 0;
+        node->mpNext = 0;
+        node = next;
+    }
+    ring->mpPrev = ring;
+    ring->mpNext = ring;
+
+    ((StarDequeView*)(self + 0x44c))->clear();
+    ((PtrRange*)(self + 0x478))->EraseAll();
+    return true;
 }
 
 // @ 0x0070a560
@@ -3876,9 +3974,12 @@ void SP::cRetailLightingManagerConfigLoader::FillLightingStateFromConfig(cProper
 }
 
 // @ 0x0070c040
-void SimpleDequeDtor(void* self)
+void __fastcall SimpleDequeDtor(void* self)
 {
-    (void)self;
+    ((ClearDeque*)self)->ClearImpl((int)self);
+    void* map = *(void**)self;
+    if (map)
+        EastlFree(map);
 }
 
 // @ 0x0070c090
@@ -3966,8 +4067,96 @@ void SlotVectorHelperC(void* self)
 }
 
 // @ 0x0070cab0
+extern float g_140c6e4;   // 0x0140c6e4: smallest squared position length that gets an environment cache entry
+bool __cdecl IsNAN(const float* v);   // 0x00481f00
+struct EnvAttachHelper {
+    void Attach(void* info, int newId);   // 0x0070c4b0 (retail's arguments: the info, the new env sample id)
+};
+struct InfoLink {          // the info's two list links (+4 next, +8 prev) and the owner's list anchor use this shape
+    InfoLink* mpNext;
+    InfoLink* mpPrev;
+};
+
 void SP::cLightingWorld::UpdateLightingInfo(float a0, cSPVector3 const & a2, SP::cLightingInfo * a3)
 {
+    char* self = (char*)this;
+    char* info = (char*)a3;
+    if (info == self + 0x420 || *(char*)(self + 0x590) == 0)
+        return;
+    if (IsNAN(&a2.x))
+        return;
+    float ratio = ((W5970*)this)->f((int)&a2, a0);
+    *(float*)(info + 0xc) = a2.x;
+    *(float*)(info + 0x10) = a2.y;
+    *(float*)(info + 0x14) = a2.z;
+    *(float*)(info + 0x18) = a0;
+    int envId;
+    if (*(char*)(self + 0x424) != 0 && a2.x * a2.x + a2.y * a2.y + a2.z * a2.z >= g_140c6e4) {
+        envId = FUN_007052e0((float*)&a2, ratio);
+        int cur = *(int*)(info + 0x28);
+        bool attached = false;
+        if (cur >= 0) {
+            char* entry = (char*)((W6870*)(self + 0x594))->get(cur);
+            if (*(int*)(entry + 0x1d0) == envId) {
+                if (envId < 0) {
+                    char* e2 = (char*)((W6870*)(self + 0x594))->get(cur);
+                    ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)e2);
+                }
+                attached = true;
+            } else if (cur >= 0) {
+                ((cLightingWorld_s0070_8100*)this)->ReleaseLocalCache(info);
+            }
+        }
+        if (!attached)
+            ((EnvAttachHelper*)this)->Attach(info, envId);
+    } else {
+        *(int*)(info + 0x28) = -1;
+        *(void**)info = self + 0x260;
+    }
+
+    if (*(int*)(self + 0x5d0) == 0)
+        return;
+    int cell;
+    int mode = *(int*)(self + 0x18);
+    if (mode == 1)
+        cell = FUN_00705660((float*)&a2, (float*)(self + 0x1c), ratio);
+    else if (mode == 2)
+        cell = FUN_00705470((float*)&a2, ratio);
+    else
+        cell = -1;
+    if (cell >= 0)
+        cell = (*(int**)(self + 0x628))[cell];
+    else
+        cell = -1;
+    bool hadLocalSample = *(int*)(info + 0x24) >= 0;
+    if (*(int*)(info + 0x20) != cell) {
+        InfoLink* node = (InfoLink*)(info + 4);
+        node->mpPrev->mpNext = node->mpNext;
+        node->mpNext->mpPrev = node->mpPrev;
+        node->mpNext = 0;
+        node->mpPrev = 0;
+        if (cell >= 0) {
+            *(int*)(info + 0x20) = cell;
+            InfoLink* anchor = (InfoLink*)((char*)((W6890*)(self + 0x63c))->get(cell) + 0x2c);
+            node->mpPrev = anchor->mpPrev;
+            node->mpNext = anchor;
+            anchor->mpPrev = node;
+            node->mpPrev->mpNext = node;
+            if (*(int*)(info + 0x24) < 0)
+                ((cLightingWorld_s0070_c040*)this)->CreateLocalLightSample((int)info);
+        } else {
+            *(int*)(info + 0x20) = -1;
+            InfoLink* anchor = (InfoLink*)(self + 0x600);
+            node->mpPrev = anchor->mpPrev;
+            node->mpNext = anchor;
+            anchor->mpPrev = node;
+            node->mpPrev->mpNext = node;
+            if (*(int*)(self + 0x5d4) == *(int*)(self + 0x5d8) && *(int*)(info + 0x24) >= 0)
+                ((::cLightingWorld*)this)->GetLocalShaderData(info);
+        }
+    }
+    if (hadLocalSample)
+        ((::cLightingWorld*)this)->UpdateLocalLightSample((int*)info);
 }
 
 // @ 0x0070cce0

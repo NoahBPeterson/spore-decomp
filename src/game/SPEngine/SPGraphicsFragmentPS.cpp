@@ -287,10 +287,31 @@ typedef long (__stdcall* CreatePSFn)(void*, const void*, void*);
 struct IntVec {
   uint32_t* mpBegin;
   uint32_t* mpEnd;
+  uint32_t* mpCap;
   uint32_t* erase(uint32_t* first, uint32_t* last) {
     memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
     mpEnd -= (last - first);
     return first;
+  }
+  void DoInsertValueA(uint32_t* pos, const uint32_t* v);  // 0x006ec4a0 (used for g_vecA)
+  void DoInsertValueB(uint32_t* pos, const uint32_t* v);  // 0x004558a0 (used for g_vecB)
+  void push_backA(uint32_t v) {
+    uint32_t* p = mpEnd;
+    if (p < mpCap) {
+      mpEnd = p + 1;
+      if (p) *p = v;
+    } else {
+      DoInsertValueA(p, &v);
+    }
+  }
+  void push_backB(uint32_t v) {
+    uint32_t* p = mpEnd;
+    if (p < mpCap) {
+      mpEnd = p + 1;
+      if (p) *p = v;
+    } else {
+      DoInsertValueB(p, &v);
+    }
   }
 };
 
@@ -847,17 +868,126 @@ void RegisterShaderTable()
 }
 
 // @ 0x006fb1b0
-void AddPixelFragmentDeclarations(int a, char* out)
+// Appends the HLSL declarations of one pixel fragment to the shader source at `out`: its samplers, then its
+// constant declarations (each once), then its extra text. Returns the new end of the text.
+char* AddPixelFragmentDeclarations(char* out, int index, int* pConstOffset, int firstSampler)
 {
-  (void)a;
-  (void)out;
+  cPixelFragmentInfo* info = &g_pixelFragments[index];
+  for (int i = 0; i < info->mField40; ++i) {
+    out += sprintf(out, "extern uniform sampler Sampler%d : register(s%d);\n", firstSampler, firstSampler);
+    ++firstSampler;
+  }
+  int n = (int)(info->mDecls.mpEnd - info->mDecls.mpBegin);
+  if (info->mDecls.mpBegin != info->mDecls.mpEnd && n > 0) {
+    for (int j = 0; j < n; ++j) {
+      FragDecl* decl = &info->mDecls.mpBegin[j];
+      if (!ShaderNameMatches((const char**)decl)) {
+        int offset = *pConstOffset;
+        g_vecA.push_backA((uint32_t)decl);
+        g_vecB.push_backB((uint32_t)offset);
+        out += sprintf(out, "extern uniform %s : register(c%d);\n", decl->mDecl.mpBegin, *pConstOffset);
+        *pConstOffset += decl->mNumConst;
+      }
+    }
+  }
+  if (info->mStr2.mpBegin != info->mStr2.mpEnd)
+    out += sprintf(out, "\n%s\n\n", info->mStr2.mpBegin);
+  return out;
 }
 
+extern "C" char g_1620300[];       // 0x01620300: pixel shader source buffer
+extern const char* g_15345a4;      // 0x015345a4: "cFragOut main( cFragIn In ) ..." prologue text
+extern const char* g_15345a0;      // 0x015345a0: "return Out; }" epilogue text
+char* __cdecl SP_TextCopySubstitute(char* d, const char* s, int a3, int a4, int a5, int a6);  // 0x006fd9c0
+namespace SP { char* PSProfileFromVersion(unsigned int version); }  // 0x007776f0
+
+struct ID3DXBufferView {
+  virtual long __stdcall QueryInterface();
+  virtual long __stdcall AddRef();
+  virtual long __stdcall Release();
+  virtual void* __stdcall GetBufferPointer();
+};
+int __stdcall D3DXCompileShader(const char* src, uint32_t len, const void* defines, const void* include,
+                                const char* fn, const char* profile, uint32_t flags, ID3DXBufferView** shader,
+                                ID3DXBufferView** errors, void** constants);  // 0x011e1fd4
+
+struct PixelShaderSource {
+  uint8_t mPad00[0x12];
+  uint16_t mVersion;   // +0x12
+  uint8_t mPad14[0x30];
+  uint8_t mFlags;      // +0x44
+};
+
 // @ 0x006fb310
-void GeneratePixelShader(void* a, void* b)
+// Builds the HLSL source for the fragments named by `key` (a zero-terminated list of fragment indices), compiles
+// it, and creates the device pixel shader into entry->mpPS.
+extern "C" void __cdecl FillPixelShader(void* a, const char* key, PSEntry* entry)
 {
-  (void)a;
-  (void)b;
+  PixelShaderSource* src = (PixelShaderSource*)a;
+  unsigned inMask = 0;
+  unsigned curMask = 0;
+  unsigned texMask = 0;
+  unsigned char texCur = 0;
+  int samplerTotal = 0;
+  int constOffset = 0;
+  char* out = g_1620300;
+  ID3DXBufferView* shader = 0;
+  ID3DXBufferView* errors = 0;
+  unsigned char texBase[0x20];
+
+  RegisterShaderTable();
+  for (unsigned i = 0; i < 0x20 && key[i] != 0; ++i) {
+    texBase[i] = texCur;
+    unsigned char index = (unsigned char)key[i];
+    cPixelFragmentInfo* info = &g_pixelFragments[index];
+    unsigned f38 = info->mField38;
+    inMask |= f38;
+    curMask |= info->mField3C;
+    if (f38 & 0xffff0000) {
+      unsigned char n = (unsigned char)(f38 >> 16);
+      if ((int)n + (int)texCur > 8)
+        n = (unsigned char)(8 - texCur);
+      for (unsigned char k = 0; k < n; ++k)
+        texMask |= 1u << (texCur + 6 + k);
+      texCur += n;
+    }
+    if (info->mField41 > 0 || info->mField40 > 0 || info->mStr2.mpBegin != info->mStr2.mpEnd)
+      out = AddPixelFragmentDeclarations(out, index, &constOffset, samplerTotal);
+    samplerTotal += info->mField40;
+  }
+
+  out = GenerateInputStruct(out, inMask, texCur, texMask);
+  out = GenerateCurrentStruct(out, curMask);
+  out = GenerateOutputStruct(out, curMask);
+  out = SP::TextCopy(out, g_15345a4);
+  out = SP::TextCopy(out, "\n");
+  if ((curMask & 2) && (inMask & 0x20))
+    out = SP::TextCopy(out, "Current.color = In.color;\n");
+
+  int samplerBase = 0;
+  for (unsigned i = 0; i < 0x20 && key[i] != 0; ++i) {
+    cPixelFragmentInfo* info = &g_pixelFragments[(unsigned char)key[i]];
+    out = SP_TextCopySubstitute(out, info->mStr1.mpBegin, 0, texBase[i], samplerBase, 0);
+    samplerBase += info->mField40;
+  }
+  out = GenerateFillOutputStruct(out, curMask);
+  out = SP::TextCopy(out, g_15345a0);
+  *out = 0;
+  uint32_t length = (uint32_t)(out - g_1620300);
+
+  unsigned version = src->mVersion;
+  const char* profile = SP::PSProfileFromVersion(version > 0 ? (version | 0xffff0000) : 0);
+  uint32_t flags = (src->mFlags & 2) ? 0x32 : 0x12;
+  int hr = D3DXCompileShader(g_1620300, length, 0, 0, "main", profile, flags, &shader, &errors, 0);
+  if (hr >= 0) {
+    if (errors) {
+      errors->Release();
+      errors = 0;
+    }
+    void* code = shader->GetBufferPointer();
+    ((CreatePSFn)g_device->vtbl[0x1a8 / 4])(g_device, code, &entry->mpPS);
+    shader->Release();
+  }
 }
 
 // @ 0x006fb5c0

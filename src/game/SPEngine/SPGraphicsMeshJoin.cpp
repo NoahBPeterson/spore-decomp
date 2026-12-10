@@ -79,6 +79,9 @@ void operator delete[](void* p, const char* name, int flags, unsigned int debugF
 void __cdecl operator_delete__(void* p);  // 0x00f47380
 
 extern float g_chartMinX, g_chartMinY;
+extern float g_zero;  // 0x013eb1bc
+extern "C" char g_140d0c8[];  // vtable of cMeshClusterer
+extern "C" char g_13ef094[];   // vtable of EA::RefCountTemplate<int>
 extern const char kEastlAllocFile[];  // 0x13ebb38 ".../EASTL/allocator.h"
 extern uint32_t gBitMask[];           // 0x140d0ac: per-format value masks
 extern uint32_t gTypeMask[];          // 0x0140d0ac
@@ -221,6 +224,7 @@ public:
 // ---- Local non-header / retail-layout structs (unified) ----
 
 void Obj15_Init(void* p);                            // 0x00720070
+void* __cdecl AllocEltBuffer(int n);                 // 0x00720010
 void Obj15_Assign(void* src, void* dst, int flag);   // 0x0071fce0
 struct Obj15 {
     uint32_t m0;
@@ -912,14 +916,6 @@ int AddVertex(VertexMesh* mesh, unsigned a, unsigned b, unsigned c, unsigned d, 
     return idx;
 }
 
-// @ 0x00720070
-void Obj15_20070(void* a)
-{ (void)a; }
-
-// @ 0x007200f0
-void Obj15_200f0(void* a, void* b, void* c)
-{ (void)a; (void)b; (void)c; }
-
 // @ 0x007201b0
 void Obj15_copy(const Obj15* src, Obj15* dst)
 {
@@ -1295,16 +1291,6 @@ void __cdecl UninitCopyDual18(cDualEdge** out, const cDualEdge* first, const cDu
         dst++;
     }
     *out = dst;
-}
-
-// @ 0x00720dd0
-UV::ChartRect* __cdecl MoveCopy34(const UV::ChartRect* first, const UV::ChartRect* last, UV::ChartRect* dst)
-{
-    for (; first != last; ++first, ++dst) {
-        if (dst)
-            *dst = *first;
-    }
-    return dst;
 }
 
 // @ 0x00720ea0
@@ -1760,21 +1746,6 @@ Chart68Copy* Chart68Copy::CopyChart68(const Chart68Copy& o)
     v50.CopyFrom(o.v50);
     return this;
 }
-// @ 0x00722010
-void __cdecl InitChartHash(ChartHash* this_)
-{
-    this_->mBuckets = 0;
-    this_->mCapacity = 0;
-    this_->mCount = 0;
-}
-
-// @ 0x007220c0
-void __cdecl FreeChartThing(ChartHash* this_)
-{
-    if (this_->mBuckets != 0 && ((int*)this_->mBuckets)[-1] != 0)
-        EASTL_allocator_deallocate(this_->mBuckets);
-}
-
 // @ 0x007221c0
 void cMeshClusterer::CollapseEdges()
 {
@@ -3430,3 +3401,129 @@ void QuadricVectorResize(void* self, uint32_t n)
 {
     (void)self; (void)n;
 }
+
+// @ 0x00720070
+void Obj15_20070(void* a)
+{
+    SP::cEltArrayRef* self = (SP::cEltArrayRef*)a;
+    if (self->mNumElts > 0) {
+        IRefCount* buf = (IRefCount*)AllocEltBuffer(self->mEltSize * self->mNumElts);
+        self->mData = (unsigned char*)buf + 0xc;
+        self->mDataRC = buf;
+        self->mEltStride = self->mEltSize;
+    } else {
+        self->mData = 0;
+        self->mDataRC.Reset();
+    }
+}
+
+// Owning copy of an element array ref: the copy AddRefs the buffer, the destructor Releases it.
+struct OwnedEltArrayRef {
+    int mNumElts;
+    unsigned char* mData;
+    unsigned short mEltSize;
+    unsigned short mEltStride;
+    IRefCount* mDataRC;
+    OwnedEltArrayRef(const SP::cEltArrayRef& s)
+        : mNumElts(s.mNumElts), mData(s.mData), mEltSize(s.mEltSize), mEltStride(s.mEltStride), mDataRC(s.mDataRC.mpObject)
+    {
+        if (mDataRC) mDataRC->AddRef();
+    }
+    ~OwnedEltArrayRef() { if (mDataRC) mDataRC->Release(); }
+};
+
+// @ 0x007200f0
+void Obj15_200f0(void* a, void* b, void* c)
+{
+    (void)b; (void)c;
+    SP::cEltArrayRef* self = (SP::cEltArrayRef*)a;
+    if (self->mData) {
+        OwnedEltArrayRef tmp(*self);
+        Obj15_20070(self);
+        Obj15_Assign(&tmp, self, 0);
+    }
+}
+
+// @ 0x00720dd0
+UV::ChartRect* __cdecl MoveCopy34(const UV::ChartRect* first, const UV::ChartRect* last, UV::ChartRect* dst)
+{
+    for (; first != last; ++first, ++dst) {
+        if (dst)
+            ::new (dst) UV::ChartRect(*first);
+    }
+    return dst;
+}
+
+// cMeshClusterer's constructor and destructor, written as members of a helper type so that the retail vtable
+// pointers and the out-of-line cHeap / cClusterInfo helpers are named by address.
+struct ClusterInfoVecOps {
+    void DestroyRange(void* first, void* last);  // 0x00721810
+};
+struct ClustererLife : SP::cMeshClusterer {
+    ClustererLife* Init();
+    void Free();
+};
+
+// @ 0x00722010
+ClustererLife* ClustererLife::Init()
+{
+    mRefCount = 0;
+    ((void**)this)[0] = (void*)g_140d0c8;
+    mMeshData.mpObject = 0;
+    mClusterInfo.mpBegin = 0;
+    mClusterInfo.mpEnd = 0;
+    mClusterInfo.mpCapacity = 0;
+    mClusterIndices.mNumElts = 0;
+    mClusterIndices.mData = 0;
+    mClusterIndices.mEltSize = 4;
+    mClusterIndices.mEltStride = 4;
+    mClusterIndices.mDataRC.mpObject = 0;
+    mNumClusterElements = 0;
+    mClusterFaces.mNumElts = 0;
+    mClusterFaces.mData = 0;
+    mClusterFaces.mEltSize = 4;
+    mClusterFaces.mEltStride = 4;
+    mClusterFaces.mDataRC.mpObject = 0;
+    mSection = 0;
+    mFaceClusters.mpBegin = 0;
+    mFaceClusters.mpEnd = 0;
+    mFaceClusters.mpCapacity = 0;
+    mDualEdges.mpBegin = 0;
+    mDualEdges.mpEnd = 0;
+    mDualEdges.mpCapacity = 0;
+    mEdgeHeap.mHeapEntries.mpBegin = 0;
+    mEdgeHeap.mHeapEntries.mpEnd = 0;
+    mEdgeHeap.mHeapEntries.mpCapacity = 0;
+    mMaxError = g_zero;
+    mNumClusters = 0;
+    mCostType = 0;
+    return this;
+}
+
+// @ 0x007220c0
+void ClustererLife::Free()
+{
+    if (mEdgeHeap.mHeapEntries.mpBegin && ((int*)mEdgeHeap.mHeapEntries.mpBegin)[-1])
+        EASTL_allocator_deallocate(mEdgeHeap.mHeapEntries.mpBegin);
+    if (mDualEdges.mpBegin && ((int*)mDualEdges.mpBegin)[-1])
+        EASTL_allocator_deallocate(mDualEdges.mpBegin);
+    if (mFaceClusters.mpBegin && ((int*)mFaceClusters.mpBegin)[-1])
+        EASTL_allocator_deallocate(mFaceClusters.mpBegin);
+    if (mClusterFaces.mDataRC.mpObject)
+        mClusterFaces.mDataRC.mpObject->Release();
+    if (mClusterIndices.mDataRC.mpObject)
+        mClusterIndices.mDataRC.mpObject->Release();
+    ((ClusterInfoVecOps*)&mClusterInfo)->DestroyRange(mClusterInfo.mpBegin, mClusterInfo.mpEnd);
+    if (mClusterInfo.mpBegin && ((int*)mClusterInfo.mpBegin)[-1])
+        EASTL_allocator_deallocate(mClusterInfo.mpBegin);
+    SP::cMeshData* md = mMeshData.mpObject;
+    if (md) {
+        if (_InterlockedExchangeAdd((volatile long*)&md->mRefCount.mValue, -1) - 1 == 0) {
+            _InterlockedExchange((volatile long*)&md->mRefCount.mValue, 1);
+            if (md)
+                delete md;
+        }
+    }
+    ((void**)this)[0] = (void*)g_13ef094;
+}
+

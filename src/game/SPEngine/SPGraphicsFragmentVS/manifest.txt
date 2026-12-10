@@ -1,7 +1,7 @@
 # source  symbol  va  flags
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateInputStruct@@YAXPADI@Z  006fdb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateCurrentStruct@@YAXPADIIPBE@Z  006fdd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateOutputStruct@@YAXPADIIPBE@Z  006fdef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateInputStruct@@YAPADPADI@Z  006fdb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateCurrentStruct@@YAPADPADIIPBE@Z  006fdd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateOutputStruct@@YAPADPADIIPBE@Z  006fdef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillCurrentStruct@@YAPADPADIH@Z  006fdfc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?GenerateFillOutputStruct@@YAPADPADII@Z  006fe170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentVS.cpp  ?CopyBackwardBlock130@@YAPAUBlock130@@PAU1@00@Z  006fe310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
