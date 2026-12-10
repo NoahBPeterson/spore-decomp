@@ -24,4 +24,3 @@ extern "C" void __cdecl FUN_011393d0(int a4)
     *(int*)((char*)((int)(a4)) + 112) = (int)((int)0);
     return;
 }
-
