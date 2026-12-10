@@ -1549,7 +1549,6 @@ virtual void vd4();
 struct TerrainConfig_s00fa_a5c0;
 struct cTerrainSphereQuad_s00fa_a5c0;
 struct cTerrainSphereRegion;
-struct cJob_s00fa_a5c0;
 struct cTerrainSphere_s00fa_a5c0 : cTerrainSphereVBase {
     char pad00[0x24];                           // +0x00 (vftable pointer)
     IConfigSink* mSink;                         // +0x28
@@ -1590,7 +1589,7 @@ struct cTerrainSphere_s00fa_a5c0 : cTerrainSphereVBase {
     char pad794[4];
     RecVec<cRelevel_s00fa_a5c0> mRelevelC;                 // +0x798
     char pad7a8[0x81c - 0x7a8];
-    cJob_s00fa_a5c0* mJob;                                 // +0x81c
+    SP::cJob* mJob;                                 // +0x81c
     char pad820[0x828 - 0x820];
     float mRegions[6][4];                       // +0x828  region of each of the 6 quads
     char pad888[0xa48 - 0x888];
@@ -1613,23 +1612,7 @@ template <class R> static __forceinline void AppendRelevels(KeyVector_s00fa_a5c0
         xf.push_back(v.mBegin[i].mTransform);
     }
 }
-struct cJob_s00fa_a5c0 {
-    void* mpFunction;                               // +0x00
-    void* mpUserData;                               // +0x04
-    char  pad08[0x10];
-    int   mPriority;                                // +0x18
-    void SetObject(void* obj);                      // 0x0068f9b0
-    int  Release();                                 // 0x00690120
-    int  GetStatus();                               // 0x006909b0
-};
-struct cJobManager {
-virtual void m0();
-virtual void m1();
-virtual void m2();
-virtual void m3();
-    virtual bool CanRegister(void* owner);          // +0x10
-};
-cJobManager* GetJobManager();                       // 0x0068f4d0
+namespace SP { cIJobManager* GetJobManager(); }          // 0x0068f4d0
 struct cILayerI {
     virtual void l0();                              // +0x00 (register callback)
     virtual int Release();                          // +0x04
@@ -1642,8 +1625,8 @@ virtual void e3();
 };
 struct cTerrainMapJobBase {
     long   mRefCount;                               // +0x08
-    cJob_s00fa_a5c0** mpOwner;                                 // +0x0c
-    __forceinline cTerrainMapJobBase(cJob_s00fa_a5c0** owner)
+    SP::cJob** mpOwner;                                 // +0x0c
+    __forceinline cTerrainMapJobBase(SP::cJob** owner)
     {
         _InterlockedExchange(&mRefCount, 0);
         mpOwner = owner;
@@ -1651,7 +1634,7 @@ struct cTerrainMapJobBase {
 };
 struct cTerrainMapJobInfo : cILayerI, IEventModifierI, cTerrainMapJobBase {
     int    mFlags;                                  // +0x10
-    __forceinline cTerrainMapJobInfo(cJob_s00fa_a5c0** owner) : cTerrainMapJobBase(owner)
+    __forceinline cTerrainMapJobInfo(SP::cJob** owner) : cTerrainMapJobBase(owner)
     {
         mFlags = gTerrainMapJobFlags;
     }
@@ -10412,9 +10395,9 @@ void cTerrainSphere_s00fa_a5c0::SaveModifications()
 }
 
 // @ 0x00faacd0
-bool __cdecl CreateTerrainMapJob(cTerrainSphere_s00fa_a5c0* unused, cJob_s00fa_a5c0** out)
+bool __cdecl CreateTerrainMapJob(cTerrainSphere_s00fa_a5c0* unused, SP::cJob** out)
 {
-    if (GetJobManager()->CanRegister(out)) {
+    if (SP::GetJobManager()->CreateJob(out)) {
         void* info = AllocJobInfo(
             sizeof(cTerrainMapJobInfo), "Terrain/Sphere/cTerrainMapJobInfo", 0, 0, 0, 0);
         if (info) {
@@ -10424,10 +10407,10 @@ bool __cdecl CreateTerrainMapJob(cTerrainSphere_s00fa_a5c0* unused, cJob_s00fa_a
         } else {
             info = 0;
         }
-        (*out)->SetObject(info);
-        (*out)->mpFunction = (void*)&TerrainMapJobCallback;
-        (*out)->mpUserData = info;
-        (*out)->mPriority = (int)0x80000000;
+        (*out)->SetResult(info);
+        (*out)->mpCallback = &TerrainMapJobCallback;
+        (*out)->mpCallbackData = info;
+        (*out)->mThreadAffinity = 0x80000000u;
         if (info)
             ((cILayerI*)info)->Release();
         return true;
@@ -10500,12 +10483,12 @@ void cTerrainSphere_s00fa_a5c0::UpdatePostCamera(int arg1, int arg2)
         FUN_00f96f90();
         mFlag370 = 1;
         if (mJob) {
-            cJob_s00fa_a5c0* old = mJob;
+            SP::cJob* old = mJob;
             mJob = 0;
             old->Release();
         }
         CreateTerrainMapJob(this, &mJob);
-        mJob->GetStatus();
+        mJob->Resume();
         mFlag33d = 0;
     }
 
