@@ -416,12 +416,42 @@ struct PairKK {
   PairKK(const Key3& x, const Key3& y) : a(x), b(y) {}
 };
 struct IterBool { int it[3]; };
+extern "C" const char kEditorAllocName[];   // 0x013eb430 "Editor"
+extern "C" const char kEastlAllocFile[];    // 0x013ebb38 EASTL allocator.h path
+struct RehashPolicyB {
+  float mMaxLoad, mGrowth;
+  unsigned mNextResize;
+  struct Result { bool first; unsigned second; };
+  Result GetRehashRequired(unsigned nBuckets, unsigned nElements, unsigned nAdd);  // 0x00921440
+};
+struct NodeWK {  // 0x1c bytes of value, then the chain link
+  WStr s;
+  Key3 k;
+  NodeWK* next;
+};
+struct NodeKW {
+  Key3 k;
+  WStr s;
+  NodeKW* next;
+};
 struct MapWK {  // 0x005f9470
-  char d[0x20];
+  int pad0;
+  NodeWK** mBuckets;
+  unsigned mBucketCount;
+  unsigned mCount;
+  RehashPolicyB mPolicy;
+  int pad1c;
+  void Rehash(unsigned n);  // 0x005f85c0
   void Insert(IterBool* out, const ValueWK& v, bool b);  // 0x005f9470
 };
 struct MapKW {  // 0x005f95a0
-  char d[0x20];
+  int pad0;
+  NodeKW** mBuckets;
+  unsigned mBucketCount;
+  unsigned mCount;
+  RehashPolicyB mPolicy;
+  int pad1c;
+  void Rehash(unsigned n);  // 0x005f7ad0
   void Insert(IterBool* out, const ValueKW& v, bool b);  // 0x005f95a0
 };
 struct MapKK {  // 0x005f8170
@@ -2517,12 +2547,66 @@ basic_string_s005f_8fe0<char>* basic_string_s005f_8fe0<char>::append_sprintf(con
 }  // namespace eastl
 
 // @ 0x005f9470
-void FUN_005f9470()
-{}
+void MapWK::Insert(IterBool* out, const ValueWK& v, bool)
+{
+  unsigned hash = 0x811c9dc5;
+  for (const wchar_t* p = v.s.mpBegin; *p; ++p)
+    hash = (hash * 0x1000193) ^ *p;
+  unsigned idx = hash % mBucketCount;
+  NodeWK** slot = &mBuckets[idx];
+  for (NodeWK* n = *slot; n; n = n->next) {
+    if (Str16Equal(&v, n)) {
+      out->it[0] = (int)n;
+      out->it[1] = (int)slot;
+      ((char*)out)[8] = 0;
+      return;
+    }
+  }
+  RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
+  NodeWK* node = (NodeWK*)operator new(0x20, kEditorAllocName, 0, 0, (int)kEastlAllocFile, 0xd1);
+  if (node)
+    new (node) ValueWK(*(const PairWK*)&v);
+  node->next = 0;
+  if (r.first) {
+    idx = hash % r.second;
+    Rehash(r.second);
+  }
+  node->next = mBuckets[idx];
+  mBuckets[idx] = node;
+  ++mCount;
+  out->it[0] = (int)node;
+  out->it[1] = (int)&mBuckets[idx];
+  ((char*)out)[8] = 1;
+}
 
 // @ 0x005f95a0
-void FUN_005f95a0()
-{}
+void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
+{
+  RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
+  if (r.first)
+    Rehash(r.second);
+  unsigned idx = (v.k.a ^ v.k.c) % mBucketCount;
+  NodeKW* node = (NodeKW*)operator new(0x20, kEditorAllocName, 0, 0, (int)kEastlAllocFile, 0xd1);
+  if (node)
+    new (node) ValueKW(*(const PairKW*)&v);
+  node->next = 0;
+  NodeKW* head = mBuckets[idx];
+  NodeKW* p = head;
+  for (; p; p = p->next) {
+    if (v.k.a == p->k.a && v.k.b == p->k.b && v.k.c == p->k.c)
+      break;
+  }
+  if (p) {
+    node->next = p->next;
+    p->next = node;
+  } else {
+    node->next = head;
+    mBuckets[idx] = node;
+  }
+  ++mCount;
+  out->it[0] = (int)node;
+  out->it[1] = (int)&mBuckets[idx];
+}
 
 // @ 0x005f9680
 namespace eastl {
