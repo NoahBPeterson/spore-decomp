@@ -655,12 +655,20 @@ struct cTribe_s00cd_8e70 {
     void* mpVtable;                                     // +0x00
     uint32_t mPad04[0x8c];                              // +0x04 .. +0x233
     uint32_t mTribeId;                                  // +0x234
+    bool HasToolA();                                    // 0x00c8e850
+    bool HasToolB();                                    // 0x00c8e870
 };
 }
 namespace SP {
+struct cTerrainSphere_s00cd_8e70 {
+    uint32_t mPad0000[0x440];                           // +0x0000 .. +0x10ff
+    uint32_t mTribeStyleOverride;                       // +0x1100
+};
 struct cGameNounManager_s00cd_8e70 {
     cTribe_s00cd_8e70* GetPlayerTribe();                           // 0x00bfc5f0
+    cTerrainSphere_s00cd_8e70* GetCurrentTerrainSphere();          // 0x00f67d90
 };
+struct cTribeSelector_s00cd_8e70;
 }
 namespace SP {
 struct cSpeciesManager {
@@ -738,7 +746,7 @@ void* __cdecl FUN_005ecf80(void* in, uint32_t id);      // 0x005ecf80
 namespace SP {
 }
 namespace SP {
-bool __cdecl FUN_0064f350(uint32_t group, uint32_t id, int mode);  // 0x0064f350
+bool __cdecl FUN_0064f350(const void* props, uint32_t id, int mode);  // 0x0064f350
 }
 namespace SP {
 bool __cdecl GetPropertyAsUint32Array(uint32_t group, uint32_t id, uint32_t* count, uint32_t* list); // 0x00401100
@@ -826,12 +834,19 @@ struct TribeSub {                                       // lives at strategy + 0
     uint32_t m34;                                       // +0x34
     uint32_t mPad38[9];                                 // +0x38 .. +0x5b
     uint32_t mPoolBegin;                                // +0x5c
-    uint32_t mPad60[0x24];                              // +0x60 .. +0xef (pool nodes to +0xbb, then the 13 fixed buckets)
+    uint32_t mPad60[0x16];                              // +0x60 .. +0xbb
+    uint32_t mPoolEnd;                                  // +0xbc
+    uint32_t mPadBc[0xd];                               // +0xbc .. +0xef
 
     TribeSub* Init(EmptyFn h, EmptyFn eq);              // 0x00cd91e0
     void Configure(uint32_t nBuckets, EmptyFn h1, const EmptyFn& h2, const EmptyFn& h3, EmptyFn eq, const EmptyFn& ek, const FixedPoolDesc& alloc);  // 0x00cd6560
     void GrowTo(uint32_t n);                            // 0x00b5d220
+    // m04 / m08 are the bucket array and bucket count of the event hashtable (see TribeObjectTable)
+    void* End() { return ((void**)m04)[m08]; }
+    struct TribeObjectIterator* find(struct TribeObjectIterator* result, const uint32_t* key);   // 0x00645ed0
 };
+uint32_t* __fastcall FUN_00b54750(TribeSub* table, int unused, const uint32_t* key);   // 0x00b54750 (the table's operator[]: returns the value slot)
+bool __cdecl FUN_006a0840(const void* props, uint32_t id, int* count, uint32_t** list);   // 0x006a0840
 }
 namespace SP {
 class cTribeModeStrategy_s00cd_8e70 {
@@ -902,7 +917,7 @@ virtual void v23();
     uint32_t ma4;                                       // +0xa4
     TribeSub mSub;                                      // +0xa8 .. +0x197
     bool     mb198;                                     // +0x198
-    uint32_t m19c;                                      // +0x19c
+    cTribeSelector_s00cd_8e70* mpSelector;              // +0x19c
     float    m1a0;                                      // +0x1a0
     bool     mb1a4;                                     // +0x1a4
     cGonzagoTimer_s00cd_8e70 mTimer2;                              // +0x1a8
@@ -1019,7 +1034,7 @@ struct COps {
     void* FUN_00b21340(void*, void*, void*, void*, void*); // 0x00b21340 GetGameDataVector
     void  FUN_00676e90(u32, u32);                  // 0x00676e90 AutoTest
     void  FUN_00b48770(u32);                       // 0x00b48770
-    f32   FUN_00e3f7a0();                          // 0x00e3f7a0
+    f32   FUN_00e3f7a0(u32 id);                    // 0x00e3f7a0
     f32   FUN_00d05a20(void*, void*, void*);       // 0x00d05a20 CalculateRelationshipAbsolute
     void  FUN_00ad7a30(void*, void*);              // 0x00ad7a30 cActionTarget ctor
     void  FUN_00ad7ad0();                          // 0x00ad7ad0 cActionTarget dtor
@@ -1042,7 +1057,7 @@ void  __cdecl FUN_00e398e0(u32, void*);             // 0x00e398e0
 void* __cdecl FUN_00b3d310(void*, u32);             // 0x00b3d310
 void  __cdecl FUN_00cd9660(void*);                  // 0x00cd9660
 void* __cdecl SP_RelationshipManager();  // 0x00b3d2c0 RelationshipManager
-s32   __cdecl FUN_00ac8fa0(u32, u32, u32);          // 0x00ac8fa0
+s32   __cdecl FUN_00ac8fa0(const void*, u32, u32);   // 0x00ac8fa0
 void  __cdecl FUN_00567e70(u32*, void*);            // 0x00567e70
 void* __cdecl FUN_011e0744(void*, const void*, u32); // 0x011e0744 memcpy
 void  __cdecl FUN_00cd7010(void*);                  // 0x00cd7010
@@ -3557,6 +3572,7 @@ struct CvgObj {
     uint32_t mB38;                                     // +0xb38
     uint32_t mB3c;                                     // +0xb3c
     uint32_t mB40;                                     // +0xb40
+    void AppendTransitionTargets(int unused, struct PtrVec_s00cd_c8b0* list);   // 0x00cdce40
 };
 struct PtrVec_s00cd_c8b0 {
     void** mpBegin;                                    // +0x00
@@ -6567,25 +6583,54 @@ void Vec12::push_back(const Elem12& v)
 }
 }  // namespace SP
 
-// @ 0x00cd92f0
+extern "C" wchar_t g_13f6254[];   // 0x013f6254  empty wide string
+extern "C" wchar_t g_1401158[];   // 0x01401158  L"uint32_t"
 namespace SP {
-uint8_t __fastcall FUN_00cd92f0(void** self, void* range, const uint32_t* str)
+struct IPropWriter_s00cd_92f0 {
+    virtual void Begin(const wchar_t* name);   // +0x00
+    virtual void End(const wchar_t* name);     // +0x04
+};
+struct WStr16_s00cd_92f0 {
+    wchar_t* mpBegin;                           // +0x00
+    wchar_t* mpEnd;                             // +0x04
+    wchar_t* mpCap;                             // +0x08
+    int      mAlloc;                            // +0x0c
+    WStr16_s00cd_92f0* Clone(const WStr16_s00cd_92f0* o);   // 0x0056e2d0 (copy ctor)
+    void RangeInitialize(const wchar_t* p);                 // 0x00579a90
+    void Release()
+    {
+        if ((unsigned)((char*)mpCap - (char*)mpBegin) > 2 && mpBegin != 0) operator delete[](mpBegin);
+    }
+};
+struct U32Pair_s00cd_92f0 { uint32_t m0; uint32_t m4; };
+struct U32PairVec_s00cd_92f0 { U32Pair_s00cd_92f0* mpBegin; U32Pair_s00cd_92f0* mpEnd; };
+WStr16_s00cd_92f0* __cdecl ConvertToString16_s00cd_92f0(WStr16_s00cd_92f0* out, const char* s, int n);   // 0x0093c5a0
+bool __cdecl FUN_00675990_s00cd_92f0(IPropWriter_s00cd_92f0* w, const char* text, const void* value, const wchar_t* type);   // 0x00675990
+// @ 0x00cd92f0
+bool __cdecl FUN_00cd92f0(IPropWriter_s00cd_92f0* writer, const char* name, const U32PairVec_s00cd_92f0* vec)
 {
-    uint8_t ok = 1;
-    if (str[0] != str[1]) {
-        uint32_t tmp[3];
-        if (range == 0) {
-            tmp[0] = tmp[1] = tmp[2] = 0;
+    bool ok = true;
+    if (vec->mpBegin != vec->mpEnd) {
+        WStr16_s00cd_92f0 tmp;
+        WStr16_s00cd_92f0 label;
+        if (name != 0) {
+            ConvertToString16_s00cd_92f0(&tmp, name, -1);
         } else {
-            FUN_005ecf80(tmp, (uint32_t)range);
+            tmp.mpBegin = 0; tmp.mpEnd = 0; tmp.mpCap = 0;
+            tmp.RangeInitialize(0);
         }
-        void* text = (tmp[0] != 0) ? (void*)tmp[0] : (void*)0x013f6254;
-        ((void (__thiscall*)(void*, void*))(*(void***)self)[0])(self, text);
-        for (uint8_t* it = (uint8_t*)str[0]; it != (uint8_t*)str[1]; it += 8) {
-            ok = 0;
+        label.Clone(&tmp);
+        tmp.Release();
+        const wchar_t* text = (label.mpBegin != label.mpEnd) ? label.mpBegin : g_13f6254;
+        writer->Begin(text);
+        for (U32Pair_s00cd_92f0* it = vec->mpBegin; it != vec->mpEnd; ++it) {
+            if (ok)
+                ok = FUN_00675990_s00cd_92f0(writer, 0, &it->m4, g_1401158);
+            else
+                ok = false;
         }
-        ((void (__thiscall*)(void*, void*))(*(void***)self)[1])(self, text);
-        if (tmp[0] != 0) operator delete[]((void*)tmp[0]);
+        writer->End(text);
+        label.Release();
     }
     return ok;
 }
@@ -6650,16 +6695,111 @@ void Vec16::InsertOne(Elem16_s00cd_8e70* pos, Elem16_s00cd_8e70* v)
 }
 }  // namespace SP
 
-// @ 0x00cd9660
 namespace SP {
-void __fastcall FUN_00cd9660(int arg1)
+struct cPanelManager_s00cd_9660 {
+    void FUN_00e19350(uint32_t id, int arg);            // 0x00e19350
+};
+cPanelManager_s00cd_9660* __cdecl PanelManager_s00cd_9660();   // 0x00b3d3f0
+class cRelationMember_s00cd_9660 {
+public:
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual uint32_t GetKind();                         // +0x58
+};
+struct RelationMemberList_s00cd_9660 {
+    cRelationMember_s00cd_9660** mpBegin;               // +0x00
+    cRelationMember_s00cd_9660** mpEnd;                 // +0x04
+};
+class cRelationOwner_s00cd_9660 {
+public:
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual void v0b();
+    virtual void v0c();
+    virtual void v0d();
+    virtual void v0e();
+    virtual void v0f();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual void v17();
+    virtual void v18();
+    virtual void v19();
+    virtual void v1a();
+    virtual void v1b();
+    virtual void v1c();
+    virtual void v1d();
+    virtual void v1e();
+    virtual void v1f();
+    virtual void v20();
+    virtual void v21();
+    virtual void v22();
+    virtual void v23();
+    virtual void v24();
+    virtual void v25();
+    virtual void v26();
+    virtual void v27();
+    virtual void v28();
+    virtual void v29();
+    virtual void v2a();
+    virtual void v2b();
+    virtual void v2c();
+    virtual void v2d();
+    virtual void v2e();
+    virtual RelationMemberList_s00cd_9660* GetMembers();      // +0xbc
+};
+// @ 0x00cd9660
+void FUN_00cd9660(cRelationOwner_s00cd_9660* owner)
 {
     cTribe_s00cd_8e70* tribe = NounManager_s00cd_8e70()->GetPlayerTribe();
-    cTribeModeStrategy_s00cd_8e70* self = gpTribeModeStrategy;
-    TribeSub* sub = &self->mSub;
-    (void)sub;
-    if (arg1 == 0) return;
-    if (!FUN_0064f350(0x01581288, 0x1ccfdbe6, 0)) return;
+    TribeSub* table = &gpTribeModeStrategy->mSub;
+    if (owner == 0) return;
+    if (!FUN_0064f350(g_1581288, 0x1ccfdbe6, 0)) return;
+    RelationMemberList_s00cd_9660* list = owner->GetMembers();
+    uint32_t count = (uint32_t)(list->mpEnd - list->mpBegin);
+    for (uint32_t i = 0; i < count; ++i) {
+        uint32_t kind = list->mpBegin[i]->GetKind();
+        TribeObjectIterator it;
+        if (table->find(&it, &kind)->mpNode == table->End()) {
+            if (kind == 7 && !tribe->HasToolA()) continue;
+            ::FUN_00cd7100((int)kind);
+            PanelManager_s00cd_9660()->FUN_00e19350(0x6722bd6u, (int)kind);
+            *FUN_00b54750(table, 0, &kind) = 1;
+        }
+    }
 }
 }  // namespace SP
 
@@ -6668,24 +6808,82 @@ namespace SP {
 void FUN_00cd9760()
 {
     cTribe_s00cd_8e70* tribe = NounManager_s00cd_8e70()->GetPlayerTribe();
-    (void)tribe;
-    uint32_t recipe = 0;
-    uint32_t count = 0, list = 0;
-    GetPropertyAsUint32Array(0x01581288, recipe, &count, &list);
+    uint32_t group = 0x860ed457;
+    uint32_t a, b;
+    if (tribe->HasToolA()) {
+        if (tribe->HasToolB()) { a = 0x5ece4770; b = 0xb9de15f2; }
+        else                   { a = 0xa8ec6f99; b = 0xfd159d91; }
+    } else {
+        a = 0xcfb01b93; b = 0x17e5ef84;
+    }
+    uint32_t override = NounManager_s00cd_8e70()->GetCurrentTerrainSphere()->mTribeStyleOverride;
+    if (override != 0) b = override;
+    if (a == 0xa8ec6f99) {
+        if (b == 0xb9de15f2) group = 0x3e975c0e;
+        else if (b == 0xfd159d91) group = 0x4583fe5c;
+        else if (b == 0x17e5ef84) group = 0xb382eefd;
+    } else if (a == 0xcfb01b93) {
+        if (b == 0xb9de15f2) group = 0xfd5b6dd5;
+        else if (b == 0xfd159d91) group = 0xc7568ce9;
+        else if (b == 0x17e5ef84) group = 0x848b06d8;
+    } else if (a == 0x5ece4770) {
+        if (b == 0xb9de15f2) { }
+        else if (b == 0xfd159d91) group = 0x786b78cb;
+        else if (b == 0x17e5ef84) group = 0xf09edb26;
+    }
+    int count = 0;
+    uint32_t* list = 0;
+    if (!FUN_006a0840(g_1581288, group, &count, &list)) return;
+    if (count <= 0) return;
+    TribeSub* table = &gpTribeModeStrategy->mSub;
+    for (int i = 0; i < count; ++i) {
+        TribeObjectIterator it;
+        if (table->find(&it, &list[i])->mpNode == table->End())
+            *FUN_00b54750(table, 0, &list[i]) = 1;
+    }
 }
 }  // namespace SP
 
-// @ 0x00cd98e0
 namespace SP {
-void __fastcall FUN_00cd98e0(uint32_t index)
+struct SmallVec8_s00cd_98e0 {                           // eastl::fixed_vector<uint64_t, 8>
+    uint64_t* mpBegin;                                  // +0x00
+    uint64_t* mpEnd;                                    // +0x04
+    uint64_t* mpCapacity;                               // +0x08
+    uint32_t  mPad0c;                                   // +0x0c
+    uint64_t* mpFixed;                                  // +0x10
+    uint32_t  mPad14;                                   // +0x14
+    uint64_t  mBuffer[8];                               // +0x18
+    SmallVec8_s00cd_98e0()
+    {
+        mpBegin = mpEnd = mBuffer; mpFixed = mBuffer; mpCapacity = mBuffer + 8;
+    }
+    ~SmallVec8_s00cd_98e0()
+    {
+        if (mpBegin != 0 && mpBegin != mpFixed) operator delete[](mpBegin);
+    }
+    void clear() { mpEnd = mpBegin; }
+};
+struct cTribeSelector_s00cd_8e70 {
+    void FUN_00597910(SmallVec8_s00cd_98e0* out, int a, int b, int c, int d);   // 0x00597910
+};
+void __cdecl SplitItemId_s00cd_98e0(unsigned long long id, unsigned int* pHi, unsigned int* pLo);   // 0x00593960
+// @ 0x00cd98e0
+void FUN_00cd98e0(uint32_t index)
 {
-    uint32_t count = 0;
-    uint32_t list = 0;
-    if (gpTribeModeStrategy->m19c == 0) return;
-    if (!GetPropertyAsUint32Array(0x01581288, 0x895b917a, &count, &list)) return;
-    if (count == 0 || index >= count) return;
-    for (uint32_t n = *(uint32_t*)(list + index * 4); n != 0; --n) {
-        operator delete[]((void*)n);
+    int count = 0;
+    uint32_t* list = 0;
+    cTribeSelector_s00cd_8e70* selector = gpTribeModeStrategy->mpSelector;
+    if (selector == 0) return;
+    if (!FUN_006a0840(g_1581288, 0x895b917a, &count, &list)) return;
+    if (count <= 0 || index >= (uint32_t)count) return;
+    SmallVec8_s00cd_98e0 ids;
+    for (uint32_t n = list[index]; n != 0; --n) {
+        selector = gpTribeModeStrategy->mpSelector;
+        selector->FUN_00597910(&ids, 2, -1, 1, 0);
+        unsigned int hi, lo;
+        SplitItemId_s00cd_98e0(ids.mpBegin[0], &hi, &lo);
+        PanelManager_s00cd_9660()->FUN_00e19350(0xfffffff1u, (int)lo);
+        ids.clear();
     }
 }
 }  // namespace SP
@@ -6711,7 +6909,7 @@ cTribeModeStrategy_s00cd_8e70::cTribeModeStrategy_s00cd_8e70()
     m94 = 0; m98 = 0; m9c = 0;
     mSub.Init(EmptyFn(), EmptyFn());
     mb198 = false;
-    m19c = 0;
+    mpSelector = 0;
     m1a0 = 0.0f;
     mb1a4 = false;
     cGonzagoTimer_ctor(&mTimer2);
@@ -7175,7 +7373,7 @@ f32 __cdecl FUN_00cdb8b0()
     void* planet = FUN_01021260();
     f32 sum = 0.0f;
     if (planet != 0) {
-        s32 total = FUN_00ac8fa0(0x01581288, 0xc9ce093a, 5);
+        s32 total = FUN_00ac8fa0(g_1581288, 0xc9ce093a, 5);
         void* noun = FUN_00b3d300();
         void* tribe = MOPS(noun)->FUN_00bfc5f0();
         noun = FUN_00b3d300();
@@ -7207,10 +7405,10 @@ f32 __cdecl FUN_00cdb8b0()
         sum = -sum / (denom * hi);
     }
 
-    void* g = FUN_00b3d410(0);
+    void* g = FUN_00b3d410();
     if (g != 0) {
-        void* gm = FUN_00b3d410(0xad56080c);
-        sum += MOPS(gm)->FUN_00e3f7a0();
+        void* gm = FUN_00b3d410();
+        sum += MOPS(gm)->FUN_00e3f7a0(0xad56080c);
     }
 
     if (sum < gF_013eb1bc)
@@ -7547,8 +7745,9 @@ bool SP::cTribeModeStrategy_s00cd_bb10::HandleUIMessage(void* window, const UTFW
 }
 
 // @ 0x00cdce40
-void __fastcall CvgObj_AppendTransitionTargets(CvgObj* self, int unused, PtrVec_s00cd_c8b0* list)
+void CvgObj::AppendTransitionTargets(int unused, PtrVec_s00cd_c8b0* list)
 {
+    CvgObj* self = this;
     CvgVec* vec = &self->mTargets;
     vec->InsertRange(vec->mpBegin, vec->mpEnd);
     vec->Append();
@@ -7724,14 +7923,18 @@ s32 FUN_00cdd9c0(bool bBuildInstances)
 {
     cPropertyList* pList = 0;
     cPoly* pPropertyManager = PropertyManager_s00cd_d500();
+    if (pList != 0) {                       // the out-parameter handle drops what it held before it is refilled
+        cPropertyList* pOld = pList;
+        pList = 0;
+        pOld->Release();
+    }
     VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, u32, u32, cPropertyList**), pPropertyManager, 0x2c)
         (pPropertyManager, 0x535dc193, 0x2be764e2, &pList);
 
-    float fProperty = GetPropertyFloat(pList, 0x49b71de, gMinTribeRadius);
-    float fValue = gMinTribeRadius > fProperty ? gMinTribeRadius : fProperty;
-
     cPlanetModel* pModel = (cPlanetModel*)GetPlanetModel();
     cRenderEntity* pEntity = pModel->mpEntity_024;
+    float fProperty = GetPropertyFloat(pList, 0x49b71de, gMinTribeRadius);
+    float fValue = gMinTribeRadius > fProperty ? gMinTribeRadius : fProperty;
     cTerraformingManager* pTerra = (cTerraformingManager*)GetTerraformingManager();
 
     NounVecOut<cNoun>* pVec =

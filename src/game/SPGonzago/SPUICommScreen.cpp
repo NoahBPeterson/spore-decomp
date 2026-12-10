@@ -1353,7 +1353,11 @@ uint32_t __stdcall FUN_00dd1e30(tBanState* pState, int unused)
 
 // @ 0x00dd1f70
 namespace SP {
-void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState)
+struct cCivilization_s00dd_1f70 {
+    int FUN_00bf0f40();                                  // 0x00bf0f40
+    int FUN_00bf1e20();                                  // 0x00bf1e20
+};
+void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState, cCivilization_s00dd_1f70* pCivilization)
 {
     if (pState) {
         switch (pState->mState) {
@@ -1423,9 +1427,9 @@ void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState)
         }
     }
 
-    int value = FUN_00bef920(FUN_00bf0f40());
+    int value = ::FUN_00bef920(pCivilization->FUN_00bf0f40());
     if (value == 0) {
-        int sub = FUN_00bf1e20();
+        int sub = pCivilization->FUN_00bf1e20();
         if (sub == 1) {
             pOut->mName = 0;
             pOut->mId = 0xf0329031;
@@ -1447,7 +1451,7 @@ void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState)
         pOut->mGroup = 0xb1b104;
         return;
     }
-    int sub = FUN_00bf1e20();
+    int sub = pCivilization->FUN_00bf1e20();
     if (sub != 1) {
         pOut->mGroup = 0xb1b104;
         pOut->mName = 0;
