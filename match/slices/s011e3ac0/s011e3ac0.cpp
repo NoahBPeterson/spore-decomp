@@ -395,10 +395,26 @@ extern "C" unsigned int* __cdecl FUN_011e3190(unsigned int* pOut, unsigned int a
 void  AddResourceToArena(unsigned int* pArena, const unsigned int* pDesc,
                          unsigned int a3, const unsigned int* pSize);
 
+// The registry's Find is a __thiscall (ecx = the registry, one stack argument).
+struct ArenaTypeRegistryRef {
+    void* Find(int id);   // 0x011eb0a0
+};
+// ArenaManager::Data (0x011e3e70) is reached through the manager's vtable (slot 1, 0x140a57c): an object
+// whose first dword is that vtable.
+extern "C" char g_140a578[];   // 0x0140a578  ArenaManager vtable
+struct ArenaManagerObject {
+    void* mpVtable;
+    void* DataOf();   // 0x011e3e70 (vtable slot 1)
+};
+
 // @ 0x011e3c70  Arena::FixupStart
 int __cdecl FUN_011e3c70(Arena* pArena, ArenaIterator* pIt,
                          const unsigned int* pDesc, unsigned int* pResult)
 {
+    pArena->m_desc[0] = pDesc[0];
+    pArena->m_desc[1] = pDesc[1];
+    pArena->m_desc[2] = pDesc[2];
+    pArena->m_desc[3] = pDesc[3];
     pIt->mpArena = pArena;
     pIt->mnOrigOffset = (unsigned int)pArena->m_base38;
     pIt->mnOffset = (unsigned int)pArena->m_base38;
@@ -409,33 +425,35 @@ int __cdecl FUN_011e3c70(Arena* pArena, ArenaIterator* pIt,
     if ((int)pArena != nBase) {
         pArena->m_table30 = (int*)((char*)pArena->m_table30 + ((char*)pArena - (char*)nBase));
         pArena->m_base38 = (int)pArena;
-        unsigned int nReloc[8];
-        nReloc[0] = pDesc[0];
-        nReloc[1] = pDesc[1];
-        nReloc[2] = pDesc[2];
-        nReloc[3] = pDesc[3];
-        nReloc[4] = 0;
-        nReloc[5] = 0;
-        nReloc[6] = 0;
-        nReloc[7] = 0;
         for (unsigned int i = 0; i < pArena->m_numUsed; ++i) {
             int* pEntry = (int*)((char*)pArena->m_table30 + i * 0x18);
             unsigned int nType = *(unsigned int*)((char*)pEntry + 0x14);
             int nValue = pEntry[0];
             pEntry[1] = nValue;
-            if (nType < 0x10030 || nType > 0x1003f)
+            if (nType < 0x10030 || nType > 0x1003f) {
                 pEntry[0] = (nValue - nBase) + (int)pArena;
-            else
+            } else {
+                unsigned int nReloc[8];
+                nReloc[0] = pArena->m_desc[0];
+                nReloc[1] = pArena->m_desc[1];
+                nReloc[2] = pArena->m_desc[2];
+                nReloc[3] = pArena->m_desc[3];
+                nReloc[4] = 0;
+                nReloc[5] = 0;
+                nReloc[6] = 0;
+                nReloc[7] = 0;
                 pEntry[0] = (int)nReloc[nType - 0x1002f] + nValue;
+            }
         }
     }
     pIt->mnOffset = 0x98;
     int* pManifest = (int*)((char*)pArena + pArena->m_off34);
     pArena->m_off34 = (int)pManifest;
     int nTypeId = *pManifest;
-    ArenaManager mgr;
-    void* pRegistry = *(void**)mgr.Data();
-    *pManifest = (int)rw_ArenaTypeRegistry_Find(pRegistry, nTypeId);
+    ArenaManagerObject mgr;
+    mgr.mpVtable = (void*)g_140a578;
+    ArenaTypeRegistryRef* pRegistry = *(ArenaTypeRegistryRef**)mgr.DataOf();
+    *pManifest = (int)pRegistry->Find(nTypeId);
     rw_ArenaSectionManifest_Fixup(pManifest, pIt);
     return 1;
 }

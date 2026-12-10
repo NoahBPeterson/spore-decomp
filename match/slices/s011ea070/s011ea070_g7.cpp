@@ -244,19 +244,18 @@ uint64_t RwMemcpy(void* dst, const void* src, size_t count) {
     return ((uint64_t)(uintptr_t)s << 32) | (uintptr_t)d;
   }
 
-  uint32_t align = (uint32_t)(uintptr_t)d & 3;
-  if (align != 0) {
-    if ((align & 1) != 0 && (int)n > 0) {
+  if (((uintptr_t)d & 3) != 0) {
+    if (((uintptr_t)d & 1) != 0 && (int)n >= 1) {
       *d++ = *s++;
       --n;
     }
-    if ((align & 2) != 0 && (int)n > 1) {
+    if (((uintptr_t)d & 2) != 0 && (int)n >= 2) {
       *(uint16_t*)d = *(const uint16_t*)s;
       d += 2;
       s += 2;
       n -= 2;
     }
-    if ((align & 4) != 0 && (int)n > 3) {
+    if (((uintptr_t)d & 4) != 0 && (int)n >= 4) {
       *(uint32_t*)d = *(const uint32_t*)s;
       d += 4;
       s += 4;
