@@ -26,13 +26,14 @@ struct WString {
 };
 struct Canvas;
 struct CanvasEventData { uint32_t v[4]; };
+struct InputPayload {
+    uint32_t        mCode;       // +0x00 1, or 0x11 while in a moving/sizing loop
+    CanvasEventData mRect;       // +0x04 the client rect
+};
 struct CanvasEvent {
     uint32_t        mCommand;    // +0x00
     Canvas*         mpSender;    // +0x04
     void*           mpData;      // +0x08
-    uint32_t        mPad;        // +0x0c
-    CanvasEventData mResult;     // +0x10
-    CanvasEventData mExtra;      // +0x20
 };
 struct Canvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -431,6 +432,10 @@ struct MousePayload {
     int      m18;          // +0x18
     union { unsigned char b; unsigned u; } m1c;      // +0x1c
 };
+struct MessagePayload {
+    MSG*          mpMsg;       // +0x00
+    unsigned char mbHandled;   // +0x04
+};
 struct SizePayload {
     unsigned mFlags;       // +0x00
     RECT     mRect;        // +0x04
@@ -796,13 +801,19 @@ char Canvas_s0084_8210::Tick()
         while (PeekMessageW(&msg, 0, 0, 0, 1)) {
             if (msg.message == 0x12)
                 return 0;
+            // Subscribers get the message wrapped in a payload; one that handles it sets mbHandled.
+            MessagePayload payload;
+            payload.mpMsg = &msg;
+            payload.mbHandled = 0;
             CanvasEvent_s0084_8210 ev;
             ev.mType = 0x1ee100b;
             ev.mpSender = this;
-            ev.mpData = &msg;
+            ev.mpData = &payload;
             SendCanvasEvent(&ev);
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
+            if (!payload.mbHandled) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
         }
     }
     return 1;
@@ -1324,13 +1335,15 @@ void Canvas::OnInput(int, int, int)
     TrackClientRect();
     if (!v23()) {
         CanvasEventData tmp;
+        InputPayload payload;
+        payload.mCode = code;
         CanvasEventData* p = v15(&tmp);
+        payload.mRect = *p;
         CanvasEvent ev;
+        ev.mpData = 0;
         ev.mCommand = 0x1ee1003;
         ev.mpSender = this;
-        ev.mpData = &ev.mExtra;
-        ev.mPad = 0;
-        ev.mResult = *p;
+        ev.mpData = &payload;
         SendCanvasEvent(&ev);
     }
 }
