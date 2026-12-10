@@ -13,3 +13,7 @@
 00630d10  -  complete draft carried over from s00630750 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 499, retail 514
 00630f20  -  complete draft carried over from s00630750 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 947, retail 962
 006312f0  -  complete draft carried over from s00630750 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1076, retail 1307
+00631b30 - inline: complete; same calls, stores and branches (key list, per-key path parse, FileStream open count); FileStream SetPath16/Open are virtual calls here (retail direct), string copy via copy ctor (retail inline); size differs
+00633760 - schedule: complete; same shape (key list, LoadPhotoByKey per key, erase non-type-3 map nodes, return map size); instruction order and frame size differ
+006338a0 - schedule: complete; same shape (cPlayModePhoto per map node, AddRef, inline vector push or 0x5c8480); frame/pop differences
+00633cc0 - schedule: complete; same shape (5 UI slots: tooltip, loaded raster or ShowThumbnailAsync, or blank); id table rebuilt per use in retail
