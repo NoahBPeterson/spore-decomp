@@ -13,10 +13,24 @@ struct Vec3 { float x, y, z; };
 
 // ---------------------------------------------------------------- opaque game types
 struct cSPTimer { void Restart(); };
-struct cGameNounManager;
-struct cPlanetModel;
-struct cCommunity;
-struct cVehicle;
+struct cGameNounManager {
+    int* GetGameDataVector(int a, int b, int c, int d, int tag);       // 0x00b21340 thiscall ret 0x14
+    void* GetPlayerCivilization();                                     // 0x00b25fb0 thiscall
+};
+struct cPlanetModel {
+    int GetContinent(void* pos);                                       // 0x00b88590 thiscall ret 4
+};
+struct cCity {
+    bool FUN_00bda080(int type);                                       // 0x00bda080 thiscall ret 4
+    void FUN_00be5be0(int type, Vec3* pos);                            // 0x00be5be0 thiscall ret 8
+};
+struct cCommunity { void* GetNoun(); };                               // 0x00bfdf80 thiscall
+struct cVehicle {
+    bool CanOccupyTerrain(void* where);                                // 0x00c9e960 thiscall ret 4
+    bool FUN_00c9f410();                                               // 0x00c9f410 thiscall
+    bool FUN_00c9fe40(void* what);                                     // 0x00c9fe40 thiscall ret 4
+    void FUN_00cac000(void* what, int a, int b);                       // 0x00cac000 thiscall ret 0xc
+};
 struct cSimSingleton;
 struct ObjectTemplateDB_t;
 
@@ -27,6 +41,7 @@ struct ConstraintTail {
     Constraint* mCapacity;
     uchar mAllocator[8];
     void DoDestroyValues(Constraint* first, Constraint* last); // 0x004e39a0
+    void CopyCtor(const ConstraintTail* src);                 // 0x004e38d0 thiscall ret 4
 };
 struct Constraint {
     union {
@@ -38,6 +53,9 @@ struct Constraint {
             ConstraintTail mTail;
         };
     };
+    Constraint* Ctor(uint parameter, int type, int value);     // 0x00558960 thiscall ret 0xc, returns this
+    Constraint* CopyCtor(const Constraint* src);               // 0x00606880 thiscall ret 4
+    void Dtor();                                               // 0x006066f0 thiscall
 };
 
 // EASTL vector<Constraint, sp_vector_allocator> header (begin/end/capacity).
@@ -48,6 +66,7 @@ struct ConstraintVector {
     void insert(Constraint* pos, uint count, const Constraint* value);  // 0x00bf8dd0
     void erase(Constraint* first, Constraint* last);            // 0x00565b50
     void resize(uint count);                                            // 0x00bf9250
+    void DoInsertValue(Constraint* pos, const Constraint* value);       // 0x004e39d0 thiscall ret 8
 };
 
 // ---------------------------------------------------------------- external helpers
@@ -63,23 +82,11 @@ extern char  g_14692d8[];            // 0x014692d8  per-type table (8-byte strid
 extern EA::Random::RandomLinearCongruential gMathRandom;  // 0x01601760
 
 cGameNounManager* SP_NounManager();                                    // 0x00b3d300
-int* GetGameDataVector(cGameNounManager*, int, int, int, int, int);    // 0x00b21340
-cPlanetModel*     SP_PlanetModel(void*);                               // 0x00b3d350
-void*             GetContinent(cPlanetModel*);                         // 0x00b88590
-void*             GetPlayerCivilization(cGameNounManager*);            // 0x00b25fb0
+cPlanetModel*    SP_PlanetModel();                                    // 0x00b3d350 (takes no arguments)
 bool  AI_ShouldReact(int type);                                        // 0x00bf7730
 bool  SuperweaponOnCooldown(int type);                                 // 0x00bf1790
-bool  Vehicle_CanOccupyTerrain(cVehicle*, void*);                      // 0x00c9e960
-int   FUN_00ca71d0(void*);                                             // 0x00ca71d0
-bool  FUN_00c9f410(void*);                                             // 0x00c9f410
-bool  FUN_00c9fe40(void*, void*);                                      // 0x00c9fe40
-void  FUN_00cac000(void*, int, int);                                   // 0x00cac000
-void* GetNoun(cCommunity*);                                            // 0x00bfdf80
-bool  FUN_00bda080(int);                                               // 0x00bda080
-void  FUN_00be5be0(int, void*);                                        // 0x00be5be0
-float FUN_00bf6cb0(int);                                               // 0x00bf6cb0
+int   __fastcall FUN_00ca71d0(void*);                                  // 0x00ca71d0 (this in ecx)
 void  FUN_00ae37c0_ret();                                              // 0x00ae37c0
-void  FUN_007eb820(int);                                               // 0x007eb820
 void  FUN_00e3c7c0(int, void*);                                        // 0x00e3c7c0
 void  FUN_00401090(void*, ...);                                        // 0x00401090
 void* FUN_004df550(void*);                                             // 0x004df550
@@ -87,24 +94,28 @@ void  FUN_0067cb30(int, void*, int, int);                              // 0x0067
 void  FUN_0060f370(void*, void*, int, int);                            // 0x0060f370
 void* SP_ObjectTemplateDB();                                           // 0x0067cb40
 void  FUN_00bf6e80(void*, void*, const void*);                         // 0x00bf6e80
-void* FUN_00ae37c0(int, float, float, float);                          // 0x00ae37c0
 
 // EASTL / allocator helpers
 void* operator_new(int, const char*, int, int, int, int);              // 0x00f473a0
 void  operator_delete__(void*);                                        // 0x00f47380
-void  FUN_004e38d0(void*);                                             // 0x004e38d0
 void  __fastcall FUN_004e39a0(void*, int, void*, void*);               // 0x004e39a0  DoDestroyValues
-void  FUN_004e39d0(void*);                                             // 0x004e39d0
 void  FUN_004e4700(void*, uint, const void*, void*);                   // 0x004e4700
 void* FUN_004e4b90(void*, void*, void*);                               // 0x004e4b90
 void  FUN_004e4ad0(void*, void*, void*, void*, void*);                 // 0x004e4ad0
 void  FUN_004e4f60(void*, void*, void*);                               // 0x004e4f60
-void  FUN_006066f0();                                                  // 0x006066f0
 void  FUN_00606730(void*, void*, void*);                               // 0x00606730
-void  FUN_00606880(void*);                                             // 0x00606880
 Constraint* __fastcall ConstructDefaultConstraint(Constraint*);                             // 0x005587f0  Constraint::Constraint()
 void  __fastcall FUN_00565b50(void*, int, void*, void*);               // 0x00565b50  vector::erase(first,last)
-void  Constraint_ctor(void*, uint, int, int);                          // 0x00558960
+
+struct SimEvent {
+    uint pad0[3];
+    int* mData;                                                        // +0x0c
+    void FUN_007eb820(uint n);                                         // 0x007eb820 thiscall ret 4 (IntVector::resize)
+};
+struct SimSingleton {
+    SimSingleton* Ctor();                                              // 0x00ae5c30 thiscall, returns this
+    SimEvent* FUN_00ae37c0(int id);                                    // 0x00ae37c0 thiscall ret 4
+};
 
 // ---------------------------------------------------------------- the civilization
 struct cCivilization {
@@ -112,13 +123,13 @@ struct cCivilization {
     uchar m89;                 // +0x89
     uchar pad8a[0x98 - 0x8a];
     float m98;                 // +0x98
-    void** mV9c;               // +0x9c  vector<*>::begin
-    void** mV9cEnd;            // +0xa0
+    cCity** mV9c;              // +0x9c  vector<*>::begin
+    cCity** mV9cEnd;           // +0xa0
     uchar padA4[0xb0 - 0xa4];
-    void** mVb0;               // +0xb0  vector<*> (entities)
-    void** mVb0End;            // +0xb4
+    cVehicle** mVb0;           // +0xb0  vector<*> (entities)
+    cVehicle** mVb0End;        // +0xb4
     uchar padB8[0x468 - 0xb8];
-    void* mp468;               // +0x468
+    cVehicle* mp468;           // +0x468
     uchar pad46c[0x484 - 0x46c];
     uchar m484[0x0c];          // +0x484  per-type "available" flags
     cSPTimer* mp490;           // +0x490  timer array (stride 0x20)
@@ -131,7 +142,8 @@ struct cCivilization {
     void PickSuperweaponTarget();                 // 0x00bf8710
     bool CanUseSuperweapon(int type);             // 0x00bf8a00
     void UseSuperweapon(int type, Vec3* pos);     // 0x00bf8a70
-    bool city_on_continent(void* cont);           // 0x00bf00a0
+    bool city_on_continent(int continent, int specialty);   // 0x00bf00a0 thiscall ret 8
+    float FUN_00bf6cb0(int type);                 // 0x00bf6cb0 thiscall ret 4
     bool ShouldReact(int type);                   // 0x00bf7730
     bool SuperweaponOnCooldown(int type);         // 0x00bf1790
 };
@@ -139,106 +151,81 @@ struct cCivilization {
 // @ 0x00bf8710
 void cCivilization::PickSuperweaponTarget()
 {
-    if (gMathRandom.RandomUint32Uniform(10) != 0)
-        goto tail;
-
-    {
+    if (gMathRandom.RandomUint32Uniform(10) == 0) {
         cGameNounManager* mgr = SP_NounManager();
-        int* vec = GetGameDataVector(mgr, 0x00cd7d10, 0x00d3d420, 0x00bf6e00, 0x00b1e500, 0x1e4daae);
+        int* vec = mgr->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00bf6e00, 0x00b1e500, 0x1e4daae);
         int count = (vec[2] - vec[1]) >> 2;
-        int i = 0;
-        if (count > 0) {
-            int** begin = (int**)vec[1];
-            do {
-                int* obj = begin[i];
-                int st = (*(int (__fastcall**)(void*, int))(*(int*)obj + 0x58))(obj, 0);
-                if (*(char*)(st + 0x557) == 0) {
-                    void* a = (*(void* (__fastcall**)(void*, int, int))(*(int*)(obj + 0x34) + 0x2c))(obj + 0x34, 0, -1);
-                    cPlanetModel* pm = SP_PlanetModel(a);
-                    if (city_on_continent(GetContinent(pm))) {
-                        // already-tracked scan
-                        void** e = mVb0End;
-                        void** p = mVb0;
-                        for (; p != e; ++p) {
-                            void* ent = *p;
-                            if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8 &&
-                                *(int*)FUN_00ca71d0(ent) == (int)obj)
-                                goto advance;
-                        }
-                        // free-slot scan
-                        e = mVb0End;
-                        for (p = mVb0; p != e; ++p) {
-                            cVehicle* veh = (cVehicle*)*p;
-                            if (veh != 0 && !FUN_00c9f410(veh)) {
-                                void* b = (*(void* (__fastcall**)(void*, int))(*(int*)(obj + 0x34) + 0x2c))(obj + 0x34, 0);
-                                if (Vehicle_CanOccupyTerrain(veh, b) &&
-                                    *(int*)(FUN_00ca71d0(veh) + 0x10) == 0) {
-                                    FUN_00cac000(obj, 8, 0);
-                                    break;
-                                }
-                            }
-                        }
+        for (int i = 0; i < count; ++i) {
+            int* obj = ((int**)vec[1])[i];
+            int st = (*(int (__fastcall**)(void*, int))(*(int*)obj + 0x58))(obj, 0);
+            if (*(char*)(st + 0x557) != 0)
+                continue;
+            void* a = (*(void* (__fastcall**)(void*, int))(*(int*)((char*)obj + 0x34) + 0x2c))((char*)obj + 0x34, 0);
+            if (!city_on_continent(SP_PlanetModel()->GetContinent(a), -1))
+                continue;
+            // already-tracked scan
+            bool tracked = false;
+            for (cVehicle** p = mVb0; p != mVb0End; ++p) {
+                cVehicle* ent = *p;
+                if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8 &&
+                    *(int*)FUN_00ca71d0(ent) == (int)obj) {
+                    tracked = true;
+                    break;
+                }
+            }
+            if (tracked)
+                continue;
+            // free-slot scan
+            for (cVehicle** p = mVb0; p != mVb0End; ++p) {
+                cVehicle* veh = *p;
+                if (veh != 0 && !veh->FUN_00c9f410()) {
+                    void* b = (*(void* (__fastcall**)(void*, int))(*(int*)((char*)obj + 0x34) + 0x2c))((char*)obj + 0x34, 0);
+                    if (veh->CanOccupyTerrain(b) &&
+                        *(int*)(FUN_00ca71d0(veh) + 0x10) == 0) {
+                        veh->FUN_00cac000(obj, 8, 0);
+                        break;
                     }
                 }
-advance:
-                ++i;
-            } while (i < count);
+            }
         }
     }
 
-tail:
-    {
-        void** e = mVb0End;
-        void** p = mVb0;
-        if (mp468 == 0) {
-            for (; p != e; ++p) {
-                void* ent = *p;
-                if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8) {
-                    int* c = (int*)FUN_00ca71d0(ent);
-                    if (*c != 0) {
-                        int r = (*(int (__fastcall**)(int*, int, int))(*(int*)*c + 0xc))((int*)*c, 0, 0x403df5f);
-                        if (r != 0)
-                            FUN_00cac000(ent, 0, 0);
-                    }
+    if (mp468 == 0) {
+        for (cVehicle** p = mVb0; p != mVb0End; ++p) {
+            cVehicle* ent = *p;
+            if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8) {
+                int* c = (int*)*(int*)FUN_00ca71d0(ent);
+                if (c != 0) {
+                    int r = (*(int (__fastcall**)(int*, int, int))(*(int*)c + 0xc))(c, 0, 0x403df5f);
+                    if (r != 0)
+                        ent->FUN_00cac000(0, 0, 0);
                 }
             }
-        } else {
-            for (; p != e; ++p) {
-                void* ent = *p;
-                if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8) {
-                    int* c = (int*)FUN_00ca71d0(ent);
-                    if (*c != 0 &&
-                        (*(int (__fastcall**)(int*, int, int))(*(int*)*c + 0xc))((int*)*c, 0, 0x403df5f) != 0 &&
-                        GetNoun((cCommunity*)(*(int (__fastcall**)(int*, int, int))(*(int*)*c + 0xc))((int*)*c, 0, 0x403df5f)) != 0)
-                        FUN_00cac000(ent, 0, 0);
+        }
+    } else {
+        for (cVehicle** p = mVb0; p != mVb0End; ++p) {
+            cVehicle* ent = *p;
+            if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8) {
+                int* c = (int*)*(int*)FUN_00ca71d0(ent);
+                if (c != 0) {
+                    cCommunity* r = (cCommunity*)(*(int (__fastcall**)(int*, int, int))(*(int*)c + 0xc))(c, 0, 0x403df5f);
+                    if (r != 0 && r->GetNoun() != 0)
+                        ent->FUN_00cac000(0, 0, 0);
                 }
             }
-            e = mVb0End;
-            for (p = mVb0; p != e; ++p) {
-                void* ent = *p;
-                if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8) {
-                    int* c = (int*)FUN_00ca71d0(ent);
-                    if (*c == (int)mp468)
-                        return;
-                }
-            }
-            e = mVb0End;
-            for (p = mVb0; p != e; ++p) {
-                void* ent = *p;
-                if (ent != 0 && FUN_00c9fe40(ent, mp468) &&
-                    *(int*)(FUN_00ca71d0(ent) + 0x10) == 8)
-                    continue;
-                if (ent == 0 || !FUN_00c9fe40(ent, mp468) ||
-                    *(int*)(FUN_00ca71d0(ent) + 0x10) == 8)
-                    continue;
-            }
-            for (p = mVb0; p != e; ++p) {
-                void* ent = *p;
-                if (ent != 0 && FUN_00c9fe40(ent, mp468) &&
-                    *(int*)(FUN_00ca71d0(ent) + 0x10) != 8) {
-                    FUN_00cac000(mp468, 8, 0);
-                    return;
-                }
+        }
+        for (cVehicle** p = mVb0; p != mVb0End; ++p) {
+            cVehicle* ent = *p;
+            if (ent != 0 && *(int*)(FUN_00ca71d0(ent) + 0x10) == 8 &&
+                *(cVehicle**)FUN_00ca71d0(ent) == mp468)
+                return;
+        }
+        for (cVehicle** p = mVb0; p != mVb0End; ++p) {
+            cVehicle* ent = *p;
+            if (ent != 0 && ent->FUN_00c9fe40(mp468) &&
+                *(int*)(FUN_00ca71d0(ent) + 0x10) != 8) {
+                ent->FUN_00cac000(mp468, 8, 0);
+                return;
             }
         }
     }
@@ -267,13 +254,13 @@ void cCivilization::UseSuperweapon(int type, Vec3* pos)
     float bestDist = 3.402823466e38f;
     if (count > 0) {
         for (int i = 0; i < count; ++i) {
-            if (!FUN_00bda080(type))
+            if (!mV9c[i]->FUN_00bda080(type))
                 continue;
             if (pos->x == g_c514.x && pos->y == g_c514.y && pos->z == g_c514.z) {
                 best = i;
                 break;
             }
-            void* o = mV9c[i];
+            cCity* o = mV9c[i];
             float* p = (float*)(*(void* (__fastcall**)(void*, int))(*(int*)((int)o + 0x120) + 0x2c))((void*)((int)o + 0x120), 0);
             float dx = p[0] - pos->x;
             float dy = p[1] - pos->y;
@@ -285,18 +272,20 @@ void cCivilization::UseSuperweapon(int type, Vec3* pos)
             }
         }
         if (best != -1) {
-            FUN_00be5be0(type, pos);
-            void* o = mV9c[best];
+            mV9c[best]->FUN_00be5be0(type, pos);
+            cCity* o = mV9c[best];
             float* p = (float*)(*(void* (__fastcall**)(void*, int))(*(int*)((int)o + 0x120) + 0x2c))((void*)((int)o + 0x120), 0);
             float px = p[0], py = p[1], pz = p[2];
 
             if (g_167a60c == 0) {
-                int s = (int)operator_new(200, "Simulator/SimSingleton", 0, 0, 0, 0);
-                g_167a60c = (s == 0) ? 0 : s;
+                SimSingleton* s = (SimSingleton*)operator_new(200, "Simulator/SimSingleton", 0, 0, 0, 0);
+                if (s != 0)
+                    s = s->Ctor();
+                g_167a60c = (int)s;
             }
-            void* sim = (void*)FUN_00ae37c0(0x0e, px, py, pz);
-            (void)sim;
-            FUN_007eb820(10);
+            SimEvent* ev = ((SimSingleton*)g_167a60c)->FUN_00ae37c0(0x0e);
+            ev->FUN_007eb820(10);
+            ev->mData[0x24 / 4] = type;
 
             if (g_bd6c == 0) {
                 float f = FUN_00bf6cb0(type);
@@ -311,8 +300,8 @@ void cCivilization::UseSuperweapon(int type, Vec3* pos)
                 if (type == 2 || type == 5 || type == 8)
                     m4cc = 1;
             }
-            if (GetPlayerCivilization(SP_NounManager()) == this) {
-                int* civ = (int*)GetPlayerCivilization(SP_NounManager());
+            if (SP_NounManager()->GetPlayerCivilization() == this) {
+                int* civ = (int*)SP_NounManager()->GetPlayerCivilization();
                 (void)civ;
             }
         }
@@ -356,7 +345,7 @@ void ConstraintVector::insert(Constraint* pos, uint count, const Constraint* val
         *(int*)&tmp.m[4] = *(const int*)&value->m[4];
         *(int*)&tmp.m[8] = *(const int*)&value->m[8];
         *(int*)&tmp.m[0xc] = *(const int*)&value->m[0xc];
-        FUN_004e38d0((void*)((uchar*)value + 0x10));
+        tmp.mTail.CopyCtor(&value->mTail);
         uint used = (uint)(((uchar*)mEnd - (uchar*)pos) / 0x24);
         if (count < used) {
             Constraint* at = (Constraint*)((uchar*)mEnd - count * 0x24);
@@ -364,7 +353,7 @@ void ConstraintVector::insert(Constraint* pos, uint count, const Constraint* val
             mEnd = (Constraint*)((uchar*)mEnd + count * 0x24);
             FUN_004e4f60(pos, at, mEnd);
             FUN_00bf6e80((void*)pos, (void*)((uchar*)pos + count * 0x24), &tmp);
-            FUN_006066f0();
+            tmp.Dtor();
             return;
         }
         FUN_004e4700(mEnd, count - used, &tmp, pos);
@@ -372,7 +361,7 @@ void ConstraintVector::insert(Constraint* pos, uint count, const Constraint* val
         FUN_004e4ad0(&pos, pos, mEnd, mEnd, pos);
         mEnd = (Constraint*)((uchar*)mEnd + used * 0x24);
         FUN_00bf6e80((void*)pos, mEnd, &tmp);
-        FUN_006066f0();
+        tmp.Dtor();
     }
 }
 
@@ -391,6 +380,19 @@ void ConstraintVector::resize(uint count)
     }
 }
 
+// push_back of a temporary: construct in place when there is room, else DoInsertValue.
+static void PushBackConstraint(ConstraintVector* vec, const Constraint* tmp)
+{
+    Constraint* e = vec->mEnd;
+    if (e < vec->mCap) {
+        vec->mEnd = e + 1;
+        if (e != 0)
+            e->CopyCtor(tmp);
+    } else {
+        vec->DoInsertValue(e, tmp);
+    }
+}
+
 // @ 0x00bf8ff0
 void ConstraintVectorFindOrInsert(ConstraintVector* vec, uint key, Constraint* out)
 {
@@ -402,74 +404,46 @@ void ConstraintVectorFindOrInsert(ConstraintVector* vec, uint key, Constraint* o
 
     if (key == 0x2090a11b) {
         Constraint tmp;
-        Constraint_ctor(&tmp, 0x5c96ff0, 0, 0x5c972f1);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_004e39a0(0, 0, 0, 0);
+        PushBackConstraint(vec, tmp.Ctor(0x5c96ff0, 0, 0x5c972f1));
+        tmp.mTail.DoDestroyValues(tmp.mTail.mBegin, tmp.mTail.mEnd);
+        if (tmp.mTail.mBegin && reinterpret_cast<int*>(tmp.mTail.mBegin)[-1])
+            operator_delete__(tmp.mTail.mBegin);
     } else if (key == 0xbc1041e6) {
         Constraint tmp;
-        Constraint_ctor(&tmp, 0x5c96ff0, 0, 0x5c972ea);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_006066f0();
+        PushBackConstraint(vec, tmp.Ctor(0x5c96ff0, 0, 0x5c972ea));
+        tmp.Dtor();
     } else if (key == 0xc15695da) {
         Constraint tmp;
-        Constraint_ctor(&tmp, 0x5c96ff0, 0, 0x5c972ee);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_006066f0();
+        PushBackConstraint(vec, tmp.Ctor(0x5c96ff0, 0, 0x5c972ee));
+        tmp.Dtor();
     }
 
-    (*(void (__fastcall**)(ObjectTemplateDB_t*, int, ConstraintVector*, int))(*(int*)db + 0x24))(db, 0, &found, 1);
+    (*(void (__fastcall**)(ObjectTemplateDB_t*, int, ConstraintVector*, int, ConstraintVector*))(*(int*)db + 0x24))(db, 0, &found, 1, vec);
 
-    if (found.mBegin == vec->mBegin) {
-        vec->mEnd = (Constraint*)((uchar*)vec->mEnd - 0x24);
+    bool copyOut = true;
+    if (found.mBegin == found.mEnd) {
+        vec->mEnd = vec->mEnd - 1;
         Constraint* last = vec->mEnd;
-        FUN_004e39a0(0, 0, *(void**)((uchar*)last + 0x10), *(void**)((uchar*)last + 0x14));
-        void* sub = *(void**)((uchar*)last + 0x10);
-        if (sub != 0 && *(int*)((uchar*)sub - 4) != 0)
-            operator_delete__(sub);
+        last->mTail.DoDestroyValues(last->mTail.mBegin, last->mTail.mEnd);
+        if (last->mTail.mBegin != 0 && reinterpret_cast<int*>(last->mTail.mBegin)[-1] != 0)
+            operator_delete__(last->mTail.mBegin);
 
         Constraint tmp;
-        Constraint_ctor(&tmp, 0x2dc9d1e, 0, 0x8f963dcb);
-        if ((uint)vec->mEnd < (uint)vec->mCap) {
-            Constraint* e = vec->mEnd;
-            vec->mEnd = (Constraint*)((uchar*)e + 0x24);
-            if (e != 0)
-                FUN_00606880(&tmp);
-        } else {
-            FUN_004e39d0(vec->mEnd);
-        }
-        FUN_004e39a0(0, 0, 0, 0);
-        (*(void (__fastcall**)(ObjectTemplateDB_t*, int, ConstraintVector*, int))(*(int*)db + 0x24))(db, 0, &found, 1);
-        if (found.mBegin == vec->mBegin)
-            goto done;
+        PushBackConstraint(vec, tmp.Ctor(0x2dc9d1e, 0, 0x8f963dcb));
+        tmp.mTail.DoDestroyValues(tmp.mTail.mBegin, tmp.mTail.mEnd);
+        if (tmp.mTail.mBegin && reinterpret_cast<int*>(tmp.mTail.mBegin)[-1])
+            operator_delete__(tmp.mTail.mBegin);
+        (*(void (__fastcall**)(ObjectTemplateDB_t*, int, ConstraintVector*, int, ConstraintVector*))(*(int*)db + 0x24))(db, 0, &found, 1, vec);
+        if (found.mBegin == found.mEnd)
+            copyOut = false;
     }
 
-    out->m[0] = found.mBegin->m[0];
-    *(int*)&out->m[0] = *(int*)&found.mBegin->m[0];
-    *(int*)&out->m[4] = *(int*)&found.mBegin->m[4];
-    *(int*)&out->m[8] = *(int*)&found.mBegin->m[8];
+    if (copyOut) {
+        *(int*)&out->m[0] = *(int*)&found.mBegin->m[0];
+        *(int*)&out->m[4] = *(int*)&found.mBegin->m[4];
+        *(int*)&out->m[8] = *(int*)&found.mBegin->m[8];
+    }
 
-done:
     if (found.mBegin != 0 && *(int*)((uchar*)found.mBegin - 4) != 0)
         operator_delete__(found.mBegin);
 }

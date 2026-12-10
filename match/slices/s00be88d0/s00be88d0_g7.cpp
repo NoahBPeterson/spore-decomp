@@ -41,6 +41,7 @@ struct SpatialSub {
 };
 
 struct Civ {
+  int F_befab0();                          // 0xbefab0 thiscall (cCivilization::CountFlags)
   virtual void AddRef();                   // vt+0
   virtual void Release();                  // vt+4
   virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
@@ -96,8 +97,10 @@ struct TriggerMgr {
   void PostTrigger(const wchar_t* name, int a, int b, int c, int d, int e);  // 0xae0930
   void PostStringCtx(uint32_t id, void* p, int a);            // 0xadde90
 };
-struct Player { bool HasFlagOrInsert(uint32_t flag); };       // 0xc77bf0
 struct Cinfo { uint32_t pad[4]; };
+
+// KeyLookup at city+0x810: its first member is the pointer the source calls ptr810.
+struct KeyLookup { uint32_t* p; void Reset(); };   // 0xdc4c60
 
 struct City {
   uint8_t pad00[0x34];
@@ -135,21 +138,31 @@ struct City {
   uint8_t pad763[0x7d8 - 0x763];
   int f7d8; int f7dc; int f7e0; int f7e4; int f7e8; int f7ec;  // +0x7d8 (raw float bits)
   uint8_t pad7f0[0x810 - 0x7f0];
-  uint32_t* ptr810;                        // +0x810
+  KeyLookup key810;                        // +0x810
 
   float F_be9250(int key);                 // @ 0xbe9250
-  float F_be6d90(float v);                 // 0xbe6d90 thiscall -> x87 float
+  void F_bd7f70(int* a, float* b);         // 0xbd7f70 thiscall ret 8
+  float F_be6d90();                        // 0xbe6d90 thiscall (this in ecx), no stack args -> x87 float
   bool  F_be92e0(int newId, int a2, int a3, char a4, int a5);   // @ 0xbe92e0 ret 0x14
   void ChangeCivilization(int newId, int arg2, int arg3);   // 0xbe88d0 ret 0xc
 };
 
 // A timed-object slot in the city's 0x340..0x344 vector; TimedStop is 0xbfc6a0.
-struct Sub340 { uint32_t pad[(0x120) / 4]; void TimedStop(); };
+struct Sim { void TimedStop(); };                  // 0xbfc6a0
+struct Sub340 { uint32_t pad[(0x120) / 4]; Sim sim120; };   // the timed object's Sim sits at +0x120
 
 // cActionTarget-family stack object (0xad7xxx).
-struct ActionTarget { uint8_t pad[0x30]; };
-struct CamInfo { uint32_t pad[3]; float f0c; };
-struct TerrainSphere { uint32_t pad[4]; };
+struct ActionTarget {
+  uint8_t pad[0x2c]; float f2c;
+  void Init(void* target);                 // 0xad7a30 thiscall ret 4
+  void* GetPtr();                          // 0xad7b70 thiscall
+  void InitCam(int* camOut, void* p);      // 0xad79d0 thiscall ret 8
+};
+struct TerrainSphere {
+  uint32_t pad[4];
+  bool Contains(uint32_t flag);            // 0xc772c0 thiscall ret 4
+  bool HasFlagOrInsert(uint32_t flag);     // 0xc77bf0 thiscall ret 4
+};
 struct TerrainEdSph { void* GetCurrentTerrainSphere(); };   // 0xf67d90
 
 // Game-mode sentinel + civ strategy / terrain helpers.
@@ -160,21 +173,10 @@ CivStrategy* CivStrategyGet();              // 0xcf74c0
 TerrainEd* GetTerrainEditor();              // (SP::NounManager()->0xf67d90)
 TriggerMgr* GetTriggerMgr();                // 0xb3d4d0
 City* Fn_00b3d4e0();                        // 0xb3d4e0 (returns object with +0x68 Vec3)
-void   Fn_00ad7a30(ActionTarget* self, void* target);      // 0xad7a30
-void*  Fn_00ad7b70(ActionTarget* self);                    // 0xad7b70
-void   Fn_00ad79d0(CamInfo* self, void* p);                // 0xad79d0
 void   Fn_00ad7ad0(ActionTarget* self);                    // 0xad7ad0 dtor
-bool   Fn_00c772c0(TerrainSphere* sphere, uint32_t flag);  // 0xc772c0
-void   Fn_00c77bf0(TerrainSphere* sphere, uint32_t flag);  // 0xc77bf0
-void   Fn_00cf7520();                                      // 0xcf7520
-void   Fn_00cf8e00();                                      // 0xcf8e00
 void   Fn_00be45b0(int a, City* c);                        // 0xbe45b0
 void   Fn_00be2440(City* c, int a, int b);                 // 0xbe2440
-void   Fn_00dc4c60();                                      // 0xdc4c60
-uint32_t Fn_00befab0();                                    // 0xbefab0
-void   Fn_00bd7f70(void* a, void* b);                      // 0xbd7f70
-void   Fn_00b3d4d0(uint32_t id, void* p, int a);           // 0xb3d4d0 (trigger ctx helper)
-struct CfgObj { float F_ceeb80(float a, float b); };       // object at 0x169c254, 0xceeb80
+struct CfgObj { float F_ceeb80(float a, float b, float c); };       // object at 0x169c254, 0xceeb80
 
 // @ 0x00be9250  (137 bytes)
 float City::F_be9250(int key)
@@ -186,8 +188,8 @@ float City::F_be9250(int key)
   if (*rr != (char*)this + 0x574) {
     float* pv = tree->GetNode(&k);
     float fn = (float)civ->F_bf01e0();
-    float conv = F_be6d90(fn);
-    return ((CfgObj*)0x169c254)->F_ceeb80(*pv, conv);
+    float conv = F_be6d90();
+    return ((CfgObj*)0x169c254)->F_ceeb80(*pv, conv, fn);
   }
   return -1.0f;
 }
@@ -212,7 +214,7 @@ bool City::F_be92e0(int newId, int a3, int a4, char a5, int a6)
   spatial.Query58();
   Civ* playerCiv = NounManager()->GetPlayerCivilization();
   newCiv->mCity44c = this;
-  newCiv->mField4bc = (int)Fn_00befab0();
+  newCiv->mField4bc = newCiv->F_befab0();
   b2e0 = b2e1 = b2e2 = b2e3 = b2e4 = b2e5 = b2e6 = 1;
   f74c = -1; f748 = 0.0f;
   f754 = -1; f750 = 0.0f;
@@ -240,15 +242,16 @@ bool City::F_be92e0(int newId, int a3, int a4, char a5, int a6)
 
   if (GetCurrentGameMode() != 0x1654c04 || newCiv != playerCiv) {
     ChangeCivilization(newId, a4, a6);
-    goto tail;
+    oldCiv->Release();
+    return true;
   }
 
-  if (ptr810 && ((bool(*)(void*))((void**)ptr810)[0x10 / 4])(ptr810)) {
-    ((void(*)(void*, int))((void**)ptr810)[0x0c / 4])(ptr810, 0);
-    Fn_00dc4c60();
+  if (key810.p && ((bool(*)(void*))((void**)key810.p)[0x10 / 4])(key810.p)) {
+    ((void(*)(void*, int))((void**)key810.p)[0x0c / 4])(key810.p, 0);
+    key810.Reset();
     timer230.Stop();
     for (int i = 0; i < (int)(timedEnd - timedBegin); i++)
-      ((Sub340*)timedBegin[i])->TimedStop();
+      ((Sub340*)timedBegin[i])->sim120.TimedStop();
     Fn_00be2440(this, 0, 0);
   }
 
@@ -257,38 +260,38 @@ bool City::F_be92e0(int newId, int a3, int a4, char a5, int a6)
 
   if ((char)a4 != 0 || b762 != 0) {
     ChangeCivilization(newId, a4, a6);
-    CivStrategyGet()->CanBuildSeaVehicles();
     if (CivStrategyGet()->CanBuildSeaVehicles()) {
-      Fn_00cf8e00();
-      Fn_00cf7520();
+      CivStrategyGet()->F_cf8e00();
+      CivStrategyGet()->F_cf7520();
     }
-    goto tail;
+    oldCiv->Release();
+    return true;
   }
 
   {
     void* target = (timer320 == 0) ? 0 : (char*)timer320 + 0x34;
     ActionTarget at;
-    Fn_00ad7a30(&at, target);
+    at.Init(target);
     GetTriggerMgr()->PostAction(0x115fa309, &at, 0);
 
-    CamInfo ci;
-    void* camOut;
+    int camOut;
+    float camVal;
     ActionTarget at2;
-    Fn_00bd7f70(&camOut, &ci);
-    void* p = Fn_00ad7b70(&at);
-    Fn_00ad79d0(&ci, p);
-    ci.f0c = *(float*)&camOut;
+    F_bd7f70(&camOut, &camVal);
+    void* p = at.GetPtr();
+    at2.InitCam(&camOut, p);
+    at2.f2c = camVal;
     GetTriggerMgr()->PostAction(0x3f04cafe, &at2, 0);
 
     int spec = vehSpec;
     bool inserted = false;
     int id = 0;
     if (spec == 0) {
-      if (!Fn_00c772c0(sphere, 0x46bddaa)) { Fn_00c77bf0(sphere, 0x46bddaa); inserted = true; }
+      if (!sphere->Contains(0x46bddaa)) { sphere->HasFlagOrInsert(0x46bddaa); inserted = true; }
     } else if (spec == 1) {
-      if (!Fn_00c772c0(sphere, 0x46bdddc)) { Fn_00c77bf0(sphere, 0x46bdddc); inserted = true; }
-    } else if (spec == 2 && !Fn_00c772c0(sphere, 0x46bdde0)) {
-      Fn_00c77bf0(sphere, 0x46bdde0); inserted = true;
+      if (!sphere->Contains(0x46bdddc)) { sphere->HasFlagOrInsert(0x46bdddc); inserted = true; }
+    } else if (spec == 2 && !sphere->Contains(0x46bdde0)) {
+      sphere->HasFlagOrInsert(0x46bdde0); inserted = true;
     }
 
     if ((type == 0 && spec == 0) || (type == 1 && spec == 1) || (type == 2 && spec == 2)) {
@@ -305,7 +308,6 @@ bool City::F_be92e0(int newId, int a3, int a4, char a5, int a6)
       if (inserted) id = (type != 0 ? 1 : 0) * 2 + 0x901;
       else          id = (type != 0 ? 1 : 0) * 2 + 0x907;
     }
-    Fn_00b3d4d0(0x3988d136, &id, 0);
     GetTriggerMgr()->PostStringCtx(0x3988d136, &id, 0);
 
     const wchar_t* name = (a5 == 0) ? L"CVG_Capture" : L"CVG_Capture_Nuked";
@@ -316,9 +318,6 @@ bool City::F_be92e0(int newId, int a3, int a4, char a5, int a6)
     Fn_00ad7ad0(&at2);
     Fn_00ad7ad0(&at);
   }
-  goto tail;
-
-tail:
   oldCiv->Release();
   return true;
 }
