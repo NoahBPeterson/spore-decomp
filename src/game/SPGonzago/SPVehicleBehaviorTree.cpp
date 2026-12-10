@@ -695,7 +695,10 @@ public:
 namespace SP {
 class cVehicleTicker {
 public:
-    void* GetGroupOrder();
+    void* GetGroupOrder(void* pInfo);                               // 0x00dcd430 (ret 4)
+
+    uint8_t mPad00[0x10];                                           // +0x00
+    SPVector<AutoRefCount> mGroupOrders;                            // +0x10
 };
 }
 // ---- items of slice s00dcc830 end
@@ -705,10 +708,10 @@ extern "C" void* __cdecl FUN_00b3d290(void);
 extern "C" void* __cdecl FUN_00b3d300(void);                                    // SP::NounManager
 extern "C" void  __cdecl FUN_00dc8d10(void*, int, void**);
 extern "C" void  __cdecl FUN_00ae6e70(void*, void*);
-extern "C" void  __cdecl FUN_00dcd590(void*);
 extern "C" void  __cdecl FUN_00dcec60(void*, void*, void*);
 extern "C" void* __cdecl FUN_00dcd6e0(void*, void*, void*);
 extern "C" void  __cdecl FUN_00dc4cc0(void*, void*, void*);
+extern "C" char g_13f09b4[];                                                    // 0x013f09b4 "Simulator"
 extern "C" const char g_alloc_13ebb38[];                                        // 0x013ebb38 eastl allocator tag
 extern "C" void  __cdecl FUN_00cd7d10();
 extern "C" void  __cdecl FUN_00d3d420();
@@ -721,6 +724,8 @@ public:
     // ---- reused __thiscall callees (addresses in comments) -------------------
     void   F_db5b30(void*);                 // 0xdb5b30
     void   F_dc8ed0(void*);                 // 0xdc8ed0  hashtable::operator=
+    void   F_dc8a60(void*);                 // 0xdc8a60  hashtable copy constructor
+    void   F_c278e0(void*);                 // 0xc278e0  cActionCircle copy
     void   F_d5d4b0(void*);                 // 0xd5d4b0  cActionCircle::operator=
     void   F_ca0940(void*);                 // 0xca0940  RefOps::AssignA
     void*  F_ac15e0();                      // 0xac15e0
@@ -735,9 +740,14 @@ public:
     void  FUN_00dceca0();
     void  FUN_00dced90();
     void  FUN_00dcedb0(void*, uint32_t);
-    void* FUN_00dcf180(void*, uint32_t, uint32_t);
+    void* FUN_00dcf180(void*, const void*);       // 0x00dcf180 vector<cMovingFormation>::DoInsertValue (ret 8)
     void* FUN_00dcea90(void*);   // 0x00dcea90, SP::cMovingFormation::operator=
 };
+#define COPY_REF(dst, val) do {                       \
+    void* _c = (val);                                 \
+    (dst) = _c;                                       \
+    if (_c) ((void(__thiscall*)(void*))VF(_c, 0xbc))(_c); \
+} while (0)
 #define ASSIGN_REF(dst, val) do {                     \
     void* _n = (val);                                 \
     void* _o = (dst);                                 \
@@ -4303,9 +4313,72 @@ void __fastcall FUN_00dcd220(void* this_, int unused)
 
 // @ 0x00dcd430
 namespace SP {
-void* __thiscall cVehicleTicker::GetGroupOrder()
+struct GroupOrderInfo {
+    uint8_t mPad00[0x10];
+    int mKind;                                                      // +0x10
+};
+struct GroupOrderTag {
+    bool FUN_00c9fb10(void* pInfo);                                 // 0x00c9fb10
+};
+struct GroupOrderEntry {
+    uint8_t mPad00[0x64];
+    GroupOrderTag mTag;                                             // +0x64
+};
+struct IGroupOrderNoun : IRefCounted {
+    virtual void v08();
+    virtual void* Cast(uint32_t nType);                             // 0x0c
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void SetInfo(void* pInfo);                              // 0x58
+};
+struct cGroupOrderNounManager {
+    IGroupOrderNoun* FUN_00b20c60(uint32_t nType);                  // 0x00b20c60 CreateNoun
+};
+void* __thiscall cVehicleTicker::GetGroupOrder(void* pInfo)
 {
-    return 0;
+    GroupOrderInfo* pOrderInfo = (GroupOrderInfo*)pInfo;
+    for (AutoRefCount* pRef = mGroupOrders.mpBegin; pRef != mGroupOrders.mpEnd; ++pRef) {
+        GroupOrderEntry* pEntry = (GroupOrderEntry*)pRef->mpObject;
+        if (pEntry->mTag.FUN_00c9fb10(pInfo))
+            return pInfo;
+    }
+
+    IGroupOrderNoun* pNoun;
+    uint32_t nOrderType;
+    if (pOrderInfo->mKind == 2) {
+        pNoun = ((cGroupOrderNounManager*)FUN_00b3d300())->FUN_00b20c60(0x2e9ae6c);
+        nOrderType = 0x2e9ae69;
+    } else if (pOrderInfo->mKind == 3) {
+        pNoun = ((cGroupOrderNounManager*)FUN_00b3d300())->FUN_00b20c60(0x3df2cc5);
+        nOrderType = 0x3df2cb9;
+    } else {
+        return 0;
+    }
+    if (pNoun == 0)
+        return 0;
+    IGroupOrderNoun* pOrder = (IGroupOrderNoun*)pNoun->Cast(nOrderType);
+    if (pOrder == 0)
+        return 0;
+    pOrder->SetInfo(pInfo);
+    AutoRefCount ref(pOrder);
+    mGroupOrders.push_back(ref);
+    return pOrder;
 }
 }  // namespace SP
 
@@ -4328,11 +4401,38 @@ cCulturalConvertCityOrder_s00dc_c830::~cCulturalConvertCityOrder_s00dc_c830()
 }
 }  // namespace SP
 
-// @ 0x00dcd590
+// @ 0x00dcd590 SP::cMovingFormation::cMovingFormation(const cMovingFormation&)
 namespace SP {
-void __fastcall FUN_00dcd590(void* this_, int unused)
+void* __fastcall FUN_00dcd590(cMovingFormation* pThis, int /*edx*/, const cMovingFormation* pSrc)
 {
-    (void)this_;
+    uint32_t* pEntities = (uint32_t*)pThis->mEntities;          // the fixed vector: begin, end, capacity, inline storage
+    pEntities[0] = (uint32_t)(pThis->mEntities + 0x18);
+    pEntities[1] = (uint32_t)(pThis->mEntities + 0x18);
+    pEntities[5] = 0;
+    pEntities[2] = (uint32_t)(pThis->mEntities + 0x38);
+    ((TObj*)pThis->mEntities)->F_db5b30((void*)pSrc->mEntities);
+    ((TObj*)&pThis->mInfoMap)->F_dc8a60((void*)&pSrc->mInfoMap);
+    COPY_REF(*(void**)&pThis->mpLeader, *(void**)&pSrc->mpLeader);
+    COPY_REF(*(void**)&pThis->mpLastLeader, *(void**)&pSrc->mpLastLeader);
+    COPY_REF(*(void**)&pThis->mpObject, *(void**)&pSrc->mpObject);
+    pThis->mDestination = pSrc->mDestination;
+    pThis->mCachedObjectPosition = pSrc->mCachedObjectPosition;
+    pThis->mMinDistance = pSrc->mMinDistance;
+    pThis->mMaxDistance = pSrc->mMaxDistance;
+    pThis->mEntityRadius = pSrc->mEntityRadius;
+    pThis->mStopDistance = pSrc->mStopDistance;
+    pThis->mAcceptableStopDistance = pSrc->mAcceptableStopDistance;
+    pThis->mTimer = pSrc->mTimer;
+    pThis->mTimerInterval = pSrc->mTimerInterval;
+    pThis->mbWaitingForPath = pSrc->mbWaitingForPath;
+    pThis->mAppropriateGroupStopRadius = pSrc->mAppropriateGroupStopRadius;
+    ((TObj*)&pThis->mActionCircle)->F_c278e0((void*)&pSrc->mActionCircle);
+    ((TObj*)&pThis->mFinalActionCircle)->F_c278e0((void*)&pSrc->mFinalActionCircle);
+    pThis->mpSlotValidationFunc = pSrc->mpSlotValidationFunc;
+    pThis->mpLeaderSelectFunc = pSrc->mpLeaderSelectFunc;
+    pThis->mpMoveCommandFunc = pSrc->mpMoveCommandFunc;
+    pThis->mFormationId = pSrc->mFormationId;
+    return pThis;
 }
 }  // namespace SP
 
@@ -4638,49 +4738,41 @@ void TObj::FUN_00dced90()
 }
 
 // @ 0x00dcf180
-void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
+void* TObj::FUN_00dcf180(void* pPosition, const void* pValue)
 {
+    typedef void* (__thiscall* FnCopyConstruct)(void*, const void*);
     uint32_t* v = (uint32_t*)this;
     if (v[1] != v[2]) {
-        uint32_t b = param_4;
-        if (param_3 <= param_4 && param_4 < v[1]) {
-            b = param_4 + 0x178;
-        }
-        if (v[1] != 0) {
-            FUN_00dcd590((void*)(v[1] - 0x178));
-        }
-        FUN_00dcec60(param_2, (void*)(v[1] - 0x178), (void*)v[1]);
-        ((TObj*)param_2)->FUN_00dcea90((void*)b);
+        const void* pSource = pValue;
+        if ((uint32_t)pValue >= (uint32_t)pPosition && (uint32_t)pValue < v[1])
+            pSource = (const char*)pValue + 0x178;
+        if (v[1] != 0)
+            ((FnCopyConstruct)&SP::FUN_00dcd590)((void*)v[1], (const void*)(v[1] - 0x178));
+        FUN_00dcec60(pPosition, (void*)(v[1] - 0x178), (void*)v[1]);
+        ((TObj*)pPosition)->FUN_00dcea90((void*)pSource);
         v[1] = v[1] + 0x178;
         return this;
     }
-    int cnt = (int)((v[1] - v[0])) / 0x178;
-    int cap2;
-    if (cnt == 0) {
-        cap2 = 1;
-    } else {
-        cap2 = cnt * 2;
-    }
-    void* buf = 0;
-    if (cap2 != 0) {
-        buf = operator new[](cap2 * 0x178, "Simulator", 0, 0, g_alloc_13ebb38, 0xd1);
-    }
-    uint32_t first = v[0];
-    uint32_t iVar3 = (uint32_t)FUN_00dcd6e0((void*)first, param_2, buf);
-    FUN_00dc4cc0((void*)first, param_2, buf);
-    if (iVar3 != 0) {
-        FUN_00dcd590((void*)param_4);
-    }
-    uint32_t last = v[1];
-    uint32_t iVar4 = (uint32_t)FUN_00dcd6e0(param_2, (void*)last, (void*)(iVar3 + 0x178));
-    FUN_00dc4cc0(param_2, (void*)last, (void*)(iVar3 + 0x178));
-    uint32_t old = v[0];
-    if (old != 0 && *(uint32_t*)(old - 4) != 0) {
-        operator delete[]((void*)old);
-    }
-    v[0] = (uint32_t)buf;
-    v[1] = iVar4;
-    v[2] = (uint32_t)(cap2 * 0x178 + (int)buf);
+    int nSize = (int)(v[1] - v[0]) / 0x178;
+    int nNewCapacity = nSize == 0 ? 1 : nSize * 2;
+    void* pNewData = 0;
+    if (nNewCapacity != 0)
+        pNewData = operator new(nNewCapacity * 0x178, (const char*)g_13f09b4, 0, 0, (int)g_alloc_13ebb38, 0xd1);
+    uint32_t pFirst = v[0];
+    uint32_t pNewPosition = (uint32_t)FUN_00dcd6e0((void*)pFirst, pPosition, pNewData);
+    FUN_00dc4cc0((void*)pFirst, pPosition, pNewData);
+    if (pNewPosition != 0)
+        ((FnCopyConstruct)&SP::FUN_00dcd590)((void*)pNewPosition, pValue);
+    uint32_t pLast = v[1];
+    pNewPosition += 0x178;
+    uint32_t pNewEnd = (uint32_t)FUN_00dcd6e0(pPosition, (void*)pLast, (void*)pNewPosition);
+    FUN_00dc4cc0(pPosition, (void*)pLast, (void*)pNewPosition);
+    uint32_t pOld = v[0];
+    if (pOld != 0 && *(uint32_t*)(pOld - 4) != 0)
+        operator delete[]((void*)pOld);
+    v[0] = (uint32_t)pNewData;
+    v[1] = pNewEnd;
+    v[2] = (uint32_t)((char*)pNewData + nNewCapacity * 0x178);
     return this;
 }
 
