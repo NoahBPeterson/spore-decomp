@@ -7,6 +7,7 @@
 //   0x00a92360  cDistributeEffect::Stop(renderSet)     (FUN_00a92360)
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (scalar SSE, no /EHsc).
 #include "types.h"
+#include <string.h>
 
 namespace EA {
 namespace Swarm {
@@ -72,7 +73,7 @@ struct RefPtrVec {
   int size() const { return (int)(mpEnd - mpBegin); }
   void** begin() { return mpBegin; }
   void** end() { return mpEnd; }
-  void erase(void** first, void** last);
+  void erase(void** first, void** last);   // 0x00a8c4e0 (ret 8)
 };
 
 struct SampleVec {
@@ -183,6 +184,7 @@ class cDistributeEffect { public:
   SurfaceRecVec& surfaceRecs() { return at<SurfaceRecVec>(0x11c); }
 
   void PinSamplesToSurface(int first, int last);
+  void ClearSamples(char all);                           // 0x00a8d350 (ret 4)
   void CreateRenderSet();
   void Start(void* a, void* b, int* counts);
   void Shutdown();
@@ -191,16 +193,12 @@ class cDistributeEffect { public:
 };
 
 // ---- external helpers from other translation units -------------------------------
-void  eraseRange_RefPtr(void** first, void** last);           // 0x00a8c4e0
 void  VectorCopySamples(void* dst, void* srcEnd, void* src);// eastl::copy_impl (0x00a8c9xx)
-void  FUN_00a8d350(int v);                                    // 0x00a8d350
-void  Memset(void* dst, int value, unsigned n);               // 0x004c10e0
-void  ResizeArray(void* vec, int newSize, uint8_t* value);    // 0x004c10e0
+struct ByteVec { void DoInsert(void* pos, int n, uint8_t* value); };   // 0x004c10e0 (ret 12)
 void* EAAllocate(unsigned size, const char* tag, int a, int b, const char* file, int line);
 void  EraseSurfaceRecs(void* begin, void* end);               // 0x00a8d020
 void  ClearBitVector(void* begin, int end, void* endField);   // bit-vector erase (0x11e0744)
 
-void RefPtrVec::erase(void** first, void** last) { eraseRange_RefPtr(first, last); }
 
 struct StubEffect { void e3(int v); };              // 0x00a92360's vtable slot 3 target call
 struct StubDist { void d350(int v); };              // 0x00a8d350
@@ -233,19 +231,19 @@ void cDistributeEffect::PinSamplesToSurface(int first, int last)
       ++rec;
   }
 
-  // Grow / shrink the dynamic particle-data buffer to numSamples * recSize.
-  uint32_t filled = this->at<uint32_t>(0xf0) - (uint32_t)this->at<int>(0x144);
+  // Grow / shrink the dynamic particle-data buffer (a byte vector at +0x144) to numSamples * recSize.
+  uint32_t dataBegin = this->at<uint32_t>(0x144);
+  uint32_t dataEnd = this->at<uint32_t>(0x148);
+  uint32_t filled = dataEnd - dataBegin;
   uint32_t want = (uint32_t)((this->at<uint8_t*>(0xc0) - this->at<uint8_t*>(0xbc)) / 0x4c) *
                   (uint32_t)this->at<int>(0x158);
-  if (want <= filled) {
-    if (filled != want) {
-      uint8_t zero = 0;
-      ResizeArray(this->at<void*>(0x148), (int)(filled - want), &zero);
-    }
-  } else {
+  if (want > filled) {
     uint8_t zero = 0;
-    Memset(this->at<void*>(0xf0), 0, 0);
-    ResizeArray(&this->at<uint32_t>(0xf0), (int)(want - filled), &zero);
+    ((ByteVec*)&this->at<uint32_t>(0x144))->DoInsert((void*)dataEnd, (int)(want - filled), &zero);
+  } else {
+    uint32_t newEnd = dataBegin + want;
+    memcpy((void*)newEnd, (void*)dataEnd, 0);
+    this->at<uint32_t>(0x148) += newEnd - dataEnd;
   }
 
   if (rec == end)
@@ -368,7 +366,7 @@ void cDistributeEffect::CreateRenderSet()
 done:
   if (this->at<int>(0xec) < 0) {
     this->at<int>(0xd4) = 0;
-    FUN_00a8d350(0);
+    ClearSamples(0);
     uint8_t* b = this->samples().mpBegin;
     SampleVec& sv = this->samples();
     VectorCopySamples(sv.mpEnd, sv.mpEnd, b);
@@ -532,7 +530,7 @@ void cDistributeEffect::Shutdown()
 
   {
     RefPtrVec* fx = &this->effects();
-    eraseRange_RefPtr(fx->mpBegin, fx->mpEnd);
+    fx->erase(fx->mpBegin, fx->mpEnd);
     SurfaceRecVec* sv = &this->surfaceRecs();
     sv->erase(sv->mpBegin, sv->mpEnd);
   }
@@ -573,7 +571,7 @@ void cDistributeEffect::Stop(int renderSet)
   }
 
   if (*(char*)(unsigned)(this->at<int>(0x14) + 0x14) == 0)
-    eraseRange_RefPtr(fx->mpBegin, fx->mpEnd);
+    fx->erase(fx->mpBegin, fx->mpEnd);
 
   this->setFlags(this->flags() & ~0x1000u);
   ((StubDist*)this)->d350(0);
