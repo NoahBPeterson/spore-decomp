@@ -14,6 +14,9 @@
 //
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
+#include <math.h>
+#include "sse_helpers.h"
+
 typedef unsigned int   u32;
 typedef unsigned char  u8;
 typedef int            i32;
@@ -22,18 +25,6 @@ typedef unsigned short u16;
 struct Vec3 { float x, y, z; };
 
 // ---------------------------------------------------------------- small helpers
-
-// x87 sqrt (matches the original, which uses fld/fsqrt/fstp and 1/sqrt).
-inline float fsqrt_(float x)
-{
-    float r;
-    __asm {
-        fld  x
-        fsqrt
-        fstp r
-    }
-    return r;
-}
 
 // Ref-counted object used by the 24-byte slot vector (Release lives in slot +0x04).
 class cRefObj24 {
@@ -344,6 +335,8 @@ struct cVehicle {
     u8              m_padD11[0xd64 - 0xd11];             // +0xd11
     u32             m_fieldD64;                          // +0xd64
     float           m_fieldD68;                          // +0xd68
+
+    void DisbandUnit(char removeFromPlay);               // 0x00caa610 (ret 4)
 };
 
 // The property-holder pointer lives at +0x0d0 (mPropD0 in the sibling slices).
@@ -359,6 +352,8 @@ struct cVehicleSpatialView {
     u32            m_faction;                            // +0x0ae8  (cVehicle+0x0b1c)
     u8             padAEC[0xcdc - 0xaec];                // +0x0aec .. +0x0cdb
     u8             m_fieldD10;                           // +0x0cdc  (cVehicle+0x0d10)
+
+    char LoadModel(int modelType);                       // 0x00cab360 (ret 4)
 };
 
 // ---------------------------------------------------------------- externals
@@ -401,7 +396,7 @@ extern "C" {
     void  FUN_00c893f0();                                   // 0x00c893f0  cSpatialObject::func93F0
     void  FUN_00c8a550();                                   // 0x00c8a550  cSpatialObject::LoadModel
     void  FUN_00c9f650();                                   // 0x00c9f650
-    void  FUN_006a0ca0();                                   // 0x006a0ca0  SetProperty<bool>
+    void  FUN_006a0ca0(void* pl, u32 key, int n, void* v);  // 0x006a0ca0  SetProperty<bool> (cdecl)
     extern float DAT_0157c714;                              // 0x0157c714  1.0f
     extern float DAT_0157c718;                              // 0x0157c718  1.0f
     extern float DAT_0157c71c;                              // 0x0157c71c  1.0f
@@ -413,6 +408,11 @@ extern "C" {
 // Convenience call shims with the real conventions.
 inline void  CallB225d0(void* mgr, void* noun) { ((void (__thiscall*)(void*, void*))FUN_00b225d0)(mgr, noun); }
 inline void  CallC9e7c0(void* self)            { ((void (__thiscall*)(void*))FUN_00c9e7c0)(self); }
+inline float CallC9e7c0f(void* self)           { return ((float (__thiscall*)(void*))FUN_00c9e7c0)(self); }
+inline void* CallB25f40(void* mgr, int id)     { return ((void* (__thiscall*)(void*, int))FUN_00b25f40)(mgr, id); }
+inline void  CallBefd80(void* noun, float f, char c) { ((void (__thiscall*)(void*, float, char))FUN_00befd80)(noun, f, c); }
+inline void  CallFf1ff0(void* self, int v)     { ((void (__thiscall*)(void*, int))FUN_00ff1ff0)(self, v); }
+inline void  CallBf3c50(void* noun, void* veh) { ((void (__thiscall*)(void*, void*))FUN_00bf3c50)(noun, veh); }
 inline void  CallC9f250(void* self)            { ((void (__thiscall*)(void*))FUN_00c9f250)(self); }
 inline void  CallC9f7c0(void* self)            { ((void (__thiscall*)(void*))FUN_00c9f7c0)(self); }
 inline void  CallCa8860(void* vec, int n)      { ((void (__thiscall*)(void*, int))FUN_00ca8860)(vec, n); }
@@ -453,7 +453,7 @@ inline void  CallCeec10(u32 faction, float a2, float a3, float a4, float* a5, fl
         ((void*)0x169c9c8, faction, a2, a3, a4, a5, a6, a7);
 }
 inline void  Call6a0ca0(void* pl, u32 key, int n, void* v) {
-    ((void (__thiscall*)(void*, u32, int, void*))FUN_006a0ca0)(pl, key, n, v);
+    FUN_006a0ca0(pl, key, n, v);
 }
 inline char  Call104e340(void* mgr, u32* pToolID, void** outTool) {
     return ((char (__thiscall*)(void*, u32*, void**))FUN_0104e340)(mgr, pToolID, outTool);
@@ -470,38 +470,34 @@ extern const u32 kWeaponParts[];                  // 0x0169a1a8
 
 // ---------------------------------------------------------------- function bodies
 // @ 0x00caa610 SP::cVehicle::DisbandUnit
-void __fastcall SP_cVehicle_DisbandUnit(cVehicle* this_, char param_2)
+void cVehicle::DisbandUnit(char param_2)
 {
-    int polID = ((int (__thiscall*)(cVehicle*))this_->m_vtbl[0x4c / 4])(this_);
+    int polID = ((int (__thiscall*)(cVehicle*))this->m_vtbl[0x4c / 4])(this);
     void* nounMgr = SP_NounManager();
-    FUN_00b25f40(nounMgr, polID);
+    void* noun = CallB25f40(nounMgr, polID);
 
     if (param_2 != 0) {
-        CallC9e7c0(this_);
-        float r;
-        __asm { fstp r }
-        FUN_00befd80(r, 0);
+        float health = CallC9e7c0f(this);
+        CallBefd80(noun, health, 0);
     }
 
-    cVehicleSpatial* sp = &this_->m_spatial;
-    this_->m_fieldBd0 = 1;
+    cVehicleSpatial* sp = &this->m_spatial;
+    this->m_fieldBd0 = 1;
 
     cSpatialTarget* tgt = ((cSpatialTarget* (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x68 / 4])(sp);
-    float radius = tgt->m_radius;
 
     Vec3 offset;
     {
         Vec3* pos = ((Vec3* (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x2c / 4])(sp);
         float nx = pos->x, ny = pos->y, nz = pos->z;
-        float il = 1.0f / fsqrt_((nx * nx + ny * ny + nz * nz) + 1.0e-8f);
+        float il = 1.0f / sqrtf((nx * nx + ny * ny + nz * nz) + 1.0e-8f);
+        float radius = tgt->m_radius;
         offset.x = radius * (nx * il);
         offset.y = radius * (ny * il);
         offset.z = radius * (nz * il);
     }
 
-    void* resMgr = FUN_00b3d240();
     Vec3 base;
-    ((void (__thiscall*)(cVehicleSpatial*, Vec3*))sp->mpVtbl[0x5c / 4])(sp, &base);
     Vec3 world;
     {
         Vec3* pos = ((Vec3* (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x2c / 4])(sp);
@@ -509,33 +505,26 @@ void __fastcall SP_cVehicle_DisbandUnit(cVehicle* this_, char param_2)
         world.y = pos->y + offset.y;
         world.z = pos->z + offset.z;
     }
+    void* resMgr = FUN_00b3d240();
+    Vec3* pBase = ((Vec3* (__thiscall*)(cVehicleSpatial*, Vec3*))sp->mpVtbl[0x5c / 4])(sp, &base);
     ((void (__thiscall*)(void*, u32, Vec3*, Vec3*))VFN(resMgr)[0x60 / 4])
-        (resMgr, 0x042a3491, &world, &base);
+        (resMgr, 0x042a3491, &world, pBase);
 
     char occupied = ((char (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x58 / 4])(sp);
     if (occupied != 0 && param_2 != 0) {
-        void* tgt2 = ((void* (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x68 / 4])(sp);
-        float mid = *(float*)((char*)tgt2 + 0x14);
-        ((void (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x68 / 4])(sp);
+        cSpatialTarget* tgt2 = ((cSpatialTarget* (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x68 / 4])(sp);
 
         Vec3 offset2;
         {
             Vec3* pos = ((Vec3* (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x2c / 4])(sp);
             float nx = pos->x, ny = pos->y, nz = pos->z;
-            float il = 1.0f / fsqrt_((nx * nx + ny * ny + nz * nz) + 1.0e-8f);
+            float il = 1.0f / sqrtf((nx * nx + ny * ny + nz * nz) + 1.0e-8f);
+            float mid = tgt2->m_radius;
             offset2.x = mid * (nx * il);
             offset2.y = mid * (ny * il);
             offset2.z = mid * (nz * il);
         }
 
-        void* resMgr2 = FUN_00b3d240();
-        CallC9e7c0(this_);
-        float rr;
-        __asm { fstp rr }
-        int ir = (int)rr;
-
-        Vec3 base2;
-        ((void (__thiscall*)(cVehicleSpatial*, Vec3*))sp->mpVtbl[0x5c / 4])(sp, &base2);
         Vec3 world2;
         {
             Vec3* pos = ((Vec3* (__thiscall*)(cVehicleSpatial*))sp->mpVtbl[0x2c / 4])(sp);
@@ -543,29 +532,34 @@ void __fastcall SP_cVehicle_DisbandUnit(cVehicle* this_, char param_2)
             world2.y = pos->y + offset2.y;
             world2.z = pos->z + offset2.z;
         }
-        ((void (__thiscall*)(void*, u32, Vec3*, Vec3*, int, int, int))VFN(resMgr2)[0x5c / 4])
-            (resMgr2, 0x064bf470, &world2, &base2, ir, -1, 0x3f800000);
+        void* resMgr2 = FUN_00b3d240();
+        int ir = SseRoundToInt(CallC9e7c0f(this));
+
+        Vec3 base2;
+        Vec3* pBase2 = ((Vec3* (__thiscall*)(cVehicleSpatial*, Vec3*))sp->mpVtbl[0x5c / 4])(sp, &base2);
+        ((void (__thiscall*)(void*, u32, Vec3*, Vec3*, int, int, float))VFN(resMgr2)[0x5c / 4])
+            (resMgr2, 0x064bf470, &world2, pBase2, ir, -1, 1.0f);
     }
 
-    CallCaa360(this_, 0, -1);
+    CallCaa360(this, 0, -1);
 
     void* behMgr = FUN_00b3d260();
-    ((void (__thiscall*)(void*, void*))VFN(behMgr)[0x3c / 4])(behMgr, &this_->m_behaviorHandle);
+    ((void (__thiscall*)(void*, void*))VFN(behMgr)[0x3c / 4])(behMgr, &this->m_behaviorHandle);
 
-    if (this_->m_ptrD08 != 0) {
-        FUN_00ff1ff0(this_->m_ptrD0c);
-        this_->m_ptrD0c = 0;
+    if (this->m_ptrD08 != 0) {
+        CallFf1ff0(this->m_ptrD08, (int)this->m_ptrD0c);
+        this->m_ptrD0c = 0;
     }
 
-    polID = ((int (__thiscall*)(cVehicle*))this_->m_vtbl[0x4c / 4])(this_);
+    polID = ((int (__thiscall*)(cVehicle*))this->m_vtbl[0x4c / 4])(this);
     nounMgr = SP_NounManager();
-    void* obj = FUN_00b25f40(nounMgr, polID);
+    void* obj = CallB25f40(nounMgr, polID);
     if (obj != 0) {
-        FUN_00bf3c50(this_);
+        CallBf3c50(obj, this);
         return;
     }
     nounMgr = SP_NounManager();
-    CallB225d0(nounMgr, this_);
+    CallB225d0(nounMgr, this);
 }
 
 // @ 0x00caa900 FUN_00caa900
@@ -825,9 +819,9 @@ void __cdecl FUN_00cab0e0(ISerializer* pSerializer, cSlotVector24* pSlots)
 }
 
 // @ 0x00cab360 SP::cVehicle::LoadModel
-char __fastcall SP_cVehicle_LoadModel(cVehicle* pVehicle, int modelType)
+char cVehicleSpatialView::LoadModel(int modelType)
 {
-    cVehicleSpatialView* self = (cVehicleSpatialView*)pVehicle;
+    cVehicleSpatialView* self = this;
     if (CallC8a550(self, modelType) == 0)
         return 0;
 
@@ -837,8 +831,7 @@ char __fastcall SP_cVehicle_LoadModel(cVehicle* pVehicle, int modelType)
         CallC893f0(self, &b, &a);
     }
 
-    cPropHolder* holder = self->m_pPropHolder;
-    holder->m_flags004 |= 4;
+    self->m_pPropHolder->m_flags004 |= 4;
 
     if (FUN_00b5b800() == 0x01654c10u) {
         self->m_pPropHolder->m_flags004 &= 0xfffff7ffu;
@@ -852,19 +845,25 @@ char __fastcall SP_cVehicle_LoadModel(cVehicle* pVehicle, int modelType)
         if (occupied != 0) {
             self->m_pPropHolder->m_flags004 &= 0xfffff7ffu;
             self->m_pPropHolder->m_flags004 |= 4;
+            cPropHolder* h = self->m_pPropHolder;
+            Vec3 out;
+            CallC9f650((cVehicle*)((char*)this - 0x34), &out);
+            h->m_scaleC4 = out.x;
+            h->m_scaleC8 = out.y;
+            h->m_scaleCC = out.z;
         } else {
             self->m_pPropHolder->m_flags004 |= 0x800u;
             self->m_pPropHolder->m_flags004 |= 4;
+            cPropHolder* h = self->m_pPropHolder;
+            Vec3 out;
+            CallC9f650((cVehicle*)((char*)this - 0x34), &out);
+            h->m_scaleC4 = out.x;
+            h->m_scaleC8 = out.y;
+            h->m_scaleCC = out.z;
         }
-        cPropHolder* h = self->m_pPropHolder;
-        Vec3 out;
-        CallC9f650((cVehicle*)((char*)pVehicle - 0x34), &out);
-        h->m_scaleC4 = out.x;
-        h->m_scaleC8 = out.y;
-        h->m_scaleCC = out.z;
     }
 
-    if (holder->mpPropertyList != 0) {
+    if (self->m_pPropHolder->mpPropertyList != 0) {
         u8 bit = (self->m_faction == 1) ? 1 : 0;
         Call6a0ca0(self->m_pPropHolder->mpPropertyList, 0x4e5f251c, 1, &bit);
         u8 bit2 = (bit == 0) ? 1 : 0;
@@ -874,7 +873,7 @@ char __fastcall SP_cVehicle_LoadModel(cVehicle* pVehicle, int modelType)
     u32 w = self->m_pPropHolder->m_flags004;
     self->m_fieldD10 = (u8)((~(w >> 0x12)) & 1);
 
-    cVehicle* veh = (cVehicle*)((char*)pVehicle - 0x34);
+    cVehicle* veh = (cVehicle*)((char*)this - 0x34);
     SP_cVehicle_ReadWeaponsFromPropList(veh);
     CallC9f7c0(veh);
     return 1;
