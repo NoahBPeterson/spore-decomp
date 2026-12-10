@@ -3130,7 +3130,7 @@ extern "C" const float g_1485378;
 struct Vector3T_s0049_cfd0 {
     float x, y, z;
     Vector3T_s0049_cfd0() {}
-    Vector3T_s0049_cfd0(const Vector3T_s0049_cfd0& v);   // @ 0x4098a0 (Vector3Template copy)
+    Vector3T_s0049_cfd0(const Vector3T_s0049_cfd0& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
     const float& operator[](int i) const { return (&x)[i]; }
 };
