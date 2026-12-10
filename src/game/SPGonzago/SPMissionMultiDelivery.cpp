@@ -1773,6 +1773,10 @@ struct MsgPlanet_s00c5_7ad0 {
     void*    mpPlanet;                                   // +0x10
 };
 struct cDeliveryHandler_s00c5_7ad0 {                     // the handler sub-object at mission+0x34
+    uint8_t  pad000[0x1c0];
+    tItemInfo* mpRunnerItems;                            // +0x1c0 (mission +0x1f4)
+    uint8_t  pad1c4[0x1fc - 0x1c4];
+    DeclareParam_s00c5_7ad0 mItemDefinition;             // +0x1fc (mission +0x230)
     bool HandleBase(uint32_t nMessage, void* pData);     // 0x00c4a6b0
 };
 void* __cdecl FUN_01021260_s00c5_7ad0();                 // 0x01021260
@@ -1792,7 +1796,7 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
             cSpawner_s00c5_7ad0* pSpawner = SpaceGameGet_s00c5_7ad0()->GetAvatar();
             if (pSpawner != 0) {
                 ArtifactParams_s00c5_7ad0 params;
-                params.mKey = *(uint32_t*)&pMission->mpItemDefinition;
+                params.mKey = pHandler->mItemDefinition.mA;
                 params.mPosition[0] = pInfo->mPosition[0];
                 params.mPosition[1] = pInfo->mPosition[1];
                 params.mPosition[2] = pInfo->mPosition[2];
@@ -1824,12 +1828,12 @@ bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57ad0(uint32_t nMessa
             cPlanetFinder_s00c5_7ad0* pFinder = (cPlanetFinder_s00c5_7ad0*)((MsgEnter_s00c5_7ad0*)pData)->mpSource->Query(0x2dd8c33);
             if (pFinder != 0) {
                 DeclareParam_s00c5_7ad0 declare = pFinder->mDeclare;
-                if (FUN_004eb930_s00c5_7ad0(declare, *(const DeclareParam_s00c5_7ad0*)&pMission->mpItemDefinition)) {
+                if (FUN_004eb930_s00c5_7ad0(declare, pHandler->mItemDefinition)) {
                     pInfo->mbPickedUp = true;
                     pInfo->mPosition[0] = g_16919b8.x;
                     pInfo->mPosition[1] = g_16919b8.y;
                     pInfo->mPosition[2] = g_16919b8.z;
-                    cPlanet_s00c5_62b0* pPlanet = pMission->mpRunnerItems->mpPlanet.mpObject;
+                    cPlanet_s00c5_62b0* pPlanet = pHandler->mpRunnerItems->mpPlanet.mpObject;
                     cEmpire_s00c5_62b0* pEmpire = pPlanet->GetEmpire();
                     uint32_t nEmpireKey = pEmpire->mKey;
                     cStarRecordRef* pStar = pPlanet->mpStarRecord;
