@@ -464,7 +464,7 @@ struct Xform {
         rot.Assign(g_167e8e0);
     }
 };
-struct Obj7c40f0 { void Apply(); };                             // 007c40f0
+struct Obj7c40f0 { void Apply(Xform* out); };                   // 007c40f0 (cViewer; thiscall, ret 4)
 
 void* __cdecl operator new(unsigned n, const char* a, int b, unsigned c, const char* d, int e);  // 00f473a0
 
@@ -499,8 +499,8 @@ void cSetTimeCommand::ParseLine(cArguments* args)
         } else {
             Xform xf;
             void* app = SP_App();
-            void* r = VFN(app, 0x58, void*(__thiscall*)(void*, Xform*))(app, &xf);
-            ((Obj7c40f0*)r)->Apply();
+            Obj7c40f0* r = VFN(app, 0x58, Obj7c40f0*(__thiscall*)(void*))(app);
+            r->Apply(&xf);
             pos[0] = xf.pos[0]; pos[1] = xf.pos[1]; pos[2] = xf.pos[2];
         }
         if (!GetActivePlanet())

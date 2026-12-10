@@ -76,7 +76,11 @@ struct VT2C { G10 virtual Vector3* f2C(); };
 struct VT34 { G12 virtual void f34(void*, void*); };
 struct VT50 { G19 virtual bool f50(); };
 struct VT54 { G20 virtual void f54(bool); };
-struct VT58 { G21 virtual void* f58(void*, int, int, int); };
+struct ViewerS {
+    void GetCameraLocationInfo(Vector3* pos, int a, int b, int c);   // 0x007c3d30 (thiscall, ret 0x10)
+    void FUN_007c4180(void* out, void* in);                          // 0x007c4180 (thiscall, ret 8)
+};
+struct VT58 { G21 virtual ViewerS* f58(); };
 struct VT64 { G24 virtual void f64(); };
 struct VT68 { G25 virtual float* f68(); };
 struct VT70 { G27 virtual int  f70(); };
@@ -87,6 +91,13 @@ struct VT80 { G31 virtual void f80(void*, unsigned); };
 struct VT84 { G32 virtual void f84(Vector3*); };
 struct VT88 { G33 virtual Vector3* f88(); };
 struct VTB8 { G45 virtual void* fB8(void* key); };
+struct CursorEffect {
+    bool FUN_00bfc5d0();                                // 0x00bfc5d0 (thiscall)
+    void FUN_00bfc5e0(int v);                           // 0x00bfc5e0 (thiscall, ret 4)
+};
+struct VTB8E { G45 virtual CursorEffect* fB8E(void* key); };
+struct VT2CA { G10 virtual void* f2CA(void* msg); };
+struct VT60 { G23 virtual void f60(unsigned id, void* arg); };
 struct VTB8V { G45 virtual void fB8V(bool); };
 struct VTBC { G46 virtual void fBC(); };
 struct VTC8 { G49 virtual void fC8(); };
@@ -106,19 +117,11 @@ void  __cdecl FUN_00805ea0(void* out);                // 0x00805ea0  SPUIHelpers
 void  __cdecl FUN_008d2f30(void* a, void* b);         // 0x008d2f30
 void  __cdecl FUN_007f2240(int id, int arg, void* prog);    // 0x007f2240  LoadArithmeticaFile
 void  __cdecl FUN_0093a780(void* reader, int* out, int count, int flag); // 0x0093a780 ReadInt32
-void  __cdecl FUN_00435ed0(void* a, unsigned id);     // 0x00435ed0  KillSetiEffects
+void  __cdecl FUN_00435ed0(unsigned id, unsigned arg);  // 0x00435ed0  RecordEvent2
 void* __cdecl FUN_00a206f0();                         // 0x00a206f0  EA::Audio::GetSystemAT
 void* __cdecl FUN_00f473a0(unsigned sz, const char* name, int a, int b, int c, int d); // operator new
-void  __cdecl FUN_00afc470(void* p);                  // 0x00afc470
-void  __cdecl FUN_00bfc5d0_(void* p);                 // 0x00bfc5d0 (thiscall)
-void  __cdecl FUN_00bfc5e0_(void* p, int v);          // 0x00bfc5e0 (thiscall)
 void  __cdecl FUN_00d01790_(void* owner, int n);      // 0x00d01790 (thiscall)
 void  __cdecl FUN_00bab900_(void* vec, void* pos, void* elem); // 0x00bab900 (thiscall)
-void  __cdecl FUN_007c4180_(void* viewer, void* out, void* in); // 0x007c4180 (thiscall)
-void  __cdecl FUN_0041cb40_(void* m, void* src);      // 0x0041cb40  Matrix3::Assign (thiscall)
-void  __cdecl FUN_00c897e0_(void* obj, void* mat);    // 0x00c897e0  cSpatialObject::LocalToWorldTransform
-void  __cdecl FUN_006b9440_(void* out, void* in);     // 0x006b9440  Basis3::Build (thiscall)
-void  __cdecl FUN_00bc3130_(void* timer);             // 0x00bc3130  cSPTimer::Restart (thiscall)
 void  __cdecl FUN_007f1fe0_(void* dst, void* src);    // 0x007f1fe0
 void  __cdecl FUN_0050d4e0_(void* dst, void* src);    // 0x0050d4e0  eastl::vector operator=
 void  __cdecl FUN_007f19e0_(void* dst, void* src);    // 0x007f19e0
@@ -140,7 +143,18 @@ extern float g_167e7b8;        // 0x0167e7b8
 extern float g_167e7bc;        // 0x0167e7bc
 
 // eastl::vector<EA::AutoRefCount<cSpatialObject>> layout
-struct PtrVec { void* mpBegin; void* mpEnd; void* mpCapacity; };
+struct PtrVec {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    void PushBack(void** pp);                           // 0x00afc470 (thiscall, ret 4)
+    void Destroy();                                     // 0x00ad92d0 (~vector, thiscall)
+};
+struct Matrix3S { void Assign(const void* src); };      // 0x0041cb40 (thiscall, ret 4)
+struct BasisS { void Build(float* m); };                // 0x006b9440 (thiscall, ret 4)
+struct SpatialObjS { void LocalToWorldTransform(void* t); };  // 0x00c897e0 (thiscall, ret 4)
+struct TimerS { void Restart(); };                      // 0x00bc3130 (thiscall)
+extern char g_167e874[];                                // 0x0167e874
+extern char g_167e89c[];                                // 0x0167e89c
+extern TimerS g_167e7c0;                                // 0x0167e7c0
 
 // ---------------------------------------------------------------------------
 // cGameTerrainCursor (retail offsets)
@@ -226,21 +240,21 @@ bool __cdecl FUN_00b308f0(void* obj, float f2, float f3, float f4, float f5)
     corner[7].x = px1; corner[7].y = py1; corner[7].z = pz1;
 
     // basis object at +0xec .. +0x104 in the original frame
-    char basis[0x18];
+    char basis[0x18 + 0x24];
     *(unsigned short*)(basis + 0x00) = 0;
-    *(unsigned short*)(basis + 0x06) = 0;
+    *(unsigned short*)(basis + 0x02) = 0;
     *(float*)(basis + 0x04) = *(float*)0x0167e774;
     *(float*)(basis + 0x08) = *(float*)0x0167e778;
     *(float*)(basis + 0x0c) = *(float*)0x0167e77c;
-    *(float*)(basis + 0x14) = *(float*)0x01485720;
-    FUN_0041cb40_(basis + 0x18, (void*)0x0167e874);
+    *(float*)(basis + 0x10) = *(float*)0x01485720;
+    ((Matrix3S*)(basis + 0x14))->Assign(g_167e874);
 
-    FUN_00c897e0_(obj, basis);
+    ((SpatialObjS*)obj)->LocalToWorldTransform(basis);
 
     float mat[0x30];
-    FUN_006b9440_(mat, basis + 4);
+    ((BasisS*)basis)->Build(mat);
 
-    void* viewer = ((VT58*)SP_App())->f58((void*)0, 0, 0, 0);
+    ViewerS* viewer = ((VT58*)SP_App())->f58();
 
     for (int i = 0; i < 8; ++i) {
         float x = corner[i].x, y = corner[i].y, z = corner[i].z;
@@ -249,7 +263,7 @@ bool __cdecl FUN_00b308f0(void* obj, float f2, float f3, float f4, float f5)
         corner[i].z = x * mat[2]  + y * mat[0x28/4]  + z * mat[0x18/4]  + mat[0x38/4];
 
         float tmp[3];
-        FUN_007c4180_(viewer, tmp, &corner[i]);
+        viewer->FUN_007c4180(tmp, &corner[i]);
 
         float v1 = (tmp[2] + 1.0f) * mat[0x48/4] * 0.5f;
         float v2 = (1.0f - tmp[1]) * mat[0x4c/4] * 0.5f;
@@ -415,59 +429,66 @@ int cGameTerrainCursor::func7Ch_(bool b, bool c)
     void* inst = FUN_0067cab0();
     ((VT34*)inst)->f34(&camX, &camY);
 
-    void* viewer = ((VT58*)SP_App())->f58((void*)0, 0, 0, 0);
+    Vector3 cam;
+    ((VT58*)SP_App())->f58()->GetCameraLocationInfo(&cam, 0, 0, 0);
 
-    float cam[3];
-    FUN_007c4180_((void*)0, 0, 0); // placeholder; real call below
-    (void)viewer;
-
-    float minX = (anchor.x <= (float)camX) ? anchor.x : (float)camX;
-    float maxX = ((float)camX <= anchor.x) ? anchor.x : (float)camX;
-    float minY = (anchor.y <= (float)camY) ? anchor.y : (float)camY;
-    float maxY = ((float)camY <= anchor.y) ? anchor.y : (float)camY;
-    (void)cam; (void)minX; (void)maxX; (void)minY; (void)maxY;
+    float minX = (anchor.x > (float)camX) ? (float)camX : anchor.x;
+    float maxX = ((float)camX > anchor.x) ? (float)camX : anchor.x;
+    float minY = (anchor.y > (float)camY) ? (float)camY : anchor.y;
+    float maxY = ((float)camY > anchor.y) ? (float)camY : anchor.y;
 
     PtrVec local;
     local.mpBegin = 0; local.mpEnd = 0; local.mpCapacity = 0;
-    bool allowKill = false;
     bool any = false;
 
     PtrVec* v = mpSelectableObjectVector;
     void** begin = (void**)v->mpBegin;
     void** end   = (void**)v->mpEnd;
-    for (; begin != end; ++begin) {
-        void* e = *begin;
-        Vector3 p = *((VT2C*)e)->f2C();
-        float dz = anchor.z - p.z;
-        float dy = anchor.y - p.y;
-        float dx = anchor.x - p.x;
-        if (dz * dz + dy * dy + dx * dx < 700000.0f
-            && FUN_00b308f0(e, anchor.x, anchor.y, minX, maxX)) {
-            if (!b) {
-                if (c)
-                    allowKill = true;
-            } else {
-                FUN_00afc470(e);
-                void* inst2 = FUN_00b3d240();
-                (void)inst2;
-                allowKill = true;
+    if (begin != end) {
+        for (; begin != end; ++begin) {
+            void* e = *begin;
+            bool allowKill = false;
+            Vector3 p = *((VT2C*)e)->f2C();
+            float dz = anchor.z - p.z;
+            float dy = anchor.y - p.y;
+            float dx = anchor.x - p.x;
+            if (dz * dz + dy * dy + dx * dx < 700000.0f
+                && FUN_00b308f0(e, minX, minY, maxX, maxY)) {
+                if (!b) {
+                    if (c)
+                        allowKill = true;
+                } else {
+                    local.PushBack(begin);
+                    any = true;
+                    void* msgr = FUN_00b3d240();
+                    void* arg = ((VT2CA*)e)->f2CA(g_167e89c);
+                    ((VT60*)msgr)->f60(0x903427bfu, arg);
+                }
+            }
+            if (e) {
+                CursorEffect* x = ((VTB8E*)e)->fB8E((void*)0x013f94d4);
+                if (x) {
+                    if (allowKill && !x->FUN_00bfc5d0()) {
+                        void* sys = FUN_00a206f0();
+                        void* arg = 0;
+                        if (sys)
+                            arg = ((VT20*)sys)->f20();
+                        FUN_00435ed0(0x6a153fbfu, (unsigned)arg);
+                    }
+                    x->FUN_00bfc5e0(allowKill ? 1 : 0);
+                }
             }
         }
-        if (e) {
-            void* x = ((VTB8*)e)->fB8((void*)0x013f94d4);
-            if (x) {
-                if (allowKill) {
-                    FUN_00bfc5d0_(x);
-                    void* sys = FUN_00a206f0();
-                    if (sys) ((VT20*)sys)->f20();
-                    FUN_00435ed0(sys, 0x6a153fbfu);
-                }
-                FUN_00bfc5e0_(x, allowKill ? 1 : 0);
-            }
+        if (any) {
+            if (mSelectionMode == 0)
+                ((VT64*)this)->f64();
+            ((VT80*)this)->f80(&local, mSelectionMode == 2);
+            ((VT74*)this)->f74();
         }
     }
 
     int count = ((VT70*)this)->f70();
+    local.Destroy();
     return count;
 }
 
@@ -575,7 +596,7 @@ void cGameTerrainCursor::funcA0h_(bool b, void* obj)
 
     FUN_007f2240(0x46fe7995, 0, (void*)0x0167e7e0);
     ((VTC8*)this)->fC8();
-    FUN_00bc3130_((void*)0x0167e7c0);
+    g_167e7c0.Restart();
 }
 
 // ---------------------------------------------------------------------------

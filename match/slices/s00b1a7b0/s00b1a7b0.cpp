@@ -195,7 +195,7 @@ struct StrKeyedValue {
 struct StrNode : RBNodeBase {
   string8 key;  // +0x10
 };
-struct Iter { RBNodeBase* mpNode; };
+struct Iter { RBNodeBase* mpNode; Iter() {} };   // non-POD like eastl::rbtree::iterator: returned through a hidden pointer
 struct InsertResult { RBNodeBase* first; bool second; };
 
 extern int __cdecl FUN_005f7870(const char* a, const char* b, unsigned n);          // eastl::Compare(char*, char*, n)
@@ -535,12 +535,12 @@ struct ITerrainCursor {
 };
 struct cTerrainCursor { char pad[0x34]; ITerrainCursor mCursor; };  // +0x34
 struct cTribeInputStrategy {
-  void Init();  // 0x00cd0aa0
+  void Init(IGameData* pOwner);  // 0x00cd0aa0 (the input owner is the game object; ret 4)
 };
 struct cTribeModeStrategy {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
   PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27)
-  virtual cTribeInputStrategy* GetInputStrategy(IGameData* obj);  // +0x70
+  virtual cTribeInputStrategy* GetInputStrategy();  // +0x70 (no arguments)
   static cTribeModeStrategy* Instance();                          // 0x00cd40b0
 };
 struct cCameraCtl { void __thiscall FUN_00b13bb0(Vec3* p, int a); };  // 0x00b13bb0
@@ -658,7 +658,7 @@ bool cInputHandler::HandleMessage(unsigned msgID, IMessage* msg) {
     cInputOwner* owner = (cInputOwner*)((char*)this - 8);
     owner->OnInput(eventId, value, obj, &pos, objFlags, keyMod);
     if (GetCurrentGameMode() == 0x1654c02) {
-      cTribeModeStrategy::Instance()->GetInputStrategy(obj)->Init();
+      cTribeModeStrategy::Instance()->GetInputStrategy()->Init(obj);
     }
   }
   return true;
