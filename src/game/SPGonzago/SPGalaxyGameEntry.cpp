@@ -6,6 +6,8 @@
 extern "C" char g_13eb938[];
 extern "C" char g_147dba8[];
 extern "C" char g_147dd00[];
+extern "C" char g_147e2f0[];   // "GGE_Intro"
+extern "C" char g_147e2fc[];   // "GGE_intro"
 extern "C" char g_147e3b0[];
 extern "C" char g_147e618[];
 extern "C" char g_15a2df8[];
@@ -1577,17 +1579,21 @@ struct LocInfo { uint32_t mData[3]; };
 struct LocBuf  { wchar_t mName[64]; uint16_t mTail; };
 class cIVisualEffect {
 public:
-    virtual void vf0();                                        // +0x00
-    virtual void AddRef();                                     // +0x04
-    virtual void Release();                                    // +0x08
-    virtual void Tick(int);                                    // +0x0c
-    virtual bool Find(uint32_t id, void* out, int b, int c, int d); // +0x10
+    virtual int AddRef();                                      // +0x00
+    virtual int Release();                                     // +0x04
+    virtual bool Start(int flags);                             // +0x08
+    virtual bool Stop(int flags);                              // +0x0c
+    virtual bool IsRunning();                                  // +0x10
+};
+struct cEffectRef {                                            // an AutoRefCount<cIVisualEffect>
+    cIVisualEffect* mpObject;                                  // +0x00
+    cIVisualEffect** AsPPTypeParam();                          // 0x00a16f40 (releases the held object, returns &mpObject)
 };
 class cEffectsWorldSub {
 public:
 virtual void v0();
 virtual void v1();
-virtual void v2();
+    virtual bool FindEffect(uint32_t id, int a, cIVisualEffect** out);    // +0x08
     virtual bool Find(uint32_t id, void* out, int a, int b, int c, int d); // +0x0c
     virtual bool Find2(uint32_t id, void* out);                            // +0x10
     virtual bool Find3(uint32_t id, void* out);                            // +0x14
@@ -1702,7 +1708,7 @@ struct cGalaxyUIState {                                 // the object behind kGU
     uint8_t mPad188[0x10];                              // +0x188
     CbObj* mp198;                                       // +0x198
     uint8_t mPad19c[0x10];                              // +0x19c
-    cIVisualEffect* mpVisualEffect;                     // +0x1ac
+    cEffectRef mVisualEffect;                           // +0x1ac
     uint8_t mPad1b0[0x3c];                              // +0x1b0
     int32_t mn1ec;                                      // +0x1ec
     uint8_t mPad1f0[2];                                 // +0x1f0
@@ -1718,6 +1724,10 @@ struct cGalaxyUIState {                                 // the object behind kGU
 inline uint32_t& PI(uint32_t off) { return *(uint32_t*)((char*)g_kPanelIDs + off); }
 inline uint8_t& PIB(uint32_t off)  { return *(uint8_t*)((char*)g_kPanelIDs + off); }
 inline void*&   PIP(uint32_t off)  { return *(void**)((char*)g_kPanelIDs + off); }
+struct cAppModeMessage {
+    uint32_t mPad00[2];                                   // +0x00
+    uint32_t mParam;                                      // +0x08
+};
 struct cGalaxyGameEntryImpl_s00de_a870 {
     virtual void vf0();                                   // +0x00
 virtual void vf1();
@@ -1743,6 +1753,7 @@ virtual void vf3();
     char pad2c[0x20];
     uint32_t mKey4c[3];            // +0x4c
     uint32_t mu58;                 // +0x58
+    bool OnMessage(uint32_t msgID, cAppModeMessage* msg);      // 0x00dea870
 };
 void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self); // 0x00deaad0
 class cFxMan {
@@ -2178,6 +2189,8 @@ void   __cdecl FUN_00b6f180();                     // 0x00b6f180
 struct cTriggerMgr {
     void ClearTimers();                             // 0x00adffd0
     void PostTrigger(const char* name, int a, int b, int c, int d, int e); // 0x00ae0930
+    uint32_t GetTransitionID(const char* name);     // 0x00ad7db0
+    void SetModal(int bModal);                      // 0x00ad7e40 (ret 4)
 };
 struct cResourceManager {
     PV2 PV
@@ -12361,67 +12374,60 @@ void cWatcherBase::FUN_00dea7b0(cProperty* pProperty)
 }
 
 // @ 0x00dea870
-bool AppMode_OnMessage(uint8_t* self, uint32_t msgID, uint32_t msgType, int param)
+bool cGalaxyGameEntryImpl_s00de_a870::OnMessage(uint32_t msgID, cAppModeMessage* msg)
 {
-    (void)msgType;
     switch (msgID) {
     case 0x61d72de:
-        PI(0x1ec) = 3;
+        g_kPanelIDs->mn1ec = 3;
         return true;
     case 0x44f1189:
-        if (FUN_00b3d4d0() == 0)
+        if (msg->mParam != ((cTriggerMgr*)GetTriggerMgr())->GetTransitionID(g_147e2f0))
             return true;
-        if ((uint32_t)FUN_00ad7db0() != *(uint32_t*)((char*)param + 8))
-            return true;
-        ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
-        PI(0x1ec) = 6;
+        ((cTriggerMgr*)GetTriggerMgr())->SetModal(0);
+        g_kPanelIDs->mn1ec = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
-        if (PIP(0x1ac) != 0) {
-            ((cIVisualEffect*)PIP(0x1ac))->Tick(1);
-            if (PIP(0x1ac) != 0) {
-                cIVisualEffect* e = (cIVisualEffect*)PIP(0x1ac);
-                PIP(0x1ac) = 0;
-                e->Release();
+        if (g_kPanelIDs->mVisualEffect.mpObject != 0) {
+            g_kPanelIDs->mVisualEffect.mpObject->Stop(1);
+            cIVisualEffect* effect = g_kPanelIDs->mVisualEffect.mpObject;
+            if (effect != 0) {
+                g_kPanelIDs->mVisualEffect.mpObject = 0;
+                effect->Release();
             }
         }
         return true;
     case 0x49731ad:
-        if (FUN_00b3d4d0() == 0)
+        if (GetTriggerMgr() == 0)
             return true;
-        if (PI(0x1ec) == 3) {
-            PI(0x1ec) = 4;
+        if (g_kPanelIDs->mn1ec == 3) {
+            g_kPanelIDs->mn1ec = 4;
             return true;
         }
-        PI(0x1ec) = 5;
-        if (PIP(0x15c) != 0) {
-            cEffectsWorldSub* w = (cEffectsWorldSub*)PIP(0x15c);
-            if (w->Find(0xc19878cd, PIP(0x1ac), 0, 0, 0, 0)) {
-                ((cIVisualEffect*)PIP(0x1ac))->Tick(0);
-                ((cIVisualEffect*)PIP(0x1ac))->Release();
-            }
+        g_kPanelIDs->mn1ec = 5;
+        if (g_kPanelIDs->mpEffectsWorld != 0) {
+            if (g_kPanelIDs->mpEffectsWorld->FindEffect(0xc19878cd, 0, g_kPanelIDs->mVisualEffect.AsPPTypeParam()))
+                g_kPanelIDs->mVisualEffect.mpObject->Start(0);
         }
-        FUN_00ae0930();
+        ((cTriggerMgr*)GetTriggerMgr())->PostTrigger(g_147e2fc, 1, 0, 0, 0, 0);
         return true;
     case 0x66f6b6f:
-        PIB(0x1f4) = 0;
-        ((ModalShim*)FUN_00b3d4d0())->SetModal(1);
-        PI(0x1ec) = 6;
+        ((cTriggerMgr*)GetTriggerMgr())->SetModal(0);
+        g_kPanelIDs->mn1ec = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
         return true;
     case 0x67c75bd6:
-        *(bool*)(self + 0xe) = (*(uint32_t*)((char*)param + 8) == 1);
+        mb0e = (msg->mParam == 1);
         return true;
     case 0x275a9c8c:
-        *(bool*)(self + 0x10) = (*(uint32_t*)((char*)param + 8) == 1);
+        mb10 = (msg->mParam == 1);
         return true;
     case 0x634297ad:
-        *(bool*)(self + 0xf) = (*(uint32_t*)((char*)param + 8) == 1);
+        mb0f = (msg->mParam == 1);
         return true;
     case 0xeda117de:
-        *(uint32_t*)(self + 0x28) = *(uint32_t*)((char*)param + 8);
+        mu28 = msg->mParam;
         return true;
     case 0x8085c4c:
-        *(bool*)(self + 0x12) = true;
+        mb12 = 1;
         return true;
     default:
         return false;
