@@ -1,1 +1,2 @@
 
+00e0f9c0 60 regalloc: same calls and branches (children 1 then 2, 3 removed; erase after the first remove); retail keeps the iterator and key in ebp/edi and passes the iterator by value, ours reloads from the frame (398 bytes vs 391)
