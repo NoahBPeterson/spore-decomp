@@ -146,7 +146,7 @@ class HTTPClient : public EA::COM::IUnknown32RefCount /* +0x0 */, public EA::COM
   bool WriteRequestBody(EA::Internet::HTTPClient::WorkerThreadInfo *);   // 0x00945c80, protected
   int WorkerThreadFunction(EA::Internet::HTTPClient::WorkerThreadInfo *); // 0x00945ed0, protected
   void CreateWorkerThreadIfNeeded();                                     // 0x00946540, protected
-  unsigned int AddNewJob(EA::Internet::HTTPRequest *, void *, bool);     // 0x00946680
+  unsigned int AddNewJob(EA::Internet::HTTPRequest *, void *, bool, int); // 0x00946680
   int Lock(bool);                                                        // dev only
   bool SetBufferSize(unsigned int);                                      // dev only
   int EnableLog(bool);                                                   // dev only
