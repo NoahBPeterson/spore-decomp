@@ -229,9 +229,11 @@ struct Sub588 {                                             // +0x588
 };
 struct cToolData {
     bool FUN_0104bd50();         // 0x0104bd50
-    void UseToolStop();          // 0x0104fa90
 };
-cToolData* __stdcall FUN_00b3d390(cToolData* p);   // 0x00b3d390
+struct cToolManager_s00bc_e1e0 {
+    void UseToolStop(cToolData* pTool);   // 0x0104fa90 (thiscall, ret 4)
+};
+cToolManager_s00bc_e1e0* __cdecl FUN_00b3d390();   // 0x00b3d390
 void FUN_00bcd480(void* p, float a, float b); // 0x00bcd480
 struct cCity;
 struct Sub508 {
@@ -251,12 +253,12 @@ struct cVt8Obj {
 };
 struct cCiv {
     void* mVtbl;
-    void FUN_00bf02b0();      // 0x00bf02b0
+    void FUN_00bf02b0(int value, Vector3 pos);      // 0x00bf02b0 (ret 0x10)
 };
 struct cCity {
     void* mVtbl;
-    cCiv* GetCivilization(int uVar5, Vector3 v);   // 0x00bd9bf0
-    void  FUN_00c00b00(int a, int b);              // 0x00c00b00
+    cCiv* GetCivilization();                       // 0x00bd9bf0
+    void  FUN_00c00b00(int a, int b);              // 0x00c00b00 (ret 8)
 };
 struct cBuilding {
     u8             m00[0x2c];
@@ -464,7 +466,7 @@ float  __fastcall FUN_00b81470(void* self, int, void* planet, void* point); // 0
 void*  __cdecl FUN_00c00b00(void* a, void* b, void* c);          // 0xc00b00
 void*  __cdecl FUN_00bf02b0(void* a, void* b);                   // 0xbf02b0 city_flags_update
 void*  __cdecl FUN_00c6f660(void* a);                            // 0xc6f660
-void*  __cdecl FUN_00b3d310(void* a, void* b, void* c);          // 0xb3d310
+void*  __cdecl FUN_00b3d310();          // 0xb3d310
 void*  __cdecl FUN_00b452f0(void* a, void* b, void* c);          // 0xb452f0
 void*  __cdecl FUN_00b4c600(void* a, void* b, void* c);          // 0xb4c600
 void*  __cdecl FUN_00b18660(void* a);                            // 0xb18660 SP::cGameData::cGameData
@@ -950,9 +952,9 @@ extern "C" void* __cdecl FUN_00ae72d0();                           // 0x00ae72d0
 extern "C" void* __cdecl FUN_00b1e500();                           // 0x00b1e500
 extern "C" void* __cdecl EA_ConvertToString16(void* out, const char* src, int len);  // 0x0093c5a0
 extern "C" void  __fastcall WStringRangeInitialize(void* self, void* a, void* b);    // 0x00579a90
-extern "C" void  __fastcall WStringConstruct(void* self, const void* src);           // 0x0056e2d0
+extern "C" void  __cdecl WStringConstruct(void* self, const void* src);           // 0x0056e2d0
 extern "C" void* __cdecl operator_delete(void* p);                                   // 0x00f47380
-extern "C" char  __fastcall TypedValueToStringShort(void* self, int a, int b, const wchar_t* t);  // 0x00675990
+extern "C" char  __cdecl TypedValueToStringShort(void* self, const char* a, const void* b, const wchar_t* t);  // 0x00675990
 struct Vector3_s00bd_2840 { float x, y, z; };                       // plain copies go through integer registers
 struct cSPTransform_s00bd_2840 {
     uint16_t mFlags;
@@ -2190,7 +2192,7 @@ void cOwnerT::GetNextWanderNode(char mode, int count)
 
     void* eff = FUN_00b3d480(px, py, pz, ox, oy, oz);
     u32 id = ((u32 (__thiscall*)(void*))vc(this, 0x4c))(this);
-    FUN_00d5cfd0((void*)kind, (void*)count, (void*)id, &eff, &eff, &eff);
+    ((void (__thiscall*)(void*, u32, u32, u32))FUN_00d5cfd0)(*(void**)((u8*)eff + 0xbc), kind, count, id);
 }
 
 // @ 0x00bcd890
@@ -2222,9 +2224,10 @@ void cOwnerT::UpdateCityFlags(void* pObj)
     float* pos = (float*)((void* (__thiscall*)(void*))vc(s, 0x2c))(s);
     Vec3 v;
     v.x = pos[0]; v.y = pos[1]; v.z = pos[2]; v.w = pos[3];
-    void* civ = FUN_00bd9bf0(*(void**)((u8*)this + 0xd0));
-    FUN_00bf02b0(civ, value);
-    FUN_00c00b00((void*)0, value, &v);
+    void* city = *(void**)((u8*)this + 0xd0);
+    void* civ = ((void* (__thiscall*)(void*))FUN_00bd9bf0)(city);
+    ((void (__thiscall*)(void*, void*, float, float, float))FUN_00bf02b0)(civ, value, v.x, v.y, v.z);
+    ((void (__thiscall*)(void*, int, void*))FUN_00c00b00)(city, 0, value);
 }
 
 // @ 0x00bcd970
@@ -2281,7 +2284,7 @@ void cOwnerT::RefreshModelKeys()
         if (obj == 0) continue;
         ((void (__thiscall*)(void*))vc(obj, 4))(obj);
         ((void (__thiscall*)(void*, void*))vc(mpField_1ec, 0x78))(mpField_1ec, obj);
-        void* a = FUN_00c6f660(obj);
+        void* a = ((void* (__thiscall*)(void*))FUN_00c6f660)(obj);
         if (a == 0) {
             ((void (__thiscall*)(void*))vc(obj, 8))(obj);
             continue;
@@ -2312,10 +2315,8 @@ void cOwnerT::RefreshModelKeys()
         dir.y = (ay * inv2) * gModelDirectionScale;
         dir.z = (az * inv2) * gModelDirectionScale;
         dir.w = 0.0f;
-        FUN_00b3d310(t, &dir, 0);
-        FUN_00b452f0(t, &dir, 0);
-        FUN_00b3d310(self34, t, (void*)0x40000000);
-        FUN_00b4c600(self34, t, (void*)0x40000000);
+        ((void (__thiscall*)(void*, void*, void*, int))FUN_00b452f0)(FUN_00b3d310(), t, &dir, 0);
+        ((void (__thiscall*)(void*, void*, void*, float))FUN_00b4c600)(FUN_00b3d310(), self34, t, 2.0f);
         (void)inv;
         ((void (__thiscall*)(void*))vc(obj, 8))(obj);
     }
@@ -2441,20 +2442,16 @@ cTurret::~cTurret()
 void cBuilding::FUN_00bce1e0()
 {
     if (mp690 != 0 && mp690->FUN_0104bd50()) {
-        cToolData* r = FUN_00b3d390(mp690);
-        r->UseToolStop();
+        FUN_00b3d390()->UseToolStop(mp690);
     }
     if (mp694 != 0 && mp694->FUN_0104bd50()) {
-        cToolData* r = FUN_00b3d390(mp694);
-        r->UseToolStop();
+        FUN_00b3d390()->UseToolStop(mp694);
     }
     if (mp698 != 0 && mp698->FUN_0104bd50()) {
-        cToolData* r = FUN_00b3d390(mp698);
-        r->UseToolStop();
+        FUN_00b3d390()->UseToolStop(mp698);
     }
     if (mp69c != 0 && mp69c->FUN_0104bd50()) {
-        cToolData* r = FUN_00b3d390(mp69c);
-        r->UseToolStop();
+        FUN_00b3d390()->UseToolStop(mp69c);
     }
 
     {
@@ -2603,8 +2600,8 @@ void cBuilding::FUN_00bce660(void* param_2)
     cVt8Obj* r2 = VC0(cVt8Obj*, param_2, 8);
     Vector3* pv = VC0(Vector3*, r2, 0x2c);
 
-    cCiv* civ = mp100->GetCivilization(uVar5, *pv);
-    civ->FUN_00bf02b0();
+    cCiv* civ = mp100->GetCivilization();
+    civ->FUN_00bf02b0(uVar5, *pv);
     mp100->FUN_00c00b00(0, uVar5);
 }
 
@@ -3107,14 +3104,14 @@ uint8_t FUN_00bd2840(int* visitor, const char* name, PropBlock* block)
         int zeroed[3];
         zeroed[0] = 0; zeroed[1] = 0; zeroed[2] = 0;
         WStringRangeInitialize(zeroed, 0, 0);
-        WStringConstruct((void*)zeroed, 0);
+        ((void (__thiscall*)(void*, const void*))WStringConstruct)((void*)zeroed, 0);
         pName = (wchar_t*)zeroed[1];
         if (2 < (int)((char*)zeroed[2] - (char*)zeroed[1] & 0xfffffffe) && zeroed[1] != 0)
             operator_delete((void*)zeroed[1]);
     }
     else {
         void* s = EA_ConvertToString16(bufA, name, -1);
-        WStringConstruct(bufB, s);
+        ((void (__thiscall*)(void*, const void*))WStringConstruct)(bufB, s);
         if (2 < (int)((char*)bufA[2] - (char*)bufA[0] & 0xfffffffe) && bufA[0] != 0)
             operator_delete((void*)bufA[0]);
         pName = bufB;
@@ -3130,7 +3127,7 @@ uint8_t FUN_00bd2840(int* visitor, const char* name, PropBlock* block)
 
     while (i != end) {
         if (result) {
-            if (!TypedValueToStringShort(visitor, 0, *i, kWUint32))
+            if (!TypedValueToStringShort(visitor, 0, i, kWUint32))
                 result = 0;
         }
         ++i;
@@ -3449,18 +3446,18 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
     uint local2[3];
     FUN_00ba5df0(&local2[0], key);
     for (char* slot = gTemplateSlotTable; slot < gTemplateSlotEnd; slot += 0x1c) {
-      if (FUN_00bf2c80(slot, (void*)prop)) {
-        uint* p = (uint*)FUN_00bf9700(slot, (void*)prop);
+      if (((bool(__thiscall*)(void*, void*))FUN_00bf2c80)(slot, (void*)prop)) {
+        uint* p = (uint*)((void*(__thiscall*)(void*, void*))FUN_00bf9700)(slot, (void*)prop);
         if (p[0] == kInstance && p[1] == kType && p[2] == kGroup)
-          FUN_00bf4a60(slot, (void*)prop, (void*)found);
+          ((void(__thiscall*)(void*, void*, void*))FUN_00bf4a60)(slot, (void*)prop, (void*)found);
       }
     }
     GameDataVec* v = NounManager_s00bd_5ea0()->GetGameDataVector(
         (void*)0x00b21080, (void*)0x00d3d420, (void*)0x00b236c0, (void*)0x00b1e500, 0x18c816a);
     for (void** it = (void**)v->mpBegin; it != (void**)v->mpEnd; ++it) {
-      uint* mk = (uint*)FUN_00bf9770(*it, (void*)prop);
+      uint* mk = (uint*)((void*(__thiscall*)(void*, void*))FUN_00bf9770)(*it, (void*)prop);
       if (mk[0] == kInstance && mk[1] == kType && mk[2] == kGroup)
-        FUN_00bf4b10(*it, (void*)prop, (void*)found);
+        ((void(__thiscall*)(void*, void*, void*))FUN_00bf4b10)(*it, (void*)prop, (void*)found);
     }
   }
   return result;
