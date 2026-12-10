@@ -264,7 +264,7 @@ struct Str16 {
     char* mpEnd;
     char* mpCap;
     int mAlloc;
-    void assign(const char* b, const char* e);
+    void assign(const char* b, const char* e);                  // @ 0x00454cb0
     void clear() {
         if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
     }
@@ -882,7 +882,11 @@ struct cFloatPropertyCommand: CommandBase { void Execute(cArguments*); };
 struct cSetOptionCommand    : CommandBase { void Execute(cArguments*); };
 struct cAlertCommand        : CommandBase { void Execute(cArguments*); };
 struct cCardCommand         : CommandBase { void Execute(cArguments*); };
-struct cUnknownCmd          : CommandBase { void Execute(cArguments*); };
+struct cUnknownCmd          : CommandBase {
+    char mPad10[0x20];
+    ConfigStateView* mState;                                    // +0x30
+    void Execute(cArguments*);
+};
 struct cOptionCheatCmd      : CommandBase {
     void* mPad10;
     cConfigManager* mManager;
@@ -1639,41 +1643,44 @@ void cAlertCommand::Execute(cArguments* args)
     }
 }
 
+extern "C" char g_13fc77c[];
+extern "C" char g_13fc778[];
+
 // @ 0x007c8f70
 void cCardCommand::Execute(cArguments* args)
 {
     const char* const* a = args->MainArguments(2);
-    ConfigStateView* st = mpState;
-    if (st->mCurrentCardVendor.mpBegin == st->mCurrentCardVendor.mpEnd || st->mFoundCard)
+    if (mpState->mCurrentCardVendor.mpBegin == mpState->mCurrentCardVendor.mpEnd || mpState->mFoundCard)
         return;
     int id = mpParser->GetUInt((void*)a[0]);
-    if (id == (int)st->mCardID) {
-        st->mFoundCard = true;
-        st->mCardName.assign(a[1], 0);
-        void* flag = st->mFoundCard ? (void*)0x13fc77c : (void*)0x13fc778;
+    const char* name = a[1];
+    if (id == (int)mpState->mCardID) {
+        mpState->mFoundCard = true;
+        mpState->mCardName.assign(name, name + strlen(name));
+        void* flag = mpState->mFoundCard ? (void*)g_13fc77c : (void*)g_13fc778;
         ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_isCardFound, flag);
-        ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardName, (void*)a[1]);
+        ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardName, (void*)name);
     }
-    void* flag = st->mFoundCard ? (void*)0x13fc77c : (void*)0x13fc778;
+    void* flag = mpState->mFoundCard ? (void*)g_13fc77c : (void*)g_13fc778;
     ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_isCardFound, flag);
 }
 
 // @ 0x007c9040
 void cUnknownCmd::Execute(cArguments* args)
 {
-    ((VFn0)VSLOT(mpParser, 0x8c))(mpParser);
+    ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
     int count = 0;
     const char* const* mainArgs = args->MainArguments(&count, 2, 0x7fffffff);
-    ConfigStateView* st = mpState;
-    st->mCardName.clear();
-    if (st->mFoundCard)
+    mState->mCurrentCardVendor.clear();
+    if (mState->mFoundCard)
         return;
     const char* name = mainArgs[0];
     for (int i = 1; i < count; i++) {
+        ConfigStateView* st = mState;
         int id = mpParser->GetUInt((void*)mainArgs[i]);
-        if (id == (int)st->mCardID) {
-            st->mCardVendor.assign(name, 0);
-            st->mCardName.assign(name, 0);
+        if (id == (int)st->mVendorID) {
+            st->mCurrentCardVendor.assign(name, name + strlen(name));
+            mState->mCardVendor.assign(name, name + strlen(name));
             ((VFn2P)VSLOT(mpParser, 0x6c))(mpParser, g_Cheat_cardVendor, (void*)name);
         }
     }

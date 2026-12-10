@@ -825,17 +825,19 @@ void AutomateRunner::ListCommands2()
         mLog2(&m);
     }
 }
-int FUN_0092b200(const wchar_t*, int, int, int, int);  // 0x0092b200
-int FUN_008d3ac0();                                    // 0x008d3ac0
-void* FUN_0092b1b0(int);                               // 0x0092b1b0
+struct RtCmdLine {               // the EA::CommandLine passed to CommandRunner::Run
+    unsigned FindArgument(const wchar_t*, bool, bool, void*, int);  // 0x0092b200
+    int GetArgCount();                                              // 0x008d3ac0
+    void* GetArg(int);                                              // 0x0092b1b0
+};
 void  EA_ConvertToString8(void*, void*);               // 0x0093c570
-extern "C" int __stdcall FreeLibrary_s007d_b1b0(void*);           // kernel32
+extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);   // kernel32
 struct WideStr {                 // EA::string16-like object returned by 0x0092b1b0
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
 };
 struct PluginLoader {            // 0x007db0c0  (Loads a plugin DLL by name)
-    bool Load(const char* name, char* afterSemi);
+    bool Load(const char* name, char* afterSemi);   // 0x007db0c0
 };
 struct CommandRunner {
     char pad0[4];
@@ -1135,10 +1137,10 @@ double __cdecl RandomRange(float a, float b)
     double lo = (double)a - (double)b;
     double hi = (double)a + (double)b;
     double v = r * (hi - lo) + lo;
-    if (v < hi) {
-        if (lo <= v)
-            return v;
-        return lo;
+    if (!(v >= hi)) {
+        if (lo > v)
+            return lo;
+        return v;
     }
     return hi;
 }
@@ -1759,17 +1761,17 @@ void AutomateRunner::ListCommands()
 // @ 0x007db3a0
 bool CommandRunner::Run(const char* args, char* flagOut)
 {
-    (void)args;
+    RtCmdLine* cl = (RtCmdLine*)args;
     *flagOut = 0;
-    int idx = FUN_0092b200(L"-openautomate", 1, 0, 0, 0);
+    int idx = (int)cl->FindArgument(L"-openautomate", true, false, 0, 0);
     if (idx == -1)
         return false;
-    if (idx + 1 >= FUN_008d3ac0())
+    if (idx + 1 >= cl->GetArgCount())
         return false;
     *flagOut = 1;
-    WideStr* ws = (WideStr*)FUN_0092b1b0(idx + 1);
+    WideStr* ws = (WideStr*)cl->GetArg(idx + 1);
     const wchar_t* wp = ws->mpBegin;
-    unsigned int wcount = (unsigned int)(ws->mpEnd - wp) >> 1;
+    unsigned int wcount = (unsigned int)(ws->mpEnd - wp);
     int semi = -1;
     for (unsigned int k = 0; k < wcount; ++k) {
         if (wp[k] == L';') { semi = (int)k; break; }
@@ -1786,8 +1788,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
     if (((PluginLoader*)this)->Load(buf, rest)) {
         *flagOut = 0;
         int c = 0;
-        for (;;) {
-            c = 0;
+        do {
             c = ((int (__cdecl*)(int*))*(void**)((char*)this + 4))(&c);
             switch (c) {
             case 0: *flagOut = 1; break;
@@ -1795,11 +1796,9 @@ bool CommandRunner::Run(const char* args, char* flagOut)
             case 3: ((AutomateRunner*)this)->ListCommands(); break;
             case 4: ((ManifestSource2*)this)->Load(); break;
             }
-            if (*flagOut) break;
-            if (c == 1) break;
-        }
-        if (mModule) {
-            FreeLibrary_s007d_b1b0(mModule);
+        } while (!*flagOut && c != 1);
+        if (*flagOut && mModule) {
+            FreeLibrary(mModule);
             mModule = 0;
             memset(this, 0, 0x2c);
         }

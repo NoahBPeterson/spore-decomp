@@ -697,7 +697,7 @@ static char* WriteDouble8(FormatData8* fd, double dValue, char* pBufferEnd)
             default:
             case 'g':
             case 'G': {
-                EcvtCopy(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
+                EcvtCopy(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
                 nExponent = nDecimalPoint - 1;
                 if (!fd->mbAlternativeForm) bStripTrailingZeroes = true;
                 bStripPointlessDecimal = true;
