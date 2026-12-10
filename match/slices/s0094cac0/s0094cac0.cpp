@@ -321,15 +321,13 @@ CacheNode* LayoutCache::Find(const char* name)
 
     void* it = 0;
     ((MapStrFind*)((char*)this + 0xc))->Find(&it, dst);
-    if (it == (void*)((char*)this + 0x10))
-        goto notFound;
-
-    if ((unsigned)EAThread_GetThreadTime() < *(unsigned*)((char*)it + 0x24)) {
-        mMutex.Unlock();
-        return (CacheNode*)((char*)it + 0x20);
+    if (it != (void*)((char*)this + 0x10)) {
+        if ((unsigned)EAThread_GetThreadTime() < *(unsigned*)((char*)it + 0x24)) {
+            mMutex.Unlock();
+            return (CacheNode*)((char*)it + 0x20);
+        }
+        ((RBTree1*)((char*)this + 0xc))->eraseSys(&it, it);
     }
-    ((RBTree1*)((char*)this + 0xc))->eraseSys(&it, it);
-notFound:
     mMutex.Unlock();
     return 0;
 }

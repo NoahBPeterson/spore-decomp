@@ -418,21 +418,24 @@ int GaitRecordLookupOrBuild(int self, unsigned nameHash, void* src)
     map->Find(&node, &key);
 
     int result = 0;
+    bool needBuild = true;
     if (node != (RBNode*)((char*)map + 4) && node->value != 0) {
         // already built and complete enough: reuse it
+        result = (int)(size_t)node->value;
         int inner = *(int*)((char*)node->value + 0x1c);
         unsigned have = ((*(int*)((char*)inner + 0x14) - *(int*)((char*)inner + 0x10)) / 12) & 0xffffffff;
         unsigned want = (unsigned)((GameData*)src)->FUN_009d0c80();
-        if (want >= have)
-            goto done;
+        if (have >= want)
+            needBuild = false;
     }
 
-    result = (int)GcmdstBuild(src, (const void*)(size_t)nameHash);
-    if (result != 0) {
-        void** slot = map->find_or_insert(&key);
-        *slot = (void*)result;
+    if (needBuild) {
+        result = (int)GcmdstBuild(src, (const void*)(size_t)nameHash);
+        if (result != 0) {
+            void** slot = map->find_or_insert(&key);
+            *slot = (void*)result;
+        }
     }
-done:
     BuildGaits((void*)result);
     return result;
 }

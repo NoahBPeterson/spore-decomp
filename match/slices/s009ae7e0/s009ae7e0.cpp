@@ -26,6 +26,7 @@ struct CreatureThis { float FUN_009b6220(float* pDir, int pOut); };   // 0x009b6
 
 void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3)
 {
+    bool skipTail = false;
     float local_d0, local_cc, local_c8;
     float local_c0, local_bc, local_b8, local_b4, local_b0;
     float local_ac, local_a8, local_a4, local_a0;
@@ -312,8 +313,8 @@ void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3
                     local_9c = local_bc - pfVar4[0];
                     local_98 = local_b8 - pfVar4[1];
                     local_94 = local_b4 - pfVar4[2];
-                    goto LAB_009afc60;
-                }
+                    skipTail = true;
+                } else {
                 void* uVar5 = FUN_009ac7a0(local_28, &local_38, &local_bc, 0, *piVar6 + 0x118);
                 pfVar4 = FUN_0099c0b0(&local_d0, uVar5);
                 local_48 = pfVar4[0];
@@ -346,14 +347,16 @@ void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3
                 local_ac = local_bc;
                 local_a8 = local_b8;
                 local_a4 = local_b4;
+                }
             }
-            local_a8 = local_a8 - pfVar4[1];
-            local_ac = local_ac - pfVar4[0];
-            local_a4 = local_a4 - pfVar4[2];
+            if (!skipTail) {
+                local_a8 = local_a8 - pfVar4[1];
+                local_ac = local_ac - pfVar4[0];
+                local_a4 = local_a4 - pfVar4[2];
+            }
         }
     }
 
-LAB_009afc60:
     if (*(int*)(*param_1 + 0x1f8) == local_2c) {
         FUN_009adfd0(ectx);
         FUN_009adfd0(ectx);

@@ -462,9 +462,7 @@ void cPathBuffer::buildMesh(void* a1, void* a2, void* a3, cPathCtx* ctx)
     i24 = *(int*)&tmp.z;
 
     viewer = *(void**)a3;
-    if (!cViewer_Update(viewer))
-        goto cleanup;
-
+    if (cViewer_Update(viewer))
     {
         float oldFrame = *(float*)&g_16f94ec;
         g_16f9528 |= 1;
@@ -522,7 +520,6 @@ void cPathBuffer::buildMesh(void* a1, void* a2, void* a3, cPathCtx* ctx)
         } while (idx < count);
     }
 
-cleanup:
     FUN_006ddee0();
     FUN_006ddef0((void*)ctx->iBuffer);
     g_16fa3a0 |= 0x10000000;
