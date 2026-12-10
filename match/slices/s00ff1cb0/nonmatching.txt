@@ -1,0 +1,1 @@
+00ff1cb0 0 schedule: same stores; c2 orders the empty-string pointer and summary stores differently

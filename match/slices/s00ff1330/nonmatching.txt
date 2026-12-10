@@ -1,0 +1,1 @@
+00ff1330 0 schedule: copy loop retail walks two base pointers (src+0x14, dst+0x14) with the 0x30-byte tail interleaved; ours uses one pointer pair and the same loads and stores
