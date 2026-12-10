@@ -366,11 +366,17 @@ void PairBlock::dtor(void)
 }
 
 // --- helpers used by the 00f30290 / 00f305d0 touch-damage pair --------------
-void* __cdecl SP_normalized_safe(void* out, const float* a, const float* b);   // 0x00449C20
+void* __cdecl SP_normalized_safe(void* out, const float* a);   // 0x00449C20
 void  __cdecl RayCastParts(const float*, const float*, void*, unsigned*, float*, float*, float*); // 0x009B6450
-void  __cdecl HitBody(void*, unsigned, const float*, unsigned, bool, float);   // 0x009BB680
-void  __cdecl RefHolder_Release(void*);                                        // 0x00AE6670
-void* __cdecl vfy_00c9f330(void*);                                             // 0x00C9F330
+struct CreatureInstanceH {
+    void HitBody(unsigned id, const float* dir, unsigned c, bool d, float e);   // 0x009bb680
+};
+struct RefHolderH {
+    void Release();                                                              // 0x00ae6670
+};
+struct CStubH {
+    float FUN_00c9f330();                                                        // 0x00c9f330
+};
 float __cdecl SqrtF(float x);
 
 float __cdecl SqrtF(float x)
@@ -403,7 +409,7 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
             int pb = (*(int(__thiscall**)(int*))(*b + 0x4c))(b);
             hitPred = (pa != pb);
         }
-        if (h2 != 0) vfy_00c9f330((void*)h2);
+        if (h2 != 0) ((CStubH*)h2)->FUN_00c9f330();
 
         if ((h1 != 0 || hitPred) && g_15b0120 < n2 && g_15b00c4 < scale) {
             float amount = (g_15b00c8 * n2) * scale;
@@ -418,10 +424,12 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
                 if (owner == 0) id = 0xffffffff;
                 else id = (*(unsigned(__thiscall**)(int*))(*owner + 0x10))(owner);
                 float tmp[3];
-                void* out = SP_normalized_safe(tmp, dir, (const float*)owner);
-                (*(void(__thiscall**)(int, unsigned, int, void*))(*(int*)(b[0x16a]) + 0x18))(
-                    b[0x16a], *(unsigned*)&amount, 6, out);
-                if (tmp[0] != 0.0f) RefHolder_Release(0);
+                void* out = SP_normalized_safe(tmp, dir);
+                void* sub = (char*)b + 0x5a8;
+                (*(void(__thiscall**)(void*, float, unsigned, int, void*, void*))vfn(sub, 0x18))(
+                    sub, amount, id, 6, out, owner);
+                if (h1 != 0)
+                    ((RefHolderH*)((char*)h1 + 0x10c))->Release();
             }
         }
     }
@@ -437,7 +445,7 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
     base[1] = dir[1];
     base[2] = dir[2];
     float out[3];
-    float* n = (float*)SP_normalized_safe(out, nrm, 0);
+    float* n = (float*)SP_normalized_safe(out, nrm);
     float nb[3];
     nb[0] = n[0]; nb[1] = n[1]; nb[2] = n[2];
     float store = 0.0f;
@@ -449,8 +457,7 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
     float k = *pmin;
     nb[0] *= k; nb[1] *= k; nb[2] *= k;
 
-    HitBody((void*)RI(anim, 0x17c), (unsigned)store, (const float*)0, (unsigned)0,
-            (bool)0, g_1550ac4);
+    ((CreatureInstanceH*)RI(anim, 0x17c))->HitBody((unsigned)store, nb, 0, false, g_1550ac4);
 }
 
 // @ 0x00f305d0
@@ -474,8 +481,8 @@ void __cdecl Scenario_Impact(int* a, int* b, int, float* pa, float* dir,
         float f = AreaRect((a0 * a0 + a1 * a1) + a2 * a2, scale);
         if (f > 0.0f) {
             float tmp[3];
-            void* out = SP_normalized_safe(tmp, dir, (const float*)q0);
-            (*(void(__thiscall**)(int*, float, int, int, void*))(*(int*)q1 + 0x18))(q1, f, 0, 8, out);
+            void* out = SP_normalized_safe(tmp, dir);
+            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q1, 0x18))(q1, f, 0, 8, out, q0);
         }
     }
 
@@ -483,8 +490,8 @@ void __cdecl Scenario_Impact(int* a, int* b, int, float* pa, float* dir,
         float f = AreaRect((d0 * d0 + d1 * d1) + d2 * d2, scale);
         if (f > 0.0f) {
             float tmp[3];
-            void* out = SP_normalized_safe(tmp, n2, (const float*)q1);
-            (*(void(__thiscall**)(int*, float, int, int, void*))(*(int*)q0 + 0x18))(q0, f, 0, 8, out);
+            void* out = SP_normalized_safe(tmp, n2);
+            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q0, 0x18))(q0, f, 0, 8, out, q1);
         }
     }
 }
