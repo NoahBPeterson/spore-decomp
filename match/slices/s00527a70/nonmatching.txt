@@ -1,2 +1,1 @@
-00527f30 918 VectorElem40::DoInsertValues; complete but byte layout differs
 005283d0 529 fixed_vector<8-byte>::assign; complete; retail pops three stack dwords (the third is unused) and the grow helper 0x56a0e0 is a thiscall on the vector (ecx = this); our /Od body is 450B with a 0x34 frame vs retail's 566B/0x9c, so every frame slot differs; equiv PASS 221 valid 67.3% cov

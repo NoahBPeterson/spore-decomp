@@ -7,3 +7,4 @@ slices/s00e49a40/s00e49a40.cpp  ??0cTypeDef@SP@@QAE@PBDPAUcFieldDef@@IIIIPAX222@
 slices/s00e49a40/s00e49a40.cpp  ?FUN_00e4a860@cRefHolder@@QAEPAXH@Z  00e4a860  /O2 /arch:SSE /fp:fast
 slices/s00e49a40/s00e49a40.cpp  ?sHash@SP@@YAIPBD@Z  00e4a9d0  /O2 /arch:SSE /fp:fast
 slices/s00e49a40/s00e49a40.cpp  ?FUN_00e4a9f0@@YAPAXPB_W@Z  00e4a9f0  /O2 /arch:SSE /fp:fast
+slices/s00e49a40/s00e49a40_lift.cpp  @FUN_00e49a40@12  00e49a40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

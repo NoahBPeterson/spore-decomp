@@ -9,3 +9,4 @@ slices/s00c9ffd0/s00c9ffd0.cpp  ?FUN_00ca1010@@YAXPAPAX0@Z  00ca1010  /O2 /MD /G
 slices/s00c9ffd0/s00c9ffd0.cpp  ?FUN_00ca10a0@@YAPAMXZ  00ca10a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c9ffd0/s00c9ffd0.cpp  ?FUN_00ca1130@@YAPAMXZ  00ca1130  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c9ffd0/s00c9ffd0.cpp  ?WrapAngle@@YGMM@Z  00ca11c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c9ffd0/s00c9ffd0_lift.cpp  @FUN_00c9ffd0@12  00c9ffd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

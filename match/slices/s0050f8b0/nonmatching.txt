@@ -1,4 +1,3 @@
 # Complete behavioral ports; differences are /Od stack-slot layout and frame holes of
 # inlined EASTL helpers, not logic.
-0050f950   ~    QuickSortCmp (Keyed pointer array, custom compare): complete recursive quick sort; frame slots differ
 005100c0   272  QuickSortU32: complete default quick sort; frame slots differ

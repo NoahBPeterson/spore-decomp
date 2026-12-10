@@ -20,7 +20,6 @@
 00988cd0   596   large CalcSize variant; heavy scheduling + float-register differences.
                  reloaded from the argument slot, and cold-return placement.
                  cl folds the two arms.
-00989500   115   JumpTable case dispatch; cl emits a different jump-table layout.
                  esi/edi choice for `this`.
                  loop only: cl folds the two pointers into one induction variable.
                  cl picks eax,edx,ecx (identical body).

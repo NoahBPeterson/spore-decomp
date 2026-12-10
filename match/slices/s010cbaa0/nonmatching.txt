@@ -1,7 +1,6 @@
 010cbb80 0 havok-equivalent
 010cbc60 0 havok-equivalent
 010cbd40 0 havok-equivalent
-010cbf00 0 havok-equivalent
 010cbf50 0 havok-equivalent
 010cbfb0 0 havok-equivalent
 010cc020 0 havok-equivalent

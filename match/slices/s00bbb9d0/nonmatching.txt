@@ -5,6 +5,5 @@
 00bbbfe0 311 StarGridAllocRecord: 5-arg form, size 306 vs 266, schedule differs
 00bbc0f0 298 StarGridInsertRow: 4 sift calls present, register allocation differs
 00bbc540 124 CargoSlotsUpdate: structure present, size 242 vs 225
-00bbc630 36 CityLessBuildings: thiscall helper schedule differs
 00bbc7c0 49 schedule: RecordMedian3 - the three-compare median tree is correct; retail speculatively hoists the `*c` load (mov eax,[ebp]) above the first `je` so it can feed the second cmp, and evaluates the two later compares in a different order (it reloads *b/*a for cmp(*a,*c) after the branch). Ours loads after the branch, so the 122-byte body is 4 bytes longer than the 118-byte original. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast c2force derives three scratch picks and an order chain (all applied) but the forced build still differs.
 00bbc950 162 fn_bbc950: structure present but size 204 vs 219 and schedule differs

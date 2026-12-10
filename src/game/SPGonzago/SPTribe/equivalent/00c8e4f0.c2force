@@ -1,2 +1,0 @@
-# 0x00c8e4f0: c2's choices that make cl 15.00 build retail's bytes from SPTribe.cpp (tools/c2force/c2force.py)
-reg ?Tribe_InitRelationships@@YIXPAUTribe@@@Z pVtbl ebx

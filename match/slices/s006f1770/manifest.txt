@@ -9,3 +9,4 @@ slices/s006f1770/s006f1770.cpp  ?FindOrInsert@HtTableB@@QAEPAPAUResSub@@PBUKey8@
 slices/s006f1770/s006f1770.cpp  ?AssignByKey@@YAXIPAUResSub@@@Z  006f24a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s006f1770/s006f1770.cpp  ?FreeBucketList2@@YGXPAPAUBucketNode@@I@Z  006f2430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 slices/s006f1770/s006f1770.cpp  ?Remove@Owner23d0@@QAEXH@Z  006f23d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
+slices/s006f1770/s006f1770_lift.cpp  @FUN_006f1770@28  006f1770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

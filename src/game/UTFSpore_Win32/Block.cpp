@@ -826,7 +826,7 @@ public:
 }
 // ---- items of slice s008e6340 end
 
-// @ 0x008e6b70
+// 0x008e6b70: not byte-exact; the byte-exact version is the lifted one in match/slices/s008e6b70/s008e6b70.cpp
 namespace EA { namespace XHTML { namespace Layout {
 bool Block_s008e_6340::PickContent(PickingContext& pc, void* pArg)
 {

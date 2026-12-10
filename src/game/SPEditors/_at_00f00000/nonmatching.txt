@@ -5,7 +5,6 @@
 00f00bd0 214 placement commit: vcall/refcount call schedule differs; equiv PASS 83.0% cov [/O2 /MD /Gy /TP]
 00f00d10 199 teardown: release/audio-slot vcall schedule differs; equiv PASS 67.0% cov [/O2 /MD /Gy /TP] flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f00e50 216 placement update: object/refcount schedule differs; equiv UNSUPPORTED (0/400 valid, every input fault-reads the global mgr) [/O2 /MD /Gy /TP]
-00f00f80 126 vtable dispatch: virtual-slot call schedule differs; equiv WEAK 41.0% cov [/O2 /MD /Gy /TP]
 00f01140 82 uninitialized_copy: the original returns its `out` argument in eax, but the source was declared void and the compiler happened to leave the final `dst` there. Restored the return type to `void**` and `return out;` on both exits (the replay's eax was 40040000 vs the original's 40020000). Iterator/loop register assignment still differs (89 vs 109 bytes); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; replay None; equiv PASS 318 valid/100.0% coverage and PASS 1496 valid/100.0% at --inputs 2000
 00f011b0 745 scene build: inline SSE/quaternion math and register-ABI helper FUN_00efd8e0 (pointer arrives in esi) not reproducible; equiv UNSUPPORTED (0/400 valid) [/O2 /MD /Gy /TP] flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f015b0 1353 DragObjectToSurface: complete behaviour (all paths, calls and vtable slots); ObjPlaneVec (esi/edi implicit args) is called with explicit args, frame 0xe4 vs 0x98; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

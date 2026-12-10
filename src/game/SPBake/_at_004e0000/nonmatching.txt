@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 004e5d00 2221 BuildVerbCapabilities: complete (both verb icons, 8-way modifier-flag capability chain); only /Od frame slot order/holes differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 004e6a10 245 UpdateEntry6a10: complete (0x1d8-byte entry loop, dedup vector, alt index); /Od slot order and holes differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-004e7610 737 complete (per-entry icon records via PropertyManager, value clamp, kind split by property hash, NormalizePercents, ScaleColorForKind, FillRefVec18); only /Od name-hash slot permutation differs (frame 0x50 vs 0x58) - instruction stream and switch tree match, size 889 vs 887; difftest UNSUPPORTED (0/400 valid: random entries->mBegin faults in the loop) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

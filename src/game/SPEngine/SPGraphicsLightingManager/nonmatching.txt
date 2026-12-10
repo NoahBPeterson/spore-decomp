@@ -5,9 +5,7 @@
 00705970 103 complete distance-range blend factor; x87/SSE mix and min/max helpers differ
 00705a20 276 complete SetAtmosphereModel; x87 sqrt normalize and phase copy differ
 00706170 1354 complete EnvLW::UpdateEnvLightSample (SSE/x87 mix, 10 calls, same call/vtable sequence); Query vtable call fixed to (float* scratch, const Vec3f* pos) returning float* (original reads the returned pointer from eax); register allocation, frame size and clamp/dir-pointer scheduling differ; slice/hybrid equiv WEAK 156 valid, 96.8% coverage, no mismatch; replay faults in the original at 0x706550 (null Query result) and ours reproduces the same null read at its relocated eip, so replay reports status differs by design flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00706af0 64 complete vector-of-0x20 allocator; parameter register allocation differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00706c80 89 complete forward copy of 9-dword elements; returns the first argument pointer in eax like the original; register allocation differs; slice/hybrid equiv WEAK 103 valid, 22.0% coverage, no mismatch; replay PASS flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00706d00 64 complete vector-of-0x10 allocator; parameter register allocation differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00706dd0 110 regalloc: LightCfg constructor (0x144 bytes); riseScale/setScale and m88 now read the retail constant at 0x0140c6e4 (kDefaultRiseSetScale, no literal); xmm register assignment and the xorps/movss order of the +0x114..0x13c stores differ; behaviour same
 007070d0 209 cLightingWorld::UpdateLightPosition: complete reconstruction; vector RMW lane writes collapse to integer stores, register/frame schedule diverges
 00707270 258 cLightingWorld::RemoveLightFromList: complete reconstruction; list-array element moves and index bookkeeping differ in schedule
@@ -20,7 +18,6 @@
 00707fd0 306 regalloc: VecSHO::operator=; element counts are plain pointer differences (the old /0x24 divided twice, now fixed); UninitCopy (0x706c80) gets (out, first, last, dst, tag) like retail; schedule differs
 00708340 103 VecCell::assign: complete eastl DoAssignFromIterator; register schedule of begin/size and the extra tag arg differ
 00708810 192 cLightingWorld::AddLocalSample: complete; 8-float entry copy and id-vector push diverge
-00708d90 52 Vec8b::resize: complete; short-circuit branch and local-zero slot linger differently
 007094c0 1363 regalloc: ApplyConfig; every float constant retail loads from memory (0x01488874, 0x01485720, 0x01485ac0, 0x013eb1bc, sign mask 0x013eb8b0) is now read from its address; call sequence identical, register allocation and spill schedule differ
 0070a560 33 cLightingWorld::SetLightingState: complete; zero-register materialisation and store ordering differ
 0070a5b0 1647 regalloc: cLightingWorld::Update; luminance weights are read from 0x01535af8/afc/b00 like retail (were literals); Vec3 scale loop and the sun copy (retail integer moves) differ

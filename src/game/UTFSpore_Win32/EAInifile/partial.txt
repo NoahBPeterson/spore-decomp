@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 009334d0  384  partial; IniFile::ReadBinary - StackArray<char> conversion path approximated
 00933640  156  partial; IniFile::WriteBinary - ConvertBinaryDataToASCIIArray args approximated
-00933b70  241  partial; IniFile::GetFileLine8To8 - read/seek vtable loop approximated
 00933c80  382  partial; IniFile::GetFileLine16To16 - endianness swap + read/seek loop approximated
 00933ef0  n/a  partial; IniFile::ReadEntry (699B) - control flow skeleton only
 009350f0 862 IniFile::LoadSectionNames: EASTL rbtree traversal + string tokenizing not reconstructed; Earlier, fuller draft: match/slices/s009350f0/s009350f0.cpp (left behind by the migration); start from it.

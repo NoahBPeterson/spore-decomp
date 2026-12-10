@@ -25,3 +25,4 @@ slices/s00a670b0/s00a670b0.cpp  ?GetVoiceStartTime@System@@SAMM@Z  00a67c70  /O2
 slices/s00a670b0/s00a670b0.cpp  ?GetVoiceManager@@YAPAXXZ  00a67d00  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE
 slices/s00a670b0/s00a670b0.cpp  ?Update@System@@QAEXN@Z  00a68010  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE
 slices/s00a670b0/s00a670b0.cpp  ?UpdateNoTime@System@@QAEXXZ  00a680c0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE
+slices/s00a670b0/s00a670b0_lift.cpp  @FUN_00a670b0@32  00a670b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE

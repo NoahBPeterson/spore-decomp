@@ -23,7 +23,6 @@
                zero-fill/descriptor stores).  Equiv PASS (348 valid inputs, 100% coverage).
 011fa000   38  BuildStateLookupShader: complete; equiv WEAK (36% coverage -- the generator
                rarely produces a hash chain that walks), no behavioural mismatch.
-011fa050   57  RemoveShader: complete; equiv WEAK (12% coverage -- only the early-out paths
                are reachable with generated inputs), no behavioural mismatch.
 011fa100   70  MemBlockFree: complete; equiv PASS (100% coverage).
 011fa170  116  MemBlockValidate: complete; equiv WEAK (158/200 valid, 88.5% coverage), no

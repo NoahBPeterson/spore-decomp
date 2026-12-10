@@ -1,5 +1,4 @@
 005d53e0  496  cPathShape::FindNextIntersection: x87/SSE mix (sqrt, acos) scheduling and frame differ; logic complete
 005d5630  286  CircleLineIntersection: same x87 sqrt/fabs + SSE math and four divss; register allocation and schedule order differ
 005d59c0  3    cPathSegmentList::~cPathSegmentList: memmove size temp lands in ecx instead of eax
-005d5b60  105  cPathShape::AddIntersection: original forwards the entry fields from registers into the in-place copy; mine reloads the local
 005d5be0  195  cPathShape::IntersectWith: same store-forwarding difference in the first inline push_back

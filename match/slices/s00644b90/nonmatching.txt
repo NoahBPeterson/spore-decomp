@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00644eb0 169 font-size fit loop (style/rect compare): complete; SSE scheduling and stack slot layout of the two rects differ
 00645160 162 Browser validate loop over 20-byte entries then WindowManager/SetWin: complete; register allocation differs
 00645260 21 Browser::Fn_260 (error-dialog key select): complete; original pushes the key address in each arm (push imm; jmp), mine materializes in eax
 006453e0 90 uninitialized_copy with out-param (Ent20): complete; register assignment (3 vs 4 callee-saved) differs

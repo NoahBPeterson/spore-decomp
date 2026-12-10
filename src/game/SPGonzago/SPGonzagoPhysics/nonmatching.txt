@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00409dd0 316 BoundingBox::TransformBy(const Transform&): all calls/ops/copies agree, but /Od local slot order (extent,sum,half,absRot) and pointer-spill slots differ; declaration order and local names do not change the layout

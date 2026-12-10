@@ -1,6 +1,5 @@
 0083f140  325  complete: EvalBoolTerm; string build + EH frame + loop shape differ
 0083f2e0  325  complete: EvalBoolExpression; string build + EH frame + loop shape differ
-0083f940  33   complete: AutoRefCount<RefCounted<FileChangeNotification>>::operator=; refcount scheduling differs
 0083fbc0  205  complete: uninitialized_copy<cInputFileSpec*>; string copy loop scheduling differs
 0083fde0  207  complete: hashtable<FileChangeNotification>::DoInsertValue; hash walk/EH differ
 0083f790 - regalloc: cFileParser::ParseFiles -- timer lazy-start (rdtsc vs QPC), per-spec parse under the SEH guard, accumulated elapsed*coefficient, Reset, the 0x4b3bc676 message and the return !failed all reproduce at 343-346 bytes vs retail 345, but cl pins the object in edi where retail used esi (so every [reg+disp] operand and the -0x24 spill differ), keeps pParser in an extra frame slot made before the guard, and zeroes total with fldz/fstp where retail does xorps/movss. Passing self as selfc, direct self[] reloads, raising total before the call and reloading pParser were tried.

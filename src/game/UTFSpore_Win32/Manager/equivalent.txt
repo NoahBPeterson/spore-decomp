@@ -1,6 +1,5 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/UTFSpore_Win32/Manager.cpp  ?CopyFrom@AutoRefVecOwner@@QAEPAU1@PAXPAUAutoRefVec@@@Z  008e0250  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8dead0@Manager_s008d_e020@ResourceMan@EA@@QAEDPAXH000@Z  008dead0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValueImpl@RbTree@@QAEPAXPAXPAD0D@Z  008dee90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?CheckCacheInternal@ManagerImpl@@QAEDPAUCacheRes@ResourceMan@EA@@PAXPAPAXD@Z  008de9d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ??0ManagerImpl@@QAE@PAVICoreAllocator@Allocator@EA@@@Z  008e20c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

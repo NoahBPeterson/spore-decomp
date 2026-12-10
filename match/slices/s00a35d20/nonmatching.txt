@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a36570  265  SP::Audio::cAmbienceLayer::Init: complete init (ReadTuningValues, three FNV name hashes with EStrAppend/Replace/Assign, server register via slot 0x20); frame and thiscall-vs-dummy shapes differ (325 vs 361 bytes, raw masked diff 265); difftest WEAK (281 valid, 14.7% coverage)
 00a367a0  465  EA::Audio::PrimitiveAggregate::CalculateAggregate: complete aggregation (min/max/product/average/last/first selected by mode key); mode dispatch and frame differ (428 vs 492 bytes, raw masked diff 465); difftest WEAK (400 valid, 21.8% coverage)
 00a36ad0  377  S106::vecInsert: complete EASTL vector insert (in-place move vs grow via 0xf473a0/0x11e0744); grow path and thiscall-vs-dummy shapes differ (330 vs 422 bytes, raw masked diff 377); difftest WEAK (95 valid, 57.0% coverage)

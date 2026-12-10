@@ -1,4 +1,3 @@
-00edaf10  113  class-A constructor body; vtable/field store order differs. flags /O2 /MD /Gy /TP; difftest PASS
 00edb120  849  acts-bar entry refresh; abridged UI reconstruction. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (0 valid inputs)
 00edb4c0  420  acts-bar init/popup menu build; abridged cString/menu loop. flags /O2 /MD /Gy /TP; difftest UNSUPPORTED (0 valid inputs)
 00edb750  478  message handler switch; complete. flags /O2 /MD /Gy /TP; difftest WEAK (400 valid, 10.4% coverage, no mismatch)

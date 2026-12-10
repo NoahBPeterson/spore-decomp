@@ -1,1 +1,0 @@
-005565e0 354 ComputeVehicleModelScale: complete body/control flow; original frame 0x44 vs mine 0x40 and named-scalar /Od slot assignment differs (orig prop=-0xc, scale=-0x14, lo=-8, hi=-4; mine prop=-0x18, scale=-8), so every stack operand differs; /Od slot order differs [equiv: PASS]

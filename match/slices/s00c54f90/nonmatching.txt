@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00c54f90  320  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) fetch mission target validation; the noun search lists, the herd/alien sub mission lookups and the pointing interface dispatch are unresolved so every target type branch reduces to guarded calls; equiv UNSUPPORTED (unresolved fetch services)
 00c55390  263  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) find aliens mission tick; the base tick, the planet and empire lookups and the mission state helpers are unresolved so the found/target sweep collapses to guarded calls; equiv UNSUPPORTED (unresolved mission services)
-00c55b80  227  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) fetch mission herd selection; the herd entry lookup, the key default globals and the target herd list setup are unresolved; equiv UNSUPPORTED (unresolved herd services)
 00c560c0  106  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) flight 101 message routing; retail reaches the mission through a shifted subobject (this-0x34) so the planet comparisons and the herd count test differ, the message helpers are unresolved; equiv UNSUPPORTED (unresolved message services)

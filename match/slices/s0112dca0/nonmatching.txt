@@ -6,4 +6,3 @@
 0112e470  235  System::AddActiveVoice: complete; memcpy-forced vector grow + sorted insert (memmove); /LTCG scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS (232 valid, 100% cov)
 0112e720  470  Voice::Voice (ctor): complete; /LTCG register allocation and inline choices across System::Alloc/plugin sizing; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (206 valid, 49.2% cov)
 0112e9b0  177  sound-packet submit: complete; object-heavy (sound player vtable); flags /vc71 /O2 /MD /Gy /TP; equiv UNSUPPORTED (0/400 valid; original reaches import WaitForSingleObject)
-0112eab0  145  stream chunk pump: complete; Stream::ReleaseChunk thiscall; /LTCG scheduling; flags /vc71 /O2 /MD /Gy /TP; equiv PASS at --inputs 1200 (325 valid, 60.6% cov); default 400 -> WEAK (119 valid < 200)

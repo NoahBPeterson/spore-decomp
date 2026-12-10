@@ -5,4 +5,3 @@
 00cc78f0  172  cReservationGrid::PosFromRCoord: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest FAIL (eax); size 206 vs 220; helper inlining and frame layout differ from retail
 00cc79d0  158  cReservationGrid::GetClosestInRVector: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest FAIL (esp; orig +0xc vs ours +0x14); size 189 vs 198; distance-scan loop register allocation differs from retail
 00cc7aa0  169  ReservedMap::DoInsertValueGrow: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest WEAK (92 valid, 58.5% cov); size 316 vs 334; grow-path capacity computation and register allocation differ from retail
-00cc7d20  135  ReservedMap::DoAssignFromIterator: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest WEAK (28 valid, 49.5% cov); size 212 vs 225; this/n register allocation and out-of-line block placement differ from retail

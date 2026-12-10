@@ -7,3 +7,4 @@ slices/s00834a00/s00834a00.cpp  ?ReleaseRefs@TooltipManager@@QAE_NXZ            
 slices/s00834a00/s00834a00.cpp  ?ShouldDisplayTooltip@TooltipManager@@QAE_NPAX@Z     008353f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00834a00/s00834a00.cpp  ?ShouldTimeoutTooltip@TooltipManager@@QAEHXZ         00835440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00834a00/s00834a00.cpp  ?ShouldDisplayDetailedTooltip@TooltipManager@@QAEHXZ 00835470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00834a00/s00834a00_lift.cpp  @FUN_00834a00@12  00834a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

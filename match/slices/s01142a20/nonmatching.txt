@@ -1,7 +1,6 @@
 # s01142a20: complete, behavior-equivalent source that is not byte-exact.
 # Built with VC .NET 2003 (/vc71) + /GL /LTCG and /arch:SSE; functions with calls cannot be
 # byte-exact from a single object.  Each reason names the flags and the difftest verdict.
-01142a20   4  voice sub-voice param store leaf; complete; difftest PASS 100% cov. Retail hoists the global (`mov edx,[0x16e8174]`) between `mov eax,[esp+4]` and the `movss xmm0,[esp+0xc]`, and reads the column argument from memory (`add ecx,[esp+8]`); ours loads [esp+8] into edx before the imuls and the global after them. Tried a pointer+index local (bitwise codegen right, both loads late), the flag store first, `(void)` dummies: cl only hoists the load once the column local is folded away. flags /vc71 /O2 /MD /Gy /TP /arch:SSE
 01142a80  135  MIX_create: allocate voice state / ping-pong temp / output buffers, install codecs; complete; difftest WEAK 186/400 valid, 0 mismatches (79.5% cov) -- remaining inputs are discarded because the original itself faults on fuzzed g_numOutputs-driven out-of-range writes; object-heavy. flags /vc71 /O2 /MD /Gy /TP /arch:SSE
 01142c90  503  MIXI_stop/slice: mix channels, run each voice's codec, stretch into output buses; complete; difftest WEAK 16.1% cov (object-heavy). flags /vc71 /O2 /MD /Gy /TP /arch:SSE
 01143210  118  voice volume/pitch scale (cvtss2si rounded table lookup); complete; difftest WEAK 100% cov, 145 valid. flags /vc71 /O2 /MD /Gy /TP /arch:SSE

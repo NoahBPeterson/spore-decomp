@@ -1,0 +1,81 @@
+// 0x00f33f90: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00f338c0/s00f338c0.cpp.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0148d020[];
+extern "C" unsigned char g_0148d030[];
+
+extern "C" int __fastcall FUN_00f33f90(char* self, int edx_unused)
+{
+    int t1001;
+    int t1002;
+    unsigned char t1004;
+    t1001 = (int)((int)(self));
+    *(int*)((char*)(t1001) + 4) = (int)((int)g_013ec458);
+    _ReadWriteBarrier();
+    t1002 = (int)((int)0);
+    *(int*)((char*)(t1001) + 8) = (int)(t1002);
+    *(int*)((char*)(t1001)) = (int)((int)g_0148d030);
+    *(int*)((char*)(t1001) + 4) = (int)((int)g_0148d020);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1001) + 12) = (int)(t1002);
+    *(int*)((char*)(t1001) + 16) = (int)(t1002);
+    *(int*)((char*)(t1001) + 20) = (int)(t1002);
+    *(int*)((char*)(t1001) + 24) = (int)(t1002);
+    *(int*)((char*)(t1001) + 28) = (int)(t1002);
+    *(int*)((char*)(t1001) + 40) = (int)(t1002);
+    *(int*)((char*)(t1001) + 44) = (int)(t1002);
+    *(int*)((char*)(t1001) + 48) = (int)(t1002);
+    *(int*)((char*)(t1001) + 60) = (int)(t1002);
+    *(int*)((char*)(t1001) + 64) = (int)(t1002);
+    *(int*)((char*)(t1001) + 68) = (int)(t1002);
+    *(int*)((char*)(t1001) + 80) = (int)(t1002);
+    *(int*)((char*)(t1001) + 84) = (int)(t1002);
+    *(int*)((char*)(t1001) + 88) = (int)(t1002);
+    *(int*)((char*)(t1001) + 100) = (int)(t1002);
+    *(int*)((char*)(t1001) + 104) = (int)(t1002);
+    *(int*)((char*)(t1001) + 108) = (int)(t1002);
+    *(int*)((char*)(t1001) + 120) = (int)(t1002);
+    *(int*)((char*)(t1001) + 124) = (int)(t1002);
+    *(int*)((char*)(t1001) + 128) = (int)(t1002);
+    *(int*)((char*)(t1001) + 140) = (int)(t1002);
+    *(int*)((char*)(t1001) + 144) = (int)(t1002);
+    *(int*)((char*)(t1001) + 148) = (int)(t1002);
+    *(int*)((char*)(t1001) + 160) = (int)(t1002);
+    *(int*)((char*)(t1001) + 164) = (int)(t1002);
+    *(int*)((char*)(t1001) + 168) = (int)(t1002);
+    *(int*)((char*)(t1001) + 180) = (int)(t1002);
+    *(int*)((char*)(t1001) + 184) = (int)(t1002);
+    *(int*)((char*)(t1001) + 188) = (int)(t1002);
+    *(int*)((char*)(t1001) + 244) = (int)(t1002);
+    *(int*)((char*)(t1001) + 248) = (int)(t1002);
+    *(int*)((char*)(t1001) + 252) = (int)(t1002);
+    *(int*)((char*)(t1001) + 256) = (int)(t1002);
+    t1004 = (unsigned char)((int)1);
+    _ReadWriteBarrier();
+    *(unsigned char*)((char*)(t1001) + 260) = (unsigned char)(t1004);
+    *(int*)((char*)(t1001) + 264) = (int)(t1002);
+    *(int*)((char*)(t1001) + 268) = (int)(t1002);
+    *(int*)((char*)(t1001) + 272) = (int)(t1002);
+    *(int*)((char*)(t1001) + 284) = (int)(t1002);
+    *(int*)((char*)(t1001) + 288) = (int)(t1002);
+    *(int*)((char*)(t1001) + 292) = (int)(t1002);
+    *(int*)((char*)(t1001) + 356) = (int)(t1002);
+    *(int*)((char*)(t1001) + 360) = (int)(t1002);
+    *(int*)((char*)(t1001) + 364) = (int)(t1002);
+    *(int*)((char*)(t1001) + 376) = (int)(t1002);
+    *(int*)((char*)(t1001) + 380) = (int)(t1002);
+    *(int*)((char*)(t1001) + 384) = (int)(t1002);
+    *(int*)((char*)(t1001) + 388) = (int)(t1002);
+    *(int*)((char*)(t1001) + 392) = (int)(t1002);
+    *(unsigned char*)((char*)(t1001) + 397) = (unsigned char)(t1004);
+    *(int*)((char*)(t1001) + 400) = (int)(t1002);
+    *(int*)((char*)(t1001) + 404) = (int)(t1002);
+    *(int*)((char*)(t1001) + 412) = (int)(t1002);
+    *(int*)((char*)(t1001) + 416) = (int)(t1002);
+    *(int*)((char*)(t1001) + 420) = (int)(t1002);
+    *(int*)((char*)(t1001) + 432) = (int)(t1002);
+    *(unsigned char*)((char*)(t1001) + 440) = (unsigned char)((unsigned char)(t1002));
+    return (int)(t1001);
+}

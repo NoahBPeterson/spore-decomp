@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00802a30 171  show/hide cursor window (complete)
 00802b80 228  console alpha/colour application (complete)

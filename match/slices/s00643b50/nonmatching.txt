@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00643b50 67 frame: vector<Entry16>::set_capacity: complete; local frame/allocation scheduling of the shrink path differs; equiv UNSUPPORTED (unresolved callee refs VecT<Entry>::resize/Init); symbol now resolves [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp]. c2force forces six scratch picks and reaches bdiff 11 (size 267 vs retail 271) but the rest is a source-level diff: retail pushes 0 where ours pushes the allocator/name globals in the shrink path, and the frame is 0xc vs our 0x14
-00643c60 24 Hub dtor (non-deleting): complete; arg evaluation order of the last two DoNukeSubtree calls differs
 00643e70 210 Hub::AddResource: complete; original keeps obj param in esi (address-taken for Assign2) and inlines the slot assignment
 00643f70 2 Hub::Request(Entry*, flag): complete; only the shared-epilogue choice differs: retail jne/je target the first of two byte-identical epilogues (+0xab/+0xac), ours the second (+0xbb/+0xbc). Tried an explicit else, adding a return after push_back, and an extra return; all keep the later epilogue. No other byte differs.
 00644040 576 Hub::Update(vector<Key3>*): complete; large EASTL list/vector inline code, scheduling and register choice differ

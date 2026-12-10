@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
-00b7c790  61   global pointer load scheduled after push esi (prologue ordering)
 00b7cb20  258  cl promoted the float position deltas to double; x87/SSE mix differs
 00b7c1b0  156  find-or-insert: whole-body shape reproduced; only the third argument of the inlined insert (0x00b79680) call differs because the original passes a dword whose low byte is the bool and whose upper bytes are stale stack residue (an uninitialized read in the retail binary; observed 0xc4661c00) [equiv FAIL on that one arg only, 81.4% coverage]
 00b7c290  179  get-or-create: guards, find, default+copy temporary, insert and the failure erase reproduced; differs in register allocation of the EASTL temporaries and the inlined find/insert locals [equiv PASS, 262 inputs, 89.2% coverage, no mismatch]

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP)
-0050f950 165 QuickSortCmp (Keyed pointer array, custom compare): complete recursive quick sort; frame slots differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 005100c0 243 QuickSortU32: complete default quick sort; frame slots differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 005107d0 760 Vec8I::insert(position, first, last): complete range insert; frame slots differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 005111b0 661 MedianCmp: complete median; keyed compare is strict greater (desc swaps the key roles); /Od stack-slot layout differs flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

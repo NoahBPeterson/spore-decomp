@@ -12,5 +12,3 @@
 01082df0 182 havok-equivalent
 01082ee0 0 havok-equivalent
 01083110 0 havok-equivalent
-01083320 122 complete; pending path queues an 8-byte type/object prefix at entry-8 so queueOperation's 0x14-byte copy matches the original stale stack tail; equiv WEAK (181 valid, 24.3% coverage, no mismatch)
-01082910 0 havok-equivalent

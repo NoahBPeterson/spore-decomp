@@ -1,2 +1,3 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00489530/s00489530.cpp  ?FinalizeJoints@cSPEditorLimbStructure@SP@@QAEXPAVcSPEditorLimbJoint@2@_N@Z  00489c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00489530/s00489530_lift.cpp  ?FUN_00489530@D_00489530@@QAEXHH@Z  00489530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

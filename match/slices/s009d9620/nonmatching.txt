@@ -1,7 +1,5 @@
 009d9840 245 complete insertion sort (guarded) on 0x104 records via LessIdx; original inlines the dtor loop and has no stack functor slot (ecx = existing stack addr)
-009d9970 221 complete unguarded insertion sort (LessIdx); same dtor-inlining/functor-slot differences
 009d9a90 245 complete insertion sort (guarded) via LessWord; same differences
-009d9bc0 221 complete unguarded insertion sort (LessWord); same differences
 009da000 322 complete group-by-key fill of items (memcpy(0,0,0) for empty vector copy kept); reg alloc/layout differs; difftest WEAK (21% coverage: random inputs rarely enter the group loop) after fixing the clear call: the original calls ItemVec::erase(begin,end) 0x9d8e20 (which also resets end), ours called the range destroy 0x9c15f0 and left end stale; memcpy declaration annotated as the 0x11e0744 import thunk
 009da170 351 complete adjust_heap (LessIdx); inlined dtor/functor slot differ
 009da2d0 350 complete adjust_heap (LessWord); same

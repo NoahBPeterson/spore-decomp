@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00671ca0 215 cSPUISearchBox::ReloadCallback: complete behaviour (window find/assign/release + layout vt callbacks); call/register scheduling differs
 00671da0 181 cSPUISearchBox::SetParentWindow: complete behaviour (layout new/Init/SetParentWin/SetReloadCallback + timer reset); rdtsc/QPC and vtable-assign scheduling differ
 00672120 185 cSPUISearchBox::DoMessage: complete behaviour; stopwatch restart + string-length scan scheduling differs

@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 008fe830 16 ResourceCache ctor: store order/register use differs (edi=this+0x14 inline memset arg) flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008fe930 54 regalloc: global provider assign; c2 pools three constant-1 uses into one `mov edx,1` (refcount inc, reset and the virtual-call argument), which no source spelling with two 1s reaches, and eax/ecx swap for provider/slot flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
-008feae0 137 ResourceCache::Clear: complete; list pop and release order scheduling differ flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008feba0 18 regalloc: ResourceCache::Find is complete; retail keeps node in edi from entry (`mov edi,[esp+8]`), ours reloads it after the inlined splice stores (116 vs 118 bytes); c2force refuses to force the local and the forced build still differs by 10 flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008fec20 277 ResourceCache::Insert: complete; original keeps the bool result in a reused param slot flags: /O2 /MD /Gy /TP /GS- /arch:SSE2
 008fefb0 189 protocol hashtable erase(key): complete; loop/register differences flags: /O2 /MD /Gy /TP /GS- /arch:SSE2

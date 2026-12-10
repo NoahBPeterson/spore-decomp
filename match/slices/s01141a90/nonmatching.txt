@@ -1,8 +1,6 @@
 # s01141a90: complete, behavior-equivalent source that is not byte-exact.
 # Built with VC .NET 2003 (/vc71) + /GL /LTCG and /arch:SSE; call-bearing functions
 # cannot be byte-exact from a single object.  Each reason names the flags and difftest verdict.
-01141a90  274  looped-decode filter pull (mode 0/2/3, memcpy/codec paths); complete; difftest PASS 61.0% cov. flags /vc71 /O2 /MD /Gy /TP /arch:SSE
-01141bc0   58  looped-decode filter release (int refcount at decoder+0x10); complete; difftest PASS 100% cov. flags /vc71 /O2 /MD /Gy /TP /arch:SSE
 01141c30  223  SFILTER_unpackealayer3linit (looped mono/stereo decoder init via g_16e8064); complete; difftest WEAK 22.1% cov (object-heavy). flags /vc71 /O2 /MD /Gy /TP /arch:SSE
 01141dd0  269  mono/stereo-decode filter pull; complete; difftest PASS 82.9% cov. flags /vc71 /O2 /MD /Gy /TP /arch:SSE
 01141f90  229  SFILTER_unpackealayer3init (mono/stereo decoder init via g_16e8068); complete; difftest WEAK 28.3% cov (object-heavy). flags /vc71 /O2 /MD /Gy /TP /arch:SSE
