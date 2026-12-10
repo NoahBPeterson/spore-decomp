@@ -29,6 +29,7 @@ public:
 
 // Element object (0x100 bytes).
 struct Boid {
+    Boid* FUN_00dd9510();     // 0x00dd9510 constructor (thiscall, returns this)
     void*  mResA;          // +0x00
     void*  mResB;          // +0x04
     void*  mEffect;        // +0x08
@@ -107,36 +108,38 @@ struct SimMgr {
     void   FUN_00ddb760();                            // 0x00ddb760
     void   FUN_00ddb790();                            // 0x00ddb790
     void   FUN_00ddbad0(void* key);                   // 0x00ddbad0
+    void   FUN_00b96600(Boid** pos, Boid** pValue);   // 0x00b96600 DoInsertKey4 (ret 8)
 };
 
 // ---------------------------------------------------------------------------
 // Callees (addresses in comments).
 // ---------------------------------------------------------------------------
+// thiscall callees (ecx = the receiver; each pops its stack arguments)
+struct Mat3T   { void Assign(const void* src); };                  // 0x0041cb40 (ret 4)
+struct XformT  { void ((XformT*)(void* src))->FUN_0040cd80(); };                  // 0x0040cd80 (ret 4)
+struct ViewT   { void FUN_00eb4420(void* q); };                    // 0x00eb4420 cView::UpdateTransform (ret 4)
+struct KeyMapT {                                                   // the map at [g_16a1344] + 0x3c
+    void* FUN_00de7530(void* out);                                 // 0x00de7530 first map element (ret 4)
+    void* FUN_00de56f0(void* out, void* key);                      // 0x00de56f0 find by key (ret 8)
+    void  FUN_00de9dc0(void* key);                                 // 0x00de9dc0 insert by key (ret 4)
+    void  FUN_00de74c0(void* key);                                 // 0x00de74c0 erase by key (ret 4)
+};
+extern "C" void __stdcall FUN_00dde590(void* q);                   // 0x00dde590 CamCtl_Release (ignores ecx; ret 4)
 extern "C" int  __cdecl FUN_00ddaa20();                           // 0x00ddaa20 (register arg)
-extern "C" void __cdecl FUN_0040cd80(void* dst, void* src);       // 0x0040cd80 (0x40 byte copy)
 extern "C" int  __cdecl FUN_00401090();                           // 0x00401090 GetSetting
 extern "C" float __cdecl FUN_00572a10(float lo, float hi);       // 0x00572a10 RandomFloatRange
 extern "C" int  __cdecl FUN_00c028b0(void* profile, int one);     // 0x00c028b0
-extern "C" void* __cdecl FUN_00de7530(void* out);                 // 0x00de7530 first map element
-extern "C" void* __cdecl FUN_00de56f0(void* out, void* key);      // 0x00de56f0 find by key
-extern "C" void __cdecl FUN_00de9dc0(void* key);                  // 0x00de9dc0 insert by key
-extern "C" void __cdecl FUN_00de74c0(void* key);                  // 0x00de74c0 erase by key
 extern "C" void __cdecl FUN_00dd9130(void* out, void* in);        // 0x00dd9130 key builder
 extern "C" void __cdecl FUN_00572020(int obj, int one);           // 0x00572020
 extern "C" void __cdecl AudioSetListener3(int obj, float x, float y, float z); // 0x009fbc50
 extern "C" void* __cdecl FUN_005b2500(void* out, const void* a, const void* b, float t); // Slerp
 extern "C" void* __cdecl FUN_004a9b40(void* out, const void* q);  // QuaternionToMatrix
-extern "C" void __cdecl Matrix3_Assign(void* m, const void* src); // 0x0041cb40
-extern "C" void __cdecl FUN_00dde590(void* v, void* q);           // 0x00dde590
-extern "C" void __cdecl FUN_00eb4420(void* v, void* q);           // 0x00eb4420 cView::UpdateTransform
 extern "C" void __cdecl FUN_00dda500();                           // 0x00dda500
 extern "C" int  __cdecl FUN_0067dd10();                           // 0x0067dd10 SP::App
 extern "C" int  __cdecl FUN_0067dd50();                           // 0x0067dd50 (App variant)
 extern "C" int  __cdecl FUN_0067dd80();                           // 0x0067dd80 SP::ModelManager
 extern "C" int  __cdecl FUN_0067dd90();                           // 0x0067dd90 SP::LightingManager
-extern "C" void* __cdecl FUN_00b96600(void* self, void** value);  // 0x00b96600 vector push_back
 extern "C" void  __cdecl FUN_011e0744(void* dst, void* src, unsigned n); // 0x011e0744 eastl erase
-extern "C" void* __cdecl FUN_00dd9510(void* mem);                 // 0x00dd9510 Boid ctor
 extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name,
                                       int a, int b, int c, int d); // 0x00f473a0 EAAllocate
 extern "C" void __cdecl operator_delete__(void* p);               // 0x00f47380 operator delete
@@ -253,20 +256,20 @@ void SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
         local.z = g_16a0b10;
         local.w = g_16a0b14;
         char mat[0x24];
-        Matrix3_Assign(mat, g_16a0b28);
+        ((Mat3T*)mat)->Assign(g_16a0b28);
         if (i2 != 0) {
-            FUN_00dde590((void*)i2, &local);
-            FUN_0040cd80(t + 8, &local);
+            FUN_00dde590(&local);
+            ((XformT*)(t + 8))->FUN_0040cd80(&local);
         } else if (i1 != 0) {
-            FUN_00eb4420((void*)i1, &local);
-            FUN_0040cd80(t + 8, &local);
+            ((ViewT*)i1)->FUN_00eb4420(&local);
+            ((XformT*)(t + 8))->FUN_0040cd80(&local);
         }
     }
 
     if (e->mResA != 0)
-        FUN_0040cd80((char*)e->mResA + 8, this->mTransform38);
+        ((XformT*)((char*)e->mResA + 8))->FUN_0040cd80(this->mTransform38);
     if (e->mResB != 0)
-        FUN_0040cd80((char*)e->mResB + 8, (char*)e->mResA + 8);
+        ((XformT*)((char*)e->mResB + 8))->FUN_0040cd80((char*)e->mResA + 8);
     if (e->mEffect != 0)
         ((void (__thiscall*)(Mgr*, int))((Mgr*)e->mEffect)->vftable[0x3c / 4])((Mgr*)e->mEffect, (int)((char*)e->mResA + 8));
     if (e->mD0 != 0)
@@ -481,7 +484,7 @@ int SimMgr::FUN_00ddb880(void* key)
     if (b == 0)
         b = 0;
     else
-        b = (Boid*)FUN_00dd9510(b);
+        b = b->FUN_00dd9510();
 
     b->mF4 = creature;
     b->mF8 = g_16a0c14;
@@ -498,7 +501,7 @@ int SimMgr::FUN_00ddb880(void* key)
         if (slot != 0)
             *slot = b;
     } else {
-        FUN_00b96600(this, (void**)&b);
+        this->FUN_00b96600(slot, &b);
     }
     return (int)b;
 }
@@ -560,7 +563,7 @@ void SimMgr::FUN_00ddbad0(void* key)
         ((int*)stackBuf)[1] = 0;
         ((int*)stackBuf)[2] = 0;
         // read the first element of the map at g_16a1344 + 0x3c
-        int* elem = (int*)FUN_00de7530(stackBuf);
+        int* elem = (int*)((KeyMapT*)(g_16a1344 + 0x3c))->FUN_00de7530(stackBuf);
         local_44 = *(float*)(elem + 0);
         local_40 = elem[1];
         local_3c = elem[2];
@@ -569,9 +572,9 @@ void SimMgr::FUN_00ddbad0(void* key)
     } else {
         int kk[3];
         kk[0] = k0; kk[1] = k1; kk[2] = k2;
-        FUN_00de9dc0(kk);
+        ((KeyMapT*)(g_16a1344 + 0x3c))->FUN_00de9dc0(kk);
         int out[3];
-        int* elem = (int*)FUN_00de56f0(out, kk);
+        int* elem = (int*)((KeyMapT*)(g_16a1344 + 0x3c))->FUN_00de56f0(out, kk);
         local_44 = *(float*)(elem + 0);
         local_40 = elem[1];
         local_3c = elem[2];
@@ -588,7 +591,7 @@ void SimMgr::FUN_00ddbad0(void* key)
     Mgr* factory = this->mpMgr14;
     int e = ((int (__thiscall*)(Mgr*, int, int, int))((*(void***)factory)[3]))(factory, out40, out3c, 0);
     if (e == 0) {
-        FUN_00de74c0(&out40);
+        ((KeyMapT*)(g_16a1344 + 0x3c))->FUN_00de74c0(&out40);
         g_16a0b04 = 1;
     } else {
         ++*(int*)(e + 0x40);
@@ -596,7 +599,7 @@ void SimMgr::FUN_00ddbad0(void* key)
         if (b == 0)
             b = 0;
         else
-            b = (Boid*)FUN_00dd9510(b);
+            b = b->FUN_00dd9510();
         b->mResA = (void*)e;
         b->mFC = 0;
 
@@ -657,7 +660,7 @@ void SimMgr::FUN_00ddbad0(void* key)
             if (slot != 0)
                 *slot = b;
         } else {
-            FUN_00b96600(this, (void**)&b);
+            this->FUN_00b96600(slot, &b);
         }
     }
 }
