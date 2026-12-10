@@ -30,6 +30,7 @@ using rw::graphics::Camera;
 // unnamed retail callees and globals (address in the comment)
 extern float g_tanScaleA;                    // 0x0153c7a8
 extern float g_vectorEpsilon;                // 0x013ec4b8
+extern float g_two;                          // 0x01470f1c
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);   // 0x0092cb00
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 extern float g_defaultLod;                   // 0x0010000f
@@ -507,15 +508,17 @@ void SP::cViewer::GetTransform(cSPTransform* out) const
 {
     out->mFlags |= cSPTransform::kHasRotation;
     out->mModificationCount++;
-    out->mRotation.xAxis.x = mCameraToWorldTransform.xAxis.x;
-    out->mRotation.xAxis.y = mCameraToWorldTransform.xAxis.y;
-    out->mRotation.xAxis.z = mCameraToWorldTransform.xAxis.z;
-    out->mRotation.yAxis.x = mCameraToWorldTransform.yAxis.x;
-    out->mRotation.yAxis.y = mCameraToWorldTransform.yAxis.y;
-    out->mRotation.yAxis.z = mCameraToWorldTransform.yAxis.z;
-    out->mRotation.zAxis.x = mCameraToWorldTransform.zAxis.x;
-    out->mRotation.zAxis.y = mCameraToWorldTransform.zAxis.y;
-    out->mRotation.zAxis.z = mCameraToWorldTransform.zAxis.z;
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    rotation.xAxis.x = mCameraToWorldTransform.xAxis.x;
+    rotation.xAxis.y = mCameraToWorldTransform.xAxis.y;
+    rotation.xAxis.z = mCameraToWorldTransform.xAxis.z;
+    rotation.yAxis.x = mCameraToWorldTransform.yAxis.x;
+    rotation.yAxis.y = mCameraToWorldTransform.yAxis.y;
+    rotation.yAxis.z = mCameraToWorldTransform.yAxis.z;
+    rotation.zAxis.x = mCameraToWorldTransform.zAxis.x;
+    rotation.zAxis.y = mCameraToWorldTransform.zAxis.y;
+    rotation.zAxis.z = mCameraToWorldTransform.zAxis.z;
+    static_cast<rw::math::fpu::Matrix33Template<float, 0>&>(out->mRotation) = rotation;
     out->mTranslation.x = mCameraToWorldTransform.wAxis.x;
     out->mTranslation.y = mCameraToWorldTransform.wAxis.y;
     out->mTranslation.z = mCameraToWorldTransform.wAxis.z;
@@ -589,9 +592,9 @@ void FUN_007c43e0(void* a)
 bool SP::cViewer::GetWorldLineFromScreenCoords(float screenX, float screenY, cSPVector3* nearPoint, cSPVector3* farPoint) const
 {
     Camera* cam = mCamera;
-    float x = (screenX - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.X))) * 2.0f
+    float x = (screenX - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.X))) * g_two
               / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Width)) - 1.0f;
-    float y = 1.0f - (screenY - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Y))) * 2.0f
+    float y = 1.0f - (screenY - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Y))) * g_two
                      / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Height));
     const cSPMatrix4& m = mClipToWorldTransform;
     float nx = m.yAxis.x * y + m.xAxis.x * x + m.wAxis.x;
@@ -621,9 +624,9 @@ void FUN_007c46f0(void* a, void* b, void* c)
 bool SP::cViewer::GetWorldRayFromScreenCoords(float screenX, float screenY, cSPVector3* origin, cSPVector3* direction) const
 {
     Camera* cam = mCamera;
-    float x = (screenX - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.X))) * 2.0f
+    float x = (screenX - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.X))) * g_two
               / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Width)) - 1.0f;
-    float y = 1.0f - (screenY - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Y))) * 2.0f
+    float y = 1.0f - (screenY - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Y))) * g_two
                      / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Height));
     origin->x = mCameraToWorldTransform.wAxis.x;
     origin->y = mCameraToWorldTransform.wAxis.y;
@@ -637,7 +640,7 @@ bool SP::cViewer::GetWorldRayFromScreenCoords(float screenX, float screenY, cSPV
     float dx = fx * invW - origin->x;
     float dy = fy * invW - origin->y;
     float dz = fz * invW - origin->z;
-    float invLen = 1.0f / sqrtf(dz * dz + dy * dy + dx * dx + g_vectorEpsilon);
+    float invLen = 1.0f / static_cast<float>(sqrt(static_cast<double>(dz * dz + dy * dy + dx * dx + g_vectorEpsilon)));
     direction->x = dx * invLen;
     direction->y = dy * invLen;
     direction->z = dz * invLen;
