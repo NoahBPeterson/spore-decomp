@@ -397,38 +397,26 @@ hkSimpleShapePhantom::~hkSimpleShapePhantom()
 	// wrapper: destructor body, then hkMemory::deallocateChunk(this, memSize, 0x2e) when the delete flag is set.
 }
 
-// Copies one listener array: reallocates when the destination's capacity is too small, then copies the pointers.
-static inline void copyPointerArray(hkArray<hkPhantomOverlapListener*>& dst, const hkArray<hkPhantomOverlapListener*>& src)
+// Copies one pointer array: reallocates when the destination's capacity is too small, then copies the pointers.
+template <typename T>
+static __forceinline void copyPointerArray(hkArray<T*>& dst, const hkArray<T*>& src)
 {
-	if ((dst.m_capacityAndFlags & hkArray<hkPhantomOverlapListener*>::CAPACITY_MASK) < src.m_size)
+	if ((dst.m_capacityAndFlags & hkArray<T*>::CAPACITY_MASK) < src.m_size)
 	{
-		if (dst.m_capacityAndFlags >= 0)
+		if (!(dst.m_capacityAndFlags & 0x80000000))
 		{
 			hkThreadMemory_getInstance()->deallocateChunk(dst.m_data,
-				(dst.m_capacityAndFlags & hkArray<hkPhantomOverlapListener*>::CAPACITY_MASK) * 4, HK_MEMORY_CLASS_ARRAY_T);
+				(dst.m_capacityAndFlags & hkArray<T*>::CAPACITY_MASK) * 4, HK_MEMORY_CLASS_ARRAY_T);
 		}
-		dst.m_data = (hkPhantomOverlapListener**)hkThreadMemory_getInstance()->allocateChunk(src.m_size * 4, HK_MEMORY_CLASS_ARRAY_T);
+		dst.m_data = (T**)hkThreadMemory_getInstance()->allocateChunk(src.m_size * 4, HK_MEMORY_CLASS_ARRAY_T);
 		dst.m_capacityAndFlags = (dst.m_capacityAndFlags & 0x40000000) | src.m_size;
 	}
-	dst.m_size = src.m_size;
-	for (int i = 0; i < src.m_size; ++i)
-		dst.m_data[i] = src.m_data[i];
-}
-static inline void copyPointerArray(hkArray<void*>& dst, const hkArray<void*>& src)
-{
-	if ((dst.m_capacityAndFlags & hkArray<void*>::CAPACITY_MASK) < src.m_size)
-	{
-		if (dst.m_capacityAndFlags >= 0)
-		{
-			hkThreadMemory_getInstance()->deallocateChunk(dst.m_data,
-				(dst.m_capacityAndFlags & hkArray<void*>::CAPACITY_MASK) * 4, HK_MEMORY_CLASS_ARRAY_T);
-		}
-		dst.m_data = (void**)hkThreadMemory_getInstance()->allocateChunk(src.m_size * 4, HK_MEMORY_CLASS_ARRAY_T);
-		dst.m_capacityAndFlags = (dst.m_capacityAndFlags & 0x40000000) | src.m_size;
-	}
-	dst.m_size = src.m_size;
-	for (int i = 0; i < src.m_size; ++i)
-		dst.m_data[i] = src.m_data[i];
+	int n = src.m_size;
+	dst.m_size = n;
+	T** d = dst.m_data;
+	T* const* s = src.m_data;
+	for (int i = 0; i < n; ++i)
+		d[i] = s[i];
 }
 
 // @ 0x0108c7e0

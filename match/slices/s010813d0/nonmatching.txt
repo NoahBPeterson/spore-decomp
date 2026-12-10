@@ -1,1 +1,2 @@
 01081520 0 schedule: matrix transpose has an L1 equivalence proof. Each swap matches retail except that the x87 load precedes the independent raw word load. Qualifying all four accesses as volatile matches the instruction order but allocates eax instead of edx for the center swap.
+010815a0  -  schedule: complete body (unrolled three columns, w difference computed then masked out); same calls and branches, retail loads eps per compare and orders the x87 compares differently (504 vs 544 bytes)
