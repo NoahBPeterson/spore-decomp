@@ -1880,7 +1880,7 @@ void cParser::ParseFile(const char* pPath)
 // @ 0x00842f50
 void cParser::ParseStream(EA::IO::IStream* pStream)
 {
-    if (!pStream || !pStream->GetAccessFlags()) {
+    if (!pStream || !(pStream->GetAccessFlags() & 1)) {
         mLastErrorString.assign("Bad input stream", "Bad input stream" + 16);
         char buf[16];
         ConstructError(buf, mLastErrorString.mpBegin);
