@@ -644,10 +644,11 @@ extern wchar_t gEmptyName_007c7270[];              // 0x013ec468
 void cCameraManager_s007c_6750::RegisterController(int id, void* controller, const wchar_t* name)
 {
     HashIter found;
-    mapID.Find(&found, &id);
+    HTStub* map = &mapID;
+    map->Find(&found, &id);
     int* node = (int*)found.node;
-    int* bucketArray = (int*)mapID.mpBucketArray;
-    int* sentinel = (int*)bucketArray[mapID.mnBucketCount];
+    int* bucketArray = (int*)map->mpBucketArray;
+    int* sentinel = (int*)bucketArray[map->mnBucketCount];
     if (node != sentinel) {
         int idx = *(int*)((char*)node + 4);
         void* old = mControllersBegin[idx];
@@ -675,7 +676,7 @@ void cCameraManager_s007c_6750::RegisterController(int id, void* controller, con
         }
     } else {
         int count = (int)((char*)mControllersEnd - (char*)mControllersBegin) >> 2;
-        *mapID.OperatorIndex(&id) = count;
+        *map->OperatorIndex(&id) = count;
         void* ctl = controller;
         if (ctl != 0)
             (*(void (__thiscall**)(void*))((*(void***)ctl)[0]))(ctl);
