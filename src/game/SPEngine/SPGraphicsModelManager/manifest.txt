@@ -99,5 +99,6 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?AnimAction@cModelWorld@@QAEXPAUModel@@HHMH@Z  00744870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?MakeHeapOccluder@@YAXPAUOccluder@@0P6A_NABU1@1@Z@Z  00747eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Cleanup@cLoadingModel@cModelWorld@SP@@QAEXXZ  0074b170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CheckFlag@cModelWorld_s0074_4ad0@@QAE_NPAUModel_s0074_4ad0@@H@Z  00745010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SlotCount@@YAHUSlotCountIterator@@0@Z  00745660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1cHierGrid@SP@@QAE@XZ  00750310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
