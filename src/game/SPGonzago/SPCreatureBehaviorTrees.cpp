@@ -575,12 +575,17 @@ static void AttachTargetInfo(cSimCreature* pCreature, void* pTarget,
 // ---- items of slice s00d9ec20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(push, 4)
 typedef bool (__cdecl* CompareFn)(const void* a, const void* b);
+struct tBandPad_s00d9_f1c0 { uint8_t pad[0x5a8]; };
+struct tBandAspect_s00d9_f1c0 { int mField; };            // second base of the band target, at +0x5a8
+struct tBandTarget_s00d9_f1c0 : tBandPad_s00d9_f1c0, tBandAspect_s00d9_f1c0 {};
 struct cSocialBand_s00d9_ec20 {
     int   mField00;                     // +0x00
     int   mField04;                     // +0x04
     int   mTribeID;                     // +0x08
     int   mField0c;                     // +0x0c
     Vec3  mPos;                         // +0x10
+    uint8_t pad1c[0xe4 - 0x1c];         // +0x1c .. +0xe3
+    tBandTarget_s00d9_f1c0* mpTarget;   // +0xe4
 
     void Free();                        // 0x008e2b20 (Vec2b::Free shape)
 };
@@ -2954,26 +2959,55 @@ bool FindPrimaryAgentForSocialBandGroup(cSPCreatureBase_s00d9_ec20* self, void* 
 }
 
 // @ 0x00d9f1c0
-bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, void* out)
+#define F1C0_CAT2(a, b) a##b
+#define F1C0_CAT(a, b) F1C0_CAT2(a, b)
+#define F1C0_PAD virtual void F1C0_CAT(pad_, __COUNTER__)();
+#define F1C0_PAD2 F1C0_PAD F1C0_PAD
+#define F1C0_PAD4 F1C0_PAD2 F1C0_PAD2
+#define F1C0_PAD8 F1C0_PAD4 F1C0_PAD4
+#define F1C0_PAD16 F1C0_PAD8 F1C0_PAD8
+struct tSpatialSub_s00d9_f1c0 {                            // object embedded at creature +0xc0
+    F1C0_PAD16 F1C0_PAD16 F1C0_PAD16 F1C0_PAD8 F1C0_PAD2 F1C0_PAD   // slots 0 .. 0xe8
+    virtual void Slot_ec();                                // +0xec
+};
+struct tBrainEntry_s00d9_f1c0 {                            // object at brain +0x600 (id at +0x1a8)                            // object at brain +0x600 (id at +0x1a8)
+    void* CurrentId();                                     // 0x00bc9b10
+    bool  SetCurrent(void* pCreature);                     // 0x00bc9b20
+};
+bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block* a5, nSPBehaviorTree::behavior_memory_block* a6, float a7)
 {
-    int a = 0;
-    if (out) {
-        ((int*)out)[0] = 0;
-        ((int*)out)[1] = 0;
-        ((int*)out)[2] = 0;
-        ((int*)out)[3] = 0;
-        ((char*)out)[0x10] = 0;
+    nSPBehaviorTree::behavior_memory_block* pBlock = a5;
+    if (pBlock) {
+        pBlock->Data[0] = 0;
+        pBlock->Data[1] = 0;
+        pBlock->Data[2] = 0;
+        pBlock->Data[3] = 0;
+        ((char*)pBlock)[0x10] = 0;
     }
-    if (self) {
-        void** vt = *(void***)self;
-        a = ((int(__thiscall*)(void*, unsigned int))vt[3])(self, 0x4f176642);
+    nSPBehaviorTree::behavior_memory_block* pIface = 0;
+    if (self)
+        pIface = (nSPBehaviorTree::behavior_memory_block*)self->v0c(0x4f176642);
+    a5 = pIface;
+    tBrainEntry_s00d9_f1c0* pEntry = *(tBrainEntry_s00d9_f1c0**)(*(char**)((char*)self + 0xb4c) + 0x600);
+    unsigned int u = *(unsigned int*)((char*)pEntry + 0x1a8) & 0xbfffffff;
+    cSocialBand_s00d9_ec20* band;
+    if (u < (unsigned int)(((char*)g_SocialBandPool.mpEnd - (char*)g_SocialBandPool.mpBegin) / 0x210)) {
+        unsigned int* slot = (unsigned int*)((char*)g_SocialBandPool.mpBegin + u * 0x210);
+        unsigned char usedByte = (unsigned char)(*slot >> 31);
+        band = !(usedByte & 1) ? (cSocialBand_s00d9_ec20*)(slot + 1) : 0;
+    } else {
+        band = 0;
     }
-    int* brain = (int*)(*(int*)((char*)self + 0xb4c));
-    int* owner = (int*)((char*)brain[0x600/sizeof(int)]);   // +0x600
-    (void)owner;
-    /*
-     * NOTE: the exact owner probe is reconstructed below through named access.
-     */
+    if (a5) {
+        char* pCurrent = (char*)pEntry->CurrentId();
+        if (*(int*)(*(char**)(pCurrent + 0xb4c) + 0x1d8) != (int)0xb46e8803)
+            pEntry->SetCurrent(self);
+    }
+    ((tSpatialSub_s00d9_f1c0*)((char*)self + 0xc0))->Slot_ec();
+    tBandAspect_s00d9_f1c0* pAspect = band->mpTarget;
+    self->v84((int)pAspect, 0, 2);
+    pBlock->Data[1] = 0;
+    pBlock->Data[0] = 0;
     return true;
 }
 

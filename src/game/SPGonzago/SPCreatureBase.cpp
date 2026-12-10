@@ -368,7 +368,7 @@ struct F_a04990 { char  __thiscall f(int); };         // 0x00a04990
 struct F_a049f0 { float __thiscall f(int); };         // 0x00a049f0
 struct F_c232c0 { char  __thiscall f(); };            // 0x00c232c0
 struct F_bfc5f0 { void* __thiscall f(); };            // 0x00bfc5f0
-struct F_d00a70 { int   __thiscall f(); };            // 0x00d00a70
+struct F_d00a70 { int   __thiscall f(void*, void*, void*); };            // 0x00d00a70 (cRelationshipManager::ClampClassify)
 struct F_c04750 { void* __thiscall Call04750(); };      // 0x00c04750
 struct VQuery3 { virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void* Query(int); };
 struct F_d9b0   { void  __thiscall f(); };            // 0x00c0d9b0 (slice 117)
@@ -8864,24 +8864,97 @@ int __thiscall CCM_s00c0_ddb0::e680(int index)
 }
 
 // @ 0x00c0e6a0
+void* __cdecl PosseSim_Instance();                    // 0x00d539d0
+int __fastcall FUN_00d52df0(void* pPosse);                  // 0x00d52df0
+int __fastcall FUN_00d52e10(void* pPosse);                  // 0x00d52e10
+struct tOrderManager_e6a0 { int FindSlot(int, int, int, int); };   // 0x00bca0c0 (cAgentOrderManager::FindSlot)
+// the virtual slots this function calls (the objects' classes are not all known here)
+#define E6A0_CAT2(a, b) a##b
+#define E6A0_CAT(a, b) E6A0_CAT2(a, b)
+#define E6A0_PAD virtual void E6A0_CAT(pad_, __COUNTER__)();
+#define E6A0_PAD2 E6A0_PAD E6A0_PAD
+#define E6A0_PAD4 E6A0_PAD2 E6A0_PAD2
+#define E6A0_PAD8 E6A0_PAD4 E6A0_PAD4
+#define E6A0_PAD16 E6A0_PAD8 E6A0_PAD8
+class tSlot4c_e6a0 {
+public:
+    E6A0_PAD16 E6A0_PAD2 E6A0_PAD                          // slots 0 .. 0x48
+    virtual void* Slot4c();                                // +0x4c
+};
+class tCreatureSlots_e6a0 {
+public:
+    E6A0_PAD2 E6A0_PAD
+    virtual void* AsInterface(int interfaceId);            // +0x0c
+    E6A0_PAD16 E6A0_PAD16 E6A0_PAD8 E6A0_PAD8              // slots 4 .. 0xcc
+    virtual char IsAvatarSpecies();                        // +0xd0
+    virtual char IsBefriended();                           // +0xd4
+};
 int __thiscall CCM_s00c0_ddb0::e6a0()
 {
-    int u = 0;
-    if (this == 0) return 0;
-    char* pi = (char*)(*(void*(__thiscall**)(void*, int))((*(void***)this)[0xc / 4]))(this, 0x4f176642);
-    if (pi == 0) return 0;
-    if (!((F_c232c0*)pi)->f()) return 0;
-    void* nm = FUN_00b3d300();
-    void* gd = ((F_bfc5f0*)nm)->f();
-    void* a = (*(void*(__thiscall**)(void*, int))(*(void**)((char*)gd + 0x4c)))(gd, 1);
-    void* b = (*(void*(__thiscall**)(void*, void*))(*(void**)((char*)pi + 0x4c)))(pi, a);
-    void* rm = SP::RelationshipManager();
-    int relationLevel = ((F_d00a70*)rm)->f();
-    char c1 = (*(char(__thiscall**)(void*))((*(void***)this)[0xd4 / 4]))(this);
-    if (relationLevel == 1) { if (c1 == 0) return 3; }
-    else if (relationLevel == 2) { if (c1 == 0) return 2; }
-    else if (relationLevel == 3 && c1 == 0) return 1;
-    return u;
+    int result = 0;
+    if (this != 0) {
+        tSlot4c_e6a0* pInterface = (tSlot4c_e6a0*)((tCreatureSlots_e6a0*)this)->AsInterface(0x4f176642);
+        if (pInterface != 0 && ((F_c232c0*)pInterface)->f()) {
+            void* pTribe = SP_NounManager()->GetPlayerTribe();
+            int level = ((F_d00a70*)SP::RelationshipManager())->f(
+                pInterface->Slot4c(),
+                ((tSlot4c_e6a0*)pTribe)->Slot4c(),
+                (void*)1);
+            char befriended = ((tCreatureSlots_e6a0*)this)->IsBefriended();
+            switch (level) {
+            case 3:
+                if (befriended == 0)
+                    result = 1;
+                break;
+            case 2:
+                if (befriended == 0)
+                    result = 2;
+                break;
+            case 1:
+                if (befriended == 0)
+                    result = 3;
+                break;
+            }
+            return result;
+        }
+    }
+    int relation = RelationshipManager()->GetRelationship((const ResourceKey_s00c0_7480*)&mSpeciesKey,
+                                                          (cCreatureBase_s00c0_7480*)SP_NounManager()->GetAvatar(),
+                                                          (cCreatureBase_s00c0_7480*)this);
+    char isAvatarSpecies = ((tCreatureSlots_e6a0*)this)->IsAvatarSpecies();
+    char befriended = ((tCreatureSlots_e6a0*)this)->IsBefriended();
+    switch (relation) {
+    case 6:
+        if (SP_GetCurrentGameMode() == (void*)0x1654c01 || SP_GetCurrentGameMode() == (void*)0x1654c10) {
+            void* pPosse = PosseSim_Instance();
+            unsigned char flagByte = (unsigned char)(mGeneralFlags >> 8);
+            if ((flagByte & 1) == 0 && FUN_00d52df0(pPosse) != FUN_00d52e10(pPosse))
+                result = 4;
+        }
+        break;
+    case 4:
+        if (SP_GetCurrentGameMode() == (void*)0x1654c10 || (!isAvatarSpecies && !befriended))
+            result = 1;
+        break;
+    case 3:
+        if (SP_GetCurrentGameMode() == (void*)0x1654c10 || !befriended)
+            result = 2;
+        break;
+    case 2:
+    case 1:
+        if (SP_GetCurrentGameMode() == (void*)0x1654c10)
+            result = 0;
+        else if (!befriended)
+            result = 3;
+        break;
+    case 5:
+        if (SP_GetCurrentGameMode() == (void*)0x1654c10)
+            result = 0;
+        else if (((tOrderManager_e6a0*)mpModifiers)->FindSlot(2, 1, 0, 0) != -1)
+            result = 3;
+        break;
+    }
+    return result;
 }
 
 void* __cdecl FUN_00ac8960(void*);           // 0x00ac8960
