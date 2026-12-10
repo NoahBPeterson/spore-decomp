@@ -53,8 +53,6 @@ extern "C" void __cdecl FUN_00abbe70(void* io, void* p);                      //
 extern "C" void __cdecl FUN_00abbb80(void* io, void* p);                      // 0x00abbb80
 extern "C" void __cdecl FUN_00abbbf0(void* io, void* p);                      // 0x00abbbf0
 extern "C" void __cdecl FUN_00abbec0(void* io, void* p);                      // 0x00abbec0
-extern "C" void __cdecl FUN_00abbf20(void* dst, void* src);                   // 0x00abbf20
-extern "C" void __cdecl FUN_00abbf70(void* end, uint n, void* value);          // 0x00abbf70
 extern "C" void __cdecl FUN_00a6c7a0(int owner, int index, int* outCount, uint** outPtr, int** outCount2); // 0x00a6c7a0
 extern "C" void __cdecl FUN_00a9ae50(void* a, void* b);                       // 0x00a9ae50
 extern "C" void* __cdecl FUN_00ba7960(void* a, void* b, void* c);              // 0x00ba7960
@@ -99,6 +97,8 @@ struct Tmp28 { uint d0; void* ptr4; uint pad8[2]; void* b10; void* e14; void* c1
 struct Vec28 {
     E28* mpBegin; E28* mpEnd; E28* mpCapacity;
     void grow(uint index);
+    void FUN_00abbf20(void* dst, void* src);                  // 0x00abbf20 (ret 8)
+    void FUN_00abbf70(void* end, uint n, void* value);        // 0x00abbf70 (ret 12)
 };
 // @ 0x00abc1a0
 void Vec28::grow(uint index)
@@ -107,14 +107,14 @@ void Vec28::grow(uint index)
     if (index > (uint)count) {
         Tmp28 work;
         work.b10 = 0; work.e14 = 0; work.c18 = 0;
-        FUN_00abbf70(mpEnd, index - (uint)count, &work);
+        this->FUN_00abbf70(mpEnd, index - (uint)count, &work);
         if (work.ptr4 != 0) {
             if (*((uint*)work.ptr4 - 1) != 0)
                 EA_FREE(work.ptr4);
         }
         return;
     }
-    FUN_00abbf20((E28*)((char*)mpBegin + index * 0x28), mpEnd);
+    this->FUN_00abbf20((E28*)((char*)mpBegin + index * 0x28), mpEnd);
 }
 
 // =============================================================================================
