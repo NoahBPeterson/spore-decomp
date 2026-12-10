@@ -6450,6 +6450,7 @@ struct PropList_s0041_a0c0 {
     virtual void Release();          // +4
 virtual void v2();
 virtual void v3();
+virtual void v4();
     virtual void SetProp(uint32_t id, void* v);   // +0x14 (index 5)
     virtual void v6();
     virtual bool HasProp(uint32_t id);            // +0x1c (index 7)
@@ -6495,8 +6496,16 @@ struct BehaviorMessage {
     uint32_t pad34;
     uint32_t field38;
     inline MsgArg& Arg(int i) { return args[i]; }
+    void Init(int msgId);                    // 0x00423110
 };
-struct Variant_s0041_a0c0 { char data[16]; uint16_t flags; uint16_t type; };
+struct Variant_s0041_a0c0 {
+    char data[16]; uint16_t flags; uint16_t type;
+    void Assign(const Value& v);             // 0x00422f40
+    void Destruct(bool b);                   // 0x0093db80
+};
+struct Field13c_s0041_a0c0 {
+    void Copy(void* src);                    // 0x004535d0
+};
 struct AbilityIface { virtual void v0(); virtual void Release(); };
 ResMgr* __cdecl GetResMgr_s0041_a0c0();                 // 0x0067de30
 void** __fastcall OutPtr(void** pp);         // 0x0041d870
@@ -6504,17 +6513,13 @@ bool __cdecl PropGet(void* list, uint32_t id, void* out);    // 0x006a1250
 bool __cdecl IsUserCreature();               // 0x00461510 (placeholder name)
 Dispatcher_s0041_a0c0* __cdecl GetLoader();             // 0x0067dcd0
 void* __cdecl Deref(void** pp);              // 0x00422ab0
-void __fastcall CopyIt(void* dst, void* src);// 0x004535d0
-void __fastcall MsgInit(void* m, uint32_t id);   // 0x00423110
 MsgDispatcher* __cdecl GetMsgs();            // 0x0067dcc0
-void __fastcall ValueCopy(void* dst, void* src); // 0x00422f40
-void __fastcall ValueFree(void* v, int);     // 0x0093db80
 void __fastcall BehInit(void* m);            // 0x0040fd50
 void __fastcall MsgFree(void* m);            // 0x00421cf0
 bool __fastcall IsBusy(void* p);             // 0x00526430
 void* __cdecl Alloc(uint32_t sz, const char* name, int, int, int, int);  // 0x00f473a0
-void __fastcall Register(AbilityIface* a, uint32_t id, uint32_t key);   // 0x00418500
-void* __cdecl Fun401010(void* a, void* b, void* c);   // 0x00401010
+void* __stdcall Fun401010(void* a, void* b, void* c);   // 0x00401010
+extern "C" char g_13eb430[];             // 0x013eb430, "Editor"
 void __fastcall Fun4147b0(void* r);          // 0x004147b0
 struct EditorBake {
     EditorBake();
@@ -6530,7 +6535,7 @@ struct Part_s0041_a0c0 {
     uint16_t flags;       // +0x20
     char pad3[2];
     void* owner;          // +0x24
-    bool Bake();
+    bool Bake(int);                       // 0x0041a0c0
 };
 // ---- items of slice s0041a0c0 end
 
@@ -10634,10 +10639,9 @@ void Updater::Dispatch(void* cb)
 }
 
 // @ 0x0041a0c0
-bool Part_s0041_a0c0::Bake()
+bool Part_s0041_a0c0::Bake(int)
 {
     PropList_s0041_a0c0* A_s0041_a0c0; PropList_s0041_a0c0* B; PropList_s0041_a0c0* C;
-    EditorBake* ed;
     ResKey_s0041_a0c0 k71 = key.WithType(0x71);
     ResKey_s0041_a0c0 k62 = key.WithType(0x62);
     ResKey_s0041_a0c0 k3 = k62.WithC(1);
@@ -10657,7 +10661,7 @@ bool Part_s0041_a0c0::Bake()
                                 char* r1 = (char*)Deref((void**)&X);
                                 char* r2 = (char*)Deref((void**)&Y);
                                 if (r1 && r2)
-                                    CopyIt(r2 + 0x13c, *(void**)(r1 + 0x13c));
+                                    ((Field13c_s0041_a0c0*)(r2 + 0x13c))->Copy(*(void**)(r1 + 0x13c));
                             }
                         }
                     }
@@ -10670,7 +10674,7 @@ bool Part_s0041_a0c0::Bake()
                     B->SetProp(i + 0xf9efbb, A_s0041_a0c0->GetProp(i + 0xf9efbb));
             }
             BehaviorMessage m1;
-            MsgInit(&m1, 0xf62def);
+            m1.Init(0xf62def);
             m1.vtbl = vtMsg;
             m1.field38 = 0;
             m1.Arg(0).v = 0xb1b104;
@@ -10690,9 +10694,9 @@ bool Part_s0041_a0c0::Bake()
                     } else if (found[j]) {
                         Variant_s0041_a0c0 t;
                         t.flags = 0; t.type = 0; t.type = 0x20; t.flags = 2;
-                        ValueCopy(&t, &arr[j]);
+                        t.Assign(arr[j]);
                         C->SetProp(j + 0xf9efbb, &t);
-                        if (t.flags & 4) ValueFree(&t, 0);
+                        if (t.flags & 4) t.Destruct(false);
                     }
                 }
                 BehaviorMessage m2;
@@ -10714,11 +10718,11 @@ bool Part_s0041_a0c0::Bake()
     }
     if (IsBusy((char*)(*(char**)((char*)owner + 8)) + 0x98))
         return true;
-    void* mem = Alloc(0xc4, "Editor", 0, 0, 0, 0);
-    ed = mem ? new (mem) EditorBake() : 0;
+    void* mem = Alloc(0xc4, g_13eb430, 0, 0, 0, 0);
+    D* ed = mem ? new (mem) D() : 0;
     if (ed) ed->AddRef();
-    Register((AbilityIface*)ed, id, *(uint32_t*)&k62);
-    Register((AbilityIface*)ed, id, *(uint32_t*)&k3);
+    ((Loader*)ed)->LoadAll(id, *(uint32_t*)&k62);
+    ((Loader*)ed)->LoadAll(id, *(uint32_t*)&k3);
     Fun4147b0(Fun401010(owner, (char*)this + 0x1c, ed));
     if (ed) ed->Release();
     return true;
