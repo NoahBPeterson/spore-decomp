@@ -1446,7 +1446,7 @@ class cTrackedTree
 {
  public:
     cTrackedTree(const cTrackedTree& rSrc);   // 0x00b09510 (copy constructor, ret 4)
-    cTrackedTreeNode* First() const { return (cTrackedTreeNode*)mpAnchorBegin; }
+    cTrackedTreeNode* First() const;   // 0x00b09510
     cTrackedTreeNode* End() const { return (cTrackedTreeNode*)&mpAnchorBegin; }
     void Reset()
     {
