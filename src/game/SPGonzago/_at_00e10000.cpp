@@ -1545,7 +1545,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
                 caption.RangeInitialize(pCard->GetCaption());
                 FUN_00eebf90(pList, &caption);
                 if (((int)caption.mpCapacity - (int)caption.mpBegin & ~1) > 2 && caption.mpBegin != nullptr)
-                    operator delete(caption.mpBegin);
+                    operator_delete__(caption.mpBegin);
 
                 ((cMessageServer_e1dc80*)FUN_0067dcc0())->Post(0x73e46f6, &key, 0);
                 ((void (__thiscall*)(void*, void*))FUN_00c30fa0)(FUN_01021300(), &key);
