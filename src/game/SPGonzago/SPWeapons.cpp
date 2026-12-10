@@ -31,6 +31,7 @@ extern EA::Random::RandomLinearCongruential sMathRandom;  // 0x01601760
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVarListSerializer.h"
+#include "EA/Random/RandomLinearCongruential.h"
 
 // unnamed retail callees and globals (address in the comment)
 char gArtilleryProjectileSerializerList[0x440];   // zero-initialized serializer table
@@ -5636,7 +5637,7 @@ TObj::Iter TObj::FUN_00cb9780(void* pNodeParent, void** pValue, char bForceToLef
 // @ 0x00cb9810
 void TObj::FUN_00cb9810()
 {
-    void* mgr = FUN_00b3d240_s00cb_91d0();
+    void* mgr = SP_ToolManager();
     uint32_t state = *(uint32_t*)((char*)this + 0x530);
     TObj* loco = (TObj*)((char*)this + 0x34);
     if (state == 0) {
@@ -5747,27 +5748,55 @@ void* TObj::FUN_00cb9b90(uint8_t deleteFlags)
     return this;
 }
 
+struct RowMatrix3 { Vec3 r0, r1, r2; };
+RowMatrix3* Matrix3FromFacingAndUp(RowMatrix3* pOut, const Vec3* pFacing, const Vec3* pUp);   // 0x0069b440
+extern const RowMatrix3 g_169a9f4;                                                       // 0x0169a9f4
+// the placement record handed to an effect (slot 0x18): flags/count of what was set, a position, a scale, a rotation
+struct EffectPlacement {
+    uint16_t mFlags;
+    uint16_t mCount;
+    Vec3     mPos;
+    float    mScale;
+    RowMatrix3 mRot;
+};
+struct cFlakToolData {                                   // SP::cSPSpaceToolData at projectile +0x518
+    u8     mPad000[0x114];
+    void*  mpArea;                                       // +0x114
+    float  FUN_0104bdb0(void* pVector, int a, int b, int c);   // 0x0104bdb0 SP::cSPSpaceToolData::GetDamageArea
+    float  FUN_0104bdc0();                               // 0x0104bdc0 SP::cSPSpaceToolData::GetMaxDamage
+    float  FUN_00ce6940();                               // 0x00ce6940
+    unsigned int FUN_0104bf10();                         // 0x0104bf10
+    unsigned int FUN_0104bef0();                         // 0x0104bef0
+};
+struct cFlakObjVec {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void   FUN_00ad92d0();                               // 0x00ad92d0 eastl::vector<AutoRefCount<cSpatialObject>> dtor
+};
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+
 // @ 0x00cb9bd0
 void TObj::FUN_00cb9bd0()
 {
-    void* mgr = FUN_00b3d240_s00cb_91d0();
-    ObjVec vec;
+    void* mgr = SP_ToolManager();
+    cFlakObjVec vec;
     vec.mpBegin = 0;
     vec.mpEnd = 0;
     vec.mpCap = 0;
-    void* holder = *(void**)((char*)this + 0x518);
+    cFlakToolData* holder = *(cFlakToolData**)((char*)this + 0x518);
     if (holder == 0) {
-        FUN_00ad92d0(&vec);
+        vec.FUN_00ad92d0();
         return;
     }
 
     TObj* loco = (TObj*)((char*)this + 0x34);
-    float radius = FUN_0104bdb0(&vec, 0, 0, 0);
+    float radius = holder->FUN_0104bdb0(&vec, 0, 0, 0);
     void* hit = ((void*(__thiscall*)(void*, float))VF(loco, 0x2c))(loco, radius);
     ((void(__thiscall*)(void*, void*))VF(mgr, 0x48))(mgr, hit);
 
     int count = (int)((char*)vec.mpEnd - (char*)vec.mpBegin) >> 2;
-    char any = 0;
+    bool any = false;
     for (int i = 0; i < count; i++) {
         void* el = vec.mpBegin[i];
         if (el == 0) {
@@ -5777,45 +5806,43 @@ void TObj::FUN_00cb9bd0()
         if (filter == 0) {
             continue;
         }
-        void* holderObj = *(void**)((char*)holder + 0x114);
+        void* holderObj = holder->mpArea;
         void* tail = 0;
         if (holderObj != 0) {
             tail = ((void*(__thiscall*)(void*, uint32_t))VF(holderObj, 0xb8))(holderObj, 0x13f94d4);
         }
-        float* from = ((float*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
+        Vec3* from = ((Vec3*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
         TObj* fself = (TObj*)((char*)filter + 0x34);
-        float* to = ((float*(__thiscall*)(void*))VF(fself, 0x2c))(fself);
-        float dx = to[0] - from[0];
-        float dy = to[1] - from[1];
-        float dz = to[2] - from[2];
+        Vec3* to = ((Vec3*(__thiscall*)(void*))VF(fself, 0x2c))(fself);
+        float dx = to->x - from->x;
+        float dy = to->y - from->y;
+        float dz = to->z - from->z;
         float inv = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz));
-        float dir[3];
-        dir[0] = inv * dx;
-        dir[1] = dy * inv;
-        dir[2] = dz * inv;
+        Vec3 dir;
+        dir.x = inv * dx;
+        dir.y = dy * inv;
+        dir.z = dz * inv;
 
-        float lo = FUN_0104bdc0(holder);
-        float hi = FUN_00ce6940(holder);
-        double range = (double)(lo - hi);
-        double spread = RandomDoubleUniform(&gMathRandom) * range;
+        double range = (double)(holder->FUN_0104bdc0() - holder->FUN_00ce6940());
+        double spread = SP::sMathRandom.RandomDoubleUniform() * range;
         if (spread >= range) {
             spread = range;
         } else if (spread < 0.0) {
             spread = 0.0;
         }
 
-        void* effect = ((void*(__thiscall*)(void*, uint32_t, float*, void*))VF(this, 0x4c))(
-            this, 0, dir, tail);
-        float offset = (float)((double)FUN_00ce6940(holder) + spread);
+        void* effect = ((void*(__thiscall*)(void*, uint32_t, Vec3*, void*))VF(this, 0x4c))(
+            this, 0, &dir, tail);
+        float offset = (float)((double)holder->FUN_00ce6940() + spread);
         ((void(__thiscall*)(void*, float, void*))VF(filter, 0x18))(filter, offset, effect);
         if (*(uint32_t*)((char*)filter + 0x714) == 0) {
-            any = 1;
+            any = true;
         }
     }
 
-    unsigned int tag = FUN_0104bf10(holder);
-    if (any != 0) {
-        tag = FUN_0104bef0(holder);
+    unsigned int tag = holder->FUN_0104bf10();
+    if (any) {
+        tag = holder->FUN_0104bef0();
     }
 
     void* em = FUN_0067ddd0();
@@ -5823,30 +5850,27 @@ void TObj::FUN_00cb9bd0()
     void* ref = 0;
     char ok = ((char(__thiscall*)(void*, uint32_t, int, void**))VF(es, 8))(es, tag, 0, &ref);
     if (ok != 0) {
-        Rec rec;
-        rec.x = DAT_0169aa18;
-        rec.y = DAT_0169aa1c;
-        rec.flags0 = 0;
-        rec.z = DAT_0169aa20;
-        rec.cnt0 = 0;
-        rec.one = DAT_01485720;
-        ((TObj*)&rec.m[0])->F_0041cb40(&DAT_0169a9f4);
-        float* pl = ((float*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
-        rec.x = pl[0];
-        rec.y = pl[1];
-        rec.z = pl[2];
-        rec.flags0 |= 4;
-        rec.cnt0++;
-        float* pl2 = ((float*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
-        uint8_t tmp[0x10];
-        void* fr = ((void*(__thiscall*)(void*, void*, float*))VF(loco, 0x5c))(loco, tmp, pl2);
-        float mtmp[9];
-        float* mret = (float*)FUN_0069b440(mtmp, fr);
-        for (int i = 0; i < 9; i++) {
-            rec.m[i] = mret[i];
-        }
-        rec.flags1 |= 2;
-        rec.cnt1++;
+        EffectPlacement rec;
+        rec.mPos.x = DAT_0169aa18;
+        rec.mPos.y = DAT_0169aa1c;
+        rec.mFlags = 0;
+        rec.mPos.z = DAT_0169aa20;
+        rec.mCount = 0;
+        rec.mScale = DAT_01485720;
+        rec.mRot = g_169a9f4;
+        Vec3* pl = ((Vec3*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
+        rec.mPos.x = pl->x;
+        rec.mPos.y = pl->y;
+        rec.mPos.z = pl->z;
+        rec.mFlags |= 4;
+        rec.mCount++;
+        Vec3* up = ((Vec3*(__thiscall*)(void*))VF(loco, 0x2c))(loco);
+        Vec3 facing;
+        RowMatrix3 rot;
+        rec.mRot = *Matrix3FromFacingAndUp(
+            &rot, ((Vec3*(__thiscall*)(void*, Vec3*))VF(loco, 0x5c))(loco, &facing), up);
+        rec.mFlags |= 2;
+        rec.mCount++;
         ((void(__thiscall*)(void*, void*))VF(ref, 0x18))(ref, &rec);
         ((void(__thiscall*)(void*, int))VF(ref, 8))(ref, 0);
     }
