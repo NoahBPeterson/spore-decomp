@@ -723,6 +723,11 @@ struct ObjAB {
     ObjAB() { SubTag t; SubInit(t); Init(); }
 };
 void BadModelKey(ResKey* k, int n);   // 0x0068c700
+struct VerbIconList {
+    virtual void v0();
+    virtual void Release();           // +4
+};
+bool ComputeVerbIcons(const ResKey* key, VerbIconList** out);   // 0x004bafc0
 inline bool IsEditorGroup(uint32_t g) { return ((g >> 30) & 3) == 1; }
 struct cSpeciesProfile {
     CapsMap capsInfos;               // 0x0
@@ -824,6 +829,8 @@ struct cSpeciesProfile {
     bool m80c, m80d;
     ProfObjA m810, m878, m8e0, m948, m9b0;
     cSpeciesProfile(const ResKey& key, bool flag);
+    bool SetAnimatedKey(const ResKey* key);           // 0x004d4f10
+    bool UpdateFromIcons(VerbIconList* icons);        // 0x004d5020
 };
 // ---- items of slice s004d34f0 end
 
@@ -3972,8 +3979,24 @@ void SpeciesDB_Op3(void* self)
 { (void)self; }
 
 // @ 0x004d4f10
-void SpeciesDB_Op4(void* self)
-{ (void)self; }
+bool cSpeciesProfile::SetAnimatedKey(const ResKey* key)
+{
+    VerbIconList* icons = 0;
+    if (!ComputeVerbIcons(key, &icons)) {
+        bool failed = false;
+        if (icons)
+            icons->Release();
+        return failed;
+    }
+    animatedCreatureKey = *key;
+    animatedBabyKey = *key;
+    if (IsEditorGroup(animatedBabyKey.groupID))
+        BadModelKey(&animatedBabyKey, 1);
+    bool updated = UpdateFromIcons(icons);
+    if (icons)
+        icons->Release();
+    return updated;
+}
 
 // @ 0x004d8c10
 void SpeciesProfile_Update(void* a, int b)
