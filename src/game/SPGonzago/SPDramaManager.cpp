@@ -929,6 +929,9 @@ struct cDramaEventInstanceData_s00d5_0380 {
     void* FUN_00d4cf10(u32 a, u32 b);                       // 0x00d4cf10 (ret 8)
 };
 extern "C" void* __cdecl FUN_00d998d0(void* a, u32 b);  // 0x00d998d0
+extern "C" void  __cdecl FUN_00bc98f0(void* self, u32 a, u32 b);    // 0x00bc98f0
+extern "C" void* __cdecl FUN_00bc97f0(u32 a, u32 b, float c, u32 d); // 0x00bc97f0
+extern "C" void  __cdecl FUN_00d4e8e0(void* p);         // 0x00d4e8e0
 struct cBehaviorStimuli_s00d5_0380 {
     void* Find(u32 a, u32 b);                              // 0x00bc96a0 (ret 8)
     void* Add(u32 a, u32 b, float c, u32 d);               // 0x00bc97f0 (ret 0x10)
@@ -3449,8 +3452,8 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
         void* creature = *arr;
         void* bt = *(void**)((u8*)creature + 0xb4c);
         if (bt != 0) {
-            ((cBehaviorStimuli_s00d5_0380*)((u8*)bt + 8))->ClearAll(0, 0x4000);
-            void* stim = ((cBehaviorStimuli_s00d5_0380*)((u8*)bt + 8))->Add(0x20000, 0, kF_14853bc, 0);
+            FUN_00bc98f0((u8*)bt + 8, 0, 0x4000);
+            void* stim = FUN_00bc97f0(0x20000, 0, kF_14853bc, 0);
             if (stim != 0) {
                 *(u32*)((u8*)stim + 0xc) = 1;
             }
@@ -3462,7 +3465,7 @@ void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d50a40()
         cGameNounManager_s00d5_0380* nm = (cGameNounManager_s00d5_0380*)SP_NounManager();
         nm->RemoveNoun(r);
     }
-    ((cDramaSlotHolder*)&m_gdBegin5c)->FUN_00d4e8e0((cDramaRefObj***)&key);
+    FUN_00d4e8e0(&key);
 }
 
 // @ 0x00d50b80
