@@ -153,8 +153,6 @@ void*  FUN_00d998d0(void* h, uint32_t id);                                // 0xd
 void*  FUN_00d7d370(cSPCreatureBase* c, const Vec3* v);                   // 0xd7d370 cdecl
 void   FUN_00d7d4a0(void* iface, cSPCreatureBase* c);                     // 0xd7d4a0 cdecl
 void*  InterfaceCast(SpatialObj** ref);                                   // 0xd7cf90 cdecl
-bool   FUN_00c0f510(float v);                                             // 0xc0f510 cdecl
-void*  FUN_00c0f9b0(int id, float* out);                                  // 0xc0f9b0 cdecl
 Vec3*  normalized_safe(Vec3* out, const Vec3* in, float a, float b);      // 0x449c20 cdecl
 float  VectorLength(const Vec3* v);                                       // 0x40ae50 cdecl
 bool   Vector3_NotEqual(const Vec3* a, const Vec3* b);                    // 0x41dd30 cdecl
@@ -184,7 +182,9 @@ class cSPCreatureBase { public:
     void  PlayAnimation(uint32_t id, int a, int b);                           // 0xc12190
     bool  AnimationFinished(uint32_t id);                                     // 0xc123f0
     void* GetCurrentAnimationGUID();                                          // 0xc0e040
-    void  FUN_00c159c0(float v, int b);                                       // 0xc159c0
+    bool  IsSlotEmpty(uint32_t slot);                                             // 0xc0f510 (ret 4)
+    void* FindSlotByKey(int id, uint32_t* out);                                   // 0xc0f9b0 (ret 8)
+    uint8_t FUN_00c159c0(uint32_t a, uint32_t slot, bool b);                          // 0xc159c0 (ret 0xc)
 };
 
 template <class T> inline const T& mmax(const T& a, const T& b) { return a < b ? b : a; }
@@ -403,12 +403,12 @@ uint32_t FUN_00ec1830(cSPCreatureBase* c, int, uint32_t param_3, int, float para
         st->mState = 3;
         if (st->mpTarget == 0)
             return 0;
-        param_5 = 0.0f;
+        uint32_t slot = 0;
         if (found != -1) {
-            if (FUN_00c0f9b0(found, &param_5) != 0 && !FUN_00c0f510(param_5))
-                param_5 = 0.0f;
+            if (c->FindSlotByKey(found, &slot) != 0 && !c->IsSlotEmpty(slot))
+                slot = 0;
         }
-        c->FUN_00c159c0(param_5, 1);
+        c->FUN_00c159c0((uint32_t)st->mpTarget, slot, true);
         return 1;
     }
     case 2:
