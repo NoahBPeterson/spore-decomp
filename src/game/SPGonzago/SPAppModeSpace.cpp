@@ -4880,37 +4880,81 @@ void cAppModeSpace_s00fd_bd60::LoadNewGamePlanet()
 }
 
 // @ 0x00fdc340
-void UpdateSpaceGrid(cAppModeSpace_s00fd_bd60* pMode, float fRadius, const Vec3* pCenter)
+struct GridOwner_s00fd_c340 {
+    virtual void v00();   // slots 0 .. 0x5a
+};
+struct GridObject_s00fd_c340 {                        // an object the terrain sphere keeps in its grid
+    void*    mpOwner;                                 // +0x00
+    unsigned mFlags;                                  // +0x04
+    uint8_t  pad08[4];
+    float    mX, mY, mZ;                              // +0x0c
+    uint8_t  pad18[0x6c - 0x18];
+    float    mRadius;                                 // +0x6c
+    uint8_t  pad70[0x90 - 0x70];
+    void*    mpComponent;                             // +0x90 (a property holder)
+};
+struct GridProperty_s00fd_c340 {
+    char*    mpValue;                                 // +0x00 (or the value itself, see mFlags)
+    uint8_t  pad04[0x10 - 4];
+    uint8_t  mFlags;                                  // +0x10
+    uint8_t  pad11;
+    uint16_t mType;                                   // +0x12
+};
+struct PointerVec_s00fd_c340 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+};
+struct Obstacle_s00fd_c340 {
+    void SetFlag(bool on);                            // 0x00b73de0 (ret 4)
+};
+struct ObMgr_s00fd_c340 {
+    void QueryNear(const Vec3* center, float radius, unsigned mask, PointerVec_s00fd_c340* out);   // 0x00b7a1d0 (ret 0x10)
+};
+void* __cdecl FUN_00f48aa0();                         // 0x00f48aa0  GetActiveTerrainSphere
+void* __cdecl FUN_00b3d3c0();                         // 0x00b3d3c0  obstacle manager
+void UpdateSpaceGrid(const Vec3* pCenter, float fRadius)
 {
-    void* pGrid = GetTerrainSphere();
-    UpdateGridCells(pGrid, 0, fRadius);
-
-    int nCount = 0;
-    void* pCells = nullptr;
-    if (nCount > 0) {
-        for (int i = 0; i < nCount; ++i) {
-            void* pCell = ((void**)pCells)[i];
-            (void)pCell;
-            bool bInside = true;
-            float fDx = pCenter->mX - 0.0f;
-            float fDy = pCenter->mY - 0.0f;
-            float fDz = pCenter->mZ - 0.0f;
-            if (bInside) {
-                ResetGridHighlight();
-                if (fDx * fDx + fDy * fDy + fDz * fDz < fRadius * fRadius)
-                    DrawGridRing(0);
+    PointerVec_s00fd_c340 near;
+    void* sphere = FUN_00f48aa0();
+    GridObject_s00fd_c340** objects = 0;
+    int count = ((int (__thiscall*)(void*, GridObject_s00fd_c340***))(*(void***)sphere)[0xb0 / 4])(sphere, &objects);
+    int i;
+    for (i = 0; i < count; ++i) {
+        GridObject_s00fd_c340* obj = objects[i];
+        void* comp = obj->mpComponent;
+        if (comp != 0) {
+            GridProperty_s00fd_c340* prop;
+            bool found = ((bool (__thiscall*)(void*, unsigned, GridProperty_s00fd_c340**))(*(void***)comp)[0x24 / 4])(comp, 0x3f6d22a, &prop);
+            if (found && prop->mType == 1) {
+                char* value = (char*)prop;
+                if (prop->mFlags & 0x30)
+                    value = *(char**)prop;
+                if (*value != 0)
+                    continue;
             }
+        }
+        float dz = pCenter->mZ - obj->mZ;
+        float dx = pCenter->mX - obj->mX;
+        float dy = pCenter->mY - obj->mY;
+        float sum = obj->mRadius + fRadius;
+        float d2 = dz * dz + dx * dx + dy * dy;
+        if (sum * sum > d2) {
+            obj->mFlags &= ~1u;
+            ((void (__thiscall*)(void*, void*, int))(*(void***)obj->mpOwner)[0x16c / 4])(obj->mpOwner, obj, 0);
         }
     }
 
-    void* pOverlay = nullptr;
-    UpdateGridOverlay(fRadius, 0, pOverlay);
-    int nRings = 0;
-    for (int i = 0; i < nRings; ++i)
-        DrawGridRing(1);
-    if (pOverlay != nullptr)
-        operator_delete__(pOverlay);
-    (void)pMode;
+    i = 0;
+    near.mpBegin = 0;
+    near.mpEnd = 0;
+    near.mpCapacity = 0;
+    ((ObMgr_s00fd_c340*)FUN_00b3d3c0())->QueryNear(pCenter, fRadius, 0x18, &near);
+    int n = (int)(near.mpEnd - near.mpBegin);
+    for (; i < n; ++i)
+        ((Obstacle_s00fd_c340*)near.mpBegin[i])->SetFlag(true);
+    if (near.mpBegin && ((int*)near.mpBegin)[-1] != 0)
+        operator_delete__(near.mpBegin);
 }
 
 // @ 0x00fdc490
