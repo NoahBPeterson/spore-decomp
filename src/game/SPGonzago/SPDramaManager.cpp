@@ -778,11 +778,19 @@ public:
     void Clear();  // 0x00d4e950 (SP::cMeteorStrikeEvent::Clear)
 };
 }
+class cPropertyList_s00d5_0380;
+struct RaidMap { float* Index(float* key); };   // 0x00564a10
+struct NounMgrA4 { void* GetPlayerTribe(); };   // 0x00bfc5f0
+extern "C" void* __cdecl FUN_00b3d300();                             // 0x00b3d300
+typedef int (__thiscall *TribeSlotA4Fn)(void* self);
 namespace SP {
 class cTribeFoodRaidEvent_s00d4_e4a0 {
 public:
+    u8     pad000[0x40];
+    cPropertyList_s00d5_0380* mpPropList40;   // +0x40
+    RaidMap mRaidMap;                         // +0x44 (vector_map<unsigned, float>)
     void TriggerEvent();  // 0x00d4ee20 (SP::cTribeFoodRaidEvent::TriggerEvent)
-    void ShouldActivate();  // 0x00d4f0a0 (SP::cTribeFoodRaidEvent::ShouldActivate)
+    bool ShouldActivate();  // 0x00d4f0a0 (SP::cTribeFoodRaidEvent::ShouldActivate)
     void TickInactiveEvent(float dt);  // 0x00d4f260 (SP::cTribeFoodRaidEvent::TickInactiveEvent)
 };
 }
@@ -2855,6 +2863,7 @@ struct SlotView {
     SlotNode* mpEnd;
     char pad[0x14 - 8];
     unsigned char mSorted;
+    SlotNode* Insert(SlotNode* pos, const SlotNode* v);   // 0x00d4d9b0
 };
 SlotNode* __cdecl SlotLower(SlotNode* begin, SlotNode* end, unsigned* key, int sorted); // 0x00d01260
 void __cdecl SlotMove(SlotNode* src, SlotNode* end, SlotNode* dest); // 0x00a35070
@@ -2962,9 +2971,33 @@ void* __fastcall cDramaManagerCtor(void* this_, int unused)
 }
 
 // @ 0x00d4eb30
+struct SlotTmp {
+    unsigned key;
+    SP::cDramaRefObj* obj;
+    ~SlotTmp() { if (obj) obj->Release(); }
+};
 __declspec(noinline) SP::cDramaRefObj** __thiscall SP::cDramaSlotHolder::FUN_00d4eb30(SP::cDramaRefObj*** ppOutSlot)
 {
-    return (SP::cDramaRefObj**)ppOutSlot;
+    // vector_map<unsigned, ref-counted object>::operator[]: find the key, inserting an empty slot when absent.
+    SlotView* self = (SlotView*)this;
+    unsigned* key = (unsigned*)ppOutSlot;
+    SlotNode* first = self->mpBegin;
+    SlotNode* last = self->mpEnd;
+    SlotNode* it = SlotLower(first, last, key, self->mSorted);
+    if (it == last || *key < it->key) {
+        SlotTmp v;
+        v.key = *key;
+        v.obj = 0;
+        SlotNode* pos;
+        if (it != last && v.key < it->key)
+            pos = SlotLower(first, it, &v.key, self->mSorted);
+        else
+            pos = SlotLower(it, last, &v.key, self->mSorted);
+        if (pos == last || v.key < pos->key)
+            pos = self->Insert(pos, (const SlotNode*)&v);
+        return &pos->obj;
+    }
+    return &it->obj;
 }
 
 // @ 0x00d4ebe0
@@ -2996,15 +3029,73 @@ void __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::TriggerEvent()
 }
 
 // @ 0x00d4f0a0
-void __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::ShouldActivate()
+struct TribeCreature_a0 {
+    char _p000[0xc0];
+    void* mLoco;                     // +0xc0 (vtable pointer of the embedded locomotive object)
+    char _p0c4[0xb5e - 0xc4];
+    u8   mB5E;                       // +0xb5e
+    bool FUN_00c0b770();             // 0x00c0b770
+};
+struct TribeLoco_a0 { virtual void a00(); };
+struct TribeObj_a0 {
+    virtual void t00();
+};
+typedef int   (__thiscall *TribeA4Fn)(void* self);
+typedef float (__thiscall *TribeFloatFn)(void* self);
+typedef void* (__thiscall *TribeVecFn)(void* self);
+typedef float* (__thiscall *LocoPosFn)(void* self);
+bool __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::ShouldActivate()
 {
+    char* tribe = (char*)((NounMgrA4*)FUN_00b3d300())->GetPlayerTribe();
+    if (tribe == 0)
+        return false;
+    if (((TribeA4Fn)(*(void***)tribe)[0xa4 / 4])(tribe) <= 0)
+        return false;
+    void* tribeLoco = tribe + 0x120;
+    float* tp = ((LocoPosFn)(*(void***)tribeLoco)[0x2c / 4])(tribeLoco);
+    float reach = ((TribeFloatFn)(*(void***)tribe)[0x60 / 4])(tribe);
+    reach = reach * reach;
+    float** vec = (float**)((TribeVecFn)(*(void***)tribe)[0x90 / 4])(tribe);
+    TribeCreature_a0** it = (TribeCreature_a0**)vec[0];
+    TribeCreature_a0** end = (TribeCreature_a0**)vec[1];
+    for (; it != end; ++it) {
+        TribeCreature_a0* c = *it;
+        if (c->FUN_00c0b770() && c->mB5E == 0) {
+            void* loco = (char*)c + 0xc0;
+            float* cp = ((LocoPosFn)(*(void***)loco)[0x2c / 4])(loco);
+            float dx = cp[0] - tp[0];
+            float dy = cp[1] - tp[1];
+            float dz = cp[2] - tp[2];
+            if (reach > dz * dz + dy * dy + dx * dx) {
+                float zero = 0.0f;
+                int key = 0;
+                *mRaidMap.Index((float*)&key) = zero;
+                return false;
+            }
+        }
+    }
+    int key = 0;
+    union { u32 u; float f; } timerBits;
+    timerBits.u = *(u32*)mRaidMap.Index((float*)&key);
+    float timer = timerBits.f;
+    float thr = 0.0f;
+    Property_s00d5_0380* p;
+    if (mpPropList40 && mpPropList40->FindProperty(0xf95fa1d1, &p)) {
+        if (p->m_type12 == 0xd || p->m_type12 == 0x10) {
+            if (p->m_flags10 & 0x30)
+                thr = *p->mpData;
+            else
+                thr = *(float*)(p->m_type12 ? (char*)p : (char*)0);
+        } else {
+            thr = kF_15d9c6c;
+        }
+    }
+    if (timer > thr)
+        return true;
+    return false;
 }
 
 // @ 0x00d4f260
-struct RaidMap { float* Index(float* key); };   // 0x00564a10
-struct NounMgrA4 { void* GetPlayerTribe(); };   // 0x00bfc5f0
-extern "C" void* __cdecl FUN_00b3d300();                             // 0x00b3d300
-typedef int (__thiscall *TribeSlotA4Fn)(void* self);
 void __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::TickInactiveEvent(float dt)
 {
     RaidMap* map = (RaidMap*)((char*)this + 0x44);

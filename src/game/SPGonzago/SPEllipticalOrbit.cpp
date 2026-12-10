@@ -6,40 +6,115 @@
 
 // ---- items of slice s0138d560 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct PropertyDesc {
-    unsigned int name;   // +0x00  const char* (VA)
+    const char* name;    // +0x00
     unsigned int hash;   // +0x04
     unsigned int size;   // +0x08  byte size of the value
     unsigned int unk0c;  // +0x0c  uninitialised in the original
     unsigned int unk10;  // +0x10  uninitialised in the original
     unsigned int unk14;  // +0x14  uninitialised in the original
-    unsigned int fn0;    // +0x18
-    unsigned int fn1;    // +0x1c
-    unsigned int fn2;    // +0x20
-    unsigned int fn3;    // +0x24
-    unsigned int fn4;    // +0x28
-    unsigned int fn5;    // +0x2c
-    unsigned int fn6;    // +0x30
-    unsigned int fn7;    // +0x34
-    unsigned int fn8;    // +0x38
+    const void* fn0;    // +0x18
+    const void* fn1;    // +0x1c
+    const void* fn2;    // +0x20
+    const void* fn3;    // +0x24
+    const void* fn4;    // +0x28
+    const void* fn5;    // +0x2c
+    const void* fn6;    // +0x30
+    const void* fn7;    // +0x34
+    const void* fn8;    // +0x38
 };
 // ---- items of slice s0138d560 end
+
+extern "C" void FUN_00572810();   // 0x00572810
+extern "C" void FUN_0057ce00();   // 0x0057ce00
+extern "C" void FUN_00692ca0();   // 0x00692ca0
+extern "C" void FUN_00693090();   // 0x00693090
+extern "C" void FUN_006930b0();   // 0x006930b0
+extern "C" void FUN_006930f0();   // 0x006930f0
+extern "C" void FUN_00694fa0();   // 0x00694fa0
+extern "C" void FUN_00694fc0();   // 0x00694fc0
+extern "C" void FUN_00695010();   // 0x00695010
+extern "C" char g_14943f0[];
+extern "C" char g_14943f8[];
+extern "C" char g_1494404[];
+extern "C" char g_1494414[];
+extern "C" char g_1494424[];
+extern "C" void FUN_00ac8750();   // 0x00ac8750
+extern "C" void FUN_00ac8780();   // 0x00ac8780
+extern "C" void FUN_00ac88c0();   // 0x00ac88c0
+extern "C" void FUN_00ac88f0();   // 0x00ac88f0
+extern "C" void FUN_00acbb80();   // 0x00acbb80
+extern "C" void FUN_00acbba0();   // 0x00acbba0
+extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
+extern "C" void FUN_00b6e3a0();   // 0x00b6e3a0
+extern PropertyDesc g_15b4568[5];   // 0x015b4568
 
 // @ 0x01396110
 void init_15b4568()
 {
-    static const PropertyDesc desc[5] = {
-        { 0x1494424, 0x374176b, 0x00,  0,0,0, 0,0,
-          0x692ca0, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00 },
-        { 0x1494414, 0x3741796, 0x04,  0,0,0, 0,0,
-          0x692ca0, 0xb6e3a0, 0xac88c0, 0x6930f0, 0x695010, 0xb1fbf0, 0xacbba0 },
-        { 0x1494404, 0x3741811, 0x10,  0,0,0, 0,0,
-          0x692ca0, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80 },
-        { 0x14943f8, 0x374181f, 0x14,  0,0,0, 0,0,
-          0x692ca0, 0xb6e3a0, 0xac88c0, 0x6930f0, 0x695010, 0xb1fbf0, 0xacbba0 },
-        { 0x14943f0, 0x374182d, 0x20,  0,0,0, 0,0,
-          0x692ca0, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80 },
-    };
-    PropertyDesc* dst = (PropertyDesc*)0x15b4568;
-    for (int i = 0; i < 5; ++i)
-        dst[i] = desc[i];
+    PropertyDesc d;
+    d.name = g_1494424;
+    d.hash = 0x374176b;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00ac8750;
+    d.fn4 = (const void*)FUN_00ac8780;
+    d.fn5 = (const void*)FUN_00693090;
+    d.fn6 = (const void*)FUN_00694fa0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_0057ce00;
+    d.size = 0x00;
+    g_15b4568[0] = d;
+    d.name = g_1494414;
+    d.hash = 0x3741796;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00b6e3a0;
+    d.fn4 = (const void*)FUN_00ac88c0;
+    d.fn5 = (const void*)FUN_006930f0;
+    d.fn6 = (const void*)FUN_00695010;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_00acbba0;
+    d.size = 0x04;
+    g_15b4568[1] = d;
+    d.name = g_1494404;
+    d.hash = 0x3741811;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00572810;
+    d.fn4 = (const void*)FUN_00ac88f0;
+    d.fn5 = (const void*)FUN_006930b0;
+    d.fn6 = (const void*)FUN_00694fc0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_00acbb80;
+    d.size = 0x10;
+    g_15b4568[2] = d;
+    d.name = g_14943f8;
+    d.hash = 0x374181f;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00b6e3a0;
+    d.fn4 = (const void*)FUN_00ac88c0;
+    d.fn5 = (const void*)FUN_006930f0;
+    d.fn6 = (const void*)FUN_00695010;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_00acbba0;
+    d.size = 0x14;
+    g_15b4568[3] = d;
+    d.name = g_14943f0;
+    d.hash = 0x374182d;
+    d.fn0 = 0;
+    d.fn1 = 0;
+    d.fn2 = (const void*)FUN_00692ca0;
+    d.fn3 = (const void*)FUN_00572810;
+    d.fn4 = (const void*)FUN_00ac88f0;
+    d.fn5 = (const void*)FUN_006930b0;
+    d.fn6 = (const void*)FUN_00694fc0;
+    d.fn7 = (const void*)FUN_00b1fbf0;
+    d.fn8 = (const void*)FUN_00acbb80;
+    d.size = 0x20;
+    g_15b4568[4] = d;
 }

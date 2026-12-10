@@ -235,10 +235,10 @@ bool SP::CRY_TO_AVATAR_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int,
     if (avatar) {
         SP::Vec3* from = self->mLoco.GetPosition();
         SP::Vec3* to = avatar->mLoco.GetPosition();
-        float dx = to->x - from->x;
-        float dy = to->y - from->y;
         float dz = to->z - from->z;
-        float inv = 1.0f / sqrtf(dz * dz + dy * dy + dx * dx + SP::kEps_13ec4b8);
+        float dy = to->y - from->y;
+        float dx = to->x - from->x;
+        float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + SP::kEps_13ec4b8);
         SP::Vec3 dir;
         dir.x = dx * inv;
         dir.y = dy * inv;
