@@ -62,7 +62,7 @@ struct AtomicPair {
     int hi;
     void Init(int a, int b); // 0x0068c1b0
     __int64 Read() { return AtomicRead64((__int64*)this); }
-    __int64 SwapHead(int node, __int64 expected); // 0x006afc40
+    __declspec(noinline) __int64 SwapHead(int node, __int64 expected); // 0x006afc40
 };
 
 struct LockFreeNode {
@@ -141,8 +141,8 @@ struct AreaRec {
     void*    mpBuf;     // +0x10
     void*    mpStream;  // +0x14
     uint64_t SizeTaken(void* owner);             // 0x006b1000
-    uint64_t AddFromStream(int* ev);             // 0x006b0b80
-    uint64_t AddFromEvent(int* ev, uint32_t v);  // 0x006b0f40
+    __declspec(noinline) uint64_t AddFromStream(int* ev);             // 0x006b0b80
+    __declspec(noinline) uint64_t AddFromEvent(int* ev, uint32_t v);  // 0x006b0f40
     bool     CanRelease(void* owner);            // 0x006b10a0
 };
 
@@ -204,13 +204,13 @@ struct ResourceCache {
     void  A(Key* e, int v);                                 // 0x006b0ce0
     void  B(Key* e);                                        // 0x006b0d20
     void  C(Key* e);                                        // 0x006b0d60
-    void** InsertKey(void** out, uint32_t lo, uint32_t hi); // 0x006b0da0
+    __declspec(noinline) void** InsertKey(void** out, uint32_t lo, uint32_t hi); // 0x006b0da0
     void  Clear();                                          // 0x006b0e40
     void  Load();                                           // 0x006b14f0
     void  Refresh();                                        // 0x006b15b0
     void  Init();                                           // 0x006b17a0
     void  Shutdown();                                       // 0x006b1860
-    void  Touch(AreaListNode* it);                          // 0x006afe40
+    __declspec(noinline) void  Touch(AreaListNode* it);                          // 0x006afe40
     void  StartJob();                                       // 0x006afdd0
     void  Notify(CacheEvent* ev);                           // 0x006b18c0
     void  ReleaseArea(AreaListNode* it);                    // 0x006b19e0
@@ -527,13 +527,11 @@ char CacheKeyCheck::HasKey(int* p)
 // @ 0x006afc40
 __int64 AtomicPair::SwapHead(int node, __int64 expected)
 {
-    __int64* head = (__int64*)this;
-    unsigned lo = (unsigned)node;
-    unsigned hi = (unsigned)((unsigned __int64)expected >> 32);
-    hi = (hi | (unsigned)(node >> 31)) + 1;
-    __int64 nv = ((__int64)hi << 32) | lo;
-    __int64 old = _InterlockedCompareExchange64((volatile __int64*)head, nv, expected);
-    return (old & 0xFFFFFFFF00000000LL) | (unsigned __int64)(old == expected);
+    __int64 e = AtomicRead64(&expected);
+    unsigned hi = ((unsigned)((unsigned __int64)e >> 32) | (unsigned)(node >> 31)) + 1;
+    __int64 nv = ((__int64)hi << 32) | (unsigned)node;
+    __int64 old = _InterlockedCompareExchange64((volatile __int64*)this, nv, e);
+    return (old & 0xFFFFFFFF00000000LL) | (unsigned __int64)(old == e);
 }
 
 // @ 0x006afcb0
@@ -1145,6 +1143,12 @@ ResourceCacheDtor::~ResourceCacheDtor()
     Shutdown();
 }
 
+struct TraceScope {
+  CacheJobManager* mpMgr;
+  TraceScope() { mpMgr = SP_GetJobManager(); mpMgr->Enter(); }
+  ~TraceScope() { mpMgr->Exit(); }
+};
+
 // @ 0x006b1b80
 void ResourceCache::Update()
 {
@@ -1176,9 +1180,8 @@ void ResourceCache::Update()
       }
     } while (mLimit != 0);
   }
-  CacheJobManager* tracer = SP_GetJobManager();
-  tracer->Enter();
-  try {
+  TraceScope guard;
+  {
     if (job != 0) {
       int status = job->ContinueJob();
       if ((unsigned)(status - 7) <= 1) {
@@ -1210,7 +1213,5 @@ void ResourceCache::Update()
         }
       }
     }
-  } catch (...) {
   }
-  tracer->Exit();
 }

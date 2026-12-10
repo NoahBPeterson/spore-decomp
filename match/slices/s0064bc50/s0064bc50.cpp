@@ -487,52 +487,67 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self) {
 }
 
 
+typedef void (__thiscall *TC_Void)(void*);
+typedef void (__thiscall *TC_Int)(void*, int);
+typedef void (__thiscall *TC_IntInt)(void*, int, int);
+typedef void (__thiscall *TC_Ptr)(void*, void*);
+typedef void (__thiscall *TC_Ptr2)(void*, void*, void*);
+typedef unsigned int (__thiscall *TC_UInt)(void*);
+typedef bool (__thiscall *TC_BoolUIntInt)(void*, unsigned int, int);
+typedef bool (__thiscall *TC_BoolUInt)(void*, unsigned int);
+typedef bool (__thiscall *TC_BoolVoid)(void*);
+typedef unsigned long long (__thiscall *TC_Elapsed)(void*);
+extern "C" char g_1525840[];   // 0x01525840
+extern float g_13f9428;          // 0.001f
+
+static __forceinline bool AnyEntryBusy(cSPUIAssetBrowserLayout* self) {
+    for (unsigned i = 0; i < (unsigned)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
+        void* p = self->mpEntriesBegin[i].mpObject;
+        if (!p) continue;
+        unsigned int value = ((TC_UInt)VTableOf(p)[0x40 / 4])(p);
+        void* q = FUN_00401010();
+        if (!((TC_BoolUIntInt)VTableOf(q)[0x1c / 4])(q, value, 1)) {
+            q = FUN_00401010();
+            if (((TC_BoolUInt)VTableOf(q)[0x3c / 4])(q, value))
+                return true;
+        }
+    }
+    return false;
+}
+
 // @ 0x0064c400 ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z
 void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
     if (self->mActive) {
         if (self->mpSomethingC0)
-            FUN_00663350(self->mpSomethingC0, 0, delta);
+            ((TC_Int)FUN_00663350)(self->mpSomethingC0, delta);
         if (self->mpSomethingBC)
-            FUN_00655ed0(self->mpSomethingBC, 0, delta);
+            ((TC_Int)FUN_00655ed0)(self->mpSomethingBC, delta);
         if (self->mpSomething158)
-            ((VCall_Int)VTableOf(self->mpSomething158)[0x14 / 4])(self->mpSomething158, 0, delta);
+            ((TC_Int)VTableOf(self->mpSomething158)[0x14 / 4])(self->mpSomething158, delta);
         if (self->mpSomethingC8)
-            FUN_010829f0(self->mpSomethingC8, 0, delta);
+            ((TC_Int)FUN_010829f0)(self->mpSomethingC8, delta);
         if (self->mpAnimator)
-            FUN_007f63b0(self->mpAnimator);
+            ((TC_Void)FUN_007f63b0)(self->mpAnimator);
 
         if (self->mTimer > 0.0f) {
-            volatile float timerValue = self->mTimer;
-            volatile float scale = (float)0.001;
-            timerValue = timerValue - (float)(unsigned int)delta * scale;
-            self->mTimer = timerValue;
-            if (timerValue <= 0.0f && self->mpSomething84)
-                ((VCall_IntInt)VTableOf(self->mpSomething84)[0x7c / 4])(self->mpSomething84, 0, 1, 0);
+            self->mTimer = self->mTimer - (float)(unsigned int)delta * g_13f9428;
+            if (self->mTimer <= 0.0f && self->mpSomething84)
+                ((TC_IntInt)VTableOf(self->mpSomething84)[0x7c / 4])(self->mpSomething84, 1, 0);
         }
 
         if (self->mExpanded) {
-            bool busy = false;
-            for (int i = 0; !busy && i < (int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
-                void* p = self->mpEntriesBegin[i].mpObject;
-                if (!p) continue;
-                unsigned int value = ((VCall_UInt)VTableOf(p)[0x40 / 4])(p);
-                void* q = FUN_00401010();
-                if (!((VCall_Bool_UIntInt)VTableOf(q)[0x1c / 4])(q, 0, value, 1)) {
-                    q = FUN_00401010();
-                    busy = ((VCall_Bool_UInt)VTableOf(q)[0x3c / 4])(q, 0, value);
-                }
-            }
+            bool busy = AnyEntryBusy(self);
             if (!busy) {
-                FUN_00801380(FUN_0067cab0());
+                ((TC_Void)FUN_00801380)(FUN_0067cab0());
                 if (self->mpSomething80 && self->mpSomething5c) {
-                    ((VCall_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0, 1, self->mActive);
-                    ((VCall_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0, 0x40, 0);
+                    ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, self->mActive);
+                    ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0x40, 0);
                     if (self->mpSomething64)
-                        ((VCall_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, 0, self->mpSomething64);
+                        ((TC_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething64);
                     self->mField1f = 0;
                 }
                 self->mExpanded = 0;
-                FUN_0050f740(&self->mpVec2Begin, 0, self->mpVec2Begin, self->mpVec2End);
+                ((TC_Ptr2)FUN_0050f740)(&self->mpVec2Begin, self->mpVec2Begin, self->mpVec2End);
                 sub_64c280(self);
             }
         }
@@ -540,27 +555,27 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
         int timeout = 2000;
         if (self->mpSomething18)
             timeout = FUN_004e1c30(self->mpSomething18, 0x91756c5, 2000);
-        unsigned long long elapsed = FUN_0093a5e0(&self->mStopwatch);
+        unsigned long long elapsed = ((TC_Elapsed)FUN_0093a5e0)(&self->mStopwatch);
         if (elapsed > (unsigned long long)(long long)timeout) {
-            FUN_00801380(FUN_0067cab0());
+            ((TC_Void)FUN_00801380)(FUN_0067cab0());
             self->mStopwatch.f00 = 0;
             self->mStopwatch.f04 = 0;
             self->mStopwatch.f08 = 0;
             self->mStopwatch.f0c = 0;
             self->mField24e = 0;
             if (self->mpSomething80 && self->mpSomething5c) {
-                ((VCall_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0, 1, self->mActive);
-                ((VCall_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0, 0x40, 0);
+                ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, self->mActive);
+                ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0x40, 0);
                 if (self->mpSomething64)
-                    ((VCall_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, 0, self->mpSomething64);
+                    ((TC_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething64);
                 self->mField1f = 0;
             }
-            FUN_00809db0((char*)self + 4, (void*)0x1525840);
+            FUN_00809db0((char*)self + 4, g_1525840);
         }
     }
 
-    if (self->mpSomethingB8 && FUN_006428b0(self->mpSomethingB8) && !FUN_00642910(self->mpSomethingB8))
-        FUN_00644040(self->mpSomethingB8, 0, 0);
+    if (self->mpSomethingB8 && ((TC_BoolVoid)FUN_006428b0)(self->mpSomethingB8) && !((TC_BoolVoid)FUN_00642910)(self->mpSomethingB8))
+        ((TC_Int)FUN_00644040)(self->mpSomethingB8, 0);
 }
 // Out-parameter filled by the asset-view tracking vtable slot (dead otherwise).
 struct OutKey {

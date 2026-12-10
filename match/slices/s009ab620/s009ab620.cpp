@@ -746,12 +746,15 @@ void __fastcall FUN_009abe90(void* self, void* edxUnused, void* species,
 // --- EA::LimitStopwatch and the eastl map key helpers used by RestartTimer ---
 namespace EA {
 struct Stopwatch {
+  Stopwatch(int units, bool bStartImmediately);  // 0x0093a560
   int64_t mnStartTime;      // +0x00
   int64_t mnElapsedTime;    // +0x08
   int32_t mnUnits;          // +0x10
   float mfUnitsToSeconds;   // +0x14
 };
 struct LimitStopwatch : Stopwatch {
+  LimitStopwatch(int units, bool bStartImmediately) : Stopwatch(units, bStartImmediately) {}
+  void SetTimeLimit(uint32_t nLimit, bool bStartImmediately);  // 0x0093a480
   int64_t mnEndTime;        // +0x18  QPC tick deadline
 };
 }  // namespace EA
@@ -762,14 +765,8 @@ union LARGE_INTEGER_ {
 };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER_* t);
 
-// EA::Stopwatch::Stopwatch(int units, bool start) - __thiscall (ecx = this, ret 8).
-extern "C" void __fastcall FUN_0093a560(void* self, void* edxUnused, int units, int start);
-// EA::LimitStopwatch::SetTimeLimit(unsigned limit, bool restart) - __thiscall (ret 8).
-extern "C" void __fastcall FUN_0093a480(void* self, void* edxUnused, uint32_t limit, int restart);
-// eastl::map::lower_bound(key): writes the first node >= key into *out (ecx = map, ret 8).
-extern "C" void __fastcall FUN_009aa500(void* map, void* edxUnused, void** out, const void* key);
-// baked_anim_cache_key::operator=(const key&) (ecx = destination, ret 4).
-extern "C" void __fastcall FUN_009aa770(void* lhs, void* edxUnused, const void* rhs);
+extern "C" void FUN_009aa500();   // eastl::map::lower_bound(out, key), thiscall (ecx = map), ret 8
+extern "C" void FUN_009aa770();   // baked_anim_cache_key::operator=(const key&), thiscall (ecx = destination), ret 4
 
 // @ 0x009AC130
 // RestartTimer: walks mBakedAnimCache from mLastUpdatedKey under an EA::LimitStopwatch,
@@ -781,48 +778,40 @@ bool __fastcall RestartTimer(void* self, void* edxUnused, float seconds) {
   using namespace nSPCreatureAnim;
   baked_anim_manager* mgr = (baked_anim_manager*)self;
 
-  // The budget is rounded (fistp, round-half-to-even) to whole microseconds; SetTimeLimit only
-  // keeps the low 32 bits.
-  // EA's budget conversion: the microsecond count is rounded (fistp, round-half-to-even) to an
-  // int64; SetTimeLimit only keeps the low 32 bits.  A C cast would go through __ftol2, which
-  // truncates, so the conversion is written out.
+  // EA's budget conversion: the microsecond count is rounded (fld; fistp, round-half-to-even) to an
+  // int64; SetTimeLimit only keeps the low 32 bits.  A C cast would go through __ftol2, which truncates.
   float usec = seconds * 1000000.0;
-  int64_t ticks;
-  __asm {
-    fld dword ptr [usec]
-    fistp qword ptr [ticks]
-  }
+  int64_t ticks = X87RoundToInt64(usec);
 
-  EA::LimitStopwatch sw;
-  FUN_0093a560(&sw, 0, 3, 0);
-  FUN_0093a480(&sw, 0, (uint32_t)ticks, 1);
+  EA::LimitStopwatch sw(3, false);
+  sw.SetTimeLimit((uint32_t)ticks, true);
 
   void* it;
-  FUN_009aa500(&mgr->mBakedAnimCache, 0, &it, &mgr->mLastUpdatedKey);
+  ((void(__thiscall*)(void*, void**, const void*))FUN_009aa500)(&mgr->mBakedAnimCache, &it, &mgr->mLastUpdatedKey);
   baked_cache_node* end = (baked_cache_node*)&mgr->mBakedAnimCache.mAnchor;
   if (it == end)
     it = mgr->mBakedAnimCache.mAnchor.mpNodeLeft;
 
-  char flag = 0;
+  bool flag = false;
   void* first = it;
   bool updated = false;
   for (;;) {
     if (it == end) {
-      flag = 1;
+      flag = true;
       break;
     }
     baked_cache_node* node = (baked_cache_node*)it;
     baked_animation* anim = (baked_animation*)node->val.mpBaked;
     uint32_t endFrame = anim->mpData ? *(uint32_t*)((char*)anim->mpData + 0x10) : 0;
     if (anim->field_04 != endFrame) {
-      FUN_009abbb0(self, 0, &it);
+      ((void*(__thiscall*)(void*, void**))FUN_009abbb0)(self, &it);
       updated = true;
     }
     it = RBTreeIncrement((rbtree_node_base*)it);
     if (it == end)
       it = mgr->mBakedAnimCache.mAnchor.mpNodeLeft;
     if (it == first && !updated) {
-      flag = 0;
+      flag = false;
       break;
     }
     LARGE_INTEGER_ now;
@@ -830,11 +819,11 @@ bool __fastcall RestartTimer(void* self, void* edxUnused, float seconds) {
     updated = false;
     int64_t left = sw.mnEndTime - now.QuadPart;
     if (left < 0) {
-      flag = 1;
+      flag = true;
       break;
     }
   }
   if (it != end)
-    FUN_009aa770(&mgr->mLastUpdatedKey, 0, (char*)it + 0x10);
+    ((void(__thiscall*)(void*, const void*))FUN_009aa770)(&mgr->mLastUpdatedKey, (char*)it + 0x10);
   return flag != 0;
 }

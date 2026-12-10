@@ -2,7 +2,7 @@
 // Module flags: /O2 /MD /Gy /TP (no /arch:SSE, no /EHsc).
 #include <intrin.h>
 #include "s006414e0.h"
-extern "C" void* memmove(void*, const void*, size_t);
+extern "C" void* memcpy(void*, const void*, size_t);
 
 struct cSPAssetData {
     virtual int v00(); virtual int v01(); virtual int v02(); virtual int v03(); virtual int v04();
@@ -169,12 +169,11 @@ struct TmpVec {   // small pooled array with a size header at [-1]
     ~TmpVec() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
 bool FUN_004f5720(cBlueprintB* b, TmpVec* out);          // 0x004F5720 (cdecl)
-char FUN_004f3d60(cColor4 a, cColor4 b);                 // 0x004F3D60 (cdecl, two 16-byte structs by value)
-extern cColor4 gColorA, gColorB, gColorC;                // 0x015DA8E0, 0x015DAB18, 0x015DA80C
+bool FUN_004f3d60(cColor4 a, cColor4 b);                 // 0x004F3D60 (cdecl, two 16-byte structs by value)
+extern cColor4 g_15da8e0, g_15dab18, g_15da80c;           // g_15da8e0, g_15dab18, g_15da80c
 void* FUN_0067dea0();                                    // 0x0067DEA0 (cdecl)
 struct cInfoRec { uint32_t pad; int mValue; };           // +4: int
-struct cInfoMgr { cInfoRec* FUN_007db5e0(); };           // 0x007DB5E0
-cInfoMgr* FUN_0067dea0(uint32_t x);
+struct cInfoMgr { cInfoRec* FUN_007db5e0(uint32_t x); };  // 0x007DB5E0 (thiscall, ret 4)
 void* operator new[](size_t);
 void operator delete[](void* p);
 
@@ -210,11 +209,12 @@ struct FixedVec5 {   // eastl::fixed_vector<T*, 5> (0x2C bytes)
             operator delete(mpBegin);
     }
     void DoInsertValue(void** pos, void** val);   // 0x0060A600
+    void ReserveVec(int n);                       // 0x00642070
     void clear()
     {
         void** first = mpBegin;
         void** last = mpEnd;
-        memmove(first, last, (size_t)((char*)last - (char*)last));
+        memcpy(first, last, (size_t)((char*)last - (char*)last));
         mpEnd += -(last - first);
     }
 };
@@ -242,7 +242,6 @@ struct cTimelineSporepediaCardData : cCardBaseA, cCardBaseB, cCardBaseC {
     bool FUN_00641fa0();
     IRefCounted* FUN_00641fd0();   // returns the loaded resource (0x30 key)
     void FUN_00642230(IResource* res);
-    void ReserveVec(int n);   // 0x00642070
 };
 
 // @ 0x00642100
@@ -515,21 +514,21 @@ void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
                 mField28 = bRef.mpObject->mField18;
                 cColor4 col;
                 bRef.mpObject->FUN_004babe0(&col, 1);
-                mb25 = FUN_004f3d60(col, gColorA);
-                mb24 = FUN_004f3d60(col, gColorB);
-                mb26 = FUN_004f3d60(col, gColorC);
+                mb25 = FUN_004f3d60(col, g_15da8e0);
+                mb24 = FUN_004f3d60(col, g_15dab18);
+                mb26 = FUN_004f3d60(col, g_15da80c);
                 TmpVec vec;
                 if (FUN_004f5720(bRef.mpObject, &vec)) {
-                    ReserveVec((int)(vec.mpEnd - vec.mpBegin));
+                    mVec.ReserveVec((int)(vec.mpEnd - vec.mpBegin));
                     for (uint32_t i = 0; i < (uint32_t)(vec.mpEnd - vec.mpBegin); ++i) {
                         void** pos = mVec.mpEnd;
-                        void* v = (void*)vec.mpBegin[i];
+                        void** pv = (void**)&vec.mpBegin[i];
                         if (pos < mVec.mpCapacity) {
                             mVec.mpEnd = pos + 1;
                             if (pos)
-                                *pos = v;
+                                *pos = *pv;
                         } else
-                            mVec.DoInsertValue(pos, &v);
+                            mVec.DoInsertValue(pos, pv);
                     }
                 }
             }
@@ -544,7 +543,7 @@ void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
     if (FUN_0067dea0()) {
         for (uint32_t i = 0; i < (uint32_t)(mVec.mpEnd - mVec.mpBegin); ++i) {
             uint32_t x = (uint32_t)mVec.mpBegin[i];
-            cInfoRec* r = FUN_0067dea0(x)->FUN_007db5e0();
+            cInfoRec* r = ((cInfoMgr*)FUN_0067dea0())->FUN_007db5e0(x);
             if (r) {
                 int* q = &r->mValue;
                 if (r->mValue < mField6c)

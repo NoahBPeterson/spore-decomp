@@ -702,17 +702,17 @@ void MatX::Rotate(float a)
 {
     float s = sinf(a);
     float c = cosf(a);
+    float ns = -s;
     float v14 = r14, v18 = r18, v1c = r1c;
-    float v20 = r20, v24 = r24, v28 = r28;
     float v2c = r2c, v30 = r30, v34 = r34;
     r2c = v2c * c + v14 * s;
     r30 = v30 * c + v18 * s;
     r34 = v34 * c + v1c * s;
     flags |= 2;
     count = (uint16_t)(count + 1);
-    r14 = v14 * -s + v20 * c;
-    r18 = v18 * -s + v24 * c;
-    r1c = v1c * -s + v28 * c;
+    r14 = v2c * ns + v14 * c;
+    r18 = v30 * ns + v18 * c;
+    r1c = v34 * ns + v1c * c;
 }
 
 // @ 0x006b9190
@@ -1023,7 +1023,7 @@ void XForm2::SetB(int a, int b)
         rot = *r;
         flags = (uint16_t)(flags | 2);
     } else {
-        FUN_006ba620(&rot, (float*)r);
+        FUN_006ba620_ext(&rot, (float*)r);
     }
 
     float u = m4, v = m8, w = mc;
