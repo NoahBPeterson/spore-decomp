@@ -6,6 +6,7 @@
 extern "C" char g_147adf8[];
 
 #include "game/types.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cCity.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -5547,9 +5548,7 @@ void FUN_00d3c3b0()
     }
 }
 
-struct cUIWindowStub {};
-struct cLayoutStub { cUIWindowStub* FUN_008105b0(int id, char flag); };       // 0x008105b0 (pops 8)
-struct cLayoutHolderStub { cLayoutStub* FUN_0093b6c0(); };                    // 0x0093b6c0
+struct cLayoutHolderStub { cSPUILayout* FUN_0093b6c0(); };                    // 0x0093b6c0
 struct cUIRootStub { char pad00[0x58]; cLayoutHolderStub* mpHolder58; };
 struct cUIOwnerStub { char pad00[0x68]; cUIRootStub* mpUi68; };
 struct cMinimapAllocStub { cMinimapWin* FUN_00e0fc90(int w, int h, const Vec3* b, const Vec3* a, float f, int n); };   // 0x00e0fc90 (pops 24)
@@ -5562,8 +5561,8 @@ void FUN_00d3c430()
     // NOTE: the original builds the minimap window and the name banner.  The minimap
     // creation and the layout lookups follow retail; the banner text part is the
     // vtable-call tail.
-    cLayoutStub* layout = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    cUIWindowStub* win = layout->FUN_008105b0(0x190722e, 1);
+    cSPUILayout* layout = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
+    EA::UTFWin::IWindow* win = layout->FindWindowByID(0x190722e, true);
     const float* r = ((const float*(__thiscall*)(void*))(*(void***)win)[0x38 / 4])(win);
     int w = SseFloorToInt(r[2] - r[0]);
     int h = SseFloorToInt(r[3] - r[1]);
@@ -5586,8 +5585,8 @@ void FUN_00d3c430()
     ((void(__thiscall*)(void*, void*))(*(void***)win)[0xd8 / 4])(win, g_minimap != 0 ? (char*)g_minimap + 4 : 0);
     g_minimap->FUN_00e0be50();
 
-    cLayoutStub* layout2 = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
-    cUIWindowStub* win2 = layout2->FUN_008105b0(0x562a0f7, 1);
+    cSPUILayout* layout2 = ((cUIOwnerStub*)gStrategy)->mpUi68->mpHolder58->FUN_0093b6c0();
+    EA::UTFWin::IWindow* win2 = layout2->FindWindowByID(0x562a0f7, true);
     if (win2 != 0) {
         char* ui = (char*)((cUIOwnerStub*)gStrategy)->mpUi68;
         ((void(__thiscall*)(void*, void*))(*(void***)win2)[0x104 / 4])(win2, ui != 0 ? ui + 0x38 : 0);
