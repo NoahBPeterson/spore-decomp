@@ -56,6 +56,8 @@ struct QueryResult {
 // ---------------------------------------------------------------------------
 // cTriggerMgr (working name; layout from the disassembly)
 // ---------------------------------------------------------------------------
+struct ObjPtrVec { void DoInsertValue(void** position, void* const& value); };   // 0xaea5d0
+
 struct cTriggerMgr {
     char pad_000[0x28];
     uint8_t f028, f029, f02a, f02b;
@@ -237,9 +239,7 @@ void cTriggerMgr::FUN_00ae0a80(int a1, int a2)
                 p->v000();
         }
     } else {
-        extern void FUN_00aea5d0(int* vecEnd, int* value); // 0xaea5d0
-        FUN_00aea5d0(end, (int*)&p);
-        p = (VObj*)p;
+        ((ObjPtrVec*)v)->DoInsertValue((void**)end, (void*&)p);
     }
 
     if (p != 0)
@@ -256,7 +256,13 @@ struct EventLogObj {
     void RemoveEvent(int id, int zero);                               // 0xdd6d10
 };
 struct PropMgr {
-    int v02c(void* a, void* b, void** out);                           // +0x2c
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual int v02c(void* a, void* b, void** out);                   // +0x2c
+};
+struct PropValue {
+    char* GetBool();                                                  // 0x41e920
 };
 struct PObj {
     virtual int p00(); virtual int p01(); virtual int p02(); virtual int p03();
@@ -275,7 +281,6 @@ extern PropMgr*     __cdecl PropertyManager_();                       // 0x67de3
 extern cTriggerMgr* __cdecl GetTriggerMgr_();                         // 0xb3d4d0
 extern int  __cdecl GetPropertyAsUint32_(void* prop, int id, int* out); // 0x4af210
 extern int  __cdecl GetPropertyAsString8_(void* prop, int id, void* out); // 0x6a13b0
-extern char* __cdecl FUN_0041e920(void* p);                           // 0x41e920
 extern "C" int __cdecl strcmp(const char*, const char*);
 
 bool __cdecl FUN_00ae0b80(int param_1)
@@ -338,7 +343,7 @@ bool __cdecl FUN_00ae0b80(int param_1)
     if (sp4 != 0) {
         void* out = 0;
         if (sp4->p09(0x48f914e, &out)) {
-            if (*(short*)((char*)out + 0x12) == 1 && *FUN_0041e920(out) == 0)
+            if (*(short*)((char*)out + 0x12) == 1 && *((PropValue*)out)->GetBool() == 0)
                 remove = false;
         }
     }

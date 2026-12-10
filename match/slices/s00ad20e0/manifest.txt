@@ -5,3 +5,4 @@ slices/s00ad20e0/s00ad20e0.cpp  ?FUN_00ad2650@@YA_NPAX0@Z   00ad2650  /O2 /MD /G
 slices/s00ad20e0/s00ad20e0.cpp  ?FUN_00ad2750@@YIPAXPAX@Z   00ad2750  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ad20e0/s00ad20e0.cpp  ?InitAt@tNavigationGoal@@QAEPAU1@PAMMM@Z  00ad29d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ad20e0/s00ad20e0.cpp  _FUN_00ad2910  00ad2910  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ad20e0/s00ad20e0.cpp  _FUN_00ad2880  00ad2880  /O2 /MD /Gy /TP /arch:SSE /fp:fast
