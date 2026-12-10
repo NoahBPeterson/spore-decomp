@@ -1341,7 +1341,7 @@ struct XF {
     void  FUN_00a2ac20(void* a, void* b);
     void  FUN_00a2af30(void* a, void* b);
     void  FUN_00a22220(uint n);
-    void  AutoRef_op(void* p);
+    void  AutoRef_op(void* p);                       // 0x00b5f950
     void* DoInsertValue(void* a, void* b, void* c);
     int   DoFreeNodes(void* a, void* b);
     void  DoNukeSubtree(void* a);
@@ -1435,7 +1435,7 @@ struct FxRef2 {  // AutoRefCount with out-of-line assignment (0x00b5f950)
         if (p)
             ObjRelease(p);
     }
-    void Assign(void* o);
+    void Assign(void* o);   // 0x00b5f950
 };
 struct Stopwatch_s00a2_e650 {
     unsigned __int64 mnStartTime;
@@ -1507,7 +1507,7 @@ struct LIter {
 struct List3 {  // at +0x157438
     void Begin_(LIter* out);               // 0x00a21c70
     void End_(LIter* out);                 // 0x00a21c90
-    void Insert(LPair** pp);               // 0x00a21cb0
+    void* Insert(void** out, void* where, void* node);   // 0x00a21cb0 (ret 0xc; ecx unused)
 };
 bool __cdecl MatchEntry(void* entry, bool flag, void* g48);  // 0x00a20df0
 struct Props {
@@ -10119,11 +10119,8 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
         if (!VCALL(bool(__thiscall*)(MgrBase*, unsigned, unsigned, int, void**), this, 0x84)(this, name, id, g38,
                                                                                                ve.AsPP()))
             return false;
-        LPair pr;
-        pr.cur = c;
-        pr.ve = ve.p;
-        LPair* pp = &pr;
-        l3.Insert(&pp);
+        void* inserted;
+        l3.Insert(&inserted, c, ve.p);
 
         if (AT(bool, this, 0x95)) {
             VCALL(void(__thiscall*)(void*, int, int, float, int), ve.p, 0x1c)(ve.p, 1, 0, -1.0f, 1);
