@@ -65,7 +65,7 @@ extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 
 // ---- items of slice s007a41c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  EXT_6de350(...);
-extern "C" void  EXT_6ec4a0(...);
+struct PtrVecRaw { void PushBackSlow(void* pos, const void* val); };   // 0x006ec4a0 (thiscall, ret 8)
 extern "C" void* EXT_720200(...);
 extern "C" void  EXT_762a00(...);
 extern "C" void  EXT_762a30(...);
@@ -74,8 +74,8 @@ extern "C" void  EXT_cc8b50(...);
 extern "C" void  EXT_f47380(...);
 extern "C" void* EXT_f473a0(...);
 extern "C" void* FUN_011f3620(...);
-extern "C" void  EXT_11f36a0();
-extern "C" void  EXT_11f4fd0(...);
+struct VertexBufferRaw { void Unlock(); };                      // 0x011f36a0 (thiscall)
+struct IndexBufferRaw { void Unlock(void* out); };               // 0x011f4fd0 (thiscall, ret 4)
 extern "C" void* FUN_00762b70(...);
 typedef unsigned char  u8;
 typedef unsigned int   u32;
@@ -356,12 +356,12 @@ void cStaticBuffer::Flush()
     SnapshotPending();
   }
   if (mVecA.mUnk0c != 0) {
-    EXT_11f36a0();
+    ((VertexBufferRaw*)(size_t)mVecA.mUnk0c)->Unlock();
     if (mVertexBuffers.mpEnd < mVertexBuffers.mpCapacity) {
       *(u32*)mVertexBuffers.mpEnd = mVecA.mUnk0c;
       mVertexBuffers.mpEnd = (MeshElement*)((char*)mVertexBuffers.mpEnd + 4);
     } else {
-      EXT_6ec4a0(mVertexBuffers.mpEnd, &mVecA.mUnk0c);
+      ((PtrVecRaw*)&mVertexBuffers)->PushBackSlow(mVertexBuffers.mpEnd, &mVecA.mUnk0c);
     }
     mVecA.mUnk0c = 0;
     mVecA.mUnk14 = 0;
@@ -369,12 +369,12 @@ void cStaticBuffer::Flush()
     mVecA.mUnk08 = 0;
   }
   if (mUnk28 != 0) {
-    EXT_11f4fd0(&mDrawVector.mpEnd);
+    ((IndexBufferRaw*)(size_t)mUnk28)->Unlock(&mDrawVector.mpEnd);
     if (mDrawVector.mpBegin < mDrawVector.mpCapacity) {
       *(u32*)mDrawVector.mpBegin = mUnk28;
       mDrawVector.mpBegin = (MeshElement*)((char*)mDrawVector.mpBegin + 4);
     } else {
-      EXT_6ec4a0(mDrawVector.mpBegin, &mUnk28);
+      ((PtrVecRaw*)&mDrawVector)->PushBackSlow(mDrawVector.mpBegin, &mUnk28);
     }
     mUnk28 = 0;
     mDrawVector.mpEnd = 0;
