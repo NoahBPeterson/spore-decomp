@@ -83,6 +83,7 @@ extern "C" char vtbl_TexMgr4[];                     // 0x0141aab8
 extern "C" char vtbl_EditorResource[];              // 0x013eb938
 extern "C" char vtbl_ImageTmp[];                    // 0x013ef094
 
+extern const char gTextureAllocFile[];
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
@@ -554,7 +555,7 @@ public:
     int               mArenaTextureCount;        // +0x150
 };
 
-extern "C" void __fastcall FUN_007aa430(TextureManagerImpl* self, int unused, cTextureAsyncInfo* pInfo); // 0x007aa430
+extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, int unused, cTextureAsyncInfo* pInfo); // 0x007aa430
 
 struct DqIterB {
     int*  cur;
@@ -1207,7 +1208,7 @@ char JobSlots::Transfer(int param_2)
 }
 
 // @ 0x007aa430
-extern "C" void __fastcall FUN_007aa430(TextureManagerImpl* self, int dummy, cTextureAsyncInfo* pInfo)
+extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, int dummy, cTextureAsyncInfo* pInfo)
 {
     (void)dummy;
     JobSlotGroup* slots = (JobSlotGroup*)pInfo;
@@ -1625,7 +1626,7 @@ void TextureManagerImpl::StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo)
 {
     cJob* pLoad = *(cJob**)&pInfo->mLoad;
     if (pLoad == 0) {
-        FUN_007aa430(this, 0, pInfo);
+        FinishBackgroundLoadImpl(this, 0, pInfo);
         return;
     }
     pLoad->AddRef();
@@ -1634,7 +1635,7 @@ void TextureManagerImpl::StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo)
     pLoad->Wait();
     mMutex.Lock(g_MutexAttribute);
     if (*(cJob**)&pInfo->mLoad == pLoad)
-        FUN_007aa430(this, 0, pInfo);
+        FinishBackgroundLoadImpl(this, 0, pInfo);
     pLoad->Release();
     pLoad->Release();
 }
@@ -1676,7 +1677,7 @@ TextureInstanceMap::InsertResult TextureInstanceMap::DoInsertValue(const Texture
         pNode = pNode->pNext;
     }
     const MapRehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    TextureNode* pNew = (TextureNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    TextureNode* pNew = (TextureNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0, gTextureAllocFile, 0xd1);
     if (pNew != 0) {
         pNew->key = value.first;
         pNew->pInstance = value.second;
@@ -2024,7 +2025,7 @@ DqIterB AsyncDeque::erase(DqIterB pos)
              + (int)(end.cur - end.first)
              + (int)(begin.last - begin.cur);
 
-    if (n < (size >> 1)) {
+    if (n < (int)((unsigned int)size >> 1)) {
         next.move_backward_b(&begin, &pos, &result);
         if (begin.cur + 1 == begin.last) {
             if (begin.first != 0)
@@ -2037,7 +2038,8 @@ DqIterB AsyncDeque::erase(DqIterB pos)
             begin.cur = begin.cur + 1;
         }
     } else {
-        pos.move_forward(&next, &next, &end, &result);
+        DqIterB tmp;
+        pos.move_forward(&tmp, &next, &end, &result);
         if (end.cur == end.first) {
             if (end.first != 0)
                 EASTL_allocator_deallocate(end.first);

@@ -403,10 +403,11 @@ struct Cheat {
 struct MsgSrv {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void AddListener(void* listener, int tag);  // +0x20
+    virtual void v9(); virtual void v10();
     virtual void Send(void* base, int id, int val);  // +0x2c
 };
-extern "C" Cheat* CheatManager();
+extern "C" Cheat* FUN_0067de20();   // 0x0067de20 CheatManager
 extern "C" MsgSrv* MessageServer();
 
 struct RTTPageHolder {
@@ -1019,12 +1020,12 @@ bool cRTTManager::RTTCheatInit()
                 ? SP::sAppProperties->GetIntProperty(0x1132287) : 0x400;
     int n = SP::sAppProperties->HasProperty(0x11322a0)
                 ? SP::sAppProperties->GetIntProperty(0x11322a0) : 2;
-    for (int i = n; i != 0; --i) {
+    for (int i = n; i > 0; --i) {
         RTTRec3c rec;
         AllocateNewPage(-1, w, w, 0x15, &rec);
         mTexturePages.AppendPage(&rec);
     }
-    Cheat* cheat = CheatManager();
+    Cheat* cheat = FUN_0067de20();
     if (cheat) {
         void* mem = EASTL_allocator_allocate(0xdc, "Graphics", 0, 0, 0, 0);
         if (mem)
@@ -1032,7 +1033,7 @@ bool cRTTManager::RTTCheatInit()
     }
     MsgSrv* srv = MessageServer();
     if (srv)
-        srv->Send(mField04, 0x3d037f1, 0);
+        srv->AddListener(mField04, 0x3d037f1);
     return true;
 }
 
@@ -1080,7 +1081,7 @@ void cRTTManager::RTTBigJob(int* out, int a3, int a4, int a5, uint32_t flags, in
     if ((flags & 8) == 0 && FindPage(a3, w, a5, &w)) {
         int pageIdx = w;
         rec = &mTexturePages.mBegin[pageIdx];
-        int r = rec->AllocRect((void*)a3, (void*)pageIdx);
+        int r = rec->AllocRect((void*)a3, (void*)a4);
         capPage = pageIdx;
         rec->mRefCount = 1;
         if (b1)
