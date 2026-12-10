@@ -102,3 +102,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CheckFlag@cModelWorld_s0074_4ad0@@QAE_NPAUModel_s0074_4ad0@@H@Z  00745010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SlotCount@@YAHUSlotCountIterator@@0@Z  00745660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1cHierGrid@SP@@QAE@XZ  00750310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0LMLoading_7471f0@@QAE@XZ  007471f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
