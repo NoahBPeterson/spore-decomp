@@ -23,11 +23,14 @@ struct Creature {
 // @ 0x00daccf0
 void __cdecl FUN_00daccf0(Creature* pCreature)
 {
+    struct PadBase { char pad[0xc0]; };
+    struct ObjBase { char mObj[1]; };
+    struct Deriv : PadBase, ObjBase {};
+
     if (pCreature->mFlag == 0)
         pCreature->UpdateLocomotion(1);
     if (pCreature->mpScale)
         pCreature->mpScale->mValue = g_1485720;
-    void* pObj = pCreature->mObj;
     if (FUN_00b3d310())
-        FUN_00b3d310()->Mode0A(pObj);
+        FUN_00b3d310()->Mode0A(static_cast<ObjBase*>(reinterpret_cast<Deriv*>(pCreature))->mObj);
 }

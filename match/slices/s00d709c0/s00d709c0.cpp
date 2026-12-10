@@ -55,10 +55,12 @@ bool FUN_00d709c0(cSPCreatureBase* self)
                 if (self->AnimationFinished(0x320446ba) || self->AnimationFinished(0x520446c9)) {
                     int r = (int)sMathRandom.RandomUint32Uniform(3);
                     if (r >= 0) {
-                        if (r <= 1)
-                            idle = true;
-                        else if (r == 2)
-                            self->PlayAnimationWithTarget(0x520446c9, loco, -1, -1);
+                        if (r > 1) {
+                            if (r == 2)
+                                self->PlayAnimationWithTarget(0x520446c9, loco, -1, -1);
+                        } else {
+                            self->PlayAnimationWithTarget(0x320446ba, loco, -1, -1);
+                        }
                     }
                 }
             } else {

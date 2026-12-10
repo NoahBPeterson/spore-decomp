@@ -145,3 +145,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?WriteCreatureStateRecords@@YAXPAVcIObjectDatabaseOStream@SP@@PBUCreatureStateRecordVector@@@Z  00c0fba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?OnAddItem@CreatureBundleOwnerView@@UAEXPAUCreatureBundleView@@@Z  00c0d340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0dcb0@@YAMM@Z  00c0dcb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?ReleaseEffectRef@@YA_NPAI@Z  00c148a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
