@@ -275,11 +275,17 @@ bool JumpFlags::HasOtherKind() {
 // ---------------------------------------------------------------- 0x00ec3b70
 // @ 0x00EC3B70
 bool JumpFlags::ShouldRun() {
-    bool b = true;
+    bool b;
     if (*(int*)(g_16a1344 + 0x1f8) == 0) {
         void* app = SP_AppSystem();
-        b = VCB0(app, 0x54) != 0;
+        if (VCB0(app, 0x54))
+            goto yes;
+        b = false;
+        goto done;
     }
+yes:
+    b = true;
+done:
     if (((CExt*)this)->Check() && b)
         return true;
     return false;
