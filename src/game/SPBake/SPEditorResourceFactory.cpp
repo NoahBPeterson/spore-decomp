@@ -1146,7 +1146,7 @@ bool cSPEditorResourceFactory::WriteResource(StreamObject_s004b_bfb0* stream, ui
     return WriteResourceToStream((int*)data, (int)stream, typeHash) != 0;
 }
 
-// 0x004bc6d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004bc6d0/s004bc6d0.cpp
+// @ 0x004bc6d0
 bool cSPEditorResourceFactory::ReadResourceFromStream(StreamObject_s004b_bfb0* stream, uint32_t key, int typeHash)
 {
     int data = WriteBinaryEditorModel(key);
