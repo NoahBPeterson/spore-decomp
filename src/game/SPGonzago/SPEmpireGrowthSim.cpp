@@ -931,7 +931,8 @@ uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list
     bool good = true;
     for (uint32_t i = 0; i < (uint32_t)(((char*)list->mpEnd - (char*)list->mpBegin) >> 4); ++i) {
         EStr* src = (EStr*)list->mpBegin + i;
-        uint32_t cap = (uint32_t)(src->mpEnd - src->mpBegin) + 6;
+        uint32_t want = (uint32_t)(src->mpEnd - src->mpBegin) + 5;
+        uint32_t cap = want + 1;
         EStr text;
         char* p;
         if (cap > 1) {
@@ -997,12 +998,13 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     mEmpireIDs.mpCapacity = 0;
     mpPropList = 0;
 
-    for (int i = 2; i >= 0; --i) {
-        RuleVector& r = mRuleSet[2 - i];
-        r.mpBuffer = r.mBuffer;
-        r.mpBegin = r.mBuffer;
-        r.mpEnd = r.mBuffer;
-        r.mpCapacity = r.mBuffer + 18;
+    RuleVector* r = mRuleSet;
+    for (volatile int i = 2; i >= 0; --i) {
+        r->mpBuffer = r->mBuffer;
+        r->mpBegin = r->mBuffer;
+        r->mpEnd = r->mBuffer;
+        r->mpCapacity = r->mBuffer + 18;
+        ++r;
     }
 
     IPropertyManager* pm = (IPropertyManager*)PropertyManager();
@@ -1029,8 +1031,11 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     FUN_00fea840(mpPropList, 0x553cc31, 9, &mStarColorWeights);
     FUN_00fea840(mpPropList, 0x553cc32, 9, &mStarRelationshipModifier);
 
-    for (int i = 0; i < 3; ++i)
-        mRuleSet[i].resize(0x12);
+    r = mRuleSet;
+    for (volatile int i = 3; i != 0; --i) {
+        r->resize(0x12);
+        ++r;
+    }
 
     char* buf = (char*)FUN_00f473a0(0xa0, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     FUN_00555bc0(0, 0, buf);

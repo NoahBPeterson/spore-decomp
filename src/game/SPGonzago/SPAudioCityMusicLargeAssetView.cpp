@@ -190,8 +190,12 @@ IResourceManager_s00ea_1f90* GetManager_s00ea_1f90();  // 0x0067dcd0
 unsigned char __fastcall LoadMusicFromKey(cPlayerCityMusic* pMusic, int unused, IRefCounted* pKey);  // 0x00eb0b70
 void* GetResourceManager();
 bool IsMetadataValid(cSPAssetData* pData);
-struct cPlayerCityMusicAlloc { cPlayerCityMusic* Construct(); };   // 0x00eb0ea0 (thiscall ctor, returns this)
-struct cCityMusicViewerAlloc { cCityMusicViewer* Construct(); };   // 0x00ea4a10 (thiscall ctor, returns this)
+struct cPlayerCityMusicAlloc {
+    cPlayerCityMusic* Construct_00eb0ea0();   // 0x00eb0ea0 (thiscall ctor, returns this)
+};
+struct cCityMusicViewerAlloc {
+    cCityMusicViewer* Construct_00ea4a10();   // 0x00ea4a10 (thiscall ctor, returns this)
+};
 extern "C" char g_13ec458[];   // 0x013ec458
 extern "C" char g_14426a0[];   // 0x014426a0
 extern "C" char g_1487214[];   // 0x01487214
@@ -237,7 +241,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
     cPlayerCityMusic* pMusic = nullptr;
     void* pMemory = (void*)(intptr_t)operator_new(0x220, "Audio", 0, 0, 0, 0);
     if (pMemory != nullptr)
-        pMusic = ((cPlayerCityMusicAlloc*)pMemory)->Construct();
+        pMusic = ((cPlayerCityMusicAlloc*)pMemory)->Construct_00eb0ea0();
 
     cPlayerCityMusic* pOldMusic = mpMusic;
     if (pMusic != pOldMusic) {
@@ -251,7 +255,7 @@ cCityMusicLargeAssetView_s00ea_1900::cCityMusicLargeAssetView_s00ea_1900()
     cCityMusicViewer* pViewer = nullptr;
     void* pViewerMemory = (void*)(intptr_t)operator_new(0x10c, "Audio", 0, 0, 0, 0);
     if (pViewerMemory != nullptr)
-        pViewer = ((cCityMusicViewerAlloc*)pViewerMemory)->Construct();
+        pViewer = ((cCityMusicViewerAlloc*)pViewerMemory)->Construct_00ea4a10();
 
     cCityMusicViewer* pOldViewer = mpViewer;
     if (pViewer != pOldViewer) {
