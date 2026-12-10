@@ -368,7 +368,6 @@ struct CamInfo {
 // ---- items of slice s00c8aa60 begin
 extern "C" char g_1695244[];
 extern "C" void __cdecl sub_c88d10(void* first, void* last, void* dst);
-extern "C" void __cdecl sub_c8a890(void* self);
 extern "C" float __cdecl EffectTime(void* self);            // 0x00c88d90
 extern "C" void* __cdecl EffectsManager();                  // 0x0067ddd0
 extern "C" float* __cdecl Matrix3FromQuaternion(float* dst, const float* q); // 0x0059c190
@@ -829,6 +828,10 @@ void Simulator::cSpatialObject::CreateEffect1(void* a)
     CreateEffectInternal(a, 0, a, 1);
 }
 
+struct EffectVectorErase {
+    void erase(tEffectInfo* first, tEffectInfo* last);   // 0x00c8a890 eastl::vector::erase(first, last)
+};
+
 // @ 0x00c8b0a0
 void Simulator::cSpatialObject::DestroyAllEffects(int param)
 {
@@ -846,7 +849,7 @@ void Simulator::cSpatialObject::DestroyAllEffects(int param)
         }
         ((void(__thiscall*)(void*, int))(*(void***)it->mpEffect)[0xc / 4])(it->mpEffect, force);
     }
-    ((void(__thiscall*)(void*, tEffectInfo*, tEffectInfo*))sub_c8a890)(&mEffects.pBegin, mEffects.pBegin, mEffects.pEnd);
+    ((EffectVectorErase*)&mEffects)->erase(mEffects.pBegin, mEffects.pEnd);
 }
 
 // @ 0x00c8b130
