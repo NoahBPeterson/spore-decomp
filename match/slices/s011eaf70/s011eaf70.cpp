@@ -17,13 +17,35 @@
 extern "C" {
 
 // arena / atom helpers
-int   FUN_011eab10(void*);                                  // 0x011eab10  arena count (low 16 bits used)
-int   FUN_011eab40(void*);                                  // 0x011eab40  arena base pointer
-void  FUN_011eabe0(void*, int, int);                        // 0x011eabe0  arena init
-void  FUN_011eaf10(void*, void*);                           // 0x011eaf10  arena resource fixup
 void  FUN_011ea8f0(void*, int);                             // 0x011ea8f0  rw::core::stdc::MemClear
 // FUN_011e2240 / FUN_011e2670 are __thiscall: ecx = the field-table object, one stack
 // argument (the 0x20-byte scratch buffer). Model them as members of a small struct.
+// 0x011eab10 / 0x011eab40 / 0x011eabe0 / 0x011eaf10 are __thiscall too (ecx = this).
+struct ArenaBlock;
+struct ArenaAllocResult
+{
+	ArenaBlock*  mpBlock;      // header[0]: the block the singleton allocated
+	unsigned int m1;
+	unsigned int m2;
+	unsigned int m3;
+};
+struct ArenaBlock
+{
+	void Init(void* data, int size, int count);   // 0x011eabe0 (ret 12)
+	void Fixup(ArenaBlock* header);               // 0x011eaf10 (ret 4)
+};
+struct RwArenaTableRef
+{
+	ArenaBlock**  mpItems;     // +0x00
+	unsigned int  mCount;      // +0x04
+	int  SumCount();           // 0x011eab10  arena count (low 16 bits used)
+	int  SumBytes();           // 0x011eab40  arena base pointer
+};
+struct RwArenaSingleton
+{
+	virtual void slot0();
+	virtual void Allocate(ArenaAllocResult* out, unsigned int* requests, int zero);   // vtable[1]
+};
 struct RwFieldTableRef
 {
 	int  lookup(void* out);      // 0x011e2240
@@ -168,16 +190,15 @@ struct PCFileDeviceDriver
 struct Win32FindDataA { unsigned int m_raw[0x50]; };
 
 // ---------------------------------------------------------------------------------------------------------
-// 011eaf70: arena accumulate-all -- walks the arena block list, copies each resource
-// through FUN_011eabe0 and fixes up every registered resource.
+// 011eaf70: arena accumulate-all -- sizes the table, asks the singleton for a block
+// (vtable[1]), initialises it and fixes up every resource of the table.
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eaf70
-void FUN_011eaf70(void* alloc, int* blockList, int* fieldTable, unsigned int* out)
+void FUN_011eaf70(void* out, RwArenaTableRef* table, RwArenaSingleton* singleton, unsigned int* requests)
 {
-	unsigned int  count = (unsigned int)FUN_011eab10(alloc);
-	int           base  = FUN_011eab40(alloc);
+	unsigned int  count = (unsigned int)table->SumCount();
+	int           base  = table->SumBytes();
 
-	// local_20[0] is count*6 + base + 0x1c; the rest is the 8-dword descriptor.
 	unsigned int  desc[8];
 	desc[0] = (unsigned int)(base + 0x1c + (count & 0xffff) * 6);
 	desc[1] = 1;
@@ -187,28 +208,22 @@ void FUN_011eaf70(void* alloc, int* blockList, int* fieldTable, unsigned int* ou
 	desc[5] = 1;
 	desc[6] = 0;
 	desc[7] = 1;
-
-	unsigned int  header[4];
 	for (int i = 0; i < 8; ++i)
-		out[i] = desc[i];
+		requests[i] = desc[i];
 
-	// descriptor vtable[1](header, out, 0)
-	((void (__thiscall*)(void*, unsigned int*, unsigned int*, int))((void**)*fieldTable)[1])(fieldTable, header, out, 0);
+	ArenaAllocResult header;
+	singleton->Allocate(&header, requests, 0);
 
-	FUN_011eabe0((char*)header + 4, (int)desc[0] - 4, (int)count);
+	header.mpBlock->Init((char*)header.mpBlock + 4, (int)desc[0] - 4, (int)count);
 
-	unsigned int  n = (unsigned int)blockList[1];
-	for (unsigned int i = 0; i < n; ++i)
-		FUN_011eaf10((void*)blockList[i * 0 + 0], header);   // source block from the list
+	for (unsigned int i = 0; i < table->mCount; ++i)
+		table->mpItems[i]->Fixup(header.mpBlock);
 
-	// write the accumulated 4 dwords back
-	unsigned int* dst = (unsigned int*)desc;
-	dst[0] = header[0];
-	dst[1] = header[1];
-	dst[2] = header[2];
-	dst[3] = header[3];
-	for (int i = 0; i < 4; ++i)
-		out[i] = dst[i];
+	unsigned int* dst = (unsigned int*)out;
+	dst[0] = (unsigned int)header.mpBlock;
+	dst[1] = header.m1;
+	dst[2] = header.m2;
+	dst[3] = header.m3;
 }
 
 // ---------------------------------------------------------------------------------------------------------

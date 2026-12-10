@@ -16,7 +16,7 @@ extern "C" {
 void __cdecl operator_delete__(void* p, const char* tag, int a, int b, int c, int d);       // 0x00f47410
 void __cdecl tagged_delete_00926060(void* p, const char* tag, int a, int b, int c, int d);  // 0x00926060
 void __cdecl free_two_00c2e4e0(void* a, void* b);                                           // 0x00c2e4e0
-void __cdecl ehvec_dtor_011e0b22(void* p, unsigned int elemSize, int count, void* dtor);    // 0x011e0b22
+void __stdcall ehvec_dtor_011e0b22(void* p, unsigned int elemSize, int count, void* dtor);    // 0x011e0b22
 
 extern const char g_tag_1402f7c[];   // 0x01402f7c
 extern const char g_tag_1402f4c[];   // 0x01402f4c
