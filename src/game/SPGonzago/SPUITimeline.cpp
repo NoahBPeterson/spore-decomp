@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13f09b4[];
+extern "C" char g_13ebb38[];
 unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
 #include "game/types.h"
@@ -4922,31 +4924,114 @@ bool IsPaletteIdPresent(uint32_t nId)
     return false;
 }
 
+// The three functions below are the node-insertion step of an eastl::rbtree (DoInsertValue); the tree is the
+// thiscall object, so each is a __fastcall free function whose first parameter is the tree.
+struct TrackNodeBase {                      // eastl::rbtree_node_base
+    TrackNodeBase* mpNodeRight;             // 0x00
+    TrackNodeBase* mpNodeLeft;              // 0x04
+    TrackNodeBase* mpNodeParent;            // 0x08
+    uint32_t mColor;                        // 0x0c
+};
+struct TrackTree {
+    uint32_t mCompare;                      // 0x00
+    TrackNodeBase mAnchor;                  // 0x04
+    uint32_t mnSize;                        // 0x14
+};
+struct ITrackRef {
+    virtual void AddRef();                  // 0x00
+};
+struct TrackRefValue {
+    int mKey;                               // 0x00
+    ITrackRef* mpRef;                       // 0x04
+};
+struct TrackRefNode : TrackNodeBase {
+    TrackRefValue mValue;                   // 0x10
+};
+struct TrackPointValue {
+    uint32_t mKey;                          // 0x00
+    float mX;                               // 0x04
+    float mY;                               // 0x08
+};
+struct TrackPointNode : TrackNodeBase {
+    TrackPointValue mValue;                 // 0x10
+};
+struct TrackRectValue {
+    uint32_t mKey;                          // 0x00
+    float mLeft;                            // 0x04
+    float mTop;                             // 0x08
+    float mRight;                           // 0x0c
+    float mBottom;                          // 0x10
+};
+struct TrackRectNode : TrackNodeBase {
+    TrackRectValue mValue;                  // 0x10
+};
+extern "C" void FUN_009216a0(void* pNode, void* pParent, void* pAnchor, int nSide);   // 0x009216a0 eastl::RBTreeInsert
+
 // @ 0x00e3b670
-void InsertTrackRef(void* pResult, void* pParent, const void* pValue, bool bLeft)
+void __fastcall InsertTrackRef(TrackTree* pTree, void* /*edx*/, TrackNodeBase** pResult, TrackNodeBase* pParent,
+                               const TrackRefValue* pValue, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int nSide = (!bForceToLeft && pParent != &pTree->mAnchor &&
+                 pValue->mKey >= static_cast<TrackRefNode*>(pParent)->mValue.mKey) ? 1 : 0;
+    TrackRefNode* pNode = static_cast<TrackRefNode*>(operator new(sizeof(TrackRefNode), (const char*)g_13f09b4, 0, 0,
+                                                                  (int)g_13ebb38, 0xd1));
+    TrackRefValue* pOut = &pNode->mValue;
+    if (pOut != 0) {
+        pOut->mKey = pValue->mKey;
+        ITrackRef* pRef = pValue->mpRef;
+        pOut->mpRef = pRef;
+        if (pRef != 0)
+            pRef->AddRef();
+    }
+    FUN_009216a0(pNode, pParent, &pTree->mAnchor, nSide);
+    TrackNodeBase** volatile& rResult = pResult;
+    TrackNodeBase** pOutResult = rResult;
+    ++pTree->mnSize;
+    *pOutResult = pNode;
 }
 
 // @ 0x00e3b700
-void InsertTrackPoint(void* pResult, void* pParent, const void* pValue, bool bLeft)
+void __fastcall InsertTrackPoint(TrackTree* pTree, void* /*edx*/, TrackNodeBase** pResult, TrackNodeBase* pParent,
+                                 const TrackPointValue* pValue, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int nSide = (!bForceToLeft && pParent != &pTree->mAnchor &&
+                 pValue->mKey >= static_cast<TrackPointNode*>(pParent)->mValue.mKey) ? 1 : 0;
+    TrackPointNode* pNode = static_cast<TrackPointNode*>(operator new(sizeof(TrackPointNode), (const char*)g_13f09b4, 0,
+                                                                      0, (int)g_13ebb38, 0xd1));
+    TrackPointValue* pOut = &pNode->mValue;
+    if (pOut != 0) {
+        pOut->mKey = pValue->mKey;
+        pOut->mX = pValue->mX;
+        pOut->mY = pValue->mY;
+    }
+    FUN_009216a0(pNode, pParent, &pTree->mAnchor, nSide);
+    TrackNodeBase** volatile& rResult = pResult;
+    TrackNodeBase** pOutResult = rResult;
+    ++pTree->mnSize;
+    *pOutResult = pNode;
 }
 
 // @ 0x00e3b790
-void InsertTrackRect(void* pResult, void* pParent, const void* pValue, bool bLeft)
+void __fastcall InsertTrackRect(TrackTree* pTree, void* /*edx*/, TrackNodeBase** pResult, TrackNodeBase* pParent,
+                                const TrackRectValue* pValue, bool bForceToLeft)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int nSide = (!bForceToLeft && pParent != &pTree->mAnchor &&
+                 pValue->mKey >= static_cast<TrackRectNode*>(pParent)->mValue.mKey) ? 1 : 0;
+    TrackRectNode* pNode = static_cast<TrackRectNode*>(operator new(sizeof(TrackRectNode), (const char*)g_13f09b4, 0, 0,
+                                                                    (int)g_13ebb38, 0xd1));
+    TrackRectValue* pOut = &pNode->mValue;
+    if (pOut != 0) {
+        pOut->mKey = pValue->mKey;
+        pOut->mLeft = pValue->mLeft;
+        pOut->mTop = pValue->mTop;
+        pOut->mRight = pValue->mRight;
+        pOut->mBottom = pValue->mBottom;
+    }
+    FUN_009216a0(pNode, pParent, &pTree->mAnchor, nSide);
+    TrackNodeBase** volatile& rResult = pResult;
+    TrackNodeBase** pOutResult = rResult;
+    ++pTree->mnSize;
+    *pOutResult = pNode;
 }
 
 // @ 0x00e3b9e0

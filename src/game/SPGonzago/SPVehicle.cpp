@@ -1,5 +1,9 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00c7e9f0();
+extern "C" char g_13f09b4[];
+extern "C" char g_13ebb38[];
+extern "C" void FUN_00c9f0f0();   // 0x00c9f0f0 destroy a range of 16-byte slots (cdecl, three arguments)
+extern "C" void FUN_00ca0d60();   // 0x00ca0d60 destroy a range of 24-byte slots (cdecl, three arguments)
 extern "C" void FUN_00cd44e0();
 
 #include <string.h>
@@ -2295,7 +2299,7 @@ void InsertClosest(RefCounted** slot, int a, int count, int b, RefCounted* item,
 class cRefObj16 {
 public:
     virtual void v000();                                 // +0x00
-    virtual void v004();                                 // +0x04
+    virtual void AddRef();                               // +0x04
     virtual void Release();                              // +0x08
 };
 struct tSlot16 {
@@ -2316,6 +2320,7 @@ extern tSlot24* __cdecl FUN_00ca0da0(tSlot24* pLast, tSlot24* pEnd, tSlot24* pFi
 class cSlotVector16 {
 public:
     tSlot16* Erase(tSlot16* pFirst, tSlot16* pLast);
+    void InsertValue(tSlot16* pPosition, const tSlot16* pValue);   // 0x00ca9d20 (ret 8)
 
     tSlot16* mpBegin;                                    // +0x00
     tSlot16* mpEnd;                                      // +0x04
@@ -2324,6 +2329,7 @@ public:
 class cSlotVector24 {
 public:
     tSlot24* Erase(tSlot24* pFirst, tSlot24* pLast);
+    void InsertValue(tSlot24* pPosition, const tSlot24* pValue);   // 0x00ca9b70 (ret 8)
 
     tSlot24* mpBegin;                                    // +0x00
     tSlot24* mpEnd;                                      // +0x04
@@ -6554,8 +6560,40 @@ tSlot24* __thiscall cSlotVector24::Erase(tSlot24* pFirst, tSlot24* pLast)
     return pFirst;}
 
 // @ 0x00ca9b70
-void __cdecl FUN_00ca9b70()
+void __thiscall cSlotVector24::InsertValue(tSlot24* pPosition, const tSlot24* pValue)
 {
+    if (mpEnd != mpCapacity) {
+        const tSlot24* pSource = pValue;
+        if (pValue >= pPosition && pValue < mpEnd)
+            ++pSource;
+        if (mpEnd != 0)
+            ((RefOps*)mpEnd)->CopyCtor((RefOps*)(mpEnd - 1));
+        FUN_00ca0e10((E18*)pPosition, (E18*)(mpEnd - 1), (E18*)mpEnd);
+        ((RefOps*)pPosition)->AssignA((RefOps*)pSource);
+        ++mpEnd;
+        return;
+    }
+
+    int32_t nSize = (int32_t)(mpEnd - mpBegin);
+    int32_t nNewCapacity = nSize != 0 ? nSize * 2 : 1;
+    tSlot24* pNewData = 0;
+    if (nNewCapacity != 0)
+        pNewData = (tSlot24*)EAAllocate(nNewCapacity * (int)sizeof(tSlot24), (const char*)g_13f09b4, 0, 0, (int)g_13ebb38, 0xd1);
+
+    tSlot24* pBegin = mpBegin;
+    tSlot24* pNewPosition = (tSlot24*)FUN_00ca0cf0((E18*)pBegin, (E18*)pPosition, (E18*)pNewData);
+    ((E18*(__cdecl*)(E18*, E18*, E18*))FUN_00ca0d60)((E18*)pBegin, (E18*)pPosition, (E18*)pNewData);
+    if (pNewPosition != 0)
+        ((RefOps*)pNewPosition)->CopyCtor((RefOps*)pValue);
+    tSlot24* pOldEnd = mpEnd;
+    ++pNewPosition;
+    tSlot24* pNewEnd = (tSlot24*)FUN_00ca0cf0((E18*)pPosition, (E18*)pOldEnd, (E18*)pNewPosition);
+    ((E18*(__cdecl*)(E18*, E18*, E18*))FUN_00ca0d60)((E18*)pPosition, (E18*)pOldEnd, (E18*)pNewPosition);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator_delete_array(mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewCapacity;
 }
 
 // @ 0x00ca9cc0
@@ -6572,8 +6610,56 @@ tSlot16* __thiscall cSlotVector16::Erase(tSlot16* pFirst, tSlot16* pLast)
 }
 
 // @ 0x00ca9d20
-void __cdecl FUN_00ca9d20()
+void __thiscall cSlotVector16::InsertValue(tSlot16* pPosition, const tSlot16* pValue)
 {
+    if (mpEnd != mpCapacity) {
+        const tSlot16* pSource = pValue;
+        if (pValue >= pPosition && pValue < mpEnd)
+            ++pSource;
+        E16* pEnd = (E16*)mpEnd;
+        if (pEnd != 0) {
+            const E16* pLast = pEnd - 1;
+            pEnd->p = pLast->p;
+            if (pEnd->p != 0)
+                ((cRefObj16*)pEnd->p)->AddRef();
+            pEnd->u0 = pLast->u0;
+            pEnd->u1 = pLast->u1;
+            pEnd->b0 = pLast->b0;
+        }
+        FUN_00ca0ef0((E16*)pPosition, (E16*)(mpEnd - 1), (E16*)mpEnd);
+        ((RefOps*)pPosition)->AssignB((RefOps*)pSource);
+        ++mpEnd;
+        return;
+    }
+
+    uint32_t nSize = (uint32_t)(mpEnd - mpBegin);
+    uint32_t nNewCapacity = nSize > 0 ? nSize * 2 : 1;
+    tSlot16* pNewData = 0;
+    if (nNewCapacity != 0)
+        pNewData = (tSlot16*)EAAllocate((int)(nNewCapacity * sizeof(tSlot16)), (const char*)g_13f09b4, 0, 0, (int)g_13ebb38, 0xd1);
+
+    tSlot16* pBegin = mpBegin;
+    tSlot16* pNewPosition = (tSlot16*)FUN_00c9f0a0((void**)pBegin, (void**)pPosition, (void**)pNewData);
+    ((void*(__cdecl*)(void*, void*, void*))FUN_00c9f0f0)(pBegin, pPosition, pNewData);
+    if (pNewPosition != 0) {
+        const E16* pIn = (const E16*)pValue;
+        E16* pOut = (E16*)pNewPosition;
+        pOut->p = pIn->p;
+        if (pOut->p != 0)
+            ((cRefObj16*)pOut->p)->AddRef();
+        pOut->u0 = pIn->u0;
+        pOut->u1 = pIn->u1;
+        pOut->b0 = pIn->b0;
+    }
+    tSlot16* pOldEnd = mpEnd;
+    ++pNewPosition;
+    tSlot16* pNewEnd = (tSlot16*)FUN_00c9f0a0((void**)pPosition, (void**)pOldEnd, (void**)pNewPosition);
+    ((void*(__cdecl*)(void*, void*, void*))FUN_00c9f0f0)(pPosition, pOldEnd, pNewPosition);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator_delete_array(mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewCapacity;
 }
 
 // Vec4 comparison key passed by value to the sort helpers (a user copy constructor makes the

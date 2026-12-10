@@ -930,10 +930,15 @@ extern uint32_t DAT_015b9108;   // 0x015b9108
 extern void*    DAT_01667bac;   // 0x01667bac  eastl::gEmptyString16
 extern uint32_t DAT_01667bae;   // 0x01667bae
 extern void* FUN_00b3d3d0();                                            // 0xb3d3d0
-extern void* FUN_00b3d3f0(int a, int b);                                // 0xb3d3f0
-extern void* FUN_00b3d3e0(int,int,int,int,int,int);                     // 0xb3d3e0 SP::EventLog
+extern void* FUN_00b3d3f0();                                            // 0xb3d3f0
+extern void* __stdcall FUN_00b3d3e0(int,int,int,int,int,int);            // 0xb3d3e0 SP::EventLog (callee cleans six arguments)
+extern "C" void FUN_01078120();                                         // 0x1078120 cSPPropLayoutPanel::Init (thiscall)
+extern "C" void FUN_00dd8640();                                         // 0xdd8640 cSPUIEventLog::PostFeedbackEvent (thiscall)
+extern "C" void FUN_006b5060();                                         // 0x6b5060 cString constructor (thiscall)
+extern "C" void FUN_006b5240();                                         // 0x6b5240 cString destructor (thiscall)
+extern "C" void FUN_006b55c0();                                         // 0x6b55c0 cString::GetText (thiscall)
 extern void* FUN_00a206f0();                                            // 0xa206f0 EA::Audio::GetSystemAT
-extern void  FUN_00807cb0(void* a, void* b);                            // 0x807cb0
+extern void  FUN_00807cb0(void* a, void* b, int c);                         // 0x807cb0
 void SPUIHelpers_BeginModal();   // 0x008099a0
 extern void* FUN_0067cac0(int a, int b);                                // 0x67cac0
 extern void* FUN_0067de30();                                            // 0x67de30 SP::PropertyManager
@@ -969,11 +974,11 @@ typedef void  (__thiscall *VFn_vpp3)(void*, void*, int, int);
 #define VSLOT(o, n) (((Vtbl*)*(void**)(o))->mSlots[(n) / 4])
 extern int   FUN_01021080_s0106_ada0();                                            // 0x1021080 SP::cSPLivingUniverse::GetUniverseContext
 struct Engine {
-    void* FUN_00e19350();                 // 0xe19350
+    void* FUN_00e19350(int a, int b);     // 0xe19350 cPanel::FUN_00e19350
     void* FUN_00bfc5f0();                 // 0xbfc5f0  cGameNounManager::GetPlayerTribe
     char  FUN_00fe3df0(int a);            // 0xfe3df0
     void* FUN_00fe54d0(int a);            // 0xfe54d0
-    void* FUN_00fe5520(int a, int b, void* out);   // 0xfe5520 GetBadgeImageKey
+    void* FUN_00fe5520(void* out, int a);   // 0xfe5520 GetBadgeImageKey
     void  FUN_00fe4710(int a, void* out);          // 0xfe4710 GetBadgeName
     void  FUN_00fe4830(int a, void* out);          // 0xfe4830 GetBadgeHintActionString
     void  FUN_00fe49a0(int a, void* out);          // 0xfe49a0
@@ -1960,7 +1965,9 @@ struct cSPUISpaceTrading {
     float mField94;              // +0x094  cell pitch x
     float mField98;              // +0x098  cell pitch y
     u8    mByte9C;               // +0x09c  "use window index" flag
-    u8    mPad9D[0xac - 0x9d];
+    u8    mPad9D[3];
+    u32   mFieldA0;              // +0x0a0  the item whose panel is showing
+    u8    mPadA4[0xac - 0xa4];
     float mFieldAC;              // +0x0ac  tooltip row height (empty)
     float mFieldB0;              // +0x0b0  tooltip row height
     float mFieldB4;              // +0x0b4  cell width
@@ -2016,13 +2023,14 @@ class cToolWidget {
 public:
     void FUN_0107a510();
     __declspec(noinline) void FUN_0107a5b0();
-    void FUN_0107a6b0();
+    bool FUN_0107a6b0(uint32_t msg, void* pArg);         // 0x0107a6b0 (ret 8)
     void FUN_0107a9a0();
     void FUN_0107abb0();
+    cSPUISpaceTrading* Owner() { return (cSPUISpaceTrading*)((char*)this - 0x0c); }   // this is the second base, at +0xc
 
-    uint8_t  pad000[0x0c];                               // +0x000 .. +0x00b
-    uint8_t  mField0C;                                   // +0x00c  message-handler target
-    uint8_t  pad00d[0x90 - 0x0d];                        // +0x00d .. +0x08f
+    uint8_t  pad000[4];                                  // +0x000
+    uint32_t mParam04[3];                                // +0x004 the key the 0xf62def message is compared with
+    uint8_t  pad010[0x90 - 0x10];                        // +0x010 .. +0x08f
     int32_t  mField90;                                   // +0x090
     uint8_t  pad094[0x9c - 0x94];                        // +0x094 .. +0x09b
     uint8_t  mByte9C;                                    // +0x09c
@@ -3028,6 +3036,7 @@ public:
 };
 }
 namespace SP {
+class cSimObject;
 class cSpaceGfx {
 public:
     class cSlot {
@@ -3051,6 +3060,7 @@ virtual void _v3c();
 virtual void _v40();
         virtual void SetParams(int a, const void* data, int count);  // +0x44
     };
+    cSimObject* FUN_01036e20();                              // 0x01036E20
     uint32_t pad00[0x30 / 4];
     EA::AutoRefCount_s0106_91e0<cSlot> mSlot30;             // +0x30
     uint32_t pad34;
@@ -3095,7 +3105,8 @@ namespace SP {
 class cSimObject {                                                   // object with a window at +0xd4
 public:
     uint32_t pad00[0xd4 / 4];
-    IWinText* mpText_0d4;                        // +0xd4
+    uint32_t mWinTextBase_d4;                    // +0xd4 start of the embedded IWinText
+    IWinText* GetWinText() { return (IWinText*)&mWinTextBase_d4; }
 };
 }
 namespace SP {
@@ -3117,9 +3128,6 @@ class cSpaceStar;
 }
 namespace SP {
 cCivData_s0106_91e0*  FUN_01021240();                                           // 0x01021240 (active civ)
-}
-namespace SP {
-cSimObject* FUN_01036e20();                                          // 0x01036E20
 }
 namespace SP {
 cSpaceStar* FUN_0067dd50();                                          // 0x0067DD50
@@ -3331,7 +3339,7 @@ public:
     EA::AutoRefCount_s0106_91e0<cSPUIMeter> mpCaptureMeterB;     // +0x5b0
     EA::AutoRefCount_s0106_91e0<cSPUIMeter> mpAnimator;          // +0x5b4
 
-    void UpdateStarRollover(cStarRecord_s0106_91e0* pStar);                              // 0x010691E0
+    void UpdateStarRollover();                              // 0x010691E0
     void FUN_010697b0(cCivData_s0106_91e0* pCiv);                                        // 0x010697B0
     void FUN_01069aa0();                                                      // 0x01069AA0
     int  UpdateCaptureBarsVisibility(cCivData_s0106_91e0* pCiv);                         // 0x01067510
@@ -8207,7 +8215,7 @@ void Space::FUN_01068f70()
 }
 
 // @ 0x010691e0
-void SP::cSPUISpace_s0106_91e0::UpdateStarRollover(SP::cStarRecord_s0106_91e0* pStar)
+void SP::cSPUISpace_s0106_91e0::UpdateStarRollover()
 {
     int modeState;
     if (SP::FUN_00b3d4a0_s0106_91e0()->FUN_00ae9390() ||
@@ -8228,7 +8236,7 @@ void SP::cSPUISpace_s0106_91e0::UpdateStarRollover(SP::cStarRecord_s0106_91e0* p
     bool bShow = false;
     IWindow_s0106_91e0* pText = mStarRolloverRoot->FindWindowByID(0x1c22501, true);
     if (pText) {
-        SP::cSimObject* pObj = SP::FUN_01036e20();
+        SP::cSimObject* pObj = SP::GetSpaceGfx()->FUN_01036e20();
         if (!pObj) {
             if (mStarRolloverText && mStarRolloverFrame) {
                 DetachFromParent(mStarRolloverRoot);
@@ -8244,10 +8252,10 @@ void SP::cSPUISpace_s0106_91e0::UpdateStarRollover(SP::cStarRecord_s0106_91e0* p
         float fCol = (float)pRows[3] - 1.0f;
         bShow = true;
 
-        if (mStarRolloverText == pObj->mpText_0d4) {
+        if (mStarRolloverText == pObj->GetWinText()) {
             SPUIHelpers::UpdateRolloverFrame(mStarRolloverFrame, fRow, fCol, 1, 0.0f);
         } else {
-            mStarRolloverText = pObj->mpText_0d4;
+            mStarRolloverText = pObj->GetWinText();
 
             IWindow_s0106_91e0* pOwnerBlock  = mStarRolloverRoot->FindWindowByID(0x684c020, true);
             IWindow_s0106_91e0* pEmpireIcon  = mStarRolloverRoot->FindWindowByID(0x1c22519, true);
@@ -8263,7 +8271,7 @@ void SP::cSPUISpace_s0106_91e0::UpdateStarRollover(SP::cStarRecord_s0106_91e0* p
             if (pOwnerColor)  pOwnerColor->SetFlag(1, false);
             if (pTravelText)  pTravelText->SetFlag(1, false);
 
-            pTravelText->SetCaption(((SP::cStarRecord_s0106_91e0*)pStar)->GetName()->c_str());
+            pTravelText->SetCaption(((SP::cStarRecord_s0106_91e0*)pObj)->GetName()->c_str());
 
             const Math::Rectangle& area = mStarRolloverRoot->GetArea();
             float x1 = area.x1;
@@ -8849,8 +8857,7 @@ void cSPUISpace_s0106_a0a0::FUN_0106ac90(void* civ)
 // @ 0x0106ada0
 void cSPUISpace_s0106_ada0::FUN_0106ada0()
 {
-    void* r = FUN_00b3d3f0(-0xc, (int)this->mSetiId);
-    ((Engine*)r)->FUN_00e19350();
+    ((Engine*)FUN_00b3d3f0())->FUN_00e19350(-0xc, (int)this->mSetiId);
 
     void* tribe = ((Engine*)FUN_01002bd0())->FUN_00bfc5f0();
 
@@ -8888,13 +8895,13 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
     void* icon = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d4, 1); ((VFn_vii)VSLOT(icon, 0x7c))(icon, 1, 1);
 
     void* imgKey = 0;
-    void* key = ((Engine*)tribe)->FUN_00fe5520((int)this->mSetiId, 0, &imgKey);
-    FUN_00807cb0(icon, key);
+    void* key = ((Engine*)tribe)->FUN_00fe5520(&imgKey, (int)this->mSetiId);
+    FUN_00807cb0(icon, key, 0);
 
     BadgeNameBuf name;
     name.mBegin   = (uint32_t)(int)&DAT_01667bac;
     name.mField04 = (uint32_t)(int)&DAT_01667bac;
-    name.mTag     = DAT_01667bae;
+    name.mTag     = (uint32_t)(int)&DAT_01667bae;
     ((Engine*)tribe)->FUN_00fe4710((int)this->mSetiId, &name);
     child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d3, 1);
     ((VFn_vi)VSLOT(child, 0x80))(child, (int)name.mBegin);
@@ -8926,14 +8933,15 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
         ((VFn_vpp4)VSLOT(pmgr, 0x2c))(pmgr, slot, (void*)0x34d97fa, (int)&prop, 0, 0);
         if (prop != 0) {
             BadgeNameBuf str;
+            ((void (__thiscall*)(void*))FUN_006b5060)(&str);
             FUN_006a1360(prop, 0x3068d95d, &str);
             void* c = ((VFn_pii)VSLOT(win, 0xf0))(win, i + 0x664a9d6, 1);
             ((VFn_vii)VSLOT(c, 0x7c))(c, 1, 1);
-            ((VFn_vi)VSLOT(c, 0x80))(c, (int)str.mBegin);
+            ((VFn_vi)VSLOT(c, 0x80))(c, (int)((const wchar_t* (__thiscall*)(void*))FUN_006b55c0)(&str));
             void* inst = 0;
             FUN_006a12a0(prop, 0x35d5cb4, &inst);
-            void* r2 = FUN_00b3d3f0(-0xb, (int)inst);
-            ((Engine*)r2)->FUN_00e19350();
+            ((Engine*)FUN_00b3d3f0())->FUN_00e19350(-0xb, (int)inst);
+            ((void (__thiscall*)(void*))FUN_006b5240)(&str);
             if (prop) {
                 void* t = prop; prop = 0;
                 ((VFn_v)VSLOT(t, 4))(t);
@@ -8942,7 +8950,7 @@ void cSPUISpace_s0106_ada0::FUN_0106ada0()
     }
 
     void* evt = FUN_00b3d3e0(0x2e7b3501, 0x131a9f54, 0, 0, 1, 0);
-    ((Engine*)evt)->FUN_00fe49a0(0, 0);   // PostFeedbackEvent
+    ((void (__thiscall*)(void*))FUN_00dd8640)(evt);   // PostFeedbackEvent
     if (((name.mEnd - name.mBegin) & 0xfffffffeu) > 2 && name.mBegin != 0)
         operator delete[]((void*)(int)name.mBegin);
 }
@@ -12734,8 +12742,77 @@ __declspec(noinline) void __thiscall SP::cToolWidget::FUN_0107a5b0()
 }
 
 // @ 0x0107a6b0
-void __thiscall SP::cToolWidget::FUN_0107a6b0()
+bool SP::cToolWidget::FUN_0107a6b0(uint32_t msg, void* pArg)
 {
+    typedef u8 (__thiscall* Fn_u8_v)(void*);
+    SP::cSPUISpaceTrading* pOwner = Owner();
+    bool bHandled = true;
+    switch (msg) {
+    case 0x5e793a6:
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg)) {
+            ((UISpace*)pOwner)->F107a070((ISpaceWin*)pArg);
+            ((UISpace*)pOwner)->F107a300();
+        }
+        break;
+    case 0x5e793ad:
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg)) {
+            pOwner->FUN_01077ce0(pArg);
+            ((UISpace*)pOwner)->F107a300();
+        }
+        break;
+    case 0xf62def: {
+        const u32* pSrc = (const u32*)pArg;
+        u32 key[3];
+        key[0] = pSrc[6];
+        key[1] = pSrc[2];
+        key[2] = pSrc[4];
+        if (FUN_004eb930(mParam04, key))
+            ((void (__thiscall*)(void*))FUN_01078120)(pOwner);
+        break;
+    }
+    case 0x6274486: {
+        Obj* pView = ((Fn_p_p)VTSLOT(pArg, 0x10))(pArg);
+        int* pOffset = (int*)((Fn_p_pi)VTSLOT(pView, 0x1c))(pView, 1);
+        int nCell = pOwner->FUN_01077860(-pOwner->mFieldE0, pOwner->mFieldE4) + *pOffset;
+        u32 nCells = (u32)(pOwner->mpVecEnd34 - pOwner->mpVec30);
+        if ((u32)nCell < nCells && pOwner->mpVec30[nCell].mByte8 == 0) {
+            u32 pWin = FUN_01077ae0((cSPUILayout_s0107_7470*)pOwner->mpVec30[nCell].mpObj);
+            if (((Fn_u8_v)VTSLOT(pWin, 0x28))((void*)pWin) & 2) {
+                u8 bOk = pOwner->FUN_01077900((void*)FUN_01077b40((void*)pWin));
+                RecordEvent2(bOk ? 0x099c4342u : 0x42f52773u, GetRecorderState());
+            } else {
+                RecordEvent2(0x566853b1u, GetRecorderState());
+            }
+        }
+        break;
+    }
+    case 0x62b4605: {
+        Obj* pView = ((Fn_p_p)VTSLOT(pArg, 0x10))(pArg);
+        u32* pItem = (u32*)((Fn_p_pi)VTSLOT(pView, 0x1c))(pView, 1);
+        u8 bWas = pOwner->mByteE9;
+        pOwner->mByteE9 = (*pItem == pOwner->mFieldA0);
+        if (bWas != pOwner->mByteE9)
+            pOwner->FUN_01077d30();
+        break;
+    }
+    case 0x62bfa41:
+        RecordEvent2(0xa25c8861u, GetRecorderState());
+        ((UISpace*)pOwner)->F1078ec0();
+        break;
+    case 0x62bfa72:
+        RecordEvent2(0xa25c8861u, GetRecorderState());
+        ((UISpace*)pOwner)->F1078fa0();
+        break;
+    case 0x635ae73:
+    case 0x635ae7e:
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg))
+            pOwner->FUN_01077bf0(pArg);
+        break;
+    default:
+        bHandled = false;
+        break;
+    }
+    return bHandled;
 }
 
 // @ 0x0107a9a0
@@ -12807,8 +12884,20 @@ void UISpace::SetSelection(uint value)
 }
 
 // @ 0x0107ab40
-void __cdecl FUN_0107ab40()
+bool __fastcall FUN_0107ab40(SP::cToolWidget* pWidget, void* /*edx*/, uint32_t msg, void* pArg)
 {
+    SP::cSPUISpaceTrading* pOwner = pWidget->Owner();
+    if (msg == 0x61dae5c) {
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg))
+            ((UISpace*)pOwner)->F107a070((ISpaceWin*)pArg);
+        return true;
+    }
+    if (msg == 0x61dae65) {
+        if (((Fn_b_pp)VTSLOT(pOwner, 0x38))(pOwner, pArg))
+            pOwner->FUN_01077ce0(pArg);
+        return true;
+    }
+    return pWidget->FUN_0107a6b0(msg, pArg);
 }
 
 // @ 0x0107abb0
