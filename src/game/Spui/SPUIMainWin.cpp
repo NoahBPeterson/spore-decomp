@@ -1157,10 +1157,38 @@ bool SPUIMainWin::SaveReadme(int mode)
     return false;
 }
 
+// A wide string with 0x40 inline characters (a fixed_string<wchar_t, 64>).
+struct FixedWString64 {
+    wchar_t* mpBegin;       // +0x00
+    wchar_t* mpEnd;         // +0x04
+    wchar_t* mpCapacity;    // +0x08
+    uint32_t mAllocator;    // +0x0c
+    wchar_t* mpPool;        // +0x10
+    wchar_t mBuffer[0x40];  // +0x14
+
+    void __thiscall AssignRange(const wchar_t* first, const wchar_t* last);  // 0x00672750
+};
+
+// A [begin, end) view of wide characters.
+struct WCharSlice {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+
+    FixedWString64* __thiscall Left(FixedWString64* out, unsigned count);    // 0x008149c0
+};
+
 // @ 0x008149c0
-void* StringConstruct(void* self, void* str, unsigned idx)
+FixedWString64* __thiscall WCharSlice::Left(FixedWString64* out, unsigned count)
 {
-    return self;
+    unsigned length = static_cast<unsigned>(mpEnd - mpBegin);
+    wchar_t* last = count < length ? mpBegin + count : mpEnd;
+    out->mpPool = out->mBuffer;
+    out->mpCapacity = out->mBuffer + 0x40;
+    out->mpEnd = out->mBuffer;
+    out->mpBegin = out->mBuffer;
+    out->mBuffer[0] = 0;
+    out->AssignRange(mpBegin, last);
+    return out;
 }
 
 // @ 0x00814b80
