@@ -691,18 +691,18 @@ void __fastcall SP_cVehicle_ReadWeaponsFromPropList(cVehicle* this_)
         float f534 = this_->m_field534;
         this_->m_field534 = mountZ;
         this_->m_fieldB18 = mountZ;
-        if (f540 == HK_REAL_NEG_ONE) {
-        doClamp:
-            this_->m_field540 = ((float (__thiscall*)(void*))VFN(&this_->m_weapon508)[0x58 / 4])
-                (&this_->m_weapon508);
-        } else {
+        bool bClamp = (f540 == HK_REAL_NEG_ONE);
+        if (!bClamp) {
             float denom = f534;
             if (denom <= 0.0f)
                 denom = HK_REAL_ONE;
             float nv = (f540 / denom) * mountZ;
             this_->m_field540 = nv;
-            if (nv > mountZ)
-                goto doClamp;
+            bClamp = (nv > mountZ);
+        }
+        if (bClamp) {
+            this_->m_field540 = ((float (__thiscall*)(void*))VFN(&this_->m_weapon508)[0x58 / 4])
+                (&this_->m_weapon508);
         }
     }
 
@@ -739,21 +739,23 @@ void __fastcall SP_cVehicle_ReadWeaponsFromPropList(cVehicle* this_)
             parts.m1 = 0;
             parts.m2 = 0;
             if (this_->m_modelB20 == 0) {
-                for (int row = 0; row < 3; ++row) {
+                bool bHaveParts = false;
+                for (int row = 0; row < 3 && !bHaveParts; ++row) {
                     for (int col = 0; col < 4; ++col) {
                         const u32* rec = &kWeaponParts[kWeaponTable[row * 4 + col] * 3];
                         if (rec[0] == weaponID && rec[1] == 0 && rec[2] == 0) {
                             if (row != (int)this_->m_factionB1c)
                                 parts = *(const WeaponParts*)
                                     &kWeaponParts[kWeaponTable[this_->m_factionB1c * 4 + col] * 3];
-                            goto haveParts;
+                            bHaveParts = true;
+                            break;
                         }
                     }
                 }
-                parts = *(const WeaponParts*)
-                    &kWeaponParts[kWeaponTable[this_->m_factionB1c * 4] * 3];
+                if (!bHaveParts)
+                    parts = *(const WeaponParts*)
+                        &kWeaponParts[kWeaponTable[this_->m_factionB1c * 4] * 3];
             }
-        haveParts:
             tSlot16* first = this_->m_slotsC64.mpEnd;
             if (first < this_->m_slotsC64.mpCapacity) {
                 this_->m_slotsC64.mpEnd = first + 1;

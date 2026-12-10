@@ -461,7 +461,7 @@ uint32_t cTribe::SetupHotSpot(const Vector3& dir, int force)
     uint64_t now = GameTimeManager()->GetTime();
 
     for (int i = xStart; i < xEnd; ++i) {
-        if (bFound) goto done;
+        if (bFound) break;
         for (int j = yStart; j < yEnd; ++j) {
             if (bFound) break;
             int face = idx.face, wx = i, wy = j;
@@ -508,7 +508,6 @@ uint32_t cTribe::SetupHotSpot(const Vector3& dir, int force)
         ((HotSpotMapRef*)&g_HotSpots)->at(&result)->Assign(spot);
         ((HotSpotMapRef*)&g_HotSpots)->at(&result)->SetupArea(spot.mPos, 10.0f);
     }
-done:
     if (!g_FishTimer.IsRunning()) {
         g_FishTimer.Start();
         g_NextFishTime = 240000;
