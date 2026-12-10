@@ -44,14 +44,14 @@ struct SimAttr {
     attr.key    = (uint32_t)(ky);                            \
     attr.z18    = 0;                                         \
     attr.z1c    = 0;                                         \
-    attr.dflt   = (void*)0x692ca0;                           \
+    attr.dflt   = (void*)FUN_00692ca0;                           \
     attr.w24    = (void*)(f24);                              \
     attr.w28    = (void*)(f28);                              \
     attr.w2c    = (void*)(f2c);                              \
     attr.w30    = (void*)(f30);                              \
-    attr.offset = (uint32_t)(of);                            \
     attr.w34    = (void*)(f34);                              \
     attr.w38    = (void*)(f38);                              \
+    attr.offset = (uint32_t)(of);                            \
     *(SimAttr*)(dst) = attr;
 // ---- items of slice s013277d0 end
 
@@ -70,17 +70,55 @@ Variant* Variant::SetVec12(const Vec12* v)
     return this;
 }
 
+// retail addresses the tables and callbacks live at (named so the link places them)
+extern "C" SimAttr g_156d2a8[9];
+extern "C" char g_145fcb4[];
+extern "C" char g_14665d4[];
+extern "C" char g_14669a8[];
+extern "C" char g_14669bc[];
+extern "C" char g_14669c8[];
+extern "C" char g_14669d4[];
+extern "C" char g_14669e0[];
+extern "C" char g_14669ec[];
+extern "C" char g_14669f8[];
+extern "C" void FUN_00572810();
+extern "C" void FUN_00572840();
+extern "C" void FUN_0057ce00();
+extern "C" void FUN_00675ca0();
+extern "C" void FUN_00692ca0();
+extern "C" void FUN_00692fb0();
+extern "C" void FUN_00693090();
+extern "C" void FUN_006930f0();
+extern "C" void FUN_00694f00();
+extern "C" void FUN_00694fa0();
+extern "C" void FUN_00695010();
+extern "C" void FUN_00ac8050();
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
+extern "C" void FUN_00ac88c0();
+extern "C" void FUN_00acbba0();
+extern "C" void FUN_00ae3310();
+extern "C" void FUN_00ae3470();
+extern "C" void FUN_00ae3490();
+extern "C" void FUN_00b1fbf0();
+extern "C" void FUN_00b6e3a0();
+extern "C" void FUN_00bca2e0();
+extern "C" void FUN_00bca770();
+extern "C" void FUN_00bca7e0();
+extern "C" void FUN_00bca960();
+extern "C" void FUN_00c2e4e0();
+
 // @ 0x01329420
 void __cdecl FUN_01329420(void)
 {
     SimAttr attr;
-    ROWF(0x156d2a8, 0x14665d4, 0x4bfec52, 0x00, 0x572810, 0x572840, 0x693090, 0x694f00, 0xb1fbf0, 0x675ca0)
-    ROWF(0x156d2e4, 0x145fcb4, 0x57a4efc, 0x08, 0xae3470, 0xae3490, 0xc2e4e0, 0x692fb0, 0xae3310, 0xac8050)
-    ROWF(0x156d320, 0x14669f8, 0x4bfec53, 0x28, 0xbca770, 0xbca960, 0xc2e4e0, 0x692fb0, 0xbca7e0, 0xac8050)
-    ROWF(0x156d35c, 0x14669ec, 0x4bfec54, 0x39, 0xbca2e0, 0xbca2e0, 0xc2e4e0, 0x692fb0, 0xb1fbf0, 0xac8050)
-    ROWF(0x156d398, 0x14669e0, 0x4bfec55, 0x4d, 0xbca2e0, 0xbca2e0, 0xc2e4e0, 0x692fb0, 0xb1fbf0, 0xac8050)
-    ROWF(0x156d3d4, 0x14669d4, 0x4bfec56, 0x61, 0xbca2e0, 0xbca2e0, 0xc2e4e0, 0x692fb0, 0xb1fbf0, 0xac8050)
-    ROWF(0x156d410, 0x14669c8, 0x4bfec57, 0x75, 0xbca2e0, 0xbca2e0, 0xc2e4e0, 0x692fb0, 0xb1fbf0, 0xac8050)
-    ROWF(0x156d44c, 0x14669bc, 0x4bfec58, 0x38, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00)
-    ROWF(0x156d488, 0x14669a8, 0x4bfec59, 0x2c, 0xb6e3a0, 0xac88c0, 0x6930f0, 0x695010, 0xb1fbf0, 0xacbba0)
+    ROWF(&g_156d2a8[0], g_14665d4, 0x4bfec52, 0x00, FUN_00572810, FUN_00572840, FUN_00693090, FUN_00694f00, FUN_00b1fbf0, FUN_00675ca0)
+    ROWF(&g_156d2a8[1], g_145fcb4, 0x57a4efc, 0x08, FUN_00ae3470, FUN_00ae3490, FUN_00c2e4e0, FUN_00692fb0, FUN_00ae3310, FUN_00ac8050)
+    ROWF(&g_156d2a8[2], g_14669f8, 0x4bfec53, 0x28, FUN_00bca770, FUN_00bca960, FUN_00c2e4e0, FUN_00692fb0, FUN_00bca7e0, FUN_00ac8050)
+    ROWF(&g_156d2a8[3], g_14669ec, 0x4bfec54, 0x39, FUN_00bca2e0, FUN_00bca2e0, FUN_00c2e4e0, FUN_00692fb0, FUN_00b1fbf0, FUN_00ac8050)
+    ROWF(&g_156d2a8[4], g_14669e0, 0x4bfec55, 0x4d, FUN_00bca2e0, FUN_00bca2e0, FUN_00c2e4e0, FUN_00692fb0, FUN_00b1fbf0, FUN_00ac8050)
+    ROWF(&g_156d2a8[5], g_14669d4, 0x4bfec56, 0x61, FUN_00bca2e0, FUN_00bca2e0, FUN_00c2e4e0, FUN_00692fb0, FUN_00b1fbf0, FUN_00ac8050)
+    ROWF(&g_156d2a8[6], g_14669c8, 0x4bfec57, 0x75, FUN_00bca2e0, FUN_00bca2e0, FUN_00c2e4e0, FUN_00692fb0, FUN_00b1fbf0, FUN_00ac8050)
+    ROWF(&g_156d2a8[7], g_14669bc, 0x4bfec58, 0x38, FUN_00ac8750, FUN_00ac8780, FUN_00693090, FUN_00694fa0, FUN_00b1fbf0, FUN_0057ce00)
+    ROWF(&g_156d2a8[8], g_14669a8, 0x4bfec59, 0x2c, FUN_00b6e3a0, FUN_00ac88c0, FUN_006930f0, FUN_00695010, FUN_00b1fbf0, FUN_00acbba0)
 }
