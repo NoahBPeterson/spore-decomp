@@ -16,6 +16,8 @@ extern const uint8_t g_swizzle[16];                    // 0x01491464
 #include <new>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "rw/graphics/CompiledState.h"
+#include "rw/graphics/VertexBuffer.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
 // ---- items of slice s00f63a50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -187,11 +189,9 @@ public:
 extern float g_c_1488874;                // 0x01488874 = 0.1f
 extern float g_c_13fff7c;                // 0x013fff7c = 0.35f
 extern float g_c_1485544;                // 0x01485544 = 0.75f
-void* __cdecl RWVertexBufferUnlock(void* self);                                                   // 0x011f36a0
-void  __cdecl RWCompiledStateDispatch(void* cs);                                                  // 0x011ee580
 void  __cdecl RWGlobalStateD3D9Sync();                                                            // 0x011f21a0
 int   __cdecl RWVertexDescriptorAreEqual(void* a, void* b);                                       // 0x011f2e70
-void  __cdecl FUN_011f2bc0(void* vd);                                                             // 0x011f2bc0
+void  __fastcall FUN_011f2bc0(void* vd);                                                             // 0x011f2bc0
 struct VBi {
     void*    mpBuffer;    // +0x00  byte +0x0f is the stride
     int32_t  mPad04;      // +0x04
@@ -484,14 +484,14 @@ char TerrainDraw::BuildIndexed(unsigned* pa, void* unused, int vertCount, int* p
 int TerrainDraw::Draw(void* compiledState, void* out)
 {
     if (mLockState == 1) {
-        RWVertexBufferUnlock(mpVb);
+        ((rw::graphics::VertexBuffer*)mpVb)->Unlock();
         if (mpIb) {
             void* o = *(void**)mpIb;
             ((void(__thiscall*)(void*))((void**)o)[0x30 / 4])(o);
         }
     }
     mLockState = 2;
-    RWCompiledStateDispatch(compiledState);
+    ((rw::graphics::CompiledState*)compiledState)->Dispatch();
     RWGlobalStateD3D9Sync();
 
     void** dev = *(void***)0x016f89d0;
