@@ -29,8 +29,10 @@ extern "C" void* __cdecl FUN_0103be80(void* a, void* b, void* c);  // 0x0103be80
 extern "C" void* __cdecl FUN_0103c8a0(void* a, void* b, void* c);  // 0x0103c8a0
 extern "C" void* __cdecl FUN_0103c8f0(void* a, void* b, void* c);  // 0x0103c8f0
 extern "C" void  __cdecl FUN_005cf7f0(void* a, void* b, void* c);  // 0x005cf7f0 eastl move commit
-extern "C" void  __cdecl FUN_006606a0(void* a);                    // 0x006606a0
-extern "C" void* __cdecl FUN_006609a0(void* a);                    // 0x006609a0 KeyVec::operator=
+struct KeyVecX {
+    void  FUN_006606a0(const KeyVecX* src);                           // 0x006606a0 (ret 4)
+    void* FUN_006609a0(const KeyVecX* src);                           // 0x006609a0 KeyVec::operator= (ret 4)
+};
 extern "C" void* __cdecl FUN_00b3d300(void);                       // 0x00b3d300 SP::NounManager
 extern "C" void* __cdecl FUN_00ac9310(void* a, void* b, int c);    // 0x00ac9310
 extern "C" void* __cdecl FUN_00b3d2c0(void* a);                    // 0x00b3d2c0 SP::RelationshipManager
@@ -278,14 +280,14 @@ void __thiscall SpVec24::FUN_01040090(void* dst, void* src)
             *(uint32_t*)((char*)end + 4) = *(uint32_t*)((char*)end - 0x20);
             *(uint32_t*)((char*)end + 8) = *(uint32_t*)((char*)end - 0x1c);
             *(uint32_t*)((char*)end + 0xc) = *(uint32_t*)((char*)end - 0x18);
-            FUN_006606a0((char*)end - 0x14);
+            ((KeyVecX*)((char*)end + 0x10))->FUN_006606a0((KeyVecX*)((char*)end - 0x14));
         }
         FUN_0103c8f0(d, (char*)mEnd - 0x24, mEnd);
         *(uint32_t*)d = *(uint32_t*)src;
         *(uint32_t*)((char*)d + 4) = *(uint32_t*)((char*)src + 4);
         *(uint32_t*)((char*)d + 8) = *(uint32_t*)((char*)src + 8);
         *(uint32_t*)((char*)d + 0xc) = *(uint32_t*)((char*)src + 0xc);
-        FUN_006609a0((char*)src + 0x10);
+        ((KeyVecX*)((char*)d + 0x10))->FUN_006609a0((KeyVecX*)((char*)src + 0x10));
         mEnd = (char*)mEnd + 0x24;
         return;
     }
@@ -312,7 +314,7 @@ void __thiscall SpVec24::FUN_01040090(void* dst, void* src)
         *(uint32_t*)((char*)p + 4) = *(uint32_t*)((char*)src + 4);
         *(uint32_t*)((char*)p + 8) = *(uint32_t*)((char*)src + 8);
         *(uint32_t*)((char*)p + 0xc) = *(uint32_t*)((char*)src + 0xc);
-        FUN_006606a0((char*)src + 0x10);
+        ((KeyVecX*)((char*)p + 0x10))->FUN_006606a0((KeyVecX*)((char*)src + 0x10));
     }
     void* e2 = mEnd;
     void* r = FUN_0103be80(dst, e2, (char*)p + 0x24);
