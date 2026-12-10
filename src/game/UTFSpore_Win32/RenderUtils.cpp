@@ -243,8 +243,7 @@ void __cdecl DrawBevel(Canvas*, const float* rect, uint32_t color, float width);
 
 // ---- items of slice s0095c260 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) double __cdecl ceil(double);
-extern "C" __declspec(dllimport) double __cdecl floor(double);
-double iat_floor(double x) { return floor(x); }
+double __cdecl iat_floor(double x);   // 0x011e0906 (jumps to the CRT floor)
 namespace EA {
 struct RectF_s0095_c260 {
   RectF_s0095_c260() {}
