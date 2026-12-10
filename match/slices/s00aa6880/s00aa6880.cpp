@@ -299,6 +299,7 @@ struct PDVec4 {
   unsigned  mAlloc;
   PDVec4* Construct(unsigned n, const unsigned& a);    // 0x004aa350 (thiscall, 2 args)
 };
+struct PDBlock32 { unsigned m[8]; };
 struct PDVec12 {                                       // vector of 12-byte elements, 0x14 bytes
   unsigned m[5];
   PDVec12* CopyFrom(const PDVec12* src);               // 0x006f50f0 (thiscall, 1 arg)
@@ -358,7 +359,7 @@ struct ParticlesDescription {
   unsigned m104;
   float    f108;
   unsigned m10c;
-  unsigned blk110[8];         // +0x110
+  PDBlock32 blk110;           // +0x110
   unsigned char b130[8];      // +0x130
   float    f138[13];          // +0x138 .. +0x168
   PDRecVec1 r16c;             // +0x16c
@@ -503,11 +504,21 @@ ParticlesDescription::ParticlesDescription(const ParticlesDescription& src)
   ff0 = src.ff0;
   PDCopyVec4(vf4, src.vf4);
   f108 = src.f108;
-  for (int i = 0; i < 8; ++i) blk110[i] = src.blk110[i];
-  for (int i = 0; i < 8; ++i) b130[i] = src.b130[i];
+  blk110 = src.blk110;
+  b130[0] = src.b130[0];
+  b130[1] = src.b130[1];
+  b130[2] = src.b130[2];
+  b130[3] = src.b130[3];
+  b130[4] = src.b130[4];
+  b130[5] = src.b130[5];
+  b130[6] = src.b130[6];
+  b130[7] = src.b130[7];
   for (int i = 0; i < 13; ++i) f138[i] = src.f138[i];
   r16c.reserveFill(&src.r16c);
-  for (int i = 0; i < 4; ++i) b180[i] = src.b180[i];
+  b180[0] = src.b180[0];
+  b180[1] = src.b180[1];
+  b180[2] = src.b180[2];
+  b180[3] = src.b180[3];
   v184.CopyFrom(&src.v184);
   PDCopyVec4(v198, src.v198);
   a1ac.Assign(&src.a1ac);
