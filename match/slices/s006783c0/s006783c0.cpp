@@ -505,52 +505,52 @@ void FUN_00678910(char* p, int arg2, int ts) {
                 ((FnV1)((VObj*)c)->vt[9])(c);
             }
         } else {
-            if (((FnVb)((VObj*)b)->vt[15])(b)) goto L_setpos;
+            if (!((FnVb)((VObj*)b)->vt[15])(b)) {
 
-            ((FnVf)((VObj*)b)->vt[11])(b, fT);
-            float fV = ((FnVr)((VObj*)b)->vt[6])(b);
-            px = (*(float*)(p + 0x174) - *(float*)(p + 0x17c)) * fV + *(float*)(p + 0x17c);
-            py = *(float*)(p + 0x180) + (*(float*)(p + 0x178) - *(float*)(p + 0x180)) * fV;
+                ((FnVf)((VObj*)b)->vt[11])(b, fT);
+                float fV = ((FnVr)((VObj*)b)->vt[6])(b);
+                px = (*(float*)(p + 0x174) - *(float*)(p + 0x17c)) * fV + *(float*)(p + 0x17c);
+                py = *(float*)(p + 0x180) + (*(float*)(p + 0x178) - *(float*)(p + 0x180)) * fV;
 
-            if (((FnVb)((VObj*)c)->vt[15])(c)) {
-                if (!((FnVb)((VObj*)d)->vt[15])(d)) {
-                    ((FnVf)((VObj*)d)->vt[11])(d, fT);
-                    float fW = ((FnVr)((VObj*)d)->vt[6])(d);
+                if (((FnVb)((VObj*)c)->vt[15])(c)) {
+                    if (!((FnVb)((VObj*)d)->vt[15])(d)) {
+                        ((FnVf)((VObj*)d)->vt[11])(d, fT);
+                        float fW = ((FnVr)((VObj*)d)->vt[6])(d);
+                        float f1 = *(float*)(p + 0x184);
+                        float f2 = *(float*)(p + 0x188);
+                        float f3 = *(float*)(p + 0x18c);
+                        float f4 = *(float*)(p + 0x190);
+                        float vec[3];
+                        vec[0] = (g_01485720 - f1) * fW + f1;
+                        vec[1] = (g_01485720 - f2) * fW + f2;
+                        vec[2] = (g_01485720 - f3) * fW + f3;
+                        text->FUN_0082e340((g_01485720 - f4) * fW + f4, 4);
+                        text->FUN_0082e380(vec, 0, 3);
+                    }
+                } else {
+                    ((FnVf)((VObj*)c)->vt[11])(c, fT);
+                    float fA = ((FnVr)((VObj*)c)->vt[6])(c);
                     float f1 = *(float*)(p + 0x184);
                     float f2 = *(float*)(p + 0x188);
                     float f3 = *(float*)(p + 0x18c);
                     float f4 = *(float*)(p + 0x190);
                     float vec[3];
-                    vec[0] = (g_01485720 - f1) * fW + f1;
-                    vec[1] = (g_01485720 - f2) * fW + f2;
-                    vec[2] = (g_01485720 - f3) * fW + f3;
-                    text->FUN_0082e340((g_01485720 - f4) * fW + f4, 4);
+                    vec[0] = (f1 - g_01485720) * fA + g_01485720;
+                    vec[1] = (f2 - g_01485720) * fA + g_01485720;
+                    vec[2] = (f3 - g_01485720) * fA + g_01485720;
+                    text->FUN_0082e340((f4 - g_01485720) * fA + g_01485720, 4);
                     text->FUN_0082e380(vec, 0, 3);
+                    if (((FnVb)((VObj*)c)->vt[15])(c))
+                        ((FnV1)((VObj*)d)->vt[9])(d);
                 }
-            } else {
-                ((FnVf)((VObj*)c)->vt[11])(c, fT);
-                float fA = ((FnVr)((VObj*)c)->vt[6])(c);
-                float f1 = *(float*)(p + 0x184);
-                float f2 = *(float*)(p + 0x188);
-                float f3 = *(float*)(p + 0x18c);
-                float f4 = *(float*)(p + 0x190);
-                float vec[3];
-                vec[0] = (f1 - g_01485720) * fA + g_01485720;
-                vec[1] = (f2 - g_01485720) * fA + g_01485720;
-                vec[2] = (f3 - g_01485720) * fA + g_01485720;
-                text->FUN_0082e340((f4 - g_01485720) * fA + g_01485720, 4);
-                text->FUN_0082e380(vec, 0, 3);
-                if (((FnVb)((VObj*)c)->vt[15])(c))
-                    ((FnV1)((VObj*)d)->vt[9])(d);
-            }
 
-            if (((FnVb)((VObj*)b)->vt[15])(b)) {
-                unsigned st = GetRecorderState();
-                RecordEvent2(0x1104b3ab, st);
-                ((FnV1)((VObj*)a)->vt[9])(a);
+                if (((FnVb)((VObj*)b)->vt[15])(b)) {
+                    unsigned st = GetRecorderState();
+                    RecordEvent2(0x1104b3ab, st);
+                    ((FnV1)((VObj*)a)->vt[9])(a);
+                }
             }
         }
-L_setpos:
         ((FnVF2)((VObj*)fB4)->vt[28])(fB4, px, py);
     }
     ((CallbackSlot2*)(p + 0x1b4))->FUN_00929c60();
