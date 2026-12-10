@@ -2501,7 +2501,14 @@ cObject* GetSocialQueryObject();
 void* GetSocialQueryManager();
 void* GetTribe();
 void* CreateSocialEffect(void* pThis);
-char IsLeader(void* pCreature);
+struct CreatureThisCalls_s00db_3e90 {                  // retail's thiscall functions on a creature (ecx = the creature)
+    char IsLeader();                                                         // 0x00c232d0
+    int  InterruptAnimation(uint32_t nAnimId, uint32_t nFlags, int nMode);   // 0x00c12310 (ret 12)
+    char WaitForAnimEventOrEnd(uint32_t nEventId, int* pOut, int nA, int nAnimation, int nB);   // 0x00c14ef0 (ret 20)
+    char AnimationFinished(int nAnimation);                                  // 0x00c12400 (ret 4)
+    void SetCurrentToolEffect(int nEffect, int nType);                       // 0x00c24f40 (ret 8)
+};
+inline char IsLeader(void* pCreature) { return ((CreatureThisCalls_s00db_3e90*)pCreature)->IsLeader(); }
 void PlaceTargetsEntry(void* pThis, cSocialData* pData, bool bSnap);
 bool PlayIdleAnimation(cObject* pCreature, int nA, uint32_t nFlags);
 void* WatchMemoryBlock(void* pAnimation);
@@ -2512,11 +2519,12 @@ void* GetCurrentActionTarget(cSocialActionHost* pHost, uint32_t nKey);
 void BeginAnimation(cObject* pCreature, int nA, int nB);
 void* FindNearbyObjects(cSocialActionHost* pHost, float fRadius, uint32_t nFlags,
                         void* pCallback, int nMode);
-int InterruptAnimation(cObject* pCreature, uint32_t nAnimId, uint32_t nFlags, int nMode);
-char AnimationFinished(cObject* pCreature, int nAnimation);
-char WaitForAnimEventOrEnd(cObject* pCreature, uint32_t nEventId, int* pOut,
-                           int nA, int nAnimation, int nB);
-void SetCurrentToolEffect(cSocialActionHost* pHost, int nEffect, int nType);
+inline int InterruptAnimation(cObject* pCreature, uint32_t nAnimId, uint32_t nFlags, int nMode) { return ((CreatureThisCalls_s00db_3e90*)pCreature)->InterruptAnimation(nAnimId, nFlags, nMode); }
+inline char AnimationFinished(cObject* pCreature, int nAnimation) { return ((CreatureThisCalls_s00db_3e90*)pCreature)->AnimationFinished(nAnimation); }
+inline char WaitForAnimEventOrEnd(cObject* pCreature, uint32_t nEventId, int* pOut,
+                                  int nA, int nAnimation, int nB)
+{ return ((CreatureThisCalls_s00db_3e90*)pCreature)->WaitForAnimEventOrEnd(nEventId, pOut, nA, nAnimation, nB); }
+inline void SetCurrentToolEffect(cSocialActionHost* pHost, int nEffect, int nType) { ((CreatureThisCalls_s00db_3e90*)pHost)->SetCurrentToolEffect(nEffect, nType); }
 void ClearStimuli(cObject* pCreature, int nA, uint32_t nFlags);
 int PressBehaviourButton(int nA, uint32_t nFlags, float fValue, int nB);
 int FinishAction(cSocialActionHost* pHost, int nState);
