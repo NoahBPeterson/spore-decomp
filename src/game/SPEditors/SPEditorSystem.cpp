@@ -1383,6 +1383,7 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
     if (!GetUTFResource())
         return false;
 
+    HandleTable_s0083_6bd0* table = &mTable;
     FixedString32_s0083_6bd0 name(req->mPath);
     name.MakeLower();
 
@@ -1404,8 +1405,8 @@ bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* re
 
     if (ok && found != 0xffffffffu) {
         HashNode_s0083_6bd0* iter = 0;
-        mTable.find(&iter, &key.mHandle);
-        if (iter != mTable.mppBuckets[mTable.mBucketCount]) {
+        table->find(&iter, &key.mHandle);
+        if (iter != table->mppBuckets[table->mBucketCount]) {
             req->SetProperty(iter->mValue);
             int stream = 0;
             int record = OpenRecordAsStream(1, &key, &stream);
