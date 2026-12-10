@@ -1,1 +1,16 @@
 016a0b04 gbTimerElapsed
+016a10c8 gInterfaceNotifier
+015a3048 gInterfaceCameraA
+015a3054 gInterfaceCameraB
+015a3064 gInterfaceDamping
+015a3060 gInterfaceCameraTimer
+016a10c0 gViewTargetX
+016a10bc gViewTargetY
+015a300c gViewSpeedX
+015a3010 gViewSpeedY
+015a30a4 gViewAlpha
+015a30ac gViewBeta
+015a30a8 gViewRatioNum
+015a3024 gViewRatioDen
+016a10cc gZeroTranslation
+016a10e0 gIdentityRotation

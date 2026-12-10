@@ -30,6 +30,7 @@ extern float gMinusOneFloat;                                        // 0x013eb1b
 #include <new>
 #include "EA/Stopwatch.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/FunctionalMatch/Constraint.h"
 #include "eastl/allocator.h"
 using eastl::sp_vector_allocator;
@@ -526,6 +527,8 @@ extern void* FUN_0067dd10();                            // 0x0067dd10
 extern void* FUN_0067cb40();                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 extern float* FUN_00dd91b0();                           // 0x00dd91b0
+struct Vec3; struct Vec4;
+extern Vec4* FUN_00dd91b0(const Vec3* pAxis, const Vec3* pDir, Vec4* pOut);   // 0x00dd91b0 (stack arguments in our source)
 extern void  FUN_00dd9080();                            // 0x00dd9080
 float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
@@ -534,7 +537,8 @@ struct GlobalTimer {
     double FUN_009360d0();                              // 0x009360d0
     int    FUN_00a68fb0(int);                           // 0x00a68fb0
 };
-#define G_TIMER ((GlobalTimer*)0x1601760)
+extern "C" char g_1601760[];
+#define G_TIMER ((GlobalTimer*)g_1601760)
 struct IvObj {
     void FUN_00dde590(void* q);                         // 0x00dde590
 };
@@ -1189,32 +1193,47 @@ struct Vec3_s00dd_f990 {
 struct cMethodTable {
     void* mSlots[0x40];
 };
+// the camera notifier object at gInterfaceNotifier (vtable slots called through ecx)
 struct cDispatchObject {
-    cMethodTable* mpMethods;                    // 0x00
-
-    void* Call(int nSlot) {
-        return ((void* (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
-    }
-    void* Call(int nSlot, uint32_t nArg1) {
-        return ((void* (*)(void*, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, nArg1);
-    }
-    void* Call(int nSlot, uint32_t nArg1, uint32_t nArg2) {
-        return ((void* (*)(void*, uint32_t, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, nArg1, nArg2);
-    }
-    void* Call(int nSlot, void* pArg1) {
-        return ((void* (*)(void*, void*))mpMethods->mSlots[nSlot >> 2])(this, pArg1);
-    }
-    void* Call(int nSlot, void* pArg1, int nArg2) {
-        return ((void* (*)(void*, void*, int))mpMethods->mSlots[nSlot >> 2])(this, pArg1, nArg2);
-    }
+    virtual void OnUpdate(unsigned int nElapsed, void* pViewer);   // slot 0
+    virtual void OnTransform(void* pTransform);                    // slot 1
 };
+// retail's audio system object (GetSystemAT); only the slots the camera update calls are named
+struct IAudioAT_s00dd_fbe0 {
+    PV PV PV PV PV PV PV PV PV PV PV PV PV PV                     // slots 0..13
+    virtual void SetParamKey(uint32_t nKey);                      // +0x38
+    virtual void SetParamValue(uint32_t nKey, float fValue);      // +0x3c
+    virtual void SetParamPair(uint32_t nKeyA, uint32_t nKeyB);    // +0x40
+    PV PV PV PV PV                                                // slots 17..21
+    virtual void Commit();                                        // +0x58
+};
+IAudioAT_s00dd_fbe0* GetSystemAT();                               // 0x00a206f0
+struct cViewer_s00dd_fbe0 {
+    void SetViewAngle(float fAngle);                              // 0x007c5350
+    void SetYaw(float fYaw);                                      // 0x007c4ba0
+    void SetRoll(float fRoll);                                    // 0x007c4bc0
+    void SetBasis(void* pTransform);                              // 0x007c4d00
+};
+struct Matrix3_s0041_cb40 {
+    float m[9];
+    Matrix3_s0041_cb40& Assign(const Matrix3_s0041_cb40& rOther); // 0x0041cb40
+};
+// RenderWare transform: flags, modification count, translation, scale, rotation
+struct Transform_s00dd_fbe0 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    float mTranslation[3];
+    float mScale;
+    Matrix3_s0041_cb40 mRotation;
+};
+extern Matrix3_s0041_cb40 gIdentityRotation;                      // 0x016a10e0
+extern Vec3_s00dd_f990 gZeroTranslation;                          // 0x016a10cc
 class cInterfaceState {
 public:
     cInterfaceState(cDispatchObject* pTarget);
-    ~cInterfaceState();
     bool ResetDefaults(int unused);
     void PushMatrix(uint32_t nKey);
-    void UpdateTransition(unsigned int nElapsed, uint32_t nFlags);
+    void UpdateTransition(unsigned int nElapsed, struct cViewer_s00dd_fbe0* pViewer);
     void UpdateFade(float fDelta);
     void UpdateSequence(int nDelta);
     void UpdateAlpha(int nDelta);
@@ -1223,14 +1242,25 @@ public:
     void NotifySequence();
     bool IsIdle();
 
-    uint32_t mpVftable;                         // 0x00
-    int mnTimer;                                // 0x04
-    uint8_t mPad08[0x18];                       // 0x08
+    void LoadDefaultsAndProperties();           // 0x00ddea40
+    void* mpVft0;                               // 0x00
+    union {
+        int mnTimer;                            // 0x04
+        void* mpVft4;
+    };
+    void* mpVft8;                               // 0x08
+    int mnState0c;                              // 0x0c
+    IRef* mpTarget;                             // 0x10
+    float mfValue14;                            // 0x14
+    uint8_t mPad18[0x08];                       // 0x18
     float mfValue20;                            // 0x20
     float mfValue24;                            // 0x24
     float mfValue28;                            // 0x28
     float mfValue2c;                            // 0x2c
-    float mfValue30;                            // 0x30
+    union {
+        float mfValue30;                        // 0x30
+        int mnValue30;
+    };
     float mfTolerance;                          // 0x34
     float mfStart38;                            // 0x38
     float mfStart3c;                            // 0x3c
@@ -1256,11 +1286,28 @@ extern uint8_t gInterfaceStarted;
 extern Vec3_s00dd_f990 gInterfaceCameraA;
 extern Vec3_s00dd_f990 gInterfaceCameraB;
 extern uint8_t gInterfaceVtable[0x40];
-void* MessageServer();
-void SetCameraPitch(float fPitch);
-void SetCameraYaw(float fYaw);
-void SetCameraRoll(float fRoll);
-void SetCameraTransform(const float* pMatrix);
+extern "C" char g_0147dae8[];
+extern "C" char g_0147dad8[];
+extern "C" char g_0147dad4[];
+extern "C" float g_01485720;
+extern "C" float g_013f9428;
+extern "C" float g_0147da90;
+extern "C" float g_0147da8c;
+extern "C" float g_013f6a2c;
+extern "C" float g_01485378;
+extern "C" float g_0147da9c;
+extern "C" float g_0147da80;
+extern float gViewTargetX;                                        // 0x016a10c0
+extern float gViewTargetY;                                        // 0x016a10bc
+extern float gViewSpeedX;                                         // 0x015a300c
+extern float gViewSpeedY;                                         // 0x015a3010
+extern float gViewAlpha;                                          // 0x015a30a4
+extern float gViewBeta;                                           // 0x015a30ac
+extern float gViewRatioNum;                                       // 0x015a30a8
+extern float gViewRatioDen;                                       // 0x015a3024
+extern float gInterfaceDamping;                                   // 0x015a3064
+extern int gInterfaceCameraTimer;                                 // 0x015a3060
+void* MessageServer();   // 0x0067dcc0
 void ResetCameraNotifier(uint32_t nMode);
 void InterpolateGlobals(float fAlpha);
 void PostInterfaceMessage(uint32_t nId, int nValue);
@@ -1851,14 +1898,14 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused)
             f3 = 0.05f;
         }
         b->m98 = 1.0f;
-        if (f3 <= t) {
-            if ((1.0f - f3 < t) && b->mD7 != 0) {
-                b->m98 = (1.0f - (t - (1.0f - f3)) / f3) * 0.8f + 0.2f;
+        if (f3 > t) {
+            if (b->mD6 != 0) {
+                b->m98 = (t / f3) * 0.8f + 0.2f;
+                b->m98 = b->m98 * 5.0f;
+                return r;
             }
-        } else if (b->mD6 != 0) {
-            b->m98 = (t / f3) * 0.8f + 0.2f;
-            b->m98 = b->m98 * 5.0f;
-            return r;
+        } else if ((1.0f - f3 < t) && b->mD7 != 0) {
+            b->m98 = (1.0f - (t - (1.0f - f3)) / f3) * 0.8f + 0.2f;
         }
         t = b->m98;
     }
@@ -1909,7 +1956,7 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
     float uz = pz * inv1;
 
     float ax = b->mV30.x, ay = b->mV30.y, az = b->mV30.z;
-    float inv2 = 1.0f / sqrtf((az * az + ay * ay) + ax * ax + 1e-08f);
+    float inv2 = 1.0f / sqrtf((ax * ax + ay * ay) + az * az + 1e-08f);
     float wx = ax * inv2;
     float wy = ay * inv2;
     float wz = az * inv2;
@@ -1950,7 +1997,7 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
     float c1 = uz * g_16a0ba8 - uy * g_16a0bac;
     float c2 = uy * g_16a0ba4 - ux * g_16a0ba8;
     float c3 = ux * g_16a0bac - uz * g_16a0ba4;
-    float inv3 = 1.0f / sqrtf((c3 * c3 + c2 * c2) + c1 * c1 + 1e-08f);
+    float inv3 = 1.0f / sqrtf((c1 * c1 + c2 * c2) + c3 * c3 + 1e-08f);
     float r1 = c1 * inv3;
     float r2 = c2 * inv3;
     float r3 = c3 * inv3;
@@ -1959,22 +2006,24 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
         r2 = -r2;
         r3 = -r3;
     }
+    Vec3 axisDir(r1, r3, r2);
     b->mV18.x = (r1 * g_15a2cec) * s;
     b->mV18.y = (r3 * g_15a2cec) * s;
     b->mV18.z = (r2 * g_15a2cec) * s;
 
+    // retail passes the normalised (unscaled) direction; the quaternion goes straight into the first slot
     Vec4 out;
-    Vec4* q = MakeRotation((const Vec3*)&g_16a0ba4, &b->mV18, &out);
+    Vec4* q = FUN_00dd91b0((const Vec3*)&g_16a0ba4, &axisDir, &out);
     b->mM48[0] = *q;
 
-    if (g_16a1078 <= t) {
+    if (g_16a1078 > t) {
+        b->m98 = t / g_16a1078;
+    } else {
         float g = 1.0f;
         if (1.0f - g_16a1078 < t) {
             g = 1.0f - (t - (1.0f - g_16a1078)) / g_16a1078;
         }
         b->m98 = g;
-    } else {
-        b->m98 = t / g_16a1078;
     }
     b->m98 = b->m98 * 5.0f;
     return true;
@@ -2102,9 +2151,12 @@ void CB::m3b0(char param_2)
             vc1_void(this->p1c, 0x134, 1);
             vc1_void(this->p18, 0x134, 1);
             vc1_void(this->p14, 0x134, 1);
-            vc1_void(FUN_0067dd50(), 0x4c, (int)vc2_ret(this->p18, 0x13c, 0x14, 0));
-            vc1_void(FUN_0067dd50(), 0x4c, (int)vc2_ret(this->p14, 0x13c, 0x0d, 0));
-            vc1_void(FUN_0067dd50(), 0x4c, (int)vc2_ret(this->p1c, 0x13c, 0x1a, 0));
+            IModelWorld* pWorld = (IModelWorld*)FUN_0067dd50();
+            pWorld->SetModelType(((IModel*)this->p18)->GetModelType(0x14, 0));
+            pWorld = (IModelWorld*)FUN_0067dd50();
+            pWorld->SetModelType(((IModel*)this->p14)->GetModelType(0x0d, 0));
+            pWorld = (IModelWorld*)FUN_0067dd50();
+            pWorld->SetModelType(((IModel*)this->p1c)->GetModelType(0x1a, 0));
         }
     }
 }
@@ -2340,9 +2392,12 @@ void* FUN_00ddaf70(void* param_1, int param_2)
     ((Dest*)&t2)->FUN_00558960(0x2dc9d1e, 0, param_2);
 
     CB34 fn = (CB34)VSLOT(obj, 0x34);
-    fn(obj, &v, t1, t2);
-    ((Dest*)&t2)->FUN_004e39a0(0, 0);
-    ((Dest*)&t1)->FUN_004e39a0(0, 0);
+    fn(obj, &v, t2, t1);
+    // the Constraint temporaries' destructors: elements of the nested vector (+0x10 begin, +0x14 end), then its storage
+    ((Dest*)&t2.v[4])->FUN_004e39a0(t2.v[4], t2.v[5]);
+    FreeArray((void*)t2.v[4]);
+    ((Dest*)&t1.v[4])->FUN_004e39a0(t1.v[4], t1.v[5]);
+    FreeArray((void*)t1.v[4]);
 
     if (v.b == v.e) {
         *(int*)param_1 = 0;
@@ -2597,43 +2652,29 @@ void cModelSetup::Setup()
 // @ 0x00ddf990
 cInterfaceState::cInterfaceState(cDispatchObject* pTarget)
 {
-    mpVftable = 0;
-    mnTimer = 0;
-    mfValue20 = 1.0f;
+    mpVft0 = (void*)g_0147dae8;
+    mpVft4 = (void*)g_0147dad8;
+    mpVft8 = (void*)g_0147dad4;
+    mnState0c = 0;
+    mpTarget = (IRef*)pTarget;
+    if (pTarget != nullptr)
+        mpTarget->AddRef();
+    mfValue14 = g_01485720;
+    mfValue20 = 0.0f;
     mfValue24 = 0.0f;
-    mfValue28 = 0.0f;
-    mfValue2c = -1.0f;
-    mfValue30 = -1.0f;
-    mfTolerance = 0.0f;
-    mfStart38 = -1.0f;
-    mfStart3c = -1.0f;
-    mfTo44 = 0.001f;
-    mfTo48 = 20.0f;
-    mfTo4c = 0.0f;
-    mfFrom50 = 0.0f;
-    mfFrom54 = 0.0f;
+    mfStart38 = gMinusOneFloat;
+    mfStart3c = gMinusOneFloat;
+    mfValue2c = gMinusOneFloat;
+    mfValue28 = gMinusOneFloat;
+    mfTolerance = g_013f9428;
     mbFlag40 = 0;
-
-    (void)pTarget;
-
-    gInterfaceSpeed = 0.01f;
-    gInterfaceFrom.mfX = 0.0f;
-    gInterfaceFrom.mfY = 0.0f;
-    gInterfaceFrom.mfZ = 0.0f;
-    gInterfaceValue = 0.0f;
-    gInterfaceBlend = 0.0f;
-    gInterfaceAngle = 0.0f;
-    gInterfaceTimer = 20;
-
-    if (gInterfaceNotifier != nullptr)
-        ResetCameraNotifier(0);
-}
-
-// 0x00ddfaa0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00ddfaa0/s00ddfaa0.cpp
-cInterfaceState::~cInterfaceState()
-{
-    if (gInterfaceNotifier != nullptr)
-        gInterfaceNotifier->Call(0x04);
+    mnValue30 = SseRoundToInt(g_0147da90);
+    gInterfaceDamping = g_0147da8c;
+    gInterfaceCameraA = gZeroTranslation;
+    gInterfaceCameraB = gZeroTranslation;
+    gInterfaceCameraTimer = SseRoundToInt(g_0147da90);
+    if (mpTarget != nullptr)
+        LoadDefaultsAndProperties();
 }
 
 // @ 0x00ddfaf0
@@ -2651,56 +2692,69 @@ bool cInterfaceState::ResetDefaults(int unused)
 }
 
 // @ 0x00ddfbe0
-void cInterfaceState::UpdateTransition(unsigned int nElapsed, uint32_t nFlags)
+void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0* pViewer)
 {
     if (gInterfaceNotifier != nullptr)
-        gInterfaceNotifier->Call(0x00, nElapsed, nFlags);
+        gInterfaceNotifier->OnUpdate(nElapsed, pViewer);
 
     float fTime = (float)nElapsed;
-    mfValue20 = ((gInterfaceTargetX - mfValue20) * fTime) * 0.001f + mfValue20;
-    mfValue24 = ((gInterfaceAngle - mfValue24) * fTime) * 0.01f + mfValue24;
+    mfValue20 = ((gViewTargetX - mfValue20) * fTime) * g_013f9428 + mfValue20;
+    mfValue24 = ((gViewTargetY - mfValue24) * fTime) * g_0147da8c + mfValue24;
 
     if (mbFlag40 != 0) {
-        gInterfaceAlpha = ((gInterfaceTargetX - mfValue20) * gInterfaceSpeed) * 0.0025f;
-        gInterfaceTargetZ = -(((gInterfaceAngle - mfValue24) * gInterfaceStep) * 0.0025f);
+        gViewAlpha = ((gViewTargetX - mfValue20) * gViewSpeedX) * g_013f6a2c;
+        gViewBeta = -(((gViewTargetY - mfValue24) * gViewSpeedY) * g_013f6a2c);
     }
 
-    cDispatchObject* pAudio = (cDispatchObject*)MessageServer();
+    float fRatio = fabsf(gViewRatioNum) / gViewRatioDen;
+    if (fRatio > g_01485720)
+        fRatio = g_01485720;
+
+    IAudioAT_s00dd_fbe0* pAudio = GetSystemAT();
     if (pAudio != nullptr) {
-        pAudio->Call(0x38, 0x3cdd1a9);
-        pAudio->Call(0x40, 0x34753a7, 0x6f62c88d);
-        pAudio->Call(0x3c, 0x34753aa);
-        pAudio->Call(0x58);
+        pAudio->SetParamKey(0x3cdd1a9);
+        pAudio->SetParamPair(0x34753a7, 0x6f62c88d);
+        pAudio->SetParamValue(0x34753aa, fRatio);
+        pAudio->Commit();
     }
 
-    if (0.0f < mfValue28)
-        SetCameraPitch(mfValue28 * 57.29578f);
-    if (0.0f < mfStart38)
-        SetCameraYaw(mfStart38);
-    if (0.0f < mfStart3c)
-        SetCameraRoll(mfStart3c);
+    if (mfValue28 > g_01485378)
+        pViewer->SetViewAngle(mfValue28 * g_0147da9c);
+    float fYaw = mfStart38;
+    if (fYaw > g_01485378)
+        pViewer->SetYaw(fYaw);
+    float fRoll = mfStart3c;
+    if (fRoll > g_01485378)
+        pViewer->SetRoll(fRoll);
 
+    Transform_s00dd_fbe0 xform;
+    xform.mFlags = 0;
+    xform.mModificationCount = 0;
+    xform.mTranslation[0] = gZeroTranslation.mX;
+    xform.mTranslation[1] = gZeroTranslation.mY;
+    xform.mTranslation[2] = gZeroTranslation.mZ;
+    xform.mScale = g_01485720;
+    xform.mRotation.Assign(gIdentityRotation);
     if (gInterfaceNotifier != nullptr)
-        gInterfaceNotifier->Call(0x04, (void*)&mfTo44);
-    SetCameraTransform(&mfTo44);
+        gInterfaceNotifier->OnTransform(&xform);
+    pViewer->SetBasis(&xform);
 
     float fCurrent = mfValue28;
-    if (fCurrent == -1.0f && 0.0f < mfValue2c) {
+    if (fCurrent == gMinusOneFloat && mfValue2c > g_01485378) {
         mfValue28 = mfValue2c;
         return;
     }
-    if (mfValue2c == -1.0f && 0.0f < fCurrent) {
+    float fTarget = mfValue2c;
+    if (fTarget == gMinusOneFloat && fCurrent > g_01485378) {
         mfValue2c = fCurrent;
         return;
     }
-    float fDelta = mfValue2c - mfValue28;
-    if (fDelta < 0.0f)
-        fDelta = -fDelta;
-    if (fDelta < mfTolerance) {
-        mfValue28 = mfValue2c;
+    float fDelta = fTarget - fCurrent;
+    if (fabsf(fDelta) < mfTolerance) {
+        mfValue28 = fTarget;
         return;
     }
-    mfValue28 = (mfValue2c - mfValue28) * 0.1f + mfValue28;
+    mfValue28 = fDelta * g_0147da80 + fCurrent;
 }
 
 // @ 0x00ddfef0
