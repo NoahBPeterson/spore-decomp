@@ -324,8 +324,8 @@ float* Vector3Scale(float* out, float* a, float* b);                   // 0x0041
 // ---- items of slice s005296b0 end
 
 // ---- items of slice s0052a400 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint8_t DAT_013f18d0[3];
-extern uint8_t DAT_013f18d8[3];
+extern signed char DAT_013f18d0[3];   // 0x013f18d0
+extern signed char DAT_013f18d8[3];   // 0x013f18d8
 extern float   _DAT_0150cb00;
 extern "C" const float g_zero0;     // 0x01485378
 extern uint8_t DAT_013f1f10[64];
@@ -1379,8 +1379,8 @@ void SkinBoneWeights(int out1, int out2, int param_3, int param_4, float param_5
         uint32_t local_10 = uVar3;
         uint32_t uVar5;
         do {
-            uVar5 = (int)(char)(&DAT_013f18d8)[local_10 % 3] + local_10;
-            int iVar4 = *(int*)(*(int*)(param_4 + 0x58) + ((int)(char)(&DAT_013f18d0)[local_10 % 3] + local_10) * 4);
+            uVar5 = (int)DAT_013f18d8[local_10 % 3] + local_10;
+            int iVar4 = *(int*)(*(int*)(param_4 + 0x58) + ((int)DAT_013f18d0[local_10 % 3] + local_10) * 4);
             float* pfVar7 = (float*)(b * 0xc + *(int*)(param_4 + 0x1c));
             float* pfVar6 = (float*)(iVar4 * 0xc + *(int*)(param_4 + 0x1c));
             float dp = pfVar6[0] * pfVar7[0] + pfVar6[1] * pfVar7[1] + pfVar6[2] * pfVar7[2];
