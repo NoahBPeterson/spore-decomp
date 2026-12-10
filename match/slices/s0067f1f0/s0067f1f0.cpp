@@ -42,4 +42,3 @@ il2c_R D_0067f1f0::FUN_0067f1f0(int a8, int a12, int a16)
     *(int*)((char*)(t1007) + 20) += (int)1;
     return il2c_R((t1020));
 }
-
