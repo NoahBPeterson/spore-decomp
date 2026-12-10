@@ -374,8 +374,7 @@ struct PFRState {
 struct PFRRec {
     int    v[4];
     int    offset;
-    uint16 size;
-    uint16 sizeHigh; // never written by the decoder
+    uint32 size;
 };
 
 extern "C" int32  util_FixMul(int32 a, int32 b);                                         // 0x008d1590
@@ -825,7 +824,7 @@ extern "C" void FUN_008b2630(PFRClass* font, uint8** ppCursor, PFRRec* target, i
         tsi_ReadGlyphCoord(&p, flags, &pts, &outA, &outB);
         target->v[1] = (int)outA << 16;
         target->v[3] = (int)outB << 16;
-        target->size = (flags & 0x40) ? ReadBE16(p) : *p++;
+        *reinterpret_cast<uint16*>(&target->size) = (flags & 0x40) ? ReadBE16(p) : *p++;
         target->offset = (int)((flags & 0x80) ? ReadBE24(p) : ReadBE16(p));
         *ppCursor = p;
         return;
@@ -872,7 +871,7 @@ extern "C" void FUN_008b2630(PFRClass* font, uint8** ppCursor, PFRRec* target, i
     case 6: { size = ReadBE16(p); offset = ReadBE24(p); break; }
     default: break;
     }
-    target->size = size;
+    *reinterpret_cast<uint16*>(&target->size) = size; // retail stores only the low half
     target->offset = (int)offset;
     *ppCursor = p;
 }
