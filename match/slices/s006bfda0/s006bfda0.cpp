@@ -42,10 +42,18 @@ struct MemoryStream;
 // thiscall set helpers (ecx = set)
 struct RBSet {
     void  Find(void* out, const void* key);                      // 0xa057f0 ret 8
+    void  Nuke(void* subtree);                                   // 0x9a9600 ret 4 (rbtree free subtree)
     void  DoInsertValue(void* a, void* node, void* b, u32 tag);  // 0x6bf8f0 ret 0x10
 };
 
 struct DatabasePackedFile;
+
+// vtables the PFRecordRead constructors store (data, named by address)
+extern "C" char g_13effa8[];
+extern "C" char g_140a2e0[];
+extern "C" char g_140a2b4[];
+extern "C" char g_13f3a68[];
+extern "C" char g_140a278[];
 
 // ---------------------------------------------------------------------------
 // MemoryStream (size 0x24)
@@ -216,55 +224,55 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
 {
     char* base = data;
     char* set = base + 8;
-    HoleRange start = { a, b };
-    HoleRange size  = { c, d };
+    HoleNode* anchor = (HoleNode*)(set + 4);     // end(): the tree's header node
+    HoleRec rec = { a, b, c, d };
     HoleNode* root;
-    ((RBSet*)set)->Find(&root, &start);
-    if (root != *(HoleNode**)(set + 4)) {
+    ((RBSet*)set)->Find(&root, &rec);
+    if (root != *(HoleNode**)(base + 0x10)) {    // not begin(): a hole may end where this one starts
         HoleNode* prev = (HoleNode*)sub_9215c0(root);
         u32 endLo = prev->rec.startLo + prev->rec.sizeLo;
         u32 endHi = prev->rec.startHi + prev->rec.sizeHi
                   + (endLo < prev->rec.startLo ? 1 : 0);
-        if (endLo == start.lo && endHi == start.hi) {
-            u32 nLo = prev->rec.sizeLo + size.lo;
-            u32 nHi = prev->rec.sizeHi + size.hi + (nLo < prev->rec.sizeLo ? 1 : 0);
-            start.lo = prev->rec.startLo;
-            start.hi = prev->rec.startHi;
-            size.lo = nLo;
-            size.hi = nHi;
-            (*(int*)(set + 0x0c))--;
+        if (endLo == a && endHi == b) {
+            u32 nLo = prev->rec.sizeLo + c;
+            u32 nHi = prev->rec.sizeHi + d + (nLo < prev->rec.sizeLo ? 1 : 0);
+            rec.startLo = prev->rec.startLo;
+            rec.startHi = prev->rec.startHi;
+            rec.sizeLo = nLo;
+            rec.sizeHi = nHi;
+            (*(int*)(set + 0x14))--;
             sub_921580(prev);
             sub_921880(prev, set + 4);
             sub_f47380(prev);
         }
     }
-    if (root == *(HoleNode**)(set + 4)) {
+    if (root == anchor) {
         u32 extLo = *(u32*)(base + 0);
-        if (start.lo + size.lo == extLo &&
-            start.hi + size.hi + (start.lo + size.lo < start.lo ? 1 : 0) == *(u32*)(base + 4)) {
-            *(u32*)(base + 0) = extLo - size.lo;
-            *(u32*)(base + 4) -= size.hi + (extLo < size.lo ? 1 : 0);
+        u32 extHi = *(u32*)(base + 4);
+        u32 tailLo = a + c;
+        u32 tailHi = b + d + (tailLo < a ? 1 : 0);
+        if (tailLo == extLo && tailHi == extHi) {
+            *(u32*)(base + 0) = extLo - c;
+            *(u32*)(base + 4) = extHi - d - (extLo < c ? 1 : 0);
             return;
         }
     } else {
-        u32 eLo = root->rec.startLo + root->rec.sizeLo;
-        u32 eHi = root->rec.startHi + root->rec.sizeHi + (eLo < root->rec.startLo ? 1 : 0);
-        if (start.lo + size.lo == eLo &&
-            start.hi + size.hi + (start.lo + size.lo < start.lo ? 1 : 0) == eHi) {
-            u32 carry = (start.lo + root->rec.startLo < start.lo) ? 1 : 0;
-            start.lo = start.lo + root->rec.startLo;
-            start.hi = start.hi + root->rec.startHi + carry;
-            size.lo = root->rec.sizeLo;
-            size.hi = root->rec.sizeHi;
+        u32 eLo = rec.sizeLo + rec.startLo;
+        u32 eHi = rec.sizeHi + rec.startHi + (eLo < rec.sizeLo ? 1 : 0);
+        if (eLo == root->rec.startLo && eHi == root->rec.startHi) {
+            u32 nLo = rec.sizeLo + root->rec.sizeLo;
+            rec.sizeHi = rec.sizeHi + root->rec.sizeHi + (nLo < rec.sizeLo ? 1 : 0);
+            rec.sizeLo = nLo;
             HoleNode* nxt = (HoleNode*)sub_921580(root);
-            (*(int*)(set + 0x0c))--;
+            (*(int*)(set + 0x14))--;
             sub_921580(root);
             sub_921880(root, set + 4);
             sub_f47380(root);
             root = nxt;
         }
     }
-    ((RBSet*)set)->DoInsertValue(&size, root, &start, size.lo & 0xffffff00u);
+    HoleNode* out;
+    ((RBSet*)set)->DoInsertValue(&out, root, &rec, c & 0xffffff00u);
 }
 
 // ---------------------------------------------------------------------------
@@ -275,7 +283,7 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     char* o = other->data;
     char* set = o + 8;
     HoleNode* it  = *(HoleNode**)(set + 8);
-    HoleNode* end = *(HoleNode**)(set + 4);
+    HoleNode* end = (HoleNode*)(set + 4);
     while (it != end) {
         FUN_006bfda0(it->rec.startLo, it->rec.startHi, it->rec.sizeLo, it->rec.sizeHi);
         it = (HoleNode*)sub_921580(it);
@@ -283,7 +291,7 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     HoleNode* n = *(HoleNode**)(o + 0x14);
     char* p = o + 8;
     while (n) {
-        sub_9a9600(*(void**)n);
+        ((RBSet*)p)->Nuke(*(void**)n);
         HoleNode* nxt = *(HoleNode**)((char*)n + 4);
         sub_f47380(n);
         n = nxt;
@@ -903,18 +911,18 @@ BackgroundLoadingDtorView::~BackgroundLoadingDtorView()
 // ---------------------------------------------------------------------------
 PFRecordRead::PFRecordRead(int src, u32* key, DatabasePackedFile* parent)
 {
-    vtbl0 = (void*)0x13effa8;
+    vtbl0 = (void*)g_13effa8;
     _InterlockedExchange((volatile long*)&mnRefCount, 0);
-    vtbl0 = (void*)0x140a2e0;
+    vtbl0 = (void*)g_140a2e0;
     mPFRecordType = 0x6492fe4;
     mKeyInstance = key[0];
     mKeyType = key[1];
     mKeyGroup = key[2];
     mpParent = parent;
     mnAccessFlags = 1;
-    stream.vtbl = (void*)0x13f3a68;
-    vtbl0 = (void*)0x140a2b4;
-    stream.vtbl = (void*)0x140a278;
+    stream.vtbl = (void*)g_13f3a68;
+    vtbl0 = (void*)g_140a2b4;
+    stream.vtbl = (void*)g_140a278;
     stream.mpReadBuffer = 0;
     stream.mnBufferOffset = -1;
     stream.mStreamMemory.Init("ResourceMan/PFRecordRead");
@@ -943,18 +951,18 @@ PFRecordRead::PFRecordRead(int src, u32* key, DatabasePackedFile* parent)
 // ---------------------------------------------------------------------------
 PFRecordRead* PFRecordRead::InitFromInfo(u32* info, u32* key, DatabasePackedFile* parent)
 {
-    vtbl0 = (void*)0x13effa8;
+    vtbl0 = (void*)g_13effa8;
     _InterlockedExchange((volatile long*)&mnRefCount, 0);
-    vtbl0 = (void*)0x140a2e0;
+    vtbl0 = (void*)g_140a2e0;
     mPFRecordType = 0x6492fe4;
     mKeyInstance = key[0];
     mKeyType = key[1];
     mKeyGroup = key[2];
     mpParent = parent;
     mnAccessFlags = 1;
-    stream.vtbl = (void*)0x13f3a68;
-    vtbl0 = (void*)0x140a2b4;
-    stream.vtbl = (void*)0x140a278;
+    stream.vtbl = (void*)g_13f3a68;
+    vtbl0 = (void*)g_140a2b4;
+    stream.vtbl = (void*)g_140a278;
     stream.mpReadBuffer = 0;
     stream.mnBufferOffset = -1;
     stream.mStreamMemory.Init("ResourceMan/PFRecordRead");
