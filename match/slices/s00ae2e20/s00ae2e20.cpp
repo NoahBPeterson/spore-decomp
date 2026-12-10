@@ -32,32 +32,28 @@ typedef unsigned long long uint64;
 // ---------------------------------------------------------------------------------------------
 // External helpers (retail addresses). Only the small, stable-arity ones are declared with their
 // real argument lists; the heavier game-manager entry points are declared as opaque calls.
-extern "C" int  __stdcall FUN_00d00a70(int a, int b, int c);                  // 0x00d00a70
+struct RelBookCmp {                                                           // the relationship manager
+    int  GetRelLevel(int a, int b, int flag);                                 // 0x00d00a70
+    bool FUN_00ae2e20(int a, int b);                                          // 0x00ae2e20
+};
 extern "C" bool __cdecl WriteTriple_WriteUint32(void* io, const void* p, int n, int endian); // 0x0093aa70
 extern "C" bool __cdecl ReadTriple_ReadInt32(void* io, void* p, int n, int endian);          // 0x0093a780
 extern "C" void* __cdecl EAAllocate(uint size, const char* tag, int a, int b, const char* file, int line); // 0x00f473a0
 extern "C" void  __cdecl FUN_00b9f9b0(void* p);                               // 0x00b9f9b0
-extern "C" void  __cdecl FUN_00bbf730(void* a, float b);                      // 0x00bbf730
 extern "C" int   __cdecl FUN_00bef920(int a);                                 // 0x00bef920
 extern "C" void* __cdecl FUN_00b993c0(int a);                                 // 0x00b993c0
 extern "C" uint  __cdecl FUN_00b6f0c0(void* a);                               // 0x00b6f0c0
 extern "C" uint  __cdecl FUN_00458a40(uint color);                            // 0x00458a40
-extern "C" void* __stdcall FUN_0067de90(int a, int b);                          // 0x0067de90
+struct ObjFactory;
+extern "C" ObjFactory* __cdecl FUN_0067de90();                                // 0x0067de90
 extern "C" uint64 __stdcall FUN_011e0970(uint lo, uint hi, uint div, uint pad); // 0x011e0970  (__aulldiv)
-extern "C" int   __cdecl FUN_00bf01e0(void);                                  // 0x00bf01e0
-extern "C" void  __cdecl FUN_00bf2ae0(double* out);                           // 0x00bf2ae0
-extern "C" void  __cdecl FUN_00bf6fa0(void* self, double* out);               // 0x00bf6fa0
-extern "C" int   __cdecl FUN_00bf7150(void);                                  // 0x00bf7150
-extern "C" int   __cdecl FUN_00bf0c50(void);                                  // 0x00bf0c50
-extern "C" bool  __cdecl FUN_00c77c50(void* sphere, void* key);               // 0x00c77c50
-extern "C" int   __cdecl FUN_00c75420(void* sphere);                          // 0x00c75420
-extern "C" int   __cdecl FUN_00ceec50(int a);                                 // 0x00ceec50
+extern "C" int   __stdcall FUN_00ceec50(int a);                               // 0x00ceec50
 struct MathRandom { uint Uint32Uniform(uint n); };                            // 0x00a68fb0
 extern "C" int   __cdecl FUN_00bc3170(void* timer);                           // 0x00bc3170
 extern "C" void  __cdecl FUN_00e0a970_rand(void* rng, int n);                 // 0x00a68fb0
 
 // Game managers / accessors.
-struct ObjFactory { void* Make(); };                     // 0x007ec160 (thiscall)
+struct ObjFactory { void* Make(int a, int b); };         // 0x007ec160 (thiscall)
 struct IntVec     { void  Resize(int n); };              // 0x007eb820 (thiscall)
 struct GameClock  { uint64 Ticks(); };                   // 0x00b316c0 (thiscall)
 
@@ -77,24 +73,48 @@ extern "C" void* __cdecl GetPlayerCivilization(void* mgr);                    //
 extern "C" long  _InterlockedExchangeAdd(volatile long* addend, long value);  // intrinsic
 extern "C" void  __cdecl GetTerrainSphereOut(void* mgr, void* out);           // 0x00f67d90
 extern "C" int   __cdecl GetCurrentTerrainSphere(void* mgr);                  // 0x00f67d90
-extern "C" void* __cdecl PropertyManager(void);                               // 0x00a7de30
-extern "C" void* __cdecl ConfigManager(void);                                 // 0x00a7dd30
-extern "C" void* __cdecl TriggerMgr(void);                                    // 0x00b3d4d0
-extern "C" void* __cdecl TerraformingManager(void* out, float v);             // 0x00b3d430
+extern "C" void* __cdecl PropertyManager(void);                               // 0x0067de30
+extern "C" void* __cdecl ConfigManager(void);                                 // 0x0067dd30
+struct TriggerMgrObj {
+    void PostAction(uint key, void* target, int z);                           // 0x00ae09b0
+};
+extern "C" TriggerMgrObj* __cdecl TriggerMgr(void);                           // 0x00b3d4d0
+struct TerraformMgr {
+    int FUN_00bbf730(const float* pos, float v);                              // 0x00bbf730
+};
+extern "C" TerraformMgr* __cdecl TerraformingManager(void);                   // 0x00b3d430
 extern "C" void* __cdecl GameTimeManager(void);                               // 0x00b3d380
 struct cSPTimer {                 // 0x00bc30f0 area
+    void Start();                                                             // 0x00bc30f0
     void Restart();                                                           // 0x00bc3130
     void Stop();                                                              // 0x00bc3170
+    uint64 GetElapsedTime();                                                  // 0x00bc3190
+    bool IsRunning();                                                         // 0x00feba90
 };
-extern "C" uint64 __cdecl TimerElapsed(void* t);                              // 0x00bc3190
-extern "C" bool  __cdecl TimerIsRunning(void* t);                             // 0x00feba90
-extern "C" void  __cdecl TimerStart(void* t);                                 // 0x00bc30f0
-extern "C" void  __cdecl SpatialObjectCtor(void* self);                       // 0x00c89630
-extern "C" void* __cdecl cActionTarget_ctor(void* self, void* a, int b);      // 0x00ad7a30
-extern "C" void  __cdecl cActionTarget_dtor(void* self);                      // 0x00ad7ad0
-extern "C" void  __cdecl cTriggerMgr_PostAction(void* self, uint key, void* tgt, int z); // 0x00ae09b0
-extern "C" void* __cdecl FUN_00bef6c0(void);                                  // 0x00bef6c0
-extern "C" void  __cdecl FUN_00bf0c50_void(void);                             // 0x00bf0c50
+struct TerrainSphere {
+    bool HasEntryInSet(const uint* key);                                      // 0x00c77c50
+    int  GetTier();                                                           // 0x00c75420
+};
+struct CivStat {                  // the player's civilization
+    int   Count();                                                            // 0x00bf01e0
+    float FUN_00bf2ae0();                                                     // 0x00bf2ae0
+    float FUN_00bf6fa0(char flag);                                            // 0x00bf6fa0
+    int   FUN_00bf7150();                                                     // 0x00bf7150
+    int   FUN_00bf0c50();                                                     // 0x00bf0c50
+    void* FUN_00bef6c0();                                                     // 0x00bef6c0 (GetCities)
+};
+struct NounMgrObj {               // cGameNounManager
+    CivStat*       GetPlayerCivilization();                                   // 0x00b25fb0
+    TerrainSphere* GetCurrentTerrainSphere();                                 // 0x00f67d90
+};
+struct SpatialObj {
+    void Construct();                                                         // 0x00c89630
+};
+struct ActionTargetObj {                                                      // cActionTarget, 0x30 bytes
+    char pad[0x30];
+    ActionTargetObj(void* obj);                                               // 0x00ad7a30
+    ~ActionTargetObj();                                                       // 0x00ad7ad0
+};
 
 // External data.
 extern const float DAT_013f4fd0;   // 4294967296.0f
@@ -168,10 +188,9 @@ struct Sim {
 // ---------------------------------------------------------------------------------------------
 // 0x00ae2e20 -- `FUN_00d00a70(a, b, 1) <= 1`.
 // @ 0x00ae2e20
-bool __stdcall FUN_00ae2e20(int a, int b)
+bool RelBookCmp::FUN_00ae2e20(int a, int b)
 {
-    int x = a;
-    return FUN_00d00a70(x, b, 1) <= 1;
+    return GetRelLevel(a, b, 1) <= 1;
 }
 
 // =============================================================================================
@@ -223,110 +242,90 @@ bool Sim::Gating()
     if (mFlagb4 != 0)
         return false;
 
-    void* civ = GetPlayerCivilization((void*)NounManager());
+    int span;
+    CivStat* civ = ((NounMgrObj*)NounManager())->GetPlayerCivilization();
     if (civ == 0)
         return false;
 
-    int span = mDeclAc - mCurB0;
+    span = mDeclAc - mCurB0;
     if (span > 1) {
-        int c = FUN_00bf01e0();
+        int c = civ->Count();
         if (span == 2) {
             if (c >= span)
                 return true;
         } else {
             if (c >= span - 1)
                 return true;
-            c = FUN_00bf01e0();
-            if (c > span / 2)
+            if (civ->Count() > span / 2)
                 return true;
         }
     }
 
-    uint key0 = 0x0521f703, key1 = 0, key2 = 0xaa9a8ed7;
-    void* sphere = (void*)GetCurrentTerrainSphere((void*)NounManager());
+    uint key[3] = { 0x0521f703, 0, 0xaa9a8ed7 };
+    TerrainSphere* sphere = ((NounMgrObj*)NounManager())->GetCurrentTerrainSphere();
     if (sphere == 0)
         return false;
-    if (!FUN_00c77c50(sphere, &key0))
+    if (!sphere->HasEntryInSet(key))
         return false;
 
     int   limit = 0;
     float bound = 0.0f;
-    void* sphere2 = (void*)GetCurrentTerrainSphere((void*)NounManager());
-    int   tier = FUN_00c75420(sphere2);
-    if (tier == 0) {
+    int   tier = ((NounMgrObj*)NounManager())->GetCurrentTerrainSphere()->GetTier();
+    switch (tier) {
+    case 0:
         bound = DAT_0145b9bc;
         limit = 9000;
-    } else if (tier == 1) {
+        break;
+    case 1:
         bound = DAT_0145b9c0;
         limit = 7000;
-    } else if (tier == 2) {
+        break;
+    case 2:
         bound = 0.0f;
         limit = 0;
+        break;
     }
 
-    double a, b;
-    FUN_00bf2ae0(&a);
-    if ((double)limit < a) {
-        goto hit;
-    }
-    FUN_00bf6fa0(civ, &b);
-    if (!((double)bound < b))
+    if (!(civ->FUN_00bf2ae0() > (float)limit) && !(civ->FUN_00bf6fa0(0) > bound))
         return false;
 
-hit:
     int sel = 0;
-    void* s3 = (void*)GetCurrentTerrainSphere((void*)NounManager());
-    int t3 = FUN_00c75420(s3);
+    int t3 = ((NounMgrObj*)NounManager())->GetCurrentTerrainSphere()->GetTier();
     if (t3 == 1) sel = -1;
     else if (t3 == 2) sel = -2;
 
-    void* s4 = (void*)GetCurrentTerrainSphere((void*)NounManager());
-    int   t4 = FUN_00c75420(s4);
-    if (t4 > 1)
-        goto post;
-    if (FUN_00bf01e0() > 1)
-        goto post;
-    double c;
-    FUN_00bf2ae0(&c);
-    if ((double)((sel + 4) * 3000) < c)
-        goto post;
-    double d;
-    FUN_00bf6fa0(civ, &d);
-    if ((double)(sel * 800 + 0xaf0) < d)
-        goto post;
-    if (FUN_00bf7150() > sel + 3)
-        goto post;
-    if (FUN_00bf7150() >= sel + span)
-        goto post;
-    {
-        if (!TimerIsRunning(&mTimer58))
-            TimerStart(&mTimer58);
+    int t4 = ((NounMgrObj*)NounManager())->GetCurrentTerrainSphere()->GetTier();
+    if (t4 < 2
+        && civ->Count() <= 1
+        && !(civ->FUN_00bf2ae0() > (float)((sel + 4) * 3000))
+        && !(civ->FUN_00bf6fa0(0) > (float)(sel * 800 + 0xaf0))
+        && civ->FUN_00bf7150() <= sel + 3
+        && civ->FUN_00bf7150() < sel + span)
+        return false;
 
-        int base = FUN_00ceec50(span) * 1000;
-        void* s5 = (void*)GetCurrentTerrainSphere((void*)NounManager());
-        int t5 = FUN_00c75420(s5);
-        if (t5 == 0)
-            base = FUN_00ceec50(span) * 3000;
-        else if (t5 == 2)
-            base = base / 3;
+    cSPTimer* timer = (cSPTimer*)&mTimer58;
+    if (!timer->IsRunning())
+        timer->Start();
 
-        int target;
-        if (mCurB0 < span)
-            target = (base * 3) / 2;
-        else {
-            target = base;
-            if (span == 1)
-                target = base / 2;
-            void* s6 = (void*)GetCurrentTerrainSphere((void*)NounManager());
-            int t6 = FUN_00c75420(s6);
-            if (t6 > 1)
-                target = target / 8;
-        }
-        if ((uint64)target < TimerElapsed(&mTimer58))
-            return true;
+    int base = FUN_00ceec50(span) * 1000;
+    int t5 = ((NounMgrObj*)NounManager())->GetCurrentTerrainSphere()->GetTier();
+    if (t5 == 0)
+        base = base * 3;
+    else if (t5 == 2)
+        base = base / 3;
+
+    int target;
+    if (span > mCurB0)
+        target = (base * 3) / 2;
+    else {
+        target = base;
+        if (span == 1)
+            target = base / 2;
+        int t6 = ((NounMgrObj*)NounManager())->GetCurrentTerrainSphere()->GetTier();
+        if (t6 >= 2)
+            target = target / 8;
     }
-post:
-    return false;
+    return (uint64)target < timer->GetElapsedTime();
 }
 
 // =============================================================================================
@@ -477,7 +476,7 @@ void Sim::Tally(int* a, int* b, int* c)
 // @ 0x00ae37c0
 void* __stdcall FUN_00ae37c0(int a1, float p2, float p3, float p4)
 {
-    void* obj = ((ObjFactory*)FUN_0067de90(3, a1))->Make();
+    void* obj = FUN_0067de90()->Make(3, a1);
     if (obj == 0)
         return 0;
 
@@ -489,24 +488,24 @@ void* __stdcall FUN_00ae37c0(int a1, float p2, float p3, float p4)
     int* data = *(int**)((char*)obj + 0xc);
     data[0] = (int)secs;
 
-    void* civ = GetPlayerCivilization((void*)NounManager());
-    void* vec = (void*)FUN_00bef6c0();
+    CivStat* civ = ((NounMgrObj*)NounManager())->GetPlayerCivilization();
+    void* vec = civ->FUN_00bef6c0();
     data[1] = (*(int*)((char*)vec + 4) - *(int*)vec) >> 2;
 
-    civ = GetPlayerCivilization((void*)NounManager());
+    civ = ((NounMgrObj*)NounManager())->GetPlayerCivilization();
     data[2] = (int)*(float*)((char*)civ + 0x98);
 
-    civ = GetPlayerCivilization((void*)NounManager());
-    data[3] = FUN_00bf0c50();
+    civ = ((NounMgrObj*)NounManager())->GetPlayerCivilization();
+    data[3] = civ->FUN_00bf0c50();
 
-    civ = GetPlayerCivilization((void*)NounManager());
-    data[4] = FUN_00bf7150();
+    civ = ((NounMgrObj*)NounManager())->GetPlayerCivilization();
+    data[4] = civ->FUN_00bf7150();
 
     *(float*)((char*)data + 0x14) = p2;
     *(float*)((char*)data + 0x18) = p3;
     *(float*)((char*)data + 0x1c) = p4;
 
-    civ = GetPlayerCivilization((void*)NounManager());
+    civ = ((NounMgrObj*)NounManager())->GetPlayerCivilization();
     uint col = FUN_00b6f0c0(*(void**)((char*)civ + 0x40));
     data[8] = (int)FUN_00458a40(col);
     return obj;
@@ -613,26 +612,30 @@ bool Sim::Select(char flag, void* key)
         if ((*(int(__thiscall**)(void*, int))(*(uint*)cfg + 0x30))(cfg, 0x04ea96cb) != 0 &&
             flag == 0) {
             void* o = FUN_00b993c0((int)r->mObj00);
-            (*(void(__thiscall**)(void*))(*(uint*)((char*)o + 0x34) + 0x2c))((char*)o + 0x34);
+            void* h = (char*)o + 0x34;
+            const float* hp = (*(const float*(__thiscall**)(void*))(*(uint*)h + 0x2c))(h);
+            float pos[3];
+            pos[0] = hp[0];
+            pos[1] = hp[1];
+            pos[2] = hp[2];
 
             void* so = EAAllocate(0xdc, "Simulator", 0, 0, 0, 0);
             if (so != 0) {
-                SpatialObjectCtor(so);
+                ((SpatialObj*)so)->Construct();
                 *(uint*)((char*)so + 0xd4) = 0x013ef094;
                 *(uint*)((char*)so + 0xd8) = 0;
                 *(uint*)((char*)so + 0x00) = 0x0145a5d8;
                 *(uint*)((char*)so + 0xd4) = 0x0145a5d0;
                 (*(void(__thiscall**)(void*))(*(uint*)so + 0xbc))(so);
             }
-            (*(void(__thiscall**)(void*, void*))(*(uint*)so + 0x38))(so, key);
-            void* o2 = FUN_00b993c0((int)r->mObj00);
-            uint  v = (*(uint(__thiscall**)(void*))(*(uint*)((char*)o2 + 0x34) + 0x30))((char*)o2 + 0x34);
+            (*(void(__thiscall**)(void*, float*))(*(uint*)so + 0x38))(so, pos);
+            uint  v = (*(uint(__thiscall**)(void*))(*(uint*)h + 0x30))(h);
             (*(void(__thiscall**)(void*, uint))(*(uint*)so + 0x3c))(so, v);
 
-            char tgt[8];
-            cActionTarget_ctor(tgt, so, 0);
-            cTriggerMgr_PostAction((void*)TriggerMgr(), 0xb232ef6d, tgt, 0);
-            cActionTarget_dtor(tgt);
+            {
+                ActionTargetObj tgt(so);
+                TriggerMgr()->PostAction(0xb232ef6d, &tgt, 0);
+            }
             (*(void(__thiscall**)(void*))(*(uint*)so + 0xc0))(so);
         }
     }
@@ -691,8 +694,9 @@ void Sim::TerraformPass()
             pos[0] = *(float*)(r + 4);
             pos[1] = *(float*)(r + 8);
             pos[2] = *(float*)(r + 0xc);
-            void* tm = TerraformingManager(pos, a + b);
-            FUN_00bbf730(tm, a + b);
+            TerraformingManager()->FUN_00bbf730(pos, a + b);
         }
+        if (prop != 0)
+            (*(void(__thiscall**)(void*))(*(uint*)prop + 4))(prop);
     }
 }
