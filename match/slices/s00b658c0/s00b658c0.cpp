@@ -34,4 +34,3 @@ il2c_R __cdecl FUN_00b658c0(int a8)
     t1021 = (int)(t1019 + (int)208);
     return il2c_R((*(float*)((char*)(t1021))), (*(float*)((char*)(t1021) + 4)), (*(float*)((char*)(t1021) + 8)), (*(float*)((char*)(t1021) + 12)));
 }
-
