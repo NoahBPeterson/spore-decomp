@@ -4590,7 +4590,7 @@ struct cEditorModelStub {
     uint32_t mNameHash;         // +0x58
     cEditorBox GetBoundingBox(bool selectableOnly);             // 0x004ad550
     void GetBlockBoundingBoxes(vector<cEditorBox>& boxes);      // 0x004ad6f0
-    void FUN_004adc20(int v);                                   // 0x004adc20
+    void FUN_004adc20(bool v);                                  // 0x004adc20
     void FUN_004adfc0(int v);                                   // 0x004adfc0
     bool UsingSymmetry();                                       // 0x004adc40
     void SaveResource(void* res);                               // 0x004af260
@@ -4624,7 +4624,7 @@ namespace SP {
 struct cPaletteUI_s0058_5d40 { char pad0[0x38]; cPaletteSub* mpSub; };
 }
 namespace SP {
-struct cSpine75_s0058_5d40 { void SetFlag(bool a, int b); };   // 0x005d1600
+struct cSpine75_s0058_5d40 { void FUN_005d1600(bool a, int b); };   // 0x005d1600
 struct cHandleObj_s0058_5d40 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual uint32_t GetTypeId(); };   // +0x10
 struct cBitVec_s0058_5d40 {
     uint8_t* mpBegin;
@@ -13257,26 +13257,30 @@ void SP::cAppModeEditorBase_s0058_5d40::FUN_00586960()
             s->Set(0x1002u, 0.0f, 0.0f, 1);
     }
 
-    bool doRebuild;
+    bool doRebuild = false;
     uint8_t* block = (uint8_t*)mpBlock;
     if (block != 0) {
         n586960::DeleteInvalidBlocks(block, 0);
         uint32_t flags = *(uint32_t*)(((uint8_t*)mpBlock) + 0xdc8);
-        doRebuild = ((flags >> 7) & 1) != 0 || ((flags >> 0xb) & 1) != 0;
+        uint8_t lo = (uint8_t)(flags >> 7);
+        uint8_t hi = (uint8_t)(flags >> 0xb);
+        doRebuild = (lo & 1) != 0 || (hi & 1) != 0;
     } else if (mpHandleObj != 0) {
         void* b2 = ((n586960::cHandle*)mpHandle)->GetEditorBlock();
         if (b2 != 0)
             n586960::DeleteInvalidBlocks(b2, 0);
         uint32_t id = mpHandleObj->GetTypeId();
-        doRebuild = (id == 0x50e8e23);
-    } else {
-        doRebuild = false;
+        if (id == 0x50e8e23)
+            doRebuild = true;
     }
 
     if (doRebuild) {
         bool sym = mEditorSaveModel->UsingSymmetry();
         mEditorSaveModel->FUN_004adc20(0);
-        void* limbs[3] = { 0, 0, 0 };
+        void* limbs[5];
+        limbs[0] = 0;
+        limbs[1] = 0;
+        limbs[2] = 0;
         n586960::GetAllLimbs(*(void**)((char*)mpSpine + 0xec), limbs, sym);
         {
             n586960::cLimbStructure ls;
@@ -13287,7 +13291,7 @@ void SP::cAppModeEditorBase_s0058_5d40::FUN_00586960()
                 ls.FUN_0048a4c0();
                 ls.Clear();
             }
-            mEditorSaveModel->FUN_004adc20(sym ? 1 : 0);
+            mEditorSaveModel->FUN_004adc20(sym);
         }
         if (limbs[0] != 0 && ((int*)limbs[0])[-1] != 0)
             eastl_deallocate(limbs[0]);
@@ -13296,7 +13300,7 @@ void SP::cAppModeEditorBase_s0058_5d40::FUN_00586960()
     mpBlock = 0;
     mpHandleObj = 0;
     if (mpSpine != 0)
-        mpSpine->SetFlag(0, 1);
+        mpSpine->FUN_005d1600(0, 1);
     FUN_00586410(1, 0);
 }
 
