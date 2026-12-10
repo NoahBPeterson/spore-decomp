@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+008409f0 150 inline: StringConvert complete (same calls and stores; quick check no mismatch); retail destroys the temp string at the end of each of its three paths, ours shares one destructor and orders the frame/registers differently; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
