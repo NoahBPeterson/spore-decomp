@@ -3033,7 +3033,9 @@ struct RefIface_s0055_9110 {
     IRef_s0055_9110* mp;
     RefIface_s0055_9110() : mp(0) { if (mp) mp->AddRef(); }
 };
-struct Job_s0055_9110 { int AddRef(); };    // 0x0068f950
+struct Job_s0055_9110 {
+    int AddRef();   // 0x0068f950
+};
 struct RefJob_s0055_9110 {
     Job_s0055_9110* mp;
     RefJob_s0055_9110() : mp(0) { if (mp) mp->AddRef(); }
@@ -7222,6 +7224,8 @@ struct TypeIdBits_s0056_3370 {
     unsigned mByte2 : 8;
     unsigned mMid : 6;
     unsigned mKind : 2;
+    void SetByte2(unsigned v) { mByte2 = v; }
+    void SetByte1(unsigned v) { mByte1 = v; }
 };
 union TypeIdPun_s0056_3370 {
     TypeIdBits_s0056_3370 bits;
@@ -7233,24 +7237,39 @@ extern "C" uint32_t g_15e3f38;   // 0x015e3f38
 extern "C" uint32_t g_15e3ff8;   // 0x015e3ff8
 extern "C" uint32_t g_15e3f04;   // 0x015e3f04
 extern "C" uint32_t g_13f4b10[7];   // 0x013f4b10
-static uint32_t MakeId_s0056_3370(unsigned kind, unsigned byte2, unsigned byte1)
-{
-    TypeIdPun_s0056_3370 u;
-    u.value = 0;
-    u.bits.mKind = kind;
-    u.bits.mByte2 = byte2;
-    u.bits.mByte1 = byte1;
-    return u.value;
-}
+struct IdTable_s0056_3370 {
+    uint32_t mIds[7];
+    uint32_t mGuard;
+};
+extern "C" IdTable_s0056_3370 g_15e4444;   // 0x015e4444 (the function's static table and its init guard)
 // @ 0x00563370
 int LookupDB70::FUN_00563370(unsigned id)
 {
-    static const uint32_t sIds[7] = {g_15e3ffc, g_15e4344, g_15e3f38, g_15e3ff8,
-                                     MakeId_s0056_3370(1, 0x8a, 0), g_15e3f04,
-                                     MakeId_s0056_3370(1, 0xc0, 0xc2)};
-    int result = 0;
-    for (unsigned i = 0; i < 7 && !result; i++)
-        result = (id == sIds[i]) ? (int)g_13f4b10[i] : 0;
+    unsigned i, n;
+    int result;
+    if (!(g_15e4444.mGuard & 1)) {
+        g_15e4444.mGuard |= 1;
+        g_15e4444.mIds[0] = g_15e3ffc;
+        g_15e4444.mIds[1] = g_15e4344;
+        g_15e4444.mIds[2] = g_15e3f38;
+        g_15e4444.mIds[3] = g_15e3ff8;
+        TypeIdPun_s0056_3370 a;
+        a.value = 0;
+        a.bits.mKind = 1;
+        a.bits.SetByte2(0x8a);
+        a.bits.SetByte1(0);
+        g_15e4444.mIds[4] = a.value;
+        g_15e4444.mIds[5] = g_15e3f04;
+        TypeIdPun_s0056_3370 b;
+        b.value = 0;
+        b.bits.mKind = 1;
+        b.bits.SetByte2(0xc0);
+        b.bits.SetByte1(0xc2);
+        g_15e4444.mIds[6] = b.value;
+    }
+    result = 0;
+    for (i = 0, n = 7; i < n && !result; i++)
+        result = (id == g_15e4444.mIds[i]) ? (int)g_13f4b10[i] : 0;
     return result;
 }
 }  // namespace SP
