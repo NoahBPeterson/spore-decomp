@@ -38,7 +38,6 @@ extern "C" void* FactoryAllocCtx();                                             
 extern "C" void* FactoryAlloc(int size, int align, const char* name, void* ctx);          // 0x009512d0
 extern "C" void  OperatorDelete(void* p);                                                 // 0x00f47380
 extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
-extern "C" void  DrawStdButton1(void* batch, void* a, unsigned c, unsigned d, float e);   // 0x0095d780
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
 extern "C" void  Typesetter_ctor(void* self, int a);                                      // 0x0089d820
@@ -52,10 +51,6 @@ extern "C" void  DrawTextLayout(void* a, void* b, void* c, void* d, void* e, voi
 extern "C" void  VecDoDestroyValues(void* begin, void* end);                              // 0x0084aad0
 extern "C" void* CopyWStrings(void* dst, void* begin, void* end);                         // 0x0084ab40
 extern "C" void  CustomWindow_Dtor(void* self);                                           // 0x00962740
-extern "C" void  BatchSetColor(void* batch, unsigned color);                              // vtbl+4
-extern "C" void  BatchDrawSprite(void* batch, void* xform, void* drawable, void* uvs);    // vtbl+0x58
-extern "C" void  BatchDrawCmd(void* batch, void* a, void* b, void* c, void* d, void* e);  // vtbl+0x3c
-extern "C" void  BatchDrawCmd1(void* batch, void* a, void* b, void* c, void* d);          // vtbl+0x3c
 
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
 
@@ -243,7 +238,18 @@ struct Batch2D {
     virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9();
     virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13();
     virtual void Rect(float x, float y, float w, float h);    // +0x38
+    virtual void DrawPoly(const float* a, const float* b, const float* c, const float* d); // +0x3c
+    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19();
+    virtual void d20(); virtual void d21();
+    virtual void DrawSprite(const float* pRect, AutoRefCountIface* pImage, const float* pUv); // +0x58
+    virtual void d23();
+    virtual void DrawImage(float x, float y, AutoRefCountIface* pImage);                      // +0x60
 };
+
+namespace EA { namespace UTFWin { namespace Drawing {
+struct Canvas : Batch2D {};
+void DrawStdButton(Canvas* pCanvas, const float* pRect, unsigned a, unsigned b, float f);   // 0x0095d780
+} } }
 
 struct CustomWindowBase { void Ctor(); };       // 0x00962a10 CustomWindow::CustomWindow
 struct DropShadowDesc   {
@@ -285,6 +291,7 @@ struct ComboBoxDrawable {
     ComboBoxDrawable();                                             // 0x00969000
     static void* __stdcall CreateInstance(void* unused, void* ctx); // 0x00969060
     bool GetNaturalSize(float* out, uint32_t a, uint32_t which);    // 0x00967f00
+    void CreateRenderables(void* pRenderCtx, const float* pRect, unsigned* pParams); // 0x00968da0
     void* GetComponentImage(uint32_t index);                        // 0x00967f40
 };
 
@@ -940,28 +947,27 @@ void WinComboBoxIface::SetCurrentSelection(int index, uint8_t notify)
 }
 
 // @ 0x00968da0
-bool CreateRenderables(ComboBoxDrawable* self, void* pRenderCtx, unsigned* pParams)
+void ComboBoxDrawable::CreateRenderables(void* pRenderCtx, const float* pRect, unsigned* pParams)
 {
-    void* batch = Begin2D(pRenderCtx, 0);
-    BatchSetColor(batch, 0xffffffff);
+    Batch2D* batch = static_cast<RenderCtx*>(pRenderCtx)->Begin2D(0);
+    batch->Attach(reinterpret_cast<void*>(0xffffffff));      // slot 1 sets the colour
 
     int mode = static_cast<int>(pParams[1]) - 1;
-    AutoRefCountIface* draw = self->mpComponentImages[mode + 1];
+    AutoRefCountIface* draw = mpComponentImages[mode + 1];
 
     if (mode == 0) {
         if (draw != 0) {
-            void** ctxWords = reinterpret_cast<void**>(pRenderCtx);
-            BatchDrawCmd1(batch, ctxWords[0], ctxWords[1], draw, 0);
-            return true;
+            batch->DrawImage(pRect[0], pRect[1], draw);
+            return;
         }
-        DrawStdButton1(batch, pRenderCtx, pParams[2], *pParams & 0xf, 2.0f);
-        return true;
+        EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Drawing::Canvas*>(batch), pRect, pParams[2], *pParams & 0xf, 2.0f);
+        return;
     }
     if (mode != 1)
-        return true;
+        return;
 
+    unsigned flags = *pParams;
     if (draw != 0) {
-        unsigned flags = *pParams;
         float f = 0.0f;
         switch (flags & 7) {
         case 0:  f = (flags & 8) ? 0.75f : 0.25f; break;
@@ -969,44 +975,31 @@ bool CreateRenderables(ComboBoxDrawable* self, void* pRenderCtx, unsigned* pPara
         case 2:  f = 0.5f;  break;
         case 3:  f = 0.75f; break;
         }
-        UvQuad uv;
-        uv.u0 = f;
-        uv.v  = 0.0f;
-        uv.u1 = f + 0.25f;
-        uv.w  = 1.0f;
-        uv.x  = 0.0f;
-        BatchDrawSprite(batch, pRenderCtx, draw, &uv);
-        return true;
+        float uv[4];
+        uv[0] = f;
+        uv[1] = 0.0f;
+        uv[2] = f + 0.25f;
+        uv[3] = 1.0f;
+        batch->DrawSprite(pRect, draw, uv);
+        return;
     }
 
-    unsigned flags = *pParams;
-    DrawStdButton1(batch, pRenderCtx, pParams[2], flags & 0xf, 1.0f);
-    BatchSetColor(batch, (flags & 7) == 1 ? 0xffc0c0c0 : 0xff000000);
+    EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Drawing::Canvas*>(batch), pRect, pParams[2], flags & 0xf, 4.0f);
+    batch->Attach(reinterpret_cast<void*>((flags & 7) == 1 ? 0xffc0c0c0 : 0xff000000));
 
-    const float* rc = reinterpret_cast<const float*>(pRenderCtx);
-    float x0 = rc[0];
-    float y0 = rc[1];
-    float x1 = rc[2];
-    float y1 = rc[3];
-    float dx = x1 - x0;
-    float dy = y1 - y0;
-    float t  = (flags & 3) == 3 ? 1.0f : 0.0f;
+    float x0 = pRect[0];
+    float y0 = pRect[1];
+    float x1 = pRect[2];
+    float y1 = pRect[3];
+    float dx = (x1 - x0) * 0.2857143f;
+    float dy = (y1 - y0) * 0.2857143f;
+    float t  = (flags & 7) == 3 ? 1.0f : 0.0f;
 
-    float midx = (x1 - x0) * 0.5f + x0;
-    float dx2 = dx * 0.5f;
-
-    float p[8];
-    p[0] = x0;
-    p[1] = y0;
-    p[2] = midx + t;
-    p[3] = y1 - dy + t;
-    p[4] = x1 - dx + t;
-    p[5] = y0 + dx2;
-    p[6] = y0;
-    p[7] = x0;
-
-    BatchDrawCmd(batch, &p[1], &p[5], &p[2], &p[3], &p[4]);
-    return true;
+    float apex[2] = { x0 + t + dx, y0 + t + dy };
+    float right[2] = { x1 - dx + t, apex[1] };
+    float bottom[2] = { (x1 - x0) * 0.5f + x0 + t, y1 - dy + t };
+    float close[2] = { apex[0], apex[1] };
+    batch->DrawPoly(apex, right, bottom, close);
 }
 
 // @ 0x00969000
