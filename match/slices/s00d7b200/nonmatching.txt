@@ -1,0 +1,1 @@
+00d7b200 24 other: retail returns the float through an SSE temp (movss xmm0,[const]; movss [esp+8]; fld) where ours emits fld1/fldz

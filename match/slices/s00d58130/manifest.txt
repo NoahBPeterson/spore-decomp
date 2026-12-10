@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00d58130/s00d58130.cpp  ?FindSlot@cPanel@@QAEHPAUcObject@@@Z  00d58130  /O2 /MD /Gy /TP /arch:SSE /fp:fast
