@@ -12,6 +12,8 @@
 //
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP
 #include "types.h"
+#include <string.h>
+#pragma intrinsic(memset)
 
 typedef unsigned int  u32;
 typedef unsigned char u8;
@@ -63,11 +65,11 @@ public:
 
   static int  m_numLights;                    // 0x016f90c4
   static void* m_light[8];                    // 0x016f656c
-  static u32  m_lightsArray[8];               // 0x016f8910
-  static u32  m_lightsArray1[8];              // 0x016f8934
-  static u32  m_lightsArray2[8];              // 0x016f8958
-  static u32  m_lightsArray3[8];              // 0x016f897c
-  static u32  m_lightsArray4[8];              // 0x016f89a0
+  static u32  m_lightsArray[9];               // 0x016f8910
+  static u32  m_lightsArray1[9];              // 0x016f8934
+  static u32  m_lightsArray2[9];              // 0x016f8958
+  static u32  m_lightsArray3[9];              // 0x016f897c
+  static u32  m_lightsArray4[9];              // 0x016f89a0
 
   static u32  m_softStateUpdated;             // 0x016f9110
   static u32  m_softStateDelta;               // 0x016f8af8
@@ -89,6 +91,33 @@ public:
 
   static int  m_primitiveType;                // 0x016f85a8
   static const void* m_vertexDescriptor;      // 0x016f65a0
+
+  // Members the initialiser clears that the other functions never name (names: dev PDB where it has one).
+  static const void* m_vertexShader;          // 0x016f6564
+  static const void* m_shader;                // 0x016f6568
+  static const void* m_pixelShader;           // 0x016f89cc
+  static const void* m_shaderData[0x800];     // 0x016f65a8
+  static u32  m_renderStateDelta[7];          // 0x016f89d8
+  static u32  m_shaderDataDirty[0x40];        // 0x016f89f8
+  static u32  m_paletteDelta;                 // 0x016f85b0
+  static u32  m_rasterDelta;                  // 0x016f8b00
+  static u32  m_unk16f8afc;                   // 0x016f8afc
+  static u32  m_textureStageStateDelta[17];   // 0x016f8b58
+  static u32  m_samplerStateDelta[17];        // 0x016f8cb0
+  static u32  m_unk16f8cf8;                   // 0x016f8cf8
+  static u32  m_shaderFlags;                  // 0x016f8cfc
+  static const void* m_unk16f9118;            // 0x016f9118
+  static const void* m_unk16f911c;            // 0x016f911c
+  static const void* m_paletteShadow;         // 0x016f9130
+  static u32  m_unk16f9138[12];               // 0x016f9138
+  static u32  m_unk16f9174[13];               // 0x016f9174
+  static float m_unk16f91a8[2];               // 0x016f91a8
+  static Matrix44Affine m_matrix16f8b10;      // 0x016f8b10 (identity at start-up)
+  static Matrix44Affine m_matrix16f8be0;      // 0x016f8be0 (identity at start-up)
+  static Matrix44Affine m_matrix16f8c70;      // 0x016f8c70 (identity at start-up)
+  static Matrix44Affine m_matrix16f90d0;      // 0x016f90d0 (identity at start-up)
+  static float m_ones16f8c20[4];              // 0x016f8c20
+  static float m_zeros16f8c30[12];            // 0x016f8c30
 
   static u32  m_vertexShaderBound;            // 0x016f89dc
   static u32  m_pixelShaderBound;             // 0x016f89e4
@@ -133,6 +162,11 @@ static void DeviceSetTexture(void* device, u32 stage, void* texture) {
   fn(device, stage, texture);
 }
 
+static __forceinline void SetIdentity(Matrix44Affine& m) {
+  float* f = (float*)m.m;
+  for (u32 i = 0; i < 16; ++i) f[i] = ((i & 3) == (i >> 2)) ? 1.0f : 0.0f;
+}
+
 // ===================================================================================
 //  rw::graphics::ActiveState::Initialize -- 0x011f0840
 //
@@ -144,53 +178,71 @@ static void DeviceSetTexture(void* device, u32 stage, void* texture) {
 int ActiveState::Initialize(void) {
   m_d3d9ActiveState = 0;
   m_windowHandle = 0;
-  for (u32 i = 0; i < 0xe; ++i) m_presentParams.m_words[i] = 0;
+  memset(&m_presentParams, 0, sizeof(m_presentParams));
   m_d3d9Device = 0;
+  m_vertexShader = 0;
+  m_shader = 0;
+  m_pixelShader = 0;
+  m_paletteShadow = 0;
+  m_unk16f9118 = 0;
+  m_unk16f911c = 0;
 
-  m_transformType = 0;
   m_transform = 0;
+  m_paletteDelta = 0;
+  m_transformType = 0;
   m_transposedTransform = 0;
   m_inverseTransform = 0;
   m_inverseNormalizedTransform = 0;
+  m_unk16f8cf8 = 0;
+  m_shaderFlags = 0;
+
+  SetIdentity(m_matrix16f8b10);
+  SetIdentity(m_matrix16f8be0);
+  SetIdentity(m_matrix16f8c70);
+  SetIdentity(m_matrix16f90d0);
+  for (u32 i = 0; i < 4; ++i) m_ones16f8c20[i] = 1.0f;
+  for (u32 i = 0; i < 12; ++i) m_zeros16f8c30[i] = 0.0f;
+  for (u32 i = 0; i < 12; ++i) m_unk16f9138[i] = 0;
+  for (u32 i = 0; i < 13; ++i) m_unk16f9174[i] = 0;
+  m_unk16f91a8[0] = 0.0f;
+  m_unk16f91a8[1] = 0.0f;
 
   m_softStateUpdated = 0;
   m_softStateDelta = 0;
+  m_unk16f8afc = 0;
+  m_rasterDelta = 0;
+  for (u32 i = 0; i < 17; ++i) m_textureStageStateDelta[i] = 0;
+  for (u32 i = 0; i < 17; ++i) m_samplerStateDelta[i] = 0;
+  for (u32 i = 0; i < 7; ++i) m_renderStateDelta[i] = 0;
+  memset(m_shaderDataDirty, 0, sizeof(m_shaderDataDirty));
+  memset(m_shaderData, 0, sizeof(m_shaderData));
+
   m_colorIsWhite = 1;
-  m_color.red = 0.0f; m_color.green = 0.0f; m_color.blue = 0.0f; m_color.alpha = 1.0f;
+  m_color.red = 1.0f; m_color.green = 1.0f; m_color.blue = 1.0f; m_color.alpha = 1.0f;
   m_ambientIsBlack = 1;
   m_ambient.red = 0.0f; m_ambient.green = 0.0f; m_ambient.blue = 0.0f; m_ambient.alpha = 1.0f;
 
   m_numLights = 0;
   for (u32 i = 0; i < 8; ++i) m_light[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray1[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray2[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray3[i] = 0;
-  for (u32 i = 0; i < 8; ++i) m_lightsArray4[i] = 0;
+  for (u32 i = 0; i < 9; ++i) m_lightsArray[i] = 0;
+  for (u32 i = 0; i < 9; ++i) m_lightsArray1[i] = 0;
+  for (u32 i = 0; i < 9; ++i) m_lightsArray2[i] = 0;
+  for (u32 i = 0; i < 9; ++i) m_lightsArray3[i] = 0;
+  for (u32 i = 0; i < 9; ++i) m_lightsArray4[i] = 0;
 
-  m_renderStateShadow[0] = 0;
-  for (u32 i = 1; i < 210; ++i) m_renderStateShadow[i] = 0;
+  memset(m_renderStateShadow, 0, sizeof(m_renderStateShadow));
   m_UVUsed = 0;
   for (u32 i = 0; i < 17; ++i) m_UVMapping[i] = 0;
   m_numUsedUV = 0;
 
   for (u32 i = 0; i < 17; ++i) m_rasterShadow[i] = 0;
-  for (u32 s = 0; s < 17; ++s)
-    for (u32 j = 0; j < 33; ++j) m_textureStageStateShadow[s][j] = 0;
-  for (u32 s = 0; s < 17; ++s)
-    for (u32 j = 0; j < 14; ++j) m_samplerStateShadow[s][j] = 0;
+  memset(m_textureStageStateShadow, 0, sizeof(m_textureStageStateShadow));
+  memset(m_samplerStateShadow, 0, sizeof(m_samplerStateShadow));
 
   m_fogType = 0;
   m_fogColor.red = 1.0f; m_fogColor.green = 1.0f; m_fogColor.blue = 1.0f;
   m_fogStartDensity = 0.0f;
   m_fogEnd = 1.0f;
-
-  m_vertexShaderBound = 0;
-  m_vertexShaderPtr = 0;
-  m_pixelShaderBound = 0;
-  m_pixelShaderPtr = 0;
-  m_renderStateShadow[0] = 0;
-  m_softStateDelta = 0;
 
   m_primitiveType = 0xffffffff;
   m_vertexDescriptor = 0;
