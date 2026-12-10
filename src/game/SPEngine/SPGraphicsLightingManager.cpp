@@ -1242,10 +1242,10 @@ struct HDeque { void Dtor(); };                                   // 0x0070c040
 struct HMap { void* Find(void* key); };                           // 0x0074f200
 struct HNuke { void Nuke(void* node); };                          // 0x00707690
 struct HSmall { void Op(); };                                     // 0x0070a2a0
-unsigned __cdecl SlotCreate(void* self, int* out);                // 0x0070cce0
+struct SlotVecOps { unsigned SlotVecCreateLocal(const void* init); };   // 0x0070cce0 (this = the slot vector in ecx)
 int __cdecl CellListBuild(int a, const float* colour, float size, int b); // 0x00705740
 int __cdecl CellListFilter(int a, int b);                         // 0x00705050
-void __cdecl NotifyLightAdded(void* info);                        // 0x00705f40
+struct LightWorldOps { void NotifyLightAdded(void* info); };            // 0x00705f40 (this = the world data in ecx)
 struct HShut { void Shutdown(); };                                // 0x0070a3f0
 struct HNode { void Dtor(void* node); };                          // 0x00d0c930
 struct MServer {
@@ -1635,8 +1635,10 @@ extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void*);
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 extern "C" void* __cdecl operator_new__(void*, int, unsigned);                            // 0x011e073e
 extern "C" void* __cdecl Pool_26100(void*);          // 0x00926100
-extern "C" void  __cdecl Pool_26840(void*, int);     // 0x00926840
-extern "C" void* __cdecl Pool_26c20(void*, unsigned, int); // 0x00926c20
+struct FreePoolOps {   // EA::Allocator::FreePool members (this = the pool in ecx)
+    void  SetTopAndLink(void* chunk, char flag);          // 0x00926840
+    void* NewSegment(unsigned n, char flag);              // 0x00926c20
+};
 extern "C" void* __cdecl Pool_28df0();               // 0x00928df0
 extern void* g_poolHookList;   // 0x01668ec0
 typedef void (__thiscall* PoolCreateSegmentFn)(void*, unsigned*, unsigned, int, int, unsigned, unsigned);
@@ -2109,8 +2111,8 @@ void W5ef0::dtor()
 }
 
 // @ 0x00705f40
-void FUN_00705f40(void* self, void* a)
-{ (void)self; (void)a; }
+void LightWorldOps::NotifyLightAdded(void* info)
+{ (void)info; }
 
 // @ 0x00706170
 void EnvLW::UpdateEnvLightSample(EnvSample* out)
@@ -3972,10 +3974,10 @@ void SP::cLightingWorld::UpdateLightingInfo(float a0, cSPVector3 const & a2, SP:
 }
 
 // @ 0x0070cce0
-void SlotVecCreateLocal(void* self, const void* init)
+unsigned SlotVecOps::SlotVecCreateLocal(const void* init)
 {
-    (void)self;
     (void)init;
+    return 0;
 }
 
 // @ 0x0070ced0
@@ -4153,7 +4155,8 @@ unsigned cLightingWorld_AddLight(cLightingWorld_s0070_ced0* self, const float* c
         return 0xffffffff;
 
     // reserve a slot in mLocalLights (slot_deque create)
-    unsigned slot = SlotCreate(p + 0x428, 0);
+    unsigned char initialLight[0xc4];
+    unsigned slot = ((SlotVecOps*)(p + 0x428))->SlotVecCreateLocal(initialLight);
     unsigned char* info = (unsigned char*)(*(int*)(*(int*)(p + 0x628) + (slot >> 7) * 4)
                                            + 4 + (slot & 0x7f) * 0xc4);
     InitAtmBuffer(info, 0, 0xc0);
@@ -4177,7 +4180,7 @@ unsigned cLightingWorld_AddLight(cLightingWorld_s0070_ced0* self, const float* c
     // ... build per-cell entries into mGlobalLights (omitted detail)
     *(unsigned char*)(p + 0x660) = 1;
     if ((*(unsigned char*)(*(int*)(p + 0x10) + 0x134) != 0) && (*(int*)(p + 0x448) != 0))
-        NotifyLightAdded(info);
+        ((LightWorldOps*)p)->NotifyLightAdded(info);
     if (*(unsigned char*)(p + 0x590) == 0)
     {
         *(unsigned char*)(p + 0x590) = 1;
@@ -4529,7 +4532,7 @@ void* MemPool::Alloc(unsigned n)
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
                 *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
-                Pool_26840(chunk, 1);
+                ((FreePoolOps*)this)->SetTopAndLink(chunk, 1);
                 fresh = true;
             }
             seg[1] += got;
@@ -4537,10 +4540,10 @@ void* MemPool::Alloc(unsigned n)
     }
 
     if (chunk == 0) {
-        chunk = static_cast<uint32_t*>(Pool_26c20(this, n, 0));
+        chunk = static_cast<uint32_t*>(((FreePoolOps*)this)->NewSegment(n, 0));
         if (chunk == 0)
             return 0;
-        Pool_26840(chunk, 1);
+        ((FreePoolOps*)this)->SetTopAndLink(chunk, 1);
         fresh = true;
     }
     return PoolFinishChunk(this, chunk, n, fresh);
