@@ -19,6 +19,7 @@
 #include "SP/cString.h"
 #include "hkRigidBody.h"
 #include "SP/cSPEditorBlockSpine.h"
+#include "sse_helpers.h"
 
 // ---- items of slice s005ccc90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* name, int flags, unsigned int debugFlags,
@@ -491,6 +492,23 @@ struct VertebraMap {
 
   RBNode** find(RBNode** it, const unsigned int* key) const;    // 0x00e5c780
   cSPEditorVertebraInfo_s005d_1f30& operator[](const unsigned int& key);   // 0x00632e90
+  // the vertebra record for key, or 0 when the map has none (the lookup retail inlines, then operator[])
+  cSPEditorVertebraInfo_s005d_1f30* Find(unsigned int key)
+  {
+    RBNodeBase* hit = &mAnchor;
+    for (RBNodeBase* n = mAnchor.mpNodeParent; n;) {
+      if (!(((RBNode*)n)->mKey < key)) {
+        hit = n;
+        n = n->mpNodeLeft;
+      } else
+        n = n->mpNodeRight;
+    }
+    if (hit == &mAnchor || key < ((RBNode*)hit)->mKey)
+      hit = &mAnchor;
+    if (hit == &mAnchor)
+      return 0;
+    return &(*this)[key];
+  }
 };
 }
 namespace SP {
@@ -521,6 +539,7 @@ class hkWorld {
  public:
   void* addConstraint(void* constraint);      // 0x01086da0
   void removeConstraint(char* out, void* c);  // 0x01086e90
+  void updateCollisionFilterOnWorld(int a, int b);   // 0x010869e0
 };
 }
 namespace SP {
@@ -653,9 +672,11 @@ class cSpine76 {
   hkWorld* mpHavokWorld_14;  // +0x14
   char pad18[4];
   hkWorld* mpHavokWorld;  // +0x1c
-  char pad20[0x18];
+  char pad20[0x14];
+  int mField34;   // +0x34
   void* mpChain;  // +0x38
-  char pad3c[0x3c];
+  char pad3c[0x38];
+  int mField74;   // +0x74
   bool mSpineVertebraHavokPaddingFactor;  // +0x78
   char pad79[3];
   int mSpineMinCollisionDeadZoneDistance;  // +0x7c
@@ -664,7 +685,9 @@ class cSpine76 {
   float mSpineChainTau;                     // +0x84
   float mSpineChainDamping;                 // +0x88
   float mSpineHingeAngularLimitsTauFactor;  // +0x8c
-  char pad90[0xc];
+  float mSpineHingeMinAngleLimit;           // +0x90
+  float mSpineHingeMaxAngleLimit;           // +0x94
+  float mSpineHingeMinFlexFactor;           // +0x98
   int mMaxFlexIndex;                        // +0x9c
   float mScaleOfLeastFlexibility;           // +0xa0
   float mSpineDampingMaxInfluenceDistance;  // +0xa4
@@ -2163,13 +2186,63 @@ void FUN_005d19e0(int)
 
 // @ 0x005d1ba0
 namespace SP {
+struct SpineHingeData {
+  char pad00[0xc];
+  float mDamping;   // +0x0c
+  float mTau;       // +0x10
+};
+struct SpineHingeInstance {
+  char pad00[0xc];
+  SpineHingeData* mpData;   // +0x0c
+};
 __declspec(noinline) void cSpine76::FUN_005d1ba0()
-{ g_spine76Sink = 2; }
+{
+  cSPEditorBlock_s005d_1f30* block = mFirstVertebra;
+  while (block) {
+    cSPEditorBlock_s005d_1f30* next = 0;
+    if (block != mLastVertebra) {
+      cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
+      next = (cSPEditorBlock_s005d_1f30*)FUN_004a5970(block);
+      if (mVertebrae.Find((unsigned int)(size_t)next)) {
+        float t = ((next->mField1d8 + block->mField1d8) * 0.5f) / mSpineHingeMinFlexFactor;
+        t = SseClamp(t, 0.0f, 1.0f);
+        float strength = (mSpineHingeMaxAngleLimit - mSpineHingeMinAngleLimit) * (1.0f - t) + mSpineHingeMinAngleLimit;
+        SpineHingeData* data = ((SpineHingeInstance*)info->mpHingeConstraint)->mpData;
+        data->mDamping = mSpineChainDamping * strength;
+        data->mTau = mSpineHingeAngularLimitsTauFactor * strength;
+      }
+    }
+    block = next;
+  }
+}
 }  // namespace SP
 
 // @ 0x005d1d40
-void SP::cSPEditorSpine::UpdateVertebraeOrderAndCollisionFilters()
-{ g_spine76Sink = 4; }
+namespace SP {
+struct SpineRigidBodyFilter {
+  char pad00[0x38];
+  int mCollisionFilterInfo;   // +0x38
+};
+int FUN_005efd70(int index);   // 0x005efd70 (cdecl)
+void cSpine76::FUN_005d1d40()
+{
+  int order = 0;
+  cSPEditorBlock_s005d_1f30* block = mFirstVertebra;
+  while (block) {
+    cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
+    info->mOrderInSpine = order;
+    int group = FUN_005efd70(order);
+    float radius = GetExactSkinRadiusFromVertebra(block->mField1d8);
+    float half = mVertebraHalfWidth;
+    int rounded = (int)((radius * -0.5f) / ((half + half) * 0.25f + half));
+    unsigned int filter = (((unsigned int)((mField34 << 11) | group)) << 5) | (unsigned int)((mField74 - rounded) << 10) | 2u;
+    ((SpineRigidBodyFilter*)info->mpRigidBody)->mCollisionFilterInfo = (int)filter;
+    ++order;
+    block = (cSPEditorBlock_s005d_1f30*)FUN_004a5970(block);
+  }
+  mpHavokWorld_14->updateCollisionFilterOnWorld(0, 1);
+}
+}  // namespace SP
 
 // @ 0x005d1e70
 namespace SP {
