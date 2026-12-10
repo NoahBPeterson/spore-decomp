@@ -3204,9 +3204,9 @@ struct cSPEditorBlock {
     void SetBooleanAttribute(int attr, bool value);               // 0x00435a10
     Matrix3_s0057_d710 GetOrientation();                                     // 0x0044b590
     void SetOrientation(Matrix3_s0057_d710 m);                               // 0x0043ffa0
-    float GetDefaultScale(bool b);                                // 0x0044b5c0
-    void SetScaleA(float s);                                      // 0x00440020
-    void SetScaleB(float s);                                      // 0x00440090
+    float GetDefaultScale();                                      // 0x0044b5c0
+    void SetScaleA(float s, int flags);                           // 0x00440020
+    void SetScaleB(float s, int flags);                           // 0x00440090
     void Rebuild(void* modelWorld, void* physicsWorld, float scale, bool a, bool b);  // 0x00450f70
     int GetSymmetryIndex();                                       // 0x0044f220
     void FUN_0043e2b0();                                          // 0x0043e2b0
@@ -3651,9 +3651,9 @@ struct TokTrans {
 };
 extern TokTrans* gTokTrans;                                         // 0x015EEBEC
 struct Hints {
-    void F67c420();                                                 // 0x0067C420
+    void F67c420(int a, int b);                                     // 0x0067C420
 };
-Hints* __stdcall GetHints(int, int);                                // 0x0067CAC0
+Hints* GetHints();                                                  // 0x0067CAC0
 struct INameProv { virtual void v0(); virtual const wchar_t* GetName(); virtual void v2(); virtual void v3(); virtual void v4();
                    virtual const wchar_t* GetName5(); };
 struct WStr16 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t a;
@@ -4764,12 +4764,11 @@ struct CreatureMgr {   // cSPEditorAnimatedCreatureManager
     void SetCreaturePreserveHeight(uint id, int v);                  // 0x0059CF60
     void SetCreatureTargetPosition(uint id, float x, float y, float z, int a, int b);   // 0x0059CF00 (vec3 by value)
     void* GetCreatureStructure(uint id);                             // 0x0059CAC0
-    void* GetCreatureStructure2(uint id, int a);                     // 0x0059CAC0 (2 arg)
     void SetCreatureTargetAngle(uint id, float a, int b);            // 0x0059CEA0
 };
 struct FVec { FVec& operator=(const FVec& o); };   // 0x0050D4E0
 struct Flagged_s0058_6b00 {
-    void SetFlag();   // 0x0059AEA0
+    void SetFlag(int flag);   // 0x0059AEA0
 };
 struct Sink { void FUN_00a04550(int i, Vec3* v); };   // 0x00A04550
 struct SPModel {   // cSPEditorModel
@@ -4796,13 +4795,12 @@ struct SPModel {   // cSPEditorModel
     void FUN_004adc20(int v);                             // 0x004ADC20
     void FUN_004adfc0(int v);                             // 0x004ADFC0
     int  FUN_004accf0();                                  // 0x004ACCF0
-    struct SubObj* FUN_004accb0(int i, int a, int b, int c, int d);   // 0x004ACCB0 (5 arg)
-    struct SubObj* FUN_004accb0b(int i, int a);                       // 0x004ACCB0 (2 arg)
+    struct SubObj* FUN_004accb0(int i);                               // 0x004ACCB0 (GetBlock)
     float* FUN_004adca0(float* out, int i);               // 0x004ADCA0
 };
 struct SubObj {
-    void FUN_0043a5e0();   // 0x0043A5E0
-    void FUN_0043a830();   // 0x0043A830
+    void FUN_0043a5e0(int state, int a, int b, int c);   // 0x0043A5E0 (SetUIState)
+    void FUN_0043a830(int a);   // 0x0043A830
     void FUN_0043a9a0(int a, int b);   // 0x0043A9A0
 };
 struct SkinMgr_s0058_6b00 {
@@ -4849,12 +4847,11 @@ struct MessageServer_s0058_6b00 {
 };
 MessageServer_s0058_6b00* __cdecl GetMessageServer_s0058_6b00();   // 0x0067DCC0
 struct Obj401050 {
-    bool FUN_0045b210();    // 0x0045B210
-    void FUN_0045b150();    // 0x0045B150
-    void FUN_0045ae10();    // 0x0045AE10
+    bool FUN_0045b210(int id);    // 0x0045B210
+    void FUN_0045b150(int id);    // 0x0045B150
+    void FUN_0045ae10(int id, int flags);    // 0x0045AE10
 };
-Obj401050* __stdcall FUN_00401050(int a);                 // 0x00401050
-Obj401050* __stdcall FUN_00401050_2(int a, int b);        // 0x00401050 (2 arg)
+Obj401050* FUN_00401050();                                // 0x00401050
 float __cdecl GetModelMinZ(SPModel* m);                   // 0x0048CF00
 bool  __cdecl FUN_004a0ac0(SPModel* m);                   // 0x004A0AC0
 void  __cdecl FUN_004934d0(SPModel* m, Vec3 v, int z);    // 0x004934D0
@@ -6892,7 +6889,7 @@ public:
     uint32_t mData[8];
     cString_s0059_1fa0(uint32_t tableID, int instanceID, const wchar_t* defaultText);   // 0x006b5770
     ~cString_s0059_1fa0();                                                             // 0x006b5240
-    const wchar_t* GetText(int count, bool pluralize);                      // 0x006b55c0
+    const wchar_t* GetText();                                              // 0x006b55c0
 };
 }
 namespace SP {
@@ -7166,7 +7163,7 @@ namespace SP {
 class cDetachedRollover {
 public:
     void HideWin();                                         // 0x005cc0e0
-    void Show(const wchar_t* text);                         // 0x005cc120
+    void Show(const wchar_t* text, int value, bool canAfford);   // 0x005cc120
     void SetPositionAndOffset(float x, float y, float offsetX, float offsetY);   // 0x008283a0
 };
 }
@@ -10746,8 +10743,8 @@ bool cAppModeEditorBase_s0057_d710::FUN_0057d710(const ResourceKey& key, cSPEdit
             block->mModel->mFlags &= ~2u;
             mPaintTheme->ApplyToAsset(block, 0);
         }
-        block->SetScaleA(block->GetDefaultScale(false));
-        block->SetScaleB(block->GetDefaultScale(false));
+        block->SetScaleA(block->GetDefaultScale(), 0);
+        block->SetScaleB(block->GetDefaultScale(), 0);
     } else {
         AutoRefCount_s0057_d710<cEditorModel_s0057_d710> assembly;
         if (LoadEditorModel(key, assembly, 0)) {
@@ -11128,7 +11125,7 @@ void cEditorBase::SaveMetadata()
         At<EditorUI*>(this, 0x78)->F5dd090(1);
         At<EditorUI*>(this, 0x78)->EnableBasicEditorButtons(1, 1);
     }
-    GetHints(1, 1)->F67c420();
+    GetHints()->F67c420(1, 1);
 }
 
 // @ 0x0057ebf0
@@ -12306,8 +12303,8 @@ void SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel(SPModel* model)
             SPModel* mm = M(SPModel*, 0x98);
             int n = mm->FUN_004accf0();
             for (int i = 0; i < n; i++) {
-                M(SPModel*, 0x98)->FUN_004accb0(i, 3, 1, 0, 1)->FUN_0043a5e0();
-                M(SPModel*, 0x98)->FUN_004accb0b(i, 0)->FUN_0043a830();
+                M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(3, 1, 0, 1);
+                M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a830(0);
             }
         }
     }
@@ -12346,14 +12343,14 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
     } else if (old == 1) {
         int n = M(SPModel*, 0x98)->FUN_004accf0();
         for (int i = 0; i < n; i++) {
-            M(SPModel*, 0x98)->FUN_004accb0(i, 0, 1, 0, 1)->FUN_0043a5e0();
-            M(SPModel*, 0x98)->FUN_004accb0b(i, 0)->FUN_0043a830();
+            M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(0, 1, 0, 1);
+            M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a830(0);
         }
         M(uint, 0x3c) &= ~1u;
     } else if (old == 2) {
-        if (FUN_00401050(M(int, 0x278))->FUN_0045b210())
-            FUN_00401050(M(int, 0x278))->FUN_0045b150();
-        if (M(int, 0x27c)) FUN_00401050_2(M(int, 0x27c), 1)->FUN_0045ae10();
+        if (FUN_00401050()->FUN_0045b210(M(int, 0x278)))
+            FUN_00401050()->FUN_0045b150(M(int, 0x278));
+        if (M(int, 0x27c)) FUN_00401050()->FUN_0045ae10(M(int, 0x27c), 1);
         char* a = M(char*, 0xa4);
         if (a) {
             FUN_011e0744(a + 0x1c, gDefaultBlock, 36);
@@ -12371,7 +12368,7 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
         cm = M(CreatureMgr*, 0x360);
         cm->SetCreatureTargetPosition(M(uint, 0x364), -bb[2], -bb[3], -bb[4], 1, 0);
         if (M(CreatureMgr*, 0x360)->GetCreatureStructure(M(uint, 0x364))) {
-            ((Flagged_s0058_6b00*)M(CreatureMgr*, 0x360)->GetCreatureStructure2(M(uint, 0x364), 1))->SetFlag();
+            ((Flagged_s0058_6b00*)M(CreatureMgr*, 0x360)->GetCreatureStructure(M(uint, 0x364)))->SetFlag(1);
         }
     }
 
@@ -12459,8 +12456,8 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
             FUN_00573330();
         int n = M(SPModel*, 0x98)->FUN_004accf0();
         for (int i = 0; i < n; i++) {
-            M(SPModel*, 0x98)->FUN_004accb0(i, 3, 1, 0, 1)->FUN_0043a5e0();
-            M(SPModel*, 0x98)->FUN_004accb0b(i, 0)->FUN_0043a830();
+            M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a5e0(3, 1, 0, 1);
+            M(SPModel*, 0x98)->FUN_004accb0(i)->FUN_0043a830(0);
         }
         void* rawEv = operator_new(0x30, "Editor", 0, 0, 0, 0);
         AnimEventInfo* ev = rawEv ? ((AnimEventInfo*)rawEv)->Init() : 0;
@@ -12497,9 +12494,9 @@ bool SP::cAppModeEditorBase_s0058_6b00::SetMode(int mode, char force)
                 }
             }
         }
-        if (FUN_00401050(M(int, 0x27c))->FUN_0045b210())
-            FUN_00401050(M(int, 0x27c))->FUN_0045b150();
-        if (M(int, 0x278)) FUN_00401050_2(M(int, 0x278), 1)->FUN_0045ae10();
+        if (FUN_00401050()->FUN_0045b210(M(int, 0x27c)))
+            FUN_00401050()->FUN_0045b150(M(int, 0x27c));
+        if (M(int, 0x278)) FUN_00401050()->FUN_0045ae10(M(int, 0x278), 1);
         char* b = M(char*, 0xa8);
         if (b) *(uint*)(b + 4) &= ~1u;
         M(PlayMode*, 0x7c)->HandleMessages(M(int, 0x278));
@@ -13651,7 +13648,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
         cSPEditorBlock_s0059_1fa0* block = msg->mpBlock;
         if (mReplaceBlockRollover) {
             cString_s0059_1fa0 text(0x496bfb26, 7, L"Replace for ");
-            mReplaceBlockRollover->Show(text.GetText((int)cost, true));
+            mReplaceBlockRollover->Show(text.GetText(), (int)cost, true);
             const Rect& area = WindowManager_s0059_1fa0()->GetMainWindow()->GetArea();
             float offsetX = (area.x2 - area.x1) * 0.0125f;
             Vector3_s0059_1fa0 pos = gRolloverDefaultPos;
