@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cSPEditorComplexityMeter.h"
 #include "SP/cSPEditorEconomy.h"
 #include "SP/cString.h"
@@ -117,6 +118,7 @@ public:
     float mInvalidLength;  // +0x6c
     float mCameraAngle;  // +0x70
     float mArmAngleChange;  // +0x74
+    void LoadTuning(uint32_t propListInstanceID);  // 0x005a7930
     virtual void CalculateValues(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c);  // 0x005a7d00
     virtual float CalculateBadness(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c);  // 0x005a83d0
 };
@@ -129,9 +131,54 @@ cSPEditorGeneralBadnessCalculator::~cSPEditorGeneralBadnessCalculator()
 {}
 }  // namespace SP
 
+extern uint32_t g_151042c;   // property group id of the editor tuning lists
+extern float g_15d1168;      // float returned for a property that is missing or of another type
+extern bool g_15d115d;       // bool returned for a property that is missing or of another type
+namespace SP {
+struct Property_s005a_7930 {   // one value of a property list; the value is inline unless the array/pointer flags are set
+    char mInline[0x10];                        // +0x00 (the first dword holds the pointer when mFlags & 0x30)
+    unsigned char mFlags;                      // +0x10
+    char pad11;
+    unsigned short mType;                      // +0x12
+    void* ValueAddress() { return (mFlags & 0x30) ? *(void**)this : (mType ? (void*)this : 0); }
+    float GetFloat() { return (mType == 0xd || mType == 0x10) ? *(float*)ValueAddress() : g_15d1168; }
+    bool GetBool() { return (mType == 1 || mType == 0x10) ? *(bool*)ValueAddress() : g_15d115d; }
+};
+struct cTuningList_s005a_7930 {
+    virtual int AddRef();
+    virtual int Release();
+    PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
+    virtual Property_s005a_7930* GetProperty(uint32_t id);   // +0x28
+};
+struct cTuningManager_s005a_7930 {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cTuningList_s005a_7930** out);   // +0x2c
+};
+cTuningManager_s005a_7930* __cdecl TuningPropertyManager();   // 0x0067de30
+}  // namespace SP
+
 // @ 0x005a7930
-void FUN_005a7930()
-{}
+void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::LoadTuning(uint32_t propListInstanceID)
+{
+    EA::AutoRefCount<cTuningList_s005a_7930> list;
+    cTuningManager_s005a_7930* manager = TuningPropertyManager();
+    if (manager->GetPropertyList(propListInstanceID, g_151042c, list.AsPPTypeParam())) {
+        mDistanceFromOriginalPositionTuning = list->GetProperty(0x241149f)->GetFloat();
+        mChangeInUpperLimbTuning = list->GetProperty(0x241204b)->GetFloat();
+        mChangeInLowerLimbTuning = list->GetProperty(0x2412051)->GetFloat();
+        mDistanceFromCameraPlaneTuning = list->GetProperty(0x242175b)->GetFloat();
+        mChangeInDistanceFromParallelPlaneTuning = list->GetProperty(0x2421763)->GetFloat();
+        mArmAngleTuning = list->GetProperty(0x2421767)->GetFloat();
+        mChangeInDistanceFromSymmetryPlaneTuning = list->GetProperty(0x2421776)->GetFloat();
+        mPlaneOfSymmetryAlignmentTuning = list->GetProperty(0x242177b)->GetFloat();
+        mArmAngleChangeTuning = list->GetProperty(0x242359a)->GetFloat();
+        mCameraAngleTuning = list->GetProperty(0x242359e)->GetFloat();
+        mInvalidLengthTuning = list->GetProperty(0x24235a4)->GetFloat();
+        mLowerLimbLengthTuning = list->GetProperty(0x2423fe1)->GetFloat();
+        mUpperLimbLengthTuning = list->GetProperty(0x2423fda)->GetFloat();
+        mSnapToCardinalOrientations = list->GetProperty(0x255d634)->GetBool();
+    }
+}
 
 // @ 0x005a7d00
 void SP::cSPEditorGeneralBadnessCalculator_s005a_7d00::CalculateValues(cSPEditorLimbJoint_s005a_7d00* j, cSPVector3 a, cSPVector3 b, cSPVector3 c)
