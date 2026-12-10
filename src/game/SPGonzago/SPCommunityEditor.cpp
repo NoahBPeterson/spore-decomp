@@ -986,6 +986,11 @@ static const u16 kPreviewName[] = { 'P','r','e','v','i','e','w','M','o','d','e',
 #pragma intrinsic(_InterlockedExchange)
 struct V3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
+struct V3ByValue {                       // a V3 argument the caller copies member by member
+    float x, y, z;
+    V3ByValue(const ::cSPVector3& o) : x(o.x), y(o.y), z(o.z) {}
+    V3ByValue(const V3ByValue& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct Matrix33 { float m[9]; void Assign(const Matrix33* src); };
 struct EffectTransform {
     uint16_t flags;      // +0x00
@@ -1102,6 +1107,7 @@ virtual void v42();
 virtual void v43();
 virtual void v44();
 virtual void* CastB(uint32_t typeID);
+    virtual void* CastC(uint32_t typeID);  // +0xb8
 };
 class cCommunityEditor_s00d0_b090 { public:
     virtual void v00();
@@ -1132,6 +1138,7 @@ class cCommunityEditor_s00d0_b090 { public:
     void  SetDefaultCamera(bool b);  // 0x00d0b3b0 (cCommunityEditor::SetDefaultCamera)
     bool  IsPositionInsideCommunityBounds(V3 pos);  // 0x00d0b4d0 (cCommunityEditor::IsPositionInsideCommunityBounds)
     void  BoundPositionInsideCommunity(V3* out, float x, float y, float z);  // 0x00d0b540 (cCommunityEditor::BoundPositionInsideCommunity)
+    void  BoundPositionInsideCommunity(Vector3* out, V3ByValue pos);        // 0x00d0b540 (same function, vector passed by value)
     int   GetIndexOfClosestSnapPoint(void* a, void* snapPoints, void* c, void* d, bool b, void** out);  // 0x00d0b710 (cCommunityEditor::GetIndexOfClosestSnapPoint)
     void* CreateOneShotEffect(int id, float x, float y, float z);  // 0x00d0ba80 (cCommunityEditor::CreateOneShotEffect)
     void  FUN_00d0bbd0(void** effect, float x, float y, float z);
@@ -1151,6 +1158,8 @@ struct cCameraCtl {
     void GetTargetOrientation(Quat* out);          // 0x00b137d0
     float* GetTargetPosition();                    // 0x00b10200
     void FUN_00b13bb0(const V3* target, bool snap); // 0x00b13bb0
+    float FUN_00c37540();                           // 0x00c37540
+    void FUN_00b104c0(float distance);              // 0x00b104c0
 };
 cCameraCtl* GetCameraCtl_s00d0_b090();                        // 0x00b3d280
 class cPlanetModel_s00d0_b090 {
@@ -5843,10 +5852,37 @@ void cCommunityEditor_s00d0_b090::ClearResources()
 
 // @ 0x00d0c010
 namespace SP {
-void __fastcall FUN_00d0c010(cCommunityEditor_s00d0_c010* this_)
+void __fastcall FUN_00d0c010(cCommunityEditor_s00d0_b090* this_)
 {
-    if (!this_)
+    cCommunity_s00d0_b090* pCommunity = this_->mpCommunity.mpObject;
+    cCity* pCity = pCommunity ? (cCity*)pCommunity->Cast(0xee9b2232) : 0;
+    cSpatialObject_s00d0_b090* pAnchor = this_->mpRotationAnchor;
+    if (!pAnchor)
         return;
+    cVehicle_s00d1_30d0* pVehicle = (cVehicle_s00d1_30d0*)pAnchor->CastC(0x137e8e0);
+    if (!pVehicle)
+        return;
+    ::cSPVector3 spawn = pCity->GetVehicleSpawnPoint((eVehicleLocomotion)pVehicle->mLocomotion);
+    Vector3 bounded;
+    this_->BoundPositionInsideCommunity(&bounded, V3ByValue(spawn));
+    V3 target;
+    target.x = bounded.x;
+    target.y = bounded.y;
+    target.z = bounded.z;
+    if (GetCameraCtl_s00d0_b090())
+        GetCameraCtl_s00d0_b090()->FUN_00b13bb0(&target, false);
+    cCameraCtl* pCamera = GetCameraCtl_s00d0_b090();
+    if (!pCamera)
+        return;
+    float limit = pCamera->FUN_00c37540();
+    if (bounded.x != spawn.x || bounded.y != spawn.y || bounded.z != spawn.z) {
+        float dx = bounded.x - spawn.x;
+        float dy = bounded.y - spawn.y;
+        float dz = bounded.z - spawn.z;
+        float dist = sqrtf(dz * dz + dy * dy + dx * dx);
+        if (dist > limit)
+            pCamera->FUN_00b104c0(dist);
+    }
 }
 }  // namespace SP
 
