@@ -747,6 +747,7 @@ struct Panel {                                       // primary object; the hand
     void FUN_00ed5640();                             // 0x00ed5640
     void FUN_00ed6720(int i);                        // 0x00ed6720
     void FUN_00ed76e0(int i);                        // 0x00ed76e0
+    void FUN_00ed4b60();                             // 0x00ed4b60
     bool FUN_00ed8130(int msg, int type, int extra); // 0x00ed8130
 };
 struct cStoreObj;
@@ -924,28 +925,27 @@ void* __cdecl FUN_0067ddd0(void);              // 0x67ddd0 (effects manager)
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
-extern char* g_pStrategySelf;          // 0x015ad328
+extern char g_15ad328[];               // 0x015ad328  strategy object
+struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
+struct ModeObj14 {
+    bool FUN_00ed4840();   // 0x00ed4840
+    bool FUN_00ed48b0();   // 0x00ed48b0
+    void FUN_00ed9c20();   // 0x00ed9c20
+    void FUN_00ed9c60();   // 0x00ed9c60
+};
+struct PaletteItem14 { void* GetPriority() const; };   // 0x00641770
+struct PriorityUpdate14 { void Update(); };            // 0x00ee9260
 extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
 extern "C" void* GameInputManager();                  // 0x00b3d250
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
-extern "C" int   IsModifierKeyDown(int);              // 0x008d2fb0
-extern "C" int   cTerrainCameraController_KeysHeld(void*); // 0x00b0f9a0
+extern "C" bool  IsModifierKeyDown(int);              // 0x008d2fb0
+struct TerrainCam14 { bool KeysHeld(); };            // 0x00b0f9a0
 int HasActiveModalWindow();  // 0x00809970
 extern "C" void  ScenarioTutorials_ReleaseInput();    // 0x00efc860
 extern "C" void  ScenarioTutorials_CaptureInput();    // 0x00efc890
 extern "C" void* GetRecorderState();                  // 0x00435e90
-extern "C" void  FUN_00ed4b60(void*);                 // 0x00ed4b60
-extern "C" void  FUN_00ed76e0(void*, int);            // 0x00ed76e0
-extern "C" void  FUN_00ed4840(void*);                 // 0x00ed4840
-extern "C" void  FUN_00ed48b0(void*);                 // 0x00ed48b0
-extern "C" void  FUN_00ed9b40(void*);                 // 0x00ed9b40
-extern "C" void  FUN_00ed9b80(void*);                 // 0x00ed9b80
-extern "C" void  FUN_00ed9bd0(void*);                 // 0x00ed9bd0
-extern "C" void  FUN_00ed9c20(void*);                 // 0x00ed9c20
-extern "C" void  FUN_00ed9c60(void*);                 // 0x00ed9c60
-extern "C" void  FUN_00ee9260(void*);                 // 0x00ee9260
-extern "C" void  cSPPaletteItem_GetPriority(void*);   // 0x00641770
+extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
 extern "C" void  FUN_00f03ff0(int, void*, int);       // 0x00f03ff0
 extern "C" void  FUN_00f01e60(void*);                 // 0x00f01e60
 extern "C" void  ScenarioTutorials_TickStopwatch(int);// 0x00efe310
@@ -962,6 +962,7 @@ struct Menu2Opener {   // the vtable/this shape of Menu2's onclick entry point
 extern "C" void* Hashtable_DoFindNode(void*, const void*);      // 0x006ab760
 struct TriggerMsg14;
 typedef void  (__thiscall *FnV)(void*);
+typedef bool  (__thiscall *FnB)(void*);
 typedef void  (__thiscall *FnVP)(void*, void*);
 typedef int   (__thiscall *FnI)(void*, int);
 typedef void* (__thiscall *FnP)(void*);
@@ -979,7 +980,6 @@ struct ResourceMan {
     virtual bool Load(const void* key, int, int, int, int, int);  // slot +0x0c
 };
 extern "C" void* MessageServer_s00ed_9f10();                     // 0x0067dcc0
-extern "C" void  FUN_00f01f40(uint32_t, void*);       // 0x00f01f40
 extern "C" void  cSPUISpace_KillSetiEffects(uint32_t, uint32_t); // 0x00435ed0
 extern "C" void  SetGlobalProperty(uint32_t, float);  // 0x005ca880
 extern "C" ResourceMan* ResourceMan_GetManager();     // 0x0067dcd0
@@ -1028,7 +1028,10 @@ struct InputStrategy {
     void  FUN_00eda9a0();
     void  FUN_00eda130();
     void  ToggleTriggerConfig(TriggerMsg14* pMsg);   // 0x00ed9f10
-    int   FUN_00eda2f0(uint32_t msg, void* data);
+    void  FUN_00ed9b40(void* data);                  // 0x00ed9b40
+    void  FUN_00ed9b80();                            // 0x00ed9b80
+    void  FUN_00ed9bd0();                            // 0x00ed9bd0
+    bool  FUN_00eda2f0(uint32_t msg, void* data);
     int   FUN_00edae50(uint32_t msg, void* data);
     void  FUN_00edae80();
     void  FUN_00edaca0();
@@ -1101,7 +1104,6 @@ struct cSPHintHolder  { void FUN_00efbbe0(int a, int b); }; // 0x00efbbe0
 struct cSPActsBarOps  { void FUN_00edadd0(); };          // 0x00edadd0
 struct cSPRecorder    { int  FUN_006c0200(); };          // 0x006c0200
 struct cSPRecording   { int  FUN_00ee31d0(); };          // 0x00ee31d0
-extern int   GetRecorderState_s00ed_af10();           // 0x00435e90
 struct ERefVec {
     void erase(void* begin, void* end);
     void DoInsertValue(void* pos, void** pValue);   // 0x00edafd0
@@ -3120,17 +3122,16 @@ void InputStrategy::FUN_00eda130()
 }
 
 // @ 0x00eda2f0
-int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
+bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
 {
     char* self = (char*)this;
     char* g = g_pStrategy;
-    int allow = 1;
-    if ((g_bEditorMode == 0) || (((FnP)(*(void***)g)[0x38 / 4])(g) != 0)) {
-        allow = 0;
+    bool allow = true;
+    if ((g_bEditorMode == 0) || (((FnB)(*(void***)g)[0x38 / 4])(g))) {
+        allow = false;
     } else {
-        if ((IsModifierKeyDown(1000) != 0) || (IsModifierKeyDown(0x3ea) != 0) ||
-            (IsModifierKeyDown(0x3e9) != 0)) {
-            allow = 0;
+        if (IsModifierKeyDown(1000) || IsModifierKeyDown(0x3ea) || IsModifierKeyDown(0x3e9)) {
+            allow = false;
         } else {
             void** app = (void**)SP_App();
             void* cam = ((FnP)(*(void***)app)[0x50 / 4])(app);
@@ -3138,7 +3139,7 @@ int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
             if (sub) {
                 void* q = ((FnPI)(*(void***)sub)[0xc / 4])(sub, 0x11966ed);
                 if (q)
-                    allow = (cTerrainCameraController_KeysHeld(q) == 0);
+                    allow = !((TerrainCam14*)q)->KeysHeld();
             }
         }
     }
@@ -3146,86 +3147,91 @@ int InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
     switch (msg) {
     case 0x101:
         if (allow && *(void**)(g_pMagic + 0x14))
-            FUN_00ed76e0(*(void**)(g_pMagic + 0x14), 2);
-        return 1;
+            ((Panel*)*(void**)(g_pMagic + 0x14))->FUN_00ed76e0(2);
+        return true;
     case 0x106:
         if (allow && *(void**)(g_pMagic + 0x14))
-            FUN_00ed4b60(*(void**)(g_pMagic + 0x14));
-        return 1;
+            ((Panel*)*(void**)(g_pMagic + 0x14))->FUN_00ed4b60();
+        return true;
     case 0x238de9c:
         *(uint8_t*)(self + 0x51) = 1;
-        return 1;
+        return true;
     case 0x3a127dc:
         if ((*(uint32_t*)((char*)data + 8) == 0x3a129ee) &&
             (*(uint32_t*)((char*)data + 0x10) == *(uint32_t*)(self + 0x6c))) {
             *(uint32_t*)(self + 0x6c) = 0;
             SetGlobalProperty(0x8dff6314u, 0.0f);
         }
-        return 1;
+        return true;
     case 0x44eaa93:
     case 0x452e0ca:
-        GetRecorderState();
-        cSPUISpace_KillSetiEffects(0xe76c9b4fu, 0);
-        FUN_00ed9b80(self);
-        return 1;
+        cSPUISpace_KillSetiEffects(0xe76c9b4fu, GetRecorderState_s00ed_af10());
+        ((InputStrategy*)self)->FUN_00ed9b80();
+        return true;
     case 0x522f9cd:
         ((InputStrategy*)self)->ToggleTriggerConfig((TriggerMsg14*)data);
-        return 1;
+        return true;
     case 0x522f9ce:
-        FUN_00ed9b40(self);
-        return 1;
+        ((InputStrategy*)self)->FUN_00ed9b40(data);
+        return true;
     case 0x620222b:
     case 0x620271c:
     case 0x62663dd:
-        FUN_00ed9bd0(self);
-        return 1;
+        ((InputStrategy*)self)->FUN_00ed9bd0();
+        return true;
     case 0x24ce123:
-        if (g == g_pStrategySelf)
+        if (g == g_15ad328)
             ScenarioTutorials_ReleaseInput();
-        return 1;
+        return true;
     case 0x24ce124:
-        if ((HasActiveModalWindow() == 0) && (g == g_pStrategySelf))
-            FUN_00f01f40(0x24ce124, data);
-        return 1;
+        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
+            ((DevUI14*)g_15ad328)->RefreshGrids(0x24ce124, data);
+        return true;
     case 0x411e1e8d:
-        if ((HasActiveModalWindow() == 0) && (g == g_pStrategySelf))
+        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
             ScenarioTutorials_CaptureInput();
-        return 1;
+        return true;
     case 0x7561116:
-        return 1;
+        return true;
     case 0xf3327645:
-        FUN_00ed9b80(self);
-        return 1;
+        ((InputStrategy*)self)->FUN_00ed9b80();
+        return true;
     case 0xc9d86390:
         if (allow) {
-            FUN_00ed4840(g_modeObj);
-            GetRecorderState();
-            cSPUISpace_KillSetiEffects(0x5416f867u, 0);
-            FUN_00ed9c20(g_modeObj);
-            cSPPaletteItem_GetPriority(*(void**)(g_pMagic + 0x14));
-            FUN_00ee9260(0);
+            if (((ModeObj14*)g_modeObj)->FUN_00ed4840()) {
+                cSPUISpace_KillSetiEffects(0x5416f867u, GetRecorderState_s00ed_af10());
+                ((ModeObj14*)g_modeObj)->FUN_00ed9c20();
+                ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
+            }
         }
-        return 1;
+        return true;
     case 0xc9d86391:
         if (allow) {
-            FUN_00ed48b0(g_modeObj);
-            GetRecorderState();
-            cSPUISpace_KillSetiEffects(0x370d9c35u, 0);
-            FUN_00ed9c60(g_modeObj);
-            cSPPaletteItem_GetPriority(*(void**)(g_pMagic + 0x14));
-            FUN_00ee9260(0);
+            if (((ModeObj14*)g_modeObj)->FUN_00ed48b0()) {
+                cSPUISpace_KillSetiEffects(0x370d9c35u, GetRecorderState_s00ed_af10());
+                ((ModeObj14*)g_modeObj)->FUN_00ed9c60();
+                ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
+            }
         }
-        return 1;
+        return true;
     case 0xc9d86392:
+        if (allow)
+            ((FnV)(*(void***)g)[1])(g);
+        return true;
     case 0xc9d86393:
+        if (allow)
+            ((FnV)(*(void***)g)[2])(g);
+        return true;
     case 0xc9d86394:
-    case 0xc9d86395:
+        if (allow)
+            ((FnV)(*(void***)g)[3])(g);
+        return true;
     case 0xc9d86396:
         if (allow)
-            ((FnV)(*(void***)g)[msg - 0xc9d86392 + 1])(g);
-        return 1;
+            ((FnV)(*(void***)g)[4])(g);
+        return true;
     default:
-        return 0;
+        return false;
     }
 }
 
