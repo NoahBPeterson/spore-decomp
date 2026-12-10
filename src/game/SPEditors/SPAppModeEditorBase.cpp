@@ -11930,8 +11930,8 @@ struct WStrAlloc_580 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; ui
     void AllocateSelf(unsigned n);     // 0x00429760
     void Assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
 };
-struct cDatabase_580 { cJob_580* DatabaseCtor(const wchar_t* path, void* alloc); };   // 0x008d9f80
-struct cObjectDb_580 { cJob_580* Ctor(cJob_580* db); };                               // 0x0069fa60
+struct cDatabase_580 { cJob_580* FUN_008d9f80(const wchar_t* path, void* alloc); };   // 0x008d9f80
+struct cObjectDb_580 { cJob_580* FUN_0069fa60(cJob_580* db); };                               // 0x0069fa60
 void __cdecl Snprintf16_580(wchar_t* out, unsigned n, const wchar_t* fmt, ...);   // 0x00939a30
 cJob_580* __cdecl FTPJobCreate_580(const wchar_t* path);                          // 0x00688fa0
 void __cdecl FTPJobCommit_580(const wchar_t* from, const wchar_t* to);            // 0x006891f0
@@ -11942,7 +11942,6 @@ char __cdecl FileExists_580(const wchar_t* path);                               
 cArea_580* __cdecl GetSaveArea_580(uint32_t id);                                  // 0x006b1f90
 void* __cdecl ZoneNew_580(int size, const char* name, int a, int b, int c, int d);   // 0x00926020
 void* __cdecl MemCopy_580(void* dst, const void* src, unsigned n);               // 0x011e0744
-extern void* g_1897c18[];                                                     // 0x01897c18
 extern const wchar_t kFmtDb[];                                                // 0x013f5c68
 extern const wchar_t kFmtDbTmp[];                                             // 0x013f5c74
 extern const char kSimulatorName[];                                           // 0x013f09b4
@@ -11971,10 +11970,10 @@ void cEditorInfoIO::WriteEditorInfo()
     if (job != 0) {
         job->v0();
         cSerializer_580 c3;
-        c3.ctorB(job, g_1897c18, g_1897c18, g_1897c18);
+        c3.ctorB(job, (void*)0x1897c18, (void*)0x1897c18, (void*)0x1897c18);
         c3.Init();
         cHolder_580* holder = c3.mpGen->GetHolder();
-        void* stream = (one = 1, holder)->GetStream();
+        void* stream = (one = 1, holder->GetStream());
         WriteUint32_580(stream, &one, 1, 0);
         cVarListSerializer_580 ser;
         ser.Ctor(this, g_150d100, 0x1a80d26);
@@ -12019,13 +12018,13 @@ void cEditorInfoIO::ReadEditorInfo()
     if (FileExists_580(base.mpBegin)) {
         cJob_580* dpf = (cJob_580*)ZoneNew_580(0x388, kSimulatorName, 0, 0, 0, 0);
         if (dpf != 0) {
-            dpf = ((cDatabase_580*)dpf)->DatabaseCtor(0, 0);
+            dpf = ((cDatabase_580*)dpf)->FUN_008d9f80(0, 0);
             if (dpf != 0)
                 dpf->mFile.v0();
         }
         cJob_580* odb = (cJob_580*)ZoneNew_580(0x24, kSimulatorName, 0, 0, 0, 0);
         if (odb != 0) {
-            odb = ((cObjectDb_580*)odb)->Ctor(dpf);
+            odb = ((cObjectDb_580*)odb)->FUN_0069fa60(dpf);
             if (odb != 0)
                 odb->v0();
         }
@@ -12034,7 +12033,7 @@ void cEditorInfoIO::ReadEditorInfo()
         file->SetPath(base.mpBegin);
         file->Open(1, 0, 0);
         cSerializer_580 c3;
-        c3.ctorA(odb, g_1897c18, g_1897c18, g_1897c18);
+        c3.ctorA(odb, (void*)0x1897c18, (void*)0x1897c18, (void*)0x1897c18);
         c3.Init();
         int val = 0;
         ReadInt32_580(c3.mpGen->GetHolder()->GetStream(), &val, 1, 0);
