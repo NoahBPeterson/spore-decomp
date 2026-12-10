@@ -2975,18 +2975,95 @@ public:
 }
 namespace Editor {
 namespace W1G2_58 {
-class cObjectTemplateDB {
-public:
-    uint32_t pad[0x200];
-    cObjectTemplateDB();
+struct Alloc_s0055_9110 { char mTag; };
+struct VSet14_s0055_9110 {
+    void* mBegin; void* mEnd; void* mCapacity; void* mp0c; void* mp10;
+    VSet14_s0055_9110(const Alloc_s0055_9110& a);   // 0x00540470
 };
-}
-}
-namespace Editor {
-namespace W1G2_58 {
+struct VSet_s0055_9110 {
+    void* mBegin; void* mEnd; void* mCapacity; void* mp0c; void* mp10; void* mp14;
+    VSet_s0055_9110(const Alloc_s0055_9110& a);     // 0x00540470
+};
+struct RBTreeKey16_s0055_9110 {
+    void* m[7];
+    RBTreeKey16_s0055_9110(const Alloc_s0055_9110& a);   // 0x004b5980
+};
+struct Big_s0055_9110 {
+    void* mWords[22];
+    Big_s0055_9110();                       // 0x00570870
+};
+struct RandomLC_s0055_9110 {
+    uint32_t mState;
+    RandomLC_s0055_9110(int seed);          // 0x00936090
+};
+struct Vector3_s0055_9110 {
+    float x, y, z;
+    Vector3_s0055_9110();                   // 0x0056dec0
+};
+struct IRef_s0055_9110 { virtual void v0(); virtual int AddRef(); };
+struct RefIface_s0055_9110 {
+    IRef_s0055_9110* mp;
+    RefIface_s0055_9110() : mp(0) { if (mp) mp->AddRef(); }
+};
+struct Job_s0055_9110 { int AddRef(); };    // 0x0068f950
+struct RefJob_s0055_9110 {
+    Job_s0055_9110* mp;
+    RefJob_s0055_9110() : mp(0) { if (mp) mp->AddRef(); }
+};
+extern void* vtbl_ITracerBase[];             // 0x013eb938
+extern void* vtbl_cILayer[];                 // 0x013f1ab0
+extern void* vtbl_PaintSystem[];             // 0x013eb394
+extern void* vtbl_cListenerBase[];           // 0x013eb384
+extern void* vtbl_hkReferencedObject[];      // 0x013ef094
+extern void* vtbl_Editor_ObjectTemplateDB[]; // 0x013f4578
+extern void* vtbl_ObjectTemplateDB_04a[];    // 0x013f4544
+extern void* vtbl_ObjectTemplateDB_00[];     // 0x013f44b8
+extern void* vtbl_ObjectTemplateDB_04b[];    // 0x013f4480
+extern void* vtbl_ObjectTemplateDB_08[];     // 0x013f4470
+extern void* vtbl_ObjectTemplateDB_0c[];     // 0x013f446c
 class c5594e0 {
 public:
+    void* mpVtbl;
     c5594e0();
+};
+class cOTDB_B0_s0055_9110 : public c5594e0 { public: cOTDB_B0_s0055_9110() { mpVtbl = vtbl_Editor_ObjectTemplateDB; } };
+class cOTDB_B4_s0055_9110 : public c5594e0 { public: cOTDB_B4_s0055_9110() { mpVtbl = vtbl_ObjectTemplateDB_04a; } };
+struct IHandlerBase_s0055_9110 { void* mpVtbl; IHandlerBase_s0055_9110() { mpVtbl = vtbl_PaintSystem; } };
+struct cOTDB_B8_s0055_9110 : IHandlerBase_s0055_9110 { cOTDB_B8_s0055_9110() { mpVtbl = vtbl_cListenerBase; } };
+struct cOTDB_B0c_s0055_9110 { void* mpVtbl; int mRefCount; cOTDB_B0c_s0055_9110() { mpVtbl = vtbl_hkReferencedObject; mRefCount = 0; } };
+class cObjectTemplateDB : public cOTDB_B0_s0055_9110, public cOTDB_B4_s0055_9110, public cOTDB_B8_s0055_9110, public cOTDB_B0c_s0055_9110 {
+public:
+    VSet14_s0055_9110 mSet14;       // +0x14
+    VSet_s0055_9110 mSet28;         // +0x28
+    uint8_t mByte40;                // +0x40
+    uint8_t mPad41[3];
+    RefJob_s0055_9110 mp44;         // +0x44
+    RBTreeKey16_s0055_9110 mTree48; // +0x48
+    VSet_s0055_9110 mSet64;         // +0x64
+    VSet_s0055_9110 mSet7c;         // +0x7c
+    VSet_s0055_9110 mSet94;         // +0x94
+    VSet_s0055_9110 mSetAc;         // +0xac
+    VSet_s0055_9110 mSetC4;         // +0xc4
+    VSet_s0055_9110 mSetDc;         // +0xdc
+    RBTreeKey16_s0055_9110 mTreeF4; // +0xf4
+    RBTreeKey16_s0055_9110 mTree110;// +0x110
+    VSet_s0055_9110 mSet12c;        // +0x12c
+    VSet_s0055_9110 mSet144;        // +0x144
+    VSet_s0055_9110 mSet15c;        // +0x15c
+    Big_s0055_9110 mBig174;         // +0x174
+    RandomLC_s0055_9110 mRand1cc;   // +0x1cc
+    uint8_t mByte1d0;               // +0x1d0
+    uint8_t mPad1d1[3];
+    Vector3_s0055_9110 mVec1d4;     // +0x1d4
+    uint8_t mPad1e0[0xc];
+    RBTreeKey16_s0055_9110 mTree1ec;// +0x1ec
+    RBTreeKey16_s0055_9110 mTree208;// +0x208
+    RefIface_s0055_9110 mp224;      // +0x224
+    VSet_s0055_9110 mSet228;        // +0x228
+    VSet_s0055_9110 mSet240;        // +0x240
+    VSet14_s0055_9110 mSet258;      // +0x258
+    RefIface_s0055_9110 mp26c;      // +0x26c
+    cObjectTemplateDB();
 };
 }
 }
@@ -5101,7 +5178,32 @@ void c5590c0::sub(int a, int b, int c, int d)
 // @ 0x00559110
 namespace Editor { namespace W1G2_58 {
 cObjectTemplateDB::cObjectTemplateDB()
+    : mSet14(Alloc_s0055_9110()),
+      mSet28(Alloc_s0055_9110()),
+      mByte40(0),
+      mTree48(Alloc_s0055_9110()),
+      mSet64(Alloc_s0055_9110()),
+      mSet7c(Alloc_s0055_9110()),
+      mSet94(Alloc_s0055_9110()),
+      mSetAc(Alloc_s0055_9110()),
+      mSetC4(Alloc_s0055_9110()),
+      mSetDc(Alloc_s0055_9110()),
+      mTreeF4(Alloc_s0055_9110()),
+      mTree110(Alloc_s0055_9110()),
+      mSet12c(Alloc_s0055_9110()),
+      mSet144(Alloc_s0055_9110()),
+      mSet15c(Alloc_s0055_9110()),
+      mRand1cc(-1), mByte1d0(0),
+      mTree1ec(Alloc_s0055_9110()),
+      mTree208(Alloc_s0055_9110()),
+      mSet228(Alloc_s0055_9110()),
+      mSet240(Alloc_s0055_9110()),
+      mSet258(Alloc_s0055_9110())
 {
+    cOTDB_B0_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_00;
+    cOTDB_B4_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_04b;
+    cOTDB_B8_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_08;
+    cOTDB_B0c_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_0c;
 }
 }}  // namespace Editor::W1G2_58
 
