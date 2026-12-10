@@ -33,4 +33,3 @@ int D_0054aba0::FUN_0054aba0(int a4)
     *(int*)((char*)(int)this + 4) = v_l12_40;
     return (int)this;
 }
-
