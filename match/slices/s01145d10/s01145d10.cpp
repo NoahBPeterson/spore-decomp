@@ -23,6 +23,7 @@
 // Data tables (C linkage so the equivalence annotator sees them).
 extern "C" const uint8_t  g_14cb50e[];        // 0x014cb50e short-band edges (bytes), 0x3c per sfreq
 extern "C" const float    g_cs[8];             // 0x014cb788 antialias cosine coefficients
+extern "C" const float    g_14cba4c[8];        // 0x014cba4c negated ca, reversed
 extern "C" const float    g_ca[8];             // 0x014cb7a8 antialias (negative) coefficients
 extern "C" const int16_t  g_sfbBandIndex[];    // 0x014cb4e0 (short bands as bytes at +0x2e)
 extern "C" const uint8_t  g_reorderWidths[];   // 0x014cba10 10 short-band widths per sfreq
@@ -135,7 +136,7 @@ void CMpegLayer3Base::Antialias(int gr, int ch, float* xr)
             float u = p[-1 - ss];
             float v = p[ss];
             p[-1 - ss] = u * g_cs[ss] - v * g_ca[ss];
-            p[ss]      = v * g_cs[ss] + u * g_ca[ss];
+            p[ss]      = v * g_cs[ss] - u * g_14cba4c[7 - ss];
         }
         p += 18;
     } while (--n);
