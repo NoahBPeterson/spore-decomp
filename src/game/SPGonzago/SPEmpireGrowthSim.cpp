@@ -48,14 +48,21 @@ struct RuleVector {
     void insert(Rule* pos, uint32_t n, const Rule* value);
     void resize(uint32_t newSize);
 };
-void FreeArray(void* p);                                                                          // 0x00f47380
-Rule* CopyRange(Rule* first, Rule* last, Rule* dst);                                             // 0x00b3d890
-void FillConstruct(Rule* dst, uint32_t n, const Rule* value);                                    // 0x00fe8df0
-void UninitCopy(void* out, Rule* first, Rule* last, Rule* dst, Rule* tag);                        // 0x00fe8db0
-void CopyBackward(Rule* first, Rule* last, Rule* dst);                                            // 0x00fe8f20
-void DestroyRange(Rule* first, Rule* last, const Rule* value);                                    // 0x00fe8d80
-static const char* const kAllocFile =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+extern "C" char g_13ebb38[];   // 0x013ebb38 allocator.h path
+extern "C" char g_13f09b4[];   // 0x013f09b4 "Simulator"
+extern "C" char g_1667bac[];   // 0x01667bac empty string storage
+extern "C" char g_1667bad[];   // 0x01667bad end of empty string storage
+extern "C" char g_14947d0[];   // 0x014947d0 "data "
+extern "C" char g_14947d5[];   // 0x014947d5 end of "data "
+extern "C" char g_1458378[];   // 0x01458378 "data"
+extern "C" void  FUN_00f47380(void* p);                                                           // 0x00f47380 operator delete
+extern "C" void* FUN_00f473a0(uint32_t n, const char* name, int flags, uint32_t debugFlags,
+                              const char* file, int line);                                        // 0x00f473a0 eastl allocator
+extern "C" Rule* FUN_00b3d890(Rule* first, Rule* last, Rule* dst);                                // 0x00b3d890
+extern "C" void FUN_00fe8df0(Rule* dst, uint32_t n, const Rule* value);                           // 0x00fe8df0
+extern "C" void FUN_00fe8db0(void* out, Rule* first, Rule* last, Rule* dst, Rule* tag);           // 0x00fe8db0
+extern "C" Rule* FUN_00fe8f20(Rule* first, Rule* last, Rule* dst);                                // 0x00fe8f20
+extern "C" void FUN_00fe8d80(Rule* first, Rule* last, const Rule* value);                         // 0x00fe8d80
 void CopyStrings(void* src, void* end, void* dst); // 0x007c8b70
 struct Property {
     void* mpData;        // +0x00
@@ -148,7 +155,7 @@ struct Vec {
     void* mpCapacity;    // +0x08
     uint32_t mAlloc0;    // +0x0c
     uint32_t mAlloc1;    // +0x10
-    void Reserve(uint32_t n);        // 0x004cd3c0
+    void Reserve(uint32_t n);        // 0x004e0880
     void* InsertSet_00554020(void* out, const void* value);   // 0x00554020 (ret 8)
 };
 class cGonzagoSimulator {
@@ -645,37 +652,39 @@ void RuleVector::insert(Rule* pos, uint32_t n, const Rule* value)
         if (count == 0)
             newCap = 1;
         uint32_t need = (uint32_t)count + n;
-        if (need > newCap)
+        if (newCap <= need)
             newCap = need;
         Rule* buf = 0;
         if (newCap)
-            buf = (Rule*)operator new[](newCap * 0x2c, "Simulator", 0, 0, kAllocFile, 0xd1);
-        Rule* mid = CopyRange(mpBegin, pos, buf);
-        FillConstruct(mid, n, value);
-        Rule* end = CopyRange(pos, mpEnd, (Rule*)((char*)mid + n * 0x2c));
+            buf = (Rule*)FUN_00f473a0(newCap * 0x2c, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+        Rule* mid = FUN_00b3d890(mpBegin, pos, buf);
+        FUN_00fe8df0(mid, n, value);
+        Rule* end = FUN_00b3d890(pos, mpEnd, mid + n);
         Rule* old = mpBegin;
         if (old != 0 && old != mpBuffer)
-            FreeArray(old);
+            FUN_00f47380(old);
         mpBegin = buf;
         mpEnd = end;
-        mpCapacity = (Rule*)((char*)buf + newCap * 0x2c);
+        mpCapacity = buf + newCap;
     } else if (n != 0) {
         Rule tmp = *value;
         Rule* oldEnd = mpEnd;
         uint32_t after = (uint32_t)(oldEnd - pos);
-        if (after <= n) {
-            uint32_t extra = n - after;
-            FillConstruct(oldEnd, extra, &tmp);
-            mpEnd = (Rule*)((char*)mpEnd + extra * 0x2c);
-            UninitCopy(pos, pos, oldEnd, mpEnd, pos);
-            mpEnd = (Rule*)((char*)mpEnd + after * 0x2c);
-            DestroyRange(pos, oldEnd, &tmp);
+        if (n < after) {
+            Rule* split = oldEnd - n;
+            void* unused;
+            FUN_00fe8db0(&unused, split, oldEnd, oldEnd, pos);
+            mpEnd += n;
+            FUN_00fe8f20(pos, split, oldEnd);
+            FUN_00fe8d80(pos, pos + n, &tmp);
         } else {
-            Rule* split = (Rule*)((char*)oldEnd - n * 0x2c);
-            UninitCopy(split, split, oldEnd, oldEnd, pos);
-            mpEnd = (Rule*)((char*)mpEnd + n * 0x2c);
-            CopyBackward(pos, split, oldEnd);
-            DestroyRange(pos, (Rule*)((char*)pos + n * 0x2c), &tmp);
+            uint32_t extra = n - after;
+            FUN_00fe8df0(oldEnd, extra, &tmp);
+            mpEnd += extra;
+            void* unused;
+            FUN_00fe8db0(&unused, pos, oldEnd, mpEnd, pos);
+            mpEnd += after;
+            FUN_00fe8d80(pos, oldEnd, &tmp);
         }
     }
 }
@@ -894,6 +903,14 @@ void BehaviorRule::Execute(void* args)
     mArgSpec.Parse(args, parser);
 }
 
+struct EStr {
+    char* mpBegin;       // +0x00
+    char* mpEnd;         // +0x04
+    char* mpCapacity;    // +0x08
+    uint32_t mAlloc;     // +0x0c
+    void Append(const char* first, const char* last);   // 0x00455d60
+};
+
 // @ 0x00feab10
 uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list)
 {
@@ -905,18 +922,35 @@ uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list
     BehaviorRule* rule = (BehaviorRule*)AllocateBehaviorRule(0x10c);
     if (rule) {
         rule = new (rule) BehaviorRule();
-        rule->v0c();
+        if (rule)
+            rule->v0c();
     }
-    parser->s14("data", rule, 0);
+    parser->s14((const char*)g_1458378, rule, 0);
     parser->s30();
 
     bool good = true;
-    uint32_t count = (uint32_t)(((char*)list->mpEnd - (char*)list->mpBegin) >> 4);
-    for (uint32_t i = 0; i < count; ++i) {
-        char* text = *(char**)((char*)list->mpBegin + i * 16);
+    for (uint32_t i = 0; i < (uint32_t)(((char*)list->mpEnd - (char*)list->mpBegin) >> 4); ++i) {
+        EStr* src = (EStr*)list->mpBegin + i;
+        uint32_t cap = (uint32_t)(src->mpEnd - src->mpBegin) + 6;
+        EStr text;
+        char* p;
+        if (cap > 1) {
+            p = (char*)FUN_00f473a0(cap, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+            text.mpCapacity = p + cap;
+        } else {
+            p = g_1667bac;
+            text.mpCapacity = g_1667bad;
+        }
+        text.mpBegin = p;
+        text.mpEnd = p;
+        *p = 0;
+        text.Append(g_14947d0, g_14947d5);
+        text.Append(src->mpBegin, src->mpEnd);
         if (good)
-            good = parser->s50(text);
-        PlayoutBehavior(rule, text);
+            good = parser->s50(text.mpBegin);
+        ((cEmpireGrowthSim_s00fe_8630*)this)->ExpandRules((int)mode, (char*)rule);
+        if (text.mpCapacity - text.mpBegin > 1 && text.mpBegin)
+            FUN_00f47380(text.mpBegin);
     }
 
     parser->s34(good ? 1 : 0);
@@ -927,14 +961,25 @@ uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list
     return (uint8_t)good;
 }
 
+static void DestroyStrings(StringVector* v)
+{
+    for (EStr* s = (EStr*)v->mpBegin; s < (EStr*)v->mpEnd; ++s)
+        if (s->mpCapacity - s->mpBegin > 1 && s->mpBegin)
+            FUN_00f47380(s->mpBegin);
+}
+
 // @ 0x00feacd0
 cEmpireGrowthSim::cEmpireGrowthSim()
 {
-    mpVtable0 = (void*)0x01494498;
-    mpVtable8 = (void*)0x01494474;
+    mpVtable0 = (void*)g_1494498;
+    mpVtable8 = (void*)g_1494474;
 
-    mStarColorWeights = Vec();
-    mStarRelationshipModifier = Vec();
+    mStarColorWeights.mpBegin = 0;
+    mStarColorWeights.mpEnd = 0;
+    mStarColorWeights.mpCapacity = 0;
+    mStarRelationshipModifier.mpBegin = 0;
+    mStarRelationshipModifier.mpEnd = 0;
+    mStarRelationshipModifier.mpCapacity = 0;
     mElapsedTimeSinceLastTick = 0;
     mElapsedTimeInContext = 0;
     mbPaused = 0;
@@ -944,12 +989,16 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     mInitForcedTurnCount = 0;
     mForcedTurnCount = 0;
     mLastContext = -1;
-    mEmpireStack = Vec();
-    mEmpireIDs = Vec();
+    mEmpireStack.mpBegin = 0;
+    mEmpireStack.mpEnd = 0;
+    mEmpireStack.mpCapacity = 0;
+    mEmpireIDs.mpBegin = 0;
+    mEmpireIDs.mpEnd = 0;
+    mEmpireIDs.mpCapacity = 0;
     mpPropList = 0;
 
-    for (int i = 0; i < 3; ++i) {
-        RuleVector& r = mRuleSet[i];
+    for (int i = 2; i >= 0; --i) {
+        RuleVector& r = mRuleSet[2 - i];
         r.mpBuffer = r.mBuffer;
         r.mpBegin = r.mBuffer;
         r.mpEnd = r.mBuffer;
@@ -957,8 +1006,10 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     }
 
     IPropertyManager* pm = (IPropertyManager*)PropertyManager();
-    if (mpPropList) {
+    cPropertyList* old = mpPropList;
+    if (old) {
         mpPropList = 0;
+        old->v04();
     }
     pm->m2c(0x249e8357, 0x2ae0c7e, &mpPropList);
 
@@ -966,11 +1017,11 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     mPropListModCount = mpPropList->mDescriptionCount + mod;
 
     Property* prop = 0;
-    if (mpPropList->GetProperty(0x429d68c, &prop) && prop->mType == 9)
+    if (mpPropList && mpPropList->GetProperty(0x429d68c, &prop) && prop->mType == 9)
         mMinTimeMin = *prop->GetInt();
-    if (mpPropList->GetProperty(0x429d69c, &prop) && prop->mType == 9)
+    if (mpPropList && mpPropList->GetProperty(0x429d69c, &prop) && prop->mType == 9)
         mMaxTimeMin = *prop->GetInt();
-    if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mType == 9)
+    if (mpPropList && mpPropList->GetProperty(0x56e61e5, &prop) && prop->mType == 9)
         mInitForcedTurnCount = *prop->GetInt();
 
     mStarColorWeights.Reserve(3);
@@ -981,22 +1032,29 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     for (int i = 0; i < 3; ++i)
         mRuleSet[i].resize(0x12);
 
-    void* buf = operator new[](0xa0, "Simulator", 0, 0, kAllocFile, 0xd1);
+    char* buf = (char*)FUN_00f473a0(0xa0, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
     FUN_00555bc0(0, 0, buf);
     FUN_007c81c0(0, 0, buf);
 
-    StringVector list = {};
+    StringVector list;
     list.mpBegin = buf;
     list.mpEnd = buf;
-    list.mpCapacity = (char*)buf + 0xa0;
+    list.mpCapacity = buf + 0xa0;
 
-    for (uint32_t i = 0; i < 3; ++i) {
-        FUN_00fea8d0(mpPropList, 0x56e61e1 + i, 0x12, &list);
-        FillOutBehaviorRules(i, &list);
-    }
+    FUN_00fea8d0(mpPropList, 0x56e61e1, 0x12, &list);
+    FillOutBehaviorRules(0, &list);
+    DestroyStrings(&list);
+    list.mpEnd = list.mpBegin;
+    FUN_00fea8d0(mpPropList, 0x56e61e2, 0x12, &list);
+    FillOutBehaviorRules(1, &list);
+    DestroyStrings(&list);
+    list.mpEnd = list.mpBegin;
+    FUN_00fea8d0(mpPropList, 0x56e61e3, 0x12, &list);
+    FillOutBehaviorRules(2, &list);
+    DestroyStrings(&list);
 
-    if (buf)
-        FreeArray(buf);
+    if (list.mpBegin && ((int*)list.mpBegin)[-1] != 0)
+        FUN_00f47380(list.mpBegin);
 }
 
 extern "C" void FUN_00572810();   // 0x00572810
