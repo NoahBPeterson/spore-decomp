@@ -47,7 +47,6 @@ void  FUN_00b3f4c0();                         // (placeholder, unused)
 u32   FUN_00ad7200(const char* s);            // 0x00ad7200 type hash
 void* FUN_00ad81b0(void* a, void* b, void* c, void* d); // 0x00ad81b0 remove_copy_if
 u32   FUN_00932e80(const char* s, u32 hash, int b);     // 0x00932e80 FNV1_String8
-void* FUN_007e4190(void* args, void* msg, int b);       // 0x007e4190 cAppState::AddMessage
 
 void  SPUIHelpers_BeginModal(void* a, int b, int c);    // 0x008099a0
 void  SPUIHelpers_EndModal(void* a, int b, int c);      // 0x00809c50
@@ -772,7 +771,7 @@ void Self::FUN_00ad9860(CArgs* ca)
         *(u32*)(msg + 0x18) = cam ? 1 : 0;
         *(u32*)(msg + 0x20) = actors;
         *(u32*)(msg + 0x28) = 0;
-        FUN_007e4190(*(void**)(s + 0xc), msg, 0);
+        ((AppState*)*(void**)(s + 0xc))->AddMessage(ca, msg, 0);
     }
     (*(VFn0*)((char*)*(void**)msg + 8))(msg);
 }
