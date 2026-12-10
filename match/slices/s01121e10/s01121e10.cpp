@@ -320,6 +320,13 @@ struct hkPenetrationUtilHeader
 	const void* m_shapeB2;          // +0x134
 	hkContactPoint* m_contactOut;   // +0x138
 	int         m_pad13c;           // +0x13c
+
+	// hkConvexPenetrationUtil members (this = the header), all thiscall
+	int  evolve(hkGskOut& out, int& status);                                              // 0x01121610
+	void getPointForSimplex(const hkVector4& v, hkWingedEdge::Vertex& out);               // 0x01120fb0
+	int  tryToExpandPolytope(hkWingedEdge& we, hkWingedEdge::Triangle* tri, hkWingedEdge::Vertex* v,
+	                         int& status);                                                // 0x01120a80
+	void convertResultToFeature(hkWingedEdge& we, hkWingedEdge::Triangle* tri, hkGskOut& out);   // 0x01120c40
 };                                    // size 0x140
 
 struct hkPenetrationSlot
@@ -330,19 +337,6 @@ struct hkPenetrationSlot
 
 // Utility helpers used by hkCalcMultiPenetrationDepth (declared with the argument counts and
 // calling conventions the original call sites push).
-extern "C" int hkConvexPenetrationUtil_evolve(hkPenetrationUtilHeader& util, const hkVector4& d,
-                                              hkVector4& out);                           // 0x01121610
-namespace hkInternal
-{
-	void getPointForSimplex(hkPenetrationUtilHeader& util, const hkVector4& v,
-	                        hkWingedEdge::Vertex& out);                                  // 0x01120fb0
-	int  tryToExpandPolytope(hkPenetrationUtilHeader& util, hkWingedEdge& we,
-	                         hkWingedEdge::Triangle* tri, hkWingedEdge::Vertex* v,
-	                         int& status);                                               // 0x01120a80
-	void convertResultToFeature(hkPenetrationUtilHeader& util, hkWingedEdge& we,
-	                            hkWingedEdge::Triangle* tri, hkGskOut& out);             // 0x01120c40
-}
-
 // @ 0x01121f30 hkCalcMultiPenetrationDepth
 hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape* shapeA,
                                      const hkConvexShape** shapesB, int numShapesB,
@@ -391,7 +385,9 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 			slot.m_util.m_num = &slot.m_util.m_numBuf;
 
 			hkVector4 tmp;
-			if (hkConvexPenetrationUtil_evolve(slot.m_util, tmp, tmp) == 1)
+			hkGskOut evolveOut;
+			int evolveStatus;
+			if (slot.m_util.evolve(evolveOut, evolveStatus) == 1)
 			{
 				--numShapesB;
 			}
@@ -435,8 +431,8 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 						hkWingedEdge::Vertex* v = &we.m_vertices[we.m_numVertices++];
 						int st = 0;
 						v->m_edge = 0;
-						hkInternal::getPointForSimplex(slots[i].m_util, *we.m_scratch.m_points, *v);
-						if (hkInternal::tryToExpandPolytope(slots[i].m_util, we, 0, v, st) == 1)
+						slots[i].m_util.getPointForSimplex(*we.m_scratch.m_points, *v);
+						if (slots[i].m_util.tryToExpandPolytope(we, we.m_scratch.m_triangle, v, st) == 1)
 						{
 							if (st == 3)
 							{
@@ -480,8 +476,7 @@ hkResult hkCalcMultiPenetrationDepth(const hkTransform& aTb, const hkConvexShape
 		for (int i = 0; i < count; ++i)
 		{
 			hkPenetrationSlot& slot = slots[i];
-			hkInternal::convertResultToFeature(slot.m_util, slot.m_we,
-			                                   slot.m_we.m_scratch.m_triangle, gskOut);
+			slot.m_util.convertResultToFeature(slot.m_we, slot.m_we.m_scratch.m_triangle, gskOut);
 			hkContactPoint* cp = slot.m_util.m_contactOut;
 
 			cp->m_normal.x = normal.z * aTb.m_col0.x + (normal.y * aTb.m_col1.x + normal.x * aTb.m_col2.x);
