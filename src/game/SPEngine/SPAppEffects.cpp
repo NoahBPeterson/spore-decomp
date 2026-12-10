@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/cPropertyList.h"
 #include "EA/Random/RandomLinearCongruential.h"
 using EA::Random::RandomLinearCongruential;
 
@@ -10,8 +11,9 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
-extern const float kGroundCoverRadius;    // 0x0153d63c
-extern const float kGroundCoverSpawnProb; // 0x0153d638
+extern float kGroundCoverRadius;    // 0x0153d63c
+extern float kGroundCoverSpawnProb; // 0x0153d638
+extern uint32_t gGroundCoverConfigStamp; // 0x01636c20
 extern uint32_t    kGroundCoverFilterMask; // 0x0153d634
 
 extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
@@ -75,9 +77,21 @@ template <typename T> struct AutoRefT {
     }
 };
 
+namespace SP { class cPropertyList; }
+struct GroundCoverProperty {
+    char     mValue[0x10];          // 0x00
+    uint16_t mFlags;                // 0x10
+    uint16_t mType;                 // 0x12 (0xd = float)
+    float*   GetFloat();            // 0x0041ea70
+};
 struct GroundCoverConfig {
     virtual int AddRef();           // slot 0
     virtual int Release();          // slot 1 (0x4)
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool GetProperty(uint32_t id, GroundCoverProperty** out);   // +0x24
+    char mPad04[0x2c];              // 0x04
+    SP::cPropertyList* mpParent;    // 0x30
+    uint32_t mBaseCount;            // 0x34
 };
 
 struct GroundCoverParticle {
@@ -160,8 +174,22 @@ void cConfigManagerUnnamedB90(void*)
 {}
 
 // @ 0x007cdcd0
-void UpdateFromGroundCoverConfig(void*)
-{}
+void UpdateFromGroundCoverConfig()
+{
+    GroundCoverProperty* prop;
+    GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
+    if (cfg) {
+        if (cfg->GetProperty(0xc5e2ea1b, &prop) && prop->mType == 0xd)
+            kGroundCoverSpawnProb = *prop->GetFloat();
+        cfg = sGroundCoverConfig.mpObject;
+    }
+    if (cfg) {
+        if (cfg->GetProperty(0x352f7423, &prop) && prop->mType == 0xd)
+            kGroundCoverRadius = *prop->GetFloat();
+        cfg = sGroundCoverConfig.mpObject;
+    }
+    gGroundCoverConfigStamp = cfg->mBaseCount + (cfg->mpParent ? cfg->mpParent->GetModificationCount() : 0);
+}
 
 // @ 0x007cdd80
 void cConfigManagerUnnamedD80(void*)

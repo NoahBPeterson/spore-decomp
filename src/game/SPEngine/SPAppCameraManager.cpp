@@ -408,13 +408,86 @@ void CameraCheatExecute(int self, void* args)
     (void)self; (void)args;
 }
 
+struct PropGroup_s007c6b80 {        // the property-id list returned by the property manager
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    ~PropGroup_s007c6b80() { if (mpBegin != 0 && mpBegin[-1] != 0) operator_delete(mpBegin); }
+};
+struct PropRef_s007c6b80 {          // refcounted property list held in a local
+    void* mpObject;
+    void reset() {
+        if (mpObject != 0) {
+            void* p = mpObject;
+            mpObject = 0;
+            (*(void (__thiscall**)(void*))((*(void***)p)[1]))(p);
+        }
+    }
+    ~PropRef_s007c6b80() {
+        if (mpObject != 0)
+            (*(void (__thiscall**)(void*))((*(void***)mpObject)[1]))(mpObject);
+    }
+};
+typedef void* (__cdecl* TypeFactoryFn_s007c6b80)(void*, int);
+typedef char (__thiscall* Fn4Bool_s007c6b80)(void*, void*, int, void*);
+typedef void* (__thiscall* Fn2Ptr_s007c6b80)(void*, int);
+typedef char (__thiscall* Fn2Bool_s007c6b80)(void*, int);
+typedef void (__thiscall* Fn3Void_s007c6b80)(void*, void*, void*);
+typedef void (__thiscall* Fn3VoidInt_s007c6b80)(void*, int, void*);
+void* __cdecl PropertyManager_s007c6b80();   // 0x0067de30
+extern int g_153cd9c;                        // 0x0153cd9c camera-config property-group type id
+
 // @ 0x007c6b80
 void SP::cCameraManager::LoadControllers()
 {
-    // Iterates the "camera config" property group, mapping type ids to factory
-    // callbacks and instantiating each configured controller.
-    if (mInitialized) {
-        // full EASTL hashtable/vector walk; reproduced in disassembly.
+    PropGroup_s007c6b80 group;
+    group.mpBegin = 0; group.mpEnd = 0; group.mpCapacity = 0;
+    void* pm = PropertyManager_s007c6b80();
+    ((Fn3VoidInt_s007c6b80)((*(void***)pm)[0x48 / 4]))(pm, g_153cd9c, &group);
+    PropRef_s007c6b80 cur;
+    cur.mpObject = 0;
+    int count = (int)((char*)group.mpEnd - (char*)group.mpBegin) >> 2;
+    for (int i = 0; i < count; ++i) {
+        void* pm2 = PropertyManager_s007c6b80();
+        cur.reset();
+        if (((Fn4Bool_s007c6b80)((*(void***)pm2)[0x2c / 4]))(pm2, group.mpBegin[i], g_153cd9c, &cur.mpObject) == 0)
+            continue;
+        void* v = ((Fn2Ptr_s007c6b80)((*(void***)cur.mpObject)[0x28 / 4]))(cur.mpObject, 0xed3928);
+        unsigned short type = *(unsigned short*)((char*)v + 0x12);
+        void* decoded;
+        if (type == 0xa || type == 0x10) {
+            if ((*(unsigned char*)((char*)v + 0x10) & 0x30) == 0)
+                decoded = (type != 0) ? v : 0;
+            else
+                decoded = *(void**)v;
+        } else {
+            decoded = (void*)0x15d1164;
+        }
+        unsigned int key = *(unsigned int*)decoded;
+        const HashTable_s007c6700* map = (const HashTable_s007c6700*)&mControllerTypeIDMap;
+        HashIt_s007c6700 it = map->find(key);
+        if (it.mpNode == map->mpBucketArray[map->mnBucketCount])
+            continue;
+        TypeFactoryFn_s007c6b80 factory = (TypeFactoryFn_s007c6b80)(void*)it.mpNode->value;
+        if (((Fn2Bool_s007c6b80)((*(void***)cur.mpObject)[0x1c / 4]))(cur.mpObject, 0xed3929) == 0) {
+            void* ctl = factory(cur.mpObject, 0);
+            ((Fn3Void_s007c6b80)((*(void***)this)[0x24 / 4]))(this, group.mpBegin[i], ctl);
+        } else {
+            void* v2 = ((Fn2Ptr_s007c6b80)((*(void***)cur.mpObject)[0x28 / 4]))(cur.mpObject, 0xed3929);
+            unsigned short t2 = *(unsigned short*)((char*)v2 + 0x12);
+            void* d2;
+            if (t2 == 0x13 || t2 == 0x10) {
+                if ((*(unsigned char*)((char*)v2 + 0x10) & 0x30) == 0)
+                    d2 = (t2 != 0) ? v2 : 0;
+                else
+                    d2 = *(void**)v2;
+            } else {
+                d2 = VariantGetTPTR();
+            }
+            int arg = *(int*)d2;
+            void* ctl = factory(cur.mpObject, arg);
+            ((Fn3Void_s007c6b80)((*(void***)this)[0x24 / 4]))(this, group.mpBegin[i], ctl);
+        }
     }
 }
 
@@ -443,25 +516,134 @@ bool cCameraManager_s007c_6750::Shutdown()
     return true;
 }
 
+struct CheatStr_s007c70b0 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
+    void assign(const char* first, const char* last);   // 0x00454cb0 (thiscall, ret 8)
+};
+struct RefVec_s007c70b0 {
+    void AddControllerRef(void** controller);            // 0x007e9350 (thiscall, ret 4)
+};
+struct NamesVec_s007c70b0 {
+    void push_back(const void* item);                    // 0x00553f10 (thiscall, ret 4)
+};
+struct HTPlain_s007c70b0 {
+    int* OperatorIndex(const void* key);                 // 0x007c3a90 (thiscall, ret 4)
+};
+struct CmdBase_s007c70b0 {
+    void Construct();                                    // 0x0083c800
+};
+struct WString_s007c70b0 {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    void RangeInitialize(const wchar_t* text);           // 0x00579a90 (thiscall, ret 4)
+    ~WString_s007c70b0() {
+        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
+            operator_delete(mpBegin);
+    }
+};
+struct ControllerRef_s007c70b0 {
+    void* mpObject;
+    ~ControllerRef_s007c70b0() {
+        if (mpObject != 0)
+            (*(void (__thiscall**)(void*))((*(void***)mpObject)[1]))(mpObject);
+    }
+};
+void* __cdecl EA_New_s007c70b0(unsigned size, const char* name, int, int, const char*, int);   // 0x00f473a0
+extern "C" char g_13ebc58[];   // 0x013ebc58 "App"
+extern "C" char g_14104a4[];   // 0x014104a4 cCameraCheat vftable
+extern "C" char g_13eb384[];   // 0x013eb384
+extern "C" char g_13ef094[];   // 0x013ef094
+extern "C" char g_14105c0[];   // 0x014105c0
+extern "C" char g_14105b0[];   // 0x014105b0
+extern "C" char g_14105ac[];   // 0x014105ac
+extern "C" wchar_t g_1410698[];   // 0x01410698 L"null"
+#pragma intrinsic(strlen)
+
+struct HashTableFree_s007c6eb0 {
+    void DoFreeBuckets(int bucketArray, unsigned bucketCount);   // 0x00693230 (thiscall, ret 8)
+};
+struct RefVecErase_s007c6eb0 {
+    void erase(void** first, void** last);                       // 0x00e25bd0 (thiscall, ret 8)
+};
+
 // @ 0x007c6eb0
 void SP::cCameraManager::ClearControllers()
 {
+    HashTable_s007c6700* const idMap = (HashTable_s007c6700*)&mControllerIDMap;
+    ((HashTableFree_s007c6eb0*)idMap)->DoFreeBuckets((int)idMap->mpBucketArray, (unsigned)idMap->mnBucketCount);
+    ((int*)idMap)[3] = 0;   // mnElementCount
     int n = (int)((char*)mControllers.mpEnd - (char*)mControllers.mpBegin) >> 2;
     for (int i = 0; i < n; i++) {
-        void* c = mControllers.mpBegin[i];
+        void* c = *(void**)&mControllers.mpBegin[i];
         if (c) ((void(__thiscall*)(void*))((void**)*(void**)c)[0x14 / 4])(c);
     }
-    mControllers.mpEnd = mControllers.mpBegin;
+    ((RefVecErase_s007c6eb0*)&mControllers)->erase((void**)mControllers.mpBegin, (void**)mControllers.mpEnd);
+    void* obj = EA_New_s007c70b0(0x10, g_13ebc58, 0, 0, 0, 0);
+    if (obj) {
+        *(void**)((char*)obj + 4) = g_13eb384;
+        *(void**)((char*)obj + 8) = g_13ef094;
+        *(void**)((char*)obj + 0xc) = 0;
+        *(void**)obj = g_14105c0;
+        *(void**)((char*)obj + 4) = g_14105b0;
+        *(void**)((char*)obj + 8) = g_14105ac;
+    } else {
+        obj = 0;
+    }
+    if (obj)
+        (*(void (__thiscall**)(void*))*(void**)obj)(obj);
+    {
+        ControllerRef_s007c70b0 ref;
+        ref.mpObject = obj;
+        ((RefVec_s007c70b0*)&mControllers)->AddControllerRef(&ref.mpObject);
+    }
+    unsigned int key = 0;
+    *(void**)((HTPlain_s007c70b0*)idMap)->OperatorIndex(&key) = 0;
     mActiveControllerIndex = 0;
 }
 
 // @ 0x007c70b0
 void cCameraManager_s007c_6750::Init(void* cmd)
 {
-    if (mInitialized) return;
+    if (mInitialized)
+        return;
     mInitialized = true;
-    // registers the command word and the camera config group; see disassembly.
-    mIndexA8 = -1;
+    const char* first = (const char*)cmd;
+    ((CheatStr_s007c70b0*)&mCheatBegin)->assign(first, first + strlen(first));
+    if (SP_CheatManager() != 0 && mCheatBegin != mCheatEnd) {
+        void* cheat = EA_New_s007c70b0(0x14, g_13ebc58, 0, 0, 0, 0);
+        if (cheat) {
+            ((CmdBase_s007c70b0*)cheat)->Construct();
+            *(void**)cheat = g_14104a4;                       // cCameraCheat vftable
+            *(void**)((char*)cheat + 0x10) = this;            // owner manager
+        }
+    }
+    void* obj = EA_New_s007c70b0(0x10, g_13ebc58, 0, 0, 0, 0);
+    if (obj) {
+        *(void**)((char*)obj + 4) = g_13eb384;
+        *(void**)((char*)obj + 8) = g_13ef094;
+        *(void**)((char*)obj + 0xc) = 0;
+        *(void**)obj = g_14105c0;
+        *(void**)((char*)obj + 4) = g_14105b0;
+        *(void**)((char*)obj + 8) = g_14105ac;
+    } else {
+        obj = 0;
+    }
+    if (obj)
+        (*(void (__thiscall**)(void*))*(void**)obj)(obj);
+    {
+        ControllerRef_s007c70b0 ref;
+        ref.mpObject = obj;
+        ((RefVec_s007c70b0*)&mControllersBegin)->AddControllerRef(&ref.mpObject);
+    }
+    WString_s007c70b0 name;
+    name.mpBegin = 0; name.mpEnd = 0; name.mpCapacity = 0;
+    name.RangeInitialize(g_1410698);
+    ((NamesVec_s007c70b0*)&mNamesBegin)->push_back(&name);
+    unsigned int key = 0;
+    *(void**)((HTPlain_s007c70b0*)&mapID)->OperatorIndex(&key) = 0;
+    mIndexA8 = 0;
+    IMessageServer* ms = (IMessageServer*)SP_MessageServer();
+    if (ms != 0)
+        ms->m8(this, 0xf62def);
 }
 
 // @ 0x007c7270

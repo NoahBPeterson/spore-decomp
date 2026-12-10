@@ -1,4 +1,6 @@
 # va  diff-bytes  reason
 007c6610 106 cCameraManager::HandleMessage; hashtable find not reproduced
 007c6db0 97 Shutdown; message/cheat unregister path differences
-007c6eb0 78 ClearControllers; hashtable rehash/callback path differences
+007c6b80 -  inline: LoadControllers complete (fetch the camera-config property ids, per id look up the property list, decode the controller type id, find the factory and register the controller with its optional argument); same calls, retail is 73 bytes larger because it keeps different locals and decodes the Variant values inline (476 vs 549)
+007c6eb0 -  inline: ClearControllers complete (free the id map buckets, release and erase the controllers, add the null controller, map id 0 to it, reset the active index); retail inlines hash_map operator[] (bucket modulo, chain walk, insert via 0x007c3990) where ours calls 0x007c3a90, so ours is 136 bytes smaller (269 vs 405)
+007c70b0 -  other: Init complete (store the cheat name, register the camera cheat command, add the null controller and its name, map id 0, register for messages); same calls, retail wraps the cheat command and the null controller in new-expressions with EH states and keeps the vtable stores, ours drops dead stores and has no EH states (399 vs 436)
