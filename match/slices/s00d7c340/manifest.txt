@@ -1,1 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
 slices/s00d7c340/s00d7c340.cpp  ?FUN_00d7c340@@YA_NPAUcCreature@@HHHHPAUcOut@@@Z  00d7c340  /O2 /MD /Gy /TP /arch:SSE /fp:fast

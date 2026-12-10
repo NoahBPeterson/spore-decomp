@@ -1,0 +1,1 @@
+00d709c0 8 schedule: same calls and branches (angr: equivalent at L1); retail hoists mov ecx,esi above the jbe and shares the play-animation block, ours reloads ecx after the jbe
