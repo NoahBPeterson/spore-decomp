@@ -397,4 +397,3 @@ extern "C" void __fastcall FUN_01000bb0(char* self, int edx_unused)
     *(int*)((char*)(t1002)) = (int)((int)g_013ec458);
     return;
 }
-
