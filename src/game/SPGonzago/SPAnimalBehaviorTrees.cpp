@@ -9722,9 +9722,205 @@ void FUN_00d7ea70(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8
         holder->mSpeed = DAT_01485720;
 }
 
+// Behaviour-tree tick: a creature walks to a goal, plays a short animation, spawns a noun, waits, and finishes.
+struct Loco_s00d7_eab0 {
+    void* mpVtbl;
+    bool IsNearGoal();                                       // 0x00c42e20
+};
+struct Creature_s00d7_eab0 {
+    u8      pad000[0xc0];
+    Loco_s00d7_eab0 mLoco;                                   // +0x0c0
+    u8      pad0c4[0x12f - 0xc4];
+    u8      mFlag12f;                                        // +0x12f
+    u8      pad130;
+    u8      mFlag131;                                        // +0x131
+    u8      pad132[0x5a8 - 0x132];
+    void*   mpVtbl5a8;                                       // +0x5a8 (embedded object, only its vtable is used)
+    u8      pad5ac[0xb58 - 0x5ac];
+    u32     mFlagsB58;                                       // +0xb58
+    u8      padb5c[0xb88 - 0xb5c];
+    u32     mFieldB88;                                       // +0xb88
+    u8      padb8c[0x1004 - 0xb8c];
+    u32     mSpeciesKey[3];                                  // +0x1004
+    u8      pad1010[0x101c - 0x1010];
+    u32     mBehaviourState;                                 // +0x101c
+
+    int   PlayAnimation(u32 anim, int a, int b);             // 0x00c12190
+    int   InterruptAnimation(u32 anim, int a, int b);        // 0x00c12310
+    bool  AnimationFinished(int anim);                       // 0x00c12400
+    void  FUN_00c222f0(void* profile);                       // 0x00c222f0
+    void  FUN_00c21090();                                    // 0x00c21090
+    void* Get();                                             // 0x00c04590
+    void  SetE84(void* archetype);                           // 0x00c0c180
+    void* GetSpeciesKey();                                   // 0x00c0bc00
+    void  FUN_00c0bbe0();                                    // 0x00c0bbe0
+    void* GetTargetAsCreature();                             // 0x00c0ee70
+};
+struct Herd_s00d7_eab0 {
+    u8    pad00[0x88];
+    u32   mField88;                                          // +0x88
+    u8    pad8c[0xf0 - 0x8c];
+    u32   mFieldF0;                                          // +0xf0
+    void  UpdateFromArchetype(void* archetype, char flag);   // 0x00c6e200
+};
+struct SpeciesMgr_s00d7_eab0 {
+    void* GetProfile(const void* key);                       // 0x004df550 (ret 4)
+    void* GetSpeciesArchetype(u32 a, u32 b);                 // 0x004e0050 (ret 8)
+};
+struct Archetype_s00d7_eab0 {
+    u8    pad00[0x330];
+    u32   mField330;                                         // +0x330
+};
+struct NounMgr_s00d7_eab0 {
+    void* GetAvatar();                                       // 0x00b1fdb0
+    void* FUN_00b23650(u32 a, u32 b, u32 c, void* d, void* e);   // 0x00b23650 (ret 0x14)
+    void  RemoveNoun(void* noun);                            // 0x00b225d0 (ret 4)
+};
+struct ImpulseMgr_s00d7_eab0 {
+    void Mode0B(void* loco);                                 // 0x00b45410 (ret 4)
+    void Mode0A(void* loco);                                 // 0x00b453a0 (ret 4)
+};
+struct NounObj_s00d7_eab0 {
+    u8    pad00[0x50];
+    u32   mFlags50;                                          // +0x50
+    u8    pad54[0x6f - 0x54];
+    u8    mField6f;                                          // +0x6f
+    u8    pad70;
+    u8    mField71;                                          // +0x71
+};
+struct RandomLC_s00d7_eab0 {
+    u32 RandomUint32Uniform(u32 n);                          // 0x00a68fb0
+};
+struct State_s00d7_eab0 {
+    int    mState;                                           // +0x00
+    int    mAnim;                                            // +0x04
+    int    mAnimId;                                          // +0x08
+    float  mTimer;                                           // +0x0c
+    float  mHeight;                                          // +0x10
+    u8     pad14[0x20 - 0x14];
+    void*  mpObject;                                         // +0x20 (ref-counted)
+    void   AssignObject(void* obj);                          // 0x00b5f950 (ret 4)
+};
+void*  __cdecl FUN_00401010_s00d7_eab0();                    // 0x00401010
+void*  __cdecl FUN_00401090_s00d7_eab0();                    // 0x00401090
+char*  __cdecl FUN_00ad7360_s00d7_eab0(void* ref);           // 0x00ad7360
+extern RandomLC_s00d7_eab0 g_1601760;                        // 0x01601760
+
 // @ 0x00d7eab0
-void __cdecl FUN_00d7eab0()
+bool __cdecl FUN_00d7eab0(Creature_s00d7_eab0* c, int, int, int, int, State_s00d7_eab0* st, int, float dt)
 {
+    void* held = st->mpObject;
+    if (held) {
+        void* iface = ((void* (__thiscall*)(void*, u32))VT(held)[0xc / 4])(held, 0x1186577);
+        if (iface) {
+            u32* flags = ((u32* (__thiscall*)(void*))VT(iface)[0xac / 4])(iface);
+            if (flags)
+                flags[1] &= ~1u;
+        }
+    }
+    switch (st->mState) {
+    case 0:
+        if (c->mLoco.IsNearGoal()) {
+            st->mState = 1;
+            st->mAnim = c->PlayAnimation(0x374361a, 1, -1);
+            c->mFlag131 = 1;
+            c->mFlag12f = 0;
+            Creature_s00d7_eab0* avatar = (Creature_s00d7_eab0*)((NounMgr_s00d7_eab0*)FUN_00b3d300())->GetAvatar();
+            if (avatar && avatar->GetTargetAsCreature() == c)
+                ((void (__thiscall*)(void*, int, int, int))VT(avatar)[0x84 / 4])(avatar, 0, 0, 0);
+            return true;
+        }
+        if (c->mBehaviourState != 0)
+            return false;
+        return true;
+    case 1:
+        if (c->AnimationFinished(st->mAnim))
+            st->mState = 2;
+        return true;
+    case 2: {
+        u32 flags = c->mFlagsB58;
+        bool wasSet = ((flags >> 16) & 1) != 0;
+        c->mFlagsB58 = flags | 0x10000;
+        if (!wasSet) {
+            void* profile = ((SpeciesMgr_s00d7_eab0*)FUN_00401090_s00d7_eab0())->GetProfile(c->mSpeciesKey);
+            if (profile) {
+                c->FUN_00c222f0(profile);
+                c->FUN_00c21090();
+                c->mFlagsB58 &= ~0x80u;
+                Herd_s00d7_eab0* herd = (Herd_s00d7_eab0*)c->Get();
+                Archetype_s00d7_eab0* arch = (Archetype_s00d7_eab0*)((SpeciesMgr_s00d7_eab0*)FUN_00401090_s00d7_eab0())
+                    ->GetSpeciesArchetype(herd->mField88, herd->mFieldF0);
+                if (arch) {
+                    c->mFieldB88 = arch->mField330;
+                    c->SetE84(arch);
+                    herd->UpdateFromArchetype(arch, 1);
+                }
+            }
+        }
+        st->mHeight = ((float (__thiscall*)(void*, int))VT(c)[0x80 / 4])(c, 0);
+        ((void (__thiscall*)(void*, int))VT(&c->mpVtbl5a8)[0x2c / 4])(&c->mpVtbl5a8, 0);
+        st->mState = 3;
+        st->mAnim = c->InterruptAnimation(0x374361b, -1, 0);
+        ((ImpulseMgr_s00d7_eab0*)FUN_00b3d310())->Mode0B(&c->mLoco);
+        void* pos = ((void* (__thiscall*)(void*))VT(&c->mLoco)[0x2c / 4])(&c->mLoco);
+        void* rot = ((void* (__thiscall*)(void*))VT(&c->mLoco)[0x30 / 4])(&c->mLoco);
+        void* noun = ((NounMgr_s00d7_eab0*)FUN_00b3d300())->FUN_00b23650(0x2a8fb3f, 0x69793182, 0, pos, rot);
+        st->AssignObject(noun);
+        if (st->mpObject) {
+            NounObj_s00d7_eab0* o = (NounObj_s00d7_eab0*)FUN_00ad7360_s00d7_eab0(&st->mpObject);
+            if (o) {
+                o->mFlags50 &= ~0x200u;
+                o->mField71 = 1;
+                o->mField6f = 0;
+            }
+        }
+        return true;
+    }
+    case 3: {
+        void* sm = FUN_00401010_s00d7_eab0();
+        bool blocked = ((bool (__thiscall*)(void*, void*))VT(sm)[0x3c / 4])(sm, c->GetSpeciesKey());
+        st->mTimer = st->mTimer - dt;
+        if (st->mTimer < 0.0f && !blocked) {
+            ((void (__thiscall*)(void*, float))VT(&c->mLoco)[0x40 / 4])(&c->mLoco, st->mHeight);
+            c->FUN_00c0bbe0();
+            st->mHeight = 0.0f;
+            c->mFlagsB58 &= ~0x10000u;
+            st->mState = 4;
+            st->mAnim = c->InterruptAnimation(0x374361c, -1, 0);
+        }
+        return true;
+    }
+    case 4:
+        if (c->AnimationFinished(st->mAnim)) {
+            st->mAnim = c->PlayAnimation(0x37048ee, 1, -1);
+            st->mState = 5;
+        }
+        return true;
+    case 5:
+        if (c->AnimationFinished(st->mAnim)) {
+            ((ImpulseMgr_s00d7_eab0*)FUN_00b3d310())->Mode0A(c ? &c->mLoco : 0);
+            void* obj = st->mpObject;
+            if (obj && !((bool (__thiscall*)(void*))VT(obj)[0x2c / 4])(obj)) {
+                ((NounMgr_s00d7_eab0*)FUN_00b3d300())->RemoveNoun(st->mpObject);
+                void* old = st->mpObject;
+                if (old) {
+                    st->mpObject = 0;
+                    ((void (__thiscall*)(void*))VT(old)[1])(old);
+                }
+            }
+            st->mState = 6;
+            u32 id = g_1601760.RandomUint32Uniform(3) + 0x37048f6;
+            st->mAnimId = id;
+            st->mAnim = c->PlayAnimation(id, 1, -1);
+        }
+        return true;
+    case 6:
+        if (c->AnimationFinished(st->mAnim))
+            return false;
+        return true;
+    default:
+        return true;
+    }
 }
 
 // @ 0x00d7f790
