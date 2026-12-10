@@ -544,25 +544,27 @@ int* VecBuf::Init(uint32_t n, void* tag)
     return (int*)this;
 }
 
+extern "C" int     g_15fe7b8;   // record-stream counter
+extern "C" HashMap g_152b5f8;   // record-stream table: counter -> {stream, 1}
+
 // @ 0x00686490
-extern "C" int OpenRecordAsStream(int arg)
+extern "C" int OpenRecordAsStream(int arg, int* pOut)
 {
     int* mgr = GetManager();
     if (mgr == 0) return -1;
     int* rec = (int*)((void* (__thiscall*)(void*, int))VT(mgr)[0x58 / 4])(mgr, arg);
     if (rec == 0) return -1;
-    char buf[8];
-    char ok = ((char (__thiscall*)(void*, int, void*, int, int, int))VT(rec)[0x34 / 4])
-                  (rec, arg, buf, 1, 6, 1);
+    int stream;
+    char ok = ((char (__thiscall*)(void*, int, void*, int, int, int, int))VT(rec)[0x34 / 4])
+                  (rec, arg, &stream, 1, 6, 1, 0);
     if (ok) {
-        int* ctr = (int*)0x015fe7b8;
-        *ctr = *ctr + 1;
-        int* slot = ((HashMap*)0x0152b5f8)->operator[](ctr);
-        slot[0] = (int)rec;
+        g_15fe7b8 = g_15fe7b8 + 1;
+        int* slot = g_152b5f8.operator[](&g_15fe7b8);
+        slot[0] = stream;
         slot[1] = 1;
-        int v = ((int (__thiscall*)(void*))VT(rec)[0x18 / 4])(rec);
-        *(int*)(buf + 4) = v;
-        return *ctr;
+        int v = ((int (__thiscall*)(void*))VT((void*)stream)[0x18 / 4])((void*)stream);
+        *pOut = v;
+        return g_15fe7b8;
     }
     return -1;
 }
