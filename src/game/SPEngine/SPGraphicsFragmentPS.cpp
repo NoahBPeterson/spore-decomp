@@ -38,7 +38,7 @@ static inline void SwapVal(T& a, T& b) {
 extern "C" char g_emptyStr[];     // 0x01667bac
 extern "C" char g_emptyStrCap[];  // 0x01667bad
 
-extern "C" void* __stdcall StringRangeInit(unsigned n);  // 0x00475ab0
+struct D_00475ab0 { void FUN_00475ab0(int n); };   // 0x00475ab0 basic_string::RangeInitialize (this = the string in ecx)
 
 namespace SP {
 char* TextCopy(char* dst, const char* src);
@@ -675,7 +675,7 @@ FragDecl::FragDecl(const FragDecl& src)
   const char* e = src.mDecl.mpEnd;
   const unsigned size = (unsigned)(e - s);
 
-  mDecl.mpBegin = (char*)StringRangeInit(size + 1);
+  ((D_00475ab0*)&mDecl)->FUN_00475ab0((int)(size + 1));
   char* dst = mDecl.mpBegin;
   memcpy(dst, s, size);
   mDecl.mpEnd = dst + size;
