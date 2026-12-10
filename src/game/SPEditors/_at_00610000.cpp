@@ -50,7 +50,7 @@ struct GuardedFlag {
 }
 namespace SP {
 namespace Pollen {
-void PollenNotifyHelper(void* self);
+void __fastcall PollenNotifyHelper(void* self);
 }
 }
 // ---- items of slice s0061d240 end
@@ -825,9 +825,27 @@ const char* FindLastNotOf(const char* last1, const char* first1, const char* fir
 
 // @ 0x0061dfe0
 namespace SP { namespace Pollen {
-void PollenNotifyHelper(void* self)
+struct PollenNotifyTarget_s0061_dfe0 {
+  char pad0[0x38];
+  char mHandler[4];   // +0x38 (the embedded message handler)
+  struct IRel { virtual void v0(); virtual void v1(); virtual void Release(); };   // Release is slot 2
+  IRel* mpA;   // +0x3c
+  IRel* mpB;   // +0x40
+};
+void __fastcall PollenNotifyHelper(void* self)
 {
-  (void)self;
+  PollenNotifyTarget_s0061_dfe0* const t = (PollenNotifyTarget_s0061_dfe0*)self;
+  MessageServer()->RemoveListener(t ? (EA::Messaging::IHandler_s0061_e250*)t->mHandler : 0, 0x60ba744, -10000);
+  if (t->mpA) {
+    PollenNotifyTarget_s0061_dfe0::IRel* const p = t->mpA;
+    t->mpA = 0;
+    p->Release();
+  }
+  if (t->mpB) {
+    PollenNotifyTarget_s0061_dfe0::IRel* const q = t->mpB;
+    t->mpB = 0;
+    q->Release();
+  }
 }
 }}  // namespace SP::Pollen
 

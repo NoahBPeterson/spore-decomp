@@ -33,6 +33,7 @@
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/F4.h"
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
@@ -2553,17 +2554,180 @@ void OnlineTabStub::DoMessageTab()
 void FUN_00600ab0()
 {}
 
+// ---- the first settings tab (+0x20 of the settings page, 0xa0 bytes): scrolling list with two stopwatches
+#define TAB_VT(p) (*(void***)(p))
+#define TAB_VCALL0(o, off)           ((void(__thiscall*)(void*))TAB_VT(o)[(off) / 4])(o)
+#define TAB_VCALL1(o, off, a)        ((void(__thiscall*)(void*, void*))TAB_VT(o)[(off) / 4])(o, (void*)(a))
+#define TAB_RELEASE(o)               TAB_VCALL0(o, 4)
+extern "C" char g_13fa364[];   // 0x013fa364 base-class vtable of the settings tabs
+extern "C" char g_13fa400[];   // 0x013fa400 this tab's vtable
+extern "C" wchar_t g_13fa3b4[];   // 0x013fa3b4 L"ScrollFrameVerticalGeneric"
+IWin* __cdecl FUN_00807600(const wchar_t* name, void* ppOut, int unused);   // 0x00807600
+void* __cdecl FUN_005ff680(IWin* window);                                   // 0x005ff680
+struct ScrollTabTextRef { void* mpObject; ScrollTabTextRef& operator=(void* text); };   // 0x00b5f950
+struct ScrollTabEntry { ~ScrollTabEntry(); char pad[0x58]; };                           // 0x005fe4b0
+void __cdecl EASTL_allocator_deallocate_s0060_0c00(void* p);               // 0x00f47380
+
+struct ScrollTabLayoutCtor { void Construct(); };               // 0x00810000 (cSPUILayout::cSPUILayout)
+struct ScrollTabWatchCtor { void Construct(int units, bool b); };   // 0x0093a560 (EA::Stopwatch::Stopwatch)
+static inline void DestroyScrollTabEntries(ScrollTabEntry* first, ScrollTabEntry* last)
+{
+  for (; first < last; ++first)
+    first->~ScrollTabEntry();
+}
+
+struct STWin;
+struct STWin {
+  virtual void s00();
+  virtual void Release();   // +0x4
+  virtual void s08();
+  virtual void s0c();
+  virtual STWin* GetParent();   // +0x10
+  virtual void s14();
+  virtual void s18();
+  virtual void SetTextFlag(int a, int b);   // +0x1c
+  virtual void s20();
+  virtual void s24();
+  virtual void s28();
+  virtual void s2c();
+  virtual void s30();
+  virtual void s34();
+  virtual const void* GetArea();   // +0x38
+  virtual void s3c();
+  virtual void s40();
+  virtual void s44();
+  virtual void s48();
+  virtual void s4c();
+  virtual void s50();
+  virtual void s54();
+  virtual void s58();
+  virtual void s5c();
+  virtual void s60();
+  virtual void SetLocation(float x, float y);   // +0x64
+  virtual void s68();
+  virtual void SetArea(const void* area);   // +0x6c
+  virtual void s70();
+  virtual void s74();
+  virtual void s78();
+  virtual void SetFlag(int flag, int on);   // +0x7c
+  virtual void s80();
+  virtual void s84();
+  virtual void s88();
+  virtual void s8c();
+  virtual void s90();
+  virtual void s94();
+  virtual void s98();
+  virtual void s9c();
+  virtual void sa0();
+  virtual void sa4();
+  virtual void sa8();
+  virtual void sac();
+  virtual void sb0();
+  virtual void sb4();
+  virtual void sb8();
+  virtual void sbc();
+  virtual void sc0();
+  virtual void sc4();
+  virtual void sc8();
+  virtual void scc();
+  virtual void sd0();
+  virtual void sd4();
+  virtual void AddChild(STWin* w);   // +0xd8
+  virtual void RemoveChild(STWin* w);   // +0xdc
+  virtual void se0();
+  virtual void se4();
+  virtual void SetScrollTarget(STWin* w);   // +0xe8
+  virtual void sec();
+  virtual STWin* FindByID(uint32_t id, int recursive);   // +0xf0
+  virtual void sf4();
+  virtual void sf8();
+  virtual void sfc();
+  virtual void s100();
+  virtual void SetWinProc(void* proc);   // +0x104
+};
+struct ScrollTabData {
+  void* mVtbl;                         // +0x00
+  void* mWinProc;                      // +0x04
+  cSPUILayout_s0060_4890 mLayout;      // +0x08
+  uint32_t mTabID;                     // +0x20
+  ScrollTabEntry* mpBegin;             // +0x24
+  ScrollTabEntry* mpEnd;               // +0x28
+  ScrollTabEntry* mpCapacity;          // +0x2c
+  uint32_t pad30[5];
+  EA::AutoRefCount<IWin> mWinScroll;   // +0x44
+  EA::AutoRefCount<IWin> mWinList;     // +0x48
+  EA::AutoRefCount<IWin> mWinSlider;   // +0x4c
+  ScrollTabTextRef mText;              // +0x50
+  uint32_t pad54[3];
+  char mWatchA[0x20];                  // +0x60 EA::Stopwatch
+  char mWatchB[0x20];                  // +0x80 EA::Stopwatch
+  void ReloadOptions();                // 0x00600c00
+};
+
 // @ 0x00600c00
-void FUN_00600c00()
-{}
+void ScrollTabData::ReloadOptions()
+{
+  IWin* frame = FUN_00807600(g_13fa3b4, mWinSlider.AsPPTypeParam(), 0);
+  mWinList = frame;
+  STWin* listWin = (STWin*)mLayout.FindWindowByID(0x6036e80, 1);
+  STWin* scrollWin = (STWin*)mLayout.FindWindowByID(0x6036e78, 1);
+  mWinScroll = (IWin*)scrollWin;
+  ((STWin*)mWinScroll.mpObject)->SetFlag(0x10, 1);
+  if (mWinList.mpObject && mWinSlider.mpObject && listWin && mWinScroll.mpObject) {
+    STWin* list = (STWin*)mWinList.mpObject;
+    STWin* scroll = (STWin*)mWinScroll.mpObject;
+    STWin* slider = (STWin*)mWinSlider.mpObject;
+    listWin->AddChild(list);
+    listWin->SetScrollTarget(list);
+    list->SetArea(scroll->GetArea());
+    scroll->GetParent()->RemoveChild(scroll);
+    slider->AddChild(scroll);
+    scroll->SetLocation(0.0f, 0.0f);
+    slider->SetWinProc(mWinProc);
+    STWin* quality = list->FindByID(0x4ab5e70, 0);
+    if (quality) {
+      mText = FUN_005ff680((IWin*)quality);
+      ((STWin*)mText.mpObject)->SetTextFlag(1, 1);
+    }
+  }
+}
 
 // @ 0x00600da0
-void FUN_00600da0()
-{}
+void* __fastcall FUN_00600da0(void* self)
+{
+  ScrollTabData* tab = (ScrollTabData*)self;
+  tab->mVtbl = g_13fa364;
+  ((ScrollTabLayoutCtor*)&tab->mLayout)->Construct();
+  tab->mVtbl = g_13fa400;
+  tab->mpBegin = 0;
+  tab->mpEnd = 0;
+  tab->mpCapacity = 0;
+  tab->mWinScroll.mpObject = 0;
+  tab->mWinList.mpObject = 0;
+  tab->mWinSlider.mpObject = 0;
+  tab->mText.mpObject = 0;
+  _ReadWriteBarrier();
+  ((ScrollTabWatchCtor*)tab->mWatchA)->Construct(4, false);
+  ((ScrollTabWatchCtor*)tab->mWatchB)->Construct(5, false);
+  return self;
+}
 
 // @ 0x00600df0
-void FUN_00600df0()
-{}
+void __fastcall FUN_00600df0(void* self)
+{
+  ScrollTabData* tab = (ScrollTabData*)self;
+  tab->mVtbl = g_13fa400;
+  _ReadWriteBarrier();
+  if (tab->mText.mpObject) TAB_RELEASE(tab->mText.mpObject);
+  if (tab->mWinSlider.mpObject) TAB_RELEASE(tab->mWinSlider.mpObject);
+  if (tab->mWinList.mpObject) TAB_RELEASE(tab->mWinList.mpObject);
+  if (tab->mWinScroll.mpObject) TAB_RELEASE(tab->mWinScroll.mpObject);
+  DestroyScrollTabEntries(tab->mpBegin, tab->mpEnd);
+  if (tab->mpBegin && ((int*)tab->mpBegin)[-1] != 0)
+    EASTL_allocator_deallocate_s0060_0c00(tab->mpBegin);
+  tab->mVtbl = g_13fa364;
+  tab->mLayout.~cSPUILayout_s0060_4890();
+}
 
 // @ 0x00600e80
 void FUN_00600e80()
@@ -2581,13 +2745,110 @@ void FUN_006016c0()
 void FUN_00601730()
 {}
 
+// ---- the settings page object (0x248 bytes): construction and destruction of its tabs
+#define PAGE_W32(off)  (*(uint32_t*)((char*)self + (off)))
+#define PAGE_PTR(off)  (*(void**)((char*)self + (off)))
+#define PAGE_PTRV(off) (*(void* volatile*)((char*)self + (off)))
+#define PAGE_AT(off)   ((void*)((char*)self + (off)))
+extern "C" char g_13fa46c[];   // 0x013fa46c vtable at +0x00
+extern "C" char g_13fa460[];   // 0x013fa460 vtable at +0x04
+extern "C" char g_13fa450[];   // 0x013fa450 vtable at +0x08
+extern "C" char g_13fa448[];   // 0x013fa448 vtable at +0x10
+extern "C" char g_13fa378[];   // 0x013fa378 tab at +0xc0
+extern "C" char g_13fa3ec[];   // 0x013fa3ec tab at +0x10c
+extern "C" char g_13fa434[];   // 0x013fa434 tab at +0x160
+extern "C" char g_13fa42c[];   // 0x013fa42c handler of the tab at +0x160
+extern "C" char g_13fa38c[];   // 0x013fa38c tab at +0x1b0
+extern "C" char g_13fa3a0[];   // 0x013fa3a0 tab at +0x1dc
+extern "C" char g_13ec458[];   // 0x013ec458
+extern "C" char g_13eb394[];   // 0x013eb394
+extern "C" char g_13eb938[];   // 0x013eb938
+extern "C" char g_1667bac[];   // 0x01667bac empty char string
+struct PageLimitWatchCtor { void SetTimeLimit(unsigned limit, bool start); };   // 0x0093a480 (EA::LimitStopwatch::SetTimeLimit)
+void __fastcall FUN_00601730(void* onlineTab);   // 0x00601730 (the tab at +0x160's destructor)
+
 // @ 0x00601790
-void FUN_00601790()
-{}
+void* __fastcall FUN_00601790(void* self)
+{
+  PAGE_PTRV(0x8) = g_13ec458;
+  PAGE_W32(0xc) = 0;
+  PAGE_PTRV(0x10) = g_13eb394;
+  PAGE_PTR(0x0) = g_13fa46c;
+  PAGE_PTR(0x4) = g_13fa460;
+  PAGE_PTR(0x8) = g_13fa450;
+  PAGE_PTR(0x10) = g_13fa448;
+  PAGE_W32(0x14) = 0;
+  *(uint8_t*)PAGE_AT(0x18) = 0;
+  FUN_00600da0(PAGE_AT(0x20));
+  PAGE_PTR(0xc0) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0xc8))->Construct();
+  PAGE_PTR(0xc0) = g_13fa378;
+  PAGE_W32(0xe4) = 0;
+  PAGE_PTR(0x10c) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x114))->Construct();
+  PAGE_PTR(0x10c) = g_13fa3ec;
+  PAGE_W32(0x130) = 0;
+  PAGE_W32(0x134) = 0;
+  PAGE_W32(0x138) = 0;
+  PAGE_W32(0x14c) = 0;
+  PAGE_W32(0x150) = 0;
+  PAGE_W32(0x154) = 0;
+  PAGE_PTR(0x160) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x168))->Construct();
+  PAGE_PTRV(0x184) = g_13eb394;
+  PAGE_PTR(0x160) = g_13fa434;
+  PAGE_PTR(0x184) = g_13fa42c;
+  PAGE_PTR(0x188) = g_1667bac;
+  PAGE_PTR(0x18c) = g_1667bac;
+  PAGE_PTR(0x190) = g_1667bac + 1;
+  PAGE_PTR(0x1a0) = g_1667bac + 1;
+  PAGE_PTR(0x198) = g_1667bac;
+  PAGE_PTR(0x19c) = g_1667bac;
+  PAGE_PTR(0x1b0) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x1b8))->Construct();
+  PAGE_PTR(0x1b0) = g_13fa38c;
+  PAGE_PTR(0x1dc) = g_13fa364;
+  ((ScrollTabLayoutCtor*)PAGE_AT(0x1e4))->Construct();
+  PAGE_PTR(0x1dc) = g_13fa3a0;
+  PAGE_W32(0x20c) = 0;
+  PAGE_W32(0x210) = 0;
+  PAGE_W32(0x214) = 0;
+  PAGE_W32(0x220) = 0;
+  ((ScrollTabWatchCtor*)PAGE_AT(0x228))->Construct(4, false);
+  ((PageLimitWatchCtor*)PAGE_AT(0x228))->SetTimeLimit(0, false);
+  return self;
+}
 
 // @ 0x00601930
-void FUN_00601930()
-{}
+void __fastcall FUN_00601930(void* self)
+{
+  PAGE_PTR(0x0) = g_13fa46c;
+  PAGE_PTR(0x4) = g_13fa460;
+  PAGE_PTR(0x8) = g_13fa450;
+  PAGE_PTR(0x10) = g_13fa448;
+  if (PAGE_PTR(0x220)) TAB_RELEASE(PAGE_PTR(0x220));
+  if (PAGE_PTR(0x20c) && ((int*)PAGE_PTR(0x20c))[-1] != 0)
+    EASTL_allocator_deallocate_s0060_0c00(PAGE_PTR(0x20c));
+  PAGE_PTR(0x1dc) = g_13fa364;
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0x1e4))->~cSPUILayout_s0060_4890();
+  PAGE_PTR(0x1b0) = g_13fa364;
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0x1b8))->~cSPUILayout_s0060_4890();
+  FUN_00601730(PAGE_AT(0x160));
+  PAGE_PTR(0x10c) = g_13fa3ec;
+  if (PAGE_PTR(0x14c) && ((int*)PAGE_PTR(0x14c))[-1] != 0)
+    EASTL_allocator_deallocate_s0060_0c00(PAGE_PTR(0x14c));
+  if (PAGE_PTR(0x130))
+    EASTL_allocator_deallocate_s0060_0c00(PAGE_PTR(0x130));
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0x114))->~cSPUILayout_s0060_4890();
+  PAGE_PTR(0x10c) = g_13fa364;
+  PAGE_PTR(0xc0) = g_13fa364;
+  ((cSPUILayout_s0060_4890*)PAGE_AT(0xc8))->~cSPUILayout_s0060_4890();
+  FUN_00600df0(PAGE_AT(0x20));
+  if (PAGE_PTR(0x14)) TAB_VCALL0(PAGE_PTR(0x14), 8);
+  PAGE_PTR(0x10) = g_13eb394;
+  PAGE_PTR(0x8) = g_13ec458;
+  PAGE_PTR(0x0) = g_13eb938;
+}
 
 // @ 0x00601a70
 SettingsRecord::SettingsRecord(const SettingsRecord& o)
@@ -3139,7 +3400,12 @@ struct Canvas14 { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV
   virtual bool vt54(); };
 Canvas14* GetCanvas();                                   // 0x0067dcf0
 struct Config14 { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual void vt2c(uint32_t a, uint32_t b); };
+  virtual void vt2c(uint32_t a, uint32_t b);
+  virtual uint32_t vt30(uint32_t id);                    // +0x30
+  PV(13) PV(14) PV(15) PV(16)
+  virtual int vt44();                                    // +0x44
+  virtual bool vt48(int index, uint32_t* a, uint32_t* b, uint32_t* c);   // +0x48
+};
 Config14* GetConfig14();                                 // 0x0067dd30
 struct Pair8 { uint32_t first; uint32_t second; };
 struct VecMap14 {

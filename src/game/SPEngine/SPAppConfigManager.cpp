@@ -229,6 +229,8 @@ struct MapVec {
     void* mpBegin;
     void* mpEnd;
     void* mpCap;
+    int   mAllocatorPad;                                        // +0x0c
+    void* mpInlineStorage;                                      // +0x10 (fixed buffer, never freed)
     void Destroy();                                             // @ 0x007ca8e0
 };
 
@@ -1591,10 +1593,70 @@ void cConfigManager::SetScriptPath(const void* a, const void* b)
     mPad1c = (int)b;
 }
 
+extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
+#pragma intrinsic(_InterlockedExchange)
+void* __cdecl GetMessageServer();                                               // @ 0x0067dcc0
+extern "C" char g_13eb90c[];                                                    // 0x013eb90c
+extern "C" char g_13eb844[];                                                    // 0x013eb844
+extern "C" char g_13ebc58[];                                                    // 0x013ebc58 "App"
+typedef void (__thiscall* VFnPost)(void*, unsigned, void*, int, int);
+typedef bool (__thiscall* VFnGetList)(void*, unsigned, unsigned, void*);
+struct ApplyOptionMsgRef { virtual void v0(); virtual void AddRef(); virtual void Release(); };
+struct ApplyOptionMsg {                                                         // 0x40 bytes, posted per applied entry
+    void* mpVtbl;               // +0x00
+    volatile long mRefCount;    // +0x04
+    uint32_t mType;             // +0x08
+    uint32_t mPad0c;            // +0x0c
+    uint32_t mGroupID;          // +0x10
+    uint32_t mPad14;            // +0x14
+    uint32_t mInstanceID;       // +0x18
+    char mPad1c[0x30 - 0x1c];
+    uint32_t mCallbackID;       // +0x30
+    char mPad34[4];
+    void* mpField38;            // +0x38
+    char mPad3c[4];
+};
+
 // @ 0x007c8940
 void SP::cConfigManager::ApplyOption(SP::cOption const & opt)
 {
-    (void)opt;
+    if (opt.mCurrentSetting >= (unsigned)opt.mPropertySettings.size())
+        return;
+    void* resource = opt.mPropertySettings.mpBegin[opt.mCurrentSetting].mpObject;
+    if (resource) {
+        void* const notifier = *(void**)((char*)this + 0xb0);
+        ((VFn1)VSLOT(notifier, 0x30))(notifier, resource);
+    }
+    const MapElem* const behaviors = (const MapElem*)(opt.mExternalSettings.mpBegin + opt.mCurrentSetting);
+    const int count = (int)(behaviors->mpEnd - behaviors->mpBegin);
+    if (count <= 0)
+        return;
+    unsigned offset = 0;
+    for (int i = 0; i < count; i++, offset += sizeof(MapElem::Entry)) {
+        const MapElem::Entry* e = (const MapElem::Entry*)((const char*)behaviors->mpBegin + offset);
+        const uint32_t instanceID = e->instanceID;
+        const uint32_t groupID = e->groupID;
+        void* const value = e->pl;
+        EA::AutoRefCount<RC> list;
+        void* const pm = PropertyManager();
+        if (((VFnGetList)VSLOT(pm, 0x2c))(pm, instanceID, groupID, list.AsPPTypeParam())) {
+            ((VFn1)VSLOT(list.mpObject, 0x30))(list.mpObject, value);
+            ApplyOptionMsg* raw = (ApplyOptionMsg*)EA_New(0x40, g_13ebc58, 0, 0, 0, 0);
+            if (raw) {
+                raw->mCallbackID = 0xf62def;
+                raw->mpVtbl = g_13eb90c;
+                _InterlockedExchange(&raw->mRefCount, 0);
+                raw->mpVtbl = g_13eb844;
+                raw->mpField38 = 0;
+            }
+            EA::AutoRefCount<ApplyOptionMsgRef> msg((ApplyOptionMsgRef*)raw);
+            raw->mType = 0xb1b104;
+            raw->mGroupID = groupID;
+            raw->mInstanceID = instanceID;
+            void* const ms = GetMessageServer();
+            ((VFnPost)VSLOT(ms, 0x18))(ms, 0xf62ade, raw, 0, 0);
+        }
+    }
 }
 
 // @ 0x007c8b70
@@ -2000,21 +2062,65 @@ void Vec4::InsertOne(uint32_t* pos, uint32_t* value)
     mpCap = buf + cap;
 }
 
+extern "C" char g_13ebb38[];   // 0x013ebb38
+void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dest);   // @ 0x004e8ee0
+void* __cdecl CopyBackwardIntrusive(void* first, void* last, void* destEnd);            // @ 0x0042f5b0
+void* __cdecl CopyAssignIntrusive(void* first, void* last, void* value);                // @ 0x0042ece0
+void* __cdecl UninitializedFillIntrusive(void* dest, int count, void* value);            // @ 0x0042ed50
+void* __cdecl MemCopyForward(void* dest, const void* src, unsigned bytes);               // @ 0x011e0744
+struct RCHolder {
+    RC* mp;
+    RCHolder(RC* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~RCHolder() { if (mp) mp->Release(); }
+};
+
 // @ 0x007c9bc0
 void Vec4::InsertN(uint32_t* pos, int n, uint32_t* value)
 {
-    int size = (int)(mpCap - mpEnd) >> 2;
-    if ((unsigned)size < (unsigned)n) {
-        int count = (int)(mpEnd - mpBegin) >> 2;
-        unsigned cap = count * 2;
-        if (count == 0) cap = 1;
-        unsigned need = (unsigned)count + n;
-        if (need < cap) need = cap;
-        uint32_t* buf = need ? (uint32_t*)EA_New(need * 4, "App", 0, 0, 0, 0xd1) : 0;
-        (void)VecDoInsertValue();
-        mpBegin = buf;
+    if ((unsigned)n <= (unsigned)(mpCap - mpEnd)) {
+        if (!((unsigned)n > 0u))
+            return;
+        RCHolder copy((RC*)*value);
+        unsigned after = (unsigned)(mpEnd - pos);
+        uint32_t* end = mpEnd;
+        void* outTmp;
+        if ((unsigned)n < after) {
+            uint32_t* src = end - n;
+            ApplyCopyLoop8ee0((void**)&outTmp, (void**)src, (void**)end, (void**)end);
+            mpEnd += n;
+            CopyBackwardIntrusive(pos, src, end);
+            CopyAssignIntrusive(pos, pos + n, &copy);
+        } else {
+            UninitializedFillIntrusive(end, n - (int)after, &copy);
+            mpEnd += n - after;
+            ApplyCopyLoop8ee0((void**)&outTmp, (void**)pos, (void**)end, (void**)mpEnd);
+            mpEnd += after;
+            CopyAssignIntrusive(pos, end, &copy);
+        }
+        return;
     }
-    (void)pos; (void)value;
+    unsigned count = (unsigned)(mpEnd - mpBegin);
+    unsigned cap = count * 2;
+    if (count == 0)
+        cap = 1;
+    unsigned need = count + n;
+    if (cap > need)
+        need = cap;
+    uint32_t* buf = 0;
+    if (need)
+        buf = (uint32_t*)EA_New(need * 4, g_13ebc58, 0, 0, g_13ebb38, 0xd1);
+    uint32_t* oldBegin = mpBegin;
+    unsigned bytes = (unsigned)((char*)pos - (char*)oldBegin);
+    uint32_t* mid = (uint32_t*)MemCopyForward(buf, oldBegin, bytes) + (bytes >> 2);
+    UninitializedFillIntrusive(mid, n, value);
+    uint32_t* tail = mid + n;
+    unsigned bytes2 = (unsigned)((char*)mpEnd - (char*)pos);
+    uint32_t* newEnd = (uint32_t*)MemCopyForward(tail, pos, bytes2) + (bytes2 >> 2);
+    if (mpBegin && mpBegin != mInlineBuf)
+        EA_Free(mpBegin);
+    mpBegin = buf;
+    mpEnd = newEnd;
+    mpCap = buf + need;
 }
 
 // @ 0x007c9dc0
@@ -2249,10 +2355,27 @@ void cConfigManager::Initialize(const char* path)
     mgr->Register(list, 0, area, 0, 0);
 }
 
+struct MapVecElem {            // 0x18 bytes: the vector it owns, then the mapped value's remaining fields
+    VVec mVec;
+    char mRest[0x18 - sizeof(VVec)];
+};
+struct MapVecGuard {        // frees the buffer on the way out, as the member destructor of the real owner does
+    MapVec* mpOwner;
+    ~MapVecGuard()
+    {
+        void* const b = mpOwner->mpBegin;
+        if (b && b != mpOwner->mpInlineStorage)
+            EA_Free(b);
+    }
+};
+
 // @ 0x007ca8e0
 void MapVec::Destroy()
 {
-    // element-wise teardown of vector_map<u64,AutoRef> then free
+    MapVecGuard guard = { this };
+    MapVecElem* last = (MapVecElem*)mpEnd;
+    for (MapVecElem* it = (MapVecElem*)mpBegin; it < last; ++it)
+        it->mVec.~VVec();
 }
 
 // @ 0x007ca950

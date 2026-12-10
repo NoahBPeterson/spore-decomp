@@ -221,7 +221,11 @@ struct cSplitController {
     cSwarmTransform mLocalXform;        // +0x00
     cRetailEffectParams* mParams;       // +0x38
     GmeIComponent* mComponent;          // +0x3c
-    cSplitController(const cSplitController& o);  // 0x007d5300
+    cSplitController(const cSplitController& o)
+        : mLocalXform(o.mLocalXform), mParams(o.mParams), mComponent(o.mComponent)
+    {
+        if (mComponent) mComponent->AddRef();
+    }
     void* Init(int a, unsigned pair, float f1, float f2, float f3, float f4, Matrix33 m, Obj* obj);
     cSplitController& operator=(const cSplitController& o) {
         mLocalXform = o.mLocalXform;
@@ -940,21 +944,8 @@ Elem40::Elem40(const Elem40& o)
 // @ 0x007d53a0
 cSplitController* CopyElemRange40(const cSplitController* first, const cSplitController* last, cSplitController* dst)
 {
-    while (first != last) {
-        dst->mLocalXform.mFlags = first->mLocalXform.mFlags;
-        dst->mLocalXform.mModificationCount = first->mLocalXform.mModificationCount;
-        dst->mLocalXform.mTranslation[0] = first->mLocalXform.mTranslation[0];
-        dst->mLocalXform.mTranslation[1] = first->mLocalXform.mTranslation[1];
-        dst->mLocalXform.mTranslation[2] = first->mLocalXform.mTranslation[2];
-        dst->mLocalXform.mScale = first->mLocalXform.mScale;
-        dst->mLocalXform.mRotation = first->mLocalXform.mRotation;
-        dst->mParams = first->mParams;
-        GmeIComponent* p = first->mComponent;
-        dst->mComponent = p;
-        if (p) p->AddRef();
-        ++first;
-        ++dst;
-    }
+    for (; first != last; ++first, ++dst)
+        ::new (static_cast<void*>(dst)) cSplitController(*first);
     return dst;
 }
 

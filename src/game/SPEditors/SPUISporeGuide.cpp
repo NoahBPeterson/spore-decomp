@@ -80,9 +80,9 @@ struct EStrVec {
     EStr* mpBegin;     // +0x00
     EStr* mpEnd;       // +0x04
     EStr* mpCapacity;  // +0x08
-    char  padC[8];     // +0x0c
-    void DoInsertValue(EStr* pos, const EStr* v);   // 0x00674440 (defined elsewhere)
-    void DoInsertValueSkeleton(EStr* pos, const EStr* v);
+    int   mAlloc;      // +0x0c
+    void* mpInlineStore;   // +0x10 storage that is not freed
+    void DoInsertValue(EStr* pos, const EStr* v);   // 0x00674440
     void  push_back(const EStr& v);
 };
 struct FillVec {
@@ -650,10 +650,69 @@ EStr* EStr::Construct(const unsigned short* src)
     return this;
 }
 
+extern "C" char g_13eb430[];   // 0x013eb430 kEditorAllocName
+extern "C" char g_13ebb38[];   // 0x013ebb38
+void* __cdecl EAAllocate_s0067_4440(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+
 // @ 0x00674440
-void EStrVec::DoInsertValueSkeleton(EStr* pos, const EStr* v)
+void EStrVec::DoInsertValue(EStr* pos, const EStr* v)
 {
-    (void)pos; (void)v;
+    if (mpEnd != mpCapacity) {
+        const EStr* value = v;
+        if (v >= pos && v < mpEnd)
+            value = v + 1;
+        EStr* last = mpEnd;
+        if (last) {
+            unsigned short* inl = (unsigned short*)((char*)last + 0x14);
+            last->mpInline = inl;
+            _ReadWriteBarrier();
+            last->mpCapacity = inl + 0x20;
+            last->mpEnd = inl;
+            last->mpBegin = inl;
+            _ReadWriteBarrier();
+            *inl = 0;
+            last->assign(last[-1].mpBegin, last[-1].mpEnd);
+        }
+        MoveAssignBackward(pos, mpEnd - 1, mpEnd);
+        if (pos != value) {
+            if (pos->mpBegin != pos->mpEnd) {
+                *pos->mpBegin = 0;
+                pos->mpEnd = pos->mpBegin;
+            }
+            pos->assign(value->mpBegin, value->mpEnd);
+        }
+        ++mpEnd;
+    } else {
+        unsigned count = (unsigned)(mpEnd - mpBegin);
+        unsigned newCount = count ? count * 2 : 1;
+        EStr* newData;
+        if (newCount)
+            newData = (EStr*)EAAllocate_s0067_4440(newCount * sizeof(EStr), g_13eb430, 0, 0, g_13ebb38, 0xd1);
+        else
+            newData = 0;
+        EStr* begin = mpBegin;
+        EStr* newEnd = UninitCopy(begin, pos, newData);
+        DestroyValues(begin, pos, newData);
+        if (newEnd) {
+            unsigned short* inl = (unsigned short*)((char*)newEnd + 0x14);
+            newEnd->mpInline = inl;
+            _ReadWriteBarrier();
+            newEnd->mpEnd = inl;
+            newEnd->mpBegin = inl;
+            newEnd->mpCapacity = inl + 0x20;
+            *inl = 0;
+            newEnd->assign(v->mpBegin, v->mpEnd);
+        }
+        EStr* tail = newEnd + 1;
+        EStr* oldEnd = mpEnd;
+        EStr* newLast = UninitCopy(pos, oldEnd, tail);
+        DestroyValues(pos, oldEnd, tail);
+        if (mpBegin && mpBegin != (EStr*)mpInlineStore)
+            DeleteObj(mpBegin);
+        mpEnd = newLast;
+        mpBegin = newData;
+        mpCapacity = newData + newCount;
+    }
 }
 
 // @ 0x006745d0
@@ -807,9 +866,114 @@ void Detok2::Detokenize(const unsigned short* s, void* a2)
     detokenize();
 }
 
+struct IRef_s0067_4dc0 {
+    virtual void v0();
+    virtual void Release();   // +4
+};
+struct IResMgr_s0067_4dc0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual void Get(unsigned type, unsigned inst, IRef_s0067_4dc0** out);   // +0x2c
+};
+struct IPropFile_s0067_4dc0 : IRef_s0067_4dc0 {
+    virtual void GetItem();   // +8
+    virtual IRef_s0067_4dc0* Find(unsigned id);   // +0xc
+};
+struct IPropListLike_s0067_4dc0 : IRef_s0067_4dc0 {
+    virtual void v08();
+    virtual IRef_s0067_4dc0* Find(unsigned id);   // +0xc
+};
+struct IPropErr_s0067_4dc0 {
+    virtual void v0(); virtual void v4(); virtual void v8();
+    virtual void Load(void* key, IRef_s0067_4dc0** out, int a, int b, int c, int d);   // +0xc
+};
+struct IIter_s0067_4dc0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18();
+    virtual bool Next(void* out, void* a, void* b);   // +0x1c
+};
+struct BuildDetok_s0067_4dc0 : Detok2 {
+    char rest[0xc864 - sizeof(Detok2)];
+    void Ctor(void* props);     // 0x00673c50
+    void Dtor();                // 0x00673710
+};
+struct EStrOut_s0067_4dc0 {
+    void Reset(unsigned n);                                 // 0x006726f0
+    void Assign(const unsigned short* b, const unsigned short* e);   // 0x00672750
+};
+struct ResKey_s0067_4dc0 { void* mProps; unsigned mA; unsigned mB; };
+IResMgr_s0067_4dc0* __cdecl FUN_0067de30();   // 0x0067de30 (returns the manager at 0x015fd8a8)
+IPropErr_s0067_4dc0* __cdecl ObjectError();   // 0x008de1a0 (returns the global at 0x01667aa0)
+void __cdecl GetPropStr16_s0067_4dc0(void* props, unsigned key, void* out);   // 0x006a1400
+extern "C" unsigned short g_1667bac[];   // 0x01667bac
+struct TmpStr16_s0067_4dc0 {
+    unsigned short* mpBegin; unsigned short* mpEnd; unsigned short* mpCap;
+    void Init() { mpBegin = g_1667bac; mpEnd = g_1667bac; mpCap = g_1667bac + 1; }
+    void Free() { if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin) DeleteObj(mpBegin); }
+};
+static void Rel_s0067_4dc0(IRef_s0067_4dc0*& r) { if (r) { IRef_s0067_4dc0* t = r; r = 0; t->Release(); } }
+
 // @ 0x00674dc0
-void sBuildXHTMLDocument(void* a, void* b)
-{ (void)a; (void)b; }
+bool sBuildXHTMLDocument(void* a, void* b)
+{
+    EStrOut_s0067_4dc0* out = (EStrOut_s0067_4dc0*)a;
+    IRef_s0067_4dc0* list;
+    IRef_s0067_4dc0* doc;
+    out->Reset(0);
+    doc = 0;
+    IResMgr_s0067_4dc0* mgr = FUN_0067de30();
+    Rel_s0067_4dc0(doc);
+    mgr->Get(0x3bc56e83, 0x41bbeb9, &doc);
+    ResKey_s0067_4dc0 key;
+    key.mProps = b;
+    key.mA = 0x2fac0b6;
+    key.mB = 0x2fabf01;
+    list = 0;
+    IPropErr_s0067_4dc0* err = ObjectError();
+    Rel_s0067_4dc0(list);
+    err->Load(&key, &list, 0, 0, 0, 0);
+    if (list) {
+        IIter_s0067_4dc0* it = (IIter_s0067_4dc0*)((IPropListLike_s0067_4dc0*)list)->Find(0x30410fc);
+        if (it) {
+            BuildDetok_s0067_4dc0 detok;
+            detok.Ctor(doc);
+            TmpStr16_s0067_4dc0 s1;
+            s1.Init();
+            GetPropStr16_s0067_4dc0(list, 0x14d9cf40, &s1);
+            const unsigned short* e = s1.mpBegin;
+            while (*e) ++e;
+            out->Assign(s1.mpBegin, e);
+            char junk = 0;
+            (void)junk;
+            TmpStr16_s0067_4dc0 s2;
+            s2.Init();
+            int i1 = 0, i2 = 0;
+            while (it->Next(&s2, &i1, &i2)) {
+                detok.Detokenize(s2.mpBegin, &i1);
+                const unsigned short* e2 = s2.mpBegin;
+                while (*e2) ++e2;
+                out->Assign(s2.mpBegin, e2);
+            }
+            TmpStr16_s0067_4dc0 s3;
+            s3.Init();
+            GetPropStr16_s0067_4dc0(list, 0x1f92fc44, &s3);
+            const unsigned short* e3 = s3.mpBegin;
+            while (*e3) ++e3;
+            out->Assign(s3.mpBegin, e3);
+            s3.Free();
+            s2.Free();
+            s1.Free();
+            detok.Dtor();
+            Rel_s0067_4dc0(list);
+            Rel_s0067_4dc0(doc);
+            return true;
+        }
+        Rel_s0067_4dc0(list);
+    }
+    Rel_s0067_4dc0(doc);
+    return false;
+}
 
 // @ 0x00675080
 void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int a)

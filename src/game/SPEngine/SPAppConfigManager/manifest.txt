@@ -52,3 +52,4 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??0?$EastlFixedVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@$03$00@@QAE@ABU0@@Z  007cc580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GatherInformation@cConfigScriptState@SP@@QAEXXZ  007cb590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?push_back@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXXZ  007cc9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?Destroy@MapVec@@QAEXXZ  007ca8e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
