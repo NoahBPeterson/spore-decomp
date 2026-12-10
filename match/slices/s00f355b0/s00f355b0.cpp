@@ -7,6 +7,7 @@
 // is spaced exactly 0x14 apart, which is what the original code shows at +0x14 .. +0xb4.
 #include "types.h"
 #include <new>
+#include <string.h>
 
 typedef unsigned int   u32;
 typedef unsigned char  u8;
@@ -34,7 +35,7 @@ struct cRefCounted {
 };
 
 struct cNoun : cRefCounted {
-    char pad008[0x68 - 0x08];
+    char pad004[0x68 - 0x04];
     u8   m_flag68;               // +0x68
 };
 
@@ -95,6 +96,35 @@ struct SimpleVector {
     bool empty() const { return mBegin == mEnd; }
 };
 
+// ---- SP::SimpleVector<NounEntry>: the noun list, with its two out-of-line helpers -------------
+struct NounVector {
+    NounEntry* mBegin;
+    NounEntry* mEnd;
+    NounEntry* mCap;
+    u32 mAllocA;
+    u32 mAllocB;
+
+    void DoInsertValue(NounEntry* pos, const NounEntry* value);   // 0x00f34f50
+    void clear_range(NounEntry* first, NounEntry* last);          // 0x00f34ef0
+
+    void push_back(const NounEntry& v)
+    {
+        NounEntry* p = mEnd;
+        if (p < mCap)
+        {
+            mEnd = p + 1;
+            if (p) new (p) NounEntry(v);
+        }
+        else
+        {
+            DoInsertValue(p, &v);
+        }
+    }
+    void clear() { mEnd = mBegin; }
+    u32 count() const { return (u32)(mEnd - mBegin); }
+    bool empty() const { return mBegin == mEnd; }
+};
+
 // ---- SP::SimpleVector<eastl::string> (only ever grows with a default element here) -----------
 struct StringVector {
     void* mBegin;
@@ -123,7 +153,7 @@ struct cEditor {
     float  m_c8;                        // +0xc8
     char   pad0cc[0x198 - 0x0cc];
     u32    m_198;                       // +0x198
-    SimpleVector<NounEntry>     m_nouns;        // +0x19c
+    NounVector                  m_nouns;        // +0x19c
     u32    m_1b0;                       // +0x1b0
 
     void FUN_00f359f0(const Key& key, cSPTransform* xform);
@@ -131,6 +161,8 @@ struct cEditor {
     void FUN_00f35be0(u32 value);
     void FUN_00f35c80();
     void FUN_00f35f70();
+    bool FUN_00f33d70(NounEntry* out, u32 keyId, cSPTransform* xform, u32 index, u32 flags);   // 0x00f33d70
+    void FUN_00f32710(NounEntry* entry);                                                     // 0x00f32710
     void FUN_00f36380();
     void FUN_00f363c0();
 };
@@ -143,10 +175,16 @@ struct SpVectorV {
     u32 mAllocA;
     u32 mAllocB;
 
-    void resize(int n);
+    SpVectorV() : mBegin(0), mEnd(0), mCap(0) {}
+    SpVectorV(const SpVectorV& other);           // 0x00473460
+    void resize(int n);                          // 0x00473810
     void erase(Vector3* first, Vector3* last);
     int  count() const { return (int)(mEnd - mBegin); }
 };
+
+extern const char g_Simulator[];                 // 0x013f09b4  "Simulator"
+extern char       g_eastlAllocator[];            // 0x013ebb38
+void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, void* allocator, int line);  // 0x00f473a0
 
 struct SpVectorF {
     float* mBegin;
@@ -155,7 +193,20 @@ struct SpVectorF {
     u32 mAllocA;
     u32 mAllocB;
 
-    void resize(int n);
+    SpVectorF() : mBegin(0), mEnd(0), mCap(0) {}
+    // inline copy of an eastl vector<float>: allocate, memcpy, set the three pointers
+    SpVectorF(const SpVectorF& other)
+    {
+        int bytes = (int)((char*)other.mEnd - (char*)other.mBegin);
+        int n = bytes >> 2;
+        float* block = n ? (float*)EAAllocate(n * 4, g_Simulator, 0, 0, g_eastlAllocator, 0xd1) : 0;
+        mBegin = block;
+        mEnd = block;
+        mCap = block + n;
+        memcpy(block, other.mBegin, bytes);
+        mEnd = block + n;
+    }
+    void resize(int n);                          // 0x004afc80
     void FUN_0052c380(int n, const float* value);
     void FUN_004d04f0(const float* first, const float* last, void* ctx);
     int  count() const { return (int)(mEnd - mBegin); }
@@ -193,10 +244,10 @@ struct cIngredient {
 
 cIngredient* FUN_00b3d420(void* p);                                    // 0x00b3d420
 bool __cdecl GetPropertyAsIntArray(void* props, u32 key, int* outPtr, int* outCount);
-bool __cdecl GetPropertyAsFloatArray(void* props, u32 key, float** outPtr, int* outCount);
+bool __cdecl GetPropertyAsFloatArray(void* props, u32 key, int* outCount, float** outPtr);   // 0x006a08b0
 bool __cdecl GetPropertyAsVector3Array(void* props, u32 key, Vector3** outPtr, int* outCount);
-bool __cdecl GetPropertyAsVector3(void* props, u32 key, Vector3* out);
-void __cdecl FUN_006a0990(void* props, u32 key, void** outPtr, int* outCount);
+bool __cdecl GetPropertyAsVector3(void* props, u32 key, Vector3* out);   // 0x006a1110
+void __cdecl FUN_006a0990(void* props, u32 key, int* outCount, Vector3** outPtr);   // 0x006a0990 (the Vector3 array)
 void __cdecl FUN_004d04f0(const void* begin, const void* end, void* planet);
 void __cdecl FUN_004cd3c0(void* self, int n);
 void __cdecl FUN_00b2bbe0();
@@ -243,11 +294,11 @@ struct cTerrainOp {
     void  FUN_00fbd880(float a, float b);       // 0x00fbd880
     void  FUN_00fbd6b0(int v);                  // 0x00fbd6b0
     void  FUN_00fbee30();                       // 0x00fbee30
-    void  FUN_00fb91d0(float x, float y, float z);
-    void  FUN_00fbd6e0(float x, float y, float z);
-    void  FUN_00fbd7b0(float x, float y, float z);
-    void  FUN_00fb9240(float x, float y, float z);
-    void  FUN_00fbf1c0(void* arg);              // 0x00fbf1c0
+    void  FUN_00fb91d0(float x, float y, float z);   // 0x00fb91d0
+    void  FUN_00fbd6e0(float x, float y, float z);   // 0x00fbd6e0
+    void  FUN_00fbd7b0(float x, float y, float z);   // 0x00fbd7b0
+    void  FUN_00fb9240(float x, float y, float z);   // 0x00fb9240
+    void  FUN_00fbf1c0(SpVectorF heights, SpVectorV vecs);   // 0x00fbf1c0 (both by value, callee pops 0x28)
 };
 
 struct cPlanetModelInner {
@@ -286,7 +337,10 @@ struct cScriptTarget {
 };
 
 struct cSceneObject {
-    Vector3* FUN_00b18e00_offset();             // vtable +0x2c
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual Vector3* GetPosition();             // vtable +0x2c
 };
 
 struct cPlanetDistribute {
@@ -298,10 +352,7 @@ struct cTerrainDistributeInfo {
 };
 
 void* __cdecl FUN_00b3d3b0();                   // 0x00b3d3b0
-void* __cdecl EAAllocate(u32 size, const char* name, int a, int b, int line,
-                         void* allocator);      // 0x00f473a0
 void  __cdecl FreeBlock(void* p);               // 0x00f47380
-extern void*  g_eastlAllocator;                 // 0x013ebb38
 // noun manager accessors
 struct cGameNounManager {
     void RemoveNoun(cNoun* n);              // 0x00b225d0
@@ -309,11 +360,6 @@ struct cGameNounManager {
 cGameNounManager* __cdecl NounManager();    // 0x00b3d300 (singleton getter)
 
 // terrain-editor helpers
-void FUN_00f34ef0(void* begin, void* end);          // 0x00f34ef0
-void FUN_00f34dd0(void* pos, const void* value);    // 0x00f34dd0
-void FUN_00f34f50(void* pos, const NounEntry* value); // 0x00f34f50
-void FUN_00f32710(NounEntry* entry);                // 0x00f32710
-bool FUN_00f33d70(void* self, NounEntry* out, void* a, void* b, u32 index, u32 flags); // 0x00f33d70
 void* FUN_00b18e00(u32 id);                         // 0x00b18e00
 void FUN_009473a0();                                // vector<string> default insert
 
@@ -405,7 +451,7 @@ void cEditor::FUN_00f36380()
 // ===================================================================================================
 // 0x00f363c0  cEditor::FUN_00f363c0: switch away from this editor and drop every placed noun.
 // ===================================================================================================
-inline cNoun* GetNoun(const SimpleVector<NounEntry>& nouns, u32 index)
+inline cNoun* GetNoun(const NounVector& nouns, u32 index)
 {
     return nouns.mBegin[index].m_noun;
 }
@@ -413,7 +459,7 @@ inline cNoun* GetNoun(const SimpleVector<NounEntry>& nouns, u32 index)
 // @ 0x00f363c0
 void cEditor::FUN_00f363c0()
 {
-    SimpleVector<NounEntry>& nouns = m_nouns;
+    NounVector& nouns = m_nouns;
     u32 n = (u32)(nouns.mEnd - nouns.mBegin);
     for (u32 i = 0; i < n; i++)
     {
@@ -506,7 +552,7 @@ void cEditor::FUN_00f35c80()
 
     int    floatCount = 0;
     float* floatArray = 0;
-    if (!GetPropertyAsFloatArray(m_props, 0x72bec91, &floatArray, &floatCount)
+    if (!GetPropertyAsFloatArray(m_props, 0x72bec91, &floatCount, &floatArray)
         || floatCount != posCount)
     {
         floatCount = posCount;
@@ -578,7 +624,7 @@ void cEditor::FUN_00f35f70()
 
     // first pass: the main transform list, weighted by the owner's min/max height
     NounEntry entry;
-    entry.m_weight = 1.0f;
+    entry.m_weight = g_one;
 
     u32 xformOff = 0;
     u32 keyOff = 0;
@@ -587,8 +633,7 @@ void cEditor::FUN_00f35f70()
     {
         Key* key = (Key*)((char*)m_keys.mBegin + keyOff);
         float f = m_floatsA.mBegin[i];
-        if (FUN_00f33d70(this, &entry, (char*)m_xforms.mBegin + xformOff,
-                         (void*)key->m_id, i, 0))
+        if (FUN_00f33d70(&entry, key->m_id, (cSPTransform*)((char*)m_xforms.mBegin + xformOff), i, 0))
         {
             float lo = *(float*)((char*)entry.m_owner + 0x58);
             float hi = *(float*)((char*)entry.m_owner + 0x5c);
@@ -597,11 +642,11 @@ void cEditor::FUN_00f35f70()
             {
                 weight = (f - lo) / (hi - lo);
                 if (weight < 0.0f) weight = 0.0f;
-                if (weight > 1.0f) weight = 1.0f;
+                if (weight > g_one) weight = g_one;
             }
             else
             {
-                weight = 0.5f;
+                weight = g_half;
             }
             entry.m_weight = weight;
             m_nouns.push_back(entry);
@@ -618,8 +663,7 @@ void cEditor::FUN_00f35f70()
     for (u32 i = 0; i < count; i++)
     {
         Key* key = (Key*)((char*)m_keysB.mBegin + keyOff);
-        if (FUN_00f33d70(this, &entry, (char*)m_xformsB.mBegin + xformOff,
-                         (void*)key->m_id, i, 0))
+        if (FUN_00f33d70(&entry, key->m_id, (cSPTransform*)((char*)m_xformsB.mBegin + xformOff), i, 0))
         {
             m_nouns.push_back(entry);
             NounEntry* placed = &m_nouns.mEnd[-1];
@@ -630,7 +674,7 @@ void cEditor::FUN_00f35f70()
             else
                 xform = &m_xforms.mBegin[placed->m_index];
 
-            Vector3* offset = ((cSceneObject*)obj)->FUN_00b18e00_offset();
+            Vector3* offset = ((cSceneObject*)obj)->GetPosition();
             u8* dst = (u8*)xform;
             *(float*)(dst + 0x4) = offset->x;
             *(float*)(dst + 0x8) = offset->y;
@@ -668,8 +712,8 @@ void __cdecl FUN_00f355b0(cScriptTarget* target)
     int     floatCount = 0;
     Vector3* vecArray = 0;
     int     vecCount = 0;
-    SpVectorF heights = { 0, 0, 0, 0, 0 };
-    SpVectorV vecs = { 0, 0, 0, 0, 0 };
+    SpVectorF heights;
+    SpVectorV vecs;
 
     cManager* mgr = GetManager();
     if (refTemp)
@@ -680,11 +724,7 @@ void __cdecl FUN_00f355b0(cScriptTarget* target)
     }
 
     void* temp = target->FUN_00b8da60(&refTemp, 0, 0, 0, 0);
-    if (!mgr->v3(temp))
-        goto done;
-    if (!refTemp)
-        goto done;
-
+    if (mgr->v3(temp) && refTemp)
     {
         cPropertyList* props = (cPropertyList*)((char*)refTemp + 0x18);
         void* prop = 0;
@@ -706,65 +746,43 @@ void __cdecl FUN_00f355b0(cScriptTarget* target)
         GetPropertyAsVector3(props, 0x968c496a, &pos4);
         GetPropertyAsVector3(props, 0x968c496b, &pos5);
 
-        GetPropertyAsFloatArray(props, 0xb6929c92, &floatArray, &floatCount);
+        GetPropertyAsFloatArray(props, 0xb6929c92, &floatCount, &floatArray);
+        FUN_006a0990(props, 0xb6929c93, &vecCount, &vecArray);
         heights.resize(floatCount);
         for (int i = 0; i < floatCount; i++)
             heights.mBegin[i] = floatArray[i];
 
-        GetPropertyAsVector3Array(props, 0xb6929c93, &vecArray, &vecCount);
         vecs.resize(vecCount);
         for (int i = 0; i < vecCount; i++)
             vecs.mBegin[i] = vecArray[i];
     }
 
-done:
-    {
-        void* planetEntry = target->FUN_00b8d8e0(0, 1);
-        PlanetModel()->FUN_00b8d8a0(planetEntry);
+    void* planetEntry = target->FUN_00b8d8e0(0, 1);
+    PlanetModel()->FUN_00b8d8a0(planetEntry);
 
-        cPlanetModelInner* inner = (cPlanetModelInner*)((cPlanetModel*)PlanetModel())->m_24;
-        cTerrainOp* op = inner->GetOp();
+    cPlanetModelInner* inner = (cPlanetModelInner*)((cPlanetModel*)PlanetModel())->m_24;
+    cTerrainOp* op = inner->GetOp();
 
-        target->m_b4 = op->FUN_00fb8a00();
-        target->m_b0 = op->FUN_00fb7b90();
-        target->m_28 = (u32)(TerraformingManager(target)->FUN_00bbc670() + 2);
-        op->FUN_00fbaf50(idA);
-        op->FUN_00fbaf10(idB);
-        op->FUN_00fbd880((pos1.z - 0.5f) * 0.015625f,
-                         (pos1.y - 0.5f) * 0.015625f);
-        op->FUN_00fbd6b0(1);
-        op->FUN_00fbee30();
-        inner->SetSlot35((void*)FUN_0067dd50());
-        op->FUN_00fb91d0(pos1.x, pos1.y, pos1.z);
-        op->FUN_00fbd6e0(pos2.x, pos2.y, pos2.z);
-        op->FUN_00fbd7b0(pos3.x, pos3.y, pos3.z);
-        op->FUN_00fb9240(pos4.x, pos4.y, pos4.z);
+    target->m_b4 = op->FUN_00fb8a00();
+    target->m_b0 = op->FUN_00fb7b90();
+    target->m_28 = (u32)(TerraformingManager(target)->FUN_00bbc670() + 2);
+    op->FUN_00fbaf50(idA);
+    op->FUN_00fbaf10(idB);
+    op->FUN_00fbd880((pos1.x - g_half) * g_scale,
+                     (pos1.y - g_half) * g_scale);
+    op->FUN_00fbd6b0(1);
+    op->FUN_00fbee30();
+    inner->SetSlot35((void*)FUN_0067dd50());
+    op->FUN_00fb91d0(pos1.x, pos1.y, pos1.z);
+    op->FUN_00fbd6e0(pos2.x, pos2.y, pos2.z);
+    op->FUN_00fbd7b0(pos3.x, pos3.y, pos3.z);
+    op->FUN_00fb9240(pos4.x, pos4.y, pos4.z);
+    op->FUN_00fbf1c0(heights, vecs);
 
-        // hand the heights over as an eastl vector and release the temporaries
-        int n = (int)(heights.mEnd - heights.mBegin);
-        float** arg = (float**)&heights;      // 5-word aggregate passed by value
-        if (n != 0)
-        {
-            float* block = (float*)EAAllocate(n * 4, "Simulator", 0, 0, 0xd1,
-                                              g_eastlAllocator);
-            for (int i = 0; i < n; i++)
-                block[i] = heights.mBegin[i];
-            heights.mBegin = block;
-            heights.mEnd = block + n;
-            heights.mCap = block + n;
-        }
-        (void)arg;
-        op->FUN_00fbf1c0(&heights);
-
-        if (refTemp)
-        {
-            void* old = refTemp;
-            refTemp = 0;
-            ((cRefCounted*)old)->Release();
-        }
-        if (heights.mBegin && *(u32*)((char*)heights.mBegin - 4) != 0)
-            FreeBlock(heights.mBegin);
-        if (vecs.mBegin && *(u32*)((char*)vecs.mBegin - 4) != 0)
-            FreeBlock(vecs.mBegin);
-    }
+    if (refTemp)
+        ((cRefCounted*)refTemp)->Release();
+    if (heights.mBegin && *(u32*)((char*)heights.mBegin - 4) != 0)
+        FreeBlock(heights.mBegin);
+    if (vecs.mBegin && *(u32*)((char*)vecs.mBegin - 4) != 0)
+        FreeBlock(vecs.mBegin);
 }
