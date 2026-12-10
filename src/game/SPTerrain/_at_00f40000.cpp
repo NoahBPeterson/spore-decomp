@@ -172,13 +172,15 @@ struct cDecalBoxParams {                   // filter / gradient descriptor
     float  mGradientFallOffN1;             // +0x58
     float  mGradientFallOffN2;             // +0x5c
 };
+struct cDecalDesc {                        // 0x7c bytes
+    cDecalBoxParams params;                // +0x00
+    cDecalFront front;                     // +0x60
+};
 struct cTerrainEditor {
     float GetWaterLevel();                                // 0x00f678d0
     float GetHeightAt(Vector3 p);                         // 0x00f67aa0
-    void  BuildDecalBox(int a2, int a3, int a4, void** outRef,
-                        const cDecalFront* front, const cDecalBoxParams* params,
-                        int zero, float offset, float rotVary, int zero2, int one);
-    // 0x00f6c940
+    void  BuildDecalBox(const Vector3* pos, int rot, float scale, void** outRef, const cDecalDesc* desc,
+                        int zero, float offset, float rotVary, int zero2, int one);   // 0x00f6c940
 };
 cTerrainEditor* TerrainEditor();                          // 0x00f48a70
 class cTerrainBrushEffect {
@@ -630,7 +632,8 @@ void cTerrainBrushEffect::Imprint(const Vector3& pos, int a2, int a3, int a4, co
 
     cTerrainBrushDescription* d = mDesc;
 
-    cDecalFront front;
+    cDecalDesc desc;                     // the decal's descriptor: filter/gradient block, then the brush level block
+    cDecalFront& front = desc.front;
     front.mUseNoise      = (mpTexture == 0 || d->mDoGaussian) ? 1 : 0;
     front.mFilterGlobal  = d->mFilterGlobal ? 1 : 0;
     front.mDoCubeMap     = d->mDoCubeMap ? 1 : 0;
@@ -645,7 +648,7 @@ void cTerrainBrushEffect::Imprint(const Vector3& pos, int a2, int a3, int a4, co
         front.mLevelRange2 += offset;
     }
 
-    cDecalBoxParams params;
+    cDecalBoxParams& params = desc.params;
     params.mDoFiltering  = d->mDoFiltering ? 1 : 0;
     params.mRibbonKernel = (d->mDoFiltering && d->mKernelType == 0x12) ? 1 : 0;
     for (int i = 0; i < 17; ++i)
@@ -657,9 +660,8 @@ void cTerrainBrushEffect::Imprint(const Vector3& pos, int a2, int a3, int a4, co
     params.mGradientFallOffN1 = d->mGradientFallOffN1;
     params.mGradientFallOffN2 = d->mGradientFallOffN2;
 
-    (void)pos;
-    TerrainEditor()->BuildDecalBox(a2, a3, a4, &outRef, &front, &params, 0, offset,
-                                   d->mRotVary.x, 0, 1);
+    (void)a3;
+    TerrainEditor()->BuildDecalBox(&pos, a4, *(float*)&a2, &outRef, &desc, 0, offset, d->mRotVary.x, 0, 1);
 
     if (outRef != 0)
         ReleaseNoRef(outRef);
