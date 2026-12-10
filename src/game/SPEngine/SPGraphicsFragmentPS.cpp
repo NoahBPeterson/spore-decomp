@@ -23,6 +23,12 @@ void* operator new[](unsigned int size, int flags, const void* p);
 
 #define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
+struct RefBlock {
+  int mField0;
+  int mField4;
+  volatile long mRef;
+};
+
 static inline void FreeEastlBlock(void* p) {
   if (p && ((int*)p)[-1] != 0)
     operator delete[](p);
@@ -35,10 +41,25 @@ static inline void SwapVal(T& a, T& b) {
   b = t;
 }
 
+extern const char g_allocFile[];  // 0x013ebb38
 extern "C" char g_emptyStr[];     // 0x01667bac
 extern "C" char g_emptyStrCap[];  // 0x01667bad
 
-extern "C" void* __stdcall StringRangeInit(unsigned n);  // 0x00475ab0
+static inline char* CharCopyRange(const char* first, const char* last, char* dest)
+{
+  const unsigned n = (unsigned)(last - first);
+  memcpy(dest, first, n);
+  return dest + n;
+}
+
+struct String8View : eastl::string8 {
+  void set_capacity(int cap);               // 0x0047d240
+  String8View* resize(unsigned n, char c);  // 0x0047bf30
+};
+
+struct FragDeclString : String8View {
+  void RangeInitialize(unsigned n);  // 0x00475ab0
+};
 
 namespace SP {
 char* TextCopy(char* dst, const char* src);
@@ -63,31 +84,21 @@ inline bool WriteStr(EA::IO::IStream* s, const char* p, int n) { return EA::IO::
 
 // ---- Shader & fragment data structures ----
 
-struct ShaderRec {
-  uint32_t mHeader[4];     // +0x00
-  unsigned short mFnIndex; // +0x10
-  unsigned short mDirtyId; // +0x12
-  unsigned short mArg;     // +0x14
-  unsigned short mReserved;// +0x16
-  unsigned int mMask;      // +0x18
-};
-
-struct ShaderMgr {
-  uint32_t mReserved0[10]; // +0x00
-  int count;               // +0x28
-  ShaderRec** recs;        // +0x2c
-  uint32_t mReserved30[31];// +0x30
-  void** objects;          // +0xac
-  uint32_t mReservedB0[31];// +0xb0
-  unsigned int mMask;      // +0x12c
-};
-
 struct ShaderDef {
   char* mName;
 };
 
+struct FragDeclFields {
+  FragDeclString mDecl;  // +0x00
+  uint16_t mDataID;      // +0x10
+  uint16_t mSourceID;    // +0x12
+  uint16_t mNumConst;    // +0x14
+  uint16_t mOffset;      // +0x16
+  uint32_t mFlags;       // +0x18
+};
+
 struct FragDecl {
-  eastl::string8 mDecl;  // +0x00
+  FragDeclString mDecl;  // +0x00
   uint16_t mDataID;      // +0x10
   uint16_t mSourceID;    // +0x12
   uint16_t mNumConst;    // +0x14
@@ -167,7 +178,7 @@ struct PixelFragRecordVec {
   PixelFragmentRecord* end;
   PixelFragmentRecord* cap;
 
-  void CopyTail(const void* first, const void* last);   // 0x006fae30
+  PixelFragmentRecord* CopyTail(PixelFragmentRecord* first, PixelFragmentRecord* last);   // 0x006fae30
   void InsertGrow(const void* first, const void* last); // 0x006faea0
   void PushBack();                                      // 0x006fb0e0
 };
@@ -177,7 +188,7 @@ struct ImgRef {
   void Assign(void* v);
 };
 
-struct OwnedString8 : eastl::string8 {
+struct OwnedString8 : String8View {
   ~OwnedString8() {
     if ((int)(mpCapacity - mpBegin) > 1 && mpBegin != 0)
       operator delete[](mpBegin);
@@ -316,10 +327,10 @@ struct TexEntry {
   int index;             // +0x00
   void** texture;        // +0x04
   unsigned char flags;   // +0x08
-  unsigned char s0;      // +0x09
-  unsigned char s1;      // +0x0a
-  unsigned char s2;      // +0x0b
-  unsigned char s3;      // +0x0c
+  signed char s0;        // +0x09
+  signed char s1;        // +0x0a
+  signed char s2;        // +0x0b
+  signed char s3;        // +0x0c
 };
 
 struct TexTable {
@@ -348,7 +359,6 @@ struct FragRec {
 
 extern unsigned int g_shaderDataDirty[];   // 0x016f89f8
 extern void* g_shaderFns[];                // 0x016fa604
-extern ShaderMgr* g_shaderMgr;             // 0x01619760
 extern ShaderDef** g_shaderDefsBegin;      // 0x01619878
 extern ShaderDef** g_shaderDefsEnd;        // 0x0161987c
 extern int g_psMax;                        // 0x015345b0
@@ -370,10 +380,10 @@ extern TexTable* g_texTable;               // 0x016f6ddc
 extern void* g_shaderData[];               // 0x016f65a8
 extern uint32_t* g_vertexDescriptor;       // 0x016f65a0
 extern void* g_rasterShadow[];             // 0x016f5c58
-extern uint8_t* g_shaderQuality;           // 0x016f6e84
+extern int8_t* g_shaderQuality;            // 0x016f6e84
 extern uint32_t* g_shaderMode;             // 0x016f6db0
 extern uint32_t g_shaderEnabled;           // 0x016f65b4
-extern uint16_t* g_shaderMaskPtr;          // 0x016f6ee0
+extern uint32_t* g_shaderMaskPtr;          // 0x016f6ee0
 extern cPixelFragmentInfo g_pixelFragments[0x100]; // 0x016198c0
 
 extern "C" {
@@ -408,11 +418,7 @@ FragDecl* __cdecl UninitCopy(FragDecl* first, FragDecl* last, FragDecl* dest);  
 FragDecl* __cdecl DestroyN(FragDecl* first, FragDecl* last, FragDecl* dest);               // 0x006fa9e0
 FragDecl* __cdecl UninitFillN(FragDecl* dest, unsigned n, const FragDecl& v, FragDecl* tag);// 0x006faa60
 
-struct String8View : eastl::string8 {
-  void set_capacity(int cap);  // 0x0047d240
-};
-
-static inline void ReadIntoStringField(EA::IO::IStream* io, eastl::string8& str, uint32_t n) {
+static inline void ReadIntoStringField(EA::IO::IStream* io, String8View& str, uint32_t n) {
   uint32_t len = (uint32_t)(str.mpEnd - str.mpBegin);
   if (n < len) {
     char* ne = str.mpBegin + n;
@@ -421,21 +427,26 @@ static inline void ReadIntoStringField(EA::IO::IStream* io, eastl::string8& str,
       str.mpEnd = ne;
     }
   } else if (len < n) {
-    uint32_t newCap = len + len / 2;
-    if (newCap < n) newCap = n;
-    if (newCap < 0x1f) newCap = 0x1f;
-    char* nb = (char*)operator new(newCap + 1, "Graphics", 0, 0, EASTL_ALLOC_FILE, 0xd1);
-    memcpy(nb, str.mpBegin, len);
-    memset(nb + len, 0, newCap + 1 - len);
-    str.mpBegin = nb;
-    str.mpEnd = nb + n;
-    str.mpCapacity = nb + newCap;
+    str.resize(n - len, 0);
   }
   EA::IO::ReadBytes(io, str.mpBegin, n);
 }
 
+static inline void AddRefImage(void* image) {
+  _InterlockedExchangeAdd(&((RefBlock*)image)->mRef, 1);
+}
+
+static inline void ReleaseImage(void* image) {
+  RefBlock* r = (RefBlock*)image;
+  _InterlockedDecrement(&r->mRef);
+  long after = _InterlockedExchangeAdd(&r->mRef, 0);
+  if (after < 1) _InterlockedIncrement(&r->mRef);
+  else _InterlockedExchangeAdd(&r->mRef, 0);
+}
+
 // Forward declarations for functions defined later in VA order
 void SetShaderDirty(unsigned int mask, char add);          // 0x006fa1b0
+void __cdecl SetVSShaderDirty(unsigned int mask, char add);  // 0x006fe230
 extern "C" void ClearFragments();                          // 0x006fb960
 extern "C" void UnregisterShaders();                       // 0x006fb920
 extern "C" bool __cdecl DispatchCB(void* self);            // 0x006fb8f0
@@ -501,21 +512,21 @@ char* GenerateFillOutputStruct(char* p, uint32_t flags)
 // @ 0x006fa1b0
 void SetShaderDirty(unsigned int mask, char add)
 {
-  ShaderMgr* m = g_shaderMgr;
+  PSEntry* m = g_curPS;
   if (add != 0)
-    mask |= m->mMask;
-  else if ((m->mMask & mask) == 0)
+    mask |= m->mFlags;
+  else if ((m->mFlags & mask) == 0)
     return;
-  for (int i = 0; i < m->count; ++i) {
-    ShaderRec* s = m->recs[i];
-    unsigned int x = s->mMask & mask;
+  for (int i = 0; i < m->mCount; ++i) {
+    FragDecl* s = m->mpFrag[i];
+    unsigned int x = s->mFlags & mask;
     if (x == 0)
       continue;
     if (x == 8 && add == 0 &&
-        (g_shaderDataDirty[s->mDirtyId >> 5] & (1u << (s->mDirtyId & 0x1f))) == 0)
+        (g_shaderDataDirty[s->mSourceID >> 5] & (1u << (s->mSourceID & 0x1f))) == 0)
       continue;
-    void* fn = g_shaderFns[(unsigned)s->mFnIndex * 8];
-    ((void(__cdecl*)(void*, unsigned short, int))fn)(m->objects[i], s->mArg, 0);
+    void* fn = g_shaderFns[(unsigned)s->mDataID * 8];
+    ((void(__cdecl*)(unsigned, unsigned short, int))fn)(m->mFlags0[i], s->mNumConst, 0);
   }
 }
 
@@ -530,28 +541,55 @@ bool ShaderNameMatches(const char** name)
   return false;
 }
 
+struct ShaderContext {
+  int mUnk0;     // +0x00
+  int mIndex;    // +0x04
+};
+
+struct FragDeclList {
+  FragDecl* mpBegin;
+  FragDecl* mpEnd;
+  FragDecl* mpCap;
+  int mPad[2];
+};  // size 0x14
+
+struct ActiveStateDecls {
+  char mPad[0x188];
+  FragDeclList mLists[1];  // +0x188, indexed by ShaderContext::mIndex
+};
+
+struct SamplerShadow {
+  uint32_t mWords[4];   // +0x00
+  uint32_t mSlot10;     // +0x10
+  uint32_t mSlot14;     // +0x14
+  uint32_t mSlot18;     // +0x18
+  uint32_t mPad[7];
+};  // size 0x38
+
+extern ShaderContext* g_16f6dac;   // 0x016f6dac
+extern uint32_t g_16f9530[];       // 0x016f9530
+extern SamplerShadow g_16f9fcc[];  // 0x016f9fcc
+
 // @ 0x006fa2c0
 void FragmentDeclAssign(int activeState, const char* in)
 {
+  ActiveStateDecls* st = (ActiveStateDecls*)activeState;
   int idx = 0;
-  if (*(int*)0x16f6dac != 0) {
-    idx = *(int*)(*(int*)0x16f6dac + 4);
-    if (*(int*)(activeState + 0x188 + idx * 0x14) ==
-        *(int*)(activeState + 0x18c + idx * 0x14)) {
+  if (g_16f6dac != 0) {
+    idx = g_16f6dac->mIndex;
+    if (st->mLists[idx].mpBegin == st->mLists[idx].mpEnd) {
       idx = 0;
     }
   }
 
-  const FragDecl* decls = *(const FragDecl**)(activeState + 0x188 + idx * 0x14);
-  const int built = FilterFragmentRegions(
-      (int)((*(int*)(activeState + 0x18c + idx * 0x14) - (int)decls) / 0x1c),
-      (void*)decls, (char*)in);
+  FragDecl* decls = st->mLists[idx].mpBegin;
+  const int built = FilterFragmentRegions((int)(st->mLists[idx].mpEnd - decls), (void*)decls, (char*)in);
   ((char*)in)[built] = 0;
 
   for (int i = 0; i < built; ++i) {
     const uint32_t ch = (uint8_t)in[i];
-    const uint32_t entry = 0x1619904 + ch * 0x64;
-    if (*(uint32_t*)entry == 0)
+    cPixelFragmentInfo& frag = g_pixelFragments[ch];
+    if (frag.mImage.p == 0)
       continue;
 
     int reg = 0;
@@ -559,7 +597,7 @@ void FragmentDeclAssign(int activeState, const char* in)
     uint32_t c = (uint8_t)*q;
     if (c != ch) {
       do {
-        reg += *(uint8_t*)(0x1619900 + c * 0x64);
+        reg += g_pixelFragments[c].mField40;
         c = (uint8_t)q[1];
         ++q;
       } while (c != ch);
@@ -567,35 +605,35 @@ void FragmentDeclAssign(int activeState, const char* in)
         continue;
     }
 
-    rw::graphics::ActiveState::SetTexture(reg, *(const rw::graphics::Raster**)entry);
+    rw::graphics::ActiveState::SetTexture(reg, *(const rw::graphics::Raster**)frag.mImage.p);
     g_rasterDelta |= (1u << (reg & 0x1f));
 
-    const int nState = *(int*)(0x1619914 + ch * 0x64);
+    const int nState = (int)frag.mField54;
     if (nState > 0) {
-      uint32_t dirty = *(uint32_t*)(0x16f9530 + reg * 4);
-      const uint32_t* src = (const uint32_t*)(0x1619918 + ch * 0x64);
-      uint32_t* dst = (uint32_t*)(0x16f9fcc + reg * 0x38);
+      uint32_t dirty = g_16f9530[reg];
+      const uint32_t* src = &frag.mField58;
+      uint32_t* dst = g_16f9fcc[reg].mWords;
       uint32_t bits = 1;
       for (int k = nState; k != 0; --k) {
         *dst++ = *src++;
         dirty |= bits;
         bits = (bits >> 31) | (bits << 1);
       }
-      *(uint32_t*)(0x16f9530 + reg * 4) = dirty;
+      g_16f9530[reg] = dirty;
     }
 
     uint32_t w;
-    if ((w = *(uint32_t*)(0x1619908 + ch * 0x64)) != 0) {
-      *(uint32_t*)(0x16f9530 + reg * 4) |= 0x20;
-      *(uint32_t*)(0x16f9fe0 + reg * 0x38) = w;
+    if ((w = frag.mField48) != 0) {
+      g_16f9530[reg] |= 0x20;
+      g_16f9fcc[reg].mSlot14 = w;
     }
-    if ((w = *(uint32_t*)(0x161990c + ch * 0x64)) != 0) {
-      *(uint32_t*)(0x16f9530 + reg * 4) |= 0x10;
-      *(uint32_t*)(0x16f9fdc + reg * 0x38) = w;
+    if ((w = frag.mField4C) != 0) {
+      g_16f9530[reg] |= 0x10;
+      g_16f9fcc[reg].mSlot10 = w;
     }
-    if ((w = *(uint32_t*)(0x1619910 + ch * 0x64)) != 0) {
-      *(uint32_t*)(0x16f9530 + reg * 4) |= 0x40;
-      *(uint32_t*)(0x16f9fe4 + reg * 0x38) = w;
+    if ((w = frag.mField50) != 0) {
+      g_16f9530[reg] |= 0x40;
+      g_16f9fcc[reg].mSlot18 = w;
     }
   }
 }
@@ -673,12 +711,8 @@ FragDecl::FragDecl(const FragDecl& src)
 
   const char* s = src.mDecl.mpBegin;
   const char* e = src.mDecl.mpEnd;
-  const unsigned size = (unsigned)(e - s);
-
-  mDecl.mpBegin = (char*)StringRangeInit(size + 1);
-  char* dst = mDecl.mpBegin;
-  memcpy(dst, s, size);
-  mDecl.mpEnd = dst + size;
+  mDecl.RangeInitialize((unsigned)(e - s) + 1);
+  mDecl.mpEnd = CharCopyRange(s, e, mDecl.mpBegin);
   *mDecl.mpEnd = 0;
 
   mDataID = src.mDataID;
@@ -732,18 +766,18 @@ FragDeclVector::FragDeclVector(const FragDeclVector& other)
 }
 
 // @ 0x006fae30
-void PixelFragRecordVec::CopyTail(const void* first, const void* last)
+PixelFragmentRecord* PixelFragRecordVec::CopyTail(PixelFragmentRecord* first, PixelFragmentRecord* last)
 {
   PixelFragmentRecord* stop = end;
-  PixelFragmentRecord* dst = (PixelFragmentRecord*)first;
-  const PixelFragmentRecord* src = (const PixelFragmentRecord*)last;
+  PixelFragmentRecord* dst = first;
+  PixelFragmentRecord* src = last;
   while (src != stop) {
     *dst = *src;
     ++dst;
     ++src;
   }
-  const int added = (int)((const char*)last - (const char*)first) / (int)sizeof(PixelFragmentRecord);
-  end = stop + added;
+  end -= (last - first);
+  return first;
 }
 
 // @ 0x006faea0
@@ -804,22 +838,11 @@ cPixelFragmentInfo::cPixelFragmentInfo()
   mField60 = 0;
 }
 
-struct RefBlock {
-  int mField0;
-  int mField4;
-  volatile long mRef;
-};
-
 // @ 0x006fb040
 cPixelFragmentInfo::~cPixelFragmentInfo()
 {
-  RefBlock* r = (RefBlock*)mImage.p;
-  if (r != 0) {
-    _InterlockedDecrement(&r->mRef);
-    long after = _InterlockedExchangeAdd(&r->mRef, 0);
-    if (after < 1) _InterlockedIncrement(&r->mRef);
-    else _InterlockedExchangeAdd(&r->mRef, 0);
-  }
+  if (mImage.p != 0)
+    ReleaseImage(mImage.p);
 }
 
 #pragma function(memset)
@@ -929,7 +952,7 @@ extern "C" __declspec(noinline) bool LoadAndSelectPS(void* self, const char* nam
 }
 
 // @ 0x006fb8f0
-extern "C" bool __cdecl DispatchCB(void* self)
+extern "C" __declspec(noinline) bool __cdecl DispatchCB(void* self)
 {
   uint32_t local[8];
   opAssign2c0(self, local);
@@ -1015,10 +1038,10 @@ void FragDeclVector::DoInsertValues(FragDecl* pos, unsigned n, const FragDecl& v
         do_copy_backward28(pos, oldEnd - n, oldEnd);
         do_fill28(pos, pos + n, temp);
       } else {
-        UninitFillN(oldEnd, n - nExtra, temp, oldEnd);
+        UninitFillN(oldEnd, n - nExtra, temp, pos);
         mpEnd += n - nExtra;
         FragDecl* out;
-        UninitCopyOut(&out, pos, oldEnd, mpEnd, oldEnd);
+        UninitCopyOut(&out, pos, oldEnd, mpEnd, pos);
         mpEnd += nExtra;
         do_fill28(pos, oldEnd, temp);
       }
@@ -1027,14 +1050,14 @@ void FragDeclVector::DoInsertValues(FragDecl* pos, unsigned n, const FragDecl& v
     unsigned nPrev = size();
     unsigned nGrow = nPrev ? nPrev * 2 : 1;
     if (nGrow < nPrev + n) nGrow = nPrev + n;
-    FragDecl* pNew = nGrow ? (FragDecl*)operator new(nGrow * sizeof(FragDecl), "Graphics", 0, 0, "", 0xd1) : 0;
+    FragDecl* pNew = nGrow ? (FragDecl*)operator new(nGrow * sizeof(FragDecl), "Graphics", 0, 0, g_allocFile, 0xd1) : 0;
     FragDecl* pNewEnd = UninitCopy(mpBegin, pos, pNew);
     DestroyN(mpBegin, pos, pNew);
     UninitFillN(pNewEnd, n, value, pNewEnd);
-    pNewEnd += n;
+    FragDecl* pTail = pNewEnd + n;
     FragDecl* oldEnd = mpEnd;
-    pNewEnd = UninitCopy(pos, oldEnd, pNewEnd);
-    DestroyN(pos, oldEnd, pNewEnd);
+    pNewEnd = UninitCopy(pos, oldEnd, pTail);
+    DestroyN(pos, oldEnd, pTail);
     FreeEastlBlock(mpBegin);
     mpBegin = pNew;
     mpEnd = pNewEnd;
@@ -1160,8 +1183,12 @@ void FragDeclVector::resize(unsigned n)
   FragDecl* b = mpBegin;
   FragDecl* e = mpEnd;
   if (n > (unsigned)(e - b)) {
-    const FragDecl def;
-    DoInsertValues(e, n - (unsigned)(e - b), def);
+    // retail passes a default value whose empty string needs no destructor call
+    FragDeclFields def;
+    def.mDecl.mpBegin = g_emptyStr;
+    def.mDecl.mpEnd = g_emptyStr;
+    def.mDecl.mpCapacity = g_emptyStrCap;
+    DoInsertValues(e, n - (unsigned)(e - b), (const FragDecl&)def);
   } else {
     erase(b + n, e);
   }
@@ -1230,7 +1257,7 @@ void ReadFragmentTable(EA::IO::IStream* io)
     uint32_t cnt = 0;
     EA::IO::ReadInt32(io, &cnt, 1, 0);
     rec->mDecls.resize(cnt);
-    if (cnt != 0) {
+    if ((int)cnt > 0) {
       FragDecl* elem = rec->mDecls.mpBegin;
       for (uint32_t k = 0; k < cnt; ++k, ++elem) {
         uint32_t ln = 0;
@@ -1254,10 +1281,10 @@ void ReadFragmentTable(EA::IO::IStream* io)
       void* old = rec->mImage.p;
       if (fresh != old) {
         if (fresh != 0)
-          ++*(uint32_t*)((char*)fresh + 8);
+          AddRefImage(fresh);
         rec->mImage.p = fresh;
         if (old != 0)
-          --*(int*)((char*)old + 8);
+          ReleaseImage(old);
       }
     }
 
@@ -1265,9 +1292,9 @@ void ReadFragmentTable(EA::IO::IStream* io)
     EA::IO::ReadInt32(io, &rec->mField4C, 1, 0);
     EA::IO::ReadInt32(io, &rec->mField50, 1, 0);
     EA::IO::ReadInt32(io, &rec->mField54, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField58, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField5C, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField60, 1, 0);
+    uint32_t* tailWord = &rec->mField58;
+    for (int w = 0; w < 3; ++w, ++tailWord)
+      EA::IO::ReadInt32(io, tailWord, 1, 0);
 
     if ((rec->mFlags & 2) != 0) {
       uint32_t hl = 0;
@@ -1311,7 +1338,7 @@ int FilterFragmentRegions(int count, void* records, char* out)
     else if (g_shaderQuality == 0)
       reach = (rec->mQuality == 0);
     else
-      reach = (*g_shaderQuality <= (uint8_t)rec->mQuality);
+      reach = (*g_shaderQuality <= rec->mQuality);
     if (!reach) {
       ++rec;
       continue;
@@ -1365,7 +1392,7 @@ int FilterFragmentRegions(int count, void* records, char* out)
       }
       break;
     case 0xc:
-      matched = ((rec->mArg0 & *g_shaderMaskPtr) == rec->mArg1);
+      matched = ((uint16_t)(rec->mArg0 & *g_shaderMaskPtr) == rec->mArg1);
       break;
     default:
       break;
@@ -1402,24 +1429,28 @@ int __cdecl CommitGraphicsState()
     if (n > 0) {
       TexEntry* e = &tbl->entries[0];
       for (int i = 0; i < n; i++, e++) {
-        rw::graphics::ActiveState::SetTexture(
-            (unsigned int)e->index,
-            e->texture ? (const rw::graphics::Raster*)*e->texture : 0);
-        g_rasterDelta |= (1u << (e->index & 0x1f));
+        const int idx = e->index;
+        if (e->texture != 0) {
+          rw::graphics::ActiveState::SetTexture((unsigned int)idx, (const rw::graphics::Raster*)*e->texture);
+          g_rasterDelta |= (1u << (idx & 0x1f));
+        } else {
+          rw::graphics::ActiveState::SetTexture((unsigned int)idx, 0);
+          g_rasterDelta |= (1u << (idx & 0x1f));
+        }
         if (e->flags != 0) {
           if (e->flags & 1) {
-            SetTextureSamplerState(e->index, 1, e->s0);
-            SetTextureSamplerState(e->index, 2, e->s0);
-            SetTextureSamplerState(e->index, 3, e->s0);
+            SetTextureSamplerState(idx, 1, e->s0);
+            SetTextureSamplerState(idx, 2, e->s0);
+            SetTextureSamplerState(idx, 3, e->s0);
           }
           if (e->flags & 2) {
-            SetTextureSamplerState(e->index, 6, e->s1);
-            SetTextureSamplerState(e->index, 5, e->s1);
+            SetTextureSamplerState(idx, 6, e->s1);
+            SetTextureSamplerState(idx, 5, e->s1);
           }
           if (e->flags & 4)
-            SetTextureSamplerState(e->index, 7, e->s2);
-          if ((e->flags & 8) && g_uvMapping[e->index] != e->s3) {
-            g_uvMapping[e->index] = e->s3;
+            SetTextureSamplerState(idx, 7, e->s2);
+          if ((e->flags & 8) && g_uvMapping[idx] != e->s3) {
+            g_uvMapping[idx] = e->s3;
             changed = true;
           }
         }
@@ -1444,7 +1475,7 @@ int __cdecl CommitGraphicsState()
     state = g_softStateUpdated;
   }
   if (state != 0) {
-    SetShaderDirty(state, b0);
+    SetVSShaderDirty(state, b0);
     state = g_softStateUpdated;
     if (state != 0)
       SetShaderDirty(state, b1);
