@@ -95,7 +95,7 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
             --ppPlug;
             pStage -= 1;
             --stage;
-            p->mCpuTicks = p->mCpuTicks;
+            *(volatile u32*)&p->mCpuTicks = *(volatile u32*)&p->mCpuTicks;
         } while ((s32)stage >= 0);
 
         ++pass;
@@ -109,13 +109,13 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
                 if (i == 0)
                     status = HandleBufferStatusUnavailable(voice, p, chunk);
                 if (status == 0) {
-                    p->mCpuTicks = p->mCpuTicks;
+                    *(volatile u32*)&p->mCpuTicks = *(volatile u32*)&p->mCpuTicks;
                     break;
                 }
             } else if (i == 0) {
                 voice->mDecayEatenSamples = 0.0f;
             }
-            p->mCpuTicks = p->mCpuTicks;
+            *(volatile u32*)&p->mCpuTicks = *(volatile u32*)&p->mCpuTicks;
             ++i;
         } while (i <= (s32)voice->mInputPlugInStartPoint);
         if (status != 1)
@@ -132,8 +132,8 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
                 SampleBuffer* pSrc = (SampleBuffer*)mpSampleBuffer[0];
                 for (u32 c = 0; c < chans; ++c)
                     eastl_vector_insert(
-                        pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum,
-                        pSrc->mpStorage + (u32)pSrc->mMaxSamples * c,
+                        (f32*)pDst->mpStorage + ((u32)pDst->mMaxSamples * c + accum),
+                        (f32*)pSrc->mpStorage + (u32)pSrc->mMaxSamples * c,
                         (u32)samples * 4);
             }
             savedRate = mSrcSampleRate;
@@ -151,7 +151,7 @@ int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
     if (!filled && accum != 0) {
         SampleBuffer* pDst = (SampleBuffer*)mpSampleBuffer[2];
         for (u32 c = 0; c < savedChans; ++c)
-            operator_new_arr(pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum, 0,
+            operator_new_arr((f32*)pDst->mpStorage + ((u32)pDst->mMaxSamples * c + accum), 0,
                              (0x100 - accum) * 4);
         mSrcNumChannels = (u8)savedChans;
         mSrcSampleRate = savedRate;
@@ -192,8 +192,8 @@ int Mixer::Execute(MixerExecuteParams* params)
         do {
             void* nodes = mpMixerExecuteParams->mpVoiceListNodes;
             Voice* voice = *(Voice**)((u8*)nodes + i * 8);
-            if (voice->mField4A == 0) {
-                VoiceStageData* descs = voice->mpPlugInLocationDescs;
+            if (*((u8*)voice + 0x4A) == 0) {  // byte at +0x4A: the header has no member there
+                VoiceStageData* descs = (VoiceStageData*)voice->mpPlugInLocationDescs;
                 mTotalPitch = kOne;
                 u32 stage;
                 if (voice->mInputPlugInStartPoint == 0xFF) {
@@ -223,11 +223,11 @@ int Mixer::Execute(MixerExecuteParams* params)
                     if (status == 1)
                         voice->mDiscontinuityPlugIn = voice->mNumPlugIns;
                 }
-                u32 slot = voice->mSlotSwitcher;
-                voice->mAverage = voice->mHistory[1] + voice->mHistory[0];
+                u32 slot = voice->mCpuCycleAverager.mSlotSwitcher;
+                voice->mCpuCycleAverager.mAverage = voice->mCpuCycleAverager.mHistory[1] + voice->mCpuCycleAverager.mHistory[0];
                 voice->mCpuTicks = 0;
-                voice->mHistory[slot] = 0.0f;
-                voice->mSlotSwitcher = (u32)(voice->mSlotSwitcher == 0);
+                voice->mCpuCycleAverager.mHistory[slot] = 0.0f;
+                voice->mCpuCycleAverager.mSlotSwitcher = (voice->mCpuCycleAverager.mSlotSwitcher == 0);
             }
             ++i;
         } while ((s32)i < (s32)(u32)mpMixerExecuteParams->muNumVoices);

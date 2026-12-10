@@ -626,12 +626,13 @@ void FUN_01155330(f32* dst, SampleBuffer* src, s32 format, s32 count)
         f32* c4 = base + stride * 4;
         f32* c5 = base + stride * 5;
         for (s32 i = 0; i < count; ++i) {
+            // retail's 6-channel order: ch0, ch2, ch1, ch5, ch3, ch4
             dst[0] = c0[i];
-            dst[1] = c1[i];
-            dst[2] = c2[i];
-            dst[3] = c3[i];
-            dst[4] = c4[i];
-            dst[5] = c5[i];
+            dst[1] = c2[i];
+            dst[2] = c1[i];
+            dst[3] = c5[i];
+            dst[4] = c3[i];
+            dst[5] = c4[i];
             dst += 6;
         }
     } else if (format == 4) {
