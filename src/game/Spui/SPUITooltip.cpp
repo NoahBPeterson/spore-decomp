@@ -460,28 +460,31 @@ uint32_t cSPUITooltipWinProc_s0083_56e0::DoMessage(void* pWindow, int* msg)
         break;
     case 10:
         if (mpMyWindow) {
-            if (msg[3] != 1) goto L_af5;
-            {
+            bool bChanged = true;
+            if (msg[3] == 1) {
                 char c = mbMouseOver;
                 uint32_t r = VFn<uint32_t(__thiscall*)(void*, int)>(mpMyWindow, 0xfc)(mpMyWindow, 1);
-                if ((char)r == c) break;
-                mbMouseOver = (c == 0);
-                VFn<void(__thiscall*)(void*, void*)>(mpMyWindow, 0x104)(mpMyWindow, this);
+                if ((char)r == c) {
+                    bChanged = false;
+                } else {
+                    mbMouseOver = (c == 0);
+                    VFn<void(__thiscall*)(void*, void*)>(mpMyWindow, 0x104)(mpMyWindow, this);
+                }
             }
-            goto L_af5;
-        L_af5:
-            if (mbMouseOver) {
-                mgr->mElapsedRolloverTime = SPUI_GetElapsedSeconds();
-                return result & 0xffffff00u;
+            if (bChanged) {
+                if (mbMouseOver) {
+                    mgr->mElapsedRolloverTime = SPUI_GetElapsedSeconds();
+                    return result & 0xffffff00u;
+                }
+                result = mgr->ShowTooltip(0, 0, (float*)&mKeyInstance, mWindowID,
+                                          (float*)&mTooltipOffsetPosition, 0, 0xffffffff, 0, 0);
+                mgr->mMousedOffTime = SPUI_GetElapsedSeconds();
             }
-            result = mgr->ShowTooltip(0, 0, (float*)&mKeyInstance, mWindowID, (float*)&mTooltipOffsetPosition,
-                                      0, 0xffffffff, 0, 0);
-            mgr->mMousedOffTime = SPUI_GetElapsedSeconds();
         }
         break;
     case 12:
         if (mbMouseOver) {
-            char c = (char)mgr->ShouldDisplayTooltip(pWindow);
+            char c = (char)((TooltipManager*)mgr)->ShouldDisplayTooltip(pWindow);
             if (c) {
                 mgr->mbTooltipDisplayed = true;
                 result = mgr->ShowTooltip(1, pWindow, (float*)&mKeyInstance, mWindowID,
@@ -490,8 +493,8 @@ uint32_t cSPUITooltipWinProc_s0083_56e0::DoMessage(void* pWindow, int* msg)
                 return result & 0xffffff00u;
             }
             if (mTooltipDetailString.mpBegin != mTooltipDetailString.mpEnd) {
-                cSPUITooltipManager* m = GetTooltipMgr();
-                if (m->ShouldDisplayDetailedTooltip()) {
+                TooltipManager* m = (TooltipManager*)FUN_008352c0();
+                if ((char)m->ShouldDisplayDetailedTooltip()) {
                     mgr->ShowTooltip(0, pWindow, (float*)&mKeyInstance, mWindowID, (float*)&mTooltipOffsetPosition,
                                      0, 0xffffffff, 0, 0);
                     result = mgr->ShowTooltip(1, pWindow, (float*)&mKeyInstance, mDetailWindowID,
@@ -501,9 +504,8 @@ uint32_t cSPUITooltipWinProc_s0083_56e0::DoMessage(void* pWindow, int* msg)
                 }
             }
             {
-                cSPUITooltipManager* m = GetTooltipMgr();
-                uint32_t r = (uint32_t)m->ShouldTimeoutTooltip();
-                if ((char)r) {
+                TooltipManager* m = (TooltipManager*)FUN_008352c0();
+                if ((char)m->ShouldTimeoutTooltip()) {
                     result = mgr->ShowTooltip(0, pWindow, (float*)&mKeyInstance, mWindowID,
                                               (float*)&mTooltipOffsetPosition, 0, 0xffffffff, 0, 0);
                     mgr->mbTooltipDisplayed = false;

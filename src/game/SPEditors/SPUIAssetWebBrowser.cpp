@@ -239,6 +239,8 @@ struct FeedList {
   void FUN_005ff0d0();
   void FUN_005ff180(void* p);   // 0x005ff180
   void* FUN_00ef4470();
+  FeedList* FUN_005feff0();          // 0x005feff0 constructor (this in ecx, returns this)
+  void FUN_005feea0(void* owner);    // 0x005feea0 Init (this in ecx, one stack argument)
 };
 struct Content36 {
   int FUN_005fed70();
@@ -271,8 +273,6 @@ __declspec(nothrow) void SP_Pollen_GetURL(void* url, void* out);  // 0x6214c0
 void* WinXHTML_GetDocument(void* w);
 void __fastcall cPollinator_SubscribeToFeed_c(void* self, int unused, void* f);
 void __fastcall cPollinator_UnsubscribeToFeed_c(void* self, int unused, void* f);
-void* FUN_005feff0();
-void FUN_005feea0(void* a, void* b);
 // +0x00..+0x1f. Retail's dtor (0x0065ba20) releases mpLayout and resets the teardown vtables after the members
 // are destroyed, which is the order an inline base-class destructor produces.
 class cSPUIAssetWebBrowserBase {
@@ -716,8 +716,8 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
   }
   if (!mpParentWin)
     return false;
-  void* obj = operator_new_ea(0x50, (const char*)0x13f6b3c, 0, 0, 0, 0);
-  FeedList* fl = obj ? (FeedList*)FUN_005feff0() : 0;
+  void* obj = operator_new_ea(0x50, "UI", 0, 0, 0, 0);
+  FeedList* fl = obj ? ((FeedList*)obj)->FUN_005feff0() : 0;
   FeedList* oldfl = mpFeedList;
   if (fl != oldfl) {
     if (fl)
@@ -726,7 +726,7 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
     if (oldfl)
       ((ILayoutObj*)oldfl)->a1();
   }
-  FUN_005feea0(mpFeedList, (char*)this + 4);
+  mpFeedList->FUN_005feea0((char*)this + 4);
   if (mMode == 1) {
     FUN_0065b5f0();
     return mpContentWin != 0;
