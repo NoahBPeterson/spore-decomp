@@ -36,7 +36,7 @@ using SP::cSPPlayModeUI;
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedDecrement, _InterlockedExchange, _rotl)
 
 // ---- items of slice s0062f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* operator new(size_t, const char*, int, int, int, int);
+void* operator new(size_t, const char*, int, int, int, int);   // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }
 template <class T> struct AutoRef {
     T* mpObject;
@@ -269,6 +269,9 @@ struct cSPPlayModeUI_s0063_2780 {
     void SetUIGroupVisible(uint32_t id, bool v);  // 0x00635760 (cSPPlayModeUI::SetUIGroupVisible)
     void SetEditorUIGroupVisible(uint32_t id, bool v);  // 0x00635790 (cSPPlayModeUI::SetEditorUIGroupVisible)
     void SetEditorUIEnabled(uint32_t id, bool v);  // 0x00634f20 (cSPPlayModeUI::SetEditorUIEnabled)
+    void* FindPlayModeUIWindow(uint32_t id);  // 0x00634dc0
+    void ShowToolTip(uint32_t id, uint32_t a, const wchar_t* text, void* tip, float* pos);  // 0x00635040
+    void RemoveTooltip(uint32_t id, void* tip);  // 0x00635290
 };
 template <class T> struct AutoRef_s0063_2780 {
     T* mpObject;
@@ -297,13 +300,17 @@ struct cPlayModePhoto_s0063_2780 : RefCountVBase {
     cPlayModePhoto_s0063_2780() : raster10(0), raster14(0), raster18(0) {}
 };
 uint32_t kCSAPhotoGroup = 0x41602b00;   // 0x01523310 photo resource group id
+struct ResourceKey;
+struct KeyVec { ResourceKey* mpBegin; ResourceKey* mpEnd; ResourceKey* mpCapacity; };
+extern "C" char g_13eb898[];   // 0x013eb898 resource key filter vtable
+extern "C" char g_13f8f14[];   // 0x013f8f14
 struct SaveArea {
     virtual int s00(); virtual int s01(); virtual int s02(); virtual int s03(); virtual int s04();
     virtual int s05(); virtual int s06(); virtual int s07(); virtual int s08(); virtual int s09();
     virtual const wchar_t* GetPath();   // +0x28
-    virtual int s0b(); virtual void QueryPhotoRange(void* range, void* filter);   /* +0x30 */ virtual int s0d(); virtual int s0e(); virtual int s0f();
+    virtual int s0b(); virtual void ListKeys(KeyVec* out, void* filter); virtual int s0d(); virtual int s0e(); virtual int s0f();
     virtual int s10(); virtual int s11(); virtual int s12(); virtual int s13(); virtual int s14();
-    virtual int s15(); virtual int s16(); virtual void* GetPhotoIter(const void* key);   /* +0x5c */ virtual int s18(); virtual int s19();
+    virtual int s15(); virtual int s16(); virtual uint32_t GetFilterId(const void* name); virtual int s18(); virtual int s19();
     virtual void WriteFile(const wchar_t* path, void* data);   // +0x68
 };
 SaveArea* GetSaveArea(uint32_t id);    // 0x006b1f90
@@ -311,6 +318,7 @@ void OperatorPlus(wstring16_s0063_2780* result, const wchar_t* lhs, const wstrin
 struct FileStream : RefCountVBase {
     uint32_t pad[0x22c / 4 - 3];
     FileStream(int flags);   // 0x00931da0
+    ~FileStream();           // 0x00931e70
 };
 struct IFileStream : RefCountVBase {
     virtual void v3(); virtual void v4(); virtual void v5(); virtual void Close();   // +0x18
@@ -348,9 +356,9 @@ struct IRegistry {
     virtual void* Acquire(void* a, void* b, uint32_t w, uint32_t h, int, int, int, int);   // +0x3c
     virtual int r10(); virtual int r11(); virtual int r12(); virtual int r13(); virtual int r14();
     virtual int r15(); virtual int r16(); virtual int r17(); virtual int r18(); virtual int r19();
-    virtual void AddRasterRef(void* raster);   // +0x68
+    virtual void ReleaseRaster(void* raster);   // +0x68
 };
-IRegistry* FUN_0067dd60_s0063_2780();
+IRegistry* FUN_0067dd60_s0063_2780();   // 0x0067dd60
 struct IResourceManager {
     virtual int a00(); virtual int a01(); virtual int a02(); virtual int a03(); virtual int a04();
     virtual int a05(); virtual int a06(); virtual int a07(); virtual int a08(); virtual int a09();
@@ -513,8 +521,10 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {
     bool GetPhotoDir(uint32_t guid, wstring16_s0063_2780* out);                 // 0x00631e50
     bool FUN_006312f0(void* a, void* b, void* c, wstring16_s0063_2780 s);
     uint32_t PhotoCountChanged();                                    // 0x00631b30
-    void DeleteSelectedPhotos();  // 0x00632660
-    void MoveSelectedPhotos();  // 0x006326f0
+    uint32_t FindValidPhotos();                                      // 0x00633760
+    void ResetPhotoCounts();                                         // 0x006338a0
+    void ShowThumbnailAsync(const ResourceKey* key, uint32_t guid, int slotIdx, void* win, uint8_t flag);  // 0x00633ac0
+    void ShowImageThumbnail();                                       // 0x00633cc0
 };
 // Retail calls these two from DeleteAll/MoveAll with ecx still holding this from the SelectAll call (no mov ecx, esi): kept as plain calls to stay byte-exact.
 void FUN_00632660();
@@ -1485,9 +1495,53 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631a10(cPlayModePhoto_s0063_2780*
     return found;
 }
 
+extern "C" RBNode* __cdecl FUN_00921580(RBNode* node);          // 0x00921580 RBTreeIncrement
+extern "C" void __cdecl FUN_00921880(RBNode* node, void* anchor);   // 0x00921880 RBTreeErase
+extern "C" const wchar_t g_13fe63c[];                               // 0x013fe63c L"*ClickToEmail*"
+struct PhotoPtrVec {
+    cPlayModePhoto_s0063_2780** mpBegin;
+    cPlayModePhoto_s0063_2780** mpEnd;
+    cPlayModePhoto_s0063_2780** mpCapacity;
+    void PushBack(void* pos, void* value);   // 0x005c8480
+};
+struct IImageRef { virtual void AddRef(); virtual void Release(); };
+
 // @ 0x00631b30
-void __fastcall FUN_00631b30(void* self)
-{ (void)self; }
+uint32_t cSPPlayModePhotoBrowser_s0063_2780::PhotoCountChanged()
+{
+    SaveArea* area = GetSaveArea(0x11ac196);
+    void* filter[5];
+    filter[0] = g_13eb898;
+    filter[1] = (void*)0xffffffff;
+    filter[2] = (void*)0x11ac196;
+    filter[3] = (void*)area->GetFilterId(g_13f8f14);
+    filter[4] = (void*)0xffffffff;
+    KeyVec keys = { 0, 0, 0 };
+    area->ListKeys(&keys, filter);
+    uint32_t count = 0;
+    for (ResourceKey* it = keys.mpBegin; it != keys.mpEnd; ++it) {
+        ResourceKey key = *it;
+        wstring16_s0063_2780 fileName;
+        GetResourceManager()->GetPathForKey(&key, &fileName);
+        wstring16_s0063_2780 parsed;
+        uint32_t guid = 0;
+        int kind = 0;
+        wstring16_s0063_2780 copy(fileName);
+        if (::FUN_006312f0((short*)copy.mpBegin, (short*)copy.mpEnd, (short*)copy.mpCapacity, (void*)copy.mAlloc, &guid, &kind, (WStrI*)&parsed)) {
+            wstring16_s0063_2780 path((wstring16_s0063_2780::NoInit()));
+            OperatorPlus(&path, area->GetPath(), &fileName);
+            FileStream fs(0);
+            IFileStream* ifs = (IFileStream*)&fs;
+            ifs->SetPath(path.mpBegin);
+            if (ifs->Open(1, 6, 1, 0))
+                ++count;
+        }
+    }
+    filter[0] = (void*)&gVt13eb394;
+    if (keys.mpBegin && ((int*)keys.mpBegin)[-1])
+        FUN_00f47380(keys.mpBegin);
+    return count;
+}
 
 // @ 0x00631dc0
 void __fastcall FUN_00631dc0(void* self)
@@ -2186,12 +2240,81 @@ bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
 }
 
 // @ 0x00633760
-void __fastcall FUN_00633760(void* self)
-{ (void)self; }
+uint32_t cSPPlayModePhotoBrowser_s0063_2780::FindValidPhotos()
+{
+    SaveArea* area = GetSaveArea(0x11ac196);
+    void* filter[5];
+    filter[0] = g_13eb898;
+    filter[1] = (void*)0xffffffff;
+    filter[2] = (void*)0x11ac196;
+    filter[3] = (void*)area->GetFilterId(g_13f8f14);
+    filter[4] = (void*)0xffffffff;
+    KeyVec keys = { 0, 0, 0 };
+    area->ListKeys(&keys, filter);
+    for (ResourceKey* it = keys.mpBegin; it != keys.mpEnd; ++it) {
+        ResourceKey key = *it;
+        LoadPhotoByKey(&key);
+    }
+    RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
+    RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft;
+    while (node != anchor) {
+        uint32_t bits = node->value.bits;
+        if ((bits & 1) && ((bits >> 1) & 1)) {
+            node = FUN_00921580(node);
+        } else {
+            --mPhotoTypeMap.mnSize;
+            RBNode* next = FUN_00921580(node);
+            FUN_00921880(node, anchor);
+            FUN_00f47380(node);
+            node = next;
+        }
+    }
+    uint32_t count = mPhotoTypeMap.mnSize;
+    filter[0] = (void*)&gVt13eb394;
+    if (keys.mpBegin && ((int*)keys.mpBegin)[-1])
+        FUN_00f47380(keys.mpBegin);
+    return count;
+}
 
 // @ 0x006338a0
-void __fastcall FUN_006338a0(void* self)
-{ (void)self; }
+void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
+{
+    FindValidPhotos();
+    RBNode* anchor = (RBNode*)&mPhotoTypeMap.mAnchor;
+    uint32_t count = 0;
+    for (RBNode* node = mPhotoTypeMap.mAnchor.mpNodeLeft; node != anchor; node = FUN_00921580(node)) {
+        if (count >= 0x63)
+            return;
+        cPlayModePhoto_s0063_2780* p;
+        void* mem = operator new(0x3c, "Editor", 0, 0, 0, 0);
+        if (mem)
+            p = new (mem) cPlayModePhoto_s0063_2780();
+        else
+            p = 0;
+        p->photo_guid = node->key;
+        p->raster10 = node->value.key[0];
+        p->raster14 = node->value.key[1];
+        p->raster18 = node->value.key[2];
+        p->bIsSelected = 0;
+        p->writeJob.Reset();
+        p->loadJob.Reset();
+        p->bIsLoaded = 0;
+        p->AddRef();
+        PhotoPtrVec& v = (PhotoPtrVec&)mPhotos;
+        if (v.mpEnd < v.mpCapacity) {
+            cPlayModePhoto_s0063_2780** slot = v.mpEnd++;
+            if (slot) {
+                *slot = p;
+                p->AddRef();
+            }
+        } else {
+            v.PushBack(v.mpEnd, &p);
+        }
+        if (p)
+            p->Release();
+        ++count;
+    }
+}
 
 // @ 0x006339e0
 void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
@@ -2358,8 +2481,44 @@ bool SP::cSPPlayModePhotoBrowser::HandleMessage(unsigned int messageID, void* pM
 }
 
 // @ 0x00633cc0
-void __fastcall FUN_00633cc0(void* self)
-{ (void)self; }
+void cSPPlayModePhotoBrowser_s0063_2780::ShowImageThumbnail()
+{
+    cJob* job = IsPhotosWriting();
+    if (job) {
+        while (job->ContinueJob() == 4) {
+        }
+    }
+    for (uint32_t i = 0; i < 5; ++i) {
+        const uint32_t ids[5] = { 0x3eab260, 0x3f15ea8, 0x3f15ef8, 0x3f6c0e8, 0x3f6c188 };
+        void* win = mUI->FindPlayModeUIWindow(ids[i]);
+        if (!win)
+            continue;
+        uint32_t idx = mCurrentFirstPhotoIndex + i;
+        cPlayModePhoto_s0063_2780* p = 0;
+        if (idx < mPhotos.size())
+            p = mPhotos.mpBegin[idx].mpObject;
+        if (p) {
+            mUI->ShowToolTip(ids[i], 0x583897c, g_13fe63c, mTooltip[i].mpObject, 0);
+            if (p->bIsLoaded) {
+                void* raster = (void*)FUN_0067dd60_s0063_2780()->Lookup(p->keyC, kCSAPhotoGroup, 0);
+                FUN_0067dd60_s0063_2780()->ReleaseRaster(raster);
+                IImageRef* img = (IImageRef*)GetImageFromRaster(this, 0, raster);
+                if (img)
+                    img->AddRef();
+                FUN_008068d0(win, (int)img, 0);
+                if (img)
+                    img->Release();
+            } else {
+                mLoadedCount[i] = p->photo_guid;
+                ShowThumbnailAsync((const ResourceKey*)&p->raster10, p->photo_guid, (int)i, win, 0);
+            }
+        } else {
+            mLoadedCount[i] = 0;
+            FUN_008068d0(win, 0, 0);
+            mUI->RemoveTooltip(ids[i], mTooltip[i].mpObject);
+        }
+    }
+}
 
 // @ 0x00634490
 void PhotoBrowser::RefreshAfterDelete()

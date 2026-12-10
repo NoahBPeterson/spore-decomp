@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <math.h>
 #include "SP/cSPEditorVerbIconTray.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cPropertyList.h"
@@ -513,8 +514,11 @@ class IWindow_s005e_7830 {
   virtual const Math::Rectangle_s005e_7830& GetArea();            // +0x38
   PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
   virtual void SetFlag(uint32_t flag, bool value);     // +0x7c
-  PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44)
-  PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
+  virtual void SetCaption(const wchar_t* text);        // +0x80
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44)
+  PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54)
+  virtual void RemoveWindow(IWindow_s005e_7830* w);    // +0xdc
+  PV(56) PV(57) PV(58)
   PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005e_7830* p);                // +0x104
 };
@@ -578,6 +582,25 @@ inline void GetBoolProp(cPropertyList_s005e_7830* l, uint32_t id, bool& out) {
 }
 }
 namespace SP {
+class cString_s005e_7030 {
+ public:
+  cString_s005e_7030();                                // 0x006b5060
+  ~cString_s005e_7030();                               // 0x006b5240
+  bool Load(uint32_t tableID, uint32_t stringID, int flags);   // 0x006b54b0
+  const wchar_t* GetText();                            // 0x006b55c0
+  uint32_t mData[5];
+};
+bool GetPropertyAsText(cPropertyList_s005e_7830* list, uint32_t id, cString_s005e_7030& out);   // 0x006a1360
+}
+extern "C" char* g_15ee298;                            // 0x015ee298 text-substitution table
+extern "C" const wchar_t g_13f01bc[];                  // 0x013f01bc number format
+extern "C" const float g_13f9428;                      // 0x013f9428 0.001f
+extern "C" const float g_13eb95c;                      // 0x013eb95c dampen limit
+extern "C" const float g_13f967c;                      // 0x013f967c
+extern "C" const float g_13f9678;                      // 0x013f9678
+extern "C" const float g_13f9624;                      // 0x013f9624 dampen maximum
+namespace SP {
+eastl::wstring* WStr_Format(eastl::wstring* out, const wchar_t* fmt, ...);   // 0x0041e050
 class cSPUILayout {
  public:
   uint32_t mPad[5];
@@ -589,6 +612,7 @@ class cSPUILayout {
   virtual void SetIconKeyIndex(int index);                           // +0x18
   void Init(const Key_s005e_7830* key, int a, uint32_t b);                      // 0x8120d0
   IWindow_s005e_7830* FindWindowByID(uint32_t id, int flag);                    // 0x8105b0
+  void Shutdown(uint32_t flag);                                               // 0x811ad0
 };
 }
 namespace SP {
@@ -618,6 +642,20 @@ namespace SP {
 enum eLayoutJustification_s005e_7830 { kJustificationRight_s005e_7830 = -401149879 };
 }
 namespace SP {
+struct IconPropHolder_s005e_71d0 { char pad[0x110]; float mScale; };
+struct IconProp_s005e_71d0 { char pad[0xc4]; IconPropHolder_s005e_71d0* mpHolder; };
+struct IconData {
+  PV(0) PV(1) PV(2)
+  virtual IconProp_s005e_71d0* GetProperty(uint32_t id);   // +0x0c
+};
+struct IOverrideData_s005e_76b0 {
+  PV(0)
+  virtual int Release();   // +0x04
+  PV(2) PV(3)
+  virtual void Shutdown(); // +0x14
+};
+}
+namespace SP {
 class cSPEditorVerbIcon_s005e_7830 {
  public:
   virtual int AddRef();                                // +0x00
@@ -626,7 +664,9 @@ class cSPEditorVerbIcon_s005e_7830 {
   virtual void SetIconLayout(IWindow_s005e_7830* panel, Key_s005e_7830 key, cSPVerbIconLayout* layout, uint32_t rolloverLayout,
                              bool animate, int justification, bool forceEnabled, bool chargeDials);  // +0x1c
   virtual void SetIconLayoutCollapsed(cSPVerbIconLayout* layout, bool flag, bool animate);          // +0x20
-  PV(9) PV(10) PV(11)
+  PV(9)
+  virtual void LayoutShutdown();                       // +0x28
+  virtual bool SetAnimationTime(unsigned int dt);      // +0x2c
   virtual void UpdateIcon(cSPVerbIconLayout* layout);  // +0x30
   char mPadTo17c[0x17c - 4];
   AutoRefCount_s005e_7830<IWindow_s005e_7830> mField17c;                     // +0x17c
@@ -639,6 +679,10 @@ class cSPEditorVerbIcon_s005e_7830 {
   void FUN_005e2890(Math::Rectangle_s005e_7830* out);             // 0x5e2890
   void SetArea(Math::Rectangle_s005e_7830 area);                  // 0x5e2960
   void SetState2();                                    // 0x5e3d40
+  struct IconData* GetData();                          // 0x5e2d00
+  float GetLevel(bool scaled);                         // 0x5e2860
+  int GetState();                                      // 0x5e1fc0
+  IWindow_s005e_7830* GetWindow();                     // 0x7f54d0
 };
 }
 namespace SP {
@@ -651,6 +695,8 @@ class cSPVerbIconRollover_s005e_7830 {
   virtual int Release();                       // +0x04
   PV(2) PV(3) PV(4) PV(5) PV(6)
   virtual void Setup();                        // +0x1c
+  PV(8)
+  virtual void Hide();                         // +0x24
 };
 }
 namespace SP {
@@ -690,6 +736,8 @@ class cSPEditorVerbIconTray_s005e_7830 : public EA::UTFWin::IWinProc_s005e_7830,
   struct cVerbIconInterpolationValue {
     float mTargetValue, mCurrentValue, mElapsedTime, mInitialValue, mDuration, mOverShoot, mDampenPercent;
     void Init(float a, float b, float c, float d, float e);   // 0x5e1c80
+    bool IsAtTarget();                                        // 0x5e1cd0
+    void Advance(float dt);                                   // 0x5e1d00
   };
 
   PV(9)
@@ -755,7 +803,10 @@ class cSPEditorVerbIconTray_s005e_7830 : public EA::UTFWin::IWinProc_s005e_7830,
   IWindow_s005e_7830* mField11c;                                          // +0x11c
 
   void SetVerbIconSize();                                      // 0x5e6030
-  void SetLevelText(float level);                              // 0x5e7030
+  __declspec(noinline) void SetLevelText(float level);         // 0x5e7030
+  bool Update(unsigned int dt);                                // 0x5e71d0
+  void SetBaseStat(float value);                               // 0x5e75c0
+  void Shutdown();                                             // 0x5e76b0
   cSPEditorVerbIcon_s005e_7830* FUN_005e8130(int index, cSPVerbIconLayout* layout);   // 0x5e8130
   void Init(IWindow_s005e_7830* parent, Key_s005e_7830 trayKey, uint32_t justification, bool animateIcons, int unused);   // 0x5e7830
 };
@@ -1151,13 +1202,75 @@ bool cSPEditorVerbIconTray_s005e_6b40::CheckMessage(IWindow_s005e_6b40* w, void*
 }  // namespace SP
 
 // @ 0x005e7030
-void SP::cSPEditorVerbIconTray::SetLevelText(float level)
-{ (void)level; }
+namespace SP {
+void cSPEditorVerbIconTray_s005e_7830::SetLevelText(float level)
+{
+  if (!mWinLevel.mpObject)
+    return;
+  if (level == mDisplayedLevel)
+    return;
+  if (mShowPercent) {
+    cString_s005e_7030 text;
+    *(int*)(g_15ee298 + 0x58) = (int)level;
+    text.Load(0x7153bbb1, 0x642c770, 0);
+    mWinLevel->SetCaption(text.GetText());
+  } else if (mVerbTrayProperties->HasProperty(0x64927c9)) {
+    cString_s005e_7030 text;
+    *(int*)(g_15ee298 + 0x58) = (int)level;
+    GetPropertyAsText(mVerbTrayProperties, 0x64927c9, text);
+    mWinLevel->SetCaption(text.GetText());
+  } else {
+    eastl::wstring text;
+    WStr_Format(&text, g_13f01bc, (int)level);
+    mWinLevel->SetCaption(text.mpBegin);
+  }
+  mDisplayedLevel = level;
+  mWinLevel->SetFlag(1, mShowLevel);
+}
+}  // namespace SP
 
 // @ 0x005e71d0
 namespace SP {
-void cSPEditorVerbIconTray_s005e_6b40::Update(float dt)
-{ (void)dt; }
+bool cSPEditorVerbIconTray_s005e_7830::Update(unsigned int dt)
+{
+  bool changed = false;
+  float level = 0.0f;
+  float fdt = (float)dt * g_13f9428;
+  int count = (int)mVerbIcons.size();
+  for (int i = 0; i < count; ++i) {
+    cSPEditorVerbIcon_s005e_7830* icon = mVerbIcons.mpBegin[i].mpObject;
+    if (!icon)
+      continue;
+    bool animated = icon->SetAnimationTime(dt);
+    float v;
+    IconData* data = mVerbIcons.mpBegin[i].mpObject->GetData();
+    IconProp_s005e_71d0* prop = data ? data->GetProperty(0x4ac90b5) : 0;
+    IconPropHolder_s005e_71d0* holder = prop ? prop->mpHolder : 0;
+    if (holder)
+      v = mVerbIcons.mpBegin[i].mpObject->GetLevel(true) * holder->mScale;
+    else
+      v = mVerbIcons.mpBegin[i].mpObject->GetLevel(true);
+    level = level + v;
+    changed = changed || animated;
+    if (mVerbIcons.mpBegin[i].mpObject->GetState() == 1) {
+      mWinIconPanel->RemoveWindow(mVerbIcons.mpBegin[i].mpObject->GetWindow());
+      mVerbIcons.mpBegin[i].mpObject->LayoutShutdown();
+      mVerbIcons.mpBegin[i] = 0;
+      changed = true;
+    }
+  }
+  if (mOverrideAggregate) {
+    if (mAnimateIcons) {
+      if (!mBaseStat.IsAtTarget())
+        mBaseStat.Advance(fdt);
+    }
+    level = mBaseStat.mCurrentValue;
+  }
+  SetLevelText(level);
+  if (changed)
+    LayoutTray();
+  return changed;
+}
 }  // namespace SP
 
 // @ 0x005e7390
@@ -1261,12 +1374,71 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
 }  // namespace SP
 
 // @ 0x005e75c0
-void SP::cSPEditorVerbIconTray::SetBaseStat(float value)
-{ (void)value; }
+namespace SP {
+void cSPEditorVerbIconTray_s005e_7830::SetBaseStat(float value)
+{
+  mOverrideAggregate = true;
+  if (!mAnimateIcons) {
+    mBaseStat.Init(value, value, 0.0f, 0.0f, 0.0f);
+    SetLevelText(value);
+    return;
+  }
+  float current = mBaseStat.mCurrentValue;
+  float diff = fabsf(value - current);
+  float rate;
+  if (g_13eb95c > diff)
+    rate = diff * g_13f967c + g_13f9678;
+  else
+    rate = g_13f9624;
+  if (value != mBaseStat.mTargetValue) {
+    mBaseStat.Init(current, value, rate, 0.0f, 0.0f);
+    SetLevelText(mBaseStat.mCurrentValue);
+  }
+}
+}  // namespace SP
 
 // @ 0x005e76b0
-void SP::cSPEditorVerbIconTray::Shutdown()
-{}
+namespace SP {
+void cSPEditorVerbIconTray_s005e_7830::Shutdown()
+{
+  if (mRollover.mpObject) {
+    mRollover->Hide();
+    mRollover = 0;
+  }
+  if (mLayout.mpObject) {
+    mLayout->Shutdown(1);
+    mLayout = 0;
+  }
+  int count = (int)mVerbIcons.size();
+  for (int i = 0; i < count; ++i) {
+    if (mVerbIcons.mpBegin[i].mpObject)
+      mVerbIcons.mpBegin[i].mpObject->LayoutShutdown();
+  }
+  IOverrideData_s005e_76b0* overrideData = (IOverrideData_s005e_76b0*)mOverrideData;
+  if (overrideData) {
+    overrideData->Shutdown();
+    overrideData = (IOverrideData_s005e_76b0*)mOverrideData;
+    if (overrideData) {
+      mOverrideData = 0;
+      overrideData->Release();
+    }
+  }
+  if (mAbilityArray) {
+    EASTL_allocator_deallocate(mAbilityArray);
+    mAbilityArray = 0;
+  }
+  mVerbIcons.erase(mVerbIcons.mpBegin, mVerbIcons.mpEnd);
+  mWinRoot = 0;
+  mWinLevel = 0;
+  mWinIcon = 0;
+  mWinIconPanel = 0;
+  if (mVerbTrayProperties.mpObject) {
+    cPropertyList_s005e_7830* props = mVerbTrayProperties.mpObject;
+    mVerbTrayProperties.mpObject = 0;
+    props->Release();
+  }
+}
+}  // namespace SP
 
 // @ 0x005e77e0
 namespace SP {

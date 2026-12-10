@@ -1352,8 +1352,136 @@ CtorAf::CtorAf(int p2, Vec3* p3)
   m30 = 0;
 }
 
+// ---- types for the palette-page builder at 0x0066b130
+struct IRefB130 { virtual void v0(); virtual int AddRef(); virtual int Release(); };
+struct IPaletteB130 : IRefB130 { virtual void v3(); virtual uint32_t GetID(); };      // GetID at +0x10
+struct PropB130 { char pad[0x10]; uint16_t mFlags; uint16_t mType; };
+struct PropKeyB130 { uint32_t instanceID, typeID, groupID; };
+struct PropListB130 {
+    virtual int AddRef();       // +0x00
+    virtual int Release();      // +0x04
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool HasProperty(uint32_t id);                    // +0x1c
+    virtual void v8();
+    virtual bool GetProperty(uint32_t id, PropB130*& out);    // +0x24
+};
+struct PropMgrB130 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropListB130** out);   // +0x2c
+};
+struct PaletteRefVec {
+    IPaletteB130** mpBegin;
+    IPaletteB130** mpEnd;
+    IPaletteB130** mpCapacity;
+    void erase(IPaletteB130** first, IPaletteB130** last);                  // 0x005c2170
+    void PushBack(IPaletteB130** pos, IPaletteB130** value);         // 0x005c8480
+};
+extern PaletteRefVec g_15fb19c;                      // 0x015fb19c palette pages
+extern PaletteRefVec g_15fb120;                      // 0x015fb120 registered palettes
+extern const uint32_t g_1400420[24];                 // 0x01400420 palette property-list ids
+extern const char g_13fa29c[];                       // 0x013fa29c "Sporepedia"
+PropMgrB130* FUN_0067de30();                         // 0x0067de30 property manager
+bool GetKeyArrayB130(PropListB130* list, uint32_t id, int* count, PropKeyB130** arr);        // 0x006a0ae0
+bool GetKeyInstanceB130(PropListB130* list, uint32_t id, uint32_t* out);                    // 0x006a12a0
+bool GetKeyB130(PropListB130* list, uint32_t id, PropKeyB130* out);                         // 0x006a1250
+
 // @ 0x0066b130
 void __fastcall FUN_0066b130(void* self)
 {
-    (void)self;   // large layout/animation builder omitted
+    (void)self;
+    g_15fb19c.erase(g_15fb19c.mpBegin, g_15fb19c.mpEnd);
+    for (const uint32_t* keyPtr = g_1400420; keyPtr < g_1400420 + 24; ++keyPtr) {
+        uint32_t key = *keyPtr;
+        PropListB130* list = 0;
+        PropMgrB130* mgr = FUN_0067de30();
+        if (list) {
+            PropListB130* old = list;
+            list = 0;
+            old->Release();
+        }
+        mgr->GetPropertyList(key, 0xc5296fa9, &list);
+        bool built = false;
+        if (list) {
+            int count = 0;
+            PropKeyB130* arr = 0;
+            PropB130* prop = 0;
+            uint32_t kind = 0;
+            if (GetKeyArrayB130(list, 0x63e16532, &count, &arr) && list->GetProperty(0xdb218700, prop) && prop->mType == 1) {
+                bool* pFlag = (bool*)prop;
+                if (prop->mFlags & 0x30)
+                    pFlag = *(bool**)prop;
+                bool flag = *pFlag;
+                if (GetKeyInstanceB130(list, 0xb930af3, &kind)) {
+                    PaletteRefVec refs = { 0, 0, 0 };
+                    for (int i = 0; i < count; ++i) {
+                        uint32_t id = arr[i].instanceID;
+                        for (int j = 0; j < (int)(g_15fb120.mpEnd - g_15fb120.mpBegin); ++j) {
+                            if (g_15fb120.mpBegin[j]->GetID() == id) {
+                                IPaletteB130** entry = &g_15fb120.mpBegin[j];
+                                if (refs.mpEnd < refs.mpCapacity) {
+                                    IPaletteB130** slot = refs.mpEnd++;
+                                    if (slot) {
+                                        *slot = *entry;
+                                        if (*entry)
+                                            (*entry)->AddRef();
+                                    }
+                                } else {
+                                    refs.PushBack(refs.mpEnd, entry);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    bool isType = (kind == 0x62771722);
+                    void* mem = operator new(0x34, g_13fa29c, 0, 0, 0, 0);
+                    CtorAf* page = mem ? new (mem) CtorAf((int)key, (Vec3*)&refs) : 0;
+                    IRefB130* pageRef = (IRefB130*)page;
+                    if (pageRef)
+                        pageRef->AddRef();
+                    page->m21 = flag;
+                    page->m24 = isType;
+                    PropKeyB130 pageKey = { 0, 0, 0 };
+                    if (GetKeyB130(list, 0x9b49d881, &pageKey)) {
+                        page->m28 = pageKey.instanceID;
+                        page->m2c = pageKey.typeID;
+                        page->m30 = pageKey.groupID;
+                    }
+                    if (g_15fb19c.mpEnd < g_15fb19c.mpCapacity) {
+                        IPaletteB130** slot = g_15fb19c.mpEnd++;
+                        if (slot) {
+                            *slot = (IPaletteB130*)page;
+                            ((IRefB130*)page)->AddRef();
+                        }
+                    } else {
+                        g_15fb19c.PushBack(g_15fb19c.mpEnd, (IPaletteB130**)&pageRef);
+                    }
+                    if (pageRef)
+                        pageRef->Release();
+                    for (IPaletteB130** it = refs.mpBegin; it < refs.mpEnd; ++it) {
+                        if (*it)
+                            (*it)->Release();
+                    }
+                    if (refs.mpBegin && ((int*)refs.mpBegin)[-1])
+                        FreeRawBlock(refs.mpBegin);
+                    built = true;
+                }
+            }
+        }
+        if (!built) {
+            IPaletteB130* nullPage = 0;
+            if (g_15fb19c.mpEnd < g_15fb19c.mpCapacity) {
+                IPaletteB130** slot = g_15fb19c.mpEnd++;
+                if (slot)
+                    *slot = 0;
+            } else {
+                g_15fb19c.PushBack(g_15fb19c.mpEnd, &nullPage);
+                if (nullPage)
+                    nullPage->Release();
+            }
+        }
+        if (list)
+            list->Release();
+    }
 }
