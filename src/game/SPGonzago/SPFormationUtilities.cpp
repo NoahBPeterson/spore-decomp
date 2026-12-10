@@ -573,12 +573,7 @@ namespace SP {
 struct cSPQuaternion_s00af_d1c0 { float x, y, z, w; };
 }
 namespace SP {
-class cGameData_s00af_d1c0 {
- public:
-	virtual void dtor();      // +0
-	virtual int AddRef();     // +4
-	virtual int Release();    // +8
-};
+class cGameData_s00af_d1c0 : public EA::IRefCounted {};   // AddRef +0, Release +4
 }
 namespace SP {
 class cGameDataRef {
@@ -605,10 +600,10 @@ class cActionCircle_s00af_d1c0 {
 		tSlot* mpCapacity;                  // +8
 
 		void Erase(tSlot* first, tSlot* last);              // 0x00afc0d0
-		void InsertAtEnd(tSlot* where, const tSlot* value); // 0x00afc150
+		void InsertAtEnd(tSlot* where, tSlot* value);       // 0x00afc150
 		void Reserve(int count);                            // 0x00afbe80
 
-		void push_back(const tSlot& value) {
+		__forceinline void push_back(tSlot& value) {
 			tSlot* end = mpEnd;
 			if (end != mpCapacity) {
 				mpEnd = end + 1;
@@ -640,7 +635,7 @@ class cActionCircle_s00af_d1c0 {
 	void SetFanSlots(float radius, float spread, int count);         // 0x00afdc00
 
 	// Appends one slot holding pos (the vector's push_back plus the temporary's release).
-	void AddSlot(const cSPVector3_s00af_d1c0& pos) {
+	__forceinline void AddSlot(const cSPVector3_s00af_d1c0& pos) {
 		tSlot slot;
 		slot.mOccupied = false;
 		slot.mReservingNoun.mpObject = 0;
@@ -1677,23 +1672,23 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 	const float twoRadius = radius * kTwo;
 
 	// Axis the facing vector is turned about, and the cross product used for the row step.
-	cSPVector3_s00af_d1c0 axis;
+	cSPVector3_s00af_d1c0 computedAxis;
+	const cSPVector3_s00af_d1c0* axis = &g_defaultAxis;
 	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mFacing.x * mFacing.x + mFacing.y * mFacing.y) +
-		                                mFacing.z * mFacing.z) + kNormEps);
-		axis.x = mFacing.x * inv;
-		axis.y = mFacing.y * inv;
-		axis.z = mFacing.z * inv;
-	}
-	else {
-		axis = g_defaultAxis;
+		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
+		                                mCenter.x * mCenter.x) + kNormEps);
+		computedAxis.x = mCenter.x * inv;
+		computedAxis.y = mCenter.y * inv;
+		computedAxis.z = mCenter.z * inv;
+		axis = &computedAxis;
 	}
 
-	const float crossX = axis.y * mFacing.z - axis.z * mFacing.y;
-	const float crossY = axis.z * mFacing.x - axis.x * mFacing.z;
-	const float crossZ = axis.x * mFacing.y - axis.y * mFacing.x;
+	const float crossX = axis->y * mFacing.z - axis->z * mFacing.y;
+	const float crossY = axis->z * mFacing.x - axis->x * mFacing.z;
+	const float crossZ = axis->x * mFacing.y - axis->y * mFacing.x;
 
 	cSPVector3_s00af_d1c0 first = mbRelative ? g_defaultCenter : mCenter;
+	const cSPVector3_s00af_d1c0 origin = first;
 
 	const float sinStep = sinf(g_PI * kSpiralStep);
 	const float cosStep = cosf(g_PI * kSpiralStep);
@@ -1752,9 +1747,9 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 	}
 
 	const cSPVector3_s00af_d1c0& last = (mSlots.mpEnd - 1)->mPos;
-	const float dx = last.x - first.x;
-	const float dy = last.y - first.y;
-	const float dz = last.z - first.z;
+	const float dx = last.x - origin.x;
+	const float dy = last.y - origin.y;
+	const float dz = last.z - origin.z;
 	mRadius = sqrtf((dz * dz + dy * dy) + dx * dx) + radius;
 }
 
@@ -1780,16 +1775,15 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 
 	const cSPVector3_s00af_d1c0 center = mbRelative ? g_defaultCenter : mCenter;
 
-	cSPVector3_s00af_d1c0 axis;
+	cSPVector3_s00af_d1c0 computedAxis;
+	const cSPVector3_s00af_d1c0* axis = &g_defaultAxis;
 	if (!mbRelative) {
 		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
 		                                mCenter.x * mCenter.x) + kNormEps);
-		axis.x = mCenter.x * inv;
-		axis.y = mCenter.y * inv;
-		axis.z = mCenter.z * inv;
-	}
-	else {
-		axis = g_defaultAxis;
+		computedAxis.x = mCenter.x * inv;
+		computedAxis.y = mCenter.y * inv;
+		computedAxis.z = mCenter.z * inv;
+		axis = &computedAxis;
 	}
 
 	float i = 0.0f;
@@ -1804,9 +1798,9 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 		negFacing.z = -mFacing.z;
 
 		cSPQuaternion_s00af_d1c0 q;
-		q.x = axis.x * s;
-		q.y = axis.y * s;
-		q.z = axis.z * s;
+		q.x = axis->x * s;
+		q.y = axis->y * s;
+		q.z = axis->z * s;
 		q.w = c;
 
 		const cSPVector3_s00af_d1c0 rotated = RotateByQuat(q, negFacing);
@@ -1857,19 +1851,18 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 
 	const float step = g_PI / (float)numSides;
 
-	cSPVector3_s00af_d1c0 axis;
+	cSPVector3_s00af_d1c0 computedAxis;
+	const cSPVector3_s00af_d1c0* axis = &g_defaultAxisAlt;
 	if (!mbRelative) {
 		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
 		                                mCenter.x * mCenter.x) + kNormEps);
 		const float cx = mCenter.x * inv;
 		const float cy = mCenter.y * inv;
 		const float cz = mCenter.z * inv;
-		axis.x = mFacing.z * cy - mFacing.y * cz;
-		axis.y = mFacing.x * cz - mFacing.z * cx;
-		axis.z = mFacing.y * cx - mFacing.x * cy;
-	}
-	else {
-		axis = g_defaultAxisAlt;
+		computedAxis.x = mFacing.z * cy - mFacing.y * cz;
+		computedAxis.y = mFacing.x * cz - mFacing.z * cx;
+		computedAxis.z = mFacing.y * cx - mFacing.x * cy;
+		axis = &computedAxis;
 	}
 
 	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
@@ -1881,9 +1874,9 @@ void SP::cActionCircle_s00af_d1c0::SetFanSlots(float radius, float spread, int c
 		const float c = cosf(angle);
 
 		cSPVector3_s00af_d1c0 p;
-		p.x = (mFacing.x * c + axis.x * s) * total;
-		p.y = (mFacing.y * c + axis.y * s) * total;
-		p.z = (mFacing.z * c + axis.z * s) * total;
+		p.x = (mFacing.x * c + axis->x * s) * total;
+		p.y = (mFacing.y * c + axis->y * s) * total;
+		p.z = (mFacing.z * c + axis->z * s) * total;
 
 		cSPVector3_s00af_d1c0 pos;
 		if (!mbRelative) {
