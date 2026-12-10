@@ -96,50 +96,54 @@ struct RBNode {
     int     mColor;        // +0xC
     uint32_t mKey;         // +0x10
 };
-struct RBIter { RBNode* mpNode; };
-void RBIter_Next(RBIter* it);            // FUN_00422c50 (operator++ / decrement as applicable)
-void RBIter_Assign(void* out, RBIter* in); // FUN_005673e0
+struct RBIter {
+    RBNode* mpNode;
+    RBIter* FUN_005673e0(const RBIter* other);   // 0x005673e0 copy constructor
+    RBIter* Advance();                           // 0x00422c50 operator++
+};
+
+// Insert-result pair {iterator, inserted}.
+struct RBResult { RBIter it; bool inserted; };
 
 struct RBTree {
-    char    pad0[4];
-    RBNode  anchorDummy;     // placeholder; real layout: +4 anchor node
-    // fields below accessed by raw offset in the original
-    void*   DoInsertValueImpl(void* out, RBNode* x, RBNode* y, const uint32_t* key, bool bLeft); // 0x457060
-    void*   DoGetResult(void* out, const uint32_t* key, bool b);                                 // 0x457310
-    void*   hintInsert(void* result, RBNode* hint, const uint32_t* key);                         // 0x456490
+    uint32_t pad0;
+    RBNode*  mpRightmost;    // +4: the anchor node starts here, this field is its first link
+    RBNode*  mpAnchorLeft;   // +8
+    RBNode*  mpAnchorParent; // +0xc
+    int      mAnchorColor;   // +0x10
+    uint32_t mnSize;         // +0x14
+    RBIter*  FUN_00457060(RBIter* out, RBNode* node, const uint32_t* key, bool bLeft);   // 0x00457060 DoInsertValue
+    RBResult* FUN_00457310(RBResult* out, const uint32_t* key, bool bForce);            // 0x00457310 DoGetResult
+    RBIter*  hintInsert(RBIter* result, RBIter hint, const uint32_t* key, uint32_t unused);
 };
 
 // @ 0x456490
-// Original works on raw offsets: this+4 = anchor (end) node, this+0x14 = size.
-void* RBTree_GetInsertPosition(char* self, void* result, RBNode* hint, const uint32_t* key)
+// rbtree::insert(hint, key): try to insert next to the hint, else fall back to the plain insert.
+RBIter* RBTree::hintInsert(RBIter* result, RBIter hint, const uint32_t* key, uint32_t unused)
 {
-    RBNode* anchor = *(RBNode**)(self + 4);
-    RBTree* t = (RBTree*)self;
-    char tmp[8];
-    if (hint == anchor || hint == (RBNode*)(self + 4)) {
-        if (*(int*)(self + 0x14) != 0 && anchor->mKey < *key) {
-            t->DoInsertValueImpl(result, anchor, 0, key, false);
+    if (hint.mpNode == mpRightmost || hint.mpNode == (RBNode*)&mpRightmost) {
+        if (mnSize != 0 && mpRightmost->mKey < *key) {
+            FUN_00457060(result, mpRightmost, key, false);
             return result;
         }
-        t->DoGetResult(tmp, key, false);
-        RBIter_Assign(result, (RBIter*)tmp);
+        RBResult found;
+        FUN_00457310(&found, key, false);
+        result->FUN_005673e0(&found.it);
         return result;
     }
-    RBIter itNext; itNext.mpNode = hint;
-    RBIter itPrev;
-    RBIter_Assign(&itPrev, &itNext);   // copy hint into itPrev (0x5673e0 on [ebp-8])
-    RBIter_Next(&itPrev);
-    RBNode* prev = itPrev.mpNode;
-    if (hint->mKey < *key && *key < prev->mKey) {
-        if (hint->mpNodeRight == 0) {
-            t->DoInsertValueImpl(result, hint, 0, key, false);
-        } else {
-            t->DoInsertValueImpl(result, prev, 0, key, true);
-        }
+    RBIter next;
+    next.FUN_005673e0(&hint);
+    next.Advance();
+    if (hint.mpNode->mKey < *key && *key < next.mpNode->mKey) {
+        if (hint.mpNode->mpNodeRight != 0)
+            FUN_00457060(result, next.mpNode, key, true);
+        else
+            FUN_00457060(result, hint.mpNode, key, false);
         return result;
     }
-    t->DoGetResult(tmp, key, false);
-    RBIter_Assign(result, (RBIter*)tmp);
+    RBResult found;
+    FUN_00457310(&found, key, false);
+    result->FUN_005673e0(&found.it);
     return result;
 }
 
