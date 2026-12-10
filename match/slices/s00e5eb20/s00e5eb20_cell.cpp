@@ -484,7 +484,7 @@ bool __cdecl sCellIsBehind(cCell* cell, const float* point) {
 }
 
 // @ 0x00e5f610
-static void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int* p4) {
+static __declspec(noinline) void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int* p4) {
   float v1, v2, v3, v4;
   if (flags == 0) {
     const float m2 = (gCellBox[4] + gCellBox[1]) * gKHalf;
@@ -515,9 +515,9 @@ static void sCalcBoxExtents(int flags, int level, int* p1, int* p2, int* p3, int
 // @ 0x00e5f810
 bool __cdecl sBlockIsInRange(const cBlock* box) {
   const int stage = gspCellGame->mpLevelInfo->mStage;
-  int lo;
+  const int* pLo;
   if (stage == 1000) {
-    lo = gKLevelTable[147];
+    pLo = &gKLevelTable[147];
   } else {
     int n = 0;
     if (stage >= 0) {
@@ -527,8 +527,9 @@ bool __cdecl sBlockIsInRange(const cBlock* box) {
         ++n;
       } while (stage >= *p);
     }
-    lo = gKLevelTable[n * 7];
+    pLo = &gKLevelTable[n * 7];
   }
+  const int lo = *pLo;
   if (box->mIdx + 1 < lo || box->mIdx > lo + 5)
     return false;
   int o1, o2, o3, o4;
