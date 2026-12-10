@@ -444,13 +444,13 @@ void Vec8::insert_n(T8* pos, unsigned count, const T8* value)
         void* out;
         Fill8Impl(&out, mid, count, value);
         unsigned tail = (unsigned)((char*)e - (char*)pos);
-        SporeMemcpy(mid + count * 8, pos, tail);
+        char* tailDst = (char*)SporeMemcpy(mid + count * 8, pos, tail);
         if (b != 0 && *(int*)((char*)b - 4) != 0)
             operator_delete__(b);
         b = buf;
-        e = (T8*)(p + (tail >> 3) * 8);
+        e = (T8*)(tailDst + (tail >> 3) * 8);
         cap = buf + newCap;
-    } else {
+    } else if (count != 0) {
         T8 local = *value;
         unsigned after = (unsigned)(((char*)e - (char*)pos) >> 3);
         char* oldEnd = (char*)e;
