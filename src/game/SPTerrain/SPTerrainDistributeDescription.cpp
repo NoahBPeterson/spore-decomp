@@ -43,7 +43,7 @@ void  __cdecl EA_IO_WriteUint32(void* writer, const void* src, int count, int fl
 void  __cdecl io_ReadInt32(void* reader, void* dst, int count, int flag);       // 0x0093a780
 void  __cdecl io_ReadUint8(void* reader, void* dst, int flag);                  // 0x0093a6c0
 char  __cdecl EA_ParseEnum(const char* text, void* enumTable);
-int   __cdecl EA_GetPropertyAsKey(cPropertyList* props, unsigned int key, void* outKey);
+int   __cdecl EA_GetPropertyAsKey(cPropertyList* props, unsigned int key, void* outKey);  // 0x006a1250 (SP::GetPropertyAsKey)
 
 struct cCommandBaseCtor { void ctor(); };                                       // 0x0083c800
 struct cAppPropsFields  { void ctor(); };                                       // 0x0083cdd0
@@ -65,7 +65,7 @@ struct cTerrainTypeKey {
     unsigned int mGroupId;
 };
 
-struct cTerrainTypeInfo {
+struct cTypeInfo {
     cPropertyList* mpProps;       // +0x00
     float mMinEmitMap;            // +0x04
     float mMaxEmitMap;            // +0x08
@@ -73,6 +73,8 @@ struct cTerrainTypeInfo {
     cTerrainTypeKey mKeys[5];     // +0x10 .. +0x37
     int mFlags38;                 // +0x38
     int mReserved3c;              // +0x3c (stride 0x40)
+
+    cTypeInfo& operator=(const cTypeInfo& rhs);  // 0x00b2b150
 };
 
 struct cTerrainDistributeInfoLocal {
@@ -80,7 +82,7 @@ struct cTerrainDistributeInfoLocal {
     void* mpVtblRefCount;         // +0x004
     int mRefCount;                // +0x008
     int mReserved0c;              // +0x00c
-    cTerrainTypeInfo mTypes[9];   // +0x010 (stride 0x40)
+    cTypeInfo mTypes[9];   // +0x010 (stride 0x40)
     unsigned short* mTypeMapData; // +0x250
     int mTypeMapSize;             // +0x254
     int mTypeMapModCount;         // +0x258
@@ -288,7 +290,7 @@ cTerrainDistributeInfoLocal* __fastcall cTerrainDistributeInfo_ctor(cTerrainDist
     self->mpVtblRefCount = &g_vtblTerrainDistributeInfoRefCount;
     self->mRefCount = 0;
     self->mpVtbl = &g_vtblTerrainDistributeInfo;
-    cTerrainTypeInfo* info = self->mTypes;
+    cTypeInfo* info = self->mTypes;
     for (int i = 8; i >= 0; --i) {
         info->mpProps = 0;
         info->mMinEmitMap = 0.1f;
@@ -330,9 +332,9 @@ void __fastcall SP_cTerrainDistributeDescription_dtor(SP::cTerrainDistributeDesc
 // @ 0x00f62ea0
 void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props)
 {
-    cTerrainTypeInfo* info = &mTypes[idx];
+    cTypeInfo* info = &mTypes[idx];
 
-    cTerrainTypeInfo tmp;
+    cTypeInfo tmp;
     tmp.mpProps = 0;
     tmp.mMinEmitMap = 0.1f;
     tmp.mMaxEmitMap = kFXMaxFloat;
@@ -356,8 +358,8 @@ void cTerrainDistributeInfoLocal::SetInfoFromProps(int idx, cPropertyList* props
     unsigned int key[3] = { 0, 0, 0 };
     for (int i = 0; i < 5; ++i) {
         if (EA_GetPropertyAsKey(props, g_terrainDistributePropKeys[i], key) && key[0] != 0x2ebcd6a6) {
-            info->mKeys[i].mInstanceId = key[0];
-            info->mKeys[i].mGroupId = key[2];
+            mTypes[idx].mKeys[i].mInstanceId = key[0];
+            mTypes[idx].mKeys[i].mGroupId = key[2];
         }
     }
 
