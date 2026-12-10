@@ -7644,8 +7644,49 @@ cActionCircle_s00d5_ccf0& cActionCircle_s00d5_ccf0::operator=(const cActionCircl
 }
 
 // @ 0x00d5d5b0
-void FUN_00d5d5b0(void)
-{}
+// Hands every agent a plaza slot (in agent order, while slots last) and records the slot position per agent.
+struct tPlazaSlot_d5d5b0 {
+    uint8_t mField00[0x0c];
+    float   mPosition[3];                               // +0x0c
+    uint8_t mField18[0];
+    void Clear();                                       // 0x00afa0a0
+    void Reserve(void* pAgent);                         // 0x00afa030
+};
+struct cVector3Array_d5d5b0 {
+    void Resize(int count);                             // 0x00473810
+};
+struct cRestartTimer_d5d5b0 {
+    void Restart();                                     // 0x00bc3130
+};
+float* __cdecl FUN_00d917f0(float* pOut, void* pAgent); // 0x00d917f0
+void __fastcall FUN_00d5d5b0(CityVis* self)
+{
+    int slotCount = (int)((F<char*>(self, 0x60) - F<char*>(self, 0x5c)) / 0x18);
+    int agentCount = (int)(self->mpVecA68 - self->mpVecA64);
+    ((cVector3Array_d5d5b0*)((char*)self + 0xb6c))->Resize(agentCount);
+    for (tPlazaSlot_d5d5b0* pSlot = F<tPlazaSlot_d5d5b0*>(self, 0x5c); (char*)pSlot != F<char*>(self, 0x60); pSlot++)
+        pSlot->Clear();
+    float* pPositions = F<float*>(self, 0xb6c);
+    float scratch[3];
+    for (int i = 0; i < agentCount; i++) {
+        void* pAgent = self->mpVecA64[i];
+        float* pDest = pPositions + i * 3;
+        if (i < slotCount) {
+            tPlazaSlot_d5d5b0* pSlot = F<tPlazaSlot_d5d5b0*>(self, 0x5c) + i;
+            pSlot->Reserve(pAgent);
+            pDest[0] = pSlot->mPosition[0];
+            pDest[1] = pSlot->mPosition[1];
+            pDest[2] = pSlot->mPosition[2];
+        } else {
+            float* pSrc = FUN_00d917f0(scratch, pAgent);
+            pDest[0] = pSrc[0];
+            pDest[1] = pSrc[1];
+            pDest[2] = pSrc[2];
+        }
+    }
+    ((cRestartTimer_d5d5b0*)((char*)self + 0x188))->Restart();
+    F<uint32_t>(self, 0x1a8) = g_randomGlobal.RandomUint32Uniform(3);
+}
 
 // @ 0x00d5d880
 void cCityVisualizer_s00d5_d880::AllegianceUpdate()
