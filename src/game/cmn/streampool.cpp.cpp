@@ -131,7 +131,8 @@ class PlugIn_s0112_dca0 { public: void Initialize(); };  // 0x0112dbb0 (thiscall
 namespace rw { namespace audio { namespace core {
 void* StreamPool_Create(int a1, int numStreams, int chunkSize, int a4, System_s0112_dca0* system, int a6)
 {
-    int size = numStreams * chunkSize + numStreams * 0x20 + 0x40;
+    a4 += 2;
+    int size = numStreams * chunkSize + ((numStreams * 0x20 + 0x47) & 0xfffffff0);
     if (size == 0) size = 0x34;
     char* p = (char*)system->Alloc(size, 0, 0x10, a6);
     if (!p) return 0;
@@ -147,17 +148,18 @@ void* StreamPool_Create(int a1, int numStreams, int chunkSize, int a4, System_s0
     *(int*)(p + 0x24) = a1;
     if (numStreams > 0)
     {
-        int descBase = *(int*)(p + 4);
         int cursor = (int)start;
         int count = numStreams;
+        int off = 0;
         do
         {
-            StreamDesc_s0112_dca0* sd = (StreamDesc_s0112_dca0*)(descBase);
+            StreamDesc_s0112_dca0* sd = (StreamDesc_s0112_dca0*)(*(int*)(p + 4) + off);
             sd->allocated = 0;
             sd->refCount = 0;
-            sd->pStream = (void*)FUN_011e7910(a4 + 3, cursor, chunkSize, 0, 0, 0);
+            void* stream = (void*)FUN_011e7910(a4 + 1, cursor, chunkSize, 0, 0, 0);
+            ((StreamDesc_s0112_dca0*)(*(int*)(p + 4) + off))->pStream = stream;
             cursor += chunkSize;
-            descBase += 0x20;
+            off += 0x20;
         } while (--count);
     }
     // append pool to the registry list at +0x2c
