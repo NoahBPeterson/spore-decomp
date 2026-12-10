@@ -23,6 +23,7 @@ typedef signed char    i8;
 typedef void  (__thiscall *TC_v0)(void*);
 typedef void* (__thiscall *TC_p0)(void*);
 typedef char  (__thiscall *TC_c0)(void*);
+typedef char  (__thiscall *TC_ci)(void*, int);
 typedef int   (__thiscall *TC_i0)(void*);
 typedef void  (__thiscall *TC_i1)(void*, int);
 typedef void  (__thiscall *TC_ii)(void*, int, int);
@@ -73,8 +74,7 @@ extern "C" void* __cdecl EA_UTFWin_GetManager();  // 0x00957f30
 extern "C" void* __cdecl FUN_00c83c90(void*, void*, void*); // 0x00c83c90
 extern "C" void  __cdecl SPUIHelpers_EndModal(void*, void*, void*); // 0x00809c50
 extern "C" void  __cdecl FUN_00d2ca90(void*);     // 0x00d2ca90
-extern "C" void  __cdecl FUN_00b3d3c0(void*, int, int, int, int); // 0x00b3d3c0
-extern "C" void  __cdecl FUN_00b76d20(void*, int, int, int, int); // 0x00b76d20
+extern "C" void* __cdecl FUN_00b3d3c0();         // 0x00b3d3c0  returns the camera manager singleton
 extern "C" void  __cdecl eastl_vec_insert(void*, void*, int);     // 0x011e0744
 extern "C" void  __cdecl FUN_00b7c810(int);       // 0x00b7c810  HideUTFMenu
 extern "C" char  __cdecl FUN_00b7c780();          // 0x00b7c780
@@ -90,6 +90,7 @@ struct Ops {
     void  vecDestroy(void*, void*);  // 0x00adb680
     void  vecRelease(void*, void*);  // 0x0093dc70
     void  vecEraseAuto(void*, void*);// 0x00b48e40
+    void  allocPool(void*);          // 0x00d2ca90  cAllocPool::Allocate, this = Sim + 0x110
     void* opAddFA0(void*, void*);    // 0x00addfa0
     void  op8E80();                  // 0x00ad8e80
     void  opDE00(int);               // 0x00adde00
@@ -112,7 +113,8 @@ struct Ops {
     void  removeNoun(void*);         // 0x00b225d0
     void  htBegin(void*);            // 0x00594410
     void  copyViewer(void*, char, char); // 0x007c50b0
-    void* camLoc(void*);             // 0x00ad7b90
+    void* camLoc(void*);             // 0x00ad7b90  CamInfo::getLocation, this = the placement
+    void  pushCamera(void*, float, int, int, int); // 0x00b76d20  this = FUN_00b3d3c0()
 };
 
 // ------------------------------------------------------------- message object
@@ -250,8 +252,7 @@ void Sim::reset()
         int* b = (int*)*(int*)(raw + 0xb4);
         int node = *b;
         while (node == 0) node = *++b;
-        int end = *(int*)(*(int*)(raw + 0xb4) + *(int*)(raw + 0xb8) * 4);
-        while (node != end) {
+        while (node != *(int*)(*(int*)(raw + 0xb4) + *(int*)(raw + 0xb8) * 4)) {
             EditorRes local;
             EditorRes* cp = local.copyCtor((EditorRes*)((char*)node + 4));
             void* obj = *(void**)((char*)cp + 0xc);
@@ -276,8 +277,7 @@ void Sim::reset()
         int* b = (int*)*(int*)(raw + 0x94);
         int node = *b;
         while (node == 0) node = *++b;
-        int end = *(int*)(*(int*)(raw + 0x94) + *(int*)(raw + 0x98) * 4);
-        while (node != end) {
+        while (node != *(int*)(*(int*)(raw + 0x94) + *(int*)(raw + 0x98) * 4)) {
             EditorRes local;
             EditorRes* cp = local.copyCtor((EditorRes*)((char*)node + 4));
             void* obj = *(void**)((char*)cp + 0xc);
@@ -324,13 +324,12 @@ void Sim::reset()
             VFN(o, 0x58, TC_p0)(o);
             if (*(u8*)(raw + 0x171) != 0) {
                 void* app2 = SP_App();
-                void* r = VFN(app2, 0x58, TC_pii)(app2, 0, 0);
+                void* r = VFN(app2, 0x58, TC_p0)(app2);
                 ((Ops*)*(void**)(raw + 0x40))->copyViewer(r, 0, 0);
             }
             void* app3 = SP_App();
-            void* v = *(void**)(raw + 0x40);
-            void* r2 = VFN(app3, 0x58, TC_piii)(app3, (int)v, 0, 0);
-            ((Ops*)r2)->copyViewer(v, 0, 0);
+            void* r2 = VFN(app3, 0x58, TC_p0)(app3);
+            ((Ops*)r2)->copyViewer(*(void**)(raw + 0x40), 0, 0);
             void* q = FUN_00b3d230(*(void**)(raw + 0x144));
             ((Ops*)q)->op5CDE0();
             void* cam = FUN_00b3d280();
@@ -372,7 +371,7 @@ void Sim::reset()
         void* begin = *(void**)(raw + 0x1ac);
         void* end = *(void**)(raw + 0x1b0);
         char* r = (char*)FUN_00c83c90(end, end, begin);
-        while (r < (char*)end) {
+        while (r < *(char**)(raw + 0x1b0)) {
             void* o = *(void**)r;
             if (o) VFN(o, 0xc0, TC_v0)(o);
             r += 4;
@@ -406,7 +405,7 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
                 p[1] = pair[1];
             }
         } else {
-            FUN_00d2ca90(pair);
+            ((Ops*)(raw + 0x110))->allocPool(pair);
         }
         return mode;
     }
@@ -443,11 +442,8 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
     }
     ((Ops*)(raw + 0x1ac))->vecEraseAuto(*(void**)(raw + 0x1ac), *(void**)(raw + 0x1b0));
 
-    {
-        void* el = SP_EventLog();
-        *(u8*)(raw + 0x170) = (u8)((Ops*)el)->op5C0DD0();
-        ((Ops*)el)->setVisible(0);
-    }
+    *(u8*)(raw + 0x170) = (u8)((Ops*)SP_EventLog())->op5C0DD0();
+    ((Ops*)SP_EventLog())->setVisible(0);
     if (FUN_00b7c780())
         FUN_00b7c810(1);
 
@@ -456,7 +452,7 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
     *(int*)(raw + 0x148) = mode;
     {
         void* o = *(void**)(raw + 0x140);
-        if (!VFN(o, 0x24, TC_c0)(o)) {
+        if (!VFN(o, 0x24, TC_ci)(o, mode)) {
             const char* s = (const char*)VFN(o, 0x38, TC_psr)(o, S_switchExit);
             VFN(o, 0x28, TC_i1)(o, (int)s);
         } else {
@@ -569,19 +565,20 @@ void SimB::tick(int a1, int a2)
             ((Ops*)gt)->togglePause(0x4bf38a8);
     }
 
-    float f = (float)a2;
-    if (a2 < 0) f += KF_13f4fd0;
-    if (f == 0.0f) {
-        float f2 = (float)a1;
-        if (a1 < 0) f2 += KF_13f4fd0;
-        if (f2 > 0.0f) f = f2;
+    double t2 = (double)a2;
+    if (a2 < 0) t2 += KF_13f4fd0;
+    float delta = (float)(t2 * KF_13f9428);
+    if (t2 == 0.0) {
+        double t1 = (double)a1;
+        if (a1 < 0) t1 += KF_13f4fd0;
+        float g = (float)t1;
+        if (g > 0.0f) delta = g * KF_13f9428;
     }
-    float delta = f * KF_13f9428;
 
     if (*(u8*)(sim->raw + 0x38) != 0 && *(u8*)(sim->raw + 0x3a) == 0) {
         float v = *(float*)(sim->raw + 0x34) - delta;
         *(float*)(sim->raw + 0x34) = v;
-        if (!(v > 0.0f))
+        if (0.0f >= v)
             *(u8*)(sim->raw + 0x38) = 0;
     }
 
@@ -589,22 +586,23 @@ void SimB::tick(int a1, int a2)
     int c490 = ((Ops*)sim)->fnC490();
 
     // --- vector of slots at +0x7c/+0x80
-    void** begin = *(void***)(raw + 0x7c);
     int count = (int)((*(int*)(raw + 0x80) - *(int*)(raw + 0x7c)) >> 2);
     for (int i = 0; i < count; i++) {
-        char* elem = (char*)begin[i];
-        if (!elem) continue;
+        char* elem = (char*)(*(void***)(raw + 0x7c))[i];
         int f0c = *(int*)(elem + 0xc);
         int (*fn)(int, int) = *(int(__cdecl**)(int, int))(elem + 0x10);
         if (fn(f0c, 0) == 1) {
-            begin[i] = 0;
-            void* vt = *(void**)(elem + 8);
-            VFN(vt, 4, TC_v0)((void*)elem);
+            void** slot = *(void***)(raw + 0x7c) + i;
+            char* e2 = (char*)*slot;
+            if (e2) {
+                *slot = 0;
+                VFN(e2 + 8, 4, TC_v0)(e2 + 8);
+            }
         }
     }
     {
         void** end = *(void***)(raw + 0x80);
-        void** p = begin;
+        void** p = *(void***)(raw + 0x7c);
         while (p != end) {
             if (*p == 0) {
                 if (p != end)
@@ -622,9 +620,7 @@ void SimB::tick(int a1, int a2)
     } else {
         float v = *(float*)(sim->raw + 0x30) - delta;
         *(float*)(sim->raw + 0x30) = v;
-        b5 = true;
-        if (v > 0.0f)
-            b5 = false;
+        b5 = (0.0f >= v);
     }
 
     bool al = (*(int*)(raw + 0x7c) == *(int*)(raw + 0x80)) && (b4 == 1) && (c490 == 1);
@@ -641,8 +637,8 @@ void SimB::tick(int a1, int a2)
             void* mgr = EA_UTFWin_GetManager();
             VFN(mgr, 0x4c, TC_ii)(mgr, 0, (int)*(void**)(w + 0x20));
         } else if (*(u8*)(sim->raw + 0x38) == 1 &&
-                   (VFN(*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x28), 0x28, TC_i0)
-                        (*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x28)) & 1)) {
+                   !(VFN(*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x28), 0x28, TC_i0)
+                         (*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x28)) & 1)) {
             char* w = (char*)*(void**)(sim->raw + 0x44);
             VFN(*(void**)(w + 0x28), 0x7c, TC_ii)(*(void**)(w + 0x28), 1, 1);
             VFN(*(void**)(w + 0x2c), 0x7c, TC_ii)(*(void**)(w + 0x2c), 1, 1);
@@ -656,12 +652,11 @@ void SimB::tick(int a1, int a2)
         ((Ops*)sim)->fnDB50();
 
     if (*(int*)(raw + 0x170) != 0) {
+        CamData loc;
         if (*(u8*)(raw + 0x178) != 0) {
-            CamData loc;
             void* m = FUN_00b3d240();
             VFN(m, 0x44, TC_pvi)(m, (void*)loc.f, 1);
-            FUN_00b3d3c0(loc.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 0, 0);
-            FUN_00b76d20(loc.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 0, 0);
+            ((Ops*)FUN_00b3d3c0())->pushCamera(loc.f, *(float*)(raw + 0x174), *(int*)(raw + 0x170), 0, 0);
         }
         int cnt = (int)((*(int*)(raw + 0x180) - *(int*)(raw + 0x17c)) >> 2);
         for (int i = 0; i < cnt; i++) {
@@ -669,22 +664,23 @@ void SimB::tick(int a1, int a2)
             cd.f[0] = KF_167a548;
             cd.f[1] = KF_167a54c;
             cd.f[2] = KF_167a550;
+            cd.f[3] = 0.0f;
             cd.f[4] = 0.0f;
             cd.f[5] = 0.0f;
             cd.f[6] = 0.0f;
-            cd.f[7] = 0.0f;
+            cd.f[7] = KF_1485720;
             cd.f[8] = KF_1485720;
             cd.f[9] = KF_1485720;
             cd.f[10] = KF_1485720;
-            cd.f[11] = KF_1485720;
-            cd.f[12] = 0.0f;
+            *(void**)&cd.f[11] = 0;
             void* elem = *(void**)(*(int*)(raw + 0x17c) + i * 4);
             if (((Ops*)sim)->fnB2A0(elem, cd.f)) {
-                CamData out;
-                ((Ops*)sim)->camLoc(out.f);
-                FUN_00b3d3c0(out.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 1, 0);
-                FUN_00b76d20(out.f, *(int*)(raw + 0x174), *(int*)(raw + 0x170), 1, 0);
+                void* r = ((Ops*)cd.f)->camLoc(loc.f);
+                ((Ops*)FUN_00b3d3c0())->pushCamera(r, *(float*)(raw + 0x174), *(int*)(raw + 0x170), 1, 0);
             }
+            void* held = *(void**)&cd.f[11];
+            if (held)
+                VFN(held, 0xc0, TC_v0)(held);
         }
     }
 }

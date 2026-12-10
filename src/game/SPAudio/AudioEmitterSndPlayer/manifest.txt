@@ -26,3 +26,7 @@
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?Prepare@EmitterSndPlayer@Audio@EA@@QAE_NXZ  00a12260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ??1EmitterSndPlayer@Audio@EA@@UAE@XZ  00a12ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?ConstructVoice@ResourceVoiceTemplate@Audio@EA@@QAE_NHAAUVoiceContainer@23@@Z  00a12f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?Load@EmitterSndPlayer@Audio@EA@@UAE_NXZ  00a12640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?SetProperty@EmitterSndPlayer@Audio@EA@@QAE_NIM_N@Z  00a116f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?GetProperty@EmitterSndPlayer@Audio@EA@@QAE_NIPAM@Z  00a11a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioEmitterSndPlayer.cpp  ?CreateVoice@EmitterSndPlayer@Audio@EA@@UAE_NXZ  00a13300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
