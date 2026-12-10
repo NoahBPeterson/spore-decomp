@@ -172,14 +172,30 @@ IMessageServer* MessageServer();                                // 0x0067dcc0
 
 // eastl red-black-tree node (the key lives at +0x10).
 struct RBKeyNode {
-    void*  mpLeft;    // +0x00
-    void*  mpParent;  // +0x04
-    void*  mpRight;   // +0x08
+    RBKeyNode* mpRight;   // +0x00
+    RBKeyNode* mpLeft;    // +0x04
+    RBKeyNode* mpParent;  // +0x08
     int    mColor;    // +0x0c
     uint32 mKey;      // +0x10
 };
 extern RBKeyNode* RBTreeIncrement(RBKeyNode* pNode);   // 0x00921580
-extern void DoNukeSubtree(RBKeyNode* pNode);           // 0x009a9600
+
+// The key set IConfiguration::GetKeys fills: an eastl rbtree (anchor node, then the size).
+struct KeyTree {
+    RBKeyNode* mpRight;    // +0x00  anchor: points at the anchor itself when empty
+    RBKeyNode* mpLeft;     // +0x04  first (smallest) node
+    RBKeyNode* mpParent;   // +0x08  root
+    unsigned char mColor;  // +0x0c
+    unsigned mSize;        // +0x10
+    KeyTree() {
+        mpRight = (RBKeyNode*)this;
+        mpLeft = (RBKeyNode*)this;
+        mpParent = 0;
+        mColor = 0;
+        mSize = 0;
+    }
+    void DoNukeSubtree(RBKeyNode* pNode);   // 0x009a9600
+};
 
 namespace SP { namespace Audio {
 
@@ -306,22 +322,23 @@ void cEventModifierPrimitiveMouthType::Rebuild(uint32 nInstance, int nMode) {
     EA::Audio::AudioSystem* pSystem = EA::Audio::GetSystemAT();
     pSystem->GetConfiguration(nInstance, &pConfiguration, g_layoutManager);
     if (pConfiguration) {
-        RBKeyNode* pNode = 0;
-        RBKeyNode* pNodeEnd = 0;
-        pConfiguration->GetKeys(&pNode, 1);
-        while (pNode != pNodeEnd) {
+        KeyTree keys;
+        pConfiguration->GetKeys(&keys, 1);
+        RBKeyNode* const pEnd = (RBKeyNode*)&keys;
+        for (RBKeyNode* pNode = keys.mpLeft; pNode != pEnd; pNode = RBTreeIncrement(pNode)) {
             uint32 nKey = pNode->mKey;
             char* pName = pConfiguration->GetDisplayName(nKey);
             if (pName) {
-                char* pEnd = pName;
-                while (*pEnd) ++pEnd;
-                mTable.OperatorIndex(nKey).assign(pName, pEnd);
+                char* pNameEnd = pName;
+                while (*pNameEnd) ++pNameEnd;
+                mTable.OperatorIndex(nKey).assign(pName, pNameEnd);
             }
-            pNode = RBTreeIncrement(pNode);
         }
-        if (pNodeEnd) {
-            DoNukeSubtree(pNodeEnd);
-            operator delete[](pNodeEnd);
+        for (RBKeyNode* pNode = keys.mpParent; pNode; ) {
+            keys.DoNukeSubtree(pNode->mpRight);
+            RBKeyNode* pNext = pNode->mpLeft;
+            operator delete(pNode);
+            pNode = pNext;
         }
     }
     if (pConfiguration) pConfiguration->Release();
