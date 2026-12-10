@@ -4339,61 +4339,36 @@ void cCivilization::CreateVehicleFromModelType(uint32_t modelType, const Resourc
         return;
     }
 
-    int nLevel = (int)modelType;
+    // A type without a level of its own keeps its id.
+    uint32_t nLevel = modelType;
+    switch (modelType) {
+    case 0x1f2a25b6: case 0x9ad7d4aa: case 0x449c040f:
+        nLevel = 1;
+        break;
+    case 0xc0b74287: case 0x8f963dcb: case 0x441cd3e6: case 0x7d433fad:
+        nLevel = 0;
+        break;
+    case 0xf670aa43: case 0x1a4e0708: case 0x2a5147a9:
+        nLevel = 2;
+        break;
+    }
     int nKind = 0;
     switch (modelType) {
-    case 0x1f2a25b6:
-        nLevel = 1;
-        nKind = 1;
-        break;
-    case 0x9ad7d4aa:
-        nLevel = 1;
+    case 0x9ad7d4aa: case 0xf670aa43: case 0xbc1041e6: case 0xc0b74287:
         nKind = 0;
         break;
-    case 0x449c040f:
-        nLevel = 1;
-        nKind = 2;
-        break;
-    case 0xf670aa43:
-        nLevel = 2;
-        nKind = 0;
-        break;
-    case 0x1a4e0708:
-        nLevel = 2;
-        nKind = 2;
-        break;
-    case 0x2a5147a9:
-        nLevel = 2;
+    case 0x8f963dcb: case 0xc15695da: case 0x1f2a25b6: case 0x2a5147a9:
         nKind = 1;
         break;
-    case 0xc0b74287:
-        nLevel = 0;
-        nKind = 0;
-        break;
-    case 0x8f963dcb:
-        nLevel = 0;
-        nKind = 1;
-        break;
-    case 0x441cd3e6:
-        nLevel = 0;
+    case 0x1a4e0708: case 0x441cd3e6: case 0x2090a11b: case 0x449c040f:
         nKind = 2;
-        break;
-    case 0x7d433fad:
-        nLevel = 0;
-        nKind = 0;
-        break;
-    case 0x2090a11b:
-        nKind = 2;
-        break;
-    case 0xc15695da:
-        nKind = 1;
         break;
     }
     int nEntries = (int)(mCityEntries.mpEnd - mCityEntries.mpBegin);
     for (int i = 0; i < nEntries; ++i) {
         cCityEntry_s00bf_4170* pEntry = mCityEntries.mpBegin[i];
         if (pEntry->mCityKind == nKind &&
-            (SP_GetCurrentGameMode() == kGameModeSpace || pEntry->mCityLevel == nLevel)) {
+            (SP_GetCurrentGameMode() == kGameModeSpace || pEntry->mCityLevel == (int)nLevel)) {
             pEntry->mTarget.ApplyKey(pKey);
         }
     }

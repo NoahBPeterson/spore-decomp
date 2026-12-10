@@ -2199,9 +2199,14 @@ struct BoneHandle {
 };
 }
 namespace nSPCreatureAnim {
+struct RestVelocity {
+    float x, y, z;
+    void Scale(float* out, float scale) const { out[0] = scale * x; out[1] = y * scale; out[2] = z * scale; }
+};
+
 struct BoneStatic {                                     // per-skeleton bone data
     uint8_t    _00[0x10c];                              // 0x000
-    float      mRestVelocity[3];                        // 0x10c
+    RestVelocity mRestVelocity;                        // 0x10c
     uint8_t    _118[0x1f8 - 0x118];                     // 0x118
     uint32_t   mIndex;                                  // 0x1f8 this bone's index
 };
@@ -5325,9 +5330,9 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b95d0(int** inst
     BoneStatic* st = body->mpStatic;
     if (body->mVelocityTime <= 1e-06f) {
         float s = body->mpShared->mScale;
-        body->mVelocity[0] = (st->mRestVelocity[0] * s + vx) * dt;
-        body->mVelocity[1] = (st->mRestVelocity[1] * s + vy) * dt;
-        body->mVelocity[2] = (st->mRestVelocity[2] * s + vz) * dt;
+        body->mVelocity[0] = (st->mRestVelocity.x * s + vx) * dt;
+        body->mVelocity[1] = (st->mRestVelocity.y * s + vy) * dt;
+        body->mVelocity[2] = (st->mRestVelocity.z * s + vz) * dt;
         body->mVelocityTime = dt;
     } else {
         float inv = 1.0f / body->mVelocityTime;
@@ -5351,11 +5356,8 @@ float* nSPCreatureAnim::creature_instance_data_s009b_8720::BuildOrientation(floa
     ext[2] = spatial->extent_size[2];
     BoneInst* bone = (BoneInst*)*inst;
     float s = bone->mpShared->mScale;
-    const float* rest = bone->mpStatic->mRestVelocity;
     float ax[3];
-    ax[0] = rest[0] * s;
-    ax[1] = rest[1] * s;
-    ax[2] = rest[2] * s;
+    bone->mpStatic->mRestVelocity.Scale(ax, s);
 
     float minimum = g_1488874;
     float* p = (ax[2] > minimum) ? &ax[2] : &minimum;
