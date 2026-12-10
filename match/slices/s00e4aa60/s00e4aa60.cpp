@@ -47,7 +47,9 @@ int FUN_00e82420(int handle, int flags);                                     // 
 // resource helper functions
 bool FUN_008dde50(void* pThis, void* p1, void* p2, void* p3, void* p4);      // 0x008dde50
 bool FUN_008ddf70(void* pThis, void* p1, void* p2, void* p3, void* p4);      // 0x008ddf70
-void* SP_LockedAlloc(void* pPool, void* a, void* b, void* c, void* d, int size); // 0x009289f0
+struct cMemPool { void* SP_LockedAlloc(int size, int a, int b, int c, int d, int e); };   // 0x009289f0 LockedAlloc (thiscall, ret 24)
+extern cMemPool* g_16c8b44;                                                  // 0x016c8b44 the pool
+
 void FUN_006acfe0(void* pKey, void* pRes);                                   // 0x006acfe0
 void FUN_006ad050(void* pRes);                                               // 0x006ad050
 
@@ -56,8 +58,6 @@ void* RBTreeIncrement(void* pNode);                                          // 
 void RBTreeInsert(void* pNew, void* pParent, void* pHeader, int side);        // 0x009216a0
 
 // io helpers
-void FilePathCtor(void* pFilePath, const wchar_t* pPath);                    // 0x00930f60
-const wchar_t* FilePathGetExtension(void* pFilePath);                        // 0x00930c10
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
 int wcsncmp(const wchar_t* pA, const wchar_t* pB, uint32_t n);
 wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
@@ -690,6 +690,8 @@ struct sFileInfoData {
 };
 
 struct FilePath {
+    void FilePathCtor(const wchar_t* pPath);                                  // 0x00930f60 (thiscall, ret 4)
+    const wchar_t* FilePathGetExtension();                                    // 0x00930c10 (thiscall)
     char pad[0x180];
 };
 
@@ -703,8 +705,8 @@ void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
     wcsncpy(pInfo->mType, pB, 0xff);
     pInfo->mType[0xff] = 0;
     FilePath filePath;
-    FilePathCtor(&filePath, path.c_str());
-    wcsncpy(pInfo->mExt, FilePathGetExtension(&filePath), 0xff);
+    filePath.FilePathCtor(path.c_str());
+    wcsncpy(pInfo->mExt, filePath.FilePathGetExtension(), 0xff);
     pInfo->mExt[0xff] = 0;
     pInfo->mTime = (uint32_t)FUN_00932130(path.c_str(), 2);
 }
@@ -754,8 +756,8 @@ struct IMessageServer {
 void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5)
 {
     FilePath filePath;
-    FilePathCtor(&filePath, pPath);
-    if (wcsncmp(FilePathGetExtension(&filePath), L".cel", 4) != 0)
+    filePath.FilePathCtor(pPath);
+    if (wcsncmp(filePath.FilePathGetExtension(), L".cel", 4) != 0)
         return;
     cFileChangeMessage* pMsg = 0;
     void* pMem = operator_new(0x610, szNameSimulator, 0, 0, 0, 0);
@@ -852,7 +854,7 @@ void* SP_sAssetCreate(const wchar_t* pName, uint32_t p2, uint32_t p3, uint32_t p
     pAsset->mUnk0c = key.mGroup;
     pAsset->mUnk10 = key.mHash;
     pAsset->mSize = pKey->mSize;
-    pAsset->mpData = SP_LockedAlloc(pAsset, 0, 0, 0, 0, (int)pKey->mSize);
+    pAsset->mpData = g_16c8b44->SP_LockedAlloc((int)pKey->mSize, 0, 0, 0, 0, 0);
     pAsset->mpKey = pKey;
     pArray->mUnk[pArray->mCount] = (uint32_t)(uintptr_t)pAsset;
     ++pArray->mCount;
