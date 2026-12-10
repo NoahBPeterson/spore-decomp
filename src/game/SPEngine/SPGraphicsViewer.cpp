@@ -594,6 +594,17 @@ __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
     *(M16*)&mClipToWorldTransform = tmp;
 }
 
+static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsigned short y,
+                                             unsigned short w, unsigned short h)
+{
+    c->m_viewport.X = x;
+    c->m_viewport.Y = y;
+    c->m_viewport.Width = w;
+    c->m_viewport.Height = h;
+    c->m_viewport.MinZ = 0.0f;
+    c->m_viewport.MaxZ = 1.0f;
+}
+
 static inline void Viewer_SetViewport_7c4a60(cViewer* self, unsigned short x, unsigned short y,
                                              unsigned short w, unsigned short h)
 {
