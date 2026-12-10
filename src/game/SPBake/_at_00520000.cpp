@@ -203,20 +203,20 @@ struct Elem18 {
     uint32_t data[6];
 };
 Elem18* UninitCopy18(Elem18* first, Elem18* last, Elem18* dest);      // 0x00527b70
-Elem18* AllocAndCopy18(uint32_t n, Elem18* first, Elem18* last);      // 0x00527c10
 struct VectorElem18 : VectorBase_s0052_66f0<Elem18> {
     typedef Elem18 value_type;
     typedef uint32_t size_type;
+    Elem18* AllocAndCopy18(uint32_t n, Elem18* first, Elem18* last);      // 0x00527c10
     VectorElem18& operator=(const VectorElem18& x);
 };
 struct Elem1c {
     uint32_t data[7];
 };
 Elem1c* UninitCopy1c(Elem1c* first, Elem1c* last, Elem1c* dest);      // 0x00527a70
-Elem1c* AllocAndCopy1c(uint32_t n, Elem1c* first, Elem1c* last);      // 0x00527b10
 struct VectorElem1c : VectorBase_s0052_66f0<Elem1c> {
     typedef Elem1c value_type;
     typedef uint32_t size_type;
+    Elem1c* AllocAndCopy1c(uint32_t n, Elem1c* first, Elem1c* last);      // 0x00527b10
     VectorElem1c& operator=(const VectorElem1c& x);
 };
 Elem40* UninitCopy40(Elem40* first, Elem40* last, Elem40* dest);      // 0x00528330
@@ -340,13 +340,13 @@ int   RasterFill(void* r, int);                                    // rw::graphi
 void  RasterMip(void* r, void* data, int);                         // D3D9GetStreamedMipLevelSize
 void* TextureManager();                                            // 0x0067dd60
 void  ReleaseRaster(void*);                                        // 0x00402420
-void  FUN_00473810(int);
-void  FUN_00473dc0(int);
-void  FUN_0050d3c0(int);
+struct Vec3Array { void ResizeVec3Array(int n); };       // 0x00473810
+struct Pair8Vec { void ResizePair8Vec(uint32_t n); };   // 0x00473dc0
+struct SkinVec50d3c0 { void ResizeSkinVec(uint32_t n); };   // 0x0050d3c0
+struct PtrVec { void ResizePtrVec(uint32_t n); };     // 0x004cd3c0
+struct ArrF { uint32_t GetIndexArrF(int i); };           // 0x00467980
 void* FUN_0044e460(void* out, void* a, void* b);
 void* V3NormalizeSafe(void* out, void* in);                        // SP::normalized_safe
-int   FUN_00467980(int);
-void  FUN_004cd3c0(int);
 void  FUN_00533680(void*, void*, char);
 struct BoneWeightEntry {
     unsigned char   bone;       // +0x00
@@ -364,7 +364,6 @@ struct BoneWeightList {
     void Normalize(float param_2);              // 0x0052b170
     void CopyTop(int param_2);                  // 0x0052b220
 };
-void  FUN_0052ae30(uint32_t, const void*);
 struct VectorU32 {
     bool empty() const;                        // 0x00526430
 };
@@ -1301,21 +1300,21 @@ int LoadSkinnerMesh(int mesh, int md)
     int local_4c = (*(int*)(md + 0x20) - *(int*)(md + 0x1c)) / 0xc;
     int local_14 = (*(int*)(md + 0x48) - *(int*)(md + 0x44)) / 0x18;
     int local_50 = (*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3;
-    FUN_00473810(local_c + *local_10);
+    ((Vec3Array*)(md + 8))->ResizeVec3Array(local_c + *local_10);
     for (uint32_t k = 0; k < *local_10; k++) {
         uint32_t* src = (uint32_t*)(*(uint16_t*)((char*)local_10 + 10) * k + local_10[1]);
         uint32_t* dst = (uint32_t*)(*(int*)(md + 8) + (local_c + k) * 0xc);
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
     }
-    FUN_00473810(local_4c + *local_54);
+    ((Vec3Array*)(md + 0x1c))->ResizeVec3Array(local_4c + *local_54);
     for (uint32_t k = 0; k < *local_54; k++) {
         uint32_t* dst = (uint32_t*)((local_4c + k) * 0xc + *(int*)(md + 0x1c));
         char tmp[12];
         uint32_t* src = (uint32_t*)V3NormalizeSafe(tmp, (void*)(*(uint16_t*)((char*)local_54 + 10) * k + local_54[1]));
         dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
     }
-    FUN_00473dc0(local_50 + *local_28);
-    FUN_0050d3c0(*(int*)(md + 0x34) - *(int*)(md + 0x30) >> 3);
+    ((Pair8Vec*)(md + 0x30))->ResizePair8Vec(local_50 + *local_28);
+    ((SkinVec50d3c0*)(md + 0x44))->ResizeSkinVec((*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3);
     for (uint32_t k = 0; k < *local_28; k++) {
         uint32_t* src = (uint32_t*)(*(uint16_t*)(local_8 + 10) * k + *(int*)(local_8 + 4));
         uint32_t* dst = (uint32_t*)(*(int*)(md + 0x44) + (local_14 + k) * 0x18);
@@ -1333,19 +1332,18 @@ int LoadSkinnerMesh(int mesh, int md)
         *(uint32_t*)(base + 4 + (local_50 + k) * 8) = s2[1];
     }
     int pairv[2] = { 0, -1 };
-    FUN_0052ae30((uint32_t)(*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3, pairv);
-    (void)pairv;
+    ((PairVec*)(md + 0x124))->resize((uint32_t)(*(int*)(md + 0x34) - *(int*)(md + 0x30)) >> 3, *(const PairIF*)pairv);
     for (uint32_t b = 0; b < (uint32_t)((*(int*)(mesh + 0x20) - *(int*)(mesh + 0x1c)) / 0x8c); b++) {
         uint32_t* blk = (uint32_t*)(b * 0x8c + *(int*)(mesh + 0x1c));
         char ok = (char)MeshOp5(blk + 5);
         if (ok) {
             uint32_t cnt = *blk;
             int local_8c = (*(int*)(md + 0x5c) - *(int*)(md + 0x58)) >> 2;
-            FUN_004cd3c0(local_8c + cnt);
-            FUN_004cd3c0(local_8c + cnt);
-            FUN_004cd3c0(local_8c + cnt);
+            ((PtrVec*)(md + 0x58))->ResizePtrVec(local_8c + cnt);
+            ((PtrVec*)(md + 0x6c))->ResizePtrVec(local_8c + cnt);
+            ((PtrVec*)(md + 0x80))->ResizePtrVec(local_8c + cnt);
             for (uint32_t m = 0; m < cnt; m++) {
-                int idx = FUN_00467980(m);
+                int idx = ((ArrF*)blk)->GetIndexArrF(m);
                 *(int*)(*(int*)(md + 0x58) + (local_8c + m) * 4) = local_c + idx;
                 *(int*)(*(int*)(md + 0x6c) + (local_8c + m) * 4) = local_4c + idx;
                 *(int*)(*(int*)(md + 0x80) + (local_8c + m) * 4) = local_50 + idx;
