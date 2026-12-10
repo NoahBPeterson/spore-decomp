@@ -14,22 +14,26 @@
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
 extern "C" char g_13ef094[];
+extern "C" char g_13eb384[];
+extern "C" char g_1654c10[];
+extern "C" char* g_16c7aa4;
 extern "C" char g_148869c[];
 extern "C" char g_14886a0[];
 extern "C" char g_14886b0[];
 
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 struct Vector3 { float x, y, z; };
 struct cSPQuaternion { float x, y, z, w; };
 struct Matrix3 { float m[9]; void Assign(const Matrix3& other); };   // 0x0041cb40
 
-extern Vector3 g_zeroVec;          // 0x016c7284: (0,0,0)
-extern Matrix3 g_identityMatrix;   // 0x016c7304
-extern float   g_one;              // 0x01485720: 1.0f
-extern float   g_f700;             // 0x0142eae0: 700.0f
-extern float   g_f120;             // 0x013f1f04: 120.0f
+extern "C" Vector3 g_16c7284;          // 0x016c7284: (0,0,0)
+extern "C" Matrix3 g_16c7304;   // 0x016c7304
+extern "C" float   g_1485720;              // 0x01485720: 1.0f
+extern "C" float   g_142eae0;             // 0x0142eae0: 700.0f
+extern "C" float   g_13f1f04;             // 0x013f1f04: 120.0f
 
 void EASTL_allocator_deallocate(void* p);                          // 0x00f47380
 struct RBNode;
@@ -210,12 +214,12 @@ void  FUN_00eb62c0(void* tree, void* node, uint32_t flags);   // 0x00eb62c0
 // ---------------------------------------------------------------------------------------------
 cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void* pOwner)
 {
-	*(volatile void**)&mpVtbl1 = (void*)0x013eb384;   // cListenerBase subobject vtable
-	*(volatile void**)&mpVtbl2 = (void*)0x013ef094;   // SP::Audio::IEventModifier subobject vtable
+	*(volatile void**)&mpVtbl1 = (void*)g_13eb384;   // cListenerBase subobject vtable
+	*(volatile void**)&mpVtbl2 = (void*)g_13ef094;   // SP::Audio::IEventModifier subobject vtable
 	mnField0C = 0;
-	mpVtbl0 = (void*)0x014886b0;
-	mpVtbl1 = (void*)0x014886a0;
-	mpVtbl2 = (void*)0x0148869c;
+	mpVtbl0 = (void*)g_14886b0;
+	mpVtbl1 = (void*)g_14886a0;
+	mpVtbl2 = (void*)g_148869c;
 	mpOwner = pOwner;
 	if (pOwner != 0)
 		(*(void(__thiscall**)(void*))(*(char**)pOwner))(pOwner);
@@ -232,11 +236,11 @@ cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void
 	mn114 = 0;
 	mCurrentTransform.mModCount = 0;
 	mCurrentTransform.mFlags = 0;
-	mCurrentTransform.mOffset.x = g_zeroVec.x;
-	mCurrentTransform.mOffset.y = g_zeroVec.y;
-	mCurrentTransform.mOffset.z = g_zeroVec.z;
-	mCurrentTransform.mScale = g_one;
-	mCurrentTransform.mRotation.Assign(g_identityMatrix);
+	mCurrentTransform.mOffset.x = g_16c7284.x;
+	mCurrentTransform.mOffset.y = g_16c7284.y;
+	mCurrentTransform.mOffset.z = g_16c7284.z;
+	mCurrentTransform.mScale = g_1485720;
+	mCurrentTransform.mRotation.Assign(g_16c7304);
 	mCurrentTransform.mExtra = 0.0f;
 
 	// mDistanceSpline / mPitchSpline / mDirectionSpline / mOrientationSpline / mTrackSpline: clear each vector.
@@ -256,8 +260,8 @@ cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void
 	mTrackSpline.mValues.mpBegin = 0;      mTrackSpline.mValues.mpEnd = 0;      mTrackSpline.mValues.mpCapacity = 0;
 	mTrackSpline.mSlopes.mpBegin = 0;      mTrackSpline.mSlopes.mpEnd = 0;      mTrackSpline.mSlopes.mpCapacity = 0;
 
-	mf2E8 = g_f700;
-	mf2EC = g_f120;
+	mf2E8 = g_142eae0;
+	mf2EC = g_13f1f04;
 
 	mTree.mAnchor.mpNodeLeft = 0;
 	mTree.mAnchor.mpNodeParent = 0;
@@ -426,40 +430,35 @@ void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, cViewer* p
 	cSPTransform xform;
 	xform.mFlags = 0;
 	xform.mModCount = 0;
-	xform.mOffset = g_zeroVec;
-	xform.mScale = g_one;
-	xform.mRotation.Assign(g_identityMatrix);
+	xform.mOffset = g_16c7284;
+	xform.mScale = g_1485720;
+	xform.mRotation.Assign(g_16c7304);
 	UpdateTransform(&xform);
 	pViewer->SetBasis(&xform);
 
 	mn114 += deltaTicks;
 	float ratio = (float)mn114 / (float)mn110;
-	if (ratio > 1.0f)
-		ratio = 1.0f;
-	if (ratio < 0.0f)
-		ratio = 0.0f;
+	ratio = SseClamp(ratio, 0.0f, 1.0f);
 	float step = (float)deltaTicks / (float)mn110;
 
-	switch (mnMode)
+	if (mnMode == 2)
 	{
-	case 2:
 		mCamOffset.FUN_00eb3250(deltaTicks, ratio, mb108);
 		mOrientation.FUN_00eb6350(deltaTicks, ratio, mb108);
-		break;
-	case 3:
+	}
+	else if (mnMode == 3)
 	{
 		Vector3 track;
 		Vector3* pRes = mTrackSpline.Interpolate(&track, ratio);
-		mTrackPoint.x = pRes->x;
-		mTrackPoint.y = pRes->y;
-		mTrackPoint.z = pRes->z;
+		mTrackPoint = *pRes;
 		mSubjectPosition.FUN_00eb3490(deltaTicks, ratio, mb108);
-		break;
 	}
-	case 1:
+	else if (mnMode == 1)
+	{
 		UpdateInterpolation(step);
-		break;
-	default:
+	}
+	else
+	{
 		if (mnMode != 0)
 		{
 			mCameraTheta.FUN_00eb3340(deltaTicks, ratio, mb108);
@@ -469,7 +468,6 @@ void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, cViewer* p
 		mCamOffset.FUN_00eb3250(deltaTicks, ratio, mb108);
 		mOrientation.FUN_00eb6350(deltaTicks, ratio, mb108);
 		mSubjectPosition.FUN_00eb3490(deltaTicks, ratio, mb108);
-		break;
 	}
 
 	if (mFieldOfView.mCurrent == -1.0f && mFieldOfView.mTarget > 0.0f)
@@ -488,7 +486,7 @@ void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, cViewer* p
 	}
 
 	void* gamemode = SP::GetCurrentGameMode();
-	if (gamemode == (void*)0x01654c10 && *(int*)(*(char**)0x016c7aa4 + 0xcc) == 2)
+	if (gamemode == (void*)g_1654c10 && *(int*)(g_16c7aa4 + 0xcc) == 2)
 		Update();
 }
 
@@ -498,38 +496,32 @@ void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, cViewer* p
 void cGameCinematicsCameraController::BuildTrack(Vector3* points, int n, float ex, float ey, float ez)
 {
 	int count = n;
-	if (!(ex == g_zeroVec.x && ey == g_zeroVec.y && ez == g_zeroVec.z))
+	if (!(ex == g_16c7284.x && ey == g_16c7284.y && ez == g_16c7284.z))
 		count = n + 1;
 
 	mTrackSpline.mValues.resize(count);
 	mTrackSpline.mTimes.resize(count);
 	mTrackSpline.mSlopes.resize(count);
 
-	Vector3* values = mTrackSpline.mValues.mpBegin;
-	float*   times  = mTrackSpline.mTimes.mpBegin;
-	Vector3* slopes = mTrackSpline.mSlopes.mpBegin;
-
 	float denom = (float)(n - 1);
 	for (int i = 0; i < n; i++)
 	{
-		values[i] = points[i];
-		times[i] = (float)i / denom;
-		slopes[i] = g_zeroVec;
+		mTrackSpline.mValues.mpBegin[i] = points[i];
+		mTrackSpline.mTimes.mpBegin[i] = (float)i / denom;
+		mTrackSpline.mSlopes.mpBegin[i] = g_16c7284;
 	}
-	if (count > n)
+	if (!(ex == g_16c7284.x && ey == g_16c7284.y && ez == g_16c7284.z))
 	{
-		values[n].x = ex;
-		values[n].y = ey;
-		values[n].z = ez;
-		times[n] = g_one;
-		slopes[n] = g_zeroVec;
+		mTrackSpline.mValues.mpBegin[n].x = ex;
+		mTrackSpline.mValues.mpBegin[n].y = ey;
+		mTrackSpline.mValues.mpBegin[n].z = ez;
+		mTrackSpline.mTimes.mpBegin[n] = g_1485720;
+		mTrackSpline.mSlopes.mpBegin[n] = g_16c7284;
 	}
 
 	mTrackSpline.ComputeSlopes();
 
-	mTrackPoint.x = points[0].x;
-	mTrackPoint.y = points[0].y;
-	mTrackPoint.z = points[0].z;
+	mTrackPoint = points[0];
 }
 // ---------------------------------------------------------------------------
 // Restored by the gold7 check-in: the exact Owner::ClearItems (00eb66c0) from commit 8dd062dbc,

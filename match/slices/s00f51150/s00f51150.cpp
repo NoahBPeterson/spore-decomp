@@ -14,9 +14,9 @@
 
 struct F1 { float f; };
 
-extern F1 c13eb1bc, c1486110, c1488874, c1447a28, c1473c70, c145cff4, c145cff0,
-          c145cfec, c1447a08, c13ec4d0, c16c9058, c16c905c, c16c9060,
-          c1485720, c13f0620, c1485ac0, c147b9f0, c142eae0, c145cfe8;
+extern "C" F1 g_13eb1bc, g_1486110, g_1488874, g_1447a28, g_1473c70, g_145cff4, g_145cff0,
+          g_145cfec, g_1447a08, g_13ec4d0, g_16c9058, g_16c905c, g_16c9060,
+          g_1485720, g_13f0620, g_1485ac0, g_147b9f0, g_142eae0, g_145cfe8;
 
 struct Vec3 {
     float x, y, z;
@@ -29,9 +29,10 @@ struct Vec4 {
     Vec4(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 
-extern Vec3 gVec3Src;   // 0x015b0aac
-extern Vec4 gVec4Src;   // 0x015b0ab8
+extern "C" Vec3 g_15b0aac;   // 0x015b0aac
+extern "C" Vec4 g_15b0ab8;   // 0x015b0ab8
 
+extern "C" char g_13eb384[], g_13ef094[], g_148e810[], g_148e7fc[], g_148e7f8[], g_16c9174[];
 struct VCtor3 { void FUN_00f4f5a0(Vec3 v); };     // 0x00f4f5a0
 struct VCtor4 { void FUN_00f4fe50(Vec4 v); };     // 0x00f4fe50
 struct MCtor  { void FUN_0041cb40(void* src); };  // rw::math::fpu::Matrix33Template<float,0>::Matrix33Template 0x0041cb40
@@ -47,19 +48,19 @@ extern "C" void __fastcall FUN_00697960(void* self);   // 0x00697960  SP::cLocal
 void* C00f51150Stub::FUN_00f51150(void* param_2)
 {
     char* self = (char*)this;
-    float k260 = c13eb1bc.f;
+    float k260 = g_13eb1bc.f;
     float zero = 0.0F;
-    float k274 = c1486110.f;
+    float k274 = g_1486110.f;
     float f, g;
 
     // --- inlined base constructor: GB1 / GameRefCount vtable slots ---
-    *(volatile int*)(self + 4) = 0x13eb384;
-    *(volatile int*)(self + 8) = 0x13ef094;
+    *(volatile int*)(self + 4) = (int)g_13eb384;
+    *(volatile int*)(self + 8) = (int)g_13ef094;
     *(int*)(self + 0xc) = 0;
     // --- derived vtable ---
-    *(int*)(self + 0) = 0x148e810;
-    *(int*)(self + 4) = 0x148e7fc;
-    *(int*)(self + 8) = 0x148e7f8;
+    *(int*)(self + 0) = (int)g_148e810;
+    *(int*)(self + 4) = (int)g_148e7fc;
+    *(int*)(self + 8) = (int)g_148e7f8;
     *(unsigned char*)(self + 0x10) = 1;
     *(unsigned char*)(self + 0x11) = 0;
     *(unsigned char*)(self + 0x12) = 0;
@@ -110,19 +111,19 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x25c) = zero;
     *(float*)(self + 0x260) = k260;
 
-    f = c1488874.f;
+    f = g_1488874.f;
     *(float*)(self + 0x278) = f;
     *(float*)(self + 0x27c) = f;
     *(float*)(self + 0x280) = f;
     *(float*)(self + 0x284) = f;
     *(float*)(self + 0x288) = f;
 
-    *(float*)(self + 0x290) = c1447a28.f;
-    *(float*)(self + 0x294) = c1473c70.f;
-    *(float*)(self + 0x298) = c145cff4.f;
-    *(float*)(self + 0x29c) = c145cff0.f;
+    *(float*)(self + 0x290) = g_1447a28.f;
+    *(float*)(self + 0x294) = g_1473c70.f;
+    *(float*)(self + 0x298) = g_145cff4.f;
+    *(float*)(self + 0x29c) = g_145cff0.f;
 
-    f = c145cfec.f;
+    f = g_145cfec.f;
     *(float*)(self + 0x264) = zero;
     *(float*)(self + 0x268) = zero;
     *(float*)(self + 0x26c) = zero;
@@ -131,9 +132,9 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x28c) = zero;
     *(float*)(self + 0x2ac) = zero;
 
-    g = c1447a08.f;
+    g = g_1447a08.f;
     *(float*)(self + 0x2a0) = f;
-    f = c13ec4d0.f;
+    f = g_13ec4d0.f;
     *(float*)(self + 0x2b0) = g;
     *(float*)(self + 0x2a4) = f;
     *(float*)(self + 0x2a8) = f;
@@ -141,12 +142,12 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
 
     *(unsigned short*)(self + 0x2cc) = 0;
     *(unsigned short*)(self + 0x2ce) = 0;
-    *(float*)(self + 0x2d0) = c16c9058.f;
-    *(float*)(self + 0x2d4) = c16c905c.f;
-    *(float*)(self + 0x2d8) = c16c9060.f;
-    *(float*)(self + 0x2dc) = c1485720.f;
+    *(float*)(self + 0x2d0) = g_16c9058.f;
+    *(float*)(self + 0x2d4) = g_16c905c.f;
+    *(float*)(self + 0x2d8) = g_16c9060.f;
+    *(float*)(self + 0x2dc) = g_1485720.f;
 
-    ((MCtor*)(self + 0x2e0))->FUN_0041cb40((void*)0x16c9174);
+    ((MCtor*)(self + 0x2e0))->FUN_0041cb40((void*)g_16c9174);
 
     *(unsigned char*)(self + 0x304) = 1;
     *(int*)(self + 0x308) = 0;
@@ -155,22 +156,22 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
         ((IRefCount*)param_2)->AddRef();
     }
 
-    *(float*)(self + 0x310) = c1485720.f;
-    *(float*)(self + 0x314) = c13f0620.f;
+    *(float*)(self + 0x310) = g_1485720.f;
+    *(float*)(self + 0x314) = g_13f0620.f;
     *(unsigned char*)(self + 0x318) = 0;
     *(unsigned char*)(self + 0x319) = 0;
     *(unsigned char*)(self + 0x31a) = 0;
 
     FUN_00697960(self + 0x31c);
 
-    f = c1485ac0.f;
-    g = c1473c70.f;
+    f = g_1485ac0.f;
+    g = g_1473c70.f;
     *(float*)(self + 0x368) = f;
     *(float*)(self + 0x374) = f;
-    *(float*)(self + 0x378) = c147b9f0.f;
+    *(float*)(self + 0x378) = g_147b9f0.f;
     *(float*)(self + 0x36c) = g;
-    *(float*)(self + 0x37c) = c142eae0.f;
-    *(float*)(self + 0x370) = c1485720.f;
+    *(float*)(self + 0x37c) = g_142eae0.f;
+    *(float*)(self + 0x370) = g_1485720.f;
     *(unsigned char*)(self + 0x364) = 1;
     *(unsigned char*)(self + 0x365) = 1;
     *(int*)(self + 0x380) = 0x3e9;
@@ -186,16 +187,16 @@ void* C00f51150Stub::FUN_00f51150(void* param_2)
     *(float*)(self + 0x34) = zero;
     *(float*)(self + 0x38) = zero;
 
-    ((VCtor3*)(self + 0x3c))->FUN_00f4f5a0(gVec3Src);
-    ((VCtor4*)(self + 0x90))->FUN_00f4fe50(gVec4Src);
+    ((VCtor3*)(self + 0x3c))->FUN_00f4f5a0(g_15b0aac);
+    ((VCtor4*)(self + 0x90))->FUN_00f4fe50(g_15b0ab8);
 
-    f = c1485720.f;
+    f = g_1485720.f;
     *(float*)(self + 0x114) = f;
     *(float*)(self + 0x110) = f;
     *(float*)(self + 0x10c) = f;
     *(float*)(self + 0x108) = f;
 
-    f = c145cfe8.f;
+    f = g_145cfe8.f;
     *(unsigned char*)(self + 0xfc) = 0;
     *(unsigned char*)(self + 0xfd) = 0;
     *(float*)(self + 0x104) = zero;
