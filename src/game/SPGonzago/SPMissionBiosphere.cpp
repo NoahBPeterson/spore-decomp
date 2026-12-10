@@ -11,6 +11,7 @@ extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 extern "C" struct cPlayerGlobals_s00c4_c4b0* g_16e0d08;   // 0x016e0d08
 
+void operator delete(void*);   // 0x00f47380
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
@@ -960,7 +961,7 @@ void __fastcall FUN_00c4c790(cSPMissionBiosphere_s00c4_cb90* this_, int unused, 
         return;
     if ((u32)pCreature->GetEmpireID() != this_->mPoliticalID_24)
         return;
-    this_->UpdateEventLog(2, pCreature->mbFlag_b62 ? 0x03258f9a : 0x2e555b9b);
+    this_->UpdateEventLog(2, (-(int)pCreature->mbFlag_b62 & 0xd4d039ff) + 0x2e555b9b);
     Vec3 dir;
     float fValue = pCreature->mAnim_5a8.Compute(-1, 0, FUN_00b7e560(&dir), 0);
     pCreature->mAnim_5a8.SetValue(fValue);
