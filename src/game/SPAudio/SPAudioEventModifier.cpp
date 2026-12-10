@@ -298,7 +298,17 @@ struct SoundHashTable {
 namespace SP {
 namespace Audio {
 class cEventModifierPrimitiveFootTypeBase : public cEventModifierPrimitive_s00a3_8e40 { public:
-    ResponseCurve_s00a3_8e40 mCurves[10];    // +0x18 .. +0x2200
+    // ten curves, each 0x364 bytes, constructed in this order (retail unrolls the ten constructor calls)
+    ResponseCurve_s00a3_8e40 mCurve0;   // +0x18
+    ResponseCurve_s00a3_8e40 mCurve1;   // +0x37c
+    ResponseCurve_s00a3_8e40 mCurve2;   // +0x6e0
+    ResponseCurve_s00a3_8e40 mCurve3;   // +0xa44
+    ResponseCurve_s00a3_8e40 mCurve4;   // +0xda8
+    ResponseCurve_s00a3_8e40 mCurve5;   // +0x110c
+    ResponseCurve_s00a3_8e40 mCurve6;   // +0x1470
+    ResponseCurve_s00a3_8e40 mCurve7;   // +0x17d4
+    ResponseCurve_s00a3_8e40 mCurve8;   // +0x1b38
+    ResponseCurve_s00a3_8e40 mCurve9;   // +0x1e9c
     cEventModifierPrimitiveFootTypeBase(const char* name);   // 0xa39930
     virtual ~cEventModifierPrimitiveFootTypeBase();          // 0xa39770
     virtual void ModifyEventWithFootName(char* footName, Command_s00a3_8e40* cmd, int unused, char* dst, int cap);

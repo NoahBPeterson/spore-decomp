@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <string.h>
+#include <math.h>
 #include <new>
 #include "EA/Audio/ResponseCurve.h"
 #include "EA/Audio/Envelope.h"
@@ -222,45 +223,48 @@ void FloatVec::insert(float* pos, const float& value)
 void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
 {
     char* p = (char*)pos;
-    unsigned cap = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x14);
-    if (cap < count) {
-        unsigned oldn = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x14);
-        unsigned newcap = oldn * 2;
-        if (oldn == 0) newcap = 1;
-        unsigned total = oldn + count;
-        if (total < newcap) total = newcap;
-        char* dst = (total == 0) ? 0
-                   : (char*)f_00f473a0((int)(total * 0x14), "EASTL", 0, 0, kAllocFile, 0xd1);
-        char* mid = (char*)f_00951bb0(mpBegin, p, dst);
-        f_008f0640(mid, (char*)count, (void*)&value, p);
-        char* newend = (char*)f_00951bb0(p, mpEnd, (char*)mid + count * 0x14);
-        char* old = (char*)mpBegin;
-        if (old != 0 && old != (char*)mpFixed) f_00f47380(old);
-        mpBegin = (ResponseCurveData*)dst;
-        mpEnd = (ResponseCurveData*)newend;
-        mpCap = (ResponseCurveData*)(dst + total * 0x14);
-        return;
-    }
-    if (count == 0) return;
+    unsigned cap = (unsigned)(((char*)mpCap - (char*)mpEnd) / 0x14);   // room left
+    if (count <= cap) {
+        if (count == 0) return;
 
-    ResponseCurveData tmp = value;
-    char* end = (char*)mpEnd;
-    unsigned existing = (unsigned)(((char*)end - p) / 0x14);
-    if (count < existing) {
-        unsigned bytes = count * 0x14;
-        char* src = end - count * 0x14;
-        f_008f05f0((void*)&tmp, src, end, end);
-        mpEnd = (ResponseCurveData*)((char*)mpEnd + bytes);
-        f_00c50ad0(p, src, end);
-        f_00f96e70(p, p + bytes, (void*)&tmp);
+        ResponseCurveData tmp = value;
+        char* end = (char*)mpEnd;
+        unsigned existing = (unsigned)(((char*)end - p) / 0x14);
+        if (count < existing) {
+            unsigned bytes = count * 0x14;
+            char* src = end - count * 0x14;
+            char* copyEnd;   // CopyCells stores its destination end through its first argument
+            f_008f05f0((void*)&copyEnd, src, end, end);
+            mpEnd = (ResponseCurveData*)((char*)mpEnd + bytes);
+            f_00c50ad0(p, src, end);
+            f_00f96e70(p, p + bytes, (void*)&tmp);
+            return;
+        }
+        unsigned tail = count - existing;
+        f_008f0640(end, (char*)tail, (void*)&tmp, p);
+        mpEnd = (ResponseCurveData*)((char*)mpEnd + tail * 0x14);
+        char* copyEnd;
+        f_008f05f0((void*)&copyEnd, p, end, mpEnd);
+        mpEnd = (ResponseCurveData*)((char*)mpEnd + existing * 0x14);
+        f_00f96e70(p, end, (void*)&tmp);
         return;
     }
-    unsigned tail = count - existing;
-    f_008f0640(end, (char*)tail, (void*)&tmp, p);
-    mpEnd = (ResponseCurveData*)((char*)mpEnd + tail * 0x14);
-    f_008f05f0(p, p, end, mpEnd);
-    mpEnd = (ResponseCurveData*)((char*)mpEnd + existing * 0x14);
-    f_00f96e70(p, end, (void*)&tmp);
+
+    unsigned oldn = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x14);
+    unsigned newcap = oldn * 2;
+    if (oldn == 0) newcap = 1;
+    unsigned total = oldn + count;
+    if (total < newcap) total = newcap;
+    char* dst = (total == 0) ? 0
+               : (char*)f_00f473a0((int)(total * 0x14), "EASTL", 0, 0, kAllocFile, 0xd1);
+    char* mid = (char*)f_00951bb0(mpBegin, p, dst);
+    f_008f0640(mid, (char*)count, (void*)&value, p);
+    char* newend = (char*)f_00951bb0(p, mpEnd, (char*)mid + count * 0x14);
+    char* old = (char*)mpBegin;
+    if (old != 0 && old != (char*)mpFixed) f_00f47380(old);
+    mpBegin = (ResponseCurveData*)dst;
+    mpEnd = (ResponseCurveData*)newend;
+    mpCap = (ResponseCurveData*)(dst + total * 0x14);
 }
 
 // @ 0x00a1a4d0
@@ -301,11 +305,14 @@ bool EA::Audio::ResponseCurve::SetResponseCurveData(float const * pts, int n)
 {
     // clear() then resize(): the end pointer is rewound to begin and the vector re-grown
     // to n entries.
-    mResponseCurveDataArray.mpEnd = mResponseCurveDataArray.mpBegin;
-    FUN_00a1a500(this, (uint32_t)n);
+    ResponseCurveData* const first = mResponseCurveDataArray.mpBegin;
+    ResponseCurveData* const last = mResponseCurveDataArray.mpEnd;
+    copy_Rec20((const Rec20*)last, (const Rec20*)last, (Rec20*)first);   // erase(begin, end): nothing to move
+    mResponseCurveDataArray.mpEnd -= (last - first);
+    ((RcdVec*)this)->resize((unsigned)n);
 
-    // The retail body fills four entries per iteration with an identical block; the shape
-    // below is the same computation for one entry at a time.
+    // Each entry is { in, out, prevIn, prevOut, ratio }.  The ratio is 0 when |dOut| < 1e-10 and
+    // dOut/dIn when dIn > dOut * 1e-10; otherwise the entry is left as resize() zero-filled it.
     for (int32_t i = 0; i < n; ++i) {
         float in = pts[i * 2];
         float out = pts[i * 2 + 1];
@@ -318,15 +325,14 @@ bool EA::Audio::ResponseCurve::SetResponseCurveData(float const * pts, int n)
             prevOut = pts[i * 2 - 1];
         }
         float delta = out - prevOut;
+        float dIn = in - prevIn;
         float ratio;
-        if (delta != 0.0f) {
-            if (delta * 0.0000000001f < (in - prevIn))
-                ratio = delta / (in - prevIn);
-            else
-                ratio = delta;
-        } else {
+        if (1e-10 > fabs(delta))
             ratio = 0.0f;
-        }
+        else if (dIn > delta * 1e-10)
+            ratio = delta / dIn;
+        else
+            continue;
         ResponseCurveData* e = mResponseCurveDataArray.mpBegin + i;
         e->mfInputValue = in;
         e->mfOutputValue = out;

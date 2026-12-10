@@ -15,7 +15,7 @@ void* FUN_0042dee0(void* alloc, int size, int align, int flags); // @ 0x42dee0
 void  FUN_004098a0(void* dst, void* src);            // @ 0x4098a0
 int   FUN_0050f8b0(int a, int b, int c);             // @ 0x50f8b0
 void  FUN_00457450(int a, int b, void* c, char d);   // @ 0x457450
-void  FUN_00512050(int a, int b, int c, int d, char e); // @ 0x512050
+int*  FUN_00512050(int* out, int b, int c, int d, char e); // @ 0x512050
 void  FUN_0050eb40(int a, int b, int c);             // @ 0x50eb40
 void  FUN_00540e80(int a, int b, int c);             // @ 0x540e80
 void  FUN_005414d0(void* a, int b, int c, int d, char e); // @ 0x5414d0
@@ -156,7 +156,8 @@ void Obj::FUN_00541030(int* pos, unsigned int n, int* value)
         unsigned int rest = (v[1] - (int)pos) / 0xc;
         int* end = (int*)v[1];
         if (n < rest) {
-            FUN_00512050(0, v[1] + n * -0xc, v[1], v[1], 0);
+            int moved;
+            FUN_00512050(&moved, v[1] + n * -0xc, v[1], v[1], 0);
             v[1] = (int)(n * 0xc + v[1]);
             int* w = end;
             int* r = end + n * -3;

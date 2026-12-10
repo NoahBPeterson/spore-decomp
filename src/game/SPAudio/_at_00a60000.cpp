@@ -1367,7 +1367,9 @@ bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* o
         *cursor += 0x19;
         text = buf;
     } else if (kind == 2) {
-        if (*cursor == end)
+        // a NUL-terminated name: the symbol is made from where it starts, the cursor moves past its NUL
+        text = *cursor;
+        if (text == end)
             return false;
         while (**cursor != 0) {
             ++*cursor;
@@ -1377,10 +1379,11 @@ bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* o
         if (*cursor == end)
             return false;
         ++*cursor;
-        text = *cursor;
     } else if (kind == 3) {
-        text = *cursor + 4 + *(int*)*cursor;
-        *cursor = text;
+        // a length-prefixed name: the text follows the 4-byte length
+        char* start = *cursor;
+        text = start + 4;
+        *cursor = text + *(int*)start;
     } else {
         return false;
     }
@@ -1810,6 +1813,8 @@ void EapdAssetManager_s00a6_3dd0::ReleaseEntryNode(AssetEntry* node)
 
 // @ 0x00a642f0
 namespace EA { namespace Audio { namespace Eapd {
+// the entries the +0x34 tree points at start with a use count
+struct AssetRef { int mRefCount; };
 bool EapdAssetManager_s00a6_3dd0::ReleaseNodeAt34(uint32_t key)
 {
     bool ok = false;
@@ -1820,7 +1825,7 @@ bool EapdAssetManager_s00a6_3dd0::ReleaseNodeAt34(uint32_t key)
     if ((char*)this + 0x38 != val) {
         AssetEntry* entry = *(AssetEntry**)(val + 0x14);
         AssetEntry* saved = entry;
-        if (--entry->mKind10 == 0) {
+        if (--((AssetRef*)entry)->mRefCount == 0) {
             char* cur = *(char**)((char*)this + 0x3c);
             while (cur != (char*)this + 0x38) {
                 if (*(void**)(cur + 0x14) == (void*)saved) {
@@ -1982,8 +1987,10 @@ void EapdAssetManager_s00a6_3dd0::RearrangeLists()
 
     void* cur = *(void**)a44;
     while (cur != a44) {
+        // the node's callback (+0x8, cdecl, node on the stack) says what to do with it:
+        // 0 = drop it, 1 = move it to the other list; any other answer asks again
+        int r = ((int (__cdecl*)(void*))*(void**)((char*)cur + 8))(cur);
         void* next = *(void**)cur;
-        int r = ((int (__thiscall*)(void*))*(void**)((char*)cur + 8))(cur);
         if (r == 0) {
             void* v = *(void**)((char*)cur + 4);
             *(void**)v = next;
@@ -1993,15 +2000,20 @@ void EapdAssetManager_s00a6_3dd0::RearrangeLists()
             char* alloc = (char*)this + 0xc;
             void** vtbl = *(void***)alloc;
             ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
-        } else {
-            void* link = (char*)cur + 4;
+            cur = next;
+        } else if (r == 1) {
+            void* prev = *(void**)((char*)cur + 4);
+            *(void**)prev = next;
+            *(void**)((char*)next + 4) = prev;
+            *(void**)cur = 0;
+            *(void**)((char*)cur + 4) = 0;
             void* tail = *(void**)(a4c + 4);
-            *(void**)link = tail;
+            *(void**)((char*)cur + 4) = tail;
             *(void**)cur = a4c;
             *(void**)(a4c + 4) = cur;
             *(void**)tail = cur;
+            cur = next;
         }
-        cur = next;
     }
 }
 }}}  // namespace EA::Audio::Eapd

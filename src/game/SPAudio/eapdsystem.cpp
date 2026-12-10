@@ -390,9 +390,10 @@ struct InputIter {
 };
 
 struct HashNode {
-    uint32_t  mKey;
-    void*     mValue;
-    HashNode* mpNext;
+    uint32_t  mKey;       // +0x00
+    void*     mValue;     // +0x04
+    uint32_t  mValue2;    // +0x08  (the value is two words: nodes are 0x10 bytes)
+    HashNode* mpNext;     // +0x0c
 };
 
 struct RehashPolicy {                             // 0x0c bytes
