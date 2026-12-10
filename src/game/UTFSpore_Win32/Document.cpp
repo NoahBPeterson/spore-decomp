@@ -58,14 +58,14 @@ void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);               
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
-extern "C" int   AppendWStrCall(void* p, int n);                                       // 0x008e25d0
+extern "C" int   __fastcall AppendWStrCall(void* holder, int unused, const wchar_t* str, int n); // 0x008e25d0 (this in ecx)
 extern "C" void  Fn829110(void*, void*, void*, void*, void*);                          // 0x00829110
 extern "C" void  Fnac97a0(void*, void*, void*);                                        // 0x00ac97a0
 extern "C" void  Fn6782c0(void*, void*, void*);                                        // 0x006782c0
 extern "C" char  Fn8f9220(void* parser, void* stylesheet);                             // 0x008f9220
 extern "C" void  Fn8e2ae0();                                                           // 0x008e2ae0
-extern "C" void* Fn8e42d0_get(void* elem);                                             // 0x008e42d0
-extern "C" void  Fn8e3230(void* pos, void* val);                                       // 0x008e3230
+extern "C" void* __fastcall Fn8e42d0_get(void* elem);                                          // 0x008e42d0
+extern "C" void  __fastcall Fn8e3230(void* vec, int unused, void* pos, void* val);          // 0x008e3230 (this in ecx)
 extern "C" void* Fn8e3620(void* vec, void* val);                                       // 0x008e3620
 char __fastcall  Fn8e42c0(void* p);                                                    // 0x008e42c0
 extern "C" int   Fn8e2580(void* elem, const wchar_t* attr, const wchar_t* val);        // 0x008e2580
@@ -73,7 +73,7 @@ extern "C" void* Fn8f3900(void* self, int a, wchar_t* s);                       
 extern "C" void* Fn8f9db0(wchar_t* base);                                              // 0x008f9db0
 void*            Fn8e3fa0(void** out, wchar_t* base, wchar_t* rel);                    // 0x008e3fa0
 void             Fn8f3790(void* out, const void* first, const void* last, const void* key); // 0x008f3790
-void*            NodeInitCall(void* self, void* doc, int type);                        // 0x008e52b0
+void* __fastcall  NodeInitCall(void* self, int unused, void* doc, int type);              // 0x008e52b0 (this in ecx)
 void* __cdecl    AllocBlock(unsigned size, StackAllocator* a);                         // 0x008e2540
 
 static void FreeWCStr(char* begin, char* capacity)
@@ -745,7 +745,7 @@ void* __fastcall Fn8e2dd0(int* pThis, int param_2)
 
     pool->Init(0, 0, 0, 0, 0);
     if (param_2 != 0)
-        p[0x12] = (void*)AppendWStrCall((void*)param_2, -1);
+        p[0x12] = (void*)AppendWStrCall(p, 0, (const wchar_t*)param_2, -1);
     return p;
 }
 
@@ -1030,7 +1030,7 @@ void __fastcall Fn8e3660(void* pThis, void* elem)
                 s->AddRef();
             }
         } else {
-            Fn8e3230(end, &s);
+            Fn8e3230(&doc->mStylesheets, 0, end, &s);
         }
         if (s != 0)
             s->Release();
@@ -1118,7 +1118,7 @@ void Element::ReleaseChildren2()
 Element* Element::Ctor1(void* doc, const uint16_t* tag)
 {
     Element* self = this;
-    ((void (__thiscall*)(void*, void*, int))NodeInitCall)(self, doc, 1);
+    NodeInitCall(self, 0, doc, 1);
     self->vftable = (void*)g_vtbl_element;
     self->mChildNodes.link1 = &self->mChildNodes;
     self->mChildNodes.link0 = &self->mChildNodes;
