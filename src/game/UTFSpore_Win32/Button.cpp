@@ -942,14 +942,14 @@ ButtonDrawablePod* BasicFactory_ButtonDrawableStandard::CreateInstance(uint32_t,
     ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, "UTFWin/EA::UTFWinControls::ButtonDrawableStandard", heap);
     if (p != 0) {
-        p->mSerializableVtbl = (uint32_t)g_13fa72c;
+        p->mSerializableVtbl = 0x13fa72c;
         p->mRefCount = 0;
-        p->mButtonDrawableVtbl = (uint32_t)g_13fa72c;
+        p->mButtonDrawableVtbl = 0x13fa72c;
         p->mpImage = 0;
         p->mbTileable = 0;
-        p->mDrawableVtbl = (uint32_t)g_141788c;
-        p->mSerializableVtbl = (uint32_t)g_1417874;
-        p->mButtonDrawableVtbl = (uint32_t)g_141785c;
+        p->mDrawableVtbl = 0x141788c;
+        p->mSerializableVtbl = 0x1417874;
+        p->mButtonDrawableVtbl = 0x141785c;
     }
     return p;
 }
@@ -962,14 +962,14 @@ ButtonDrawablePod* BasicFactory_ButtonDrawableRadio::CreateInstance(uint32_t, vo
     ButtonDrawablePod* p = (ButtonDrawablePod*)AllocAligned(
         0x18, 4, "UTFWin/EA::UTFWinControls::ButtonDrawableRadio", heap);
     if (p != 0) {
-        p->mSerializableVtbl = (uint32_t)g_13fa72c;
+        p->mSerializableVtbl = 0x13fa72c;
         p->mRefCount = 0;
-        p->mButtonDrawableVtbl = (uint32_t)g_13fa72c;
+        p->mButtonDrawableVtbl = 0x13fa72c;
         p->mpImage = 0;
         p->mbTileable = 0;
-        p->mDrawableVtbl = (uint32_t)g_14178b0;
-        p->mSerializableVtbl = (uint32_t)g_1417874;
-        p->mButtonDrawableVtbl = (uint32_t)g_141785c;
+        p->mDrawableVtbl = 0x14178b0;
+        p->mSerializableVtbl = 0x1417874;
+        p->mButtonDrawableVtbl = 0x141785c;
     }
     return p;
 }
