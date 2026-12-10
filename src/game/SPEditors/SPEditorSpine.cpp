@@ -1920,7 +1920,9 @@ bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, cha
       SP::Circle* other = list->begin + j;
       float dx = point.x - other->x;
       float dy = point.y - other->y;
-      if (other->r - 1.5258789e-05f > SqrtSS(dx * dx + dy * dy))
+      float reach = other->r - 1.5258789e-05f;
+      float dist = SqrtSS(dx * dx + dy * dy);
+      if (reach > dist)
         break;
     }
     if (j == others) {
