@@ -6,6 +6,7 @@
 #include "SP/cModelWorld.h"
 #include "SP/cMWModelInternal.h"
 #include "SP/cModelInstance.h"
+#include "SP/cHierGrid.h"
 #include "cSPVector3.h"
 #include "cOccluder.h"
 #include "cSPBoundingBox.h"
@@ -196,7 +197,6 @@ struct ResHolder { ResInfo* Get(); };
 // ---- items of slice s00743b20 end
 
 // ---- items of slice s00744ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool  __stdcall Check434b0(void*);   // 0x007434b0
 struct EffectInner;
 struct EffectEntry {
     union {
@@ -260,6 +260,8 @@ struct cModelInstance_s0074_4ad0 {
     int  GetDeformationHandles(void* a, void* b);  // 0x0073d1e0 (cModelInstance::GetDeformationHandles)
     int  GetArenaResource();  // 0x0073d160 (cModelInstance::GetArenaResource)
     bool SelectMesh(int a, int b);
+    bool UpdatePickMesh(float* box);  // 0x007434b0 (cModelInstance::UpdatePickMesh)
+    bool PickLineWithHit(const float* a, const float* b, void* xf, float* out);  // 0x0073e080 (cModelInstance::PickLineWithHit)
     cModelInstance_s0074_4ad0* Init();
     void SetFlags(int a, int b);
     void Method742cf0(void* a);
@@ -313,7 +315,7 @@ struct IModelWorld_s0074_4ad0 {
     virtual void  GetRegionList(Model_s0074_4ad0*, void*);
     virtual void  StallUntilLoaded(Model_s0074_4ad0*);
 };
-void DequeInsert(int* self, unsigned count, int flag);  // 0x007457a0 (defined below; used by a stub's inline body)
+void __fastcall DequeInsert(int* self, int, unsigned count, int flag);  // 0x007457a0 (defined below; used by a stub's inline body)
 struct cModelWorld_s0074_4ad0 : IModelWorld_s0074_4ad0 {
     int   Getb20(Model_s0074_4ad0*);
     int   GetNumAnimations(Model_s0074_4ad0*);  // 0x00744790 (cModelWorld::GetNumAnimations)
@@ -415,12 +417,14 @@ void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flag
 extern float g_f162eb0c, g_f162eb10, g_f162eb14, g_f162ec38, g_f1485720; // 0x0162eb0c
 extern float g_f1537ab0, g_f1537ab4, g_f1537ab8, g_f13eb1bc, g_f140d674;
 extern float g_m162ec4c;                                             // 0x0162ec4c
-void Matrix3_Assign(void* dst, const void* src);                      // 0x0041cb40
-void cSPTransform_Assign(cSPTransform_s0074_5ac0* dst, const cSPTransform_s0074_5ac0* src); // 0x00537dc0
+// retail's Matrix33 / cSPTransform assignments are thiscall (this in ecx, source popped by the callee)
+struct Matrix3Raw { void Assign(const void* src); };          // 0x0041cb40
+static __forceinline void Matrix3_Assign(void* dst, const void* src) { ((Matrix3Raw*)dst)->Assign(src); }
+struct SPTransformRaw { void Assign(const void* src); };      // 0x00537dc0
+static __forceinline void cSPTransform_Assign(void* dst, const void* src) { ((SPTransformRaw*)dst)->Assign(src); }
 void BoundingBox_TransformBy(cSPBoundingBox_s0074_5ac0* box, const cSPTransform_s0074_5ac0* xf); // 0x00409dd0
 int  FUN_006ffbd0(const void* v, float r);                            // 0x006ffbd0
 int  cFrustumCull_FrustumTestSphere(void* self, const void* p, unsigned flags); // 0x00700120
-int  FUN_00511140(void* p);                                          // 0x00511140
 typedef bool (__cdecl *Compare24)(const P6&, const P6&);
 struct E20 { uint32_t flags; float x, y, z, w; };
 struct Node18 {
@@ -668,16 +672,28 @@ struct cSPTransform_s0074_8800 {
     unsigned short mFlags; unsigned short mModificationCount;
     Vec3 mTranslation; float mScale; float mRotation[9];
 };
-struct cSPBoundingBox_s0074_8800 { Vec3 mMin; Vec3 mMax; };
+struct cSPBoundingBox_s0074_8800 {
+    Vec3 mMin; Vec3 mMax;
+    cSPBoundingBox_s0074_8800() {}
+    cSPBoundingBox_s0074_8800(const cSPBoundingBox_s0074_8800& o);           // 0x00511140
+    void Transform(const void* xf);                                          // 0x00409dd0
+    bool Intersects(const cSPBoundingBox_s0074_8800& o) const;               // 0x00490330
+};
+struct cModelInstanceQ {
+    bool IntersectsSphere(const float* pos, const void* xf, bool flag);                // 0x0073f910
+    bool PickLine(const float* pos, float radius, const void* xf, bool flag);          // 0x0073f540
+    bool PickLineWithHit(const void* a, const void* b, const void* xf, void* out);     // 0x0073e080
+};
+static __forceinline int cModelInstance_IntersectsSphere(void* inst, const float* pos, const void* xf, bool b)
+{
+    return ((cModelInstanceQ*)inst)->IntersectsSphere(pos, xf, b);
+}
 void  translateTransform(void* out, void* a, const void* b);
-void  cSPTransform_Assign(void* dst, const void* src);
-void  cSPBoundingBox_Transform(cSPBoundingBox_s0074_8800* box, const void* xf);
-int   FUN_00490330(float* p);
-int   cModelInstance_IntersectsSphere(void* inst, const float* pos, const void* xf, bool b);
 struct CullModel_s0074_8800 {
     unsigned char pad0[0x0c];
     uint32_t mFlags;         // +0x0c
-    unsigned char pad10[0x4c - 0x10];
+    unsigned char mXform[0x38];   // +0x10 cSPTransform
+    unsigned char pad48[0x4c - 0x48];
     uint32_t mMaskA;         // +0x4c
     uint32_t mMaskB;         // +0x50
     unsigned char pad54[0x65 - 0x54];
@@ -813,13 +829,16 @@ struct cSPTransform_s0074_9370 {
     Vec3 mTranslation; float mScale; float mRotation[9];
 };
 int   FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out);
-int   FUN_0073e080(const void* a, const void* b, const void* xf, void* out);
 int   FUN_00744050(const void* a, const void* b, const void* xf, const void* box, void* out);
-int   cModelInstance_PickLine(void* inst, const float* pos, float r, const void* xf, bool b);
+static __forceinline int cModelInstance_PickLine(void* inst, const float* pos, float r, const void* xf, bool b)
+{
+    return ((cModelInstanceQ*)inst)->PickLine(pos, r, xf, b);
+}
 struct CMWModel {
     unsigned char pad0[0x04];
     uint32_t mFlags;         // +0x04
-    unsigned char pad8[0x44 - 0x08];
+    unsigned char mXform[0x38];   // +0x08 (the node's cSPTransform; node +0x10)
+    unsigned char pad40[0x44 - 0x40];
     uint32_t mMaskA;         // +0x44
     uint32_t mMaskB;         // +0x48
     unsigned char pad4c[0x5d - 0x4c];
@@ -1028,7 +1047,7 @@ extern const Mat3f gIdentity3;      // 0x0162ec4c
 extern const Vec3f gZeroVec3;       // 0x0162eb0c
 static __forceinline float Len3(const Vec3f& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 static __forceinline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
-__forceinline const float* ValFloat(Property* p);  // 0x0074b760 (defined below; used by a stub's inline body)
+__forceinline const float* ValFloat(Property* p);  // (defined below; used by a stub's inline body)
 void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
 {
     ModelRec* m = (ModelRec*)mdl;
@@ -1268,11 +1287,11 @@ struct cModelWorld_s0074_c260 {
     LoadQueue queue;            // +0x314
     uint32_t active[8][0x14];   // +0x318, stride 0x50 (first dword compared)
     bool ModelIsResidentInMemory(RefCounted* model);  // 0x0074c670 (cModelWorld::ModelIsResidentInMemory)
-    void __stdcall UpdateFromPropList(RefCounted* model, ModelEntry* entry, int idx, int z);   // 0x74b760 (free in orig)
+    void UpdateFromPropList(RefCounted* model, ModelEntry* entry, int idx, int z);   // 0x74b760 (cModelWorld::UpdateFromPropList, thiscall)
     void ScheduleForLoad(ModelEntry* entry, RefCounted* model, uint32_t a4, uint32_t a5);  // 0x0074c910 (cModelWorld::ScheduleForLoad)
     void Load74a920(RefCounted* model, ModelEntry* entry, int idx);   // 0x74a920
 };
-void __stdcall UpdateFromPropList(RefCounted* model, ModelEntry* entry, int idx, int z);
+
 struct JobW { char pad[0x20]; RefCounted* res; };
 struct cJobW {
     void Wait();        // 0x6926b0
@@ -1384,6 +1403,8 @@ struct cCookie {
   char padc4[0xcc - 0xc4];
   uint8_t mFlagCC;       // +0xcc
   void FUN_0073ab40(uint32_t v);   // 0x0073ab40
+  bool UpdatePickMesh(float* box);   // 0x007434b0
+  bool QueryAllocator(void** a, void** b, void** c, void** d, void** e, void** f, void** g);   // 0x0073b980
 };
 struct CookieRef {
   cCookie* p;
@@ -2531,10 +2552,8 @@ struct NodeRunThunk {
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void FUN_007760a0(int a, int b, int c, int d, int e, void* f);        // 0x007760a0
-int  SP_CreateModelInstance(unsigned a, int b, void* c);              // 0x00754ba0
-int  FUN_007454f0(int x);                                            // 0x007454f0
-int  FUN_007434b0(int x);                                            // 0x007434b0
-void FUN_0073b980(void* a, void* b, void* c, void* d, void* e, void* f, void* g); // 0x0073b980
+struct AutoRefSlot { void* p; void* Release(); };  // 0x007454f0 (AutoRef::Release: drops the held ref, returns the slot)
+extern "C" uint32_t* __fastcall VariantTypeTraits_Key_GetTPTR_00454b10(void* variantData);
 struct SlotObj_s0074_5ac0 { void F(int idx, void* handle); };
 struct ObjD8_s0074_5ac0 { void G(void* info); };
 struct MWInternal_s0074_5ac0 {
@@ -2578,12 +2597,9 @@ struct SlotObj_s0074_5ac0 {
 // ---- items of slice s00745ac0 end
 
 // ---- items of slice s007469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void cHierGrid_Shutdown(void* grid);                                            // 0x00704060
-void cHierGrid_Init(void* grid, void* bounds, float size, int a, int b);        // 0x00704260
 void FUN_00745560(void* out, int a, int b, int c, int d, int e, int f, int g, int h, int i); // 0x00745560
-int  FUN_007c4510(int a, float b, void* c, void* d);                           // 0x007c4510
-void FUN_007453d0(void* p);                                                    // 0x007453d0
-int  FUN_007454f0(int a, int b);                                               // 0x007454f0
+char __fastcall FUN_007c4510(void* viewer, int, float x, float y, void* outA, void* outB);  // 0x007c4510 (ret 0x10; edx unused)
+extern "C" void FUN_00743b20();
 int  SP_GetPropertyAsIntArray(void* props, uint32_t key, int* count, int* data); // 0x0051e5e0
 void DrawRecord_CtorProto(void* owner);
 // ---- items of slice s007469b0 end
@@ -2597,7 +2613,8 @@ void* operator_new(uint32_t n, const char* name, int a, int b, const char* file,
 struct CullModel_s0074_7920 {
     unsigned char pad0[0x0c];
     uint32_t mFlags;         // +0x0c
-    unsigned char pad10[0x4c - 0x10];
+    unsigned char mXform[0x38];   // +0x10 cSPTransform
+    unsigned char pad48[0x4c - 0x48];
     uint32_t mMaskA;         // +0x4c
     uint32_t mMaskB;         // +0x50
     unsigned char pad54[0x65 - 0x54];
@@ -2617,10 +2634,11 @@ struct CullModel_s0074_7920 {
 // ---- items of slice s00747920 end
 
 // ---- items of slice s00748800 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int   ComposeTransforms(void* xf);
-int   FUN_0073e080(float* a, int b, void* c, int d);
-int   FUN_006ba870(int a);
-struct PickSrc { unsigned short f0, f1; float a, b, c; int d; float rot[9]; };
+struct PickSrc {
+    unsigned short f0, f1; float a, b, c; int d; float rot[9];
+    void Accumulate(const void* xf);   // 0x0040ccb0
+    void Apply(const float* v);        // 0x006ba870
+};
 // ---- items of slice s00748800 end
 
 // ---- items of slice s0074a290 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2792,22 +2810,21 @@ struct Vec8Ins {
 extern void* g_mwFreeList_162ed38;      // 0x0162ed38 (clip-map node free list)
 extern void* g_mwFreeList_162ed18;      // 0x0162ed18 (model free list)
 extern "C" void* eastl_copydispatch_copy_intrusive(void*, void*, void*);  // 0x006f43e0
-extern "C" void  DestroyRange_mw(void* a, void* b);                   // 0x0070f520
-extern "C" void  SortWithCmp_mw(void* range, void* cmp);              // 0x0073bd60
+// thiscall members: ecx = the vector / list object, the callee pops its arguments
+struct VecBaseMw { void DestroyRange(void* first, void* last); };         // 0x0070f520
+struct Model47Mw { void Collect(void* range, void* cmp); };               // 0x0073bd60
 extern "C" int   Cmp_mw(void* a, void* b);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
-extern "C" void  FinishBackgroundLoad_mw(void* self, void* entry);    // 0x00751560
-extern "C" int  ChunkFind_lq(void* p, void* a, void* b);              // 0x00745560
-extern "C" void StartFeedbackJobs_lq(void* self, void** range);       // 0x0074fea0
-extern "C" void helper_50180_lq(void* dst, void* a);                  // 0x00750180
-extern "C" void cHierGrid_ctor_cw(void* p);                            // 0x00703ce0
+void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
+struct FeedbackJobsLq { bool Start(void** range); };                      // 0x0074fea0
+void __fastcall helper_50180_00750180(void* self, int, void* p, uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3);  // 0x00750180 (ret 0x14)
 extern "C" void __stdcall eh_vec_ctor_cw(void* p, unsigned sz, int n,
                                    void* ctor, void* dtor);                // 0x011e0b85
 extern "C" void Small7_Init_cw(void* p);                               // 0x007453a0
 extern "C" void Small7_Dtor_cw(void* p);                               // 0x007445a0
 extern "C" void IPtrVec_Ctor_cw(void* p);                              // 0x006e5790
 extern "C" void IPtrVec_Dtor_cw(void* p);                              // 0x0041e640
-extern "C" void cLoadQueue_ctor_cw(void* p);                           // 0x00753880
+struct cLoadQueueRaw { void Ctor(); };                              // 0x00753880 (thiscall constructor)
 extern float g_f1470f1c;   // 0x01470f1c = 2.0
 extern float g_f1473c70;   // 0x01473c70
 extern float g_f1471064;   // 0x01471064 = 0.5
@@ -3852,7 +3869,7 @@ bool cModelWorld_s0074_4ad0::CheckFlag(Model_s0074_4ad0* model, int a)
     cMWModelInternal_s0074_4ad0* m = model ? static_cast<cMWModelInternal_s0074_4ad0*>(model) : 0;
     cModelInstance_s0074_4ad0* p = *(cModelInstance_s0074_4ad0**)((char*)m + 0xac);
     if (p) {
-        if (Check434b0((void*)a))
+        if (p->UpdatePickMesh((float*)a))
             return true;
     }
     return false;
@@ -4118,7 +4135,7 @@ int* DequeIter::Advance(int n)
 }
 
 // @ 0x007457a0
-void DequeInsert(int* self, unsigned count, int flag)
+void __fastcall DequeInsert(int* self, int, unsigned count, int flag)
 {
     int* begin = (int*)self[5];
     int n = (self[9] - (int)begin) >> 2;
@@ -4340,7 +4357,7 @@ DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
     self->mPos.y = g_f162eb10;
     self->mPos.z = g_f162eb14;
     self->mScale = g_f1485720;
-    Matrix3_Assign(self->mRotation, &g_f162ec38);
+    Matrix3_Assign(self->mRotation, &g_m162ec4c);
     self->mR0 = 0;
     self->mR1 = 0;
     self->mR2 = 0;
@@ -4489,10 +4506,10 @@ void __fastcall FUN_007462b0(void* self, int unused, void* handle, MaterialCommi
 }
 
 // @ 0x00746360
-void cModelWorld_GetHull(void* self, HullQuery* out)
+void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* out)
 {
-    (*(void(__thiscall**)(void*, HullQuery*))((char*)(*(void**)self) + 0x58))(self, out);
-    unsigned char* p = (unsigned char*)out - 8;
+    (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
+    cModelNode* p = handle ? (cModelNode*)((char*)handle - 8) : 0;
     out->mKey = 0;
     out->mType = 0;
     out->m0 = 0;
@@ -4502,26 +4519,44 @@ void cModelWorld_GetHull(void* self, HullQuery* out)
     if (out->mInst) {
         void* q = out->mInst;
         out->mInst = 0;
-        (*(void(__thiscall**)(void*, int))((char*)(*(void**)q) + 4))(q, 1);
+        (*(void(__thiscall**)(void*))((char*)(*(void**)q) + 4))(q);
     }
-    if (*(void**)(p + 0xac) == 0 && *(void**)(p + 0x98) != 0) {
-        VariantKey variant;
-        memset(&variant, 0, sizeof(variant));
-        int ok = (*(int(__thiscall**)(void*, uint32_t, void*))
-                  ((char*)(**(void***)(p + 0x98)) + 0x24))(*(void**)(p + 0x98), 0xf9efc0, &variant);
-        if (ok) {
-            // resolved resource key
-            SP_CreateModelInstance(variant.a, variant.c == -1 ? 0 : variant.c, (void*)FUN_007454f0(0));
+    if (p->mCookie2 == 0 && p->mProps != 0) {
+        void* variant[4] = { 0, 0, 0, 0 };
+        if ((*(bool(__thiscall**)(void*, uint32_t, void*))
+                  ((char*)(**(void***)&p->mProps) + 0x24))(p->mProps, 0xf9efc0, variant)) {
+            uint32_t* key = VariantTypeTraits_Key_GetTPTR_00454b10(variant[0]);
+            uint32_t a = key[0];
+            uint32_t c = key[2];
+            if (c == 0xffffffffu)
+                c = 0;
+            CookieRef ref;
+            CreateModelInstance(a, c, &ref, 0);
+            if (ref.p) {
+                uint32_t* anim = (uint32_t*)((char*)p + 0xb4);
+                int i = 0;
+                while (i < 6 && anim[i] != 0)
+                    ++i;
+                if (i == 6)
+                    return;
+                ((CookieRef*)&p->mCookie2)->operator=(ref);
+                FUN_007453d0(((AutoRefSlot*)&anim[i])->Release(), ref.p, p->mCreateFlags);
+                ref.p->FUN_0073ab40(anim[i]);
+                *((uint8_t*)p + 0xd0) = (uint8_t)i;
+            }
         }
     }
-    if (*(void**)(p + 0xac) != 0 || *(void**)(p + 0x9c) != 0) {
-        FUN_007434b0(0);
+    cCookie* inst = p->mCookie2;
+    if (inst == 0)
+        inst = p->mCookie;
+    if (inst) {
+        inst->UpdatePickMesh(0);
         if (out->mInst) {
             void* q = out->mInst;
             out->mInst = 0;
-            (*(void(__thiscall**)(void*, int))((char*)(*(void**)q) + 4))(q, 1);
+            (*(void(__thiscall**)(void*))((char*)(*(void**)q) + 4))(q);
         }
-        FUN_0073b980(&out->mKey, &out->mType, &out->m0, &out->m1, &out->m2, &out->m3, &out->mInst);
+        inst->QueryAllocator((void**)&out->mKey, (void**)&out->mType, &out->m0, &out->m1, &out->m2, &out->m3, &out->mInst);
     }
 }
 
@@ -4550,7 +4585,7 @@ int cModelWorld_GetRuntimeModel(void* self, void* handle, int* params)
     unsigned char* q = (unsigned char*)p;
     if (*(void**)(q + 0x9c) != 0) {
         float rot[9];
-        Matrix3_Assign(rot, &g_f162ec38);
+        Matrix3_Assign(rot, &g_m162ec4c);
         FUN_007760a0(*(int*)(q + 0x9c), (int)handle, params[0], params[1], params[2], rot);
         return 0;
     }
@@ -4558,13 +4593,14 @@ int cModelWorld_GetRuntimeModel(void* self, void* handle, int* params)
 }
 
 // @ 0x007466e0
-int FUN_007466e0(void* self, void* handle)
+int __fastcall FUN_007466e0(void* self, int, void* handle, float* box)
 {
     (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
     ModelInternal* p = handle ? (ModelInternal*)((char*)handle - 8) : 0;
-    if (*(void**)((char*)p + 0x9c) == 0)
+    cModelInstance_s0074_4ad0* inst = *(cModelInstance_s0074_4ad0**)((char*)p + 0x9c);
+    if (inst == 0)
         return 0;
-    if (!FUN_007434b0((int)handle))
+    if (!inst->UpdatePickMesh(box))
         return 0;
     if (!((*(uint32_t*)((char*)p + 0xc) >> 9) & 1)) {
         HullModel* h = (HullModel*)*(void**)((char*)p + 0xac);
@@ -4668,7 +4704,7 @@ void CModelWorld::SetWorldBounds(Vec3 bounds[2], float param_3, float param_4)
     if (sy > dim) dim = sy;
     if (sz > dim) dim = sz;
     if (*(void**)(b + 0x140) != *(void**)(b + 0x13c))
-        cHierGrid_Shutdown(b + 0x118);
+        ((SP::cHierGrid*)(b + 0x118))->Shutdown();
     for (unsigned char* n = *(unsigned char**)(b + 0x19c); n != b + 0x19c; n = *(unsigned char**)n)
         *(int*)(n + 0x120) = -1;
     if (bounds[0].x <= bounds[1].x) {
@@ -4680,7 +4716,7 @@ void CModelWorld::SetWorldBounds(Vec3 bounds[2], float param_3, float param_4)
         int lvl = i0 < 0 ? 0 : i0;
         int lv2 = i1 < 7 ? i1 : 7;
         if (lv2 < lvl) lv2 = lvl;
-        cHierGrid_Init(b + 0x118, bounds, dim, lvl, lv2);
+        ((SP::cHierGrid*)(b + 0x118))->Init(*(const cSPVector3*)bounds, dim, lvl, lv2);
     }
 }
 
@@ -4752,31 +4788,41 @@ int FUN_00746cc0(int self, int key)
 }
 
 // @ 0x00746cf0
-int FUN_00746cf0(int self, int a, float b)
+struct PickQuery_00746cf0 {
+    int mZero[4];
+    void* mCallback;
+    uint8_t mKind;
+    uint8_t mFlag;
+};
+bool __fastcall FUN_00746cf0(void* self, int, float x, float y, void* viewer)
 {
+    uint8_t any = 0;
     int hit = 0;
     float best = 0.0f;
-    int vec24[3], vec30[3];
-    memset(vec24, 0, 12);
-    memset(vec30, 0, 12);
-    FUN_007c4510(a, b, vec30, vec24);
-    int n = *(int*)(self + 0x14);
-    if (n != self + 0x10) {
-        do {
-            void* obj = *(void**)(n + 0x14);
-            if (*((char*)obj + 0x24) != 0) {
-                int r = (*(int(__thiscall**)(void*, void*, void*, float*, void*))
-                         (((char*)(*(void**)obj) + 0x28)))(obj, vec30, vec24, &b, 0);
-                if (r && best < b) { best = b; hit = r; }
-            }
-            n = 0;
-        } while (0);
-        if (hit) {
-            if (!(*(uint32_t*)(hit + 4) & 0x40)) *(uint32_t*)(hit + 4) |= 0x40;
-            else *(uint32_t*)(hit + 4) &= ~0x40;
+    float dist;
+    int vecA[3], vecB[3];
+    FUN_007c4510(viewer, 0, x, y, vecA, vecB);
+    PickQuery_00746cf0 query;
+    query.mZero[0] = query.mZero[1] = query.mZero[2] = query.mZero[3] = 0;
+    query.mKind = 4;
+    query.mFlag = any;
+    query.mCallback = (void*)FUN_00743b20;
+    char* end = (char*)self + 0x10;
+    for (char* n = *(char**)((char*)self + 0x14); n != end; n = (char*)RBTreeIncrement(n)) {
+        void* obj = *(void**)(n + 0x14);
+        if (*((char*)obj + 0x24) != 0) {
+            int r = (*(int(__thiscall**)(void*, void*, void*, float*, void*))
+                     (*(char**)obj + 0x28))(obj, vecA, vecB, &dist, &query);
+            if (r && dist > best) { best = dist; hit = r; }
+            any = 1;
         }
     }
-    return hit != 0;
+    if (hit) {
+        uint32_t* flags = (uint32_t*)(hit + 4);
+        if (!((*flags >> 6) & 1)) *flags |= 0x40;
+        else *flags &= ~0x40u;
+    }
+    return any != 0;
 }
 
 // @ 0x00746de0
@@ -4791,7 +4837,7 @@ Rec48::Rec48()
     pos.y = g_f162eb10;
     pos.z = g_f162eb14;
     scale = g_f1485720;
-    rot.Assign(&g_f162ec38);
+    rot.Assign(&g_m162ec4c);
     f = 1;
 }
 
@@ -4813,7 +4859,7 @@ void FUN_00746e50(void* self, void* owner)
     *(float*)(b + 0xec) = g_f162eb10;
     *(float*)(b + 0xf0) = g_f162eb14;
     *(float*)(b + 0xf4) = g_f1485720;
-    Matrix3_Assign(b + 0xf8, &g_f162ec38);
+    Matrix3_Assign(b + 0xf8, &g_m162ec4c);
     *(float*)(b + 0x11c) = g_f1485720;
     *(int*)(b + 0x120) = -1;
     *(unsigned char*)(b + 0x128) = 0;
@@ -4989,8 +5035,7 @@ void FUN_00747340(int param_1)
                     int src = *(int*)(b + 0x9c + idx * 4);
                     if (src == 0) break;
                     if (local[idx] == 0) {
-                        int v = FUN_007454f0(src, *(int*)(b + 0x138));
-                        FUN_007453d0((void*)v);
+                        FUN_007453d0(((AutoRefSlot*)&local[idx])->Release(), (cCookie*)src, *(uint32_t*)(b + 0x138));
                     }
                 }
             }
@@ -5010,11 +5055,15 @@ void FUN_00747340(int param_1)
             }
         }
     }
+    int slotIndex = 0;
     for (int i = 0; i < 6; ++i) {
         if (*(int*)(b + 0x9c + i * 4) != 0) {
-            *(char*)(b + 0xcc + i) = 0;
-            int v[6] = {0, 0, 0, 0, 0, 0};
-            FUN_007453d0((void*)v);
+            *(char*)(b + 0xcc + i) = (char)slotIndex;
+            cCookie* ck = *(cCookie**)(b + 0x9c + i * 4);
+            uint32_t* slot = (uint32_t*)(b + 0xb4 + i * 4);
+            FUN_007453d0(((AutoRefSlot*)slot)->Release(), ck, *(uint32_t*)(b + 0x138));
+            ck->FUN_0073ab40(*slot);
+            ++slotIndex;
         }
     }
 }
@@ -5194,7 +5243,7 @@ void FUN_00747980(int* d, int* entry)
     RCObj* o = (RCObj*)entry[1];
     if (o) (*(void(__thiscall**)(RCObj*))(*(void**)o))(o);
     if (d[1] <= (int)((unsigned)(d[9] - *d) >> 2) + 1)
-        DequeInsert(d, 1, 1);
+        DequeInsert(d, 0, 1, 1);
     void* blk = operator_new(0xe0, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     *(void**)(d[9] + 4) = blk;
@@ -5518,8 +5567,8 @@ int FilterModelSphere(CullModel_s0074_7920* model, float* pos, SphereArg* arg)
     local.mTranslation.y = g_f162eb10;
     local.mTranslation.z = g_f162eb14;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    Matrix3_Assign(local.mRotation, &g_m162ec4c);
+    cSPTransform_Assign(&local, model->mXform);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
         local.mModificationCount++;
         local.mScale = g_f1485720;
@@ -5554,8 +5603,8 @@ int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
     local.mTranslation.y = g_f162eb10;
     local.mTranslation.z = g_f162eb14;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    Matrix3_Assign(local.mRotation, &g_m162ec4c);
+    cSPTransform_Assign(&local, model->mXform);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
         local.mModificationCount++;
         local.mScale = g_f1485720;
@@ -5593,10 +5642,9 @@ int FilterModelSphere2(CullModel_s0074_8800* model, float* pos, SphereArg* arg)
         return cModelInstance_IntersectsSphere(model->mInst2, pos, tmp, true) == 0;
     }
     if (b != 0 && model->mBoxMinX <= model->mBoxMaxX) {
-        cSPBoundingBox_s0074_8800 box;
-        FUN_00511140(&model->mBoxMinX);
-        cSPBoundingBox_Transform(&box, model->mTransform);
-        return FUN_00490330(pos) == 0;
+        cSPBoundingBox_s0074_8800 box(*(const cSPBoundingBox_s0074_8800*)&model->mBoxMinX);
+        box.Transform(model->mXform);
+        return !box.Intersects(*(const cSPBoundingBox_s0074_8800*)pos);
     }
     return 0;
 }
@@ -5612,17 +5660,17 @@ int FUN_00748ad0(float* a, int b, unsigned short* src, int param_4, int param_5,
     local.c = *(float*)(src + 6);
     local.d = *(int*)(src + 8);
     memcpy(local.rot, src + 10, sizeof(local.rot));
-    ComposeTransforms((void*)(model + 0xe4));
+    local.Accumulate((void*)(model + 0xe4));
+    void* inst = *(void**)(model + 0x9c + idx * 4);
     if (radius <= 0.0f) {
-        if (FUN_0073e080(a, b, &local, param_8)) return 1;
+        if (((cModelInstanceQ*)inst)->PickLineWithHit(a, (const void*)b, &local, (void*)param_8)) return 1;
     } else {
         local.f0 |= 4;
         local.f1++;
         local.a += -a[0];
         local.b += -a[1];
         local.c += -a[2];
-        FUN_006ba870(param_5);
-        void* inst = *(void**)(model + 0x9c + idx * 4);
+        local.Apply((const float*)param_5);
         if (cModelInstance_IntersectsSphere(inst, (float*)param_4, &local, false)) return 1;
     }
     return 0;
@@ -5677,8 +5725,8 @@ int FindModelsInFrustum(const void* frustumA, const void* frustumB, CMWModel* mo
     local.mTranslation.y = g_f162eb10;
     local.mTranslation.z = g_f162eb14;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    Matrix3_Assign(local.mRotation, &g_m162ec4c);
+    cSPTransform_Assign(&local, model->mXform);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
         local.mModificationCount++;
         local.mScale = g_f1485720;
@@ -5701,12 +5749,12 @@ int FindModelsInFrustum(const void* frustumA, const void* frustumB, CMWModel* mo
         }
         char tmp[56];
         translateTransform(tmp, model->mTransform, &local);
-        if (FUN_0073e080(frustumA, frustumB, tmp, out) != 0) return 0;
+        if (((cModelInstanceQ*)model->mInst2)->PickLineWithHit(frustumA, frustumB, tmp, out) != 0) return 0;
         return 0;
     }
     char tmp[56];
     translateTransform(tmp, model->mTransform, &local);
-    if (FUN_0073e080(frustumA, frustumB, tmp, out) != 0) return 0;
+    if (((cModelInstanceQ*)model->mInst1)->PickLineWithHit(frustumA, frustumB, tmp, out) != 0) return 0;
     return 0;
 }
 
@@ -5730,8 +5778,8 @@ int PickAgainstModel(float* pos, float radius, CMWModel* model, FilterArg* arg)
     local.mTranslation.y = g_f162eb10;
     local.mTranslation.z = g_f162eb14;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    Matrix3_Assign(local.mRotation, &g_m162ec4c);
+    cSPTransform_Assign(&local, model->mXform);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
         local.mModificationCount++;
         local.mScale = g_f1485720;
@@ -5775,8 +5823,8 @@ int FUN_0074a070(float* pos, CMWModel* model, FilterArg* arg)
     local.mTranslation.y = g_f162eb10;
     local.mTranslation.z = g_f162eb14;
     local.mScale = g_f1485720;
-    Matrix3_Assign(local.mRotation, &g_f162ec38);
-    cSPTransform_Assign(&local, model->mTransform);
+    Matrix3_Assign(local.mRotation, &g_m162ec4c);
+    cSPTransform_Assign(&local, model->mXform);
     if (((model->mFlags >> 7) & 1) || (arg->f & 2)) {
         local.mModificationCount++;
         local.mScale = g_f1485720;
@@ -7868,7 +7916,7 @@ void cEffectsRenderer_RenderMainEffectsLayer(void* self)
 }  // namespace SP
 
 // @ 0x00753270
-void FUN_00753270(void* self, LoadEntry_mw* entry)
+void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
 {
   MwModel_mw* model = entry->mpModel;
   if (model != 0)
@@ -7893,9 +7941,9 @@ void FUN_00753270(void* self, LoadEntry_mw* entry)
         continue;
 
       void* endRec = eastl_copydispatch_copy_intrusive(scratch, scratch, vec);
-      DestroyRange_mw(endRec, scratch);
+      ((VecBaseMw*)scratch)->DestroyRange(endRec, scratch);
       // Sorting the collected range with the model comparator.
-      SortWithCmp_mw(&scratch[0], (void*)Cmp_mw);
+      ((Model47Mw*)*list)->Collect(&scratch[0], (void*)Cmp_mw);
 
       void** p   = (void**)scratch[0];
       void** end = (void**)scratch[1];
@@ -7903,7 +7951,7 @@ void FUN_00753270(void* self, LoadEntry_mw* entry)
         (*(void(__thiscall**)(void*))(*(void***)obj + 0x34))(*p);
 
         if (entry->m1c == 0 || entry->mpJob != job) {
-          DestroyRange_mw(scratch[0], scratch[1]);
+          ((VecBaseMw*)scratch)->DestroyRange(scratch[0], scratch[1]);
           if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
             operator_delete__(scratch[0]);
           if (job != 0)
@@ -7915,8 +7963,8 @@ void FUN_00753270(void* self, LoadEntry_mw* entry)
       }
     }
 
-    FinishBackgroundLoad_mw(self, entry);
-    DestroyRange_mw(scratch[0], scratch[1]);
+    FinishBackgroundLoad_00751560(self, 0, entry);
+    ((VecBaseMw*)scratch)->DestroyRange(scratch[0], scratch[1]);
     if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
       operator_delete__(scratch[0]);
     if (job != 0)
@@ -7960,7 +8008,7 @@ inline MWGroupFixedVecStorage::~MWGroupFixedVecStorage()
 }
 
 // @ 0x00753630
-void FUN_00753630(void* self, void* param)
+void __fastcall FUN_00753630(void* self, int, void* param)
 {
   char* base = (char*)self;
   for (;;) {
@@ -7971,14 +8019,16 @@ void FUN_00753630(void* self, void* param)
       if (((*(uint32_t*)((char*)job + 4) >> 0xe) & 1) != 0 || found != 0) {
         // A job with the busy bit (or we already found a slot): try to start.
         if (((*(uint32_t*)((char*)job + 4) >> 0xe) & 1) == 0) {
-          int range[4];
-          int rc = ChunkFind_lq(&range[0], *(void**)(base + 0x28c),
-                                    *(void**)(base + 0x29c));
-          (void)rc;
-          if (range[0] != *(int*)(base + 0x29c)) {
-            StartFeedbackJobs_lq(found, (void**)range[0]);
-            helper_50180_lq((char*)base + 0x284, &range[0]);
-            FUN_00753270(*(void**)base, (LoadEntry_mw*)found);
+          uint32_t range[4];
+          Quad qEnd = { *(uint32_t*)(base + 0x29c), *(uint32_t*)(base + 0x2a0),
+                        *(uint32_t*)(base + 0x2a4), *(uint32_t*)(base + 0x2a8) };
+          Quad qBegin = { *(uint32_t*)(base + 0x28c), *(uint32_t*)(base + 0x290),
+                          *(uint32_t*)(base + 0x294), *(uint32_t*)(base + 0x298) };
+          ChunkFind(range, qBegin, qEnd, (int)job);
+          if (range[0] != *(uint32_t*)(base + 0x29c)) {
+            ((FeedbackJobsLq*)found)->Start((void**)range[0]);
+            helper_50180_00750180(base + 0x284, 0, range, range[0], range[1], range[2], range[3]);
+            FUN_00753270(*(void**)base, 0, (LoadEntry_mw*)found);
           }
         }
         return;
@@ -8005,7 +8055,7 @@ void FUN_00753630(void* self, void* param)
 
       if (found->m1c == 0)
         break;
-      FUN_00753270(*(void**)base, (LoadEntry_mw*)found);
+      FUN_00753270(*(void**)base, 0, (LoadEntry_mw*)found);
       if (found->m1c == 0)
         break;
     } while (true);
@@ -8077,7 +8127,7 @@ cModelWorld_00753900::cModelWorld_00753900(unsigned arg0, unsigned char arg1)
   m20                = 0;
   m24                = 1;
 
-  cHierGrid_ctor_cw(m118);
+  new (m118) SP::cHierGrid();
 
   m19c_prev = &m19c_prev;  m1a0_next = &m19c_prev;
   m1a4_prev = &m1a4_prev;  m1a8_next = &m1a4_prev;
@@ -8102,7 +8152,7 @@ cModelWorld_00753900::cModelWorld_00753900(unsigned arg0, unsigned char arg1)
   m304 = 0;
   m308 = 0;
 
-  cLoadQueue_ctor_cw(&m314);
+  ((cLoadQueueRaw*)&m314)->Ctor();
 
   m5c8 = 0;
   m5cc = 0;
