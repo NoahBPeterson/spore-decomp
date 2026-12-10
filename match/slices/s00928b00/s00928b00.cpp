@@ -85,15 +85,18 @@ struct BigFile {
     void FUN_00929450();
     void FUN_00928f80(const wchar_t* name);
     char FUN_009290c0();
+    void FUN_00997b10(void** pVal);             // 0x00997b10 push_back
+    void FUN_00a80dd0(void** pos, void** pVal); // 0x00a80dd0 DoInsertValue
+};
+
+struct BigFileStreamObj {
+    BigFileStreamObj* FileStreamCtor(const wchar_t* name); // 0x00931e10
 };
 
 char EA_File_Exists(const wchar_t* name);                  // 0x00931fa0
 void EA_File_Remove(const wchar_t* name);                  // 0x00931fd0
 uint32 EA_File_GetSize(const wchar_t* name);               // 0x00932060
 int  EA_Snprintf16(wchar_t* dst, unsigned n, const wchar_t* fmt, ...); // 0x00939a30
-void* EA_FileStream_Ctor(void* self, const wchar_t* name); // 0x00931e10
-void FUN_00997b10(void* p);                                // 0x00997b10 stream add
-void FUN_00a80dd0(void** pos, void** val);                 // 0x00a80dd0 vector insert
 
 // @ 0x00928b00
 void StackAllocator::Init(Block* pBlock, uint32 blockSize, CoreAllocFn alloc, CoreFreeFn free,
@@ -519,13 +522,13 @@ char __thiscall BigFile::FUN_00929310()
     wchar_t buf[0x104];
     FUN_00928f00(buf, 0x104, (int)n);
     void* fs = operator_new(0x22c, "BigFileStream", 0, 0, 0, 0);
-    if (fs) fs = EA_FileStream_Ctor(fs, buf);
+    if (fs) fs = ((BigFileStreamObj*)fs)->FileStreamCtor(buf);
     if (mpEnd < mpCapacity) {
         void** slot = mpEnd;
         mpEnd = slot + 1;
         if (slot) *slot = fs;
     } else {
-        FUN_00a80dd0(mpEnd, &fs);
+        this->FUN_00a80dd0(mpEnd, &fs);
     }
     void* obj = mpEnd[-1];
     (*(void(__thiscall**)(void*))((char*)*(void**)obj + 4))(obj);
@@ -596,13 +599,13 @@ char __thiscall BigFile::FUN_00929470(void* buf, unsigned a2, u32 a3, u32 a4)
         }
     }
     void* fs = operator_new(0x22c, "BigFileStream", 0, 0, 0, 0);
-    if (fs) fs = EA_FileStream_Ctor(fs, mName);
+    if (fs) fs = ((BigFileStreamObj*)fs)->FileStreamCtor(mName);
     if (mpEnd < mpCapacity) {
         void** slot = mpEnd;
         mpEnd = slot + 1;
         if (slot) *slot = fs;
     } else {
-        FUN_00a80dd0(mpEnd, &fs);
+        this->FUN_00a80dd0(mpEnd, &fs);
     }
     {
         void* obj = mpEnd[-1];
@@ -634,8 +637,8 @@ char __thiscall BigFile::FUN_00929470(void* buf, unsigned a2, u32 a3, u32 a4)
                     wchar_t tmp[0x104];
                     FUN_00928f00(tmp, 0x104, i);
                     void* nf = operator_new(0x22c, "BigFileStream", 0, 0, 0, 0);
-                    if (nf) nf = EA_FileStream_Ctor(nf, tmp);
-                    FUN_00997b10(&nf);
+                    if (nf) nf = ((BigFileStreamObj*)nf)->FileStreamCtor(tmp);
+                    this->FUN_00997b10(&nf);
                     void* obj4 = mpEnd[-1];
                     (*(void(__thiscall**)(void*))((char*)*(void**)obj4 + 4))(obj4);
                     void* obj5 = mpEnd[-1];
@@ -731,7 +734,7 @@ char __thiscall BigFile::FUN_00929900(unsigned lo, int hi, int whence)
         return 0;
     // current end segment (64-bit): base of last segment + its current size
     unsigned __int64 base =
-        (unsigned __int64)((u32)(mpEnd - mpBegin) - 1) * 0x40000000u;
+        (unsigned __int64)((u32)(mpEnd - mpBegin) - 1) << 30;
     base += (*(u32(__thiscall**)(void*))((char*)*(void**)mpEnd[-1] + 0x1c))(mpEnd[-1]);
     unsigned __int64 arg = (unsigned __int64)lo | ((unsigned __int64)(u32)hi << 32);
     unsigned __int64 target;
@@ -742,7 +745,7 @@ char __thiscall BigFile::FUN_00929900(unsigned lo, int hi, int whence)
     } else {
         unsigned __int64 curPos = 0;
         if (mpBegin != mpEnd)
-            curPos = (unsigned __int64)mnIndex * 0x40000000u + mnOffset;
+            curPos = ((unsigned __int64)mnIndex << 30) + mnOffset;
         target = curPos + arg;
     }
     u32 want;
