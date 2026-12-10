@@ -379,6 +379,7 @@ struct INode { INode* next; INode* prev; };              // eastl::intrusive_lis
 struct IList_s0099_afe0 {
   INode anchor;
   IList_s0099_afe0() { anchor.next = &anchor; anchor.prev = &anchor; }
+  void MoveChildren(INode* to);                          // 0x0099a9d0 (thiscall on the list)
   ~IList_s0099_afe0() {
     INode* n = anchor.next;
     while (n != &anchor) { INode* nx = n->next; n->prev = 0; n->next = 0; n = nx; }
@@ -495,12 +496,11 @@ struct XmlReaderState_s0099_afe0 {
   StackAlloc* Pool() { return (StackAlloc*)((char*)this + 4); }
 
   void Report(uint32_t code);                                       // 0x0099a470
-  bool CheckType(int typeCode, unsigned propBits);                  // 0x0099a3f0
+  static bool __fastcall CheckType(unsigned typeCode, unsigned propBits);   // 0x0099a3f0
   bool ReadObjectArray(LazyReference* ref);                         // 0x0099a4c0
   bool ReadStructArray(SerItem* val, IList_s0099_afe0* out);                   // 0x0099a7c0
   bool ReadPropertyValueArray(SerItem* val);                        // 0x0099ac80
   bool ParsePropertyValue(uint32_t v, int typeCode, const wchar_t* s); // 0x0099aa20
-  void MoveChildren(IList_s0099_afe0* from, INode* to);                        // 0x0099a9d0 (thiscall on the list)
 
   bool Fixup(IList_s0099_afe0* list);                                          // 0x0099afe0
   LazyReference* CreateLazyReference(SerItem* base, PropInfo* prop, SerItem* value, int count); // 0x0099b110
@@ -1118,7 +1118,7 @@ bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outR
           } else {
             LazyReference* lr = CreateLazyReference(base, info, &val, 0);
             *outRef = lr;
-            MoveChildren(&list, &lr->children);
+            list.MoveChildren(&lr->children);
           }
           mReader->EndElement();
           return true;
