@@ -233,12 +233,48 @@ struct PropStackVector {
             DoInsertValue(mpEnd, value);
     }
 };
+struct EmptyRBTree {                        // an eastl::rbtree header: anchor node plus element count
+    EmptyRBTree* mpNodeRight;               // +0x00
+    EmptyRBTree* mpNodeLeft;                // +0x04
+    EmptyRBTree* mpNodeParent;              // +0x08
+    uint8_t mColor;                         // +0x0c
+    uint32_t mSize;                         // +0x10
+    void Reset()
+    {
+        mpNodeParent = 0;
+        mColor = 0;
+        mSize = 0;
+        mpNodeLeft = this;
+        mpNodeRight = this;
+    }
+};
+struct AllocVBase { virtual void a0(); };
+struct TempAllocator : AllocVBase, StackAllocator {
+    TempAllocator() : StackAllocator(0, 0xffffffffu, 0, 0, 0) {}
+};
 struct SerializeHelper_s0082_cd30 {
-    char mHead[0x50];                       // +0x00 stream, token list, temp allocator, top-level set
+    IStream* mpStream;                      // +0x00
+    void* mpArg04;                          // +0x04
+    void* mpArg08;                          // +0x08
+    TempAllocator mTempAlloc;               // +0x0c (StackAllocator subobject at +0x10)
+    char mGap34[4];                         // +0x34
+    EmptyRBTree mTopLevel;                  // +0x38
+    char mGap4c[4];                         // +0x4c
     PtrVector<SerObject*> mAllObjects;      // +0x50
-    char mGap[4];
+    char mGap[4];                           // +0x60
     PtrVector<Value*> mAllValues;           // +0x64
-    char mTail[0xfc - 0x74];
+    char mGap74[8];                         // +0x74
+    EmptyRBTree mTreeB;                     // +0x7c
+    char mGap90[8];                         // +0x90
+    EmptyRBTree mTreeC;                     // +0x98
+    char mGapAC[8];                         // +0xac
+    EmptyRBTree mTreeD;                     // +0xb4
+    char mGapC8[8];                         // +0xc8
+    EmptyRBTree mTreeE;                     // +0xd0
+    char mGapE4[8];                         // +0xe4
+    EmptyRBTree mTreeF;                     // +0xec
+
+    SerializeHelper_s0082_cd30(IStream* stream, void* arg);               // 0x0082c810
 
     const wchar_t* GetAttribute(Token* tok, const wchar_t* name);         // @ 0x82AB40
     bool ParseValue(Value* value, const wchar_t* type, Token* tok);        // @ 0x82ACB0
@@ -309,10 +345,6 @@ struct AllocScope {
     char mPad[4];
     StackAllocator* mpAlloc;
     void Release();                                         // @ 0x82AAC0
-};
-struct AllocVBase { virtual void a0(); };
-struct TempAllocator : AllocVBase, StackAllocator {
-    TempAllocator() : StackAllocator(0, 0xffffffffu, 0, 0, 0) {}
 };
 struct LocalizerString {                                    // SP::cString (0x14 bytes)
     char mData[0x14];
@@ -659,8 +691,25 @@ DeserializeHelper::DeserializeHelper(IStream* stream, void* output)
 }
 
 // @ 0x0082c810
-void SerializeHelperWrite4()
+SerializeHelper_s0082_cd30::SerializeHelper_s0082_cd30(IStream* stream, void* arg)
 {
+    mpStream = stream;
+    if (stream)
+        stream->AddRef();
+    mpArg04 = arg;
+    mpArg08 = arg;
+    mTopLevel.Reset();
+    mAllObjects.mpBegin = 0;
+    mAllObjects.mpEnd = 0;
+    mAllObjects.mpCapacity = 0;
+    mAllValues.mpBegin = 0;
+    mAllValues.mpEnd = 0;
+    mAllValues.mpCapacity = 0;
+    mTreeB.Reset();
+    mTreeC.Reset();
+    mTreeD.Reset();
+    mTreeE.Reset();
+    mTreeF.Reset();
 }
 
 // @ 0x0082cc60
