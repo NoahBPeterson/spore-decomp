@@ -1,1 +1,2 @@
 # byte-exact functions for slice s01148fd0 (none)
+slices/s01148fd0/s01148fd0_lift.cpp  @FUN_01148fd0@8  01148fd0  /O2 /MD /Gy /TP /arch:SSE2 /GS-

@@ -12,3 +12,4 @@ slices/s00a4e2e0/s00a4e2e0.cpp  ?glist_findrtext@Eapd@Audio@EA@@YAPAUt_rtext@123
 slices/s00a4e2e0/s00a4e2e0.cpp  ?rtext_erase@Eapd@Audio@EA@@YAXPAUt_rtext@123@@Z  00a4f080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a4e2e0/s00a4e2e0.cpp  ?rtext_displace@Eapd@Audio@EA@@YAXPAUt_rtext@123@HH@Z  00a4f0b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a4e2e0/s00a4e2e0.cpp  ?rtext_select@Eapd@Audio@EA@@YAXPAUt_rtext@123@H@Z  00a4f0e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a4e2e0/s00a4e2e0_lift.cpp  ?FUN_00a4e2e0@@YAXHH@Z  00a4e2e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

@@ -1,4 +1,3 @@
-00662d70 267 cSPUIFeedList::Update - complete, scroll frame/asset-browser path not byte-exact
 00662ea0 339 cSPUIFeedList::DoMessage - complete, message branches not byte-exact
 006631c0 358 cSPUIFeedList::UpdateScrolling - complete, float scroll clamp schedule differs
 00663350 180 FUN_00663350 - complete, layout/scroll layout passes not byte-exact; equiv: WEAK (21.4% coverage, 796 valid) after member-function ecx fix

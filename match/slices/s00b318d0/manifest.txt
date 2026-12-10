@@ -14,3 +14,4 @@ slices/s00b318d0/s00b318d0.cpp  ?SetTimeFlowRate@cGameTimeManager@@QAEXM@Z  00b3
 slices/s00b318d0/s00b318d0.cpp  ??1cTokenTranslator@@UAE@XZ  00b32490  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00b318d0/s00b318d0.cpp  ?Serialize@cGameTimeManager@@QAEXPAX@Z  00b31ae0  /O2 /MD /Gy /TP /arch:SSE /GS-
 slices/s00b318d0/s00b318d0.cpp  ?CeilScaledTime@cGameTimeManager@@QAEII@Z  00b31c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00b318d0/s00b318d0_lift.cpp  _FUN_00b318d0  00b318d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
