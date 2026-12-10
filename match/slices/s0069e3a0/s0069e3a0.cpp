@@ -408,9 +408,9 @@ void* Tree::IndexID(const unsigned* key)
     return (char*)lb + 0x14;
 }
 
-struct F_e9e0 { char pad[0x10]; Tree t1; Tree t2; int mMode; bool f(void** out, unsigned instanceID, unsigned classID, unsigned* outCRC); };
+struct F_e9e0 { char pad[0x10]; Tree t1; Tree t2; int mMode; bool f(void** out, unsigned instanceID, unsigned classID); };
 // @ 0x0069e9e0
-bool F_e9e0::f(void** out, unsigned instanceID, unsigned classID, unsigned* outCRC)
+bool F_e9e0::f(void** out, unsigned instanceID, unsigned classID)
 {
     *out = 0;
     RBNode* itC;
@@ -424,8 +424,6 @@ bool F_e9e0::f(void** out, unsigned instanceID, unsigned classID, unsigned* outC
             *out = ((void*(__thiscall*)(void*, unsigned, int, int, int))(*(void***)fac)[0x20 / 4])(fac, classID, 0x179c807, 0, 0);
             if (!*out)
                 return false;
-            if (outCRC)
-                *outCRC = *(unsigned*)((char*)itC + 0x18);
             AR tmp;
             IDPair v(instanceID, tmp);
             IterBool r;
@@ -602,10 +600,9 @@ bool CS8::LoadClassObjects(void* progress)
                                     }
                                     unsigned instanceID;
                                     ReadI32(s2.p, &instanceID);
-                                    unsigned dcrc = 0;
                                     SRef obj;
                                     F_e9e0* real = (F_e9e0*)((char*)this - 8);
-                                    if (real->f(&obj.p, instanceID, classID, &dcrc)) {
+                                    if (real->f(&obj.p, instanceID, classID)) {
                                         VC1(void, void*, obj.p, 5, this);
                                         int pos = VC1(int, int, VC0(void*, x2, 6), 9, 0);
                                         if (pos != (int)(recLen + posA))

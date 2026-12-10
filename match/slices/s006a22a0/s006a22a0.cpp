@@ -254,18 +254,18 @@ unsigned int SP::VariantMap::erase(const unsigned int& key) {
 }
 
 // @ 0x006A2D30
-VariantPair* SP::VariantMap::InsertOrGet(const unsigned int& key, const EA::Variant& value) {
+// vector_map::operator[]: find the key, inserting a default Variant for it when it is missing.
+EA::Variant* SP::VariantMap::InsertOrGet(const unsigned int& key) {
   VariantPair* end = mpEnd;
   VariantPair* it = eastl::lower_bound(mpBegin, end, &key, mCompare);
-  if (it == end || key < it->first)
-    it = end;
-  else if (it == it + 1)
-    it = end;
-  if (it != end) return it;
-  VariantPair v;
-  v.first = key;
-  v.second = value;
-  return insert_pos(it, v);
+  if (it == end || key < it->first) {
+    EA::Variant defaultValue;
+    VariantPair v;
+    v.first = key;
+    v.second = defaultValue;
+    return &insert_pos(it, v)->second;
+  }
+  return &it->second;
 }
 
 // The original shrinks by the signed byte distance rounded to whole 0x18 elements
@@ -426,8 +426,8 @@ void SP::cPropertyList::v12(cPropertyList* src) {
   VariantPair* it = src->mPropertyMap.mpBegin;
   VariantPair* end = src->mPropertyMap.mpEnd;
   for (; it != end; ++it) {
-    VariantPair* d = mPropertyMap.InsertOrGet(it->first, it->second);
-    d->second = it->second;
+    EA::Variant* d = mPropertyMap.InsertOrGet(it->first);
+    *d = it->second;
   }
   mModificationCount++;
 }

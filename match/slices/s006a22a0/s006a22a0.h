@@ -162,8 +162,8 @@ struct VariantMap : public eastl::pvector {
     return *this;
   }
   unsigned int erase(const unsigned int& key);
-  InsertResult* insert(InsertResult* out, const VariantPair& value);  // 0x006a2c50
-  VariantPair* InsertOrGet(const unsigned int& key, const EA::Variant& value);
+  VariantPair* insert(VariantPair* out, const VariantPair& value);
+  EA::Variant* InsertOrGet(const unsigned int& key);   // 0x006a2d30 operator[]
   VariantPair* insert_pos(VariantPair* position, const VariantPair& value);
   void ClearMapOnly();
 };

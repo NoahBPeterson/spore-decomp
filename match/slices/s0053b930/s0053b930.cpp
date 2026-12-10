@@ -104,6 +104,7 @@ struct cPaintVarEvalList {
     sp_vector<PaintModifier> mModifiers;  // +0x00
     sp_vector<PaintEntry> mEntries;       // +0x14
     sp_vector<float> mCurveData;          // +0x28
+    void FUN_00537130(const PaintModifier& modifier);   // 0x00537130 mModifiers.push_back
 };
 
 // Skin-paint particle block state reached through the command's mState.
@@ -371,7 +372,7 @@ void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments& args)
         break;
     }
     }
-    mod->mModifiers.push_back(modifier);
+    mod->FUN_00537130(modifier);
     mState->mCurrentModifier = (int)mod->mModifiers.size() - 1;
     mParser->PushBlock(this);
 }

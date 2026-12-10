@@ -171,7 +171,7 @@ E48* forceAlgos(E48* a, E48* b, E48* c, E48* d)
 // ---------------------------------------------------------------------------
 // Ed8 (0xd8)
 // ---------------------------------------------------------------------------
-struct Mat3 { VecA x, y, z; Mat3(const Mat3&); };   // 0x24, copy-ctor 0x41cb40
+struct Mat3 { VecA x, y, z; Mat3& Assign(const Mat3& o); };   // 0x24; Assign is 0x0041cb40
 
 struct Ed8 {
     int m0, m1, m2, m3;     // 0x00
@@ -182,9 +182,28 @@ struct Ed8 {
     Mat3 r1;                // 0x84
     VecA t2;                // 0xa8
     Mat3 r2;                // 0xb4
+    Ed8(const Ed8& s);
 };
 
-// @ 0x00502f60 / 0x00503a50
+inline void CopyVec3(VecA& d, const VecA& s) { d.x = s.x; d.y = s.y; d.z = s.z; }
+
+// @ 0x00502f60
+// Copy constructor: four dwords, the fixed vector (0x5030e0), then each vector copied inline and each matrix assigned.
+Ed8::Ed8(const Ed8& s) : vec(s.vec)
+{
+    m0 = s.m0;
+    m1 = s.m1;
+    m2 = s.m2;
+    m3 = s.m3;
+    CopyVec3(t0, s.t0);
+    r0.Assign(s.r0);
+    CopyVec3(t1, s.t1);
+    r1.Assign(s.r1);
+    CopyVec3(t2, s.t2);
+    r2.Assign(s.r2);
+}
+
+// @ 0x00503a50
 Ed8* forceEd8(const Ed8& s, Ed8* p) { Ed8* q = new Ed8(s); *p = s; return q; }
 
 // @ 0x005033f0

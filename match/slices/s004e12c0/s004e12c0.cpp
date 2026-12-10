@@ -52,19 +52,87 @@ float GetPropertyFloat(PropertyHolder* pHolder, int key, float defaultValue)
 // EASTL container instantiations and property helpers (skeletons).
 // ---------------------------------------------------------------------------
 
+// Real structure of the species-profile hashtable (eastl::hashtable<ResourceKey, cSpeciesProfile*>).
+struct ResourceKey { uint32_t a, b, c; };                 // hashed as a ^ c, compared field by field
+struct ProfileNode { ResourceKey key; ProfileNode* next; char value[1]; };  // next at +0x10
+struct RehashRequest { bool needed; uint32_t newBucketCount; };
+struct RehashPolicy {
+    char pad[1];
+    // 0x00921440: GetRehashRequired(&out, bucketCount, elementCount, elementAdd)
+    void FUN_00921440(RehashRequest* out, uint32_t bucketCount, uint32_t elementCount, int add);
+};
+struct ProfileInsertResult { ProfileNode* node; ProfileNode** bucket; bool inserted; };
+struct ProfileTable {
+    uint32_t unk0;
+    ProfileNode** mpBucketArray;  // +4
+    uint32_t mnBucketCount;       // +8
+    uint32_t mnElementCount;      // +0xc
+    RehashPolicy mRehashPolicy;   // +0x10
+    ProfileNode* FUN_004e3520(const ResourceKey* key);   // 0x004e3520 DoAllocateNode
+    void FUN_004e3600(uint32_t newBucketCount);          // 0x004e3600 DoRehash
+    ProfileInsertResult* DoInsertValue(ProfileInsertResult* result, const ResourceKey* key, uint32_t unused);
+};
+
 // @ 0x004e12c0
-// hashtable<ResourceKey,cSpeciesProfile*>::DoInsertValue node/slot insertion.
-void* HashTableResourceKeyDoInsertValue(void* self, void* result, void* key)
+// hashtable<ResourceKey,cSpeciesProfile*>::DoInsertValue (insert unique): returns {node, bucket, inserted}.
+ProfileInsertResult* ProfileTable::DoInsertValue(ProfileInsertResult* result, const ResourceKey* key, uint32_t unused)
 {
-    (void)self; (void)result; (void)key;
+    uint32_t hash = key->a ^ key->c;
+    uint32_t n = hash % mnBucketCount;
+    ProfileNode* found = mpBucketArray[n];
+    for (; found != 0; found = found->next) {
+        if (key->a == found->key.a && key->b == found->key.b && key->c == found->key.c)
+            break;
+    }
+    if (found == 0) {
+        RehashRequest rehash;
+        mRehashPolicy.FUN_00921440(&rehash, mnBucketCount, mnElementCount, 1);
+        ProfileNode* node = FUN_004e3520(key);
+        if (rehash.needed) {
+            n = hash % rehash.newBucketCount;
+            FUN_004e3600(rehash.newBucketCount);
+        }
+        node->next = mpBucketArray[n];
+        mpBucketArray[n] = node;
+        ++mnElementCount;
+        result->node = node;
+        result->bucket = &mpBucketArray[n];
+        result->inserted = true;
+        return result;
+    }
+    result->node = found;
+    result->bucket = &mpBucketArray[n];
+    result->inserted = false;
     return result;
 }
 
+// Second hashtable (0x448-byte nodes, chain at +0x444, keyed on the first dword).
+struct BigNode { uint32_t key; char data[0x440]; BigNode* next; };
+struct BigIter { BigNode* node; BigNode** bucket; };
+struct BigTable {
+    uint32_t unk0;
+    BigNode** mpBucketArray;   // +4
+    uint32_t mnBucketCount;    // +8
+    BigIter* find(BigIter* result, const uint32_t* key);
+};
+
 // @ 0x004e14e0
-// hashtable<ResourceKey,...>::find.
-void* HashTableResourceKeyFind(void* self, void* result, void* key)
+// hashtable<ResourceKey,...>::find: returns the {node, bucket} iterator by hidden pointer.
+BigIter* BigTable::find(BigIter* result, const uint32_t* key)
 {
-    (void)self; (void)result; (void)key;
+    uint32_t n = *key % mnBucketCount;
+    BigNode* node = mpBucketArray[n];
+    for (; node != 0; node = node->next) {
+        if (*key == node->key)
+            break;
+    }
+    if (node != 0) {
+        result->node = node;
+        result->bucket = &mpBucketArray[n];
+    } else {
+        result->node = mpBucketArray[mnBucketCount];   // end(): the sentinel slot
+        result->bucket = &mpBucketArray[mnBucketCount];
+    }
     return result;
 }
 
@@ -82,11 +150,36 @@ void ConstraintVectorReserve(void* self, uint32_t n)
     (void)self; (void)n;
 }
 
+// vector<SP::FunctionalMatch::Constraint>: elements are 0x24 bytes with an int vector at +0x10.
+struct IntVector {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator[2];
+    void FUN_004e38d0(const IntVector* other);   // 0x004e38d0 copy constructor
+    void FUN_00425990();                         // 0x00425990 destructor (frees storage)
+};
+struct Constraint { uint32_t a, b, c, d; IntVector list; };
+struct ConstraintVector {
+    Constraint* mpBegin; Constraint* mpEnd; Constraint* mpCapacity;
+    void FUN_004e39d0(Constraint* position, const Constraint* value);   // 0x004e39d0 DoInsertValue
+    void push_back(const Constraint* value);
+};
+
 // @ 0x004e18e0
 // vector<FunctionalMatch::Constraint>::push_back.
-void ConstraintVectorPushBack(void* self, void* value)
+void ConstraintVector::push_back(const Constraint* value)
 {
-    (void)self; (void)value;
+    if (mpEnd < mpCapacity) {
+        Constraint* p = mpEnd;
+        ++mpEnd;
+        if (p != 0) {
+            p->a = value->a;
+            p->b = value->b;
+            p->c = value->c;
+            p->d = value->d;
+            p->list.FUN_004e38d0(&value->list);
+        }
+    } else {
+        FUN_004e39d0(mpEnd, value);
+    }
 }
 
 // @ 0x004e1a20
@@ -112,10 +205,51 @@ void* __fastcall ContainerIteratorHelper(void* self)
     return FUN_006bb5d0();
 }
 
+// rbtree map<Key, vector<uint>>::operator[]-style helper (0x004e1a90): look the key up and, when the lower bound
+// is a real node with a larger key, insert an empty vector at that hint. Returns the value pair.
+struct MapKey { uint32_t a, b, c; };
+struct MapNode;
+struct MapIter { MapNode* node; void FUN_005673e0(const MapIter* other); void FUN_00566c50(MapNode* n); MapNode* FUN_00564f50(); };
+struct MapValue { MapKey key; IntVector mapped; };
+struct MapNode { char links[0xc]; MapValue value; };
+struct MapTree {
+    uint32_t unk0;
+    MapNode mHeader;   // +4
+    MapIter* FUN_004e40b0(MapIter* out, const MapKey* key);                         // 0x004e40b0 lower_bound
+    MapIter* FUN_004e4070(MapIter* out, MapIter hint, const MapValue* value);       // 0x004e4070 insert(hint, value)
+    void* subscript(const MapKey* key);
+};
+
 // @ 0x004e1a90
-// rbtree insert-or-assign helper.
-void* ContainerInsertHelper(void* self, void* value)
+void* MapTree::subscript(const MapKey* key)
 {
-    (void)self; (void)value;
-    return 0;
+    MapIter it;
+    FUN_004e40b0(&it, key);
+    MapIter end;
+    end.FUN_00566c50(&mHeader);
+    if (it.node != end.node) {
+        MapNode* node = it.FUN_00564f50();
+        bool less;
+        if (key->a != node->value.key.a)
+            less = key->a < node->value.key.a;
+        else if (key->c != node->value.key.c)
+            less = key->c < node->value.key.c;
+        else
+            less = key->b < node->value.key.b;
+        if (less) {
+            IntVector empty;
+            empty.mpBegin = 0; empty.mpEnd = 0; empty.mpCapacity = 0;
+            MapValue value;
+            value.key = *key;
+            value.mapped.FUN_004e38d0(&empty);
+            MapIter result;
+            MapIter hint;
+            hint.FUN_005673e0(&it);
+            FUN_004e4070(&result, hint, &value);
+            it = result;
+            value.mapped.FUN_00425990();
+            empty.FUN_00425990();
+        }
+    }
+    return &it.FUN_00564f50()->value;
 }

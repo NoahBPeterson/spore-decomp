@@ -21,7 +21,7 @@ void  __cdecl FUN_00808230(void* w, float* v);       // 0x00808230
 extern float gF13ef61c;   // 0x013ef61c
 extern float gF1485720;   // 0x01485720
 
-struct Dir { unsigned char GetLocalKey(int a, int b, void* key); unsigned char FUN_0054e740(int a, int b); };
+struct Dir { unsigned char GetLocalKey(int a, int b, void* key); unsigned char FUN_0054e740(int a, int b); unsigned char FUN_0054ed50(int a, int b, char flag); };
 
 // -----------------------------------------------------------------------------
 // @ 0x0066f130
@@ -232,9 +232,9 @@ void* SP_MessageServer();                             // 0x0067dcc0
 void  GenericLocalKey(void);                          // (see Meta)
 void  FUN_006108a0(void* a, void* b, void* c);        // 0x006108a0
 void  SPUIHelpers_CalloutWithText(void* self, void* text); // 0x00809db0 variant
-void* g_15282b4;  // 0x015282b4 callout format
-void* g_15282c0;  // 0x015282c0 callout format
-void* g_15282cc;  // 0x015282cc callout format
+extern char g_15282b4[];  // 0x015282b4 callout format
+extern char g_15282c0[];  // 0x015282c0 callout format
+extern char g_15282cc[];  // 0x015282cc callout format
 void* g_13fa29c;  // 0x013fa29c "Sporepedia" literal
 
 // -----------------------------------------------------------------------------
@@ -418,105 +418,118 @@ void __fastcall AnimateAssetWindow(void* self, int idA, int idB)
 }
 
 // -----------------------------------------------------------------------------
-// @ 0x0066f5c0  cUIMissionCard::DoMessage (message dispatch, 798 B)
+// cUIMissionCard::DoMessage (message dispatch, 798 B) and the two-slot rollover refresh.
 // -----------------------------------------------------------------------------
-bool  FUN_0054e460(void* dir, unsigned long long key, void* out);  // cAssetDirectory::GetLocalKey
-bool  FUN_0054e740(void* dir, unsigned long long key);             // cAssetDirectory::IsPending
-bool  FUN_0054ed50(void* dir, unsigned long long key, int a, int b);
-void  FUN_006108a0(void* poll, void* keyLo, void* keyHi);          // pollinator helper
-void* FUN_0067de40();                                              // global accessor
-void* FUN_00435e90();
-void  FUN_00435ed0(unsigned a, unsigned b);
+// The registry singleton (0x0067cb30): holds the asset directory at +0x58.
+struct MissionRegistry {
+    char pad[0x58];
+    Dir* mpAssetDir;                                  // +0x58
+    void FUN_006108a0(int keyLo, int keyHi);          // 0x006108a0 pollinator helper
+};
+inline MissionRegistry* Registry() { return (MissionRegistry*)FUN_0067cb30(); }   // 0x0067cb30
+void* __cdecl FUN_0067dcc0();                         // 0x0067dcc0 MessageServer
+void* __cdecl FUN_0067dcd0();                         // 0x0067dcd0 GetManager
+void* __cdecl FUN_0067de40();                         // 0x0067de40 global accessor
+int   __cdecl FUN_00435e90();                         // 0x00435e90 GetRecorderState
+void  __cdecl FUN_00435ed0(unsigned a, unsigned b);   // 0x00435ed0 RecordEvent2
+typedef char (__thiscall *FnChrKey)(void*, void*, int, int, int, int, int);
+typedef void (__thiscall *FnMsgSend)(void*, int, void*, int);
 
-bool __fastcall FUN_0066f5c0(void* self, void* a, void* msg){
-    (void)a;
-    if (*(int*)((char*)msg + 8) != 0x287259f6) return false;
-    int code = *(int*)((char*)msg + 0xc);
+struct MissionMsg { char pad[8]; int type; int code; };   // type at +8, code at +0xc
+
+struct MissionCard {
+    char pad[0x18];
+    int mSlotKey[10][2];                  // +0x18, two 0x28-byte slots (key lo / hi) ...
+    bool FUN_0066f5c0(void* unused, MissionMsg* msg);                     // 0x0066f5c0
+    void FUN_0066f8e0(char on, int unused, int keyLo, int keyHi);         // 0x0066f8e0
+};
+
+// @ 0x0066f5c0
+bool MissionCard::FUN_0066f5c0(void* unused, MissionMsg* msg)
+{
+    char* self = (char*)this;
+    if (msg->type != 0x287259f6) return false;
+    int code = msg->code;
 
     if (code == 0x7c6d3c0) {
-        void* p = *(void**)((char*)self + 0x74);
+        void* p = *(void**)(self + 0x74);
         if (p) {
             unsigned int v = ((FnIntV)VT(p)[0x28 / 4])(p);
-            void* server = SP_MessageServer();
             if ((v >> 1) & 1) {
-                FUN_00435ed0((unsigned)(unsigned long)FUN_00435e90(), 0xceaee5e8);
+                FUN_00435ed0(0xceaee5e8, FUN_00435e90());
+                void* server = FUN_0067dcc0();
                 ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x245c58b1, 0, 0);
-                ((FnVoidII)VT(*(void**)((char*)self + 0x74))[0x7c / 4])(
-                    *(void**)((char*)self + 0x74), 2, 0);
+                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 0);
             } else {
-                FUN_00435ed0((unsigned)(unsigned long)FUN_00435e90(), 0xceaee5e8);
+                FUN_00435ed0(0xceaee5e8, FUN_00435e90());
+                void* server = FUN_0067dcc0();
                 ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x9bad1966, 0, 0);
-                ((FnVoidII)VT(*(void**)((char*)self + 0x74))[0x7c / 4])(
-                    *(void**)((char*)self + 0x74), 2, 1);
+                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 1);
             }
-            return true;
         }
         return true;
     }
 
-    // Which of the two 0x28-stride slots to use for the asset key pair.
+    // Both ids select one of the two 0x28-stride slots.
     if (code == 0x7ce7450 || code == 0x7ce7460) {
         int idx = (code != 0x7ce7460);
-        int* pm0 = (int*)((char*)self + 0x18 + idx * 0x28);
-        int* pm1 = (int*)((char*)self + 0x1c + idx * 0x28);
         void* obj = FUN_0067de40();
-        (*(void (__thiscall**)(void*))((char*)*(void**)obj + 0x20))(obj);
-        (*(void (__thiscall**)(void*, int, int))((char*)*(void**)obj + 0x34))(obj, *pm0, *pm1);
-        UI::CalloutMessageBox((char*)self + 8, g_15282b4);
-        *(int*)((char*)self + 0x6c) = idx + 1;
+        void* obj2 = ((FnPtrV)VT(obj)[0x20 / 4])(obj);
+        ((FnVoidII)VT(obj2)[0x34 / 4])(obj2, *(int*)(self + 0x28 + idx * 0x28), 0);
+        UI::CalloutMessageBox(self + 8, g_15282b4);
+        *(int*)(self + 0x6c) = idx + 1;
         return true;
     }
 
     if (code == 0x53d6fe3a) {
-        void* server = SP_MessageServer();
-        ((FnVoidP)VT(server)[0x14 / 4])(server, (char*)self + 0x48);
+        void* server = FUN_0067dcc0();
+        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x48, 0);
         return true;
     }
     if (code == 0x53d6fe4a) {
-        void* server = SP_MessageServer();
-        ((FnVoidP)VT(server)[0x14 / 4])(server, (char*)self + 0x20);
+        void* server = FUN_0067dcc0();
+        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x20, 0);
         return true;
     }
 
-    // Remaining codes form an asset-key pair lookup + subscribe/load flow.
-    if (code == 0xeebd36a1 || code == 0xe5a99ed4 ||
-        code == 0xe9079479 || code == 0xb014f74c) {
-        int idx = (code == 0xe5a99ed4);
-        int kLo = *(int*)((char*)self + 0x18 + idx * 0x28);
-        int kHi = *(int*)((char*)self + 0x1c + idx * 0x28);
+    // Asset key pair lookups: b014f74c / e9079479 subscribe once the local key resolves.
+    if (code == 0xe9079479 || code == 0xb014f74c) {
+        int idx = (code != 0xb014f74c);
+        int kLo = *(int*)(self + 0x18 + idx * 0x28);
+        int kHi = *(int*)(self + 0x1c + idx * 0x28);
         if ((kLo & kHi) == -1) return false;
+        int key[3];
+        key[0] = 0; key[1] = 0; key[2] = 0;
+        if (!Registry()->mpAssetDir->GetLocalKey(kLo, kHi, key)) return false;
+        void* mgr = FUN_0067dcd0();
+        if (!((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0)) return false;
+        void* server = FUN_0067dcc0();
+        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x7a43c598, key, 0);
+        return false;
+    }
 
-        unsigned char key[0xc];
-        *(int*)&key[0] = 0; *(int*)&key[4] = 0; *(int*)&key[8] = 0;
-        void* r = FUN_0067cb30();
-        unsigned long long k64 = ((unsigned long long)(unsigned)kHi << 32) | (unsigned)kLo;
-        bool got = FUN_0054e460(*(void**)((char*)r + 0x58), k64, key);
-        if (!got) return false;
-
-        if (code == 0xe5a99ed4 || code == 0xeebd36a1) {
-            void* mgr = EA_ResourceMan_GetManager();
-            bool ok = ((FnChrP)VT(mgr)[0xc / 4])(mgr, key);
-            if (!ok) return false;
-            void* server = SP_MessageServer();
-            ((FnVoidPII)VT(server)[0x14 / 4])(server, (void*)0x7a43c598, 0, 0);
-            return false;
-        }
-
-        // b014f74c / e9079479: pending-check + local-key flow
-        bool pending = FUN_0054e740(*(void**)((char*)FUN_0067cb30() + 0x58), k64);
-        if (!pending) {
-            void* mgr = EA_ResourceMan_GetManager();
-            bool ok = ((FnChrP)VT(mgr)[0xc / 4])(mgr, key);
-            if (!ok) {
-                void* d = FUN_0067cb30();
-                FUN_0054ed50(*(void**)((char*)d + 0x58), k64, 1, 0);
-                FUN_006108a0(FUN_0067cb30(), (void*)(long)kLo, (void*)(long)kHi);
+    // e5a99ed4 / eebd36a1: pending-check, then load or refresh.
+    if (code == 0xeebd36a1 || code == 0xe5a99ed4) {
+        int idx = (code != 0xe5a99ed4);
+        int kLo = *(int*)(self + 0x18 + idx * 0x28);
+        int kHi = *(int*)(self + 0x1c + idx * 0x28);
+        if ((kLo & kHi) == -1) return false;
+        int key[3];
+        key[0] = 0; key[1] = 0; key[2] = 0;
+        if (Registry()->mpAssetDir->GetLocalKey(kLo, kHi, key)) {
+            bool skip = Registry()->mpAssetDir->FUN_0054e740(kLo, kHi) != 0;
+            if (!skip) {
+                void* mgr = FUN_0067dcd0();
+                skip = ((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0) != 0;
+                if (!skip)
+                    Registry()->mpAssetDir->FUN_0054ed50(kLo, kHi, 1);
+            }
+            if (skip) {
+                UI::CalloutMessageBox(0, g_15282cc);
                 return false;
             }
-            UI::CalloutMessageBox(0, g_15282cc);
-            return false;
         }
-        FUN_006108a0(FUN_0067cb30(), (void*)(long)kLo, (void*)(long)kHi);
+        Registry()->FUN_006108a0(kLo, kHi);
         return false;
     }
 
@@ -526,13 +539,12 @@ bool __fastcall FUN_0066f5c0(void* self, void* a, void* msg){
 // -----------------------------------------------------------------------------
 // @ 0x0066f8e0  two-slot rollover refresh
 // -----------------------------------------------------------------------------
-bool __fastcall FUN_0066f8e0(void* self, char on, int b, int a, int keyLo)
+void MissionCard::FUN_0066f8e0(char on, int unused, int keyLo, int keyHi)
 {
-    (void)b;
-    void** slot = (void**)((char*)self + 0xb0);
-    int*   idp  = (int*)((char*)self + 0x20);
+    void** slot = (void**)((char*)this + 0xb0);
+    int*   idp  = (int*)((char*)this + 0x20);
     for (int i = 2; i != 0; --i, ++slot, idp += 10) {
-        if (idp[0] == a && idp[1] == keyLo) {
+        if (idp[0] == keyLo && idp[1] == keyHi) {
             void* w1 = slot[-2];
             if (w1) ((FnVoidII)VT(w1)[0x7c / 4])(w1, 1, 0);
             if (on == 0) {
@@ -542,10 +554,9 @@ bool __fastcall FUN_0066f8e0(void* self, char on, int b, int a, int keyLo)
             } else {
                 void* w3 = slot[0];
                 if (w3) ((FnVoidII)VT(w3)[0x7c / 4])(w3, 1, 1);
-                void* server = SP_MessageServer();
+                void* server = FUN_0067dcc0();
                 ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x53dd093, 0, 0);
             }
         }
     }
-    return true;
 }
