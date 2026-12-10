@@ -106,6 +106,7 @@ struct PaintRegionMap {
     void CopyEntriesFrom(const PaintRegionMap* src);  // 0x004b62a0
     PaintMapEntry* Erase(PaintMapEntry* first, PaintMapEntry* last); // 0x004b5570
     SP::tSPEditorPaint* Insert(const int* regionKey); // 0x00454420
+    PaintMapEntry** Find(PaintMapEntry** out, const int* regionKey);  // 0x004553b0
     void Clear() { Erase(mEntries.mpBegin, mEntries.mpEnd); }
     SP::tSPEditorPaint& operator[](const int& key) { return *Insert(&key); }
 };
@@ -253,6 +254,7 @@ struct PaintRbIter {
     PaintRbIter(const PaintRbIter& src);                                    // 0x005673e0
     PaintRbIter* Assign(eastl::rbtree_node_base* node);                     // 0x00566c50
     uint32_t* Value();                                                      // 0x00564f50
+    PaintRbIter& Next();                                                    // 0x00422c50
     inline ColorAreaPair& operator*();
 };
 inline bool operator==(const PaintRbIter& a, const PaintRbIter& b) { return a.mpNode == b.mpNode; }
@@ -391,6 +393,8 @@ public:
     void Apply(SP::cSPEditorBlock* block, SP::cPropertyList* propList);     // 0x004b3190
     void Apply(SP::cMWModel* model, SP::cIModelWorld* world, SP::cPropertyList* propList, SP::cSPEditorBlock* block); // 0x004b31d0
     void InitClosestRegions(uint32_t sourceType, uint32_t targetType);      // 0x004b3730
+    int GetMostFrequentPaintFromMapList(SP::tSPEditorPaint* out, PaintMapVector* mapList, int regionKey); // 0x004b33e0
+    bool GetMostFrequentPaintForRegion(SP::tSPEditorPaint* out, int regionKey);             // 0x004b3660
     bool GetPaintInternal(SP::tSPEditorPaint* out, int regionKey, uint32_t blockInstance); // 0x004b3910
     bool GetBestPaint(SP::tSPEditorPaint* out, int regionKey, uint32_t blockInstance);     // 0x004b3a50
     bool GetClosestRegions(int regionKey, int* outCount, const int** outPtr);              // 0x004b3b20
@@ -403,8 +407,6 @@ public:
 }  // namespace SP
 typedef char sizeof_check_cSPEditorPaintThemeRetail[(sizeof(SP::cSPEditorPaintThemeRetail) == 0x1a0) ? 1 : -1];
 
-int GetMostFrequentPaintFromMapList(SP::tSPEditorPaint* out, PaintMapVector* mapList, int regionKey); // 0x004b33e0
-bool GetMostFrequentPaintForRegion(SP::cSPEditorPaintThemeRetail* theme, SP::tSPEditorPaint* out, int regionKey); // 0x004b3660
 
 // ---- Editor validity helper ----
 struct EditorValidityBits { uint32_t words[4]; };
@@ -1268,17 +1270,108 @@ void SP::cSPEditorPaintThemeRetail::Apply(SP::cMWModel* model, SP::cIModelWorld*
     FreeVectorBuffer(&regions);
 }
 
+// ---- 0x004b33e0 / 0x004b3660 types ----
+struct PaintCountPair {
+    SP::tSPEditorPaint mPaint;
+    int mCount;
+};
+struct PaintCountIter {
+    eastl::rbtree_node_base* mpNode;
+    PaintCountIter(eastl::rbtree_node_base* node);                          // 0x00566c50
+    PaintCountPair* operator->();                                           // 0x00564f50
+    PaintCountIter& operator++();                                           // 0x00422c50
+};
+inline bool operator!=(const PaintCountIter& a, const PaintCountIter& b) { return a.mpNode != b.mpNode; }
+struct PaintCountTree : public PaintRbTreeBase {
+    eastl::allocator mAllocator;
+    PaintCountTree(const EmptyAlloc004b3e10& alloc = EmptyAlloc004b3e10());  // 0x004b5980
+    ~PaintCountTree() { DoNuke(mAnchor.mpNodeParent); }
+    void DoNuke(eastl::rbtree_node_base* node);                             // 0x004e8a30
+    PaintCountIter begin() { return PaintCountIter(mAnchor.mpNodeLeft); }
+    PaintCountIter end() { return PaintCountIter(&mAnchor); }
+    PaintCountIter* find(PaintCountIter* out, const SP::tSPEditorPaint& key);   // 0x00564b50
+    int& operator[](const SP::tSPEditorPaint& key);                         // 0x004b5160
+};
+struct PaintScratch : public SP::tSPEditorPaint {                           // a tSPEditorPaint built the way retail builds one
+    PaintScratch();                                                         // 0x00440f60
+    PaintScratch(uint32_t paint, const cSPColorRGB& c1, const cSPColorRGB& c2)
+    {
+        mPaint = paint;
+        mColor1 = c1;
+        mColor2 = c2;
+    }
+    PaintScratch& operator=(const SP::tSPEditorPaint& src)
+    {
+        static_cast<SP::tSPEditorPaint&>(*this) = src;
+        return *this;
+    }
+};
+
 // @ 0x004b33e0
-int GetMostFrequentPaintFromMapList(SP::tSPEditorPaint* out, PaintMapVector* mapList, int regionKey)
+int SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintFromMapList(SP::tSPEditorPaint* out, PaintMapVector* mapList, int regionKey)
 {
-    (void)out; (void)mapList; (void)regionKey;
-    return 0;
+    if (out == 0)
+        return 0;
+    PaintScratch paint(0, gDefaultSkinResetColor, gDefaultSkinResetColor);
+    PaintCountTree counts;
+    int n = (int)(mapList->mpEnd - mapList->mpBegin);
+    for (int i = 0; i < n; i++) {
+        PaintRegionMap* table = &mapList->mpBegin[i];
+        PaintMapEntry* found[2];
+        table->Find(found, &regionKey);
+        PaintMapEntry* node = (found[0] != found[1]) ? found[0] : table->mEntries.mpEnd;
+        if (node != table->mEntries.mpEnd) {
+            paint = *table->Insert(&regionKey);
+            PaintCountIter end = counts.end();
+            PaintCountIter tmp(0);
+            if (counts.find(&tmp, paint)->mpNode != end.mpNode)
+                ++counts[paint];
+            else
+                counts[paint] = 1;
+        }
+    }
+    if (counts.mnSize == 0)
+        return 0;
+    int bestCount = 0;
+    PaintScratch best(0, gDefaultSkinResetColor, gDefaultSkinResetColor);
+    PaintCountIter it = counts.begin();
+    PaintCountIter end = counts.end();
+    while (it != end) {
+        if (it->mCount > bestCount) {
+            bestCount = it->mCount;
+            best = it->mPaint;
+        }
+        ++it;
+    }
+    *out = best;
+    return bestCount;
 }
 
 // @ 0x004b3660
-bool GetMostFrequentPaintForRegion(SP::cSPEditorPaintThemeRetail* theme, SP::tSPEditorPaint* out, int regionKey)
+bool SP::cSPEditorPaintThemeRetail::GetMostFrequentPaintForRegion(SP::tSPEditorPaint* out, int regionKey)
 {
-    (void)theme; (void)out; (void)regionKey;
+    if (out == 0)
+        return false;
+    int bestCount = 0;
+    PaintScratch best;
+    PaintRbIter it;
+    it.Assign(mModelTheme.mAnchor.mpNodeLeft);
+    PaintRbIter end;
+    end.Assign(&mModelTheme.mAnchor);
+    while (it.mpNode != end.mpNode) {
+        PaintMapVector* list = (PaintMapVector*)(it.Value() + 1);
+        PaintScratch candidate;
+        int n = GetMostFrequentPaintFromMapList(&candidate, list, regionKey);
+        if (n > bestCount) {
+            best = candidate;
+            bestCount = n;
+        }
+        it.Next();
+    }
+    if (bestCount > 0) {
+        *out = best;
+        return true;
+    }
     return false;
 }
 
@@ -1360,10 +1453,10 @@ bool SP::cSPEditorPaintThemeRetail::GetPaintInternal(SP::tSPEditorPaint* out, in
     PaintRbIter* found = mModelTheme.LowerBound(&foundIter, &blockInstance);
     if (found != 0) {
         PaintMapVector* mapList = mModelTheme.FindOrInsert(&blockInstance);
-        if (GetMostFrequentPaintFromMapList(out, mapList, regionKey) != 0)
+        if (this->GetMostFrequentPaintFromMapList(out, mapList, regionKey) != 0)
             return true;
     }
-    if (GetMostFrequentPaintForRegion(this, out, regionKey))
+    if (GetMostFrequentPaintForRegion(out, regionKey))
         return true;
     PaintMapEntry* iterA = 0;
     PaintMapEntry* iterB = 0;
