@@ -3,12 +3,12 @@
 00fcefe0 103 ReadBits: complete (cached multi-bit read with byte refill and cache maintenance).  Equiv PASS (372 valid inputs, 100.0% coverage).  Not byte-exact: register allocation only.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00fcf080 89 ReadCachedBits: complete (shifted multi-bit read from the bit cache).  Equiv UNSUPPORTED: the original reads the state pointer in eax and the count in ecx at entry (an LTCG/custom register ABI no C++ signature expresses), so our declaration passes nothing there; the body is the direct translation of the card decompile.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00fcf230 244 flags: /O2 /MD /Gy /TP
-00fcf330 650 flags: /O2 /MD /Gy /TP
+00fcf330 650 regalloc: behaviour rewritten from the card 2026-12-10: the zero-run token read 2 bits (was 1), the coefficient loop advanced the context k instead of the scan index i and never reset k; callees still use retail's eax/ecx/edx register convention (ours is cdecl, so calls differ in bytes only). flags: /O2 /MD /Gy /TP
 00fcf660 197 flags: /O2 /MD /Gy /TP
-00fcf770 459 flags: /O2 /MD /Gy /TP
-00fcf9a0 223 flags: /O2 /MD /Gy /TP
+00fcf770 459 regalloc: behaviour checked against the card (emulator PASS); the seven magnitude bits are now read in retail's order (b2, b9, b8, b7, b6) in separate statements. flags: /O2 /MD /Gy /TP
+00fcf9a0 223 regalloc: stores the first loop's index (not the second loop's) in +0x48/+0x50/+0x54/+0x5c as retail does; emulator difference is only the saved-ecx stack slot. flags: /O2 /MD /Gy /TP
 00fcfab0 228 flags: /O2 /MD /Gy /TP
-00fcfc70 307 flags: /O2 /MD /Gy /TP
-00fcfe60 527 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/5 mismatched,execution) VP6 residual/token decode: retail writes the token into a byte table then dispatches a 7-way switch over edge predictions; our reconstruction of the edge-difference accumulators diverges. flags: /O2 /MD /Gy /TP /arch:SSE
+00fcfc70 307 regalloc: retail takes four stack arguments (p, unused, unused, gr), the granule index is the fourth; ours took it as the second. Body matches the card; the symbols/ row (?FUN_00fcfc70@@YAXHHH@Z) is stale. flags: /O2 /MD /Gy /TP
+00fcfe60 527 schedule: rewritten from the card 2026-12-10: call arguments are (c, x, y, sel, &local), Vp6Ctx offsets corrected (slots at +0x30..+0x47, +0x354 pad), tokens broadcast to +0x18..+0x2c, the 4-way sum rounds as (s + 1 + (s >= 0)) >> 2, unselected slots in the token-7 path are left untouched. Shape differs in the switch and loop unrolling. flags: /O2 /MD /Gy /TP /arch:SSE
 00fcf0e0 73 ReadCachedBit: complete (single-bit read from the bit cache, refilling from the byte stream).  Equiv UNSUPPORTED: same register-ABI issue as 00fcf080 (state in eax, count in ecx).  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00fc85b0  -  data: was proven equivalent, but the proof was made against the fingerprint before the row was split to the function's real size, so it was removed 2026-11-22; re-prove with tools/contrib/prove.py

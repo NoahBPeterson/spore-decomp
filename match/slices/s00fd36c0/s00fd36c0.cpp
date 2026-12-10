@@ -224,7 +224,7 @@ void FUN_00fd4340(int p, unsigned char mode)
 		}
 		t += 0x11;
 		i++;
-	} while ((int)t < 0x1492b3b);
+	} while (t < DAT_01492b19 + 0x22);
 
 	{
 		unsigned char* d = (unsigned char*)(p + 0x37a4);
@@ -251,7 +251,7 @@ void FUN_00fd4340(int p, unsigned char mode)
 			} while (j < 7);
 			d += 7;
 			base += 0x11;
-		} while ((int)base < 0x1492b3c);
+		} while (base < DAT_01492b19 + 0x23);
 	}
 
 	{
@@ -279,7 +279,7 @@ void FUN_00fd4340(int p, unsigned char mode)
 			} while (j < 8);
 			d += 8;
 			base += 0x11;
-		} while ((int)base < 0x1492b43);
+		} while (base < DAT_01492b19 + 0x2a);
 	}
 }
 
@@ -297,12 +297,13 @@ void FUN_00fd3e90(int p)
 	{
 		unsigned char* local_50 = pbVar5 + 0x46;
 		unsigned char* pbVar4 = pbVar5;
+		unsigned char* q = pcVar3;
 		int local_40 = 3;
 
 		do
 		{
 			int local_28[10];
-			int iVar6 = 0;
+			unsigned iVar6 = 0;
 			int i;
 
 			for (i = 0; i < 10; i++)
@@ -314,25 +315,25 @@ void FUN_00fd3e90(int p)
 				iVar6 += local_28[i];
 			}
 
-			*local_50 = (unsigned char)(255 - (pbVar5[0] * 255) / (pbVar5[-10] + pbVar5[0] + 1));
+			*local_50 = (unsigned char)(255 - (pbVar4[0] * 255) / (pbVar4[-10] + pbVar4[0] + 1));
 
-			int iVar1 = local_28[0] + local_28[2] + local_28[3] + local_28[4];
-			pcVar3[-1] = (unsigned char)(iVar1 * 255 / (iVar6 + 1)) + 1;
-			pcVar3[0]  = (unsigned char)((local_28[0] + local_28[2]) * 255 / (iVar1 + 1)) + 1;
+			unsigned iVar1 = local_28[0] + local_28[2] + local_28[3] + local_28[4];
+			q[-1] = (unsigned char)((iVar1 * 255) / (iVar6 + 1)) + 1;
+			q[0]  = (unsigned char)(((local_28[0] + local_28[2]) * 255u) / (iVar1 + 1)) + 1;
 
-			int iVar1b = local_28[5] + local_28[6] + local_28[8] + local_28[9];
-			pcVar3[1] = (unsigned char)((local_28[1] + local_28[7]) * 255 /
-			                            (iVar1b + local_28[1] + local_28[7] + 1)) + 1;
-			pcVar3[2] = (unsigned char)(local_28[0] * 255 / (local_28[2] + local_28[0] + 1)) + 1;
-			pcVar3[3] = (unsigned char)(local_28[3] * 255 / (local_28[4] + local_28[3] + 1)) + 1;
-			pcVar3[4] = (unsigned char)(local_28[1] * 255 / (local_28[1] + local_28[7] + 1)) + 1;
-			pcVar3[5] = (unsigned char)((local_28[6] + local_28[5]) * 255 / (iVar1b + 1)) + 1;
-			pcVar3[6] = (unsigned char)(local_28[5] * 255 / (local_28[6] + local_28[5] + 1)) + 1;
-			pcVar3[7] = (unsigned char)(local_28[8] * 255 / (local_28[9] + local_28[8] + 1)) + 1;
+			unsigned iVar1b = local_28[5] + local_28[6] + local_28[8] + local_28[9];
+			q[1] = (unsigned char)(((local_28[1] + local_28[7]) * 255u) /
+			                       (iVar1b + local_28[1] + local_28[7] + 1)) + 1;
+			q[2] = (unsigned char)((local_28[0] * 255u) / (local_28[2] + local_28[0] + 1)) + 1;
+			q[3] = (unsigned char)((local_28[3] * 255u) / (local_28[4] + local_28[3] + 1)) + 1;
+			q[4] = (unsigned char)((local_28[1] * 255u) / (local_28[1] + local_28[7] + 1)) + 1;
+			q[5] = (unsigned char)(((local_28[6] + local_28[5]) * 255u) / (iVar1b + 1)) + 1;
+			q[6] = (unsigned char)((local_28[5] * 255u) / (local_28[6] + local_28[5] + 1)) + 1;
+			q[7] = (unsigned char)((local_28[8] * 255u) / (local_28[9] + local_28[8] + 1)) + 1;
 
 			pbVar4 += 0x14;
 			local_50 += 0xa;
-			pcVar3 += 0x5a;
+			q += 0x5a;
 		} while (--local_40 != 0);
 
 		local_48--;

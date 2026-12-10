@@ -1639,6 +1639,7 @@ struct cRectTable {                                          // the same table o
 // @ 0x00d2d5c0
 SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
 {
+  {
     cFixedTableAllocator allocator;
     allocator.mpHead = 0;
     uint8_t* nodes = mNodes;
@@ -1648,7 +1649,9 @@ SP::cRectTable* SP::cRectTable::Construct(const void* hash, const void* equal)
     allocator.mpPoolEnd = nodes;
     allocator.mnNodeSize = 0xc;
     allocator.mpBucketBuffer = mBuckets;
-    Base((uint32_t)FUN_00921340(0x11), hash, &equal, &equal, equal, &equal, &allocator);
+    uint32_t bucketCount = (uint32_t)FUN_00921340(0x11);
+    Base(bucketCount, hash, &equal, &equal, equal, &equal, &allocator);
+  }
 
     cRehashPolicy policy;
     policy.mfMaxLoadFactor = gDefaultMax;
