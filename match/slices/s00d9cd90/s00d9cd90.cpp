@@ -63,29 +63,34 @@ extern "C" void* __cdecl FUN_00b3d4d0(void);                       // 0x00b3d4d0
 extern "C" void  __cdecl FUN_00ae0930(void* mgr, const char* trg, int a, int b, int c, int d, int e); // PostTrigger
 extern "C" void* __cdecl FUN_00ad7a30(int obj);                    // 0x00ad7a30
 extern "C" void  __cdecl FUN_00ae09b0(void* mgr, unsigned id, void* tgt); // PostAction
+// thiscall members of the creature, its order queue and order manager (ecx = the receiver; each pops its arguments)
+struct OrderQueueT {
+    void* FUN_00bc96a0(int a, int b);                                     // 0x00bc96a0 OrderQueue::Play (ret 8)
+    void  FUN_00bc98f0(int a, int b);                                     // 0x00bc98f0 OrderQueue::ClearAll (ret 8)
+};
+struct OrderMgrT { void FUN_00bcaf40(); };                                // 0x00bcaf40 PopFront
+struct ListT { void* FUN_00cee330(); };                                   // 0x00cee330
+struct CreatureT {
+    void  FUN_00c1c5c0(int style, void* dst, void* face, float a, float b);   // 0x00c1c5c0 MoveToPointAndFacingAtSpeed (ret 20)
+    void* FUN_00c12190(unsigned id, int a, void* h);                      // 0x00c12190 PlayAnimation (ret 12)
+    void* FUN_00c0fa10(void* combatant, int y);                           // 0x00c0fa10 FindSlotByCombatant (ret 8)
+    void* FUN_00c0ee70();                                                 // 0x00c0ee70 GetTargetAsCreature
+};
 extern "C" void  __cdecl FUN_00ad7ad0(void);                       // 0x00ad7ad0 dtor
 extern "C" void  __cdecl FUN_00cdab10(void* strategy);             // IncrementGoalProgress
 extern "C" char  __cdecl FUN_00a75010(void* x);                    // 0x00a75010
 extern "C" int   __cdecl FUN_00afa5d0(void* pos);                  // FindClosestFreeSlot
 extern "C" void* __cdecl FUN_00af9ff0(void* circle, int idx);      // SlotAt
 extern "C" void  __cdecl FUN_00afa030(void* slot, void* creature); // tSlot::Reserve
-extern "C" void  __cdecl FUN_00c1c5c0(void* creature, int style, void* dst, void* face, float a, float b); // MoveToPoint
 extern "C" void* __cdecl FUN_00c41ec0(void* x);                    // 0x00c41ec0
 extern "C" void* __cdecl FUN_00449c20(void* out, float* v, float a, float b); // normalized_safe
 extern "C" char  __cdecl FUN_00c42e20(void* x);                    // IsNearGoal
 extern "C" void  __cdecl FUN_00c12310(void* creature, int a, int b, int c);   // InterruptAnimation
 extern "C" char  __cdecl FUN_00c123f0(void* creature, int x);      // AnimationFinished
-extern "C" void* __cdecl FUN_00bc96a0(void* tree, int a, int b);   // PlayIdleAnimation
 extern "C" void* __cdecl FUN_00d999d0(void* h);                    // WatchMemoryBlock
 extern "C" void* __cdecl FUN_00d994c0(void* h);                    // 0x00d994c0
 extern "C" void* __cdecl FUN_00d99470(void* h);                    // 0x00d99470
 extern "C" void  __cdecl FUN_00da6270(void* creature, int code);   // 0x00da6270
-extern "C" void  __cdecl FUN_00bcaf40(void* x);                    // cAgentOrderManager::PopFront
-extern "C" void  __cdecl FUN_00bc98f0(void* tree, int a, int b);   // ClearAll
-extern "C" void* __cdecl FUN_00cee330(void* x);                    // 0x00cee330
-extern "C" void* __cdecl FUN_00c12190(void* creature, unsigned id, int a, void* h); // PlayAnimation
-extern "C" void* __cdecl FUN_00c0fa10(void* x, int y);             // 0x00c0fa10
-extern "C" void* __cdecl FUN_00c0ee70(void* creature);             // GetTargetAsCreature
 extern "C" void  __cdecl FUN_00bcafe0(void* x, int y);             // 0x00bcafe0
 extern "C" void  __cdecl FUN_00bcb430(void* x);                    // 0x00bcb430
 extern "C" char  __cdecl FUN_00ac0730(void* a, void* b);           // 0x00ac0730
@@ -222,7 +227,7 @@ void S::FUN_00d9d100(void* creature, int target)
   unsigned nz = *(unsigned*)&face[2] ^ 0x80000000u;
   float nf[3];
   nf[0] = *(float*)&nx; nf[1] = *(float*)&ny; nf[2] = *(float*)&nz;
-  FUN_00c1c5c0(creature, 2, (void*)((char*)slotObj + 0xc), nf, 1.0f, 2.0f);
+  ((CreatureT*)(creature))->FUN_00c1c5c0(2, (void*)((char*)slotObj + 0xc), nf, 1.0f, 2.0f);
   void* r = FUN_00c41ec0((char*)creature + 0xc0);
   *(unsigned*)((char*)r + 0x70) |= 2;
 }
@@ -249,7 +254,7 @@ char S::FUN_00d9d1e0(void* creature)
         char nbuf[12];
         float* n = (float*)FUN_00449c20(nbuf, d, 1.0f, 2.0f);
         float* q = (float*)VCall0(cb, 0x2c);
-        FUN_00c1c5c0(creature, 2, q, n, 1.0f, 2.0f);
+        ((CreatureT*)(creature))->FUN_00c1c5c0(2, q, n, 1.0f, 2.0f);
         st[5] = 1;
         return 1;
       }
@@ -284,7 +289,7 @@ char S::FUN_00d9d1e0(void* creature)
 float S::FUN_00d9d420(void* creature)
 {
   char* self = (char*)this;
-  int h = (int)FUN_00bc96a0((void*)(*(int*)(self + 0xb4c) + 8), 0x1000, 0);
+  int h = (int)((OrderQueueT*)((void*)(*(int*)(self + 0xb4c) + 8)))->FUN_00bc96a0(0x1000, 0);
   if (h == 0) return 0.0f;
   int x = (int)FUN_00d994c0(FUN_00d999d0((void*)h));
   if (x == 0) { FUN_00da6270(self, 0x15); return 0.0f; }
@@ -341,7 +346,7 @@ void S::FUN_00d9d570(void* owner)
 char S::FUN_00d9d5b0(void* creature, int block)
 {
   char* self = (char*)this;
-  int h = (int)FUN_00bc96a0((void*)(*(int*)(self + 0xb4c) + 8), 0x1000, 0);
+  int h = (int)((OrderQueueT*)((void*)(*(int*)(self + 0xb4c) + 8)))->FUN_00bc96a0(0x1000, 0);
   if (h == 0) { FUN_00da6270(self, 0x15); return 0; }
   int x = (int)FUN_00d994c0(FUN_00d999d0((void*)h));
   if (x == 0) { FUN_00da6270(self, 0x15); return 0; }
@@ -357,17 +362,17 @@ char S::FUN_00d9d5b0(void* creature, int block)
         int other = *(int*)(pc + 4);
         if (other != (int)self) {
           int oc = *(int*)((char*)other + 0xb4c);
-          FUN_00bcaf40((void*)oc);
-          FUN_00bc98f0((void*)(*(int*)((char*)other + 0xb4c) + 8), (int)0x1d3fbffau, (int)0x8124080u);
+          ((OrderMgrT*)((void*)oc))->FUN_00bcaf40();
+          ((OrderQueueT*)((void*)(*(int*)((char*)other + 0xb4c) + 8)))->FUN_00bc98f0((int)0x1d3fbffau, (int)0x8124080u);
         }
       }
       ++i;
       pc += 0xc;
     } while (i < *(unsigned*)(arr + 0x18));
   }
-  int e = (int)FUN_00cee330((char*)self + 0x34);
+  int e = (int)((ListT*)((char*)self + 0x34))->FUN_00cee330();
   if (e == 0) {
-    void* res = FUN_00c12190(self, 0x2c39200u, 1, *(void**)((char*)self + 0xfc8));
+    void* res = ((CreatureT*)(self))->FUN_00c12190(0x2c39200u, 1, *(void**)((char*)self + 0xfc8));
     *(int*)(block + 4) = (int)res;
     *(int*)(block + 0) = 1;
     *(int*)(block + 8) = 0;
@@ -375,15 +380,15 @@ char S::FUN_00d9d5b0(void* creature, int block)
   }
   if (*(int*)(e + 0x12c) != 5) {
     int hh = *(int*)((char*)self + 0xfc8);
-    void* q = FUN_00c0fa10((void*)(e + 0x34), 0);
+    void* q = ((CreatureT*)self)->FUN_00c0fa10((void*)(e + 0x34), 0);
     if (q != 0) hh = *(int*)q;
-    void* res = FUN_00c12190(self, 0x4ffb325u, 1, (void*)hh);
+    void* res = ((CreatureT*)(self))->FUN_00c12190(0x4ffb325u, 1, (void*)hh);
     *(int*)(block + 4) = (int)res;
     *(int*)(block + 0) = 0;
     *(int*)(block + 8) = 0;
     return 1;
   }
-  int tgt = (int)FUN_00c0ee70(self);
+  int tgt = (int)((CreatureT*)(self))->FUN_00c0ee70();
   float* pt = (float*)VCall0((char*)tgt + 0xc0, 0x2c);
   float* ps = (float*)VCall0((char*)self + 0xc0, 0x2c);
   float d[3];
@@ -395,11 +400,11 @@ char S::FUN_00d9d5b0(void* creature, int block)
   nf[0] = inv * d[0];
   nf[1] = inv * d[1];
   nf[2] = inv * d[2];
-  int tgt2 = (int)FUN_00c0ee70(self);
+  int tgt2 = (int)((CreatureT*)(self))->FUN_00c0ee70();
   float a = *(float*)VCall0((char*)tgt2 + 0xc0, 0x74);
   float b = *(float*)VCall0((char*)self + 0xc0, 0x74);
   float spd = (a + b) + *(float*)0x01485720;
-  FUN_00c1c5c0(self, 2, pt, nf, spd, spd);
+  ((CreatureT*)(self))->FUN_00c1c5c0(2, pt, nf, spd, spd);
   *(int*)(block + 0) = 2;
   *(int*)(block + 8) = 0;
   return 1;
@@ -562,7 +567,7 @@ char __cdecl S::FUN_00d9dba0(void* creature, int, int, int, int, void* block)
   *(int*)(blk + 8) = zero;
   *(int*)(blk + 0xc) = -1;
   *(float*)(blk + 0x18) = scale;
-  int h = (int)((void* (__thiscall*)(void*, unsigned, unsigned))FUN_00bc96a0)((void*)(*(int*)(self + 0xb4c) + 8), 0x10000, 0);
+  int h = (int)((OrderQueueT*)((void*)(*(int*)(self + 0xb4c) + 8)))->FUN_00bc96a0(0x10000, 0);
   if (h != 0) {
     void* nw = FUN_00d99470(FUN_00d999d0((void*)h));
     int old = *(int*)(blk + 4);
@@ -576,7 +581,7 @@ char __cdecl S::FUN_00d9dba0(void* creature, int, int, int, int, void* block)
       ((void (__thiscall*)(void*, void*, void*, void*))VFn(self, 0x84))(self, (void*)(cur + 0x5a8), (void*)1, (void*)2);
       ((int (__thiscall*)(void*, void*))FUN_00d9c020)(blk, self);
       *(int*)(blk) = zero;
-      ((void (__thiscall*)(void*, unsigned, unsigned))FUN_00bc98f0)((void*)(*(int*)(self + 0xb4c) + 8), 0x10000, 0);
+      ((OrderQueueT*)((void*)(*(int*)(self + 0xb4c) + 8)))->FUN_00bc98f0(0x10000, 0);
       ((void (__thiscall*)(void*, float))FUN_00c0b970)(self, 0.0f);
       *(unsigned*)(self + 0xb58) |= 0x20;
       return 1;
@@ -591,7 +596,7 @@ void S::FUN_00d9dc80(void* creature, void* block)
   char* self = (char*)this;
   char* blk = (char*)block;
   if (((*(unsigned*)(self + 0xb58) >> 9) & 1) == 0) VCall3(self, 0x84, 0, 0, 0);
-  FUN_00bc98f0((void*)(*(int*)(self + 0xb4c) + 8), 0x10000000, 0);
+  ((OrderQueueT*)((void*)(*(int*)(self + 0xb4c) + 8)))->FUN_00bc98f0(0x10000000, 0);
   FUN_00c0ba10(self);
   *(unsigned*)(self + 0xb58) &= 0xffffffdfu;
   if (blk != 0) {
