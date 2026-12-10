@@ -8,10 +8,12 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14ce70c[];
+extern "C" char g_14f8eb4[];                                  // DirectSound GUID
 
 #include "types.h"
 #include <math.h>
 #include <intrin.h>
+#include <xmmintrin.h>
 
 // ---------------------------------------------------------------------------
 // extern free helpers
@@ -340,7 +342,8 @@ uint32_t __cdecl FUN_011541e0(int self, int ctx)
         bool doBlock = true;
         if (*(double*)(self + 0x48) != 0.0)
         {
-            off = (int)((*(double*)(self + 0x48) - *(double*)(ctx + 0x30000)) * sr);
+            float t = (float)((*(double*)(self + 0x48) - *(double*)(ctx + 0x30000)) * sr);   // rounded to float, then truncated
+            off = _mm_cvtt_ss2si(_mm_set_ss(t));
             if (off >= 0x100)
                 doBlock = false;
         }
@@ -601,11 +604,11 @@ void ThreadObj::FUN_01154800(void)
         }
         else if ((f & 1) == 0)
         {
-            void* dev = 0;
-            if (FUN_0120ba6a((void*)0x014f8eb4, &dev) >= 0)
+            uint32_t guid[4];                                // not a char array: keeps the /GS cookie out
+            if (FUN_0120ba6a(g_14f8eb4, (void**)guid) >= 0)
             {
                 long long a = ((Obj64*)((char*)this + 8))->FUN_0068c140();
-                long long b = FUN_0113ccf0(&dev);
+                long long b = FUN_0113ccf0(guid + 2);        // retail reads the GUID's last eight bytes
                 if (a != b)
                     FUN_01154730(1);
             }

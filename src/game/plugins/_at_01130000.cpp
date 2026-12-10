@@ -936,7 +936,7 @@ bool FUN_0113b5b0(uint8_t* p, float* params)
     uint8_t al = B(p, 0x20);
     uint8_t* esi = p + 0x28;
     W(p, 0xc) = (uint32_t)esi;
-    uint32_t edx = 5;
+    int edx = 5;
     if (al != 6)
         edx = al;
     W(p, 0xcc) = edx;
