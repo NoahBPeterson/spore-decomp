@@ -240,6 +240,7 @@ struct Iter1 {
 struct StrTmpC {
     void* mpBegin; void* mpEnd; void* mpCap;
     void* mPad1; void* mPad2;
+    void* makeDefault(const Key1* key, const Key1* const* pKey);   // 0x006a3f40 (this = the temporary)
     ~StrTmpC() {
         if ((char*)mpCap - (char*)mpBegin > 1 && mpBegin)
             EASTL_allocator_deallocate(mpBegin);
@@ -252,7 +253,6 @@ struct ValueMap1 {
     uint32_t mnBucketCount;    // +8
 
     Iter1 find(const Key1* key);                 // out-of-line template instantiation
-    void* makeDefault(const Key1* key, void* out, int flag);   // 0x006a3f40
     void  insertDefault(Iter1* out, const void* value, int flag); // 0x006a5c50
 
     int& operator[](const Key1* key);
@@ -266,7 +266,7 @@ int& ValueMap1::operator[](const Key1* key)
         return *(int*)((char*)it.mpNode + 0x10);
 
     StrTmpC temp;
-    void* v = makeDefault(key, &temp, 0);
+    void* v = temp.makeDefault(key, &key);
     insertDefault(&it, v, 0);
     return *(int*)((char*)it.mpNode + 0x10);
 }
