@@ -28,4 +28,3 @@ extern "C" void __fastcall FUN_0095f5c0(char* self, int edx_unused, int a4, floa
     memcpy((void*)(t1003), (const void*)(t1016), (unsigned int)((int)64));
     return;
 }
-
