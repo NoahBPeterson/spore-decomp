@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
+#include <xmmintrin.h>
 #include <new>
 #include "SP/cGameModelDescription.h"
 #include "EA/ArgScript/cArguments.h"
@@ -63,6 +64,7 @@ struct SVec {
     void* mAlloc2;
     SVec& operator=(const SVec& o);
     void DoInsertValue(void* pos, const void* v);        // 0x007e1340
+    void InitGroup(unsigned n, void* alloc);             // 0x004aa350
 };
 
 struct ModelTransform {
@@ -765,7 +767,9 @@ S1140::S1140(const S1140& o)
 {
     f0 = o.f0;
     f4 = o.f4;
-    v8 = o.v8;
+    v8.InitGroup(o.v8.mpEnd - o.v8.mpBegin, (void*)&o.v8.mAlloc1);
+    int bytes = (char*)o.v8.mpEnd - (char*)o.v8.mpBegin;
+    v8.mpEnd = (float*)VecInsertGroup(v8.mpBegin, o.v8.mpBegin, bytes) + (bytes >> 2);
     f1c = o.f1c;
     f20 = o.f20;
     f24 = o.f24;
@@ -1030,8 +1034,8 @@ void cGameModelFlagsCommand::Execute(cArguments& args)
 // @ 0x007d1ac0
 void SP::cTransform::RotateZ(float angle)
 {
-    float s = (float)sin((double)angle);
-    float c = (float)cos((double)angle);
+    float s = sinf(angle);
+    float c = cosf(angle);
     float m0 = mRotation.m[0], m1 = mRotation.m[1], m2 = mRotation.m[2];
     float m3 = mRotation.m[3], m4 = mRotation.m[4], m5 = mRotation.m[5];
     float r0 = m0 * c + m3 * s;
@@ -1042,9 +1046,9 @@ void SP::cTransform::RotateZ(float angle)
     mRotation.bits[2] = *(uint32_t*)&r2;
     mFlags |= 2;
     mModificationCount++;
-    float r3 = -m0 * s + m3 * c;
-    float r4 = -m1 * s + m4 * c;
-    float r5 = -m2 * s + m5 * c;
+    float r3 = m0 * -s + m3 * c;
+    float r4 = m1 * -s + m4 * c;
+    float r5 = m2 * -s + m5 * c;
     mRotation.bits[3] = *(uint32_t*)&r3;
     mRotation.bits[4] = *(uint32_t*)&r4;
     mRotation.bits[5] = *(uint32_t*)&r5;

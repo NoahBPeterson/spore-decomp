@@ -16,14 +16,17 @@
 // starts at +0x14, followed by mTextStyleDefault at +0xf8, mbCellTopPosition at +0x371 and
 // mfYScale at +0x374. GlyphAttributes is 0x28 bytes (mpFont +0x00 .. mGLA +0x20, mGlyphId +0x24).
 #include "types.h"
+#include <string.h>
+#pragma function(memset)
 
 extern "C" {
-void __stdcall EnterCriticalSection(void* pCriticalSection);   // kernel32!EnterCriticalSection
-void __stdcall LeaveCriticalSection(void* pCriticalSection);   // kernel32!LeaveCriticalSection
+__declspec(dllimport) void __stdcall EnterCriticalSection(void* pCriticalSection);   // kernel32!EnterCriticalSection
+__declspec(dllimport) void __stdcall LeaveCriticalSection(void* pCriticalSection);   // kernel32!LeaveCriticalSection
 void* __cdecl operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags,
                              const char* file, int line);      // 0x00f473a0
 void  __cdecl operator delete[](void* p);
 void  FreeRawBlock(void* p);                                   // 0x00f47380
+extern char g_13ebb38[];                                       // 0x013ebb38 allocator.h name
 }
 
 namespace EA { namespace Text {
@@ -272,6 +275,22 @@ public:
     Char     mpFamilyName[0x20];// +0x08  inline family name, NUL terminated
 };
 
+struct NameRef { bool IsSame(const Char* pOther) const; };   // 0x0088b500 (this = a family-name pointer)
+class FaceSource;
+
+// eastl::fixed_list<FaceSource> (0x460 bytes in retail); the first two words are the sentinel links
+class FaceList
+{
+public:
+    FaceSource* mpNext;        // +0x00
+    FaceSource* mpPrev;        // +0x04
+    char        mPad08[0x460 - 8];
+
+    void        ctor();                                            // 0x0088e510
+    void        DoClear();                                         // 0x0088def0
+    FaceSource* DoCreateNode(const FontDescription* pDescription); // 0x0088e5a0
+};
+
 class FaceSource
 {
 public:
@@ -280,11 +299,41 @@ public:
     FontDescription mFontDescription; // +0x08  (family name at +0x10)
 };
 
-class Face
+// basic_string<wchar_t> header (begin, end, capacity, allocator)
+class WString16
 {
 public:
-    char        mPad000[0x50];     // +0x000
-    FaceSource  mSourceListHead;   // +0x050  fixed_list<FaceSource> sentinel
+    Char*    mpBegin;     // +0x00
+    Char*    mpEnd;       // +0x04
+    Char*    mpCapacity;  // +0x08
+    uint32_t mAllocator;  // +0x0c
+
+    void RangeInitialize(const Char* pBegin);   // 0x00579a90
+    void Free()
+    {
+        if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin)
+            FreeRawBlock(mpBegin);
+    }
+};
+
+struct FaceValue                  // eastl::pair second: Face
+{
+    Char     mName[0x20];         // +0x00 (pair +0x10)
+    FaceList mSourceList;         // +0x40 (pair +0x50)
+};
+
+struct Face                       // eastl::pair<const string16, Face>
+{
+    WString16 mKey;               // +0x00
+    FaceValue mValue;             // +0x10
+
+    void DoAllocateNode(const WString16* pKey, const FaceValue* pValue);   // 0x0088ed90
+};
+
+struct FaceIter
+{
+    Face* mpNode;
+    void* mpBucket;
 };
 
 // eastl::hashtable<string16, pair<const string16, Face>, fixed_hashtable_allocator<10,1232,8,4,0,1>>
@@ -292,12 +341,13 @@ class FaceMap
 {
 public:
     uint32_t mPad00;          // +0x00
-    void*    mpBucketArray;   // +0x04
+    void**   mpBucketArray;   // +0x04
     uint32_t mnBucketCount;   // +0x08
     char     mBuffer[0x100];  // +0x0c  fixed bucket buffer / prime rehash policy
 
-    Face* FindFace(const Char* pFamilyName);   // 0x0088c600  find_as<wchar_t const*>
-    Face* InsertFace(const Char* pFamilyName); // 0x0088f000  DoInsertValue
+    FaceIter* find_as(FaceIter* pOut, const Char* const* ppKey, int hash, int equal);  // 0x0088c600
+    FaceIter* DoInsertValue(FaceIter* pOut, Face* pFace, int bUnique);                 // 0x0088f000
+    FaceIter* find(FaceIter* pOut, const WString16* pKey);                             // 0x0088cef0
 };
 
 class WString
@@ -307,12 +357,12 @@ public:
     Char*    mpEnd;       // +0x04
     Char*    mpCapacity;  // +0x08
     uint32_t mPad0c;      // +0x0c
-    Char     mBuffer[8];  // +0x10  SSO buffer
+    Char*    mpFixed;     // +0x10  the fixed buffer below
+    Char     mBuffer[0x30];  // +0x14
 
     void Assign(const Char* pBegin, const Char* pEnd);  // 0x0088c3d0
     void MakeLower();                                   // 0x005e8e80
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    const Char* c_str() const { return mpBegin; }
 };
 
 struct CriticalSection
@@ -332,7 +382,7 @@ public:
     virtual bool GetFont(const TextStyle* pTextStyle, FontSelection& fontSelection,
                          uint32_t maxCount, uint32_t a4, uint32_t a5, uint32_t a6);  // +0x18
 
-    char          mPad000[0x288];   // +0x000
+    char          mPad004[0x284];   // +0x004 (vptr at +0)
     FaceMap       mFaceMap;         // +0x288
     char          mPad288[0x2fb0 - 0x288 - sizeof(FaceMap)];
     CriticalSection mMutex;         // +0x2fb0
@@ -341,8 +391,6 @@ public:
 };
 
 extern "C" {
-bool IsSameFamilyName(const Char* pFamilyName1, const Char* pFamilyName2);  // 0x0088b500
-FaceSource* CreateFaceSource(const FontDescription* pFontDescription);      // 0x0088e5a0
 void* EA_Text_GetFontServer(int bSomething);                                // 0x00885a60
 }
 
@@ -414,45 +462,88 @@ bool EA::Text::FontServer::AddFaceSource(const FontDescription* pFontDescription
     EnterCriticalSection(&mMutex);
 
     const Char* const pFamilyName = pFontDescription->mpFamilyName;
-    uint32_t nFamilyNameLength = 0;
-    while (pFamilyName[nFamilyNameLength] != 0)
-        ++nFamilyNameLength;
 
     WString familyName;
-    familyName.Assign(pFamilyName, pFamilyName + nFamilyNameLength);
+    familyName.mpFixed = familyName.mBuffer;
+    familyName.mpEnd = familyName.mBuffer;
+    familyName.mpCapacity = familyName.mBuffer + 0x30;
+    familyName.mpBegin = familyName.mBuffer;
+    familyName.mBuffer[0] = 0;
+
+    const Char* pFamilyNameEnd = pFamilyName;
+    while (*pFamilyNameEnd != 0)
+        ++pFamilyNameEnd;
+    familyName.Assign(pFamilyName, pFamilyNameEnd);
 
     if (familyName.size() < 0x20)   // kFamilyNameCapacity
     {
         familyName.MakeLower();
 
-        Face* pFace = mFaceMap.FindFace(familyName.c_str());
+        const Char* pKey = familyName.mpBegin;
+        FaceIter found;
+        mFaceMap.find_as(&found, &pKey, 0, 0);
+        Face* pFace = found.mpNode;
 
-        if (!pFace)
-            pFace = mFaceMap.InsertFace(familyName.c_str());
-
-        if (pFace)
+        if (pFace == (Face*)mFaceMap.mpBucketArray[mFaceMap.mnBucketCount])
         {
-            bool bFound = false;
+            // not in the map yet: build a temporary Face value and insert it under the lowered name
+            FaceValue value;
+            value.mSourceList.ctor();
+            memset(value.mName, 0, sizeof(value.mName));
+            const Char* pSrc = familyName.mpBegin;
+            Char* pDst = value.mName;
+            Char c;
+            do {
+                c = *pSrc++;
+                *pDst++ = c;
+            } while (c != 0);
 
-            for (FaceSource* pSource = pFace->mSourceListHead.mpNext;
-                 pSource != &pFace->mSourceListHead; pSource = pSource->mpNext)
-            {
-                if (IsSameFamilyName(pFamilyName, pSource->mFontDescription.mpFamilyName))
-                    bFound = true;
-            }
+            WString16 key;
+            key.mpBegin = 0;
+            key.mpEnd = 0;
+            key.mpCapacity = 0;
+            key.RangeInitialize(value.mName);
 
-            if (!bFound)
-            {
-                FaceSource* const pNewSource = CreateFaceSource(pFontDescription);
-                pNewSource->mpNext = &pFace->mSourceListHead;
-                pNewSource->mpPrev = pFace->mSourceListHead.mpPrev;
-                pFace->mSourceListHead.mpPrev->mpNext = pNewSource;
-                pFace->mSourceListHead.mpPrev = pNewSource;
-            }
+            Face temp;
+            temp.DoAllocateNode(&key, &value);
+            key.Free();
 
-            bResult = true;
+            FaceIter inserted;
+            mFaceMap.DoInsertValue(&inserted, &temp, 0);
+            FaceIter again;
+            pFace = mFaceMap.find(&again, &temp.mKey)->mpNode;
+
+            temp.mValue.mSourceList.DoClear();
+            temp.mKey.Free();
+            value.mSourceList.DoClear();
         }
+
+        FaceList* const pList = &pFace->mValue.mSourceList;
+        bool bFound = false;
+
+        for (FaceSource* pSource = pList->mpNext; (void*)pSource != (void*)pList; pSource = pSource->mpNext)
+        {
+            if (((const NameRef*)pFamilyName)->IsSame(pSource->mFontDescription.mpFamilyName))
+                bFound = true;
+            if (bFound)
+                break;
+        }
+
+        if (!bFound)
+        {
+            FaceSource* const pNewSource = pList->DoCreateNode(pFontDescription);
+            pNewSource->mpNext = (FaceSource*)(void*)pList;
+            pNewSource->mpPrev = pList->mpPrev;
+            pList->mpPrev->mpNext = pNewSource;
+            pList->mpPrev = pNewSource;
+        }
+
+        bResult = true;
     }
+
+    if ((((int)familyName.mpCapacity - (int)familyName.mpBegin) & ~1) > 2 && familyName.mpBegin
+        && familyName.mpBegin != familyName.mpFixed)
+        FreeRawBlock(familyName.mpBegin);
 
     LeaveCriticalSection(&mMutex);
 
@@ -850,14 +941,14 @@ void EA::Text::RunInfoVector::DoInsertValues(RunInfo* pos, uint32_t n, const Run
 
         RunInfo* const pNewBegin = nNewCapacity ?
             (RunInfo*)operator new[](nNewCapacity * sizeof(RunInfo), "EASTL", 0, 0,
-                                      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+                                      g_13ebb38, 0xd1) : 0;
 
         RunInfo* pNewEnd = CopyRunInfo(mpBegin, pos, pNewBegin);
         UninitFillNRunInfo(pNewEnd, n, &value, pos);
         pNewEnd = CopyRunInfo(pos, mpEnd, pNewEnd + n);
 
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            operator delete[](mpBegin);
+            FreeRawBlock(mpBegin);
 
         mpBegin    = pNewBegin;
         mpEnd      = pNewEnd;

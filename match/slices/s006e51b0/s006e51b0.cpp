@@ -96,7 +96,7 @@ int __fastcall ShaderState_Release(ShaderState* self)
 // Complete bodies of the remaining functions.
 // ===========================================================================
 
-void __cdecl operator delete[](void*);   // 0xf47380
+void __cdecl FreeRawBlock(void*);   // 0x00f47380 retail's raw block free (operator_delete__)
 // Out-of-line allocator entry points (operator new / delete[]).
 void* operator new(unsigned int n, const char* name, int a, int b, int c, int d);   // 0xf473a0
 extern void* __cdecl AllocatorAllocate(unsigned int n, const char* name, int flags, int dflags,
@@ -165,7 +165,7 @@ struct ByteVec {
     ~ByteVec()
     {
         if (b && b != buf) {
-            operator delete[](b);
+            FreeRawBlock(b);
         }
     }
     void __thiscall FillInsert(unsigned char* pos, unsigned int n, const unsigned char* val);   // 0x6e5a30
@@ -228,7 +228,7 @@ void __thiscall ByteVec::FillInsert(unsigned char* pos, unsigned int n, const un
         memcpy(p, pos, after);
         p += after;
         if (b && b != buf) {
-            operator delete[](b);
+            FreeRawBlock(b);
         }
         b = nb;
         e = p;
@@ -286,7 +286,7 @@ void __thiscall Float3Vec::FillInsert(Float3* pos, unsigned int n, const Float3*
         FillFloat3N(p, n, val);
         Float3* q = CopyRange(pos, e, p + n);
         if (b && ((int*)b)[-1] != 0) {
-            operator delete[](b);
+            FreeRawBlock(b);
         }
         b = nb;
         e = q;
@@ -509,7 +509,7 @@ struct EStr {
     ~EStr()
     {
         if (c - b > 1 && b) {
-            operator delete[](b);
+            FreeRawBlock(b);
         }
     }
 };
@@ -540,7 +540,7 @@ void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int 
             tex->FillSpriteTexture(pix, bytes, 0);
             PrefilterCube(coeffs, size, f, pix, x, y, z, extra);
             if (pix) {
-                operator delete[](pix);
+                FreeRawBlock(pix);
             }
         }
     }

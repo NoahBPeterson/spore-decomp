@@ -161,14 +161,16 @@ struct ElemVec_77d8c0 {
   void Dtor();
 };
 extern "C" void* __cdecl memcpy_vd(void*, const void*, size_t);    // 0x011e0744
+extern "C" char g_140e878[];    // 0x0140e878
+extern "C" char g_13ef094[];    // 0x013ef094
 
 void ElemVec_77d8c0::Dtor() {
-  this->m00 = (void*)0x140e878;                 // ??_7...@@6B@ intermediate vftable
-  int n = (int)(this->end - this->begin) >> 2;
+  this->m00 = (void*)g_140e878;                 // ??_7...@@6B@ intermediate vftable
+  int n = (int)(this->end - this->begin);
   for (int i = 0; i < n; ++i) {
     void* p = this->begin[i];
     if (p != 0)
-      (*(void(__thiscall**)(void*, int))(*(void***)p)[0])(p, 1);   // vcall slot 0 with 1
+      ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);   // vcall slot 0 with 1
   }
   void** b = this->begin;
   void** e = this->end;
@@ -179,7 +181,7 @@ void ElemVec_77d8c0::Dtor() {
   void* nb = this->begin;
   if (nb != 0 && ((int*)nb)[-1] != 0)
     operator_delete__(nb);
-  this->m00 = (void*)0x13ef094;                 // ??_7hkReferencedObject@@6B@
+  this->m00 = (void*)g_13ef094;                 // ??_7hkReferencedObject@@6B@
 }
 
 struct InlineVectorStorage100 {
