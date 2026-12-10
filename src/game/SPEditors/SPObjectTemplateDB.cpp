@@ -1962,11 +1962,32 @@ struct Constraint_s0056_1970 {
 }
 }
 namespace SP {
+struct TraitQuery_s0056_2f50 {
+    float Compute(void* query, void* features);   // 0x005709b0 (cTraitQuery::Compute)
+};
+struct ScoredIndex_s0056_2f50 {
+    float mScore;
+    int mIndex;
+};
+// small ranked buffer of (score, asset index) pairs
+struct PodDeque_s0056_2f50 {
+    char mPad[0x30];
+    PodDeque_s0056_2f50(const char& allocatorTag);   // 0x00567680
+    void Reset();                                    // 0x00567780
+    ~PodDeque_s0056_2f50();                          // 0x005656f0
+    unsigned size();                                 // 0x00565780
+    float* front();                                  // 0x005657e0
+    void pop();                                      // 0x00565810
+    void* push(void* outIter, const ScoredIndex_s0056_2f50* value);   // 0x00565850
+};
+}
+namespace SP {
 class cSPObjectTemplateDB_s0056_1970 {
 public:
     struct AssetInfo {
         ResourceKey_s0056_1970 mKey;
-        char pad0c[0x2c - 0x0c];
+        char pad0c[0x10 - 0x0c];
+        char mFeatureVector[0x2c - 0x10];                                            // +0x10
         eastl::vector_set_s0056_1970<uint32_t> mGroupIDs;
         char pad44[0x50 - 0x44];
     };
@@ -1994,7 +2015,8 @@ public:
     eastl::vector_set_s0056_1970<uint32_t> mMatchResults;                           // +0x12c
     eastl::vector_set_s0056_1970<uint32_t> mResultSet;                              // +0x144
     eastl::vector_set_s0056_1970<uint32_t> mScratchSet;                             // +0x15c
-    char pad174[0x258 - 0x174];
+    TraitQuery_s0056_2f50 mTraitQuery;                                              // +0x174
+    char pad175[0x258 - 0x175];
     eastl::vector_s0056_1970<PriorityConstraint, eastl::sp_vector_allocator_s0056_1970> mPriorityConstraints; // +0x258
 
     void DecreasePopulation(int index);
@@ -2022,6 +2044,12 @@ namespace SP {
 struct LookupDB70 : cSPObjectTemplateDB_s0056_1970 {
     void OnIndexComplete();                             // 0x00563e10
     int  FindAssetIndex(const void* key);               // 0x005631e0
+    bool FUN_00562f50(void* keysOut, void* count, const void* key, void* range);   // 0x00562f50
+    void ScoreCandidates(void* query, U32Vec* list, unsigned count, PodDeque_s0056_2f50* best);   // 0x00563090
+    int  FUN_00563370(unsigned id);                     // 0x00563370
+    void FillCandidates(void* list, void* first, int count);   // 0x005655f0
+    bool GetBestMatches(PodDeque_s0056_2f50* best, void* keysOut);   // 0x005632d0
+    bool RandomizeFirstN(void* keys, void* count);      // 0x0055c2e0
     void UpdateGroupMembership(int index);              // 0x00561850
 };
 }
@@ -6991,28 +7019,102 @@ bool FUN_00562e90(void* this_, void* a)
 
 // @ 0x00562f50
 namespace SP {
-bool FUN_00562f50(void* this_, void* a, void* b)
+bool LookupDB70::FUN_00562f50(void* keysOut, void* count, const void* key, void* range)
 {
-    (void)this_; (void)a; (void)b;
-    return false;
+    U32Vec* list = (U32Vec*)&mMatchResults;
+    list->erase(list->mpBegin, list->mpEnd);
+    int* r = (int*)range;
+    int n = (r[1] - r[0]) / 0x24;
+    int first = r[0];
+    FillCandidates(&mMatchResults, (void*)first, n);
+    ExcludeCandidates(mMatchResults, false);
+    int index = FindAssetIndex(key);
+    if (index == -1) {
+        if (GetAssetKeys(*(eastl::vector_s0056_1970<uint32_t>*)&mMatchResults, *(eastl::vector_s0056_1970<ResourceKey_s0056_1970>*)keysOut)) {
+            if (RandomizeFirstN(keysOut, count))
+                return true;
+        }
+        return false;
+    }
+    char tag;
+    PodDeque_s0056_2f50 best(tag);
+    best.Reset();
+    ScoreCandidates(mAssetList.mpBegin[index].mFeatureVector, list, (unsigned)count, &best);
+    bool result = GetBestMatches(&best, keysOut);
+    return result;
 }
 }  // namespace SP
 
+namespace SP {
+extern "C" float g_13f42f4;   // 0x013f42f4 (score used for a NaN trait match)
+static inline bool IsNaNBits(float x)
+{
+    return ((*(uint32_t*)&x) & 0x7fffffff) > 0x7f800000;
+}
 // @ 0x00563090
-namespace SP {
-bool FUN_00563090(void* this_, void* a, void* b)
+void LookupDB70::ScoreCandidates(void* query, U32Vec* list, unsigned count, PodDeque_s0056_2f50* best)
 {
-    (void)this_; (void)a; (void)b;
-    return false;
+    for (uint32_t* it = list->mpBegin, *end = list->mpEnd; it != end; ++it) {
+        uint32_t index = *it;
+        char* features = mAssetList.mpBegin[index].mFeatureVector;
+        float score = mTraitQuery.Compute(query, features);
+        if (IsNaNBits(score))
+            score = g_13f42f4;
+        if (best->size() < count) {
+            ScoredIndex_s0056_2f50 entry;
+            entry.mIndex = (int)index;
+            entry.mScore = score;
+            char iter[8];
+            best->push(iter, &entry);
+        } else if (*best->front() > score) {
+            best->pop();
+            ScoredIndex_s0056_2f50 entry;
+            entry.mIndex = (int)index;
+            entry.mScore = score;
+            char iter[8];
+            best->push(iter, &entry);
+        }
+    }
 }
 }  // namespace SP
 
-// @ 0x00563370
 namespace SP {
-bool FUN_00563370(void* this_, void* a, void* b)
+struct TypeIdBits_s0056_3370 {
+    unsigned mByte0 : 8;
+    unsigned mByte1 : 8;
+    unsigned mByte2 : 8;
+    unsigned mMid : 6;
+    unsigned mKind : 2;
+};
+union TypeIdPun_s0056_3370 {
+    TypeIdBits_s0056_3370 bits;
+    uint32_t value;
+};
+extern "C" uint32_t g_15e3ffc;   // 0x015e3ffc
+extern "C" uint32_t g_15e4344;   // 0x015e4344
+extern "C" uint32_t g_15e3f38;   // 0x015e3f38
+extern "C" uint32_t g_15e3ff8;   // 0x015e3ff8
+extern "C" uint32_t g_15e3f04;   // 0x015e3f04
+extern "C" uint32_t g_13f4b10[7];   // 0x013f4b10
+static uint32_t MakeId_s0056_3370(unsigned kind, unsigned byte2, unsigned byte1)
 {
-    (void)this_; (void)a; (void)b;
-    return false;
+    TypeIdPun_s0056_3370 u;
+    u.value = 0;
+    u.bits.mKind = kind;
+    u.bits.mByte2 = byte2;
+    u.bits.mByte1 = byte1;
+    return u.value;
+}
+// @ 0x00563370
+int LookupDB70::FUN_00563370(unsigned id)
+{
+    static const uint32_t sIds[7] = {g_15e3ffc, g_15e4344, g_15e3f38, g_15e3ff8,
+                                     MakeId_s0056_3370(1, 0x8a, 0), g_15e3f04,
+                                     MakeId_s0056_3370(1, 0xc0, 0xc2)};
+    int result = 0;
+    for (unsigned i = 0; i < 7 && !result; i++)
+        result = (id == sIds[i]) ? (int)g_13f4b10[i] : 0;
+    return result;
 }
 }  // namespace SP
 
