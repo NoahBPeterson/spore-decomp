@@ -9615,24 +9615,25 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
 // @ 0x00a2d790
 bool EA::Audio::System::RegisterPrimitive(EA::Audio::IPrimitive * p)
 {
-    if (!p) return false;
+    EA::Audio::IPrimitive* prim = p;
+    if (!prim) return false;
     typedef char (__thiscall *F0)(void*);
-    if (!((F0)vc_s00a2_d790(p, 0x10))(p)) return false;
-    uint id = ((uint (__thiscall*)(void*))vc_s00a2_d790(p, 0x18))(p);
-    int key = id;
-    void* it = 0;
-    ((XF*)((uchar*)this + 0x13f4))->hashtable_find(&key, &it);
-    if (*(uint*)it != *(uint*)(*(uint*)((uchar*)this + 0x13f8) +
-                              *(int*)((uchar*)this + 0x13fc) * 4))
+    if (!((F0)vc_s00a2_d790(prim, 0x10))(prim)) return false;
+    uint id = ((uint (__thiscall*)(void*))vc_s00a2_d790(prim, 0x18))(prim);
+    int& key = (int&)p;
+    key = id;
+    void* it[2];
+    ((XF*)((uchar*)this + 0x13f4))->hashtable_find(it, &key);
+    if (it[0] != ((void**)*(uint*)((uchar*)this + 0x13f8))[*(int*)((uchar*)this + 0x13fc)])
         return false;
     void* elem = (void*)((SmallStubs*)((uchar*)this + 0x13f4))->GetOrInsert(&key);
-    ((XF*)elem)->AutoRef_op(&key);
+    ((XF*)elem)->AutoRef_op(prim);
     ((void (__thiscall*)(void*, uint))vc_s00a2_d790(this, 0x38))(this, 0x399197f);
     ((void (__thiscall*)(void*, uint, uint))vc_s00a2_d790(this, 0x40))(this, 0x3475385, id);
     ((void (__thiscall*)(void*))vc_s00a2_d790(this, 0x58))(this);
     ((void (__thiscall*)(void*, uint))vc_s00a2_d790(this, 0x38))(this, 0x3991984);
     ((void (__thiscall*)(void*, uint, uint))vc_s00a2_d790(this, 0x40))(this, 0x3475385, id);
-    float f = ((float (__thiscall*)(void*))vc_s00a2_d790(p, 0x1c))(p);
+    float f = ((float (__thiscall*)(void*))vc_s00a2_d790(prim, 0x1c))(prim);
     ((void (__thiscall*)(void*, uint, float))vc_s00a2_d790(this, 0x3c))(this, 0x34753aa, f);
     ((void (__thiscall*)(void*))vc_s00a2_d790(this, 0x58))(this);
     return true;
