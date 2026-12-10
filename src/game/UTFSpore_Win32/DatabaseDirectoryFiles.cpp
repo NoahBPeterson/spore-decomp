@@ -49,14 +49,38 @@ void* RBTreeIncrement(void* pNode);                                             
 void  RBTreeInsert(void* pNode, void* pParent, void* pAnchor, int nSide);                               // 0x009216a0
 void  RBTreeErase(void* pNode, void* pAnchor);                                                          // 0x00921880
 int   BasicStringCompare(const wchar_t* a0, const wchar_t* a1, const wchar_t* b0, const wchar_t* b1);   // 0x005e9260
-void  WStrAllocateSelf(eastl::string16* pThis, unsigned int nCapacity);                                 // 0x00429760
+// retail's callee takes `this` in ecx and pops its one stack argument: a member of the string
+struct WStrProxy {
+    void AllocateSelf(unsigned int nCapacity);                                                          // 0x00429760
+};
+static inline void WStrAllocateSelf(eastl::string16* pThis, unsigned int nCapacity)
+{
+    reinterpret_cast<WStrProxy*>(pThis)->AllocateSelf(nCapacity);
+}
 void  cWStringRangeInitialize(eastl::string16* pThis, const wchar_t* pStr);                             // 0x00579a90
 void  WStrFormat(eastl::string16* pString, const wchar_t* pFormat, ...);                                // 0x0041e050
 void** RbTreeFind(void* pTree, void** ppOut, const void* pKey);                                         // 0x00a21dc0
 void** HoleFind(void* pTree, void** ppOut, const void* pKey);                                           // 0x00e5c780
 void   HoleErase(void* pTree, void* pNode);                                                             // 0x008dae70
 void   HoleInsert(void* pTree, void** ppOut, const void* pKey);                                         // 0x00a17a70
-void   KeyVecPushBack(void* pVector, const EA::ResourceMan::Key* pKey);                                 // 0x004e3e10
+// eastl::vector<Key>: push_back is inlined, only the growing path is a call (thiscall: ecx = the vector)
+struct KeyVector {
+    EA::ResourceMan::Key* mpBegin;      // +0x00
+    EA::ResourceMan::Key* mpEnd;        // +0x04
+    EA::ResourceMan::Key* mpCapacity;   // +0x08
+    void DoInsertValue(EA::ResourceMan::Key* pPosition, const EA::ResourceMan::Key* pValue);                // 0x004e3e10
+    void push_back(const EA::ResourceMan::Key* pKey)
+    {
+        EA::ResourceMan::Key* pEnd = mpEnd;
+        if (pEnd < mpCapacity) {
+            mpEnd = pEnd + 1;
+            if (pEnd)
+                ::new (pEnd) EA::ResourceMan::Key(*pKey);
+        } else {
+            DoInsertValue(pEnd, pKey);
+        }
+    }
+};
 
 static inline void SetObjectVtable(void* pObj, void* pVtbl)
 {
@@ -781,8 +805,9 @@ int DatabaseDirectoryFiles::GetKeyList(void* pKeyVector, KeyFilter* pFilter)
     mMutex.Lock(kTimeoutNone);
 
     int nCount = 0;
-    RBNode* pEnd = &mRecordDataMap.mAnchor;
-    for (RBNode* pNode = mRecordDataMap.mAnchor.mpRight; pNode != pEnd; pNode = static_cast<RBNode*>(RBTreeIncrement(pNode)))
+    RBNode* pNode = mRecordDataMap.mAnchor.mpRight;
+    RBNode* const pEnd = &mRecordDataMap.mAnchor;
+    for (; pNode != pEnd; pNode = static_cast<RBNode*>(RBTreeIncrement(pNode)))
     {
         const Key* pKey = &static_cast<KeyRBNode*>(pNode)->mValue.mKey;
 
@@ -793,7 +818,7 @@ int DatabaseDirectoryFiles::GetKeyList(void* pKeyVector, KeyFilter* pFilter)
         if (bAccept)
         {
             if (pKeyVector != 0)
-                KeyVecPushBack(pKeyVector, pKey);
+                static_cast<KeyVector*>(pKeyVector)->push_back(pKey);
             ++nCount;
         }
     }
