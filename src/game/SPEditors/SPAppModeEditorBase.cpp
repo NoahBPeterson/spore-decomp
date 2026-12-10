@@ -7648,6 +7648,9 @@ class cIHintProcessor_s0057_ce80      { public: virtual void vIHint(); };
 struct cISPEditorNameProvider_s0057_ce80 { virtual void vIName(); };
 struct RefCountVTemplateInt { virtual void vRef(); int mRefCount; RefCountVTemplateInt() : mRefCount(0) {} };
 struct cIUnknownBase7       { virtual void vBase7(); };
+struct IHandlerRC_s0057_ce80 { virtual void vHandlerRC(); };   // retail inlines this base's constructor (vtable store only)
+extern "C" char g_013f57f8[], g_013f57e4[], g_013f57e0[], g_013f57c8[], g_013f57b8[], g_013f57a8[], g_013f57a4[];
+extern "C" const float g_013eb1c0, g_01470f1c, g_013ef61c, g_013f5010, g_01471064, g_013eb8c8, g_01473c70, g_014853bc, g_013f4fe4, g_01485720;
 struct WString {                                      // eastl::basic_string<wchar_t> (16 bytes)
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
     WString() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
@@ -7672,7 +7675,7 @@ extern cAppModeEditorBase_s0057_ce80* sInstance;                 // 0x15e4ef0
 }
 namespace SP {
 class cAppModeEditorBase_s0057_ce80 : public cIAppMode_s0057_ce80, public cILayer_s0057_ce80, public cIHintProcessor_s0057_ce80,
-                           public cISPEditorNameProvider_s0057_ce80, public IHandlerRC,
+                           public cISPEditorNameProvider_s0057_ce80, public IHandlerRC_s0057_ce80,
                            public RefCountVTemplateInt, public cIUnknownBase7 {
 public:
     cAppModeEditorBase_s0057_ce80();
@@ -10644,13 +10647,22 @@ void SetResourceName(cResourceTable* table, int index, const wchar_t* name)
 namespace SP {
 cAppModeEditorBase_s0057_ce80::cAppModeEditorBase_s0057_ce80()
 : f18c(0x465c50ba), f198(2), f1a0(2), f1a4(2), f1a8(2),
-      f288(1.2f), f2b8(2.0f), f2bc(2.0f), f2c0(-2.0f), f2c4(2.0f),
-      f2c8(3.402823466e+38f), f2cc(3.402823466e+38f), f2d0(3.402823466e+38f),
-      f2dc(-1), f2e0(-1), f2e4(-1), f314(0.5f), f348(-1), f34c(-1),
+      f288(g_013eb1c0), f2b8(g_01470f1c), f2bc(g_01470f1c), f2c0(g_013ef61c), f2c4(g_01470f1c),
+      f2c8(g_013f5010), f2cc(g_013f5010), f2d0(g_013f5010),
+      f2dc(-1), f2e0(-1), f2e4(-1), f314(g_01471064), f348(-1), f34c(-1),
       f3e8(5), f3fc(0x24), f404(1), f450(1),
-      f478(0.3f), f47c(10.0f), f488(30.0f), f4ac(1), f4d0(57.29578f), f5a0(1.0f),
+      f478(g_013eb8c8), f47c(g_01473c70), f488(g_014853bc), f4ac(1), f4d0(g_013f4fe4), f5a0(g_01485720),
       mStopwatch(4, 0)
 {
+    // the base constructors above only set placeholder vtables; store retail's
+    void** vt = (void**)this;
+    vt[0] = g_013f57f8;
+    vt[1] = g_013f57e4;
+    vt[2] = g_013f57e0;
+    vt[3] = g_013f57c8;
+    vt[4] = g_013f57b8;
+    vt[5] = g_013f57a8;
+    vt[7] = g_013f57a4;
     sInstance = this;
 }
 }  // namespace SP

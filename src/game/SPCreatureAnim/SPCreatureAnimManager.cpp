@@ -5539,37 +5539,23 @@ void* RBTreeHead::FindLower(void** outNode, uint32_t* key)
     char* sentinel = (char*)this + 4;
     char* pos = sentinel;
     char* node = root;
-    if (node != 0) {
-        uint32_t klo = key[0];
-        uint32_t khi = key[1];
-        for (;;) {
-            uint32_t nhi = *(uint32_t*)(node + 0x14);
-            uint32_t nlo;
-            if (nhi < khi) {
-                node = *(char**)node;
-            } else if (nhi > khi) {
-                pos = node;
-                node = *(char**)(node + 4);
-            } else if ((nlo = *(uint32_t*)(node + 0x10)) < klo) {
-                node = *(char**)node;
-            } else {
-                pos = node;
-                node = *(char**)(node + 4);
-            }
-            if (node == 0) break;
+    while (node != 0) {
+        uint32_t nhi = *(uint32_t*)(node + 0x14);
+        if (nhi < key[1] || (nhi == key[1] && *(uint32_t*)(node + 0x10) < key[0])) {
+            node = *(char**)node;
+        } else {
+            pos = node;
+            node = *(char**)(node + 4);
         }
     }
-    char* result = sentinel;
     if (pos != sentinel) {
-        uint32_t klo = key[0];
-        uint32_t khi = key[1];
         uint32_t phi = *(uint32_t*)(pos + 0x14);
-        if (khi > phi || (khi == phi && klo >= *(uint32_t*)(pos + 0x10))) {
+        if (key[1] > phi || (key[1] == phi && key[0] >= *(uint32_t*)(pos + 0x10))) {
             *outNode = pos;
             return outNode;
         }
     }
-    *outNode = result;
+    *outNode = sentinel;
     return outNode;
 }
 
@@ -7513,55 +7499,58 @@ unsigned f0a120()
 void SL71::v0a360(void* a2, void* a3)
 {
     char* self = (char*)this;
-    char* end = *(char**)(self + 4);
-    if (end != *(char**)(self + 8))
+    void** pos = (void**)a2;
+    void** valp = (void**)a3;
+    void** end = *(void***)(self + 4);
+    if (end != *(void***)(self + 8))
     {
-        if ((char*)a2 <= (char*)a3 && (char*)a3 < end)
-            a3 = (char*)a3 + 4;
+        void** src = valp;
+        if (pos <= valp && valp < end)
+            src = valp + 1;
         if (end)
         {
-            void* ref = *(void**)(end - 4);
-            *(void**)end = ref;
+            void* ref = end[-1];
+            *end = ref;
             if (ref)
                 ((vt_v)vfn(ref, 0))(ref);
         }
         FUN_00ac97a0(a2, *(char**)(self + 4) - 4, *(char**)(self + 4));
-        a3 = *(void**)a3;
-        void* old = *(void**)a2;
-        if (a3 != old)
+        void* nv = *src;
+        void* old = *pos;
+        if (nv != old)
         {
-            if (a3)
-                ((vt_v)vfn(a3, 0))(a3);
-            *(void**)a2 = a3;
+            if (nv)
+                ((vt_v)vfn(nv, 0))(nv);
+            *pos = nv;
             if (old)
                 ((vt_v)vfn(old, 4))(old);
         }
         *(char**)(self + 4) += 4;
         return;
     }
-    int n = (int)(end - *(char**)self) >> 2;
+    unsigned n = (unsigned)(end - *(void***)self);
     if (n == 0)
         n = 1;
     else
-        n *= 2;
-    void* buf = n ? operator new[](n * 4, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1) : 0;
-    size_t bytes = (char*)a2 - *(char**)self;
-    char* d = (char*)memcpy_thunk(buf, *(void**)self, bytes) + bytes;
-    void* elem = *(void**)a3;
+        n = n + n;
+    void** buf = n ? (void**)operator new[](n * 4, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1) : 0;
+    size_t bytes = (char*)pos - *(char**)self;
+    void** d = (void**)memcpy_thunk(buf, *(void**)self, bytes) + (bytes >> 2);
     if (d)
     {
-        *(void**)d = elem;
+        void* elem = *valp;
+        *d = elem;
         if (elem)
             ((vt_v)vfn(elem, 0))(elem);
     }
-    size_t rest = *(char**)(self + 4) - (char*)a2;
-    char* d2 = (char*)memcpy_thunk(d + 4, a2, rest) + rest;
+    size_t rest = *(char**)(self + 4) - (char*)pos;
+    void** d2 = (void**)memcpy_thunk(d + 1, a2, rest) + (rest >> 2);
     char* oldp = *(char**)self;
     if (oldp != 0 && *(int*)(oldp - 4) != 0)
         operator delete[](oldp);
-    *(char**)(self + 4) = d2;
-    *(char**)self = (char*)buf;
-    *(char**)(self + 8) = (char*)buf + n * 4;
+    *(void***)(self + 4) = d2;
+    *(void***)self = buf;
+    *(void***)(self + 8) = buf + n;
 }
 
 // @ 0x00a0a520
