@@ -1,0 +1,1 @@
+slices/s00d91210/s00d91210.cpp  ?FUN_00d91210@@YADPAUCreature@@HHI@Z  00d91210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
