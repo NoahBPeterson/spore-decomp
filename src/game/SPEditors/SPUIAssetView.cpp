@@ -187,6 +187,13 @@ extern "C" float __cdecl GetPropertyT_f(int obj, int key, float def);
 extern "C" char  __cdecl GetTimeString(int a, int b);
 inline int   vci1(void* p, int o, int a) { return (*(int(__thiscall**)(void*, int))((char*)*(void**)p + o))(p, a); }
 extern "C" unsigned __cdecl ColorRGBAToU32(const void* c);
+extern "C" char g_1526280[];       // 0x01526280 (RGBA colour)
+extern "C" wchar_t g_13ffd4c[];    // 0x013ffd4c L"<Missing>"
+extern "C" wchar_t g_13ec468[];    // 0x013ec468 empty string
+struct ARCWinOp {                  // EA::AutoRefCount<IWinText>::operator=
+    void* mp;
+    void Assign(void* w);          // 0x00b5f950
+};
 extern "C" void  __cdecl FUN_008082f0(void* w, float a, float b);
 extern "C" void  __cdecl FUN_00808190(void* w, float a, float b);
 extern "C" int   __cdecl FUN_00552300(int a);
@@ -222,9 +229,9 @@ inline void AssignLayout(void** slot, void* p) {
 extern cPropertyList* g_pAppProperties;                // 0x15fd918
 struct G {
     void FUN_00834930(int a);
-    void FUN_00657ad0(int a);
-    void FUN_00657e60();
-    void FUN_00659ec0();
+    void FUN_00657ad0(int a);   // 0x00657ad0
+    void FUN_00657e60();        // 0x00657e60
+    void FUN_00659ec0();        // 0x00659ec0
     unsigned long long Stopwatch_GetElapsed();
     void Stopwatch_Restart();
     void QualifyNameWithGroup();
@@ -1656,7 +1663,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 
     AssignWin_s0065_a070(&mWinShine, mLayout->FindWindowByID(0xf3c6dc19, 1));
     if (mWinShine) {
-        unsigned u = ColorRGBAToU32((const void*)0x1526280);
+        unsigned u = ColorRGBAToU32(g_1526280);
         vc1_s0065_a070(mWinShine, 0x5c, (int)u);
         FUN_008082f0(mWinShine, 0.0f, 0.0f);
         FUN_00808190(mWinShine, 1.0f, 1.0f);
@@ -1690,7 +1697,7 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
         void* x = mP90;
         if (x) {
             const wchar_t* s;
-            if (vci0(x, 0xc) == 0) s = (const wchar_t*)0x13ffd4c; // L"<Missing>"
+            if (vci0(x, 0xc) == 0) s = g_13ffd4c;
             else s = (const wchar_t*)vcp0_s0065_a070(x, 0xc);
             vc1p_s0065_a070(mWinLoading, 0x80, (void*)s);
             vc2_s0065_a070(mWinLoading, 0x7c, 1, 1);
@@ -1701,13 +1708,13 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
         void* x = mP90;
         if (x) {
             const wchar_t* s;
-            if (vci0(x, 0x10) == 0) s = (const wchar_t*)0x13ffd4c;
+            if (vci0(x, 0x10) == 0) s = g_13ffd4c;
             else s = (const wchar_t*)vcp0_s0065_a070(x, 0x10);
             vc1p_s0065_a070(mWinPublished, 0x80, (void*)s);
         }
     }
     AssignWin_s0065_a070(&mWinLocked, mLayout->FindWindowByID(0x5492085e, 1));
-    if (mWinLocked) vc1p_s0065_a070(mWinLocked, 0x80, (void*)0x13ec468);
+    if (mWinLocked) vc1p_s0065_a070(mWinLocked, 0x80, (void*)g_13ec468);
     AssignWin_s0065_a070(&mWinGameplayContainer, mLayout->FindWindowByID(0x65bd7c8, 1));
     ((G*)this)->FUN_00657ad0(0);
 
@@ -1731,28 +1738,20 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
 
     uint32_t id = 0x56e3f98;
     if (mWinRelationship && mWinStatsContainer) {
-        if (fF1 == 0) {
-            vc2_s0065_a070(mWinRelationship, 0x7c, 1, 1);
-            vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 0);
-        }
-        else if (fF3 == 0) {
-            vc2_s0065_a070(mWinRelationship, 0x7c, 1, 0);
-            vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 0);
-        }
-        else if (fF0 != 0) {
-            vc2_s0065_a070(mWinRelationship, 0x7c, 1, 1);
-            vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 0);
-        }
-        else {
+        if (fF1 != 0 && fF3 != 0 && fF0 == 0) {
             vc2_s0065_a070(mWinRelationship, 0x7c, 1, 0);
             vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 1);
             id = 0x681e037;
         }
+        else {
+            vc2_s0065_a070(mWinRelationship, 0x7c, 1, fF1 == 0);
+            vc2_s0065_a070(mWinStatsContainer, 0x7c, 1, 0);
+        }
     }
     AssignWin_s0065_a070(&mWinIdentityColor, mLayout->FindWindowByID((int)id, 1));
 
-    int uv = 0;
-    if (mP90) uv = vci0(mP90, 0x70);
+    unsigned char uv = 0;
+    if (mP90) uv = (unsigned char)vci0(mP90, 0x70);
     if (mWinIdentityColor) vc2_s0065_a070(mWinIdentityColor, 0x7c, 1, uv);
 
     AssignWin_s0065_a070(&mVerbCollection, mLayout->FindWindowByID(0x65be2b8, 1));
@@ -1797,22 +1796,22 @@ void cSPUIAssetView_s0065_a070::LoadLayout()
         return;
     }
 
-    AssignWin_s0065_a070(&mAssetData, mLayout->FindWindowByID(0x5dd6448, 1));
+    ((ARCWinOp*)&mAssetData)->Assign(mLayout->FindWindowByID(0x5dd6448, 1));
     if (mAssetData) {
         vc2_s0065_a070(mAssetData, 0x7c, 1, 1);
         if (mWinLoading) vc2_s0065_a070(mWinLoading, 0x7c, 1, 0);
     }
-    AssignWin_s0065_a070(&mP6c, mLayout->FindWindowByID(0x5dd6760, 1));
+    ((ARCWinOp*)&mP6c)->Assign(mLayout->FindWindowByID(0x5dd6760, 1));
     if (mP6c) {
         void* w = vcp0_s0065_a070(mP90, 0x30);
-        if (w == 0) w = (void*)0x13ec468;
+        if (w == 0) w = (void*)g_13ec468;
         vc1p_s0065_a070(mP6c, 0x80, w);
     }
-    AssignWin_s0065_a070(&mP70, mLayout->FindWindowByID(0x5dd0da8, 1));
+    ((ARCWinOp*)&mP70)->Assign(mLayout->FindWindowByID(0x5dd0da8, 1));
     if (mP70) {
         vc1_s0065_a070(mP70, 0x5c, vci0(mP90, 0x34));
     }
-    AssignWin_s0065_a070(&mP74, mLayout->FindWindowByID(0x5dd2988, 1));
+    ((ARCWinOp*)&mP74)->Assign(mLayout->FindWindowByID(0x5dd2988, 1));
     if (mP74) vc2_s0065_a070(mP74, 0x7c, 1, 0);
     ((G*)this)->FUN_00657e60();
     fF5 = 1;
