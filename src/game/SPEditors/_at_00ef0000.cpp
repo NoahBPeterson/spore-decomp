@@ -3277,6 +3277,7 @@ struct PluginObj {
     void  FUN_00b10760(float, float, float);            // 0x00b10760
     void  FUN_00b0f950(int);                            // 0x00b0f950
     void  FUN_00b10c40(int);                            // 0x00b10c40
+    void  FUN_00b159e0(int);                            // 0x00b159e0
     void  FUN_00b148c0(float, float, float, float);     // 0x00b148c0
     void  FUN_00b12dd0(float*, float*, int);            // 0x00b12dd0
     void  FUN_00b13bb0(float*, int);                    // 0x00b13bb0
@@ -6603,15 +6604,7 @@ int __fastcall FUN_00ef7780(char* p)
     CPlayerInventory* inv = sg->mpInventory;
     if (inv != 0) {
         int arg = *(int*)(p + 0x44);
-        if (arg == -1)
-            arg = 5;
-        CPlayerInventory* a = inv->GetPlayerInventory();
-        CPlayerInventory* b = a->f5cae30(0);
-        CPlayerInventory* c = b->f5c2e50(0);
-        int result = (int)c->f5cae30(arg);
-        // Retail returns after the call rather than tail-jumping to it.
-        _ReadWriteBarrier();
-        return result;
+        return (int)inv->GetPlayerInventory()->f5cae30(0)->f5c2e50(0)->f5cae30(arg == -1 ? 5 : arg);
     }
     return 0;
 }
@@ -9022,7 +9015,7 @@ struct EfeInput {
     virtual void f00(); virtual void f01(); virtual void f02(); virtual void f03(); virtual void f04();
     virtual void f05(); virtual void f06(); virtual void f07(); virtual void f08(); virtual void f09();
     virtual void f0a(); virtual void f0b(); virtual void f0c(); virtual void f0d();
-    virtual void Refresh();                     // +0x38
+    virtual bool Refresh();                     // +0x38
 };
 // @ 0x00efe4a0
 void __cdecl FUN_00efe4a0(int flag)
@@ -9043,15 +9036,17 @@ void __cdecl FUN_00efe4a0(int flag)
 // @ 0x00efe510
 void __cdecl FUN_00efe510(float f)
 {
-    void* app = (void*)SP_App_s00ef_dee0();
-    void* a = (void*)((FN0_i)((*(void***)app)[0x14]))(app);
-    void* b = (void*)((FN0_i)((*(void***)a)[0xe]))(a);
+    EfeApp* app = (EfeApp*)SP_App_s00ef_dee0();
+    EfeLayout* b = app->GetUI()->GetLayout();
     if (b == 0)
         return;
-    void* o = (void*)((FN0_i)((*(void***)b)[3]))(b);
+    PluginObj* o = (PluginObj*)b->FindWindow(0x11966ed);
     if (o == 0)
         return;
-    (void)f;
+    uint8_t flag = (uint8_t)g_16c7aa4->mInput.mModifiers & 1;
+    if (((EfeInput*)g_15ad298_s00ef_dee0)->Refresh() && flag == 0)
+        o->FUN_00b159e0((int)(f * 120.0f));
+    ((CUI*)g_16c7aa4->mpFieldD4)->f_efbbe0(0x11, 0x12);
 }
 
 // @ 0x00efe5d0
