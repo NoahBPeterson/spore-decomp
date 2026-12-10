@@ -7,6 +7,7 @@
 #include "SP/eModelType.h"
 #include "EA/ResourceMan/Key.h"
 #include <intrin.h>
+#include <stdio.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern float gF13eb960;   // 0x013eb960
@@ -304,7 +305,8 @@ struct IAssetData {
     virtual float GetSize();                                // 0x3C
     virtual const ResourceKey* GetKey();                    // 0x40
     virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
-    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual uint64_t GetAuthorID();                         // 0x54
+    virtual void v58(); virtual void v5c(); virtual void v60();
     virtual bool HasVerbs();                                // 0x64
     virtual void v68(); virtual void v6c();
     virtual bool IsPublished();                             // 0x70
@@ -320,7 +322,7 @@ struct cPlayableAsset {
 }
 namespace SP {
 struct cAssetMetadata {
-    uint64_t GetAssetKey();                                 // 005508A0
+    uint64_t GetAssetKey();                                 // 0x005508a0
 };
 }
 namespace SP {
@@ -353,6 +355,7 @@ namespace SP {
 struct cDownloadManager {
     uint32_t pad00[0xc8 / 4];
     cDownloadList mList;                                    // +0xC8
+    void SubscribeToFeed(const char* uri);                  // 0x00610780
 };
 }
 namespace SP {
@@ -514,6 +517,7 @@ struct cSPSwatch_s0066_daf0 {
     bool mIsAnimated;                                       // +0x163
 
     void Init(const ResourceKey& key, IWindow_s0066_daf0* window, int a, int b, int c, int d, uint32_t modelType); // 005F4F80 0x005f5000
+    unsigned SetImage(unsigned image, bool b);              // 0x005f2d00
     void SetUpdating(int value);                            // 005F2260
     void SetEditorCameraController(int value);              // 005F6500 0x005f6500
 };
@@ -627,7 +631,7 @@ namespace SP {
 IAuthManager* __cdecl AuthManager();                                      // 00607A60
 }
 namespace SP {
-cDownloadManager* __cdecl DownloadManager();                              // 0067CB30
+cDownloadManager* __cdecl DownloadManager();                              // 0x0067cb30
 }
 namespace SP {
 IResourceManager* __cdecl GetManager();  // EA::ResourceMan::GetManager 0067DCD0 (not the SP::ResourceManager wrapper 004DA3A0)
@@ -710,7 +714,12 @@ extern uint32_t gEditorConfigGroupID;                                     // 015
 }
 namespace SP {
 struct cSPUILargeAssetView_s0066_daf0 {
-    uint32_t pad00[6];
+    void* mpVtblWinProc;                                    // +0x00 IWinProc
+    void* mpVtblHandler;                                    // +0x04 IHandlerRC sub-object (HandleMessage)
+    void* mpVtblLargeView;                                  // +0x08 cISPLargeAssetView sub-object
+    void* mpVtblAux;                                        // +0x0C
+    void* mpVtblRefCount;                                   // +0x10 RefCountVTemplate<int>
+    uint32_t mRefCount;                                     // +0x14
     cSPUILayout* mLayout;                                   // +0x18
     AutoRefCount<IWindow_s0066_daf0> mWinParent;                       // +0x1C
     AutoRefCount<IWindow_s0066_daf0> mWinRoot;                         // +0x20
@@ -750,6 +759,10 @@ struct cSPUILargeAssetView_s0066_daf0 {
     bool mHasResource;                                      // +0xAB
     bool mIsEditable;                                       // +0xAC
     float mSwatchZoom;                                      // +0xB0
+    uint32_t field_b4;
+    bool field_b8;
+    uint32_t field_bc, field_c0, field_c4, field_c8, field_cc;
+    void FUN_0066cbd0(bool isOnline);                       // 0x0066cbd0 (constructor body)
 
     void UpdateDescription();                               // 0066D280
     void SetupAdventure();                                  // 0066C9E0
@@ -912,9 +925,125 @@ void __fastcall FUN_0066c370(void* self)
     if (p) ((FnVoidI)VT(p)[0x1e])(p, 0x1002);
 }
 
+// ---- the large asset view's message handlers and constructor body -----------------------------------------
+extern const char kUserTagFormat[];       // 0x014007c4  "tag:spore.com,2006:user/%I64u"
+extern const char kShareMessageText[];    // 0x01527f38
+extern float kHalf;                       // 0x01471064
+extern void* vtLargeViewWinProcInit[];    // 0x013eb384 (transient, stored by the base constructors first)
+extern void* vtLargeViewAuxInit[];        // 0x01400744
+extern void* vtLargeViewRefCountInit[];   // 0x013ec458
+extern void* vtLargeViewWinProc[];        // 0x014007a4
+extern void* vtLargeViewHandler[];        // 0x01400794
+extern void* vtLargeViewLargeView[];      // 0x01400788
+extern void* vtLargeViewAux[];            // 0x01400770
+extern void* vtLargeViewRefCount[];       // 0x01400760
+bool __cdecl FUN_004eb930(const ResKey& a, const ResKey& b);   // 0x004eb930 (resource key equality)
+namespace SP {
+struct cSwatchSource {
+    uint32_t pad00[10];
+    int mSwatchImage;                      // +0x28, -1 when unset
+};
+struct cVerbTrayMessage {                  // message 0x4aca143: a verb tray's swatch source changed
+    cSwatchSource* mpSource;               // +0x00
+    uint32_t pad04;
+    ICastable* mpTray;                     // +0x08
+};
+struct cAssetKeyMessage {                  // message 0x695e243
+    uint32_t pad00[2];
+    uint32_t mInstanceID;                  // +0x08
+    uint32_t pad0c;
+    uint32_t mGroupID;                     // +0x10
+    uint32_t pad14;
+    uint32_t mTypeID;                      // +0x18
+};
+struct cClickedItem {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual uint32_t GetTypeID();          // +0x10
+    uint32_t pad04[2];
+    int mKind;                             // +0x0c
+    uint32_t pad10[3];
+    const char* mpUserURI;                 // +0x1c  "tag:spore.com,2006:user/<id>"
+};
+struct cShareClickMessage {                // message 0x1dd7bda9
+    int mButton;                           // +0x00 1 when online
+    cClickedItem* mpItem;                  // +0x04
+};
+struct Str8 {
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    Str8(int unused, const char* fmt, ...);                 // 0x00472f50
+    ~Str8() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin);   // 0x00f47380
+    }
+};
+// The IHandlerRC sub-object (view + 4): the message server delivers messages through it.
+struct cSPUILargeAssetViewHandler {
+    bool FUN_0066c490(uint32_t messageID, void* pData);     // 0x0066c490 (HandleMessage)
+};
+// The cISPLargeAssetView sub-object (view + 8).
+struct cSPUILargeAssetViewAux {
+    void FUN_0066f090(uint32_t unused, uint32_t messageID); // 0x0066f090
+};
+}  // namespace SP
+
 // @ 0x0066c490
-void __fastcall FUN_0066c490(void* self)
-{ (void)self; }
+bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pData)
+{
+    cSPUILargeAssetView_s0066_daf0* view = (cSPUILargeAssetView_s0066_daf0*)((char*)this - 4);
+    switch (messageID) {
+    case 0x0695e243: {
+        if (!view->mAssetData) break;
+        const ResourceKey* assetKey = view->mAssetData->GetKey();
+        ResKey a = { assetKey->instanceID, assetKey->typeID, assetKey->groupID };
+        const cAssetKeyMessage* m = (const cAssetKeyMessage*)pData;
+        ResKey b = { m->mInstanceID, m->mTypeID, m->mGroupID };
+        if (!FUN_004eb930(b, a)) break;
+        if (view->mWinRoot) view->mWinRoot->SetCursorID(0x1002);
+        if (view->mWinBakingForeground) view->mWinBakingForeground->SetFlag(1, false);
+        if (view->mWinRenderWindow) view->mWinRenderWindow->SetFlag(1, true);
+        break;
+    }
+    case 0x04aca143: {
+        cVerbTrayMessage* m = (cVerbTrayMessage*)pData;
+        cSwatchSource* source = m->mpSource;
+        void* tray = m->mpTray ? m->mpTray->Cast(0x4aa3b42) : 0;
+        if ((void*)view->mVerbIcons.mpObject != tray) break;
+        if (!view->mSwatch || !source) break;
+        if (source->mSwatchImage == -1) break;
+        view->mSwatch->SetImage(source->mSwatchImage, false);
+        break;
+    }
+    case 0x1dd7bda9: {
+        cShareClickMessage* m = (cShareClickMessage*)pData;
+        const bool online = (m->mButton == 1);
+        if (!m->mpItem) break;
+        if (m->mpItem->GetTypeID() != 0x3053c62) break;
+        if (m->mpItem->mKind != 1) break;
+        unsigned long long userID = (unsigned long long)-1;
+        if (sscanf(m->mpItem->mpUserURI, kUserTagFormat, &userID) != 1) break;
+        if (!view->mAssetData) break;
+        if (userID != view->mAssetData->GetAuthorID()) break;
+        if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, false);
+        if (online) {
+            if (view->mWinDownloaded) view->mWinDownloaded->SetFlag(1, true);
+            GetMessageServer()->Send(0x53dd093, 0, 0);
+        } else {
+            if (view->mWinShare) view->mWinShare->SetFlag(1, true);
+            CalloutMessageBox(0, kShareMessageText);
+        }
+        break;
+    }
+    case 0x7a43c598: {
+        const ResKey* key = (const ResKey*)pData;
+        ResKey copy = { key->instance, key->type, key->group };
+        GetMessageServer()->Send(0x14ac4938, 0, 0);
+        GetMessageServer()->Send(0xcadf3aca, &copy, 0);
+        break;
+    }
+    default:
+        break;
+    }
+    return true;
+}
 
 // @ 0x0066c720
 void __fastcall FUN_0066c720(void* self)
@@ -940,8 +1069,60 @@ Cb70* Cb70::FUN_0066cb70(unsigned flags)
 }
 
 // @ 0x0066cbd0
-void __fastcall FUN_0066cbd0(void* self)
-{ (void)self; }
+void SP::cSPUILargeAssetView_s0066_daf0::FUN_0066cbd0(bool isOnline)
+{
+    mpVtblHandler = vtLargeViewWinProcInit;
+    mpVtblAux = vtLargeViewAuxInit;
+    mpVtblRefCount = vtLargeViewRefCountInit;
+    mRefCount = 0;
+    _ReadWriteBarrier();
+    mpVtblWinProc = vtLargeViewWinProc;
+    mpVtblHandler = vtLargeViewHandler;
+    mpVtblLargeView = vtLargeViewLargeView;
+    mpVtblAux = vtLargeViewAux;
+    mpVtblRefCount = vtLargeViewRefCount;
+    mLayout = 0;
+    mWinParent.mpObject = 0;
+    mWinRoot.mpObject = 0;
+    mWinBakingArea.mpObject = 0;
+    mWin28.mpObject = 0;
+    mWinRenderWindow.mpObject = 0;
+    mWin30.mpObject = 0;
+    mWinName.mpObject = 0;
+    mWinAuthor.mpObject = 0;
+    mWinDescription.mpObject = 0;
+    mWinTags.mpObject = 0;
+    mWinVerbContainer.mpObject = 0;
+    mWinBakingForeground.mpObject = 0;
+    mWinPublished.mpObject = 0;
+    mWinShare.mpObject = 0;
+    mWinShareIcon.mpObject = 0;
+    mWinDownloaded.mpObject = 0;
+    mWin5c.mpObject = 0;
+    mCommentsBrowser.mpObject = 0;
+    mExpansionPackBrowser.mpObject = 0;
+    mVerbIcons.mpObject = 0;
+    mWinAssetVerbs.mpObject = 0;
+    mAssetVerbs.mpObject = 0;
+    mAssetData.mpObject = 0;
+    mpMetadata = 0;
+    mSwatch.mpObject = 0;
+    mRollover.mpObject = 0;
+    mInventory.mpObject = 0;
+    field_88 = 0;
+    mStats.mpObject = 0;
+    mTextZoom.mpObject = 0;
+    mIsOnline = isOnline;
+    mBakingArea.x1 = 0.0f; mBakingArea.y1 = 0.0f; mBakingArea.x2 = 0.0f; mBakingArea.y2 = 0.0f;
+    mIsLoaded = false;
+    mIsPlayable = false;
+    mHasResource = false;
+    mIsEditable = false;
+    mSwatchZoom = kHalf;
+    field_b4 = 0;
+    field_b8 = false;
+    field_bc = 0; field_c0 = 0; field_c4 = 0; field_c8 = 0; field_cc = 0;
+}
 
 // @ 0x0066cd20
 namespace SP {
@@ -1502,5 +1683,15 @@ void __fastcall FUN_0066efe0(void* self, void* a)
 { (void)self; (void)a; }
 
 // @ 0x0066f090
-void __fastcall FUN_0066f090(void* self)
-{ (void)self; }
+void SP::cSPUILargeAssetViewAux::FUN_0066f090(uint32_t unused, uint32_t messageID)
+{
+    cSPUILargeAssetView_s0066_daf0* view = (cSPUILargeAssetView_s0066_daf0*)((char*)this - 8);
+    if (messageID != 0x5107b1a) return;
+    if (!DownloadManager()) return;
+    if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, true);
+    if (view->mWinShare) view->mWinShare->SetFlag(1, false);
+    if (view->mpMetadata) {
+        Str8 feed(0, kUserTagFormat, view->mpMetadata->GetAssetKey());
+        DownloadManager()->SubscribeToFeed(feed.mpBegin);
+    }
+}

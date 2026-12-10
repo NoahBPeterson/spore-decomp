@@ -6,6 +6,7 @@
 extern "C" void FUN_00623f40();
 
 #include "game/types.h"
+#include <new>
 #include "SP/Pollen/cRegistrationDialog.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/ISerializable.h"
@@ -273,6 +274,8 @@ class Message_s0061_fbd0 { public:
   uint32_t mEventType;  // +0x8
   uint32_t padc;
   uint32_t mKey;  // +0x10
+  uint32_t pad14;
+  void* mpData;  // +0x18 (message 0x3326e8a: pointer to the url; 0x51a1a2d: the loaded document)
 };
 }
 }
@@ -286,12 +289,15 @@ class IWindow_s0061_fbd0 {
   virtual class IWinControl* QueryControl(uint32_t type);  // +0xc
   PV(4) PV(5) PV(6)
   virtual uint32_t GetControlID();  // +0x1c
-  PV(8) PV(9) PV(10)
+  virtual uint32_t GetState();  // +0x20
+  PV(9) PV(10)
   virtual uint32_t GetFlags();  // +0x2c
   PV(12) PV(13)
   virtual const float* GetArea();  // +0x38
   virtual const wchar_t* GetCaption();  // +0x3c
-  PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
+  PV(16) PV(17) PV(18) PV(19) PV(20)
+  virtual void SetState(uint32_t state);  // +0x54
+  PV(22) PV(23) PV(24)
   PV(25) PV(26) PV(27)
   virtual void SetPosition(float x, float y);  // +0x70
   PV(29) PV(30)
@@ -447,7 +453,8 @@ class cXHTMLFrameSet_s0061_fbd0 {
   void Shutdown();                                       // 0x00997140
   void SetEventIDs(int a, int b, int c, int d);          // 0x00996280
   bool Attach(EA::UTFWin::IWindow_s0061_fbd0* pWindow, uint32_t id);  // 0x009979f0
-  void HandleLocationChange(int a, const wchar_t* url, void* p, int b);  // 0x00997730
+  bool HandleLocationChange(int a, const wchar_t* url, void* p, int b);  // 0x00997730
+  void* GetFrame(const void* pName);                      // 0x00996d40
   uint32_t pad[24];
 };  // namespace UTFWinExtras
 }
@@ -497,6 +504,8 @@ class cRegistrationDialog_s0061_fbd0 : public IWinProc_s0061_fbd0,
   void SetButtonsEnabled(bool b);   // 0x006201a0
   __declspec(noinline) void End();  // 0x00620380
   void ConfirmLogin();            // 0x006205f0
+  void DialogUiNotify();          // 0x00620e50
+  void* FindFirstTaggedElement(void* pRoot);   // 0x00620690 (does not use this)
   bool Show2(bool bEnterPressed);  // 0x006208c0
   static void FormParamCallback(const wchar_t* name, const wchar_t* value, cRegistrationDialog_s0061_fbd0* self);  // 0x00620b30 (SP::Pollen::cRegistrationDialog::FormParamCallback)
 
@@ -611,11 +620,21 @@ extern const wchar_t* gMainFrameName;         // 0x01520a0c
 extern const wchar_t* gRegistrationCodeName;  // 0x01520a1c
 extern const wchar_t* gRegKeyDefault;         // 0x01520a04
 extern const wchar_t* gRegKeyModal;           // 0x01520a08
-extern const wchar_t* gTypeAttr;              // 0x013f36bc L"type"
-extern const wchar_t* gNameAttr;              // 0x013f3868 L"name"
-extern const wchar_t* gLineBreakSeq;          // 0x013faf54
-extern const wchar_t* gSpaceSeq;              // 0x013ec468
+extern const wchar_t gTypeAttr[];             // 0x013f36bc L"type"
+extern const wchar_t gNameAttr[];             // 0x013f3868 L"name"
+extern const wchar_t gLineBreakSeq[];         // 0x013faf54
+extern const wchar_t gSpaceSeq[];             // 0x013ec468
 extern uint8_t   gFlag1520a24;      // 0x1520a24
+struct IConfigManager_s0062_0ef0 {
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+  virtual void SetValue(uint32_t key, int value);  // +0x2c
+};
+IConfigManager_s0062_0ef0* __cdecl ConfigManager();   // 0x0067dd30
+struct Str8Fmt {                                      // eastl::basic_string<char> built by sprintf
+  char* mpBegin; char* mpEnd; char* mpCapacity;
+  Str8Fmt(int unused, const char* fmt, ...);          // 0x00472f50
+  ~Str8Fmt() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
 void* __cdecl EA_Allocate(unsigned size, const char* name, int a, int b,
                           const char* file, int line);                              // 0xf473a0
 void* __cdecl FUN_009512c0();                                                       // 0x9512c0
@@ -634,24 +653,28 @@ struct WString {
   wchar_t* mpBegin;      // +0x00
   wchar_t* mpEnd;        // +0x04
   wchar_t* mpCapacity;   // +0x08
-  uint32_t Find(const wchar_t* pFind, uint32_t pos) const;                   // 0x00608340
-  void Replace(uint32_t pos, uint32_t n, const wchar_t* pText);              // 0x005f8f80
-  void MakeUpper();                                                          // 0x00606e60
+  uint32_t find(const wchar_t* pFind, uint32_t pos);                                     // 0x00608340
+  WString& replace(uint32_t pos, uint32_t n, const wchar_t* pText);                       // 0x005f8f80
+  void make_upper();                                                                     // 0x00606e60
 };
-void* __cdecl WinXHTML_GetDocument(void* pFrame);                            // 0xcd8000
+struct RegElement {            // an EA::XHTML::DOM::Element of the registration form
+  int  SetAttrValue(const wchar_t* pName, const wchar_t* pValue, unsigned char add);     // 0x008e45d0
+  void AppendChild(RegElement* pChild);                                                  // 0x008e4350
+  void GatherValues(void* pCallback, void* pContext);                                    // 0x008e4f00
+  void SetControl(void* pWindow);                                                        // 0x008e4b60
+  RegElement* ConstructHandler(void* pDoc, int kind, const wchar_t* pName);              // 0x006206f0 (cXHTMLRegistrationHandler ctor)
+};
+struct RegDocument {
+  char pad00[0x40];
+  void* mpRoot;                // +0x40
+};
+struct RegFrameWindow {
+  RegDocument* GetDocument();  // 0x00cd8000
+};
+struct WindowObject {
+  WindowObject* Construct();                                                 // 0x00962a10
+};
 bool  __cdecl RegistryReadString(const wchar_t* pKey, WString* pOut);        // 0x6aba80
-struct RegHandlerStub {
-  void* Ctor(void* pDoc, int kind, const wchar_t* pName);                    // 0x006206f0
-};
-struct XElement {
-  int   SetAttrValue(const wchar_t* pAttr, const wchar_t* pValue, bool add);  // 0x008e45d0
-  void  AppendChild(XElement* pChild);                                       // 0x008e4350
-  void  SetControl(void* pWindow);                                           // 0x008e4b60
-  void  GatherValues(void* cb, void* ctx);                                   // 0x008e4f00
-};
-struct WindowStub {
-  void* Construct();                                                         // 0x00962a10
-};
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s0062_0bd0 { public:
   void* FindWindowByID(uint32_t id, bool recursive);   // 0x8105b0
@@ -680,13 +703,11 @@ struct cRegDialog {
   char pad66[2];                   // +0x66..0x67
   int   mState;                    // +0x68
   void SubmitRegistrationForm();   // 0x620bd0
-  void* FindFirstTaggedElement(void* pRoot);   // 0x620690
-  void SetButtonsEnabled(bool enabled);        // 0x6201a0
-  void Show(int b);                            // 0x620050
+  void* FindFirstTaggedElement(void* pRoot);   // 0x00620690 (does not use this)
+  void SetButtonsEnabled(bool b);              // 0x006201a0
   void ConfirmLogin();             // 0x6205f0
   void DialogUiNotify();           // 0x620e50
 };
-void FormParamCallback();
 struct DialogSub {                 // this = cRegDialog + 8
   char pad0[0xc];
   cSPUILayout_s0062_0bd0 mLayout;             // +0xc (embedded; FindWindowByID gets this = &mLayout)
@@ -1101,9 +1122,9 @@ void cRegDialog::SubmitRegistrationForm()
 {
   void* pFrame = mpFrameSet->GetFrame(gMainFrameName);
   if (pFrame == 0) return;
-  void* pDoc = WinXHTML_GetDocument(pFrame);
+  RegDocument* pDoc = ((RegFrameWindow*)pFrame)->GetDocument();
   if (pDoc == 0) return;
-  XElement* pTagged = (XElement*)FindFirstTaggedElement(*(void**)((char*)pDoc + 0x40));
+  RegElement* pTagged = (RegElement*)FindFirstTaggedElement(pDoc->mpRoot);
   if (pTagged == 0) return;
 
   WString code;
@@ -1113,21 +1134,20 @@ void cRegDialog::SubmitRegistrationForm()
 
   const wchar_t* pKey = sAppProperties->mpModalSub->mModalActive ? gRegKeyModal : gRegKeyDefault;
   if (RegistryReadString(pKey, &code)) {
-    uint32_t pos = code.Find(gLineBreakSeq, 0);
+    uint32_t pos = code.find(gLineBreakSeq, 0);
     while (pos != 0xffffffffu) {
-      code.Replace(pos, 1, gSpaceSeq);
-      pos = code.Find(gLineBreakSeq, 0);
+      code.replace(pos, 1, gSpaceSeq);
+      pos = code.find(gLineBreakSeq, 0);
     }
-    code.MakeUpper();
+    code.make_upper();
     void* pHandler = EA_Allocate(0x50, "Pollinator/Registration/FormControl", 0, 0, 0, 0);
-    XElement* pControl = pHandler ? (XElement*)((RegHandlerStub*)pHandler)->Ctor(pDoc, 0x17,
-                                                              gRegistrationCodeName) : 0;
-    pControl->SetAttrValue(gTypeAttr, L"hidden", true);
-    pControl->SetAttrValue(gNameAttr, gRegistrationCodeName, true);
+    RegElement* pControl = pHandler ? ((RegElement*)pHandler)->ConstructHandler(pDoc, 0x17, gRegistrationCodeName) : 0;
+    pControl->SetAttrValue(gTypeAttr, L"hidden", 1);
+    pControl->SetAttrValue(gNameAttr, gRegistrationCodeName, 1);
     void* pWindow = FUN_009512d0(0x20c, 4, "UI/Registration/Window", FUN_009512c0());
     void* pIface = 0;
     if (pWindow) {
-      void* pObj = ((WindowStub*)pWindow)->Construct();
+      WindowObject* pObj = ((WindowObject*)pWindow)->Construct();
       if (pObj) pIface = (char*)pObj + 4;
     }
     ((void(__thiscall*)(void*, int, int))Vt(pIface)[0x7c / 4])(pIface, 1, 0);
@@ -1136,7 +1156,7 @@ void cRegDialog::SubmitRegistrationForm()
     pTagged->AppendChild(pControl);
   }
 
-  pTagged->GatherValues((void*)&FormParamCallback, this);
+  pTagged->GatherValues((void*)&SP::Pollen::cRegistrationDialog_s0061_fbd0::FormParamCallback, this);
   void* pFrame2 = mpFrameSet->GetFrame(gMainFrameName);
   void* pFrameBody = pFrame2 ? (char*)pFrame2 + 4 : 0;
   if (mpFrameSet->HandleFormSubmit(pFrameBody, pTagged)) SetButtonsEnabled(false);
@@ -1200,34 +1220,134 @@ void cRegDialog::DialogUiNotify()
 }
 
 // @ 0x00620ef0
-int TOSDialog_DoMessage(int param_1, void* param_2, int* msg)
+namespace SP { namespace Pollen {
+bool cRegistrationDialog_s0061_fbd0::HandleUIMessage(IWindow_s0061_fbd0* pWindow, const Message_s0061_fbd0& msg)
 {
-  int type = msg[2];
-  if (type == 0x3326e8a) return 1;
-  if (type == 0x51a1a2d) return 1;
-  if (type == 0x43b0aee) return 1;
-  if (type == 0x287259f6) {
-    int code = ((int(__thiscall*)(int))Vt((void*)*msg)[7])(*msg);   // +0x1c
-    if (code == -0xe) {
-      int sub = ((int(__thiscall*)(int))Vt((void*)*msg)[8])(*msg);  // +0x20
-      (void)sub;
-      ((cRegDialog*)param_1)->ConfirmLogin();
-      return 1;
-    }
-    if (code == 0x519d9b8) {
-      ((cRegDialog*)param_1)->DialogUiNotify();
-      return 1;
-    }
-    if (code == 0x519e168) {
-      *(uint8_t*)(param_1 + 0x30) = 1;
-      ((cRegDialog*)param_1)->Show(0);
-      return 1;
-    }
-    if (code == 0x65d20a8) return 1;
+  (void)pWindow;
+  const uint32_t type = msg.mEventType;
+  if (type == 0x3326e8a) {
+    return mpXHTMLFrameSet.mpObject->HandleLocationChange((int)msg.mpSource, *(const wchar_t* const*)msg.mpData, 0, 0);
   }
-  (void)param_2;
-  return 0;
+  if (type == 0x51a1a2d) {
+    // the registration page finished loading
+    void* frame = mpXHTMLFrameSet.mpObject->GetFrame(gLocationChangeParam);
+    if (frame) ((IWindow_s0061_fbd0*)((char*)frame + 4))->SetFlag(1, true);
+    IWindow_s0061_fbd0* spinner = mLayout.FindWindowByID(0x451d381, true);
+    if (spinner) spinner->SetFlag(1, false);
+    RegDocument* doc = (RegDocument*)msg.mpData;
+    if (FindFirstTaggedElement(doc->mpRoot) != 0) {
+      IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0x519d9b8, true);
+      if (w) {
+        w->SetFlag(1, true);
+        w->SetState(0);
+      }
+      w = mLayout.FindWindowByID(0x65d20a8, true);
+      if (w) w->SetFlag(1, false);
+      w = mLayout.FindWindowByID(0xfffffff2, true);
+      if (w) w->SetState(2 + (mbFlag65 != 0));
+      SetControlsEnabled(true);
+      SetButtonsEnabled(true);
+      return true;
+    }
+    SetControlsEnabled(false);
+    IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0xfffffff2, true);
+    if (w) w->SetFlag(1, false);
+    w = mLayout.FindWindowByID(0x519d9b8, true);
+    if (w) {
+      w->SetState(1);
+      w->SetFlag(2, true);
+    }
+    w = mLayout.FindWindowByID(0x6555770, true);
+    if (w && (w->GetFlags() & 4)) {
+      ConfigManager()->SetValue(0x5de7b4a, 1);
+      MessageServer()->PostMSG(0x5de7b4a, 0, 0);
+    }
+    IAuthManager* auth = AuthManager();
+    if (auth) {
+      Str8Fmt password(0, "%ls", mPassword.mpBegin);
+      Str8Fmt userName(0, "%ls", mUserName.mpBegin);
+      auth->SetUserPassword((const string8&)userName, (const string8&)password);
+      if (mPassword.mpBegin != mPassword.mpEnd) {
+        *mPassword.mpBegin = 0;
+        mPassword.mpEnd = mPassword.mpBegin;
+      }
+      auth->SetRememberPassword(true);
+      auth->Login();
+      mbAutoExitAfterLogin = false;
+    }
+    return true;
+  }
+  if (type == 0x43b0aee) {
+    // the page failed to load: show the fallback layout
+    IWindow_s0061_fbd0* fallback = mLayout.FindWindowByID(0x451d381, true);
+    if (fallback) {
+      void* frame = mpXHTMLFrameSet.mpObject->GetFrame(gLocationChangeParam);
+      IWindow_s0061_fbd0* frameWin = frame ? (IWindow_s0061_fbd0*)((char*)frame + 4) : 0;
+      SPUIHelpers::AnchorWindowToWindow(frameWin, fallback, 0x300, 0);
+      fallback->SetFlag(1, true);
+      frameWin->SetFlag(1, false);
+    }
+    SetControlsEnabled(false);
+    SetButtonsEnabled(true);
+    IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0x519d9b8, true);
+    if (w) w->SetFlag(1, false);
+    w = mLayout.FindWindowByID(0x65d20a8, true);
+    if (w) w->SetFlag(1, true);
+    w = mLayout.FindWindowByID(0xfffffff2, true);
+    if (w) w->SetState(2);
+    return true;
+  }
+  if (type == 0x287259f6) {
+    const uint32_t id = msg.mpSource->GetControlID();
+    if (id == 0xfffffff2) {
+      if (msg.mpSource->GetState() == 3) {
+        void* mem = FUN_009512d0(0x24, 4, "UI/cCancelConfirmationDialog", FUN_009512c0());
+        cCancelConfirmationDialog* created = mem ? new (mem) cCancelConfirmationDialog() : 0;
+        AutoRefCount_s0061_fbd0<cCancelConfirmationDialog> dlg(created);
+        if (created->Init()) {
+          created->ShowModal(static_cast<IModalWindowCallback_s0061_fbd0*>(this));
+          mState = 1;
+          return true;
+        }
+      }
+      ConfirmLogin();
+      return true;
+    }
+    if (id == 0x519d9b8) {
+      const uint32_t state = msg.mpSource->GetState();
+      if (state == 0) DialogUiNotify();
+      else if (state == 1) End();
+      return true;
+    }
+    if (id == 0x519e168) {
+      mbAutoExitAfterLogin = true;
+      Show(false);
+      AuthManager()->ShowLoginLayout(false);
+      return true;
+    }
+    if (id == 0x65d20a8) {
+      string16 url;
+      GetURL(0x538766b, url);
+      if (mpXHTMLFrameSet.mpObject->HandleLocationChange(0, url.mpBegin, gLocationChangeParam, 1)) SetButtonsEnabled(false);
+      return true;
+    }
+    return false;
+  }
+  if (type == 1) {
+    if (msg.mKey == 0xd && !mbEnterPressed) {
+      mbEnterPressed = true;
+      DialogUiNotify();
+      return true;
+    }
+    return msg.mKey == 0x42;
+  }
+  if (type == 2 && msg.mKey == 0xd) {
+    mbEnterPressed = false;
+    return true;
+  }
+  return false;
 }
+}}  // namespace SP::Pollen
 
 // @ 0x008e4a70
 void Element::OnAdded()

@@ -87,7 +87,6 @@ struct cSPUISearchBox {
   void OnSearchChanged();
   void EmptySearch();
   void SetParentWindow(void* w);
-  void ReloadCallback(void* selfArg, char layoutSlot);   // really cdecl (self, layout, reload)
   void Update_(int unused);
   bool DoMessage(int unused, int* msg);
   cSPUISearchBox();
@@ -126,16 +125,17 @@ void cSPUISearchBox::OnSearchChanged()
 // push 1; push layout; push self).  The mangled prototype carries only two of the three slots, so the
 // callback body takes the block as the caller lays it out.
 void SetWindowAreaToParent(void* w);   // 0x00806bf0 (SPUIHelpers)
-static void __declspec(noinline) ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload);
+void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload);   // 0x00671ca0
 
 // The body: (search box, layout, reload) as cSPUILayout passes them.
-static void __declspec(noinline) ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
+// @ 0x00671ca0
+void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
 {
   (void)layout;                                        // the layout argument is unused here
   cSPUISearchBox* self = (cSPUISearchBox*)selfArg;
   if (!reload) {
     if (self->mWinRoot) {
-      ((FnV1)((VObj*)self->mWinRoot)->vt[0x108 / 4])(self);
+      ((FnV1p)((VObj*)self->mWinRoot)->vt[0x108 / 4])(self->mWinRoot, self);   // IWindow::RemoveWinProc(self)
     }
     if (self->mWinRoot) {
       void* p = self->mWinRoot; self->mWinRoot = 0; ReleaseObj(p);
@@ -162,16 +162,9 @@ static void __declspec(noinline) ReloadCallback_s0067_1840(void* selfArg, void* 
   w = ((cSPUILayout*)self->mLayout)->FindWindowByID( 0xb4935a77, 1);
   if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, 0);
   if (self->mWinRoot) {
-    ((FnV1)((VObj*)self->mWinRoot)->vt[0x104 / 4])(self);
+    ((FnV1p)((VObj*)self->mWinRoot)->vt[0x104 / 4])(self->mWinRoot, self);   // IWindow::AddWinProc(self)
     SetWindowAreaToParent(self->mWinRoot);
   }
-}
-
-// @ 0x00671ca0
-void cSPUISearchBox::ReloadCallback(void* selfArg, char layoutSlot)
-{
-  // the callback is cdecl: enter the body without a `ret 8` epilogue (retail ends in a plain ret)
-  __asm { jmp ReloadCallback_s0067_1840 }
 }
 
 // @ 0x00671da0
@@ -195,7 +188,7 @@ void cSPUISearchBox::SetParentWindow(void* w)
   key.mInstance = 0xdecdb609; key.mType = 0x510a95b; key.mGroup = g_1528cf0;
   ((cSPUILayout*)this->mLayout)->Init(key, true, 0x5b598fa);
   ((cSPUILayout*)this->mLayout)->SetParentWin((EA::UTFWin::IWindow*)this->mWinParent, true, 0x5b598fa);
-  ((cSPUILayout*)this->mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))0x671ca0, this);
+  ((cSPUILayout*)this->mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))ReloadCallback_s0067_1840, this);
   ReloadCallback_s0067_1840(this, this->mLayout, 1);   // retail: push 1; push layout; push self; call 0x00671CA0
   if (*(int*)((char*)this + 0x28) == 1) {
     unsigned long long t = __rdtsc();

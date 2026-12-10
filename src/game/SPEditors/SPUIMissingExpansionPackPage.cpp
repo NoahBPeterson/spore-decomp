@@ -26,6 +26,7 @@ struct VObj { void** vt; };
 typedef void   (__thiscall *FnV1)(void*);
 typedef void   (__thiscall *FnV2ii)(void*, int, int);
 typedef int    (__thiscall *FnVi2ii)(void*, int, int);
+typedef void*  (__thiscall *FnV0)(void*);
 void DeleteObj(void* p);                 // 0x00f47380: operator delete
 struct FrameSet {
     void  Ctor(void* factory);                                   // 0x00996cc0
@@ -52,14 +53,54 @@ struct MissingPage {
     bool Init(void* w);
     bool DoMessage(int unused, int* msg);
     void SetVisibility(int vis);
+    bool ShowMissingExpansionPacks(const void* key);   // 0x00671840
 };
 // ---- items of slice s006708d0 end
 
 // ---- items of slice s00671840 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct MissingPage_s0067_1840 {
-  char pad[0x400];
-  bool ShowMissingExpansionPacks(void* a, int b);
+extern wchar_t gEmptyString16[];                  // 0x01667bac (the empty wide string; its capacity end is 2 characters on)
+extern const wchar_t kUrlAssetIdParam[];          // 0x014009d0  L"?assetid="
+extern const wchar_t kUrlAssetIdFormat[];         // 0x014009c4  L"%016x"
+extern const wchar_t kUrlBlocksFirst[];           // 0x01400988  L"?blocks="
+extern const wchar_t kUrlBlocksNext[];            // 0x01400974  L"&blocks="
+extern const wchar_t kUrlPaintsFirst[];           // 0x014009b0  L"?paints="
+extern const wchar_t kUrlPaintsNext[];            // 0x0140099c  L"&paints="
+extern const wchar_t kUrlKeyFormat[];             // 0x01400960  L"%08x!%08x"
+extern const wchar_t kUrlComma[];                 // 0x013f027c  L","
+void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
+struct UrlString {                                // eastl::basic_string<wchar_t>
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+  UrlString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+  // no destructor: the original frees by hand at the end of ShowMissingExpansionPacks (the function has no unwind table)
+  void Free() {
+    if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) EASTL_allocator_deallocate(mpBegin);
+  }
+  void AppendString(const wchar_t* s);            // 0x00599bb0 (operator+=)
+  void Append(const wchar_t* b, const wchar_t* e);   // 0x00429580
+  void* sprintf(const wchar_t* fmt, ...);         // 0x004e0850
 };
+static const wchar_t* WideEnd(const wchar_t* p) { while (*p) ++p; return p; }
+struct KeyTriple { unsigned instanceID, typeID, groupID; };
+struct KeyList {                                  // eastl::vector<Key> (12-byte elements)
+  KeyTriple* mpBegin; KeyTriple* mpEnd; KeyTriple* mpCapacity;
+  KeyList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  void Free() { if (mpBegin && ((int*)mpBegin)[-1]) EASTL_allocator_deallocate(mpBegin); }
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct IAuthManager_s0067_1840 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20();
+  virtual bool IsOffline();                       // +0x24
+};
+struct AssetDirectory {
+  bool GetServerId(const void* key, unsigned long long* out, int flag) const;   // 0x0054e530
+};
+struct DownloadMgr_s0067_1840 { char pad[0x58]; AssetDirectory* mpAssets; };
+IAuthManager_s0067_1840* __cdecl Pollen_AuthManager();                     // 0x00607a60
+bool __cdecl Pollen_GetURL(unsigned id, UrlString* out);                   // 0x006214c0
+DownloadMgr_s0067_1840* __cdecl FUN_0067cb30();                            // 0x0067cb30
+bool __cdecl GetListOfUnknownPartsAndPaints(const void* key, KeyList* blocks, KeyList* paints);   // 0x004f5c60
 // ---- items of slice s00671840 end
 
 // @ 0x006715d0
@@ -152,8 +193,56 @@ void MissingPage::SetVisibility(int vis)
 }
 
 // @ 0x00671840
-bool MissingPage_s0067_1840::ShowMissingExpansionPacks(void* a, int b)
+bool MissingPage::ShowMissingExpansionPacks(const void* key)
 {
-  (void)a; (void)b;
-  return false;
+    const bool offline = Pollen_AuthManager()->IsOffline();
+
+    void* content = mpContentWin;
+    void* flagWin = (void*)((FnVi2ii)((VObj*)content)->vt[0xf0 / 4])(content, 0x34a5bc7a, 1);
+    if (flagWin) ((FnV2ii)((VObj*)flagWin)->vt[0x7c / 4])(flagWin, 1, offline);
+
+    void* frame = ((FrameSet*)((char*)this + 0xc))->GetFrame(g_key_expansion_frame);
+    if (!frame) return false;
+    void* frameWin = (char*)frame + 4;
+    ((FnV2ii)((VObj*)frameWin)->vt[0x7c / 4])(frameWin, 1, !offline);
+    if (offline) return true;
+
+    UrlString url;
+    Pollen_GetURL(0xf4a5bd1e, &url);
+    bool first = true;
+    unsigned long long serverID;
+    if (FUN_0067cb30()->mpAssets->GetServerId(key, &serverID, 0) && ((unsigned)serverID & (unsigned)(serverID >> 32)) != 0xffffffffu) {
+        url.AppendString(kUrlAssetIdParam);
+        url.sprintf(kUrlAssetIdFormat, (unsigned)serverID, (unsigned)(serverID >> 32));
+        first = false;
+    }
+
+    KeyList paints;
+    KeyList blocks;
+    GetListOfUnknownPartsAndPaints(key, &blocks, &paints);
+
+    if (blocks.mpBegin != blocks.mpEnd) {
+        url.AppendString(first ? kUrlBlocksFirst : kUrlBlocksNext);
+        first = false;
+        const int n = blocks.size();
+        for (int i = 0; i < n; ++i) {
+            url.sprintf(kUrlKeyFormat, blocks.mpBegin[i].groupID, blocks.mpBegin[i].instanceID);
+            if (i != n - 1) url.Append(kUrlComma, WideEnd(kUrlComma));
+        }
+    }
+    if (paints.mpBegin != paints.mpEnd) {
+        url.AppendString(first ? kUrlPaintsFirst : kUrlPaintsNext);
+        const int n = paints.size();
+        for (int i = 0; i < n; ++i) {
+            url.sprintf(kUrlKeyFormat, paints.mpBegin[i].groupID, paints.mpBegin[i].instanceID);
+            if (i != n - 1) url.Append(kUrlComma, WideEnd(kUrlComma));
+        }
+    }
+
+    unsigned frameKey = (unsigned)(size_t)((FnV0)((VObj*)frame)->vt[0x8c / 4])(frame);
+    const bool handled = ((FrameSet*)((char*)this + 0xc))->HandleLocationChange(frameKey, (unsigned)(size_t)url.mpBegin, 0, 0);
+    paints.Free();
+    blocks.Free();
+    url.Free();
+    return handled;
 }
