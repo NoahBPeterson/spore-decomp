@@ -153,30 +153,22 @@ struct Obj1800 {
     Obj1800(const Obj1800&); ~Obj1800() {}
 };
 struct Node2 { Node2* r; Node2* l; Node2* p; uint32_t col; int key; struct Obj1700* v; };
-struct Obj1700 { S8 mStr; uint32_t padC; V20 mF0; V20 mF1; Obj1700(const Obj1700&); ~Obj1700() {} };
+struct Obj1700 { S8 mStr; uint32_t padC; V20 mF0; V20 mF1; Obj1700() {} Obj1700(const Obj1700&); /* 0x00681700 */ ~Obj1700() {} };
 struct Node2v { Node2v* r; Node2v* l; Node2v* p; uint32_t col; int key; unsigned char val[0x38]; };
 // Pair stored in a Map2 node: the int key followed by the Obj1700 value.
 // The original builds `value` by copy-constructing from a source template whose S8 is the
 // EASTL empty 16-bit string (begin == end == gEmptyString16, cap = gEmptyString16 + 1) and
 // whose two 0x14-byte vectors are empty.
 extern "C" uint16_t g_empty1600;        // 0x01667bac  eastl::gEmptyString16
-// Raw image of the keyed pair: `int key` followed by the 0x38-byte Obj1700 value.
+// The keyed pair: the int key followed by the 0x38-byte Obj1700 value.
+// The original builds `value` by copy-constructing from a source template whose S8 is the
+// EASTL empty 16-bit string (begin == end == gEmptyString16, cap = gEmptyString16 + 1) and
+// whose two 0x14-byte vectors are empty.
 struct Keyed1700 {
     int mKey;
-    unsigned char mValue[0x38];
-    explicit Keyed1700(int k);
+    Obj1700 mValue;
+    Keyed1700(int k, const Obj1700& v) : mValue(v) { mKey = k; }
 };
-Keyed1700::Keyed1700(int k) {
-    // Build the empty source template on the stack: an Obj1700 whose S8 is the EASTL empty
-    // 16-bit string and whose two 0x14-byte vectors are empty; then copy-construct the value.
-    __declspec(align(4)) unsigned char tmpl[0x38];
-    for (int i = 0; i < 0x38; ++i) tmpl[i] = 0;
-    *(uint16_t**)(tmpl + 0x00) = &g_empty1600;
-    *(uint16_t**)(tmpl + 0x04) = &g_empty1600;
-    *(uint16_t**)(tmpl + 0x08) = &g_empty1600 + 1;
-    new (mValue) Obj1700(*(const Obj1700*)tmpl);
-    mKey = k;
-}
 struct Map2 {
     uint32_t pad0; Node2v* anchor; Node2v* begin; Node2v* root; uint32_t col;
     uint32_t size; uint32_t alloc;
@@ -557,7 +549,13 @@ Obj1700* Map2::operator[](const int* key) {
         else cur = cur->l;
     }
     if (pos == hdr || pos->key < *key) {
-        Keyed1700 p(*key);
+        Obj1700 tmpl;
+        tmpl.mStr.mpBegin = (char*)&g_empty1600;
+        tmpl.mStr.mpEnd = (char*)&g_empty1600;
+        tmpl.mStr.mpCap = (char*)(&g_empty1600 + 1);
+        tmpl.mF0.mpBegin = 0; tmpl.mF0.mpEnd = 0; tmpl.mF0.mpCap = 0;
+        tmpl.mF1.mpBegin = 0; tmpl.mF1.mpEnd = 0; tmpl.mF1.mpCap = 0;
+        Keyed1700 p(*key, tmpl);
         Node2v* n = 0;
         Node2v** out = &n;
         InsertHint(out, pos, &p, 0);

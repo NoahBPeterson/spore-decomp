@@ -7,14 +7,54 @@ static const char* kAllocFile =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
 // @ 0x6b09b0
-// Lock-free ref-counted update of the +0x60 sub-object's map. The retail body
-// performs a `lock cmpxchg8b` CAS loop over a 64-bit handle slot (see the
-// AtomicRead64/AtomicExchange64 helpers at 0x68c140/0x68c1b0); that instruction
-// cannot be emitted portably (no __asm allowed), so this remains a forwarding
-// stub. __declspec(noinline) keeps Cache::A/B/C calling it (they are byte-exact).
-extern void CacheSub60_Update(void*);
-__declspec(noinline) void CacheSub60::Update(Key20* p) {
-  CacheSub60_Update(p);
+// Lock-free append of a new node (built from `key`) to the 64-bit tagged-pointer queue at +0x10:
+// helps advance the tail when it already has a successor, otherwise links the new node after
+// the tail with a cmpxchg8b and then swings the tail pointer (0x6afc40).
+extern "C" __int64 __fastcall FUN_0068c140(__int64* p);   // 0x0068c140 (AtomicRead64)
+struct ThiscallExt68c1b0 { __int64 FUN_0068c1b0(int a, int b); };   // 0x0068c1b0 (AtomicExchange64)
+struct C_6afc40 { __int64 f(int node, __int64 expected); };     // 0x006afc40
+struct C_6b0720 { void* f(void* out, void* src); };             // 0x006b0720
+
+__declspec(noinline) void CacheSub60::Update(Key20* key) {
+  __int64 newNode;
+  ((C_6b0720*)this)->f(&newNode, key);
+  __int64 zero;
+  ((ThiscallExt68c1b0*)&zero)->FUN_0068c1b0(0, 0);
+  char* nn = (char*)(int)FUN_0068c140(&newNode);
+  *(int*)(nn + 0x18) = (int)zero;
+  *(int*)(nn + 0x1c) = (int)((unsigned __int64)zero >> 32);
+
+  __int64 tail;
+  ((ThiscallExt68c1b0*)&tail)->FUN_0068c1b0(0, 0);
+  __int64* head = (__int64*)((char*)this + 0x10);
+  for (;;) {
+    tail = *head;
+    __int64 next;
+    char* t = (char*)(int)FUN_0068c140(&tail);
+    next = *(__int64*)(t + 0x18);
+    __int64 a = FUN_0068c140(head);
+    __int64 b = FUN_0068c140(&tail);
+    if ((int)a != (int)b || (int)((unsigned __int64)a >> 32) != (int)((unsigned __int64)b >> 32))
+      continue;
+    if ((int)FUN_0068c140(&next) != 0) {
+      int succ = (int)FUN_0068c140(&next);
+      __int64 snapshot = tail;
+      __int64 expected = FUN_0068c140(&snapshot);
+      unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | (succ >> 31)) + 1;
+      __int64 nv = ((__int64)hi << 32) | (unsigned)succ;
+      _InterlockedCompareExchange64((volatile __int64*)head, nv, expected);
+    } else {
+      int fresh = (int)FUN_0068c140(&newNode);
+      char* tn = (char*)(int)FUN_0068c140(&tail);
+      __int64 nextCopy = next;
+      __int64 expected = FUN_0068c140(&nextCopy);
+      unsigned hi = ((unsigned)((unsigned __int64)expected >> 32) | (fresh >> 31)) + 1;
+      __int64 nv = ((__int64)hi << 32) | (unsigned)fresh;
+      if (_InterlockedCompareExchange64((volatile __int64*)(tn + 0x18), nv, expected) == expected)
+        break;
+    }
+  }
+  ((C_6afc40*)head)->f((int)FUN_0068c140(&newNode), tail);
 }
 
 // @ 0x6b0ce0
