@@ -665,6 +665,15 @@ struct DequeElem_7920 {                    // 0x1c
     }
     ~DequeElem_7920() { if (obj) obj->Release(); }
 };
+// eastl::deque iterator, passed by value
+struct Y {
+    DequeElem_7920* cur;
+    DequeElem_7920* begin;
+    DequeElem_7920* end;
+    DequeElem_7920** map;
+    Y() {}
+    Y(const Y& o) : cur(o.cur), begin(o.begin), end(o.end), map(o.map) {}
+};
 // eastl::deque<DequeElem_7920, EASTLAllocator, 8>: eight 0x1c-byte elements per 0xe0-byte block
 struct Deque1c {
     DequeElem_7920** mpPtrArray;            // +0x00 block pointer array
@@ -680,7 +689,11 @@ struct Deque1c {
     void Insert(unsigned count, int side);  // 0x007457a0
     void Init(unsigned count);              // 0x007458d0
     void PushBackSlow(const DequeElem_7920* value);   // 0x00747980
+    Y Erase(Y position);                    // 0x00750180
 };
+struct T_0074f330 : Y { void __thiscall M(const Y* a, const Y* b, int c); };   // 0x0074f330 copy_backward(*a, *b, *this)
+struct V { unsigned a, b, c, d; V() {} V(const V& o) : a(o.a), b(o.b), c(o.c), d(o.d) {} };
+struct C_0074f2c0 { V v; void* f(void* r, const V* a, const V* b, int u); };     // 0x0074f2c0 copy(*a, *b, v)
 struct Stub00747920 : Deque1c {
     void F();
 };
@@ -7695,14 +7708,45 @@ uint32_t SlotVectorOccluder::create(const cOccluderInfo& item)
 }
 
 // @ 0x00750180
-void helper_50180(void* self)
-{ (void)self; }
-
-template <>
-inline eastl::vector<SP::cHierGrid::cCellRef, eastl::sp_vector_allocator>::~vector()
+// eastl::deque::erase(position): close the gap from whichever end is nearer, then drop that end's element.
+Y Deque1c::Erase(Y position)
 {
-    if (mpBegin && ((uint32_t*)mpBegin)[-1])
-        operator delete(mpBegin);
+    Y result;
+    T_0074f330 next;
+    next.cur = position.cur + 1;
+    next.begin = position.begin;
+    next.end = position.end;
+    next.map = position.map;
+    if (next.cur == position.end) {
+        next.map = position.map + 1;
+        next.begin = *next.map;
+        next.end = next.begin + 8;
+        next.cur = next.begin;
+    }
+    int index = (int)(mItBeginEnd - mItBeginCur) + (int)(position.map - mItBeginMap) * 8 - 8 + (int)(position.cur - position.begin);
+    int size = (int)(mItEndMap - mItBeginMap) * 8 - 8 + (int)(mItEndCur - mItEndBegin) + (int)(mItBeginEnd - mItBeginCur);
+    if (index < size / 2) {
+        next.M((const Y*)&mItBeginCur, &position, (int)&result);
+        if (mItBeginCur + 1 == mItBeginEnd) {
+            DestroyChunk((int)this);
+        } else {
+            DequeElem_7920* old = mItBeginCur;
+            mItBeginCur = old + 1;
+            if (RCObj_s0074_4ad0* r = old->obj)
+                r->Release();
+        }
+    } else {
+        V scratch;
+        ((C_0074f2c0*)&position)->f(&scratch, (const V*)&next, (const V*)&mItEndCur, (int)&result);
+        static_cast<Stub00747920*>(this)->F();
+    }
+    Y it;
+    it.cur = mItBeginCur;
+    it.begin = mItBeginBegin;
+    it.end = mItBeginEnd;
+    it.map = mItBeginMap;
+    result = *(Y*)((DequeIter*)&it)->Advance(index);
+    return result;
 }
 
 void __fastcall ListDestroyWithEh(void** p);   // 0x00702500 (SPGraphicsHierGrid.cpp): frees the object-info slot deque
