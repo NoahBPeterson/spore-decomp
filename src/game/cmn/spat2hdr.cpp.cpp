@@ -141,7 +141,8 @@ extern "C" void SNDI_patchtohdr(int arg0, const char* hdr, void* p4, void* p100,
         do {
             uint8_t t = (uint8_t)p4b[2];
             int idx = i + (int)numchan * 6;
-            *ps = (int16_t)(*ps + g_16e7c74[idx]);
+            int16_t delta = g_16e7c74[idx];
+            *ps = (int16_t)(*ps + delta);
             *pi = *pi + arg0;
             i--;
             ps--;
