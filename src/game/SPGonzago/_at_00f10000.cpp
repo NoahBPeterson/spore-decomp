@@ -6528,7 +6528,7 @@ bool __cdecl cScenarioPlayProgressBar_Pred(void* a)
 }  // namespace UI
 
 // @ 0x00f19e70
-void __cdecl FUN_00f19e70(void* target, bool* outA, bool* outB)
+void __stdcall FUN_00f19e70(void* target, bool* outA, bool* outB)
 {
     cGameNounManager* nouns = NounManager();
     Avatar_s00f1_9e70* avatar = nouns->GetAvatar();
