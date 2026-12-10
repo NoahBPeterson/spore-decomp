@@ -334,4 +334,3 @@ extern "C" bool __fastcall FUN_00cfab90(char* self, int edx_unused, int a4, int 
     t1189 = (bool)((il2c_vc10*)(t1187))->s19((int)((int)(a4)), (int)((int)(a8)));
     return (bool)((unsigned char)(t1189));
 }
-
