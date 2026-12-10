@@ -175,9 +175,37 @@ void cConfigManagerUnnamedDC0(void*)
 void cConfigManagerUnnamedE30(void*)
 {}
 
+// the placement of a ground-cover emitter: origin, scale and an optional rotation, at emitter +0x100
+struct GroundCoverTransform {
+    uint8_t mFlags;                  // +0x00 (bit 1: the rotation is used)
+    uint8_t mFlagsAlign[3];
+    float   mOrigin[3];              // +0x04
+    float   mScale;                  // +0x10
+    float   mBasis[3][3];            // +0x14
+    void TransformVectorByMatrix(float* v);   // 0x007cdee0 (thiscall, ret 4)
+};
+
 // @ 0x007cdee0
-void TransformVectorByMatrix(void*, float*)
-{}
+void GroundCoverTransform::TransformVectorByMatrix(float* v)
+{
+    volatile float t[3];
+    if ((mFlags & 2) != 0) {
+        float x = v[0], y = v[1], z = v[2];
+        t[0] = (mBasis[1][0] * y + mBasis[2][0] * z) + mBasis[0][0] * x;
+        t[1] = (mBasis[0][1] * x + mBasis[1][1] * y) + mBasis[2][1] * z;
+        t[2] = (mBasis[0][2] * x + mBasis[1][2] * y) + mBasis[2][2] * z;
+        v[0] = t[0];
+        v[1] = t[1];
+        v[2] = t[2];
+    }
+    float s = mScale;
+    v[1] *= s;
+    v[2] *= s;
+    v[0] *= s;
+    v[1] += mOrigin[1];
+    v[2] += mOrigin[2];
+    v[0] += mOrigin[0];
+}
 
 // @ 0x007cdff0
 void UpdateFloatAnim(void*, void*, float)
