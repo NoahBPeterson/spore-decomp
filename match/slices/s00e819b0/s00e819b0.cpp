@@ -80,7 +80,7 @@ extern char gFieldL_01654c01;             // 0x01654c01
 void  FUN_0067de90x();
 void  FUN_00e666f0();                     // 0x00e666f0
 void  FUN_00e511b0();                     // 0x00e511b0
-void  FUN_00743b50(void* it);             // 0x00743b50
+void  __fastcall FUN_00743b50(void* it);    // 0x00743b50 (ecx = this)
 int*  FUN_00e4ce40(void* x);              // 0x00e4ce40
 void  FUN_00e67610(int x);                // 0x00e67610
 void  FUN_00e67670();                     // 0x00e67670
@@ -108,9 +108,11 @@ void  FUN_00e4c9e0();                     // 0x00e4c9e0
 int   FUN_00f473a0(int sz, const char* name, int a, int b, int c, int d);  // operator new
 void  FUN_00f47380(void* p);              // operator delete
 void  FUN_013c7e60();                     // 0x013c7e60
-void  FUN_00692f60();                     // 0x00692f60
-void  FUN_00692850();                     // 0x00692850
-int   FUN_00ab30c0();                     // 0x00ab30c0
+struct cRegNode {                         // the lazily-resolved serializer registration object at 0x016b44d8
+    cRegNode* Construct(void* arg);       // 0x00692f60
+    bool Resolve();                       // 0x00692850
+    bool IsResolved();                    // 0x00ab30c0
+};
 struct C006a17e0 { void FUN_006a17e0(int a, int b); };
 extern int* gField_15fd918;               // 0x015fd918
 
@@ -552,12 +554,12 @@ int __fastcall FUN_00e81cf0(int param_1)
 {
     if ((gField_016b44ec & 1) == 0) {
         gField_016b44ec |= 1;
-        FUN_00692f60();
+        ((cRegNode*)&gField_016b44d8)->Construct(0);
         gField_016b44d8 = &gInitMarker;
         atexit(FUN_013c7e60);
     }
-    if (FUN_00ab30c0() == 0)
-        FUN_00692850();
+    if (!((cRegNode*)&gField_016b44d8)->IsResolved())
+        ((cRegNode*)&gField_016b44d8)->Resolve();
     gspCellGame = 0;
     gspCellGfx = 0;
     gspCellState = 0;
