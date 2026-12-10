@@ -1016,10 +1016,73 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c46ab0()
 }
 }  // namespace SP
 
+extern const float g_1485378;                                // 0x01485378 (0.0f)
+struct cPlayerTribe { void FUN_00fe5430(int a, int b); };    // 0x00fe5430
+struct cSpaceGameTribe { cPlayerTribe* GetPlayerTribe(); };  // 0x00bfc5f0
+struct cUFOSimulator { void CalcMaxTravelDistance(); };      // 0x00ffc6d0
+extern cUFOSimulator* __cdecl GetUFOSimulatorNoArg();        // 0x00ffbe50
+
 // @ 0x00c46b80
 namespace SP {
 void __thiscall cSPMission_s00c4_6ab0::FUN_00c46b80()
 {
+    uint32_t shifted = mFlags >> 3;
+    if (shifted & 1)
+        GetMissionManager((void*)(uintptr_t)mMissionId)->SetTutorialMissionState3();
+    shifted = mFlags >> 7;
+    if (shifted & 1)
+        ((MissionNounManager*)NounManager())->GetCurrentTerrainSphere()->FUN_00c75e30(GetOwnerEmpire(), mMissionId);
+    if (::SpaceGameGet() != 0) {
+        int nKeys = (int)(mpRewardKeysEnd - mpRewardKeysBegin);
+        for (int i = 0; i < nKeys; ++i) {
+            MissionKey* pKey = &mpRewardKeysBegin[i];
+            if (pKey->a == g_zeroSpeciesKey[0] && pKey->b == g_zeroSpeciesKey[1] && pKey->c == g_zeroSpeciesKey[2])
+                continue;
+            MissionKey key = *pKey;
+            ((cSimSpaceGame*)::SpaceGameGet())->GetPlayerInventory()->AddTool(&key);
+        }
+    }
+    if (mRewardToolKey[0] != g_zeroSpeciesKey[0] || mRewardToolKey[1] != g_zeroSpeciesKey[1] || mRewardToolKey[2] != g_zeroSpeciesKey[2]) {
+        MissionKey key;
+        key.a = mRewardToolKey[0];
+        key.b = mRewardToolKey[1];
+        key.c = mRewardToolKey[2];
+        ((cSimSpaceGame*)::SpaceGameGet())->GetPlayerInventory()->AddTool(&key);
+    }
+    if (mRewardMoney > g_1485378) {
+        cEntity* pPlayer = (cEntity*)::GetPlayerEmpire();
+        if (pPlayer)
+            pPlayer->AddMoney((int)mRewardMoney);
+    }
+    cEntity* owner = (cEntity*)GetOwnerEmpire();
+    if (owner != 0 && owner != (cEntity*)::GetPlayerEmpire()) {
+        u32 empireId = owner->mEmpireID;
+        RelationshipManager()->RecordEvent(empireId, GetPlayerEmpireID(), 0x526e519, ((cSPMission_s00c4_5860*)this)->GetRewardRelation());
+        empireId = owner->mEmpireID;
+        RelationshipManager()->RelGetRelation(empireId, GetPlayerEmpireID(), 0);
+        cSPUILayoutGet_c469f0()->FUN_00dd27c0();
+    }
+    if (mpMissionManager == 0) {
+        SP::MissionIntVector* vec = (SP::MissionIntVector*)((SimGame*)::SpaceGameGet())->f5180(6);
+        vec->resize(8);
+        *(u32*)(vec->mData + 0x1c) = mMissionId;
+        if (!(mFlags & 1)) {
+            ((cSpaceGameTribe*)::SpaceGameGet())->GetPlayerTribe()->FUN_00fe5430(0xe, 1);
+            Achievements::GetController(0xf5d3b6b4, 1)->AutoTest();
+        }
+    }
+    GetUFOSimulatorNoArg()->CalcMaxTravelDistance();
+    if (mpCommEntry1E4 != 0) {
+        CommManager()->RemoveByPtrAndUpdate(mpCommEntry1E4);
+        if (mpCommEntry1E4 != 0) {
+            ISpaceObject* pOld = mpCommEntry1E4;
+            mpCommEntry1E4 = 0;
+            pOld->ReleaseObject();
+        }
+    }
+    if (mFlags & 1)
+        UpdateHints(1);
+    return v84();
 }
 }  // namespace SP
 
