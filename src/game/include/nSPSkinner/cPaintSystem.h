@@ -54,7 +54,7 @@ class cPaintSystem : public EA::Messaging::IHandlerRC /* +0x0 */, public EA::Ref
   nSPSkinner::cCreatureBone const * GetBone(int) const;                  // dev only
   nSPSkinner::cCreatureBone const * GetBoneFromVertex(int) const;        // dev only
   bool IsEffectRunning() const;                                          // dev only
-  rw::graphics::Raster * GetAmbOccRaster() const;                        // dev only
+  rw::graphics::Raster * GetAmbOccRaster() const;                        // 0x00525aa0
   cSPMatrix3 GetSurfaceOrientation(unsigned int) const;                  // dev only
   void InitParticle(nSPSkinner::cPaintParticle *, nSPSkinner::cPaintBrushDescription *, nSPSkinner::cMeshPosition, unsigned int); // dev only, protected
   void HACK_ImmediateRender();                                           // dev only

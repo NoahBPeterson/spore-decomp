@@ -976,9 +976,9 @@ struct BlockVector_s0049_74e0 {
     BlockRef** mpEnd;
     BlockRef** mpCapacity;
     char mAllocator[4];
-    BlockVector_s0049_74e0() : mpBegin(0), mpEnd(0), mpCapacity(0) { Init(); }
+    BlockVector_s0049_74e0() : mpBegin(0), mpEnd(0), mpCapacity(0) { char alloc; Init(&alloc); }
     ~BlockVector_s0049_74e0();                        // 0x00453eb0
-    void Init();                           // 0x00429360 (allocator)
+    void Init(const void* alloc);          // 0x00429360 (allocator, ret 4)
     void reserve(unsigned n);              // 0x004e0880
     void push_back(const BlockRef& r);     // 0x004541f0
 };
@@ -987,9 +987,9 @@ struct DirVector {                         // vector<Vector3>: 12-byte elements
     Vector3_s0049_74e0* mpEnd;
     Vector3_s0049_74e0* mpCapacity;
     char mAllocator[4];
-    DirVector() : mpBegin(0), mpEnd(0), mpCapacity(0) { Init(); }
+    DirVector() : mpBegin(0), mpEnd(0), mpCapacity(0) { char alloc; Init(&alloc); }
     ~DirVector();                          // 0x00540520
-    void Init();                           // 0x00429360
+    void Init(const void* alloc);          // 0x00429360 (ret 4)
     void push_back(const Vector3_s0049_74e0& v);      // 0x004739d0
     int size() const { return (int)(mpEnd - mpBegin); }
 };
@@ -1430,7 +1430,7 @@ extern void* UncheckedIdl0(void* out, void* tag, void* arg);
 extern void Matrix3FromFacingAndUp(void* out, void* facing, void* up);
 extern void Matrix3Assign(void* out, void* in);
 extern void* FUN_00422020(void* out, void* in);
-extern void FUN_004098a0(void* in);
+extern void __fastcall FUN_004098a0(void* self, int, const void* src);   // 0x004098a0 Vector3 copy ctor (ret 4)
 extern void* FUN_0044e460(void* out, void* a, void* b);
 extern double FUN_0040ae50(void* in);
 extern void FUN_00449cc0(void* out);
@@ -2932,14 +2932,40 @@ Vector3* Cross(Vector3* out, const Vector3* a, const Vector3* b);     // 0x0044e
 Vector3* Vector3_Scale(Vector3* out, const float* s, const Vector3* v); // 0x0041de40
 Vector3* Vector3_Sub(Vector3* out, const Vector3* a, const Vector3* b); // 0x0041db10
 float VectorLength(const Vector3* v);                                 // 0x0040ae50
-void SomeCtor(void* self, void* src);                                 // 0x00540470
-void SomePush(void* self, void* v);                                   // 0x004a9e40
-bool SomeMethod(void* self);                                          // 0x00526430
-void SomeDtor(void* self);                                            // 0x004748c0
-Vector3 BoundingBox_GetCenter(BoundingBox* b);                        // 0x00409b90 (approx.)
+struct WeightedPoint {
+    float   weight;
+    Vector3 point;
+};
+struct WeightedPointVec {                     // SP::evector<WeightedPoint>
+    WeightedPoint* mpBegin;
+    WeightedPoint* mpEnd;
+    WeightedPoint* mpCapacity;
+    uint32_t       mAllocator[2];
+    void Construct(const void* alloc);        // 0x00540470
+    void push_back(const WeightedPoint& v);   // 0x004a9e40
+    bool Empty() const;                       // 0x00526430
+    ~WeightedPointVec();                      // 0x004748c0
+    int  Count() const { return (int)(mpEnd - mpBegin); }
+};
+extern const float g_zero_013eb1bc;           // 0x013eb1bc (0.0f)
+extern const float g_InitialBestWeight;       // 0x013ef548
+static inline Vector3 CenterOf(BoundingBox* b)   // cSPBoundingBox::Center, 0x00409b90
+{
+    cSPVector3 c = b->Center();
+    Vector3 v;
+    v.x = c.x; v.y = c.y; v.z = c.z;
+    return v;
+}
 float Acos(float x);                                                  // 0x011e08c8
-void TransformCtor(void* self);                                       // 0x00409930
-void TransformSetAngleAxis(void* self, float angle, Vector3* axis);   // 0x006baba0
+struct XFormLocal {                          // SP::Transform, 0x38 bytes
+    uint16_t mFlags;                         // +0x00
+    uint16_t mVersion;                       // +0x02
+    Vector3  mPos;                           // +0x04
+    float    mScale;                         // +0x10
+    Vector3  mRot[3];                        // +0x14
+    XFormLocal();                            // 0x00409930
+    void SetAngleAxis(const Vector3* axis, float angle);   // 0x006baba0
+};
 // ---- items of slice s0048fde0 end
 
 Vector3* FUN_004909d0(Vector3* out, const Vector3* a, const Vector3* b);   // defined at 0x004909d0, called earlier in the TU
@@ -3025,6 +3051,7 @@ struct cSPEditorBlock_s0049_c210 {
     char pad6[0xdc8 - 0x3f0];
     bitset_s0049_c210<60> mFlags;                           // +0xdc8
     void FUN_438700(cSPEditorBlock_s0049_c210* block);      // @ 0x438700
+    bool FUN_43c510();                                      // @ 0x43c510
     void GetOffsetA(cSPVector3_s0049_c210* out, bool f);    // @ 0x438120
     void GetOffsetB(cSPVector3_s0049_c210* out, bool f);    // @ 0x4381e0
     void Place(cSPVector3_s0049_c210 a, cSPVector3_s0049_c210 b);      // @ 0x437b00
@@ -3053,7 +3080,6 @@ bool FUN_435c80(cSPEditorBlock_s0049_c210* block);   // @ 0x435c80
 }
 namespace SP {
 namespace EditorUtils {
-bool FUN_43c510(cSPEditorBlock_s0049_c210* block);   // @ 0x43c510
 }
 }
 namespace SP {
@@ -6867,44 +6893,50 @@ float FUN_0048fee0(cSPEditorBlock* p, ModelType* model, Vector3* out, float scal
     Vector3 tmp(p->position);
     *out = tmp;
     if (model->GetResourceTypeX())
-        return -1.0f;
+        return g_zero_013eb1bc;
     if (((p->bits >> 0x1b) & 1) == 0)
-        return -1.0f;
+        return g_zero_013eb1bc;
 
     BoundingBox bb1;
-    Vector3 extra;
-    BoundingBox* r = p->GetBBox(&bb1, 0, 0, 0, &extra);
-    Vector3 ctr = BoundingBox_GetCenter(r);
-    char arr[0x20];
-    SomeCtor(arr, &ctr);
+    Vector3 ctr = CenterOf(p->GetBBox(&bb1, 0, 0, 0));
+    char dummyAlloc;
+    WeightedPointVec arr;
+    arr.Construct(&dummyAlloc);
 
     void** mbegin = model->begin;
     void** mend = model->end;
     for (int i = 0; i < (int)(mend - mbegin); ++i) {
         cSPEditorBlock* child = (cSPEditorBlock*)mbegin[i];
         BoundingBox bb2;
-        Vector3 extra2;
-        BoundingBox* r2 = child->GetBBox(&bb2, 0, 0, 0, &extra2);
-        Vector3 c2 = BoundingBox_GetCenter(r2);
-        float dy = c2.z - extra.z;
+        Vector3 c2 = CenterOf(child->GetBBox(&bb2, 0, 0, 0));
+        float dy = c2.z - ctr.z;
         Vector3 v(c2);
         v.z = v.z - dy;
         float ady = dy < 0 ? -dy : dy;
         if (0.2f * scale > ady) {
+            WeightedPoint wp;
             Vector3 d;
             Vector3_Sub(&d, &c2, &ctr);
-            float len = VectorLength(&d);
-            float f = len * ady;
+            wp.weight = VectorLength(&d) * ady;
             Vector3 q(tmp);
             q.z = q.z + dy;
-            SomePush(arr, &f);
-            (void)q;
+            wp.point = q;
+            arr.push_back(wp);
         }
     }
-    SomeMethod(arr);
-    if (SomeMethod(arr))
-        SomeDtor(arr);
-    return -1.0f;
+    if (arr.Empty())
+        return g_zero_013eb1bc;
+
+    float best = g_InitialBestWeight;
+    Vector3 bestPoint;
+    for (int i = 0, n = arr.Count(); i < n; ++i) {
+        if (best > arr.mpBegin[i].weight) {
+            best = arr.mpBegin[i].weight;
+            bestPoint = arr.mpBegin[i].point;
+        }
+    }
+    *out = bestPoint;
+    return best;
 }
 
 // @ 0x004902c0
@@ -7043,16 +7075,14 @@ Matrix3_s0048_fde0* FUN_004906e0(Matrix3_s0048_fde0* out, Vector3 v0, Vector3 v1
         if (c > 1.0f)
             c = 1.0f;
         float ang = Acos(c);
-        char tf[0x28];
-        TransformCtor(tf);
-        Vector3 arr[3];
-        arr[0] = v0;
-        arr[1] = v1;
-        arr[2] = v2;
-        *(uint16_t*)(tf + 0) = *(uint16_t*)(tf + 0) | 2;
-        *(uint16_t*)(tf + 2) = *(uint16_t*)(tf + 2) + 1;
-        TransformSetAngleAxis(tf, ang, &v1);
-        out->Assign(&arr[0]);
+        XFormLocal tf;
+        tf.mRot[0] = v0;
+        tf.mRot[1] = v1;
+        tf.mRot[2] = v2;
+        tf.mFlags |= 2;
+        tf.mVersion += 1;
+        tf.SetAngleAxis(&v1, ang);
+        out->Assign(&tf.mRot[0]);
     }
     return out;
 }
@@ -9016,7 +9046,7 @@ cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s00
         *out = cSPMatrix3_s0049_c210();
         return out;
     }
-    if (!FUN_43c510(block)) {
+    if (!block->FUN_43c510()) {
         *out = block->mOrientation;
         return out;
     }
@@ -11047,7 +11077,7 @@ void* BuildSomeMatrix(void* result, void* axis, void* unusedArg)
     char b1[12], b2[12];
     void* q = FUN_00422020(b1, axis);
     v0[0] = ((float*)q)[0]; v0[1] = ((float*)q)[1]; v0[2] = ((float*)q)[2];
-    FUN_004098a0(unusedArg);
+    FUN_004098a0(v1, 0, unusedArg);
     q = FUN_0044e460(b2, v0, v1);
     v2[0] = ((float*)q)[0]; v2[1] = ((float*)q)[1]; v2[2] = ((float*)q)[2];
     if ((double)0.005 <= FUN_0040ae50(v2)) {

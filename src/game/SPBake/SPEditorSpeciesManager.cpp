@@ -1120,6 +1120,7 @@ struct VecF {                           // eastl::vector<float>
     void Ctor(char* tag);               // 0x00540470
     void Reserve(uint32_t n);           // 0x004e0880
     void Dtor();                        // 0x00425990
+    void push_back(const float& v);     // 0x004547f0
 };
 struct VecK {                           // eastl::vector<Item12>
     Item12* b; Item12* e; Item12* cap;
@@ -1155,7 +1156,6 @@ struct RbMap {                          // eastl::map<Item12, vector<float>>
     VecF* Index(Item12* key);           // 0x004e1a90
     void DoNuke(void* root);            // 0x004e4170
 };
-void PushBackFloat(VecF* v, float* val);  // 0x004547f0 (thiscall on vector<float>)
 struct IFileStream {
     virtual void v0();
     virtual void AddRef();              // +4
@@ -1199,7 +1199,6 @@ void  AppendFormat(WString16* s, const wchar_t* fmt, ...);     // 0x004e0850 (ap
 void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sprintf)
 void  GetDataPath(uint32_t id, WString16* out, int flag);      // 0x00688830
 void* NewObject(uint32_t size);                              // 0x006abeb0
-IFileStream* FileStreamCtor(void* mem, const wchar_t* path); // EA::IO::FileStream::FileStream 0x00931e10
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
 CString* ConvertToString8(CString* out, WString16* s);              // EA::ConvertToString8  0x0093c570
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
@@ -4484,7 +4483,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
 
         IFileStream* pFile = (IFileStream*)NewObject(0x22c);
         if (pFile) {
-            pFile = FileStreamCtor(pFile, csvPath.b);
+            pFile = (IFileStream*)new (pFile) EA::IO::FileStream((const wchar_t*)csvPath.b);   // 0x00931e10
         } else {
             pFile = 0;
         }
@@ -4518,7 +4517,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
                 for (uint32_t j = 0; j < n; j = j + 1) {
                     float val = floats.b[j];
                     Item12* pItem = (Item12*)((char*)items.b + j * 12);
-                    PushBackFloat(perItem.Index(pItem), &val);
+                    perItem.Index(pItem)->push_back(val);
                 }
                 name16.FreeBuffer();
             }
