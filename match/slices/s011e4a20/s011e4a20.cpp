@@ -751,7 +751,7 @@ struct rwStreamBase {
 };
 
 // @ 0x011e59b0
-void __cdecl rw_stream_push(int a, int b)
+void __stdcall rw_stream_push(int a, int b)
 {
     rwStreamBase* mem = (rwStreamBase*)FUN_011e6d20(0x130);
     rwStreamBase* p;
@@ -764,7 +764,7 @@ void __cdecl rw_stream_push(int a, int b)
     uint32* prev = (uint32*)*slot;
     uint32 n = head[2];
     p->vf = 0;
-    p->ordinal = n + 1;
+    head[2] = n + 1;
     *slot = (uint32)p;
     if (prev != 0) {
         *prev = (uint32)p;
