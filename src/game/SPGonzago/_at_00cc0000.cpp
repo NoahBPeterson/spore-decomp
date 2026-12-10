@@ -225,9 +225,13 @@ void*  FUN_0067cab0();                         // 0x0067cab0
 void   FUN_00b69990(void*);                    // 0x00b69990
 void*  FUN_00ac80d0(void*, uint32_t);          // 0x00ac80d0
 unsigned char g_ccff40Gate;                    // 0x01686af0
-void*  FUN_008013c0(void*);                                 // 0x008013c0 (thiscall)
-unsigned char FUN_00801bb0(void*, uint32_t);                // 0x00801bb0 (thiscall)
-void*  FUN_00bfc5f0(void*);                                 // 0x00bfc5f0 (thiscall)
+struct CurMgrT {
+    void*  GetCursor();                      // 0x008013c0, thiscall
+    unsigned char FindLocal(uint32_t id);    // 0x00801bb0, thiscall ret 4
+};
+struct NounOwnerT {
+    void*  GetOwner();                       // 0x00bfc5f0, thiscall
+};
 struct StackVec {
     void**  mpBegin;    // +0x00
     void**  mpEnd;      // +0x04
@@ -537,7 +541,7 @@ void FUN_00ccff40()
     uint32_t esi = 0x1002;
     switch (FUN_00ccefb0(ob, 0)) {
     case 0: case 1: break;
-    case 2: esi = (uint32_t)((void*(__thiscall*)(void*)) FUN_008013c0)(FUN_0067cab0()); break;
+    case 2: esi = (uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor(); break;
     case 3: case 5: esi = 0x5ecbdffd; break;
     case 4: esi = 0xf212a38b; break;
     case 6: esi = 0xf6879190; break;
@@ -567,7 +571,7 @@ void FUN_00ccff40()
     case 33: esi = 0x03febe42; break;
     case 34: esi = 0x03febe3f; break;
     case 38: {
-        void* o2 = ((void*(__thiscall*)(void*)) FUN_00bfc5f0)(FUN_00b3d300());
+        void* o2 = ((NounOwnerT*)FUN_00b3d300())->GetOwner();
         FUN_00b69990(((void*(__thiscall*)(void*)) (*(void***)o2)[0xac / 4])(o2));
         break;
     }
@@ -578,6 +582,6 @@ void FUN_00ccff40()
     case 47: FUN_00b69990((void*)di); esi = 0x0648fbf1; break;
     }
 
-    if ((uint32_t)((void*(__thiscall*)(void*)) FUN_008013c0)(FUN_0067cab0()) != esi)
-        ((unsigned char(__thiscall*)(void*, uint32_t)) FUN_00801bb0)(FUN_0067cab0(), esi);
+    if ((uint32_t)((CurMgrT*)FUN_0067cab0())->GetCursor() != esi)
+        ((CurMgrT*)FUN_0067cab0())->FindLocal(esi);
 }
