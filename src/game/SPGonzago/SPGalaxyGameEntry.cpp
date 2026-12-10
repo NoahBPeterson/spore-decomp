@@ -16749,7 +16749,7 @@ void cGalaxyGameEntryImpl_s00df_6db0::SetDisplayedEntry(cGalaxyGameEntry* pEntry
   v60(0, 1);
   float f1, f2;
   FUN_00de3c70(&pEntry->mSub80[0], &f1, &f2);
-  v64(pEntry, f2, f1);
+  v64(pEntry, f1, f2);
   g_16a1344->mpDisplayed = pEntry;
 }
 
