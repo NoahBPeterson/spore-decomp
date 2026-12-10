@@ -31,4 +31,3 @@ extern "C" unsigned char __cdecl FUN_00b18760(int a4)
     t6 = (int)((C_00c0c0e0*)(t1007))->FUN_00c0c0e0();
     return (unsigned char)(t6);
 }
-
