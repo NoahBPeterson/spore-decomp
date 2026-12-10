@@ -54,7 +54,6 @@ uint32_t ColorRGBAToU32(const cSPColorRGBA* c);            // @ 0x004580c0
 }
 void* WindowManager();                 // @ 0x0067caa0
 void  TrayHide(void* tray);            // @ 0x00605300
-void  SetTextProperty(uint32_t id, void* variant, int a, int b);   // @ 0x00828c30
 class IMessageServer {
 public:
     PV(0) PV(1) PV(2) PV(3) PV(4)
@@ -111,6 +110,7 @@ public:
     void SetVisibility(uint32_t a, uint32_t b);    // @ 0x006052c0
     void SetPositionAndOffset(float a, float b, float c, float d);  // @ 0x008283a0
     void* GetRootWindow();                         // @ 0x00828100
+    bool SetTextProperty(uint32_t id, const void* variant, int a, int b);  // @ 0x00828c30
 };
 class IRolloverTarget {
 public:
@@ -446,9 +446,9 @@ bool SP::cSPEditorComplexityMeter_s005a_6e60::SetValueTextForRollover(void* unus
             cUIThing v1((void*)keyA.GetText());
             cUIThing v2((void*)keyB.GetText());
             cUIThing v3((void*)keyA.GetText());
-            SetTextProperty(0x331cc0e, &v1, 1, 0);
-            SetTextProperty(0x4d97708, &v2, 1, 0);
-            SetTextProperty(0x331cc0f, &v3, 1, 0);
+            f40->SetTextProperty(0x331cc0e, &v1, 1, 0);
+            f40->SetTextProperty(0x4d97708, &v2, 1, 0);
+            f40->SetTextProperty(0x331cc0f, &v3, 1, 0);
 
             f40->SetVisibility(0x4d97710, 0);
             f40->Show();

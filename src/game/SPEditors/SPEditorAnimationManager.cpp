@@ -58,6 +58,7 @@ struct AnimVecS {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     AnimVecS() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~AnimVecS();                                      // 0x004b5440
+    void DoInsertValue(void* pos, const void* value); // 0x004b6000
 };
 }
 namespace SP {
@@ -76,9 +77,6 @@ extern void* GetManagerImpl();                                    // 0x0067dcd0
 }
 namespace SP {
 extern void* PropertyManagerImpl();                               // 0x0067de30
-}
-namespace SP {
-extern void  DoInsertValueImpl(void* end, const void* value);     // 0x004b6000
 }
 namespace SP {
 extern void  FreeAllocImpl(void* p);                              // 0x00f47380
@@ -332,7 +330,7 @@ void SP::cSPEditorAnimationManager_s0059_d300::Init()
                     }
                 }
             } else {
-                SP::DoInsertValueImpl(*pend, &temp);
+                mAnimations.DoInsertValue(*pend, &temp);
             }
         }
         if (temp != 0) {
