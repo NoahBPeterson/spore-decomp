@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00dce8c0/s00dce8c0.cpp  ?FUN_00dce8c0@@YA_NPAUcBehavior@@HHHHPAUcTargetRef@@@Z  00dce8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

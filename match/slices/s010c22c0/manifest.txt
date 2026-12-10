@@ -1,1 +1,2 @@
 slices/s010c22c0/s010c22c0.cpp  ?FUN_010ff880@@YAPAEPAE0PAX@Z  010ff880  /O2 /MD /Gy /vc71 /TP
+slices/s010c22c0/s010c22c0.cpp  ?set@hkChainRange@@QAEXPAUhkChainNode@@0@Z  010c22c0  /O2 /MD /Gy /vc71 /TP
