@@ -171,7 +171,7 @@ struct IntStrMap {
 struct StrIntPair {
   string8 first;
   int second;
-  StrIntPair(const string8& key) : first(key.mpBegin, key.mpEnd), second(0) {}
+  StrIntPair(const string8& key, const int& value);  // 0x006a3f40 (copies the key, stores the value)
 };
 struct StrIntMap {
   char pad[4];
@@ -253,16 +253,18 @@ Iter* StrIntMap::insert(Iter* out, RBNodeBase* hint, const void* value, bool for
     RBNodeBase* pNext = RBTreeIncrement(hint);
     if (StringLess(&((StrIntNode*)hint)->first, (const string8*)value) &&
         StringLess((const string8*)value, &((StrIntNode*)pNext)->first)) {
-      bool forceLeft = ((StrIntNode*)hint)->mpNodeRight != 0;
-      if (forceLeft) {
-        DoInsertValueImpl(out, pNext, value, true);
-      } else {
+      if (hint->mpNodeRight == 0) {
         DoInsertValueImpl(out, hint, value, false);
+      } else {
+        DoInsertValueImpl(out, pNext, value, true);
       }
       return out;
     }
   }
-  InsertResult res = insertSimple(value, 0);
+  // the original clears the bool argument's stack slot and passes the whole dword on as insertSimple's
+  // (unused) third argument
+  forceLeft = false;
+  InsertResult res = insertSimple(value, *(int*)&forceLeft);
   out->mpNode = res.first;
   return out;
 }
@@ -276,7 +278,8 @@ int* StrIntMap::Index(const string8& key) {
   if (pLowerBound != &mAnchor && !StringLess(&key, &((StrIntNode*)pLowerBound)->first)) {
     return &((StrIntNode*)pLowerBound)->second;
   }
-  StrIntPair value(key);
+  int zero = 0;
+  StrIntPair value(key, zero);
   Iter it;
   insert(&it, pLowerBound, &value, false);
   return &((StrIntNode*)it.mpNode)->second;

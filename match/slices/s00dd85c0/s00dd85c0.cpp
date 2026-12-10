@@ -232,13 +232,20 @@ struct EventNode : rbtree_node_base {
 };
 rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);
 
+struct EventPair {                // pair<const uint32_t, AutoRefCount<cFeedbackEvent>>
+    uint32_t first;
+    EventSlot second;
+};
+
 struct EventMap {
     uint32_t mCompare;
     rbtree_node_base mAnchor;   // +0x04
     uint32_t mnSize;
     uint32_t mAllocator;
     EventSlot& GetOrInsert(const uint32_t& key);                  // 0x00dd85c0 (map operator[])
-    void* FUN_00dd6f50(const uint32_t* pKey, rbtree_node_base* pHint, bool bInsert);  // 0x00dd6f50
+    // insert with hint: writes the new (or existing) node to *pOut and returns pOut (ret 0x10); the last
+    // argument is the caller's dead stack slot (low byte cleared)
+    EventNode** FUN_00dd6f50(EventNode** pOut, rbtree_node_base* pHint, const EventPair* pValue, bool bFlag);  // 0x00dd6f50
 };
 
 struct EASystemAT {
@@ -560,7 +567,11 @@ EventSlot& EventMap::GetOrInsert(const uint32_t& key)
     }
     if (y != (EventNode*)&mAnchor && !(key < y->mKey))
         return y->mValue;
-    EventNode* inserted = (EventNode*)FUN_00dd6f50(&key, y, false);
+    EventPair value;
+    value.first = key;
+    value.second.mpObject = 0;
+    EventNode* inserted;
+    FUN_00dd6f50(&inserted, y, &value, false);
     return inserted->mValue;
 }
 
@@ -731,38 +742,43 @@ Quaternion* FUN_00dd91b0(const Vec3* pA, const Vec3* pB, Quaternion* pOut)
     Vec3 cross1, cross2, normal;
     float scale;
 
-    cross1.x = pA->z * pB->y - pA->y * pB->z;
-    cross1.y = pA->x * pB->z - pA->z * pB->x;
-    cross1.z = pA->y * pB->x - pA->x * pB->y;
+    // cross1 = pA x pB, kept unnormalised for the second cross product (the original normalises copies)
+    cross1.x = pB->z * pA->y - pB->y * pA->z;
+    cross1.y = pB->x * pA->z - pA->x * pB->z;
+    cross1.z = pA->x * pB->y - pB->x * pA->y;
+    // cross2 = cross1 x pA
+    cross2.x = pA->z * cross1.y - pA->y * cross1.z;
+    cross2.y = pA->x * cross1.z - pA->z * cross1.x;
+    cross2.z = pA->y * cross1.x - pA->x * cross1.y;
+
+    Vec3 n1;
     scale = 1.0f / sqrtf(cross1.x * cross1.x + cross1.y * cross1.y + cross1.z * cross1.z + g_013ec4b8);
-    cross1.x = cross1.x * scale;
-    cross1.y = cross1.y * scale;
-    cross1.z = cross1.z * scale;
+    n1.x = cross1.x * scale;
+    n1.y = cross1.y * scale;
+    n1.z = cross1.z * scale;
 
-    cross2.x = cross1.y * pA->z - cross1.z * pA->y;
-    cross2.y = cross1.z * pA->x - cross1.x * pA->z;
-    cross2.z = cross1.x * pA->y - cross1.y * pA->x;
+    Vec3 n2;
     scale = 1.0f / sqrtf(cross2.x * cross2.x + cross2.y * cross2.y + cross2.z * cross2.z + g_013ec4b8);
-    cross2.x = cross2.x * scale;
-    cross2.y = cross2.y * scale;
-    cross2.z = cross2.z * scale;
+    n2.x = cross2.x * scale;
+    n2.y = cross2.y * scale;
+    n2.z = cross2.z * scale;
 
-    normal = *pA;
     scale = 1.0f / sqrtf(pA->x * pA->x + pA->y * pA->y + pA->z * pA->z + g_013ec4b8);
-    normal.x = normal.x * scale;
-    normal.y = normal.y * scale;
-    normal.z = normal.z * scale;
+    normal.x = pA->x * scale;
+    normal.y = pA->y * scale;
+    normal.z = pA->z * scale;
 
+    // rows: pA x pB, pA, (pA x pB) x pA
     Matrix33 matrix;
-    matrix.m[0][0] = cross2.x;
-    matrix.m[0][1] = cross2.y;
-    matrix.m[0][2] = cross2.z;
-    matrix.m[1][0] = cross1.x;
-    matrix.m[1][1] = cross1.y;
-    matrix.m[1][2] = cross1.z;
-    matrix.m[2][0] = normal.x;
-    matrix.m[2][1] = normal.y;
-    matrix.m[2][2] = normal.z;
+    matrix.m[0][0] = n1.x;
+    matrix.m[0][1] = n1.y;
+    matrix.m[0][2] = n1.z;
+    matrix.m[1][0] = normal.x;
+    matrix.m[1][1] = normal.y;
+    matrix.m[1][2] = normal.z;
+    matrix.m[2][0] = n2.x;
+    matrix.m[2][1] = n2.y;
+    matrix.m[2][2] = n2.z;
 
     Quaternion temp;
     Quaternion* pQuat = QuaternionFromMatrix33_00472b80(&temp, &matrix, 0.0f);

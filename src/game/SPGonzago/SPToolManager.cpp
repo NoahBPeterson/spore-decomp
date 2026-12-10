@@ -729,6 +729,11 @@ extern const float kToolTimerScale;                 // 0x013ec5b4
 float gDefaultToolVector[3];   // 0x016e12cc
 extern const float g_f1485720;   // 0x01485720 == 1.0f
 extern const float g_f1470f1c;   // 0x01470f1c == 2.0f
+extern "C" char g_13eb394[];       // 0x013eb394 (IHandler vtable)
+extern "C" char g_149ade0[];       // 0x0149ade0
+extern "C" char g_149add8[];       // 0x0149add8
+extern "C" char g_149add0[];       // 0x0149add0
+extern "C" char g_154df28[];       // 0x0154df28 (inline bucket array)
 struct CPropertyList;
 struct CToolObject;
 struct CStrategyMap
@@ -2752,10 +2757,10 @@ CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
 {
     ((void(__thiscall*)(void*))FUN_00b5b960)(pThis);
 
-    pThis->mvfn1c = (void*)0x13eb394;
-    pThis->mvfn00 = (void*)0x149ade0;
-    pThis->mvfn04 = (void*)0x149add8;
-    pThis->mvfn1c = (void*)0x149add0;
+    pThis->mvfn1c = (void*)g_13eb394;
+    pThis->mvfn00 = (void*)g_149ade0;
+    pThis->mvfn04 = (void*)g_149add8;
+    pThis->mvfn1c = (void*)g_149add0;
 
     pThis->mp20 = 0;
     pThis->mp24 = 0;
@@ -2767,7 +2772,7 @@ CToolManager* __fastcall FUN_0104f960(CToolManager* pThis)
     pThis->mf4c = g_f1470f1c;
 
     pThis->mBucketCount = 1;
-    pThis->mpBuckets = (void*)0x154df28;
+    pThis->mpBuckets = (void*)g_154df28;
     pThis->mu44 = 0;
     pThis->mu50 = 0;
 

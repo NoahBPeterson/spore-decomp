@@ -14,6 +14,7 @@ extern "C" char g_145fd5c[];
 extern "C" char g_145fd8c[];
 extern "C" char g_145fd90[];
 extern "C" char g_145fe38[];
+extern "C" char g_13eb384[];
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -216,8 +217,26 @@ void S::FUN_00b2cc40() {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00b2cd90 — rebuild the "world layout" vector from properties
+// 0x00b2cd90 — rebuild the "world layout" vector from properties (helpers first)
 // ---------------------------------------------------------------------------
+typedef char (__thiscall *TC_getprop)(void*, unsigned int, void**);   // property list GetProperty(id, &out) (slot +0x24)
+static inline bool GetProp(void* list, unsigned int id, void** out) {
+  return ((TC_getprop)(*(void***)list)[0x24 / 4])(list, id, out) != 0;
+}
+static inline void* PropData(void* prop) {   // the value pointer: inline, or behind a pointer when flag bits 0x30 are set
+  return (*(unsigned char*)((char*)prop + 0x10) & 0x30) ? *(void**)prop : prop;
+}
+static inline unsigned short PropType(void* prop) { return *(unsigned short*)((char*)prop + 0x12); }
+struct WorldElem24 {   // 0x24-byte element of the world-layout vector at +0x17c
+  void* vtbl;                  // +0x00 (0x145fd88)
+  unsigned int key4, key8, keyc;
+  float f10, f14, f18;
+  unsigned int key1c;
+  unsigned int flags20;        // bit 0 / bit 1 from two bool properties
+};
+extern "C" char g_145fd88[];   // 0x0145fd88
+
+// @ 0x00b2cd90
 void S::FUN_00b2cd90() {
   char* base = (char*)this;
   ((E*)(base + 0x17c))->c2a0(*(void**)(base + 0x17c), *(void**)(base + 0x180));
@@ -237,90 +256,66 @@ void S::FUN_00b2cd90() {
     }
     void* obj = *(void**)(vbegin + i * 4);
     char ok = ((TC_cpvp)(*(void***)pm)[0x2c / 4])(pm, obj, (unsigned int)g_id_1568d3c, &cur);
-    if (ok) {
-      unsigned char elem[0x24];
-      *(void**)(elem + 0x00) = (void*)0x145fd88;
-      *(void**)(elem + 0x04) = 0;
-      *(void**)(elem + 0x08) = 0;
-      *(void**)(elem + 0x0c) = 0;
-      *(float*)(elem + 0x10) = 0.0f;
-      *(float*)(elem + 0x14) = 0.0f;
-      *(float*)(elem + 0x18) = 0.0f;
-      *(void**)(elem + 0x1c) = 0;
-      *(void**)(elem + 0x20) = 0;
+    if (!ok)
+      continue;
+    WorldElem24 elem;
+    elem.vtbl = (void*)g_145fd88;
+    elem.key4 = 0;
+    elem.key8 = 0;
+    elem.keyc = 0;
+    elem.f10 = 0.0f;
+    elem.f14 = 0.0f;
+    elem.f18 = 0.0f;
+    elem.key1c = 0;
+    elem.flags20 = 0;
+    if (!cur)
+      continue;
+    void* tmp = 0;
+    // the first float property is required: an element without it is dropped
+    if (!GetProp(cur, 0x254cf89u, &tmp) || PropType(tmp) != 0xd)
+      continue;
+    elem.f10 = *(float*)PropData(tmp);
+    if (GetProp(cur, 0x254cf8fu, &tmp) && PropType(tmp) == 0xd)
+      elem.f14 = *(float*)PropData(tmp);
+    if (GetProp(cur, 0x254cf97u, &tmp) && PropType(tmp) == 0xd)
+      elem.f18 = *(float*)PropData(tmp);
+    GetPropertyAsKeyInstance(0x279a9c8u, cur, &elem.key1c);
+    if (elem.key1c == 0x2ebcd6a6u) elem.key1c = 0;
 
-      if (cur) {
-        void* tmp = 0;
-        if (((TC_cpvp)(*(void***)cur)[0x24 / 4])(cur, 0, 0x254cf89u, &tmp)
-            && *(unsigned short*)((char*)tmp + 0x12) == 0xd) {
-          void* d = (*(unsigned char*)((char*)tmp + 0x10) & 0x30) ? *(void**)tmp : tmp;
-          *(float*)(elem + 0x10) = *(float*)d;
-        }
-        if (cur) {
-          if (((TC_cpvp)(*(void***)cur)[0x24 / 4])(cur, 0, 0x254cf8fu, &tmp)
-              && *(unsigned short*)((char*)tmp + 0x12) == 0xd) {
-            void* d = (*(unsigned char*)((char*)tmp + 0x10) & 0x30) ? *(void**)tmp : tmp;
-            *(float*)(elem + 0x14) = *(float*)d;
-          }
-          if (cur) {
-            if (((TC_cpvp)(*(void***)cur)[0x24 / 4])(cur, 0, 0x254cf97u, &tmp)
-                && *(unsigned short*)((char*)tmp + 0x12) == 0xd) {
-              void* d = (*(unsigned char*)((char*)tmp + 0x10) & 0x30) ? *(void**)tmp : tmp;
-              *(float*)(elem + 0x18) = *(float*)d;
-            }
-          }
-        }
-        GetPropertyAsKeyInstance(0x279a9c8u, cur, elem + 0x1c);
-        if (*(int*)(elem + 0x1c) == 0x2ebcd6a6) *(int*)(elem + 0x1c) = 0;
+    if (GetProp(cur, 0x37575e5u, &tmp) && PropType(tmp) == 1 && *(unsigned char*)PropData(tmp) != 0)
+      elem.flags20 |= 1u;
+    else
+      elem.flags20 &= ~1u;
+    if (GetProp(cur, 0x37575ebu, &tmp) && PropType(tmp) == 1 && *(unsigned char*)PropData(tmp) != 0)
+      elem.flags20 |= 2u;
+    else
+      elem.flags20 &= ~2u;
 
-        {
-          void* tmp = 0;
-          if (cur && ((TC_cpvp)(*(void***)cur)[0x24 / 4])(cur, 0, 0x37575e5u, &tmp)
-              && *(unsigned short*)((char*)tmp + 0x12) == 1) {
-            void* d = (*(unsigned char*)((char*)tmp + 0x10) & 0x30) ? *(void**)tmp : tmp;
-            if (*(unsigned char*)d != 0) *(unsigned int*)(elem + 0x20) |= 1u;
-            else *(unsigned int*)(elem + 0x20) &= ~1u;
-          } else {
-            *(unsigned int*)(elem + 0x20) &= ~1u;
-          }
-        }
-        {
-          void* tmp = 0;
-          if (cur && ((TC_cpvp)(*(void***)cur)[0x24 / 4])(cur, 0, 0x37575ebu, &tmp)
-              && *(unsigned short*)((char*)tmp + 0x12) == 1) {
-            void* d = (*(unsigned char*)((char*)tmp + 0x10) & 0x30) ? *(void**)tmp : tmp;
-            if (*(unsigned char*)d != 0) *(unsigned int*)(elem + 0x20) |= 2u;
-            else *(unsigned int*)(elem + 0x20) &= ~2u;
-          } else {
-            *(unsigned int*)(elem + 0x20) &= ~2u;
-          }
-        }
+    GetPropertyAsKeyInstance(0xf9efbbu, cur, &elem.key4);
+    if (elem.key4 == 0x2ebcd6a6u) elem.key4 = 0;
+    GetPropertyAsKeyInstance(0xf9efbcu, cur, &elem.key8);
+    if (elem.key8 == 0x2ebcd6a6u) elem.key8 = 0;
+    GetPropertyAsKeyInstance(0xf9efbdu, cur, &elem.keyc);
+    if (elem.keyc == 0x2ebcd6a6u) elem.keyc = 0;
 
-        GetPropertyAsKeyInstance(0xf9efbbu, cur, elem + 0x04);
-        if (*(int*)(elem + 0x04) == 0x2ebcd6a6) *(int*)(elem + 0x04) = 0;
-        GetPropertyAsKeyInstance(0xf9efbcu, cur, elem + 0x08);
-        if (*(int*)(elem + 0x08) == 0x2ebcd6a6) *(int*)(elem + 0x08) = 0;
-        GetPropertyAsKeyInstance(0xf9efbdu, cur, elem + 0x0c);
-        if (*(int*)(elem + 0x0c) == 0x2ebcd6a6) *(int*)(elem + 0x0c) = 0;
-
-        char* vend = *(char**)(base + 0x180);
-        char* vcap = *(char**)(base + 0x184);
-        if (vend < vcap) {
-          *(char**)(base + 0x180) = vend + 0x24;
-          *(void**)(vend + 0x00) = *(void**)(elem + 0x00);
-          *(void**)(vend + 0x20) = 0;
-          *(void**)(vend + 0x04) = *(void**)(elem + 0x04);
-          *(void**)(vend + 0x08) = *(void**)(elem + 0x08);
-          *(void**)(vend + 0x0c) = *(void**)(elem + 0x0c);
-          *(float*)(vend + 0x10) = *(float*)(elem + 0x10);
-          *(float*)(vend + 0x14) = *(float*)(elem + 0x14);
-          *(float*)(vend + 0x18) = *(float*)(elem + 0x18);
-          *(void**)(vend + 0x1c) = *(void**)(elem + 0x1c);
-          *(void**)(vend + 0x20) = *(void**)(elem + 0x20);
-        } else {
-          ((E*)(base + 0x17c))->c300(vend, elem);
-        }
+    WorldElem24* vend = *(WorldElem24**)(base + 0x180);
+    WorldElem24* vcap = *(WorldElem24**)(base + 0x184);
+    if (vend < vcap) {
+      *(WorldElem24**)(base + 0x180) = vend + 1;
+      if (vend) {
+        vend->vtbl = (void*)g_145fd88;
+        vend->flags20 = 0;
+        vend->key4 = elem.key4;
+        vend->key8 = elem.key8;
+        vend->keyc = elem.keyc;
+        vend->f10 = elem.f10;
+        vend->f14 = elem.f14;
+        vend->f18 = elem.f18;
+        vend->key1c = elem.key1c;
+        vend->flags20 = elem.flags20;
       }
+    } else {
+      ((E*)(base + 0x17c))->c300(vend, &elem);
     }
   }
   if (cur) ((RCObj*)cur)->Release();
@@ -422,11 +417,11 @@ have:
 // ---------------------------------------------------------------------------
 void* S::FUN_00b2d480() {
   char* base = (char*)this;
-  *(void**)(base + 0x00) = (void*)0x13eb384;
+  *(void**)(base + 0x00) = (void*)g_13eb384;
   ((E*)(base + 4))->gonzagoCtor();
-  *(void**)(base + 0x00) = (void*)0x145fdf8;
-  *(void**)(base + 0x04) = (void*)0x145fda8;
-  *(void**)(base + 0x08) = (void*)0x145fda0;
+  *(void**)(base + 0x00) = (void*)g_145fdf8;
+  *(void**)(base + 0x04) = (void*)g_145fda8;
+  *(void**)(base + 0x08) = (void*)g_145fda0;
 
   *(void**)(base + 0x20) = 0;
   *(void**)(base + 0x28) = 0;
@@ -491,12 +486,13 @@ void* S::FUN_00b2d480() {
   *(void**)(base + 0x1d0) = 0;
   *(void**)(base + 0x1d4) = 0;
   *(void**)(base + 0x1d8) = 0;
-  EastlNewArray(base + 0x44, 0, 0xfc);
   *(void**)(base + 0x1cc) = t3;
   *(void**)(base + 0x1d0) = t3;
   *(void**)(base + 0x1d4) = 0;
   *(unsigned char*)(base + 0x1d8) = 0;
   *(void**)(base + 0x1dc) = 0;
+  // the original calls memset(this + 0x44, 0, 0xfc) between these stores; the ranges do not overlap
+  EastlNewArray(base + 0x44, 0, 0xfc);
 
   return base;
 }

@@ -152,7 +152,7 @@ struct cSimObj {                                               // 0x100 bytes, c
     virtual void v2();                                         // +8 (slot 2)
     int pad4;
     IRC rc;                                                    // +8
-    cSimObj();
+    cSimObj();                                                 // 0x00d05010
 };
 
 // ---- ref-counted helpers for the planet / effects objects ------------------------------------

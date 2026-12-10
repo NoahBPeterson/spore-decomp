@@ -1,4 +1,4 @@
 00b271f0 177 LoadSavedGame: switch jump table now emitted; call-arg shapes and tail differ
-00b27360 238 SimSavedGameHandler2: static-init/registration, vtable store schedule differs
+00b27360 120 schedule: SavedGameTestHost::Init (369 vs 384 B): two function-local lazy handles, data dir + "TestScripts\\" appended to the wstring at this+0x30, the two global stopwatches SetUnits(4), listener (this-4) registered for the four ids at 0x145f8e0; same calls, stores and branches, register/schedule differences only
 00b275a0 974 ValidateSavedGameFile: DatabasePackedFile/cObjectDatabase path ported; unresolved externals
 00b279e0 1138 LoadSavedGameStream: same DB path plus variant/serializer logic; unresolved externals
