@@ -1304,12 +1304,25 @@ struct Pairs {
     int *mpEnd;   // +0x04
     int *mpCap;   // +0x08
 };
+struct TreeVec_s00b0_a310 {
+    cTreeData *mpBegin;     // +0x00
+    cTreeData *mpEnd;       // +0x04
+    cTreeData *mpCap;       // +0x08
+    void Erase(cTreeData *pFirst, cTreeData *pLast);            // 0x00b07140 (ret 8)
+    void Reserve(u32 n);                                        // 0x00b060f0 (ret 4)
+    void InsertAt(cTreeData *pWhere, const Simulator_cTreeData *pSrc);   // 0x00b07190 (ret 8)
+};
 struct Stream {
-    void *mpVtbl;          // +0x00
-    Stream *GetOuter();    // vtable slot 8  (0x20)
-    void   *GetIO();       // vtable slot 6  (0x18)
-    void    EndRead();     // vtable slot 7  (0x1c)
-    void    ReadTreeRefVector(void *pThis, void *pVec);  // 0x00b0a310
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void *GetIO();          // slot 6  (0x18)
+    virtual void  EndRead();        // slot 7  (0x1c)
+    virtual Stream *GetOuter();     // slot 8  (0x20)
+    static void __cdecl ReadTreeRefVector(Stream *pStream, TreeVec_s00b0_a310 *pVec);  // 0x00b0a310
 };
 extern "C" Mgr  *FUN_00b3d440_s00b0_9570();
 struct RandomLCG {
@@ -8564,34 +8577,31 @@ void Mgr::QueryTrees(float *pPos, void **ppVec, u32 mask, float radius, int sort
 }
 
 // @ 0x00b0a310
-void Stream::ReadTreeRefVector(void *pThis, void *pVecRaw)
+void __cdecl Stream::ReadTreeRefVector(Stream *pStream, TreeVec_s00b0_a310 *pVec)
 {
-    char *pVec = (char *)pVecRaw;
-    ((BigVecOps*)pVec)->Erase(*(void **)(pVec + 0), *(void **)(pVec + 4));
+    pVec->Erase(pVec->mpBegin, pVec->mpEnd);
     u32 count = 0;
-    Stream *pS = (Stream *)pThis;
-    Stream *pO = pS->GetOuter();
-    void *pIO = pO->GetIO();
+    Stream *pOuter = pStream->GetOuter();
+    void *pIO = pOuter->GetIO();
     ReadInt32_s00b0_9570(pIO, &count, 1, 0);
-    ((BigVecOps*)pVec)->Reserve(count);
+    pVec->Reserve(count);
     for (u32 i = 0; i < count; i++) {
-        TreeData tmp;
-        ((F1p_s00b0_9570)VS_s00b0_9570(&tmp, 0x14))(&tmp, pThis);
-        TreeData *pEnd = *(TreeData **)(pVec + 4);
-        if (pEnd < *(TreeData **)(pVec + 8)) {
-            *(TreeData **)(pVec + 4) = pEnd + 1;
+        Simulator_cTreeData tmp;
+        ((F1p_s00b0_9570)VS_s00b0_9570(&tmp, 0x14))(&tmp, pStream);
+        cTreeData *pEnd = pVec->mpEnd;
+        if (pEnd < pVec->mpCap) {
+            pVec->mpEnd = pEnd + 1;
             if (pEnd != 0)
-                ((TreeDataOps*)pEnd)->CopyConstruct(&tmp);
+                new (pEnd) cTreeData(&tmp);
         } else {
-            ((BigVecOps*)pVec)->InsertAt(pEnd, &tmp);
+            pVec->InsertAt(pEnd, &tmp);
         }
-        *(int *)&tmp = 0x145c678;
-        *(int *)((char *)&tmp + 4) = 0x145c668;
-        int *pX = *(int **)((char *)&tmp + 0x6c);
-        if (pX != 0)
-            ((F0v_s00b0_9570)VS_s00b0_9570(pX, 4))((void *)pX);
+        tmp.vtbl = gVtblTreeData;
+        tmp.vtbl8 = gVtblTreeData2;
+        if (tmp.f68 != 0)
+            vcall0((void *)tmp.f68, 4);
     }
-    pS->EndRead();
+    pStream->EndRead();
 }
 
 // 0x00b0a3f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b0a3f0/s00b0a3f0.cpp

@@ -198,7 +198,7 @@ virtual void v30();
 virtual void v34();
     virtual void SetPosition(const Vec3*);      // +0x38 (ret 4)
     virtual void SetOrientation(const Quat*);   // +0x3c (ret 4)
-virtual void v40();
+    virtual void SetScale(float);               // +0x40 (ret 4)
 virtual void v44();
     virtual void SetLocalExtents(const void*);  // +0x48
 };
@@ -230,7 +230,7 @@ class RefObj
 };
 }
 namespace SP {
-class cEgg_s00c6_a550
+class cEgg_s00c6_a550 : public RefObj
 {
   public:
     enum EggState { kWell = 0, kCrack1 = 1, kCrack2 = 2, kHatched = 3, kBroken = 4, kReadyToHatch = 5, kLaid = 6 };
@@ -242,7 +242,7 @@ class cEgg_s00c6_a550
 
     ISpatial* Spatial() { return reinterpret_cast<ISpatial*>(reinterpret_cast<char*>(this) + 0x34); }
 
-    unsigned char pad000[0x154];
+    unsigned char pad004[0x154 - 4];
     u32 mCombatDamageState;                     // 0x154
     unsigned char pad158[0x1e8 - 0x158];
     EggState mState;                            // 0x1e8
@@ -284,7 +284,24 @@ class cNest_s00c6_a550
 };
 }
 namespace SP {
-class cHerd_s00c6_a550
+// eastl vector of pointers, as the herd keeps its animals and eggs
+struct PtrVec_s00c6_c760
+{
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void* erase(void** first, void** last);             // 0x00e25bd0
+    void DoInsertValue(void** pos, void* const* value); // 0x00aea5d0
+};
+// the part of the species archetype the herd reads
+struct HerdArchetype_s00c6_c760
+{
+    unsigned char pad000[0x504];
+    Vec3 mTerritoryCenter;                              // 0x504
+    unsigned char pad510[0x554 - 0x510];
+    Vec3 mSize;                                         // 0x554
+};
+class cHerd_s00c6_a550 : public RefObj
 {
   public:
     void* GetProfileForGeneration(unsigned gen);        // 0xc6abf0 (ret 4)
@@ -296,21 +313,38 @@ class cHerd_s00c6_a550
     bool  UnbrokenEggsInNest();                         // 0xc6ac40
     int   ClearLocationStatus(int i);                   // 0xc6ac90 (ret 4)
     int   GetHerdAnimalFlag();                          // 0xc6aa10
+    bool  Write(IOStream* stream);                      // 0xc6c760 (ret 4)
+    void* AddEggInNest(const Vec3* pos, const Quat* rot, bool broken, int state, void* toHatch); // 0xc6cf10 (ret 0x14)
 
-    unsigned char pad000[0x40];
-    void** mpHerdBegin;                         // 0x40
-    void** mpHerdEnd;                           // 0x44
-    unsigned char pad048[0x54 - 0x48];
-    void** mpListBegin;                         // 0x54
-    void** mpListEnd;                           // 0x58
-    unsigned char pad05c[0xa4 - 0x5c];
-    u32 mSpeciesKey;                            // 0xa4
+    unsigned char pad004[0x40 - 4];
+    union {
+        PtrVec_s00c6_c760 mHerd;                // 0x40
+        struct {
+            void** mpHerdBegin;                 // 0x40
+            void** mpHerdEnd;                   // 0x44
+        };
+    };
+    unsigned char pad04c[0x54 - 0x4c];
+    union {
+        PtrVec_s00c6_c760 mEggs;                // 0x54
+        struct {
+            void** mpListBegin;                 // 0x54
+            void** mpListEnd;                   // 0x58
+        };
+    };
+    unsigned char pad060[0x98 - 0x60];
+    Vec3 mTerritoryCenter;                      // 0x98
+    union {
+        u32 mSpeciesKey;                        // 0xa4
+        HerdArchetype_s00c6_c760* mpArchetype;  // 0xa4
+    };
     int mEvolvedKeysBegin;                       // 0xa8
     int mEvolvedKeysEnd;                         // 0xac
     unsigned char pad0b0[0xf4 - 0xb0];
     int mHead;                                  // 0xf4
     int mTail;                                  // 0xf8
-    unsigned char pad0fc[0x108 - 0xfc];
+    u8 mbEggStatusChanged;                      // 0xfc
+    unsigned char pad0fd[0x108 - 0xfd];
     float mNumBabies;                           // 0x108
     unsigned char pad10c[0x15c - 0x10c];
     int mLocationState;                         // 0x15c
@@ -321,7 +355,8 @@ class cHerd_s00c6_a550
     u8 mb191;                                   // 0x191
     unsigned char pad192[0x194 - 0x192];
     void* mpEggLayer;                           // 0x194
-    unsigned char pad198[0x1e0 - 0x198];
+    u8 mbEggLayerChanged;                       // 0x198
+    unsigned char pad199[0x1e0 - 0x199];
     int* mValidLocations;                       // 0x1e0
     unsigned char pad1e4[0x1f4 - 0x1e4];
     u8* mLocationStatus;                        // 0x1f4
@@ -2082,9 +2117,38 @@ u8 __cdecl FUN_00c6c630(void** serializer, int name, void** list)
     return ok;
 }
 
+extern "C" void** __cdecl FUN_00c6bd10(void** first, void** last, int (*keep)(void*));  // 0x00c6bd10 remove_if
+extern "C" SP::cDataSerializerGeneric gHerdSerializerList;  // 0x01577bc8
 // @ 0x00c6c760
-void __cdecl Write()
+bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
 {
+    SP::IWriter* __restrict writer = static_cast<SP::IWriter*>(stream->GetWriter());
+    u32 tag = 0x52aa6117;
+    void* sink = writer->GetSink();
+    EA::IO::WriteUint32(sink, &tag, 1, 0);
+    bool ok = reinterpret_cast<SP::ThisStubs*>(this)->WriteGameData(stream);
+    mHerd.erase(FUN_00c6bd10(mHerd.mpBegin, mHerd.mpEnd, SP_ObjectCheck), mHerd.mpEnd);
+    if (mpEggLayer != 0 && static_cast<RefObj*>(mpEggLayer)->IsValid()) {
+        RefObj* previous = static_cast<RefObj*>(mpEggLayer);
+        if (previous != 0) {
+            mpEggLayer = 0;
+            previous->Release();
+        }
+    }
+    if (mCreaturePersonality != 0 && mCreaturePersonality->IsValid()) {
+        RefObj* previous = mCreaturePersonality;
+        if (previous != 0) {
+            mCreaturePersonality = 0;
+            previous->Release();
+        }
+    }
+    mEggs.erase(FUN_00c6bd10(mEggs.mpBegin, mEggs.mpEnd, SP_ObjectCheck), mEggs.mpEnd);
+    if (mpArchetype != 0)
+        mTerritoryCenter = mpArchetype->mTerritoryCenter;
+    SP::cVarListSerializer ser(this, &gHerdSerializerList, 0x1a80d26);
+    if (ok && ser.Serialize(*reinterpret_cast<SP::cIObjectDatabaseOStream*>(stream)))
+        return true;
+    return false;
 }
 
 // @ 0x00c6c8c0
@@ -2150,10 +2214,74 @@ void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec)
     stream->Done();
 }
 
+struct NounManagerStub_s00c6_cf10 {
+    void* CreateNoun(u32 id);                                       // 0x00b20c60
+};
+struct RandomGlobalStub_s00c6_cf10 {
+    u32 RandomUint32Uniform(u32 n);                                 // 0x00a68fb0
+};
+extern "C" int g_150c8d8;                                           // 0x0150c8d8
+extern "C" RandomGlobalStub_s00c6_cf10 g_1601760;                   // 0x01601760
+extern "C" u32 g_169e370;                                           // 0x0169e370
+extern "C" float __cdecl FUN_00c0b440(u32 key);                     // 0x00c0b440
+extern "C" double __cdecl FUN_00d2e800(void* avatar);               // 0x00d2e800 GetRecomputedZoom
+#pragma float_control(precise, off, push)
 // @ 0x00c6cf10
-void __cdecl AddEggInNest()
+void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* rot, bool bFixedHatchTime, int state, void* toHatch)
 {
+    NounManagerStub_s00c6_cf10* mgr = (NounManagerStub_s00c6_cf10*)SP_NounManager();
+    mbEggLayerChanged = 1;
+    mbEggStatusChanged = 1;
+    SP::cEgg_s00c6_a550* egg = (SP::cEgg_s00c6_a550*)mgr->CreateNoun(0x2a034cd);
+    if (egg)
+        egg->AddRef();
+    SP::RefObj* oldHerd = egg->mpHerd;
+    if (static_cast<SP::RefObj*>(this) != oldHerd) {
+        AddRef();
+        egg->mpHerd = this;
+        if (oldHerd)
+            oldHerd->Release();
+    }
+    void** end = mEggs.mpEnd;
+    if (end < mEggs.mpCap) {
+        mEggs.mpEnd = end + 1;
+        if (end) {
+            *end = egg;
+            if (egg)
+                egg->AddRef();
+        }
+    } else {
+        mEggs.DoInsertValue(end, (void* const*)&egg);
+    }
+    SP::ISpatial* spatial = egg->Spatial();
+    egg->effectShouldUpdate = 1;
+    spatial->SetPosition(pos);
+    spatial->SetOrientation(rot);
+    egg->mState = (SP::cEgg_s00c6_a550::EggState)state;
+    if (bFixedHatchTime)
+        FUN_00c6a100(egg);
+    egg->mTimeToHatch = g_150c8d8;
+    if (toHatch) {
+        SP::RefObj* oldToHatch = egg->mpToHatch;
+        SP::RefObj* newToHatch = (SP::RefObj*)toHatch;
+        if (newToHatch != oldToHatch) {
+            newToHatch->AddRef();
+            egg->mpToHatch = newToHatch;
+            if (oldToHatch)
+                oldToHatch->Release();
+        }
+        egg->mTimeToHatch = bFixedHatchTime ? 2500 : (int)(g_1601760.RandomUint32Uniform(1000) + 2500);
+    }
+    const SP::Vec3* size = &mpArchetype->mSize;
+    float scale = FUN_00c6a180((float)sqrt((double)(size->x * size->x + size->y * size->y + size->z * size->z)));
+    if ((void*)mpArchetype == ((cSpeciesMgr*)FUN_00401090())->GetAvatarProfile())
+        scale = (float)(FUN_00c0b440(g_169e370) * FUN_00d2e800(0) * scale);
+    egg->mEffectScale = scale;
+    spatial->SetScale(scale);
+    egg->Release();
+    return egg;
 }
+#pragma float_control(pop)
 
 // @ 0x00c6e710
 void __fastcall FUN_00c6e710(void* self, void* /*edx*/, u32 count)

@@ -10,6 +10,7 @@ extern "C" char g_13f09b4[];
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cCityData.h"
@@ -1929,9 +1930,116 @@ void fn27200(void* a, void* b)
   s->EndRecord();
 }
 
+namespace SP {
+struct cDataSerializerGeneric;
+}
+extern SP::cDataSerializerGeneric gScenarioClassSerializerList;   // 0x015ae888
+extern unsigned int gScenarioPropertyContext;                       // 0x015adad8
+namespace SP {
+struct cScenarioPropList_s00f2_7430 {
+    virtual void v00();
+    virtual void Release();                                         // slot 1 (0x04)
+};
+struct cScenarioApp_s00f2_7430 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28();
+    virtual void GetPropertyList(unsigned int key, unsigned int ctx, cScenarioPropList_s00f2_7430** ppOut);  // slot 11 (0x2c)
+};
+struct cVarListReader_s00f2_7430 {
+    bool Read(cIObjectDatabaseIStream* pStream);                    // 0x00693e10 (ret 4)
+};
+struct cScenarioVec3 { unsigned int x, y, z; };
+}
+extern "C" SP::cScenarioApp_s00f2_7430* __cdecl FUN_0067de30();                                    // 0x0067de30
+extern "C" void __cdecl GetPropertyAsFloatArray(SP::cScenarioPropList_s00f2_7430* pList, unsigned int key, int* pCount, float** ppArray);   // 0x006a08b0
+extern "C" float __cdecl FUN_00eeebd0(SP::cScenarioVec3 v, float w);                              // 0x00eeebd0
+namespace SP {
+union cScenarioWord { unsigned int u; float f; };
+struct cScenarioEntry_s00f2_7430 {
+    unsigned char pad00;
+    unsigned char mbHasProperties;              // +0x01
+    unsigned char pad02[0x488 - 2];
+    float mBase;                                // +0x488
+    float mResult;                              // +0x48c
+    unsigned char pad490[0x4e0 - 0x490];
+};
+struct cScenarioClass_s00f2_7430 {
+    cScenarioWord mX;                           // +0x00
+    cScenarioWord mKind;                        // +0x04 (the old layout's kind; the position's y after the 15 upgrade)
+    cScenarioWord mZ;                           // +0x08
+    unsigned char pad0c[4];
+    cScenarioWord mW10;                         // +0x10
+    cScenarioWord mW14;                         // +0x14
+    cScenarioWord mW18;                         // +0x18
+    unsigned char pad1c[0x70 - 0x1c];
+    cScenarioEntry_s00f2_7430* mpEntriesBegin;  // +0x70
+    cScenarioEntry_s00f2_7430* mpEntriesEnd;    // +0x74
+    unsigned char pad78[0x27c4 - 0x78];
+    cScenarioWord mOldX;                        // +0x27c4
+    cScenarioWord mOldY;                        // +0x27c8
+    cScenarioWord mOldZ;                        // +0x27cc
+    cScenarioWord mOldW18;                      // +0x27d0
+    unsigned char pad27d4[4];
+    cScenarioWord mOldW10;                      // +0x27d8
+    cScenarioWord mOldW14;                      // +0x27dc
+    bool Read(cIObjectDatabaseIStream* pStream);   // 0x00f27430 (ret 4)
+};
+}
+
 // @ 0x00f27430
-char fn27430(void* a, void* b)
-{ (void)a; (void)b; return 0; }
+bool SP::cScenarioClass_s00f2_7430::Read(SP::cIObjectDatabaseIStream* pStream)
+{
+    SP::cVarListSerializer ser(this, &gScenarioClassSerializerList, 0x1a80d26);
+    bool ok = reinterpret_cast<cVarListReader_s00f2_7430*>(&ser)->Read(pStream);
+    if (pStream->GetGameSerializationVersion() < 0xd) {
+        if (mKind.u == 0x2b978c46 || mKind.u == 0x2399be55 || mKind.u == 0x24682294 || mKind.u == 0x476a98c7) {
+            for (int i = 0; i < (int)(mpEntriesEnd - mpEntriesBegin); i++) {
+                if (mpEntriesBegin[i].mbHasProperties) {
+                    cScenarioPropList_s00f2_7430* pList = 0;
+                    cScenarioApp_s00f2_7430* app = FUN_0067de30();
+                    if (pList) {
+                        cScenarioPropList_s00f2_7430* pOld = pList;
+                        pList = 0;
+                        pOld->Release();
+                    }
+                    app->GetPropertyList(0x2980610e, gScenarioPropertyContext, &pList);
+                    if (pList) {
+                        int count = 0;
+                        float* pArray = 0;
+                        GetPropertyAsFloatArray(pList, 0xf69d44ec, &count, &pArray);
+                        if (pArray != 0 && count > 0)
+                            mpEntriesBegin[i].mResult = pArray[count - 1];
+                        if (pList)
+                            pList->Release();
+                    }
+                } else {
+                    cScenarioVec3 pos;
+                    pos.x = mX.u;
+                    pos.y = mKind.u;
+                    pos.z = mZ.u;
+                    float divisor = FUN_00eeebd0(pos, 1.0f);
+                    mpEntriesBegin[i].mResult = mpEntriesBegin[i].mBase / divisor;
+                }
+            }
+        }
+    }
+    if (pStream->GetGameSerializationVersion() < 0xf) {
+        mX = mOldX;
+        mKind = mOldY;
+        mZ = mOldZ;
+        mW18 = mOldW18;
+        mW10 = mOldW10;
+        mW14 = mOldW14;
+        mOldX.u = 0;
+        mOldY.u = 0;
+        mOldZ.u = 0;
+        mOldW10.u = 0xffffffff;
+        mOldW14.u = 0xffffffff;
+        mOldW18.u = 0xffffffff;
+    }
+    return ok;
+}
 
 // @ 0x00f27670
 bool StrObj::fn27670()
