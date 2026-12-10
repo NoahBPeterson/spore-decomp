@@ -264,6 +264,10 @@ struct WVector {                                                  // eastl::vect
     void insert(wchar_t* pos, uint32_t n, const wchar_t& value);   // 0x006b6f80 (see s006b6920)
 };
 void __cdecl EASTL_allocator_deallocate(void* p);                 // 0x00f47380
+extern float g_1485720;   // 1.0f
+#pragma intrinsic(sin, cos)
+extern "C" double __cdecl sin(double);
+extern "C" double __cdecl cos(double);
 struct MatX {
     uint16_t flags;
     uint16_t count;
@@ -699,19 +703,19 @@ void __cdecl FUN_006b8f40(void* str)
 // @ 0x006b9050
 void MatX::Rotate(float a)
 {
-    float s = sinf(a);
-    float c = cosf(a);
+    float s = (float)sin(a);
+    float c = (float)cos(a);
+    float ns = -s;
     float v14 = r14, v18 = r18, v1c = r1c;
-    float v20 = r20, v24 = r24, v28 = r28;
     float v2c = r2c, v30 = r30, v34 = r34;
     r2c = v2c * c + v14 * s;
     r30 = v30 * c + v18 * s;
     r34 = v34 * c + v1c * s;
     flags |= 2;
     count = (uint16_t)(count + 1);
-    r14 = v14 * -s + v20 * c;
-    r18 = v18 * -s + v24 * c;
-    r1c = v1c * -s + v28 * c;
+    r14 = v2c * ns + v14 * c;
+    r18 = v30 * ns + v18 * c;
+    r1c = v34 * ns + v1c * c;
 }
 
 // @ 0x006b9190
@@ -776,7 +780,7 @@ void BasisM::Build(float* out)
     out[4] = rot.m[3] * s; out[5] = rot.m[4] * s; out[6] = rot.m[5] * s;
     out[8] = rot.m[6] * s; out[9] = rot.m[7] * s; out[10] = rot.m[8] * s;
     out[12] = f4; out[13] = f8; out[14] = mc;
-    out[3] = 0.0f; out[7] = 0.0f; out[11] = 0.0f; out[15] = 1.0f;
+    out[3] = 0.0f; out[7] = 0.0f; out[11] = 0.0f; out[15] = g_1485720;
 }
 
 // @ 0x006b9510
@@ -1022,7 +1026,7 @@ void XForm2::SetB(int a, int b)
         rot = *r;
         flags = (uint16_t)(flags | 2);
     } else {
-        FUN_006ba620(&rot, (float*)r);
+        FUN_006ba620_ext(&rot, (float*)r);
     }
 
     float u = m4, v = m8, w = mc;
