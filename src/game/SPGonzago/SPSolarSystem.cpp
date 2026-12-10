@@ -492,24 +492,22 @@ struct cStarEffectHost {
 // ---- items of slice s00c84d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void __cdecl FreeRawBlock(void* block);                                        // 0x00f47380
 extern void* __cdecl FUN_00f473a0(uint32_t size, const char* name, int, int, int, int); // 0x00f473a0
-extern void* __cdecl FUN_00bd6410(void* memory, int kind);                            // 0x00bd6410
-extern void __cdecl FUN_00aea5d0(void* dst, void* src);                               // 0x00aea5d0
 extern float __cdecl GetStarRotationRate(void* star);                                 // 0x00c842a0
 extern float __cdecl GetStarRadius(void* star);                                       // 0x00c84120
 extern float __cdecl GetStarMass(void* star);
 extern float __cdecl RandomDoubleUniform();                                           // 0x00e1a5a0
 extern int   __cdecl FUN_00b5b800();                            // 0x00b5b800
-extern void* __cdecl FUN_00b3d300();                            // 0x00b3d300
-extern void* __cdecl FUN_00b1fdb0(void* mgr);                    // 0x00b1fdb0
-extern void  __cdecl FUN_00c72770(float f);                     // 0x00c72770
-extern void  __cdecl FUN_00c719d0(int mode);                    // 0x00c719d0
-extern void* __cdecl FUN_00c71530();                            // 0x00c71530
-extern void  __cdecl FUN_00bc30b0(void* v);                     // 0x00bc30b0
-extern float __cdecl FUN_00bc2b60(void* v);                     // 0x00bc2b60
-extern void  __cdecl FUN_00bc28c0(float f);                     // 0x00bc28c0
-extern void  __cdecl FUN_01021740();                            // 0x01021740
-extern void* __cdecl FUN_0041ea70(void* prop);                  // 0x0041ea70 (Property::GetFloat)
-extern void* __cdecl FUN_00fe8450();                            // 0x00fe8450
+struct cSpaceGameMgr;
+extern cSpaceGameMgr* __cdecl FUN_00b3d300();                  // 0x00b3d300
+struct cTimeOfDay_s00c8_4d60 {                              // SP::cTimeOfDay
+    uint8_t pad00[0x10];
+    float* mpCurveBegin;                                     // +0x10
+    float* mpCurveEnd;                                       // +0x14
+    float FUN_00bc2b60(void* v);                             // 0x00bc2b60
+    void  FUN_00bc28c0(float f);                             // 0x00bc28c0
+};
+extern cTimeOfDay_s00c8_4d60* __cdecl FUN_00bc30b0();       // 0x00bc30b0
+extern float kCurveEpsilon;                                  // 0x01485378
 extern int*  g_p01694c68;                                       // 0x01694c68
 extern int   g_mode_01654c01;                                   // 0x01654c01
 extern float g_f01579ea4;                                       // 0x01579ea4
@@ -544,6 +542,10 @@ struct cGameData_s00c8_4d60 {                          // star-system descriptio
     bool  IsBinary();                       // 0x00c8b7e0
     WString* GetName();                     // 0x00c8b540
 };
+struct cAvatar;
+struct cSpaceGameMgr {                                      // noun manager's game object
+    cAvatar* FUN_00b1fdb0();                                 // 0x00b1fdb0
+};
 struct cAvatar {
     uint8_t pad00[0xc0];                    // +0x00 .. +0xbf
     Vector3 mPosC0;                         // +0xc0
@@ -551,6 +553,7 @@ struct cAvatar {
 struct cProperty {
     uint8_t  pad00[0x12];                   // +0x00 .. +0x11
     uint16_t mType12;                       // +0x12
+    float*   GetFloat();                    // 0x0041ea70
 };
 struct cCelestialBody_s00c8_4d60;
 struct IBodyComponent {                     // component found by type key on a body
@@ -600,6 +603,10 @@ struct cPlanet_s00c8_4d60 {
     Vector3  mPosition30;                                       // +0x30
     uint8_t  pad3c[0x6c];                                       // +0x3c .. +0xa7
     void GetPtolemaicPosition(Vector3& out);                    // 0x00c83a10
+    int  GetPlanetType();                                       // 0x00c70880
+    void SetPlanetVisibility(int vis);                          // 0x00c719d0
+    void FUN_00c72770(float f);                                 // 0x00c72770
+    void* FUN_00c71530();                                       // 0x00c71530
 };
 namespace SP {
 class cSPLivingUniverse {
@@ -608,6 +615,18 @@ public:
     static int GetUniverseContext();                            // 0x01021080
 };
 }
+struct cBodyAlloc_s00c8_4d60 {                              // memory block handed to cCelestialBody's constructor
+    void* FUN_00bd6410(int kind);                            // 0x00bd6410
+};
+struct cBodyOrbit_s00c8_4d60 {                              // orbit fields at cCelestialBody +0x38
+    void FUN_00fe8450();                                     // 0x00fe8450
+};
+struct BodyList_s00c8_4d60 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void DoInsertValue(void** position, void* const* value); // 0x00aea5d0
+};
 namespace SP {
 class cSolarSystem_s00c8_4d60 {
 public:
@@ -621,9 +640,7 @@ public:
     cPlanet_s00c8_4d60** mpPlanetsBegin;                                   // +0x10
     cPlanet_s00c8_4d60** mpPlanetsEnd;                                     // +0x14
     uint8_t  pad18[0x0c];                                       // +0x18
-    void**   mpBodies0Begin;                                    // +0x24
-    void**   mpBodies0End;                                      // +0x28
-    void**   mpBodies0Cap;                                      // +0x2c
+    BodyList_s00c8_4d60 mBodies0;                               // +0x24
     uint8_t  pad30[0x08];                                       // +0x30
     cCelestialBody_s00c8_4d60* mpPrimary;                                  // +0x38
     cCelestialBody_s00c8_4d60* mpSecondary;                                // +0x3c
@@ -631,8 +648,8 @@ public:
     cCelestialBody_s00c8_4d60** mpBodiesEnd;                               // +0x44
 };
 }
-extern int   __cdecl FUN_00c70880(cPlanet_s00c8_4d60* planet);             // 0x00c70880 (GetPlanetType)
-extern void  __cdecl FUN_00c84950(cPlanet_s00c8_4d60* planet);             // 0x00c84950
+extern void  __stdcall FUN_00c84950(cPlanet_s00c8_4d60* planet);           // 0x00c84950
+extern void  __cdecl FUN_01021740(cPlanet_s00c8_4d60* planet);             // 0x01021740
 extern bool  __cdecl FUN_00c83e40(cPlanet_s00c8_4d60* planet);             // 0x00c83e40
 struct IConfig {                            // settings object behind 0x01694c68
     PAD8 PAD1
@@ -807,6 +824,8 @@ struct cSolarSystem_s00c8_5a30 {
     static void InitTuning();                                    // 0x00c86640
     void InitStar(cStar_s00c8_5a30* pStar);                                 // 0x00c86760
     void UpdateBodies(float value);                              // 0x00c86390
+    void UpdatePlanets(float value);                             // 0x00c85380
+    void InitStarBodyHelper();                                   // 0x00c85540
 };
 __forceinline double RandomRange(double lo, double hi)
 {
@@ -878,9 +897,9 @@ struct cStarPlanet { cPlanet_s00c8_5a30* mpPlanet; };
 class cStarManager_s00c8_5a30
 {
 public:
-    cPlanet_s00c8_5a30* GetOrActivatePlanet();              // 0x00bb59b0
+    void GetOrActivatePlanet(cPlanet_s00c8_5a30* pRecord, cPlanet_s00c8_5a30** out);   // 0x00bb59b0
 };
-cStarManager_s00c8_5a30* __cdecl SP_StarManager(cStarPlanet* pRecord, cPlanet_s00c8_5a30** out);
+cStarManager_s00c8_5a30* __cdecl SP_StarManager();   // 0x00b3d2a0
 struct cPlanetVector
 {
     cStarPlanet* mpBegin;
@@ -962,7 +981,6 @@ void* __cdecl SP_App_GetViewer(void* pApp);                        // SP::App vt
 void* __cdecl SP_LivingUniverse_Context();                         // 0x01021080
 void* __cdecl FUN_01021260();                                      // 0x01021260
 float __cdecl FUN_01034630(int a, float b, int c);                 // 0x01034630
-void __cdecl UpdateCometVisuals(void* pSystem, float value);       // 0x00c85380
 struct cBodyVisual
 {
 virtual void v00();
@@ -979,7 +997,6 @@ struct cBodyEffect
 };
 extern cSPMatrix3_s00c8_5a30 gBodyOrientation;                                // 0x01694c70
 float __cdecl GetStarRadius(int type);                             // 0x00c84120
-void  __cdecl InitStarBodyHelper(void* pSystem);                   // 0x00c85540
 extern cSPVector3_s00c8_5a30 gSunPosition;                                    // 0x01694c10/14/18
 extern StarPropertyVector gStarPropertySlots;    // 0x01694c54 (same block as gStarProperties)
 extern RefPtrProperty     gDefaultStarProperty;  // 0x01694c68
@@ -1747,20 +1764,19 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
             void* prop = 0;
             if (((IConfig*)g_p01694c68)->GetProperty((const void*)0x54fc890, &prop) &&
                 ((cProperty*)prop)->mType12 == 0xd)
-                scale = *(float*)FUN_0041ea70(prop);
+                scale = *((cProperty*)prop)->GetFloat();
         }
         step = scale * dt;
     }
 
-    if (FUN_00c70880(planet) == 0)
+    if (planet->GetPlanetType() == 0)
         return;
 
     Vector3 target;
     if (FUN_00b5b800() == (int)&g_mode_01654c01) {
-        void* mgr = FUN_00b3d300();
-        void* avatar = mgr ? FUN_00b1fdb0(mgr) : 0;
+        cAvatar* avatar = FUN_00b3d300()->FUN_00b1fdb0();
         if (avatar) {
-            const Vector3& p = ((cAvatar*)avatar)->mPosC0;
+            const Vector3& p = avatar->mPosC0;
             target = p;
         } else {
             target = planet->mPosition30;
@@ -1770,15 +1786,26 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
     }
 
     if (isActive) {
-        FUN_00bc30b0(&target);
-        float phase = FUN_00bc2b60(&target);
-        FUN_00bc28c0(phase);
+        float phase = FUN_00bc30b0()->FUN_00bc2b60(&target);
+        cTimeOfDay_s00c8_4d60* tod = FUN_00bc30b0();
+        float* curve = tod->mpCurveBegin;
+        int last = (int)(tod->mpCurveEnd - curve) - 1;
+        float value;
+        if (last == 0) {
+            value = curve[0];
+        } else {
+            float scaled = (float)last * phase;
+            int index = (int)scaled;
+            float frac = scaled - (float)index;
+            value = (frac > kCurveEpsilon) ? curve[index] + (curve[index + 1] - curve[index]) * frac : curve[index];
+        }
+        FUN_00bc30b0()->FUN_00bc28c0(value);
     }
 
     float orbit = step;
-    if (FUN_00c70880(planet) == 1)
+    if (planet->GetPlanetType() == 1)
         orbit = dt;
-    FUN_00c72770(orbit);
+    planet->FUN_00c72770(orbit);
 
     Vector3 delta;
     delta.x = target.x - planet->mPosition30.x;
@@ -1791,7 +1818,7 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
     pos.z = planet->GetPosition().z + delta.z;
     planet->SetPosition(pos);
 
-    (void)FUN_00c71530();
+    (void)planet->FUN_00c71530();
 
     if (!isActive) {
         FUN_00c84950(planet);
@@ -1802,12 +1829,12 @@ void SP::cSolarSystem_s00c8_4d60::UpdatePlanet(cPlanet_s00c8_4d60* planet, float
             int mode = (near <= g_f01579ea4) ? 3 : 2;
             if (mode == 2 && FUN_00c83e40(planet))
                 mode = 3;
-            FUN_00c719d0(mode);
+            planet->SetPlanetVisibility(mode);
         }
         return;
     }
 
-    FUN_01021740();
+    FUN_01021740(planet);
 }
 
 // @ 0x00c85200
@@ -1897,7 +1924,7 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
         cCelestialBody_s00c8_4d60* body =
             (cCelestialBody_s00c8_4d60*)FUN_00f473a0(0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
         if (body)
-            body = (cCelestialBody_s00c8_4d60*)FUN_00bd6410(body, 0);
+            body = (cCelestialBody_s00c8_4d60*)((cBodyAlloc_s00c8_4d60*)body)->FUN_00bd6410(0);
         cCelestialBody_s00c8_4d60* old = mpPrimary;
         if (body != old) {
             if (body)
@@ -1906,15 +1933,15 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
             if (old)
                 old->mpIface0->Release();
         }
-        if (mpBodies0End < mpBodies0Cap) {
-            void** slot = mpBodies0End++;
+        if (mBodies0.mpEnd < mBodies0.mpCap) {
+            void** slot = mBodies0.mpEnd++;
             if (slot) {
                 *slot = mpPrimary;
                 if (mpPrimary)
                     mpPrimary->mpIface0->AddRef();
             }
         } else {
-            FUN_00aea5d0(mpBodies0End, &mpPrimary);
+            mBodies0.DoInsertValue(mBodies0.mpEnd, (void* const*)&mpPrimary);
         }
     }
 
@@ -1926,7 +1953,7 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
         cCelestialBody_s00c8_4d60* body =
             (cCelestialBody_s00c8_4d60*)FUN_00f473a0(0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
         if (body)
-            body = (cCelestialBody_s00c8_4d60*)FUN_00bd6410(body, 0);
+            body = (cCelestialBody_s00c8_4d60*)((cBodyAlloc_s00c8_4d60*)body)->FUN_00bd6410(0);
         cCelestialBody_s00c8_4d60* old = mpSecondary;
         if (body != old) {
             if (body)
@@ -1935,15 +1962,15 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
             if (old)
                 old->mpIface0->Release();
         }
-        if (mpBodies0End < mpBodies0Cap) {
-            void** slot = mpBodies0End++;
+        if (mBodies0.mpEnd < mBodies0.mpCap) {
+            void** slot = mBodies0.mpEnd++;
             if (slot) {
                 *slot = mpSecondary;
                 if (mpSecondary)
                     mpSecondary->mpIface0->AddRef();
             }
         } else {
-            FUN_00aea5d0(mpBodies0End, &mpSecondary);
+            mBodies0.DoInsertValue(mBodies0.mpEnd, (void* const*)&mpSecondary);
         }
     }
 
@@ -1983,7 +2010,7 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
     primary->mOffset4c.x = orbit;
     primary->mOffset4c.y = 0.0f;
     primary->mOffset4c.z = 0.0f;
-    FUN_00fe8450();
+    ((cBodyOrbit_s00c8_4d60*)&primary->mKind38)->FUN_00fe8450();
 
     secondary->mKind38 = 0;
     secondary->mAxis3c.x = g_f01579d58;
@@ -1997,7 +2024,7 @@ void SP::cSolarSystem_s00c8_4d60::GetBinarySuffix()
     secondary->mOffset4c.x = -orbit;
     secondary->mOffset4c.y = 0.0f;
     secondary->mOffset4c.z = 0.0f;
-    FUN_00fe8450();
+    ((cBodyOrbit_s00c8_4d60*)&secondary->mKind38)->FUN_00fe8450();
 }
 
 // @ 0x00c85a30
@@ -2132,7 +2159,7 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
             ++it;
         } while (it != end);
     }
-    UpdateCometVisuals(this, value);
+    UpdatePlanets(value);
 }
 
 // @ 0x00c86640
@@ -2157,7 +2184,7 @@ void cSolarSystem_s00c8_5a30::InitStar(cStar_s00c8_5a30* pStar)
 {
     mpStar = pStar;
     if (pStar->IsKnown()) {
-        InitStarBodyHelper(this);
+        InitStarBodyHelper();
     } else {
         if (!mStarBody.mpObject) {
             cCelestialBody_s00c8_5a30* pRaw = new("Simulator/cCelestialBody", 0, 0, 0, 0) cCelestialBody_s00c8_5a30(0);
@@ -2189,8 +2216,7 @@ void cSolarSystem_s00c8_5a30::InitStar(cStar_s00c8_5a30* pStar)
     const int numPlanets = (int)(pPlanets->mpEnd - pPlanets->mpBegin);
     for (int i = 0; i < numPlanets; ++i) {
         cPlanet_s00c8_5a30* pPlanet = 0;
-        cStarManager_s00c8_5a30* pManager = SP_StarManager(&pPlanets->mpBegin[i], &pPlanet);
-        pManager->GetOrActivatePlanet();
+        SP_StarManager()->GetOrActivatePlanet(pPlanets->mpBegin[i].mpPlanet, &pPlanet);
 
         if (pPlanet) {
             mPlanets.push_back(AutoRefCount<cPlanet_s00c8_5a30>(pPlanet));
