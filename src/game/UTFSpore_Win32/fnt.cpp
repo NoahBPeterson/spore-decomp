@@ -19,7 +19,7 @@ extern "C" unsigned int fnt_RoundToHalfGrid(int unused, int d, int a);     // 0x
 extern "C" int fnt_XProject(void* st, int x, int y);                       // 0x008ac360
 extern "C" int fnt_YProject(void* st, int x, int y);                       // 0x010cca50
 
-int util_MulDiv(int a, int b, int c);                                      // 0x008d1600
+int util_FixMulDiv(int a, int b);                                          // 0x008d1600
 
 struct TTZone;
 struct TTGraphicsState;
@@ -1300,32 +1300,23 @@ void fnt_Arithmetic(TTExecCtx* c)
   int* st = c->mStack;
   int b = st[-1];
   int a = st[-2];
-  unsigned int op = static_cast<unsigned int>(c->mOpcode - 0x50);
   st -= 2;
-  if (op > 0x3c) {
-    c->mStack = st;
-    return;
+  switch (c->mOpcode32) {
+  case 0x50: st[0] = a <  b; break;                       // LT
+  case 0x51: st[0] = a <= b; break;                       // LTEQ
+  case 0x52: st[0] = a >  b; break;                       // GT
+  case 0x53: st[0] = a >= b; break;                       // GTEQ
+  case 0x54: st[0] = a == b; break;                       // EQ
+  case 0x55: st[0] = a != b; break;                       // NEQ
+  case 0x5a: st[0] = (a != 0) && (b != 0); break;         // AND
+  case 0x5b: st[0] = (a != 0) || (b != 0); break;         // OR
+  case 0x60: st[0] = a + b; break;                        // ADD
+  case 0x61: st[0] = a - b; break;                        // SUB
+  case 0x62: st[0] = (a << 6) / b; break;                 // DIV
+  case 0x63: st[0] = util_FixMulDiv(a, b); break;         // MUL
+  case 0x8b: st[0] = (a < b) ? b : a; break;              // MAX
+  case 0x8c: st[0] = (a > b) ? b : a; break;              // MIN
+  default: c->mStack = st; return;
   }
-  int r;
-  switch (op) {
-  case 0x00: r = a <  b; break;
-  case 0x01: r = a <= b; break;
-  case 0x02: r = a >  b; break;
-  case 0x03: r = a >= b; break;
-  case 0x04: r = a == b; break;
-  case 0x05: r = a != b; break;
-  case 0x06: r = (a != 0) && (b != 0); break;
-  case 0x07: r = (a != 0) || (b != 0); break;
-  case 0x08: r = a + b; break;
-  case 0x09: r = a - b; break;
-  case 0x0a: r = util_MulDiv(a, b, 0); break;
-  case 0x0b: r = (a << 6) / b; break;
-  case 0x0c: r = (a < b) ? b : a; break;
-  case 0x0d: r = (a > b) ? b : a; break;
-  case 0x0e: r = util_MulDiv(a, b, 1); break;
-  case 0x0f: r = util_MulDiv(a, b, 2); break;
-  default:   r = util_MulDiv(a, b, 3); break;
-  }
-  st[0] = r;
   c->mStack = st + 1;
 }
