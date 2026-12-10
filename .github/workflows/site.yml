@@ -45,8 +45,11 @@ jobs:
             ${{ runner.temp }}/burndown-cache.json
           key: site-credit-facts-${{ github.run_id }}
           restore-keys: site-credit-facts-
+      # what stops src/game from linking, measured nightly (link-report.yml); the page goes without it if it is missing
+      - name: Fetch the link report
+        run: curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/link-report/link_report.json" -o "$RUNNER_TEMP/link_report.json" || true
       - name: Build
-        run: python3 tools/site/build.py --out _site --prs "$RUNNER_TEMP/prs.json" --repo "$GITHUB_REPOSITORY" --credit-cache "$RUNNER_TEMP/credit-facts.json" --burndown-cache "$RUNNER_TEMP/burndown-cache.json"
+        run: python3 tools/site/build.py --out _site --prs "$RUNNER_TEMP/prs.json" --repo "$GITHUB_REPOSITORY" --credit-cache "$RUNNER_TEMP/credit-facts.json" --burndown-cache "$RUNNER_TEMP/burndown-cache.json" --link-report "$RUNNER_TEMP/link_report.json"
       - name: PROGRESS.md (byte-exact counts by size band), served beside the pages
         run: |
           python3 -m pip install --quiet --break-system-packages pefile
