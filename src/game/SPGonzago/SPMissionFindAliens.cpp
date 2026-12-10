@@ -150,7 +150,6 @@ void* GetTargetPlanet(void* pMission);
 void* NounManager();
 void* GetPropertyAsKeyArray();
 void AssignString(void* pDst, void* pValue);
-void TriggerUIUpdate(void* pMission);
 char BaseMissionInit(void* pMission);
 void RemoveAliensHerd(void* pPlanet);
 char CheckMissionProgress();
@@ -281,7 +280,7 @@ void cMissionFindAliens::Update(void* pParam)
         }
         if (mnNumAliensToFind != 0) {
             mnNumAliensToFind = 0;
-            TriggerUIUpdate(this);
+            ((MissionVt_c4e230*)this)->TriggerUIUpdate();
         }
         return;
     }
@@ -304,7 +303,7 @@ void cMissionFindAliens::Update(void* pParam)
             return;
     }
     if (SetMissionState(this)) {
-        TriggerUIUpdate(this);
+        ((MissionVt_c4e230*)this)->TriggerUIUpdate();
     }
 }
 

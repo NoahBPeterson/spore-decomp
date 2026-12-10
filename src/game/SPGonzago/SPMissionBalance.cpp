@@ -242,19 +242,15 @@ struct cMissionBalance {
 struct cStarManager {
     bool PickRandomAsset();                                 // 0x00bb7940
     cGameData* GetBannerByID(uint32_t nID);                 // 0x00ba6d80
-    void* GetEmpireByID();                                  // 0x00ba9370
+    void* GetEmpireByID(void* pEmpireID);                   // 0x00ba9370
 };
 struct cTerraformingManager {
     ResourceKey* GetKey(ResourceKey* pOut, int32_t nLevel, int32_t nIndex, void* pPlanet);   // 0x00bbc950
     ResourceKey* GetKeyC(ResourceKey* pOut, int32_t nLevel, void* pPlanet);                  // 0x00bbca30
-    int32_t      GetLevel();                                // 0x00bbce40
+    int32_t      GetLevel(void* pPlanet);                   // 0x00bbce40
 };
-cStarManager*          __stdcall StarManager(uint32_t nID);             // 0x00b3d2a0
-cStarManager*          __stdcall StarManager(void* pObject);            // 0x00b3d2a0
-cStarManager*          __stdcall StarManager(void* pOut, int32_t nKind);   // 0x00b3d2a0
-cStarManager*          __stdcall StarManager(void* pA, void* pB);       // 0x00b3d2a0
-cTerraformingManager*  __stdcall TerraformingManager();                 // 0x00b3d430
-cTerraformingManager*  __stdcall TerraformingManager(void* pPlanet);    // 0x00b3d430
+cStarManager*          __cdecl StarManager();                           // 0x00b3d2a0
+cTerraformingManager*  __cdecl TerraformingManager();                   // 0x00b3d430
 long double __stdcall FUN_00c44d00(void* pA, void* pB);                 // 0x00c44d00
 void*  __fastcall FUN_00b8de30(void* pThis);                            // 0x00b8de30
 void*  __fastcall FUN_00b1fdb0(void* pThis);                            // 0x00b1fdb0
@@ -269,12 +265,12 @@ long double Simulator::cMissionBalance::GetBalanceFactor(void* pA, void* pB)
         return fResult;
     void* pObject = FUN_00b8de30(pA);
     void* pAvatar = FUN_00b1fdb0(pObject);
-    if (StarManager(pAvatar)->GetEmpireByID())
+    if (StarManager()->GetEmpireByID(pAvatar))
         return -1.0f;
     if (FUN_00b8dab0(pA) != 1)
         return -1.0f;
     float fFactor = 1.0f;
-    if (mThreshold > TerraformingManager(pA)->GetLevel())
+    if (mThreshold > TerraformingManager()->GetLevel(pA))
         return fFactor;
     fFactor = -1.0f;
     return fFactor;
@@ -286,7 +282,7 @@ int32_t cSPMissionMultiDelivery::Update(void* pArg)
     int32_t nResult = cSPMission::Update(pArg);
     if (nResult == 3 && mStatus == 0) {
         void* pPlanetData = GetTargetPlanet()->mpData13C;
-        int32_t nLevel = TerraformingManager(pPlanetData)->GetLevel();
+        int32_t nLevel = TerraformingManager()->GetLevel(pPlanetData);
         if (nLevel >= (int32_t)(uint32_t)mpData1f4)
             ReturnForRewards();
     }
