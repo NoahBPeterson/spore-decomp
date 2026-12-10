@@ -395,7 +395,7 @@ public:
     WarFlagMap mWarFlags;                           // 0x11d8
     uint32_t  pad_11dc[0x11f8/4 - 0x11dc/4];        // 0x11dc..0x11f8
     WarDataMap mWarData;                            // 0x11f8
-    uint32_t  pad_11fc[0x1214/4 - 0x11fc/4];        // 0x11fc..0x1214
+    uint32_t  pad_1208[0x1214/4 - 0x1208/4];        // 0x1208..0x1214 (WarDataMap is 0x10 bytes)
     // a 0x1214-based vector of 0x28-byte elements (the war timers); 0x08 = capacity ptr, 0x04 = end
     uint32_t  mTimerBegin;                          // 0x1214
     uint32_t  mTimerEnd;                            // 0x1218

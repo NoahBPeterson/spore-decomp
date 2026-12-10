@@ -1447,8 +1447,12 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d068c0(uint32_t a1, uint3
 }  // namespace SP
 
 // @ 0x00d06920
-struct PlAllyNoun { void AddAlly(void* other); };            // 0x00c34680 (cEmpire::AddAlly)
-struct PlStarMgr { int GetHomeStarEmpireId(); };              // 0x00885c90
+struct PlAllyNoun {
+    void AddAlly(void* other);   // 0x00c34680 (cEmpire::AddAlly)
+};
+struct PlStarMgr {
+    int GetHomeStarEmpireId();   // 0x00885c90
+};
 extern "C" PlStarMgr* __cdecl FUN_00b3d2a0();                 // SP::StarManager
 void SP::cRelationshipManager::StartAlliance(SP::cEmpire * pOther, SP::cEmpire * allianceId)
 {

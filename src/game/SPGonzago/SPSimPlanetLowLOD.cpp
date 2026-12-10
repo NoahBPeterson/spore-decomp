@@ -1702,9 +1702,16 @@ struct PlHashTableHdr {                          // eastl::hashtable header, def
     uint32_t pad1c;
 };
 // @ 0x00c7ff90
-struct PlLowLODGameData { void ctor(); };                         // 0x00b18660 SP::cGameData::cGameData
-struct PlLowLODTimer { uint32_t w[8]; void ctor(); };             // 0x00b63890 SP::cGonzagoTimer::cGonzagoTimer
-struct PlLowLODCells { void* ctor(); };                           // 0x00c7ea70
+struct PlLowLODGameData {
+    void ctor();   // 0x00b18660 SP::cGameData::cGameData
+};
+struct PlLowLODTimer {
+    uint32_t w[8];
+    void ctor();   // 0x00b63890 SP::cGonzagoTimer::cGonzagoTimer
+};
+struct PlLowLODCells {
+    void* ctor();   // 0x00c7ea70
+};
 struct PlLowLODView {                                             // retail layout of the members the constructor sets
     uint32_t mVtbl0;                                              // +0x00
     uint32_t mVtbl4;                                              // +0x04
@@ -1737,14 +1744,18 @@ struct PlLowLODView {                                             // retail layo
     uint32_t mMapSize;                                            // +0x20b4
 };
 extern "C" float g_13eb1bc;
+extern "C" char g_14733a8[];
+extern "C" char g_1473398[];
+extern "C" char g_1473388[];
+extern "C" char g_13eb384[];
 void* __fastcall cSimPlanetLowLODCtorSTUB(void* this_, int unused)
 {
     PlLowLODView* self = (PlLowLODView*)this_;
     ((PlLowLODGameData*)this_)->ctor();
-    self->mVtbl34 = 0x13eb384;
-    self->mVtbl0 = 0x14733a8;
-    self->mVtbl4 = 0x1473398;
-    self->mVtbl34 = 0x1473388;
+    self->mVtbl34 = (uint32_t)g_13eb384;
+    self->mVtbl0 = (uint32_t)g_14733a8;
+    self->mVtbl4 = (uint32_t)g_1473398;
+    self->mVtbl34 = (uint32_t)g_1473388;
     self->mF38 = 0;
     self->mF3c = 0;
     self->mF40 = 0;
@@ -2200,6 +2211,7 @@ struct PlFloraCtx {                              // scratch passed to UpdateFlor
 struct PlTriggerMgr { char pad[0x2c]; int mState; };
 extern "C" PlTriggerMgr* __cdecl FUN_00b3d4d0();
 extern "C" float g_147b9f0;
+extern "C" float g_13f9428;
 __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d50(SP::cPlanet_s00c8_29e0* pPlanet, bool bValue)
 {
     (*(PlVtSlot10**)((char*)FUN_00b3d350() + 0x24))->Call10();
@@ -2229,7 +2241,7 @@ __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d
             cPlanetRecord_s00c8_30f0* record = planet->mpPlanetRecord;
             if (TerraformingManager()->has_unlocks(record)) {
                 cSPTimer_s00c8_30f0* timer = (cSPTimer_s00c8_30f0*)((char*)this + 0x2010);
-                float seconds = (float)timer->GetElapsedTime() * 0.001f;
+                float seconds = (float)timer->GetElapsedTime() * g_13f9428;
                 if (seconds > g_147b9f0) {
                     timer->Restart();
                     FUN_00c829e0(record);

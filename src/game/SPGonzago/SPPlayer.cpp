@@ -4459,7 +4459,7 @@ void __cdecl FUN_00c7b120(ISerializer* s, cTimerVector* v)
       v->mpEnd = e + 1;
       if (e) {
         e->mKey = pair.key;
-        e->mTimerVtable = 0x1465d54u;
+        e->mTimerVtable = (U32)&g_vtblTimerBase;
         e->mRefCount = 0;
         e->mElapsedLo = pair.timer.w[2];
         e->mElapsedHi = pair.timer.w[3];
@@ -4467,7 +4467,7 @@ void __cdecl FUN_00c7b120(ISerializer* s, cTimerVector* v)
         e->mBaseHi = pair.timer.w[5];
         e->mbRunning = (uint8_t)pair.timer.w[6];
         e->mFn = pair.timer.w[7];
-        e->mTimerVtable = 0x1464450u;
+        e->mTimerVtable = (U32)&g_vtblTimer;
       }
     } else {
       v->Insert(e, *(const cTimerElem*)&pair);
@@ -4490,7 +4490,6 @@ struct PlKeyBoolMap {                                            // vector_map<K
     void __thiscall Insert(PlKeyBoolEntry* pos, const PlKeyBoolEntry* value);   // 0x00b96710
 };
 extern "C" void* __cdecl FUN_00705250(void* first, void* last, void* dst);
-extern "C" PlKeyBoolEntry* __cdecl FUN_00ba2e50_k4(PlKeyBoolEntry* lo, PlKeyBoolEntry* hi, const U32* key, int flag);
 void __cdecl FUN_00c7b390(ISerializer* s, PlKeyBoolMap* m)
 {
     FUN_00705250(m->mpEnd, m->mpEnd, m->mpBegin);
@@ -4510,7 +4509,7 @@ void __cdecl FUN_00c7b390(ISerializer* s, PlKeyBoolMap* m)
         entry.k2 = key[2];
         entry.val = b;
         PlKeyBoolEntry* pEnd = m->mpEnd;
-        PlKeyBoolEntry* pFound = FUN_00ba2e50_k4(m->mpBegin, pEnd, &entry.k0, m->mCompareFlag);
+        PlKeyBoolEntry* pFound = ((PlKeyBoolEntry*(__cdecl*)(PlKeyBoolEntry*, PlKeyBoolEntry*, const U32*, int))FUN_00ba2e50)(m->mpBegin, pEnd, &entry.k0, m->mCompareFlag);
         bool less = (key[0] != pFound->k0) ? key[0] < pFound->k0
                   : (key[2] != pFound->k2) ? key[2] < pFound->k2
                   : key[1] < pFound->k1;
@@ -4765,7 +4764,7 @@ static __forceinline cSpacePlayerWarData_s00c7_b120* LookupWarData(WarDataMap* s
     }
     if (pPos == pHeader || *key < pPos->mKey) {
         cSpacePlayerWarData_s00c7_b120 def;
-        def.mpVftbl00 = 0x1472cc8;
+        def.mpVftbl00 = (uint32_t)&g_vtblWarData;
         def.mEnemyEmpireID = (uint32_t)-1;
         new (&def.mTimer) cGonzagoTimer_s00c7_b120();
         def.mPlayerStartStars = (uint32_t)-1;
@@ -4778,9 +4777,9 @@ static __forceinline cSpacePlayerWarData_s00c7_b120* LookupWarData(WarDataMap* s
         bool bForceLeft = false;
         WarDataNode* pResult;
         self->DoInsertValue(&pResult, pPos, &pair, bForceLeft);
-        pair.second.mpVftbl00 = 0x1472cc8;
+        pair.second.mpVftbl00 = (uint32_t)&g_vtblWarData;
         ((cGonzagoTimer_s00c7_b120*)&pair.second.mTimer)->~cGonzagoTimer_s00c7_b120();
-        def.mpVftbl00 = 0x1472cc8;
+        def.mpVftbl00 = (uint32_t)&g_vtblWarData;
         ((cGonzagoTimer_s00c7_b120*)&def.mTimer)->~cGonzagoTimer_s00c7_b120();
         return &pResult->mValue;
     }

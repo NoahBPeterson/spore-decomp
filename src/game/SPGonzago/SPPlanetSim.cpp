@@ -33,7 +33,9 @@ using SP::cCityData;
 char gScenarioClassVarList[8];   // class descriptor registered under "cScenarioClass"
 
 // ---- items of slice s00f25a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Mgr695b40 { void Add(void* p, const void* a, const wchar_t* s); };
+struct Mgr695b40 {
+  void Add(void* p, const void* a, const wchar_t* s);   // 0x00695b40
+};
 // ---- items of slice s00f25a40 end
 
 // ---- items of slice s00f27670 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1802,7 +1804,9 @@ struct PsVfnObj {
 struct PsIntSrc { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual int Get(); };
 struct PsPlanetModel { char _p[0x24]; PsIntSrc* f24; };
 extern "C" PsPlanetModel* __cdecl FUN_00b3d350();                 // SP::PlanetModel
-struct PsHolder { void Reset(void* what); };                     // 0x00f33bb0
+struct PsHolder {
+  void Reset(void* what);   // 0x00f33bb0
+};
 struct PsRoot { char _p[0x18]; PsHolder* f18; };
 extern "C" PsRoot* g_16c7aa4;
 struct PsSimObj {
