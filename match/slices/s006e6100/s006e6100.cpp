@@ -27,6 +27,7 @@ public:
     bool IsDone();                                            // 0x006e6c60
     void TailVirtual();                                       // 0x006e6c80
     char Write(void* stream);                                 // 0x006e6100
+    char FUN_00777760(void* stream);                          // 0x00777760 (thiscall, one argument)
 };
 
 // manager returned by FUN_0067dd50 / FUN_0067dd60
@@ -63,7 +64,6 @@ extern float g_fillValue;   // 0x01533c74 (equiv t3)
 // ===========================================================================
 
 // @ 0x006e6100  SP::cDirectShader::Write  (serialization)
-extern "C" char FUN_00777760(void* self, void* stream);          // 0x00777760
 extern "C" char FUN_00777740(const void* name);                  // 0x00777740 -> length
 extern "C" void FUN_00777720(const void* name, int n, void* buf);// 0x00777720 -> copy
 extern "C" void StreamWrite(void* stream, const void* p, int n);// 0x93a9a0 operator<<
@@ -71,7 +71,10 @@ extern "C" void WriteUint32(void* stream, const void* v, int a, int b);  // 0x93
 extern "C" void WriteUint16(void* stream, const void* v, int a, int b);  // 0x93a9d0
 extern "C" void* eastl_alloc(unsigned int, const char*, int, int, const char*, int); // 0xf473a0
 extern "C" void  eastl_free(void*);                              // 0xf47380
-extern "C" void  FUN_006e5a30(char*, int, char*);                // 0x006e5a30
+struct ByteVec {                 // eastl::vector<char>: begin, end, capacity
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    void FillInsert(char* pos, unsigned n, const char* value);   // 0x006e5a30 (thiscall, three arguments)
+};
 
 // cDirectShader retail layout: a 16-slot name table at +0x48 (dword stride)
 // paired with 16 0x14-byte records at +0x20c, and two 0xc-byte vectors.
@@ -83,13 +86,14 @@ struct ShaderNameSlot {
 
 char ShaderHost::Write(void* stream)
 {
-    if (!FUN_00777760(this, stream))
+    if (!FUN_00777760(stream))
         return 0;
 
     // scratch string buffer (vector<char>): [begin, end, cap]
-    char* bufBegin = 0;
-    char* bufEnd = 0;
-    char* bufCap = 0;
+    ByteVec buf;
+    buf.mpBegin = 0;
+    buf.mpEnd = 0;
+    buf.mpCapacity = 0;
 
     unsigned char* base = (unsigned char*)this;
     for (int slot = 0; slot < 0x10; ++slot) {
@@ -107,30 +111,28 @@ char ShaderHost::Write(void* stream)
 
         // --- first name ---
         int len = FUN_00777740(name);
-        if ((int)(bufEnd - bufBegin) < len) {
+        if ((unsigned)(buf.mpEnd - buf.mpBegin) < (unsigned)len) {
             char z = 0;
-            FUN_006e5a30(bufBegin, len, &z);
-            bufEnd = bufBegin + len;
+            buf.FillInsert(buf.mpEnd, len - (buf.mpEnd - buf.mpBegin), &z);
         } else {
-            bufEnd = bufBegin + len;
+            buf.mpEnd = buf.mpBegin + len;
         }
-        FUN_00777720(name, len, bufBegin);
+        FUN_00777720(name, len, buf.mpBegin);
         WriteUint32(stream, &len, 1, 0);
-        StreamWrite(stream, bufBegin, len);
+        StreamWrite(stream, buf.mpBegin, len);
 
         // --- second name (rec+0x40) ---
         const void* name2 = *(const void**)((unsigned char*)rec + 0x40);
         int len2 = FUN_00777740(name2);
-        if ((int)(bufEnd - bufBegin) < len2) {
+        if ((unsigned)(buf.mpEnd - buf.mpBegin) < (unsigned)len2) {
             char z = 0;
-            FUN_006e5a30(bufBegin, len2, &z);
-            bufEnd = bufBegin + len2;
+            buf.FillInsert(buf.mpEnd, len2 - (buf.mpEnd - buf.mpBegin), &z);
         } else {
-            bufEnd = bufBegin + len2;
+            buf.mpEnd = buf.mpBegin + len2;
         }
-        FUN_00777720(name2, len2, bufBegin);
+        FUN_00777720(name2, len2, buf.mpBegin);
         WriteUint32(stream, &len2, 1, 0);
-        StreamWrite(stream, bufBegin, len2);
+        StreamWrite(stream, buf.mpBegin, len2);
 
         // --- vector at this+0xc8 (0xc-byte records) ---
         {
@@ -178,8 +180,8 @@ char ShaderHost::Write(void* stream)
         StreamWrite(stream, &term, 1);
     }
 
-    if (bufBegin != 0)
-        eastl_free(bufBegin);
+    if (buf.mpBegin != 0)
+        eastl_free(buf.mpBegin);
     return 1;
 }
 
@@ -225,7 +227,7 @@ void __stdcall CallManager3(int a, int b)
 // @ 0x006e6600  rw::graphics::EmbeddedState::SetDeviceState
 extern "C" void* operator_new_graphics(unsigned int, const char*, int, int, int, int); // 0xf473a0
 extern "C" void  operator_delete_graphics(void*);                                       // 0xf47380
-extern "C" void  Raster_SetMipLevelData(void*, void*, int);                             // 0x11f0270
+struct RasterImpl { int SetMipLevelData(const void* pixels, unsigned char level); };   // 0x011f0270 rw::graphics::Raster::SetMipLevelData (thiscall)
 
 void* EmbeddedState_SetDeviceState()
 {
@@ -260,7 +262,7 @@ void* EmbeddedState_SetDeviceState()
         Fn f = (Fn)(*(void***)m2)[0x34 / 4];
         f(m2, raster);
     }
-    Raster_SetMipLevelData(*(void**)raster, pixels, 0);
+    ((RasterImpl*)*(void**)raster)->SetMipLevelData(pixels, 0);
     operator_delete_graphics(pixels);
     return raster;
 }
