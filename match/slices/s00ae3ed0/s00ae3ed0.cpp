@@ -23,11 +23,19 @@ namespace SP {
 class cGameplayMarkerView;
 struct tMarkerNode;
 
+// The style object a marker keeps at +0x30: a flag at +0x40, a colour id at +0x44.
+struct tMarkerStyle {
+  unsigned char mPad0[0x40];
+  bool mNoEffect;                // +0x40
+  unsigned char mPad41[3];
+  unsigned int mColorId;         // +0x44
+};
+
 // List-node payload (node+8); id at +0, position at +4.
 struct tMarker {
   int mId;               // +0x00
   float mPosition[3];    // +0x04
-  void* mpUnk10;         // +0x10
+  void* mpEffect;        // +0x10 (IEffect*)
   void* mpOrientation;   // +0x14
   void* mpArgument;      // +0x18
   int mUnk1c;            // +0x1c
@@ -101,10 +109,10 @@ class cGameplayMarkerView {
   void RemoveMarker();                                          // 0x00ae4610
   void UpdateMarkerTransform(unsigned int id, float* position,
                              float* quaternion);                // 0x00ae46f0
-  tMarker* AddMarker(int a1, unsigned int id, float* position, int a4, void* a5,
-                     int style, void* state, bool playSound);   // 0x00ae49d0
-  tMarker* AddMarkerSimple(int a0, unsigned int id, float* position, int a3,
-                           int a4, int a5, int a6, void* state);  // 0x00ae4d10
+  tMarker* AddMarker(int a1, unsigned int id, float* position, int kind, void* key,
+                     tMarkerStyle* pStyle, float* pQuat, bool bSilent);   // 0x00ae49d0
+  tMarker* AddMarkerSimple(int a0, unsigned int id, float* position, int q0,
+                           int q1, int q2, int q3, tMarkerStyle* pStyle);  // 0x00ae4d10
   bool HandleSimulationUpdate(unsigned int a1, unsigned int a2,
                               unsigned int a3);                 // 0x00ae3ed0
 };
@@ -133,6 +141,13 @@ struct Matrix33T {
   void Assign(const void* src);  // 0x0041cb40
 };
 
+// A property value: type word at +0x12; GetUInt returns a pointer to the value.
+struct PropValue {
+  unsigned char mPad0[0x12];
+  unsigned short mType;          // +0x12
+  unsigned int* GetUInt();       // 0x0041ea00 (thiscall)
+};
+
 // The message handed to the effect objects.
 struct XformMsg {
   unsigned short mStatus;  // +0x00
@@ -140,6 +155,7 @@ struct XformMsg {
   float mPosition[3];      // +0x04
   float mField10;          // +0x10
   Matrix33T mMatrix;       // +0x14
+  XformMsg* Init();        // 0x00434040 (thiscall)
 };
 
 struct IRefCounted {
@@ -179,6 +195,19 @@ struct IImageSource {
   virtual void f18();  // +0x18
   virtual void* GetImage(unsigned int a, unsigned int b, unsigned int c,
                          int d);  // +0x1c
+};
+
+struct IPropList {
+  virtual void f0();   // +0x00
+  virtual void Release();  // +0x04
+  virtual void f8();   // +0x08
+  virtual void fc();   // +0x0c
+  virtual void f10();  // +0x10
+  virtual void f14();  // +0x14
+  virtual void f18();  // +0x18
+  virtual void f1c();  // +0x1c
+  virtual void f20();  // +0x20
+  virtual bool GetProperty(unsigned int key, PropValue** out);  // +0x24
 };
 
 struct IManager {
@@ -311,15 +340,17 @@ IManager* PropertyManager();                             // 0x0067de30
 IManager* EffectsManager();                              // 0x0067ddd0
 IImageSource* GetImageSrc();                             // 0x0067dd60
 bool GetPropertyAsKey(void* out, int key, IManager* value);  // 0x006a1250
-void* Fun00bd8750(void* dst, void* src);                 // 0x00bd8750
-void* PlanetModel(void* out, float* position);           // 0x00b3d350
-void* BuildSurfaceOrientation(void* self, void* scratch);  // 0x00b7f250
-void* DirectionToSurfacePosition(void* self, float* dir, void* out);  // 0x00b815a0
+void* Fun00bd8750(void* dst, void* src);                 // 0x00bd8750 (cdecl, 2 args)
+struct PlanetModelT {
+  float* BuildSurfaceOrientation(void* out, float* position, void* from);   // 0x00b7f250 (thiscall, 3 args)
+  float* DirectionToSurfacePosition(void* out, float* position);            // 0x00b815a0 (thiscall, 2 args)
+};
+PlanetModelT* PlanetModel();                             // 0x00b3d350
 void* BlendImages(unsigned int imageId);                 // 0x00bef920
 void* CombineImages(void* a, void* b);                   // 0x00bebc90
-void* GetSurfacePosition(unsigned int id);               // 0x00b6f0c0
-void* GetRecorderState();                                // 0x00435e90
-void Start3dSoundByName(unsigned int name, void* state); // 0x00571f80
+float* GetSurfacePosition(unsigned int id);              // 0x00b6f0c0
+int GetRecorderState();                                  // 0x00435e90
+void Start3dSoundByName(unsigned int name, int state, float x, float y, float z); // 0x00571f80
 float* Matrix3FromQuaternion(Matrix33T* dst, Quaternion* q);  // 0x0059c190
 float* QuaternionToMatrixSP(Matrix33T* dst, Quaternion* q);   // 0x004a9b40
 void XformMsgCtor(XformMsg* msg);                        // 0x00434040
@@ -597,88 +628,152 @@ void cGameplayMarkerView::UpdateMarkerTransform(unsigned int id,
 
 // @ 0x00ae49d0
 tMarker* cGameplayMarkerView::AddMarker(int a1, unsigned int id, float* position,
-                                        int a4, void* a5, int style, void* state,
-                                        bool playSound) {
+                                        int kind, void* key, tMarkerStyle* pStyle,
+                                        float* pQuat, bool bSilent) {
   tMarkerNode* node = mListHead.AllocMarkerNode();
   tMarkerList* head = &mListHead;
-  void* base = (char*)head + 0;
-  (void)base;
-  // link the new node in front of the sentinel (head is the sentinel)
+  // link the new node in front of the sentinel
   ((tMarkerList*)node)->mpNext = head;
   ((tMarkerList*)node)->mpPrev = head->mpPrev;
   head->mpPrev->mpNext = (tMarkerList*)node;
   head->mpPrev = (tMarkerList*)node;
-  tMarker* rec = (tMarker*)((char*)node + 8);
-
+  tMarker* rec = (tMarker*)((char*)mListHead.mpPrev + 8);
   rec->mPosition[0] = position[0];
   rec->mPosition[1] = position[1];
   rec->mPosition[2] = position[2];
-  rec->mpOrientation = (void*)a4;
-  rec->mpArgument = a5;
+  rec->mpArgument = key;
+  rec->mpOrientation = (void*)kind;
   rec->mUnk1c = a1;
   rec->mId = (int)id;
-  if (a5 == 0) {
+  if (pQuat == 0) {
+    float scratch[3];
     float tmp[12];
-    Fun00bd8750(tmp, position);
-    void* model = PlanetModel(tmp, position);
-    float* surface = (float*)BuildSurfaceOrientation(model, tmp);
-    rec->mSurface[0] = surface[0];
-    rec->mSurface[1] = surface[1];
-    rec->mSurface[2] = surface[2];
-    rec->mSurface[3] = surface[3];
+    float* q = PlanetModel()->BuildSurfaceOrientation(tmp, position, Fun00bd8750(scratch, position));
+    rec->mSurface[0] = q[0];
+    rec->mSurface[1] = q[1];
+    rec->mSurface[2] = q[2];
+    rec->mSurface[3] = q[3];
   } else {
-    float* src = (float*)a5;
-    rec->mSurface[0] = src[0];
-    rec->mSurface[1] = src[1];
-    rec->mSurface[2] = src[2];
-    rec->mSurface[3] = src[3];
+    rec->mSurface[0] = pQuat[0];
+    rec->mSurface[1] = pQuat[1];
+    rec->mSurface[2] = pQuat[2];
+    rec->mSurface[3] = pQuat[3];
   }
-  rec->mStyle = style;
+  rec->mStyle = (int)pStyle;
 
-  const void* key = 0;
-  switch ((unsigned int)a4) {
-    case 0: key = (const void*)0x4fe5f63; break;
-    case 1: key = (const void*)0x4fe5f6a; break;
-    case 2: key = (const void*)0x4fe5f70; break;
-    case 3: key = (const void*)0x4fe5f75; break;
+  unsigned int sel = 0;
+  switch ((unsigned int)kind) {
+    case 0: sel = 0x4fe5f63; break;
+    case 1: sel = 0x4fe5f6a; break;
+    case 2: sel = 0x4fe5f70; break;
+    case 3: sel = 0x4fe5f75; break;
   }
+  IPropList* props = 0;
   IManager* pm = PropertyManager();
-  void* prop = 0;
-  (void)prop;
-  if (pm->GetEntry(0x2e4b4cc, (int)a5, &prop)) {
-    if (key != 0 && pm != 0) {
-      bool ok = pm->GetEntry((unsigned int)key, (int)pm, &prop);
-      (void)ok;
+  if (pm->GetEntry((unsigned int)key, 0x2e4b4cc, &props)) {
+    PropValue* value = 0;
+    if (sel != 0 && props != 0 && props->GetProperty(sel, &value) && value->mType == 10) {
+      unsigned int effectKey = *value->GetUInt();
+      if ((pStyle == 0 || !pStyle->mNoEffect) &&
+          (sTestSystem == 0 || *(unsigned int*)((char*)sTestSystem + 0x70) == (unsigned int)((char*)sTestSystem + 0x70))) {
+        IManager* mgr = EffectsManager();
+        IEffect** slot = (IEffect**)&rec->mpEffect;
+        if (*slot != 0) {
+          IEffect* old = *slot;
+          *slot = 0;
+          old->Release();
+        }
+        if (mgr->GetEntry(effectKey, 0, slot)) {
+          XformMsg msg;
+          msg.Init();
+          msg.mPosition[0] = position[0];
+          msg.mPosition[1] = position[1];
+          msg.mPosition[2] = position[2];
+          msg.mStatus |= 4;
+          msg.mField2++;
+          Matrix33T tmpm;
+          msg.mMatrix = *(Matrix33T*)QuaternionToMatrixSP(&tmpm, (Quaternion*)rec->mSurface);
+          msg.mStatus |= 2;
+          msg.mField2++;
+          (*slot)->SetTransform(&msg);
+          if (pStyle != 0) {
+            float* c = GetSurfacePosition(pStyle->mColorId);
+            float color[3];
+            color[0] = c[0];
+            color[1] = c[1];
+            color[2] = c[2];
+            (*slot)->SetParam(5, color, 3);
+          }
+          (*slot)->SetFlag0(0);
+          if (!bSilent)
+            Start3dSoundByName(0xc697a2e5, GetRecorderState(), position[0], position[1], position[1]);
+        }
+      }
     }
+    float scratch[3];
+    float* p = PlanetModel()->DirectionToSurfacePosition(scratch, rec->mPosition);
+    rec->mPosition[0] = p[0];
+    rec->mPosition[1] = p[1];
+    rec->mPosition[2] = p[2];
   }
-  (void)playSound;
-  (void)state;
+  if (props != 0)
+    props->Release();
   return rec;
 }
 
 // @ 0x00ae4d10
 tMarker* cGameplayMarkerView::AddMarkerSimple(int a0, unsigned int id,
-                                              float* position, int a3, int a4,
-                                              int a5, int a6, void* state) {
+                                              float* position, int q0, int q1,
+                                              int q2, int q3, tMarkerStyle* pStyle) {
   tMarkerNode* node = mListHead.AllocMarkerNode();
   tMarkerList* head = &mListHead;
   ((tMarkerList*)node)->mpNext = head;
   ((tMarkerList*)node)->mpPrev = head->mpPrev;
   head->mpPrev->mpNext = (tMarkerList*)node;
   head->mpPrev = (tMarkerList*)node;
-  tMarker* rec = (tMarker*)((char*)node + 8);
+  tMarker* rec = (tMarker*)((char*)mListHead.mpPrev + 8);
 
   rec->mPosition[0] = position[0];
   rec->mPosition[1] = position[1];
   rec->mPosition[2] = position[2];
-  rec->mSurface[0] = *(float*)&a3;
-  rec->mSurface[1] = *(float*)&a4;
-  rec->mSurface[2] = *(float*)&a5;
-  rec->mSurface[3] = *(float*)&a6;
+  *(int*)&rec->mSurface[0] = q0;
+  *(int*)&rec->mSurface[1] = q1;
+  *(int*)&rec->mSurface[2] = q2;
+  *(int*)&rec->mSurface[3] = q3;
   rec->mUnk1c = a0;
   rec->mId = (int)id;
-  rec->mStyle = (int)state;
-  (void)state;
+  rec->mStyle = (int)pStyle;
+  if (!pStyle->mNoEffect &&
+      (sTestSystem == 0 || *(unsigned int*)((char*)sTestSystem + 0x70) == (unsigned int)((char*)sTestSystem + 0x70))) {
+    IManager* mgr = EffectsManager();
+    IEffect** slot = (IEffect**)&rec->mpEffect;
+    if (*slot != 0) {
+      IEffect* old = *slot;
+      *slot = 0;
+      old->Release();
+    }
+    if (mgr->GetEntry(0xa19b0182, 0, slot)) {
+      XformMsg msg;
+      msg.mPosition[0] = g_ZeroVector[0];
+      msg.mPosition[1] = g_ZeroVector[1];
+      msg.mPosition[2] = g_ZeroVector[2];
+      msg.mStatus = 0;
+      msg.mField2 = 0;
+      msg.mField10 = g_One;
+      msg.mMatrix.Assign(&g_IdentityMatrix);
+      msg.mPosition[0] = position[0];
+      msg.mPosition[1] = position[1];
+      msg.mPosition[2] = position[2];
+      msg.mStatus |= 4;
+      msg.mField2++;
+      Matrix33T tmpm;
+      msg.mMatrix = *(Matrix33T*)QuaternionToMatrixSP(&tmpm, (Quaternion*)rec->mSurface);
+      msg.mStatus |= 2;
+      msg.mField2++;
+      (*slot)->SetTransform(&msg);
+      (*slot)->SetFlag0(0);
+    }
+  }
   return rec;
 }
 

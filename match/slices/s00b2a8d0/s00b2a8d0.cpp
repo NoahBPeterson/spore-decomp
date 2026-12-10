@@ -1,3 +1,4 @@
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 // SporeApp.exe slice s00b2a8d0 -- ability / distribution record containers (gold6, worker 36)
 
 #include "types.h"
@@ -503,23 +504,64 @@ cTypeInfo& cTypeInfo::operator=(const cTypeInfo& src)
 // ---------------------------------------------------------------------------
 // distribute tables
 // ---------------------------------------------------------------------------
+struct cIdHolder {
+    uint32_t mPad00[6];                                     // +0x00
+    uint32_t mId;                                           // +0x18
+};
+
+// The global list of distribute objects (a red-black tree; node payload pointer at +0x1c).
+struct cListedNode {
+    cListedNode* mpRight;                                   // +0x00
+    cListedNode* mpLeft;                                    // +0x04
+    cListedNode* mpParent;                                  // +0x08
+    uint32_t     mColor;                                    // +0x0c
+    uint32_t     mPad10[3];                                 // +0x10
+    struct cListedObject* mpObject;                         // +0x1c
+};
+struct cListedObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual uint32_t* GetEntry();                           // +0x18
+    char     mPad04[0x78];
+    uint32_t mId7c, mId80, mId84, mId88;                    // +0x7c .. +0x88
+};
+struct cListedTree {
+    uint32_t     mPad00;                                    // +0x00
+    cListedNode  mHeader;                                   // +0x04
+};
+struct cListedManager {
+    cListedTree* GetTree();                                 // 0x006b42e0 (thiscall)
+};
+cListedManager* GetListedManager();                         // 0x00b3d420
+cListedNode* __cdecl TreeIncrement(cListedNode* pNode);     // 0x00921580
+
 struct cDistributeTable {
     uint32_t mPad00[17];                                    // +0x00 .. +0x43
     uint32_t mEntries[27][7];                               // +0x44 (27 x 0x1c)
 
-    uint32_t* FindEntry(uint32_t id);                       // 0x00b2b1e0
+    uint32_t* FindEntry(const cIdHolder* pHolder);          // 0x00b2b1e0
     void* CreateNounFor(uint32_t index, void* pInfo);       // 0x00b2b2d0
 };
 
 // @ 0x00b2b1e0
-uint32_t* cDistributeTable::FindEntry(uint32_t id)
+uint32_t* cDistributeTable::FindEntry(const cIdHolder* pHolder)
 {
+    uint32_t id = pHolder->mId;
+    if (id == 0)
+        return 0;
     for (int32_t outer = 0; outer < 3; ++outer) {
         for (int32_t inner = 0; inner < 9; ++inner) {
             uint32_t* pRow = mEntries[outer * 9 + inner];
             if (pRow[3] == id || pRow[4] == id || pRow[5] == id || pRow[6] == id)
                 return pRow;
         }
+    }
+    cListedTree* pTree = GetListedManager()->GetTree();
+    cListedNode* pEnd = &pTree->mHeader;
+    for (cListedNode* pNode = pTree->mHeader.mpLeft; pNode != pEnd; pNode = TreeIncrement(pNode)) {
+        cListedObject* pObject = pNode->mpObject;
+        if (pObject->mId7c == id || pObject->mId80 == id || pObject->mId84 == id || pObject->mId88 == id)
+            return pObject->GetEntry();
     }
     return 0;
 }
@@ -607,26 +649,61 @@ struct cPair {
     char     mPad0c[8];                                     // +0x0c
 };
 
-struct cPairTable {
-    uint32_t  mPad00;                                       // +0x00
-    uint32_t* mpBuckets;                                    // +0x04
-    uint32_t  mnBuckets;                                    // +0x08
+struct cHashNode {
+    uint32_t   mKey0;                                       // +0x00
+    uint32_t   mKey1;                                       // +0x04
+    char       mPad08[8];                                   // +0x08
+    cHashNode* mpNext;                                      // +0x10
+};
 
-    void Find(cPair** ppResult, const uint32_t* pKey);      // 0x00b2b600
+struct cHashIter {
+    cHashNode*  mpNode;                                     // +0x00
+    cHashNode** mpBucket;                                   // +0x04
+};
+
+struct cHashRange {                                         // equal_range result
+    cHashIter mFirst;
+    cHashIter mLast;
+};
+
+struct cPairTable {
+    uint32_t    mPad00;                                     // +0x00
+    cHashNode** mpBuckets;                                  // +0x04
+    uint32_t    mnBuckets;                                  // +0x08
+
+    cHashRange Find(const uint32_t* pKey);                  // 0x00b2b600
 };
 
 // @ 0x00b2b600
-void cPairTable::Find(cPair** ppResult, const uint32_t* pKey)
+cHashRange cPairTable::Find(const uint32_t* pKey)
 {
-    cPair* pNode = (cPair*)mpBuckets[pKey[0] % mnBuckets];
-    while (pNode) {
-        if (pNode->mKey == pKey[0]) {
-            ppResult[0] = pNode;
-            return;
+    cHashRange range;
+    cHashNode** ppBucket = mpBuckets + pKey[0] % mnBuckets;
+    for (cHashNode* pNode = *ppBucket; pNode != 0; pNode = pNode->mpNext) {
+        if (pKey[0] == pNode->mKey0 && pKey[1] == pNode->mKey1) {
+            cHashNode* pAfter = pNode->mpNext;
+            while (pAfter != 0 && pKey[0] == pAfter->mKey0 && pKey[1] == pAfter->mKey1)
+                pAfter = pAfter->mpNext;
+            cHashNode** ppAfter = ppBucket;
+            if (pAfter == 0) {
+                ppAfter = ppBucket + 1;
+                while (*ppAfter == 0)
+                    ++ppAfter;
+                pAfter = *ppAfter;
+            }
+            range.mFirst.mpNode = pNode;
+            range.mFirst.mpBucket = ppBucket;
+            range.mLast.mpNode = pAfter;
+            range.mLast.mpBucket = ppAfter;
+            return range;
         }
-        pNode = pNode->mpNext;
     }
-    ppResult[0] = 0;
+    cHashNode** ppEnd = mpBuckets + mnBuckets;
+    range.mFirst.mpNode = *ppEnd;
+    range.mFirst.mpBucket = ppEnd;
+    range.mLast.mpNode = *ppEnd;
+    range.mLast.mpBucket = ppEnd;
+    return range;
 }
 
 // @ 0x00b2b6a0
@@ -649,13 +726,32 @@ void* cEventTree::Insert(const uint32_t* pKey)
     return (void*)pNode;
 }
 
+extern "C" void* __cdecl EAAllocate(unsigned int nSize, const char* pTag, int a, int b, const char* pFile, int nLine); // 0x00f473a0
+extern "C" char g_13f09b4[];                                // 0x013f09b4 "Simulator"
+extern "C" char g_13ebb38[];                                // 0x013ebb38 allocator.h
+extern "C" void __cdecl RBTreeInsertNode(void* pNode, void* pParent, void* pHeader, int nSide);   // 0x009216a0
+
 // @ 0x00b2b720
 void cEventTree::InsertAt(cEventNode** ppOut, cRbNode* pParent, const uint32_t* pKey, bool bHint)
 {
-    (void)bHint;
-    (void)pParent;
-    (void)pKey;
-    *ppOut = 0;
+    int nSide = 0;
+    if (!bHint && pParent != &mHeader) {
+        const cEventNode* pPar = (const cEventNode*)pParent;
+        if (pKey[1] > pPar->mValue || (pKey[1] == pPar->mValue && pKey[0] >= pPar->mKey))
+            nSide = 1;
+    }
+    cEventNode* pNode = (cEventNode*)EAAllocate(0x20, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+    uint32_t* pValue = &pNode->mKey;
+    if (pValue) {
+        pNode->mKey = pKey[0];
+        pNode->mValue = pKey[1];
+        pNode->mpEvent = (void*)pKey[2];
+        if (pNode->mpEvent)
+            ((IRefCounted*)pNode->mpEvent)->AddRef();
+    }
+    RBTreeInsertNode(pNode, pParent, &mHeader, nSide);
+    ++mnCount;
+    *ppOut = pNode;
 }
 
 // @ 0x00b2b7c0
