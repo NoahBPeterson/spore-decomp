@@ -1,1 +1,6 @@
 016c8b48 gOwnsSharedAllocator
+015ae5f0 gClassAttributes
+015ae888 gSimulatorAttributes
+015aee68 gPatrolAttributes
+015aefd0 gNodeAttributes
+015af500 gScenarioResourceAttributes
