@@ -28,16 +28,23 @@ static inline uint32_t id(const char* s) { return FNVHash(s, 0x811c9dc5, 1); }
 void* __cdecl operator_new_sp(unsigned int size, const char* pName,
                               int a, int b, int c, int d);              // 0x00f473a0
 void* __cdecl SP_GonzagoModelWorld();  // 0x00b3d520
-void* __cdecl FUN_00b3d350(void* a, void* b);                       // 0x00b3d350
+struct PlanetModelOps {
+    void* DirectionToSurfacePosition(const void* pDir, const void* pPos);  // 0x00b815a0 (ecx=planet model, ret 8)
+};
+void* __cdecl FUN_00b3d350();                                       // 0x00b3d350
 void* __cdecl FUN_00b3d380();                                       // 0x00b3d380
-void* __cdecl FUN_00b815a0(void* p);                                // 0x00b815a0
-void* __cdecl FUN_00b316c0(void* p);                                // 0x00b316c0
+struct GameTimeOps {
+    unsigned __int64 GetTime();  // 0x00b316c0 (ecx=game time manager)
+};
 void* __cdecl FUN_00fd9c60();                                       // 0x00fd9c60
 void* __cdecl FUN_0067dd10();                                       // 0x0067dd10
-void* __cdecl FUN_01021300(void* p);                                // 0x01021300
-void* __cdecl FUN_00c32cd0(void* p);                                // 0x00c32cd0
-void* __cdecl FUN_011e0970(void* a, void* b, void* c, void* d);     // 0x011e0970
-void* __cdecl FUN_007c3d30();                                       // 0x007c3d30
+void* __cdecl FUN_01021300();                                       // 0x01021300
+struct EmpireOps {
+    V3 GetColor();  // 0x00c32cd0 (ecx=empire, V3 returned through a hidden pointer)
+};
+struct ViewerOps {
+    void GetCameraLocationInfo(void* pLoc, void* p1, void* p2, void* p3) const;  // 0x007c3d30 (ret 16)
+};
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
 struct cModel {
     void*    mpObj;        // +0x00
@@ -233,13 +240,12 @@ void cSpatialObjectView::Update_90e00(int a, int b)
         void* r = ((void*(__thiscall*)(void*))VF(q, 0x1c))(q);
         V3 pv;
         if (r != 0)
-            ((void(__thiscall*)(void*, void*, void*, void*, void*))FUN_007c3d30)
-                (r, 0, 0, 0, &pv);
+            ((ViewerOps*)r)->GetCameraLocationInfo(&pv, 0, 0, 0);
         V3 w;
         w.x = pv.x;
         w.y = pv.y;
         w.z = pv.z;
-        float* c0 = (float*)FUN_00b815a0(FUN_00b3d350(&w, &pv));
+        float* c0 = (float*)((PlanetModelOps*)FUN_00b3d350())->DirectionToSurfacePosition(&w, &pv);
         float dx = f1c - c0[0];
         float dy = ay - c0[1];
         float dz = pv.z - c0[2];
@@ -263,11 +269,9 @@ void cSpatialObjectView::Update_90e00(int a, int b)
     model->mField18 = xmm0;
 
     if (m->mField640 != 0) {
-        void* g2 = FUN_00b3d380();
-        void* q2 = FUN_00b316c0(g2);
-        void* r2 = FUN_011e0970(q2, g2, (void*)0x3e8, 0);
+        unsigned __int64 now = ((GameTimeOps*)FUN_00b3d380())->GetTime();
         unsigned old = m->mField640;
-        unsigned cur = (unsigned)r2;
+        unsigned cur = (unsigned)(now / 1000);
         if (old < cur) {
             unsigned d = cur - old;
             if (d >= 0x129) {
@@ -317,12 +321,10 @@ cSpatialObjectView* cSpatialObjectView::MakeView_91060(void* gamedata)
         m->mField0a++;
         m->mField18 = g_one;
         m->mFlags |= 4;
-        V3 tmp;
-        void* q = FUN_01021300(&tmp);
-        void* col = FUN_00c32cd0(q);
-        m->mColor.x = ((float*)col)[0];
-        m->mColor.y = ((float*)col)[1];
-        m->mColor.z = ((float*)col)[2];
+        V3 col = ((EmpireOps*)FUN_01021300())->GetColor();
+        m->mColor.x = col.x;
+        m->mColor.y = col.y;
+        m->mColor.z = col.z;
     }
     return v;
 }
