@@ -6,7 +6,7 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ExitDeleteMode@cSPPlayModePhotoBrowser@SP@@QAEXXZ  006301a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ExitMoveMode@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630280  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ReleaseAsyncHandle@cSPPlayModePhotoBrowser@@QAEXXZ  006303a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CancelAllPendingLoadJobs@cSPPlayModePhotoBrowser@@QAEPAUcJob@@XZ  00630410  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CancelAllPendingLoadJobs@cSPPlayModePhotoBrowser@@QAEPAVcJob@SP@@XZ  00630410  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?AnyWriteJobActive@cSPPlayModePhotoBrowser@@QAE_NXZ  006304e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ??4JobRef@@QAEAAU0@ABU0@@Z  00630540  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?UpdatePageButtons@cSPPlayModePhotoBrowser@@QAEXH@Z  00630580  /O2 /MD /Gy /TP /GS- /Isrc/game/include
