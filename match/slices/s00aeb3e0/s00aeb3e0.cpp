@@ -52,6 +52,8 @@ struct E12 { u32 a; u32 b; void* p; };
 struct E12Vec {                                   // same members as class Vector<E12>
   E12* b; E12* e; E12* c;
   void FUN_00aeb5b0(void* value);                 // 0x00aeb5b0 (__thiscall on the vector)
+  void* FUN_00aeae10(void* first, void* last);    // 0x00aeae10 Vec12::erase, thiscall ret 8
+  void  FUN_00aeae90(E12* pos, E12* value);       // 0x00aeae90 Vec12::DoInsertValue, thiscall ret 8
   void FUN_00ae6970();                            // 0x00ae6970 vector dtor
 };
 extern "C" bool EA_ReadInt32(void* s, int* p, int n, int flags);        // 0x0093a780
@@ -70,18 +72,19 @@ void* FUN_010212a0();                        // 0x010212a0 GetActivePlanetRecord
 int   FUN_01021090();                        // 0x01021090 GetPlayerEmpireID
 int   FUN_01021080();                        // 0x01021080 GetUniverseContext
 void* FUN_01046fc0(int id, int a, int b);    // 0x01046fc0 cStarMap::GetFromId
-void* FUN_00ba6dc0(int id);                  // 0x00ba6dc0
-void* FUN_00ba9370(int id);                  // 0x00ba9370
-void* FUN_00c31730();                        // 0x00c31730 cEmpire::GetHomePlanet
-void* FUN_00ce6950(void* starRecord);      // 0x00ce6950 cStarRecordRef::GetCommContext
-void  FUN_00c77bf0(void* sphere);            // 0x00c77bf0
-void  FUN_00b20750(int id);                  // 0x00b20750 GetFeedback
+struct StarMgrOps {
+    void* FUN_00ba6dc0(int id);                  // 0x00ba6dc0 thiscall, ret 4
+    void* FUN_00ba9370(int id);                  // 0x00ba9370 cStarManager::GetEmpireByID, ret 4
+};
+struct EmpireOps { void* FUN_00c31730(); };  // 0x00c31730 cEmpire::GetHomePlanet, thiscall
+struct StarRefOps { void* FUN_00ce6950(); }; // 0x00ce6950 cStarRecordRef::GetCommContext, thiscall
+struct TerrainSphereOps { void FUN_00c77bf0(int id); }; // 0x00c77bf0 thiscall, ret 4
+struct TerrainEditorOps { void* GetCurrentTerrainSphere(); }; // 0x00f67d90 thiscall
+struct NounMgrOps { void* FUN_00b20750(int id); }; // 0x00b20750 FeedbackMgr::GetFeedback, thiscall ret 4
 void* FUN_00bd9bf0(void* city);              // 0x00bd9bf0 cCity::GetCivilization
 void* FUN_00aed4d0();                        // 0x00aed4d0
 
 // neighbouring / intra-slice callees
-void* FUN_00aeae10(void* first, void* last);          // 0x00aeae10 Vec12::erase
-void  FUN_00aeae90(E12* pos, E12* value);             // 0x00aeae90 Vec12::DoInsertValue
 void  FUN_0102df20(int* msg, int arg, int a4, int a5);// 0x0102df20 SP::DoSpaceCommAction
 void  FUN_00cfeeb0(int* msg, int target, int action); // 0x00cfeeb0 SP::DoCivCommAction
 struct Tgt {
@@ -91,7 +94,7 @@ struct Tgt {
 void  FUN_009fd7f0(void* key);                        // 0x009fd7f0 Vec4::Vec4
 void  FUN_00b5b960();                                 // 0x00b5b960 SP::cGonzagoSubsystem::ctor
 void  FUN_00b5b9a0();                                 // 0x00b5b9a0 SP::cGonzagoSubsystem::dtor
-void* FUN_010458f0(void* starMap, int a2, int a3, int a4); // 0x010458f0 CreateStarRecordVisual
+struct StarMapOps { void* FUN_010458f0(); }; // 0x010458f0 CreateStarRecordVisual, thiscall, no stack arguments
 
 // ===========================================================================
 // The space tool (matches s00aea5d0 / s00ae9490 layouts).
@@ -175,8 +178,6 @@ struct SpaceTool {
     void  FUN_00b5b9a0();                                        // 0x00b5b9a0 base dtor (ecx == this)
 };
 
-void* FUN_00aeae10(void* first, void* last);          // 0x00aeae10 Vec12::erase
-void  FUN_00aeae90(E12* pos, E12* value);             // 0x00aeae90 Vec12::DoInsertValue
 
 // ===========================================================================
 // 0x00aeb3e0 -- event-log comm entry builder.  ret 0x20 / cdecl, 8 args.
@@ -189,48 +190,42 @@ int FUN_00aeb3e0(int a1, int a2, int a3, int a4, int a5, int a6, int a7, char a8
 
     int flag = (-(int)(a8 != 0) & 0x5272ef81) + (int)0xd0689d9a;
     void* starMap = FUN_01046fc0(a2, (int)0xc3f6ca28, flag);
-    void* visual = FUN_010458f0(starMap, a2, (int)0xc3f6ca28, flag);
+    void* visual = ((StarMapOps*)starMap)->FUN_010458f0();
     *(void**)((char*)e + 0x10) = visual;
 
-    bool skipEvent = false;
+    bool built = false;
     {
         int ctx = FUN_01021080();
-        if (ctx == 0) {
-            skipEvent = true;
-        } else if (FUN_01021080() != 1) {
-            skipEvent = false;
+        if (ctx == 0 || FUN_01021080() == 1) {
+            void* r = ((StarMgrOps*)SP_StarManager())->FUN_00ba6dc0(a3);
+            if (FUN_010212a0() == r)
+                built = true;
+        }
+    }
+
+    if (!built) {
+        if (a1 == FUN_01021090()) {
+            void* home = ((EmpireOps*)FUN_01021300())->FUN_00c31730();
+            int commCtx = (int)(size_t)((StarRefOps*)home)->FUN_00ce6950();
+            int id;
+            if (a3 == commCtx) id = (int)0x450a97a4;
+            else               id = (int)0xf51fbdf;
+            void* log = SP_EventLog(id, 0x131a9f54);
+            int ev = (*(int(__thiscall**)(void*, int, int, int, int, int, int))((char*)*(void**)log + 0x00))
+                         (log, id, 0x131a9f54, 0, 0, 1, 0);
+            *(int*)((char*)e + 0x14) = ev;
         } else {
-            skipEvent = true;
-        }
-        if (skipEvent) {
-            FUN_00ba6dc0(a3);
-            if ((int)(size_t)FUN_010212a0() == a3)
-                goto lab_buildUserData;
+            void* emp = ((StarMgrOps*)SP_StarManager())->FUN_00ba9370(a1);
+            if (emp != 0) {
+                *(int*)(0x16e0d08 + 0x1c) = (int)(size_t)emp;
+                void* log = SP_EventLog(0x5aa0b119, 0x131a9f54);
+                int ev = (*(int(__thiscall**)(void*, int, int, int, int, int, int))((char*)*(void**)log + 0x00))
+                             (log, (int)0x5aa0b119, 0x131a9f54, 0, 0, 1, 0);
+                *(int*)((char*)e + 0x14) = ev;
+            }
         }
     }
 
-    if (a1 == FUN_01021090()) {
-        void* home = FUN_00c31730();
-        int commCtx = (int)(size_t)FUN_00ce6950(home);
-        int id;
-        if (a3 == commCtx) id = (int)0x450a97a4;
-        else               id = (int)0xf51fbdf;
-        void* log = SP_EventLog(id, 0x131a9f54);
-        int ev = (*(int(__thiscall**)(void*, int, int, int, int, int, int))((char*)*(void**)log + 0x00))
-                     (log, id, 0x131a9f54, 0, 0, 1, 0);
-        *(int*)((char*)e + 0x14) = ev;
-    } else {
-        void* emp = FUN_00ba9370(a1);
-        if (emp == 0)
-            goto lab_buildUserData;
-        *(int*)(0x16e0d08 + 0x1c) = (int)(size_t)emp;
-        void* log = SP_EventLog(0x5aa0b119, 0x131a9f54);
-        int ev = (*(int(__thiscall**)(void*, int, int, int, int, int, int))((char*)*(void**)log + 0x00))
-                     (log, (int)0x5aa0b119, 0x131a9f54, 0, 0, 1, 0);
-        *(int*)((char*)e + 0x14) = ev;
-    }
-
-lab_buildUserData:
     {
         int* d = (int*)op_new(0x2c, "Simulator", 0, 0, 0, 0);
         if (d != 0) {
@@ -264,7 +259,7 @@ lab_buildUserData:
         (*(void(__thiscall**)(void*, int, int))((char*)*(void**)log + 0x00))(log, ev, 0xae9c90);
     }
 
-    FUN_00c77bf0(SP_NounManager());
+    ((TerrainSphereOps*)((TerrainEditorOps*)SP_NounManager())->GetCurrentTerrainSphere())->FUN_00c77bf0(0x574ac6a);
     (*(void(__thiscall**)(void*))((char*)*(void**)e + 4))(e);
     return (int)(size_t)e;
 }
@@ -289,7 +284,7 @@ void E12Vec::FUN_00aeb5b0(void* value)
         }
         return;
     }
-    (*(void(__thiscall*)(E12Vec*, E12*, E12*))FUN_00aeae90)(this, end, (E12*)value);
+    FUN_00aeae90(end, (E12*)value);
 }
 
 // ===========================================================================
@@ -506,7 +501,7 @@ void* HashTable::Insert(HashInsertResult* __restrict out, const u32* pKey, u32 u
 // @ 0x00aeba50
 void SpaceTool::FUN_00aeba50(void* stream)
 {
-    FUN_00aeae10(mVec.b, mVec.e);
+    mVec.FUN_00aeae10(mVec.b, mVec.e);
 
     int count = 0;
     void* inner = vt0(stream, 0x20 / 4);
@@ -529,7 +524,7 @@ void SpaceTool::FUN_00aeba50(void* stream)
                     addref(end->p);
             }
         } else {
-            FUN_00aeae90(end, &tmp);
+            mVec.FUN_00aeae90(end, &tmp);
         }
         if (tmp.p)
             relref(tmp.p);
@@ -648,7 +643,7 @@ void SpaceTool::FUN_00aebcd0(int index)
         int a1 = *(int*)((char*)e + 0x18);
         int a2 = *(int*)((char*)e + 0x24);
         int a3 = *(int*)((char*)e + 0x20);
-        FUN_00b20750(a1);
+        ((NounMgrOps*)SP_NounManager())->FUN_00b20750(a1);
         int civ = *(int*)((char*)e + 0x28);
         if (civ == 0)
             civ = (int)(*(int*)((char*)e + 0x20));
