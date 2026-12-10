@@ -44,7 +44,7 @@ __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, unsigned int);
 __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned n);
 __declspec(dllimport) int __cdecl isalpha(int);
-long __cdecl atol(const char*);
+__declspec(dllimport) long __cdecl atol(const char*);
 void __cdecl FUN_0092dc50(int, void*);
 void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line);
 void __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
@@ -1320,36 +1320,36 @@ tArgError cArgumentSpec::ParseVectorArgument(const cArgInfo& ai, const char* str
     case EA::ArgScript::kTypeBool:
         if (ai.mLocation) {
             bool b = atol(str) != 0;
-            PushByteVec(ai.mLocation, reinterpret_cast<const char*>(&b));
+            static_cast<PushTarget*>(ai.mLocation)->PushByte(reinterpret_cast<const char*>(&b));
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeInt32:
         if (ai.mLocation) {
             uint32_t v = (uint32_t)atol(str);
-            PushUIntVec(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushUInt(&v);
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeReal32:
         if (ai.mLocation) {
             float v = ParseFloatStr(str);
-            PushFloatVec(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushFloat(&v);
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeReal64:
         if (ai.mLocation) {
             double v = ParseFloatStr(str);
-            PushDoubleVec(ai.mLocation, &v);
+            static_cast<PushTarget*>(ai.mLocation)->PushDouble(v);
         }
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeCString:
         if (ai.mLocation)
-            PushCStringVec(ai.mLocation, &str);
+            static_cast<PushTarget*>(ai.mLocation)->PushCString(&str);
         return EA::ArgScript::kArgNoError;
     case EA::ArgScript::kTypeString:
         if (ai.mLocation) {
-            ArgStr tmp;
-            tmp.assign(str);
-            PushStringVec(ai.mLocation, &tmp);
+            ArgAllocTag alloc;
+            ArgStrExt tmp(str, alloc);
+            static_cast<PushTarget*>(ai.mLocation)->PushString(tmp);
         }
         return EA::ArgScript::kArgNoError;
     }
@@ -1432,7 +1432,7 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str)
 {
     if (ai.mFlagToSet >= 0)
         mFlags |= 1 << ai.mFlagToSet;
-    unsigned int type = (unsigned int)ai.mType;
+    int type = ai.mType;
     if (type & EA::ArgScript::kTypeVectorFlag) {
         mVectorArgs.SplitIntoArguments(str);
         for (int i = 0; i < mVectorArgs.NumArguments(); ++i) {
@@ -1464,7 +1464,7 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str)
     if (type >= EA::ArgScript::kTypeEnumBegin) {
         RetailEnumVec* enums = reinterpret_cast<RetailEnumVec*>(&mEnumSpecs);
         unsigned int n = (unsigned int)(enums->mpEnd - enums->mpBegin);
-        if (type - EA::ArgScript::kTypeEnumBegin < n) {
+        if ((unsigned int)(type - EA::ArgScript::kTypeEnumBegin) < n) {
             RetailEnumSpec* es = &enums->mpBegin[type - EA::ArgScript::kTypeEnumBegin];
             int val;
             if (ParseEnumToken(str, es->mEnumInfo, &val)) {
