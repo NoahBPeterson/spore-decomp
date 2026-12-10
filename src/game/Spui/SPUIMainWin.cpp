@@ -1157,14 +1157,14 @@ bool SPUIMainWin::SaveReadme(int mode)
     return false;
 }
 
-// A wide string with 0x40 inline characters (a fixed_string<wchar_t, 64>).
-struct FixedWString64 {
+// A wide string with 0x20 inline characters (a fixed_string<wchar_t, 32>).
+struct FixedWString32 {
     wchar_t* mpBegin;       // +0x00
     wchar_t* mpEnd;         // +0x04
     wchar_t* mpCapacity;    // +0x08
     uint32_t mAllocator;    // +0x0c
     wchar_t* mpPool;        // +0x10
-    wchar_t mBuffer[0x40];  // +0x14
+    wchar_t mBuffer[0x20];  // +0x14
 
     void __thiscall AssignRange(const wchar_t* first, const wchar_t* last);  // 0x00672750
 };
@@ -1174,16 +1174,16 @@ struct WCharSlice {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
 
-    FixedWString64* __thiscall Left(FixedWString64* out, unsigned count);    // 0x008149c0
+    FixedWString32* __thiscall Left(FixedWString32* out, unsigned count);    // 0x008149c0
 };
 
 // @ 0x008149c0
-FixedWString64* __thiscall WCharSlice::Left(FixedWString64* out, unsigned count)
+FixedWString32* __thiscall WCharSlice::Left(FixedWString32* out, unsigned count)
 {
     unsigned length = static_cast<unsigned>(mpEnd - mpBegin);
     wchar_t* last = count < length ? mpBegin + count : mpEnd;
     out->mpPool = out->mBuffer;
-    out->mpCapacity = out->mBuffer + 0x40;
+    out->mpCapacity = out->mBuffer + 0x20;
     out->mpEnd = out->mBuffer;
     out->mpBegin = out->mBuffer;
     out->mBuffer[0] = 0;
