@@ -104,19 +104,6 @@ struct MemStreamNew {
     static void operator delete(void* p, const char* name, int a, int b, int c, int d);
 };
 
-struct CacheJob {
-    void*    mpFunc;    // +0x00
-    void*    mpOwner;   // +0x04
-    uint32_t m08;       // +0x08
-    uint32_t m0c;       // +0x0c
-    uint32_t m10;       // +0x10
-    uint32_t m14;       // +0x14
-    uint32_t m18;       // +0x18
-    int  ContinueJob(); // 0x0068f970
-    void Release();     // 0x00690120
-    int  GetStatus();   // 0x006909b0
-    void m0(void*);     // 0x00692400
-};
 
 struct CachePropList {
     int GetIntProperty(uint32_t key); // 0x006a2660
@@ -125,7 +112,7 @@ extern CachePropList* g_pDirectPropertyList; // 0x015fd918
 
 struct CacheJobManager {
     virtual void s0(); virtual void s4(); virtual void s8(); virtual void sc();
-    virtual bool CheckJob(CacheJob** slot); // +0x10
+    virtual bool CheckJob(SP::cJob** slot); // +0x10
     virtual void s14(); virtual void s18(); virtual void s1c();
     virtual void Enter();                   // +0x20
     virtual void Exit();                    // +0x24
@@ -195,7 +182,7 @@ struct ResourceCache {
     uint64_t mLimit;      // +0x48
     uint32_t m50;         // +0x50
     RefObj*  stream;      // +0x54
-    CacheJob* job;        // +0x58
+    SP::cJob* job;        // +0x58
     uint32_t m5c;         // +0x5c
     LockFreeQueue sub;    // +0x60
 
@@ -1012,11 +999,11 @@ void ResourceCache::Shutdown()
 {
   mb14 = 0;
   if (job != 0) {
-    job->m0((void*)1);
+    job->Cancel(true);
     if (job != 0) {
-      CacheJob* j = job;
+      SP::cJob* j = job;
       job = 0;
-      j->GetStatus();
+      j->Release();
     }
     mb15 = 1;
   }
@@ -1179,9 +1166,9 @@ void ResourceCache::Update()
   tracer->Enter();
   try {
     if (job != 0) {
-      int status = job->ContinueJob();
+      int status = job->GetStatus();
       if ((unsigned)(status - 7) <= 1) {
-        CacheJob* j = job;
+        SP::cJob* j = job;
         if (j != 0) {
           job = 0;
           j->Release();
@@ -1191,20 +1178,20 @@ void ResourceCache::Update()
     if (--m50 == 0) {
       m50 = 9000;
       if (mb15 != 0 && job == 0) {
-        CacheJob** slot = &job;
+        SP::cJob** slot = &job;
         CacheJobManager* t2 = SP_GetJobManager();
-        CacheJob* j = job;
+        SP::cJob* j = job;
         if (j != 0) {
           job = 0;
           j->Release();
         }
         if (t2->CheckJob(slot)) {
           StartJob();
-          CacheJob* nj = job;
-          nj->mpFunc = (void*)&gJobFunc;
-          nj->mpOwner = this;
-          job->m18 = 4;
-          job->GetStatus();
+          SP::cJob* nj = job;
+          nj->mpCallback = &gJobFunc;
+          nj->mpCallbackData = this;
+          job->mThreadAffinity = 4;
+          job->Resume();
           mb15 = 0;
         }
       }
