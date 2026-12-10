@@ -428,6 +428,13 @@ struct EncryptedStreamCtor {
   void* Ctor(void* stream);                                                         // 0x00609790
 };
 void  __cdecl File_Remove(void* path);                                              // 0x931fd0
+extern const char kEditorAllocName[];                                               // 0x013eb430
+extern char g_13ebb38[];                                                            // 0x013ebb38 allocator.h path
+extern char g_1667bac[];                                                            // 0x01667bac eastl empty string
+void* FUN_011e0744(void*, const void*, uint32_t);                                   // 0x011e0744 (memcpy)
+struct MarkerString : SP::Pollen::String8 {
+  ~MarkerString();                                                                  // 0x00530670
+};
 void* __cdecl JobManager();                                                         // 0x68f4d0
 void  __cdecl Job_Queue(void* item);                                                // 0x6b47a0
 void* __cdecl Pollinator();                                                         // 0x67cb30
@@ -680,16 +687,9 @@ struct WorkItemRef {
 };
 }
 }
-namespace SP {
-namespace Pollen {
-void WorkFn_61fad0();
-}
-}
-namespace SP {
-namespace Pollen {
-void WorkFn_61fae0();
-}
-}
+extern "C" void FUN_0061fad0();
+extern "C" void FUN_0061fae0();
+extern "C" void FUN_00ed1cf0();
 namespace SP {
 namespace Pollen {
 struct IPropertyValue {
@@ -1216,7 +1216,9 @@ String8* String8::TrimLeft()
   const char* wsEnd = ws;
   while (*wsEnd) ++wsEnd;
   const char* const p = FindFirstNotOf(mpBegin, mpEnd, ws, wsEnd);
-  const unsigned int n = (p == mpEnd) ? 0xffffffffu : (unsigned int)(p - mpBegin);
+  const unsigned int pos = (p == mpEnd) ? 0xffffffffu : (unsigned int)(p - mpBegin);
+  const unsigned int len = (unsigned int)(mpEnd - mpBegin);
+  const unsigned int n = (pos < len) ? pos : len;
   char* pDst = mpBegin;
   char* pSrc = pDst + n;
   if (pDst != pSrc) {
@@ -1426,7 +1428,7 @@ bool cFeedManager::Pump(void* pA)
                              ? *(uint32_t*)((char*)data + 0x24) : 0x10u;
         int size = ((FInt_V)Vt(stream)[7])(stream);   // +0x1c
         if ((uint32_t)(size + extra + 0x60) > mLimit) {
-          ((FBool_VPV)Vt(mpOut)[14])(mpOut, "<events>", 0);  // +0x38
+          ((FBool_VPV)Vt(mpOut)[14])(mpOut, SP::Pollen::PTR_s_events_0152072c, SP::Pollen::DAT_015f5888);  // +0x38
           ((FInt_V)Vt(mpStream)[6])(mpStream);               // +0x18
           HeaderHandler();
         }
@@ -1449,7 +1451,7 @@ bool cFeedManager::Pump(void* pA)
 // @ 0x0061f670
 bool cFeedManager::Load(void* arg)
 {
-  char path[0x214];   // wide-path scratch (local_608 + guards)
+  wchar_t path[0x104];
   if (!FUN_0061e040(path, 0)) return true;
 
   void* fs = EA_Allocate(0x22c, "Pollinator", 0, 0, 0, 0);
@@ -1470,93 +1472,72 @@ bool cFeedManager::Load(void* arg)
     if (old) RefRelease(old);
   }
 
-  // Decoded stream name: wide-path -> char buffer.
-  char name[0x1c];
-  SP::Pollen::ConvertToString8(name, (const wchar_t*)path);
-  bool ok = (*(bool(__thiscall*)(void*, void*))Vt(mpOut)[15])(mpOut, name);  // +0x3c
-  if (ok)
-    ok = ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0);              // +0x4c
-
-  if (ok) {
-    // Build the "</event>" marker string as an eastl string (global, else heap).
-    const char* pat = g_pEventClose;   // "<event>" pattern (masked global 0x152070c)
-    uint32_t patLen = 0;
-    { const char* p = pat; while (*p) ++p; patLen = (uint32_t)(p - pat); }
-
-    char* strBeg = (char*)0x1667bac;   // eastl::gEmptyString16 (masked)
-    char* strCap;
-    uint32_t allocLen = patLen + 1;
+  uint32_t name[4];
+  name[0] = 0;
+  SP::Pollen::ConvertToString8(name, path);
+  if (((FBool_VP)Vt(mpOut)[15])(mpOut, name) &&                     // +0x3c
+      ((FBool_VIIII)Vt(mpStream)[19])(mpStream, 3, 3, 1, 0)) {      // +0x4c
+    // Build the "<event>" marker string (eastl::string, copy of the global
+    // text), trim it, then scan the stream for it.
+    const char* pat = g_pEventClose;
+    const char* pe = pat;
+    while (*pe) ++pe;
+    const uint32_t patLen = (uint32_t)(pe - pat);
+    MarkerString marker;
+    const uint32_t allocLen = patLen + 1;
     if (allocLen > 1) {
-      strBeg = (char*)EA_Allocate(allocLen, "Editor", 0, 0,
-                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                  0xd1);
-      strCap = strBeg + allocLen;
+      marker.mpBegin = (char*)EA_Allocate(allocLen, kEditorAllocName, 0, 0, g_13ebb38, 0xd1);
+      marker.mpCapacity = marker.mpBegin + allocLen;
     } else {
-      strCap = strBeg + 1;
+      marker.mpBegin = g_1667bac;
+      marker.mpCapacity = g_1667bac + 1;
     }
-    for (uint32_t i = 0; i < patLen; ++i) strBeg[i] = pat[i];
-    strBeg[patLen] = 0;
-    SP::Pollen::String8 marker;
-    marker.mpBegin = strBeg; marker.mpEnd = strBeg + patLen; marker.mpCapacity = strCap; marker.mAllocator = 0;
+    FUN_011e0744(marker.mpBegin, pat, patLen);
+    marker.mpEnd = marker.mpBegin + patLen;
+    *marker.mpEnd = 0;
     marker.TrimLeft();
     marker.TrimRight();
-    strBeg = marker.mpBegin;
 
-    // Scan the stream for the marker.  `match` is the running match offset into
-    // the marker; `lastMatch` records the byte offset one past the match.
     char readbuf[0x400];
-    int found = 0;
-    uint32_t match = 0;
-    int consumed = 0;
-    bool failed = false;
-    uint32_t got = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);   // +0x30
-    if (got != 0) {
+    uint32_t found = 0;
+    uint32_t consumed = 0;
+    uint16_t match = 0;
+    uint32_t n = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);   // +0x30
+    if (n != 0) {
       do {
-        uint32_t i = 0;
-        do {
-          uint16_t m = (uint16_t)match;
+        for (uint16_t i = 0; i < n; ++i) {
+          const uint16_t m = match;
           ++match;
-          if (strBeg[m] == readbuf[i]) {
-            if ((uint16_t)match == (uint16_t)(marker.mpEnd - strBeg)) {  // == the trimmed marker length
-              found = (int)(i + 1) + consumed;
+          if (marker.mpBegin[m] == readbuf[i]) {
+            if (match == (uint16_t)(marker.mpEnd - marker.mpBegin)) {
+              found = consumed + i + 1;
               match = 0;
             }
           } else {
             match = 0;
           }
-          ++i;
-        } while (i < got);
-        consumed += got;
-        got = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);
-      } while (got != 0);
-
-      if (found != 0) {
-        ok = ((FBool_VI)Vt(mpStream)[8])(mpStream, found);     // +0x20
-        if (ok) {
-          ok = ((FBool_VII)Vt(mpOut)[10])(mpOut, 0, 0);         // +0x28
-          if (ok) {
-            for (;;) {
-              if (((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400) == 0) break;
-            }
-            ((FInt_V)Vt(mpStream)[6])(mpStream);                // +0x18
-            EA_Free(strBeg);                                    // (eastl string dtor)
-            return true;
-          }
         }
-        ((FInt_V)Vt(mpOut)[6])(mpOut);                          // +0x18
-        File_Remove(name);
-        if (strCap - strBeg > 1 && strBeg != 0) EA_Free(strBeg);
-        failed = true;
-      }
+        consumed += n;
+        n = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);
+      } while (n != 0);
     }
-    if (!failed) {
-      ((FInt_V)Vt(mpOut)[6])(mpOut);                            // +0x18
-      File_Remove(name);
+    if (found == 0) {
+      ((FInt_V)Vt(mpOut)[6])(mpOut);                                      // +0x18
+      File_Remove(path);
       if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
       if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
-      if (strCap - strBeg > 1 && strBeg != 0) EA_Free(strBeg);
       return true;
     }
+    if (((FBool_VI)Vt(mpStream)[8])(mpStream, (int)found) &&              // +0x20
+        ((FBool_VII)Vt(mpOut)[10])(mpOut, 0, 0)) {                        // +0x28
+      do {
+        n = ((FUInt_VPV)Vt(mpOut)[12])(mpOut, readbuf, 0x400);
+      } while (n != 0);
+      ((FInt_V)Vt(mpStream)[6])(mpStream);                                // +0x18
+      return true;
+    }
+    ((FInt_V)Vt(mpOut)[6])(mpOut);                                        // +0x18
+    File_Remove(path);
   }
   if (mpStream) { void* p = mpStream; mpStream = 0; RefRelease(p); }
   if (mpOut)    { void* p = mpOut;    mpOut = 0;    RefRelease(p); }
@@ -1648,7 +1629,7 @@ bool cPollinatorPoller::Init()
   mUnk30 = 0;
   mUnk34 = 0;
   mpSelf = this;
-  SetCallback((void*)0x00ed1cf0, this, 0);
+  SetCallback((void*)FUN_00ed1cf0, this, 0);
   AutoRefCount_s0061_fbd0<IPropertyList> props;
   PropertyManager()->GetPropertyList(0x21d4b8c, 0x21403e6, &props.AsOutParam());
   if (props.mpObject) {
@@ -1668,7 +1649,7 @@ bool cPollinatorPoller::Init()
     MessageServer()->AddListener(h, 0x685f4af);
     WorkItemRef item;
     if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
-      item.mp->mpFunc = (void*)WorkFn_61fad0;
+      item.mp->mpFunc = (void*)FUN_0061fad0;
       item.mp->mpContext = this;
       item.mp->mPriority = 4;
       SubmitWorkItem(item.mp);
@@ -1694,7 +1675,7 @@ bool cPollinatorJobHost::QueueEvent(void* a1, PollEvent* ev)
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
-            item.mp->SetCallback((void*)WorkFn_61fae0, this);
+            item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
             item.mp->Submit();
@@ -1722,7 +1703,7 @@ bool cPollinatorJobHost::QueueEvent4(void* a1, void* a2, void* a3, PollEvent* ev
           WorkItemRef item;
           if (GetWorkScheduler()->CreateItem(&item.AsOutParam())) {
             ((void (__thiscall*)(WorkItem*, RequestObj*))RegisterRequestObj)(item.mp, obj.mpObject);
-            item.mp->SetCallback((void*)WorkFn_61fae0, this);
+            item.mp->SetCallback((void*)FUN_0061fae0, this);
             item.mp->mPriority = 4;
             SubmitWorkItem(item.mp);
             item.mp->Submit();

@@ -19,8 +19,9 @@ extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::
 extern "C" int64_t  __stdcall _alldiv(int, int, int, int);          // lib_crt::alldiv
 extern "C" int64_t  __stdcall _allrem(int, int, int, int);          // lib_crt::allrem
 extern "C" int64_t  __stdcall _allmul(int, int, int, int);          // lib_crt::allmul
-static const int* const kMonthDays     = (const int*)0x0143E49C;   // [2][13]
-static const int* const kCumMonthDays  = (const int*)0x0143E494;   // [2][13]
+extern "C" const int g_143e494[];   // 0x0143E494: [2][13] cumulative month days, and from +8 (0x0143E49C) the month-end days
+#define kCumMonthDays (g_143e494)       // [2][13]
+#define kMonthDays    (g_143e494 + 2)   // 0x0143E49C [2][13]
 class DateTime {
 public:
     int64_t mnSeconds;   // +0x00
