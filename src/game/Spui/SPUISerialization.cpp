@@ -107,7 +107,6 @@ struct SerializeHelper {
   TempAlloc mTemp;    // +0x10
   Value20* NewArrayValue(int count);
   void ParseValue();
-  void SkipProperty();
   void ReadProperty();
 };
 struct SerAlloc {
@@ -393,6 +392,7 @@ struct DeserializeHelper {
     ~DeserializeHelper();                                   // @ 0x82C550
     bool ProcessStream();                                   // @ 0x82CD30
     bool ProcessProperty(SerDesc* desc);                    // @ 0x82B310
+    bool SkipProperty(unsigned short type, unsigned short count);   // @ 0x82B160
 };
 // ---- items of slice s0082cd30 end
 
@@ -527,8 +527,52 @@ void StackAlloc::AllocateNewBlock(Bookmark* b)
 }
 
 // @ 0x0082b160
-void SerializeHelper::SkipProperty()
+bool DeserializeHelper::SkipProperty(unsigned short type, unsigned short count)
 {
+    if (mFormatVersion < 2) {
+        uint32_t skip;
+        if (mpStream->Read(&skip, 4) != 4)
+            return false;
+        return mpStream->SetPosition(static_cast<long>(skip), EA::IO::kPositionTypeCurrent) != 0;
+    }
+    unsigned size;
+    switch (type) {
+    case 2: case 3: case 7:
+        size = 1;
+        break;
+    case 4: case 8: case 19:
+        size = 2;
+        break;
+    case 5: case 9: case 11:
+        size = 4;
+        break;
+    case 6: case 10: case 12: case 15: case 17:
+        size = 8;
+        break;
+    case 14: case 16:
+        size = 16;
+        break;
+    case 18: {
+        for (int i = 0; i < count; ++i) {
+            uint16_t length;
+            if (mpStream->Read(&length, 2) != 2)
+                return false;
+            long skip = (length == 0xffff) ? 8 : length * 2;
+            if (!mpStream->SetPosition(skip, EA::IO::kPositionTypeCurrent))
+                return false;
+        }
+        return true;
+    }
+    case 20: {
+        uint32_t skip;
+        if (mpStream->Read(&skip, 4) != 4)
+            return false;
+        return mpStream->SetPosition(static_cast<long>(skip), EA::IO::kPositionTypeCurrent) != 0;
+    }
+    default:
+        return false;
+    }
+    return mpStream->SetPosition(static_cast<long>(count * size), EA::IO::kPositionTypeCurrent) != 0;
 }
 
 // @ 0x0082b310
