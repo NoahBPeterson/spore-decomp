@@ -1178,7 +1178,7 @@ cGameView* GameViewB();                                                      // 
 }
 namespace SP {
 struct cLocalObject {
-    uint32_t mData[4];
+    uint32_t mData[3];
     void Release();                                                          // 0x0093a2e0
     void Close() { Release(); mData[0] = 0; mData[1] = 0; mData[2] = 0; mData[3] = 0; }
 };
@@ -7620,9 +7620,6 @@ void cAppModeEditorBase_s0057_5270::UpdateSpineVertebra(float) {}
 // ---- items of slice s00575270 end
 
 // ---- items of slice s0057f420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cUnkF420 {
-    void FUN_0057f420(void* args);
-};
 // ---- items of slice s0057f420 end
 
 // ---- items of slice s0058cee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -11307,8 +11304,134 @@ template <> void vector_s0057_e480<RefElem>::DoInsertValues(RefElem* position, u
 }  // namespace eastl
 
 // @ 0x0057f420
-void cUnkF420::FUN_0057f420(void* args)
+namespace nF420 {
+class cLocalization { public:
+    virtual void l00(); virtual void l04(); virtual void l08(); virtual void l0c(); virtual void l10();
+    virtual void* GetLanguage();   // +0x14
+};
+cLocalization* GetLocalization();   // 0x0067DE40
+bool FUN_006ab760(void* str, const wchar_t* rhs);   // 0x006AB760
+class cPaintThemeSource { public: void GetPath(uint32_t id, eastl::wstring_s0059_1fa0* out); };   // 0x005F9230
+cPaintThemeSource* GetPaintThemeSource();   // 0x005F7930
+class cSPEditorModel { public: const wchar_t* GetFileName(); };   // 0x004AE000
+class cSPEditorSkinManager { public: bool IsBusy(); };            // 0x004C58B0
+class cEditor { public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual cSPEditorModel* GetSaveModel();   // +0x40
+    char pad04[0x150 - 0x04];
+    cSPEditorSkinManager* mpSkinManager;      // +0x150
+    char pad154[0x2a8 - 0x154];
+    uint32_t m2a8;
+    char pad2ac[0x2b0 - 0x2ac];
+    bool mb2b0;
+    char pad2b1[0x31c - 0x2b1];
+    int m31c;
+    bool ExportPaintTheme(bool showDialog);   // 0x0057C590
+};
+struct cArguments { const char** MainArguments(size_t* pCount, int minCount, int maxCount); };   // 0x00838020
+void Output(int* pOutput, const char* pFormat, ...);   // 0x00841000
+bool GetBoolProperty(void* pPropertyList, uint32_t propertyID, bool* pOut);   // 0x00407190
+extern void* _sAppPreferences_SP;   // 0x015FD91C
+}
+
+static inline int WStrLen_F420(const wchar_t* p)
 {
+    const wchar_t* b = p + 1;
+    const wchar_t* e = p;
+    while (*e++) {}
+    return (int)(e - b);
+}
+
+struct cUnkF420 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    int* mOutput;                       // +0x04
+    uint32_t pad08;
+    uint32_t pad0c;
+    nF420::cEditor* mpEditor;           // +0x10
+    void FUN_0057f420(void* args);
+};
+
+void cUnkF420::FUN_0057f420(void* argsPtr)
+{
+    using namespace nF420;
+    if (this)
+        v0c();
+
+    size_t count;
+    ((cArguments*)argsPtr)->MainArguments(&count, 0, 0x7fffffff);
+
+    if (!FUN_006ab760(GetLocalization()->GetLanguage(), L"en-us") &&
+        !FUN_006ab760(GetLocalization()->GetLanguage(), L"en-us") &&
+        !FUN_006ab760(GetLocalization()->GetLanguage(), L"en-gb")) {
+        Output(mOutput,
+            "This cheat is not supported in the current language.\nLaunch the game with the "
+            "command line parameter '-locale:en-us' to use this cheat.\n");
+        v10();
+        return;
+    }
+
+    if (!mpEditor->mb2b0 || mpEditor->m2a8 != 0x2b978c46) {
+        Output(mOutput, "switch to the creature editor or an outfitter before running this cheat\n");
+        v10();
+        return;
+    }
+    if (mpEditor->m31c != 1) {
+        Output(mOutput, "switch to paint mode before running this cheat\n");
+        v10();
+        return;
+    }
+
+    const wchar_t* creatureName;
+    if (mpEditor->GetSaveModel() == 0 ||
+        (creatureName = mpEditor->GetSaveModel()->GetFileName()) == 0 ||
+        WStrLen_F420(creatureName) == 0) {
+        Output(mOutput, "creature must have a name before running this cheat\n");
+        v10();
+        return;
+    }
+
+    cSPEditorSkinManager* skinManager = mpEditor->mpSkinManager;
+    if (skinManager == 0) {
+        v10();
+        return;
+    }
+    if (skinManager->IsBusy()) {
+        Output(mOutput, "creature must be finished painting before running this cheat\n");
+        v10();
+        return;
+    }
+
+    eastl::wstring_s0059_1fa0 themePath;
+    cPaintThemeSource* source = GetPaintThemeSource();
+    if (source == 0) {
+        Output(mOutput, "export failed\n");
+        v10();
+        return;
+    }
+    source->GetPath(0x2b978c46, &themePath);
+    if (themePath.mpBegin == themePath.mpEnd) {
+        Output(mOutput, "export failed\n");
+        v10();
+        return;
+    }
+
+    wchar_t fileName[260];
+    EA::IO::SplitPath(creatureName, 0, 0, fileName, 0, 4);
+    eastl::wstring_s0059_1fa0 exportPath;
+    WStr_Format(&exportPath, L"%ls%ls.dae", themePath.c_str(), fileName);
+
+    bool showDialog = false;
+    GetBoolProperty(_sAppPreferences_SP, 0x87c4363, &showDialog);
+
+    if (mpEditor->ExportPaintTheme(showDialog == 0))
+        Output(mOutput, "exported to %ls\n", exportPath.c_str());
+    else
+        Output(mOutput, "export failed\n");
+
+    v10();
 }
 
 // @ 0x0057f6c0
@@ -11585,13 +11708,164 @@ void FUN_00580c10(wchar_t* out)
         eastl_deallocate(name.mpBegin);
 }
 
+namespace nIO580 {
+struct cHolder_580 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void* GetStream(); };   // +0x18
+struct cGen_580 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual cHolder_580* GetHolder(); };   // +0x20
+struct cFile_580 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void Open(int a, int b, int c); virtual void v7(); virtual void v8();
+    virtual void v9(); virtual void v10(); virtual void SetPath(const wchar_t* path); };   // +0x18, +0x2c
+struct cJob_580 { virtual void v0(); virtual void v1(); cFile_580 mFile; };   // +4: embedded stream
+struct cArea_580 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void* GetPath(); };   // +0x28
+struct cSerializer_580 {   // SP::cDataSerializerGeneric stand-in (12 bytes)
+    uint32_t mData0;
+    uint32_t mData1;
+    cGen_580* mpGen;                                                    // +8
+    cSerializer_580* ctorA(cJob_580* db, void* a, void* b, void* c);    // 0x00693cd0
+    cSerializer_580* ctorB(cJob_580* job, void* a, void* b, void* c);   // 0x00693d60
+    void Init();                                                        // 0x00692ea0
+    void Start(int version);                                            // 0x00692ec0
+    void End();                                                         // 0x00693900
+};
+struct cVarListSerializer_580 {
+    uint32_t mData[0x285];
+    cVarListSerializer_580* Ctor(const void* list, const void* desc, uint32_t id);   // 0x00692f90
+    bool Write(cGen_580* gen);                                          // 0x00692900
+    bool Read(cGen_580* gen);                                           // 0x00693e10
+};
+struct WStrAlloc_580 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAlloc;
+    void RangeInitialize(void* src);   // 0x00579a90
+    void AllocateSelf(unsigned n);     // 0x00429760
+    void Assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
+};
+struct cDatabase_580 { cJob_580* DatabaseCtor(const wchar_t* path, void* alloc); };   // 0x008d9f80
+struct cObjectDb_580 { cJob_580* Ctor(cJob_580* db); };                               // 0x0069fa60
+void __cdecl Snprintf16_580(wchar_t* out, unsigned n, const wchar_t* fmt, ...);   // 0x00939a30
+cJob_580* __cdecl FTPJobCreate_580(const wchar_t* path);                          // 0x00688fa0
+void __cdecl FTPJobCommit_580(const wchar_t* from, const wchar_t* to);            // 0x006891f0
+void __cdecl WriteUint32_580(void* stream, void* p, int n, int endian);           // 0x0093aa70
+void __cdecl ReadInt32_580(void* stream, void* p, int n, int endian);             // 0x0093a780
+void* __cdecl PathJoin_580(void* out, void* a, const wchar_t* b);                 // 0x0057cba0
+char __cdecl FileExists_580(const wchar_t* path);                                 // 0x00931fa0
+cArea_580* __cdecl GetSaveArea_580(uint32_t id);                                  // 0x006b1f90
+void* __cdecl ZoneNew_580(int size, const char* name, int a, int b, int c, int d);   // 0x00926020
+void* __cdecl MemCopy_580(void* dst, const void* src, unsigned n);               // 0x011e0744
+extern void* g_1897c18[];                                                     // 0x01897c18
+extern const wchar_t kFmtDb[];                                                // 0x013f5c68
+extern const wchar_t kFmtDbTmp[];                                             // 0x013f5c74
+extern const char kSimulatorName[];                                           // 0x013f09b4
+extern char g_150d100[];                                                      // 0x0150d100
+}
+void FUN_00580c10(wchar_t* out);
+
+struct cEditorInfoIO {
+    void WriteEditorInfo();   // 0x00580cb0
+    void ReadEditorInfo();    // 0x00580df0
+};
+
 // @ 0x00580cb0
-void FUN_00580cb0()
-{}
+void cEditorInfoIO::WriteEditorInfo()
+{
+    using namespace nIO580;
+    int one;
+    wchar_t namebuf[0x100];
+    wchar_t tmpname[0x100];
+    wchar_t dbname[0x100];
+    FUN_00580c10(namebuf);
+    Snprintf16_580(tmpname, 0x100, kFmtDbTmp, namebuf);
+    Snprintf16_580(dbname, 0x100, kFmtDb, namebuf);
+
+    cJob_580* job = FTPJobCreate_580(tmpname);
+    if (job != 0) {
+        job->v0();
+        cSerializer_580 c3;
+        c3.ctorB(job, g_1897c18, g_1897c18, g_1897c18);
+        c3.Init();
+        cHolder_580* holder = c3.mpGen->GetHolder();
+        void* stream = (one = 1, holder)->GetStream();
+        WriteUint32_580(stream, &one, 1, 0);
+        cVarListSerializer_580 ser;
+        ser.Ctor(this, g_150d100, 0x1a80d26);
+        ser.Write(c3.mpGen);
+        c3.End();
+    }
+    job->mFile.v7();
+    job->mFile.v2();
+    FTPJobCommit_580(tmpname, dbname);
+    job->v1();
+}
 
 // @ 0x00580df0
-void FUN_00580df0()
-{}
+void cEditorInfoIO::ReadEditorInfo()
+{
+    using namespace nIO580;
+    wchar_t namebuf[0x100];
+    wchar_t dbname[0x80];
+    FUN_00580c10(namebuf);
+    Snprintf16_580(dbname, 0x80, kFmtDb, namebuf);
+
+    WStrAlloc_580 full;
+    full.mpBegin = 0; full.mpEnd = 0; full.mpCapacity = 0;
+    full.RangeInitialize(GetSaveArea_580(0x4729a47)->GetPath());
+
+    int n = (int)(full.mpEnd - full.mpBegin);
+    WStrAlloc_580 base;
+    base.mpBegin = 0; base.mpEnd = 0; base.mpCapacity = 0;
+    base.AllocateSelf(n + 1);
+    MemCopy_580(base.mpBegin, full.mpBegin, n * 2);
+    base.mpEnd = (wchar_t*)((char*)base.mpBegin + n * 2);
+    *base.mpEnd = 0;
+
+    WStrAlloc_580 joined;
+    wchar_t** r = (wchar_t**)PathJoin_580(&joined, &base, dbname);
+    if (r != &base.mpBegin)
+        base.Assign(r[0], r[1]);
+
+    if ((((int)joined.mpCapacity - (int)joined.mpBegin) & ~1) > 2 && joined.mpBegin != 0)
+        eastl_deallocate(joined.mpBegin);
+
+    if (FileExists_580(base.mpBegin)) {
+        cJob_580* dpf = (cJob_580*)ZoneNew_580(0x388, kSimulatorName, 0, 0, 0, 0);
+        if (dpf != 0) {
+            dpf = ((cDatabase_580*)dpf)->DatabaseCtor(0, 0);
+            if (dpf != 0)
+                dpf->mFile.v0();
+        }
+        cJob_580* odb = (cJob_580*)ZoneNew_580(0x24, kSimulatorName, 0, 0, 0, 0);
+        if (odb != 0) {
+            odb = ((cObjectDb_580*)odb)->Ctor(dpf);
+            if (odb != 0)
+                odb->v0();
+        }
+        cFile_580* file = &odb->mFile;
+        file->v1();
+        file->SetPath(base.mpBegin);
+        file->Open(1, 0, 0);
+        cSerializer_580 c3;
+        c3.ctorA(odb, g_1897c18, g_1897c18, g_1897c18);
+        c3.Init();
+        int val = 0;
+        ReadInt32_580(c3.mpGen->GetHolder()->GetStream(), &val, 1, 0);
+        c3.Start(val);
+        cVarListSerializer_580 ser;
+        ser.Ctor(this, g_150d100, 0x1a80d26);
+        ser.Read(c3.mpGen);
+        c3.End();
+        file->v7();
+        file->v2();
+        odb->v1();
+        if (dpf != 0)
+            dpf->mFile.v1();
+    }
+
+    if ((((int)base.mpCapacity - (int)base.mpBegin) & ~1) > 2 && base.mpBegin != 0)
+        eastl_deallocate(base.mpBegin);
+    if ((((int)full.mpCapacity - (int)full.mpBegin) & ~1) > 2 && full.mpBegin != 0)
+        eastl_deallocate(full.mpBegin);
+}
 
 // @ 0x005810a0
 void cBoolVec::EraseAll()

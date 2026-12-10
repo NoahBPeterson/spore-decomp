@@ -1,11 +1,8 @@
 # va  diff-bytes  reason
-0057f420 670 cheat handler (ArgScript/hashtable/string heavy); skeleton only; Earlier, fuller draft: match/slices/s0057f420/s0057f420.cpp (left behind by the migration); start from it.
 005802f0 745 skeleton only (not reconstructed); match/slices/s005802f0/s005802f0.cpp mentions this address and may hold an earlier draft.
 00580700 672 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s005802f0/s005802f0.cpp (left behind by the migration); start from it.
 005809a0 610 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s005802f0/s005802f0.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'c]
 00580c10 90 reconstructed but format string/global content guessed
-00580cb0 307 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s005802f0/s005802f0.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'c]
-00580df0 674 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s005802f0/s005802f0.cpp (left behind by the migration); start from it.
 005810d0 478 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s005810d0/s005810d0.cpp (left behind by the migration); start from it.
 005812b0 1086 skeleton only (not reconstructed); Earlier, fuller draft: match/slices/s005810d0/s005810d0.cpp (left behind by the migration); start from it.
 005820a0 429 skeleton only (not reconstructed); match/slices/s005816f0/s005816f0.cpp mentions this address and may hold an earlier draft.
