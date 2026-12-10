@@ -13,6 +13,7 @@ extern "C" char g_146b1f0[];
 extern "C" char g_146b200[];
 extern "C" char g_146b210[];
 extern "C" char g_146b318[];
+extern "C" char g_146b300[];
 extern "C" char g_146b328[];
 extern "C" char g_146b338[];
 extern "C" char g_146b3fc[];
@@ -34,8 +35,10 @@ extern "C" void __fastcall FUN_00c45140(void*);  // base dtor
 extern "C" void  operator_delete(void*);         // 0x00f47380 ??3@YAXPAX@Z
 extern "C" void* SP_PropertyManager();           // 0x0067de30
 extern "C" void* EA_ResourceMan_GetManager();    // 0x0067dcd0 ::EA::ResourceMan::GetManager
-extern "C" void* __stdcall FUN_00401090(void*);  // species profile lookup (setting)
-extern "C" void* FUN_004df550(void*);            // species profile lookup
+struct SpeciesMgr_00c2e7b0 {
+    int GetProfile(void* key);  // 0x004df550
+};
+SpeciesMgr_00c2e7b0* FUN_00401090(); // 0x00401090 (takes no argument, pops nothing)
 extern "C" void* FUN_0067dd60();
 extern "C" int   FUN_004e1c30(void*, int, int);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
 extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ecx=obj
@@ -78,8 +81,6 @@ struct ThiscallStub {
     char FUN_00c905a0();
     void FUN_00c7a7d0(int member);
     void FUN_00ac9480(int* src);
-    void* FUN_004df550();
-    void FUN_00401090();
     void FUN_00ac9480();
     int  FUN_00d2e490();
 };
@@ -208,7 +209,38 @@ extern AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 
 // ---- items of slice s00c2e420 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* FUN_00b3d4c0(void*, int, int);
-extern "C" void  FUN_00ba3f90(void*);
+// Typed stand-ins for the objects the callees below belong to: each member is a thiscall (this in ecx, callee pops
+// its own arguments), as retail's callee is.  The address is in the member's name.
+struct GoalMgrStub {                                    // FUN_00b3d4c0()
+    int FUN_00ba4370(void* key);                        // 0x00ba4370
+    int FUN_00ba4390(void* key);                        // 0x00ba4390
+    int FUN_00ba3f90(void* key, int, int);              // 0x00ba3f90
+};
+struct CreatureKeyStub { int FUN_00c0bc00(); };          // 0x00c0bc00
+struct TerrainStub { void FUN_00c756a0(float, int); };   // 0x00c756a0
+struct NounMgrStub {                                    // FUN_00b3d300()
+    int FUN_00b1fdb0();                                 // 0x00b1fdb0 avatar accessor
+    TerrainStub* FUN_00f67d90();                        // 0x00f67d90
+};
+struct PollStub { void FUN_0060d860(unsigned int, void*); };  // 0x0060d860
+struct PosseStub { int FUN_00d52e10(); };                // 0x00d52e10
+struct TribeStub {                                      // FUN_00cd40b0()
+    void FUN_00cdb3a0(int, int);                        // 0x00cdb3a0
+    void FUN_00cdab10();                                // 0x00cdab10
+};
+struct ActionTargetStub {
+    char mData[0x40];
+    ActionTargetStub* FUN_00ad7a30(int* target);        // 0x00ad7a30 ctor (returns this)
+    void FUN_00ad7ad0();                                // 0x00ad7ad0 dtor
+};
+struct TriggerMgrStub {                                 // FUN_00b3d4d0()
+    int FUN_00ae0930(void* name, int, int, int, int, int);  // 0x00ae0930 PostTrigger
+    void FUN_00ae09b0(unsigned int id, ActionTargetStub* target, int t);  // 0x00ae09b0 PostAction
+};
+struct RelClassifyStub { int FUN_00d00a70(void* a, void* b, int c); };  // 0x00d00a70 ClampClassify
+extern "C" TribeStub* FUN_00cd40b0();                   // 0x00cd40b0 cTribeModeStrategy::Instance
+extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
+PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" int   FUN_00b6e270(int);
 extern "C" int   FUN_00b6e290(int);
 extern "C" void  FUN_00c46500(void*);
@@ -227,39 +259,19 @@ extern "C" void* FUN_00d004b0();                  // 0x00d004b0
 extern "C" void  FUN_00d2e8a0(float);             // 0x00d2e8a0 cCreatureModeStrategy::NotifyEvent
 extern "C" void  FUN_00e39710(unsigned, int, void*, int*, int*); // 0x00e39710
 extern "C" void  FUN_00ba58e0(int, int);          // 0x00ba58e0
-extern "C" void  FUN_00cdb3a0();                  // 0x00cdb3a0 (thiscall, 2 stack args)
-extern "C" void  FUN_00cdab10();                  // 0x00cdab10 (thiscall, no args)
-extern "C" void* FUN_00cd40b0();                  // 0x00cd40b0 cTribeModeStrategy::Instance
-void* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void* FUN_00b3d240();                  // 0x00b3d240
-extern "C" void* FUN_00b3d4d0();                  // 0x00b3d4d0 GetTriggerMgr
-extern "C" void* FUN_00ae0930();                  // 0x00ae0930 cTriggerMgr::PostTrigger (thiscall, 6 args)
-extern "C" void* FUN_00f67d90();                  // 0x00f67d90
-extern "C" int   FUN_00b1fdb0();                  // 0x00b1fdb0 avatar accessor
-extern "C" int   FUN_00c0bc00();                  // 0x00c0bc00 creature key accessor
 extern "C" int   FUN_00bfc5f0();                  // 0x00bfc5f0
-extern "C" int   FUN_00d52e10();                  // 0x00d52e10
 extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
-extern "C" int   FUN_00d00a70();                  // 0x00d00a70 cRelationshipManager::ClampClassify
-extern "C" int   FUN_00ba4370();                  // 0x00ba4370 (thiscall, 1 stack arg)
-extern "C" int   FUN_00ba4390();                  // 0x00ba4390 (thiscall, 1 stack arg)
-extern "C" int   FUN_00ad7a30();                  // 0x00ad7a30 cActionTarget ctor
-extern "C" void  FUN_00ad7ad0();                  // 0x00ad7ad0 cActionTarget dtor
-extern "C" void  FUN_00ae09b0();                  // 0x00ae09b0 cTriggerMgr::PostAction
 extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int); // 0x00806230
 extern "C" void  __cdecl SetGlobalProperty(unsigned int, float);                  // 0x005ca880
 extern "C" void  __cdecl RecordEvent2(unsigned int, unsigned int);                // 0x00435ed0
 extern "C" int   __cdecl GetRecorderState();                                      // 0x00435e90
 extern "C" void* __cdecl FUN_00a206f0();                                          // 0x00a206f0 audio system
 extern "C" void* __cdecl FUN_0067cb30();                                          // 0x0067cb30
-extern "C" void  FUN_00c756a0();                                                  // 0x00c756a0 (thiscall, 2 args)
-extern "C" void  FUN_0060d860();                                                  // 0x0060d860
 // Three bytes of the game-mode records compared against by pointer
 extern int* g_169e3e8;                  // 0x0169e3e8 creature token translator
 extern int* g_169b41c;                  // 0x0169b41c
 extern void* g_1581288;                 // 0x01581288
-extern "C" int   FUN_004df550_s00c2_e420(void*);
-int  __fastcall FUN_00b1f9d0(void*);    // 0x00b1f9d0 ?GetPlayerEmpireOrMinus1 (this in ECX)
 void __fastcall FUN_00d00a10(void*);    // 0x00d00a10 (this in ECX)
 struct cVarListSerializer { char mPad[0xa14]; };   // 2580-byte stack serializer
 typedef void (__fastcall *VFn)(void*);
@@ -513,19 +525,15 @@ unsigned char MissionStub::FUN_00c2e6c0(int param_2)
 void MissionStub::FUN_00c2e780()
 {
     char* p = (char*)this + 0x80;
-    ((ThiscallStub*)FUN_00401090(p))->FUN_004df550();
+    FUN_00401090()->GetProfile(p);
     _ReadWriteBarrier();
 }
 
-struct SpeciesMgr_00c2e7b0 {
-    int GetProfile(void* key);  // 0x004df550
-};
-SpeciesMgr_00c2e7b0* GetSpeciesManager_00c2e7b0(); // 0x00401090
 
 // @ 0x00c2e7b0
 void SP::cSPCreatureSpeciesMission::LoadSpeciesImage(void** ppImage)
 {
-    int profile = GetSpeciesManager_00c2e7b0()->GetProfile(&mSpeciesKey);
+    int profile = FUN_00401090()->GetProfile(&mSpeciesKey);
     if (profile != 0)
     {
         ImageKey key = *(ImageKey*)(profile + 0x504);
@@ -675,18 +683,18 @@ unsigned int Owner_s00c2_ecd0::GetFlagsProperty()
 void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 {
     char* self = (char*)this;
-    void* mgr = ((void*(*)())FUN_00b3d4c0)();
+    GoalMgrStub* mgr = ((GoalMgrStub*(*)())FUN_00b3d4c0)();
 
     int old8c = *(int*)(self + 0x8c);
     int olda0 = *(int*)(self + 0xa0);
     int old90 = *(int*)(self + 0x90);
     void* p80 = self + 0x80;
 
-    int n8c = ((int(__thiscall*)(void*, void*))FUN_00ba4370)(mgr, p80);
+    int n8c = mgr->FUN_00ba4370(p80);
     *(int*)(self + 0x8c) = n8c;
-    int n90 = ((int(__thiscall*)(void*, void*))FUN_00ba4390)(mgr, p80);
+    int n90 = mgr->FUN_00ba4390(p80);
     *(int*)(self + 0x90) = n90;
-    int na0 = ((int(__thiscall*)(void*, void*, int, int))FUN_00ba3f90)(mgr, p80, 0, 0);
+    int na0 = mgr->FUN_00ba3f90(p80, 0, 0);
     *(int*)(self + 0xa0) = na0;
 
     if (*(int*)(self + 0x7c) != 5)
@@ -699,9 +707,9 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 
             int keyA[3] = { 0, 0, 0 };
             int keyB[3] = { 0, 0, 0 };
-            void* noun = ((void*(*)())FUN_00b3d300)();
-            int avatar = ((int(__thiscall*)(void*))FUN_00b1fdb0)(noun);
-            int ch = ((int(__thiscall*)(void*))FUN_00c0bc00)((void*)avatar);
+            NounMgrStub* noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            int avatar = noun->FUN_00b1fdb0();
+            int ch = ((CreatureKeyStub*)avatar)->FUN_00c0bc00();
             FUN_00e39710(0x43715491, ch, p80, keyB, keyA);
 
             ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
@@ -712,12 +720,11 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             float fv = (float)v;
             FUN_00d2e8a0(fv);
 
-            noun = ((void*(*)())FUN_00b3d300)();
-            void* terrain = ((void*(__thiscall*)(void*))FUN_00f67d90)(noun);
-            ((void(__thiscall*)(void*, float, int))FUN_00c756a0)(terrain, fv, 1);
+            noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            noun->FUN_00f67d90()->FUN_00c756a0(fv, 1);
 
-            void* poll = ((void*(*)())FUN_0067cb30)();
-            ((void(__thiscall*)(void*, unsigned int, void*))FUN_0060d860)(poll, 0xcdb3f5d8, p80);
+            PollStub* poll = ((PollStub*(*)())FUN_0067cb30)();
+            poll->FUN_0060d860(0xcdb3f5d8, p80);
         }
 
         if (old90 != *(int*)(self + 0x90) && *(int*)(self + 0xa8) != 0 &&
@@ -728,9 +735,9 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 
             int keyA[3] = { 0, 0, 0 };
             int keyB[3] = { 0, 0, 0 };
-            void* noun = ((void*(*)())FUN_00b3d300)();
-            int avatar = ((int(__thiscall*)(void*))FUN_00b1fdb0)(noun);
-            int ch = ((int(__thiscall*)(void*))FUN_00c0bc00)((void*)avatar);
+            NounMgrStub* noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            int avatar = noun->FUN_00b1fdb0();
+            int ch = ((CreatureKeyStub*)avatar)->FUN_00c0bc00();
             FUN_00e39710(0xb4987e04, ch, p80, keyB, keyA);
 
             ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
@@ -741,14 +748,12 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             float fv = (float)v;
             FUN_00d2e8a0(fv);
 
-            noun = ((void*(*)())FUN_00b3d300)();
-            void* terrain = ((void*(__thiscall*)(void*))FUN_00f67d90)(noun);
-            ((void(__thiscall*)(void*, float, int))FUN_00c756a0)(terrain, fv, 0);
+            noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            noun->FUN_00f67d90()->FUN_00c756a0(fv, 0);
         }
     }
 
-    void* posse = PosseSim_Instance();
-    int r = ((int(__thiscall*)(void*))FUN_00d52e10)(posse);
+    int r = PosseSim_Instance()->FUN_00d52e10();
 
     if ((unsigned int)*(int*)(self + 0x90) >= (unsigned int)*(int*)(self + 0xb0))
     {
@@ -791,8 +796,7 @@ void MissionStub::FUN_00c2f090()
     g_169e3e8[0x14 / 4] = (int)u;
     g_169e3e8[0x10 / 4] = (int)u;
 
-    void* gobj = ((void*(*)())FUN_00401090)();
-    int profile = ((int(__thiscall*)(void*, void*))FUN_004df550_s00c2_e420)(gobj, self + 0x80);
+    int profile = FUN_00401090()->GetProfile(self + 0x80);
     if (profile != 0)
         g_169e3e8[0x1c / 4] = profile;
 
@@ -1041,8 +1045,7 @@ void MissionStub::FUN_00c2f5f0()
     FUN_00c2e520();
 
     int* obj = *(int**)(self + 0x80);
-    int cls = ((int(__thiscall*)(void*, void*, void*, int))FUN_00d00a70)(
-        ((void*(*)())FUN_00b3d2c0)(),
+    int cls = ((RelClassifyStub*(*)())FUN_00b3d2c0)()->FUN_00d00a70(
         ((void*(__thiscall*)(void*))(*(void***)obj)[0x4c / 4])(obj),
         ((PoliticalIdSource*)((void*(*)())FUN_00b3d300)())->GetPlayerPoliticalID(),
         1);
@@ -1079,10 +1082,9 @@ char MissionStub::FUN_00c2f690()
     ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
 
     int* obj = *(int**)(self + 0x80);
-    int empire = FUN_00b1f9d0(obj);
-    int rel = ((int(__thiscall*)(void*, int))(*(void***)obj)[0x4c / 4])(obj, empire);
-    void* mgr = ((void*(*)())FUN_00b3d2c0)();
-    int cls = ((int(__thiscall*)(void*, int, int, int))FUN_00d00a70)(mgr, rel, empire, 1);
+    void* empire = ((PoliticalIdSource*)((void*(*)())FUN_00b3d300)())->GetPlayerPoliticalID();
+    void* rel = ((void*(__thiscall*)(void*))(*(void***)obj)[0x4c / 4])(obj);
+    int cls = ((RelClassifyStub*(*)())FUN_00b3d2c0)()->FUN_00d00a70(rel, empire, 1);
 
     int code;
     if (cls == 4)
@@ -1102,34 +1104,28 @@ char MissionStub::FUN_00c2f690()
     MissionMgr* s1 = FUN_00cd3440();
     s1->HintClear(0xdcdf2f2f);
 
-    void* s2 = FUN_00cd40b0();
-    ((void(__thiscall*)(void*, int, int))FUN_00cdb3a0)(s2, code, *(int*)(self + 0x80));
+    TribeStub* s2 = FUN_00cd40b0();
+    s2->FUN_00cdb3a0(code, *(int*)(self + 0x80));
 
     if (code == 1)
     {
-        void* trigger = ((void*(*)())FUN_00b3d4d0)();
-        int t = ((int(__thiscall*)(void*, int, int, int, int, int, int))FUN_00ae0930)
-                    (trigger, (int)0x0146b300, 1, 1, 0, 0, 0);
+        int t = FUN_00b3d4d0()->FUN_00ae0930((void*)g_146b300, 1, 1, 0, 0, 0);
 
         int* obj2 = *(int**)(self + 0x80);
         int ap = ((int(__thiscall*)(void*))(*(void***)obj2)[0xac / 4])(obj2);
         int* target = (ap != 0) ? (int*)(ap + 0x34) : 0;
 
-        char tgt[0x40];
-        ((void(__thiscall*)(void*, int*, int))FUN_00ad7a30)(tgt, target, t);
-        void* tm1 = ((void*(*)())FUN_00b3d4d0)();
-        ((void(__thiscall*)(void*, unsigned int, void*))FUN_00ae09b0)(tm1, 0xd749c1, tgt);
-        ((void(__thiscall*)(void*))FUN_00ad7ad0)(tgt);
+        ActionTargetStub tgt;
+        FUN_00b3d4d0()->FUN_00ae09b0(0xd749c1, tgt.FUN_00ad7a30(target), t);
+        tgt.FUN_00ad7ad0();
 
         int q = *(int*)(self + 0x80);
         int* target2 = (q != 0) ? (int*)(q + 0x120) : 0;
-        ((void(__thiscall*)(void*, int*, int))FUN_00ad7a30)(tgt, target2, t);
-        void* tm2 = ((void*(*)())FUN_00b3d4d0)();
-        ((void(__thiscall*)(void*, unsigned int, void*))FUN_00ae09b0)(tm2, 0xe44aea33, tgt);
-        ((void(__thiscall*)(void*))FUN_00ad7ad0)(tgt);
+        FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, tgt.FUN_00ad7a30(target2), t);
+        tgt.FUN_00ad7ad0();
 
-        void* s3 = FUN_00cd40b0();
-        ((void(__thiscall*)(void*))FUN_00cdab10)(s3);
+        TribeStub* s3 = FUN_00cd40b0();
+        s3->FUN_00cdab10();
     }
 
     return 1;
@@ -1295,7 +1291,7 @@ char SP::cSPCreatureSpeciesMission::RefreshProperties(int param)
 void Mission::FUN_00c2fc10()
 {
     int* self = (int*)this;
-    int* prof = (int*)((ThiscallStub*)FUN_00401090((char*)self + 0x80))->FUN_004df550();
+    int* prof = (int*)FUN_00401090()->GetProfile((char*)self + 0x80);
     if (prof != 0) {
         int b = prof[0x508 / 4];
         void* mgr = FUN_0067dd60();
@@ -1713,7 +1709,7 @@ void Mission::GetStatusText(char* out)
 void Mission::GetSubTitleText(char* out)
 {
     int* self = (int*)this;
-    void* prof = ((ThiscallStub*)FUN_00401090((char*)self + 0x80))->FUN_004df550();
+    void* prof = (void*)FUN_00401090()->GetProfile((char*)self + 0x80);
     if (prof == 0)
         return;
     int* p = (int*)prof;
