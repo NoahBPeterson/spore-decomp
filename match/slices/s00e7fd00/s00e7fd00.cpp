@@ -279,7 +279,7 @@ cLevelInfo* GetLevelInfo(cHandleRef* out);                                     /
 uint32 GetCellUint(int index);                                                 // 0x00e4cce0
 void SetCameraPosition(Vector3* pos, float extent);                            // 0x00e750c0
 void UpdateExtents(Vector3* pos);                                              // 0x00e50810 (position in ESI)
-void __stdcall InitVisibleCells(int scale, cCbVector* callbacks, int flag);    // 0x00e7d370
+void __cdecl InitVisibleCells(int scale, cCbVector* callbacks, int flag);    // 0x00e7d370
 void __fastcall FUN_00e78b80(Vector3* pos, int group, float f, int avatar);    // 0x00e78b80 (avatar in EDI)
 void FUN_00e78b20(Vector3* pos, int group, float f, int avatar);               // 0x00e78b20 (pos ECX, group EDX)
 void FUN_00e5f360();                                                           // 0x00e5f360
