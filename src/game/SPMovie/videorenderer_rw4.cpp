@@ -295,26 +295,30 @@ void Vid::f9750(int param_2, int param_3, int param_4)
 void Vid::f97c0(void* param_2)
 {
     char* s = (char*)this;
-    float* p = (float*)param_2;
-    char c = (char)f9480((RenderPartReset*)param_2);
+    RenderPartReset* frame = (RenderPartReset*)param_2;
+    char c = (char)f9480(frame);
     if (*(void**)(s + 0x10)) {
         ((void(__cdecl*)(void*, void*))*(void**)(s + 0x10))(param_2, *(void**)(s + 0x14));
     }
-    void* pv = param_2;
-    void* local_38[4];
-    char c3 = FUN_006ddcc0(1, 4, &pv, local_38);
+    // FUN_006ddcc0 locks four vertices and overwrites its out-pointer argument (param_2) with the
+    // vertex buffer; the quad is written there, while width/height come from the frame read before.
+    u32 stride;
+    char c3 = FUN_006ddcc0(1, 4, &param_2, &stride);
     if (c3 == 0) return;
+    float* p = (float*)param_2;
 
-    float fStack_24 = (float)(int)p[10];
-    float fVar4 = (float)((int)*(float*)(s + 0x18) & 0xffff);
-    float fVar5 = (float)((int)*(float*)(s + 0x1c) & 0xffff);
-    float fStack_10 = (float)((int)((float)*(int*)(s + 0x30) * *(float*)(s + 0x28) + *(float*)(s + 0x1c)) & 0xffff);
-    float fStack_c = (float)((int)((float)*(int*)(s + 0x2c) * *(float*)(s + 0x24) + *(float*)(s + 0x18)) & 0xffff);
-    if ((int)p[10] < 0) fStack_24 = fStack_24 + 4294967296.0f;
-    fStack_24 = fStack_24 / (float)*(int*)(s + 0x34);
-    float fStack_28 = (float)(int)p[0xb];
-    if ((int)p[0xb] < 0) fStack_28 = fStack_28 + 4294967296.0f;
-    fStack_28 = fStack_28 / (float)*(int*)(s + 0x38);
+    float x0 = *(float*)(s + 0x18);
+    float y0 = *(float*)(s + 0x1c);
+    float fw = (float)*(int*)(s + 0x2c) * *(float*)(s + 0x24);
+    float fh = (float)*(int*)(s + 0x30) * *(float*)(s + 0x28);
+    float x1 = fw + x0;
+    float y1 = fh + y0;
+    float fVar4 = (float)(unsigned short)(int)x0;
+    float fVar5 = (float)(unsigned short)(int)y0;
+    float fStack_c = (float)(unsigned short)(int)x1;
+    float fStack_10 = (float)(unsigned short)(int)y1;
+    float fStack_24 = (float)frame->width / (float)*(int*)(s + 0x34);
+    float fStack_28 = (float)frame->height / (float)*(int*)(s + 0x38);
 
     float fVar6 = fVar5 + g_halfTexelOffsetY;
     if (c == 0) {
