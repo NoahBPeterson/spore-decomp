@@ -60,4 +60,3 @@ extern "C" int __cdecl FUN_010ebab0(int a4, int a8, int a12)
     *(unsigned char*)((char*)((int)(a8))) = (unsigned char)((int)6);
     return (int)((int)(a12));
 }
-
