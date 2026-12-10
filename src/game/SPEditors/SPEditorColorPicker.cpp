@@ -362,7 +362,10 @@ public:
     PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
     virtual EA::Point ToClient(float, float);     // +0xc0
     virtual EA::Point ToScreen(float, float);     // +0xc4
-    PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58) PV(59)
+    PV(50) PV(51) PV(52) PV(53)
+    virtual void SelectChild(IWindow_s005a_4250* child);     // +0xd8
+    virtual void DeselectChild(IWindow_s005a_4250* child);   // +0xdc
+    PV(56) PV(57) PV(58) PV(59)
     PV(60) PV(61) PV(62) PV(63) PV(64)
     virtual void pv65(void*);                     // +0x104
     virtual void pv66(void*);                     // +0x108
@@ -426,6 +429,13 @@ namespace SP {
 extern cSPColorRGB_s005a_4250 gDefaultPaintColor;  // 0x0150f470 (12 bytes)
 }
 using SP::cSPColorRGB_s005a_4250;
+class cSPColorSwatch_s005a_4250;
+// What an owning color picker exposes: slot +0xc maps an id to the swatch it created for it.
+class IColorSwatchHost_s005a_4250 : public EA::COM::IUnknown32_s005a_4250 {
+public:
+    PV(2)
+    virtual cSPColorSwatch_s005a_4250* GetSwatch(uint32_t id);   // +0x0c
+};
 class cSPColorSwatch_s005a_4250 : public EA::UTFWin::IWinProc_s005a_4250, public EA::RefCountVTemplate_s005a_4250<int> {
 public:
     bool mRespondToInput;   // +0xc
@@ -472,7 +482,7 @@ public:
               float l, float t, float rr, float bb, uint32_t index,
               EA::COM::IUnknown32_s005a_4250* owner);
     void MainColorSelected();                            // 0x005a5960
-    void SetSelectedColor(EA::COM::IUnknown32_s005a_4250* param);   // 0x005a4b80 (guessed)
+    void SetSelectedColor();                             // 0x005a4b80
     void GetExpansionColor(float* out, float a, float b, float c, int d, int e);  // 0x005a4250 (cSPColorSwatch::GetExpansionColor)
     void SubSelect(uint32_t param);                      // 0x005a5ae0
 };
@@ -1080,9 +1090,33 @@ void cSPColorSwatch_s005a_4250::SetExpansionArea(bool bKeepInside)
 }
 
 // @ 0x005a4b80
-void cSPColorSwatch_s005a_4250::SetSelectedColor(EA::COM::IUnknown32_s005a_4250*)
+void cSPColorSwatch_s005a_4250::SetSelectedColor()
 {
     mBecomingOwner = true;
+    if (!mOwner.mpObject)
+        return;
+    cSPColorSwatch_s005a_4250* pOwnerSwatch = ((IColorSwatchHost_s005a_4250*)mOwner.mpObject)->GetSwatch(0x3b26ca5);
+    if (!pOwnerSwatch)
+        return;
+    if (!pOwnerSwatch->mWinRoot.mpObject)
+        return;
+    if (!pOwnerSwatch->mWinRoot->GetParent())
+        return;
+    if (!mWinRoot->GetParent())
+        return;
+
+    EA::RectT_s005a_4250 area = mWinRoot->GetRealArea();
+    float x0 = mWinRoot->ToClient(area.left, area.top).x;
+    float y0 = mWinRoot->ToClient(area.left, area.top).y;
+    float x1 = mWinRoot->ToClient(area.right, area.bottom).x;
+    float y1 = mWinRoot->ToClient(area.right, area.bottom).y;
+
+    mWinRoot->GetParent()->DeselectChild(mWinRoot.mpObject);
+    pOwnerSwatch->mWinRoot->GetParent()->SelectChild(mWinRoot.mpObject);
+
+    SetArea(EA::RectT_s005a_4250(mWinRoot->ToScreen(x0, y0).x, mWinRoot->ToScreen(x0, y0).y,
+                                 mWinRoot->ToScreen(x1, y1).x, mWinRoot->ToScreen(x1, y1).y),
+            false);
 }
 
 // @ 0x005a4e20

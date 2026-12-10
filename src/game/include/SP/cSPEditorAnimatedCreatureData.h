@@ -20,7 +20,7 @@ class cSPEditorAnimatedCreatureData : public EA::RefCountTemplate<int> /* +0x0 *
   // vtable retail address unknown ((retail vtable not located)): 1 retail slots, 1 dev slots
   virtual ~cSPEditorAnimatedCreatureData();                              // slot 0, (no retail slot), dtor body dev only
 
-  void SetTargetPosition(cSPVector3, bool, bool);                        // 0x0059b0f0
+  void SetTargetPosition(const cSPVector3 *, bool, bool);                // 0x0059b0f0
   void GetTargetPosition(cSPVector3 *);                                  // dev only
   void GetActualAngle(float *);                                          // dev only
   void SetSpeeds(float, float);                                          // dev only

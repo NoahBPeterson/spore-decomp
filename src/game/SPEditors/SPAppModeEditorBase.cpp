@@ -4582,15 +4582,14 @@ struct cPedestalModel {
 };
 }
 namespace SP {
+struct cEditorBox { float mMin[3]; float mMax[3]; };   // retail cSPBoundingBox
 struct cEditorModelStub {
     virtual void v0();
     virtual void* GetResourceKey();    // +4
     char pad8[0x58 - 8];
     uint32_t mNameHash;         // +0x58
-    bool SaveResource(void* res);       // 0x004af260
-    void FUN_004adfc0(int v);           // 0x004adfc0
-    void FUN_004adc20(int v);           // 0x004adc20
-    bool UsingSymmetry();               // 0x004adc40
+    cEditorBox GetBoundingBox(bool selectableOnly);             // 0x004ad550
+    void GetBlockBoundingBoxes(vector<cEditorBox>& boxes);      // 0x004ad6f0
 };
 }
 namespace SP {
@@ -4649,7 +4648,7 @@ public:
     char pad58[0x78 - 0x58];
     cSPEditorUI_s0058_5d40* mDevUI;                 // +0x78
     char pad7c[0x84 - 0x7c];
-    void* mSaveModelWorld;               // +0x84
+    cIModelWorld_s0057_44b0* mSaveModelWorld;   // +0x84
     char pad88[0x98 - 0x88];
     cEditorModelStub* mEditorSaveModel;  // +0x98
     cPedestalModel* mPedastalModel;      // +0x9c
@@ -4677,14 +4676,16 @@ public:
     cImagePtr mLargeImage;               // +0x290
     char pad294[0x2ac - 0x294];
     uint32_t mSaveAreaId;                // +0x2ac
-    char pad2b0[0x2f1 - 0x2b0];
+    char pad2b0[0x2b8 - 0x2b0];
+    float mScale;                        // +0x2b8
+    char pad2bc[0x2f1 - 0x2bc];
     bool mPaintedSkinSave;               // +0x2f1
     char pad2f2[0x310 - 0x2f2];
     bool mTranslateModelOnSave;          // +0x310
     char pad311[3];
     float mShaderParam;                  // +0x314
     char pad318[4];
-    int mEditorMode;                     // +0x31c
+    int mQueuedAnim;                     // +0x31c
     char pad320[0x360 - 0x320];
     cPaletteUI_s0058_5d40* mPaletteUILoaded;        // +0x360
     uint32_t mCreatureId;                // +0x364
@@ -4696,13 +4697,19 @@ public:
     char pad390[4];
     bool mLargeImageReady;               // +0x394
     bool mSmallImageReady;               // +0x395
-    char pad396[0x39a - 0x396];
-    bool mb39a;                          // +0x39a
-    char pad39b[0x3f0 - 0x39b];
-    uint32_t mDeleteValueFadeTime;       // +0x3f0 (frame count)
-    char pad3f4[0x408 - 0x3f4];
-    uint32_t mCurrentInstanceId;         // +0x408
-    char pad40c[0x430 - 0x40c];
+    char pad396[0x3dc - 0x396];
+    void* mpCaptureViewer;               // +0x3dc
+    char pad3e0[0x3f0 - 0x3e0];
+    uint32_t mCaptureFrame;              // +0x3f0
+    uint32_t mCaptureBase;               // +0x3f4
+    uint32_t mCaptureSaved;              // +0x3f8
+    uint32_t mCaptureTotal;              // +0x3fc
+    uint32_t mCaptureGroup;              // +0x400
+    uint32_t mCaptureStride;             // +0x404
+    vector<uint32_t> mFrameOrder;        // +0x408
+    char mFrameOrderAllocator[4];        // (retail's vector allocator is 8 bytes)
+    vector<uint32_t> mPendingFrames;     // +0x41c
+    char mPendingFramesAllocator[4];
     bool mCaptureBusy;                   // +0x430
     char pad431[0x472 - 0x431];
     bool mb472;                          // +0x472
@@ -4725,7 +4732,7 @@ public:
     void ContinueSaveInProgress();                          // 0x00585d40
 
     int ScoreCreatureForZCorp();                            // 0x00574b40
-    void SetAnimCaptureOn(char on);                         // 0x00583c50
+    void SetAnimCaptureOn(uint32_t on);                     // 0x00583c50
     void CaptureGIF(EmptyStr_s0058_5d40* s);                           // 0x005809a0
     void FUN_00584070();
     void FUN_00580700(cPedestalModel* m, void* world, int size, uint32_t grp, uint32_t id, cImageRef* img);
@@ -6323,10 +6330,15 @@ namespace SP {
 struct TutorialShownMap {
     struct iterator { void* mpNode; };
     uint32_t mCompare;                      // +0x00 (+0x454 in the editor)
-    char mAnchor[0x10];                     // +0x04 (+0x458)
+    eastl::rbtree_node_base mAnchor;        // +0x04 (+0x458)
     iterator find(const uint32_t& key);                               // @ 0xe5c780
     bool& operator[](const uint32_t& key);                            // @ 0x5841b0
-    bool IsEnd(const iterator& it) { return it.mpNode == (void*)mAnchor; }
+    struct Node : eastl::rbtree_node_base { eastl::pair<const uint32_t, bool> mValue; };
+    struct Iterator { Node* mpNode; };
+    struct InsertResult { Iterator first; bool second; };
+    struct TrueType {};
+    InsertResult DoInsertValue(Iterator position, const eastl::pair<const uint32_t, bool>& value, TrueType tag);   // @ 0x006432d0
+    bool IsEnd(const iterator& it) { return it.mpNode == (void*)&mAnchor; }
 };
 }
 namespace SP {
@@ -12606,9 +12618,101 @@ void cEditorGifRecord_583900::FUN_00583900()
     mpCaptureViewer->SetXform(&xf);
 }
 
+namespace SP {
+// Retail's view of the thumbnail capture service returned by 0x0067ddb0.
+struct IThumbnailService_s0058_3c50 {
+    PV4 PV4 PV4
+    virtual void BeginCapture(void* world, void* viewer, uint32_t index, int count, uint32_t id);   // +0x30
+    PV4 PV2 PV
+    virtual void CaptureBoxes(vector<cEditorBox>* boxes, void* viewer, uint32_t id, const float* center, float inset, float height);   // +0x50
+};
+IThumbnailService_s0058_3c50* ThumbnailService_s0058_3c50();   // 0x0067ddb0
+}
+
 // @ 0x00583c50
-void FUN_00583c50()
-{}
+void SP::cAppModeEditorBase_s0058_5d40::SetAnimCaptureOn(uint32_t on)
+{
+    if (mCaptureBusy)
+        return;
+
+    uint32_t frame = mCaptureFrame;
+    bool aligned = ((frame - mCaptureBase) == mCaptureStride) || frame == 0;
+
+    if (aligned || (char)on) {
+        uint32_t index;
+        if ((char)on && mCaptureGroup > 0) {
+            index = mCaptureSaved;
+        } else if (mCaptureGroup > 0) {
+            uint32_t cur = *mPendingFrames.mpBegin;
+            mCaptureSaved = cur;
+            uint32_t* position = mPendingFrames.mpBegin;
+            uint32_t* next = position + 1;
+            if (next < mPendingFrames.mpEnd)
+                FUN_011e0744(position, next, (unsigned)((char*)mPendingFrames.mpEnd - (char*)next));
+            mPendingFrames.mpEnd -= 1;
+            uint32_t value = mFrameOrder.mpBegin[cur] + 1;
+            uint32_t j = on;
+            while (value < (uint32_t)mFrameOrder.size()) {
+                for (uint32_t k = 0; k < (uint32_t)mFrameOrder.size(); ++k) {
+                    if (mFrameOrder.mpBegin[k] == value) {
+                        j = k;
+                        break;
+                    }
+                }
+                --mFrameOrder.mpBegin[j];
+                ++value;
+            }
+            mFrameOrder.mpBegin[cur] = 0x23;
+            index = cur;
+        } else {
+            index = mCaptureFrame;
+        }
+
+        if (!(char)on)
+            mCaptureBase = mCaptureFrame;
+
+        cModelManager_s0057_44b0* mm = ModelManager_s0057_44b0();
+        eastl::bitset<64> include;
+        eastl::bitset<64> exclude;
+        if (mPaintedSkinSave && mQueuedAnim == 1) {
+            include.set(mm->GetModelGroup(0x509991e7, 0));
+        } else {
+            include.set(mm->GetModelGroup(0x9138fd8d, 0));
+            include.set(mm->GetModelGroup(0x4fe3913, 0));
+            include.set(mm->GetModelGroup(0xfeb8df2, 0));
+        }
+        mSaveModelWorld->SetModelGroups(&include, &exclude, 4);
+        mSaveModelWorld->SetLightingWorld(mSaveModelWorld->CreateLightingWorld(0, 4, 1));
+
+        cEditorBox box = mEditorSaveModel->GetBoundingBox(false);
+        vector<cEditorBox> boxes;
+        mEditorSaveModel->GetBlockBoundingBoxes(boxes);
+
+        IThumbnailService_s0058_3c50* service = ThumbnailService_s0058_3c50();
+        float center[3];
+        center[0] = (box.mMax[0] + box.mMin[0]) * 0.5f;
+        center[1] = (box.mMax[1] + box.mMin[1]) * 0.5f;
+        center[2] = (box.mMax[2] + box.mMin[2]) * 0.5f;
+        service->CaptureBoxes(&boxes, mpCaptureViewer, 0x6406f717, center, mScale, 0.0f);
+        mCaptureBusy = true;
+        ThumbnailService_s0058_3c50()->BeginCapture(mSaveModelWorld, mpCaptureViewer, index, 4, 0x62628f0);
+    }
+
+    ++mCaptureFrame;
+    if (mCaptureTotal < mCaptureFrame) {
+        for (uint32_t i = 1; i < (uint32_t)mFrameOrder.size(); i += 2) {
+            for (uint32_t j = 0; j < (uint32_t)mFrameOrder.size(); ++j) {
+                if (mFrameOrder.mpBegin[j] == i) {
+                    mPendingFrames.push_back(j);
+                    break;
+                }
+            }
+        }
+        mCaptureGroup = mCaptureTotal;
+        mCaptureTotal *= 2;
+        mCaptureStride *= 2;
+    }
+}
 
 // ---- animation-capture frame ordering (layout from the disassembly) --------------------------
 template <class T>
@@ -12684,9 +12788,27 @@ void cIntVec::Resize(uint32_t n)
     Erase(begin + n, end);
 }
 
-// @ 0x005841b0
-void FUN_005841b0()
-{}
+// @ 0x005841b0 ??ATutorialShownMap@SP@@QAEAA_NABI@Z
+bool& SP::TutorialShownMap::operator[](const uint32_t& key)
+{
+    Node* hint = (Node*)&mAnchor;
+    Node* node = (Node*)mAnchor.mpNodeParent;
+    while (node) {
+        if (node->mValue.first < key) {
+            node = (Node*)node->mpNodeRight;
+        } else {
+            hint = node;
+            node = (Node*)node->mpNodeLeft;
+        }
+    }
+    if (hint == (Node*)&mAnchor || key < hint->mValue.first) {
+        eastl::pair<const uint32_t, bool> value = { key, false };
+        Iterator position = { hint };
+        InsertResult result = DoInsertValue(position, value, TrueType());
+        return result.first.mpNode->mValue.second;
+    }
+    return hint->mValue.second;
+}
 
 // @ 0x00584230
 void FUN_00584230()
