@@ -1409,6 +1409,7 @@ extern uint8_t gGameModeTribe;
 // ---- items of slice s00cb7e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g01477fbc;   // 200.0f  (mMaxBeamLength)
 extern const float g01485720;   // 1.0f
+extern const float g_1471064;   // 0x01471064  0.5f
 extern const float g0157d350;   // locomotion speed scale
 extern const float g0157d364;   // beam turn rate base
 extern const float g013eeda0;   // 8.0f
@@ -1456,6 +1457,35 @@ virtual void v50();
 virtual void v54();
 virtual void v58();
     virtual void GetForward(Vector3* out);                                  // +0x5c
+virtual void v60();
+virtual void v64();
+virtual void v68();
+virtual void v6c();
+virtual void v70();
+virtual void v74();
+virtual void v78();
+virtual void v7c();
+virtual void v80();
+virtual void v84();
+virtual void v88();
+virtual void v8c();
+virtual void v90();
+virtual void v94();
+virtual void v98();
+virtual void v9c();
+virtual void va0();
+virtual void va4();
+virtual void va8();
+virtual void vac();
+virtual void vb0();
+virtual void vb4();
+virtual void vb8();
+virtual void vbc();
+virtual void vc0();
+virtual void vc4();
+    virtual float GetMaxSpeed();                                            // +0xc8
+virtual void vcc();
+    virtual float GetAcceleration();                                        // +0xd0
     const Vector3& GetVelocity();                                           // 0x00d20610
 };
 struct cSPTimer_s00cb_7e50 {  // 0x00bc3190
@@ -1944,19 +1974,20 @@ struct cPathFollowingLocomotion_s00cb_a050 {
     uint32_t mField0c;                       // +0x0c
     Vector3Vector_s00cb_a050 mPath;                     // +0x10
     int      m20;                            // +0x20
-    int      mDistanceFromLastPoint;         // +0x24
-    float    mCurrentSegmentLength;          // +0x28
-    float    mLastPointReached;              // +0x2c
+    int      mDistanceFromLastPoint;         // +0x24  last point index
+    float    mSegmentProgress;          // +0x28
+    float    mSegmentLength;              // +0x2c
     int      m30;                            // +0x30
     Vector3  mToNextPoint;                   // +0x34
     int      m40;                            // +0x40
     float    mLowestAltitude;                // +0x44
     float    mLastSpeed;                     // +0x48
-    uint32_t m4c;                            // +0x4c
+    float    m4c;                            // +0x4c  current speed
 
     cPathFollowingLocomotion_s00cb_a050(const Vector3Vector_s00cb_a050& points, int motionID);  // 0x00cbaf00 (Simulator::cPathFollowingLocomotion::cPathFollowingLocomotion_s00cb_a050)
     void PathUpdated();                      // 0x00cb4a70
     void UpdateEndPoint(const Vector3* pEnd);  // 0x00cb4ae0
+    void Update(struct StepArgs* pArgs);     // 0x00cb76f0
 };  // namespace Simulator
 }
 // ---- items of slice s00cba050 end
@@ -4720,13 +4751,82 @@ bool ProjSub::Update()
 }
 
 // @ 0x00cb7310
-void __cdecl FUN_00cb7310()
+void __cdecl FUN_00cb7310(Vector3* pOut, const Vector3* p0, const Vector3* p1, const Vector3* p2, const Vector3* p3, float t)
 {
 }
 
-// @ 0x00cb76f0
-void __cdecl FUN_00cb76f0()
+static inline int ClampPointIndex(int i, int last)
 {
+    if (i < 0)
+        return 0;
+    return i > last ? last : i;
+}
+
+// @ 0x00cb76f0
+void Simulator::cPathFollowingLocomotion_s00cb_a050::Update(StepArgs* pArgs)
+{
+    if (mPath.mpBegin == mPath.mpEnd)
+        return;
+    float speed = pArgs->mpLoco->GetMaxSpeed();
+    float effective;
+    if (m40 == 0x63aa81ae || m40 == 0xba57653 || m40 == 0x3307b570) {
+        float accel = pArgs->mpLoco->GetAcceleration() * pArgs->mDt + m4c;
+        m4c = accel;
+        if (accel > speed)
+            m4c = speed;
+        effective = m4c;
+    } else if (m40 == 0x6a93cd4e) {
+        const Vector3* pos = pArgs->mpLoco->GetPosition();
+        float altitude = (float)sqrt(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z);
+        float r = (altitude - mLastSpeed) / (mLowestAltitude - mLastSpeed);
+        effective = ((1.0f - r) + 1.0f) * g_1471064 * speed;
+    } else {
+        effective = speed;
+    }
+    float step = pArgs->mDt * effective;
+    while (step > 0.0f && m30 < mDistanceFromLastPoint) {
+        float remaining = mSegmentLength - mSegmentProgress;
+        if (remaining > step) {
+            mSegmentProgress = step + mSegmentProgress;
+            break;
+        }
+        m30++;
+        step -= remaining;
+        mSegmentProgress = 0.0f;
+        if (m30 != mDistanceFromLastPoint) {
+            const Vector3* seg = &mPath.mpBegin[m30];
+            mToNextPoint.y = seg[1].y - seg[0].y;
+            mToNextPoint.x = seg[1].x - seg[0].x;
+            mToNextPoint.z = seg[1].z - seg[0].z;
+            float len = (float)sqrt(mToNextPoint.z * mToNextPoint.z + mToNextPoint.y * mToNextPoint.y
+                                    + mToNextPoint.x * mToNextPoint.x);
+            mSegmentLength = len;
+            float inv = g01485720 / len;
+            mToNextPoint.x = inv * mToNextPoint.x;
+            mToNextPoint.y = mToNextPoint.y * inv;
+            mToNextPoint.z = mToNextPoint.z * inv;
+        }
+    }
+    int last = mDistanceFromLastPoint;
+    int i0 = ClampPointIndex(m30 - 1, last);
+    int i1 = ClampPointIndex(m30, last);
+    int i2 = ClampPointIndex(m30 + 1, last);
+    int i3 = ClampPointIndex(m30 + 2, last);
+    Vector3 next;
+    FUN_00cb7310(&next, &mPath.mpBegin[i0], &mPath.mpBegin[i1], &mPath.mpBegin[i2], &mPath.mpBegin[i3],
+                 mSegmentProgress / mSegmentLength);
+    const Vector3* cur = pArgs->mpLoco->GetPosition();
+    float invDt = g01485720 / pArgs->mDt;
+    float vx = (next.x - cur->x) * invDt;
+    float vy = (next.y - cur->y) * invDt;
+    float vz = (next.z - cur->z) * invDt;
+    pArgs->mVelocity.x = vx;
+    pArgs->mVelocity.y = vy;
+    pArgs->mVelocity.z = vz;
+    if (vz * vz + vy * vy + vx * vx > g_1em3) {
+        Quaternion q;
+        pArgs->mpLoco->SetOrientation(QuaternionFromDirections_s00cb_7e50(&q, &kForward, &pArgs->mVelocity));
+    }
 }
 
 extern void* g_vft_1475650[];             // 0x01475650  cFlakProjectile vtable 0
@@ -6028,7 +6128,7 @@ Simulator::cPathFollowingLocomotion_s00cb_a050::cPathFollowingLocomotion_s00cb_a
 
     mPath.CopyFrom(points);
 
-    mCurrentSegmentLength = 0.0f;
+    mSegmentProgress = 0.0f;
     m30 = 0;
     m40 = motionID;
     mLowestAltitude = 0.0f;
@@ -6047,7 +6147,7 @@ Simulator::cPathFollowingLocomotion_s00cb_a050::cPathFollowingLocomotion_s00cb_a
             mToNextPoint.y = dy;
             mToNextPoint.z = dz;
             float len = sqrtf(dx * dx + dy * dy + dz * dz);
-            mLastPointReached = len;
+            mSegmentLength = len;
             float inv = 1.0f / len;
             mToNextPoint.x *= inv;
             mToNextPoint.y *= inv;
