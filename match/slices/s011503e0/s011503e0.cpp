@@ -368,57 +368,54 @@ static __forceinline void SetArcInline(Arc4* v, float a, float b)
     if (sum > _HK_REAL_ONE) {
         v->len2 = _HK_REAL_ONE;
         double inv = 1.0 / sqrt((double)sum);
-        v->x = (float)((double)a * inv);
-        v->y = (float)(inv * (double)b);
+        v->x = (float)(inv * (double)a);
+        v->y = (float)((double)b * inv);
     }
 }
 
-#pragma float_control(precise, off, push)
 // @ 0x01150b80
 void __thiscall Smoother::UpdateArcs()
 {
     const float DEG2RAD = -0.017453292f;
-    double aE = (double)mf28 * (double)DEG2RAD;
-    double f14E = (double)sub.mf40 * (double)DEG2RAD;
-    float a = (float)aE;
-    float f14 = (float)f14E;
+    float a = mf28 * DEG2RAD;
+    float f14 = sub.mf40 * DEG2RAD;
     float f13 = mf38;
     float r = mf30;
-    float ca = (float)(cos(aE) * (double)r);
-    float sa = (float)(sin(aE) * (double)r);
+    float ca = cos(a) * r;
+    float sa = sin(a) * r;
 
     uint32_t mode = mmodeCC;
     if (mode - 1 > 4)
         return;
 
-    double aC = aE;
     switch (mode) {
     case 1: {
         mArcs[0].Set(ca, sa);
         float ang = a;
-        if (r <= 0.0f)
+        if (!(r > 0.0f))
             ang = a + 3.1415927f;
         mArcs[0].angle = ang;
         break;
     }
     case 2: {
-        double ang = ((double)f14 + aE) + (double)1.5707964f;
-        mArcs[0].Set((float)((double)ca + cos(ang) * (double)f13),
-                     (float)((double)sa + sin(ang) * (double)f13));
-        mArcs[0].angle = (float)atan2((double)mArcs[0].y, (double)mArcs[0].x);
-        mArcs[1].Set((float)((double)ca - cos(ang) * (double)f13),
-                     (float)((double)sa - sin(ang) * (double)f13));
-        mArcs[1].angle = (float)atan2((double)mArcs[1].y, (double)mArcs[1].x);
+        double ang = (f14 + a) + 1.5707964f;
+        float dx = cos(ang) * f13;
+        float dy = sin(ang) * f13;
+        Arc4* p0 = &mArcs[0];
+        p0->Set(ca + dx, sa + dy);
+        p0->angle = atan2(p0->y, p0->x);
+        Arc4* p1 = &mArcs[1];
+        p1->Set(ca - dx, sa - dy);
+        p1->angle = atan2(p1->y, p1->x);
         break;
     }
     case 3:
         break;
     case 5: {
-        double ang = (double)f14 + aE;
-        mArcs[1].Set((float)((double)ca + cos(ang) * (double)f13),
-                     (float)((double)sa + sin(ang) * (double)f13));
-        mArcs[1].angle = (float)atan2((double)mArcs[1].y, (double)mArcs[1].x);
-        aC = (double)a;
+        double ang = f14 + a;
+        Arc4* p1 = &mArcs[1];
+        p1->Set(ca + cos(ang) * f13, sa + sin(ang) * f13);
+        p1->angle = atan2(p1->y, p1->x);
         /* fall through */
     }
     case 4: {
@@ -430,34 +427,25 @@ void __thiscall Smoother::UpdateArcs()
         }
         double ang;
 
-        ang = ((double)mf7c + (double)f14) + aC;
-        SetArcInline(&mArcs[0],
-                     (float)(cos(ang) * (double)f13 + (double)ca),
-                     (float)(sin(ang) * (double)f13 + (double)sa));
-        mArcs[0].angle = (float)atan2((double)mArcs[0].y, (double)mArcs[0].x);
+        ang = (mf7c + f14) + a;
+        SetArcInline(&mArcs[0], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
+        mArcs[0].angle = atan2(mArcs[0].y, mArcs[0].x);
 
-        ang = ((double)f14 + (double)a) - (double)mf7c;
-        SetArcInline(&mArcs[i0],
-                     (float)(cos(ang) * (double)f13 + (double)ca),
-                     (float)(sin(ang) * (double)f13 + (double)sa));
-        mArcs[i0].angle = (float)atan2((double)mArcs[i0].y, (double)mArcs[i0].x);
+        ang = (f14 + a) - mf7c;
+        SetArcInline(&mArcs[i0], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
+        mArcs[i0].angle = atan2(mArcs[i0].y, mArcs[i0].x);
 
-        ang = ((double)mf80 + (double)f14) + aC;
-        SetArcInline(&mArcs[i1],
-                     (float)(cos(ang) * (double)f13 + (double)ca),
-                     (float)(sin(ang) * (double)f13 + (double)sa));
-        mArcs[i1].angle = (float)atan2((double)mArcs[i1].y, (double)mArcs[i1].x);
+        ang = (mf80 + f14) + a;
+        SetArcInline(&mArcs[i1], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
+        mArcs[i1].angle = atan2(mArcs[i1].y, mArcs[i1].x);
 
-        ang = ((double)f14 + (double)a) - (double)mf80;
-        SetArcInline(&mArcs[i2],
-                     (float)(cos(ang) * (double)f13 + (double)ca),
-                     (float)(sin(ang) * (double)f13 + (double)sa));
-        mArcs[i2].angle = (float)atan2((double)mArcs[i2].y, (double)mArcs[i2].x);
+        ang = (f14 + a) - mf80;
+        SetArcInline(&mArcs[i2], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
+        mArcs[i2].angle = atan2(mArcs[i2].y, mArcs[i2].x);
         break;
     }
     }
 }
-#pragma float_control(pop)
 
 // @ 0x01150fb0
 void __thiscall Smoother::BlendIk(int index)
