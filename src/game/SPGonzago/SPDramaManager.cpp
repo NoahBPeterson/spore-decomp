@@ -9,6 +9,7 @@ extern "C" char g_147b090[];
 extern "C" char g_147b278[];
 
 #include "game/types.h"
+#include "SP/cSPUIEventLog.h"
 #include "SP/NoOp.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cSPCreatureAnimal.h"
@@ -391,7 +392,7 @@ void* __cdecl SP_PlanetModel();               // 0x00b3d350
 void* __cdecl SP_StarManager();               // 0x00b3d2a0
 void* __cdecl SP_PropertyManager();           // 0x0067de30
 void* __cdecl SP_TriggerManager();            // 0x00b3d4d0
-void* __cdecl SP_EventLog();                  // 0x00b3d3e0
+SP::cSPUIEventLog* __cdecl SP_EventLog();    // 0x00b3d3e0
 void* __cdecl FUN_00b3d240();                 // 0x00b3d240
 void* __cdecl FUN_00b3d480();                 // 0x00b3d480
 void* __cdecl CreateUFO(u32 type, void* a, void* b);        // 0x0102acb0
@@ -515,9 +516,6 @@ struct cTimeOfDay {
     static cTimeOfDay* Instance();                              // 0x00bc30b0
     float FUN_00bc2b30(const Vec3* pos);                        // 0x00bc2b30
     i32   FUN_00bc24c0(float t);                                // 0x00bc24c0
-};
-struct cSPUIEventLog {
-    void RemoveEvent(u32 id, u32 b);                            // 0x00dd6d10
 };
 struct cSPCreatureBase_s00d4_bc60 {              // sub-object embedded at creature+8
     u8   Play(u32 a, u32 b);                                    // 0x00bc96a0
@@ -2211,7 +2209,7 @@ void SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4cf70()
             mgr->FUN_00aca360(creature);
         }
     }
-    ((cSPUIEventLog*)SP_EventLog())->RemoveEvent(0xe2def8b4, 1);
+    SP_EventLog()->RemoveEvent(0xe2def8b4, 1);
 }
 
 // @ 0x00d4d030
