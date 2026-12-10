@@ -4477,7 +4477,7 @@ struct StEat {
     uint8_t  pad21[3];
     Vec3_s00db_10d0     vec24;    // +0x24
     int      m30;      // +0x30
-    float    mf34;     // +0x34
+    int      mSoundSlot;   // +0x34 (FUN_00bc2240's result: index into the sound slots)
 };
 struct StEatD {
     int      m00;      // +0x00
@@ -4524,15 +4524,21 @@ struct ParamObj_s00db_10d0 {
 int   __cdecl FUN_00d998d0_s00db_10d0(void* p, uint32_t id);      // 0x00d998d0
 void* __cdecl FUN_00d99980(void* p);                   // 0x00d99980
 int   __cdecl FUN_00da6270(Citizen_s00db_10d0* c, int a);         // 0x00da6270
-float __cdecl FUN_00bc2240(void* a, float x, float y, float z);  // 0x00bc2240
-void  __cdecl FUN_00bc2180(void* a);                   // 0x00bc2180
+struct SoundSlots_s00db_10d0 {
+    int  FUN_00bc2240(int handle, float x, float y, float z);   // 0x00bc2240 (ret 16)
+    void FUN_00bc2180(int slot);                                // 0x00bc2180 (ret 4)
+};
+struct TribeModeStrat_s00db_10d0 {
+    char pad000[0x1c8];
+    SoundSlots_s00db_10d0* mpSoundSlots;                        // +0x1c8
+};
 void* __cdecl FUN_005727b0(void* v);                   // 0x005727b0
 void  __cdecl Variant_SetInt(void* v, void* p);        // 0x00427fd0
 float __cdecl GetPropertyF(int holder, uint32_t id, float def);  // 0x004e1c70
 void* __stdcall GetSetting9(int a, int b);             // 0x00401090
 void* __fastcall GetSpeciesArchetype(void* p);         // 0x004e0050
 void* __cdecl normalized_safe(Vec3_s00db_10d0* out, Vec3_s00db_10d0 d, float a, float b);  // 0x00449c20
-void* __cdecl TribeModeInstance();                     // 0x00cd40b0
+TribeModeStrat_s00db_10d0* __cdecl TribeModeInstance();   // 0x00cd40b0
 OrderMgr* __cdecl OrderManager();                      // 0x00bc9b00
 struct StEatSub {
     char     pad00[0x21c];
@@ -10172,7 +10178,7 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
     st->m08 = 0;
     st->m30 = -1;
     st->mf1c = 0.0f;
-    st->mf34 = 0.0f;
+    st->mSoundSlot = 0;
 
     int anim = (int)c->mpOrderMgr->mStimuli.Play(0x100000, 0);
     if (prm != 0) {
@@ -10241,10 +10247,11 @@ int __cdecl FUN_00db10d0(Citizen_s00db_10d0* c, int, int, int, int aa, StEat* st
 
     if (aa & 2) {
         c->SetStealthed(1, 0);
-        if (c->FUN_00c23750() != 0) {
+        int hInteraction = (int)c->FUN_00c23750();
+        if (hInteraction != 0) {
             const Vec3_s00db_10d0* p = c->mLoco.GetPosition();
-            if (st->mf34 == 0.0f)
-                st->mf34 = FUN_00bc2240(*(void**)((char*)TribeModeInstance() + 0x1c8), p->x, p->y, p->z);
+            if (st->mSoundSlot == 0)
+                st->mSoundSlot = TribeModeInstance()->mpSoundSlots->FUN_00bc2240(hInteraction, p->x, p->y, p->z);
         }
     }
     st->mp04 = c;
@@ -10279,8 +10286,8 @@ void __cdecl FUN_00db1390(Citizen_s00db_10d0* c, int, int, int ea, int, StEat* s
     if (ea & 2) {
         c->SetStealthed(0, 0);
         c->SetSprinting(0);
-        FUN_00bc2180(*(void**)((char*)TribeModeInstance() + 0x1c8));
-        st->mf34 = 0.0f;
+        TribeModeInstance()->mpSoundSlots->FUN_00bc2180(st->mSoundSlot);
+        st->mSoundSlot = 0;
     }
     if (st->mp18 != 0 && st->m30 != -1)
         c->GetTribe()->FindSpot(0xd, st->m30);
