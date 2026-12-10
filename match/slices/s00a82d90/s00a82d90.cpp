@@ -8,6 +8,7 @@
 // and cGlobalParams from the 2008 dev PDB (offsets confirmed against the asm).
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (scalar SSE, x87 fsqrt).
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
 
 // ---------------------------------------------------------------- math
@@ -61,17 +62,7 @@ static inline Vector3 Rotate(const Vector3& v, const Matrix3& m) {
                  v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z);
 }
 
-// rw::math-style SSE clamp helper (inline asm, as in other /arch:SSE Swarm modules);
-// it is also what gives the function its 16-byte aligned frame.
-static __forceinline float Clamp(float v, float lo, float hi) {
-  __asm {
-    movss xmm0, v
-    maxss xmm0, lo
-    minss xmm0, hi
-    movss v, xmm0
-  }
-  return v;
-}
+static __forceinline float Clamp(float v, float lo, float hi) { return SseClamp(v, lo, hi); }
 
 // ---------------------------------------------------------------- EA::Swarm types
 namespace EA { namespace Swarm {
@@ -145,11 +136,35 @@ struct cTransform {
   }
   // Same body as FixPoint (0x00a72bf0): move the offset so that p maps onto itself.
   void FixPointInline(const Vector3& p) {
-    mOffset += p - Rotate(p * mScale, mRotation);
+    float a = p.x * mScale;
+    float b = p.y * mScale;
+    float c = p.z * mScale;
+    float rx = mRotation.row[0].x * a;
+    rx += mRotation.row[2].x * c;
+    rx += mRotation.row[1].x * b;
+    float ry = mRotation.row[0].y * a;
+    ry += mRotation.row[2].y * c;
+    ry += mRotation.row[1].y * b;
+    float rz = mRotation.row[0].z * a;
+    rz += mRotation.row[2].z * c;
+    rz += mRotation.row[1].z * b;
+    mOffset.x += p.x - rx;
+    mOffset.y += p.y - ry;
+    mOffset.z += p.z - rz;
     mFlags |= kOffset;
     ++mModCount;
   }
 };
+
+}}  // namespace EA::Swarm
+
+// The default-constructed transform the screen-size clamp builds is retail's out-of-line constructor at 0x00434040
+// (mangled ??0XformMsg@@QAE@XZ); the view-relative block builds its transform inline instead.
+struct XformMsg : EA::Swarm::cTransform {
+  XformMsg();  // 0x00434040
+};
+
+namespace EA { namespace Swarm {
 
 // r = b, then r.PreTransformBy(a)
 cTransform operator*(const cTransform& a, const cTransform& b);  // 0x007d5590
@@ -264,10 +279,16 @@ void cVisualEffect::UpdateTransforms() {
     const Matrix4& proj = mGlobalParams->mProjectionMatrix;
     float x0 = proj.row[0].v3.x, x1 = proj.row[0].v3.y, x2 = proj.row[0].v3.z;
     float y0 = proj.row[1].v3.x, y1 = proj.row[1].v3.y, y2 = proj.row[1].v3.z;
-    float w = pos.y * proj.row[1].w + pos.z * proj.row[2].w + pos.x * proj.row[0].w + proj.row[3].w;
+    float w = proj.row[0].w * pos.x;
+    w += proj.row[2].w * pos.z;
+    w += proj.row[1].w * pos.y;
+    w += proj.row[3].w;
     if (w > 0.0f) {
-      float size = sqrtf((x0 * x0 + x1 * x1 + x2 * x2) + (y0 * y0 + y1 * y1 + y2 * y2)) /
-                   w * 10.0f;
+      float ys = y2 * y2 + y1 * y1;
+      ys += y0 * y0;
+      float xs = x2 * x2 + x0 * x0;
+      xs += x1 * x1;
+      float size = sqrtf(ys + xs) / w * 10.0f;
       cVisualEffectDescription* d = mpDescription;
       float clamped;
       if (d->mFlags.test(cVisualEffectDescription::kFlagNoSmoothStepClamp))
@@ -275,7 +296,7 @@ void cVisualEffect::UpdateTransforms() {
       else
         clamped = SmoothStepClamp(size, d->mScreenSizeRange[0], d->mScreenSizeRange[1]);
       if (clamped != size) {
-        cTransform t;
+        XformMsg t;
         t.SetScale(clamped / size);
         t.FixPoint(mCmptSourceTransform.mOffset);
         mCmptRigidTransform.PreTransformBy(t);
