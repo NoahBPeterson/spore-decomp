@@ -29,6 +29,3 @@
 009e4170 76 EntryConstructN: complete; `while (n) { if (dst) { key, clear both vectors, Assign, AssignItems, AssignGaits } n--; dst++; }`. Differences: the dst null test is a `cmp esi,0/je` instead of `lea eax,[esi-0x18]/test eax,eax/je`, ecx reloads before AssignItems and AssignGaits (same-TU issue) and the pointers are advanced by 0xa4 rather than through the esi-0x18 form, 108 vs 112 B. difftest verdict WEAK (181/400 valid inputs, 100% coverage, no mismatch).
 
 009e41e0 97 EntryAssignRange: complete; forward range assignment, `dst->key = first->key; if (&dst->in != &first->in) { Assign; AssignItems; if (g_1515dc) AssignGaits; }`. Differences: the loop head is laid out as a `for` with an extra test instead of the original's bottom-tested loop and ecx is reloaded before AssignItems (same-TU issue), 105 vs 128 B. difftest verdict UNSUPPORTED (0/400 valid inputs: the harness cannot build a valid non-overlapping Entry range pair; all tries fault in the pool).
-
-
-
