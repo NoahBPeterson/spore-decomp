@@ -87,9 +87,6 @@ extern "C" void FUN_00a42130();                     // 0x00a42130 (ConstructcEmi
 extern "C" void FUN_00a42190();                     // 0x00a42190 (ConstructcEmitterModelSound)
 extern "C" void FUN_00a42200();                     // 0x00a42200 (StaticConvertSymbolToId)
 extern "C" char g_1453ee0[];                        // 0x01453ee0 (vtable)
-extern "C" const float g_1485720;                   // 0x01485720 (1.0f)
-extern "C" const float g_1470f1c;                   // 0x01470f1c (2.0f)
-extern "C" const float g_13eb95c;                   // 0x013eb95c (3.0f)
 extern const float kEpsilon;                        // 0x013ec4b8
 extern char gEmptyString16[];                       // 0x01667bac
 extern void* gFn1675f58;                            // 0x01675f58
@@ -1430,9 +1427,9 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
         unsigned int nChannelMode = *pProperty->GetUInt();
         float fMode;
         if (nChannelMode == 4)
-            fMode = g_1470f1c;
+            fMode = 2.0f;
         else if (nChannelMode == 5)
-            fMode = g_13eb95c;
+            fMode = 3.0f;
         else
             fMode = 1.0f;
         pAudioSystem->SetProperty(0x435b383, fMode);
@@ -1444,9 +1441,9 @@ bool cSystemSubobject::Init(EA::CommandLine* pCommandLine)
         else if (pCommandLine->FindSwitch(L"stereo", false, 0, 0) != -1)
             pAudioSystem->SetProperty(0x435b383, 1.0f);
         else if (pCommandLine->FindSwitch(L"4.0", false, 0, 0) != -1)
-            pAudioSystem->SetProperty(0x435b383, g_1470f1c);
+            pAudioSystem->SetProperty(0x435b383, 2.0f);
         else if (pCommandLine->FindSwitch(L"5.1", false, 0, 0) != -1)
-            pAudioSystem->SetProperty(0x435b383, g_13eb95c);
+            pAudioSystem->SetProperty(0x435b383, 3.0f);
     }
 
     if (pCommandLine->FindSwitch(L"silent", false, 0, 0) != -1)
@@ -1750,14 +1747,14 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         if (!pCurve->mbFlag1 && fDistance > pCurve->mf04)
             return false;
 
-        float fGain = g_1485720;
+        float fGain = 1.0f;
         pConfig->GetFloat(0x2406a047, &fGain);
-        float fOutputScale = g_1485720;
+        float fOutputScale = 1.0f;
         pConfig->GetFloat(0x25df0108, &fOutputScale);
 
         float fValue;
         if (pCurve->mf08 > fDistance || fGain == 0.0f) {
-            fValue = g_1485720;
+            fValue = 1.0f;
         } else if (fDistance > pCurve->mf04) {
             fValue = 0.0f;
         } else {
@@ -1769,7 +1766,7 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
         pCurve->mf0c = fValue * fOutputScale;
     }
 
-    pCurve->mf10 = g_1485720;
+    pCurve->mf10 = 1.0f;
     pConfig->GetFloat(0x393f7f7d, &pCurve->mf10);
     pCurve->mn1c = 1;
     pConfig->GetInt(0xd9ec19d6, &pCurve->mn1c);
