@@ -56,4 +56,3 @@ extern "C" int __cdecl FUN_0113eda0(int a4)
     memcpy((void*)((int)(a4)), (const void*)(t1014), (unsigned int)((int)28));
     return (int)(t1009);
 }
-
