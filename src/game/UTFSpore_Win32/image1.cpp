@@ -6,6 +6,7 @@
 
 #include <math.h>
 #include <new>
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  FUN_00951330(void*);              // MultiHeapObject::operator_delete
@@ -106,7 +107,7 @@ static __forceinline void DrawTiling(Cr::ImageDrawable* d, Cr::Target2D* t, cons
 {
     if (d->mnTiling == 2) {
         float inner[4]; float uv[4];
-        inner[0] = 1.0f / 3.0f; inner[1] = 1.0f / 3.0f; inner[2] = 2.0f / 3.0f; inner[3] = 2.0f / 3.0f;
+        inner[0] = (1.0f / 3.0f); inner[1] = (1.0f / 3.0f); inner[2] = (2.0f / 3.0f); inner[3] = (2.0f / 3.0f);
         uv[0] = 0.0f; uv[1] = 0.0f; uv[2] = 1.0f; uv[3] = 1.0f;
         DrawImage9Slice(t, dst, uv, d->mpImage, inner, d->mfScale, d->mfScale);
     } else if (d->mnTiling == 1) {
@@ -201,7 +202,7 @@ void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* r
                     float a = (sh.mSaturation / R) * (1.0f - ((i - cx) * (i - cx) + (j - cy) * (j - cy)) / norm) + sh.mSmoothness;
                     if (0.0f > a) a = 0.0f;
                     else if (a > 1.0f) a = 1.0f;
-                    unsigned int ai = (unsigned int)(a * 255.0f + 0.5f);
+                    unsigned int ai = (unsigned int)X87RoundToInt64(a * 255.0f);
                     t->SetColor((ai << 24) + rgb);
                     DrawTiling(this, t, d, ex);
                 }

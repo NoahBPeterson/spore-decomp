@@ -48,8 +48,7 @@ byte      class_addlist(t_class* c, void* fn);                        // 0x00a47
 byte      class_addanything(t_class* c, void* fn);                    // 0x00a47f90
 bool      class_sethelpsymbol(t_class* c, t_symbol name);             // 0x00a47fc0
 void*     pd_new(t_class* c);                                         // 0x00a49390
-void*     inlet_new(void* owner, void* owner2, t_symbol s, t_symbol s2,
-                    t_symbol s3, t_symbol s4);                        // 0x00a49740
+void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2);  // 0x00a49740
 t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s);      // 0x00a4e0b0
 void      canvas_rminlet(t_glist* g, t_inlet* i);                     // 0x00a4d440
 void      canvas_rmoutlet(t_glist* g, t_outlet* o);                   // 0x00a4d610
@@ -59,7 +58,7 @@ void*     atom_vectorgensym(t_symbol* out, int argc, t_atom* argv);   // 0x00a46
 void      inlet_setempty(t_inlet* i, t_symbol s);                     // 0x00a49720
 void      outlet_setempty(t_outlet* o, t_symbol s);                   // 0x00a49d10
 void*     vinlet_new(int argc, t_atom* argv);                         // 0x00a613c0
-void*     voutlet_new(int argc, t_atom* argv);                        // 0x00a61610
+void*     voutlet_new(t_symbol s, int argc, t_atom* argv);            // 0x00a61610
 void      vinlet_list(void* x, t_symbol s, int argc, t_atom* argv);   // 0x00a614b0
 void      vinlet_anything(void* x, t_symbol s, int argc, t_atom* argv); // 0x00a614e0
 void      voutlet_list(void* x, t_symbol s, int argc, t_atom* argv);  // 0x00a61730
@@ -107,14 +106,14 @@ byte vinlet_setup(void)
 
 // @ 0x00a61610
 namespace Eapd {
-void* voutlet_new(int argc, t_atom* argv)
+void* voutlet_new(t_symbol, int argc, t_atom* argv)
 {
     TX* x = (TX*)pd_new(gpOutletClass);
     if (x != 0) {
         void* cur = EA::Audio::Eapd::canvas_getcurrent();
         *(void**)((char*)x + 0x28) = cur;
         *(void**)((char*)x + 0x2c) = canvas_addoutlet((t_glist*)cur, x, gEmptySymbol);
-        void* in = inlet_new(x, x, gEmptySymbol, gEmptySymbol, gEmptySymbol, gEmptySymbol);
+        void* in = inlet_new(x, x, gEmptySymbol, gEmptySymbol);
         if (argc != 0) {
             t_symbol s;
             atom_vectorgensym(&s, argc, argv);

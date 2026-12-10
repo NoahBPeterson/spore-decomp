@@ -394,7 +394,7 @@ void binbuf_text(t_binbuf* b, const char* text, int sz)
                         if (digit)
                             type = 5;
                         else
-                            type = expo ? -1 : 6;
+                            type = expo ? 6 : -1;
                     }
                     else if (type == 5) {
                         if (expo)
@@ -849,6 +849,8 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
         }
         if (target == 0)
             continue;
+        if (!n)
+            break;
 
         /* one message */
         {
@@ -940,7 +942,7 @@ void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78
                         pd_list(target, s_list, nargs, savbuf);
                 }
                 else if (savbuf->a_type == A_SYMBOL)
-                    pd_typedmess(target, savbuf[1].a_w.w_symbol, nargs - 1, savbuf + 1);
+                    pd_typedmess(target, savbuf->a_w.w_symbol, nargs - 1, savbuf + 1);
             }
             gEvalBuf = savbuf;
             if (!n)
