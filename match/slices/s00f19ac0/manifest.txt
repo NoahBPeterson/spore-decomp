@@ -1,0 +1,1 @@
+slices/s00f19ac0/s00f19ac0.cpp  ?Remove@cScenarioPlayProgressBar_s00f1_9ac0@@QAEXPAUProgressEntry_s00f1_9ac0@@PAUMover_s00f1_9ac0@@@Z  00f19ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
