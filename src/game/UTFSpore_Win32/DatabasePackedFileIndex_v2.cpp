@@ -68,7 +68,12 @@ extern void* sub_9215c0(void*);                     // RBTreeDecrement  (cdecl)
 extern void* sub_921580(void*);                     // RBTreeIncrement  (cdecl)
 extern void  sub_921880(void*, void*);              // RBTreeErase      (cdecl)
 extern void  sub_f47380(void*);                     // allocator deallocate (cdecl)
-extern void  sub_9a9600(void*);                     // rbtree nuke subtree
+struct RbNukeOps {
+    void DoNukeSubtree(void* node);                 // 0x009a9600 (rbtree nuke subtree)
+};
+struct PoolAllocInit {
+    void Init(EA::Allocator::ICoreAllocator* alloc, int count, int size);   // 0x00925f30
+};
 extern void  __fastcall sub_6be890(void*, int, void*, const void*); // lowerBound (set, out, key)
 extern void  __fastcall sub_8dae70(void*, int, void*, void*);       // Erase (set, out next, node)
 typedef unsigned int   u32;
@@ -379,7 +384,10 @@ void FUN_006bf2c0(void*, void*, void*)
 // @ 0x006bf370
 EA::ResourceMan::PFIndexModifiable::PFIndexModifiable(EA::Allocator::ICoreAllocator * allocator)
 {
-    // TODO(partial): constructor.
+    // TODO(partial): constructor. Retail: set mpAllocator, init the embedded pool (0x80 nodes of 0x30 bytes),
+    // then set up the empty items hash map (bucket array 0x154df28, 1 bucket, load factors 1.0 / 2.0).
+    mpAllocator = allocator;
+    reinterpret_cast<PoolAllocInit*>(mPoolAllocator)->Init(allocator, 0x80, 0x30);
     return;
 }
 
@@ -580,7 +588,7 @@ void HoleTable::FUN_006bff10(HoleTable* other)
     HoleNode* n = *(HoleNode**)(o + 0x14);
     char* p = o + 8;
     while (n) {
-        sub_9a9600(*(void**)n);
+        reinterpret_cast<RbNukeOps*>(p)->DoNukeSubtree(*(void**)n);
         HoleNode* nxt = *(HoleNode**)((char*)n + 4);
         sub_f47380(n);
         n = nxt;
