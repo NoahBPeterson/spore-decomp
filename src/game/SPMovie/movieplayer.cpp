@@ -6,6 +6,8 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* FUN_011e7910(int a, void* b, int c, int d, int e, int f);
+extern "C" void FUN_00b1fbf0();   // 0x00b1fbf0
+extern "C" char g_1491d80[];      // 0x01491d80
 extern "C" char  FUN_011ea7d0(const char* path);
 extern "C" unsigned long long FUN_011ea850(const char* path);
 #include <intrin.h>
@@ -197,7 +199,7 @@ class Stream
     void SetOffset(int off);                               // 0x011e6cd0
     int  GetOffset();                                      // 0x011e69c0
     void SetFilter(int off, void* fn, void* ctx);          // 0x011e7950
-    void* CreateReadRequest(void* a);                      // 0x011e79f0
+    void* CreateReadRequest();                      // 0x011e79f0
     int  QueueMem(void* buf, int size, void* fn, void* ctx); // 0x011e6aa0
     int  QueueFile(const char* path, int off, int hi, void* fn, void* ctx);  // 0x011e69d0
 };
@@ -213,8 +215,8 @@ class AsyncOp_s00fc_a300
     int  OpenPath(const char* path, int, int, int, int);   // 0x011e8a40
     void Run(void* a);                                     // 0x011e8740
     int  Wait();                                           // 0x011e8770
-    void Read(int f, void* buf, int a, int b, int size, int c, int d, int e);   // 0x011e8820
-    void Finish(int f, int a);                             // 0x011e89e0
+    void Read(int f, void* buf, int a, int b, int size, int c, int d, int e, int g);   // 0x011e8820
+    void Finish(int f, int a, int b, int c);                             // 0x011e89e0
     void Delete();                                         // 0x011e8530
 };
 }
@@ -399,7 +401,7 @@ class MovieDecoder_s00fc_b210
     void SetVideoStream(Stream_s00fc_b210* s);                // 0x00fc91e0
     void SetAudioStream(Stream_s00fc_b210* s, uint32_t id);   // 0x00fc91f0
     void VideoDecodeThreadFcn(Stream_s00fc_b210* s);          // 0x00fc9210
-    void PrepareDecoder(int* a, int b, int c, int d, int e, int f,
+    void PrepareDecoder(int a, int b, int c, int d, int e, int f,
                         int g, int h, int i);      // 0x00fc9310
     void Shutdown();                               // 0x00fc96d0
     void Destroy();                                // 0x00fc97a0
@@ -433,10 +435,11 @@ class MovieRenderer_s00fc_b210
     int32_t         mState;           // +0x4c
 
     MovieRenderer_s00fc_b210* Ctor(ICoreAllocator_s00fc_b210* allocator);      // 0x00fcbc70
-    void  Configure(void* fn, void* ctx);                // 0x00fcbcf0
-    void  ConfigureAudio(void* fn, void* ctx);           // 0x00fcbd10
+    __declspec(noinline) void  Configure(void* fn, void* ctx);                // 0x00fcbcf0
+    __declspec(noinline) void  ConfigureAudio(void* fn, void* ctx);           // 0x00fcbd10
+    __declspec(noinline) void  SetAudioRenderer(void* r);                     // 0x00fc91b0 (same bytes as MovieDecoder::SetAudioFilter)
     void  Prepare(void* a, void* b, void* c, void* d);   // 0x00fcbd30
-    float GetVideoDelay();                               // 0x00fcbe60
+    __declspec(noinline) float GetVideoDelay();                               // 0x00fcbe60
     void  PlayVideo();                                   // 0x00fcbe90
     __declspec(noinline) void PauseVideo();             // 0x00fcbec0
     __declspec(noinline) void ResumeVideo();                               // 0x00fcbef0
@@ -639,6 +642,23 @@ class EventLogger
 }
 namespace rw {
 namespace movie {
+struct IMovieSourceA
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual int  v0c();      // +0x0c
+};
+struct IMovieSourceB
+{
+    virtual void v00();
+    virtual void v04();
+    virtual int  v08(int a); // +0x08
+};
+}
+}
+namespace rw {
+namespace movie {
 class MoviePlayer_s00fc_b210
 { public:
     ICoreAllocator_s00fc_b210* mAllocator;                 // +0x00
@@ -719,6 +739,7 @@ class MoviePlayer_s00fc_b210
 namespace rw {
 namespace movie {
 void FUN_00fc9650();                   // video-render callback
+void DecodeVideoFrame();               // 0x00fc9670 (rw::movie::DecodeVideoFrame(VideoRenderable*, MovieDecoder*))
 }
 }
 namespace rw {
@@ -908,9 +929,9 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         ((rw::core::filesys::Stream*)mAudioStream)->SetOffset(0);
         int off = ((rw::core::filesys::Stream*)mAudioStream)->GetOffset();
         ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off, mStreamerAudioFilterFunc, 0);
-        mAudioNullStream = ((rw::core::filesys::Stream*)mAudioStream)->CreateReadRequest(0);
-        int off2 = ((rw::core::filesys::Stream*)mAudioStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off2, (void*)0x00b1fbf0, 0);
+        mAudioNullStream = ((rw::core::filesys::Stream*)mAudioStream)->CreateReadRequest();
+        int off2 = ((rw::core::filesys::Stream*)mAudioNullStream)->GetOffset();
+        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off2, (void*)FUN_00b1fbf0, 0);
 
         rw::movie::StreamContext* sc = &mAudioStreamingContext;
         sc->mStreamEnd = 0;
@@ -924,13 +945,13 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         else {
             rw::core::filesys::AsyncOp_s00fc_a300 op;
             op.OpenPath(mAudioFilePath, 0, 0, 0, 0);
-            op.Run((void*)0x01491d80);
+            op.Run((void*)g_1491d80);
             int f = op.Wait();
             mAudioPreloadBuffer = mAllocator->Alloc(mAudioFilePathSize, "Audio Preload Buffer", 1, 4, 0);
-            op.Read(f, mAudioPreloadBuffer, 0, 0, mAudioFilePathSize, 0, 0, 0);
-            op.Run((void*)0x01491d80);
-            op.Finish(f, 0);
-            op.Run((void*)0x01491d80);
+            op.Read(f, mAudioPreloadBuffer, 0, 0, mAudioFilePathSize, 0, 0, 0, 0);
+            op.Run((void*)g_1491d80);
+            op.Finish(f, 0, 0, 0);
+            op.Run((void*)g_1491d80);
             mAudioStreamRequestId = ((rw::core::filesys::Stream*)mAudioStream)->QueueMem(mAudioPreloadBuffer,
                                                                       mAudioFilePathSize,
                                                                       mStreamerParseFunc, sc);
@@ -946,53 +967,53 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(off, mStreamerVideoFilterFunc, 0);
 
         if (mAudioStreamRequestId == 0 && mStreamerAudioFilterFunc != 0) {
-            mAudioStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest(0);
-            int o = ((rw::core::filesys::Stream*)mVideoStream)->GetOffset();
+            mAudioStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
+            int o = ((rw::core::filesys::Stream*)mAudioStream)->GetOffset();
             ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o, mStreamerAudioFilterFunc, 0);
         }
         if (mDataCallbackFunc != 0 && mStreamerDataFilterFunc != 0) {
-            mDataStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest(0);
-            int o = ((rw::core::filesys::Stream*)mVideoStream)->GetOffset();
+            mDataStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
+            int o = ((rw::core::filesys::Stream*)mDataStream)->GetOffset();
             ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o, mStreamerDataFilterFunc, 0);
         }
-        mNullStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest(0);
-        int o2 = ((rw::core::filesys::Stream*)mVideoStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o2, (void*)0x00b1fbf0, 0);
+        mNullStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
+        int o2 = ((rw::core::filesys::Stream*)mNullStream)->GetOffset();
+        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o2, (void*)FUN_00b1fbf0, 0);
 
         rw::movie::StreamContext* vc = &mVideoStreamingContext;
         vc->mStreamEnd = 0;
-        vc->mFileLength = mVideoFilePathSize;
+        vc->mFileLength = mVideoDataSize;
         vc->mBytesSoFar = 0;
 
         if (!mPreloadVideoFile) {
             if (mAudioStreamRequestId == 0) {
                 mAudioStreamRequestId = ((rw::core::filesys::Stream*)mVideoStream)->QueueFile(mVideoFilePath,
-                                                                          mVideoFilePathOffset,
-                                                                          0, mStreamerParseFunc, vc);
+                                                                          mVideoFilePathSize,
+                                                                          mVideoFilePathOffset, mStreamerParseFunc, vc);
             }
             else {
-                ((rw::core::filesys::Stream*)mVideoStream)->QueueFile(mVideoFilePath, mVideoFilePathOffset, 0,
+                ((rw::core::filesys::Stream*)mVideoStream)->QueueFile(mVideoFilePath, mVideoFilePathSize, mVideoFilePathOffset,
                                                    mStreamerParseFunc, vc);
             }
         }
         else {
             rw::core::filesys::AsyncOp_s00fc_a300 op;
             op.OpenPath(mVideoFilePath, 0, 0, 0, 0);
-            op.Run((void*)0x01491d80);
+            op.Run((void*)g_1491d80);
             int f = op.Wait();
-            mVideoPreloadBuffer = mAllocator->Alloc(mVideoFilePathSize, "Video Preload Buffer", 1, 4, 0);
-            op.Read(f, mVideoPreloadBuffer, 0, 0, mVideoFilePathSize, 0, 0, 0);
-            op.Run((void*)0x01491d80);
-            op.Finish(f, 0);
-            op.Run((void*)0x01491d80);
+            mVideoPreloadBuffer = mAllocator->Alloc(mVideoDataSize, "Video Preload Buffer", 1, 4, 0);
+            op.Read(f, mVideoPreloadBuffer, 0, 0, mVideoDataSize, mVideoDataSizeHi, 0, 0, 0);
+            op.Run((void*)g_1491d80);
+            op.Finish(f, 0, 0, 0);
+            op.Run((void*)g_1491d80);
             if (mAudioStreamRequestId == 0) {
                 mAudioStreamRequestId = ((rw::core::filesys::Stream*)mVideoStream)->QueueMem(mVideoPreloadBuffer,
-                                                                          mVideoFilePathSize,
+                                                                          mVideoDataSize,
                                                                           mStreamerParseFunc, vc);
                 op.Delete();
             }
             else {
-                ((rw::core::filesys::Stream*)mVideoStream)->QueueMem(mVideoPreloadBuffer, mVideoFilePathSize,
+                ((rw::core::filesys::Stream*)mVideoStream)->QueueMem(mVideoPreloadBuffer, mVideoDataSize,
                                                   mStreamerParseFunc, vc);
                 op.Delete();
             }
@@ -1006,9 +1027,9 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         int off = ((rw::core::filesys::Stream*)mSubtitleStream)->GetOffset();
         ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(off, mStreamerSubtitleFilterFunc,
                                               mStreamerSubtitleFilterContext);
-        mSubtitleNullStream = ((rw::core::filesys::Stream*)mSubtitleStream)->CreateReadRequest(0);
-        int o = ((rw::core::filesys::Stream*)mSubtitleStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(o, (void*)0x00b1fbf0, 0);
+        mSubtitleNullStream = ((rw::core::filesys::Stream*)mSubtitleStream)->CreateReadRequest();
+        int o = ((rw::core::filesys::Stream*)mSubtitleNullStream)->GetOffset();
+        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(o, (void*)FUN_00b1fbf0, 0);
 
         rw::movie::StreamContext* sc = &mSubtitleStreamingContext;
         sc->mStreamEnd = 0;
@@ -1018,14 +1039,14 @@ void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
         if (mPreloadSubtitleFile) {
             rw::core::filesys::AsyncOp_s00fc_a300 op;
             op.OpenPath(mSubtitleFilePath, 0, 0, 0, 0);
-            op.Run((void*)0x01491d80);
+            op.Run((void*)g_1491d80);
             int f = op.Wait();
             mSubtitlePreloadBuffer = mAllocator->Alloc(mSubtitleFilePathSize,
                                                        "Subtitle Preload Buffer", 1, 4, 0);
-            op.Read(f, mSubtitlePreloadBuffer, 0, 0, mSubtitleFilePathSize, 0, 0, 0);
-            op.Run((void*)0x01491d80);
-            op.Finish(f, 0);
-            op.Run((void*)0x01491d80);
+            op.Read(f, mSubtitlePreloadBuffer, 0, 0, mSubtitleFilePathSize, 0, 0, 0, 0);
+            op.Run((void*)g_1491d80);
+            op.Finish(f, 0, 0, 0);
+            op.Run((void*)g_1491d80);
             ((rw::core::filesys::Stream*)mSubtitleStream)->QueueMem(mSubtitlePreloadBuffer, mSubtitleFilePathSize,
                                                  mStreamerParseFunc, sc);
             op.Delete();
@@ -1430,7 +1451,7 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
 
         if (mVideoStream != 0)
         {
-            mMovieDecoder->SetVideoFilter(mStreamerVideoFilterFunc);
+            mMovieDecoder->SetVideoFilter((void*)mVideoFilterCtx);
             rw::movie::FUN_00fcbce0(mMovieRenderer, (void*)mRenderCallbackCtx);
             mMovieDecoder->SetVideoStream(mVideoStream);
         }
@@ -1441,7 +1462,8 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         ++mNumberAudioTracks;
         mMovieDecoder->SetAudioFilter((void*)mAudioFilterCtx);
         mMovieDecoder->SetAudioStream(mAudioStream, mAudioStreamRequestId);
-        mMovieRenderer->Configure((void*)rw::movie::FUN_00fc9650, (void*)mMovieDecoder);
+        mMovieRenderer->SetAudioRenderer((void*)mSubtitleCallbackCtx);
+        mMovieRenderer->Configure((void*)rw::movie::FUN_00fc9650, (void*)mAudioFilterCtx);
     }
 
     if (mSubtitleStream != 0)
@@ -1469,6 +1491,25 @@ bool rw::movie::MoviePlayer_s00fc_b210::PreparePlayer(int flag)
         }
     }
 
+    int rate = ((IMovieSourceA*)mVideoFilterCtx)->v0c();
+    int fmt = ((IMovieSourceB*)mRenderCallbackCtx)->v08(rate);
+    if (mIsAVIFile)
+        mMovieDecoder->PrepareDecoder((int)mWidth, (int)mHeight, (int)mTotalFrames,
+                                      (int)mAVIPCMWaveFormat.nSamplesPerSec,
+                                      (int)mAVIPCMWaveFormat.nChannels,
+                                      (int)mAVIPCMWaveFormat.wBitsPerSample,
+                                      (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
+    else
+        mMovieDecoder->PrepareDecoder((int)mWidth, (int)mHeight, (int)mTotalFrames, 0, 0, 0,
+                                      (int)mVideoDecodeThreadProcessor, (int)mNumVideoRenderables, fmt);
+    mMovieRenderer->ConfigureAudio((void*)rw::movie::DecodeVideoFrame, (void*)mMovieDecoder);
+    if (mIsAVIFile && mAudioStream != 0)
+        mMovieRenderer->Prepare((void*)mWidth, (void*)mHeight, (void*)mAVIPCMWaveFormat.nSamplesPerSec,
+                                (void*)mAVIPCMWaveFormat.nChannels);
+    else
+        mMovieRenderer->Prepare((void*)mWidth, (void*)mHeight, 0, 0);
+    mVideoRenderingDelay = mMovieRenderer->GetVideoDelay();
+    mState = 2;
     return true;
 }
 
