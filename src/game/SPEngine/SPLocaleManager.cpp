@@ -114,6 +114,8 @@ public:
 namespace Locale {
 void Init();                                                       // 0x00883730
 int GetLocaleInfoString(int a, int b, wchar_t* out, int n, const void* locale); // 0x00880910
+void GetLocaleInfoInt(const wchar_t* name, const wchar_t* data);   // 0x00881220
+bool SetLocale(const void* state, int a, int b);                   // 0x00882b30
 bool CompareLocaleIds(int* a, int* b, char c);                     // 0x0087fd10
 }  // namespace Locale
 
@@ -682,12 +684,142 @@ LocaleManagerDtorView::LocaleManagerDtorView()
 {
 }
 
+namespace SP {
+class cStringManager {
+public:
+    cStringManager();                                              // 0x006b6d10
+    char mOpaque[0x2c];
+};
+}
+// retail data: the locale tables and command line switch names
+extern "C" const wchar_t g_13f5a7c[];
+extern "C" const wchar_t g_13f8d84[];
+extern "C" const wchar_t g_13f8d98[];
+extern "C" const wchar_t g_1403d78[];
+extern "C" const wchar_t g_1403dec[];
+extern "C" const wchar_t g_1403df0[];
+extern "C" const wchar_t g_1403e00[];
+extern "C" const wchar_t g_1403fc8[];
+extern "C" const wchar_t g_14040e0[];
+extern "C" const wchar_t g_14042a0[];
+extern "C" const wchar_t g_14043c0[];
+extern "C" const wchar_t g_1404578[];
+extern "C" const wchar_t g_14046c0[];
+extern "C" const wchar_t g_1404878[];
+extern "C" const wchar_t g_1404980[];
+extern "C" const wchar_t g_1404b40[];
+extern "C" const wchar_t g_1404c50[];
+extern "C" const wchar_t g_1404e68[];
+extern "C" const wchar_t g_1404f98[];
+extern "C" const wchar_t g_1405078[];
+extern "C" const wchar_t g_1405190[];
+extern "C" const wchar_t g_1405358[];
+extern "C" const wchar_t g_1405498[];
+extern "C" const wchar_t g_1405678[];
+extern "C" const wchar_t g_1405790[];
+extern "C" const wchar_t g_1405970[];
+extern "C" const wchar_t g_1405a90[];
+extern "C" const wchar_t g_1405c68[];
+extern "C" const wchar_t g_1405d88[];
+extern "C" const wchar_t g_1405f98[];
+extern "C" const wchar_t g_14060b8[];
+extern "C" const wchar_t g_1406298[];
+extern "C" const wchar_t g_14063b8[];
+extern "C" const wchar_t g_14065a8[];
+extern "C" const wchar_t g_14066c8[];
+extern "C" const wchar_t g_14068f8[];
+extern "C" const wchar_t g_1406a20[];
+extern "C" const wchar_t g_1406c40[];
+extern "C" const wchar_t g_1406d68[];
+extern "C" const wchar_t g_1406f98[];
+extern "C" const wchar_t g_14070c0[];
+extern "C" const wchar_t g_14072d0[];
+extern "C" const wchar_t g_14073e8[];
+extern "C" const wchar_t g_14075c0[];
+extern "C" const wchar_t g_14076d8[];
+extern "C" const wchar_t g_14078c0[];
+extern "C" const wchar_t g_14079e0[];
+extern "C" const wchar_t g_1407bc0[];
+extern "C" const wchar_t g_1407ce8[];
+extern "C" const wchar_t g_1407e18[];
+extern "C" const wchar_t g_1408030[];
+extern "C" const wchar_t g_1408180[];
+extern "C" char g_152d97c[];                                    // EA::Locale's current locale
+extern "C" void __cdecl FUN_0067e070(void* pStringManager);        // publishes the string manager
+extern "C" bool __cdecl FUN_006aba80(const wchar_t* key, void* out); // reads a registry string
+
 // @ 0x006964c0
 namespace SP {
 bool cLocaleManager::Init(void* pCommandLine, void* pUnknown)
 {
-    (void)pCommandLine;
     (void)pUnknown;
+    EA::CommandLine* cmd = static_cast<EA::CommandLine*>(pCommandLine);
+
+    if (cmd->FindSwitch(g_1408180, false, 0, 0) != -1)
+        field9 = true;
+    fieldA = false;
+    if (cmd->FindSwitch(g_13f8d98, false, 0, 0) != -1)
+        fieldA = true;
+    if (cmd->FindSwitch(g_13f8d84, false, 0, 0) != -1)
+        fieldA = false;
+
+    mpStringManager = new ("App/cStringManager", 0, 0, 0, 0) cStringManager();
+    FUN_0067e070(mpStringManager);
+    EA::Locale::Init();
+
+    // the locale-format tables registered with EA::Locale (language data, country data)
+    EA::Locale::GetLocaleInfoInt(g_1407e18, g_1408030);
+    EA::Locale::GetLocaleInfoInt(g_1407e18, g_1407ce8);
+    EA::Locale::GetLocaleInfoInt(g_14079e0, g_1407bc0);
+    EA::Locale::GetLocaleInfoInt(g_14076d8, g_14078c0);
+    EA::Locale::GetLocaleInfoInt(g_14073e8, g_14075c0);
+    EA::Locale::GetLocaleInfoInt(g_14070c0, g_14072d0);
+    EA::Locale::GetLocaleInfoInt(g_1406d68, g_1406f98);
+    EA::Locale::GetLocaleInfoInt(g_1406a20, g_1406c40);
+    EA::Locale::GetLocaleInfoInt(g_14066c8, g_14068f8);
+    EA::Locale::GetLocaleInfoInt(g_14063b8, g_14065a8);
+    EA::Locale::GetLocaleInfoInt(g_14060b8, g_1406298);
+    EA::Locale::GetLocaleInfoInt(g_1405d88, g_1405f98);
+    EA::Locale::GetLocaleInfoInt(g_1405a90, g_1405c68);
+    EA::Locale::GetLocaleInfoInt(g_1405790, g_1405970);
+    EA::Locale::GetLocaleInfoInt(g_1405498, g_1405678);
+    EA::Locale::GetLocaleInfoInt(g_1405190, g_1405358);
+    EA::Locale::GetLocaleInfoInt(g_1404f98, g_1405078);
+    EA::Locale::GetLocaleInfoInt(g_1404c50, g_1404e68);
+    EA::Locale::GetLocaleInfoInt(g_1404980, g_1404b40);
+    EA::Locale::GetLocaleInfoInt(g_14046c0, g_1404878);
+    EA::Locale::GetLocaleInfoInt(g_14043c0, g_1404578);
+    EA::Locale::GetLocaleInfoInt(g_14040e0, g_14042a0);
+    EA::Locale::GetLocaleInfoInt(g_1403e00, g_1403fc8);
+
+    eastl::WStr w;
+    w.mpBegin = w.mpEnd = gEmptyString16;
+    w.mpCapacity = gEmptyString16 + 1;
+    typedef eastl::basic_string<wchar_t, eastl::allocator> WString;
+
+    if (cmd->FindSwitch(g_1403df0, false, reinterpret_cast<WString*>(&w), 0) != -1) {
+        FixedString16 id(w.mpBegin);
+        mbInit = ApplyLocaleId(id);
+    } else if (cmd->FindSwitch(g_1403dec, false, reinterpret_cast<WString*>(&w), 0) != -1) {
+        mbInit = SetFromMatch(w);
+    } else if (FUN_006aba80(g_1403d78, &w)) {
+        FixedString16 id(w.mpBegin);
+        mbInit = ApplyLocaleId(id);
+    }
+
+    if (!mbInit) {
+        if (EA::Locale::SetLocale(g_152d97c, 0, 0)) {
+            wchar_t buf[0x80];
+            if (EA::Locale::GetLocaleInfoString(2, 0, buf, 0x80, g_152d97c) != -1) {
+                FixedString16 id(buf);
+                mbInit = ApplyLocaleId(id);
+            }
+        }
+    }
+    if (!mbInit) {
+        FixedString16 id(g_13f5a7c);
+        mbInit = ApplyLocaleId(id);
+    }
     return mbInit;
 }
 

@@ -12,3 +12,7 @@
 006ad270 97 RegList::ReleaseAll: complete; mutex guard/EH shape differs; difftest PASS after fixing the RegList layout (4 bytes padding before the Mutex: it is at +0x120, not +0x11c) flags: /O2 /MD /Gy /EHsc /TP /GS-
 006ad350 111 RegList::Reset: complete; guard/EH shape differs; difftest WEAK after fixing the RegList layout (Mutex at +0x120, not +0x11c) flags: /O2 /MD /Gy /EHsc /TP /GS-
 006ad410 280 regalloc: RegList::Add: complete; retail holds the lock target in edi, the found flag at [esp+0x13] and the best index in edx; ours uses ebp/ebx for the counters and re-reads v.mpBegin; loop-head npad order and the empty-list early exit (`jmp` to the epilogue) differ (354 vs 358). Moving the empty-list test to an early return made it worse; difftest WEAK after the RegList layout fix (Mutex at +0x120) flags: /O2 /MD /Gy /EHsc /TP /GS-
+006abf20 13 schedule: complete (reader acquire of the writer-preference spin lock)
+006abfa0 9 schedule: complete (writer acquire, ticket then compare-exchange)
+006adb40 12 frame: complete (registry constructor with the two vtable stores, the hash table at +0xc, the spin lock at +0x48); exception frame/state numbering differs
+006adc90 54 frame: complete (new registry published to the global, owner notified through vtable slot 0x64, three caches resized); retail has an exception frame around the allocation

@@ -460,12 +460,12 @@ void ClsF4A0::Reset()
 }
 
 // @ 0x0068f4e0
-extern "C" void JobThreadDestruct(cJobThread* p)
+extern "C" void __fastcall JobThreadDestruct(cJobThread* p)
 {
-    (void)p->mThread;
-    p->mSemaphore.~Semaphore();
+    p->mThread.~Thread();
     p->JobWaitNode::mpNext = 0;
     p->JobWaitNode::mpPrev = 0;
+    p->mSemaphore.~Semaphore();
 }
 
 // @ 0x0068f540
@@ -1188,11 +1188,65 @@ void WaitingList::DoInsertValue(cJob** position, cJob* const& value)
     }
 }
 
+struct JobThreadBeginView : public EA::Thread::Thread {
+    void* Begin(int (__cdecl* fn)(void*), void* arg, const void* params, void* wrapper); // 0x00922f30
+    void* GetThreadId() const;                                                           // 0x00922a80
+};
+extern "C" void* __cdecl FUN_00922920();                    // EA::Thread::Thread::GetGlobalRunnableFunctionUserWrapper
+extern "C" cJobThread* __fastcall FUN_0068f600(void* mem);   // cJobThread constructor
+extern "C" char g_1667bac[];                                // empty eastl string storage (two bytes)
+
+struct JobThreadName {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    JobThreadName() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+    ~JobThreadName() { if (mpCapacity - mpBegin > 1 && mpBegin) EADeallocate(mpBegin); }
+    JobThreadName& sprintf(const char* fmt, ...);        // 0x00472fe0
+    JobThreadName& append_sprintf(const char* fmt, ...); // 0x005f9450
+};
+
 // @ 0x00690da0
 cJobThread* cJobManager::CreateJobThread(unsigned int affinity, bool a, int b)
 {
-    (void)affinity; (void)a; (void)b;
-    return 0;
+    cJobThread* thread = 0;
+    void* mem = EAAllocate(sizeof(cJobThread), "App/cJobManager/cJobThread", 0, 0, 0, 0);
+    if (mem)
+        thread = FUN_0068f600(mem);
+    if (thread == 0)
+        return 0;
+    thread->mpJobManager = this;
+    thread->mAffinity = affinity;
+    thread->mCurrentPriority = 0x80000000;
+    thread->mCurrentJob = 0;
+    thread->mbExit = false;
+    MutexScopedLock lock(&mMutex);
+    AppendTail(&mThreads.mAnchor, static_cast<JobThreadNode*>(thread));
+    if (a) {
+        JobThreadBeginView* t = static_cast<JobThreadBeginView*>(&thread->mThread);
+        t->Begin(&cJobManager::ThreadRun, thread, 0, FUN_00922920());
+        JobThreadName name;
+        int count = -1;
+        for (intrusive_list_node* it = mThreads.mAnchor.mpNext; ; it = it->mpNext) {
+            ++count;
+            if (it == &mThreads.mAnchor) break;
+        }
+        name.sprintf("Job Thread %d", count - 1);
+        if (affinity != 0x80000000)
+            name.append_sprintf(", p=%d", b);
+        t->SetName(name.mpBegin);
+        thread->mThreadId = t->GetThreadId();
+    } else {
+        thread->mThreadId = EA::Thread::GetThreadId();
+    }
+    unsigned int used = 0;
+    for (intrusive_list_node* it = mThreads.mAnchor.mpNext; it != &mThreads.mAnchor; it = it->mpNext) {
+        cJobThread* t = static_cast<cJobThread*>(static_cast<JobThreadNode*>(it));
+        if (t->mThreadId != 0)
+            used |= t->mAffinity;
+    }
+    mValidAffinities = used;
+    return thread;
 }
 
 // @ 0x00690f60
@@ -1236,6 +1290,49 @@ void cJobManager::FailJob(cJobData& job)
 // @ 0x006910a0
 void cJobManager::FailNonRunnableJobs()
 {
+    intrusive_list_node failed;
+    failed.mpPrev = &failed;
+    failed.mpNext = &failed;
+
+    // waiting jobs whose affinity no thread can run
+    intrusive_list_node* pWaiting = &mJobs[SP::kJobStatusWaiting].mAnchor;
+    for (intrusive_list_node* it = pWaiting->mpNext; it != pWaiting; ) {
+        intrusive_list_node* pNode = it;
+        it = it->mpNext;
+        if ((mValidAffinities & static_cast<cJobData*>(pNode)->mThreadAffinity) == 0) {
+            UnlinkNode(pNode);
+            AppendTail(&failed, pNode);
+        }
+    }
+
+    // with no valid affinity at all, ready jobs cannot run either
+    if (mValidAffinities == 0) {
+        intrusive_list_node* pReady = &mJobs[SP::kJobStatusReady].mAnchor;
+        for (intrusive_list_node* it = pReady->mpNext; it != pReady; ) {
+            intrusive_list_node* pNode = it;
+            it = it->mpNext;
+            UnlinkNode(pNode);
+            AppendTail(&failed, pNode);
+        }
+    }
+
+    // ready lists of affinities no thread serves
+    unsigned int unserved = ~mValidAffinities;
+    while (unserved != 0) {
+        unsigned int idx = EA::GetHighestBitPowerOf2(unserved);
+        intrusive_list_node* pList = &mReadyList[idx].mAnchor;
+        unserved &= ~(1u << idx);
+        for (intrusive_list_node* it = pList->mpNext; it != pList; ) {
+            intrusive_list_node* pNode = it;
+            it = it->mpNext;
+            UnlinkNode(pNode);
+            AppendTail(&failed, pNode);
+        }
+    }
+
+    while (!IsListEmpty(&failed))
+        FailJob(*static_cast<cJobData*>(failed.mpNext));
+    ClearList(&failed);
 }
 
 // @ 0x00691260

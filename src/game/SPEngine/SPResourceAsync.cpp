@@ -6,6 +6,7 @@
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+#include "SP/cAsyncResourceManager.h"
 #include <intrin.h>
 #include <string.h>
 
@@ -411,9 +412,47 @@ ResKeyNode_6ae660* ResKeyPool_6ae660::AllocNode(const ResKeyValue_6ae660& value)
 void FUN_006ae880()
 {}
 
+extern "C" void F_921880(void* node, void* anchor);   // 0x921880 RBTreeErase
+extern "C" const unsigned int g_1409448;               // mutex timeout
+struct JobCancelView { bool Cancel(bool wait); };      // 0x00692400 SP::cJob::Cancel
+
 // @ 0x006ae940
-void FUN_006ae940()
-{}
+// Cancels every outstanding request: pops the map's first entry under the lock, then cancels its job outside it.
+void __fastcall FUN_006ae940(SP::cAsyncResourceManager* self)
+{
+    AsyncTree* tree = (AsyncTree*)((char*)self + 0x40);
+    bool empty;
+    do {
+        SP::cJob* job = 0;
+        self->mMutex.Lock(g_1409448);
+        empty = (tree->mCount == 0);
+        if (!empty) {
+            SP::cAsyncResourceRequest* req = (SP::cAsyncResourceRequest*)tree->mpCurrent->mpValue;
+            SP::cJob* j = *(SP::cJob**)req->mFutureResource;
+            if (j) {
+                j->AddRef();
+                job = j;
+            }
+            AsyncNode* node = tree->mpCurrent;
+            --tree->mCount;
+            F_921580(node);
+            F_921880(node, &tree->mpRoot);
+            if (node->mpValue)
+                ((SP::cAsyncResourceRequest*)node->mpValue)->Release();
+            if ((void*)node >= tree->mpPoolBegin && (void*)node < tree->mpPoolEnd) {
+                *(AsyncNode**)node = tree->mpFree;
+                tree->mpFree = node;
+            } else {
+                ea_dealloc(node);
+            }
+        }
+        self->mMutex.Unlock();
+        if (job) {
+            ((JobCancelView*)job)->Cancel(true);
+            job->Release();
+        }
+    } while (!empty);
+}
 
 // @ 0x006aea90
 void FUN_006aea90()

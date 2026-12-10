@@ -30,7 +30,14 @@ using rw::graphics::Camera;
 extern float g_tanScaleA;                    // 0x0153c7a8
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 extern float g_defaultLod;                   // 0x0010000f
-extern void g_UpdateTransforms_body();       // 0x007c4940 body
+extern "C" void FUN_0045df90(float* out, const float* in, float* det);   // 0x0045df90 rw::math::fpu::Inverse<float>
+extern "C" void FUN_0045eac0(float* out, const float* a, const float* b); // 0x0045eac0 4x4 multiply
+extern "C" void FUN_011e1ff2(float* out, const float* a, const float* b); // 0x011e1ff2 MatrixMultiply
+extern "C" void FUN_011e1fec(float* out, const float* in);               // 0x011e1fec MatrixTranspose
+extern "C" float g_16f8b10[16];   // 0x016f8b10 device view matrix
+extern "C" float g_16f8be0[16];   // 0x016f8be0 device view-projection matrix
+extern "C" float g_16f8c70[16];   // 0x016f8c70 its transpose
+extern "C" float g_16f90d0[16];   // 0x016f90d0 device projection matrix
 extern void* DefaultCameraInit_00761380();   // 0x00761380
 extern float g_identityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
@@ -67,6 +74,8 @@ struct cViewerOps : public cViewer {
     void SetBasisPtr(void* basis); // 0x007c4d00
     void SetCameraToWorldFromBasis(float* p); // 0x007c4d20
     void CopyFromViewer(cViewerOps* src); // 0x007c5240
+    void BuildProjection(float* dst);   // 0x007c42a0
+    bool RebuildDeviceMatrices();       // 0x007c43e0
 };
 
 struct VBi {
@@ -424,8 +433,18 @@ void SP::cViewer::GetCameraRotationInfo(cSPMatrix3* out) const
 }
 
 // @ 0x007c3de0
+// Rigid inverse of src's rotation/translation, merged into dst (fourth column of each row is kept).
 void FUN_007c3de0(void* a, void* b)
-{ (void)a; (void)b; }
+{
+    float* d = (float*)a;
+    const float* s = (const float*)b;
+    d[0] = s[0];  d[1] = s[4];  d[2] = s[8];
+    d[4] = s[1];  d[5] = s[5];  d[6] = s[9];
+    d[8] = s[2];  d[9] = s[6];  d[10] = s[10];
+    d[12] = -(s[14] * s[2] + s[13] * s[1] + s[12] * s[0]);
+    d[13] = -(s[14] * s[6] + s[13] * s[5] + s[12] * s[4]);
+    d[14] = -(s[14] * s[10] + s[13] * s[9] + s[12] * s[8]);
+}
 
 // @ 0x007c3f70
 SP::cViewer::cViewer()
@@ -511,8 +530,29 @@ void FUN_007c42a0(void* a, void* b)
 { (void)a; (void)b; }
 
 // @ 0x007c43e0
-void FUN_007c43e0(void* a)
-{ (void)a; }
+bool cViewerOps::RebuildDeviceMatrices()
+{
+    float local[16];
+    const float* cam = (const float*)mCamera;
+    for (int i = 0; i < 16; ++i)
+        local[i] = cam[i];
+
+    FUN_007c3de0(g_16f8b10, local);
+
+    g_16f8b10[0] = -g_16f8b10[0];
+    g_16f8b10[4] = -g_16f8b10[4];
+    g_16f8b10[8] = -g_16f8b10[8];
+    g_16f8b10[12] = -g_16f8b10[12];
+    g_16f8b10[3] = 0.0f;
+    g_16f8b10[7] = 0.0f;
+    g_16f8b10[11] = 0.0f;
+    g_16f8b10[15] = 1.0f;
+
+    BuildProjection(g_16f90d0);
+    FUN_011e1ff2(g_16f8be0, g_16f8b10, g_16f90d0);
+    FUN_011e1fec(g_16f8c70, g_16f8be0);
+    return true;
+}
 
 // @ 0x007c4510
 void FUN_007c4510(void* a)
@@ -532,7 +572,27 @@ void FUN_007c4900(void* a, void* b, void* c)
 
 // @ 0x007c4940
 __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
-{ g_UpdateTransforms_body(); }
+{
+    struct M16 { float f[16]; };
+    M16 tmp;
+    float det;
+
+    FUN_0045df90(tmp.f, (const float*)this, &det);
+    *(M16*)&mWorldToCameraTransform = tmp;
+
+    ((cViewerOps*)this)->BuildProjection((float*)&mCameraToClipTransform);
+
+    float* c = (float*)&mCameraToClipTransform;
+    rw::math::fpu::Vector4Template<float, 0> save = mCameraToClipTransform.yAxis;
+    mCameraToClipTransform.yAxis = mCameraToClipTransform.zAxis;
+    mCameraToClipTransform.zAxis = save;
+
+    FUN_0045eac0(tmp.f, (const float*)&mWorldToCameraTransform, c);
+    *(M16*)&mWorldToClipTransform = tmp;
+
+    FUN_0045df90(tmp.f, (const float*)&mWorldToClipTransform, &det);
+    *(M16*)&mClipToWorldTransform = tmp;
+}
 
 static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsigned short y,
                                              unsigned short w, unsigned short h)

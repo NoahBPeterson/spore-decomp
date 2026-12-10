@@ -5,3 +5,6 @@
 007c4dd0 428 cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
 007c50b0 425 cViewer::Copy; emitted size differs from original range (no similar-size symbol)
 007c5240 275 cViewer::CopyFrom; SIMD 4x4 copy + reciprocal schedule differs [equiv: PASS 1200 valid, 100% cov]
+007c3de0 - other: rigid 4x4 inverse written scalar (same writes as retail: the 12 rotation/translation floats, w column untouched); retail does it with shufps/mulps on whole rows, ours uses x87 loads and scalar SSE
+007c43e0 - schedule: complete (copy camera matrix, rigid inverse into g_16f8b10, negate column 0, w column 0/0/0/1, projection into g_16f90d0, multiply, transpose, return true); retail keeps the camera copy in movaps registers and ours schedules the xorps negations differently
+007c4940 - schedule: complete (inverse of camera-to-world, projection, swap rows 1 and 2 of the projection, world-to-clip multiply, clip-to-world inverse); retail swaps the rows through movss/mov pairs and keeps a larger frame
