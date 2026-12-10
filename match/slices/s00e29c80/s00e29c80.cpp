@@ -291,7 +291,16 @@ void cSPUINewProgressBar::Update(float progress, int amount)
             }
         }
 
-        SoundSet sound = (mfCachedProgress > progress) ? gSoundBackward : gSoundForward;
+        SoundSet sound;
+        if (mfCachedProgress > progress) {
+            sound.mId = gSoundBackward.mId;
+            sound.mB = gSoundBackward.mB;
+            sound.mC = gSoundBackward.mC;
+        } else {
+            sound.mId = gSoundForward.mId;
+            sound.mB = gSoundForward.mB;
+            sound.mC = gSoundForward.mC;
+        }
         IAudioSystem* audio = GetSystemAT();
         KillSetiEffects(sound.mId, audio ? audio->Slot20() : 0);
         mfCachedProgress = progress;

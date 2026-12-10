@@ -75,8 +75,8 @@ struct TribeUI {
     Window* FindWindowByID(int id);                                  // 0xe012b0 ret 4
 };
 struct Ornament : RCObj {
-    Ornament* Ctor(void* buf, const void* name);                     // 0xe28a10 ret 8
-    void Post();                                                     // 0xe29c80
+    Ornament* FUN_00e28a10(void* buf, const void* name);             // 0xe28a10 ret 8
+    void FUN_00e29c80();                                             // 0xe29c80
 };
 struct ModeStrategy : RefA {
     ModeStrategy* Ctor();                                            // 0xe31320
@@ -91,12 +91,12 @@ struct PropList { bool GetDescription(u32 id); };                    // 0x6a25a0
 struct Swatch : RefA {
     Swatch* Ctor();                                                  // 0x5f6bd0
     void Init(void* a, Window* w, int b, int c, int d, int e, int f);   // 0x5f4f80 ret 0x1c
-    void F2240(int v);                                               // 0x5f2240 ret 4
-    void F2250(int v);                                               // 0x5f2250 ret 4
+    void FUN_005f2240(int v);                                        // 0x5f2240 ret 4
+    void FUN_005f2250(int v);                                        // 0x5f2250 ret 4
     void F2d00(u32 id, int v);                                       // 0x5f2d00 ret 8
 };
 struct SwatchMgr { Swatch* CreateSwatch(Swatch* proto); };           // 0x5f0ca0 ret 4
-SwatchMgr* SwatchManager();                                          // 0x401020
+SwatchMgr* FUN_00401020();                                           // 0x401020
 struct TribeData { void* Fn(int idx); };
 struct Tribe { TribeData* GetThing(int); };                          // 0xc8e820 ret 4
 struct Orn2 : RefA {
@@ -136,11 +136,12 @@ struct UIHelper {
     void Fn(int a, int b);   // 0xce9e20 ret 8
 };
 
+struct Mat9 { float m[9]; };
 struct Xform {
     u16 a, b;
     float pos[3];
     float scale;
-    float m[9];
+    Mat9 m;
 };
 struct XVec {
     Xform* b; Xform* e; Xform* c;
@@ -159,7 +160,7 @@ void* GetRenderer();                                                 // 0x67de00
 extern u32 g_msgIds[10];       // 0x1476be4
 extern PropList* g_appProps;   // 0x15fd918
 extern Vec3 g_xfPos;           // 0x169b0f0
-extern float g_xfMat[9];       // 0x169b13c
+extern Mat9 g_xfMat;           // 0x169b13c
 extern char g_uiSetupArg[];   // 0x157ecc8
 extern char g_ornName[];      // 0x1476b68
 
@@ -192,10 +193,10 @@ struct TribeDisplay : DispBase, IHandler {
     UIHelper* helperB;     // +0x4f4
 
     void MakeTribeIcons();   // 0xccd8a0
-    // @ 0x00ccdd70
-    void Activate();
+    void Activate();  // 0x00ccdd70
 };
 
+// @ 0x00ccdd70
 void TribeDisplay::Activate()
 {
     Server* srv = GetServer();
@@ -243,9 +244,9 @@ void TribeDisplay::Activate()
 
         Ornament* o = 0;
         void* m2 = op_new(0x38, "Simulator", 0, 0, 0, 0);
-        if (m2) o = ((Ornament*)m2)->Ctor(buf, g_ornName);
+        if (m2) o = ((Ornament*)m2)->FUN_00e28a10(buf, g_ornName);
         SetC<Ornament>(ornament, o);
-        if (ornament) ornament->Post();
+        if (ornament) ornament->FUN_00e29c80();
     }
 
     // mode strategy
@@ -294,13 +295,13 @@ void TribeDisplay::Activate()
 
         void* smem = op_new(0x17c, "UI", 0, 0, 0, 0);
         Swatch* sw = smem ? ((Swatch*)smem)->Ctor() : 0;
-        Swatch* made = SwatchManager()->CreateSwatch(sw);
+        Swatch* made = FUN_00401020()->CreateSwatch(sw);
         SetA<Swatch>(swatch, made);
 
         swatch->Init((char*)td + 0x504, swatchWin, 1, 1, 2, 0, -1);
         V1<void, int>(swatch, 0x2c, 1);
-        swatch->F2240(1);
-        swatch->F2250(0);
+        swatch->FUN_005f2240(1);
+        swatch->FUN_005f2250(0);
         swatch->F2d00(0x2481de5, 1);
     } else {
         Window* a = ui->FindWindowByID(0x4da6498);
@@ -348,7 +349,7 @@ void TribeDisplay::Activate()
         if (s.vec.b == s.vec.e) s.vec.Resize(0x28);
         for (u32 i = 0; i < (u32)(s.vec.e - s.vec.b); ++i) {
             Xform* t = &s.vec.b[i];
-            for (int j = 0; j < 9; ++j) t->m[j] = g_xfMat[j];
+            t->m = g_xfMat;
             t->scale = 1.0f;
             t->pos[0] = g_xfPos.x; t->pos[1] = g_xfPos.y; t->pos[2] = g_xfPos.z;
             t->a = 0;

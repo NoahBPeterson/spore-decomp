@@ -198,7 +198,7 @@ struct cSPGameDataUFO {
     void  SetNPCToolIndexed(void* pTool, int index);
     char  Initialize();
     char  vtableSlot40Wrapper(int arg);
-    void  SetFacing(const Vector3* pFacing);
+    void  SetFacing(const Vector3* pFacing, const Vector3* pUp);  // 0x00c3aa40 (ret 8)
     float GetContextScale();
 };
 struct FnB183F0 { char __thiscall f(int arg); };   // 0x00b183f0 cGameData::vtableSlot40 (ret 4)
@@ -624,10 +624,10 @@ char cSPGameDataUFO::vtableSlot40Wrapper(int arg)
 // the pre-refactor source had these swapped.  Renamed here for readability only.
 // =============================================================================================
 // @ 0x00c3aa40
-void cSPGameDataUFO::SetFacing(const Vector3* pFacing)
+void cSPGameDataUFO::SetFacing(const Vector3* pFacing, const Vector3* pUp)
 {
     Vector3 basis;
-    FUN_0059aed0(&basis, (void*)0x015731b0, &mDestination);
+    FUN_0059aed0(&basis, (void*)0x015731b0, (void*)pUp);
 
     float invLen = 1.0f / sqrtf(pFacing->x * pFacing->x +
                                 pFacing->y * pFacing->y +

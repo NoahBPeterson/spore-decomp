@@ -260,11 +260,11 @@ struct cReservationGrid {
     float       mGridMin;        // +0x1304
     float       mGridAvg;        // +0x1308
 
-    u32   RCoordFromPos(cVector3 pos);                              // 0x00cc7080
+    u32   RCoordFromPos(const cVector3& pos);                              // 0x00cc7080
     float ComputeGridSpread(float& a, float& b, float& c, u32 res); // 0x00cc7240
     float ComputeGridResolution(float a, float b);                  // 0x00cc7830
-    void  PosFromRCoord(cVector3& out, u32 rcoord);                 // 0x00cc78f0
-    u32   GetClosestInRVector(const ReservedMap& map, cVector3 pos); // 0x00cc79d0
+    cVector3* PosFromRCoord(cVector3& out, u32 rcoord);                 // 0x00cc78f0
+    u32   GetClosestInRVector(const ReservedMap& map, const cVector3& pos); // 0x00cc79d0
     ~cReservationGrid();                                            // 0x00cc7c50
     cReservationGrid();                                             // 0x00cc7e10
 };
@@ -299,7 +299,7 @@ inline s64 RoundToInt64(float f)
 // ===========================================================================
 // @ 0x00cc7080
 // ===========================================================================
-u32 cReservationGrid::RCoordFromPos(cVector3 pos)
+u32 cReservationGrid::RCoordFromPos(const cVector3& pos)
 {
     u32 res = mGridRes;
     float fRes = (float)(int)res;
@@ -307,35 +307,35 @@ u32 cReservationGrid::RCoordFromPos(cVector3 pos)
     float f0 = pos.x;
     float f1 = pos.y;
     float f2 = pos.z;
-    float a0 = (f0 < 0.0f) ? -f0 : f0;
-    float a1 = (f1 < 0.0f) ? -f1 : f1;
-    float a2 = (f2 < 0.0f) ? -f2 : f2;
+    float a0 = fabsf(f0);
+    float a1 = fabsf(f1);
+    float a2 = fabsf(f2);
 
-    u32 uX;
-    u32 uY;
+    int uX;
+    int uY;
     int face;
     if (a2 >= a0 && a2 >= a1)
     {
-        uX = (u32)((f0 / f2 + 1.0f) * fHalf);
-        uY = (u32)((f1 / a2 + 1.0f) * fHalf);
+        uX = (int)((f0 / f2 + 1.0f) * fHalf);
+        uY = (int)((f1 / a2 + 1.0f) * fHalf);
         face = (f2 < 0.0f) ? 1 : 0;
     }
     else if (a0 >= a1)
     {
-        uX = (u32)((f1 / f0 + 1.0f) * fHalf);
-        uY = (u32)((f2 / a0 + 1.0f) * fHalf);
+        uX = (int)((f1 / f0 + 1.0f) * fHalf);
+        uY = (int)((f2 / a0 + 1.0f) * fHalf);
         face = (f0 < 0.0f) ? 3 : 2;
     }
     else
     {
-        uX = (u32)((f2 / f1 + 1.0f) * fHalf);
-        uY = (u32)((f0 / a1 + 1.0f) * fHalf);
+        uX = (int)((f2 / f1 + 1.0f) * fHalf);
+        uY = (int)((f0 / a1 + 1.0f) * fHalf);
         face = (f1 < 0.0f) ? 5 : 4;
     }
 
-    if (uX == res)
+    if (uX == (int)res)
         --uX;
-    if (uY == res)
+    if (uY == (int)res)
         --uY;
 
     return ((uX & 0x1fff) + face * 0x2000) * 0x10000 + (uY & 0xffff);
@@ -344,7 +344,7 @@ u32 cReservationGrid::RCoordFromPos(cVector3 pos)
 // ===========================================================================
 // @ 0x00cc78f0
 // ===========================================================================
-void cReservationGrid::PosFromRCoord(cVector3& out, u32 rcoord)
+__declspec(noinline) cVector3* cReservationGrid::PosFromRCoord(cVector3& out, u32 rcoord)
 {
     float inv = 1.0f / (float)(int)mGridRes;
     float f1 = ((float)(rcoord & 0xffff) + 0.5f) * inv * 2.0f - 1.0f;
@@ -355,12 +355,13 @@ void cReservationGrid::PosFromRCoord(cVector3& out, u32 rcoord)
     out[axis[0]] = negs * f2;
     out[axis[1]] = s * f1;
     out[axis[2]] = negs;
+    return &out;
 }
 
 // ===========================================================================
 // @ 0x00cc79d0
 // ===========================================================================
-u32 cReservationGrid::GetClosestInRVector(const ReservedMap& map, cVector3 pos)
+u32 cReservationGrid::GetClosestInRVector(const ReservedMap& map, const cVector3& pos)
 {
     ReservedPair* it  = map.mpBegin;
     ReservedPair* end = map.mpEnd;
@@ -372,9 +373,8 @@ u32 cReservationGrid::GetClosestInRVector(const ReservedMap& map, cVector3 pos)
     {
         u32 key = it->mKey;
         cVector3 v;
-        PosFromRCoord(v, key);
         cVector3 surface;
-        PlanetModel()->DirectionToSurfacePosition(v, surface);
+        PlanetModel()->DirectionToSurfacePosition(*PosFromRCoord(v, key), surface);
         float dx = surface.x - pos.x;
         float dy = surface.y - pos.y;
         float dz = surface.z - pos.z;
