@@ -1,0 +1,11 @@
+{
+  "SP::cEmpire": {
+    "extra_methods": [
+      {
+        "decl": "bool IsPlayerCurrentStar()",
+        "va": "00c308b0",
+        "evidence": "retail 0x00c308b0 (byte-exact, SPGonzago/SPEmpire.cpp) compares the star manager's current-star id with the empire id at +0x84 (mPoliticalID); the dev PDB has no method of that name"
+      }
+    ]
+  }
+}

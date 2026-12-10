@@ -264,6 +264,7 @@ class cSPPlayModeUI : public EA::UTFWin::IWinProc /* +0x0 */, public EA::RefCoun
   // virtual int Release();                                               // slot 2, (no retail slot) (declared above)
   virtual int GetRefCount() const;                                       // slot 3, (no retail slot), inherited from EA::RefCountVTemplate<int>
 
+  void AttachWinProc();                                                  // 0x00634b10
   void Update(unsigned int);                                             // 0x00634c80
   EA::UTFWin::IWindow * FindPlayModeUIWindow(unsigned int);              // 0x00634dc0
   EA::UTFWin::IWindow * FindEditorUIWindow(unsigned int);                // 0x00634e40
@@ -287,6 +288,7 @@ class cSPPlayModeUI : public EA::UTFWin::IWinProc /* +0x0 */, public EA::RefCoun
   void SetUIGroupVisible(unsigned int, bool);                            // 0x00635760
   void SetEditorUIGroupVisible(unsigned int, bool);                      // 0x00635790
   void ToggleUIGroup(unsigned int, bool);                                // 0x006357c0
+  void SetCheckButtonSelected(unsigned int, bool);                       // 0x00635810
   bool IsCheckButtonSelected(unsigned int);                              // 0x00635850
   bool IsUIGroupEnabled(unsigned int);                                   // 0x00635890
   bool Init(SP::cAppModeEditorBase *, SP::cSPPlayMode *);                // 0x006358c0
