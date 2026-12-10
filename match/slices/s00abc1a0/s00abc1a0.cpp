@@ -7,6 +7,7 @@ extern "C" char g_1459844[];
 extern "C" char g_14599e8[];
 
 #include <intrin.h>
+#include <xmmintrin.h>
 // descriptor serialisation (read/write), vector<0x0c> helpers, an AnalysisInfo-list container,
 // and a couple of component vtable ctors/dtors.
 //
@@ -90,6 +91,10 @@ struct Vec0C {
     void   erase(Elem0C* first, Elem0C* last);                       // 0x009e0480
 };
 
+// retail's abce20 / abce60 receive one more argument (the insert position) than they read
+extern "C" void* __cdecl FUN_00abce20(void* out, Elem0C* first, Elem0C* last, Elem0C* dst, Elem0C* extra); // 0x00abce20
+extern "C" void  __cdecl FUN_00abce60(Elem0C* dst, uint n, const Elem0C* value, Elem0C* extra);             // 0x00abce60
+
 // ---------------------------------------------------------------------------------------------
 // 0x00abc1a0 -- grow/reorder helper for a vector of 0x28-byte elements.
 struct E28 { uint d[10]; };
@@ -99,6 +104,8 @@ struct Tmp28 { uint d0; void* ptr4; uint pad8[2]; void* b10; void* e14; void* c1
 struct Vec28 {
     E28* mpBegin; E28* mpEnd; E28* mpCapacity;
     void grow(uint index);
+    void InsertN(E28* pos, uint n, const E28* val);   // 0x00abbf70 ret 0xc
+    E28* Erase(E28* first, E28* last);                // 0x00abbf20 ret 8
 };
 // @ 0x00abc1a0
 void Vec28::grow(uint index)
@@ -107,14 +114,14 @@ void Vec28::grow(uint index)
     if (index > (uint)count) {
         Tmp28 work;
         work.b10 = 0; work.e14 = 0; work.c18 = 0;
-        FUN_00abbf70(mpEnd, index - (uint)count, &work);
-        if (work.ptr4 != 0) {
-            if (*((uint*)work.ptr4 - 1) != 0)
-                EA_FREE(work.ptr4);
+        InsertN(mpEnd, index - (uint)count, (const E28*)&work);
+        if (work.b10 != 0) {
+            if (*((uint*)work.b10 - 1) != 0)
+                EA_FREE(work.b10);
         }
         return;
     }
-    FUN_00abbf20((E28*)((char*)mpBegin + index * 0x28), mpEnd);
+    Erase((E28*)((char*)mpBegin + index * 0x28), mpEnd);
 }
 
 // =============================================================================================
@@ -166,11 +173,30 @@ void ReadDesc(void* io, void* unused, uint* out)
 // =============================================================================================
 // The descriptor component object (this in ecx). Its layout is read directly from the
 // disassembly; only the fields the slice touches are named.
+struct FloatVec { float* mpBegin; float* mpEnd; float* mpCap; };
+struct Vec3Vec  { Elem0C* mpBegin; Elem0C* mpEnd; Elem0C* mpCap; };
+// the descriptor record ReadDesc fills (only the fields Update reads)
+struct DDesc {
+    char    pad00[8];
+    uint8   mKind;           // +0x08
+    char    pad09[3];
+    uint    mFlags;          // +0x0c
+    Vec3Vec mPosCurve;       // +0x10
+    char    pad1c[8];
+    FloatVec mScaleCurve;    // +0x24 (3 pointers)
+    char    pad30[8];
+    FloatVec mFadeCurve;     // +0x38
+    char    pad44[8];
+    float   mF4c;            // +0x4c
+    float   mF50;            // +0x50
+    float   mDist;           // +0x54
+    float   mFadeDiv;        // +0x58
+};
 struct D {
     void*  mVtbl00;      // +0x00
     void*  mVtbl04;      // +0x04
     uint8  mFlag08;      // +0x08  (mask byte)
-    void*  mDesc0c;      // +0x0c  (owning descriptor)
+    DDesc* mDesc0c;      // +0x0c  (owning descriptor)
     void*  mParam10;     // +0x10
     void*  mRes14;       // +0x14  (external resource object)
     uint8  mFlag18;      // +0x18
@@ -286,34 +312,34 @@ void D::Activate(int)
     void* res = mRes14;
     if (res == 0)
         return;
-    if (mFlag19 == 0)
-        return;
-    char* d = (char*)mDesc0c;
-    EmbedRec r;
-    r.f04 = 0; r.f05 = 0; r.f06 = 0; r.f0c = 0xffffffff; r.f10 = 0xffffffff; r.f14 = 0;
-    r.f04 = *(uint8*)(d + 8);
-    r.f06 = *(uint16*)(d + 0x68);
-    r.f0c = *(uint*)(d + 0x60);
-    r.f10 = *(uint*)(d + 0x64);
-    r.f14 = (uint)(d + 0x6c);
-    char* out = (char*)this + 0x1c;
-    if (!(*(bool(__thiscall**)(void*, EmbedRec*, char*))(*(uint*)res + 0x64))(res, &r, out))
-        return;
-    d = (char*)mDesc0c;
-    float xmm0 = *(float*)(d + 0x4c);
-    float xmm1;
-    if (xmm0 > 0.0f)
-        xmm1 = DAT_01485720 / xmm0;
-    else
-        xmm1 = 0.0f;
-    mRate24 = xmm1;
-    float v = *(float*)(d + 0x50) * xmm1;
-    mVal20 = -v;
-    uint fl = *(uint*)(d + 0xc);
-    if (((fl >> 3) & 1) != 0) {
-        void* r2 = mRes14;
-        uint h = *(uint*)out;
-        (*(void(__thiscall**)(void*, uint, int))(*(uint*)r2 + 0x6c))(r2, h, 1);
+    if (mFlag19 != 0) {
+        char* d = (char*)mDesc0c;
+        EmbedRec r;
+        r.f04 = 0; r.f05 = 0; r.f06 = 0; r.f0c = 0xffffffff; r.f10 = 0xffffffff; r.f14 = 0;
+        r.f04 = *(uint8*)(d + 8);
+        r.f06 = *(uint16*)(d + 0x68);
+        r.f0c = *(uint*)(d + 0x60);
+        r.f10 = *(uint*)(d + 0x64);
+        r.f14 = (uint)(d + 0x6c);
+        char* out = (char*)this + 0x1c;
+        if ((*(bool(__thiscall**)(void*, EmbedRec*, char*))(*(uint*)res + 0x64))(res, &r, out)) {
+            d = (char*)mDesc0c;
+            float xmm0 = *(float*)(d + 0x4c);
+            float xmm1;
+            if (xmm0 > 0.0f)
+                xmm1 = DAT_01485720 / xmm0;
+            else
+                xmm1 = 0.0f;
+            mRate24 = xmm1;
+            float v = *(float*)(d + 0x50) * xmm1;
+            mVal20 = -v;
+            uint fl = *(uint*)(d + 0xc);
+            if (((fl >> 3) & 1) != 0) {
+                void* r2 = mRes14;
+                uint h = *(uint*)out;
+                (*(void(__thiscall**)(void*, uint, int))(*(uint*)r2 + 0x6c))(r2, h, 1);
+            }
+        }
     }
     mFlag18 = 1;
 }
@@ -348,69 +374,66 @@ bool D::OnParam(int msg, float* p, int)
 // =============================================================================================
 // 0x00abc650 -- per-frame descriptor update (curve sampling + render handle update).
 // @ 0x00abc650
-void D::Update(float dt, float b, float c)
+void D::Update(float dt, float t, float)
 {
-    char* s = (char*)this;
-    void* res = *(void**)(s + 0x14);
+    void* res = mRes14;
     if (res == 0)
         return;
-    int idx = *(int*)(s + 0x1c);
+    int idx = mIdx1c;
     if (idx < 0)
         return;
 
-    float cur = *(float*)(s + 0x24) * c + *(float*)(s + 0x20);
-    *(float*)(s + 0x20) = cur;
+    float cur = mRate24 * dt + mVal20;
+    mVal20 = cur;
     if (cur > DAT_01485720) {
-        char* d = *(char**)(s + 0xc);
-        if ((*(uint*)(d + 0xc) & 1) != 0) {
-            *(float*)(s + 0x20) = cur - DAT_01485720;
-        } else if ((*(uint*)(d + 0xc) & 2) != 0) {
-            *(float*)(s + 0x20) = DAT_01485720;
+        DDesc* d = mDesc0c;
+        if ((d->mFlags & 1) != 0) {
+            mVal20 = cur - DAT_01485720;
+        } else if (((d->mFlags >> 1) & 1) != 0) {
+            mVal20 = DAT_01485720;
         } else {
-            (*(void(__thiscall**)(void*, int))(*(uint*)s + 0xc))(s, 0);
+            (*(void(__thiscall**)(void*, int))(*(uint*)this + 0xc))(this, 0);
             return;
         }
-        if (((*(uint*)(d + 0xc) >> 4) & 1) != 0)
+        if (((d->mFlags >> 4) & 1) != 0)
             (*(void(__thiscall**)(void*, int, int))(*(uint*)res + 0x6c))(res, idx, 1);
     }
-    float u = *(float*)(s + 0x20);
-    if (u < 0.0f)
+    float u = mVal20;
+    if (0.0f > u)
         return;
 
-    char* d = *(char**)(s + 0xc);
-    // sample the +0x10 vector<0x0c> curve at u
+    // sample the position curve (vector of 3 floats) at u
     float vx, vy, vz;
     {
-        uint* pv = (uint*)(d + 0x10);
-        float* b0 = (float*)pv[0];
-        int n = (int)((pv[1] - pv[0]) >> 2) / 3 - 1;
+        Elem0C* b0 = mDesc0c->mPosCurve.mpBegin;
+        uint n = (uint)(mDesc0c->mPosCurve.mpEnd - b0) - 1;
         if (n == 0) {
-            vx = b0[0]; vy = b0[1]; vz = b0[2];
+            vx = b0->x; vy = b0->y; vz = (float&)b0->z;
         } else {
             float f = (float)n * u;
             int i = (int)f;
             float frac = f - (float)i;
-            float* e = (float*)((char*)b0 + (i * 3) * 4);
+            const float* e = (const float*)(b0 + i);
             if (frac > 0.0f) {
-                vx = (e[3] - e[0]) * frac + e[0];
-                vy = (e[4] - e[1]) * frac + e[1];
-                vz = (e[5] - e[2]) * frac + e[2];
+                vx = e[0] + (e[3] - e[0]) * frac;
+                vy = e[1] + (e[4] - e[1]) * frac;
+                vz = e[2] + (e[5] - e[2]) * frac;
             } else {
                 vx = e[0]; vy = e[1]; vz = e[2];
             }
         }
     }
-    float sx = *(float*)(s + 0x34) * vx;
-    float sy = *(float*)(s + 0x38) * vy;
-    float sz = *(float*)(s + 0x3c) * vz;
+    float vec[3];
+    vec[0] = mVec34 * vx;
+    vec[1] = mVec38 * vy;
+    vec[2] = mVec3c * vz;
 
-    // sample the +0x24 float curve at u
-    d = *(char**)(s + 0xc);
+    // sample the scale curve at u
     float q;
     {
-        char* cv = d + 0x24;
-        float* b0 = *(float**)cv;
-        int n = (int)((*(uint*)(cv + 4) - *(uint*)cv) >> 2) - 1;
+        DDesc* d = mDesc0c;
+        float* b0 = d->mScaleCurve.mpBegin;
+        uint n = (uint)(d->mScaleCurve.mpEnd - b0) - 1;
         if (n == 0) {
             q = b0[0];
         } else {
@@ -418,69 +441,53 @@ void D::Update(float dt, float b, float c)
             int i = (int)f;
             float frac = f - (float)i;
             if (frac > 0.0f)
-                q = (b0[i + 1] - b0[i]) * frac + b0[i];
+                q = b0[i] + (b0[i + 1] - b0[i]) * frac;
             else
                 q = b0[i];
         }
     }
-    float amt = (*(float*)(s + 0x2c) - *(float*)(s + 0x28)) * b + *(float*)(s + 0x28);
-    amt = amt * (*(float*)(s + 0x30) * q);
+    float amt = (mMax2c - mMin28) * t + mMin28;
+    amt = amt * (mScale30 * q);
 
-    d = *(char**)(s + 0xc);
-    float dist = *(float*)(d + 0x54);
-    float scale = amt;
-    if (dist > 0.0f) {
-        if (((*(uint*)(d + 0xc) >> 2) & 1) != 0) {
-            float* hp = *(float**)(s + 0x10);
-            float dx = hp[0x80 / 4] - *(float*)(s + 0x40);
-            float dy = hp[0x84 / 4] - *(float*)(s + 0x44);
-            float dz = hp[0x88 / 4] - *(float*)(s + 0x48);
-            float len = dx * dx + dy * dy + dz * dz;
-            float r = 0.0f;
-            if (len > 0.0f) {
-                // (x87 sqrt in retail)
-                r = len;
-            }
-            scale = amt;
-            (void)r;
+    DDesc* d = mDesc0c;
+    if (d->mDist > 0.0f) {
+        float m;
+        if (((d->mFlags >> 2) & 1) != 0) {
+            const float* hp = (const float*)mParam10;
+            float dx = hp[0x80 / 4] - mCur40;
+            float dy = hp[0x84 / 4] - mCur44;
+            float dz = hp[0x88 / 4] - mCur48;
+            m = _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(dx * dx + dy * dy + dz * dz)));
         } else {
             float pt[3];
-            pt[0] = *(float*)(s + 0x40);
-            pt[1] = *(float*)(s + 0x44);
-            pt[2] = *(float*)(s + 0x48);
-            FUN_00a9ae50(*(char**)(s + 0x10) + 0x1c, pt);
-            float dx = pt[0], dy = pt[1], dz = pt[2];
-            float len = dx * dx + dy * dy + dz * dz;
-            scale = amt;
-            (void)len;
+            pt[0] = mCur40;
+            pt[1] = mCur44;
+            pt[2] = mCur48;
+            FUN_00a9ae50((char*)mParam10 + 0x1c, pt);
+            m = pt[1] * pt[1] + pt[0] * pt[0];
         }
-        scale = amt * (DAT_01485720 / (dist * ((scale == amt) ? 1.0f : 1.0f)));
-        (void)scale;
+        amt = amt * (DAT_01485720 / (d->mDist * m + DAT_01485720));
     }
 
-    d = *(char**)(s + 0xc);
     float fade = DAT_01485720;
-    if (*(float*)(d + 0x58) > 0.0f) {
-        char* cv = d + 0x38;
-        float* b0 = *(float**)cv;
-        int n = (int)((*(uint*)(cv + 4) - *(uint*)cv) >> 2) - 1;
+    if (d->mFadeDiv > 0.0f) {
+        float* b0 = d->mFadeCurve.mpBegin;
+        uint n = (uint)(d->mFadeCurve.mpEnd - b0) - 1;
         float val;
         if (n == 0) {
             val = b0[0];
         } else {
-            float f = (float)n * u;
+            float f = (float)n * mVal20;
             int i = (int)f;
             float frac = f - (float)i;
             if (frac > 0.0f)
-                val = (b0[i + 1] - b0[i]) * frac + b0[i];
+                val = b0[i] + (b0[i + 1] - b0[i]) * frac;
             else
                 val = b0[i];
         }
-        fade = val / *(float*)(d + 0x58);
+        fade = val / mDesc0c->mFadeDiv;
     }
-    res = *(void**)(s + 0x14);
-    idx = *(int*)(s + 0x1c);
-    (*(void(__thiscall**)(void*, int, float, float, float))(*(uint*)res + 0x68))(res, idx, fade, amt, c);
+    (*(void(__thiscall**)(void*, int, float*, float, float))(*(uint*)mRes14 + 0x68))(mRes14, mIdx1c, vec, amt, fade);
 }
 
 // =============================================================================================
@@ -588,17 +595,20 @@ void* AList::Destroy(uint flags)
 void D::Accumulate(float* pos, uint* flags)
 {
     char* s = (char*)this;
-    *(float*)(s + 0x40) = pos[1];
-    *(float*)(s + 0x44) = pos[2];
-    *(float*)(s + 0x48) = pos[3];
+    // bit copies (retail moves integers; an x87 load would quiet a signalling NaN)
+    *(uint*)(s + 0x40) = ((uint*)pos)[1];
+    *(uint*)(s + 0x44) = ((uint*)pos)[2];
+    *(uint*)(s + 0x48) = ((uint*)pos)[3];
 
     if ((*(uint8*)flags & 2) != 0) {
         float m[9];
         float* src = (float*)flags;
         float x = *(float*)(s + 0x40), y = *(float*)(s + 0x44), z = *(float*)(s + 0x48);
         m[0] = src[0x20 / 4] * y + src[0x2c / 4] * z + src[0x14 / 4] * x;
-        m[1] = src[0x24 / 4] * y + src[0x18 / 4] * x + src[0x30 / 4] * z;
-        m[2] = src[0x28 / 4] * y + src[0x1c / 4] * x + src[0x34 / 4] * z;
+        float t1 = src[0x18 / 4] * x + src[0x24 / 4] * y;
+        m[1] = t1 + src[0x30 / 4] * z;
+        float t2 = src[0x1c / 4] * x + src[0x28 / 4] * y;
+        m[2] = t2 + src[0x34 / 4] * z;
         *(float*)(s + 0x40) = m[0];
         *(float*)(s + 0x44) = m[1];
         *(float*)(s + 0x48) = m[2];
@@ -688,55 +698,52 @@ void* Func_abced0(void* first, void* last, void* dst)
 // @ 0x00abcf00
 void Vec0C::insert(Elem0C* position, uint n, const Elem0C& value)
 {
-    uint used = (uint)((mpEnd - mpBegin) / 3);
-    if (n > used) {
-        uint oldSize = (uint)((mpEnd - mpBegin) / 3);
-        uint newCap = oldSize;
-        if ((mpBegin - (Elem0C*)0) == 0)
+    if (n > (uint)(mpCapacity - mpEnd)) {
+        // grow: new capacity is max(2 * size, 1), or size + n when larger
+        uint size = (uint)(mpEnd - mpBegin);
+        uint newCap = size * 2;
+        if (size == 0)
             newCap = 1;
-        uint need = oldSize + n;
-        if (newCap < need)
-            newCap = need;
+        if (newCap < size + n)
+            newCap = size + n;
         Elem0C* nb;
-        if (newCap) {
+        if (newCap)
             nb = (Elem0C*)EA_ALLOC(newCap * 0xc, sz_alloc_tag);
-        } else {
+        else
             nb = 0;
-        }
-        Elem0C* tailCount = mpEnd;
-        Elem0C* p = (Elem0C*)FUN_00ba7960(mpBegin, position, nb);
-        Elem0C* q = (Elem0C*)((char*)p + n * 0xc);
-        uint remain = (uint)(tailCount - position);
-        (void)remain;
+        Elem0C* mid = (Elem0C*)FUN_00ba7960(mpBegin, position, nb);
+        FUN_00abce60(mid, n, &value, position);
+        Elem0C* newEnd = (Elem0C*)FUN_00ba7960(position, mpEnd, mid + n);
         if (mpBegin && *((uint*)mpBegin - 1) != 0)
             EA_FREE(mpBegin);
         mpBegin = nb;
-        mpCapacity = (Elem0C*)((char*)nb + newCap * 0xc);
-        (void)p; (void)q;
+        mpEnd = newEnd;
+        mpCapacity = nb + newCap;
         return;
     }
     if (n == 0)
         return;
-    Elem0C v = value;
+    Elem0C temp = value;
     Elem0C* oldEnd = mpEnd;
+    Elem0C* scratch;
     uint tail = (uint)(oldEnd - position);
     if (n < tail) {
-        Elem0C* newEnd = oldEnd + n;
-        Func_abced0(position, oldEnd, newEnd);
+        FUN_00abce20(&scratch, oldEnd - n, oldEnd, oldEnd, position);
         mpEnd = mpEnd + n;
-        Fill0C(position, newEnd, &v);
+        Func_abced0(position, oldEnd - n, oldEnd);
+        Fill0C(position, position + n, &temp);
         return;
     }
     uint extra = n - tail;
-    Func_abce60(oldEnd, extra, &v);
-    mpEnd = mpEnd + extra;
-    Elem0C* p = position;
-    Elem0C* q = mpEnd;
-    while (p != q) {
-        *q = *p;
-        ++p; ++q;
+    Elem0C* d = oldEnd;
+    for (uint i = extra; i > 0; --i, ++d) {
+        if (d != 0)
+            *d = temp;
     }
-    Fill0C(position, oldEnd, &v);
+    mpEnd = mpEnd + extra;
+    FUN_00abce20(&scratch, position, oldEnd, mpEnd, position);
+    mpEnd = mpEnd + tail;
+    Fill0C(position, oldEnd, &temp);
 }
 
 // =============================================================================================
