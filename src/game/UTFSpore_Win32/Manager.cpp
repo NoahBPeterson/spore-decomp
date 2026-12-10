@@ -177,8 +177,8 @@ struct HashTable {
     void DoFreeNodes(void** pBucketArray, uint32 n);        // 0x008de7f0
     void** HashBase_Insert(void** ppResult, uint32* pKey, uint32 extra); // 0x008ded00
     EA::ResourceMan::WString* KeyNameOperatorIndex(EA::ResourceMan::Key* pKey); // 0x008e0eb0
-    void eraseNode1c(void* pOut, const void* pKey);         // 0x008e0f50
-    void eraseNode20(void* pOut, const void* pKey);         // 0x008e0fe0
+    void* eraseNode1c(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0f50
+    void* eraseNode20(void* pOut, uint8* pNode, uint8** pBucket);   // 0x008e0fe0
 };
 
 namespace eastl_shim {
@@ -1255,30 +1255,27 @@ EA::ResourceMan::WString* HashTable::KeyNameOperatorIndex(EA::ResourceMan::Key* 
 }
 
 // @ 0x008e0f50
-void HashTable::eraseNode1c(void* pOut, const void* pKey)
+void* HashTable::eraseNode1c(void* pOut, uint8* pNode, uint8** pBucket)
 {
-    uint8* pNode = *static_cast<uint8* const*>(pKey);
     uint8* pNext = *reinterpret_cast<uint8**>(pNode + 0x14);
 
     *static_cast<void**>(pOut) = pNext;
-    *reinterpret_cast<uint8**>(static_cast<uint8*>(pOut) + 4) =
-        *static_cast<uint8* const*>(pKey);
+    *reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4) = pBucket;
 
     if (pNext == 0) {
-        uint8** pSlot = reinterpret_cast<uint8**>(static_cast<uint8*>(pOut) + 4);
+        uint8*** pSlot = reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4);
         do {
-            *pSlot = *pSlot + 4;
-            pNext = **reinterpret_cast<uint8***>(pSlot);
+            *pSlot = *pSlot + 1;
+            pNext = **pSlot;
         } while (pNext == 0);
         *static_cast<void**>(pOut) = pNext;
     }
 
-    uint8* pBucket = *reinterpret_cast<uint8**>(*static_cast<uint8* const*>(pKey));
-    if (pBucket == pNode) {
-        *reinterpret_cast<uint8**>(*static_cast<uint8* const*>(pKey)) =
-            *reinterpret_cast<uint8**>(pNode + 0x14);
+    uint8* pHead = *pBucket;
+    if (pHead == pNode) {
+        *pBucket = *reinterpret_cast<uint8**>(pNode + 0x14);
     } else {
-        uint8* pPrev = pBucket;
+        uint8* pPrev = pHead;
         uint8* pCur = *reinterpret_cast<uint8**>(pPrev + 0x14);
         while (pCur != pNode) {
             pPrev = pCur;
@@ -1290,35 +1287,33 @@ void HashTable::eraseNode1c(void* pOut, const void* pKey)
     void* pStrBegin = *reinterpret_cast<void**>(pNode + 4);
     void* pStrEnd   = *reinterpret_cast<void**>(pNode + 0xc);
     FreeWStringBuffer(pStrBegin, pStrEnd);
+    CoreFreeRaw(mpAllocator, pNode, 0x18);
     --mnElementCount;
-    CoreFreeRaw(mpAllocator, pNode, 0x1c);
+    return pOut;
 }
 
 // @ 0x008e0fe0
-void HashTable::eraseNode20(void* pOut, const void* pKey)
+void* HashTable::eraseNode20(void* pOut, uint8* pNode, uint8** pBucket)
 {
-    uint8* pNode = *static_cast<uint8* const*>(pKey);
     uint8* pNext = *reinterpret_cast<uint8**>(pNode + 0x18);
 
     *static_cast<void**>(pOut) = pNext;
-    *reinterpret_cast<uint8**>(static_cast<uint8*>(pOut) + 4) =
-        *static_cast<uint8* const*>(pKey);
+    *reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4) = pBucket;
 
     if (pNext == 0) {
-        uint8** pSlot = reinterpret_cast<uint8**>(static_cast<uint8*>(pOut) + 4);
+        uint8*** pSlot = reinterpret_cast<uint8***>(static_cast<uint8*>(pOut) + 4);
         do {
-            *pSlot = *pSlot + 4;
-            pNext = **reinterpret_cast<uint8***>(pSlot);
+            *pSlot = *pSlot + 1;
+            pNext = **pSlot;
         } while (pNext == 0);
         *static_cast<void**>(pOut) = pNext;
     }
 
-    uint8* pBucket = *reinterpret_cast<uint8**>(*static_cast<uint8* const*>(pKey));
-    if (pBucket == pNode) {
-        *reinterpret_cast<uint8**>(*static_cast<uint8* const*>(pKey)) =
-            *reinterpret_cast<uint8**>(pNode + 0x18);
+    uint8* pHead = *pBucket;
+    if (pHead == pNode) {
+        *pBucket = *reinterpret_cast<uint8**>(pNode + 0x18);
     } else {
-        uint8* pPrev = pBucket;
+        uint8* pPrev = pHead;
         uint8* pCur = *reinterpret_cast<uint8**>(pPrev + 0x18);
         while (pCur != pNode) {
             pPrev = pCur;
@@ -1330,8 +1325,9 @@ void HashTable::eraseNode20(void* pOut, const void* pKey)
     void* pStrBegin = *reinterpret_cast<void**>(pNode + 8);
     void* pStrEnd   = *reinterpret_cast<void**>(pNode + 0x10);
     FreeWStringBuffer(pStrBegin, pStrEnd);
-    --mnElementCount;
     CoreFreeRaw(mpAllocator, pNode, 0x20);
+    --mnElementCount;
+    return pOut;
 }
 
 // @ 0x008e1200
