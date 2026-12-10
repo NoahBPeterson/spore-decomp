@@ -35,6 +35,7 @@ public:
 };
 class cSPUILayout_s00ea_1900 : public IRefCounted {
 public:
+    cSPUILayout_s00ea_1900* Construct();  // 0x00810000 (cSPUILayout::cSPUILayout, ecx = raw memory)
     bool Init(const void* pKey, int a, uint32_t flags);  // 0x008120d0 (cSPUILayout::Init)
     IWindow* FindWindowByID(uint32_t nId, int bFind);  // 0x008105b0 (cSPUILayout::FindWindowByID)
     IWindow* FindWindowByID(uint32_t nId);  // 0x008105b0 (cSPUILayout::FindWindowByID)
@@ -100,7 +101,6 @@ public:
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void* operator_new(size_t nSize, const char* pName, int a);
 cMessageServer* MessageServer();
-void* CenterWindowInRect(void* pLayout, void* pArea);
 void* GetResourceManager();
 void BeginModal(IWindow* pWindow, int a, int b);
 void EndModal(IWindow* pWindow, int a, int b);
@@ -145,7 +145,9 @@ static inline void** VTP(void* p) { return *(void***)p; }
 void* __cdecl operator new(unsigned int size);
 void* __cdecl FUN_0067dda0();            // UI manager
 void* __cdecl FUN_0067dd50();            // window manager
-void* __cdecl cSPUITooltipPanel_ctor(void* mem, u32 a, void* layout, u32 b, u32 c, u32 d); // 0x00e36150
+struct cSPUITooltipPanel_s00ea_2a60 {
+    cSPUITooltipPanel_s00ea_2a60* ctor(float fScale, void* layout, void* a, void* b);   // 0x00e36150
+};
 struct cSPUILayout_s00ea_28f0;
 struct LoadSaveKey {                     // 12-byte resource key
     u32 mType_00;
@@ -301,8 +303,7 @@ cCityMusicLoadSave::cCityMusicLoadSave()
     cSPUILayout_s00ea_1900* pThumbnail = nullptr;
     void* pMemory = (void*)(intptr_t)operator_new(0x18, "Audio", 0, 0, 0, 0);
     if (pMemory != nullptr) {
-        Vec2 area;
-        pThumbnail = (cSPUILayout_s00ea_1900*)CenterWindowInRect(pMemory, &area);
+        pThumbnail = ((cSPUILayout_s00ea_1900*)pMemory)->Construct();
     }
     cSPUILayout_s00ea_1900* pOldThumbnail = mpThumbnailLayout;
     if (pThumbnail != pOldThumbnail) {
@@ -316,8 +317,7 @@ cCityMusicLoadSave::cCityMusicLoadSave()
     cSPUILayout_s00ea_1900* pDialog = nullptr;
     void* pDialogMemory = (void*)(intptr_t)operator_new(0x18, "Audio", 0, 0, 0, 0);
     if (pDialogMemory != nullptr) {
-        Vec2 area;
-        pDialog = (cSPUILayout_s00ea_1900*)CenterWindowInRect(pDialogMemory, &area);
+        pDialog = ((cSPUILayout_s00ea_1900*)pDialogMemory)->Construct();
     }
     cSPUILayout_s00ea_1900* pOldDialog = mpSaveDialogLayout;
     if (pDialog != pOldDialog) {
@@ -626,7 +626,7 @@ void cCityMusicLoadSave_s00ea_28f0::SaveDialog()
     void* mem = operator new(0x30);
     void* tooltip = 0;
     if (mem)
-        tooltip = cSPUITooltipPanel_ctor(mem, 0x43000000, mpLayout_1c, mField_2c, mField_30, 0);
+        tooltip = ((cSPUITooltipPanel_s00ea_2a60*)mem)->ctor(128.0f, mpLayout_1c, (void*)(uintptr_t)mField_2c, (void*)(uintptr_t)mField_30);
     if (tooltip)
         ((void (__thiscall*)(void*))VTP(tooltip)[0])(tooltip);
 
