@@ -3254,6 +3254,16 @@ template <class T> struct AutoRefCount {
     T* mpObject;
     AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCount& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
 };
 struct RBTree_s00a2_5c40 {  // 0x9a9600 / 0xa24210
     void* mpRoot;
@@ -3447,7 +3457,7 @@ struct Snd_s00a2_8120 : SndA, SndB {
 struct Command {
     bool   GetUint32(unsigned hash, unsigned* out);           // 0x00a0fab0
     char*  GetString8(unsigned hash);                         // 0x00a0fb60
-    bool   GetBool(unsigned hash, bool* out);                 // 0x00a0fa70
+    bool   GetFloat(unsigned hash, float* out);                 // 0x00a0fa70
     bool   GetVoidPtr(unsigned hash, void** out);             // 0x00a0fb90
     void*  EnumParameter(void** value, unsigned* id2, unsigned* type, void** extra); // 0x00a0f880
 };
@@ -3483,6 +3493,8 @@ struct U32Table {
     HIter_s00a2_8120* erase(HIter_s00a2_8120* out, HIter_s00a2_8120 it);    // 0x00d2c9f0 (returns the iterator through out)
     void  InsertPair(InsertRes_s00a2_90b0* out, const void* pair, Tag tag);   // 0x00a26ce0
     void  PairInsert(InsertRes_s00a2_90b0* out, const void* pair, Tag tag);   // 0x00a136f0
+    HIter_s00a2_8120* FindA(HIter_s00a2_8120* out, const void* key);          // 0x00a23ef0
+    void  InsertKey(InsertRes_s00a2_90b0* out, const unsigned* key, Tag tag);  // 0x00a26be0
 };
 void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);                // 0x00a23ef0
 void  T4Op(U32Table* t, HIter_s00a2_8120* it, const void* key, int tag);          // 0x00a26be0
@@ -7537,26 +7549,9 @@ bool EvOwner::Register(uint32_t a1, uint32_t a2, void* a3, double a4)
 // @ 0x00a28120
 bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
 {
-    Snd_s00a2_8120* snd = 0;
-    Snd_s00a2_8120* found = 0;
-    {
-        Snd_s00a2_8120* cur = FindSound(id);
-        found = cur;
-        Snd_s00a2_8120* hold = FindSound(id);
-        while (found) {
-            found = hold;
-            Snd_s00a2_8120* nxt = found;
-            if (nxt)
-                nxt->AddRef();
-            if (cur)
-                cur->Release();
-            found = nxt;
-            break;
-        }
-    }
-    if (snd != found)
-        snd = found;
-    if (!snd) {
+    AutoRefCount<Snd_s00a2_8120> snd(0);
+    snd = FindSound(id);
+    if (!snd.mpObject) {
         unsigned key = 0;
         cmd.GetUint32(0x3475381, &key);
         if (key == 0) {
@@ -7565,69 +7560,45 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
                 return false;
             key = SymbolToId(name);
         }
-        void* last = 0;
-        HIter_s00a2_8120 it2;
-        {
-            void** buckets = mSoundMap.mpBuckets;
-            unsigned n = mSoundMap.mnBuckets;
-            last = buckets[n];
-            T4Find(&mSoundMap, &it2, &key);
-            if (it2.node != last)
-                return false;
-        }
-        int flag = 0;
-        {
-            unsigned a = 0, b = 0;
-            if (cmd.GetBool(0x3475391, (bool*)&a)) {
-                if (cmd.GetBool(0x3475395, (bool*)&b)) {
-                    flag = 1;
-                    if (!cmd.GetBool(0x3475398, (bool*)&a))
-                        flag = 0;
-                } else {
-                    flag = 0;
-                }
-            } else {
-                flag = 0;
-            }
-        }
-        void* data = 0;
-        cmd.GetVoidPtr(0x347539c, &data);
-        if (snd)
-            snd->Release();
-        snd = 0;
+        void* last = mSoundMap.mpBuckets[mSoundMap.mnBuckets];
+        HIter_s00a2_8120 it;
+        if (mSoundMap.FindA(&it, &key)->node != last)
+            return false;
         Vec3_s00a2_8120 pos;
-        if (!StartSound(key, id, data, flag ? &pos : 0, &snd)) {
-            T4Op(&mSoundMap, &it2, &key, 0);
+        bool flag;
+        if (cmd.GetFloat(0x3475391, &pos.x) && cmd.GetFloat(0x3475395, &pos.y)) {
+            flag = true;
+            if (!cmd.GetFloat(0x3475398, &pos.z))
+                flag = false;
+        } else {
+            flag = false;
+        }
+        AutoRefCount<SndA> data(0);
+        cmd.GetVoidPtr(0x347539c, (void**)&data.mpObject);
+        snd = 0;
+        if (!StartSound(key, id, data.mpObject, flag ? &pos : 0, &snd.mpObject)) {
+            InsertRes_s00a2_90b0 out;
+            Tag tag;
+            tag.b = false;
+            mSoundMap.InsertKey(&out, &key, tag);
             StopSound2(id, 1);
-            if (data)
-                ((SndA*)data)->Release();
-            if (snd)
-                snd->Release();
             return false;
         }
-        if (data)
-            ((SndA*)data)->Release();
     }
-    {
-        void* value = 0;
-        unsigned type = 0;
-        void* extra = 0;
-        unsigned id2 = 0;
-        void* node = cmd.EnumParameter(&value, &id2, &type, &extra);
-        while (node) {
-            if (type == 0) {
-                ((SndB*)((char*)snd + 4))->PropF(0, *(float*)&node, 1);
-            } else if (type == 5) {
-                snd->Prop3(5, (unsigned)node, id2);
-            }
-            node = cmd.EnumParameter(&value, &id2, &type, &extra);
-        }
+    void* value = 0;
+    unsigned type, id2;
+    void* extra;
+    void* node = cmd.EnumParameter(&value, &id2, &type, &extra);
+    while (node) {
+        if (type == 0)
+            snd.mpObject->PropF(id2, *(float*)node, 1);
+        else if (type == 5)
+            snd.mpObject->Prop3(id2, (unsigned)node, (unsigned)extra);
+        node = cmd.EnumParameter(&value, &id2, &type, &extra);
     }
     float gain = 0.0f;
-    cmd.GetBool(0x12c65397, (bool*)&gain);
-    snd->SetGain((double)gain);
-    if (snd)
-        snd->Release();
+    cmd.GetFloat(0x12c65397, &gain);
+    snd.mpObject->SetGain((double)gain);
     return true;
 }
 
