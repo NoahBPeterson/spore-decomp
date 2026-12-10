@@ -76,4 +76,3 @@ FUN_0067dbc0::~FUN_0067dbc0()
         ((il2c_m2_0067dbc0*)((int)((int)(self) + (int)28)))->f();
     }
 }
-
