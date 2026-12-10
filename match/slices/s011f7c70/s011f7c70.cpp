@@ -49,7 +49,7 @@ extern char* g_1711ef8;         // 0x01711ef8 current descriptor string
 extern char  DAT_01711fd0;      // adapter identifier buffer
 extern char  DAT_017121d0;
 extern int   DAT_015d0814[9];
-extern int   DAT_015d07e0[4];
+extern int   DAT_015d07e0[3];
 extern int   DAT_015d07ec[4];
 
 // ---- callees ---------------------------------------------------------------
@@ -130,7 +130,7 @@ struct DEVINFO {
 
 // thiscall members live on a stub Device class
 struct Device {
-    void Reset(int* p);
+    static int Reset(int* p);                // 0x011f7fd0: cdecl, returns 1
     void* GetDefaultParameters(int which);   // returns `this` (the D3DPRESENT_PARAMETERS block) in eax
     int  StartInternal(int* p);
 };
@@ -325,7 +325,7 @@ void __cdecl FUN_011f7f10(void)
 // ---------------------------------------------------------------------------
 // @ 0x011f7fd0  (Device::Reset)
 // ---------------------------------------------------------------------------
-void Device::Reset(int* p)
+int Device::Reset(int* p)
 {
     int changed = 0;
     if ((g_presentW != p[2]) || (g_presentH != p[3]))
@@ -343,6 +343,7 @@ void Device::Reset(int* p)
         *(u16*)((char*)g_rasterB + 0xc) = (u16)p[2];
         *(u16*)((char*)g_rasterB + 0xe) = (u16)p[3];
     }
+    return 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -842,7 +843,7 @@ void* __cdecl FUN_011f88c0(void** p, int n)
         record += 0x44;
         ++adapter;
         adapterDwords += 0x11;
-    } while (adapter < g_adapterCount);
+    } while ((unsigned)adapter < (unsigned)g_adapterCount);
 
     return base;
 }

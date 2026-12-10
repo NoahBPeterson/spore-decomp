@@ -366,11 +366,11 @@ void GlobalState::D3D9TextureStageStateDispatch(void)
 
       int fi = flat + type;
       u32 value = *(u32*)(&m_textureStageState[0][0] + fi);
-      if (value != ActiveState::m_textureStageStateShadow[fi / 33][fi % 33]) {
+      if (value != (&ActiveState::m_textureStageStateShadow[0][0])[fi]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
         Fn fn = *(Fn*)(*(u32*)ActiveState::m_d3d9Device + 0x10c);
         fn(ActiveState::m_d3d9Device, stage, (u32)type, value);
-        ActiveState::m_textureStageStateShadow[fi / 33][fi % 33] = value;
+        (&ActiveState::m_textureStageStateShadow[0][0])[fi] = value;
       }
       ++type;
     }
@@ -405,11 +405,11 @@ void GlobalState::D3D9SamplerStateDispatch(void)
       if (DAT_016fa3bd != 0 && value == 2 && (type == 6 || type == 5) &&
           m_samplerState[stage][7] == 2)
         value = 3;
-      if (value != ActiveState::m_samplerStateShadow[fi / 14][fi % 14]) {
+      if (value != (&ActiveState::m_samplerStateShadow[0][0])[fi]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
         Fn fn = *(Fn*)(*(u32*)ActiveState::m_d3d9Device + 0x114);
         fn(ActiveState::m_d3d9Device, stage, (u32)type, value);
-        ActiveState::m_samplerStateShadow[fi / 14][fi % 14] = value;
+        (&ActiveState::m_samplerStateShadow[0][0])[fi] = value;
       }
       ++type;
     }

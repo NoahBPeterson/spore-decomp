@@ -146,8 +146,16 @@ struct FileFindData
 	unsigned int  m_sizeHi;        // +0x24
 	char          m_name[0x100];   // +0x28
 };
+// rw::core::filesys::PCFileDeviceDriver: a vtable pointer, then the device name.
+struct PCFileDeviceDriver
+{
+	void*         m_vtable;        // +0x00
+	char          m_deviceName[0x100];   // +0x04
+	// 0x011ebe10: ecx = this, path, mode and one unused argument (ret 0xc)
+	StreamImpl* Open(const char* path, unsigned int mode, unsigned int unused);
+};
 // The raw WIN32_FIND_DATAA/FILE shape (0x140 bytes) the driver reads into.
-struct Win32FindDataA { unsigned char m_raw[0x140]; };
+struct Win32FindDataA { unsigned int m_raw[0x50]; };
 
 // ---------------------------------------------------------------------------------------------------------
 // 011eaf70: arena accumulate-all -- walks the arena block list, copies each resource
@@ -795,7 +803,7 @@ void __stdcall FUN_011eb980(unsigned int* out, unsigned int* pairs, unsigned int
 // 011eba20: rw::core::stdc::StringnCopy
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eba20
-char* rw_stdc_StringnCopy(char* dst, const char* src, int n)
+__declspec(noinline) char* rw_stdc_StringnCopy(char* dst, const char* src, int n)
 {
 	char* ret = dst;
 	if (n == 0)
@@ -923,7 +931,7 @@ bool __stdcall rw_fs_MoveFile(const char* from, const char* to)
 
 // @ 0x11ebc30: fill a FileFindData from the next WIN32_FIND_DATAA record.
 // @ 0x11ebc30
-char FUN_011ebc30(void** findHandle, FileFindData* out)
+char __stdcall FUN_011ebc30(void** findHandle, FileFindData* out)
 {
 	Win32FindDataA data;
 	char ok = (char)(FindNextFileA(*findHandle, &data) == 1);
@@ -932,16 +940,16 @@ char FUN_011ebc30(void** findHandle, FileFindData* out)
 
 	if (out != 0)
 	{
-		unsigned int* d = (unsigned int*)data.m_raw;
-		out->m_creationLo = d[5];
-		out->m_creationHi = d[6];
-		out->m_accessLo   = d[7];
-		out->m_accessHi   = d[8];
-		out->m_writeLo    = d[9];
-		out->m_writeHi    = d[10];
-		out->m_sizeLo     = d[1];
-		out->m_sizeHi     = d[2];
-		rw_stdc_StringnCopy(out->m_name, (const char*)data.m_raw + 0x2c, 0x100);
+		unsigned int* d = data.m_raw;
+		out->m_creationLo = d[1];
+		out->m_creationHi = d[2];
+		out->m_accessLo   = d[3];
+		out->m_accessHi   = d[4];
+		out->m_writeLo    = d[5];
+		out->m_writeHi    = d[6];
+		out->m_sizeLo     = d[8];
+		out->m_sizeHi     = d[7];
+		rw_stdc_StringnCopy(out->m_name, (const char*)&d[11], 0x100);
 
 		unsigned int attrs = d[0];
 		out->m_flags = 0;
@@ -1023,8 +1031,9 @@ char __stdcall FUN_011ebdc0(void** findHandle)
 // 011ebe10: rw::core::filesys::PCFileDeviceDriver::Open
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11ebe10
-StreamImpl* PCFileDeviceDriver_Open(int* self, const char* path, unsigned int mode)
+StreamImpl* PCFileDeviceDriver::Open(const char* path, unsigned int mode, unsigned int unused)
 {
+	(void)unused;
 	unsigned long access = 0x80000000;
 	unsigned long share  = 0x80;
 	if ((mode & 1) != 0)
@@ -1041,13 +1050,13 @@ StreamImpl* PCFileDeviceDriver_Open(int* self, const char* path, unsigned int mo
 	if ((mode & 8) != 0)
 		share |= 0x8000000;
 
-	char  buffer[0x100];
+	unsigned int  buffer[0x40];
 	const char* openPath = path;
 	if ((*path == '/' || *path == '\\') && path[1] != '\\')
 	{
-		FUN_011e8b20(buffer, (const char*)((char*)self + 4));   // device name
-		FUN_011e8b50(buffer, path);
-		openPath = buffer;
+		FUN_011e8b20((char*)buffer, m_deviceName);   // device name
+		FUN_011e8b50((char*)buffer, path);
+		openPath = (const char*)buffer;
 	}
 
 	void* h = CreateFileA(openPath, access, 1, 0, disposition, share, 0);

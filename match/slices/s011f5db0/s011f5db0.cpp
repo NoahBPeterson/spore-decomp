@@ -90,7 +90,15 @@ extern int       g_015d07cc;      // 0x015d07cc
 // HLSL generator state
 extern char  g_psHlslBuffer[];    // 0x171c0c0 D3D9HLSLTextBuffer
 extern byte  g_psSamplers[];      // 0x1718b08 D3D9PixelShaderEffectSamplers
-extern byte  g_psDefs[];          // 0x1718c08 D3D9PixelShaderEffectDefs (stride 0x10)
+// One D3D9PixelShaderEffectDefs entry (stride 0x10).
+struct PsEffectDef
+{
+    unsigned inputMask;     // +0x00 (bits 16..23: registers used when the high half is set)
+    unsigned currentMask;   // +0x04
+    void*    emit;          // +0x08 writes the effect's HLSL
+    void*    use;           // +0x0c writes the effect's use in main
+};
+extern PsEffectDef g_psDefs[];    // 0x1718c08 D3D9PixelShaderEffectDefs
 extern void* g_16f6568;           // 0x016f6568 active shader state
 extern void* g_pixelShader;       // 0x016f89cc m_pixelShader
 extern void* g_savedPixelShader;  // 0x170ed50 saved pixel shader
@@ -649,10 +657,10 @@ char* FUN_011f69a0(int desc)
         maxIds[idx] = maxId;
         if (id == 0)
             break;
-        unsigned off = id * 0x10;
-        unsigned defInput = *(unsigned*)(g_psDefs + off);
+        const PsEffectDef& def = g_psDefs[id];
+        unsigned defInput = def.inputMask;
         inputMask2 |= defInput;
-        currentMask |= *(unsigned*)(g_psDefs + off + 4);
+        currentMask |= def.currentMask;
         if ((defInput & 0xffff0000) == 0) {
             unsigned ns = g_psSamplers[id];
             if (ns != 0) {
@@ -667,16 +675,16 @@ char* FUN_011f69a0(int desc)
                 } while (k < ns);
             }
         } else {
-            unsigned n = g_psDefs[off + 2];
+            unsigned n = (byte)(def.inputMask >> 16);
             unsigned k = maxId + 6;
             while (n != 0) {
                 inputMask |= 1u << (k & 0x1f);
                 k++;
                 n--;
             }
-            maxId = (byte)(maxId + g_psDefs[off + 2]);
+            maxId = (byte)(maxId + (byte)(def.inputMask >> 16));
         }
-        void* fn = *(void**)(g_psDefs + off + 8);
+        void* fn = def.emit;
         if (fn != 0) {
             typedef char* (__cdecl* Fn)(char*, unsigned, int, unsigned);
             dest = ((Fn)fn)(dest, id, *field34, texCount);
@@ -698,12 +706,14 @@ char* FUN_011f69a0(int desc)
         for (unsigned k = 0; k < 0x20; ++k) {
             if (*pEffect == 0)
                 break;
-            unsigned id = *pEffect;
-            (void)*pMax;
-            void* fn = *(void**)(g_psDefs + id * 0x10 + 0xc);
+            struct { unsigned id; unsigned maxId; } use;
+            use.id = *pEffect;
+            use.maxId = *pMax;
+            unsigned id = use.id;
+            void* fn = g_psDefs[id].use;
             if (fn != 0) {
-                typedef char* (__cdecl* Fn)(char*, unsigned*);
-                dest = ((Fn)fn)(dest, &id);
+                typedef char* (__cdecl* Fn)(char*, void*);
+                dest = ((Fn)fn)(dest, &use);
             }
             texCount += g_psSamplers[id];
             pEffect++;
@@ -733,7 +743,7 @@ char* FUN_011f69a0(int desc)
 
     void* ppShader = 0;
     void* ppErr = 0;
-    void* pConst = 0;
+    void* pixelShader = 0;
     int hr = FUN_011e1fd4(g_psHlslBuffer, (int)(dest - g_psHlslBuffer), 0, 0,
                           "main", profile, 2, &ppShader, &ppErr, 0);
     if (hr < 0)
@@ -742,10 +752,12 @@ char* FUN_011f69a0(int desc)
         (*(PFN_Release)VSlot(ppErr, 8))(ppErr);
         ppErr = 0;
     }
+    // IDirect3DDevice9::CreatePixelShader(device, ID3DXBuffer::GetBufferPointer(code), &pixelShader)
     void* dev = g_d3d9Device;
-    typedef void* (__stdcall* FnGetBuffer)(void*, void*);
-    void* buf = ((FnGetBuffer)VSlot(ppShader, 0xc))(ppShader, &pConst);
-    (*(PFN_SetPixelShader)VSlot(dev, 0x1a8))(dev, buf);
+    typedef void* (__stdcall* FnGetBuffer)(void*);
+    typedef long (__stdcall* FnCreatePixelShader)(void*, void*, void**);
+    void* code = ((FnGetBuffer)VSlot(ppShader, 0xc))(ppShader);
+    ((FnCreatePixelShader)VSlot(dev, 0x1a8))(dev, code, &pixelShader);
     (*(PFN_Release)VSlot(ppShader, 8))(ppShader);
-    return (char*)ppShader;
+    return (char*)pixelShader;
 }

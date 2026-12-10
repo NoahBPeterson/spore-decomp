@@ -68,7 +68,7 @@ unsigned int GetThreadTime();                        // 0x011ec7f0
 void FUN_011ed3f0(void*);                            // stream/list teardown
 void* f_011eca10(unsigned int);                      // 0x011eca10  rw::core::thread local allocator
 void  f_011ec820();                                  // 0x011ec820  thread-name slot accessor
-void  f_011ec750(void* handle, char add);            // 0x011ec750  TLS thread hook
+__declspec(noinline) void  f_011ec750(void* handle, char add);            // 0x011ec750  TLS thread hook
 void  operator_del(void*);                           // 0x00f47380
 int   sprintf(char* dst, const char* fmt, ...);      // 0x011ea770  stream-path formatter
 void* __stdcall _beginthreadex(void*, unsigned int, unsigned int (__stdcall*)(void*),
@@ -649,7 +649,7 @@ useSlot:
 }
 
 // @ 0x011ec750
-void f_011ec750(void* p, char c)
+__declspec(noinline) void f_011ec750(void* p, char c)
 {
     if (g_015d0690 == 0xffffffff)
     {
@@ -913,7 +913,7 @@ unsigned int __stdcall f_011ecb20(void* arg)
     self->mResult = r;
     f_011ec750(0, 0);
     self->mState = 2;
-    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 0)
+    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 1)
         f_011eca90((int*)self);
     return r;
 }
@@ -921,7 +921,7 @@ unsigned int __stdcall f_011ecb20(void* arg)
 // @ 0x011ecba9
 // SEH continuation of 0x011ecb20: run the record's start routine, publish its result and
 // release the record.
-int f_011ecba9(ThreadRecord* self)
+int __stdcall f_011ecba9(ThreadRecord* self)
 {
     int ctx = self->mContext;
     int startArg = self->mArg;
@@ -933,7 +933,7 @@ int f_011ecba9(ThreadRecord* self)
     self->mResult = r;
     f_011ec750(0, 0);
     self->mState = 2;
-    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 0)
+    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 1)
         f_011eca90((int*)self);
     return r;
 }
@@ -945,7 +945,7 @@ int f_011ecba9(ThreadRecord* self)
 void* __thiscall ThreadObj::createThread(int ctx, int arg, ThreadDesc* desc, int start)
 {
     ThreadRecord* old = mField0;
-    if (old != 0 && _InterlockedExchangeAdd(&old->mRefCount, -1) == 0)
+    if (old != 0 && _InterlockedExchangeAdd(&old->mRefCount, -1) == 1)
         f_011eca90((int*)old);
     ThreadRecord* obj = (ThreadRecord*)AllocThreadRecord();
     if (obj != 0)
@@ -975,9 +975,9 @@ void* __thiscall ThreadObj::createThread(int ctx, int arg, ThreadDesc* desc, int
     o->mHandle = handle;
     if (handle == 0)
     {
-        if (_InterlockedExchangeAdd(&o->mRefCount, -1) == 0)
+        if (_InterlockedExchangeAdd(&o->mRefCount, -1) == 1)
             f_011eca90((int*)o);
-        if (_InterlockedExchangeAdd(&mField0->mRefCount, -1) == 0)
+        if (_InterlockedExchangeAdd(&mField0->mRefCount, -1) == 1)
             f_011eca90((int*)mField0);
         mField0 = 0;
         return 0;

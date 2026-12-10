@@ -422,8 +422,8 @@ void __cdecl RemoveShader(u32 key)
 {
     if (g_shaderCount == 0)
         return;
-    void** head = &g_shaderHash[key & 0x7f];
-    void* cur = *head;
+    u32 slot = key & 0x7f;
+    void* cur = g_shaderHash[slot];
     void* prev = 0;
     if (cur == 0)
         return;
@@ -436,7 +436,7 @@ void __cdecl RemoveShader(u32 key)
     }
     void* next = *(void**)((u8*)cur + 0x40);
     if (prev == 0)
-        *head = next;
+        g_shaderHash[slot] = next;
     else
         *(void**)((u8*)prev + 0x40) = next;
     *(void**)((u8*)cur + 0x40) = 0;
