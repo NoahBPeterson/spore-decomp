@@ -533,17 +533,25 @@ int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
     int copied = 0;
     pVoice->mpQueued = 0;
 
+    do   // a break leaves the rendering and goes on to the tail
+    {
     if (pRegion->mState == 4 || pRegion->mState == 0)
-        goto done;
+        break;
 
+    bool leave = false;
     while (pRegion->mLength == 0)
     {
         pRegion->mState = 4;
         pVoice->StopCurrent();
         pRegion = pVoice->CurrentRegion();
         if (pRegion->mState == 4 || pRegion->mState == 0)
-            goto done;
+        {
+            leave = true;
+            break;
+        }
     }
+    if (leave)
+        break;
 
     if (pRegion->mRate != pVoice->mLastRate || pRegion->mSourceChannel != pVoice->mChannels)
     {
@@ -567,14 +575,14 @@ int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
         }
     }
     if (pVoice->mSlots[pVoice->mCurrentChannel].mState != 1)
-        goto done;
+        break;
 
     if (pRegion->mTime != 0.0)
     {
         if (!pVoice->FindPosition(pMix, pRegion->mTime, &found))
         {
             pVoice->mQueuedLength = 0;
-            goto done;
+            break;
         }
         if (found != 0)
         {
@@ -679,8 +687,8 @@ int RenderPitchedVoice(PitchedVoice* pVoice, MixTarget* pMix)
             }
         } while (left == 0);
     }
+    } while (0);
 
-done:
     if (pVoice->mpQueued != 0)
     {
         pVoice->mpQueued = 0;
