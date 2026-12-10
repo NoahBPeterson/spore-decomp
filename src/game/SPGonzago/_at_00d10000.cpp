@@ -239,7 +239,9 @@ void  __cdecl OpDelete(void* p);                    // 0x00f47380
 void* SP_NounManager();                                      // 0x00b3d300 cdecl
 void* SP_PropertyManager();                                  // 0x0067de30 cdecl
 void* SP_GetCurrentGameMode();                               // 0x00b5b800 cdecl
-void  FUN_004d3760(void*);                                   // 0x004d3760 thiscall ctor
+struct CreatureAbilityCtorT {
+    void Ctor();   // 0x004d3760 cCreatureAbility::cCreatureAbility, thiscall
+};
 char  FUN_004d92b0(void*, void*);                            // 0x004d92b0 cdecl ReadAbilityData
 char  FUN_00685520(int);                                     // 0x00685520 cdecl
 void  FUN_00555e80(void*, void*);                            // 0x00555e80 cdecl
@@ -291,7 +293,9 @@ struct IdVec {                            // grow-able uint32 vector
 };
 char g_1654c01;                           // 0x01654c01  game-mode tag
 char g_1654c02;                           // 0x01654c02
-void* FUN_00f67d90();                     // 0x00f67d90 thiscall GetCurrentTerrainSphere
+struct TerrainMgrT {
+    void* GetCurrentTerrainSphere();   // 0x00f67d90, thiscall
+};
 // ---- items of slice s00d1e930 end
 
 // ---- items of slice s00d1f650 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -717,7 +721,7 @@ void __cdecl FUN_00d1f160(uint32_t id, uint32_t* data, int count, void** arr)
         if (local4 != 0) {
             RCObj* nc = (RCObj*)operator new[](0x13c, "Simulator/cCreatureAbility", 0, 0, 0, 0);
             if (nc != 0)
-                FUN_004d3760(nc);
+                ((CreatureAbilityCtorT*)nc)->Ctor();
 
             RCObj* old = (RCObj*)arr[0];
             if (nc != old) {
@@ -800,7 +804,7 @@ bool __cdecl FUN_00d1f400(uint32_t param_1)
 
     void* terr = SP_NounManager();
     cTerrainEditor* sphere = (cTerrainEditor*)
-        ((void*(__thiscall*)(void*)) FUN_00f67d90)(terr);
+        ((TerrainMgrT*)terr)->GetCurrentTerrainSphere();
 
     uint32_t foundA = 0;
     uint32_t foundB = 0;
