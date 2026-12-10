@@ -1,5 +1,5 @@
 // Slice s006a7e40 — SP::cPropertyManager preload + EASTL property-hashtable helpers.
-// Module flags: /O2 /MD /Gy /EHsc /TP
+// Module flags: /O2 /MD /Gy /EHsc /TP /GS-
 #include "types.h"
 
 void* EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
@@ -251,7 +251,7 @@ struct ValueMap1 {
     void**   mpBucketArray;    // +4
     uint32_t mnBucketCount;    // +8
 
-    Iter1 find(const Key1* key);                 // out-of-line template instantiation
+    Iter1 find(const Key1* key);                 // 0x007e2ea0 (thiscall: out iterator and key on the stack, ret 8)
     void* makeDefault(const Key1* key, void* out, int flag);   // 0x006a3f40
     void  insertDefault(Iter1* out, const void* value, int flag); // 0x006a5c50
 
