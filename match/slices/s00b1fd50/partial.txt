@@ -2,5 +2,3 @@
 00b20280  307  cGameData serialize (intrusive list count + WriteUint32 + per-node write + vector
           compact + cVarListSerializer): incomplete approximation of the list traversal; partial
           list-node linkage approximated; partial
-00b20d30   -   cGameNounManager::PostRemove: not reconstructed (stub); partial [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'ret'] vs ['ret']]
-00b20e40  151  cGameNounManager::CreateDebugNoun: not reconstructed (stub); partial [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'c]
