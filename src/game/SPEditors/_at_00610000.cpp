@@ -14,6 +14,8 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/IO/FileUtil.h"
+#include <string.h>
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
@@ -50,16 +52,6 @@ struct GuardedFlag {
 namespace SP {
 namespace Pollen {
 void PollenNotifyHelper(void* self);
-}
-}
-namespace SP {
-namespace Pollen {
-void* PollenHelper311(void* self, void* a, void* b);
-}
-}
-namespace SP {
-namespace Pollen {
-void* PollenCtor78(void* self, void* a, void* b);
 }
 }
 // ---- items of slice s0061d240 end
@@ -383,7 +375,7 @@ struct PaintSystem {
   PaintSystem* Ctor();
   void Dtor();
   bool ProcessFile(FileArg* arg);   // 0x0061eac0
-  bool F_61e040(void* out, int flag);  // 0x0061e040
+  bool F_61e040(wchar_t* pOut, int mode);  // 0x0061e040 (newest, mode 0, or oldest, mode 1, file of the directory at m70a)
   bool Helper886(FileArg* arg);     // 0x0061e740
 };
 }
@@ -840,11 +832,45 @@ void PollenNotifyHelper(void* self)
 
 // @ 0x0061e040
 namespace SP { namespace Pollen {
-void* PollenHelper311(void* self, void* a, void* b)
+struct PollenDirIter {            // EA::IO::DirectoryIterator state, 0x678 bytes
+  wchar_t mBasePath[0x104];       // +0x000
+  uint8_t mIsDirectory;           // +0x208
+  uint8_t pad209[5];
+  wchar_t mName[0x104];           // +0x20e
+  char pad416[0x678 - 0x416];
+};
+extern const wchar_t* g_1520738;                                                              // 0x01520738  file mask
+extern const wchar_t g_13eb9cc[];                                                             // 0x013eb9cc  L"%ls%ls"
+int __cdecl PollenFindFirst(const wchar_t* dir, const wchar_t* mask, PollenDirIter* it, int flags);  // 0x0092e730
+int __cdecl PollenFindNext(PollenDirIter* it, int flags);                                    // 0x0092e8e0
+void __cdecl PollenFindFinish(PollenDirIter* it);                                            // 0x0092e9b0
+int __cdecl PollenSprintf16(wchar_t* out, const wchar_t* fmt, ...);                          // 0x009399c0
+
+bool PaintSystem::F_61e040(wchar_t* pOut, int mode)
 {
-  (void)a;
-  (void)b;
-  return self;
+  PollenDirIter iter;
+  wchar_t path[0x104];
+  int64_t best = 0;
+  memset(&iter, 0, sizeof(iter));
+  pOut[0] = 0;
+  if (PollenFindFirst(m70a, g_1520738, &iter, 0)) {
+    do {
+      if (!iter.mIsDirectory) {
+        PollenSprintf16(path, g_13eb9cc, iter.mName, iter.mBasePath);
+        const int64_t t = EA::IO::File::GetTime(path, EA::IO::kFileTimeTypeCreation);
+        if (t != 0) {
+          if (best == 0 || (mode == 1 ? t < best : (mode == 0 && t > best))) {
+            best = t;
+            const wchar_t* s = path;
+            wchar_t* d = pOut;
+            while ((*d++ = *s++) != 0) {}
+          }
+        }
+      }
+    } while (PollenFindNext(&iter, 0));
+    PollenFindFinish(&iter);
+  }
+  return wcslen(pOut) != 0;
 }
 }}  // namespace SP::Pollen
 
@@ -861,11 +887,28 @@ bool GuardedFlag::Get() const
 
 // @ 0x0061e1a0
 namespace SP { namespace Pollen {
-void* PollenCtor78(void* self, void* a, void* b)
+struct PollenEvent {                 // two-interface event object: refcounted, holds the two pollen objects it joins
+  const void* mpVtblA;               // +0x00
+  const void* mpVtblB;               // +0x04
+  long mRefCount;                    // +0x08
+  IPollenObject* mpFrom;             // +0x0c
+  IPollenObject* mpTo;               // +0x10
+};
+struct PollenRefObject { virtual void v0(); virtual void AddRef(); };
+extern "C" char g_13fca98[];         // 0x013fca98  PollenEvent vftable
+extern "C" char g_13fca94[];         // 0x013fca94  PollenEvent refcount vftable
+
+IPollenObject* IPollenObject::InitEvent(IPollenObject* a, IPollenObject* b)
 {
-  (void)a;
-  (void)b;
-  return self;
+  PollenEvent* ev = (PollenEvent*)this;
+  _InterlockedExchange(&ev->mRefCount, 0);
+  ev->mpVtblA = g_13fca98;
+  ev->mpVtblB = g_13fca94;
+  ev->mpFrom = a;
+  if (a) ((PollenRefObject*)a)->AddRef();
+  ev->mpTo = b;
+  if (b) ((PollenRefObject*)b)->AddRef();
+  return this;
 }
 }}  // namespace SP::Pollen
 
