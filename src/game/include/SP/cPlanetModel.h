@@ -141,6 +141,7 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
   cSPVector3 MakeRandomWorldPosition(cSPVector3 const &, float, float) const; // 0x00b81780
   bool IsPositionBelowSurface(cSPVector3 const &) const;                 // 0x00b81f90
   bool FindClosestWater(cSPVector3 const &, float, cSPVector3 &) const;  // 0x00b8bb70
+  bool RayCast(cSPVector3 const &, float, cSPVector3 *, float, bool, unsigned int) const;  // 0x00b88770
   SP::cITerrainSphere * GetTerrainSphere();                              // dev only
   unsigned int const * GetPathfindingData() const;                       // dev only
   signed char const * GetPoliticalZoneMap() const;                       // dev only

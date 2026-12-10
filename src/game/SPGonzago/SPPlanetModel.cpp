@@ -1974,10 +1974,6 @@ public:
     bool            mbLandRoutesDirty;         // +0xe9
     bool            mbPathRoutesDirty;         // +0xea
 
-    bool RayCast(const SVector3* pOrigin, float fDirection, SVector3* pOut,
-                 float fRadius, bool bLayer, uint32_t nMask);          // 0x00b88770
-    bool FindClosestWater(const SVector3* pOrigin, float fDirection,
-                          SVector3* pOut);                             // 0x00b8bb70
     void Reset();                                                      // 0x00b87bb0
     int  AddNode(const SVector3* pValue, bool bResourceNode);          // 0x00b86500
     void SetNodeFlag(int nIndex, bool bValue);                         // 0x00b7ea30
@@ -4538,9 +4534,9 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
 }  // namespace SP
 
 // @ 0x00b8bb70
-bool cPlanetModel_s00b8_bb70::FindClosestWater(const SVector3* pOrigin, float fDirection, SVector3* pOut)
+bool SP::cPlanetModel::FindClosestWater(cSPVector3 const & origin, float direction, cSPVector3 & out) const
 {
-    return RayCast(pOrigin, fDirection, pOut, 1.0f, true, 0);
+    return RayCast(origin, direction, &out, 1.0f, true, 0);
 }
 
 // @ 0x00b8d2a0

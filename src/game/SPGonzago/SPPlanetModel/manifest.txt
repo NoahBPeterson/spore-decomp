@@ -22,7 +22,7 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Refresh@cPlanetModel_s00b8_7dc0@SP@@QAEXXZ  00b88420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?PushDefault@OuterVec@@QAEXXZ  00b89770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?AddBoundary@cNatlBounds@@QAEXPBUVec3@@0II@Z  00b899b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FindClosestWater@cPlanetModel_s00b8_bb70@@QAE_NPBUSVector3@@MPAU2@@Z  00b8bb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FindClosestWater@cPlanetModel@SP@@QBE_NABUcSPVector3@@MAAU3@@Z  00b8bb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b8d2f0@cPlanetModel_s00b8_d190@@QAEXXZ  00b8d2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7f860@@YAXPAUS18@@IPBU1@@Z  00b7f860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?HandleMessage@cPlanetModel_s00b8_d190@@QAE_NIPAX@Z  00b8d2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
