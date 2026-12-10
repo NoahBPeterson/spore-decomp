@@ -269,9 +269,9 @@ class cSpineHelper {
   cHandleish* mFieldF4;  // +0xf4
   cHandleish* mFieldF8;  // +0xf8
 
-  void SetEnabled(int enabled);       // 005ce210
-  void ReleaseE8();                   // 005ce250
-  void* GetHandle(int id);            // 005ce270
+  void SetEnabled(int enabled);       // 0x005ce210
+  void ReleaseE8();                   // 0x005ce250
+  void* GetHandle(int id);            // 0x005ce270
 };
 }
 // ---- items of slice s005cdd00 end
@@ -400,6 +400,7 @@ template <class T> inline const T& MinRef(const T& a, const T& b) { return (a < 
 
 // ---- items of slice s005d02d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void EASTL_allocator_deallocate(void* p);  // 0x00f47380
+extern "C" void* EASTL_allocator_allocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
 namespace SP {
 struct Leg {
   char pad[0xdc0];
@@ -439,8 +440,8 @@ class cSPEditorSpine_s005d_02d0 {
   char pad00[0xe8];
   void* mpLimbs;  // +0xe8
 
-  Leg* GetFirstLeg();   // 005d0ce0 0x005d0ce0
-  Leg* GetLastLeg();    // 005d0d90 0x005d0d90
+  Leg* GetFirstLeg();   // 0x005d0ce0 0x005d0ce0
+  Leg* GetLastLeg();    // 0x005d0d90 0x005d0d90
 };
 }
 // ---- items of slice s005d02d0 end
@@ -493,7 +494,7 @@ struct FixedBlockVector_s005d_12c0 : BlockVector_s005d_12c0 {
     mpCapacity = mpBegin + 8;
     mOverflow = 0;
   }
-  FixedBlockVector_s005d_12c0& operator=(const BlockVector_s005d_12c0& src);  // 0x00453f20
+  FixedBlockVector_s005d_12c0& Assign(const BlockVector_s005d_12c0& src);  // 0x00453f20 (operator=)
 };
 // eastl::vector<unsigned int>.
 struct U32Vector_s005d_12c0 {
@@ -519,9 +520,9 @@ class cSpine75 {
   void* mpCurve120;              // +0x120
   void* mpCurve124;              // +0x124
 
-  void SetFlag(bool enable, int unused);  // 005d1600
-  void EnableBody();                      // 005d1530
-  void DisableBody();                     // 005d14a0
+  void SetFlag(bool enable, int unused);  // 0x005d1600
+  void EnableBody();                      // 0x005d1530
+  void DisableBody();                     // 0x005d14a0
   cSpine75* RecordBlockCoordinates(const cSpine75& other);   // 0x005d12c0
   E20* AllocCopy(unsigned n, const E20* first, const E20* last);   // 0x005d0e40
   void RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys);   // 0x005d1780
@@ -561,7 +562,7 @@ struct VertebraMap {
   int pad18;            // +0x18 (the map object spans 0x1c bytes)
 
   RBNode** find(RBNode** it, const unsigned int* key) const;    // 0x00e5c780
-  cSPEditorVertebraInfo_s005d_1f30& operator[](const unsigned int& key);   // 0x00632e90
+  cSPEditorVertebraInfo_s005d_1f30& At(const unsigned int& key);   // 0x00632e90 (map::operator[])
   // the vertebra record for key, or 0 when the map has none (the lookup retail inlines, then operator[])
   cSPEditorVertebraInfo_s005d_1f30* Find(unsigned int key)
   {
@@ -577,7 +578,7 @@ struct VertebraMap {
       hit = &mAnchor;
     if (hit == &mAnchor)
       return 0;
-    return &(*this)[key];
+    return &At(key);
   }
 };
 }
@@ -727,7 +728,7 @@ struct SpineBlock {
   unsigned mFlags;                    // +0xdc8
 };
 // eastl::fixed_vector<SpineBlock*, 8>: the inline 8-element buffer comes first
-struct __declspec(align(8)) SpineBlockList {
+struct SpineBlockList {
   SpineBlock** mpBegin;               // +0x00
   SpineBlock** mpEnd;                 // +0x04
   SpineBlock** mpCapacity;            // +0x08
@@ -742,6 +743,7 @@ struct __declspec(align(8)) SpineBlockList {
   }
   SpineBlockList& CopyFrom(const void* source);   // 0x00453f20
 };
+typedef __declspec(align(8)) SpineBlockList SpineBlockListAligned;   // retail aligns the frame for this local
 }
 namespace SP {
 // eastl::vector<T*> with the sp_vector_allocator: begin, end, capacity
@@ -799,20 +801,20 @@ class cSpine76 {
   void* mpCurve120;          // +0x120
   void* mpCurve124;          // +0x124
 
-  void SetTuning(int unused);                        // 005d2740
-  void Refresh();                                    // 005d2790 (tail-jumps into 005d1f30, so no stack args)
-  __declspec(noinline) void FUN_005d1ba0();          // 005d1ba0
-  __declspec(noinline) void FUN_005d1e70();          // 005d1e70
-  __declspec(noinline) void FUN_005d1d40();          // 005d1d40
-  void FUN_005d1f30();                               // 005d1f30 (ReconstructChain)
-  void DisableBody();                                // 005d14a0
-  cSpine76* Construct();                             // 005d0ea0 (the constructor)
-  void LoadStaticTuning();                           // 005cf830
-  bool UpdateBlockCoordinates();                     // 005d1640
-  struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 005cf110
-  void EnableBody();                                 // 005d1530
-  __declspec(noinline) void FUN_005d2480(int key);   // 005d2480
-  __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 005d25c0
+  void SetTuning(int unused);                        // 0x005d2740
+  void Refresh();                                    // 0x005d2790 (tail-jumps into 005d1f30, so no stack args)
+  __declspec(noinline) void FUN_005d1ba0();          // 0x005d1ba0
+  __declspec(noinline) void FUN_005d1e70();          // 0x005d1e70
+  __declspec(noinline) void FUN_005d1d40();          // 0x005d1d40
+  void FUN_005d1f30();                               // 0x005d1f30 (ReconstructChain)
+  void DisableBody();                                // 0x005d14a0
+  cSpine76* Construct();                             // 0x005d0ea0 (the constructor)
+  void LoadStaticTuning();                           // 0x005cf830
+  bool UpdateBlockCoordinates();                     // 0x005d1640
+  struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 0x005cf110
+  void EnableBody();                                 // 0x005d1530
+  __declspec(noinline) void FUN_005d2480(int key);   // 0x005d2480
+  __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 0x005d25c0
   __declspec(noinline) int* AddVertebraBody(int* pOut, float f, const hkTransform_s005d_1f30& t);
   // 0x005ce060
   void FUN_005cdae0(cSPEditorVertebraInfo_s005d_1f30* info);  // 0x005cdae0
@@ -1882,52 +1884,10 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
   out[5] = cz + offset;
 }
 
+
 // @ 0x005ce7b0
-namespace SP {
-struct CircleOffset {
-  char pad0[4];
-  CirclePoint pos;  // +0x04
-};
-int FUN_005d5630(CirclePoint origin, CirclePoint target, CircleShape shape, float* out);   // 0x005d5630 (cdecl)
-}
-bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, char forward, float* outPoint, int* outId)
-{
-  for (unsigned int visited = 0; visited < (unsigned int)(list->end - list->begin); ++visited) {
-    int count = (int)(list->end - list->begin);
-    int index = forward ? (int)visited : count - (int)visited - 1;
-    SP::Circle* circle = list->begin + index;
-    float hit[4];
-    if (SP::FUN_005d5630(offset->pos, SP::CirclePoint(dir[0] + offset->pos.x, dir[1] + offset->pos.y), circle->Shape(), hit) != 2)
-      continue;
-    float side = dir[0] * (hit[0] - circle->x) + dir[1] * (hit[1] - circle->y);
-    SP::Vec2 point;
-    if (side > 0.0f) {
-      point.x = hit[0];
-      point.y = hit[1];
-    } else {
-      point.x = hit[2];
-      point.y = hit[3];
-    }
-    unsigned int others = (unsigned int)(list->end - list->begin);
-    unsigned int j = 0;
-    for (; j < others; ++j) {
-      if (index == (int)j)
-        continue;
-      SP::Circle* other = list->begin + j;
-      float dx = point.x - other->x;
-      float dy = point.y - other->y;
-      if (other->r - 1.5258789e-05f > sqrtf(dx * dx + dy * dy))
-        break;
-    }
-    if (j == others) {
-      outPoint[0] = point.x;
-      outPoint[1] = point.y;
-      *outId = (int)circle->id;
-      return true;
-    }
-  }
-  return false;
-}
+int FUN_005ce7b0(void*, float*, int, char, float*, void*)
+{ return 0; }
 
 // @ 0x005ce9b0
 int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px, float py, unsigned flag)
@@ -2216,6 +2176,9 @@ Leg* cSPEditorSpine_s005d_02d0::GetLastLeg()
 
 namespace SP {
 extern float g_1485720;   // 0x01485720
+extern float g_1471064;   // 0x01471064 (0.5f)
+extern float g_13ec488;   // 0x013ec488 (-0.5f)
+extern float g_13f8950;   // 0x013f8950 (0.25f)
 extern float g_1485378;   // 0x01485378
 extern float g_15180c0;   // 0x015180c0
 extern float g_15180d0;   // 0x015180d0 vertebra half width
@@ -2233,19 +2196,21 @@ class cHavokMemory {
   virtual void* Allocate(int size, int type);   // +0x10
 };
 extern cHavokMemory* g_16e4178;   // 0x016e4178 hkMemory::s_instance
-struct __declspec(align(16)) hkWorldCinfoSpine {
+struct hkWorldCinfoSpine {
   hkWorldCinfoSpine();                  // 0x010880e0
   void setBroadPhaseWorldSize(float);   // 0x010881d0
   char data[0xa0];
 };
-struct __declspec(align(16)) hkRigidBodyCinfoSpine {
+typedef __declspec(align(16)) hkWorldCinfoSpine hkWorldCinfoSpineAligned;
+struct hkRigidBodyCinfoSpine {
   hkRigidBodyCinfoSpine();              // 0x01087ed0
   char data[0xb4];
 };
+typedef __declspec(align(16)) hkRigidBodyCinfoSpine hkRigidBodyCinfoSpineAligned;
 struct hkReferencedSpine {
   virtual void Delete(int flags);
   unsigned short mMemSize;     // +4
-  unsigned short mRefCount;    // +6
+  short mRefCount;             // +6
   void Release()
   {
     if (mMemSize != 0 && --mRefCount == 0)
@@ -2315,7 +2280,7 @@ cSpine76* cSpine76::Construct()
 
   LoadStaticTuning();
 
-  hkWorldCinfoSpine worldInfo;
+  hkWorldCinfoSpineAligned worldInfo;
   float broadPhaseSize = g_15180c0;
   *(float*)(worldInfo.data + 0x10) = 0.0f;
   *(float*)(worldInfo.data + 0x14) = 0.0f;
@@ -2353,7 +2318,7 @@ cSpine76* cSpine76::Construct()
     wrapper = 0;
   *(void**)(base + 0x18) = wrapper;
 
-  hkRigidBodyCinfoSpine bodyInfo;
+  hkRigidBodyCinfoSpineAligned bodyInfo;
   float extent = g_15180c0 * g_13f893c;
   float extentW = g_15180c0 * g_1485378;
   float halfExtents[4];
@@ -2473,16 +2438,18 @@ void cSpine76::EnableBody()
   FUN_004a0020((void*)mFirstVertebra, &limbs, false);
   int count = (int)(limbs.mpEnd - limbs.mpBegin);
   for (i = 0; i < count; ++i) {
-    void* memory = operator new(0x54, kEditorAllocName, 0, 0, 0, 0);
+    LimbVec* lv = &mLimbs;
+    void* memory = EASTL_allocator_allocate(0x54, kEditorAllocName, 0, 0, 0, 0);
     cSpineLimb* limb = memory ? ((cSpineLimb*)memory)->Ctor() : 0;
+    void* growVal = limb;
     limb->BuildLimb(limbs.mpBegin[i], 0, false);
-    if (mLimbs.mpEnd < mLimbs.mpCapacity) {
-      void** slot = mLimbs.mpEnd;
-      mLimbs.mpEnd = slot + 1;
+    if (lv->mpEnd < lv->mpCapacity) {
+      void** slot = lv->mpEnd;
+      lv->mpEnd = slot + 1;
       if (slot)
         *slot = limb;
     } else {
-      mLimbs.Grow(mLimbs.mpEnd, (void**)&limb);
+      lv->Grow(lv->mpEnd, &growVal);
     }
   }
   if (limbs.mpBegin && ((int*)limbs.mpBegin)[-1])
@@ -2516,14 +2483,15 @@ bool cSpine76::UpdateBlockCoordinates()
     return false;
   SpineBlock* block = (SpineBlock*)mFirstVertebra;
   while (block) {
-    SpineBlockList children;
+    SpineBlockListAligned children;
     children.CopyFrom(&block->mpChildrenBegin);
     for (unsigned int i = 0; i < (unsigned int)(children.mpEnd - children.mpBegin); ++i) {
       SpineBlock* child = children.mpBegin[i];
       if (child)
         child->AddRef();
       unsigned int bits = child->mFlags;
-      if (!((bits >> 7) & 1)) {
+      bool flagged = (bits >> 7) & 1;
+      if (!flagged) {
         SpineVec2 param;
         NearestParam(&param, child);
         child->mSpineParam = param;
@@ -2559,12 +2527,14 @@ void cSpine75::RepinCoordinates(const FloatSpan* xs, const FloatSpan* ys)
   cSPEditorBlock_s005d_12c0* block = mpBlockHead;
   while (block) {
     FixedBlockVector_s005d_12c0 children;
-    children = block->mChildren;
+    children.Assign(block->mChildren);
     int n = (int)(children.mpEnd - children.mpBegin);
     for (int i = 0; i < n; ++i) {
       cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
       if (child) child->AddRef();
-      if (!((child->mFlags >> 7) & 1) && lo <= child->mFieldDC0 && child->mFieldDC0 < hi) {
+      unsigned int bits = child->mFlags;
+      bool flagged = (bits >> 7) & 1;
+      if (!flagged && lo <= child->mFieldDC0 && child->mFieldDC0 < hi) {
         unsigned val = (unsigned)child;
         if (blocks.mpEnd < blocks.mpCapacity) {
           unsigned* slot = blocks.mpEnd;
@@ -2615,12 +2585,14 @@ void cSpine75::RepinArea(float lo, float hi, int a4)
   cSPEditorBlock_s005d_12c0* block = mpBlockHead;
   while (block) {
     FixedBlockVector_s005d_12c0 children;
-    children = block->mChildren;
+    children.Assign(block->mChildren);
     int n = (int)(children.mpEnd - children.mpBegin);
     for (int i = 0; i < n; ++i) {
       cSPEditorBlock_s005d_12c0* child = children.mpBegin[i];
       if (child) child->AddRef();
-      if (!((child->mFlags >> 7) & 1) && lo <= child->mFieldDC0 && child->mFieldDC0 <= hi) {
+      unsigned int bits = child->mFlags;
+      bool flagged = (bits >> 7) & 1;
+      if (!flagged && lo <= child->mFieldDC0 && child->mFieldDC0 <= hi) {
         unsigned val = (unsigned)child;
         if (blocks.mpEnd < blocks.mpCapacity) {
           unsigned* slot = blocks.mpEnd;
@@ -2672,7 +2644,7 @@ __declspec(noinline) void cSpine76::FUN_005d1ba0()
       cSPEditorVertebraInfo_s005d_1f30* info = mVertebrae.Find((unsigned int)(size_t)block);
       next = (cSPEditorBlock_s005d_1f30*)FUN_004a5970(block);
       if (mVertebrae.Find((unsigned int)(size_t)next)) {
-        float t = ((next->mField1d8 + block->mField1d8) * 0.5f) / mSpineHingeMinFlexFactor;
+        float t = ((next->mField1d8 + block->mField1d8) * g_1471064) / mSpineHingeMinFlexFactor;
         t = SseClamp(t, 0.0f, 1.0f);
         float strength = (mSpineHingeMaxAngleLimit - mSpineHingeMinAngleLimit) * (1.0f - t) + mSpineHingeMinAngleLimit;
         SpineHingeData* data = ((SpineHingeInstance*)info->mpHingeConstraint)->mpData;
@@ -2702,7 +2674,7 @@ void cSpine76::FUN_005d1d40()
     int group = FUN_005efd70(order);
     float radius = GetExactSkinRadiusFromVertebra(block->mField1d8);
     float half = mVertebraHalfWidth;
-    int rounded = (int)((radius * -0.5f) / ((half + half) * 0.25f + half));
+    int rounded = (int)((radius * g_13ec488) / ((half + half) * g_13f8950 + half));
     unsigned int filter = (((unsigned int)((mField34 << 11) | group)) << 5) | (unsigned int)((mField74 - rounded) << 10) | 2u;
     ((SpineRigidBodyFilter*)info->mpRigidBody)->mCollisionFilterInfo = (int)filter;
     ++order;
@@ -2719,9 +2691,10 @@ __declspec(noinline) void cSpine76::FUN_005d1e70()
   if (mpChain) {
     unsigned int key = (unsigned int)(size_t)mFirstVertebra;
     while (key) {
-      RBNodeBase* anchor = &mVertebrae.mAnchor;
+      VertebraMap* vm = &mVertebrae;
+      RBNodeBase* anchor = &vm->mAnchor;
       RBNodeBase* hit = anchor;
-      for (RBNodeBase* n = mVertebrae.mAnchor.mpNodeParent; n;) {
+      for (RBNodeBase* n = vm->mAnchor.mpNodeParent; n;) {
         if (((RBNode*)n)->mKey < key)
           n = n->mpNodeRight;
         else {
@@ -2731,7 +2704,7 @@ __declspec(noinline) void cSpine76::FUN_005d1e70()
       }
       if (hit != anchor && key < ((RBNode*)hit)->mKey)
         hit = anchor;
-      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &mVertebrae.mAnchor) ? &mVertebrae[key] : 0;
+      cSPEditorVertebraInfo_s005d_1f30* info = (hit != &vm->mAnchor) ? &vm->At(key) : 0;
       if (info->mpHingeConstraint) {
         char removed;
         mpHavokWorld_14->removeConstraint(&removed, info->mpHingeConstraint);
@@ -2764,7 +2737,7 @@ void cSpine76::FUN_005d1f30()
 
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* info =
-        (*mVertebrae.find(&hit, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[key];
+        (*mVertebrae.find(&hit, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(key);
 
     if (!mSpineVertebraHavokPaddingFactor || key == (unsigned int)(size_t)mFirstVertebra ||
         key == (unsigned int)(size_t)mLastVertebra) {
@@ -2787,7 +2760,7 @@ void cSpine76::FUN_005d1f30()
       bAbort = true;
       break;
     }
-    cSPEditorVertebraInfo_s005d_1f30* nextInfo = &mVertebrae[nextKey];
+    cSPEditorVertebraInfo_s005d_1f30* nextInfo = &mVertebrae.At(nextKey);
 
     float halfWidth = mVertebraHalfWidth;
     float fStep = (halfWidth * 2.0f) * 0.25f;
@@ -2852,7 +2825,7 @@ void cSpine76::FUN_005d1f30()
        k = (unsigned int)(size_t)FUN_004a5970((void*)(size_t)k)) {
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* vi =
-        (*mVertebrae.find(&hit, &k) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[k];
+        (*mVertebrae.find(&hit, &k) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(k);
     chainBody->addEntity(vi ? vi->mpRigidBody : 0);
   }
 
@@ -2874,7 +2847,7 @@ void cSpine76::FUN_005d2480(int key)
   RBNode* node;
   cSPEditorVertebraInfo_s005d_1f30* info = (*mVertebrae.find(&node, &keyLocal) == (RBNode*)&mVertebrae.mAnchor)
                                     ? 0
-                                    : &mVertebrae[keyLocal];
+                                    : &mVertebrae.At(keyLocal);
 
   FUN_005cdae0(info);
 
@@ -2904,7 +2877,7 @@ void SP::cSpine76::FUN_005d25c0(unsigned int key)
 {
   RBNode* node;
   cSPEditorVertebraInfo_s005d_1f30* info =
-      (*mVertebrae.find(&node, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[key];
+      (*mVertebrae.find(&node, &key) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(key);
 
   int order = info->mOrderInSpine;
   if (order < 0 || order >= mVertebrae.mnSize) return;
@@ -2916,7 +2889,7 @@ void SP::cSpine76::FUN_005d25c0(unsigned int key)
   while (it != 0) {
     RBNode* hit;
     cSPEditorVertebraInfo_s005d_1f30* itInfo =
-        (*mVertebrae.find(&hit, &it) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae[it];
+        (*mVertebrae.find(&hit, &it) == (RBNode*)&mVertebrae.mAnchor) ? 0 : &mVertebrae.At(it);
 
     int j = (idx >= 0) ? idx : order;
     float f;

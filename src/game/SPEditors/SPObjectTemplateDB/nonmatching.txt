@@ -21,3 +21,4 @@
 00562c00 - frame: complete; same calls and order (erase list, AddFirst 0x565560 with a one-element cursor and 0x14, GetAssetKeys); retail builds the cursor from a pointer temp and an erase-this temp, ours differs in locals
 00562de0 - frame: complete; same calls and order (erase list, SetCursor 0x565660, 0x5628d0, GetAssetKeys); locals differ
 00559110 - frame: complete; same calls and stores as retail (764 vs 967 bytes). Retail stores the final vtables before member init and keeps an uninitialised Alloc local per member; ours inits the Alloc temps and stores vtables last
+00563370 366 frame: complete (static id table at 0x15e4444 with its init guard, bitfield ids built inline, first match against 0x13f4b10); same instructions as retail, but the frame slots of result, i and the loop count (-4, -8, -0xc) come out in another order flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

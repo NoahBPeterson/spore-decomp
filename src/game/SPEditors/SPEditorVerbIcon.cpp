@@ -36,7 +36,6 @@ struct cVerbIconInterpolationValue_s005e_16c0 {
     float mDampen;      // +0x18
     void Init(float a, float b, float c, float d, float e);  // 0x005e1c80 (SP::cVerbIconInterpolationValue::Init)
     int IsAtTarget();
-    void Advance(float dt);   // 0x005e1d00
 };
 }
 using SP::cVerbIconInterpolationValue_s005e_16c0;
@@ -1150,37 +1149,8 @@ int SP::cVerbIconInterpolationValue_s005e_16c0::IsAtTarget()
 }
 
 // @ 0x005e1d00
-extern "C" float g_15f0090;     // 0x015f0090 (pi/2 scale of the overshoot oscillation)
-extern "C" float g_1485548;     // 0x01485548 (1.5)
-extern "C" float g_13eb8a0;     // 0x013eb8a0 (0.25)
-extern "C" float g_1488874;     // 0x01488874 (0.1)
-extern "C" float g_1485720;     // 0x01485720 (1.0)
-void SP::cVerbIconInterpolationValue_s005e_16c0::Advance(float dt)
-{
-    if (mCurrent == mTarget && mElapsed >= mDuration)
-        return;
-    float elapsed = mElapsed + dt;
-    float duration = mDuration;
-    mElapsed = elapsed;
-    if (duration <= elapsed) {
-        mCurrent = mTarget;
-        mElapsed = duration;
-        return;
-    }
-    float t = elapsed / duration;
-    float dampen = mDampen;
-    float knee = g_1485720 - dampen;
-    float over = mOverShoot + g_1485720;
-    float k = over;
-    if (g_1488874 <= knee)
-        k = sqrtf((g_1485720 / knee) * t) * over;
-    if (knee < t) {
-        float g = SseClamp((t - knee) / (dampen * g_13eb8a0), 0.0f, g_1485720);
-        k = (over - k) * g + k;
-    }
-    float h = SseClamp((t - knee) / dampen, 0.0f, g_1485720);
-    mCurrent = (mTarget - mInitial) * (((g_1485720 - h) * cosf(g_15f0090 * h * g_1485548) * mOverShoot - mOverShoot) + k) + mInitial;
-}
+void FUN_005e1d00(void* self)
+{ (void)self; }
 
 // @ 0x005e1e90
 void FUN_005e1e90(void* self)

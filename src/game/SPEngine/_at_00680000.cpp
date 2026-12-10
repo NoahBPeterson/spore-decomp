@@ -1413,7 +1413,7 @@ void Save_00680fc0(WF80* wthis, MapV* map, IWrt14* w)
         ObjC30 tmp(n->mVal);
         w->Write(&key, 4);
         int size = tmp.mStr.mpEnd - tmp.mStr.mpBegin;
-        WriteUint32(w, &size, 1, 0);
+        WriteUint32(w, &tmp.mStr.mpBegin, size, 0);
         if (size)
             w->Write(tmp.mStr.mpBegin, size);
         Thing t;

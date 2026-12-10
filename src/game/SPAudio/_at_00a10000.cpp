@@ -181,11 +181,6 @@ struct AbilityCtorObj : AbilityCtorIface, AbilityCtorBase {
     AbilityChildHold childB;    // 0x10
     AbilityCtorObj(IChild* a, IChild* b);
 };
-struct AbilityCtorObj0 : AbilityCtorIface, AbilityCtorBase {
-    IChild* childA;             // 0x0c
-    IChild* childB;             // 0x10
-    AbilityCtorObj0() : childA(0), childB(0) {}
-};
 struct Ability {
     void*   vtbl0;   // 0x00
     void*   vtbl1;   // 0x04
@@ -217,7 +212,12 @@ struct FixedPoolB {
     void* mpHead;
     void init(void* begin, u32 n, u32 size, u32 align, u32 flags);   // 0x00921260
 };
+extern "C" const float g_13f0620;   // 0x013f0620 (10000.0f)
+extern "C" const float g_1470f1c;   // 0x01470f1c (2.0f)
 struct PrimePolicyH {
+    float mfMaxLoad;
+    float mfGrowth;
+    u32   mnNext;
     u32 GetBucketCount(u32 n);   // 0x009213c0
 };
 struct SoundList {
@@ -302,8 +302,8 @@ struct PHTable {
     PHNode** mpBuckets;        // +0x04
     u32      mnBucketCount;    // +0x08
     u32      mnElementCount;   // +0x0c
-    u32      m10;
-    u32      m14;
+    float    m10;
+    float    m14;
     u32      m18;
     PHNode*  mpFreeList;       // +0x1c
     u32      m20;
@@ -495,7 +495,12 @@ void f_00a10780(void** node)
 // @ 0x00a107a0
 void* Ability::ctor()
 {
-    new (this) AbilityCtorObj0();
+    vtbl1 = (void*)0x13ef094;
+    ref = 0;
+    vtbl0 = (void*)0x14492a0;
+    vtbl1 = (void*)0x1449298;
+    childA = 0;
+    childB = 0;
     return this;
 }
 
@@ -620,10 +625,14 @@ HTable28::HTable28(unsigned& a, unsigned& b)
     fb.init((char*)this + 0x104, 600, 0xc, 4, 0);
     u32 h = FUN_00921340(0x33);
     ctorBase(h, &a, &b, &b, &a, &b, &fb);
-    mTable.m10 = 0x461c4000;      // 10000.0f
-    mTable.m14 = 0x40000000;      // 2.0f
-    mTable.m18 = 0;
-    u32 cap = ((PrimePolicyH*)&mTable.m10)->GetBucketCount(mTable.mnElementCount);
+    PrimePolicyH policy;
+    policy.mfMaxLoad = g_13f0620;
+    policy.mfGrowth = g_1470f1c;
+    policy.mnNext = 0;
+    mTable.m10 = policy.mfMaxLoad;
+    mTable.m14 = policy.mfGrowth;
+    mTable.m18 = policy.mnNext;
+    u32 cap = policy.GetBucketCount(mTable.mnElementCount);
     if (mTable.mnBucketCount < cap)
         Rehash(cap);
 }
