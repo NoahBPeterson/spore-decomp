@@ -615,6 +615,7 @@ class cXHTMLRegistrationHandler : public XHTMLHandlerBase {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00620bd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+void  __cdecl FUN_00620050(int b);                                                  // 0x620050
 extern char gEmptyString16[];                 // 0x01667bac
 extern const wchar_t* gMainFrameName;         // 0x01520a0c
 extern const wchar_t* gRegistrationCodeName;  // 0x01520a1c
@@ -1220,134 +1221,34 @@ void cRegDialog::DialogUiNotify()
 }
 
 // @ 0x00620ef0
-namespace SP { namespace Pollen {
-bool cRegistrationDialog_s0061_fbd0::HandleUIMessage(IWindow_s0061_fbd0* pWindow, const Message_s0061_fbd0& msg)
+int TOSDialog_DoMessage(int param_1, void* param_2, int* msg)
 {
-  (void)pWindow;
-  const uint32_t type = msg.mEventType;
-  if (type == 0x3326e8a) {
-    return mpXHTMLFrameSet.mpObject->HandleLocationChange((int)msg.mpSource, *(const wchar_t* const*)msg.mpData, 0, 0);
-  }
-  if (type == 0x51a1a2d) {
-    // the registration page finished loading
-    void* frame = mpXHTMLFrameSet.mpObject->GetFrame(gLocationChangeParam);
-    if (frame) ((IWindow_s0061_fbd0*)((char*)frame + 4))->SetFlag(1, true);
-    IWindow_s0061_fbd0* spinner = mLayout.FindWindowByID(0x451d381, true);
-    if (spinner) spinner->SetFlag(1, false);
-    RegDocument* doc = (RegDocument*)msg.mpData;
-    if (FindFirstTaggedElement(doc->mpRoot) != 0) {
-      IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0x519d9b8, true);
-      if (w) {
-        w->SetFlag(1, true);
-        w->SetState(0);
-      }
-      w = mLayout.FindWindowByID(0x65d20a8, true);
-      if (w) w->SetFlag(1, false);
-      w = mLayout.FindWindowByID(0xfffffff2, true);
-      if (w) w->SetState(2 + (mbFlag65 != 0));
-      SetControlsEnabled(true);
-      SetButtonsEnabled(true);
-      return true;
-    }
-    SetControlsEnabled(false);
-    IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0xfffffff2, true);
-    if (w) w->SetFlag(1, false);
-    w = mLayout.FindWindowByID(0x519d9b8, true);
-    if (w) {
-      w->SetState(1);
-      w->SetFlag(2, true);
-    }
-    w = mLayout.FindWindowByID(0x6555770, true);
-    if (w && (w->GetFlags() & 4)) {
-      ConfigManager()->SetValue(0x5de7b4a, 1);
-      MessageServer()->PostMSG(0x5de7b4a, 0, 0);
-    }
-    IAuthManager* auth = AuthManager();
-    if (auth) {
-      Str8Fmt password(0, "%ls", mPassword.mpBegin);
-      Str8Fmt userName(0, "%ls", mUserName.mpBegin);
-      auth->SetUserPassword((const string8&)userName, (const string8&)password);
-      if (mPassword.mpBegin != mPassword.mpEnd) {
-        *mPassword.mpBegin = 0;
-        mPassword.mpEnd = mPassword.mpBegin;
-      }
-      auth->SetRememberPassword(true);
-      auth->Login();
-      mbAutoExitAfterLogin = false;
-    }
-    return true;
-  }
-  if (type == 0x43b0aee) {
-    // the page failed to load: show the fallback layout
-    IWindow_s0061_fbd0* fallback = mLayout.FindWindowByID(0x451d381, true);
-    if (fallback) {
-      void* frame = mpXHTMLFrameSet.mpObject->GetFrame(gLocationChangeParam);
-      IWindow_s0061_fbd0* frameWin = frame ? (IWindow_s0061_fbd0*)((char*)frame + 4) : 0;
-      SPUIHelpers::AnchorWindowToWindow(frameWin, fallback, 0x300, 0);
-      fallback->SetFlag(1, true);
-      frameWin->SetFlag(1, false);
-    }
-    SetControlsEnabled(false);
-    SetButtonsEnabled(true);
-    IWindow_s0061_fbd0* w = mLayout.FindWindowByID(0x519d9b8, true);
-    if (w) w->SetFlag(1, false);
-    w = mLayout.FindWindowByID(0x65d20a8, true);
-    if (w) w->SetFlag(1, true);
-    w = mLayout.FindWindowByID(0xfffffff2, true);
-    if (w) w->SetState(2);
-    return true;
-  }
+  int type = msg[2];
+  if (type == 0x3326e8a) return 1;
+  if (type == 0x51a1a2d) return 1;
+  if (type == 0x43b0aee) return 1;
   if (type == 0x287259f6) {
-    const uint32_t id = msg.mpSource->GetControlID();
-    if (id == 0xfffffff2) {
-      if (msg.mpSource->GetState() == 3) {
-        void* mem = FUN_009512d0(0x24, 4, "UI/cCancelConfirmationDialog", FUN_009512c0());
-        cCancelConfirmationDialog* created = mem ? new (mem) cCancelConfirmationDialog() : 0;
-        AutoRefCount_s0061_fbd0<cCancelConfirmationDialog> dlg(created);
-        if (created->Init()) {
-          created->ShowModal(static_cast<IModalWindowCallback_s0061_fbd0*>(this));
-          mState = 1;
-          return true;
-        }
-      }
-      ConfirmLogin();
-      return true;
+    int code = ((int(__thiscall*)(int))Vt((void*)*msg)[7])(*msg);   // +0x1c
+    if (code == -0xe) {
+      int sub = ((int(__thiscall*)(int))Vt((void*)*msg)[8])(*msg);  // +0x20
+      (void)sub;
+      ((cRegDialog*)param_1)->ConfirmLogin();
+      return 1;
     }
-    if (id == 0x519d9b8) {
-      const uint32_t state = msg.mpSource->GetState();
-      if (state == 0) DialogUiNotify();
-      else if (state == 1) End();
-      return true;
+    if (code == 0x519d9b8) {
+      ((cRegDialog*)param_1)->DialogUiNotify();
+      return 1;
     }
-    if (id == 0x519e168) {
-      mbAutoExitAfterLogin = true;
-      Show(false);
-      AuthManager()->ShowLoginLayout(false);
-      return true;
+    if (code == 0x519e168) {
+      *(uint8_t*)(param_1 + 0x30) = 1;
+      FUN_00620050(0);
+      return 1;
     }
-    if (id == 0x65d20a8) {
-      string16 url;
-      GetURL(0x538766b, url);
-      if (mpXHTMLFrameSet.mpObject->HandleLocationChange(0, url.mpBegin, gLocationChangeParam, 1)) SetButtonsEnabled(false);
-      return true;
-    }
-    return false;
+    if (code == 0x65d20a8) return 1;
   }
-  if (type == 1) {
-    if (msg.mKey == 0xd && !mbEnterPressed) {
-      mbEnterPressed = true;
-      DialogUiNotify();
-      return true;
-    }
-    return msg.mKey == 0x42;
-  }
-  if (type == 2 && msg.mKey == 0xd) {
-    mbEnterPressed = false;
-    return true;
-  }
-  return false;
+  (void)param_2;
+  return 0;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x008e4a70
 void Element::OnAdded()

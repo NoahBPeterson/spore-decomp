@@ -250,12 +250,12 @@ struct IWindow_s0063_6320;
 struct IOther;
 struct IControl;
 struct cSPEditorUI;
-void operator delete(void* p);   // 0x00F47380
+extern "C" void __cdecl FUN_00f47380(void* p);   // operator delete
 namespace eastl {
 extern wchar_t gEmptyString16[2];   // 0x01667BAC
 }
 namespace eastl {
-extern char    gEmptyString8[1];
+extern char    gEmptyString8[1];   // 0x01667BAC
 }
 namespace eastl {
 template <typename T> struct EmptyStr;
@@ -269,7 +269,7 @@ template <> struct EmptyStr<char>    { static char*    Get() { return gEmptyStri
 namespace eastl {
 template <typename T>
 struct allocator_s0063_6320 {
-    void deallocate(void* p) { operator delete(p); }
+    void deallocate(void* p) { FUN_00f47380(p); }
 };
 }
 namespace eastl {
@@ -351,7 +351,9 @@ struct IControl {
     virtual void c05(); virtual void c06(); virtual void c07(); virtual void c08(); virtual void c09();
     virtual void SetMode(int a, int b);                       // +0x28
 };
-struct cProfScope { void End(); };                            // 0x0067C420
+struct cProfScope {
+    void End();   // 0x0067C420
+};
 cProfScope* __stdcall BeginProfScope(int a, int b);           // 0x0067CAC0
 void EndModal(IWindow_s0063_6320* w, int a, int b);                      // 0x00809C50 (cdecl)
 struct cSPPlayModeUI {
@@ -526,7 +528,7 @@ template <> struct EmptyStr_s0063_73e0<char>    { static char*    Get() { return
 namespace eastl {
 template <typename T>
 struct allocator_s0063_73e0 {
-    void deallocate(void* p) { operator delete(p); }
+    void deallocate(void* p) { FUN_00f47380(p); }
 };
 }
 namespace eastl {
@@ -538,8 +540,6 @@ public:
     T* mpCapacity;
     Allocator mAllocator;
     basic_string_s0063_73e0() : mpBegin(EmptyStr_s0063_73e0<T>::Get()), mpEnd(EmptyStr_s0063_73e0<T>::Get()), mpCapacity(EmptyStr_s0063_73e0<T>::Get() + 1) {}
-    basic_string_s0063_73e0(const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
-    void RangeInitialize(const T* p);   // 0x00579a90
     ~basic_string_s0063_73e0() { DeallocateSelf(); }
     const T* c_str() const { return mpBegin; }
     int sprintf(const char* fmt, ...);   // 0x00472FE0
@@ -638,7 +638,7 @@ struct cSPPlayModeUI_s0063_73e0 {
     void GetYTPassword(eastl::string_s0063_73e0* out);                   // 0x00637830
     void ShowSendEmailDialog(int unused);                     // 0x00637860
     void SetSendEmailDialogVisibility(bool v);                // 0x00635400
-    void SendVideoURLInfoToServer();                          // 0x00637C90
+    char SendVideoURLInfoToServer();                          // 0x00637C90
     void ResetSendEmailWindow();                              // 0x00635520
     void HideYouTubeLoginDialog();                            // 0x00636260
 };
@@ -2033,7 +2033,7 @@ struct EmailStr_s0063_75e0 {
     int mAllocator;
     EmailStr_s0063_75e0() : mpBegin(eastl::gEmptyString8), mpEnd(eastl::gEmptyString8), mpCapacity(eastl::gEmptyString8 + 1) {}
     EmailStr_s0063_75e0(const EmailStr_s0063_75e0& x);                      // 0x0057CB10
-    ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete(mpBegin); }
+    ~EmailStr_s0063_75e0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
     int sprintf(const char* fmt, ...);                                      // 0x00472FE0
     void erase(u32 pos, u32 n);                                             // 0x0061E200
 };
@@ -2117,6 +2117,16 @@ void cSPPlayModeUI_s0063_73e0::GetYTPassword(eastl::string_s0063_73e0* out)
     out->sprintf("%ls", w->GetText());
 }
 
+struct WStr_s0063_7860 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    WStr_s0063_7860(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    ~WStr_s0063_7860() { if ((mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    void RangeInitialize(const wchar_t* p);   // 0x00579A90
+    const wchar_t* c_str() const { return mpBegin; }
+};
 // @ 0x00637860
 struct cPlayModePhoto;
 struct cSPPlayModePhotoBrowser {
@@ -2182,7 +2192,7 @@ void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
     w = mpEditor->mpEditorUI->FindWindowByID(0x56be960); if (w) w->SetFlag(2, 1);
     SP::cString msg;
     msg.Load(0x7518573e, 0x56bcdca, L"*Check out my video!*");
-    eastl::string16_s0063_73e0 caption(msg.c_str());
+    WStr_s0063_7860 caption(msg.c_str());
     mpEditor->mpEditorUI->FindWindowByID(0x4581d90)->SetCaption(caption.c_str());
     IWindow_s0063_73e0* dlg = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
     if (dlg) {
