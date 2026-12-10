@@ -10979,12 +10979,15 @@ int CreatureBase_s00c1_4350::AnimationAction(uint32_t id, int mode)
     return 0;
 }
 
+int FUN_00cee330(void* self);              // 0x00cee330 (body kept as on main: the retail call passes ecx)
+int FUN_00a01f10(void* a, int b);          // 0x00a01f10
+
 // @ 0x00c14640
 void CreatureBase_s00c1_4350::UpdateLocomotionAnimation()
 {
-    CreatureBase_s00c1_4350* pi = 0;
+    cAnimatedCreature_s00c1_4350* pi = 0;
     if (this != 0 && GetTypeID() == 0x18eb4b7)
-        pi = this;
+        pi = mpAnimatedCreature;
 
     uint32_t anim;
     if (mLocomotionStateF98 == 1)
@@ -10997,8 +11000,8 @@ void CreatureBase_s00c1_4350::UpdateLocomotionAnimation()
         anim = 0x35455a4;
 
     cAnimatedCreature_s00c1_4350* anim2 = mpAnimatedCreature;
-    if (pi != 0 && ((M*)((char*)pi + 0x34))->FUN_00cee330() != 0) {
-        ((M*)anim2->mpField184)->FUN_00a01f10((int)anim2->mpCurrentAnim, 0);
+    if (pi != 0 && FUN_00cee330((char*)pi + 0x34) != 0) {
+        FUN_00a01f10((void*)anim2->mpCurrentAnim, 0);
         anim2->mpCurrentAnim = 0;
         return;
     }
@@ -11009,7 +11012,7 @@ void CreatureBase_s00c1_4350::UpdateLocomotionAnimation()
         uint32_t old = anim2->mpCurrentAnim;
         uint32_t nh = (uint32_t)AnimationAction(anim, 2);
         anim2->mpCurrentAnim = nh;
-        ((M*)anim2->mpField184)->FUN_00a01f10((int)old, 0);
+        FUN_00a01f10((void*)old, 0);
         return;
     }
     cAnimatedCreature_s00c1_4350* a3 = mpAnimatedCreature;
@@ -13223,13 +13226,14 @@ tNavigationWaypoint* tNavigationWaypoint::FUN_00c1bad0(void* pPathOwner)
     mPos.x = g_DefaultGoalDir[0];
     mPos.y = g_DefaultGoalDir[1];
     mPos.z = g_DefaultGoalDir[2];
-    mf20 = 1.0f;
-    mf24 = 0.0f;
-    mb4c = 0;
+    mf20 = gOne1485720;
+    u32* pData = (u32*)&mPos;      // the 0x3c-byte goal record starts at +0x14; retail reaches its fields through this pointer
+    pData[4] = 0;                  // +0x24
+    *((u8*)pData + 0x38) = 0;      // +0x4c
     mf50 = 0.0f;
     mf54 = 0.0f;
     mf58 = 0.0f;
-    mf60 = 2.0f;
+    mf60 = 1.0f;
     mf64 = _DivOneFifty;
     mf68 = _BigFloat;
     mf6c = 0.0f;
@@ -13283,16 +13287,17 @@ void cSPCreatureBase_s00c1_bad0::FUN_00c1bbd0()
 
     ((M*)((u8*)this + 0xf84))->FUN_0075f3f0();       // free the list at +0xf84
 
-    // Four 0x34-byte body-effect records at +0xeb0: each owns two AutoRefs (+0x28, +0x2c) and one
-    // slot-0x64 object (+0x24).
+    // Four 0x34-byte body-effect records at +0xeb0: each owns two AutoRefs (+0x2c, +0x30) and one
+    // slot-0x64 object (+0x28).
+    u8* cursor = (u8*)this + 0xfb0;     // one past the last record's last field; walked back 0x34 at a time
     for (int k = 3; k >= 0; --k)
     {
-        u8* rec = (u8*)this + 0xeb0 + k * 0x34;
-        void** ppA = (void**)(rec + 0x28);
-        void** ppB = (void**)(rec + 0x2c);
-        void** ppC = (void**)(rec + 0x24);
+        cursor -= 0x34;
+        void** ppA = (void**)(cursor - 4);
+        void** ppB = (void**)cursor;
+        void** ppC = (void**)(cursor - 8);
 
-        *(u32*)(rec + 4) = 0;
+        *(u32*)(cursor - 0x2c) = 0;
         if (*ppA)
         {
             VCall1(*ppA, 0x0c, 0);
