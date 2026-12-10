@@ -113,11 +113,17 @@ ScaledDirection gCurrentOffset;     // current direction (m54..m5c) scaled by m2
 ScaledDirection gTargetOffset;      // target direction (m6c..m74) scaled by m30
 extern float g_kMinInterpTime;   // +0x1488874 = 0.1
 extern "C" void* DebugDrawGrid_00f48aa0(void*);          // SP::cDistGrid::DebugDrawGrid
-extern "C" float FUN_00f987f0(void*);
-extern "C" float GetHeightAt_00f927c0(void*, void*);
-extern "C" float FUN_007f2590(const char*);
-extern "C" void FUN_007f25c0(const char*, float);
-extern "C" void FUN_00b0f270(void*, int, int, int, int, int, int);
+struct TerrainSphereS {
+    float FUN_00f987f0();                                   // 0x00f987f0
+};
+struct MapSetS {
+    float GetHeightAt(const void* pos) const;               // 0x00f927c0
+};
+struct CameraVarMapS {
+    float GetVar(const char* name);                         // 0x007f2590
+    void  SetVar(const char* name, float v);                // 0x007f25c0
+};
+extern "C" char g_167bc78[];                                // 0x0167bc78 camera VarMap
 struct cTerrainCameraController_s00b1_0200
 {
     char  pad_00[0x18];
@@ -163,6 +169,7 @@ struct cTerrainCameraController_s00b1_0200
     void   ReloadZoomProgram();                          // @ 0x00b108b0
     void   FUN_00b10a90(float);                          // @ 0x00b10a90
     void   FUN_00b10c40(bool);                           // @ 0x00b10c40
+    void   FUN_00b0f270(int, int, int, int, int);        // 0x00b0f270
 };
 extern float g_zero_s00b1_0200;             // +0x1485378 = 0.0
 static inline void* g_vt(void* p) { return *(void**)p; }
@@ -377,9 +384,9 @@ void cTerrainCameraController_s00b1_0200::FUN_00b102c0()
 {
     void* grid = DebugDrawGrid_00f48aa0(this);
     if (!grid) return;
-    float a = FUN_00f987f0(grid);
+    float a = ((TerrainSphereS*)grid)->FUN_00f987f0();
     void* set = vcall0<void*>(grid, 0xc);
-    float b = GetHeightAt_00f927c0(set, &m6c);
+    float b = ((MapSetS*)set)->GetHeightAt(&m6c);
     float v = a;
     if (!(a <= b)) v = b;
     float h = m2b4 + v;
@@ -474,16 +481,16 @@ void cTerrainCameraController_s00b1_0200::ReloadZoomProgram()
     // Reloads the zoom program from the config VarMap: distance / pitch and the
     // three mouse sensitivities, then sets up the interpolation targets.
     if (!*(int*)((char*)this + 0x314)) return;
-    FUN_00b0f270(this, 0, 0, 0, 0, 0, 0);
-    float dist = FUN_007f2590("default_distance");
+    FUN_00b0f270(0, 0, 0, 0, 0);
+    float dist = ((CameraVarMapS*)g_167bc78)->GetVar("default_distance");
     float dd = dist > g_kMinInterpTime ? dist : g_kMinInterpTime;
     m29c = dd;
-    FUN_007f25c0("distance", m29c);
-    FUN_007f25c0("height_above_water", m2a4);
-    FUN_00b0f270(this, 0, 0, 0, 0, 0, 0);
-    float pitch = FUN_007f2590("pitch") * 0.017453292f;
+    ((CameraVarMapS*)g_167bc78)->SetVar("distance", m29c);
+    ((CameraVarMapS*)g_167bc78)->SetVar("height_above_water", m2a4);
+    FUN_00b0f270(0, 0, 0, 0, 0);
+    float pitch = ((CameraVarMapS*)g_167bc78)->GetVar("pitch") * 0.017453292f;
     m294 = pitch;
-    m298 = FUN_007f2590("mouse_rotate_sensitivity_x") * 0.017453292f;
-    m2a0 = FUN_007f2590("mouse_rotate_sensitivity_y") * 0.17453292f;
-    m2a4 = FUN_007f2590("mouse_scroll_sensitivity");
+    m298 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_rotate_sensitivity_x") * 0.017453292f;
+    m2a0 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_rotate_sensitivity_y") * 0.17453292f;
+    m2a4 = ((CameraVarMapS*)g_167bc78)->GetVar("mouse_scroll_sensitivity");
 }
