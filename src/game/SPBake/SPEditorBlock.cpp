@@ -736,7 +736,8 @@ struct Transform {
     Matrix3 mRotation;      // +0x14
 
     Transform();                                   // 0x00409930
-    Transform& operator=(const Transform& other);  // 0x00537DC0
+    Transform& operator=(const Transform& other);  // 0x00537dc0
+    Transform* Assign(const Transform* src);       // 0x00537dc0 (the out-of-line copy)
     void Accumulate(const Transform& other);       // 0x0040CCB0
     void AccumulateScaled(const Transform& other); // 0x0040CD80
     void SetOffset(const Vector3P& offset)
@@ -776,7 +777,7 @@ struct fixed_vector {
     uint32_t mAllocator[3];
     uint32_t mBuffer[(N * sizeof(T)) / 4];
 
-    explicit fixed_vector(unsigned int n);  // 0x0041D510
+    explicit fixed_vector(unsigned int n);  // 0x0041d510
     ~fixed_vector()
     {
         for (T* p = mpBegin; p < mpEnd; ++p)
@@ -788,6 +789,21 @@ struct fixed_vector {
     bool empty() const;                     // 0x00526430 (ICF-shared)
     T& operator[](int i) { return mpBegin[i]; }
     T* data() { return mpBegin; }
+};
+}
+namespace SP {
+// fixed_vector<BoneTransform, 64> (the 12-float bone transforms, 64 inline), written out so its out-of-line members carry their addresses
+struct BoneTransformVec64 {
+    BoneTransform* mpBegin;
+    BoneTransform* mpEnd;
+    BoneTransform* mpCapacity;
+    uint32_t mAllocator[3];
+    uint32_t mBuffer[(64 * sizeof(BoneTransform)) / 4];
+
+    explicit BoneTransformVec64(unsigned int n);   // 0x0041d510
+    ~BoneTransformVec64() { DoFree(); }
+    void DoFree();                                 // 0x00428130
+    BoneTransform* data() { return mpBegin; }
 };
 }
 namespace SP {
@@ -1045,6 +1061,7 @@ struct cSPVector3_s0043_e3f0 {
     const float& operator[](int i) const { return (&x)[i]; }
 };
 cSPVector3_s0043_e3f0 operator-(const cSPVector3_s0043_e3f0& a, const cSPVector3_s0043_e3f0& b);   // 0x41db10
+cSPVector3_s0043_e3f0 FUN_0041db10(const cSPVector3_s0043_e3f0& a, const cSPVector3_s0043_e3f0& b);   // 0x0041db10 (operator-)
 float Length(const cSPVector3_s0043_e3f0& v);                                // VectorLength 0x40ae50
 struct cSPMatrix3_s0043_e3f0 {                      // rw::math::fpu::Matrix33Template<float,0>
     cSPVector3_s0043_e3f0 r[3];
@@ -1288,6 +1305,7 @@ struct MessageManager_s0043_f3a0 {
 };
 MessageManager_s0043_f3a0* MessageManager_s0043_f3a0_Get();                   // 0x00401050
 cSPVector3_s0043_e3f0& operator+=(cSPVector3_s0043_e3f0& v, const cSPVector3_s0043_e3f0& o);   // 0x0041ddb0
+cSPVector3_s0043_e3f0& FUN_0041ddb0(cSPVector3_s0043_e3f0& v, const cSPVector3_s0043_e3f0& o);   // 0x0041ddb0 (operator+=)
 }
 namespace SP {
 struct cSPEditorBlock_s0043_f3a0 {
@@ -3148,8 +3166,12 @@ struct Blk_s0044_bcf0 {
     char pad1[0x1c4 - 0x84];
     int m1c4;           // +0x1c4
     char pad2[0x340 - 0x1c8];
-    Blk_s0044_bcf0** mChildrenBegin;   // +0x340
-    Blk_s0044_bcf0** mChildrenEnd;     // +0x344
+    struct ChildVec {
+        Blk_s0044_bcf0** mpBegin;
+        Blk_s0044_bcf0** mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        Blk_s0044_bcf0*& operator[](int i) { return mpBegin[i]; }
+    } mChildren;                       // +0x340
     char pad3[0x3e0 - 0x348];
     Blk_s0044_bcf0* m3e0;          // +0x3e0
     char pad4[0x3f0 - 0x3e4];
@@ -5761,14 +5783,14 @@ void cSPEditorBlock_s0043_cad0::F3d420()
     if (mModel && mBooleanAttributes.test(0x27) && f2bc != -1) {
         int numBones = p18->GetNumBones(mModel);
         Transform xf;
-        fixed_vector<BoneTransform, 64> bones(numBones);
+        BoneTransformVec64 bones(numBones);
         p18->GetBoneTransforms(mModel, bones.data());
         BoneTransformToTransform(bones.mpBegin + f2bc, &xf);
         xf.Accumulate(mCSnapBoneTransform1);
         xf.AccumulateScaled(*p18->GetMeshTransform(mModel));
         xf.mScale = 1.0f;
         xf.mChangeCount++;
-        mCSnapBoneTransform2 = xf;
+        mCSnapBoneTransform2.Assign(&xf);
     }
 }
 }  // namespace SP
@@ -6208,7 +6230,7 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
                 MessageManager_s0043_f3a0_Get()->Remove(this);
             if (Paint()) {
                 cSPBoundingBox_s0043_e3f0 box = GetBBox(0, false, false);
-                Extent_s0043_f3a0 extent = box.mMax - box.mMin;
+                Extent_s0043_f3a0 extent = FUN_0041db10(box.mMax, box.mMin);
                 float size;
                 size = Length(extent);
                 XformMsg_s0043_f3a0 msg;
@@ -6231,14 +6253,14 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
                 MessageManager_s0043_f3a0_Get()->Post(0x406ed5d0, 1, this, this);
             }
             cSPBoundingBox_s0043_e3f0 box = GetBBox(0, false, false);
-            Extent_s0043_f3a0 extent = box.mMax - box.mMin;
+            Extent_s0043_f3a0 extent = FUN_0041db10(box.mMax, box.mMin);
             float size;
                 size = Length(extent);
             XformMsg_s0043_f3a0 msg;
             cSPVector3_s0043_e3f0 center;
             box.GetCenter(center);
             if (bits.Test(0x2a))
-                center += mV144;
+                FUN_0041ddb0(center, mV144);
             msg.SetOffset(center);
             msg.mScale = size;
             msg.mChangeCount++;
@@ -8133,12 +8155,12 @@ void Blk_s0044_bcf0::Abcf0(bool a, bool b)
                 m3f0->flags.set(0, true);
             m34 = true;
         }
-        int n = (int)(mChildrenEnd - mChildrenBegin);
+        int n = mChildren.size();
         for (int i = 0; i < n; i++) {
-            if (FUN_004a7e60(this) && mChildrenBegin[i]->IsSymmetryLocked()) {
-                mChildrenBegin[i]->Abcf0(a, true);
+            if (FUN_004a7e60(this) && mChildren[i]->IsSymmetryLocked()) {
+                mChildren[i]->Abcf0(a, true);
             } else if (b) {
-                mChildrenBegin[i]->Abcf0(a, b);
+                mChildren[i]->Abcf0(a, b);
             }
         }
         if (a && m3e0)
