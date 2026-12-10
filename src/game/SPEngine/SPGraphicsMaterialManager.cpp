@@ -236,7 +236,7 @@ extern SpriteDispatchSlot g_spriteDispatch[];
 struct ShaderState;
 struct FragmentShader;
 __declspec(noinline) void __fastcall ShaderState_Destroy(ShaderState* self);
-int __fastcall ShaderState_Release(ShaderState* self);          // 0x006e57a0
+__declspec(noinline) int __fastcall ShaderState_Release(ShaderState* self);          // 0x006e57a0
 
 struct SprVec {
     SpriteRef *b, *e, *c;
@@ -476,7 +476,7 @@ struct VecSp {
 struct VecResizeA {
     ShaderState** mpBegin; ShaderState** mpEnd; ShaderState** mpCapacity; uint32_t mAllocator[2];
     int32_t size() const { return (int32_t)((char*)mpEnd - (char*)mpBegin) >> 2; }
-    void resize(uint32_t n);
+    __declspec(noinline) void resize(uint32_t n);                // 0x00711070
     void Shrink(ShaderState** first, ShaderState** last);       // 0x0070fa60
     void InsertA(ShaderState** position, uint32_t n, const void* value);   // 0x0070fb00
     void Destroy70F320();                                       // 0x0070f320 (VecA::~VecA)
@@ -484,7 +484,7 @@ struct VecResizeA {
 struct VecResizeB {
     FragmentShader** mpBegin; FragmentShader** mpEnd; FragmentShader** mpCapacity; uint32_t mAllocator[2];
     int32_t size() const { return (int32_t)((char*)mpEnd - (char*)mpBegin) >> 2; }
-    void resize(uint32_t n);
+    __declspec(noinline) void resize(uint32_t n);                // 0x007110f0
     void* Shrink(FragmentShader** first, FragmentShader** last);   // 0x0070fab0
     void InsertB(FragmentShader** position, uint32_t n, const void* value);   // 0x0070fd50
     void Destroy70F390();                                       // 0x0070f390 (VecB::~VecB)
