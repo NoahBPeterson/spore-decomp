@@ -2846,7 +2846,9 @@ void Citizen::Init(void* param_2, void* param_3, u32 param_4)
     else
         out[2] = 0x40010000;
     RBKeyPair_y pair = { (param_4 >> 0x10) & 0xff, ((int*)this)[1] };
-    CitizenLookup((char*)this + 8, &mInsertResult, &pair, (u32)out & 0xffffff00u);
+    volatile u32 deadArg = (u32)out;
+    *(volatile u8*)&deadArg = 0;
+    CitizenLookup((char*)this + 8, &mInsertResult, &pair, deadArg);
     SetNode* node = (SetNode*)mInsertResult.node;
     if (!mInsertResult.found)
         node->mVal += 1;
