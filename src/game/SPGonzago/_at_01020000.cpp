@@ -131,7 +131,6 @@ struct cSPSimulatorSpaceGame {
 };
 void*     GetUFOSimulator();                // 0x00ffbe50
 cEmpire*  GetPlayerEmpire();                // 0x01021300
-int       GetPlayerEmpire2Int(cEmpire* e);  // 0x00c30cb0
 struct RelationshipManager {
     bool CanContact(cEmpire* other);                        // 0x00c31bc0
     int  GetRelationLevel(cEmpire* a, cEmpire* b, int mode);  // 0x00d00a70
@@ -143,6 +142,7 @@ struct cEmpire {
     cStarRecordVec mStars;                  // +0x84
     int GetHomePlanet();                    // 0x00c31730
     bool CanContact(cEmpire* other);        // 0x00c31bc0
+    int  GetPlayerEmpire2Int();             // 0x00c30cb0
 };
 int  GetActivePlanetRecord();               // 0x010212a0
 struct Vec3_s0102_f0d0 { float x, y, z; };
@@ -246,8 +246,13 @@ struct KeyMap {
     void    Set(uint key, const Triple& v);  // 0x00bf4a60
 };
 void*          ConfigManager();                        // 0x00401010
-bool           AppPropertyGetDescription(uint key);    // 0x006a25a0 (cDirectPropertyList::GetDescription)
-void           LayoutCreate(int key, Triple* out);     // 0x00bf4a60
+struct cDirectPropertyListS {
+    bool GetDescription(uint key);                         // 0x006a25a0
+};
+extern cDirectPropertyListS* g_15fd918;                    // 0x015fd918
+struct LayoutHost {
+    void LayoutCreate(int key, Triple* out);               // 0x00bf4a60
+};
 void           LayoutSet_dtor(void* s, int z);         // 0x0102c7f0
 void           EA_Messaging_RemoveHandler(void* h, int a, int b, int c, int d);  // 0x00571db0
 void           operator_delete_(void* p);              // 0x00f47380
@@ -399,10 +404,43 @@ bool f0102f0d0(int* planet, int* record)
     return true;
 }
 
+class cPoolRefCount_s0102_f0d0 {                 // subobject at +0x004
+public:
+    cPoolRefCount_s0102_f0d0() : mpVtbl(g_013ef094), mRefs(0) {}
+
+    void*   mpVtbl;                                 // +0x000
+    int32_t mRefs;                                  // +0x004
+};
+
+class cSlotPool_s0102_f0d0 {
+public:
+    cSlotPool_s0102_f0d0();                         // 0x0102f710
+    bool Take(Triple* out);                         // 0x0102f660
+    void Reset();                                   // 0x0102f220
+    void FUN_0102f340();                            // 0x0102f340
+    void FUN_0102f4a0();                            // 0x0102f4a0
+    bool FUN_0102f5a0(LayoutHost* host);            // 0x0102f5a0
+
+    void*   mpVtbl;                                 // +0x000
+    cPoolRefCount_s0102_f0d0 mRef;                  // +0x004
+    int32_t mHandler;                               // +0x00c
+    int32_t mHandlerArgs[4];                        // +0x010
+    int32_t mSlotMask;                              // +0x020
+    Triple  mEntries[0x15];                         // +0x024
+    int32_t mTaken5[3];                             // +0x120
+    Triple  mSlots[3];                              // +0x12c
+    int32_t mTaken[3];                              // +0x150
+    int32_t mCacheMask;                             // +0x15c
+    int32_t mNext5;                                 // +0x160
+    int32_t mNext;                                  // +0x164
+};
+
+
 // @ 0x0102f340
-void f0102f340(int* self)
+void cSlotPool_s0102_f0d0::FUN_0102f340()
 {
-    bool desc = AppPropertyGetDescription(0x60476f2);
+    int* self = (int*)this;
+    bool desc = g_15fd918->GetDescription(0x60476f2);
     KeyMap set;
     set.KeyMap::KeyMap();
     uint want = ((uint)self[8] + 1) & ~(uint)self[8] & 7;
@@ -439,9 +477,10 @@ void f0102f340(int* self)
 }
 
 // @ 0x0102f4a0
-void f0102f4a0(int* self)
+void cSlotPool_s0102_f0d0::FUN_0102f4a0()
 {
-    bool desc = AppPropertyGetDescription(0x60476f2);
+    int* self = (int*)this;
+    bool desc = g_15fd918->GetDescription(0x60476f2);
     KeyMap set;
     set.KeyMap::KeyMap();
     uint want = ((uint)self[0x57] + 1) & ~(uint)self[0x57] & 7;
@@ -472,9 +511,9 @@ void f0102f4a0(int* self)
 }
 
 // @ 0x0102f5a0
-bool f0102f5a0(int* self, int arg)
+bool cSlotPool_s0102_f0d0::FUN_0102f5a0(LayoutHost* host)
 {
-    (void)arg;
+    int* self = (int*)this;
     bool found = false;
     uint slot = (uint)self[0x58];                   // +0x160
     for (int i = 0; i < 3; ++i) {
@@ -486,7 +525,7 @@ bool f0102f5a0(int* self, int arg)
     }
     int* e = (int*)((char*)self + (int)slot * 0x54 + 0x24);
     for (int j = 0; j < 0x1c; j += 4) {
-        LayoutCreate(g_ProtoKeys[j / 4], (Triple*)e);
+        host->LayoutCreate(g_ProtoKeys[j / 4], (Triple*)e);
         e += 3;
     }
     self[8] &= ~(1 << (int)slot);
@@ -494,46 +533,16 @@ bool f0102f5a0(int* self, int arg)
     if ((int)slot == self[0x58])
         self[0x58] = (self[0x58] + 1) % 3;
     while (cur != 7) {
-        f0102f340(self);
+        FUN_0102f340();
         cur = self[8];
     }
     int curB = self[0x57];
     while (curB != 7) {
-        f0102f4a0(self);
+        FUN_0102f4a0();
         curB = self[0x57];
     }
     return found;
 }
-
-class cPoolRefCount_s0102_f0d0 {                 // subobject at +0x004
-public:
-    cPoolRefCount_s0102_f0d0() : mpVtbl(g_013ef094), mRefs(0) {}
-
-    void*   mpVtbl;                                 // +0x000
-    int32_t mRefs;                                  // +0x004
-};
-
-class cSlotPool_s0102_f0d0 {
-public:
-    cSlotPool_s0102_f0d0();                         // 0x0102f710
-    bool Take(Triple* out);                         // 0x0102f660
-    void Reset();                                   // 0x0102f220
-
-    void*   mpVtbl;                                 // +0x000
-    cPoolRefCount_s0102_f0d0 mRef;                  // +0x004
-    int32_t mHandler;                               // +0x00c
-    int32_t mHandlerArgs[4];                        // +0x010
-    int32_t mSlotMask;                              // +0x020
-    Triple  mEntries[0x15];                         // +0x024
-    int32_t mTaken5[3];                             // +0x120
-    Triple  mSlots[3];                              // +0x12c
-    int32_t mTaken[3];                              // +0x150
-    int32_t mCacheMask;                             // +0x15c
-    int32_t mNext5;                                 // +0x160
-    int32_t mNext;                                  // +0x164
-};
-
-typedef void (__thiscall* SlotUpdateFn)(void* self);
 
 // @ 0x0102f660
 bool cSlotPool_s0102_f0d0::Take(Triple* out)
@@ -554,12 +563,12 @@ bool cSlotPool_s0102_f0d0::Take(Triple* out)
         mNext = (next + 1) % 3;
     int cur = mSlotMask;
     while (cur != 7) {
-        ((SlotUpdateFn)f0102f340)(this);
+        FUN_0102f340();
         cur = mSlotMask;
     }
     int curB = mCacheMask;
     while (curB != 7) {
-        ((SlotUpdateFn)f0102f4a0)(this);
+        FUN_0102f4a0();
         curB = mCacheMask;
     }
     return found;
@@ -634,12 +643,12 @@ cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
         ((VtableMsg*)server)->m24(this, 0x695e243);
     int cur = mSlotMask;
     while (cur != 7) {
-        ((SlotUpdateFn)f0102f340)(this);
+        FUN_0102f340();
         cur = mSlotMask;
     }
     int curB = mCacheMask;
     while (curB != 7) {
-        ((SlotUpdateFn)f0102f4a0)(this);
+        FUN_0102f4a0();
         curB = mCacheMask;
     }
 }
@@ -698,7 +707,7 @@ int f0102f8d0(cSPSpaceEconomyTuning* self, cEmpire* e, float* out)
         ++base;
     result = base;
     if (lo > g_0) {
-        int cap = GetPlayerEmpire2Int(GetPlayerEmpire());
+        int cap = GetPlayerEmpire()->GetPlayerEmpire2Int();
         int* sel1 = &base;
         if (base <= cap)
             sel1 = &cap;
