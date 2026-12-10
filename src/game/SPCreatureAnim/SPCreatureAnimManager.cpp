@@ -800,7 +800,7 @@ BakedAnimManager* gBakedAnimManager;
 struct queued_blender_s00a0_aca0 {
     queued_blender_s00a0_aca0* Construct();                                         // 0x00a01c10
     void ResetAll(char flag);                                                       // 0x00a007d0 (ret 4)
-    void Destroy();                                                                 // 0x00a01c70 (~anim_qb)
+    void FUN_00a01c70();                                                                 // 0x00a01c70 (~anim_qb)
     void Init(creature_instance_data* cid, BakedAnimManager* mgr);      // 0x00a00910 (ret 8)
 };
 struct CountedRef { int Release(); };   // 0x0040f360
@@ -3043,9 +3043,9 @@ struct MapNodeB {                                                    // +0x14 = 
     uint32_t  pad08[3];                                              // +0x08 .. +0x13
     void*     job;                                                   // +0x14
 };
-struct RefVecAe6970 { void Destroy(); };                               // 0x00ae6970
-struct MapA { void Destroy(MapNodeA* n); };                          // 0x00a09850
-struct MapB { void Destroy(MapNodeB* n); };                          // 0x00a09890
+struct RefVecAe6970 { void FUN_00ae6970(); };                               // 0x00ae6970
+struct MapA { void FUN_00a09850(MapNodeA* n); };                          // 0x00a09850
+struct MapB { void FUN_00a09890(MapNodeB* n); };                          // 0x00a09890
 struct LayoutMgr {                                                   // 0x0166c06c
     uint32_t pad00;                                                  // +0x00
     void*    f04;                                                    // +0x04
@@ -7249,10 +7249,10 @@ void __stdcall FUN_00a09810(Rec* first, Rec* last)
 }
 
 // @ 0x00a09850
-void MapA::Destroy(MapNodeA* n)
+void MapA::FUN_00a09850(MapNodeA* n)
 {
     while (n != 0) {
-        Destroy(n->left);
+        FUN_00a09850(n->left);
         MapNodeA* next = n->right;
         if (n->obj != 0)
             ((StaticData*)n->obj)->Release();
@@ -7262,10 +7262,10 @@ void MapA::Destroy(MapNodeA* n)
 }
 
 // @ 0x00a09890
-void MapB::Destroy(MapNodeB* n)
+void MapB::FUN_00a09890(MapNodeB* n)
 {
     while (n != 0) {
-        Destroy(n->left);
+        FUN_00a09890(n->left);
         MapNodeB* next = n->right;
         if (n->job != 0)
             ((Job_s00a0_8b00*)n->job)->Release();
@@ -7680,7 +7680,7 @@ void SL71::v0a6d0(void* a2)
         queued_blender_s00a0_aca0* qb = c->blender;
         if (qb)
         {
-            qb->Destroy();
+            qb->FUN_00a01c70();
             operator delete[](qb);
         }
         c->blender = 0;
@@ -7852,7 +7852,7 @@ void SL71::v0aaa0()
             ((vt_v_i)*(void**)pu)(pu, 1);
         }
     }
-    ((RefVecAe6970*)(self + 0x68))->Destroy();
+    ((RefVecAe6970*)(self + 0x68))->FUN_00ae6970();
     void* h = *(void**)(self + 0x54);
     if (h)
     {
@@ -7862,8 +7862,8 @@ void SL71::v0aaa0()
     void* r = *(void**)(self + 0x50);
     if (r)
         ((vt_v)vfn(r, 4))(r);
-    ((MapB*)(self + 0x34))->Destroy(*(MapNodeB**)(self + 0x40));
-    ((MapA*)(self + 0x18))->Destroy(*(MapNodeA**)(self + 0x24));
+    ((MapB*)(self + 0x34))->FUN_00a09890(*(MapNodeB**)(self + 0x40));
+    ((MapA*)(self + 0x18))->FUN_00a09850(*(MapNodeA**)(self + 0x24));
     saAnimStaticData* pAnim = *(saAnimStaticData**)(self + 0x14);
     if (pAnim)
         pAnim->Release();
