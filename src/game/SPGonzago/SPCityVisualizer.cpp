@@ -995,10 +995,6 @@ class cPlanetModel_s00d5_d880 {
 public:
     Vector3_s00d5_d880* DirectionToSurfacePosition(Vector3_s00d5_d880* pOut, const Vector3_s00d5_d880* pDir);  // 0x00b815a0 (cPlanetModel::DirectionToSurfacePosition)
 };
-class cActionCircle_s00d5_d880 {
-public:
-    void RemoveAgent(void* pAgent);  // 0x00afae50 (cActionCircle::RemoveAgent)
-};
 class cGameNounManager_s00d5_d880 {
 public:
     void** GetGameDataVector(int32_t nFilter, void* pA, void* pB, void* pC, uint32_t nKey);  // 0x00b21340 (cGameNounManager::GetGameDataVector)
@@ -1053,8 +1049,7 @@ bool __cdecl FUN_00cf7a90();                        // 0x00cf7a90
 void __cdecl FUN_00bdf750(IntVector* pIds);         // 0x00bdf750
 void* __cdecl FUN_00d5d430(void* pKey);             // 0x00d5d430
 bool __cdecl FUN_00bec0f0(IGameObject* pOwner);     // 0x00bec0f0
-IGameObject* __cdecl FUN_00bd7f50();                // 0x00bd7f50
-IGameObject* __cdecl FUN_00af9f60();                // 0x00af9f60
+SP::cActionCircle* __cdecl FUN_00bd7f50();         // 0x00bd7f50
 int32_t __cdecl FUN_00afad30(IGameObject* pAgent);  // 0x00afad30
 void __cdecl FUN_00c70110(IGameObject* pObject);    // 0x00c70110
 void __cdecl FUN_00af9cf0(IGameObject* pOwner, const Vector3_s00d5_d880* pDir, int32_t nA,
@@ -5153,7 +5148,7 @@ void cCastingManager::f_25e0(void* a, void* b)
 }
 
 // @ 0x00af9f60
-int SP::cActionCircle::OpenSlotCount() const
+__declspec(noinline) int SP::cActionCircle::OpenSlotCount() const
 {
   int count = 0;
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
@@ -7682,8 +7677,8 @@ void cCityVisualizer_s00d5_d880::UpdateArtifacts()
         }
     }
 
-    cActionCircle_s00d5_d880* pCircles = (cActionCircle_s00d5_d880*)FUN_00bd7f50();
-    if (FUN_00af9f60() == 0)
+    SP::cActionCircle* pCircles = FUN_00bd7f50();
+    if (pCircles->OpenSlotCount() == 0)
         return;
 
     void** pList = ((cGameNounManager_s00d5_d880*)NounManager_s00d5_d880())->GetGameDataVector(
@@ -7703,7 +7698,7 @@ void cCityVisualizer_s00d5_d880::UpdateArtifacts()
 
         if (!bAlive) {
             if (bHasSlot)
-                pCircles->RemoveAgent(pAgent);
+                pCircles->RemoveAgent((SP::cGameData*)pAgent);
         } else if (*(IGameObject**)((uint8_t*)this + 0x0c70) == nullptr) {
             if (bHasSlot) {
                 if (mPacking == 0.0f && RandomDoubleUniform() < 0.1) {
