@@ -87,6 +87,7 @@ struct tCamCtrl {
     unsigned char m298;        // +0x298
 
     float10 FUN_00d20620(float p);                       // 0x00d20620
+    float10 FUN_00d20700(float a, float b);              // 0x00d20700 (ret 8)
     void   FUN_00d20880(const tVec3& a, const tVec4& b); // 0x00d20880
     void   FUN_00d20910(float f);                       // 0x00d20910
     void   FUN_00d20950(unsigned n);                    // 0x00d20950
@@ -153,7 +154,6 @@ Vec3*  FUN_0059aed0(Vec3* out, const Vec3* v, const Quat* q);  // 0x0059aed0
 float  Acos(float x);                                  // 0x011e08c8
 struct cCameraMathView {
     float RefinePitch(float v);                        // 0x00d20620  ret 4
-    float AdjustPitchAndDistance(float a, float b);    // 0x00d20700  ret 8
 };
 struct cMsgObj {
     virtual void  pv0();
@@ -517,6 +517,8 @@ extern float g_1582858;
 extern float g_158285c;
 extern float g_1582860;
 extern float g_1582864;
+extern const float g_13eb95c;   // 0x013eb95c
+extern const float g_1470f1c;   // 0x01470f1c
 extern float g_1582870;
 extern float g_1582874;
 extern bool g_169de80;
@@ -1472,8 +1474,20 @@ float10 tCamCtrl::FUN_00d20620(float p)
 }
 
 // @ 0x00d20700
-void FUN_00d20700(void)
-{}
+float10 tCamCtrl::FUN_00d20700(float a, float b)
+{
+    float lo = m210;
+    if (lo >= b)
+        return SseClamp(a, g_1582850, g_1582858);
+    float hi = m214;
+    if (b >= hi)
+        return SseClamp(a, g_158285c, g_1582864);
+    float t = (SseClamp(b, lo, hi) - lo) / (hi - lo);
+    float u = (g_13eb95c - t * g_1470f1c) * t * t;
+    float amin = (g_158285c - g_1582850) * u + g_1582850;
+    float amax = (g_1582864 - g_1582858) * u + g_1582858;
+    return SseClamp(a, amin, amax);
+}
 
 // @ 0x00d20880
 void tCamCtrl::FUN_00d20880(const tVec3& a, const tVec4& b)
@@ -1672,7 +1686,7 @@ float cCreatureCamera::GetPitch(float a, float b)
     } else if (gUsePitchRefine) {
         b = ((cCameraMathView*)this)->RefinePitch(b);
     } else {
-        b = ((cCameraMathView*)this)->AdjustPitchAndDistance(a, b);
+        b = ((tCamCtrl*)this)->FUN_00d20700(a, b);
     }
 
     cAvatar* avatar = (cAvatar*)NounManager()->GetAvatar();
@@ -1881,7 +1895,7 @@ void cCreatureCamera::UpdateCamera_Free()
             mF194 = dist;
 
             float ang = Acos(d2);
-            float lifted = ((cCameraMathView*)this)->AdjustPitchAndDistance(ang, dist);
+            float lifted = ((tCamCtrl*)this)->FUN_00d20700(ang, dist);
             mF178 = lifted;
             mFieldFC = lifted;
         }
