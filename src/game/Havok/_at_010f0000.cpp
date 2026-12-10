@@ -134,11 +134,20 @@ extern unsigned long g_hkMonitorStreamEndTls;   // 0x016e42a8
 extern unsigned long g_hkMonitorStreamCurTls;   // 0x016e42a4
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
 extern char vtable_Simulator_cCreatureAbility; // 0x013ef094 (the dtor's final vtable store)
+extern char g_ContinuousSimVtable[];            // 0x014a59d0
 void __stdcall FUN_01099cb0(void* entities, int numEntities, void* world);  // 0x01099cb0
-void* FUN_0111ccf0();                         // 0x0111ccf0 hkDefaultToiResourceMgr ctor
 void* FUN_0107db10(void* mem, int a, int b, int c);  // 0x0107db10 deallocateChunk
 void FUN_0107f530(void* array, int elemSize);         // 0x0107f530 hkArray::grow
-void* hkMemoryAlloc(int size, int align);     // hkMemory::s_instance vtable+0x10
+// hkMemory (the object g_hkMemory points at): only the allocator slot used here
+class hkMemoryAllocator_s010f_19b0
+{
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void* allocateChunk(int size, int cls);   // +0x10
+};
 extern unsigned long g_hkThreadMemoryTls_s010f_1350;     // 0x016e4174
 // hkThreadMemory, the per-thread memory arena kept in the TLS slot 0x016e4174; like every hkReferencedObject it
 // deletes itself through its vtable's slot 0
@@ -154,6 +163,7 @@ public:
 class hkDefaultToiResourceMgr
 {
 public:
+    hkDefaultToiResourceMgr();              // 0x0111ccf0
     virtual ~hkDefaultToiResourceMgr();     // +0x00  (retail drops this call)
 };
 struct hkMonitorStreamRecord
@@ -265,6 +275,7 @@ struct ContinuousSim {
     void* scalarDelete(unsigned int flags);
     void destroy();             // 0x010f1a10
     void f0bb0(int a, int b);   // 0x010f0bb0
+    ContinuousSim* init(int owner);   // 0x010f19b0 (constructor)
 };
 template <typename T> struct hkArray
 {
@@ -1919,30 +1930,27 @@ void FUN_010f18d0(Island* island, FlagList* flagList)
 }
 
 // @ 0x010f19b0
-void* FUN_010f19b0(void* self, int owner)
+ContinuousSim* ContinuousSim::init(int owner)
 {
-    char* s = (char*)self;
-    *(unsigned short*)(s + 6) = 1;
-    *(char*)(s + 0xc) = 1;
-    *(int*)(s) = 0x14a59d0;
-    *(int*)(s + 0x18) = 0;
-    *(int*)(s + 0x1c) = 0;
-    *(int*)(s + 0x20) = 0x80000000;
-    *(int*)(s + 0x14) = 0;
-    *(int*)(s + 0x10) = owner;
-    void* tm = g_hkMemory;
-    void* alloc = hkMemoryAlloc(0xc, 0x12);
+    mField06 = 1;
+    mField0c = 1;
+    mVtable = (void*)g_ContinuousSimVtable;
+    mField14 = 0;
+    mArrayData = 0;
+    mField1c = 0;
+    mCapacityAndFlags = 0x80000000;
+    mOwner = owner;
+    void* alloc = ((hkMemoryAllocator_s010f_19b0*)g_hkMemory)->allocateChunk(0xc, 0x12);
     *(unsigned short*)((char*)alloc + 4) = 0xc;
-    void* mgr = FUN_0111ccf0();
-    *(int*)(s + 0x28) = 0;
-    *(int*)(s + 0x24) = (int)mgr;
-    return self;
+    mResourceMgr = new (alloc) hkDefaultToiResourceMgr();
+    mField28 = 0;
+    return this;
 }
 
 // @ 0x010f1a10
 void ContinuousSim::destroy()
 {
-    mVtable = (void*)0x014a59d0;
+    mVtable = (void*)g_ContinuousSimVtable;
     if (mResourceMgr) {
         void** vt = *(void***)mResourceMgr;
         ((void(__thiscall*)(void*,int))vt[0])(mResourceMgr, 1);
@@ -2033,7 +2041,7 @@ void ContinuousSim::processAgentCollide(AgentEntry* agent, ProcessCollisionInput
 // @ 0x010f1d80
 void* ContinuousSim::scalarDelete(unsigned int flags)
 {
-    mVtable = (void*)0x014a59d0;
+    mVtable = (void*)g_ContinuousSimVtable;
     if (mResourceMgr) {
         void** vt = *(void***)mResourceMgr;
         ((void(__thiscall*)(void*, int))vt[0])(mResourceMgr, 1);
