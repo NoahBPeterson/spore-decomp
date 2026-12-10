@@ -11,8 +11,8 @@
 // external callees / globals (all relocation-masked, so any decl works)
 // --------------------------------------------------------------------------
 void  sub_704500(void*, void*, int);
-int   sub_7045d0(void*, void*);
-int   sub_704400(void*, void*);
+bool  sub_7045d0(void*, void*);
+bool  sub_704400(void*, void*);
 int   sub_704620(void*, void*);
 int   sub_704670(void*, void*);
 int   sub_7046c0(void*, void*);
@@ -134,7 +134,7 @@ void FUN_00704700(void* a, void* b)
 // ==========================================================================
 // @ 0x00704730
 // ==========================================================================
-int FUN_00704730(IVt* obj, int* out, int a3, int a4)
+bool __stdcall FUN_00704730(IVt* obj, int* out, int a3, int a4)
 {
     (void)a3;
     int* p = (int*)obj->v4();
@@ -372,7 +372,7 @@ cShaderDataLightingInfo::operator=(const cShaderDataLightingInfo& s)
 }
 
 // ==========================================================================
-// @ 0x00704950  dispatch a loaded record to the per-format loader
+// 0x00704950  dispatch a loaded record to the per-format loader
 // ==========================================================================
 struct Res4950 {
     virtual void r0();
@@ -385,28 +385,31 @@ struct Factory4950 {
     virtual Res4950* Create();   // +0x18
 };
 
-bool FUN_00704950(int param_1, Factory4950* param_2, int param_3, int param_4)
+// Holds a reference on the resource for the duration of the call (AddRef on take, Release on every exit).
+struct ResRef4950 {
+    Res4950* p;
+    ResRef4950(Res4950* r) : p(r) { if (p) p->r1(); }
+    ~ResRef4950() { if (p) p->r2(); }
+};
+
+// @ 0x00704950
+bool __stdcall FUN_00704950(int param_1, Factory4950* param_2, int param_3, int param_4)
 {
     (void)param_3;
-    Res4950* p = param_2->Create();
-    if (p)
-        p->r1();
-    if (p == 0)
+    ResRef4950 ref(param_2->Create());
+    if (ref.p == 0)
         return false;
-    bool r = false;
-    if (*(int*)(param_1 + 0xc) == param_4) {
-        switch (*(int*)(param_1 + 0xc)) {
-        case 0x3e421e9: r = (bool)sub_704620(p, (void*)param_1); break;
-        case 0x3e421ea: r = (bool)sub_704670(p, (void*)param_1); break;
-        case 0x3e421eb: r = (bool)((int(__cdecl*)(void*, void*))&FUN_00704700)(p, (void*)param_1); break;
-        case 0x3e421ec: r = (bool)sub_7046c0(p, (void*)param_1); break;
-        case 0x3e421ed: r = (bool)((int(__cdecl*)(void*, void*))&FUN_007046e0)(p, (void*)param_1); break;
-        case 0x3e421ef: r = (bool)((int(__cdecl*)(void*, void*))&FUN_00704700)(p, (void*)param_1); break;
-        default: break;
-        }
+    if (*(int*)(param_1 + 0xc) != param_4)
+        return false;
+    switch (*(int*)(param_1 + 0xc)) {
+    case 0x3e421e9: return sub_704620(ref.p, (void*)param_1) != 0;
+    case 0x3e421ea: return sub_704670(ref.p, (void*)param_1) != 0;
+    case 0x3e421eb: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
+    case 0x3e421ec: return sub_7046c0(ref.p, (void*)param_1) != 0;
+    case 0x3e421ed: return ((int(__cdecl*)(void*, void*))&FUN_007046e0)(ref.p, (void*)param_1) != 0;
+    case 0x3e421ef: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
+    default: return false;
     }
-    p->r2();
-    return r;
 }
 
 // ==========================================================================
