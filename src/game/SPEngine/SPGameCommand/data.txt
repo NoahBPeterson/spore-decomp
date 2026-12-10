@@ -1,0 +1,3 @@
+013ebc58 gAllocTag
+013ebb38 gEASTLFile
+01667bac gEmptyWStr16
