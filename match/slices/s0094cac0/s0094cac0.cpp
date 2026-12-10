@@ -185,7 +185,8 @@ struct LayoutCache {
     unsigned   m24;              // +0x24
     MutexLike  mMutex;           // +0x28
 
-    void  FindInsert(void** out, void* key, unsigned value, unsigned timeout);     // 0x0094ce40
+    void  FindInsert(void** out, void* key, unsigned timeout);     // 0x0094ce40
+    void* FUN_0094cdb0(void** out, void* hint, void* key, unsigned char right);    // 0x0094cdb0 (ret 16)
     void  Dtor();                                                                  // 0x0094cf40
     bool  SetEntry(const char* name, unsigned value, unsigned timeout);            // 0x0094cf60
     CacheNode* Find(const char* name);                                             // 0x0094d0e0
@@ -199,20 +200,19 @@ void* __cdecl eastl_RBTreeDecrement(void* node);             // 0x009215c0
 void* __cdecl eastl_RBTreeIncrement_(void* node);            // 0x00921580
 int   __cdecl eastl_Compare_(void* a, void* b, int n);       // 0x005f7870
 void  __cdecl RBTreeInsert(void* node, void* hint, void* anchor, int side);  // 0x009216a0
-void  __cdecl RBTree1_eraseSys(void** out, void* node);      // 0x00812310
+struct RBTree1 { void eraseSys(void** out, void* node); };   // 0x00812310 (ret 8)
+struct MapStrFind { void Find(void** out, void* key); };     // 0x00b20930 (ret 8)
+struct PairTemp { char pad[0x18]; PairTemp* FUN_00e847f0(void* a, void* b); };   // 0x00e847f0 (ret 8)
 void  __cdecl FUN_00e84850(void* key);                       // 0x00e84850  rbtree node-value ctor
-void* __cdecl FUN_00e847f0_(void* a, void* b);               // 0x00e847f0
-void  __cdecl MapStrFind_Find(void** out, void* key);        // 0x00b20930
 struct NukeHelper { void __thiscall Do(void* node); };          // 0x00e84940
 #define LayoutMap_DoNukeSubtree(h, n) ((NukeHelper*)(h))->Do(n)
 void  __cdecl eastl_DoInsertValue(void* dst, const char* src, unsigned n);  // 0x011e0744
 void* __cdecl EAThread_GetThreadTime();                      // 0x0094d340
 void* __cdecl operator_new(unsigned size);                   // 0x00f473a0
-void* __cdecl FUN_0094cdb0(void** out, void* hint, void* key, unsigned char right);  // 0x0094cdb0 (other object)
 extern char g_eastlEmptyString[];                            // 0x01667bac
 
 // @ 0x0094ce40
-void LayoutCache::FindInsert(void** out, void* key, unsigned value, unsigned timeout)
+void LayoutCache::FindInsert(void** out, void* key, unsigned timeout)
 {
     CacheNode* last = 0;
     unsigned char less = 1;
@@ -285,10 +285,12 @@ bool LayoutCache::SetEntry(const char* name, unsigned value, unsigned timeout)
         *p = (char)tolower((unsigned char)*p);
 
     void* it = 0;
-    MapStrFind_Find(&it, dst);
+    ((MapStrFind*)((char*)this + 0xc))->Find(&it, dst);
     if (it == (void*)((char*)this + 0x10)) {
-        unsigned* pair = (unsigned*)FUN_00e847f0_(&value, &it);
-        FindInsert((void**)((char*)this + 0x0c), pair, value, deadline);
+        PairTemp temp;
+        unsigned* pair = (unsigned*)temp.FUN_00e847f0(&value, &it);
+        void* res[2];
+        ((LayoutCache*)((char*)this + 0x0c))->FindInsert(res, pair, deadline);
     } else {
         *(unsigned*)((char*)it + 0x20) = value;
         *(unsigned*)((char*)it + 0x24) = deadline;
@@ -318,7 +320,7 @@ CacheNode* LayoutCache::Find(const char* name)
         *p = (char)tolower((unsigned char)*p);
 
     void* it = 0;
-    MapStrFind_Find(&it, dst);
+    ((MapStrFind*)((char*)this + 0xc))->Find(&it, dst);
     if (it == (void*)((char*)this + 0x10))
         goto notFound;
 
@@ -326,7 +328,7 @@ CacheNode* LayoutCache::Find(const char* name)
         mMutex.Unlock();
         return (CacheNode*)((char*)it + 0x20);
     }
-    RBTree1_eraseSys(&it, it);
+    ((RBTree1*)((char*)this + 0xc))->eraseSys(&it, it);
 notFound:
     mMutex.Unlock();
     return 0;
@@ -375,9 +377,9 @@ void LayoutCache::Erase(const char* name)
         *p = (char)tolower((unsigned char)*p);
 
     void* it = 0;
-    MapStrFind_Find(&it, dst);
+    ((MapStrFind*)((char*)this + 0xc))->Find(&it, dst);
     if (it != (void*)((char*)this + 0x10))
-        RBTree1_eraseSys(&it, it);
+        ((RBTree1*)((char*)this + 0xc))->eraseSys(&it, it);
     mMutex.Unlock();
 }
 
