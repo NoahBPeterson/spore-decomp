@@ -35,7 +35,7 @@ extern "C" void FUN_00f24a90(EffectEvent_s00f2_4a90* ev)
             int* prop = owner->GetProperty(0x8367427);
             FUN_00f248b0(prop, 0);
         } else {
-            FUN_00f248b0((int*)owner, (int*)owner);
+            FUN_00f248b0(0, 0);
         }
     }
 }
