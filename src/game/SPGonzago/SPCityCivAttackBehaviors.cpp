@@ -671,11 +671,6 @@ virtual void v28();
     virtual const Vector3_s00d5_6630& GetPosition();  // 0x2c
 };
 struct IValid { virtual bool IsValid(); };     // 0x2c bool result
-struct cCombatant_s00d5_6630 {
-    int  GetDamageState();                 // 0x008e7f80
-    bool IsDestroyed();                    // 0x00bfc600
-    bool HasEntry(uint32_t id);            // 0x00bfcc40
-};
 struct cCombatantView {                    // cCombatant subobject at turret+0x588
 virtual void   v00();
 virtual void v04();
@@ -1696,7 +1691,7 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                 IObj* pOther = (IObj*)pCand->ab8(0x013f94d4);
                 if (pOther == 0)
                     continue;
-                if (((cCombatant_s00d5_6630*)pOther)->GetDamageState() == 2)
+                if (((SP::cCombatant*)pOther)->GetDamageState() == 2)
                     continue;
                 if (((IValid*)pOther->v0c())->IsValid())
                     continue;
@@ -1706,15 +1701,15 @@ void cBehaviorSpaceTurret_s00d5_6630::StopDefense()
                 uint32_t priority = 0;
                 void* pBehavior = pCand->a5c(0x137e8e0);
                 if (pBehavior != 0) {
-                    cCombatant_s00d5_6630* pHost = (cCombatant_s00d5_6630*)((uint8_t*)pBehavior + 0x508);
+                    SP::cCombatant* pHost = (SP::cCombatant*)((uint8_t*)pBehavior + 0x508);
                     if (pHost->GetDamageState() == 2)
                         continue;
-                    if (pHost->HasEntry((uint32_t)myTargetID))
+                    if (pHost->IsHostileTo((uint32_t)myTargetID))
                         priority = 4;
                 } else {
                     void* pPart = pCand->a5c(0x4f176642);
                     if (pPart != 0) {
-                        if (((cCombatant_s00d5_6630*)((uint8_t*)pPart + 0x5a8))->HasEntry((uint32_t)myTargetID))
+                        if (((SP::cCombatant*)((uint8_t*)pPart + 0x5a8))->IsHostileTo((uint32_t)myTargetID))
                             priority = 1;
                     } else {
                         void* pBio = FUN_00ae33b0(pCand);
