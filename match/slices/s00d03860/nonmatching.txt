@@ -1,4 +1,1 @@
 00d03b10 103 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 11 bytes - subtree release; only the hoisting of the node's sub-object address (lea before the child test instead of inside the loop) differs.
-00d04290 30 regalloc: same calls, stores and branches; retail keeps the running total in ebp and stores the key before the d03fd0 call, ours uses edx/ecx (146 bytes vs 144)
-00d039a0 28 frame: same calls, stores, branches; retail reuses the dead key parameter's stack slot for the lower_bound result and the tag temporary (frame 0x20, 148 bytes), ours keeps separate slots (142 bytes)
-00d03c40 2 frame: same calls, stores and branches; only the frame size differs (retail sub esp 0x30, ours 0x28: retail has an extra 8-byte local, probably a pair temporary)

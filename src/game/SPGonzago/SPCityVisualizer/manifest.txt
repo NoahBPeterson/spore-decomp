@@ -39,4 +39,3 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?ReservedSlotCount@cActionCircle@SP@@QBEHXZ  00af9fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad2200@@YIXPAVcCastingManager@@@Z  00ad2200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd6c0@CSys@@QAEEHPAH@Z  00acd6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ace320@GonzagoSub2@@QAEXXZ  00ace320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

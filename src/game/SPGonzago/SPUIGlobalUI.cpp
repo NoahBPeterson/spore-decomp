@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb938[];
-extern "C" int (__stdcall *g_13cc2b8)(__int64*);   // QueryPerformanceCounter
 extern "C" char g_13ec458[];
 extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
@@ -19,9 +18,6 @@ extern "C" char g_147f198[];
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
-#include "EA/ResourceMan/Key.h"
-extern "C" EA::ResourceMan::Key g_15a486c;                        // options layout key
-extern "C" void __cdecl FUN_00e01cc0(void*, cSPUILayout*, bool);  // 0x00e01cc0 layout reload callback
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -157,7 +153,6 @@ public:
     virtual void* v000();                               // 0x00
     virtual void* v004();                               // 0x04
     void SetText(const wchar_t* text, void* a, char b); // va 00835ed0 0x00835ed0
-    cSPUITooltipWinProc_s00e0_1750* Construct();        // va 00835cc0 (thiscall; returns this)
 };
 namespace SP {
 class cString_s00e0_1750 {
@@ -180,15 +175,8 @@ public:
     void* GetSystem();                                  // va 008013b0
     void  FindGlobal(uint32_t id);                      // va 00801b60
 };
-struct cSPUIGlobalUIChild {
-    uint8_t pad00[0x10];
-    cSPUILayout* mpLayout;                              // +0x10
-};
 class cSPUIGlobalUI {
 public:
-    uint8_t pad00[4];
-    cSPUIGlobalUIChild* mpChildUI;                      // +0x04
-    cSPUILayout* mpLayoutUI;                            // +0x08
     void SetVisibility(int visible);                    // va 00e01350
 };
 class cAppModeSpace {
@@ -233,10 +221,6 @@ public:
 struct cActiveView {
     uint8_t pad00[0x289];
     uint8_t mActive;                                    // +0x289
-};
-struct cActiveViewSecond {
-    uint8_t pad00[0x28d];
-    uint8_t mActive;                                    // +0x28d
 };
 struct NetworkActivityProc {
     void*   mVtbl00;                                    // +0x00
@@ -285,25 +269,18 @@ public:
     cVtblObj*    mWin1c;                                // +0x1c
     cVtblObj*    mWin20;                                // +0x20
     cEffectsHandler* mEffectsHandler;                   // +0x24
-    uint8_t      mTipText28[0x14];                      // +0x28 SP::cString (tooltip text)
-    cSPUITooltipWinProc_s00e0_1750* mTip3c;             // +0x3c
-    uint8_t      mTipText40[0x14];                      // +0x40 SP::cString (tooltip text)
-    cSPUITooltipWinProc_s00e0_1750* mTip54;             // +0x54
     void Enable(char on);
     void Update();
-    void CreateDialog();                                // 0x00e02430
 };
 class cSPUIGlobalUIRootWinProc {
 public:
     uint8_t        pad00[0x24];
     int            mState;                              // +0x24
     cStopwatch     mTimer;                              // +0x28
-    uint8_t        pad2c[0x14];
-    EA::Stopwatch  mShowTimer;                          // +0x40 (restarted by ShowTransition)
+    uint8_t        pad2c[0x2c];
     void*          mField58;                            // +0x58
     cSPUIGlobalUI* mUI;                                 // +0x5c
     void OnModalWindowEnd(uint32_t wparam, uint32_t msg);
-    void ShowTransition();                              // 0x00e01d00
 };
 enum SpGameMode : uint32_t {
     kModeC00  = 0x1654c00,
@@ -807,7 +784,6 @@ struct NetObj {
     uint32_t GetEventFlags() const;
     void  FUN_00e00db0(float dt);
     char  FUN_00e00e90(uint32_t msg, void* arg);
-    char  FUN_00e01750(void* pWin, void* pMsg);   // 0x00e01750 (window message handler)
     uint8_t pad00[0x10];
     float   f10;         // +0x10
     float   f14;         // +0x14
@@ -1420,64 +1396,10 @@ void* NetObj::DelDtor(unsigned int flags)
 }
 
 // @ 0x00e01750
-extern "C" void  __fastcall FUN_00b5f950(void** pRef, int unused, void* pObject);   // 0x00b5f950 (AutoRefCount::operator=)
-extern "C" void* __cdecl    FUN_005ca960(void* pWin);                                // 0x005ca960 (interface_cast to IWinButton)
-extern "C" void* __cdecl    FUN_005c2570(void** pRef);                               // 0x005c2570 (interface_cast to IWinButton)
-struct MsgSrvHandlers {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void AddHandler(void* pHandler, uint32_t msg);                           // +0x20
-    virtual void v09(); virtual void v0a();
-    virtual void RemoveHandler(void* pHandler, uint32_t msg, int priority);          // +0x2c
-};
-struct IButtonState {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual int  GetFlags();                                                         // +0x20
-    virtual void SetFlags(int flags);                                                // +0x24
-    virtual void v0a();
-    virtual int  GetState();                                                         // +0x2c
-    virtual void SetState(int state);                                                // +0x30
-};
-char NetObj::FUN_00e01750(void* pWin, void* pMsg)
+char Dispatch(void* self, void* win, void* msg)
 {
-    switch (*(int*)((char*)pMsg + 8)) {
-    case 0xc:
-        FUN_00e00db0(0.0f);
-        break;
-    case 0x11: {
-        FUN_00b5f950(&p2c, 0, pWin);
-        FUN_00b5f950(&p30, 0, ((VFnPUI)VSLOT(pWin, 0xf0))(pWin, 0x5ac5f58, 1));
-        void* pHandler = this ? (char*)this + 0xc : 0;
-        ((MsgSrvHandlers*)SP_MessageServer())->AddHandler(pHandler, 0x656435b);
-        break;
-    }
-    case 0x12: {
-        void* pHandler = this ? (char*)this + 0xc : 0;
-        ((MsgSrvHandlers*)SP_MessageServer())->RemoveHandler(pHandler, 0x656435b, -9999);
-        if (p2c) {
-            void* pOld = p2c;
-            p2c = 0;
-            ((VFnV)VSLOT(pOld, 4))(pOld);
-        }
-        if (p30) {
-            void* pOld = p30;
-            p30 = 0;
-            ((VFnV)VSLOT(pOld, 4))(pOld);
-        }
-        break;
-    }
-    case 0x13:
-        if (pWin == p2c && p30 != 0) {
-            IButtonState* pFrom = (IButtonState*)FUN_005ca960(pWin);
-            IButtonState* pTo = (IButtonState*)FUN_005c2570(&p30);
-            pTo->SetState(pFrom->GetState());
-            pTo->SetFlags(pFrom->GetFlags());
-        }
-        break;
-    default:
-        break;
-    }
+    // Large switch; see nonmatching.txt.
+    (void)self; (void)win; (void)msg;
     return 0;
 }
 
@@ -1560,32 +1482,9 @@ EA::UTFWin::IWindow* GlobalOpts2::FindWin(uint32_t id)
 }
 
 // @ 0x00e01d00
-void cSPUIGlobalUIRootWinProc::ShowTransition()
+void ShowTransition(void* self)
 {
-    cSPUIGlobalUIRootWinProc* p = this;
-    // the window manager's second base (primary - 4); its active flag is at +0x28d from that pointer
-    char* raw = (char*)((cVtblObj*)SP_WindowManager())->v004();
-    char* view = raw ? raw - 4 : 0;
-    ((cActiveViewSecond*)view)->mActive = 1;
-    cSPUIGlobalUI* ui = p->mUI;
-    if (ui->mpLayoutUI) ui->mpLayoutUI->SetVisibility(false);
-    cSPUIGlobalUIChild* child = ui->mpChildUI;
-    if (child) {
-        if (child->mpLayout) child->mpLayout->SetVisibility(false);
-    }
-    if (p->mShowTimer.mnUnits == 1) {
-        p->mShowTimer.mnStartTime = __rdtsc();
-    } else {
-        __int64 t;
-        g_13cc2b8(&t);
-        p->mShowTimer.mnStartTime = t;
-    }
-    p->mShowTimer.mnTotalElapsedTime = 0;
-    if (g_bPaused == 0) {
-        cGameTimeManager* gm = (cGameTimeManager*)SP_GameTimeManager();
-        gm->IncPauseGate(0x4bf38a7);
-    }
-    g_bPaused = 1;
+    (void)self;
 }
 
 // @ 0x00e01db0
@@ -1612,7 +1511,7 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
                 action = kToState9;
             } else if (st == 6) {
                 mState = 10;
-                ShowTransition();
+                ShowTransition(this);
             }
         } else if (msg == 0x5107b1au) {
             if (st == 10 || st == 9) {
@@ -1634,12 +1533,12 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
 
     if (action == kToState10) {
         mState = 10;
-        ShowTransition();
+        ShowTransition(this);
     } else if (action == kToState9) {
         mState = 9;
-        ShowTransition();
+        ShowTransition(this);
     } else if (action == kTransitionOnly) {
-        ShowTransition();
+        ShowTransition(this);
     } else if (action == kEnterFromSelect) {
         cActiveView* v = (cActiveView*)((cVtblObj*)SP_WindowManager())->v004();
         v->mActive = 1;
@@ -1844,42 +1743,9 @@ void ShowContextSensitiveSporeGuide(void* /*arg*/)
     return;
 }
 
-static cSPUITooltipWinProc_s00e0_1750* NewTooltipWinProc() {
-    void* mem = FUN_009512d0(0x68, 4, "UI/cSPUITooltipWinProc", FUN_009512c0());
-    return mem ? ((cSPUITooltipWinProc_s00e0_1750*)mem)->Construct() : 0;
-}
-static void AssignTooltip(cSPUITooltipWinProc_s00e0_1750** slot, cSPUITooltipWinProc_s00e0_1750* w) {
-    cSPUITooltipWinProc_s00e0_1750* old = *slot;
-    if (w != old) {
-        if (w) w->v000();
-        *slot = w;
-        if (old) old->v004();
-    }
-}
-
 // @ 0x00e02430
-void cSPUIGlobalOptions::CreateDialog()
-{
-    void* mem = operator new[](0x18, "UI/cSPUIGlobalOptions", 0, 0, 0, 0);
-    cSPUILayout* lay = mem ? new (mem) cSPUILayout() : 0;
-    cSPUILayout* old = (cSPUILayout*)mLayout;
-    if (lay != old) {
-        if (lay) lay->AddRef();
-        mLayout = (cSPUILayout_s00e0_1750*)lay;
-        if (old) old->Release();
-    }
-    ((cSPUILayout*)mLayout)->Init(g_15a486c, true, 0x5f1bfc10);
-    ((cSPUILayout*)mLayout)->SetReloadCallback(FUN_00e01cc0, this);
-    Update();
-
-    AssignTooltip(&mTip3c, NewTooltipWinProc());
-    cSPUITooltipWinProc_s00e0_1750* tip = mTip3c;
-    tip->SetText(((SP::cString_s00e0_1750*)mTipText28)->GetText(), (void*)-1, 1);
-
-    AssignTooltip(&mTip54, NewTooltipWinProc());
-    tip = mTip54;
-    tip->SetText(((SP::cString_s00e0_1750*)mTipText40)->GetText(), (void*)-1, 1);
-}
+void CreateOptionsDialog(void* self)
+{ (void)self; }
 
 // @ 0x00e02580
 void UIThing::FUN_00e02580(unsigned char enable)

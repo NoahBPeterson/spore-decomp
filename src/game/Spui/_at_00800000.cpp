@@ -9,7 +9,6 @@ extern "C" char g_1417cb4[];
 
 #include "game/types.h"
 #include "cSPUILayout.h"
-#include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
 #include "sse_helpers.h"
 
@@ -374,28 +373,6 @@ virtual void w68();
     virtual void w74(float x, float y);          // +0x74
     virtual void w78();                          // +0x78
     virtual void w7c(int a, int b);              // +0x7c
-    virtual void w80(const wchar_t* text);       // +0x80 SetText
-    virtual void w84(); virtual void w88(); virtual void w8c(); virtual void w90(); virtual void w94();
-    virtual void w98(); virtual void w9c(); virtual void wa0(); virtual void wa4(); virtual void wa8();
-    virtual void wac(); virtual void wb0(); virtual void wb4(); virtual void wb8(); virtual void wbc();
-    virtual void wc0(); virtual void wc4(); virtual void wc8(); virtual void wcc(); virtual void wd0();
-    virtual void wd4();
-    virtual void wd8(void* child);               // +0xd8 ChildAdd
-};
-struct QueryObj {
-    virtual void q0(); virtual void q1(); virtual void q2();
-    virtual void* AsInterface(unsigned id);      // +0x0c
-};
-char __cdecl FUN_00806aa0(Win* w, void* target, int flag);              // 0x00806aa0
-char __cdecl FUN_008068d0(Win* w, void* target, int flag);              // 0x008068d0
-void __cdecl AnchorWindowToWindow(Win* w, void* anchor, int flags, int a); // 0x00807340
-struct VecRec;
-// One entry of the table at Big3 +0x10: reads a value from a record and says how to apply it.
-struct Big3Binding {
-    EA::Variant (__cdecl* getter)(VecRec* rec, int a);   // +0x00
-    unsigned int f04;                                      // +0x04
-    unsigned int flags;                                    // +0x08 (bit 10: text, bit 11: object)
-    unsigned int pad0c[7];                                 // +0x0c
 };
 struct VecRec {
     virtual void Destroy(int flag);      // +0x00 (vtable 0x1417cac)
@@ -451,9 +428,7 @@ struct PtrVec {
 };
 struct Big3 {
     void*  vtbl;          // +0x000
-    char   pad04[0xc];    // +0x004
-    Big3Binding bindings[10];  // +0x010
-    char   padA0[0x24];   // +0x1a0
+    char   pad04[0x1c0];  // +0x004
     RecVec records;       // +0x1c4 .. 0x418
     Layout* layout;       // +0x418
     char   flag;          // +0x41c
@@ -1054,44 +1029,8 @@ bool AtlasState::Validate()
 }
 
 // @ 0x0080b4d0
-void Big3::FUN_0080b4d0(int a)
-{
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* rec = &records.begin[i];
-        Big3Binding& binding = bindings[i];
-        if (!binding.getter)
-            continue;
-        EA::Variant value;
-        value = binding.getter(rec, a);
-        unsigned short type = value.mTypeId;
-        if (type == 0)
-            continue;
-        if (type == 3) {
-            if (!((binding.flags >> 10) & 1))
-                continue;
-            const wchar_t* text = (value.mFlags & 0x30) ? *reinterpret_cast<const wchar_t* const*>(&value) : reinterpret_cast<const wchar_t*>(&value);
-            rec->ref->w80(text);
-        } else if (type == 0x11) {
-            if (!((binding.flags >> 11) & 1))
-                continue;
-            QueryObj* obj = (value.mFlags & 0x30) ? *reinterpret_cast<QueryObj**>(&value) : reinterpret_cast<QueryObj*>(&value);
-            if (!obj)
-                continue;
-            void* target = obj->AsInterface(0x1be6ab3);
-            if (target) {
-                if (!FUN_00806aa0(rec->ref, target, 0))
-                    FUN_008068d0(rec->ref, target, -1);
-            } else {
-                void* win = obj->AsInterface(0xeeee8218);
-                if (win) {
-                    FUN_00806aa0(rec->ref, 0, 0);
-                    rec->ref->wd8(win);
-                    AnchorWindowToWindow(rec->ref, win, 0x300, 0);
-                }
-            }
-        }
-    }
-}
+void FUN_0080b4d0()
+{ /* not reconstructed */ }
 
 // @ 0x0080b6b0
 void Big3::FUN_0080b6b0()

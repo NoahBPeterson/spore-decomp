@@ -29,14 +29,8 @@ extern "C" void  __cdecl F_6de020(void* tex, void* slot, int arg);              
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
 extern "C" void  __cdecl F_6a10c0(void* bag, int id, void* out1);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
-extern "C" void  __stdcall F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
+extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
-extern void* g_vtblRefCountInt;     // 0x013ef094
-extern "C" char g_140e928[];        // 0x0140e928
-extern "C" char g_140e96c[];        // 0x0140e96c "WorldShadowBasisMapBlur"
-extern "C" char g_140e984[];        // 0x0140e984 "WorldShadowBasisMap"
-extern "C" char g_140e998[];        // 0x0140e998 "ShadowMap"
-extern "C" char g_13eb8a4[];        // 0x013eb8a4 "Graphics"
 extern void* g_15fd918;             // 0x015fd918
 extern int   g_1633c90;             // 0x01633c90
 extern int   g_153a2e8;             // 0x0153a2e8
@@ -177,8 +171,6 @@ struct ShadowCasterEntry {
     int sel1;
 };
 
-struct IRefCounted;
-
 struct ShadowWorld {
     void** vftable;                  // +0x000
     int    mRefCount;                // +0x004
@@ -206,7 +198,7 @@ struct ShadowWorld {
     uint32_t m16c[(0x1ac - 0x16c) / 4];
     float  mUnk1ac;                  // +0x1ac
     uint32_t m1b0[3];                // +0x1b0
-    IRefCounted* mRenderShadow;      // +0x1bc
+    void*  mRenderShadow;            // +0x1bc
     int    mUnk1c0;                  // +0x1c0
     bool   mUnk1c4;                  // +0x1c4
     uint8_t m1c5[3];                 // +0x1c5
@@ -254,10 +246,6 @@ struct ShadowWorldEditor {
     int   mCount;                    // +0x470
     int   mFlag474;                  // +0x474
     unsigned char mFlag478;          // +0x478
-
-    ShadowWorldEditor* FUN_0077f040(ShadowWorld* world, int arg2, unsigned char arg3, int count); // 0x0077f040
-    void FUN_0077f2c0(int index, void* arg2);     // 0x0077f2c0
-    void FUN_0077f380(int a, int b, int c);       // 0x0077f380
 };
 
 struct RenderConvolutionShadow {
@@ -286,20 +274,13 @@ struct ShaderObj {
 };
 
 struct Mat34 { uint32_t w[12]; };
-void*   SP_CreateRaster(int w, int h, int a, int b, int c);                          // 0x00761420
-void*   EAAllocate(unsigned int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-
-struct Property {
-    uint8_t  m00[0x10];
-    uint16_t mFlags;                 // +0x10
-    uint16_t mType;                  // +0x12
-    int* GetInt();                   // 0x0041e990
-};
-
-struct ImageSlot {
-    Raster* mpImage;
-    void GetImageResource(void* r);  // 0x00576650
-};
+void Matrix44_ctor(void* out, const void* src);
+void Matrix3_Assign(void* out, const void* src);
+Raster* CreateRaster(int w, int h, int a, int b, int c);
+void    GetImageResource(void* r);
+int*    Property_GetInt(void* prop);
+void*   FUN_0077f040(ShadowWorld* owner, int a, bool b, int c);
+void*   EastlAllocate(unsigned int size, const char* name, int a, int b, int c, int d);
 
 struct IRefCounted {
     virtual void AddRef();
@@ -337,23 +318,11 @@ struct BoolFlagHolder {
 };
 
 extern cPropertyList* g_AppProperties; // 0x015fd918
-extern "C" void* __cdecl FUN_0067dda0();      // 0x0067dda0
-void* EffectsManagerPtr();                    // 0x0067ddd0
+void* Graphics_67dd60();
+void* Graphics_67dda0();
+void* EffectsManager();
 
-struct Matrix44 {
-    float m[16];
-    void Ctor(const void* src);      // 0x0045dca0 (__thiscall)
-};
-struct Matrix3_s0041_cb40 {
-    float m[9];
-    Matrix3_s0041_cb40& Assign(const Matrix3_s0041_cb40& o); // 0x0041cb40
-};
-
-struct ShadowPropertyList : cPropertyList {
-    bool GetDescription(unsigned int) const; // 0x006a25a0
-};
-
-static void AssignRef(void** slot, void* p);
+static void AssignRef(void** slot, void* p);  // 0x00780270
 
 void ShadowWorld::Apply()
 {
@@ -386,12 +355,12 @@ void ShadowWorld::Apply()
         g_16fa24c = 2;
     }
 
-    void* g = FUN_0067dd60();
+    void* g = Graphics_67dd60();
     AutoRef ar((void*)((void*(__thiscall*)(void*, uint32_t, int, int))((void**)(*(void**)g))[8])(g, 0x7543c109, g_Unk153a2e8, 0));
     void* p = ar.mpObject;
     if (p) {
         if ((*(uint8_t*)((char*)p + 4) & 1) == 0) {
-            void* g2 = FUN_0067dd60();
+            void* g2 = Graphics_67dd60();
             ((void(__thiscall*)(void*, void*))((void**)(*(void**)g2))[13])(g2, p);
         }
         g_16fa3a8 |= 0x400;
@@ -403,19 +372,8 @@ void ShadowWorld::Apply()
     }
 }
 
-// 0x0077f2c0: the pass that renders the shadow casters into one shadow map
-void RenderConvolutionShadow::BuildBasisMapHelper(int index, void* arg4)
-{
-    ((ShadowWorldEditor*)this)->FUN_0077f2c0(index, arg4);
-}
+void RenderConvolutionShadow::BuildBasisMapHelper(int, void*) {}
 
-// 0x0077f380: the pass that builds one basis map
-void RenderConvolutionShadow::BuildBasisMap(int a, int b, void* c)
-{
-    ((ShadowWorldEditor*)this)->FUN_0077f380(a, b, (int)c);
-}
-
-// @ 0x0077ff30 ?DrawLayer@RenderConvolutionShadow@@QAEXHHHPAX@Z
 void RenderConvolutionShadow::DrawLayer(int, int, int, void* arg4)
 {
     mShadowWorld->mLightingWorld = (void*)((int)mShadowWorld->mLightingWorld + 1);
@@ -424,13 +382,13 @@ void RenderConvolutionShadow::DrawLayer(int, int, int, void* arg4)
     mCounter = old + 1;
     int idx = old % mNumShadowMaps;
 
-    void* em = EffectsManagerPtr();
+    void* em = EffectsManager();
     ShaderObj* sh = (ShaderObj*)((void*(__thiscall*)(void*))((void**)(*(void**)em))[0x28])(em);
 
     ShadowMat44 M44;
     uint32_t M33[9];
-    ((Matrix44*)&M44)->Ctor(&sh->mMatrix44);
-    ((Matrix3_s0041_cb40*)M33)->Assign(*(Matrix3_s0041_cb40*)sh->mMatrix34);
+    Matrix44_ctor(&M44, &sh->mMatrix44);
+    Matrix3_Assign(M33, sh->mMatrix34);
 
     uint32_t s80 = sh->mMatrix34[9];
     uint32_t s84 = sh->mMatrix34[10];
@@ -473,7 +431,7 @@ void RenderConvolutionShadow::DrawLayer(int, int, int, void* arg4)
     }
 
     sh->mMatrix44 = M44;
-    *(Matrix3_s0041_cb40*)sh->mMatrix34 = *(Matrix3_s0041_cb40*)M33;
+    *(Mat34*)sh->mMatrix34 = *(Mat34*)M33;
     sh->mMatrix34[9] = s80; sh->mMatrix34[10] = s84; sh->mMatrix34[11] = s88;
     g_16fa3a8 |= 0x80;
     g_16f966c = s966c;
@@ -484,49 +442,49 @@ void RenderConvolutionShadow::DrawLayer(int, int, int, void* arg4)
     mShadowWorld->mLightingWorld = (void*)((int)mShadowWorld->mLightingWorld - 1);
 }
 
-// @ 0x00780270 ?Init@ShadowWorld@@QAEXH@Z
-void ShadowWorld::Init(int numMaps)
+void ShadowWorld::Init(int)
 {
     int width = 0x200;
     int height = 0x200;
     if (g_AppProperties) {
-        Property* local = 0;
-        if (((bool(__thiscall*)(cPropertyList*, uint32_t, Property**))((void**)g_AppProperties)[9])(g_AppProperties, 0x276ac00, &local)
-            && local->mType == 9) {
-            width = *local->GetInt();
+        void* local = 0;
+        if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)g_AppProperties)[9])(g_AppProperties, 0x276ac00, &local)
+            && *(uint16_t*)((char*)local + 0x12) == 9) {
+            width = *Property_GetInt(local);
             height = width;
         }
     }
     int height2 = 0x200;
     if (g_AppProperties) {
-        Property* local = 0;
-        if (((bool(__thiscall*)(cPropertyList*, uint32_t, Property**))((void**)g_AppProperties)[9])(g_AppProperties, 0x33cb1dad, &local)
-            && local->mType == 9) {
-            height2 = *local->GetInt();
+        void* local = 0;
+        if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)g_AppProperties)[9])(g_AppProperties, 0x33cb1dad, &local)
+            && *(uint16_t*)((char*)local + 0x12) == 9) {
+            height2 = *Property_GetInt(local);
         }
     }
 
-    mShadowDB = (Raster*)SP_CreateRaster(width, width, 1, 2, 0x50);
+    mShadowDB = CreateRaster(width, width, 1, 2, 0x50);
 
-    void* g = FUN_0067dda0();
+    void* g = Graphics_67dda0();
     int rid[2];
     ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rid, width, width, 0x15, 0, 0xd24f7, 0);
-    mShadowMapRectIDs[0].a = rid[0];
-    mShadowMapRectIDs[0].b = rid[1];
-    ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rid[0], rid[1], g_140e998);
-    void* res = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, mShadowMapRectIDs[0].a, mShadowMapRectIDs[0].b);
-    ((ImageSlot*)&mShadowMaps[0])->GetImageResource(res);
+    mShadowMapRectIDs[1].a = rid[0];
+    mShadowMapRectIDs[1].b = rid[1];
+    ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rid[0], rid[1], "ShadowMap");
+    void* res = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, mShadowMapRectIDs[1].a, mShadowMapRectIDs[1].b);
+    GetImageResource(res);
 
-    bool blur = ((ShadowPropertyList*)g_AppProperties)->GetDescription(0x5879277);
+    bool blur = g_AppProperties->GetDescription(0x5879277);
     int format = mUnk15 ? 0x72 : 0x15;
 
+    int numMaps = height2;
     for (int i = 0; i < numMaps; ++i) {
         int cnt = (i == numMaps - 1) ? 1 : 2;
         for (int j = 0; j < cnt; ++j) {
             int rr[2];
-            ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rr, width, width, format, 0, (uint32_t)g_140e928, 0);
+            ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rr, width, width, format, 0, 0x140e928, 0);
             if (rr[0] != -1) {
-                ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rr[0], rr[1], g_140e984);
+                ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rr[0], rr[1], "WorldShadowBasisMap");
                 void* obj = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, rr[0], rr[1]);
                 int k = i * 4 + j;
                 AssignRef((void**)&mShadowBasisMaps[0][k], obj);
@@ -537,9 +495,9 @@ void ShadowWorld::Init(int numMaps)
         if (blur) {
             for (int j = 2; j < 4; ++j) {
                 int rr[2];
-                ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rr, width, width, format, 0, (uint32_t)g_140e928, 0);
+                ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rr, width, width, format, 0, 0x140e928, 0);
                 if (rr[0] != -1) {
-                    ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rr[0], rr[1], g_140e96c);
+                    ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rr[0], rr[1], "WorldShadowBasisMapBlur");
                     void* obj = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, rr[0], rr[1]);
                     int k = i * 4 + j;
                     AssignRef((void**)&mShadowBasisMaps[0][k], obj);
@@ -550,16 +508,22 @@ void ShadowWorld::Init(int numMaps)
         }
     }
 
-    ShadowWorldEditor* s = (ShadowWorldEditor*)EAAllocate(0x47c, g_13eb8a4, 0, 0, 0, 0);
+    void* s = EastlAllocate(0x47c, "Graphics", 0, 0, 0, 0);
     if (s)
-        s = s->FUN_0077f040(this, width, blur, numMaps);
-    if ((IRefCounted*)s != mRenderShadow) {
-        IRefCounted* old = mRenderShadow;
+        s = FUN_0077f040(this, 0, blur, 0);
+    if (s != mRenderShadow) {
+        void* old = mRenderShadow;
         if (s)
-            ((IRefCounted*)s)->AddRef();
-        mRenderShadow = (IRefCounted*)s;
-        if (old)
-            old->Release();
+            _InterlockedExchangeAdd((volatile long*)((char*)s + 8), 1);
+        mRenderShadow = s;
+        if (old) {
+            volatile long* rc = (volatile long*)((char*)old + 8);
+            _InterlockedExchangeAdd(rc, -1);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedExchangeAdd(rc, 1);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
     }
 }
 
@@ -602,6 +566,9 @@ IShadowManager* GetShadowManager();                           // 0x0067dd50
 float SampleCurve(int size, const float* curve, float t);     // 0x0077eef0
 float Clamp01(float v);                                       // 0x005a6e00
 typedef rw::math::fpu::Matrix44Template<float, 0> ShadowM44Plain;
+struct ShadowPropertyList : cPropertyList {
+    bool GetDescription(unsigned int) const; // 0x006a25a0
+};
 ShadowMat44* Transpose(ShadowMat44* out, const ShadowMat44* in); // 0x006ffdc0
 ShadowM44Plain* TransposePlain(ShadowM44Plain* out, const ShadowM44Plain* in); // 0x006ffdc0
 struct __declspec(align(16)) ShadowM44A : ShadowM44Plain {};
@@ -859,13 +826,11 @@ float __cdecl FUN_0077eef0(int n, float* arr, float t)
 }
 
 // @ 0x0077f040
-ShadowWorldEditor* ShadowWorldEditor::FUN_0077f040(ShadowWorld* world, int arg2, unsigned char arg3, int count)
+ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld* world, int arg2, unsigned char arg3, int count)
 {
-    ShadowWorldEditor* self = this;
-    self->mVT4  = &g_vtblRefCountInt;
-    self->m008 = 0;
     self->mVT0  = (void*)0x140e954;
     self->mVT4  = (void*)0x140e950;
+    self->m008 = 0;
     F_11e0b85(&self->mElems[0], 0x174, 2, (void*)0x7c3f70, (void*)0x7c4000);
     self->mWorld = world;
     self->mOwner.F_7c3f70();
@@ -941,9 +906,8 @@ void __fastcall FUN_0077f210(ShadowWorldEditor* self)
 }
 
 // @ 0x0077f2c0
-void ShadowWorldEditor::FUN_0077f2c0(int index, void* arg2)
+void __fastcall FUN_0077f2c0(ShadowWorldEditor* self, int index, void* arg2)
 {
-    ShadowWorldEditor* self = this;
     Element174* e = &self->mElems[index];
     e->F_7c3c50(7);
 
@@ -963,9 +927,8 @@ void ShadowWorldEditor::FUN_0077f2c0(int index, void* arg2)
 }
 
 // @ 0x0077f380
-void ShadowWorldEditor::FUN_0077f380(int a, int b, int c)
+void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
 {
-    ShadowWorldEditor* self = this;
     int id = g_table1633e34[b + a * 2];
     if (id == -1)
         return;
@@ -974,11 +937,13 @@ void ShadowWorldEditor::FUN_0077f380(int a, int b, int c)
     void* tex = ((void* (__thiscall*)(void*, int))
                      (*(void***)mgr)[0x28 / 4])(mgr, id);
 
-    self->mOwner.F_7c4be0(&self->mWorld->mShadowBasisMapRectIDs[a][b], 1);
+    ShadowWorld* w = self->mWorld;
+
+    self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
     self->mOwner.F_7c3c50(7);
     if (self->mOwner.F_7c4fd0()) {
         F_777ae0(0x201, 0, 0);
-        F_6de020(tex, self->mWorld->mShadowMaps[0], c);
+        F_6de020(tex, w->mShadowMaps[0], c);
         self->mOwner.F_7c3c10();
     }
 
@@ -986,18 +951,18 @@ void ShadowWorldEditor::FUN_0077f380(int a, int b, int c)
         void* mgr2 = F_67dd70();
         void* tex2 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr2)[0x28 / 4])(mgr2, 0x52d76551);
-        self->mOwner.F_7c4be0(&self->mWorld->mShadowBasisMapRectIDs[a][b + 2], 1);
+        self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b + 2], 1);
         if (self->mOwner.F_7c4fd0()) {
-            F_6de020(tex2, self->mWorld->mShadowBasisMaps[a][b], c);
+            F_6de020(tex2, w->mShadowBasisMaps[a][b], c);
             self->mOwner.F_7c3c10();
         }
 
         void* mgr3 = F_67dd70();
         void* tex3 = ((void* (__thiscall*)(void*, int))
                           (*(void***)mgr3)[0x28 / 4])(mgr3, 0x356a4c94);
-        self->mOwner.F_7c4be0(&self->mWorld->mShadowBasisMapRectIDs[a][b], 1);
+        self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
         if (self->mOwner.F_7c4fd0()) {
-            F_6de020(tex3, self->mWorld->mShadowBasisMaps[a][b + 2], c);
+            F_6de020(tex3, w->mShadowBasisMaps[a][b + 2], c);
             self->mOwner.F_7c3c10();
         }
     }
@@ -1300,6 +1265,10 @@ void __cdecl FUN_0077fde0()
         _InterlockedIncrement(&ref->mRefCount);
 }
 
+// @ 0x0077ff30
+void RenderConvolutionShadow::BuildBasisMap(int, int, void*)
+{}
+
 // @ 0x00780210
 void LightingRefHolder::SetLightingWorld(IRefCounted* p)
 {
@@ -1323,6 +1292,7 @@ void BoolFlagHolder::SetFlag(bool b)
     }
 }
 
+// @ 0x00780270
 static void AssignRef(void** slot, void* p)
 {
     void* old = *slot;

@@ -47,4 +47,3 @@ slices/s01195b10/oss_v3_purp.cpp  _check_purpose_smime_encrypt  01196300  /O2 /a
 slices/s01195b10/oss_v3_purp.cpp  _check_purpose_crl_sign  01196360  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01195b10/oss_v3_purp.cpp  _ocsp_helper  011963a0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01195b10/oss_v3_purp.cpp  _X509_check_issued  011963c0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
-slices/s01195b10/oss_tasn_new.cpp  _ASN1_template_new  011984b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s01198850_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

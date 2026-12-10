@@ -1,4 +1,3 @@
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 // SporeApp.exe slice s00b2a8d0 -- ability / distribution record containers (gold6, worker 36)
 
 #include "types.h"
@@ -504,50 +503,17 @@ cTypeInfo& cTypeInfo::operator=(const cTypeInfo& src)
 // ---------------------------------------------------------------------------
 // distribute tables
 // ---------------------------------------------------------------------------
-struct cIdHolder {
-    uint32_t mPad00[6];                                     // +0x00
-    uint32_t mId;                                           // +0x18
-};
-
-// The global list of distribute objects (a red-black tree; node payload pointer at +0x1c).
-struct cListedNode {
-    cListedNode* mpRight;                                   // +0x00
-    cListedNode* mpLeft;                                    // +0x04
-    cListedNode* mpParent;                                  // +0x08
-    uint32_t     mColor;                                    // +0x0c
-    uint32_t     mPad10[3];                                 // +0x10
-    struct cListedObject* mpObject;                         // +0x1c
-};
-struct cListedObject {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14();
-    virtual uint32_t* GetEntry();                           // +0x18
-    char     mPad04[0x78];
-    uint32_t mId7c, mId80, mId84, mId88;                    // +0x7c .. +0x88
-};
-struct cListedTree {
-    uint32_t     mPad00;                                    // +0x00
-    cListedNode  mHeader;                                   // +0x04
-};
-struct cListedManager {
-    cListedTree* GetTree();                                 // 0x006b42e0 (thiscall)
-};
-cListedManager* GetListedManager();                         // 0x00b3d420
-cListedNode* __cdecl TreeIncrement(cListedNode* pNode);     // 0x00921580
-
 struct cDistributeTable {
     uint32_t mPad00[17];                                    // +0x00 .. +0x43
     uint32_t mEntries[27][7];                               // +0x44 (27 x 0x1c)
 
     uint32_t* FindEntry(uint32_t id);                       // 0x00b2b1e0
+    void* CreateNounFor(uint32_t index, void* pInfo);       // 0x00b2b2d0
 };
 
 // @ 0x00b2b1e0
-uint32_t* cDistributeTable::FindEntry(const cIdHolder* pHolder)
+uint32_t* cDistributeTable::FindEntry(uint32_t id)
 {
-    uint32_t id = pHolder->mId;
-    if (id == 0)
-        return 0;
     for (int32_t outer = 0; outer < 3; ++outer) {
         for (int32_t inner = 0; inner < 9; ++inner) {
             uint32_t* pRow = mEntries[outer * 9 + inner];
@@ -555,202 +521,33 @@ uint32_t* cDistributeTable::FindEntry(const cIdHolder* pHolder)
                 return pRow;
         }
     }
-    cListedTree* pTree = GetListedManager()->GetTree();
-    cListedNode* pEnd = &pTree->mHeader;
-    for (cListedNode* pNode = pTree->mHeader.mpLeft; pNode != pEnd; pNode = TreeIncrement(pNode)) {
-        cListedObject* pObject = pNode->mpObject;
-        if (pObject->mId7c == id || pObject->mId80 == id || pObject->mId84 == id || pObject->mId88 == id)
-            return pObject->GetEntry();
-    }
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// noun creation through the noun manager (0x00b2b2d0, 0x00b2b430)
-// ---------------------------------------------------------------------------
-struct cNounSub {
-    virtual void v00();                                     // +0x00 (slots below up to +0x90)
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual void v34();
-    virtual void SetPosition(const float* pPos);              // +0x38
-    virtual void SetOrientation(const float* pQuat);          // +0x3c
-    virtual void SetScale(float fScale);                      // +0x40
-    virtual void v44();
-    virtual void v48();
-    virtual void v4c();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void v5c();
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
-    virtual void v6c();
-    virtual void v70();
-    virtual void v74();
-    virtual void v78();
-    virtual void v7c();
-    virtual void v80();
-    virtual void v84();
-    virtual void v88();
-    virtual void v8c();
-    virtual void v90();
-    virtual void v94(void* pArg);                           // +0x94
-    char     mPad04[0x4c];                                  // +0x04 .. +0x4f
-    uint32_t mFlags;                                        // +0x50
-};
-
-struct cNounBody {
-    char     mPad00[0x34];                                  // +0x00 .. +0x33
-    cNounSub mSub;                                          // +0x34
-    char     mPad88[0x130 - 0x88];                          // +0x88 .. +0x12f
-    uint32_t m130;                                          // +0x130
-    uint32_t m134;                                          // +0x134
-    uint32_t m138;                                          // +0x138
-    void*    mpEffect;                                      // +0x13c
-    int32_t  mnIndex;                                       // +0x140
-
-    void FUN_00c3e210(float f);                             // 0x00c3e210
-    void FUN_00c3e8e0(int* p);                              // 0x00c3e8e0
-    void FUN_00c3e1b0(void* key);                           // 0x00c3e1b0
-};
-
-struct cNounCreated {
-    virtual void v00();                                     // +0x00
-    virtual void v04();                                     // +0x04
-    virtual void v08();                                     // +0x08
-    virtual cNounBody* GetBody(uint32_t key);               // +0x0c
-};
-
-struct cNounManagerT {
-    cNounCreated* CreateNoun(uint32_t key);                 // 0x00b20c60
-    void ProcessPending();                                  // 0x00b22960
-};
-cNounManagerT* __fastcall GetNounManager();                 // 0x00b3d300
-
-struct cDistributeEffect {
-    void FUN_00a887b0(int32_t id, float f);                 // 0x00a887b0
-};
-struct cObstacleT {
-    void SetFlag(bool b);                                   // 0x00b73de0
-    void SetActive(bool b);                                 // 0x00b725e0
-};
-struct cObstacleMgrT {
-    cObstacleT* FindById(uint32_t* pId, int32_t a, int32_t b);  // 0x00b74e90
-};
-cObstacleMgrT* __fastcall GetObstacleMgr();                 // 0x00b3d3c0
-float* FUN_0046d660(float* pOut, const float* pIn);         // 0x0046d660
-float* FUN_00799320(float* pOut, float* pIn);               // 0x00799320
-extern "C" char g_167ece0;
-
 // @ 0x00b2b2d0
-void* __stdcall FUN_00b2b2d0(cDistributeEffect* pEffect, char* pTable, int32_t index, int32_t arg)
+void* cDistributeTable::CreateNounFor(uint32_t index, void* pInfo)
 {
-    cNounCreated* pNoun = GetNounManager()->CreateNoun(0x2a8fb3f);
+    cAbilityObject* pNoun = (cAbilityObject*)CreateNoun(NounManager());
     if (!pNoun)
         return 0;
-    cNounBody* pBody = pNoun->GetBody(0x2a8fe3c);
-    if (!pBody || !pEffect || !pTable)
-        return pBody;
-    cNounSub* pSub = &pBody->mSub;
-    pSub->v94((void*)arg);
-    char* pRec = pTable + index * 0x4c;
-    const uint32_t* pPos = (const uint32_t*)(pRec + 4);
-    pSub->SetPosition((const float*)pPos);
-    float q[4];
-    float tmp[4];
-    FUN_0046d660(q, (const float*)(pRec + 0x14));
-    float* r = FUN_00799320(tmp, q);
-    q[0] = r[0];
-    q[1] = r[1];
-    q[2] = r[2];
-    q[3] = r[3];
-    pSub->SetOrientation(q);
-    pSub->SetScale(*(float*)(pRec + 0x10));
-    pBody->m130 = pPos[0];
-    pBody->m134 = pPos[1];
-    pBody->m138 = pPos[2];
-    pBody->mpEffect = pEffect;
-    pBody->mnIndex = index;
-    cObstacleT* pObstacle = GetObstacleMgr()->FindById((uint32_t*)pEffect, 0, index);
-    if (pObstacle) {
-        pObstacle->SetFlag(true);
-        pObstacle->SetActive(false);
-    } else {
-        pEffect->FUN_00a887b0(index, 0.0f);
+    cAbilityObject* pBody = (cAbilityObject*)pNoun->v0c();
+    if (pBody && index) {
+        pBody->v94(pInfo);
     }
-    pSub->mFlags |= 8;
-    g_167ece0 = 1;
     return pBody;
 }
 
-struct cNounVec3 { float x, y, z; };
-struct cNounDesc {
-    char  mPad00[0x10];                                     // +0x00 .. +0x0f
-    float mfScale;                                          // +0x10
-    float mMatrix[9];                                       // +0x14
-};
-struct cPlanetModelT {
-    float* BuildSurfaceOrientation(float* pOut, const cNounVec3* pPos);  // 0x00b7f190
-};
-cPlanetModelT* __fastcall GetPlanetModel();                 // 0x00b3d350
-struct cNounFlagsSrc {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14();
-    virtual uint32_t* GetFlags();                           // +0x18
-};
-struct cNounFlagsMgr {
-    cNounFlagsSrc* FUN_00b90410(void* key);                 // 0x00b90410
-};
-cNounFlagsMgr* __fastcall FUN_00b3d420();                   // 0x00b3d420
-float* QuaternionFromMatrix33(float* pOut, const float* pMatrix, float f);  // 0x00472b80
-
 // @ 0x00b2b430
-void* __stdcall FUN_00b2b430(cNounVec3 pos, int32_t arg, char* pProfile, void* pKey, cNounDesc* pDesc)
+void* CreateDistributeNoun(void* unused1, void* unused2, void* pTable, void* pInfo, void* pExtra)
 {
-    cNounCreated* pNoun = GetNounManager()->CreateNoun(0x18c84a9);
+    cAbilityObject* pNoun = (cAbilityObject*)CreateNoun(NounManager());
     if (!pNoun)
         return 0;
-    cNounBody* pBody = pNoun->GetBody(0xaeb336b4);
+    cAbilityObject* pBody = (cAbilityObject*)pNoun->v0c();
     if (!pBody)
         return 0;
-    cNounSub* pSub = &pBody->mSub;
-    pSub->SetPosition(&pos.x);
-    if (pDesc) {
-        pBody->FUN_00c3e210(pDesc->mfScale);
-        pSub->SetScale(pDesc->mfScale);
-    }
-    pBody->FUN_00c3e8e0((int*)(pProfile + 0x504));
-    pBody->FUN_00c3e1b0(pKey);
-    float q[4];
-    if (pDesc) {
-        float* r = QuaternionFromMatrix33(q, pDesc->mMatrix, 0.0f);
-        q[0] = r[0];
-        q[1] = r[1];
-        q[2] = r[2];
-        q[3] = r[3];
-        pSub->SetOrientation(q);
-    } else {
-        pSub->SetOrientation(GetPlanetModel()->BuildSurfaceOrientation(q, &pos));
-    }
-    cNounFlagsSrc* pSrc = FUN_00b3d420()->FUN_00b90410(pKey);
-    uint32_t flags = pSrc->GetFlags()[2];
-    uint32_t first = *pSrc->GetFlags();
-    flags = (flags & 0xffff62ff) | 0x6200;
-    uint32_t rec[3] = { first, 0xe6bce5, flags };
-    pSub->v94(rec);
-    GetNounManager()->ProcessPending();
+    pBody->v94(pExtra);
+    pBody->v94(pTable);
     return pBody;
 }
 
@@ -810,61 +607,26 @@ struct cPair {
     char     mPad0c[8];                                     // +0x0c
 };
 
-struct cHashNode {
-    uint32_t   mKey0;                                       // +0x00
-    uint32_t   mKey1;                                       // +0x04
-    char       mPad08[8];                                   // +0x08
-    cHashNode* mpNext;                                      // +0x10
-};
-
-struct cHashIter {
-    cHashNode*  mpNode;                                     // +0x00
-    cHashNode** mpBucket;                                   // +0x04
-};
-
-struct cHashRange {                                         // equal_range result
-    cHashIter mFirst;
-    cHashIter mLast;
-};
-
 struct cPairTable {
-    uint32_t    mPad00;                                     // +0x00
-    cHashNode** mpBuckets;                                  // +0x04
-    uint32_t    mnBuckets;                                  // +0x08
+    uint32_t  mPad00;                                       // +0x00
+    uint32_t* mpBuckets;                                    // +0x04
+    uint32_t  mnBuckets;                                    // +0x08
 
-    cHashRange Find(const uint32_t* pKey);                  // 0x00b2b600
+    void Find(cPair** ppResult, const uint32_t* pKey);      // 0x00b2b600
 };
 
 // @ 0x00b2b600
-cHashRange cPairTable::Find(const uint32_t* pKey)
+void cPairTable::Find(cPair** ppResult, const uint32_t* pKey)
 {
-    cHashRange range;
-    cHashNode** ppBucket = mpBuckets + pKey[0] % mnBuckets;
-    for (cHashNode* pNode = *ppBucket; pNode != 0; pNode = pNode->mpNext) {
-        if (pKey[0] == pNode->mKey0 && pKey[1] == pNode->mKey1) {
-            cHashNode* pAfter = pNode->mpNext;
-            while (pAfter != 0 && pKey[0] == pAfter->mKey0 && pKey[1] == pAfter->mKey1)
-                pAfter = pAfter->mpNext;
-            cHashNode** ppAfter = ppBucket;
-            if (pAfter == 0) {
-                ppAfter = ppBucket + 1;
-                while (*ppAfter == 0)
-                    ++ppAfter;
-                pAfter = *ppAfter;
-            }
-            range.mFirst.mpNode = pNode;
-            range.mFirst.mpBucket = ppBucket;
-            range.mLast.mpNode = pAfter;
-            range.mLast.mpBucket = ppAfter;
-            return range;
+    cPair* pNode = (cPair*)mpBuckets[pKey[0] % mnBuckets];
+    while (pNode) {
+        if (pNode->mKey == pKey[0]) {
+            ppResult[0] = pNode;
+            return;
         }
+        pNode = pNode->mpNext;
     }
-    cHashNode** ppEnd = mpBuckets + mnBuckets;
-    range.mFirst.mpNode = *ppEnd;
-    range.mFirst.mpBucket = ppEnd;
-    range.mLast.mpNode = *ppEnd;
-    range.mLast.mpBucket = ppEnd;
-    return range;
+    ppResult[0] = 0;
 }
 
 // @ 0x00b2b6a0
@@ -887,32 +649,13 @@ void* cEventTree::Insert(const uint32_t* pKey)
     return (void*)pNode;
 }
 
-extern "C" void* __cdecl EAAllocate(unsigned int nSize, const char* pTag, int a, int b, const char* pFile, int nLine); // 0x00f473a0
-extern "C" char g_13f09b4[];                                // 0x013f09b4 "Simulator"
-extern "C" char g_13ebb38[];                                // 0x013ebb38 allocator.h
-extern "C" void __cdecl RBTreeInsertNode(void* pNode, void* pParent, void* pHeader, int nSide);   // 0x009216a0
-
 // @ 0x00b2b720
 void cEventTree::InsertAt(cEventNode** ppOut, cRbNode* pParent, const uint32_t* pKey, bool bHint)
 {
-    int nSide = 0;
-    if (!bHint && pParent != &mHeader) {
-        const cEventNode* pPar = (const cEventNode*)pParent;
-        if (pKey[1] > pPar->mValue || (pKey[1] == pPar->mValue && pKey[0] >= pPar->mKey))
-            nSide = 1;
-    }
-    cEventNode* pNode = (cEventNode*)EAAllocate(0x20, g_13f09b4, 0, 0, g_13ebb38, 0xd1);
-    uint32_t* pValue = &pNode->mKey;
-    if (pValue) {
-        pNode->mKey = pKey[0];
-        pNode->mValue = pKey[1];
-        pNode->mpEvent = (void*)pKey[2];
-        if (pNode->mpEvent)
-            ((IRefCounted*)pNode->mpEvent)->AddRef();
-    }
-    RBTreeInsertNode(pNode, pParent, &mHeader, nSide);
-    ++mnCount;
-    *ppOut = pNode;
+    (void)bHint;
+    (void)pParent;
+    (void)pKey;
+    *ppOut = 0;
 }
 
 // @ 0x00b2b7c0

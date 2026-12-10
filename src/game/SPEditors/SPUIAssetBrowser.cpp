@@ -229,18 +229,6 @@ struct ResourceKey {
 };
 struct TexturePreload { TexturePreload* ctor(int n); void PreloadTextureList(const ResourceKey* k); };
 struct BrowserB { void Fn990(); };
-struct HNodeB09 { uint32_t mKey; void* (__cdecl* mCallback)(); };
-struct HIterB09 { HNodeB09* node; void** bucket; };
-struct HTableB09 {
-    uint32_t pad0;
-    HNodeB09** mpBuckets;   // +4
-    uint32_t mnBuckets;     // +8
-    void Find(HIterB09* out, const uint32_t& key) const;   // 0x00645ed0 (hashtable::find; the iterator comes back through the hidden result pointer)
-};
-void* __cdecl AllocB09(unsigned n, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
-void* __fastcall CtorAssetViewB09(void* self);   // 0x00657f70
-struct TokenXlatB09 { void SetModelName(void* model); };   // 0x005cd130
-extern Key3 g152584c;   // 0x0152584c
 struct Obj3 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual Key3* GetKey(); };
 struct WinMgr { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void SetWin(uint32_t, void*); };
 WinMgr* GetWindowManager();                               // SP::WindowManager (0x67caa0)
@@ -349,10 +337,10 @@ struct cSPUIAssetBrowser {
     static Elem* FUN_00646140(Elem* first, Elem* last, Elem* dst);       // 0x00646140
     static Elem* FUN_006461d0(Elem* first, Elem* last, Elem* dst);       // 0x006461D0
     void FUN_00646260();                                  // 0x00646260
-    void* FUN_006462b0(void* p);                           // 0x006462B0
+    void FUN_006462b0(void* p);                           // 0x006462B0
     void FUN_00645620();
-    int  FUN_00645bf0();
-    int  FUN_00645cc0_();
+    void FUN_00645bf0();
+    void FUN_00645cc0_();
 };
 // ---- items of slice s00645620 end
 
@@ -571,9 +559,10 @@ extern "C" void* __cdecl FUN_0067dcc0();                 // 0x0067dcc0 MessageSe
 extern "C" void* __cdecl FUN_0067caa0();                 // 0x0067caa0 SP::WindowManager
 extern "C" void* __cdecl FUN_0067ddd0();                 // 0x0067ddd0 EffectsManagerPtr
 extern "C" void* __cdecl FUN_0067dd50();                 // 0x0067dd50
-struct AssetBrowserExt;
-extern "C" AssetBrowserExt* __cdecl FUN_0067cb30();      // 0x0067cb30 (the pollinator)
-extern "C" AssetBrowserExt* __cdecl FUN_0067cac0();      // 0x0067cac0 (GetUIHints)
+extern "C" void  __cdecl FUN_0067cb30();                 // 0x0067cb30
+extern "C" void  __cdecl FUN_00612270();                 // 0x00612270
+extern "C" void* __cdecl FUN_0067cac0(int, int);         // 0x0067cac0
+extern "C" int   FUN_0067c420();                         // 0x0067c420
 extern "C" void  __cdecl FUN_00649340(void*, cSPUILayout*, bool);// 0x00649340 cSPUIAssetBrowser::ReloadCallback
 extern "C" void* __cdecl FUN_00a206f0();                 // 0x00a206f0 EA::Audio::GetSystemAT
 extern "C" void  __cdecl FUN_00571db0(void*, void*, void*, int, void*); // 0x00571db0 RemoveHandler
@@ -584,21 +573,16 @@ void set894(uint8_t v);                                           // 0x008098b0
 void RecordEvent2(uint32_t a, uint32_t b);                        // 0x00435ed0
 extern "C" void  __cdecl FUN_008099a0(void*, int, int);  // 0x008099a0 SPUIHelpers_BeginModal
 extern "C" void* __cdecl FUN_00607a60();                 // 0x00607a60 SP::Pollen::AuthManager
-// thiscall callees of cSPUIAssetBrowser code; the object each is called on is whatever sits in ecx at retail's call
-struct AssetBrowserExt {
-    AssetBrowserExt* Ctor_007f83e0();                   // 0x007f83e0 MissionCardAnimator ctor
-    AssetBrowserExt* Ctor_005ccbb0();                   // 0x005ccbb0
-    void DoFreeBuckets_00693230(void* buckets, unsigned n);   // 0x00693230 eastl::hashtable DoFreeBuckets (ret 8)
-    void DoFreeNodes_00961d60(void* buckets, unsigned n);     // 0x00961d60 eastl::hashtable DoFreeNodes (ret 8)
-    void Shutdown_0065b1b0();                           // 0x0065b1b0 cSPUIAssetWebBrowser::Shutdown
-    void SetShown_00662920(bool shown);                 // 0x00662920 FeedList (ret 4)
-    void FUN_006629e0();                                // 0x006629e0 FeedList
-    void FUN_006634d0();                                // 0x006634d0
-    void SetVisible_0064eaf0(bool visible);             // 0x0064eaf0 child-window visibility (ret 4)
-    void ClearPage_0065b510();                          // 0x0065b510 cSPUIAssetWebBrowser
-    void ProcessTransactionTick_00612270();             // 0x00612270
-    int SetFlag_0067c420(char flag, int value);         // 0x0067c420 cUIHints::SetFlag (ret 8)
-};
+extern "C" void  FUN_007f83e0();                         // 0x007f83e0 MissionCardAnimator ctor
+extern "C" void  FUN_005ccbb0();                         // 0x005ccbb0
+extern "C" void  FUN_00693230();                         // 0x00693230 eastl::hashtable DoFreeBuckets
+extern "C" void  FUN_006961d0();                         // 0x006961d0 eastl::hashtable DoFreeNodes
+extern "C" void  FUN_0065b1b0();                         // 0x0065b1b0 cSPUIAssetWebBrowser::Shutdown
+extern "C" void  FUN_00662920();                         // 0x00662920 FeedList
+extern "C" void  FUN_006629e0();                         // 0x006629e0 FeedList
+extern "C" void  FUN_006634d0();                         // 0x006634d0
+extern "C" void  FUN_0064eaf0();                         // 0x0064eaf0 child-window visibility
+extern "C" void  FUN_0065b510();                         // 0x0065b510 cSPUIAssetWebBrowser
 struct State {
     uint8_t pad[0x1c];
     uint8_t mField1C;   // +0x1c
@@ -838,8 +822,7 @@ struct AssetHolder {                                                      // 8 b
     void Set(CardRef* c);                                                 // 0x642930
     ~AssetHolder();                                                       // 0x644fc0
 };
-struct AssetHolder;
-struct VecIter { void Finish_00645db0(AssetHolder* h); };                  // 0x645db0 (ret 4)
+struct VecIter { void Finish(); };                                        // 0x645db0
 struct IProp { uint8_t pad[0x12]; uint16_t type; bool* GetBool(); };      // 0x41e920
 struct IPropList {
     S(0) S(1) S(2) S(3) S(4) S(5) S(6) S(7) S(8)
@@ -1015,7 +998,7 @@ struct ABSingleton {
 ABSingleton* __cdecl GetAssetBrowser();                                   // 0x401030
 struct BanVector {
     void ClearAssetViews();                                               // 0x648aa0
-    VecIter* Insert_00648ce0(const Key_s0064_acd0* key);                             // 0x648ce0 (ret 4; the holder argument stays pushed for Finish)
+    VecIter* Insert(Key_s0064_acd0* key, AssetHolder* h);                            // 0x648ce0
 };
 void __cdecl LaunchSporeGuide(uint32_t id);                               // 0x0064aba0
 void __cdecl GetEditorSettings(bool flag, LaunchData** out);              // 0x6447c0
@@ -1060,7 +1043,6 @@ struct AssetKey {
 struct EaHashIter {
     void* mpNode;         // +0x00 (buckets[count] means "not found")
     void* mpBucket;       // +0x04
-    EaHashIter() {}       // user ctor: returned through a hidden pointer, as eastl's hashtable_iterator is
 };
 struct EaMap {
     void* mpAllocator;    // +0x00
@@ -1424,6 +1406,8 @@ struct LocaleMsg {
 // ---- items of slice s00647f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  operator_delete(void* p);                                                                // 0xf47380
 extern "C" void EA_RemoveHandler(void* h, void* a, void* b, void* c, void* d);   // 0x571db0
+extern "C" void DoFreeNodes34(void* buckets, unsigned int n);                    // 0x961d60
+extern "C" void DoFreeBucketsVoidP(void* buckets, unsigned int n);               // 0x693230
 struct Primary {
     virtual void p0();
     uint8_t pad[0xc];
@@ -1495,7 +1479,6 @@ struct IBanObj_s0064_8d90;
 struct ViewSub;
 struct IViewRef;
 struct Elem_s0064_8d90 {
-  void Assign_00645db0(const Elem_s0064_8d90* other);   // 0x00645db0 (ret 4)
   uint32_t  key0;     // +0x00
   uint32_t  key1;     // +0x04
   uint32_t  key2;     // +0x08
@@ -1535,28 +1518,21 @@ struct Vec14_s0064_8d90 {
   Elem_s0064_8d90* mpEnd;       // +0x04
   Elem_s0064_8d90* mpCapacity;  // +0x08
   int size() const { return (int)(mpEnd - mpBegin); }
-  void Reserve_00646fc0(uint32_t n);                       // 0x00646fc0 (ret 4)
-  void Make_00646c00(uint32_t n);                          // 0x00646c00 (ret 4)
-  void EraseAt_00648af0(Elem_s0064_8d90* pos);             // 0x00648af0 (ret 4)
-  Elem_s0064_8d90* FindOrInsert_00648ce0(const uint32_t* key);  // 0x00648ce0 (ret 4; retail leaves the other pushed argument for Elem::Assign)
 };
+void __stdcall Vec14Reserve(Vec14_s0064_8d90* v, uint32_t n);     // 0x00646fc0
 void __stdcall Vec14SwapInto(Vec14_s0064_8d90* v, Vec14_s0064_8d90* tmp);    // 0x00646c90
-Elem_s0064_8d90* __cdecl ListInsertPos(Elem_s0064_8d90* first, Elem_s0064_8d90* last, uint32_t* key, uint8_t flag); // 0x00646030
-Elem_s0064_8d90* __cdecl ListCopy(Elem_s0064_8d90* first, Elem_s0064_8d90* last, Elem_s0064_8d90* dst);           // 0x00646140
+void __stdcall Vec14Make(Vec14_s0064_8d90* tmp, uint32_t n);      // 0x00646c00
+void __stdcall GridVecErase(Vec14_s0064_8d90* v, Elem_s0064_8d90* pos);      // 0x00648af0
+Elem_s0064_8d90* __stdcall GridVecInsert(Elem_s0064_8d90* first, Elem_s0064_8d90* last, uint32_t* key);  // 0x00648ce0
+Elem_s0064_8d90* __stdcall ListInsertPos(Elem_s0064_8d90* first, Elem_s0064_8d90* last, uint32_t* key, uint8_t flag); // 0x00646030
+Elem_s0064_8d90* __stdcall ListCopy(Elem_s0064_8d90* first, Elem_s0064_8d90* last, Elem_s0064_8d90* dst);           // 0x00646140
 void  __stdcall ListDestroy(Elem_s0064_8d90* first, Elem_s0064_8d90* last);                   // 0x00645ff0
+void  __stdcall ElemInit(Elem_s0064_8d90* e);                                      // 0x00645db0
 void  __stdcall SpVecGrow(const uint32_t* val, uint32_t** end);         // 0x00630b30
-struct AssetVerbParams_s0064_8d90 {   // the Params the asset verbs panel is updated with
-  AssetVerbParams_s0064_8d90();                      // 0x006563c0 (ret 0)
-  uint32_t f0;
-  uint8_t  b4, b5, b6, pad7;
-  uint32_t f8;
-  uint8_t  bc;
-};
-struct AssetVerbPanel_s0064_8d90 {
-  void UpdateItem_006571e0(bool show, const AssetVerbParams_s0064_8d90* p, void* item);              // 0x006571e0 (ret 12)
-  void UpdateItems_00656c70(bool show, const AssetVerbParams_s0064_8d90* p, Vec14_s0064_8d90* keys); // 0x00656c70 (ret 12)
-};
-float* __cdecl ComputeWindowScreenRect_00805fe0(float* out, void* window);   // 0x00805fe0
+void  __stdcall BlobInit(uint32_t* blob);                               // 0x006563c0
+void  __stdcall BlobOneArg(int a, uint32_t* blob, int c);               // 0x006571e0
+void  __stdcall BlobTwoArg(int a, uint32_t* blob, uint32_t* out);       // 0x00656c70
+uint32_t* __stdcall MakeKey4(uint32_t* out, uint32_t* src, int c);      // 0x00805fe0
 void  __cdecl  FreeBlock(void* p);                                      // 0x00f47380
 struct FilterMsg {
   uint32_t  pad0[3];
@@ -1600,7 +1576,7 @@ struct cSPUIAssetBrowserR {
   uint8_t  pad237[0x23d - 0x237];
   uint8_t  b23d;            // +0x23d
 
-  void SetLargeCardVisibility(bool visible, const float* rect, bool immediate);   // 0x006478c0
+  void SetLargeCardVisibility(int b, uint32_t* data, int c);   // 0x006478c0
   void FilterGridEntries(FilterMsg* msg);                      // 0x00648d90
 };
 struct ViewBody {
@@ -1719,7 +1695,7 @@ struct cSPUISporeGuidePage {
     void LoadSporeGuidePage(const wchar_t* name);                // 0x00675080
 };
 void operator delete[](void* p);                                 // 0x00f47380
-struct InsertResult_s0064_c8e0 { uint32_t* it; bool inserted; InsertResult_s0064_c8e0() {} };
+struct InsertResult_s0064_c8e0 { uint32_t* it; bool inserted; };
 struct IDSet {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -1764,7 +1740,7 @@ struct cSPUIAssetGrid_s0064_c8e0 {
     void SetFeed(struct cBrowserConfig* config, cSPUIFeedListItem* item);       // 0x00654730
     void ShowItem(struct cBrowserConfig* config, cSPUIFeedListItem* item);      // 0x00654f50
 };
-struct ConfigMapIterator { void* mpNode; ConfigMapIterator() {} };
+struct ConfigMapIterator { void* mpNode; };
 struct ConfigMap {                   // eastl::map<ResourceKey, ...>
     uint32_t mCompare;
     uint32_t mAnchor[5];
@@ -2391,65 +2367,12 @@ void SP::cSPUIAssetBrowser::LoadConfigFile(SP::cSPUIAssetBrowserLaunch const & a
 {}
 
 // @ 0x00645bf0
-int cSPUIAssetBrowser::FUN_00645bf0()
-{
-    if (AT(bool, 0x1ec)) {
-        if (AT(void*, 0xbc) && *(void**)((char*)AT(void*, 0xbc) + 0xe0)) {
-            void* key = *(void**)((char*)*(void**)((char*)AT(void*, 0xbc) + 0xe0) + 0x18);
-            IRC* props = 0;
-            void* mgr = FUN_0067de30();
-            if (props) {
-                IRC* t = props;
-                props = 0;
-                t->Release();
-            }
-            ((void(__thiscall*)(void*, void*, uint32_t, IRC**))(*(void***)mgr)[0x2c / 4])(mgr, key, 0xcc489c6fu, &props);
-            if (props) {
-                uint32_t out = 0;
-                GetPropertyAsKeyInstance((IPropList*)props, 0x968ae1b1u, &out);
-                if (out) {
-                    if (props)
-                        props->Release();
-                    return (int)out;
-                }
-                if (props)
-                    props->Release();
-            }
-        }
-        return 0;
-    }
-    return AT(int, 0x238);
-}
+void cSPUIAssetBrowser::FUN_00645bf0()
+{}
 
 // @ 0x00645cc0
-int cSPUIAssetBrowser::FUN_00645cc0_()
-{
-    if (AT(bool, 0x1ec)) {
-        if (AT(void*, 0xbc) && *(void**)((char*)AT(void*, 0xbc) + 0xe0)) {
-            void* key = *(void**)((char*)*(void**)((char*)AT(void*, 0xbc) + 0xe0) + 0x18);
-            IRC* props = 0;
-            void* mgr = FUN_0067de30();
-            if (props) {
-                IRC* t = props;
-                props = 0;
-                t->Release();
-            }
-            ((void(__thiscall*)(void*, void*, uint32_t, IRC**))(*(void***)mgr)[0x2c / 4])(mgr, key, 0xcc489c6fu, &props);
-            if (props) {
-                uint32_t out = 0;
-                GetPropertyAsKeyInstance((IPropList*)props, 0x968ae1b0u, &out);
-                if (out) {
-                    if (props)
-                        props->Release();
-                    return (int)out;
-                }
-                if (props)
-                    props->Release();
-            }
-        }
-    }
-    return AT(int, 0x1dc);
-}
+void cSPUIAssetBrowser::FUN_00645cc0_()
+{}
 
 // @ 0x00645d90
 int cSPUIAssetBrowser::FUN_00645d90()
@@ -2469,28 +2392,7 @@ void cSPUIAssetBrowser::FUN_00645db0(Elem* other)
 
 // @ 0x00645e20
 __declspec(noinline) void cSPUIAssetBrowser::FUN_00645e20()
-{
-    AT(bool, 0x24d) = false;
-    Elem* first = AT(Elem*, 0xcc);
-    Elem* last = AT(Elem*, 0xd0);
-    if (first != last) {
-        if ((int)(last - first) == 1) {
-            cRefB* obj = AT(Elem*, 0xcc)->q;
-            if (obj) {
-                void* sel = obj;
-                if (AT(Elem*, 0xcc) == AT(Elem*, 0xd0))
-                    sel = 0;
-                else if ((int)(AT(Elem*, 0xd0) - AT(Elem*, 0xcc)) != 1)
-                    sel = 0;
-                void* model = ((void*(__thiscall*)(void*))(*(void***)sel)[0xc / 4])(sel);
-                ((TokenXlatB09*)g_15ee298)->SetModelName(model);
-            }
-        }
-    }
-    ErrDlg(&AT(char, 4), &g152584c);
-    AT(int, 0x230) = 2;
-    AT(bool, 0x24e) = true;
-}
+{ gPartialCall3(); }
 
 // @ 0x00645ff0
 void __stdcall FUN_00645ff0(Elem* first, Elem* last)
@@ -2507,29 +2409,7 @@ void __stdcall FUN_00645ff0(Elem* first, Elem* last)
 
 // @ 0x00646030
 Elem* cSPUIAssetBrowser::FUN_00646030(Elem* first, Elem* last, uint32_t* key)
-{
-    int len = (int)(last - first);
-    if (len > 0) {
-        Elem* k = (Elem*)key;
-        do {
-            int half = len >> 1;
-            Elem* mid = first + half;
-            bool less = mid->a < k->a;
-            if (mid->a == k->a) {
-                less = mid->c < k->c;
-                if (mid->c == k->c)
-                    less = mid->b < k->b;
-            }
-            if (less) {
-                first = mid + 1;
-                len = len + (-1 - half);
-            } else {
-                len = half;
-            }
-        } while (len > 0);
-    }
-    return first;
-}
+{ (void)last; (void)key; return first; }
 
 // @ 0x006460b0
 void cSPUIAssetBrowser::FUN_006460b0(Elem* first, Elem* last, Elem* src)
@@ -2626,25 +2506,8 @@ void cSPUIAssetBrowser::FUN_00646260()
 }
 
 // @ 0x006462b0
-void* cSPUIAssetBrowser::FUN_006462b0(void* p)
-{
-    HTableB09* byType = (HTableB09*)&AT(char, 0xf8);
-    uint32_t key = ((uint32_t(__thiscall*)(void*))(*(void***)p)[0x24 / 4])(p);
-    HIterB09 it;
-    byType->Find(&it, key);
-    if (it.node == byType->mpBuckets[byType->mnBuckets]) {
-        HTableB09* byName = (HTableB09*)&AT(char, 0x118);
-        uint32_t* named = ((uint32_t*(__thiscall*)(void*))(*(void***)p)[0x40 / 4])(p);
-        byName->Find(&it, named[1]);
-        if (it.node == byName->mpBuckets[byName->mnBuckets]) {
-            void* mem = AllocB09(0x108, "Sporepedia", 0, 0, 0, 0);
-            if (mem)
-                return CtorAssetViewB09(mem);
-            return 0;
-        }
-    }
-    return it.node->mCallback();
-}
+void cSPUIAssetBrowser::FUN_006462b0(void* p)
+{ (void)p; }
 
 // @ 0x00646370
 bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent)
@@ -2763,69 +2626,9 @@ bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool bKeepParent
     return true;
 }
 
-// ---- types of the swatch-owner constraint widening (0x646ae0)
-namespace b09b {
-#define PVB09(n) virtual void _pv##n();
-struct ConstraintChild {
-    uint32_t mData[9];
-    ~ConstraintChild();                                              // 0x006066f0 (FunctionalMatch::Constraint::~Constraint)
-};
-class Constraint {
-public:
-    Constraint(void* pSentinel);                                     // 0x00558830
-    Constraint(uint32_t prop, int range, int32_t low, int32_t high); // 0x005589c0
-    __forceinline ~Constraint()
-    {
-        for (ConstraintChild* p = mpBegin; p < mpEnd; ++p)
-            p->~ConstraintChild();
-        FreeChecked(mpBegin);
-    }
-    uint32_t mHead[4];
-    ConstraintChild* mpBegin;    // +0x10
-    ConstraintChild* mpEnd;      // +0x14
-    uint32_t mTail[3];
-};
-struct SpanVec {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-};
-class ObjectTemplateDB {
-public:
-    PVB09(0) PVB09(1) PVB09(2) PVB09(3) PVB09(4) PVB09(5) PVB09(6) PVB09(7) PVB09(8) PVB09(9) PVB09(10) PVB09(11) PVB09(12)
-    virtual void __cdecl Combine(SpanVec* pOut, Constraint specific, Constraint wildcard);   // +0x34
-};
-ObjectTemplateDB* __cdecl SP_ObjectTemplateDB();                     // 0x0067cb40
-class ConstraintSource {
-public:
-    void CollectConstraints(SpanVec* pOut);                          // 0x006445c0
-};
-struct SwatchOwner {
-    uint32_t mData[0x2e];
-    ConstraintSource* mpConstraintSource;   // +0xb8
-};
-}
-
 // @ 0x00646ae0
-void __fastcall sub_646ae0(void* pSelf)
+void __fastcall sub_646ae0(void*)
 {
-    using namespace b09b;
-    SwatchOwner* const pOwner = (SwatchOwner*)pSelf;
-    if (pOwner->mpConstraintSource == 0)
-        return;
-
-    SpanVec result;
-    result.mpBegin = 0;
-    result.mpEnd = 0;
-    result.mpCapacity = 0;
-    {
-        ObjectTemplateDB* const pTemplateDB = SP_ObjectTemplateDB();
-        Constraint wildcard((void*)0);
-        Constraint specific(0x2dc9d1eu, 0, -2147483647 - 1, 2147483647);
-        pTemplateDB->Combine(&result, specific, wildcard);
-    }
-    pOwner->mpConstraintSource->CollectConstraints(&result);
-    FreeChecked(result.mpBegin);
 }
 
 // @ 0x00646d10
@@ -3144,20 +2947,20 @@ void cSPUIAssetGrid::Dtor()
         p = AT(void*, 0x17c); if (p) { ((Fn_v0)VSLOT(p, 4))(p); }
         break;
     }
-    ((AssetBrowserExt*)((char*)this + 0x15c))->DoFreeNodes_00961d60(AT(void*, 0x160), AT(unsigned int, 0x164));
+    DoFreeNodes34(AT(void*, 0x160), AT(unsigned int, 0x164));
     AT(unsigned int, 0x168) = 0;
     if (AT(unsigned int, 0x164) > 1)
         operator_delete(AT(void*, 0x160));
     if (AT(void*, 0x158)) ((Fn_v0)VSLOT(AT(void*, 0x158), 4))(AT(void*, 0x158));
-    ((AssetBrowserExt*)((char*)this + 0x138))->DoFreeNodes_00961d60(AT(void*, 0x13c), AT(unsigned int, 0x140));
+    DoFreeNodes34(AT(void*, 0x13c), AT(unsigned int, 0x140));
     AT(unsigned int, 0x144) = 0;
     if (AT(unsigned int, 0x140) > 1)
         operator_delete(AT(void*, 0x13c));
-    ((AssetBrowserExt*)((char*)this + 0x118))->DoFreeBuckets_00693230(AT(void*, 0x11c), AT(unsigned int, 0x120));
+    DoFreeBucketsVoidP(AT(void*, 0x11c), AT(unsigned int, 0x120));
     AT(unsigned int, 0x124) = 0;
     if (AT(unsigned int, 0x120) > 1)
         operator_delete(AT(void*, 0x11c));
-    ((AssetBrowserExt*)((char*)this + 0xf8))->DoFreeBuckets_00693230(AT(void*, 0xfc), AT(unsigned int, 0x100));
+    DoFreeBucketsVoidP(AT(void*, 0xfc), AT(unsigned int, 0x100));
     AT(unsigned int, 0x104) = 0;
     if (AT(unsigned int, 0x100) > 1)
         operator_delete(AT(void*, 0xfc));
@@ -3301,7 +3104,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
         if (lim >= 0) {
           int d = lim - idx;
           int sgn = d >> 31;
-          self->mBan.Reserve_00646fc0((uint32_t)((d ^ sgn) - sgn) + (uint32_t)self->mBan.size());
+          Vec14Reserve(&self->mBan, (uint32_t)((d ^ sgn) - sgn) + (uint32_t)self->mBan.size());
         }
       }
     }
@@ -3347,8 +3150,8 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
               tmpKey.key2 = key.c;
               tmpKey.mpView = held;
               tmpKey.mpObj = 0;
-              Elem_s0064_8d90* node = self->mBan.FindOrInsert_00648ce0((const uint32_t*)&key);
-              node->Assign_00645db0(&tmpKey);
+              Elem_s0064_8d90* node = GridVecInsert(self->mBan.mpBegin, self->mBan.mpEnd, (uint32_t*)&tmpKey);
+              ElemInit(node);
               if (sub != 0)
                 sub->Release();
             }
@@ -3357,7 +3160,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
           }
         } else if (b42 != 0 && b43 == 0) {
           p34->SetFirstUpdate(0);
-          self->mBan.EraseAt_00648af0(where);
+          GridVecErase(&self->mBan, where);
           p34 = 0;
         }
       }
@@ -3385,7 +3188,7 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
     if (self->mpCallerData != 0) {
       Vec14_s0064_8d90 keys;
       keys.mpBegin = 0; keys.mpEnd = 0; keys.mpCapacity = 0;
-      keys.Make_00646c00((uint32_t)self->mBan.size());
+      Vec14Make(&keys, (uint32_t)self->mBan.size());
       for (int i = 0; i < self->mBan.size(); i++) {
         uint32_t val = 0;
         if (keys.mpEnd < keys.mpCapacity) {
@@ -3395,18 +3198,12 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
           SpVecGrow(&val, (uint32_t**)&keys.mpEnd);
         }
       }
-      AssetVerbParams_s0064_8d90 params;
-      AssetVerbPanel_s0064_8d90* panel = (AssetVerbPanel_s0064_8d90*)self->mpCallerData;
-      params.b4 = self->b236;
       if (keys.mpBegin == keys.mpEnd) {
-        panel->UpdateItem_006571e0(false, &params, 0);
+        BlobInit((uint32_t*)&tmp);
+        BlobOneArg(0, (uint32_t*)&tmp, 0);
       } else {
-        params.b5 = self->b24;
-        params.f8 = self->f20;
-        params.f0 = self->f1a8;
-        params.b6 = 0;
-        params.bc = self->b23d;
-        panel->UpdateItems_00656c70(true, &params, &keys);
+        BlobInit((uint32_t*)&tmp);
+        BlobTwoArg(1, (uint32_t*)&tmp, (uint32_t*)&keys);
       }
       if (keys.mpBegin != 0 && ((uint32_t*)keys.mpBegin)[-1] != 0)
         FreeBlock(keys.mpBegin);
@@ -3414,34 +3211,32 @@ void cSPUIAssetBrowserR::FilterGridEntries(FilterMsg* msg)
   }
 
   {
-    bool u1 = false;
-    bool u12 = false;
-    float rectBuf[4];
-    const float* rect = (const float*)n30;
+    uint32_t u1 = 0;
+    uint32_t u12 = 0;
     ViewBody* v = (ViewBody*)p34;
     bool vis = false;
     if (b41 != 0 && p34 != 0 && v->mp90 != 0) {
       uint32_t typeId = v->mp90->GetTypeID();
       uint32_t* slot = self->mHandlers.FindOrInsert(&typeId);
       if (*slot != 0) {
-        if (rect != 0) {
-          u12 = true;
+        if (n30 != 0) {
+          u12 = 1;
         } else if (self->b2a != 0 && v->mp28 != 0) {
-          rect = ComputeWindowScreenRect_00805fe0(rectBuf, v->mp28);
-          u12 = true;
+          n30 = (uint32_t)(size_t)MakeKey4(&typeId, (uint32_t*)v->mp28, 0);
+          u12 = 1;
         } else {
-          rect = 0;
-          u12 = true;
+          n30 = 0;
+          u12 = 1;
         }
         vis = true;
       }
     }
     if (!vis) {
-      u1 = false;
-      rect = 0;
-      u12 = false;
+      u1 = 0;
+      n30 = 0;
+      u12 = 0;
     }
-    self->SetLargeCardVisibility(u12, rect, u1);
+    self->SetLargeCardVisibility((int)u12, &n30, (int)u1);
   }
 
   if (self->mpGrid != 0)
@@ -3466,7 +3261,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
     }
 
     void* animMem = operator new[](0x20, g_szAssetAnimatorName, 0, 0, 0, 0);
-    void* anim = animMem ? ((AssetBrowserExt*)animMem)->Ctor_007f83e0() : 0;
+    void* anim = animMem ? ((void* (__thiscall *)(void *))FUN_007f83e0)(animMem) : 0;
     mpAnimator = anim;
 
     void* pm = FUN_0067de30();
@@ -3521,7 +3316,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_00649f60(EA::UTFWin::IWindow* param_2, ch
     }
 
     void* mem3 = operator new[](0x78, g_szSporepediaName, 0, 0, 0, 0);
-    void* g = mem3 ? ((AssetBrowserExt*)mem3)->Ctor_005ccbb0() : 0;
+    void* g = mem3 ? ((void* (__thiscall *)(void *))FUN_005ccbb0)(mem3) : 0;
     void* oldG = g_15ee298;
     if (g != oldG) {
         if (g)
@@ -3548,11 +3343,14 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_0064a220()
 {
     FUN_00648d90(0);
 
-    ((AssetBrowserExt*)&mFieldF8)->DoFreeBuckets_00693230(mpFieldFC, (unsigned)mpField100);
+    ((void (__thiscall *)(void *, void *, void *))FUN_00693230)
+        (&mFieldF8, mpFieldFC, mpField100);
     mField104 = 0;
-    ((AssetBrowserExt*)&mField118)->DoFreeBuckets_00693230(mpField11C, (unsigned)mpField120);
+    ((void (__thiscall *)(void *, void *, void *))FUN_00693230)
+        (&mField118, mpField11C, mpField120);
     mField124 = 0;
-    ((AssetBrowserExt*)&mField138)->DoFreeNodes_00961d60(mpField13C, (unsigned)mpField140);
+    ((void (__thiscall *)(void *, void *, void *))FUN_006961d0)
+        (&mField138, mpField13C, mpField140);
     mField144 = 0;
 
     if (mpFieldA4) {
@@ -3564,7 +3362,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_0064a220()
         }
     }
     if (mpField21C) {
-        ((AssetBrowserExt*)mpField21C)->Shutdown_0065b1b0();
+        ((void (__thiscall *)(void *))FUN_0065b1b0)(mpField21C);
         if (mpField21C) {
             void* p = mpField21C;
             mpField21C = 0;
@@ -3572,7 +3370,7 @@ void cSPUIAssetBrowser_s0064_9f60::FUN_0064a220()
         }
     }
     if (mpField220) {
-        ((AssetBrowserExt*)mpField220)->Shutdown_0065b1b0();
+        ((void (__thiscall *)(void *))FUN_0065b1b0)(mpField220);
         if (mpField220) {
             void* p = mpField220;
             mpField220 = 0;
@@ -3692,23 +3490,23 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
         ((void (__thiscall *)(void *))(*(void ***)p)[2])(p);
     }
     if (mpFieldC0) {
-        ((AssetBrowserExt*)mpFieldC0)->SetShown_00662920(mIsVisible != 0);
+        ((void (__thiscall *)(void *, int))FUN_00662920)(mpFieldC0, (int)mIsVisible);
         if (mIsVisible != 0) {
             if (mField1E != 0) {
                 if (mField28 == 0)
-                    ((AssetBrowserExt*)mpFieldC0)->FUN_006629e0();
+                    ((void (__thiscall *)(void *))FUN_006629e0)(mpFieldC0);
                 else {
                     mField1E = 1;
-                    ((AssetBrowserExt*)mpFieldC0)->FUN_006634d0();
+                    ((void (__thiscall *)(void *))FUN_006634d0)(mpFieldC0);
                 }
             } else {
                 mField1E = 1;
-                ((AssetBrowserExt*)mpFieldC0)->FUN_006634d0();
+                ((void (__thiscall *)(void *))FUN_006634d0)(mpFieldC0);
             }
         }
     }
     if (mpFieldBC)
-        ((AssetBrowserExt*)mpFieldBC)->SetVisible_0064eaf0(mIsVisible != 0);
+        ((void (__thiscall *)(void *, int))FUN_0064eaf0)(mpFieldBC, (int)mIsVisible);
     if (mpField224 && mIsVisible == 0 && mpField98) {
         ((void (__thiscall *)(void *, int, int))(*(void ***)mpField98)[0x7c / 4])(mpField98, 1, 0);
     }
@@ -3717,7 +3515,7 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
             SetWebBrowserVisibility(mIsVisible != 0, (unsigned int)mpField210);
     } else {
         if (mpField21C)
-            ((AssetBrowserExt*)mpField21C)->ClearPage_0065b510();
+            ((void (__thiscall *)(void *))FUN_0065b510)(mpField21C);
         p3 = 0;
         {
             void* auth = FUN_00607a60();
@@ -3803,7 +3601,8 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
             }
             if (mIsVisible != 0) {
                 if (mpFieldBC) {
-                    FUN_0067cb30()->ProcessTransactionTick_00612270();
+                    FUN_0067cb30();
+                    FUN_00612270();
                 }
                 ((void (__thiscall *)(void *, unsigned int, int, int))
                     (*(void ***)ms)[0x14 / 4])(ms, 0x53dd093, 0, 0);
@@ -3819,7 +3618,8 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
 
     FUN_00648d90(0);
     if (p4 == 0) {
-        FUN_0067cac0()->SetFlag_0067c420((char)(mIsVisible == 0), 1);
+        void* hints = FUN_0067cac0((mIsVisible == 0), 1);
+        ((int (__thiscall *)(void *))FUN_0067c420)(hints);
         if (mIsVisible != 0) {
             void* em = FUN_0067ddd0();
             if (em) {
@@ -4280,7 +4080,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
                 h.Set(&card);
                 BanVector* v = (BanVector*)&banBegin;
                 v->ClearAssetViews();
-                v->Insert_00648ce0(key)->Finish_00645db0(&h);
+                v->Insert(key, &h)->Finish();
                 SetLargeCardVisibililty(1, 0, 0);
                 handled = true;
             }

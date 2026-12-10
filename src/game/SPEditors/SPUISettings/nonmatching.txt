@@ -8,9 +8,3 @@
 00603260 630 SP::cSPUISettings::Init: complete; scheduling/regalloc differ (float rotation compare, AddTab call sequence).
 006035d0 50 SP::ShowSettingsWindow: complete; the nothrow-new null path (xor esi,esi) was folded differently so the byte image does not converge.
 00603650 167 SP::cGraphicsTab::init_profile_data: complete; register allocation differs (edi vs ebp zero reg, loop shape).
-00600c00 -  regalloc: ReloadOptions complete; same calls and slots, this is kept in esi/ebx and the ScrollFrame pointers swap ebx/ebp against retail
-00600da0 -  schedule: scroll tab constructor complete; the stopwatch argument pushes are hoisted above the member zeroing
-00601790 -  schedule: settings page constructor complete (all six tabs, strings, stopwatch); same stores and calls, the lea of each tab and its vtable store are ordered differently
-00601930 -  schedule: settings page destructor complete; same calls and stores, two vtable stores and one load are ordered differently
-00603de0 -  regalloc: SaveSettings complete (config compare, option-key scan, PrefsClearGraphicsCache, key loop); same calls, registers and the table scan differ
-00603a10 -  regalloc: on_data_changed complete; same calls and slots, frame is 8 bytes larger in retail and registers differ

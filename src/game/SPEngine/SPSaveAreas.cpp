@@ -2,7 +2,6 @@
 // Object file: SPEngine/SPSaveAreas.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
-#include <new>
 #include "game/types.h"
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
@@ -201,7 +200,7 @@ virtual void s24();
 virtual void s28();
   virtual bool Open(void* source, uint32_t section, IConfigFile** out);   // +0x2c
 };
-extern "C" void* __fastcall VariantTypeTraits_Key_GetTPTR(Variant* v);      // 0x00454b10
+extern "C" void* VariantTypeTraits_Key_GetTPTR(Variant* v);      // 0x00454b10
 struct Elem12 { uint32_t a, b, c; };
 struct Vec12 { Elem12* mpBegin; Elem12* mpEnd; Elem12* mpCap; };
 struct SaveAreaObj {
@@ -230,7 +229,40 @@ struct WString {                             // eastl::wstring (0xc bytes)
   WString(const wchar_t* s);                 // 0x00579a90 range_initialize
   void Append(const wchar_t* first, const wchar_t* last);   // 0x00429580
 };
-struct DatabaseDirectoryFiles;
+struct DatabaseDirectoryFiles {
+virtual void s00();
+virtual void s04();
+virtual void s08();
+virtual void s0c();
+virtual void s10();
+virtual void s14();
+virtual void s18();
+  virtual bool Configure(int a, int b, int c);   // +0x18
+  virtual void Shutdown();                       // +0x1c
+virtual void s20();
+virtual void s24();
+virtual void s28();
+virtual void s2c();
+virtual void s30();
+virtual void s34();
+virtual void s38();
+virtual void s3c();
+virtual void s40();
+virtual void s44();
+virtual void s48();
+virtual void s4c();
+virtual void s50();
+virtual void s54();
+virtual void s58();
+virtual void s5c();
+virtual void s60();
+virtual void s64();
+virtual void s68();
+virtual void s6c();
+  virtual void SetSink(void* sink);              // +0x70
+  OwnerRef ref;                                  // +0x04 refcounted handle
+};
+extern "C" DatabaseDirectoryFiles* DatabaseDirectoryFiles_Ctor(DatabaseDirectoryFiles*, const wchar_t*, void*);  // 0x008d7400
 // ---- items of slice s006b18c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -301,17 +333,15 @@ struct WStrA {
   void Append(const wchar_t* b, const wchar_t* e);  // 0x00429580 (WStr::Append)
   explicit WStrA(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p); }
   ~WStrA() {
-    if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) {
+    if (((mpCapacity - mpBegin) & ~1) > 2 && mpBegin) {
       delete[] mpBegin;
     }
   }
 };
 inline const wchar_t* WStrEnd(const wchar_t* s) { const wchar_t* e = s; while (*e) ++e; return s + (e - s); }
 struct DbDirFiles {                    // EA::ResourceMan::DatabaseDirectoryFiles (0x168 bytes)
-  virtual void v0(); virtual void Release(); virtual void Shutdown(); virtual void v3(); virtual void v4(); virtual void v5();
-  virtual bool Start(int a, int b, int c);   // 0x18
-  virtual void Stop();                       // 0x1c
-  virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
   virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
   virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
   virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
@@ -589,30 +619,28 @@ bool FUN_006b2090(void* p, char flag)
 }
 
 // @ 0x006b2110
-struct ConfigFileRef {
-  IConfigFile* p;
-  ConfigFileRef() : p(0) {}
-  ~ConfigFileRef() { if (p != 0) { p->Release(); } }
-};
 void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
 {
-  ConfigFileRef file;
+  IConfigFile* file = 0;
   IPropMgrOpen* pm = (IPropMgrOpen*)SP_PropertyManager();
   if (pm != 0) {
-    IConfigFile* old = file.p;
+    IConfigFile* old = file;
     if (old != 0) {
-      file.p = 0;
+      file = 0;
       old->Release();
     }
-    if (pm->Open((void*)propKey, 0x1c7ac81, &file.p)) {
-      if (file.p->HasSection(0x4334f33)) {
-        Variant* v = file.p->GetVariant(0x4334f33);
+    if (pm->Open((void*)propKey, 0x1c7ac81, &file)) {
+      if (file->HasSection(0x4334f33)) {
+        Variant* v = file->GetVariant(0x4334f33);
         uint32_t count;
         ExtEntry* begin;
         if ((v->m10 & 0x30) != 0) {
           count = v->m08;
         } else {
-          count = v->m12 != 0;
+          count = 0;
+          if (v->m12 != 0) {
+            count = 1;
+          }
         }
         count &= 0xfffffffeu;
         if ((v->m10 & 0x30) != 0) {
@@ -631,8 +659,8 @@ void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
           }
         }
       }
-      if (file.p->HasSection(0x4334f34)) {
-        Variant* v = file.p->GetVariant(0x4334f34);
+      if (file->HasSection(0x4334f34)) {
+        Variant* v = file->GetVariant(0x4334f34);
         uint32_t* key = (uint32_t*)VariantTypeTraits_Key_GetTPTR(v);
         Key12 copy;
         copy.a = key[0];
@@ -640,6 +668,9 @@ void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
         sink->SetKey(key[2]);
       }
     }
+  }
+  if (file != 0) {
+    file->Release();
   }
 }
 
@@ -692,46 +723,69 @@ void FUN_006b2400(uint32_t key)
   if (o == 0) {
     return;
   }
-  struct OwnedVec12 : Vec12 {
-    OwnedVec12() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    ~OwnedVec12() { FreeOwned(mpBegin); }
-  } v;
-  o->Collect(&v, 0);
-  for (Elem12* it = v.mpBegin; it != v.mpEnd; ++it) {
-    o->DestroyElem(it);
+  Vec12 v;
+  v.mpBegin = 0;
+  v.mpEnd = 0;
+  v.mpCap = 0;
+  try {
+    o->Collect(&v, 0);
+    for (Elem12* it = v.mpBegin; it != v.mpEnd; ++it) {
+      o->DestroyElem(it);
+    }
+  } catch (...) {
+    FreeOwned(v.mpBegin);
+    throw;
   }
+  FreeOwned(v.mpBegin);
 }
 
 // @ 0x006b2620
-// Retail takes four arguments (id, name, out, group); the symbol records two more that retail never reads.
-bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t group, uint32_t, IExtMapSink*)
+bool FUN_006b2620(uint32_t dirId, const wchar_t* name, DatabaseDirectoryFiles** out, uint32_t, uint32_t, IExtMapSink* sink)
 {
-  WStrA path(GetDirFromID(dirId));
-  path.Append(name, WStrEnd(name));
-  DbDirFiles* files = new("App", 0, 0, 0, 0) DbDirFiles(path.mpBegin, 0);
-  if (files) {
-    files->ref.AddRef();
+  const wchar_t* dir = GetDirFromID(dirId);
+  WString path(dir);
+  const wchar_t* end = name;
+  while (*end != 0) {
+    ++end;
   }
-  if (files) {
-    files->Release();
-    ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)files);
-    if (group) {
-      files->SetMappingFile(group);
-      ReadExtensionMappingsFromPropFile(group, (IExtMapSink*)files);
+  path.Append(name, end);
+  void* mem = ZoneObject_new(0x168, "App", 0, 0, 0, 0);
+  DatabaseDirectoryFiles* pFiles;
+  if (mem != 0) {
+    pFiles = DatabaseDirectoryFiles_Ctor((DatabaseDirectoryFiles*)mem, path.mpBegin, 0);
+  } else {
+    pFiles = 0;
+  }
+  if (pFiles != 0) {
+    pFiles->ref.AddRef();
+  }
+  if (pFiles != 0) {
+    pFiles->s04();
+    ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)pFiles);
+    if (sink != 0) {
+      pFiles->SetSink(sink);
+      ReadExtensionMappingsFromPropFile((uint32_t)sink, (IExtMapSink*)pFiles);
     }
-    if (files->Start(3, 4, 0)) {
-      if (GetManager6()->RegisterDatabase(1, files, 1000)) {
-        *out = (DatabaseDirectoryFiles*)files;
-        files->ref.AddRef();
-        files->ref.Release();
+    if (pFiles->Configure(3, 4, 0)) {
+      ResourceMgr4* rm = ResourceMan_GetManager();
+      if (rm->Call50(1, pFiles, 1000)) {
+        *out = pFiles;
+        pFiles->ref.AddRef();
+        pFiles->ref.Release();
+        if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
+          EAFree(path.mpBegin);
+        }
         return true;
       }
-      files->Stop();
+      pFiles->Shutdown();
     }
-    files->Shutdown();
+    pFiles->s08();
   }
-  if (files) {
-    files->ref.Release();
+  if (pFiles != 0) {
+    pFiles->ref.Release();
+  }
+  if ((((uint32_t)((char*)path.mpEnd - (char*)path.mpBegin)) & 0xfffffffeu) > 2 && path.mpBegin != 0) {
+    EAFree(path.mpBegin);
   }
   return false;
 }

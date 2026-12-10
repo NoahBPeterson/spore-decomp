@@ -421,6 +421,7 @@ static int16 g_foundKey = 0;
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
 static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
+void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, void* target);                 // 0x008b2630
 extern "C" void FUN_008b2630(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
 static void cNibbleReader_ReadXY(uint16 mode, PFROutline* outline, NibSrcTC* reader, int16* out); // 0x008b2be0
 static void ProcessExtraStrokes(PFROutline* outline, PFRClass* pfr, uint8* runs);                   // 0x008b2da0
@@ -799,80 +800,13 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
     DecodeBitmapRuns(&run);
 }
 
-static __forceinline uint16 ReadBE16(uint8*& p) { uint16 v = (uint16)((p[0] << 8) + p[1]); p += 2; return v; }
-static __forceinline uint32 ReadBE24(uint8*& p) { uint32 v = (((uint32)p[0] << 8) + p[1]); v = (v << 8) + p[2]; p += 3; return v; }
-
 // @ 0x008b2630
-extern "C" void FUN_008b2630(PFRClass* font, uint8** ppCursor, PFRRec* target, int* offsetHint)
+void PFR_ExtractStrokes(PFRClass* font, uint8** ppCursor, void* target)
 {
     uint8* p = *ppCursor;
-    uint16 x = 0;
-    uint16 y = 0;
-    if (font->pfrType == 0) {
-        uint8 flags = *p++;
-        x = (flags & 0x10) ? ReadBE16(p) : 0x1000;
-        y = (flags & 0x20) ? ReadBE16(p) : 0x1000;
-        target->v[0] = (int)(int16)x << 4;
-        target->v[2] = (int)(int16)y << 4;
-        T2KPointSet pts;
-        pts.nx = 0;
-        pts.ny = 0;
-        pts.curX = 0;
-        pts.curY = 0;
-        int16 outA;
-        int16 outB;
-        tsi_ReadGlyphCoord(&p, flags, &pts, &outA, &outB);
-        target->v[1] = (int)outA << 16;
-        target->v[3] = (int)outB << 16;
-        *reinterpret_cast<uint16*>(&target->size) = (flags & 0x40) ? ReadBE16(p) : *p++;
-        target->offset = (int)((flags & 0x80) ? ReadBE24(p) : ReadBE16(p));
-        *ppCursor = p;
-        return;
-    }
-
-    uint8 code = *p++;
-    for (int pass = 0; pass < 2; ++pass) {
-        switch (code % 6) {
-        case 0: x = 0x1000; y = 0; break;
-        case 1: x = 0x1000; y = (uint16)(int16)(int8)*p++; break;
-        case 2: x = 0x1000; y = ReadBE16(p); break;
-        case 3:
-        case 4:
-            if (font->shortScaleFactors) {
-                x = (uint16)((*p++ + 1) << 5);
-            } else {
-                x = ReadBE16(p);
-            }
-            if (code % 6 == 3)
-                y = (uint16)(int16)(int8)*p++;
-            else
-                y = ReadBE16(p);
-            break;
-        default: x = 0; y = 0; break;
-        }
-        if (pass == 0) {
-            target->v[0] = (int)(int16)x << 4;
-            target->v[1] = (int)(int16)y << 16;
-        } else {
-            target->v[2] = (int)(int16)x << 4;
-            target->v[3] = (int)(int16)y << 16;
-        }
-    }
-
-    uint16 size = 0;
-    uint32 offset = 0;
-    switch (code) {
-    case 0: size = *p++; *offsetHint -= size; offset = *offsetHint; break;
-    case 1: size = (uint16)(*p++ + 0x100); *offsetHint -= size; offset = *offsetHint; break;
-    case 2: size = ReadBE16(p); *offsetHint -= size; offset = *offsetHint; break;
-    case 3: { uint32 v = ReadBE24(p); size = (uint16)(v >> 15); *offsetHint -= (int)(v & 0x7fff); offset = *offsetHint; break; }
-    case 4: { uint32 v = ReadBE24(p); size = (uint16)(v >> 15); offset = v & 0x7fff; break; }
-    case 5: { uint32 v = ((((uint32)p[0] << 8) + p[1]) << 8) + p[2]; v = (v << 8) + p[3]; p += 4; size = (uint16)(v >> 23); offset = v & 0x7fffff; break; }
-    case 6: { size = ReadBE16(p); offset = ReadBE24(p); break; }
-    default: break;
-    }
-    *reinterpret_cast<uint16*>(&target->size) = size; // retail stores only the low half
-    target->offset = (int)offset;
+    int32 nRuns = font->pfrType;
+    (void)nRuns;
+    (void)target;
     *ppCursor = p;
 }
 

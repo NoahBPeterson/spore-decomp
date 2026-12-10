@@ -466,9 +466,6 @@ struct RbNode {
     char pad[3];
     unsigned int key;  // +0x10
 };
-struct RbTreeOwner {
-    RbNode* RbClone(RbNode* src, RbNode* parent);   // 0x00b953a0 ret 8
-};
 struct ContentValidationSummarizer {
     void* vtable;          // +0x00
     char pad0[4];
@@ -2982,22 +2979,21 @@ extern "C" float FUN_00b93dc0(void* self, int mode)
 extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
 {
     int obj = *(int*)(selfp + 0x43c);
-    u8 useDefault;
-    int got;
-    if (obj != 0 && ((TCC_k2)(*(void***)obj)[0x24 / 4])((void*)obj, 0xa8f33541, (void**)&got) != 0) {
-        u16 type = *(u16*)(got + 0x12);
-        const u8* pValue;
-        if (type == 1 || type == 0x10) {
-            if ((*(u8*)(got + 0x10) & 0x30) != 0)
-                pValue = *(const u8**)got;
-            else
-                pValue = (const u8*)(type != 0 ? got : 0);
-        } else {
-            pValue = &DAT_015d9c70;
+    u8 useDefault = 0;
+    if (obj != 0) {
+        int got = 0;
+        char ok = ((TCC_k2)(*(void***)obj)[0x24 / 4])((void*)obj, 0xa8f33541, (void**)&got);
+        if (ok != 0) {
+            u16 type = *(u16*)(got + 0x12);
+            if (type == 1 || type == 0x10) {
+                if ((*(u8*)(got + 0x10) & 0x30) != 0)
+                    useDefault = *(u8*)(*(int*)got);
+                else
+                    useDefault = *(u8*)(type != 0 ? got : 0);
+            } else {
+                useDefault = DAT_015d9c70;
+            }
         }
-        useDefault = *pValue;
-    } else {
-        useDefault = 0;
     }
 
     int noun = ((NounManagerStub*)SP_NounManager())->FUN_00b20c60(0x36be27e);
@@ -3389,11 +3385,10 @@ Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int* key)
 }
 
 // @ 0x00b953a0
-// Deep-copies the subtree under src (parent becomes the copy's parent); `this` is only forwarded to the recursion.
-RbNode* RbTreeOwner::RbClone(RbNode* src, RbNode* parent)
+RbNode* RbClone(RbNode* src, RbNode* parent)
 {
-    RbNode* node = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, (int)&g_allocator_13ebb38, 0xd1);
-    if (&node->key) node->key = src->key;
+    RbNode* node = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
+    if (node) node->key = src->key;
     node->left = 0;
     node->right = 0;
     node->parent = parent;
@@ -3404,8 +3399,8 @@ RbNode* RbTreeOwner::RbClone(RbNode* src, RbNode* parent)
     }
     RbNode* prev = node;
     for (RbNode* cur = src->right; cur != 0; cur = cur->right) {
-        RbNode* nn = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, (int)&g_allocator_13ebb38, 0xd1);
-        if (&nn->key) nn->key = cur->key;
+        RbNode* nn = (RbNode*)EAAllocate(0x14, g_str_Simulator, 0, 0, 0, 0);
+        if (nn) nn->key = cur->key;
         nn->left = 0;
         nn->right = 0;
         nn->parent = prev;
@@ -3437,18 +3432,6 @@ void* Partition4(void** first, void** last, void* pred, int (*cmp)(void*, void*)
 }
 
 // @ 0x00b95500
-// looks the planet's terrain resource key up and fetches its file name (the name is not kept)
-struct PlanetInfoStr8 {
-    char* mpBegin;                                                   // +0x00
-    char* mpEnd;                                                     // +0x04
-    char* mpCap;                                                     // +0x08
-    void assign(const char* first, const char* last);                // 0x00454cb0
-};
-struct PlanetInfoStr16 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; };
-extern "C" char g_1667bac[];                                         // 0x01667bac shared empty string storage
-PlanetInfoStr8* __cdecl PlanetInfoToString8(PlanetInfoStr8* out, const PlanetInfoStr16* in);   // 0x0093c570 EA::ConvertToString8
-extern "C" char __cdecl PlanetInfoGetKey(void* property, unsigned id, unsigned* out3);         // 0x006a1250
-void* __cdecl PlanetInfoOperatorDelete(void* p);
 void cTerrainResourceManager_GetPlanetInfo(void* self)
 {
     void* pm = SP_PlanetModel();
@@ -3456,32 +3439,17 @@ void cTerrainResourceManager_GetPlanetInfo(void* self)
     if (!p) return;
     if (!((Thiscall0)((void**)*(void**)p)[8 / 4])(p)) return;
 
-    unsigned key[3];
-    key[0] = 0;
-    key[1] = 0;
-    key[2] = 0;
-    if (!PlanetInfoGetKey(((Thiscall0)((void**)*(void**)p)[8 / 4])(p), 0x3d03f84, key)) return;
+    unsigned int a = 0, b = 0, c = 0;
+    void* r = ((Thiscall2)((void**)*(void**)p)[8 / 4])(p, 0x3d03f84, (int)&a);
+    if (!SP_GetPropertyAsKey(r)) return;
 
-    PlanetInfoStr8 name;
-    PlanetInfoStr16 path;
-    path.mpBegin = (wchar_t*)g_1667bac;
-    path.mpEnd = (wchar_t*)g_1667bac;
-    path.mpCap = (wchar_t*)(g_1667bac + 2);
-    name.mpBegin = g_1667bac;
-    name.mpEnd = g_1667bac;
-    name.mpCap = g_1667bac + 1;
     void* mgr = EA_ResourceMan_GetManager();
-    ((void(__thiscall*)(void*, unsigned*, PlanetInfoStr16*))((*(void***)mgr)[0x7c / 4]))(mgr, key, &path);
-    PlanetInfoStr8 converted;
-    PlanetInfoStr8* r = PlanetInfoToString8(&converted, &path);
-    if (r != &name)
-        name.assign(r->mpBegin, r->mpEnd);
-    if (converted.mpCap - converted.mpBegin > 1 && converted.mpBegin != 0)
-        operator delete(converted.mpBegin);
-    if (name.mpCap - name.mpBegin > 1 && name.mpBegin != 0)
-        operator delete(name.mpBegin);
-    if ((((char*)path.mpCap - (char*)path.mpBegin) & ~1) > 2 && path.mpBegin != 0)
-        operator delete(path.mpBegin);
+    unsigned int k3 = (unsigned int)&gEmptyString16;
+    unsigned int k2 = (unsigned int)&gEmptyString16;
+    unsigned int k1 = (unsigned int)&gEmptyString16;
+    ((Thiscall2)((void**)*(void**)mgr)[0x7c / 4])(mgr, (int)&a, (int)&k1);
+
+    (void)b; (void)c;
 }
 
 // @ 0x00b95630

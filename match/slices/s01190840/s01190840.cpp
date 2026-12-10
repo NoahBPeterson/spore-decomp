@@ -289,6 +289,58 @@ uint* FUN_01191b20(int param_1) {
     return p;
 }
 
+// @ 0x01190db0 -- FUN_01190db0
+// PEM header test: optional "Proc-Type: 4,ENCRYPTED" line, then "DEK-Info: <cipher>,<ivhex>".
+bool FUN_01190db0(char* param_1, int* param_2) {
+    *param_2 = 0;
+    char* p = param_1;
+    if (p == 0 || *p == '\0' || *p == '\n') return true;
+    if (strncmp(p, "Proc-Type: ", 0xb) == 0) {
+        if (p[0xb] == '4' && p[0xc] == ',') {
+            p += 0xd;
+            if (strncmp(p, "ENCRYPTED", 9) != 0) {
+                ERR_put_error(9, 0x6b, 0x6a, 0, 0);
+                return false;
+            }
+            char c = *p;
+            while (c != '\n') {
+                if (c == '\0') goto err_70;
+                p += 1;
+                c = *p;
+            }
+            if (*p != '\0') {
+                if (strncmp(p + 1, "DEK-Info: ", 10) != 0) {
+                    ERR_put_error(9, 0x6b, 0x69, 0, 0);
+                    return false;
+                }
+                p += 0xb;
+                char* q = p;
+                while ((c = *q, c > '@' && c < '[') ||
+                       (c == '-' || (unsigned char)(c - 0x30) < 10)) {
+                    q += 1;
+                }
+                *q = '\0';
+                OBJ_sn2nid(p);
+                int nid = FUN_011973a0(p);
+                *param_2 = nid;
+                *q = c;
+                p = q + 1;
+                if (nid == 0) {
+                    ERR_put_error(9, 0x6b, 0x72, 0, 0);
+                    return false;
+                }
+                return FUN_01190790(&p, param_2 + 1) != 0;
+            }
+err_70:
+            ERR_put_error(9, 0x6b, 0x70, 0, 0);
+            return false;
+        }
+    } else {
+        ERR_put_error(9, 0x6b, 0x6b, 0, 0);
+    }
+    return false;
+}
+
 // @ 0x011918c0 -- FUN_011918c0
 // X509_PUBKEY_get: cached pkey return (with a reference), else build one from the
 // algorithm OID + public_key bytes and stash it back in the X509_PUBKEY.

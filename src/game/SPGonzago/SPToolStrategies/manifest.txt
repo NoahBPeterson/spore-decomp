@@ -25,5 +25,3 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPGenesisDeviceToolStrategy@@UAE_NPAVcSpaceToolData_s0105_b960@@ABUVector3_s0105_b960@@HH@Z  0105bf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPEnergyRepairToolStrategy_0105b0f0@@QAE_NPAUStrategy@@PAXH1@Z  0105b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?OnHit@cSPToolStrategy_s0105_93e0@SP@@QAE_NPAVcSpaceToolData_s0105_93e0@@ABUVector3_s0105_93e0@@HH@Z  010593e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPToolStrategies.cpp  ?StopTool@cSPDefaultBeamTool@@QAE_NPAVcSPToolStrategy_s0105_6160@@@Z  01053db0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPToolStrategies.cpp  ?UpdateBeam@cSPDefaultBeamTool@@QAE_NPAVcSPToolStrategy_s0105_6160@@PAM@Z  01053e00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

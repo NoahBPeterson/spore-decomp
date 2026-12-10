@@ -5,8 +5,6 @@
 #include <intrin.h>
 #include <math.h>
 #include <stddef.h>
-#include <stdlib.h>
-#include <string.h>
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 #include "eastl/hash_map.h"
@@ -173,21 +171,6 @@ struct cWideString : public eastl::basic_string<wchar_t, eastl::allocator> {
         if (mpBegin != mpEnd) {
             *mpBegin = 0;
             mpEnd = mpBegin;
-        }
-    }
-
-    // eastl::basic_string::erase(position) with n = npos: erase [position, position + min(npos, size() - position))
-    static __forceinline const unsigned int& MinRef(const unsigned int& a, const unsigned int& b) { return a < b ? a : b; }
-    __forceinline void EraseFrom(unsigned int position)
-    {
-        unsigned int removeCount = static_cast<unsigned int>(mpEnd - mpBegin) - position;
-        unsigned int npos = static_cast<unsigned int>(-1);
-        const unsigned int& count = MinRef(removeCount, npos);
-        wchar_t* last = mpBegin + (count + position);
-        wchar_t* first = mpBegin + position;
-        if (first != last) {
-            memmove(first, last, (static_cast<size_t>(mpEnd - last) + 1) * sizeof(wchar_t));
-            mpEnd -= (last - first);
         }
     }
 };
@@ -549,9 +532,9 @@ struct CSSTokenReader {
     bool    MatchAscii(const char* s);                                        // 0x008f3480
     template <int> bool MatchAscii(const char* s);                            // 0x008f3480
     bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
-    int     SkipToSemicolonOrBrace(const void* unused);                       // 0x008f35d0 (the argument is ignored)
+    int     SkipToSemicolonOrBrace();                                         // 0x008f35d0
     template <class Pred>
-    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0 (retail call sites pass a reference)
+    int     SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
     bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
     template <int> bool SkipUntilWide(const wchar_t* pred);                 // 0x008f3640
     void    SkipLine();                                                       // 0x008f36c0
@@ -565,33 +548,6 @@ struct CSSTokenReader {
     void    MatchDigitsPushPred(const Once&);                                 // 0x008f3a40
     __declspec(noinline) char MatchEscape();                                  // 0x008f3a80
     char    MatchIdent();                                                     // 0x008f3c40
-    __forceinline bool MatchIdentStart()
-    {
-        if (mpScanPos < mpScanEnd) {
-            wchar_t c = *mpScanPos;
-            unsigned u = c;
-            if (u - 0x61 <= 0x19 || u - 0x41 <= 0x19 || u == 0x5f || u - 0xa1 <= 0x5e) {
-                mMatchText.push_back(c);
-                mpScanPos = mpScanPos + 1;
-                return true;
-            }
-        }
-        return false;
-    }
-    __forceinline bool MatchIdentPart()
-    {
-        if (mpScanPos < mpScanEnd) {
-            wchar_t c = *mpScanPos;
-            unsigned u = c;
-            if (u - 0x61 <= 0x19 || u - 0x41 <= 0x19 || u == 0x5f || u - 0x30 <= 9 || u - 0xa1 <= 0x5e ||
-                u == 0x2d) {
-                mMatchText.push_back(c);
-                mpScanPos = mpScanPos + 1;
-                return true;
-            }
-        }
-        return false;
-    }
     template <class T> char MatchString(T c);                                 // 0x008f3d20
 };
 
@@ -700,6 +656,7 @@ class CSSParser {
     Units mDefaultUnits;                // +0x60
 };
 
+int PeekToken(CSSParser* self, int unused);                                   // 0x008f3c40
 
 // @ 0x008f24a0
 AttrDashNode* AttrDashNode::InitDash(const wchar_t* name, const wchar_t* value)
@@ -1357,7 +1314,7 @@ const SymbolEntry* LowerBound(const SymbolEntry* begin, const SymbolEntry* end, 
 }
 
 // @ 0x008f35d0
-int CSSTokenReader::SkipToSemicolonOrBrace(const void*)
+int CSSTokenReader::SkipToSemicolonOrBrace()
 {
     wchar_t* p = mpScanPos;
     for (;;) {
@@ -1624,66 +1581,15 @@ void CSSTokenReader::MatchDigitsPush(int)
 // @ 0x008f3a80
 char CSSTokenReader::MatchEscape()
 {
-    mResult = 0;
-    wchar_t* p = mpScanPos;
-    if (p >= mpScanEnd || L'\\' != *p)
-        return 0;
-    mpScanPos = p + 1;
-    static Once s1;
-    static Once s2;
-    static Once s3;
-    static Once s4;
-    int start = static_cast<int>(mMatchText.mpEnd - mMatchText.mpBegin);
-    if (mpScanPos < mpScanEnd) {
-        wchar_t c = *mpScanPos;
-        unsigned u = c;
-        if (u - 0x61 <= 5 || u - 0x41 <= 5 || u - 0x30 <= 9) {
-            mMatchText.push_back(c);
-            mpScanPos = mpScanPos + 1;
-            int n = 1;
-            do {
-                if (mpScanPos >= mpScanEnd)
-                    break;
-                wchar_t d = *mpScanPos;
-                unsigned v = d;
-                if (!(v - 0x61 <= 5 || v - 0x41 <= 5 || v - 0x30 <= 9))
-                    break;
-                mMatchText.push_back(d);
-                mpScanPos = mpScanPos + 1;
-                n++;
-            } while (n < 4);
-            mMatchText.push_back(0);
-            unsigned long code = wcstoul(mMatchText.mpBegin + start, 0, 16);
-            mMatchText.EraseFrom(start);
-            mMatchText.push_back(static_cast<wchar_t>(code));
-            return 1;
-        }
-    }
-    if (mpScanPos < mpScanEnd) {
-        wchar_t c = *mpScanPos;
-        unsigned u = c;
-        if (u - 0xa1 <= 0x5e || u - 0x20 <= 0x5e) {
-            mMatchText.push_back(c);
-            mpScanPos = mpScanPos + 1;
-            return 1;
-        }
-    }
-    mResult = 0x23b0002;
     return 0;
 }
 
 // @ 0x008f3c40
-char CSSTokenReader::MatchIdent()
+int PeekToken(CSSParser* self, int unused)
 {
-    static Once s1;
-    static Once s2;
-    static Once s3;
-    mMatchText.Empty();
-    if (!(MatchIdentStart() || MatchEscape()))
-        return 0;
-    while (MatchIdentPart() || MatchEscape()) {
-    }
-    return 1;
+    (void)unused;
+    volatile int& token = self->mToken;
+    return token;
 }
 
 // @ 0x008f3d20

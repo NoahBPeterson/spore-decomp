@@ -9,10 +9,7 @@ extern "C" char g_146da64[];
 extern "C" char g_146da78[];
 extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
-extern "C" struct cPlayerGlobals_s00c4_c4b0* g_16e0d08;   // 0x016e0d08
 
-void operator delete(void* p);         // 0x00f47380
-void operator delete[](void* p);       // 0x00f47380
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
@@ -265,7 +262,7 @@ public:
 namespace SP {
 class cSPMissionBiosphere : public cSPMissionBase_s00c4_bc00 {
 public:
-    static int __cdecl GetPlanetCount(int nPlanets);   // retail: plain ret, the count is on the stack and ecx is unused
+    int GetPlanetCount();
     void UpdateEventLog();
 };
 }
@@ -382,24 +379,13 @@ struct cHerdPtrVector {
 struct cLocomotive : VPad<11, IEmpty> {
     virtual const Vec3* GetPosition();                       // 0x2c
 };
-struct IQueryable_s00c4_c790 : VPad<3, IEmpty> {
-    virtual void* Query(u32 nKey);                           // 0x0c
-};
-struct cAnimBase_s00c4_c790 : VPad<6, IEmpty> {
-    virtual void SetValue(float fValue);                     // 0x18
-};
-struct cCreatureAnim_s00c4_c790 : VPad<15, cAnimBase_s00c4_c790> {
-    virtual float Compute(int nA, int nB, const void* pDirection, int nC);   // 0x58 (ret 0x10)
-};
 class cCreatureBase {
   public:
     u8          pad000[0xc0];
     cLocomotive mLoco_c0;                                    // +0xc0 (vfptr only)
     u8          pad_c4[0x135 - 0xc4];
     bool        mbFlag_135;                                  // +0x135
-    u8          pad136[0x5a8 - 0x136];
-    cCreatureAnim_s00c4_c790 mAnim_5a8;                      // +0x5a8 (vfptr only)
-    u8          pad5ac[0xb5e - 0x5ac];
+    u8          pad136[0xb5e - 0x136];
     bool        mbFlag_b5e;                                  // +0xb5e
     u8          padb5f[0xb62 - 0xb5f];
     bool        mbFlag_b62;                                  // +0xb62
@@ -477,25 +463,11 @@ class cPlanet_s00c4_cb90 {
     void              FUN_00c70a00(float f);                 // 0x00c70a00
     void              FUN_00c70a50(float f);                 // 0x00c70a50
 };
-struct cEventIdVector_s00c4_c4b0 {                          // SP::SimpleVector<unsigned int>
-    u32* mpBegin;                                            // +0x00
-    u32* mpEnd;                                              // +0x04
-    u32* mpCapacity;                                         // +0x08
-    void DoInsertValue(u32* pPos, const u32* pValue);        // 0x004558a0
-};
-struct cMissionText_s00c4_c4b0 {                             // eastl::wstring, 3 words used
-    wchar_t* mpBegin;                                        // +0x00
-    wchar_t* mpEnd;                                          // +0x04
-    wchar_t* mpCapacity;                                     // +0x08
-    void Assign(const wchar_t* pFirst, const wchar_t* pLast);   // 0x00423650
-};
 class cSPMission_s00c4_cb90 : public IMission6 {
   public:
     u8             pad004[0x20];                             // +0x04
     u32            mPoliticalID_24;                          // +0x24
-    u8             pad028[0x134 - 0x28];                     // +0x28 (handler sub-object at +0x34)
-    cEventIdVector_s00c4_c4b0 mEventIDs_134;                 // +0x134
-    u8             pad140[0x16c - 0x140];                    // +0x140
+    u8             pad028[0x16c - 0x28];                     // +0x28 (handler sub-object at +0x34)
     void*          mpTargetSpecies_16c;                      // +0x16c
     u32            mUnk170_170;                              // +0x170
     u8             pad174[0x180 - 0x174];                    // +0x174
@@ -503,8 +475,7 @@ class cSPMission_s00c4_cb90 : public IMission6 {
 
     cPlanet_s00c4_cb90* GetTargetPlanet();                              // 0x00970b30
     int      Update(int delta);                              // 0x00c478b0
-    void     GetText(u32 textID, cMissionText_s00c4_c4b0* pOut);   // 0x00c487d0
-    void     UpdateEventLog(int a, int b);                    // 0x00c4c4b0 (ret 8)
+    void     UpdateEventLog(int a, int b);                    // 0x00c4c4b0
     void     ValidateProgressEvent();                        // 0x00c44f20
     void     TriggerUIUpdate();                              // 0x00c47d80
     void     UnkC690(void* p);                               // 0x00c4c690
@@ -533,10 +504,7 @@ class cSPMissionBiosphere_s00c4_cb90 : public cSPMission_s00c4_cb90 {
     int            mCount_210;                               // +0x210
     u8             pad214[0x218 - 0x214];                    // +0x214
     cSPTimer       mTimer_218;                               // +0x218
-    union {
-        cHerdPtrVector mVector_238;                          // +0x238
-        cMissionText_s00c4_c4b0 mText_238;                   // +0x238 (the UI text, in the mission kinds that use it)
-    };
+    cHerdPtrVector mVector_238;                              // +0x238
     u8             pad244[0x248 - 0x244];                    // +0x244
     cHerdPtrVector mHerds_248;                               // +0x248
 
@@ -614,66 +582,23 @@ int32_t cSPMissionMultiDelivery::GetCountB()
 }
 
 // @ 0x00c4bc00
-struct cPlanetRec_s00c4_bc00 {
-    u8   pad00[0x28];
-    int  mState_28;                                          // +0x28
-    u32  mFlags_2c;                                          // +0x2c
-    u8   pad30[0xd0 - 0x30];
-    void* mpD0;                                              // +0xd0
-    void* mpD4;                                              // +0xd4
-    int  FUN_00b8dab0();                                     // 0x00b8dab0
-    struct cBioElemSort_s00c4_bc00* SortBanners();           // 0x00b8de30
-};
-struct cBioElemSort_s00c4_bc00 {
-    u32 GetAvatar();                                         // 0x00b1fdb0
-};
-struct cEmpireRef_s00c4_bc00;
-struct cStarManager_s00c4_bc00 {
-    cEmpireRef_s00c4_bc00* GetEmpireByID(u32 nEmpireID);     // 0x00ba9370
-};
-struct cRelationshipManager_s00c4_bc00 {
-    bool FUN_00d01ff0(cEmpireRef_s00c4_bc00* pEmpire, int nZero);   // 0x00d01ff0
-};
-extern "C" void* __cdecl FUN_00b3d460();                                   // 0x00b3d460
-extern "C" void* __cdecl FUN_01021370();                                   // 0x01021370
-extern "C" u32 __cdecl FUN_01021090();                                     // 0x01021090 (player empire ID)
-extern "C" cStarManager_s00c4_bc00* __cdecl FUN_00b3d2a0();                // 0x00b3d2a0
-extern "C" cRelationshipManager_s00c4_bc00* __cdecl FUN_00b3d2c0();        // 0x00b3d2c0
-bool __cdecl FUN_00c4bc00(cPlanetRec_s00c4_bc00* pPlanet)
+namespace SP {
+void __fastcall FUN_00c4bc00(cSPMissionBase_s00c4_bc00* this_, int unused, void* pParam)
 {
-    if (pPlanet->mState_28 == 2)
-        return false;
-    if (pPlanet->FUN_00b8dab0() != 5)
-        return false;
-    FUN_00b3d460();
-    if (pPlanet == FUN_01021370())
-        return false;
-    if (pPlanet->mpD0 == pPlanet->mpD4)
-        return false;
-    if ((pPlanet->mFlags_2c & 0x800) != 0)
-        return false;
-    if (FUN_00c4b8f0(pPlanet) <= 0)
-        return false;
-    u32 nAvatar = pPlanet->SortBanners()->GetAvatar();
-    if (nAvatar == FUN_01021090())
-        return true;
-    cEmpireRef_s00c4_bc00* pEmpire = FUN_00b3d2a0()->GetEmpireByID(nAvatar);
-    if (pEmpire == 0)
-        return false;
-    return FUN_00b3d2c0()->FUN_00d01ff0(pEmpire, 0);
+    (void)this_;
+    (void)pParam;
 }
+}  // namespace SP
 
 // @ 0x00c4bca0
-float __stdcall GetFactor_c44d00(void* pThing, const bool* pFlag);   // 0x00c44d00
-float __stdcall FUN_00c4bca0(cPlanetRec_s00c4_bc00* pPlanet, const bool* pFlag)
+namespace SP {
+float __fastcall FUN_00c4bca0(cSPMissionBase_s00c4_bc00* this_, int unused, void* pParam)
 {
-    float fFactor = GetFactor_c44d00(pPlanet, pFlag);
-    if (fFactor <= 0.0f)
-        return fFactor;
-    if (FUN_00c4bc00(pPlanet))
-        return 1.0f;
+    (void)this_;
+    (void)pParam;
     return 0.0f;
 }
+}  // namespace SP
 
 // @ 0x00c4bd00
 namespace SP {
@@ -728,60 +653,11 @@ extern "C" float __cdecl FUN_00c4bf10(void* pProp, void* pEco)
     return value;
 }
 
-// @ 0x00c4bf80 ?GetPlanetCount@cSPMissionBiosphere@SP@@SAHH@Z
+// @ 0x00c4bf80
 namespace SP {
-struct cPlanetCountProperty {
-    char  pad00[0x12];
-    short mType;                                                 // +0x12
-    int*  GetInt();                                              // 0x0041e990
-};
-struct cPlanetCountList : VPad<9, IEmpty> {
-    virtual bool GetProperty(u32 key, cPlanetCountProperty** out);   // 0x24
-};
-struct IPlanetCountRef {
-    virtual void AddRef();                                       // 0x00
-    virtual void Release();                                      // 0x04
-};
-struct cPlanetCountListRef {                                     // AutoRefCount of the list
-    cPlanetCountList* mpList;
-    cPlanetCountListRef() : mpList(0) {}
-    ~cPlanetCountListRef() { if (mpList) ((IPlanetCountRef*)mpList)->Release(); }
-    cPlanetCountList** operator&()                               // resets, then hands out the slot
-    {
-        if (mpList) {
-            cPlanetCountList* pOld = mpList;
-            mpList = 0;
-            ((IPlanetCountRef*)pOld)->Release();
-        }
-        return &mpList;
-    }
-};
-struct IPlanetCountPropertyManager : VPad<11, IEmpty> {
-    virtual bool GetPropertyList(u32 instanceID, u32 groupID, cPlanetCountList** out);   // 0x2c
-};
-extern "C" IPlanetCountPropertyManager* __cdecl FUN_0067de30();   // SP::PropertyManager
-template <class T> static const T& MaxRef(const T& a, const T& b) { return (a > b) ? a : b; }
-
-int __cdecl cSPMissionBiosphere::GetPlanetCount(int nPlanets)
+int __thiscall cSPMissionBiosphere::GetPlanetCount()
 {
-    int nResult = 1;
-    cPlanetCountListRef list;
-    FUN_0067de30()->GetPropertyList(0x311cc10f, 0x2ae1a8e, &list);
-    if (list.mpList) {
-        int nMin = 0x38;
-        int nStep = 10000;
-        cPlanetCountProperty* pProp;
-        if (list.mpList->GetProperty(0x4935a7f, &pProp) && pProp->mType == 9)
-            nMin = *pProp->GetInt();
-        if (list.mpList && list.mpList->GetProperty(0x4935a80, &pProp) && pProp->mType == 9) {
-            nStep = *pProp->GetInt();
-            if (nStep <= 0)
-                nPlanets = nMin;                                 // a non-positive step leaves the result at 1
-        }
-        if (nPlanets - nMin > 0)
-            nResult = MaxRef(nPlanets + (nStep - nMin) - 1, 0) / nStep + 1;
-    }
-    return nResult;
+    return 0;
 }
 }  // namespace SP
 
@@ -889,57 +765,11 @@ void* __fastcall FUN_00c4c450(cSPMissionBiosphere_s00c4_cb90* this_, int unused,
 }  // namespace SP
 
 // @ 0x00c4c4b0
-struct cPlayerGlobals_s00c4_c4b0 {
-    u8    pad00[0x30];
-    void* mpPlayerInventory_30;                              // +0x30
-};
-struct cSimSpaceGame_s00c4_c4b0 {
-    void* GetPlayerInventory();                              // 0x00a1ad60
-};
-struct cUIEventLog_s00c4_c4b0 {
-    u32  PostFeedbackEvent(u32 nTextID, u32 nGroup, int nA, int nB, int nPersist, int nC);   // 0x00dd8640
-    bool ModifyEventText(u32 nEventID, const wchar_t* pText);   // 0x00dd6df0
-    bool EventDoNotAddToHistory(u32 nEventID, u32 nMode);       // 0x00dd67d0
-    void SetEventDuration(u32 nEventID, float fSeconds);        // 0x00dd6ac0
-};
-extern "C" void __cdecl FUN_00f47380(void* p);                           // 0x00f47380 (operator delete)
-extern "C" cSimSpaceGame_s00c4_c4b0* __cdecl FUN_00ffbe50();                // 0x00ffbe50
-extern "C" cUIEventLog_s00c4_c4b0* __cdecl FUN_00b3d3e0();                  // 0x00b3d3e0 (EventLog)
-void cSPMission_s00c4_cb90::UpdateEventLog(int nKind, int nTextID)
+namespace SP {
+void __thiscall cSPMissionBiosphere::UpdateEventLog()
 {
-    u32 kEventIDs[4] = { 0x6c0fa994, 0x5e40fcb9, 0x889026f0, 0xcc0a183b };
-    g_16e0d08->mpPlayerInventory_30 = FUN_00ffbe50()->GetPlayerInventory();
-    cMissionText_s00c4_c4b0 text;
-    text.mpBegin = (wchar_t*)g_1667bac;
-    text.mpEnd = (wchar_t*)g_1667bac;
-    text.mpCapacity = (wchar_t*)g_1667bae;
-    GetText((u32)nTextID, &text);
-    if (nKind == 2) {
-        cMissionText_s00c4_c4b0* pUIText = &((cSPMissionBiosphere_s00c4_cb90*)this)->mText_238;
-        if (&text != pUIText)
-            pUIText->Assign(text.mpBegin, text.mpEnd);
-        TriggerUIUpdate();
-    } else {
-        bool bSilent = (nKind == 1 || nKind == 3);
-        u32 nEvent = FUN_00b3d3e0()->PostFeedbackEvent(kEventIDs[nKind], 0x131a9f54, 0, 0, !bSilent, 0);
-        FUN_00b3d3e0()->ModifyEventText(nEvent, text.mpBegin);
-        FUN_00b3d3e0()->EventDoNotAddToHistory(nEvent, 1);
-        FUN_00b3d3e0()->SetEventDuration(nEvent, 0.0f);
-        if (!bSilent) {
-            cEventIdVector_s00c4_c4b0& ids = mEventIDs_134;
-            if (ids.mpEnd < ids.mpCapacity) {
-                u32* pSlot = ids.mpEnd;
-                ids.mpEnd = pSlot + 1;
-                if (pSlot != 0)
-                    *pSlot = nEvent;
-            } else {
-                ids.DoInsertValue(ids.mpEnd, &nEvent);
-            }
-        }
-    }
-    if ((((char*)text.mpCapacity - (char*)text.mpBegin) & ~1) > 2 && text.mpBegin != 0)
-        FUN_00f47380(text.mpBegin);
 }
+}  // namespace SP
 
 // @ 0x00c4c610
 extern "C" void* __stdcall FUN_010666a0(int n);
@@ -999,23 +829,10 @@ void __fastcall FUN_00c4c690(cSPMissionBiosphere_s00c4_cb90* this_, int unused, 
 }  // namespace SP
 
 // @ 0x00c4c790
-extern "C" void* __cdecl FUN_00b7e560(void* pOut);   // 0x00b7e560 (RandomDirection3)
 namespace SP {
-void __fastcall FUN_00c4c790(cSPMissionBiosphere_s00c4_cb90* this_, int unused, void* pParam)
+void __fastcall FUN_00c4c790(cSPMissionBase_s00c4_bc00* this_, int unused)
 {
-    if (FUN_01021260() != this_->GetTargetPlanet() || pParam == 0)
-        return;
-    cCreatureBase* pCreature = (cCreatureBase*)((IQueryable_s00c4_c790*)pParam)->Query(0xd0036e08);
-    if (!pCreature)
-        return;
-    if (pCreature->GetSpeciesProfile() != this_->mpTargetSpecies_16c)
-        return;
-    if ((u32)pCreature->GetEmpireID() != this_->mPoliticalID_24)
-        return;
-    this_->UpdateEventLog(2, (-(int)pCreature->mbFlag_b62 & 0xd4d039ff) + 0x2e555b9b);
-    Vec3 dir;
-    float fValue = pCreature->mAnim_5a8.Compute(-1, 0, FUN_00b7e560(&dir), 0);
-    pCreature->mAnim_5a8.SetValue(fValue);
+    (void)this_;
 }
 }  // namespace SP
 

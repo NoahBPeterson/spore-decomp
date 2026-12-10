@@ -222,7 +222,7 @@ struct WMgr {
     virtual void  s26();                                            // +0x68
     virtual void  s27();                                            // +0x6c
     virtual void  s28();                                            // +0x70
-    virtual void  BeginModalWindow(UIWindowInterface*, void*);      // +0x74
+    virtual void  s29();                                            // +0x74
     virtual void  EndModalWindow(EA::UTFWin::IWindow*, int);        // +0x78
     virtual void  s31();                                            // +0x7c
     virtual void  s32();                                            // +0x80
@@ -504,7 +504,6 @@ struct FixedAlloc {
     void* mpVtbl;                                                   // +0x00
     FixedAllocBin* mBins[0x9e];                                     // +0x04
     void FixedFree(ChunkHeader* p, int flags);
-    void* FixedAllocBlock(int size, const char* name, unsigned flags);   // 0x00805410
 };
 
 struct cUIAllocatorObject {
@@ -964,12 +963,12 @@ void FreeCoreBlock(void* p)
 { DeallocEAL(p); _ReadWriteBarrier(); }
 
 // @ 0x00805410
-void* FixedAlloc::FixedAllocBlock(int size, const char* name, unsigned flags)
+void* FixedAllocBlock(FixedAlloc* self, int size, const char* name, unsigned flags)
 {
     unsigned idx = (((size + 0x13) & 0xfffffff0) >> 4) - 1;
     ChunkHeader* chunk;
     if (static_cast<int>(idx) < 0x9e) {
-        FixedAllocBin* block = mBins[idx];
+        FixedAllocBin* block = self->mBins[idx];
         while (block->mpFreeHead == 0) {
             if (!AddCore(block, 0, 0)) {
                 ChunkHeader* nullPtr = 0;
@@ -1066,53 +1065,10 @@ bool ExpandRect(UIWindowInterface* p, F4* r)
 }
 
 // @ 0x00805740
-struct ArcVertex {
-    float x, y;
-    int color;
-    float u, v;
-};
-void DrawArc(ICanvas2D* canvas, float cx, float cy, float rad, int colorCenter, int colorRim,
-             float a0, float a1, TextureInfo* tex, float step)
+void DrawArc(void* self, float cx, float cy, float r, float start, float end, float seg, int target, float step, float extra)
 {
-    ArcVertex tri[3] = {
-        { 0.0f, 0.0f, colorRim, 1.0f, 0.0f },
-        { cx, cy, colorCenter, 0.5f, 1.0f },
-        { 0.0f, 0.0f, colorRim, 0.0f, 0.0f },
-    };
-    float prevEnd = a1;
-    if (a1 < a0) {
-        a1 = a0;
-        a0 = prevEnd;
-    }
-    if (rad < 0.1f && tex != 0)
-        rad = tex->mHeight;
-    float sa = sinf(a0);
-    float ca = cosf(a0);
-    tri[0].y = cy - sa * rad;
-    tri[0].x = ca * rad + cx;
-    if (!(a1 > a0))
-        return;
-    do {
-        float d = step;
-        if (a1 - a0 < step)
-            d = a1 - a0;
-        float next = a0 + d;
-        float sn = sinf(next);
-        float cn = cosf(next);
-        tri[2].y = cy - sn * rad;
-        tri[2].x = cn * rad + cx;
-        if (tex != 0) {
-            canvas->DrawTriTex(&tri[0].x, 1, tex);
-        } else {
-            float p0[2] = { tri[0].x, tri[0].y };
-            float p1[2] = { tri[1].x, tri[1].y };
-            float p2[2] = { tri[2].x, tri[2].y };
-            canvas->DrawTriColor(p0, tri[0].color, p1, tri[1].color, p2, tri[2].color);
-        }
-        a0 = next;
-        tri[0].x = tri[2].x;
-        tri[0].y = tri[2].y;
-    } while (a1 > a0);
+    (void)self; (void)cx; (void)cy; (void)r; (void)start; (void)end;
+    (void)seg; (void)target; (void)step; (void)extra;
 }
 
 // @ 0x00805940
@@ -2676,77 +2632,8 @@ int HasActiveModalWindow()
 }
 
 // @ 0x008099a0
-struct ModalLayoutManager {
-    UIWindowInterface* GetWorldMainWindow();                        // 0x00810620
-};
-ModalLayoutManager* __stdcall GetLayoutManager(unsigned int worldId);  // 0x00805070
-UIWindowInterface* __cdecl FUN_00806370(void* parent);              // 0x00806370
-extern void* kModalProxyVtbl;                                       // 0x01417b84
-struct cModalCallbackProxy {
-    void* mpVtbl;                                                   // +0x00
-    void* mpCallback;                                               // +0x04
-    UIWindowInterface* mpFocus;                                     // +0x08
-    int mField0c;                                                   // +0x0c
-};
-struct ICheatManagerOps {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void SetModalActive(int on);                            // +0x40
-};
-ICheatManagerOps* __cdecl FUN_0067de20();                           // 0x0067de20 SP::CheatManager
-bool SPUIHelpers_BeginModal(UIWindowInterface* win, void* callback, bool constrain)
-{
-    if (win == 0)
-        return false;
-    UIWindowInterface* world = GetLayoutManager(95787255)->GetWorldMainWindow();
-    if (win->GetParent() == 0)
-        world->AddWindow(win);
-    if (constrain) {
-        WindowAreaVec4 r = *win->GetParent()->GetArea();
-        float nx = -r.x;
-        float ny = -r.y;
-        r.x = nx + r.x;
-        r.y = ny + r.y;
-        r.z = r.z + nx;
-        r.w = r.w + ny;
-        float* rect = &r.x;
-        Pollinator(win, rect);
-    }
-    if (sAppInstance->inner->mFlag != 0) {
-        if (sMsgBoxObj.p == 0) {
-            sMsgBoxObj = FUN_00806370(0);
-            sMsgBoxObj.p->SetShadeColor(-1);
-            sMsgBoxObj.p->SetFillColor(0xbe3c4166);
-            WindowAreaVec4* main = SP_WindowManager()->GetMainWindow()->GetArea();
-            sMsgBoxObj.p->SetSize(main->z - main->x, main->w - main->y);
-            sMsgBoxObj.p->SetFlag(1, 1);
-        }
-        if ((sModalWin8a0 == 0 || sModalFlag896 == 0 || (uint32_t)win == sModalWin8a0) && sModalFlag895 == 0) {
-            if (sMsgBoxObj.p->GetParent() != 0)
-                sMsgBoxObj.p->GetParent()->RemoveWindow(sMsgBoxObj.p);
-            win->GetParent()->AddWindow(sMsgBoxObj.p);
-            win->GetParent()->BringToFront(sMsgBoxObj.p);
-            sModalWin = win;
-        }
-    }
-    WMgr* wm = SP_WindowManager();
-    UIWindowInterface* focus = wm->GetFocus(0);
-    cModalCallbackProxy* proxy = (cModalCallbackProxy*)AllocEAL(sizeof(cModalCallbackProxy), "UI/cModalCallbackProxy", 0, 0, 0, 0);
-    if (proxy != 0) {
-        proxy->mpVtbl = &kModalProxyVtbl;
-        proxy->mpCallback = callback;
-        proxy->mpFocus = focus;
-        if (focus != 0)
-            focus->AddRef();
-        proxy->mField0c = 0;
-    }
-    wm->BeginModalWindow(win, proxy);
-    if (FUN_0067de20() != 0)
-        FUN_0067de20()->SetModalActive(1);
-    return true;
-}
+void SPUIHelpers_BeginModal()
+{ /* creates the modal window/message box; not reconstructed */ }
 
 // @ 0x00809c50
 namespace SPUIHelpers {

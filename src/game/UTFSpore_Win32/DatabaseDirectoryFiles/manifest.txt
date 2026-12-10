@@ -10,4 +10,3 @@
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?OpenRecord@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NPAX00PAURecordOpenResult@23@@Z  008d5e10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?AddExtensionMapping@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NPB_WI@Z  008d6c40  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?UpdateRecordData@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHPB_WPAUKeyVector_008d7a70@23@H@Z  008d7a70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?GetKeyList@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHPAXPAVKeyFilter@23@@Z  008d6b20  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include

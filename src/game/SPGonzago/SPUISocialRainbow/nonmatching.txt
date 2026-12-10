@@ -6,7 +6,3 @@
 00e33850 220 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: in-place branch differs in register allocation, the growth branch keeps nNewCapacity in ebx instead of ebp (222 bytes differ); equiv FAIL call #0 (operator new name tag: ours "Simulator" 0x013f3f09, original 0x013f09b4) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00e33990 118 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: end-pointer adjustment is computed before the copy_Rec20 call and with a different add/sub form, so block order and registers differ; equiv FAIL execution (faults inside copy_Rec20 on the zeroish input) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00e33ab0 362 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: round insert, bounds clamps and window-ID selection compile to a different structure (463 bytes differ); equiv UNSUPPORTED (no valid inputs: pool-limit/read faults) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00e31670 3 schedule: card strip init: same calls and stores; one vtable load of the window sits one instruction earlier flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00e31d60 150 frame: arc strip drawing: same calls, stores and branches; retail keeps one more stack slot and different register choices flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00e32160 40 regalloc: trim arc entries: same shape; retail folds side*0xa4 into one pointer flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00e32250 120 schedule: start arc animation: same calls; variant temporaries and the stores are ordered differently flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

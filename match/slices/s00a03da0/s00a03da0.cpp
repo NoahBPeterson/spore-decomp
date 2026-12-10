@@ -295,8 +295,7 @@ extern "C" void FUN_009bc580(void* body, float blend);               // 0x9bc580
 #define g_transformPtr        (*(void**)0x16fa380)
 #define g_transformLocal      ((float*)0x16fa4f0)
 #define g_posNegate           (*(const uint32_t*)0x13eb8b0)
-extern const unsigned char g_15d115d;   // 0x015d115d default scene kind byte
-#define g_sceneKindDefault    g_15d115d
+#define g_sceneKindDefault    (*(const unsigned char*)0x15d115d)
 #define g_minusOne            (*(const float*)0x13eb1bc)
 #define g_blendConst          (*(const double*)0x1448b20)
 #define g_uintToFloat         (*(const float*)0x13f4fd0)

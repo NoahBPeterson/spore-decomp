@@ -13,7 +13,7 @@
 #include "types.h"
 
 // ---- OpenSSL error reporting / allocation -------------------------------
-// ERR_put_error at 0x01180d50 (built from upstream err.c in s0117f610/oss_err.cpp)  (int lib, int func, int reason, const char* file, int line)
+// @ 0x01180d50  ERR_put_error(int lib, int func, int reason, const char* file, int line)
 extern "C" void ERR_put_error(int lib, int func, int reason, const char* file, int line);
 // 0x01183410: not byte-exact; the byte-exact version is the lifted one in match/slices/s01183410/s01183410.cpp  CRYPTO_malloc(int num, const char* file, int line)
 extern "C" void* CRYPTO_malloc(int num, const char* file, int line);

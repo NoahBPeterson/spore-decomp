@@ -194,81 +194,11 @@ struct SP_ToolDesc {
 
 // ---- items of slice s00d0c010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable : 4100)
-extern const float g_13eb960;    // 0x013eb960  smallest direction change that counts as a turn
-extern const float g_13ec488;    // 0x013ec488  half-angle factor for a turn against the axis
-extern const float g_1471064;    // 0x01471064  0.5
-extern const float g_1485378;    // 0x01485378  axis alignment threshold
-extern uint32_t g_169dda0;       // 0x0169dda0  last value read from the model holder
 namespace SP {
-struct Vec3_s00d0_c170 { float x, y, z; };
-extern Vec3_s00d0_c170 g_169d58c;    // 0x0169d58c  reference point handed to the planet's projection
-extern Vec3_s00d0_c170 g_169d5e4;    // 0x0169d5e4  axis the spin is built around
-struct Quat_s00d0_c170 { float x, y, z, w; };
-class cPlanetProjector_s00d0_c170 {
-public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-    virtual void* Project(Vec3_s00d0_c170* out, int flag, Vec3_s00d0_c170 reference);   // +0x38
-};
-class cTransformNode_s00d0_c170 {
-public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-    virtual Vec3_s00d0_c170* GetPosition();                  // +0x2c
-    virtual Quat_s00d0_c170* GetRotation();                  // +0x30
-virtual void v13();
-virtual void v14();
-    virtual void SetRotation(const Quat_s00d0_c170* rot);    // +0x3c
-};
-class cModelHolder_s00d0_c170 {
-public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-    virtual uint32_t Query(uint32_t id);                     // +0x0c
-};
-cPlanetProjector_s00d0_c170* __cdecl GetActivePlanet_s00d0_c170();                                   // 0x00b3d240
-void __cdecl QuaternionFromDirections_s00d0_c170(Quat_s00d0_c170* out, const Vec3_s00d0_c170* from, const Vec3_s00d0_c170* to);   // 0x00698180
-Quat_s00d0_c170* __cdecl QuaternionMultiply_s00d0_c170(Quat_s00d0_c170* out, const Quat_s00d0_c170* a, const Quat_s00d0_c170* b);   // 0x007dcb00
-bool __cdecl QuaternionDiffers_s00d0_c170(const Quat_s00d0_c170* a, const Quat_s00d0_c170* b);       // 0x005b1c80
-int __cdecl GetRecorderState_s00d0_c170();                                                           // 0x00435e90
-void __cdecl Start3dSoundByName_s00d0_c170(uint32_t name, int handle, float x, float y, float z);   // 0x00571f80
-void __cdecl PostSoundMessage_s00d0_c170(uint32_t handle, uint32_t message);                         // 0x00572020
 struct cTribeToolView_s00d0_c010 {
-    uint8_t pad000[0xbc];                               // +0x000
-    cModelHolder_s00d0_c170* mpModelHolder;             // +0x0bc
-    uint8_t pad0c0[4];                                  // +0x0c0
-    cTransformNode_s00d0_c170* mpNode;                  // +0x0c4
-    uint8_t pad0c8[4];                                  // +0x0c8
-    Vec3_s00d0_c170 mDirection;                         // +0x0cc
-    Quat_s00d0_c170 mRotation;                          // +0x0d8
-    uint8_t pad0e8[0x29c - 0x0e8];                      // +0x0e8
-    Quat_s00d0_c170 mLastRotation;                      // +0x29c
-    Vec3_s00d0_c170 mLastPosition;                      // +0x2ac
-    int mSoundHandle;                                   // +0x2b8
+    uint8_t pad000[4];                                  // +0x000
 
-    bool UpdateRotationSound(int unusedA, int unusedB);  // 0x00d0c170 (SP::cTribeToolView::UpdateRotationSound)
+    bool UpdateRotationSound();  // 0x00d0c170 (SP::cTribeToolView::UpdateRotationSound)
 };
 }
 // ---- items of slice s00d0c010 end
@@ -502,55 +432,8 @@ void SP::cTribeToolView::UpdateModel(void)
 
 // @ 0x00d0c170
 namespace SP {
-bool __thiscall cTribeToolView_s00d0_c010::UpdateRotationSound(int unusedA, int unusedB)
+bool __thiscall cTribeToolView_s00d0_c010::UpdateRotationSound()
 {
-    if (mpNode != 0) {
-        Vec3_s00d0_c170 projected;
-        GetActivePlanet_s00d0_c170()->Project(&projected, 0, g_169d58c);
-
-        const Vec3_s00d0_c170* pos = mpNode->GetPosition();
-        Vec3_s00d0_c170 d = { projected.x - pos->x, projected.y - pos->y, projected.z - pos->z };
-        float invLength = 1.0f / sqrtf(d.x * d.x + d.z * d.z + d.y * d.y);
-        Vec3_s00d0_c170 dir = { d.x * invLength, d.y * invLength, d.z * invLength };
-
-        Vec3_s00d0_c170 change = { mDirection.x - dir.x, mDirection.y - dir.y, mDirection.z - dir.z };
-        float turn = sqrtf(change.x * change.x + change.z * change.z + change.y * change.y);
-        if (turn > g_13eb960) {
-            Quat_s00d0_c170 q;
-            QuaternionFromDirections_s00d0_c170(&q, &mDirection, &dir);
-            float angle = acosf(q.w) * 2.0f;
-            Vec3_s00d0_c170 axis = { q.x, q.y, q.z };
-
-            const Vec3_s00d0_c170* p = mpNode->GetPosition();
-            float alignment = p->z * axis.z + p->y * axis.y + p->x * axis.x;
-            float half = (alignment > g_1485378) ? angle * g_1471064 : angle * g_13ec488;
-            float s = sinf(half);
-            float c = cosf(half);
-            Quat_s00d0_c170 spin = { s * g_169d5e4.x, s * g_169d5e4.y, s * g_169d5e4.z, c };
-
-            Quat_s00d0_c170 product;
-            Quat_s00d0_c170 rotated = *QuaternionMultiply_s00d0_c170(&product, &mRotation, &spin);
-            mpNode->SetRotation(&rotated);
-
-            const Vec3_s00d0_c170* now = mpNode->GetPosition();
-            bool turningInPlace = now->x == mLastPosition.x && now->y == mLastPosition.y && now->z == mLastPosition.z
-                && QuaternionDiffers_s00d0_c170(mpNode->GetRotation(), &mLastRotation);
-            if (turningInPlace) {
-                if (mSoundHandle == 0) {
-                    const Vec3_s00d0_c170* at = mpNode->GetPosition();
-                    mSoundHandle = GetRecorderState_s00d0_c170();
-                    Start3dSoundByName_s00d0_c170(0x729a551, mSoundHandle, at->x, at->y, at->z);
-                }
-            } else if (mSoundHandle != 0) {
-                PostSoundMessage_s00d0_c170(mSoundHandle, 0);
-                mSoundHandle = 0;
-            }
-            mLastRotation = *mpNode->GetRotation();
-            mLastPosition = *mpNode->GetPosition();
-        }
-        if (mpModelHolder != 0)
-            g_169dda0 = mpModelHolder->Query(0x2ee8eeb);
-    }
     return false;
 }
 }  // namespace SP

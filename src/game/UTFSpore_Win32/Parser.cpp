@@ -1880,7 +1880,7 @@ void cParser::ParseFile(const char* pPath)
 // @ 0x00842f50
 void cParser::ParseStream(EA::IO::IStream* pStream)
 {
-    if (!pStream || !(pStream->GetAccessFlags() & 1)) {
+    if (!pStream || !pStream->GetAccessFlags()) {
         mLastErrorString.assign("Bad input stream", "Bad input stream" + 16);
         char buf[16];
         ConstructError(buf, mLastErrorString.mpBegin);
@@ -2415,7 +2415,8 @@ void SubstituteParameters(cArguments* params, cArguments* values, cString8* text
             } while (i < params->NumArguments());
         }
         if (i == params->NumArguments()) {
-            cString8 msg("Unknown parameter: ", 0);
+            cString8 msg;
+            msg.append("Unknown parameter: ", "Unknown parameter: " + 19);
             unsigned totalLeft = text->size() - amp;
             unsigned lenLeft = start - amp;
             msg.append(text->mpBegin + amp, text->mpBegin + amp + (totalLeft < lenLeft ? totalLeft : lenLeft));

@@ -2,5 +2,3 @@ slices/s00d03860/s00d03860.cpp  ?FUN_00d03860@cRelationshipManager@SP@@QAEXII_N@
 slices/s00d03860/s00d03860.cpp  ?FUN_00d03f60@cRelationshipManager@SP@@QAEXXZ  00d03f60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00d03860/s00d03860.cpp  ?FUN_00d04080@cRelationshipManager@SP@@QAEXPAUtRelEntry@2@@Z  00d04080  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 slices/s00d03860/s00d03860.cpp  ?FUN_00d04210@cRelationshipManager@SP@@QAEXXZ  00d04210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00d03860/s00d03860.cpp  ?FUN_00d03e00@tRelMap@SP@@QAEXPBI0@Z  00d03e00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-slices/s00d03860/s00d03860.cpp  ?FUN_00d03a40@SP@@YAXPAUtRelSerializer@1@PAUtUIntVector@1@@Z  00d03a40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

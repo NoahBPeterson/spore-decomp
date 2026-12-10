@@ -7,9 +7,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const char* b);
 extern "C" __declspec(dllimport) int   __cdecl tolower(int);
-extern "C" __declspec(dllimport) int   __cdecl isspace(int);
-extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned n);
-extern "C" __declspec(dllimport) void* __cdecl memchr(const void* s, int c, unsigned n);
 extern "C" int   __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, void* args);   // 0x00938400
 extern "C" unsigned int __cdecl strlen(const char*);
 extern char gEmptyString[];
@@ -53,85 +50,10 @@ void __cdecl MakeCaseInsensitive(eastl::string8_s0084_0250* s)
     }
 }
 
-extern "C" void* __cdecl EASTL_allocator_allocate(unsigned n, const char* name, int, int, const char* file, int line); // 0x00f473a0
-extern "C" void  __cdecl EASTL_allocator_deallocate(void* p); // 0x00f47380
-extern "C" void* __cdecl FPStrCopy(void* dst, const void* src, unsigned n); // 0x011e0744
-extern char gEmptyStringCap[];  // 0x01667bad (gEmptyString + 1)
-static const char g_allocFile[] =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-static const char g_allocName[] = "ArgScript";
-
-// ArgScript's eastl::string8 as StringConvert sees it (out-of-line members, address in the comment).
-struct ArgString_8409f0 {
-    char*    mpBegin;
-    char*    mpEnd;
-    char*    mpCapacity;
-    unsigned mAllocator;
-    void CopyInit(const ArgString_8409f0& x);                 // 0x0057cb10, ret 4 (copy constructor)
-    ArgString_8409f0& erase(unsigned pos, unsigned n);        // 0x0061e200, ret 8
-    int  Find(const char* p, unsigned pos) const;             // 0x00838a60, ret 8
-    void RangeInitialize(unsigned n);                         // 0x00475ab0, ret 4
-};
-
-#pragma intrinsic(strlen)
-
-// Local temporary with the retail inline construction and destruction.
-struct StringConvertTemp {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    unsigned mAllocator;
-    ~StringConvertTemp()
-    {
-        if (mpCapacity - mpBegin > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
-    }
-};
-
 // @ 0x008409f0
-ArgString_8409f0* __cdecl StringConvert(ArgString_8409f0* out, ArgString_8409f0* in, const char* name)
+int __cdecl StringConvert(int* out, int* in, char* name)
 {
-    const char* srcBegin = in->mpBegin;
-    unsigned len = (unsigned)(in->mpEnd - srcBegin);
-    unsigned allocSize = len + 1;
-    StringConvertTemp temp;
-    temp.mpBegin = 0;
-    char* buffer;
-    if (allocSize > 1) {
-        buffer = (char*)EASTL_allocator_allocate(allocSize, g_allocName, 0, 0, g_allocFile, 0xd1);
-        temp.mpCapacity = buffer + allocSize;
-    } else {
-        buffer = gEmptyString;
-        temp.mpCapacity = gEmptyStringCap;
-    }
-    FPStrCopy(buffer, srcBegin, len);
-    temp.mpBegin = buffer;
-    temp.mpEnd = buffer + len;
-    *temp.mpEnd = 0;
-
-    if (name && strlen(name)) {
-        int index = ((ArgString_8409f0*)&temp)->Find(name, 0);
-        if (index == -1) {
-            if (in->mpBegin != in->mpEnd) {
-                *in->mpBegin = 0;
-                in->mpEnd = in->mpBegin;
-            }
-            out->CopyInit(*(ArgString_8409f0*)&temp);
-        } else {
-            in->erase(0, (unsigned)index + 1);
-            ((ArgString_8409f0*)&temp)->erase((unsigned)index, 0xffffffffu);
-            out->CopyInit(*(ArgString_8409f0*)&temp);
-        }
-    } else {
-        out->mpBegin = 0;
-        out->mpEnd = 0;
-        out->mpCapacity = 0;
-        out->RangeInitialize(allocSize);
-        FPStrCopy(out->mpBegin, buffer, len);
-        out->mpEnd = out->mpBegin + len;
-        *out->mpEnd = 0;
-    }
-    return out;
+    (void)out; (void)in; (void)name; return 0;
 }
 
 // @ 0x00840bb0
@@ -161,28 +83,7 @@ void __cdecl SprintfAppend(eastl::string8_s0084_0250* out, const char* fmt, ...)
 
 // @ 0x00840cc0
 void __cdecl MakeCaseInsensitiveChars(char* p, int* s)
-{
-    eastl::string8_s0084_0250* str = (eastl::string8_s0084_0250*)s;
-    unsigned len = (unsigned)strlen(p);
-
-    char* last = str->mpEnd;
-    unsigned current = (unsigned)(last - str->mpBegin);
-    if (len < current) {
-        char* newEnd = str->mpBegin + len;
-        if (newEnd != last) {
-            memmove(newEnd, last, (unsigned)(str->mpEnd - last) + 1);
-            str->mpEnd += newEnd - last;
-        }
-    } else if (len > current) {
-        str->resize(len - current, 0);
-    }
-
-    for (unsigned i = 0; i < (unsigned)(str->mpEnd - str->mpBegin); ++i, ++p) {
-        int c = *p;
-        char* dst = str->mpBegin + i;
-        *dst = (char)tolower(c);
-    }
-}
+{ (void)p; (void)s; }
 
 // @ 0x00840d50
 struct FArgs_s00840d50 {
@@ -297,104 +198,11 @@ float* __cdecl ParseRangedVector3(float* out, int* expr, int arg, float lo, floa
 }
 
 // @ 0x00840ec0
-bool __cdecl StripCommentsAndWhiteSpace(unsigned char* text, int* outArg, int* depth)
+bool __cdecl StripCommentsAndWhiteSpace(uint8* s, int* out, int* depth)
 {
-    eastl::string8_s0084_0250* out = (eastl::string8_s0084_0250*)outArg;
-    if (out->mpBegin != out->mpEnd) {
-        *out->mpBegin = 0;
-        out->mpEnd = out->mpBegin;
-    }
-
-    const char* p = (const char*)text;
-    const char* end = p + strlen(p);
-
-    if (!depth || *depth == 0) {
-        while (p < end) {
-            if (!isspace(*(const unsigned char*)p))
-                break;
-            ++p;
-        }
-        while (end > p && isspace(*(const unsigned char*)(end - 1)))
-            --end;
-    }
-
-    const char* search = p;
-    for (;;) {
-        const char* found = (const char*)memchr(search, '#', (unsigned)(end - search));
-        if (!found)
-            break;
-        const char* marker = found + 1;
-        if (marker == end) {
-            end = found;
-            break;
-        }
-        char kind = *marker;
-        if (kind == '<') {
-            if ((!depth || *depth == 0) && found > p)
-                out->append(p, found);
-            if (depth)
-                ++*depth;
-            search = marker;
-            continue;
-        }
-        if (kind != '>') {
-            end = found;
-            break;
-        }
-        if (depth) {
-            if (*depth == 0)
-                throw cError("'#>' without matching '#<'");
-            --*depth;
-            if (*depth == 0)
-                p = marker + 1;
-        }
-        search = marker;
-    }
-
-    if ((!depth || *depth == 0) && end != p)
-        out->append(p, end);
-
-    return out->mpBegin != out->mpEnd;
+    (void)s; (void)out; (void)depth; return false;
 }
-
-// retail's inline string destructor is all Output needs of a temporary message string
-struct OutputMessage_841000 {
-    char*    mpBegin;
-    char*    mpEnd;
-    char*    mpCapacity;
-    unsigned mAllocator;
-    void append_sprintf_va_list(const char* fmt, void* args);   // 0x00475930
-    ~OutputMessage_841000()
-    {
-        if (mpCapacity - mpBegin > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
-    }
-};
-extern char gOutputBuf[];  // 0x0164ff80
 
 // @ 0x00841000
 void __cdecl Output(int* expr, const char* fmt, ...)
-{
-    if (!expr)
-        return;
-
-    void* sink = ((void*(__thiscall*)(int*))(*(void***)expr)[0xc4 / 4])(expr);
-    if (!sink)
-        return;
-
-    char* args = (char*)&fmt + 4;
-    int written = Vsnprintf8(gOutputBuf, 0x400, fmt, args);
-
-    if ((unsigned)written < 0x400u) {
-        unsigned len = (unsigned)strlen(gOutputBuf);
-        ((void(__thiscall*)(void*, const char*, unsigned))(*(void***)sink)[0x38 / 4])(sink, gOutputBuf, len);
-    } else {
-        OutputMessage_841000 message;
-        message.mpBegin = gEmptyString;
-        message.mpCapacity = gEmptyStringCap;
-        message.mpEnd = gEmptyString;
-        message.append_sprintf_va_list(fmt, args);
-        ((void(__thiscall*)(void*, const char*, unsigned))(*(void***)sink)[0x38 / 4])(
-            sink, message.mpBegin, (unsigned)(message.mpEnd - message.mpBegin));
-    }
-}
+{ (void)expr; (void)fmt; }

@@ -1,1 +1,3 @@
 # va  diff-bytes  reason  (incomplete / approximate source; not counted as decompiled)
+01197550  -  685-byte function: only a stub
+01198420  -  asn1 primitive clear with a custom EAX input convention: only a stub

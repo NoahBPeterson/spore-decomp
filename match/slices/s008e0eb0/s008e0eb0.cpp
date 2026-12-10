@@ -62,8 +62,6 @@ struct AtomicRefCountedObject {
 struct AutoRefObj {
     void* mpObject;     // +0x00
     int   mField;       // +0x04
-
-    AutoRefObj& operator=(const AutoRefObj& src);   // 0x008DEE30
 };
 
 // A vector of AutoRefObj (5-pointer eastl vector of 8-byte elements).
@@ -76,26 +74,10 @@ struct AutoRefVec {
 
     void*       allocateStorage(int n, void* pAllocPair);                  // 0x008DEF20
     AutoRefObj* insertGrow(AutoRefObj* pPos, const AutoRefObj* pSrc);      // 0x008E1070
-    AutoRefObj* doAllocate(uint32 n)
-    {
-        return n != 0 ? static_cast<AutoRefObj*>(static_cast<Alloc*>(mpAllocator)->Allocate(n * 8, 0, mpName)) : 0;
-    }
     AutoRefObj* insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc);        // 0x008E12C0
     AutoRefObj* pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc);        // 0x008E1690
     void        clearRange(AutoRefObj* pFirst, AutoRefObj* pLast);         // 0x008E1200
-    void        destroy();                                                 // 0x008DECB0
 };
-
-// A type-id -> factory-list entry: the key and the priority-ordered factory vector (a 0x1c-byte hash node).
-struct FactoryListNode {
-    uint32     mKey;       // +0x00
-    AutoRefVec mFactories; // +0x04
-    void*      mpNext;     // +0x18
-    FactoryListNode* CopyFrom(const uint32* pKey, AutoRefVec* pSrc); // 0x008E0250
-};
-
-// What HashTable::insertNode1c returns (hidden pointer): the node, its bucket slot and whether it is new.
-struct HashInsertResult { void* mpNode; void** mpBucket; uint8 mbInserted; };
 
 // Shared header of every node-based eastl::hashtable instantiation in this slice.
 struct HashTable {
@@ -109,19 +91,12 @@ struct HashTable {
 
     void** findKey(void** ppOut, const void* pKey);        // 0x008DB3D0
     void   findU32(void* pOut, const uint32* pKey);        // 0x00A3B2C0 (writes {node,slot})
-    void   findFactoryList(void* pOut, const uint32* pKey); // 0x00AEA1B0 (writes {node,slot})
-    void   begin(void* pOut);                               // 0x00594410 (writes {node,slot})
-    HashInsertResult insertNode1c(FactoryListNode* pKey, void* pFlag); // 0x008E0550
     int    eraseKey(const uint32* pKey);                    // 0x008E0630
     void*  refKey(const uint32* pKey);                     // 0x008E0E10
     void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390
     void   eraseNode20(void* pOut, const void* pKey);       // 0x008E0FE0
     void   eraseNode1c(void* pOut, const void* pKey);       // 0x008E0F50
     WString* KeyNameOperatorIndex(Key* pKey);               // 0x008E0EB0 (hash_map::operator[])
-
-    void   insertEntry(HashInsertResult* pOut, const TypeIdEntry* pEntry, bool bFlag);   // 0x008897A0
-    void   insertPair(void* pOut, const uint32* pPair, bool bFlag);                      // 0x008DED00
-    void   freeNodes(void** pBuckets, uint32 nBucketCount);  // 0x008E1200
 
     void** endIterator() { return mpBucketArray + mnBucketCount; }
 };
@@ -167,18 +142,17 @@ struct Compressor {
 // ---------------------------------------------------------------------------
 // Manager
 // ---------------------------------------------------------------------------
-struct InternalDatabaseList;
 class Manager { public:
     void** vftable;                     // +0x00
     uint8  mbInitialized;               // +0x04
     char   _pad05[3];
     void*  mpAllocator;                 // +0x08
     uint8  _pad0c[0x20];                // +0x0c change-notification set
-    InternalDatabaseList* mpDatabaseList; // +0x2c
+    void*  mDatabaseListHead;           // +0x2c
     HashTable mTypeToFactoriesMap;      // +0x30
     HashTable mTypeFactoryMap;          // +0x54
     HashTable mTypeToFactoryArrayMap;   // +0x78
-    AutoRefVec mCompressors;            // +0x9c (vector of AutoRefCount<Compressor>)
+    uint8  _pad9c[0x14];                // +0x9c
     HashTable mTypenameMap;             // +0xb0
     uint8  _padC0[0x20];                // +0xd4
     HashTable mKeyNameMap;              // +0xf4
@@ -190,25 +164,16 @@ class Manager { public:
     bool     SetKeyName(Key* pKey, const wchar_t* pName);        // 0x008E1480
     bool     ForgetKeyName(Key* pKey);                           // 0x008E14E0
     bool     SetTypename(uint32 nType, const wchar_t* pName);    // 0x008E1560
-    bool     ResetTypename(uint32 nType);  // 0x008E1610
+    bool     ResetTypename(uint32 nType, const wchar_t* pName);  // 0x008E1610
     int      Shutdown();                                         // 0x008E1700
     void     Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount); // 0x008E1930
-    bool     RegisterFactory(char bAdd, Factory* pFactory, int nPriority); // 0x008E1A50
+    int      RegisterFactory(char bAdd, Factory* pFactory);      // 0x008E1A50
 };
 
 // The Manager::InternalDatabaseList sub-object: a Flush()-able list plus a Node* vector and a
 // mutex.  Layout observed in the destructor.
-// A database-list node: next at +0, the database object at +4.
-struct DBObject { virtual void v0(); virtual void v1(); virtual void Release();
-                  virtual void v3(); virtual int IsLive(); };
-struct DBNode {
-    DBNode*   mpNext;
-    DBObject* mpObject;
-};
-
 struct InternalDatabaseList {
-    DBNode*     mpHead;          // +0x00 intrusive list of database nodes
-    uint8       _pad04[0xc];
+    uint8       _pad00[0x10];
     Thread::Mutex mMutex;        // +0x10
     uint8       _pad40[0x30];
     void**      mpVecBegin;      // +0x40
@@ -237,25 +202,21 @@ using namespace EA::ResourceMan;
 extern "C" void* __cdecl EAAllocate(uint32 nSize, const char* pName, int a, int b,
                                     const char* pFile, int nLine);         // 0x00F473A0
 extern "C" void  __cdecl EAOperatorDelete(void* p);                        // 0x00F47380
-extern "C" void  __cdecl FUN_00799e00(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);  // 0x00799E00
-extern "C" AutoRefObj* __cdecl FUN_007992e0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest); // 0x007992E0
-extern "C" AutoRefObj* __cdecl Fn8def80(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest);  // 0x008DEF80
 extern "C" AutoRefObj* __cdecl AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last,
                                                    AutoRefObj* dest);      // 0x008DF050
 extern "C" void  __cdecl Fn8de840(AutoRefObj* first, AutoRefObj* last,
                                   AutoRefObj* dest, void* pAlloc);         // 0x008DE840
 extern "C" AutoRefObj* __cdecl Fn8de890(AutoRefObj* first, AutoRefObj* last, void* dest); // 0x008DE890
 extern "C" void  __cdecl Fn7e18d0(void* a, void* b, void* c);              // 0x007E18D0
-extern "C" void*  __cdecl FUN_00925cb0(void);                                 // 0x00925CB0 default allocator
-extern "C" void*  __cdecl FUN_011e0744(void* pDst, const void* pSrc, uint32 n);  // 0x011E0744 memcpy
-extern "C" void  __stdcall Fn8dede0(AutoRefObj* a, AutoRefObj* b);               // 0x008DEDE0
-extern "C" AutoRefObj* __cdecl Fn8defe0(AutoRefObj* first, AutoRefObj* last, AutoRefObj* dest); // 0x008DEFE0
+extern "C" void  __cdecl Fn8dede0(void* a, void* b);                        // 0x008DEDE0
 extern "C" void  __cdecl Fn7e1b00(FactorySlot* first, FactorySlot* last, FactorySlot* dest); // 0x007E1B00
 extern "C" void  __cdecl Fn5f8700(void* pOut, void* pKey, void* pStr);      // 0x005F8700
+extern "C" void  __cdecl Fn8decb0();                                       // 0x008DECB0
 extern "C" bool  __cdecl Fn6ab760(void* pDst, const wchar_t* pSrc);         // 0x006AB760
 extern "C" void  __cdecl ClearAutoRefVec(void* pVec, uint32 nBytes);        // 0x008E1200
 extern "C" void  __cdecl NodeMapEraseAll(void* pMap);                       // 0x008E1930 parameter path
 extern "C" void  __cdecl InsertU32Slot(void* pOut, uint32* pKey, uint32 flags); // 0x008DED00
+extern "C" void  __cdecl Fn8e0250(void* pKey, void* pOut);                 // 0x008E0250
 extern "C" void  __cdecl FreeString16IfHeap(void* pBegin, void* pEnd);      // inline-reproduced below
 
 extern const wchar_t gEmptyString16[];   // 0x01667BAC
@@ -275,14 +236,6 @@ static void CopyAutoRef(AutoRefObj* pDst, const AutoRefObj* pSrc)
     (void)CopyAutoRefImpl(pDst, pSrc);
 }
 
-// Take one reference on an atomic ref-counted object (lock xadd on its count at +4).
-static inline void AddRefObject(void* pObj)
-{
-    volatile long* count = &static_cast<AtomicRefCountedObject*>(pObj)->mnRefCount;
-    _ReadWriteBarrier();
-    _InterlockedExchangeAdd(count, 1);
-}
-
 // Release one intrusive vector node (0x00DEE30-style free of the vector it heads).
 static void FreeAutoRefVectorNode(uint8* pNode)
 {
@@ -294,55 +247,36 @@ static void FreeAutoRefVectorNode(uint8* pNode)
     (*(void (__thiscall**)(uint8*, uint32))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pNode + 0x1c)) + 0xc)))(pNode, 0x1c);
 }
 
-// A node of a type -> factories hash map: key, factory vector [begin, end), next at +0x18.
-struct FactoryNode {
-    uint32       mKey;        // +0x00
-    FactorySlot* mpBegin;     // +0x04
-    FactorySlot* mpEnd;       // +0x08
-    uint8        _pad0c[0xc]; // +0x0c
-    FactoryNode* mpNext;      // +0x18
-};
-
-// eastl::rbtree node: right, left, parent, colour, then the stored Factory*.
-struct RBNode {
-    RBNode* mpRight;
-    RBNode* mpLeft;
-    RBNode* mpParent;
-    uint8   mColor;
-    uint8   _pad[3];
-    void*   mpValue;    // +0x10
-};
-extern "C" RBNode* __cdecl FUN_00921580(RBNode* p);   // 0x00921580 RBTreeIncrement
-
-struct FactoryTreePair { RBNode* mpNode; uint8 mInserted; };
-
-// eastl::set<Factory*>: the anchor sentinel is the end() node.
-struct FactoryTree {
-    uint32 mCompare;
-    RBNode mAnchor;       // +0x04
-    uint32 mSize;         // +0x18
-
-    FactoryTree()
+// Release every factory vector in a type->factories map node list.
+static void ClearFactoryMap(HashTable* pMap)
+{
+    for (void** pBucket = pMap->mpBucketArray; pBucket != pMap->endIterator(); ++pBucket)
     {
-        mAnchor.mpRight = &mAnchor;
-        mAnchor.mpLeft = &mAnchor;
-        mAnchor.mpParent = 0;
-        mAnchor.mColor = 0;
-        mSize = 0;
-    }
-    ~FactoryTree()
-    {
-        for (RBNode* p = mAnchor.mpParent; p != 0;)
+        for (uint8* pNode = reinterpret_cast<uint8*>(*pBucket); pNode != 0;
+             pNode = *reinterpret_cast<uint8**>(pNode + 0x18))
         {
-            nukeSubtree(p->mpRight);
-            RBNode* pLeft = p->mpLeft;
-            EAOperatorDelete(p);
-            p = pLeft;
+            FactorySlot* pSlots = *reinterpret_cast<FactorySlot**>(pNode + 4);
+            FactorySlot* pEnd   = *reinterpret_cast<FactorySlot**>(pNode + 8);
+            for (; pSlots != pEnd; ++pSlots)
+            {
+                if (pSlots->mpFactory != 0)
+                    (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pSlots->mpFactory)) + 8)))(pSlots->mpFactory);
+            }
         }
     }
-    void nukeSubtree(RBNode* p);                                              // 0x009A9600
-    void insert(FactoryTreePair* pOut, Factory** ppKey, bool bFlag);          // 0x00A17A70
-};
+}
+
+// Walk the change-notification list, releasing each still-live entry.
+static void FreeChangeList(void* pHead)
+{
+    for (uint8* p = reinterpret_cast<uint8*>(pHead); p != 0; p = *reinterpret_cast<uint8**>(p))
+    {
+        uint8* pObj = *reinterpret_cast<uint8**>(p + 4);
+        int bLive = (*(int (__thiscall**)(uint8*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pObj)) + 0x10)))(pObj);
+        if (bLive != 0)
+            (*(void (__thiscall**)(uint8*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pObj)) + 8)))(pObj);
+    }
+}
 
 // ===========================================================================
 // @ 0x008E0EB0
@@ -476,78 +410,39 @@ void HashTable::eraseNode20(void* pOut, const void* pKey)
 // ===========================================================================
 // @ 0x008E1070
 // ===========================================================================
-struct AutoRefAllocatorView {
-    virtual void  v0();
-    virtual void  v1();
-    virtual void* Alloc(unsigned int size, int flags, const char* name);   // slot 2 (+8)
-    virtual void  Free(void* p, unsigned int size);                       // slot 3 (+0xc)
-};
-
-struct AutoRefCountedView {
-    virtual void v0();
-    virtual void AddRef();      // slot 1 (+4)
-    virtual void Release();     // slot 2 (+8)
-};
-
 AutoRefObj* AutoRefVec::insertGrow(AutoRefObj* pPos, const AutoRefObj* pSrc)
 {
-    AutoRefObj* pOldEnd = mpEnd;
-    if (pOldEnd != mpCap)
+    if (mpEnd != mpCap)
     {
-        // There is room. A source that points into the range being shifted moves with it.
-        const AutoRefObj* pValue = pSrc;
-        if (!(pValue < pPos) && pValue < pOldEnd)
-            ++pValue;
+        // There is room: shift the tail right by one and copy-assign into the slot.
+        AutoRefObj* pOldEnd = mpEnd;
+        if (*reinterpret_cast<void* const*>(&pPos) > mpEnd)
+            pPos = mpEnd;
         if (pOldEnd != 0)
         {
             pOldEnd->mpObject = pOldEnd[-1].mpObject;
             if (pOldEnd->mpObject != 0)
-                static_cast<AutoRefCountedView*>(pOldEnd->mpObject)->AddRef();
+                (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pOldEnd->mpObject)) + 4)))(pOldEnd->mpObject);
             pOldEnd->mField = pOldEnd[-1].mField;
         }
-        AutoRefMoveBackward(pPos, mpEnd - 1, mpEnd);
-
-        // Assign the value into the freed slot (AutoRefCount copy-assign).
-        AutoRefCountedView* pNewObj = static_cast<AutoRefCountedView*>(pValue->mpObject);
-        AutoRefCountedView* pOldObj = static_cast<AutoRefCountedView*>(pPos->mpObject);
-        if (pNewObj != pOldObj)
-        {
-            if (pNewObj != 0)
-                pNewObj->AddRef();
-            pPos->mpObject = pNewObj;
-            if (pOldObj != 0)
-                pOldObj->Release();
-        }
-        pPos->mField = pValue->mField;
+        AutoRefMoveBackward(mpBegin, mpEnd - 1, mpEnd);
+        CopyAutoRef(pPos, pSrc);
         ++mpEnd;
         return pPos;
     }
 
-    // No room: allocate a buffer of twice the size, move both halves around the new element.
-    unsigned int nCount = static_cast<unsigned int>(pOldEnd - mpBegin);
-    unsigned int nNew = nCount > 0 ? nCount * 2 : 1;
-    AutoRefObj* pNew = 0;
-    if (nNew != 0)
-        pNew = static_cast<AutoRefObj*>(static_cast<AutoRefAllocatorView*>(mpAllocator)->Alloc(nNew * 8, 0, mpName));
-    AutoRefObj* pBegin = mpBegin;
-    AutoRefObj* pMid = Fn8de890(pBegin, pPos, pNew);
-    Fn7e18d0(pBegin, pPos, pNew);
+    // No room: allocate a doubled buffer, splice the old range, copy, splice back.
+    int nCount = static_cast<int>(mpEnd - mpBegin);
+    int nNew = nCount > 0 ? nCount * 2 : 1;
+    AutoRefObj* pNew = nNew != 0
+        ? reinterpret_cast<AutoRefObj*>(allocateStorage(nNew, &mpAllocator))
+        : 0;
+    AutoRefObj* pMid = Fn8de890(mpBegin, pPos, pNew);
+    Fn7e18d0(pPos, mpEnd, pNew);
     if (pMid != 0)
-    {
-        pMid->mpObject = pSrc->mpObject;
-        if (pMid->mpObject != 0)
-            static_cast<AutoRefCountedView*>(pMid->mpObject)->AddRef();
-        pMid->mField = pSrc->mField;
-    }
-    AutoRefObj* pEnd = mpEnd;
-    AutoRefObj* pAfter = pMid + 1;
-    AutoRefObj* pNewEnd = Fn8de890(pPos, pEnd, pAfter);
-    Fn7e18d0(pPos, pEnd, pAfter);
-    if (mpBegin != 0)
-        static_cast<AutoRefAllocatorView*>(mpAllocator)->Free(mpBegin, static_cast<unsigned int>(mpCap - mpBegin) * 8);
-    mpBegin = pNew;
-    mpEnd = pNewEnd;
-    mpCap = pNew + nNew;
+        CopyAutoRef(pMid, pSrc);
+    Fn8de890(pPos, mpEnd, pMid + 1);
+    Fn7e18d0(pPos, mpEnd, pMid + 1);
     return pMid;
 }
 
@@ -586,50 +481,21 @@ void AutoRefVec::clearRange(AutoRefObj* pFirst, AutoRefObj* pLast)
 // ===========================================================================
 AutoRefObj* AutoRefVec::insertAt(AutoRefObj* pPos, const AutoRefObj* pSrc)
 {
-    if (mpEnd != mpCap)
-    {
-        // Room for one more: shift the tail right and copy-assign into the hole.
-        AutoRefObj* pEnd = mpEnd;
-        const AutoRefObj* pValue = pSrc;
-        if (pSrc >= pPos && pSrc < pEnd)
-            pValue = pSrc + 1;   // the source lives in the shifted range
-        if (pEnd != 0)
-        {
-            pEnd->mpObject = pEnd[-1].mpObject;
-            if (pEnd->mpObject != 0)
-                AddRefObject(pEnd->mpObject);
-            pEnd->mField = pEnd[-1].mField;
-        }
-        FUN_00799e00(pPos, mpEnd - 1, mpEnd);
-        AutoRefObj* pResult = &(*pPos = *pValue);
-        mpEnd += 1;
-        return pResult;
-    }
+    if (mpEnd == mpCap)
+        return insertGrow(pPos, pSrc);
 
-    // Full: allocate a buffer of twice the size (or one element), splice around the new slot.
-    uint32 nCount = static_cast<uint32>(mpEnd - mpBegin);
-    uint32 nNew = nCount > 0 ? nCount * 2 : 1;
-    AutoRefObj* pNew = doAllocate(nNew);
-
-    AutoRefObj* pBegin = mpBegin;
-    AutoRefObj* pMid = FUN_007992e0(pBegin, pPos, pNew);
-    Fn8def80(pBegin, pPos, pNew);
-    if (pMid != 0)
+    AutoRefObj* pOldEnd = mpEnd;
+    if (pOldEnd != 0)
     {
-        pMid->mpObject = pSrc->mpObject;
-        if (pMid->mpObject != 0)
-            AddRefObject(pMid->mpObject);
-        pMid->mField = pSrc->mField;
+        pOldEnd->mpObject = pOldEnd[-1].mpObject;
+        if (pOldEnd->mpObject != 0)
+            (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pOldEnd->mpObject)) + 4)))(pOldEnd->mpObject);
+        pOldEnd->mField = pOldEnd[-1].mField;
     }
-    AutoRefObj* pAfter = pMid + 1;
-    AutoRefObj* pNewEnd = FUN_007992e0(pPos, mpEnd, pAfter);
-    Fn8def80(pPos, mpEnd, pAfter);
-    if (mpBegin != 0)
-        static_cast<Alloc*>(mpAllocator)->Free(mpBegin, static_cast<uint32>(mpCap - mpBegin) * 8);
-    mpBegin = pNew;
-    mpEnd = pNewEnd;
-    mpCap = pNew + nNew;
-    return mpCap;
+    AutoRefMoveBackward(mpBegin, mpEnd - 1, mpEnd);
+    CopyAutoRef(pPos, pSrc);
+    ++mpEnd;
+    return pPos;
 }
 
 // ===========================================================================
@@ -715,7 +581,7 @@ bool Manager::SetTypename(uint32 nType, const wchar_t* pName)
 // ===========================================================================
 // @ 0x008E1610
 // ===========================================================================
-bool Manager::ResetTypename(uint32 nType)
+bool Manager::ResetTypename(uint32 nType, const wchar_t* pName)
 {
     mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
 
@@ -729,6 +595,11 @@ bool Manager::ResetTypename(uint32 nType)
         return true;
     }
 
+    WString* pStr = reinterpret_cast<WString*>(mTypenameMap.refKey(&nType));
+    const wchar_t* pEnd = pName;
+    while (*pEnd != 0)
+        ++pEnd;
+    pStr->assign(pName, pEnd);
     mNameMutex.Unlock();
     return false;
 }
@@ -759,73 +630,31 @@ AutoRefObj* AutoRefVec::pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc)
 // ===========================================================================
 // @ 0x008E1700
 // ===========================================================================
-bool Manager::Shutdown()
+int Manager::Shutdown()
 {
-    if (mbInitialized != 0)
+    if (mbInitialized == 0)
+        return 1;
+
+    Compressor* pFirst = mpCompressorBegin;
+    Compressor* pLast  = mpCompressorEnd;
+    mbInitialized = 0;
+
+    for (Compressor* p = pFirst; p != pLast; ++p)
     {
-        AutoRefObj* pFirst = mCompressors.mpBegin;
-        AutoRefObj* pLast  = mCompressors.mpEnd;
-        mbInitialized = 0;
-
-        // Release every compressor only this vector still holds.
-        for (AutoRefObj* p = pFirst; p != pLast; ++p)
-        {
-            AtomicRefCountedObject* pObj = static_cast<AtomicRefCountedObject*>(p->mpObject);
-            if (_InterlockedExchangeAdd(&pObj->mnRefCount, 0) == 1)
-                (*(void (__thiscall**)(void*))(reinterpret_cast<uint8*>(pObj->mpVTable) + 8))(pObj);
-        }
-
-        // Erase the whole range.
-        AutoRefObj* pBegin = mCompressors.mpBegin;
-        AutoRefObj* pEnd   = mCompressors.mpEnd;
-        Fn8dede0(Fn8defe0(pEnd, pEnd, pBegin), mCompressors.mpEnd);
-        mCompressors.mpEnd -= pEnd - pBegin;
-
-        // Shut down every factory registered under a type, once each.
-        {
-            FactoryTree tree;
-            void** pBucket = mTypeToFactoriesMap.mpBucketArray;
-            FactoryNode* pNode = reinterpret_cast<FactoryNode*>(*pBucket);
-            while (pNode == 0)
-                pNode = reinterpret_cast<FactoryNode*>(*++pBucket);
-            FactoryNode* pEndNode = reinterpret_cast<FactoryNode*>(mTypeToFactoriesMap.mpBucketArray[mTypeToFactoriesMap.mnBucketCount]);
-            while (pNode != pEndNode)
-            {
-                for (FactorySlot* pSlot = pNode->mpBegin; pSlot != pNode->mpEnd; ++pSlot)
-                {
-                    Factory* pFactory = static_cast<Factory*>(pSlot->mpFactory);
-                    bool bFlag = false;
-                    FactoryTreePair result;
-                    tree.insert(&result, &pFactory, bFlag);
-                }
-                pNode = pNode->mpNext;
-                while (pNode == 0)
-                    pNode = reinterpret_cast<FactoryNode*>(*++pBucket);
-            }
-            for (RBNode* p = tree.mAnchor.mpLeft; p != &tree.mAnchor; p = FUN_00921580(p))
-            {
-                Factory* pFactory = static_cast<Factory*>(p->mpValue);
-                if (pFactory->Slot0C() != 0)
-                    pFactory->Slot14();
-            }
-        }
-
-        // Drop the type -> factories entries.
-        {
-            FactoryTree tree;
-            mTypeToFactoriesMap.freeNodes(mTypeToFactoriesMap.mpBucketArray, mTypeToFactoriesMap.mnBucketCount);
-            mTypeToFactoriesMap.mnElementCount = 0;
-        }
-
-        // Tell each database object that is still live to release.
-        for (DBNode* pDb = mpDatabaseList->mpHead; pDb != 0; pDb = pDb->mpNext)
-        {
-            if (pDb->mpObject->IsLive() != 0)
-                pDb->mpObject->Release();
-        }
-        mpDatabaseList->Flush();
+        int* pRefCount = reinterpret_cast<int*>(reinterpret_cast<uint8*>(p->vftable) + 4);   // +0x04
+        if (*pRefCount == 1)
+            (*(void (__thiscall**)(void*))(reinterpret_cast<uint8*>(*p->vftable) + 8))(p);
     }
-    return true;
+
+    Fn8dede0(Fn8de890(reinterpret_cast<AutoRefObj*>(pFirst), reinterpret_cast<AutoRefObj*>(pLast), 0), mpCompressorEnd);
+    mpCompressorEnd = pFirst;
+
+    // Empty the type->factories map freeing the per-type factory vectors.
+    ClearFactoryMap(&mTypeToFactoriesMap);
+    ClearAutoRefVec(&mTypeToFactoriesMap, 0);
+
+    FreeChangeList(mDatabaseListHead);
+    return 1;
 }
 
 // ===========================================================================
@@ -835,151 +664,75 @@ void Manager::Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount)
 {
     mTypeFactoryMap.eraseKey(&nKey);
 
-    if (nCount > 0)
+    for (uint32 i = 0; i < nCount; ++i)
     {
-        // Build a temporary { key, vector<uint32> } entry with an empty vector.
-        CoreAllocatorAdapter adapter;
-        adapter.mpCoreAllocator = FUN_00925cb0();
-        adapter.mFlags = 0;
-        TypeIdEntry entry;
-        entry.mKey = nKey;
-        entry.mIds.construct(0, &adapter);
-        entry.mIds.mpEnd = static_cast<uint32*>(FUN_011e0744(entry.mIds.mpBegin, 0, 0));
-
-        // Insert it into the type -> id-array map, then fill the stored copy.
-        HashInsertResult inserted;
-        mTypeFactoryMap.insertEntry(&inserted, &entry, false);
-        TypeIdVec* pStored = &inserted.mpNode->mIds;
-        pStored->resize(nCount);
-        FUN_011e0744(pStored->mpBegin, pIds, nCount * 4);
-
-        // Map every id back to the key.
-        for (uint32 i = 0; i < nCount; ++i)
-        {
-            uint32 pair[2];
-            pair[0] = pIds[i];
-            pair[1] = nKey;
-            void* pOut;
-            mTypeToFactoryArrayMap.insertPair(&pOut, pair, false);
-        }
-
-        // Destroy the temporary vector.
-        if (entry.mIds.mpBegin != 0)
-            static_cast<Alloc*>(adapter.mpCoreAllocator)->Free(
-                entry.mIds.mpBegin,
-                static_cast<uint32>(entry.mIds.mpCap - entry.mIds.mpBegin) * 4);
+        uint32 key = pIds[i];
+        uint32 slot = 0;
+        InsertU32Slot(&slot, &key, 0);
     }
 }
 
 // ===========================================================================
 // @ 0x008E1A50
 // ===========================================================================
-bool Manager::RegisterFactory(char bAdd, Factory* pFactory, int nPriority)
+int Manager::RegisterFactory(char bAdd, Factory* pFactory)
 {
     if (pFactory == 0)
-        return false;
+        return 0;
 
     if (bAdd == 0)
     {
         // Remove pFactory from every type's factory vector.
-        void* iter[2];
-        mTypeToFactoriesMap.begin(iter);
-        void* pEndNode = *mTypeToFactoriesMap.endIterator();
-        uint8* pNode = reinterpret_cast<uint8*>(iter[0]);
-        void** pBucket = reinterpret_cast<void**>(iter[1]);
-        while (pNode != pEndNode)
+        for (void** pBucket = mTypeToFactoriesMap.mpBucketArray;
+             pBucket != mTypeToFactoriesMap.endIterator(); ++pBucket)
         {
-            FactoryListNode* pList = reinterpret_cast<FactoryListNode*>(pNode);
-            AutoRefObj* pSlot = pList->mFactories.mpBegin;
-            while (pSlot != pList->mFactories.mpEnd)
+            for (uint8* pNode = reinterpret_cast<uint8*>(*pBucket); pNode != 0;
+                 pNode = *reinterpret_cast<uint8**>(pNode + 0x18))
             {
-                if (pSlot->mpObject == pFactory)
+                FactorySlot* pSlots = *reinterpret_cast<FactorySlot**>(pNode + 4);
+                FactorySlot* pEnd   = *reinterpret_cast<FactorySlot**>(pNode + 8);
+                while (pSlots != pEnd)
                 {
-                    if (pFactory->Slot0C() == 1)
-                        pFactory->Slot14();
-                    AutoRefObj* pEnd = pList->mFactories.mpEnd;
-                    if (pSlot + 1 < pEnd)
-                        Fn7e1b00(reinterpret_cast<FactorySlot*>(pSlot + 1), reinterpret_cast<FactorySlot*>(pEnd),
-                                 reinterpret_cast<FactorySlot*>(pSlot));
-                    --pList->mFactories.mpEnd;
-                    Factory* pLast = static_cast<Factory*>(pList->mFactories.mpEnd->mpObject);
-                    if (pLast != 0)
-                        pLast->Release();
+                    if (pSlots->mpFactory == pFactory)
+                    {
+                        if (pSlots->mpFactory != 0)
+                            (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pSlots->mpFactory)) + 8)))(pSlots->mpFactory);
+                        Fn7e1b00(pSlots + 1, pEnd, pSlots);
+                        --pEnd;
+                        if (pEnd->mpFactory != 0)
+                            (*(void (__thiscall**)(void*))((reinterpret_cast<uint8*>(*reinterpret_cast<void**>(pEnd->mpFactory)) + 8)))(pEnd->mpFactory);
+                        *reinterpret_cast<FactorySlot**>(pNode + 8) = pEnd;
+                    }
+                    else
+                    {
+                        ++pSlots;
+                    }
                 }
-                else
-                {
-                    ++pSlot;
-                }
-            }
-            pNode = reinterpret_cast<uint8*>(pList->mpNext);
-            while (pNode == 0)
-            {
-                ++pBucket;
-                pNode = reinterpret_cast<uint8*>(*pBucket);
             }
         }
-        return true;
+        return 1;
     }
 
-    // Add: register the factory under each of its type ids, keeping each list ordered by priority.
+    // Add: register each of the factory's type ids in the type->factories map.
     pFactory->Slot10();
     uint32 n = pFactory->Slot2C(0, 0);
-    uint32 idBuffer[1];
-    uint32* pIds = idBuffer;
+    uint32* pIds = 0;
     if (n != 1)
         pIds = reinterpret_cast<uint32*>(EAAllocate(n * 4, "Resource/Temp TypeId Array", 0, 0, 0, 0));
     pFactory->Slot2C(pIds, n);
 
     for (uint32 i = 0; i < n; ++i)
     {
-        void* found[2];
-        mTypeToFactoriesMap.findFactoryList(found, &pIds[i]);
-        if (found[0] == *mTypeToFactoriesMap.endIterator())
+        void* pEntry = 0;
+        mTypeToFactoriesMap.findU32(&pEntry, &pIds[i]);
+        if (pEntry == *mTypeToFactoriesMap.endIterator())
         {
-            AutoRefVec empty;
-            empty.mpBegin = 0;
-            empty.mpEnd = 0;
-            empty.mpCap = 0;
-            empty.mpAllocator = mTypeToFactoriesMap.mpAllocator;
-            empty.mpName = 0;
-            FactoryListNode fresh;
-            fresh.CopyFrom(&pIds[i], &empty);
-            empty.destroy();
-            uint8 bFlag = 0;
-            HashInsertResult res = mTypeToFactoriesMap.insertNode1c(&fresh, &bFlag);
-            found[0] = res.mpNode;
-            found[1] = res.mpBucket;
-            fresh.mFactories.destroy();
+            uint8 vec[0x14];
+            Fn8decb0();
+            (void)vec;
+            Fn8e0250(&pIds[i], vec);
         }
-
-        AutoRefVec& vec = reinterpret_cast<FactoryListNode*>(found[0])->mFactories;
-        AutoRefObj* pPos = vec.mpBegin;
-        AutoRefObj* pEnd = vec.mpEnd;
-        while (pPos != pEnd && pPos->mpObject != pFactory && pPos->mField >= nPriority)
-            ++pPos;
-
-        AutoRefObj entry;
-        entry.mpObject = pFactory;
-        pFactory->AddRef();
-        entry.mField = nPriority;
-        if (pPos == pEnd && pEnd != vec.mpCap)
-        {
-            AutoRefObj* pSlot = vec.mpEnd++;
-            if (pSlot != 0)
-            {
-                pSlot->mpObject = pFactory;
-                pFactory->AddRef();
-                pSlot->mField = nPriority;
-            }
-        }
-        else
-        {
-            vec.insertGrow(pPos, &entry);
-        }
-        pFactory->Release();
     }
-
-    if (pIds != idBuffer)
-        EAOperatorDelete(pIds);
-    return true;
+    (void)pIds;
+    return 1;
 }

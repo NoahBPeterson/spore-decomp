@@ -341,29 +341,14 @@ void* __cdecl FUN_00ba70a0();                        // 0x00ba70a0
 void  __cdecl FUN_00e39ab0(u32, int, void*, void*, void*);
 void* __cdecl FUN_00fd9c60(int);                     // 0x00fd9c60
 void  __cdecl FUN_00fde3e0(void*);                   // TransitionFromPlanetToSolar
-struct cSpeciesProfileX {                            // the species profile GetProfile returns
-    uint8_t mPad_000[0x57c];                         // +0x000
-    int     mKind;                                   // +0x57c
-};
-struct cSpeciesKeyX {
-    cSpeciesProfileX* FUN_004df550();                // 0x004df550 (GetProfile, ecx = the key object)
-};
-cSpeciesKeyX* __stdcall FUN_00401090(int*);          // 0x00401090 (GetSetting9)
+void* __cdecl FUN_00401090(int*);                    // GetSetting9
+void* __cdecl FUN_004df550(void*);                   // GetProfile
 void* __cdecl FUN_01041d30(void*);                   // 0x01041d30
-struct cAnimalSpeciesManagerX {
-    void* FUN_00ac10a0(void* pHandle);               // 0x00ac10a0
-};
-cAnimalSpeciesManagerX* __cdecl FUN_00b3d450();      // 0x00b3d450
-struct cPlanetClsX {
-    void  FUN_00c74730(int* pKey, int* pOut);        // 0x00c74730
-    void* FUN_008414c0();                            // 0x008414c0
-};
-struct cPlanetClsHelperX {
-    void FUN_00c7ed00(int* pKey, int* pOut);         // 0x00c7ed00
-};
-void* __cdecl FUN_00ac0d80(void*, void*, void*);     // 0x00ac0d80 (eastl::find)
-struct cSPGameDataUFO_s0100_77e0;
-cSPGameDataUFO_s0100_77e0** __cdecl FUN_006782c0(cSPGameDataUFO_s0100_77e0** first, cSPGameDataUFO_s0100_77e0** last, cSPGameDataUFO_s0100_77e0** dest);   // 0x006782c0 (CopyImpl::do_copy)
+void* __cdecl FUN_00ac10a0(void*);                   // 0x00ac10a0
+void* __cdecl FUN_008414c0(void);                    // 0x008414c0
+void* __cdecl FUN_00c74730(void*, void*);            // 0x00c74730
+void* __cdecl FUN_00c7ed00(void*, void*);            // 0x00c7ed00
+void* __cdecl FUN_00ac0d80(void*, void*, void*, void*); // eastl::find
 void* __cdecl FUN_0067de90(int, void*);              // 0x0067de90
 void* __cdecl FUN_007ec160(int, void*);              // 0x007ec160
 void* __cdecl FUN_00b67740(void*);                   // 0x00b67740
@@ -420,7 +405,7 @@ struct SimGame {
     bool  f53c0(int msg, int* p);
 };
 void  __stdcall f50d0(int param);
-void __stdcall f4fc0(int* key);
+void  f4fc0(int* key);
 bool  f53a0();
 // ---- items of slice s01004bb0 end
 
@@ -2636,35 +2621,35 @@ void BlowUpPlanet()
 }  // namespace SP
 
 // @ 0x01004fc0
-void __stdcall f4fc0(int* key)
+void f4fc0(int* key)
 {
     void* rec = FUN_010212a0();
     if (!rec) return;
     int begin = *(int*)((char*)rec + 0xd0);
     int end = *(int*)((char*)rec + 0xd4);
-    if (FUN_00ac0d80((void*)begin, (void*)end, key) == (void*)end) return;
-    cSpeciesProfileX* prof = FUN_00401090(key)->FUN_004df550();
+    if (FUN_00ac0d80((void*)begin, (void*)end, key, 0) == (void*)end) return;
+    void* prof = FUN_004df550(FUN_00401090(key));
     if (!prof) return;
-    if (prof->mKind != (int)0x9ea3031a) return;
+    if (*(int*)((char*)prof + 0x57c) != (int)0x9ea3031a) return;
     void* h = FUN_01041d30(prof);
-    int found[3] = { 0, 0, 0 };
-    cAnimalSpeciesManagerX* mgr = FUN_00b3d450();
-    void* n = 0;
+    int lc = 0, l8 = 0, l4 = 0;
+    void* unused = SP::AnimalSpeciesManager();
+    (void)unused;
     for (;;) {
-        if (found[0] != 0 && (found[0] != key[0] || found[1] != key[1] || found[2] != key[2])) break;
-        n = mgr->FUN_00ac10a0(h);
+        if (lc != 0 && (lc != key[0] || l8 != key[1] || l4 != key[2])) break;
+        void* n = FUN_00ac10a0(h);
         if (!n) return;
-        found[0] = *(int*)((char*)n + 0x504);
-        found[1] = *(int*)((char*)n + 0x508);
-        found[2] = *(int*)((char*)n + 0x50c);
+        lc = *(int*)((char*)n + 0x504);
+        l8 = *(int*)((char*)n + 0x508);
+        l4 = *(int*)((char*)n + 0x50c);
     }
-    if (!n) return;
-    cPlanetClsX* planet = (cPlanetClsX*)FUN_01021260();
+    void* planet = FUN_01021260();
     if (!planet) return;
-    planet->FUN_00c74730(key, found);
-    cPlanetClsHelperX* x = (cPlanetClsHelperX*)planet->FUN_008414c0();
+    FUN_00c74730(planet, key);
+    void* x = FUN_008414c0();
     if (!x) return;
-    x->FUN_00c7ed00(key, found);
+    FUN_00c7ed00(x, key);
+    (void)begin; (void)end;
 }
 
 // @ 0x010050d0
@@ -2702,69 +2687,18 @@ void cSPSimulatorSpaceGame::InitMiniMap()
     E(nouns)->FUN_00b22960();
 }
 
-struct cTelemetryRecord_s01005180 {          // one telemetry record: a vector of ints behind +0x0c
-    u8   mPad00[0x0c];
-    int* mpData;                              // +0x0c
-    void Resize(u32 nCount);                  // 0x007eb820
-};
-struct cTelemetryStream_s01005180 {
-    cTelemetryRecord_s01005180* AddRecord();  // 0x007ec160
-};
-struct cStarTableCount_s01005180 {            // the star table behind the game's +0x30: begin/end of the star list
-    u8   mPad00[0x2c];
-    u32* mpStarsBegin;                        // +0x2c
-    u32* mpStarsEnd;                          // +0x30
-};
-struct cEmpireColor_s01005180 {
-    void* GetColor(void* pOut);               // 0x00c32cd0
-};
-struct cPlayerEmpire_s01005180 {
-    int GetPoliticalState();                  // 0x00c30cb0
-};
-struct cCivCities_s01005180 {
-    u32 GetAvatar();                          // 0x00b1fdb0
-    float* GetCities();                       // 0x005c65e0
-};
-struct cStarMgr_s01005180 {
-    cEmpireColor_s01005180* GetEmpireByID(u32 nId);   // 0x00ba9370
-};
-cTelemetryStream_s01005180* __stdcall FUN_0067de90(int nKind, int nParam);     // 0x0067de90
-u32 __cdecl FUN_00458a40(void* pColor);                                          // 0x00458a40 SP::ColorRGBToU32
-extern "C" __int64 __cdecl FUN_011e0970(u32 nLow, u32 nHigh, u32 nDivLow, u32 nDivHigh);   // 0x011e0970 _aulldiv
-
-struct cCoord3_s01005180 { float mX, mY, mZ; };
-struct cTelemetryPosition_s01005180 { float mLead; cCoord3_s01005180 mCoord; };   // the lead word and the three coordinates
-
 // @ 0x01005180
 void* cSPSimulatorSpaceGame::f5180(int param)
 {
-    cTelemetryRecord_s01005180* pRecord = FUN_0067de90(4, param)->AddRecord();
-    if (pRecord) {
-        pRecord->Resize(7);
-        unsigned __int64 nTime = ((H00b3d380*)FUN_00b3d380())->FUN_00b316c0();
-        pRecord->mpData[0] = (int)(nTime / 1000);
-        cStarTableCount_s01005180* pTable = (cStarTableCount_s01005180*)mpObj30;
-        pRecord->mpData[1] = (int)(pTable->mpStarsEnd - pTable->mpStarsBegin);
-        pRecord->mpData[2] = ((cPlayerEmpire_s01005180*)FUN_01021300())->GetPoliticalState();
-
-        float pos[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        u32 nColor = 0;
-        cCivCities_s01005180* pCiv = (cCivCities_s01005180*)FUN_01021240();
-        if (pCiv) {
-            cEmpireColor_s01005180* pEmpire = ((cStarMgr_s01005180*)SP::StarManager())->GetEmpireByID(pCiv->GetAvatar());
-            *(cCoord3_s01005180*)&pos[1] = *(cCoord3_s01005180*)pCiv->GetCities();
-            if (pEmpire) {
-                float color[4];
-                nColor = FUN_00458a40(pEmpire->GetColor(color));
-            }
-        }
-        ((float*)pRecord->mpData)[3] = pos[0];
-        ((float*)pRecord->mpData)[4] = pos[1];
-        ((float*)pRecord->mpData)[5] = pos[2];
-        ((float*)pRecord->mpData)[5] = pos[2];
-        pRecord->mpData[6] = (int)nColor;
-    }
-    return pRecord;
+    char* s = (char*)this;
+    FUN_0067de90(4, (void*)param);
+    void* esi = (void*)FUN_007ec160(4, (void*)param);
+    if (!esi) return 0;
+    ((void(__thiscall*)(void*, int))VTP(esi)[0])(esi, 7);
+    void* tm = FUN_00b3d380();
+    unsigned __int64 t = FUN_00b316c0();
+    (void)t;
+    return esi;
 }
 
 // @ 0x010052d0
@@ -3977,8 +3911,8 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromGalaxyToSolar()
         /* shared erase/release tail (LAB_01007b79) */
         if (!ufo->IsDestroyed())
             DestroyCreature((cCreatureData*)ufo, 0);
-        if (nxt < self->mUFOsEnd)
-            FUN_006782c0(nxt, self->mUFOsEnd, cur);
+        for (cSPGameDataUFO_s0100_77e0** d = cur, ** s = nxt; s != self->mUFOsEnd; ++s)
+            *d++ = *s;
         self->mUFOsEnd -= 1;
         cSPGameDataUFO_s0100_77e0* tail = *self->mUFOsEnd;
         if (tail)
@@ -4208,9 +4142,9 @@ void cSPSimulatorSpaceGame_s0100_77e0::UpdateChasingUFOs(unsigned int param)
                 if (dist >= kNearTargetDist)
                     break;                       // too far, leave as is
                 if (ufo->mp75c == 0) {
-                    float pdist = (float)sqrt((double)ufo->mTargetPos750.x * (double)ufo->mTargetPos750.x
-                                             + (double)ufo->mTargetPos750.y * (double)ufo->mTargetPos750.y
-                                             + (double)ufo->mTargetPos750.z * (double)ufo->mTargetPos750.z);
+                    float pdist = (float)sqrt((double)ufo->mPos718.x * (double)ufo->mPos718.x
+                                             + (double)ufo->mPos718.y * (double)ufo->mPos718.y
+                                             + (double)ufo->mPos718.z * (double)ufo->mPos718.z);
                     if (pdist >= kNearPosDist) {
                         erase = true;            // LAB_01008318
                         break;

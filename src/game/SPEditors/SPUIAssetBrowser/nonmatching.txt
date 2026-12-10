@@ -26,9 +26,3 @@
 0064a400  -  complete draft carried over from s00649f60 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: relocation at offset 18,19,20,21 where the retail bytes are fixed
 0064a990  -  complete draft carried over from s00649f60 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 421, retail 393
 0064aba0  -  complete draft carried over from s00649f60 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 363, retail 297
-00645bf0  -  schedule: full body written; early-return block layout and push esi placement differ (206 vs 208 bytes)
-00645cc0  -  schedule: full body written; push esi placement and block layout differ (205 vs 207 bytes)
-00645e20  -  inline: full body written; retail evaluates the one-element test with a different shape (150 vs 174 bytes)
-00646030  -  regalloc: full body written (SAME SHAPE, 92% alike); register choices differ
-006462b0  -  schedule: full body written; lea esi hoisting and the tail-call/ret layout differ (180 vs 178 bytes)
-00646ae0  -  frame: full body written (SAME SHAPE); frame 0x58 vs 0x60 and register choice differ

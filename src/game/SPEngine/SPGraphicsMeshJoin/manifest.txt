@@ -22,4 +22,3 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?UpdateDualEdge@cMeshClusterer@SP@@QAEXABUcFaceCluster@2@0PAUcDualEdge@2@@Z  00720700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Resize@ClusterVec@@QAEXI@Z  00728330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AsRef@?$cEltArrayT@UcSPVector3@@@SP@@QAE?AU?$cEltArrayRefT@UcSPVector3@@@2@XZ  007217c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?MoveCopy34@@YAPAUChartRect@UV@@PBU12@0PAU12@@Z  00720dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -20,7 +20,3 @@
 00f257f0 43 complete; store scheduling + zero-register reuse differs (127 vs 131 bytes); difftest UNSUPPORTED 0/400 (original faults: read faults, GetUserNameW import) flags: /O2 /MD /Gy /TP
 00f25ee0 30 complete; inner sparse-switch decision-tree block ordering differs flags: /O2 /MD /Gy /TP
 00f25f20 35 complete; same as 00f25ee0 with the second constant set flags: /O2 /MD /Gy /TP
-00f25d80 4 schedule: complete body (writes 4, then the four dwords); retail stores the scratch word in the first parameter's stack slot and loads the second argument later, ours gets a different frame; return type is bool (al) not int
-00f26b00 4 schedule: complete body (count, per-element cVarListSerializer, tail virtual); retail keeps the count in esi and stores it into the dead first-argument slot after the vcalls, and tail-jumps the last virtual call (jmp eax)
-00f26ca0 4 schedule: complete body (count, each float as a dword, tail virtual); retail keeps the count in esi, stores it into a dead argument slot after the vcalls and tail-jumps the last virtual call
-00f264d0 6 regalloc: complete body; same loads and loop, c2 picks different registers for the begin pointer, counter and key

@@ -24,7 +24,6 @@
 #include "EA/ResourceMan/Resource.h"
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/IWindow.h"
-#include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWinTools/ISerAutoUpdate.h"
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerializationService.h"
@@ -62,7 +61,7 @@ extern char vtbl_cSPUILayoutObjectCollection_SerCollection;            // 0x0141
 extern char vtbl_SimSummarizer;
 extern char vtbl_cSPUILayoutResource;                                  // 0x014181e8
 extern char vtbl_EditorResource;
-extern char vtbl_UI_BehaviorMessage;                                   // 0x013eb90c
+extern char vtbl_UI_BehaviorMessage;
 extern char vtbl_tSPMessage;                                           // 0x013eb844
 extern char vtbl_Editor_cPropertyList;
 extern char vtbl_cSPUILayoutManager_IHandlerRC;                        // 0x014182a4
@@ -83,12 +82,7 @@ extern eastl::rbtree_node_base *__cdecl eastl_RBTreeDecrement(eastl::rbtree_node
 extern void __cdecl eastl_RBTreeInsert(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int); // 0x009216a0
 extern void __cdecl eastl_RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); // 0x00921880
 extern int  __cdecl eastl_CompareBytes(const void *, const void *, int); // 0x005f7870
-extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);                 // 0x00804f50
-extern float __cdecl SPUIHelpers_GetElapsedSeconds();                  // 0x00805080
-extern float g_kMaxInterpTime;                                         // 0x0147b9f0
-extern float g_kCloseLayoutExpire;                                     // 0x014181a4
-extern EA::UTFWin::WindowMgr *__cdecl EA_UTFWin_GetManager();          // 0x00957f30
-extern IWindow *__cdecl CreateDefaultWindow(IWindow *parent);          // 0x00806370
+extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
 extern void __cdecl ResetChildWindowCache();                           // 0x00962be0
 extern int  __cdecl SP_SetLRUCacheSize(int, int);                      // 0x006adc60
 extern void __cdecl CopyBackwardPtrs(void *, void *, void *);          // 0x005c1dc0
@@ -102,6 +96,7 @@ extern bool __cdecl WriteTokenList(IStream *, Token *, u32, TokenIOContext *); /
 extern int  __cdecl StreamCopy(IStream *dst, IStream *src, u32 size);  // 0x0093a610
 extern void __cdecl MemMoveBytes(void *, const void *, u32);           // 0x011e0744
 extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
+extern void __cdecl InsertStringMapNode(void *, void *, void *, int);  // 0x00812280
 extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
 
@@ -184,32 +179,6 @@ struct WorldMapNode : eastl::rbtree_node_base {
     cSPUILayoutManager::cWorld mWorld;                                 // +0x14
 };
 
-// Out-of-line eastl::rbtree<unsigned, ...> operations the manager calls on its two maps.
-struct RBTreeUintOps {
-    void __thiscall find(void *outIterator, const void *key);          // 0x00e5c780
-    void __thiscall insertWorld(void *outIterator, const void *kv, int tag); // 0x00810b90
-};
-
-struct WorldKeyValue {
-    u32 mKey;
-    u32 mId;
-    u32 mZOrder;
-    IWindow *mpMainWindow;
-    int mHiddenCount;
-};
-
-struct CloseLayoutNode : eastl::rbtree_node_base {
-    cSPUILayoutObjectCollection *mpCollection;                         // +0x10
-    bool mbClosed;                                                     // +0x14
-    float mClosedTime;                                                 // +0x18
-};
-
-// Local fixed vector: 64 inline pointers, begin/end/cap point into them.
-struct CloseLayoutFixedVec : PtrVec {
-    u32 mPad;
-    RefCountedObj *mBuf[64];
-};
-
 struct RBTree {
     u8 mCompare;                      // +0x00
     eastl::rbtree_node_base mAnchor;  // +0x04
@@ -277,8 +246,7 @@ struct RBTree1 {
     i32 count;                         // +0x14
 
     RBTreeIter1 __thiscall eraseSys(RBTreeIter1 position);             // 0x00812310
-    void __thiscall Method12370(void **out, StringSlice *key, int unused); // 0x00812370
-    void __thiscall InsertStringMapNode(void **out, void *pos, void *key, int flag); // 0x00812280
+    void __thiscall Method12370(void **out, StringSlice *key);         // 0x00812370
 };
 
 struct ResourceSharedBuf {
@@ -339,64 +307,11 @@ struct SerCollectionTail : public SerCollection {
     void *mpReloadCallbackContext;          // +0x90 (collection +0x98)
 
     void __thiscall OnUnloadCollection();   // 0x00810270
-    bool __thiscall ReloadCollection();     // 0x00811c20
-    void __thiscall FlushObjects();         // 0x00999050
 };
-
-// Reload helpers: out-of-line retail routines and the stand-in types they work on.
-struct ReloadService {
-    virtual void v0(); virtual void v1(); virtual void v2();
-    virtual bool GetResource(const Key *key, cSPUILayoutResource **out, int a, int b, int c, int d);  // +0x0c
-    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
-    virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
-    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
-    virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28();
-    virtual void v29(); virtual void v30();
-    virtual void GetNameFromKey(const Key *key, void *outName);                                     // +0x7c
-};
-
-struct ReloadSerService {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-    virtual unsigned int Read(void *stream, const wchar_t *name, SerCollection *coll, unsigned int flags);  // +0x18
-    void __thiscall Report(u32 code);                                                               // 0x00999480
-};
-
-struct ReloadName {
-    wchar_t *mpBegin;
-    wchar_t *mpEnd;
-    wchar_t *mpCap;
-    void __thiscall DeallocateSelf();                                                               // 0x00933960
-};
-
-struct ReloadNameOps {
-    void __thiscall Assign(const ReloadName *src);                                                  // 0x0057cb60
-};
-
-struct ReloadMemStream {
-    char mBytes[0x24];
-    void __thiscall Construct(void *buf, u32 size, bool a, bool b, void *alloc, const char *name);  // 0x0093c2c0
-    void __thiscall SetOption(int option, float value);                                             // 0x0093bb40
-    void __thiscall AddRefStream();                                                                 // 0x0083f5d0
-    bool __thiscall SetPositionTo(long pos, int type);                                              // 0x0093c0c0
-    void __thiscall DestroyStream();                                                                // 0x0093bde0
-};
-
-struct ReloadObjVec {
-    RefCountedObj **mpBegin;
-    RefCountedObj **mpEnd;
-    RefCountedObj **mpCap;
-    void __thiscall dtor();                                                                         // 0x007a41a0
-};
-
-extern "C" char g_UtfMemoryStreamName[];                                                            // 0x013ebacc
-extern wchar_t g_EmptyWString[2];                                                                   // 0x01667bac
-extern bool __cdecl SetCachingType(int type, void *obj);                                            // 0x006ac040
 
 struct LayoutCollectionHelper : public cSPUILayoutObjectCollection {
     void *__thiscall ConstructCollection();                            // 0x008100d0
     void *__thiscall ScalarDestroyCollection(u8 flag);                 // 0x008105d0
-    bool __thiscall PlaceIt();                                         // 0x00811330 (place_it in the dev build)
 };
 
 struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
@@ -406,6 +321,7 @@ struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
 struct LayoutManagerOps : public cSPUILayoutManager {
     void *__thiscall CreateObjects(const Key &key);                    // 0x00810fd0
     IWindow *__thiscall EnsureWorld(u32 id, u32 zOrder);               // 0x00811110
+    void *__thiscall UpdateLayoutOrder(u32 a);                         // 0x00811330
     bool __thiscall InitMessaging();                                   // 0x008115a0
     void __thiscall ShutdownMessaging();                               // 0x008116e0
 };
@@ -1178,42 +1094,19 @@ void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
 }
 
 // @ 0x00811110
-__declspec(noinline) IWindow *__thiscall LayoutManagerOps::EnsureWorld(u32 id, u32 zOrder)
+__declspec(noinline) IWindow *__thiscall LayoutManagerOps::EnsureWorld(u32 a, u32 b)
 {
-    RBTreeUintOps *tree = reinterpret_cast<RBTreeUintOps *>(reinterpret_cast<char *>(this) + 0xc);
-    WorldMapNode *it;
-    u32 key = id;
-    tree->find(&it, &key);
-    if (it != reinterpret_cast<WorldMapNode *>(reinterpret_cast<char *>(this) + 0x10)) {
-        cSPUILayoutManager::cWorld *w = &it->mWorld;
-        if (w)
-            return w->mpMainWindow;
+    WorldMapNode *it = 0;
+    // rbtree find(key) approximated by linear scan of the tree is not possible here;
+    // this reproduces the post-find path with the found node unset.
+    if (it == mWorlds.anchor()) {
+        cWorld tmp(a, b);
+        tmp.mpMainWindow = 0;
+        tmp.mHiddenCount = 0;
+        InsertWorldNode(&tmp, &tmp, this);
+        return 0;
     }
-    WorldKeyValue kv;
-    kv.mKey = id;
-    kv.mId = id;
-    kv.mZOrder = zOrder;
-    kv.mpMainWindow = 0;
-    kv.mHiddenCount = 0;
-    WorldMapNode *node;
-    tree->insertWorld(&node, &kv, 0);
-    IWindow *win = CreateDefaultWindow(EA_UTFWin_GetManager()->GetMainWindow());
-    node->mWorld.mpMainWindow = win;
-    const EA::RectT<float> &parentH = node->mWorld.mpMainWindow->GetParent()->GetPhysicalArea();
-    float height = parentH.mBottom - parentH.mTop;
-    const EA::RectT<float> &parentW = node->mWorld.mpMainWindow->GetParent()->GetPhysicalArea();
-    EA::RectT<float> area;
-    area.mLeft = 0.0f;
-    area.mTop = 0.0f;
-    area.mRight = parentW.mRight - parentW.mLeft;
-    area.mBottom = height;
-    node->mWorld.mpMainWindow->SetPhysicalArea(area);
-    node->mWorld.mpMainWindow->SetId(id);
-    node->mWorld.mpMainWindow->SetFlag(1, true);
-    node->mWorld.mpMainWindow->SetFlag(0x10, true);
-    node->mWorld.mpMainWindow->SetFillColor(0);
-    node->mWorld.mpMainWindow->SetShadeColor(0xffffffff);
-    return node->mWorld.mpMainWindow;
+    return it->mWorld.mpMainWindow;
 }
 
 // @ 0x00811260
@@ -1244,84 +1137,11 @@ PtrVec *__thiscall PtrVec::operator=(const PtrVec &rhs)
     return this;
 }
 
-// Retail's stack-buffered vector of window pointers: 64 inline entries, spilled to the heap by insert().
-struct u32vector {
-    u32 *mpBegin;
-    u32 *mpEnd;
-    u32 *mpCap;
-    u32 *mpUnused;
-    u32 *mpPool;
-    u32 mBuffer[64];
-    void __thiscall insert(u32 *pos, const u32 &val);  // 0x0082f170
-};
-
-// Places the collection's top-level windows relative to their common top-left corner, or, when a window
-// with id -1 exists, sizes that window to the parent.
 // @ 0x00811330
-bool __thiscall LayoutCollectionHelper::PlaceIt()
+void *__thiscall LayoutManagerOps::UpdateLayoutOrder(u32 a)
 {
-    if (!mpParent.mpObject)
-        return false;
-    IWindow *anchorWin = FindWindowByID(0xffffffff, true);
-    if (!anchorWin) {
-        u32vector wins;
-        wins.mpBegin = wins.mBuffer;
-        wins.mpEnd = wins.mBuffer;
-        wins.mpCap = wins.mBuffer + 64;
-        wins.mpPool = wins.mBuffer;
-        for (EA::COM::IUnknown32 **p = mObjects.mpBegin; p != mObjects.mpEnd;) {
-            EA::COM::IUnknown32 *io = *p++;
-            u32 w = reinterpret_cast<u32>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
-            if (w) {
-                if (wins.mpEnd < wins.mpCap)
-                    *wins.mpEnd++ = w;
-                else
-                    wins.insert(wins.mpEnd, w);
-            }
-        }
-        float left, top, right, bottom;
-        u32 count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
-        for (u32 i = 0; i < count; ++i) {
-            const EA::RectT<float> &a = reinterpret_cast<IWindow *>(wins.mpBegin[i])->GetPhysicalArea();
-            if (i == 0) {
-                left = a.mLeft;
-                top = a.mTop;
-                right = a.mRight;
-                bottom = a.mBottom;
-            } else {
-                if (!(a.mLeft > left))
-                    left = a.mLeft;
-                if (!(a.mTop > top))
-                    top = a.mTop;
-                if (!(right > a.mRight))
-                    right = a.mRight;
-                if (!(bottom > a.mBottom))
-                    bottom = a.mBottom;
-            }
-            count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
-        }
-        count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
-        for (u32 i = 0; i < count; ++i) {
-            IWindow *w = reinterpret_cast<IWindow *>(wins.mpBegin[i]);
-            const EA::RectT<float> &a = w->GetPhysicalArea();
-            w->SetPosition(a.mTop - top, a.mLeft - left);
-            count = static_cast<u32>(wins.mpEnd - wins.mpBegin);
-        }
-        if (wins.mpBegin && wins.mpBegin != wins.mpPool)
-            operator_delete__(wins.mpBegin);
-    } else {
-        IWindow *parent = mpParent.mpObject;
-        const EA::RectT<float> &hArea = parent->GetPhysicalArea();
-        float height = hArea.mBottom - hArea.mTop;
-        const EA::RectT<float> &wArea = parent->GetPhysicalArea();
-        float width = wArea.mRight - wArea.mLeft;
-        anchorWin->SetSize(width, height);
-        anchorWin->SetPosition(0.0f, 0.0f);
-        anchorWin->SetFillColor(0);
-        anchorWin->SetFlag(0x10, true);
-    }
-    SetVisibility(mbVisible);
-    return true;
+    (void)a;
+    return 0;
 }
 
 static inline RetailRBNodeBase *FindInTree(WorldMapStorage *t, u32 key)
@@ -1404,87 +1224,13 @@ void __thiscall LayoutManagerOps::ShutdownMessaging()
 }
 
 // @ 0x008117f0
-__declspec(noinline) bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *coll, bool immediate)
+__declspec(noinline) bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *coll, bool param)
 {
-    bool closed = false;
-    float now = SPUIHelpers_GetElapsedSeconds();
-    char *self = reinterpret_cast<char *>(this);
-    RBTreeUintOps *tree = reinterpret_cast<RBTreeUintOps *>(self + 0x28);
-    CloseLayoutNode *sentinel = reinterpret_cast<CloseLayoutNode *>(self + 0x2c);
-    CloseLayoutNode *found;
-    cSPUILayoutObjectCollection *key = coll;
-    tree->find(&found, &key);
-    if (found != sentinel) {
-        found->mbClosed = true;
-        found->mClosedTime = now;
-        if (immediate) {
-            found->mClosedTime = now - g_kMaxInterpTime;
-        } else {
-            EA::COM::IUnknown32 **p = coll->mObjects.mpBegin;
-            while (p != coll->mObjects.mpEnd) {
-                EA::COM::IUnknown32 *io = *p++;
-                IWindowVtbl *q = static_cast<IWindowVtbl *>(io->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
-                if (q)
-                    q->SetFlag(1, false);
-            }
-            SPUIHelpers_UpdateMouseFocus(1);
-        }
-        LayoutMsgPayload msg;
-        msg.mData[10] = 0x22568e7;
-        msg.vtbl = &vtbl_UI_BehaviorMessage;
-        _InterlockedExchange(&msg.mRef, 0);
-        msg.vtbl = &vtbl_tSPMessage;
-        msg.mFlags38 = 0;
-        msg.mData[0] = 0;
-        msg.mData[2] = reinterpret_cast<u32>(found->mpCollection);
-        EA_Messaging_GetServer()->MessageSend(0x22568e7, &msg, 0);
-        closed = true;
-        msg.Destruct();
-        sentinel = reinterpret_cast<CloseLayoutNode *>(self + 0x2c);
-    }
-
-    CloseLayoutNode *cur = reinterpret_cast<CloseLayoutNode *>(reinterpret_cast<u32 *>(self)[0x30 / 4]);
-    CloseLayoutFixedVec expired;
-    expired.mBegin = expired.mBuf;
-    expired.mEnd = expired.mBuf;
-    expired.mInline = expired.mBuf;
-    expired.mCap = expired.mBuf + 64;
-    while (cur != sentinel) {
-        CloseLayoutNode *node = cur;
-        cur = static_cast<CloseLayoutNode *>(eastl_RBTreeIncrement(cur));
-        if (node->mbClosed && (now - node->mClosedTime) > g_kCloseLayoutExpire) {
-            cSPUILayoutObjectCollection **pKey = &node->mpCollection;
-            RefCountedObj **slot = expired.mEnd;
-            if (slot < expired.mCap) {
-                expired.mEnd = slot + 1;
-                if (slot) {
-                    cSPUILayoutObjectCollection *c = *pKey;
-                    *slot = reinterpret_cast<RefCountedObj *>(c);
-                    if (c)
-                        c->AddRef();
-                }
-            } else {
-                expired.insert(expired.mEnd, reinterpret_cast<RefCountedObj **>(pKey));
-            }
-            RetailRBTree *rb = reinterpret_cast<RetailRBTree *>(self + 0x28);
-            --rb->mnSize;
-            eastl_RBTreeIncrement(node);
-            eastl_RBTreeErase(node, reinterpret_cast<eastl::rbtree_node_base *>(&rb->mAnchor));
-            if (*pKey)
-                (*pKey)->Release();
-            operator_delete__(node);
-        }
-    }
-    while (expired.mBegin != expired.mEnd) {
-        cSPUILayoutObjectCollection *c = reinterpret_cast<cSPUILayoutObjectCollection *>(expired.mEnd[-1]);
-        reinterpret_cast<SerCollection *>(reinterpret_cast<char *>(c) + 8)->Shutdown();
-        --expired.mEnd;
-        cSPUILayoutObjectCollection *last = reinterpret_cast<cSPUILayoutObjectCollection *>(*expired.mEnd);
-        if (last)
-            last->Release();
-    }
-    expired.dtor();
-    return closed;
+    // 554-byte body not reconstructed
+    _ReadWriteBarrier();
+    (void)coll;
+    (void)param;
+    return false;
 }
 
 struct PtrVecCtor : PtrVec {
@@ -1577,89 +1323,8 @@ void cSPUILayoutObjectCollection::OnLoad()
 // @ 0x00811c20
 bool cSPUILayoutObjectCollection::Reload()
 {
-    // The retail vtable slot passes the SerCollection sub-object (collection + 8) as `this`.
-    SerCollectionTail *self = reinterpret_cast<SerCollectionTail *>(this);
-    __assume(self != 0);
-    if (!self->mService)
-        return false;
-    PtrVec saved;
-    saved.mBegin = 0;
-    saved.mEnd = 0;
-    saved.mCap = 0;
-    reinterpret_cast<PtrVec *>(&self->mObjects)->swap(saved);
-    ReloadService *svc = reinterpret_cast<ReloadService *>(GetResourceManager());
-    if (!svc)
-        reinterpret_cast<ReloadSerService *>(self->mService)->Report(0x4fbd0001);
-    cSPUILayoutResource *res = 0;
-    Key key;
-    key.mInstance = self->mKey.mInstance;
-    key.mType = self->mKey.mType;
-    key.mGroup = self->mKey.mGroup;
-    key.mType = 0x0510a95b;
-    bool ok = false;
-    if (svc->GetResource(&key, &res, 0, 0, 0, 0)) {
-        SetCachingType(6, res);
-        if (res) {
-            if (res->mpTokenList) {
-                char buffer[0x40];
-                ReloadMemStream ms;
-                ms.Construct(buffer, 0x40, true, false, 0, g_UtfMemoryStreamName);
-                ms.SetOption(1, 1.0f);
-                ms.AddRefStream();
-                WriteTokenList(reinterpret_cast<IStream *>(&ms), res->mpTokenList, 2, res->mpTokenIOContext);
-                ms.SetPositionTo(0, 0);
-                ReloadName name;
-                name.mpBegin = g_EmptyWString;
-                name.mpEnd = g_EmptyWString;
-                name.mpCap = g_EmptyWString + 1;
-                svc->GetNameFromKey(&self->mKey, &name);
-                if (name.mpBegin != name.mpEnd)
-                    reinterpret_cast<ReloadNameOps *>(&self->mName)->Assign(&name);
-                unsigned int err = reinterpret_cast<ReloadSerService *>(self->mService)->Read(
-                    &ms, reinterpret_cast<const wchar_t *>(self->mName.mpBegin), static_cast<SerCollection *>(static_cast<cSPUILayoutObjectCollection *>(static_cast<SerCollection *>(self))), self->mSerFlags);
-                if (err == 0) {
-                    reinterpret_cast<PtrVec *>(&self->mObjects)->swap(saved);
-                    self->FlushObjects();
-                    reinterpret_cast<PtrVec *>(&self->mObjects)->swap(saved);
-                    static_cast<SerCollection *>(self)->OnLoad();
-                    ok = true;
-                }
-                name.DeallocateSelf();
-                ms.DestroyStream();
-            } else if (res->mpBinaryStream.mpObject) {
-                ReloadName name;
-                name.mpBegin = g_EmptyWString;
-                name.mpEnd = g_EmptyWString;
-                name.mpCap = g_EmptyWString + 1;
-                svc->GetNameFromKey(&self->mKey, &name);
-                if (name.mpBegin != name.mpEnd)
-                    reinterpret_cast<ReloadNameOps *>(&self->mName)->Assign(&name);
-                res->mpBinaryStream.mpObject->SetPosition(0, static_cast<EA::IO::PositionType>(0));
-                unsigned int err = reinterpret_cast<ReloadSerService *>(self->mService)->Read(
-                    res->mpBinaryStream.mpObject, reinterpret_cast<const wchar_t *>(self->mName.mpBegin),
-                    static_cast<SerCollection *>(static_cast<cSPUILayoutObjectCollection *>(static_cast<SerCollection *>(self))), self->mSerFlags);
-                if (err == 0) {
-                    reinterpret_cast<PtrVec *>(&self->mObjects)->swap(saved);
-                    self->FlushObjects();
-                    reinterpret_cast<PtrVec *>(&self->mObjects)->swap(saved);
-                    static_cast<SerCollection *>(self)->OnLoad();
-                    ok = true;
-                }
-                name.DeallocateSelf();
-            }
-        }
-    }
-    if (res)
-        res->Release();
-    if (ok) {
-        reinterpret_cast<ReloadObjVec *>(&saved)->dtor();
-        return true;
-    }
-    if (saved.mBegin && reinterpret_cast<int *>(saved.mBegin)[-1] != 0)
-        operator_delete__(saved.mBegin);
-    return false;
+    return false;   // 768-byte body not reconstructed
 }
-
 
 // @ 0x00811f20
 LayoutManagerStorage *__thiscall LayoutManagerStorage::Construct()
@@ -1848,7 +1513,7 @@ RBTreeIter1 __thiscall RBTree1::eraseSys(RBTreeIter1 position)
 }
 
 // @ 0x00812370
-void __thiscall RBTree1::Method12370(void **out, StringSlice *key, int unused)
+void __thiscall RBTree1::Method12370(void **out, StringSlice *key)
 {
     bool bLess = true;
     StringMapNode *node = static_cast<StringMapNode *>(mAnchor.mpNodeParent);
@@ -1880,9 +1545,8 @@ void __thiscall RBTree1::Method12370(void **out, StringSlice *key, int unused)
             return;
         }
     }
-    void *inserted;
-    InsertStringMapNode(&inserted, last, key, 0);
-    *out = inserted;
+    InsertStringMapNode(out, cand, key, 0);
+    *out = *out;
     reinterpret_cast<u8 *>(out)[4] = 1;
 }
 

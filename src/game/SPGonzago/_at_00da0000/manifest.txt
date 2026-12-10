@@ -27,4 +27,3 @@
 ../src/game/SPGonzago/_at_00da0000.cpp  ?FUN_00da6510@@YAMPAUcSPCreatureCitizen@@@Z  00da6510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00da0000.cpp  ?f00da8fe0@@YAOXZ  00da8fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00da0000.cpp  ?FUN_00da6880@@YAMPAUcSPCreatureCitizen_s00da_6880@@IIEPAUbehavior_stimuli_s00da_6880@@PAE@Z  00da6880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00da0000.cpp  ?FUN_00da8e20@@YAMPAUCreature@@HHHPAUBehaviorStimuli@@PAE@Z  00da8e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

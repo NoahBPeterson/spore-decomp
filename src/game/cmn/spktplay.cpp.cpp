@@ -3,19 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern unsigned gStreamTable[32];                 // 0x016e7fcc
+unsigned gStreamTable[32];
 
 #include "game/types.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
-extern "C" int g_16e7cc8;         // 0x16e7cc8  queued event count
-struct SndPktEvent {
-    unsigned short kind;          // +0x00
-    unsigned short index;         // +0x02
-    unsigned value;               // +0x04
-};
-extern "C" SndPktEvent g_16e7ccc[];   // 0x16e7ccc  queued events
 
 // ---- items of slice s0113ec90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define A8(a)  (*(unsigned char*)(a))
@@ -121,8 +114,8 @@ int F_0113f750(int index)
 // @ 0x0113f780
 int F_0113f780(int index, int ch, int* out1, int* out2)
 {
-    int gcc = g_16e7cc8;
-    int o = (int)gStreamTable[index];
+    int gcc = (int)A32(0x16e7cc8);
+    int o = (int)((unsigned*)0x16e7fcc)[index];
     int b6 = 1;
     int b7 = 1;
     int i8 = 0;
@@ -138,11 +131,10 @@ int F_0113f780(int index, int ch, int* out1, int* out2)
     if (b6) {
         short sv = *(short*)(o + 0x44);
         if (*(int*)(o + 0x50) != 0) {
-            SndPktEvent* ev = &g_16e7ccc[gcc];
-            ev->kind = 1;
-            ev->index = (unsigned short)index;
-            ev->value = *(unsigned*)(sv * 0x20 + o + 0x80);
-            g_16e7cc8 = g_16e7cc8 + 1;
+            *(unsigned short*)(0x16e7ccc + gcc * 8 + 0) = 1;
+            *(unsigned short*)(0x16e7ccc + gcc * 8 + 2) = (unsigned short)index;
+            *(unsigned*)(0x16e7ccc + gcc * 8 + 4) = *(unsigned*)(sv * 0x20 + o + 0x80);
+            A32(0x16e7cc8) = A32(0x16e7cc8) + 1;
         }
         *(short*)(o + 0x44) = (short)(*(short*)(o + 0x44) + 1);
         *(int*)(o + 8) = *(int*)(o + 8) + 1;
@@ -184,15 +176,15 @@ int F_0113f780(int index, int ch, int* out1, int* out2)
 // @ 0x0113f8f0
 void F_0113f8f0(int index, int p2, int p3)
 {
-    int o = (int)gStreamTable[index];
+    int o = (int)((unsigned*)0x16e7fcc)[index];
     if (o != 0 && p2 == (int)*(char*)(o + 0x42)) {
         *(int*)(o + 0x4c) = *(int*)(o + 0x4c) - p3;
         if (*(int*)(o + 0x54) != 0) {
-            SndPktEvent* rec = &g_16e7ccc[g_16e7cc8];
-            rec->kind = 0;
-            rec->index = (unsigned short)index;
-            rec->value = (unsigned)p3;
-            ++g_16e7cc8;
+            unsigned char* rec = (unsigned char*)(0x16e7ccc + A32(0x16e7cc8) * 8);
+            *(unsigned short*)(rec + 0) = 0;
+            *(unsigned short*)(rec + 2) = (unsigned short)index;
+            *(unsigned*)(rec + 4) = (unsigned)p3;
+            ++*(int*)(0x16e7cc8);
         }
     }
     return;

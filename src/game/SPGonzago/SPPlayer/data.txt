@@ -14,4 +14,3 @@
 0157990c gPropEnemyStartStarsCount
 01579948 gPropPlayerStarsCaptured
 01579984 gPropEnemyStarsCaptured
-0156c208 gPropRelationshipData

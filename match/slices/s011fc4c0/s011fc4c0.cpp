@@ -192,6 +192,30 @@ LAB_011fcc3c:
         *(void**)0x16f89d0, param_1, local_30, 1);
 }
 
+// @ 0x011fcc70 -- FUN_011fcc70
+// Copies the 4x4 matrix at &DAT_016fa5b8 to the stack, transforms its third row
+// through FUN_011fca60, forces w = 1 and pushes the result to the device.
+void __cdecl FUN_011fcc70(void* param_1, void* param_2, int param_3) {
+    float m[16];
+    float out70[4];
+    float arg[4];
+    for (int i = 0; i < 16; i++) {
+        m[i] = ((float*)0x16fa5b8)[i];
+    }
+    FUN_011fca60(out70, m + 8);
+    arg[0] = out70[0];
+    arg[1] = out70[1];
+    arg[2] = out70[2];
+    arg[3] = 1.0f;
+    if (param_3 != 0) {
+        (*(void(__cdecl**)(void*, void*, void*, int))(*(int*)0x16f89d0 + 0x178))(
+            *(void**)0x16f89d0, param_1, arg, 1);
+        return;
+    }
+    (*(void(__cdecl**)(void*, void*, void*, int))(*(int*)0x16f89d0 + 0x1b4))(
+        *(void**)0x16f89d0, param_1, arg, 1);
+}
+
 // ===================== D3D9 soft-state cache: bitmap-gated flush walks =====================
 // These three are the sibling of s011fd3a0's StateCacheApplyPixel (0x011fd3a0): they walk the
 // same record lists of the soft-state cache, but each record is gated by a bitmap of live
@@ -648,36 +672,4 @@ void __cdecl FUN_011fca60(float* out, const float* in)
     }
 
     D3DXVec3TransformNormal(out, in, m);
-}
-
-// ---- 0x011fcc70 ----------------------------------------------------------------------------------
-// The D3D9 device: its vtable slots 0x178 / 0x1b4 take (device, register, data, count) as __stdcall.
-struct RwDevice;
-typedef void (__stdcall *RwDevFn)(RwDevice* dev, void* reg, void* data, int count);
-struct RwDeviceVtbl
-{
-    void*   pad000[0x178 / 4];
-    RwDevFn setConstantF;          // +0x178
-    void*   pad17c[(0x1b4 - 0x17c) / 4];
-    RwDevFn setConstantFAlt;       // +0x1b4
-};
-struct RwDevice { RwDeviceVtbl* lpVtbl; };
-extern "C" RwDevice*      g_16f89d0;     // 0x016f89d0 the D3D9 device
-extern "C" const Matrix4* g_16fa5b8;     // 0x016fa5b8 the Matrix44 the light helper reads
-
-// @ 0x011fcc70 -- FUN_011fcc70
-// Copies the 4x4 matrix g_16fa5b8 points at to the stack, transforms its third row
-// through FUN_011fca60, forces w = 1 and pushes the result to the device.
-void __cdecl FUN_011fcc70(void* param_1, void* param_2, int param_3) {
-    Matrix4 m = *g_16fa5b8;
-    Vec4 out;
-    FUN_011fca60(&out.x, &m.row[2].x);
-    Vec4 arg;
-    arg = out;
-    arg.w = 1.0f;
-    RwDevice* dev = g_16f89d0;
-    if (param_3 != 0)
-        dev->lpVtbl->setConstantF(dev, param_1, &arg, 1);
-    else
-        dev->lpVtbl->setConstantFAlt(dev, param_1, &arg, 1);
 }

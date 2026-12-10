@@ -29,11 +29,6 @@ using EA::Stopwatch;
 using EA::Text::FontServer;
 using SP::cDirectPropertyList;
 
-struct IRefSlot1x {
-    virtual void AddRef();                                                  // slot 0  (+0x00)
-    virtual void Release();                                                 // slot 1  (+0x04)
-};
-
 // Globals and vtables relocated from retail
 extern "C" char sUiAllocTag[];                                              // 0x013f6b3c
 extern "C" float sMouseXScale;                                              // 0x015451e8
@@ -55,22 +50,7 @@ void* __cdecl operator new(unsigned int size, const char* name, int flags, int d
 void __cdecl EastlDealloc(void* ptr);                                       // 0x00f47380
 
 // Retail helper functions (outside this translation unit)
-bool __cdecl sOnEnterEscKeys(int a, int key, int c);                        // 0x0080a1a0
-
-struct IPropertyManagerRetail {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
-    virtual bool GetPropertyList(uint32_t id, IRefSlot1x** ppOut);          // slot 12 (+0x30)
-};
-extern "C" IPropertyManagerRetail* SP_PropertyManager();                    // 0x0067de30
-bool __cdecl GetPropertyAsUint32Array(IRefSlot1x* list, uint32_t id, uint32_t* count, uint32_t** ppValues); // 0x006a0840
-struct EscKeyIdRange {
-    uint32_t* mpIds;
-    uint32_t mCount;
-};
-bool __cdecl sEscKeyWindowVisitor(EA::UTFWin::IWindow* w, EscKeyIdRange* range);   // 0x0080a0f0
-extern "C" bool VisitWindowTreeDepthFirst(void* w, void* cb, void* user);   // 0x00807d30
+extern "C" void sOnEnterEscKeys(int a, int b, int c);                       // 0x0080a1a0
 bool __cdecl sOnEnterEscKeysCheck(int a, int b, int c);                     // 0x0080a310
 void __cdecl SetDropShadowQuality(int quality, int level);                  // 0x0096e500
 int* __fastcall Variant_GetInt32(const EA::Variant* v);                     // 0x0041e990
@@ -88,7 +68,6 @@ Manager* __cdecl GetManager();                                              // 0
 }  // namespace ResourceMan
 namespace UTFWin {
 void __cdecl SetManager(WindowMgr* mgr);                                    // 0x00957f40
-WindowMgr* __cdecl GetManager();                                            // 0x00957f30
 }  // namespace UTFWin
 }  // namespace EA
 
@@ -633,48 +612,8 @@ IDebugConsole* __cdecl AllocStringBinder();                                 // 0
 IStringMgr* __cdecl AllocStringMgr();                                       // 0x00817a40
 
 // @ 0x0080a1a0
-bool __cdecl sOnEnterEscKeys(int a, int key, int c)
-{
-    (void)a;
-    (void)c;
-    IRefSlot1x* prop = 0;
-    uint32_t* ids = 0;
-    uint32_t count = 0;
-    IPropertyManagerRetail* pm = SP_PropertyManager();
-    if (prop) {
-        IRefSlot1x* old = prop;
-        prop = 0;
-        old->Release();
-    }
-    if (pm->GetPropertyList(0x5c770db7, &prop)) {
-        if (key == 0x1b)
-            GetPropertyAsUint32Array(prop, 0x08ae332a, &count, &ids);
-        else if (key == 0xd)
-            GetPropertyAsUint32Array(prop, 0x98051d6d, &count, &ids);
-    }
-    EA::UTFWin::IWindow* wins[2];
-    wins[0] = EA::UTFWin::GetManager()->GetModalWindow();
-    if (wins[0]) wins[0]->AddRef();
-    wins[1] = EA::UTFWin::GetManager()->GetMainWindow();
-    if (wins[1]) wins[1]->AddRef();
-    bool result = false;
-    for (unsigned i = 0; i < 2; ++i) {
-        if (wins[i]) {
-            EscKeyIdRange range;
-            range.mpIds = ids;
-            range.mCount = count;
-            if (!VisitWindowTreeDepthFirst(wins[i], reinterpret_cast<void*>(sEscKeyWindowVisitor), &range)) {
-                result = (i == 0);
-                break;
-            }
-        }
-    }
-    for (int i = 1; i >= 0; --i) {
-        if (wins[i]) wins[i]->Release();
-    }
-    if (prop) prop->Release();
-    return result;
-}
+void sOnEnterEscKeys()
+{ /* not reconstructed */ }
 
 // @ 0x0080a320
 bool __stdcall sGlobalPauseKeyHandler(void* unused, UIKeyMessage* msg)
@@ -1218,38 +1157,10 @@ bool SPUIMainWin::SaveReadme(int mode)
     return false;
 }
 
-// A wide string with 0x20 inline characters (a fixed_string<wchar_t, 32>).
-struct FixedWString32 {
-    wchar_t* mpBegin;       // +0x00
-    wchar_t* mpEnd;         // +0x04
-    wchar_t* mpCapacity;    // +0x08
-    uint32_t mAllocator;    // +0x0c
-    wchar_t* mpPool;        // +0x10
-    wchar_t mBuffer[0x20];  // +0x14
-
-    void __thiscall AssignRange(const wchar_t* first, const wchar_t* last);  // 0x00672750
-};
-
-// A [begin, end) view of wide characters.
-struct WCharSlice {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-
-    FixedWString32* __thiscall Left(FixedWString32* out, unsigned count);    // 0x008149c0
-};
-
 // @ 0x008149c0
-FixedWString32* __thiscall WCharSlice::Left(FixedWString32* out, unsigned count)
+void* StringConstruct(void* self, void* str, unsigned idx)
 {
-    unsigned length = static_cast<unsigned>(mpEnd - mpBegin);
-    wchar_t* last = count < length ? mpBegin + count : mpEnd;
-    out->mpPool = out->mBuffer;
-    out->mpCapacity = out->mBuffer + 0x20;
-    out->mpEnd = out->mBuffer;
-    out->mpBegin = out->mBuffer;
-    out->mBuffer[0] = 0;
-    out->AssignRange(mpBegin, last);
-    return out;
+    return self;
 }
 
 // @ 0x00814b80

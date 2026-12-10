@@ -307,8 +307,6 @@ struct HashHolder {
     char hashobj[0x10];   // +0x8c hash table object
 
     void Drive(unsigned int id);
-    void PushOrientation(const unsigned int& id, const struct FxVec3* a, const struct FxVec3* b);  // 0x00b36c40
-    void PushOrientation2(const unsigned int& id, const struct FxVec3* p);                        // 0x00b36f30
 };
 // ---- items of slice s00b362c0 end
 
@@ -1667,135 +1665,56 @@ void HashHolder::Drive(unsigned int id)
 
 
 
-// Transform message the effects manager's effect objects accept (0x18 slot).
-struct FxVec3 { float x, y, z; };
-struct FxQuat { float x, y, z, w; };
-struct FxMat33 {
-    float m[9];
-    FxMat33& Assign(const FxMat33& src);                                    // 0x0041cb40
-};
-extern FxVec3 g_167e9f8;                                                    // 0x0167e9f8
-extern FxMat33 g_167ea08;                                                   // 0x0167ea08
-extern float g_1485720;                                                     // 0x01485720 (1.0f)
-extern float g_13ec4b8;                                                     // 0x013ec4b8 (vector epsilon)
-struct FxMsg {
-    unsigned short mFlags;
-    short mCount;
-    FxVec3 mPos;
-    float mW;
-    FxMat33 mRot;
-    __forceinline FxMsg() : mFlags(0), mCount(0), mPos(g_167e9f8), mW(g_1485720) { mRot.Assign(g_167ea08); }
-};
-struct FxEffect {
-    virtual void v00();
-    virtual void Release();                                                 // +0x04
-    virtual void Stop(int flag);                                            // +0x08
-    virtual void v0c(); virtual void v10(); virtual void v14();
-    virtual void Notify(FxMsg* msg);                                        // +0x18
-    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
-    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
-    virtual void v3c();
-    virtual void SetVec(int cmd, const void* data, int n);                  // +0x40
-    virtual void SetFloat(int cmd, const void* data, int n);                // +0x44
-};
-struct FxPlanetModel {
-    FxVec3 GetNormal(const FxVec3& p) const;                                // 0x00b7e3b0
-    bool IsDegenerate(const FxVec3& p);                                     // 0x00b7e3e0
-    FxQuat& BuildSurfaceOrientation2(FxQuat* out, const FxVec3* a, const FxVec3* b);  // 0x00b7f250
-};
-extern FxMat33& __cdecl Matrix3FromQuaternion(FxMat33* out, const FxQuat* q);       // 0x0059c190
-extern FxVec3 __cdecl normalized_safe(const FxVec3& v);                              // 0x00449c20
-extern void __cdecl OrthogonalVector(FxVec3* out, const FxVec3* in);                 // 0x006985b0
-extern FxMat33* __cdecl Matrix3FromFacingAndUp(FxMat33* out, const FxVec3* facing, const FxVec3* up);  // 0x0069b440
-struct FxEffectsManager {
-    virtual bool v00(); virtual bool v04(); virtual bool v08(); virtual bool v0c();
-    virtual bool v10(); virtual bool v14(); virtual bool v18(); virtual bool v1c();
-    virtual bool v20(); virtual bool v24(); virtual bool v28();
-    virtual bool CreateEffect(int res, int id, FxEffect** out);             // +0x2c
-};
-
 // @ 0x00b36c40
-#pragma float_control(push)
-#pragma float_control(precise, off)
-#pragma intrinsic(sqrt)
-// Plays the effect registered under id at point a, oriented from a toward b.
-void HashHolder::PushOrientation(const unsigned int& id, const FxVec3* a, const FxVec3* b)
+void HashHolder_PushOrientation(HashHolder* self, void* p1, void* p2, void* out)
 {
     void* node;
-    HashOps* h = (HashOps*)hashobj;
-    h->Find(&node, &id);
+    HashOps* h = (HashOps*)((char*)self + 0x8c);
+    h->Find(&node, &p1);
     if (node == (void*)((char*)h->buckets + h->mask * 4)) return;
 
-    FxEffect* fx = 0;
-    FxEffectsManager* mgr = (FxEffectsManager*)SP_EffectsManager();
-    if (fx) { FxEffect* t = fx; fx = 0; t->Release(); }
-    if (mgr->CreateEffect(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &fx)) {
-        FxMsg msg;
-        msg.mFlags |= 4;
-        msg.mCount++;
-        msg.mPos = *a;
-
-        // u = unit a, d = unit (b - a), r = u x (d x u)
-        float dx = b->x - a->x;
-        float dy = b->y - a->y;
-        float dz = b->z - a->z;
-        float invd = 1.0f / (float)sqrt((double)(dz * dz + dy * dy + dx * dx + g_13ec4b8));
-        float inva = 1.0f / (float)sqrt((double)(a->z * a->z + a->y * a->y + a->x * a->x + g_13ec4b8));
-        FxVec3 d = { dx * invd, dy * invd, dz * invd };
-        FxVec3 u = { a->x * inva, a->y * inva, a->z * inva };
-        FxVec3 c = { u.z * d.y - u.y * d.z, d.z * u.x - u.z * d.x, u.y * d.x - d.y * u.x };
-        FxVec3 r = { u.y * c.z - u.z * c.y, u.z * c.x - u.x * c.z, c.y * u.x - u.y * c.x };
-
-        FxQuat q;
-        FxMat33 rot;
-        FxPlanetModel* pm = (FxPlanetModel*)SP_PlanetModel();
-        Matrix3FromQuaternion(&rot, &pm->BuildSurfaceOrientation2(&q, a, &r));
-        msg.mRot = rot;
-        msg.mFlags |= 2;
-        msg.mCount++;
-        fx->Notify(&msg);
-
-        float one = g_1485720;
-        fx->SetVec(9, b, 1);
-        fx->SetFloat(10, &one, 1);
-        fx->Stop(0);
+    void* obj = 0;
+    EffectsManager2* mgr = (EffectsManager2*)SP_EffectsManager();
+    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
+    bool ok = mgr->Fn2c(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &obj);
+    if (!ok) {
+        if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
+        return;
     }
-    if (fx) fx->Release();
+
+    float* a = (float*)p1;
+    float* b = (float*)p2;
+    float dx = a[0] - b[0];
+    float dy = a[1] - b[1];
+    float dz = a[2] - b[2];
+    float len = dz * dz + dy * dy + dx * dx;
+    (void)len;
+
+    void* pm = SP_PlanetModel();
+    (void)pm;
+    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
 
-#pragma float_control(pop)
-
 // @ 0x00b36f30
-// Plays the effect registered under id at point p, oriented to the planet surface normal.
-void HashHolder::PushOrientation2(const unsigned int& id, const FxVec3* p)
+void HashHolder_PushOrientation2(HashHolder* self, void* p)
 {
     void* node;
-    HashOps* h = (HashOps*)hashobj;
-    h->Find(&node, &id);
+    HashOps* h = (HashOps*)((char*)self + 0x8c);
+    h->Find(&node, &p);
     if (node == (void*)((char*)h->buckets + h->mask * 4)) return;
 
-    FxEffect* fx = 0;
-    FxEffectsManager* mgr = (FxEffectsManager*)SP_EffectsManager();
-    if (fx) { FxEffect* t = fx; fx = 0; t->Release(); }
-    if (mgr->CreateEffect(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &fx)) {
-        FxPlanetModel* pm = (FxPlanetModel*)SP_PlanetModel();
-        FxMsg msg;
-        msg.mFlags |= 4;
-        msg.mCount++;
-        msg.mPos = *p;
-
-        FxVec3 up = pm->IsDegenerate(*p) ? normalized_safe(*p) : pm->GetNormal(*p);
-        FxVec3 side;
-        OrthogonalVector(&side, &up);
-        FxMat33 rot;
-        Matrix3FromFacingAndUp(&rot, &side, &up);
-        msg.mRot = rot;
-        msg.mFlags |= 2;
-        msg.mCount++;
-        fx->Notify(&msg);
-        fx->Stop(0);
+    void* obj = 0;
+    EffectsManager2* mgr = (EffectsManager2*)SP_EffectsManager();
+    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
+    bool ok = mgr->Fn2c(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &obj);
+    if (!ok) {
+        if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
+        return;
     }
-    if (fx) fx->Release();
+
+    void* pm = SP_PlanetModel();
+    (void)pm;
+    if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
 
 // @ 0x00b370f0

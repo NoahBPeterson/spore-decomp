@@ -1422,49 +1422,9 @@ void Canvas::SetCaption(const wchar_t* cap)
     SetWindowTextW(mhWndParent, cap);
 }
 
-extern "C" char g_13ebb38[];   // 0x013ebb38 (EASTL allocator source file name)
-extern "C" char g_13f2150[];   // 0x013f2150 ("EASTL")
-void* EAAllocate(unsigned size, const char* name, int a, int b, const char* file, int line);   // 0x00f473a0
-tagMSG* __cdecl UninitializedCopyMsg(tagMSG* first, tagMSG* last, tagMSG* dest);               // 0x00847ff0
-
-struct MsgVec {
-    tagMSG* mpBegin;       // +0
-    tagMSG* mpEnd;         // +4
-    tagMSG* mpCapacity;    // +8
-    void insert(tagMSG* pos, const tagMSG& value);   // 0x00849e30
-};
-
 // @ 0x00849e30
-void MsgVec::insert(tagMSG* pos, const tagMSG& value)
-{
-    if (mpEnd != mpCapacity) {
-        const tagMSG* pv = &value;
-        if (pv >= pos && pv < mpEnd)
-            ++pv;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        tagMSG* last = mpEnd - 1;
-        while (last != pos) {
-            --last;
-            last[1] = *last;
-        }
-        *pos = *pv;
-        ++mpEnd;
-        return;
-    }
-    unsigned oldSize = (unsigned)(mpEnd - mpBegin);
-    unsigned newSize = oldSize ? oldSize * 2 : 1;
-    tagMSG* newBegin = newSize ? (tagMSG*)EAAllocate(newSize * sizeof(tagMSG), g_13f2150, 0, 0, g_13ebb38, 0xd1) : 0;
-    tagMSG* where = UninitializedCopyMsg(mpBegin, pos, newBegin);
-    if (where)
-        *where = value;
-    tagMSG* newEnd = UninitializedCopyMsg(pos, mpEnd, where + 1);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-        EASTL_allocator_deallocate(mpBegin);
-    mpEnd = newEnd;
-    mpBegin = newBegin;
-    mpCapacity = newBegin + newSize;
-}
+void __cdecl FUN_00849e30()
+{}
 
 // @ 0x00849f70
 int Canvas_FlushInput()

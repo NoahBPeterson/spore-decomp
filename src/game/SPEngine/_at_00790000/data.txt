@@ -3,6 +3,3 @@
 0163437c gBoneCallbackUserData
 01634380 gBoneCallbackFilter
 01634384 gHasExtraPoseTransform
-01634370 gPoseExtraHandle
-01634374 gPoseExtraArg
-01634378 gBoneCallback

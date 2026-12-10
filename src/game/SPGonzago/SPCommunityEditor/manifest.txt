@@ -38,8 +38,3 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetModelType@@YAIPAUModelType@@@Z  00d0a6e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?ShowRolloverWindows@cCommunityEditor_s00d0_a160@@QAEXII@Z  00d0a470  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?lower_bound@cIntPairTree@@QAEPAPAXPAPAXPAH@Z  00d0bd60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0c760@SP@@YIXPAUcCommunityEditor_s00d0_c010@1@@Z  00d0c760  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateSwatchForModelType@cCommunityEditor_s00d0_c010@SP@@QAE_NHPBUtVec3@2@0@Z  00d0c820  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0cec0@SP@@YIXPAUcCommunityEditor_s00d0_c010@1@@Z  00d0cec0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0cca0@SP@@YIXPAUcCommunityEditor_s00d0_c010@1@@Z  00d0cca0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0c010@SP@@YIXPAVcCommunityEditor_s00d0_b090@@@Z  00d0c010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

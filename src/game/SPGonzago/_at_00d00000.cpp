@@ -124,7 +124,6 @@ struct C103 {
     void  FillCounts();                    // 0x00d07770
     void* Destroy(u8 flags);               // 0x00d07890
     u8    CreateLayout(void* param);       // 0x00d078d0
-    u8    CreateLayoutB(void* param);      // 0x00d075d0
     void* Init(void* param);               // 0x00d07a40
     u8    PickEventId();                   // 0x00d07ab0
     int   GetValue(int which);             // 0x00d07bb0
@@ -256,78 +255,11 @@ void* __thiscall cCountedSlot::FUN_00d070b0(uint32_t flags)
 }
 }  // namespace SP
 
-namespace SP {
-extern "C" const wchar_t g_1464c1c[];                    // 0x01464c1c  L"%d / %d"
-struct cWinBase {                                        // UI window; +0x80 sets its text
-#define D74PV(n) virtual void dpv##n();
-    D74PV(0) D74PV(1) D74PV(2) D74PV(3) D74PV(4) D74PV(5) D74PV(6) D74PV(7)
-    D74PV(8) D74PV(9) D74PV(10) D74PV(11) D74PV(12) D74PV(13) D74PV(14) D74PV(15)
-    D74PV(16) D74PV(17) D74PV(18) D74PV(19) D74PV(20) D74PV(21) D74PV(22) D74PV(23)
-    D74PV(24) D74PV(25) D74PV(26) D74PV(27) D74PV(28) D74PV(29) D74PV(30) D74PV(31)
-#undef D74PV
-    virtual void SetText(const wchar_t* text);           // +0x80
-};
-struct cLayoutD74 {
-    cWinBase* FUN_008105b0(unsigned id, int recursive);  // 0x008105b0 FindWindowByID
-};
-struct cOwnerD74 {                                       // city owner record
-    int   FUN_00ff0420();                                // 0x00ff0420 access flags (+0x14)
-    int*  FUN_005c65e0();                                // 0x005c65e0 city list (begin, end)
-};
-struct cOwnerVecD74 { cOwnerD74** mBegin; cOwnerD74** mEnd; };
-struct cPlanetRecD74 { void* pad[0x15c / 4]; };
-struct cPlanetD74 {
-    unsigned char pad00[0x13c];
-    cPlanetRecD74* mpRecord;                             // +0x13c
-    cOwnerVecD74* FUN_00c71000();                        // 0x00c71000
-};
-struct cTerraformD74 {
-    int FUN_00bbe470(cPlanetRecD74* rec);                // 0x00bbe470 explored count (ret 4)
-    int FUN_00bbce40(cPlanetRecD74* rec);                // 0x00bbce40 level (ret 4)
-};
-struct cTokenTransD74 { const wchar_t* FUN_01049f50(int index); };  // 0x01049f50
-struct cRefD74 { unsigned char pad00[0x84]; int mFlags; };
-struct cViewD74 { void* pad0; cLayoutD74* mpLayout; cRefD74* mpRef; };
-extern "C" cPlanetD74* __cdecl FUN_01021260();           // 0x01021260 active planet
-extern "C" cTerraformD74* __cdecl FUN_00b3d430();        // 0x00b3d430 TerraformingManager
-extern "C" int __cdecl FUN_009399c0(wchar_t* buf, const wchar_t* fmt, ...);  // 0x009399c0 Sprintf16
-extern "C" cTokenTransD74* g_16e0d08;                    // 0x016e0d08
-}  // namespace SP
-
 // @ 0x00d07470
 namespace SP {
 void __fastcall FUN_00d07470(void* this_, int unused)
 {
-    cViewD74* self = (cViewD74*)this_;
-    int count = 0;
-    cPlanetD74* planet = FUN_01021260();
-    cOwnerVecD74* owners = planet->FUN_00c71000();
-    int n = (int)(owners->mEnd - owners->mBegin);
-    for (int i = 0; i < n; ++i) {
-        cOwnerD74* owner = owners->mBegin[i];
-        int want = self->mpRef->mFlags;
-        if (owner->FUN_00ff0420() == want) {
-            int* cities = owner->FUN_005c65e0();
-            count = (int)((cities[1] - cities[0]) >> 2);
-            break;
-        }
-    }
-    cPlanetRecD74* rec = planet->mpRecord;
-    int explored = FUN_00b3d430()->FUN_00bbe470(rec);
-    int shown = explored;
-    if (count > shown) shown = count;
-    cWinBase* w = self->mpLayout->FUN_008105b0(0x6270a57, 1);
-    if (w) {
-        wchar_t buf[30];
-        FUN_009399c0(buf, g_1464c1c, count, shown);
-        w->SetText(buf);
-    }
-    w = self->mpLayout->FUN_008105b0(0x6270a58, 1);
-    if (w) {
-        cPlanetRecD74* rec2 = planet->mpRecord;
-        int level = FUN_00b3d430()->FUN_00bbce40(rec2);
-        if (g_16e0d08) w->SetText(g_16e0d08->FUN_01049f50(level));
-    }
+    (void)this_;
 }
 }  // namespace SP
 
@@ -348,6 +280,13 @@ void* __thiscall cCountedSlot2::FUN_00d07590(uint32_t flags)
 }
 }  // namespace SP
 
+// @ 0x00d075d0
+namespace SP {
+void __fastcall FUN_00d075d0(void* this_, int unused)
+{
+    (void)this_;
+}
+}  // namespace SP
 
 // @ 0x00d07770
 extern "C" char g_countFormat_13f01bc[];    // 0x013f01bc the UTF-16 count format
@@ -384,47 +323,6 @@ void C103::FillCounts()
         FUN_009399c0(buf, g_countFormat_13f01bc, c);
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
-}
-
-extern "C" char g_13eb430[];                          // 0x013eb430 allocation name
-void* __cdecl EAAllocate(unsigned size, const char* file, int a, int b, const char* alloc, int line); // 0x00f473a0
-
-// @ 0x00d075d0
-u8 C103::CreateLayoutB(void* param)
-{
-    char* p = (char*)this;
-    void* mem = EAAllocate(0x18, g_13eb430, 0, 0, 0, 0);
-    void* dlg = (mem != 0) ? ((Ext*)mem)->DialogCtor() : 0;
-
-    void* old = *(void**)(p + 4);
-    if (dlg != old) {
-        if (dlg != 0) (*(void(__thiscall**)(void*))((char*)*(void**)dlg + 4))(dlg);
-        *(void**)(p + 4) = dlg;
-        if (old != 0) (*(void(__thiscall**)(void*))((char*)*(void**)old + 8))(old);
-    }
-
-    int key[3];
-    key[2] = 0x40464100;
-    key[1] = 0x0510a95b;
-    key[0] = 0xae4e7b5b;
-    Ext* lay = (Ext*)*(void**)(p + 4);
-    if (lay->LayoutInit(key, 1, 0x5b598fa) == 0) return 0;
-
-    ((Ext*)*(void**)(p + 4))->SetParentWin(param, 1, 0x5b598fa);
-
-    void* w = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x53439d0, 1);
-    if (w != 0) {
-        void** vt = *(void***)w;
-        float* r = (float*)(*(void*(__thiscall**)(void*))((char*)vt + 0x34))(w);
-        (*(void(__thiscall**)(void*, float, float))((char*)vt + 0x64))(w, -(r[2] - r[0]), 0.0f);
-    }
-
-    u32 col = FUN_00458a40(FUN_00b6f0c0(0x53dbcf1));
-    void* a = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x6270a65, 1);
-    if (a != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)a + 0x5c))(a, col);
-    void* b = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x6270a66, 1);
-    if (b != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)b + 0x5c))(b, col);
-    return 1;
 }
 
 // @ 0x00d07890

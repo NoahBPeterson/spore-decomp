@@ -3,6 +3,3 @@
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066bd80@ColourCfg@@QAEXPAUcSPUILayout_s0066_afd0@@@Z  0066bd80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066bf20@@YIXPAX@Z  0066bf20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066cb70@Cb70@@QAEPAU1@I@Z  0066cb70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066c9e0@@YIXPAX@Z  0066c9e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPUILargeAssetView.cpp  ?GetVerbIconKeysForLargeCard@SP@@YAXIMPAUResourceKey@1@0@Z  0066cd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPUILargeAssetView.cpp  ?InitLayout@LargeCardLayoutHolder@@QAEXXZ  0066efe0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

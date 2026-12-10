@@ -42,42 +42,11 @@ void     OperatorDelete(void* p);
 const void* StyleManagerGetStyle(uint32_t pManager, uint32_t nId, void* pStyle);
 
 // helpers only referenced from the name->id map constructor-initialiser
-
-// the retail name->id hash map (see s00894440.cpp for its members): an eastl hashtable with a fixed pool
-struct FixedHashtableAllocator {
-    uint32_t mpHead;                     // +0x00  first free node
-    uint32_t mUnused4;                   // +0x04
-    void*    mpPoolBegin;                // +0x08
-    void*    mpPoolEnd;                  // +0x0c
-    uint32_t mnNodeSize;                 // +0x10
-    void*    mpBucketBuffer;             // +0x14
-    FixedHashtableAllocator() : mpHead(0) {}
-    void init(void* pBuffer, uint32_t nBufferSize, uint32_t nNodeSize, uint32_t nAlignment, uint32_t nAlignmentOffset);   // 0x00921260  ret 0x14
-};
-struct PrimeRehashPolicy {
-    float    mfMaxLoadFactor;            // +0x00
-    float    mfGrowthFactor;             // +0x04
-    uint32_t mnNextResize;               // +0x08
-    PrimeRehashPolicy() : mfMaxLoadFactor(10000.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
-    uint32_t GetBucketCount(uint32_t nElementCount) const;                  // 0x009213C0  ret 4
-};
-uint32_t GetPrevBucketCountOnly(uint32_t n);                                // 0x00921340
-struct NameStringMap {
-    uint32_t                mUnused0;                    // +0x00
-    void**                  mpBucketArray;               // +0x04
-    uint32_t                mnBucketCount;               // +0x08
-    uint32_t                mnElementCount;              // +0x0c
-    PrimeRehashPolicy       mRehashPolicy;               // +0x10
-    FixedHashtableAllocator mAllocator;                  // +0x1c
-    uint8_t                 mFixedBuckets[0x78 - 0x34];  // +0x34
-    uint8_t                 mPool[0x258];                // +0x78
-    uint8_t                 mUnused2d0[0x338 - 0x2d0];
-
-    NameStringMap* Construct(uint32_t nBucketCount, uint32_t a, const void* b, const void* c, uint32_t d,
-                             const void* e, const FixedHashtableAllocator* pAllocator);    // 0x00894F90  ret 0x1c
-    void DoRehash(uint32_t nNewBucketCount);                                               // 0x008950F0  ret 4
-    NameStringMap* Init(uint32_t a, uint32_t b);                                           // 0x00897460  ret 8
-};
+void* FixedPoolInit(void* pPool, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e);
+void* AllocBootstrap(uint32_t nBytes);
+void  NameStringMapBuild(void* pState, ...);
+uint32_t RehashPrime(uint32_t n);
+void  NameStringMapDoRehash(void* pMap, uint32_t nNewBuckets);
 
 // The retail reporter entry points are entered with the reader in ecx and one stack argument
 // (ret 4), i.e. the same shape as a member call.  Declaring them as one keeps the call sequence
@@ -297,7 +266,7 @@ public:
     position_type   mTokenPos;          // 0x30
     string_type     mTokenValue;        // 0x34
 
-    NameStringMap   mStyleNames;        // 0x44  (hash_map + pool + rehash policy)
+    uint8_t         mStyleNames[0x338]; // 0x44  NameStringMap (hash_map + pool + rehash policy)
 
     void*           mpCallback;         // 0x380
     void*           mpCallbackContext;  // 0x384
@@ -517,7 +486,7 @@ uint32_t TextStyleReader::LookupStyleId()
     key.mpEnd      = mTokenValue.c_str() + mTokenValue.length();
     key.mpCapacity = (void*)key.mpBegin;
 
-    void** pSlot = NameStringMapFind(&mStyleNames, &key);
+    void** pSlot = NameStringMapFind(mStyleNames, &key);
     return *(uint32_t*)((uint8_t*)*pSlot + 0x20);
 }
 
@@ -664,7 +633,7 @@ bool TextStyleReader::ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* p
                         key.mpEnd      = pName + strlen(pName);
                         key.mpCapacity = (void*)pName;
 
-                        uint32_t* pSlot = NameStringMapSubscript(&mStyleNames, &key);
+                        uint32_t* pSlot = NameStringMapSubscript(mStyleNames, &key);
                         *pSlot = *pId;
 
                         FixedStringSet(pName, pName, pName + strlen(pName));
@@ -722,28 +691,28 @@ bool TextStyleReader::ReadStyles()
     return true;
 }
 
-}} // namespace EA::Text
-
-// @ 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor
-NameStringMap* NameStringMap::Init(uint32_t a, uint32_t b)
+// @ 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor-initialiser
+// Entered with the map (this) in ecx and two allocator parameters on the stack (ret 8).
+void* TextStyleReaderNameMapInit(void* pMap, void* pPoolBase, void* pParamB)
 {
-    FixedHashtableAllocator allocator;
-    allocator.init(mPool, 0x258, 0x28, 4, 0);
-    allocator.mpPoolBegin = mPool;
-    allocator.mpPoolEnd = mPool + 0x258;
-    allocator.mnNodeSize = 0x28;
-    allocator.mpBucketBuffer = mFixedBuckets;
-    Construct(GetPrevBucketCountOnly(0x10), a, &b, &b, b, &b, &allocator);
+    uint8_t* pThis = (uint8_t*)pMap;
 
-    const PrimeRehashPolicy policy;
-    mRehashPolicy = policy;
-    const uint32_t nBucketCount = policy.GetBucketCount(mnElementCount);
-    if (nBucketCount > mnBucketCount)
-        DoRehash(nBucketCount);
-    return this;
+    FixedPoolInit(pThis + 0x78, 0x258, 0x28, 4, 0, 0);
+
+    AllocBootstrap(0x10);
+
+    NameStringMapBuild(pPoolBase, pParamB, pThis + 0x78 + 0x258, pThis + 0x34, pThis + 0x78);
+
+    *(uint32_t*)(pThis + 0x10) = 0x461c4000;
+    *(uint32_t*)(pThis + 0x14) = 0x40000000;
+    *(uint32_t*)(pThis + 0x18) = 0;
+
+    uint32_t n = RehashPrime(*(uint32_t*)(pThis + 0xc));
+    if (*(uint32_t*)(pThis + 8) < n)
+        NameStringMapDoRehash(pThis, n);
+
+    return pThis;
 }
-
-namespace EA { namespace Text {
 
 // @ 0x00897530  EA::Text::TextStyleReader::TextStyleReader(StyleManager*, const char*, const char*)
 TextStyleReader* TextStyleReader::Construct(uint32_t pManager, const char* pBegin, const char* pEnd)
@@ -770,7 +739,7 @@ TextStyleReader* TextStyleReader::Construct(uint32_t pManager, const char* pBegi
     reinterpret_cast<StringView*>(&mTokenValue)->mpEnd      = pEmpty;
     reinterpret_cast<StringView*>(&mTokenValue)->mpCapacity = (void*)(pEmpty + 1);
 
-    mStyleNames.Init((uint32_t)pBegin, (uint32_t)pEnd);
+    TextStyleReaderNameMapInit(mStyleNames, (void*)pBegin, (void*)pEnd);
 
     mpCallback        = 0;
     mpCallbackContext = 0;

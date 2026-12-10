@@ -267,25 +267,22 @@ struct CFFClass {
 
 static uint8* FindString(uint8* hay, const char* needle, int n, int start); // 0x008b9390
 
-static __forceinline uint8 ts_readByte(TsiStream* s)
+static uint8 ts_readByte(TsiStream* s)
 {
-    uint8* base = s->ptr;
-    int pos = s->curpos;
-    if (base != 0) {
-        if (s->fn != 0) {
-            if ((uint32)(pos - s->primeBase + 1) > s->size)
-                PrimeT2KInputStream(s);
-            return s->ptr[s->curpos++ - s->primeBase];
-        }
+    if (s->ptr == 0) {
+        int pos = s->curpos;
         s->curpos = pos + 1;
-        return base[pos];
+        if (s->fn(s->arg, &s->byte, pos, 1) < 0) {
+            tsi_Error(s->errctx, 0x2728);
+            return 0;
+        }
+        return s->byte;
     }
-    s->curpos = pos + 1;
-    if (s->fn(s->arg, &s->byte, pos, 1) < 0) {
-        tsi_Error(s->errctx, 0x2728);
-        return 0;
-    }
-    return s->byte;
+    if (s->fn == 0)
+        return s->ptr[s->curpos++];
+    if ((uint32)(s->curpos - s->primeBase + 1) > s->size)
+        PrimeT2KInputStream(s);
+    return s->ptr[s->curpos++ - s->primeBase];
 }
 
 static int ATOI(const uint8* p);                                    // 0x008b6a20
@@ -361,7 +358,7 @@ static inline uint8 ff_nib(uint8 c)
         result->pairs[i].value = (val);                               \
     }
 
-extern "C" uint32 ReadOfffset1(TsiStream*); // 0x008b9fa0
+extern "C" uint8  ReadOfffset1(TsiStream*); // 0x008b9fa0
 extern "C" int16  ReadOfffset2(TsiStream*); // 0x008ba050
 extern "C" uint32 ReadOfffset3(TsiStream*); // 0x008ba1c0
 extern "C" int32  ReadOfffset4(TsiStream*); // 0x008ba3d0
@@ -1867,7 +1864,7 @@ extern "C" void tsi_DeleteT1Class(T1Class* t)
 }
 
 // @ 0x008b9fa0
-extern "C" uint32 ReadOfffset1(TsiStream* s)
+extern "C" uint8 ReadOfffset1(TsiStream* s)
 {
     return ts_readByte(s);
 }

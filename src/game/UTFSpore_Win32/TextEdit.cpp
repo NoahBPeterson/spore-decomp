@@ -747,7 +747,7 @@ public:
 
     void SendErrorMessage(uint32_t errorCode);                                                                 // 0x00989240
     bool OnMouseUp(int, int, int, int);                                                                        // 0x009894c0
-    bool OnPreKeyDown(uint32_t context, uint32_t key, uint32_t mods);                                                  // 0x00989500
+    uint32_t OnPreKeyDown(uint32_t context, uint32_t key);                                                     // 0x00989500
     void ShowCaret(bool show);                                                                                 // 0x00989660
     void CalculateVisibleArea();                                                                               // 0x00989870
     void NotifyTextChanged();                                                                                  // 0x009899b0
@@ -932,25 +932,25 @@ bool EA::UTFWinControls::WinTextEdit::OnMouseUp(int, int, int, int)
 }
 
 // @ 0x00989500
-bool EA::UTFWinControls::WinTextEdit::OnPreKeyDown(uint32_t, uint32_t key, uint32_t)
+uint32_t EA::UTFWinControls::WinTextEdit::OnPreKeyDown(uint32_t, uint32_t key)
 {
     WindowIface* win = AsWindowIface();
     uint32_t r = win->GetFlags() >> 4;
     if (r & 1)
-        return false;
+        return r & 0xffffff00;
     switch (key) {
     case 8: case 0xd: case 0x1b: case 0x20: case 0x21: case 0x22: case 0x23:
     case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x2e:
     case 0x6a: case 0x6b: case 0x6d: case 0x6e: case 0x6f:
     case 0xba: case 0xbb: case 0xbc: case 0xbd: case 0xbe: case 0xbf: case 0xc0:
     case 0xdb: case 0xdc: case 0xde:
-        return true;
+        return 1;
     case 0x2d:
-        return ((mTextEditFlags >> 2) & 1) != 0;
+        return (mTextEditFlags >> 2) & 1;
     default:
         if ((key < 0x41 || key > 0x5a) && key - 0x30 > 9)
-            return false;
-        return true;
+            return r & 0xffffff00;
+        return 1;
     }
 }
 

@@ -50,15 +50,10 @@ Simulator::cCityDisplayStrategy* __cdecl FUN_00ce8cf0();                        
 void* __cdecl FUN_00b30d70();                                     // 0x00b30d70
 SP::cGameNounManager* __cdecl FUN_00b3d300();                                     // 0x00b3d300
 void* __cdecl FUN_00b3d280();                                     // 0x00b3d280
+u8    __cdecl FUN_00ac0730(void* a, void* b);                     // 0x00ac0730
 struct CityElemKey;
-struct OriginCompare {                                             // compares two elements by distance from the origin
-    float x, y, z;
-    bool Compare(void* a, void* b);                                // 0x00ac0730 (thiscall, this = the origin)
-};
 struct CityElemCompare {
-    float x, y, z;                                                  // the reference position the order is measured from
-    bool FUN_00ac0730(CityElemKey* a, CityElemKey* b) const;       // 0x00ac0730
-    __forceinline bool operator()(CityElemKey* a, CityElemKey* b) const { return FUN_00ac0730(a, b); }
+    bool operator()(CityElemKey* a, CityElemKey* b) const;         // 0x00ac0730
 };
 void* __cdecl FUN_00b3d230();                                     // 0x00b3d230
 void  __cdecl FUN_00d12fc0();                                     // 0x00d12fc0
@@ -97,7 +92,7 @@ struct COps
     void* FUN_00b25c30();                              // 0x00b25c30
     u32   FUN_00cfb610(u32 a);                         // 0x00cfb610
     void  FUN_00b0f950(u32 a);                         // 0x00b0f950
-    void* FUN_00b815a0(void* out, const void* in);      // 0x00b815a0 DirectionToSurfacePosition
+    void  FUN_00b815a0(void* a, void* b, void* c);      // 0x00b815a0
     void  FUN_00b7f1f0(void* a, void* b, u32 c);        // 0x00b7f1f0
 };
 struct Vec3
@@ -183,23 +178,25 @@ extern "C" void* __cdecl FUN_00b3d290();                          // 0x00b3d290
 extern "C" void* __cdecl FUN_00b3d320();                          // 0x00b3d320
 extern "C" void* __cdecl FUN_00ac15e0(void* o);                   // 0x00ac15e0
 extern "C" void  __cdecl FUN_00afba10(void* o);                   // 0x00afba10
-extern "C" long double __cdecl FUN_00af9dd0(float f, int n);   // 0x00af9dd0
+extern "C" int   __cdecl FUN_00af9dd0(float f, int n);            // 0x00af9dd0
 extern "C" void  __cdecl FUN_00af9cf0(float* center, float r, float* facing, float altitude);  // cActionCircle::SetAtCenter
 extern "C" void  __cdecl FUN_00afef10(int a, float f);            // 0x00afef10
 extern "C" void* __cdecl FUN_00af1450(void* o);                   // TimerOwner::Add
+extern "C" void  __cdecl FUN_00b535d0(void* pos, const void* val);  // 0x00b535d0 vector insert
 extern "C" void  __cdecl FUN_00b2af00(void* a, void* b);          // 0x00b2af00 swap
 extern "C" void  __cdecl FUN_00b1dfc0(void* o);                   // 0x00b1dfc0
-extern "C" void  __cdecl FUN_00cf1e70(void** pFirst, void** pMiddle, OriginCompare compare);  // 0x00cf1e70
-extern "C" void  __cdecl FUN_00cf1ee0(void** pFirst, void** pMiddle, OriginCompare compare);  // 0x00cf1ee0
+extern "C" void  __cdecl FUN_00cf1380(void* base, int dummy, int pos);     // 0x00cf1380 heap-replace
+extern "C" void  __cdecl FUN_00cf1e70(int* a, int* b, float f, float g, float h);  // 0x00cf1e70
+extern "C" void  __cdecl FUN_00cf1ee0(int* a, int* b, float f, float g, float h);  // 0x00cf1ee0
 extern "C" void* __cdecl FUN_00cf7500(void* o);                   // 0x00cf7500
 extern "C" void* __cdecl FUN_00579a90(const wchar_t* s);          // 0x00579a90 RangeInitialize
-extern "C" void* __cdecl FUN_0067cab0();                          // 0x0067cab0
+extern "C" void* __cdecl FUN_0067cab0(int id);                    // 0x0067cab0
 extern "C" void  __cdecl FUN_00e25bd0(void* vec, void* first, void* last);  // vector::erase
 extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern float gZeroF;              // 0x01485378  0.0f
 #pragma warning(disable : 4100)
 extern "C" void  __cdecl FUN_00b11870(void* cam, u32 id);         // 0x00b11870
-extern "C" char  __fastcall FUN_00801bb0(void* mgr, void* edx, u32 id);   // 0x00801bb0 CurMgr::FindLocal
+extern "C" char  __cdecl FUN_00801bb0(void* mgr, u32 id);         // 0x00801bb0 CurMgr::FindLocal
 struct Vec3_s00cf_1ca0 { float x, y, z; };
 extern Vec3_s00cf_1ca0  gSurfaceDir;         // 0x0169d2ac
 namespace SP {
@@ -236,13 +233,15 @@ namespace SP {
 void WStr::RangeInit(const wchar_t* s) { FUN_00579a90(s); }
 }
 namespace SP {
-void __cdecl FUN_00cf1ca0(void** pFirst, int nTop, int nLen, int nHole, void* pValue, OriginCompare compare);
+void __fastcall FUN_00cf1ca0(void* ecx_this, void* edx, int first, int last, int pos,
+                             AutoRefCount* pivot, int a, int b);
 }
 namespace SP {
 class cCityInputStrategy_s00cf_1ca0
 {
   public:
     bool RestoreCommunityEditorOrShopping(int id);          // 0x00cf1f50 (ret 4)
+    bool EndSelection(const Vec3_s00cf_1ca0* dir, const void* picked);  // 0x00cf2520 (ret 0xc)
     void SetDefaultPickPriorities();                        // 0x00cf28f0
 
     unsigned char pad000[0x80];
@@ -371,13 +370,6 @@ struct PickPriority
     int mPriority;  // +0x04
     int mWeight;    // +0x08
 };
-struct PickPriorityVec
-{
-    PickPriority* mBegin;
-    PickPriority* mEnd;
-    PickPriority* mCap;
-    void Insert(PickPriority* pos, const PickPriority* val);   // 0x00b535d0
-};
 }
 // ---- items of slice s00cf1ca0 end
 
@@ -391,7 +383,7 @@ extern "C" void  __cdecl RemoveHandler(void* h, void* a, void* b,
 extern "C" void* __cdecl FUN_00ba5e10(void* o, int v);
 extern "C" void* __cdecl FUN_00ba57a0(void* o, int v);
 extern "C" void* __cdecl FUN_00ba58e0(void* o, int v);
-extern "C" void* __cdecl FUN_00b3d4f0();
+extern "C" void* __cdecl FUN_00b3d4f0(void* o);
 extern "C" void* __cdecl NounManager_s00cf_4660();               // 0x00b3d300
 extern "C" void* __cdecl op_new(u32 size, const char* name,
                                 int a, int b, int c, int d);   // 0x00f473a0
@@ -493,7 +485,7 @@ struct ObjB_s00cf_4660 {
     void* GetTribe();                // 0x00c22f50
 };
 struct Obj9 {
-    void Do(void* card);             // 0x00e30d20 Notify
+    void Do();                       // 0x00e30d20
 };
 struct CityInputStrategy {
     void* mpVtbl;            // +0x000
@@ -651,7 +643,6 @@ struct Vehicle {                   // SP::cVehicle (fields used here)
     void Func_CAC0E0(Vec3_s00cf_2fd0 pos, int n);            // 0x00cac0e0 (ret 0x10)
     void SetTimer(int t);                         // 0x00c9ee30 (ret 4)
     bool Func_CA8340(void* x);                    // 0x00ca8340 (ret 4)
-    bool CanOccupyTerrain(const Vec3_s00cf_2fd0* pPos);   // 0x00c9e960 (ret 4)
 };
 struct TerrainSphere {
     void Func_C77BF0(uint32_t id);  // 0x00c77bf0 (ret 4)
@@ -765,7 +756,6 @@ struct CityInputStrategy_s00cf_2fd0 {
     void ToggleTribeBanning();                            // 0x00cf2fd0 (ret 0)
     void ToggleCityBanning();                             // 0x00cf3040 (ret 0)
     bool HandleMenuItem(int id);
-    bool EndSelection(int nUnused, uint32_t nFlags, const Vec3_s00cf_1ca0* pDir);   // 0x00cf2520 (ret 0xc)
 };
 struct PathMgr {                       // singleton behind 0x00b3d290
     char pad[0x48];
@@ -818,7 +808,6 @@ struct IdSource {
 };
 struct PlanetModel {
     int GetContinent(const Vec3_s00cf_3bf0* pos);  // 0x00b88590
-    void* FUN_00b7f190(void* pOut, const void* pDir);   // 0x00b7f190 (BuildSurfaceOrientation, ret 8)
 };
 struct EventLog {
     void RemoveAllEventsOfSameType(uint32_t type, int a, int b);  // 0x00dd7620
@@ -848,7 +837,7 @@ void*          __cdecl GetRecorderState_s00cf_3bf0();        // 0x00435e90
 void           __cdecl KillSetiEffects(uint32_t hash, void* state);          // 0x00435ed0
 void           __cdecl Start3dSoundByName(uint32_t hash, void* state, Vec3_s00cf_3bf0 pos);  // 0x00571f80
 Vehicle_s00cf_3bf0*       __cdecl CastVehicle_s00cf_3bf0(void** it);    // 0x00bd8440
-void*          __fastcall Func_BCE5C0(void* x, void* edx);   // 0x00bce5c0 (thiscall on x, no args)
+void*          __cdecl Func_BCE5C0(void* x);      // 0x00bce5c0 (thiscall on x, no args)
 struct ObjVec_s00cf_3bf0 {                    // eastl::vector<AutoRefCount<cSpatialObject>, sp_vector_allocator>
     Obj_s00cf_3bf0** mpBegin; Obj_s00cf_3bf0** mpEnd; Obj_s00cf_3bf0** mpCap;
     void Destroy();                // 0x00ad92d0 (out-of-line ~vector)
@@ -1069,7 +1058,7 @@ u32 __stdcall FUN_00cf1060(void* param_1, u32 param_2)
 }
 
 // 0x00cf10d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00cf10d0/s00cf10d0.cpp
-void __cdecl FUN_00cf10d0(void** param_1, void** param_2, CityElemCompare compare)
+void __cdecl FUN_00cf10d0(void** param_1, void** param_2)
 {
     if (param_1 == param_2)
         return;
@@ -1085,8 +1074,8 @@ void __cdecl FUN_00cf10d0(void** param_1, void** param_2, CityElemCompare compar
         while (q != param_1)
         {
             void* prev = *(q - 1);
-            u8 less = compare((CityElemKey*)(val ? (void*)((u8*)val + 0x34) : 0),
-                              (CityElemKey*)(prev ? (void*)((u8*)prev + 0x34) : 0));
+            u8 less = FUN_00ac0730(val ? (void*)((u8*)val + 0x34) : 0,
+                                   prev ? (void*)((u8*)prev + 0x34) : 0);
             if (!less)
                 break;
             void* a = *(q - 1);
@@ -1117,7 +1106,7 @@ void __cdecl FUN_00cf10d0(void** param_1, void** param_2, CityElemCompare compar
 }
 
 // @ 0x00cf11b0
-void __cdecl FUN_00cf11b0(void** param_1, void** param_2, CityElemCompare compare)
+void __cdecl FUN_00cf11b0(void** param_1, void** param_2)
 {
     for (; param_1 != param_2; param_1++)
     {
@@ -1128,8 +1117,8 @@ void __cdecl FUN_00cf11b0(void** param_1, void** param_2, CityElemCompare compar
         for (;;)
         {
             void* prev = *(q - 1);
-            u8 less = compare((CityElemKey*)(val ? (void*)((u8*)val + 0x34) : 0),
-                              (CityElemKey*)(prev ? (void*)((u8*)prev + 0x34) : 0));
+            u8 less = FUN_00ac0730(val ? (void*)((u8*)val + 0x34) : 0,
+                                   prev ? (void*)((u8*)prev + 0x34) : 0);
             if (!less)
                 break;
             void* a = *(q - 1);
@@ -1192,7 +1181,7 @@ void** __cdecl FUN_00cf1280(void** param_1, void** param_2, void** param_3,
 
 // @ 0x00cf1380
 void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_4,
-                          OriginCompare compare)
+                          CityElemCompare compare)
 {
     i32 iVar4 = param_3;
     i32 iParent = (iVar4 - 1) >> 1;
@@ -1200,8 +1189,8 @@ void __cdecl FUN_00cf1380(void** param_1, i32 param_2, i32 param_3, void* param_
     {
         do
         {
-        u8 less = compare.Compare(param_1[iParent] ? (void*)((u8*)param_1[iParent] + 0x34) : 0,
-                                  param_4 ? (void*)((u8*)param_4 + 0x34) : 0);
+        u8 less = compare((CityElemKey*)(param_1[iParent] ? (void*)((u8*)param_1[iParent] + 0x34) : 0),
+                          (CityElemKey*)(param_4 ? (void*)((u8*)param_4 + 0x34) : 0));
         if (!less)
             break;
         void* a = param_1[iParent];
@@ -1502,8 +1491,9 @@ u32 cCityInputStrategy::FUN_00cf18b0(void* param_1, void* param_2)
             t.x = out.x - *(f32*)&gTmpVecA[0] + *(f32*)&gTmpVecB[0];
             t.y = out.y - *(f32*)&gTmpVecA[1] + *(f32*)&gTmpVecB[1];
             t.z = out.z - *(f32*)&gTmpVecA[2] + *(f32*)&gTmpVecB[2];
+            Vec3 pos;
             Vec3 dir;
-            MOPS(FUN_00b3d350())->FUN_00b815a0(&dir, &t);
+            MOPS(FUN_00b3d350())->FUN_00b815a0(&pos, &dir, &t);
             void* sel = mpField104;
             ((void (__thiscall*)(void*, Vec3*))VT(sel)[0x38 / 4])(sel, &dir);
             u32 r = ((u32 (__thiscall*)(void*))VT(sel)[0x30 / 4])(sel);
@@ -1607,45 +1597,48 @@ void cCityInputStrategy::FUN_00cf1be0(i32 param_1)
 
 // @ 0x00cf1ca0
 namespace SP {
-void __cdecl FUN_00cf1ca0(void** pFirst, int nTop, int nLen, int nHole, void* pValue, OriginCompare compare)
+void __fastcall FUN_00cf1ca0(void* ecx_this, void* edx, int first, int last, int pos, AutoRefCount* pivot, int a, int b)
 {
-    int nChild = nHole * 2 + 2;
-    while (nChild < nLen) {
-        void* pLeft = pFirst[nChild - 1];
-        void* pLeftKey = pLeft ? (void*)((u8*)pLeft + 0x34) : 0;
-        void* pRight = pFirst[nChild];
-        void* pRightKey = pRight ? (void*)((u8*)pRight + 0x34) : 0;
-        if (compare.Compare(pRightKey, pLeftKey))
-            nChild--;
-        void* pNew = pFirst[nChild];
-        void* pOld = pFirst[nHole];
-        if (pNew != pOld) {
-            if (pNew)
-                (**(void (__thiscall***)(void*))pNew)(pNew);
-            pFirst[nHole] = pNew;
-            if (pOld)
-                Release(pOld);
+    int* base = (int*)first;
+    int* base2 = (int*)ecx_this;
+    (void)base2;
+    int i = pos;
+    int child = i * 2 + 2;
+    while (child < last) {
+        int l = *(int*)((char*)base + (child - 1) * 4);
+        void* lp = (l == 0) ? 0 : (void*)(l + 0x34);
+        int r = *(int*)((char*)base + child * 4);
+        void* rp = (r == 0) ? 0 : (void*)(r + 0x34);
+        if (FUN_00ac0730(rp, lp)) {
+            child = i * 2 + 1;
         }
-        nHole = nChild;
-        nChild = nChild * 2 + 2;
-    }
-    if (nChild == nLen) {
-        void* pNew = pFirst[nChild - 1];
-        void* pOld = pFirst[nHole];
-        if (pNew != pOld) {
-            if (pNew)
-                (**(void (__thiscall***)(void*))pNew)(pNew);
-            pFirst[nHole] = pNew;
-            if (pOld)
-                Release(pOld);
+        AutoRefCount* cl = (AutoRefCount*)*(int*)((char*)base + child * 4);
+        AutoRefCount* ci = (AutoRefCount*)*(int*)((char*)base + i * 4);
+        if (cl != ci) {
+            if (cl) cl->AddRef();
+            *(int*)((char*)base + i * 4) = (int)cl;
+            if (ci) ci->Release();
         }
-        nHole = nChild - 1;
+        i = child;
+        child = i * 2 + 2;
     }
-    if (pValue)
-        (**(void (__thiscall***)(void*))pValue)(pValue);
-    FUN_00cf1380(pFirst, nTop, nHole, pValue, compare);
-    if (pValue)
-        Release(pValue);
+    if (child == last) {
+        AutoRefCount* cl = (AutoRefCount*)*(int*)((char*)base + (child - 1) * 4);
+        AutoRefCount* ci = (AutoRefCount*)*(int*)((char*)base + i * 4);
+        if (cl != ci) {
+            if (cl) cl->AddRef();
+            *(int*)((char*)base + i * 4) = (int)cl;
+            if (ci) ci->Release();
+        }
+        i = child - 1;
+    }
+    if (pivot) {
+        ((void(__thiscall**)(AutoRefCount*, int, int))(*(char**)pivot))[0](pivot, a, b);
+    }
+    FUN_00cf1380(base, 0, i);
+    if (pivot) {
+        ((void(__thiscall**)(AutoRefCount*))(*(char**)pivot + 4))[0](pivot);
+    }
 }
 }  // namespace SP
 
@@ -1671,7 +1664,7 @@ bool cCityInputStrategy_s00cf_1ca0::RestoreCommunityEditorOrShopping(int id)
     ((void(__thiscall**)(MessageServer*, u32, void*, int, int))(*(char**)srv + 0x18))[0](
         srv, *(u32*)((char*)msg + 0x30), msg, 0, 0);
     void* a = FUN_00b3d320();
-    FUN_00b1dfc0(a, 0);
+    FUN_00b1dfc0(a);
     ((void(__thiscall**)(BehaviorMessage*))(*(char**)msg + 8))[0](msg);
     return true;
 }
@@ -1710,35 +1703,35 @@ CityElemRef* FUN_00cf2010(CityElemRef* first, CityElemRef* last, CityElemRef piv
 
 // @ 0x00cf20b0
 namespace SP {
-void __cdecl FUN_00cf20b0(void** pFirst, void** pMiddle, void** pLast, OriginCompare compare)
+void __fastcall FUN_00cf20b0(void* ecx_this, void* edx, int* last, int* value, float f1, float f2, float f3)
 {
-    FUN_00cf1e70(pFirst, pMiddle, compare);
-    for (void** p = pMiddle; p < pLast; p++) {
-        void* pFirstElem = *pFirst;
-        void* pFirstKey = pFirstElem ? (void*)((u8*)pFirstElem + 0x34) : 0;
-        void* pElem = *p;
-        void* pElemKey = pElem ? (void*)((u8*)pElem + 0x34) : 0;
-        if (!compare.Compare(pElemKey, pFirstKey))
+    int* first = (int*)ecx_this;
+    FUN_00cf1e70(first, last, f1, f2, f3);
+    int* p = last;
+    while (p < value) {
+        int lp = (*first == 0) ? 0 : *first + 0x34;
+        int vp = (*p == 0) ? 0 : *p + 0x34;
+        if (!FUN_00ac0730((void*)vp, (void*)lp)) {
+            p++;
             continue;
-        void* pValue = *p;
-        if (pValue)
-            (**(void (__thiscall***)(void*))pValue)(pValue);
-        void* pTop = *pFirst;
-        void* pOld = *p;
-        if (pTop != pOld) {
-            if (pTop)
-                (**(void (__thiscall***)(void*))pTop)(pTop);
-            *p = pTop;
-            if (pOld)
-                Release(pOld);
         }
-        if (pValue)
-            (**(void (__thiscall***)(void*))pValue)(pValue);
-        FUN_00cf1ca0(pFirst, 0, (int)(pMiddle - pFirst), 0, pValue, compare);
-        if (pValue)
-            Release(pValue);
+        AutoRefCount* save = (AutoRefCount*)*p;
+        if (save) save->AddRef();
+        AutoRefCount* cur = (AutoRefCount*)*first;
+        AutoRefCount* oth = (AutoRefCount*)*p;
+        if (cur != oth) {
+            if (cur) cur->AddRef();
+            *p = (int)cur;
+            if (oth) oth->Release();
+        }
+        if (save) {
+            ((void(__thiscall**)(AutoRefCount*, float, float, float))(*(char**)save))[0](save, f1, f2, f3);
+        }
+        FUN_00cf1ca0(first, (void*)0, (int)first, (int)last - (int)first, 0, *(AutoRefCount**)&save, 0, 0);
+        if (save) save->Release();
+        p++;
     }
-    FUN_00cf1ee0(pFirst, pMiddle, compare);
+    FUN_00cf1ee0(first, last, f1, f2, f3);
 }
 }  // namespace SP
 
@@ -1781,117 +1774,68 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
 }
 }  // namespace SP
 
-struct CurMgr_s00cf_2520 {
-    char FindLocal(uint32_t nId);                                   // 0x00801bb0 (ret 4)
-};
-namespace SP {
-struct cActionCircleSlot_s00cf_2520 {                               // tSlot, 0x18 bytes
-    uint8_t mbOccupied;                                             // +0x00
-    uint8_t mPad01[0x0b];                                           // +0x01
-    Vec3_s00cf_2fd0 mPos;                                           // +0x0c
-    void FUN_00afa030(Vehicle* pVehicle);                           // 0x00afa030 (tSlot::Reserve, ret 4)
-};
-class cActionCircle_s00af_ab70 {
-  public:
-    cActionCircle_s00af_ab70();                                     // 0x00afba10
-    ~cActionCircle_s00af_ab70();                                    // 0x00afbad0
-    void FUN_00af9cf0(const Vec3_s00cf_1ca0* pCenter, float fRadius, const Vec3_s00cf_1ca0* pFacing,
-                      float fAltitude);                             // 0x00af9cf0 (SetAtCenter, ret 0x10)
-    void FUN_00afef10(uint32_t nA, float fB);                       // 0x00afef10 (ret 8)
-
-    uint8_t mPad00[0x50];                                           // +0x00
-    cActionCircleSlot_s00cf_2520* mpSlotsBegin;                     // +0x50
-    cActionCircleSlot_s00cf_2520* mpSlotsEnd;                       // +0x54
-    uint8_t mPad58[0x0c];                                           // +0x58
-};
-}  // namespace SP
-extern int g_1581994;                                               // 0x01581994
-extern const float g_14763b0;                                       // 0x014763b0 (16.0f)
-
 // @ 0x00cf2520
-bool CityInputStrategy_s00cf_2fd0::EndSelection(int nUnused, uint32_t nFlags, const Vec3_s00cf_1ca0* pDir)
+namespace SP {
+bool cCityInputStrategy_s00cf_1ca0::EndSelection(const Vec3_s00cf_1ca0* dir, const void* picked)
 {
-    (void)nUnused;
-    bool bSuccess = false;
-    VC1<void, int>(GetGameTerrainCursor(), 0xb8, 0);
-    VC0<void>(GetGameTerrainCursor(), 0xa4);
-    VC1<void, float>(GetGameTerrainCursor(), 0xac, 1.0f);
-    VC1<void, float>(GetGameTerrainCursor(), 0xb0, 1.0f);
-    ((CurMgr_s00cf_2520*)FUN_0067cab0())->FindLocal(0x1002);
+    (void)picked;
+    int success = 0;
 
-    if (nFlags & 2) {
-        ObjVec list;
-        VC1<void, void*>(GetGameTerrainCursor(), 0x5c, &list);
-        if (list.mpBegin == list.mpEnd) {
-            bSuccess = true;
-        } else {
-            float fLength2 = pDir->x * pDir->x + pDir->y * pDir->y + pDir->z * pDir->z;
-            if (fLength2 > 0.0f) {
-                int nPlaced = 0;
-                int nStamp = GetIdSource()->NextId();
-                SP::cActionCircle_s00af_ab70 circle;
-                float fRadius = (float)(FUN_00af9dd0(8.0f, (int)(list.mpEnd - list.mpBegin)) + g_14763b0);
-                Vec3_s00cf_1ca0 vFacing = gSurfaceDir;
-                Vec3_s00cf_1ca0 vSurface;
-                GetPlanetModel()->FUN_00b7f190(&vSurface, pDir);
-                circle.FUN_00af9cf0(pDir, fRadius, &vFacing, 0.0f);
-                circle.FUN_00afef10(0, 8.0f);
-                mSelected.erase(mSelected.mpBegin, mSelected.mpEnd);
+    TerrainCursor* c = (TerrainCursor*)GetGameTerrainCursor();
+    ((void(__thiscall**)(TerrainCursor*, int))(*(char**)c + 0xb8))[0](c, 0);
+    c = (TerrainCursor*)GetGameTerrainCursor();
+    ((void(__thiscall**)(TerrainCursor*))(*(char**)c + 0xa4))[0](c);
+    c = (TerrainCursor*)GetGameTerrainCursor();
+    ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xac))[0](c, 1.0f);
+    c = (TerrainCursor*)GetGameTerrainCursor();
+    ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xb0))[0](c, 1.0f);
 
-                Obj** ppIter = list.mpBegin;
-                while (ppIter != list.mpEnd) {
-                    Obj* pObject = *ppIter;
-                    if (pObject != 0) {
-                        Vehicle* pVehicle = VC1<Vehicle*, uint32_t>(pObject, 0xb8, 0x137e8e0);
-                        if (pVehicle != 0 && pVehicle->CanOccupyTerrain((const Vec3_s00cf_2fd0*)pDir)) {
-                            Vec3_s00cf_2fd0 vTarget;
-                            vTarget.x = pDir->x;
-                            vTarget.y = pDir->y;
-                            vTarget.z = pDir->z;
-                            int nSlots = (int)(circle.mpSlotsEnd - circle.mpSlotsBegin);
-                            for (int i = 0; i < nSlots; i++) {
-                                SP::cActionCircleSlot_s00cf_2520* pSlot = &circle.mpSlotsBegin[i];
-                                if (pSlot->mbOccupied == 0 && pVehicle->CanOccupyTerrain(&pSlot->mPos)) {
-                                    pSlot->FUN_00afa030(pVehicle);
-                                    vTarget = pSlot->mPos;
-                                    break;
-                                }
-                            }
-                            nPlaced++;
-                            pVehicle->SetTimer(nStamp);
-                            pVehicle->Func_CAC0E0(vTarget, (nPlaced >= g_1581994) ? 2 : 1);
-                            CivModeStrategy_s00cf_3bf0* pStrategy = GetCivModeStrategy_s00cf_3bf0();
-                            if (pStrategy->HasCivTutorialOccurred(0x64e667b))
-                                pStrategy->DoNextCivTutorial(0x64e667d, 1);
-                        }
-                    }
-                    ppIter++;
-                }
-                if (nPlaced > 0) {
-                    ((SP::PickWorld*)FUN_00b3d240())->v60((void*)0x1d1109f, (void*)pDir, (void*)&gSurfaceDir);
-                    AudioSystem* pAudio = GetSystemAT();
-                    KillSetiEffects(0xc45c1574, pAudio ? pAudio->GetToken() : 0);
-                } else {
-                    AudioSystem* pAudio = GetSystemAT();
-                    KillSetiEffects(0x594303b7, pAudio ? pAudio->GetToken() : 0);
-                }
-            }
-        }
-        list.Destroy();
+    void* mgr = FUN_0067cab0(0x1002);
+    FUN_00801bb0(mgr, 0x1002);
+
+    if ((success & 2) == 0) {
+        return success;
     }
-    VC0<void>(GetGameTerrainCursor(), 0x74);
-    return bSuccess;
+
+    // gather the picked spatial list
+    RefList list;
+    list.mBegin = 0; list.mEnd = 0; list.mCap = 0;
+    c = (TerrainCursor*)GetGameTerrainCursor();
+    ((void(__thiscall**)(TerrainCursor*, void*))(*(char**)c + 0x5c))[0](c, &list);
+
+    if (list.mBegin == list.mEnd) {
+        success = 1;
+    } else {
+        float len2 = dir->x * dir->x + dir->y * dir->y + dir->z * dir->z;
+        if (len2 > gZeroF) {
+            // build a circle at the picked position and try to place vehicles
+            FUN_00b3d290();
+            void* gd = FUN_00ac15e0(0);
+            FUN_00afba10(0);
+            int n = FUN_00af9dd0(16.0f, (int)((char*)list.mEnd - (char*)list.mBegin) >> 2);
+            Vec3_s00cf_1ca0 facing = gSurfaceDir;
+            void* planet = FUN_00b3d350();
+            FUN_00b7f190(planet, &facing, dir);
+            FUN_00af9cf0((float*)dir, (float)n + 16.0f, (float*)&facing, 0.0f);
+            FUN_00afef10(0, 16.0f);
+            char* vec = (char*)this + 0xe8;
+            void* first = *(void**)(vec);
+            void* last  = *(void**)(vec + 4);
+            FUN_00e25bd0(vec, first, last);
+        }
+    }
+    (void)success;
+    return false;
 }
+}  // namespace SP
 
 // @ 0x00cf28f0
 namespace SP {
-// A vector of 12-byte pick priorities (the growth path is the shared eastl insert).
-struct PickPriorityVec
+void cCityInputStrategy_s00cf_1ca0::SetDefaultPickPriorities()
 {
-    PickPriorityVec vec;
-    vec.mBegin = 0;
-    vec.mEnd   = 0;
-    vec.mCap   = 0;
+    PickPriority* begin = 0;
+    PickPriority* end   = 0;
+    PickPriority* cap   = 0;
 
     PickPriority rec;
     u32 ids[] = {
@@ -1904,16 +1848,18 @@ struct PickPriorityVec
         rec.mId = ids[i];
         rec.mPriority = prios[i];
         rec.mWeight = 100;
-        if (vec.mEnd < vec.mCap) {
-            if (vec.mEnd) *vec.mEnd = rec;
-            vec.mEnd++;
+        if (end < cap) {
+            if (end) *end = rec;
+            end++;
         } else {
-            vec.Insert(vec.mEnd, &rec);
+            FUN_00b535d0(end, &rec);
+            end = cap; // slow path reallocates; approximate
         }
     }
 
     PickWorld* w = (PickWorld*)FUN_00b3d240();
-    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
+    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &begin, 1);
+    (void)end;
 }
 }  // namespace SP
 
@@ -1921,10 +1867,9 @@ struct PickPriorityVec
 namespace SP {
 void __fastcall FUN_00cf2b70(void* ecx_this, void* edx)
 {
-    PickPriorityVec vec;
-    vec.mBegin = 0;
-    vec.mEnd   = 0;
-    vec.mCap   = 0;
+    PickPriority* begin = 0;
+    PickPriority* end   = 0;
+    PickPriority* cap   = 0;
 
     PickPriority rec;
     u32 ids[] = {
@@ -1935,15 +1880,17 @@ void __fastcall FUN_00cf2b70(void* ecx_this, void* edx)
         rec.mId = ids[i];
         rec.mPriority = 0;
         rec.mWeight = 100;
-        if (vec.mEnd < vec.mCap) {
-            if (vec.mEnd) *vec.mEnd = rec;
-            vec.mEnd++;
+        if (end < cap) {
+            if (end) *end = rec;
+            end++;
         } else {
-            vec.Insert(vec.mEnd, &rec);
+            FUN_00b535d0(end, &rec);
+            end = cap;
         }
     }
     PickWorld* w = (PickWorld*)FUN_00b3d240();
-    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
+    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &begin, 1);
+    (void)end;
 }
 }  // namespace SP
 
@@ -1951,10 +1898,9 @@ void __fastcall FUN_00cf2b70(void* ecx_this, void* edx)
 namespace SP {
 void __fastcall FUN_00cf2d60(void* ecx_this, void* edx)
 {
-    PickPriorityVec vec;
-    vec.mBegin = 0;
-    vec.mEnd   = 0;
-    vec.mCap   = 0;
+    PickPriority* begin = 0;
+    PickPriority* end   = 0;
+    PickPriority* cap   = 0;
 
     PickPriority rec;
     u32 ids[] = {
@@ -1965,15 +1911,17 @@ void __fastcall FUN_00cf2d60(void* ecx_this, void* edx)
         rec.mId = ids[i];
         rec.mPriority = 0;
         rec.mWeight = 100;
-        if (vec.mEnd < vec.mCap) {
-            if (vec.mEnd) *vec.mEnd = rec;
-            vec.mEnd++;
+        if (end < cap) {
+            if (end) *end = rec;
+            end++;
         } else {
-            vec.Insert(vec.mEnd, &rec);
+            FUN_00b535d0(end, &rec);
+            end = cap;
         }
     }
     PickWorld* w = (PickWorld*)FUN_00b3d240();
-    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &vec.mBegin, 1);
+    ((void(__thiscall**)(PickWorld*, PickPriority**, int))(*(char**)w + 0x2c))[0](w, &begin, 1);
+    (void)end;
 }
 }  // namespace SP
 
@@ -2384,7 +2332,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                 if (pB)
                     x = VC0<void*>(pB, 0x84);
                 else
-                    x = Func_BCE5C0(pC, 0);
+                    x = Func_BCE5C0(pC);
                 if (v->mbFlagB1C != 0 || v->Func_CA8340(x)) {
                     VRefInline ref(v);
                     mSelected.push_back((VRef_s00cf_3bf0*)&ref);
@@ -2951,7 +2899,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             u8* slot = ((Entry8*)((char*)node + 8))->Find(sp);
             *slot = 1;
             void* r = FUN_00ba5e10((void*)v1, 1);
-            ((Obj9*)FUN_00b3d4f0())->Do(r);
+            ((Obj9*)FUN_00b3d4f0(r))->Do();
         }
     }
 
@@ -2967,7 +2915,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
             u8* slot = ((Entry38*)((char*)node + 0x38))->Find(sp);
             *slot = 1;
             void* r = FUN_00ba57a0((void*)v4, 1);
-            ((Obj9*)FUN_00b3d4f0())->Do(r);
+            ((Obj9*)FUN_00b3d4f0(r))->Do();
         }
     }
 
@@ -2985,7 +2933,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u8* slot = ((Entry20*)((char*)node + 0x20))->Find(sp);
                 *slot = 1;
                 void* r = FUN_00ba57a0((void*)v2, 1);
-                ((Obj9*)FUN_00b3d4f0())->Do(r);
+                ((Obj9*)FUN_00b3d4f0(r))->Do();
             }
             (void)key;
         }
@@ -3004,7 +2952,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);
-                ((Obj9*)FUN_00b3d4f0())->Do(r);
+                ((Obj9*)FUN_00b3d4f0(r))->Do();
             }
         }
     }
@@ -3022,7 +2970,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);
-                ((Obj9*)FUN_00b3d4f0())->Do(r);
+                ((Obj9*)FUN_00b3d4f0(r))->Do();
             }
         }
     }
@@ -3040,7 +2988,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);
-                ((Obj9*)FUN_00b3d4f0())->Do(r);
+                ((Obj9*)FUN_00b3d4f0(r))->Do();
             }
         }
     }
@@ -3058,7 +3006,7 @@ u32 __stdcall FUN_00cf50e0(void* a1, void* a2)
                 u8* slot = ((Entry68*)((char*)node + 0x68))->Find(&key);
                 *slot = 1;
                 void* r = FUN_00ba58e0(obj, 1);
-                ((Obj9*)FUN_00b3d4f0())->Do(r);
+                ((Obj9*)FUN_00b3d4f0(r))->Do();
             }
         }
     }

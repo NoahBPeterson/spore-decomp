@@ -14,7 +14,6 @@
 #include "cSPMatrix3.h"
 #include "cSPMatrix4.h"
 #include "cSPVector3.h"
-#include "cSPTransform.h"
 #include "hkVector4.h"
 #include "hkCollisionFilter.h"
 #include "hkWorldCinfo.h"
@@ -29,19 +28,9 @@ using rw::graphics::Camera;
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_tanScaleA;                    // 0x0153c7a8
-extern float g_vectorEpsilon;                // 0x013ec4b8
-extern float g_two;                          // 0x01470f1c
-unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);   // 0x0092cb00
 extern float g_clearColorR, g_clearColorG, g_clearColorB, g_clearColorA; // 0x01635db8..0x01635dc4
 extern float g_defaultLod;                   // 0x0010000f
-extern "C" void FUN_0045df90(float* out, const float* in, float* det);   // 0x0045df90 rw::math::fpu::Inverse<float>
-extern "C" void FUN_0045eac0(float* out, const float* a, const float* b); // 0x0045eac0 4x4 multiply
-extern "C" void FUN_011e1ff2(float* out, const float* a, const float* b); // 0x011e1ff2 MatrixMultiply
-extern "C" void FUN_011e1fec(float* out, const float* in);               // 0x011e1fec MatrixTranspose
-extern "C" float g_16f8b10[16];   // 0x016f8b10 device view matrix
-extern "C" float g_16f8be0[16];   // 0x016f8be0 device view-projection matrix
-extern "C" float g_16f8c70[16];   // 0x016f8c70 its transpose
-extern "C" float g_16f90d0[16];   // 0x016f90d0 device projection matrix
+extern void g_UpdateTransforms_body();       // 0x007c4940 body
 extern void* DefaultCameraInit_00761380();   // 0x00761380
 extern float g_identityMatrix[16];           // 0x01635fa0
 extern void* g_defaultCameraRaster;          // 0x015d0838
@@ -76,11 +65,8 @@ struct cViewerOps : public cViewer {
     void SetViewOffsetArgs(float a, float b); // 0x007c4ad0
     void SetViewWindowArgs(float a, float b); // 0x007c4b00
     void SetBasisPtr(void* basis); // 0x007c4d00
-    void GetProjectionMatrix(float* out); // 0x007c42a0
     void SetCameraToWorldFromBasis(float* p); // 0x007c4d20
     void CopyFromViewer(cViewerOps* src); // 0x007c5240
-    void BuildProjection(float* dst);   // 0x007c42a0
-    bool RebuildDeviceMatrices();       // 0x007c43e0
 };
 
 struct VBi {
@@ -438,18 +424,8 @@ void SP::cViewer::GetCameraRotationInfo(cSPMatrix3* out) const
 }
 
 // @ 0x007c3de0
-// Rigid inverse of src's rotation/translation, merged into dst (fourth column of each row is kept).
 void FUN_007c3de0(void* a, void* b)
-{
-    float* d = (float*)a;
-    const float* s = (const float*)b;
-    d[0] = s[0];  d[1] = s[4];  d[2] = s[8];
-    d[4] = s[1];  d[5] = s[5];  d[6] = s[9];
-    d[8] = s[2];  d[9] = s[6];  d[10] = s[10];
-    d[12] = -(s[14] * s[2] + s[13] * s[1] + s[12] * s[0]);
-    d[13] = -(s[14] * s[6] + s[13] * s[5] + s[12] * s[4]);
-    d[14] = -(s[14] * s[10] + s[13] * s[9] + s[12] * s[8]);
-}
+{ (void)a; (void)b; }
 
 // @ 0x007c3f70
 SP::cViewer::cViewer()
@@ -523,169 +499,32 @@ float SP::cViewer::GetAspectRatio() const
 }
 
 // @ 0x007c40f0
-void SP::cViewer::GetTransform(cSPTransform* out) const
-{
-    out->mFlags |= cSPTransform::kHasRotation;
-    out->mModificationCount++;
-    rw::math::fpu::Matrix33Template<float, 0> rotation;
-    rotation.xAxis.x = mCameraToWorldTransform.xAxis.x;
-    rotation.xAxis.y = mCameraToWorldTransform.xAxis.y;
-    rotation.xAxis.z = mCameraToWorldTransform.xAxis.z;
-    rotation.yAxis.x = mCameraToWorldTransform.yAxis.x;
-    rotation.yAxis.y = mCameraToWorldTransform.yAxis.y;
-    rotation.yAxis.z = mCameraToWorldTransform.yAxis.z;
-    rotation.zAxis.x = mCameraToWorldTransform.zAxis.x;
-    rotation.zAxis.y = mCameraToWorldTransform.zAxis.y;
-    rotation.zAxis.z = mCameraToWorldTransform.zAxis.z;
-    static_cast<rw::math::fpu::Matrix33Template<float, 0>&>(out->mRotation) = rotation;
-    out->mTranslation.x = mCameraToWorldTransform.wAxis.x;
-    out->mTranslation.y = mCameraToWorldTransform.wAxis.y;
-    out->mTranslation.z = mCameraToWorldTransform.wAxis.z;
-    out->mFlags |= cSPTransform::kHasTranslation;
-    out->mModificationCount++;
-}
+void FUN_007c40f0(void* a, void* b)
+{ (void)a; (void)b; }
 
 // @ 0x007c4180
-cSPVector3 SP::cViewer::ProjectPoint(cSPVector3 const & p) const
-{
-    const cSPMatrix4& m = mWorldToClipTransform;
-    float x = m.zAxis.x * p.z + m.yAxis.x * p.y + m.xAxis.x * p.x + m.wAxis.x;
-    float y = m.zAxis.y * p.z + m.yAxis.y * p.y + m.xAxis.y * p.x + m.wAxis.y;
-    float z = m.zAxis.z * p.z + m.yAxis.z * p.y + m.xAxis.z * p.x + m.wAxis.z;
-    float w = m.zAxis.w * p.z + m.yAxis.w * p.y + m.xAxis.w * p.x + m.wAxis.w;
-    float inv = 1.0f / w;
-    return cSPVector3(inv * x, inv * y, inv * z);
-}
+void FUN_007c4180(void* a, void* b, void* c)
+{ (void)a; (void)b; (void)c; }
 
 // @ 0x007c42a0
-void cViewerOps::GetProjectionMatrix(float* out)
-{
-    Camera* cam = mCamera;
-    Memset32(reinterpret_cast<unsigned int*>(out), 0, 16);
-    float nearPlane = cam->m_nearPlane;
-    float farPlane = cam->m_farPlane;
-    float offX = cam->m_viewOffset.x;
-    float offY = cam->m_viewOffset.y;
-    float invX = 1.0f / cam->m_viewWindow.x;
-    float invY = 1.0f / cam->m_viewWindow.y;
-    out[0] = invX;
-    out[5] = invY;
-    if (cam->m_projectionType == Camera::PROJECTION_PARALLEL) {
-        float depthScale = 1.0f / (farPlane - nearPlane);
-        out[10] = depthScale;
-        out[8] = 0.0f;
-        out[9] = 0.0f;
-        out[11] = 0.0f;
-        out[12] = invX * offX;
-        out[13] = invY * offY;
-        out[14] = -(depthScale * nearPlane);
-        out[15] = 1.0f;
-        return;
-    }
-    out[11] = 1.0f;
-    if (cam->m_projectionType == Camera::PROJECTION_PERSPECTIVE_INFINITE) {
-        out[8] = 0.0f;
-        out[9] = 0.0f;
-        out[10] = 1.0f;
-        out[12] = 0.0f;
-        out[13] = 0.0f;
-        out[14] = -nearPlane;
-        out[15] = 0.0f;
-        return;
-    }
-    out[8] = invX * offX;
-    float depthScale = farPlane / (farPlane - nearPlane);
-    out[10] = depthScale;
-    out[9] = invY * offY;
-    out[12] = 0.0f;
-    out[13] = 0.0f;
-    out[14] = -(depthScale * nearPlane);
-    out[15] = 0.0f;
-}
+void FUN_007c42a0(void* a, void* b)
+{ (void)a; (void)b; }
 
 // @ 0x007c43e0
-bool cViewerOps::RebuildDeviceMatrices()
-{
-    float local[16];
-    const float* cam = (const float*)mCamera;
-    for (int i = 0; i < 16; ++i)
-        local[i] = cam[i];
-
-    FUN_007c3de0(g_16f8b10, local);
-
-    g_16f8b10[0] = -g_16f8b10[0];
-    g_16f8b10[4] = -g_16f8b10[4];
-    g_16f8b10[8] = -g_16f8b10[8];
-    g_16f8b10[12] = -g_16f8b10[12];
-    g_16f8b10[3] = 0.0f;
-    g_16f8b10[7] = 0.0f;
-    g_16f8b10[11] = 0.0f;
-    g_16f8b10[15] = 1.0f;
-
-    BuildProjection(g_16f90d0);
-    FUN_011e1ff2(g_16f8be0, g_16f8b10, g_16f90d0);
-    FUN_011e1fec(g_16f8c70, g_16f8be0);
-    return true;
-}
+void FUN_007c43e0(void* a)
+{ (void)a; }
 
 // @ 0x007c4510
-bool SP::cViewer::GetWorldLineFromScreenCoords(float screenX, float screenY, cSPVector3* nearPoint, cSPVector3* farPoint) const
-{
-    Camera* cam = mCamera;
-    float x = (screenX - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.X))) * g_two
-              / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Width)) - 1.0f;
-    float y = 1.0f - (screenY - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Y))) * g_two
-                     / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Height));
-    const cSPMatrix4& m = mClipToWorldTransform;
-    float nx = m.yAxis.x * y + m.xAxis.x * x + m.wAxis.x;
-    float ny = m.yAxis.y * y + m.xAxis.y * x + m.wAxis.y;
-    float nz = m.yAxis.z * y + m.xAxis.z * x + m.wAxis.z;
-    float nw = m.yAxis.w * y + m.xAxis.w * x + m.wAxis.w;
-    float fx = nx + m.zAxis.x;
-    float fy = ny + m.zAxis.y;
-    float fz = nz + m.zAxis.z;
-    float fw = nw + m.zAxis.w;
-    float invN = 1.0f / nw;
-    float invF = 1.0f / fw;
-    nearPoint->x = invN * nx;
-    nearPoint->y = invN * ny;
-    nearPoint->z = invN * nz;
-    farPoint->x = fx * invF;
-    farPoint->y = fy * invF;
-    farPoint->z = fz * invF;
-    return true;
-}
+void FUN_007c4510(void* a)
+{ (void)a; }
 
 // @ 0x007c46f0
 void FUN_007c46f0(void* a, void* b, void* c)
 { (void)a; (void)b; (void)c; }
 
 // @ 0x007c4730
-bool SP::cViewer::GetWorldRayFromScreenCoords(float screenX, float screenY, cSPVector3* origin, cSPVector3* direction) const
-{
-    Camera* cam = mCamera;
-    float x = (screenX - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.X))) * g_two
-              / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Width)) - 1.0f;
-    float y = 1.0f - (screenY - static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Y))) * g_two
-                     / static_cast<float>(static_cast<unsigned short>(cam->m_viewport.Height));
-    origin->x = mCameraToWorldTransform.wAxis.x;
-    origin->y = mCameraToWorldTransform.wAxis.y;
-    origin->z = mCameraToWorldTransform.wAxis.z;
-    const cSPMatrix4& m = mClipToWorldTransform;
-    float fx = m.yAxis.x * y + m.xAxis.x * x + m.wAxis.x + m.zAxis.x;
-    float fy = m.yAxis.y * y + m.xAxis.y * x + m.wAxis.y + m.zAxis.y;
-    float fz = m.yAxis.z * y + m.xAxis.z * x + m.wAxis.z + m.zAxis.z;
-    float fw = m.yAxis.w * y + m.xAxis.w * x + m.wAxis.w + m.zAxis.w;
-    float invW = 1.0f / fw;
-    float dx = fx * invW - origin->x;
-    float dy = fy * invW - origin->y;
-    float dz = fz * invW - origin->z;
-    float invLen = 1.0f / static_cast<float>(sqrt(static_cast<double>(dz * dz + dy * dy + dx * dx + g_vectorEpsilon)));
-    direction->x = dx * invLen;
-    direction->y = dy * invLen;
-    direction->z = dz * invLen;
-    return true;
-}
+void FUN_007c4730(void* a)
+{ (void)a; }
 
 // @ 0x007c4900
 void FUN_007c4900(void* a, void* b, void* c)
@@ -693,27 +532,7 @@ void FUN_007c4900(void* a, void* b, void* c)
 
 // @ 0x007c4940
 __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
-{
-    struct M16 { float f[16]; };
-    M16 tmp;
-    float det;
-
-    FUN_0045df90(tmp.f, (const float*)this, &det);
-    *(M16*)&mWorldToCameraTransform = tmp;
-
-    ((cViewerOps*)this)->BuildProjection((float*)&mCameraToClipTransform);
-
-    float* c = (float*)&mCameraToClipTransform;
-    rw::math::fpu::Vector4Template<float, 0> save = mCameraToClipTransform.yAxis;
-    mCameraToClipTransform.yAxis = mCameraToClipTransform.zAxis;
-    mCameraToClipTransform.zAxis = save;
-
-    FUN_0045eac0(tmp.f, (const float*)&mWorldToCameraTransform, c);
-    *(M16*)&mWorldToClipTransform = tmp;
-
-    FUN_0045df90(tmp.f, (const float*)&mWorldToClipTransform, &det);
-    *(M16*)&mClipToWorldTransform = tmp;
-}
+{ g_UpdateTransforms_body(); }
 
 static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsigned short y,
                                              unsigned short w, unsigned short h)

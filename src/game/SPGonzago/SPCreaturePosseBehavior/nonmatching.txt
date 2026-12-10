@@ -1,7 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
 00d70080 353 complete SP::WARN_AVATAR_memory_block::FindAnimTargetPosition; size 510 vs 502; call sequence/slots match (incl. the two avatar Loco::GetPosition calls), x87/SSE float scheduling and Vec3 temp slots differ; equiv WEAK (no mismatch)
-00d6f800 - schedule: complete; same calls/stores/branches, 263 bytes vs 263; the dx/dy/dz subtractions are emitted z,y,x instead of x,y,z and the inverse-length spill slot differs (esp+0x20 vs 0x34). Signature is really (self,int,int,int,int,int*) returning bool.
-00d6f910 - other: complete (AVATAR_PARTY_Tick), same calls/stores/branches, 105 instrs both; register/schedule differences only. Signature corrected to the 6-arg behaviour callback.
-00d6fa60 - schedule: complete (POSSE_PARTY_Tick), same shape 217 instrs, 67% alike; x87/SSE scheduling and spill slots of the approach vector differ.
-00d6fd70 - schedule: complete; returns float 1.0/0.0 (distance-from-avatar-axis test), 103 vs 105 instrs; x87/SSE mix differs. Signature corrected to cdecl float(self).
-00d6fef0 - schedule: complete; snaps the creature to the camera-forward offset from the avatar and sets its orientation; same shape, 111 instrs both; x87/SSE scheduling differs. Signature corrected to cdecl bool(self).

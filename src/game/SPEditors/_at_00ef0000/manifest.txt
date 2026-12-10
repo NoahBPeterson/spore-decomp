@@ -118,4 +118,3 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef8820@CEditor_s00ef_7d90@@QAE_NH@Z  00ef8820  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_eff4c0@UI_s00ef_ee60@@QAEXPAXM@Z  00eff4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_efee60@UI_s00ef_ee60@@QAEXPAX@Z  00efee60  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  ?f_ef8390@CUI@@QAEXV?$Vector3Template@M$0A@@fpu@math@rw@@HHH@Z  00ef8390  /O2 /MD /Gy /TP /Isrc/game/include

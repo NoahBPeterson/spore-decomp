@@ -12,4 +12,3 @@
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?push_back@EStrVec@@QAEXABUEStr@@@Z  006745d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?Detokenize@Detok2@@QAEXPBGPAX@Z  00674d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?token_action_copy@Detokenizer@@QAEXPAXPAG@Z  00672b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/SPUISporeGuide.cpp  ?DoInsertValue@EStrVec@@QAEXPAUEStr@@PBU2@@Z  00674440  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

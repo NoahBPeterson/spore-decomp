@@ -118,9 +118,6 @@ public:
     u8    mFlagF90;                           // +0xf90
 
     void*   FUN_00c0b370(s32 id);             // 0x00c0b370 (ret 4)
-    int     FUN_00c0b8e0(void* other);        // 0x00c0b8e0 (ret 4)
-    const void* FUN_00c0bc00(void* actor, void* handle);   // 0x00c0bc00 (ret 8)
-    void    FUN_00c13a30(int flag);           // 0x00c13a30 (ret 4)
     HomeInfo* FUN_00c04590();                 // 0x00c04590
     cSPCreatureBase* GetTargetAsCreature();   // 0x00c0ee70
     u32     PlayAnimation(u32 id, int a, int b);   // 0x00c12190 (ret 0x0c)
@@ -171,7 +168,7 @@ struct Pool {
   void* Alloc(IRef** object);
 };
 typedef int (__thiscall* FnI)(void*);
-float  FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0 ComputeBodyDistance
+void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
 void   FUN_00c14750(int flag);                         // 0x00c14750
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
 void*  FUN_00b3d2a0(void* x);                          // 0xb3d2a0
@@ -484,63 +481,34 @@ void FUN_00d652f0(IRef* object)
   if (object != 0)
     object->Release();}
 
-static __forceinline void InsertCreatureBefore(IntrusiveList* list, cSPCreatureBase** pself, ListNode* before)
-{
-  IRef* ref = *(IRef**)pself;
-  ref->AddRef();
-  ListNode* node = (ListNode*)((Pool*)list)->Alloc((IRef**)pself);
-  node->mpNext = before;
-  node->mpPrev = before->mpPrev;
-  before->mpPrev->mpNext = node;
-  before->mpPrev = node;
-  ref->Release();
-}
-
 // @ 0x00d65330
-// Inserts the creature into its owner's list of creatures, keeping the list ordered by distance
-// from the owner's body: before the first entry that is farther from the owner than this creature.
-bool FUN_00d65330(cSPCreatureBase* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_t arg5, AimResult* out)
+uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_t arg5, AimResult* out)
 {
-  HomeInfo* home = self->FUN_00c04590();
-  void* owner = home->mOwner;
-  if (FUN_00d99500(owner) == 0)
-    return false;
+  void* ctx = FUN_00b3d2a0(0);
+  int* world = (int*)((uint8_t*)ctx + 0x164);
+  void* handle = FUN_00d99500((uint32_t)world);
+  if (handle == 0)
+    return 0;
 
-  Loco* anchor = (Loco*)((uint8_t*)owner + 0xc0);
+  int* anchor = (int*)((uint8_t*)world + 0xc0);
   out->mValid = 0;
-  Vec3* apos = anchor->GetPosition();
-  out->mField04 = *(int*)&apos->x;
-  out->mField08 = *(int*)&apos->y;
-  out->mField0c = *(int*)&apos->z;
+  int* pos = (int*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
+  *(int*)&out->mField04 = pos[0];
+  *(int*)&out->mField08 = pos[1];
+  *(int*)&out->mField0c = pos[2];
 
-  if (((char(__thiscall*)(void*))(*(void***)&self->mLoco)[0xf8 / 4])(&self->mLoco) == 0)
-    ((CreatureB*)self)->UpdateLocomotion(1);
+  char ok = (char)((FnI)(*(void***)((uint8_t*)self[0x30] + 0))[0xf8 / 4])((void*)self[0x30]);
+  if (ok == 0)
+    FUN_00c14750(1);
 
-  FUN_00d99ac0(anchor, &self->mLoco, 1);
-  Vec3* ownerPos = anchor->GetPosition();
+  FUN_00d99ac0(anchor, self + 0x30, 1);
 
-  IntrusiveList* list = &((Manager*)home)->mList;
-  if (list->mHead.mpNext != &list->mHead) {
-    Vec3* mine = self->mLoco.GetPosition();
-    f32 dx = ownerPos->x - mine->x;
-    f32 dy = ownerPos->y - mine->y;
-    f32 dz = ownerPos->z - mine->z;
-    f32 myDist = dx * dx + dy * dy + dz * dz;
-    if (self->mFlagF90 != 0 && (arg4 & 0x180000) != 0) {
-      for (ListNode* n = list->mHead.mpNext; n != &list->mHead; n = n->mpNext) {
-        Vec3* p = ((Loco*)((uint8_t*)n->mpObject + 0xc0))->GetPosition();
-        f32 ex = ownerPos->x - p->x;
-        f32 ey = ownerPos->y - p->y;
-        f32 ez = ownerPos->z - p->z;
-        if (ex * ex + ey * ey + ez * ez > myDist) {
-          InsertCreatureBefore(list, &self, n);
-          return true;
-        }
-      }
-    }
-  }
-  InsertCreatureBefore(list, &self, &list->mHead);
-  return true;
+  float* a = (float*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
+  int* list = (int*)((uint8_t*)ctx + 0x168);
+  (void)list;
+  (void)a;
+  (void)arg2; (void)arg3; (void)arg4; (void)arg5;
+  return 0;
 }
 
 struct BehaviorTypeQuery {
@@ -591,101 +559,11 @@ float __cdecl FUN_00d6dcd0(Simulator_cCreatureBase* creature)
     return 1.0f;
 }
 
-void __cdecl operator_delete__(void* p);                      // 0x00f47380
-namespace SP {
-struct cTargetHandleD6 {                                  // embedded in the avatar at +0x5a8
-#define D6PV(n) virtual void tpv##n();
-    D6PV(0) D6PV(1) D6PV(2) D6PV(3) D6PV(4) D6PV(5) D6PV(6) D6PV(7)
-    D6PV(8) D6PV(9) D6PV(10) D6PV(11) D6PV(12) D6PV(13) D6PV(14) D6PV(15)
-    D6PV(16) D6PV(17) D6PV(18) D6PV(19) D6PV(20) D6PV(21) D6PV(22)
-#undef D6PV
-    virtual void* FUN_Find(unsigned id);                  // +0x5c
-};
-struct cAvatarD6 {
-    uint8_t pad000[0x5a8];
-    cTargetHandleD6 mTarget;                              // +0x5a8
-};
-struct cSourceD6 { void* pad0; cTargetHandleD6* mpTarget; };   // +4
-struct cOutD6 { uint8_t mFlag; uint8_t pad01[3]; int mState; float mF08; int mF0c; };
-struct cTreeMgrD6 { int FUN_00ba3f90(const void* key); };     // 0x00ba3f90 (ret 4)
-cTreeMgrD6* __cdecl FUN_00b3d4c0();                           // 0x00b3d4c0
-extern "C" const int g_156c198;                               // 0x0156c198
-extern "C" const Vec3 g_169ed94;                              // 0x0169ed94
-extern "C" const float g_13ec4b4;                             // 0x013ec4b4
-extern "C" const float g_147bc98;                             // 0x0147bc98
-extern "C" const float g_1470f1c;                             // 0x01470f1c  2.0f
-extern "C" const float g_1485720;                            // 0x01485720  1.0f
-struct AvoidParamsD6 {                                        // request handed to the locomotion's +0xdc slot
-    void** mpBegin; void** mpEnd; void** mpCap;               // +0x00 empty EASTL vector
-    int   mU0c, mU10;                                         // +0x0c (left as they are)
-    Vec3  mPos;                                               // +0x14
-    float mOne;                                               // +0x20
-    int   mF24;                                               // +0x24
-    int   mU28, mU2c, mU30, mU34, mU38, mU3c, mU40, mU44, mU48;  // +0x28 (left as they are)
-    uint8_t mFlag4c;                                          // +0x4c
-    float mF50, mF54, mF58;                                   // +0x50
-    int   mF5c;                                               // +0x5c
-    float mTwo;                                               // +0x60
-    float mAvoidScale;                                        // +0x64
-    float mF68;                                               // +0x68
-    float mF6c;                                               // +0x6c
-    int   mF70;                                               // +0x70
-};
-}  // namespace SP
-
 // @ 0x00d6f590
 namespace SP {
-bool __cdecl FUN_00d6f590(::cSPCreatureBase* actor, int a2, int a3, int a4, int a5, cOutD6* out, cSourceD6* src)
+void __fastcall FUN_00d6f590(cBehaviorActor* this_, int unused)
 {
-    cTargetHandleD6* target = 0;
-    if (src) target = src->mpTarget;
-    if (target == 0) {
-        cAvatarD6* avatar = (cAvatarD6*)NounManager()->GetAvatar();
-        target = avatar ? &avatar->mTarget : 0;
-    }
-    actor->v84(target, 0, 0);
-
-    void* handle = 0;
-    int reached = 0;
-    if (target) {
-        handle = target->FUN_Find(0xce9f6639);
-        if (handle != 0) {
-            if (actor->FUN_00c0b8e0(handle) >= g_156c198) reached = 1;
-        }
-    }
-    out->mFlag = (uint8_t)reached;
-    cTreeMgrD6* mgr = FUN_00b3d4c0();
-    bool check = false;
-    if (handle != 0 && mgr != 0) {
-        int r = mgr->FUN_00ba3f90(actor->FUN_00c0bc00(actor, handle));
-        if (r == 4 || r == 6) { out->mFlag = 1; check = true; }
-    }
-    if (!check && out->mFlag != 0) check = true;
-    int state = 1;
-    if (check) {
-        if (((char(__thiscall*)(void*))(*(void***)actor)[0xd0 / 4])(actor)) state = 0;
-    }
-    out->mState = state;
-    out->mF08 = 0.0f;
-    out->mF0c = 0;
-
-    AvoidParamsD6 req;
-    req.mpBegin = 0; req.mpEnd = 0; req.mpCap = 0;
-    req.mPos.x = g_169ed94.x; req.mPos.y = g_169ed94.y; req.mPos.z = g_169ed94.z;
-    req.mOne = g_1485720;
-    req.mF24 = 0;
-    req.mFlag4c = 0;
-    req.mF50 = 0.0f; req.mF54 = 0.0f; req.mF58 = 0.0f;
-    req.mF5c = 0;
-    req.mTwo = g_1470f1c;
-    req.mAvoidScale = g_13ec4b4;
-    req.mF68 = g_147bc98; req.mF6c = 0.0f; req.mF70 = 0;
-    ((void(__thiscall*)(void*, AvoidParamsD6*))(*(void***)&actor->mLoco)[0xdc / 4])(&actor->mLoco, &req);
-
-    void** v = req.mpBegin;
-    if (v != 0 && ((int*)v)[-1] != 0) operator_delete__(v);
-    actor->FUN_00c13a30(1);
-    return true;
+    (void)this_;
 }
 }  // namespace SP
 

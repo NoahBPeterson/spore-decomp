@@ -4,7 +4,6 @@
 
 #include "game/types.h"
 #include <string.h>
-#include <math.h>
 #include "SP/cInputStrategy.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
@@ -302,34 +301,17 @@ public:
 class cUIObject {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6)
-    virtual void* GetItem(int index);  // +0x1c
-    virtual uint32_t GetTypeId();      // +0x20
+    virtual void* GetItem();       // +0x1c
+    virtual uint32_t GetTypeId();  // +0x20
 };
 class cToolsEvent {
 public:
-    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3)
-    virtual cUIObject* GetObject();    // +0x10
+    cUIObject* mpObject;         // +0x00
+    uint32_t mnPad04;            // +0x04
+    uint32_t mnType;             // +0x08
+    uint32_t mnPad0c;            // +0x0c
+    void* mpCard;                // +0x10
 };
-// the item an event carries: the target pointer when flag bits 0x30 are set, otherwise the item itself
-class cEventItem {
-public:
-    void*    mpTarget;           // +0x00
-    uint8_t  mnPad04[0x0c];      // +0x04
-    uint8_t  mnFlags;            // +0x10
-    uint8_t  mnPad11;            // +0x11
-    uint16_t mnCount;            // +0x12
-};
-class cQueryable {
-public:
-    VSLOT(0) VSLOT(1) VSLOT(2)
-    virtual void* QueryInterface(uint32_t nId);   // +0x0c
-};
-class cPlayerRef {
-public:
-    uint8_t mnPad00[0xc0];       // +0x00
-};
-extern float DAT_01473c70;       // 0x01473c70 pick-up range
-extern float DAT_01485720;       // 0x01485720 1.0f
 class cMissionCard {
 public:
     virtual void AddRef();          // +0x00
@@ -366,7 +348,7 @@ public:
     uint8_t mnPad54[0x80];       // +0x054
     AutoRefCount_s0107_b260<IWinText> mHoverText; // +0x0d4
     uint8_t mnPadD8[0x30];       // +0x0d8
-    bool HandleMessage(uint32_t nMessage, cToolsEvent* pEvent); // 0x00d35190
+    bool HandleMessage(uint32_t nMessage, cToolsEvent* pEvent); // 0x00d37c40
 };
 class cWalkAroundInputStrategy_s0107_b260 : public cCreatureModeInputStrategy {
 public:
@@ -379,7 +361,6 @@ public:
 class cUniverseContext {
 public:
     bool IsAvailable();          // 0x00a98020
-    cPlayerRef* GetPlayerRef();  // 0x00ff0420
 };
 cUniverseContext* GetUniverseContext(); // 0x01015df0
 // ---- items of slice s0107b260 end
@@ -423,51 +404,21 @@ bool cWalkAroundInputStrategy_s0107_b260::HandleMessage(uint32_t nMessage, cTool
     if (!GetUniverseContext()->IsAvailable())
         return false;
 
-    cEventItem* pItem;
-    cUIObject* pObject;
-    if (pEvent != 0 && (pObject = pEvent->GetObject()) != 0)
-        pItem = (cEventItem*)pObject->GetItem(0);
-    else
-        pItem = 0;
-
-    switch (nMessage) {
-    case 0x17dab3f:
-    case 0x1a53705:
-    case 0x3f3eb2c:
-        return false;
-    case 0x2df01f2: {
-        if (pItem == 0)
-            return false;
-        cQueryable* pTarget;
-        if (pItem->mnFlags & 0x30)
-            pTarget = (cQueryable*)pItem->mpTarget;
-        else if (pItem->mnCount != 0)
-            pTarget = (cQueryable*)pItem;
-        else
-            pTarget = 0;
-        cQueryable* pSpatial = 0;
-        if (pTarget != 0) {
-            cQueryable* pObject = (cQueryable*)pTarget->QueryInterface(0x17f243b);
-            if (pObject != 0) {
-                pSpatial = (cQueryable*)pObject->QueryInterface(0x2dd8c33);
-                if (pSpatial != pObject)
-                    return false;
-            }
-        }
-        void* pPlayerHolder = (char*)GetUniverseContext()->GetPlayerRef() + 0xc0;
-        const float* pPlayerPos = ((const float* (__thiscall*)(void*))((*(void***)pPlayerHolder)[0x2c / 4]))(pPlayerHolder);
-        void* pTargetHolder = (char*)pSpatial + 0x34;
-        const float* pTargetPos = ((const float* (__thiscall*)(void*))((*(void***)pTargetHolder)[0x2c / 4]))(pTargetHolder);
-        float dx = pTargetPos[0] - pPlayerPos[0];
-        float dy = pTargetPos[1] - pPlayerPos[1];
-        float dz = pTargetPos[2] - pPlayerPos[2];
-        float fDistance = (float)sqrt(dx * dx + dy * dy + dz * dz);
-        if (DAT_01473c70 <= fDistance)
-            return false;
-        mHoverText = (IWinText*)pSpatial;
-        *(float*)((char*)mHoverText.mpObject + 0x660) = DAT_01485720;
-        return true;
+    cMissionCard* pCard = 0;
+    if (pEvent != 0) {
+        cUIObject* pObject = pEvent->mpObject;
+        if (pObject != 0)
+            pCard = (cMissionCard*)pObject->GetItem();
     }
+
+    if (nMessage == 0x3f3eb2c || nMessage == 0x17dab3f || nMessage == 0x1a53705)
+        return false;
+
+    if (nMessage == 0x2df01f2) {
+        if (pCard == 0)
+            return false;
+        mHoverText.mpObject = 0;
+        return true;
     }
     return cCreatureModeInputStrategy::HandleMessage(nMessage, pEvent);
 }

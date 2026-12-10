@@ -12,7 +12,6 @@
 #include <string.h>
 #include <new>
 
-extern "C" void* ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" void* GetManager();                                     // 0x0067dcd0
 extern "C" void operator_delete_arr(void* p);                      // 0x00f47380
 extern wchar_t gEmptyString16[2];                                  // 0x01667bac
@@ -114,11 +113,7 @@ public:
 namespace Locale {
 void Init();                                                       // 0x00883730
 int GetLocaleInfoString(int a, int b, wchar_t* out, int n, const void* locale); // 0x00880910
-void GetLocaleInfoInt(const wchar_t* name, const wchar_t* data);   // 0x00881220
-bool SetLocale(const void* state, int a, int b);                   // 0x00882b30
 bool CompareLocaleIds(int* a, int* b, char c);                     // 0x0087fd10
-bool IsLocaleAvailable(const eastl::FixedString16* locale);        // 0x0087f5e0
-bool SetLocale(const eastl::FixedString16* locale, int a, int b);  // 0x00882b30
 }  // namespace Locale
 
 namespace IO {
@@ -167,10 +162,7 @@ void* MessageServer();                                             // 0x0067dcc0
 namespace LocaleLoad {
 struct KeyListNode { KeyListNode* next; KeyListNode* prev; void* value; };
 struct Head { KeyListNode* next; KeyListNode* prev; };
-struct WStrBuf {
-    wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCap; void* mAlloc;
-    WStrBuf* append(const wchar_t* b, const wchar_t* e);           // 0x0042f9d0
-};
+struct WStrBuf { wchar_t* mBegin; wchar_t* mEnd; wchar_t* mCap; void* mAlloc; };
 struct KeyList { KeyListNode* next; KeyListNode* prev; void* alloc; unsigned size; };
 void* GetDefaultAllocator();                                       // 0x00925cb0
 int GetLocaleInfoString(int, int, wchar_t*, int, const WStrBuf*);  // 0x00880910
@@ -200,21 +192,12 @@ struct ILocaleMgr {
     virtual void* FillKeyList(void* list, int flag);               // +0x5c
 };
 
-struct LocalePackageDBBase {
-    virtual void* slot_00(); virtual void* Init();                 // +0x04
-    virtual void* slot_08(); virtual void* slot_0c();
+struct LocalePackageDB {
+    virtual void* slot_00(); virtual void* slot_04(); virtual void* slot_08(); virtual void* slot_0c();
     virtual void* slot_10(); virtual void* slot_14();
-    virtual bool Open(int a, int b, int c);                        // +0x18
+    virtual void* Open(int a, int b, int c);                       // +0x18
     virtual void* slot_1c(); virtual void* slot_20(); virtual void* slot_24(); virtual void* slot_28();
-    virtual void* SetPath(const wchar_t* path);                    // +0x2c
-};
-struct LocaleRefSub {
-    virtual int AddRef();
-    virtual int Release();
-};
-struct LocalePackageDB : LocalePackageDBBase, LocaleRefSub {
-    char mBody[0x388 - 8];
-    LocalePackageDB(const wchar_t* path, void* alloc);             // 0x008d9f80
+    virtual void* SetPath(void* path);                             // +0x2c
 };
 
 struct IStringMgr {
@@ -256,8 +239,7 @@ struct LocaleDBResource {
 };
 
 struct LocaleDBObject {
-    virtual void slot_00(); virtual void slot_04(); virtual void slot_08(); virtual void slot_0c();
-    virtual unsigned GetRecordCount();                             // +0x10
+    void* vtbl0;
     void* vtbl1;                                                   // +0x04 (IUnknown32 subobject)
 };
 
@@ -272,11 +254,10 @@ struct LocaleListHead {
     LocaleListNode* mPrev;                                         // +0x04
     EA::Allocator::ICoreAllocator* mpAlloc;                        // +0x08
     void* mpTag;                                                   // +0x0c
-
-    LocaleListNode* AllocNode(LocaleDBObject* const* pObject);     // 0x00695e00
 };
 
-bool OpenPackageRecord(int idx, void* item, LocaleDBObject** out, int ctx, bool flag); // 0x00686d90
+bool OpenPackageRecord(int idx, void* item, void** out, int ctx, bool flag); // 0x00686d90
+void* BuildPackageNode(void* value);                               // 0x00695e00
 void ReadPackageDir(const wchar_t* pattern, void* out, int a, int b, int c); // 0x0092ef40
 void WideStrAppend(void* dst, const wchar_t* s);                   // 0x0042f9d0
 void DequeDestroy();                                               // 0x005f96c0
@@ -310,7 +291,6 @@ public:
 
     bool Init(void* pCommandLine, void* pUnknown);                 // 0x006964c0
     bool GetDefaultLanguage(const FixedString16& locale);          // 0x00696a60
-    bool SetLocale(const FixedString16& locale);                   // 0x00697710
     bool Load(const LocaleLoad::WStrBuf* locale, bool bFlag);      // 0x00696c80
     void BroadcastLocaleChange(unsigned int arg);                  // 0x00697650
 };
@@ -330,7 +310,7 @@ struct ILocaleBroadcastTarget {
     virtual void* slot_10(); virtual void* slot_14(); virtual void* slot_18(); virtual void* slot_1c();
     virtual void* slot_20(); virtual void* slot_24(); virtual void* slot_28(); virtual void* slot_2c();
     virtual void* slot_30();
-    virtual int Dispatch(const wchar_t* name, LocaleBroadcastMessage* msg); // +0x34
+    virtual int Dispatch(void* list, LocaleBroadcastMessage* msg); // +0x34
 };
 }  // namespace SP
 
@@ -371,10 +351,7 @@ struct LocaleDeque {
     PackageDirEntry* mpLastCap;                                    // +0x20
     PackageDirEntry** mpLastBlock;                                 // +0x24
     EA::Allocator::ICoreAllocator* mpAlloc;                        // +0x28
-    void DoInit(unsigned n);                                       // 0x005f8840
-    void Destroy();                                                // 0x005f96c0
 };
-unsigned __stdcall ReadPackageDir(const wchar_t* dir, LocaleDeque* out, const wchar_t* pattern, int a, int b, int c); // 0x0092ef40
 
 // @ 0x00695c70
 extern "C" int FUN_00695c70(const wchar_t* a, const wchar_t* b)
@@ -426,13 +403,6 @@ struct LocaleResourceManager {
     virtual void slot_04();
     virtual void slot_08();
     virtual bool GetResource(void* key, void* resource, int flags, void* database, int, int); // +0x0c
-    virtual void slot_10(); virtual void slot_14();
-    virtual void SetResource(void* key, void* resource, int, int, int);                       // +0x18
-    virtual void slot_1c(); virtual void slot_20(); virtual void slot_24(); virtual void slot_28();
-    virtual void slot_2c(); virtual void slot_30(); virtual void slot_34(); virtual void slot_38();
-    virtual void slot_3c(); virtual void slot_40(); virtual void slot_44(); virtual void slot_48();
-    virtual void slot_4c();
-    virtual void RemoveRecord(int, SP::LocaleDBObject* item, int flags);                     // +0x50
 };
 
 // @ 0x00695d10
@@ -483,12 +453,14 @@ extern "C" void __fastcall FUN_00695dc0(SP::LocaleListHead* self)
 }
 
 // @ 0x00695e00
-__declspec(noinline) SP::LocaleListNode* SP::LocaleListHead::AllocNode(SP::LocaleDBObject* const* pObject)
+extern "C" SP::LocaleListNode* __fastcall AllocLocaleListNode(SP::LocaleListHead* self)
 {
-    SP::LocaleListNode* node = static_cast<SP::LocaleListNode*>(mpAlloc->Alloc(0xc, 0, reinterpret_cast<unsigned>(mpTag)));
+    EA::Allocator::ICoreAllocator* alloc = self->mpAlloc;
+    void* arg = self->mpTag;
+    SP::LocaleListNode* node = static_cast<SP::LocaleListNode*>(alloc->Alloc(0xc, 0, reinterpret_cast<unsigned>(arg)));
     SP::LocaleDBObject** slot = &node->mpObject;
     if (slot != 0) {
-        SP::LocaleDBObject* val = *pObject;
+        SP::LocaleDBObject* val = *static_cast<SP::LocaleDBObject**>(arg);
         *slot = val;
         if (val != 0)
             reinterpret_cast<SP::IUnknownObj*>(&val->vtbl1)->AddRef();
@@ -609,26 +581,11 @@ extern "C" void __fastcall ClearLocaleDeque(LocaleDeque* dq)
     dq->mpLastBlock = dq->mpFirstBlock;
 }
 
-namespace SP {
-// A locale record key (three words), and the vector of them that cLocaleManager::SetLocale collects.
-struct LocaleRecordKey {
-    unsigned int mWord[3];
-};
-struct LocaleRecordVec {
-    LocaleRecordKey* mpBegin;
-    LocaleRecordKey* mpEnd;
-    LocaleRecordKey* mpCapacity;
-    ~LocaleRecordVec() {
-        if (mpBegin != 0 && reinterpret_cast<const int*>(mpBegin)[-1] != 0)
-            operator_delete_arr(mpBegin);
-    }
-};
-}  // namespace SP
-
 // @ 0x006960f0
 namespace SP {
-__declspec(noinline) int __stdcall BroadcastLocaleChange(const wchar_t* pRecords, List16* list)
+int __stdcall BroadcastLocaleChange(const wchar_t* name, List16* list)
 {
+    (void)name;
     if (GetManager() == 0) return 0;
 
     List16 head;
@@ -651,7 +608,7 @@ __declspec(noinline) int __stdcall BroadcastLocaleChange(const wchar_t* pRecords
     {
         LocaleBroadcastMessage msg;
         msg.mList = &head;
-        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(const_cast<wchar_t*>(pRecords), &msg);
+        result = static_cast<ILocaleBroadcastTarget*>(GetManager())->Dispatch(list, &msg);
     }
     for (LocaleNode* n = static_cast<LocaleNode*>(head.mNext);
          n != reinterpret_cast<LocaleNode*>(&head); ) {
@@ -714,142 +671,12 @@ LocaleManagerDtorView::LocaleManagerDtorView()
 {
 }
 
-namespace SP {
-class cStringManager {
-public:
-    cStringManager();                                              // 0x006b6d10
-    char mOpaque[0x2c];
-};
-}
-// retail data: the locale tables and command line switch names
-extern "C" const wchar_t g_13f5a7c[];
-extern "C" const wchar_t g_13f8d84[];
-extern "C" const wchar_t g_13f8d98[];
-extern "C" const wchar_t g_1403d78[];
-extern "C" const wchar_t g_1403dec[];
-extern "C" const wchar_t g_1403df0[];
-extern "C" const wchar_t g_1403e00[];
-extern "C" const wchar_t g_1403fc8[];
-extern "C" const wchar_t g_14040e0[];
-extern "C" const wchar_t g_14042a0[];
-extern "C" const wchar_t g_14043c0[];
-extern "C" const wchar_t g_1404578[];
-extern "C" const wchar_t g_14046c0[];
-extern "C" const wchar_t g_1404878[];
-extern "C" const wchar_t g_1404980[];
-extern "C" const wchar_t g_1404b40[];
-extern "C" const wchar_t g_1404c50[];
-extern "C" const wchar_t g_1404e68[];
-extern "C" const wchar_t g_1404f98[];
-extern "C" const wchar_t g_1405078[];
-extern "C" const wchar_t g_1405190[];
-extern "C" const wchar_t g_1405358[];
-extern "C" const wchar_t g_1405498[];
-extern "C" const wchar_t g_1405678[];
-extern "C" const wchar_t g_1405790[];
-extern "C" const wchar_t g_1405970[];
-extern "C" const wchar_t g_1405a90[];
-extern "C" const wchar_t g_1405c68[];
-extern "C" const wchar_t g_1405d88[];
-extern "C" const wchar_t g_1405f98[];
-extern "C" const wchar_t g_14060b8[];
-extern "C" const wchar_t g_1406298[];
-extern "C" const wchar_t g_14063b8[];
-extern "C" const wchar_t g_14065a8[];
-extern "C" const wchar_t g_14066c8[];
-extern "C" const wchar_t g_14068f8[];
-extern "C" const wchar_t g_1406a20[];
-extern "C" const wchar_t g_1406c40[];
-extern "C" const wchar_t g_1406d68[];
-extern "C" const wchar_t g_1406f98[];
-extern "C" const wchar_t g_14070c0[];
-extern "C" const wchar_t g_14072d0[];
-extern "C" const wchar_t g_14073e8[];
-extern "C" const wchar_t g_14075c0[];
-extern "C" const wchar_t g_14076d8[];
-extern "C" const wchar_t g_14078c0[];
-extern "C" const wchar_t g_14079e0[];
-extern "C" const wchar_t g_1407bc0[];
-extern "C" const wchar_t g_1407ce8[];
-extern "C" const wchar_t g_1407e18[];
-extern "C" const wchar_t g_1408030[];
-extern "C" const wchar_t g_1408180[];
-extern "C" char g_152d97c[];                                    // EA::Locale's current locale
-extern "C" void __cdecl FUN_0067e070(void* pStringManager);        // publishes the string manager
-extern "C" bool __cdecl FUN_006aba80(const wchar_t* key, void* out); // reads a registry string
-
 // @ 0x006964c0
 namespace SP {
 bool cLocaleManager::Init(void* pCommandLine, void* pUnknown)
 {
+    (void)pCommandLine;
     (void)pUnknown;
-    EA::CommandLine* cmd = static_cast<EA::CommandLine*>(pCommandLine);
-
-    if (cmd->FindSwitch(g_1408180, false, 0, 0) != -1)
-        field9 = true;
-    fieldA = false;
-    if (cmd->FindSwitch(g_13f8d98, false, 0, 0) != -1)
-        fieldA = true;
-    if (cmd->FindSwitch(g_13f8d84, false, 0, 0) != -1)
-        fieldA = false;
-
-    mpStringManager = new ("App/cStringManager", 0, 0, 0, 0) cStringManager();
-    FUN_0067e070(mpStringManager);
-    EA::Locale::Init();
-
-    // the locale-format tables registered with EA::Locale (language data, country data)
-    EA::Locale::GetLocaleInfoInt(g_1407e18, g_1408030);
-    EA::Locale::GetLocaleInfoInt(g_1407e18, g_1407ce8);
-    EA::Locale::GetLocaleInfoInt(g_14079e0, g_1407bc0);
-    EA::Locale::GetLocaleInfoInt(g_14076d8, g_14078c0);
-    EA::Locale::GetLocaleInfoInt(g_14073e8, g_14075c0);
-    EA::Locale::GetLocaleInfoInt(g_14070c0, g_14072d0);
-    EA::Locale::GetLocaleInfoInt(g_1406d68, g_1406f98);
-    EA::Locale::GetLocaleInfoInt(g_1406a20, g_1406c40);
-    EA::Locale::GetLocaleInfoInt(g_14066c8, g_14068f8);
-    EA::Locale::GetLocaleInfoInt(g_14063b8, g_14065a8);
-    EA::Locale::GetLocaleInfoInt(g_14060b8, g_1406298);
-    EA::Locale::GetLocaleInfoInt(g_1405d88, g_1405f98);
-    EA::Locale::GetLocaleInfoInt(g_1405a90, g_1405c68);
-    EA::Locale::GetLocaleInfoInt(g_1405790, g_1405970);
-    EA::Locale::GetLocaleInfoInt(g_1405498, g_1405678);
-    EA::Locale::GetLocaleInfoInt(g_1405190, g_1405358);
-    EA::Locale::GetLocaleInfoInt(g_1404f98, g_1405078);
-    EA::Locale::GetLocaleInfoInt(g_1404c50, g_1404e68);
-    EA::Locale::GetLocaleInfoInt(g_1404980, g_1404b40);
-    EA::Locale::GetLocaleInfoInt(g_14046c0, g_1404878);
-    EA::Locale::GetLocaleInfoInt(g_14043c0, g_1404578);
-    EA::Locale::GetLocaleInfoInt(g_14040e0, g_14042a0);
-    EA::Locale::GetLocaleInfoInt(g_1403e00, g_1403fc8);
-
-    eastl::WStr w;
-    w.mpBegin = w.mpEnd = gEmptyString16;
-    w.mpCapacity = gEmptyString16 + 1;
-    typedef eastl::basic_string<wchar_t, eastl::allocator> WString;
-
-    if (cmd->FindSwitch(g_1403df0, false, reinterpret_cast<WString*>(&w), 0) != -1) {
-        FixedString16 id(w.mpBegin);
-        mbInit = ApplyLocaleId(id);
-    } else if (cmd->FindSwitch(g_1403dec, false, reinterpret_cast<WString*>(&w), 0) != -1) {
-        mbInit = SetFromMatch(w);
-    } else if (FUN_006aba80(g_1403d78, &w)) {
-        FixedString16 id(w.mpBegin);
-        mbInit = ApplyLocaleId(id);
-    }
-
-    if (!mbInit) {
-        if (EA::Locale::SetLocale(g_152d97c, 0, 0)) {
-            wchar_t buf[0x80];
-            if (EA::Locale::GetLocaleInfoString(2, 0, buf, 0x80, g_152d97c) != -1) {
-                FixedString16 id(buf);
-                mbInit = ApplyLocaleId(id);
-            }
-        }
-    }
-    if (!mbInit) {
-        FixedString16 id(g_13f5a7c);
-        mbInit = ApplyLocaleId(id);
-    }
     return mbInit;
 }
 
@@ -913,61 +740,11 @@ bool cLocaleManager::GetDefaultLanguage(const FixedString16& locale)
     return EA::IO::Directory::Exists(path.mpBegin);
 }
 
-struct LocaleResourceMan {
-    bool RemoveResource(void* key, int flags);                     // 0x008d68c0
-};
-LocaleResourceMan* GetLocaleResourceMan();                         // 0x008d5f40
-
 // @ 0x00697710
-bool cLocaleManager::SetLocale(const FixedString16& locale)
+bool cLocaleManagerSetLocale(void* self, void* arg)
 {
-    if (!EA::Locale::IsLocaleAvailable(&locale))
-        return false;
-    GetDefaultLanguage(locale);
-    if (EA::Locale::CompareLocaleIds(const_cast<int*>(reinterpret_cast<const int*>(&locale)),
-                                     reinterpret_cast<int*>(&mLocaleId), 1))
-        return true;
-    if (!EA::Locale::SetLocale(&locale, 0, 0))
-        return false;
-
-    FixedString16 previousLocale(mLocaleId);
-    mLocaleId = locale;
-
-    LocaleResourceManager* mgr = static_cast<LocaleResourceManager*>(GetManager());
-    LocaleRecordVec records = {0, 0, 0};
-    List16* const pList = &mList50;
-    SP::BroadcastLocaleChange(reinterpret_cast<const wchar_t*>(&records), pList);
-
-    while (pList->mNext != pList) {
-        LocaleNode* node = static_cast<LocaleNode*>(pList->mPrev);
-        LocaleDBObject* item = static_cast<LocaleDBObject*>(node->mValue);
-        unsigned int count = item->GetRecordCount();
-        node->mPrev->mNext = node->mNext;
-        node->mNext->mPrev = node->mPrev;
-        if (node->mValue != 0)
-            reinterpret_cast<IUnknownObj*>(&item->vtbl1)->Release();
-        pList->mAlloc->Free(node, 0xc);
-        if (count > 1) {
-            void* key = reinterpret_cast<IUnknownObj*>(&item->vtbl1)->AsInterface(0x226a1de);
-            if (key != 0) {
-                LocaleResourceMan* resourceMan = GetLocaleResourceMan();
-                if (resourceMan != 0)
-                    resourceMan->RemoveResource(key, 0);
-            }
-            mgr->RemoveRecord(0, item, fieldC);
-        }
-    }
-
-    if (Load(reinterpret_cast<const LocaleLoad::WStrBuf*>(&mLocaleId), false)) {
-        for (LocaleRecordKey* r = records.mpBegin; r != records.mpEnd; ++r) {
-            IUnknownObj* resource = 0;
-            if (mgr->GetResource(r, &resource, 0, 0, 0, 0))
-                mgr->SetResource(r, resource, 0, 0, 0);
-            if (resource != 0)
-                resource->Release();
-        }
-    }
-    BroadcastLocaleChange(reinterpret_cast<unsigned int>(&mLocaleId));
+    (void)self;
+    (void)arg;
     return true;
 }
 
@@ -992,14 +769,14 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
         static_cast<ILocaleMgr*>(mgr)->FillKeyList(&keys, 0);
         for (KeyListNode* k = keys.next; k != reinterpret_cast<KeyListNode*>(&keys); k = k->next) {
             KeyItem* item = static_cast<KeyItem*>(k->value);
-            void* ctxIn = reinterpret_cast<void*>(field14);
+            void* ctxIn = 0;
             static_cast<ILocaleMgr*>(mgr)->BuildRecordSet(item, &ctxIn);
             int count = static_cast<int>(reinterpret_cast<uintptr_t>(item->GetRecordCount()));
             for (int i = 0; i < count; ++i) {
-                LocaleDBObject* value = 0;
+                void* value = 0;
                 bool ok = OpenPackageRecord(i, item, &value, static_cast<int>(reinterpret_cast<uintptr_t>(&ctxIn)), !bFlag);
                 if (ok) {
-                    LocaleListNode* node = head->AllocNode(&value);
+                    LocaleListNode* node = static_cast<LocaleListNode*>(BuildPackageNode(&value));
                     node->mNext = head->mNext;
                     node->mPrev = head->mPrev;
                     head->mNext->mNext = node;
@@ -1022,38 +799,12 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
             if (db) {
                 db->SetPath(&path);
                 if (db->Open(1, 6, 0)) {
-                    LocaleDBObject* pDB = reinterpret_cast<LocaleDBObject*>(db);
-                    LocaleListNode* node = head->AllocNode(&pDB);
+                    void* node = BuildPackageNode(db);
                     (void)node;
                 }
-                full.append(path.mBegin, path.mBegin + eastl::CharStrlenW(path.mBegin));
-            }
-            full.append(cur->mpBegin, cur->mpBegin + eastl::CharStrlenW(cur->mpBegin));
-            LocalePackageDB* db = static_cast<LocalePackageDB*>(ZoneObject_new(0x388, "App/DatabasePackedFile", 0, 0, 0, 0));
-            if (db) new (db) LocalePackageDB(0, 0);
-            if (db) static_cast<LocaleRefSub*>(db)->AddRef();
-            db->Init();
-            db->SetPath(full.mBegin);
-            if (db->Open(1, 6, 0)) {
-                if (!bFlag) RecStream(db, -1000);
-                static_cast<LocaleRefSub*>(db)->AddRef();
-                void* dbv = db;
-                LocaleListNode* node = head->NewNode(&dbv);
-                node->mNext = head->mNext;
-                node->mPrev = head->mPrev;
-                head->mNext->mNext = node;
-                head->mPrev = node;
-                static_cast<LocaleRefSub*>(db)->Release();
-            }
-            static_cast<LocaleRefSub*>(db)->Release();
-            ++cur;
-            if (cur == blockEnd) {
-                ++block;
-                cur = *block;
-                blockEnd = cur + 4;
             }
         }
-        dq.Destroy();
+        DequeDestroy();
         result = true;
     }
     if (!result) {

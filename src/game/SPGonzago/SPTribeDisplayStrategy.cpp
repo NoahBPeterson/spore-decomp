@@ -711,7 +711,7 @@ struct cTDS {
     void  FUN_00ccb2c0(float dt);                                               // 0x00ccb2c0
     bool  HandleMessage(uint32_t id, void* msg);                                // 0x00ccb420
     void  FUN_00ccbb60(void* key);                                              // 0x00ccbb60
-    void  FUN_00ccbd10(void* a, cTDS* pObj, Vector3* p, float f, int kind, bool b);  // 0x00ccbd10
+    void  FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b);         // 0x00ccbd10
 };
 // ---- items of slice s00ccaff0 end
 
@@ -747,17 +747,17 @@ extern "C" char  g_simTag[];          // 0x013f09b4  "Simulator"
 extern "C" char  g_streamerTag[];     // 0x01476b30  "Simulator/cSelectionEffectStreamer"
 extern "C" float g_iconTint;          // 0x013eb1bc
 extern "C" float g_iconChanScale;     // 0x013f2100  255.0f
-extern "C" char g_vtblDispBase[];      // 0x01476b28  vtbl_Simulator::cTribeDisplayStrategy
-extern "C" char g_vtblMix00[];         // 0x013eb394
-extern "C" char g_vtblMix04[];         // 0x014426a0
-extern "C" char g_vtblMix08[];         // 0x013ec458
-extern "C" char g_vtblB20[];           // 0x01476b20
-extern "C" char g_vtblB04[];           // 0x01476b04
-extern "C" char g_vtblAf4[];           // 0x01476af4
-extern "C" char g_vtblModelSet[];      // 0x0140b6f4  cModelInstanceSet base vtable
-extern "C" char g_vtblMixDisp[];       // 0x013eb394  base dtor vtable 1
-extern "C" char g_vtblMixRes[];        // 0x014426a0  base dtor vtable 2
-extern "C" char g_vtblMixContent[];    // 0x013ec458  base dtor vtable 3
+extern "C" void* g_vtblDispBase;      // 0x01476b28  vtbl_Simulator::cTribeDisplayStrategy
+extern "C" void* g_vtblMix00;         // 0x013eb394
+extern "C" void* g_vtblMix04;         // 0x014426a0
+extern "C" void* g_vtblMix08;         // 0x013ec458
+extern "C" void* g_vtblB20;           // 0x01476b20
+extern "C" void* g_vtblB04;           // 0x01476b04
+extern "C" void* g_vtblAf4;           // 0x01476af4
+extern "C" void* g_vtblModelSet;      // 0x0140b6f4  cModelInstanceSet base vtable
+extern "C" void* g_vtblMixDisp;       // 0x013eb394  base dtor vtable 1
+extern "C" void* g_vtblMixRes;        // 0x014426a0  base dtor vtable 2
+extern "C" void* g_vtblMixContent;    // 0x013ec458  base dtor vtable 3
 typedef signed   int   i32;
 struct Vec3 { float x, y, z; };
 #define VTSLOT(obj, off) ((*(void***)(obj))[(off) / 4])
@@ -772,9 +772,6 @@ typedef Vec3*    (__thiscall *Fn_v3_v)(void*);
 static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
-struct TimerOwnerView {
-    void Ctor();                                                       // 0x00af14b0
-};
 void  TimerOwner_Ctor(void* self);                                     // 0x00af14b0
 void  TimerOwner_Dtor(void* self);                                     // 0x00af1430
 void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Messaging::RemoveHandler
@@ -784,11 +781,8 @@ void  FUN_00eb6280(void* p);                                           // 0x00eb
 void* FUN_0067de40();                                                  // 0x0067de40
 void* FUN_00ce6610(void* self);                                        // 0x00ce6610
 void* FUN_00ce97b0(void* self);                                        // 0x00ce97b0 cSelectionEffectStreamer
-void* FUN_00b3d3e0(float a, float b);                                  // 0x00b3d3e0 SP::EventLog
-extern "C" const float g_146138c;                                      // 0x0146138c
-struct EventLogView {
-    void FUN_00dd5a10();                                               // 0x00dd5a10
-};
+void* FUN_00b3d3e0(u32 a, u32 b);                                      // 0x00b3d3e0 SP::EventLog
+void  FUN_00dd5a10(void* self, u32 a);                                 // 0x00dd5a10
 void* FUN_00cc5a70(void* self);                                        // 0x00cc5a70 SimSingleton ctor
 void* FUN_006f3d00(void* self);                                        // 0x006f3d00 cModelInstanceSet ctor
 void  FUN_00921260(void* pool, void* arena, u32 a, u32 b, u32 c, u32 d); // 0x00921260 fixed_pool_base::init
@@ -896,7 +890,6 @@ struct cTribeDisplayStrategy_s00cc_c190 {
     void*  m_p8c;                          // +0x08c
     void*  m_p90;                          // +0x090
     CitizenTree m_tree;                    // +0x094
-    u8     m_pad0ac[4];                    // +0x0ac
     void*  m_ornament;                     // +0x0b0
     void*  m_swatchMgr;                    // +0x0b4
     ModelSet m_sets[2];                    // +0x0b8
@@ -2819,7 +2812,7 @@ Vertex3D* Vec3D::Insert(Vertex3D* pos, Vertex3D* val)
 }
 
 // @ 0x00ccbd10
-void cTDS::FUN_00ccbd10(void* a, cTDS* pObj, Vector3* p, float f, int kind, bool b)
+void cTDS::FUN_00ccbd10(void* a, Vector3* p, float f, int kind, bool b)
 {
     (void)a;
     bool bVar4 = false;
@@ -2851,7 +2844,7 @@ void cTDS::FUN_00ccbd10(void* a, cTDS* pObj, Vector3* p, float f, int kind, bool
     default:
         return;
     }
-    uint8_t* sub = pObj->mEffectSlot;
+    uint8_t* sub = mEffectSlot;
     Vector3 tmp;
     (*(Vector3* (__thiscall*)(void*, Vector3*, float, int))VF(sub, 0x74))(sub, &tmp, f, 1);
     void* body = (*(void* (__thiscall*)(void*))VF(sub, 0x2c))(sub);
@@ -2958,10 +2951,10 @@ uint8_t* EffectTree::InsertHint2(RBNode* hint, uint32_t* val)
 cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
 {
     // Reset the derived vtables.
-    m_vtable = (void*)g_vtblDispBase;
-    m_vt38   = (void*)g_vtblB20;
-    m_vt3c   = (void*)g_vtblB04;
-    m_vt40   = (void*)g_vtblAf4;
+    m_vtable = g_vtblDispBase;
+    m_vt38   = g_vtblB20;
+    m_vt3c   = g_vtblB04;
+    m_vt40   = g_vtblAf4;
 
     // The mode-strategy object tears itself down first (its vtable slot 3 takes 0).
     if (m_swatchMgr != 0)
@@ -3011,7 +3004,7 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
     // The two cModelInstanceSets: reset the base vtable and drop their buffers.
     for (int i = 1; i >= 0; --i) {
         ModelSet* set = &m_sets[i];
-        set->m_vtable = (void*)g_vtblModelSet;
+        set->m_vtable = g_vtblModelSet;
         if (set->m_slot34 != 0)
             ((Fn_void_v)VTSLOT(set->m_slot34, 0x04))(set->m_slot34);
         if (set->m_bufB != 0 && *(i32*)((char*)set->m_bufB - 4) != 0)
@@ -3066,9 +3059,9 @@ cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
         ((Fn_void_v)VTSLOT(m_mode, 0x04))(m_mode);
 
     // Reset the MixIn base vtables, then run the shared base destructor.
-    m_vt40 = (void*)g_vtblMixContent;
-    m_vt3c = (void*)g_vtblMixRes;
-    m_vt38 = (void*)g_vtblMixDisp;
+    m_vt40 = g_vtblMixContent;
+    m_vt3c = g_vtblMixRes;
+    m_vt38 = g_vtblMixDisp;
     TimerOwner_Dtor(this);
 }
 
@@ -3404,19 +3397,19 @@ void* CitizenTree::DoInsertValue(void* value)
 // @ 0x00cccc50
 cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 {
-    ((TimerOwnerView*)this)->Ctor();
+    TimerOwner_Ctor(this);
 
     // Placeholder MixIn vtables (immediately replaced by the real ones below).
-    m_vt38 = (void*)g_vtblMix00;
-    m_vt3c = (void*)g_vtblMix04;
-    m_vt40 = (void*)g_vtblMix08;
+    m_vt38 = g_vtblMix00;
+    m_vt3c = g_vtblMix04;
+    m_vt40 = g_vtblMix08;
     m_p44  = 0;
 
     // Real vtables.
-    m_vtable = (void*)g_vtblDispBase;
-    m_vt38   = (void*)g_vtblB20;
-    m_vt3c   = (void*)g_vtblB04;
-    m_vt40   = (void*)g_vtblAf4;
+    m_vtable = g_vtblDispBase;
+    m_vt38   = g_vtblB20;
+    m_vt3c   = g_vtblB04;
+    m_vt40   = g_vtblAf4;
 
     m_p48     = 0;
     m_ui      = 0;
@@ -3439,8 +3432,9 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
     m_p90     = 0;
 
     // Self-linked eastl rbtree header (anchor points at itself).
-    m_tree.mAnchor = &m_tree.mAnchor;
-    m_tree.mEnd    = &m_tree.mAnchor;
+    m_tree.mCount  = 0;
+    m_tree.mAnchor = &m_tree;
+    m_tree.mEnd    = 0;
     m_tree.mP0c    = 0;
     m_tree.mB10    = 0;
     m_tree.mFlags  = 0;
@@ -3486,7 +3480,8 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
         ((Fn_void_p)VTSLOT(reg, 0x1c))(reg, g_TribeUIInstance);
     }
 
-    ((EventLogView*)FUN_00b3d3e0(0.0f, g_146138c))->FUN_00dd5a10();
+    FUN_00b3d3e0(0, 0xc3480000u);
+    FUN_00dd5a10(this, 0xc3480000u);
 
     // Two cSelectionEffectStreamer helpers.
     {
@@ -3496,6 +3491,12 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
     {
         void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
         m_helperB = mem ? FUN_00ce97b0(mem) : 0;
+    }
+
+    // Ensure the Simulator singleton exists for later frames.
+    if (g_SimSingleton == 0) {
+        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
+        g_SimSingleton = mem ? FUN_00cc5a70(mem) : 0;
     }
 }
 

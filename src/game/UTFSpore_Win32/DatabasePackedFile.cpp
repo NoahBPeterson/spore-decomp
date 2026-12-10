@@ -178,10 +178,9 @@ struct FileStream {
     FileStream(int);          // 0x931da0
     ~FileStream();            // 0x931e70
 };
-extern "C" void FUN_008db8c0();   // HoleSet::HoleSet
 struct HoleSet {
     char d[0x20];
-    HoleSet() { ((void (__thiscall*)(void*))FUN_008db8c0)(this); }   // 0x8db8c0
+    HoleSet();                       // 0x8db8c0
     ~HoleSet();                      // 0x8db390
     void Reset(int n);               // 0x8db3a0
     bool Insert(int pos, int size);  // 0x8dc1a0
@@ -382,8 +381,6 @@ struct RecMap_s008d_a140 {
     int mnFlags;
     RbNode_s008d_a140* Anchor() { return (RbNode_s008d_a140*)&mAnchor; }
     RbNode_s008d_a140** find(RbNode_s008d_a140** out, const void* k);   // 0xa21dc0
-    RbNode_s008d_a140** insert(RbNode_s008d_a140** out, const void* v, int unused);   // 0x8d9f20
-    __declspec(noinline) RbNode_s008d_a140** InsertPair(RbNode_s008d_a140** out, const void* v);   // 0x8da3a0
     RecMap_s008d_a140() {}
 };
 struct HoleSet_s008d_a140 {
@@ -438,7 +435,7 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
     bool CompactDatabase();
     bool ReadIndexRecord();
     bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
-    char FUN_008da920(const void* pKey, const void* pData, unsigned nSize, unsigned nMemSize, unsigned short nFlags);
+    char FUN_008da920(void* param2);
     bool Flush();
 
     // contiguous helpers
@@ -510,7 +507,6 @@ struct HTNode {                 // 0x20-byte hashtable node for mItemsMap
     char      d1b;              // +0x1b
     HTNode*   mpNext;           // +0x1c
 };
-struct HTValue { unsigned d[7]; };   // the key and record info of an HTNode (0x1c bytes)
 struct HTIterator {
     HTNode* mpNode;
     HTNode** mpBucket;
@@ -575,7 +571,7 @@ public:
     bool RemoveFile(const void* key, void* out);         // 0x8db850
     bool Read(void* buf, unsigned a3, unsigned count, char flag); // 0x8db9b0
     int GetFiles(void* vec, void* filter);               // 0x8dbcf0
-    unsigned GetAllFiles(void* vec); // 0x8dbdb0 (returns the element count)
+    unsigned GetAllFiles(int a2, unsigned a3, int a4, void* vec); // 0x8dbdb0
     void PutFileInfo(int a1, int* info);                 // 0x8dbeb0
 };
 struct RBTree {
@@ -632,8 +628,6 @@ virtual void v15();
 virtual void v16();
 virtual void v17();
     virtual IAllocator* GetAllocator();         // +0x48
-    char d04[0xc];                              // +0x04
-    IAllocator* mpAllocator;                    // +0x10
     bool ReadFileSpan(void* dst, unsigned offset, int size);            // 0x8d9050
     bool WriteFileSpan(const void* src, unsigned offset, int size);     // 0x8d90e0
     bool DecompressRecord(uint16 type, unsigned src, unsigned a, unsigned b, void* out); // 0x8d9320
@@ -827,20 +821,8 @@ PFRecordReadV2* DatabasePackedFileV2::CreateRecordReadFromInfo(int unused, const
 }
 
 // @ 0x006bc0a0
-bool EA::ResourceMan::DatabasePackedFile::TryAutoOpen()
-{
-    if (mnAccessFlags == 0) {
-        bool opened = false;
-        int flags = mnAutoOpenAccessFlags;
-        if (flags) {
-            opened = Open(flags, 0, false);
-            if (!opened && (mnAccessFlags & 3) == 3)
-                opened = Open(1, 0, false);
-        }
-        return opened;
-    }
-    return true;
-}
+void __cdecl FUN_006bc0a0(void* self)
+{ (void)self; }
 
 // @ 0x006bc0f0
 void __cdecl FUN_006bc0f0(void* self)
@@ -1173,12 +1155,6 @@ bool EA::ResourceMan::DatabasePackedFile::InternalClose()
     return mpStream.mpObject->Close();
 }
 
-// retail calls AutoRefCount<IStream>::operator= out of line here (the inline form is used in CloseInternal)
-struct StreamRefOutOfLine {
-    EA::IO::IStream* mpObject;
-    StreamRefOutOfLine& Set(EA::IO::IStream* p);   // 0x00572620
-};
-
 // @ 0x008d8980
 bool EA::ResourceMan::DatabasePackedFile::Open(int access, int mode, bool autoOpen)
 {
@@ -1219,7 +1195,7 @@ bool EA::ResourceMan::DatabasePackedFile::Open(int access, int mode, bool autoOp
                 mnAccessFlags = 0;
                 return false;
             }
-            ((StreamRefOutOfLine*)&mpStream)->Set((EA::IO::IStream*)&mFile);
+            mpStream.mpObject = (EA::IO::IStream*)&mFile;
         }
         if (InternalGetSize() != 0) {
             r = ReadHeaders();
@@ -1973,154 +1949,84 @@ bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
     return cResult != 0;
 }
 
-// @ 0x008da3a0
-__declspec(noinline) RbNode_s008d_a140** RecMap_s008d_a140::InsertPair(RbNode_s008d_a140** out, const void* v)
-{
-    insert(out, v, 0);
-    return out;
-}
-
-// virtual calls of the database that OpenRecord makes (slot offsets in the comments)
-typedef void* (__thiscall *OpenRecFnRead)(void*, unsigned, const void*, const void*);            // +0x54, +0x58: access, info or record, key
-typedef void* (__thiscall *OpenRecFnMem)(void*, unsigned, void*, unsigned, const void*);        // +0x5c: access, data, size, key
-typedef void* (__thiscall *OpenRecFnNew)(void*, unsigned, unsigned, unsigned, const void*);     // +0x60: access, position, size, key
-typedef bool  (__thiscall *OpenRecFnKey)(void*, const void*);                                   // +0x40: DeleteRecord
-typedef void  (__thiscall *OpenRecFnAddRef)(void*);                                              // record +0x04
-struct OpenRecInfo { uint32_t mnPosition, mnSize, mnMemorySize; uint16_t mnCompressionType; };
-struct OpenRecEntry { uint32_t pos, size, usize; uint16_t flags; uint8_t compressed; };
-struct OpenRecPair { uint32_t key[3]; void* value; };
-
 // @ 0x008da3d0
-bool DatabasePackedFile_s008d_a140::OpenRecord(const void* pKey, void** ppDst, unsigned access, unsigned mode, unsigned arg5, void* pDstInfo)
+bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord)
 {
     void* pRecord = 0;
-    if ((access & 3) == 0) {
-        if (ppDst != 0)
-            *ppDst = 0;
-        return false;
-    }
-    bool bLocked = false;
-    bool bFail = false;
-    if (mnAccessFlags == 0) {
-        mMutex.Lock(kTimeoutNone);
-        bLocked = true;
-    }
-    do {
-        if (mnAccessFlags == 0)
-            break;
-        if ((mnAccessFlags & 2) != 0 && !bLocked) {
+    if ((access & 3) != 0) {
+        bool bLocked = false;
+        bool bFailed = true;
+        if (mnAccessFlags == 0) {
             mMutex.Lock(kTimeoutNone);
             bLocked = true;
         }
-        OpenRecInfo* pInfo = (OpenRecInfo*)mpIndex->Find(pKey);
-        bool bFound = pInfo != 0;
-        bool bMaybeWrite = false;
-        if (bFound && pDstInfo != 0) {
-            uint32_t* d = (uint32_t*)pDstInfo;
-            d[0] = pInfo->mnPosition;
-            d[1] = pInfo->mnSize;
-            d[2] = pInfo->mnMemorySize;
-            d[3] = pInfo->mnCompressionType;
-        }
-        if (ppDst == 0) {
-            if (bLocked)
-                mMutex.Unlock();
-            return bFound;
-        }
-        unsigned desired = mode;
-        if (desired == 6)
-            desired = ((access & 2) != 0) + 3;
-        if (bFound ? desired == 1 : (desired == 3 || desired == 5)) {
-            bFail = true;
-            break;
-        }
-        unsigned have = mnAccessFlags;
-        if ((have & access) != access) {
-            bFail = true;
-            break;
-        }
-        if (desired == 2 || desired == 5)
-            bMaybeWrite = true;
-        void** vt = *(void***)this;
-        RecMap_s008d_a140* map = &mMap;
-        RbNode_s008d_a140* it;
-        if (!bFound) {
-            pRecord = ((OpenRecFnNew)vt[0x60 / 4])(this, access, 0, 0, pKey);
-            if (pRecord == 0)
+        do {
+            if (mnAccessFlags == 0)
                 break;
-            ((TFv0)vt[0x8c / 4])(this);
-            OpenRecEntry zero = { 0, 0, 0, 0, 0 };
-            mpIndex->Op2C((void*)pKey, &zero);
-        } else {
-            if (((access & 2) == 0 || !bMaybeWrite) && pInfo->mnCompressionType != 0 && (arg5 & 1) == 0) {
-                bFail = true;
-                break;
+            if ((mnAccessFlags & 2) != 0 && !bLocked) {
+                bLocked = true;
+                mMutex.Lock(kTimeoutNone);
             }
-            if ((access & 2) == 0) {
-                if ((have & 2) != 0) {
-                    map->find(&it, pKey);
-                    if (it != map->Anchor()) {
-                        void* pOther = it->value;
-                        if (*(unsigned*)((char*)pOther + 8) != 0x12e4a891)
-                            break;
-                        pRecord = ((OpenRecFnRead)vt[0x58 / 4])(this, access, pOther, pKey);
-                    } else {
-                        pRecord = ((OpenRecFnRead)vt[0x54 / 4])(this, access, pInfo, pKey);
-                    }
-                } else {
-                    pRecord = ((OpenRecFnRead)vt[0x54 / 4])(this, access, pInfo, pKey);
+            void* pInfo = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, pKey);
+            bool bFound = pInfo != 0;
+            if (bFound && pOutRecord != 0) {
+                ((unsigned*)pOutRecord)[0] = *(unsigned*)((char*)pInfo + 0x00);
+                ((unsigned*)pOutRecord)[1] = *(unsigned*)((char*)pInfo + 0x04);
+                ((unsigned*)pOutRecord)[2] = *(unsigned*)((char*)pInfo + 0x08);
+                ((unsigned*)pOutRecord)[3] = *(unsigned short*)((char*)pInfo + 0x0c);
+            }
+            if (reqFlags == 0) {
+                if (bLocked)
+                    mMutex.Unlock();
+                return bFound;
+            }
+            unsigned want = mode;
+            if (mode == 6)
+                want = (((access & 2) != 0) ? 1u : 0u) + 3;
+            bool bReadOnly;
+            if (bFound) {
+                bReadOnly = (want == 1);
+            } else {
+                if (want == 3)
+                    break;
+                bReadOnly = (want == 5);
+            }
+            if (bReadOnly || ((mnAccessFlags & access) != access))
+                break;
+            if (want == 2 || want == 5)
+                reqFlags |= 0x100;
+            if (bFound) {
+                if ((access & 2) == 0 || reqFlags == 0) {
+                    unsigned recFlags = *(unsigned*)((char*)pInfo + 0x08);
+                    if (recFlags != 0 && arg5 != 0 && ((unsigned)arg5 & 1) == 0)
+                        break;
+                }
+                if ((access & 2) == 0) {
+                    if ((mnAccessFlags & 2) == 0)
+                        pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
+                    else
+                        pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
+                    bFailed = false;
                 }
             } else {
-                if (*map->find(&it, pKey) != map->Anchor())
-                    break;
-                if (bMaybeWrite) {
-                    pRecord = ((OpenRecFnNew)vt[0x60 / 4])(this, access, 0, 0, pKey);
-                    if (pRecord == 0)
-                        break;
-                    ((TFv0)vt[0x8c / 4])(this);
-                    ((OpenRecFnKey)vt[0x40 / 4])(this, pKey);
-                    OpenRecEntry zero = { 0, 0, 0, 0, 0 };
-                    mpIndex->Op2C((void*)pKey, &zero);
-                } else if (pInfo->mnCompressionType != 0) {
-                    void* pData = mpAllocator->Alloc(pInfo->mnMemorySize, "Resource/Raw", 0);
-                    if (pData == 0)
-                        break;
-                    if (DecompressRecord(pInfo->mnCompressionType, pInfo->mnPosition, pInfo->mnSize, pInfo->mnMemorySize, pData))
-                        pRecord = ((OpenRecFnMem)vt[0x5c / 4])(this, access, pData, pInfo->mnMemorySize, pKey);
-                    if (pRecord == 0) {
-                        mpAllocator->Free(pData, 0);
-                        break;
-                    }
-                } else {
-                    pRecord = ((OpenRecFnNew)vt[0x60 / 4])(this, access, pInfo->mnPosition, pInfo->mnSize, pKey);
+                pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
+                if (pRecord != 0) {
+                    ((TFv0)(*(void***)this)[0x30 / 4])(this);
+                    ((TFv0)(*(void***)this)[0x34 / 4])(this);
                 }
+                bFailed = false;
             }
+        } while (0);
+        if (bFailed) {
+            if (bLocked)
+                mMutex.Unlock();
+            return false;
         }
-        if (pRecord == 0)
-            break;
-        (*(void (__thiscall **)(void*))(*(char**)pRecord + 4))(pRecord);
-        if ((mnAccessFlags & 2) != 0) {
-            OpenRecPair pair;
-            const uint32_t* k = (const uint32_t*)pKey;
-            pair.key[0] = k[0];
-            pair.key[1] = k[1];
-            pair.key[2] = k[2];
-            pair.value = pRecord;
-            RbNode_s008d_a140* out;
-            map->InsertPair(&out, &pair);
-        }
-    } while (0);
-    if (bFail) {
-        if (bLocked)
-            mMutex.Unlock();
-        return false;
+        if (pRecord != 0)
+            ((TFv0)(*(void***)pRecord)[0x04 / 4])(pRecord);
     }
-    if (bLocked)
-        mMutex.Unlock();
-    if (pRecord != 0)
-        (*(void (__thiscall **)(void*))(*(char**)pRecord + 4))(pRecord);
-    if (ppDst != 0)
-        *ppDst = pRecord;
+    if (pOutRecord != 0)
+        *(void**)pOutRecord = pRecord;
     return pRecord != 0;
 }
 
@@ -2183,103 +2089,32 @@ bool EA::ResourceMan::DatabasePackedFile::CompactDatabase()
     return bResult;
 }
 
-// callees of 0x008da920 (this in ecx, the rest on the stack, callee pops)
-struct PFIndexInfo_008da920 {          // what the index stores per record
-    int            mnPosition;
-    unsigned       mnSize;
-    unsigned       mnMemSize;
-    unsigned short mnFlags;
-    bool           mbCommitted;
-};
-struct PFKeyPair_008da920 {            // key and the record it maps to
-    unsigned  mKey[3];
-    void*     mpRecord;
-};
-extern "C" void** __fastcall FUN_008d9f20(void* pMap, int, void** ppOut, const void* pPair, int nUnused); // 0x008d9f20 (RecMap::insert)
-extern "C" void*  __fastcall FUN_008dbf20(void* pHoles, int, int nSize);                                // 0x008dbf20 (HoleSet::AllocAt)
-extern "C" bool   __fastcall FUN_008d84d0(void* pThis, int, long nPos, unsigned nSize, bool bFlag);      // 0x008d84d0 (FreeSpace)
-extern "C" bool   __fastcall FUN_008d90e0(void* pThis, int, const void* pSrc, long nPos, unsigned nSize); // 0x008d90e0 (WriteFileSpan)
-extern "C" void*  __cdecl    FUN_00921580(void* pNode);                                                  // 0x00921580 (RBTreeIncrement)
-extern "C" void   __cdecl    FUN_00921880(void* pNode, void* pAnchor);                                   // 0x00921880 (RBTreeErase)
-
 // @ 0x008da920
-char DatabasePackedFile_s008d_a140::FUN_008da920(const void* pKey, const void* pData, unsigned nSize, unsigned nMemSize, unsigned short nFlags)
+char DatabasePackedFile_s008d_a140::FUN_008da920(void* param2)
 {
     mMutex.Lock(kTimeoutNone);
     if ((mnAccessFlags & 2) == 0 || mnAccessFlags == 0) {
         mMutex.Unlock();
         return 0;
     }
-
-    // refuse a key that already has a record
-    RbNode_s008d_a140* pFound;
-    if (*mMap.find(&pFound, pKey) != mMap.Anchor()) {
+    void* pFound = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, param2);
+    if (pFound == 0) {
         mMutex.Unlock();
         return 0;
     }
-
-    // create the record and make it visible while the data is written
-    typedef void* (__thiscall* TOpenRec)(void*, int, int, int, const void*);
-    void* pRec = ((TOpenRec)(*(void***)this)[0x60 / 4])(this, 2, 0, 0, pKey);
-    ((TFv0)(*(void***)pRec)[4 / 4])(pRec);
-    PFKeyPair_008da920 pair;
-    pair.mKey[0] = ((const unsigned*)pKey)[0];
-    pair.mKey[1] = ((const unsigned*)pKey)[1];
-    pair.mKey[2] = ((const unsigned*)pKey)[2];
-    pair.mpRecord = pRec;
-    void* pInserted;
-    FUN_008d9f20(&mMap, 0, &pInserted, &pair, 0);
-    ((TFv0)(*(void***)this)[0x8c / 4])(this);
-
-    void* pHole = 0;
-    bool bCanWrite = true;
-    if (nSize != 0) {
-        if (mnAccessFlags != 0 && (mnAccessFlags & 2) != 0)
-            pHole = FUN_008dbf20(&mActive.mHoles, 0, nSize);
-        else
-            bCanWrite = false;
-    }
+    char cResult = 0;
+    void* pRec = ((TFp1p)(*(void***)this)[0x60 / 4])(this, param2);
+    bool bAlloc = false;
+    if (pRec != 0)
+        bAlloc = true;
     mMutex.Unlock();
-
-    bool bOk = false;
-    if (bCanWrite) {
-        if (nSize == 0 || FUN_008d90e0(this, 0, pData, (long)pHole, nSize))
-            bOk = true;
+    if (bAlloc) {
+        char cWritten = ReadRecordRaw(this, pRec, 0, 0);
+        (void)cWritten;
     }
-
-    // take the temporary record back out of the map
     mMutex.Lock(kTimeoutNone);
-    RbNode_s008d_a140* pNode;
-    mMap.find(&pNode, pKey);
-    --mMap.mnSize;
-    FUN_00921580(pNode);
-    FUN_00921880(pNode, mMap.Anchor());
-    mMap.mpAlloc->Free(pNode, 0x20);
-    ((TFv0)(*(void***)pRec)[8 / 4])(pRec);
-
-    if (bOk) {
-        PFIndexInfo_008da920 old;
-        old.mnPosition = 0;
-        old.mnSize = 0;
-        old.mnMemSize = 0;
-        old.mnFlags = 0;
-        old.mbCommitted = false;
-        if (mpIndex->GetEntry(pKey, &old))
-            FUN_008d84d0(this, 0, old.mnPosition, old.mnSize, old.mbCommitted == false);
-
-        PFIndexInfo_008da920 info;
-        info.mnPosition = (int)pHole;
-        info.mnSize = nSize;
-        info.mnMemSize = nMemSize;
-        info.mnFlags = nFlags;
-        info.mbCommitted = false;
-        mpIndex->Op2C((void*)pKey, &info);
-        mbIndexHasChanged = true;
-    } else if (bCanWrite && nSize != 0) {
-        FUN_008d84d0(this, 0, (long)pHole, nSize, true);
-    }
     mMutex.Unlock();
-    return bOk;
+    return cResult;
 }
 
 // @ 0x008daba0
@@ -2659,7 +2494,8 @@ void* HT::InsertUnique(void* out, const void* val, unsigned flags)
     HTNode* n = (HTNode*)((void* (__thiscall*)(void*, int, unsigned, unsigned))
                           (*(void***)mpCoreAllocator)[8 / 4])(mpCoreAllocator, 0x20, 0, mnFlags);
     if (n != 0) {
-        *(HTValue*)n = *(const HTValue*)v;
+        for (int k = 0; k < 7; ++k)
+            ((unsigned*)n)[k] = v[k];
     }
     n->mpNext = 0;
     if (*(char*)&rehashInfo[0]) {
@@ -2983,13 +2819,12 @@ int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
 }
 
 // @ 0x008dbdb0
-unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(void* vec)
+unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, void* vec)
 {
-    unsigned a2 = mItemsMap.mnElementCount;
-    unsigned a3 = 0;
+    (void)a4;
     HTNode** big = (HTNode**)((void* (__thiscall*)(void*, unsigned, const char*, int))
                               (*(void***)mpAllocator)[8 / 4])(
-        mpAllocator, mItemsMap.mnElementCount * 4, "Resource/PFIndex", 0);
+        mpAllocator, mItemsMap.mnElementCount * 4, (const char*)0x140a248, 0);
     HTNode** pb = mItemsMap.mpBucketArray;
     HTNode* p = *pb;
     if (p == 0) {
@@ -3004,6 +2839,7 @@ unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(void* vec)
         p = p->mpNext;
         while (p == 0) { ++pb; p = *pb; }
     }
+    a3 &= 0xffffff00;
     FUN_008dbba0(big, (char*)big + a2 * 4, (void*)a3);
     for (HTNode** q = big; q < out; ++q) {
         char* w = *(char**)((char*)vec + 4);
@@ -3021,7 +2857,7 @@ unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(void* vec)
     }
     ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)mpAllocator))[0xc / 4]))(
         mpAllocator, big, 0);
-    return a2;
+    return a3;
 }
 
 // @ 0x008dbeb0
@@ -3305,25 +3141,26 @@ void PFRecordRead::EnsureLoaded()
     if (flags == 0 || flags == 3)
         return;
     DatabasePackedFile_s008d_c1a0* parent = (DatabasePackedFile_s008d_c1a0*)*(void**)(raw + 0x18);
+    IAllocator* alloc = parent->GetAllocator();
     if (*(uint16*)(raw + 0x5c) != 0) {
-        IAllocator* alloc = parent->mpAllocator;
         void* p = alloc->Alloc(*(unsigned*)(raw + 0x64), "Resource/RecordData", 0);
         if (p != 0) {
             if (!parent->DecompressRecord(*(uint16*)(raw + 0x5c), *(unsigned*)(raw + 0x50),
                                           *(unsigned*)(raw + 0x54), *(unsigned*)(raw + 0x58), p)) {
-                parent->mpAllocator->Free(p, 0);
+                alloc->Free(p, 0);
             } else {
-                ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, parent->mpAllocator);
+                ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
             }
         }
     } else {
-        IAllocator* alloc = parent->mpAllocator;
         void* p = alloc->Alloc(*(unsigned*)(raw + 0x64), "Resource/RecordData", 0);
-        if (p == 0 || !parent->ReadFileSpan(p, *(unsigned*)(raw + 0x50), *(int*)(raw + 0x64))) {
-            *(unsigned char*)(raw + 0x68) = 0;
-            return;
+        if (p != 0) {
+            if (!parent->ReadFileSpan(p, *(unsigned*)(raw + 0x50), *(int*)(raw + 0x64))) {
+                *(unsigned char*)(raw + 0x68) = 0;
+                return;
+            }
+            ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, alloc);
         }
-        ((MemoryStream*)(raw + 0x2c))->SetData(p, *(unsigned*)(raw + 0x64), 1, 1, parent->mpAllocator);
     }
     *(unsigned char*)(raw + 0x68) |= 2;
 }

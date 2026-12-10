@@ -478,8 +478,8 @@ public:
     void ReloadIcons();                                                 // 0x00819f90
     bool Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop); // 0x0081a350
     bool Shutdown();                                                    // 0x0081a6d0
-    __declspec(noinline) cPieMenuItemInfo* GetUnusedItem();             // 0x0081a790
-    bool AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
+    cPieMenuItemInfo* GetUnusedItem();                                  // 0x0081a790
+    int AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
 
     void DrawItem(IPieDraw* draw, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex); // 0x008183a0
     void DisjoinItems(cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy); // 0x00818500
@@ -1467,45 +1467,14 @@ bool cSPUIPieMenu::Shutdown()
 // @ 0x0081a790
 cPieMenuItemInfo* cSPUIPieMenu::GetUnusedItem()
 {
-    int found = -1;
-    if (static_cast<int>(mItems.mpEnd - mItems.mpBegin) == mItemCount) {
-        int toAdd = (mItemCount != 0) ? 3 : 12;
-        for (int i = 0; i < toAdd; ++i) {
-            cPieMenuItemInfo fresh;
-            cPieMenuItemInfo* e = mItems.mpEnd;
-            if (e < mItems.mpCapacity) {
-                mItems.mpEnd = e + 1;
-                if (e) {
-                    new (&e->mItem) cSPUIPieMenuItem(fresh.mItem);
-                    CopyItemTail(e, &fresh);
-                }
-            } else {
-                mItems.DoInsertValue(e, &fresh);
-            }
-            fresh.mItem.Destroy();
-            cPieMenuItemInfo* last = mItems.mpEnd - 1;
-            if (!last->mItem.Init(mpRootWin.p, &mItemLayoutKey, mbUseImageIcons, 0xffffffff, false, 0, 0, false))
-                return 0;
-            if (found < 0)
-                found = static_cast<int>(mItems.mpEnd - mItems.mpBegin) - 1;
-        }
-        if (found >= 0)
-            return mItems.mpBegin + found;
-    }
-    for (u32 i = 0; i < static_cast<u32>(mItems.mpEnd - mItems.mpBegin); ++i) {
-        if (mItems.mpBegin[i].mItem.mID == 0xffffffff) {
-            found = static_cast<int>(i);
-            break;
-        }
-    }
-    return mItems.mpBegin + found;
+    return 0;
 }
 
 // @ 0x0081a940
-bool cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabled)
+int cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabled)
 {
     cPieMenuItemInfo* item = GetUnusedItem();
-    if (item == 0) return false;
+    if (item == 0) return 0;
     item->mArea.mLeft = 0.0f;
     item->mArea.mTop = 0.0f;
     item->mArea.mRight = 0.0f;
@@ -1529,5 +1498,5 @@ bool cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabl
     }
     ++mItemCount;
     mbLayoutDirty = true;
-    return true;
+    return 1;
 }

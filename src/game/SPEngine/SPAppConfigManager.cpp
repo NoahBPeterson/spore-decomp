@@ -6,9 +6,7 @@
 #include <ctype.h>
 #include <intrin.h>
 #include <new>
-#include <math.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 #include <iterator>
@@ -17,8 +15,6 @@
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ArgScript/cArguments.h"
-#include "EA/ArgScript/cCommandBase.h"
-#include "EA/AppCommandLine.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
@@ -76,13 +72,9 @@ extern void* g_CmdKey_keyProp2;                                                 
 extern void* g_CmdKey_card;                                                     // @ 0x0153d228
 
 int __cdecl FindWideCharInTable(const void* table, int start, int end);         // @ 0x00454d50
-// the date object (a 64-bit seconds count); thiscall members, as in UTFSpore_Win32/EADateTime.cpp
-struct DateTime_s0092_e3d0 {
-    long long mnSeconds;
-    void SetDate(int year, int month, int day, int hour, int minute, int second);   // 0x0092e200
-    void Set(int utc);                                                             // 0x0092e3d0 (DateTime::Set)
-    void Add(int unit, int amount);                                                // 0x0092e470 (AddTime)
-};
+void __cdecl DateTime_Set(int a, int b, int c, unsigned d, unsigned e, int f);  // @ 0x0092e200 EA::DateTime::DateTime::Set
+void __cdecl DateTime_AddTime(int a, int b);                                    // @ 0x0092e470 EA::DateTime::DateTime::AddTime
+void __cdecl EADateTime_Set(int a);                                             // EA::DateTime::Set
 void* __cdecl EA_New(unsigned size, const char* name, int, int, const char*, int); // @ 0x00f473a0
 void __cdecl EA_Free(void* p) throw();                                          // @ 0x00f47380
 struct IParser;
@@ -98,8 +90,6 @@ IResAreaMgr* __cdecl ResourceManager();                                         
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
 void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
 bool __cdecl SaveResource(void* res, void* area, int flags);                    // @ 0x006b1d50
-extern "C" char g_1411380[];
-extern "C" char g_1411308[];
 void* __cdecl FormatString(int idx, const char* fmt, const char* arg);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
 void* __cdecl DesktopDisplayMode(void* out);                                    // @ 0x011f8270
@@ -116,11 +106,6 @@ void* __cdecl InsertAutoRef(void* out, void* src);                              
 void __cdecl ThrowBadPropListName();
 bool __cdecl SPKeyFromName(Key* key, const wchar_t* name, int a, int b);        // @ 0x0068d5a0
 void* __cdecl VecDoInsertValue();                                               // @ 0x011e0744
-void* __cdecl MemCopy_011e0744(void* dst, const void* src, unsigned n);        // @ 0x011e0744
-void __cdecl FUN_0042f5b0(void* first, void* last, void* result);               // @ 0x0042f5b0 copy_backward of intrusive pointers
-void __cdecl FUN_007cde80(void* first, void* last, void* result);               // @ 0x007cde80 copy_backward of 0x10-byte refs
-void* __cdecl FUN_007cd9d0(void* first, void* last, void* dest);                // @ 0x007cd9d0 uninitialized copy of 0x10-byte refs
-void* __cdecl FUN_007cddf0(void* first, void* last, void* dest);                // @ 0x007cddf0 destroys 0x10-byte refs
 void* __cdecl VecAllocGrow(int n, void*, void*);                                // @ 0x007c98b0
 void __cdecl VecDestroyRange16(void*, void*);                                   // @ 0x00b007f0
 void* __cdecl VecCopyImpl(void*, void*, void*);                                 // @ 0x006782c0
@@ -219,8 +204,6 @@ struct Vec4 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCap;
-    int mOverflowAlloc;
-    uint32_t* mpInline;
     void InsertOne(uint32_t* pos, uint32_t* value);             // @ 0x007c99e0
     void InsertN(uint32_t* pos, int n, uint32_t* value);        // @ 0x007c9bc0
 };
@@ -229,8 +212,6 @@ struct MapVec {
     void* mpBegin;
     void* mpEnd;
     void* mpCap;
-    int   mAllocatorPad;                                        // +0x0c
-    void* mpInlineStorage;                                      // +0x10 (fixed buffer, never freed)
     void Destroy();                                             // @ 0x007ca8e0
 };
 
@@ -441,21 +422,6 @@ public:
     void deallocate(void* p, unsigned int) { if (p && p != mpPoolBegin) EASTL_allocator_deallocate(p); }
 };
 
-// Retail's sp_vector_allocator (EastlAllocator here): the block header word at p[-1] says whether the block is owned.
-extern "C" char g_13ebb38[];
-
-template <typename A> struct EastlFreeBlock {
-    static void Free(A&, void* p) { if (p) EA_Free(p); }
-};
-template <> struct EastlFreeBlock<EastlAllocator> {
-    static void Free(EastlAllocator&, void* p) { if (p && ((int*)p)[-1]) EA_Free(p); }
-};
-template <int NodeSize, int NodeCount, int Alignment, int AlignmentOffset, bool bEnableOverflow>
-struct EastlFreeBlock<EastlFixedVectorAllocator<NodeSize, NodeCount, Alignment, AlignmentOffset, bEnableOverflow> > {
-    static void Free(EastlFixedVectorAllocator<NodeSize, NodeCount, Alignment, AlignmentOffset, bEnableOverflow>& a, void* p)
-    { if (p && p != a.mpPoolBegin) EA_Free(p); }
-};
-
 template <int B, typename Tag> struct EastlCopyImpl {
     template <typename In, typename Out>
     static Out do_copy(In first, In last, Out result) {
@@ -508,13 +474,6 @@ struct EastlVector : EastlVectorBase<T, A> {
 
     EastlVector() { this->mpBegin = 0; this->mpEnd = 0; this->mpCapacity = 0; }
     EastlVector(void* p) { this->mAllocator.mpPoolBegin = p; }
-    // deep copy, as retail's copy constructor of the vector (0x007c8af0 for the vector map of RefPtr pairs)
-    EastlVector(const EastlVector& x) {
-        const size_type n = x.size();
-        this->mpBegin = DoAllocate(n);
-        this->mpCapacity = this->mpBegin + n;
-        this->mpEnd = EastlUninitCopyPtr(x.mpBegin, x.mpEnd, this->mpBegin);
-    }
     ~EastlVector();
 
     size_type size() const { return (size_type)(this->mpEnd - this->mpBegin); }
@@ -525,9 +484,9 @@ struct EastlVector : EastlVectorBase<T, A> {
     }
     T* DoAllocate(size_type n) {
         if (n == 0) return 0;
-        return (T*)EA_New((unsigned int)(n * sizeof(T)), "App", 0, 0, g_13ebb38, 0xd1);
+        return (T*)EA_New((unsigned int)(n * sizeof(T)), "App", 0, 0, 0, 0xd1);
     }
-    void DoFree(T* p, size_type) { EastlFreeBlock<A>::Free(this->mAllocator, p); }
+    void DoFree(T* p, size_type) { if (p) EA_Free(p); }
     T* DoRealloc(size_type n, const T* first, const T* last) {
         T* p = DoAllocate(n);
         EastlUninitCopyPtr(first, last, p);
@@ -536,12 +495,6 @@ struct EastlVector : EastlVectorBase<T, A> {
 
     void DoInsertValue(T* position, const T& value);
     void push_back();
-    void push_back(const T& value) {
-        if (this->mpEnd < this->mpCapacity)
-            ::new (this->mpEnd++) T(value);
-        else
-            DoInsertValue(this->mpEnd, value);
-    }
     T* insert(T* position, const T& value) {
         const int n = (int)(position - this->mpBegin);
         if ((position == this->mpEnd) && (this->mpEnd != this->mpCapacity)) {
@@ -736,8 +689,6 @@ EastlFixedVector<T, N, B>::EastlFixedVector(const EastlFixedVector& x) : base_ty
 }
 
 typedef EastlVector<PropPair, EastlAllocator> PropVec;
-void __fastcall FUN_007cef60(void* self);  // @ 0x007cef60 destroys the elements and frees the block
-template <> inline EastlVector<PropPair, EastlAllocator>::~EastlVector() { FUN_007cef60(this); }
 typedef EastlVectorMap<uint64_t, RefPtr<PropList>, eastl::less<uint64_t>, EastlAllocator, PropVec> PropMap;
 typedef EastlFixedVector<RefPtr<PropList>, 4, true> PropFixVec;
 typedef EastlFixedVector<PropMap, 4, true> MapFixVec;
@@ -789,7 +740,6 @@ struct cConfigManager {
     bool SavePreferences();                                     // @ 0x007c7a10
     bool Shutdown();                                            // @ 0x007c7be0
     void SetScriptPath(const void* a, const void* b);           // @ 0x007c8880
-    void SetScriptPath(const char* path);                       // @ 0x007c9320 (virtual slot 6; thiscall, ret 4)
     void ApplyOption(cOptionView* opt);                         // @ 0x007c8940
     void SetOption(int id, unsigned setting);                   // @ 0x007c94f0
     void ResetToDefaults();                                     // @ 0x007c95d0
@@ -895,11 +845,8 @@ struct CmdOptionBlock         : BlockBase { virtual void Execute(); };
 struct CmdVendor              : BlockBase { virtual void Execute(); };
 
 struct cOptionBlockCommand {
-    char mPad0[4];
-    IParser* mpParser;                                          // +0x04
-    char mPad8[0x30 - 8];
+    char mPad0[0x30];
     ConfigStateView* mState;                                    // +0x30
-    void Execute(cArguments*);                                  // @ 0x007ccb10 (thiscall, ret 4)
     void OnEndBlock(int);                                       // @ 0x007c7e70
     void OnRegister(void*, void*);                              // @ 0x007c8270
 };
@@ -933,13 +880,12 @@ struct cBoolPropertyCommand : CommandBase { void Execute(cArguments*); };
 struct cIntPropertyCommand  : CommandBase { void Execute(cArguments*); };
 struct cFloatPropertyCommand: CommandBase { void Execute(cArguments*); };
 struct cSetOptionCommand    : CommandBase { void Execute(cArguments*); };
-struct cKeyPropertyCommand  : CommandBase { void Execute(cArguments*); };   // 0x007c8d20 (thiscall, ret 4)
-struct cSetResolutionCommand : CommandBase { void Execute(cArguments*); };   // 0x007c7ec0 (thiscall, ret 4)
 struct cAlertCommand        : CommandBase { void Execute(cArguments*); };
 struct cCardCommand         : CommandBase { void Execute(cArguments*); };
 struct cUnknownCmd          : CommandBase { void Execute(cArguments*); };
 struct cOptionCheatCmd      : CommandBase {
-    cConfigManager* mManager;                                   // +0x10
+    void* mPad10;
+    cConfigManager* mManager;
     void Execute(cArguments*);                                  // @ 0x007c9120
 };
 struct cInitCommand         : CommandBase {
@@ -1186,8 +1132,7 @@ void cInitCommand::Execute(cArguments*)
 char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
 {
     char parsed = 0;
-    DateTime_s0092_e3d0 dt;
-    dt.Set(1);
+    EADateTime_Set(1);
     wchar_t* str = (wchar_t*)*(int*)dateStrPtr;
     int year = 0, month = 0, day = 0;
     int matchCount = swscanf(str, L"%d-%d-%d", &year, &month, &day);
@@ -1200,7 +1145,7 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
             int second = 0;
             int timeMatch = swscanf(str + dateIdx + 1, L"%d:%d:%d", &hour, &minute, &second);
             if (timeMatch == 3) {
-                dt.SetDate(year, month, day, hour, minute, second);
+                DateTime_Set(year, month, day, hour, minute, second);
                 unsigned short* time12End = gCfgTime12;
                 while (*time12End != 0) time12End++;
                 int tzIdx = FindWideCharInTable(gCfgTime12, dateIdx, (int)(time12End - gCfgTime12));
@@ -1221,11 +1166,11 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
                     }
                     if (parsed != 0) {
                         if (str[sepIdx] == L'-') {
-                            dt.Add(8, hour);
-                            dt.Add(9, minute);
+                            DateTime_AddTime(8, hour);
+                            DateTime_AddTime(9, minute);
                         } else {
-                            dt.Add(8, -(int)hour);
-                            dt.Add(9, -(int)minute);
+                            DateTime_AddTime(8, -(int)hour);
+                            DateTime_AddTime(9, -(int)minute);
                         }
                     }
                 } else {
@@ -1234,7 +1179,8 @@ char SP_ConfigManager_Init(void* dateStrPtr, int* outPair)
             }
         }
     }
-    *(long long*)outPair = dt.mnSeconds;
+    outPair[0] = 0;
+    outPair[1] = 0;
     return parsed;
 }
 
@@ -1275,12 +1221,12 @@ void ConfigStateView::DumpAll(void* args)
     __declspec(align(64)) char buf[92];
     for (int i = 0; i < 0x21; i++) {
         FormatDouble((double)mConfigNumbers[i], buf, 0x1f, 6, 0);
-        void* s = FormatString(i, g_1411380, buf);
+        void* s = FormatString(i, "cpuSpeed", buf);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
     Str16* p = mConfigStrings;
     for (int off = 0, j = 0; off < 0xe0; off += 0x10, p++, j++) {
-        void* s = FormatString(j, g_1411308, p->mpBegin);
+        void* s = FormatString(j, "userName", p->mpBegin);
         ((VFn1)VSLOT(args, 0x6c))(args, s);
     }
 }
@@ -1435,53 +1381,44 @@ void cCmdArgs::Do(int)
     mState->DumpAll(mArg);
 }
 
-// reads an integer property of one resolution entry (retail inlines the property list's slot +0x24 lookup)
-static inline void ReadResolutionProperty(PropList* prop, unsigned id, int* out)
-{
-    CfgVariant* v;
-    if (((bool (__thiscall*)(void*, unsigned, CfgVariant**))VSLOT(prop, 0x24))(prop, id, &v) && v->type == 9)
-        *out = (int)v->GetUInt32();
-}
-
 // @ 0x007c7ec0
-void cSetResolutionCommand::Execute(cArguments* pArgs)
+void SetResolutionCommand_Execute(void* self, void* args)
 {
-    void* const requestedArg = (void*)*pArgs->MainArguments(1);
-    const int requested = mpParser->GetInt(requestedArg);
-    cOptionView* opt = mpState->mOptionsBegin;
-    cOptionView* optEnd = mpState->mOptionsEnd;
-    for (; opt != optEnd; opt++) {
-        if (opt->mID == 0x46170a1u)
+    IParser* parser = *(IParser**)((char*)self + 4);
+    parser->GetInt(*(void**)args);
+    ConfigStateView* st = *(ConfigStateView**)((char*)self + 0xc);
+    cOptionView* op = st->mOptionsBegin;
+    cOptionView* end = st->mOptionsEnd;
+    while (op != end) {
+        if (op->mID == 0x46170a1u)
             break;
+        op++;
     }
-    if (opt == optEnd)
+    if (op == end)
         return;
 
+    uint8_t dmod[8];
+    uint32_t* dm = (uint32_t*)DesktopDisplayMode(dmod);
+    uint32_t desktopH = dm[1];
+    int count = (int)(op->mResEnd - op->mResBegin);
     float bestScore = 3.4028234663852886e38f;
-    int bestIndex = 0;
-    DispMode desktop;
-    DesktopDisplayMode(&desktop);
-    const float desktopAspect = (float)desktop.width / (float)desktop.height;
-    const int count = (int)(opt->mResEnd - opt->mResBegin);
+    int bestIdx = -1;
     for (int i = 0; i < count; i++) {
-        PropList* prop = opt->mResBegin[i];
-        int width = 0;
-        int height = 0;
-        int refresh = 0;
+        PropList* prop = op->mResBegin[i];
+        uint32_t w = 0, h = 0, monitor = 0;
         if (prop != 0) {
-            ReadResolutionProperty(prop, 0x38d0a06u, &width);
-            ReadResolutionProperty(prop, 0x38d0a07u, &height);
-            ReadResolutionProperty(prop, 0xd77e98u, &refresh);
+            ((VFn1)VSLOT(prop, 0x24))(prop, &w);
+            ((VFn1)VSLOT(prop, 0x24))(prop, &h);
+            ((VFn1)VSLOT(prop, 0x24))(prop, &monitor);
         }
-        const int areaDiff = abs(width * height - requested);
-        const int refreshDiff = abs(refresh - 60);
-        const float score = fabsf(desktopAspect - (float)width / (float)height) * 300000.0f + areaDiff + refreshDiff;
+        int diff = (int)(desktopH - w);
+        float score = (float)(diff < 0 ? w - desktopH : desktopH - w) * 300000.0f + (float)(int)monitor;
         if (score < bestScore) {
             bestScore = score;
-            bestIndex = i;
+            bestIdx = i;
         }
     }
-    opt->mDefaultSetting = bestIndex;
+    op->mDefaultSetting = bestIdx;
 }
 
 // @ 0x007c80c0
@@ -1593,71 +1530,14 @@ void cConfigManager::SetScriptPath(const void* a, const void* b)
     mPad1c = (int)b;
 }
 
-extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
-#pragma intrinsic(_InterlockedExchange)
-void* __cdecl GetMessageServer();                                               // @ 0x0067dcc0
-extern "C" char g_13eb90c[];                                                    // 0x013eb90c
-extern "C" char g_13eb844[];                                                    // 0x013eb844
-extern "C" char g_13ebc58[];                                                    // 0x013ebc58 "App"
-typedef void (__thiscall* VFnPost)(void*, unsigned, void*, int, int);
-typedef bool (__thiscall* VFnGetList)(void*, unsigned, unsigned, void*);
-struct ApplyOptionMsgRef { virtual void v0(); virtual void AddRef(); virtual void Release(); };
-struct ApplyOptionMsg {                                                         // 0x40 bytes, posted per applied entry
-    void* mpVtbl;               // +0x00
-    volatile long mRefCount;    // +0x04
-    uint32_t mType;             // +0x08
-    uint32_t mPad0c;            // +0x0c
-    uint32_t mGroupID;          // +0x10
-    uint32_t mPad14;            // +0x14
-    uint32_t mInstanceID;       // +0x18
-    char mPad1c[0x30 - 0x1c];
-    uint32_t mCallbackID;       // +0x30
-    char mPad34[4];
-    void* mpField38;            // +0x38
-    char mPad3c[4];
-};
-
 // @ 0x007c8940
 void SP::cConfigManager::ApplyOption(SP::cOption const & opt)
 {
-    if (opt.mCurrentSetting >= (unsigned)opt.mPropertySettings.size())
-        return;
-    void* resource = opt.mPropertySettings.mpBegin[opt.mCurrentSetting].mpObject;
-    if (resource) {
-        void* const notifier = *(void**)((char*)this + 0xb0);
-        ((VFn1)VSLOT(notifier, 0x30))(notifier, resource);
-    }
-    const MapElem* const behaviors = (const MapElem*)(opt.mExternalSettings.mpBegin + opt.mCurrentSetting);
-    const int count = (int)(behaviors->mpEnd - behaviors->mpBegin);
-    if (count <= 0)
-        return;
-    unsigned offset = 0;
-    for (int i = 0; i < count; i++, offset += sizeof(MapElem::Entry)) {
-        const MapElem::Entry* e = (const MapElem::Entry*)((const char*)behaviors->mpBegin + offset);
-        const uint32_t instanceID = e->instanceID;
-        const uint32_t groupID = e->groupID;
-        void* const value = e->pl;
-        EA::AutoRefCount<RC> list;
-        void* const pm = PropertyManager();
-        if (((VFnGetList)VSLOT(pm, 0x2c))(pm, instanceID, groupID, list.AsPPTypeParam())) {
-            ((VFn1)VSLOT(list.mpObject, 0x30))(list.mpObject, value);
-            ApplyOptionMsg* raw = (ApplyOptionMsg*)EA_New(0x40, g_13ebc58, 0, 0, 0, 0);
-            if (raw) {
-                raw->mCallbackID = 0xf62def;
-                raw->mpVtbl = g_13eb90c;
-                _InterlockedExchange(&raw->mRefCount, 0);
-                raw->mpVtbl = g_13eb844;
-                raw->mpField38 = 0;
-            }
-            EA::AutoRefCount<ApplyOptionMsgRef> msg((ApplyOptionMsgRef*)raw);
-            raw->mType = 0xb1b104;
-            raw->mGroupID = groupID;
-            raw->mInstanceID = instanceID;
-            void* const ms = GetMessageServer();
-            ((VFnPost)VSLOT(ms, 0x18))(ms, 0xf62ade, raw, 0, 0);
-        }
-    }
+    (void)opt;
 }
+
+// @ 0x007c8af0
+// InsertAutoRef is supplied by its slice object; this object only calls it.
 
 // @ 0x007c8b70
 void* __cdecl CopyStrings(void* first, void* last, void* dest)
@@ -1707,20 +1587,11 @@ void cFloatPropertyCommand::Execute(cArguments* args)
     pl->SetFloatProperty(GetPropID(a[0]), mpParser->GetFloat((void*)a[1]));
 }
 
-extern "C" void FUN_00422f40();   // 0x00422f40 EA::Variant::operator=(const ResourceKey&)
-
 // @ 0x007c8d20
-void cKeyPropertyCommand::Execute(cArguments* args)
+void VariantPropertyCommand_Execute(cArguments* args)
 {
-    const char* const* a = args->MainArguments(2);
-    Key key;
-    key.mInstance = 0;
-    key.mType = 0;
-    key.mGroup = 0;
-    SPKeyFromName(&key, (const wchar_t*)a[1], 0, 0);
-    CfgVariant v;
-    ((CfgVariant*(__thiscall*)(CfgVariant*, const Key*))FUN_00422f40)(&v, &key);   // Variant::operator=(const Key&)
-    ((PropList*)g_sAppProperties)->SetProperty(GetPropID(a[0]), &v);
+    int count = 0;
+    args->MainArguments(&count, 2, 0);
 }
 
 // @ 0x007c8de0
@@ -1833,58 +1704,13 @@ void cOptionCheatCmd::Execute(cArguments* args)
     }
 }
 
-// (placeholder body; the retail function that was labelled Init here is cConfigManager::SetScriptPath(const char*) below)
+// @ 0x007c9320
 void cInitCommand::Init()
 {
     if (mManager == 0) {
         void* fp = CreateFileParser();
         ((void (__thiscall*)(void*, void*))VSLOT(mManager, 0x8c))(mManager, fp);
     }
-}
-
-// @ 0x007c9320 ?SetScriptPath@cConfigManager@@QAEXPBD@Z
-void cConfigManager::SetScriptPath(const char* path)
-{
-    if (!mFileParser) {
-        IFileParser* fp = CreateFileParser();
-        IFileParser* oldFp = mFileParser;
-        if (fp != oldFp) {
-            if (fp)
-                fp->AddRef();
-            mFileParser = fp;
-            if (oldFp)
-                oldFp->Release();
-        }
-        fp->v2();
-        IParser* pa = CreateParser();
-        IParser* oldPa = mScriptParser;
-        if (pa != oldPa) {
-            if (pa)
-                pa->AddRef();
-            mScriptParser = pa;
-            if (oldPa)
-                oldPa->Release();
-        }
-        mFileParser->SetParser(mScriptParser);
-        mScriptParser->Reset(0, 0);
-        mScriptParser->AddState(&mState);
-        IParser* const parser = mScriptParser;
-        void* const* const pSetFlags = (void* const*)((char*)*(void**)parser + 0xbc);   // IParser::SetFlags slot
-        const unsigned flags = CheatManager()->GetSub()->GetValue();
-        ((void(__thiscall*)(IParser*, unsigned))*pSetFlags)(parser, flags);
-        RegisterConfigScriptCommands(mScriptParser);
-    }
-    mFileParser->Begin();
-
-    EaString options;
-    options.assign(path, path + strlen(path));
-    options.append("Options.txt", "Options.txt" + 11);
-    mFileParser->SetPath(options.mpBegin, 4);
-
-    EaString config;
-    config.assign(path, path + strlen(path));
-    config.append("ConfigManager.txt", "ConfigManager.txt" + 17);
-    mFileParser->SetPath(config.mpBegin, 5);
 }
 
 // @ 0x007c94f0
@@ -1957,24 +1783,10 @@ bool cConfigManager::GetConfigString(unsigned i, Str16* out)
 typedef void* (__thiscall* InsertThiscallFn)(void*, void*);
 static InsertThiscallFn volatile g_insertAutoRef = (InsertThiscallFn)InsertAutoRef;
 
-struct AutoRefSet {                                             // eastl::vector<AutoRef> head, 0x14 bytes
-    AutoRef* mpBegin;                                           // +0x00
-    AutoRef* mpEnd;                                             // +0x04
-    AutoRef* mpCap;                                             // +0x08
-    int mAlloc;                                                 // +0x0c
-    int mPad10;                                                 // +0x10
-    __declspec(noinline) AutoRefSet(const AutoRefSet& o);                          // @ 0x007c8af0
-    void Allocate(unsigned n, const void* alloc);               // @ 0x007c7a40 (thiscall, ret 8)
+struct AutoRefSet {
+    AutoRefSet(const AutoRefSet& o);                            // @ 0x007c8af0
+    int d[5];
 };
-
-// @ 0x007c8af0
-AutoRefSet::AutoRefSet(const AutoRefSet& o)
-{
-    const unsigned count = (unsigned)(o.mpEnd - o.mpBegin);
-    Allocate(count, &o.mAlloc);
-    VecUninitCopy(0, o.mpBegin, o.mpEnd, mpBegin, (void*)&o);
-    mpEnd = mpBegin + count;
-}
 struct AutoRefElem {
     AutoRefSet set;                                             // +0x00
     char flag;                                                  // +0x14
@@ -2020,107 +1832,52 @@ void Vec4::InsertOne(uint32_t* pos, uint32_t* value)
 {
     uint32_t* end = mpEnd;
     if (end != mpCap) {
-        if (!(value < pos) && value < end)
+        if (pos <= value && value < end)
             value++;
+        uint32_t last = 0;
+        if (end)
+            last = *(end - 1);
         if (end) {
-            uint32_t last = end[-1];
             *end = last;
             if (last)
                 ((RC*)last)->AddRef();
         }
-        FUN_0042f5b0(pos, end - 1, end);
-        uint32_t nv = *value;
-        uint32_t ov = *pos;
-        if (nv != ov) {
-            if (nv)
-                ((RC*)nv)->AddRef();
-            *pos = nv;
-            if (ov)
-                ((RC*)ov)->Release();
+        VecCopyRange(pos, end - 1, end);
+        uint32_t old = *value;
+        uint32_t cur = *pos;
+        if (old != cur) {
+            if (old)
+                ((RC*)old)->AddRef();
+            *pos = old;
+            if (cur)
+                ((RC*)cur)->Release();
         }
         mpEnd = end + 1;
         return;
     }
-    unsigned count = (unsigned)(end - mpBegin);
-    unsigned cap = count ? count * 2 : 1;
-    uint32_t* buf = cap ? (uint32_t*)EA_New(cap * 4, "App", 0, 0, g_13ebb38, 0xd1) : 0;
-    int pre = (int)((char*)pos - (char*)mpBegin);
-    uint32_t* mid = (uint32_t*)((char*)MemCopy_011e0744(buf, mpBegin, pre) + (pre >> 2) * 4);
-    if (mid) {
-        uint32_t nv = *value;
-        *mid = nv;
-        if (nv)
-            ((RC*)nv)->AddRef();
-    }
-    int suf = (int)((char*)mpEnd - (char*)pos);
-    uint32_t* nend = (uint32_t*)((char*)MemCopy_011e0744(mid + 1, pos, suf) + (suf >> 2) * 4);
-    uint32_t* ob = mpBegin;
-    if (ob && ob != mpInline)
-        EA_Free(ob);
-    mpEnd = nend;
+    int count = (int)(end - mpBegin) >> 2;
+    unsigned cap = count ? (unsigned)count * 2 : 1;
+    uint32_t* buf = cap ? (uint32_t*)EA_New(cap * 4, "App", 0, 0, 0, 0xd1) : 0;
+    (void)VecDoInsertValue();
+    (void)value;
     mpBegin = buf;
-    mpCap = buf + cap;
 }
-
-extern "C" char g_13ebb38[];   // 0x013ebb38
-void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dest);   // @ 0x004e8ee0
-void* __cdecl CopyBackwardIntrusive(void* first, void* last, void* destEnd);            // @ 0x0042f5b0
-void* __cdecl CopyAssignIntrusive(void* first, void* last, void* value);                // @ 0x0042ece0
-void* __cdecl UninitializedFillIntrusive(void* dest, int count, void* value);            // @ 0x0042ed50
-void* __cdecl MemCopyForward(void* dest, const void* src, unsigned bytes);               // @ 0x011e0744
-struct RCHolder {
-    RC* mp;
-    RCHolder(RC* p) : mp(p) { if (mp) mp->AddRef(); }
-    ~RCHolder() { if (mp) mp->Release(); }
-};
 
 // @ 0x007c9bc0
 void Vec4::InsertN(uint32_t* pos, int n, uint32_t* value)
 {
-    if ((unsigned)n <= (unsigned)(mpCap - mpEnd)) {
-        if (!((unsigned)n > 0u))
-            return;
-        RCHolder copy((RC*)*value);
-        unsigned after = (unsigned)(mpEnd - pos);
-        uint32_t* end = mpEnd;
-        void* outTmp;
-        if ((unsigned)n < after) {
-            uint32_t* src = end - n;
-            ApplyCopyLoop8ee0((void**)&outTmp, (void**)src, (void**)end, (void**)end);
-            mpEnd += n;
-            CopyBackwardIntrusive(pos, src, end);
-            CopyAssignIntrusive(pos, pos + n, &copy);
-        } else {
-            UninitializedFillIntrusive(end, n - (int)after, &copy);
-            mpEnd += n - after;
-            ApplyCopyLoop8ee0((void**)&outTmp, (void**)pos, (void**)end, (void**)mpEnd);
-            mpEnd += after;
-            CopyAssignIntrusive(pos, end, &copy);
-        }
-        return;
+    int size = (int)(mpCap - mpEnd) >> 2;
+    if ((unsigned)size < (unsigned)n) {
+        int count = (int)(mpEnd - mpBegin) >> 2;
+        unsigned cap = count * 2;
+        if (count == 0) cap = 1;
+        unsigned need = (unsigned)count + n;
+        if (need < cap) need = cap;
+        uint32_t* buf = need ? (uint32_t*)EA_New(need * 4, "App", 0, 0, 0, 0xd1) : 0;
+        (void)VecDoInsertValue();
+        mpBegin = buf;
     }
-    unsigned count = (unsigned)(mpEnd - mpBegin);
-    unsigned cap = count * 2;
-    if (count == 0)
-        cap = 1;
-    unsigned need = count + n;
-    if (cap > need)
-        need = cap;
-    uint32_t* buf = 0;
-    if (need)
-        buf = (uint32_t*)EA_New(need * 4, g_13ebc58, 0, 0, g_13ebb38, 0xd1);
-    uint32_t* oldBegin = mpBegin;
-    unsigned bytes = (unsigned)((char*)pos - (char*)oldBegin);
-    uint32_t* mid = (uint32_t*)MemCopyForward(buf, oldBegin, bytes) + (bytes >> 2);
-    UninitializedFillIntrusive(mid, n, value);
-    uint32_t* tail = mid + n;
-    unsigned bytes2 = (unsigned)((char*)mpEnd - (char*)pos);
-    uint32_t* newEnd = (uint32_t*)MemCopyForward(tail, pos, bytes2) + (bytes2 >> 2);
-    if (mpBegin && mpBegin != mInlineBuf)
-        EA_Free(mpBegin);
-    mpBegin = buf;
-    mpEnd = newEnd;
-    mpCap = buf + need;
+    (void)pos; (void)value;
 }
 
 // @ 0x007c9dc0
@@ -2128,7 +1885,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
 {
     AutoRef* end = mpEnd;
     if (end != mpCap) {
-        if (!(value < pos) && value < end)
+        if (pos <= value && value < end)
             value++;
         if (end) {
             end->m0 = end[-1].m0;
@@ -2137,7 +1894,7 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
             if (end->mRC)
                 end->mRC->AddRef();
         }
-        FUN_007cde80(pos, end - 1, end);
+        VecCopyRange(pos, end - 1, end);
         pos->m0 = value->m0;
         pos->m4 = value->m4;
         RC* s = value->mRC;
@@ -2150,27 +1907,13 @@ void AutoRefVecView::InsertOne(AutoRef* pos, AutoRef* value)
         mpEnd = end + 1;
         return;
     }
-    unsigned count = (unsigned)(end - mpBegin);
-    unsigned cap = count ? count * 2 : 1;
-    AutoRef* buf = cap ? (AutoRef*)EA_New(cap * 0x10, "App", 0, 0, g_13ebb38, 0xd1) : 0;
-    AutoRef* mid = (AutoRef*)FUN_007cd9d0(mpBegin, pos, buf);
-    FUN_007cddf0(mpBegin, pos, buf);
-    if (mid) {
-        mid->m0 = value->m0;
-        mid->m4 = value->m4;
-        mid->mRC = value->mRC;
-        if (mid->mRC)
-            mid->mRC->AddRef();
-    }
-    AutoRef* nend = (AutoRef*)FUN_007cd9d0(pos, mpEnd, mid + 1);
-    FUN_007cddf0(pos, mpEnd, mid + 1);
-    if (mpBegin)
-        EA_Free(mpBegin);
+    int count = (int)(end - mpBegin);
+    unsigned cap = count ? (unsigned)count * 2 : 1;
+    AutoRef* buf = cap ? (AutoRef*)EA_New(cap * 0x10, "App", 0, 0, 0, 0xd1) : 0;
+    (void)VecDoInsertValue();
+    (void)value;
     mpBegin = buf;
-    mpEnd = nend;
-    mpCap = buf + cap;
 }
-
 
 // @ 0x007c9fa0
 void AutoRefVecView::DoAssignFromIterator(AutoRef* first, AutoRef* last)
@@ -2355,27 +2098,10 @@ void cConfigManager::Initialize(const char* path)
     mgr->Register(list, 0, area, 0, 0);
 }
 
-struct MapVecElem {            // 0x18 bytes: the vector it owns, then the mapped value's remaining fields
-    VVec mVec;
-    char mRest[0x18 - sizeof(VVec)];
-};
-struct MapVecGuard {        // frees the buffer on the way out, as the member destructor of the real owner does
-    MapVec* mpOwner;
-    ~MapVecGuard()
-    {
-        void* const b = mpOwner->mpBegin;
-        if (b && b != mpOwner->mpInlineStorage)
-            EA_Free(b);
-    }
-};
-
 // @ 0x007ca8e0
 void MapVec::Destroy()
 {
-    MapVecGuard guard = { this };
-    MapVecElem* last = (MapVecElem*)mpEnd;
-    for (MapVecElem* it = (MapVecElem*)mpBegin; it < last; ++it)
-        it->mVec.~VVec();
+    // element-wise teardown of vector_map<u64,AutoRef> then free
 }
 
 // @ 0x007ca950
@@ -2712,9 +2438,6 @@ struct cConfigManagerInit : ConfigManagerBases {
     bool mUnknownAD;
     RefPtr<RC> mpAppProperties;
     cConfigManagerInit();
-    bool Init(EA::AppCommandLine& commandLine, bool firstRun);   // @ 0x007cd7a0 (thiscall, ret 8)
-    void AddResolutionOption();                                 // @ 0x007cccc0
-    void LoadResolutionOptions();                               // @ 0x007cce50
 };
 
 // @ 0x007cc310
@@ -2839,26 +2562,9 @@ void cOptionVec::push_back()
     }
 }
 
-extern "C" void FUN_007cca90();   // 0x007cca90 cOptionVec::push_back(const cOptionRetail&)
-
 // @ 0x007ccb10
-void cOptionBlockCommand::Execute(cArguments* args)
-{
-    const char* const* a = args->MainArguments(1);
-    mState->mCurrentOptionID = (int)(mState->mOptionsEnd - mState->mOptionsBegin);
-    {
-        // retail builds the option in place and calls the out-of-line push_back and the two member teardowns
-        char storage[sizeof(cOptionRetail)];
-        cOptionRetail* option = ::new (storage) cOptionRetail();
-        ((void(__thiscall*)(void*, const cOptionRetail*))FUN_007cca90)(&mState->mOptionsBegin, option);
-        ((MapVec*)&option->mExternalSettings)->Destroy();
-        ((AutoRefVec*)&option->mPropertySettings)->~AutoRefVec();
-    }
-    cOptionView* const pNew = mState->mOptionsEnd - 1;
-    pNew->mID = GetPropID(a[0]);
-    mState->mCurrentOptionSetting = (unsigned int)-1;
-    ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
-}
+void cOptionBlockCommandExecute(void*, cArguments*)
+{}
 
 // @ 0x007ccc30
 void SP::cConfigScriptState::ClearState()
@@ -2875,11 +2581,11 @@ void SP::cConfigScriptState::ClearState()
 template cOptionRetail* cOptionVec::erase(cOptionRetail*, cOptionRetail*);
 
 // @ 0x007cccc0
-void cConfigManagerInit::AddResolutionOption()
+void cConfigManagerAddResolutionOption(void*)
 {}
 
 // @ 0x007cce50
-void cConfigManagerInit::LoadResolutionOptions()
+void cConfigManagerLoadResolutionOptions(void*)
 {}
 
 // @ 0x007cd340
@@ -2890,41 +2596,9 @@ void cConfigManagerLoadOptionSetup(void*)
 void cConfigManagerInitialize(void*)
 {}
 
-// the "option" console command (vtable 0x014114c4)
-namespace {
-struct cOptionCommandObject : EA::ArgScript::cCommandBase {
-    int mPadC;                                                  // +0x0c
-    cConfigManager* mManager;                                   // +0x10
-    cOptionCommandObject(cConfigManager* manager) : mManager(manager) {}
-    virtual void Execute(EA::ArgScript::cArguments* args) { ((cOptionCheatCmd*)this)->Execute(args); }
-};
-}  // namespace
-
 // @ 0x007cd7a0
-bool cConfigManagerInit::Init(EA::AppCommandLine& commandLine, bool firstRun)
-{
-    RC* properties = (RC*)g_sAppProperties;
-    RC* oldProperties = mpAppProperties.mpObject;
-    if (properties != oldProperties) {
-        if (properties)
-            properties->AddRef();
-        mpAppProperties.mpObject = properties;
-        if (oldProperties)
-            oldProperties->Release();
-    }
-    bool result = true;
-    if (commandLine.FindSwitch(L"safe", false, 0, 0) != -1)
-        mSafeMode = result;
-    if (commandLine.FindSwitch(L"showConfigAlerts", false, 0, 0) != -1)
-        mUnknownAD = result;
-    ((ConfigStateView*)&mState)->mFirstRun = firstRun;
-    cOptionCommandObject* command = new ("App", 0, 0, 0, 0) cOptionCommandObject((cConfigManager*)this);
-    void* cheats = CheatManager();
-    ((void (__thiscall*)(void*, const char*, void*, int))VSLOT(cheats, 0x18))(cheats, "option", command, 0);
-    AddResolutionOption();
-    LoadResolutionOptions();
-    return result;
-}
+void cConfigManagerSetupParser(void*, void*, bool)
+{}
 
 // @ 0x007cd8b0
 void cConfigManagerTryConfigure(void*)

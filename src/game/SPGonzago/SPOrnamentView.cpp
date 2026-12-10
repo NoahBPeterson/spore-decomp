@@ -372,15 +372,15 @@ struct cSpatialObjectFlag5c {
     u8   mbFlag;            // +0x5c
 };
 struct cSpatialObject_s00e8_f0b0 {
-    char pad00[0x38];
+    char pad00[0x228];
+    int  mKey;           // +0x228: the ornament model key selector
+    int  mSubKey;        // +0x22c: sub-key / model override, when non-zero
+    char pad230[0x38 - 0x2c];
     int  mField38;       // +0x38
     int  mField3c;       // +0x3c
     int  mField40;       // +0x40
     int  mField44;       // +0x44
-    char pad48[0x228 - 0x48];
-    int  mKey;           // +0x228: the ornament model key selector
-    int  mSubKey;        // +0x22c: sub-key / model override, when non-zero
-    char pad230[0x2c0 - 0x230];
+    char pad48[0x2c0 - 0x48];
     float mModelScale;   // +0x2c0
 };
 class cSpatialObjectView_s00e8_f0b0 {
@@ -458,8 +458,8 @@ public:
     cInteractableObjectView* MakeView(void* gameData);   // 0x00e8fe80
     void Update(void* a, void* b);                // 0x00e8ff10
 };
-extern int gOrnamentKeyCounter;     // 0x016c53a0
-float GetPropertyFloat(void* mgr, u32 key, float def);                        // 0x004e1c70
+extern u32 gOrnamentKeyCounter;     // 0x016c53a0
+float GetPropertyFloat(void* mgr, u32 key, float def);
 bool ResourceMan_NotEqual(void* key, void* handle);
 struct cSPUIMeter_e8f0 {
   void* Init(unsigned a, unsigned b, unsigned c, const wchar_t* name, unsigned d);  // 0x00e06a10 thiscall, ret 0x14, returns this
@@ -1031,7 +1031,7 @@ void cTribeFoodMatView::Update(void* a, void* b)
     }
 }
 
-// @ 0x00e8f760 ?GetOrnamentModelKey@@YA_NPAUcSpatialObject_s00e8_f0b0@@PAUModelKey@@@Z
+// @ 0x00e8f760
 bool GetOrnamentModelKey(cSpatialObject_s00e8_f0b0* obj, ModelKey* out)
 {
     int key = obj->mKey;
@@ -1103,8 +1103,8 @@ bool GetOrnamentModelKey(cSpatialObject_s00e8_f0b0* obj, ModelKey* out)
             out->mKind = 0x9430add7;
             return true;
         } else {
-            int c = gOrnamentKeyCounter;
-            int rem = c % 5;
+            u32 c = gOrnamentKeyCounter;
+            u32 rem = c % 5;
             gOrnamentKeyCounter = c + 1;
             switch (rem) {
             case 0:  out->mName = 0x7afab880; break;

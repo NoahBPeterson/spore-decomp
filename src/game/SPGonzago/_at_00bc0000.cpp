@@ -1131,7 +1131,7 @@ struct Transform {
     V3_s00bc_6360 offset;
     float scale;
     Mat3 rot;
-    Transform() { count = 1; flags = 0; scale = gOne; Mat3 id(gIdentity3); rot = id; }
+    Transform() { count = 1; flags = 0; scale = gOne; rot = gIdentity3; }
     void SetOffset(const V3_s00bc_6360& v) { offset = v; flags |= 4; }
     void SetRotation(const Mat3& r) { rot = r; flags |= 2; ++count; }
 };
@@ -1601,18 +1601,16 @@ struct cGridQueue {
 
     unsigned Acquire(void* out);    // 0x00bc7e80 (ret 4)
 };
-struct GridRng_bc8a00 { unsigned GenerateUInt32(unsigned n); };   // 0x009362b0
 #pragma pack(push, 1)
 struct cHierGrid_s00bc_8400 {
     cGridQueue* mQueue;     // +0x00
     unsigned    mIndex;     // +0x04
     char        mDone;      // +0x08
-    unsigned    mIndexPrev; // +0x09
-    char        m0d[0x30];  // +0x0d .. +0x3c
+    char        m09[0x34];  // +0x09 .. +0x3c
     unsigned*   mCellTbl;   // +0x3d
     unsigned    mMask;      // +0x41
     unsigned*   mKey;       // +0x45
-    struct GridRng_bc8a00* mRng;   // +0x49
+    char        m49[4];     // +0x49 .. +0x4c
     unsigned    m4d;        // +0x4d
     unsigned    m51;        // +0x51
     unsigned    m55;        // +0x55
@@ -5203,206 +5201,204 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
 }
 
 // @ 0x00bc8970
-double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, unsigned a4, double a5, cHierGrid_s00bc_8400* ctx, char* out)
+double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5)
 {
-    (void)a2;
     float r = 0.0f;
-    if (Grid_TryNode(node, a4, a5, ctx)) {
+    if (Grid_TryNode(node, a2, a5, ctx)) {
         void* fnp = ((GridNode*)node)->mpDispatch;
         if (fnp != 0) {
             ctx->mIndex = a3;
             *(char**)ctx = node;
             ctx->mDone = 0;
-            float (*fn)(unsigned, double, unsigned, unsigned, char*, char*, void*) =
-                (float (*)(unsigned, double, unsigned, unsigned, char*, char*, void*))fnp;
-            return (double)fn(a4, a5, ctx->mMask, ctx->m4d, out, node, ctx);
+            float (*fn)(unsigned, double, unsigned, unsigned, char*, void*) =
+                (float (*)(unsigned, double, unsigned, unsigned, char*, void*))((GridNode*)node)->mpDispatch;
+            return (double)fn(a2, a5, ctx->mMask,
+                              ctx->m4d, node, ctx);
         }
         r = 1.0f;
     }
     return (double)r;
 }
 
-extern unsigned g_1466960;   // 0x01466960
-
 // @ 0x00bc8a00
-bool __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a4)
+unsigned __cdecl Grid_AdvanceLevel(char* host, char* node, unsigned a3, double a4)
 {
     if (host == 0 || node == 0)
-        return false;
-    cHierGrid_s00bc_8400* ctx = (cHierGrid_s00bc_8400*)node;
+        return 0;
     unsigned slotLimit = *(unsigned*)(node + 0xd);
     unsigned count = *(unsigned*)(host + 0x7c);
-    unsigned last = *(unsigned*)(node + 0x29);
+    float last = *(float*)(node + 0x29);
     unsigned cursor = *(unsigned*)(node + 0x15);
     int mode = *(int*)(host + 4);
     unsigned chosen = 0xffffffff;
     if (mode == 0 || mode == 2)
-        return false;
-    if (mode == 1) {
-        if (*(unsigned*)(host + 0x80) == 0 || count == 0)
-            return false;
-        switch (*(int*)(host + 0x78)) {
-        case 0: {
-            unsigned pick = 0xffffffff;
-            unsigned lim = (count < slotLimit) ? count : slotLimit;
-            unsigned start = 0;
-            if (last != 0)
-                start = (unsigned)(((int)last - *(int*)(host + 0x80)) / 0x88 + 1);
-            if (start < lim) {
-                unsigned off = start * 0x88;
-                do {
-                    char* chunk = *(char**)(host + 0x80) + off;
-                    char out = 0;
-                    double r = Grid_DispatchNode(chunk, 1, start, a3, a4, ctx, &out);
-                    if (r <= 0.0) {
-                        Grid_Notify(out, chunk, node, a3, a4);
-                    } else if ((float)r >= gOne) {
-                        Grid_FlushPending(out, (unsigned)chunk, node, a3, a4);
-                        chosen = start;
-                        break;
-                    } else if (pick != 0xffffffff) {
-                        Grid_Notify(out, chunk, node, a3, a4);
-                    } else {
-                        pick = start;
-                        Grid_FlushPending(out, (unsigned)chunk, node, a3, a4);
-                    }
-                    off += 0x88;
-                    ++start;
-                } while (start < lim);
-            }
-            if (chosen == 0xffffffff && slotLimit == 0xffffffff && pick != 0xffffffff)
-                chosen = pick;
-            break;
-        }
-        case 1:
-        case 2: {
-            chosen = slotLimit;
-            if (slotLimit < count)
+        return 0;
+    if (*(unsigned*)(host + 0x80) == 0 || count == 0)
+        return 0;
+    switch (*(int*)(host + 0x78)) {
+    case 0: {
+        unsigned pick = 0xffffffff;
+        unsigned lim = count;
+        if (slotLimit < count)
+            lim = slotLimit;
+        unsigned start = 0;
+        if (last != 0.0f)
+            start = (unsigned)(((int)last - *(int*)(host + 0x80)) / 0x88 + 1);
+        unsigned off = start * 0x88;
+        bool finished = false;
+        while (start < lim) {
+            char* chunk = *(char**)(host + 0x80) + off;
+            unsigned out = 0;
+            double r = Grid_DispatchNode(chunk, 1, start, (cHierGrid_s00bc_8400*)node, a4);
+            unsigned prevStart = start;
+            if (r <= 0.0) {
+                Grid_Notify((char)out, chunk, node, a3, a4);
+            } else if (r >= 1.0) {
+                Grid_FlushPending((char)out, prevStart, node, a3, a4);
+                chosen = prevStart;
+                finished = (prevStart != 0xffffffff);
                 break;
-            unsigned i = ctx->mIndexPrev;
-            unsigned keep = 0;
-            for (;;) {
-                ++i;
-                if (i >= count) {
-                    if (*(int*)(host + 0x78) != 2) {
-                        chosen = count;
-                        break;
-                    }
-                    i = 0;
-                }
-                char* chunk = *(char**)(host + 0x80) + i * 0x88;
-                char out = 0;
-                double r = Grid_DispatchNode(chunk, 1, i, a3, a4, ctx, &out);
-                if (r > 0.0) {
-                    Grid_FlushPending(out, (unsigned)chunk, node, a3, a4);
-                    chosen = i;
-                    break;
-                }
-                Grid_Notify(out, chunk, node, a3, a4);
-                if (++keep >= count) {
-                    chosen = 0xffffffff;
-                    break;
+            } else {
+                if (pick != 0xffffffff) {
+                    Grid_Notify((char)out, chunk, node, a3, a4);
+                } else {
+                    pick = start;
+                    Grid_FlushPending((char)out, prevStart, node, a3, a4);
                 }
             }
-            break;
+            off += 0x88;
+            ++start;
         }
-        case 3:
-        case 4: {
-            chosen = slotLimit;
-            if (slotLimit < count)
+        if (!finished && slotLimit != 0xffffffff && pick != 0xffffffff)
+            chosen = pick;
+        break;
+    }
+    case 1:
+    case 2: {
+        chosen = slotLimit;
+        if (slotLimit < count)
+            break;
+        unsigned i = *(unsigned*)(node + 9);
+        bool stop = false;
+        do {
+            ++i;
+            if (i >= count) {
+                if (*(int*)(host + 0x78) != 2) {
+                    chosen = count;
+                    stop = true;
+                    break;
+                }
+                i = 0;
+            }
+            char* chunk = *(char**)(host + 0x80) + i * 0x88;
+            unsigned out = 0;
+            double r = Grid_DispatchNode(chunk, 1, i, (cHierGrid_s00bc_8400*)node, a4);
+            if (r > 0.0) {
+                Grid_FlushPending((char)out, i, node, a3, a4);
+                stop = true;
                 break;
-            const unsigned& limRef = (count < 0x10) ? count : g_1466960;
-            unsigned lim = limRef;
-            if (ctx->mIndexPrev == 0xffffffff)
+            }
+            Grid_Notify((char)out, chunk, node, a3, a4);
+            ++cursor;
+        } while (cursor < count);
+        if (!stop)
+            chosen = 0xffffffff;
+        break;
+    }
+    case 3:
+    case 4: {
+        chosen = slotLimit;
+        if (slotLimit < count)
+            break;
+        unsigned lim = count;
+        if (count > 0xf)
+            lim = *(unsigned*)0x1466960;
+        unsigned keep = lim;
+        if (*(int*)(node + 9) == -1)
+            Grid_Shuffle(count, (unsigned char*)(node + 0x19));
+        bool stop = false;
+        do {
+            ++cursor;
+            if (cursor >= lim) {
+                if (*(int*)(host + 0x78) != 4) {
+                    stop = true;
+                    break;
+                }
                 Grid_Shuffle(count, (unsigned char*)(node + 0x19));
-            unsigned keep = 0;
-            for (;;) {
-                ++cursor;
-                if (cursor >= lim) {
-                    if (*(int*)(host + 0x78) != 4) {
-                        chosen = count;
-                        break;
-                    }
-                    Grid_Shuffle(count, (unsigned char*)(node + 0x19));
-                    cursor = 0;
-                }
-                unsigned idx = *(unsigned char*)(node + 0x19 + cursor);
-                char* chunk = *(char**)(host + 0x80) + idx * 0x88;
-                char out = 0;
-                double r = Grid_DispatchNode(chunk, 1, idx, a3, a4, ctx, &out);
+                cursor = 0;
+            }
+            unsigned idx = *(unsigned char*)(node + 0x19 + cursor);
+            char* chunk = *(char**)(host + 0x80) + idx * 0x88;
+            unsigned out = 0;
+            double r = Grid_DispatchNode(chunk, 1, idx, (cHierGrid_s00bc_8400*)node, a4);
+            if (r > 0.0) {
+                Grid_FlushPending((char)out, idx, node, a3, a4);
+                stop = true;
+                break;
+            }
+            Grid_Notify((char)out, chunk, node, a3, a4);
+            ++keep;
+        } while (keep < count);
+        if (!stop)
+            chosen = 0xffffffff;
+        break;
+    }
+    case 5:
+    case 6: {
+        chosen = slotLimit;
+        if (slotLimit < count)
+            break;
+        if (count <= *(unsigned*)(node + 9) && *(int*)(host + 0x78) == 5)
+            break;
+        bool stop = false;
+        do {
+            unsigned idx = GenerateUInt32(count);
+            char* chunk = *(char**)(host + 0x80) + idx * 0x88;
+            if ((float)(unsigned)chunk != last) {
+                unsigned out = 0;
+                double r = Grid_DispatchNode(chunk, 1, idx, (cHierGrid_s00bc_8400*)node, a4);
                 if (r > 0.0) {
-                    Grid_FlushPending(out, (unsigned)chunk, node, a3, a4);
-                    chosen = idx;
+                    Grid_FlushPending((char)out, idx, node, a3, a4);
+                    stop = true;
                     break;
                 }
-                Grid_Notify(out, chunk, node, a3, a4);
-                if (++keep >= count) {
-                    chosen = 0xffffffff;
-                    break;
+                Grid_Notify((char)out, chunk, node, a3, a4);
+            }
+            ++cursor;
+        } while (cursor < count);
+        if (!stop)
+            chosen = 0xffffffff;
+        break;
+    }
+    case 7:
+    case 8: {
+        float best = 0.0f;
+        if ((slotLimit == 0xffffffff || *(int*)(host + 0x78) == 8) && count != 0) {
+            unsigned i = 0;
+            unsigned off = 0;
+            do {
+                char* chunk = *(char**)(host + 0x80) + off;
+                unsigned out = 0;
+                double r = Grid_DispatchNode(chunk, 1, i, (cHierGrid_s00bc_8400*)node, a4);
+                if (r <= best) {
+                    Grid_Notify((char)out, chunk, node, a3, a4);
+                } else {
+                    best = (float)r;
+                    Grid_FlushPending((char)out, i, node, a3, a4);
+                    chosen = i;
                 }
-            }
-            break;
+                off += 0x88;
+                ++i;
+            } while (i < count);
         }
-        case 5:
-        case 6: {
-            chosen = slotLimit;
-            if (slotLimit < count)
-                break;
-            if (ctx->mIndexPrev < count && *(int*)(host + 0x78) == 5) {
-                chosen = count;
-                break;
-            }
-            unsigned keep = 0;
-            for (;;) {
-                unsigned idx = ctx->mRng->GenerateUInt32(count);
-                char* chunk = *(char**)(host + 0x80) + idx * 0x88;
-                if ((unsigned)chunk != last) {
-                    char out = 0;
-                    double r = Grid_DispatchNode(chunk, 1, idx, a3, a4, ctx, &out);
-                    if (r > 0.0) {
-                        Grid_FlushPending(out, (unsigned)chunk, node, a3, a4);
-                        chosen = idx;
-                        break;
-                    }
-                    Grid_Notify(out, chunk, node, a3, a4);
-                }
-                if (++keep >= count) {
-                    chosen = 0xffffffff;
-                    break;
-                }
-            }
-            break;
-        }
-        case 7:
-        case 8: {
-            float best = 0.0f;
-            if ((slotLimit == 0xffffffff || *(int*)(host + 0x78) == 8) && count != 0) {
-                unsigned i = 0;
-                unsigned off = 0;
-                do {
-                    char* chunk = *(char**)(host + 0x80) + off;
-                    char out = 0;
-                    float r = (float)Grid_DispatchNode(chunk, 1, i, a3, a4, ctx, &out);
-                    if (r <= best) {
-                        Grid_Notify(out, chunk, node, a3, a4);
-                    } else {
-                        best = r;
-                        Grid_FlushPending(out, (unsigned)chunk, node, a3, a4);
-                        chosen = i;
-                    }
-                    off += 0x88;
-                    ++i;
-                } while (i < count);
-            }
-            break;
-        }
-        default:
-            break;
-        }
+        break;
+    }
+    default:
+        break;
     }
     *(unsigned*)(node + 0x11) = chosen;
     *(unsigned*)(node + 0x15) = cursor;
-    return chosen < count;
+    return (unsigned)(chosen < count);
 }
 
 // @ 0x00bc8fa0
@@ -7150,12 +7146,6 @@ void cAnimalTrap::Update()
         operator_delete(vec.mpBegin);
 }
 
-extern int   g_15d9c68;   // 0x015d9c68
-extern float g_15d9c6c;   // 0x015d9c6c
-extern float g_13f1cac;   // 0x013f1cac
-extern float g_1466a3c;   // 0x01466a3c
-struct OrderQueue_bcc010 { char* Play(uint a, uint b, float c, void* d); };   // 0x00bc97f0
-
 // @ 0x00bcc010
 void __thiscall cTribeTool::bcc010()
 {
@@ -7172,14 +7162,14 @@ void __thiscall cTribeTool::bcc010()
             else
                 selA = *(int*)(*(int*)selA);
         } else {
-            selA = g_15d9c68;
+            selA = *(int*)0x15d9c68;
         }
     }
 
     int   selB;
     float f;
     if (svc == 0 || !((char(__thiscall*)(void*, int, int*))VF(svc, 9))(svc, 0xe17636cf, &selB)) {
-        f = g_13f1cac;
+        f = *(float*)0x13f1cac;
     } else {
         short t = *(short*)(selB + 0x12);
         if (t == 0xd || t == 0x10) {
@@ -7188,7 +7178,7 @@ void __thiscall cTribeTool::bcc010()
             else
                 f = *(float*)*(int*)selB;
         } else {
-            f = g_15d9c6c;
+            f = *(float*)0x15d9c6c;
         }
     }
     float dist2 = f * f;
@@ -7210,10 +7200,12 @@ void __thiscall cTribeTool::bcc010()
             float d2 = dx * dx + dy * dy + dz * dz;
             if (d2 < dist2) {
                 count++;
-                char* r = ((OrderQueue_bcc010*)(*(char**)(obj + 0xb4c) + 8))->Play(0, 0x100, g_1466a3c, this);
+                char* r = (char*)((void*(__thiscall*)(void*, int, int, float, void*))
+                                  VF(*(char**)(obj + 0xb4c) + 8, 0))(*(char**)(obj + 0xb4c) + 8,
+                                                                    0, 0x100, *(float*)0x1466a3c, this);
                 if (r != 0) {
-                    *(float*)(r + 0xc)  = gOne;
-                    *(float*)(r + 0x10) = gOne;
+                    *(float*)(r + 0xc)  = *(float*)0x1485720;
+                    *(float*)(r + 0x10) = *(float*)0x1485720;
                 }
             }
         }

@@ -3,10 +3,3 @@
 0167bd68 z
 0167bd60 gCurrentOffset
 0167bd70 gTargetOffset
-013eb1bc g_negOne
-01567dbc g_slerpAngle
-013eecd8 g_lim20
-013fdf18 g_nlim20
-01567d90 g_fA
-0167bd5d g_flagA
-0167bd5c g_flagB

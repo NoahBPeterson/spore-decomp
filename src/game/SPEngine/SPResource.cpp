@@ -19,15 +19,6 @@ extern LRUCacheStorage sLRUCaches[11]; // 0x016032a8, 11 cache slots of stride 0
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 
-// the node pool of an EASTL hashtable (a fixed allocator named by the table's owner)
-struct Sub140_6ad890 : EA::Allocator::FixedAllocatorBase {
-    Sub140_6ad890(void* name);          // 0x006ac140
-    ~Sub140_6ad890();                   // 0x00926640
-    void* AllocateChunk(unsigned size, int flags);   // 0x006abe50
-};
-void FUN_006abeb0(void* p);             // 0x006abeb0
-void f_47410(int p);                    // 0x00f47410
-
 // ---- items of slice s006ab3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void  EASTL_allocator_deallocate(void* p);                          // 0x00f47380
 extern char sNullCache;            // 0x0152f7bc
@@ -53,7 +44,6 @@ struct IObj {
     virtual void Release();                 // +4
     virtual void Slot2();                   // +8  (resource: deleting dtor)
     virtual void* Cast(uint32_t iid);       // +0xc
-    virtual int GetState();                 // +0x10
 };
 struct cResourceBase {                      // what Cast(0x355d6f5) returns
     virtual void Slot0();
@@ -71,7 +61,6 @@ struct CbTable {                            // hashtable<uint, fixed_vector<cb,8
     void find(CbIter* out, const uint32_t* key);   // 0x006ac490
 };
 extern CbTable gCbTable;   // 0x152f79c
-struct RefSlot { IObj* mp; RefSlot& operator=(IObj* p); };   // 0x00b5f950 (AutoRefCount assign, out of line)
 struct RegNode { uint32_t key[3]; IObj* value; RegNode* next; };
 struct RegIter { RegNode* node; RegNode** bucket; };
 struct RegPair { uint32_t key[3]; IObj* value; };
@@ -80,38 +69,30 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
     RegNode** buckets;                      // +4
     uint32_t bucketCount;                   // +8
     int count;                              // +0xc
-    char pad1[0xc];                         // +0x10 rehash policy
-    Sub140_6ad890 mAllocator;               // +0x1c node and bucket pool (mpHeadChunk = free list at +0x2c)
+    char pad1[0x1c];
+    void* freelist;                         // +0x2c
     void find(RegIter* out, const uint32_t* key);                     // 0x00833840
-    RegNode* DoAllocateNode(const RegPair& value);                    // 0x006ac260
-    void DoRehash(uint32_t nNewBucketCount);                          // 0x006ac2f0
     void insert(RegIter* out, RegPair* pr, bool b);                   // 0x006ac4f0
     RegIter* erase(RegIter* out, RegIter it);                         // 0x006aca20
 };
-namespace EA { namespace Thread { void ThreadSleep(const unsigned int& ms); } }   // 0x00921df0
-extern "C" const unsigned int g_14093b0;    // spin-wait sleep time
 struct RWSpinLock {                         // at Registry+0x48
     long state;                             // +0 (bit0 = writer, +2 per reader)
-    long arrive;                            // +4 (writer tickets handed out)
-    long generation;                        // +8 (Registry+0x50; writer ticket being served)
-    long spin;                              // +0xc (busy-wait iterations before sleeping)
+    long pad4;
+    long generation;                        // +8 (Registry+0x50)
     void AcquireShared();                    // 0x006abf20
     void AcquireExclusive();                 // 0x006abfa0
 };
 struct Registry {
-    const void* vptr;                       // +0
-    long mRefCount;                         // +4
-    char mFlag;                             // +8
-    char pad9[3];
+    char pad0[0xc];
     RegTable table;                         // +0xc
+    char pad1[0x48 - 0xc - sizeof(RegTable)];
     RWSpinLock lock;                        // +0x48
-    char padRegistry[0x30];
+    char padRegistry[0x34];
     bool Register(void* key, void* obj);     // 0x006acc60
     bool Unregister(void* key, void* obj);   // 0x006ace70
     bool Lookup(const uint32_t* key, IObj** out);     // 0x006ac840
     int Enumerate(void* list, struct IFilter* f);    // 0x006ac8d0
     bool ClearAll();                         // 0x006ac7d0
-    void ReleaseUnused(struct IFilter* filter);     // 0x006ad5c0
 };
 extern Registry* sRegistry;   // 0x01603118
 bool Registry_RegisterFree(void* key, void* obj);     // 0x006acc60 (cdecl tail-call form)
@@ -129,9 +110,9 @@ struct LockGuard {
     ~LockGuard() { m->Unlock(); }
 };
 struct ReadGuard {
-    RWSpinLock* l;
-    ReadGuard(Registry* r) : l(&r->lock) { l->AcquireShared(); }
-    ~ReadGuard() { _InterlockedExchangeAdd(&l->state, -2); }
+    long* p;
+    ReadGuard(Registry* r) : p(&r->lock.state) { r->lock.AcquireShared(); }
+    ~ReadGuard() { _InterlockedExchangeAdd(p, -2); }
 };
 struct WriteGuard {
     Registry* r;
@@ -188,7 +169,7 @@ struct RegTableOwner {
     void FreeNodes(void** first, uint32_t n);   // 0x006ac5d0
 };
 struct IObjVec {
-    IObj** mpBegin; IObj** mpEnd; IObj** mpCapEnd;
+    void* pad0; IObj** mpEnd; IObj** mpCapEnd;
     void PushNull();
     void DoInsertValue(IObj** pos, IObj** val);   // 0x007c99e0
 };
@@ -220,13 +201,9 @@ extern void* vtbl_13effb8;
 extern "C" void* ea_eastl_alloc(unsigned size, void* zone, int, int, const char* file, int line); // 0xf473a0
 extern "C" void ea_zone_delete(void*);      // 0x926060
 struct cLRUCache {
-    char pad0[4];
-    Vec8 mEntries;          // +4  (object pointer, reference count) pairs
-    char pad18[0x120 - 0x18];
-    Mutex mMutex;           // +0x120
     void Clear();          // FUN_006ad350
     void Reset();          // FUN_006ad270
-    void Do(unsigned n);   // 0x006ada20
+    void Do(int);          // FUN_006ada20
     void Destroy(void** base, unsigned count);  // 006ad910
 };
 #define VFN(off) (*(void***)p)[(off) / 4]
@@ -236,13 +213,8 @@ void FlushCache(int x);
 namespace SP {
 struct RCVector { void* x0; void** fill; void** cap; };
 }
-struct CbNodeVal;
-struct CbInsertResult { CbNode* node; CbNode** bucket; bool inserted; };
 namespace SP {
-struct CallbackMap : CbTable {
-    RCVector* operator[](const unsigned* key);                                          // 0x006adee0
-    void DoInsert(CbInsertResult* out, const CbNodeVal* value, bool bUniqueKeys);       // 0x006ade20
-};
+struct CallbackMap { RCVector* operator[](const unsigned* key); };
 }
 namespace SP {
 struct RCVectorOps { void Grow(void** p, void** v); };
@@ -264,57 +236,17 @@ bool __fastcall FUN_006abee0(char* self)
 }
 
 // @ 0x006abf20
-void RWSpinLock::AcquireShared()
+void FUN_006abf20(void* self)
 {
-    long n = spin;
-    while (arrive != generation) {      // a writer is queued or running
-        if (n > 0) {
-            --n;
-            _mm_pause();
-        } else {
-            n = spin;
-            EA::Thread::ThreadSleep(g_14093b0);
-        }
-    }
-    _InterlockedExchangeAdd(&state, 2);
-    n = spin;
-    while (state & 1) {                 // wait out a writer that already holds the lock
-        if (n > 0) {
-            --n;
-            _mm_pause();
-        } else {
-            n = spin;
-            EA::Thread::ThreadSleep(g_14093b0);
-        }
-    }
+    // TODO(partial): spin-wait / atomic retire queue.
+    (void)self;
 }
 
 // @ 0x006abfa0
-void RWSpinLock::AcquireExclusive()
+void FUN_006abfa0(void* self)
 {
-    long ticket = _InterlockedExchangeAdd(&arrive, 1);
-    long n = spin;
-    while (generation != ticket) {      // wait for earlier writers
-        if (n > 0) {
-            --n;
-            _mm_pause();
-        } else {
-            n = spin;
-            EA::Thread::ThreadSleep(g_14093b0);
-        }
-    }
-    while (_InterlockedCompareExchange(&state, 1, 0) != 0) {    // wait for readers to leave
-        n = spin;
-        while (state != 0) {
-            if (n > 0) {
-                --n;
-                _mm_pause();
-            } else {
-                n = spin;
-                EA::Thread::ThreadSleep(g_14093b0);
-            }
-        }
-    }
+    // TODO(partial): atomic refcount retire helper.
+    (void)self;
 }
 
 // @ 0x006ac040
@@ -365,68 +297,25 @@ int FUN_006ac0d0(CacheHolder* obj)
 }
 
 // @ 0x006ac140
-Sub140_6ad890::Sub140_6ad890(void* name)
-    : EA::Allocator::FixedAllocatorBase(0, 0, 0x80, 0, 0xffffffff, 0, 0, 0)
+void FUN_006ac140(void* self)
 {
-    (void)name;
-    Init(0x14, 0, 0x200, 0, 0xffffffff, (void* (__cdecl*)(unsigned, void*))FUN_006abeb0,
-         (void (__cdecl*)(void*, void*))f_47410, this);
+    // TODO(partial): FixedAllocatorBase::Init + vtable setup.
+    (void)self;
 }
 
 // @ 0x006ac260
-RegNode* RegTable::DoAllocateNode(const RegPair& value)
+void* FUN_006ac260(void* self, void* value)
 {
-    RegNode* node;
-    for (;;) {
-        EA::Allocator::FixedAllocatorBase::Chunk* head = mAllocator.mpHeadChunk;
-        if (head) {
-            mAllocator.mpHeadChunk = head->mpNext;
-            node = (RegNode*)head;
-            break;
-        }
-        if (!mAllocator.AddCore(0, 0)) {
-            node = 0;
-            break;
-        }
-    }
-    if (node) {
-        node->key[0] = value.key[0];
-        node->key[1] = value.key[1];
-        node->key[2] = value.key[2];
-        node->value = value.value;
-        if (node->value)
-            node->value->AddRef();
-    }
-    node->next = 0;
-    return node;
+    // TODO(partial): fixed-allocator node allocation + value copy.
+    (void)self; (void)value;
+    return 0;
 }
 
 // @ 0x006ac2f0
-void RegTable::DoRehash(uint32_t nNewBucketCount)
+void FUN_006ac2f0(void* self, void* a2, void* a3)
 {
-    RegNode** newBuckets = (RegNode**)mAllocator.AllocateChunk(nNewBucketCount * 4 + 4, 0);
-    memset(newBuckets, 0, nNewBucketCount * 4);
-    newBuckets[nNewBucketCount] = (RegNode*)0xffffffff;
-    for (uint32_t i = 0; i < bucketCount; ++i) {
-        while (RegNode* node = buckets[i]) {
-            uint32_t index = (node->key[2] ^ node->key[0]) % nNewBucketCount;
-            buckets[i] = node->next;
-            node->next = newBuckets[index];
-            newBuckets[index] = node;
-        }
-    }
-    if (bucketCount > 1) {
-        uint32_t size = bucketCount * 4 + 4;
-        if (size <= 0x14) {
-            EA::Allocator::FixedAllocatorBase::Chunk* chunk = (EA::Allocator::FixedAllocatorBase::Chunk*)buckets;
-            chunk->mpNext = mAllocator.mpHeadChunk;
-            mAllocator.mpHeadChunk = chunk;
-        } else {
-            operator delete(buckets);
-        }
-    }
-    bucketCount = nNewBucketCount;
-    buckets = newBuckets;
+    // TODO(partial): fixed-allocator node init loop.
+    (void)self; (void)a2; (void)a3;
 }
 
 // List node creation (0x006ac3c0): allocate a 0xc-byte node and copy the resource ref (AddRef'd) into its value.
@@ -545,20 +434,15 @@ bool Registry::Lookup(const uint32_t* key, IObj** out)
 {
     ReadGuard g(this);
     RegIter it;
-    RegTable* t = &table;
-    t->find(&it, key);
-    bool found;
-    if (it.node != t->buckets[t->bucketCount]) {
-        if (out) {
-            IObj* v = it.node->value;
-            *out = v;
-            v->AddRef();
-        }
-        found = true;
-    } else {
-        found = false;
+    table.find(&it, key);
+    if (it.node == table.buckets[table.bucketCount])
+        return false;
+    if (out) {
+        IObj* v = it.node->value;
+        *out = v;
+        v->AddRef();
     }
-    return found;
+    return true;
 }
 
 // @ 0x006ac8d0
@@ -625,9 +509,8 @@ RegIter* RegTable::erase(RegIter* out, RegIter it)
     }
     if (node->value)
         node->value->Release();
-    EA::Allocator::FixedAllocatorBase::Chunk* chunk = (EA::Allocator::FixedAllocatorBase::Chunk*)node;
-    chunk->mpNext = mAllocator.mpHeadChunk;
-    mAllocator.mpHeadChunk = chunk;
+    *(void**)node = freelist;
+    freelist = node;
     count--;
     return out;
 }
@@ -715,11 +598,12 @@ bool Registry::Register(void* vkey, void* vobj)
                     added = true;
                     if (pr.value) pr.value->Release();
                 } else {
-                    RefSlot* slot = (RefSlot*)&it.node->value;
-                    added = (slot->mp != obj);
+                    IObj** slot = &it.node->value;
+                    added = (*slot != obj);
                     if (added) {
-                        old = slot->mp;
-                        slot->mp = 0;
+                        old = *slot;
+                        *slot = 0;
+                        if (obj) obj->AddRef();
                         *slot = obj;
                     }
                     if (old) {
@@ -984,65 +868,9 @@ bool FUN_006ad590(char* a, bool flag)
     return Registry_UnregisterFree(a + 8, a);
 }
 
-// a reference vector with room for 256 entries inline; Destroy releases the entries (0x007c80c0)
-struct AutoRefVec : IObjVec {
-    IObj* mBuf[256];
-    AutoRefVec() { mpBegin = mBuf; mpEnd = mBuf; mpCapEnd = mBuf + 256; }
-    void Destroy();     // 0x007c80c0
-};
-struct AutoRefVecGuard : AutoRefVec {
-    ~AutoRefVecGuard() { Destroy(); }
-};
-
 // @ 0x006ad5c0
-void Registry::ReleaseUnused(IFilter* filter)
-{
-    AutoRefVecGuard removed;
-    {
-        WriteGuard guard(this);
-        RegNode** pb = table.buckets;
-        RegNode* n = *pb;
-        if (!n) {
-            do { ++pb; n = *pb; } while (!n);
-        }
-        RegNode* end = table.buckets[table.bucketCount];
-        while (n != end) {
-            RegNode* node = n;
-            IObj* value = node->value;
-            RegNode** bucket = pb;
-            n = node->next;
-            if (!n) {
-                do { ++pb; n = *pb; } while (!n);
-            }
-            if (filter && !filter->Accept(node))
-                continue;
-            if (value) {
-                cResourceBase* res = (cResourceBase*)value->Cast(0x355d6f5);
-                if (res && res->mnRegistered && FUN_006ac0d0((CacheHolder*)value) != 1)
-                    continue;
-            }
-            if (!filter && FUN_006ac0d0((CacheHolder*)value) == 1)
-                continue;
-            if (value->GetState() != 1)
-                continue;
-            removed.PushNull();
-            IObj* taken = node->value;
-            node->value = 0;
-            IObj* old = removed.mpEnd[-1];
-            removed.mpEnd[-1] = taken;
-            if (old)
-                old->Release();
-            RegIter erased;
-            RegIter at;
-            at.node = node;
-            at.bucket = bucket;
-            table.erase(&erased, at);
-        }
-    }
-    unsigned count = (unsigned)(removed.mpEnd - removed.mpBegin);
-    for (unsigned i = 0; i < count; ++i)
-        OnRegister(false, removed.mpBegin[i]);
-}
+void FUN_006ad5c0()
+{}
 
 // @ 0x006ad7c0
 void SP::FlushCache(int x)
@@ -1084,6 +912,11 @@ void FUN_006ad850(void* p)
     } while ((int)q < (int)g_cachesEnd);
 }
 
+struct Sub140_6ad890 {
+    char pad[4];
+    Sub140_6ad890(void* a);
+    ~Sub140_6ad890();
+};
 struct RehashPolicy_6ad890 {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
@@ -1115,8 +948,6 @@ struct HashTable_6ad890 {
         }
     }
     HashTable_6ad890(void* a);
-    static void* operator new(size_t, void* p) throw() { return p; }
-    static void operator delete(void*, void*) throw() {}
 };
 
 // @ 0x006ad890
@@ -1147,58 +978,12 @@ void cLRUCache::Destroy(void** base, unsigned count)
 }
 
 // @ 0x006ada20
-void cLRUCache::Do(unsigned n)
-{
-    LockGuard guard(&mMutex);
-    int count = (int)(mEntries.mpEnd - mEntries.mpBegin);
-    for (int i = (int)n; i < count; ++i) {
-        cResourceBase* obj = (cResourceBase*)mEntries.mpBegin[i].a;
-        if (obj) {
-            long refs = _InterlockedExchangeAdd((long*)&obj->mnRefCount, 0);
-            if ((refs >> 1) == 1 && sRegistry)
-                sRegistry->Unregister(&obj->key, obj);
-        }
-    }
-    unsigned have = (unsigned)(mEntries.mpEnd - mEntries.mpBegin);
-    if (n > have) {
-        Elem8 fill;
-        fill.a = 0;
-        fill.b = 1000;
-        mEntries.InsertN(mEntries.mpEnd, n - have, &fill);
-    } else {
-        mEntries.mpEnd = mEntries.mpBegin + n;
-    }
-}
-
-extern "C" char g_14093bc[];             // vtable of the registry base class
-extern "C" char g_14093cc[];             // vtable of the registry
-extern "C" const char g_14093f8[];       // "App/cCache/KRMap"
-extern "C" unsigned char g_154c478;      // nonzero when spin-waiting is worthwhile
-
-struct KRMapAllocator {
-    void Init(const char* name);         // 0x006ac140
-    ~KRMapAllocator();                   // 0x00926640
-};
+void FUN_006ada20()
+{}
 
 // @ 0x006adb40
-Registry* __fastcall FUN_006adb40(Registry* self)
-{
-    self->vptr = g_14093bc;
-    _InterlockedExchange(&self->mRefCount, 0);
-    self->vptr = g_14093cc;
-    self->mFlag = 0;
-    {
-        KRMapAllocator alloc;
-        alloc.Init(g_14093f8);
-        HashTable_6ad890* t = (HashTable_6ad890*)&self->table;
-        new (t) HashTable_6ad890(&alloc);
-    }
-    _InterlockedExchange(&self->lock.state, 0);
-    _InterlockedExchange(&self->lock.arrive, 0);
-    _InterlockedExchange(&self->lock.generation, 0);
-    self->lock.spin = g_154c478 ? 100 : 0;
-    return self;
-}
+void FUN_006adb40()
+{}
 
 // Deleting destructor of the resource registry (0x006adbf0): the destructor clears the global registry pointer, the
 // key/resource map at +0xc is destroyed (0x6ad0f0), the base restores its vtable, then the zone object is freed.
@@ -1228,22 +1013,12 @@ void FUN_006adc60(int x, int a)
         ((cLRUCache*)(g_caches + (x - 3) * 0x150))->Do(a);
 }
 
-extern "C" void* __cdecl FUN_00926020(unsigned size, const char* zone, int, int, int, int);   // EA zone-object new
-
 // @ 0x006adc90
 void __fastcall FUN_006adc90(void* self, void* arg)
 {
-    (void)arg;
-    Registry* reg = 0;
-    void* mem = FUN_00926020(0x58, DAT_013ebc58, 0, 0, 0, 0);
-    if (mem)
-        reg = FUN_006adb40((Registry*)mem);
-    g_pRegistry = reg;
-    typedef void (__thiscall* NotifyFn)(void*, int, void*, int);
-    ((NotifyFn)(*(void***)self)[0x64 / 4])(self, 1, reg, 0);
-    ((cLRUCache*)&sLRUCaches[0])->Do(0x10);
-    ((cLRUCache*)&sLRUCaches[1])->Do(0x40);
-    ((cLRUCache*)&sLRUCaches[2])->Do(0x20);
+    (void)self; (void)arg;
+    // partial: zone_new(0x58) -> FUN_006adb40, publish to g_pRegistry, notify,
+    // then FUN_006ada20(0x10/0x40/0x20) on three cache globals.
 }
 
 void __fastcall FUN_006add30(void* self, void* a);   // 0x006add30 (callers' view)
@@ -1298,39 +1073,9 @@ Node_6adda0* NodeAlloc_6adda0::DoAllocateNode(const NodeVal_6adda0& v)
     return n;
 }
 
-// the callback list of a map entry: a fixed vector of eight function pointers
-struct CbFixedVec {
-    char* mpBegin; char* mpEnd; char* mpCapEnd; int mUnused; char* mpPool; int mPad;
-    char mBuffer[0x20];
-    CbFixedVec()
-        : mpBegin(mBuffer), mpEnd(mBuffer), mpCapEnd(mBuffer + 0x20), mpPool(mBuffer)
-    {}
-    CbFixedVec(const CbFixedVec& other);     // 0x006add30
-    ~CbFixedVec()
-    {
-        if (mpBegin && mpBegin != mpPool)
-            operator delete(mpBegin);
-    }
-};
-struct CbNodeVal {
-    unsigned key;
-    CbFixedVec value;
-    CbNodeVal(unsigned k, const CbFixedVec& v) : key(k), value(v) {}
-};
-
-// @ 0x006adee0 ??ACallbackMap@SP@@QAEPAURCVector@1@PBI@Z
-SP::RCVector* SP::CallbackMap::operator[](const unsigned* key)
-{
-    CbIter it;
-    find(&it, key);
-    if (it.node != buckets[bucketCount])
-        return (SP::RCVector*)&it.node->begin;
-    CbFixedVec empty;
-    CbNodeVal nodeValue(*key, empty);
-    CbInsertResult result;
-    DoInsert(&result, &nodeValue, false);
-    return (SP::RCVector*)&result.node->begin;
-}
+// @ 0x006adee0
+void FUN_006adee0()
+{}
 
 // @ 0x006adfe0
 void SP::AddRegistrationCallback(unsigned key, void* cb)

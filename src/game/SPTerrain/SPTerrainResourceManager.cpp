@@ -27,7 +27,7 @@ extern int g_vtblGmeRefCount;
 extern int g_rdata149015c;
 extern int g_rdata1490158;
 extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-properties cDirectPropertyList*
-extern wchar_t gEmptyString16[];                           // 0x01667bac eastl::gEmptyString16
+extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
 
 void* __cdecl EAAllocate(unsigned int size, const char* name, int, int, int, int); // 0x00f473a0
 void  __cdecl op_delete(void*);                            // 0x00f47380
@@ -117,10 +117,6 @@ struct cTerrainResourceManagerBase {
     virtual void v1() {}
 };
 
-struct Key12 {
-    int mInstance, mType, mGroup;
-};
-
 template <class T>
 struct SpVector {
     T* mpBegin;                                            // +0x00
@@ -133,7 +129,7 @@ struct SpVector {
 
 struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
     ~cTerrainResourceManager();                            // 0x00f93420
-    void  GetVector(int id, float*);                       // 0x00f931f0
+    void  GetVector(float*);                               // 0x00f931f0
     void* Create(cPropertyList*, int, int, float);         // 0x00f932f0
     int   GetCount(int);                                   // 0x00f933f0
     bool  GetPlanet(void*, int, int, int, float);          // 0x00f93490
@@ -147,10 +143,10 @@ struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
 };
 
 // @ 0x00f931f0
-void cTerrainResourceManager::GetVector(int id, float* out)
+void cTerrainResourceManager::GetVector(float* out)
 {
     void** vt = *(void***)this;
-    cPropertyList* props = ((cPropertyList*(__thiscall*)(void*, int))vt[1])(this, id);
+    cPropertyList* props = ((cPropertyList*(__thiscall*)(void*, float*))vt[1])(this, out);
     if (props != 0)
         props->AddRef();
 
@@ -281,21 +277,12 @@ bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float
 }
 
 // @ 0x00f93560
-struct PropsSlot {
-    void Assign(cPropertyList* p);                         // 0x004535d0 AutoRefCount<cPropertyList>::operator=
-};
-struct UIntVec {
-    unsigned int* mpBegin;
-    unsigned int* mpEnd;
-    unsigned int* mpCapacity;
-};
 void* cTerrainResourceManager::Get(int* keyParts)
 {
     void* pm = SP_PropertyManager();
     cPropertyList* props = 0;
     void** pvt = *(void***)pm;
     bool ok = ((bool(__thiscall*)(void*, int, int, cPropertyList**))pvt[0x2c / 4])(pm, keyParts[0], keyParts[2], &props);
-    typedef cPropertyList*(__thiscall * GetFn)(void*, int*, int, int);
     if (!ok) {
         unsigned int group = (unsigned int)keyParts[2];
         if ((group & 0xff0000) != 0x840000) {
@@ -311,45 +298,11 @@ void* cTerrainResourceManager::Get(int* keyParts)
                     props->Release();
                 return 0;
             }
-            for (unsigned int i = 0; props == 0; ++i) {
-                unsigned int count = (unsigned int)(((char*)v->mpEnd - (char*)v->mpBegin) / (int)sizeof(Key12));
-                const Key12* e = &((const Key12*)v->mpBegin)[((unsigned int)keyParts[0] + i) % count];
-                ((PropsSlot*)&props)->Assign(((GetFn)(*(void***)this)[0x10 / 4])(this, keyParts, e->mInstance, e->mGroup));
-            }
-        } else {
-            unsigned int typeId = (group & 0xffffff) | 0x41000000;
-            UIntVec vec = {0, 0, 0};
-            ((void(__thiscall*)(void*, unsigned int, UIntVec*))pvt[0x48 / 4])(pm, typeId, &vec);
-            if (vec.mpBegin == vec.mpEnd) {
-                if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
-                    op_delete(vec.mpBegin);
-                if (props != 0)
-                    props->Release();
-                return 0;
-            }
-            if (props == 0) {
-                for (unsigned int i = 0; props == 0; ++i) {
-                    unsigned int count = (unsigned int)(vec.mpEnd - vec.mpBegin);
-                    unsigned int inst = vec.mpBegin[((unsigned int)keyParts[0] + i) % count];
-                    cPropertyList* found = ((GetFn)(*(void***)this)[0x10 / 4])(this, keyParts, (int)inst, (int)typeId);
-                    if (found != props) {
-                        cPropertyList* old = props;
-                        if (found != 0)
-                            found->AddRef();
-                        props = found;
-                        if (old != 0)
-                            old->Release();
-                    }
-                }
-            }
-            if (vec.mpBegin != 0 && ((int*)vec.mpBegin)[-1] != 0)
-                op_delete(vec.mpBegin);
         }
     }
-    cPropertyList* result = props;
     if (props != 0)
         props->Release();
-    return result;
+    return 0;
 }
 
 // @ 0x00f93790
@@ -533,9 +486,9 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
         return 1;
 
     void* str[3];
-    str[0] = (void*)gEmptyString16;
-    str[1] = (void*)gEmptyString16;
-    str[2] = (void*)(gEmptyString16 + 1);
+    str[0] = gEmptyString16;
+    str[1] = gEmptyString16;
+    str[2] = (void*)0x1667bae;
     void* sa = SP_GetSaveArea(0x4729a47);
     void* name = (void*)((VCallP1)(*(void***)sa)[0x28 / 4])(sa, saveId);
     WStr_Format(str, (const wchar_t*)0x14901e4, name); // L"%ls%ls.pld"
@@ -844,7 +797,7 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
     void* vecB[3] = { 0, 0, 0 };
     ((VCallP1)(*(void***)mgr)[0x38 / 4])(mgr, (int)vecB);
 
-    void* strA[3] = { (void*)gEmptyString16, (void*)gEmptyString16, (void*)(gEmptyString16 + 1) };
+    void* strA[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
     WStr_Format(strA, (const wchar_t*)0x1490258, stream); // L"%lstemp.pld"
 
     void* dbf = ZoneObject_new(0x388, "Terrain/ResourceManager/DatabasePackedFile", 0, 0, 0, 0);
@@ -881,9 +834,9 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
         return 0;
     }
 
-    void* strB[3] = { (void*)gEmptyString16, (void*)gEmptyString16, (void*)(gEmptyString16 + 1) };
+    void* strB[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
     WStr_Format(strB, (const wchar_t*)0x1490238, (void*)0); // L"%lslastSave.pld"
-    void* strC[3] = { (void*)gEmptyString16, (void*)gEmptyString16, (void*)(gEmptyString16 + 1) };
+    void* strC[3] = { gEmptyString16, gEmptyString16, (void*)0x1667bae };
     WStr_Format(strC, (const wchar_t*)0x14901e4, strB[0], vecA[2]); // L"%ls%ls.pld"
 
     DatabasePackedFile* curDb = self->mpDatabase;

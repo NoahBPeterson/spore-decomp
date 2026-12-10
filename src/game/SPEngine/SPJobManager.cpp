@@ -69,16 +69,13 @@ void  EASTL_allocator_deallocate(void* p);                           // 0x00f473
 #define K_TIMEOUT ((unsigned int)&g_MutexFlags)
 
 // ---- Small local helper structs for unmatched/standalone utilities ----
-struct JobLockTable;
 struct JobLock {
-    virtual void AddRef();
-    virtual void Release();
-    char mState[0x10];
-    JobLock(cJob* pOut, cJob* pJob, JobLockTable* pTable);   // 0x0068f1d0
-};
-
-struct JobLockTable {
-    bool TryLockJobs(cJob** ppFirst, cJob** ppSecond);       // 0x0068f350
+    void* vtbl0;
+    void* vtbl1;
+    void* f08;
+    void* mRefObj;
+    void* mJob;
+    JobLock(void* a, int b, void* c);
 };
 
 struct HObj { void Close(); };
@@ -185,82 +182,42 @@ struct TimeBudget {
 };
 
 struct Tag {};
+struct HashNode { cJobData* mKey; HashNode* mpNext; };
+struct HashInsertResult { void* mIter; HashNode* mNode; bool mInserted; };
 
-// eastl::prime_rehash_policy and eastl::fixed_pool_base, as far as the profiling hash table uses them
-struct RehashResult {
-    bool first;
-    unsigned int second;
-    RehashResult() {}
-    RehashResult(const RehashResult& x) { first = x.first; second = x.second; }
-};
-struct PrimeRehashPolicy {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    unsigned int mnNextResize;
-    RehashResult GetRehashRequired(unsigned int nBucketCount, unsigned int nElementCount, unsigned int nElementAdd); // 0x00921440
-    unsigned int GetBucketCount(unsigned int nElementCount) const;                                                    // 0x009213c0
-};
-struct FixedPoolBase {
-    void* mpHead;
-    void* mpNext;
-    void* mpPoolBegin;
-    void* mpCapacity;
-    unsigned int mnNodeSize;
-    void* mpBucketBuffer;
-    void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset); // 0x00921260
-};
-unsigned int GetPrevBucketCountOnly(unsigned int nBucketCount);   // 0x00921340
-
-struct ProfHashNode {
-    const void* mKey;
-    ProfHashNode* mpNext;
-};
-struct ProfInsertResult {
-    ProfHashNode* mpNode;
-    ProfHashNode** mpBucket;
-    bool mbInserted;
-};
-
-// The profiling hash table (eastl::hash_set of pointers): buckets at +0x04, rehash policy at +0x10 and node allocator
-// at +0x1c; the fixed-size instantiation (JobSet) appends its bucket buffer and node pool.
-class ProfHashTable {
-public:
-    ProfHashNode** DoAllocateBuckets(unsigned int nCount);                       // 0x0068fa60
-    void DoRehash(unsigned int nNewBucketCount);                                 // 0x0068fad0
-    void BaseConstruct(unsigned int nBucketCount, Tag hash, const Tag& h2, const Tag& h3, Tag eq, const Tag& ex,
-                       const FixedPoolBase& a);                                  // 0x00690160
-    void FreeBuckets(ProfHashNode** p, unsigned int n);                          // 0x0068fb70
-
-    unsigned int mHashCodeBase;
-    ProfHashNode** mpBuckets;
+struct JobSet {
+    unsigned int mBase;
+    HashNode** mpBuckets;
     unsigned int mnBuckets;
-    unsigned int mnEntries;
-    PrimeRehashPolicy mRehashPolicy;
-    FixedPoolBase mAllocator;
-};
+    unsigned int mnElements;
+    uint32_t reserved10[3];
+    HashNode* mpFreeList;
+    uint32_t reserved20;
+    char* mpPoolBegin;
+    char* mpPoolEnd;
+    uint32_t reserved2c;
+    HashNode** mpFixedBuckets;
+    uint32_t reserved34[0x86];
 
-struct JobSet : ProfHashTable {
-    ProfHashNode* mBucketBuffer[34];   // +0x34: 33 buckets and a sentinel
-    char mNodePool[0x100];             // +0xbc: 32 nodes of 8 bytes
-
-    JobSet(Tag hashFunction, Tag predicate);                     // 0x00691400
-    ProfInsertResult insert(cJobData* const& key, Tag t);        // 0x006909e0
+    JobSet(const Tag& a, const Tag& b);               // 0x00691400
+    HashInsertResult insert(cJobData* const& key, Tag t); // 0x006909e0
+    void FreeBuckets(HashNode** p, unsigned int n);   // 0x0068fb70
     unsigned int count(cJobData* const& k) const {
         unsigned int n = 0;
-        for (ProfHashNode* p = mpBuckets[(unsigned int)k % mnBuckets]; p; p = p->mpNext)
-            if ((const void*)k == p->mKey)
+        for (HashNode* p = mpBuckets[(unsigned int)k % mnBuckets]; p; p = p->mpNext)
+            if (k == p->mKey)
                 ++n;
         return n;
     }
     ~JobSet() {
         FreeBuckets(mpBuckets, mnBuckets);
-        mnEntries = 0;
-        if (mnBuckets > 1 && mpBuckets != (ProfHashNode**)mAllocator.mpBucketBuffer) {
-            if ((char*)mpBuckets < (char*)mAllocator.mpPoolBegin || (char*)mAllocator.mpCapacity <= (char*)mpBuckets)
+        mnElements = 0;
+        if (mnBuckets > 1 && mpBuckets != mpFixedBuckets) {
+            if ((char*)mpBuckets < mpPoolBegin || mpPoolEnd <= (char*)mpBuckets)
                 operator delete[](mpBuckets);
             else {
-                *(void**)mpBuckets = mAllocator.mpHead;
-                mAllocator.mpHead = mpBuckets;
+                *(HashNode**)mpBuckets = mpFreeList;
+                mpFreeList = (HashNode*)mpBuckets;
             }
         }
     }
@@ -288,37 +245,24 @@ struct JobStack {
     bool empty() const { return mpBegin == mpEnd; }
 };
 
-inline Thread** MoveBackward(Thread** first, Thread** last, Thread** result)
-{
-    return (Thread**)memmove(result - (last - first), first, (size_t)((char*)last - (char*)first));
-}
-
-struct WaitingList1 {
-    Thread** mpBegin;
-    Thread** mpEnd;
-    Thread** mpCapacity;
-    char mAllocator[8];
-    void push_back(Thread* const& value) {
-        if (mpEnd < mpCapacity)
-            ::new (mpEnd++) Thread*(value);
-        else
-            DoInsertValue(mpEnd, value);
-    }
-    void DoInsertValue(Thread** position, Thread* const& value);   // 0x00690b80
+struct ProfHashNode {
+    const void* mKey;
+    ProfHashNode* mpNext;
 };
 
-struct WaitingPriorities {
-    unsigned int* mpBegin;
-    unsigned int* mpEnd;
-    unsigned int* mpCapacity;
-    char mAllocator[8];
-    void push_back(const unsigned int& value) {
-        if (mpEnd < mpCapacity)
-            ::new (mpEnd++) unsigned int(value);
-        else
-            DoInsertValue(mpEnd, value);
-    }
-    void DoInsertValue(unsigned int* position, const unsigned int& value);   // 0x004558a0
+class ProfHashTable {
+public:
+    ProfHashNode** DoAllocateBuckets(unsigned int nCount); // 0x0068fa60
+    void DoRehash(unsigned int nNewBucketCount);           // 0x0068fad0
+
+    ProfHashNode** mpBuckets;
+    unsigned int mnBuckets;
+    unsigned int mnEntries;
+    ProfHashNode** mpFreeList;
+    ProfHashNode** mpFixedBuckets;
+    ProfHashNode** mpPoolBegin;
+    ProfHashNode** mpPoolEnd;
+    float mfLoadFactor;
 };
 
 struct WaitingList {
@@ -358,7 +302,7 @@ public:
     void RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData* job);
     __declspec(noinline) bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait);
     __declspec(noinline) void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
-    void SyncThreadTime(unsigned int t);
+    void SyncThreadTime(unsigned int t);  // 0x00691500
     void WakeUp();  // 0x006915c0
     void FailNonRunnableJobsExt();  // 0x006910a0
     unsigned int GetMaxDependentPriorityThis(cJobData* job);  // 0x0068ffb0
@@ -483,20 +427,14 @@ public:
 };
 
 // @ 0x0068f350
-bool JobLockTable::TryLockJobs(cJob** ppFirst, cJob** ppSecond)
+extern "C" int TryLockJobs(void* a, cJob** outJob, JobLock** out)
 {
-    if (!GetJobManager()->CreateJob(ppFirst))
-        return false;
-    if (!GetJobManager()->CreateJob(ppSecond))
-        return false;
-    JobLock* pLock = (JobLock*)EAAllocate(sizeof(JobLock), "App/JobLock", 0, 0, 0, 0);
-    if (pLock)
-        pLock = new (pLock) JobLock(*ppFirst, *ppSecond, this);
-    if (pLock) {
-        pLock->AddRef();
-        pLock->Release();
-    }
-    return true;
+    (void)a; (void)out;
+    cIJobManager* p = GetJobManager();
+    if (!p->CreateJob(outJob)) return 0;
+    p = GetJobManager();
+    if (!p->CreateJob(outJob)) return 0;
+    return 1;
 }
 
 // @ 0x0068f450
@@ -522,12 +460,12 @@ void ClsF4A0::Reset()
 }
 
 // @ 0x0068f4e0
-extern "C" void __fastcall JobThreadDestruct(cJobThread* p)
+extern "C" void JobThreadDestruct(cJobThread* p)
 {
-    p->mThread.~Thread();
+    (void)p->mThread;
+    p->mSemaphore.~Semaphore();
     p->JobWaitNode::mpNext = 0;
     p->JobWaitNode::mpPrev = 0;
-    p->mSemaphore.~Semaphore();
 }
 
 // @ 0x0068f540
@@ -746,10 +684,10 @@ void ProfHashTable::DoRehash(unsigned int nNewBucketCount)
         }
     }
     ProfHashNode** pOld = mpBuckets;
-    if (mnBuckets > 1 && pOld != (ProfHashNode**)mAllocator.mpBucketBuffer) {
-        if (pOld >= (ProfHashNode**)mAllocator.mpPoolBegin && pOld < (ProfHashNode**)mAllocator.mpCapacity) {
-            *(void**)pOld = mAllocator.mpHead;
-            mAllocator.mpHead = pOld;
+    if (mnBuckets > 1 && pOld != mpFixedBuckets) {
+        if (pOld >= mpPoolBegin && pOld < mpPoolEnd) {
+            *pOld = (ProfHashNode*)mpFreeList;
+            mpFreeList = pOld;
         } else {
             EADeallocate(pOld);
         }
@@ -1199,41 +1137,10 @@ void cJob::Resume()
 }
 
 // @ 0x006909e0
-ProfInsertResult JobSet::insert(cJobData* const& key, Tag)
+void* ProfTable_DoInsertValue(void* self, void* result, void* key)
 {
-    ProfInsertResult result;
-    const unsigned int hash = (unsigned int)key;
-    unsigned int bucket = hash % mnBuckets;
-    ProfHashNode** pBucket = &mpBuckets[bucket];
-    for (ProfHashNode* node = *pBucket; node != 0; node = node->mpNext) {
-        if (node->mKey == (const void*)key) {
-            result.mpNode = node;
-            result.mpBucket = pBucket;
-            result.mbInserted = false;
-            return result;
-        }
-    }
-    RehashResult rehash = mRehashPolicy.GetRehashRequired(mnBuckets, mnEntries, 1);
-    ProfHashNode* node = (ProfHashNode*)mAllocator.mpHead;
-    if (node != 0) {
-        mAllocator.mpHead = *(void**)node;
-    } else {
-        node = (ProfHashNode*)EAAllocate(mAllocator.mnNodeSize, "App", 0, 0, (int)EASTL_ALLOC_FILE, 0xd1);
-    }
-    if (node != 0)
-        node->mKey = key;
-    node->mpNext = 0;
-    if (rehash.first) {
-        bucket = hash % rehash.second;
-        DoRehash(rehash.second);
-    }
-    node->mpNext = mpBuckets[bucket];
-    mpBuckets[bucket] = node;
-    ++mnEntries;
-    result.mpNode = node;
-    result.mpBucket = &mpBuckets[bucket];
-    result.mbInserted = true;
-    return result;
+    (void)self; (void)result; (void)key;
+    return 0;
 }
 
 // 0x00690b50: not byte-exact; the byte-exact version is in match/slices/s00690b50/s00690b50.cpp
@@ -1248,33 +1155,9 @@ void cJobManagerExt::CheckDependentPriority(cJobData* job, int priority)
 }
 
 // @ 0x00690b80
-void WaitingList1::DoInsertValue(Thread** position, Thread* const& value)
+void WaitingList1_Insert(void* vec, void* pos, void* value)
 {
-    if (mpEnd != mpCapacity) {
-        Thread* const* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        if (mpEnd != 0)
-            *mpEnd = *(mpEnd - 1);
-        MoveBackward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-        const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Thread** const pNewData =
-            (nNewSize != 0) ? (Thread**)EAAllocate(nNewSize * sizeof(Thread*), "App", 0, 0, (int)EASTL_ALLOC_FILE, 0xd1) : 0;
-        Thread** pNewEnd = (Thread**)memcpy(pNewData, mpBegin, (size_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        if (pNewEnd != 0)
-            *pNewEnd = value;
-        ++pNewEnd;
-        pNewEnd = (Thread**)memcpy(pNewEnd, position, (size_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            EADeallocate(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
+    (void)vec; (void)pos; (void)value;
 }
 
 // @ 0x00690c90
@@ -1305,65 +1188,11 @@ void WaitingList::DoInsertValue(cJob** position, cJob* const& value)
     }
 }
 
-struct JobThreadBeginView : public EA::Thread::Thread {
-    void* Begin(int (__cdecl* fn)(void*), void* arg, const void* params, void* wrapper); // 0x00922f30
-    void* GetThreadId() const;                                                           // 0x00922a80
-};
-extern "C" void* __cdecl FUN_00922920();                    // EA::Thread::Thread::GetGlobalRunnableFunctionUserWrapper
-extern "C" cJobThread* __fastcall FUN_0068f600(void* mem);   // cJobThread constructor
-extern "C" char g_1667bac[];                                // empty eastl string storage (two bytes)
-
-struct JobThreadName {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
-    JobThreadName() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
-    ~JobThreadName() { if (mpCapacity - mpBegin > 1 && mpBegin) EADeallocate(mpBegin); }
-    JobThreadName& sprintf(const char* fmt, ...);        // 0x00472fe0
-    JobThreadName& append_sprintf(const char* fmt, ...); // 0x005f9450
-};
-
 // @ 0x00690da0
 cJobThread* cJobManager::CreateJobThread(unsigned int affinity, bool a, int b)
 {
-    cJobThread* thread = 0;
-    void* mem = EAAllocate(sizeof(cJobThread), "App/cJobManager/cJobThread", 0, 0, 0, 0);
-    if (mem)
-        thread = FUN_0068f600(mem);
-    if (thread == 0)
-        return 0;
-    thread->mpJobManager = this;
-    thread->mAffinity = affinity;
-    thread->mCurrentPriority = 0x80000000;
-    thread->mCurrentJob = 0;
-    thread->mbExit = false;
-    MutexScopedLock lock(&mMutex);
-    AppendTail(&mThreads.mAnchor, static_cast<JobThreadNode*>(thread));
-    if (a) {
-        JobThreadBeginView* t = static_cast<JobThreadBeginView*>(&thread->mThread);
-        t->Begin(&cJobManager::ThreadRun, thread, 0, FUN_00922920());
-        JobThreadName name;
-        int count = -1;
-        for (intrusive_list_node* it = mThreads.mAnchor.mpNext; ; it = it->mpNext) {
-            ++count;
-            if (it == &mThreads.mAnchor) break;
-        }
-        name.sprintf("Job Thread %d", count - 1);
-        if (affinity != 0x80000000)
-            name.append_sprintf(", p=%d", b);
-        t->SetName(name.mpBegin);
-        thread->mThreadId = t->GetThreadId();
-    } else {
-        thread->mThreadId = EA::Thread::GetThreadId();
-    }
-    unsigned int used = 0;
-    for (intrusive_list_node* it = mThreads.mAnchor.mpNext; it != &mThreads.mAnchor; it = it->mpNext) {
-        cJobThread* t = static_cast<cJobThread*>(static_cast<JobThreadNode*>(it));
-        if (t->mThreadId != 0)
-            used |= t->mAffinity;
-    }
-    mValidAffinities = used;
-    return thread;
+    (void)affinity; (void)a; (void)b;
+    return 0;
 }
 
 // @ 0x00690f60
@@ -1407,49 +1236,6 @@ void cJobManager::FailJob(cJobData& job)
 // @ 0x006910a0
 void cJobManager::FailNonRunnableJobs()
 {
-    intrusive_list_node failed;
-    failed.mpPrev = &failed;
-    failed.mpNext = &failed;
-
-    // waiting jobs whose affinity no thread can run
-    intrusive_list_node* pWaiting = &mJobs[SP::kJobStatusWaiting].mAnchor;
-    for (intrusive_list_node* it = pWaiting->mpNext; it != pWaiting; ) {
-        intrusive_list_node* pNode = it;
-        it = it->mpNext;
-        if ((mValidAffinities & static_cast<cJobData*>(pNode)->mThreadAffinity) == 0) {
-            UnlinkNode(pNode);
-            AppendTail(&failed, pNode);
-        }
-    }
-
-    // with no valid affinity at all, ready jobs cannot run either
-    if (mValidAffinities == 0) {
-        intrusive_list_node* pReady = &mJobs[SP::kJobStatusReady].mAnchor;
-        for (intrusive_list_node* it = pReady->mpNext; it != pReady; ) {
-            intrusive_list_node* pNode = it;
-            it = it->mpNext;
-            UnlinkNode(pNode);
-            AppendTail(&failed, pNode);
-        }
-    }
-
-    // ready lists of affinities no thread serves
-    unsigned int unserved = ~mValidAffinities;
-    while (unserved != 0) {
-        unsigned int idx = EA::GetHighestBitPowerOf2(unserved);
-        intrusive_list_node* pList = &mReadyList[idx].mAnchor;
-        unserved &= ~(1u << idx);
-        for (intrusive_list_node* it = pList->mpNext; it != pList; ) {
-            intrusive_list_node* pNode = it;
-            it = it->mpNext;
-            UnlinkNode(pNode);
-            AppendTail(&failed, pNode);
-        }
-    }
-
-    while (!IsListEmpty(&failed))
-        FailJob(*static_cast<cJobData*>(failed.mpNext));
-    ClearList(&failed);
 }
 
 // @ 0x00691260
@@ -1506,47 +1292,15 @@ void cJob::AddWeakDependency(cJob* other)
 }
 
 // @ 0x00691400
-JobSet::JobSet(Tag hashFunction, Tag predicate)
+void* FixedHashSet_Construct(void* self)
 {
-    union PoolOrPolicy {
-        FixedPoolBase pool;
-        PrimeRehashPolicy policy;
-    } temp;
-    char* const poolBegin = mNodePool;
-    const size_t alignment = 4;
-    temp.pool.mpHead = 0;
-    temp.pool.init(poolBegin, sizeof(mNodePool), 8, alignment, 0);
-    temp.pool.mpPoolBegin = poolBegin;
-    temp.pool.mpCapacity = poolBegin + sizeof(mNodePool);
-    temp.pool.mnNodeSize = 8;
-    temp.pool.mpBucketBuffer = mBucketBuffer;
-    const unsigned int nPrevBuckets = GetPrevBucketCountOnly(0x21);
-    BaseConstruct(nPrevBuckets, hashFunction, predicate, predicate, predicate, predicate, temp.pool);
-
-    temp.policy.mfMaxLoadFactor = 10000.0f;
-    temp.policy.mfGrowthFactor = 2.0f;
-    temp.policy.mnNextResize = 0;
-    mRehashPolicy = temp.policy;
-    const unsigned int nBuckets = temp.policy.GetBucketCount(mnEntries);
-    if (nBuckets > mnBuckets)
-        DoRehash(nBuckets);
+    return self;
 }
 
 // @ 0x00691500
-void cJobManagerExt::InsertWaitingThread(int priority)
+void InsertWaitingThread_stub(cJobThread* t, int priority)
 {
-    ++mnActiveJobCount;
-    for (intrusive_list_node* it = mThreads.mAnchor.mpNext; it != &mThreads.mAnchor; it = it->mpNext) {
-        cJobThread* pThread = static_cast<cJobThread*>(static_cast<JobThreadNode*>(it));
-        Thread* pEAThread = &pThread->mThread;
-        int oldPriority = pEAThread->GetPriority();
-        if (oldPriority != (int)0x80000000 && oldPriority < priority) {
-            pEAThread->SetPriority(priority);
-            reinterpret_cast<WaitingPriorities&>(mWaitingThreads).push_back((unsigned int&)oldPriority);
-            Thread* const pQueued = pEAThread;
-            reinterpret_cast<WaitingList1&>(mWaitingPriorities).push_back(pQueued);
-        }
-    }
+    (void)t; (void)priority;
 }
 
 // @ 0x006915c0

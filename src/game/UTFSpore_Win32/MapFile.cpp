@@ -54,7 +54,6 @@ struct String {
     char* mpCapacity;
     unsigned mAlloc;
     String& assign(const char* s);  // 0x006a4380
-    void RangeInitialize(unsigned n);  // 0x00475ab0
 };
 
 // ---- eastl::fixed_string<char, 256> (0x114 bytes: begin, end, cap, alloc, pool, buffer).
@@ -107,7 +106,6 @@ struct Symbol {  // MapFileMSVC::Symbol, 0x2c bytes
         mSourceObj.mpEnd = &gEmptyString;
         mSourceObj.mpCapacity = &gEmptyString + 1;
     }
-    Symbol(const Symbol& o);  // 0x0091c140
     ~Symbol();  // 0x0091c0c0
 };
 
@@ -358,31 +356,32 @@ void MapFile::FreeStringsB()
 }
 
 // @ 0x0091c140
-Symbol::Symbol(const Symbol& o)
+u8* Fn91c140(u8* self, const u8* src)
 {
-    mSegment = o.mSegment;
-    mOffset = o.mOffset;
-    mSymbol.mpBegin = 0;
-    mSymbol.mpEnd = 0;
-    mSymbol.mpCapacity = 0;
-    const char* const symBegin = o.mSymbol.mpBegin;
-    const unsigned symLen = o.mSymbol.mpEnd - symBegin;
-    mSymbol.RangeInitialize(symLen + 1);
-    char* pSym = mSymbol.mpBegin;
-    memcpy(pSym, symBegin, symLen);
-    mSymbol.mpEnd = pSym + symLen;
-    *mSymbol.mpEnd = 0;
-    mRVA = o.mRVA;
-    mSourceObj.mpBegin = 0;
-    mSourceObj.mpEnd = 0;
-    mSourceObj.mpCapacity = 0;
-    const char* const objBegin = o.mSourceObj.mpBegin;
-    const unsigned objLen = o.mSourceObj.mpEnd - objBegin;
-    mSourceObj.RangeInitialize(objLen + 1);
-    char* pObj = mSourceObj.mpBegin;
-    memcpy(pObj, objBegin, objLen);
-    mSourceObj.mpEnd = pObj + objLen;
-    *mSourceObj.mpEnd = 0;
+    *(u32*)self = *(u32*)src;
+    *(u32*)(self + 4) = *(u32*)(src + 4);
+    u8* s0 = self + 8;
+    *(u32*)s0 = 0;
+    *(u32*)(s0 + 4) = 0;
+    *(u32*)(s0 + 8) = 0;
+    u32 len0 = *(u32*)(src + 0xc) - *(u32*)(src + 8);
+    StrRangeInit(s0, len0 + 1);
+    char* p0 = *(char**)s0;
+    MemMove(p0, *(void**)(src + 8), len0);
+    *(char**)(s0 + 4) = p0 + len0;
+    *p0 = 0;
+    *(u32*)(self + 0x18) = *(u32*)(src + 0x18);
+    u8* s1 = self + 0x1c;
+    *(u32*)s1 = 0;
+    *(u32*)(s1 + 4) = 0;
+    *(u32*)(s1 + 8) = 0;
+    u32 len1 = *(u32*)(src + 0x20) - *(u32*)(src + 0x1c);
+    StrRangeInit(s1, len1 + 1);
+    char* p1 = *(char**)s1;
+    MemMove(p1, *(void**)(src + 0x1c), len1);
+    *(char**)(s1 + 4) = p1 + len1;
+    *p1 = 0;
+    return self;
 }
 
 // @ 0x0091c210

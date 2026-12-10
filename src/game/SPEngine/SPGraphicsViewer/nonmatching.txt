@@ -1,15 +1,7 @@
 # va  diff-bytes  reason
-007c40f0  -  schedule: cViewer::GetTransform complete (rotation rows and position into the transform, flags |= 2 then 4); retail copies the rotation through a stack temp with rep movsd
-007c4180  -  schedule: cViewer::ProjectPoint complete (world-to-clip multiply, perspective divide); ret 8 with hidden result pointer; scalar order differs
-007c42a0  -  schedule: projection matrix build complete (parallel, infinite and perspective cases); ret 4; register choice differs
-007c4510  -  other: cViewer::GetWorldLineFromScreenCoords complete (near and far point through the clip-to-world matrix); ret 0x10; symbols/ names this address GetWorldRayFromScreenCoords, which is stale (pdb_names says GetWorldLine)
-007c4730  -  schedule: cViewer::GetWorldRayFromScreenCoords complete (camera origin, far point, normalised direction); ret 0x10; scalar order differs
 007c4b50 13 set aspect: complete; the 1.0f and height values land in different xmm registers
 007c4c40 192 SIMD 3x3 transpose with sign flip; scalar C++ does not reproduce unpcklps schedule [equiv: PASS 913 valid, 100% cov]
 007c4d20 109 builds affine 4x4 into locals then calls 4c40; SIMD local layout differs [equiv: PASS 1200 valid, 100% cov]
 007c4dd0 428 cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]
 007c50b0 425 cViewer::Copy; emitted size differs from original range (no similar-size symbol)
 007c5240 275 cViewer::CopyFrom; SIMD 4x4 copy + reciprocal schedule differs [equiv: PASS 1200 valid, 100% cov]
-007c3de0 - other: rigid 4x4 inverse written scalar (same writes as retail: the 12 rotation/translation floats, w column untouched); retail does it with shufps/mulps on whole rows, ours uses x87 loads and scalar SSE
-007c43e0 - schedule: complete (copy camera matrix, rigid inverse into g_16f8b10, negate column 0, w column 0/0/0/1, projection into g_16f90d0, multiply, transpose, return true); retail keeps the camera copy in movaps registers and ours schedules the xorps negations differently
-007c4940 - schedule: complete (inverse of camera-to-world, projection, swap rows 1 and 2 of the projection, world-to-clip multiply, clip-to-world inverse); retail swaps the rows through movss/mov pairs and keeps a larger frame

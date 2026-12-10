@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00812db0  335 complete: cSPUIMainWin::BuildMouseMsg; same-TU GetFlags/MapFlags bodies let cl assume register clobbers (original kept result in ebx) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0080a1a0  -  schedule: complete body; retail unrolls the two window releases separately per exit

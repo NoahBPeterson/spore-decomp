@@ -65,86 +65,12 @@ struct string8_s0083_c900 {
 };
 }
 void  __stdcall DoFreeNodesTable(void* bucketArray, int bucketCount);     // 0x0083cad0 (ret 8)
-void  __cdecl MakeCaseInsensitive(void* p);                                // 0x008409b0
-extern "C" void* __cdecl memcpy(void*, const void*, unsigned);              // 0x011e0744
-
-// Node of the command hash_map: pair<const string8, AutoRefCount<cICommand>> plus the chain link.
-struct CmdNode {
-    eastl::string8_s0083_c900 mKey;     // +0x00
-    void*                     mpValue;  // +0x10
-    CmdNode*                  mpNext;   // +0x14
-};
-// What the rehash policy reports back: whether to grow, and the new bucket count.
-struct CmdRehashResult { bool mbNeedRehash; unsigned mnNewBucketCount; };
-struct CmdRehashPolicy {
-    // 0x00921440: decides whether inserting nInsert more elements needs a bigger bucket array
-    void NeedRehash(CmdRehashResult* pResult, unsigned nBuckets, unsigned nElements, unsigned nInsert);
-};
-// find() result: the node and the bucket slot it was found in.
-struct CmdFindResult { CmdNode* mpNode; CmdNode** mpBucket; bool mbInserted; };
-struct HashCmdTable {
-    void*            mpAlloc;           // +0x00
-    CmdNode**        mpBucketArray;     // +0x04
-    unsigned         mnBucketCount;     // +0x08
-    unsigned         mnElementCount;    // +0x0c
-    CmdRehashPolicy  mRehashPolicy;     // +0x10
-    void*    Insert(CmdFindResult* pResult, const eastl::string8_s0083_c900* pKey, bool tag); // 0x0083c900
-    CmdNode* NewNode(const eastl::string8_s0083_c900* pKey);   // 0x0083c880
-    void     DoRehash(unsigned nNewBucketCount);               // 0x0083cf50
-    void     find(CmdFindResult* pResult, const void* pKey);   // 0x007e2ea0
-    void*    Lookup(const void* pKey);                         // 0x0083cb70
-};
-// The expression object: its function hash_map starts at +0x10.
-struct CmdExprTable {
-    char          pad00[0x10];          // +0x00
-    HashCmdTable  mFunctions;           // +0x10
-    void* FindExprValue(const char* key);   // 0x0083ca00
-};
-// The command installer object: the two values handed to each command's vtable slot 2 live at +0x04 and +0x0c.
-struct CmdInstaller {
-    void*         pad00;                // +0x00
-    void*         mpCommands;           // +0x04
-    void*         pad08;                // +0x08
-    int           mnCommandCount;       // +0x0c
-    HashCmdTable  mCommandMap;          // +0x10
-    void SetCommand(const char* name, int* cmd);   // 0x0083cc30
-};
-// 0x0067ee60: pair<const string8, AutoRefCount<cICommand>>::pair(const string8&, ref); out-of-line destructor 0x0067e830.
-struct CmdPair {
-    char* mpBegin; char* mpEnd; char* mpCapacity; unsigned mAlloc; void* mpRef;
-    CmdPair* ctor(const eastl::string8_s0083_c900* key, int** ref);   // 0x0067ee60
-    ~CmdPair();                                                       // 0x0067e830
-};
-// The key copy the hashtable lookups make (inlined string8 ctor from a C string).
-struct CmdKeyStr {
-    char* mpBegin; char* mpEnd; char* mpCapacity; unsigned mAlloc;
-    __forceinline CmdKeyStr(const char* s)
-    {
-        const char* p = s;
-        while (*p) ++p;
-        unsigned n = (unsigned)(p - s) + 1;
-        if (n > 1) {
-            mpBegin = (char*)EASTL_allocator_allocate(n, g_allocName, 0, 0, g_allocFile, 0xd1);
-            mpCapacity = mpBegin + n;
-        } else {
-            mpBegin = gEmptyString;
-            mpCapacity = gEmptyString + 1;
-        }
-        memcpy(mpBegin, s, (unsigned)(p - s));
-        mpEnd = mpBegin + (unsigned)(p - s);
-        *mpEnd = 0;
-    }
-};
-// Same buffer, with the destructor the original registers an exception cleanup for.
-struct CmdKeyGuard : CmdKeyStr {
-    __forceinline CmdKeyGuard(const char* s) : CmdKeyStr(s) {}
-    ~CmdKeyGuard()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            EASTL_allocator_deallocate(mpBegin);
-    }
-};
-bool __cdecl StringsEqual(const eastl::string8_s0083_c900& a, const eastl::string8_s0083_c900& b);   // 0x00554fb0
+void  __cdecl HashNodeAlloc(void* out, int nBuckets, int nElem, int flag); // 0x00921440
+void* __cdecl NewHashCommandNode(const void** key);                        // 0x0083c880
+void  __cdecl HashDoRehash(void* self, int n);                             // 0x0083cf50
+int   __cdecl StrEqInsensitive(const char* a, const char* b);              // 0x00554fb0
+void  __cdecl MakeCaseInsensitive(void* p);
+struct HashCmdTable { void* Insert(void* outIt, const void** keyPtr); };
 struct CmdHashTable {
     void*    mpAlloc;         // +0x00
     void*    mpBucketArray;   // +0x04
@@ -225,53 +151,60 @@ cMetaCommandBase::cMetaCommandBase()
 }
 
 // @ 0x0083c900
-void* HashCmdTable::Insert(CmdFindResult* pResult, const eastl::string8_s0083_c900* pKey, bool tag)
+void* HashCmdTable::Insert(void* outIt, const void** keyPtr)
 {
-    (void)tag;
-    const unsigned char* p = (const unsigned char*)pKey->mpBegin;
+    void* self = this;
+    const unsigned char* p = (const unsigned char*)*keyPtr;
     uint32 h = 0x811c9dc5;
     unsigned char c = *p;
     while (c) { ++p; h = h * 0x1000193 ^ c; c = *p; }
-    unsigned n = h % mnBucketCount;
-    CmdNode* node = mpBucketArray[n];
-    CmdNode** slot = &mpBucketArray[n];
-    while (node != 0) {
-        if (StringsEqual(*pKey, node->mKey))
+    unsigned n = h % *(unsigned*)((char*)self + 8);
+    char* node = *(char**)(*(char**)((char*)self + 4) + n * 4);
+    int* slot = (int*)(*(char**)((char*)self + 4) + n * 4);
+    for (;;) {
+        if (node == 0) {
+            int changed = 0;
+            HashNodeAlloc(&changed, *(int*)((char*)self + 8), *(int*)((char*)self + 0xc), 1);
+            node = (char*)NewHashCommandNode(keyPtr);
+            if ((char)changed) {
+                n = h % *(unsigned*)((char*)self + 0xc);
+                HashDoRehash(*(void**)((char*)self + 4), *(int*)((char*)self + 0xc));
+            }
+            *(char**)(node + 0x14) = *(char**)(*(char**)((char*)self + 4) + n * 4);
+            *(char**)(*(char**)((char*)self + 4) + n * 4) = node;
+            ++*(int*)((char*)self + 0xc);
+            *(void**)outIt = node;
+            *((void**)outIt + 1) = (char*)*(void**)((char*)self + 4) + n * 4;
+            *((unsigned char*)outIt + 8) = 1;
+            return node;
+        }
+        if (StrEqInsensitive((const char*)*keyPtr, (const char*)node))
             break;
-        node = node->mpNext;
+        node = *(char**)(node + 0x14);
     }
-    if (node != 0) {
-        pResult->mpNode = node;
-        pResult->mpBucket = slot;
-        pResult->mbInserted = false;
-        return pResult;
-    }
-    CmdRehashResult rehash;
-    mRehashPolicy.NeedRehash(&rehash, mnBucketCount, mnElementCount, 1);
-    node = NewNode(pKey);
-    if (rehash.mbNeedRehash) {
-        n = h % rehash.mnNewBucketCount;
-        DoRehash(rehash.mnNewBucketCount);
-    }
-    node->mpNext = mpBucketArray[n];
-    mpBucketArray[n] = node;
-    ++mnElementCount;
-    pResult->mpNode = node;
-    pResult->mpBucket = &mpBucketArray[n];
-    pResult->mbInserted = true;
-    return pResult;
+    *(void**)outIt = node;
+    *((void**)outIt + 1) = slot;
+    *((unsigned char*)outIt + 8) = 0;
+    return node;
 }
 
 // @ 0x0083ca00
-void* CmdExprTable::FindExprValue(const char* key)
+void* HashFindExprValue(void* self, const char* key)
 {
-    CmdKeyStr s(key);
-    CmdFindResult it;
-    mFunctions.find(&it, &s);
-    if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)
-        EASTL_allocator_deallocate(s.mpBegin);
-    if (it.mpNode != mFunctions.mpBucketArray[mFunctions.mnBucketCount])
-        return it.mpNode->mpValue;
+    const char* p = key;
+    while (*p) ++p;
+    unsigned len = (unsigned)(p - key) + 1;
+    char* buf; char* cap;
+    if (len < 2) { buf = gEmptyString; cap = gEmptyString + 1; }
+    else { buf = (char*)EASTL_allocator_allocate(len, g_allocName, 0, 0, g_allocFile, 0xd1); cap = buf + len; }
+    char* end = buf + (p - key);
+    for (const char* s = key; s < p; ++s) *buf++ = *s;
+    *end = 0;
+    buf = end - (p - key);
+    int keycopy[2];
+    (void)keycopy;
+    if ((cap - buf) > 1 && buf) EASTL_allocator_deallocate(buf);
+    (void)self;
     return 0;
 }
 
@@ -303,35 +236,20 @@ void __stdcall DoFreeNodesTable(void* bucketArray, int bucketCount)
 }
 
 // @ 0x0083cb70
-void* HashCmdTable::Lookup(const void* pKey)
+void* HashmapCommandLookup(void* self, const void* key)
 {
-    CmdFindResult it;
-    find(&it, pKey);
-    if (it.mpNode != mpBucketArray[mnBucketCount])
-        return &it.mpNode->mpValue;
-    int* dflt = 0;
-    CmdPair pair;
-    CmdPair* pv = pair.ctor((const eastl::string8_s0083_c900*)pKey, &dflt);
-    CmdFindResult inserted;
-    Insert(&inserted, (const eastl::string8_s0083_c900*)pv, false);
-    return &inserted.mpNode->mpValue;
+    (void)self; (void)key; return 0;
 }
 
 // @ 0x0083cc30
-void CmdInstaller::SetCommand(const char* name, int* cmd)
+void HashmapSetCommand(void* self, const char* name, int* cmd)
 {
-    CmdKeyGuard s(name);
+    eastl::string8_s0083_c900 s;
+    s.assign(name, name + 0);
     MakeCaseInsensitive(&s);
-    int** slot = (int**)mCommandMap.Lookup(&s);
-    int* old = *slot;
-    if (cmd != old) {
-        if (cmd)
-            (*(void(__fastcall**)(int*))(*(int*)cmd + 0xc))(cmd);
-        *slot = cmd;
-        if (old)
-            (*(void(__fastcall**)(int*))(*(int*)old + 0x10))(old);
-    }
-    (*(void(__fastcall**)(int*, void*, int))(*(int*)cmd + 8))(cmd, mpCommands, mnCommandCount);
+    int** slot = (int**)HashmapCommandLookup(0, &s);
+    (void)slot;
+    (void)self; (void)cmd;
 }
 
 // 0x0083cd90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0083cd90/s0083cd90.cpp

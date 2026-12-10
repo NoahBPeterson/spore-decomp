@@ -191,6 +191,7 @@ extern int  __cdecl eastlCompare(const char*, const char*, unsigned n);  // 0x00
 extern bool __cdecl StringLess(const void*, const void*);               // 0x00812210
 extern void __cdecl RangeInitialize(void* self, unsigned n);           // 0x00475ab0
 extern void __cdecl DoInsertValueC(void* dst, const void* src, unsigned n);  // 0x011e0744
+extern void __cdecl FormatResize(void* self, unsigned n);  // 0xb20610
 extern void* __cdecl FUN_00920090();               // 0x00920090
 extern unsigned g_InstanceIDGen;                   // 0x0167be28
 #pragma intrinsic(memset, memmove, memcpy)
@@ -280,8 +281,7 @@ struct ByteString {
     void  __thiscall allocate(unsigned n);            // 0xb1ffd0
     void  __thiscall changeCapacity(unsigned n);      // 0xb230b0
     ByteString& __thiscall append(unsigned n, unsigned char c);     // 0xb1ff30
-    __declspec(noinline) void __thiscall resize(unsigned n);   // 0xb20610
-    ByteString& __thiscall AppendFormatV(const char* fmt, char* args);   // 0xb20aa0
+    void  __thiscall resize(unsigned n);              // 0xb20610
     void  Assign(const char* s);                      // 0x006a4380
     void  Assign(const char* b, const char* e);       // 0x00454cb0
 };
@@ -406,7 +406,7 @@ struct String4 {
     void* ctor(void* a, void* b);   // 0xb209f0
 };
 struct NodeDtor { void D(); };   // 0x00a21bf0
-extern int __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, char* args);  // 0x00938400
+extern int __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, va_list args);  // 0x00938400
 #define VA_START(ap, v) ((ap) = (va_list)((char*)&(v) + sizeof(v)))
 struct StringC {
     void* ctor(void* a);   // 0xb20b90
@@ -433,13 +433,11 @@ struct StringAlloc {
         *mpEnd = 0;
     }
 };
-struct cNoun;
-struct NounList {                   // list of ARC<cNoun>, sentinel at the manager's +0x10c
-    void Remove(cNoun** key);       // 0x00b2bf40: erases every node holding *key
-};
+struct cDamageDisplay;
 struct cGameNounManager_s00b1_fd50 {
     char pad[0x10c];
-    NounList mPending;               // +0x10c
+    cDamageDisplay* mDamageDisplay;  // +0x10c
+    char* mListHead;                 // +0x110
     void* CreateNoun(unsigned id);   // 0xb20c60
     void  PostRemove(void* n);       // 0xb20d30
     void* CreateDebugNoun(unsigned a, void* b);  // 0xb20e40
@@ -578,21 +576,10 @@ virtual void v6();
 virtual void v7();
     virtual int GetType();           // 8  (+0x20)
     virtual bool Init(void* desc, void* a, void* b); // 9 (+0x24)
-virtual void v10();
-    virtual bool IsRemoved();        // 11 (+0x2c)
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-    virtual void OnRemoved();        // 17 (+0x44)
     char pad04[8];
     ListNode node;                   // +0x0c
     char pad14[0xc];
     bool removed;                    // +0x20
-    bool mDead;                      // +0x21
-    char pad22[0xa];
-    cNoun* mpOwnerRef;               // +0x2c
     static cNoun* FromNode(ListNode* n) { return n ? (cNoun*)((char*)n - 0xc) : 0; }
 };
 struct NounVec {
@@ -683,32 +670,6 @@ virtual void v12();
 virtual void v13();
     virtual void SetA(void* a);       // 14 (0x38)
     virtual void SetB(void* b);       // 15 (0x3c)
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v40();
-    virtual void Detach();            // 41 (0xa4)
     char pad04[0x54];
     unsigned f58;                     // +0x58
     char pad5c[0x15];
@@ -871,7 +832,7 @@ struct PInfo { int pad; unsigned f4; char pad8[0x68]; char data[1]; };  // data 
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
 struct UIMessage {
     void __thiscall Destruct();   // 0x00421cf0
-    void** vptr; int rc; int d0; int padc; void* d1; int pad14[7]; int id; int pad34; int flags;
+    void** vptr; int rc; int d0; int padc; void* d1; char pad14[0x1c]; int id; char pad34[4]; int flags;
 };
 struct MsgServer {
 virtual void s0();
@@ -1795,6 +1756,7 @@ class cOrderRegistry {
 public:
     void FUN_00b1aba0(void* pName, const void* pValue, uint32_t nId);   // 0x00b1aba0
     void FUN_00b23020(void* pName, void* pValue, uint32_t nId);         // 0x00b23020
+    void FUN_00b23c60(uint32_t nId, const char* pName);                 // 0x00b23c60
 };
 cOrderRegistry g_orderRegistryA;                // 0x01568530
 cOrderRegistry g_orderRegistryB;                // 0x01568568
@@ -2494,34 +2456,6 @@ SmallObj* __stdcall AllocSmallObj(SmallObj* src)
     return p;
 }
 
-// @ 0x00b20aa0
-ByteString& __thiscall ByteString::AppendFormatV(const char* fmt, char* args)
-{
-    unsigned len = (unsigned)(mpEnd - mpBegin);
-    unsigned room = (mpBegin == &gEmptyChar) ? 0 : (unsigned)(mpCapacity - mpEnd);
-    int n = Vsnprintf8(mpEnd, room, fmt, args);                        // 0x00938400
-    if (n < (int)(mpCapacity - mpEnd)) {
-        if (n < 0) {
-            unsigned chosen = len * 2;
-            if (chosen <= 7)
-                chosen = 7;
-            while (chosen < 1000000) {
-                resize(chosen);                                          // 0x00b20610
-                n = Vsnprintf8(mpBegin + len, chosen - len + 1, fmt, args);
-                chosen *= 2;
-                if (n >= 0)
-                    break;
-            }
-        }
-    } else {
-        resize(n + len);                                                 // 0x00b20610
-        n = Vsnprintf8(mpBegin + len, n + 1, fmt, args);
-    }
-    if (n >= 0)
-        mpEnd = mpBegin + n + len;
-    return *this;
-}
-
 // @ 0x00b20610
 void __thiscall ByteString::resize(unsigned n)
 {
@@ -2675,6 +2609,38 @@ void __stdcall FreeBucketNodes(void** buckets, uint n)
     }
 }
 
+// @ 0x00b20aa0
+void* __cdecl FormatAppend(void* self, const char* fmt, ...)
+{
+    va_list args;
+    int base = *(int*)((char*)self + 4);
+    int iVar3 = base - *(int*)self;
+    int cap = *(int*)self == (int)&gEmptyChar ? 0
+              : *(int*)((char*)self + 8) - base;
+    VA_START(args, fmt);
+    int n = Vsnprintf8((char*)base, (unsigned)cap, fmt, args);
+    if (n < *(int*)((char*)self + 8) - *(int*)((char*)self + 4)) {
+        if (n < 0) {
+            uint grow = 7;
+            uint cur = (uint)((*(int*)((char*)self + 4) - *(int*)self) * 2);
+            uint chosen = cur < 8 ? grow : cur;
+            for (;;) {
+                if (chosen >= 0xf4240) break;
+                FormatResize(self, chosen);
+                n = Vsnprintf8((char*)(*(int*)self + iVar3),
+                               (chosen - (uint)iVar3) + 1, fmt, args);
+                chosen *= 2;
+                if (n >= 0) break;
+            }
+        }
+    } else {
+        FormatResize(self, (unsigned)(n + iVar3));
+        n = Vsnprintf8((char*)(*(int*)self + iVar3), (unsigned)(n + 1), fmt, args);
+    }
+    if (n >= 0) *(int*)((char*)self + 4) = *(int*)self + n + iVar3;
+    return self;
+}
+
 // @ 0x00b20b90
 void* __thiscall StringC::ctor(void* a)
 {
@@ -2739,84 +2705,14 @@ SP::cGameData* SP::cGameNounManager::CreateNoun(EA::COM::ClassId id)
 // @ 0x00b20d30
 void __thiscall cGameNounManager_s00b1_fd50::PostRemove(void* p)
 {
-    cNoun* pNoun = (cNoun*)p;
-    if (pNoun == 0 || pNoun->IsRemoved())
-        return;
-    pNoun->GetType();
-    struct FullUIMessage : UIMessage { int pad3c; } msg;   // the retail message is 0x40 bytes
-    msg.id = 0;
-    msg.rc = 0;
-    msg.vptr = vtbl_UIMessageBase;
-    msg.vptr = vtbl_UIMessage;
-    msg.flags = 0;
-    msg.d0 = 4;
-    msg.d1 = pNoun;
-    GetMessageServer()->Post(0x1a0219e, &msg, 0);
-    msg.Destruct();
-    pNoun->OnRemoved();
-    cNounData* pData = (cNounData*)pNoun->Cast(0x1186577);
-    if (pData)
-        pData->Detach();
-    pNoun->mDead = true;
-    cNoun* pRef = pNoun->mpOwnerRef;
-    if (pRef) {
-        pNoun->mpOwnerRef = 0;
-        pRef->Release();
-    }
-    pNoun->AddRef();
-    mPending.Remove((cNoun**)&p);
-    pNoun->Release();
-    if (pNoun->node.next != 0 || pNoun->node.prev != 0) {
-        ListNode* pNext = pNoun->node.next;
-        ListNode* pPrev = pNoun->node.prev;
-        pPrev->next = pNext;
-        pNext->prev = pPrev;
-        pNoun->node.next = 0;
-        pNoun->node.prev = 0;
-        pNoun->Release();
-    }
+    (void)p;
 }
-
-struct DebugVec3 { float x, y, z; };
-struct DebugPlanetModel {
-    DebugVec3* DirectionToSurfacePosition(DebugVec3* pOut, const DebugVec3* pDir);   // 0x00b815a0
-    void BuildSurfaceOrientation(float* pOut, const DebugVec3* pPos);                // 0x00b7f190
-};
-extern DebugPlanetModel* __cdecl GetDebugPlanetModel();   // 0x00b3d350
-struct DebugLocation {                  // the noun's embedded location object, +0x34
-    virtual void l0(); virtual void l1(); virtual void l2(); virtual void l3(); virtual void l4();
-    virtual void l5(); virtual void l6(); virtual void l7(); virtual void l8(); virtual void l9(); virtual void l10();
-    virtual const DebugVec3* GetPosition();                 // 11 (+0x2c)
-    virtual void l12(); virtual void l13();
-    virtual void SetPosition(const DebugVec3* pPos);        // 14 (+0x38)
-    virtual void SetOrientation(const float* pQuat);        // 15 (+0x3c)
-};
-struct DebugNoun {
-    char pad00[0x34];
-    DebugLocation mLocation;            // +0x34
-    char pad38[0x128 - 0x38];
-    IRefCount* mpRef;                   // +0x128
-    void Finish();                      // 0x00c2e4e0
-};
 
 // @ 0x00b20e40
 void* __thiscall cGameNounManager_s00b1_fd50::CreateDebugNoun(unsigned a, void* b)
 {
-    DebugNoun* pNoun = (DebugNoun*)CreateNoun(0x52aa6122);
-    DebugVec3 position;
-    float orientation[4];
-    pNoun->mLocation.SetPosition(GetDebugPlanetModel()->DirectionToSurfacePosition(&position, (const DebugVec3*)a));
-    GetDebugPlanetModel()->BuildSurfaceOrientation(orientation, pNoun->mLocation.GetPosition());
-    pNoun->mLocation.SetOrientation(orientation);
-    IRefCount* pNew = (IRefCount*)b;
-    IRefCount* pOld = pNoun->mpRef;
-    if (pNew != pOld) {
-        if (pNew) pNew->AddRef();
-        pNoun->mpRef = pNew;
-        if (pOld) pOld->Release();
-    }
-    pNoun->Finish();
-    return pNoun;
+    (void)a; (void)b;
+    return 0;
 }
 
 // @ 0x00b21490
@@ -3643,7 +3539,7 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
 }
 
 // @ 0x00b23c60
-void FUN_00b23c60(uint32_t nId, const char* pName)
+void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
 {
     cNamedString nameA;
     nameA.mpBegin = 0;
@@ -3658,7 +3554,7 @@ void FUN_00b23c60(uint32_t nId, const char* pName)
     if (nLen + 1 > 1)
     {
         nameA.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
-                                                 gAllocatorName, 0xd1);
+                                                 "EASTL/allocator.h", 0xd1);
         pEndAlloc = nameA.mpBegin + nLen + 1;
     }
     else
@@ -3680,7 +3576,7 @@ void FUN_00b23c60(uint32_t nId, const char* pName)
     if (nCopyLen + 1 > 1)
     {
         nameB.mpBegin = (uint8_t*)EASTL_allocate(nCopyLen + 1, "Simulator", 0, 0,
-                                                 gAllocatorName, 0xd1);
+                                                 "EASTL/allocator.h", 0xd1);
         nameB.mpEndAlloc = nameB.mpBegin + nCopyLen + 1;
     }
     else
@@ -3706,7 +3602,7 @@ void FUN_00b23c60(uint32_t nId, const char* pName)
     if (nLen + 1 > 1)
     {
         nameC.mpBegin = (uint8_t*)EASTL_allocate(nLen + 1, "Simulator", 0, 0,
-                                                 gAllocatorName, 0xd1);
+                                                 "EASTL/allocator.h", 0xd1);
         nameC.mpEndAlloc = nameC.mpBegin + nLen + 1;
     }
     else
@@ -4128,72 +4024,30 @@ cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const cSPVector3_s00
     }
     return 0;
 }
-// the nouns copied out of the list (each held with a reference) before they are removed
-struct NounSnapshot : NounVec {
-    NounSnapshot() { begin = 0; end = 0; cap = 0; }
-    ~NounSnapshot()
-    {
-        for (cNoun** p = begin; p < end; ++p)
-            if (*p) (*p)->Release();
-        if (begin && ((int*)begin)[-1])
-            operator_delete__(begin);
-    }
-};
-
 // @ 0x00b26320
 void cGameNounManager_s00b2_5c30::FUN_00b26320()
 {
-    struct FullUIMessage : UIMessage { int pad3c; } msg;   // the retail message is 0x40 bytes
-    msg.id = 0;
-    msg.rc = 0;
-    msg.vptr = vtbl_UIMessageBase;
-    msg.vptr = vtbl_UIMessage;
-    msg.flags = 0;
-    msg.d0 = 0;
-    GetMessageServer()->Post(0x1a0219e, &msg, 0);
-    FUN_00b25fe0();
-    Flush();
-    mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
     if (mpPlayer.mpObject != 0) {
         RemoveNoun((cGameData_s00b2_5c30*)mpPlayer.mpObject);
         ProcessPending();
         mpPlayer.Reset();
     }
-    ListNode* pAnchor = (ListNode*)&mNounListNext;
-    for (ListNode* pNode = pAnchor->next; pNode != pAnchor; pNode = pNode->next) {}   // size of the noun list, unused
+    FUN_00b25fe0();
+    Flush();
+    mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
     ValidateClassSets();
-    {
-    NounSnapshot nouns;
-    cNoun* pLast = cNoun::FromNode(pAnchor);
-    for (cNoun* pNoun = cNoun::FromNode(pAnchor->next); pNoun != pLast; pNoun = cNoun::FromNode(pNoun->node.next)) {
-        ARC<cNoun> ref(pNoun);
-        nouns.push_back(ref);
-    }
-    int nCount = nouns.end - nouns.begin;
-    for (int i = 0; i < nCount; i++)
-        RemoveNoun((cGameData_s00b2_5c30*)nouns.begin[i]);
     mPlanetaryContextPoliticalMap.mTree.clear();
     mAvatar.Reset();
     mAvatarHerd.Reset();
-    int nPosse = mPosseMembers.mpEnd - mPosseMembers.mpBegin;
-    for (int i = 0; i < nPosse; i++)
-        mPosseMembers.mpBegin[i]->ClearPosseMemberFlag();    // clears bit 0x100 at +0xb58
-    ((NounVec*)&mPosseMembers)->erase((cNoun**)mPosseMembers.mpBegin, (cNoun**)mPosseMembers.mpEnd);
+    for (cGameData_s00b2_5c30** pp = mPosseMembers.mpBegin; pp != mPosseMembers.mpEnd; ++pp)
+        (*pp)->ClearPosseMemberFlag();                       // clears bit 0x100 at +0xb58
+    mPosseMembers.mpEnd = mPosseMembers.mpBegin;
     mPlayerTribe.Reset();
     mpPlayer.Reset();
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
-    }
-    msg.vptr = vtbl_UIMessage;
-    for (int i = 0; i < 32; i++) {                           // the message destructor, inline: release every slot the mask marks
-        if (msg.flags & (1 << i)) {
-            IRefCount* pRef = ((IRefCount**)&msg)[2 + i * 2];
-            if (pRef)
-                pRef->Release();
-        }
-    }
 }
 
 // @ 0x00b26600

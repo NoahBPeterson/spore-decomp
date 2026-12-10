@@ -15,10 +15,9 @@ extern void *operator_new__(void *, int, unsigned int);
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s00795ec0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int gPoseExtraHandle;        // 0x01634370
-int gPoseExtraArg;           // 0x01634374
-typedef int (*BoneCallback)(...);
-BoneCallback gBoneCallback;  // 0x01634378 called for each bone the filter selects
+int DAT_01634370;
+int DAT_01634374;
+int DAT_01634378;
 int gBoneCallbackUserData;
 int gBoneCallbackFilter;
 float gPoseTransform[16];
@@ -32,16 +31,24 @@ struct StubHandle {
 
 // ---- items of slice s00796910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int FUN_011fda50(...);
+extern int (*DAT_01634378_s0079_6910)(...);
 typedef float* (__thiscall* FrameAtProc)(void*, unsigned int);
 // ---- items of slice s00796910 end
 
 // ---- items of slice s00796ed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern int (*DAT_01634378_s0079_6ed0)(...);
 // ---- items of slice s00796ed0 end
 
 // ---- items of slice s00797a20 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern int (*DAT_01634378_s0079_7a20)(...);
 // ---- items of slice s00797a20 end
 
 // ---- items of slice s00798d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern int DAT_01634370;
+extern int DAT_01634374;
+extern void __cdecl FUN_00796910(int *, int *, int, int, float *, char *);
+extern void __cdecl FUN_00796ed0();
+extern void __cdecl FUN_00797a20(int *, int *, int, int, float *, char *, int, int);
 extern int V_13ebc60;
 extern int V_140f558;
 extern int V_140f560;
@@ -54,6 +61,7 @@ extern "C" const char g_013eb8a4[];
 extern "C" const char g_013ebb38[];
 extern void __cdecl FUN_00c2e4e0();   // 0x00c2e4e0 default transform-notify callback
 #define ABS(x) fabs(x)
+extern int (*DAT_01634378_s0079_8d30)(...);
 struct VObj { virtual void f0(); virtual void f1(int); };
 struct AllocThing {
     uint16_t* mpBegin;
@@ -758,7 +766,7 @@ int *__fastcall FUN_007965c0(int *pPose)
     p[26] = 1.0f;
     pPose[0x20] = 0;
     pPose[0x21] = 0;
-    pPose[0x22] = (int)&FUN_00c2e4e0;
+    pPose[0x22] = 0xc2e4e0;
     pPose[0x23] = 0;
     pPose[0x24] = 0;
     *(char *)(pPose + 0x25) = 0;
@@ -769,17 +777,17 @@ int *__fastcall FUN_007965c0(int *pPose)
 void FUN_00796650(StubHandle *pHandle)
 {
     if (pHandle != 0) {
-        gPoseExtraHandle = pHandle->Method(&gPoseExtraArg);
+        DAT_01634370 = pHandle->Method(&DAT_01634374);
         return;
     }
-    gPoseExtraHandle = 0;
+    DAT_01634370 = 0;
     return;
 }
 
 // @ 0x00796680
 void FUN_00796680(int callback, int userData, int filterId)
 {
-    gBoneCallback = (BoneCallback)callback;
+    DAT_01634378 = callback;
     gBoneCallbackUserData = userData;
     gBoneCallbackFilter = filterId;
     return;
@@ -927,7 +935,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
     boneByteOffset = 0;
     pStackTop = matStack + 75;
     do {
-      float *pBone = ((CtlFrames79*)pPose)->FrameAt(boneIndex);
+      float *pBone = ((FrameAtProc)FUN_011fda50)((void*)pPose, boneIndex);
       float qx = sqrt2Vec[0] * pBone[0];
       float qy = sqrt2Vec[1] * pBone[1];
       float qz = sqrt2Vec[2] * pBone[2];
@@ -969,7 +977,7 @@ int FUN_00796910(int *pBindMats,int *pBoneInfo,int pPose,int *ppOut,float *pRoot
                     curMat[15] * oneVec[3];
       boneFlags = *(int *)(pBoneInfo[2] + boneIndex * 4);
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == boneFlags)) {
-        (*gBoneCallback)(boneFlags,&boneMat[0],0,gBoneCallbackUserData);
+        (*DAT_01634378_s0079_6910)(boneFlags,&boneMat[0],0,gBoneCallbackUserData);
       }
       float *pBind = (float *)(*pBindMats + boneByteOffset);
       float b00 = pBind[0];
@@ -1422,7 +1430,8 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
     baseMatrixOffset = 0;
     pMatrixStackTop = cacheMatrix.data;
     do {
-      pFrame = ((CtlFrames79*)pAnimFrames)->FrameAt(boneIndex);
+      typedef float *(__thiscall *FrameAtFn)(void *, unsigned int);
+      pFrame = ((FrameAtFn)FUN_011fda50)((void *)pAnimFrames, boneIndex);
       frameScaleX = pFrame[7];
       frameScaleY = pFrame[8];
       frameScaleZ = pFrame[9];
@@ -1515,7 +1524,7 @@ int FUN_00796ed0(int *pBaseMatrices,int *pBoneData,int pAnimFrames,int *ppOutput
       iBoneInfo = *(int *)(pBoneData[2] + boneIndex * 4);
       rotRowB3 = rotRowB2;
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == iBoneInfo)) {
-        (*gBoneCallback)(iBoneInfo,&worldMat0,&frameScaleX,gBoneCallbackUserData);
+        (*DAT_01634378_s0079_6ed0)(iBoneInfo,&worldMat0,&frameScaleX,gBoneCallbackUserData);
       }
       pFrame = (float *)(*pBaseMatrices + baseMatrixOffset);
       xRow0 = *pFrame;
@@ -2050,7 +2059,7 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
     matrixStack = matrixStackBuf;
     do {
       if (*(int *)(pJob + 0x10) == 0x30) {
-        nextScaleStack = ((CtlFrames79*)pJob)->FrameAt(itemIndex);
+        nextScaleStack = (float *)FUN_011fda50(itemIndex);
         srcQuatX = *nextScaleStack;
         srcQuatY = nextScaleStack[1];
         srcQuatZ = nextScaleStack[2];
@@ -2065,7 +2074,7 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
         boneXformExtraB = nextScaleStack[0xb];
       }
       else {
-        nextScaleStack = ((CtlFrames79*)pJob)->FrameAt(itemIndex);
+        nextScaleStack = (float *)FUN_011fda50(itemIndex);
         srcQuatX = *nextScaleStack;
         srcQuatY = nextScaleStack[1];
         srcQuatZ = nextScaleStack[2];
@@ -2344,7 +2353,7 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
       scaleCopyZ = boneXformScaleZ;
       crossVecW = crossVecZ;
       if ((gBoneCallbackFilter == -1) || (gBoneCallbackFilter == tableEntry)) {
-        (*gBoneCallback)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
+        (*DAT_01634378_s0079_7a20)(tableEntry,&boneWorldM00,&boneXformScaleX,gBoneCallbackUserData);
       }
       nextScaleStack = (float *)(*pPoseBase + poseByteOffset);
       srcQuatX = nextScaleStack[6];
@@ -2567,31 +2576,30 @@ int FUN_00797a20(int *pPoseBase,int *pItemTables,int pJob,int *pOutput,float *pR
 void FUN_00798d30(int pPoseOverride, int *pJob)
 {
     int pSkeleton;
-    float *pExtraMatrix;
+    char *pExtraMatrix;
 
     if (pPoseOverride == 0) {
         pPoseOverride = pJob[2];
     }
-    pExtraMatrix = (float *)0x0;
+    pExtraMatrix = (char *)0x0;
     if (gHasExtraPoseTransform != 0) {
-        pExtraMatrix = gExtraPoseTransform;
+        pExtraMatrix = (char *)gExtraPoseTransform;
     }
     pSkeleton = *pJob;
-    if (gPoseExtraHandle == 0) {
+    if (DAT_01634370 == 0) {
         if (*(int *)(pSkeleton + 0x10) == 0x30) {
-            FUN_00796ed0((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
-                         gPoseTransform, pExtraMatrix);
+            FUN_00796ed0();
         } else {
-            FUN_00796910((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
+            FUN_00796910((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
                          gPoseTransform, pExtraMatrix);
         }
     } else {
-        FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
-                     gPoseTransform, pExtraMatrix, gPoseExtraHandle);
+        FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, pPoseOverride,
+                     gPoseTransform, pExtraMatrix, DAT_01634370, DAT_01634374);
     }
     gHasExtraPoseTransform = 0;
-    gPoseExtraHandle = 0;
-    gPoseExtraArg = 0;
+    DAT_01634370 = 0;
+    DAT_01634374 = 0;
     gBoneCallbackUserData = 0;
     gBoneCallbackFilter = 0;
     gPoseTransform[0] = 1.0f;
@@ -2610,7 +2618,7 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
     gPoseTransform[13] = 0.0f;
     gPoseTransform[14] = 0.0f;
     gPoseTransform[15] = 0.0f;
-    gBoneCallback = (BoneCallback)&FUN_00c2e4e0;
+    DAT_01634378_s0079_8d30 = (int (*)(...)) & FUN_00c2e4e0;
     return;
 }
 

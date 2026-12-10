@@ -5,4 +5,3 @@
 00d081f0 139 equivalence WEAK flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d082a0 451 equivalence UNSUPPORTED (only 0/400 inputs valid) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00d084d0 809 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast difftest WEAK (291 valid inputs); complete community-editor property-row fill (request type dispatch: 0x42bf8c1d/0x2b885df4 and 0x4d863c8b return 1, 0xfcafd26/default return 2, 0x142462a/0x81c74dbc/0x8bfac054 fill both CString labels plus a colour pair); MSVC drops the dead null-property release branch and shares the release/return epilogues, changing the switch layout (size 976 vs 1106) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-00d07470 8 regalloc: complete body (cities count for this owner, explored max, two label writes); retail spills the count and reloads this into ebx, ours keeps the count in ebx; frame 0x4c vs 0x50

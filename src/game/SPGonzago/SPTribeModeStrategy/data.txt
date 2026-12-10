@@ -1,8 +1,3 @@
 0169b054 gpSimSingleton
 0169b2c8 gpTribeModeObject
 0169b2cc gDefaultOrigin
-0169b2c8 SP::gpTribeModeStrategy
-0169b2c8 gSurfaceCellList
-0169b378 gDefaultRotation
-01485720 gModelScale
-01581268 gMinTribeRadius

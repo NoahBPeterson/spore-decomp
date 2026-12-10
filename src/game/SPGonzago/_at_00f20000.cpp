@@ -400,7 +400,6 @@ struct World {
     float k204;                          // +0x204 scale
 };
 struct Node48 { char pad[0x48]; int v48; };
-struct Node24 { char pad[0x24]; int v24; };
 void* __cdecl FUN_00f20de0(float* out, V4* self) {
     Ctx*    c  = (Ctx*)self->q();
     World*  w  = (World*)c->getWorld();
@@ -524,8 +523,6 @@ extern "C" unsigned int DAT_016c8328;      // 0x016c8328  component key (data)
 extern "C" unsigned int DAT_016c83a4;      // key
 extern "C" unsigned int DAT_016c83b0;      // key
 extern "C" unsigned int DAT_016c83b4;      // key
-extern "C" unsigned int DAT_016c83c0;      // key
-extern "C" unsigned int DAT_016c83c8;      // key
 extern "C" unsigned int DAT_016c83d0;      // key
 extern "C" unsigned int DAT_018c88e4;      // noun type id
 extern "C" char         DAT_0148c398[];    // "EP1_powerup_spawnerReincarnate"
@@ -840,7 +837,6 @@ struct AssetThing {                                     // object returned by 0x
   unsigned mPad00[0x11];                                // +0x00
   void*    mpValue;                                     // +0x44
   bool GetKey(void* p, UintArray* pKey);                // 0x005f8a10
-  bool GetMappedKey(const UintArray* pKey, UintArray* pOut); // 0x005f8a70
 };
 #define PV(n) virtual void pv##n();
 struct InnerCheck {
@@ -892,7 +888,6 @@ struct DataObj {
 };
 struct PtrVec { bool Contains(void* p); };
 struct CString { int GetText(); };
-namespace SP { struct cString_s006b_47a0 { const unsigned short* GetText(); }; }   // 0x006b55c0
 struct Mgr6a3dd0 { void Do(); };
 struct Mgrf37690 { void Do(void* p); };
 struct Mgr71 { int* Find(void* a); };
@@ -921,8 +916,6 @@ struct Tray26360 {
   int f28;
   int fn26360();
   int fn26380();
-  char fn263b0(Tray26360* other);          // 0x00f263b0 text equals other's text
-  char fn26440(const wchar_t* text);       // 0x00f26440 text equals a wide string
 };
 // ---- items of slice s00f25a40 end
 
@@ -1479,26 +1472,25 @@ void __cdecl FUN_00f21080(V0c* self, void** vec, void* arg3, float r, float scal
     } while (i < n);
 }
 
-struct UIEntry;
-void __cdecl FUN_00f20940(UIEntry* pEntry);                        // 0x00f20940
 // @ 0x00f211f0
 void __cdecl FUN_00f211f0(int* self)
 {
     V2cC* r = (V2cC*)((V4*)self)->q();
     if (r->q() != 0) return;
     Ctx*   c = (Ctx*)((V4*)self)->q();
-    Node24* n = (Node24*)c->getNode();
-    if (n->v24 == 0) {
+    Node48* n = (Node48*)c->getNode();
+    if (n->v48 == 0) {
         int tmp[3];
-        FUN_00f20be0(tmp, (V24*)self[6], (int)DAT_016c83c8, 0, 0, 0);
+        FUN_00f20be0(tmp, (V24*)self[6], 0x016c83c8, 0, 0, 0);
         self[2] = tmp[0];
         self[3] = tmp[1];
         self[4] = tmp[2];
     }
-    void* sv = ((V8*)self)->q();
-    ((void (__thiscall*)(void*, int*))(*(void***)sv)[0x94 / 4])(sv, &self[2]);
-    float f = sub_getprop_f((void*)self[6], (int)DAT_016c83c0, 0.0f);
-    FUN_00f20350((IVObj*)((V4*)self)->q(), f, FUN_00f20940);
+    V8* sv = (V8*)((V4*)self)->q();
+    (void)sv;
+    float f = sub_getprop_f((void*)self[6], 0x016c83c0, 0.0f);
+    void* res = ((V4F*)self)->q(f, (void*)0x00f20940);
+    sub_f20350(res);
 }
 
 // @ 0x00f212c0
@@ -2605,87 +2597,16 @@ bool fn259b0(int* p, void** out)
 }
 
 // @ 0x00f25a40
-bool fn25a40(void* arg, int* out)
-{
-  int* p = (int*)arg;
-  AssetThing* mgr = (AssetThing*)sub_005f7930();
-  if (mgr && *out != 0) {
-    UintArray mapped;
-    mapped.m00 = 0; mapped.m04 = 0; mapped.m08 = 0;
-    UintArray key;
-    key.Self();
-    key.m00 = *out;
-    key.m04 = p[2];
-    key.m08 = p[0];
-    if (mgr->GetMappedKey(&key, &mapped)) {
-      p[0] = mapped.m00;
-      p[1] = mapped.m04;
-      p[2] = mapped.m08;
-    }
-  }
-  *out = 0;
-  return true;
-}
+int fn25a40(void* a, int* out)
+{ (void)a; if (out) *out = 0; return 1; }
 
 // @ 0x00f25af0
-extern "C" void* __cdecl SP_GetSaveArea(unsigned int);     // 0x006b1f90
-struct SaveAreaDb {
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
-  virtual char HasResource(const int* key, int a, int b, int c, int d, int e);  // +0x34
-};
-char __fastcall fn25af0(void* self)
-{
-  int* p = (int*)self;
-  if (*(char*)((char*)self + 0x2c2c) == 0) return 0;
-  struct K3 { int a, b, c; };
-  K3 k = *(K3*)(p + 2);
-  k.b = 0x106dc9f7;
-  int* key = &k.a;
-  char found = 0;
-  SaveAreaDb* db = (SaveAreaDb*)SP_GetSaveArea(0x11ac19c);
-  if (db->HasResource(key, 0, 1, 6, 1, 0)) found = 1;
-  return (found == 0) ? 1 : 0;
-}
+char fn25af0(void* self)
+{ (void)self; return 0; }
 
 // @ 0x00f25d80
-namespace EA { namespace IO {
-class IStream_s0093_a9d0;
-bool WriteUint32(IStream_s0093_a9d0* s, const unsigned int* p, unsigned int count, int endian);  // 0x0093aa70
-} }
-struct StreamHolder {                           // object whose +0x20 slot returns an object whose +0x18 slot returns the stream
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
-  virtual struct StreamHolder* v20();           // +0x20
-};
-struct StreamAccess {
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
-  virtual EA::IO::IStream_s0093_a9d0* v18();               // +0x18
-};
-struct SerializerHolder {
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
-  virtual void End();                           // +0x1c
-  virtual StreamAccess* GetStreamAccess();      // +0x20
-};
-template <class T> struct PodVec { T* mBegin; T* mEnd; T* mCap; };
-char fn25d80(void* a, void* b)
-{
-  SerializerHolder* s = (SerializerHolder*)a;
-  const unsigned int* data = (const unsigned int*)b;
-  unsigned int scratch;
-  unsigned int* pv = &scratch;
-  int n = 4;
-  *pv = n;
-  EA::IO::IStream_s0093_a9d0* st = s->GetStreamAccess()->v18();
-  EA::IO::WriteUint32(st, pv, 1, 0);
-  do {
-    unsigned int x = *data;
-    st = s->GetStreamAccess()->v18();
-    *pv = x;
-    EA::IO::WriteUint32(st, pv, 1, 0);
-    ++data;
-    --n;
-  } while (n != 0);
-  return 1;
-}
+int fn25d80(void* a, void* b)
+{ (void)a; (void)b; return 1; }
 
 // @ 0x00f25ed0
 char DataObj::fn25ed0()
@@ -2735,35 +2656,9 @@ bool DataObj::fn25f60()
 int fn25f80()
 { return 0; }
 
-struct SlotKey {                                // 0x20 bytes, default: zeros, three -1 words, flag clear
-  int a0, a1, a2, a3;
-  int b0, b1, b2;
-  char flag;
-  SlotKey() : a0(0), a1(0), a2(0), a3(0), b0(-1), b1(-1), b2(-1), flag(0) {}
-};
-struct SlotElem {                               // 0x27e8-byte element
-  unsigned char pad0[0x2c];
-  int stateA;                                   // +0x2c
-  SlotKey keyA;                                 // +0x30
-  int stateB;                                   // +0x50
-  int pad54;
-  SlotKey keyB;                                 // +0x58
-  unsigned char pad78[0x27e8 - 0x78];
-};
-struct SlotOwner {
-  unsigned char pad[0x2bf4];
-  SlotElem* mBegin;                             // +0x2bf4
-  SlotElem* mEnd;                               // +0x2bf8
-};
 // @ 0x00f26230
-void __fastcall fn26230(void* self)
-{
-  SlotOwner* o = (SlotOwner*)self;
-  for (SlotElem* e = o->mBegin; e != o->mEnd; ++e) {
-    if (e->stateA != 2) e->keyA = SlotKey();
-    if (e->stateB != 2) e->keyB = SlotKey();
-  }
-}
+void fn26230(void* self)
+{ (void)self; }
 
 // @ 0x00f262e0
 bool Tray262e0::fn262e0()
@@ -2806,25 +2701,13 @@ int Tray26360::fn26380()
   return (f18 - f14) >> 1;
 }
 
-static inline const wchar_t* TrayText(Tray26360* t)
-{
-  if (t->f28 != 0 && t->f24 != 0)
-    return (const wchar_t*)((SP::cString_s006b_47a0*)t)->GetText();
-  return (const wchar_t*)t->f14;
-}
-
 // @ 0x00f263b0
-char Tray26360::fn263b0(Tray26360* other)
-{
-  const wchar_t* otherText = TrayText(other);
-  return wcscmp(TrayText(this), otherText) == 0;
-}
+char fn263b0(void* self, void* other)
+{ (void)self; (void)other; return 0; }
 
 // @ 0x00f26440
-char Tray26360::fn26440(const wchar_t* text)
-{
-  return wcscmp(TrayText(this), text) == 0;
-}
+char fn26440(void* self, void* other)
+{ (void)self; (void)other; return 0; }
 
 // @ 0x00f264b0
 float fn264b0(void* a)
@@ -2835,38 +2718,9 @@ float fn264b0(void* a)
   return 0.0f;
 }
 
-struct RowEntry188 {                            // 0x188 bytes
-  int kind;                                     // +0x00
-  int key;                                      // +0x04
-  unsigned char pad08[0x188 - 8];
-};
-struct Row534 {                                 // 0x534 bytes
-  unsigned char pad00[0x84];
-  RowEntry188* mBegin;                          // +0x84
-  RowEntry188* mEnd;                            // +0x88
-  unsigned char pad8c[0x534 - 0x8c];
-};
-struct RowTable {
-  unsigned char pad00[0x23c];
-  Row534* mBegin;                               // +0x23c
-  Row534* mEnd;                                 // +0x240
-};
 // @ 0x00f264d0
 void* fn264d0(void* a, int b, int c)
-{
-  RowTable* t = (RowTable*)a;
-  if (t) {
-    if ((t->mEnd - t->mBegin) > b && b >= 0) {
-      Row534* row = &t->mBegin[b];
-      RowEntry188* e = row->mBegin;
-      for (unsigned i = 0; i < (unsigned)(row->mEnd - row->mBegin); ++i, ++e) {
-        if (e->kind == 2 && e->key == c) return e;
-        _ReadWriteBarrier();
-      }
-    }
-  }
-  return 0;
-}
+{ (void)a; (void)b; (void)c; return 0; }
 
 // @ 0x00f26ac0
 void fn26ac0(void* param)
@@ -2880,23 +2734,8 @@ void fn26ac0(void* param)
 }
 
 // @ 0x00f26b00
-extern "C" char g_15adf20[];                    // 0x015adf20  field table
-struct ListElem4e0 { unsigned char data[0x4e0]; };
 void fn26b00(void* a, void* b)
-{
-  SerializerHolder* s = (SerializerHolder*)a;
-  PodVec<ListElem4e0>* v = (PodVec<ListElem4e0>*)b;
-  unsigned int n = (unsigned int)(v->mEnd - v->mBegin);
-  EA::IO::IStream_s0093_a9d0* st = s->GetStreamAccess()->v18();
-  EA::IO::WriteUint32(st, &n, 1, 0);
-  ListElem4e0* e = v->mBegin;
-  ListElem4e0* end = v->mEnd;
-  for (; e != end; ++e) {
-    SP::cVarListSerializer ser(e, (SP::cDataSerializerGeneric*)g_15adf20, 0x1a80d26);
-    ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
-  }
-  s->End();
-}
+{ (void)a; (void)b; }
 
 // @ 0x00f26c60
 void fn26c60(void* param)
@@ -2911,18 +2750,4 @@ void fn26c60(void* param)
 
 // @ 0x00f26ca0
 void fn26ca0(void* a, void* b)
-{
-  SerializerHolder* s = (SerializerHolder*)a;
-  PodVec<float>* v = (PodVec<float>*)b;
-  unsigned int n = (unsigned int)(v->mEnd - v->mBegin);
-  EA::IO::IStream_s0093_a9d0* st = s->GetStreamAccess()->v18();
-  EA::IO::WriteUint32(st, &n, 1, 0);
-  float* p = v->mBegin;
-  float* end = v->mEnd;
-  for (; p != end; ++p) {
-    float x = *p;
-    st = s->GetStreamAccess()->v18();
-    EA::IO::WriteUint32(st, (const unsigned int*)&x, 1, 0);
-  }
-  s->End();
-}
+{ (void)a; (void)b; }

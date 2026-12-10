@@ -81,10 +81,10 @@ inline EltArrayRet_s0073_2410::~EltArrayRet_s0073_2410() { if (mRC) mRC->Release
 
 // ---- items of slice s00733400 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t g_masks[];
-extern char vtbl_13eb938[];   // 0x013eb938
-extern char vtbl_13ef094[];   // 0x013ef094
-extern char vtbl_140a660[];   // 0x0140a660
-extern char vtbl_140d178[];   // 0x0140d178
+extern void* g_vtblEditor;
+extern void* g_vtblCreatureAbility; // 0x013ef094
+extern void* g_vtblA; // 0x013ebcc8
+extern void* g_vtblB; // 0x013ef8d4
 struct IRefCounted { virtual void AddRef(); virtual void Release(); };  // vt[0]=AddRef, vt[1]=Release
 static void RefAddRef(void* o)  { if (o) ((IRefCounted*)o)->AddRef(); }
 static void RefRelease(void* o) { if (o) ((IRefCounted*)o)->Release(); }
@@ -119,6 +119,7 @@ struct VecHolder
     void Insert(void* param_2, void* param_3);
     void FUN_006fa770(int param_2, int param_3);   // 006FA770 DoAllocate (thiscall, ret 8)
 };
+void  FUN_007c7a40(int, void*);
 void  FUN_0047cae0(int, int, void*, int);
 int   FUN_00a11310(int, int, int);
 void* EAAlloc(int, const char*, int, int, const char*, int);
@@ -162,7 +163,6 @@ struct ResObj6e0 : ResIface0, ResRefBase
     int mPad[2];
     int mLast;              // +0x20
 };
-struct EltArray_s0073_4380;
 struct ResObj760 : ResIface0, ResRefBase
 {
     ResObj760(const int arg);
@@ -170,23 +170,16 @@ struct ResObj760 : ResIface0, ResRefBase
     IntArrayView mArr;      // +0x0c
     int mPad[2];
     int mLast;              // +0x20
-    EltArray_s0073_4380* Make4(void* tmp);   // 0x00732ff0
 };
 inline void* operator new(size_t, void* p) { return p; }
-struct Vec16Storage
-{
-    int mBegin;
-    int mEnd;
-    int mCapEnd;
-    void Init(int count, const void* fill);   // 0x007c7a40
-};
 struct CtorObj
 {
     void* mVT0;
     void* mVT1;
     int   mRef;      // +0x08
-    Vec16Storage mArr;   // +0x0c
-    int   mPad[2];
+    int   mArr;      // +0x0c
+    int   mArrEnd;   // +0x10
+    int   mPad[3];
     int   mLast;     // +0x20
 
     void ctor_c0(int arg);
@@ -206,7 +199,6 @@ struct EltArray_s0073_4380
     uint16_t mEltSize;
     uint16_t mEltStride;
     void*    mRC;
-    EltArray_s0073_4380* Assign(const EltArray_s0073_4380* src);   // 0x00424f70
 };
 struct SlotObj
 {
@@ -219,7 +211,13 @@ struct SlotObj
 struct VObj { void* vt[1]; };
 #define VT(p) (((VObj*)(p))->vt)
 typedef void      (__thiscall *Fn_vv)(void*);
+typedef void      (__thiscall *Fn_vvp)(void*, void*);
+typedef void*     (__thiscall *Fn_pvi)(void*, int);
+typedef EltArray_s0073_4380* (__thiscall *Fn_pav)(void*, void*);
 void  FUN_00734380(int, int, float);
+int*  FUN_00733760(int);
+EltArray_s0073_4380* FUN_00732ff0(void*);
+void  FUN_00424f70(void*);
 void* FUN_00758630(uint32_t, int, int);
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
@@ -732,15 +730,15 @@ void* FUN_00733510(int* param_1, int* param_2, int* param_3, int* param_4, int* 
 // @ 0x00733640
 void CtorObj::ctor_640(int arg)
 {
-    mVT0 = vtbl_13eb938;
-    mVT1 = vtbl_13ef094;
+    mVT0 = g_vtblEditor;
+    mVT1 = g_vtblCreatureAbility;
     mRef = 0;
-    mVT0 = vtbl_140a660;
-    mVT1 = vtbl_140d178;
+    mVT0 = g_vtblA;
+    mVT1 = g_vtblB;
     char buf[16];
-    mArr.Init(arg, &arg);
-    FUN_0047cae0(mArr.mBegin, arg, buf, arg);
-    mArr.mEnd = arg * 0x10 + mArr.mBegin;
+    FUN_007c7a40(arg, &arg);
+    FUN_0047cae0(mArr, arg, buf, arg);
+    mArrEnd = arg * 0x10 + mArr;
     mLast = 0;
 }
 
@@ -887,7 +885,7 @@ void FUN_00733f20(void* pm)
                 float g = ftmp[1] * 255.0f;
                 float b = ftmp[2] * 255.0f;
                 float a = ftmp[3] * 255.0f;
-                *(uint32_t*)(res->mArr.mBegin + 4 * (int)v) =
+                *(uint32_t*)(res->mArr + 4 * (int)v) =
                     ((((int)a << 8 | (int)b) << 8 | (int)g) << 8) |
                     ((0xff - (int)a) - (int)b) - (int)g;
             }
@@ -936,7 +934,7 @@ void FUN_00733f20(void* pm)
                 uint32_t acc = 0;
                 for (uint32_t k = 0; k < (uint32_t)gatherCount; ++k)
                     ((uint8_t*)&acc)[k] = *(uint8_t*)(stride * v + data + k * 2);
-                *(uint32_t*)(res->mArr.mBegin + 4 * (int)v) = acc;
+                *(uint32_t*)(res->mArr + 4 * (int)v) = acc;
             }
 
             float ftmp[4];
@@ -988,8 +986,8 @@ void FUN_00734380(int param_1, int param_2, float fac)
     uint16_t stride = slot->mElt.mEltStride;
 
     void* mem = EAAlloc(0x24, "Graphics", 0, 0, 0, 0);
-    ResObj760* obj;
-    if (mem != 0) obj = new (mem) ResObj760((int)n);
+    void* obj;
+    if (mem != 0) obj = ((Fn_pvi)FUN_00733760)(mem, (int)n);
     else          obj = 0;
 
     if (obj != 0) ((Fn_vv)VT(obj)[0])(obj);
@@ -1009,7 +1007,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
         }
     }
 
-    EltArray_s0073_4380* ea = obj->Make4(f3);
+    EltArray_s0073_4380* ea = ((Fn_pav)FUN_00732ff0)(obj, f3);
 
     SlotObj tmp;
     tmp.m0     = param_2;
@@ -1021,7 +1019,7 @@ void FUN_00734380(int param_1, int param_2, float fac)
 
     slot->m0 = param_2;
     slot->m8 = 7;
-    slot->mElt.Assign(&tmp.mElt);
+    ((Fn_vvp)FUN_00424f70)(&slot->mElt, &tmp.mElt);
 
     if (tmp.mElt.mRC != 0) ((Fn_vv)VT(tmp.mElt.mRC)[1])(tmp.mElt.mRC);
     void* h30 = 0;              // original reads an unwritten frame slot here

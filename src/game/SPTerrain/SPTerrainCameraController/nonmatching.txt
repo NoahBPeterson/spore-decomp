@@ -9,5 +9,3 @@
 00b104c0    4  regalloc: distance reset + 0.1 floor; c2force-equivalent (equivalent/00b104c0.c2force). The max(v, 0.1f) only produces retail's stack-temp/`lea` select when the bound is a local (`float t = g_kMinInterpTime; const float& x = v > t ? v : t;`), and retail then emits `xor al,al` after the mulss rather than before the m118 store; one issue-order directive covers that. Tried: value ternary, std::max-shaped ternary, `if` clamp, chained vs separate m118/m11c stores, and bool-set spellings.
 00b10540 582 combined distance/pitch/yaw setter; block layout and clamp schedule differ
 00b10760 265 hard reset of all three interpolation blocks; block layout differs
-00b0fd00 300 schedule: RotateTowards slerp complete (lerp when dot > cos(5deg), else acos/sin blend); retail evaluates the final blend in SSE from x87 sin results, ours routes it through intrinsics and x87 stores; emulator PASS
-00b0fe90 100 schedule: HandleMouse complete (wheel, mouse-look springs, reset path); clamp bound loads/spills and flag-store order differ; quick emulator check did not agree on ebx

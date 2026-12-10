@@ -119,9 +119,7 @@ extern "C" void  RehashTextureTable(void*, int);                                
 extern "C" void  SP_SetCachingType(int type, void* p);                                      // 0x006ac040
 extern "C" void  AdjustResourceKey(void* pKey, void* pObj);                                 // 0x006acfe0
 extern "C" unsigned int FNV1aHash(const char*, unsigned int, int);                          // 0x00932e80
-struct VariantRaw {
-    int* GetInt();   // 0x0041e990
-};
+extern "C" int*  VariantGetInt();                                                           // 0x0041e990
 extern "C" void  StallUntilLoadedScan(void** pOut, int* a, int* b, void* c);                // 0x007a98b0
 extern "C" void* __fastcall AllocTextureNode(void* pClassId);                               // 0x007aa800
 extern "C" int   ArenaGetNumExportedObjects(void* arena);                                   // 0x011e23a0
@@ -129,8 +127,10 @@ extern "C" void  ArenaGetExportedObjectByIndex(void* arena, int index, void* pOu
 extern "C" void  LoadQueueUpdate(void* pQueue);                                             // 0x007aba40
 extern "C" void  DequeRemoveMatching(void* pDeque, void* pKey);                             // 0x007a9840
 extern "C" void  TextureMapEraseNode(void* pMap, void* pNode);                              // 0x00b4f930
-extern "C" char  g_13ffd40[];                                                               // 0x013ffd40 "UI/Image"
-extern const float g_1485720;                                                               // 0x01485720
+extern "C" void* TextureMapFindRaw(void* pMap, const struct TextureKey* pKey);              // 0x00833840
+extern "C" void  TextureMapFindEntry(int* out, void* key);                                  // 0x00833840
+extern "C" void  TextureMapInsertOrGet(int* out, int* key, int* extra);                     // 0x008338c0
+extern "C" bool  UpdateTextureCounter(void* a1, int a2, void* a3, float a4, float a5);      // 0x00833ba0
 
 void* __cdecl operator new(unsigned int sz, const char* name, int, int, int, int);          // 0x00f473a0
 template <class T> void* operator new(unsigned int, T* p) { return p; }
@@ -330,7 +330,7 @@ public:
     }
     void         DoFreeNodes(void*, uint32_t);    // 0x007611f0
 
-    struct MapRehashResult { bool first; uint32_t second; MapRehashResult() {} MapRehashResult(bool f, uint32_t s) : first(f), second(s) {} };  // non-POD: returned through a hidden pointer, as retail does
+    struct MapRehashResult { bool first; uint32_t second; };
     struct RehashPolicy {
         float    mfMaxLoadFactor; // +0x00
         float    mfGrowthFactor;  // +0x04
@@ -411,14 +411,10 @@ struct RefWrapper {
     void*    mpInstance;
 };
 
-struct cTIRefCounted;
-
 class ResourceManagerInterface {
 public:
     virtual void v0(); virtual void v1(); virtual void v2();
     virtual bool GetResource(void* key, int a, int b, int c, int d, int e); // slot 3 (+0x0c)
-    virtual void v4();
-    virtual bool GetResourceObject(void* key, cTIRefCounted** pOut);        // slot 5 (+0x14)
 };
 
 class ArenaSet {
@@ -453,7 +449,6 @@ public:
     void ClearEntries();               // 0x007ab090
     void Update();                     // 0x007aba40
     __declspec(noinline) void Schedule(void* pEntry);       // 0x007abae0
-    void* StallUntilLoadedUnderLock(cTextureInstanceInternal** ppInst); // 0x007ac8d0
 
     void*            mpManager;   // +0x00
     cTextureAsyncInfo mEntry[4];  // +0x04..+0x43
@@ -515,8 +510,6 @@ public:
     virtual ~TextureManagerImpl();
 
     void  GetTexture(int a, int b, int c);
-    void* GetTexture(TextureKey key, int flags);   // 0x007acbb0
-    bool  StallUntilLoaded(const cTextureInstance* tex); // 0x007acd90
     void  HasTexture(int a, int b);
     void* GetResourceForTexture(void* tex);
     void  CreateTexture(int a, int b, int c, unsigned int d, unsigned int e, int f);
@@ -537,6 +530,7 @@ public:
     void* CreateInstance(TextureKey* key, void* pResource, void* pRaster, uint32_t flags, char b);
     void* GetTextureSync(TextureKey key, int flags);
     void* GetTextureAsync(TextureKey key, int flags);
+    void* StallUntilLoadedUnderLock(TextureKey* key);
     void* RegisterBuiltInGameTexture(void* p1, uint32_t flags);
     void* CreateGameTextureFromSerializer(void* arg0, void* arg1, void* arg2, uint32_t flags);
     void* CreateGameTextureRaw(void* arg0, void* arg1, uint32_t key, uint32_t flags);
@@ -631,27 +625,6 @@ struct TextureNodeRecord {
     TextureNodeRecord* next;
 };
 
-struct UIRefSlot {                   // a RefPtr stored in a table entry
-    cTIRefCounted* mp;
-    UIRefSlot* assign(UIRefSlot* other);                                 // 0x00ac9480
-};
-
-struct UIAutoRef : UIRefSlot {       // an AutoRefCount local
-    UIAutoRef(cTIRefCounted* p) { mp = p; if (mp) mp->AddRef(); }
-    ~UIAutoRef() { if (mp) mp->Release(); }
-    UIAutoRef& Set(cTIRefCounted* p);                                    // 0x00b5f950 (operator=)
-};
-
-struct TextureInsertResult { void* mpNode; void** mpBucket; bool mbInserted; };
-struct TrueTypeTag {};
-
-struct TextureInsertValue {          // the pair a table insert copies from
-    TextureKey      first;
-    cTIRefCounted*  second;
-    TextureInsertValue(const TextureKey& k) : first(k), second(0) {}
-    ~TextureInsertValue() { if (second) second->Release(); }
-};
-
 struct TextureHashTable {
     uint32_t f0;
     void*    f4;
@@ -661,11 +634,6 @@ struct TextureHashTable {
     uint32_t f20;   // +0x20
     TextureNodeRecord* CreateNode(const void* src);
     void Clear(TextureNodeRecord** buckets, uint32_t count);
-
-    HashIterator find(const TextureKey& key) throw();                    // 0x00833840
-    HashIterator FindRecord(const TextureKey& key) throw();              // 0x008339a0
-    void Insert(TextureInsertResult* out, const TextureInsertValue* value, TrueTypeTag tag) throw(); // 0x008338c0
-    UIRefSlot* FindOrInsert(const TextureKey* key);                      // 0x00833af0
 };
 
 struct TexMgr {
@@ -710,45 +678,8 @@ struct IntHashTableRehash {
     }
 };
 
-namespace UI {
-struct Image : cTIRefCounted {
-    uint32_t mRefCount;
-    uint32_t mReserved08[2];
-    cTextureInstance* mpTexture;     // +0x10
-    Image(cTextureInstance* tex);    // 0x008333b0
-};
-}
-
-struct UIImage : cTIRefCounted {     // the 0x2c-byte image object
-    UIImage* Image(void* atlas, int w, int h, float x, float y, float width, float height, int flag); // 0x009579f0
-};
-
-struct UIObj : cTIRefCounted {       // an empty 0x2c-byte image object
-    int* Ctor(int* a, int* b, float* c, int d);                          // 0x00957980
-};
-
-struct TexRef {                      // a counted reference to a texture instance held by a local
-    cTextureInstance* mp;
-    TexRef(cTextureInstance* p) : mp(p) {}
-    ~TexRef();                                                           // 0x00576620
-};
-
-struct TextureRect {                 // what the record table holds for a texture key
-    TextureKey mRedirect;
-    float      mLeft, mTop, mRight, mBottom;
-    int        mWidth, mHeight;
-};
-
-struct VariantHeader { unsigned short mType; };
-struct TextureQuery {                // the argument block a caller passes in
-    VariantHeader*  mpInput;
-    cTIRefCounted** mppResult;
-};
-
-extern "C" TextureHashTable* __cdecl FUN_0080a460();                     // 0x0080a460
-
 struct TextureLoaderStub {
-    bool UpdateCounterInt(TextureQuery* q, int msg, TextureKey* key, int width, int height); // 0x00833ba0 (leaves ecx alone)
+    bool UpdateCounterInt(void* a1, int a2, void* a3, int a4, int a5); // 0x00833ba0
     void DispatchCounterUpdate(void* a1, int a2, void* a3);
 };
 
@@ -1047,11 +978,10 @@ DequeIterator* DequeCopyBackward(DequeIterator* result, DequeIterator first, Deq
 }
 
 // @ 0x007a9e10
-void* TextureObject::InitA8(int w, int h)
+TextureObject* InitTextureObjectA8(TextureObject* self, int w, int h)
 {
-    TextureObject* self = this;
     self->mpVtable = vtbl_PropertyListA;
-    _InterlockedExchange((volatile long*)&self->mRefCount, 0);
+    self->mRefCount = 0;
     self->mField08 = 0;
     self->mField0c = 0;
     self->mField10 = 0;
@@ -1091,7 +1021,7 @@ extern "C" bool __fastcall TextureManagerInit(TextureManagerImpl* self, int dumm
             int out;
             if (((bool(__thiscall*)(void*, int, void*))VT(g_AppProperties)[9])(g_AppProperties, 0x2840048, &out)
                 && *(short*)((char*)out + 0x12) == 9)
-                self->mCurrentMipLodSetting = *((VariantRaw*)(size_t)out)->GetInt();
+                self->mCurrentMipLodSetting = *VariantGetInt();
         }
         self->mLoadQueue.mpManager = self;
 
@@ -2141,7 +2071,7 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
         cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((char*)it.mpNode + 0xc);
         void* handle = inst;
         if ((*(uint8_t*)((char*)inst + 0xc) & 1) == 0)
-            ((void(__thiscall*)(void*, void*))(void*)DequeRemoveMatching)(&mLoadQueue, &handle);
+            DequeRemoveMatching(&mLoadQueue, &handle);
 
         cTIRefCounted* pOld = (cTIRefCounted*)inst->mResource.get();
         if (obj != (int*)pOld) {
@@ -2198,12 +2128,12 @@ void* TextureManagerImpl::GetTextureAsync(TextureKey key, int flags)
 }
 
 // @ 0x007ac8d0
-void* cLoadQueue::StallUntilLoadedUnderLock(cTextureInstanceInternal** ppInst)
+void* TextureManagerImpl::StallUntilLoadedUnderLock(TextureKey* key)
 {
-    cLoadQueue* q = this;
+    cLoadQueue* q = &mLoadQueue;
 
     for (;;) {
-        cTextureInstanceInternal* inst = *ppInst;
+        cTextureInstanceInternal* inst = *(cTextureInstanceInternal**)key;
         cTextureAsyncInfo* pSlot = 0;
 
         char* pBase = inst ? (char*)inst + 8 : 0;
@@ -2285,55 +2215,15 @@ void* TextureManagerImpl::CreateGameTextureRaw(void* arg0, void* arg1, uint32_t 
 }
 
 // @ 0x007acbb0
-void* TextureManagerImpl::GetTexture(TextureKey key, int flags)
+extern "C" void GetTextureStub(void)
 {
-    ScopedMutexInline lock(mMutex);
-    key.mType = 0;
-    HashIterator it = mTextureInstanceMap.find(key);
-    HashIterator e = mTextureInstanceMap.end();
-    if (it.mpNode != e.mpNode) {
-        cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((TextureNode*)it.mpNode)->pInstance;
-        inst->mCacheFrameCount = mNumCacheFrames;
-        if ((flags & 2) && !(inst->mFlags & 1)) {
-            cTextureInstanceInternal* pending = inst;
-            mLoadQueue.StallUntilLoadedUnderLock(&pending);
-            if (inst->mFlags & 4)
-                return 0;
-        }
-        return static_cast<cTextureInstance*>(inst);
-    }
-
-    cTIRefCounted* resource = 0;
-    void* result;
-    if (flags & 2) {
-        result = GetTextureSync(key, flags);
-    } else {
-        TextureKey resourceKey;
-        resourceKey.mInstance = key.mInstance;
-        resourceKey.mType = 0x2f4e681c;
-        resourceKey.mGroup = key.mGroup;
-        ResourceManagerInterface* mgr = (ResourceManagerInterface*)GetResourceManager();
-        if (mgr->GetResourceObject(&resourceKey, &resource))
-            result = GetTextureSync(key, flags);
-        else
-            result = GetTextureAsync(key, flags);
-    }
-    if (resource)
-        resource->Release();
-    return result;
+    // PARTIAL: cTextureManager::GetTexture (EH, map find + sync/async load).
 }
 
 // @ 0x007acd90
-bool TextureManagerImpl::StallUntilLoaded(const cTextureInstance* tex)
+extern "C" void StallUntilLoadedStub(void)
 {
-    cTextureInstanceInternal* inst = tex
-        ? const_cast<cTextureInstanceInternal*>(static_cast<const cTextureInstanceInternal*>(tex)) : 0;
-    if (inst->mFlags & 1)
-        return (inst->mFlags & 4) == 0;
-    ScopedMutexInline lock(mMutex);
-    cTextureInstanceInternal* pending = inst;
-    mLoadQueue.StallUntilLoadedUnderLock(&pending);
-    return (inst->mFlags & 4) == 0;
+    // PARTIAL: cTextureManager::StallUntilLoaded (EH).
 }
 
 // @ 0x008332a0
@@ -2427,113 +2317,33 @@ void TexMgr::Dtor()
 }
 
 // @ 0x00833af0
-UIRefSlot* TextureHashTable::FindOrInsert(const TextureKey* key)
+void* FindOrInsertTextureEntry(void* self, void* key)
 {
-    HashIterator it = find(*key);
-    if (it.mpNode != ((void**)f4)[f8])
-        return (UIRefSlot*)&((TextureNode*)it.mpNode)->pInstance;
-    TextureInsertValue value(*key);
-    TextureInsertResult out;
-    Insert(&out, &value, TrueTypeTag());
-    return (UIRefSlot*)&((TextureNode*)out.mpNode)->pInstance;
+    int it[3];
+    TextureMapFindEntry(it, key);
+    if (it[0] != *(int*)(*(int*)((char*)self + 4) + *(int*)((char*)self + 8) * 4))
+        return (char*)it[0] + 0xc;
+    int keyCopy[3];
+    keyCopy[0] = *(int*)key;
+    keyCopy[1] = *(int*)((char*)key + 4);
+    keyCopy[2] = *(int*)((char*)key + 8);
+    int* extra = 0;
+    TextureMapInsertOrGet(it, keyCopy, (int*)((uint32_t)key & 0xffffff00));
+    if (extra)
+        Release(extra);
+    return (char*)it[0] + 0xc;
 }
 
 // @ 0x00833ba0
-bool TextureLoaderStub::UpdateCounterInt(TextureQuery* q, int msg, TextureKey* key, int width, int height)
+__declspec(noinline) bool UpdateTextureCounter(void* a1, int a2, void* a3, float a4, float a5)
 {
-    TextureKey lookup = *key;
-    TextureRect* rect = 0;
-    TextureHashTable* records = FUN_0080a460();
-    HashIterator found = records->FindRecord(*key);
-    if (found.mpNode != ((void**)records->f4)[records->f8]) {
-        rect = (TextureRect*)&((TextureNode*)found.mpNode)->pInstance;
-        lookup = rect->mRedirect;
-    }
-
-    UIRefSlot* imageSlot = ((TextureHashTable*)&g_ArenaHtA)->FindOrInsert(key);
-    UIRefSlot* atlasSlot = ((TextureHashTable*)&g_ArenaHtB)->FindOrInsert(&lookup);
-    UIAutoRef atlas(atlasSlot->mp);
-    UIAutoRef image(imageSlot->mp);
-
-    if (msg == 0x3fd) {
-        if (q->mpInput->mType != 0x13)
-            return false;
-        void* mgr = GetItemManager();
-        cTextureInstance* t = ((cTextureInstance* (__thiscall*)(void*, int, int, int))VT(mgr)[0x20 / 4])
-            (mgr, lookup.mInstance, lookup.mGroup, 0);
-        TexRef tex(t);
-        if (t) {
-            _InterlockedExchangeAdd((volatile long*)&t->mRefCount, 1);
-            if (image.mp && atlas.mp) {
-                *q->mppResult = image.mp;
-                return true;
-            }
-            if (!atlas.mp) {
-                void* mem = EASTL_allocator_allocate(0x14, g_13ffd40, 0, 0, 0, 0);
-                atlas.Set(mem ? new (mem) UI::Image(t) : 0);
-                atlasSlot->assign(&atlas);
-            }
-            int tw, th;
-            float left, top, w2, h2;
-            if (rect) {
-                left = rect->mLeft;
-                top = rect->mTop;
-                w2 = rect->mRight - rect->mLeft;
-                h2 = rect->mBottom - rect->mTop;
-                tw = rect->mWidth;
-                th = rect->mHeight;
-            } else {
-                tw = width > 0 ? width : ((RefHolder*)atlas.mp)->GetC();
-                th = height > 0 ? height : ((RefHolder*)atlas.mp)->GetE();
-                left = 0.0f;
-                top = 0.0f;
-                w2 = g_1485720;
-                h2 = g_1485720;
-            }
-            if (!image.mp) {
-                void* mem = EASTL_allocator_allocate(0x2c, g_13ffd40, 0, 0, 0, 0);
-                image.Set(mem ? ((UIImage*)mem)->Image(atlas.mp, tw, th, left, top, w2, h2, 0) : 0);
-                imageSlot->assign(&image);
-            }
-            *q->mppResult = image.mp;
-            return true;
-        }
-        if (!image.mp) {
-            void* mem = EASTL_allocator_allocate(0x2c, g_13ffd40, 0, 0, 0, 0);
-            int ones[2] = { 1, 1 };
-            float unit[4] = { 0.0f, 0.0f, g_1485720, g_1485720 };
-            image.Set(mem ? (cTIRefCounted*)(((UIObj*)mem)->Ctor(0, ones, unit, 0)) : 0);
-            imageSlot->assign(&image);
-        }
-        *q->mppResult = image.mp;
-        return false;
-    }
-
-    if (msg == 0x3fe) {
-        if (q->mpInput->mType != 0x13)
-            return false;
-        void* mgr = GetItemManager();
-        cTextureInstance* t = ((cTextureInstance* (__thiscall*)(void*, int, int, int))VT(mgr)[0x20 / 4])
-            (mgr, lookup.mInstance, lookup.mGroup, 0);
-        TexRef tex(t);
-        if (!t) {
-            *q->mppResult = 0;
-            return false;
-        }
-        _InterlockedExchangeAdd((volatile long*)&t->mRefCount, 1);
-        if (!atlas.mp || t != ((UI::Image*)atlas.mp)->mpTexture) {
-            void* mem = EASTL_allocator_allocate(0x14, g_13ffd40, 0, 0, 0, 0);
-            atlas.Set(mem ? new (mem) UI::Image(t) : 0);
-            atlasSlot->assign(&atlas);
-        }
-        *q->mppResult = atlas.mp;
-        return true;
-    }
+    (void)a1; (void)a3; (void)a4; (void)a5;
+    g_TextureCounter += (uint32_t)a2;
     return false;
 }
 
 // @ 0x00834000
 void TextureLoaderStub::DispatchCounterUpdate(void* a1, int a2, void* a3)
 {
-    UpdateCounterInt((TextureQuery*)a1, a2, (TextureKey*)a3, -1, -1);
+    UpdateCounterInt(a1, a2, a3, -1, -1);
 }

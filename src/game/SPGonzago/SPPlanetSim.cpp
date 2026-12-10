@@ -10,7 +10,6 @@ extern "C" char g_13f09b4[];
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "SP/cVarListSerializer.h"
-#include "SP/cIObjectDatabaseIStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cCityData.h"
@@ -34,37 +33,15 @@ using SP::cCityData;
 char gScenarioClassVarList[8];   // class descriptor registered under "cScenarioClass"
 
 // ---- items of slice s00f25a40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Mgr695b40 {
-  void Add(void* p, const void* a, const wchar_t* s);   // 0x00695b40
-};
+struct Mgr695b40 { void Add(void* p, const void* a, const wchar_t* s); };
 // ---- items of slice s00f25a40 end
 
 // ---- items of slice s00f27670 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  sub_eece20(void*);
-struct PsProp {
-  char _pad[0x12];
-  unsigned short type;  // +0x12
-  unsigned* GetUInt();  // 0x0041ea00
-};
-struct PsPropList {
-  virtual void v0();
-  virtual void Release();                                   // +0x04
-  virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-  virtual void v8();
-  virtual bool GetProp(unsigned id, PsProp** out);          // +0x24
-};
-struct PsPropMgr {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
-  virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
-  virtual bool GetList(unsigned key, unsigned group, PsPropList** out);  // +0x2c
-};
-extern "C" PsPropMgr* __cdecl FUN_0067de30();
 extern "C" void  __cdecl FUN_00720200(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00f25ea0(void* a, void* b, void* c);
 typedef unsigned int uint;
-struct CBase {
-    void dtor();  // 0x006b5240 base destructor
-};
+struct CBase { void dtor(); };  // 0x006b5240 base destructor
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 struct CS {
   char _pad[0x14];
@@ -77,17 +54,13 @@ struct CS {
 };
 struct StrObj {
   uint f00;
-  int f04;
-  int f08;
-  char _padc[0x14 - 0xc];
+  char _pad4[0x14 - 4];
   int f14;
   int f18;
   char _pad1c[0x24 - 0x1c];
   int f24;
   int f28;
-  bool fn27670();
-  bool fn27730();
-  bool fn277f0();
+  int fn277f0();
   bool fn278b0();
 };
 struct Elem { char _pad4[4]; CS s; char _tail[0x40 - sizeof(CS)]; };
@@ -130,9 +103,6 @@ extern "C" char B_01667bae;   // gEmptyString16 + 2 bytes
 char gTextObjVarList[8];   // variable list read by TextObj::fn28c50
 extern "C" char g_015aefd0;
 int   FUN_00ef1990(void* a, void* b);
-char  FUN_00f26590(void* ser, const wchar_t* name, int flag, const wchar_t* type);  // 0x00f26590
-char  FUN_00f26630(void* ser, const wchar_t* name, int flag, const wchar_t* type);  // 0x00f26630
-char  FUN_00f266d0(void* ser, const wchar_t* name, int flag, const wchar_t* type);  // 0x00f266d0
 int   FUN_00f26770(void* ser, const wchar_t* name, int flag, const wchar_t* type);
 int   FUN_00f26810(void* ser, const wchar_t* name, int flag, const wchar_t* type);
 bool  FUN_00eeea50(void* self, void* out);
@@ -690,9 +660,7 @@ typedef unsigned int  u32;
 typedef unsigned short u16;
 struct Float3 { float x, y, z; };
 struct Float4 { float x, y, z, w; };
-struct CityThreatOps {
-    void SetThreatLevel(float f, int arg);  // 0x00ff08b0 (ecx=city data, ret 8)
-};
+void  __cdecl FUN_00ff08b0(void* self, float f, int arg);  // 0x00ff08b0
 struct VecHolder;
 struct CityVehicle;
 struct TileEntity;
@@ -719,9 +687,9 @@ struct VectorEC
     void* mBegin;                       // +0x00
     void* mEnd;                         // +0x04
     void* mCap;                         // +0x08
-    void Erase(void* pFirst, void* pLast);      // 0x00e25bd0 vector::erase(begin,end) (general, ret 8)
-    void EraseBld(void* pFirst, void* pLast);   // 0x00f28dd0 eastl::vector<cBuildingData>::erase (ret 8)
-    void EraseOrn(void* pFirst, void* pLast);   // 0x00ff1840 eastl::vector<cOrnamentData>::erase (ret 8)
+    void Erase();                       // 0x00e25bd0 vector::erase(begin,end) (general)
+    void EraseBld();                    // 0x00f28dd0 eastl::vector<cBuildingData>::erase
+    void EraseOrn();                    // 0x00ff1840 eastl::vector<cOrnamentData>::erase
     void InsertSlow(void* pos, const void* val);            // 0x00b96600 (ret 8)
     void InsertBld(void* pos, const void* val);             // 0x00ff1650 (ret 8)
     void InsertOrn(void* pos, const void* val);             // 0x00ff18a0 (ret 8)
@@ -1729,137 +1697,9 @@ struct OrnamentVec {
 };
 // ---- items of slice s00ff18a0 end
 
-struct PsRefObj {
-  virtual void v0();  // +0x0
-  virtual void v4();  // +0x4
-  virtual void Release();  // +0x8
-  virtual void vc();  // +0xc
-  virtual void v10();  // +0x10
-  virtual void v14();  // +0x14
-  virtual void v18();  // +0x18
-  virtual void v1c();  // +0x1c
-  virtual void v20();  // +0x20
-  virtual void Flush();  // +0x24
-};
-struct PsSaveArea {
-  virtual void v0();  // +0x0
-  virtual void v4();  // +0x4
-  virtual void v8();  // +0x8
-  virtual void vc();  // +0xc
-  virtual void v10();  // +0x10
-  virtual void v14();  // +0x14
-  virtual void v18();  // +0x18
-  virtual void v1c();  // +0x1c
-  virtual void v20();  // +0x20
-  virtual void Flush();  // +0x24
-  virtual void v28();  // +0x28
-  virtual void v2c();  // +0x2c
-  virtual void v30();  // +0x30
-  virtual bool Open(void* key, PsRefObj** out, int a, int b, int c, int d);  // +0x34
-};
-struct PsTemplateDB {
-  virtual void v0();  // +0x0
-  virtual void v4();  // +0x4
-  virtual void v8();  // +0x8
-  virtual void vc();  // +0xc
-  virtual void v10();  // +0x10
-  virtual void v14();  // +0x14
-  virtual void v18();  // +0x18
-  virtual void v1c();  // +0x1c
-  virtual void v20();  // +0x20
-  virtual void v24();  // +0x24
-  virtual void v28();  // +0x28
-  virtual void v2c();  // +0x2c
-  virtual void v30();  // +0x30
-  virtual void v34();  // +0x34
-  virtual void v38();  // +0x38
-  virtual void v3c();  // +0x3c
-  virtual void v40();  // +0x40
-  virtual void v44();  // +0x44
-  virtual void v48();  // +0x48
-  virtual void v4c();  // +0x4c
-  virtual void v50();  // +0x50
-  virtual void v54();  // +0x54
-  virtual void v58();  // +0x58
-  virtual void v5c();  // +0x5c
-  virtual void v60();  // +0x60
-  virtual void v64();  // +0x64
-  virtual void v68();  // +0x68
-  virtual void v6c();  // +0x6c
-  virtual void Unload(void* key);  // +0x70
-  virtual void Load(void* key, int flag);  // +0x74
-};
-extern "C" PsSaveArea* __cdecl FUN_006b1f90(unsigned id);   // SP::GetSaveArea
-extern "C" PsTemplateDB* __cdecl FUN_0067cb40();                // ObjectTemplateDB
-struct PsVariant {
-  unsigned data[4];
-  unsigned short flags;
-  unsigned short type;
-  PsVariant() : flags(0), type(0) {}
-  ~PsVariant() { if (flags & 4) Destruct(0); }
-  void Destruct(bool);                    // 0x0093db80
-  PsVariant* SetInt(const int* v);        // 0x00427fd0
-};
-struct PsVfnObj {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-  virtual void GetVariant(unsigned id, PsVariant* out);   // +0x14
-  virtual void v6();
-  virtual void Remove(unsigned id);                       // +0x1c
-};
-struct PsIntSrc { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual int Get(); };
-struct PsPlanetModel { char _p[0x24]; PsIntSrc* f24; };
-extern "C" PsPlanetModel* __cdecl FUN_00b3d350();                 // SP::PlanetModel
-struct PsHolder {
-  void Reset(void* what);   // 0x00f33bb0
-};
-struct PsRoot { char _p[0x18]; PsHolder* f18; };
-extern "C" PsRoot* g_16c7aa4;
-struct PsSimObj {
-  char _p[0x18];
-  PsVfnObj f18;
-  void fn27d80();
-};
-
-// stream interface used by the serializers below (slots as retail calls them)
-struct PsIo;
-struct PsSub {
-  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
-  virtual PsIo* GetIO();  // +0x18
-};
-struct PsStream {
-  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
-  virtual void s6();
-  virtual void EndRecord();  // +0x1c
-  virtual PsSub* GetSub();   // +0x20
-};
-extern "C" char g_15aed38[];  // serializer field list: scenario class
-extern "C" char g_15af358[];
-extern "C" char g_15ae888[];  // serializer field list
-extern "C" char g_15aefd0[];  // scenario marker class descriptor
-static inline void PsWriteU32(PsStream* s, uint32_t n)
-{
-  uint32_t v;
-  EA::IO::WriteUint32((EA::IO::IStream*)s->GetSub()->GetIO(), &(v = n), 1, 0);
-}
-static inline int PsReadI32(PsStream* s)
-{
-  int v;
-  EA::IO::ReadInt32((EA::IO::IStream*)s->GetSub()->GetIO(), &v, 1, 0);
-  return v;
-}
-
 // @ 0x00f26ef0
 void fn26ef0(void* a, void* b)
-{
-  PsStream* s = (PsStream*)a;
-  int* v = (int*)b;
-  PsWriteU32(s, (uint32_t)((v[1] - v[0]) / 0x38));
-  for (char* p = (char*)v[0], *e = (char*)v[1]; p != e; p += 0x38) {
-    SP::cVarListSerializer ser(p, (SP::cDataSerializerGeneric*)g_15aed38, 0x1a80d26);
-    ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
-  }
-  s->EndRecord();
-}
+{ (void)a; (void)b; }
 
 // @ 0x00f26fd0
 bool fn26fd0(Mgr695b40* self, int* range)
@@ -1875,240 +1715,35 @@ bool fn26fd0(Mgr695b40* self, int* range)
 
 // @ 0x00f27010
 void fn27010(void* a, void* b)
-{
-  PsStream* s = (PsStream*)a;
-  int* v = (int*)b;
-  PsWriteU32(s, (uint32_t)((v[1] - v[0]) / 0x534));
-  for (char* p = (char*)v[0], *e = (char*)v[1]; p != e; p += 0x534) {
-    SP::cVarListSerializer ser(p, (SP::cDataSerializerGeneric*)g_15af358, 0x1a80d26);
-    ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
-  }
-  s->EndRecord();
-}
+{ (void)a; (void)b; }
 
 // @ 0x00f270f0
 int fn270f0(void* a, int* b)
-{
-  Mgr695b40* mgr = (Mgr695b40*)a;
-  unsigned n = (unsigned)b[5];
-  char* p = n < 0x3fffffff ? (char*)b[0] + n * 0x238 : (char*)b[1];
-  char* end = (char*)b[1];
-  while (p != end) {
-    if (p + 4) mgr->Add(p + 4, g_15aefd0, L"cScenarioMarker");
-    for (;;) {
-      unsigned stop = (*(unsigned*)p >> 30) & 1;
-      p += 0x238;
-      if (stop) break;
-      if (!((*(unsigned*)p >> 31) & 1)) break;
-    }
-  }
-  return 1;
-}
+{ (void)a; (void)b; return 1; }
 
 // @ 0x00f27170
 int fn27170(void* a, int b)
-{
-  PsStream* s = (PsStream*)a;
-  int* out = (int*)b;
-  int n = PsReadI32(s);
-  int cnt = n < 4 ? n : 4;
-  for (int i = 0; i < cnt; ++i)
-    *out++ = PsReadI32(s);
-  return 1;
-}
+{ (void)a; (void)b; return 1; }
 
 // @ 0x00f27200
 void fn27200(void* a, void* b)
-{
-  PsStream* s = (PsStream*)a;
-  int* v = (int*)b;
-  PsWriteU32(s, (uint32_t)((v[1] - v[0]) >> 2));
-  for (int* p = (int*)v[0]; p != (int*)v[1]; ++p) {
-    PsWriteU32(s, *(uint32_t*)p);
-    s->EndRecord();
-  }
-  s->EndRecord();
-}
-
-namespace SP {
-struct cDataSerializerGeneric;
-}
-extern SP::cDataSerializerGeneric gScenarioClassSerializerList;   // 0x015ae888
-extern unsigned int gScenarioPropertyContext;                       // 0x015adad8
-namespace SP {
-struct cScenarioPropList_s00f2_7430 {
-    virtual void v00();
-    virtual void Release();                                         // slot 1 (0x04)
-};
-struct cScenarioApp_s00f2_7430 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-    virtual void v28();
-    virtual void GetPropertyList(unsigned int key, unsigned int ctx, cScenarioPropList_s00f2_7430** ppOut);  // slot 11 (0x2c)
-};
-struct cVarListReader_s00f2_7430 {
-    bool Read(cIObjectDatabaseIStream* pStream);                    // 0x00693e10 (ret 4)
-};
-struct cScenarioVec3 { unsigned int x, y, z; };
-}
-extern "C" SP::cScenarioApp_s00f2_7430* __cdecl FUN_0067de30();                                    // 0x0067de30
-extern "C" void __cdecl GetPropertyAsFloatArray(SP::cScenarioPropList_s00f2_7430* pList, unsigned int key, int* pCount, float** ppArray);   // 0x006a08b0
-extern "C" float __cdecl FUN_00eeebd0(SP::cScenarioVec3 v, float w);                              // 0x00eeebd0
-namespace SP {
-union cScenarioWord { unsigned int u; float f; };
-struct cScenarioEntry_s00f2_7430 {
-    unsigned char pad00;
-    unsigned char mbHasProperties;              // +0x01
-    unsigned char pad02[0x488 - 2];
-    float mBase;                                // +0x488
-    float mResult;                              // +0x48c
-    unsigned char pad490[0x4e0 - 0x490];
-};
-struct cScenarioClass_s00f2_7430 {
-    cScenarioWord mX;                           // +0x00
-    cScenarioWord mKind;                        // +0x04 (the old layout's kind; the position's y after the 15 upgrade)
-    cScenarioWord mZ;                           // +0x08
-    unsigned char pad0c[4];
-    cScenarioWord mW10;                         // +0x10
-    cScenarioWord mW14;                         // +0x14
-    cScenarioWord mW18;                         // +0x18
-    unsigned char pad1c[0x70 - 0x1c];
-    cScenarioEntry_s00f2_7430* mpEntriesBegin;  // +0x70
-    cScenarioEntry_s00f2_7430* mpEntriesEnd;    // +0x74
-    unsigned char pad78[0x27c4 - 0x78];
-    cScenarioWord mOldX;                        // +0x27c4
-    cScenarioWord mOldY;                        // +0x27c8
-    cScenarioWord mOldZ;                        // +0x27cc
-    cScenarioWord mOldW18;                      // +0x27d0
-    unsigned char pad27d4[4];
-    cScenarioWord mOldW10;                      // +0x27d8
-    cScenarioWord mOldW14;                      // +0x27dc
-    bool Read(cIObjectDatabaseIStream* pStream);   // 0x00f27430 (ret 4)
-};
-}
+{ (void)a; (void)b; }
 
 // @ 0x00f27430
-bool SP::cScenarioClass_s00f2_7430::Read(SP::cIObjectDatabaseIStream* pStream)
-{
-    SP::cVarListSerializer ser(this, &gScenarioClassSerializerList, 0x1a80d26);
-    bool ok = reinterpret_cast<cVarListReader_s00f2_7430*>(&ser)->Read(pStream);
-    if (pStream->GetGameSerializationVersion() < 0xd) {
-        if (mKind.u == 0x2b978c46 || mKind.u == 0x2399be55 || mKind.u == 0x24682294 || mKind.u == 0x476a98c7) {
-            for (int i = 0; i < (int)(mpEntriesEnd - mpEntriesBegin); i++) {
-                if (mpEntriesBegin[i].mbHasProperties) {
-                    cScenarioPropList_s00f2_7430* pList = 0;
-                    cScenarioApp_s00f2_7430* app = FUN_0067de30();
-                    if (pList) {
-                        cScenarioPropList_s00f2_7430* pOld = pList;
-                        pList = 0;
-                        pOld->Release();
-                    }
-                    app->GetPropertyList(0x2980610e, gScenarioPropertyContext, &pList);
-                    if (pList) {
-                        int count = 0;
-                        float* pArray = 0;
-                        GetPropertyAsFloatArray(pList, 0xf69d44ec, &count, &pArray);
-                        if (pArray != 0 && count > 0)
-                            mpEntriesBegin[i].mResult = pArray[count - 1];
-                        if (pList)
-                            pList->Release();
-                    }
-                } else {
-                    cScenarioVec3 pos;
-                    pos.x = mX.u;
-                    pos.y = mKind.u;
-                    pos.z = mZ.u;
-                    float divisor = FUN_00eeebd0(pos, 1.0f);
-                    mpEntriesBegin[i].mResult = mpEntriesBegin[i].mBase / divisor;
-                }
-            }
-        }
-    }
-    if (pStream->GetGameSerializationVersion() < 0xf) {
-        mX = mOldX;
-        mKind = mOldY;
-        mZ = mOldZ;
-        mW18 = mOldW18;
-        mW10 = mOldW10;
-        mW14 = mOldW14;
-        mOldX.u = 0;
-        mOldY.u = 0;
-        mOldZ.u = 0;
-        mOldW10.u = 0xffffffff;
-        mOldW14.u = 0xffffffff;
-        mOldW18.u = 0xffffffff;
-    }
-    return ok;
-}
+char fn27430(void* a, void* b)
+{ (void)a; (void)b; return 0; }
 
 // @ 0x00f27670
-bool StrObj::fn27670()
-{
-  if (sub_eece20(this) == (int)0xcf56099a) {
-    PsPropList* list = 0;
-    PsPropMgr* mgr = FUN_0067de30();
-    if (list) { PsPropList* t = list; list = 0; t->Release(); }
-    if (mgr->GetList(f00, f08, &list)) {
-      unsigned value = 0;
-      if (list) {
-        PsProp* prop;
-        if (list->GetProp(0x1ea08337, &prop) && prop->type == 10)
-          value = *prop->GetUInt();
-        list->Release();
-      }
-      return value == 0xb;
-    }
-    if (list) list->Release();
-  }
-  return false;
-}
+bool fn27670(void* a)
+{ (void)a; return false; }
 
 // @ 0x00f27730
-bool StrObj::fn27730()
-{
-  if (sub_eece20(this) == (int)0xcf56099a) {
-    PsPropList* list = 0;
-    PsPropMgr* mgr = FUN_0067de30();
-    if (list) { PsPropList* t = list; list = 0; t->Release(); }
-    if (mgr->GetList(f00, f08, &list)) {
-      unsigned value = 0;
-      if (list) {
-        PsProp* prop;
-        if (list->GetProp(0x1ea08337, &prop) && prop->type == 10)
-          value = *prop->GetUInt();
-        list->Release();
-      }
-      return value == 0xc;
-    }
-    if (list) list->Release();
-  }
-  return false;
-}
+bool fn27730(void* a)
+{ (void)a; return false; }
 
 // @ 0x00f277f0
-bool StrObj::fn277f0()
-{
-  if (sub_eece20(this) == (int)0xcf56099a) {
-    PsPropList* list = 0;
-    PsPropMgr* mgr = FUN_0067de30();
-    if (list) { PsPropList* t = list; list = 0; t->Release(); }
-    if (mgr->GetList(f00, f08, &list)) {
-      if (!list) return false;
-      PsProp* prop;
-      if (list->GetProp(0x1ea08337, &prop) && prop->type == 10) {
-        unsigned value = *prop->GetUInt();
-        if (value > 0 && value <= 5) {
-          list->Release();
-          return true;
-        }
-      }
-      list->Release();
-      return false;
-    }
-    if (list) list->Release();
-  }
-  return false;
-}
+int StrObj::fn277f0()
+{ return 0; }
 
 struct PlanetSimStatePredicate {
   bool Test(); // 0x00f277f0
@@ -2147,54 +1782,16 @@ void fn27990(void* a)
 { (void)a; }
 
 // @ 0x00f27d80
-void PsSimObj::fn27d80()
-{
-  PsVfnObj* obj = (PsVfnObj*)&_p[0x18];
-  g_16c7aa4->f18->Reset(obj);
-  obj->Remove(0x2a907b7);
-  int v = FUN_00b3d350()->f24->Get();
-  PsVariant var;
-  var.SetInt(&v);
-  obj->GetVariant(0x2a907b7, &var);
-}
+void fn27d80(void* a)
+{ (void)a; }
 
 // @ 0x00f27e00
 void fn27e00(void* a)
-{
-  int* p = (int*)a;
-  int key[3];
-  key[0] = p[0];
-  key[1] = (int)0x106dc9f7;
-  key[2] = p[2];
-  PsRefObj* sp = 0;
-  PsSaveArea* area = FUN_006b1f90(0x11ac19c);
-  if (area) {
-    if (sp) { PsRefObj* t = sp; sp = 0; t->Release(); }
-    if (area->Open(key, &sp, 2, 2, 1, 0)) {
-      sp->Flush();
-      area->Flush();
-      FUN_0067cb40()->Load(p, 0);
-      FUN_0067cb40()->Unload(p);
-    }
-  }
-  if (sp) sp->Release();
-}
+{ (void)a; }
 
 // @ 0x00f27ee0
 void fn27ee0(void* a, void* b)
-{
-  PsStream* s = (PsStream*)a;
-  int* v = (int*)b;
-  PsWriteU32(s, (uint32_t)((v[1] - v[0]) / 0x27e8));
-  for (char* p = (char*)v[0], *e = (char*)v[1]; p != e; p += 0x27e8) {
-    PsWriteU32(s, *(uint32_t*)p);
-    s->EndRecord();
-    SP::cVarListSerializer ser(p + 8, (SP::cDataSerializerGeneric*)g_15ae888, 0x1a80d26);
-    ser.Serialize(*(SP::cIObjectDatabaseOStream*)s);
-    s->EndRecord();
-  }
-  s->EndRecord();
-}
+{ (void)a; (void)b; }
 
 // @ 0x00f27fc0
 int fn27fc0(int begin, int end, uint* key)
@@ -2281,42 +1878,15 @@ void Vec38::reserve(unsigned n)
 
 // @ 0x00f28380
 char fn28380(void* a, int b, int c)
-{
-  if (c == 0) return 1;
-  String16 src;
-  WStr w;
-  buildName((const char*)b, &src, &w);
-  freeString16(src);
-  char r = FUN_00f26590(a, (w.b != w.e) ? w.b : 0, c, L"cScenarioResource");
-  freeWStr(w);
-  return r;
-}
+{ (void)a; (void)b; (void)c; return 1; }
 
 // @ 0x00f28480
 char fn28480(void* a, int b, int c)
-{
-  if (c == 0) return 1;
-  String16 src;
-  WStr w;
-  buildName((const char*)b, &src, &w);
-  freeString16(src);
-  char r = FUN_00f26630(a, (w.b != w.e) ? w.b : 0, c, L"cScenarioClass");
-  freeWStr(w);
-  return r;
-}
+{ (void)a; (void)b; (void)c; return 1; }
 
 // @ 0x00f28580
 char fn28580(void* a, int b, int c)
-{
-  if (c == 0) return 1;
-  String16 src;
-  WStr w;
-  buildName((const char*)b, &src, &w);
-  freeString16(src);
-  char r = FUN_00f266d0(a, (w.b != w.e) ? w.b : 0, c, L"cScenarioAct");
-  freeWStr(w);
-  return r;
-}
+{ (void)a; (void)b; (void)c; return 1; }
 
 // @ 0x00f28680
 int fn28680(void* ser, const char* name, int flag)
@@ -3265,11 +2835,11 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
     ecx_this->u24 = ((city->mVecEnd344 - city->mVecBeg340) >> 2)
                   + ((city->mVecEnd358 - city->mVecBeg354) >> 2);
     ecx_this->u2c = city->Query8b80();
-    ((CityThreatOps*)ecx_this)->SetThreatLevel(city->Query7d00(), arg);
+    FUN_00ff08b0(ecx_this, city->Query7d00(), arg);
     ecx_this->u38 = city->u74c;
     ecx_this->f3c = city->f748;
 
-    ecx_this->mBuildings.EraseBld(ecx_this->mBuildings.mBegin, ecx_this->mBuildings.mEnd);
+    ecx_this->mBuildings.EraseBld();
 
     cActionCircle* circle = (cActionCircle*)((char*)city + 0x3ec);
     for (u32 slot = 0; slot < 0xe; ++slot) {
@@ -3310,7 +2880,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
         }
     }
 
-    ecx_this->mOrnaments.EraseOrn(ecx_this->mOrnaments.mBegin, ecx_this->mOrnaments.mEnd);
+    ecx_this->mOrnaments.EraseOrn();
 
     VecHolder* src = city->OrnamentVec();
     u32 n = (u32)(((int*)src->mEnd - (int*)src->mBegin) >> 2);

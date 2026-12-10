@@ -5,11 +5,3 @@
 016a11b4 gpUISingleton
 016a1484 gpGameEntryInstance
 016a0f88 gLayoutAlreadyBuilt
-015a3134 gInterfaceFrom
-015a303c gInterfaceRangeLow
-015a3040 gInterfaceRangeSpan
-015a308c gInterfaceCurrent
-015a3090 gInterfaceFromIn
-015a3094 gInterfaceToIn
-015a30a4 gInterfaceAlpha
-016a0de8 gMaxNameLength

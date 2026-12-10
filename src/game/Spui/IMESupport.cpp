@@ -4,8 +4,6 @@
 
 #include "game/types.h"
 #include "EA/Text/LineLayout.h"
-#include "EA/Text/TextStyle.h"
-#include "EA/Text/Typesetter.h"
 #include <new>
 #include <intrin.h>
 
@@ -42,9 +40,6 @@ extern const char g_name_IMECandidateList[] = "UI/IME/IMECandidateList";
 extern const char g_name_mpWinComposition[] = "UI/IME/mpWinComposition";
 extern const float g_compDx;
 extern const float g_compDy;
-extern const float g_rectOrigin;   // 0x01473c70
-extern const float g_rectExtent;   // 0x013ec4d0
-extern const float g_noMetric;     // 0x0140c6e8
 
 extern void* SPGetMessageServer();
 extern void* UTFWinGetManager();
@@ -72,10 +67,8 @@ struct IMEServerWin32Ctor {
 };
 struct IMECandidateList {
     void* Ctor();
-    bool Init(void* msg);               // 0x007f3d20
-    void WindowInitialize();            // 0x00b1fbf0
+    void Init(void* msg);
 };
-struct WinGridCtorHelper { void* Ctor(); };   // 0x009770e0
 struct IMECompositionInitHelper { void Init(void* msg); };
 struct IMECompositionCtorStub { IMECompositionCtorStub* Construct(); };
 struct IMEProxyInit { bool Init(void* server, void* svc); };
@@ -109,7 +102,7 @@ struct IWin {
     virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
     virtual void v1c(); virtual void v1d(); virtual void v1e();
     virtual void SetFlag(int flag, int on);                      // +0x7c
-    virtual void v20(); virtual void SetTextStyle(unsigned int id); virtual void v22(); virtual void v23();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
     virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
     virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
     virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
@@ -186,18 +179,12 @@ struct IMECand {
 struct IMECompositionS {
     void*         mpVtbl0;          // +0x000
     void*         mpVtbl4;          // +0x004
-    uint32_t      mWords8a[0x2a];   // +0x008..+0xaf
-    const wchar16* mpText;          // +0x0b0 composition string begin
-    const wchar16* mpTextEnd;       // +0x0b4 composition string end
-    uint32_t      mWords8b[0x54];   // +0x0b8..+0x207
+    uint32_t      mWords8[0x80];    // +0x008..+0x207
     void*         mpWinBase208;     // +0x208
     IMECompWindow mAt20c;           // +0x20c
-    uint32_t      mWords210[0xfc];  // +0x210..+0x5ff
-    uint8_t       mb600;            // +0x600
-    uint8_t       mPad601[3];
-    uint32_t      mWords604[0x15];  // +0x604..+0x657
+    uint32_t      mWords210[0x112]; // +0x210..+0x657
     void*         mpVtbl658;        // +0x658
-    void*         mpMessageServer;  // +0x65c
+    uint32_t      mUnused65c;       // +0x65c
     uint8_t       mb660;            // +0x660
     uint32_t      m664;             // +0x664
     uint32_t      mWords668[8];     // +0x668..+0x687
@@ -216,12 +203,10 @@ struct IMECompositionS {
     uint32_t      mTail[0x11];      // +0x6bc..+0x6ff
 
     IMECompositionS* Construct();
-    bool Init(int unused);            // @ 0x7F33D0
     void Dtor();
     void SetFlag(int x);              // @ 0x7F4630
     void Helper(int param);           // @ 0x7F3BE0
     void SetWindowColors();           // @ 0x7F3A90
-    void PlaceWindow();               // @ 0x7F3750
     bool OnChar(int, unsigned short ch); // @ 0x7F3B70
 };
 
@@ -310,57 +295,8 @@ bool IMEProxyS::Init(void* server, int)
 }
 
 // @ 0x007f31e0
-namespace EA {
-namespace Text {
-struct StyleManager {
-    const TextStyle* GetStyle(unsigned int id, TextStyle* def) const;   // 0x00894670
-    unsigned int AddStyle(unsigned int id, const TextStyle& style);     // 0x00894970
-};
-StyleManager* GetStyleManager(bool create);                             // 0x00885bd0
-}  // namespace Text
-}  // namespace EA
-extern unsigned int g_1541f8c;                                          // 0x01541f8c default IME text style id
-void* __cdecl FUN_00957f30();                                           // 0x00957f30 UTFWin manager
-struct IWinStyled {
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual void* GetInterface(unsigned int id);                        // +0x0c
-    virtual void v10();
-    virtual unsigned int GetTextStyleId();                              // +0x14
-};
-void IMEProxyS::SetupDefaultFonts()
-{
-    EA::Text::StyleManager* sm = EA::Text::GetStyleManager(true);
-    EA::Text::TextStyle* style = const_cast<EA::Text::TextStyle*>(sm->GetStyle(g_1541f8c, 0));
-    if (style == 0) {
-        g_1541f8c = sm->AddStyle(g_1541f8c, EA::Text::TextStyle());
-        style = const_cast<EA::Text::TextStyle*>(sm->GetStyle(g_1541f8c, style));
-    }
-    void* mgr = FUN_00957f30();
-    IWinStyled* win = ((IWinStyled*(__thiscall*)(void*, int))VSLOT(mgr, 0x48))(mgr, 0);
-    IWinStyled* src = 0;
-    if (win != 0)
-        src = (IWinStyled*)win->GetInterface(0xcf428691);
-    if (src == 0) {
-        IWinStyled* comp = (IWinStyled*)mpWinComposition;
-        if (comp != 0)
-            src = (IWinStyled*)comp->GetInterface(0xcf428691);
-    }
-    unsigned int baseId = (src != 0) ? src->GetTextStyleId() : 0xde808a42;
-    const EA::Text::TextStyle* base = sm->GetStyle(baseId, 0);
-    if (base == 0)
-        base = sm->GetStyle(0xde808a42, 0);
-    EA::Text::TextStyle copy(*base);
-    copy.mHAlignment = (EA::Text::HAlignment)0;
-    copy.mVAlignment = (EA::Text::VAlignment)1;
-    copy.mfLineSpace = 0.0f;
-    *style = copy;
-    char* c1 = (char*)mpWinComposition;
-    if (c1 != 0)
-        ((IWin*)(c1 + 4))->SetTextStyle(g_1541f8c);
-    char* c2 = (char*)mpWinCandidateList;
-    if (c2 != 0)
-        ((IWin*)(c2 + 4))->SetTextStyle(g_1541f8c);
-}
+void IMEProxy_SetupDefaultFonts()
+{}
 
 // @ 0x007f3320
 void IMEProxyS::Shutdown()
@@ -393,75 +329,12 @@ void IMEProxyS::ShutdownCandidateListImpl()
     }
 }
 
-extern "C" void* __cdecl GetStyleManager(bool create);                              // 0x00885bd0
-struct StyleManager { void* GetStyle(uint32_t id, void* defaultStyle); };            // 0x00894670
-struct WinTextEditInit { bool Init(); };                                            // 0x0098cc70
-void* __cdecl IME_MessageServer();                                                  // 0x0067dcc0
-template <int AddRefSlot, int ReleaseSlot>
-static void AssignRef(void** slot, void* value)
-{
-    void* old = *slot;
-    if (value != old) {
-        if (value)
-            ((void(__thiscall*)(void*))VSLOT(value, AddRefSlot))(value);
-        *slot = value;
-        if (old)
-            ((void(__thiscall*)(void*))VSLOT(old, ReleaseSlot))(old);
-    }
-}
 // @ 0x007f33d0
-bool IMECompositionS::Init(int unused)
+void IMECompositionInit(void* self, int a, int b)
 {
-    (void)unused;
-    if (mb660)
-        return true;
-    mb660 = 1;
-    mb600 = 1;
-    ((WinTextEditInit*)this)->Init();
-    mp6b8 = ((StyleManager*)GetStyleManager(true))->GetStyle(mWords8[0x2e], 0);
-    void* win = &mpVtbl4;
-    void* mgr = ((void*(__thiscall*)(void*))VSLOT(mpVtbl4, 0x14))(win);
-    void* focus = ((void*(__thiscall*)(void*, int))VSLOT(mgr, 0x48))(mgr, 0);
-    void* iface = 0;
-    if (focus) {
-        void* q = ((void*(__thiscall*)(void*, uint32_t))VSLOT(focus, 0xc))(focus, 0xeeee8218);
-        if (q)
-            iface = (char*)q - 4;
-    }
-    AssignRef<0, 4>(&mp688, iface);
-    if (mp688) {
-        void* owner = 0;
-        if (focus) {
-            void* q = ((void*(__thiscall*)(void*, uint32_t))VSLOT(focus, 0xc))(focus, 0xcf428691);
-            if (q)
-                owner = (char*)q - 0x20c;
-        }
-        AssignRef<0, 4>(&mp68c, owner);
-        if (!mp68c) {
-            mb660 = 0;
-            if (mp688) {
-                void* old = mp688;
-                mp688 = 0;
-                ((void(__thiscall*)(void*))VSLOT(old, 4))(old);
-            }
-            return false;
-        }
-        void* other = (char*)mp68c + 0x20c;
-        bool flag = ((char(__thiscall*)(void*, int))VSLOT(other, 0x48))(other, 0x80) != 0;
-        ((void(__thiscall*)(void*, int, int))VSLOT(*(void**)&mAt20c, 0x44))(&mAt20c, 0x80, flag);
-        if (flag)
-            ((void(__thiscall*)(void*, int))VSLOT(win, 0x5c))(win, 0);
-    }
-    ((void(__thiscall*)(void*))VSLOT(this, 0x90))(this);
-    ((void(__thiscall*)(void*))VSLOT(this, 0x8c))(this);
-    void* mgr2 = ((void*(__thiscall*)(void*))VSLOT(win, 0x14))(win);
-    ((void(__thiscall*)(void*, int, void*))VSLOT(mgr2, 0x4c))(mgr2, 0, win);
-    mpMessageServer = IME_MessageServer();
-    void* handler = &mpVtbl658;
-    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(mpMessageServer, 0x24))(mpMessageServer, handler, 0x2ac44c14);
-    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(mpMessageServer, 0x24))(mpMessageServer, handler, 0x2ac44c1a);
-    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(mpMessageServer, 0x24))(mpMessageServer, handler, 0x2ac44c1b);
-    return true;
+    (void)self;
+    (void)a;
+    (void)b;
 }
 
 // @ 0x007f35d0
@@ -496,99 +369,11 @@ bool IMEComp::HandleMessage(int msg, void* arg)
 }
 
 // @ 0x007f3750
-struct P2 {
-    float x, y;
-};
-struct P4 {
-    float x1, y1, x2, y2;
-};
-struct WinTextEditS {
-    const P2* GetCursorPoint(P2* out, int index);        // 0x0098e3a0
-};
-struct TypesetterHost {
-    EA::Text::Typesetter* GetTypesetter();               // 0x0095fba0
-};
-void IMECompositionS::PlaceWindow()
+void IMECompositionBig(void* self, int a, int b)
 {
-    char* win = (char*)this + 4;
-    bool haveEditor = false;
-    if (mp688 != 0 && mp68c != 0) {
-        void* inner = ((FPR0)VSLOT((char*)mp68c + 0x20c, 0x10))((char*)mp68c + 0x20c);
-        haveEditor = ((FPR0)VSLOT(inner, 0x14))(inner) != 0;
-    }
-    if (haveEditor) {
-        ((FV0)VSLOT((char*)mp68c + 4, 0x38))((char*)mp68c + 4);
-        int idx = (int)(size_t)((FPR0)VSLOT((char*)mp68c + 0x20c, 0x88))((char*)mp68c + 0x20c);
-        P2 cursor;
-        const P2* at = ((WinTextEditS*)mp68c)->GetCursorPoint(&cursor, idx);
-        P2 arg;
-        arg.x = at->x;
-        arg.y = at->y;
-        char* cand = (char*)mp688 + 4;
-        P2 slot;
-        const P2* g = ((const P2*(__thiscall*)(void*, P2, P2*))VSLOT(cand, 0xc0))(cand, arg, &slot);
-        float gx = g->x;
-        float gy = g->y;
-        P4 unit;
-        unit.x1 = unit.y1 = unit.x2 = unit.y2 = g_two;
-        ((void(__thiscall*)(void*, P4*))VSLOT(&mAt20c, 0x28))(&mAt20c, &unit);
-        EA::Text::Typesetter* ts = ((TypesetterHost*)this)->GetTypesetter();
-        wchar16 fallback[2];
-        fallback[0] = 0x5757;
-        fallback[1] = 0;
-        const wchar16* text = mpText;
-        unsigned int len = (unsigned int)(mpTextEnd - mpText);
-        if (text == 0 || text[0] == 0) {
-            text = fallback;
-            len = 2;
-        }
-        ts->LayoutLine((const wchar_t*)text, len, mTextOffsetX, mTextOffsetY, (const EA::Text::TextStyle*)mp6b8);
-        EA::Text::LineLayout& ll = ts->GetLineLayout();
-        float w = (mTextPadW + ll.mLineMetrics.mfSpace) + mTextOffsetX;
-        float h = ((ll.mLineMetrics.mfBaseline - ll.mLineMetrics.mfDescent) + mTextPadH) + mTextOffsetY;
-        float top = gy - mTextOffsetY;
-    P4 rect;
-        rect.x1 = gx;
-        rect.y1 = top;
-        rect.x2 = gx + w;
-        rect.y2 = top + h;
-        ((void(__thiscall*)(void*, P4*))VSLOT(win, 0x6c))(win, &rect);
-    } else {
-        P2 size = {g_two, g_two};
-        ((void(__thiscall*)(void*, P2))VSLOT(win, 0x70))(win, size);
-    }
-    void* parent = ((FPR0)VSLOT(win, 0x10))(win);
-    const P4* pr = ((const P4*(__thiscall*)(void*))VSLOT(parent, 0x38))(parent);
-    float height = pr->y2 - pr->y1;
-    parent = ((FPR0)VSLOT(win, 0x10))(win);
-    pr = ((const P4*(__thiscall*)(void*))VSLOT(parent, 0x38))(parent);
-    float width = pr->x2 - pr->x1;
-    const P4* cur = ((const P4*(__thiscall*)(void*))VSLOT(win, 0x38))(win);
-    P4 r = *cur;
-    bool changed = false;
-    if (r.x1 <= 0.0f) {
-        r.x1 = 1.0f;
-        changed = true;
-    }
-    if (r.y1 <= 0.0f) {
-        r.y1 = 1.0f;
-        changed = true;
-    }
-    if (r.x2 >= width) {
-        float d = -((r.x2 - width) + 1.0f);
-        r.x1 = d + r.x1;
-        r.x2 = d + r.x2;
-        changed = true;
-    }
-    if (r.y2 >= height) {
-        float d = -((r.y2 - height) + 1.0f);
-        r.y1 = d + r.y1;
-        r.y2 = d + r.y2;
-        changed = true;
-    }
-    if (changed)
-        ((void(__thiscall*)(void*, P4*))VSLOT(win, 0x6c))(win, &r);
-    ((FV0)VSLOT(win, 0x90))(win);
+    (void)self;
+    (void)a;
+    (void)b;
 }
 
 // @ 0x007f3a90
@@ -667,65 +452,12 @@ void IMECandidateListDtor(void* self)
     (void)self;
 }
 
-extern "C" void* __cdecl EA_Text_GetFontServer(char create);                         // 0x00885a60
-struct FontServerS { void* GetFont(const void* style, int a, int b, int c, int d, int e); };   // slot 0x1c
-
 // @ 0x007f3d20
-bool IMECandidateList::Init(void* /*unused*/)
+void IMECandidateListPaint(void* self, int a, int b)
 {
-    char* self = (char*)this;
-    if (self[0x214])
-        return true;
-    char* win = self + 4;
-    float rect[4];
-    rect[0] = rect[1] = g_rectOrigin;
-    rect[2] = rect[3] = g_rectExtent;
-    self[0x214] = 1;
-    ((void(__thiscall*)(void*, float*))VSLOT(win, 0x6c))(win, rect);
-    void* w = ((void*(__thiscall*)(void*))VSLOT(win, 0x14))(win);
-    void* q = ((void*(__thiscall*)(void*, int))VSLOT(w, 0x48))(w, 0);
-    void* a = q ? (char*)q - 4 : 0;
-    AssignRef<0, 4>((void**)(self + 0x234), a);
-    void* f = *(void**)(self + 0x234);
-    if (f) {
-        float* r = ((float*(__thiscall*)(void*))VSLOT((char*)f + 4, 0x38))((char*)f + 4);
-        ((void(__thiscall*)(void*, float, float))VSLOT(win, 0x70))(win, r[0], r[3]);
-    } else {
-        ((void(__thiscall*)(void*, float, float))VSLOT(win, 0x70))(win, g_noMetric, g_noMetric);
-    }
-    ((void(__thiscall*)(void*, int))VSLOT(win, 0xac))(win, (int)0x80808080);
-    WindowInitialize();
-    const void* style = ((StyleManager*)GetStyleManager(true))->GetStyle(*(uint32_t*)(self + 0xc0), 0);
-    *(const void**)(self + 0x23c) = style;
-    void* fs = EA_Text_GetFontServer(1);
-    void* font = ((void*(__thiscall*)(void*, const void*, int, int, int, int, int))VSLOT(fs, 0x1c))(fs, style, 0, 0, 0xffff, -1, 1);
-    AssignRef<8, 0xc>((void**)(self + 0x240), font);
-    void* mem = AllocAligned(0xa90, 8, "UI/IME/WinGrid", GetAllocCaller());
-    void* grid = mem ? ((WinGridCtorHelper*)mem)->Ctor() : 0;
-    AssignRef<0, 4>((void**)(self + 0x238), grid);
-    char* g = *(char**)(self + 0x238) + 0x20c;
-    ((void(__thiscall*)(void*, float, float, float, float))VSLOT(g, 0x58))(g, 0.0f, 0.0f, 0.0f, 0.0f);
-    ((void(__thiscall*)(void*, int, int, int))VSLOT(g, 0x74))(g, 2, 1, 1);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 2, 0);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 4, 0);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x200, 1);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x20, 1);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x40, 0);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 0x1000, 1);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x2c))(g, 1, 0);
-    void* w2 = ((void*(__thiscall*)(void*))VSLOT(g, 0x10))(g);
-    ((void(__thiscall*)(void*, int, int))VSLOT(w2, 0x7c))(w2, 2, 0);
-    void* w3 = ((void*(__thiscall*)(void*))VSLOT(g, 0x10))(g);
-    ((void(__thiscall*)(void*, int))VSLOT(w3, 0xac))(w3, (int)0xffefefef);
-    ((void(__thiscall*)(void*, int, int))VSLOT(g, 0x3c))(g, (int)0xffefefef, 1);
-    void* w4 = ((void*(__thiscall*)(void*))VSLOT(g, 0x10))(g);
-    ((void(__thiscall*)(void*, void*))VSLOT(win, 0xd8))(win, w4);
-    void* ms = IME_MessageServer();
-    *(void**)(self + 0x210) = ms;
-    void* h = self + 0x20c;
-    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(ms, 0x24))(ms, h, 0x2ac44ed8);
-    ((void(__thiscall*)(void*, void*, uint32_t))VSLOT(ms, 0x24))(ms, h, 0x2ac44ef0);
-    return true;
+    (void)self;
+    (void)a;
+    (void)b;
 }
 
 // @ 0x007f4090

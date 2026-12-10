@@ -1,9 +1,3 @@
 015a5cf0 SP::gHashCatalog
 016acf60 SP::debugKeyBuffer
 016ad060 gspAppDataGlobals
-015a5c1c gpDataDirName
-015a5c20 gpCatalogFileName
-013ff580 kFmtStrStr
-01482560 kMaskCel
-0148253c kFmtVersion
-01482534 kFmtNameValue

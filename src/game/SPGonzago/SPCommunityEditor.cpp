@@ -32,8 +32,6 @@
 #include "SP/cRotationRing.h"
 #include "SP/cTribeTool.h"
 #include "SP/cVehicle.h"
-#include "SP/SlotMessage.h"
-#include "sse_helpers.h"
 #include "SP/cRelationshipManager.h"
 using SP::cGameData;
 using SP::cSPPaletteUI;
@@ -832,7 +830,6 @@ struct IApp {
   virtual void* Slot50();                  // 0x50
 };
 struct CommunityStub {
-  virtual void v00(); virtual void v04(); virtual void v08();
   virtual void* Slot0c(u32 id);          // 0x0c (query interface)
   u8 pad04[0x34 - 0x04];
   IWindow mNameProvider_34;              // 0x34 (embedded provider, slot 1 = name)
@@ -936,7 +933,7 @@ struct cCommunityEditor_s00d0_a160 {
   void Init(u32 const* pLayoutId, u32 propKey, IWindow* pBudget, u8 bFlag); // 0x00d0a760
   void RefreshBuildingCosts();           // 0x00d0aa70
   s32  GetObjectCost(IWindow* pObj, u8 bRefund, u32 typeKey); // 0x00d0abd0
-  u32  UpdateVehiclePlacement(void* a, void* b); // 0x00d0ae50
+  u32  UpdateVehiclePlacement();         // 0x00d0ae50
   void SetRotationRingVisibility(u8 bShow); // 0x00d0b010
 };
 extern "C" void* __cdecl NounMgr_CreateNoun(void* mgr, u32 id);      // 0xb20c60
@@ -964,14 +961,16 @@ void  __fastcall City_GetCivilization(void* city, int dummy, u32 a, u32 b); // 0
 s32   __cdecl FUN_00cf74c0();             // 0xcf74c0
 float GetTerrainEditModeHeight();  // 0xcf7a50
 s32   __cdecl GetDamageState(void* combatant); // 0xc??
-void  __fastcall FUN_007c4900(void* self, int unused);  // 0x007c4900
+void  __cdecl FUN_007c4900(void* a, void* b);  // 0x7c4900
 void* __cdecl FUN_00b3d240();             // 0xb3d240
-void  __cdecl FUN_00698e00(void* out, const void* point, const void* segA, const void* segB); // 0x00698e00
-void* __stdcall FUN_00b3d350(void* out, void* pos, void* obj);  // 0x00b3d350 (SP::PlanetModel)
-void  __fastcall FUN_00b7f1f0(void* planetModel, int unused);   // 0x00b7f1f0 (BuildSurfaceOrientation_2)
+void  __cdecl FUN_00698e00(void* a, void* b, void* c, void* d); // 0x698e00
+void  __cdecl PlanetModel(void* out, void* a, void* b);        // 0x?
+void  __cdecl FUN_00b7f1f0(void* a, void* b, void* c);         // 0xb7f1f0
 void* __cdecl FUN_00b33e60(u32 a);        // 0xb33e60
-struct C_8017f0 { bool FUN_008017f0(void* attachment); };       // 0x008017f0 (Set)
-C_8017f0* __cdecl FUN_0067cab0_cursorTable();                    // 0x0067cab0
+void  __cdecl Rollover_Show(IRollover* r, u32 v1, u32 v2, u32 v3); // 0x?
+void  __cdecl FUN_0067cab0(void* a);      // 0x67cab0
+void  __cdecl FUN_008017f0(void* a);      // 0x8017f0
+void  __cdecl FUN_005cc690();             // 0x5cc690
 void* __cdecl GetPropertyAsKeyInstance(void* p, u32 id, void** out); // 0x6a12a0
 void  __cdecl DeclareMenuCommands();      // 0x?
 void* __cdecl SellbackDetachedRollover_ctor(void* p);  // 0x?
@@ -986,11 +985,6 @@ static const u16 kPreviewName[] = { 'P','r','e','v','i','e','w','M','o','d','e',
 #pragma intrinsic(_InterlockedExchange)
 struct V3 { float x, y, z; };
 struct Quat { float x, y, z, w; };
-struct V3ByValue {                       // a V3 argument the caller copies member by member
-    float x, y, z;
-    V3ByValue(const ::cSPVector3& o) : x(o.x), y(o.y), z(o.z) {}
-    V3ByValue(const V3ByValue& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Matrix33 { float m[9]; void Assign(const Matrix33* src); };
 struct EffectTransform {
     uint16_t flags;      // +0x00
@@ -1108,48 +1102,6 @@ virtual void v43();
 virtual void v44();
 virtual void* CastB(uint32_t typeID);
 };
-struct tDamageState_s00d0_b090 { int FUN_008e7f80(); };         // 0x008e7f80
-class cCombatant_s00d0_b090 {                                      // cast target 0x0e9cb8ba
-public:
-    uint8_t pad00[0x34];
-    cSpatialObject_s00d0_b090 mSpatial;                            // +0x34
-    bool FUN_00c3f540();                                           // 0x00c3f540
-};
-class cSnapObject_s00d0_b090 {                                     // cast target 0x0436f315
-public:
-    uint8_t pad00[0x34];
-    cSpatialObject_s00d0_b090 mSpatial;                            // +0x34
-    uint8_t pad38[0x588 - 0x38];
-    tDamageState_s00d0_b090 mDamage;                               // +0x588
-};
-class cCityLayout_s00d0_b090 {                                     // the city's snap-layout owner
-public:
-    void* FUN_00bd7f40();                                          // 0x00bd7f40
-    bool  FUN_00bda000(int arg);                                   // 0x00bda000
-};
-class cSnapTarget_s00d0_b090 {                                     // object a snap point belongs to
-public:
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual void* Cast(uint32_t typeID);                           // +0x0c
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34();
-    virtual uint32_t GetKind();                                    // +0x38
-};
-struct cSnapElement {                                              // 0x18 bytes
-    uint8_t mbUsed;                                                // +0x00
-    uint8_t pad01[3];
-    uint32_t mpObjectField;                                        // +0x04
-    uint32_t pad08;
-    V3       mPosition;                                            // +0x0c
-    cSnapTarget_s00d0_b090* GetObject();                           // 0x00fcc210
-};
-struct cSnapLayout_s00d0_b090 {
-    uint8_t pad00[0x50];
-    cSnapElement* mpBegin;                                         // +0x50
-    cSnapElement* mpEnd;                                           // +0x54
-};
-extern "C" float __cdecl DistancePointSegment(const V3* pA, const V3* pB, const V3* pPoint);   // 0x00698b30
 class cCommunityEditor_s00d0_b090 { public:
     virtual void v00();
     uint32_t pad04[4];
@@ -1179,8 +1131,7 @@ class cCommunityEditor_s00d0_b090 { public:
     void  SetDefaultCamera(bool b);  // 0x00d0b3b0 (cCommunityEditor::SetDefaultCamera)
     bool  IsPositionInsideCommunityBounds(V3 pos);  // 0x00d0b4d0 (cCommunityEditor::IsPositionInsideCommunityBounds)
     void  BoundPositionInsideCommunity(V3* out, float x, float y, float z);  // 0x00d0b540 (cCommunityEditor::BoundPositionInsideCommunity)
-    void  BoundPositionInsideCommunity(Vector3* out, V3ByValue pos);        // 0x00d0b540 (same function, vector passed by value)
-    int   GetIndexOfClosestSnapPoint(cSnapLayout_s00d0_b090* pLayout, V3 position, bool bIgnoreUsed, void** ppSwapObject);  // 0x00d0b710 (cCommunityEditor::GetIndexOfClosestSnapPoint)
+    int   GetIndexOfClosestSnapPoint(void* a, void* snapPoints, void* c, void* d, bool b, void** out);  // 0x00d0b710 (cCommunityEditor::GetIndexOfClosestSnapPoint)
     void* CreateOneShotEffect(int id, float x, float y, float z);  // 0x00d0ba80 (cCommunityEditor::CreateOneShotEffect)
     void  FUN_00d0bbd0(void** effect, float x, float y, float z);
     void  SetSelectedObject(cSpatialObject_s00d0_b090* o);
@@ -1196,11 +1147,9 @@ struct cCameraCtl {
     void FUN_00b10540(float a, float b, float c);  // 0x00b10540
     void GetAnglesA(float* a, float* b, float* c); // 0x00b0f210
     void GetAnglesB(float* a, float* b, float* c); // 0x00b0f240
-    V3* GetTargetOrientation(V3* out);             // 0x00b137d0 (returns out)
+    void GetTargetOrientation(Quat* out);          // 0x00b137d0
     float* GetTargetPosition();                    // 0x00b10200
     void FUN_00b13bb0(const V3* target, bool snap); // 0x00b13bb0
-    float FUN_00c37540();                           // 0x00c37540
-    void FUN_00b104c0(float distance);              // 0x00b104c0
 };
 cCameraCtl* GetCameraCtl_s00d0_b090();                        // 0x00b3d280
 class cPlanetModel_s00d0_b090 {
@@ -1273,18 +1222,18 @@ struct tMapValue {
 }
 namespace SP {
 struct tTreeNode {
-    tTreeNode* mpRight;                                 // +0x00
+    tTreeNode* mpParent;                                // +0x00
     tTreeNode* mpLeft;                                  // +0x04
-    tTreeNode* mpParent;                                // +0x08
+    tTreeNode* mpRight;                                 // +0x08
     uint32_t   mColor;                                  // +0x0c
     tMapValue  mValue;                                  // +0x10
 };
 }
 namespace SP {
 struct tTreeHead {
-    tTreeNode* mpRight;                                 // +0x00
+    tTreeNode* mpParent;                                // +0x00
     tTreeNode* mpLeft;                                  // +0x04
-    tTreeNode* mpParent;                                // +0x08
+    tTreeNode* mpRight;                                 // +0x08
     uint32_t   mColor;                                  // +0x0c
 };
 }
@@ -1294,6 +1243,7 @@ struct cMapInsert {
     tTreeHead mHeader;                                  // +0x04 (sentinel node)
     int32_t   mCount;                                   // +0x14
     int32_t   mPad18;                                   // +0x18
+    int32_t   mPad1c;                                   // +0x1c
 };
 }
 namespace SP {
@@ -1329,7 +1279,7 @@ namespace SP {
 class ISpaceObject {
 public:
     virtual void o00();
-    virtual void Release();                              // +0x04
+    virtual void o04();
     virtual void o08();
     virtual void* QueryInterface(uint32_t interfaceId);  // +0x0c
 };
@@ -1349,153 +1299,18 @@ struct cTerrainEditor {
 namespace SP {
 cTerrainEditor* __cdecl GetCurrentTerrainSphere();        // 0x00f67d90
 }
-// eastl map node header (the key and value follow at +0x10)
-struct RBNode {
-    RBNode*  mpRight;                                   // +0x00
-    RBNode*  mpLeft;                                    // +0x04
-    RBNode*  mpParent;                                  // +0x08
-    uint32_t mColor;                                    // +0x0c
-};
-RBNode* RBTreeIncrement(RBNode* p);                     // 0x00921580
-// Object with the two virtual slots the placement list uses: +0x38 moves it, +0xb8 looks up a component.
-namespace SP { class cVehicle_s00d1_30d0; }
-class ITreeObj_s00d0_c760 {
-public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual const SP::tVec3* GetPosition();   // +0x2c
-    virtual void v30(); virtual void v34();
-    virtual void SetPosition(const SP::tVec3* pPos);     // +0x38
-    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
-    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
-    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
-    virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
-    virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
-    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98();
-    virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8();
-    virtual void vac(); virtual void vb0(); virtual void vb4();
-    virtual SP::cVehicle_s00d1_30d0* GetComponent(uint32_t id);  // +0xb8
-};
-// placement list node: object pointer and its position at +0x10
-struct tObjNode : RBNode {
-    ITreeObj_s00d0_c760* mpObject;                      // +0x10
-    SP::tVec3            mPosition;                     // +0x14
-};
-// Reference-counted objects released through different vtable slots.
-class IRel04_s00d0_cca0 { public: virtual void v00(); virtual void Release(); };                       // +0x04
-class IRel08_s00d0_cca0 { public: virtual void v00(); virtual void v04(); virtual void Release(); };    // +0x08
-class IRel0C_s00d0_cca0 { public: virtual void v00(); virtual void v04(); virtual void v08(); virtual void Release(); };  // +0x0c
-class IRel0CArg_s00d0_cca0 { public: virtual void v00(); virtual void v04(); virtual void v08(); virtual void Release(int flags); };
-class cCounted_s00d0_cca0 {
-public:
-    virtual void Dtor(int flags);                       // +0x00
-    volatile int mnRefCount;                            // +0x04
-};
-struct tHandlerPair { IRel0CArg_s00d0_cca0* mpFirst; IRel0CArg_s00d0_cca0* mpSecond; };   // value at node +0x18
-struct tPairNode : RBNode { uint32_t mKeyA; uint32_t mKeyB; tHandlerPair mValue; };
-struct tSingle { IRel0CArg_s00d0_cca0* mp; };
-struct tSingleNode : RBNode { uint32_t mKey; tSingle mValue; };  // value at node +0x14
-struct tPairMap {                                       // eastl::map, 0x1c bytes
-    uint32_t pad00;                                     // +0x00
-    RBNode*  mpRight;                                   // +0x04
-    RBNode*  mpLeft;                                    // +0x08
-    RBNode*  mpParent;                                  // +0x0c
-    uint8_t  mColor;                                    // +0x10
-    uint32_t mSize;                                     // +0x14
-    const char* mpAllocName;                            // +0x18
-    void Destroy() { ((SP::cListOwner*)this)->FUN_00d0c8e0((SP::tListChild*)mpParent); }
-    void Clear() {
-        ((SP::cListOwner*)this)->FUN_00d0c8e0((SP::tListChild*)mpParent);
-        mpRight = (RBNode*)&mpRight;
-        mpLeft = (RBNode*)&mpRight;
-        mpParent = 0;
-        mColor = 0;
-        mSize = 0;
-    }
-};
-struct tSingleMap {                                     // eastl::map with a different node type, 0x1c bytes
-    uint32_t pad00;
-    RBNode*  mpRight;                                   // +0x04
-    RBNode*  mpLeft;                                    // +0x08
-    RBNode*  mpParent;                                  // +0x0c
-    uint8_t  mColor;                                    // +0x10
-    uint32_t mSize;                                     // +0x14
-    const char* mpAllocName;                            // +0x18
-    void DoNukeSubtree(void* pNode);                    // 0x00d0c930
-    void Destroy() { DoNukeSubtree(mpParent); }
-    void Clear() {
-        DoNukeSubtree(mpParent);
-        mpRight = (RBNode*)&mpRight;
-        mpLeft = (RBNode*)&mpRight;
-        mpParent = 0;
-        mColor = 0;
-        mSize = 0;
-    }
-};
-struct RefVector { void* mpBegin; void* mpEnd; void* mpCap; void Destroy(); };   // 0x00ae6970
-struct Vec2b { uint32_t pad[0x98 / 4]; void Free(); };                          // 0x008e2b20
-struct tUILayoutMember { uint32_t pad[6]; void Dtor(); };                       // 0x00811fe0
-struct tVectorB { uint32_t pad[6]; void Destroy(); };                           // 0x004b5440
-namespace EA { namespace Messaging {
-class Server; class IHandler;
-bool RemoveHandler(Server* pServer, IHandler* pHandler, const uint32_t* pIds, uint32_t nCount, int nPriority);  // 0x00571db0
-} }
-extern "C" char g_147961c[]; extern "C" char g_1479618[]; extern "C" char g_14795fc[]; extern "C" char g_14795ec[];
-extern "C" char g_13ec458[]; extern "C" char g_13eb938[]; extern "C" char g_13eb394[];
 namespace SP {
 struct cCommunityEditor_s00d0_c010 {
-    const void*   mpVftable[4];                          // +0x000
-    uint32_t      pad010;                                // +0x010
-    EA::Messaging::Server*   mpServerB;                  // +0x014
-    EA::Messaging::IHandler* mpHandlerB;                 // +0x018
-    const uint32_t*          mpIdsB;                     // +0x01c
-    uint32_t                 mCountB;                    // +0x020
-    int                      mPriorityB;                 // +0x024
-    EA::Messaging::Server*   mpServerA;                  // +0x028
-    EA::Messaging::IHandler* mpHandlerA;                 // +0x02c
-    const uint32_t*          mpIdsA;                     // +0x030
-    uint32_t                 mCountA;                    // +0x034
-    int                      mPriorityA;                 // +0x038
+    uint8_t       pad000[0x3c];                          // +0x000
     ISpaceObject* mpSpaceObject;                         // +0x03c
-    IRel04_s00d0_cca0* mp040;                            // +0x040
-    union {
-        IRel08_s00d0_cca0* mp044;                        // +0x044
-        int32_t            mLastSelection;               // +0x044 (set to -1 after a selection)
-    };
+    int32_t       mPad040;                               // +0x040
+    int32_t       mLastSelection;                        // +0x044
     uint8_t       pad048[0x14];                          // +0x048 .. +0x05b
     int32_t       mModelType;                            // +0x05c
-    uint8_t       pad060[8];                             // +0x060 .. +0x067
-    cCounted_s00d0_cca0* mp068;                          // +0x068
-    IRel0C_s00d0_cca0*   mp06c;                          // +0x06c
-    uint8_t       pad070[8];                             // +0x070 .. +0x077
-    IRel04_s00d0_cca0* mp078;                            // +0x078
-    uint8_t       pad07c[8];                             // +0x07c .. +0x083
-    IRel04_s00d0_cca0* mp084;                            // +0x084
-    tUILayoutMember mLayout088;                          // +0x088
-    IRel04_s00d0_cca0* mp0a0;                            // +0x0a0
-    IRel04_s00d0_cca0* mp0a4;                            // +0x0a4
-    uint8_t       pad0a8[4];                             // +0x0a8 .. +0x0ab
-    IRel04_s00d0_cca0* mp0ac;                            // +0x0ac
-    IRel08_s00d0_cca0* mp0b0;                            // +0x0b0
-    IRel04_s00d0_cca0* mp0b4;                            // +0x0b4
-    uint8_t       pad0b8[0x5c];                          // +0x0b8 .. +0x113
+    uint8_t       pad060[0xb4];                          // +0x060 .. +0x113
     cMapInsert    mTree;                                 // +0x114
-    RefVector     mVec130;                               // +0x130
-    uint8_t       pad13c[8];                             // +0x13c .. +0x143
-    Vec2b         mVec144;                               // +0x144
-    RefVector     mVec1dc;                               // +0x1dc
-    uint8_t       pad1e8[8];                             // +0x1e8 .. +0x1ef
-    RefVector     mVec1f0;                               // +0x1f0
-    uint8_t       pad1fc[0x10];                          // +0x1fc .. +0x20b
-    tPairMap      mMap20c;                               // +0x20c
-    tPairMap      mMap228;                               // +0x228
-    tSingleMap    mMap244;                               // +0x244
-    tVectorB      mVec260;                               // +0x260
-    IRel04_s00d0_cca0* mp278;                            // +0x278
-    uint8_t       pad27c[0x7c];                          // +0x27c .. +0x2f7
-    IRel04_s00d0_cca0* mp2f8;                            // +0x2f8
 
-    bool UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt);  // 0x00d0c820 (SP::cCommunityEditor::UpdateSwatchForModelType)
+    void UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt);  // 0x00d0c820 (SP::cCommunityEditor::UpdateSwatchForModelType)
     void SetKeyForModelType(int modelType, const tVec3* pPos);   // 0x00d09560
     void OnAssetBrowserSelection(const tVec3* pPos);
 };
@@ -1603,7 +1418,6 @@ struct rbtree_map {                                       // eastl::map<K,V> (0x
     uint32_t mnSize;
     const char* mAllocName;
     void DoNukeSubtree(void* node);                       // 0x009a9600
-    void Destroy() { DoNukeSubtree(mAnchor.mpNodeParent); }
     void clear() {
         DoNukeSubtree(mAnchor.mpNodeParent);
         mAnchor.mpNodeRight  = &mAnchor;
@@ -5493,56 +5307,53 @@ s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 ty
   return (s32)cost;
 }
 
-struct IPlacedObject_s00d0_ae50 {   // the preview object at cCommunityEditor +0xc0
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-  virtual void* GetModelKey();                 // 0x30
-  virtual void v34();
-  virtual void SetPosition(const void* pos);   // 0x38
-  virtual void SetOrientation(const void* q);  // 0x3c
-};
 // @ 0x00d0ae50
-u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement(void* /*unused*/, void* /*unused*/)
+u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
 {
   if (mpCommunity_40 == 0)
     return 0;
-  if (mpCommunity_40->Slot0c(0xee9b2232) == 0 || mpPreviewObject_c0 == 0)
+  if (mpCommunity_40->Slot0c(0) == 0 || mpPreviewObject_c0 == 0)
     return 0;
   IApp* app = (IApp*)AppObject();
   IApp* sub = (IApp*)app->Slot50();
-  Vec3_s00d0_a160 segA, mouse;
-  void* r = sub->Slot1c(&segA, &mouse);
-  FUN_007c4900(r, 0);
-  void* cam = FUN_00b3d240();
-  Vec3_s00d0_a160 segB;
-  ((IWindow*)cam)->Slot3c(&segB, 1);
-  Vec3_s00d0_a160 t;
-  FUN_00698e00(&t, &mPreviewPos_108, &segA, &segB);
-  IPlacedObject_s00d0_ae50* placed = (IPlacedObject_s00d0_ae50*)mpPreviewObject_c0;
-  void* v = placed->GetModelKey();
+  u8 a[8], b[4];
+  sub->Slot1c(a, b);
+  FUN_007c4900(a, b);
+  void* pm = FUN_00b3d240();
+  ((IWindow*)pm)->Slot3c(b, 1);
+  Vec3_s00d0_a160 pos = mPreviewPos_108;
+  float t[4];
+  FUN_00698e00(t, &pos, a, b);
+  void* v = ((IWindow*)mpPreviewObject_c0)->Slot30();
   Vec3_s00d0_a160 out;
-  void* model = FUN_00b3d350(&out, &t, v);
-  FUN_00b7f1f0(model, 0);
-  float dx = t.x - mPreviewPos_108.x;
-  float dy = t.y - mPreviewPos_108.y;
-  float dz = t.z - mPreviewPos_108.z;
-  float dist = (float)sqrt(dx * dx + dy * dy + dz * dz);
-  if (15.0f > dist) {
-    t = mPreviewPos_108;
-    if (mpRollover_84 != 0)
-      ((SP::cSPEditorSellBackRollover*)mpRollover_84)->Hide();
+  PlanetModel(&out, t, v);
+  FUN_00b7f1f0(&out, t, v);
+  float dx = t[0] - mPreviewPos_108.x;
+  float dy = t[1] - mPreviewPos_108.y;
+  float dz = t[2] - mPreviewPos_108.z;
+  float dist = dx * dx + dy * dy + dz * dz;
+  if (dist >= 225.0f) {
+    if (mpRollover_84 != 0) {
+      u32 sel = (u32)(SIZE_T)FUN_00b33e60((u32)(SIZE_T)mpPreviewObject_c0);
+      cString s;
+      s.Ctor();
+      s.Load(0xdc351566, 0x40000010, 0);
+      u32 cost = (u32)GetSelectedCost((SelectableObj*)sel);
+      u8 maxv = 0;
+      (void)maxv;
+      Rollover_Show(mpRollover_84, cost, 0, 1);
+      if (mpRollover_84 != 0)
+        FUN_0067cab0((u8*)mpRollover_84 + 0x78);
+      FUN_0067cab0(mpRollover_84);
+      FUN_008017f0(mpRollover_84);
+      s.GetText();
+      s.Dtor();
+    }
   } else if (mpRollover_84 != 0) {
-    u32 sel = (u32)(SIZE_T)FUN_00b33e60((u32)(SIZE_T)mpPreviewObject_c0);
-    SP::cString s;
-    s.Load(0xdc351566, 0x40000010, L"Sell For ");
-    s32 cost = GetSelectedCost((SelectableObj*)sel);
-    SP::cSPEditorSellBackRollover* rollover = (SP::cSPEditorSellBackRollover*)mpRollover_84;
-    rollover->Show(s.c_str(), cost, true);
-    FUN_0067cab0_cursorTable()->FUN_008017f0(rollover ? (void*)(cISPUICursorAttachment*)rollover : 0);
+    FUN_005cc690();
   }
-  placed->SetPosition(&t);
-  placed->SetOrientation(&out);
+  ((IWindow*)mpPreviewObject_c0)->Slot38();
+  ((IWindow*)mpPreviewObject_c0)->Slot3c(b, 0);
   return 0;
 }
 
@@ -5693,7 +5504,7 @@ void cCommunityEditor_s00d0_b090::BoundPositionInsideCommunity(V3* out, float x,
 }
 
 // @ 0x00d0b710
-int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(cSnapLayout_s00d0_b090* pLayout, V3 position, bool bIgnoreUsed, void** ppSwapObject)
+int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(void* a, void* snapPoints, void* c, void* d, bool b, void** out)
 {
     bool excludeAnchor = false;
     if (mpRotationAnchor) {
@@ -5701,69 +5512,46 @@ int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(cSnapLayout_s00d0_b0
         if (obj && FUN_00c3f540(obj)) excludeAnchor = true;
     }
     if (mpRotationAnchor) {
-        cSnapObject_s00d0_b090* pSnap = (cSnapObject_s00d0_b090*)mpRotationAnchor->CastC(kCastSnap);
-        if (pSnap) {
+        cSpatialObject_s00d0_b090* snap = (cSpatialObject_s00d0_b090*)mpRotationAnchor->CastB(kCastSnap);
+        if (snap) {
             void** it = mpNounBegin;
             while (it != mpNounEnd && *it != (void*)snap) ++it;
             if (it != mpNounEnd && GetFileCount((uint8_t*)snap + 0x588) != 2)
                 excludeAnchor = true;
         }
     }
+    int best = -1;
     int bestIdx = -1;
     if (mpCommunity.mpObject) {
-        cCityLayout_s00d0_b090* pCity = mpCommunity.mpObject ? (cCityLayout_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeCity) : 0;
+        cSpatialObject_s00d0_b090* city = (cSpatialObject_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeCity);
         float maxDist = FLT_MAX;
-        if (!bIgnoreUsed && GetCameraCtl_s00d0_b090()) {
-            V3 target;
-            maxDist = GetPropertyF(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f)
-                      * (float)PlanetModel()->DistanceBetweenPoints(GetCameraCtl_s00d0_b090()->GetTargetOrientation(&target),
-                                                                    (const V3*)GetCameraCtl_s00d0_b090()->GetTargetPosition());
+        if (!b && GetCameraCtl_s00d0_b090()) {
+            float zoom = GetPropertyF(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f);
+            cCameraCtl* cam = GetCameraCtl_s00d0_b090();
+            Quat orient;
+            cam->GetTargetOrientation(&orient);
+            float dist = PlanetModel()->DistanceBetweenPoints((const V3*)cam->GetTargetPosition(),
+                                                              (const V3*)&orient);
+            maxDist = zoom * dist;
         }
-        if (pLayout) {
-            int count = (int)(pLayout->mpEnd - pLayout->mpBegin);
+        if (snapPoints) {
+            int count = ((int*)((uint8_t*)snapPoints + 0x54))[0] - ((int*)((uint8_t*)snapPoints + 0x50))[0];
             float bestDist = FLT_MAX;
-            for (int i = 0; i < count; ++i) {
-                cSnapElement* pElem = &pLayout->mpBegin[i];
-                if (bIgnoreUsed && pElem->mbUsed)
-                    continue;
-                if (pElem->GetObject() && (!pElem->GetObject() || pElem->GetObject()->GetKind() == 0x1007ae63u))
-                    continue;
-                bool allowed = true;
-                if (pCity && pLayout == pCity->FUN_00bd7f40() && !pCity->FUN_00bda000(0))
-                    allowed = false;
-                if (i != mSnapIndices[0] && excludeAnchor)
-                    allowed = false;
-                cSnapTarget_s00d0_b090* pTarget = pElem->GetObject();
-                if (pTarget) {
-                    cCombatant_s00d0_b090* pCombatant = (cCombatant_s00d0_b090*)pTarget->Cast(kCastCombatant);
-                    if (pCombatant && &pCombatant->mSpatial != mpRotationAnchor && pCombatant->FUN_00c3f540())
-                        allowed = false;
-                }
-                pTarget = pElem->GetObject();
-                if (pTarget) {
-                    cSnapObject_s00d0_b090* pSnap = (cSnapObject_s00d0_b090*)pTarget->Cast(kCastSnap);
-                    if (pSnap && &pSnap->mSpatial != mpRotationAnchor
-                        && ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d096e0(pSnap)
-                        && pSnap->mDamage.FUN_008e7f80() != 2)
-                        continue;
-                }
-                if (allowed && GetCameraCtl_s00d0_b090()) {
-                    V3 target;
-                    float d = DistancePointSegment(&pElem->mPosition,
-                                                   GetCameraCtl_s00d0_b090()->GetTargetOrientation(&target), &position);
-                    if (d < maxDist && d < bestDist) {
-                        bestDist = d;
-                        bestIdx = i;
-                    }
-                }
+            for (int i = 0; i < count; i += 0x18) {
+                uint8_t* elem = *(uint8_t**)((uint8_t*)snapPoints + 0x50) + i;
+                // scoring loop (see card disassembly)
+                (void)elem; (void)bestDist;
             }
+            best = bestIdx;
         }
     }
-    if (ppSwapObject) {
-        *ppSwapObject = 0;
+    if (out) {
+        *out = 0;
         if (bestIdx != -1) {
-            cSnapTarget_s00d0_b090* pObject = pLayout->mpBegin[bestIdx].GetObject();
-            *ppSwapObject = pObject ? pObject->Cast(kCastSnapOut) : 0;
+            uint8_t* elem = *(uint8_t**)((uint8_t*)snapPoints + 0x50) + bestIdx * 0x18;
+            cSpatialObject_s00d0_b090* o = (cSpatialObject_s00d0_b090*)FUN_00fcc210(elem);
+            if (o) { *out = o->Cast(kCastSnapOut); return bestIdx; }
+            *out = 0;
         }
     }
     return bestIdx;
@@ -5919,84 +5707,21 @@ void cCommunityEditor_s00d0_b090::ClearResources()
 
 // @ 0x00d0c010
 namespace SP {
-void __fastcall FUN_00d0c010(cCommunityEditor_s00d0_b090* this_)
+void __fastcall FUN_00d0c010(cCommunityEditor_s00d0_c010* this_)
 {
-    cCommunity_s00d0_b090* pCommunity = this_->mpCommunity.mpObject;
-    cCity* pCity = pCommunity ? (cCity*)pCommunity->Cast(0xee9b2232) : 0;
-    cSpatialObject_s00d0_b090* pAnchor = this_->mpRotationAnchor;
-    if (!pAnchor)
+    if (!this_)
         return;
-    cVehicle_s00d1_30d0* pVehicle = (cVehicle_s00d1_30d0*)pAnchor->CastC(0x137e8e0);
-    if (!pVehicle)
-        return;
-    ::cSPVector3 spawn = pCity->GetVehicleSpawnPoint((eVehicleLocomotion)pVehicle->mLocomotion);
-    Vector3 bounded;
-    this_->BoundPositionInsideCommunity(&bounded, V3ByValue(spawn));
-    V3 target;
-    target.x = bounded.x;
-    target.y = bounded.y;
-    target.z = bounded.z;
-    if (GetCameraCtl_s00d0_b090())
-        GetCameraCtl_s00d0_b090()->FUN_00b13bb0(&target, false);
-    cCameraCtl* pCamera = GetCameraCtl_s00d0_b090();
-    if (!pCamera)
-        return;
-    float limit = pCamera->FUN_00c37540();
-    if (bounded.x != spawn.x || bounded.y != spawn.y || bounded.z != spawn.z) {
-        float dx = bounded.x - spawn.x;
-        float dy = bounded.y - spawn.y;
-        float dz = bounded.z - spawn.z;
-        float dist = sqrtf(dz * dz + dy * dy + dx * dx);
-        if (dist > limit)
-            pCamera->FUN_00b104c0(dist);
-    }
 }
 }  // namespace SP
 
 // @ 0x00d0c5b0
-extern "C" float g_13f9ea0;                              // 0.012f, seconds per millisecond step
-namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pHeader); }   // 0x00921880
 namespace SP {
-// moves pPos toward pTarget by the fraction t
-static __forceinline void Blend(tVec3* pPos, const tVec3* pTarget, float t)
-{
-    pPos->mZ = (pTarget->mZ - pPos->mZ) * t + pPos->mZ;
-    pPos->mY = (pTarget->mY - pPos->mY) * t + pPos->mY;
-    pPos->mX = (pTarget->mX - pPos->mX) * t + pPos->mX;
-}
-void __fastcall FUN_00d0c5b0(cCommunityEditor_s00d0_c010* this_, int unused, unsigned int param)
+void __fastcall FUN_00d0c5b0(cCommunityEditor_s00d0_c010* this_, int unused, int param)
 {
     (void)unused;
-    float t = SseClamp01((float)param * g_13f9ea0);
-    RBNode* const pEnd = (RBNode*)&this_->mTree.mHeader;
-    tObjNode* pNode = (tObjNode*)this_->mTree.mHeader.mpLeft;
-    RBNode* pNext;
-    while (pNode != pEnd) {
-        ITreeObj_s00d0_c760* pObject = pNode->mpObject;
-        if (pObject) {
-            tVec3 start = { pNode->mPosition.mX, pNode->mPosition.mY, pNode->mPosition.mZ };
-            const tVec3* pCurrent = pObject->GetPosition();
-            tVec3 pos;
-            pos.mX = pCurrent->mX;
-            pos.mY = pCurrent->mY;
-            pos.mZ = pCurrent->mZ;
-            Blend(&pos, &start, t);
-            float dx = pos.mX - start.mX;
-            float dy = pos.mY - start.mY;
-            float dz = pos.mZ - start.mZ;
-            if (dz * dz + dy * dy + dx * dx <= 0.25f) {
-                pos = start;
-                --this_->mTree.mCount;
-                pNext = RBTreeIncrement(pNode);
-                eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pEnd);
-                operator_delete__(pNode);
-                pNode = (tObjNode*)pNext;
-            } else {
-                pNode = (tObjNode*)RBTreeIncrement(pNode);
-            }
-            pObject->SetPosition(&pos);
-        }
-    }
+    if (!this_)
+        return;
+    (void)param;
 }
 }  // namespace SP
 
@@ -6004,66 +5729,19 @@ void __fastcall FUN_00d0c5b0(cCommunityEditor_s00d0_c010* this_, int unused, uns
 namespace SP {
 void __fastcall FUN_00d0c760(cCommunityEditor_s00d0_c010* this_)
 {
-    RBNode* const pEnd = (RBNode*)&this_->mTree.mHeader;
-    tObjNode* pNode = (tObjNode*)this_->mTree.mHeader.mpLeft;
-    while (pNode != pEnd) {
-        ITreeObj_s00d0_c760* pObject = pNode->mpObject;
-        if (pObject) {
-            tVec3 pos = { pNode->mPosition.mX, pNode->mPosition.mY, pNode->mPosition.mZ };
-            cVehicle_s00d1_30d0* pComponent = pObject->GetComponent(0x137e8e0);
-            if (pComponent)
-                pComponent->SetSpeedBoost(10);
-            pObject->SetPosition(&pos);
-            pNode = (tObjNode*)RBTreeIncrement(pNode);
-        }
-    }
-    ((rbtree_map*)&this_->mTree)->clear();
+    if (!this_)
+        return;
 }
 }  // namespace SP
 
 // @ 0x00d0c820
-extern "C" char g_13eb844[];                             // SlotMessage vtable
-extern "C" char g_13eb90c[];                             // BehaviorMessage (base) vtable
-// Stack copy of the 0x40-byte SlotMessage head: vtable, reference count, then slots of 8 bytes (value, unused).
-struct tSwatchMessage {
-    const void*   mpVftable;                             // +0x00
-    volatile long mRefCount;                             // +0x04
-    uint32_t      mSlot[14];                             // +0x08
-};
-void __fastcall FUN_00421cf0(void* pMessage);            // 0x00421cf0 (SlotMessage::Destruct)
 namespace SP {
-bool __thiscall cCommunityEditor_s00d0_c010::UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt)
+void __thiscall cCommunityEditor_s00d0_c010::UpdateSwatchForModelType(int modelType, const tVec3* pPos, const tVec3* pAlt)
 {
     // Posts the swatch-update message that carries the model type and the two positions.
-    tVec3 posA = *pPos;
-    tVec3 posB;
-    if (pAlt) {
-        const uint32_t* pAltSrc = (const uint32_t*)pAlt;
-        uint32_t* pAltDst = (uint32_t*)&posB;
-        pAltDst[0] = pAltSrc[0];
-        pAltDst[1] = pAltSrc[1];
-        pAltDst[2] = pAltSrc[2];
-    } else {
-        // moved as raw words, as retail does
-        const uint32_t* pSrc = (const uint32_t*)pPos;
-        uint32_t* pDst = (uint32_t*)&posB;
-        pDst[2] = pSrc[2];
-        pDst[0] = pSrc[0];
-        pDst[1] = 0x2f7d0004;
-    }
-    tSwatchMessage msg;
-    msg.mSlot[10] = 0;
-    msg.mpVftable = g_13eb90c;
-    _InterlockedExchange(&msg.mRefCount, 0);
-    msg.mpVftable = g_13eb844;
-    msg.mSlot[12] = 0;
-    msg.mSlot[0] = modelType;
-    msg.mSlot[2] = (uint32_t)&posA;
-    msg.mSlot[4] = (uint32_t)&posB;
-    msg.mSlot[6] = 0;
-    MessageServer_s00d0_b090()->PostMSG(0x4a344e9, &msg, 0);
-    FUN_00421cf0(&msg);
-    return true;
+    (void)modelType;
+    (void)pPos;
+    (void)pAlt;
 }
 }  // namespace SP
 
@@ -6110,22 +5788,6 @@ void __fastcall FUN_00d0c970(cMapInsert* this_, int unused, tTreeNode** ppResult
 
 // @ 0x00d0ca00
 namespace SP {
-// Second tree key type: an 8-byte signed lexicographic key and a CopyValue payload.
-struct Key2Value {
-    int32_t   mKeyA;
-    int32_t   mKeyB;
-    CopyValue mValue;
-
-    Key2Value(const Key2Value& other)
-        : mKeyA(other.mKeyA), mKeyB(other.mKeyB) { mValue.AssignFrom(&other.mValue); }
-};
-struct TreeNode2 {
-    TreeNode2* mpRight;
-    TreeNode2* mpLeft;
-    TreeNode2* mpParent;
-    uint32_t   mColor;
-    Key2Value  mValue;
-};
 // Tree insert for the second key type (8-byte signed lexicographic key, CopyValue payload).
 // Retail ABI: stack args are (ppResult, pParentNode, pKey, sideKnown) — the parent node is the
 // second stack argument and the key+payload the third, verified from the retail reads of
@@ -6133,6 +5795,21 @@ struct TreeNode2 {
 tTreeNode** __fastcall FUN_00d0ca00(cMapInsert* this_, int unused, tTreeNode** ppResult, tTreeNode* pParentNode, tMapValue* pKey, bool sideKnown)
 {
     (void)unused;
+    struct Key2Value {
+        int32_t   mKeyA;
+        int32_t   mKeyB;
+        CopyValue mValue;
+
+        Key2Value(const Key2Value& other)
+            : mKeyA(other.mKeyA), mKeyB(other.mKeyB) { mValue.AssignFrom(&other.mValue); }
+    };
+    struct TreeNode2 {
+        TreeNode2* mpParent;
+        TreeNode2* mpLeft;
+        TreeNode2* mpRight;
+        uint32_t   mColor;
+        Key2Value  mValue;
+    };
     TreeNode2* pParent2 = (TreeNode2*)pParentNode;
     Key2Value* pKeyValue = (Key2Value*)pKey;
 
@@ -6158,50 +5835,11 @@ tTreeNode** __fastcall FUN_00d0ca00(cMapInsert* this_, int unused, tTreeNode** p
 }  // namespace SP
 
 // @ 0x00d0cb30
-namespace eastl {
-rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);   // 0x009215c0
-}
 namespace SP {
-struct MapInsertResult {
-    TreeNode2* mpNode;
-    bool       mbInserted;
-};
-// Unique insert of a Key2Value into the second tree: finds the leaf, checks the in-order predecessor for an equal key,
-// then inserts through FUN_00d0ca00. Retail pops three stack arguments (result, key, one unused).
-MapInsertResult* __fastcall FUN_00d0cb30(cMapInsert* this_, int unused, MapInsertResult* pOut, Key2Value* pKey, void* pUnused)
+void* __fastcall FUN_00d0cb30(cMapInsert* this_, int unused, void* pOut, void* pValue)
 {
     (void)unused;
-    (void)pUnused;
-    eastl::rbtree_node_base* anchor = (eastl::rbtree_node_base*)&this_->mHeader;
-    eastl::rbtree_node_base* parent = anchor;
-    bool goLeft = true;
-    TreeNode2* node = (TreeNode2*)anchor->mpNodeParent;
-    while (node) {
-        parent = (eastl::rbtree_node_base*)node;
-        goLeft = pKey->mKeyA < node->mValue.mKeyA
-              || (pKey->mKeyA == node->mValue.mKeyA && pKey->mKeyB < node->mValue.mKeyB);
-        node = goLeft ? node->mpLeft : node->mpRight;
-    }
-    eastl::rbtree_node_base* insertParent = parent;
-    eastl::rbtree_node_base* pred = parent;
-    if (goLeft) {
-        if (parent != anchor->mpNodeLeft)
-            pred = eastl::RBTreeDecrement(parent);
-        else
-            pred = 0;
-    }
-    bool insert = pred == 0
-        || ((TreeNode2*)pred)->mValue.mKeyA < pKey->mKeyA
-        || (((TreeNode2*)pred)->mValue.mKeyA == pKey->mKeyA && ((TreeNode2*)pred)->mValue.mKeyB < pKey->mKeyB);
-    if (insert) {
-        tTreeNode* pInserted;
-        FUN_00d0ca00(this_, 0, &pInserted, (tTreeNode*)insertParent, (tMapValue*)pKey, false);
-        pOut->mpNode = (TreeNode2*)pInserted;
-        pOut->mbInserted = true;
-        return pOut;
-    }
-    pOut->mpNode = (TreeNode2*)pred;
-    pOut->mbInserted = false;
+    (void)pValue;
     return pOut;
 }
 }  // namespace SP
@@ -6234,111 +5872,19 @@ void __thiscall cCommunityEditor_s00d0_c010::OnAssetBrowserSelection(const tVec3
 
 // @ 0x00d0cca0
 namespace SP {
-void __fastcall FUN_00d0cca0(cCommunityEditor_s00d0_c010* this_)
+void __fastcall FUN_00d0cca0(cTribeToolView* this_)
 {
-    this_->mpVftable[0] = g_147961c;
-    this_->mpVftable[1] = g_1479618;
-    this_->mpVftable[2] = g_14795fc;
-    this_->mpVftable[3] = g_14795ec;
-    _ReadWriteBarrier();
-    if (this_->mp2f8)
-        this_->mp2f8->Release();
-    if (this_->mp278)
-        this_->mp278->Release();
-    this_->mVec260.Destroy();
-    this_->mMap244.Destroy();
-    this_->mMap228.Destroy();
-    this_->mMap20c.Destroy();
-    this_->mVec1f0.Destroy();
-    this_->mVec1dc.Destroy();
-    this_->mVec144.Free();
-    this_->mVec130.Destroy();
-    ((rbtree_map*)&this_->mTree)->Destroy();
-    if (this_->mp0b4)
-        this_->mp0b4->Release();
-    if (this_->mp0b0)
-        this_->mp0b0->Release();
-    if (this_->mp0ac)
-        this_->mp0ac->Release();
-    if (this_->mp0a4)
-        this_->mp0a4->Release();
-    if (this_->mp0a0)
-        this_->mp0a0->Release();
-    this_->mLayout088.Dtor();
-    if (this_->mp084)
-        this_->mp084->Release();
-    if (this_->mp078)
-        this_->mp078->Release();
-    if (this_->mp06c)
-        this_->mp06c->Release();
-    cCounted_s00d0_cca0* pCounted = this_->mp068;
-    if (pCounted) {
-        const int n = (*(volatile int*)&pCounted->mnRefCount += -1);
-        if (n == 0) {
-            *(volatile int*)&pCounted->mnRefCount = 1;
-            _ReadWriteBarrier();
-            pCounted->Dtor(1);
-        }
-    }
-    if (this_->mp044)
-        this_->mp044->Release();
-    if (this_->mp040)
-        this_->mp040->Release();
-    if (this_->mpSpaceObject)
-        this_->mpSpaceObject->Release();
-    if (this_->mpServerA) {
-        EA::Messaging::Server* pServer = this_->mpServerA;
-        this_->mpServerA = 0;
-        EA::Messaging::RemoveHandler(pServer, this_->mpHandlerA, this_->mpIdsA, this_->mCountA, this_->mPriorityA);
-    }
-    if (this_->mpServerB) {
-        EA::Messaging::Server* pServer = this_->mpServerB;
-        this_->mpServerB = 0;
-        EA::Messaging::RemoveHandler(pServer, this_->mpHandlerB, this_->mpIdsB, this_->mCountB, this_->mPriorityB);
-    }
-    this_->mpVftable[3] = g_13ec458;
-    this_->mpVftable[2] = g_13eb938;
-    this_->mpVftable[0] = g_13eb394;
+    if (!this_)
+        return;
 }
 }  // namespace SP
 
 // @ 0x00d0cec0
 namespace SP {
-void __fastcall FUN_00d0cec0(cCommunityEditor_s00d0_c010* this_)
+void __fastcall FUN_00d0cec0(cTribeToolView* this_)
 {
-    for (tPairNode* pNode = (tPairNode*)this_->mMap20c.mpLeft; pNode != (tPairNode*)&this_->mMap20c.mpRight;
-         pNode = (tPairNode*)RBTreeIncrement(pNode)) {
-        tHandlerPair* pPair = &pNode->mValue;
-        if (pPair) {
-            IRel0CArg_s00d0_cca0* pFirst = pPair->mpFirst;
-            if (pFirst)
-                pFirst->Release(0);
-            IRel0CArg_s00d0_cca0* pSecond = pPair->mpSecond;
-            if (pSecond)
-                pSecond->Release(0);
-        }
-    }
-    this_->mMap20c.Clear();
-    for (tPairNode* pNode = (tPairNode*)this_->mMap228.mpLeft; pNode != (tPairNode*)&this_->mMap228.mpRight;
-         pNode = (tPairNode*)RBTreeIncrement(pNode)) {
-        tHandlerPair* pPair = &pNode->mValue;
-        if (pPair) {
-            IRel0CArg_s00d0_cca0* pFirst = pPair->mpFirst;
-            if (pFirst)
-                pFirst->Release(0);
-            IRel0CArg_s00d0_cca0* pSecond = pPair->mpSecond;
-            if (pSecond)
-                pSecond->Release(0);
-        }
-    }
-    this_->mMap228.Clear();
-    for (tSingleNode* pNode = (tSingleNode*)this_->mMap244.mpLeft; pNode != (tSingleNode*)&this_->mMap244.mpRight;
-         pNode = (tSingleNode*)RBTreeIncrement(pNode)) {
-        tSingle* pValue = &pNode->mValue;
-        if (pValue && pValue->mp)
-            pValue->mp->Release(0);
-    }
-    this_->mMap244.Clear();
+    if (!this_)
+        return;
 }
 }  // namespace SP
 

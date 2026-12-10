@@ -184,16 +184,16 @@ int   __cdecl EA_ReadBlock(void* io, void* p, int n);                           
 int   __cdecl EA_ReadUint32(void* io, void* p, int n, int f);                       // 0x0093a780
 int   __cdecl EA_ReadUint16(void* io, void* p, int n, int f);                       // 0x0093a700
 int   __cdecl BinaryFindPixelShader(const char* key, const void* begin, unsigned count); // 0x006fdab0
-struct PixelFragRecordVec { void PushBack(); };                                      // 0x006fb0e0 (this = the record vector global in ecx)
+void  __cdecl PixelFrag_PushBack();                                                 // 0x006fb0e0
 __declspec(noinline) char* __cdecl SP_TextCopy(char* d, const char* s);             // 0x006fd9a0
 extern "C" void StringSetCapacity();                                                // 0x0047d240
 extern "C" void FragVecSetCapacity();                                               // 0x006fc540
+void  __cdecl Vec130Resize(void* vec, unsigned n);                                  // 0x006ff060
 void  __cdecl VecU8DoInsertValues();                                                // 0x004c10e0
 
 void  __cdecl BuildVsName(int a, int b);                                            // 0x006fe3c0
 void  __cdecl AppendVsParam(int a, int b);                                          // 0x006fe8f0
-struct VsRecord;
-void  __cdecl DumpVsSource(void* a, const char* key, VsRecord* rec);                // 0x006fea30
+void  __cdecl DumpVsSource(int a1, int a2);                                         // 0x006fea30
 __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2);      // 0x006fec40
 bool  __cdecl SelectVertexShader(void* a1, const char* name);                       // 0x006feee0
 bool  __cdecl HasVertexParamName(void* name);                                       // 0x006fe350
@@ -214,7 +214,7 @@ inline VecU8::~VecU8() {
 }
 
 // @ 0x006fdb90
-char* __cdecl GenerateInputStruct(char* d, unsigned flags)
+void __cdecl GenerateInputStruct(char* d, unsigned flags)
 {
     d = SP_TextCopy(d, "\nstruct cVertIn\n{\n");
     if ((flags & 3) != 0)
@@ -249,11 +249,11 @@ char* __cdecl GenerateInputStruct(char* d, unsigned flags)
         d = SP_TextCopy(d, "float fog : FOG;\n");
     if ((flags & 0x10000) != 0)
         d = SP_TextCopy(d, "float pointSize : PSIZE;\n");
-    return SP_TextCopy(d, "};\n\n");
+    SP_TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdd50
-char* __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
+void __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
 {
     d = SP_TextCopy(d, "struct cVertCurrent\n{\n");
     d = SP_TextCopy(d, "float4 position;\n");
@@ -285,11 +285,11 @@ char* __cdecl GenerateCurrentStruct(char* d, unsigned flags, unsigned ntex, cons
         d = SP_TextCopy(d, "float fog;\n");
     if ((flags & 0x10000) != 0)
         d = SP_TextCopy(d, "float pointSize;\n");
-    return SP_TextCopy(d, "};\n\n");
+    SP_TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdef0
-char* __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
+void __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const unsigned char* sizes)
 {
     d = SP_TextCopy(d, "struct cVertOut\n{\n");
     d = SP_TextCopy(d, "float4 position : POSITION;\n");
@@ -303,7 +303,7 @@ char* __cdecl GenerateOutputStruct(char* d, unsigned flags, unsigned ntex, const
         d = SP_TextCopy(d, "float fog : FOG;\n");
     if ((flags & 0x10000) != 0)
         d = SP_TextCopy(d, "float pointSize : PSIZE;\n");
-    return SP_TextCopy(d, "};\n\n");
+    SP_TextCopy(d, "};\n\n");
 }
 
 // @ 0x006fdfc0
@@ -612,92 +612,10 @@ char* AddFragmentDeclarations(char* buf, int idx, int* reg)
     return buf;
 }
 
-extern "C" char g_1620300[];          // 0x01620300: vertex shader source buffer
-extern const char* g_1534e44;         // 0x01534e44: "cVertOut main( cVertIn In ) ..." prologue text
-extern const char* g_1534e40;         // 0x01534e40: "return Out; }" epilogue text
-char* __cdecl SP_TextCopySubstitute(char* d, const char* s, int a3, int a4, int a5, int a6);  // 0x006fd9c0
-namespace SP { char* VSProfileFromVersion(unsigned int version); }  // 0x007776c0
-
-struct ID3DXBufferView {
-    virtual long __stdcall QueryInterface();
-    virtual long __stdcall AddRef();
-    virtual long __stdcall Release();
-    virtual void* __stdcall GetBufferPointer();
-};
-int __stdcall D3DXCompileShader(const char* src, unsigned len, const void* defines, const void* include,
-                                const char* fn, const char* profile, unsigned flags, ID3DXBufferView** shader,
-                                ID3DXBufferView** errors, void** constants);  // 0x011e1fd4
-typedef long (__stdcall* CreateVSFn)(void* device, const void* code, void** out);
-
-struct VertexShaderSource {
-    unsigned char mPad00[0xe];
-    unsigned short mVersion;       // +0x0e
-    unsigned char mPad10[0x34];
-    unsigned char mFlags;          // +0x44
-};
-
 // @ 0x006fea30
-// Builds the HLSL source for the vertex fragments named by `key`, compiles it and creates the device vertex shader
-// into rec->mpShader.
-void __cdecl DumpVsSource(void* a, const char* key, VsRecord* rec)
+void __cdecl DumpVsSource(int a1, int a2)
 {
-    VertexShaderSource* src = (VertexShaderSource*)a;
-    char* out = g_1620300;
-    unsigned inMask = 0;
-    unsigned outMask = 0;
-    unsigned nTex = 0;
-    int constOffset = 0;
-    unsigned char texSize[8];
-    ID3DXBufferView* shader = 0;
-    ID3DXBufferView* errors = 0;
-
-    ClearVsParams();
-    for (unsigned i = 0; i < 0x20 && key[i] != 0; ++i) {
-        unsigned char idx = (unsigned char)key[i];
-        cVertexFragmentInfo* fi = &gFragInfoTable[idx];
-        inMask |= fi->f38;
-        outMask |= fi->f3c;
-        if (fi->b40 != 0 || fi->uni.begin != fi->uni.end)
-            out = AddFragmentDeclarations(out, idx, &constOffset);
-        for (unsigned k = 0; k < fi->b41; ++k) {
-            if (nTex >= 8) {
-                nTex = 8;
-                break;
-            }
-            texSize[nTex++] = fi->b42;
-        }
-    }
-    out = GenerateInputStruct(out, inMask);
-    out = GenerateCurrentStruct(out, outMask | inMask, nTex, texSize);
-    out = GenerateOutputStruct(out, outMask, nTex, texSize);
-    out = SP_TextCopy(out, g_1534e44);
-    out = GenerateFillCurrentStruct(out, inMask, nTex);
-    int texBase = 0;
-    for (int i = 0; i < 0x20; ++i) {
-        unsigned char idx = (unsigned char)key[i];
-        if (idx == 0)
-            break;
-        cVertexFragmentInfo* fi = &gFragInfoTable[idx];
-        out = SP_TextCopySubstitute(out, fi->name.begin, 0, texBase, 0, 0);
-        texBase += fi->b41;
-    }
-    out = GenerateFillOutputStruct(out, outMask, texBase);
-    out = SP_TextCopy(out, g_1534e40);
-    *out = 0;
-    unsigned version = src->mVersion;
-    unsigned length = (unsigned)(out - g_1620300);
-    const char* profile = SP::VSProfileFromVersion(version > 0 ? (version | 0xfffe0000) : 0);
-    unsigned flags = (src->mFlags & 1) ? 0x32 : 0x12;
-    int hr = D3DXCompileShader(g_1620300, length, 0, 0, "main", profile, flags, &shader, &errors, 0);
-    if (errors) {
-        errors->Release();
-        errors = 0;
-    }
-    if (hr >= 0) {
-        void* code = shader->GetBufferPointer();
-        ((CreateVSFn)(*(void***)gD3DDevice)[0x16c / 4])(gD3DDevice, code, &rec->mpShader);
-        shader->Release();
-    }
+    (void)a1; (void)a2;
 }
 
 // @ 0x006fec40
@@ -725,14 +643,14 @@ __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
             idx = BinaryFindPixelShader(key, records, (unsigned)count);
         }
         idx = -1 - idx;
-        ((PixelFragRecordVec*)&gVsRecordsBegin)->PushBack();
+        PixelFrag_PushBack();
         if (idx < count)
             memmove(&records[idx + 1], &records[idx], (size_t)((count - idx) * sizeof(VsRecord)));
         VsRecord* rec = &records[idx];
         gSelectedVsRecord = rec;
         ZeroFillMem(rec, 0, sizeof(VsRecord));
         if (gVsDebugDump != 0)
-            DumpVsSource(a1, key, (VsRecord*)gSelectedVsRecord);
+            DumpVsSource((int)a1, (int)a2);
         rec->mLastUsedFrame = gCurrentFrameId;
         memcpy(rec->mBlob, a2, 0x20);
         int n1 = (int)(gVsParamElemEnd - gVsParamElemBegin);
@@ -849,7 +767,7 @@ void __cdecl ReadVSFragments(void* io)
     unsigned count;
     EA_ReadUint32(io, &version, 1, 0);
     EA_ReadUint32(io, &count, 1, 0);
-    ((Vec130*)gVertexShaderBegin)->Resize(count);
+    ((void(__thiscall*)(void*, unsigned))Vec130Resize)(&gVsRecordsBegin, count);
     if ((int)(count + 0x10) > (int)gMaxVsCount)
         gMaxVsCount = count + 0x10;
     VecU8 buf;

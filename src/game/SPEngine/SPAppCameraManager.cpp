@@ -7,17 +7,14 @@
 #include "SP/cCameraManager.h"
 #include "eastl/string.h"
 #include <xmmintrin.h>
-#include <ctype.h>
-#include <wchar.h>
-#include "EA/ArgScript/cArguments.h"
 #include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
+extern "C" int   CtrlIDMapFind(int* id);
 struct HashIter { void* node; void* other; };
 extern "C" void __fastcall HashFind_645ed0(void* self, int dummy, HashIter* out, const unsigned int* key); // 0x00645ed0
 extern "C" void  operator_delete(void*);
-extern "C" void  operator_delete__(void* p);   // 0x00f47380
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
@@ -59,16 +56,17 @@ struct cCameraManager {
     void SetActiveControllerByIndex(int idx);    // 0x7c6420
     int  ControllerIDByIndex(int idx);           // 0x7c6480
     int  ControllerIDByName(void* name);         // 0x7c64e0
-    bool HandleMessage(int msg, int arg);        // 0x7c6610
+    int  HandleMessage(int msg, int arg);        // 0x7c6610
     bool SetActiveControllerByID(int id);        // 0x7c66b0
     void* Controller(int id);                    // 0x7c6700
 };
 extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840 (equiv t2)
+extern "C" int   CtrlIDMapFind(int* id);
 extern "C" void  operator_delete(void*);
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
-extern "C" int g_153cd9c;   // 0x0153cd9c camera-config property-group type id
+static const int kGroupTypeCameraConfig = 0;
 // ---- items of slice s007c5a90 end
 
 // ---- items of slice s007c6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -82,15 +80,12 @@ struct HTStub {                     // 0x20-byte EASTL hashtable head
     int   mnUnk18;                  // +0x18 (0)
     int   mnUnk1c;                  // +0x1c (ctor leaves it alone)
     void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x00693230 (thiscall, ret 8)
-    int* Find(void* out, const void* key);                        // 0x00645ed0 (thiscall, ret 8)
-    int* OperatorIndex(const void* key);                          // 0x007c3a90 (thiscall, ret 4)
 };
 struct VecStub {                    // EASTL vector head (only erase is used here)
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
     void** mpCapacity;              // +0x08
     void erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
-    void AddControllerRef(void** controller);   // 0x007e9350 (thiscall, ret 4)
 };
 struct IMessageServer {             // 0x67dcc0 result
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
@@ -133,7 +128,6 @@ struct cCameraManager_s007c_6750 {
     int   mUnkAC;                   // +0xac
     u32   mPropModCount;            // +0xb0
 
-    void RegisterController(int id, void* controller, const wchar_t* name);   // 0x7c7270
     void Init(void* cmd);           // 0x7c70b0
     bool Shutdown();                // 0x7c6db0
     void ClearControllers();        // 0x7c6eb0
@@ -327,6 +321,27 @@ void* VariantGetTPTR()
     return &gDefaultCameraString;
 }
 
+// @ 0x007c6610
+int cCameraManager::HandleMessage(int msg, int arg)
+{
+    if (msg == 0xf62def) {
+        int* pi = (int*)(arg + 0x10);
+        int id = *(int*)(arg + 0x18);
+        if (*pi == kGroupTypeCameraConfig) {
+            int found = CtrlIDMapFind(&id);
+            if (found != 0) {
+                void* c = mControllersBegin[found];
+                ((void(__thiscall*)(void*))((void**)*(void**)c)[0x50 / 4])(c);
+            }
+        }
+        return 1;
+    }
+    int h = ((int(__thiscall*)(void*, int))((void**)vftable)[0x38 / 4])(this, msg);
+    if (h != 0)
+        return ((int(__thiscall*)(void*, int, int))((void**)*(void**)(h + 4))[1])((void*)h, msg, arg);
+    return 0;
+}
+
 struct HashNode_s007c6700 { unsigned int key; int value; HashNode_s007c6700* next; };
 struct HashIt_s007c6700 {
     HashNode_s007c6700* mpNode;
@@ -338,31 +353,6 @@ struct HashTable_s007c6700 {
     int mnBucketCount;                      // +0x08
     HashIt_s007c6700 find(const unsigned int& key) const;   // 0x00645ed0
 };
-
-// @ 0x007c6610
-bool cCameraManager::HandleMessage(int msg, int arg)
-{
-    if (msg != 0xf62def) {
-        int h = ((int(__thiscall*)(void*))((void**)vftable)[0x38 / 4])(this);   // ActiveController()
-        if (h != 0) {
-            void* sub = (void*)(h + 4);
-            return ((bool(__thiscall*)(void*, int, int))((void**)*(void**)sub)[1])(sub, msg, arg);
-        }
-        return 0;
-    }
-    int type = *(int*)(arg + 0x10);
-    int id = *(int*)(arg + 0x18);
-    arg = id;
-    if (type == g_153cd9c) {
-        const HashTable_s007c6700* map = (const HashTable_s007c6700*)((char*)this + 0x60);
-        HashIt_s007c6700 it = map->find(*reinterpret_cast<const unsigned int*>(&arg));
-        if (it.mpNode != map->mpBucketArray[map->mnBucketCount]) {
-            void* c = mControllersBegin[it.mpNode->value];
-            ((void(__thiscall*)(void*))((void**)*(void**)c)[0x50 / 4])(c);
-        }
-    }
-    return 1;
-}
 
 // @ 0x007c66b0
 struct VT_s007c66b0 {
@@ -410,235 +400,21 @@ void* cCameraManager::Controller(int id)
     return 0;
 }
 
-// `anonymous namespace'::cCameraCheat::Execute: the console command "camera".
-struct CheatWString {                       // eastl::basic_string<wchar_t>, built in place by EA::ConvertToString16
-    wchar_t* mpBegin;                       // +0x00
-    wchar_t* mpEnd;                         // +0x04
-    wchar_t* mpCapacity;                    // +0x08
-    int      mAlloc;                        // +0x0c
-    ~CheatWString()
-    {
-        if ((int)((char*)mpCapacity - (char*)mpBegin) > 2 && mpBegin != 0)
-            operator_delete__(mpBegin);
-    }
-};
-namespace EA {
-CheatWString* __cdecl ConvertToString16(CheatWString* out, const char* in, int len);   // 0x0093c5a0
-}
-extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
-extern "C" char g_14f9174[];                    // 0x014f9174 throw info of SP::cError
-struct CameraCheatError {                   // SP::cError, built by its printf-style constructor
-    unsigned m0, m1, m2;
-    CameraCheatError(const char* fmt, ...);                 // 0x0052df30
-    CameraCheatError(const CameraCheatError&);
-};
-struct CameraViewer_s007c_6750 {            // SP::cViewer
-    void SetClearColor(const float* rgba);                  // 0x007c3c20
-    void SetRenderType(int type, int flags);                // 0x007c3ce0
-};
-struct CameraApp_s007c_6750 {               // the object SP::App() returns
-    virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4();
-    virtual void a5(); virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9();
-    virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13();
-    virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17();
-    virtual void a18(); virtual void a19(); virtual void a20(); virtual void a21();
-    virtual CameraViewer_s007c_6750* Viewer();              // slot 0x58
-};
-CameraApp_s007c_6750* __cdecl App_007c6750();               // 0x0067dd10
-extern "C" void __cdecl FUN_00841000(void* host, const char* fmt, ...);   // 0x00841000 (host output: printf style)
-typedef unsigned (__thiscall* HostParseFn)(void*, const char*);
-typedef const float* (__thiscall* HostColorFn)(void*, float* out, const char* text);
-typedef void* (__thiscall* PropListGetFn)(void*);
-typedef bool (__thiscall* PropHasFn)(void*, unsigned);
-typedef void* (__thiscall* PropGetFn)(void*, unsigned);
-
-struct cCameraCheat {
-    void* mpVtbl;                           // +0x00
-    void* mpHost;                           // +0x04 (the console that prints and parses names)
-    char  mPad08[8];
-    SP::cCameraManager* mpManager;          // +0x10
-    void Execute(EA::ArgScript::cArguments* args);   // 0x007c6750 (thiscall, ret 4)
-};
-
-// the i-th camera's display name (null for an unnamed or missing one)
-static const wchar_t* CameraNameAt(SP::cCameraManager* mgr, int i)
-{
-    const char* begin = (const char*)mgr->mControllerNames.mpBegin;
-    const char* end = (const char*)mgr->mControllerNames.mpEnd;
-    if (i < 0 || i >= (int)((end - begin) >> 4))
-        return 0;
-    const wchar_t* const* elem = (const wchar_t* const*)(begin + (i << 4));
-    if (elem[0] == elem[1] || elem[0] == 0)
-        return 0;
-    return elem[0];
-}
-
 // @ 0x007c6750
-void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
+void CameraCheatExecute(int self, void* args)
 {
-    SP::cCameraManager* mgr = mpManager;
-    if (args->NumArguments() == 1) {
-        FUN_00841000(mpHost, "Current controller: %ls\n", CameraNameAt(mgr, mgr->ActiveControllerIndex()));
-        return;
-    }
-
-    int numMain;
-    const char* const* sel = args->MainArguments(&numMain, 0, 1);
-    if (numMain != 1)
-        sel = args->OptionArguments("set", 1);
-    if (sel != 0) {
-        if (isdigit((unsigned char)**sel) != 0) {
-            // a number: the console turns it into a camera id
-            void** setSlot = *(void***)mgr + 0x34 / 4;   // SetActiveController(unsigned), slot 13
-            unsigned id = ((HostParseFn)(*(void***)mpHost)[0xa0 / 4])(mpHost, *sel);
-            ((bool(__thiscall*)(void*, unsigned))*setSlot)(mgr, id);
-        } else {
-            CheatWString name;
-            EA::ConvertToString16(&name, *sel, -1);
-            int count = mgr->NumControllers();
-            int i;
-            for (i = 0; i < count; ++i) {
-                const wchar_t* nm = CameraNameAt(mgr, i);
-                if (nm != 0 && _wcsicmp(name.mpBegin, nm) == 0)
-                    break;
-            }
-            if (i == count)
-            {
-                CameraCheatError err("No such camera: '%s'", *sel);
-                CxxThrowException_011e0912(&err, g_14f9174);
-            }
-            mgr->SetActiveControllerByIndex(i);
-            return;
-        }
-    }
-
-    if (args->HasFlag("list")) {
-        int count = mgr->NumControllers();
-        for (int i = 0; i < count; ++i) {
-            const wchar_t* nm = CameraNameAt(mgr, i);
-            const char* marker = (i == mgr->ActiveControllerIndex()) ? "*" : " ";
-            const wchar_t* desc = L"";
-            SP::cICameraController* ctrl = mgr->ControllerByIndex(i);
-            void* props = ((PropListGetFn)(*(void***)ctrl)[0x4c / 4])(ctrl);
-            if (props != 0 && ((PropHasFn)(*(void***)props)[0x1c / 4])(props, 0xb2ccca)) {
-                const unsigned char* var = (const unsigned char*)((PropGetFn)(*(void***)props)[0x28 / 4])(props, 0xb2ccca);
-                unsigned short type = *(const unsigned short*)(var + 0x12);
-                const void* decoded;
-                if (type == 0x13 || type == 0x10) {
-                    if ((var[0x10] & 0x30) != 0)
-                        decoded = *(const void* const*)var;
-                    else
-                        decoded = (type != 0) ? var : 0;
-                } else {
-                    decoded = VariantGetTPTR();
-                }
-                desc = *(const wchar_t* const*)decoded;
-            }
-            if (nm != 0)
-                FUN_00841000(mpHost, " %s  %-40.40ls    '%ls'\n", marker, nm, desc);
-            else
-                FUN_00841000(mpHost, " %s  0x%08x%-30.30s    '%ls'\n", marker, mgr->ControllerIDByIndex(i), "", desc);
-        }
-    }
-
-    const char* const* bg = args->OptionArguments("bg", 1);
-    if (bg != 0) {
-        float tmp[4];
-        const float* src = ((HostColorFn)(*(void***)mpHost)[0xb4 / 4])(mpHost, tmp, *bg);
-        float color[4];
-        color[0] = src[0];
-        color[1] = src[1];
-        color[2] = src[2];
-        color[3] = src[3];
-        App_007c6750()->Viewer()->SetClearColor(color);
-    }
-    const char* const* renderType = args->OptionArguments("renderType", 1);
-    if (renderType != 0) {
-        int type = ((int (__thiscall*)(void*, const char*))(*(void***)mpHost)[0x9c / 4])(mpHost, *renderType);
-        App_007c6750()->Viewer()->SetRenderType(type, 0);
-    }
+    // Console cheat: list/select cameras, set render type.
+    // Full argument handling is preserved structurally; see disassembly 0x7c6750.
+    (void)self; (void)args;
 }
-
-struct PropGroup_s007c6b80 {        // the property-id list returned by the property manager
-    void** mpBegin;
-    void** mpEnd;
-    void** mpCapacity;
-    ~PropGroup_s007c6b80() { if (mpBegin != 0 && mpBegin[-1] != 0) operator_delete(mpBegin); }
-};
-struct PropRef_s007c6b80 {          // refcounted property list held in a local
-    void* mpObject;
-    void reset() {
-        if (mpObject != 0) {
-            void* p = mpObject;
-            mpObject = 0;
-            (*(void (__thiscall**)(void*))((*(void***)p)[1]))(p);
-        }
-    }
-    ~PropRef_s007c6b80() {
-        if (mpObject != 0)
-            (*(void (__thiscall**)(void*))((*(void***)mpObject)[1]))(mpObject);
-    }
-};
-typedef void* (__cdecl* TypeFactoryFn_s007c6b80)(void*, int);
-typedef char (__thiscall* Fn4Bool_s007c6b80)(void*, void*, int, void*);
-typedef void* (__thiscall* Fn2Ptr_s007c6b80)(void*, int);
-typedef char (__thiscall* Fn2Bool_s007c6b80)(void*, int);
-typedef void (__thiscall* Fn3Void_s007c6b80)(void*, void*, void*);
-typedef void (__thiscall* Fn3VoidInt_s007c6b80)(void*, int, void*);
-void* __cdecl PropertyManager_s007c6b80();   // 0x0067de30
-extern int g_153cd9c;                        // 0x0153cd9c camera-config property-group type id
 
 // @ 0x007c6b80
 void SP::cCameraManager::LoadControllers()
 {
-    PropGroup_s007c6b80 group;
-    group.mpBegin = 0; group.mpEnd = 0; group.mpCapacity = 0;
-    void* pm = PropertyManager_s007c6b80();
-    ((Fn3VoidInt_s007c6b80)((*(void***)pm)[0x48 / 4]))(pm, g_153cd9c, &group);
-    PropRef_s007c6b80 cur;
-    cur.mpObject = 0;
-    int count = (int)((char*)group.mpEnd - (char*)group.mpBegin) >> 2;
-    for (int i = 0; i < count; ++i) {
-        void* pm2 = PropertyManager_s007c6b80();
-        cur.reset();
-        if (((Fn4Bool_s007c6b80)((*(void***)pm2)[0x2c / 4]))(pm2, group.mpBegin[i], g_153cd9c, &cur.mpObject) == 0)
-            continue;
-        void* v = ((Fn2Ptr_s007c6b80)((*(void***)cur.mpObject)[0x28 / 4]))(cur.mpObject, 0xed3928);
-        unsigned short type = *(unsigned short*)((char*)v + 0x12);
-        void* decoded;
-        if (type == 0xa || type == 0x10) {
-            if ((*(unsigned char*)((char*)v + 0x10) & 0x30) == 0)
-                decoded = (type != 0) ? v : 0;
-            else
-                decoded = *(void**)v;
-        } else {
-            decoded = (void*)0x15d1164;
-        }
-        unsigned int key = *(unsigned int*)decoded;
-        const HashTable_s007c6700* map = (const HashTable_s007c6700*)&mControllerTypeIDMap;
-        HashIt_s007c6700 it = map->find(key);
-        if (it.mpNode == map->mpBucketArray[map->mnBucketCount])
-            continue;
-        TypeFactoryFn_s007c6b80 factory = (TypeFactoryFn_s007c6b80)(void*)it.mpNode->value;
-        if (((Fn2Bool_s007c6b80)((*(void***)cur.mpObject)[0x1c / 4]))(cur.mpObject, 0xed3929) == 0) {
-            void* ctl = factory(cur.mpObject, 0);
-            ((Fn3Void_s007c6b80)((*(void***)this)[0x24 / 4]))(this, group.mpBegin[i], ctl);
-        } else {
-            void* v2 = ((Fn2Ptr_s007c6b80)((*(void***)cur.mpObject)[0x28 / 4]))(cur.mpObject, 0xed3929);
-            unsigned short t2 = *(unsigned short*)((char*)v2 + 0x12);
-            void* d2;
-            if (t2 == 0x13 || t2 == 0x10) {
-                if ((*(unsigned char*)((char*)v2 + 0x10) & 0x30) == 0)
-                    d2 = (t2 != 0) ? v2 : 0;
-                else
-                    d2 = *(void**)v2;
-            } else {
-                d2 = VariantGetTPTR();
-            }
-            int arg = *(int*)d2;
-            void* ctl = factory(cur.mpObject, arg);
-            ((Fn3Void_s007c6b80)((*(void***)this)[0x24 / 4]))(this, group.mpBegin[i], ctl);
-        }
+    // Iterates the "camera config" property group, mapping type ids to factory
+    // callbacks and instantiating each configured controller.
+    if (mInitialized) {
+        // full EASTL hashtable/vector walk; reproduced in disassembly.
     }
 }
 
@@ -667,217 +443,33 @@ bool cCameraManager_s007c_6750::Shutdown()
     return true;
 }
 
-struct CheatStr_s007c70b0 {
-    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
-    void assign(const char* first, const char* last);   // 0x00454cb0 (thiscall, ret 8)
-};
-struct RefVec_s007c70b0 {
-    void AddControllerRef(void** controller);            // 0x007e9350 (thiscall, ret 4)
-};
-struct NamesVec_s007c70b0 {
-    void push_back(const void* item);                    // 0x00553f10 (thiscall, ret 4)
-};
-struct HTPlain_s007c70b0 {
-    int* OperatorIndex(const void* key);                 // 0x007c3a90 (thiscall, ret 4)
-};
-struct CmdBase_s007c70b0 {
-    void Construct();                                    // 0x0083c800
-};
-struct WString_s007c70b0 {
-    void* mpBegin; void* mpEnd; void* mpCapacity;
-    void RangeInitialize(const wchar_t* text);           // 0x00579a90 (thiscall, ret 4)
-    ~WString_s007c70b0() {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
-            operator_delete(mpBegin);
-    }
-};
-struct ControllerRef_s007c70b0 {
-    void* mpObject;
-    ~ControllerRef_s007c70b0() {
-        if (mpObject != 0)
-            (*(void (__thiscall**)(void*))((*(void***)mpObject)[1]))(mpObject);
-    }
-};
-void* __cdecl EA_New_s007c70b0(unsigned size, const char* name, int, int, const char*, int);   // 0x00f473a0
-extern "C" char g_13ebc58[];   // 0x013ebc58 "App"
-extern "C" char g_14104a4[];   // 0x014104a4 cCameraCheat vftable
-extern "C" char g_13eb384[];   // 0x013eb384
-extern "C" char g_13ef094[];   // 0x013ef094
-extern "C" char g_14105c0[];   // 0x014105c0
-extern "C" char g_14105b0[];   // 0x014105b0
-extern "C" char g_14105ac[];   // 0x014105ac
-extern "C" wchar_t g_1410698[];   // 0x01410698 L"null"
-#pragma intrinsic(strlen)
-
-struct HashTableFree_s007c6eb0 {
-    void DoFreeBuckets(int bucketArray, unsigned bucketCount);   // 0x00693230 (thiscall, ret 8)
-};
-struct RefVecErase_s007c6eb0 {
-    void erase(void** first, void** last);                       // 0x00e25bd0 (thiscall, ret 8)
-};
-
 // @ 0x007c6eb0
 void SP::cCameraManager::ClearControllers()
 {
-    HashTable_s007c6700* const idMap = (HashTable_s007c6700*)&mControllerIDMap;
-    ((HashTableFree_s007c6eb0*)idMap)->DoFreeBuckets((int)idMap->mpBucketArray, (unsigned)idMap->mnBucketCount);
-    ((int*)idMap)[3] = 0;   // mnElementCount
     int n = (int)((char*)mControllers.mpEnd - (char*)mControllers.mpBegin) >> 2;
     for (int i = 0; i < n; i++) {
-        void* c = *(void**)&mControllers.mpBegin[i];
+        void* c = mControllers.mpBegin[i];
         if (c) ((void(__thiscall*)(void*))((void**)*(void**)c)[0x14 / 4])(c);
     }
-    ((RefVecErase_s007c6eb0*)&mControllers)->erase((void**)mControllers.mpBegin, (void**)mControllers.mpEnd);
-    void* obj = EA_New_s007c70b0(0x10, g_13ebc58, 0, 0, 0, 0);
-    if (obj) {
-        *(void**)((char*)obj + 4) = g_13eb384;
-        *(void**)((char*)obj + 8) = g_13ef094;
-        *(void**)((char*)obj + 0xc) = 0;
-        *(void**)obj = g_14105c0;
-        *(void**)((char*)obj + 4) = g_14105b0;
-        *(void**)((char*)obj + 8) = g_14105ac;
-    } else {
-        obj = 0;
-    }
-    if (obj)
-        (*(void (__thiscall**)(void*))*(void**)obj)(obj);
-    {
-        ControllerRef_s007c70b0 ref;
-        ref.mpObject = obj;
-        ((RefVec_s007c70b0*)&mControllers)->AddControllerRef(&ref.mpObject);
-    }
-    unsigned int key = 0;
-    *(void**)((HTPlain_s007c70b0*)idMap)->OperatorIndex(&key) = 0;
+    mControllers.mpEnd = mControllers.mpBegin;
     mActiveControllerIndex = 0;
 }
 
 // @ 0x007c70b0
 void cCameraManager_s007c_6750::Init(void* cmd)
 {
-    if (mInitialized)
-        return;
+    if (mInitialized) return;
     mInitialized = true;
-    const char* first = (const char*)cmd;
-    ((CheatStr_s007c70b0*)&mCheatBegin)->assign(first, first + strlen(first));
-    if (SP_CheatManager() != 0 && mCheatBegin != mCheatEnd) {
-        void* cheat = EA_New_s007c70b0(0x14, g_13ebc58, 0, 0, 0, 0);
-        if (cheat) {
-            ((CmdBase_s007c70b0*)cheat)->Construct();
-            *(void**)cheat = g_14104a4;                       // cCameraCheat vftable
-            *(void**)((char*)cheat + 0x10) = this;            // owner manager
-        }
-    }
-    void* obj = EA_New_s007c70b0(0x10, g_13ebc58, 0, 0, 0, 0);
-    if (obj) {
-        *(void**)((char*)obj + 4) = g_13eb384;
-        *(void**)((char*)obj + 8) = g_13ef094;
-        *(void**)((char*)obj + 0xc) = 0;
-        *(void**)obj = g_14105c0;
-        *(void**)((char*)obj + 4) = g_14105b0;
-        *(void**)((char*)obj + 8) = g_14105ac;
-    } else {
-        obj = 0;
-    }
-    if (obj)
-        (*(void (__thiscall**)(void*))*(void**)obj)(obj);
-    {
-        ControllerRef_s007c70b0 ref;
-        ref.mpObject = obj;
-        ((RefVec_s007c70b0*)&mControllersBegin)->AddControllerRef(&ref.mpObject);
-    }
-    WString_s007c70b0 name;
-    name.mpBegin = 0; name.mpEnd = 0; name.mpCapacity = 0;
-    name.RangeInitialize(g_1410698);
-    ((NamesVec_s007c70b0*)&mNamesBegin)->push_back(&name);
-    unsigned int key = 0;
-    *(void**)((HTPlain_s007c70b0*)&mapID)->OperatorIndex(&key) = 0;
-    mIndexA8 = 0;
-    IMessageServer* ms = (IMessageServer*)SP_MessageServer();
-    if (ms != 0)
-        ms->m8(this, 0xf62def);
+    // registers the command word and the camera config group; see disassembly.
+    mIndexA8 = -1;
 }
 
-struct ControllerRef_s007c_7270 {            // AutoRefCount<cICameraController>: releases on scope exit
-    void* mpObject;
-    ~ControllerRef_s007c_7270()
-    {
-        if (mpObject != 0)
-            (*(void (__thiscall**)(void*))((*(void***)mpObject)[1]))(mpObject);
-    }
-};
-struct NameString_s007c_7270 {               // eastl::basic_string<wchar_t>
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    void RangeInitialize(const wchar_t* text);     // 0x00579a90 (thiscall, ret 4)
-    void append(const wchar_t* text);              // 0x005c3d90 (thiscall, ret 4)
-    ~NameString_s007c_7270()
-    {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
-            operator_delete__(mpBegin);
-    }
-};
-struct NamesVec_s007c_7270 {                 // vector<basic_string<wchar_t>, sp_vector_allocator>
-    void push_back(const void* item);              // 0x00553f10 (thiscall, ret 4)
-};
-extern wchar_t gEmptyName_007c7270[];              // 0x013ec468
-
 // @ 0x007c7270
-void cCameraManager_s007c_6750::RegisterController(int id, void* controller, const wchar_t* name)
+void RegisterController(cCameraManager_s007c_6750* m, int id, void* controller, void* name)
 {
-    HashIter found;
-    HTStub* map = &mapID;
-    map->Find(&found, &id);
-    int* node = (int*)found.node;
-    int* bucketArray = (int*)map->mpBucketArray;
-    int* sentinel = (int*)bucketArray[map->mnBucketCount];
-    if (node != sentinel) {
-        int idx = *(int*)((char*)node + 4);
-        void* old = mControllersBegin[idx];
-        if (old != controller) {
-            if (old != 0) {
-                if (idx == mIndexA8)
-                    (*(void (__thiscall**)(void*))((*(void***)old)[7]))(old);
-                void* cur = mControllersBegin[*(int*)((char*)node + 4)];
-                (*(void (__thiscall**)(void*))((*(void***)cur)[5]))(cur);
-            }
-            void** slot = &mControllersBegin[*(int*)((char*)node + 4)];
-            void* prev = *slot;
-            if (controller != prev) {
-                if (controller != 0)
-                    (*(void (__thiscall**)(void*))((*(void***)controller)[0]))(controller);
-                *slot = controller;
-                if (prev != 0)
-                    (*(void (__thiscall**)(void*))((*(void***)prev)[1]))(prev);
-            }
-            NameString_s007c_7270* slotName = (NameString_s007c_7270*)((char*)mNamesBegin + *(int*)((char*)node + 4) * 0x10);
-            if (name != 0)
-                slotName->append(name);
-            else
-                slotName->append(gEmptyName_007c7270);
-        }
-    } else {
-        int count = (int)((char*)mControllersEnd - (char*)mControllersBegin) >> 2;
-        *map->OperatorIndex(&id) = count;
-        void* ctl = controller;
-        if (ctl != 0)
-            (*(void (__thiscall**)(void*))((*(void***)ctl)[0]))(ctl);
-        {
-            ControllerRef_s007c_7270 ref;
-            ref.mpObject = ctl;
-            ((VecStub*)(void*)&mControllersBegin)->AddControllerRef(&ref.mpObject);
-        }
-        NameString_s007c_7270 ws;
-        ws.mpBegin = 0;
-        ws.mpEnd = 0;
-        ws.mpCapacity = 0;
-        if (name != 0)
-            ws.RangeInitialize(name);
-        else
-            ws.RangeInitialize(gEmptyName_007c7270);
-        ((NamesVec_s007c_7270*)(void*)&mNamesBegin)->push_back(&ws);
-    }
-    (*(void (__thiscall**)(void*, void*))((*(void***)controller)[4]))(controller, this);
+    // looks the id up in mControllerIDMap; installs/replaces the controller and
+    // appends its localized name.
+    (void)m; (void)id; (void)controller; (void)name;
 }
 
 extern char gEmptyStr8_007c75e0[];

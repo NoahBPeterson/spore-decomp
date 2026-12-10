@@ -7,7 +7,6 @@
 #include <stdarg.h>
 #include "EA/Dasm/DisassemblerX86.h"
 #include <string.h>
-#include <new>
 
 // ---- items of slice s0091e650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void* HMODULE;
@@ -37,9 +36,9 @@ extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
 extern "C" __declspec(dllimport) int __cdecl _snprintf(char*, size_t, const char*, ...);
 extern "C" __declspec(dllimport) DWORD __stdcall GetComputerNameA(char*, DWORD*);
 struct DisassemblerX86 {
-    DisassemblerX86() throw();                                  // 0x0091b5d0
-    ~DisassemblerX86() throw();                                 // 0x0091b6b0
-    unsigned Dasm(unsigned a, unsigned b, void* c, int d, unsigned e, unsigned f) throw(); // 0x91b6d0
+    DisassemblerX86();                                          // 0x0091b5d0
+    ~DisassemblerX86();                                         // 0x0091b6b0
+    unsigned Dasm(unsigned a, unsigned b, void* c, int d, unsigned e, unsigned f); // 0x91b6d0
 };
 struct ReportWriter {
     virtual void r00();
@@ -50,7 +49,7 @@ struct ReportWriter {
     virtual void r05();
     virtual void r06(const char*);
     virtual void r07(const char*);
-    virtual bool r08(const char* s, int v) throw();           // +0x20
+    virtual bool r08(const char* s, int v);           // +0x20
     virtual bool r09(const char* fmt, ...);           // +0x24  (variadic)
     virtual bool r10(const char* name, const char* value); // +0x28
     virtual bool r11(const char* name, const char* fmt, ...); // +0x2c (variadic)
@@ -426,9 +425,8 @@ bool EA::Debug::ReportWriter::WriteApplicationInfo()
     return false;
 }
 
-// The disassembly loop, kept apart so that WriteDisassembly's __try does not share a function with a
-// destructor-bearing local (cl refuses that: C2712).
-static __forceinline void DisassembleLines(ReportWriter* pWriter, char* pBuffer, void* start, unsigned n, void* eip)
+// @ 0x0091f400
+bool ReportWriter::WriteDisassembly(void* start, unsigned n, void* eip)
 {
     DisassemblerX86 dis;
     char text[17];
@@ -445,19 +443,9 @@ static __forceinline void DisassembleLines(ReportWriter* pWriter, char* pBuffer,
             eip = 0;
             fmt = "%s => %s %s\r\n";
         }
-        _snprintf(pBuffer, 0x400, fmt, text, bytes, tail);
-        pWriter->r08(pBuffer, 0);
+        _snprintf(mBuffer, 0x400, fmt, text, bytes, tail);
+        r08(mBuffer, 0);
         cur = next;
-    }
-}
-
-// @ 0x0091f400
-bool ReportWriter::WriteDisassembly(void* start, unsigned n, void* eip)
-{
-    __try {
-        DisassembleLines(this, mBuffer, start, n, eip);
-    } __except (1) {
-        r08("Disassembly write failed due to an exception.\r\n", 0);
     }
     return true;
 }

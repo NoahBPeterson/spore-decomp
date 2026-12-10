@@ -12,10 +12,3 @@
 0069aee0 575 complete: Vec4 Hermite track evaluate; register alloc and first-branch compare layout differ; difftest PASS after fixing the source's Flags comment (it lacked the fast floating-point flag, so the checker built x87 code calling _CIsqrt and rounding differently)
 0069b1c0 513 complete: rotation matrix taking vector a onto b (axis-angle, OrthogonalVector fallback); x87 normalize scheduling differs; difftest PASS after fixing the source's Flags comment (it lacked the fast floating-point flag, so the checker built x87 code calling _CIsqrt and rounding differently)
 0069b440 198 complete: SP::Matrix3FromFacingAndUp; only SSE register allocation differs; difftest PASS after fixing the source's Flags comment (it lacked the fast floating-point flag, so the checker built x87 code calling _CIsqrt and rounding differently)
-00698b30 48 schedule: complete (point to segment distance); retail evaluates the squared sums in x87 from float stack copies
-00698ca0 17 schedule: complete (point to segment distance with nearest kind 0/1/2)
-00698e00 83 schedule: complete (closest point on a segment); retail spills the normalised direction to the stack
-00698fa0 92 regalloc: complete (ray against a cylinder around a segment); constants 1.0f and the 2^-16 epsilon are inline literals here and in retail data
-006994a0 18 regalloc: complete (signed angle between two unit vectors around an axis)
-00699730 27 regalloc: complete (smallest difference between two angles, fmod through the CRT helper)
-00699800 31 regalloc: complete (tangent point on a sphere, no-solution constant triple)

@@ -48,4 +48,3 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?CountList@GameDataBig@@QAEHPAUcGameData@@@Z  00b20470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?FindList@GameDataBig@@QAEPAUcGameData@@I@Z  00b204d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?CreateNoun@cGameNounManager@SP@@QAEPAVcGameData@2@W4ClassId@COM@EA@@@Z  00b20c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameNounManager.cpp  ?CreateDebugNoun@cGameNounManager_s00b1_fd50@@QAEPAXIPAX@Z  00b20e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

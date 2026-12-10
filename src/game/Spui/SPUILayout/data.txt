@@ -1,6 +1,0 @@
-013eb90c vtbl_UI_BehaviorMessage
-013eb844 vtbl_tSPMessage
-0147b9f0 g_kMaxInterpTime
-014181a4 g_kCloseLayoutExpire
-013ebacc g_UtfMemoryStreamName
-01667bac g_EmptyWString
