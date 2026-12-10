@@ -155,8 +155,8 @@ extern "C" void FUN_00dc6430(cObject* pObj, const Vec3* pTarget, float a3, float
         float dx = pPos->x - pTarget->x;
         float dy = pPos->y - pTarget->y;
         float dz = pPos->z - pTarget->z;
-        float dist = (float)sqrt(dz * dz + dy * dy + dx * dx);
-        if (dist > g_13ec4d0)
+        float dist = (float)sqrt((dx * dx + dz * dz) + dy * dy);
+        if (dist < g_13ec4d0)
             pXform->MoveSlow(pTarget, 1.0f, g_1470f1c, 0);
         else
             pXform->MoveStep(pTarget, 1.0f);
