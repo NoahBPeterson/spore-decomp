@@ -288,19 +288,37 @@ extern "C" void* __cdecl FUN_00b3d3e0();                        // SP::EventLog 
 extern "C" void  __cdecl FUN_00aca360(void* p);
 extern "C" int   __cdecl FUN_00c03180(void* p);
 extern "C" void  __cdecl FUN_00c17350d(void* a, int b);         // 0x00c1735d raw 2-arg helper
-extern "C" void  __cdecl FUN_00b93c60(int n, void* p);
-extern "C" void* __cdecl FUN_00b21340(void* self, void* a, void* b, void* c, void* d, void* e);
+struct NounMgrStub {
+    void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e);   // 0x00b21340  ret 20
+};
+struct RefVecStub {
+    int mBegin, mEnd, mCap;
+    void FUN_00b93c60(int n, void* p);                                 // 0x00b93c60  ret 8
+};
+struct CityStub {
+    int  FUN_00bd8160();                                               // 0x00bd8160
+    void FUN_00bd8140(int n);                                          // 0x00bd8140  ret 4
+};
+struct CitizenStub {
+    void* FUN_00c23e40();                                              // 0x00c23e40  GetCity
+};
+struct HerdHolderStub {
+    void* FUN_00c04590();                                              // 0x00c04590  Get
+};
+struct Vec3VecStub {
+    void* mBegin;
+    void* mEnd;
+    void* mCap;
+    void FUN_004b5ad0(void* pos, void* val);                           // 0x004b5ad0  ret 8
+};
+struct WStrStub {
+    void FUN_00933960();                                               // 0x00933960  DeallocateSelf
+};
 extern "C" void  __cdecl FUN_00fefbb0(void* ctx, void* animal, int n, void* herd, int eff);
-extern "C" void  __cdecl FUN_00933960(void* ws);                              // 0x00933960
-extern "C" void  __cdecl FUN_004b5ad0(void* pos, void* val);    // 0x004b5ad0 SpVector<Vector3>::DoInsertValue
 extern "C" void  __cdecl FUN_00829110(void* out, void* a, void* b, void* c, void* d);  // 0x00829110
-extern "C" void* __cdecl FUN_00c23e40d(void* p);                // 0x00c23e40 cSPCreatureCitizen::GetCity
 extern "C" void* __cdecl FUN_00c0bbd0d(void* p);                // 0x00c0bbd0 cSPCreatureBase::GetSpeciesProfile
-extern "C" int   __cdecl FUN_00bd8160d(void* p);                // 0x00bd8160
-extern "C" void  __cdecl FUN_00bd8140d(void* p, int a);         // 0x00bd8140
 extern "C" void* __cdecl FUN_00b3d480d(void* p);                // 0x00b3d480
 extern "C" void* __cdecl FUN_00ae33b0d(void* p);                // 0x00ae33b0 cSPMissionBiosphere::OnAbduction
-extern "C" void* __cdecl FUN_00c04590d(void* p);                // 0x00c04590 Get()
 extern "C" void* __cdecl FUN_00c4bdc0v(void* out, void* vec, int v);   // 0x00c4bdc0
 extern void* gEmptyA;              // 0x01667bac
 extern void* gEmptyB;              // 0x01667bae
@@ -316,7 +334,7 @@ class Mob
     void  OnPlanetActivate();             // 0x00c50600
     void  HandleMessage(u32 msg, void* arg);  // 0x00c4a6b0 cSPMission::HandleMessage
     int   GetTagStringBase(int tag, void* o); // 0x00c491c0 cSPMission::GetTagString
-    int   GetDiseaseEffectID(int a);      // 0x00c4bd60
+    int   GetDiseaseEffectID();           // 0x00c4bd60
     void  GetText(int key, void* out);    // 0x00c487d0 SP::cSPMission::GetText
     void  TriggerUIUpdate();              // 0x00c47d80
     void  PostWarningEvent();             // 0x00c4f9d0
@@ -942,13 +960,13 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
         void* pA = (*(void* (__thiscall**)(void*, u32))((char*)vtbl(combatant) + 0x5c))(combatant, 0x4f176642u);
         if (!pA)
             return;
-        void* city = FUN_00c23e40d(pA);
+        void* city = ((CitizenStub*)pA)->FUN_00c23e40();
         if (!city)
             return;
         if (ldb(pA, 0xb62) != 0) {
             stb(pA, 0xb62, 0);
-            int n = FUN_00bd8160d(city) - 1;
-            FUN_00bd8140d(city, (n > 0) ? n : 0);
+            int n = ((CityStub*)city)->FUN_00bd8160() - 1;
+            ((CityStub*)city)->FUN_00bd8140((n > 0) ? n : 0);
             int c = ld32(ecx_this, 0x208) + 1;
             st32(ecx_this, 0x208, c);
             if (c < ld32(ecx_this, 0x204)) {
@@ -977,7 +995,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
                     st32(ecx_this, 0x21c, eid);
                     ((EventLog*)FUN_00b3d3e0())->ModifyEventText(eid, gEmptyA);
                     self->Unk48e50(eid);
-                    FUN_00933960(&gEmptyA);
+                    ((WStrStub*)&gEmptyA)->FUN_00933960();
                     self->UnkFfa();
                     return;
                 }
@@ -1000,7 +1018,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
         if (profile != (void*)ld32(ecx_this, 0x16c))
             return;
         if (ldb(sp, 0xb62) != 0) {
-            int eff = self->GetDiseaseEffectID(0);
+            int eff = self->GetDiseaseEffectID();
             FUN_00c17350d(sp, eff);
             int c = ld32(ecx_this, 0x208) + 1;
             st32(ecx_this, 0x208, c);
@@ -1102,9 +1120,10 @@ char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* out
     else
         pList = (int*)((char*)ecx_this + 0x220);
     int count = (int)(((char*)pList[1] - (char*)pList[0]) >> 2);
-    void* v_begin = 0;
-    void* v_end = 0;
-    void* v_cap = 0;
+    Vec3VecStub vv;
+    vv.mBegin = 0;
+    vv.mEnd = 0;
+    vv.mCap = 0;
     int i = 0;
     if (count > 0) {
         do {
@@ -1116,15 +1135,15 @@ char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* out
                     void* a = *(void**)(*(int*)(sub + 0x40) + j * 4);
                     if (ldb(a, 0xb62) != 0 && ldb(a, 0xb5e) == 0) {
                         void* pos = (*(void* (__thiscall**)(void*))((char*)vtbl((void*)((char*)a + 0xc0)) + 0x2c))((char*)a + 0xc0);
-                        if (v_begin < v_cap) {
-                            v_end = (char*)v_end + 12;
-                            if (v_begin) {
-                                *(int*)v_begin = *(int*)pos;
-                                *((int*)v_begin + 1) = *((int*)pos + 1);
-                                *((int*)v_begin + 2) = *((int*)pos + 2);
+                        if (vv.mBegin < vv.mCap) {
+                            vv.mEnd = (char*)vv.mEnd + 12;
+                            if (vv.mBegin) {
+                                *(int*)vv.mBegin = *(int*)pos;
+                                *((int*)vv.mBegin + 1) = *((int*)pos + 1);
+                                *((int*)vv.mBegin + 2) = *((int*)pos + 2);
                             }
                         } else {
-                            FUN_004b5ad0(v_end, pos);
+                            vv.FUN_004b5ad0(vv.mEnd, pos);
                         }
                     }
                     j++;
@@ -1133,15 +1152,15 @@ char __fastcall FUN_00c50300(void* ecx_this, void* edx, void* param_2, void* out
             i++;
         } while (i < count);
     }
-    char b = (v_begin != v_end);
+    char b = (vv.mBegin != vv.mEnd);
     if (b) {
-        int* r = (int*)FUN_00c4bdc0v((char*)outVec - 12, &v_begin, (int)param_2);
+        int* r = (int*)FUN_00c4bdc0v((char*)outVec - 12, &vv.mBegin, (int)param_2);
         *(int*)outVec = r[0];
         *((int*)outVec + 1) = r[1];
         *((int*)outVec + 2) = r[2];
     }
-    if (v_begin && *(int*)((char*)v_begin - 4) != 0)
-        operator delete[](v_begin);
+    if (vv.mBegin && *(int*)((char*)vv.mBegin - 4) != 0)
+        operator delete[](vv.mBegin);
     return b;
 }
 
@@ -1236,13 +1255,13 @@ void __fastcall FUN_00c50600(void* ecx_this, void* edx)
     int owner = ld32(ecx_this, 0x1f0);
     if (owner == 0x1e8763) {
         void* mgr = FUN_00b3d300();
-        void* vec = (void*)FUN_00b21340(mgr, (void*)0xcd7d10, (void*)0xd3d420,
+        void* vec = ((NounMgrStub*)mgr)->FUN_00b21340((void*)0xcd7d10, (void*)0xd3d420,
                                         (void*)0xacdff0, (void*)0xb1e500, (void*)0x18c43e8);
         int cnt = (int)((*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) >> 2);
-        FUN_00b93c60(cnt, (char*)vec + 0x10);
-        int local[3] = {0, 0, 0};
-        FUN_00829110(local, *(void**)((char*)vec + 4), *(void**)((char*)vec + 8), 0, 0);
-        int n = (int)(((char*)local[1] - (char*)local[0]) >> 2);
+        RefVecStub local;
+        local.FUN_00b93c60(cnt, (char*)vec + 0x10);
+        FUN_00829110(&local, *(void**)((char*)vec + 4), *(void**)((char*)vec + 8), 0, 0);
+        int n = (int)(((char*)local.mEnd - (char*)local.mBegin) >> 2);
         int avail = ld32(ecx_this, 0x1f8) - ld32(ecx_this, 0x208);
         if (n > 0 && avail > 0) {
             int cnt2 = 0;
@@ -1251,21 +1270,21 @@ void __fastcall FUN_00c50600(void* ecx_this, void* edx)
                 if (n > 0) {
                     cnt2 += n;
                     do {
-                        void* a = ((void**)local[0])[j];
-                        FUN_00bd8140d(a, FUN_00bd8160d(a) + 1);
+                        void* a = ((void**)local.mBegin)[j];
+                        ((CityStub*)a)->FUN_00bd8140(((CityStub*)a)->FUN_00bd8160() + 1);
                         j++;
                     } while (j < n);
                 }
             } while (cnt2 < avail);
             self->UnkFfa();
         }
-        int* pi = (int*)local[0];
-        int* pe = (int*)local[1];
+        int* pi = (int*)local.mBegin;
+        int* pe = (int*)local.mEnd;
         for (; pi < pe; pi++)
             if (*pi)
                 (*(void (__thiscall**)(int))((char*)vtbl((void*)*pi) + 4))(*pi);
-        if (local[0] && *(int*)((char*)local[0] - 4) != 0)
-            operator delete[]((void*)local[0]);
+        if (local.mBegin && *(int*)((char*)local.mBegin - 4) != 0)
+            operator delete[]((void*)local.mBegin);
     } else if (owner == 0x389683f8) {
         if (ld32(ecx_this, 0x78) != 0x509cc23f)
             self->UnkF320();
@@ -1305,9 +1324,9 @@ void __fastcall FUN_00c50740(void* ecx_this, void* edx, u32 msg, void* arg)
                             void* ani = FUN_00ae33b0d(p);
                             if (ani && ldb(ani, 0xb62) != 0) {
                                 if (FUN_00c03180(ani) == ld32(ecx_this, 0x1e0)) {
-                                    void* herd = FUN_00c04590d(ani);
+                                    void* herd = ((HerdHolderStub*)ani)->FUN_00c04590();
                                     if (herd) {
-                                        int eff = self->GetDiseaseEffectID(0);
+                                        int eff = self->GetDiseaseEffectID();
                                         FUN_00fefbb0((void*)ld32(ecx_this, 0x138), herd, 1,
                                                      (void*)ld32(ecx_this, 0x1e0), eff);
                                     }
