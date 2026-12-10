@@ -65,7 +65,8 @@ virtual void v6();
 virtual void v7();
 virtual void v8();
                        virtual void Query(uint32_t a, uint32_t b, int* px, int* py, int* w, int* h); }; // +0x24
-IResolver* __cdecl GetResolver();       // 0x0067dd60
+IResolver* __cdecl FUN_0067dd60();      // 0x0067dd60
+static __forceinline IResolver* GetResolver() { return FUN_0067dd60(); }
 IViewportInfo* __cdecl GetViewportInfo(); // 0x0067dda0
 struct ShaderIds { uint32_t unused; uint32_t id; };      // [ptr+4] is the shader id
 struct ShaderTable {
@@ -1092,6 +1093,7 @@ extern float       g_16c990c;
 extern float       g_16c9910;
 extern float       g_16c9914;
 extern void*       g_015b0e40;   // 0x015b0e40
+extern "C" float  g_13ec4d0;    // 0x013ec4d0  100.0f
 #pragma intrinsic(_InterlockedExchangeAdd)
 #undef V
 struct Vec2 { float x, y; Vec2() {} Vec2(float a, float b) : x(a), y(b) {} };
@@ -1221,7 +1223,7 @@ struct cTerrainEditor_s00f6_9a30 {
     u32  HandleMessage(u32 id, void* p);                              // 0x00f69e50
     bool ReadTile(int face, const int* rect, float elapsed);          // 0x00f69f50
     bool DrawBrushLayer(u32 param);                                   // 0x00f6a3a0
-    void Construct();                                                 // 0x00f6a4b0
+    cTerrainEditor_s00f6_9a30* Construct();                           // 0x00f6a4b0
     void Destroy();                                                   // 0x00f6a5d0
     void DrawBrush(u32 a, u32 b, void* p, void* q, u32 c);            // 0x00f6a6a0
     void SetBrushShaderData(cBrushShaderParams* p, cBrushShaderState* q); // 0x00f6a710
@@ -1698,7 +1700,10 @@ char TempExtract::Build(int size)
     if (hA_id != -1)
         hA_tex = (int)((void*(__thiscall*)(void*, unsigned, int))vt[0x18 / 4])(svc, out[0], out[1]);
 
-    buf0 = EAAllocate(size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer0", 0, 0, 0, 0);
+    unsigned count = size * size;
+    unsigned long long bytes = (unsigned long long)count * 4;
+    unsigned allocSize = (unsigned)bytes | (unsigned)-(int)((bytes >> 32) != 0);
+    buf0 = EAAllocate(allocSize, "Terrain/TerrainEditor/TempExtractBuffer0", 0, 0, 0, 0);
 
     ((void*(__thiscall*)(void*, unsigned*, int, int, int, int, int, int))vt[0x10 / 4])(
         svc, out, size, size, 0x15, 0, (int)texB, 0);
@@ -1708,7 +1713,7 @@ char TempExtract::Build(int size)
     if (hB_id != -1)
         hB_tex = (int)((void*(__thiscall*)(void*, unsigned, int))vt[0x18 / 4])(svc, out[0], out[1]);
 
-    buf1 = EAAllocate(size * size * 4, "Terrain/TerrainEditor/TempExtractBuffer1", 0, 0, 0, 0);
+    buf1 = EAAllocate(allocSize, "Terrain/TerrainEditor/TempExtractBuffer1", 0, 0, 0, 0);
     return 1;
 }
 
@@ -2372,7 +2377,7 @@ void cTerrainEditor_s00f6_7e70::DrawRaster(int idx, u32 a, int* handle, u32 b)
 // @ 0x00f69a30
 void cTerrainEditor_s00f6_9a30::Init()
 {
-    mMaxTimePerRenderJob = 100.0f;
+    mMaxTimePerRenderJob = g_13ec4d0;
 
     mBatch  = (IBatch*)FUN_00f672f0("V3FC4BT2F", 0x100, 0);
     mBatch2 = (IBatch*)FUN_00f672f0("V4FN4FC4BT2F", 0x400, 0xc00);
@@ -2435,7 +2440,7 @@ void cTerrainEditor_s00f6_9a30::Init()
         ++dst;
         ++rasters;
         ++ids;
-    } while ((int)ids < 0x148f63c);
+    } while (ids < (const u32*)T_148f624 + 6);
 
     IResolver* res = GetResolver();
     SP::cTextureInstance* tex = (SP::cTextureInstance*)res->CreateTexture(0xc88d71ef, g_015b0e40, 0x200, 0x200, 1, 8, 0x51, 0);
@@ -2656,12 +2661,17 @@ bool cTerrainEditor_s00f6_9a30::DrawBrushLayer(u32 param)
     return true;
 }
 
+extern "C" char g_13f1ab0[];   // ??_7cILayer@@6B@
+extern "C" char g_148f704[];   // cTerrainEditor vtable
+extern "C" char g_148f6f4[];   // cTerrainEditor handler vtable
+
 // @ 0x00f6a4b0
-void cTerrainEditor_s00f6_9a30::Construct()
+cTerrainEditor_s00f6_9a30* cTerrainEditor_s00f6_9a30::Construct()
 {
-    mpVtblHandler = (void*)0x013f1ab0;
-    mpVtbl = (void*)0x0148f704;
-    mpVtblHandler = (void*)0x0148f6f4;
+    mpVtblHandler = (void*)g_13f1ab0;     // cILayer vtable (the inlined base constructor)
+    _ReadWriteBarrier();
+    mpVtbl = (void*)g_148f704;
+    mpVtblHandler = (void*)g_148f6f4;
     mpServer = 0;
     mpHandler = 0;
     mpIdArray = 0;
@@ -2698,6 +2708,7 @@ void cTerrainEditor_s00f6_9a30::Construct()
     mBatch = 0;
     mBatch2 = 0;
     mBatch3 = 0;
+    return this;
 }
 
 // @ 0x00f6a5d0
