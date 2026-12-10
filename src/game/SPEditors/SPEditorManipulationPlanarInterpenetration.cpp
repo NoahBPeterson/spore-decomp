@@ -66,7 +66,9 @@ class cSPEditorAnimatedEventInfo_s005b_4170 : public IObject_s005b_4170 {
                    float f);   // 0x0059d840
 };
 }  // namespace SP
-void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void* EAAllocate(unsigned n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+struct NoUnwind {};   // a placement tag without a matching operator delete: the constructor call adds no unwind state, as in retail
+inline void* operator new(size_t, void* p, NoUnwind) { return p; }
 namespace {
 struct RefA {  // AddRef slot 1, Release slot 2
   virtual ~RefA();
@@ -243,7 +245,8 @@ inline RefA** RemoveBlockFromPile(RefA** first, RefA** last, RefA* const& block)
 __forceinline void PlanarInter::PostEvent(uint32_t id)
 {
   using namespace PM;
-  SP::cSPEditorAnimatedEventInfo_s005b_4170* msg = new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedEventInfo_s005b_4170();
+  void* mem = EAAllocate(sizeof(SP::cSPEditorAnimatedEventInfo_s005b_4170), "Editor", 0, 0, 0, 0);
+  SP::cSPEditorAnimatedEventInfo_s005b_4170* msg = mem ? new (mem, NoUnwind()) SP::cSPEditorAnimatedEventInfo_s005b_4170() : 0;
   if (msg)
     msg->AddRef();
   Blk* target = (Blk*)m1c;
