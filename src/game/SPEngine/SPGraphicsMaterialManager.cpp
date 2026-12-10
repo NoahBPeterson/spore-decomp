@@ -495,13 +495,6 @@ struct MapB {
     uint32_t mFirst; uint32_t* mpBucketArray; uint32_t mnBucketCount; uint32_t mCount; uint8_t mEnd[8];
     Mat4& operator[](const uint32_t& key);
 };
-struct MaterialManagerQuery {
-    uint8_t mHead[0x178];
-    uint32_t* mpBucketArray;
-    uint32_t mnBucketCount;
-    uint8_t mTail[0x80];
-    int32_t GetExternalReferences(int32_t count, uint32_t* ids, uint32_t* out0, uint32_t* out1, uint32_t* out2);
-};
 
 struct VecResize {
     void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
@@ -1641,8 +1634,16 @@ bool SP::cMaterialManager::ReadShaders(EA::ResourceMan::Database * stream)
     return 0;
 }
 
+// 0x0070f0d0, thiscall (ecx = the manager, one stack argument); the dummy edx parameter keeps __fastcall's layout
+extern "C" int __cdecl FUN_0093aa70(void* io, const void* data, int count, int endian);   // 0x0093aa70 EA::IO::WriteUint32
+extern "C" int __cdecl FUN_0093a9a0(void* io, const void* data, int size);                // 0x0093a9a0 EA::IO::WriteBytes
+extern "C" char __fastcall FUN_006e6100(void* shader, int, void* io);                     // 0x006e6100 SP::cDirectShader::Write
+extern "C" char __fastcall FUN_006fcf90(void* shader, int, void* io);                     // 0x006fcf90 cFragmentShader::Write
+extern "C" void __stdcall FUN_006ff170(void* io);                                         // 0x006ff170 SP::cVertexFragmentTable::Write
+extern "C" void __stdcall FUN_006fbf70(void* io);                                         // 0x006fbf70 WriteShaderCache
+
 // @ 0x0070f0d0
-char cMaterialManager_WriteShaders(void* self, void* stream)
+char __fastcall cMaterialManager_WriteShaders(void* self, int, void* stream)
 {
     int local[4];
     local[0] = *(int*)((char*)self + 0x200);
@@ -1650,36 +1651,50 @@ char cMaterialManager_WriteShaders(void* self, void* stream)
     local[2] = *(int*)0x01535f6c;
     local[3] = 0;
     void** vt = *(void***)stream;
-    char ok = ((char(__thiscall*)(void*, int*, int*, int, int, int, int))vt[0x34 / 4])
-              (stream, local, 0, 2, 6, 1, 0);
+    void* ref = 0;
+    char ok = ((char(__thiscall*)(void*, int*, void**, int, int, int, int))vt[0x34 / 4])
+              (stream, local, &ref, 2, 6, 1, 0);
     if (ok == 0)
+    {
+        if (ref != 0)
+            ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);
         return 0;
-    int s = ((int(__thiscall*)(void*))vt[0x18 / 4])(stream);
+    }
+    void* s = ((void*(__thiscall*)(void*))vt[0x18 / 4])(stream);
+    char result = 1;
     int seven = 7;
-    WriteUint32Stub((void*)s, &seven, 1, 0);
-    int cnt = (*(int*)((char*)self + 0x9c) - *(int*)((char*)self + 0x98)) >> 2;
-    WriteUint32Stub((void*)s, &cnt, 1, 0);
+    FUN_0093aa70(s, &seven, 1, 0);
+    char* base = (char*)self;
+    void*** shadersA = (void***)(base + 0x98);
+    int cnt = (*(int*)(base + 0x9c) - *(int*)(base + 0x98)) >> 2;
+    FUN_0093aa70(s, &cnt, 1, 0);
     for (int i = 0; i < cnt; i++)
     {
-        int id = *(int*)(*(int*)(*(int*)((char*)self + 0x98) + i * 4) + 0x38);
-        WriteUint32Stub((void*)s, &id, 1, 0);
-        ShaderAWrite((void*)s, &id);
+        void* sh = (*shadersA)[i];
+        int id = *(int*)((char*)sh + 0x38);
+        FUN_0093aa70(s, &id, 1, 0);
+        if (!FUN_006e6100((*shadersA)[i], 0, s))
+            result = 0;
     }
-    int cnt2 = (*(int*)((char*)self + 0xf0) - *(int*)((char*)self + 0xec)) >> 2;
-    WriteUint32Stub((void*)s, &cnt2, 1, 0);
+    int cnt2 = (*(int*)(base + 0xf0) - *(int*)(base + 0xec)) >> 2;
+    FUN_0093aa70(s, &cnt2, 1, 0);
     for (int j = 0; j < cnt2; j++)
     {
-        int id = *(int*)(*(int*)(*(int*)((char*)self + 0xec) + j * 4) + 0x38);
-        WriteUint32Stub((void*)s, &id, 1, 0);
-        ShaderBWrite((void*)s, &id);
+        void* sh = (*(void***)(base + 0xec))[j];
+        int id = *(int*)((char*)sh + 0x38);
+        FUN_0093aa70(s, &id, 1, 0);
+        if (!FUN_006fcf90((*(void***)(base + 0xec))[j], 0, s))
+            result = 0;
     }
-    MiscA((void*)s);
-    MiscB((void*)s);
-    int sz = *(int*)((char*)self + 0x124) - *(int*)((char*)self + 0x120);
-    WriteUint32Stub((void*)s, &sz, 1, 0);
-    WriteBlock((void*)s, (void*)*(int*)((char*)self + 0x120), sz);
+    FUN_006ff170(s);
+    FUN_006fbf70(s);
+    int sz = *(int*)(base + 0x124) - *(int*)(base + 0x120);
+    FUN_0093aa70(s, &sz, 1, 0);
+    FUN_0093a9a0(s, *(void**)(base + 0x120), sz);
     ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
-    return 1;
+    if (ref != 0)
+        ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);
+    return result;
 }
 
 // @ 0x0070f320
@@ -1750,7 +1765,7 @@ void FVecA::Teardown()
 }
 
 // @ 0x0070f6f0
-void Vec16_Insert(Vec16* self, char* pos, unsigned n, void* value)
+void __fastcall Vec16_Insert(Vec16* self, int, char* pos, unsigned n, void* value)
 {
     unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 4);
     if (cap < n)
@@ -1799,7 +1814,7 @@ void FVecB::Teardown()
 }
 
 // @ 0x0070f8c0
-bool cMaterialManager_HasMaterial(void* self, int key, unsigned flags)
+bool __fastcall cMaterialManager_HasMaterial(void* self, int, int key, unsigned flags)
 {
     int found[3];
     if (flags == 0)
@@ -1882,7 +1897,7 @@ void** VecB::Shrink(void** first, void** last)
 }
 
 // @ 0x0070fb00
-void VecARef_Insert(VecARef* self, void** pos, unsigned n, void** value)
+void __fastcall VecARef_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
 {
     unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
     if (cap < n)
@@ -1926,7 +1941,7 @@ void __stdcall HashChainDtorA(void** buckets, unsigned n)
 }
 
 // @ 0x0070fd50
-void VecBRef_Insert(VecARef* self, void** pos, unsigned n, void** value)
+void __fastcall VecBRef_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
 {
     unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
     if (cap < n)
@@ -1969,7 +1984,7 @@ void __stdcall HashChainDtorB(void** buckets, unsigned n)
 }
 
 // @ 0x0070ffa0
-void VecAtom_Insert(VecARef* self, void** pos, unsigned n, void** value)
+void __fastcall VecAtom_Insert(VecARef* self, int, void** pos, unsigned n, void** value)
 {
     unsigned cap = (unsigned)((self->mpEnd - self->mpBegin) >> 2);
     if (cap < n)
@@ -2118,29 +2133,62 @@ void VecAsn::assign(const void* first, const void* last, const void* allocator)
     }
 }
 
+struct ExportRec { uint32_t type, object, rest[12]; ExportRec() { type = 0; object = 0; } };   // the 0x38-byte exported-object record (type, pointer, resource, descriptor)
+extern "C" void __fastcall FUN_0079ace0(void* vec, int, void* pos, const void* value);   // 0x0079ace0 vector<ExternalRef>::DoInsertValue
+
 // @ 0x00710790
-int32_t MaterialManagerQuery::GetExternalReferences(int32_t count, uint32_t* ids, uint32_t* out0, uint32_t* out1, uint32_t* out2)
+int32_t MaterialManagerBig::GetExternalReferences(int32_t n, uint32_t* ids, void* pVec, void* pExtra)
 {
+    SpFixedRefVec* vec = (SpFixedRefVec*)pVec;
+    const uint32_t* extra = (const uint32_t*)pExtra;
     int32_t nFound = 0;
-    for (int32_t i = 0; i < count; ++i) {
+    for (int32_t i = 0; i < n; ++i) {
         uint32_t id = ids[i];
-        uint32_t bucket = id % mnBucketCount;
-        uint32_t* node = (uint32_t*)*(uint32_t*)((char*)mpBucketArray + bucket * 4);
-        uint32_t* endNode = (uint32_t*)*(uint32_t*)((char*)mpBucketArray + mnBucketCount * 4);
+        uint32_t* node = (uint32_t*)((uint32_t*)mpBucketArray)[id % mnBucketCount];
         while (node && *node != id)
             node = (uint32_t*)node[0x13];
-        if (node == 0)
-            node = endNode;
-        if (node != endNode && node[8] != 0) {
-            Arena* arena = *(Arena**)(node[8] + 0x18);
-            int32_t n = arena->GetNumExportedObjects();
-            for (int32_t j = 0; j < n; ++j) {
-                arena->GetExportedObjectByIndex(j, 0);
-                // object descriptor scan omitted below (handled by the caller's block)
-            }
-            ids[i] = 0xffffffff;
+        if (node == 0 || node == (uint32_t*)mpBucketArray[mnBucketCount] || node[8] == 0)
+            continue;
+        int32_t have = (int32_t)(vec->mpEnd - vec->mpBegin);
+        int32_t k = 0;
+        for (; k < have; ++k)
+            if (ids[i] == vec->mpBegin[k].mSourceID)
+                break;
+        if (k != have) {
             ++nFound;
+            continue;
         }
+        ResourceRef* res = (ResourceRef*)node[8];
+        Arena* arena = res->mpArena;
+        int32_t count = (int32_t)arena->GetNumExportedObjects();
+        bool added = false;
+        for (int32_t j = 0; j < count; ++j) {
+            ExportRec desc;
+            arena->GetExportedObjectByIndex(j, (rw::core::arena::ArenaExportedObject*)&desc);   // 0x011e28e0
+            if (desc.type == 0x2000b && desc.object == node[2]) {
+                ExternalRef ref;
+                ref.mSourceID = ids[i];
+                ref.mIndex = (uint16_t)(j + 1);
+                ref.mGroup = ((uint32_t*)res)[4];
+                ref.mInstance = ((uint32_t*)res)[2];
+                if (extra) {
+                    if (ref.mGroup == extra[2])
+                        ref.mGroup = 0xffffffff;
+                    if (ref.mInstance == extra[0])
+                        ref.mInstance = 0xffffffff;
+                }
+                if (vec->mpEnd < vec->mpCapacity) {
+                    *vec->mpEnd++ = ref;
+                } else {
+                    FUN_0079ace0(vec, 0, vec->mpEnd, &ref);
+                }
+                added = true;
+                break;
+            }
+        }
+        if (!added)
+            ids[i] = 0xffffffff;
+        ++nFound;
     }
     return nFound;
 }
