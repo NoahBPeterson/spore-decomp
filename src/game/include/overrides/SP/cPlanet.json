@@ -15,6 +15,6 @@
         "desc": "prim:int"
       }
     ],
-    "evidence": "retail cPlanet reads its record pointer at +0x13c and a tech level at +0x194 (byte-exact SPGonzago/SPPlanet.cpp: cPlanet::AddDebugInfo 0x00c72c60 and the rotation accessors 0x00c70880-0x00c709b0 read mPlanetRecord at +0x13c); with cGameData at 0x34 bytes the dev layout put the record at +0x16f15c, so the tree clump map (dev fixed_vector_map, 0x16f024 bytes at +0x108) is a small out-of-line container in retail (8 bytes: the stopwatch then starts at +0x110 and the record lands on +0x13c); the int at +0x194 sits in the dev padding hole before the 8-aligned timer."
+    "evidence": "retail cPlanet keeps its cPlanetRecord pointer at +0x13c, a tech level at +0x194 and the two cGonzagoTimers at +0x198 and +0x1b8 (byte-exact SPGonzago/SPPlanet.cpp: the rotation accessors 0x00c70880-0x00c709b0 and cPlanet::AddDebugInfo 0x00c72c60 read the record at +0x13c; the planet stand-in there puts a cGonzagoTimer at +0x198). With cGameData at 0x34 bytes the dev layout put the record at +0x16f15c: the tree clump map (dev fixed_vector_map, 0x16f024 bytes at +0x108) is not inline there in retail, so it is retyped to an 8-byte placeholder that brings the stopwatch to +0x110 and the record to +0x13c. The int at +0x194 sits in the dev padding hole before the 8-aligned timer. Members after mParent are not recovered."
   }
 }
