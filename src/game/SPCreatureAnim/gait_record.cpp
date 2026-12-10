@@ -323,8 +323,6 @@ GaitKeyEntry* EntryCopy(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* r
 GaitKeyEntry* EntryCopyBackward(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* result);  // 0x009e42d0
 GaitKeyEntry* DestroyRangeEntries(GaitKeyEntry* first, GaitKeyEntry* last, GaitKeyEntry* result);  // 0x009e07d0
 
-void WriteStepLengthBinary(GaitStaticTable* table, char* dst);  // 0x009dc760
-void WriteGaitKeysBinary(GaitStaticTable* table, void* dst);    // 0x009dd780
 
 struct GaitPathSlotPlain {
   float a;
@@ -573,6 +571,8 @@ struct GaitStaticTable {
   void Load(const BinaryGaitHeader* s);             // 0x009e5070
   int ItemCount();                                  // 0x009dd6a0
   int TotalItems();                                 // 0x009dc6a0
+  void WriteStepLengthBinary(char* dst);            // 0x009dc760 (ret 4)
+  void WriteGaitKeysBinary(void* dst);              // 0x009dd780 (ret 4)
 };
 
 struct ChannelHead {
@@ -1064,8 +1064,8 @@ bool __cdecl WriteBinaryGaitRecord(GaitStaticTable* t, BinaryGaitSerializer* ser
     hdr->version = 0xb;
     hdr->flags = 1;
 
-    WriteStepLengthBinary(t, (char*)hdr);
-    WriteGaitKeysBinary(t, hdr);
+    t->WriteStepLengthBinary((char*)hdr);
+    t->WriteGaitKeysBinary(hdr);
 
     uint32 expect = hdr->size;
     int got = serializer->Write(hdr, expect);
