@@ -18,6 +18,8 @@
 // transform, the lazily built inverse, the unit-normal cache and the fixed light basis matrix).
 #include "types.h"
 #include <math.h>
+#include <float.h>
+#include <xmmintrin.h>
 
 // ---- fixed retail globals (addressed directly, as the original does) -------------------------
 //  0x016f8b50 int   active matrix type          (3,4 == ortho/screen: no transform)
@@ -58,39 +60,70 @@ struct RwDeviceVtbl {
 struct RwDevice { RwDeviceVtbl* lpVtbl; };
 extern RwDevice* g_016f89d0;                   // the active D3D9 device
 
+// ---- retail rw::math / ActiveState globals, named by address ---------------------------------
+extern "C" {
+extern int     g_16f8b50;      // 0x016f8b50 active matrix type
+extern void*   g_16f9120;      // 0x016f9120 lazily built inverse matrix (cache pointer)
+extern void*   g_16f85ac;      // 0x016f85ac active Matrix44Affine
+extern void*   g_16fa5b8;      // 0x016fa5b8 Matrix44 (source of the translation helper)
+extern void*   g_16f656c[8];   // 0x016f656c lights
+extern float   g_16f8b10[16];  // 0x016f8b10 fixed light basis matrix
+extern Mat4    g_1718a60;      // 0x01718a60 storage behind 0x016f9120
+extern u32     g_17189e0;      // 0x017189e0 normal-cache flags
+extern Vec4    g_17189d0;      // 0x017189d0 unit normal
+extern Vec4    g_17189c0;      // 0x017189c0 transformed normal
+extern Vec4    g_17189f0;      // 0x017189f0 unit normal (light range)
+extern u32     g_1718a00;      // 0x01718a00 flags of g_17189f0
+}
+
 // Dispatch a prepared constant to the device: non-zero flag selects the 0x178 method.
 static __forceinline void RwDevBind(u32 a, void* data, u32 count, int flag)
 {
-    RwDevice* dev = *(RwDevice**)0x016f89d0;
+    RwDevice* dev = g_016f89d0;
     if (flag != 0)
         dev->lpVtbl->m_fn178(dev, a, data, count);
     else
         dev->lpVtbl->m_fn1b4(dev, a, data, count);
 }
 
-// Lazily build the inverse of the active transform into 0x01718a60 and publish it in 0x016f9120.
+// Lazily build the inverse of the active transform into g_1718a60 and publish it in g_16f9120.
 static __forceinline void* RwEnsureInverse()
 {
-    void* inv = *(void**)0x016f9120;
+    void* inv = g_16f9120;
     if (inv == 0) {
         Mat4 tmp;
-        *(Mat4*)0x01718a60 = *(const Mat4*)*(void**)0x016f85ac;
-        rw_Matrix4_invert(tmp.m, (const void*)0x01718a60, *(int*)0x016f8b50);
-        *(Mat4*)0x01718a60 = tmp;
-        inv = (void*)0x01718a60;
-        *(void**)0x016f9120 = inv;
+        g_1718a60 = *(const Mat4*)g_16f85ac;
+        rw_Matrix4_invert(tmp.m, &g_1718a60, g_16f8b50);
+        g_1718a60 = tmp;
+        inv = &g_1718a60;
+        g_16f9120 = inv;
     }
     return inv;
 }
 
-// First non-null entry of the light array (0x016f656c), or null when all eight are empty.
+// First non-null entry of the light array (g_16f656c), or null when all eight are empty.
 static __forceinline void* RwFirstLight()
 {
     int i = 0;
-    if (((void**)0x016f656c)[0] == 0) {
-        do { ++i; } while (((void**)0x016f656c)[i] == 0);
+    if (g_16f656c[0] == 0) {
+        do { ++i; } while (g_16f656c[i] == 0);
     }
-    return (i < 8) ? ((void**)0x016f656c)[i] : (void*)0;
+    return (i < 8) ? g_16f656c[i] : (void*)0;
+}
+
+// out = s / |n|, with |n|^2 in lane 0 of n2: rsqrtps and two Newton-Raphson refinements, as the original
+// writes them out (y = y + (1 - a*y*y) * (y*0.5)).
+static __forceinline float RwScaleByRsqrt(const __m128& n2, float s)
+{
+    __m128 a = _mm_shuffle_ps(n2, n2, 0);
+    __m128 half = _mm_set1_ps(0.5f);
+    __m128 one = _mm_set1_ps(1.0f);
+    __m128 y = _mm_rsqrt_ps(a);
+    y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
+    y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
+    float r;
+    _mm_store_ss(&r, y);
+    return r * s;
 }
 
 // ---------------------------------------------------------------------------
@@ -99,46 +132,39 @@ static __forceinline void* RwFirstLight()
 // @ 0x011fba40
 void FUN_011fba40(float* out, float s)
 {
-    if (*(int*)0x016f8b50 == 3 || *(int*)0x016f8b50 == 4) {
+    if (g_16f8b50 == 3 || g_16f8b50 == 4) {
         *out = s;
         return;
     }
 
-    if (*(void**)0x016f9120 == 0) {
+    if (g_16f9120 == 0) {
         Mat4 tmp;
-        FUN_011fb310(tmp.m, *(void**)0x016f85ac);
-        *(Mat4*)0x01718a60 = tmp;
-        *(void**)0x016f9120 = (void*)0x01718a60;
+        g_1718a60 = *(const Mat4*)FUN_011fb310(&tmp, g_16f85ac);
+        g_16f9120 = &g_1718a60;
+    }
+    const Mat4* inv = (const Mat4*)g_16f9120;
+
+    if ((g_17189e0 & 1) == 0) {
+        const float k = 0.57735026f;
+        Vec4 v = { k, k, k, k };
+        g_17189e0 |= 1;
+        g_17189d0 = v;
+    }
+    __m128 c;
+    if ((g_17189e0 & 2) == 0) {
+        __m128 r2 = _mm_mul_ps(_mm_load_ps(inv->m + 8), _mm_set1_ps(g_17189d0.z));
+        __m128 r1 = _mm_mul_ps(_mm_load_ps(inv->m + 4), _mm_set1_ps(g_17189d0.y));
+        __m128 r0 = _mm_mul_ps(_mm_load_ps(inv->m), _mm_set1_ps(g_17189d0.x));
+        c = _mm_add_ps(_mm_add_ps(r0, r1), r2);
+        g_17189e0 |= 2;
+        _mm_store_ps(&g_17189c0.x, c);
+    } else {
+        c = _mm_load_ps(&g_17189c0.x);
     }
 
-    if ((*(u32*)0x017189e0 & 1) == 0) {
-        *(u32*)0x017189e0 |= 1;
-        float v = *(float*)0x014f8148;                 // 0.5773502588
-        ((float*)0x017189d0)[0] = v;
-        ((float*)0x017189d0)[1] = v;
-        ((float*)0x017189d0)[2] = v;
-        ((float*)0x017189d0)[3] = v;
-    }
-    if ((*(u32*)0x017189e0 & 2) == 0) {
-        *(u32*)0x017189e0 |= 2;
-        const float* m = (const float*)0x01718a60;
-        const float* n = (const float*)0x017189d0;
-        float* c = (float*)0x017189c0;
-        c[0] = m[0] * n[0] + m[4] * n[1] + m[8]  * n[2];
-        c[1] = m[1] * n[0] + m[5] * n[1] + m[9]  * n[2];
-        c[2] = m[2] * n[0] + m[6] * n[1] + m[10] * n[2];
-        c[3] = m[3] * n[0] + m[7] * n[1] + m[11] * n[2];
-    }
-
-    const float* c = (const float*)0x017189c0;
-    float len2 = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
-
-    // retail: rsqrtps + two Newton-Raphson refinements
-    float inv = 1.0f / sqrtf(len2);
-    inv = inv + (*(float*)0x01485720 - len2 * (inv * inv)) * (inv * (*(float*)0x01471064));
-    inv = inv + (*(float*)0x01485720 - len2 * (inv * inv)) * (inv * (*(float*)0x01471064));
-
-    *out = inv * s;
+    __m128 sq = _mm_mul_ps(c, c);
+    __m128 yz = _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2));
+    *out = RwScaleByRsqrt(_mm_add_ps(sq, yz), s);
 }
 
 // ---------------------------------------------------------------------------
@@ -162,7 +188,7 @@ void FUN_011fbda0(u32 a, u32 b, int flag)
     m[12] = 0.0f;
     m[13] = 0.0f;
     m[14] = 0.0f;
-    m[15] = *(float*)0x01485720;                       // 1.0
+    m[15] = 1.0f;
     RwDevBind(a, m, b, flag);
 }
 
@@ -191,7 +217,7 @@ void FUN_011fbf50(u32 a, u32 b, int flag)
     local.x = 0.0f; local.y = 0.0f; local.z = 0.0f; local.w = 0.0f;
     if (p != 0 && *(int*)p != 0 && *(int*)p != 4) {
         const float* pos = (const float*)((char*)p + 0x30);
-        const float* m = (const float*)0x016f8b10;
+        const float* m = g_16f8b10;
         local.x = m[0] * pos[0] + m[4] * pos[1] + m[8]  * pos[2] + m[12];
         local.y = m[1] * pos[0] + m[5] * pos[1] + m[9]  * pos[2] + m[13];
         local.z = m[2] * pos[0] + m[6] * pos[1] + m[10] * pos[2] + m[14];
@@ -211,7 +237,7 @@ void FUN_011fc040(u32 a, u32 b, int flag)
     local.x = 0.0f; local.y = 0.0f; local.z = 0.0f; local.w = 0.0f;
     if (p != 0 && *(int*)p != 1 && *(int*)p != 3) {
         const float* pos = (const float*)((char*)p + 0x20);
-        const float* m = (const float*)0x016f8b10;
+        const float* m = g_16f8b10;
         local.x = m[0] * pos[0] + m[4] * pos[1] + m[8]  * pos[2];
         local.y = m[1] * pos[0] + m[5] * pos[1] + m[9]  * pos[2];
         local.z = m[2] * pos[0] + m[6] * pos[1] + m[10] * pos[2];
@@ -230,9 +256,9 @@ void FUN_011fc120(u32 a, u32 b, int flag)
     Vec4 local;
     local.y = 0.0f;
     local.z = 0.0f;
-    local.w = *(float*)0x01485720;                     // 1.0
+    local.w = 1.0f;
     if (p == 0 || *(int*)p == 0 || *(int*)p == 4)
-        local.x = *(float*)0x014f811c;                 // FLT_MAX
+        local.x = FLT_MAX;
     else
         FUN_011fba40(&local.x, *(float*)((char*)p + 4));
     RwDevBind(a, &local, 1, flag);
@@ -248,28 +274,23 @@ void FUN_011fc200(u32 a, u32 b, int flag)
     Vec4 local;
     local.y = 0.0f;
     local.z = 0.0f;
-    local.w = *(float*)0x01485720;                     // 1.0
+    local.w = 1.0f;
     if (p == 0 || *(int*)p == 0 || *(int*)p == 4) {
-        local.x = *(float*)0x014f811c;                 // FLT_MAX
+        local.x = FLT_MAX;
     } else {
-        if ((*(u32*)0x01718a00 & 1) == 0) {
-            *(u32*)0x01718a00 |= 1;
-            float v = *(float*)0x014f8148;             // 0.5773502588
-            ((float*)0x017189f0)[0] = v;
-            ((float*)0x017189f0)[1] = v;
-            ((float*)0x017189f0)[2] = v;
-            ((float*)0x017189f0)[3] = v;
+        if ((g_1718a00 & 1) == 0) {
+            const float k = 0.57735026f;
+            Vec4 v = { k, k, k, k };
+            g_1718a00 |= 1;
+            g_17189f0 = v;
         }
-        const float* m = (const float*)0x016f8b10;
-        const float* n = (const float*)0x017189f0;
-        float dx = m[0] * n[0] + m[4] * n[1] + m[8]  * n[2];
-        float dy = m[1] * n[0] + m[5] * n[1] + m[9]  * n[2];
-        float dz = m[2] * n[0] + m[6] * n[1] + m[10] * n[2];
-        float len2 = dx * dx + dy * dy + dz * dz;
-        float inv = 1.0f / sqrtf(len2);
-        inv = inv + (*(float*)0x01485720 - len2 * (inv * inv)) * (inv * (*(float*)0x01471064));
-        inv = inv + (*(float*)0x01485720 - len2 * (inv * inv)) * (inv * (*(float*)0x01471064));
-        local.x = *(float*)((char*)p + 4) * inv;
+        __m128 r2 = _mm_mul_ps(_mm_load_ps(g_16f8b10 + 8), _mm_set1_ps(g_17189f0.z));
+        __m128 r1 = _mm_mul_ps(_mm_load_ps(g_16f8b10 + 4), _mm_set1_ps(g_17189f0.y));
+        __m128 r0 = _mm_mul_ps(_mm_load_ps(g_16f8b10), _mm_set1_ps(g_17189f0.x));
+        __m128 sq = _mm_add_ps(_mm_add_ps(r0, r1), r2);
+        sq = _mm_mul_ps(sq, sq);
+        __m128 yz = _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2));
+        local.x = RwScaleByRsqrt(_mm_add_ps(sq, yz), *(float*)((char*)p + 4));
     }
     RwDevBind(a, &local, 1, flag);
 }
@@ -280,12 +301,12 @@ void FUN_011fc200(u32 a, u32 b, int flag)
 // @ 0x011fc3d0
 void FUN_011fc3d0(u32 a, u32 b, int flag)
 {
-    const float* src = (const float*)*(void**)0x016fa5b8;
+    const float* src = (const float*)g_16fa5b8;
     Mat4 mat;
     mat = *(const Mat4*)src;
     Vec4 local;
     FUN_011fb950((float*)&local, &mat.m[12]);
-    local.w = *(float*)0x01485720;                     // 1.0
+    local.w = 1.0f;
     RwDevBind(a, &local, 1, flag);
 }
 
