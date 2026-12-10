@@ -3744,7 +3744,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
         avatar->ReturnToIdle(1);
     }
     g_bShowAvatarGoal = !g_bAutoRunLocked;
-    timer->Stop();
+    timer->Reset();
     mbMouseMoved = true;
     return true;
   }
