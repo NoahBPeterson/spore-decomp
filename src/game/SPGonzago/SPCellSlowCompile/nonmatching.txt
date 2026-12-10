@@ -1,12 +1,5 @@
 # va  diff-bytes  reason
-00e82a10 28 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 451 bytes - large world fade/layout routine; body not reconstructed (source has a reduced equivalent), so code differs throughout. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00e82c10 106 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 155 bytes - retail passes the four already-pushed arguments straight through to the second call (reusing the caller's stack args); C++ cannot express calling two different functions with one argument block. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00e82e00 40 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 560 bytes - large state-copy routine; body not reconstructed (reduced equivalent), code differs throughout. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00e83040 23 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 339 bytes - large mode transition routine; body not reconstructed. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00e831d0 40 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 376 bytes - identifier mapping routine; body not reconstructed (modelled as a small switch). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00e834d0 15 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 179 bytes - not a small setter: it stores (mode-2) and (flag-2) into globals 0x16b44f4/0x16b44f8 and calls the UI text factory FUN_0067dd60 (vt [+0x3c]) to build two strings (ids 0xae10abf2 and 0xd1b9ea8, style 2) into pState[0] and pState+4 via FUN_00576650. Needs the text-factory class layout. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'ret'] vs ['ret']]
-00e836f0 8 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 197 bytes - layout initialisation routine; body not reconstructed. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
-00e837c0 43 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 324 bytes - float query routine; body not reconstructed. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00e83910 870 FUN_00e83910: full reconstruction (NounManager/GetCurrentTerrainSphere terrain-sphere key store at +0x10ec/+0x10fc, IDGenerator vtbl[1] key block 0x2b978c46/0x62, GetManager vtbl[0xc] resource lookup, collectables unlock pass over gVerbTable 0x014860ac with the two 0x593980 u64 keys and the 9-int 0x598db0/0x596d70/0x595110/0x596da0/0x5942e0 calls, 0x4ba150 save block + 0x6ad010/0x8de1a0/0x6b1f90/0x6b4b60/0x401090 plumbing, the second resource block with 0x9289f0/0x8ddb00/0x8ddb90/0x9276c0 pool work, the 0xd8 "Pollinator" asset metadata allocation with 0x550cf0/0x5508c0/0x414e10/0x551240 and the manager vtbl[0x20] publish, and the eastl::wstring range delete) but 1113 vs 1307 bytes: the smart-pointer scope guards, the argument-evaluation scheduling and the stack-slot reuse of the temporaries differ.
 00e83e30 651 FUN_00e83e30: full reconstruction (the 0x476a98c7 fast path writing the 0xb marker plus gEditorVecA/B/C 0x016b4504/08/0c and the 9-dword gEditorMat 0x016b4554, and the slow path over the 0x4bafc0 verb-icon vector with the 0x8c record stride clamp to 0x40, 0xe82770 per-record call, the 0x48 output records with the +0x38 magnitude = fabsf max scaled by gVerbScale 0x01486114 and the r==2 && *param_3==0xd9007204 gHalf case) but 824 vs 794 bytes: the 3-way fabs/fmax clamp codegen (comiss/jbe vs the original's stack-temporary max) and the record-field copy scheduling differ.
 00e84150 716 FUN_00e84150: full reconstruction (the 0x17c controller/0x384 vector stride-0x468 squad scan for param_2 with 0x2bc stride on the +0x2e4 pointer, the quaternion built from +0x3c..+0x48 and the +0x10..+0x28 frame fields, 0x59c190 Matrix3FromQuaternion, the |=6 / +2 flag update, the gQScale 0x01470f1c position projection and the 9-dword matrix copy, plus the gEditorMat miss path) but 886 vs 787 bytes: the quaternion multiply/fold ordering and the position-projection scheduling differ from the original's x87/SSE interleave.
@@ -15,3 +8,25 @@
 00e84600 362 FUN_00e84600: the three-way launch branch (a1->payload 1000, a1==0&&a6==0->ref-swap a7 at +0x94 with payload a9, a6!=0->payload a1) with the 0x9c "App" cEditorLaunch allocation, +0x20/+0xc/+0x10/14/18/+0x90/+0x60 fields, +0x34..+0x3d/+0x64 flags, 0x5a9200 launch and vtbl[8], then the 0x40 registration message (vtables 0x13eb90c/0x13eb844, interlocked +4 store, +0x30=0x90a03fdf, +8=payload, +0x18=1, MessageServer vtbl[0x18]) is reconstructed; 454 vs 482 bytes: the inlined interlocked refcount store (xchg) and several field-store orderings differ.
 00e847f0 48 cString8::FUN_00e847f0: the eastl::basic_string range construction (zero begin/end/cap, src[0]/src[1] range, 0x475ab0 RangeInitialize(count+1), 0x11e0744 memcpy, +4 end write, NUL, mKey0/mKey1 from key) is reconstructed; 89 vs 91 bytes is a register-allocation coin flip (the original keeps end in ebx / begin in ebp and spills end across the memcpy, this source swaps ebx/ebp) plus the add esp,0xc scheduling.
 00e84850 78 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 90 bytes - layout-name range init: the zero fill, RangeInitialize(len+1), memcpy(mpBegin,first,len), end pointer, NUL and the +0x10/+0x14 copies all match, but retail spills last and the length into the dead argument slot and a push-ecx scratch slot (and caches first/last in ebx/eax) which this source shape does not reproduce (90 vs 97).
+
+004e1780 - /Od /Ob1 /MD /Gy /TP: inline: written as the recursive destroy loop with the scalar-deleting-destructor flag test (delete never runs); /Od original not rebuilt, behaviour the same
+
+00e82520 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: regalloc: retail takes r, hi, lo in xmm0-xmm2 (custom convention) and g, b on the stack; ours is an ordinary 5-argument cdecl function with the same arithmetic
+
+00e82a10 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: schedule: same world-visibility switch and calls; case arms are laid out in a different order
+
+00e82e00 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: frame: same texture bump-map build; frame is 0xc smaller, hoisted gOne clamp bound and the final error call is a tail jump
+
+00e83040 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: regalloc: same grid-to-ARGB pack; retail passes the packer's first three floats in xmm registers
+
+00e831d0 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: regalloc: same normal-map read-back; x87 temporaries scheduled differently
+
+00e836f0 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: inline: same curve min/max query; Release is merged into one tail
+
+00e837c0 - /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: inline: same piecewise-linear curve evaluation; retail repeats the Release at each exit
+
+00e84bf0 - /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: other: same eviction loop; only add eax,-5 vs sub eax,5 differs (the time is truncated to int before the 64-bit compare)
+
+00e84e40 - /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: frame: same vsnprintf, string copy, map insert and time store; retail keeps ebp/ebx as string pointers and a 0x110 frame
+
+00e84f30 - /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-: inline: same constraint vector build, ObjectTemplateDB query and result copy; temporaries differ
