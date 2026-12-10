@@ -218,6 +218,7 @@ struct ChildCacheTable {
   IRetailWindow* GetWindowChild(IRetailWindow* root, unsigned int id, bool recursive);   // 0x0095fcc0
   void RemoveWindow(IRetailWindow* win);                                                 // 0x009625f0
   void Reset();                                                                          // 0x00962950
+  void Rehash(unsigned int newCount);                                                    // 0x009605a0
 };
 extern ChildCacheTable sGetChildWindowCache;                                             // 0x0166b190
 
@@ -299,7 +300,7 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   virtual ~WindowLayout();                                // 0x00962740
   virtual bool Init();                                    // slot 6
   virtual bool Shutdown();                                // 0x00961e80
-  virtual bool DoMessage();                               // 0x00960410
+  virtual bool DoMessage(EA::UTFWin::Message const& msg); // 0x00960410
   virtual bool OnRebuild(EA::UTFWin::RenderContext& rc);  // 0x00960310
 
   // IWindow virtual overrides (secondary base at +0x04)
@@ -345,7 +346,6 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
   bool AllAncestorsFocusable(char param);                 // 0x0095fbb0
   WindowLayout* GetFocusableAncestor(bool param);         // 0x0095fc00
   void RemoveChildFocus();                                // 0x0095fc50
-  int WalkChildren(int* iface);                           // 0x0095fcc0
   void UpdateAncestorFlags();                             // 0x00960ae0
   void UpdateChildClipFlags();       // 0x00960b40
   bool GetClipArea(EA::RectT<float>& out);                // 0x00960be0
@@ -527,9 +527,21 @@ void WindowLayout::RemoveChildFocus()
 }
 
 // @ 0x0095fcc0
-int WindowLayout::WalkChildren(int* iface)
+IRetailWindow* ChildCacheTable::GetWindowChild(IRetailWindow* root, unsigned int id, bool recursive)
 {
-  (void)iface;
+  EA::UTFWin::WindowIterator it = root->ChildBegin();
+  EA::UTFWin::WindowIterator end = root->ChildEnd();
+  while (it.mpNode != end.mpNode) {
+    IRetailWindow* child = reinterpret_cast<IRetailWindow*>(it.mpNode) - 1;
+    if (child->GetId() == id)
+      return child;
+    if (recursive) {
+      IRetailWindow* found = GetWindowChild(child, id, recursive);
+      if (found != 0)
+        return found;
+    }
+    it.mpNode = it.mpNode->mpNext;
+  }
   return 0;
 }
 
@@ -819,9 +831,60 @@ bool WindowLayout::OnRebuild(EA::UTFWin::RenderContext& rc)
   return true;
 }
 
+// Retail's view of IDrawable slots 5 and 6, which the generated header leaves undeclared (they name EA::Point2DT).
+struct HitTestDrawable {
+  virtual int AddRef();                                                                 // slot 0
+  virtual int Release();                                                                // slot 1
+  virtual ~HitTestDrawable();                                                           // slot 2
+  virtual void* AsInterface(EA::COM::InterfaceId iid);                                  // slot 3
+  virtual void CreateRenderables(EA::UTFWin::RenderContext& rc, EA::RectT<float> const& rect,
+                                 EA::UTFWin::DrawParams const& params);                 // slot 4
+  virtual bool HitTest(EA::RectT<float> const& rect, EA::Point2DT<int> const& pt,
+                       EA::UTFWin::DrawParams const& params) const;                     // slot 5, +0x14
+  virtual bool GetNaturalSize(EA::Point2DT<float>& out, unsigned int a, unsigned int b) const; // slot 6, +0x18
+};
+
+// The fields DoMessage reads from the message (Message.h keeps them as opaque byte arrays).
+struct DoMessageView {
+  EA::UTFWin::IWindow* mSrc;           // +0x00
+  EA::UTFWin::IWindow* mDst;           // +0x04
+  unsigned int mType;                  // +0x08
+  union {
+    unsigned int mFlag;                // +0x0c
+    float mX;
+  };
+  float mY;                            // +0x10
+  unsigned int mReserved;              // +0x14
+  void* mpOut;                         // +0x18
+};
+
 // @ 0x00960410
-bool WindowLayout::DoMessage()
+bool WindowLayout::DoMessage(EA::UTFWin::Message const& msg)
 {
+  const DoMessageView& m = reinterpret_cast<const DoMessageView&>(msg);
+  if (m.mType == EA::UTFWin::Message::kTypeRebuild)
+    return OnRebuild(*static_cast<EA::UTFWin::RenderContext*>(m.mpOut));
+  if (m.mType == EA::UTFWin::Message::kTypeCtrlActivated) {
+    HitTestDrawable* drawable = reinterpret_cast<HitTestDrawable*>(mpFillDrawable);
+    if (drawable != 0 && m.mFlag == 0)
+      return drawable->GetNaturalSize(*static_cast<EA::Point2DT<float>*>(m.mpOut), 0, 0);
+    return false;
+  }
+  if (m.mType == EA::UTFWin::Message::kTypeUpdateTransform && mbDrawableRequiresHitTest) {
+    HitTestDrawable* drawable = reinterpret_cast<HitTestDrawable*>(mpFillDrawable);
+    if (drawable != 0) {
+      EA::RectT<float> rect = {
+        0.0f,
+        0.0f,
+        mPhysicalArea.mRight - mPhysicalArea.mLeft,
+        mPhysicalArea.mBottom - mPhysicalArea.mTop
+      };
+      EA::Point2DT<int> pt(static_cast<int>(m.mX), static_cast<int>(m.mY));
+      EA::UTFWin::DrawParams params = { 0, 0, 0, 0xffffffffu };
+      *static_cast<bool*>(m.mpOut) = drawable->HitTest(rect, pt, params);
+      return true;
+    }
+  }
   return false;
 }
 
@@ -848,10 +911,26 @@ UserDataNode* __stdcall AllocUserDataNode(UserDataEntry* entry)
 }
 
 // @ 0x009605a0
-void Rehash(void* self, unsigned int n)
+void ChildCacheTable::Rehash(unsigned int newCount)
 {
-  (void)self;
-  (void)n;
+  unsigned int byteSize = newCount * sizeof(ChildCacheNode*);
+  ChildCacheNode** buckets = static_cast<ChildCacheNode**>(
+      mpAllocator->Alloc(byteSize + sizeof(ChildCacheNode*), 0, mAllocFlags));
+  memset(buckets, 0, byteSize);
+  buckets[newCount] = reinterpret_cast<ChildCacheNode*>(-1);
+  for (unsigned int i = 0; i < mnBucketCount; i++) {
+    ChildCacheNode* node;
+    while ((node = mpBucketArray[i]) != 0) {
+      unsigned int idx = reinterpret_cast<unsigned int>(node->mpKeyWindow) % newCount;
+      mpBucketArray[i] = node->mpNext;
+      node->mpNext = buckets[idx];
+      buckets[idx] = node;
+    }
+  }
+  if (mnBucketCount > 1)
+    mpAllocator->Free(mpBucketArray, mnBucketCount * sizeof(ChildCacheNode*) + sizeof(ChildCacheNode*));
+  mnBucketCount = newCount;
+  mpBucketArray = buckets;
 }
 
 // @ 0x00960650
