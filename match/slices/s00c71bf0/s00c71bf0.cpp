@@ -20,7 +20,8 @@ struct PlanetSimObject;
 struct IntVec2 { int* begin; int* end; int* cap; };
 struct MinMax { float mn, mx; };
 struct CtorScratch { float f0, f1, f2, f3, f4, f5, f6, f7, f8; };
-struct Mat3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8; };
+struct Mat3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8;     void Matrix3_Assign_0041cb40(void* src);
+};
 struct Vec3 { float x,y,z; };
 struct Quat4 { float x,y,z,w; };
 // cSPTransform: retail has the flags pair + translation + scale BELOW the 9-float
@@ -31,6 +32,7 @@ struct SPTransform {
     Vec3     mTranslation;  // +0x04  (x,y,z)
     float    mScale;        // +0x10
     Mat3     mRotation;     // +0x14  (9 floats, ends at +0x37)
+    void* cSPTransform_BackTransformPoint_004ff6d0(void* p);
 };
 
 namespace SP { struct cDataSerializerGeneric; }
@@ -175,16 +177,24 @@ void*  cSPLivingUniverse_GetPlayerEmpire_01021300();
 void*  StarManager_00b3d2a0(void* p);
 void*  NounManager_00b3d300();
 void*  NounManager_CreateNoun_00b20c60(void* mgr, uint32_t id);
-void*  cStarManager_GetEmpireByID_00ba9370(void* sm);
-void*  cEmpire_GetHomePlanet_00c31730(void* emp);
+struct StarMgrT {
+    void* cStarManager_GetEmpireByID_00ba9370(void* id);
+};
+struct EmpireT {
+    void* cEmpire_GetHomePlanet_00c31730();
+};
 void*  FUN_00ba6dc0_00(void* sm);
 void   FUN_00b3d3d0_00(void* p, int a);
 void   FUN_00b3d2a0v(void* p);
 void   FUN_00b184c0_00(void* p);
 void   cGameData_dtor_00b184c0(void* p);
-void   cGameData_ctor_00b18660(void* p);
+struct GameDataT {
+    void cGameData_ctor_00b18660();
+};
 bool   cGameData_Read_00b18600(void* p, void* s);
-void   cSpatialObject_ctor_00c89630(void* p);
+struct SpatialT {
+    void cSpatialObject_ctor_00c89630();
+};
 void   FUN_00c8a420_00(void* p);
 void   FUN_00c8b2e0_00(void* p);
 bool   FUN_00c88b00_00(void* p);
@@ -196,23 +206,29 @@ void*  FUN_00f48a80();
 void   FUN_00c7e280_00(void* p);
 void   FUN_00c82f00_00(void* p);
 float* Matrix3FromQuaternion_0059c190(void* out, void* q);
-void   Matrix3_Assign_0041cb40(void* dst, void* src);
 void*  FUN_00453b20_00(void* out, void* vec, float z);
 void   FUN_00478db0_00(void* self, void* v);   // 0x00478db0 __thiscall(self, arg)
 void   FUN_00c75c30_00();
 void*  FUN_01029790_00();
 void   FUN_0102f810_00(int a);
 void   FUN_0102f810(int a);
-void   FUN_0102f8c0_00(int a);
+struct TuningT {
+    float FUN_0102f8c0_00(int a);
+};
 void   FUN_01005c60_00(int a);
-void   FUN_00bf6fa0_00(int a);
-void*  cSPTransform_BackTransformPoint_004ff6d0(void* t, void* p);
+struct CivT {
+    float FUN_00bf6fa0_00(int a);
+};
 void   FUN_00c70110_00(void* pp, void* v);
 void   FUN_00b96f40_00(void* p, int a);
 void   WString_Assign_00423650(void* self, void* begin, void* end);  // 0x00423650 __thiscall(self, first, last)
-void   cGonzagoTimer_ctor_00b63890(void* p);
+struct TimerT {
+    void cGonzagoTimer_ctor_00b63890();
+};
 void   FUN_00fc20e0(void* out, float a, float b);
-void   FUN_00801920_00(void* o);
+struct SpeciesT {
+    int FUN_00801920_00();
+};
 void*  FUN_004554f0(void* a, void* b, void* c);
 void*  FUN_00ba2e50(void* begin, void* end, void* key, int policy);
 void   FUN_0102f810v();
@@ -226,11 +242,10 @@ void   FUN_00692f90_00();                    // 0x00692f90 cVarListSerializer ct
 bool   FUN_00693e10_00();                    // 0x00693e10 cVarListSerializer::Read
 void   FUN_00badab0_00();                    // 0x00badab0
 void   FUN_00b8e040v();
-float  FUN_00fd9410_00();                    // 0x00fd9410 (thiscall 0-stack-arg getter: st0 = *(float*)(this+0x1c))
-void   FUN_00ff0350_00();                    // 0x00ff0350 cCityData::AddValue (thiscall, 1 float stack arg)
-void*  FUN_00b8de30_00();                    // 0x00b8de30 (thiscall, ecx=planet)
-void*  FUN_00b8dab0_00();                    // 0x00b8dab0 (thiscall, ecx=planet)
-void*  FUN_00b8dec0_00();                    // 0x00b8dec0 (thiscall, ecx=planet, 1 stack arg)
+struct CityDataT {
+    float FUN_00fd9410_00();  // 0x00fd9410 (thiscall 0-stack-arg getter: st0 = *(float*)(this+0x1c))
+    void FUN_00ff0350_00(float v);  // 0x00ff0350 cCityData::AddValue (thiscall, 1 float stack arg)
+};
 
 // ================================================================ definitions
 
@@ -249,7 +264,7 @@ void CPlanet::FUN_00c71bf0(void* out)
     SPTransform tr;
     tr.mFlags = 0;
     tr.mModCount = 0;
-    ((void(__thiscall*)(void*, void*))Matrix3_Assign_0041cb40)(&tr.mRotation, &g_dummyMat_016944bc);
+    ((Mat3*)(&tr.mRotation))->Matrix3_Assign_0041cb40(&g_dummyMat_016944bc);
 
     void* q = ((void*(__thiscall*)(void*))(*(void***)active)[0x30 / 4])(active);
     float* m = Matrix3FromQuaternion_0059c190(&scratch, q);
@@ -271,7 +286,7 @@ void CPlanet::FUN_00c71bf0(void* out)
     pt.x = mv[0];
     pt.y = mv[1];
     pt.z = mv[2];
-    ((void(__thiscall*)(void*, void*))cSPTransform_BackTransformPoint_004ff6d0)(&tr, &pt);
+    ((SPTransform*)(&tr))->cSPTransform_BackTransformPoint_004ff6d0(&pt);
 
     *(float*)((char*)out + 0) = pt.x;
     *(float*)((char*)out + 4) = pt.y;
@@ -410,8 +425,8 @@ float __cdecl FUN_00c71f00(float m, float b, float maxSpice, char hw, char stora
 float __cdecl FUN_00c72030(void* civ)
 {
     void* planet = cSPLivingUniverse_GetActivePlanet_01021260();
-    void* sortRes = ((void*(__thiscall*)(void*))FUN_00b8de30_00)(*(void**)((char*)planet + 0x13c));
-    int arch = ((int(__thiscall*)(void*))FUN_00801920_00)(sortRes);
+    void* sortRes = ((PlanetData*)*(void**)((char*)planet + 0x13c))->fn_00b8de30();
+    int arch = ((SpeciesT*)sortRes)->FUN_00801920_00();
 
     int u4;
     switch (arch) {
@@ -422,20 +437,20 @@ float __cdecl FUN_00c72030(void* civ)
     }
 
     void* tuning = (void*)((void*(__cdecl*)())FUN_0102f810v)();
-    float fVar10 = ((float(__thiscall*)(void*, int))FUN_0102f8c0_00)(tuning, u4);
+    float fVar10 = ((TuningT*)tuning)->FUN_0102f8c0_00(u4);
 
     void* empire = 0;
     int local8 = 0;
     {
         void* mpPlanet = *(void**)((char*)planet + 0x13c);
-        if (mpPlanet != 0 && ((int(__thiscall*)(void*))FUN_00b8dab0_00)(mpPlanet) == 5) {
+        if (mpPlanet != 0 && ((PlanetData*)mpPlanet)->fn_00b8dab0() == 5) {
             void* gd = (char*)planet + 0xd4;
             void* u = ((void*(__thiscall*)(void*))(*(void***)gd)[0x13])(gd);
             void* sm = ((void*(__cdecl*)())StarManager_00b3d2a0)();
-            empire = ((void*(__thiscall*)(void*, void*))cStarManager_GetEmpireByID_00ba9370)(sm, u);
+            empire = ((StarMgrT*)sm)->cStarManager_GetEmpireByID_00ba9370(u);
             if (empire != 0) {
                 if (*(void**)((char*)planet + 0x13c) ==
-                    ((void*(__thiscall*)(void*))cEmpire_GetHomePlanet_00c31730)(empire)) {
+                    ((EmpireT*)empire)->cEmpire_GetHomePlanet_00c31730()) {
                     void* pe = cSPLivingUniverse_GetPlayerEmpire_01021300();
                     local8 = 1;
                     if (empire != pe) local8 = 0;
@@ -455,12 +470,12 @@ float __cdecl FUN_00c72030(void* civ)
     {
         void* mp = *(void**)((char*)planet + 0x13c);
         if (*(int*)((char*)mp + 0x15c) != *(int*)((char*)mp + 0x160)) {
-            void* e = ((void*(__thiscall*)(void*, int))FUN_00b8dec0_00)(mp, 0);
+            void* e = ((PlanetData*)mp)->fn_00b8dec0(0);
             count = (*(int*)((char*)e + 0x40) - *(int*)((char*)e + 0x3c)) >> 2;
         }
     }
 
-    float mc = ((float(__thiscall*)(void*, int))FUN_00bf6fa0_00)(civ, 0);
+    float mc = ((CivT*)civ)->FUN_00bf6fa0_00(0);
     return FUN_00c71f00(mc, 0.0f, 900.0f, (char)local8, (char)uStackc, 0, fVar10, count, 1);
 }
 
@@ -470,7 +485,7 @@ void CPlanet::FUN_00c72190(float a)
     if (mField1B8 != 0) return;
 
     void* sortRes = mpPlanet->fn_00b8de30();
-    int arch = ((int(__thiscall*)(void*))FUN_00801920_00)(sortRes);
+    int arch = ((SpeciesT*)sortRes)->FUN_00801920_00();
     int u4;
     switch (arch) {
     case 4: case 10: case 11: u4 = 1; break;
@@ -480,7 +495,7 @@ void CPlanet::FUN_00c72190(float a)
     }
 
     void* tuning = (void*)((void*(__cdecl*)())FUN_0102f810v)();
-    float fVar9 = ((float(__thiscall*)(void*, int))FUN_0102f8c0_00)(tuning, u4);
+    float fVar9 = ((TuningT*)tuning)->FUN_0102f8c0_00(u4);
 
     int local_1c = 0;
     int uStack_18 = 0;
@@ -490,12 +505,12 @@ void CPlanet::FUN_00c72190(float a)
             void* gd = (char*)this + 0xd4;
             void* u = ((void*(__thiscall*)(void*))(*(void***)gd)[0x13])(gd);
             void* sm = ((void*(__cdecl*)())StarManager_00b3d2a0)();
-            void* emp = ((void*(__thiscall*)(void*, void*))cStarManager_GetEmpireByID_00ba9370)(sm, u);
+            void* emp = ((StarMgrT*)sm)->cStarManager_GetEmpireByID_00ba9370(u);
             if (emp != 0) {
-                if (mpPlanet == ((void*(__thiscall*)(void*))cEmpire_GetHomePlanet_00c31730)(emp)) {
+                if (mpPlanet == ((EmpireT*)emp)->cEmpire_GetHomePlanet_00c31730()) {
                     PlanetData* mp2 = mpPlanet;
                     local_1c = 1;
-                    void* hp = ((void*(__thiscall*)(void*))cEmpire_GetHomePlanet_00c31730)(emp);
+                    void* hp = ((EmpireT*)emp)->cEmpire_GetHomePlanet_00c31730();
                     uStack_18 = 1;
                     if (mp2 != hp) uStack_18 = 0;
                 }
@@ -513,10 +528,10 @@ void CPlanet::FUN_00c72190(float a)
         for (int iVar7 = 0; iVar7 < iVar8; ++iVar7) {
             void* elem = *(void**)(*(int*)((char*)iVar6 + 0x3c) + iVar7 * 4);
             int iVar1 = *(int*)((char*)elem + 0x2c);
-            float fVar10 = ((float(__thiscall*)(void*))FUN_00fd9410_00)(elem);
+            float fVar10 = ((CityDataT*)elem)->FUN_00fd9410_00();
             fVar10 = FUN_00c71f00((float)iVar1, fVar10, a, (char)uStack_18, (char)local_1c,
                                   (char)uVar2, fVar9, iVar8, 0);
-            ((void(__thiscall*)(void*, float))FUN_00ff0350_00)(elem, fVar10);
+            ((CityDataT*)elem)->FUN_00ff0350_00(fVar10);
         }
     }
 }
@@ -602,15 +617,15 @@ uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key)
 void* CPlanet::ctor_00c725a0()
 {
     char* self = (char*)this;
-    ((void(__thiscall*)(void*))cSpatialObject_ctor_00c89630)(self);
-    ((void(__thiscall*)(void*))cGameData_ctor_00b18660)(self + 0xd4);
+    ((SpatialT*)self)->cSpatialObject_ctor_00c89630();
+    ((GameDataT*)(self + 0xd4))->cGameData_ctor_00b18660();
     *(void**)self = (void*)0x14725d8;
     *(void**)(self + 0xd4) = (void*)0x1472580;
     *(void**)(self + 0xd8) = (void*)0x1472570;
     *(uint32_t*)(self + 0x108) = 0;
     CtorScratch local;
     void* m = FUN_00453b20_00(&local, &g_dummyVec_015787e4, 0.0f);
-    ((void(__thiscall*)(void*, void*))Matrix3_Assign_0041cb40)(self + 0x10c, m);
+    ((Mat3*)(self + 0x10c))->Matrix3_Assign_0041cb40(m);
     *(uint32_t*)(self + 0x130) = 0;
     *(uint32_t*)(self + 0x134) = 0;
     *(uint32_t*)(self + 0x138) = 0;
@@ -631,7 +646,7 @@ void* CPlanet::ctor_00c725a0()
     *(uint32_t*)(self + 0x188) = 0;
     *(uint32_t*)(self + 0x18c) = 0;
     *(uint8_t*)(self + 0x190) = 1;
-    ((void(__thiscall*)(void*))cGonzagoTimer_ctor_00b63890)(self + 0x198);
+    ((TimerT*)(self + 0x198))->cGonzagoTimer_ctor_00b63890();
     *(uint8_t*)(self + 0x1b8) = 0;
     *(uint32_t*)(self + 0x1bc) = 0;
     *(uint32_t*)(self + 0x1c0) = 0;

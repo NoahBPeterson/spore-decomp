@@ -36,6 +36,7 @@ class cTextureInstanceInternal;
 struct HashIterator {
     void*  mpNode;
     void** mpBucket;
+    HashIterator() : mpNode(0), mpBucket(0) {}   // user-declared, so a return goes through a hidden pointer as in retail
 };
 
 struct TextureNode;

@@ -123,7 +123,7 @@ struct StarMgr {
 struct NounMgr {
   void* b20750(u32 id);                             // 0xb20750
   Obj* GetPlayerCivilization();                     // 0xb25fb0
-  struct TerrainSphere* f67d90(u32 type);           // 0xf67d90 (GetCurrentTerrainSphere)
+  struct TerrainSphere* f67d90();                   // 0xf67d90 (GetCurrentTerrainSphere)
 };
 struct GameTimeMgr { void IncPauseGate(u32 id); };  // 0xb32220
 
@@ -204,7 +204,7 @@ struct GObj {                                       // *0x169d3c8
 extern GObj* gGObj;                                 // 0x169d3c8
 
 struct Sim { u32 GetPlayerInventory(); };
-struct TerrainSphere { void c77bf0(); };               // 0xc77bf0
+struct TerrainSphere { void c77bf0(u32 id); };             // 0xc77bf0
 struct Obj3d400 { void e14c10(u32 x); };              // 0xe14c10           // 0xa1ad60
 
 struct HostBase;
@@ -603,7 +603,7 @@ void HostCls::ShowDialog(CommDlg* d) {
   }
   lay->dd32a0();
   lay->dd2d00();
-  NounManager()->f67d90(0x56d1872)->c77bf0();
+  NounManager()->f67d90()->c77bf0(0x56d1872);
   Fn_b3d400()->e14c10(0);
 
   // inlined message destructor: release slots flagged in the mask

@@ -179,8 +179,6 @@ static __forceinline u32 GetCpuCycle() { return 1; }
 
 // out-of-slice helpers this slice calls (relocations are masked)
 void* FUN_01143430(s32 a, s32 b, s32 c, void* name, void* obj, void* sys);
-void  FUN_0115690(void* self, f32 rate);
-void  FUN_011631c0(void* self, void* mixer, u8 flag);
 void  FUN_011633e0(void* self);
 void  eastl_vector_insert(void* dst, void* src, u32 size);  // 0x011e0744 (CRT memmove thunk)
 void* operator_new_arr(void* dst, s32 fill, u32 size);      // 0x011e073e (CRT memset thunk)
@@ -188,6 +186,7 @@ void* operator_new_arr(void* dst, s32 fill, u32 size);      // 0x011e073e (CRT m
 // The resonance filter living at core+0x50; thiscall (ecx = this, 6 stack args).
 struct ResonanceFilter {
     void Setup(f32 gain, f32 scaled, f32 d, s32 a, s32 b, s32 c);  // 0x01163380
+    void Mix(Mixer* mixer, u8 flag);                               // 0x011631c0 (thiscall, ret 8)
 };
 
 // ---------------------------------------------------------------------------------------
@@ -737,7 +736,7 @@ int FUN_011557a0(void* self_, Mixer* mixer)
           *(f32*)(self + 0x40) == *(f32*)(self + 0xAC) &&
           *(f32*)(self + 0x48) == *(f32*)(self + 0xB0) &&
           rate == *(f32*)(self + 0xB4))) {
-        FUN_0115690(self, rate);
+        ((ResonanceCore*)self)->Setup(rate);
         *(f32*)(self + 0xA0) = *(f32*)(self + 0x28);
         *(f32*)(self + 0xB4) = rate;
         *(f32*)(self + 0xA4) = *(f32*)(self + 0x30);
@@ -745,7 +744,7 @@ int FUN_011557a0(void* self_, Mixer* mixer)
         *(f32*)(self + 0xAC) = *(f32*)(self + 0x40);
         *(f32*)(self + 0xB0) = *(f32*)(self + 0x48);
     }
-    FUN_011631c0(self + 0x50, mixer, *(u8*)(self + 0x21));
+    ((ResonanceFilter*)(self + 0x50))->Mix(mixer, *(u8*)(self + 0x21));
     return 1;
 }
 

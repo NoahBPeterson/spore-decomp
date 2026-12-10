@@ -74,7 +74,6 @@ void __fastcall CloseHandleIfSet(HANDLE* h);                      // 0x011ed3f0
 // --- misc --------------------------------------------------------------------
 int   StringCopyBounded(char* dst, const char* src);              // 0x011e8b20
 char* BuildStateLookupShader(char* p);                            // 0x011fa000
-void* ArenaIdToObject(void* arena, uint id);                      // 0x011e2300
 void  FixupThing1(void* a, char* b);                              // 0x011f2e10
 ushort MapShaderHandle(void* arena, ushort h);                    // 0x011f42c0
 
@@ -504,10 +503,19 @@ class EmbeddedState { public:
 
 } }
 
+// rw::core::arena::Arena::IdToObject is __thiscall (ecx = the arena's id table owner, one stack argument).
+struct ArenaSelf {
+    void* idToObject(uint id);                                       // 0x011e2300
+};
+// The arena object the fixup receives keeps that owner at +0x78.
+struct EmbeddedArena {
+    char       pad[0x78];
+    ArenaSelf* mpIds;                                                // +0x78
+};
+
 extern "C" {
     void  __fastcall EmbeddedState_DestroyShader(void* p);           // 0x011f3130
-    void  __fastcall EmbeddedState_Fixup(void* a, char* b);          // 0x011f2e10
-    void* __fastcall Arena_IdToObject(void* arena, uint id);         // 0x011e2300
+    void  __cdecl    EmbeddedState_Fixup(void* a, char* b);          // 0x011f2e10
 }
 
 // __cdecl, C++ linkage (also declared above)
@@ -552,7 +560,7 @@ void EmbeddedStateFixup(char* state, void* arena)
                     p += n + sz;
                 } else {
                     *((ushort*)e) = MapShaderHandle(arena, (ushort)h);
-                    void* o = Arena_IdToObject(arena, *(uint*)p);
+                    void* o = ((EmbeddedArena*)arena)->mpIds->idToObject(*(uint*)p);
                     if (o == 0)
                         o = *(void**)((char*)0x16fa5f4 + h * 32);
                     *(void**)p = o;
@@ -572,7 +580,7 @@ void EmbeddedStateFixup(char* state, void* arena)
                 if (bit > (flags & 0x3fc0))
                     break;
                 if (flags & bit) {
-                    void* o = Arena_IdToObject(arena, *(uint*)p);
+                    void* o = ((EmbeddedArena*)arena)->mpIds->idToObject(*(uint*)p);
                     if (o != 0) {
                         *(void**)p = o;
                         p += 4;

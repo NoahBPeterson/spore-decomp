@@ -27,14 +27,11 @@ void* __cdecl FUN_00ec4d30(void* a, void* b, void* c);      // 0x00ec4d30
 void  __cdecl FUN_00ec4e50(void* a);                        // 0x00ec4e50
 void* __cdecl FUN_00ec4f00(void* a, void* b);               // 0x00ec4f00
 void  __cdecl FUN_00ec5160();                               // 0x00ec5160
-void  __cdecl FUN_00ec5340();                               // 0x00ec5340 SP::cTestScript::HandleMessage
 void* __cdecl FUN_00ac0d80(void* a, void* b, void* c);     // 0x00ac0d80 eastl::find
 void  __cdecl FUN_00eeee40(void* a);                        // 0x00eeee40
 void* __cdecl FUN_00540520(void* a);                        // 0x00540520 SlotMessage dtor
-void  __cdecl FUN_00571e80(void* a);                        // 0x00571e80 EA::Stopwatch::Restart
 void* __cdecl FUN_0067cb30();                               // 0x0067cb30
 void* __cdecl FUN_00612a50(void* self);                     // 0x00612a50
-void* __cdecl FUN_00610460(void* a);                        // 0x00610460 PostEatFeed
 void* __cdecl FUN_00607a60();                               // 0x00607a60 SP::Pollen::AuthManager
 void* __cdecl FUN_0067dcd0();                               // 0x0067dcd0 EA::ResourceMan::GetManager
 void* __cdecl FUN_0067dcc0();                               // 0x0067dcc0 SP::MessageServer
@@ -45,7 +42,6 @@ u8    __cdecl FUN_00f25670(void* a);                        // 0x00f25670
 void* __cdecl FUN_00a206f0();                               // 0x00a206f0 EA::Audio::GetSystemAT
 void  __cdecl FUN_00435ed0(void* a, void* b);               // 0x00435ed0 SP::cSPUISpace::KillSetiEffects
 void  __cdecl FUN_0050f740(void* a, void* b, void* c);      // 0x0050f740 SpVector::erase
-void* __cdecl FUN_004e3e10(void* a, void* b, void* c);      // 0x004e3e10 vector DoInsertValue
 void  __cdecl FUN_00809db0(void* a, void* b);               // 0x00809db0 UI::CalloutMessageBox
 void  __cdecl FUN_00f47380(void* p);                        // 0x00f47380 operator delete[]
 void  __cdecl FUN_00421cf0(void* a);                        // 0x00421cf0 SlotMessage::Destruct
@@ -57,7 +53,26 @@ void  __cdecl FUN_00ec5100();                               // 0x00ec5100
 void  __cdecl FUN_00ec51f0();                               // 0x00ec51f0
 void  __cdecl FUN_00ec56b0();                               // 0x00ec56b0 SP::cTestScript tick
 
-u8    __cdecl FUN_0054e460(void* key, void* a, void* out);  // 0x0054e460 cAssetDirectory::GetLocalKey
+// cAssetDirectory (the Pollinator's directory at +0x58): this in ecx, three stack arguments.
+struct AssetDirectory {
+    u8 GetLocalKey(u32 lo, u32 hi, void* out);          // 0x0054e460
+};
+// SP::cPollinator: this in ecx, one stack argument.
+struct Pollinator {
+    void PostEatFeed(void* feed);                       // 0x00610460
+};
+// EA::Stopwatch
+struct Stopwatch {
+    void Restart();                                     // 0x00571e80
+};
+// eastl vector of RmKey (begin, end, capacity), this in ecx.
+struct RmKey;
+struct KeyVec {
+    RmKey* begin;
+    RmKey* end;
+    RmKey* cap;
+    void DoInsertValue(RmKey* pos, const RmKey* value); // 0x004e3e10
+};
 
 extern "C" __declspec(dllimport) int __cdecl QueryPerformanceCounter(u64* out);  // kernel32
 
@@ -117,6 +132,7 @@ struct cTestScript {
     void KillSeti();                         // inline helper (audio + seti kill)
     void OnReset();                          // 0x00ec51f0
     void OnTick(int msg, void* args);        // 0x00ec56b0
+    char StepMessage(char replay);           // 0x00ec5340 (SP::cTestScript::HandleMessage)
 };
 
 // Helper shared by every KillMessage() arm: stop the audio system's current
@@ -523,7 +539,7 @@ void cTestScript::Dispatch()
         case 2:
             FUN_00f2b690(&mpBufBegin, 0x100);
             if (mpBufBegin != mpBufEnd) {
-                FUN_00610460(FUN_0067cb30());
+                ((Pollinator*)FUN_0067cb30())->PostEatFeed(&mpBufBegin);
                 return;
             }
             break;
@@ -535,41 +551,45 @@ void cTestScript::Dispatch()
             break;
         case 4: {
             if (mpAuth == 0) return;
-            RmKey* begin = 0;
-            RmKey* end   = 0;
-            RmKey* cap   = 0;
+            KeyVec vec;
+            vec.begin = 0;
+            vec.end   = 0;
+            vec.cap   = 0;
             bool   haveKeys = false;
             if (((char*)mpBufEnd - (char*)mpBufBegin) >> 3 != 0) {
                 int n = 0;
                 do {
                     RmKey k;
                     k.mType = 0; k.mGroup = 0; k.mInstance = 0;
-                    void* dir = (void*)((u32*)FUN_0067cb30())[0x58 / 4];
-                    if (!FUN_0054e460(dir, (void*)((u32*)mpBufBegin)[n * 2 + 1], &k)) {
+                    AssetDirectory* dir = (AssetDirectory*)((u32*)FUN_0067cb30())[0x58 / 4];
+                    if (!dir->GetLocalKey(((u32*)mpBufBegin)[n * 2], ((u32*)mpBufBegin)[n * 2 + 1], &k)) {
                         FUN_00ec4f70(1, 0);
-                        if (begin && ((u32*)begin)[-1]) FUN_00f47380(begin);
-                        if (end && ((u32*)end)[-1]) FUN_00f47380(end);
+                        if (vec.begin && ((u32*)vec.begin)[-1]) FUN_00f47380(vec.begin);
+                        if (vec.end && ((u32*)vec.end)[-1]) FUN_00f47380(vec.end);
                         return;
                     }
-                    if (begin < cap) {
-                        *begin = k;
+                    if (vec.end < vec.cap) {
+                        RmKey* d = vec.end;
+                        vec.end = d + 1;
+                        if (d) *d = k;
                     } else {
-                        begin = (RmKey*)FUN_004e3e10(begin, end, &k);
+                        vec.DoInsertValue(vec.end, &k);
                     }
-                    begin++;
                     n++;
                 } while ((u32)(((char*)mpBufEnd - (char*)mpBufBegin) >> 3) > (u32)n);
-                haveKeys = begin != cap;
-                if (haveKeys) FUN_00f2c070(&begin, &end);
+                haveKeys = vec.end != vec.cap;
+                if (haveKeys) FUN_00f2c070(&vec.begin, &vec.end);
             }
             if (FUN_00f2c330(0, mpKeysBegin) || haveKeys) {
                 FUN_00ec46c0();
                 FUN_00f2b4f0(&mpKeysBegin, 2);
-                FUN_004f6b70(begin, end);
-                FUN_004f6830(begin, end, end);
+                FUN_004f6b70(vec.begin, vec.end);
+                FUN_004f6830(vec.begin, vec.end, vec.end);
             }
             if (mpKeysBegin != mpKeysEnd) {
-                goto step4_send;
+                void* ms = FUN_0067dcc0();
+                (void)ms;
+                return;
             }
             break;
         }
@@ -578,11 +598,6 @@ void cTestScript::Dispatch()
             break;
         }
         if (++mState > 5) return;
-    }
-step4_send:
-    {
-        void* ms = FUN_0067dcc0();
-        (void)ms;
     }
 }
 
@@ -602,7 +617,7 @@ u8 cTestScript::HandleMessage(int msg, void* args)
                 if (*(u8*)args != 0) {
                     FUN_00eeee40(found);
                     if (mpKeysBegin != mpKeysEnd) {
-                        FUN_00571e80(&mPerfLo);
+                        ((Stopwatch*)&mPerfLo)->Restart();
                         return 0;
                     }
                     FUN_00ec46c0();
@@ -682,7 +697,7 @@ u8 cTestScript::KillMessage(int msg, int p)
         KillSeti();
         if (p == 0x5107b1a) {
             p2->mMode++;
-            FUN_00ec5340();
+            p2->StepMessage(0);
             break;
         }
         FUN_00ec4f70(1, 0);

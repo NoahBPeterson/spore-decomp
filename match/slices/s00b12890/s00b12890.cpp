@@ -139,8 +139,74 @@ struct cTerrainMapSet;
 struct cTerrainSphere
 {
     float GetRadius();                                  // 0x00f987f0
-    cTerrainMapSet* GetTerrainMap();                    // vfn [vtbl+0xc]
-    cSPQuaternion* GetSurfaceOrientation(cSPQuaternion* out, const Vector3* dir); // vfn [vtbl+0x10c]
+    virtual void vfn00();
+    virtual void vfn04();
+    virtual void vfn08();
+    virtual cTerrainMapSet* GetTerrainMap();            // vtbl+0xc
+    virtual void vfn10();
+    virtual void vfn14();
+    virtual void vfn18();
+    virtual void vfn1c();
+    virtual void vfn20();
+    virtual void vfn24();
+    virtual void vfn28();
+    virtual void vfn2c();
+    virtual void vfn30();
+    virtual void vfn34();
+    virtual void vfn38();
+    virtual void vfn3c();
+    virtual void vfn40();
+    virtual void vfn44();
+    virtual void vfn48();
+    virtual void vfn4c();
+    virtual void vfn50();
+    virtual void vfn54();
+    virtual void vfn58();
+    virtual void vfn5c();
+    virtual void vfn60();
+    virtual void vfn64();
+    virtual void vfn68();
+    virtual void vfn6c();
+    virtual void vfn70();
+    virtual void vfn74();
+    virtual void vfn78();
+    virtual void vfn7c();
+    virtual void vfn80();
+    virtual void vfn84();
+    virtual void vfn88();
+    virtual void vfn8c();
+    virtual void vfn90();
+    virtual void vfn94();
+    virtual void vfn98();
+    virtual void vfn9c();
+    virtual void vfna0();
+    virtual void vfna4();
+    virtual void vfna8();
+    virtual void vfnac();
+    virtual void vfnb0();
+    virtual void vfnb4();
+    virtual void vfnb8();
+    virtual void vfnbc();
+    virtual void vfnc0();
+    virtual void vfnc4();
+    virtual void vfnc8();
+    virtual void vfncc();
+    virtual void vfnd0();
+    virtual void vfnd4();
+    virtual void vfnd8();
+    virtual void vfndc();
+    virtual void vfne0();
+    virtual void vfne4();
+    virtual void vfne8();
+    virtual void vfnec();
+    virtual void vfnf0();
+    virtual void vfnf4();
+    virtual void vfnf8();
+    virtual void vfnfc();
+    virtual void vfn100();
+    virtual void vfn104();
+    virtual void vfn108();
+    virtual cSPQuaternion* GetSurfaceOrientation(cSPQuaternion* out, const Vector3* dir); // vtbl+0x10c
     cSPQuaternion* BuildSurfaceOrientation(cSPQuaternion* out, const Vector3* dir, cSPQuaternion* q); // 0x00f9c960
 };
 struct cTerrainMapSet

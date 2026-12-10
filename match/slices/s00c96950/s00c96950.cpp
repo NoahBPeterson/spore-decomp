@@ -31,9 +31,10 @@ void* FUN_0067dcc0();                                          // 0x0067dcc0
 void* FUN_00b3d300();                                          // 0x00b3d300
 void* FUN_00b3d330();                                          // 0x00b3d330
 void* FUN_00b3d350();                                          // 0x00b3d350
-void* FUN_00b3d440(void* a);                                   // 0x00b3d440
+void* FUN_00b3d440();                                   // 0x00b3d440
 void* FUN_011e073e(void* p, u32 v, u32 n);                     // 0x011e073e  memset
-void  FUN_004b5ad0(void* a, void* b);                          // 0x004b5ad0
+void* FUN_00b6f4f0(void* a, void* b, void* c, void* d);        // 0x00b6f4f0 (cdecl, 4 args)
+struct VecInsT { void FUN_004b5ad0(void* pos, void* val); };   // 0x004b5ad0 DoInsertValue (thiscall, ecx=vector, 2 stack args)
 void  FUN_00c95980(void* a, void* b, Vec3 v);                  // 0x00c95980
 
 // ---- thiscall callees (ecx = the receiver passed as pSelf) ----------------
@@ -48,7 +49,7 @@ struct CalleeSet {
     void  FUN_00ac0450();                             // 0x00ac0450
     void  FUN_00afafd0();                             // 0x00afafd0
     void  FUN_00c93700(void* a, void* b);             // 0x00c93700
-    void  FUN_00ce0a20(u32 a);                        // 0x00ce0a20
+    void  FUN_00ce0a20();                        // 0x00ce0a20
     void  FUN_00c95930(void* beg, void* end);         // 0x00c95930
     void  FUN_00b6ee10();                             // 0x00b6ee10
     void  FUN_00c8b2e0();                             // 0x00c8b2e0
@@ -56,7 +57,7 @@ struct CalleeSet {
     void  FUN_00421cf0();                             // 0x00421cf0
     void  FUN_00b21410(void* a);                      // 0x00b21410
     float FUN_00b7e390();                             // 0x00b7e390
-    void* FUN_00b09340();                             // 0x00b09340
+    void  FUN_00b09340(void* p, float radius, void* out, bool full, void* filter);                             // 0x00b09340
     void* FUN_00fcc210();                             // 0x00fcc210
     void  FUN_00afa0a0();                             // 0x00afa0a0
     void  FUN_00c95d70(void* a, u32 b);               // 0x00c95d70
@@ -284,7 +285,7 @@ void CRes::FUN_00c96a80()
     if (mp290) {
         void* g = FUN_00b3d330();
         VCall1(g, 0x54, mp290);
-        SELF(mp290)->FUN_00ce0a20((u32)(size_t)mp290);
+        SELF(mp290)->FUN_00ce0a20();
         if (mp290) {
             void* p = mp290;
             mp290 = 0;
@@ -368,10 +369,9 @@ void CRes::FUN_00c96e90(void* pArg)
             p += 4;
         if (p != e) {
             u8 tmpKey[4];
-            *(void**)tmpKey = pArg;
-            FUN_004b5ad0(e, p);
+            p = (u8*)FUN_00b6f4f0(p + 4, e, p, tmpKey);
         }
-        SELF(arr + 0x380)->FUN_00e25bd0(mVec380.pBeg, mVec380.pEnd);
+        SELF(arr + 0x380)->FUN_00e25bd0(p, mVec380.pEnd);
     }
 
     {
@@ -427,17 +427,18 @@ void* CRes::FUN_00c97020()
     float k1 = *(float*)0x1581260;
     (void)k1;
 
-    void* list = SELF(FUN_00b3d440(probe))->FUN_00b09340();
+    Vec2 found = { 0, 0, 0 };
+    SELF(FUN_00b3d440())->FUN_00b09340(probe, k1, &found, false, 0);
 
     {
-        u8* p = (u8*)mVec314.pBeg;
-        u8* end = (u8*)mVec314.pEnd;
+        u8* p = (u8*)found.pBeg;
+        u8* end = (u8*)found.pEnd;
         for (; p != end; p += 4) {
             Vec3* v = *(Vec3**)p;
             float d2 = v->x * v->x + v->y * v->y + v->z * v->z;
             if (!(d2 > 0.0f))
                 continue;
-            Vec3* t = (Vec3*)list;
+            Vec3* t = (Vec3*)probe;
             float dx = v->x - t->x;
             float dy = v->y - t->y;
             float dz = v->z - t->z;
@@ -453,7 +454,7 @@ void* CRes::FUN_00c97020()
                     *(float*)(w + 0x8) = v->z;
                 }
             } else {
-                FUN_004b5ad0(w, v);
+                ((VecInsT*)&mVec314)->FUN_004b5ad0(w, v);
             }
         }
     }

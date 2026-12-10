@@ -78,6 +78,7 @@ struct ScriptParam {
     int  v[3];                       // +0x00  copied into C::vec34
     char pad0c[0x06];                // +0x0c
     u16  kind;                       // +0x12  descriptor kind (0x0a = selection)
+    int* GetUInt();                  // 0x0041ea00 (EA::Variant::GetUint32)
 };
 
 // object returned by Mgr::F3be60; only the selection index is touched
@@ -334,7 +335,10 @@ bool __cdecl f00edd370(int* param_1, int param_2, int param_3)
 struct R6 { float x0, y0, z0, x1, y1, z1; };
 struct R4 { float x, y, w, h; };
 extern "C" void* SP_App();
-extern "C" int   FUN_007c4180(void* self);
+// The camera object returned by the app's vtable slot 0x58 (this in ecx): transforms the point `in` into `out`.
+struct Camera {
+    void Transform(float* out, const float* in);               // 0x007c4180
+};
 extern "C" void  SPUIHelpers_GetMainWindowArea(R4* out);
 extern float g_1485720;
 extern float g_1471064;
@@ -353,8 +357,8 @@ void C::f00edd440(float* outA, float* outB)
     float c[3] = { cx, cy, cz };
     void* app = SP_App();
     float s[3];
-    float* res = (float*)VCP2(app, 0x58, (int)s, (int)c);
-    FUN_007c4180(res);
+    Camera* cam = (Camera*)VCP0(app, 0x58);
+    cam->Transform(s, c);
     R4 area;
     SPUIHelpers_GetMainWindowArea(&area);
     float t = (s[0] + g_1485720) * g_1471064;
@@ -378,7 +382,10 @@ extern void* VT_148a7dc;
 extern void* VT_148a7d8;
 extern void* VT_13eb938;
 extern void* VT_13ec458;
-extern "C" void FUN_00e0a390(void*);
+// cGrid (this in ecx)
+struct GridSub {
+    void* Init();                                              // 0x00e0a390
+};
 extern "C" void FUN_00e0a400(void*);
 extern "C" void* SP_MessageServer(); // 0x0067dcc0
 // @ 0x00edd580
@@ -407,7 +414,7 @@ void* __fastcall f00edd580(C* self)
     *(int*)(t + 0x40) = 0;
     *(int*)(t + 0x44) = 0;
     *(int*)(t + 0x48) = 0;
-    FUN_00e0a390(t + 0x4c);
+    ((GridSub*)(t + 0x4c))->Init();
     *(int*)(t + 0xbc) = 0;
     *(int*)(t + 0xc0) = 0;
     *(char*)(t + 0xc4) = 0;
@@ -626,7 +633,6 @@ void C::f00eddbe0()
 
 // ============================================================ 0x00eddc50
 extern "C" void* GetOTDBService();                        // 0x008de1a0  property database
-extern "C" int*  GetUInt();                               // 0x0041ea00  current selection id
 extern "C" int   SP_GetPropertyAsText(void*, int, void*); // 0x006a1360
 extern "C" void  SPUIHelpers_SetTooltipText(void*, const wchar_t*, int, int); // 0x00806de0
 // @ 0x00eddc50
@@ -666,7 +672,7 @@ void C::f00eddc50(ScriptParam* param_1)
                 if (((char (__thiscall*)(void*, int, void*))
                         VTP(local)[0x24 / 4])(local, 0xb6878619, (void*)&param_1)
                     && param_1->kind == 0xa)
-                    v2c = *GetUInt();
+                    v2c = *param_1->GetUInt();
             }
             Mgr* m = MGR();
             if (m != 0) {

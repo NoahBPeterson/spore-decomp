@@ -54,16 +54,19 @@ extern "C" void* __cdecl FUN_00b721d0(void* self, int id);    // thunk, this=ecx
 extern "C" void __cdecl EA_IO_ReadInt32(void* stream, void* out, int n, int b);  // 0x93a780
 extern "C" void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b); // 0x93aa70
 extern "C" void  __cdecl FUN_00e82cf0(int a, int b, int c);
-extern "C" void* __cdecl FUN_0067de90(int a, int b);
-extern "C" void* __cdecl FUN_007ec160(int a, int b);
-extern "C" void  __cdecl FUN_007eb820(int n);
+extern "C" void* __cdecl FUN_0067de90();   // 0x67de90 (returns the telemetry object)
+namespace SP {
+class cTelemetryItem { public: void SetDataSize(int n); };                      // 0x7eb820
+class cTelemetry { public: cTelemetryItem* AddStat(unsigned int a, unsigned int b); };  // 0x7ec160
+}
 extern "C" void  __cdecl FUN_00e394f0(uint32_t a, void* b, void* c, void* d, void* e);
 extern "C" float __cdecl FUN_00e511e0(int a, int b);
 extern "C" void* __cdecl FUN_00e4ce40(void* out);
 extern "C" void  __cdecl SP_GetRandomDirection3(float* out);   // 0xb7e560
 extern "C" int   __cdecl FUN_00e4dbc0(void* fluid, float* aabb, float* dir, float c, float d);
 extern "C" bool  __cdecl FUN_00743fb0(void* p, float radius, void* box); // 0x743fb0
-extern "C" uint8_t __fastcall FUN_006ffbd0(void* self, void* p, float radius); // 0x6ffbd0
+struct VertexCtx { int TestClip2(const float* p, float radius); };   // 0x6ffbd0
+extern "C" char g_16b3cb8[];                                      // 0x16b3cb8
 
 // @ 0x00e5c250
 float* FUN_00e5c250(float* out, int a) {
@@ -384,9 +387,9 @@ void FUN_00e5c8e0(int id) {
   if (*(char*)((char*)gCellGame_16b3c04 + 0x5168) != 0 || id == 0) return;
   FUN_00e82cf0(0xd456d958, 1, 1);
   char* e = (char*)((CellLookup_s00e5c250*)((char*)gCellGame_16b3c04 + 0x1c))->FUN_00b72210(id);
-  void* o = FUN_0067de90(0, 0);
-  int r = (int)FUN_007ec160((int)o, 0);
-  FUN_007eb820(4);
+  SP::cTelemetryItem* item = ((SP::cTelemetry*)FUN_0067de90())->AddStat(0, 0);
+  int r = (int)item;
+  item->SetDataSize(4);
   void* dst = *(void**)(r + 0xc);
   *(uint32_t*)dst = *(uint32_t*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x74);
   *(uint32_t*)((char*)dst + 4) = *(uint32_t*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x1c);
@@ -529,6 +532,6 @@ bool FUN_00e5cde0(char* e) {
   }
   float p[3] = {cx, cy, cz};
   p[2] = *(float*)(e + 0x80);
-  uint8_t b = FUN_006ffbd0((void*)0x16b3cb8, p, r);
+  uint8_t b = (uint8_t)((VertexCtx*)g_16b3cb8)->TestClip2(p, r);
   return (b >> 6) & 1;
 }

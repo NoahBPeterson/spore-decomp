@@ -42,7 +42,6 @@ extern "C" void*   __cdecl FUN_00b3d310();              // 0x00b3d310
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" int     __cdecl FUN_00c0b760(void*);         // 0x00c0b760
 extern "C" void*   __cdecl GetUniverseContext();        // 0x1021080
-extern "C" void*   __stdcall GetTriggerMgr(void*, void*); // 0x00b3d4d0
 extern "C" void*   __cdecl   GetTriggerMgr0();            // 0x00b3d4d0
 extern "C" void    __cdecl FUN_00951bf0(void*, void*, void*); // 0x00951bf0
 extern "C" void    __cdecl FUN_00acb680(void*, void*);  // 0x00acb680 (vector insert)
@@ -115,7 +114,6 @@ struct ActionTarget2 {        // 0x30-byte stack temporary with real ctor/dtor
     ~ActionTarget2();         // 0x00ad7ad0
 };
 struct TriggerObj {
-    bool check();             // 0x00adb2a0
     bool check2(void*, ActionTarget2*); // 0x00adb2a0
 };
 struct B453a0 { void call(void*); };   // 0x00b453a0
@@ -399,7 +397,7 @@ void cMain::f_25e0(void* a, void* b)
 // @ 0x00ad2650
 bool __cdecl FUN_00ad2650(void* a, void* b)
 {
-    bool r = ((TriggerObj*)GetTriggerMgr(a, b))->check();
+    bool r = ((TriggerObj*)GetTriggerMgr0())->check2(a, (ActionTarget2*)b);
     _ReadWriteBarrier();
     return r;
 }
@@ -425,24 +423,18 @@ int __cdecl FUN_00ad2880(void* param)
     if (param != 0) {
         void* iv = VTC(param, 0xc, TC_p1)(param, (void*)0x55aa4e6);
         if (iv != 0) {
-            ActionTarget at;
-            at.ctor();
+            ActionTarget2 at;
             void* eax = *(void**)((char*)iv + 0xc);
-            void* tm = GetTriggerMgr(eax, &at);
-            if (((TriggerObj*)tm)->check()) {
+            if (((TriggerObj*)GetTriggerMgr0())->check2(eax, &at)) {
                 void* f = (void*)(long)at.p2c;
                 if (f != 0) {
                     if (*(char*)((char*)iv + 0x10) != 0) {
-                        void* g = FUN_00b3d310();
-                        ((B453a0*)g)->call(f);
-                        at.dtor();
+                        ((B453a0*)FUN_00b3d310())->call(f);
                         return 1;
                     }
-                    void* g = FUN_00b3d310();
-                    ((B45410*)g)->call(f);
+                    ((B45410*)FUN_00b3d310())->call(f);
                 }
             }
-            at.dtor();
         }
     }
     return 1;

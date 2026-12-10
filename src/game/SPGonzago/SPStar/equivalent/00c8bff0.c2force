@@ -1,3 +1,0 @@
-# 0x00c8bff0: c2's choices that make cl 15.00 build retail's bytes from SPStar.cpp (tools/c2force/c2force.py)
-order ?SP_GenerateNewStarName@@YAXPAUcStar@@@Z 1 2 < 1
-order ?SP_GenerateNewStarName@@YAXPAUcStar@@@Z 6 2 < 1

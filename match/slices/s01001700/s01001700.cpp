@@ -24,15 +24,15 @@ u32   FUN_01021090();                                 // 0x01021090
 u32   FUN_01021080();                                 // 0x01021080
 void* FUN_01021300();                                 // 0x01021300
 void* FUN_01021260();                                 // 0x01021260
-void* FUN_010066a0(void* p);                          // 0x010666a0
-void* FUN_01002bd0(u32 n);                            // 0x01002bd0
-void* FUN_0102f810(u32 a, u32 b);                     // 0x0102f810
+void* FUN_010666a0();                                // 0x010666a0
+void* FUN_01002bd0();                                // 0x01002bd0 (no arguments)
+void* FUN_0102f810();                                // 0x0102f810 (no arguments)
 void* FUN_00ebbb40(void* pOut);                       // 0x00ebbb40
 void* FUN_00c37360();                                 // 0x00c37360
 void* FUN_0067dd10();                                 // 0x0067dd10
 void* FUN_00a206f0();                                 // 0x00a206f0
 void* FUN_00b3d300();                                 // 0x00b3d300  global manager E
-void* FUN_00b3d2a0(u32 a);                            // 0x00b3d2a0
+void* FUN_00b3d2a0();                                // 0x00b3d2a0 (no arguments)
 void* FUN_00b3d380();                                 // 0x00b3d380
 bool  FUN_0102af80(void* a, void* b);                 // 0x0102af80
 u8    FUN_00cb6960(void* a, void* b, void* c, void* d, void* e,
@@ -41,18 +41,18 @@ u8    FUN_00cb6960(void* a, void* b, void* c, void* d, void* e,
 // ---- thiscall callees (ecx = the receiver passed as pSelf) ----------------
 struct CalleeSet {
     void* FUN_00c71e30();                             // 0x00c71e30
-    u32   FUN_01030b70();                             // 0x01030b70
+    u32   FUN_01030b70(void* a, void* b);             // 0x01030b70 (ret 8)
     void  FUN_00c31a00(int n);                        // 0x00c31a00
     void  FUN_00bfd1a0(float f);                      // 0x00bfd1a0
-    void* FUN_01005180();                             // 0x01005180
+    void* FUN_01005180(int a);                        // 0x01005180 (ret 4)
     void  FUN_007eb820(int n);                        // 0x007eb820
     void  FUN_00c3bfe0(void* pOut);                   // 0x00c3bfe0
     void  FUN_00c37270();                             // 0x00c37270
     void* FUN_00f67d90();                             // 0x00f67d90
     u8    FUN_00c75620();                             // 0x00c75620
-    void  FUN_00c755f0();                             // 0x00c755f0
+    void  FUN_00c755f0(bool a);                       // 0x00c755f0 (ret 4)
     void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
-    void* FUN_00ba9370();                             // 0x00ba9370
+    void* FUN_00ba9370(u32 id);                       // 0x00ba9370 (ret 4)
     void* FUN_00a1ad60();                             // 0x00a1ad60
     void* FUN_00ff3f00();                             // 0x00ff3f00
     u8    FUN_0104cce0();                             // 0x0104cce0
@@ -66,7 +66,7 @@ struct CalleeSet {
     void  FUN_00c389f0(float f);                      // 0x00c389f0
     void  FUN_01000eb0();                             // 0x01000eb0
     void  FUN_01000dc0();                             // 0x01000dc0
-    void  FUN_010682a0();                             // 0x010682a0
+    void  FUN_010682a0(void* a);                      // 0x010682a0 (ret 4)
     void  FUN_007c4900(void* a, void* b);             // 0x007c4900
 };
 #define SELF(o) ((CalleeSet*)(o))
@@ -146,7 +146,7 @@ void CReg::FUN_01001700(u32 key, u8 flag)
             if (key == FUN_01021090()) {
                 CalleeSet* terrace = SELF(SELF(FUN_00b3d300())->FUN_00f67d90());
                 if (terrace->FUN_00c75620()) {
-                    SELF(SELF(FUN_00b3d300())->FUN_00f67d90())->FUN_00c755f0();
+                    SELF(SELF(FUN_00b3d300())->FUN_00f67d90())->FUN_00c755f0(true);
                 }
             }
 
@@ -164,10 +164,9 @@ void CReg::FUN_01001700(u32 key, u8 flag)
                 if ((u32)(size_t)VRet0(en, 0x4c) != key)
                     continue;
 
-                SELF(FUN_010066a0(en))->FUN_010682a0();
+                SELF(FUN_010666a0())->FUN_010682a0(en);
 
-                void* m = FUN_00b3d2a0((u32)(size_t)VRet0(en, 0x4c));
-                void* esi = SELF(m)->FUN_00ba9370();
+                void* esi = SELF(FUN_00b3d2a0())->FUN_00ba9370((u32)(size_t)VRet0(en, 0x4c));
                 u32 ebx = 0;
                 if (esi == 0)
                     break;
@@ -239,8 +238,7 @@ void CReg::FUN_010019a0()
 {
     void* a = SELF(FUN_01021260())->FUN_00c71e30();
     float tmp = 0.0f;
-    void* r = FUN_0102f810((u32)(size_t)a, (u32)(size_t)&tmp);
-    int n = (int)(size_t)SELF(r)->FUN_01030b70();
+    int n = (int)(size_t)SELF(FUN_0102f810())->FUN_01030b70(a, &tmp);
     if (!(tmp > *(float*)0x01485378))
         return;
 
@@ -255,8 +253,7 @@ void CReg::FUN_010019a0()
     SELF(sub)->FUN_00bfd1a0(lo);
 
     float dv = tmp - v;
-    void* o = FUN_01002bd0(0xc);
-    void* obj = SELF(o)->FUN_01005180();
+    void* obj = SELF(FUN_01002bd0())->FUN_01005180(0xc);
     SELF(obj)->FUN_007eb820(8);
     SELF(*(void**)((u8*)obj + 0xc))->FUN_00c389f0(dv);
 
@@ -331,12 +328,11 @@ void* CReg::FUN_01001b60()
 void CReg::FUN_01001cd0(u32 arg1, float arg2)
 {
     u32 mode = FUN_01021080();
-    void* mgr = SELF(FUN_01002bd0((u32)(size_t)FUN_01021260()))->FUN_00a1ad60();
+    FUN_01021260();
+    void* mgr = SELF(FUN_01002bd0())->FUN_00a1ad60();
     void* tgt = SELF(mgr)->FUN_00ff3f00();
 
-    if (!tgt || SELF(tgt)->FUN_0104cce0())
-        goto clear_target;
-
+    if (tgt && !SELF(tgt)->FUN_0104cce0())
     {
         void* q = FUN_0067dd10();
         void* s = VRet0(VRet0(q, 0x50), 0x1c);
@@ -355,7 +351,6 @@ void CReg::FUN_01001cd0(u32 arg1, float arg2)
         }
     }
 
-clear_target:
     if (mpD0) {
         void* e = mpD0;
         mpD0 = 0;
@@ -363,8 +358,8 @@ clear_target:
     }
 
     mWcc += arg1;
-    if (mWcc > SELF(FUN_0102f810(0, 0))->FUN_0102fbf0()) {
-        float s = SELF(FUN_0102f810(0, 0))->FUN_0102fc60();
+    if (mWcc > SELF(FUN_0102f810())->FUN_0102fbf0()) {
+        float s = SELF(FUN_0102f810())->FUN_0102fc60();
         float k = *(float*)((u8*)mp40 + 0x7f8) * *(float*)0x013eb960;
         SELF(mp40)->FUN_00c389f0(
             (float)((double)arg1 - (double)(u32)((*(u32*)&arg2) & 0x7fffffff)) * s * k);

@@ -191,19 +191,23 @@ extern float g_f1486110;   // 5.0f
 extern float g_f1418ef4;   // -5.0f
 extern void* RbtreeIncrement(void* node);            // 0x921580
 extern void  RBTreeErase(void* node, void* header);  // 0x921880
-extern void __stdcall RBTreeInsert(void* node, void* parent, void* header, int side); // 0x9216a0
-extern void __stdcall SortFunc1(void* a, void* b, void* c);   // 0xb363b0
-extern void __stdcall SortFunc2(void* a, void* b, void* c);   // 0xb363f0
-extern void __stdcall SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
+extern void __cdecl RBTreeInsert(void* node, void* parent, void* header, int side); // 0x9216a0
+extern void __cdecl SortFunc1(void* a, void* b, void* c);   // 0xb363b0
+extern void __cdecl SortFunc2(void* a, void* b, void* c);   // 0xb363f0
+extern void __cdecl SortInsert(void* a, int b, int c, int d, void* e, void* f); // 0xb36180
 extern float __fastcall SortKey(void* self);   // 0xc887c0 (ecx-based)
-extern void* __stdcall Gonzago_Fn1(void* a, int b);    // 0xb3d320
-extern void* __stdcall TerrainMgr_Fn1(void* a, int b); // 0xb1daf0
-extern void* __stdcall GalaxyImpl_Fn7360(void* a);     // 0xad7360
-extern "C" void* SlotMessage_Construct(void* self, int a);   // 0x421c80
-extern "C" void  SlotMessage_Destruct(void* self);           // 0x421cf0
-extern void* __stdcall PlanetModel_Fn0(void* a, int b);   // 0xb532b0
+struct TerrainMgr_s00b3 {
+    void* Fn1(int a, bool b);                              // 0x00b1daf0
+};
+extern TerrainMgr_s00b3* __cdecl Gonzago_Fn1();            // 0xb3d320  returns the terrain manager global
+extern void* __cdecl GalaxyImpl_Fn7360(void* a);           // 0xad7360
+struct SlotMessage_s00b3 {
+    SlotMessage_s00b3* Construct(unsigned int a);          // 0x00421c80
+    void Destruct();                                       // 0x00421cf0
+};
+extern void* __cdecl PlanetModel_Fn0(void* a);             // 0xb532b0
 extern void* __fastcall PlanetModel_Fn1(void* self);       // 0xaef2e0
-extern void* __stdcall PlanetModel_Fn2(void* a, int b);    // 0xad7360
+extern void* __cdecl PlanetModel_Fn2(void* a);             // 0xad7360
 extern void* g_167ecd0;   // 0x0167ecd0 planet placement manager
 #define VS1(p)  virtual void p##_a();
 #define VS2(p)  VS1(p##0) VS1(p##1)
@@ -1564,8 +1568,7 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (w) {
                 w->v00();
-                void* a = Gonzago_Fn1(p, 0);
-                void* b = TerrainMgr_Fn1(a, 0);
+                void* b = Gonzago_Fn1()->Fn1((int)p, false);
                 w->v18(b, 0);
                 w->v04();
                 return 0;
@@ -1585,9 +1588,9 @@ unsigned int cGalaxyGameEntryImpl::SetGameToEnter(unsigned int msg, unsigned int
             result = 0;
             if (v) {
                 unsigned char buf[0x40];
-                SlotMessage_Construct(buf, 0);
+                ((SlotMessage_s00b3*)buf)->Construct(0);
                 *(unsigned int*)(buf + 0x20) = 0x3047cb34;
-                SlotMessage_Destruct(buf);
+                ((SlotMessage_s00b3*)buf)->Destruct();
                 return 0;
             }
         }
@@ -1623,8 +1626,8 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
     if (entry && *(void**)((char*)entry + 0x180)) {
         void* p = *(void**)((char*)entry + 0x180);
         p = (char*)p + 100;
-        void* h = PlanetModel_Fn2(p, 0);
-        found = h ? (int)PlanetModel_Fn0(h, 0) : 0;
+        void* h = *(void**)p ? PlanetModel_Fn2(p) : 0;
+        found = h ? (int)PlanetModel_Fn0(h) : 0;
         if (found) {
             void* v = PlanetModel_Fn1((void*)found);
             if (v) {

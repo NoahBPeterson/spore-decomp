@@ -143,7 +143,9 @@ void __cdecl RaidingDeactivate(void* plan, int a, int b, int c, int d, SP::PlanA
     DeactivatePlan(plan, ctx->mpPlan, ctx->mpContext, 1);
 }
 
-extern "C" void FindPlanEntry();                            // 0x00ce0e60 (thiscall: table, a, b)
+struct PlanTableT {
+    SP::cPlanTableEntry* FindPlanEntry(uint32_t a, uint32_t b);   // 0x00ce0e60 (thiscall: table, a, b)
+};
 extern "C" SP::cPlanConfig* __cdecl GetTribePlanConfiguration(uint32_t planId);    // 0x00ce2d20
 extern "C" uint32_t __cdecl CountPlanObjects(void* configValue, uint32_t id, int flag); // 0x00ac8fa0
 
@@ -152,8 +154,8 @@ bool __cdecl CheatMembersActivate(SP::cCheatArgs* args, int a, int b, int c, int
                                   SP::cPlannerArgs* ctx)
 {
     SP::cPlannerHost* host = args->mpObject;
-    SP::cPlanTableEntry* entry = ((SP::cPlanTableEntry* (__thiscall*)(void*, uint32_t, uint32_t))
-        FindPlanEntry)(args->mpPlanTable, ctx->mValue18, ctx->mValue1c);
+    SP::cPlanTableEntry* entry =
+        ((PlanTableT*)args->mpPlanTable)->FindPlanEntry(ctx->mValue18, ctx->mValue1c);
     if (!entry)
         return false;
     if (!entry->mpConfig)

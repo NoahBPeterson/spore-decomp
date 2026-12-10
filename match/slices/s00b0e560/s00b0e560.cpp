@@ -14,24 +14,20 @@
 
 extern "C" void ResetEffectStates();                          // 0x006f3290
 extern "C" void ReadInt32(void*, void*, int, int);            // EA::IO::ReadInt32 0x0093a780
-extern "C" void ctor_00afb7a0();                              // 0x00afb7a0
 extern "C" void* SP_BehaviorManager();                        // 0x00b3d260
 extern "C" void destructor_00f47380(void*);                   // operator delete 0x00f47380
-extern "C" void eastl_list_erase(void*);                      // 0x0075f3f0
+struct RenderJobList
+{
+    void erase();                                             // 0x0075f3f0 (thiscall, no stack arguments)
+};
 extern "C" void FUN_00b0d710(void*, int, void*);
-extern "C" void FUN_00b0dec0(void*, ...);
-extern "C" void FUN_00b0e250(void*, void*);
 extern "C" void FUN_00b0e490(void*);
 extern "C" void* FUN_00b0d1d0(void*, void*, void*);
-extern "C" void FUN_00b0cfd0(void*, void*);
+extern "C" void __stdcall FUN_00b0cfd0(void*, void*);    // DestroySlots(begin, end), ret 8
 extern "C" void FUN_00b0cf80(void*, void*, void*, void*);
 extern "C" void FUN_00b0d500(void*, void*);
 extern "C" void FUN_00b0d050(void*);
-extern "C" void FUN_00abec70(void*);
 extern "C" void FUN_00abf2b0();
-extern "C" void FUN_00abf110(void*);
-extern "C" void FUN_00ac0010(void*);
-extern "C" void FUN_00abe9b0();                                // slot-vector iterator++
 extern "C" int  FUN_00b0d010(void*, void*, int);               // live slot count
 extern "C" void* FUN_00b30d70();                               // SP::GetGameTerrainCursor
 extern "C" void FUN_00b0dc60();
@@ -42,6 +38,18 @@ static inline void* g_vfn(void* p, int off) { return *(void**)((char*)g_vt(p) + 
 
 // slot_vector_base<...> method shape: the vector itself is `this` (ECX) and the
 // value to store is the only stack argument (0x00b0e490 calls end with `ret 4`).
+// tVarMap (ordered map embedded in an interaction agent): Lookup finds or inserts the pair node for a key.
+struct VarMapView
+{
+    MapNode* Lookup(const uint32_t* key);          // 0x00ac0010 (ret 4)
+};
+
+// The interaction object queried for the agents it touches.
+struct AgentFinder
+{
+    void FindAgent(uint32_t* outRange, void* agent);   // 0x00abf110 (ret 8)
+};
+
 struct SlotVectorStore
 {
     void FUN_00b0e490(void* src);                  // 0x00b0e490
@@ -277,9 +285,12 @@ bool cRenderQueue::FUN_00b0e610(int host_)
 void cRenderQueue::FUN_00b0e6a0()
 {
     char* self = (char*)this;
-    uint32_t tmp[3] = { 0, 0, 0 };
-    FUN_00b0e250(tmp, self + 0x20);
-    FUN_00b0dec0(tmp, (void*)0, (void*)0);
+    SlotVec_s00b0_e610 tmp;
+    tmp.mpBegin = 0;
+    tmp.mpEnd = 0;
+    tmp.mpCapacity = 0;
+    tmp.swap(self + 0x20);
+    tmp.erase(tmp.mpBegin, tmp.mpEnd);
 
     {   // slot vector at +0x5c
         void* b = *(void**)(self + 0x5c);
@@ -299,11 +310,11 @@ void cRenderQueue::FUN_00b0e6a0()
         *(uint32_t*)(self + 0x8c) = 0x3fffffffu;
         *(uint32_t*)(self + 0x90) = 0x3fffffffu;
     }
-    eastl_list_erase(self + 0x34);            // eastl::list<cRenderJob>::clear()
+    ((RenderJobList*)(self + 0x34))->erase();            // eastl::list<cRenderJob>::clear()
     *(int*)(self + 0x34) = (int)(self + 0x34);
     *(int*)(self + 0x38) = (int)(self + 0x34);
     *(int*)(self + 0x98) = 0;
-    ctor_00afb7a0();
+    tmp.destroy();
 }
 
 // @ 0x00b0e780
@@ -312,7 +323,7 @@ cRenderQueue* cRenderQueue::FUN_00b0e780(int src_)
 {
     char* self = (char*)this;
     uint32_t* src = (uint32_t*)src_;
-    FUN_00abec70(src);
+    ((AgentBlocks*)this)->destroyAgents((int)src);
 
     uint32_t count = (((src[1] - src[0]) >> 2) << 7) + src[5] - 0x7f;
     for (uint32_t i = 0; i < count; ++i)
@@ -409,7 +420,7 @@ int cRenderQueue::FUN_00b0e920()
     uint8_t* begC = vc->mpSlots;
     uint8_t* endC = vc->mpSlotsEnd;
     void* moved = FUN_00b0d1d0(endC, endC, begC);
-    ((void (__thiscall*)(SlotVector*, void*, void*))FUN_00b0cfd0)(vc, moved, vc->mpSlotsEnd);
+    FUN_00b0cfd0(moved, vc->mpSlotsEnd);
     vc->mpSlotsEnd += -8 * (int)((endC - begC) >> 3);
     vc->mBegin = SlotVector::kNil;
     vc->mFreeChain = SlotVector::kNil;
@@ -554,11 +565,10 @@ void cRenderQueue::FUN_00b0eae0(int /*unused*/, int agents_)
                     int32_t v  = (found == header) ? 0 : found->mValue2;
                     int32_t lo = (v <= agents_) ? v : agents_;
                     uint32_t lookup = key;
-                    MapNode* ins = (MapNode*)((void* (__thiscall*)(void*, uint32_t*))FUN_00ac0010)(
-                                       (char*)agent + 0x4c, &lookup);
+                    MapNode* ins = ((VarMapView*)((char*)agent + 0x4c))->Lookup(&lookup);
                     ins->mValue = v - lo;
                 }
-                ((void (__thiscall*)(void*))FUN_00abe9b0)(&iter);
+                iter.increment();
             }
             agent->mTickState = vcall0<int>(agent, 0x18);
         }
@@ -612,7 +622,7 @@ void cRenderQueue::FUN_00b0eae0(int /*unused*/, int agents_)
                     if (prevG3) vcall0<void>(prevG3, 0x4);
                 }
                 uint32_t buf[6] = { 0, 0, 0, 0, 0, 0 };
-                ((void (__thiscall*)(void*, uint32_t*, void*))FUN_00abf110)(y, buf, g2);
+                ((AgentFinder*)y)->FindAgent(buf, g2);
                 if (buf[0] + buf[1] != buf[2] + buf[3])
                     ((FnV44)g_vfn(y, 0x44))(y, buf[0], buf[1], buf[2],
                                             buf[3], buf[4], buf[5]);
@@ -674,7 +684,7 @@ int cRenderQueue::FUN_00b0ee10(int start_)
                     --budget;
                 }
             }
-            ((void (__thiscall*)(void*, int))FUN_00abec70)(&lv, ret);
+            lv.destroyAgents(ret);
             lvIdx  = SlotVector::kNil;
             lvIdx2 = SlotVector::kNil;
         }
@@ -710,14 +720,14 @@ int cRenderQueue::FUN_00b0ee10(int start_)
                 if (itf != 0 && vcall0<char>(itf, 0x58) != 0)
                     vcall1<void, int>(itf, 0x54, 1);
             }
-            ((void (__thiscall*)(void*))FUN_00abe9b0)(&iter);
+            iter.increment();
         }
     }
     else
         ret = -1;
 
     vcall0<void>(FUN_00b30d70(), 0x74);
-    ((void (__thiscall*)(void*, int))FUN_00abec70)(&lv, ret);
+    lv.destroyAgents(ret);
     if (lv.mpBegin)
         destructor_00f47380(lv.mpBegin);
     return ret;

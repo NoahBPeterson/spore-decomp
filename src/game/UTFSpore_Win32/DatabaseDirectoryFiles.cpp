@@ -52,14 +52,10 @@ void* RBTreeIncrement(void* pNode);                                             
 void  RBTreeInsert(void* pNode, void* pParent, void* pAnchor, int nSide);                               // 0x009216a0
 void  RBTreeErase(void* pNode, void* pAnchor);                                                          // 0x00921880
 int   BasicStringCompare(const wchar_t* a0, const wchar_t* a1, const wchar_t* b0, const wchar_t* b1);   // 0x005e9260
-void  WStrAllocateSelf(eastl::string16* pThis, unsigned int nCapacity);                                 // 0x00429760
+void  __fastcall WStrAllocateSelf(eastl::string16* pThis, int unused, unsigned int nCapacity);          // 0x00429760 (this in ecx)
 void  cWStringRangeInitialize(eastl::string16* pThis, const wchar_t* pStr);                             // 0x00579a90
 void  WStrFormat(eastl::string16* pString, const wchar_t* pFormat, ...);                                // 0x0041e050
-void** RbTreeFind(void* pTree, void** ppOut, const void* pKey);                                         // 0x00a21dc0
-void** HoleFind(void* pTree, void** ppOut, const void* pKey);                                           // 0x00e5c780
-void   HoleErase(void* pTree, void* pNode);                                                             // 0x008dae70
 void   HoleInsert(void* pTree, void** ppOut, const void* pKey);                                         // 0x00a17a70
-void   KeyVecPushBack(void* pVector, const EA::ResourceMan::Key* pKey);                                 // 0x004e3e10
 
 static inline void SetObjectVtable(void* pObj, void* pVtbl)
 {
@@ -210,6 +206,9 @@ struct RBTree {
     }
 
     void Find(RBNode** ppOut, const Key* pKey);                            // 0x00a21dc0
+    void HoleFind(void** ppOut, const void* pKey);                         // 0x00e5c780
+    void HoleErase(void** ppOut, RBNode* pNode);                           // 0x008dae70
+    void ExtTreeDoNukeSubtree(RBNode* pNode);                              // 0x008d6be0
     void EraseRecord(void* pArg, RBNode* pNode);                           // 0x008d7200
     void EraseRecordIter(RBNode** ppOut, RBNodeIter it);                   // 0x008d7200
     void InsertValue(RBNode** ppOut, const void* pValue, const void* pKey);// 0x008d7220
@@ -250,9 +249,8 @@ RBNode* RBTreeFindNode(RBTree* pTree, const Key& key);
 void    RBTreeDoInsertValueImpl(RBTree* pTree, RBNode* pNode, bool bLeft, const Key& key, const void* pValue);
 void    RBTreeNukeSubtree(RBTree* pTree, RBNode* pNode);
 RBNode* RBTreeDecrement(RBNode* pNode);                                                          // 0x009215c0
-void    ExtTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                                      // 0x008d6be0
 void    KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                                      // 0x008d6d90
-void    ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0
+void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused); // 0x008d65e0
 void    ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::string16* pKey, bool bLeft); // 0x008d6830
 void    ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, const eastl::string16* pKey); // 0x008d69f0
 
@@ -301,6 +299,13 @@ struct DdfDatabase : public DdfDatabaseBase, public DdfRefCountBase {
         mpVtbl0 = &gVtblDDF0;
         mpVtbl1 = &gVtblDDF1;
     }
+};
+
+struct KeyVec {
+    Key* mpBegin;                                              // +0x00
+    Key* mpEnd;                                                // +0x04
+    Key* mpCap;                                                // +0x08
+    void DoInsertValue(Key* pPosition, const Key& value);      // 0x004e3e10
 };
 
 struct KeyVector_008d7a70 {
@@ -544,7 +549,7 @@ ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
     mKey.mpCapacity = 0;
 
     ptrdiff_t nChars = key.mpEnd - key.mpBegin;
-    WStrAllocateSelf(&mKey, static_cast<unsigned int>(nChars + 1));
+    WStrAllocateSelf(&mKey, 0, static_cast<unsigned int>(nChars + 1));
 
     wchar_t* pDst = mKey.mpBegin;
     memcpy(pDst, key.mpBegin, static_cast<size_t>(nChars) * sizeof(wchar_t));
@@ -558,7 +563,7 @@ ExtPair* ExtPair::Construct(const eastl::string16& key, const uint32_t& value)
 
 // @ 0x008d65e0
 namespace EA { namespace ResourceMan {
-void ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused)
+void __stdcall ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, ListRefNode* pLast, bool bUnused)
 {
     (void)bUnused;
     for (ListRefNode* p = pFirst; p != pLast; p = static_cast<ListRefNode*>(p->mpNext))
@@ -608,9 +613,7 @@ bool DatabaseDirectoryFiles::RemoveRecord(DDFRecord* pRecord)
     mMutex.Lock(kTimeoutNone);
 
     RBNode* pNode = 0;
-    void* pNodePtr = 0;
-    RbTreeFind(&mRecordDataMap, &pNodePtr, pRecord->GetKey());
-    pNode = static_cast<RBNode*>(pNodePtr);
+    mRecordDataMap.Find(&pNode, pRecord->GetKey());
 
     if (pNode != &mRecordDataMap.mAnchor)
     {
@@ -721,14 +724,17 @@ bool HoleSetInsertRemove(HoleSet* pThis, HoleSetEntry* pEntry, bool bAdd)
     if (pEntry != 0)
     {
         void* pNodePtr = 0;
-        HoleFind(&pThis->mMap, &pNodePtr, pEntry);
+        pThis->mMap.HoleFind(&pNodePtr, pEntry);
         RBNode* pNode = static_cast<RBNode*>(pNodePtr);
 
         if (!bAdd)
         {
             if (pNode != &pThis->mMap.mAnchor)
             {
-                HoleErase(&pThis->mMap, pNode);
+                {
+                    void* pEraseOut;
+                    pThis->mMap.HoleErase(&pEraseOut, pNode);
+                }
                 pEntry->Release();
             }
         }
@@ -752,7 +758,7 @@ DDFRecordListData* DDFRecordListData::Construct(const DDFRecordListData* pSrc)
     mName.mpCapacity = 0;
 
     ptrdiff_t nChars = pSrc->mName.mpEnd - pSrc->mName.mpBegin;
-    WStrAllocateSelf(&mName, static_cast<unsigned int>(nChars + 1));
+    WStrAllocateSelf(&mName, 0, static_cast<unsigned int>(nChars + 1));
 
     wchar_t* pDst = mName.mpBegin;
     memcpy(pDst, pSrc->mName.mpBegin, static_cast<size_t>(nChars) * sizeof(wchar_t));
@@ -793,7 +799,18 @@ int DatabaseDirectoryFiles::GetKeyList(void* pKeyVector, KeyFilter* pFilter)
         if (bAccept)
         {
             if (pKeyVector != 0)
-                KeyVecPushBack(pKeyVector, pKey);
+            {
+                KeyVec* pVec = static_cast<KeyVec*>(pKeyVector);
+                if (pVec->mpEnd < pVec->mpCap)
+                {
+                    Key* pSlot = pVec->mpEnd;
+                    pVec->mpEnd = pSlot + 1;
+                    if (pSlot != 0)
+                        new (pSlot) Key(*pKey);
+                }
+                else
+                    pVec->DoInsertValue(pVec->mpEnd, *pKey);
+            }
             ++nCount;
         }
     }
@@ -805,14 +822,14 @@ int DatabaseDirectoryFiles::GetKeyList(void* pKeyVector, KeyFilter* pFilter)
 
 // 0x008d6be0: not byte-exact; the byte-exact version is the lifted one in match/slices/s008d6be0/s008d6be0.cpp
 namespace EA { namespace ResourceMan {
-void ExtTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode)
+void RBTree::ExtTreeDoNukeSubtree(RBNode* pNode)
 {
     while (pNode != 0)
     {
-        ExtTreeDoNukeSubtree(pTree, pNode->mpLeft);
+        ExtTreeDoNukeSubtree(pNode->mpLeft);
         RBNode* pRight = pNode->mpRight;
         FreeString16(&static_cast<ExtRBNode*>(pNode)->mValue.mKey);
-        FreeTreeNode(pTree, pNode, 0x24);
+        FreeTreeNode(this, pNode, 0x24);
         pNode = pRight;
     }
 }
@@ -988,7 +1005,7 @@ bool DatabaseDirectoryFiles::ReadExtensionToTypeMapFile()
 
                         if (!bMapCleared)
                         {
-                            ExtTreeDoNukeSubtree(&mExtensionToTypeMap, mExtensionToTypeMap.mAnchor.mpParent);
+                            mExtensionToTypeMap.ExtTreeDoNukeSubtree(mExtensionToTypeMap.mAnchor.mpParent);
                             RBNode* pAnchor = &mExtensionToTypeMap.mAnchor;
                             pAnchor->mpLeft = pAnchor;
                             pAnchor->mpRight = pAnchor;

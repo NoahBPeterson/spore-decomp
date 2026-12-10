@@ -249,37 +249,50 @@ void vecV4::push_back(const V4* value)
 struct IPropertySource {
     virtual bool f00(); virtual bool f04(); virtual bool f08(); virtual bool f0c();
     virtual bool f10(); virtual bool f14(); virtual bool f18(); virtual bool f1c();
-    virtual bool f20(); virtual bool GetProperty(void* pOut, unsigned int key) = 0;  // slot 9 (0x24)
+    virtual bool f20(); virtual bool GetProperty(unsigned int key, void* pOut) = 0;  // slot 9 (0x24)
 };
+struct InfoElem { char data[12]; };
 struct TInfo {
-    char pad[0x10];
+    InfoElem* mpData;        // +0x00
+    unsigned int mUnk4;      // +0x04
+    unsigned int mCount;     // +0x08
+    unsigned int mUnkC;      // +0x0c
     unsigned short mFlags;   // +0x10
     unsigned short mKind;    // +0x12
 };
-void  CopyInfoRaw(TInfo* dst, unsigned int n);             // 0x004548d0
-TInfo* DoCopyInfo(TInfo* first, TInfo* last, TInfo* dest); // 0x00b84c80
+struct InfoVec {
+    InfoElem* mpBegin;       // +0x00
+    InfoElem* mpEnd;         // +0x04
+    InfoElem* mpCap;         // +0x08
+    void Resize(unsigned int n);   // 0x004548d0
+};
+InfoElem* DoCopyInfo(InfoElem* first, InfoElem* last, InfoElem* dest); // 0x00b84c80
 
 // @ 0x00f34d40
-bool CopySelectedInfo(IPropertySource* src, TInfo** pOut, unsigned int arg2, unsigned int arg3)
+bool CopySelectedInfo(IPropertySource* src, unsigned int key, unsigned short kind, InfoVec* out)
 {
     if (!src)
         return false;
-    if (!src->GetProperty(pOut, arg3))
+    TInfo* info;
+    if (!src->GetProperty(key, &info))
         return false;
-    TInfo* info = *pOut;
-    if (info->mKind != (unsigned short)arg3)
+    if (info->mKind != kind)
         return false;
-    if ((info->mFlags & 0x10) == 0)
+    unsigned short flags = info->mFlags;
+    if ((flags & 0x10) == 0)
         return false;
 
     unsigned int n;
-    if ((info->mFlags & 0x30) != 0)
-        n = arg2;
-    else
-        n = (arg3 != 0);
-    TInfo* srcPtr = ((info->mFlags & 0x30) != 0) ? info : (n ? info : 0);
-    CopyInfoRaw(srcPtr, n);
-    DoCopyInfo(srcPtr, srcPtr + n * 1, srcPtr);
+    InfoElem* data;
+    if ((flags & 0x30) != 0) {
+        n = info->mCount;
+        data = info->mpData;
+    } else {
+        n = (kind != 0);
+        data = kind ? (InfoElem*)info : 0;
+    }
+    out->Resize(n);
+    DoCopyInfo(data, data + n, out->mpBegin);
     return true;
 }
 
@@ -290,7 +303,14 @@ void* PlanetModel();                    // 0x00b3d350
 void* TerraformingManager();            // 0x00b3d430
 void* NounManager();                    // 0x00b3d300
 void  LayoutChanged(vecT38* v);         // 0x00bbd6c0
-void  RemoveNoun(void* mgr, void* noun); // 0x00b225d0
+struct cNounMgrStub {
+    void RemoveNoun(void* noun);   // 0x00b225d0
+};
+
+struct NounEntry {
+    void* mpNoun;      // +0x00
+    char* mpDef;       // +0x04
+};
 
 struct CLayoutObj {
     char pad0[0x160];
@@ -302,7 +322,7 @@ struct CLayoutObj {
     V4* mV4begin;                // +0x19c
     V4* mV4end;                  // +0x1a0
     char pad2[0x1b0 - 0x1a4];
-    void* mpNoun;                // +0x1b0
+    NounEntry* mpNoun;           // +0x1b0
     unsigned int mIdx;           // +0x1b4
     unsigned char mFlag;         // +0x1b8
     void Rebuild();              // 0x00f34660
@@ -331,8 +351,8 @@ void CLayoutObj::Remove()
     if (!mpNoun)
         return;
     if (mFlag) {
-        RemoveNoun(NounManager(), mpNoun);
-        if (*(unsigned char*)(*(int*)((int)mpNoun + 4) + 0x68) == 0) {
+        ((cNounMgrStub*)NounManager())->RemoveNoun(mpNoun->mpNoun);
+        if ((unsigned char)mpNoun->mpDef[0x68] == 0) {
             vecV4* pv = (vecV4*)((char*)this + 0x19c);
             pv->erase(mV4begin + mIdx);
         } else {

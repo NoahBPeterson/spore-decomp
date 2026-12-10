@@ -39,7 +39,8 @@ typedef int32_t  i32;
 // ---- external helpers (named FUN_<va> so difftest resolves relocations by hex) ------------
 void* FUN_00b3d300();                 // 0x00b3d300  SP::NounManager
 void* FUN_00b3d2c0(u32 a);                  // 0x00b3d2c0  SP::RelationshipManager
-void* FUN_00b3d350(u32 a);                  // 0x00b3d350  SP::PlanetModel
+struct ThPlan;
+ThPlan* FUN_00b3d350();                     // 0x00b3d350  SP::PlanetModel (returns the global; takes no arguments)
 void* FUN_00b3d4a0();                       // 0x00b3d4a0  CommManager
 void* FUN_00b3d390(u32* a, void* b);        // 0x00b3d390  vector<AutoRefCount<cPropertyList>>::erase
 int   FUN_00b1f9d0();                       // 0x00b1f9d0  GetPlayerEmpireOrMinus1
@@ -60,8 +61,11 @@ struct ThTimer {                            // SP::cGonzagoTimer (0x20 bytes)
 void  FUN_0093a780(void* stream, int a, int b, int c);  // 0x0093a780  EA::IO::ReadInt32
 int   FUN_00bd8b80(void* self);             // 0x00bd8b80  entity float getter
 float FUN_00bfde50(void* self, u8 phase);   // 0x00bfde50  cCommunity::ReadPhase
-int   FUN_00b88590(void* self, u32 a);      // 0x00b88590  cPlanetModel::GetContinent
-int   FUN_00b7e3e0(void* self, u32 a);      // 0x00b7e3e0  cPlanetModel continent-owner test
+struct ThPlan {
+  int GetContinent(u32 a);                  // 0x00b88590 thiscall ret 4
+  int FUN_00b7e3e0(u32 a);                  // 0x00b7e3e0 thiscall ret 4: continent-owner test
+  uint8_t pad[0x64]; int f64;
+};
 void  FUN_00caa610(void* self, int a);      // 0x00caa610  cVehicle::DisbandUnit
 void  FUN_00cfe7a0(int a, int b);           // 0x00cfe7a0
 void* FUN_00ce6950(void* self, u32 a, u32 b, int c);  // 0x00ce6950  cStarRecordRef::GetCommContext
@@ -79,7 +83,7 @@ void  FUN_00bf40d0(void* self, int n);      // 0x00bf40d0
 
 // thiscall helper structs (member names carry the VA so difftest maps them)
 struct ThNounMgr {
-  void  GetGameDataVector(void* out, void* a, void* b, void* c, void* d, u32 tag);  // 0xb21340
+  int*  GetGameDataVector(void* a, void* b, void* c, void* d, u32 tag);  // 0xb21340 thiscall ret 0x14, returns the vector
   void* GetPlayerCivilization();            // 0xb25fb0
   void* FUN_00f67d90();                     // 0xf67d90 GetCurrentTerrainSphere
 };
@@ -156,7 +160,7 @@ float AI::FUN_00bf6cb0(int param_2) {
   {
     void* nm = FUN_00b3d300();
     int iVar0;
-    ((ThNounMgr*)nm)->GetGameDataVector(&iVar0, (void*)0xcd7d10, (void*)0xd3d420,
+    iVar0 = (int)((ThNounMgr*)nm)->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
                                          (void*)0xacdff0, (void*)0xb1e500, 0x18c43e8);
     iVar2 = iVar0;
   }
@@ -220,7 +224,7 @@ float AI::FUN_00bf6fa0(u8 param_2) {
   int iv;
   {
     void* nm = FUN_00b3d300();
-    ((ThNounMgr*)nm)->GetGameDataVector(&iv, (void*)0xcd7d10, (void*)0xd3d420,
+    iv = (int)((ThNounMgr*)nm)->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
                                          (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
   }
   void** cur = *(void***)(iv + 4);
@@ -253,20 +257,18 @@ u8 AI::FUN_00bf70b0(u32 param_2) {
   int iv;
   {
     void* nm = FUN_00b3d300();
-    ((ThNounMgr*)nm)->GetGameDataVector(&iv, (void*)0xcd7d10, (void*)0xd3d420,
+    iv = (int)((ThNounMgr*)nm)->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
                                          (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
   }
   void** cur = *(void***)(iv + 4);
   void** end = *(void***)(iv + 8);
-  void* pm = FUN_00b3d350(param_2);
-  int cont = FUN_00b88590(pm, param_2);
+  int cont = FUN_00b3d350()->GetContinent(param_2);
   while (cur != end) {
     void* c = *cur;
     void* noun = ((Community*)c)->GetNoun();
     if (noun != this) {
       u32 uVar5 = ((int(__thiscall*)(void*))(*(void***)PS(c, 0x34))[0x2c / 4])(PS(c, 0x34));
-      void* pm2 = FUN_00b3d350(uVar5);
-      if ((int)FUN_00b88590(pm2, uVar5) == cont) return 1;
+      if (FUN_00b3d350()->GetContinent(uVar5) == cont) return 1;
     }
     ++cur;
   }
@@ -279,7 +281,7 @@ int AI::FUN_00bf7150() {
   int iv;
   {
     void* nm = FUN_00b3d300();
-    ((ThNounMgr*)nm)->GetGameDataVector(&iv, (void*)0xcd7d10, (void*)0xd3d420,
+    iv = (int)((ThNounMgr*)nm)->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
                                          (void*)0xae5ea0, (void*)0xb1e500, 0x403df5c);
   }
   void** cur = *(void***)(iv + 4);
@@ -369,13 +371,11 @@ void AI::FUN_00bf7390() {
           if (PI(sp, 0x10) != 7) {
             void* sub = PS(veh, 0x34);
             u32 u = ((int(__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
-            void* pm = FUN_00b3d350(u);
-            if (FUN_00b7e3e0(pm, u) == 0) {
+            if (FUN_00b3d350()->FUN_00b7e3e0(u) == 0) {
               u32 u2 = ((int(__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
-              void* pm2 = FUN_00b3d350(u2);
-              int cont = FUN_00b88590(pm2, u2);
-              void* pm3 = FUN_00b3d350(0);
-              if (PB((void*)((char*)0 + cont + PI(pm3, 0x64)), 0) != 0) {
+              int cont = FUN_00b3d350()->GetContinent(u2);
+              ThPlan* pm3 = FUN_00b3d350();
+              if (PB((void*)((char*)0 + cont + pm3->f64), 0) != 0) {
                 u32 u3 = ((int(__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);
                 if (FUN_00bf5720(u3) == 0) {
                   u32 u4 = ((int(__thiscall*)(void*))(*(void***)sub)[0x2c / 4])(sub);

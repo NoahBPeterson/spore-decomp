@@ -68,8 +68,8 @@ extern float  gD_1486110;         // 0x01486110
 extern "C" int   __cdecl       FUN_00e84470();                        // 0x00e84470 (returns char)
 extern "C" int   __cdecl       FUN_00e50730();                        // 0x00e50730 (config)
 extern "C" void* __cdecl       LayerCatalog_ApplyA(void* out);        // 0x00e4ce40
-extern "C" void  __cdecl       FUN_00743b50(void* out);               // 0x00743b50
-extern "C" void  __cdecl       FUN_00e82130(void* p);                 // 0x00e82130
+extern "C" void  __fastcall     FUN_00743b50(void* self);              // 0x00743b50
+extern "C" void  __fastcall     FUN_00e82130(void* self);                // 0x00e82130
 extern "C" void* __cdecl       QuaternionFromFacingAndUp(void* out, float* facing, float* up); // 0x0069b600
 extern "C" void* __cdecl       Matrix3FromFacingAndUp(void* out, float* facing, float* up);    // 0x0069b440
 extern "C" unsigned __cdecl    FUN_00e87200(int handle, float* a, float* b, void* c, unsigned d, float e); // 0x00e87200
@@ -242,17 +242,17 @@ void FUN_00e5b790(float param)
     int lvl = *(int*)((char*)LayerCatalog_ApplyA(tmp) + 0xd4);
     FUN_00e82130(tmp);
 
+    bool run = true;
     if (lvl >= 0) {
         if (lvl <= 1) {
-            if (FUN_00e50730() != 0) goto LAB;
-            if (*(char*)(gCellUI + 0x24) != 0) goto LAB;
-        } else {
-            if (lvl != 2) goto LAB;
-            if (FUN_00e50730() != 0) goto LAB;
+            if (FUN_00e50730() == 0 && *(char*)(gCellUI + 0x24) == 0)
+                run = *(char*)(gCellUI + 0x26) != 0;
+        } else if (lvl == 2) {
+            if (FUN_00e50730() == 0)
+                run = *(char*)(gCellUI + 0x26) != 0;
         }
-        if (*(char*)(gCellUI + 0x26) == 0) return;
     }
-LAB:
+    if (!run) return;
     {
         cViewer* cam = SP_App()->GetViewer();
         float V[3], U[3];

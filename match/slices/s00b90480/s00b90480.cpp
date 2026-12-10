@@ -24,8 +24,6 @@ __forceinline int CeilToInt(float f)
 
 // ---- external helpers -------------------------------------------------------
 void* FUN_00401090();                                               // species manager getter
-void  FUN_004cea40(char* buf, int n, int* ctx);
-int   GetMatchingPlantProfiles(void* mgr, void** out, int n, unsigned id);
 void  FUN_00b900a0(int);
 void  operator_delete__(void*);
 int   WrapCubeFace(unsigned face, int* a, int* b, int* c, int d, int e);
@@ -33,7 +31,6 @@ double RandomDoubleUniform(void* rng);                              // 0x00ac?? 
 struct cRandomGlobal {
     double RandomDouble();          // 0x009360d0 (thiscall, ecx = &state)
 };
-char  FUN_00ac0730(int a, const int* b);
 void* PlanetModel();                                                // 0x00b3d350
 struct PlanetModelObj {
     int GetContinent(const void* dir);   // 0x00b88590 (thiscall, ret 4)
@@ -119,20 +116,22 @@ void FUN_00b90560(int param_1, int param_2, int param_3)
         uVar5 = 0xbcd73e89;
     void* pcVar3 = FUN_00401090();
     char local_400[1024];
-    char* local_418 = local_400;
-    int local_41c = 0;
-    char* local_414 = local_418;
+    void* zeroValue = 0;
+    VecInsert vec;
+    vec.begin = local_400;
+    vec.end = local_400;
+    vec.cap = local_400 + sizeof(local_400);
     if (param_3 == 0) {
         VectorBoolDoInsert(local_400, local_400, 0);
-        local_414 = local_414 + ((int)(local_400 + -(int)local_400) >> 2) * -4;
+        vec.end = (char*)vec.end + ((int)(local_400 + -(int)local_400) >> 2) * -4;
     } else {
-        FUN_004cea40(local_400, param_3, &local_41c);
+        vec.DoInsertValues(local_400, param_3, &zeroValue);
     }
-    int iVar4 = GetMatchingPlantProfiles(pcVar3, (void**)&local_418, param_3, uVar5);
+    int iVar4 = ((SpeciesMgr*)pcVar3)->GetMatchingPlantProfiles(&vec, param_3, uVar5);
     int iVar6 = 0;
     if (0 < iVar4) {
         do {
-            int iVar1 = *(int*)(local_418 + iVar6 * 4);
+            int iVar1 = *(int*)((char*)vec.begin + iVar6 * 4);
             int* puVar2 = *(int**)(param_2 + 4);
             if (puVar2 < *(int**)(param_2 + 8)) {
                 *(int**)(param_2 + 4) = puVar2 + 3;
@@ -147,8 +146,8 @@ void FUN_00b90560(int param_1, int param_2, int param_3)
             iVar6 = iVar6 + 1;
         } while (iVar6 < iVar4);
     }
-    if ((local_418 != 0) && (*(int*)(local_418 - 4) != 0))
-        operator_delete__(local_418);
+    if ((vec.begin != 0) && (*(int*)((char*)vec.begin - 4) != 0))
+        operator_delete__(vec.begin);
 }
 
 // @ 0x00b906a0
@@ -348,13 +347,19 @@ void FUN_00b90a40(int** param_1, int** param_2, char (*param_3)(int*, int*))
     }
 }
 
+// the pass-by-value center point (three floats on the stack) is the comparator's `this`
+struct DistanceCompare {
+    float x, y, z;
+    char FUN_00ac0730(int a, const int* b);   // 0x00ac0730 (thiscall, ret 8)
+};
+
 // @ 0x00b90b10
-void FUN_00b90b10(int param_1, int param_2, int param_3, int* param_4)
+void FUN_00b90b10(int param_1, int param_2, int param_3, int* param_4, DistanceCompare center)
 {
     int iVar3;
     while (iVar3 = param_3, param_2 < iVar3) {
         param_3 = (iVar3 + -1) >> 1;
-        char cVar4 = FUN_00ac0730(*(int*)(param_1 + param_3 * 4), param_4);
+        char cVar4 = center.FUN_00ac0730(*(int*)(param_1 + param_3 * 4), param_4);
         if (cVar4 == '\0')
             break;
         int* piVar1 = *(int**)(param_1 + iVar3 * 4);

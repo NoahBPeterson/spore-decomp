@@ -53,7 +53,7 @@ struct Dtor { void FUN_00453460(); };
 
 char __cdecl FUN_00b64a60(u32,u32,u32,u32,void*,void*,u32);
 void __cdecl FUN_010edf70(void*,void*,void*,u32);
-u32  __cdecl FUN_010c1fe0(u32,u32,u32,void*,float);
+struct HkConvexShapeOps { u32 FUN_010c1fe0(u32,u32,u32,void*,float); };   // 0x010c1fe0 hkConvexVerticesShape ctor-like (this = new memory)
 void __cdecl FUN_00b65710(float* out, float* in);
 
 typedef void* (__stdcall *TlsGetValueFn)(u32);
@@ -113,7 +113,7 @@ u32 __cdecl FUN_00b653d0(u32 p1, u32 p2, u32 p3, float* p4, u32 p5)
         vec[0] = *(float*)&local_64;
         vec[1] = *(float*)((char*)&local_64 + 4);
         vec[2] = *(float*)((char*)&local_64 + 8);
-        u32 shape = FUN_010c1fe0(local_70, local_6c, local_68, vec, ftmp);
+        u32 shape = ((HkConvexShapeOps*)mem)->FUN_010c1fe0(local_70, local_6c, local_68, vec, ftmp);
         u32 eax = shape;
         u = local_5c;
 

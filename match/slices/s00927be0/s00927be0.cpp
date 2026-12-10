@@ -31,7 +31,7 @@ static inline bool FenceOK(uint32_t fence, uint32_t rev, Chunk* p, uint32_t sz)
     return fence <= sz + (uint32_t)p;
 }
 
-struct cLocalLightInfo {
+struct cSPMemPool {
     uint8_t  pad00[4];
     uint32_t maxFast;                // +0x04 (bit 0 = fast chunks present)
     uint8_t  pad08[0x430 - 8];
@@ -50,7 +50,7 @@ struct cLocalLightInfo {
     int      mmapMaxAllowed;         // +0x490
     uint32_t mmapThreshold;          // +0x494
     uint8_t  pad498[0x4ac - 0x498];
-    bool (__cdecl* failFn)(cLocalLightInfo*, uint32_t, uint32_t, void*);   // +0x4ac
+    bool (__cdecl* failFn)(cSPMemPool*, uint32_t, uint32_t, void*);   // +0x4ac
     void*    failCtx;                // +0x4b0
     uint32_t maxFailCount;           // +0x4b4
     uint8_t  pad4b8[0x4e4 - 0x4b8];
@@ -80,10 +80,10 @@ extern "C" uint32_t __cdecl FUN_009267a0(uint32_t req);   // 0x009267a0
 extern "C" uint32_t __cdecl FUN_009267f0(uint32_t size);  // 0x009267f0 (bin index of a large size)
 void* __cdecl memcpy(void* dst, const void* src, unsigned count);      // 0x011e0744
 
-extern cLocalLightInfo* g_pool;   // 0x016c8b44
+extern cSPMemPool* g_pool;   // 0x016c8b44
 
 // @ 0x009289f0
-void* cLocalLightInfo::LockedAlloc(int a1, int a2, int a3, int a4, int a5, int a6)
+void* cSPMemPool::LockedAlloc(int a1, int a2, int a3, int a4, int a5, int a6)
 {
     CriSec* cs = mCS;
     if (cs != 0) {
@@ -99,7 +99,7 @@ void* cLocalLightInfo::LockedAlloc(int a1, int a2, int a3, int a4, int a5, int a
 }
 
 // @ 0x00928a30
-void* cLocalLightInfo::LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
+void* cSPMemPool::LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
 {
     CriSec* cs = mCS;
     if (cs != 0) {
@@ -115,7 +115,7 @@ void* cLocalLightInfo::LockedAligned(int a1, int a2, int a3, int a4, int a5, int
 }
 
 // @ 0x00928a80
-void* cLocalLightInfo::LockedRealloc(int a1, int a2, int a3)
+void* cSPMemPool::LockedRealloc(int a1, int a2, int a3)
 {
     CriSec* cs = mCS;
     if (cs != 0) {
@@ -144,7 +144,7 @@ void* __cdecl Pool_AllocGlobal(unsigned size, unsigned* out)
 
 // ---------------------------------------------------------------- approximate cores
 // @ 0x00927be0  SP::cSPMemPool::MallocCore (EA::Allocator::GeneralAllocator::MallocInternal)
-void* cLocalLightInfo::AllocCore(uint32_t req, uint32_t flags)
+void* cSPMemPool::AllocCore(uint32_t req, uint32_t flags)
 {
     uint32_t idx = 0;
     uint32_t retries = 0;
@@ -463,7 +463,7 @@ void* cLocalLightInfo::AllocCore(uint32_t req, uint32_t flags)
 }
 
 // @ 0x009282e0  pool aligned-alloc core (dlmalloc memalign with offset/flags)
-void* cLocalLightInfo::AlignedAllocCore(uint32_t nBytes, uint32_t alignment, uint32_t offset, uint32_t flags)
+void* cSPMemPool::AlignedAllocCore(uint32_t nBytes, uint32_t alignment, uint32_t offset, uint32_t flags)
 {
     if (alignment <= 8 && offset == 0 && (flags & 0x400) == 0)
         return AllocCore(nBytes, flags);
@@ -622,7 +622,7 @@ void* cLocalLightInfo::AlignedAllocCore(uint32_t nBytes, uint32_t alignment, uin
 }
 
 // @ 0x00928730  pool realloc core (dlmalloc realloc)
-void* cLocalLightInfo::ReallocCore(void* p, int sz, int a3)
+void* cSPMemPool::ReallocCore(void* p, int sz, int a3)
 {
     if (p == 0)
         return AllocCore((uint32_t)sz, (uint32_t)a3);

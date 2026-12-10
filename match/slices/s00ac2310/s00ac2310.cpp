@@ -27,6 +27,8 @@ struct ModelHolder {
     int* mCells;                        // 0x4c
     float GetWaterHeight();             // 0x00b7e390
     float GetWaterHeight2();            // 0x00b7e4d0
+    float VecLength(const struct Vec3Plain* v);                          // 0x00b830b0 (ret 4)
+    struct Vec3Plain* ProjectPoint(struct Vec3Plain* out, const struct Vec3Plain* in);   // 0x00b81630 (ret 8)
 };
 
 extern ModelHolder* __cdecl PlanetModel();                  // 0x00b3d350
@@ -54,9 +56,7 @@ static inline int CodeV(uint c)    { return (int)((c >> 8) & 0xff); }
 // fraction v within the cell
 extern void __cdecl SampleSurfaceNormal(int face, int u, int v, float* out);   // 0x00ac1510
 
-extern float __cdecl VecLength(const Vec3Plain* v);                          // 0x00b830b0
 extern float __cdecl Distance3(const Vec3Plain* a, const Vec3Plain* b);      // 0x00ac1b30
-extern Vec3Plain* __cdecl ProjectPoint(Vec3Plain* out, const Vec3Plain* in); // 0x00b81630 (thiscall, ret 8)
 extern float __cdecl FUN_00c9eb60();                                        // 0x00c9eb60
 
 // ---- globals ------------------------------------------------------------------
@@ -154,7 +154,7 @@ float __cdecl SurfaceDistanceByPos(const Vec3Plain* v, uint code)
     float hi = model->mHeightScale;
     float ha = (float)((short)cb - 0x8000) * hi * gCellFrac + model->mHalf;
 
-    float len = VecLength(v);
+    float len = holder->VecLength(v);
     float nx = (v->x / len) * len;
     float ny = (v->y / len) * len;
     float nz = (v->z / len) * len;
@@ -332,9 +332,9 @@ float __cdecl SurfaceSampleDistance2(uint a, uint b)
     if (d != gMaxValue) {
         float pa[4], pb[4];
         SampleSurfaceNormal(CodeFace(a), CodeU(a), CodeV(a), pa);
-        ProjectPoint((Vec3Plain*)pa, (const Vec3Plain*)pa);
+        PlanetModel()->ProjectPoint((Vec3Plain*)pa, (const Vec3Plain*)pa);
         SampleSurfaceNormal(CodeFace(b), CodeU(b), CodeV(b), pb);
-        ProjectPoint((Vec3Plain*)pb, (const Vec3Plain*)pb);
+        PlanetModel()->ProjectPoint((Vec3Plain*)pb, (const Vec3Plain*)pb);
         float r = Distance3((const Vec3Plain*)pa, (const Vec3Plain*)pb);
         if (r != 0.0f)
             return r;

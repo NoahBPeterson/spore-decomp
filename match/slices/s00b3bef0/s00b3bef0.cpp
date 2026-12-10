@@ -559,6 +559,7 @@ struct PlanetModelObj {
     uint8_t pad00[0x24];
     ModelMgr* mgr;          // +0x24
     bool Active();          // 0x00b7ec40
+    void Fn_b81630(Vec3* dst, const Vec3* src);   // 0x00b81630 ProjectToWaterSurface
 };
 
 struct ModeState {
@@ -637,7 +638,6 @@ void __cdecl Fn_b36820();                                            // 0x00b368
 void __cdecl Fn_b34280();                                            // 0x00b34280
 void __cdecl Fn_b34380(Effect* e, float t);                          // 0x00b34380
 int __cdecl Fn_b33e80(GD2* gd);                                      // 0x00b33e80
-void __cdecl Fn_b81630(Vec3* dst, Vec3* src);                        // 0x00b81630
 void __cdecl Fn_b370f0(void** first, void** stop, void** last, uint32_t count); // 0x00b370f0
 
 struct InlineBuf {
@@ -727,7 +727,7 @@ void FrameVis::Update(uint32_t param2, uint32_t param3)
             if (world) {
                 world->AddRef();
                 Vec3 camCopy;
-                Fn_b81630(&camCopy, &g_0167ea30);
+                pm->Fn_b81630(&camCopy, &g_0167ea30);
                 Filter filter;
                 memset(&filter, 0, sizeof(filter));
                 bool ok = world->Query(&camCopy, radius, (PtrVec*)&nearby, &filter);

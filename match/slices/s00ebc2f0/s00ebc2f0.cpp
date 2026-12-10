@@ -119,9 +119,9 @@ struct PlanetModel {
 PlanetModel* GetPlanetModel();                      // 0x00b3d350
 
 struct TerraformingManager {
-    int GetState();                                 // 0x00bbc670
+    int GetState(PlanetRecord* planet);             // 0x00bbc670 (ret 4)
 };
-TerraformingManager* GetTerraformingManager(PlanetRecord* planet);   // 0x00b3d430
+TerraformingManager* GetTerraformingManager();   // 0x00b3d430 (takes no arguments)
 
 struct EffectDef {                       // 0x54 bytes (names shared with slice s00ebdc20)
     unsigned      pad00;
@@ -220,8 +220,7 @@ struct FeedbackEventMap {
 
     FeedbackNode* End() { return (FeedbackNode*)&mAnchor; }
     void Find(FeedbackNode** out, const unsigned* key);                   // 0x00e5c780
-    AutoRefCount<cFeedbackEvent>* Insert(const unsigned* key,
-                                         const AutoRefCount<cFeedbackEvent>* value);  // 0x00dd85c0
+    AutoRefCount<cFeedbackEvent>* GetOrInsert(const unsigned* key);       // 0x00dd85c0 (map operator[], ret 4)
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -285,7 +284,7 @@ void Effects::PostUpdate(Mover* mover, float dt)
 {
     // No effects while the planet is being terraformed.
     PlanetRecord* planet = GetActivePlanetRecord();
-    if (GetTerraformingManager(planet)->GetState() != 0)
+    if (GetTerraformingManager()->GetState(planet) != 0)
         return;
 
     ILocomotive* loco = (ILocomotive*)((char*)mover + 0x34);
@@ -376,7 +375,7 @@ void Effects::PostUpdate(Mover* mover, float dt)
 
             if (mgr->PlayEffect(id, 0, &created.mpObject))
             {
-                AutoRefCount<cFeedbackEvent>* slot = mEvents.Insert(&key, &created);
+                AutoRefCount<cFeedbackEvent>* slot = mEvents.GetOrInsert(&key);
                 *slot = created;
             }
 
@@ -759,7 +758,7 @@ void Effects::CreateToolEffect(ICombatant* target, float scale)
 
                 if (effects->PlayEffect((unsigned)ctx.mpKeyInstance, 0, &created.mpObject))
                 {
-                    AutoRefCount<cFeedbackEvent>* slot = mEvents.Insert(&ctx.mKey, &created);
+                    AutoRefCount<cFeedbackEvent>* slot = mEvents.GetOrInsert(&ctx.mKey);
                     *slot = created;
                 }
 

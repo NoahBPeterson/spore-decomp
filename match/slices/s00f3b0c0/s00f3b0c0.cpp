@@ -145,11 +145,14 @@ int FUN_00552300(int);
 char SP_EditorUtils_GetCreatorType(int);
 int FUN_00d539d0();
 void*         FUN_00b3d300(int a, int b);
-void FUN_00b225d0();
+struct CNounMgr {
+    void RemoveNoun(void* noun);    // 0x00b225d0
+    int* GetItemID();               // 0x00b1f9c0
+};
 int  FUN_00b18e00(int);
 
 struct CPlanet {
-    int f4df550();                                      // 0x004df550
+    int f4df550(const void* key);                           // 0x004df550
 };
 struct CPlanetModel {
     void  f81780(float* pos, float x, float a, float b); // 0x00b81780
@@ -172,7 +175,7 @@ struct CPlacement {
     char  pad1[0x220 - 0x20a];
     float f220;         // +0x220
 };
-CPlanet*      FUN_00401090(void* self);
+CPlanet*      FUN_00401090();
 CPlanetModel* FUN_00b3d350();
 void*         FUN_00b3d300(int a, int b);
 int           FUN_00c099e0(float* out, int thing, int one, int u);
@@ -309,8 +312,7 @@ void cSim::FUN_00f3b990() {
     if (iVar2 == 0) return;
     int* pi = *(int**)(iVar2 + 0x54);
     if (pi == 0) return;
-    FUN_00b3d300(0, 0);
-    FUN_00b225d0();
+    ((CNounMgr*)FUN_00b3d300(0, 0))->RemoveNoun(pi);
     pi = *(int**)(iVar2 + 0x54);
     if (pi != 0) {
         *(int*)(iVar2 + 0x54) = 0;
@@ -476,11 +478,10 @@ void cSim::FUN_00f3bce0(int idx, int* v) {
 // @ 0x00f3b710
 // ---------------------------------------------------------------------------
 int FUN_00b3d300_cm();
-void FUN_00b225d0_cm();
 
 void FUN_00f3b710(int* key) {
     if (g_pGlobalUI->fcc == 1) return;
-    int* items = (int*)FUN_00b3d300_cm();
+    int* items = ((CNounMgr*)FUN_00b3d300_cm())->GetItemID();
     int* begin = (int*)items[0];
     int* end = (int*)items[1];
     for (int* it = begin; it != end; ++it) {
@@ -492,7 +493,7 @@ void FUN_00f3b710(int* key) {
         int* v = (int*)(inner + 0x504);
         if (v[0] == key[0] && v[1] == key[1] && v[2] == key[2]) {
             FUN_00d539d0();
-            FUN_00b225d0_cm();
+            ((CNounMgr*)FUN_00b3d300_cm())->RemoveNoun(p);
             ((IRefObj*)p)->v04();
             return;
         }
@@ -637,8 +638,8 @@ void KeepFUN_00f3b520(cSim* self, float* out) { *out = FUN_00f3b520(self); }
 int cSim::FUN_00f3b5e0(float x)
 {
     if (g_pGlobalUI->fcc == 1) return 0;
-    CPlanet* planet = FUN_00401090(this);
-    int thing = planet->f4df550();
+    CPlanet* planet = FUN_00401090();
+    int thing = planet->f4df550(this);
     if (thing == 0) return 0;
 
     float pos[3];

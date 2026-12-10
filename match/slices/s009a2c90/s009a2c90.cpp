@@ -453,7 +453,7 @@ __declspec(noinline) int* S9a3820::f(int* out, unsigned* key) {
 // element-range helpers used by the vector insert
 // ---------------------------------------------------------------------------
 struct S9a17d0 {
-  void f(int);                                                   // 0x9a17d0
+  void FUN_009a17d0(int);                                        // 0x009a17d0
 };                                  // copy-construct element
 extern int  FUN_009a1920(int, int, int);   // 0x9a1920 copy-construct [first,last) at dest
 extern void FUN_009a1960(int, int);        // 0x9a1960 destroy [first,last)
@@ -494,7 +494,7 @@ __declspec(noinline) void S9a2d50::f(int position, int n_, int value) {
     base[2] = (int)(buf + want * 0x1f0);
   } else if (n != 0) {
     SAnimElem tmp;
-    ((S9a17d0*)&tmp)->f(value);
+    ((S9a17d0*)&tmp)->FUN_009a17d0(value);
     char* oldEnd = (char*)base[1];
     int have = (base[1] - position) / 0x1f0;
     char* dst;

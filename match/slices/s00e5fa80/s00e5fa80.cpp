@@ -31,7 +31,9 @@ extern float gDirA[3];                 // 0x015a7c40
 extern float gRotDir[3];               // 0x015a7c28
 
 // ---------------------------------------------------------------- helpers
-int   FUN_00e5fa00(void* self, int kind, void* out);   // 0x00e5fa00 (custom eax ABI)
+// 0x00e5fa00 SP::sBlockExtentFill: retail takes `a` in ecx and `b` in eax (compiler-chosen registers; the level is
+// a + b), then pushes `flags` and `out` (ret 8).
+int   FUN_00e5fa00(int a, int b, int flags, void* out);
 float* FUN_00e5eb20(void* out, int cell);              // 0x00e5eb20
 void  FUN_00e5aab0(float* out, int id);                // 0x00e5aab0
 char  FUN_00e5aae0(float* out);                        // 0x00e5aae0 (out in ESI)
@@ -45,23 +47,23 @@ void  FUN_00e53460();                                  // 0x00e53460
 int FUN_00e5fa80(void* self, float* out)
 {
     int n = 0;
-    int a = FUN_00e5fa00(self, 2, 0);
+    int a = FUN_00e5fa00((int)self, 2, 0, out + n * 5);
     n += a;
-    int b = FUN_00e5fa00(self, 1, out + n * 5);
+    int b = FUN_00e5fa00((int)self, 1, 0, out + n * 5);
     n += b;
-    int c = FUN_00e5fa00(self, 0, out + n * 5);
+    int c = FUN_00e5fa00((int)self, 0, 0, out + n * 5);
     n += c;
-    int d = FUN_00e5fa00(self, -1, out + n * 5);
+    int d = FUN_00e5fa00((int)self, -1, 0, out + n * 5);
     n += d;
-    int e1 = FUN_00e5fa00(self, 4, out + n * 5);
+    int e1 = FUN_00e5fa00((int)self, 4, 1, out + n * 5);
     n += e1;
-    int e2 = FUN_00e5fa00(self, 3, out + n * 5);
+    int e2 = FUN_00e5fa00((int)self, 3, 1, out + n * 5);
     n += e2;
-    int e3 = FUN_00e5fa00(self, 2, out + n * 5);
+    int e3 = FUN_00e5fa00((int)self, 2, 1, out + n * 5);
     n += e3;
-    int e4 = FUN_00e5fa00(self, 1, out + n * 5);
+    int e4 = FUN_00e5fa00((int)self, 1, 1, out + n * 5);
     n += e4;
-    int e5 = FUN_00e5fa00(self, 0, out + n * 5);
+    int e5 = FUN_00e5fa00((int)self, 0, 1, out + n * 5);
     return n + e5;
 }
 

@@ -99,7 +99,10 @@ Elem44* FUN_00f09db0(Elem44* first, Elem44* last, Elem44* out)
 // ---------------------------------------------------------------------------
 // 0x00f09e00  pick a scenario index (mode 1 = collect+random, mode 2 = counter)
 // ---------------------------------------------------------------------------
-extern void* cSPUILayout_FindWindowByID_(void*, int, int); // 0x008105b0
+// cSPUILayout (this in ecx): FindWindowByID(id, recursive) pops 8.
+struct UILayoutW {
+    void* FindWindowByID(unsigned id, bool recursive);          // 0x008105b0
+};
 // FUN_00f26380: thiscall, this = element sub-object at elem+4.
 struct ElemSub {
     int __thiscall IsValid();   // 0x00f26380
@@ -279,8 +282,13 @@ uint8_t FUN_00f09fc0(void* owner, float* outT, void** outObj)
 // ---------------------------------------------------------------------------
 extern int   GetTriggerMgr();                      // 0x00b3d4d0
 extern void* FUN_007f8290(void*, void*, int, int, int, int); // 0x007f8290
-extern void  FUN_007f8d10(void*, void*, int);      // 0x007f8d10 cSPUIAnimator::AddAnimation
-extern int   FUN_007f62c0(void*, void*, int);      // 0x007f62c0 cSPUIAnimator::HasAnimation
+// cSPUIAnimator, the global object at 0x016c7f30 (this in ecx).
+struct SPUIAnimator {
+    void AddAnimation(void* anim, void* win, int id);           // 0x007f8d10 (ret 12)
+    char HasAnimation(void* win, unsigned id);                  // 0x007f62c0 (ret 8)
+    void Update();                                              // 0x007f63b0
+};
+extern "C" char g_16c7f30[];                                    // 0x016c7f30 cSPUIAnimator
 extern float g_ShadeAlpha;                         // 0x015ad4e8
 extern float g_ShadeDur;                           // 0x015ad4e4
 
@@ -294,18 +302,20 @@ void FUN_00f0a1e0(int a, void* b)
             p += 0x20;
             continue;
         }
-        void* win = cSPUILayout_FindWindowByID_(*(void**)(p - 4), 0x73926f8, 1);
+        void* win = ((UILayoutW*)*(void**)(p - 4))->FindWindowByID(0x73926f8, true);
         char self = (b != 0 && *(void**)p != b) ? 1 : 0;
         if ((*(int(__thiscall**)(void*))((char*)*(void**)win + 0x28))(win) & 1) {
+            bool keep = false;
             if (elapsed <= *(float*)(p + 4) && !self) {
                 if (FUN_00f07e10(*(void**)p)) {
                     int tr = GetTriggerMgr();
                     int st = *(int*)(tr + 0x2c);
                     if (st != 1 && st != 2)
-                        goto do_anim;
+                        keep = true;
                 }
             }
-            {
+            if (!keep) {
+                {
                 int* tbl = (int*)g_pp7d88;
                 int* cur = (int*)tbl[0];
                 if (*(int**)p == cur) {
@@ -318,16 +328,15 @@ void FUN_00f0a1e0(int a, void* b)
             }
             (*(void(__thiscall**)(void*, int, int))((char*)*(void**)win + 0x7c))(win, 1, 0);
             {
-                void* raw[1];
+                void* raw[8];
                 FUN_007f8290(raw, win, 0, (int)elapsed | 0, 0, (int)&g_ShadeAlpha);
-                (void)raw;
                 float dur = *(float*)(p + 4) - elapsed;
-                FUN_007f8d10((void*)0x016c7f30, win, 0x73cf0d8);
+                ((SPUIAnimator*)g_16c7f30)->AddAnimation(raw, win, 0x73cf0d8);
+            }
             }
         }
-do_anim:
         if (((*(int(__thiscall**)(void*))((char*)*(void**)win + 0x28))(win) & 1) == 0) {
-            (void)FUN_007f62c0((void*)0x016c7f30, win, -1);
+            (void)((SPUIAnimator*)g_16c7f30)->HasAnimation(win, (unsigned)-1);
         }
         p += 0x20;
     } while (p < (char*)0x016c7f34);
@@ -340,13 +349,13 @@ do_anim:
 extern int  GameTimeManager();          // 0x00b3d380
 extern int  GetTriggerMgr();            // 0x00b3d4d0
 extern void FUN_00f07fd0(void*, void*, char);   // 0x00f07fd0
-extern void FUN_00594410(void*);             // 0x00594410 (hashtable begin)
 // HashTbl::erase 0x00f09170 (thiscall, this = 0x015ad538).
+struct HashIter { char* node; char* bucket; };
 struct HashIterTbl {
     int* __thiscall erase(int* retbuf, void* node, void* bucket);   // 0x00f09170
+    HashIter begin();                                               // 0x00594410
 };
 #define g_pHashIterTbl ((HashIterTbl*)0x015ad538)
-extern void cSPUIAnimator_Update(void*);     // 0x007f63b0
 extern char* g_pBucketArr;   // 0x015ad53c
 extern int   g_BucketCount;  // 0x015ad540
 
@@ -371,9 +380,9 @@ void FUN_00f0a440()
                 if (s)
                     FUN_00f07fd0((void*)s, o, r);
                 FUN_00f0a1e0(s, 0);
-                FUN_00594410(&o);
-                char* node = (char*)o;
-                int   bucket = *(int*)&s;
+                HashIter first = g_pHashIterTbl->begin();
+                char* node = first.node;
+                int   bucket = (int)first.bucket;
                 if (node != *(char**)(g_pBucketArr + g_BucketCount * 4)) {
                     do {
                         void* inner = *(void**)node;
@@ -395,7 +404,7 @@ void FUN_00f0a440()
                         }
                     } while (node != *(char**)(g_pBucketArr + g_BucketCount * 4));
                 }
-                cSPUIAnimator_Update((void*)0x016c7f30);
+                ((SPUIAnimator*)g_16c7f30)->Update();
                 (*(void(__thiscall**)(void*))((char*)*(void**)pi + 0xc0))(pi);
             }
         }
@@ -542,10 +551,30 @@ void FUN_00f0a750(void* p)
 // 0x00f0a7e0
 // ---------------------------------------------------------------------------
 extern int   FUN_00f08850(int, int);     // 0x00f08850
-extern void  FUN_00f28b30(void*);        // 0x00f28b30
-extern void  FUN_00f28c10(void*);        // 0x00f28c10
-extern int   FUN_00f263b0(void*);        // 0x00f263b0
-extern void  FUN_00f280f0(void*);        // 0x00f280f0
+// A 0x44-byte day-list record; its cString at +4 carries the helpers below (this in ecx).
+struct CStrObj {
+    char raw[0x14];
+    CStrObj* Assign(const CStrObj* other);                      // 0x006b5430 (ret 4)
+    CStrObj* fn28c10(int* value);                               // 0x00f28c10 (ret 4)
+    char     fn263b0(const CStrObj* other);                     // 0x00f263b0 (ret 4)
+    void     Destroy();                                         // 0x00f280f0
+};
+struct WStr12 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    WStr12*  Assign(const wchar_t* first, const wchar_t* last); // 0x00423650 (ret 8)
+};
+struct Rec44 {
+    int      id;                                                // +0x00
+    CStrObj  str4;                                              // +0x04
+    WStr12   w18;                                               // +0x18
+    int      f24, f28, f2c;                                     // +0x24
+    WStr12   w30;                                               // +0x30
+    int      f3c;                                               // +0x3c
+    int      f40;                                               // +0x40
+    Rec44*   init();                                            // 0x00f28b30
+};
 
 // @ 0x00f0a7e0
 bool FUN_00f0a7e0(int a, int b)
@@ -553,23 +582,23 @@ bool FUN_00f0a7e0(int a, int b)
     for (int off = 0; off < 0x50; off += 0x10) {
         char* t = g_pTable + 0x10 + off;
         int* base = (int*)FUN_00f08850(a, b);
-        char* e = (char*)(*base + *(int*)(t + 4) * 0x44);
-        char tmp[0x40];
-        FUN_00f28b30(tmp);
-        *(int*)(tmp + 0x00) = *(int*)(t + 8);
-        *(int*)(tmp + 0x40) = *(int*)(t + 0xc);
+        Rec44* e = (Rec44*)(*base + *(int*)(t + 4) * 0x44);
+        Rec44 tmp;
+        tmp.init();
+        tmp.id = *(int*)(t + 8);
+        tmp.f40 = *(int*)(t + 0xc);
         int* w = (int*)(*(int(__thiscall**)(void*, int, int))((char*)*(void**)*(void**)t + 0xf0))(*(void**)t, 0xcefa1100, 1);
         int val = (*(int(__thiscall**)(void*))((char*)*(void**)w + 0x3c))(w);
-        FUN_00f28c10(&val);
-        if (*(int*)(e + 0x40) != *(int*)(tmp + 0x40) || *(int*)e != *(int*)tmp) {
-            FUN_00f280f0(tmp);
+        tmp.str4.fn28c10(&val);
+        if (tmp.f40 != e->f40 || tmp.id != e->id) {
+            tmp.str4.Destroy();
             return 1;
         }
-        if (!FUN_00f263b0(e + 4)) {
-            FUN_00f280f0(tmp);
+        if (!tmp.str4.fn263b0(&e->str4)) {
+            tmp.str4.Destroy();
             return 1;
         }
-        FUN_00f280f0(tmp);
+        tmp.str4.Destroy();
     }
     return 0;
 }
@@ -608,8 +637,6 @@ bool FUN_00f0a8b0(void* p)
 // ---------------------------------------------------------------------------
 // 0x00f0a950
 // ---------------------------------------------------------------------------
-extern void FUN_006b5430(void*, void*);          // 0x006b5430 (cString::operator=)
-extern void WString_Assign(void*, void*);        // 0x00423650
 
 // @ 0x00f0a950
 void FUN_00f0a950(int scenario, int which)
@@ -622,19 +649,26 @@ void FUN_00f0a950(int scenario, int which)
     else                  arr = 0;
     for (int off = 0; off < 0x50; off += 0x10) {
         char* t = g_pTable + 0x10 + off;
-        char tmp[0x44];
-        FUN_00f28b30(tmp);
-        *(int*)(tmp + 0x00) = *(int*)(t + 8);
-        *(int*)(tmp + 0x40) = *(int*)(t + 0xc);
+        Rec44 tmp;
+        tmp.init();
+        tmp.id = *(int*)(t + 8);
+        tmp.f40 = *(int*)(t + 0xc);
         int* w = (int*)(*(int(__thiscall**)(void*, int, int))((char*)*(void**)*(void**)t + 0xf0))(*(void**)t, 0xcefa1100, 1);
         int v = (*(int(__thiscall**)(void*))((char*)*(void**)w + 0x3c))(w);
-        FUN_00f28c10(&v);
-        char* dst = (char*)(*(int*)arr + *(int*)(t + 4) * 0x44);
-        *(int*)dst = *(int*)(tmp + 0x00);
-        FUN_006b5430(dst + 4, tmp + 4);
-        WString_Assign(dst + 0x18, tmp + 0x18);
-        *(int*)(dst + 0x40) = *(int*)(tmp + 0x40);
-        FUN_00f280f0(tmp);
+        tmp.str4.fn28c10(&v);
+        Rec44* dst = (Rec44*)(*(int*)arr + *(int*)(t + 4) * 0x44);
+        dst->id = tmp.id;
+        dst->str4.Assign(&tmp.str4);
+        if (&tmp.w18 != &dst->w18)
+            dst->w18.Assign(tmp.w18.mpBegin, tmp.w18.mpEnd);
+        dst->f24 = tmp.f24;
+        dst->f28 = tmp.f28;
+        dst->f2c = tmp.f2c;
+        if (&tmp.w30 != &dst->w30)
+            dst->w30.Assign(tmp.w30.mpBegin, tmp.w30.mpEnd);
+        dst->f3c = tmp.f3c;
+        dst->f40 = tmp.f40;
+        tmp.str4.Destroy();
     }
 }
 
@@ -673,7 +707,6 @@ void FUN_00f0aa80()
 // 0x00f0ab50
 // ---------------------------------------------------------------------------
 extern int  WindowManager();                        // 0x0067caa0
-extern void* cSPUILayout_FindWindowByID_(void*, int, int); // 0x008105b0
 
 // 0x00f0ab50: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f0ab50/s00f0ab50.cpp
 void FUN_00f0ab50(int* p)
@@ -695,9 +728,9 @@ void FUN_00f0ab50(int* p)
     void* im = (void*)(*(int(__thiscall**)(void*, int, int))((char*)*(void**)w + 0xf0))(w, 0xcefa1100, 0);
     int* wm = (int*)WindowManager();
     (*(void(__thiscall**)(void*, int, void*))((char*)*(void**)wm + 0x4c))(wm, 0, im);
-    void* f1 = cSPUILayout_FindWindowByID_(*(void**)g_pTable, 0x1742be59, 1);
+    void* f1 = ((UILayoutW*)*(void**)g_pTable)->FindWindowByID(0x1742be59, true);
     (*(void(__thiscall**)(void*, int, int))((char*)*(void**)f1 + 0x7c))(f1, 1, 0);
-    void* f2 = cSPUILayout_FindWindowByID_(*(void**)g_pTable, 0x1742be58, 1);
+    void* f2 = ((UILayoutW*)*(void**)g_pTable)->FindWindowByID(0x1742be58, true);
     (*(void(__thiscall**)(void*, int, int))((char*)*(void**)f2 + 0x7c))(f2, 1, 0);
     *(int*)(g_pTable + 0x70) = 0;
 }

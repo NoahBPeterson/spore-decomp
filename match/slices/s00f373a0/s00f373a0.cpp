@@ -35,25 +35,23 @@ void   __stdcall FUN_00f31cb0(int);                            // 0x00f31cb0
 void   __cdecl  FUN_006a0ae0(void*, u32, int*, void**);        // 0x006a0ae0
 void   __stdcall FUN_00f3e3b0(int);                            // 0x00f3e3b0
 void*  __cdecl  FUN_00f473a0(int, const char*, int, int, int, int); // operator new
-void*  __stdcall FUN_00b3d350_3(void*, int, int);             // 0x00b3d350 SP::PlanetModel(3 args)
 void*  __stdcall FUN_00b3d350();                               // SP::PlanetModel (no-arg form)
 void*  __cdecl  FUN_00f48a80();                                // 0x00f48a80
-void   __cdecl  FUN_00f26330();                                // 0x00f26330
 void*  __stdcall FUN_00f32790(void*);                          // 0x00f32790
-void   __cdecl  FUN_00f97660();                                // 0x00f97660
 void*  __cdecl  FUN_00ecc100(u32);                             // 0x00ecc100
 void*  __cdecl  FUN_011e0744(void*, const void*, unsigned);    // 0x011e0744 memcpy
 void*  __cdecl  FUN_007c8b70(void*, void*, void*);             // 0x007c8b70 Move(first,last,dest)
 void*  __cdecl  FUN_010212a0();                                // GetActivePlanetRecord
 void*  __cdecl  FUN_01021260();                                // GetActivePlanet
 void   __cdecl  FUN_0068d840(int*, const wchar_t*, int, int);  // SPKeyFromName
-void*  __stdcall FUN_00b3d300(u32);                            // SP::NounManager
-void*  __stdcall FUN_00b3d430(void*);                          // SP::TerraformingManager
+void*  __cdecl   FUN_00b3d300();                               // SP::NounManager
+void*  __cdecl   FUN_00b3d430();                               // SP::TerraformingManager
 void*  __cdecl  FUN_0067dcc0();                                // SP::MessageServer
 void*  __cdecl  FUN_0067de30();                                // SP::PropertyManager
 void*  __cdecl  FUN_0067de60();                                // SP::IDGenerator
 void*  __cdecl  FUN_0067dcd0();                                // ResourceMan::GetManager
-void*  __cdecl  FUN_006a1c40(void*);                           // cPropertyList ctor helper
+void*  __cdecl  FUN_00f33a10(void*, void*, void*);             // 0x00f33a10 copy<16>
+void*  __cdecl  FUN_00f339d0(void*, void*, void*);             // 0x00f339d0 copy<0x38>
 void   __cdecl  FUN_00eeee40(void);                            // (never called raw)
 
 // ---------------------------------------------------------------------------
@@ -87,15 +85,16 @@ struct Ext {
     void FUN_00fbd6e0(float, float, float);                    // 0x00fbd6e0
     void FUN_00fbd7b0(float, float, float);                    // 0x00fbd7b0
     void FUN_00b8dde0(void*, int);                             // 0x00b8dde0
-    void* FUN_00b8d8a0();                                      // 0x00b8d8a0
+    bool FUN_00b8d8a0(void* slot, bool flag, int value);       // 0x00b8d8a0
     void FUN_00b87bb0();                                       // 0x00b87bb0
     void FUN_00b84270();                                       // 0x00b84270
     void FUN_00b87dc0();                                       // 0x00b87dc0 ComputeContinents
     void* FUN_00b8d8e0();                                      // 0x00b8d8e0
     void FUN_00f9b8c0(int, int, int, int, float);              // 0x00f9b8c0
     void FUN_00eeee40(void*);                                  // 0x00eeee40 vector erase
-    void FUN_00f33a10(void*, void*, void*);                    // 0x00f33a10 copy<16>
-    void FUN_00f339d0(void*, void*, void*);                    // 0x00f339d0 copy<0x38>
+    void FUN_00f97660();                                       // 0x00f97660
+    void FUN_00f26330();                                       // 0x00f26330
+    void* FUN_006a1c40();                                      // 0x006a1c40 cPropertyList ctor
     void FUN_0057edf0(void*);                                  // 0x0057edf0 erase<bool>
     void FUN_00553d60(void*);                                  // 0x00553d60 erase<string>
     void* FUN_0050f740(void*, void*);                          // 0x0050f740 vector erase<12B>(first,last)
@@ -103,7 +102,7 @@ struct Ext {
     void* FUN_00ecff90(void*);                                 // 0x00ecff90 ctor helper
     void FUN_00c70910(int);                                    // 0x00c70910 cPlanet::SetRotationNull
     void FUN_00b225d0(void*);                                  // 0x00b225d0 RemoveNoun
-    int  FUN_00bbc670();                                       // 0x00bbc670 returns int
+    int  FUN_00bbc670(void* target);                           // 0x00bbc670 returns int
     float FUN_00fb8a00();                                      // 0x00fb8a00 returns float
     float FUN_00fb7b90();                                      // 0x00fb7b90 returns float
     void FUN_00f401a0();                                       // 0x00f401a0 RefreshAll
@@ -207,8 +206,7 @@ void SPObj::f374f0() {
     if (*(u8*)(raw + 0x18c) != 0) {
         void* p = *(void**)(raw + 0x190);
         if (p) *(u8*)((char*)p + 0x880) = 1;
-        void* pmr = FUN_00b3d350_3(pm, 0, 1);
-        E(pmr)->FUN_00b8d8a0();
+        E(FUN_00b3d350())->FUN_00b8d8a0(pm, false, 1);
         void* r2 = FUN_00b3d350();
         *(void**)(raw + 0x190) = *(void**)((char*)r2 + 0x24);
         if (DAT_016c8505 == 0) *(u8*)(raw + 0x18c) = 0;
@@ -216,7 +214,7 @@ void SPObj::f374f0() {
         void* b = FUN_00b3d350();
         void* edi = *(void**)(raw + 0x190);
         if (DAT_016c8504 == 0) {
-            FUN_00f97660();
+            E(edi)->FUN_00f97660();
         } else {
             ((void(__thiscall*)(void*))VTP(edi)[0xac / 4])(edi);
         }
@@ -310,7 +308,7 @@ void SPObj::f37690(void* arg) {
     *(float*)((char*)rec + 0xb4) = E(p194)->FUN_00fb8a00();
     *(float*)((char*)rec + 0xb0) = E(*(void**)(raw + 0x194))->FUN_00fb7b90();
 
-    int x = E(FUN_00b3d430(rec))->FUN_00bbc670();
+    int x = E(FUN_00b3d430())->FUN_00bbc670(rec);
     *(int*)((char*)rec + 0x28) = x + 2;
 
     int a = *(int*)(raw + 0xec);
@@ -521,7 +519,7 @@ void SPObj::f37f20(int arg) {
     } else {
         void* p = FUN_00f473a0(0x38, "Simulator", 0, 0, 0, 0);
         void* plist = 0;
-        if (p) plist = FUN_006a1c40(p);
+        if (p) plist = E(p)->FUN_006a1c40();
         void* cur = *(void**)(raw + 0xc);
         if (plist != cur) {
             if (plist) ((void(__thiscall*)(void*))VTP(plist)[0])(plist);
@@ -548,7 +546,7 @@ void SPObj::f37f20(int arg) {
                 mgr, (void*)&A[3], &r, 0, 0, 0, 0);
             void* out = 0;
             if (r) out = ((void*(__thiscall*)(void*, u32))VTP(r)[0x0c / 4])(r, 0xe742574a);
-            FUN_00f26330();
+            E(out)->FUN_00f26330();
             if (r) ((void(__thiscall*)(void*))VTP(r)[1])(r);
         }
     }
@@ -596,13 +594,13 @@ void SPObj::f38150(void* arg) {
         E((void*)(raw + 0x14))->FUN_00eeee40((void*)(*(int*)(raw + 0x14) + idx * 12));
         int base = *(int*)(raw + 0x28) + idx * 0x38;
         if ((u32)(base + 0x38) < *(u32*)(raw + 0x2c))
-            E((void*)(raw + 0x28))->FUN_00f339d0((void*)(base + 0x38), (void*)*(int*)(raw + 0x2c), (void*)base);
+            FUN_00f339d0((void*)(base + 0x38), (void*)*(int*)(raw + 0x2c), (void*)base);
         *(int*)(raw + 0x2c) -= 0x38;
         int j = idx * 4;
         {
             int* v50 = (int*)(raw + 0x50);
             if ((u32)(v50[0] + j + 4) < (u32)v50[1])
-                E(v50)->FUN_00f339d0((void*)(v50[0] + j + 4), (void*)v50[1], (void*)(v50[0] + j));
+                FUN_00f339d0((void*)(v50[0] + j + 4), (void*)v50[1], (void*)(v50[0] + j));
             v50[1] -= 4;
         }
         if (*(int*)(raw + 0x64) != *(int*)(raw + 0x68))
@@ -610,7 +608,7 @@ void SPObj::f38150(void* arg) {
         {
             int* v3c = (int*)(raw + 0x3c);
             if ((u32)(v3c[0] + j + 4) < (u32)v3c[1])
-                E(v3c)->FUN_00f339d0((void*)(v3c[0] + j + 4), (void*)v3c[1], (void*)(v3c[0] + j));
+                FUN_00f339d0((void*)(v3c[0] + j + 4), (void*)v3c[1], (void*)(v3c[0] + j));
             v3c[1] -= 4;
         }
         if (*(int*)(raw + 0x78) != *(int*)(raw + 0x7c))
@@ -618,18 +616,18 @@ void SPObj::f38150(void* arg) {
         {
             int* v8c = (int*)(raw + 0x8c);
             if ((u32)(v8c[0] + j + 4) < (u32)v8c[1])
-                E(v8c)->FUN_00f339d0((void*)(v8c[0] + j + 4), (void*)v8c[1], (void*)(v8c[0] + j));
+                FUN_00f339d0((void*)(v8c[0] + j + 4), (void*)v8c[1], (void*)(v8c[0] + j));
             v8c[1] -= 4;
         }
     } else {
         E((void*)(raw + 0xa0))->FUN_00eeee40((void*)(*(int*)(raw + 0xa0) + idx * 12));
         int base = *(int*)(raw + 0xb4) + idx * 0x38;
         if ((u32)(base + 0x38) < *(u32*)(raw + 0xb8))
-            E((void*)(raw + 0xb4))->FUN_00f339d0((void*)(base + 0x38), (void*)*(int*)(raw + 0xb8), (void*)base);
+            FUN_00f339d0((void*)(base + 0x38), (void*)*(int*)(raw + 0xb8), (void*)base);
         *(int*)(raw + 0xb8) -= 0x38;
     }
     void* noun = p->noun;
-    E(FUN_00b3d300((u32)(int)noun))->FUN_00b225d0(noun);
+    E(FUN_00b3d300())->FUN_00b225d0(noun);
     int* n2 = (int*)p->noun;
     if (n2) {
         p->noun = 0;
@@ -637,7 +635,7 @@ void SPObj::f38150(void* arg) {
     }
     int base2 = *(int*)(raw + 0x19c) + off * 16;
     if ((u32)(base2 + 16) < *(u32*)(raw + 0x1a0))
-        E((void*)(raw + 0x19c))->FUN_00f33a10((void*)(base2 + 16), (void*)*(int*)(raw + 0x1a0), (void*)base2);
+        FUN_00f33a10((void*)(base2 + 16), (void*)*(int*)(raw + 0x1a0), (void*)base2);
     *(int*)(raw + 0x1a0) -= 16;
     int** tail = (int**)(*(int*)(raw + 0x1a0));
     if (tail && *tail) {

@@ -960,11 +960,16 @@ struct Pair8 {
   unsigned second;
 };
 
+struct PairAllocator {
+  const char* mpName;
+  void deallocate(void* p, unsigned int bytes);  // 0x00571d10
+};
+
 struct Pair8Vector {
   Pair8* mBegin;
   Pair8* mEnd;
   Pair8* mCap;
-  void* mAlloc;
+  PairAllocator mAlloc;
   Pair8* Insert(Pair8* pos, Pair8* value);  // 0x007fcca0
 };
 
@@ -986,7 +991,6 @@ int WideStringLength(const wchar_t* s);                            // 0x00571e00
 void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
-void DeallocatePairBuffer(void* p, int bytes);                     // 0x00571d10
 Pair8* AllocatePairBuffer(void* alloc, int bytes, int align, int flags);  // 0x0042dee0
 Pair8* PlacePair8(int size, Pair8* dst);                           // 0x008ac360
 Pair8* UninitializedCopyPair8(Pair8* first, Pair8* last, Pair8* dst);     // 0x007fbdb0
@@ -2206,7 +2210,7 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
     }
     at = UninitializedCopyPair8(pos, mEnd, at + 1);
     if (mBegin)
-      DeallocatePairBuffer(mBegin, (mCap - mBegin) << 3);
+      mAlloc.deallocate(mBegin, (mCap - mBegin) << 3);
     mBegin = newData;
     mEnd = at;
     mCap = newData + newCap;

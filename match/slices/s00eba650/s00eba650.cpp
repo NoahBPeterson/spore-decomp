@@ -19,8 +19,8 @@ struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
 
 // ---------------------------------------------------------------- masked externs
-struct Query {                                    // result of 0x00b3d350
-    void resolve();                               // 0x00b82060
+struct Query {                                    // SP::PlanetModel() result (0x00b3d350 takes no arguments)
+    void resolve(float* out, const float* pos, const float* dir);   // 0x00b82060 (ret 12)
 };
 
 struct Viewer {
@@ -32,7 +32,7 @@ struct AppObj { void** vtbl; };
 
 typedef Viewer* (__thiscall* GetViewerFn)(AppObj*);
 
-Query* __stdcall ray_query(float* out, const float* pos, const float* dir); // 0x00b3d350
+Query* __cdecl PlanetModel();                                                   // 0x00b3d350
 
 bool __cdecl mask_probe_a(const void* a, const void* b, void* out);         // 0x00eba340
 bool __cdecl mask_probe_b(const void* a, const void* b);                    // 0x00eba0e0
@@ -91,7 +91,7 @@ bool __cdecl advance_test(const Vec3* a, const Vec3* b)
     inv /= len;
     v.dir = Vec3M(v.d.x * inv, v.d.y * inv, v.d.z * inv);
 
-    ray_query(&v.d.x, &a->x, &v.dir.x)->resolve();
+    PlanetModel()->resolve(&v.d.x, &a->x, &v.dir.x);
 
     float fy = v.d.y;
     _ReadWriteBarrier();

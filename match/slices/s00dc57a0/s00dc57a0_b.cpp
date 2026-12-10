@@ -215,8 +215,8 @@ struct Obj
     HitInfo*   C9c0200();               // FUN_006c0200
     int32_t    GetFileCount();          // FUN_008e7f80
     Vec3f*     Cbd9480(Vec3f* out);     // FUN_00bd9480
-    void       Apply(Vec3f v);          // FUN_00c9fb40
-    void       Take(Vec3f* p);          // FUN_00ca97a0
+    void       Apply(Vec3f v, float a, float b);   // FUN_00c9fb40 (ret 20: the two floats are slot 0x2c's leftover pushes)
+    void       Take(Vec3f* p, float a, float b);   // FUN_00ca97a0 (ret 12)
     char       C9e940(Vec3f* p);        // FUN_00c9e940
     void       C4d00(void* v);          // FUN_00dc4d00
     void       Cdc6530();               // FUN_00dc6530
@@ -414,8 +414,8 @@ char FUN_00dc5aa0(Obj* self)
             float a = DAT_0147c36c;
             float b = self->mSub508.Cbfc400() - DAT_01485720;
             FUN_00dc4ed0(&a, &b, self, t);
-            Vec3f* p = (Vec3f*)((VfnFF)t->mpVtbl->mSlots[kVt2C])(t, a, b);
-            self->Apply(*p);
+            Vec3f* p = (Vec3f*)((VfnP)t->mpVtbl->mSlots[kVt2C])(t);
+            self->Apply(*p, a, b);
             return 1;
         }
     }
@@ -597,9 +597,8 @@ char FUN_00dc5d40(Obj* self, void* a1, void* a2, void* a3, void* a4,
             return 1;
         }
 
-        Obj* g2 = (Obj*)((VfnFF)gt->mpVtbl->mSlots[kVt2C])(gt, lim,
-                                                           lim + DAT_0140c6e8);
-        self->Take((Vec3f*)g2);
+        Obj* g2 = (Obj*)((VfnP)gt->mpVtbl->mSlots[kVt2C])(gt);
+        self->Take((Vec3f*)g2, lim, lim + DAT_0140c6e8);
     }
     return 1;
 }

@@ -115,13 +115,12 @@ struct VolumeCastResult {
 int RayTriangleCast(VolumeCastResult* out, const __m128* from, const __m128* dir,
                     const __m128* v0, const __m128* v1, const __m128* v2);          // 0x01201a20
 
-// swept sphere vs triangle: a cl "static" with a register ABI (ecx = `from`, esi = `out`, the
-// five remaining arguments on the stack, caller-popped).  A single-object recompile cannot set
-// esi, so the receiver models only the ecx half of the ABI.
-struct SweepCaster {
-    int Cast(const __m128& sweep, const __m128& v0, const __m128& v1,
-             const __m128& v2, float radius);                                       // 0x01203110
-};
+// swept sphere vs triangle (retail: a register ABI, ecx = `from`, esi = `out`, the five remaining
+// arguments on the stack).  Our own definition in s01203110 takes all seven as ordinary cdecl
+// arguments; the float radius travels as a 4-byte struct.
+struct Real { float f; };
+int SphereTriangleLinearCast(const __m128& from, VolumeCastResult* out, const __m128& sweep,
+                             const __m128& v0, const __m128& v1, const __m128& v2, Real radius);   // 0x01203110
 
 class TriangleVolume {
 public:
@@ -154,7 +153,8 @@ int TriangleVolume::LinearCast(const __m128* from, const __m128* to, const void*
     }
     GetWorldNormal(&out->mNormal, xf);
     __m128 dir = _mm_sub_ps(*to, *from);
-    return ((SweepCaster*)(const void*)from)->Cast(dir, v0, v1, v2, mRadius);
+    Real radius = { mRadius };
+    return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, radius);
 }
 
 // =======================================================================================

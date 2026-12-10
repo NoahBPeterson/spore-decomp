@@ -50,6 +50,7 @@ struct GroupData {                  // result of FUN_00c04590
     int f104;
     char pad1[0x5c];
     cSPCreatureBase* f164;
+    Vec3* FUN_00c6acc0();           // 0x00c6acc0 (thiscall, ecx = the group data)
 };
 
 struct cSPCreatureBase {
@@ -127,7 +128,6 @@ Obj67c* FUN_0067cac0();
 void FUN_00449c20(Vec3* out, Vec3* in);       // SP::normalized_safe (cdecl)
 float FUN_00572a10(float lo, float hi);       // random float in range (cdecl)
 cSPCreatureBase* interface_cast_Creature(void* p);   // 0x00ac8960 (cdecl)
-Vec3* FUN_00c6acc0(GroupData* g);
 void EASTL_dealloc(void* p);                  // 0x00f47380 (cdecl)
 
 namespace nSPBehaviorTree { struct behavior_memory_block { int state; }; }
@@ -437,45 +437,20 @@ bool BehaviorTick_00d64a90(cSPCreatureBase* c, double d, unsigned a, unsigned b,
     case 4: {
         unsigned count = avatar->VB0();
         void* o = 0;
-        for (; (unsigned)m->idx < count; m->idx++) {
+        bool bFound = false;
+        while ((unsigned)m->idx < count) {
             o = avatar->VB4(m->idx);
             if (o && FIELD(char, o, 0x115)) {
                 uint32_t id = FIELD(uint32_t, o, 8);
                 uint32_t* bits = (uint32_t*)((char*)FUN_00d2e340() + 0x38);
-                if (id >= 0x58 || !(bits[id >> 5] & (1 << (id & 0x1f))))
-                    goto found;
+                if (id >= 0x58 || !(bits[id >> 5] & (1 << (id & 0x1f)))) {
+                    bFound = true;
+                    break;
+                }
             }
+            m->idx++;
         }
-        if (m->state == 6)
-            return true;
-        m->anim = c->PlayAnimation(0x341b7a08, 1, -1);
-        avatar->FUN_00c03190(0, 0x10, FLT_MAX, -1, 0, 0, 0);
-        {
-            char tag;
-            Iter it(&FIELD(char, c, 0x1124), &tag);
-            if (it.cur != it.end) {
-                do {
-                    Elem* e = (Elem*)*it.cur;
-                    cSPCreatureBase* other = (cSPCreatureBase*)e->obj;
-                    if (other->VD0() && !other->L()->Slot58()) {
-                        other->B()->Stim()->SetStimulus(0, 0x10, 5.0f, 0);
-                        other->B()->Stim()->PlayIdleAnimation(0, 0x10)->id = 0x341b7a08;
-                    }
-                    for (;;) {
-                        ++it.cur;
-                        if (it.cur == it.end)
-                            goto done;
-                        if (it.pred.Test(*it.cur))
-                            break;
-                    }
-                } while (it.cur != it.end);
-            }
-        }
-    done:
-        m->state = 9;
-        return true;
-    found:
-        {
+        if (bFound) {
             TuningObj* t = (TuningObj*)o;
             m->anim = c->PlayAnimation(t->GetActive(), 1, -1);
             void* r = t->FUN_004d3d20();
@@ -488,6 +463,35 @@ bool BehaviorTick_00d64a90(cSPCreatureBase* c, double d, unsigned a, unsigned b,
             m->state = 6;
             return true;
         }
+        if (m->state == 6)
+            return true;
+        m->anim = c->PlayAnimation(0x341b7a08, 1, -1);
+        avatar->FUN_00c03190(0, 0x10, FLT_MAX, -1, 0, 0, 0);
+        {
+            char tag;
+            Iter it(&FIELD(char, c, 0x1124), &tag);
+            if (it.cur != it.end) {
+                for (;;) {
+                    Elem* e = (Elem*)*it.cur;
+                    cSPCreatureBase* other = (cSPCreatureBase*)e->obj;
+                    if (other->VD0() && !other->L()->Slot58()) {
+                        other->B()->Stim()->SetStimulus(0, 0x10, 5.0f, 0);
+                        other->B()->Stim()->PlayIdleAnimation(0, 0x10)->id = 0x341b7a08;
+                    }
+                    bool bAgain = false;
+                    while (++it.cur != it.end) {
+                        if (it.pred.Test(*it.cur)) {
+                            bAgain = true;
+                            break;
+                        }
+                    }
+                    if (!bAgain)
+                        break;
+                }
+            }
+        }
+        m->state = 9;
+        return true;
     }
     case 6:
         if (!c->AnimationFinished(m->anim))
@@ -534,7 +538,7 @@ bool BehaviorTick_00d64a90(cSPCreatureBase* c, double d, unsigned a, unsigned b,
         }
         // fallthrough
     case 10: {
-        Vec3* g = FUN_00c6acc0(avatar->FUN_00c04590());
+        Vec3* g = avatar->FUN_00c04590()->FUN_00c6acc0();
         Vec3* ap = avatar->L()->GetPosition();
         float dz = ap->z - g->z;
         float dy = ap->y - g->y;

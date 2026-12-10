@@ -75,8 +75,12 @@ struct cSPEditorBlock {
 void*  PropertyManager();                                                   // @ 0x0067de30
 void   GetFloatProperty(cPropertyList* pl, uint32_t key, float* out);       // @ 0x0040cf10
 void   GetPropertyAsKey(cPropertyList* pl, uint32_t key, void* out);        // @ 0x006a1250
-float* Property_GetFloat(void* property);                                   // @ 0x0041ea70
-uint8_t* Property_GetKeyArray(void* property);                              // @ 0x0041e920
+struct Property {
+    char pad[0x12];
+    uint16_t mType;               // +0x12
+    float* GetFloat();                                                      // 0x0041ea70
+    bool*  GetBool();                                                       // 0x0041e920
+};
 inline void* WorldSlot(cMWModel* p, int slot)
 {
     return ((void**)(*(void**)p->mWorld))[slot];
@@ -262,10 +266,10 @@ void  GetPropertyAsColorRGB(cPropertyList* pl, uint32_t key, void* out);   // @ 
 inline void GetFloatProperty_s0047_e4b0(cPropertyList* pl, uint32_t key, float* out)
 {
     if (pl) {
-        void* prop;
-        if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))pl->vptr[9])(pl, key, &prop)
-                && *(uint16_t*)((char*)prop + 0x12) == 0xd)
-            *out = *Property_GetFloat(prop);
+        Property* prop;
+        if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))pl->vptr[9])(pl, key, (void**)&prop)
+                && prop->mType == 0xd)
+            *out = *prop->GetFloat();
     }
 }
 extern Vector3 g_defaultHandleColor;   // 0x015d443c (equiv t2)
@@ -306,20 +310,20 @@ void cSPEditorHandle::LoadProps()
         GetFloatProperty(this->mPropList, 0x050fc37c, &this->mFadeInTime);
         GetFloatProperty(this->mPropList, 0x050fc37d, &this->mFadeOutTime);
         if (this->mPropList) {
-            void* local = 0;
-            bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc24d, &local);
-            if (ok && *(uint16_t*)((char*)local + 0x12) == 0xd) {
-                float* f = Property_GetFloat(local);
+            Property* local = 0;
+            bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc24d, (void**)&local);
+            if (ok && local->mType == 0xd) {
+                float* f = local->GetFloat();
                 this->mDefaultScale = *f;
             }
         }
         GetPropertyAsKey(this->mPropList, 0x050fc326, &this->mDefaultModelKey);
         GetPropertyAsKey(this->mPropList, 0x050fc327, &this->mDefaultOverdrawKey);
         if (this->mPropList) {
-            void* local = 0;
-            bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc33e, &local);
-            if (ok && *(uint16_t*)((char*)local + 0x12) == 1) {
-                uint8_t* b = Property_GetKeyArray(local);
+            Property* local = 0;
+            bool ok = ((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)(*(void**)this->mPropList))[9])(this->mPropList, 0x050fc33e, (void**)&local);
+            if (ok && local->mType == 1) {
+                bool* b = local->GetBool();
                 this->mHasOverdraw = *b;
             }
         }

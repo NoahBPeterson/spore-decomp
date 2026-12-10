@@ -55,7 +55,7 @@ extern "C" void* FUN_0067ddd0(void);          // SP::EffectsManager
 extern "C" void* FUN_0067dd60(void);
 extern "C" void* FUN_00883860(void);          // EA::Messaging::GetServer
 extern "C" void* FUN_00957510(void);
-extern "C" void  FUN_007c4730(void);          // GetWorldRayFromScreenCoords
+extern "C" void __fastcall FUN_007c4730(void* camera, int, float x, float y, float* origin, float* dir);   // GetWorldRayFromScreenCoords
 extern "C" void  FUN_007c3c90(void);
 extern "C" void  FUN_0089d820(void);          // Typesetter ctor
 extern "C" void  FUN_00898bd0(void);          // LineLayout ctor
@@ -634,9 +634,8 @@ void cSPUISwarmEffect::PositionSwarm(void* window)
     void* viewer = ((VFi)VT(app)[0x50 / 4])(app);
     float a[3];
     float b[3];
-    void* ray = ((void* (__thiscall*)(void*, float, float, float*, float*))VT(viewer)[0x1c / 4])
-        (viewer, f1, f2, a, b);
-    ((void (__thiscall*)(void*))FUN_007c4730)(ray);
+    void* camera = ((VFi)VT(viewer)[0x1c / 4])(viewer);
+    FUN_007c4730(camera, 0, f1, f2, a, b);
     app = FUN_0067dd10();
     viewer = ((VFi)VT(app)[0x50 / 4])(app);
     void* r2 = ((VFi)VT(viewer)[0x1c / 4])(viewer);

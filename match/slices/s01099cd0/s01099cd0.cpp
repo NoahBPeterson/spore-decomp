@@ -64,8 +64,14 @@ public:
     char* getStackAvailable() const { return m_stackEnd; }
     void* allocTop(int nbytes);   // vtable +0x0c
     void  freeTop(void* p);       // vtable +0x10
+    void  deallocateChunk(void* p, int nbytes, int cls);   // 0x0107db10 (thiscall)
 };
-extern "C" void hkThreadMemory_deallocateChunk(void* mem, void* p, int n, int cls); // 0x0107db10
+
+// hkWorld::m_dispatcher (+0x68), the hkTypedBroadPhaseDispatcher
+struct hkTypedBroadPhaseDispatcherStub {
+    void addPairs(void* newPairs, int numNewPairs, const void* filter) const;   // 0x010cc410 (thiscall)
+    void removePairs(void* deletedPairs, int numDeletedPairs) const;            // 0x010cc480 (thiscall)
+};
 
 // ---- world / entity -----------------------------------------------------------------------------
 struct hkStepInfo {
@@ -121,9 +127,12 @@ public:
     hkUint8 pad1c[0x38 - 0x1c];
     void*   m_islands;      // +0x38
     int     m_numIslands;   // +0x3c
-    hkUint8 pad40[0x78 - 0x40];
+    hkUint8 pad40[0x68 - 0x40];
+    hkTypedBroadPhaseDispatcherStub* m_dispatcher;   // +0x68
+    hkUint8 pad6c[0x78 - 0x6c];
     void*   m_simPtr;       // +0x78
-    hkUint8 pad7c[0x88 - 0x7c];
+    void*   m_filter;       // +0x7c
+    hkUint8 pad80[0x88 - 0x80];
     int     m_field88;      // +0x88
     int     m_field8c;      // +0x8c
     hkUint8 pad90[0x94 - 0x90];
@@ -151,8 +160,6 @@ extern "C" void FUN_010995d0();
 extern "C" void backStepMotionState(int startTime, void* motionPlus10);   // 0x0120a260
 extern "C" void hkLs_invalidateTimsOfEntity(hkEntity* e, void* sim);      // 0x010a3890
 extern "C" void FUN_010cc560(void* a, void* b);                           // 0x010cc560
-extern "C" void FUN_010cc480(float a, void* b);                           // 0x010cc480
-extern "C" void FUN_010cc410(void* a, int b, void* c);                    // 0x010cc410
 extern "C" void FUN_010fc700(void* a, void* b);                           // 0x010fc700
 extern "C" void FUN_0109f7e0(void* a, void* b, const void* c);            // 0x0109f7e0
 extern "C" void FUN_0109f6c0(void* a, const void* b);                     // 0x0109f6c0
@@ -206,31 +213,33 @@ void __cdecl hkDiscreteSimulation::collideEntitiesBroadPhaseDiscrete(hkEntity** 
     tm->m_stack = (char*)a1;
     if (a1 == (void**)tm->m_highWater) tm->freeTop(a1);
 
+    bool addedPairs = false;
     if (numEntities > 0) {
         HK_TIMER_BEGIN1("StRemoveDup");
         FUN_010cc560(0, &half);
         HK_TIMER_BEGIN1("StRemoveAgt");
-        FUN_010cc480(half, a1);
+        world->m_dispatcher->removePairs(a1, numEntities);
         int freeMem = *(int*)(g_hkMemory + 0x28) + *(int*)(g_hkMemory + 0x14);
         freeMem = (freeMem < *(int*)(g_hkMemory + 8)) ? (*(int*)(g_hkMemory + 8) - freeMem) : 0;
         if (numEntities * 0x280 <= freeMem) {
             HK_TIMER_BEGIN1("StAddAgt");
-            void* p = (world->m_numBroadPhase != 0) ? (void*)(world->m_numBroadPhase + 8) : 0;
-            FUN_010cc410(0, numEntities, p);
-            goto done;
+            void* filter = world->m_filter ? (char*)world->m_filter + 8 : 0;
+            world->m_dispatcher->addPairs(a1, numEntities, filter);
+            addedPairs = true;
+        } else {
+            *(int*)(g_hkMemory + 4) = 1;
         }
-        *(int*)(g_hkMemory + 4) = 1;
     }
-    HK_TIMER_END1();
-done:
+    if (!addedPairs)
+        HK_TIMER_END1();
     HK_TIMER_END1();
 
     tm->m_stack = (char*)a1;
     if ((hkUint32)a1 == (hkUint32)tm->m_highWater) tm->freeTop(a1);
-    if (((hkUint32)a2 & 0x80000000) == 0) hkThreadMemory_deallocateChunk(tm, a2, (hkUint32)a2 << 3, 0x14);
+    if (((hkUint32)a2 & 0x80000000) == 0) tm->deallocateChunk(a2, (hkUint32)a2 << 3, 0x14);
     tm->m_stack = (char*)a3;
     if ((hkUint32)a3 == (hkUint32)tm->m_highWater) tm->freeTop(a3);
-    if (((hkUint32)a4 & 0x80000000) == 0) hkThreadMemory_deallocateChunk(tm, a4, (hkUint32)a4 << 3, 0x14);
+    if (((hkUint32)a4 & 0x80000000) == 0) tm->deallocateChunk(a4, (hkUint32)a4 << 3, 0x14);
 }
 
 // =================================================================================================

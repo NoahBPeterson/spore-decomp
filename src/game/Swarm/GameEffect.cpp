@@ -198,9 +198,6 @@ struct cSPEditorModel_s004a_d550 {
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* EA_Messaging_GetServer();                                    // (0x883860)
-extern void Matrix3_Assign();                                             // (0x41cb40)
-extern void cTransform_PreTransformBy();                                  // (0x537f40)
-extern void cSPTransformOps_Assign();                                     // (0x537dc0)
 extern float   g_realZero;            // (0x1485378)
 extern float   g_realOne;             // (0x1485720)
 extern char    g_mat1678b78[];        // (0x1678b78) identity Matrix3
@@ -211,7 +208,10 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 struct Vector3_t { float x, y, z; };   // 0xc
-struct Matrix3   { float m[9]; };      // 0x24
+struct Matrix3   {                    // 0x24
+	float m[9];
+	Matrix3& Assign(const Matrix3& src);   // 0x0041cb40
+};
 extern Vector3_t g_vec1678ad0;        // (0x1678ad0)
 struct cSPTransform_s00a9_78d0                    // 0x38 bytes
 {
@@ -222,6 +222,10 @@ struct cSPTransform_s00a9_78d0                    // 0x38 bytes
 	float   mOffsetZ;                  // +0x0c
 	float   mScale;                    // +0x10
 	Matrix3 mRotation;                 // +0x14
+	void PreTransformBy(const void* xform);   // 0x00537f40 (cTransform::PreTransformBy)
+};
+struct cSPTransformOps {
+	cSPTransformOps* Assign(const void* src);  // 0x00537dc0
 };
 struct cGameDescription
 {
@@ -462,7 +466,7 @@ EA::Swarm::cGameEffect* EA::Swarm::cGameEffect::Construct(cGameDescription* desc
 	mTransform.mOffsetY = g_vec1678ad0.y;
 	mTransform.mOffsetZ = g_vec1678ad0.z;
 	mTransform.mScale = g_realOne;
-	((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&mTransform.mRotation, g_mat1678b78);
+	mTransform.mRotation.Assign(*reinterpret_cast<const Matrix3*>(g_mat1678b78));
 	mOwner = 0;
 	return this;
 }
@@ -477,7 +481,7 @@ void EA::Swarm::cGameEffect::SetTransform(void* xform, const cSPTransform_s00a9_
 	tmp.mOffsetY = src->mOffsetY;
 	tmp.mOffsetZ = src->mOffsetZ;
 	tmp.mScale = src->mScale;
-	((void(__thiscall*)(void*, const void*))Matrix3_Assign)(&tmp.mRotation, &src->mRotation);
-	((void(__thiscall*)(void*, void*))cTransform_PreTransformBy)(&tmp, xform);
-	((void(__thiscall*)(void*, const void*))cSPTransformOps_Assign)(&mTransform, &tmp);
+	tmp.mRotation.Assign(src->mRotation);
+	tmp.PreTransformBy(xform);
+	reinterpret_cast<cSPTransformOps*>(&mTransform)->Assign(&tmp);
 }

@@ -82,8 +82,8 @@ struct NameObj {
 };
 void __cdecl FUN_00ae2ed0(void* ser, void* out);     // 0x00ae2ed0  read triple from stream
 void __cdecl FUN_00ae2e40(void* ser, void* node);    // 0x00ae2e40  write triple to stream
-void __cdecl FUN_00aea5d0(void* vecEnd, void* pV);   // 0x00aea5d0  vector push_back grow
 struct VecOps {
+    void __thiscall DoInsertValue(void* pos, void* pValue);                          // 0x00aea5d0  vector push_back grow, ret 8
     void __thiscall Dtor();                                                          // 0x00ae6970  eastl vector range dtor (this = &vec)
 };
 struct VecOps2 {
@@ -984,7 +984,7 @@ IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
             if (noun) noun->AddRef();
         }
     } else {
-        FUN_00aea5d0(pEnd, &noun);
+        ((VecOps*)&mObjectsBegin)->DoInsertValue(pEnd, &noun);
     }
     if (noun) noun->Release();
 

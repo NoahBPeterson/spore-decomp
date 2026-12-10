@@ -9,13 +9,10 @@ void ea_delete(void* p);                       // operator_delete__
 void rangeErase(void* begin, void* end);       // 0x004769b0
 void rangeC0(uint32_t n, void* p);             // 0x004746c0
 void Func5daf0();                              // 0x0045daf0
-void Func5402c0(void* p);                      // 0x005402c0
 void Func5470(void* p);                        // 0x00540470
-void Func73f30(void* p);                       // 0x00473f30
-void CleanupElement(void* p);                  // 0x00507b30
-
-// __thiscall element cleanup (the retail CleanupElement: pointer in ecx).
-typedef void (__thiscall* CleanupElementFn)(void* self);
+struct Element {
+    void Cleanup();                            // 0x00507b30 (pointer in ecx)
+};
 
 extern const signed char gTriOffset[3];        // @ 0x013f18d0 (triangle step table)
 
@@ -89,13 +86,13 @@ struct PairVec8 {
     uint32_t* mBegin;   // +0x00
     uint32_t* mEnd;     // +0x04
     uint32_t* mCap;     // +0x08
+    void Append(void* pair);                   // 0x00473f30 (push_back)
+    void Widen(const void* v);                 // 0x005402c0
 };
 
 // __thiscall helpers: the pair-list append (this = the list itself) and the
 // key-range widen (this = the id list at +0x30, argument is the freshly built
 // pair).
-typedef void (__thiscall* Func73f30Fn)(void* self, void* pair);      // va 00473f30
-typedef void (__thiscall* Func5402c0Fn)(void* self, const void* v);  // va 005402c0
 
 struct Table {
     char      pad00[0x08];   // +0x00
@@ -121,8 +118,8 @@ int Table::Insert(int idx, uint32_t* key, int slot)
     if (slot == -1) {
         uint32_t tmp[2];
         uint32_t* r = MakePair(tmp, (int)mIds.mBegin[idx] * 0xc + mIdBase, key[1]);
-        ((Func73f30Fn)Func73f30)(&mPairs30, r);
-        ((Func5402c0Fn)Func5402c0)(&mPairs124, &k);
+        mPairs30.Append(r);
+        mPairs124.Widen(&k);
         slot = (int)(((char*)mPairs30.mEnd - (char*)mPairs30.mBegin) >> 3) - 1;
         mSlotOfIdx[idx] = (uint32_t)slot;
     } else {
@@ -181,7 +178,7 @@ void __fastcall TableTeardown(TableCtx* self)
     for (uint32_t i = 0; i < end; ++i) {
         int p = self->mElems.mBegin[i];
         if (p != 0) {
-            ((CleanupElementFn)CleanupElement)((void*)p);
+            ((Element*)p)->Cleanup();
             ea_delete((void*)p);
         }
     }

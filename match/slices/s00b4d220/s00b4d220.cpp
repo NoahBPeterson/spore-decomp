@@ -40,7 +40,7 @@ struct HkObj {
     void  aef7e0(const float* v);                            // 0x00aef7e0
     float* aef400();                                         // 0x00aef400
     i32*  find961(i32* out, i32 key);                        // 0x00496140 ?Find@D961
-    void  c0dd70(const float* dst, float v, const float* src); // 0x00c0dd70
+    void  c0dd70(const float* src, float v);                  // 0x00c0dd70
     void  c41d60(const float* v);                            // 0x00c41d60
     float* politicalID();                                    // 0x0097e850 (returns this+0x10)
     void  b4d140();                                          // 0x00b4d140
@@ -489,7 +489,7 @@ void __cdecl FUN_00b4dd70(char* obj, char* gamedata)
     if (tag) {
         float v = ldf(gamedata, 0x140);
         const float* src = (const float*)(gamedata + 0x100);
-        ((HkObj*)(size_t)tag)->c0dd70(src, v, src);
+        ((HkObj*)(size_t)tag)->c0dd70(src, v);
     }
 
     if (haveObj) {

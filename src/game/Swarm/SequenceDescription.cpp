@@ -7,14 +7,15 @@
 #include "EA/ArgScript/cArguments.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);   // 0x00a6fd40  cEffectsParser::AddAnonDescription
+struct cEffectsParserAnon {
+    void AddAnonDescription(void* args, int type, void* desc, bool flag);   // 0x00a6fd40
+};
 
 // ---- items of slice s00f94660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short wchar16;
 typedef void  (__thiscall *FnVI)(void*, int);
 extern "C" void* FUN_0041e050(void*, const wchar16*, ...); // 0x0041e050  WStr_Format
 extern "C" void* FUN_0068d840(void*, const wchar16*, int, int); // 0x0068d840  SPKeyFromName
-extern "C" void  FUN_00a6fd40(void*, void*, int, void*, int);   // 0x00a6fd40  cEffectsParser::AddAnonDescription
 extern wchar16* gEmptyString16;                 // 0x01667bac  eastl::gEmptyString16
 // ---- items of slice s00f94660 end
 
@@ -59,7 +60,7 @@ extern "C" void __fastcall FUN_00f94df0(void* self, int, EA::ArgScript::cArgumen
     if (args->HasFlag("overlap"))
         *(uint32_t*)(desc + 8) |= 8;
 
-    FUN_00a6fd40(*(void**)((char*)self + 0xc), args, 0x21, desc, 0);
+    static_cast<cEffectsParserAnon*>(*(void**)((char*)self + 0xc))->AddAnonDescription(args, 0x21, desc, false);
 
     if (str[0] && str[0] != (void*)0x1667bac)
         operator delete[](str[0]);

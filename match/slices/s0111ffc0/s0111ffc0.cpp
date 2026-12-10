@@ -484,7 +484,7 @@ int hkConvexPenetrationUtil::tryToExpandPolytope(hkWingedEdge& we, hkWingedEdgeT
     d2[0] = base.x - a2->x; d2[1] = base.y - a2->y; d2[2] = base.z - a2->z; d2[3] = base.w - a2->w;
 
     hkVector4 local;
-    hkVector4_setRotatedInverseDir(local, (const hkVector4*)d0, tri);
+    local.setRotatedInverseDir((const hkVector4*)d0, tri);
 
     bool b0 = (local.x < this->m_bestDist);
     bool b2 = (local.z < this->m_f48);
@@ -498,8 +498,8 @@ int hkConvexPenetrationUtil::tryToExpandPolytope(hkWingedEdge& we, hkWingedEdgeT
     }
 
     int local58 = 0;
-    int local54 = 0;
-    int r = hkWingedEdge_addVertex(&we, tri, v, &local58, &local54);
+    void* local54 = 0;
+    int r = we.addVertex(tri, v, &local58, &local54);
     if (r != 0)
     {
         status = 3;
@@ -510,7 +510,7 @@ int hkConvexPenetrationUtil::tryToExpandPolytope(hkWingedEdge& we, hkWingedEdgeT
         status = 2;
         return 1;
     }
-    r = eastl_vector_int_DoAssignValues(&we, local54, v);
+    r = we.DoAssignValues(local58, local54, v);
     if (r != 0)
     {
         status = 3;
@@ -538,7 +538,7 @@ void hkConvexPenetrationUtil::convertResultToFeature(hkWingedEdge& we, hkWingedE
         hkCollideTriangleUtil_calcBarycentric(g_hkZeroVector, this->m_w[0], this->m_w[1], this->m_w[2], bary);
         if (bary[0] >= 0.0f && bary[1] >= 0.0f && bary[2] >= 0.0f)
             break;
-        tri = hkWingedEdge_findTriangleNearestOrigin(&we, tri);
+        tri = we.findTriangleNearestOrigin(tri);
         ++n;
         if (n >= 10)
             break;

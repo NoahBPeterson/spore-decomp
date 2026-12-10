@@ -413,7 +413,7 @@ struct SpeciesTable {
 struct DensityEntry { char pad[0x0c]; SpeciesTable* table; };
 struct DensityList  { DensityEntry* begin; DensityEntry* end; };
 
-int FindSpecies(int old, const Key* k, SpeciesTable* a, SpeciesTable* b,
+int __stdcall FindSpecies(int old, const Key* k, SpeciesTable* a, SpeciesTable* b,
                 SpeciesTable* c, SpeciesTable* d, SpeciesTable* e);  // 0x00c7e370 (ret 0x1c)
 PlantSpeciesManager* PlantSpeciesMgrFor(const Key* k);           // 0x00b3d420 (ignores its arg)
 

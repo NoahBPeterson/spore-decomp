@@ -79,11 +79,15 @@ struct cViewer {
     void GetCameraLocationInfo(int, float*, int, float*);  // 0x007c3d30 (thiscall)
 };
 
+// thiscall members of the planet model (ecx = the model; each pops its stack arguments)
+struct cPlanetModel {
+    float FUN_00b7e430(const float* pos, int flag);          // 0x00b7e430  (ret 8)
+    void* FUN_00b81630(float* out, const float* pos);        // 0x00b81630  (ret 8)
+};
+
 extern "C" {
 void* __stdcall FUN_00b3d320(void*, int);
-float __cdecl FUN_00b7e430(void*);                        // 0x00b7e430
-void* __cdecl FUN_00b81630(void*, void*);                 // 0x00b81630
-void* __cdecl FUN_00b3d350(void*, void*);                 // SP::PlanetModel
+void* __cdecl FUN_00b3d350();                             // SP::PlanetModel (the global cPlanetModel*)
 void* __cdecl FUN_00b3d300();                             // SP::NounManager
 u8    __cdecl FUN_008d2fb0(u32);                          // IsModifierKeyDown
 void* __cdecl FUN_0067dd10();                             // SP::App
@@ -91,7 +95,7 @@ void* __cdecl FUN_00d40cc0(void*);                        // SP::ClaimNearbyNest
 }
 
 // cLocomotive::GetVelocity (0x00d20610) -- reached from the naked GetScenarioTurnSpeed body.
-float* FUN_00d20610(void* loco);
+float* __fastcall FUN_00d20610(void* loco);   // thiscall: ecx = the locomotive
 
 // =============================================================================================
 // globals
@@ -184,8 +188,7 @@ struct cCreature {
 // @ 0x00d2ec50  FUN_00d2ec50
 void FUN_00d2ec50(cCreature* self, float* target) {
     if ((self->mFlags & 0x1000) != 0) {
-        void* mdl = FUN_00b3d350(target, (void*)1);
-        float d = FUN_00b7e430(mdl);
+        float d = ((cPlanetModel*)FUN_00b3d350())->FUN_00b7e430(target, 1);
         if (0.0f < d) {
             float* p = (float*)((IVt11*)self->mSpatial)->v_2c();
             float len = sqrtf((p[0] * p[0] + (p[1] * p[1] + p[2] * p[2])) + g_13ec4b8);
@@ -200,8 +203,7 @@ void FUN_00d2ec50(cCreature* self, float* target) {
         }
     }
     float tmp[3];
-    void* mdl = FUN_00b3d350(target, tmp);
-    float* r = (float*)FUN_00b81630(mdl, tmp);
+    float* r = (float*)((cPlanetModel*)FUN_00b3d350())->FUN_00b81630(tmp, target);
     target[0] = r[0];
     target[1] = r[1];
     target[2] = r[2];

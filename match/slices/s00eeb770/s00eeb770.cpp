@@ -521,6 +521,22 @@ struct FrameObj {
     virtual void v28(int);
     char  pad04[0x14];
     void* f18;               // +0x18
+    void  OnClick(void* a, void* b);                           // 0x00eea2f0 __thiscall, ret 8
+    void  SetRect(void* a, void* msg, char flag);              // 0x00ee9e90 __thiscall, ret 12
+};
+// IRefCountPtr: this = the smart pointer slot, one stack argument.
+struct RefHolder {
+    FrameObj* p;
+    RefHolder* Init(FrameObj* obj);                            // 0x00572660
+};
+// AutoRefCount<Entry> member of the UI object (+0x4c): operator=
+struct EntryRef {
+    FrameObj* p;
+    void Assign(FrameObj* obj);                                // 0x00b5f950
+};
+// The scenario tutorial UI singleton (this in ecx).
+struct TutorialUI {
+    void f_efbbe0(int a, int b);                               // 0x00efbbe0 __thiscall, ret 8
 };
 struct WinTextFace {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -567,22 +583,16 @@ void  __cdecl FUN_00eeacc0(void* self, void* batch);
 void* __cdecl FUN_00eea8b0(void* self, int a);
 bool  __cdecl FUN_008d3200(int a, int b);
 void* __cdecl FUN_00f473a0(unsigned size, const char* type, int a, int b, int c, int d); // ??2@YAPAXIPBDHHHH@Z
-void* __cdecl FUN_00ee9be0(void* p);
-void  __cdecl FUN_572660(FrameObj** out, FrameObj* p);
+void* __fastcall FUN_00ee9be0(void* self);                 // 0x00ee9be0 Entry::Ctor (this in ecx, no stack arguments)
 void  __cdecl FUN_00e1c7f0(void* self, FrameObj** p);
 void  __cdecl FUN_00f33bf0(int self);
-void  __cdecl FUN_00ee9e90(void* self, void* a, int b);
-void  __cdecl FUN_00eea860(void* self, int a);
 void  __cdecl FUN_00ed1350(int a, int b);
-void  __cdecl FUN_00efbbe0(void* self, int a, int b);
-void  __cdecl FUN_00eeab90(void* self, float* out, float v);
 void  __cdecl FUN_00f32410(int self);
 void  __cdecl FUN_00f34560(void* self);
 void  __cdecl FUN_00f31ec0(void* self);
 void  __cdecl FUN_00540520(FloatVec* p);
 void  __cdecl FUN_004e1bf0(Vec3Vec* p);
 void  __cdecl FUN_00f344e0(void* a, void* b);
-void  __cdecl FUN_00eea2f0(void* self, void* a, void* b);
 void  __cdecl FUN_00eeaf00(void* self, int a);
 void  __cdecl FUN_00ee9f10(void* self, void* a, void* b);
 void  __cdecl RecordEvent2(unsigned a, unsigned b);
@@ -596,6 +606,8 @@ struct HelperCalls {
     void* FUN_00eea8b0(int a);                                 // __thiscall, ret 4
     void  FUN_00ee9f10(void* a, void* b);                      // __thiscall, ret 8
     void  FUN_00eeaf00(int a);                                 // __thiscall, ret 4
+    void  OnAssetChanged(int a);                               // 0x00eea860 __thiscall, ret 4
+    void  SampleColor(float* out, float v);                    // 0x00eeab90 __thiscall, ret 8
 };
 
 // @ 0x00eeba40
@@ -624,98 +636,78 @@ bool __fastcall f_00eeba40(Adviser* self, int dummy, int arg1, int msg)
         switch (sel) {
         case 0:
             if (*(int*)(p + 0x18) == 1000) {
-                void* e = ((HelperCalls*)((char*)self - 4))->FUN_00eea8b0(arg1);
+                HelperCalls* view = (HelperCalls*)((char*)self - 4);
+                FrameObj* e = (FrameObj*)view->FUN_00eea8b0(arg1);
+                unsigned n = (unsigned)((*(char**)((char*)self + 0x3c) - *(char**)((char*)self + 0x38)) / 4);
+                EntryRef* cur = (EntryRef*)((char*)self + 0x4c);
                 if (e != 0) {
-                    unsigned n = (unsigned)((*(char**)((char*)self + 0x3c) - *(char**)((char*)self + 0x38)) / 4);
-                    if (FUN_008d3200(0x12, 0x3ff) && n >= 0x19)
-                        goto alt_case0;
-                    FrameObj* w;
-                    {
-                        w = (FrameObj*)FUN_00f473a0(0x54, (const char*)0x013f6b3c, 0, 0, 0, 0);
-                        if (w != 0)
-                            w = (FrameObj*)FUN_00ee9be0(w);
+                    if (FUN_008d3200(0x12, 0x3ff) && n < 0x19) {
+                        FrameObj* w;
+                        void* mem = FUN_00f473a0(0x54, (const char*)0x013f6b3c, 0, 0, 0, 0);
+                        if (mem != 0)
+                            w = (FrameObj*)FUN_00ee9be0(mem);
                         else
                             w = 0;
                         w->v1c(self->f10, *(float*)((char*)e + 0x30), *(float*)((char*)e + 0x34),
                                *(float*)((char*)e + 0x38), *(float*)((char*)e + 0x3c), 0);
                         w->v28(1);
-                        FrameObj* sp;
-                        FUN_572660(&sp, w);
-                        FUN_00e1c7f0((char*)self + 0x38, &sp);
-                        if (sp != 0)
-                            (*(void(**)(FrameObj*))((*(char**)sp) + 4))(sp);
+                        RefHolder sp;
+                        sp.Init(w);
+                        FUN_00e1c7f0((char*)self + 0x38, &sp.p);
+                        if (sp.p != 0)
+                            (*(void(**)(FrameObj*))((*(char**)sp.p) + 4))(sp.p);
                         WindowMgr* wm = (WindowMgr*)SP_WindowManager();
                         wm->v58(1, w->f18);
+                        cur->Assign(w);
                         FUN_00f33bf0(self->f14);
-                        FUN_00ee9e90((void*)w->f18, (void*)e, 1);
+                        cur->p->SetRect(w->f18, (void*)msg, 1);
                         self->f54 = g_13eb1bc;
-                    }
-                    goto case0_tail;
-alt_case0:
-                    {
-                        w = (FrameObj*)FUN_00f473a0(0x54, (const char*)0x013f6b3c, 0, 0, 0, 0);
-                        if (w != 0)
-                            w = (FrameObj*)FUN_00ee9be0(w);
-                        else
-                            w = 0;
-                        void* q = (void*)self->f10->v38();
-                        float t = *(float*)(p + 0x10) / ((*(float*)((char*)q + 0xc) - *(float*)((char*)q + 4)) - g_13eeda0);
-                        float fv;
-                        FUN_00eeab90(self, &fv, t);
-                        w->v1c(self->f10, t, 0, 0, 0, 0);
-                        w->v28(1);
-                        FrameObj* sp;
-                        FUN_572660(&sp, w);
-                        FUN_00e1c7f0((char*)self + 0x38, &sp);
-                        if (sp != 0)
-                            (*(void(**)(FrameObj*))((*(char**)sp) + 4))(sp);
+                    } else {
                         WindowMgr* wm = (WindowMgr*)SP_WindowManager();
-                        wm->v58(1, w->f18);
+                        wm->v58(1, (void*)arg1);
+                        cur->Assign(e);
                         FUN_00f33bf0(self->f14);
-                        FUN_00ee9e90((void*)w->f18, (void*)e, 0);
-                        self->f54 = *(float*)((char*)self->f4c + 0x30);
+                        cur->p->SetRect((void*)arg1, (void*)msg, 1);
+                        self->f54 = *(float*)((char*)cur->p + 0x30);
                     }
-case0_tail:
-                    FUN_00eea860(self, 0);
-                    FUN_00ed1350(*(int*)(*(char**)((char*)self + 0x4c) + 0x14), 1);
+                    view->OnAssetChanged(0);
+                    FUN_00ed1350(*(int*)((char*)cur->p + 0x14), 1);
                     return true;
                 }
-                if (arg1 == (int)self->f10) {
-                    unsigned n = (unsigned)((*(char**)((char*)self + 0x3c) - *(char**)((char*)self + 0x38)) / 4);
-                    if (n < 0x19) {
-                        FrameObj* w;
-                        w = (FrameObj*)FUN_00f473a0(0x54, (const char*)0x013f6b3c, 0, 0, 0, 0);
-                        if (w != 0)
-                            w = (FrameObj*)FUN_00ee9be0(w);
-                        else
-                            w = 0;
-                        void* q = (void*)self->f10->v38();
-                        float t = *(float*)(p + 0x10) / ((*(float*)((char*)q + 0xc) - *(float*)((char*)q + 4)) - g_13eeda0);
-                        float fv;
-                        FUN_00eeab90(self, &fv, t);
-                        w->v1c(self->f10, t, 0, 0, 0, 0);
-                        w->v28(1);
-                        FrameObj* sp;
-                        FUN_572660(&sp, w);
-                        FUN_00e1c7f0((char*)self + 0x38, &sp);
-                        if (sp != 0)
-                            (*(void(**)(FrameObj*))((*(char**)sp) + 4))(sp);
-                        WindowMgr* wm = (WindowMgr*)SP_WindowManager();
-                        wm->v58(1, w->f18);
-                        FUN_00f33bf0(self->f14);
-                        FUN_00ee9e90((void*)w->f18, (void*)e, 0);
-                        self->f54 = g_13eb1bc;
-                        FUN_00eea860(self, 0);
-                        FUN_00ed1350(*(int*)(*(char**)((char*)self + 0x4c) + 0x14), 1);
-                        FUN_00efbbe0(g_16c7aa4->fd4, 0x94, 0x95);
-                        return true;
-                    }
+                if (arg1 == (int)self->f10 && n < 0x19) {
+                    FrameObj* w;
+                    void* mem = FUN_00f473a0(0x54, (const char*)0x013f6b3c, 0, 0, 0, 0);
+                    if (mem != 0)
+                        w = (FrameObj*)FUN_00ee9be0(mem);
+                    else
+                        w = 0;
+                    void* q = (void*)self->f10->v38();
+                    float t = *(float*)(p + 0x10) / ((*(float*)((char*)q + 0xc) - *(float*)((char*)q + 4)) - g_13eeda0);
+                    float fv;
+                    view->SampleColor(&fv, t);
+                    w->v1c(self->f10, t, 0, 0, 0, 0);
+                    w->v28(1);
+                    RefHolder sp;
+                    sp.Init(w);
+                    FUN_00e1c7f0((char*)self + 0x38, &sp.p);
+                    if (sp.p != 0)
+                        (*(void(**)(FrameObj*))((*(char**)sp.p) + 4))(sp.p);
+                    WindowMgr* wm = (WindowMgr*)SP_WindowManager();
+                    wm->v58(1, w->f18);
+                    cur->Assign(w);
+                    FUN_00f33bf0(self->f14);
+                    cur->p->SetRect(w->f18, (void*)msg, 0);
+                    self->f54 = g_13eb1bc;
+                    view->OnAssetChanged(0);
+                    FUN_00ed1350(*(int*)((char*)cur->p + 0x14), 1);
+                    ((TutorialUI*)g_16c7aa4->fd4)->f_efbbe0(0x94, 0x95);
+                    return true;
                 }
             }
             return false;
         case 1:
             if (*(int*)(p + 0x18) == 1000 && self->f4c != 0) {
-                FUN_00eea2f0(self, (char*)self + 0x4c, (void*)msg);
+                ((FrameObj*)self->f4c)->OnClick((void*)arg1, (void*)msg);
                 if (*(float*)((char*)self->f4c + 0x30) == self->f54) {
                     FUN_00f32410(self->f14);
                 } else {
@@ -745,7 +737,7 @@ case0_tail:
                     void* back = wm1->v54(1);
                     wm2->v5c(1, back);
                 }
-                FUN_00efbbe0(g_16c7aa4->fd4, 0x92, 0x93);
+                ((TutorialUI*)g_16c7aa4->fd4)->f_efbbe0(0x92, 0x93);
                 return true;
             }
             return false;

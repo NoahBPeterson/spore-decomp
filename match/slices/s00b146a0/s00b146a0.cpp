@@ -41,22 +41,22 @@ struct SubRecv {
     void b13bb0(void* a, int b);        // 0x00b13bb0
     void b0fa70(void* vec, int c);      // 0x00b0fa70
     f32  f987f0();                      // 0x00f987f0  (float returned in st0)
-    f32  f927c0();                      // 0x00f927c0
+    f32  f927c0(const f32* pos);        // 0x00f927c0  (GetHeightAt: one stack argument, ret 4)
     void b0fae0(void* vec, int c);      // 0x00b0fae0
-    void f9c660(void* out);             // 0x00f9c660
+    f32* f9c660(f32* outQuat, const f32* a, const f32* b);   // 0x00f9c660  (BuildSurfaceOrientation: out, Vec3, Vec3; ret 0xc)
     void f4ff00(void* vec, int c);      // 0x00f4ff00
     void b118a0();                      // 0x00b118a0
 };
 
 void* __cdecl sub_f48aa0(void);         // 0x00f48aa0  (no receiver)
 
-// The factory object has a vtable; slot 3 (offset +0x0c) is invoked with arg1 and
-// its result is passed as the receiver of sub_f927c0.
+// The factory object has a vtable; slot 3 (offset +0x0c) takes no arguments and
+// its result is the receiver of sub_f927c0 (GetHeightAt), which takes arg1.
 struct IObject {
     virtual void  m0();
     virtual void  m1();
     virtual void  m2();
-    virtual void* m3(void* a);
+    virtual void* m3();
 };
 
 // Invented placeholder for the (unnamed) class owning 0x00b146a0.
@@ -95,7 +95,7 @@ void SubObject::f00b146a0(f32* arg1, bool arg2, int arg3)
     IObject* obj = (IObject*)sub_f48aa0();
     if (obj) {
         f32 a = ((SubRecv*)obj)->f987f0();
-        f32 b = ((SubRecv*)obj->m3(arg1))->f927c0();
+        f32 b = ((SubRecv*)obj->m3())->f927c0(arg1);
         f32 s = *(f32*)(self + 0x2b4) + (a > b ? a : b);
 
         f32 dir[3];
@@ -113,8 +113,9 @@ void SubObject::f00b146a0(f32* arg1, bool arg2, int arg3)
         safeNormalise3(scaled, v);
         v[2] = v[2] + 1.0f;
 
-        ((SubRecv*)obj)->f9c660(v);
-        ((SubRecv*)(self + 0x90))->f4ff00(v, arg3);
+        f32 q[4];
+        ((SubRecv*)obj)->f9c660(q, scaled, v);
+        ((SubRecv*)(self + 0x90))->f4ff00(q, arg3);
     }
 
     if (arg3 & 0xff) {

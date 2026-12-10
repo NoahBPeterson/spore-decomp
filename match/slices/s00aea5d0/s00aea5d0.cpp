@@ -54,15 +54,13 @@ struct CWriter { virtual void Field(const wchar_t*); virtual void EndField(const
 CEventLog* SP_EventLog(int id, int a);              // 0xb3d3e0
 CStarMap*  GetStarMapFromId(int id, int b);         // 0x1046fc0
 void*      SP_NounManager();                        // 0xb3d300
-void       terrain_sphere_update(void* p);          // 0xc77bf0
 void*      SP_MessageServer();                      // 0x67dcc0
 void*      FUN_00aed4d0();                          // 0xaed4d0
 void       FUN_00aed3d0();                          // 0xaed3d0
 void*      SP_SpaceGameGet();                       // 0x1002bd0
-void       FUN_010762d0(void* p);                   // 0x10762d0
+struct CSpaceTrading { void FUN_010762d0(); };                  // 0x10762d0 thiscall
 CUILayout* ctor_UILayout();                         // 0xdd1ca0
 char       FUN_00ac8050(CWriter* w, int a, const void* e);  // 0xac8050
-void*      ctor_Entry();                            // 0xaea250
 void*      FUN_01021260();                          // 0x1021260 GetActivePlanet
 
 // ===========================================================================
@@ -377,7 +375,7 @@ void SpaceTool::Advance(int param, int a2) {
       SP_EventLog(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
       GetStarMapFromId(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
       void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-      terrain_sphere_update(ts);
+      ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
       if (next < mVec.mpEnd)
         eastl_copy_impl(next, mVec.mpEnd, it);
       mVec.mpEnd--;
@@ -406,7 +404,7 @@ void SpaceTool::RemoveByPtrAndUpdate(void* p) {
   mVec.mpEnd--;
   relref(*mVec.mpEnd);
   void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-  terrain_sphere_update(ts);
+  ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
 }
 
 // 0x00aeaa80: not byte-exact; the byte-exact version is the lifted one in match/slices/s00aeaa80/s00aeaa80.cpp
@@ -434,7 +432,7 @@ void SpaceTool::RemoveMatching2(int p2, int p3, int p4, int p5) {
     mVec.mpEnd--;
     relref(*mVec.mpEnd);
     void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-    terrain_sphere_update(ts);
+    ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
   }
 }
 
@@ -455,7 +453,7 @@ void SpaceTool::RemoveByKey(int key) {
       mVec.mpEnd--;
       relref(*mVec.mpEnd);
       void* ts = ((CTerrainEditor*)SP_NounManager())->GetCurrentTerrainSphere();
-      terrain_sphere_update(ts);
+      ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
     } else {
       it++;
       next++;
@@ -515,7 +513,7 @@ void SpaceTool::Cleanup() {
     char* g = (char*)SP_SpaceGameGet();
     if (g && *(void**)(g + 0x18)) {
       g = (char*)SP_SpaceGameGet();
-      FUN_010762d0(g + 0x18);
+      ((CSpaceTrading*)*(void**)(g + 0x18))->FUN_010762d0();
       g = (char*)SP_SpaceGameGet();
       void* t = *(void**)(g + 0x18);
       if (t) {
@@ -537,7 +535,7 @@ void SpaceTool::Cleanup() {
 // @ 0x00aeb160
 void* SpaceTool::AddEntry(int a1, int a2, int a3, int a4, void* a5, int a6, int a7) {
   void* e = op_new(0xa0, "Simulator", 0, 0, 0, 0);
-  e = e ? ctor_Entry() : 0;
+  e = e ? ((EntryCtor*)e)->ctor() : 0;
   EI(e, 0x18) = a1;
   EI(e, 0xc) = 0;
   EI(e, 0x34) = a2;

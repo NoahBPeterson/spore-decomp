@@ -36,8 +36,12 @@ struct cLayerHolder {
 };
 typedef char cLayerHolder_size_check[(sizeof(cLayerHolder) == 0xc4) ? 1 : -1];
 
+struct cObjectPool {
+    void* At(unsigned int id);                  // 0x00b72210
+};
 struct cLevelLookup {
     char pad00[0x168];
+    cObjectPool mPool;                          // +0x168
 };
 
 float FUN_00e5add0(SceneObject* o);              // 0x00e5add0
@@ -45,7 +49,6 @@ float FUN_00e5add0(SceneObject* o);              // 0x00e5add0
 void __fastcall FUN_00743b50(cLayerRef00* ref, void* edx);  // 0x00743b50, ctor of the ref pair
 cLayerHolder* __cdecl FUN_00e4ce40(cLayerRef00* ref);   // 0x00e4ce40
 void __cdecl FUN_00e50b80(int* base, int* count, int* key, float* value);  // 0x00e50b80
-cLayerHit* __cdecl FUN_00b72210(cLevelLookup* lookup, int id);  // 0x00b72210
 void __fastcall FUN_00e82130(cLayerRef00* ref, void* edx);  // 0x00e82130, dtor of the ref pair
 
 extern int gList_16b39e0;                        // 0x016b39e0
@@ -67,7 +70,7 @@ void __cdecl FUN_00e5ae80(float value, SceneObject* o)
     FUN_00e50b80(&gList_16b39e0, &gCap_16b3c18, &pHolder->mId, fEntry);
 
     if (o->mLoaded != 0 && o->mReady != 0) {
-        cLayerHit* pHit = FUN_00b72210(&gpLookup_16b3c08[0], pHolder->mId);
+        cLayerHit* pHit = (cLayerHit*)gpLookup_16b3c08->mPool.At(pHolder->mId);
         cLayerEntry24* pEntry = pHit->mEntry;
         if (pEntry != 0) {
             int list = pEntry->mList;

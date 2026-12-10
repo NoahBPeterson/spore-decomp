@@ -162,7 +162,7 @@ void* FUN_00e23950(void*, void*, void*);      // 0x00e23950
 void  FUN_00e24370(void*, void*, void*);      // 0x00e24370  move_backward
 void  FUN_00e24220(void*, void*, void*);      // 0x00e24220  range fill
 void  FUN_00e238b0(void*, int, void*, int);   // 0x00e238b0  uninitialised fill
-void  FUN_00e23e80();                         // 0x00e23e80  EaPair assign (thiscall)
+struct EaPairOps { void FUN_00e23e80(const EaPair* value); };   // 0x00e23e80  EaPair assign (thiscall, ret 4)
 EaPair* FUN_00e264b0(EaPair*, EaPair*);       // 0x00e264b0  partition
 void  FUN_00e26530(EaPair*, EaPair*, EaPair*, void*);   // 0x00e26530  insertion sort
 
@@ -341,7 +341,7 @@ void EaVec8::insert(EaPair* pos, const EaPair* value)
         }
 
         FUN_00e24370(pos, (char*)end - 8, end);
-        ((void(__thiscall*)(void*, const EaPair*)) FUN_00e23e80)(pos, value);
+        ((EaPairOps*)pos)->FUN_00e23e80(value);
         mpEnd = (char*)mpEnd + 8;
         return;
     }

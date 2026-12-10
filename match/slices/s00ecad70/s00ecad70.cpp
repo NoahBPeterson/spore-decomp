@@ -49,8 +49,8 @@ void  __cdecl FUN_00ecb090(int, int);                   // 0x00ecb090
 void  __cdecl FUN_00ecb0d0(int, int);                   // 0x00ecb0d0
 void  __cdecl FUN_00ecb110(int, int);                   // 0x00ecb110
 void  __cdecl FUN_00ecb150(int, int);                   // 0x00ecb150
-void* __stdcall FUN_0067cad0(void*, int, int);          // 0x0067cad0
-void  __fastcall FUN_0080d710(void*);                   // 0x0080d710
+unsigned int __cdecl FUN_0067cad0(void);                // 0x0067cad0 (returns a global; no arguments)
+void  __stdcall FUN_0080d710(void*, void*, unsigned char);  // 0x0080d710 (ret 12)
 void  __cdecl FUN_00ecaab0(void*);                      // 0x00ecaab0
 void  __cdecl FUN_00ecabc0(void*);                      // 0x00ecabc0
 char  __cdecl FUN_008d3200(int, int);                   // 0x008d3200
@@ -150,7 +150,8 @@ void FUN_00ecad70(float)
     if (FUN_008d2fb0(1000) == 0) {
         if (((CellStageState*)g_16c7584)->p148 != 0) {
             void* a = *(void**)((char*)((CellStageState*)g_16c7584)->p148 + 4);
-            FUN_0080d710(FUN_0067cad0(a, 0, 1));
+            FUN_0067cad0();
+            FUN_0080d710(a, 0, 1);
             if (*(int*)((char*)((CellStageState*)g_16c7584)->p148 + 8) == -1)
                 FUN_00ecaab0(((CellStageState*)g_16c7584)->p148);
             ((CellStageState*)g_16c7584)->p148 = 0;
