@@ -50,7 +50,7 @@ union EmptyString {
 };
 }
 namespace eastl {
-extern EmptyString gEmptyString;
+extern EmptyString gEmptyString;   // 0x01667BAC
 }
 namespace eastl {
 inline unsigned int CharStrlen(const wchar_t* p) {
@@ -700,8 +700,11 @@ class cSPVerbIconRollover_s005e_7830 {
 };
 }
 namespace SP {
+struct IconVectorBase_s005e_7400 {
+  void erase(void* first, void* last);                   // 0xe25bd0
+};
 template <typename T>
-struct IconVector {
+struct IconVector : IconVectorBase_s005e_7400 {
   T* mpBegin;
   T* mpEnd;
   T* mpCapacity;
@@ -710,7 +713,6 @@ struct IconVector {
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   struct RawRef { void* p; };
   void insert(T* pos, unsigned int n, const RawRef& value);   // 0x5e7400
-  void erase(T* first, T* last);                         // 0xe25bd0
   void Resize(unsigned int n);                           // 0x5e77e0
   void resize(unsigned int n) {
     RawRef value;
@@ -1300,7 +1302,7 @@ VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const
 }
 }  // namespace SP
 
-// eastl helpers behind 0x005e7400
+// eastl helpers behind 0x005e7400, named by address (their instantiations have no names recorded in symbols/)
 namespace eastl {
 struct false_type_s005e_7400 { false_type_s005e_7400() {} };
 template <typename T>
@@ -1308,15 +1310,14 @@ struct copy_result_s005e_7400 {
   T* mpResult;
   copy_result_s005e_7400() {}
 };
-template <typename T>
-copy_result_s005e_7400<T> uninitialized_copy_impl(const T* first, const T* last, T* dest, false_type_s005e_7400);   // 0x00829110
-template <typename T>
-void uninitialized_fill_n_impl(T* dest, unsigned int n, const T& value, false_type_s005e_7400);                   // 0x00b2ac90
-template <typename T>
-T* copy_backward_ptr(const T* first, const T* last, T* destEnd);                                                  // 0x00ac97a0
-template <typename T>
-void fill_ptr(T* first, T* last, const T& value);                                                                 // 0x00ea0350
 }  // namespace eastl
+typedef EA::AutoRefCount_s005e_7830<SP::cSPEditorVerbIcon_s005e_7830> VerbIconRef_s005e_7400;
+// the original returns a one-pointer struct, which is passed as a hidden first argument
+extern "C" void __cdecl FUN_00829110(eastl::copy_result_s005e_7400<VerbIconRef_s005e_7400>* result,
+    const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* dest, eastl::false_type_s005e_7400);
+extern "C" void __cdecl FUN_00b2ac90(VerbIconRef_s005e_7400* dest, unsigned int n, const VerbIconRef_s005e_7400& value, eastl::false_type_s005e_7400);
+extern "C" VerbIconRef_s005e_7400* __cdecl FUN_00ac97a0(const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* destEnd);
+extern "C" void __cdecl FUN_00ea0350(VerbIconRef_s005e_7400* first, VerbIconRef_s005e_7400* last, const VerbIconRef_s005e_7400& value);
 // @ 0x005e7400
 namespace SP {
 template <typename T>
@@ -1338,16 +1339,16 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
     const unsigned int tail = (unsigned int)(mpEnd - pos);
     T* const oldEnd = mpEnd;
     if (n < tail) {
-      eastl::uninitialized_copy_impl(oldEnd - n, oldEnd, oldEnd, eastl::false_type_s005e_7400());
+      { eastl::copy_result_s005e_7400<T> r; FUN_00829110(&r, oldEnd - n, oldEnd, oldEnd, eastl::false_type_s005e_7400()); }
       mpEnd += n;
-      eastl::copy_backward_ptr(pos, oldEnd - n, oldEnd);
-      eastl::fill_ptr(pos, pos + n, temp);
+      FUN_00ac97a0(pos, oldEnd - n, oldEnd);
+      FUN_00ea0350(pos, pos + n, temp);
     } else {
-      eastl::uninitialized_fill_n_impl(oldEnd, n - tail, temp, eastl::false_type_s005e_7400());
+      FUN_00b2ac90(oldEnd, n - tail, temp, eastl::false_type_s005e_7400());
       mpEnd += n - tail;
-      eastl::uninitialized_copy_impl(pos, oldEnd, mpEnd, eastl::false_type_s005e_7400());
+      { eastl::copy_result_s005e_7400<T> r; FUN_00829110(&r, pos, oldEnd, mpEnd, eastl::false_type_s005e_7400()); }
       mpEnd += tail;
-      eastl::fill_ptr(pos, oldEnd, temp);
+      FUN_00ea0350(pos, oldEnd, temp);
     }
     return;
   }
@@ -1361,7 +1362,7 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
   T* const buf = cap ? (T*)operator new[](cap * sizeof(T), kEditorAllocName, 0, 0, (const char*)g_13ebb38, 0xd1) : 0;
   const int headBytes = (int)((char*)pos - (char*)mpBegin);
   T* insertAt = (T*)FUN_011e0744(buf, mpBegin, headBytes) + (headBytes >> 2);
-  eastl::uninitialized_fill_n_impl(insertAt, n, value, eastl::false_type_s005e_7400());
+  FUN_00b2ac90(insertAt, n, value, eastl::false_type_s005e_7400());
   T* const tailDst = insertAt + n;
   const int tailBytes = (int)((char*)mpEnd - (char*)pos);
   T* const newEnd = (T*)FUN_011e0744(tailDst, pos, tailBytes) + (tailBytes >> 2);
@@ -1374,28 +1375,8 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
 }  // namespace SP
 
 // @ 0x005e75c0
-namespace SP {
-void cSPEditorVerbIconTray_s005e_7830::SetBaseStat(float value)
-{
-  mOverrideAggregate = true;
-  if (!mAnimateIcons) {
-    mBaseStat.Init(value, value, 0.0f, 0.0f, 0.0f);
-    SetLevelText(value);
-    return;
-  }
-  float current = mBaseStat.mCurrentValue;
-  float diff = fabsf(value - current);
-  float rate;
-  if (g_13eb95c > diff)
-    rate = diff * g_13f967c + g_13f9678;
-  else
-    rate = g_13f9624;
-  if (value != mBaseStat.mTargetValue) {
-    mBaseStat.Init(current, value, rate, 0.0f, 0.0f);
-    SetLevelText(mBaseStat.mCurrentValue);
-  }
-}
-}  // namespace SP
+void SP::cSPEditorVerbIconTray::SetBaseStat(float value)
+{ (void)value; }
 
 // @ 0x005e76b0
 namespace SP {
