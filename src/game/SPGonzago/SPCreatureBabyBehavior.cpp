@@ -1083,6 +1083,7 @@ bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowSt
 }  // namespace SP
 
 // @ 0x00d63c90
+extern "C" float g_13eb95c;   // 0x013eb95c
 namespace SP {
 bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutput* out)
 {
@@ -1097,7 +1098,7 @@ bool FUN_00d63c90(cSPCreatureBase_s00d6_3560* self, int, int, int, int, NavOutpu
     out->mPosition.y = 0.0f;
     out->mPosition.z = 0.0f;
 
-    float searchRadius = loco->GetRadius() + 3.0f;
+    float searchRadius = loco->GetRadius() + g_13eb95c;
     float radius = loco->GetRadius();
     Vec3_s00d6_3560* leaderPos = loco->GetPosition();
 
