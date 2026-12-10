@@ -96,7 +96,7 @@ extern void  __cdecl FUN_005d7450();                                            
 extern void  __cdecl FUN_00d2c940(void* a);                                             // 0xd2c940
 extern void* __cdecl FUN_0093dc70(void* a, unsigned int n);                             // 0x93dc70
 extern void  __cdecl FUN_00ad9160(void* a);                                             // 0xad9160
-extern void  __stdcall EASTL_vector_dtor(void* a);                                      // 0xad92d0
+struct SpatialObjectVec { void Destroy(); };                                           // 0xad92d0 ~vector<AutoRefCount<cSpatialObject>>
 
 // FUN_0103c4f0 is a __thiscall method of the sub-object at +0x7c that also takes
 // the two pointer fields as stack arguments.
@@ -674,7 +674,7 @@ void __fastcall FUN_00ade680(void* self, int /*edx*/)
     p[1] = (unsigned int)&g_vtbl_145b880;
     p[2] = (unsigned int)&g_vtbl_145b87c;
 
-    EASTL_vector_dtor((char*)p + 0x1ac);
+    ((SpatialObjectVec*)((char*)p + 0x1ac))->Destroy();
 
     unsigned int v = p[0x60];
     if (v != 0 && v != p[0x64])
