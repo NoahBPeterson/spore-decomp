@@ -121,7 +121,7 @@ struct DEVINFO {
 
 // thiscall members live on a stub Device class
 struct Device {
-    void Reset(int* p);
+    static int Reset(int* p);                // 0x011f7fd0: cdecl, returns 1
     void* GetDefaultParameters(int which);   // returns `this` (the D3DPRESENT_PARAMETERS block) in eax
     int  StartInternal(int* p);
 };
@@ -324,7 +324,7 @@ void __cdecl FUN_011f7f10(void)
 // ---------------------------------------------------------------------------
 // @ 0x011f7fd0  (Device::Reset)
 // ---------------------------------------------------------------------------
-void Device::Reset(int* p)
+int Device::Reset(int* p)
 {
     int changed = 0;
     if ((g_presentW != p[2]) || (g_presentH != p[3]))
@@ -342,6 +342,7 @@ void Device::Reset(int* p)
         *(u16*)((char*)g_rasterB + 0xc) = (u16)p[2];
         *(u16*)((char*)g_rasterB + 0xe) = (u16)p[3];
     }
+    return 1;
 }
 
 // ---------------------------------------------------------------------------
