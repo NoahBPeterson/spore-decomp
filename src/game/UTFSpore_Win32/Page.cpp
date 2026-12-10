@@ -123,6 +123,8 @@ struct AttrNode {
     AttrNode* mpNextLink;   // +0x04 (intrusive link at +0x04 -> next AttrNode is link - 4)
     uint32_t mExtra[5];     // +0x08..+0x1b
     uint32_t mValue;        // +0x1c
+
+    unsigned int GetKind() const;  // 0x008e24a0 (DocX::LookupStyle; retail reads `this` in ecx)
 };
 
 class Link {
@@ -499,8 +501,7 @@ void ResolveRelativeURL(Layout::WString* pOut, const wchar_t* pBase, const wchar
 void CreateAttributeStyleFn(unsigned int propId, unsigned int attrValue,
                             EA::XHTML::Layout::Page* pPage,
                             EA::XHTML::Style::PropertyList* pOut,
-                            int flag, void* pListener);
-unsigned int StyleAttr_GetKind(const EA::XHTML::DOM::AttrNode* pAttr);
+                            int flag, void* pListener);  // 0x008f8cb0 (CSSParser::ParsePropertyByID, cdecl)
 EA::XHTML::DOM::DocumentSelectionHost* Page_GetSelectionInterface(EA::XHTML::DOM::Document* pDoc);  // 0x008e2810
 unsigned int __stdcall ComputeStyleHash(const EA::Text::TextStyle* pStyle);                                  // 0x00894440
 bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
@@ -836,7 +837,7 @@ void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Elemen
     const DOM::AttrNode* pAnchor = reinterpret_cast<const DOM::AttrNode*>(&pElement->mAttrAnchor);
     while (pCur != pAnchor) {
         unsigned int tagId = pElement->mTagId;
-        unsigned int kind = StyleAttr_GetKind(pCur);
+        unsigned int kind = pCur->GetKind();
         switch (kind) {
         case 7:
             if (tagId == 0x10 || tagId == 0x11 || tagId == 0x12 || tagId == 9)

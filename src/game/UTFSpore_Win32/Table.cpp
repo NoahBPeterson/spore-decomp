@@ -1175,17 +1175,17 @@ void StackingContext::InsertFloat(int kind)
     Block** pp;
     for (p = mpFloatsHead; p != 0; p = p->mpNextFloat) {
         if (kind == 3 || kind == p->mFloat) {
-            if (mYPos < p->mOuterRect.mBottom)
-                mYPos = p->mOuterRect.mBottom;
+            const float* pick = (p->mOuterRect.mBottom > mYPos) ? &p->mOuterRect.mBottom : &mYPos;
+            mYPos = *pick;
         }
     }
     pp = &mpFloatsHead;
     while (*pp != 0) {
         p = *pp;
-        if (mYPos < p->mOuterRect.mBottom)
-            pp = &p->mpNextFloat;
-        else
+        if (mYPos >= p->mOuterRect.mBottom)
             *pp = p->mpNextFloat;
+        else
+            pp = &p->mpNextFloat;
     }
 }
 
