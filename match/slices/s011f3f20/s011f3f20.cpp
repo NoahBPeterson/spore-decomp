@@ -13,8 +13,8 @@ typedef int32_t  i32;
 struct Shader;
 struct Camera;
 
-void __cdecl FUN_011f3ab0();
-void __cdecl FUN_011f39b0();
+void __cdecl FUN_011f3ab0(float* dst, float* src);   // 0x11f3ab0 (retail: dst in eax, src in ecx)
+void __fastcall FUN_011f39b0(int camera);            // 0x11f39b0 (ecx = this)
 void __cdecl UnregisterShader(u32 id);          // 0x11fa050
 void __cdecl ShaderManagerRegister(u32 id, Shader* s); // 0x11f9fb0
 void __cdecl FUN_011fd4d0();
@@ -420,7 +420,7 @@ typedef int  (__stdcall* PFN_SetViewport)(void* self, const void* vp);
 
 int Camera::Check()
 {
-    FUN_011f3ab0();
+    FUN_011f3ab0(g_view, (float*)this);
     g_view[0] = -g_view[0];
     g_view[4] = -g_view[4];
     g_view[3] = 0.0f;
@@ -461,7 +461,7 @@ int Camera::Check()
     D3DXMatrixMultiply(g_world, g_view, g_proj);
     D3DXMatrixTranspose(g_worldT, g_world);
     g_softState |= 0x4000;
-    FUN_011f39b0();
+    FUN_011f39b0((int)this);
 
     if (g_savedViewport.X == m_viewport.X &&
         g_savedViewport.Y == m_viewport.Y &&

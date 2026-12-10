@@ -23,7 +23,7 @@ struct Arena {
     int ObjectToId(u32 obj);   // 0x11e3c30 (__thiscall)
     int IdToObject(u32 id);    // 0x11e2300 (__thiscall)
 };
-long long __cdecl allrem(long long num, long long den);          // 0x11e0d60
+long long __stdcall allrem(long long num, long long den);          // 0x11e0d60
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceFrequency(void* f);  // kernel32 IAT
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(void* c);    // kernel32 IAT
 
