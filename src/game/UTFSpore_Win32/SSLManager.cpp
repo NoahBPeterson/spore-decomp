@@ -24,6 +24,11 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_143ff28[]; // 0x0143ff28 EA::SSL::SSLManager vftable
+extern "C" char g_143ff24[]; // 0x0143ff24 EA::SSL::FileSystemDefault vftable
+extern "C" void* g_16f198c;  // 0x016f198c OpenSSL BIO_new_file override hook
+extern "C" void* g_16f1990;  // 0x016f1990 OpenSSL BIO_new_fp-style hook
+extern "C" void* g_16f1994;  // 0x016f1994 OpenSSL file-free hook
+extern "C" void FUN_0094ee60(); // 0x0094ee60
 
 extern "C" void FUN_0094eb40(); // 0x0094eb40
 extern "C" void FUN_0094eb50(); // 0x0094eb50
@@ -776,16 +781,16 @@ bool EA::SSL::SSLManager::Init()
         EA::SSL::FileSystemDefault* p = (EA::SSL::FileSystemDefault*)mpCoreAllocator->Alloc(
             sizeof(EA::SSL::FileSystemDefault), g_szUTFUp, 0, 4, 0);
         if (p != 0) {
-            *(void**)p = (void*)0x0143FF24;
+            *(void**)p = (void*)g_143ff24;
             p->mpSSLManager = this;
         }
         mpFileSystemDefault = p;
         mpFileSystem = p;
     }
-    *(void**)0x016F198C = (void*)0x0094F2A0;
-    *(void**)0x016F1990 = (void*)0x0094EE30;
-    *(void**)0x016F1994 = (void*)0x0094EE60;
-    CRYPTO_set_mem_functions((void*)0x0094F160, (void*)0x0094F1C0, (void*)0x0094F1A0);
+    g_16f198c = (void*)BIO_new_file_override;
+    g_16f1990 = (void*)BIO_new_file_stream;
+    g_16f1994 = (void*)FUN_0094ee60;
+    CRYPTO_set_mem_functions((void*)EA::SSL::SSL_Malloc, (void*)EA::SSL::SSL_Realloc, (void*)EA_SSL_SSL_Free);
     if (THREAD_setup() == 0)
         return true;
     if (SSL_library_init() == 0)
