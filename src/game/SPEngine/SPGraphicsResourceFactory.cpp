@@ -72,6 +72,14 @@ using rw::graphics::Raster;
 // External retail globals & functions
 // ============================================================================
 
+extern "C" void FUN_00765180();
+extern "C" void FUN_00765190();
+extern "C" void FUN_007646f0();
+extern "C" void FUN_00767320();
+extern "C" void FUN_00767330();
+extern "C" void FUN_00767340();
+extern "C" void FUN_00769d70();
+extern "C" void FUN_0076a3f0();
 extern "C" void FUN_00762f10();
 extern "C" void FUN_007632f0();
 extern "C" void FUN_00763cb0();
@@ -102,7 +110,7 @@ void __cdecl EA_Delete(void* p);                                                
 void __cdecl operator_delete_(void* p);                                           // 0x00f47380
 void* __cdecl EA_New(uint32_t size, const char* file, int a, int b, const char* g, int line); // 0x00f473a0
 void* __cdecl EA_New_s0076_2d70(uint32_t size, const char* file, int a, int b, int c, int d); // 0x00f473a0
-void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
+void* __cdecl FUN_00f473d0(uint32_t size, int align, int a, const char* name, int b, int c, const char* file, int line);
 bool __cdecl FUN_00692740(IStream* stream, void* dst, int n);                        // 0x00692740
 bool __cdecl FUN_00763340(IStream* s, int* p, int io);                       // 0x00763340
 void* __cdecl FUN_0067dd60();                                                  // 0x0067dd60
@@ -118,14 +126,15 @@ void* __cdecl FUN_006adfe0(int id, void* cb);                          // 0x006a
 void* __cdecl FUN_011e22c0(int t);                                         // 0x011e22c0
 void* __fastcall F_68c140(const void* key8);                                      // 0x0068c140
 void __fastcall F_68c1b0(const void* key8, unsigned __int64 val);                 // 0x0068c1b0
-void __cdecl F_87cde0(void* stream);
-bool __cdecl F_87ce00(void* stream, const char* name);
-bool __cdecl F_87d0b0(void* stream, void* a, void* b);
-void* __cdecl F_87ced0(void* stream, int flags);
-bool __cdecl F_87cf00(void* stream, void* rec, void* dst, int size);
-void __cdecl F_87cef0(void* stream, void* rec);
-void __cdecl F_87ce90(void* stream);
-void __cdecl F_87d070(void* stream);
+// Stream members: this in ecx (the callee-cleans stack arguments make __fastcall with an unused edx the same call)
+void __fastcall F_87cde0(void* stream);                                          // Stream_CtorA 0x0087cde0
+bool __fastcall F_87ce00(void* stream, int, const char* name);                   // AttachA 0x0087ce00 (ret 4)
+bool __fastcall F_87d0b0(void* stream, int, int id, int* out);                   // OpenByIdA 0x0087d0b0 (ret 8)
+void* __fastcall F_87ced0(void* stream, int, int flags);                         // CallA 0x0087ced0 (ret 4)
+bool __fastcall F_87cf00(void* stream, int, void* rec, void* dst, int size);     // ReadA 0x0087cf00 (ret 0xc)
+void __fastcall F_87cef0(void* stream, int, void* rec);                          // gfree 0x0087cef0 (ret 4)
+bool __fastcall F_87ce90(void* stream);                                          // CloseA 0x0087ce90
+void __fastcall F_87d070(void* stream);                                          // DestroyA 0x0087d070
 void* __cdecl F_11e2fe0(void* scope);
 bool __cdecl F_11e3350(void* stream, void* out, int flags);
 bool __cdecl F_11e34d0(void* scope);
@@ -143,9 +152,12 @@ void __cdecl sub_6ac040(int a, void* b);
 void __cdecl sub_6ac0a0(int a, void* b);
 void __cdecl sub_11eff60(void* p);
 void __cdecl cLocalLightInfo_dtor(void* alloc, void* obj);
-char* __cdecl BigMoveBack(char* dst, char* first, char* last, char* src);
-char* __cdecl BigMove(char* dst, char* first, char* last);
-char* __cdecl BigUninitFill(char* dst, uint32_t n, char* value);
+// 0xa0-byte element helpers of the VBig vector (cdecl; the element copy constructor takes this in ecx)
+char* __cdecl FUN_00764720(char** out, char* first, char* last, char* dest);   // uninitialized copy [first,last) -> dest, *out = end
+char* __cdecl FUN_00763f90(char* first, char* last, char* destEnd);            // copy backward
+void __cdecl FUN_007651d0(char* first, char* last, const void* value);        // construct [first,last) from *value
+void __cdecl FUN_00765200(char* dest, uint32_t n, const void* value);         // construct n copies of *value at dest
+char* __cdecl FUN_00763f10(char* first, char* last, char* dest);              // uninitialized copy, returns dest end
 void __cdecl FUN_005965b0(void* out);
 void __cdecl FUN_00764ff0(void* a, void* b, void* c, void* d);
 void __cdecl FUN_00757fb0(void* a, void* b, void* c);
@@ -158,8 +170,8 @@ void __cdecl FUN_0068f9b0(void* p);
 bool __cdecl FUN_0071f8f0(void* stream, void* out);
 void __cdecl Reserve765a10(void* vec, uint32_t n);
 void __cdecl VPtrPush(void* vec, const void* v);
-void* __cdecl Fake78050(int v);
-void* __cdecl ResolveColorSlot(void* a, void* b);
+int __cdecl FUN_00778050(int v);
+int* __cdecl FUN_007633a0(void* out, void* in);
 void* __cdecl FUN_007640c0(void* p);
 void __cdecl FUN_0041f2d0(void* p);
 void* __fastcall FUN_0093b530(void* self, int, int a, int b, void* c);   // StreamBuffer ctor 0x0093b530 (this in ecx, ret 0xc)
@@ -201,14 +213,9 @@ char __fastcall FUN_007679f0(void* self, int, void* stream, void* info, uint32_t
 
 void __fastcall FUN_011f3580(void* p);
 void __fastcall FUN_011f4e90(void* p);
-int __fastcall JobRelease(void* self, int);
-void __fastcall JobInit(void* self, int, void* arg);
-void __fastcall JobAddDep(void* self, int, void* dep);
-void __fastcall JobGetStatus(void* self, int);
-void __fastcall CtorEditor(void* self, int);
-void __fastcall VecResizeInt(void* self, int, int count, void* value);
-void* __stdcall LockedAlloc(int size, int, int, int, int, int);
-void __fastcall GetImageResource2(void* self, int, int img);
+void* __fastcall FUN_0040d010(void* self);
+void __fastcall FUN_00767700(void* self, int, int count, void* value);
+void __fastcall FUN_00576650(void* self, int, int img);
 void __fastcall RefVecPush2(void* self, int, void** p);
 void __fastcall RemoveRC2(void* self, int, void* p);
 void __fastcall FUN_007642c0(void* self);
@@ -464,8 +471,10 @@ struct Slot9 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
 };
-struct cSPMemPool { void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e); };
-extern cSPMemPool* g_pSPMemPool;
+struct cSPMemPool { void* LockedAlloc(uint32_t size, int a, int b, int c, int d, int e); };  // 0x009289f0 (ret 0x14)
+extern cSPMemPool* g_pSPMemPool;                                                            // 0x016c8b44
+extern "C" const char kEditorAllocName[];                                                   // 0x013eb430
+extern "C" char g_13ef094[];                                                                // vtable 0x013ef094
 
 struct Rc { virtual void Del(int); long rc; };
 struct SharedBuf {
@@ -762,8 +771,8 @@ struct AsyncReqRasterArena {
 };
 struct Rec7c {
     char raw[0x7c];
-    Rec7c(const Rec7c& o);
-    void Assign(const Rec7c& o);
+    Rec7c(const Rec7c& o);                                                     // 0x00422fd0
+    void Assign(const Rec7c& o);                                               // 0x00422fd0
 };
 
 struct LocalAtomic {
@@ -878,10 +887,16 @@ RasterResourceImpl::~RasterResourceImpl() {
     }
 }
 
+__declspec(align(16)) struct BigElem {
+    char raw[0xa0];
+    BigElem(const BigElem& o);                                                  // 0x00763e50
+};
 struct VBig {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
+    int mAllocator;
+    char* mpInline;                                                             // 0x10: the vector's own buffer
     void _insert(char* position, uint32_t n, char* value);
 };
 struct PngInner {
@@ -948,7 +963,8 @@ struct V4 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCap;
-    uint32_t* mpAlloc;
+    int mAllocator;
+    uint32_t* mpInline;                                                         // 0x10: the vector's own buffer
     void insert(uint32_t* position, uint32_t n, const uint32_t& value);
 };
 struct RefObj {
@@ -1058,7 +1074,6 @@ struct PaintJobRunner {
 struct VBig2 {
     char* b; char* e; char* c;
     void Resize(uint32_t n);
-    void InsertGrow(char* pos, uint32_t n, void* value);
 };
 struct V7c { char* b; char* e; char* c; void Insert(int, char*, uint32_t, char*); };
 struct JobOwner {
@@ -1084,14 +1099,14 @@ struct PreloadKeyVec : PreloadKeyVecBase {
 };
 struct Tmp7c {
     char raw[0x7c];
-    void Init(int v);
-    void Destroy();
+    void* Init(int v);                                                          // 0x00764760
+    void Destroy();                                                             // 0x0041f2d0
 };
 struct V7cB {
     char* b; char* e; char* c;
     void Resize(uint32_t n);
-    void InsertFill(char* pos, uint32_t n, void* value);
-    void DestroyRange(char* first, char* last);
+    void InsertFill(char* pos, uint32_t n, void* value);                        // 0x00767350
+    void DestroyRange(char* first, char* last);                                 // 0x00700670
 };
 struct IObjRef {
     virtual void v0();
@@ -1610,16 +1625,16 @@ bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadSt
 {
     StreamObj stream;
     F_87cde0(&stream);
-    if (!F_87ce00(&stream, name)) {
+    if (!F_87ce00(&stream, 0, name)) {
         F_87d070(&stream);
         return false;
     }
-    char inner[4];
-    if (!F_87d0b0(&stream, (void*)name, inner)) {
+    int inner;
+    if (!F_87d0b0(&stream, 0, (int)s->mFormat, &inner)) {
         F_87d070(&stream);
         return false;
     }
-    GimexRecord* rec = (GimexRecord*)F_87ced0(&stream, 0);
+    GimexRecord* rec = (GimexRecord*)F_87ced0(&stream, 0, 0);
     bool ok = false;
     if (rec != 0 && rec->mBpp == 0x20) {
         s->mWidth = rec->mWidth;
@@ -1627,9 +1642,9 @@ bool __stdcall LoadRasterHeader(cGraphicsResourceFactory::cRasterFromGimexLoadSt
         s->mBpp = 0x20;
         s->mPitch = rec->mWidth * 4;
         s->mSize = s->mPitch * s->mHeight;
-        s->mData = (unsigned char*)EA_New_s0076_2d70(s->mSize, (const char*)0x140e02c, 0, 0, 0, 0);
-        ok = F_87cf00(&stream, rec, s->mData, s->mSize);
-        F_87cef0(&stream, rec);
+        s->mData = (unsigned char*)EA_New_s0076_2d70(s->mSize, "Graphics/RasterLoad", 0, 0, 0, 0);
+        ok = F_87cf00(&stream, 0, rec, s->mData, s->mPitch);
+        F_87cef0(&stream, 0, rec);
     }
     F_87ce90(&stream);
     F_87d070(&stream);
@@ -1717,13 +1732,13 @@ bool SP::cGraphicsResourceFactory::ReadResourcePCAWeights(EA::IO::IStream* strea
     if (!EA::IO::ReadInt32(stream, &hdr[0], 1, flag)) return false;
     if (hdr[0] > 4) return false;
     if (!EA::IO::ReadInt32(stream, &res->mGroup, 1, flag)) return false;
-    uint32_t group = res->mGroup;
+    int group = (int)res->mGroup;                       // retail compares it signed (jg) ...
     if (group > 0x3c) return false;
     if (!EA::IO::ReadInt32(stream, &hdr[2], 1, flag)) return false;
     if (hdr[2] != 0x10) return false;
     if (!EA::IO::ReadInt32(stream, &hdr[3], 1, flag)) return false;
-    if (hdr[3] != 2) return false;
-    int count = (int)((group * 0x110) >> 2);
+    if (hdr[1] != 2) return false;                      // ... and re-tests the second header word, not the one just read
+    unsigned int count = ((unsigned int)group * 0x110) >> 2;   // ... then shifts it logically
     if (!EA::IO::ReadInt32(stream, res->mWeights, count, flag)) return false;
     res->mScale = g_14853e0;
     res->mLoaded = 1;
@@ -2517,38 +2532,41 @@ RasterResourceImpl::RasterResourceImpl()
 // @ 0x007662d0
 void VBig::_insert(char* position, uint32_t n, char* value)
 {
-    uint32_t size = (uint32_t)((mpEnd - mpBegin) / 0xa0);
-    if (size < n) {
+    if ((uint32_t)((mpCap - mpEnd) / 0xa0) < n) {
+        uint32_t size = (uint32_t)((mpEnd - mpBegin) / 0xa0);
         uint32_t cap = size * 2;
         if (size == 0)
             cap = 1;
         uint32_t need = size + n;
         if (need < cap)
             need = cap;
-        char* nb = need ? (char*)EA_Alloc8(need * 0xa0, 0x10, 0, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xe5) : 0;
-        char* p = BigMove(nb, mpBegin, position);
-        BigUninitFill(p, n, value);
-        char* ne = BigMove(position, mpEnd, p + n * 0xa0);
-        if (mpBegin && mpBegin != *(char**)((char*)this + 0x10))
+        char* nb = need ? (char*)FUN_00f473d0(need * 0xa0, 0x10, 0, "Graphics", 0, 0, g_allocFile_s0076_5f80, 0xe5) : 0;
+        char* p = FUN_00763f10(mpBegin, position, nb);
+        FUN_00765200(p, n, value);
+        char* ne = FUN_00763f10(position, mpEnd, p + n * 0xa0);
+        if (mpBegin && mpBegin != mpInline)
             EA_Delete(mpBegin);
         mpBegin = nb;
         mpEnd = ne;
         mpCap = nb + need * 0xa0;
     } else if (n) {
+        BigElem tmp(*(const BigElem*)value);
         char* end = mpEnd;
         uint32_t right = (uint32_t)((end - position) / 0xa0);
         if (n < right) {
             char* edge = end - n * 0xa0;
-            BigMoveBack(edge, end, position, end);
+            char* out;
+            FUN_00764720(&out, edge, end, end);
             mpEnd = end + n * 0xa0;
-            BigMoveBack(position + n * 0xa0, edge, end, position);
-            BigUninitFill(position, n, value);
+            FUN_00763f90(position, edge, end);
+            FUN_007651d0(position, position + n * 0xa0, &tmp);
         } else {
-            BigUninitFill(end, n - right, value);
+            char* out;
+            FUN_00765200(end, n - right, &tmp);
             mpEnd = end + (n - right) * 0xa0;
-            BigMove(position, end, mpEnd);
+            FUN_00764720(&out, position, end, mpEnd);
             mpEnd += right * 0xa0;
-            BigUninitFill(position, right, value);
+            FUN_007651d0(position, end, &tmp);
         }
     }
 }
@@ -2704,7 +2722,7 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
             p[i] = value;
         uint32_t* r = (uint32_t*)memcpy_t(p + n, position, (uint32_t)((char*)mpEnd - (char*)position));
         uint32_t* ne = (uint32_t*)((char*)r + ((char*)mpEnd - (char*)position));
-        if (mpBegin && mpBegin != mpAlloc)
+        if (mpBegin && mpBegin != mpInline)
             EA_Delete(mpBegin);
         mpBegin = nb;
         mpEnd = ne;
@@ -2765,7 +2783,7 @@ bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
             if (hB.p == 0 && handle != 0) {
                 int t = ((NodeFC*)handle)->Type();
                 ((JobC*)job)->AddWeakDependency(t);
-                return ((JobC*)job)->Continuation((void*)0x767340, this);
+                return ((JobC*)job)->Continuation((void*)FUN_00767340, this);
             }
             vec.push_back(hB);
             if (hB.p) sub_6ac0a0(2, hB.p);
@@ -2908,8 +2926,8 @@ void VBig2::Resize(uint32_t n)
 {
     uint32_t size = (uint32_t)((e - b) / 0xa0);
     if (size < n) {
-        char temp[0xa0];
-        InsertGrow(e, n - size, temp);
+        __declspec(align(16)) char temp[0xa0];
+        ((VBig*)this)->_insert(e, n - size, temp);
         return;
     }
     char* dst = b + n * 0xa0;
@@ -3008,42 +3026,29 @@ bool __fastcall ArmDecode(void* self, int, int outPtr)
     *(char**)(s + 0xa4) = f;
     *(char**)(s + 0xac) = f + 0x40;
 
-    void* a = FUN_0068f4d0();
-    ((void(__thiscall*)(void*))(*(void***)a)[8])(a);
+    JobMgrView* jm = GetJobManager();
+    jm->Lock();
 
-    void* local = 0;
-    void* b = FUN_0068f4d0();
-    if (!((bool(__thiscall*)(void*, void**))(*(void***)b)[4])(b, &local)) {
-        if (local) JobRelease(local, 0);
-        ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
-        return false;
-    }
+    JobRef j1;
+    if (!CreateJobInto(GetJobManager(), j1)) { jm->Unlock(); return false; }
+    JobRef j2;
+    if (!CreateJobInto(GetJobManager(), j2)) { j1.Reset(); jm->Unlock(); return false; }
 
-    void* local2 = 0;
-    void* c = FUN_0068f4d0();
-    if (!((bool(__thiscall*)(void*, void**))(*(void***)c)[4])(c, &local2)) {
-        if (local2) JobRelease(local2, 0);
-        if (local) JobRelease(local, 0);
-        ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
-        return false;
-    }
+    j1.p->SetCallback((void*)FUN_00767320, self);
+    j1.p->mFlags = 4;
+    j1.p->SetOwner(self);
+    j1.p->Queue();
 
-    *(int*)local = 0x767320;
-    *(void**)((char*)local + 4) = s;
-    *(int*)((char*)local + 0x18) = 4;
-    JobInit(local, 0, s);
-    JobGetStatus(local, 0);
+    j2.p->SetCallback((void*)FUN_007646f0, self);
+    j2.p->mFlags = 1;
+    j2.p->SetOwner(self);
+    j2.p->AddDependency(j1.p);
+    j2.p->Queue();
+    *(void**)outPtr = j2.p;
+    j2.p = 0;
 
-    *(int*)local2 = 0x7646f0;
-    *(void**)((char*)local2 + 4) = s;
-    *(int*)((char*)local2 + 0x18) = 1;
-    JobInit(local2, 0, s);
-    JobAddDep(local2, 0, local);
-    JobGetStatus(local2, 0);
-    *(void**)outPtr = local2;
-
-    if (local) JobRelease(local, 0);
-    ((void(__thiscall*)(void*))(*(void***)a)[9])(a);
+    j1.Reset();
+    jm->Unlock();
     return true;
 }
 
@@ -3057,15 +3062,16 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
     if (!EA::IO::HasRoom(stream, 4, (int)count))
         return false;
     uint32_t zero = 0;
-    VecResizeInt(obj + 8, 0, (int)count, &zero);
+    FUN_00767700(obj + 8, 0, (int)count, &zero);
     for (uint32_t i = 0; i < count; i++) {
         uint32_t kind;
         if (!EA::IO::ReadBytes(stream, &kind, 4))
             return false;
         void* p;
         if (kind == 0x20d) {
-            p = EA_New(0x70, "Editor", 0, 0, 0, 0);
-            if (p) CtorEditor(p, 0);
+            void* mem = EA_New(0x70, kEditorAllocName, 0, 0, 0, 0);
+            p = 0;
+            if (mem) p = FUN_0040d010(mem);
             uint32_t n;
             if (!EA::IO::ReadBytes(stream, &n, 4) || n > 6)
                 return false;
@@ -3078,20 +3084,20 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
                 int out[3];
                 if (!EA::IO::ReadBytes(stream, &in[0], 4) || !EA::IO::ReadBytes(stream, &in[2], 4))
                     return false;
-                int* r = (int*)ResolveColorSlot(out, in);
+                int* r = FUN_007633a0(out, in);
                 in[0] = r[0];
                 in[1] = r[1];
                 in[2] = r[2];
                 void* mm = FUN_0067dd60();
                 int img = ((int(__thiscall*)(void*, int, int, int))(*(void***)mm)[8])(mm, in[0], in[2], 4);
-                GetImageResource2(item + 4, 0, img);
+                FUN_00576650(item + 4, 0, img);
             }
         } else {
-            int size = (int)(size_t)Fake78050((int)kind);
-            p = LockedAlloc(size + 0xc, 0, 0, 0, 0, 0);
+            int size = FUN_00778050((int)kind);
+            p = g_pSPMemPool->LockedAlloc(size + 0xc, 0, 0, 0, 0, 0);
             if (p) {
                 *(short*)((char*)p + 4) = (short)kind;
-                *(void**)p = (void*)0x13ef094;
+                *(void**)p = (void*)g_13ef094;
                 *(unsigned short*)((char*)p + 6) = (unsigned short)size;
                 *(void**)((char*)p + 8) = (char*)p + 0xc;
             }
@@ -3616,12 +3622,12 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
         return false;
     }
 
-    j1.p->SetCallback((void*)0x767330, self);
+    j1.p->SetCallback((void*)FUN_00767330, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
     j1.p->Queue();
 
-    j2.p->SetCallback((void*)0x767340, self);
+    j2.p->SetCallback((void*)FUN_00767340, self);
     j2.p->mFlags = 0x80000000;
     j2.p->SetOwner(self);
     j2.p->AddDependency(j1.p);
@@ -3630,13 +3636,13 @@ bool __fastcall SetupJobChain(void* self, int, void** out)
     l1.p->AddDependency(j2.p);
     l1.p->Queue();
 
-    j3.p->SetCallback((void*)0x765190, self);
+    j3.p->SetCallback((void*)FUN_00765190, self);
     j3.p->mFlags = 4;
     j3.p->SetOwner(self);
     j3.p->AddDependency(l1.p);
     j3.p->Queue();
 
-    j4.p->SetCallback((void*)0x769d70, self);
+    j4.p->SetCallback((void*)FUN_00769d70, self);
     j4.p->mFlags = 1;
     j4.p->SetOwner(self);
     j4.p->AddDependency(j3.p);
@@ -3732,13 +3738,13 @@ bool __fastcall TryLockChain(void* self, int, void** out)
 
     a.p->Queue();
 
-    j1.p->SetCallback((void*)0x765190, self);
+    j1.p->SetCallback((void*)FUN_00765190, self);
     j1.p->mFlags = 4;
     j1.p->SetOwner(self);
     j1.p->AddDependency(a.p);
     j1.p->Queue();
 
-    j2.p->SetCallback((void*)0x76a3f0, self);
+    j2.p->SetCallback((void*)FUN_0076a3f0, self);
     j2.p->mFlags = 1;
     j2.p->SetOwner(self);
     j2.p->AddDependency(j1.p);
@@ -3813,7 +3819,7 @@ bool __fastcall CreateAsyncJobs(void* self, int, void** out)
         return false;
     }
 
-    j2.p->SetCallback((void*)0x765180, self);
+    j2.p->SetCallback((void*)FUN_00765180, self);
     j2.p->SetOwner(self);
     j2.p->AddWeakDependency(job.p);
 
