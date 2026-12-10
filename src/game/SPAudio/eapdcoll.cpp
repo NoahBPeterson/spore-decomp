@@ -249,7 +249,6 @@ struct CollIter {
     CollIter(CollList* p) : mpNode(p) {}
 };
 void __stdcall SpliceNodes(CollIter a, CollList* b, CollIter c, CollIter d); // 0xa57840
-void      CopyAtoms(void* dst, void* src, unsigned bytes, int unused);          // 0xa57840
 void      CollWriteNew(void* a, void* b);                                       // 0xa57700
 void      CollSet(void* a, void* b, void* c);                                   // 0xa57730
 void      CollReadNew(void* x, void* a, void* b);                               // 0xa576c0
@@ -259,7 +258,6 @@ void      CollReadLength(void* x, void* a, void* b);                            
 void      CollReadNth(void* x, void* a, void* b);                               // 0xa58260
 void      CollFloat(void* x, float f);                                          // 0xa57c60
 void      CollSymbol(void* x, uint32_t a, uint32_t b);                          // 0xa57d20
-bool      CollLessList(CollList* a, CollList* b);                               // 0xa58570
 void      CollWriteDelete(void* x, unsigned a, unsigned b, int argc, void* argv); // 0xa588d0
 void      CollWriteClear(void* x, unsigned a, unsigned b);                      // 0xa58920
 void      CollParseOldData(t_coll* x, int arg2, int arg3, int count, Atom* atoms); // 0xa58cf0
@@ -563,6 +561,7 @@ NOINLINE void CollList::MergeSort(CollList* other, Atom key)
     (void)key;
     if (this == other)
         return;
+    CollLess cmp;
     CollList* a = this;
     CollList* b = other;
     CollList* i = a->next;
@@ -571,7 +570,7 @@ NOINLINE void CollList::MergeSort(CollList* other, Atom key)
         if (j == b)
             return;
         for (;;) {
-            if (CollLessList(j, i)) {
+            if (cmp.Less(reinterpret_cast<CollNode*>(j), reinterpret_cast<CollNode*>(i))) {
                 CollList* jn = j->next;
                 if (j != jn) {
                     CollList* last = jn->prev;
@@ -624,12 +623,12 @@ NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
         if (p.node != mTable.mBuckets[mTable.mBucketCount]) {
             CollNode* n = p.node;
             n->mCount = count;
-            CopyAtoms(n->mData, data, count * 12, 0);
+            memcpy(n->mData, data, count * 12);
             return;
         }
         if (mTable.mElems != mMaxA) {
             CollNode* n = static_cast<CollNode*>(mPool.Alloc());
-            CopyAtoms(n, data, count * 12, 0);
+            memcpy(n, data, count * 12);
             InsResult ins;
             mTable.InsertIns(&ins, reinterpret_cast<CollNode*>(&key), 0);
             CollList* head = &mList;
