@@ -482,7 +482,9 @@ int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsSt
   d.mZp1Idx = 0;
   d.mZp0Idx = 0;
   d.mRefPt = 0;
-  t = env->mBackend == 0 ? &ctx[1] : ctx;
+  t = ctx;
+  if (env->mBackend == 0)
+    t = ctx + 1;
 
   d.mZp0 = t;
   d.mZp1 = t;
