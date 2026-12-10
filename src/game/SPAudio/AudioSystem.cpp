@@ -500,6 +500,8 @@ extern float g_1485720;
 struct AudioCoreSystem_s00a2_1220 {   // rw::audio::core::System
     char pad0[8];
     double mTime;                      // +8
+    void Lock();                       // 0x0112c600
+    void Unlock();                     // 0x0112c620
 };
 extern AudioCoreSystem_s00a2_1220* g_16e61a8;     // 0x016e61a8
 extern const char g_lockName[];   // 0x01452970
@@ -824,8 +826,9 @@ typedef void (__cdecl* StringFn)(StrOut*, int, int, int, int, int);
 extern StringFn g_pfnString;                     // 0x0154c464
 struct RbIter { int* n; RbIter() {} RbIter(const RbIter& o) { n = o.n; } };
 struct RbTree {
-    char pad[0x10];
-    int  size;      // tree object at owner+4: size at owner+0x14
+    int  mCompare;  // +0x00
+    int  anchor[4]; // +0x04 header node (the end() sentinel)
+    int  size;      // +0x14
     RbIter find(const unsigned& key);    // 0x00e5c780
 };
 void RBTreeIncrement(void* n);                 // 0x00921580
@@ -1391,9 +1394,11 @@ struct AudioSystem {
 static void* vc_s00a2_d790(void* obj, int off) {
     return ((void**)*(void**)obj)[off / 4];
 }
-extern "C" void* DAT_016e61a8;
-extern "C" void  FUN_0112c600();
-extern "C" void  FUN_0112c620();
+struct AudioLock_d790 {
+    void Lock();                        // 0x0112c600
+    void Unlock();                      // 0x0112c620
+};
+extern "C" AudioLock_d790* DAT_016e61a8;
 // ---- items of slice s00a2d790 end
 
 // ---- items of slice s00a2e650 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1507,7 +1512,7 @@ struct LIter {
 struct List3 {  // at +0x157438
     void Begin_(LIter* out);               // 0x00a21c70
     void End_(LIter* out);                 // 0x00a21c90
-    void Insert(LPair** pp);               // 0x00a21cb0
+    void* Insert(void** pOut, void* pos, void* node);   // 0x00a21cb0
 };
 bool __cdecl MatchEntry(void* entry, bool flag, void* g48);  // 0x00a20df0
 struct Props {
@@ -1659,7 +1664,6 @@ struct NodePool_s00a2_e650 {
 // ---- items of slice s00a30460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl FUN_011e0744(void*, void*, int);              // eastl::vector<bool>::DoInsertValue
 unsigned int __cdecl FUN_00921340(unsigned int);
-unsigned int __stdcall FUN_009213c0(unsigned int);
 template<class R> static inline R vc0(void* o, int off)
 { return ((R (__thiscall*)(void*))(*(void***)o)[off / 4])(o); }
 template<class R, class A1> static inline R vc_s00a3_0460(void* o, int off, A1 a1)
@@ -1797,6 +1801,7 @@ struct HMapRaw {                                          // eastl hash_map reac
 struct MsgCtor { void Init(uint id); };                   // FUN_00a227a0, this = &Msg::refcount
 struct ListA { void Add(uint32_t* key); };                // FUN_00a30f10
 struct ListB {
+    uint8_t mRaw[0xb8];
     void Push(uint32_t* key);                             // 0x00a21d30
 };
 struct System_s00a3_1f20 {
@@ -1817,7 +1822,7 @@ struct FHMapBase {
     void Ctor(void* a, uint b, uint32_t* c, uint32_t* d, uint e, uint32_t* f, fixed_pool_base* g);   // FUN_00a23b60
     void Rehash(uint n);                                                              // FUN_00a22110
 };
-struct PrimePolicy { uint GetBucketCount(uint n); };                                  // FUN_009213c0
+struct PrimePolicy { uint GetBucketCount(uint n); };                                  // 0x009213c0
 struct FixedHashMap {
     uint32_t pad0[2];
     uint32_t mnBucketCount;     // +8
@@ -2578,10 +2583,12 @@ struct EaTable {                        // eastl node container: allocator word,
     void FindInt(HashIter_s00a3_1170* out, const uint32_t& key);   // 0x00645ed0 (ret 8)
     void* Sentinel() { return ((void**)mpBegin)[(int)(intptr_t)mpEnd]; }
 };
+struct LogReporterList { void Destroy(); };                          // 0x00926410 (list-node release)
 struct EaVec {                          // eastl vector / id ring storage
     void* mpBegin;                      // +0x00
     void* mpEnd;                        // +0x04
     void* mpCapacity;                   // +0x08
+    void* erase(void* first, void* last);   // 0x00e25bd0
 };
 struct BitVec {                         // eastl::vector<bool> storage (4-byte word stride)
     uint32_t* mpBegin;                  // +0x00
@@ -2717,7 +2724,7 @@ public:
     Gap<(0x118bb0 - 0x118ba0) / 4> pad118ba0;
     EaTable mHash118bb0;                // +0x118bb0
     Gap<(0x119ba0 - 0x118bc0) / 4> pad118bc0;
-    void* mpLogReporterList;            // +0x119ba0
+    LogReporterList* mpLogReporterList; // +0x119ba0
     EaVec mReporterVec;                 // +0x119ba4
     Gap<(0x119bb8 - 0x119bb0) / 4> pad119bb0;
     EaTable mHash119bb8;                // +0x119bb8
@@ -2774,8 +2781,6 @@ public:
     bool FUN_00a31dc0(uint32_t key, void* query);   // 0x00a31dc0
 };
 void __cdecl FUN_011e5d30();                                        // filesys_destroy
-void __cdecl FUN_00e25bd0(void* first, void* last);                 // eastl::vector::erase(first, last)
-void __cdecl FUN_00926410(void* p);                                 // list-node release
 void __cdecl FUN_011e0744(void* dst, const void* src, uint32_t n);  // memcpy
 struct KeyValue {
     uint32_t mKey;                      // +0x00
@@ -3245,6 +3250,7 @@ struct HTable {
     void  DoFreeNodes(void* a, void* b);                      // 0xa1b6c0
     void* Insert(void* ret, const uint* key, uint hash);      // 0xa26be0
     void  AssignLess2(void* fn);                              // 0xa24210
+    void  FreeBuckets(void** buckets, uint n);                // 0x68fb70
 
     // The "end node": bucketArray[bucketCount].
     void* End() const { return mpBucketArray[mnBucketCount]; }
@@ -3298,8 +3304,6 @@ void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, uint len);   // 
 bool  __cdecl FUN_00ef6410();                                               // 0xef6410
 void  __cdecl FUN_00a16fd0(uint* node, float f);                            // 0xa16fd0
 struct MapValue_s00a2_5c40 { void __thiscall FUN_00a16fd0(float f); };                 // 0xa16fd0 (thiscall form)
-void  __cdecl FUN_00a21d30(void* ring, void* key);                          // 0xa21d30
-void  __cdecl Func_68fb70(void* a, void* b);                                // 0x68fb70
 class AudioSystem_s00a2_5c40 {
  public:
     void*    mpVtbl;                 // 0x000
@@ -3348,7 +3352,7 @@ class AudioSystem_s00a2_5c40 {
     uint8_t  pad_128af8[0x9d10];     // 0x128af8..0x132808
     HTable   mMap_132808;            // 0x132808
     uint8_t  pad_132820[0x3eb4];     // 0x132820..0x1366d4
-    uint8_t  mRing_1366d4[0xb8];     // 0x1366d4
+    ListB    mRing_1366d4;           // 0x1366d4
     uint8_t  pad_13678c[0x11d0];     // 0x13678c..0x13795c
     HTable   mProfHash_13795c;       // 0x13795c
     uint8_t  pad_137974[0x1fac4];    // 0x137974..0x157438
@@ -3473,21 +3477,24 @@ struct HIter_s00a2_8120 {
     HIter_s00a2_8120() {}
     HIter_s00a2_8120(const HIter_s00a2_8120& x) : node(x.node), bucket(x.bucket) {}
 };
+struct Voice;
+struct InsertRes_s00a2_8120;
 struct U32Table {
     char     pad0[4];
     void**   mpBuckets;      // +4
     unsigned mnBuckets;      // +8
     void  find(HIter_s00a2_8120* out, const void* key);                  // 0x00645ed0
     HIter_s00a2_8120* erase(HIter_s00a2_8120* out, HIter_s00a2_8120 it);    // 0x00d2c9f0 (returns the iterator through out)
+    void  T4Op(HIter_s00a2_8120* it, const void* key, int tag);          // 0x00a26be0
+    void  T4Insert2(HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26b00
+    void  T4Insert3(HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
+    void  PairInsert(HIter_s00a2_8120* it, const void* pair, int tag);   // 0x00a136f0
+    HIter_s00a2_8120* PairErase(HIter_s00a2_8120* out, void* node, void** bucket);   // 0x00a27660
+    InsertRes_s00a2_8120* KInsert(InsertRes_s00a2_8120* out, const void* pair, int tag);   // 0x00a26e10
+    Voice** RefMapFindOrInsert(const void* key);                         // 0x00a27530
 };
 void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);                // 0x00a23ef0
-void  T4Op(U32Table* t, HIter_s00a2_8120* it, const void* key, int tag);          // 0x00a26be0
-void  T4Insert2(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26b00
-void  T4Insert3(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
-void  PairInsert(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);   // 0x00a136f0
-HIter_s00a2_8120* PairErase(U32Table* t, void* node, void** bucket);              // 0x00a27660
 struct InsertRes_s00a2_8120 { void* node; void** bucket; };
-InsertRes_s00a2_8120* KInsert(InsertRes_s00a2_8120* out, const void* pair, int tag);         // 0x00a26e10
 struct ENode_s00a2_8120 { unsigned pad[3]; void* owner; ENode_s00a2_8120* next; void* prev; };
 struct KeyNode { unsigned pad[1]; void* value; };
 void* EAAllocate(unsigned size, const char* name, int a, int b, int c, int d); // 0x00f473a0
@@ -3570,8 +3577,11 @@ virtual void v62();
     void    AddLayer(void* layer);                           // 0x00a14780
     void*   Reset();                                         // 0x00a14730
 };
-Voice** RefMapFindOrInsert(U32Table* t, const void* key);                // 0x00a27530
-void*   PoolAlloc(void* pool, int cb);                                   // 0x00a10ef0
+struct BitGetter_a28d70 {
+    unsigned char* mpBitBuffer;
+    unsigned       mBitPosition;
+    unsigned GetBits(unsigned n);                                        // 0x00a10ef0
+};
 struct SoundStartRecord;
 struct Sys_s00a2_8120 {
 virtual void vs0();
@@ -3789,8 +3799,6 @@ extern const float   g_fQuadVal;   // 0x01470f1c
 extern const float   g_fSurroundVal; // 0x013eb95c
 void* FUN_008d5d00();                                  // 0x008d5d00
 void* FUN_00a16f40(void* self, void* a, void* b, void* c, void* d, void* e);  // 0x00a16f40
-void* FUN_00a21d00(void* self, void* key, void* out);  // 0x00a21d00
-void  FUN_00a27500(void* out, void* val);              // 0x00a27500
 bool  WideEquals(void* ws, const wchar_t* lit);        // 0x006ab760
 struct Key12 { unsigned a, b, c; };
 struct Key16 { unsigned a, b, c, d; };
@@ -3914,6 +3922,12 @@ struct HTable_s00a2_90b0 {
     void  InsertKey(InsertRes_s00a2_90b0* out, const unsigned* key, Tag t);    // 0x00a26be0
     void  InsertPair(InsertRes_s00a2_90b0* out, const void* pair, Tag t);      // 0x00a26ce0
     void  InsertPair16(InsertRes_s00a2_90b0* out, const void* pair, Tag t);    // 0x00a26b00
+    void* InsertFwd(void* out, void* val);                                     // 0x00a27500
+};
+struct CopyRefHolder_a29690 {
+    unsigned a, b, c;
+    void* d;
+    void* CopyRef(const void* key, void** ref);                                // 0x00a21d00
 };
 struct TexNode_s00a2_90b0 { Key12 key; TexObj* value; TexNode_s00a2_90b0* next; };
 struct IdRing_s00a2_90b0 {
@@ -4165,10 +4179,14 @@ bool __cdecl TokLine(char* a, char* b, int d, char** x, char** y, char** z); // 
 u32  __cdecl FNV1_String8(const char* s, u32 seed, int len);  // 0x00932e80
 float __cdecl ParseFloat8(const char* s);                     // 0x00838740
 void* __cdecl ConvertToString8Impl(void* out, const void* w, int n); // 0x0093c440
-void* __cdecl cString8Assign(void* d, const void* s);         // 0x00579c60
-void  __cdecl eastlStringDtor(void* s);                       // 0x00530670
-void  __cdecl RelLocal(void* p);                              // 0x007a9610
-void  __cdecl fnA34d70(void* a, void* b);                     // 0x00a34d70
+struct EStr_af30 {
+    u32 w[4];
+    void Dtor();                                              // 0x00530670
+};
+struct CString8_af30 {
+    u32 w[4];
+    CString8_af30* Assign(const EStr_af30* s);                // 0x00579c60
+};
 void  __fastcall Disconnect(void* p);                         // 0x00a21590 (arg in ecx)
 struct EraseVecT { void erase(void* first, void* last); };    // 0x009e0480 (vector::erase)
 struct Vec12_s00a2_af30 { void pushEmpty(); };                           // 0x00a2ab40
@@ -4177,8 +4195,16 @@ struct ZoneVec_s00a2_af30 { void push_back(const void* z); };            // 0x00
 struct SimpleVec { void DoInsertValue(void** pos, void** value); }; // 0x00a80dd0
 struct PHTable_s00a2_af30 { void FreeBuckets(void** buckets, u32 n); };  // 0x00a24480
 struct SubTable_s00a2_af30 { void DoFreeNodes(void* a, void* b); };      // 0x00a1b6c0
+struct VoiceContainer_s00a2_af30;
+struct VoiceTemplate_af30 {
+    bool ConstructVoice(int mode, VoiceContainer_s00a2_af30* vc);   // 0x00a12f90
+};
+struct TemplateRef_af30 {
+    VoiceTemplate_af30* p;
+    void Rel();                                               // 0x007a9610
+};
 struct VoiceContainer_s00a2_af30 {
-    bool ConstructVoice(void* tmpl);                          // 0x00a12f90
+    void SetSendId(unsigned id);                              // 0x00a34d70
     bool Create(int flag);                                    // 0x00a342c0
     void MaskPluginBindings(const void* p, int n);            // 0x00a340b0
     void CommitBoundProperties();                             // 0x00a33dc0
@@ -4292,12 +4318,17 @@ void __cdecl _atexit(void (*)(void));                         // 0x011e07ef
 
 // ---- items of slice s00a2f660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gEmptyString16[];              // 0x1667bac  eastl::gEmptyString16
-extern void* gAudioSystem;                  // 0x16e61a8  rw::audio::core::System*
+struct AudioSys_f660 {
+	char pad00[0xe0];
+	u32  mStamp;                              // +0xe0
+	void Lock();                              // 0x0112c600
+	void Unlock();                            // 0x0112c620
+	u8   SomeCheck(u32 flag);                 // 0x0112c640
+};
+extern AudioSys_f660* gAudioSystem;         // 0x16e61a8  rw::audio::core::System*
 extern void* gEapdDebug;                    // 0x166d9f4
 extern void* FUN_008de1a0();                 // EA::Audio::Eapd::Debug::ObjectError
 extern void  FUN_00a248a0();                 // ProfileTimer::ProfileTimer(void*)
-extern void  FUN_00a24900();                 // ProfileTimer::Accumulate
-extern void  FUN_00594410(void*);            // send-plugin table begin
 extern void  FUN_00645ed0();                 // eastl::hashtable::find (ICF-merged)
 extern void  FUN_00a34760();                 // VoiceContainer constructor
 extern void  FUN_00a34620();                 // VoiceContainer::DtorTail
@@ -4319,8 +4350,6 @@ typedef unsigned short u16;
 typedef unsigned __int64 u64;
 extern u32   FUN_00a2e4c0(u32);              // audio system helper
 extern u32   FUN_0093a3a0();                 // Stopwatch::GetElapsedTimeFloat (thiscall)
-extern u8    FUN_0112c640(u32);              // System predicate
-extern u32   FUN_0112ccc0(u32, void*);       // send-plugin table step
 extern u8    FUN_00a33dc0();                 // VoiceContainer::CommitBoundProperties
 extern u8    FUN_00a33ee0();                 // VoiceContainer::SetProperty
 extern void* FUN_00a16d00(u32);              // PAggC::PAggC(int)
@@ -4405,8 +4434,20 @@ RegTable::~RegTable()
 	((void(__thiscall*)(RegTable*, void**, u32))FUN_00a1b6c0)(this, mpBucketArray, mnBucketCount);
 	ReleaseBucketBuffer();
 }
+struct PlugNode;
+struct PlugIter
+{
+	PlugNode*  mpNode;     // +0x00
+	PlugNode** mpBucket;   // +0x04
+};
+struct PlugNode
+{
+	PluginIface* mpPlugin; // +0x00
+	PlugNode*    mpNext;   // +0x04
+};
 struct PlugTable : FixedHashTable
 {
+	void Begin(PlugIter* out);        // 0x00594410
 	PlugTable(const TagA&, const TagB&);
 	~PlugTable();
 };
@@ -4421,7 +4462,9 @@ PlugTable::~PlugTable()
 }
 struct VoiceContainer_s00a2_f660
 {
-	char pad00[0x960];
+	char pad00[4];
+	void** mpSend;                    // +0x04 (Submix +0x14)
+	char pad08[0x960 - 8];
 
 	VoiceContainer_s00a2_f660();
 	~VoiceContainer_s00a2_f660();
@@ -4447,6 +4490,7 @@ struct ProfileTimer_s00a2_f660
 
 	ProfileTimer_s00a2_f660(void* p);
 	~ProfileTimer_s00a2_f660();
+	void Accumulate();                // 0x00a24900
 };
 ProfileTimer_s00a2_f660::ProfileTimer_s00a2_f660(void* p)
 {
@@ -4530,6 +4574,7 @@ struct Submix_s00a2_f660 : IMixable, SecondaryBase, RefCountTemplate
 	~Submix_s00a2_f660();
 
 	u32  LoadFromResman(const char* resName, u32 flags, u32 extra);
+	void* FUN_00a2e4c0(void* p);                      // 0x00a2e4c0
 	void Tick(u32, u32);
 	u32  SetPerformanceData(int level, const void* a, u32 b);
 	void SetProperty(u32 id, u32 value);
@@ -5935,24 +5980,26 @@ void System::MuteAll(bool bMute, bool bParam)
             void* vcp = (u8*)container + 0x10;
             void* plugin = ((VoiceContainer*)vcp)->FindPlugin(0x47614630);
             if (plugin) {
-                float f1 = bMute ? 0.0f : g_1485720;
-                float f2 = bParam ? 0.0f : s400;
-                u32 d = 0;
+                MuteParams params;
+                params.fMute = bMute ? 0.0f : g_1485720;
+                params.fParam = bParam ? 0.0f : s400;
+                params.d0 = 0.0;
+                params.f3 = 0.0f;
                 if (g_16e61a8)
-                    sub_112c600();
-                int stackStuff = 0;
-                sub_112ccc0((int)bMute, &stackStuff);
-                (void)f1; (void)f2; (void)d;
+                    g_16e61a8->Lock();
+                ((PluginIface*)plugin)->Call112ccc0(0, &params);
+                if (g_16e61a8)
+                    g_16e61a8->Unlock();
             } else {
                 void* plugin2 = ((VoiceContainer*)vcp)->FindPlugin(0x44616330);
                 if (plugin2) {
                     if (g_16e61a8)
-                        sub_112c600();
-                    sub_112ccc0(bMute ? 5 : 3, 0);
+                        g_16e61a8->Lock();
+                    ((PluginIface*)plugin2)->Call112ccc0(bMute ? 5 : 3, 0);
+                    if (g_16e61a8)
+                        g_16e61a8->Unlock();
                 }
             }
-            if (g_16e61a8)
-                sub_112c620();
         }
     }
 }
@@ -6429,11 +6476,11 @@ void RcMap::Release(unsigned key)
     RbTree* t = &mTree;
     RbIter it = t->find(key);
     int* node = it.n;
-    if ((int*)(t + 1) != node) {
+    if (t->anchor != node) {
         if ((*(volatile int*)&node[5] += -1) == 0) {
             t->size += -1;
             RBTreeIncrement(node);
-            RBTreeErase(node, (char*)t + 4);
+            RBTreeErase(node, t->anchor);
             operator_delete__(node); // 0x00f47380
         }
     }
@@ -7022,7 +7069,7 @@ void AudioSystem_s00a2_5c40::Map_267d0(uint id)
     void* end = mMap_128ae0.End();
     uint it2[2] = {0, 0};
     uint* p = mMap_128ae0.find2(it2, &id);
-    if (*(void**)p == end) FUN_00a21d30(mRing_1366d4, &id);
+    if (*(void**)p == end) mRing_1366d4.Push(&id);
 }
 
 // @ 0x00a26860
@@ -7033,8 +7080,8 @@ TreeOwner_00a26860::~TreeOwner_00a26860()
 // @ 0x00a268b0
 void AudioSystem_s00a2_5c40::Shutdown_268b0()
 {
-    Func_68fb70(mProfHash_13795c.mp0, mProfHash_13795c.mpBucketArray);
-    mProfHash_13795c.mpPool = 0;
+    mProfHash_13795c.FreeBuckets(mProfHash_13795c.mpBucketArray, mProfHash_13795c.mnBucketCount);
+    mProfHash_13795c.mnElementCount = 0;
     ++mX_15b6b0;
     mbX_9b = 0;
     if (!mbX_3f5) {
@@ -7592,7 +7639,7 @@ bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
         snd = 0;
         Vec3_s00a2_8120 pos;
         if (!StartSound(key, id, data, flag ? &pos : 0, &snd)) {
-            T4Op(&mSoundMap, &it2, &key, 0);
+            mSoundMap.T4Op(&it2, &key, 0);
             StopSound2(id, 1);
             if (data)
                 ((SndA*)data)->Release();
@@ -7760,7 +7807,7 @@ void Sys_s00a2_8120::MaintainLRU()
                         pair.d = (unsigned)layers;
                         ((SndA*)layers)->AddRef();
                         HIter_s00a2_8120 it2;
-                        T4Insert2(&mActiveTable, &it2, &pair, 0);
+                        mActiveTable.T4Insert2(&it2, &pair, 0);
                         if (layers)
                             ((SndA*)layers)->Release();
                         mLRUIterNode = mActiveTable.mpBuckets[mActiveTable.mnBuckets];
@@ -7771,7 +7818,10 @@ void Sys_s00a2_8120::MaintainLRU()
             }
         }
         if (linked) {
-            res = *PairErase(&mLRUTable, node, bucket);
+            HIter_s00a2_8120 erased;
+            mLRUTable.PairErase(&erased, node, bucket);
+            res.node = erased.node;
+            res.bucket = erased.bucket;
             node = res.node;
             bucket = res.bucket;
         } else {
@@ -7802,8 +7852,7 @@ void Sys_s00a2_8120::AddTextureRef(Key4_s00a2_8120* key)
     pair.b = key->b;
     pair.c = key->c;
     pair.d = 0;
-    map->mpBuckets[map->mnBuckets] = 0;
-    KInsert(&res, &pair, 1);
+    map->KInsert(&res, &pair, 0);
 }
 
 // @ 0x00a28aa0
@@ -7847,7 +7896,7 @@ bool Sys_s00a2_8120::GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, 
             } while (--n);
         }
         v->Reset();
-        Voice** slot = RefMapFindOrInsert(&mVoiceMap, &key);
+        Voice** slot = mVoiceMap.RefMapFindOrInsert(&key);
         Voice* old = *slot;
         if (v != old) {
             if (v)
@@ -7930,17 +7979,16 @@ int Sys_s00a2_8120::GetCounterPlaylist(unsigned key)
     void* owner = 0;
     int result = -1;
     if (GetPlaylistOwner2(&k, &owner)) {
-        short* p = (short*)((char*)owner + 0x14);
-        void* p1 = &p[1];
-        p1 = PoolAlloc(&p1, 4);
-        void* p2 = 0;
-        p2 = PoolAlloc(&p1, 4);
-        result = (int)p2;
+        BitGetter_a28d70 bits;
+        bits.mpBitBuffer = *(unsigned char**)((char*)owner + 0x14);
+        bits.mBitPosition = 0;
+        bits.GetBits(4);
+        result = (int)bits.GetBits(4);
         Key4_s00a2_8120 pair;
-        pair.a = (unsigned)p1;
-        pair.b = (unsigned)p2;
+        pair.a = key;
+        pair.b = (unsigned)result;
         HIter_s00a2_8120 it2;
-        T4Insert3(&mCounterMap, &it2, &pair, 0);
+        mCounterMap.T4Insert3(&it2, &pair, 0);
     }
     if (owner)
         ((SndA*)owner)->Release();
@@ -7964,7 +8012,7 @@ int Sys_s00a2_8120::AddCounter(unsigned key, int delta)
     pair.c = 0;
     pair.d = delta;
     HIter_s00a2_8120 it2;
-    T4Insert3(map, &it2, &pair, 0);
+    map->T4Insert3(&it2, &pair, 0);
     return delta;
 }
 
@@ -7987,7 +8035,7 @@ bool Sys_s00a2_8120::TrackPlayingKey(Snd_s00a2_8120* obj)
     pair.c = 0;
     pair.d = 0;
     HIter_s00a2_8120 it;
-    PairInsert(&mKeyMap, &it, &pair, 0);
+    mKeyMap.PairInsert(&it, &pair, 0);
     if (obj)
         obj->Release();
     if (obj)
@@ -8285,10 +8333,10 @@ bool Sys_s00a2_90b0::GetTexture2(Key12* key, void** out2, void** out)
                 void* effect = FUN_00a16f40(&holder, 0, info, 0, key, 0);
                 ((Obj_s00a2_90b0*)p)->v04(mpFactoryB, effect);
                 ((DbInfo*)info)->i9();
-                void* holder2 = 0;
-                void* r = FUN_00a21d00(&holder2, key, &result);
+                CopyRefHolder_a29690 holder2;
+                void* r = holder2.CopyRef(key, &result);
                 void* res[4];
-                FUN_00a27500(res, r);
+                mLRUTable.InsertFwd(res, r);
                 if (out) {
                     *out = result;
                     ((Obj_s00a2_90b0*)result)->AddRef();
@@ -8850,10 +8898,10 @@ bool Submix_s00a2_af30::Init(void* param)
 
     void* ws = ((void*(__thiscall*)(void*, int))VFN(esi, 0x3c))(esi, 0x2f8b3bf4);
     if (ws) {
-        u32 tmp[4];
-        ConvertToString8Impl(tmp, ws, -1);
-        cString8Assign(self + 0x988, tmp);
-        eastlStringDtor(tmp);
+        EStr_af30 tmp;
+        ConvertToString8Impl(&tmp, ws, -1);
+        ((CString8_af30*)(self + 0x988))->Assign(&tmp);
+        tmp.Dtor();
         *(u32*)(self + 0x970) =
             ((int(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0xf4))(g_pSystem_s00a2_af30, *(void**)(self + 0x988));
     }
@@ -8861,10 +8909,10 @@ bool Submix_s00a2_af30::Init(void* param)
     if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x2fe09c83)) {
         void* sid = ((void*(__thiscall*)(void*, int))VFN(esi, 0x3c))(esi, 0x2fe09c83);
         if (sid) {
-            u32 tmp[4];
-            ConvertToString8Impl(tmp, sid, -1);
-            cString8Assign(self + 0x978, tmp);
-            eastlStringDtor(tmp);
+            EStr_af30 tmp;
+            ConvertToString8Impl(&tmp, sid, -1);
+            ((CString8_af30*)(self + 0x978))->Assign(&tmp);
+            tmp.Dtor();
             *(u32*)(self + 0x974) =
                 ((int(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0xf0))(g_pSystem_s00a2_af30, sid);
         }
@@ -8875,24 +8923,25 @@ bool Submix_s00a2_af30::Init(void* param)
     arr[1] = 0x29e333b;
     arr[2] = 0x21407ee;
 
-    void* q = 0;
+    TemplateRef_af30 q;
+    q.p = 0;
     void* err = ObjectError();
     bool ok = ((bool(__thiscall*)(void*, void**, u32*, int, int, int, int))VFN(err, 0xc))
-                  (err, &q, arr, 0, 0, 0, 0);
-    if (q) {
-        void* r = q;
-        q = 0;
+                  (err, (void**)&q.p, arr, 0, 0, 0, 0);
+    if (q.p) {
+        void* r = q.p;
+        q.p = 0;
         ((void(__thiscall*)(void*))VFN(r, 4))(r);
     }
     if (!ok) return false;
 
     VoiceContainer_s00a2_af30* vc = (VoiceContainer_s00a2_af30*)(self + 0x10);
-    if (!vc->ConstructVoice(v)) {
-        RelLocal(&q);
+    if (!q.p->ConstructVoice((int)v, vc)) {
+        q.Rel();
         return false;
     }
     if (*(void**)(self + 0x18) == *(void**)(self + 0x1c)) {
-        RelLocal(&q);
+        q.Rel();
         return false;
     }
     {
@@ -8901,12 +8950,12 @@ bool Submix_s00a2_af30::Init(void* param)
         *(u32*)slot = name;
         *(void**)(*(void**)(self + 0x18)) = slot;
     }
-    fnA34d70(vc, *(void**)(self + 0x974));
+    vc->SetSendId(*(u32*)(self + 0x974));
     if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x8a69beee))
         ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x2c))(esi, 0x8a69beee, self + 0x1608);
     vc->Create(*(u8*)(self + 0x1608));
     if (*(void**)(self + 0x10) == 0) {
-        RelLocal(&q);
+        q.Rel();
         return false;
     }
 
@@ -8916,7 +8965,7 @@ bool Submix_s00a2_af30::Init(void* param)
     vc->CommitBoundProperties();
     ((void(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0x70))(g_pSystem_s00a2_af30, self + 4);
     *(u8*)(self + 0x998) = 1;
-    RelLocal(&q);
+    q.Rel();
     return true;
 }
 
@@ -9714,7 +9763,7 @@ void EA::Audio::System::SetupPropertyAggregationRules()
 // @ 0x00a2de20
 bool EA::Audio::System::DestroySubmixes()
 {
-    if (DAT_016e61a8) FUN_0112c600();
+    if (DAT_016e61a8) DAT_016e61a8->Lock();
     uint* begin = *(uint**)((uchar*)this + 0x119ba4);
     uint* end = *(uint**)((uchar*)this + 0x119ba8);
     for (uint* it = begin; it != end; ++it) {
@@ -9741,7 +9790,7 @@ bool EA::Audio::System::DestroySubmixes()
         if (o) ((void (__thiscall*)(void*))vc_s00a2_d790(o, 4))(o);
     }
     *(uint**)((uchar*)this + 0x119ba8) = first;
-    if (DAT_016e61a8) FUN_0112c620();
+    if (DAT_016e61a8) DAT_016e61a8->Unlock();
     return true;
 }
 
@@ -10052,11 +10101,8 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
         if (!VCALL(bool(__thiscall*)(MgrBase*, unsigned, unsigned, int, void**), this, 0x84)(this, name, id, g38,
                                                                                                ve.AsPP()))
             return false;
-        LPair pr;
-        pr.cur = c;
-        pr.ve = ve.p;
-        LPair* pp = &pr;
-        l3.Insert(&pp);
+        void* inserted;
+        l3.Insert(&inserted, c, ve.p);
 
         if (AT(bool, this, 0x95)) {
             VCALL(void(__thiscall*)(void*, int, int, float, int), ve.p, 0x1c)(ve.p, 1, 0, -1.0f, 1);
@@ -10238,10 +10284,11 @@ u32 Submix_s00a2_f660::LoadFromResman(const char* resName, u32 flags, u32 extra)
 		if ((*(u8(__thiscall**)(void*, u32*, u32, u32, u32, u32))(*(char**)pHook + 0x34))
 				(pHook, &extra, nKind, 6, 1, 0) != 0) {
 			pRef = pHook;
-			if (FUN_00a2e4c0(0) != 0) {
+			if ((*(void*(__thiscall**)(void*))(*(char**)pHook + 0x18))(pHook) != 0) {
+				void* const pFound = FUN_00a2e4c0(pHook);
 				(*(void(__thiscall**)(void*))(*(char**)pHook + 0x04))(pHook);
-				FUN_00a24900();
-				return 1;
+				timer.Accumulate();
+				return (u32)pFound;
 			}
 		}
 	}
@@ -10264,7 +10311,7 @@ Submix_s00a2_f660::Submix_s00a2_f660()
 // @ 0x00a2fac0
 void Submix_s00a2_f660::Tick(u32, u32)
 {
-	if (mParams.mStampByte != 0 && FUN_0112c640(mParams.mFlag2) != 0) {
+	if (mParams.mStampByte != 0 && gAudioSystem->SomeCheck(mParams.mFlag2) != 0) {
 		mParams.mFlag2 = 0;
 		mParams.mStampByte = 0;
 		mVoiceContainer.Destroy();
@@ -10316,29 +10363,29 @@ u32 Submix_s00a2_f660::SetPerformanceData(int level, const void* a, u32 b)
 			return nActive;
 
 		if (mParams.mFlag2 != 0) {
-			int* pInst = (int*)(*(void*(__thiscall**)(u32))(*(char**)gEapdDebug + 0x17c))(mSendId);
+			char* pInst = (char*)(*(void*(__thiscall**)(u32))(*(char**)gEapdDebug + 0x17c))(mSendId);
 			if (pInst != 0) {
-				void* pSend = *(void**)(pInst + 0x14);
+				void* pSend = **(void***)(pInst + 0x14);
 				if (gAudioSystem != 0)
-					FUN_0112c600();
+					gAudioSystem->Lock();
 				if (gAudioSystem != 0) {
-					void* it;
-					FUN_00594410(&it);
-					IPrimitiveNode* const pItEnd = *(IPrimitiveNode**)
-						((char*)mSendPlugins.mpBucketArray + mSendPlugins.mnBucketCount * 4);
-					while ((IPrimitiveNode*)it != pItEnd) {
-						FUN_0112ccc0(0, &pSend);
-						it = *(void**)((char*)it + 4);
-						while (it == 0) {
-							it = *(void**)((char*)it + 4);
+					PlugIter it;
+					mSendPlugins.Begin(&it);
+					PlugNode* const pItEnd = (PlugNode*)mSendPlugins.mpBucketArray[mSendPlugins.mnBucketCount];
+					while (it.mpNode != pItEnd) {
+						it.mpNode->mpPlugin->Call112ccc0(0, &pSend);
+						it.mpNode = it.mpNode->mpNext;
+						while (it.mpNode == 0) {
+							++it.mpBucket;
+							it.mpNode = *it.mpBucket;
 						}
 					}
-					FUN_0112c620();
+					gAudioSystem->Unlock();
 				}
 			}
 		}
 		mVoiceContainer.Disconnect();
-		mParams.mStamp = *(u32*)((char*)gAudioSystem + 0xe0);
+		mParams.mStamp = gAudioSystem->mStamp;
 		mParams.mFlag4 = 1;
 		mParams.mFlag3 = 1;
 		return 1;
@@ -10352,21 +10399,21 @@ u32 Submix_s00a2_f660::SetPerformanceData(int level, const void* a, u32 b)
 	nActive = mVoiceContainer.CommitBoundProperties();
 	if (mParams.mFlag2 != 0) {
 		if (gAudioSystem != 0)
-			FUN_0112c600();
+			gAudioSystem->Lock();
 		if (gAudioSystem != 0) {
-			void* it;
-			FUN_00594410(&it);
-			IPrimitiveNode* const pItEnd = *(IPrimitiveNode**)
-				((char*)mSendPlugins.mpBucketArray + mSendPlugins.mnBucketCount * 4);
-			while ((IPrimitiveNode*)it != pItEnd) {
-				void* pPrim = *(void**)&nActive;
-				nActive = FUN_0112ccc0(0, &pPrim);
-				it = *(void**)((char*)it + 4);
-				while (it == 0) {
-					it = *(void**)((char*)it + 4);
+			void* pPrim = *mVoiceContainer.mpSend;
+			PlugIter it;
+			mSendPlugins.Begin(&it);
+			PlugNode* const pItEnd = (PlugNode*)mSendPlugins.mpBucketArray[mSendPlugins.mnBucketCount];
+			while (it.mpNode != pItEnd) {
+				it.mpNode->mpPlugin->Call112ccc0(0, &pPrim);
+				it.mpNode = it.mpNode->mpNext;
+				while (it.mpNode == 0) {
+					++it.mpBucket;
+					it.mpNode = *it.mpBucket;
 				}
 			}
-			FUN_0112c620();
+			gAudioSystem->Unlock();
 		}
 	}
 	mParams.mFlag4 = 0;
@@ -10387,7 +10434,7 @@ void Submix_s00a2_f660::SetProperty(u32 id, u32 value)
 		}
 
 		IPrimitiveNode* pFound;
-		((void(__thiscall*)(RegTable*, u32*, IPrimitiveNode**))FUN_00645ed0)(&mRegisters, &id, &pFound);
+		((void(__thiscall*)(RegTable*, IPrimitiveNode**, u32*))FUN_00645ed0)(&mRegisters, &pFound, &id);
 
 		IPrimitive* pCreated = 0;
 		IPrimitiveNode* const pEnd =
@@ -10396,14 +10443,15 @@ void Submix_s00a2_f660::SetProperty(u32 id, u32 value)
 		if (pFound == pEnd) {
 			IPrimitiveNode* const pStorage = (IPrimitiveNode*)FUN_00a17090(0x1c);
 			if (pStorage != 0)
-				pCreated = (IPrimitive*)FUN_00a17100(this);
+				pCreated = ((IPrimitive*(__thiscall*)(IPrimitiveNode*, void*))FUN_00a17100)(pStorage, this);
 			if (pCreated != 0)
 				(*(void(__thiscall**)(IPrimitive*))(*(char**)pCreated + 0x00))(pCreated);
 
-			FUN_00fccdd0(id);
+			((void(__thiscall*)(IPrimitive*, u32))FUN_00fccdd0)(pCreated, id);
 			((void(__thiscall*)(IPrimitive*, u32))(void*)FUN_00a16fd0)(pCreated, value);
-			((void(__thiscall*)(RegTable*, IPrimitiveNode*, u32))FUN_00a26ce0)
-				(&mRegisters, (IPrimitiveNode*)&pStorage, value & 0xffffff00);
+			struct RegPair { u32 mKey; IPrimitive* mpValue; } pair = { id, pCreated };
+			u8 insertOut[12];
+			((void(__thiscall*)(RegTable*, void*, RegPair*, u32))FUN_00a26ce0)(&mRegisters, insertOut, &pair, 0);
 			(*(void(__thiscall**)(Submix_s00a2_f660*, u32, IPrimitive*))(*(char**)this + 0x18))(this, id, pCreated);
 		} else {
 			IPrimitive* const pValue = pFound->mpValue;
@@ -10423,7 +10471,7 @@ void Submix_s00a2_f660::SetProperty(u32 id, u32 value)
 u32 Submix_s00a2_f660::ConnectPrimitive(u32 id, IPrimitive* p)
 {
 	IPrimitiveNode* pFound;
-	((void(__thiscall*)(PHTable_s00a2_f660*, u32*, IPrimitiveNode**))FUN_00645ed0)(&mPrimitives, &id, &pFound);
+	((void(__thiscall*)(PHTable_s00a2_f660*, IPrimitiveNode**, u32*))FUN_00645ed0)(&mPrimitives, &pFound, &id);
 
 	IPrimitiveNode* const pEnd =
 		*(IPrimitiveNode**)((char*)mPrimitives.mpBucketArray + mPrimitives.mnBucketCount * 4);
@@ -10434,7 +10482,9 @@ u32 Submix_s00a2_f660::ConnectPrimitive(u32 id, IPrimitive* p)
 		IPrimitive* const pNew = p;
 		if (pNew != 0)
 			(*(void(__thiscall**)(IPrimitive*))(*(char**)pNew + 0x00))(pNew);
-		FUN_00a136f0((void*)&pFound, (void*)&pFound, id & 0xffffff00);
+		struct PrimPair { u32 mKey; IPrimitive* mpValue; } pair = { id, pNew };
+		u8 insertOut[12];
+		((void(__thiscall*)(PHTable_s00a2_f660*, void*, PrimPair*, u32))FUN_00a136f0)(&mPrimitives, insertOut, &pair, 0);
 		if (pNew != 0)
 			(*(void(__thiscall**)(IPrimitive*))(*(char**)pNew + 0x04))(pNew);
 		if (p != 0)
@@ -10456,13 +10506,14 @@ u32 Submix_s00a2_f660::ConnectPrimitive(u32 id, IPrimitive* p)
 		void* const pMem = FUN_00a16ad0(0x6c);
 		IPrimitive* pAgg = 0;
 		if (pMem != 0)
-			pAgg = (IPrimitive*)FUN_00a16d00((u32)(long)this);
+			pAgg = ((IPrimitive*(__thiscall*)(void*, u32))FUN_00a16d00)(pMem, (u32)(long)this);
 		if (pAgg != 0)
 			(*(void(__thiscall**)(IPrimitive*))(*(char**)pAgg + 0x00))(pAgg);
 
-		((void(__thiscall*)(IPrimitive*, void*))FUN_00a16a90)(pExisting, pPrim);
-		(*(void(__thiscall**)(IPrimitive*, IPrimitive*))(*(char**)pExisting + 0x10))(pExisting, pExisting);
-		(*(void(__thiscall**)(IPrimitive*, IPrimitive*))(*(char**)pAgg + 0x10))(pAgg, pAgg);
+		((void(__thiscall*)(IPrimitive*, void*))FUN_00a16a90)(pAgg, pPrim);
+		char* const pSub = (char*)pAgg + 4;
+		(*(void(__thiscall**)(void*, IPrimitive*))(*(char**)pSub + 0x10))(pSub, pExisting);
+		(*(void(__thiscall**)(void*, IPrimitive*))(*(char**)pSub + 0x10))(pSub, p);
 		(*(void(__thiscall**)(IPrimitive*))(*(char**)pAgg + 0x10))(pAgg);
 		(*(void(__thiscall**)(IPrimitive*, u32))(*(char**)pAgg + 0x2c))(pAgg, 1);
 
@@ -10485,7 +10536,7 @@ void Submix_s00a2_f660::DisconnectPrimitive(u32 id, IPrimitive* p)
 {
 	PHTable_s00a2_f660& tbl = mPrimitives;
 	HTIter it;
-	((void(__thiscall*)(PHTable_s00a2_f660*, IPrimitiveNode**, u32*))FUN_00645ed0)(&tbl, (IPrimitiveNode**)&it, &id);
+	((void(__thiscall*)(PHTable_s00a2_f660*, HTIter*, u32*))FUN_00645ed0)(&tbl, &it, &id);
 
 	if (it.mpNode == (IPrimitiveNode*)tbl.mpBucketArray[tbl.mnBucketCount])
 		return;
@@ -10500,7 +10551,8 @@ void Submix_s00a2_f660::DisconnectPrimitive(u32 id, IPrimitive* p)
 		}
 	}
 	if (pExisting == p) {
-		((void(__thiscall*)(PHTable_s00a2_f660*, HTIter, HTIter*))FUN_00d2c9f0)(&tbl, it, &it);
+		HTIter erased;
+		((void(__thiscall*)(PHTable_s00a2_f660*, HTIter*, HTIter))FUN_00d2c9f0)(&tbl, &erased, it);
 	}
 }
 
@@ -10606,7 +10658,7 @@ int FixedMap30e10::ctor(void* a2, void* a3)
     *(u32*)((char*)this + 0x10) = 0x461c4000;
     *(u32*)((char*)this + 0x14) = 0x40000000;
     *(u32*)((char*)this + 0x18) = 0;
-    u32 u = FUN_009213c0(*(u32*)((char*)this + 0xc));
+    u32 u = ((PrimePolicy*)((char*)this + 0x10))->GetBucketCount(*(u32*)((char*)this + 0xc));
     if (*(u32*)((char*)this + 8) < u)
         ((HashBaseCD*)this)->rehash(u);
     return (int)this;
@@ -10920,11 +10972,11 @@ bool cSystem::ShutdownAT()
     mHash118bb0.mCount = 0;
 
     if (mpLogReporterList) {
-        FUN_00926410(mpLogReporterList);
+        mpLogReporterList->Destroy();
         operator_delete_array(mpLogReporterList);
     }
     mpLogReporterList = 0;
-    FUN_00e25bd0(mReporterVec.mpBegin, mReporterVec.mpEnd);
+    mReporterVec.erase(mReporterVec.mpBegin, mReporterVec.mpEnd);
 
     mHash119bb8.FreeBuckets((void**)mHash119bb8.mpBegin, (uint32_t)(intptr_t)mHash119bb8.mpEnd);
     mHash119bb8.mCount = 0;
@@ -11380,7 +11432,7 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
             rt::gDeferredCmds.mpGuard = &rt::gDeferredGuard;
             atexit(DeferredListInit);
         }
-        rt::gDeferredCmds.Assign(rb0, rb1);
+        FUN_00a32320((uint32_t*)&rt::gDeferredCmds, (uint32_t*)&rb0);
 
         uint32_t* pRec = rt::gDeferredCmds.mpBegin;
         uint32_t* pEnd = rt::gDeferredCmds.mpEnd;
