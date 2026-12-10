@@ -15,7 +15,6 @@ extern int DAT_015509f0, DAT_01550aa4;
 extern "C" {
     void   FUN_009ae450(float*, float*);
     float* FUN_0099c1a0(void*, const void*, const void*);
-    float  FUN_009b6220(float*, int);
     float* FUN_009ac7a0(void*, ...);
     float* FUN_009a49d0(void*, const void*, int);
     float* FUN_0099c0b0(const void*, void*);
@@ -23,6 +22,7 @@ extern "C" {
     void   FUN_009adfd0(void*);
     void   FUN_009ae590(unsigned, int, const void*, const void*);
 }
+struct CreatureThis { float FUN_009b6220(float* pDir, int pOut); };   // 0x009b6220 (ret 8)
 
 void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3)
 {
@@ -81,7 +81,7 @@ void __cdecl FUN_009ae7e0(int* ectx, int* param_1, float* param_2, void* param_3
             local_d0 = *(float*)(iVar2 + 0x18) + pfVar4[0];
             local_cc = pfVar4[1] + *(float*)(iVar2 + 0x1c);
             local_c8 = pfVar4[2] + *(float*)(iVar2 + 0x20);
-            float f11 = FUN_009b6220(&local_d0, 0);
+            float f11 = ((CreatureThis*)iVar2)->FUN_009b6220(&local_d0, 0);
             local_b0 = f11;
             fVar12 = local_b0 - (float)ectx[0xb];
             local_9c = (float)ectx[8] * fVar12 + local_9c;
