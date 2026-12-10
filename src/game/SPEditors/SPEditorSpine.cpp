@@ -1884,6 +1884,8 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
   out[5] = cz + offset;
 }
 
+static inline float SqrtSS(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
+
 // @ 0x005ce7b0
 namespace SP {
 struct CircleOffset {
@@ -1892,7 +1894,6 @@ struct CircleOffset {
 };
 int FUN_005d5630(CirclePoint origin, CirclePoint target, CircleShape shape, float* out);   // 0x005d5630 (cdecl)
 }
-static inline float SqrtSS(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
 bool FUN_005ce7b0(SP::CircleVec* list, float* dir, SP::CircleOffset* offset, char forward, float* outPoint, int* outId)
 {
   for (unsigned int visited = 0; visited < (unsigned int)(list->end - list->begin); ++visited) {
