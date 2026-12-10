@@ -47,13 +47,13 @@ MoppChainNode* MoppCompiler::buildNode(MoppChainNode* parent, const int* primLis
     if (primList[1] == 1)
     {
         if (this->m_freeBCount == 0)
-            this->m_ifaceA->addShape((void*)this->m_root, (int)this, 0x800, 0, 0);
+            this->m_ifaceA->addShape((void*)this->m_root, (int)this, 0x800);
         // X87/ABI: the call target takes (parent, primList).
         return hkFun_0111f9e0(parent, primList);
     }
 
     if (this->m_freeACount == 0)
-        this->m_ifaceA->addShape((void*)this->m_root, (int)this, 0x800, 0, 0);
+        this->m_ifaceA->addShape((void*)this->m_root, (int)this, 0x800);
 
     MoppChainNode* node = this->m_freeA;
     this->m_freeA = node->m_parent;
@@ -155,7 +155,7 @@ MoppChainNode* MoppCompiler::buildNode(MoppChainNode* parent, const int* primLis
 // bytes, B: 0x400 four-node spans of 0xbc bytes), queries the container interfaces for the entry count
 // and table, allocates the entry array, then runs one buildNode pass over the whole primitive range.
 // @ 0x011202d0
-MoppChainNode* MoppCompiler::compile(void* arg0, MoppInterface* ifaceB, int arg2, MoppInterface* ifaceA,
+MoppChainNode* MoppCompiler::compile(MoppInterface* ifaceB, int arg2, MoppContainerA* ifaceA,
                                      void* source, uint32_t* arena)
 {
     this->m_source = source;
@@ -227,7 +227,7 @@ MoppChainNode* MoppCompiler::compile(void* arg0, MoppInterface* ifaceB, int arg2
     listBuf[3] = 0;
 
     MoppChainNode* root = this->buildNode(0, listBuf, 0, 0);
-    ifaceA->addShape(root, (int)this, 0x2000, 0, 0);
+    ifaceA->addShape(root, (int)this, 0x2000);
 
     this->m_scratch = 0;
     mem->deallocate((void*)(uintptr_t)arena0);
