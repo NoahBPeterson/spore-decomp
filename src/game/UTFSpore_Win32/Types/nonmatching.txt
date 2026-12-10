@@ -5,3 +5,4 @@
 0095f320 270 BuildRotation: complete; sin/cos x87 interleave with SSE differs
 0095f490  268  rw::math::fpu::Inverse (Inv3) complete; scheduling hoists SSE loads (uses xmm3-7, original xmm0-2) and folds the %3 into imul where the original keeps idiv [equiv: FAIL xmm3 clobber only]
 0095f5c0 178 CM::SetRotationAtLeast2: complete; frame/register schedule differs
+0095f620 -  CM::Invert: complete (types 1, 2, 3 as retail); frame (retail aligns to 16 with ebp) and schedule differ

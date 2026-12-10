@@ -10,7 +10,8 @@ extern "C" __declspec(dllimport) double __cdecl sin(double);
 extern "C" __declspec(dllimport) double __cdecl cos(double);
 extern "C" char __cdecl MatInvertFull(void*, void*);                    // 0x0095E0B0
 extern "C" void __cdecl FUN_0045EAC0(void* out, const void* a, const void* b); // 0x0045EAC0
-extern "C" double __cdecl Det33(const float* m);                          // 0x0095E040
+double FUN_0095e040(const float* m);
+bool FUN_0095e0b0(const float* p, float* o);
 extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
@@ -45,7 +46,7 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x00
 // ---- items of slice s0095df60 end
 
 // @ 0x0095e040
-float FUN_0095e040(const float* m)
+__declspec(noinline) double FUN_0095e040(const float* m)
 {
     return (((((m[2] * m[4]) * m[9] +
               ((m[1] * m[6]) * m[8] + (m[0] * m[5]) * m[10])) -
@@ -55,7 +56,7 @@ float FUN_0095e040(const float* m)
 }
 
 // @ 0x0095e0b0
-bool FUN_0095e0b0(const float* p, float* o)
+__declspec(noinline) bool FUN_0095e0b0(const float* p, float* o)
 {
     float fVar1 = p[10];
     float fVar2 = p[0xb];
@@ -191,7 +192,8 @@ void BuildRotation(float* out, float* axis, float angle)
 // @ 0x0095f490
 extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det)
 {
-    double d = *det = (float)Det33(in);
+    double d = FUN_0095e040(in);
+    *det = d;
     if (d == 0.0)
         return out;
     float inv = 1.0f / *det;
@@ -209,7 +211,7 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det)
         n--;
         p++;
     } while (n != 0);
-    ((CMV*)out)->BuildMat33V(tmp);
+    out->BuildMat33(tmp);
     return out;
 }
 
@@ -231,31 +233,33 @@ void CM::Invert()
 {
     int type = *(int*)&m[16];
     if (type == 1) {
-        float f1 = m[9];
-        float f6 = 1.0f / m[10];
-        m[10] = f6;
-        float f2 = m[11];
-        float f7 = 1.0f / m[15];
-        m[15] = f7;
-        float f5 = 1.0f / m[0];
-        m[0] = f5;
-        m[12] = -(m[12] * f5);
-        m[13] = -(f1 * f6);
-        m[14] = -(f2 * f7);
+        float f5 = 1.0f / m[5];
+        m[5] = f5;
+        float f10 = 1.0f / m[10];
+        m[10] = f10;
+        float f0 = 1.0f / m[0];
+        m[0] = f0;
+        m[12] = -(m[12] * f0);
+        m[13] = -(m[13] * f5);
+        m[14] = -(m[14] * f10);
         m[15] = 1.0f;
     } else if (type == 2) {
-        float axes[12];
-        ((CM*)axes)->SetAxes(m + 8, m + 4, m);
-        float inv[12];
+        float c[4], b[4], a[4];
+        c[0] = m[8]; c[1] = m[9]; c[2] = m[10];
+        b[0] = m[4]; b[1] = m[5]; b[2] = m[6];
+        a[0] = m[0]; a[1] = m[1]; a[2] = m[2];
+        __declspec(align(16)) float axes[12];
+        ((CM*)axes)->SetAxes(a, b, c);
+        __declspec(align(16)) float inv[12];
         float det;
         Inv3((CM*)inv, axes, &det);
-        for (int i = 0; i < 12; i++)
-            m[i] = inv[i];
-        m[3] = 0.0f; m[7] = 0.0f; m[11] = 0.0f;
+        m[0] = inv[0]; m[1] = inv[1]; m[2] = inv[2]; m[3] = 0.0f;
+        m[4] = inv[4]; m[5] = inv[5]; m[6] = inv[6]; m[7] = 0.0f;
+        m[8] = inv[8]; m[9] = inv[9]; m[10] = inv[10]; m[11] = 0.0f;
         m[12] = -m[12]; m[13] = -m[13]; m[14] = -m[14];
         m[15] = 1.0f;
     } else if (type == 3) {
-        if (MatInvertFull(this, this))
+        if (FUN_0095e0b0(m, m))
             *(int*)&m[16] = *(int*)&m[16];
         else
             *(int*)&m[16] = 4;
