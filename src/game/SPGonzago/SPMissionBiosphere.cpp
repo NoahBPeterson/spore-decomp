@@ -11,8 +11,8 @@ extern "C" char g_1667bac[];
 extern "C" char g_1667bae[];
 extern "C" struct cPlayerGlobals_s00c4_c4b0* g_16e0d08;   // 0x016e0d08
 
-void operator delete(void*);   // 0x00f47380
-void operator delete[](void*);   // 0x00f47380
+void operator delete(void* p);         // 0x00f47380
+void operator delete[](void* p);       // 0x00f47380
 #include "game/types.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
