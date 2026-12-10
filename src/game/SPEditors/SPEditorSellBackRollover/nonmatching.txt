@@ -1,1 +1,2 @@
 # va  diff-bytes  reason   (none: all reconstructed functions byte-exact)
+005cc750  20  frame: same calls, stores and branches as retail (angr could not decide); the SetArea rect temporaries and frame are laid out differently
