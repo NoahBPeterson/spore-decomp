@@ -936,22 +936,12 @@ void* __cdecl FUN_0067ddd0(void);              // 0x67ddd0 (effects manager)
 // ---- items of slice s00ed9f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char* g_pMagic;                 // 0x016c7aa4
 extern char* g_pStrategy;              // 0x015ad298
-extern char g_15ad328[];               // 0x015ad328  strategy object
 struct DevUI14 { bool RefreshGrids(int msg, void* data); };   // 0x00f01f40
-struct ModeObj14 {
-    bool FUN_00ed4840();   // 0x00ed4840
-    bool FUN_00ed48b0();   // 0x00ed48b0
-    void FUN_00ed9c20();   // 0x00ed9c20
-    void FUN_00ed9c60();   // 0x00ed9c60
-};
-struct PaletteItem14 { void* GetPriority() const; };   // 0x00641770
-struct PriorityUpdate14 { void Update(); };            // 0x00ee9260
 extern "C" int   EA_Audio_GetSystemAT();              // 0x00a206f0
 extern "C" void* GameInputManager();                  // 0x00b3d250
 extern "C" void  __fastcall FUN_008014a0(void*);      // 0x008014a0
 extern "C" void* CursorManager();                     // 0x0067cab0
 extern "C" bool  IsModifierKeyDown(int);              // 0x008d2fb0
-struct TerrainCam14 { bool KeysHeld(); };            // 0x00b0f9a0
 int HasActiveModalWindow();  // 0x00809970
 extern "C" void  ScenarioTutorials_ReleaseInput();    // 0x00efc860
 extern "C" void  ScenarioTutorials_CaptureInput();    // 0x00efc890
@@ -981,8 +971,8 @@ typedef void* (__thiscall *FnPIII)(void*, int, int, int);
 typedef int   (__thiscall *FnII)(void*, int, int);
 extern uint8_t g_bEditorMode;          // 0x016065f8
 struct ModeObj {
-    char FUN_00ed4840();           // 0x00ed4840
-    char FUN_00ed48b0();           // 0x00ed48b0
+    bool FUN_00ed4840();           // 0x00ed4840
+    bool FUN_00ed48b0();           // 0x00ed48b0
     void FUN_00ed9c20();           // 0x00ed9c20
     void FUN_00ed9c60();           // 0x00ed9c60
 };
@@ -1079,7 +1069,6 @@ extern int   FUN_00edabf0(int);            // 0x00edabf0
 extern void  SPUIHelpers_SetWindowImage(void*, void*, int);          // 0x00807bb0
 extern void  SPUIHelpers_SetTooltipText(void*, int);                 // 0x00806de0
 extern int   FUN_0067dd60();                                         // 0x0067dd60
-struct PopupMenu14 { void* AddMenuItem(void* tmpl, int a, const wchar_t* text, bool b); };   // 0x0081b6a0
 extern void  FUN_00edaca0();               // 0x00edaca0
 extern void  FUN_00edad00();               // 0x00edad00
 extern void  FUN_00edadd0();               // 0x00edadd0
@@ -3081,10 +3070,11 @@ void InputStrategy::ToggleTriggerConfig(TriggerMsg14* pMsg)
     TriggerResource14* res = (TriggerResource14*)pMsg->mpObject->Cast(0x31e56741);
     if (!res)
         return;
-    if (res->mKey[1] != 0xb1b104u)
+    uint32_t* key = res->mKey;
+    if (key[1] != 0xb1b104u)
         return;
     TriggerPropList14* props = 0;
-    GetResourceManager()->Load(res->mKey, (int)&props, 0, 0, 0, 0);
+    GetResourceManager()->Load(key, (int)&props, 0, 0, 0, 0);
     if (!props)
         return;
     uint32_t eventId = 0;
@@ -3170,7 +3160,7 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
             if (sub) {
                 void* q = ((FnPI)(*(void***)sub)[0xc / 4])(sub, 0x11966ed);
                 if (q)
-                    allow = !((TerrainCam14*)q)->KeysHeld();
+                    allow = !((CameraCtl*)q)->KeysHeld();
             }
         }
     }
@@ -3211,15 +3201,15 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         ((InputStrategy*)self)->FUN_00ed9bd0();
         return true;
     case 0x24ce123:
-        if (g == g_15ad328)
+        if (g_pStrategy == (char*)&g_15ad328)
             ScenarioTutorials_ReleaseInput();
         return true;
     case 0x24ce124:
-        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
-            ((DevUI14*)g_15ad328)->RefreshGrids(0x24ce124, data);
+        if ((HasActiveModalWindow() == 0) && (g_pStrategy == (char*)&g_15ad328))
+            g_15ad328.RefreshGrids(0x24ce124, data);
         return true;
     case 0x411e1e8d:
-        if ((HasActiveModalWindow() == 0) && (g == g_15ad328))
+        if ((HasActiveModalWindow() == 0) && (g_pStrategy == (char*)&g_15ad328))
             ScenarioTutorials_CaptureInput();
         return true;
     case 0x7561116:
@@ -3229,37 +3219,29 @@ bool InputStrategy::FUN_00eda2f0(uint32_t msg, void* data)
         return true;
     case 0xc9d86390:
         if (allow) {
-            if (((ModeObj14*)g_modeObj)->FUN_00ed4840()) {
+            if (g_modeObj.FUN_00ed4840()) {
                 cSPUISpace_KillSetiEffects(0x5416f867u, GetRecorderState_s00ed_af10());
-                ((ModeObj14*)g_modeObj)->FUN_00ed9c20();
-                ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
+                g_modeObj.FUN_00ed9c20();
+                ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
         }
         return true;
     case 0xc9d86391:
         if (allow) {
-            if (((ModeObj14*)g_modeObj)->FUN_00ed48b0()) {
+            if (g_modeObj.FUN_00ed48b0()) {
                 cSPUISpace_KillSetiEffects(0x370d9c35u, GetRecorderState_s00ed_af10());
-                ((ModeObj14*)g_modeObj)->FUN_00ed9c60();
-                ((PriorityUpdate14*)((PaletteItem14*)*(void**)(g_pMagic + 0x14))->GetPriority())->Update();
+                g_modeObj.FUN_00ed9c60();
+                ((PaletteItemObj*)*(void**)(g_pMagic + 0x14))->GetPriority()->FUN_00ee9260();
             }
         }
         return true;
     case 0xc9d86392:
-        if (allow)
-            ((FnV)(*(void***)g)[1])(g);
-        return true;
     case 0xc9d86393:
-        if (allow)
-            ((FnV)(*(void***)g)[2])(g);
-        return true;
     case 0xc9d86394:
-        if (allow)
-            ((FnV)(*(void***)g)[3])(g);
-        return true;
+    case 0xc9d86395:
     case 0xc9d86396:
         if (allow)
-            ((FnV)(*(void***)g)[4])(g);
+            ((FnV)(*(void***)g)[msg - 0xc9d86392 + 1])(g);
         return true;
     default:
         return false;
@@ -3580,7 +3562,7 @@ void ActsBarUI::FUN_00edb4c0(int* level)
     cString prompt(0x21851ebe, 0x7312e6e, 0);
     ((cSPEditorNamingBase*)self)->SetPrompt(prompt.c_str());
     char* layout = *(char**)(self + 0x18);
-    char* w = layout ? (char*)cSPUILayout_FindWindowByID(layout, 0x730f688, 1) : 0;
+    char* w = layout ? (char*)((cSPUILayout*)layout)->FindWindowByID(0x730f688, true) : 0;
     char* menu = w ? (char*)(*(FnPI)(*(void**)(*(char**)w + 0xc)))(w, 0x4c058d5) : 0;
     if (menu) {
         (*(FnVP)(*(void**)(*(char**)(menu + 4) + 0x104)))(menu + 4, self);
@@ -3596,11 +3578,11 @@ void ActsBarUI::FUN_00edb4c0(int* level)
             const ActsEntry* e = (const ActsEntry*)((const char*)g_acts + off);
             cString c;
             const wchar_t* text = 0;
-            if (g_acts[i].b) {
-                c.Load(g_acts[i].b, g_acts[i].c, 0);
+            if (e->b) {
+                c.Load(e->b, e->c, 0);
                 text = c.c_str();
             }
-            int* item = (int*)((PopupMenu14*)menu)->AddMenuItem(tmpl, 0, text, true);
+            int* item = (int*)((PopupMenuWin*)menu)->AddMenuItem(tmpl, 0, text, true);
             if (item)
                 (*(FnV)(*(void**)(*item)))(item);
             if (*(int*)(self + 0x40) < *(int*)(self + 0x44)) {

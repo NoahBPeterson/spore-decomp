@@ -245,6 +245,7 @@ s32    __cdecl FUN_00c702f0(u32 key);                 // 0x00c702f0
 u32    __cdecl FUN_005c65e0(void* self);               // 0x005c65e0 SP::cCivData::GetCities (thiscall)
 bool   __fastcall FUN_00c31080(Vec3* pos, void* dummy, void* a, void* b);  // 0x00c31080
 void*  __cdecl FUN_01021300(void);                     // 0x01021300
+void*  __cdecl FUN_0106ac90(void* self, u32 a);        // 0x0106ac90 (thiscall)
 void*  __cdecl FUN_00b3d300(u32 id);                   // 0x00b3d300 SP::NounManager
 s32    __cdecl FUN_01021090(void);                     // 0x01021090 GetPlayerEmpireID
 void*  __cdecl FUN_00b3d2c0(void);                     // 0x00b3d2c0 SP::RelationshipManager
@@ -1973,8 +1974,7 @@ void __fastcall FUN_00c32610(void* self, void* dummy)
 {
   (void)dummy;
   ((cSPTimer*)((char*)self + 0x128))->FUN_00bc3170();
-  s32 player = SP_PlayerEmpireID();
-  SP_RelationshipManager()->m_d06240(*(u32*)((char*)self + 0x84), player, 0x594afff, 1.0f);
+  SP_RelationshipManager()->m_d06240(*(u32*)((char*)self + 0x84), SP_PlayerEmpireID(), 0x594afff, 1.0f);
   s32 ufo = *(s32*)((char*)self + 0xb0);
   s32 idx;
   if (ufo == -1) {
@@ -1982,11 +1982,10 @@ void __fastcall FUN_00c32610(void* self, void* dummy)
   } else {
     idx = SP_StarManager()->m_ba6d80((u32)ufo);
   }
-  Obj* sg = (Obj*)FUN_01002bd0();
-  ((Obj*)*(void**)((char*)sg + 0x14))->m_106ac90((u32)idx);
+  void* sg = FUN_01002bd0();
+  FUN_0106ac90((char*)sg + 0x14, (u32)idx);
   u32 id = *(u32*)((char*)self + 0x84);
-  Obj* ctx = cEmpireGetHomePlanet((cEmpire*)self)->m_ce6950();
-  SP_CommManager()->m_aeaa80(id, ctx, 0x95bbbbfc, 0x7fc02fbc);
+  SP_CommManager()->m_aeaa80(id, cEmpireGetHomePlanet((cEmpire*)self)->m_ce6950(), 0x95bbbbfc, 0x7fc02fbc);
 }
 
 // @ 0x00c326b0
@@ -2261,7 +2260,7 @@ cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
             if (b) spec = (MC_s00c3_2980*)b->f_00bba500();
         }
         float* src = (float*)((char*)spec + 0x4ec);
-        float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
+        float* res = FUN_00b6e4b0(&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
         FUN_00b6f140(res[0], res[1], res[2]);
         FUN_00b6f180();
         mIdentity.mColor.r = res[0];

@@ -248,7 +248,7 @@ struct Vec8 {
 };
 struct VecAutoRef4 {
     void* begin; void* end; void* cap;
-    void erase(void* first, void* last);
+    void erase(void* first, void* last);   // 0x00e25bd0
     void FUN_006650c0(void* pos, void* value);
 };
 struct cSPUIFeedListCategory_s0066_4c90 {
