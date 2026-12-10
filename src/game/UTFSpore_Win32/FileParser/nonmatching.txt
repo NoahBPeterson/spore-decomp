@@ -7,3 +7,4 @@
 0092f650 417 complete; FileWatcher::Worker reconstructed with 0x1fff stack change buffer + memset, CreateEventA, ReadDirectoryChangesW via g_pfnTable, WaitForMultipleObjectsEx, per-record filename copy, ConcatenatePathComponents, GetLongPathNameW, DirectoryExists/flag filter, and callback(this, fullPath, filename, flags, data); remaining diff is record-walk/local-buffer layout and helper ABI (521 vs 596 bytes). [equiv: UNSUPPORTED 0/400 valid, import:CreateEventA discarded] flags: /O2 /MD /Gy /EHsc /TP
 0092f8b0 123 complete; FindFirstChangeNotificationW watch loop (register allocation and callback-arg layout differ) flags: /O2 /MD /Gy /EHsc /TP
 0092faf0 128 complete; Start(): CreateFileW/CreateEventA + thread start; helper ABI approximated flags: /O2 /MD /Gy /EHsc /TP
+00840340 6 regalloc: FileParser_ClearFilePaths; complete body, same calls and stores; the spec-vector tail keeps the end pointer in edi and the loop cursor in esi, retail has them swapped (esi/edi)
