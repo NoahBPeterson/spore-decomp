@@ -316,12 +316,12 @@ extern "C" char g_14095cc[];
 extern "C" char g_1441df8[];
 extern "C" char g_1441de0[];
 extern "C" char g_1441db8[];
-extern void* g_vt_sub20c_b;
-extern void* g_vt_wd0;
-extern void* g_vt_wd1;
-extern void* g_vt_sub20c;
-extern void* g_vt_editorRes;
-extern wchar_t gEmptyString16[];
+extern "C" char g_1440fe8[];
+extern "C" char g_1441fd8[];
+extern "C" char g_1441eb8[];
+extern "C" char g_1441e48[];
+extern "C" char g_13eb938[];
+extern "C" wchar_t g_1667bac[];
 
 class DialogDrawable {
 public:
@@ -1462,10 +1462,10 @@ WinDialog* WinDialog::Init()
 {
     WindowCtor();
 
-    mDialogVtable = (void*)&g_vt_sub20c_b;
-    *(void**)((char*)this + 0x00) = (void*)&g_vt_wd0;
-    *(void**)((char*)this + 0x04) = (void*)&g_vt_wd1;
-    mDialogVtable = (void*)&g_vt_sub20c;
+    reinterpret_cast<void* volatile&>(mDialogVtable) = (void*)g_1440fe8;
+    *(void* volatile*)((char*)this + 0x00) = (void*)g_1441fd8;
+    *(void* volatile*)((char*)this + 0x04) = (void*)g_1441eb8;
+    reinterpret_cast<void* volatile&>(mDialogVtable) = (void*)g_1441e48;
     mnDialogFlags = 0x3f;
     mnCursorOffsetX = 0.0f;
     mnCursorOffsetY = 0.0f;
@@ -1492,10 +1492,10 @@ WinDialog* WinDialog::Init()
     mfMinW = 0.0f;
     mfMinH = 0.0f;
     mnTitleTextColor = 0xffffffffu;
-    msTitleText.mpBegin = (const wchar_t*)gEmptyString16;
-    msTitleText.mpEnd = (const wchar_t*)gEmptyString16;
-    msTitleText.mpCapacity = (const wchar_t*)(gEmptyString16 + 1);
-    if (mbRefresh != true) {
+    msTitleText.mpBegin = (const wchar_t*)g_1667bac;
+    msTitleText.mpEnd = (const wchar_t*)g_1667bac;
+    msTitleText.mpCapacity = (const wchar_t*)(g_1667bac + 1);
+    if (reinterpret_cast<volatile bool&>(mbRefresh) != true) {
         mbRefresh = true;
         static_cast<IDialogWindow*>(this)->SetFlag(8, true);
     }
@@ -1506,9 +1506,9 @@ WinDialog* WinDialog::Init()
 // @ 0x0096e260
 void WinDialog::Destroy()
 {
-    *(void**)((char*)this + 0x000) = (void*)&g_vt_wd0;
-    *(void**)((char*)this + 0x004) = (void*)&g_vt_wd1;
-    mDialogVtable = (void*)&g_vt_sub20c;
+    *(void**)((char*)this + 0x000) = (void*)g_1441fd8;
+    *(void**)((char*)this + 0x004) = (void*)g_1441eb8;
+    mDialogVtable = (void*)g_1441e48;
     _ReadWriteBarrier();
 
     const char* const b = (const char*)msTitleText.mpBegin;
@@ -1522,7 +1522,7 @@ void WinDialog::Destroy()
     if (mpCloseButtonDrawable.mpObject)
         mpCloseButtonDrawable.mpObject->Release();
 
-    mDialogVtable = (void*)&g_vt_editorRes;
+    mDialogVtable = (void*)g_13eb938;
     WindowDtor();
 }
 
