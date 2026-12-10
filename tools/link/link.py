@@ -9,12 +9,15 @@ work/link/SporeApp.exe, SporeApp.map and report.json (what is missing, most-call
 
 usage: link.py [--no-link]
 """
-import argparse, collections, glob, json, os, pickle, re, struct, subprocess, sys
+import argparse, collections, glob, json, os, pickle, re, struct, subprocess, sys, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 W = os.path.join(ROOT, "work", "link")
 OBJ = os.path.join(W, "obj")
 TC = os.path.join(ROOT, "work", "toolchain", "vc9sp1")
+sys.path[:0] = [os.path.join(ROOT, "tools", "difftest"), os.path.join(ROOT, "tools", "link")]
+import adapt                              # noqa: E402
+import conventions                        # noqa: E402
 import capstone                           # noqa: E402
 import pefile                             # noqa: E402
 
@@ -91,6 +94,20 @@ class Obj:
         with open(path, "wb") as f:
             f.write(struct.pack("<HHIIIHH", 0x14C, len(self.secs), 0, off + len(body), len(self.syms), 0, 0))
             f.write(heads + body + st + self.str)
+
+
+# what C++ without inline assembly cannot say: trap.c has it
+HELPERS = {"?FPUReadControlWord@@YAIXZ": "_link_fpu_read", "?FPUWriteControlWord@@YAXI@Z": "_link_fpu_write"}
+
+
+def name_pops(n):
+    """the bytes a function of this decorated name pops, when the name alone says so, or None"""
+    if not n.startswith("?"):
+        m = re.fullmatch(r"_[^@]*(?:@(\d+))?", n)
+        return int(m.group(1) or 0) if m else None
+    if re.search(r"@@YA", n) or re.search(r"@@[A-Z]+AE.*XZ$", n):    # __cdecl, or a member with no parameters
+        return 0
+    return None
 
 
 def main():
@@ -212,6 +229,8 @@ def main():
             t = ("N", name, "@@3" not in name)  # an address only the test harness has
         if t[0] == "N":
             n = t[1]
+            if n in HELPERS:
+                return HELPERS[n], 0
             if n in crt or n in sdk:
                 crtused.add(n)
                 return n, 0
@@ -307,6 +326,18 @@ def main():
     p = os.path.join(W, "aligned.json")
     aligned = json.load(open(p)) if os.path.exists(p) else {}
     shared = set()
+    adapters = {}               # (symbol, function it leads to) -> code (adapt.py)
+    callee = conventions.Callee(conventions.R.Image(), {int(d["va"], 16): d for d in map(json.loads, open(
+        os.path.join(ROOT, "tools/ci/fingerprints.jsonl")))})
+
+    def our_pops(e):
+        """the bytes our own code for a function pops, or None"""
+        r, code = set(), e["secs"][e["entry"][0]][3][e["entry"][1]:]
+        for _a, _n, m, o in callee.md.disasm_lite(bytes(code), 0):
+            if m == "ret":
+                r.add(int(o, 16) if o else 0)
+        return r.pop() if len(r) == 1 else None
+
     out, n, count = Obj(), 0, 0
 
     def flush():
@@ -355,10 +386,20 @@ def main():
                     rl.append((off, out.ext("_tls_img"), typ))
                 else:
                     s, add = target(t, va, e["src"])
+                    if typ == REL32 and not add and off and buf[off - 1] == 0xE8 and e["kind"] == "other" \
+                            and re.fullmatch("f_[0-9a-f]{8}", s):
+                        name_ = t[2] if t[0] == "V" else t[1]
+                        fix = adapt.call(name_, *callee.get(int(s[2:], 16)))
+                        if fix:
+                            s, was = "a%x_%s" % (zlib.crc32(b"".join(fix)), s[2:]), s
+                            adapters[(s, was)] = fix
                     if add:
                         struct.pack_into("<I", buf, off, (cur + add) & 0xFFFFFFFF)
                     rl.append((off, out.ext(s), typ))
-        out.define("f_%08x" % va, place[e["entry"][0]][0], e["entry"][1])
+        fix = adapt.define(e["name"], our_pops(e), *callee.get(va)) if e["kind"] == "other" else None
+        if fix:
+            adapters[("f_%08x" % va, "o_%08x" % va)] = fix
+        out.define("%s_%08x" % ("o" if fix else "f", va), place[e["entry"][0]][0], e["entry"][1])
         if va == WINMAIN:
             out.define("_WinMain@16", place[e["entry"][0]][0], e["entry"][1])
         count += len(e["secs"])
@@ -455,6 +496,8 @@ def main():
     for k in sorted(k for k in used if not k.startswith("ud_")):
         stubs.append((k, len(code)))
         pops = retail_pops(int(k[2:], 16)) if re.fullmatch("f_[0-9a-f]{8}", k) else None
+        if pops is None and k.startswith("u_"):
+            pops = name_pops(k[2:])
         skip = pops is not None
         crel += [(len(code) + 1, "names", 6, len(names)), (len(code) + 6, "skip" if skip else "trap", REL32, 0)]
         code += b"\x68" + struct.pack("<I", len(names)) + b"\xe8\0\0\0\0"
@@ -466,6 +509,12 @@ def main():
         slot = isinstance(s, int)
         crel.append((len(code) + 2, "_img_data" if slot else s, DIR32, 0))
         code += b"\xff\x25" + struct.pack("<I", s - lo if slot else 0)
+    for (k, to), (before, op, after) in sorted(adapters.items()):
+        stubs.append((k, len(code)))
+        crel.append((len(code) + len(before) + 1, to, REL32, 0))
+        code += before + op + b"\0\0\0\0" + after
+    print("calling-convention adapters: %d calls, %d definitions" % (sum(k[0] == "a" for k, _t in adapters),
+                                                                      sum(k[0] == "f" for k, _t in adapters)))
     if stubs:
         ns, nsym = o.section(".rdata", 0x40000040, names, [])
         ts, _ = o.section(".text", 0x60000020, code, [])
