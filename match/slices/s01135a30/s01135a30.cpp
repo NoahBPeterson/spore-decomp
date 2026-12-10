@@ -1,4 +1,4 @@
-// Slice s01135a30 -- MP3 layer-III Huffman decoding  @ 0x01135ba0  (2234 bytes).
+// Slice s01135a30 -- MP3 layer-III Huffman decoding (0x01135ba0, 2234 bytes).
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 //
 // ISO dist10 III_huffman_decode(): for one granule/channel it decodes the big_values pairs
@@ -7,18 +7,21 @@
 // end of the part2_3 data, skips the stuffing and zero-fills the rest of the 576 lines.
 #include "../../include/types.h"
 #include <string.h>
+extern "C" void* __cdecl FUN_011e073e(void* dst, int c, unsigned int n);   // 0x011e073e (memset)
 
-extern "C" const int16_t g_sfBandIndex[];       // 0x014cb4e0: 30 shorts (0x3c bytes) per sample-rate index
-extern "C" const float g_pow43[32];             // 0x014cb460  i^(4/3), i < 32
-extern "C" const uint8_t g_linbits[];           // 0x014cbcd0  per table_select
-extern "C" const float g_gainEnd[];             // 0x014cc17c  gain scale, indexed negatively
+extern "C" const int16_t g_14cb4e0[];       // 0x014cb4e0: 30 shorts (0x3c bytes) per sample-rate index
+extern "C" const float g_14cb460[32];             // 0x014cb460  i^(4/3), i < 32
+extern "C" const uint8_t g_14cbcd0[];           // 0x014cbcd0  per table_select
+extern "C" const float g_14cc17c[];             // 0x014cc17c  gain scale, indexed negatively
 
 struct Count1Table {                            // 0x015c0004, 8 bytes each
     const uint8_t* mTable;                      // (flags, length) byte pairs
     uint16_t mBits;                             // address bits of the table
-    uint16_t pad;
+    uint16_t mLen;                              // table length (0x1a / 0x1c)
 };
-extern "C" const Count1Table g_count1Tables[];  // 0x015c0004
+extern "C" Count1Table g_15c0004[];             // 0x015c0004 (filled in by Layer3DecObj::FUN_01136460)
+extern "C" const uint8_t g_14cbc30[];           // 0x014cbc30 count1 table A
+extern "C" const uint8_t g_14cbcb0[];           // 0x014cbcb0 count1 table B
 
 struct BitReader {                              // bit stream with a 2 KB ring buffer
     int pad0;
@@ -27,7 +30,7 @@ struct BitReader {                              // bit stream with a 2 KB ring b
     unsigned int mCache;                        // +0x0c  MSB-aligned
     uint8_t mBuf[0x800];                        // +0x10
 
-    unsigned int ReadBits(unsigned int n);      // 0x01134af0 (thiscall, ret 4)
+    unsigned int FUN_01134af0(unsigned int n);    // 0x01134af0 (thiscall, ret 4)
 
     __forceinline unsigned int Bit()
     {
@@ -55,7 +58,7 @@ struct BitReader {                              // bit stream with a 2 KB ring b
 };
 
 struct Pow43Calc {
-    void Compute(int n, const int16_t* vals, float* out);   // 0x01143e70 (thiscall, ret 0xc)
+    void FUN_01143e70(int n, const int16_t* vals, float* out);   // 0x01143e70 (thiscall, ret 0xc)
 };
 
 struct HuffTable { const int16_t* mTree; int pad; };         // 8 bytes, tree is NULL for unused tables
@@ -93,7 +96,7 @@ struct Layer3Decoder {
 static __forceinline void ApplyEscapes(Pow43Calc* calc, int n, const int16_t* vals, const int16_t* idx,
                                        float* tmp, float* xr)
 {
-    calc->Compute(n, vals, tmp);
+    calc->FUN_01143e70(n, vals, tmp);
     for (int k = 0; k < n; k++)
         xr[idx[k]] = tmp[k] * xr[idx[k]];
 }
@@ -110,11 +113,11 @@ void Layer3Decoder::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
         region2Start = 576;
     } else {
         const int base = sfreq * 30;
-        region1Start = g_sfBandIndex[base + g->region0_count + 1];
-        region2Start = g_sfBandIndex[base + g->region0_count + g->region1_count + 2];
+        region1Start = g_14cb4e0[base + g->region0_count + 1];
+        region2Start = g_14cb4e0[base + g->region0_count + g->region1_count + 2];
     }
 
-    const float gain = g_gainEnd[-(int)g->gainIdx];
+    const float gain = g_14cc17c[-(int)g->gainIdx];
     const float ngain = -gain;
     const float zero = 0.0f;
     short s = 0;
@@ -131,7 +134,7 @@ void Layer3Decoder::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
             sel = g->table_select[1];
         else
             sel = g->table_select[2];
-        const int linbits = g_linbits[sel];
+        const int linbits = g_14cbcd0[sel];
         const int16_t* p = mHuff[sel].mTree;
         if (p == 0) {
             xr[s] = zero;
@@ -148,11 +151,11 @@ void Layer3Decoder::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
         int x = v >> 4;
         int y = v & 0xf;
         if (x == 15 && linbits)
-            x = mBits.ReadBits(linbits) + 15;
+            x = mBits.FUN_01134af0(linbits) + 15;
         if (x != 0) {
             if (mBits.Bit()) xr[s] = ngain; else xr[s] = gain;
             if (x < 32) {
-                xr[s] = g_pow43[x] * xr[s];
+                xr[s] = g_14cb460[x] * xr[s];
             } else {
                 idx[n] = s;
                 vals[n] = (int16_t)x;
@@ -166,11 +169,11 @@ void Layer3Decoder::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
             xr[s] = zero;
         }
         if (y == 15 && linbits)
-            y = mBits.ReadBits(linbits) + 15;
+            y = mBits.FUN_01134af0(linbits) + 15;
         if (y != 0) {
             if (mBits.Bit()) xr[s + 1] = ngain; else xr[s + 1] = gain;
             if (y < 32) {
-                xr[s + 1] = g_pow43[y] * xr[s + 1];
+                xr[s + 1] = g_14cb460[y] * xr[s + 1];
             } else {
                 idx[n] = s + 1;
                 vals[n] = (int16_t)y;
@@ -187,10 +190,10 @@ void Layer3Decoder::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
     ApplyEscapes(&mPow43, n, vals, idx, tmp, xr);
 
     // count1 region
-    const Count1Table* t = &g_count1Tables[g->count1table_select];
+    const Count1Table* t = &g_15c0004[g->count1table_select];
     int pos = mBits.BitPos();
     while (pos < endBit && s < 0x240) {
-        const unsigned int code = mBits.ReadBits(t->mBits);
+        const unsigned int code = mBits.FUN_01134af0(t->mBits);
         const uint8_t* e = t->mTable + code * 2;
         mBits.mBitsLeft += t->mBits - e[1];
         mBits.SetPos(mBits.mBitsLeft);
@@ -208,9 +211,9 @@ void Layer3Decoder::HuffmanDecode(int gr, int ch, float* xr, int extraBits)
     }
     pos = mBits.BitPos();
     if (pos < endBit)
-        mBits.ReadBits(endBit - pos);
+        mBits.FUN_01134af0(endBit - pos);
     if (s < 0x240)
-        memset(&xr[s], 0, (0x240 - s) * 4);
+        FUN_011e073e(&xr[s], 0, (0x240 - s) * 4);
 }
 
 // ---------------------------------------------------------------------------
@@ -229,6 +232,13 @@ struct MpegLayer3Base {                 // at Layer3Dec + 0x34
     void Prepare();                     // 0x01148a20 (thiscall)
     void Finish();                      // 0x01148cb0 (thiscall)
     int  DecodeOpen();                  // 0x01148c00 (thiscall) -> int
+    int  FUN_01134a60(int n);                                   // 0x01134a60 (thiscall, ret 4)
+    void FUN_01144020(int ch, int gr, char* p);                 // 0x01144020 (thiscall, ret 0xc)
+    void FUN_011443b0(int gr, char* p);                         // 0x011443b0 (thiscall, ret 8)
+    void FUN_01145d10(int ch, int gr, char* a, char* b);        // 0x01145d10 (thiscall, ret 0x10)
+    void FUN_01146200(int ch, int gr, char* p);                 // 0x01146200 (thiscall, ret 0xc)
+    void FUN_011467f0(int ch, int gr, char* p);                 // 0x011467f0 (thiscall, ret 0xc)
+    void FUN_01148050(int ch, int src, char* dst);              // 0x01148050 (thiscall, ret 0xc)
 };
 
 struct Layer3DecObj {                   // Layer3Dec instance
@@ -266,9 +276,14 @@ struct Layer3DecObj {                   // Layer3Dec instance
     Layer3DecObj* FUN_01136910(unsigned int flags);  // @ 0x01136910
     int FUN_01136980(int arg, int arg2);                  // @ 0x01136980
     void FUN_01135a30(int arg1, int arg2);      // @ 0x01135a30
+    void FUN_01134b70();                        // 0x01134b70 (thiscall)
+    void FUN_01135350(int ch, int gr);          // 0x01135350 (thiscall, ret 8)
     int FUN_01136460(int arg1);                 // @ 0x01136460
 };
 
+extern "C" char g_14a7e54[];   // 0x014a7e54 (vtable)
+extern "C" char g_14a7f18[];   // 0x014a7f18 (vtable)
+extern "C" char g_14a7f14[];   // 0x014a7f14 (vtable)
 extern "C" void __cdecl operator_delete(void* p);   // 0x00f47380
 extern "C" void __stdcall FUN_011357f0(int arg1, int arg2, uint8_t* out);  // 0x011357f0
 
@@ -293,11 +308,11 @@ int __fastcall FUN_01136860(Layer3DecObj* self)
 Layer3DecObj* Layer3DecObj::FUN_011368b0(int arg)
 {
     Layer3DecObj* self = this;
-    self->mpVtbl = (void*)0x014a7e54;
+    self->mpVtbl = (void*)g_14a7e54;
     MpegLayer3Base* base = (MpegLayer3Base*)((char*)self + 0x34);
     base->Init();
-    self->mpVtbl = (void*)0x014a7f18;
-    base->mpVtbl = (void*)0x014a7f14;
+    self->mpVtbl = (void*)g_14a7f18;
+    base->mpVtbl = (void*)g_14a7f14;
     self->m2710 = 0;
     self->m2714 = 0;
     self->m2718 = 0;
@@ -311,10 +326,10 @@ Layer3DecObj* Layer3DecObj::FUN_01136910(unsigned int flags)
 {
     Layer3DecObj* self = this;
     MpegLayer3Base* base = (MpegLayer3Base*)((char*)self + 0x34);
-    self->mpVtbl = (void*)0x014a7f18;
-    base->mpVtbl = (void*)0x014a7f14;
+    self->mpVtbl = (void*)g_14a7f18;
+    base->mpVtbl = (void*)g_14a7f14;
     base->Release();
-    self->mpVtbl = (void*)0x014a7e54;
+    self->mpVtbl = (void*)g_14a7e54;
     if (flags & 1)
         operator_delete(self);
     return self;
@@ -418,28 +433,16 @@ void Layer3DecObj::FUN_01135a30(int arg1, int arg2)
 // EALayer3Core::Decode (0x01136460). The object shares the Layer3DecObj prefix; fields used only
 // here are named in EALayer3Obj and reached through a cast.
 // ---------------------------------------------------------------------------
-extern "C" int  __stdcall FUN_01134a60(int n);          // 0x01134a60
-extern "C" void __cdecl FUN_01134b70();                 // 0x01134b70
-extern "C" void __stdcall FUN_01134af0(int n);          // 0x01134af0
-extern "C" void __stdcall FUN_01135350(int ch, unsigned int gr);   // 0x01135350
-extern "C" void __stdcall FUN_01144020(int ch, unsigned int gr, char* p);   // 0x01144020
-extern "C" void __stdcall FUN_011443b0(unsigned int gr, char* p);  // 0x011443b0
-extern "C" void __stdcall FUN_01145d10(int ch, unsigned int gr, char* a, char* b); // 0x01145d10
-extern "C" void __stdcall FUN_01146200(int ch, unsigned int gr, char* p);  // 0x01146200
-extern "C" void __stdcall FUN_01165fa0(char* a, char* b);   // 0x01165fa0
-extern "C" void __stdcall FUN_011467f0(int ch, unsigned int gr, char* p);  // 0x011467f0
+extern "C" void __cdecl FUN_01165fa0(char* a, char* b);   // 0x01165fa0
 extern "C" void __cdecl FUN_011675c0(char* p);          // 0x011675c0
-extern "C" void __stdcall FUN_0116ff30(char* a, char* b);  // 0x0116ff30
-extern "C" void __stdcall FUN_01148050(int ch, int src, char* dst);  // 0x01148050
-extern "C" int  __cdecl FUN_1135ba0_call(void* self, int ch, unsigned int gr, char* p, int bits);  // 0x01135ba0
-extern int DAT_014cbc30[];
-extern int DAT_014cbcb0[];
+extern "C" void __cdecl FUN_0116ff30(char* a, char* b);  // 0x0116ff30
 
 struct EALayer3Obj {
     char pad00[0x44];
     int m44;                            // +0x44
-    int m4c;                            // +0x4c
-    char pad50[0x6f - 0x50];
+    char pad48[0x4c - 0x48];
+    uint8_t m4c;                        // +0x4c
+    char pad4d[0x6f - 0x4d];
     uint8_t m6f;                        // +0x6f
     char pad70[0x71 - 0x70];
     uint8_t m71;                        // +0x71
@@ -474,6 +477,8 @@ struct EALayer3Obj {
 int Layer3DecObj::FUN_01136460(int arg1)
 {
     EALayer3Obj* o = (EALayer3Obj*)this;
+    MpegLayer3Base* base = (MpegLayer3Base*)((char*)this + 0x34);
+    BitReader* reservoir = (BitReader*)((char*)this + 0x2710);
     char local_3f1c[12];
     uint8_t local_3f10[2304];
     uint8_t local_3610[4608];
@@ -495,11 +500,11 @@ int Layer3DecObj::FUN_01136460(int arg1)
     o->m184 = (int*)local_3f1c;
     local_3f24[0] = arg1;
     local_3f24[1] = arg1 + 0x1200;
-    iVar4 = ((MpegLayer3Base*)((char*)this + 0x34))->DecodeOpen();
+    iVar4 = base->DecodeOpen();
     if (iVar4 == 0) {
         if (o->m73 == 0)
-            FUN_01134a60(0x10);
-        FUN_01134b70();
+            base->FUN_01134a60(0x10);
+        this->FUN_01134b70();
         if (o->m6f == 0)
             iVar4 = (o->m44 - ((((o->m77 != 3) - 1) & 0xfffffff1) + 0x20)) - (((o->m73 != 0) - 1) & 2);
         else
@@ -507,7 +512,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
         iVar7 = iVar4;
         if (iVar4 > 0) {
             do {
-                uint8_t uVar3 = (uint8_t)FUN_01134a60(8);
+                uint8_t uVar3 = (uint8_t)base->FUN_01134a60(8);
                 o->m2720[o->m2710 & 0x7ff] = uVar3;
                 iVar7--;
                 o->m2710 = (o->m2710 + 1) & 0x7ff;
@@ -516,7 +521,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
         local_3f40 = (char*)((unsigned int)(o->m2714 * 8 - o->m2718) >> 3);
         uVar5 = -(unsigned int)o->m2718 & 7;
         if (uVar5 != 0) {
-            FUN_01134af0(8 - (int)uVar5);
+            reservoir->FUN_01134af0(8 - (int)uVar5);
             local_3f40 = (char*)((int)local_3f40 + 1);
         }
         iVar7 = (o->m308 - *o->m184) - (int)local_3f40;
@@ -532,7 +537,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
                 }
             }
             for (; iVar7 > 0; iVar7--)
-                FUN_01134af0(8);
+                reservoir->FUN_01134af0(8);
             local_3f44 = 0;
             if (o->m71 != 0) {
                 local_3f40 = (char*)((char*)o + 400);
@@ -547,18 +552,18 @@ int Layer3DecObj::FUN_01136460(int arg1)
                             iVar4 = o->m2714;
                             iVar7 = o->m2718;
                             if (o->m72 == 1)
-                                FUN_01135350((int)uVar5, local_3f44);
+                                this->FUN_01135350((int)uVar5, local_3f44);
                             else
-                                ((Layer3DecObj*)this)->FUN_01135a30((int)uVar5, (int)local_3f44);
+                                this->FUN_01135a30((int)uVar5, (int)local_3f44);
                             char* pcVar2 = local_3f38[uVar5];
-                            DAT_014cbc30[2] = 0x1a;   /* 0x015c000a */
-                            DAT_014cbcb0[1] = 4;      /* 0x015c0010 */
-                            DAT_014cbc30[1] = 6;      /* 0x015c0008 */
-                            DAT_014cbc30[0] = 0;      /* 0x015c0004 <- &DAT_014cbc30 */
-                            DAT_014cbcb0[0] = 0;      /* 0x015c000c <- &DAT_014cbcb0 */
-                            DAT_014cbcb0[2] = 0x1c;   /* 0x015c0012 */
-                            FUN_1135ba0_call((void*)((char*)this + 0x34), (int)uVar5, local_3f44, pcVar2, iVar4 * 8 - iVar7);
-                            FUN_01144020((int)uVar5, local_3f44, pcVar2);
+                            g_15c0004[0].mLen = 0x1a;
+                            g_15c0004[1].mBits = 4;
+                            g_15c0004[0].mBits = 6;
+                            g_15c0004[0].mTable = g_14cbc30;
+                            g_15c0004[1].mTable = g_14cbcb0;
+                            g_15c0004[1].mLen = 0x1c;
+                            ((Layer3Decoder*)this)->HuffmanDecode((int)uVar5, (int)local_3f44, (float*)pcVar2, iVar4 * 8 - iVar7);
+                            base->FUN_01144020((int)uVar5, local_3f44, pcVar2);
                             uVar5++;
                         } while (uVar5 < o->m4c);
                     }
@@ -566,7 +571,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
                         o->m2fc = (char*)local_2410;
                         o->m300 = (char*)local_3f10;
                         o->m304 = (char*)local_3610;
-                        FUN_011443b0(local_3f44, local_1b10);
+                        base->FUN_011443b0(local_3f44, local_1b10);
                     }                    uVar5 = 0;
                     if (o->m4c != 0) {
                         local_3f38[3] = local_3f40;
@@ -579,13 +584,13 @@ int Layer3DecObj::FUN_01136460(int arg1)
                                 local_3f38[2] = pcVar2;
                             } else {
                                 ppcVar6 = local_3f38 + uVar5;
-                                FUN_01145d10((int)uVar5, local_3f44, local_3f38[uVar5], local_3f38[2]);
+                                base->FUN_01145d10((int)uVar5, local_3f44, local_3f38[uVar5], local_3f38[2]);
                             }
-                            FUN_01146200((int)uVar5, local_3f44, local_3f38[2]);
+                            base->FUN_01146200((int)uVar5, local_3f44, local_3f38[2]);
                             char* pcVar2 = *ppcVar6;
                             FUN_01165fa0(local_3f38[2], pcVar2);
                             o->m2f8 = o->m2f4;
-                            FUN_011467f0((int)uVar5, local_3f44, pcVar2);
+                            base->FUN_011467f0((int)uVar5, local_3f44, pcVar2);
                             o->m80 = o->m7c;
                             FUN_011675c0(pcVar2);
                             FUN_0116ff30(pcVar2, local_3f38[2]);
@@ -593,7 +598,7 @@ int Layer3DecObj::FUN_01136460(int arg1)
                             local_3f28 = local_3f38[2];
                             local_3f3c = 0x12;
                             do {
-                                FUN_01148050((int)uVar5, iVar4, local_3f28);
+                                base->FUN_01148050((int)uVar5, iVar4, local_3f28);
                                 local_3f28 += 0x80;
                                 iVar4 += 0x80;
                             } while (--local_3f3c != 0);

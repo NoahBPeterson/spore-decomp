@@ -296,8 +296,9 @@ struct ArenaSectionManifest {
     int  f14;    // +0x14
 
     void* Types();
-    void  FUN_011e4640(int param_2, int param_3);
-    void  ExternalArenas(int param_2, int param_3);   // 0x011e4620's consumer
+    __declspec(noinline) void FUN_011e4640(int param_2, int param_3);     // 0x011e4640 (__thiscall, ret 8)
+    void* FUN_011e4610();                             // 0x011e4610 (__thiscall): the object FUN_011e4640 is called on
+    unsigned int FUN_011e4620();                      // 0x011e4620 (__thiscall): the arena id
 };
 
 // @ 0x011e4600
@@ -367,7 +368,9 @@ int* Arena_FUN_011e49d0(int* param_1, int param_2)
 }
 
 // ---------------------------------------------------------------- arena loading
-extern unsigned int rw_ArenaFileHeader[7];                                  // 0x0130b778
+struct ArenaHdr7 { unsigned int v[7]; };
+struct ArenaDesc8 { unsigned int v[8]; };
+extern ArenaHdr7 g_14f6450;                                                 // 0x014f6450 (arena file header template)
 extern unsigned int g_rwHashSeed;                                           // 0x014f64ac
 extern int nullArena;                                                       // 0x016f49a0
 extern unsigned int DAT_016f4a3c;                                           // 0x016f4a3c
@@ -376,7 +379,6 @@ extern int g_rwArenaOpenOnce;                                               // 0
 extern "C" int   FUN_011e5090(unsigned int id);                             // 0x011e5090
 extern "C" void  FUN_011e50b0(unsigned int* pDesc);                         // 0x011e50b0
 extern "C" void  FUN_013cb3b0(void);                                         // 0x013cb3b0
-extern "C" unsigned int FUN_011e4620(void);                                  // 0x011e4620
 extern "C" void  FUN_011e57b0(void);                                         // 0x011e57b0
 extern "C" void  FUN_011e5750(void);                                         // 0x011e5750
 extern "C" void  FUN_011eac80(void);                                         // 0x011eac80
@@ -388,8 +390,8 @@ void  rw_ArenaSectionManifest_Fixup(int* pManifest, ArenaIterator* pIt);     // 
 int   rw_ArenaTypeRegistry_Open(unsigned int a, unsigned int b);             // 0x011eb0a0
 void* rw_ArenaTypeRegistry_Find(void* pRegistry, int id);                    // 0x011eb0a0
 void* rw_ArenaTypeRegistry_Add(void* pRegistry, int id);                     // 0x011eb090
-unsigned int* GetResourceDescriptor(unsigned int* pOut, unsigned int a2, int a3,
-                                    unsigned int a4, unsigned int a5, int* a6, int* a7);
+extern "C" unsigned int* __cdecl FUN_011e3190(unsigned int* pOut, unsigned int a2, int a3,
+                                              unsigned int a4, unsigned int a5, int* a6, int* a7);  // 0x011e3190 (Arena::GetResourceDescriptor)
 void  AddResourceToArena(unsigned int* pArena, const unsigned int* pDesc,
                          unsigned int a3, const unsigned int* pSize);
 
@@ -444,8 +446,7 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
                                                  unsigned int param_5, int* param_6, int* param_7)
 {
     unsigned int* pArena = (unsigned int*)*pHeaderDesc;
-    for (int i = 0; i < 7; ++i)
-        pArena[i] = rw_ArenaFileHeader[i];
+    *(ArenaHdr7*)pArena = g_14f6450;
     pArena[7] = param_4;
     pArena[0xd] = param_5;
 
@@ -460,10 +461,9 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
     pArena[9] = 0;
 
     unsigned int nDesc[8];
-    unsigned int* pSrc = GetResourceDescriptor(nDesc, param_2, param_3, param_4, param_5,
-                                               param_6, param_7);
-    for (int i = 0; i < 8; ++i)
-        pArena[0x11 + i] = pSrc[i];
+    unsigned int* pSrc = FUN_011e3190(nDesc, param_2, param_3, param_4, param_5,
+                                      param_6, param_7);
+    *(ArenaDesc8*)(pArena + 0x11) = *(ArenaDesc8*)pSrc;
 
     pArena[0x21] = pHeaderDesc[0];
     pArena[0x22] = pHeaderDesc[1];
@@ -481,15 +481,14 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
         nDesc[7] = 1;
         pSrc = nDesc;
     }
-    for (int i = 0; i < 8; ++i)
-        pArena[0x19 + i] = pSrc[i];
+    *(ArenaDesc8*)(pArena + 0x19) = *(ArenaDesc8*)pSrc;
 
     pArena[0xe] = (unsigned int)pArena;
     pArena[0xb] = (unsigned int)param_3;
 
-    unsigned int nId = FUN_011e4620();
-    ((ArenaSectionManifest*)pArena[0xd])->ExternalArenas((int)pArena, (int)nId);
-    ((ArenaSectionManifest*)pArena[0xd])->FUN_011e4640((int)pArena, (int)nId);
+    ArenaSectionManifest* pManifest = (ArenaSectionManifest*)pArena[0xd];
+    unsigned int nId = pManifest->FUN_011e4620();
+    ((ArenaSectionManifest*)pManifest->FUN_011e4610())->FUN_011e4640((int)pArena, (int)nId);
     pArena[0x25] = 0;
 
     ArenaIdMap* pMap = (ArenaIdMap*)*param_7;

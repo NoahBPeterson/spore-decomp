@@ -629,9 +629,29 @@ check:
 // ===========================================================================
 // 0x011e7410 -- Stream constructor
 // ===========================================================================
-// @ 0x011e7410
-void Stream_ctor(void* s, u32 tableSize, u32 a, u32 b)
+// Allocator object g_rwFsAllocator points at: vtable slot 1 allocates (0x011e7410 calls it __thiscall with
+// a result slot, a request block and 0).
+struct RwFsAllocator_011e7410 {
+    virtual void vf0();
+    virtual void Alloc(void** result, void* request, int zero);
+};
+struct AllocRequest_011e7410 { u32 size, align, a, b, c, d, e, f; };
+static void* AllocNode_011e7410(u32 size)
 {
+    AllocRequest_011e7410 rq;
+    void* res;
+    rq.size = size; rq.align = 4; rq.a = 0; rq.b = 1; rq.c = 0; rq.d = 1; rq.e = 0; rq.f = 1;
+    ((RwFsAllocator_011e7410*)g_rwFsAllocator)->Alloc(&res, &rq, 0);
+    return res;
+}
+
+struct StreamImpl_011e7410 {
+    StreamImpl_011e7410* Init(u32 tableSize, u32 buf, u32 bufSize, u32 a4, u32 cb, u32 a6);  // 0x011e7410 (__thiscall)
+};
+// @ 0x011e7410
+StreamImpl_011e7410* StreamImpl_011e7410::Init(u32 tableSize, u32 buf, u32 bufSize, u32 a4, u32 cb, u32 a6)
+{
+    void* s = this;
     st32(s, 0, g_strmTag);                                    // "STRM"
     Mutex_ctor0((char*)s + 4, 1, 0);
     st32(s, 0x34, tableSize);
@@ -648,21 +668,14 @@ void Stream_ctor(void* s, u32 tableSize, u32 a, u32 b)
     AsyncOp_ctor((char*)s + 0x1b0);
 
     // allocate the 0x138-byte request table
-    u32 bytes = tableSize * 0x138;
-    void** allo = (void**)g_rwFsAllocator;
-    typedef void (__fastcall *Fn)(void*, int, void*, void*);
-    struct Blk { u32 a, b, c, d, e, f, g, h; } blk;
-    blk.a = bytes; blk.b = 0; blk.c = 0; blk.d = 1;
-    blk.e = 0; blk.f = 1; blk.g = 0; blk.h = 1;
-    ((Fn)allo[1])(allo, 0, &blk.b, 0);
-    char* table = (char*)blk.c;
-    st32(s, 0x5c, (u32)(size_t)table);
-    st32(s, 0x60, (u32)(size_t)table);
-    st32(s, 0x80, (u32)(size_t)table);
-    st32(s, 0x84, (u32)(size_t)table);
-    st32(s, 0x88, (u32)(size_t)table);
-    st32(s, 0x30, 0);
-    st32(s, 0x64, tableSize);
+    char* table = (char*)AllocNode_011e7410(ld32(s, 0x34) * 0x138);
+    st32(s, 0x5c, buf);
+    st32(s, 0x60, buf);
+    st32(s, 0x80, buf);
+    st32(s, 0x84, buf);
+    st32(s, 0x88, buf);
+    st32(s, 0x30, (u32)(size_t)table);
+    st32(s, 0x64, buf + bufSize);
     st32(s, 0x68, 0);
     st32(s, 0x6c, 0xfffffc18);
     st32(s, 0x70, 0x3e8);
@@ -672,34 +685,30 @@ void Stream_ctor(void* s, u32 tableSize, u32 a, u32 b)
     st32(s, 0x8c, 0);
     st32(s, 0x90, 0);
     st32(s, 0x94, 0);
-    st32(s, 0x98, 0);
-    st32(s, 0x9c, a ? a : 0x011e65e0);
-    st32(s, 0xa0, b);
+    st32(s, 0x98, (u32)(size_t)table);
+    st32(s, 0x9c, cb ? cb : 0x011e65e0);
+    st32(s, 0xa0, a6);
     FUN_011ea8f0((char*)s + 0xa4, 0x100);
     st32(s, 0x1a4, 0);
-    st32(s, 0x200, b);
-    if (b == 0) {
-        i32 v = (i32)tableSize;
-        i32 q = v / 3;
+    st32(s, 0x200, a6);
+    if (a6 == 0) {
+        i32 q = (i32)bufSize / 3;
         st32(s, 0x200, (u32)((q + (q >> 31) + 0x7ff) & 0xfffff800));
     }
 
     // link the request records as a free chain
-    for (i32 i = 0; i < (i32)tableSize; ++i) {
-        char* rec = table + i * 0x138;
-        st32(rec, 0, 0);
+    for (i32 i = 0; i < (i32)ld32(s, 0x34); ++i) {
+        char* rec = (char*)ld32(s, 0x30) + i * 0x138;
+        st32(rec, 0, (u32)i);
         st32(rec, 4, 0);
         st32(rec, 0xc, (u32)(size_t)(rec + 0x138));
         st32(rec, 0x130, 0);
     }
-    *(u32*)(table + tableSize * 0x138 - 0x12c) = 0;
+    st32((char*)ld32(s, 0x30) + ld32(s, 0x34) * 0x138, -0x12c, 0);
 
-    // allocate the 0x14-byte list anchor at +0x44/+0x48
-    struct B2 { u32 v[5]; } n1;
-    n1.v[0] = 0x14; n1.v[1] = 4; n1.v[2] = 0; n1.v[3] = 1; n1.v[4] = 0;
-    ((Fn)allo[1])(allo, 0, &n1.v[1], 0);
-    char* q1 = *(char**)&n1.v[0];
-    if (q1) { st32(q1, 0, 0); st32(q1, 4, (u32)(size_t)s); st32(q1, 8, 0); st32(q1, 0xc, 0); st32(q1, 0x10, 0); }
+    // allocate the 0x14-byte list node at +0x44/+0x48
+    char* q1 = (char*)AllocNode_011e7410(0x14);
+    if (q1) { st32(q1, 0, 0); st32(q1, 4, (u32)(size_t)s); st32(q1, 8, 1); st32(q1, 0xc, 0); st32(q1, 0x10, 0); }
     else q1 = 0;
     char* tail1 = *(char**)((char*)s + 0x48);
     st32(q1, 0, 0);
@@ -707,4 +716,16 @@ void Stream_ctor(void* s, u32 tableSize, u32 a, u32 b)
     st32(s, 0x4c, ld32(s, 0x4c) + 1);
     if (tail1 == 0) st32(s, 0x44, (u32)(size_t)q1);
     else *(char**)tail1 = q1;
+
+    // allocate the 0x10-byte list node at +0x38/+0x3c
+    char* q2 = (char*)AllocNode_011e7410(0x10);
+    if (q2) { st32(q2, 0, 0); st32(q2, 4, 0); st32(q2, 8, 0); st32(q2, 0xc, 1); }
+    else q2 = 0;
+    char* tail2 = *(char**)((char*)s + 0x3c);
+    st32(q2, 0, 0);
+    st32(s, 0x3c, (u32)(size_t)q2);
+    st32(s, 0x40, ld32(s, 0x40) + 1);
+    if (tail2 == 0) st32(s, 0x38, (u32)(size_t)q2);
+    else *(char**)tail2 = q2;
+    return this;
 }

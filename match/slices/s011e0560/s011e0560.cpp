@@ -98,8 +98,32 @@ long crt_ftol2_stub(double x) { return (long)x; }
 // linker-generated; the compiler emits a call/return here).
 double iat_floor(double x) { return floor(x); }
 
-// @ 0x011e0912 / @ 0x011e0b6d / @ 0x011e0bd2 / @ 0x011e0c47  CRT EH helpers.  PARTIAL.
-void crt_eh_stub_0912(void* p, unsigned n, int flags) { (void)p; (void)n; (void)flags; }
+// Vector-deleting destructor of a 12-byte element type (0x011e0918, __thiscall; the marker address 0x011e0912 is the
+// _CxxThrowException jump thunk just before it).
+extern "C" void FUN_011e16ea(void);                                                  // 0x011e16ea (element destructor)
+void __stdcall ehvec_dtor_11e0b22(void* ptr, unsigned size, int count, void* dtor);  // 0x011e0b22
+void operator_delete__(void* p);                                                      // 0x00f47380
+struct CrtVecObj12 {
+    void  Dtor();                         // 0x011e16ea (__thiscall)
+    void* VectorDeletingDtor(unsigned flags);
+};
+// @ 0x011e0912
+void* CrtVecObj12::VectorDeletingDtor(unsigned flags)
+{
+    if (flags & 2) {
+        char* base = (char*)this - 4;
+        ehvec_dtor_11e0b22(this, 12, *(int*)base, (void*)FUN_011e16ea);
+        if (flags & 1)
+            operator_delete__(base);
+        return base;
+    }
+    Dtor();
+    if (flags & 1)
+        operator_delete__(this);
+    return this;
+}
+
+// @ 0x011e0b6d / @ 0x011e0bd2 / @ 0x011e0c47  CRT EH helpers.  PARTIAL.
 void crt_eh_stub_0b6d(void* p, unsigned n, int sz) { (void)p; (void)n; (void)sz; }
 void crt_eh_stub_0bd2(void* p, unsigned n, int sz) { (void)p; (void)n; (void)sz; }
 void crt_eh_stub_0c47(void* p, unsigned n, int sz) { (void)p; (void)n; (void)sz; }

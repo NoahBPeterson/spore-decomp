@@ -50,13 +50,13 @@ public:
 // Callees
 // ---------------------------------------------------------------------------
 
-void  FUN_01156510(void*);                        // 0x1156510
-void  FUN_01156520(void*);                        // 0x1156520
+extern "C" void  FUN_01156510(void*);                        // 0x1156510
+extern "C" void  FUN_01156520(void*);                        // 0x1156520
 void  FUN_01159850(void*);                        // 0x1159850
-void  FUN_01133450(void);                         // 0x1133450
-void  FUN_01133460(void);                         // 0x1133460
+extern "C" void  FUN_01133450(void);                         // 0x1133450
+extern "C" void  FUN_01133460(void);                         // 0x1133460
 void  FUN_01156780(void);                         // 0x1156780
-void  MIX_createFxglobals(void);                  // 0x11566f0
+extern "C" void  FUN_011566f0(void);              // 0x11566f0 (MIX_createFxglobals)
 void  FUN_01159810(void);                         // 0x1159810
 void  FUN_011597d0(void);                         // 0x11597d0
 void  FUN_01159760(void);                         // 0x1159760
@@ -118,7 +118,7 @@ extern "C" void MIX_create(int* cfg)
     g_16e8074 = cfg[1];
     g_16e8078 = cfg[2];
     FUN_01133450();
-    MIX_createFxglobals();
+    FUN_011566f0();
     for (int i = 0; i < g_numChannels; i++)
         g_16e8084[i] = 0;
 

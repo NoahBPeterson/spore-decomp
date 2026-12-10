@@ -10,7 +10,7 @@
 #include "types.h"
 
 // ---------------------------------------------------------------- externals
-extern "C" float* g_WinTable;   // 0x014dcbb0: 512+ float prototype-filter table
+extern "C" float g_14dcbb0[];   // 0x014dcbb0: 512+ float prototype-filter table
 
 extern "C" void __fastcall Dct32(float* out1, float* out2, const float* in);  // 0x01171ba0
 extern "C" double MixCosPoly(float x);                                        // 0x01163c30
@@ -43,7 +43,7 @@ void cPolySynth::Window(int band, float* out, const float* in)
     Dct32(out1, out2, in);
 
     const float* s = out2 + (b + o);
-    const float* w = g_WinTable - (b + o);
+    const float* w = g_14dcbb0 - (b + o);
 
     int k;
     for (k = 0; k < 16; k++) {

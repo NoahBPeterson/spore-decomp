@@ -21,11 +21,11 @@
 #include "types.h"
 
 // Data tables, per-TU statics of the original translation unit.
-extern "C" const uint8_t g_sfbShortTable[];      // 0x014d6ffe  short-band boundaries, 60 bytes per sfreq
-extern "C" const uint8_t g_reorderWidths[];      // 0x014d75c8  ten short-band widths per sfreq
-extern "C" const float   g_antialiasCs[];        // 0x014d7330  cs[8]
-extern "C" const float   g_antialiasCa[];        // 0x014d7350  ca[8] (negative)
-extern "C" const float   g_antialiasCaPos[];     // 0x014cba4c  the same ca, negated, in reverse order
+extern "C" const uint8_t g_14d6ffe[];      // 0x014d6ffe  short-band boundaries, 60 bytes per sfreq
+extern "C" const uint8_t g_14d75c8[];      // 0x014d75c8  ten short-band widths per sfreq
+extern "C" const float   g_14d7330[];        // 0x014d7330  cs[8]
+extern "C" const float   g_14d7350[];        // 0x014d7350  ca[8] (negative)
+extern "C" const float   g_14cba4c[];     // 0x014cba4c  the same ca, negated, in reverse order
 
 struct SubbandEntry {                            // 0x18 bytes, mEntries[ch + 2*gr]
     uint16_t w00;
@@ -60,10 +60,9 @@ void CSubbandDecoder::Reorder(int gr, int ch, float* src, float* dst)
         for (int i = 0; i < 36; i++)
             dst[i] = src[i];
 
-        const uint8_t* sfb = g_sfbShortTable + samplingFrequency * 60;
         for (int b = 3; b < 13; b++) {
-            int start = sfb[b];
-            int width = sfb[b + 1] - start;
+            int start = g_14d6ffe[samplingFrequency * 60 + b];
+            int width = g_14d6ffe[samplingFrequency * 60 + b + 1] - start;
             int base = 3 * start;
             for (int j = 0; j < width; j++)
                 for (int win = 0; win < 3; win++)
@@ -76,7 +75,7 @@ void CSubbandDecoder::Reorder(int gr, int ch, float* src, float* dst)
                     dst[12 * b + 3 * j + win] = src[12 * b + 4 * win + j];
 
         int base = 36;
-        const uint8_t* widths = g_reorderWidths + samplingFrequency * 10;
+        const uint8_t* widths = g_14d75c8 + samplingFrequency * 10;
         for (int s = 0; s < 10; s++) {
             int width = widths[s];
             if (width <= 0)
@@ -113,8 +112,8 @@ loop:
         for (int ss = 0; ss < 8; ss++) {
             float u = p[-1 - ss];
             float v = p[ss];
-            p[-1 - ss] = u * g_antialiasCs[ss] - v * g_antialiasCa[ss];
-            p[ss]      = v * g_antialiasCs[ss] - u * g_antialiasCaPos[7 - ss];
+            p[-1 - ss] = u * g_14d7330[ss] - v * g_14d7350[ss];
+            p[ss]      = v * g_14d7330[ss] - u * g_14cba4c[7 - ss];
         }
     }
 }
