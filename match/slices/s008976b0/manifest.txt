@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s008976b0/s008976b0.cpp  ?ShapeText@Typesetter@Text@EA@@QAEXW4Script@23@II@Z  008976b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
