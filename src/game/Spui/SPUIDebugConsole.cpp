@@ -6,12 +6,16 @@
 #include "game/types.h"
 #include <new>
 #include <intrin.h>
+#include "sse_helpers.h"
 
 // ---- items of slice s00802a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_164bee8;
+extern float g_1485720;  // 0x01485720
+extern float g_13f2100;  // 0x013f2100
+extern float g_1471064;  // 0x01471064
 extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], g_13eb938[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
-void* __cdecl SP_WindowManager();
+void* __cdecl SP_WindowManager();  // 0x0067caa0
 void SetComboAlpha(float v);  // 0x00969ae0
 struct RCObj { virtual void r0(); virtual void Release(); };
 class cSPUILayout_s0080_2a30 { public:
@@ -101,7 +105,7 @@ void Dbg_s0080_2a30::Show(int show)
   void* wm = SP_WindowManager();
   if (!wm || !w2)
     return;
-  if (show) {
+  if (static_cast<char>(show)) {
     ((void (__thiscall*)(void*, int, void*))VFN(wm, 0x4c))(wm, 0, w2);
     return;
   }
@@ -132,28 +136,31 @@ bool Dbg_s0080_2a30::IsEnabled()
 // @ 0x00802b80
 void C_802b80::f()
 {
-  if (g_164bee8 == 1.0f)
+  if (g_164bee8 == g_1485720)
     return;
-  g_164bee8 = 1.0f;
+  g_164bee8 = g_1485720;
   char* p = (char*)this;
   int* win0 = *(int**)(p + 0x2c);
   uint32_t col = ((uint32_t(__thiscall*)(void*))VFN(win0, 0xa4))(win0);
-  uint32_t packed = (((((int)(g_164bee8 * 255.0f) & 0xff) << 8) | ((col >> 0x10) & 0xff)) << 8 |
-                     ((col >> 8) & 0xff)) << 8 | (col & 0xff);
+  uint32_t packed = (((((SseTruncToInt(g_164bee8 * g_13f2100) & 0xff) << 8) | ((col >> 0x10) & 0xff)) << 8 |
+                      ((col >> 8) & 0xff)) << 8) | (col & 0xff);
   ((void (__thiscall*)(void*, uint32_t))VFN(win0, 0xac))(win0, packed);
-  ((void (__thiscall*)(void*, uint32_t))VFN(win0, 0x90))(win0, packed);
-  void* w1 = (void*)((void* (__thiscall*)(void*))VFN(SP_WindowManager(), 4))(SP_WindowManager());
-  ((void (__thiscall*)(void*, void*))VFN(w1, 0xf0))(w1, (void*)0x14a4606);
-  void* w2 = (void*)((void* (__thiscall*)(void*))VFN(SP_WindowManager(), 4))(SP_WindowManager());
+  ((void (__thiscall*)(void*))VFN(win0, 0x90))(win0);
+  void* mgr0 = SP_WindowManager();
+  void* w1 = ((void* (__thiscall*)(void*))VFN(mgr0, 4))(mgr0);
   void* arr[2];
-  arr[1] = (void*)((void* (__thiscall*)(void*, int, int))VFN(w2, 0xf0))(w2, 0x1945b27, 1);
+  arr[0] = ((void* (__thiscall*)(void*, uint32_t, int))VFN(w1, 0xf0))(w1, 0x14a4606, 1);
+  void* mgr1 = SP_WindowManager();
+  void* w2 = ((void* (__thiscall*)(void*))VFN(mgr1, 4))(mgr1);
+  arr[1] = ((void* (__thiscall*)(void*, uint32_t, int))VFN(w2, 0xf0))(w2, 0x1945b27, 1);
   for (int i = 0; i < 2; i++) {
     void* q = arr[i];
     if (q && ((void* (__thiscall*)(void*))VFN(q, 0x10))(q)) {
-      if (g_164bee8 <= 0.5f)
-        ((void (__thiscall*)(void*))VFN(q, 0xec))(q);
+      void* parent = ((void* (__thiscall*)(void*))VFN(q, 0x10))(q);
+      if (g_164bee8 <= g_1471064)
+        ((void (__thiscall*)(void*, void*))VFN(parent, 0xec))(parent, q);
       else
-        ((void (__thiscall*)(void*))VFN(q, 0xe8))(q);
+        ((void (__thiscall*)(void*, void*))VFN(parent, 0xe8))(parent, q);
     }
   }
   SetComboAlpha(g_164bee8);

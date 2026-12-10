@@ -1,4 +1,9 @@
 # va diff reason
 007f9340 7 FUN_007f9340: complete real C++ (__cdecl, 2 args; writes p[0]=0x013f6400, p[2]=0x013f63fc, p[3]=0, allocates the 0x1c-byte sequence object with operator new(0x1c,"UI/cSPUIAnimationSequence",0,0,0,0), stores vtable 0x0141542c and four zero dwords, p[4]=obj, *out=obj, p[1]=0x007f9230); emitted 94 vs 94 bytes, the original interleaves the three field stores with the operator-new argument pushes whereas the compiler hoists both pushes  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast  [equiv: PASS 347 valid inputs, 97.1% coverage]
 007fcf40 133 complete; eastl vector emplace reconstruction; argument/register schedule differs; equiv: WEAK (84.5% coverage) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-007fd790 196 complete; damping exp multiplier/local frame layout differs; equiv: UNSUPPORTED (unresolved _exp; defined in s007fc880_o2.cpp, run with --src) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+007fd790 196 complete; damping exp multiplier/local frame layout differs; equiv: UNSUPPORTED (unresolved _exp; defined in s007fc880_o2.cpp, run with --src) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+007fcff0 - regalloc: RefCountRelease rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+007fd090 - regalloc: RefMap::FindInsert rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+007fd140 - regalloc: RefCountAdd rewritten from retail (global table at 0x0164b414, thiscall helpers); bytes not yet matched flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+007ff9f0 - regalloc: PredState::Ctor calls the base ctor 0x007fbb20, stores both vtables and the five fields; bytes not yet compared flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+007ffa50 - regalloc: PredState::Refresh rewritten from retail; the four lookup modes (root, ancestor chain, event window, find by id) and the id check are reproduced; bytes not yet compared flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
