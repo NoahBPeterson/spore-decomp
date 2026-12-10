@@ -35,6 +35,13 @@ extern "C" void*    __stdcall sub_7f1980(unsigned n, const void* first, const vo
 extern "C" void*    __stdcall sub_7f1b90(unsigned n, const void* first, const void* last);  // 0x007f1b90 allocate strings and copy
 extern "C" void*    __cdecl sub_555aa0(void* scratch, void* first, void* last, void* dest, void* extra); // eastl::uninitialized_copy<basic_string>
 extern "C" bool     __cdecl sub_555020(const void* str, const char* key);   // eastl::operator==(string, const char*)
+extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy (8-byte elements)
+extern "C" void*    __cdecl sub_76ffd0(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x0076ffd0 eastl::copy
+extern "C" void*    __cdecl sub_7f1890(void* out, const void* first, const void* last, void* dest, void* tag);   // 0x007f1890 uninitialized copy of 16-byte elements
+extern "C" void*    __cdecl sub_edba80(const void* first, const void* last, void* destEnd);   // 0x00edba80 copy_backward (16-byte elements)
+extern "C" void*    __cdecl sub_898580(void* first, void* last, const void* value);          // 0x00898580 fill (16-byte elements)
+extern "C" void*    __cdecl sub_88f820(void* first, unsigned n, const void* value, void* tag);   // 0x0088f820 uninitialized_fill_n (16-byte elements)
+extern "C" void*    __cdecl sub_c7ea30(const void* first, const void* last, void* dest);   // 0x00c7ea30 uninitialized_copy (16-byte elements)
 // EASTL's allocation of `bytes` bytes, and its free of a buffer from it
 static inline void* EastlAlloc(unsigned bytes)
 {
@@ -274,9 +281,15 @@ PairVec& PairVec::assign(const PairVec& other)
     b = nb;
     e = nb + n;
   } else {
-    for (unsigned i = 0; i < n; ++i)
-      tb[i] = ob[i];
-    e = tb + n;
+    unsigned size = (unsigned)((Pair8*)e - tb);
+    if (n > size) {
+      sub_ac4440(ob, ob + size, tb);
+      char scratch[16];
+      sub_76ffd0(scratch, ob + size, oe, e, (void*)&other);
+    } else {
+      sub_ac4440(ob, oe, tb);
+    }
+    e = (Pair8*)b + n;
   }
   return *this;
 }
@@ -291,37 +304,29 @@ void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
     if (cap <= size + n)
       cap = size + n;
     ArithCode* nb = cap ? (ArithCode*)EastlAlloc(cap * sizeof(ArithCode)) : 0;
-    ArithCode* d = nb;
-    for (ArithCode* s = b; s != pos; ++s, ++d)
-      *d = *s;
-    for (unsigned i = 0; i < n; ++i)
-      d[i] = *value;
-    d += n;
-    for (ArithCode* s = pos; s != e; ++s, ++d)
-      *d = *s;
+    ArithCode* d = (ArithCode*)sub_c7ea30(b, pos, nb);
+    sub_88f820(d, n, value, (void*)value);
+    ArithCode* ne = (ArithCode*)sub_c7ea30(pos, e, d + n);
     EastlFree(b);
     b = nb;
-    e = d;
+    e = ne;
     c = nb + cap;
   } else if (n != 0) {
     ArithCode fill = *value;      // the value may live inside the vector
-    unsigned after = (unsigned)(e - pos);
     ArithCode* oldEnd = e;
+    unsigned after = (unsigned)(oldEnd - pos);
+    char slot[4];
     if (n < after) {
-      for (ArithCode* s = oldEnd - n; s != oldEnd; ++s, ++e)
-        *e = *s;
-      for (ArithCode *s = oldEnd - n, *d = oldEnd; s != pos;)
-        *--d = *--s;
-      for (unsigned i = 0; i < n; ++i)
-        pos[i] = fill;
+      sub_7f1890(slot, oldEnd - n, oldEnd, oldEnd, pos);
+      e += n;
+      sub_edba80(pos, oldEnd - n, oldEnd);
+      sub_898580(pos, pos + n, &fill);
     } else {
-      for (unsigned i = 0; i < n - after; ++i)
-        oldEnd[i] = fill;
+      sub_88f820(oldEnd, n - after, &fill, pos);
       e += n - after;
-      for (ArithCode* s = pos; s != oldEnd; ++s, ++e)
-        *e = *s;
-      for (ArithCode* s = pos; s != oldEnd; ++s)
-        *s = fill;
+      sub_7f1890(slot, pos, oldEnd, e, pos);
+      e += after;
+      sub_898580(pos, oldEnd, &fill);
     }
   }
 }
