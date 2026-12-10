@@ -83,14 +83,20 @@ struct cCreatureInfo
     float m_fb0;                 // +0xb0
     float m_fb4;                 // +0xb4
 };
+struct cEffectRefVec
+{
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCap;
+    void DoInsertValue(void** pos, void** value);                  // 0x00a0a360 (thiscall, ret 8)
+};
 struct cCreature
 {
+    void FUN_00c72450(void* pImpostor, void* pMgr);                // 0x00c72450 (thiscall, ret 8)
     char           mPad00[0x13c];
     cCreatureInfo* mpInfo;             // +0x13c
     char           mPad140[0x170 - 0x140];
-    void**         mpVec170Begin;      // +0x170
-    void**         mpVec170End;        // +0x174
-    void**         mpVec170Cap;        // +0x178
+    cEffectRefVec  mVec170;            // +0x170
     char           mPad17c[0x184 - 0x17c];
     float          m_f184;             // +0x184
     char           mPad188[0x1bc - 0x188];
@@ -185,8 +191,9 @@ struct cCreatureAbility
     unsigned* mpVecBegin;          // +0x08
     unsigned* mpVecEnd;            // +0x0c
     unsigned* mpVecCap;            // +0x10
+    cCreatureAbility* Construct();                                 // 0x0077d1d0 (thiscall: constructs in place, returns this)
+    void DoInsertValue(unsigned* pos, const unsigned* value);      // 0x004558a0 (thiscall on the vector at +0x08, ret 8)
 };
-void* cCreatureAbility_Ctor(void*);                                // 0x0077d1d0
 struct cMapDescription
 {
     void**         mpVtbl;         // +0x00
@@ -197,16 +204,16 @@ struct cMapDescription
 };
 struct cAbilityFactory;
 cAbilityFactory* FUN_00b3d240();                                   // 0x00b3d240
-void* FUN_00b3d360(...);                                           // 0x00b3d360
-bool  FUN_00b7d4f0(void*);                                         // 0x00b7d4f0
-void  FUN_00b7daf0(void*);                                         // 0x00b7daf0
-void  FUN_00b7d440(void*);                                         // 0x00b7d440
-void  FUN_00c72450(void*, void*);                                  // 0x00c72450
+struct cPlanetMgr
+{
+    bool FUN_00b7d4f0(float* pPos);                                // 0x00b7d4f0 (thiscall, ret 4)
+    void FUN_00b7daf0(void* pCreature);                            // 0x00b7daf0 (thiscall, ret 4)
+    void FUN_00b7d440(cSPVector3_s00e9_72b0 pos, int, int, int, int, void* pB, void* pA);   // 0x00b7d440 (thiscall, ret 36)
+};
+cPlanetMgr* FUN_00b3d360();                                       // 0x00b3d360
 float* FUN_00c713e0(cCreature*);                                   // 0x00c713e0
 void* GetUniverseContext();                                        // 0x01021080
 void* EAAllocate(int size, const char* tag, int, int, int, int);   // 0x00f473a0
-void  VectorInsertU32(unsigned* end, const unsigned* value);       // 0x004558a0
-void  v0a360(void* end, void** value);                             // 0x00a0a360
 typedef void* (__thiscall *PF_this_v)(void*);
 typedef void* (__thiscall *PF_this_iii)(void*, int, int, int);
 typedef void  (__thiscall *PF_this_ppv)(void*, void*, void*, int);
@@ -552,16 +559,15 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
 
     if (GetUniverseContext() != 0)                                           // 0x01021080
     {
-        if (!FUN_00b7d4f0(FUN_00b3d360(FUN_00c713e0(mpCreature))))
-            FUN_00b7daf0(FUN_00b3d360(mpCreature));
+        if (!FUN_00b3d360()->FUN_00b7d4f0(FUN_00c713e0(mpCreature)))
+            FUN_00b3d360()->FUN_00b7daf0(mpCreature);
     }
 
     cSPVector3_s00e9_72b0 vecA = { 0.0f, 0.0f, 0.0f };
     cSPVector3_s00e9_72b0 vecB = { 0.0f, 0.0f, 0.0f };
     float*     pPos = FUN_00c713e0(mpCreature);
     cSPVector3_s00e9_72b0 pos  = { pPos[0], pPos[1], pPos[2] };
-    void*      pSetup = FUN_00b3d360(pos, 0, 0, 0, 0, &vecB, &vecA);
-    FUN_00b7d440(pSetup);
+    FUN_00b3d360()->FUN_00b7d440(pos, 0, 0, 0, 0, &vecB, &vecA);
 
     cImpostor* pAtmo    = (cImpostor*)VTSLOT(pMgr, 0x0c, PF_this_iii)(pMgr, *(int*)&vecA.x, *(int*)&vecA.z, 0);
     if (pAtmo)
@@ -604,7 +610,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
 
         cCreatureAbility* pAbility = (cCreatureAbility*)EAAllocate(0x1c, "Simulator", 0, 0, 0, 0);
         if (pAbility)
-            pAbility = (cCreatureAbility*)cCreatureAbility_Ctor(pAbility);
+            pAbility = pAbility->Construct();
 
         unsigned value = (unsigned)pDesc;
         if (pAbility->mpVecEnd < pAbility->mpVecCap)
@@ -615,13 +621,13 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
         }
         else
         {
-            VectorInsertU32(pAbility->mpVecEnd, &value);
+            pAbility->DoInsertValue(pAbility->mpVecEnd, &value);
         }
 
         VTSLOT(pMgr, 0xa4, PF_this_ppv)(pMgr, pAtmo, pAbility, -1);
 
         if (mpCreature != 0)
-            FUN_00c72450(pAtmo, pMgr);
+            mpCreature->FUN_00c72450(pAtmo, pMgr);
     }
 
     if (pDefault)
@@ -658,7 +664,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
 
         cCreatureAbility* pAbility = (cCreatureAbility*)EAAllocate(0x1c, "Simulator", 0, 0, 0, 0);
         if (pAbility)
-            pAbility = (cCreatureAbility*)cCreatureAbility_Ctor(pAbility);
+            pAbility = pAbility->Construct();
 
         unsigned value = (unsigned)pDesc;
         if (pAbility->mpVecEnd < pAbility->mpVecCap)
@@ -669,7 +675,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
         }
         else
         {
-            VectorInsertU32(pAbility->mpVecEnd, &value);
+            pAbility->DoInsertValue(pAbility->mpVecEnd, &value);
         }
 
         VTSLOT(pMgr, 0xa4, PF_this_ppv)(pMgr, pDefault, pAbility, -1);
@@ -747,9 +753,9 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
     cEffectsHolder* pHolder = GetEffectsHolder();                           // 0x00b3d470
     if (pHolder->mpFactory->Create(id, 0, (void**)&pEffect))                // vtbl + 0x08
     {
-        if (mpCreature->mpVec170End < mpCreature->mpVec170Cap)
+        if (mpCreature->mVec170.mpEnd < mpCreature->mVec170.mpCap)
         {
-            void** pSlot = mpCreature->mpVec170End++;
+            void** pSlot = mpCreature->mVec170.mpEnd++;
             if (pSlot)
             {
                 *pSlot = pEffect;
@@ -759,7 +765,7 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
         }
         else
         {
-            v0a360(mpCreature->mpVec170End, (void**)&pEffect);              // 0x00a0a360
+            mpCreature->mVec170.DoInsertValue(mpCreature->mVec170.mpEnd, (void**)&pEffect);   // 0x00a0a360
         }
         pEffect->Configure(5, &sel, 1);                                     // vtbl + 0x40
         pEffect->SetEnabled(0);                                             // vtbl + 0x08
