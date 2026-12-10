@@ -1,0 +1,15 @@
+{
+  "SP::cSPPlayModePhotoBrowser": {
+    "extra_methods": [
+      {
+        "decl": "void UpdatePageButtons(int)",
+        "evidence": "retail 0x00630580 (byte-exact in SPEditors/SPPlayModePhotoBrowser.cpp) enables the page-left/right and photo-left/right buttons from mCurrentFirstPhotoIndex, mCurrentSelectedPhotoIndex and the photo count, one unused int argument; the dev PDB names no such method"
+      },
+      {
+        "decl": "bool AnyWriteJobActive()",
+        "evidence": "retail 0x006304e0 (byte-exact in SPEditors/SPPlayModePhotoBrowser.cpp) walks the photos and returns true when any write job is ready or running, cancelling the ones neither finished nor active; the dev PDB names no such method"
+      }
+    ],
+    "evidence": "declarations only: the layout is unchanged"
+  }
+}

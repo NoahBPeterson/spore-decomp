@@ -105,16 +105,11 @@ struct cSPPlayModePhotoBrowser {
     void EnterDeleteMode();
     void ExitDeleteMode();
     void ExitMoveMode();
+    int IsPhotosWriting();
     uint8_t IsSendPhotoWinVisible();
-    cPlayModePhoto* GetPhotoAt(uint32_t idx, bool relative);
     void SelectAll(bool v);
     static UIImageView* __stdcall GetImageFromRaster(void* raster);
-    cPlayModePhoto* FindPhotoByGuid(uint32_t guid);
     void ReleaseAsyncHandle();
-    cJob* CancelAllPendingLoadJobs();
-    int IsPhotosWriting();
-    bool AnyWriteJobActive();
-    void UpdatePageButtons(int unused);
 };
 struct HeaderReader {
     uint32_t pad[5];
@@ -642,9 +637,9 @@ int __stdcall GetHeaderInfo(void* data, int kind)
 }
 
 // @ 0x00630060
-cPlayModePhoto* cSPPlayModePhotoBrowser::GetPhotoAt(uint32_t idx, bool relative)
+SP::cPlayModePhoto* SP::cSPPlayModePhotoBrowser::GetPhoto(unsigned int idx, bool relative)
 {
-    const uint32_t photoIndex = relative ? mCurrentFirstPhotoIndex + idx : idx;
+    const unsigned int photoIndex = relative ? mCurrentFirstPhotoIndex + idx : idx;
     if (photoIndex < mPhotos.size())
         return mPhotos.mpBegin[photoIndex].mpObject;
     return 0;
@@ -732,13 +727,13 @@ void SP::cSPPlayModePhotoBrowser::ExitMoveMode()
 }
 
 // @ 0x00630360
-cPlayModePhoto* cSPPlayModePhotoBrowser::FindPhotoByGuid(uint32_t guid)
+SP::cPlayModePhoto* SP::cSPPlayModePhotoBrowser::FindPhotoByGUID(unsigned int guid)
 {
-    uint32_t n = mPhotos.size();
-    cPlayModePhoto* result = 0;
-    for (uint32_t i = 0; i < n; ++i) {
-        cPlayModePhoto* photo = mPhotos.mpBegin[i].mpObject;
-        if (((PhotoGuid*)photo)->guid == guid) {
+    unsigned int n = mPhotos.size();
+    SP::cPlayModePhoto* result = 0;
+    for (unsigned int i = 0; i < n; ++i) {
+        SP::cPlayModePhoto* photo = mPhotos.mpBegin[i].mpObject;
+        if (photo->photo_guid == guid) {
             result = mPhotos.mpBegin[i].mpObject;
             break;
         }
@@ -767,16 +762,16 @@ void cSPPlayModePhotoBrowser::ReleaseAsyncHandle()
 }
 
 // @ 0x00630410
-cJob* cSPPlayModePhotoBrowser::CancelAllPendingLoadJobs()
+SP::cJob* SP::cSPPlayModePhotoBrowser::CancelAllPendingLoadJobs()
 {
-    cJob* found = 0;
-    for (uint32_t i = 0; i < mPhotos.size(); ++i) {
-        cJob* j = mPhotos.mpBegin[i].mpObject->writeJob.mpObject;
+    SP::cJob* found = 0;
+    for (unsigned int i = 0; i < mPhotos.size(); ++i) {
+        SP::cJob* j = mPhotos.mpBegin[i].mpObject->writeJob.mpObject;
         if (j) {
-            int r = j->ContinueJob();
-            if (r != 4) {
-                if (r != 7)
-                    j->Cancel(0);
+            SP::tJobStatus r = j->GetStatus();
+            if (r != SP::kJobStatusRunning) {
+                if (r != SP::kJobStatusFinished)
+                    j->Cancel(false);
             } else {
                 found = j;
             }
@@ -806,23 +801,23 @@ int cSPPlayModePhotoBrowser::IsPhotosWriting()
     return 0;}
 
 // @ 0x006304e0
-bool cSPPlayModePhotoBrowser::AnyWriteJobActive()
+bool SP::cSPPlayModePhotoBrowser::AnyWriteJobActive()
 {
     bool any = false;
-    for (uint32_t i = 0; i < mPhotos.size(); ++i) {
-        cJob* j = mPhotos.mpBegin[i].mpObject->writeJob.mpObject;
+    for (unsigned int i = 0; i < mPhotos.size(); ++i) {
+        SP::cJob* j = mPhotos.mpBegin[i].mpObject->writeJob.mpObject;
         if (j) {
-            switch (j->ContinueJob()) {
-            case 3:
+            switch (j->GetStatus()) {
+            case SP::kJobStatusReady:
                 any = true;
                 break;
-            case 4:
+            case SP::kJobStatusRunning:
                 any = true;
                 break;
-            case 7:
+            case SP::kJobStatusFinished:
                 break;
             default:
-                j->Cancel(0);
+                j->Cancel(false);
             }
         }
     }
@@ -845,13 +840,13 @@ JobRef& JobRef::operator=(const JobRef& rhs)
 }
 
 // @ 0x00630580
-void cSPPlayModePhotoBrowser::UpdatePageButtons(int unused)
+void SP::cSPPlayModePhotoBrowser::UpdatePageButtons(int unused)
 {
     if (mUI) {
-        uint32_t lastPage = 0;
+        unsigned int lastPage = 0;
         if (mPhotos.size() > 0)
             lastPage = (mPhotos.size() - 1) / 5;
-        uint32_t page = mCurrentFirstPhotoIndex / 5;
+        unsigned int page = mCurrentFirstPhotoIndex / 5;
         mUI->SetEnabled(0x3f42804, page > 0);
         mUI->SetEnabled(0x3f42784, page < lastPage);
         mUI->SetEditorUIEnabled(0x447b980, mCurrentSelectedPhotoIndex > 0);
