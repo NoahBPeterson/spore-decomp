@@ -612,7 +612,7 @@ float FUN_00ec0430(int obj, int a, int b, int d)
     return 0.0f;
 }
 
-extern "C" int FUN_008e7f80(int o);            // 0x008e7f80 GetFileCount
+struct FileSetObj { int GetFileCount(); };   // 0x008e7f80 (thiscall, ecx = this)
 
 // @ 0x00ec0530 — nearest eligible combatant, arms the multistage attraction
 // action (state 6) against it.
@@ -652,7 +652,7 @@ float FUN_00ec0530(int obj, int a, int b, int d)
                     (*(int*)((char*)v + 0x4b4) != 3 ||
                      *(int*)((char*)v + 0x4c0) == s[7])) {
                     int cs = (*(int (__thiscall**)(int*, int))((*s) + 0xc))(s, 0x13f94d4);
-                    if (cs == 0 || FUN_008e7f80(cs) != 2) {
+                    if (cs == 0 || ((FileSetObj*)cs)->GetFileCount() != 2) {
                         int* f = (int*)(*(int (__thiscall**)(int*, int))((*s) + 0xc))(s, 0x1186577);
                         float* pf = (float*)(*(int (__thiscall**)(int*))((*f) + 0x2c))(f);
                         float dx = ps[0] - pf[0];
