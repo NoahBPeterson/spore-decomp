@@ -29,4 +29,3 @@ int D_00476dd0::FUN_00476dd0(int a4, int a8, int a12)
     FUN_0042e860((unsigned int)(int)&v_l12_40, (unsigned int)v_l28, (unsigned int)v_l24, (unsigned int)v_l20_q, (unsigned int)(int)v_l14_12);
     return v_l8;
 }
-
