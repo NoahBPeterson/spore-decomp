@@ -82,7 +82,12 @@ struct PropertyRaw {
     bool*  GetBool();    // 0x0041e920
 };
 extern void  Canvas_GetRect(int*, int*);                                             // @ 0x008d2f30
-extern int*  SP_Canvas();                                                            // @ 0x0067dcf0
+extern "C" int* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
+extern "C" void* __cdecl FUN_0067dd00();                                             // 0x0067dd00 SP::AppSystem
+extern const float g_13ec4b4;                                                        // 0x013ec4b4 (0.9f)
+extern const float g_1488874;                                                        // 0x01488874 (0.1f)
+extern const float g_13ec5b4;                                                        // 0x013ec5b4 (1000.0f)
+static inline int* SP_Canvas() { return FUN_0067dcf0(); }
 extern void  ConstructElemArray(void* a, void* b, void* c, void* d, unsigned n);     // @ 0x0075ef80
 
 struct D3DCAPS9;
@@ -464,7 +469,7 @@ struct RendererImpl {
     bool  CheckDeviceReady();                                        // @ 0x0075dbe0
     void  RenderSettings(char useProps);                             // @ 0x0075de80
     void  UpdateCursorPosition();                                    // @ 0x0075df60
-    void  SubRender(int a, int lo, int hi, void* extra, char flag, unsigned orbits); // @ 0x0075dff0
+    void  SubRender(int a, int lo, int hi, void* extra, unsigned char flag, unsigned orbits); // @ 0x0075dff0
     void* Layer(unsigned id);                                        // @ 0x0075e090
     unsigned SetInfoFlags(unsigned id, unsigned f);                  // @ 0x0075e130
     unsigned ClearInfoFlags(unsigned id, unsigned f);                // @ 0x0075e1e0
@@ -778,14 +783,14 @@ void RendererImpl::UpdateCursorPosition()
 }
 
 // @ 0x0075dff0
-void RendererImpl::SubRender(int a, int lo, int hi, void* extra, char flag, unsigned orbits)
+void RendererImpl::SubRender(int a, int lo, int hi, void* extra, unsigned char flag, unsigned orbits)
 {
     if (extra == 0)
         extra = mFrameViewers;
     unsigned skip = flag ? 0x10000u : 0u;
     for (cLayerInfo* p = mFrameLayers.mpBegin; p != mFrameLayers.mpEnd; ++p) {
         int n = (int)p->mLayerNumber;
-        if ((lo < 0 || lo <= n) && (hi < 0 || n <= hi) && (p->mInfoFlags & 1)) {
+        if ((lo < 0 || lo <= n) && (hi < 0 || hi >= n) && (p->mInfoFlags & 1)) {
             ((SP::cIRenderLayer*)p->mLayer.get())->Render(p->mLayerFlags | orbits, (unsigned)n, extra, (cRenderStats*)a);
             p->mInfoFlags |= skip;
         }
@@ -1225,7 +1230,7 @@ void RendererImpl::Render(unsigned int flags)
 {
     if (mHasCanvas && SP_Canvas()) {
         void* c = SP_Canvas();
-        if (!(*(bool(__thiscall**)(void*))(*(void***)c)[0x44 / 4])(c))
+        if (!((bool(__thiscall*)(void*))(*(void***)c)[0x44 / 4])(c))
             return;
     }
     SP::RenderJobList preJobs;
@@ -1248,8 +1253,8 @@ void RendererImpl::Render(unsigned int flags)
         budget = mRenderJobBudget;
     }
     {
-        void* app = SP::SP_AppSystem();
-        if ((*(bool(__thiscall**)(void*))(*(void***)app)[0x44 / 4])(app)) {
+        void* app = FUN_0067dd00();
+        if (((bool(__thiscall*)(void*))(*(void***)app)[0x44 / 4])(app)) {
             int def = mDefaultRenderJobBudget * 3;
             if (budget < def)
                 budget = def;
@@ -1264,12 +1269,12 @@ void RendererImpl::Render(unsigned int flags)
         mShaderStateDirty = false;
     }
     SP::ShowRaster(SP::g_defaultCameraRaster);
-    if ((*(bool(__thiscall**)(void*))(*(void***)this)[0x88 / 4])(this)) {
+    if (((bool(__thiscall*)(void*))(*(void***)this)[0x88 / 4])(this)) {
         SP::ResetRenderPassState(mDebugData);
         int done = 0;
         while (preJobs.mpNext != (SP::RenderJobNode*)&preJobs && done < budget) {
             SP::RenderJobEntry* job = &preJobs.mpNext->mValue;
-            ((void(__thiscall*)(void*, SP::RenderJobEntry*, cRenderStats*))0x0075e3f0)(this, job, &stats);
+            ExecuteJob(job, &stats);
             done += job->mCost;
             preJobs.pop_front();
         }
@@ -1298,21 +1303,29 @@ void RendererImpl::Render(unsigned int flags)
         done = 0;
         while (postJobs.mpNext != (SP::RenderJobNode*)&postJobs && done < budget) {
             SP::RenderJobEntry* job = &postJobs.mpNext->mValue;
-            ((void(__thiscall*)(void*, SP::RenderJobEntry*, cRenderStats*))0x0075e3f0)(this, job, &stats);
+            ExecuteJob(job, &stats);
             done += job->mCost;
             postJobs.pop_front();
         }
         mDumpShaderData = false;
-        (*(void(__thiscall**)(void*))(*(void***)this)[0x8c / 4])(this);
+        ((void(__thiscall*)(void*))(*(void***)this)[0x8c / 4])(this);
     }
-    float ms = (float)mTimer.GetElapsedTime();
+    float ms = (float)mTimer.GetElapsedTimeCycles() * mTimer.mfStopwatchCyclesToUnitsCoefficient;
     mLastFrameMS = ms;
-    mSmoothedLastFrameMS = mSmoothedLastFrameMS * 0.9f + ms * 0.1f;
-    mTimer.Restart();
+    mSmoothedLastFrameMS = mSmoothedLastFrameMS * g_13ec4b4 + ms * g_1488874;
+    // Stopwatch::Restart, inlined
+    if (mTimer.mnUnits == 1) {
+        mTimer.mnStartTime = __rdtsc();
+    } else {
+        struct { unsigned lo, hi; } now;
+        QueryPerformanceCounter((__int64*)&now);
+        mTimer.mnStartTime = ((unsigned __int64)now.hi << 32) | now.lo;
+    }
+    mTimer.mnTotalElapsedTime = 0;
     stats.mMsPerFrame = mLastFrameMS;
     stats.mSmoothedMsPerFrame = mSmoothedLastFrameMS;
-    stats.mFPS = 1000.0f / stats.mMsPerFrame;
-    stats.mSmoothedFPS = 1000.0f / stats.mSmoothedMsPerFrame;
+    stats.mFPS = g_13ec5b4 / stats.mMsPerFrame;
+    stats.mSmoothedFPS = g_13ec5b4 / stats.mSmoothedMsPerFrame;
     mMutex.Lock(kTimeoutNone);
     mStats = stats;
     mPreRenderJobs.splice(mPreRenderJobs.mpNext, preJobs);

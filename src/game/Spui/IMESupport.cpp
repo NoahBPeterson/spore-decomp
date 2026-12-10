@@ -31,6 +31,7 @@ extern void* g_vt_13eb394;
 extern void* g_vt_1414d84;
 extern void* g_vt_1414ba4;
 extern void* g_vt_13eb90c;
+extern void* g_vt_1452a38;
 extern void* g_pIMEProxy;   // 0x01542214
 extern void* g_pIMEServer;  // 0x01542210
 extern const wchar_t g_ja_jp[] = L"ja-jp";
@@ -61,10 +62,14 @@ void  __cdecl IMEComp_CalculateTextSize(void* out, void* a, int b, void* c, void
 struct WinTextEditCtor { void Ctor(); };
 struct WinTextEditDtorStub { void Dtor(); };
 struct IMEServerWin32Ctor {
-    void* Ctor();
-    void SetCanvas(void*);
-    void SetSomething(void*);
+    void* Ctor();                // 0x0084b2e0
+    void SetCanvas(void*);       // 0x0084a340
+    void SetSomething(void*);    // 0x0084a350
 };
+extern "C" void* __cdecl FUN_00883860();                                              // 0x00883860 EA::Messaging::GetServer
+extern "C" void* __cdecl FUN_00f473a0(int size, const char* name, int a, int b, int c, int d); // 0x00f473a0 EAAllocate
+extern "C" void* __cdecl FUN_0067dcf0();                                              // 0x0067dcf0 SP::Canvas
+extern "C" void* __cdecl FUN_0067dce0();                                              // 0x0067dce0
 struct IMECandidateList {
     void* Ctor();
     void Init(void* msg);
@@ -136,6 +141,25 @@ static inline uint32_t WLen(const wchar16* s)
         ++p;
     return (uint32_t)(p - s);
 }
+
+extern "C" void* __cdecl FUN_0067de40();                          // 0x0067de40 locale manager
+extern "C" bool __cdecl FUN_006ab760(void* key, const wchar_t* s); // 0x006ab760
+extern "C" void* __cdecl FUN_005febd0(void* window);              // 0x005febd0 interface_cast<IWinTextEdit>
+struct RefHolder {
+    void* mp;
+    void Init(void* p);                                           // 0x00572660 IRefCountPtr::IRefCountPtr
+};
+struct ProxyQueryMsg {
+    void*    vt;        // +0x00
+    long     rc;        // +0x04
+    uint32_t handled;   // +0x08
+    uint32_t pad0c;
+    uint32_t a;         // +0x10
+    uint32_t pad14;
+    uint32_t b;         // +0x18
+    uint32_t pad1c;
+    uint32_t arg;       // +0x20
+};
 
 struct IMEProxyS {
     void*    mpVtbl;                      // +0x00
@@ -523,11 +547,11 @@ bool IMEProxyS::Update()
     if (mpIMEServer == 0)
         return true;
 
-    void* focus = ((FPR0)VTOBJ(mpWinMgr)[0x48 / 4])(mpWinMgr);
+    void* focus = ((FPRI)VTOBJ(mpWinMgr)[0x48 / 4])(mpWinMgr, 0);
+    uint8_t localFlag = 0;
     bool isTextInputFocused = false;
     if (mpWinLastFocus != focus) {
-        char c = ((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer);
-        if (c != 0) {
+        if (((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer) != 0) {
             bool show = false;
             void* comp = mpWinComposition;
             if (comp) {
@@ -536,22 +560,28 @@ bool IMEProxyS::Update()
                 if (r != focus)
                     show = true;
             }
-            void* cand = mpWinCandidateList;
-            if (cand && (char*)cand + 4 != focus)
-                show = true;
+            if (!show) {
+                void* cand = mpWinCandidateList;
+                if (cand && (char*)cand + 4 != focus)
+                    show = true;
+            }
             if (show)
                 ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 0);
         }
-        uint8_t localFlag = 0;
-        void* mgr = GetLocaleManager();
+        localFlag = 0;
+        void* mgr = FUN_0067de40();
         void* key = ((FPR0)VTOBJ(mgr)[0x14 / 4])(mgr);
-        if (DoFindNode(key, g_ja_jp)) {
-            interface_cast(focus);
+        if (FUN_006ab760(key, g_ja_jp)) {
+            RefHolder h;
+            h.Init(FUN_005febd0(focus));
+            if (h.mp) {
+                localFlag = (uint8_t)((FPCI)VTOBJ(h.mp)[0x48 / 4])(h.mp, 0x80);
+                ((FV0)VTOBJ(h.mp)[4 / 4])(h.mp);
+            }
         }
-        if (((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer) == 0) {
-            int r = (int)((FPRI)VTOBJ(focus)[0xc / 4])(focus, (int)0xcf428691);
-            if (r != 0) {
-                ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 1);
+        if (mpWinLastFocus != focus && ((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer) == 0) {
+            if (((FPRI)VTOBJ(focus)[0xc / 4])(focus, (int)0xcf428691) != 0) {
+                ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, localFlag == 0);
                 isTextInputFocused = true;
             }
         }
@@ -562,50 +592,30 @@ bool IMEProxyS::Update()
         mPtX = 0x7fffffff;
         mPtY = 0x7fffffff;
         if (!bNonText && focus != 0) {
-            int r1 = (int)((FPRI)VTOBJ(focus)[0xc / 4])(focus, (int)0xcf428691);
-            int r2 = 0, r3 = 0;
-            if (r1 == 0) {
-                r2 = (int)((FPRI)VTOBJ(mpWinLastFocus)[0xc / 4])(mpWinLastFocus, (int)0x1382be3e);
-                if (r2 == 0)
-                    r3 = (int)((FPRI)VTOBJ(mpWinLastFocus)[0xc / 4])(mpWinLastFocus, (int)0x9fedbcdb);
-            }
-            if (r1 != 0 || r2 != 0 || r3 != 0)
-                isTextInputFocused = true;
+            if (((FPRI)VTOBJ(focus)[0xc / 4])(focus, (int)0xcf428691) != 0 ||
+                ((FPRI)VTOBJ(mpWinLastFocus)[0xc / 4])(mpWinLastFocus, (int)0x1382be3e) != 0 ||
+                ((FPRI)VTOBJ(mpWinLastFocus)[0xc / 4])(mpWinLastFocus, (int)0x9fedbcdb) != 0)
+                isTextInputFocused = (localFlag == 0);
         }
         if (!isTextInputFocused) {
-            struct Msg {
-                uint32_t f0;
-                uint32_t f4;
-                uint32_t f8;
-                uint32_t fc;
-                uint32_t f10;
-                void*    vt;      // +0x14
-                uint32_t rc;      // +0x18
-                uint32_t f1c;
-                uint32_t f20;
-                uint32_t a;       // +0x24
-                uint32_t f28;
-                uint32_t b;       // +0x2c
-                uint32_t f30;
-                void*    arg;     // +0x34
-            } msg;
+            ProxyQueryMsg msg;
+            msg.arg = 0xbe10a20;
             msg.vt = &g_vt_13eb90c;
-            msg.rc = 0;
+            _InterlockedExchange(&msg.rc, 0);
             msg.a = 2;
             msg.b = 2;
-            msg.arg = (void*)0xbe10a20;
-            ((void(__thiscall*)(void*, int, Msg*, int))VTOBJ(mpMessageServer)[0x14 / 4])(
+            msg.vt = &g_vt_1452a38;
+            msg.handled = 0;
+            ((void(__thiscall*)(void*, int, ProxyQueryMsg*, int))VTOBJ(mpMessageServer)[0x14 / 4])(
                 mpMessageServer, (int)0xbe10a20, &msg, 0);
-            bool skipDisable = false;
-            if (msg.rc != 0) {
+            if (msg.handled != 0) {
                 mPtX = (int)msg.a;
                 mPtY = (int)msg.b;
-                if (localFlag != 0)
-                    skipDisable = true;
+                if (localFlag == 0)
+                    return true;
             }
-            if (!skipDisable && ((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer)) {
+            if (((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer))
                 ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 0);
-            }
         }
     }
     return true;
@@ -664,8 +674,8 @@ void IMECompositionS::SetFlag(int x)
 // @ 0x007f4710
 bool IMEServiceS::Init()
 {
-    void* server = EA_Messaging_GetServer();
-    void* mem = op_new(0xd8, g_name_IMEServer, 0, 0, 0, 0);
+    void* server = FUN_00883860();
+    void* mem = FUN_00f473a0(0xd8, g_name_IMEServer, 0, 0, 0, 0);
     void* srv;
     if (mem) {
         srv = ((IMEServerWin32Ctor*)mem)->Ctor();
@@ -673,12 +683,12 @@ bool IMEServiceS::Init()
         srv = 0;
     }
     mpIMEServer = srv;
-    ((IMEServerWin32Ctor*)srv)->SetCanvas(SP_Canvas());
-    ((IMEServerWin32Ctor*)srv)->SetSomething(GetInputManager());
+    ((IMEServerWin32Ctor*)srv)->SetCanvas(FUN_0067dcf0());
+    ((IMEServerWin32Ctor*)srv)->SetSomething(FUN_0067dce0());
     ((void(__thiscall*)(void*, void*))VTOBJ(srv)[0x18 / 4])(srv, server);
     ((FV0)VTOBJ(srv)[4 / 4])(srv);
 
-    IMEProxyS* pmem = (IMEProxyS*)op_new(0x44, g_name_IMEProxy, 0, 0, 0, 0);
+    IMEProxyS* pmem = (IMEProxyS*)FUN_00f473a0(0x44, g_name_IMEProxy, 0, 0, 0, 0);
     IMEProxyS* proxy;
     if (pmem) {
         pmem->mpVtbl = &g_vt_1414d84;
@@ -714,7 +724,7 @@ bool IMEServiceS::Init()
     void* cur = mpIMEProxy;
     if (cur == 0)
         return false;
-    return ((IMEProxyInit*)cur)->Init(mpIMEServer, this);
+    return ((IMEProxyS*)cur)->Init(mpIMEServer, (int)server);
 }
 
 // @ 0x007f4860

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
 #include "EA/Messaging/IHandler.h"
 using EA::Messaging::IHandler;
 extern "C" void _ReadWriteBarrier(void);
@@ -89,6 +90,7 @@ struct IMECompositionStringDataEx {
     bool mbResultSuccess;           // +0x5d
     char  mPad5e[2];
     IMECompositionStringDataEx();   // @ 0084a700
+    void Construct();               // 0x0084a700: the constructor above, called on raw storage (no null check)
     ~IMECompositionStringDataEx();  // @ 0084a6a0
     void Reset();                   // @ 0084ac50
 };
@@ -225,7 +227,11 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // 0x011e07
 extern "C" void* __cdecl memset(void*, int, unsigned int);           // 0x011e073e
 extern "C" unsigned __stdcall ImmGetCandidateListW(void* hIMC, unsigned nIndex, void* pBuf, unsigned nBufLen); // 0x01209528
 extern "C" __declspec(dllimport) int   __stdcall ImmSetOpenStatus(void* hIMC, int bOpen);
-extern "C" __declspec(dllimport) int   __stdcall ImmDisableTextFrameService(unsigned dwThreadId);
+extern "C" int __stdcall ImmDisableTextFrameService_s0084b2e0(unsigned dwThreadId);        // 0x01209522
+extern "C" char g_141cb28[];   // IMEServer vtable
+extern "C" char g_141cb78[];   // IMEServerWin32 vtable
+extern "C" char g_141cb6c[];   // IMEServerWin32 IHandler vtable
+extern "C" char g_13eb394[];   // IHandler vtable
 extern "C" __declspec(dllimport) long  __stdcall DefWindowProcA(void* hWnd, unsigned uMsg, unsigned wParam, long lParam);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, unsigned);
 typedef unsigned int   uint32;
@@ -257,6 +263,7 @@ struct WString_s0084_af40 {
         }
     }
     WString_s0084_af40& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
+    void push_back(wchar_t c);                                              // 0x004f6510
     WString_s0084_af40& operator=(const WString_s0084_af40& o)
     {
         if (this != &o)
@@ -273,6 +280,7 @@ struct CharPtrVec {
     wchar_t** mpBegin;   // +0x00
     wchar_t** mpEnd;     // +0x04
     wchar_t** mpCapacity;// +0x08
+    void resize(unsigned nCount);                                           // 0x00999fb0
 };
 struct IMECompositionStringDataEx_s0084_af40 {
     // The candidate vector lives at +0x90 absolute, i.e. at +0x24 of this object.  The two vector
@@ -637,19 +645,19 @@ void IMEServer::WriteCompositionString(HWND hwnd, int a, int b, unsigned flags)
 // @ 0x0084af40
 void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
 {
-    if (mCandidates.mpEnd == mCandidates.mpCapacity) {
+    if (mCandidates.mpBegin == mCandidates.mpEnd) {
         mpStringDataArray = 0;
         mnStringDataArrayLength = 0;
         return;
     }
     unsigned nCount = (unsigned)(mCandidates.mpEnd - mCandidates.mpBegin);
     mnStringDataArrayLength = nCount;
-    eastl_VectorResize(&mPtrs, nCount);
+    mPtrs.resize(nCount);
 
     for (unsigned i = 0; i < mnStringDataArrayLength; ++i) {
         WString_s0084_af40* pStr = &mCandidates.mpBegin[i];
-        if (pStr->mpEnd == pStr->mpBegin || pStr->mpBegin[(pStr->mpEnd - pStr->mpBegin) - 1] != 0)
-            WStringPushBack(pStr, 0);
+        if (pStr->mpEnd == pStr->mpBegin || pStr->mpBegin[pStr->mpEnd - pStr->mpBegin] != 0)
+            pStr->push_back(0);
         mPtrs.mpBegin[i] = pStr->mpBegin;
     }
     mpStringDataArray = mPtrs.mpBegin;
@@ -728,16 +736,16 @@ void IMECompositionStringDataEx_s0084_af40::ResizeCandidates(unsigned nCount)
 }
 
 // @ 0x0084b2e0
-void* IMEServerWin32Ctor(void* pThis)
+void* __fastcall IMEServerWin32Ctor(void* pThis)
 {
     char* p = (char*)pThis;
-    *(void**)p = (void*)0x0141cb28;
+    *(void**)p = (void*)g_141cb28;
     p[4] = 0;
     p[5] = 1;
     *(int*)(p + 8) = 0;
-    IMECompositionStringDataExCtor(p + 0xc);          // 0x0084a700
+    ((IMECompositionStringDataEx*)(p + 0xc))->Construct();
     ((IMECompositionStringDataEx_s0084_af40*)(p + 0x6c))->Reset();
-    *(void**)(p + 0xbc) = (void*)0x013eb394;
+    *(void**)(p + 0xbc) = (void*)g_13eb394;
     *(int*)(p + 0xc0) = 0;
     *(int*)(p + 0xc4) = 0;
     *(int*)(p + 0xc8) = 0;
@@ -745,12 +753,12 @@ void* IMEServerWin32Ctor(void* pThis)
     *(int*)(p + 0xd0) = 0;
     p[0xd4] = 0;
     wcsncpy((wchar_t*)(p + 0x1c), L"en-us", 12);
-    *(void**)p = (void*)0x0141cb78;
-    *(void**)(p + 0xbc) = (void*)0x0141cb6c;
+    *(void**)p = (void*)g_141cb78;
+    *(void**)(p + 0xbc) = (void*)g_141cb6c;
     *(wchar_t*)(p + 0x1c + 0x16) = 0;
     wcsncpy((wchar_t*)(p + 0x78), L"en-us", 12);
     *(wchar_t*)(p + 0x78 + 0x16) = 0;
-    ImmDisableTextFrameService(0xffffffff);
+    ImmDisableTextFrameService_s0084b2e0(0xffffffff);
     return p;
 }
 

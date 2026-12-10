@@ -10,6 +10,17 @@
 #ifndef MATCH_SSE_HELPERS_H
 #define MATCH_SSE_HELPERS_H
 
+// the same for a double (fld qword; fistp qword): retail's GetTimeRemaining at 0x0093a510 stores the product as a double
+__forceinline __int64 X87RoundToInt64(double d)
+{
+    __declspec(align(8)) __int64 r;
+    __asm {
+        fld   qword ptr [d]
+        fistp qword ptr [r]
+    }
+    return r;
+}
+
 #pragma warning(push)
 #pragma warning(disable : 4035)  // no return value: the result is left in eax
 

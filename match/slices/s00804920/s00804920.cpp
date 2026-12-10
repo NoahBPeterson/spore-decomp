@@ -21,6 +21,10 @@ static inline void* VFn(void* p, unsigned byteOff) { return ((void**)*(void**)p)
 static inline void AddRefObj(void* p) { (*(void(__thiscall**)(void*))VSlot(p, 0))(p); }
 static inline void ReleaseObj(void* p) { (*(void(__thiscall**)(void*))VSlot(p, 4))(p); }
 
+extern "C" char g_1417718[];
+extern "C" char g_1417790[];
+extern "C" char g_1417804[];
+
 struct Variant { char d[0x10]; void Destruct(int); Variant& operator=(const Variant&); };
 
 struct F4 {
@@ -67,7 +71,10 @@ struct Sec {
     void* mpFS;             // +0x3c
     void* mpVisitor;        // +0x40
     Variant mContext;       // +0x44
-    int mFlags2;            // +0x54
+    union {
+        int mFlags2;        // +0x54
+        struct { short mFlags2Lo; short mFlags2Hi; };
+    };
 
     bool SetSequence(void* seq);            // 0x00804920
     bool Update();                          // 0x00804ab0
@@ -200,22 +207,21 @@ bool Sec::Set(int a, Variant* v) {
     return true;
 }
 
-// 0x00804e20
+// @ 0x00804e20
 cSPUIFrameSequencer::cSPUIFrameSequencer() {
     mRefCount = 0;
-    sec.vtable = (void**)0x1417718;
-    vtable = (void**)0x1417804;
-    sec.vtable = (void**)0x1417790;
-    sec.mLoopCount = 0;    // +0x30
-    sec.mCurrentLoop = 0;  // +0x34
-    sec.mStateFlags = 0;   // +0x38
-    sec.mpFS = 0;          // +0x3c
-    sec.mpVisitor = 0;     // +0x40
-    sec.mContext.d[0] = 0;
-    sec.mContext.d[1] = 0;
-    sec.mContext.d[2] = 0;
-    sec.mContext.d[3] = 0;
-    sec.mFlags2 = 0;
+    sec.vtable = (void**)g_1417718;
+    _ReadWriteBarrier();
+    vtable = (void**)g_1417804;
+    sec.vtable = (void**)g_1417790;
+    sec.mFrameCount = 0;   // abs +0x30
+    sec.mCurrentFrame = 0; // abs +0x34
+    sec.mLoopCount = 0;    // abs +0x38
+    sec.mCurrentLoop = 0;  // abs +0x3c
+    sec.mpFS = 0;          // abs +0x44
+    sec.mpVisitor = 0;     // abs +0x48
+    sec.mFlags2Lo = 0;     // abs +0x5c
+    sec.mFlags2Hi = 0;     // abs +0x5e
     sec.SetSequence(0);
 }
 
