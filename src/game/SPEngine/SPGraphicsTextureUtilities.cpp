@@ -443,14 +443,10 @@ struct RefIt {
 };
 
 struct VecReserve { void Reserve(int n); };
-struct VecGrow {
-    void* Grow(int n, void* first, void* last);   // 0x007b0370
-};
-struct VecCore {
-    void DestroyRange(void* first, void* last);   // 0x00b007f0
-};
-extern "C" void** __cdecl CopyPtrs(void** first, void** last, void** dest);   // 0x0042f530
-extern "C" void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** a, void** b);   // 0x004e8ee0
+struct VecGrow { void* Grow(int n, void* first, void* last); };
+struct VecCore { void DestroyRange(void* first, void* last); };
+void** __cdecl CopyPtrs(void** first, void** last, void** dst);                                  // 0x0042f530
+void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** dst, void* extra); // 0x004e8ee0
 
 struct T20 {
     int a, b, c, d, e, f, g;
@@ -520,7 +516,12 @@ struct DxtData : IRc, RcTpl {
     virtual int AddRef();
     virtual int Release();
 };
-struct VecDst { void** Assign(MipVec* other); };                // @ 0x007b0980
+struct VecDst {                                                 // a vector of reference-counted pointers
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    void** Assign(MipVec* other);                               // @ 0x007b0980
+};
 struct Owner { void* vt0; IRc sub; };
 struct TexVec : C4 { TexVec() { begin = 0; end = 0; cap = 0; } };
 struct TexData : TexVec, IRc, RcTpl {
@@ -651,7 +652,6 @@ void DownsampleRgba2x2(uint32_t* dest, int destStride, uint32_t* src, int srcStr
 void DownsampleRgbaRow(uint32_t* dest, int destStride, uint32_t* src, int srcStride, int rows); // @ 0x007acfa0
 bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image); // @ 0x007ad0c0
 bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src); // @ 0x007acfe0
-uint32_t __fastcall MapPixelOpaque(uint32_t pix, const uint32_t* pal, int* idx); // @ 0x007ad2e0
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors); // @ 0x007ad400
 uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors);         // @ 0x007ad610
 uint32_t MapPixelRedBlue(uint32_t pix, const uint32_t* pal);    // @ 0x007ad760
@@ -850,30 +850,6 @@ bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* im
     return true;
 }
 
-// @ 0x007ad2e0
-uint32_t __fastcall MapPixelOpaque(uint32_t pix, const uint32_t* pal, int* idx)
-{
-    int d0 = (int)(pal[0] & 0xff) - (int)(pal[1] & 0xff);
-    int d1 = (int)((pal[0] >> 8) & 0xff) - (int)((pal[1] >> 8) & 0xff);
-    int d2 = (int)(pal[0] >> 16 & 0xff) - (int)(pal[1] >> 16 & 0xff);
-    int e0 = ((int)(pal[1] & 0xff) - (int)(pix & 0xff)) * 3;
-    int e1 = ((int)((pal[1] >> 8) & 0xff) - (int)((pix >> 8) & 0xff)) * 3;
-    int e2 = ((int)(pal[1] >> 16 & 0xff) - (int)(pix >> 16 & 0xff)) * 3;
-    int best = e0 * e0 + e1 * e1 + e2 * e2;
-    int index = 1;
-    e0 += d0; e1 += d1; e2 += d2;
-    int err = e0 * e0 + e1 * e1 + e2 * e2;
-    if (err < best) { index = 3; best = err; }
-    e0 += d0; e1 += d1; e2 += d2;
-    err = e0 * e0 + e1 * e1 + e2 * e2;
-    if (err < best) { index = 2; best = err; }
-    e0 += d0; e1 += d1; e2 += d2;
-    err = e0 * e0 + e1 * e1 + e2 * e2;
-    if (err < best) { index = 0; best = err; }
-    *idx = index;
-    return (uint32_t)best / 9;
-}
-
 // @ 0x007ad400
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors)
 {
@@ -1008,6 +984,7 @@ static __forceinline void BuildPalette_007ada40(uint32_t* pal, uint32_t c0, uint
         pal[3] = 0;
     }
 }
+// @ 0x007ad2e0 ?MapPixelOpaque_7ad2e0@@YAIIPBIPAH@Z
 static __declspec(noinline) uint32_t MapPixelOpaque_7ad2e0(uint32_t pix, const uint32_t* pal, int* idx)
 {
     int d0 = (int)(pal[0] & 0xff) - (int)(pal[1] & 0xff);
@@ -1908,32 +1885,35 @@ SP::cTexturePreload::cTexturePreload(int n)
 }
 
 // @ 0x007b0980
-void** __fastcall VecAssign(void** self, int, void** other)
+void** VecDst::Assign(MipVec* other)
 {
-    if (other != self) {
-        int n = (int)((char*)other[1] - (char*)other[0]) >> 2;
-        if ((int)((char*)self[2] - (char*)self[0]) >> 2 < n) {
-            void* p = ((VecGrow*)self)->Grow(n, other[0], other[1]);
-            if (self[0] && *((int*)self[0] - 1))
-                EASTLFree(self[0]);
-            self[2] = (char*)p + n * 4;
-            self[1] = (char*)p + n * 4;
-            self[0] = p;
+    if ((void*)other == (void*)this)
+        return (void**)this;
+    void** otherBegin = (void**)other->b;
+    void** otherEnd = (void**)other->e;
+    unsigned int n = (unsigned int)(otherEnd - otherBegin);
+    if ((unsigned int)(mpCapacity - mpBegin) < n) {
+        void** p = (void**)((VecGrow*)this)->Grow(n, otherBegin, otherEnd);
+        ((VecCore*)this)->DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            EASTLFree(mpBegin);
+        mpCapacity = p + n;
+        mpEnd = p + n;
+        mpBegin = p;
+    } else {
+        unsigned int cur = (unsigned int)(mpEnd - mpBegin);
+        if (n > cur) {
+            CopyPtrs(otherBegin, otherBegin + cur, mpBegin);
+            void* scratch[4];
+            ApplyCopyLoop8ee0((void**)scratch, otherBegin + cur, otherEnd, mpEnd, other);
+            mpEnd = mpBegin + n;
         } else {
-            int cur = (int)((char*)self[1] - (char*)self[0]) >> 2;
-            if (cur < n) {
-                CopyPtrs((void**)other[0], (void**)((char*)other[0] + cur * 4), (void**)self[0]);
-                void* tmp;
-                ApplyCopyLoop8ee0(&tmp, (void**)((char*)other[0] + cur * 4), (void**)other[1], (void**)self[1], (void**)self[0]);
-                self[1] = (char*)self[0] + n * 4;
-            } else {
-                void** end = CopyPtrs((void**)other[0], (void**)other[1], (void**)self[0]);
-                ((VecCore*)self)->DestroyRange(end, self[1]);
-                self[1] = (char*)self[0] + n * 4;
-            }
+            void** copyEnd = CopyPtrs(otherBegin, otherEnd, mpBegin);
+            ((VecCore*)this)->DestroyRange(copyEnd, mpEnd);
+            mpEnd = mpBegin + n;
         }
     }
-    return self;
+    return (void**)this;
 }
 
 // @ 0x007b0a70
