@@ -70,4 +70,3 @@ extern "C" int __cdecl FUN_011bd830(int a4, int a8)
     }
     return (int)(((int)(t1003)));
 }
-
