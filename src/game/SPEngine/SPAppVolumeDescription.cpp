@@ -122,7 +122,7 @@ struct VolumeRegistrar {
 
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  cErrorCtor(void* buf, const char* msg);   // 0x0052df30
-extern void  CxxThrow(void* obj, void* info);          // 0x011e0912
+extern void __stdcall CxxThrow(void* obj, void* info);   // 0x011e0912 (jumps to _CxxThrowException, which pops both arguments)
 extern char  TypeInfo_cError;                          // 0x014f9174
 extern char VtblVolumeEffect;    // 0x01414744
 extern char VtblGroupVolume;     // 0x0141472c

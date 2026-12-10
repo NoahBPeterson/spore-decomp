@@ -79,7 +79,6 @@ extern "C" void*    __cdecl sub_f473a0(int size, const char* app, int a, int b, 
 extern "C" void     __cdecl sub_f47380(void* p);
 extern "C" void     __cdecl sub_93a780(void* reader, int* out, int a, int b);   // EA::IO::ReadInt32
 extern "C" void     __cdecl sub_705250(void* a, void* b, void* c);
-extern "C" void     __cdecl sub_d018d0(void* a, void* b);
 extern "C" void*    __cdecl sub_7c8b70(void* a, void* b, void* c);
 extern "C" void     __cdecl sub_6a4950(void* a, void* b);
 extern "C" void     __cdecl sub_67c8b0(void* a, void* b, int c);
@@ -388,7 +387,7 @@ bool VarMap::LoadProgram(const uint32_t* const* program)
   // --- reset the program / callback / token / variable vectors ---------------
   sub_705250(mCode.e, mCode.e, mCode.b);
   mCode.e = mCode.b;
-  sub_d018d0(mPair.b, mPair.e);
+  mPair.sub_d018d0(mPair.b, mPair.e);
   mPair.e = mPair.b;
   {
     void* nb = mNames.b;
