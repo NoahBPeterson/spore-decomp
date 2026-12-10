@@ -763,7 +763,6 @@ typedef void  (__thiscall *Fn_v_p)(void*);
 extern "C" void* DAT_01654c10 = 0;                       // 0x01654c10  game-mode tag B
 struct Obj;
 struct RefList;
-struct cSPTimer;
 struct cPathFollowingLocomotion;
 struct cSPSpaceTool;
 namespace Simulator {
@@ -790,12 +789,6 @@ struct Obj {
     void   m_cb4ae0(Vec3* pEnd);             // 0x00cb4ae0  cPathFollowingLocomotion::UpdateEndPoint
     Vec3*  m_position();                     // vftable slot 0x2c
     void   m_setPosition(Vec3* p);           // vftable slot 0x38
-};
-struct cSPTimer {
-    u8 mPad00[0x10];
-    u64 GetElapsedTime();                    // 0x00bc3190  -> edx:eax
-    void Start();                            // 0x00bc30f0
-    void Reset();                            // 0x00bc3170
 };
 struct cPathFollowingLocomotion {
     u8   mPad00[0x24];
@@ -852,8 +845,8 @@ struct cGameData_s00cb_b020 {
     u8    mPad52c[0x14];
     float mField540;                         // +0x540
     int   mField544;                         // +0x544
-    cSPTimer mTimer;                         // +0x548
-    u8    mPad558[0x18];
+    SP::cSPTimer mTimer;                     // +0x548
+    u8    mPad568[8];
     RefList mList570;                        // +0x570
     u8    mPad588[0x04];
     Vec3  mHomePosition;                     // +0x58c
