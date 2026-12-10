@@ -15,6 +15,10 @@
 #include "SP/cLayerInfo.h"
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
+#include "SP/cRenderJobInfo.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
+#include "EA/Messaging/IMessageRC.h"
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma function(memset)
@@ -45,6 +49,7 @@ extern int  g_DevCapsDword;        // @ 0x016f9448
 extern int* g_AppProperties;       // @ 0x015fd918
 extern int  g_ScreenW;             // @ 0x0171244c
 extern int  g_ScreenH;             // @ 0x01712450
+extern int sRenderJobId;                // @ 0x0162fc64
 extern const unsigned int kTimeoutNone; // @ 0x0140dca0 (EA::Thread::kTimeoutNone)
 
 extern "C" __declspec(dllimport) void* __stdcall CreateDCA(const char*, const char*, const char*, void*);
@@ -132,7 +137,8 @@ struct IPaintDevice {
     virtual void __stdcall f008(); virtual void __stdcall f009(); virtual void __stdcall f010(); virtual void __stdcall f011();
     virtual void __stdcall f012(); virtual void __stdcall f013(); virtual void __stdcall f014(); virtual void __stdcall f015();
     virtual void __stdcall f016(); virtual void __stdcall f017(); virtual void __stdcall f018(); virtual void __stdcall f019();
-    virtual void __stdcall f020(); virtual void __stdcall f021(); virtual void __stdcall f022(); virtual void __stdcall f023();
+    virtual void __stdcall f020(); virtual void __stdcall SetGammaRamp(unsigned swapChain, unsigned flags, const void* ramp);  // +0x54
+    virtual void __stdcall f022(); virtual void __stdcall f023();
     virtual void __stdcall f024(); virtual void __stdcall f025(); virtual void __stdcall f026(); virtual void __stdcall f027();
     virtual void __stdcall f028(); virtual void __stdcall f029(); virtual void __stdcall f030(); virtual void __stdcall f031();
     virtual void __stdcall f032(); virtual void __stdcall f033(); virtual void __stdcall f034(); virtual void __stdcall f035();
@@ -162,7 +168,8 @@ struct IPaintDevice {
 
 struct IMessageServer {
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
-    virtual void Post(int id, int a, int b);                 // +0x14
+    virtual void Post(int id, EA::Messaging::IMessageRC* message, int b);   // +0x14
+    virtual void PostEx(int id, EA::Messaging::IMessageRC* message, int a, int b);     // +0x18
 };
 
 struct ICanvas {
@@ -171,6 +178,9 @@ struct ICanvas {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38();
     virtual void GetRect(int* r);                            // +0x3c
+    virtual void SetPlacement(int top, int left, int width, int height, int fullscreen);   // +0x40
+    virtual bool v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void SetMode(int fullscreen, int width, int height);                           // +0x58
 };
 
 struct ScreenPoint { int x, y; ScreenPoint() : x(0), y(0) {} };
@@ -221,6 +231,8 @@ struct LayerVector {
     cLayerInfo* mpBegin;
     cLayerInfo* mpEnd;
     cLayerInfo* mpCapacity;
+    unsigned int mAllocatorReserved;     // +0x0c
+    cLayerInfo* mpInlineBuffer;          // +0x10  the fixed-vector storage the allocator hands out first
     void erase(cLayerInfo* first, cLayerInfo* last);                                        // @ 0x0075fc00
     void DoInsertValue(cLayerInfo* position, const cLayerInfo& value);                      // @ 0x0075fc70
     void DoAssignFromIterator(cLayerInfo* first, cLayerInfo* last, unsigned int tag);       // @ 0x0075fe50
@@ -238,8 +250,7 @@ struct RenderJobEntry {
     cIRenderLayer* mLayer;
     int            mPriority;
     unsigned int   mID;
-    int            mCost;
-    unsigned int   mReserved10[(0x38 - 0x10) / 4];
+    cRenderJobInfo mInfo;       // +0x0c  (mLength is the job's cost against the frame budget)
 };
 
 struct RenderJobNode {
@@ -252,6 +263,7 @@ struct RenderJobList {
     RenderJobNode* mpNext;
     RenderJobNode* mpPrev;
     RenderJobList() { mpNext = (RenderJobNode*)this; mpPrev = (RenderJobNode*)this; }
+    RenderJobNode* CreateNode(const RenderJobEntry& src);   // 0x0075e750
     ~RenderJobList() { clear(); }
     void clear() {
         RenderJobNode* pNode = mpNext;
@@ -413,6 +425,107 @@ __forceinline void ResetRenderPassState(void* dbgData)
 
 } // namespace SP
 
+// SP::cDirectPropertyList as the renderer uses it
+struct IAppProps {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void SetProperty(unsigned int id, EA::Variant& value);                   // +0x14
+    virtual void v18();
+    virtual bool HasProperty(unsigned int id);                                       // +0x1c
+    virtual void v20();
+    virtual bool GetProperty(unsigned int id, const EA::Variant** out);              // +0x24
+    bool GetBool(unsigned int id) const;                                             // 0x006a25a0
+    int  GetInt(unsigned int id) const;                                              // 0x006a2660
+};
+extern IAppProps* g_pAppProps;                                                       // 0x015fd918
+
+struct VariantBoolSetter {
+    EA::Variant& SetBool(const bool& v);                                             // 0x00422e20
+};
+struct VariantFloatReader {
+    const float* Get() const;                                                        // 0x004e4230
+};
+extern const float gDefaultFloat;                                                    // 0x015d9c6c
+
+// SP::cPropertyInfo<float>: a float that follows one property of a property list
+struct PropertyInfoFloat {
+    float mValue;                       // +0x00
+    SP::cPropertyList* mpList;          // +0x04
+    unsigned int mPropertyID;           // +0x08
+    unsigned int mModCount;             // +0x0c
+    PropertyInfoFloat(SP::cPropertyList* list, unsigned int id, float value);        // 0x0075ee10
+    bool Ready();                                                                    // 0x0075e620
+    void Step(SP::cPropertyList* list);                                              // 0x0075e6d0
+};
+
+// the rw::graphics device parameter block (retail 0x01712444, 15 dwords)
+struct RwDeviceParams {
+    int mQuality;        // +0x00
+    int mMultisample;    // +0x04
+    int mWidth;          // +0x08
+    int mHeight;         // +0x0c
+    int mField10;        // +0x10
+    int mField14;        // +0x14
+    int mField18;        // +0x18
+    int mField1c;        // +0x1c
+    int mField20;        // +0x20
+    int mWindowed;       // +0x24
+    int mField28;        // +0x28
+    int mField2c;        // +0x2c
+    int mField30;        // +0x30
+    int mField34;        // +0x34
+    int mField38;        // +0x38
+};
+extern RwDeviceParams g_rwDeviceParams;                                              // 0x01712444
+
+struct DeviceSlot {                 // one 0x20-byte entry of the device state table
+    int mId;                        // +0x00
+    int mField04;
+    unsigned char mDirtyA;          // +0x08
+    unsigned char mDirtyB;          // +0x09
+    unsigned short mReserved0a;
+    int mField0c, mField10, mField14, mField18, mField1c;
+};
+extern DeviceSlot g_deviceSlots[0x800];                                              // 0x016fa5e8
+
+extern unsigned int gSamplerStateDirty[17];                                          // 0x016f9530
+extern unsigned int gSamplerState[17][14];                                           // 0x016f9fc8
+extern unsigned int g_16fa38c;                                                       // 0x016fa38c
+extern unsigned int g_16f9248;                                                       // 0x016f9248
+extern unsigned char g_16fa3bd;                                                      // 0x016fa3bd
+
+struct IMaterialManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64();
+    virtual void BeginReset();     // +0x68
+    virtual void EndReset();       // +0x6c
+};
+IMaterialManager* __cdecl SP_MaterialManager();      // 0x0067dd70
+void* __cdecl SchedulerLock();                       // 0x00689590
+void  __cdecl SchedulerUnlock(void* token);          // 0x00689560
+void  __cdecl DeviceStop();                          // 0x011f7f10
+void  __cdecl DeviceReset(RwDeviceParams* p);        // 0x011f7fd0
+int   __cdecl DeviceStartInternal(RwDeviceParams* p);// 0x011f8680
+extern int g_renderParam0;                           // 0x015d07c0
+extern int g_renderParam1;                           // 0x015d07c4
+void  __cdecl DeviceGetDesktopMode(int* out);        // 0x011f8270
+void  __cdecl DeviceShutdownD3D();                   // 0x011f7fa0
+void  __cdecl DeviceSetCanvas(void* device);         // 0x011f8110
+void  __cdecl DeviceGetDefaultParameters(int which); // 0x011f8340
+void  __cdecl DeviceSetCallbackA(void (*fn)());      // 0x011f8240
+void  __cdecl DeviceSetCallbackB(void (*fn)());      // 0x011f8250
+void  __cdecl DeviceSetCallbackC(void (*fn)());      // 0x011f8260
+bool  __cdecl cRenderer_InitShaders();               // 0x0075dca0
+bool  __cdecl MergeLocalLights(int adapterIdx, int w, int h, int fmt);   // 0x0075dd30
+void  __cdecl DeviceLost();                          // 0x0075d930
+void  __cdecl DeviceRelease();                       // 0x0075d950
+void  __cdecl PaintSystemInit();                     // 0x0075d990
+void  __stdcall BuildPaletteTable(float gamma);      // 0x0075dc20
+
 // Unified retail layout for cRenderer (accounts for retail +8B shift at mMutex and +16B shift from mViewers onward)
 struct RendererImpl {
     void*       mVtable0;                // +0x00
@@ -432,7 +545,7 @@ struct RendererImpl {
     void*       mArenaMem;               // +0x20
     int         mReserved24;
     Mutex       mMutex;                  // +0x28
-    void*       mMessageServer;          // +0x58
+    IMessageServer* mMessageServer;      // +0x58
     int         mScreenW;                // +0x5c
     int         mScreenH;                // +0x60
     int         mCursorX;                // +0x64
@@ -444,19 +557,23 @@ struct RendererImpl {
     float       mPixelAspectRatio;       // +0x78
     void*       mViewers[4];             // +0x7c
     SP::LayerVector mLayers;             // +0x8c
-    char        mLayerStorage[0x324 - 0x98]; // +0x98..+0x323
+    char        mLayerStorage[0x324 - 0xa0]; // +0xa0..+0x323
     SP::RenderJobList mPostRenderJobs;   // +0x324
     int               mPostJobAlloc;     // +0x32c
     SP::RenderJobList mPreRenderJobs;    // +0x330
     int               mPreJobAlloc;      // +0x338
     void*       mFrameViewers[4];        // +0x33c
     SP::LayerVector mFrameLayers;        // +0x34c
-    char        mFrameLayerStorage[0x5e8 - 0x358]; // +0x358..+0x5e7
+    char        mFrameLayerStorage[0x5e8 - 0x360]; // +0x360..+0x5e7
     Stopwatch   mTimer;                  // +0x5e8
     float       mLastFrameMS;            // +0x600
     float       mSmoothedLastFrameMS;    // +0x604
     cRenderStats mStats;                 // +0x608
-    char        mTail[0x648 - 0x634];    // +0x634..+0x647
+    bool        mFPSStatsAdded;          // +0x634
+    bool        mShowRenderStats;        // +0x635
+    bool        mIsPerfHUDActive;        // +0x636
+    char        mReserved637;
+    PropertyInfoFloat mGamma;            // +0x638
     char        mDebugData[0xc];         // +0x648
     unsigned int mActiveLayerId;         // +0x654
 
@@ -476,10 +593,11 @@ struct RendererImpl {
     void* LayerInfoAt(int idx);                                      // @ 0x0075e370
     void* LayerInfoAtIndex(int idx);                                 // @ 0x0075e3b0
     void  ExecuteJob(SP::RenderJobEntry* job, cRenderStats* stats);  // @ 0x0075e3f0
-    bool  InitRenderSubsystem();                                     // @ 0x0075e4f0
-    bool  InitRenderGlobals();                                       // @ 0x0075e830
-    void  DestroyRenderJobList();                                    // @ 0x0075f7e0
-    void* RenderJobListCtor();                                       // @ 0x0075f960
+    int   BuildRenderTree(char refresh, int w, int h, int budget);    // @ 0x0075e900
+    void  InitShaderGlobals(int unused);                             // @ 0x0075eca0
+    bool  Start(int width, int height, unsigned char windowed, int unused);   // @ 0x0075f030
+    unsigned int AddPostRenderJob(SP::cILayer* layer, int priority, const SP::cRenderJobInfo& info);   // @ 0x0075f510
+    unsigned int AddPreRenderJob(SP::cILayer* layer, int priority, const SP::cRenderJobInfo& info);    // @ 0x0075f640
     bool  RemovePostRenderJob(unsigned int id);                      // @ 0x0075f8a0
     bool  RemovePreRenderJob(unsigned int id);                       // @ 0x0075f900
     bool  ClearLayer(unsigned int layerNumber);                      // @ 0x0075ff50
@@ -719,18 +837,17 @@ void SP::cRenderer::slot_35()
 }
 
 // @ 0x0075dc20
-void BuildPaletteTable(float gamma)
+void __stdcall BuildPaletteTable(float gamma)
 {
     unsigned short table[3 * 256];
     for (int i = 0; i < 0x100; i++) {
-        float v = CIpow_stub((float)i, gamma) * 65535.0f;
+        float v = CIpow_stub((float)i * (1.0f / 255.0f), gamma) * 65535.0f;
         unsigned short u = (unsigned short)(int)v;
         table[i] = u;
         table[256 + i] = u;
         table[512 + i] = u;
     }
-    void* vt = *(void**)g_D3D9DeviceC;
-    ((void(__thiscall*)(void*, int, int, void*))((void**)vt)[0x54 / 4])(vt, 0, 0, table);
+    ((IPaintDevice*)g_PaintDevice)->SetGammaRamp(0, 0, table);
 }
 
 struct AppProps_75dca0 {
@@ -957,9 +1074,29 @@ void* RendererImpl::LayerInfoAtIndex(int idx)
 }
 
 // @ 0x0075e3f0
-int RenderLayerInfo(int a, int b)
+void RendererImpl::ExecuteJob(SP::RenderJobEntry* job, cRenderStats* stats)
 {
-    return a + b; // partial placeholder
+    IMessageServer* server = mMessageServer;
+    const SP::cRenderJobInfo& info = job->mInfo;
+    if (info.mStartMessageID && server) {
+        if (info.mPostMessages)
+            server->PostEx(info.mStartMessageID, info.mStartMessage, 0, 0);
+        else
+            server->Post(info.mStartMessageID, info.mStartMessage, 0);
+        info.mStartMessage->Release();
+    }
+    int rect[4];
+    for (int i = 0; i < 4; ++i)
+        rect[i] = info.mOverrideViewers[i] ? (int)info.mOverrideViewers[i] : (int)mFrameViewers[i];
+    job->mLayer->Render(info.mFlags, 0x80000000u, rect, stats);
+    if (info.mEndMessageID && server) {
+        if (info.mPostMessages)
+            server->PostEx(info.mEndMessageID, info.mEndMessage, 0, 0);
+        else
+            server->Post(info.mEndMessageID, info.mEndMessage, 0);
+        info.mEndMessage->Release();
+    }
+    ++stats->mJobs;
 }
 
 // @ 0x0075e4f0
@@ -1012,21 +1149,61 @@ bool RendererImpl::InitRenderSubsystem()
 
 
 // @ 0x0075e620
-bool RenderStageReady(int a)
+bool PropertyInfoFloat::Ready()
 {
-    (void)a; return true; // partial placeholder
+    SP::cPropertyList* list = mpList;
+    if (!list)
+        return false;
+    SP::cPropertyList* parent = list->mParent.mpObject;
+    unsigned int current = list->mModificationCount + (parent ? parent->GetModificationCount() : 0);
+    if (mModCount == current)
+        return false;
+    mModCount = list->mModificationCount + (parent ? parent->GetModificationCount() : 0);
+    const EA::Variant* value;
+    if (!list->GetProperty(mPropertyID, &value))
+        return false;
+    float f = *((const VariantFloatReader*)value)->Get();
+    if (mValue == f)
+        return false;
+    mValue = f;
+    return true;
 }
 
 // @ 0x0075e6d0
-int RenderStageStep(int a)
+void PropertyInfoFloat::Step(SP::cPropertyList* list)
 {
-    return a; // partial placeholder
+    const EA::Variant* value;
+    if (list->GetProperty(mPropertyID, &value)) {
+        const float* src;
+        if (value->mTypeId == EA::Variant::kTypeFloat || value->mTypeId == EA::Variant::kTypeVoid) {
+            if (value->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+                src = (const float*)value->mPointer.mpData;
+            else
+                src = value->mTypeId != 0 ? &value->mFloat : 0;
+        } else {
+            src = &gDefaultFloat;
+        }
+        mValue = *src;
+    }
+    SP::cPropertyList* mine = mpList;
+    SP::cPropertyList* parent = mine->mParent.mpObject;
+    mModCount = mine->mModificationCount + (parent ? parent->GetModificationCount() : 0);
 }
 
 // @ 0x0075e750
-void* MakeRenderSubObject(int a)
+SP::RenderJobNode* SP::RenderJobList::CreateNode(const SP::RenderJobEntry& src)
 {
-    return (void*)a; // partial placeholder
+    SP::RenderJobNode* node = (SP::RenderJobNode*)EASTL_allocator_allocate(0x40, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    if (node) {
+        SP::RenderJobEntry* entry = &node->mValue;
+        entry->mLayer = src.mLayer;
+        if (src.mLayer)
+            src.mLayer->AddRef();
+        entry->mPriority = src.mPriority;
+        entry->mID = src.mID;
+        entry->mInfo = src.mInfo;
+    }
+    return node;
 }
 
 // @ 0x0075e830
@@ -1064,15 +1241,129 @@ bool RendererImpl::InitRenderGlobals()
 
 
 // @ 0x0075e900
-int BuildRenderTree(int a)
+int RendererImpl::BuildRenderTree(char refresh, int w, int h, int budget)
 {
-    return a; // partial placeholder
+    RwDeviceParams params = g_rwDeviceParams;
+    if (w < 0)
+        w = params.mWidth;
+    if (h < 0)
+        h = params.mHeight;
+    if (budget < 0)
+        budget = params.mQuality;
+
+    int previous = g_pAppProps->GetInt(0xd77e98);
+    bool useRefresh = g_pAppProps->GetBool(0x5dd4647) || refresh != 0;
+
+    int desktop[4];
+    DeviceGetDesktopMode(desktop);
+
+    bool windowedBefore = params.mWindowed != 0;
+    if (useRefresh) {
+        if (!MergeLocalLights(budget, w, h, previous))
+            useRefresh = false;
+    } else if (windowedBefore) {
+        if (desktop[0] < w || desktop[1] < h)
+            return 0;
+    }
+
+    bool sizeChanged = params.mWidth != w || params.mHeight != h;
+    params.mWindowed = useRefresh ? 1 : 0;
+    params.mWidth = w;
+    params.mHeight = h;
+    params.mField10 = previous;
+
+    if (!mIsPerfHUDActive && budget >= 0 && params.mQuality != budget) {
+        params.mQuality = budget;
+        IMaterialManager* materials = SP_MaterialManager();
+        struct SavedSlot { int mField04, mField0c, mField10, mField14, mField18, mField1c; };
+        SavedSlot saved[0x800];
+        if (materials) {
+            materials->BeginReset();
+            for (int i = 0; i < 0x800; ++i) {
+                saved[i].mField04 = g_deviceSlots[i].mField04;
+                saved[i].mField0c = g_deviceSlots[i].mField0c;
+                saved[i].mField10 = g_deviceSlots[i].mField10;
+                saved[i].mField14 = g_deviceSlots[i].mField14;
+                saved[i].mField18 = g_deviceSlots[i].mField18;
+                saved[i].mField1c = g_deviceSlots[i].mField1c;
+            }
+        }
+        DeviceStop();
+        g_rwDeviceParams = params;
+        DeviceStartInternal(&params);
+        if (materials) {
+            for (int i = 0; i < 0x800; ++i) {
+                g_deviceSlots[i].mId = (short)i;
+                g_deviceSlots[i].mField04 = saved[i].mField04;
+                g_deviceSlots[i].mField1c = saved[i].mField1c;
+                g_deviceSlots[i].mField10 = saved[i].mField10;
+                g_deviceSlots[i].mField14 = saved[i].mField14;
+                g_deviceSlots[i].mField18 = saved[i].mField18;
+                g_deviceSlots[i].mDirtyA = 0;
+                g_deviceSlots[i].mDirtyB = 0;
+            }
+            materials->EndReset();
+        }
+    } else {
+        void* token = SchedulerLock();
+        DeviceReset(&params);
+        SchedulerUnlock(token);
+    }
+
+    mScreenW = w;
+    mScreenH = h;
+    mHasCanvas = useRefresh;
+
+    float ratio = 1.0f;
+    if (g_pAppProps) {
+        const EA::Variant* prop;
+        if (g_pAppProps->GetProperty(0x54d9bc3, &prop) && prop->mTypeId == EA::Variant::kTypeBool) {
+            const char* flag = (prop->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+                                   ? (const char*)prop->mPointer.mpData : (const char*)prop;
+            if (*flag != 0 && mHasCanvas && mAspectRatio > 0.0f)
+                ratio = mAspectRatio / ((float)mScreenW / (float)mScreenH);
+        }
+    }
+    mPixelAspectRatio = ratio;
+
+    ICanvas* canvas = (ICanvas*)SP_Canvas();
+    canvas->SetMode(useRefresh, params.mWidth, params.mHeight);
+    int top, left;
+    if (useRefresh) {
+        top = 0;
+        left = 0;
+    } else {
+        if (!windowedBefore && !sizeChanged)
+            return 0;
+        if (w < desktop[0] && h < desktop[1]) {
+            top = 0x7fffffff;
+            left = 0x7fffffff;
+        } else {
+            top = 10;
+            left = 0x28;
+        }
+    }
+    canvas->SetPlacement(top, left, w, h, useRefresh);
+    return 0;
 }
 
 // @ 0x0075eca0
-void InitShaderGlobals()
+void RendererImpl::InitShaderGlobals(int)
 {
-    // partial placeholder
+    mScreenW = g_rwDeviceParams.mWidth;
+    mScreenH = g_rwDeviceParams.mHeight;
+    ((void(__thiscall*)(RendererImpl*))(*(void***)this)[0x38 / 4])(this);
+    if (mGamma.Ready())
+        BuildPaletteTable(mGamma.mValue);
+    unsigned char hardwareShadows = (unsigned char)g_pAppProps->GetBool(0x5c9621f);
+    g_16fa3bd = hardwareShadows;
+    unsigned int mode = hardwareShadows ? 8 : 1;
+    for (int i = 0; i < 17; ++i) {
+        gSamplerStateDirty[i] |= 0x200;
+        gSamplerState[i][10] = mode;
+    }
+    g_16fa38c |= 0x80000;
+    g_16f9248 = 0;
 }
 
 // @ 0x0075ed50
@@ -1094,9 +1385,13 @@ void R13_LayerVecView::Destroy()
 
 
 // @ 0x0075ee10
-void* InitRenderNode(void* p, int a, int b)
+PropertyInfoFloat::PropertyInfoFloat(SP::cPropertyList* list, unsigned int id, float value)
+    : mValue(value), mpList(list), mPropertyID(id), mModCount(0)
 {
-    (void)a; (void)b; return p; // partial placeholder
+    if (list) {
+        list->AddRef();
+        Step(list);
+    }
 }
 
 // @ 0x0075ee90
@@ -1163,9 +1458,92 @@ void* ConstructElemArrayImpl(void* pDst, void* first, void* last, void* mem)
 
 
 // @ 0x0075f030
-bool RegisterRenderProperties()
+bool RendererImpl::Start(int width, int height, unsigned char windowed, int)
 {
-    return true; // partial placeholder
+    IAppProps* props = g_pAppProps;
+
+    // renderer tuning properties, kept in two globals
+    if (props->HasProperty(0xc8ba45aa))
+        g_renderParam0 = props->GetInt(0xc8ba45aa);
+    if (props->HasProperty(0x97541329))
+        g_renderParam1 = props->GetInt(0x97541329);
+    if (props->HasProperty(0x1d48bf8f))
+        g_renderParam0 = props->GetInt(0x1d48bf8f);
+    if (props->HasProperty(0x53c20f30))
+        g_renderParam1 = props->GetInt(0x53c20f30);
+
+    // feature flag 0xd77e97 defaults to true; when it is absent the default is written back
+    char feature97 = 1;
+    if (props->HasProperty(0xd77e97)) {
+        feature97 = props->GetBool(0xd77e97) ? 1 : 0;
+    } else {
+        EA::Variant value;
+        bool enabled = true;
+        ((VariantBoolSetter*)&value)->SetBool(enabled);
+        props->SetProperty(0xd77e97, value);
+    }
+
+    int quality = 0;
+    int extra = 0;
+    char flag9a = 0, flag9b = 0, flag9c = 0, flag9d = 0, flag9e = 0;
+    if (props->HasProperty(0xd77e99)) {
+        quality = props->GetInt(0xd77e98);
+        props->GetInt(0xd77e99);
+        flag9a = props->GetBool(0xd77e9a) ? 0 : 1;
+        flag9b = props->GetBool(0xd77e9b) ? 1 : 0;
+        flag9c = props->GetBool(0xd77e9c) ? 1 : 0;
+        flag9d = props->GetBool(0xd77e9d) ? 1 : 0;
+        flag9e = props->GetBool(0xd77e9e) ? 1 : 0;
+        extra = props->GetInt(0x5c97448);
+    }
+
+    // bring up the rw::graphics device
+    void* canvas = SP_Canvas();
+    DeviceSetCanvas(*(void**)(*(int*)canvas + 0x94));
+    DeviceGetDefaultParameters(2);
+
+    RwDeviceParams params;
+    params.mQuality = quality;
+    params.mMultisample = (flag9a == 0 ? 1 : 0) + 1;
+    params.mWidth = width;
+    params.mHeight = height;
+    params.mField10 = 0x3c;
+    params.mField14 = 0x16;
+    params.mField18 = 0x15;
+    params.mField1c = 0x4b;
+    params.mField20 = feature97;
+    params.mWindowed = windowed;
+    params.mField28 = flag9b == 0 ? 1 : 0;
+    params.mField2c = flag9c == 0 ? 1 : 0;
+    params.mField30 = flag9d == 0 ? 1 : 0;
+    params.mField34 = flag9e == 0 ? 1 : 0;
+    params.mField38 = extra;
+
+    DeviceSetCallbackA((void (*)())&DeviceLost);
+    DeviceSetCallbackB((void (*)())&DeviceRelease);
+    DeviceSetCallbackC((void (*)())&PaintSystemInit);
+
+    void* token = SchedulerLock();
+    g_rwDeviceParams = params;
+    bool started = DeviceStartInternal(&params) != 0;
+    mDeviceStarted = started;
+    SchedulerUnlock(token);
+    if (!started) {
+        DeviceShutdownD3D();
+        return false;
+    }
+
+    mScreenW = g_rwDeviceParams.mWidth;
+    mScreenH = g_rwDeviceParams.mHeight;
+    mHasCanvas = windowed != 0;
+    RenderSettings(1);
+
+    mGamma.Ready();
+    if (mGamma.mValue != 1.0f) {
+        mGamma.Ready();
+        BuildPaletteTable(mGamma.mValue);
+    }
+    return cRenderer_InitShaders();
 }
 
 // @ 0x0075f430
@@ -1219,15 +1597,61 @@ Elem* CopyForward(Elem* first, Elem* last, Elem* dest)
 }
 
 // @ 0x0075f510
-bool AddPostRenderJob(void* a, void* b, void* c)
+unsigned int RendererImpl::AddPostRenderJob(SP::cILayer* layer, int priority, const SP::cRenderJobInfo& info)
 {
-    (void)b; (void)c; return a != 0; // partial placeholder
+    SP::RenderJobEntry job;
+    job.mLayer = 0;
+    if (layer) {
+        layer->AddRef();
+        job.mLayer = (SP::cIRenderLayer*)layer;
+    }
+    job.mPriority = priority;
+    job.mID = sRenderJobId++;
+    job.mInfo = info;
+    if (info.mStartMessage)
+        info.mStartMessage->AddRef();
+    if (info.mEndMessage)
+        info.mEndMessage->AddRef();
+    {
+        ScopedRendererLock lock(&mMutex);
+        SP::RenderJobNode* node = mPostRenderJobs.CreateNode(job);
+        node->mpNext = (SP::RenderJobNode*)&mPostRenderJobs;
+        node->mpPrev = mPostRenderJobs.mpPrev;
+        mPostRenderJobs.mpPrev->mpNext = node;
+        mPostRenderJobs.mpPrev = node;
+    }
+    if (job.mLayer)
+        job.mLayer->Release();
+    return job.mID;
 }
 
 // @ 0x0075f640
-bool AddPreRenderJob(void* a, void* b, void* c)
+unsigned int RendererImpl::AddPreRenderJob(SP::cILayer* layer, int priority, const SP::cRenderJobInfo& info)
 {
-    (void)b; (void)c; return a != 0; // partial placeholder
+    SP::RenderJobEntry job;
+    job.mLayer = 0;
+    if (layer) {
+        layer->AddRef();
+        job.mLayer = (SP::cIRenderLayer*)layer;
+    }
+    job.mPriority = priority;
+    job.mID = sRenderJobId++;
+    job.mInfo = info;
+    if (info.mStartMessage)
+        info.mStartMessage->AddRef();
+    if (info.mEndMessage)
+        info.mEndMessage->AddRef();
+    {
+        ScopedRendererLock lock(&mMutex);
+        SP::RenderJobNode* node = mPreRenderJobs.CreateNode(job);
+        node->mpNext = (SP::RenderJobNode*)&mPreRenderJobs;
+        node->mpPrev = mPreRenderJobs.mpPrev;
+        mPreRenderJobs.mpPrev->mpNext = node;
+        mPreRenderJobs.mpPrev = node;
+    }
+    if (job.mLayer)
+        job.mLayer->Release();
+    return job.mID;
 }
 
 // @ 0x0075f770
@@ -1399,15 +1823,83 @@ void* RendererImpl::RenderJobListCtor()
 }
 
 // @ 0x0075fc70
-void* InsertElemN(void* self, void* pos, unsigned n, void* v)
+void SP::LayerVector::DoInsertValue(cLayerInfo* position, const cLayerInfo& value)
 {
-    (void)pos; (void)n; (void)v; return self; // partial placeholder
+    cLayerInfo* end = mpEnd;
+    if (end != mpCapacity) {
+        const cLayerInfo* source = &value;
+        if (position <= source && source < end)
+            ++source;                                  // the value moves up with the shifted elements
+        if (end)
+            ::new (end) cLayerInfo(end[-1]);
+        cLayerInfo* from = end - 1;
+        cLayerInfo* to = end;
+        while (from != position) {
+            --from;
+            --to;
+            *to = *from;
+        }
+        *position = *source;
+        mpEnd = end + 1;
+        return;
+    }
+    unsigned int size = (unsigned int)(end - mpBegin);
+    unsigned int newCapacity = size ? size * 2 : 1;
+    cLayerInfo* newData = newCapacity ? (cLayerInfo*)EASTL_allocator_allocate(newCapacity * sizeof(cLayerInfo), "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
+    cLayerInfo* out = newData;
+    for (cLayerInfo* it = mpBegin; it != position; ++it, ++out)
+        ::new (out) cLayerInfo(*it);
+    cLayerInfo* inserted = out;
+    if (inserted)
+        ::new (inserted) cLayerInfo(value);
+    ++out;
+    for (cLayerInfo* it = position; it != mpEnd; ++it, ++out)
+        ::new (out) cLayerInfo(*it);
+    for (cLayerInfo* it = mpBegin; it != mpEnd; ++it)
+        it->~cLayerInfo();
+    if (mpBegin && mpBegin != mpInlineBuffer)
+        EASTL_deallocate(mpBegin);
+    mpEnd = out;
+    mpBegin = newData;
+    mpCapacity = newData + newCapacity;
 }
 
 // @ 0x0075fe50
-void* ResizeElemArray(void* self, unsigned a, unsigned b, void* c)
+void SP::LayerVector::DoAssignFromIterator(cLayerInfo* first, cLayerInfo* last, unsigned int)
 {
-    (void)a; (void)b; (void)c; return self; // partial placeholder
+    unsigned int count = (unsigned int)(last - first);
+    if ((unsigned int)(mpCapacity - mpBegin) < count) {
+        cLayerInfo* newData = count ? (cLayerInfo*)EASTL_allocator_allocate(count * sizeof(cLayerInfo), "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        cLayerInfo* out = newData;
+        for (cLayerInfo* it = first; it != last; ++it, ++out)
+            ::new (out) cLayerInfo(*it);
+        for (cLayerInfo* it = mpBegin; it != mpEnd; ++it)
+            it->~cLayerInfo();
+        if (mpBegin && mpBegin != mpInlineBuffer)
+            EASTL_deallocate(mpBegin);
+        mpBegin = newData;
+        mpEnd = newData + count;
+        mpCapacity = newData + count;
+        return;
+    }
+    unsigned int have = (unsigned int)(mpEnd - mpBegin);
+    if (count <= have) {
+        cLayerInfo* dest = mpBegin;
+        for (cLayerInfo* it = first; it != last; ++it, ++dest)
+            *dest = *it;
+        for (cLayerInfo* it = dest; it != mpEnd; ++it)
+            it->~cLayerInfo();
+        mpEnd = dest;
+        return;
+    }
+    cLayerInfo* middle = first + have;
+    cLayerInfo* dest = mpBegin;
+    for (cLayerInfo* it = first; it != middle; ++it, ++dest)
+        *dest = *it;
+    cLayerInfo* out = mpEnd;
+    for (cLayerInfo* it = middle; it != last; ++it, ++out)
+        ::new (out) cLayerInfo(*it);
+    mpEnd = out;
 }
 
 // @ 0x0075ff50
@@ -1573,8 +2065,8 @@ void RendererImpl::Render(unsigned int flags)
         int done = 0;
         while (preJobs.mpNext != (SP::RenderJobNode*)&preJobs && done < budget) {
             SP::RenderJobEntry* job = &preJobs.mpNext->mValue;
-            ((void(__thiscall*)(void*, SP::RenderJobEntry*, cRenderStats*))0x0075e3f0)(this, job, &stats);
-            done += job->mCost;
+            ExecuteJob(job, &stats);
+            done += job->mInfo.mLength;
             preJobs.pop_front();
         }
         SP::ResetRenderPassState(mDebugData);
@@ -1602,8 +2094,8 @@ void RendererImpl::Render(unsigned int flags)
         done = 0;
         while (postJobs.mpNext != (SP::RenderJobNode*)&postJobs && done < budget) {
             SP::RenderJobEntry* job = &postJobs.mpNext->mValue;
-            ((void(__thiscall*)(void*, SP::RenderJobEntry*, cRenderStats*))0x0075e3f0)(this, job, &stats);
-            done += job->mCost;
+            ExecuteJob(job, &stats);
+            done += job->mInfo.mLength;
             postJobs.pop_front();
         }
         mDumpShaderData = false;

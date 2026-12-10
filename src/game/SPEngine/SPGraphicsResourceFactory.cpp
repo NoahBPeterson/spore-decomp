@@ -147,7 +147,7 @@ char* __cdecl BigMoveBack(char* dst, char* first, char* last, char* src);
 char* __cdecl BigMove(char* dst, char* first, char* last);
 char* __cdecl BigUninitFill(char* dst, uint32_t n, char* value);
 void __cdecl FUN_005965b0(void* out);
-void __cdecl FUN_00764ff0(void* a, void* b, void* c, void* d);
+void __cdecl FUN_00754ff0(void* out, void* first, void* last, void* dest, void* allocator);   // 0x00754ff0
 void __cdecl FUN_00757fb0(void* a, void* b, void* c);
 void __cdecl FUN_007664b0(void* a, void* b, void* c);
 void* __cdecl FUN_00765230(void* a, void* b, void* c, void* d);
@@ -1056,7 +1056,7 @@ struct VBig2 {
     void Resize(uint32_t n);
     void InsertGrow(char* pos, uint32_t n, void* value);
 };
-struct V7c { char* b; char* e; char* c; void Insert(int, char*, uint32_t, char*); };
+struct V7c { char* b; char* e; char* c; void Insert(char* pos, uint32_t n, const char* value); };   // 0x00767350
 struct JobOwner {
     uint8_t mHead[4];
     bool BuildJob(int* a, int* b, unsigned char c);
@@ -2909,19 +2909,29 @@ void VBig2::Resize(uint32_t n)
     e = e - count * 0xa0;
 }
 
+// one 0x7c-byte element of the vector
+struct Elem7c {
+    void* mAllocator;               // +0x00
+    char  mBody[0x78];              // +0x04
+    Elem7c* Assign(const Elem7c* o);   // 0x00422fd0
+};
+
 // @ 0x00767350
-void V7c::Insert(int, char* pos, uint32_t n, char* value)
+void V7c::Insert(char* pos, uint32_t n, const char* value)
 {
-    uint32_t size = (uint32_t)((e - b) / 0x7c);
-    if (size < n) {
+    Elem7c tmp;
+    if (n > (uint32_t)((c - e) / 0x7c)) {
+        uint32_t size = (uint32_t)((e - b) / 0x7c);
         uint32_t cap = size * 2;
-        if (size == 0) cap = 1;
+        if (size == 0)
+            cap = 1;
         uint32_t need = size + n;
-        if (need < cap) need = cap;
+        if (cap > need)
+            need = cap;
         char* nb = need ? (char*)EA_New(need * 0x7c, "Graphics", 0, 0, g_file, 0xd1) : 0;
         char* p = (char*)FUN_00757ee0(b, pos, nb);
         FUN_00757f70(b, pos, nb);
-        FUN_00765230(p, (void*)(size_t)n, value, b);
+        FUN_00765230(p, (void*)(size_t)n, (void*)value, b);
         char* ne = (char*)FUN_00757ee0(pos, e, p + n * 0x7c);
         FUN_00757f70(pos, e, p + n * 0x7c);
         if (b && *(int*)(b - 4) != 0)
@@ -2929,27 +2939,29 @@ void V7c::Insert(int, char* pos, uint32_t n, char* value)
         e = ne;
         b = nb;
         c = nb + need * 0x7c;
-    } else if (n) {
-        char* end = e;
-        uint32_t right = (uint32_t)((end - pos) / 0x7c);
-        if (n < right) {
-            char* edge = end - n * 0x7c;
-            char tmp[0x7c];
-            FUN_00764ff0(&tmp, edge, end, end);
-            e = end + n * 0x7c;
-            FUN_00757fb0(pos, edge, end);
-            FUN_007664b0(pos, n * 0x7c + pos, tmp);
-            FUN_0041f2d0(&tmp);
-        } else {
-            char tmp[0x7c];
-            FUN_00765230(end, (void*)(size_t)(n - right), tmp, 0);
-            e = end + (n - right) * 0x7c;
-            FUN_00764ff0(&tmp, pos, end, e);
-            e = e + right * 0x7c;
-            FUN_007664b0(pos, end, tmp);
-            FUN_0041f2d0(&tmp);
-        }
+        return;
     }
+    if (n == 0)
+        return;
+    tmp.Assign((const Elem7c*)value);
+    char* end = e;
+    uint32_t right = (uint32_t)((end - pos) / 0x7c);
+    if (n < right) {
+        char* edge = end - n * 0x7c;
+        char scratch[0x7c];
+        FUN_00754ff0(scratch, edge, end, end, tmp.mAllocator);
+        e = end + n * 0x7c;
+        FUN_00757fb0(pos, edge, end);
+        FUN_007664b0(pos, pos + n * 0x7c, &tmp);
+    } else {
+        char scratch[0x7c];
+        FUN_00765230(end, (void*)(size_t)(n - right), &tmp, tmp.mAllocator);
+        e = end + (n - right) * 0x7c;
+        FUN_00754ff0(scratch, pos, end, e, tmp.mAllocator);
+        e = e + right * 0x7c;
+        FUN_007664b0(pos, end, &tmp);
+    }
+    FUN_0041f2d0(&tmp);
 }
 
 // @ 0x00767590
@@ -3661,28 +3673,39 @@ char __fastcall Func76a300(void* self, int, int unused)
     return c;
 }
 
+// the stream object ReadResource receives: slot 4 names the resource, slots 6 and 7 hand back the
+// stream the reader should consume
+struct ResourceStreamSource {
+    struct Id { int mInstance; int mType; int mGroup; };
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual const Id* GetId();                    // +0x10
+    virtual void v14();
+    virtual EA::IO::IStream* GetStream();         // +0x18
+    virtual EA::IO::IStream* GetAlternateStream();// +0x1c
+};
+
+struct FactoryResourceReader {
+    bool ReadResource(ResourceStreamSource* source, EA::ResourceMan::Resource* res, void* key, unsigned int kind);   // 0x0076a340
+};
+
 // @ 0x0076a340
-char __fastcall ReadResource(void* self, int, void* a1, void* a2, void* a3)
+bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::ResourceMan::Resource* res, void*, unsigned int kind)
 {
-    char* o = (char*)a1;
-    void* p = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-    int t0 = *(int*)p, t1 = *(int*)((char*)p + 4), t2 = *(int*)((char*)p + 8);
-    (void)t1;
-    *(int*)(o + 8) = t0;
-    *(int*)(o + 0xc) = (int)(size_t)a3;
-    *(int*)(o + 0x10) = t2;
-    if ((size_t)a3 == 0x2f4e681c) {
-        void* q = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-        if (*(int*)((char*)q + 4) == 0x2f4e681b) {
-            void* r = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-            void* u = (void*)((int(__thiscall**)(void*, void*, void*))*(void***)self)[7](self, a1, r);
-            return FUN_007655f0b(u, a1, r);
-        }
+    char* out = (char*)res;
+    const ResourceStreamSource::Id* id = source->GetId();
+    int instance = id->mInstance;
+    int group = id->mGroup;
+    *(int*)(out + 8) = instance;
+    *(unsigned int*)(out + 0xc) = kind;
+    *(int*)(out + 0x10) = group;
+    if (kind == 0x2f4e681c && source->GetId()->mType == 0x2f4e681b) {
+        FactoryRasterHelper* helper = (FactoryRasterHelper*)this;
+        return helper->ReadResourceRasterFromArena((void*)source->GetAlternateStream(), res, (void*)source->GetId());
     }
-    void* q = (void*)((int(__thiscall**)(void*))*(void***)self)[4](self);
-    void* t = *(void**)((char*)q + 4);
-    void* u = (void*)((int(__thiscall**)(void*, void*, void**, void*))*(void***)self)[6](self, a1, &t, t);
-    return FUN_00769d80v(u, a1, &t, t);
+    int localKey[3] = { instance, kind, group };
+    int type = source->GetId()->mType;
+    return ((cGraphicsResourceFactory*)this)->ReadResourceFromStream(source->GetStream(), res,
+                                                                      *(EA::ResourceMan::Key*)localKey, type);
 }
 
 // @ 0x0076a400
