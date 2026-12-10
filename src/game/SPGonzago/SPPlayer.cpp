@@ -364,7 +364,7 @@ class  cStream;
 void* __cdecl FUN_00c79ae0(void* first, void* last, void* out);                                         // 0x00c79ae0
 void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                                         // 0x00c79b20
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
-void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
+void  __cdecl FUN_00c7ac70(void* first, void* last, const void* value);                                 // 0x00c7ac70
 void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
 void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
 void  __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);                 // 0x00bdaa40
@@ -484,6 +484,8 @@ struct cGonzagoTimer_s00c7_c0c0 {
 };
 struct cInnerVec {
     void* mpBegin; void* mpEnd; void* mpCap;
+    cInnerVec() {}
+    cInnerVec(const cInnerVec& other);                                   // 0x00c76fd0
     void  dtor();                                                        // 0x00ad92d0
 };
 struct cBanModeEntry_s00c7_c0c0 {
@@ -502,6 +504,7 @@ public:
     void* mpEnd;                             // +0x04
     void* mpCap;                             // +0x08
     void* DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value);  // 0x00c7c0c0
+    void  DoInsertValues(cBanModeEntry_s00c7_c0c0* position, uint32_t n, const cInnerVec& value);   // 0x00c7bea0 (ret 12)
     void  resize(uint32_t n);                                                  // 0x00c7c4a0
     void  FUN_00c77ab0(void* first, void* last);                               // 0x00c77ab0
     void  FUN_00c77a00(uint32_t n);                                            // 0x00c77a00
@@ -1019,7 +1022,7 @@ struct W {
   void __thiscall Run_00ba2670(void* p);
   void __thiscall Run_00ba2750();
   void __thiscall Run_00ba2ca0(void* p2);
-  char __thiscall Run_00ba2d80(void* p2);
+  static char __cdecl Run_00ba2d80(struct IRegisterHost* pParent, struct cRelationshipHashMap* pMap);   // 0x00ba2d80
   void __thiscall Run_00ba3010();
   void* __thiscall Run_00ba30c0(void* out, uint32_t* key, int);
   void* __thiscall Run_00ba31d0(void* out, void* node, void** head);
@@ -1755,9 +1758,6 @@ namespace SP {
 void FUN_00c7b790();                                // 0x00C7B790
 }
 namespace SP {
-void FUN_00c7bea0();                                // 0x00C7BEA0
-}
-namespace SP {
 void FUN_00c76f10(void* timer);                     // 0x00C76F10
 }
 namespace SP {
@@ -2106,9 +2106,42 @@ void __thiscall W::Run_00ba2ca0(void* p2)
   (*(void(__thiscall*)(void*))((*(void***)this)[0x1c / 4]))(this);
 }
 
+extern PropDesc gPropRelationshipData;   // 0x0156c208
+struct cRelationshipHashNode {
+  unsigned char pad00[0xc];
+  U32 mValue;                           // +0x0c
+  unsigned char pad10[0x20 - 0x10];
+  cRelationshipHashNode* mpNext;        // +0x20
+};
+struct cRelationshipHashMap {
+  U32 mPad00;                           // +0x00
+  cRelationshipHashNode** mpBuckets;    // +0x04
+  U32 mBucketCount;                     // +0x08
+};
 // @ 0x00ba2d80
-char __thiscall W::Run_00ba2d80(void* p2)
-{ (void)p2; return 1; }
+char __cdecl W::Run_00ba2d80(IRegisterHost* pParent, cRelationshipHashMap* pMap)
+{
+  cRelationshipHashNode** pBucket = pMap->mpBuckets;
+  cRelationshipHashNode* pNode = *pBucket;
+  if (pNode == 0) {
+    do {
+      ++pBucket;
+      pNode = *pBucket;
+    } while (pNode == 0);
+  }
+  cRelationshipHashNode* pEnd = pMap->mpBuckets[pMap->mBucketCount];
+  while (pNode != pEnd) {
+    pParent->Register(&pNode->mValue, &gPropRelationshipData, L"tRelationshipData");
+    pNode = pNode->mpNext;
+    if (pNode == 0) {
+      do {
+        ++pBucket;
+        pNode = *pBucket;
+      } while (pNode == 0);
+    }
+  }
+  return 1;
+}
 
 // @ 0x00ba2e00
 void __thiscall VecHdr::FreeNodes(void* arr, unsigned n)
@@ -4525,11 +4558,58 @@ void cPlayer_s00c7_b120::ResetWarDataWithPlayer(int otherPlayer)
 }  // namespace SP
 
 // @ 0x00c7bea0
-namespace SP {
-void FUN_00c7bea0()
+void cBanModeVec::DoInsertValues(cBanModeEntry_s00c7_c0c0* position, uint32_t n, const cInnerVec& value)
 {
+    cBanModeEntry_s00c7_c0c0* pBegin = (cBanModeEntry_s00c7_c0c0*)mpBegin;
+    cBanModeEntry_s00c7_c0c0* pEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd;
+    cBanModeEntry_s00c7_c0c0* pCap = (cBanModeEntry_s00c7_c0c0*)mpCap;
+
+    if (n <= (uint32_t)(pCap - pEnd)) {
+        if (n == 0)
+            return;
+        cInnerVec temp(value);
+        pEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd;
+        uint32_t nExtra = (uint32_t)(pEnd - position);
+        if (n < nExtra) {
+            cBanModeEntry_s00c7_c0c0* pMid = pEnd - n;
+            CSubList* pOut;
+            FUN_00c77020(&pOut, (CSubList*)pMid, (CSubList*)pEnd, (CSubList*)pEnd, (CSubList*)position);
+            mpEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd + n;
+            FUN_00c79b20(position, pMid, pEnd);
+            FUN_00c7ac70(position, position + n, &temp);
+        } else {
+            FUN_00c770d0((CSubList*)pEnd, n - nExtra, (CSubList*)&temp);
+            mpEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd + (n - nExtra);
+            CSubList* pOut;
+            FUN_00c77020(&pOut, (CSubList*)position, (CSubList*)pEnd, (CSubList*)mpEnd, (CSubList*)position);
+            mpEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd + nExtra;
+            FUN_00c7ac70(position, pEnd, &temp);
+        }
+        temp.dtor();
+        return;
+    }
+
+    uint32_t nPrevSize = (uint32_t)(pEnd - pBegin);
+    uint32_t nGrow = nPrevSize * 2;
+    if (nPrevSize == 0)
+        nGrow = 1;
+    uint32_t nNewSize = nPrevSize + n;
+    if (nGrow > nNewSize)
+        nNewSize = nGrow;
+    cBanModeEntry_s00c7_c0c0* pNewData = 0;
+    if (nNewSize != 0)
+        pNewData = (cBanModeEntry_s00c7_c0c0*)operator_new(nNewSize * 0x14, g_szSimulator_s00c7_5e70, 0, 0, g_szAllocator, 0xd1);
+    uint32_t nPrefixBytes = (uint32_t)((char*)position - (char*)pBegin);
+    cBanModeEntry_s00c7_c0c0* pNewPos = (cBanModeEntry_s00c7_c0c0*)memcpy(pNewData, pBegin, nPrefixBytes) + (position - pBegin);
+    FUN_00c770d0((CSubList*)pNewPos, n, (CSubList*)&value);
+    uint32_t nSuffixBytes = (uint32_t)((char*)mpEnd - (char*)position);
+    cBanModeEntry_s00c7_c0c0* pNewEnd = (cBanModeEntry_s00c7_c0c0*)memcpy(pNewPos + n, position, nSuffixBytes) + ((cBanModeEntry_s00c7_c0c0*)mpEnd - position);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCap = pNewData + nNewSize;
 }
-}  // namespace SP
 
 // @ 0x00c7c0c0
 void* cBanModeVec::DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value)
@@ -4649,7 +4729,7 @@ void cBanModeVec::resize(uint32_t n)
     if (size < n) {
         cInnerVec value;
         value.mpBegin = 0; value.mpEnd = 0; value.mpCap = 0;
-        FUN_00c7bea0(mpEnd, n - size, &value);
+        DoInsertValues((cBanModeEntry_s00c7_c0c0*)mpEnd, n - size, value);
         value.dtor();
         return;
     }
