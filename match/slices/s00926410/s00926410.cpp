@@ -537,14 +537,14 @@ void FreePool::Free(void* mem)
             Trim(mTrimArg);
     } else {
         uint32 offset = p->prev_size;
+        uint32 bytes = offset + size + 0x10;
+        char* base = (char*)p - offset;
         FreeChunk* link = (FreeChunk*)((char*)p + size + 8);
-        FreeChunk* nx = ((FreeChunk**)link)[0];
-        FreeChunk* pv = ((FreeChunk**)link)[1];
-        nx->bk = pv;
-        pv->fd = nx;
-        mMapBytes -= offset + 0x10 + size;
+        ((FreeChunk**)link)[0]->bk = ((FreeChunk**)link)[1];
+        ((FreeChunk**)link)[1]->fd = ((FreeChunk**)link)[0];
+        mMapBytes -= bytes;
         mMapCount -= 1;
-        VirtualFree((char*)p - offset, 0, 0x8000);
+        VirtualFree(base, 0, 0x8000);
     }
 }
 
@@ -599,7 +599,7 @@ void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
         s->fd = f;
         f->bk = s;
     }
-    uint32 index;
+    int index;
     FreeChunk* sentinel;
     FreeChunk* fd;
     FreeChunk* bk;
@@ -609,7 +609,7 @@ void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
         bk = sentinel->bk;
         fd = sentinel;
     } else {
-        index = (uint32)FUN_009267f0(size);
+        index = FUN_009267f0(size);
         sentinel = (FreeChunk*)((char*)this + index * 8 + 0x28);
         fd = sentinel;
         bk = sentinel->bk;
@@ -619,13 +619,14 @@ void FreePool::BinInsert(FreeChunk* p, uint32 size, char unlink)
                 bk = fd;
                 fd = first;
             } else {
-                while ((bk->head & 0x7ffffff8) <= size)
+                while (size < (bk->head & 0x7ffffff8))
                     bk = bk->bk;
                 fd = bk->fd;
             }
         }
     }
-    mBinMap[index >> 5] |= 1u << (index & 0x1f);
+    int bit = 1 << (index & 0x1f);
+    mBinMap[index >> 5] |= bit;
     p->fd = fd;
     p->bk = bk;
     bk->fd = p;
@@ -697,42 +698,39 @@ SegNode* FreePool::NewSegment(uint32 size, char flag)
     uint32 align = mPageSize;
     uint32 commitSize = (align - 1 + size) & ~(align - 1);
     uint32 kind = 1;
-    uint32 minReserve = commitSize;
+    size = commitSize;
     if (commitSize < mGrainSize)
-        minReserve = (mGrainSize - 1 + align) & ~(align - 1);
-    uint32 reserveSize = (minReserve + 0xffff) & 0xffff0000;
+        size = (mGrainSize - 1 + align) & ~(align - 1);
+    uint32 reserveSize = (size + 0xffff) & 0xffff0000;
+    SegNode* node = 0;
     void* lpAddress = VirtualAlloc(0, reserveSize, 0x2000, 4);
-    SegNode* node;
     if (lpAddress != 0) {
         if (commitSize < mMinSegmentSize)
             commitSize = (mMinSegmentSize - 1 + mPageSize) & ~(mPageSize - 1);
         if (reserveSize < commitSize || flag != 0)
             commitSize = reserveSize;
         node = (SegNode*)VirtualAlloc(lpAddress, commitSize, 0x1000, 4);
-        if (node != 0)
-            goto build;
     }
-    {
+    if (node == 0) {
         DWORD flAllocationType = 0x3000;
         if (mNoCommit != 0)
             flAllocationType = 0x103000;
-        node = (SegNode*)VirtualAlloc(0, minReserve, flAllocationType, 4);
+        node = (SegNode*)VirtualAlloc(0, size, flAllocationType, 4);
         if (node == 0)
             return 0;
         kind = 3;
-        reserveSize = minReserve;
-        commitSize = minReserve;
+        reserveSize = size;
+        commitSize = size;
     }
-build:
     node->mAlignedBase = ((uint32)node + 0x27) & 0xfffffff8;
-    *((unsigned char*)node + 0xd) = (unsigned char)(kind >> 1);
+    node->mFlagC = (unsigned char)((kind >> 1) & 1);
     node->mSizeB = commitSize;
     node->mSizeA = commitSize;
     bool atTop = (uint32)mSegTail != (uint32)this + 0x448;
     node->mpPrev = (SegNode*)((char*)this + 0x448);
-    *((unsigned char*)node + 0xd) = (unsigned char)atTop;
-    *((unsigned char*)node + 0xf) = (unsigned char)atTop;
-    *((unsigned char*)node + 0xe) = 1;
+    node->mFlagD = (unsigned char)atTop;
+    node->mFlagF = (unsigned char)atTop;
+    node->mFlagE = 1;
     node->mUnk10 = 0;
     node->mUnk14 = 0;
     node->mpNext = mSegHead;
@@ -780,7 +778,7 @@ void* FreePool::AllocSegment(uint32 nBytes)
             if (((uint32)p & 7) != 0) {
                 uint32 pad = 8 - ((uint32)p & 7);
                 size -= pad;
-                q = (int*)(pad + (uint32)p);
+                q = (int*)((char*)p + pad);
                 q[0] = pad;
                 q[1] = size - pad | 2;
             } else {
@@ -830,10 +828,12 @@ int FreePool::Trim(uint32 pad)
                         uint32 unit = ((mMinSegmentSize >> 1) + 0xffff) & 0xffff0000;
                         uint32 avail = csize - (pad + 0x40);
                         uint32 dwSize = unit;
-                        if (unit * 2 < avail) {
-                            dwSize += unit;
-                            while (unit * 3 < avail)
+                        uint32 limit = unit * 2;
+                        if (limit < avail) {
+                            do {
+                                limit += unit;
                                 dwSize += unit;
+                            } while (limit < avail);
                         }
                         if (dwSize < avail &&
                             VirtualFree((char*)seg + seg->mSizeA - dwSize, dwSize, 0x4000) != 0) {

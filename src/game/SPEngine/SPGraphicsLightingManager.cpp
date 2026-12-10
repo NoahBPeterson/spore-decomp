@@ -1727,9 +1727,9 @@ extern "C" __declspec(dllimport) void  __stdcall EnterCriticalSection(void*);
 extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void*);
 extern "C" void* __cdecl operator_new(unsigned, const char*, int, int, const char*, int); // 0x00f473a0
 extern "C" void* __cdecl operator_new__(void*, int, unsigned);                            // 0x011e073e
-extern "C" void* __cdecl Pool_26100(void*);          // 0x00926100
-extern "C" void* __cdecl Pool_28df0();               // 0x00928df0
-extern void* g_poolHookList;   // 0x01668ec0
+extern "C" void* __cdecl FUN_00926100(void*);          // 0x00926100
+extern "C" void* __cdecl FUN_00928df0();               // 0x00928df0
+extern void* g_1668ec0;   // 0x01668ec0
 struct CriSec {
     uint8_t pad[0x18];
     int     ref;      // +0x18
@@ -1779,7 +1779,7 @@ struct MemPool {
     static MemPool* Create(int, int, int, int, int, int);
 };
 // cuts `n` bytes off the front of `chunk` (`size` bytes) and gives the rest back: as the new top, or to the unsorted bin
-static inline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned size, unsigned n, bool isTop)
+static __forceinline void* PoolFinishChunk(MemPool* self, uint32_t* chunk, unsigned size, unsigned n, bool isTop)
 {
     if (n < size) {
         chunk[1] = n | 1;
@@ -4799,16 +4799,15 @@ void* MemPool::Alloc(unsigned n)
                 bound[3] = 9;
             } else {
                 chunk = reinterpret_cast<uint32_t*>((reinterpret_cast<uint32_t>(seg) + 0x27) & ~7u);
-                uint32_t tail = reinterpret_cast<uint32_t>(seg) + (got - reinterpret_cast<uint32_t>(chunk));
-                uint32_t tsz = tail & ~7u;
-                uint32_t tprev = tsz - 0x10;
+                uint32_t tail = (reinterpret_cast<uint32_t>(seg) - reinterpret_cast<uint32_t>(chunk) + got) | 1;
+                uint32_t tprev = ((tail & 0x7ffffff8) - 9) & ~7u;
                 seg[0] = reinterpret_cast<uint32_t>(chunk);
-                chunk[1] = (tail & 0x80000007u) | 1 | tprev;
+                chunk[1] = (tail & 0x80000007u) | tprev;
                 chunk[0] = 0;
                 *reinterpret_cast<uint32_t*>(tprev + reinterpret_cast<uint32_t>(chunk)) = tprev;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 0xc) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 8) = 8;
-                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tsz - 4) = 9;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tprev + 4) = 8;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tprev + 8) = 8;
+                *reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(chunk) + tprev + 12) = 9;
                 SetTopAndLink(chunk, 1);
                 fresh = true;
             }
@@ -4833,7 +4832,7 @@ bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
     if (mInitialized == 0) {
         mInitialized = 1;
         if (mCS == 0)
-            mCS = static_cast<CriSec*>(Pool_26100(mCSStorage));
+            mCS = static_cast<CriSec*>(FUN_00926100(mCSStorage));
         CriSec* cs = mCS;
         if (cs != 0) {
             EnterCriticalSection(cs);
@@ -4872,7 +4871,7 @@ bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
         mMaxTotal = 0x40000;
         mPageGranularity = 0x10000;
         mSavedTop = reinterpret_cast<uint32_t>(mTopChunk);
-        mAuxPtr = reinterpret_cast<uint32_t>(Pool_28df0());
+        mAuxPtr = reinterpret_cast<uint32_t>(FUN_00928df0());
         if (cs != 0) {
             cs->ref--;
             LeaveCriticalSection(cs);
@@ -4882,7 +4881,7 @@ bool MemPool::LazyInit(int a, int b, int c, int d, int e, int f)
         CreateSegment(a, static_cast<unsigned>(b), c, d, e, f);
     if (mHooked == 0) {
         mHooked = 1;
-        for (void** p = static_cast<void**>(g_poolHookList); p != 0; p = static_cast<void**>(p[2]))
+        for (void** p = static_cast<void**>(g_1668ec0); p != 0; p = static_cast<void**>(p[2]))
             reinterpret_cast<void(__cdecl*)(void*, int, void*)>(p[0])(this, 1, p[1]);
     }
     return true;

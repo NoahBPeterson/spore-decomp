@@ -303,25 +303,27 @@ bool Mutex_s0092_15c0::Init(const MutexParameters* p)
 // @ 0x009221b0
 int EA::Thread::Mutex::Lock(unsigned int const & timeout)
 {
-    if (!mMutexData.mbIntraProcess) {
+    if (mMutexData.mbIntraProcess) {
+        if (timeout == 0xffffffffu) {
+            EnterCriticalSection((CRITICAL_SECTION*)this);
+        } else if (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
+            for (;;) {
+                unsigned now = GetThreadTime();
+                if (now >= timeout) return -2;
+                unsigned one = 1;
+                ThreadSleep(&one);
+                if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
+            }
+        }
+    } else {
         unsigned t = timeout;
         if (t != 0xffffffffu && t != 0) {
             unsigned now = GetThreadTime();
-            t = (now < t) ? (t - now) : 0;
+            t = (now < timeout) ? (timeout - now) : 0;
         }
         DWORD r = WaitForSingleObject(*(HANDLE*)mMutexData.mData, t);
         if (r == 0x102) return -2;
         if (r != 0) return -1;
-    } else if (timeout == 0xffffffffu) {
-        EnterCriticalSection((CRITICAL_SECTION*)this);
-    } else if (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
-        for (;;) {
-            unsigned now = GetThreadTime();
-            if (timeout <= now) return -2;
-            unsigned one = 1;
-            ThreadSleep(&one);
-            if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
-        }
     }
     return ++mMutexData.mnLockCount;
 }

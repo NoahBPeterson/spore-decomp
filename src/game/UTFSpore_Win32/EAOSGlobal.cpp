@@ -127,35 +127,33 @@ bool EA_ReleaseOSGlobal(OSGlobalNode* p)
 // @ 0x00935b70
 bool InitOSGlobalSystem()
 {
-    if (gpOSGlobalManager != 0) {
-        _InterlockedIncrement(&gOSGlobalRefs);
-        return true;
-    }
-    char mutexName[64];
-    char value[32];
-    wsprintfA(mutexName, "SingleMgrMutex%08x", GetCurrentProcessId());
-    void* h = CreateMutexA(0, 0, mutexName);
-    if (h != 0) {
+    if (gpOSGlobalManager == 0) {
+        char mutexName[64];
+        char value[32];
+        wsprintfA(mutexName, "SingleMgrMutex%08x", GetCurrentProcessId());
+        void* h = CreateMutexA(0, 0, mutexName);
+        if (h == 0)
+            return false;
         if (WaitForSingleObject(h, 0xffffffff) != 0xffffffff) {
             unsigned long n = GetEnvironmentVariableA(mutexName, value, 0x20);
-            if (n == 0 || value[0] == 0) {
+            if (n > 0 && value[0] != 0) {
+                gpOSGlobalManager = (void*)(uint32_t)_strtoui64(value, 0, 16);
+            } else {
                 gpOSGlobalManager = CreateOSGlobalManager();
                 sprintf(value, "%I64x", (uint64_t)(uint32_t)gpOSGlobalManager);
                 SetEnvironmentVariableA(mutexName, value);
-            } else {
-                gpOSGlobalManager = (void*)(uint32_t)_strtoui64(value, 0, 16);
             }
             _InterlockedIncrement((long*)((char*)gpOSGlobalManager + 8));
             ReleaseMutex(h);
             CloseHandle(h);
         }
-        if (gpOSGlobalManager != 0) {
-            _InterlockedIncrement(&gOSGlobalRefs);
-            return true;
+        if (gpOSGlobalManager == 0) {
+            ShutdownOSGlobalSystem();
+            return false;
         }
-        ShutdownOSGlobalSystem();
     }
-    return false;
+    _InterlockedIncrement(&gOSGlobalRefs);
+    return true;
 }
 
 // @ 0x00935c80
