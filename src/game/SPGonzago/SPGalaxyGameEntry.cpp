@@ -485,14 +485,6 @@ struct DateTime {
     void Set(int v);                // 0x0092e3d0
     int  GetParameter(int p);       // 0x0092df80
 };
-struct CString20 {
-    CString20();                                        // 0x006b5060
-    CString20(u32 a, u32 b, const wchar_t* c);          // 0x006b5770
-    ~CString20();                                       // 0x006b5240
-    CString20& operator=(const CString20& other);       // 0x006b5430
-    const wchar_t* GetText();                           // 0x006b55c0
-    u8 mPad[0x14];
-};
 // ---- items of slice s00de3300 end
 
 // ---- items of slice s00de5040 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2465,30 +2457,6 @@ public:
     virtual void v15();
     virtual void PostEvent();                           // 0x58
 };
-struct cString_s00de_d5a0 {
-    uint32_t mTable;
-    uint32_t mKey;
-    uint32_t mText;
-    cString_s00de_d5a0();                                                       // 0x006b5060
-    cString_s00de_d5a0(uint32_t nTable, uint32_t nKey, const wchar_t* pText);   // 0x006b5770
-    ~cString_s00de_d5a0();                                                      // 0x006b5240
-    bool Load(uint32_t nTable, uint32_t nKey, const wchar_t* pText); // 0x006b54b0
-    const wchar_t* GetText() const;                                  // 0x006b55c0
-};
-class cString_s00df_00b0 {
-public:
-    cString_s00df_00b0();                                                       // 0x006b5060
-    cString_s00df_00b0(uint32_t nTable, uint32_t nKey, const wchar_t* pText);   // 0x006b5770
-    ~cString_s00df_00b0();                                                      // 0x006b5240
-    cString_s00df_00b0& operator=(const cString_s00df_00b0& rOther);            // 0x006b5430
-    bool Load(uint32_t nTable, uint32_t nKey, const wchar_t* pText);            // 0x006b54b0
-    const wchar_t* c_str() const;                                               // 0x006b55c0
-public:
-    uint32_t mTable;
-    uint32_t mKey;
-    uint32_t mText;
-    uint32_t mPad0C[2];
-};
 struct cLinkedObject {                      // object reached through a window's property interface
     virtual void v00();
     virtual void v04();
@@ -3307,16 +3275,6 @@ struct Hashtable_s00df_2d80 {
     unsigned   m14;              // +0x14
     unsigned   m18;              // +0x18
     unsigned*  LookupOrInsert(const void* key);  // 0x00de7630
-};
-class cString {
-public:
-    cString();                                             // 0x006b5060
-    cString(unsigned table, unsigned instance, const wchar_t* def); // 0x006b5770
-    cString& operator=(const cString& rhs);                // 0x006b5430
-    ~cString();                                            // 0x006b5240
-    const wchar_t* GetText();                              // 0x006b55c0
-private:
-    unsigned mData[7];
 };
 struct tNewGameFlow {
     char      pad00[0x20];       // +0x00..+0x1f
@@ -7241,13 +7199,6 @@ struct string16 {
     string16 substr(unsigned int position, unsigned int n) const;         // 0x00453d20
     string16& operator=(const string16& x);                               // 0x0057cb60
 };
-struct cString_s00de_8ad0 {
-    uint32_t mData[4];
-    cString_s00de_8ad0();                                                            // 0x006b5060
-    ~cString_s00de_8ad0();                                                           // 0x006b5240
-    void Load(uint32_t tableID, uint32_t instanceID, const char16* pDefault);  // 0x006b54b0
-    const char16* GetText();                                              // 0x006b55c0
-};
 class IHandlerForward {
 public:
 virtual void _v00();
@@ -7716,9 +7667,9 @@ bool cSPEditorUI::DoMessage(uint32_t messageID, void* pMessage)
         case 3: textID = 0x5ee1398; break;
         case 4: textID = 0x5f7a60e; break;
         }
-        cString_s00de_8ad0 text;
+        SP::cString text;
         text.Load(0xd7f9d626, textID, L"*error message*");
-        TextDisplayHost()->GetTextDisplay()->ShowText(text.GetText(), 0);
+        TextDisplayHost()->GetTextDisplay()->ShowText(text.c_str(), 0);
         mDialogState = 6;
         CalloutMessageBox(&gCalloutTarget, &kCalloutError);
         return true;
@@ -10796,25 +10747,25 @@ void __cdecl FUN_00de3fa0(void* out, u32 sel);  // 0x00de3fa0 (declaration-only 
 // @ 0x00de3fa0
 EaString16* __cdecl FUN_00de3fa0(EaString16* out, u32 sel)
 {
-    CString20 str;
+    SP::cString str;
     switch (sel) {
     case 0:
-        str = CString20(0x2b7a0311, 0x5b08702, 0);
+        str = SP::cString(0x2b7a0311, 0x5b08702, 0);
         break;
     case 1:
-        str = CString20(0x2b7a0311, 0x5b08703, 0);
+        str = SP::cString(0x2b7a0311, 0x5b08703, 0);
         break;
     case 2:
-        str = CString20(0x2b7a0311, 0x5b08704, 0);
+        str = SP::cString(0x2b7a0311, 0x5b08704, 0);
         break;
     case 4:
-        str = CString20(0x2b7a0311, 0x5b08705, 0);
+        str = SP::cString(0x2b7a0311, 0x5b08705, 0);
         break;
     case 5:
-        str = CString20(0x2b7a0311, 0x5b08706, 0);
+        str = SP::cString(0x2b7a0311, 0x5b08706, 0);
         break;
     }
-    const wchar_t* text = str.GetText();
+    const wchar_t* text = str.c_str();
     out->mpBegin = 0;
     out->mpEnd = 0;
     out->mpCap = 0;
@@ -13651,10 +13602,10 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
 
     pMenu->Reset();
 
-    cString_s00de_d5a0 title(0x2b7a0311, 0x5b08761, 0);
+    SP::cString title(0x2b7a0311, 0x5b08761, 0);
 
     MenuTextKey key1 = { 0xa10d844a, 0x510a95b, 0x40464100 };
-    void* pFirst = pMenu->AddMenuItem3((uint32_t)&key1, 0, (uint32_t)title.GetText(), false);
+    void* pFirst = pMenu->AddMenuItem3((uint32_t)&key1, 0, (uint32_t)title.c_str(), false);
 
     EditorMenuSource* pSource = (EditorMenuSource*)FUN_0067cb30();
     int32_t nItems = (int32_t)(pSource->mpItemsCC - pSource->mpItemsC8);
@@ -13676,14 +13627,14 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
         for (int32_t i = 0; i < nItems; ++i) {
             EditorMenuItem* pItem = &pSource->mpItemsB4[i];
             if (pItem->mKind == 7) {
-                cString_s00de_d5a0 name;
+                SP::cString name;
                 name.Load(0x21671745, 0x10002, L"My Creations");
                 MenuTextKey key;
                 key.mTable = 0xa10d844a;
                 key.mKey = 0x510a95b;
                 key.mPage = 0x40464100;
-                pMenu->AddMenuItem3((uint32_t)&key, 0, (uint32_t)name.GetText(), false);
-                name.~cString_s00de_d5a0();
+                pMenu->AddMenuItem3((uint32_t)&key, 0, (uint32_t)name.c_str(), false);
+                name.~cString();
             } else {
                 MenuTextKey key;
                 key.mTable = 0xa10d844a;
@@ -13699,7 +13650,7 @@ bool cGalaxyGameEntryUIStateMachine_s00de_d5a0::PopulateContextMenu()
     void* pBox = AddBoundingBoxEx((uint8_t*)pMenu + 4, 1, 1);
     FUN_0080d710(pBox);
 
-    title.~cString_s00de_d5a0();
+    title.~cString();
     return true;
 }
 
@@ -13887,9 +13838,9 @@ void cGalaxyGameEntryUIStateMachine_s00de_d5a0::PickStarForEditorToGameFlow(uint
     if (pText) {
         uint32_t nTable = bToggled ? ids.mId3 : 0x2b7a0311;
         uint32_t nKey = bToggled ? ids.mId0 : ids.mId2;
-        cString_s00df_00b0 text(nTable, nKey, 0);
+        SP::cString text(nTable, nKey, 0);
         pText->SetText(text.c_str());
-        text.~cString_s00df_00b0();
+        text.~cString();
     }
 }
 
@@ -14690,7 +14641,7 @@ namespace SP {
 void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SetStateSummaryText(
     int32_t nField, uint32_t nKey, const wchar_t* pText)
 {
-    cString text(0x2b7a0311, nKey, 0);
+    SP::cString text(0x2b7a0311, nKey, 0);
     ((SummaryTextServices*)FUN_0067de40())->Slot20()->Slot34(pText, 0);
 
     NameString_s00df_fc80 detokenized;
@@ -14713,17 +14664,17 @@ void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::SelectTheme()
 namespace SP {
 void __thiscall cGalaxyGameEntryUIStateMachine_s00de_f400::FillComboBoxes()
 {
-    cString_s00df_00b0 text;
+    SP::cString text;
     int nKind = *(int*)(*(int*)((char*)this + 0x628) + 0xa0);
     switch (nKind) {
     case 0:
-        text = cString_s00df_00b0(0x2b7a0311, 0x5b08772, 0);
+        text = SP::cString(0x2b7a0311, 0x5b08772, 0);
         break;
     case 1:
-        text = cString_s00df_00b0(0x2b7a0311, 0x5b08773, 0);
+        text = SP::cString(0x2b7a0311, 0x5b08773, 0);
         break;
     case 2:
-        text = cString_s00df_00b0(0x2b7a0311, 0x5b08774, 0);
+        text = SP::cString(0x2b7a0311, 0x5b08774, 0);
         break;
     }
 
@@ -15348,21 +15299,21 @@ void StateMachine::SetLevel(int level)
     if (w != 0)
         w->Slot7C(1, 0);
 
-    cString summary;
+    SP::cString summary;
 
     tNewGameFlow* flow = &this->mFlow[level];
     if (!HashHasKey(&flow->mMap20, 8) && !HashHasKey(&flow->mMap20, 3))
         this->PickRandomCreature();
 
     switch (level) {
-    case 0: summary = cString(0x2b7a0311, 0x5b08702, 0); this->ShowSkin(0x5b218d1); break;
-    case 1: summary = cString(0x2b7a0311, 0x5b08703, 0); this->ShowSkin(0x5b218c9); break;
-    case 2: summary = cString(0x2b7a0311, 0x5b08704, 0); this->ShowSkin(0x5adf8e2); break;
-    case 4: summary = cString(0x2b7a0311, 0x5b08705, 0); this->ShowSkin(0x5b8a143); break;
-    case 5: summary = cString(0x2b7a0311, 0x5b08706, 0); this->ShowSkin(0x5b218d9); break;
+    case 0: summary = SP::cString(0x2b7a0311, 0x5b08702, 0); this->ShowSkin(0x5b218d1); break;
+    case 1: summary = SP::cString(0x2b7a0311, 0x5b08703, 0); this->ShowSkin(0x5b218c9); break;
+    case 2: summary = SP::cString(0x2b7a0311, 0x5b08704, 0); this->ShowSkin(0x5adf8e2); break;
+    case 4: summary = SP::cString(0x2b7a0311, 0x5b08705, 0); this->ShowSkin(0x5b8a143); break;
+    case 5: summary = SP::cString(0x2b7a0311, 0x5b08706, 0); this->ShowSkin(0x5b218d9); break;
     }
 
-    this->SetStateSummaryText(1, 0x5b08739, summary.GetText());
+    this->SetStateSummaryText(1, 0x5b08739, summary.c_str());
     this->SelectNextState();
 
     this->mLayout.FindWindowByID(0x5af2b91, 1);
@@ -15381,9 +15332,9 @@ void StateMachine::SetLevel(int level)
     for (unsigned i = 0; i < count; i += 2) {
         unsigned* e = begin + i;
         IWindow_s00df_2d80* lw = this->mLayout.FindWindowByID(e[0], 1);
-        cString text(0x2b7a0311, e[1], 0);
+        SP::cString text(0x2b7a0311, e[1], 0);
         if (lw != 0)
-            lw->Slot80(text.GetText());
+            lw->Slot80(text.c_str());
     }
 
     this->ResetAssetButtons(1, 1, 1);
