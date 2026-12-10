@@ -526,7 +526,7 @@ struct cAbilityData : Simulator::cCreatureAbilityBase {
     void Init();                // 0x00508400
 };
 
-// @ 0x00507380 ??0cAbilityData
+// @ 0x00507380 ??0cAbilityData@@QAE@XZ
 cAbilityData::cAbilityData()
     : mCount(0)
 {

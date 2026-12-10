@@ -1,0 +1,2 @@
+006731e0 8 regalloc: retail keeps first in ebp and last on the stack; mine the reverse; same calls and branches
+00673570 8 regalloc: same residual as 0x006731e0 (cAction elements)

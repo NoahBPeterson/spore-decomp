@@ -232,7 +232,7 @@ struct Key8 {
     __forceinline Key8(const Key8& other) : value(other.value) {}
 };
 
-// @ 0x0041CD60
+// @ 0x0041CD60 ??A?$HashMap@UKey8@@UVirtualRefPtr@@@@QAEAAUVirtualRefPtr@@ABUKey8@@@Z
 template struct HashMap<Key8, VirtualRefPtr>;
 // @ 0x0041CE60 ??A?$HashMap@UKey8@@H@@QAEAAHABUKey8@@@Z
 template struct HashMap<Key8, int>;
@@ -255,9 +255,9 @@ struct ThreadedPtr {
     ~ThreadedPtr() { if (mp) mp->Release(); }
 };
 
-// @ 0x0041D1F0
+// @ 0x0041D1F0 ??A?$HashMap@UThreadedPtr@@H@@QAEAAHABUThreadedPtr@@@Z
 template struct HashMap<ThreadedPtr, int>;
-// @ 0x0041D2C0
+// @ 0x0041D2C0 ??A?$HashMap@IM@@QAEAAMABI@Z
 template struct HashMap<uint32_t, float>;
 
 // ---- fixed buffers with an extra flag word -------------------------------------------------

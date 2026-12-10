@@ -543,10 +543,10 @@ bool WriteTypedValue(IXmlWriter* writer, const char* name, const T& value, const
 // ---------------------------------------------------------------------------------------------
 namespace SP {
 // NM 0x00595320: same template as s0057bfb0 0x0057C770: short-circuit chain/stack slots differ
-// @ 0x00595320 ??$WriteTypedValue@_N
+// @ 0x00595320 ??$WriteTypedValue@_N@SP@@YA_NPAVIXmlWriter@0@PBDAB_NPB_W@Z
 template bool WriteTypedValue<bool>(IXmlWriter*, const char*, const bool&, const wchar_t*);
 // NM 0x005954f0: same template as s0057bfb0 0x0057C770: short-circuit chain/stack slots differ
-// @ 0x005954f0 ??$WriteTypedValue@_J
+// @ 0x005954f0 ??$WriteTypedValue@_J@SP@@YA_NPAVIXmlWriter@0@PBDAB_JPB_W@Z
 template bool WriteTypedValue<__int64>(IXmlWriter*, const char*, const __int64&, const wchar_t*);
 } // namespace SP
 
@@ -609,7 +609,7 @@ void fixed_vector_base<T>::DoInsertValue(T* position, const T& value)
 } // namespace eastl
 
 // NM 0x00595870: copy_backward/GetNewCapacity codegen differs (original spills new capacity to the stack)
-// @ 0x00595870 ?DoInsertValue@?$fixed_vector_base@_K
+// @ 0x00595870 ?DoInsertValue@?$fixed_vector_base@_K@eastl@@QAEXPA_KAB_K@Z
 template void eastl::fixed_vector_base<uint64_t>::DoInsertValue(uint64_t*, const uint64_t&);
 // @ 0x005962b0 ?clear@?$fixed_vector_base@_K
 template void eastl::fixed_vector_base<uint64_t>::clear();
@@ -786,13 +786,13 @@ fixed_hash_map_storage<kNodeSize, kNodeCount, kBucketCount, kPoolOffset>::fixed_
 }
 
 // PARTIAL 0x00595c60: fixed_hash_map ctor modelled with a stub base constructor (argument list approximate)
-// @ 0x00595c60 ??0?$fixed_hash_map_storage@$0DA@$0BAA@$0BAB@
+// @ 0x00595c60 ??0?$fixed_hash_map_storage@$0DA@$0BAA@$0BAB@$0EDM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0x30, 0x100, 0x101, 0x43c>;
 // PARTIAL 0x00595dd0: fixed_hash_map ctor modelled with a stub base constructor (argument list approximate)
-// @ 0x00595dd0 ??0?$fixed_hash_map_storage@$0BI@$0BAA@$0BAB@
+// @ 0x00595dd0 ??0?$fixed_hash_map_storage@$0BI@$0BAA@$0BAB@$0EDM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0x18, 0x100, 0x101, 0x43c>;
 // PARTIAL 0x00595f20: fixed_hash_map ctor modelled with a stub base constructor (argument list approximate)
-// @ 0x00595f20 ??0?$fixed_hash_map_storage@$0BI@$0EA@$0EB@
+// @ 0x00595f20 ??0?$fixed_hash_map_storage@$0BI@$0EA@$0EB@$0BDM@@SP@@QAE@II@Z
 template struct fixed_hash_map_storage<0x18, 0x40, 0x41, 0x13c>;
 // PARTIAL 0x00596060: fixed_hash_map ctor modelled with a stub base constructor (argument list approximate)
 // @ 0x00596060 ??0?$fixed_hash_map_storage@$0M@$07$08@

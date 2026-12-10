@@ -1,0 +1,1 @@
+00511810 4 frame: the two result temporaries swap slots (-4 / -8); behaviour identical

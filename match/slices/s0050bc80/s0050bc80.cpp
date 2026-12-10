@@ -22,7 +22,7 @@ void* __fastcall ToggleSwap(SwapObj* s)
     return &s->f58;
 }
 
-// @ 0x0050bd10  (advance a value, clamp against a sibling's extent)
+// (superseded by s0050bd10) 0x0050bd10  (advance a value, clamp against a sibling's extent)
 void __fastcall Advance(int self, int peer, float amount)
 {
     *(float*)(self + 0x58) = *(float*)(self + 0x58) + amount;
@@ -55,7 +55,7 @@ struct PeerVec {
 };
 
 // ---------------------------------------------------------------------------
-// @ 0x0050bd10  (append peer, advance value, clamp against the peer extent)
+// (superseded by s0050bd10) 0x0050bd10  (append peer, advance value, clamp against the peer extent)
 // ---------------------------------------------------------------------------
 void __fastcall Advance(char* self, int unused, int peer, float amount)
 {
