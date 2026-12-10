@@ -8,12 +8,6 @@
 #include <new>
 #include "sse_helpers.h"
 
-extern const float g_1471064;   // 0x01471064  0.5f
-extern const float g_1485720;   // 0x01485720  1.0f
-extern const float g_13f2100;   // 0x013f2100  255.0f
-extern const float g_13f26dc;   // 0x013f26dc  1/3
-extern const float g_140e87c;   // 0x0140e87c  2/3
-
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  FUN_00951330(void*);              // MultiHeapObject::operator_delete
 extern char g_vtblImageDrawable;
@@ -113,8 +107,8 @@ static __forceinline void DrawTiling(Cr::ImageDrawable* d, Cr::Target2D* t, cons
 {
     if (d->mnTiling == 2) {
         float inner[4]; float uv[4];
-        inner[0] = g_13f26dc; inner[1] = g_13f26dc; inner[2] = g_140e87c; inner[3] = g_140e87c;
-        uv[0] = 0.0f; uv[1] = 0.0f; uv[2] = g_1485720; uv[3] = g_1485720;
+        inner[0] = (1.0f / 3.0f); inner[1] = (1.0f / 3.0f); inner[2] = (2.0f / 3.0f); inner[3] = (2.0f / 3.0f);
+        uv[0] = 0.0f; uv[1] = 0.0f; uv[2] = 1.0f; uv[3] = 1.0f;
         DrawImage9Slice(t, dst, uv, d->mpImage, inner, d->mfScale, d->mfScale);
     } else if (d->mnTiling == 1) {
         DrawImageTiled(t, dst, d->mpImage, d->mfScale, d->mfScale, 0.0f, 0.0f);
@@ -170,7 +164,7 @@ void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* r
         switch (mnAlignmentH) {
         case 1: break;
         case 2: r[0] = r[2] - w; break;
-        case 3: r[0] = ((r[2] - r[0]) - w) * g_1471064 + r[0]; break;
+        case 3: r[0] = ((r[2] - r[0]) - w) * 0.5f + r[0]; break;
         }
         r[2] = r[0] + w;
     }
@@ -179,7 +173,7 @@ void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* r
         switch (mnAlignmentV) {
         case 1: break;
         case 2: r[1] = r[3] - h; break;
-        case 3: r[1] = ((r[3] - rc[1]) - h) * g_1471064 + rc[1]; break;
+        case 3: r[1] = ((r[3] - rc[1]) - h) * 0.5f + rc[1]; break;
         }
         r[3] = r[1] + h;
     }
@@ -187,28 +181,28 @@ void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* r
     Cr::cDropShadowDescriptor::CopyWithQualityAdjustment(&sh, &mDropShadow, 0);
     float sx = sh.mSizeX, sy = sh.mSizeY;
     float loY = -sy, loX = -sx;
-    float cy = (loY + sy) * g_1471064;
-    float cx = (loX + sx) * g_1471064;
-    float norm = ((sy - cy) * (sy - cy) + (sx - cx) * (sx - cx)) + g_1485720;
+    float cy = (loY + sy) * 0.5f;
+    float cx = (loX + sx) * 0.5f;
+    float norm = ((sy - cy) * (sy - cy) + (sx - cx) * (sx - cx)) + 1.0f;
     unsigned int rgb = sh.mColor & 0xffffff;
-    float R = sqrt(sy * sy + sx * sx) + g_1485720;
+    float R = sqrt(sy * sy + sx * sx) + 1.0f;
     float ex[4];
     ex[0] = (rc[0] - R) - sh.mOffsetX;
     ex[1] = (rc[1] - R) - sh.mOffsetY;
     ex[2] = (rc[2] + R) + sh.mOffsetX;
     ex[3] = (rc[3] + R) + sh.mOffsetY;
-    for (float i = loX; sx >= i; i += g_1485720) {
+    for (float i = loX; sx >= i; i += 1.0f) {
         if (sy >= loY) {
             float dx = floor(i + sh.mOffsetX);
-            for (float j = loY; sy >= j; j += g_1485720) {
+            for (float j = loY; sy >= j; j += 1.0f) {
                 float dy = floor(j + sh.mOffsetY);
                 if (dx != 0.0f || dy != 0.0f) {
                     float d[4];
                     d[0] = rc[0] + dx; d[1] = rc[1] + dy; d[2] = rc[2] + dx; d[3] = rc[3] + dy;
-                    float a = (sh.mSaturation / R) * (g_1485720 - ((i - cx) * (i - cx) + (j - cy) * (j - cy)) / norm) + sh.mSmoothness;
+                    float a = (sh.mSaturation / R) * (1.0f - ((i - cx) * (i - cx) + (j - cy) * (j - cy)) / norm) + sh.mSmoothness;
                     if (0.0f > a) a = 0.0f;
-                    else if (a > g_1485720) a = g_1485720;
-                    unsigned int ai = (unsigned int)X87RoundToInt64(a * g_13f2100);
+                    else if (a > 1.0f) a = 1.0f;
+                    unsigned int ai = (unsigned int)X87RoundToInt64(a * 255.0f);
                     t->SetColor((ai << 24) + rgb);
                     DrawTiling(this, t, d, ex);
                 }
