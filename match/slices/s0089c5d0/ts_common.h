@@ -212,6 +212,12 @@ struct AIVec : public eastl::vector<AnalysisInfo, EA::Allocator::EASTLCoreAlloca
 struct SchedVec : public eastl::vector<Typesetter::Item, EA::Allocator::EASTLCoreAllocator> {
     Typesetter::Item* erase(Typesetter::Item* first, Typesetter::Item* last);   // 0x00fea240
 };
+struct U32Vec : public eastl::vector<unsigned int, EA::Allocator::EASTLCoreAllocator> {
+    void resize(unsigned n);                                        // 0x00887240
+};
+struct GLIVec : public eastl::vector<GlyphLayoutInfo, EA::Allocator::EASTLCoreAllocator> {
+    void resize(unsigned n);                                        // 0x0089bdb0
+};
 struct StyleVec : public eastl::fixed_vector<const TextStyle*, 8, 1> {
     void resize(unsigned n);                                        // 0x0089cb60
 };
