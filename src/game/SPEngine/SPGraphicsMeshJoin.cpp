@@ -3554,7 +3554,7 @@ void SP::cMeshClusterer::Cluster(SP::cMeshData* meshData, float maxError)
     SP::cClusterInfo* last = mClusterInfo.mpEnd;
     SP::cClusterInfo* dest = FUN_00722a80(last, last, first);
     ((ClusterVec*)&mClusterInfo)->FUN_00721810(dest, mClusterInfo.mpEnd);
-    mClusterInfo.mpEnd += first - last;
+    mClusterInfo.mpEnd -= last - first;
     mNumClusterElements = 0;
     SP::cEltArrayRefT<unsigned int> noIndices;
     ((EltRefAssignView*)&mClusterIndices)->FUN_00424f70(&noIndices);
