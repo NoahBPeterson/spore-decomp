@@ -17072,12 +17072,12 @@ void cGalaxyGameEntryImpl_s00df_6db0::SetDisplayedEntry(cGalaxyGameEntry* pEntry
 }
 
 // @ 0x00df7ce0
-void __cdecl FUN_00df7ce0()
+void cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first, int count)   // ret 8; body not yet reconstructed
 {
 }
 
 // @ 0x00df7f60
-void __cdecl GetSavedGames()
+void cGalaxyGameEntryScreen_s00df_8730::LoadSavedGames(cGameInfo_s00df_8730* first, int count)  // ret 8; body not yet reconstructed
 {
 }
 
