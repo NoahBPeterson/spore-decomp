@@ -25,7 +25,6 @@ using SP::cCombatant;
 
 // unnamed retail callees and globals (address in the comment)
 extern int* FUN_00bca2c0(void);                                                  // 0x00bca2c0
-extern void FUN_00bcb3d0(void);                                                  // 0x00bcb3d0
 extern void FUN_00bc86e0(double dTime, void* pTree, void* pArg, void* pBlocks,
                          void* pFree, int iAlign);                               // 0x00bc86e0
 extern void* GameTimeManager(void);                                              // 0x00b31670
@@ -190,10 +189,13 @@ struct cBehaviorTreeData {
     uint32_t mMemoryBlocks;         // +0x04
     uint32_t mpFreeFunction;        // +0x08
     int32_t  mAllocatorFlags;       // +0x0c
+    void Reset();                   // 0x00bcb3d0 cVarListEditor::Reset
 };
 struct cTribePlanner {
-    cBehaviorTreeData* mpBehaviorTreeData;   // +0x00
-    void*    mpAuxObject;                    // +0x04
+    char     mPad00[0x10];
+    cBehaviorTreeData* mpBehaviorTreeData;   // +0x10
+    char     mPad14[0x60];
+    void*    mpAuxObject;                    // +0x74
 };
 struct FrameContext {
     void*    mpOwner;               // +0x00
@@ -229,16 +231,12 @@ struct Vec3 {
     float y;    // +0x04
     float z;    // +0x08
 };
-extern void FUN_00bc97f0(int iA, uint32_t uFlags, float fRange, int iB);         // 0x00bc97f0
 extern void FUN_00ce0bf0(uint32_t* pResult, const void* pSource);                // 0x00ce0bf0
 extern void FUN_00ce0c50(uint32_t* pResult, uint32_t* pValue, uint32_t uFlags);  // 0x00ce0c50
 extern void AssignVariantUInt(Variant* pVariant, uint32_t uValue);               // Variant::operator=
-extern void GetOrderPosition(void* pOrder, Vec3* pPosition);                     // +0x120 vtable +0x2c
+extern float g_1477fc0;                                                          // 0x01477fc0 (300.0f)
 extern bool GetPropertyAsUint32Array(cPropertyList* pList, uint32_t uPropertyId,
                                      uint32_t** ppArray, int* piCount);          // property helper
-extern void* EventLog(uint32_t uId, uint32_t uSubId, void* pPos, int iA, int iB, int iC);
-extern void PostFeedbackEvent(void* pLog, uint32_t uId, uint32_t uSubId, void* pPos,
-                              int iA, int iB, int iC);
 extern void Start3dSoundByName(uint32_t uName, int iHandle, float x, float y, float z);
 PlanTableEntry* FUN_00ce0e60(PlanTable* pTable, uint32_t uPlanId, uint32_t uIndex);
 static bool ReadVariant(cPropertyList* pList, uint32_t uPropertyId, Variant** ppValue)
@@ -380,9 +378,14 @@ struct cAgentOrder;
 struct cCreature;
 struct cTribe;
 struct cTribePlanData_s00ce_1390;
+struct cStimuliQueue {
+    void PlayEx(int iA, uint32_t uFlags, float fRange, void* pTarget);   // 0x00bc97f0 Stimuli::Add
+};
 struct cAgentOrderManager {
     cAgentOrder* FirstPending();                    // 0x00bca2c0
-    char mPad[0x1cc];
+    char mPad00[8];
+    cStimuliQueue mStimuli;                         // +0x08
+    char mPad[0x1cc - 9];
     unsigned mFlags1CC;                             // +0x1cc
 };
 #pragma pack(push, 1)
@@ -399,6 +402,7 @@ struct cAgentOrder {
 struct WorkerList_s00ce_1390 {
     cCreature** mpBegin;                            // +0x00
     cCreature** mpEnd;                              // +0x04
+    void erase(cCreature** pFirst, cCreature** pLast);   // 0x00e25bd0
 };
 struct cTribePlanData_s00ce_1390 {
     int mPad0;
@@ -461,6 +465,8 @@ struct cCreature {
     }
 };
 struct cTribe {
+    char mPad00[0x120];
+    IGetPos mPos120;                                // +0x120
     IGetId* AsGetId() { return (IGetId*)this; }
     float GetRadius() { return ((IGetRadius*)this)->GetRadius(); }
     Vector3* GetClosestWater();                     // 0x00c8fe20
@@ -472,7 +478,7 @@ struct cRelationshipManager {
 };
 cRelationshipManager* RelationshipManager();        // 0x00b3d2c0
 struct cEventLog {
-    int PostFeedbackEvent(unsigned a, unsigned b, int c, int d, int e, int f);   // 0x00dd8640
+    int PostFeedbackEvent(unsigned a, unsigned b, const void* pPos, int d, int e, int f);   // 0x00dd8640
 };
 cEventLog* EventLog();                              // 0x00b3d3e0
 extern RandomLinearCongruential g_random;           // 0x01601760
@@ -1329,7 +1335,7 @@ void Shutdown(cTribePlanner* pThis)
                     (*(void (__thiscall**)(void*))(*(int*)ctx.mpRef + 4)) (ctx.mpRef);
             }
         }
-        FUN_00bcb3d0();
+        pThis->mpBehaviorTreeData->Reset();
         pThis->mpBehaviorTreeData = 0;
     }
 
@@ -1542,12 +1548,12 @@ bool FUN_00ce10c0(cTribePlannerContext* pContext, int iUnused1, int iUnused2, in
     pOut[1] = uState;
     *(float*)&pOut[2] = 0.0f;
 
-    cTribePlanData* pData = ((GetPlanDataThunk)(RawGetPlanDataFn)FUN_00ce0e60)(pContext->mpTribePlanner, uId, uState);
+    cTribePlanData_s00ce_1390* pData = pContext->mpTribePlanner->GetPlanData(uId, uState);
     if (!pData)
         return false;
 
-    FUN_00e25bd0(&pData->mWorkers, pData->mWorkers.mpBegin, pData->mWorkers.mpEnd);
     ((PlanTimerThunk)FUN_00ce0ff0)(pContext, uId, uState, 4, pContext->mpTarget);
+    pData->mWorkers.erase(pData->mWorkers.mpBegin, pData->mWorkers.mpEnd);
     return true;
 }
 
@@ -1570,47 +1576,45 @@ bool FUN_00ce1130(cTribePlannerContext* pContext, int iUnused1, int iUnused2, in
 }
 
 // @ 0x00ce1190
-bool PLANNER_RAIDING_Activate(cTribePlanner* pPlanner, int iUnused1, int iUnused2, int iUnused3, uint32_t* pOut)
+bool PLANNER_RAIDING_Activate(cTribePlannerContext* pContext, int iUnused1, int iUnused2, int iUnused3, uint32_t* pOut)
 {
     pOut[0] = 0xffffffffu;
     pOut[1] = 0xffffffffu;
 
-    cOrderObject* pOrder = (cOrderObject*)FUN_00bca2c0();
+    cAgentOrder* pOrder = pContext->mpTribePlanner->mpOrderManager->FirstPending();
     if (!pOrder)
         return false;
 
-    uint32_t uPlanId = *(uint32_t*)pOrder;
-    pOut[0] = uPlanId;
-    uint32_t uTargetId = (uint32_t)VariantInt(&pOrder->mTargetVariant);
+    pOut[0] = pOrder->mType;
+    uint32_t uTargetId = *pOrder->mParam.GetUInt();
     pOut[1] = uTargetId;
 
-    PlanTable* pTable = (PlanTable*)pPlanner->mpAuxObject;
-    cTribePlanData* pData = (cTribePlanData*)FUN_00ce0e60(pTable, uPlanId, uTargetId);
+    cTribePlanData_s00ce_1390* pData = pContext->mpTribePlanner->GetPlanData(pOrder->mType, uTargetId);
     if (!pData)
         return false;
 
     if (pData->mState != 4) {
-        int** ppIter = (int**)&pData->mWorkers.mpBegin;
-        int** ppEnd = (int**)&pData->mWorkers.mpEnd;
-        if (ppIter != ppEnd) {
-            if (!FUN_00cdfea0((cCitizen*)*ppIter))
-                FUN_00cdff70((int***)&pData->mWorkers.mpBegin);
-            while (pData->mWorkers.mpBegin != pData->mWorkers.mpEnd) {
-                FUN_00bc97f0(0, 0x1000000, 0x43960000, ((int*)pOrder)[10]);
-                FUN_00cdff70((int***)&pData->mWorkers.mpBegin);
-            }
+        WorkerIter it(&pData->mWorkers);
+        if (it.mCur != it.mEnd && !it.mFilter.Pass(*it.mCur))
+            it.Advance();
+        while (it.mCur != it.mEnd) {
+            (*it.mCur)->mpOrderManager->mStimuli.PlayEx(0, 0x1000000, g_1477fc0, pOrder->mpTarget);
+            it.Advance();
         }
     }
 
     pData->mState = 4;
-    AssignVariantUInt(&pOrder->mTargetVariant, 4);
-    pOut[2] = 0;
+    int four = 4;
+    pOrder->mOption.SetInt(&four);
+    *(float*)&pOut[2] = 0.0f;
 
+    Vector3* pPos = pContext->mpTribe->mPos120.GetPosition();
     Vec3 position;
-    GetOrderPosition(pPlanner->mpAuxObject, &position);
+    position.x = pPos->x;
+    position.y = pPos->y;
+    position.z = pPos->z;
 
-    void* pLog = EventLog(0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
-    PostFeedbackEvent(pLog, 0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
+    EventLog()->PostFeedbackEvent(0x166b09f6, 0x182cd6ce, &position, 0, 1, 0);
 
     void* pSystem = GetSystemAT();
     int iHandle = pSystem ? (*(int (__thiscall**)(void*))(*(int*)pSystem + 0x20)) (pSystem) : 0;
