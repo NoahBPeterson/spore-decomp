@@ -629,7 +629,7 @@ struct GameDataVector
 
 struct cGameNounManager
 {
-  GameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, void** e); // 0x00b21340
+  GameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, unsigned typeId); // 0x00b21340
 };
 
 struct cGameTimeManager
@@ -640,20 +640,19 @@ struct cGameTimeManager
 void __cdecl WalkTree(float time, double scaled, void* p0, void* data,
                       void* p1d0, void* p5e8, void* p5fc, void* upd); // 0x00bc8ff0
 
-void* g_18c6de8 = 0;                                        // 0x018c6de8
 static float g_timeScale = 0.001f;
 
 // ===========================================================================
 // 0x00f39f50 -- cVehicleTicker::OnTick
 // ===========================================================================
 // @ 0x00f39f50
-void __cdecl FUN_00f39f50(uint32_t unused, int deltaMs)
+void __stdcall FUN_00f39f50(uint32_t unused, int deltaMs)
 {
   (void)unused;
   cGameNounManager* noun = NounManager();
   GameDataVector* vec = noun->GetGameDataVector(
       (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ae72d0,
-      (void*)0x00b1e500, &g_18c6de8);
+      (void*)0x00b1e500, 0x018c6de8);
 
   int count = (int)(vec->mpEnd - vec->mpBegin);
   cGameData*** begin = &vec->mpBegin;

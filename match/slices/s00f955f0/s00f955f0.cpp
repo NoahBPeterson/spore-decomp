@@ -34,15 +34,14 @@ namespace SP {
 float fabs_f(float);
 
 // ===================== external callees =====================
-void  Sub_f95540(void* self);                 // 0x00f95540
-void  Sub_f94fa0(void* self);                 // 0x00f94fa0
-int   Sub_6237a0(void* self);                 // 0x006237a0
-void  Sub_a7f430(void* self, void* a);        // 0x00a7f430
-void  Sub_936090(void* self, int a);          // 0x00936090
-void* Sub_a70ec0(void* a, void* b, int c);    // 0x00a70ec0
-void  Sub_b5f950(void* self, void* a);        // 0x00b5f950
-int*  Sub_f48a70();                           // 0x00f48a70
-void  Sub_f67540(void* self, float v);        // 0x00f67540
+unsigned __fastcall Sub_6237a0(void* self);   // 0x006237a0 (this in ecx)
+void  __fastcall Sub_a7f430(void* self, int edx, void* a);   // 0x00a7f430 (this in ecx, one pushed arg)
+void  __fastcall Sub_936090(void* self, int edx, unsigned seed);   // 0x00936090 RandomLinearCongruential::SetSeed
+void* __fastcall Sub_a70ec0(void* world, int edx, unsigned id, int zero, void* arg);   // 0x00a70ec0 cEffectsWorld::CreateInternalEffect
+void  __fastcall Sub_b5f950(void* self, int edx, void* value);   // 0x00b5f950 AutoRefCount::operator=
+struct cTerrainEditorObj { void SetDepth(float v); };   // 0x00f67540
+cTerrainEditorObj* __cdecl Sub_f48a70();         // 0x00f48a70
+extern char g_16778dc[];                      // 0x016778dc  random generator
 int*  Sub_f48aa0(void* self);                 // 0x00f48aa0
 int*  Sub_67dd50();                           // 0x0067dd50
 int*  Sub_67dd70();                           // 0x0067dd70
@@ -190,177 +189,131 @@ struct OverlayReg {
 
 // ============================ bodies ============================
 
+// A running effect handle (vtable slots as the retail calls use them).
+struct IEffectHandle {
+    virtual void v00();
+    virtual void Release();                         // +0x04
+    virtual void SetA(int v);                       // +0x08
+    virtual void Stop(int v);                       // +0x0c
+    virtual bool IsPlaying();                       // +0x10
+    virtual void SetPosition(const void* p);        // +0x14
+    virtual void SetTransform(const void* p);       // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void SetFlag(bool b);                   // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetParams(int n, const void* p, int one);   // +0x44
+};
+
+struct cPropertyListStub { unsigned GetModificationCount() const; };   // 0x006237a0
+
+struct cScriptSource {
+    char pad00[0x30];
+    cPropertyListStub* mList;                       // +0x30
+    int   mStamp;                                   // +0x34
+};
+
+struct cEffectScript {
+    unsigned m00, m04;
+    unsigned mFlags;                                // +0x08
+};
+
+struct cTerrainScriptEffect {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void Finish(int v);                     // +0x0c
+    void ApplyEffect(float dt, void* a, void* b);   // 0x00f955f0
+    void FUN_00f95540();                            // 0x00f95540
+    void FUN_00f94fa0();                            // 0x00f94fa0
+};
+
 // @ 0x00f955f0
-int cTerrainScriptEffect_ApplyEffect(void* self, void* a, float dt, void* c)
+void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
 {
-    (void)a; (void)c;
-    char* s = (char*)self;
+    char* s = (char*)this;
     if (s[0x18] == 0) {
-        Sub_f95540(self);
-        return 0;
+        FUN_00f95540();
+        return;
     }
-    int* bf = *(int**)(s + 0xbc);
-    if (bf == 0)
-        return 0;
-    if (*(int*)(s + 0xc8) == 0)
-        return 0;
-
-    int ecx = bf[0x30 / 4];
-    int v;
-    if (ecx)
-        v = Sub_6237a0((void*)(size_t)ecx);
-    else
-        v = 0;
-    if (bf[0x34 / 4] + v != *(int*)(s + 0xc0))
-        Sub_f94fa0(self);
-
-    int* edi = (int*)(s + 0xa4);
-    int cl;
-    if (*edi) {
-        void** vt = *(void***)*edi;
-        char r = ((char(__thiscall*)(void*))vt[4])((void*)*edi);
-        cl = r ? 0 : 1;
-    } else {
-        cl = 1;
+    cScriptSource* src = *(cScriptSource**)(s + 0xbc);
+    if (src == 0 || *(void**)(s + 0xc8) == 0) {
+        Finish(1);
+        return;
     }
 
-    float x18 = *(float*)(s + 0x24);
-    float x1c = *(float*)(s + 0x1c);
-    if (!(x18 == 0.0f && x1c < x18)) {
-        if (!cl)
-            goto after;
-    }
-    if (x1c > 0.0f) {
-        int cnt = ++*(int*)(s + 0x20);
-        if (cnt >= *(int*)(s + 0xc4))
-            goto tailb;
-        {
-            int* p = (int*)*edi;
-            if (p && ((char(__thiscall*)(void*))(*(void***)p)[4])(p)) {
-                int* ee = *(int**)(s + 0xc);
-                if ((ee[2] >> 3) & 1) {
-                    /* skip */
-                } else {
-                    int* q = (int*)*edi;
-                    void** vt = (void**)*q;
-                    ((void(__thiscall*)(void*, int))vt[3])(q, *(int*)(s + 0xa0));
-                    if (*(int*)(s + 0xa0) == 0) {
-                        Sub_a7f430((char*)s + 0xa8, edi);
-                        Sub_f95540(self);
-                    }
-                }
+    unsigned mods = src->mList ? src->mList->GetModificationCount() : 0;
+    if (src->mStamp + (int)mods != *(int*)(s + 0xc0))
+        FUN_00f94fa0();
+
+    IEffectHandle** ref = (IEffectHandle**)(s + 0xa4);
+    bool noEffect = !(*ref && (*ref)->IsPlaying());
+
+    float nextTime = *(float*)(s + 0x24);
+    float time = *(float*)(s + 0x1c);
+    if ((nextTime != 0.0f && time >= nextTime) || noEffect) {
+        int count = *(int*)(s + 0xc4);
+        bool finished = false;
+        if (time > 0.0f) {
+            int idx = ++*(int*)(s + 0x20);
+            if (idx >= count) {
+                finished = true;
             } else {
-                Sub_a7f430((char*)s + 0xa8, edi);
-                Sub_f95540(self);
-            }
-        }
-        {
-            int* p = (int*)*edi;
-            if (p) {
-                *edi = 0;
-                void** vt = (void**)*p;
-                ((void(__thiscall*)(void*))vt[1])(p);
-            }
-        }
-        {
-            int* tbl = *(int**)(s + 0xd4);
-            if (tbl) {
-                int idx = *(int*)(s + 0x20);
-                Sub_936090((void*)0x16778dc, tbl[idx]);
-            }
-        }
-        {
-            int base = *(int*)(s + 0x14);
-            int* arr = *(int**)(s + 0xc8);
-            int idx = *(int*)(s + 0x20);
-            int v2 = arr[idx * 3];
-            int off = *(int*)(s + 0x10);
-            int a = (int)Sub_a70ec0((void*)(size_t)v2, (void*)(size_t)off, 0);
-            Sub_b5f950(edi, (void*)(size_t)a);
-            (void)base;
-        }
-        {
-            int* p = (int*)*edi;
-            if (p) {
-                int* mb = *(int**)(s + 0xcc);
-                if (mb) {
-                    int eax = *(int*)(s + 0x20);
-                    void** vt = (void**)*p;
-                    int ebp = eax * 8 - eax;
-                    ((void(__thiscall*)(void*, void*))vt[6])(p, (char*)mb + ebp * 8);
-                } else {
-                    void** vt = (void**)*p;
-                    ((void(__thiscall*)(void*, void*))vt[6])(p, s + 0x2c);
-                    int* q = (int*)*edi;
-                    void** qvt = (void**)*q;
-                    ((void(__thiscall*)(void*, void*))qvt[5])(q, s + 0x64);
-                }
-                {
-                    int* arr = *(int**)(s + 0xd8);
-                    if (arr) {
-                        int idx = *(int*)(s + 0x20);
-                        int* q = (int*)*edi;
-                        void** vt = (void**)*q;
-                        ((void(__thiscall*)(void*, int, void*, int))vt[0x44/4])(q, 4, (char*)arr + idx * 4, 1);
+                if (*ref && (*ref)->IsPlaying()) {
+                    cEffectScript* script = *(cEffectScript**)(s + 0x0c);
+                    int a0 = *(int*)(s + 0xa0);
+                    bool detach = true;
+                    if (!((script->mFlags >> 3) & 1)) {
+                        (*ref)->Stop(a0);
+                        detach = (a0 == 0);
+                    }
+                    if (detach) {
+                        Sub_a7f430(s + 0xa8, 0, ref);
+                        FUN_00f95540();
+                    }
+                    if (*ref) {
+                        IEffectHandle* old = *ref;
+                        *ref = 0;
+                        old->Release();
                     }
                 }
-                {
-                    int* arr = *(int**)(s + 0xdc);
-                    if (arr) {
-                        int idx = *(int*)(s + 0x20);
-                        int* q = (int*)*edi;
-                        void** vt = (void**)*q;
-                        int* base = Sub_f48a70();
-                        float fv = *(float*)((char*)arr + idx * 4);
-                        Sub_f67540(base, fv);
-                    }
-                }
-                {
-                    int* q = (int*)*edi;
-                    void** vt = (void**)*q;
-                    ((void(__thiscall*)(void*, int))vt[2])(q, *(int*)(s + 0x9c));
-                }
-                {
-                    int* q = (int*)*edi;
-                    void** vt = (void**)*q;
-                    ((void(__thiscall*)(void*, int))vt[0x30/4])(q, s[0x28] ? 0 : 1);
-                }
             }
+        } else if (*(int*)(s + 0x20) >= count) {
+            finished = true;
         }
-        {
-            int* arr = *(int**)(s + 0xd0);
-            if (arr) {
-                int idx = *(int*)(s + 0x20);
-                float f = *(float*)((char*)arr + idx * 4);
-                if (!(f == 0.0f))
-                    *(float*)(s + 0x24) = f + x1c;
-                else
-                    *(float*)(s + 0x24) = 0.0f;
+        if (finished) {
+            Finish(*(int*)(s + 0xa0));
+            return;
+        }
+
+        int idx = *(int*)(s + 0x20);
+        unsigned* seeds = *(unsigned**)(s + 0xd4);
+        if (seeds)
+            Sub_936090(g_16778dc, 0, seeds[idx]);
+        unsigned* elems = *(unsigned**)(s + 0xc8);
+        void* eff = Sub_a70ec0(*(void**)(s + 0x10), 0, elems[idx * 3], 0, *(void**)(s + 0x14));
+        Sub_b5f950(ref, 0, eff);
+        if (*ref) {
+            char* xforms = *(char**)(s + 0xcc);
+            if (xforms) {
+                (*ref)->SetTransform(xforms + idx * 0x38);
             } else {
-                *(float*)(s + 0x24) = 0.0f;
+                (*ref)->SetTransform(s + 0x2c);
+                (*ref)->SetPosition(s + 0x64);
             }
+            unsigned* params = *(unsigned**)(s + 0xd8);
+            if (params)
+                (*ref)->SetParams(4, params + idx, 1);
+            float* depth = *(float**)(s + 0xdc);
+            if (depth)
+                Sub_f48a70()->SetDepth(depth[idx]);
+            (*ref)->SetA(*(int*)(s + 0x9c));
+            (*ref)->SetFlag(s[0x28] == 0);
         }
-        *(float*)(s + 0x1c) = x1c + dt;
-        return 0;
+        float* nexts = *(float**)(s + 0xd0);
+        float next = 0.0f;
+        if (nexts && nexts[idx] != 0.0f)
+            next = nexts[idx] + *(float*)(s + 0x1c);
+        *(float*)(s + 0x24) = next;
     }
-    {
-        int cnt = *(int*)(s + 0x20);
-        if (cnt < *(int*)(s + 0xc4))
-            goto resume;
-    }
-tailb:
-    {
-        void** vt = (void**)*(int*)s;
-        ((void(__thiscall*)(void*, int))vt[3])(s, *(int*)(s + 0xa0));
-        return 0;
-    }
-resume:
-    goto doResume;
-doResume:
-    return 0;
-after:
-    *(float*)(s + 0x1c) = x1c + dt;
-    return 0;
+    *(float*)(s + 0x1c) = *(float*)(s + 0x1c) + dt;
 }
 
 // @ 0x00f959f0

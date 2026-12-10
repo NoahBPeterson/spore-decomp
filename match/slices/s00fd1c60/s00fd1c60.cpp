@@ -129,6 +129,7 @@ void vp6_add_rows_16(unsigned char* a, unsigned char* b, unsigned char* dst, int
 // CPU feature detection (CPUID probe).
 // ---------------------------------------------------------------------------
 extern "C" int __cdecl __cpuid_basic(int* out, int leaf);
+extern "C" const __m128i g_15b3aa0[];   // 0x015b3aa0  rounding constant, then the seven cos constants
 #pragma intrinsic(__cpuid)
 
 // @ 0x00fd1ea0
@@ -207,14 +208,14 @@ static __forceinline __m128i vp6_ss(__m128i a, __m128i b) { return _mm_subs_epi1
 template <bool kFinal>
 static __forceinline void vp6_idct_full(__m128i* r)
 {
-    const __m128i k0  = *(__m128i*)0x015b3ac0;   // cos(1*pi/16)
-    const __m128i k1  = *(__m128i*)0x015b3ad0;   // cos(2*pi/16)
-    const __m128i k2  = *(__m128i*)0x015b3ae0;   // cos(3*pi/16)
-    const __m128i k3  = *(__m128i*)0x015b3af0;   // cos(4*pi/16)
-    const __m128i k4  = *(__m128i*)0x015b3b00;   // cos(5*pi/16)
-    const __m128i k5  = *(__m128i*)0x015b3b10;   // cos(6*pi/16)
-    const __m128i k6  = *(__m128i*)0x015b3b20;   // cos(7*pi/16)
-    const __m128i rnd = *(__m128i*)0x015b3aa0;   // rounding (8)
+    const __m128i k0  = g_15b3aa0[2];   // cos(1*pi/16)
+    const __m128i k1  = g_15b3aa0[3];   // cos(2*pi/16)
+    const __m128i k2  = g_15b3aa0[4];   // cos(3*pi/16)
+    const __m128i k3  = g_15b3aa0[5];   // cos(4*pi/16)
+    const __m128i k4  = g_15b3aa0[6];   // cos(5*pi/16)
+    const __m128i k5  = g_15b3aa0[7];   // cos(6*pi/16)
+    const __m128i k6  = g_15b3aa0[8];   // cos(7*pi/16)
+    const __m128i rnd = g_15b3aa0[0];   // rounding (8)
 
     __m128i x0, x1, x2, x3, x4, x5, x6, x7, even1, even2;
 
@@ -347,14 +348,14 @@ static __forceinline void vp6_idct_full(__m128i* r)
 template <bool kFinal>
 static __forceinline void vp6_idct_sparse(__m128i* r)
 {
-    const __m128i k0  = *(__m128i*)0x015b3ac0;
-    const __m128i k1  = *(__m128i*)0x015b3ad0;
-    const __m128i k2  = *(__m128i*)0x015b3ae0;
-    const __m128i k3  = *(__m128i*)0x015b3af0;
-    const __m128i k4  = *(__m128i*)0x015b3b00;
-    const __m128i k5  = *(__m128i*)0x015b3b10;
-    const __m128i k6  = *(__m128i*)0x015b3b20;
-    const __m128i rnd = *(__m128i*)0x015b3aa0;
+    const __m128i k0  = g_15b3aa0[2];
+    const __m128i k1  = g_15b3aa0[3];
+    const __m128i k2  = g_15b3aa0[4];
+    const __m128i k3  = g_15b3aa0[5];
+    const __m128i k4  = g_15b3aa0[6];
+    const __m128i k5  = g_15b3aa0[7];
+    const __m128i k6  = g_15b3aa0[8];
+    const __m128i rnd = g_15b3aa0[0];
 
     __m128i x0, x1, x2, x3, x4, x5, x6, x7, even1, even2;
 

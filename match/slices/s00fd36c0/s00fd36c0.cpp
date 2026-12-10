@@ -2,6 +2,8 @@
 // Rebuilt from the shipped PE.  The module works on a large decoder object whose
 // fields are addressed by fixed offsets; those offsets are kept as literals.
 
+#include <string.h>
+
 struct Decoder;
 
 // ---------------------------------------------------------------------------------------------------------
@@ -353,8 +355,7 @@ void FUN_00fd3c10(int p)
 
 	if (*(char*)(p + 0x3b62) == 0)
 	{
-		for (i = 0; i < 0x14; i++)
-			((int*)(p + 0x37c2))[i] = DAT_01492ac8[i];
+		memcpy((void*)(p + 0x37c2), DAT_01492ac8, sizeof(DAT_01492ac8));
 
 		*(unsigned short*)(p + 0x37a2) = DAT_01492b5c;
 		*(unsigned int*)(p + 0x37a4)   = DAT_01492b3c;
@@ -370,8 +371,7 @@ void FUN_00fd3c10(int p)
 		operator_new_arr(*(void**)(p + 0x350), 1, *(unsigned int*)(p + 0x1a4));
 
 		const int* tbl = (*(int*)(p + 0x160) == 1) ? DAT_01492368 : DAT_01492328;
-		for (i = 0; i < 0x10; i++)
-			((int*)(p + 0x2a8))[i] = tbl[i];
+		memcpy((void*)(p + 0x2a8), tbl, sizeof(DAT_01492328));
 		FUN_00fd2d60(p, (int*)(p + 0x2a8));
 	}
 	else

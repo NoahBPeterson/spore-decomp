@@ -292,10 +292,12 @@ struct Fb39b0Ops {
 struct Fb3e20Ops { void FUN_00fb3e20(); void FUN_00fb4340(); };
 extern "C" void __stdcall FUN_00fb2550(void* p);                          // 0x00fb2550
 extern "C" void __stdcall FUN_00c19d10(void* dst, void* src);             // 0x00c19d10
-extern "C" void __stdcall FUN_00fb1b80();                                 // 0x00fb1b80
-extern "C" void __stdcall FUN_00faf890();                                 // 0x00faf890
-extern "C" void __stdcall FUN_00faef90();                                 // 0x00faef90
-extern "C" void __stdcall FUN_00fb0bd0(int n);                            // 0x00fb0bd0
+struct SphQuadCalls {
+    void FUN_00fb1b80();                                                  // 0x00fb1b80
+    void FUN_00faf890();                                                  // 0x00faf890
+    void FUN_00fb0bd0(int n);                                             // 0x00fb0bd0
+};
+extern "C" void __cdecl FUN_00faef90();                                   // 0x00faef90
 #include <math.h>
 extern const uint8_t DAT_01491094[];
 extern int DAT_015b1544;
@@ -404,36 +406,36 @@ void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
     float* fs = (float*)self;
     float fVar7 = ((fs[9] + fs[0xb]) * 0.5f) * 2.0f - 1.0f;
     float fVar5 = ((fs[8] + fs[10]) * 0.5f) * 2.0f - 1.0f;
-    int iVar4 = ((int)arg4 >> 1) * 4;
+    const uint8_t* axes = DAT_01491094 + ((int)arg4 >> 1) * 4;
     float fVar6 = 1.0f / sqrtf((fVar5 * fVar5 + fVar7 * fVar7) + 1.0f);
     float fVar8 = fVar6;
     if ((arg4 & 1) != 0)
         fVar8 = -fVar6;
     float local_c[3];
-    local_c[DAT_01491094[iVar4]] = fVar8 * fVar5;
-    local_c[DAT_01491094[iVar4 + 1]] = fVar6 * fVar7;
-    local_c[DAT_01491094[iVar4 + 2]] = fVar8;
+    local_c[axes[0]] = fVar8 * fVar5;
+    local_c[axes[1]] = fVar6 * fVar7;
+    local_c[axes[2]] = fVar8;
     fVar6 = 1.0f / sqrtf((local_c[0] * local_c[0] + (local_c[1] * local_c[1] + local_c[2] * local_c[2])) + 1e-08f);
     local_c[0] = fVar6 * local_c[0];
-    self[0xd] = (int)local_c[0];
+    fs[0xd] = local_c[0];
     local_c[1] = local_c[1] * fVar6;
-    self[0xe] = (int)local_c[1];
+    fs[0xe] = local_c[1];
     local_c[2] = local_c[2] * fVar6;
-    self[0xf] = (int)local_c[2];
+    fs[0xf] = local_c[2];
     *(uint8_t*)(self + 0x1b) = (uint8_t)(arg7 == 2);
     self[0x5f] = p5[0];
     self[0x60] = p5[1];
     self[0x61] = p6[0];
-    iVar4 = p6[1];
+    int p6y = p6[1];
     self[6] = iVar2;
-    self[0x62] = iVar4;
+    self[0x62] = p6y;
     ((void (__thiscall*)(int*))((int*)*owner)[3])(owner);
     ((void (__thiscall*)(int))((int*)*self)[4])(*self);
     if (arg3 == 0)
         fVar6 = 1.0f;
     else
         fVar6 = *(float*)(arg3 + 0x30) * 0.5f;
-    self[0xc] = (int)fVar6;
+    fs[0xc] = fVar6;
     int* piVar1 = *(int**)(*self + 0xa4c);
     int iVar2b = *piVar1;
     int iVar3 = *(int*)(iVar2b + 8);
@@ -451,10 +453,10 @@ void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
         piVar1[3] = iVar3;
     }
     self[0x25] = iVar2b;
-    FUN_00faf890();
-    FUN_00fb1b80();
+    ((SphQuadCalls*)this)->FUN_00faf890();
+    ((SphQuadCalls*)this)->FUN_00fb1b80();
     FUN_00faef90();
-    FUN_00fb0bd0(1);
+    ((SphQuadCalls*)this)->FUN_00fb0bd0(1);
     *(uint8_t*)(self + 0x24) = 1;
     *(uint8_t*)((char*)self + 0x91) = 1;
     if (arg3 != 0) {
@@ -462,7 +464,7 @@ void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
         int off = 0;
         if (n > 0) {
             do {
-                ((SphQuad*)*(int*)(off + *(int*)(arg3 + 0x154)))->FUN_00fb4a50((int*)arg3);
+                FUN_00fb4a50((int*)*(int*)(off + *(int*)(arg3 + 0x154)));
                 off += 0x10;
             } while (--n != 0);
         }
