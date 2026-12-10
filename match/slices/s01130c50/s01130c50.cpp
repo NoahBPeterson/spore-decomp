@@ -127,7 +127,7 @@ struct SndPacket {
     int      field0;             // +0x00
     uint32_t size;               // +0x04
     int      field8;             // +0x08
-    void*    channel[8];         // +0x0c
+    void*    channel[6];         // +0x0c (nine dwords in all; the first six channels)
 };
 
 void Mp3Player_releaseChunk(void* chunkData, Mp3Player* self);
@@ -518,6 +518,8 @@ Mp3Player* Mp3Player_create(Mp3Format* fmt, void* base, int total)
     pkt.field0 = 0;
     pkt.size = 0;
     pkt.field8 = 0;
+    for (int c = 0; c < 6; ++c)
+        pkt.channel[c] = 0;
 
     int size = FUN_0113f1c0(0xb);
     Mp3Player* self = (Mp3Player*)g_pSystem->Alloc((unsigned)(size + 0x104),
@@ -542,8 +544,8 @@ Mp3Player* Mp3Player_create(Mp3Format* fmt, void* base, int total)
     int sel = Mp3Player_parseHeader(p, self);
     int done = 0;
     for (;;) {
-        int idx = sel + 3;
-        if (idx == 0) {
+        switch (sel) {
+        case -3: {
             // RIFF
             if ((((unsigned)p[8] << 24) | ((unsigned)p[9] << 16) | ((unsigned)p[10] << 8) |
                  (unsigned)p[11]) != 0x57415645) {
@@ -574,18 +576,22 @@ Mp3Player* Mp3Player_create(Mp3Format* fmt, void* base, int total)
             }
             self->mPosition += (int)(p - (unsigned char*)base);
             Mp3Player_parseHeader(p, self);
-        } else if (idx == 1) {
+            break;
+        }
+        case -2: {
             // ID3
             int v = ((((p[6] & 0x7f) << 7 | (p[7] & 0x7f)) << 7 | (p[8] & 0x7f)) << 7 |
                      (p[9] & 0x7f)) + 10;
             self->mPosition += v;
             p += v;
             Mp3Player_parseHeader(p, self);
-        } else if (idx == 2) {
+            break;
+        }
+        case -1:
             self->mPosition = self->mTotal;
             self->mState = 3;
             return self;
-        } else if (idx == 3) {
+        case 0: {
             unsigned char* q = (unsigned char*)Mp3Player_findSync(
                 p, (self->mpBase - (int)p) + self->mTotal);
             if (q == 0) {
@@ -596,8 +602,11 @@ Mp3Player* Mp3Player_create(Mp3Format* fmt, void* base, int total)
             self->mPosition = (int)(q - (unsigned char*)self->mpBase);
             p = q;
             done = 1;
-        } else {
+            break;
+        }
+        default:
             done = 1;
+            break;
         }
 
         int next = Mp3Player_parseHeader(p, self);
