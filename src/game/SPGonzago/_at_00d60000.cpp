@@ -169,7 +169,9 @@ struct Pool {
 };
 typedef int (__thiscall* FnI)(void*);
 void   FUN_00d99ac0(void* a, void* b, int c);          // 0x00d99ac0
-void   FUN_00c14750(int flag);                         // 0x00c14750
+struct CreatureLocoT {
+  void UpdateLocomotion(int flag);   // 0x00c14750, thiscall ret 4
+};
 void*  FUN_00d99500(uint32_t handle);                  // 0x00d99500
 void*  FUN_00b3d2a0(void* x);                          // 0xb3d2a0
 struct AimResult {
@@ -497,11 +499,13 @@ uint32_t FUN_00d65330(int* self, uint32_t arg2, uint32_t arg3, int arg4, uint32_
   *(int*)&out->mField08 = pos[1];
   *(int*)&out->mField0c = pos[2];
 
-  char ok = (char)((FnI)(*(void***)((uint8_t*)self[0x30] + 0))[0xf8 / 4])((void*)self[0x30]);
+  // the creature's spatial sub-object is embedded at +0xc0 (retail: lea ebp, [esi + 0xc0])
+  void* spatial = (uint8_t*)self + 0xc0;
+  char ok = (char)((FnI)(*(void***)spatial)[0xf8 / 4])(spatial);
   if (ok == 0)
-    FUN_00c14750(1);
+    ((CreatureLocoT*)self)->UpdateLocomotion(1);
 
-  FUN_00d99ac0(anchor, self + 0x30, 1);
+  FUN_00d99ac0(anchor, spatial, 1);
 
   float* a = (float*)((FnI)(*(void***)anchor)[0x2c / 4])(anchor);
   int* list = (int*)((uint8_t*)ctx + 0x168);
