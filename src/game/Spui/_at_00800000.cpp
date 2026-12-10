@@ -396,8 +396,8 @@ VecRec* __cdecl DestroyRange(const VecRec* first, const VecRec* last, VecRec* ds
 VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* dstEnd); // 0x80b2d0
 VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
-                            VecRec* dst);                                           // 0x80b970
-void __cdecl FUN_0080b170(Win* w, char animate, float a, float b, float c);         // 0x80b170
+                            VecRec* dst, const void* owner);                        // 0x80b970
+unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, float c); // 0x80b170
 void* __cdecl GameAlloc(unsigned int size, const char* name, int a, int b,
                         const char* file, int line);                                // 0xf473a0
 struct RecVec {
@@ -535,7 +535,7 @@ struct SubVec {
     void __thiscall InitInline();
     void __thiscall CopyRange(void* first, void* last, const void* owner); // 0x80bbe0
     void __thiscall EraseRange(void* first, void* last);                   // 0x80bcf0
-    void __thiscall PushBack(WinRec* rec);                                 // 0x80baa0
+    void __thiscall Insert(WinRec* pos, const WinRec* value);              // 0x80baa0
     // clear(): destroy the tail, reset the end to the begin.
     void __thiscall Clear();
 };
@@ -1197,7 +1197,7 @@ void RecVec::Assign(const VecRec* first, VecRec* last, const void* owner)
     int cur = (int)(end - begin);
     if (count > cur) {
         CopyForward(first, first + cur, begin);
-        UninitCopyOut(&last, first + cur, last, end);
+        UninitCopyOut(&last, first + cur, last, end, owner);
         end = last;
         return;
     }
@@ -1493,7 +1493,7 @@ cSPUIInfoLine* __thiscall cSPUIInfoLine::ctor(const void* src)
                 v2.end = (WinRec*)((u8*)v2.end + 0x34);
                 if (slot) slot->CopyFrom(r);
             } else {
-                v2.PushBack(r);
+                v2.Insert(v2.end, r);
             }
             tmp.vtbl = (void**)0x1417cac;
             if (tmp.win) { WinRef* wr = tmp.win; tmp.win = 0; wr->Release(); }
