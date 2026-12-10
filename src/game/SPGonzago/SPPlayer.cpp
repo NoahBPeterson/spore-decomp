@@ -679,7 +679,7 @@ namespace Simulator {
 extern int sTotalTimeInCVGDefault;   // 0x01694560
 }
 namespace Simulator {
-void SetDefault_00c75a80(Attribute* pAttr);  // 0x00c75a80
+extern "C" void FUN_00c75a80(Attribute* pAttr);  // 0x00c75a80
 }
 namespace Simulator {
 bool Read_00572810(ISerializerReadStream* pStream, void* pData);
@@ -688,7 +688,7 @@ namespace Simulator {
 bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00ae3430(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00ae3470(ISerializerReadStream* pStream, void* pData);
@@ -697,7 +697,7 @@ namespace Simulator {
 bool Read_00b04e00(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);
+extern "C" bool FUN_00b6e3a0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00ba8250(ISerializerReadStream* pStream, void* pData);
@@ -742,7 +742,7 @@ namespace Simulator {
 bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ac88c0(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);
@@ -751,7 +751,7 @@ namespace Simulator {
 bool Write_00ac9f70(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
-bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
+extern "C" bool FUN_00ae3450(ISerializerWriteStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Write_00ae3490(ISerializerWriteStream* pStream, void* pData);
@@ -868,16 +868,16 @@ namespace Simulator {
 bool ToXml_00acbb80(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00acbba0(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00acbba0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00ae5720(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00ae5720(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00baa2b0(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
-bool ToXml_00c51440(void* pData, const char* pName, int depth);
+extern "C" bool FUN_00c51440(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXml_00c788d0(void* pData, const char* pName, int depth);
@@ -4871,26 +4871,26 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mSelectedCityHallKey", 0x047696c3, 0x1150,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  FUN_00ae3430, FUN_00ae3450, ReadText_00693150, WriteText_00695080,
+                  Validate_00b1fbf0, FUN_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[4] = a;
     }
     {
         Attribute a("mSelectedVehicleKey", 0x064e5ca6, 0x115c,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  FUN_00ae3430, FUN_00ae3450, ReadText_00693150, WriteText_00695080,
+                  Validate_00b1fbf0, FUN_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[5] = a;
     }
     {
         Attribute a("mSelectedUFOKey", 0x047696e9, 0x1168,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  FUN_00ae3430, FUN_00ae3450, ReadText_00693150, WriteText_00695080,
+                  Validate_00b1fbf0, FUN_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[6] = a;
     }
     {
         Attribute a("mCapitalCityPos", 0x047696ec, 0x1178,
-                  Read_00b6e3a0, Write_00ac88c0, ReadText_006930f0, WriteText_00695010,
-                  Validate_00b1fbf0, ToXml_00acbba0);
+                  FUN_00b6e3a0, FUN_00ac88c0, ReadText_006930f0, WriteText_00695010,
+                  Validate_00b1fbf0, FUN_00acbba0);
         *(Attribute*)&cPlayer_sAttributes[7] = a;
     }
     {
@@ -5003,14 +5003,14 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mPirateUFOModelKey", 0x062fdfef, 0x1280,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  FUN_00ae3430, FUN_00ae3450, ReadText_00693150, WriteText_00695080,
+                  Validate_00b1fbf0, FUN_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[26] = a;
     }
     {
         Attribute a("mSelectionGroups", 0x064909c8, 0x113c,
                   Read_00c7c530, Write_00c76100, ReadText_00c2e4e0, WriteText_00692fb0,
-                  Validate_00c76170, ToXml_00c51440);
+                  Validate_00c76170, FUN_00c51440);
         *(Attribute*)&cPlayer_sAttributes[27] = a;
     }
     {
@@ -5045,8 +5045,8 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mInitCaptainKey", 0x07be547b, 0x1290,
-                  Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080,
-                  Validate_00b1fbf0, ToXml_00ae5720);
+                  FUN_00ae3430, FUN_00ae3450, ReadText_00693150, WriteText_00695080,
+                  Validate_00b1fbf0, FUN_00ae5720);
         *(Attribute*)&cPlayer_sAttributes[33] = a;
     }
     {
@@ -5060,7 +5060,7 @@ void InitPlayerAttributes()
         Attribute a("mTotalTimeInCVG", 0x06cfb746, 0x128c,
                   Read_00572810, Write_00572840, ReadText_00693090, WriteText_00694f00,
                   Validate_00b1fbf0, ToXml_00675ca0,
-                  SetDefault_00c75a80);
+                  FUN_00c75a80);
         *(Attribute*)&cPlayer_sAttributes[35] = a;
     }
     {
