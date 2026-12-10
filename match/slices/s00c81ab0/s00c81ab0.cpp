@@ -22,29 +22,43 @@ void  __cdecl FUN_00b2bbe0();                          // 0x00b2bbe0
 void* __cdecl FUN_00b90410(void* cell);                // 0x00b90410
 s32   __cdecl FUN_00b8f860();                          // 0x00b8f860
 u32   __cdecl FUN_00b2a750(u32 a);                     // 0x00b2a750
-void* __cdecl FUN_00b3d3e0(void* a, void* b, u32 c, u32 d, u32 e, u32 f); // 0x00b3d3e0 SP::EventLog
-s32   __cdecl FUN_00401090(void* key);                 // 0x00401090 GetSetting9
-void* __cdecl FUN_004df550(void* key);                 // 0x004df550 GetProfile (thiscall, ecx=key)
+void* __cdecl FUN_00b3d3e0(); // 0x00b3d3e0 SP::EventLog
+void* __cdecl FUN_00401090();                 // 0x00401090 GetSetting9
+struct SpMgrT {
+    void* FUN_004df550(void* key);  // 0x004df550 GetProfile (thiscall, ecx=key)
+};
 void  __cdecl FUN_00c732c0(void* key);                 // 0x00c732c0
 void* __cdecl FUN_00c80110(void* p);                   // 0x00c80110
 void* __cdecl FUN_0103de50(void* p);                   // 0x0103de50
-void* __cdecl FUN_010666a0(void* a);                   // 0x010666a0
-void  __cdecl FUN_0106dcd0(void* a);                   // 0x0106dcd0 (thiscall, ecx=a)
-void* __cdecl FUN_00c71e30(void* a);                   // 0x00c71e30 (thiscall, ecx=a)
+void* __cdecl FUN_010666a0();                   // 0x010666a0
+struct UISpaceT {
+    void FUN_0106dcd0(void* id);  // 0x0106dcd0 (thiscall, ecx=a)
+};
+struct PlanetT {
+    void* FUN_00c71e30();  // 0x00c71e30 (thiscall, ecx=a)
+};
 void* __cdecl FUN_01021300();                          // 0x01021300 GetPlayerEmpire
 s32   __cdecl FUN_00c7f390();                          // 0x00c7f390
-void  __cdecl FUN_00c7ff60(void* p);                   // 0x00c7ff60 (thiscall, ecx=p)
-void  __cdecl FUN_00c805b0(void* self, void* pos, void* vec, u32 a); // 0x00c805b0 (thiscall)
-u8    __cdecl FUN_00c772c0(void* self, void* id);      // 0x00c772c0 (thiscall, bool)
-void  __cdecl FUN_00c77bf0(void* self, void* id);      // 0x00c77bf0 (thiscall)
+struct VecT { void FUN_00c7ff60(void* it); };         // 0x00c7ff60 (thiscall, ecx=&vec, 1 stack arg)
+struct LowLodT {
+    void FUN_00c805b0(void* pos, void* vec, u32 a);  // 0x00c805b0 (thiscall)
+};
+struct SphereT {
+    u8 FUN_00c772c0(void* id);  // 0x00c772c0 (thiscall, bool)
+    void FUN_00c77bf0(void* id);  // 0x00c77bf0 (thiscall)
+};
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounManager
-void* __cdecl FUN_00f67d90(void* a);                   // 0x00f67d90 GetCurrentTerrainSphere (thiscall)
+struct NounMgrT {
+    void* FUN_00f67d90();  // 0x00f67d90 GetCurrentTerrainSphere (thiscall)
+};
 void  __cdecl FUN_00f47380(void* p);                   // 0x00f47380 operator_delete_array
 u32   __cdecl FUN_00936090();                          // 0x00936090 SetSeed (thiscall)
 u32   __cdecl FUN_00a68fb0(void* self, u32 n);         // 0x00a68fb0 RandomUint32Uniform
 double __cdecl FUN_a68fd0(void* self);                 // 0x00a68fd0 RandomDoubleUniform
 void* __cdecl FUN_00705250(void* a, void* b, void* c);// 0x00705250 copy_impl
-void* __cdecl FUN_00dd8640(void* self, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f); // PostFeedbackEvent
+struct EventLogT {
+    u32 FUN_00dd8640(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);  // PostFeedbackEvent
+};
 
 // SP helpers referenced by address.
 u32   __cdecl SP_SetPlantDensity(void* self, void* dens, void* pos, int a, void* out);  // placeholder
@@ -120,19 +134,19 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos,
   int* vec = 0;
   int* vecEnd = 0;
   u32 vecCap = 0;
-  ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)(p + 0x50, pos, &vec, 0);
+  ((LowLodT*)(p + 0x50))->FUN_00c805b0(pos, &vec, 0);
   if ((u32)((char*)vecEnd - (char*)vec) / 16 < 3) {
-    ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)(p + 0x50, pos, &vec, 1);
+    ((LowLodT*)(p + 0x50))->FUN_00c805b0(pos, &vec, 1);
   }
   if (vec != vecEnd && vec[0] == local_20 && vec[1] == local_1c &&
       vec[2] == local_18 && (int*)vec[3] == dens) {
-    ((void(__thiscall*)(void*))FUN_00c7ff60)(vec);
+    ((VecT*)&vec)->FUN_00c7ff60(vec);
   }
   int* first = vec;
   FUN_00c821b0(p, 0, dens, key, 1, 0);  // SetPlantDensity
   if (*dens < 3 && first != vecEnd) {
     int* dens2 = (int*)first[3];
-    ((void(__thiscall*)(void*))FUN_00c7ff60)(first);
+    ((VecT*)&vec)->FUN_00c7ff60(first);
     FUN_00c821b0(p, 0, dens2, key, 1, 0);
     first = vec;
   }
@@ -162,7 +176,7 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos,
       void* sphere = (void*)0;
       (void)nm; (void)sphere;
       // UI feedback event path.
-      FUN_00c772c0(nm, (void*)0x541a716);
+      ((SphereT*)nm)->FUN_00c772c0((void*)0x541a716);
     }
   }
   if (first != 0 && first[-1] != 0) {
@@ -252,16 +266,14 @@ void __fastcall FUN_00c821b0(void* self, void* /*edx*/, void* a2, void* a3,
     found += 3;
   }
   if (found == end && (u32)((char*)end - (char*)begin) / 12 < 9) {
-    FUN_00401090(key);
-    if (FUN_004df550(key) != 0) {
+    if (((SpMgrT*)FUN_00401090())->FUN_004df550(key) != 0) {
       FUN_00c732c0(key);
       u32* slot = (u32*)FUN_00c80110(key);
       *slot = 0;
     }
   }
 
-  FUN_00401090(key);
-  void* prof = FUN_004df550(key);
+  void* prof = ((SpMgrT*)FUN_00401090())->FUN_004df550(key);
   int hasProf = (prof != 0 && *(int*)((char*)prof + 0x608) != 0) ? 1 : 0;
   int off = hasProf * 0x10;
 
@@ -370,14 +382,14 @@ s32 __fastcall FUN_00c82400(void* self, void* /*edx*/, void* key, float* pos,
     int* vec = 0;
     int* vecEnd = 0;
     int  vecCap = 0;
-    ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)((void*)(p + 0x50), pos, &vec, 0);
+    ((LowLodT*)((void*)(p + 0x50)))->FUN_00c805b0(pos, &vec, 0);
     if ((u32)(((char*)vecEnd - (char*)vec) >> 4) < 3) {
-      ((void(__thiscall*)(void*, void*, void*, u32))FUN_00c805b0)((void*)(p + 0x50), pos, &vec, 1);
+      ((LowLodT*)((void*)(p + 0x50)))->FUN_00c805b0(pos, &vec, 1);
     }
     int* base = (int*)((char*)p + 0x50 + (l20 + (l1c + l18 * 4) * 4) * 0x54);
     if (vec != vecEnd && vec[0] == l20 && vec[1] == l1c &&
         vec[2] == l18 && vec[3] == (int)base) {
-      ((void(__thiscall*)(void*))FUN_00c7ff60)(&vec);
+      ((VecT*)&vec)->FUN_00c7ff60(vec);
     }
     int* first = vec;
     FUN_00c821b0(p, 0, base, key, 1, &vec);
@@ -396,33 +408,33 @@ s32 __fastcall FUN_00c82400(void* self, void* /*edx*/, void* key, float* pos,
   }
 
   if (flag != 0) {
-    s32 e = (s32)((void*(__thiscall*)(void*))FUN_00c71e30)(arr);
+    s32 e = (s32)((PlanetT*)arr)->FUN_00c71e30();
     if (e == 0 || e == (s32)FUN_01021300()) {
       int m = (*(int*)((char*)ents + 0xd4) - *(int*)((char*)ents + 0xd0)) / 12;
       if (n < m) {
         if ((*(u32*)((char*)ents + 0x2c) & 0x800) != 0) {
-          u32 prof = (u32)((void*(__thiscall*)(void*))FUN_004df550)((void*)FUN_00401090(key));
+          u32 prof = (u32)((SpMgrT*)FUN_00401090())->FUN_004df550(key);
           u32* g = *(u32**)0x016e0d08;
           g[5] = 0;
           g[9] = prof;
           g[3] = (u32)ents;
-          void* log = FUN_00b3d3e0((void*)0xb003894, (void*)0x131a9f54, 0, 0, 1, 0);
-          return (s32)FUN_00dd8640(log, 0xb003894, 0x131a9f54, 0, 0, 1, 0);
+          void* log = FUN_00b3d3e0();
+          return (s32)((EventLogT*)log)->FUN_00dd8640(0xb003894, 0x131a9f54, 0, 0, 1, 0);
         }
         if (m % 3 == 0) {
           void* nm = FUN_00b3d300();
-          void* sph = (void*)((void*(__thiscall*)(void*))FUN_00f67d90)(nm);
-          if (sph == 0 || FUN_00c772c0(sph, (void*)0x541a72f) != 0) {
-            void* log = FUN_00b3d3e0((void*)0x739dc1e3, (void*)0x131a9f54, 0, 0, 1, 0);
-            FUN_00dd8640(log, 0x739dc1e3, 0x131a9f54, 0, 0, 1, 0);
+          void* sph = (void*)((NounMgrT*)nm)->FUN_00f67d90();
+          if (sph == 0 || ((SphereT*)sph)->FUN_00c772c0((void*)0x541a72f) != 0) {
+            void* log = FUN_00b3d3e0();
+            ((EventLogT*)log)->FUN_00dd8640(0x739dc1e3, 0x131a9f54, 0, 0, 1, 0);
           } else {
-            ((void(__thiscall*)(void*, void*))FUN_00c77bf0)(sph, (void*)0x541a72f);
-            void* t = FUN_010666a0((void*)0x73adb79d);
-            ((void(__thiscall*)(void*))FUN_0106dcd0)(t);
+            ((SphereT*)sph)->FUN_00c77bf0((void*)0x541a72f);
+            void* t = FUN_010666a0();
+            ((UISpaceT*)t)->FUN_0106dcd0((void*)0x73adb79d);
           }
           void* nm2 = FUN_00b3d300();
-          (void*)((void*(__thiscall*)(void*))FUN_00f67d90)(nm2);
-          s32 r = FUN_00c772c0((void*)0x9fc86b19, 0);
+          void* sph2 = ((NounMgrT*)nm2)->FUN_00f67d90();
+          s32 r = ((SphereT*)sph2)->FUN_00c772c0((void*)0x9fc86b19);
           if ((char)r == 0) {
             return FUN_00c7f390();
           }
@@ -500,8 +512,7 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg) {
   if (count > 0) {
     do {
       char* key = (char*)((char*)begin + off);
-      int kk = FUN_00401090(key);
-      void* prof = FUN_004df550((void*)kk);
+      void* prof = ((SpMgrT*)FUN_00401090())->FUN_004df550(key);
       if (prof != 0) {
         int hit;
         if (*(int*)((char*)prof + 0x608) != 0) {

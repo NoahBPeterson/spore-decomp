@@ -109,7 +109,7 @@ struct Vec3List {
 };
 struct IGetRandomPos {
     VSLOTS_0_10
-    virtual Vector3* GetRandomPos(float d0, float d1);     // +0x2c
+    virtual Vector3* GetRandomPos();     // +0x2c (no stack args: the two floats belong to MakeRandomWorldPosition)
 };
 // object embedded at +0xc0 of a creature: position + attackable list
 struct C0Obj {
@@ -224,8 +224,8 @@ struct cRelationshipManager {
 cRelationshipManager* RelationshipManager();        // 0x00b3d2c0
 
 struct cPlanetModel {
-    Vector3* DirectionToSurfacePosition(const Vector3* v);   // 0x00b815a0
-    Vector3* MakeRandomWorldPosition(const Vector3* v);      // 0x00b81780
+    Vector3* DirectionToSurfacePosition(Vector3* out, const Vector3* v);   // 0x00b815a0 (ret 8)
+    Vector3* MakeRandomWorldPosition(Vector3* out, const Vector3* v, float a, float b);      // 0x00b81780 (ret 16)
 };
 cPlanetModel* PlanetModel();                        // 0x00b3d350
 
@@ -485,14 +485,16 @@ bool PLANNER_HUNTING_Activate(cTribePlannerContext* ctx, int, int, int, int, Hun
     Vector3 pos;
     if (list->mpBegin == list->mpEnd) {
         float radius = pTribe->GetRadius();
+        Vector3 worldPos;
         pos = *PlanetModel()->MakeRandomWorldPosition(
-            ((IGetRandomPos*)((char*)pTribe + 0x120))->GetRandomPos(radius + radius,
-                                                                   radius * g_f_01486114));
+            &worldPos, ((IGetRandomPos*)((char*)pTribe + 0x120))->GetRandomPos(),
+            radius + radius, radius * g_f_01486114);
     }
     else {
         unsigned n = (unsigned)(list->mpEnd - list->mpBegin);
+        Vector3 surfPos;
         pos = *PlanetModel()->DirectionToSurfacePosition(
-            &list->mpBegin[g_random.RandomUint32Uniform(n)]);
+            &surfPos, &list->mpBegin[g_random.RandomUint32Uniform(n)]);
     }
     WorkerIter it(&plan->mWorkers);
     for (; it.mCur != it.mEnd; it.Advance()) {
@@ -593,8 +595,9 @@ bool PLANNER_GATHERING_Activate(cTribePlannerContext* ctx, int, int, int, int, G
     Vec3List* list = src->GetPoints();
     if (list->mpBegin == list->mpEnd) return false;
     unsigned n = (unsigned)(list->mpEnd - list->mpBegin);
+    Vector3 surfPos;
     Vector3 pos = *PlanetModel()->DirectionToSurfacePosition(
-        &list->mpBegin[g_random.RandomUint32Uniform(n)]);
+        &surfPos, &list->mpBegin[g_random.RandomUint32Uniform(n)]);
     WorkerIter it(&plan->mWorkers);
     for (; it.mCur != it.mEnd; it.Advance()) {
         cCreature* c = *it.mCur;

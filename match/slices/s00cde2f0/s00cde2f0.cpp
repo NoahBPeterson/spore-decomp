@@ -58,7 +58,7 @@ void  FUN_00cd7770();                                       // 0x00cd7770  cTrib
 void  FUN_00cdc8b0();                                       // 0x00cdc8b0
 void  FUN_00cddcf0();                                       // 0x00cddcf0
 void  FUN_00b976f0();                                       // 0x00b976f0
-void  FUN_00e398e0(int, void*);                             // 0x00e398e0
+void  FUN_00e398e0(int, void*, void*, void*, void*, unsigned, unsigned);                             // 0x00e398e0
 void  FUN_00cd98e0(int);                                    // 0x00cd98e0
 
 extern void*  DAT_0169b2c8;                                 // 0x0169b2c8  the mode object (pointer)
@@ -129,7 +129,7 @@ struct cSelf
     void* FUN_00ce6950();                                    // 0x00ce6950
     void* FUN_00ba4e60(void*);                               // 0x00ba4e60
     void* FUN_00c735e0(void*);                               // 0x00c735e0
-    void* FUN_00c8e820(void*, void*, void*, void*, void*, void*);  // 0x00c8e820
+    void* FUN_00c8e820(int slot);                            // 0x00c8e820 GetSlot0 (thiscall, ret 4)
     void  FUN_00bc2f70(int, void*);                          // 0x00bc2f70
     cRowSet2* FUN_00b21340(void*, void*, void*, void*, void*); // 0x00b21340 GetGameDataVector
     void* FUN_00bfc5f0();                                    // 0x00bfc5f0 GetPlayerTribe
@@ -792,9 +792,9 @@ void FUN_00cde2f0()
 
     {
         uint32_t scratch[6] = { 0, 0, 0, 0, 0, 0 };
-        void*    sp = ((cSelf*)tribe)->FUN_00c8e820(0, &scratch[1], &scratch[4],
-                                                    (void*)tribe->m234, 0, 0);
-        FUN_00e398e0(0x279c4e55, (uint8_t*)sp + 0x504);
+        void*    sp = ((cSelf*)tribe)->FUN_00c8e820(0);
+        FUN_00e398e0(0x279c4e55, (uint8_t*)sp + 0x504, &scratch[1], &scratch[4],
+                     (void*)tribe->m234, 0, 0);
         FUN_00cd9760();
         FUN_00cd3f20(0);
     }

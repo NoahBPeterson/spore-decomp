@@ -104,9 +104,9 @@ struct Matrix33   { float m[9]; };
 
 struct PlanetModelT {
     int     ClassifyPoint(const Vector3* dir);                               // 0x00b82fc0 (ret 4)
-    Vector3 SurfacePoint(const Vector3& dir);                                // 0x00b81630 (ret 8, sret)
+    Vector3* SurfacePoint(Vector3* out, const Vector3* dir);                 // 0x00b81630 (ret 8)
     bool    IsWaterPoint(const Vector3* pos);                                // 0x00b7e3e0 (ret 4)
-    Quaternion BuildSurfaceOrientation(const Vector3& pos);                  // 0x00b7f190 (ret 4, sret)
+    Quaternion* BuildSurfaceOrientation(Quaternion* out, const Vector3* pos); // 0x00b7f190 (ret 8)
 };
 PlanetModelT* __cdecl PlanetModel();                                         // 0x00b3d350
 struct GameTimeMgr { uint64_t GetTime(); };                                  // 0x00b316c0
@@ -461,7 +461,7 @@ uint32_t cTribe::SetupHotSpot(const Vector3& dir, int force)
     uint64_t now = GameTimeManager()->GetTime();
 
     for (int i = xStart; i < xEnd; ++i) {
-        if (bFound) goto done;
+        if (bFound) break;
         for (int j = yStart; j < yEnd; ++j) {
             if (bFound) break;
             int face = idx.face, wx = i, wy = j;
@@ -489,7 +489,7 @@ uint32_t cTribe::SetupHotSpot(const Vector3& dir, int force)
                 dv[axes[2]] = kn;
                 if (PlanetModel()->ClassifyPoint(&d) == 3) {
                     spot.mCube = cell;
-                    spot.mPos = PlanetModel()->SurfacePoint(d);
+                    PlanetModel()->SurfacePoint(&spot.mPos, &d);
                     bWater = true;
                 }
             }
@@ -508,7 +508,6 @@ uint32_t cTribe::SetupHotSpot(const Vector3& dir, int force)
         ((HotSpotMapRef*)&g_HotSpots)->at(&result)->Assign(spot);
         ((HotSpotMapRef*)&g_HotSpots)->at(&result)->SetupArea(spot.mPos, 10.0f);
     }
-done:
     if (!g_FishTimer.IsRunning()) {
         g_FishTimer.Start();
         g_NextFishTime = 240000;
@@ -560,7 +559,8 @@ void __cdecl FUN_00c9b740(float dt)
             if (GetCurrentGameMode() != &g_TribeGameMode)
                 continue;
             if (!s.mpOrnament) {
-                Vector3 surface = PlanetModel()->SurfacePoint(s.mPos);
+                Vector3 surface;
+                PlanetModel()->SurfacePoint(&surface, &s.mPos);
                 EffectsMgr* em = EffectsManagerPtr();
                 if (s.mpOrnament) {                 // always null here; kept for fidelity
                     IRef* old = s.mpOrnament;
@@ -575,7 +575,8 @@ void __cdecl FUN_00c9b740(float dt)
                     msg.mY = surface.y;
                     msg.mZ = surface.z;
                     Matrix33 mat;
-                    Matrix3FromQuaternion(mat, PlanetModel()->BuildSurfaceOrientation(surface));
+                    Quaternion orient;
+                    Matrix3FromQuaternion(mat, *PlanetModel()->BuildSurfaceOrientation(&orient, &surface));
                     for (int i = 0; i < 9; ++i)
                         msg.mMatrix[i] = mat.m[i];
                     msg.mFlags |= 2;
