@@ -4306,8 +4306,12 @@ void** g_vecCap;                                              // 0x0166da1c
 u32    g_vecInit;                                             // 0x0166da28
 void __cdecl vecBoolClear(void** begin, void** end, int v);   // 0x011e0744
 struct PtrVec { void DoInsertValue(void** pos, void** value); }; // 0x00a80dd0
-struct ObjFn { bool check(void); int check2(void); };
+struct ObjFn {
+    bool check(void);                                         // 0x00a1af60
+    int  check2(void);                                        // 0x00a1b3f0
+};
 void __cdecl _atexit(void (*)(void));                         // 0x011e07ef
+void FUN_013c17f0(void);                                      // 0x013c17f0 (destructor of the vector)
 // ---- items of slice s00a2bfa0 end
 
 // ---- items of slice s00a2f660 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -9108,10 +9112,10 @@ void Sys_s00a2_bfa0::Update()
         if (((*(u8*)(obj + 0xce4) & 0x10) != 0) &&
             ((ObjFn*)obj)->check() &&
             ((ObjFn*)obj)->check2() == 0) {
-            if (!g_vecInit) {
-                g_vecInit = 1;
+            if (!(g_vecInit & 1)) {
+                g_vecInit |= 1;
                 g_vecBegin = 0; g_vecEnd = 0; g_vecCap = 0;
-                _atexit(0);                                   // 0x013c17f0
+                _atexit(FUN_013c17f0);
             }
             void** first = *(void***)(obj + 0xc7c);
             void** last  = *(void***)(obj + 0xc80);
@@ -9121,24 +9125,26 @@ void Sys_s00a2_bfa0::Update()
                 bool keep = !((bool(__thiscall*)(void*, void*))VFN(e, 0xc4))(e, obj);
                 if (keep) {
                     if (g_vecEnd < g_vecCap) {
-                        *g_vecEnd++ = e;
+                        void** pos = g_vecEnd++;
+                        if (pos)
+                            *pos = e;
                     } else {
                         ((PtrVec*)&g_vecBegin)->DoInsertValue(g_vecEnd, &e);
                     }
                 }
-                if (e) ((void(__thiscall*)(void*))VFN(e, 4))(e);
+                ((void(__thiscall*)(void*))VFN(e, 4))(e);
             }
             for (void** it = g_vecBegin; it != g_vecEnd; ++it) {
                 void* e = *it;
                 if (e) ((void(__thiscall*)(void*))VFN(e, 0))(e);
                 ((void(__thiscall*)(void*))VFN(e, 0xc0))(e);
-                if (e) ((void(__thiscall*)(void*))VFN(e, 4))(e);
+                ((void(__thiscall*)(void*))VFN(e, 4))(e);
             }
             vecBoolClear(g_vecBegin, g_vecEnd, 0);
             g_vecEnd -= (g_vecEnd - g_vecBegin);
 
             void* tmp = 0;
-            if (((bool(__thiscall*)(void*, void**))VFN(this, 0x150))(this, &tmp)) {
+            if (((bool(__thiscall*)(void*, void*, void**))VFN(this, 0x150))(this, obj, &tmp)) {
                 if (((*(u8*)(obj + 0xce4) & 0x20) != 0) && *(void**)(obj + 0x44)) {
                     void* p = *(void**)(obj + 0x44);
                     ((void(__thiscall*)(void*))VFN(p, 0x18))(p);
@@ -9157,12 +9163,12 @@ void Sys_s00a2_bfa0::Update()
                     void* e = *it;
                     if (e) ((void(__thiscall*)(void*))VFN(e, 0))(e);
                     ((void(__thiscall*)(void*, int))VFN(e, 0xd4))(e, 0);
-                    ((void(__thiscall*)(void*, void*))VFN(this, 0xb8))(this, e);
+                    ((void(__thiscall*)(void*, void*))VFN(tmp, 0xb8))(tmp, e);
                     ((void(__thiscall*)(void*))VFN(e, 4))(e);
                 }
                 vecBoolClear(*(void***)(obj + 0xc7c), *(void***)(obj + 0xc80), 0);
                 *(u32*)(obj + 0xc80) -= (*(u32*)(obj + 0xc80) - *(u32*)(obj + 0xc7c));
-                ((void(__thiscall*)(void*, void*))VFN(tmp, 0xb8))(tmp, obj);
+                ((void(__thiscall*)(void*, void*))VFN(this, 0xb8))(this, obj);
             }
             if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
         }
