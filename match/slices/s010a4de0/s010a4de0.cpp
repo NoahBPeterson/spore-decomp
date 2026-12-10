@@ -48,4 +48,3 @@ extern "C" int __cdecl FUN_010a4de0(int a4, int a8, int a12, int a16)
     *(unsigned char*)((char*)((int)(a4))) = (unsigned char)((int)1);
     return (int)((int)(a4));
 }
-
