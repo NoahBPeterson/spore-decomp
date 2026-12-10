@@ -123,7 +123,7 @@ public:
 namespace SP {
 class cAppModeSpace {
 public:
-    void OnMouseUp();
+    bool OnMouseUp(int nButton, float x, float y, int nFlags);   // 0x00fd9f70
     void Deactivate();
     void ShutdownGonzagoSubsystem();
     void SetPlanetTimeOnFirstEntry();
@@ -329,6 +329,7 @@ struct cSelf
     bool      FUN_01046f30(void* arg);  // 0x01046f30
     void      FUN_01003c60(float x, float y); // 0x01003c60
     bool      FUN_01017300(void* arg); // 0x01017300
+    bool      FUN_00d09660();        // 0x00d09660
     bool      SerializeSlots(void* io);  // 0x01044a70  cStarMap::SerializeSlots
     bool      WriteSolarSystemCamera(void* io);  // 0x01017290  cSPCameraControllerSolarSystem::Write
     void      FUN_00ffc6d0();        // 0x00ffc6d0  CalcMaxTravelDistance
@@ -3794,9 +3795,83 @@ void AppMode::f9ea0(int key, int param3)
 }
 
 // @ 0x00fd9f70
+void* __cdecl FUN_00b3d250();                        // 0x00b3d250 (input manager)
+struct MouseUpState_s00fd_9f70 { void OnMouseUp(uint32_t button, float x, float y, uint32_t flags); };  // 0x00697af0
+struct V58Up : B21 { virtual bool OnMouseUp(int button, float x, float y, int flags) = 0; };  // +0x58
+struct V04c : B00 { virtual void AddRef() = 0; };                                // +0x04
+struct V08c : B01 { virtual void Release() = 0; };                               // +0x08
+struct V2cInv : B09 { virtual void* Make2c(int a, int b, int c, int d) = 0; };   // +0x2c (4 args)
+struct V10Done : B03 { virtual char IsDone() = 0; };                             // +0x10
+void __cdecl FUN_00804f10(float x, float y);                                     // 0x00804f10
 namespace SP {
-void __thiscall cAppModeSpace::OnMouseUp()
+bool __thiscall cAppModeSpace::OnMouseUp(int nButton, float x, float y, int nFlags)
 {
+    ((MouseUpState_s00fd_9f70*)((char*)this + 0xc8))->OnMouseUp(nButton, x, y, nFlags);
+    bool result = ((V58Up*)FUN_00b3d250())->OnMouseUp(nButton, x, y, nFlags);
+
+    if (((cA98*)Fn5df0())->IsBusy())
+        return result;
+    if (mpSpaceState != 0) {
+        void* t = *(void**)((char*)mpSpaceState + 0x20);
+        if (t != 0 && ((cSelf*)t)->FUN_00d09660())
+            return result;
+    }
+
+    int context = FUN_01021080();
+    if (context != 0) {
+        if ((unsigned int)(context - 1) <= 1) {
+            if (nButton == 0x3e9) {
+                if (*(char*)((char*)this + 0xee))
+                    return false;
+            } else if (nButton != 0x3ea || *(char*)((char*)this + 0xed)) {
+                return false;
+            }
+            FUN_00804f10(*(float*)((char*)this + 0x128), *(float*)((char*)this + 0x12c));
+            ((cSelf*)FUN_0067cab0())->FUN_008013d0(1);
+            ((cSelf*)FUN_0067cab0())->FUN_00801980(0);
+        }
+        return false;
+    }
+
+    if (!((V18b*)FUN_00b3d250())->Probe(0xcdcdcdcd)) {
+        ((cSpaceSim*)FUN_00ffbe50())->mFlag55 = 0;
+        if (!((cSelf*)FUN_0067cab0())->FUN_00801400()) {
+            FUN_00804f10(*(float*)((char*)this + 0x128), *(float*)((char*)this + 0x12c));
+            ((cSelf*)FUN_0067cab0())->FUN_008013d0(1);
+            ((cSelf*)FUN_0067cab0())->FUN_00801980(0);
+        }
+    }
+
+    void* tool = 0;
+    if (!((V18b*)FUN_00b3d250())->Probe(0xdddddddd)) {
+        void* inv = ((cSelf*)mpSpaceState)->FUN_00a1ad60();
+        tool = ((cSelf*)inv)->FUN_00ff3f00();
+        if (tool != 0) {
+            ((V04c*)tool)->AddRef();
+            if (((cSelf*)tool)->FUN_0104bd50()) {
+                void* sub = *(void**)((char*)tool + 0x140);
+                if (sub == 0 || !((V10Done*)sub)->IsDone())
+                    ((cSelf*)FUN_00b3d390(tool))->FUN_0104fa90();
+            }
+            ((V08c*)tool)->Release();
+        }
+        tool = 0;
+    }
+
+    if (!((V18b*)FUN_00b3d250())->Probe(0xcccccccc)) {
+        if (!(((cNounMgr*)FUN_00b3d380())->mFlags48 & 1)) {
+            if (((cSelf*)((char*)this + 0x110))->FUN_0093a5e0() > 0xfa) {
+                void* inv = ((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();
+                void* dest = ((V2cInv*)((char*)inv + 0x34))->Make2c(1, 0, 1, 0);
+                ((cSelf*)FUN_00ffbe50())->FUN_00ffc350(dest);
+            }
+        }
+        *(uint32_t*)((char*)this + 0x110) = 0;
+        *(uint32_t*)((char*)this + 0x114) = 0;
+        *(uint32_t*)((char*)this + 0x118) = 0;
+        *(uint32_t*)((char*)this + 0x11c) = 0;
+    }
+    return false;
 }
 }  // namespace SP
 
