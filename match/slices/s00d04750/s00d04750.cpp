@@ -102,6 +102,10 @@ struct ElemTree {                                       // 0x1c bytes (stride 0x
 };
 
 // helpers on the world tree --------------------------------------------------
+struct WorldInsertResult {                              // eastl pair<iterator, bool>
+  WorldNode* mpNode;
+  uint8_t    mbInserted;
+};
 struct WorldValue {                                     // insert-source temp, 0x28
   Key8  mKey;                                           // +0x00
   cWorld mWorld;                                        // +0x08
@@ -349,6 +353,7 @@ WorldNode* __fastcall FUN_00d04750(WorldTree* self, uint32_t scratch,
                                    const WorldValue* value, uint32_t flag);
 
 static const float kFloatMax = 3.402823466e+38F;   // 0x7f7fffff
+extern const float g_1478d8c;                      // FLT_MAX in retail's data
 static const char* const kAllocFile =
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
@@ -508,7 +513,7 @@ void FUN_00d04aa0(cSPUILayoutManager* self, WorldTree* tree)
     WorldValue v;
     v.mKey.mFirst = 0;
     v.mKey.mSecond = 0;
-    v.mWorld.mFloat = kFloatMax;
+    v.mWorld.mFloat = g_1478d8c;
     v.mWorld.mField = 0;
     wt_reset((WorldTree*)&v.mWorld.mTree);
 
@@ -521,7 +526,7 @@ void FUN_00d04aa0(cSPUILayoutManager* self, WorldTree* tree)
     FUN_0093a780(reader, &v.mKey.mSecond, 1, 0);
 
     self->endScope();
-    uint8_t ser[0x40];
+    uint8_t ser[0xa10];                                  // cVarListSerializer (frame is 0xa84 bytes in retail)
     FUN_00692f90(ser, 0, &v.mWorld, kpVarList, 0x1a80d26);
     FUN_00693e10(ser, 0, self);
     self->endScope();
@@ -532,9 +537,14 @@ void FUN_00d04aa0(cSPUILayoutManager* self, WorldTree* tree)
     copy.mWorld.mField = v.mWorld.mField;
     FUN_00d01a40(&copy.mWorld.mTree, 0, &v.mWorld.mTree);
 
-    void* where = 0;
-    FUN_00d040a0(tree, 0, &where, &copy, 0);
+    WorldInsertResult res;                               // {iterator, inserted}: the callee writes 5 bytes
+    FUN_00d040a0(tree, 0, (void**)&res, &copy, 0);
     wt_clear_nested((WorldTree*)&copy.mWorld.mTree);
+    if (!res.mbInserted) {                               // key already present: overwrite its value
+      res.mpNode->mWorld.mFloat = v.mWorld.mFloat;
+      res.mpNode->mWorld.mField = v.mWorld.mField;
+      FUN_00d02250(&res.mpNode->mWorld.mTree, 0, &v.mWorld.mTree);
+    }
     wt_clear_nested((WorldTree*)&v.mWorld.mTree);
   }
   self->endScope();
@@ -682,8 +692,8 @@ void Vec20::FUN_00d05140(uint32_t n)
 
   Elem20* oldBegin = mpBegin;
   Elem20* oldEnd = mpEnd;
-  Elem20* dst = FUN_00d04cd0(oldBegin, oldEnd, fresh);
-  FUN_00d041d0(oldBegin, oldEnd, dst);
+  FUN_00d04cd0(oldBegin, oldEnd, fresh);
+  FUN_00d041d0(oldBegin, oldEnd, fresh);
   if (oldBegin)
     operator_delete_array(oldBegin);
 

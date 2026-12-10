@@ -92,6 +92,7 @@ public:
     wchar_t* mpBegin;       // +0x00
     wchar_t* mpEnd;         // +0x04
     wchar_t* mpCapacity;    // +0x08
+    uint32_t mAllocator;    // +0x0c (the string is 0x10 bytes: vector elements step by 0x10)
 };
 
 // a node of the feedback rbtree: 0x10 bytes of links, the key, then the value
@@ -304,7 +305,7 @@ public:
     bool mbVisible;                 // +0x064
     uint8_t mPad65[0x07];           // +0x065
     WString mWorldName;             // +0x06c
-    uint8_t mPad78[0x64];           // +0x078
+    uint8_t mPad7c[0x60];           // +0x07c
     IRefCounted** mppThreats;       // +0x0dc
     IRefCounted** mppThreatsEnd;    // +0x0e0
     uint8_t mPadE4[0x68];           // +0x0e4
@@ -569,7 +570,7 @@ void cStarManager::UpdateItem(void* pItem, void* pConfig)
 // @ 0x00bae000
 void WStringVector::Reserve(uint32_t nCount)
 {
-    if ((uint32_t)(mpEnd - mpBegin) >= nCount)
+    if (nCount <= (uint32_t)(mpCapacity - mpBegin))
         return;
 
     WString* pNew = nullptr;

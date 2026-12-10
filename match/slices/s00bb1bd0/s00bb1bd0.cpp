@@ -32,7 +32,7 @@ void* __cdecl    FUN_00f473a0(u32 n, const char* name, int a, int b,
                               const char* file, int line);      // 0xf473a0 EAAllocate
 void* __cdecl    FUN_011e0744(void* dst, void* src, int bytes); // 0x11e0744 eastl move
 void  __cdecl    FUN_006782c0(void* first, void* last, void* dst); // 0x6782c0 eastl do_copy
-int   __cdecl    FUN_00c8b450(int x);                          // 0xc8b450 IsGasStarType
+bool  __cdecl    FUN_00c8b450(int x);                          // 0xc8b450 IsGasStarType (returns al only)
 char  __cdecl    FUN_00fefe70(int item);                       // 0xfefe70
 int   __cdecl    FUN_004010a0();                               // 0x4010a0
 void  __cdecl    FUN_00423650(void* a, void* b);               // 0x423650 WString_Assign
@@ -277,10 +277,10 @@ void SM::FUN_00bb2070() {
 char SM::FUN_00bb21b0(void* civ, float f) {
     Crit crit;
     PtrVec out;
+    crit.mC = 0.0f;
     crit.m0 = 0x1ff0;
     crit.m4 = 0x3f;
     crit.m8 = 0;
-    crit.mC = 0.0f;
     crit.m10 = f * g_1470f1c;
     crit.m14 = f;
     crit.m18 = 2;
@@ -289,39 +289,35 @@ char SM::FUN_00bb21b0(void* civ, float f) {
     out.mpCap = 0;
     char ret = 0;
     void* cities = FUN_005c65e0(civ);
-    FUN_00b3d2a0();
     ((SM*)FUN_00b3d2a0())->FUN_00bb1080(cities, &crit, &out);
     int n = (int)(((char*)out.mpEnd - (char*)out.mpBegin) >> 2);
-    if (n > 0) {
-        int i = 0;
-        do {
-            StarRec* item = (StarRec*)((int*)out.mpBegin)[i];
-            if (item->FUN_00bb9ae0() == 1) {
-                if (FUN_00c8b450(item->FUN_00801920()) == 0 &&
-                    item->FUN_00bb9af0(2) == 0 &&
-                    item->FUN_00bb9af0(1) == 0) {
-                    int* p = *(int**)((char*)this + 0x118);
-                    int* e = *(int**)((char*)this + 0x11c);
-                    if (p != e) {
-                        while (*p != (int)item) {
-                            p++;
-                            if (p == e) break;
-                        }
-                        if (p != e) goto next;
-                    }
-                    if (*(char*)((char*)item + 0xac) == 0)
-                        FUN_00bae9b0((int)item);
-                    if (FUN_00fefe70((int)item)) {
-                        ret = 1;
-                        item->FUN_00bb9c10(1);
-                        item->FUN_00bb9b00(0x20000, 1);
-                        break;
-                    }
-                }
+    for (int i = 0; i < n; i++) {
+        StarRec* item = (StarRec*)((int*)out.mpBegin)[i];
+        if (item->FUN_00bb9ae0() != 1)
+            continue;
+        if (FUN_00c8b450(item->FUN_00801920()))
+            continue;
+        if (item->FUN_00bb9af0(2) != 0 || item->FUN_00bb9af0(1) != 0)
+            continue;
+        int* p = *(int**)((char*)this + 0x118);
+        int* e = *(int**)((char*)this + 0x11c);
+        if (p != e) {
+            while (*p != (int)item) {
+                p++;
+                if (p == e)
+                    break;
             }
-        next:
-            i++;
-        } while (i < n);
+            if (p != e)
+                continue;
+        }
+        if (*(char*)((char*)item + 0xac) == 0)
+            FUN_00bae9b0((int)item);
+        if (FUN_00fefe70((int)item)) {
+            ret = 1;
+            item->FUN_00bb9c10(1);
+            item->FUN_00bb9b00(0x20000, 1);
+            break;
+        }
     }
     {
         void** p = (void**)out.mpBegin;
