@@ -288,6 +288,11 @@ struct JobStack {
     bool empty() const { return mpBegin == mpEnd; }
 };
 
+inline Thread** MoveBackward(Thread** first, Thread** last, Thread** result)
+{
+    return (Thread**)memmove(result - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+
 struct WaitingList1 {
     Thread** mpBegin;
     Thread** mpEnd;
@@ -1213,7 +1218,7 @@ ProfInsertResult JobSet::insert(cJobData* const& key, Tag)
     if (node != 0) {
         mAllocator.mpHead = *(void**)node;
     } else {
-        node = (ProfHashNode*)::operator new(mAllocator.mnNodeSize, "App", 0, 0, EASTL_ALLOC_FILE, 0xd1);
+        node = (ProfHashNode*)EAAllocate(mAllocator.mnNodeSize, "App", 0, 0, (int)EASTL_ALLOC_FILE, 0xd1);
     }
     if (node != 0)
         node->mKey = key;
@@ -1251,14 +1256,14 @@ void WaitingList1::DoInsertValue(Thread** position, Thread* const& value)
             ++pValue;
         if (mpEnd != 0)
             *mpEnd = *(mpEnd - 1);
-        memmove(mpEnd - ((mpEnd - 1) - position), position, (size_t)((char*)(mpEnd - 1) - (char*)position));
+        MoveBackward(position, mpEnd - 1, mpEnd);
         *position = *pValue;
         ++mpEnd;
     } else {
         const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
         const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         Thread** const pNewData =
-            (nNewSize != 0) ? (Thread**)::operator new(nNewSize * sizeof(Thread*), "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+            (nNewSize != 0) ? (Thread**)EAAllocate(nNewSize * sizeof(Thread*), "App", 0, 0, (int)EASTL_ALLOC_FILE, 0xd1) : 0;
         Thread** pNewEnd = (Thread**)memcpy(pNewData, mpBegin, (size_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
         if (pNewEnd != 0)
             *pNewEnd = value;
@@ -1440,9 +1445,9 @@ void cJobManagerExt::InsertWaitingThread(int priority)
         int oldPriority = pEAThread->GetPriority();
         if (oldPriority != (int)0x80000000 && oldPriority < priority) {
             pEAThread->SetPriority(priority);
-            unsigned int saved = (unsigned int)oldPriority;
-            reinterpret_cast<WaitingPriorities&>(mWaitingThreads).push_back(saved);
-            reinterpret_cast<WaitingList1&>(mWaitingPriorities).push_back(pEAThread);
+            reinterpret_cast<WaitingPriorities&>(mWaitingThreads).push_back((unsigned int&)oldPriority);
+            Thread* const pQueued = pEAThread;
+            reinterpret_cast<WaitingList1&>(mWaitingPriorities).push_back(pQueued);
         }
     }
 }
