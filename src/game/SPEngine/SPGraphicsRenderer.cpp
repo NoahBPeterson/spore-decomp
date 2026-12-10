@@ -641,7 +641,7 @@ void __stdcall BuildPaletteTable(float gamma)
 {
     unsigned short table[3 * 256];
     for (int i = 0; i < 0x100; i++) {
-        float v = CIpow_stub((float)i, gamma) * 65535.0f;
+        float v = CIpow_stub((float)i * (1.0f / 255.0f), gamma) * 65535.0f;
         unsigned short u = (unsigned short)(int)v;
         table[i] = u;
         table[256 + i] = u;
