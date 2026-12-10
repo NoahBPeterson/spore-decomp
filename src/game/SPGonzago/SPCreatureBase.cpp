@@ -5801,6 +5801,14 @@ extern const f32 _SmallTolerance;      // 0x013ef480
 extern f32 g_DefaultGoalDir[3];        // 0x0168d910, 0x0168d914, 0x0168d918
 extern f32 g_SpeedBonus;               // 0x0150c900
 struct ListHead { ListHead* mpNext; ListHead* mpPrev; };
+struct tNavigationNode {
+    f32  mf00, mf04, mf08;
+    f32  mf0c;                        // +0x0c
+    u32  mdw10;                       // +0x10
+    u8   mPad14[0x24];
+    u8   mb38;                        // +0x38
+    u8   mPad39[0x03];
+};
 struct tNavigationWaypoint
 {
     tNavigationWaypoint* mpNext;      // +0x00   (linked-list forward pointer / copied buffer)
@@ -9892,15 +9900,16 @@ void __cdecl FUN_00c103f0(void)
         g_168d900 = 0;
     }
     IRemapRegistry* pm = (IRemapRegistry*)FUN_0067de30();
-    for (int i = 0; i < 7; ++i) {
-        if (g_1572008[i].mKey != 0) {
-            IRefCounted** pSlot = &((IRefCounted**)g_168d900)[i];
+    for (unsigned offset = 0, slot = 0; offset < sizeof(g_1572008); offset += sizeof(AnimRemapEntry), ++slot) {
+        const AnimRemapEntry* pEntry = (const AnimRemapEntry*)((const char*)g_1572008 + offset);
+        if (pEntry->mKey != 0) {
+            IRefCounted** pSlot = &((IRefCounted**)g_168d900)[slot];
             IRefCounted* pOldObj = *pSlot;
             if (pOldObj != 0) {
                 *pSlot = 0;
                 pOldObj->Release();
             }
-            pm->Load(g_1572008[i].mKey, g_1572008[i].mType, pSlot);
+            pm->Load(pEntry->mKey, pEntry->mType, pSlot);
         }
     }
     IRefCounted** pSlot = &((IRefCounted**)g_168d900)[7];
@@ -11518,18 +11527,27 @@ void CreatureBase_s00c1_4350::SetBodyEffectParam(uint32_t param)
     }
 }
 
+static bool AnyBitSet(const u32* pWords)
+{
+  for (u32 n = 0; n < 3; n++) {
+    if (pWords[n] != 0)
+      return true;
+  }
+  return false;
+}
+
 // @ 0x00c15310
 void __thiscall cSPCreatureBase_s00c1_5310::func64h(float a3)
 {
   // Recharge the abilities whose bit is set in mRechargeBits_bf8.
-  if (mRechargeBits_bf8[0] != 0 || mRechargeBits_bf8[1] != 0 || mRechargeBits_bf8[2] != 0) {
+  if (AnyBitSet(mRechargeBits_bf8)) {
     u32 count = ((cSPCreatureBaseVtbl*)this)->GetAbilitiesCount();
     u32 words[3];
     words[0] = mRechargeBits_bf8[0];
     words[1] = mRechargeBits_bf8[1];
     words[2] = mRechargeBits_bf8[2];
     float fDelta = g_1582eec * a3;
-    for (unsigned long long i = 0; words[0] != 0 || words[1] != 0 || words[2] != 0; ++i) {
+    for (unsigned long long i = 0; AnyBitSet(words); ++i) {
       if (i >= count)
         break;
       u32 idx = (u32)i;
@@ -11551,7 +11569,7 @@ void __thiscall cSPCreatureBase_s00c1_5310::func64h(float a3)
     }
   }
 
-  if (mAbilityDirty_c04[0] != 0 || mAbilityDirty_c04[1] != 0 || mAbilityDirty_c04[2] != 0)
+  if (AnyBitSet(mAbilityDirty_c04))
     FUN_00c12640(a3);
 }
 
@@ -13287,9 +13305,10 @@ tNavigationWaypoint* tNavigationWaypoint::FUN_00c1bad0(void* pPathOwner)
     mPos.x          = g_DefaultGoalDir[0];  // +0x14
     mPos.y          = g_DefaultGoalDir[1];  // +0x18
     mPos.z          = g_DefaultGoalDir[2];  // +0x1c
-    mf20            = 1.0f;                 // +0x20
-    mdw24           = 0;                    // +0x24
-    mb4c            = 0;                    // +0x4c
+    tNavigationNode* pNode = (tNavigationNode*)&mPos;
+    pNode->mf0c     = 1.0f;                 // +0x20
+    pNode->mdw10    = 0;                    // +0x24
+    pNode->mb38     = 0;                    // +0x4c
     mf50            = 0.0f;                 // +0x50
     mf54            = 0.0f;                 // +0x54
     mf58            = 0.0f;                 // +0x58
