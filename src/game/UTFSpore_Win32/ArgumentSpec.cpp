@@ -1574,8 +1574,8 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str, cIPa
 // @ 0x0083b580
 tArgError cArgumentSpec::ParseOptionArgs(const ArgInfoVec& args, const char**& curArg, const char** endArg, cIParser* parser)
 {
-    int nArgs = (int)(args.mpEnd - args.mpBegin);
-    int nUsed = 0;
+    unsigned nArgs = (unsigned)(args.mpEnd - args.mpBegin);
+    unsigned nUsed = 0;
     bool bVector = false;
     while (curArg < endArg) {
         if (nUsed >= nArgs) break;
@@ -1595,9 +1595,9 @@ tArgError cArgumentSpec::ParseOptionArgs(const ArgInfoVec& args, const char**& c
         ++curArg;
     }
     if (!bVector && nUsed < nArgs && args.mpBegin[nUsed].mIsDependent) {
-        int i = nUsed;
+        unsigned i = nUsed;
         while (i < nArgs && args.mpBegin[i].mIsDependent) ++i;
-        Sprintf(&mErrorString, "Not enough arguments: expecting at least %d more", i - nUsed);
+        Sprintf(&mErrorString, "Not enough arguments: expecting at least %d more", (int)(i - nUsed));
         return EA::ArgScript::kArgErrorNotEnoughArgs;
     }
     return EA::ArgScript::kArgNoError;
@@ -1612,8 +1612,7 @@ tArgError cArgumentSpec::ParseOption(const char**& curArg, const char** endArg, 
         if (_stricmp(name, "help") == 0 || _stricmp(name, "h") == 0)
             return EA::ArgScript::kArgHelpRequested;
     }
-    int count = (int)(mOptions.mpEnd - mOptions.mpBegin);
-    for (int i = 0; i < count; ++i) {
+    for (unsigned i = 0; i < (unsigned)(mOptions.mpEnd - mOptions.mpBegin); ++i) {
         if (_stricmp(mOptions.mpBegin[i].mName.mpBegin, name) == 0) {
             int flag = mOptions.mpBegin[i].mFlagToSet;
             if (flag >= 0)
@@ -1621,9 +1620,7 @@ tArgError cArgumentSpec::ParseOption(const char**& curArg, const char** endArg, 
             tArgError r = ParseOptionArgs(mOptions.mpBegin[i].mArguments, curArg, endArg, parser);
             if (r != EA::ArgScript::kArgNoError) {
                 mErrorString.append(" in -", " in -" + 5);
-                const char* q = name;
-                while (*q) ++q;
-                mErrorString.append(name, q);
+                mErrorString.append(name, name + strlen(name));
             }
             return r;
         }
