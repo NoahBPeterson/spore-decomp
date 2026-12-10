@@ -12,78 +12,6 @@
 #include <math.h>
 #pragma warning(disable : 4100)
 
-// ---- items of slice s00d6f1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-struct cBehaviorStimuli {
-    uint8_t pad000[8];                                  // +0x00 .. +0x07
-
-    void ClearAll(uint32_t mask, uint32_t flags);        // 0x00bc98f0
-};
-}
-namespace SP {
-struct cBehaviorTree {
-    uint8_t        pad000[8];                           // +0x00 .. +0x07
-    cBehaviorStimuli mStimuli;                          // +0x08
-};
-}
-namespace SP {
-class cBehaviorActor {
-public:
-virtual void v000();
-virtual void v004();
-virtual void v008();
-virtual void v00c();
-virtual void v010();
-virtual void v014();
-virtual void v018();
-virtual void v01c();
-virtual void v020();
-virtual void v024();
-virtual void v028();
-virtual void v02c();
-virtual void v030();
-virtual void v034();
-virtual void v038();
-virtual void v03c();
-virtual void v040();
-virtual void v044();
-virtual void v048();
-virtual void v04c();
-virtual void v050();
-virtual void v054();
-virtual void v058();
-virtual void v05c();
-virtual void v060();
-virtual void v064();
-virtual void v068();
-virtual void v06c();
-virtual void v070();
-virtual void v074();
-virtual void v078();
-virtual void v07c();
-    virtual void v080();
-    virtual void PushTargetAction(void* pTarget, int mode, int flags); // +0x84
-
-    uint8_t        pad004[0xb48];                       // +0x004 .. +0xb4b
-    cBehaviorTree* mpBehavior;                          // +0xb4c
-};
-}
-namespace SP {
-struct cActionStatus {
-    int32_t mResult;                                    // +0x00
-    int32_t mDetail;                                    // +0x04
-};
-}
-namespace SP {
-void __cdecl CRY_TO_AVATAR_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);        // 0x00d6f800
-}
-namespace SP {
-void __cdecl AVATAR_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);         // 0x00d6f910
-}
-namespace SP {
-void __cdecl POSSE_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus);          // 0x00d6fa60
-}
-// ---- items of slice s00d6f1c0 end
 
 // ---- items of slice s00d70080 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PVCAT2(a, b) a##b
@@ -104,9 +32,13 @@ struct Loco {
     PV8 PV2 PV                                        // 0x00 .. 0x28
     virtual Vec3* GetPosition();                      // +0x2c
     virtual void* Slot30();                           // +0x30
-    PV8 PV2                                           // 0x34 .. 0x5c
+    PV4                                               // 0x34 .. 0x40
+    virtual void SetPositionAndOrientation(Vec3* p, void* o);   // +0x44
+    virtual bool Slot48();                            // +0x48 (true when the creature cannot be pushed)
+    PV4                                               // 0x4c .. 0x58
     virtual Vec3* GetDirection(Vec3* out);            // +0x5c
-    PV4 PV                                            // 0x60 .. 0x70
+    PV4                                               // 0x60 .. 0x6c
+    virtual float GetRadius();                        // +0x70
     virtual float GetFootprintRadius();               // +0x74
     PV16 PV8 PV                                       // 0x78 .. 0xd8
     virtual void SlotDC(void* out);                   // +0xdc
@@ -162,6 +94,8 @@ struct HomeInfo {
     uint32_t pad_108[(0x160 - 0x108) / 4];
     SpatialObj* m160;                                 // +0x160
     cSPCreatureBase_s00d7_0080* m164;                            // +0x164
+    uint8_t pad_168[0x192 - 0x168];
+    uint8_t m192;                                     // +0x192
     Vec3* GetPosition();                              // 0x00c6acc0 (cNearNoun::GetPosition)
 };
 }
@@ -169,9 +103,19 @@ namespace SP {
 struct Obj590 { uint32_t pad[0x590 / 4]; float m590; };   // reaches +0x590 (mpB20 target)
 }
 namespace SP {
+struct AnimInstance {
+    void HitBody(int a, const Vec3* v, int b, int c, float f);   // 0x009bb680
+};
+}
+namespace SP {
+struct Obj_b54 { uint32_t pad[0x17c / 4]; AnimInstance* m17c; };
+}
+namespace SP {
 class cSPCreatureBase_s00d7_0080 {
 public:
-    PV8 PV16 PV8 PV                                   // vtable slots 0 .. 32
+    virtual void AddRef();                            // slot 0
+    virtual void Release();                           // slot 1
+    PV16 PV8 PV4 PV2 PV                               // vtable slots 2 .. 32
     virtual void AssignInteractor(Combatant* c, int a, int b);   // slot 33 = +0x84
 
     uint8_t  pad_004[0xc0 - 0x004];                   // 0x004 .. 0xc0
@@ -185,7 +129,7 @@ public:
     uint8_t  pad_b24[0x28];                           // 0xb24 .. 0xb4c
     BehaviorTree* mpBehaviorTree;                     // 0xb4c
     void*    mpB50;                                   // 0xb50
-    void*    mpB54;                                   // 0xb54
+    Obj_b54* mpB54;                                   // 0xb54
     FlagWord mFlags;                                  // 0xb58
     uint8_t  pad_b5c[2];                              // 0xb5c .. 0xb5e
     int8_t   mB5e;                                    // 0xb5e
@@ -214,6 +158,7 @@ public:
     int   PlayAnimationWithTarget(unsigned id, const Vec3* t, int b);     // 0x00c14910
     int   PlayAnimationWithTarget2(unsigned id, void* t, int a, int b);   // 0x00c14940
     bool  WaitForAnimEventOrEnd(unsigned a, unsigned& out, unsigned id, void* h, bool b);  // 0x00c14ef0
+    void  C0bf10(int a, int b, int c, int d, float e, int f, int g, int h, int i, int j, char k);   // 0x00c0bf10
     void  MoveToPointAtSpeed(int stt, const Vec3* p, float f0, float f1);                   // 0x00c1c1d0
     void  MoveToPointAndFacingAtSpeed(int stt, const Vec3* p, const Vec3* d, float f0, float f1); // 0x00c1c5c0
 };
@@ -254,48 +199,212 @@ bool AVATAR_PARTY_Activate(cSPCreatureBase_s00d7_0080* self, int, int, int, int,
 }
 // ---- items of slice s00d70080 end
 
-// @ 0x00d6f800
 namespace SP {
-void __cdecl CRY_TO_AVATAR_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
-{
-    (void)pActor;
-    (void)pStatus;
+extern const float kPartySpeed_1470f1c;    // 0x1470f1c
+extern const float kInterruptRange_1473c70;   // 0x1473c70
+extern const float kPartyGap_13eb95c;      // 0x13eb95c
+extern const float kPartyFar_1582e0c;      // 0x1582e0c
+extern const float kHitScale_1582e10;      // 0x1582e10
+extern const float kHitImpulse_1550ac4;    // 0x1550ac4
+extern const float kMinLen_147bcdc;        // 0x147bcdc
+extern const float kOne_1485720;           // 0x1485720
+cSPCreatureBase_s00d7_0080* GetAnimalFromStimulus(Stimulus* s);    // 0x00d99980
+float ComputeBodyDistance(Loco* a, Loco* b, unsigned c);           // 0x00d99ac0
+Vec3* normalized_safe(Vec3* out, const Vec3* in);                  // 0x00449c20
+bool FUN_00d9a360(Vec3* io, Vec3* out);                            // 0x00d9a360
+struct PlanetModelObj {
+    void  SnapB(Vec3* out, const Vec3* in, char flag);             // 0x00b82970
+    void* BuildSurfaceOrientation(void* out, const Vec3* p);       // 0x00b7f190
+};
+PlanetModelObj* PlanetModel();                                     // 0x00b3d350
 }
-}  // namespace SP
+
+namespace SP {
+bool CRY_TO_AVATAR_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st);
+bool AVATAR_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st);
+bool POSSE_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st);
+float FUN_00d6fd70(cSPCreatureBase_s00d7_0080* self);
+bool FUN_00d6fef0(cSPCreatureBase_s00d7_0080* self);
+}
+
+// @ 0x00d6f800
+bool SP::CRY_TO_AVATAR_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
+{
+    (void)st;
+    SP::cSPCreatureBase_s00d7_0080* avatar = SP::NounManager()->GetAvatar();
+    if (avatar) {
+        SP::Vec3* from = self->mLoco.GetPosition();
+        SP::Vec3* to = avatar->mLoco.GetPosition();
+        float dx = to->x - from->x;
+        float dy = to->y - from->y;
+        float dz = to->z - from->z;
+        float inv = 1.0f / sqrtf(dz * dz + dy * dy + dx * dx + SP::kEps_13ec4b8);
+        SP::Vec3 dir;
+        dir.x = dx * inv;
+        dir.y = dy * inv;
+        dir.z = dz * inv;
+        self->MoveToPointAndFacingAtSpeed(2, self->mLoco.GetPosition(), &dir, 1.0f, SP::kPartySpeed_1470f1c);
+    }
+    self->PlayAnimation(0x34000b03, 1, -1);
+    return true;
+}
 
 // @ 0x00d6f910
-namespace SP {
-void __cdecl AVATAR_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
+bool SP::AVATAR_PARTY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    (void)pActor;
-    (void)pStatus;
+    if (st[1]) {
+        unsigned out;
+        if (self->WaitForAnimEventOrEnd(0xa88053eb, out, 0xd403b867, 0, true)) {
+            SP::cSPCreatureBase_s00d7_0080* t = (SP::cSPCreatureBase_s00d7_0080*)st[2];
+            if (t) {
+                t->mpBehaviorTree->mStimuli.Slot7f0(0, 0x40000000, SP::kFive, 0);
+                st[1] = 0;
+            }
+        }
+    }
+    SP::Stimulus* stim = self->mpBehaviorTree->mStimuli.Play(0, 0x40000000);
+    SP::cSPCreatureBase_s00d7_0080* animal = SP::GetAnimalFromStimulus(stim);
+    if (animal) {
+        self->AssignInteractor(&animal->mCombatant, 1, 0);
+        if (animal->mpBehaviorTree->m1d8 != 0x73fefa0d) {
+            animal->C0bf10(0, 0x40000000, 0x20030030, 0x40040000, SP::kInterruptRange_1473c70, 0x100000, 0, 0, 0, 0, 0);
+            self->InterruptAnimation(0x5403b863, -1, 0);
+        } else {
+            SP::cSPCreatureBase_s00d7_0080* old = (SP::cSPCreatureBase_s00d7_0080*)st[2];
+            if (animal != old) {
+                animal->AddRef();
+                st[2] = (int)animal;
+                if (old)
+                    old->Release();
+            }
+            st[1] = self->InterruptAnimation(0xd403b867, -1, 0);
+        }
+    }
+    self->mpBehaviorTree->mStimuli.ClearAll(0, 0x40000000);
+    return true;
 }
-}  // namespace SP
 
 // @ 0x00d6fa60
-namespace SP {
-void __cdecl POSSE_PARTY_Tick(cBehaviorActor* pActor, cActionStatus* pStatus)
+bool SP::POSSE_PARTY_Tick(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, int* st)
 {
-    (void)pActor;
-    (void)pStatus;
+    SP::cSPCreatureBase_s00d7_0080* avatar = SP::NounManager()->GetAvatar();
+    if (avatar->mpBehaviorTree->m1d8 != 0x13fefca7)
+        return false;
+    SP::Loco* avLoco = &avatar->mLoco;
+    SP::Loco* selfLoco = self ? &self->mLoco : 0;
+    if (SP::ComputeBodyDistance(selfLoco, avLoco, 1) > SP::kFive) {
+        *st = 0;
+        self->FUN_00c14750(0);
+        SP::Vec3* ap = avLoco->GetPosition();
+        SP::Vec3* sp = self->mLoco.GetPosition();
+        float dx = sp->x - ap->x;
+        float dy = sp->y - ap->y;
+        float dz = sp->z - ap->z;
+        float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + SP::kEps_13ec4b8);
+        SP::Vec3 dir;
+        dir.x = dx * inv;
+        dir.y = dy * inv;
+        dir.z = dz * inv;
+        float gap = avLoco->GetRadius() + self->mLoco.GetRadius() + SP::kPartyGap_13eb95c;
+        SP::Vec3 off;
+        off.x = dir.x * gap;
+        off.y = dir.y * gap;
+        off.z = dir.z * gap;
+        SP::Vec3* p = avLoco->GetPosition();
+        SP::Vec3 target;
+        target.x = p->x + off.x;
+        target.y = p->y + off.y;
+        target.z = p->z + off.z;
+        self->MoveToPointAtSpeed(2, &target, 1.0f, SP::kPartySpeed_1470f1c);
+        return true;
+    }
+    bool played = self->mpBehaviorTree->mStimuli.Play(0, 0x40000000) != 0;
+    self->mpBehaviorTree->mStimuli.ClearAll(0, 0x40000000);
+    if (played) {
+        SP::Vec3* ap = avLoco->GetPosition();
+        SP::Vec3* sp = self->mLoco.GetPosition();
+        SP::Vec3 d;
+        d.x = sp->x - ap->x;
+        d.y = sp->y - ap->y;
+        d.z = sp->z - ap->z;
+        SP::Vec3 nTmp;
+        SP::Vec3* n = SP::normalized_safe(&nTmp, &d);
+        SP::Vec3 hit;
+        hit.x = n->x * SP::kHitScale_1582e10;
+        hit.y = n->y * SP::kHitScale_1582e10;
+        hit.z = n->z * SP::kHitScale_1582e10;
+        self->mpB54->m17c->HitBody(0, &hit, 0, 0, SP::kHitImpulse_1550ac4);
+        self->InterruptAnimation(0x5462de8f, -1, 0);
+        if ((unsigned)st[1] <= 5) {
+            st[1] = st[1] + 1;
+            self->PlayAnimation(0x3462df0b, 1, -1);
+        } else {
+            self->PlayAnimation(0x7462df68, 1, -1);
+        }
+    }
+    return true;
 }
-}  // namespace SP
 
 // @ 0x00d6fd70
-namespace SP {
-void __fastcall FUN_00d6fd70(cBehaviorActor* this_, int unused)
+float SP::FUN_00d6fd70(SP::cSPCreatureBase_s00d7_0080* self)
 {
-    (void)this_;
+    SP::cSPCreatureBase_s00d7_0080* avatar = SP::NounManager()->GetAvatar();
+    if (self->GetHomeInfo() && self->GetHomeInfo()->m192)
+        return 0.0f;
+    if (self->mLoco.Slot48())
+        return 0.0f;
+    float limit = SP::kPartyFar_1582e0c * SP::kPartyGap_13eb95c;
+    SP::Vec3* ap = avatar->mLoco.GetPosition();
+    float inv = 1.0f / sqrtf(ap->x * ap->x + ap->y * ap->y + ap->z * ap->z + SP::kEps_13ec4b8);
+    SP::Vec3 up;
+    up.x = ap->x * inv;
+    up.y = ap->y * inv;
+    up.z = ap->z * inv;
+    SP::Vec3* sp = self->mLoco.GetPosition();
+    float dot = sp->x * up.x + sp->z * up.z + sp->y * up.y;
+    float rx = sp->x - up.x * dot;
+    float rz = sp->z - up.z * dot;
+    float ry = sp->y - dot * up.y;
+    if (rz * rz + ry * ry + rx * rx > limit * limit)
+        return 1.0f;
+    return 0.0f;
 }
-}  // namespace SP
 
 // @ 0x00d6fef0
-namespace SP {
-void __fastcall FUN_00d6fef0(cBehaviorActor* this_, int unused)
+bool SP::FUN_00d6fef0(SP::cSPCreatureBase_s00d7_0080* self)
 {
-    (void)this_;
+    SP::Vec3 head, dir;
+    if (SP::FUN_00d9a360(&head, &dir)) {
+        SP::cSPCreatureBase_s00d7_0080* avatar = SP::NounManager()->GetAvatar();
+        SP::Loco* avLoco = &avatar->mLoco;
+        SP::Loco* selfLoco = &self->mLoco;
+        float rAv = avLoco->GetFootprintRadius();
+        float limit = selfLoco->GetFootprintRadius() + rAv + SP::kPartyFar_1582e0c;
+        float len = sqrtf(dir.z * dir.z + dir.x * dir.x + dir.y * dir.y);
+        if (len > SP::kMinLen_147bcdc) {
+            float inv = SP::kOne_1485720 / len;
+            dir.x = dir.x * inv;
+            dir.y = dir.y * inv;
+            dir.z = dir.z * inv;
+        }
+        float scale = len > limit ? len : limit;
+        SP::Vec3 off;
+        off.x = dir.x * scale;
+        off.y = dir.y * scale;
+        off.z = dir.z * scale;
+        SP::Vec3* ap = avLoco->GetPosition();
+        SP::Vec3 w;
+        w.x = ap->x - off.x;
+        w.y = ap->y - off.y;
+        w.z = ap->z - off.z;
+        SP::Vec3 snapped;
+        SP::PlanetModel()->SnapB(&snapped, &w, 0);
+        char orient[16];
+        void* o = SP::PlanetModel()->BuildSurfaceOrientation(orient, &snapped);
+        selfLoco->SetPositionAndOrientation(&snapped, o);
+    }
+    return false;
 }
-}  // namespace SP
 
 // @ 0x00d70080
 SP::Vec3* SP::WARN_AVATAR_memory_block::FindAnimTargetPosition(SP::Vec3* out, SP::cSPCreatureBase_s00d7_0080* self)
