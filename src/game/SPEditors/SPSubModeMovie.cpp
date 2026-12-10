@@ -1570,6 +1570,7 @@ class cSPUILayout_s00df_47b0 { public:
     uint32_t pad[3];
     IWindow_s00df_47b0* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
 };
+namespace SP {
 struct cGalaxyGameEntryUIStateMachine {
     uint32_t pad00[0xa];
     cSPUILayout_s00df_47b0 mLayout;                       // +0x28
@@ -1604,6 +1605,8 @@ struct cGalaxyGameEntryUIStateMachine {
     void FUN_00df55b0(int mode);
     void FUN_00df5610(float t);
 };
+}  // namespace SP
+using SP::cGalaxyGameEntryUIStateMachine;
 #define VTFN(obj, slot) (*(void***)(obj))[slot]
 struct GalaxyLayoutState
 {
