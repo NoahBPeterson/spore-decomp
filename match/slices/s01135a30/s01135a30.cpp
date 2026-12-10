@@ -281,6 +281,9 @@ struct Layer3DecObj {                   // Layer3Dec instance
     int FUN_01136460(int arg1);                 // @ 0x01136460
 };
 
+extern "C" char g_14a7e54[];   // 0x014a7e54 (vtable)
+extern "C" char g_14a7f18[];   // 0x014a7f18 (vtable)
+extern "C" char g_14a7f14[];   // 0x014a7f14 (vtable)
 extern "C" void __cdecl operator_delete(void* p);   // 0x00f47380
 extern "C" void __stdcall FUN_011357f0(int arg1, int arg2, uint8_t* out);  // 0x011357f0
 
@@ -305,11 +308,11 @@ int __fastcall FUN_01136860(Layer3DecObj* self)
 Layer3DecObj* Layer3DecObj::FUN_011368b0(int arg)
 {
     Layer3DecObj* self = this;
-    self->mpVtbl = (void*)0x014a7e54;
+    self->mpVtbl = (void*)g_14a7e54;
     MpegLayer3Base* base = (MpegLayer3Base*)((char*)self + 0x34);
     base->Init();
-    self->mpVtbl = (void*)0x014a7f18;
-    base->mpVtbl = (void*)0x014a7f14;
+    self->mpVtbl = (void*)g_14a7f18;
+    base->mpVtbl = (void*)g_14a7f14;
     self->m2710 = 0;
     self->m2714 = 0;
     self->m2718 = 0;
@@ -323,10 +326,10 @@ Layer3DecObj* Layer3DecObj::FUN_01136910(unsigned int flags)
 {
     Layer3DecObj* self = this;
     MpegLayer3Base* base = (MpegLayer3Base*)((char*)self + 0x34);
-    self->mpVtbl = (void*)0x014a7f18;
-    base->mpVtbl = (void*)0x014a7f14;
+    self->mpVtbl = (void*)g_14a7f18;
+    base->mpVtbl = (void*)g_14a7f14;
     base->Release();
-    self->mpVtbl = (void*)0x014a7e54;
+    self->mpVtbl = (void*)g_14a7e54;
     if (flags & 1)
         operator_delete(self);
     return self;
