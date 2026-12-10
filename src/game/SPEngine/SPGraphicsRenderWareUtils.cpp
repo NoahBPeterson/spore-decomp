@@ -55,7 +55,7 @@ extern unsigned int g_16fa3a8;
 extern unsigned int g_16fa380;
 extern float g_1485720;          // _HK_REAL_ONE == 1.0f
 
-extern "C" void* __cdecl FUN_011f3220(void* p);
+void __fastcall FUN_011f3220(void* vb, int);   // @ 0x011f3220 (thiscall)
 extern "C" void* __cdecl VectorDescr(int n);   // @ 0x761650
 
 // @ 0x00761280
@@ -255,7 +255,7 @@ void* __cdecl FUN_00761c00()
 void* __cdecl FUN_007625d0(const char* s)
 {
     struct Ent { short semantic; char type; char pad5; char pad6; char pad7; int value; };
-    Ent ents[32];
+    Ent ents[16];
 
     const char* p = s;
     do { } while (*p++);
@@ -273,41 +273,41 @@ void* __cdecl FUN_007625d0(const char* s)
                 ++idxTag;
             } else {
                 bool bT = false, bC = false, bV = false, bW = false;
+                bool skip = false;
                 if (c == 'T' || c == 't') {
                     bT = true;
                     if (p[0] == '0') {
                         ++tIndex;
-                        goto next;
+                        skip = true;
                     }
                 }
-                ++count;
-                e->semantic = (short)idxTag;
-                e->type = 0;
-                e->value = 0;
-                switch (c) {
-                case 'B': case 'b': e->value = 0x14; break;
-                case 'C': case 'c': bC = true; e->value = (cRun != 0 ? 1 : 0) * 2 + 3; ++cRun; break;
-                case 'G': case 'g': e->value = 0x13; break;
-                case 'I': case 'i': e->value = 0xe;  break;
-                case 'N': case 'n': e->value = 2;    break;
-                case 'P': case 'p': e->value = 0x10; break;
-                case 'T': case 't': e->value = tIndex; ++tIndex; break;
-                case 'V': case 'v': e->value = 0;    bV = true; break;
-                case 'W': case 'w': e->value = 0xf;  bW = true; break;
-                default: break;
-                }
-                switch (p[1]) {
-                case 'B': case 'b':
-                    if (bW)          e->type = 8;
-                    else if (bC || bT || bV) e->type = 4;
-                    else             e->type = 5;
-                    break;
-                case 'F': case 'f': e->type = (char)(p[0] - 0x31); break;
-                case 'S': case 's': e->type = (char)((p[0] != '2') + 6); break;
-                default: break;
+                if (!skip) {
+                    ++count;
+                    e->semantic = (short)idxTag;
+                    switch (c) {
+                    case 'B': case 'b': e->value = 0x14; break;
+                    case 'C': case 'c': bC = true; e->value = (cRun != 0 ? 1 : 0) * 2 + 3; ++cRun; break;
+                    case 'G': case 'g': e->value = 0x13; break;
+                    case 'I': case 'i': e->value = 0xe;  break;
+                    case 'N': case 'n': e->value = 2;    break;
+                    case 'P': case 'p': e->value = 0x10; break;
+                    case 'T': case 't': e->value = tIndex; ++tIndex; break;
+                    case 'V': case 'v': e->value = 0;    bV = true; break;
+                    case 'W': case 'w': e->value = 0xf;  bW = true; break;
+                    default: break;
+                    }
+                    switch (p[1]) {
+                    case 'B': case 'b':
+                        if (bW)          e->type = 8;
+                        else if (bC || bT || bV) e->type = 4;
+                        else             e->type = 5;
+                        break;
+                    case 'F': case 'f': e->type = (char)(p[0] - 0x31); break;
+                    case 'S': case 's': e->type = (char)((p[0] != '2') + 6); break;
+                    default: break;
+                    }
                 }
             }
-next:
             p += 3;
             ++e;
         } while (--n != 0);
@@ -323,7 +323,7 @@ next:
             *(int*)(dst + 8) = ents[i].value;
             dst += 0xc;
         }
-        FUN_011f3220(desc);
+        FUN_011f3220(desc, 0);
     }
     return desc;
 }

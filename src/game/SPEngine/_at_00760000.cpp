@@ -32,6 +32,7 @@ struct Alloc16c8b44 {
     void* allocate(int a, int b, int c, int d, int e, int f, int g, int h); // @ 0x928a30
 };
 extern Alloc16c8b44* g_alloc;          // 0x16c8b44
+extern Alloc16c8b44* g_16c8b44;        // 0x16c8b44
 struct Pair2 { unsigned int x; unsigned int y; };
 extern float g_16f8bec, g_16f8be8, g_16f8bfc, g_16f8bf8;
 extern float g_16f8c0c, g_16f8c08, g_16f8c1c, g_16f8c18;
@@ -47,9 +48,9 @@ extern "C" void* __cdecl FUN_00928a30(void* a, void* b, int c, int d, int e, int
 extern "C" void* __cdecl FUN_011fb220(void* p);
 extern "C" void* __cdecl FUN_011f3220(void* p);
 extern "C" void* __cdecl FUN_011f1120();
-extern "C" void* __cdecl FUN_006ddcc0(int a, int b, int c, int d);
+extern "C" bool __cdecl FUN_006ddcc0(int a, int b, int c, int d);   // 0x006ddcc0
 extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
-extern "C" unsigned int __cdecl SP_ColorRGBAToU32(int a);
+extern "C" unsigned int __cdecl FUN_004580c0(const float* rgba);   // 0x004580c0 ColorRGBAToU32
 extern float g_16f8bec, g_16f8be0, g_16f8bfc, g_16f8bf0;
 extern float g_16f8c0c, g_16f8c00, g_16f8c1c, g_16f8c10;
 extern float g_16f8c70, g_16f8c74, g_16f8c78, g_16f8c7c;
@@ -59,10 +60,10 @@ extern float g_13eb1bc, g_1485720;
 extern int g_15fd918, g_16fa5b8;
 extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
 extern float g_16077c4, g_16077c8, g_13eb1bcb;
-extern float g_neg1;         // 0x013eb1bc  == -1.0f
-extern float g_two;          // 0x01470f1c  ==  2.0f
-extern float g_one;          // 0x01485720  ==  1.0f
-extern float g_1538fe8b, g_140de58b;
+
+extern float g_1470f1c;          // 0x01470f1c  ==  2.0f
+extern float g_1485720;          // 0x01485720  ==  1.0f
+extern float g_1538fe8, g_140de58;
 extern void* __cdecl FUN_011fa2d0(void* out, int one);   // 0x011fa2d0 MeshCompiledStateLinkCreate
 extern void __cdecl FUN_00921440(void* out, unsigned int bucketCount, unsigned int count, int one); // 0x00921440
 extern void __cdecl FUN_006f1ab0(unsigned int newBucketCount);                   // 0x006f1ab0
@@ -119,15 +120,24 @@ struct Map2380 {
 D3 __cdecl FUN_00761300(int);   // forward (slice 25)
 const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+struct MInsertRet {
+    unsigned char mbRehashed;      // +0
+    unsigned int  mBucketCount;    // +4
+};
+struct RehashPolicy262900 {
+    void GetRehash(MInsertRet* out, unsigned int bucketCount, unsigned int count, unsigned int n);   // 0x00921440
+};
+extern "C" char g_13eb8a4[];   // "Graphics"
+extern "C" char g_13ebb38[];   // EASTL allocator name
 struct Map262900 {
     char pad0[4];
     unsigned int* buckets;       // +0x4
     unsigned int bucketCount;    // +0x8
     unsigned int count;          // +0xc
-    char pad10[4];
-    // rehash policy object at +0x10 (its PrepareRehash writes the new bucket count)
+    RehashPolicy262900 policy;   // +0x10
     struct TrueType {};
-    void insert(void* outIter, const unsigned int* payload, TrueType);   // @ 0x762900
+    void Rehash(unsigned int newBucketCount);                            // 0x006f1ab0
+    void* insert(void* outIter, const unsigned int* payload, TrueType);   // @ 0x762900
 };
 struct Cursor262b00 { unsigned int a, b, c; Cursor262b00() : a(0), b(0), c(0) {} };
 struct CursorPair262b00 {
@@ -456,9 +466,9 @@ typedef SP::cGraphicsResourceFactory_s0076_89a0 Factory;
 // ---- items of slice s0076acd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl Alloc6(uint32_t size, const char* name, int a, int b, const char* file, int line); // 0xf473a0
 extern "C" void* __cdecl MessageServer();                                             // 0x67dcc0
-extern "C" void* __cdecl App6750();                                                   // 0x67dd50
-extern "C" void* __cdecl App6740();                                                   // 0x67dd40
-extern "C" void* __cdecl App67dda0();                                                 // 0x67dda0
+extern "C" void* __cdecl FUN_0067dd50();                                                   // 0x67dd50
+extern "C" void* __cdecl FUN_0067dd40();                                                   // 0x67dd40
+extern "C" void* __cdecl FUN_0067dda0();                                                 // 0x67dda0
 extern "C" void  __fastcall InitPhysics(void* self, int unused, int v);               // 0x7c4dd0
 extern "C" void* __fastcall NewPhys(void* self, int unused);                          // 0x7c3f70
 extern "C" void  __fastcall PhysFini(void* self, int unused);                         // 0x7c3ba0
@@ -1105,8 +1115,11 @@ void __cdecl FUN_00761dc0()
     }
 }
 
+union F2U_761f90_t { float f; unsigned int u; };
+static inline unsigned int F2U_761f90(float f) { F2U_761f90_t t; t.f = f; return t.u; }
+
 // @ 0x00761f90
-void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
+void __cdecl FUN_00761f90(int a, const float* color, int chunk)
 {
     unsigned int saved = g_16f9200;
     g_16fa38c |= 2;
@@ -1115,26 +1128,37 @@ void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
     unsigned short w = *(unsigned short*)(*(int*)(i1 + 0x40) + 0xc);
     int i2 = (int)FUN_011f1120();
     unsigned short h = *(unsigned short*)(*(int*)(i2 + 0x40) + 0xe);
-    unsigned int rgba = SP_ColorRGBAToU32(color);
+    unsigned int rgba = FUN_004580c0(color);
     (void)a;
-    float* out = 0;
+    unsigned int* out = 0;
     char b[4];
     if (FUN_006ddcc0(2, 4, (int)&out, (int)b)) {
         float fw = (float)w;
         float fh = (float)h;
-        float fc;
-        *(unsigned int*)&fc = rgba;
-        float dx = (g_16077c4 * g_two) / fw;
-        float dy = (g_16077c8 * g_two) / fh;
-        out[0]  = g_neg1 - dx;   out[1]  = 0.0f;      out[2]  = g_neg1 - dy;
-        out[4]  = 0.0f;          out[5]  = g_one;      out[6]  = g_one - dx;
-        out[7]  = 0.0f;          out[8]  = g_neg1 - dy;
-        out[0xc] = g_one - dx;   out[0xd] = 0.0f;      out[0xe] = g_one - dy;
-        out[0x12] = g_neg1 - dx; out[0x13] = 0.0f;     out[0x14] = g_one - dy;
-        out[0x10] = g_one;       out[0x11] = 0.0f;     out[0x16] = 0.0f;
-        out[0x17] = 0.0f;        out[10]  = g_one;     out[0xb]  = g_one;
-        out[3]  = fc;            out[9]   = fc;
-        out[0xf] = fc;           out[0x15] = fc;
+        out[0]    = F2U_761f90((-1.0f) - (g_16077c4 * 2.0f) / fw);
+        out[1]    = F2U_761f90(0.0f);
+        out[2]    = F2U_761f90((-1.0f) - (g_16077c8 * 2.0f) / fh);
+        out[6]    = F2U_761f90(1.0f - (g_16077c4 * 2.0f) / fw);
+        out[7]    = F2U_761f90(0.0f);
+        out[8]    = F2U_761f90((-1.0f) - (g_16077c8 * 2.0f) / fh);
+        out[0xc]  = F2U_761f90(1.0f - (g_16077c4 * 2.0f) / fw);
+        out[0xd]  = F2U_761f90(0.0f);
+        out[0xe]  = F2U_761f90(1.0f - (g_16077c8 * 2.0f) / fh);
+        out[0x12] = F2U_761f90((-1.0f) - (g_16077c4 * 2.0f) / fw);
+        out[0x13] = F2U_761f90(0.0f);
+        out[0x14] = F2U_761f90(1.0f - (g_16077c8 * 2.0f) / fh);
+        out[4]    = F2U_761f90(0.0f);
+        out[5]    = F2U_761f90(1.0f);
+        out[10]   = F2U_761f90(1.0f);
+        out[0xb]  = F2U_761f90(1.0f);
+        out[0x10] = F2U_761f90(1.0f);
+        out[0x11] = F2U_761f90(0.0f);
+        out[0x16] = F2U_761f90(0.0f);
+        out[0x17] = F2U_761f90(0.0f);
+        out[3]    = rgba;
+        out[9]    = rgba;
+        out[0xf]  = rgba;
+        out[0x15] = rgba;
         FUN_006ddd10(3, (void*)chunk);
     }
     g_16fa38c |= 2;
@@ -1184,17 +1208,15 @@ int Map2380::find()
 }
 
 // @ 0x007623f0
-int __cdecl FUN_007623f0(int a, int b, int c, int d, int e, int f)
+int __cdecl FUN_007623f0(float a, float b, float c, int d, int e, int f)
 {
     D3 d3 = FUN_00761300(0);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)d3.v[0].a, (void*)d3.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_16c8b44->allocate((int)d3.v[0].a, (int)d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
-    int o = (int)FUN_011f3220(local);
-    *(int*)(o + 0x20) = a;
-    *(int*)(o + 0x24) = b;
-    *(int*)(o + 0x28) = c;
-    *(int*)(o + 0x2c) = a;
+    int o = (int)FUN_011fa2d0(local, 0);
+    // {a, b, c, a} packed as one 16-byte store at +0x20.
+    _mm_store_ps((float*)(o + 0x20), _mm_set_ps(a, c, b, a));
     *(int*)(o + 0x10) = d;
     *(int*)(o + 0x14) = e;
     *(int*)(o + 0x18) = f;
@@ -1206,76 +1228,62 @@ int __cdecl FUN_007624c0(float a, float b, float c, int d, int e, int f, float p
 {
     D3 d3 = FUN_00761300(1);
     int local[4];
-    local[0] = (int)FUN_00928a30((void*)d3.v[0].a, (void*)d3.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_16c8b44->allocate((int)d3.v[0].a, (int)d3.v[0].b, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     int o = (int)FUN_011fa2d0(local, 1);
-    // {a, c, b, a} packed as one 16-byte store at +0x30.
-    __m128 packed;
-    packed = _mm_set_ps(a, b, c, a);
-    _mm_storeu_ps((float*)(o + 0x30), packed);
+    // {a, b, c, a} packed as one 16-byte store at +0x30.
+    _mm_store_ps((float*)(o + 0x30), _mm_set_ps(a, c, b, a));
     *(int*)(o + 0x10) = d;
     *(int*)(o + 0x14) = e;
     *(int*)(o + 0x18) = f;
-    if (p7 > g_1538fe8b) {
+    if (p7 > g_1538fe8) {
         *(float*)(o + 4) = p7;
-        *(float*)(o + 8) = 1.0f / p7;
+        *(float*)(o + 8) = g_1485720 / p7;
     } else {
         *(float*)(o + 4) = 0.0f;
-        *(float*)(o + 8) = g_140de58b;
+        *(float*)(o + 8) = g_140de58;
     }
     return o;
 }
 
-struct MInsertRet {
-    unsigned char mbRehashed;      // +0
-    unsigned int  mBucketCount;    // +4
-    unsigned int  mNode;           // +c?
-};
-
 // @ 0x00762900
-void Map262900::insert(void* outIter, const unsigned int* payload, TrueType)
+void* Map262900::insert(void* outIter, const unsigned int* payload, TrueType)
 {
-    const unsigned int* begin = payload;
-    unsigned int key = begin[0];
-    unsigned int bc = bucketCount;
-    unsigned int b = key % bc;
-    unsigned int** bucketsp = (unsigned int**)buckets;
-    unsigned int** slotp = bucketsp + b;
-    unsigned int* head = *slotp;
-    unsigned int* e = head;
-    while (e) {
+    unsigned int key = payload[0];
+    unsigned int b = key % bucketCount;
+    unsigned int** slotp = (unsigned int**)buckets + b;
+    for (unsigned int* e = *slotp; e; e = (unsigned int*)e[4]) {
         if (key == *e) {
             *(unsigned int**)outIter = e;
             *((unsigned char*)outIter + 8) = 0;
             *((unsigned int***)((char*)outIter + 4)) = slotp;
-            return;
+            return outIter;
         }
-        e = (unsigned int*)e[4];
     }
 
     // No existing node: let the policy grow the table if needed, then allocate.
     MInsertRet rehash;
-    FUN_00921440(&rehash, bc, count, 1);
-    unsigned int* node = (unsigned int*)::operator new[](0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    policy.GetRehash(&rehash, bucketCount, count, 1);
+    unsigned int* node = (unsigned int*)EA_New(0x14, (const char*)g_13eb8a4, 0, 0, (int)g_13ebb38, 0xd1);
     if (node) {
-        node[0] = begin[0];
-        node[1] = begin[1];
-        node[2] = begin[2];
-        node[3] = begin[3];
+        node[0] = payload[0];
+        node[1] = payload[1];
+        node[2] = payload[2];
+        node[3] = payload[3];
     }
     node[4] = 0;
     if (rehash.mbRehashed) {
-        FUN_006f1ab0(rehash.mBucketCount);
+        b = key % rehash.mBucketCount;
+        Rehash(rehash.mBucketCount);
     }
-    slotp = bucketsp + b;
-    unsigned int* slot = *slotp;
-    node[4] = (unsigned int)slot;
-    *slotp = node;
+    node[4] = buckets[b];
+    buckets[b] = (unsigned int)node;
     ++count;
-    unsigned int* outNode = (unsigned int*)outIter;
-    outNode[0] = (unsigned int)node;
-    outNode[2] = (unsigned int)slotp;
+    unsigned int* out = (unsigned int*)outIter;
+    out[0] = (unsigned int)node;
+    out[1] = (unsigned int)(buckets + b);
     *((unsigned char*)outIter + 8) = 1;
+    return outIter;
 }
 
 // @ 0x00762b00
@@ -1510,37 +1518,41 @@ bool Factory::WriteResourceGameModel(Model* m, Stream* s)
 bool __fastcall RegisterListener(RTTCapture* self, int unused)
 {
     (void)unused;
+    typedef void (__thiscall *AddListenerFn)(void*, void*, int);
+#define RTT_ADD_LISTENER(tag) ((AddListenerFn)(*(void***)ms)[8])(ms, self ? &self->mListenerBase : 0, tag)
     void* ms = MessageServer();
     if (ms) {
-        static const int tags[9] = {0x1c91267, 0x3ea7e1b, 0x1c7f3db, 0x1c7f90a, 0x1c7fd85,
-                                    0x202ce02, 0x1fb2458, 0x1c91276, 0x1c9127b};
-        void* base = self ? &self->mListenerBase : 0;
-        for (int i = 0; i < 9; i++)
-            ((void(__thiscall**)(void*, void*, int))*(void***)ms)[8](ms, base, tags[i]);
+        RTT_ADD_LISTENER(0x1c91267);
+        RTT_ADD_LISTENER(0x3ea7e1b);
+        RTT_ADD_LISTENER(0x1c7f3db);
+        RTT_ADD_LISTENER(0x1c7f90a);
+        RTT_ADD_LISTENER(0x1c7fd85);
+        RTT_ADD_LISTENER(0x202ce02);
+        RTT_ADD_LISTENER(0x1fb2458);
+        RTT_ADD_LISTENER(0x1c91276);
+        RTT_ADD_LISTENER(0x1c9127b);
     }
-    void* a = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
-    void* obj = a ? NewPhys(a, 0) : 0;
-    self->mPhysMain = obj;
-    InitPhysics(obj, 0, 0);
+#undef RTT_ADD_LISTENER
+    SP::cViewer* viewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    self->mPhysMain = viewer;
+    viewer->Init(false);
     for (int i = 0; i < 6; i++) {
-        void* q = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
-        void* o = q ? NewPhys(q, 0) : 0;
-        self->mPhysA[i] = o;
-        InitPhysics(o, 0, 0);
-        FUN_7c53d0(o, 90.0f);
+        SP::cViewer* v = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+        self->mPhysA[i] = v;
+        v->Init(false);
+        ((SP::cViewer*)self->mPhysA[i])->SetFieldOfView(90.0f);
     }
     for (int i = 0; i < 6; i++) {
-        void* q = Alloc6(0x174, "Graphics", 0, 0, 0, 0);
-        void* o = q ? NewPhys(q, 0) : 0;
-        self->mPhysB[i] = o;
-        InitPhysics(o, 0, 1);
-        FUN_7c53d0(o, 90.0f);
-        FUN_7c4ba0(o, 2.0f);
+        SP::cViewer* v = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+        self->mPhysB[i] = v;
+        v->Init(true);
+        ((SP::cViewer*)self->mPhysB[i])->SetFieldOfView(90.0f);
+        ((SP::cViewer*)self->mPhysB[i])->SetNearClip(2.0f);
     }
-    void* app = App6750();
+    void* app = FUN_0067dd50();
     ((void(__thiscall**)(void*))*(void***)app)[7](app);
-    self->mRenderTarget = App67dda0();
-    self->mRenderCtx = App6740();
+    self->mRenderTarget = FUN_0067dda0();
+    self->mRenderCtx = FUN_0067dd40();
     return true;
 }
 
@@ -1732,12 +1744,12 @@ void __fastcall RenderViewer76b8(void* self, int, void* a2, void* a3, void* a4, 
     if (!*(void**)(s + 0xc))
         return;
     ((void(__thiscall*)(void*, void*, int))FUN_7c4be0)(*(void**)(s + 0x10), s + 0x14, 1);
-    void* m = App6740();
+    void* m = FUN_0067dd40();
     ((void(__thiscall**)(void*, int))*(void***)m)[0x44 / 4](m, 1);
-    void* m2 = App6740();
+    void* m2 = FUN_0067dd40();
     ((void(__thiscall**)(void*, char*))*(void***)m2)[0x9c / 4](m2, s + 0x14);
     (*(ViewTarget76b8**)(s + 0xc))->Render(a2, a3, ViewData76b8(*(int*)(s + 0x10)), a5);
-    void* m3 = App6740();
+    void* m3 = FUN_0067dd40();
     ((void(__thiscall**)(void*, int))*(void***)m3)[0x44 / 4](m3, 0);
     (void)a4;
 }
@@ -1799,7 +1811,7 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
         xf.mTranslation.z = gCaptureTranslation.z;
         xf.mScale = 1.0f;
         ((Matrix33*)xf.mRotation)->Assign(&gCaptureRotation);
-        int* app = (int*)App6740();
+        int* app = (int*)FUN_0067dd40();
         int* ctx = (int*)(*(int(__thiscall**)(int*))(*app + 0x50))(app);
         (*(void(__thiscall**)(int*, cSPTransform_s0076_acd0*))(*ctx + 0x1c))(ctx, &xf);
         FUN_7c40f0(&xf);
@@ -1822,7 +1834,7 @@ void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, V
 // @ 0x0076bc50
 bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned flags, unsigned p7, unsigned genSH)
 {
-    void* appCheck = App6740();
+    void* appCheck = FUN_0067dd40();
     if ((unsigned char)((FnI0)(*(void***)appCheck)[0x3c / 4])(appCheck))
         return false;
 
@@ -1847,7 +1859,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
     rect.mAllocID = -1;
     int res80 = (res == 0x80);
 
-    void* p = App6750();
+    void* p = FUN_0067dd50();
     int* dims = (int*)((FnP0)(*(void***)p)[0x1c / 4])(p);
     int w = dims[0];
     int h = dims[1];
@@ -1869,7 +1881,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
             tiles = (w - 1 + res) / w;
             res = w * tiles;
         }
-        void* rtt = App67dda0();
+        void* rtt = FUN_0067dda0();
         cRenderTargetRectID out;
         cRenderTargetRectID* rid = (cRenderTargetRectID*)
             ((FnRT)(*(void***)rtt)[0x10 / 4])(rtt, &out, res / tiles,
@@ -1887,7 +1899,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
         rect.mAllocID = mTempSnapRectID.mAllocID;
     }
 
-    void* mgr = App6750();
+    void* mgr = FUN_0067dd50();
 
     // Three helper objects dispatched by scene-view item type.
     void* o1;
@@ -1988,7 +2000,7 @@ bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned
 // @ 0x0076c210
 bool cRTTCapture::HandleCaptureMessage(void* payload)
 {
-    void* appCheck = App6740();
+    void* appCheck = FUN_0067dd40();
     if ((unsigned char)((FnI0)(*(void***)appCheck)[0x3c / 4])(appCheck)) {
         void* ms = MessageServer();
         ((FnI3)(*(void***)ms)[0x14 / 4])(ms, (int)payload, 0, 0);
@@ -2012,7 +2024,7 @@ bool cRTTCapture::HandleCaptureMessage(void* payload)
     ((FnP0)(*(void***)gfx)[0x88 / 4])(gfx);
     ((FnPp)(*(void***)gfx)[0xcc / 4])(gfx, &rect);
 
-    void* mgr = App6750();
+    void* mgr = FUN_0067dd50();
 
     // Completion job object (vtable + refcount set up inline).
     DriveObj* job = (DriveObj*)Alloc6(0x20, "Graphics", 0, 0, 0, 0);
@@ -2205,8 +2217,8 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 mViewer->SetRaster(q, 1);
                 float fw, fh;
                 mViewer->GetSize(&fw, &fh);
-                fw = fw * g_two;
-                fh = fh * g_two;
+                fw = fw * g_1470f1c;
+                fh = fh * g_1470f1c;
                 mViewer->SetOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
                                    (fh * (float)i) / (float)(mTiles * hei1));
                 mViewer->FUN_007c3c50(7);

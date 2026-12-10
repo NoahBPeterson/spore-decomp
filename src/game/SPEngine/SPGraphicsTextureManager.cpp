@@ -83,7 +83,6 @@ extern "C" char vtbl_TexMgr4[];                     // 0x0141aab8
 extern "C" char vtbl_EditorResource[];              // 0x013eb938
 extern "C" char vtbl_ImageTmp[];                    // 0x013ef094
 
-extern const char gTextureAllocFile[];
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
@@ -91,8 +90,8 @@ static const char kEastlAllocFile[] =
 extern "C" void* EASTL_allocator_allocate(unsigned int n, const char* name, int flags,
                                           unsigned debugFlags, const char* file, int line); // 0x00f473a0
 extern "C" void  EASTL_allocator_deallocate(void* p);                                       // 0x00f47380
-extern "C" void  memmove(void*, const void*, unsigned int);
-extern "C" void* VectorDoInsertValue(void*, void*, unsigned int);
+#include <string.h>
+extern "C" void* __cdecl FUN_011e0744(void*, const void*, unsigned int);   // 0x011e0744 memcpy thunk
 extern "C" void  memset_crt(void*, int, uint32_t);                                          // 0x011e073e
 
 extern "C" void* CreateIDGenerator();                                                       // 0x0067de60
@@ -120,7 +119,6 @@ extern "C" void  SP_SetCachingType(int type, void* p);                          
 extern "C" void  AdjustResourceKey(void* pKey, void* pObj);                                 // 0x006acfe0
 extern "C" unsigned int FNV1aHash(const char*, unsigned int, int);                          // 0x00932e80
 extern "C" int*  VariantGetInt();                                                           // 0x0041e990
-extern "C" void  StallUntilLoadedScan(void** pOut, int* a, int* b, void* c);                // 0x007a98b0
 extern "C" void* __fastcall AllocTextureNode(void* pClassId);                               // 0x007aa800
 extern "C" int   ArenaGetNumExportedObjects(void* arena);                                   // 0x011e23a0
 extern "C" void  ArenaGetExportedObjectByIndex(void* arena, int index, void* pOut);         // 0x011e28e0
@@ -449,6 +447,7 @@ public:
     void ClearEntries();               // 0x007ab090
     void Update();                     // 0x007aba40
     __declspec(noinline) void Schedule(void* pEntry);       // 0x007abae0
+    void StallUntilLoadedUnderLock(TextureKey* key);        // 0x007ac8d0
 
     void*            mpManager;   // +0x00
     cTextureAsyncInfo mEntry[4];  // +0x04..+0x43
@@ -530,7 +529,6 @@ public:
     void* CreateInstance(TextureKey* key, void* pResource, void* pRaster, uint32_t flags, char b);
     void* GetTextureSync(TextureKey key, int flags);
     void* GetTextureAsync(TextureKey key, int flags);
-    void* StallUntilLoadedUnderLock(TextureKey* key);
     void* RegisterBuiltInGameTexture(void* p1, uint32_t flags);
     void* CreateGameTextureFromSerializer(void* arg0, void* arg1, void* arg2, uint32_t flags);
     void* CreateGameTextureRaw(void* arg0, void* arg1, uint32_t key, uint32_t flags);
@@ -556,7 +554,7 @@ public:
     int               mArenaTextureCount;        // +0x150
 };
 
-extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, int unused, cTextureAsyncInfo* pInfo); // 0x007aa430
+extern "C" void __fastcall FUN_007aa430(TextureManagerImpl* self, int unused, cTextureAsyncInfo* pInfo); // 0x007aa430
 
 struct DqIterB {
     int*  cur;
@@ -568,6 +566,9 @@ struct DqIterB {
     DqIterB* __thiscall move_backward_b(DqIterB* first, DqIterB* last, DqIterB* out);      // 0x007ac170
     DqIterB* __thiscall move_forward(DqIterB* tmp, DqIterB* next, DqIterB* e, DqIterB* out); // 0x007abb80
 };
+
+extern "C" bool __fastcall FUN_007ab860(void* self, int unused, void* entry);   // 0x007ab860 cTextureAsyncInfo::Setup
+extern "C" DqIterB* __cdecl StallUntilLoadedScan(DqIterB* out, DqIterB first, DqIterB last, void* inst);  // 0x007a98b0
 
 struct AsyncDeque {
     char    mOpaque0[8];
@@ -921,33 +922,38 @@ DequeIter2& DequeIter2::operator+=(int n)
 // @ 0x007a9ae0
 void DequeMap::InsertAt(int count, int zero)
 {
-    int* first = this->mCur;
-    int used = ((char*)this->mTailLast - (char*)first) >> 2;
-    int n = used + 1;
-    int need = n + count;
+    int* node = this->mCur;
+    int bytes = (int)((char*)this->mTailLast - (char*)node);
+    int used = (bytes >> 2) + 1;
+    int need = used + count;
     unsigned int cap = (unsigned int)this->mCapacity;
-    if ((unsigned int)(need * 2) < cap) {
-        int* dst = (int*)((char*)this->mpBegin +
-            ((int)((cap - need) >> 1) + (~-(unsigned)(zero != 0) & count)) * 4);
-        if (dst < first)
-            VectorDoInsertValue(dst, first, (used + 1) * 4);
-        else
-            memmove(dst + (n - (((used + 1) * 4) >> 2)), first, (used + 1) * 4);
-    } else {
-        int cap2 = (this->mCapacity < count) ? count : this->mCapacity;
-        int total = cap2 + 2 + (int)cap;
+    int* dst;
+    if ((unsigned int)(need * 2) >= cap) {
+        unsigned int big = ((unsigned int)this->mCapacity < (unsigned int)count) ? (unsigned int)count : (unsigned int)this->mCapacity;
+        int total = (int)(big + cap + 2);
         int* nb = (int*)EASTL_allocator_allocate(total * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        int* src = (int*)this->mCur;
-        int* dst = (int*)((char*)nb + ((((char*)src - (char*)this->mpBegin) >> 2) +
-                          (~-(unsigned)(zero != 0) & count)) * 4);
+        int front = (zero == 0) ? count : 0;
+        dst = nb + (((char*)this->mCur - (char*)this->mpBegin) >> 2) + front;
         if (this->mpBegin)
-            VectorDoInsertValue(dst, src, this->mTailLast - src + 1);
+            FUN_011e0744(dst, node, (int)((char*)this->mTailLast - (char*)node) + 4);
         if (this->mpBegin)
             EASTL_allocator_deallocate(this->mpBegin);
         this->mpBegin = nb;
         this->mCapacity = total;
+    } else {
+        int front = (zero == 0) ? count : 0;
+        dst = (int*)((char*)this->mpBegin + (((int)(cap - need) >> 1) + front) * 4);
+        if (dst < node)
+            FUN_011e0744(dst, node, bytes + 4);
+        else
+            memmove((char*)dst + (used - ((bytes + 4) >> 2)) * 4, node, bytes + 4);
     }
-    this->mCur = 0;
+    this->mCur = dst;
+    this->mFirst = (int*)*dst;
+    this->mLast = (int*)((char*)this->mFirst + 0x100);
+    this->mTailLast = dst + used - 1;
+    this->mNextLast = (int*)*this->mTailLast;
+    this->mTailFirst = (int*)((char*)this->mNextLast + 0x100);
 }
 
 // @ 0x007a9d70
@@ -1201,7 +1207,7 @@ char JobSlots::Transfer(int param_2)
 }
 
 // @ 0x007aa430
-extern "C" void __fastcall FinishBackgroundLoadImpl(TextureManagerImpl* self, int dummy, cTextureAsyncInfo* pInfo)
+extern "C" void __fastcall FUN_007aa430(TextureManagerImpl* self, int dummy, cTextureAsyncInfo* pInfo)
 {
     (void)dummy;
     JobSlotGroup* slots = (JobSlotGroup*)pInfo;
@@ -1619,7 +1625,7 @@ void TextureManagerImpl::StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo)
 {
     cJob* pLoad = *(cJob**)&pInfo->mLoad;
     if (pLoad == 0) {
-        FinishBackgroundLoadImpl(this, 0, pInfo);
+        FUN_007aa430(this, 0, pInfo);
         return;
     }
     pLoad->AddRef();
@@ -1628,7 +1634,7 @@ void TextureManagerImpl::StallFinishBackgroundLoad(cTextureAsyncInfo* pInfo)
     pLoad->Wait();
     mMutex.Lock(g_MutexAttribute);
     if (*(cJob**)&pInfo->mLoad == pLoad)
-        FinishBackgroundLoadImpl(this, 0, pInfo);
+        FUN_007aa430(this, 0, pInfo);
     pLoad->Release();
     pLoad->Release();
 }
@@ -1670,7 +1676,7 @@ TextureInstanceMap::InsertResult TextureInstanceMap::DoInsertValue(const Texture
         pNode = pNode->pNext;
     }
     const MapRehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    TextureNode* pNew = (TextureNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0, gTextureAllocFile, 0xd1);
+    TextureNode* pNew = (TextureNode*)EASTL_allocator_allocate(0x14, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     if (pNew != 0) {
         pNew->key = value.first;
         pNew->pInstance = value.second;
@@ -2064,14 +2070,14 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
     key.mGroup = obj[4];
     AdjustResourceKey(&key, obj);
 
-    ScopedMutexLock lock(&mMutex);
+    ScopedMutex_007ac2f0 lock(&mMutex);
 
     HashIterator it = mTextureInstanceMap.find(key);
     if (it.mpNode != mTextureInstanceMap.mpBucketArray[mTextureInstanceMap.mnBucketCount]) {
-        cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((char*)it.mpNode + 0xc);
-        void* handle = inst;
+        cTextureInstanceInternal* inst = (cTextureInstanceInternal*)((TextureNode*)it.mpNode)->pInstance;
+        flags = (uint32_t)inst;
         if ((*(uint8_t*)((char*)inst + 0xc) & 1) == 0)
-            DequeRemoveMatching(&mLoadQueue, &handle);
+            ((void(__thiscall*)(void*, void*))(void*)DequeRemoveMatching)(&mLoadQueue, &flags);
 
         cTIRefCounted* pOld = (cTIRefCounted*)inst->mResource.get();
         if (obj != (int*)pOld) {
@@ -2128,47 +2134,50 @@ void* TextureManagerImpl::GetTextureAsync(TextureKey key, int flags)
 }
 
 // @ 0x007ac8d0
-void* TextureManagerImpl::StallUntilLoadedUnderLock(TextureKey* key)
+void cLoadQueue::StallUntilLoadedUnderLock(TextureKey* key)
 {
-    cLoadQueue* q = &mLoadQueue;
-
+    cTextureAsyncInfo* pSlot = 0;
+    cTextureInstanceInternal* inst;
     for (;;) {
-        cTextureInstanceInternal* inst = *(cTextureInstanceInternal**)key;
-        cTextureAsyncInfo* pSlot = 0;
-
+        inst = *(cTextureInstanceInternal**)key;
         char* pBase = inst ? (char*)inst + 8 : 0;
-        if ((*(uint8_t*)(pBase + 4) & 1) != 0 || pSlot != 0) {
-            if ((*(uint8_t*)(pBase + 4) & 1) == 0) {
-                void* pOut = 0;
-                CQState* qs = (CQState*)&q->mQueue;
-                StallUntilLoadedScan(&pOut, qs->mData, qs->mData + 4, inst);
-                if (pOut != (void*)qs->mData[6]) {
-                    pSlot->Setup(*(cTextureAsyncQueueEntry*)qs->mData);
-                    ((AsyncDeque*)&q->mQueue)->erase(*(DqIterB*)pSlot);
-                    ((TextureManagerImpl*)q->mpManager)->StallFinishBackgroundLoad(pSlot);
-                }
-            }
-            return 0;
-        }
+        if ((*(uint8_t*)(pBase + 4) & 1) != 0 || pSlot != 0)
+            break;
 
         for (int i = 0; i < 4; i++) {
-            if (q->mEntry[i].mTexture == 0 || q->mEntry[i].mTexture == inst) {
-                pSlot = &q->mEntry[i];
+            void* tex = *(void**)&mEntry[i];
+            if (tex == 0) {
+                pSlot = &mEntry[i];
+            } else if (tex == inst) {
+                pSlot = &mEntry[i];
                 break;
             }
         }
         if (pSlot == 0) {
-            int n = q->mField70;
-            pSlot = &q->mEntry[n];
-            if (++q->mField70 >= 4)
-                q->mField70 = 0;
+            int n = mField70;
+            pSlot = &mEntry[n];
+            mField70 = n + 1;
+            if ((unsigned int)(n + 1) >= 4)
+                mField70 = 0;
         }
-        if (pSlot->mTexture == 0)
+        if (*(void**)pSlot == 0)
             continue;
-        ((TextureManagerImpl*)q->mpManager)->StallFinishBackgroundLoad(pSlot);
-        if (pSlot->mTexture == 0)
+        ((TextureManagerImpl*)mpManager)->StallFinishBackgroundLoad(pSlot);
+        if (*(void**)pSlot == 0)
             continue;
-        continue;
+        pSlot = 0;
+    }
+
+    char* pBase2 = inst ? (char*)inst + 8 : 0;
+    if ((*(uint8_t*)(pBase2 + 4) & 1) == 0) {
+        AsyncDeque* dq = (AsyncDeque*)&mQueue;
+        DqIterB found;
+        StallUntilLoadedScan(&found, dq->begin, dq->end, inst);
+        if (found.cur != dq->end.cur) {
+            FUN_007ab860(pSlot, 0, found.cur);
+            dq->erase(found);
+            ((TextureManagerImpl*)mpManager)->StallFinishBackgroundLoad(pSlot);
+        }
     }
 }
 
@@ -2195,23 +2204,37 @@ void* TextureManagerImpl::CreateGameTextureFromSerializer(void* arg0, void* arg1
     return res;
 }
 
+extern "C" char g_140e12c[];   // vtable of the built-in game texture instance (0x0140e12c)
+struct GameTextureRef {
+    uint32_t* mpPtr;
+    GameTextureRef(uint32_t* p) : mpPtr(p) {}
+    ~GameTextureRef() { if (mpPtr != 0) ((FnV0)VT(mpPtr)[1])(mpPtr); }
+};
 // @ 0x007acae0
 void* TextureManagerImpl::CreateGameTextureRaw(void* arg0, void* arg1, uint32_t key, uint32_t flags)
 {
     uint32_t f08 = (uint32_t)arg0;
     uint32_t f10 = (uint32_t)arg1;
-    TiDerivedA* raw = (TiDerivedA*)operator new(0x1c, "Graphics", 0, 0, 0, 0);
-    TiInstancePtr<TiDerivedA> guard(raw != 0 ? (TiDerivedA*)new (raw) TiDerivedA() : 0);
-    TiDerivedA* p = guard.mpPtr;
-    if (p != 0)
-        p->v0();
+    uint32_t* raw = (uint32_t*)operator new(0x1c, "Graphics", 0, 0, 0, 0);
+    uint32_t* obj = 0;
+    if (raw != 0) {
+        raw[0] = (uint32_t)vtbl_PropertyListA;
+        _InterlockedExchange((volatile long*)&raw[1], 0);
+        raw[2] = 0; raw[3] = 0; raw[4] = 0; raw[5] = 0;
+        raw[0] = (uint32_t)g_140e12c;
+        raw[6] = 0;
+        obj = raw;
+    }
+    GameTextureRef guard(obj);
+    if (obj != 0)
+        ((FnV0)VT(obj)[0])(obj);
 
-    p->f18 = key;
-    p->f08 = f08;
-    p->f0c = 0x2f4e681c;
-    p->f10 = f10;
+    obj[6] = key;
+    obj[2] = f08;
+    obj[3] = 0x2f4e681c;
+    obj[4] = f10;
 
-    return RegisterBuiltInGameTexture(p, flags);
+    return RegisterBuiltInGameTexture(obj, flags);
 }
 
 // @ 0x007acbb0
