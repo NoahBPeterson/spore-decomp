@@ -5532,6 +5532,7 @@ s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 ty
 
 extern const float g_14791c0;   // 0x014791c0 (15.0f)
 #pragma intrinsic(sqrt)
+#pragma float_control(precise, off, push)
 
 // @ 0x00d0ae50
 u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
@@ -5572,6 +5573,8 @@ u32 cCommunityEditor_s00d0_a160::UpdateVehiclePlacement()
   preview->SetOrientation(&orientation);
   return 0;
 }
+
+#pragma float_control(pop)
 
 struct NounMgr_d0b0 {
   void  RemoveNoun(void* noun);   // 0x00b225d0
