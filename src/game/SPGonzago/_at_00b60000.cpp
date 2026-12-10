@@ -9,6 +9,7 @@ extern "C" char g_146494c[];
 extern "C" char g_14613b8[];
 
 #include "game/types.h"
+#include "cSPUILayoutManager.h"
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cVarListSerializer.h"
@@ -2188,8 +2189,7 @@ Vec4*  __cdecl GetMainWindowArea(Vec4* out);                 // 0x00805ea0
 void   __cdecl AnchorWindowToScreen(Vec4* out, void* win, int flags, void* parent);  // 0x008070d0
 bool   __cdecl CtxE30(IV_s00b6_94a0* ctx);             // 0x00c88e30
 bool   __cdecl ProjectPoint(const Vec3* p, Vec2* out);   // 0x00b67dc0
-void*  __cdecl GetLayoutManager();          // 0x00805070
-struct LayoutMgr { void* GetWorldMainWindow(uint32_t id); };  // 0x00810620
+cSPUILayoutManager*  __cdecl GetLayoutManager();          // 0x00805070
 struct Layout { bool SetParentWin(void* win, int a, uint32_t b); };  // 0x008121b0
 extern "C" const char DAT_01654c01_s00b6_94a0[], DAT_01654c02_s00b6_94a0[], DAT_01654c10_s00b6_94a0[];
 extern const Vec3 kDir;                     // 0x0156af14 = (0,0,1)
@@ -4397,7 +4397,7 @@ void FUN_00b69aa0(IV_s00b6_94a0* o, float x, float y, uint32_t layoutId)
     Label_s00b6_94a0* e = FUN_00b68aa0(o, FUN_00b67c70(o), g_neg1);
     if (!e) return;
     if (layoutId) {
-        void* win = ((LayoutMgr*)GetLayoutManager())->GetWorldMainWindow(layoutId);
+        void* win = GetLayoutManager()->GetWorldMainWindow(layoutId);
         if (win)
             ((Layout*)e->p50)->SetParentWin(win, 1, 0x5b598fa);
     }
