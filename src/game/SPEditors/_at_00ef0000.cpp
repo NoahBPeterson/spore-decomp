@@ -8105,7 +8105,7 @@ bool __cdecl FUN_00efc530(int* p)
     return false;
 }
 
-// @ 0x00efc570
+// 0x00efc570: not byte-exact; the byte-exact version is the lifted one in match/slices/s00efc570/s00efc570.cpp
 // Retail takes `a` in EAX and `self2` in ECX (a register contract c++ cannot spell); here `self2` is
 // ecx and `a` is edx.
 bool __fastcall FUN_00efc570(void* self2, void* a, float f)

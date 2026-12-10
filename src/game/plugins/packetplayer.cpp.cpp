@@ -152,7 +152,7 @@ bool Ctx::FUN_0113bc60()
     return ok;
 }
 
-// @ 0x0113bcf0
+// 0x0113bcf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0113bcf0/s0113bcf0.cpp
 uint32_t FUN_0113bcf0(uint32_t* rec)
 {
     uint8_t* self = (uint8_t*)rec[1];
