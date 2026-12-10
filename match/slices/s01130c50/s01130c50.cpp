@@ -267,10 +267,11 @@ void Mp3Player_submitChunk(Chunk* chunk, Mp3Player* self)
 
     if (self->mStartHandle == -1) {
         unsigned char channels = self->mChannels;
+        const uint8_t* gains = g_014cafd2 + (unsigned)channels * 6;
         int i = 0;
         if (channels != 0) {
             do {
-                self->m34.gain[i] = (uint16_t)((uint16_t)g_014cafd2[i + (unsigned)channels * 6] << 8);
+                self->m34.gain[i] = (uint16_t)((uint16_t)gains[i] << 8);
                 ++i;
             } while (i < (int)(unsigned)self->mChannels);
         }
@@ -612,11 +613,11 @@ Mp3Player* Mp3Player_create(Mp3Format* fmt, void* base, int total)
             self->m24.f4 = (uint8_t)RwFloat2Int(f->p3[0] * 127.0f);
 
             unsigned char channels = self->mChannels;
+            const uint8_t* gains = g_014cafd2 + (unsigned)channels * 6;
             int j = 0;
             if (channels != 0) {
                 do {
-                    self->m34.gain[j] =
-                        (uint16_t)((uint16_t)g_014cafd2[j + (unsigned)channels * 6] << 8);
+                    self->m34.gain[j] = (uint16_t)((uint16_t)gains[j] << 8);
                     ++j;
                 } while (j < (int)(unsigned)self->mChannels);
             }
