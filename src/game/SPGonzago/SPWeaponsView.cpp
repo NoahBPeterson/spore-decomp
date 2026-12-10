@@ -961,7 +961,7 @@ void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
     }
     cSpatialObject* obj = (cSpatialObject*)v->mpObject;
     obj->StartEffect(kind, 0, 0);
-    obj->SetEffectScale(0, g_14767c4);
+    obj->SetEffectScale(0, 1024.0f);
     cEffectHandle* e = (cEffectHandle*)obj->GetEffectObject(0);
     if (e) {
         u32 empireId = VT_4C_0(p);
@@ -1027,7 +1027,7 @@ void* __stdcall cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
     u32 kind = sub->mpField5e0->FUN_00c9c2b0();
     cSpatialObject* obj = (cSpatialObject*)v->mpObject;
     obj->StartEffect(kind, 0, 0x56bb11a);
-    obj->SetEffectScale(0x56bb11a, g_14767c4);
+    obj->SetEffectScale(0x56bb11a, 1024.0f);
 
     void* owner = &sub->mOwnerObj;
     if (VT_AC_0(owner) != 0) {
