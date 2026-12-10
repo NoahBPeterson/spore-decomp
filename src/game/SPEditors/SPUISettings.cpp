@@ -1150,17 +1150,6 @@ struct WString {
 };
 const wchar_t* FindEnd(const wchar_t* a, const wchar_t* b, const wchar_t* c, const wchar_t* d);   // 0x005728f0
 namespace SP {
-class cString_s0060_1fd0 {
- public:
-  cString_s0060_1fd0();                                                            // 0x006b5060
-  ~cString_s0060_1fd0();                                                           // 0x006b5240
-  bool Load(uint32_t tableID, uint32_t instanceID, const wchar_t* pDefault);   // 0x006b54b0
-  const wchar_t* GetText();                                             // 0x006b55c0
- private:
-  uint32_t mData[6];
-};
-}
-namespace SP {
 class ISaveArea {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -1588,16 +1577,6 @@ struct WStr {
   ~WStr() { if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b); }
 };
 WStr* __cdecl ConvertToString16(WStr* out, int v);       // 0x0093c6d0 EA::ConvertToString16
-namespace SP {
-class cString_s0060_2940 {
- public:
-  cString_s0060_2940();                                                    // 0x006b5060
-  ~cString_s0060_2940();                                                   // 0x006b5240
-  void Load(uint32_t table, uint32_t inst, const wchar_t* def); // 0x006b54b0
-  const wchar_t* GetText();                                     // 0x006b55c0
-  uint32_t pad[5];
-};
-}
 struct IWin {
   virtual int AddRef();                                  // +0x00
   virtual int Release();                                 // +0x04
@@ -2718,7 +2697,7 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
   if (IButton_s0060_1fd0* b = ButtonOf(mLayout.FindWindowByID(diffID, true)))
     b->SetButtonStateFlag(4, true);
 
-  SP::cString_s0060_1fd0 text;
+  SP::cString text;
   if (SP::gAppProperties_s0060_1fd0->GetDescription(0x61b67b6)) {
     text.Load(0xad7b2086, 0x6318d68, 0);
   } else {
@@ -2746,7 +2725,7 @@ void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winPr
   IWindow_s0060_1fd0* w = mLayout.FindWindowByID(0x6317e08, true);
   if (w) {
     IColorable_s0060_1fd0* c = (IColorable_s0060_1fd0*)w->Cast(0xf15f4bd);
-    if (c) c->ToWindow()->SetCaption(text.GetText());
+    if (c) c->ToWindow()->SetCaption(text.c_str());
   }
 }
 
@@ -2825,7 +2804,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
 void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
 {
   IAuth* auth = AuthManager();
-  SP::cString_s0060_2940 sTitle, sMsg, sInfo;
+  SP::cString sTitle, sMsg, sInfo;
   uint32_t color;
   if (auth->IsLoggedIn()) {
     if (!auth->IsGuest() && !b) {
@@ -2854,15 +2833,15 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
   if (w) {
     IWin* c = w->QueryChild(0xf15f4bd);
     if (c) {
-      c->GetSub()->SetCaption(sTitle.GetText());
+      c->GetSub()->SetCaption(sTitle.c_str());
       ((IColorWin*)c)->SetColor(color);
     }
   }
   w = lay->FindWindowByID(0x5669738, 1);
-  if (w) w->SetCaption(sMsg.GetText());
+  if (w) w->SetCaption(sMsg.c_str());
   w = lay->FindWindowByID(0x43b6178, 1);
   if (w) {
-    w->SetCaption(sInfo.GetText());
+    w->SetCaption(sInfo.c_str());
     SPUIHelpers::AutoSizeWindowForText(w, 1, 0);
   }
   w = lay->FindWindowByID(0x43b6428, 1);
@@ -2941,9 +2920,9 @@ void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
     IWin* c = w->QueryChild(0x8ed27e7a);
     if (c) c->SetState(4, b48 != 0);
   }
-  SP::cString_s0060_2940 sLabel;
+  SP::cString sLabel;
   sLabel.Load(0xad7b2086, 0x5664d28, (const wchar_t*)0x13ec468);
-  lay->FindWindowByID(0x56648e8, 1)->SetCaption(sLabel.GetText());
+  lay->FindWindowByID(0x56648e8, 1)->SetCaption(sLabel.c_str());
 }
 
 // @ 0x00603170
@@ -3029,9 +3008,9 @@ bool cSPUISettings_s0060_2940::Init(int a)
   if (g_015fd918->sub->flag) {
     w = mpLayout->FindWindowByID(0x473ff88, 1);
     if (w) {
-      SP::cString_s0060_2940 s;
+      SP::cString s;
       s.Load(0xad7b2086, 0x473ef2e, L"*capture button*");
-      w->SetCaption(s.GetText());
+      w->SetCaption(s.c_str());
       win->SetFlag(1, 1);
     }
   }
