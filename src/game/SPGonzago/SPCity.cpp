@@ -510,6 +510,9 @@ struct cPlanetModel_s00bd_91e0 {
     Quaternion* BuildSurfaceOrientation(Quaternion* pOut, const Vector3* pPosition);  // 0x00b7f190
     float DistanceBetweenPoints(const Vector3* pA, const Vector3* pB);               // 0x00b81470
     float FUN_00b7e4d0();                                   // 0x00b7e4d0
+    void* FUN_00b8d420(void* pArg);                         // 0x00b8d420 ret 4
+    void  AddEdgeA(void* pA, void* pB);                     // 0x00b86650 ret 8
+    void  AddEdgeB(void* pA, void* pB);                     // 0x00b866f0 ret 8
     Quaternion* BuildSurfaceOrientation2(Quaternion* pOut, const Vector3* pDirection,
                                          const Vector3* pPosition);                   // 0x00b7f250
     Vector3* GetSurfacePosition(Vector3* pOut, const Vector3* pPosition);           // 0x00b81630
@@ -1511,17 +1514,15 @@ void  __cdecl eastl_copy_impl(void** pFirst, void** pLast, void** pDest);   // 0
 void  __cdecl SP_SetKeyKind(ResourceKey* pKey, uint32_t nKind, uint32_t nAux);   // 0x0068c6d0
 cPlanetModel_s00be_30e0* __cdecl PlanetModel_s00be_30e0();   // 0x00b3d350
 cVec3* __cdecl SP_NormalizedSafe(cVec3* pOut, const cVec3* pIn);   // 0x00449c20
-void  __cdecl SlotConstruct(void* pValue);                  // 0x00bdd470
-void  __cdecl SlotDestroy(void* pValue);                    // 0x00bdd380
 void* __cdecl SlotCopyRange(void* pFirst, void* pLast, void* pDest);   // 0x00bdd5c0
 void  __cdecl SlotDestroyRange(void* pFirst, void* pLast, void* pUnused);   // 0x00bd8480
 void  __cdecl SlotMoveBackward(void* pPos, void* pFirst, void* pLast);   // 0x00bdd640
 struct cSlotVector {
-    uint8_t* mpBegin;                                       // +0x00
-    uint8_t* mpEnd;                                         // +0x04
-    uint8_t* mpCap;                                         // +0x08
+    CElement* mpBegin;                                      // +0x00
+    CElement* mpEnd;                                        // +0x04
+    CElement* mpCap;                                        // +0x08
 
-    void Insert(uint8_t* pPos, const uint8_t* pValue);      // 0x00be30e0
+    void Insert(CElement* pPos, const CElement* pValue);    // 0x00be30e0
 };
 struct cAgentAction {
     virtual void v000();
@@ -3490,12 +3491,8 @@ virtual void v6();
 };
 void* operator_new_simulator(unsigned size);                  // 0x00f473a0
 void MoveOverlap(int** first, int** last, int** dst);         // 0x00ae6880
-void VectorEraseAutoRef(void* first, void* last);             // 0x00e25bd0
-void FUN_00c3f2d0(void* p, int v);                            // 0x00c3f2d0
-void FUN_00bfc720(void* p);                                   // 0x00bfc720
 struct cGameNounManager_s00bd_fd30 { void RemoveNoun(void* n); };        // 0x00b225d0
 cGameNounManager_s00bd_fd30* NounManager_s00bd_fd30();                              // 0x00b3d300
-void SPVectorDoInsertPtr(void** pos, void* v);                // 0x00aea5d0
 struct AnalysisInfo { int w[8]; };                   // 0x20 bytes
 struct AnalysisVec {                                 // eastl::vector<AnalysisInfo, sp_vector_allocator>
     AnalysisInfo* mpBegin; AnalysisInfo* mpEnd; AnalysisInfo* mpCap;
@@ -3658,9 +3655,41 @@ struct InfoRec {                                     // 0x20 bytes
 struct Spatial {
     void Clear();                                    // 0x00c8b2e0
 };
+struct OwnerSub {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual int  GetID();                            // +0x10
+};
+struct OwnerObj {
+    virtual void AddRef();                           // +0x00
+    virtual void Release();                          // +0x04
+    virtual void v08();
+    virtual OwnerObj* Cast(uint32_t nType);          // +0x0c
+    char pad04[0x508 - 4];
+    OwnerSub mSub508;                                // +0x508
+};
+struct OwnerVec {
+    OwnerObj** mpBegin;                              // +0x00
+    OwnerObj** mpEnd;                                // +0x04
+    OwnerObj** mpCap;                                // +0x08
+
+    void erase(OwnerObj** pFirst, OwnerObj** pLast); // 0x00e25bd0 ret 8
+    void DoInsertValue(OwnerObj** pPos, OwnerObj* const* pValue);   // 0x00aea5d0 ret 8
+};
+struct OwnerLink {
+    virtual void AddRef();                           // +0x00
+    virtual void Release();                          // +0x04
+    void Set(void* pValue);                          // 0x00c3f2d0 ret 4
+};
+struct SimSub38 {
+    char mPad;
+    void ReleaseSlots();                             // 0x00bfc720
+};
 struct SimData {
     char pad0[0x38];
-    char m38[1];                                     // +0x38
+    SimSub38 m38;                                    // +0x38
     char pad39[0x100 - 0x39];
     Spatial m100;                                    // +0x100
     char pad104[0x1d8 - 0x104];
@@ -3669,13 +3698,11 @@ struct SimData {
     int* m1e0;                                       // +0x1e0 vector begin
     int* m1e4;                                       // +0x1e4 vector end
     char pad1e8[0x1f4 - 0x1e8];
-    int* m1f4;                                       // +0x1f4 vector begin
-    int* m1f8;                                       // +0x1f8 vector end
-    int* m1fc;                                       // +0x1fc vector cap
+    OwnerVec mOwners1f4;                             // +0x1f4 vector of owners
     char pad200[0x208 - 0x200];
-    void* m208;                                      // +0x208
+    OwnerLink* m208;                                 // +0x208
     void RemoveOwner();                              // 0x00be0f20
-    bool AddOwner(int* p);                            // 0x00be0fc0
+    bool AddOwner(OwnerObj* p);                            // 0x00be0fc0
 };
 // ---- items of slice s00bdfd30 end
 
@@ -3690,7 +3717,6 @@ static inline void* vt1p(void* p, int slot, void* a) { return ((tc1_t*)(*(void**
 static inline void  addref(void* p) { if (p) vt0(p, 0); }
 static inline void  relref(void* p) { if (p) vt0(p, 1); }
 void* SP_PendingObject();                                           // 0xb3d480 (-> [0x167eb3c])
-void  FUN_00c41c60(void* a, void* b, int c);                        // 0xc41c60
 struct PendingObj { void ac8cd0(void* a, int b); };                 // 0xac8cd0
 struct SubVObj { void* mpVtbl; };
 typedef void* (__thiscall *MF0B)(void*);
@@ -3706,20 +3732,10 @@ struct cSPTimer_s00be_10d0 {
     u64_s00be_10d0  GetElapsedTime();                                          // 0xbc3190
 };
 struct HolderObj { char pad[0x18]; void* mpOwner; };
-void* FUN_00b88590(void* model, const void* key);                   // 0xb88590 GetContinent
-void  FUN_00be0730(void* refvec2);                                  // 0xbe0730
-void* FUN_00be0790(void* tree, const void* key);                    // 0xbe0790
 struct Ceeder { void ceed50(void* a, u32* out); };                  // 0xceed50
 #define kCeeder ((Ceeder*)0x169c255)
-void* FUN_00b8d420(void* p);                                        // 0xb8d420
-void  FUN_00b86650(void* a, void* b);                               // 0xb86650
-void  FUN_00b866f0(void* a, void* b);                               // 0xb866f0
-void* FUN_00bef950(void* out);                                      // 0xbef950 (profile from key)
-void  FUN_00e3c7c0(void* a, u32 b);                                 // 0xe3c7c0
-void* FUN_00bd9480(void* self, void* out);                          // 0xbd9480
+void  __cdecl FUN_00e3c7c0(u32 nKey, const void* pProfileA, const void* pProfileB, const Vector3* pZero, int nKeyA, int nKeyB, int nZero);   // 0xe3c7c0
 void  FUN_00bd2310(void* noun, void* self);                         // 0xbd2310
-void  FUN_00bdbbb0(void* self);                                     // 0xbdbbb0
-void* FUN_00e39fb0(void* tree, const void* key);                    // 0xe39fb0 rbtree<int>::find
 void* FUN_00921580(void* node);                                     // 0x921580 RBTreeIncrement
 namespace rw { namespace math { namespace fpu {
 bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b); // 0x0041dd30 (SPBlobShadow.cpp)
@@ -3744,6 +3760,8 @@ struct IntTreeMap {
     int        mnSize;                  // +0x14
     char       pad18[4];
     int& operator[](const int& k);      // 0x00643a40
+    void* find(void* pOut, const int* pKey);                    // 0x00e39fb0 ret 8
+    float* GetOrInsert(const int* pKey);                        // 0x00be0790 ret 4
 };
 struct PtrVec {
     void** mpBegin;                     // +0x00
@@ -3761,6 +3779,19 @@ struct RefVec2_s00be_10d0 {
     RefVec2Elem* mpBegin;               // +0x00
     RefVec2Elem* mpEnd;                 // +0x04
     RefVec2Elem* mpCapacity;            // +0x08
+
+    void AddDefault();                  // 0x00be0730
+};
+struct InterCityRoadStub {
+    void SetupCities(void* pCityA, void* pCityB, int nFlag);    // 0x00c41c60 ret 0xc
+};
+struct SpeciesCiv {
+    char   pad00[0x40];
+    int    mKey40;                      // +0x40
+    char   pad44[0x89 - 0x44];
+    u8     mFlag89;                     // +0x89
+
+    char*  GetSpeciesProfile();         // 0x00bef950
 };
 extern const Vector3 kOrigin;                                          // 0x168bd70 (.70/.74/.78)
 class cSPPlanetNoun {
@@ -3808,6 +3839,8 @@ public:
     i32    mn64c;                       // +0x64c
 
     void ResetLog();                                            // 0x00be10d0
+    void FUN_00bdbbb0();                                        // 0x00bdbbb0
+    Vector3* FUN_00bd9480(Vector3* pOut);                       // 0x00bd9480 ret 4
     void SetLog(void* r);                                       // 0x00be1150
     void Tick1();                                               // 0x00be11f0
     int  Activate(cSPPlanetNoun* other, int flag);              // 0x00be1340
@@ -8820,29 +8853,29 @@ void SimData::RemoveOwner()
 {
     memcpy(m1e0, m1e4, 0);
     m1e4 += (m1e0 - m1e4);
-    VectorEraseAutoRef(m1f4, m1f8);                  // 0x00e25bd0
-    FUN_00c3f2d0(m208, 0);
+    mOwners1f4.erase(mOwners1f4.mpBegin, mOwners1f4.mpEnd);
+    m208->Set(0);
     cGameNounManager_s00bd_fd30* nm = NounManager_s00bd_fd30();            // 0x00b3d300
     nm->RemoveNoun(m208);                            // 0x00b225d0
     if (m208) {
-        void* old = m208;
+        OwnerLink* old = m208;
         m208 = 0;
-        (*(void (**)(void))((*(int*)old) + 4))();
+        old->Release();
     }
     m100.Clear();
-    FUN_00bfc720(m38);                               // tail call
+    m38.ReleaseSlots();                              // tail call
 }
 
 // @ 0x00be0fc0
-bool SimData::AddOwner(int* p)
+bool SimData::AddOwner(OwnerObj* p)
 {
     bool result = false;
     if (p) {
-        int* q = (int*)(*(void** (__thiscall*)(void*, int))(*(int*)p + 0xc))(p, 0x137e8e0);
+        OwnerObj* q = p->Cast(0x137e8e0);
         if (q) {
             bool found = false;
-            int** it = (int**)m1f4;
-            int** end = (int**)m1f8;
+            OwnerObj** it = mOwners1f4.mpBegin;
+            OwnerObj** end = mOwners1f4.mpEnd;
             while (it != end) {
                 if (found)
                     return result;
@@ -8850,32 +8883,32 @@ bool SimData::AddOwner(int* p)
                 ++it;
             }
             if (!found) {
-                (*(void (**)(void))(*q))();
-                if ((int*)m1f8 < (int*)m1fc) {
-                    int* slot = (int*)m1f8;
-                    m1f8 = (int*)((char*)m1f8 + 4);
+                q->AddRef();
+                if (mOwners1f4.mpEnd < mOwners1f4.mpCap) {
+                    OwnerObj** slot = mOwners1f4.mpEnd;
+                    mOwners1f4.mpEnd = slot + 1;
                     if (slot) {
-                        *slot = (int)q;
-                        (*(void (**)(void))(*q))();
+                        *slot = q;
+                        q->AddRef();
                     }
                 } else {
-                    SPVectorDoInsertPtr((void**)&m1f8, q);   // 0x00aea5d0
+                    mOwners1f4.DoInsertValue(mOwners1f4.mpEnd, &q);   // 0x00aea5d0
                 }
                 if (q)
-                    (*(void (**)(void))((*q) + 4))();
+                    q->Release();
                 result = true;
             }
         }
     }
     if (m1d8 != 0) {
-        if (m1f4 == m1f8) {
+        if (mOwners1f4.mpBegin == mOwners1f4.mpEnd) {
             m1d8 = 1;
             m1dc = -1;
             return result;
         }
         m1d8 = 2;
-        int e = *m1f4;
-        m1dc = (*(int (**)(void))((*(int*)(e + 0x508)) + 0x10))();
+        OwnerObj* e = *mOwners1f4.mpBegin;
+        m1dc = e->mSub508.GetID();
     }
     return result;
 }
@@ -8956,17 +8989,18 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
 {
     VGETID(mpLog590);
     int otherId = VGETID(other->mpLog590);
-    int* found = (int*)FUN_00e39fb0(&mTree570, &otherId);
-    if (*(void**)found == (void*)&mTree570.mAnchor) {
-        float* slot = (float*)FUN_00be0790(&mTree570, &otherId);
+    void* iter;
+    void** found = (void**)mTree570.find(&iter, &otherId);
+    if (*found == (void*)&mTree570.mAnchor) {
+        float* slot = mTree570.GetOrInsert(&otherId);
         *slot = 0.0f;
     }
     if (SP_PlanetModel() != 0 && flag == 0) {
         Vector3 pa, pb;
         Vector3* r = (Vector3*)((void*(__thiscall*)(cSPPlanetNoun*, Vector3*))((void**)*(void***)this)[0x58 / 4])(this, &pa);
-        int ca = (int)FUN_00b88590(SP_PlanetModel(), r);
+        int ca = PlanetModel()->GetContinent(r);
         Vector3* r2 = (Vector3*)((void*(__thiscall*)(cSPPlanetNoun*, Vector3*))((void**)*(void***)other)[0x58 / 4])(other, &pb);
-        int cb = (int)FUN_00b88590(SP_PlanetModel(), r2);
+        int cb = PlanetModel()->GetContinent(r2);
         if (ca != cb) {
             Vector3 va = mPos32c;                    // a-side position (fStack_30/2c/28)
             Vector3 vb = other->mPos32c;             // b-side position (fStack_3c/38/34)
@@ -8975,7 +9009,7 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
                 flag = 2;
             } else {
                 cSPVector3 na, nb;
-                Vector3* pf = (Vector3*)FUN_00bd9480(this, &na);
+                Vector3* pf = FUN_00bd9480(&na);
                 na.x = mPos32c.x - pf->x;
                 na.y = mPos32c.y - pf->y;
                 na.z = mPos32c.z - pf->z;
@@ -8983,7 +9017,7 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
                 va.x = nn->x * 15.0f + va.x;
                 va.y = nn->y * 15.0f + va.y;
                 va.z = nn->z * 15.0f + va.z;
-                Vector3* qf = (Vector3*)FUN_00bd9480(other, &nb);
+                Vector3* qf = other->FUN_00bd9480(&nb);
                 na.x = other->mPos32c.x - qf->x;
                 na.y = other->mPos32c.y - qf->y;
                 na.z = other->mPos32c.z - qf->z;
@@ -8991,8 +9025,8 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
                 vb.x = qn->x * 15.0f + vb.x;
                 vb.y = qn->y * 15.0f + vb.y;
                 vb.z = qn->z * 15.0f + vb.z;
-                int ia = (int)FUN_00b88590(SP_PlanetModel(), &va);
-                int ib = (int)FUN_00b88590(SP_PlanetModel(), &vb);
+                int ia = PlanetModel()->GetContinent(&va);
+                int ib = PlanetModel()->GetContinent(&vb);
                 flag = (ia != ib) + 1;
             }
         }
@@ -9001,13 +9035,13 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
     if (flag == 0) {
         void* n = SP_NounManager()->CreateNoun(EA::COM::ClassId(0x2b8a4e7));
         if (n != 0) {
-            void* x = ((void*(__thiscall*)(void*, u32))((void**)*(void***)n)[0x0c / 4])(n, 0x2bca14b);
+            InterCityRoadStub* x = (InterCityRoadStub*)((void*(__thiscall*)(void*, u32))((void**)*(void***)n)[0x0c / 4])(n, 0x2bca14b);
             obj = x;
             if (x != 0)
-                FUN_00c41c60(this, other, 1);
+                x->SetupCities(this, other, 1);
         }
     }
-    FUN_00be0730(&mRefVec55c);
+    mRefVec55c.AddDefault();
     RefVec2Elem* endA = mRefVec55c.mpEnd;
     {
         RefVec2Elem* slotA = endA - 1;
@@ -9025,7 +9059,7 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
         }
         slotA->f8 = flag;
     }
-    FUN_00be0730(&other->mRefVec55c);
+    other->mRefVec55c.AddDefault();
     RefVec2Elem* endB = other->mRefVec55c.mpEnd;
     {
         RefVec2Elem* slotB = endB - 1;
@@ -9045,36 +9079,28 @@ int cSPPlanetNoun::Activate(cSPPlanetNoun* other, int flag)
     }
     if (SP_PlanetModel() != 0) {
         if (flag == 0)
-            FUN_00b8d420(endA[-1].p4);
+            PlanetModel()->FUN_00b8d420(endA[-1].p4);
         else if (flag == 1)
-            FUN_00b86650(this, other);
+            PlanetModel()->AddEdgeA(this, other);
         else if (flag == 2)
-            FUN_00b866f0(this, other);
+            PlanetModel()->AddEdgeB(this, other);
     }
-    char a = *(char*)(*(int*)((char*)this + 0x590) + 0x89);
-    int ol = *(int*)((char*)other + 0x590);
-    void* k1; void* k2;
-    if (a == 0) {
-        if (*(char*)(ol + 0x89) == 0)
+    SpeciesCiv* civA = (SpeciesCiv*)mpLog590;
+    SpeciesCiv* civB = (SpeciesCiv*)other->mpLog590;
+    SpeciesCiv* owner;
+    if (civA->mFlag89) {
+        if (civB->mFlag89)
             return flag;
-        k1 = *(void**)((char*)this + 0x590 + 0x40);
-        k2 = *(void**)((char*)SP_NounManager()->GetPlayerCivilization() + 0x40);
+        owner = civB;
     } else {
-        if (*(char*)(ol + 0x89) == 0) {
-            k1 = *(void**)(ol + 0x40);
-            k2 = *(void**)((char*)SP_NounManager()->GetPlayerCivilization() + 0x40);
-        } else {
+        if (!civB->mFlag89)
             return flag;
-        }
-    }    {
-        Vector3 zero = { 0.0f, 0.0f, 0.0f };
-        void* key;
-        FUN_00bef950(&zero);
-        void* p = FUN_00bef950(&zero);
-        void* civ = SP_NounManager()->GetPlayerCivilization();
-        FUN_00e3c7c0((void*)0x3f5a88f8, (u32)p);
+        owner = civA;
     }
-    (void)k1; (void)k2; (void)obj;
+    SpeciesCiv* player = (SpeciesCiv*)SP_NounManager()->GetPlayerCivilization();
+    Vector3 zero = { 0.0f, 0.0f, 0.0f };
+    FUN_00e3c7c0(0x3f5a88f8, player->GetSpeciesProfile() + 0x504, owner->GetSpeciesProfile() + 0x504, &zero,
+                 player->mKey40, owner->mKey40, 0);
     return flag;
 }
 
@@ -9155,7 +9181,7 @@ void cSPPlanetNoun::PushVec340(void* r, int flag)
         }
     }
     if (flag == 0)
-        FUN_00bdbbb0(this);
+        FUN_00bdbbb0();
 }
 
 // @ 0x00be1fb0
@@ -9191,38 +9217,38 @@ void* cSPPlanetNoun::MakeNoun()
 }
 
 // @ 0x00be30e0
-void cSlotVector::Insert(uint8_t* pPos, const uint8_t* pValue)
+void cSlotVector::Insert(CElement* pPos, const CElement* pValue)
 {
     if (mpEnd == mpCap) {
-        int32_t nCount = (int32_t)(mpEnd - mpBegin) >> 7;
+        int32_t nCount = (int32_t)(mpEnd - mpBegin);
         int32_t nNewCount = nCount > 0 ? nCount * 2 : 1;
-        uint8_t* pNew = 0;
+        CElement* pNew = 0;
         if (nNewCount != 0)
-            pNew = (uint8_t*)operator_new((uint32_t)nNewCount << 7, "Simulator", 0, 0,
+            pNew = (CElement*)operator_new((uint32_t)nNewCount << 7, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
-        uint8_t* pBegin = mpBegin;
-        uint8_t* pSplit = (uint8_t*)SlotCopyRange(pBegin, pPos, pNew);
+        CElement* pBegin = mpBegin;
+        CElement* pSplit = (CElement*)SlotCopyRange(pBegin, pPos, pNew);
         SlotDestroyRange(pBegin, pPos, pNew);
         if (pSplit != 0)
-            SlotConstruct((void*)pValue);
-        uint8_t* pResult = (uint8_t*)SlotCopyRange(pPos, mpEnd, pSplit + 0x80);
-        SlotDestroyRange(pPos, mpEnd, pSplit + 0x80);
+            pSplit->CopyConstructFrom(*pValue);
+        CElement* pResult = (CElement*)SlotCopyRange(pPos, mpEnd, pSplit + 1);
+        SlotDestroyRange(pPos, mpEnd, pSplit + 1);
         if (pBegin && ((int32_t*)pBegin)[-1] != 0)
             operator_delete_array(pBegin);
         mpBegin = pNew;
         mpEnd = pResult;
-        mpCap = pNew + ((uint32_t)nNewCount << 7);
+        mpCap = pNew + nNewCount;
         return;
     }
-    uint8_t* pSource = (uint8_t*)pValue;
+    const CElement* pSource = pValue;
     if (pPos <= pValue && pValue < mpEnd)
-        pSource = (uint8_t*)pValue + 0x80;
+        pSource = pValue + 1;
     if (mpEnd != 0)
-        SlotDestroy(mpEnd - 0x80);
-    SlotMoveBackward(pPos, mpEnd - 0x80, mpEnd);
-    SlotConstruct(pSource);
-    mpEnd = mpEnd + 0x80;
+        mpEnd->CopyConstructFrom(*(mpEnd - 1));
+    SlotMoveBackward(pPos, mpEnd - 1, mpEnd);
+    pPos->CopyAssignFrom(*pSource);
+    mpEnd = mpEnd + 1;
 }
 
 // @ 0x00be3230
