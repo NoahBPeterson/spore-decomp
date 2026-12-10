@@ -114,7 +114,6 @@ public:
     int HandleCardMessage(int nMessage, int nData, int nFlags);
     int HandleAssetMessage(int nMessage, int nData);
     void ReleaseCurrentCard();
-    void PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags);
 
     uint8_t mPad14[0x0c];               // 0x14
     void* mpMessageTarget;              // 0x20
@@ -156,6 +155,26 @@ public:
     int64_t mTimeRotateMS;              // 0xd4
     int64_t mTimeMS;                    // 0xdc
 };
+extern "C" char g_13ebb38[];   // 0x013ebb38 (the allocator's name passed to every EASTL allocation)
+// The card's reference-count slots as retail calls them (+0x04 AddRef, +0x08 Release).
+struct CardRefs {
+    virtual void v00();
+    virtual void AddRef();      // 0x04
+    virtual void Release();     // 0x08
+};
+// The deque of cards that MgrCard keeps at +0x24 (eastl::deque<cSPUIAssetDiscoveryCard*>, one 0x100-byte block per subarray).
+struct CardDeque {
+    void** mpMapBegin;                          // 0x00 first subarray pointer
+    unsigned mnMapSize;                         // 0x04 number of subarray pointers
+    uint8_t mPadBeginIterator[0x10];            // 0x08 begin iterator
+    cSPUIAssetDiscoveryCard** mpEndCur;         // 0x18 end iterator: current element
+    cSPUIAssetDiscoveryCard** mpEndBegin;       // 0x1c   start of the current subarray
+    cSPUIAssetDiscoveryCard** mpEndEnd;         // 0x20   end of the current subarray
+    cSPUIAssetDiscoveryCard*** mpEndArray;      // 0x24   current subarray pointer
+
+    void InsertAtFront(unsigned nCount, unsigned bFront);        // 0x01044f80 (SP::cBitVector::InsertAtFront)
+    void PushCard(cSPUIAssetDiscoveryCard** ppCard);             // 0x00e30010
+};
 void* operator_new(size_t nSize, const char* pName, int a, int b, const char* pFile, int nLine);
 void* operator_new(size_t nSize, const char* pName, int a, int b, int c, int d);
 void operator_delete__(void* pMemory);
@@ -192,6 +211,7 @@ extern uint8_t gGameModeTribe;
 // ---- items of slice s00e30790 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float __cdecl sinf(float);
 extern void* g_vt_card0;     // 0x1481968
+extern "C" char g_1481858[];      // 0x01481858 the card's vtable
 extern void* g_vt_paint;     // 0x13eb394
 extern void* g_vt_gon0;      // 0x14818d8
 extern void* g_vt_gon1;      // 0x14818d0
@@ -335,7 +355,7 @@ struct MgrCard {
     char   pad1[0x24 - 0x1c];
     HT     ht;                          // +0x24  frame hash table
     char   pad2[0x44 - 0x34];
-    void Add(void** out, int p);
+    void Add(int p);                    // 0x00e30d20
     void AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e);
     void Wrapper(int a, int b, int c, int d);
     void Destroy();
@@ -1105,33 +1125,29 @@ struct ColorPropertyBinding {
 // ---- items of slice s00e39ab0 end
 
 // @ 0x00e30010
-void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int nFlags)
+void CardDeque::PushCard(cSPUIAssetDiscoveryCard** ppCard)
 {
-    cSPUIAssetDiscoveryCard* pCard = (cSPUIAssetDiscoveryCard*)*ppCard;
+    CardRefs* pCard = (CardRefs*)*ppCard;
     if (pCard != nullptr)
         pCard->AddRef();
 
-    if (mpCardsEnd - mpCardsCur <= 1)
-        PushCardInternal();
+    if (((int)mpEndArray - (int)mpMapBegin >> 2) + 1 >= (int)mnMapSize)
+        InsertAtFront(1, 1);
 
-    uint32_t pBlock = (uint32_t)(intptr_t)operator_new(0x100, "Simulator", 0, 0,
-                                                       "EASTL/allocator.h", 0xd1);
-    *(uint32_t*)(mpCardsCap + 1) = pBlock;
-    if (mpCardsCur != nullptr) {
-        *mpCardsCur = pCard;
+    mpEndArray[1] = (cSPUIAssetDiscoveryCard**)operator_new(0x100, "Simulator", 0, 0, g_13ebb38, 0xd1);
+    if (mpEndCur != nullptr) {
+        *mpEndCur = (cSPUIAssetDiscoveryCard*)pCard;
         if (pCard != nullptr)
             pCard->AddRef();
     }
 
-    cSPUIAssetDiscoveryCard** ppBlockStart = mpCardsCap;
-    mpCardsCap = ppBlockStart + 1;
-    mpCardsEnd = (cSPUIAssetDiscoveryCard**)(intptr_t)*(uint32_t*)(ppBlockStart + 1);
-    mpCardsCur = mpCardsEnd;
-    mpCardsBegin = mpCardsCur;
+    ++mpEndArray;
+    mpEndBegin = *mpEndArray;
+    mpEndEnd = (cSPUIAssetDiscoveryCard**)((char*)mpEndBegin + 0x100);
+    mpEndCur = mpEndBegin;
 
     if (pCard != nullptr)
         pCard->Release();
-    (void)nFlags;
 }
 
 // @ 0x00e300f0
@@ -1549,30 +1565,33 @@ MgrA* __fastcall MgrA_ctor(MgrA* self)
 }
 
 // @ 0x00e30d20
-void MgrCard::Add(void** out, int p)
+void MgrCard::Add(int p)
 {
-    Card* c = (Card*)operator_new(0x1c, "UI/AssetDiscoveryCard", 0, 0, 0, 0);
-    if (c) {
+    void* pRaw = operator_new(0x1c, "UI/AssetDiscoveryCard", 0, 0, 0, 0);
+    Card* c;
+    if (pRaw) {
+        c = (Card*)pRaw;
         c->rc = 0;
-        ((void***)c)[1] = &g_vt_card0;
+        c->vt0 = (void**)g_1481858;
         c->p08 = 0; c->p0c = 0; c->p10 = 0; c->p14 = 0; c->p18 = 0;
     } else {
         c = 0;
     }
-    if (c) ((void(__thiscall*)(void*))(*(void***)c)[1])(c);
+    if (c) ((CardRefs*)c)->AddRef();
     ((TC*)c)->f_e2f6e0(p);
-    void** e = *(void***)((char*)this + 0x3c);
-    void* n = (char*)e + 4;
-    if (n == *(void**)((char*)this + 0x44)) {
-        ((TC*)((char*)this + 0x24))->f_e30010(&c);
+    CardDeque* dq = (CardDeque*)((char*)this + 0x24);
+    cSPUIAssetDiscoveryCard** e = dq->mpEndCur;
+    cSPUIAssetDiscoveryCard** n = e + 1;
+    if (n == dq->mpEndEnd) {
+        dq->PushCard((cSPUIAssetDiscoveryCard**)&c);
     } else {
-        *(void**)((char*)this + 0x3c) = n;
+        dq->mpEndCur = n;
         if (e) {
-            *e = (void*)c;
-            if (c) ((void(__thiscall*)(void*))(*(void***)c)[1])(c);
+            *e = (cSPUIAssetDiscoveryCard*)c;
+            if (c) ((CardRefs*)c)->AddRef();
         }
     }
-    if (c) ((void(__thiscall*)(void*))(*(void***)c)[2])(c);
+    if (c) ((CardRefs*)c)->Release();
 }
 
 // @ 0x00e30dc0
