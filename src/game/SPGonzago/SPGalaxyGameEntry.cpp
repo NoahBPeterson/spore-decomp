@@ -18414,24 +18414,20 @@ void VecA::Insert(TypeA* position, const TypeA* value)
 // @ 0x00dfc170
 void* CopyRangeB(void* first, void* last, void* dest)
 {
-  TypeB* f = (TypeB*)first;
-  TypeB* d = (TypeB*)dest;
-  if (f == (TypeB*)last)
-    return d;
-  do {
-    d->f0  = f->f0;
-    d->f4  = f->f4;
-    d->f8  = f->f8;
-    d->fC  = f->fC;
-    d->f10 = f->f10;
-    d->f14 = f->f14;
-    d->f18 = f->f18;
-    d->v1c.assign_00473500(&f->v1c);
-    d->f30 = f->f30;
-    ++f;
-    ++d;
-  } while (f != (TypeB*)last);
-  return d;
+  while (first != last) {
+    *(float*)dest = *(float*)first;
+    ((uint32_t*)dest)[1] = ((uint32_t*)first)[1];
+    ((uint32_t*)dest)[2] = ((uint32_t*)first)[2];
+    ((uint32_t*)dest)[3] = ((uint32_t*)first)[3];
+    ((uint32_t*)dest)[4] = ((uint32_t*)first)[4];
+    ((uint32_t*)dest)[5] = ((uint32_t*)first)[5];
+    ((uint32_t*)dest)[6] = ((uint32_t*)first)[6];
+    ((SubVec38*)((char*)dest + 0x1c))->assign_00473500((char*)first + 0x1c);
+    ((uint32_t*)dest)[0xc] = ((uint32_t*)first)[0xc];
+    first = (char*)first + 0x34;
+    dest  = (char*)dest + 0x34;
+  }
+  return dest;
 }
 
 // @ 0x00dfc1e0
