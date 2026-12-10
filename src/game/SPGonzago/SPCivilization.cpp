@@ -174,7 +174,7 @@ struct cSpeciesKey {
 // ---- items of slice s00beeb70 end
 
 // ---- items of slice s00bf0be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern unsigned g_civAttributes;                          // 0x0156faa8
+extern char g_civAttributes[];                             // 0x0156faa8
 extern int g_civUpdateCounter;                            // 0x0168cb50
 extern float g_civConst1;                                 // 0x01485378
 extern int   g_civSuperweaponMode;                        // 0x01654c04
@@ -352,7 +352,7 @@ struct CommMgr
 CommMgr* CommManager();                                   // 0x00b3d4a0
 struct cVarListSerializer
 {
-    cVarListSerializer(cCivilization* self, unsigned h, unsigned id);   // 0x00692f90 (ret 0xc)
+    cVarListSerializer(cCivilization* self, const void* attributes, unsigned id);   // 0x00692f90 (ret 0xc)
     int  Serialize(void* stream);                                       // 0x00692900 (ret 4)
     uint32_t pad00[0xa18 / 4 - 2];
 };
@@ -1077,9 +1077,8 @@ int cCivilization::Write(void* stream) const
     EA_IO_WriteUint32(w, &mPrimaryColor[1], 1, 0);
     EA_IO_WriteUint32(w, &mPrimaryColor[2], 1, 0);
 
-    cVarListSerializer ser((cCivilization*)this, g_civAttributes, 0x1a80d26);
-    if (ser.Serialize(stream)) ok = 1;
-    return ok;
+    cVarListSerializer ser((cCivilization*)this, (const void*)g_civAttributes, 0x1a80d26);
+    return ser.Serialize(stream) && ok;
 }
 
 // @ 0x00bf0f10
