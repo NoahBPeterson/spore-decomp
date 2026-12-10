@@ -47,6 +47,10 @@ unsigned int* __cdecl cpuid_cache_params(int, int);
 
 extern "C" void __cpuid(int regs[4], int functionId);   // MSVC intrinsic
 #pragma intrinsic(__cpuid)
+extern "C" void __cpuidex(int regs[4], int functionId, int subId);   // MSVC intrinsic (VC9 SP1)
+#pragma intrinsic(__cpuidex)
+extern "C" unsigned __int64 __rdtsc(void);   // MSVC intrinsic
+#pragma intrinsic(__rdtsc)
 
 // external state
 extern uint8_t  DAT_01530ffc;
@@ -204,33 +208,24 @@ float __cdecl GetWindowsCPUSpeed(void)
     SetThreadPriority(hThread, 0xf);
     int sleepMs = 100;
     EA_Thread_ThreadSleep(&sleepMs);
-    int64_t freq = 0, start = 0;
+    int64_t freq, start;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&start);
-    int64_t ticks = _alldiv((int)freq, (int)(freq >> 32), 4, 0);
-    int64_t deadline = start + ticks;
-    unsigned int lo, hi;
-    __asm { rdtsc }
-    __asm { mov lo, eax }
-    __asm { mov hi, edx }
+    start += freq / 4;
+    unsigned __int64 tscStart = __rdtsc();
     int64_t now;
-    do { QueryPerformanceCounter(&now); } while (now < deadline);
-    unsigned int end_lo, end_hi;
-    __asm { rdtsc }
-    __asm { mov end_lo, eax }
-    __asm { mov end_hi, edx }
-    unsigned int deltaLo = end_lo - lo;
-    unsigned int deltaHi = end_hi - hi - (end_lo < lo);
+    do { QueryPerformanceCounter(&now); } while (start > now);
+    unsigned __int64 delta = __rdtsc() - tscStart;
     SetThreadPriority(hThread, nPriority);
     SetPriorityClass(hProcess, dwPriorityClass);
-    unsigned int speed = (unsigned int)_alldiv((int)deltaLo, (int)deltaHi, 250000, 0);
+    unsigned int speed = (unsigned int)(delta / 250000);
     if (speed > 1000) speed = ((speed + 50) / 100) * 100;
     unsigned int rem = speed % 100;
     if (speed < 200) {
         if (rem > 0x5f) speed += 100 - rem;
-        if (rem - 0x3e < 9) speed += 0x42 - rem;
-        if (rem - 0x2e < 9) speed += 0x32 - rem;
-        if (rem - 0x1d < 9) speed += 0x21 - rem;
+        if (rem - 0x3e <= 8) speed += 0x42 - rem;
+        if (rem - 0x2e <= 8) speed += 0x32 - rem;
+        if (rem - 0x1d <= 8) speed += 0x21 - rem;
     } else if (rem < 0x55) {
         if (rem < 0x3b) {
             if (rem < 0x2b) {
@@ -240,7 +235,7 @@ float __cdecl GetWindowsCPUSpeed(void)
             } else speed += 0x32 - rem;
         } else speed += 0x42 - rem;
     } else speed += 100 - rem;
-    return (float)(int)speed;
+    return (float)speed;
 }
 
 // ---------------------------------------------------------------------------
@@ -277,7 +272,7 @@ int __cdecl FUN_006b7d50(unsigned int* pCount, unsigned int* pCorePairs, unsigne
     uint32_t cacheReg = 0;
     __cpuid(regs, 0);
     if ((uint32_t)regs[0] >= 4) {
-        __cpuid(regs, 4);
+        __cpuidex(regs, 4, 0);
         cacheReg = (uint32_t)regs[0];
     }
     uint32_t cores = logicalPerCore / ((cacheReg >> 26) + 1);
@@ -381,7 +376,7 @@ bool __cdecl FUN_006b80e0(void)
         __cpuid(basic, 0);
         if (basic[0] >= 4) {
             int leaf4[4];
-            __cpuid(leaf4, 4);
+            __cpuidex(leaf4, 4, 0);
             cacheReg = (unsigned int)leaf4[0];
         }
         cores = (cacheReg >> 26) + 1;
