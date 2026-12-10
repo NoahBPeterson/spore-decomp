@@ -6,7 +6,6 @@
 extern "C" char g_13ef094[];
 
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
 #include "SP/cGameData.h"
@@ -256,6 +255,10 @@ struct cSPUIEventLog {                          // SP::cSPUIEventLog
 namespace SP {
  cSPUIEventLog* EventLog();   // 0x00b3d3e0
 }
+struct CurMgr {                                 // CurMgr
+    char FindLocal(unsigned id);                // 0x00801bb0
+};
+void* FUN_0067cab0();                           // 0x0067cab0
 struct Ornament {                               // SP::cInteractiveOrnament
     uint8_t mPad00[0x34];
     IWinTextSub mSub34;                         // +0x34  embedded sub-object (slot +0xac)
@@ -734,15 +737,15 @@ template class RectT_s0057_2580<float>;
 // ---- items of slice s00ccc190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* g_SimSingleton;      // 0x0169b054  Simulator::SimSingleton*
 extern "C" void* g_TribeUIInstance;   // 0x0169b41c  global tribe-UI singleton
-extern "C" float g_xfPosX = 0.0f;            // 0x0169b0f0
-extern "C" float g_xfPosY = 0.0f;            // 0x0169b0f4
-extern "C" float g_xfPosZ = 0.0f;            // 0x0169b0f8
+extern "C" float g_xfPosX;            // 0x0169b0f0
+extern "C" float g_xfPosY;            // 0x0169b0f4
+extern "C" float g_xfPosZ;            // 0x0169b0f8
 extern "C" float g_animScale;         // 0x013ec4d0
-extern "C" char g_simName[] = "Simulator/SimSingleton";         // 0x0145f924  "Simulator/SimSingleton"
+extern "C" char  g_simName[];         // 0x0145f924  "Simulator/SimSingleton"
 extern "C" char  g_simTag[];          // 0x013f09b4  "Simulator"
-extern "C" char g_streamerTag[] = "Simulator/cSelectionEffectStreamer";     // 0x01476b30  "Simulator/cSelectionEffectStreamer"
+extern "C" char  g_streamerTag[];     // 0x01476b30  "Simulator/cSelectionEffectStreamer"
 extern "C" float g_iconTint;          // 0x013eb1bc
-extern "C" float g_iconChanScale = 255.0f;     // 0x013f2100  255.0f
+extern "C" float g_iconChanScale;     // 0x013f2100  255.0f
 extern "C" void* g_vtblDispBase;      // 0x01476b28  vtbl_Simulator::cTribeDisplayStrategy
 extern "C" void* g_vtblMix00;         // 0x013eb394
 extern "C" void* g_vtblMix04;         // 0x014426a0
@@ -918,6 +921,7 @@ struct Svc8ba0  { void Call(); };                    // 0x00cc8ba0
 struct SvcE31130{ void Call(); };                    // 0x00e31130
 struct SvcEB6280{ void Call(void* node); };          // 0x00eb6280
 struct SvcB225d0{ void Call(void* noun); };          // 0x00b225d0
+struct Svc81ad0 { void Shutdown(u32 flag); };        // 0x00811ad0
 struct Svc5f0a60{ void RemoveContent(); };           // 0x005f0a60
 struct SvcReleaseIf { void Call(); };                // 0x006f33d0
 struct SvcAssign  { void* Call(const void* src); };  // 0x00537dc0 cSPTransformOps::Assign
@@ -1412,9 +1416,9 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc93b0(int visible)
         extra->pv11(visible);
     }
     if ((char)visible == 0) {
-        cSPUICursorManager* mgr = GetCursorTable();
+        CurMgr* mgr = (CurMgr*)FUN_0067cab0();
         if (mgr != 0) {
-            mgr->SetLocalCursor(0x1002);
+            mgr->FindLocal(0x1002);
         }
     }
     SP::EventLog()->SetVisibility(visible);
@@ -3532,7 +3536,7 @@ void cTribeDisplayStrategy_s00cc_d050::Deactivate()
     }
 
     if (m74 != 0) {
-        ((cSPUILayout*)m74)->Shutdown(true);
+        ((Svc81ad0*)m74)->Shutdown(1);
         c74Obj* p = m74;
         if (p != 0) {
             m74 = 0;

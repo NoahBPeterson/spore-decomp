@@ -4,7 +4,6 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
 #include "SP/cCollectableItems.h"
@@ -484,6 +483,15 @@ class cISPCreatureAnimWorld_s005f_07e0 {
 };
 }
 namespace SP {
+class cSPUICursorManager {
+ public:
+  void RemoveCursor(uint32_t id);  // 0x008024e0
+};
+}
+namespace SP {
+cSPUICursorManager* CursorManager();  // 0x0067cab0
+}
+namespace SP {
 class cSPSwatchManager : public EA::RefCountTemplate_s005f_07e0<int> {
  public:
   cSPSwatchManager();
@@ -522,8 +530,8 @@ cSPSwatchManager::~cSPSwatchManager()
 namespace SP {
 void cSPSwatchManager::Shutdown()
 {
-  GetCursorTable()->Remove(0x6493807);
-  GetCursorTable()->Remove(0x648fbf1);
+  CursorManager()->RemoveCursor(0x6493807);
+  CursorManager()->RemoveCursor(0x648fbf1);
   mSwatchTimeouts.clear();
   mIDToSwatchMap.clear();
   if (mSwatchRollover) {

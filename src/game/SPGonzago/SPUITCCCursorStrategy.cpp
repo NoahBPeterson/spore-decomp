@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include "SP/cBuilding.h"
 #include "SP/cCity.h"
 #include "SP/cCombatant.h"
@@ -279,6 +278,13 @@ template <class T> struct AutoRefCount {
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     operator T*() const { return mpObject; }
 };
+struct cCursorManager {
+    void SetLocalCursor(uint32_t id);            // 0x00801BB0
+    void SetWindow(IWindow* window);             // 0x008017F0
+    bool IsDefaultCursor();                      // 0x00801400
+    void* GetAttachment();                       // 0x00801920
+};
+cCursorManager* __cdecl CursorManager();                          // 0x0067CAB0
 struct cRolloverCityHall {
 virtual void _v00();
 virtual void _v04();
@@ -454,6 +460,11 @@ extern Vector3 gEffectDirection;                                  // 0x016ACC38
 
 // ---- items of slice s00ccdd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
+struct CursorTable                                                   // SP::CursorTable
+{
+    u32 AddCursor(u32 id, const wchar_t* name, int a, int b, int c);  // 0x00802050 (ret 0x14)
+};
+CursorTable* __cdecl GetCursorTable();                               // 0x0067cab0
 struct TcRefObj                                                      // refcounted helper (+0x5c, +0xc0)
 {
     virtual void AddRef();                                           // +0x00
@@ -587,7 +598,7 @@ extern "C" void  __fastcall FUN_00e352c0(PauseOwner* self);   // this function
 // @ 0x00cce610
 void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
 {
-    cSPUICursorManager* t = GetCursorTable();
+    CursorTable* t = GetCursorTable();
     t->AddCursor(0x3febe37, L"cursor-trg-tool-pickup-fish", 1, 0, 0);
     t->AddCursor(0x3febe38, L"cursor-trg-tool-pickup-gather", 1, 0, 0);
     t->AddCursor(0x63fe8d4, L"cursor_pickup-maracas", 1, 0, 0);
@@ -733,7 +744,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
 
     if (!mbDisabled && !InputState()->IsBusy() && !inTutorial) {
         cGameObject* obj = GameView()->GetHoveredObject();
-        cSPUICursorManager* cursorMgr = GetCursorTable();
+        cCursorManager* cursorMgr = CursorManager();
 
         if (IsSpaceToolActive()) {
             void* p;
@@ -797,7 +808,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
 
             if (isCiv && CivModeStrategy()->GetToolInfo()->IsTargetTool()) {
                 cursorMgr->SetLocalCursor(0x3febe41);
-                cursorMgr->SetCursorAttachment(0);
+                cursorMgr->SetWindow(0);
                 HideCityRollover();
                 return true;
             }
@@ -844,7 +855,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     window->SetFlag(1, true);
                     if (!city->mSpatial.IsPlayerOwned()) {
                         cursorMgr->SetLocalCursor(0x3febe41);
-                        cursorMgr->SetCursorAttachment(0);
+                        cursorMgr->SetWindow(0);
                     }
                 }
                 return true;
@@ -936,20 +947,20 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             if (count > 0) {
 
                 if (selectionMode == 1 && (anyColonists || anyMilitary)) {
-                    cGameObject* target = 0;
-                    bool hasTarget = true;
+                    cGameObject* target;
                     if (building && !building->mSpatial.IsPlayerOwned() && building->mCombatant.GetDamageState() != 2)
                         target = building->GetOwner();
                     else if (turret && !turret->mSpatial.IsPlayerOwned() && turret->mCombatant.GetDamageState() != 2)
                         target = turret->GetTarget();
                     else
-                        hasTarget = false;
-                    if (hasTarget && target) {
+                        goto noTarget;
+                    if (target) {
                         bool moved = Vector3NotEqual(((cTarget*)target)->GetPosition(), gInvalidScreenPos);
                         if (anyNotLand || moved)
                             cursorMgr->SetLocalCursor(0x3570021);
                     }
                 }
+        noTarget:
                 CastGameBundle(obj);
                 if (!building || !building->mSpatial.IsPlayerOwned()) {
                     Vector3 pos;
@@ -984,7 +995,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             }
             void* attachment = mpVehicleRollover ? &mpVehicleRollover->mAttachment : 0;
             if (cursorMgr->GetAttachment() == attachment)
-                cursorMgr->SetCursorAttachment(0);
+                cursorMgr->SetWindow(0);
             return false;
         }
         HideRollovers();
@@ -1018,7 +1029,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 }
             }
         }
-        cSPUICursorManager* cursorMgr = GetCursorTable();
+        cCursorManager* cursorMgr = CursorManager();
         if (!cursorMgr)
             return false;
         if (canMine) {
@@ -1037,7 +1048,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
         if (!IsPieMenuWindow(focus))
             HideUTFMenu(1);
     }
-    cSPUICursorManager* cursorMgr = GetCursorTable();
+    cCursorManager* cursorMgr = CursorManager();
     if (cursorMgr)
         cursorMgr->SetLocalCursor(0x1002);
     mpSelectionVerbCursor->Hide();

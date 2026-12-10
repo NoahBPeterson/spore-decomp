@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include "SP/cSPPlayModeSubModeAction.h"
 #include "SP/cAnimatingCreature.h"
 #include "SP/cAppModeEditorBase.h"
@@ -459,6 +458,10 @@ struct cLayerMgr_s0063_9bd0 {
 };
 cLayerObj_s0063_9bd0* GetLayerObj();                           // 0x006EEA10
 cLayerMgr_s0063_9bd0* GetLayerMgr();                           // 0x0067DD50
+struct CursorTable_s0063_9bd0 {
+    uint32_t AddCursor(uint32_t id, const wchar_t* name, char a, int b, int c);   // 0x00802050
+};
+CursorTable_s0063_9bd0* GetCursorTable();                      // 0x0067CAB0
 extern float gNextRandomIdleTimeInit;                          // 0x01470F1C
 struct cSPPlayModeSubModeAction_s0063_9bd0 {
     char pad04[0x4];

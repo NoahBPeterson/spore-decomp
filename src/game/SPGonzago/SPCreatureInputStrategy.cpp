@@ -4,7 +4,6 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include "EA/Variant.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -211,7 +210,7 @@ struct cMgr {
 // ---- items of slice s00d2ec50 end
 
 // ---- items of slice s00d2f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-char gFlag01582df6 = 1;                       // 0x01582df6
+extern char gFlag01582df6;                       // 0x01582df6
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV_s00d2_f940 virtual void PVCAT(pv_, __COUNTER__)();
@@ -392,10 +391,16 @@ struct CNounManager
 };
 CNounManager* GetNounManager();                 // 0x00b3d300
 uint32_t ClassifyTarget(uint32_t nValue, bool* pbIsTarget);
+struct CSpTimer
+{
+    bool     IsRunning();        // 0x00feba90
+    uint64_t GetElapsedTime();   // 0x00bc3190
+    void     Restart();          // 0x00bc3130
+};
 struct CRBTreeNode
 {
     /* 000h */ uint8_t   mPad_000[0x14];
-    /* 014h */ SP::cSPTimer* mpTimer;    // tree value
+    /* 014h */ CSpTimer* mpTimer;    // tree value
 };
 struct CRBTreeIterator
 {
@@ -636,6 +641,9 @@ namespace SP {
 struct cRayComponent { char pad[0x34]; cRaySubobject sub; };
 }
 namespace SP {
+class cSPTimer_s00d3_1a70 { public: uint64_t GetElapsedTime(); };   // 0x00bc3190
+}
+namespace SP {
 cGameNounManager_s00d3_1a70* NounManager_s00d3_1a70();              // 0x00b3d300
 }
 namespace SP {
@@ -669,28 +677,28 @@ namespace SP {
 extern const Vector3 g_NoGoal;           // 0x0169e17c
 }
 namespace SP {
-float g_StopMaxDistance = 50.0f;          // 0x01582ba8
+extern float g_StopMaxDistance;          // 0x01582ba8
 }
 namespace SP {
-float g_MoveGoalMinDist = 0.1f;          // 0x01582bac
+extern float g_MoveGoalMinDist;          // 0x01582bac
 }
 namespace SP {
-float g_MoveGoalMaxDist = 0.65f;          // 0x01582bb0
+extern float g_MoveGoalMaxDist;          // 0x01582bb0
 }
 namespace SP {
 extern uint32_t g_ClickMoveTimeMs;       // 0x01582bc8
 }
 namespace SP {
-float g_StopRadiusCap = 1.0f;            // 0x01582bd0
+extern float g_StopRadiusCap;            // 0x01582bd0
 }
 namespace SP {
-float g_MaxRayLength = 1000.0f;             // 0x013ec5b4 (1000.0)
+extern float g_MaxRayLength;             // 0x013ec5b4 (1000.0)
 }
 namespace SP {
-float g_StepLength = 2.5f;               // 0x01486114 (2.5)
+extern float g_StepLength;               // 0x01486114 (2.5)
 }
 namespace SP {
-float g_HalfFactor = 0.5f;               // 0x01471064 (0.5)
+extern float g_HalfFactor;               // 0x01471064 (0.5)
 }
 namespace SP {
 const float kFloatMax = 3.4028234663852886e+38f;
@@ -702,14 +710,15 @@ public:
   void SpawnMovementGoalEffect(const Vector3* goal);   // 0x00d30fb0
 
   char pad0[0xa0];
-  SP::cSPTimer mMouseDownTimer;    // +0xa0
+  cSPTimer_s00d3_1a70 mMouseDownTimer;    // +0xa0
+  char pada4[0xc0 - 0xa4];
   bool mbUpdateAvatarGoals;    // +0xc0
 };
 }
 // ---- items of slice s00d31a70 end
 
 // ---- items of slice s00d34f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int g_modelCreateArg = 0;  // 0x0169e1c8  third model-create argument
+extern int     g_modelCreateArg;  // 0x0169e1c8  third model-create argument
 struct Vtbl { void* mSlots[0x200 / 4]; };
 typedef void* (__thiscall *VFn_pi)(void*, int);
 typedef void* (__thiscall *VFn_piii)(void*, int, int, int);
@@ -949,6 +958,15 @@ namespace SP {
 void SortTargets(cSpatialObject_s00d3_5190** first, cSpatialObject_s00d3_5190** last, TargetSortCompare cmp);   // 0x00d34fc0
 }
 namespace SP {
+class cSPTimer_s00d3_5190 { public:
+  bool IsRunning();             // 0x00feba90
+  void Start();                 // 0x00bc30f0
+  void Stop();                  // 0x00bc3170
+  uint64_t GetElapsedTime();    // 0x00bc3190
+  uint32_t mData[8];
+};
+}
+namespace SP {
 struct IMessageArgs {
   void* GetArg(int i) { return ((void*(__thiscall*)(void*, int))VFUNC(this, 0x1c))(this, i); }
 };
@@ -1170,13 +1188,13 @@ namespace SP {
 extern cUIRefPtr g_pSelectedUI;        // 0x0168e814
 }
 namespace SP {
-float g_TargetPickRange = 70.0f;        // 0x01582d20
+extern float g_TargetPickRange;        // 0x01582d20
 }
 namespace SP {
-int g_TargetPickMaxCount = 5;       // 0x01582d1c
+extern int g_TargetPickMaxCount;       // 0x01582d1c
 }
 namespace SP {
-float g_DNAReward[4] = { 1000.0f, 2000.0f, 3000.0f, 4000.0f };           // 0x01582e38
+extern float g_DNAReward[4];           // 0x01582e38
 }
 namespace SP {
 extern const Vector3_s00d3_5190 g_KillDamageDir;  // 0x0169e17c
@@ -1209,7 +1227,7 @@ public:
   uint32_t m4c, m50;
   bool mbEnabled;              // +0x54
   char pad55[0xa0 - 0x55];
-  SP::cSPTimer mMouseDownTime;     // +0xa0
+  cSPTimer_s00d3_5190 mMouseDownTime;     // +0xa0
   bool mbMoveOnRelease;        // +0xc0
   bool mbMouseMoved;           // +0xc1
   char padc2[0x104 - 0xc2];
@@ -1357,6 +1375,12 @@ static __forceinline bool PickTarget(cCreatureAnimal_s00d3_5190* avatar)
 // ---- items of slice s00d35190 end
 
 // ---- items of slice s00d366c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+class CursorTable {
+public:
+    void* AddCursor(int nCursorId, const wchar_t* pCursorName, char cAlpha,
+                    int nArg3, int nArg4);                          // 0x00802050
+};
+CursorTable* GetCursorTable();                                      // 0x0067cab0
 class cMessageServer_s00d3_66c0 {
 public:
     void* mpVtable;                                                 // 0x00
@@ -1633,10 +1657,10 @@ namespace SP {
 void SetAvatarMoveTarget(cCreatureAnimal_s00d3_2330* avatar, const Vector3_s00d3_2330& target);   // 0x00d2ec50
 }
 namespace SP {
-bool g_bMouseCaptured = false;            // 0x0169e22c
+extern bool g_bMouseCaptured;            // 0x0169e22c
 }
 namespace SP {
-bool g_bLastAutoRun = false;              // 0x0169e37d
+extern bool g_bLastAutoRun;              // 0x0169e37d
 }
 namespace SP {
 extern bool g_bKeyboardTurning;          // 0x0169e37f
@@ -1651,13 +1675,13 @@ namespace SP {
 extern Vector3_s00d3_2330 g_KeyboardGoalDir;        // 0x0169e388
 }
 namespace SP {
-float g_TurnSpeed = 20.0f;                // 0x01582bb4
+extern float g_TurnSpeed;                // 0x01582bb4
 }
 namespace SP {
-float g_TurnSpeedSpace = 20.0f;           // 0x01582bb8
+extern float g_TurnSpeedSpace;           // 0x01582bb8
 }
 namespace SP {
-float g_TurnSpeedAtRest = 50.0f;          // 0x01582bc4
+extern float g_TurnSpeedAtRest;          // 0x01582bc4
 }
 namespace SP {
 extern float g_TurnSlowdownFactor;       // 0x01582bc0
@@ -1687,6 +1711,12 @@ static float GetScenarioTurnSpeed(cCreatureAnimal_s00d3_2330* avatar)
   float k = (1.0f - ratio) / (expf(threshold) - 1.0f);
   return g_TurnSpeed * ((ratio - k) + k * expf(speed));
 }
+}
+namespace SP {
+struct cSPTimer_s00d3_2330 {
+  char mState[0x20];
+  bool IsRunning();                            // 0x00feba90
+};
 }
 namespace SP {
 class cAvatarMarker {
@@ -1763,7 +1793,7 @@ namespace SP {
 cApp_s00d3_2330* App_s00d3_2330();                                   // 0x0067dd10
 }
 namespace SP {
-bool g_bLookModeActive = false;       // 0x0169e37e  tracks the 0x16 ('V') key mode
+extern bool g_bLookModeActive;       // 0x0169e37e  tracks the 0x16 ('V') key mode
 }
 namespace SP {
 extern bool g_bAcceptKeyboardInput;  // 0x0169e170  gates the keyboard goal steering
@@ -1779,7 +1809,7 @@ public:
   char pad0[0x54];
   bool mbEnabled;              // +0x54
   char pad55[0xa0 - 0x55];
-  SP::cSPTimer mUpdateTimer;       // +0xa0
+  cSPTimer_s00d3_2330 mUpdateTimer;       // +0xa0
   bool mbUpdateAvatarGoals;    // +0xc0
   bool mbAllowWASDGoals;       // +0xc1
   char padc2[0xe0 - 0xc2];
@@ -1790,6 +1820,13 @@ public:
 // ---- items of slice s00d32330 end
 
 // ---- items of slice s00d32fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace SP {
+class cSPTimer_s00d3_2fd0 { public:
+  bool IsRunning();   // 0x00feba90
+  void Start();       // 0x00bc30f0
+  uint32_t mData[8];
+};
+}
 namespace SP {
 struct Command {
   void Init();               // 0x00b63890
@@ -1811,7 +1848,7 @@ public:
 
   char pad0[0x6c];
   CommandMap mCommandMap;    // +0x6c
-  SP::cSPTimer mMouseDownTime;   // +0xa0
+  cSPTimer_s00d3_2fd0 mMouseDownTime;   // +0xa0
   bool mbMoveOnRelease;      // +0xc0
   bool mbMouseMoved;         // +0xc1
   char padc2[0x106 - 0xc2];
@@ -2039,10 +2076,10 @@ class cPropertyList_s00d3_0990 {
 };
 }
 namespace SP {
-float sTunable1582ba0 = 1.0f;              // 0x01582ba0
+extern float sTunable1582ba0;              // 0x01582ba0
 }
 namespace SP {
-float sTunable1582ba4 = 5.0f;              // 0x01582ba4
+extern float sTunable1582ba4;              // 0x01582ba4
 }
 namespace SP {
 extern float sTunable1582bb4;              // 0x01582bb4
@@ -2051,43 +2088,43 @@ namespace SP {
 extern float sTunable1582bb8;              // 0x01582bb8
 }
 namespace SP {
-float sTunable1582bc0 = 0.25f;              // 0x01582bc0
+extern float sTunable1582bc0;              // 0x01582bc0
 }
 namespace SP {
 extern float sTunable1582bc4;              // 0x01582bc4
 }
 namespace SP {
-float sTunable1582bbc = 1.0f;              // 0x01582bbc
+extern float sTunable1582bbc;              // 0x01582bbc
 }
 namespace SP {
-unsigned int g_ClickMoveTimeMs_s00d3_0990 = 700;     // 0x01582bc8
+extern unsigned int g_ClickMoveTimeMs_s00d3_0990;     // 0x01582bc8
 }
 namespace SP {
-unsigned int sTunable1582bcc = 200;       // 0x01582bcc
+extern unsigned int sTunable1582bcc;       // 0x01582bcc
 }
 namespace SP {
-float sTunable1582bd4 = 10.0f;              // 0x01582bd4
+extern float sTunable1582bd4;              // 0x01582bd4
 }
 namespace SP {
-float sPickBoxMaxScale = 2.0f;             // 0x01582bd8
+extern float sPickBoxMaxScale;             // 0x01582bd8
 }
 namespace SP {
-float sPickBoxMinCameraDist = 10.0f;        // 0x01582bdc
+extern float sPickBoxMinCameraDist;        // 0x01582bdc
 }
 namespace SP {
-float sPickBoxMaxCameraDist = 100.0f;        // 0x01582be0
+extern float sPickBoxMaxCameraDist;        // 0x01582be0
 }
 namespace SP {
-float sPickBoxMinSpeed = 3.0f;             // 0x01582be4
+extern float sPickBoxMinSpeed;             // 0x01582be4
 }
 namespace SP {
-float sPickBoxMaxSpeed = 5.0f;             // 0x01582be8
+extern float sPickBoxMaxSpeed;             // 0x01582be8
 }
 namespace SP {
-float sPickBoxMaxSize = 4.0f;              // 0x01582bf0
+extern float sPickBoxMaxSize;              // 0x01582bf0
 }
 namespace SP {
-float sPickBoxConeCos = 0.95f;              // 0x01582bec
+extern float sPickBoxConeCos;              // 0x01582bec
 }
 namespace SP {
 #define READ_FLOAT(id, dst)                                                    \
@@ -2737,7 +2774,7 @@ bool cCreatureModeInputStrategy_s00d3_0830::DidDoubleClick(uint32_t nKey)
     mTimerMap.find(&it, nKey);
     if (it.mpNode != &mTimerMap.mAnchor)
     {
-        SP::cSPTimer* pcTimer = it.mpNode->mpTimer;
+        CSpTimer* pcTimer = it.mpNode->mpTimer;
         if (pcTimer->IsRunning() && pcTimer->GetElapsedTime() <= gnDoubleClickThreshold)
         {
             pcTimer->Restart();
@@ -3404,7 +3441,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     return true;
   }
   if (messageID == 0xd33b6aa2) {
-    mMouseDownTime.Reset();
+    mMouseDownTime.Stop();
     return true;
   }
   if (!mbEnabled)
@@ -3709,7 +3746,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
     return true;
 
   case 0xd02dcc68: {  // mouse released
-    SP::cSPTimer* timer = &mMouseDownTime;
+    cSPTimer_s00d3_5190* timer = &mMouseDownTime;
     if (timer->GetElapsedTime() > g_ClickMoveTimeMs && mbMoveOnRelease) {
       cLocomotiveObject_s00d3_5190* loco = &avatar->mLoco;
       const Vector3_s00d3_5190& pos = loco->GetPosition();
@@ -3739,7 +3776,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
         avatar->ReturnToIdle(1);
     }
     g_bShowAvatarGoal = !g_bAutoRunLocked;
-    timer->Reset();
+    timer->Stop();
     mbMouseMoved = true;
     return true;
   }
@@ -3751,7 +3788,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
 // @ 0x00d366c0
 void cCreatureModeInputStrategy_s00d3_66c0::InitCursors()
 {
-    cSPUICursorManager* pCursors = GetCursorTable();
+    CursorTable* pCursors = GetCursorTable();
     pCursors->AddCursor(0x514ab7b0, L"cursor-target", 1, 0, 0);
     pCursors->AddCursor(0x314ab7b1, L"cursor-mate", 1, 0, 0);
     pCursors->AddCursor(0xf14ab7b3, L"cursor-heal", 1, 0, 0);

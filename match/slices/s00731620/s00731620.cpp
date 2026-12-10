@@ -77,7 +77,12 @@ void FUN_00730d10(EltArray*, EltArray*, uint32_t, EltArray*, EltArray*, EltArray
 void FUN_007200f0(void*);                       // element destructor helper
 int  FUN_0071ddc0(int, int, int, int, int);     // descriptor lookup
 void FUN_00698650(float*);                      // matrix normalise helper
-uint8_t* GetPropertyAsKeyArray(void);           // SP::GetPropertyAsKeyArray
+struct PropValue
+{
+    uint8_t  pad[0x12];
+    int16_t  mType;                     // +0x12
+    bool*    GetBool();                 // 0x0041e920
+};
 
 struct IPropList
 {
@@ -90,7 +95,7 @@ struct IPropList
     virtual void s6();
     virtual void s7();
     virtual void s8();
-    virtual char Get(int key, int* out);        // slot 9 (+0x24)
+    virtual char Get(int key, PropValue** out);        // slot 9 (+0x24)
 };
 extern IPropList* g_sAppProperties;             // [0x015fd918]
 
@@ -242,13 +247,13 @@ void FUN_00731e70(uint32_t count, int selector, EltArray* a, EltArray* b,
                   EltArray* g, EltArray* h, uint8_t* verts)
 {
     uint8_t uVar1 = 1;
-    int local_4;
+    PropValue* local_4;
     if (g_sAppProperties != 0)
     {
         if (g_sAppProperties->Get(0xece4a7a5, &local_4) != 0 &&
-            *(int16_t*)(local_4 + 0x12) == 1)
+            local_4->mType == 1)
         {
-            uVar1 = *GetPropertyAsKeyArray();
+            uVar1 = *local_4->GetBool();
         }
     }
 

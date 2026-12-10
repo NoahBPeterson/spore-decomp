@@ -12,7 +12,6 @@ extern "C" char g_147f5d8[];
 extern "C" char g_147f5f4[];
 
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCity.h"
@@ -232,6 +231,16 @@ struct LayoutPtr {                                     // AddRef at vtable +4, R
 };
 }
 namespace SP {
+class cCursorTable {
+public:
+    void AddCursor(uint32_t id, const wchar_t* pName, int a, int b, int c);   // 0x00802050
+    void SetCursor(uint32_t id);                                             // 0x00801bb0
+};
+}
+namespace SP {
+cCursorTable* __cdecl CursorManager();                 // 0x0067cab0
+}
+namespace SP {
 void* AllocLayoutObject(uint32_t size);                 // 0x006abeb0
 }
 namespace SP {
@@ -424,13 +433,13 @@ namespace SP {
 void* __cdecl FUN_00ffbe50();                           // 0x00ffbe50
 }
 namespace SP {
-bool __cdecl FUN_00c328c0(int* pKey);                   // 0x00c328c0
+struct cEmpire_s00c328c0 { bool FUN_00c328c0(int* pKey); };   // 0x00c328c0
 }
 namespace SP {
-void __cdecl FUN_00b3d2a0(int* pKey);                   // 0x00b3d2a0
+struct cStarPickState_s00ba9f80 { bool FUN_00ba9f80(int* pKey); };   // 0x00ba9f80
+void* __cdecl FUN_00b3d2a0();                           // 0x00b3d2a0
 }
 namespace SP {
-bool __cdecl FUN_00ba9f80(int* pKey);                   // 0x00ba9f80
 }
 namespace SP {
 struct cPlayerProfile {
@@ -546,8 +555,8 @@ struct cBanUiObject {
 // ---- items of slice s00dd1280 end
 
 // ---- items of slice s00e094f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool g_bSpyglassCursors = false;                      // 0x015a4bbc
-bool g_bSpyglassActive = false;                       // 0x015a4bd5
+extern bool         g_bSpyglassCursors;                      // 0x015a4bbc
+extern bool         g_bSpyglassActive;                       // 0x015a4bd5
 extern uint32_t     g_SpyglassMode;                          // 0x015a4bd0
 extern uint32_t     g_SpyglassTextTarget;                    // 0x015a4bac
 #define PV(n) virtual void pv##n();
@@ -557,19 +566,24 @@ namespace SP {
 namespace SP {
     void* App();                                            // 0x0067dd10
 }
+void* __cdecl FUN_0067cab0();                               // 0x0067cab0  cursor table singleton
 void* __cdecl FUN_006abeb0(uint32_t size);                   // 0x006abeb0  operator new
 void* __cdecl FUN_00bcc330();                                // 0x00bcc330  (callers pass this in ecx)
 void  __cdecl FUN_00806e40(void* window, int32_t a, int32_t b); // 0x00806e40 AutoSizeWindowForText
 struct cAssetLaunchParams;
 void  __cdecl FUN_0064a990(cAssetLaunchParams* params);      // 0x0064a990
 extern "C" ::cSPUILayout* __fastcall FUN_00810000(void* mem);   // 0x00810000 cSPUILayout::cSPUILayout() (left as FUN_: a real constructor call adds an EH frame retail lacks)
-::cSPUILayout* g_pSpyglassLayout = 0;                       // 0x015a4bc0
-EA::UTFWin::IWindow* g_pSpyglassTopWindow = 0;                    // 0x015a4bc4
-EA::UTFWin::IWindow* g_pSpyglassTextWindow = 0;                   // 0x015a4bc8
+extern ::cSPUILayout* g_pSpyglassLayout;                       // 0x015a4bc0
+extern EA::UTFWin::IWindow* g_pSpyglassTopWindow;                    // 0x015a4bc4
+extern EA::UTFWin::IWindow* g_pSpyglassTextWindow;                   // 0x015a4bc8
 struct cRefObject2 {                                         // refcounted object, addref +0x04/release +0x08
     PV(0)
     virtual void AddRef();                                   // +0x04
     virtual void Release();                                  // +0x08
+};
+struct CursorTable {
+    uint32_t AddCursor(uint32_t id, const wchar_t* name, int32_t a, int32_t b, int32_t c); // 0x00802050
+    bool FindLocal(uint32_t id);                             // 0x00801bb0
 };
 struct cAppObject {                                          // SP::App() result
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -695,8 +709,8 @@ void cUIBanningContent::Init()
 {
     if (!gbBanCursorsRegistered) {
         gbBanCursorsRegistered = true;
-        GetCursorTable()->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
-        GetCursorTable()->AddCursor(0xf212a38b, L"cursor-ban-content", 1, 0, 0);
+        CursorManager()->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
+        CursorManager()->AddCursor(0xf212a38b, L"cursor-ban-content", 1, 0, 0);
     }
     if (!gBanLayout.get()) {
         cSPUILayout* pLayout;
@@ -798,14 +812,12 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
                      pInventory->mKey.mName == (uint32_t)pKey[2];
         bool bBanned = bSame;
         if (!bSame) {
-            GetPlayerEmpire();
-            bBanned = FUN_00c328c0(pKey) != 0;
+            bBanned = ((cEmpire_s00c328c0*)GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
         }
         if (bBanned)
             result = 3;
     }
-    FUN_00b3d2a0(pKey);
-    if (FUN_00ba9f80(pKey))
+    if (((cStarPickState_s00ba9f80*)FUN_00b3d2a0())->FUN_00ba9f80(pKey))
         return 3;
     return result;
 }
@@ -871,7 +883,7 @@ void cUIBanningContent::ToggleBanningContent(bool playSound)
 {
     gbBanModeActive = true;
     if (playSound)
-        GetCursorTable()->SetLocalCursor(0x5ecbdffd);
+        CursorManager()->SetCursor(0x5ecbdffd);
     SetModeWindows(true);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, true);
@@ -885,7 +897,7 @@ namespace SP {
 void cUIBanningContent::EndBanMode(bool playSound)
 {
     if (playSound)
-        GetCursorTable()->SetLocalCursor(0x1002);
+        CursorManager()->SetCursor(0x1002);
     SetModeWindows(false);
     if (gBanContentWindowRef.get())
         gBanContentWindowRef.get()->SetFlag(1, false);
@@ -938,7 +950,7 @@ void __stdcall FUN_00dd1910(IQueryable* pObject)
 
 namespace SP {
 extern WString  sBanName;                            // 0x016a00bc, lazily constructed
-uint32_t sBanNameInit = 0;                        // 0x016a00cc
+extern uint32_t sBanNameInit;                        // 0x016a00cc
 extern "C" void DestroyBanName();                    // 0x013c5ab0 atexit dtor
 extern "C" int __cdecl atexit(void (__cdecl*)());    // 0x011e07ef
 }  // namespace SP
@@ -1063,8 +1075,8 @@ void __cdecl FUN_00e09600()
 {
     if (!g_bSpyglassCursors) {
         g_bSpyglassCursors = true;
-        GetCursorTable()->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
-        GetCursorTable()->AddCursor(0xf6879190, L"cursor_spyglass", 1, 0, 0);
+        ((CursorTable*)FUN_0067cab0())->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
+        ((CursorTable*)FUN_0067cab0())->AddCursor(0xf6879190, L"cursor_spyglass", 1, 0, 0);
     }
     if (g_pSpyglassLayout == 0) {
         void* mem = FUN_006abeb0(0x18);
@@ -1181,7 +1193,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
 {
     g_bSpyglassActive = true;
     if (refreshCursor != 0) {
-        GetCursorTable()->SetLocalCursor(0x5ecbdffd);
+        ((CursorTable*)FUN_0067cab0())->FindLocal(0x5ecbdffd);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 1);
@@ -1198,7 +1210,7 @@ void __cdecl FUN_00e099d0(int8_t refreshCursor)
 void __cdecl FUN_00e09a50(int8_t refreshCursor)
 {
     if (refreshCursor != 0) {
-        GetCursorTable()->SetLocalCursor(0x1002);
+        ((CursorTable*)FUN_0067cab0())->FindLocal(0x1002);
     }
     if (g_pSpyglassTopWindow != 0) {
         g_pSpyglassTopWindow->SetFlag(1, 0);

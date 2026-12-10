@@ -187,10 +187,11 @@ struct cTextRef {                // SP::cTextRef (localized text reference); ret
   u16* mField_04;
   u16* mpEnd_08;
   u16* mField_0c;
-  WString*  GetString();                         // 0x005ecf80
-  cTextRef* Make(cTextRef* self, u32 key);       // 0x004010a0
 };
-cTextRef* __stdcall MakeTextRef(cTextRef* out, u32 key);   // 0x004010a0 (same function, 2-arg call)
+struct cNameGenerator {
+  WString*  GetName(cTextRef* out, u32 key);     // 0x005ecf80
+};
+cNameGenerator* GetNameGenerator();                        // 0x004010a0 (returns the global generator)
 struct cStar {
   void**     mpVtbl_00;          // 0x00
   void**     mpVtbl2_04;         // 0x04
@@ -808,7 +809,7 @@ void SP_GenerateNewStarName(cStar* star)
   case 11:
   case 12: {
     cTextRef& r = ref2;
-    WString* name = r.Make(&r, 0x7cab064c)->GetString();
+    WString* name = GetNameGenerator()->GetName(&r, 0x7cab064c);
     if (name != &star->mName_60)
       star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
     int n = (int)((u32)ref2.mpEnd_08 - (u32)ref2.mpBegin_00);
@@ -818,7 +819,7 @@ void SP_GenerateNewStarName(cStar* star)
   }
   case 2: {
     cTextRef& r = ref;
-    WString* name = MakeTextRef(&r, 0xdeb2d943)->GetString();
+    WString* name = GetNameGenerator()->GetName(&r, 0xdeb2d943);
     if (name != &star->mName_60)
       star->mName_60.assign(name->mpBegin_00, name->mpEnd_04);
     int n = (int)((u32)ref.mpEnd_08 - (u32)ref.mpBegin_00);

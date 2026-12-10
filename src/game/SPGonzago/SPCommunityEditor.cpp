@@ -4,7 +4,6 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include <intrin.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPlanetModel.h"
@@ -1388,7 +1387,7 @@ struct CE {
 // ---- items of slice s00d0d0e0 end
 
 // ---- items of slice s00d0e170 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const uint32_t kCommunityEditorMessageIDs[26] = { 0x71d4dfc3, 0x71d4dfc4, 0x71d4dfc5, 0x71d4dfc6, 0x71d4dfc7, 0x62ec2a6, 0x31ed82c3, 0x71d4dfca, 0x71d4dfcb, 0x71d4dfcc, 0x332a303a, 0x332a303b, 0x609ea30, 0x71d4dfcd, 0x71d4dfce, 0xb2e18705, 0x133b269e, 0x53850bae, 0x44ef2b8, 0x5132389, 0x4a314e6, 0x522f9cd, 0x522f9ce, 0x63bdfbe, 0x63c0504, 0x63c0580 };     // 0x01479158
+extern const uint32_t kCommunityEditorMessageIDs[26];     // 0x01479158
 extern bool g_bCommunityEditorFirstActivate;              // 0x0158236c
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);           // 0x00f473a0 (EA allocator new)
@@ -1489,6 +1488,8 @@ class cSPUILayout_s00d0_e170 { public:                                      // 0
     void SetVisibility(bool visible);                     // 0x00810590
     IWindow_s00d0_e170* FindWindowByID(uint32_t controlID, bool recursive); // 0x008105b0
 };
+struct CursorAttachmentLayout { void SetWindow(IWindow_s00d0_e170* w); };   // 0x008017f0
+CursorAttachmentLayout* FUN_0067cab0();
 class cUIHints { public: uint32_t pad[0x12]; int mState; void UpdateHints(int a, bool b); }; // 0x0067c350
 cUIHints* FUN_0067cac0();
 struct cSwatchManager {
@@ -2324,6 +2325,12 @@ class IWindow_s00d1_0840 {
 public:
     VS4(a) VS1(b0) VS1(b1)
     virtual void SetFlag(int flag, int value);                   // +0x18
+};
+}
+namespace SP {
+class cCombatant_s00d1_0840 {
+public:
+    int GetDamageState();                                        // 0x008e7f80
 };
 }
 namespace SP {
@@ -3418,6 +3425,7 @@ struct Ext {
     int   SetParentWin(void*, int, unsigned);      // 0x008121b0
     void* FUN_b6f0c0(int);                         // 0x00b6f0c0
     void* Singleton();                             // 0x00b3d240
+    u8    FindLocal(u32);                          // 0x00801bb0
     void* FindLocalV(unsigned);                    // vtable +0xc lookup
 
     void* Civ();                                   // 0x00bd9bf0
@@ -4297,7 +4305,7 @@ u8 C103::PickEventId(int unused)
         char* v4 = (char*)mgr->GetTool(0x436f315);
         char* v5 = (char*)mgr->GetTool(0x175cdc9);
         if (v1 != 0 && !v1->IsActive()) {
-            GetCursorTable()->SetLocalCursor(0x1002);
+            ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
             return 0;
         }
         bool ok;
@@ -4305,7 +4313,7 @@ u8 C103::PickEventId(int unused)
             ok = ((Checker_s00d07ab0*)(v2 + 0x34))->IsReady();
         else if (v3 != 0) {
             if (!((Checker_s00d07ab0*)(v3 + 0x34))->IsReady()) {
-                GetCursorTable()->SetLocalCursor(0x1002);
+                ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
                 return 0;
             }
             ok = (*(cCommunityEditor_s00d0_91c0**)((char*)this + 8))->FUN_00d09740(v3);
@@ -4314,15 +4322,15 @@ u8 C103::PickEventId(int unused)
         else if (v5 != 0)
             ok = ((Checker_s00d07ab0*)(v5 + 0x70))->IsReady();
         else {
-            GetCursorTable()->SetLocalCursor(0x1002);
+            ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
             return 0;
         }
         if (ok) {
-            GetCursorTable()->SetLocalCursor(0x648fbf1);
+            ((Ext*)FUN_0067cab0())->FindLocal(0x648fbf1);
             return 0;
         }
     }
-    GetCursorTable()->SetLocalCursor(0x1002);
+    ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
     return 0;
 }
 
@@ -6053,7 +6061,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
         if (SP::EffectsManager()->GetEffect(0xb2540a24, 0, &effect))
             effect->Stop(0);
 
-        GetCursorTable()->SetCursorAttachment(0);
+        FUN_0067cab0()->SetWindow(0);
         mEditorUI.SetVisibility(true);
         SetManipulatedObject(0);
 
@@ -6877,7 +6885,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
         {
             if (mpSwapObject)
             {
-                SP::cCombatant* pCombatant = (SP::cCombatant*)mpSwapObject->Cast(0x13f94d4);
+                cCombatant_s00d1_0840* pCombatant = (cCombatant_s00d1_0840*)mpSwapObject->Cast(0x13f94d4);
                 cBuildingSet* pBuildingSet = mpSwapObject ? (cBuildingSet*)mpSwapObject->Cast(0x436f315) : 0;
                 bool bBlocked = pSwapPlaceable && pSwapPlaceable->FUN_00c3f540();
                 bool bCannotSnap = (pSwapPlaceable && pSwapPlaceable->FUN_00c3f540()) || (pBuildingSet && FUN_00d096e0(pBuildingSet));

@@ -4,7 +4,6 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
-#include "Spui/cSPUICursorManager.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cCollectableItems.h"
 #include "SP/cICameraManager.h"
@@ -308,6 +307,15 @@ namespace SP {
 cRenderMgr* RenderManager();                       // 0x0067cad0
 }
 namespace SP {
+class cSPUICursorManager {
+ public:
+  void AddCursor(uint32_t id, const wchar_t* name, bool a, int b, int c);  // 0x00802050
+};
+}
+namespace SP {
+cSPUICursorManager* CursorManager();  // 0x0067cab0
+}
+namespace SP {
 struct AppPropertiesData { char pad[0x118]; int mDebugBlock; };
 }
 namespace SP {
@@ -356,7 +364,7 @@ void cSPSwatchManager::Init()
     mCameraManager->RegisterCamera(0xfcc521, CreateSwatchCamera);
     mCameraManager->Initialize();
   }
-  GetCursorTable()->AddCursor(0x648fbf1, L"cursor-grab_open", true, 0, 0);
-  GetCursorTable()->AddCursor(0x6493807, L"cursor-grab_close", true, 0, 0);
+  CursorManager()->AddCursor(0x648fbf1, L"cursor-grab_open", true, 0, 0);
+  CursorManager()->AddCursor(0x6493807, L"cursor-grab_close", true, 0, 0);
 }
 }  // namespace SP
