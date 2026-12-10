@@ -31,10 +31,12 @@ class cImportExport; class Controller;
 class cSPUILayout
 {
 public:
-    static void Init(void* self, const void* key, int a, unsigned int b);
-    static void* FindWindowByID(void* self, unsigned int id, int a);
-    static void Shutdown(void* self, int a);
+    bool Init(const void* key, bool a, unsigned int b);                 // 0x008120d0
+    void* FindWindowByID(unsigned int id, bool recursive);              // 0x008105b0
+    void Shutdown(bool releaseWindows);                                 // 0x00811ad0
 };
+// 0x00810000: cSPUILayout::cSPUILayout(), this in ecx (a real constructor call adds an EH frame retail lacks)
+extern "C" cSPUILayout* __fastcall FUN_00810000(void* mem);             // 0x00810000
 namespace EA { namespace ResourceMan { struct Key_; } namespace Messaging { void RemoveHandler(); } }
 namespace SP { namespace Thumbnail { class cImportExport; } namespace Achievements { class Controller; } }
 
@@ -69,14 +71,15 @@ void operator_delete_(void* p) { ::operator delete(p); }
 
 namespace SPUIHelpers
 {
-    void* CenterWindowInRect();                                     // 0x.. CenterWindowInRect
     void  BeginModal(void* window, int a, int b);                   // 0x.. BeginModal
     void  EndModal(void* window);                                   // 0x.. EndModal
 }
 
 // (cSPUILayout members declared above.)
 
-namespace EA { namespace Stopwatch { void* Stopwatch(void* self, int a, int b); } }
+namespace EA { struct Stopwatch {
+    void Construct(int units, bool b);                                  // 0x0093a560
+}; }
 
 // =====================================================================================================
 // 0x00EC40B0 -- Sporepedia message registrar: allocate six tiny 3-slot messages and hand each to
@@ -396,53 +399,49 @@ void FUN_00ec4750(void* self)
         return;
 
     unsigned int key[3] = { 0x2d3d4971u, 0x0510a95bu, 0x40464100u };
-    void* win = 0;
+    cSPUILayout* win = 0;
     void* mem = EAAllocate(0x18, "Simulator", 0, 0, 0, 0);
-    if (mem) win = SPUIHelpers::CenterWindowInRect();
+    if (mem) win = FUN_00810000(mem);
 
-    void* old = *(void**)((char*)self + 0x74);
+    cSPUILayout* old = *(cSPUILayout**)((char*)self + 0x74);
     if (win != old)
     {
         if (win) ((void(*)(void*))(*(void***)win)[1])(win);
-        *(void**)((char*)self + 0x74) = win;
+        *(cSPUILayout**)((char*)self + 0x74) = win;
         if (old) ((void(*)(void*))(*(void***)old)[2])(old);
     }
 
-    cSPUILayout::Init(*(void**)((char*)self + 0x74), key, 0, 0x5b598f7u);
-    void* w1 = cSPUILayout::FindWindowByID(*(void**)((char*)self + 0x74), 0x75e0a00u, 1);
-    void* w2 = cSPUILayout::FindWindowByID(*(void**)((char*)self + 0x74), 0x75e0a58u, 1);
+    cSPUILayout* lay = *(cSPUILayout**)((char*)self + 0x74);
+    lay->Init(key, false, 0x5b598f7u);
+    void* w1 = lay->FindWindowByID(0x75e0a00u, true);
+    void* w2 = lay->FindWindowByID(0x75e0a58u, true);
 
     if (*(int*)((char*)self + 0x1c) == 1)
     {
         if (w1) ((void(*)(void*, int, int))(*(void***)w1)[0x7c / 4])(w1, 1, 1);
-        if (!w2) goto done;
         if (w2) ((void(*)(void*, int, int))(*(void***)w2)[0x7c / 4])(w2, 1, 0);
     }
     else
     {
-        if (*(int*)((char*)self + 0x1c) != 2) goto done;
         if (w1) ((void(*)(void*, int, int))(*(void***)w1)[0x7c / 4])(w1, 1, 0);
-        if (!w2) goto done;
-        ((void(*)(void*, int, int))(*(void***)w2)[0x7c / 4])(w2, 1, 1);
+        if (w2) ((void(*)(void*, int, int))(*(void***)w2)[0x7c / 4])(w2, 1, 1);
     }
-done:
+
+    void* w3 = lay->FindWindowByID(0x7299020u, true);
+    if (w3 == 0)
     {
-        void* w3 = cSPUILayout::FindWindowByID(*(void**)((char*)self + 0x74), 0x7299020u, 1);
-        if (w3 == 0)
+        lay->Shutdown(true);
+        cSPUILayout* cur = *(cSPUILayout**)((char*)self + 0x74);
+        if (cur)
         {
-            cSPUILayout::Shutdown(*(void**)((char*)self + 0x74), 1);
-            void* lay = *(void**)((char*)self + 0x74);
-            if (lay)
-            {
-                *(void**)((char*)self + 0x74) = 0;
-                ((void(*)(void*))(*(void***)lay)[2])(lay);
-            }
+            *(cSPUILayout**)((char*)self + 0x74) = 0;
+            ((void(*)(void*))(*(void***)cur)[2])(cur);
         }
-        else
-        {
-            ((void(*)(void*, void*))(*(void***)w3)[0x104 / 4])(w3, (char*)self + 0xc);
-            SPUIHelpers::BeginModal(w3, 0, 1);
-        }
+    }
+    else
+    {
+        ((void(*)(void*, void*))(*(void***)w3)[0x104 / 4])(w3, (char*)self + 0xc);
+        SPUIHelpers::BeginModal(w3, 0, 1);
     }
     int* srv = (int*)SP_MessageServer();
     typedef void (*Fn)(void*, unsigned int, unsigned int, unsigned int);
@@ -591,7 +590,7 @@ void* FUN_00ec4bb0(void* self)
     p[0x19] = 0;
     p[0x1a] = 0;
     p[0x1d] = 0;
-    EA::Stopwatch::Stopwatch(p + 0x1e, 4, 0);
+    ((EA::Stopwatch*)(p + 0x1e))->Construct(4, false);
     p[0x24] = 0;
     p[0x25] = 0;
     p[0x26] = 0;

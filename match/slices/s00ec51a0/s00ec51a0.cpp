@@ -50,10 +50,6 @@ struct EaString
 	void assign(const wchar_t* first, const wchar_t* last);   // 0x423650 (WString_Assign)
 };
 
-// 0x429580  WStr::Append
-extern void WStr_Append(EaString* self, const wchar_t* first, const wchar_t* last);
-// 0x423650  WString_Assign
-extern void WString_Assign(EaString* self, const wchar_t* first, const wchar_t* last);
 // 0x4f6510  eastl::basic_string<wchar_t>::push_back
 extern void EaString_push_back(EaString* self, wchar_t c);
 // 0x00eeea50  builds a string from a struct (key -> text)
@@ -124,6 +120,8 @@ IdDispatcher* GetIdDispatcher();                             // 0x0067dd20
 struct Pollinator
 {
 	char _pad[0x58];
+	void PostEatFeed(void* a, void* b);                          // 0x006108a0
+	char PostGetAssetFeedEx(void* a, void* b);                   // 0x00610c20
 };
 Pollinator* FUN_0067cb30();                                  // 0x0067cb30
 
@@ -131,18 +129,13 @@ Pollinator* FUN_0067cb30();                                  // 0x0067cb30
 struct AssetDirectory_s
 {
 	char GetServerId(const void* key, unsigned long long* out, bool b) const;   // 0x54e530
+	char IsPending(unsigned int lo, unsigned int hi) const;                     // 0x54e740
+	char PurgeAssetById(unsigned int lo, unsigned int hi, bool b);              // 0x54ed50
+	char GetLocalKey(unsigned int lo, unsigned int hi, void* out) const;        // 0x54e460
 };
-// free form: dir = (char*)pollinator + 0x58
-extern char FUN_0054e530(AssetDirectory_s* dir, const void* key, unsigned long long* out, bool b);  // 0x54e530
-extern char FUN_0054e740(AssetDirectory_s* dir, unsigned int lo, unsigned int hi);       // 0x54e740
-extern char FUN_0054ed50(AssetDirectory_s* dir, unsigned int lo, unsigned int hi, int c); // 0x54ed50
-extern char FUN_0054e460(AssetDirectory_s* dir, unsigned int lo, unsigned int hi, void* out); // 0x54e460
+// dir = (char*)pollinator + 0x58
 #define POLL_ASSETDIR(poll) ((AssetDirectory_s*)((char*)(poll) + 0x58))
 
-// 0x00610c20  PostGetAssetFeedEx(ptr, ptr)
-extern char FUN_00610c20(void* self, void* p, void* q);
-// 0x006108a0  FUN_006108a0(ecx=self, ptr, ptr)
-extern void FUN_006108a0(void* self, void* a, void* b);
 
 // AssetDirectory_s helper used for server-id lookups
 
@@ -190,7 +183,11 @@ extern void FUN_00f2b790(void* self);                 // 0x00f2b790
 // 0x00ed8130
 // 0x00ed8130  takes a 3-dword key struct by value
 struct Key3 { int a; int b; int c; };
-extern "C" void __stdcall FUN_00ed8130(Key3 key);
+// The current game's panel object (ecx); takes the 12-byte key by value on the stack.
+struct Panel
+{
+	char HandleKey(Key3 key);                                   // 0x00ed8130
+};
 
 // The global app object (0x016c7aa4 holds the pointer)
 struct SporeApp
@@ -435,7 +432,7 @@ char cTestScript::HandleMessage(char replay)
 					unsigned int k0 = 0xffffffffu;
 					unsigned int k1 = 0xffffffffu;
 					Pollinator* poll = FUN_0067cb30();
-					FUN_0054e530(POLL_ASSETDIR(poll), inst + 8, (unsigned long long*)&k0, false);
+					POLL_ASSETDIR(poll)->GetServerId(inst + 8, (unsigned long long*)&k0, false);
 					if ((k0 & k1) != 0xffffffffu)
 					{
 						unsigned int i = 0;
@@ -460,9 +457,13 @@ char cTestScript::HandleMessage(char replay)
 								if (got == 0)
 								{
 									Pollinator* poll2 = FUN_0067cb30();
-									FUN_00610c20(poll2, (void*)k0, (void*)k1);
+									poll2->PostGetAssetFeedEx((void*)k0, (void*)k1);
 									if (replay == 0)
-										goto doReset;
+									{
+										Op4750();
+										mTimer.Restart();
+										return 1;
+									}
 									break;
 								}
 							}
@@ -493,11 +494,11 @@ char cTestScript::HandleMessage(char replay)
 							Pollinator* poll = FUN_0067cb30();
 							AssetDirectory_s* dir = POLL_ASSETDIR(poll);
 							unsigned int loc[3];
-							FUN_0054e460(dir, v0, v1, loc);
-							if (FUN_0054e740(dir, v0, v1) == 0)
-								FUN_0054ed50(dir, v0, v1, 1);
+							dir->GetLocalKey(v0, v1, loc);
+							if (dir->IsPending(v0, v1) == 0)
+								dir->PurgeAssetById(v0, v1, true);
 							Pollinator* poll2 = FUN_0067cb30();
-							FUN_006108a0(poll2, (void*)v0, (void*)v1);
+							poll2->PostEatFeed((void*)v0, (void*)v1);
 							i++;
 						} while (i < n);
 					}
@@ -505,7 +506,6 @@ char cTestScript::HandleMessage(char replay)
 					{
 						if (mpWindow == NULL)
 						{
-						doReset:
 							Op4750();
 						}
 						mTimer.Restart();
@@ -543,11 +543,14 @@ char cTestScript::ProcessMessage(int* msg, void* payload)
 	if (step == 1)
 	{
 		unsigned int id = (unsigned int)msg;
+		bool reset;
 		if (id < 0x5b98f53)
 		{
 			if (id == 0x5b98f52)
-				goto resetState;
-			if (id == 0x44db12e)
+			{
+				reset = true;
+			}
+			else if (id == 0x44db12e)
 			{
 				if (payload == NULL)
 					return 0;
@@ -555,16 +558,17 @@ char cTestScript::ProcessMessage(int* msg, void* payload)
 				(void)HandleMessage(0);
 				return 0;
 			}
-			if (id != 0x5b96086)
-				return 0;
+			else
+			{
+				reset = (id == 0x5b96086);
+			}
 		}
 		else
 		{
-			if (id != 0x5c5594a && id != 0x5dd52c7)
-				return 0;
+			reset = (id == 0x5c5594a || id == 0x5dd52c7);
 		}
-	resetState:
-		OpReset(1, 0);
+		if (reset)
+			OpReset(1, 0);
 		return 0;
 	}
 	else if (step == 4)
@@ -616,8 +620,9 @@ char cTestScript::ProcessMessage(int* msg, void* payload)
 						k0 = (unsigned int)number;
 						k1 = (unsigned int)(number >> 32);
 					}
-					goto doInsert;
 				}
+				else
+				{
 				type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
 				if (type == 0x30d6f6b)
 				{
@@ -640,7 +645,7 @@ char cTestScript::ProcessMessage(int* msg, void* payload)
 					k0 = *(unsigned int*)(a * 0x118 + base + 0x10);
 					k1 = *(unsigned int*)(a * 0x118 + base + 0x14);
 				}
-			doInsert:
+				}
 				void* found = FUN_00ec4430(mVec34begin, mVec34end, &k0);
 				if (found != mVec34end)
 				{
@@ -669,7 +674,7 @@ char cTestScript::ProcessMessage(int* msg, void* payload)
 				key[1] = (unsigned int)((int*)pl)[1];
 				key[2] = (unsigned int)((int*)pl)[2];
 				Pollinator* poll = FUN_0067cb30();
-				char ok = FUN_0054e530(POLL_ASSETDIR(poll), key, 0, false);
+				char ok = POLL_ASSETDIR(poll)->GetServerId(key, 0, false);
 				if (ok != 0)
 				{
 					void* found = FUN_00ec4430(mVec34begin, mVec34end, 0);
@@ -768,9 +773,7 @@ char cTestScript::RequestAsset(void* key, void* a, void* b)
 // @ 0x00ec5b10
 void cTestScript::DebugDraw()
 {
-	if (*(int*)((char*)gSporeApp + 0x7c) == 0)
-		goto show;
-
+	if (*(int*)((char*)gSporeApp + 0x7c) != 0)
 	{
 		int count = ((int)mVec4cend - (int)mVec4cbegin) / 0xc;
 		EaString text;
@@ -795,7 +798,7 @@ void cTestScript::DebugDraw()
 				{
 					if (i != 0)
 						EaString_push_back(&text, 10);
-					WStr_Append(&text, piece.mpBegin, piece.mpEnd);
+					text.append(piece.mpBegin, piece.mpEnd);
 				}
 				if (((int)piece.mpCapacity - (int)piece.mpBegin & 0xfffffffe) > 2 && piece.mpBegin != NULL)
 					operator_delete__(piece.mpBegin);
@@ -808,13 +811,12 @@ void cTestScript::DebugDraw()
 		wchar_t* end = text.mpBegin;
 		while (*end != 0)
 			end++;
-		WString_Assign(&text, text.mpBegin, end);
+		text.assign(text.mpBegin, end);
 
 		if (((int)text.mpCapacity - (int)text.mpBegin & 0xfffffffe) > 2 && text.mpBegin != NULL)
 			operator_delete__(text.mpBegin);
 	}
 
-show:
 	mMsgState = 5;
 	UI_CalloutMessageBox(&mTestName0, (const void*)0x015abc94);
 }
@@ -825,9 +827,7 @@ show:
 // @ 0x00ec5c70
 void cTestScript::DebugDrawHelper()
 {
-	if (*(int*)((char*)gSporeApp + 0x7c) == 0)
-		goto show;
-
+	if (*(int*)((char*)gSporeApp + 0x7c) != 0)
 	{
 		int count = ((int)mVec60end - (int)mVec60begin) >> 3;
 		EaString text;
@@ -849,7 +849,7 @@ void cTestScript::DebugDrawHelper()
 				key[1] = 0;
 				key[2] = 0;
 				Pollinator* poll = FUN_0067cb30();
-				char ok = FUN_0054e530(POLL_ASSETDIR(poll), &v0, (unsigned long long*)key, false);
+				char ok = POLL_ASSETDIR(poll)->GetServerId(&v0, (unsigned long long*)key, false);
 				if (ok != 0)
 				{
 					EaString piece;
@@ -861,7 +861,7 @@ void cTestScript::DebugDrawHelper()
 					{
 						if (i != 0)
 							EaString_push_back(&text, 10);
-						WStr_Append(&text, piece.mpBegin, piece.mpEnd);
+						text.append(piece.mpBegin, piece.mpEnd);
 					}
 					if (((int)piece.mpCapacity - (int)piece.mpBegin & 0xfffffffe) > 2 && piece.mpBegin != NULL)
 						operator_delete__(piece.mpBegin);
@@ -874,13 +874,12 @@ void cTestScript::DebugDrawHelper()
 		wchar_t* end = text.mpBegin;
 		while (*end != 0)
 			end++;
-		WString_Assign(&text, text.mpBegin, end);
+		text.assign(text.mpBegin, end);
 
 		if (((int)text.mpCapacity - (int)text.mpBegin & 0xfffffffe) > 2 && text.mpBegin != NULL)
 			operator_delete__(text.mpBegin);
 	}
 
-show:
 	mMsgState = 6;
 	UI_CalloutMessageBox(&mTestName0, (const void*)0x015abca0);
 }
@@ -915,7 +914,7 @@ char cTestScriptSlot::Dispatch(int* key, char replay)
 		{
 			void* p = app->mpCurrentGame;
 			if (p != NULL)
-				FUN_00ed8130(*(Key3*)key);
+				((Panel*)p)->HandleKey(*(Key3*)key);
 		}
 	}
 	return 1;
