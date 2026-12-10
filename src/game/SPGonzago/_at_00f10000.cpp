@@ -32,6 +32,8 @@ extern "C" char g_148be14[];
 #include "SP/cGameNounManager.h"
 #include "SP/cCombatant.h"
 #include "EA/Random/RandomLinearCongruential.h"
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+using SP::sMathRandom;
 #include "EA/Stopwatch.h"
 #include "eastl/string.h"
 #include <math.h>
@@ -2688,9 +2690,6 @@ struct TriggerMgr {
     void PostTrigger(uint32_t id, int a, int b, int c, int d, int e);                // 0x00ae0930
     void FUN_00adde90(uint32_t id, void* data, int z);                               // 0x00adde90
 };
-struct RandomLCG {
-    uint32_t RandomUint32Uniform(uint32_t n);   // 0x00a68fb0
-};
 struct cUICard { void SetVisible(int);          // 0x00e13360
 };
 struct cMissionPanel { void FUN_00e16a70(bool); // 0x00e16a70
@@ -2765,7 +2764,6 @@ extern "C" NounMgr* FUN_00b3d300();
 extern "C" TriggerMgr* FUN_00b3d4d0();
 extern "C" EffectsManagerT* FUN_0067ddd0();
 extern "C" ModelManagerT* FUN_0067dd80();
-extern RandomLCG g_Random;                       // 0x01601760
 struct TrigEntry { uint32_t id; uint32_t pad[3]; };   // 16-byte list entries
 extern TrigEntry* g_016c82d0; extern TrigEntry* g_016c82d4;
 extern TrigEntry* g_016c82e4; extern TrigEntry* g_016c82e8;
@@ -3478,7 +3476,6 @@ extern void*   DAT_016c7aa4;
 extern int     DAT_016c82bc;
 extern int     DAT_016c82c0;
 float kNearestDistStart = 3.402823466e+38f;   // not const: cl would fold the value into the code, and retail loads it
-extern uint8_t DAT_01601760;                    // EA::Random RNG
 static const char STR_0148c304[] = "0 1 1 1";               // "0 1 1 1"
 using UI::Vector3;
 using UI::ScenarioGoal;
@@ -3532,10 +3529,6 @@ struct cTriggerMgr_s00f1_ef90  { void PostTrigger(int, int, int, int, int); };
 struct cGameNounManager_s00f1_ef90
 {
     void* GetAvatar();                              // 0x00b1fdb0
-};
-struct cRandomLCG
-{
-    unsigned RandomUint32Uniform(unsigned);         // 0x00a68fb0
 };
 struct WString_s00f1_ef90
 {
@@ -8854,7 +8847,7 @@ void cScenarioPlayProgressBar_s00f1_ef90::FUN_00f1f180()
             }
         }
         ((cScreen*)GetTriggerMgr(1))->setX();
-        unsigned idx = ((cRandomLCG*)&DAT_01601760)->RandomUint32Uniform((DAT_016c82c0 - DAT_016c82bc) >> 4);
+        unsigned idx = sMathRandom.RandomUint32Uniform((DAT_016c82c0 - DAT_016c82bc) >> 4);
         ((cTriggerMgr_s00f1_ef90*)GetTriggerMgr(*(int*)(DAT_016c82bc + idx * 16)))->PostTrigger(1, 0, 0, 0, 1);
         mState = 1;
     }
@@ -9214,7 +9207,7 @@ void Ctl::Update(uint32_t dt)
                 }
                 sw.Stop();
                 FUN_00b3d4d0()->FUN_00ad7e90(1);
-                uint32_t i = g_Random.RandomUint32Uniform(g_016c82d4 - g_016c82d0);
+                uint32_t i = sMathRandom.RandomUint32Uniform(g_016c82d4 - g_016c82d0);
                 uint32_t id = g_016c82d0[i].id;
                 FUN_00b3d4d0()->PostTrigger(id, 1, 0, 0, 0, 1);
                 TrigData d;
@@ -9253,10 +9246,10 @@ void Ctl::Update(uint32_t dt)
                 FUN_00b3d4d0()->FUN_00ad7e90(1);
                 uint32_t id;
                 if (fb0 == 0) {
-                    uint32_t i = g_Random.RandomUint32Uniform(g_016c82fc - g_016c82f8);
+                    uint32_t i = sMathRandom.RandomUint32Uniform(g_016c82fc - g_016c82f8);
                     id = g_016c82f8[i].id;
                 } else {
-                    uint32_t i = g_Random.RandomUint32Uniform(g_016c82e8 - g_016c82e4);
+                    uint32_t i = sMathRandom.RandomUint32Uniform(g_016c82e8 - g_016c82e4);
                     id = g_016c82e4[i].id;
                 }
                 FUN_00b3d4d0()->PostTrigger(id, 1, 0, 0, 0, 1);
