@@ -39,4 +39,3 @@ FUN_006b5770::FUN_006b5770(int a4, int a8, int a12) : m0((char*)this, a4, a8, a1
     ((C_006b54b0*)((int)(self)))->FUN_006b54b0((unsigned int)((int)(a4)), (unsigned int)((int)(a8)), (unsigned int)((int)(a12)));
     return;
 }
-
