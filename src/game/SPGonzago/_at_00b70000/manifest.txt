@@ -49,8 +49,8 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Init@TransformRecord@@QAEPAU1@XZ  00b75820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?GetOrInsert@KeyedHashTable@@QAEPAHPAI@Z  00b75890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FreeTable@PooledTableAllocator@@QAEXPAHI@Z  00b759b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?f_00b75b80@@YGXPAPAHI@Z  00b75b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00b70000.cpp  ?f_00b75bf0@@YGXPAPAHI@Z  00b75bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?FreeNodes@ObstacleModelFootprintMap@@QAEXPAHI@Z  00b75b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?FreeNodes@ModelFootprintMap@@QAEXPAHI@Z  00b75bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?f_00b75c60@@YAXPAUObstaclePoint@@00P6AD00@Z@Z  00b75c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b76400@@YIPAMPAUMF@@HABH@Z  00b76400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Push@C76530@@QAEXABUEl18@@@Z  00b76530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

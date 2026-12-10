@@ -622,9 +622,6 @@ public:
     void  FUN_01067e70(void* p1, Key* key);
     Blk28* FUN_01067ef0(u32 id);
     void  FUN_01067f60(u32 on);
-    u8    ToggleSlotsUI();  // 0x01067fb0 (cSPUISpace::ToggleSlotsUI)
-    u8    ToggleMinimapUI();  // 0x01068080 (cSPUISpace::ToggleMinimapUI)
-    u8    UpdateStarMapFilters();  // 0x01068140 (cSPUISpace::UpdateStarMapFilters)
     void  FUN_010681e0(int a, int b);
     void  FUN_01068230();
     void  FUN_010682a0(u32 id);
@@ -872,10 +869,8 @@ virtual void m24();
 virtual void m28();
     virtual u8   m2c(u32 id, u32 a, void* out);
 };
-class cSPUISpace_s0106_a0a0 {
+class cSPUISpace_s0106_a0a0 : public cSPUISpace {
 public:
-    u8            pad00[0x224];
-    cGlobalUI*    mpGlobalUI;      // +0x224
     u8            pad228[0x238 - 0x228];
     cObj238*      m238;            // +0x238
     u8            pad23c[0x258 - 0x23c];
@@ -905,7 +900,6 @@ public:
     u8    ToggleMinimapUI();       // 0x01068080
     u8    UpdateStarMapFilters();  // 0x01068140
     void  FUN_01066230(u32 on);    // 0x01066230
-    u8    FUN_01065b30();          // 0x01065b30
     void  FUN_01068800(u32 a, void* b, u32 c);  // 0x01068800
     void* GetDominantSpeciesThumbnailKey(u32* out, u32 planet); // 0x01065f00
 };
@@ -1810,6 +1804,7 @@ float    __cdecl GetElapsedSeconds();    // 0x00805080
 void     __cdecl AudioGuiUpdate();       // 0x00c2e4e0 (empty in retail)
 void     __cdecl operator_delete_arr(void* p);   // 0x00f47380
 void SoundCb();                  // 0x010701e0
+struct Posse;
 namespace SP {
 class cSPUISpace_s0107_43a0 { public:
     char pad000[0x224];
@@ -1818,7 +1813,9 @@ class cSPUISpace_s0107_43a0 { public:
     Animator* mpAnimator;                // +0x568
     char pad56c[0x5a8 - 0x56c];
     Obj5a8* mp5a8;                       // +0x5a8
-    char pad5ac[0x5d3 - 0x5ac];
+    char pad5ac[0x5c4 - 0x5ac];
+    ::Posse* mpPosse;                    // +0x5c4
+    char pad5c8[0x5d3 - 0x5c8];
     uint8_t mFlag5d3;                    // +0x5d3
     uint8_t mFlag5d4;                    // +0x5d4
     char pad5d5[0x5f4 - 0x5d5];
@@ -1847,7 +1844,7 @@ class cSPUISpace_s0107_43a0 { public:
     void FUN_010679f0();                     // 0x010679f0
     void FUN_0106a970();                     // 0x0106a970
     void FUN_0106cab0();                     // 0x0106cab0
-    void FUN_01072680();                     // 0x01072680
+    void RefreshPosseItems();                // 0x01072680
     void FUN_01069aa0();                     // 0x01069aa0
     void FUN_010691e0();                  // 0x010691e0
     void FUN_0106b630();                     // 0x0106b630
@@ -2021,8 +2018,6 @@ public:
     __declspec(noinline) void FUN_0107a5b0();
     void FUN_0107a6b0();
     void FUN_0107a9a0();
-    void FUN_0107a300();                                 // 0x0107a300
-    void FUN_0107ab20(int32_t value);
     void FUN_0107abb0();
 
     uint8_t  pad000[0x90];                               // +0x000 .. +0x08f
@@ -4581,7 +4576,6 @@ public:
     void UpdateTerraformingSlots();  // 0x01071d70 (SP::cSPUISpace::UpdateTerraformingSlots)
     void InitFoodwebInfo();                            // 0x01071a00
     void SetupFoodwebWindows(int arg);                 // 0x01071c20 (ret 4)
-    void RefreshPosseItems();                          // 0x01072680
     void SetSlot(uint32_t id, bool locked, const Key_s0107_1a00* key, bool scanned, bool flagA, bool same);   // 0x01068d30 (ret 0x18)
     void SetSlotValue(int index, uint32_t value);         // 0x0106dd10 (ret 8)
     char pad[0x224];
@@ -4925,6 +4919,7 @@ struct UISpace {
     INode* F1079d10(cSPUILayout_s0107_9260* parent, uint index);   // 0x01079d10 (ret 8)
     void   F107a070(ISpaceWin* win);          // 0x0107a070 (ret 4)
     void   F107a300();                        // 0x0107a300 (ret 0)
+    void   SetSelection(uint value);          // 0x0107ab20
     void F1077d30();                          // 0x01077d30
     void F1077bf0(void* arg);                 // 0x01077bf0 (ret 4)
     void F1077e20();                          // 0x01077e20
@@ -5427,7 +5422,9 @@ public:
     uint8_t        pad00[0x10];
     void*          mpCommandDeleteCargoButtonState;        // +0x10
     uint32_t       mDeleteButtonWindow;                    // +0x14
-    uint8_t        pad18[0x224 - 0x18];
+    uint8_t        pad18[0x1fc - 0x18];
+    ::cString      mMinimapOffTip;                         // +0x1fc
+    ::cString      mMinimapOnTip;                          // +0x210
     cSPUIGlobalUI_s0107_27e0* mpGlobalUI;                             // +0x224
     uint8_t        pad228[0x258 - 0x228];
     cSPUILayout*   mpLayout;                               // +0x258
@@ -5444,10 +5441,10 @@ public:
     void     FUN_010666b0();                                 // 0x010666b0
     void*    FUN_01067ef0(uint32_t arg);                     // 0x01067ef0
     void     FUN_0106f1a0(void* blk, char mode);             // 0x0106f1a0
-    uint8_t  FUN_01067fb0();                                 // 0x01067fb0  ToggleSlotsUI
+    uint8_t  ToggleSlotsUI();                                // 0x01067fb0
     uint8_t  FUN_01066570();                                 // 0x01066570
-    uint8_t  FUN_01068080();                                 // 0x01068080  ToggleMinimapUI
-    uint8_t  FUN_01068140();                                 // 0x01068140  UpdateStarMapFilters
+    uint8_t  ToggleMinimapUI();                              // 0x01068080
+    uint8_t  UpdateStarMapFilters();                         // 0x01068140
     uint8_t  FUN_01068350();                                 // 0x01068350
     uint32_t FUN_01066150(uint32_t id);                      // 0x01066150
     void     FUN_0106e3e0(uint32_t index);                   // 0x0106e3e0  ToggleToolUI
@@ -7583,7 +7580,7 @@ void cSPUISpace_s0106_78e0::FUN_01067f60(u32 on)
 }
 
 // @ 0x01067fb0
-u8 cSPUISpace_s0106_78e0::ToggleSlotsUI()
+u8 SP::cSPUISpace_s0107_27e0::ToggleSlotsUI()
 {
     void* w0 = mpGlobalUI->FindWindowByID(0x4359752);
     void* btn = 0;
@@ -7598,13 +7595,13 @@ u8 cSPUISpace_s0106_78e0::ToggleSlotsUI()
     VCallV2(winA, 0x7c, 1, (u32)on);
     void* rec = SP_GetActivePlanetRecord();
     u8 has = 0;
-    if (rec != 0 && (((cPlanetRecord*)rec)->mFlags & 0x800) != 0) has = 1;
+    if (rec != 0 && (((::cPlanetRecord*)rec)->mFlags & 0x800) != 0) has = 1;
     VCallV2(winB, 0x7c, 1, (u32)has);
     return on;
 }
 
 // @ 0x01068080
-u8 cSPUISpace_s0106_78e0::ToggleMinimapUI()
+u8 SP::cSPUISpace_s0107_27e0::ToggleMinimapUI()
 {
     void* w0 = mpGlobalUI->FindWindowByID(0x562a141);
     void* btn = 0;
@@ -7616,14 +7613,14 @@ u8 cSPUISpace_s0106_78e0::ToggleMinimapUI()
         if ((VCallU8(p, 0x28) & 1) != 0) on = 1;
     }
     VCallV2(pw, 0x7c, 2, (u32)on);
-    cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
+    ::cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
     void* host = (void*)VCallU32(btn, 0x10);
     SetTooltipText(host, tip->GetText(), -1, 1);
     return on;
 }
 
 // @ 0x01068140
-u8 cSPUISpace_s0106_78e0::UpdateStarMapFilters()
+u8 SP::cSPUISpace_s0107_27e0::UpdateStarMapFilters()
 {
     void* w0 = mpGlobalUI->FindWindowByID(0x453ef531);
     void* btn = 0;
@@ -7632,7 +7629,7 @@ u8 cSPUISpace_s0106_78e0::UpdateStarMapFilters()
     u32 flags = VCallU32(btn, 0x20);
     u8 on = (u8)((flags >> 2) & 1);
     VCallV2(pw, 0x7c, 2, (u32)on);
-    cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
+    ::cString* tip = (on != 0) ? &mMinimapOnTip : &mMinimapOffTip;
     void* host = (void*)VCallU32(btn, 0x10);
     SetTooltipText(host, tip->GetText(), -1, 1);
     return on;
@@ -8675,7 +8672,7 @@ void cSPUISpace_s0106_a0a0::UpdateCommButtons(void* outState, void* outColor)
             void* avatar = gnm->GetAvatar();
             u8 gameBusy;
             if (((cGameInputManager_s0106_a0a0*)SP_GetSystemNounManager())->FUN_00e393b0() != 0) gameBusy = 1;
-            else if (FUN_01065b30() != 0) gameBusy = 1;
+            else if (IsBakeSplashShown_01065b30()) gameBusy = 1;
             else if (((cTriggerManager*)SP_GetTriggerManager())->FUN_00ac80f0() != 0) gameBusy = 1;
             else if (avatar != 0 && ((cAvatar*)avatar)->FUN_00ff6360() != 0) gameBusy = 1;
             else gameBusy = 0;
@@ -10105,7 +10102,7 @@ bool cSPUISpace_s0106_f5b0::DoFocusChange(IFocusTarget* pOld, const cFocusChange
 
 // @ 0x010701e0
 namespace SP {
-uint32_t FUN_010701e0(const void* pList)
+uint32_t SelectToolFromProperties(const void* pList)
 {
     uint32_t keyInstance = 0;
     Key_s0106_f5b0 toolId;
@@ -10884,7 +10881,7 @@ void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
 }
 
 // @ 0x01072680
-void SP::cSPUISpace_s0107_1a00::RefreshPosseItems()
+void SP::cSPUISpace_s0107_43a0::RefreshPosseItems()
 {
     if (mpPosse == 0)
         return;
@@ -11285,7 +11282,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
         if (msg[2] != 0x287259f6u)
             return true;
         mb5d0 = (msg[5] != 0) ? 1 : 0;
-        FUN_01067fb0();
+        ToggleSlotsUI();
         RecordEvent2(0xefaaa0c7u, GetRecorderState());
         return true;
     }
@@ -11304,7 +11301,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
     if (id == 0x562a141u) {
         if (msg[2] != 0x287259f6u)
             return false;
-        uint8_t b = FUN_01068080();
+        uint8_t b = ToggleMinimapUI();
         RecordEvent2(0x98b8139du + (b ? 0x6c491d1au : 0), GetRecorderState());
         return true;
     }
@@ -11393,7 +11390,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
     if (id == 0x453ef531u) {
         if (msg[2] != 0x287259f6u)
             return false;
-        uint8_t b = FUN_01068140();
+        uint8_t b = UpdateStarMapFilters();
         RecordEvent2(0x98b8139du + (b ? 0x6c491d1au : 0), GetRecorderState());
         return true;
     }
@@ -11476,7 +11473,7 @@ void SP::cSPUISpace_s0107_43a0::Update(uint dt)
     }
 
     mp61c->UpdateTimer(dt);
-    FUN_01072680();
+    RefreshPosseItems();
     mpAnimator->UpdateAnim();
     mp5a8->UpdateObj();
 
@@ -12718,12 +12715,12 @@ void __thiscall SP::cToolWidget::FUN_0107a9a0()
 }
 
 // @ 0x0107ab20
-void __thiscall SP::cToolWidget::FUN_0107ab20(int32_t value)
+void UISpace::SetSelection(uint value)
 {
-    bool wasActive = mFlagE8;
-    mField90 = value;
+    bool wasActive = mTeardownE8;
+    mSel90 = value;
     if (wasActive)
-        FUN_0107a300();
+        F107a300();
 }
 
 // @ 0x0107ab40
