@@ -19,6 +19,7 @@ using EA::Variant;
 typedef cSPUIAnimator::cAnimationTimer cAnimationTimer;
 #include "EA/UTFWin/IWindow.h"
 using EA::UTFWin::IWindow;
+#include "EA/UTFWin/IShader.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[2];                                    // 0x01667bac
@@ -63,12 +64,6 @@ class cSPUIMaterialWinProc : public IRefCount { public:
     bool FindParameter(uint32_t id, unsigned int* pIndex, unsigned int* pType, unsigned int* pCount); // 0x0082f5c0
     void SetParameters(const float* values, unsigned int index, unsigned int count);                  // 0x0082e380
     void SetParameter(float value, unsigned int index);                                               // 0x0082e340
-};
-struct IWinProcContainer {
-    virtual void S0();
-    virtual void S1();
-    virtual void S2();
-    virtual cSPUIMaterialWinProc* Cast(uint32_t id);                // +0x0c
 };
 class cSPUILayout_s00e2_8f40 { public:
     IWindow* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0
@@ -368,9 +363,9 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
         if (levelWindow == 0)
             continue;
 
-        IWinProcContainer* procs = levelWindow->GetWinProcContainer();
+        EA::UTFWin::IShader* procs = levelWindow->GetShader();
         cSPUIMaterialWinProc* material;
-        if (procs == 0 || (material = procs->Cast(0x5234b49)) == 0) {
+        if (procs == 0 || (material = (cSPUIMaterialWinProc*)procs->AsInterface((EA::COM::InterfaceId)0x5234b49)) == 0) {
             WString cmd;
             WString_sprintf(&cmd,
                 L"ui_material_split -leftShade (%f,%f,%f) -deltaShade (%f, %f, %f) -middleShade (%f,%f,%f) "

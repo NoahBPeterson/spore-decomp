@@ -14,10 +14,8 @@
 using eastl::sp_vector_allocator;
 #include "eastl/vector.h"
 using eastl::vector;
-#include "rw/math/vpu/Vector3.h"
-using rw::math::vpu::Vector3;
-#include "EA/UTFWin/Transform.h"
-using EA::UTFWin::Transform;
+#include "cSPVector3.h"
+typedef cSPVector3 Vector3;
 using EA::Random::RandomLinearCongruential;
 #include "EA/Swarm/cIEffectsManager.h"
 typedef EA::Swarm::cIEffectsManager::cEffectInfo cEffectInfo;
@@ -52,7 +50,6 @@ struct string {
 struct string_tmp : string {
     ~string_tmp();                                             // 0x00530670
 };
-template <class T>
 struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, owned buffer
     int* mpBegin;
     int* mpEnd;
@@ -103,6 +100,20 @@ inline Vector3 operator*(const Vector3& v, const Matrix3& r)
 }
 extern const Vector3 kVector3Zero;                             // 0x01676c5c
 extern const Matrix3 kMatrix3Identity;                         // 0x01676d08
+struct Transform {
+    enum { kScale = 1, kRotation = 2, kOffset = 4 };
+    short mnFlags;                 // +0x00
+    short mnTransformCount;        // +0x02
+    Vector3 mOffset;               // +0x04
+    float mfScale;                 // +0x10
+    Matrix3 mRotation;             // +0x14
+    Transform();                                               // 0x00434040
+    Transform(const Vector3& offset, float scale, const Matrix3& rot)
+        : mnFlags(0), mnTransformCount(0), mOffset(offset), mfScale(scale), mRotation(rot) {}
+    void SetOffset(const Vector3& v) { mOffset = v; mnFlags |= kOffset; ++mnTransformCount; }
+    void SetOffset(float x, float y, float z) { mOffset.x = x; mOffset.y = y; mOffset.z = z; mnFlags |= kOffset; ++mnTransformCount; }
+    void SetScale(float sc) { mfScale = sc; ++mnTransformCount; }
+};
 struct BoundingBox {
     Vector3 mMin;
     Vector3 mMax;
@@ -652,9 +663,9 @@ void cEffectCheat::ParseLine(const cArguments_s00a7_3110& args)
     mWorldName = 0;
     mOverrideSet = -1;
     mOverrideNames.clear();
-    mOverrideSets.clear();
-    mFloatParams.clear();
-    mIntParams.clear();
+    mOverrideSets.mpEnd = mOverrideSets.mpBegin;
+    mFloatParams.mpEnd = mFloatParams.mpBegin;
+    mIntParams.mpEnd = mIntParams.mpBegin;
 
     mArgSpec.Parse(args, mpFormatParser);
 
@@ -934,7 +945,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
                        "sim_ms", "effects", "cmpts", "meta", "quad", "model", "decal", "ribbon");
             }
             for (uint32_t i = 0; i < effects.size(); i++) {
-                cVisualEffect_s00a7_4260* effect = effects.mpBegin[i].mpEffect;
+                cVisualEffect_s00a7_4260* effect = reinterpret_cast<cVisualEffect_s00a7_4260*>(effects.mpBegin[i].mEffect.mpObject);
                 cEffectStats stats;
                 memset(&stats, 0, sizeof(stats));
                 effect->mStats.GetStats(0.0f, 0.0f, &stats);
@@ -969,8 +980,8 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         mpManager->GetEffectNames(&effects, mpWorldName);
         for (uint32_t i = 0; i < effects.size(); i++) {
             Output_s00a7_4260(mpParser, " %s\n", effects.mpBegin[i].mName.c_str());
-            if (verbose && !effects.mpBegin[i].mDescription.empty())
-                Output_s00a7_4260(mpParser, "    %s\n", effects.mpBegin[i].mDescription.c_str());
+            if (verbose && !effects.mpBegin[i].mLocation.empty())
+                Output_s00a7_4260(mpParser, "    %s\n", effects.mpBegin[i].mLocation.c_str());
         }
         if (effects.size() > 1)
             Output_s00a7_4260(mpParser, "%d total effects\n", effects.size());
@@ -990,7 +1001,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             EffectList effects;
             mpManager->GetEffects(&effects, mpWorldName, true);
             for (uint32_t i = 0; i < effects.size(); i++)
-                effects.mpBegin[i].mpEffect->Stop(1);
+                effects.mpBegin[i].mEffect.mpObject->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
         }
     }
 
@@ -1005,13 +1016,13 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
             for (uint32_t i = 0; i < all.size(); i++) {
                 bool found = false;
                 for (uint32_t j = 0; j < inWorld.size(); j++) {
-                    if (all.mpBegin[i].mpEffect == inWorld.mpBegin[j].mpEffect) {
+                    if (all.mpBegin[i].mEffect.mpObject == inWorld.mpBegin[j].mEffect.mpObject) {
                         found = true;
                         break;
                     }
                 }
                 if (!found)
-                    all.mpBegin[i].mpEffect->Stop(1);
+                    all.mpBegin[i].mEffect.mpObject->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
             }
         }
     }
