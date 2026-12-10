@@ -88,9 +88,10 @@ extern const float DAT_016c9a20;
 struct V4 {
     float x, y, z, w;
 };
-void  Matrix33Assign(void* out, const void* src);         // 0x0041cb40
-void  GetCameraLocationInfo(void* viewer, V4* out, int, int, int); // 0x007c3d30
-void  GetCameraDirInfo(void* viewer, V4* out);            // 0x00fb8db0
+struct Mat33_s00f7_1220 {
+    float m[12];
+    Mat33_s00f7_1220* Assign(const void* src);                // 0x0041cb40
+};
 struct IEff {
     void** mpVtbl;
 };
@@ -140,10 +141,12 @@ struct TerrainBody {
 struct Terrain {
     char pad0[0x2f4];
     TerrainBody body;         // +0x2f4 base
+    void GetCameraDirInfo(V4* out);                           // 0x00fb8db0
 };
 struct Viewer {
     char pad0[0x14];
     void* mpCubeImage;        // +0x14
+    void GetCameraLocationInfo(V4* loc, V4* a, V4* b, V4* c) const;   // 0x007c3d30
 };
 // ---- items of slice s00f708d0 end
 
@@ -1643,18 +1646,20 @@ extern "C" int*  g_16c9b68;                  // 0x016c9b68  free node list head
 extern "C" char  g_16c9b58;                  // 0x016c9b58  FixedAllocatorBase
 extern "C" int   g_15b0ebc[];               // 0x015b0ebc  per-type step callback table
 extern "C" char* FUN_00f75fc0(void);                                  // 0x00f75fc0
-extern "C" char  FUN_00f79bf0(char*);                                 // 0x00f79bf0
-extern "C" void  FUN_00f58620(char*);                                 // 0x00f58620
-extern "C" void  FUN_00f7a6a0(char*);                                 // 0x00f7a6a0
-extern "C" void  FUN_00f7a5d0(char*);                                 // 0x00f7a5d0
-extern "C" void  FUN_007cda70(float*);                                // 0x007cda70
 extern "C" void  FUN_00a7ab40(int, void*, int, void*);                // 0x00a7ab40
 extern "C" void* FUN_007d5590(void*, void*, void*, void*);            // 0x007d5590
-extern "C" void* FUN_00aa8ea0(void*, void*);                          // 0x00aa8ea0
+extern "C" void* __stdcall FUN_00aa8ea0(void*, void*);                 // 0x00aa8ea0
 extern "C" char  FUN_00f79bb0(void);                                  // 0x00f79bb0
 extern "C" void  FUN_00f74480(void);                                  // 0x00f74480 GroundCoverAddCommands
-extern "C" char  EA_AddCore(void*, int, int);                         // 0x00bbc... FixedAllocatorBase::AddCore
 typedef unsigned char uchar;
+struct SwarmMember_s00f7_b520 {                                          // objects of the swarm system the calls below go to
+    char FUN_00f79bf0(char* node);                                       // 0x00f79bf0 (InitParticle)
+    void FUN_00f7a6a0(char* node);                                       // 0x00f7a6a0 (Spawn)
+    void FUN_00f7a5d0(char* node);                                       // 0x00f7a5d0 (InitParticle2)
+    void FUN_00f58620(char* node);                                       // 0x00f58620 (list insert)
+    void FUN_007cda70(float* a);                                         // 0x007cda70
+    char FUN_00926650(int a, int b);                                     // 0x00926650 (FixedAllocatorBase::AddCore)
+};
 extern "C" void* FUN_00f473a0(u32, const char*, int, int, int, int);  // 0x00f473a0 EAAllocate
 struct AllocObj { void* FUN_00f7afd0(void*, void*); };                // 0x00f7afd0 (thiscall)
 int FUN_00f7be20(int, int);                                           // defined below
@@ -2831,13 +2836,13 @@ int CubeOwner::CountSubsEffect()
 // @ 0x00f71220
 float CCubeQuery::QueryD(const V4* dir)
 {
-    float m[9];
+    Mat33_s00f7_1220 m;
     V4 camLoc;
     V4 camDir;
 
-    Matrix33Assign(m, &DAT_016c9a20);
-    GetCameraLocationInfo(mpViewer, &camLoc, 0, 0, 0);
-    GetCameraDirInfo(mpViewer, &camDir);
+    m.Assign(&DAT_016c9a20);
+    mpViewer->GetCameraLocationInfo(&camLoc, 0, 0, 0);
+    mpTerrain->GetCameraDirInfo(&camDir);
 
     float dx = dir->x, dy = dir->y, dz = dir->z;
     float dscale = 1.0f / SqrtF((dx * dx + dy * dy + dz * dz) + DAT_013ec4b8);
@@ -3959,7 +3964,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
             i9 = *(int*)(s + 0x18);
             while (i9 < i15) {
                 char* node = (char*)FUN_00f75fc0();
-                if (FUN_00f79bf0(node) != 0) {
+                if (((SwarmMember_s00f7_b520*)(s - 8))->FUN_00f79bf0(node) != 0) {
                     *(char**)(node + 4) = *(char**)(s + 0x14);
                     *(char**)node       = s + 0x10;
                     *(char**)(s + 0x14) = node;
@@ -3978,7 +3983,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
                 *(char**)p14 = 0;
                 *(char**)(p14 + 4) = 0;
                 *(int*)(s + 0x18) = *(int*)(s + 0x18) - 1;
-                FUN_00f7a6a0(p14);
+                ((SwarmMember_s00f7_b520*)(s - 8))->FUN_00f7a6a0(p14);
                 p14 = p8;
                 i9 = *(int*)(s + 0x18);
             }
@@ -4018,7 +4023,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
             *(float*)(s + 0x70) = f4 * f16 + f5;
             *(float*)(s + 0x74) = f2 * f16 + f6;
             *(float*)(s + 0x78) = (float)(0.0f <= f16);
-            FUN_007cda70((float*)(s + 0x6c));
+            ((SwarmMember_s00f7_b520*)(s + 0xe0))->FUN_007cda70((float*)(s + 0x6c));
             return 1;
         case 0xd:
             i9 = *(int*)(s + 0x1c);
@@ -4032,8 +4037,8 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
             i9 = *(int*)(s + 0x18);
             while (i9 < i15) {
                 char* node = (char*)FUN_00f75fc0();
-                if (FUN_00f79bf0(node) != 0)
-                    FUN_00f58620(node);
+                if (((SwarmMember_s00f7_b520*)(s - 8))->FUN_00f79bf0(node) != 0)
+                    ((SwarmMember_s00f7_b520*)(s - 8))->FUN_00f58620(node);
                 i9 = *(int*)(s + 0x18);
             }
             i9  = *(int*)(s + 0x18);
@@ -4041,7 +4046,7 @@ int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
             while (i15 < i9) {
                 void* nx = *(void**)FUN_00aa8ea0(&param_2, u13);
                 *(int*)(s + 0x18) = *(int*)(s + 0x18) - 1;
-                FUN_00f7a6a0((char*)u13);
+                ((SwarmMember_s00f7_b520*)(s - 8))->FUN_00f7a6a0((char*)u13);
                 u13 = nx;
                 i9 = *(int*)(s + 0x18);
             }
@@ -4114,26 +4119,12 @@ void Swarm_s00f7_b520::FUN_00f7ba80(float param_2)
                     *(void**)p6 = 0;
                     break;
                 }
-                c7 = EA_AddCore(&g_16c9b58, 0, 0);
+                c7 = ((SwarmMember_s00f7_b520*)&g_16c9b58)->FUN_00926650(0, 0);
                 if (c7 != 0)
                     break;
             }
-            c7 = FUN_00f79bf0(p6);
-            if (c7 == 0) {
-            LAB_ret:
-                if (*(int*)(s + 0x218) == 0 ||
-                    (*(float*)(p6 + 8) < *(float*)(p6 + 0xc) &&
-                     ((*(u32*)(*(int*)(s + 0x24) + 8) >> 0x1b & 1) == 0))) {
-                    *(int**)p6 = g_16c9b68;
-                    g_16c9b68 = (int*)p6;
-                } else {
-                    FUN_00f7a5d0(p6);
-                    if (*(int*)(s + 0x218) != 0 && *(int*)(s + 0x20) == 0 &&
-                        *(char*)(s + 0x15) != 0)
-                        ((void(__thiscall*)(void*, int))*(void**)(*(int*)(*(int*)(s + 0x218) + 8) + 0xc))
-                            (*(void**)(s + 0x218), 0);
-                }
-            } else {
+            c7 = ((SwarmMember_s00f7_b520*)s)->FUN_00f79bf0(p6);
+            if (c7 != 0) {
                 i5 = *(int*)(s + 0x24);
                 int fncell = g_15b0ebc[(u32)*(uchar*)(i5 + 0x130)];
                 if (fncell == 0) {
@@ -4169,9 +4160,21 @@ void Swarm_s00f7_b520::FUN_00f7ba80(float param_2)
                 } else {
                     c7 = ((char(__thiscall*)(void*, float, int, char*))fncell)(p6, param_2, i5, s);
                 }
-                if (c7 == 0)
-                    goto LAB_ret;
-
+            }
+            if (c7 == 0) {
+                if (*(int*)(s + 0x218) == 0 ||
+                    (*(float*)(p6 + 8) < *(float*)(p6 + 0xc) &&
+                     ((*(u32*)(*(int*)(s + 0x24) + 8) >> 0x1b & 1) == 0))) {
+                    *(int**)p6 = g_16c9b68;
+                    g_16c9b68 = (int*)p6;
+                } else {
+                    ((SwarmMember_s00f7_b520*)s)->FUN_00f7a5d0(p6);
+                    if (*(int*)(s + 0x218) != 0 && *(int*)(s + 0x20) == 0 &&
+                        *(char*)(s + 0x15) != 0)
+                        ((void(__thiscall*)(void*, int))*(void**)(*(int*)(*(int*)(s + 0x218) + 8) + 0xc))
+                            (*(void**)(s + 0x218), 0);
+                }
+            } else {
                 *(char**)(p6 + 4) = *(char**)(s + 0x1c);
                 *(char**)p6       = s + 0x18;
                 *(char**)(s + 0x1c) = p6;
@@ -4220,7 +4223,7 @@ void Swarm_s00f7_b520::FUN_00f7bd70()
             *(int**)n = g_16c9b68;
             g_16c9b68 = (int*)n;
         } else {
-            FUN_00f7a5d0(n);
+            ((SwarmMember_s00f7_b520*)s)->FUN_00f7a5d0(n);
             if (*(int*)(s + 0x218) != 0 && *(int*)(s + 0x20) == 0 &&
                 *(char*)(s + 0x15) != 0)
                 ((void(__thiscall*)(void*, int))*(void**)(*(int*)(*(int*)(s + 0x218) + 8) + 0xc))
