@@ -229,7 +229,7 @@ struct TribeStub {                                      // FUN_00cd40b0()
     void FUN_00cdab10();                                // 0x00cdab10
 };
 struct ActionTargetStub {
-    char mData[0x40];
+    char mData[0x30];
     ActionTargetStub* FUN_00ad7a30(int* target);        // 0x00ad7a30 ctor (returns this)
     void FUN_00ad7ad0();                                // 0x00ad7ad0 dtor
 };
