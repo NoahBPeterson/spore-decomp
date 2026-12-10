@@ -2,5 +2,4 @@
 # Format: <va> <diff> <reason>
 # Equivalence-gate results are appended in [brackets].
 00f18eb0   81  ctor: all field initialisers reproduced (three vtable stores, +0x0c/+0x10/+0x14, four zero floats, +0x28 = 1.0f, two flag bytes, embedded member ctor 0x7f83e0, five trailing pointers) but MSVC schedules the vtable stores and the zero-init block differently and folds the duplicated base-vtable writes, giving 110 bytes vs 124. [equiv PASS 400 valid, 100% cov]
-00f18f50   11  dtor: instruction set identical; only the load of this->m_p54 is hoisted above the three vtable stores by the compiler (the original emits it after them). Also two direct-call encodings vs reloc placeholders. [equiv PASS 235 valid, 100% cov]
 00f190a0  103  Reset: reconstructs the 0x12-dword zero block copied to this+0x0c plus the four scalar stores (m90 = 2, mC0, mB8, mEC). Instruction selection differs substantially (108 vs 138 bytes) because the original uses an interleaved inline store sequence rather than a copied stack temporary. [equiv PASS 396 valid, 100% cov]

@@ -1,4 +1,3 @@
 0107b260  1112  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSPUITools::PopulateSelected: 1125-byte tool panel refresh; reconstructed only the property-manager / GetToolAvailability prologue (135 bytes), the panel-element walk and cString message formatting are omitted.
 0107b760  914  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cSPUITools::PopulateRight: 924-byte right panel population; only the property-manager prologue emitted (113 bytes).
-0107bc30  34  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cToolsMessage::OnMessage: body matches instruction-for-instruction but MSVC colors this=edi/card=esi instead of the original this=esi/card=edi.
 0107bf40  324  (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) cWalkAroundInputStrategy::HandleMessage: 358-byte handler; only the IsAvailable guard, id filtering and hover-text clear are reconstructed (125 bytes), the card/tooltip distance logic is omitted.

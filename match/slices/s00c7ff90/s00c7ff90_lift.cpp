@@ -1,0 +1,97 @@
+// 0x00c7ff90: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
+// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: src/game/SPGonzago/SPSimPlanetLowLOD.cpp.
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+#include <string.h>
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_01473388[];
+extern "C" unsigned char g_01473398[];
+extern "C" unsigned char g_014733a8[];
+extern "C" unsigned char g_0154df28[];
+struct C_00b18660 { void FUN_00b18660(); };
+struct C_00b63890 { void FUN_00b63890(); };
+struct C_00c7ea70 { void FUN_00c7ea70(); };
+
+extern "C" int __fastcall FUN_00c7ff90(char* self, int edx_unused)
+{
+    int t1003;
+    int t1007;
+    int t1008;
+    float t1013;
+    float t1014;
+    int t1015;
+    int t1019;
+    int t1023;
+    float t1027;
+    float t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1033;
+    t1003 = (int)((int)(self));
+    ((C_00b18660*)((int)(self)))->FUN_00b18660();
+    int* vp1 = (int*)((char*)(t1003) + 52);
+    *vp1 = (int)((int)g_013eb384);
+    t1007 = (int)((int)0);
+    *(int*)((char*)(t1003)) = (int)((int)g_014733a8);
+    int* vp2 = (int*)((char*)(t1003) + 4);
+    *vp2 = (int)((int)g_01473398);
+    int* vp3 = (int*)((char*)(t1003) + 52);
+    *vp3 = (int)((int)g_01473388);
+    *(int*)((char*)(t1003) + 56) = (int)(t1007);
+    *(int*)((char*)(t1003) + 60) = (int)(t1007);
+    *(int*)((char*)(t1003) + 64) = (int)(t1007);
+    *(int*)((char*)(t1003) + 68) = (int)(t1007);
+    *(int*)((char*)(t1003) + 72) = (int)(t1007);
+    _ReadWriteBarrier();
+    t1008 = (int)(t1003 + (int)80);
+    *(int*)((char*)(t1003) + 76) = (int)(t1007);
+    ((C_00c7ea70*)(t1008))->FUN_00c7ea70();
+    t1013 = (float)((float)0);
+    *(float*)((char*)(t1003) + 8148) = (float)(t1013);
+    *(float*)((char*)(t1003) + 8152) = (float)(t1013);
+    t1014 = (float)((float)(-1.0f));
+    t1015 = (int)(t1003 + (int)8176);
+    *(unsigned char*)((char*)(t1003) + 8144) = (unsigned char)((unsigned char)(t1007));
+    *(float*)((char*)(t1003) + 8156) = (float)(t1014);
+    *(float*)((char*)(t1003) + 8160) = (float)(t1014);
+    *(float*)((char*)(t1003) + 8164) = (float)(t1014);
+    *(int*)((char*)(t1003) + 8168) = (int)((int)(-1));
+    ((C_00b63890*)(t1015))->FUN_00b63890();
+    t1019 = (int)(t1003 + (int)8208);
+    ((C_00b63890*)(t1019))->FUN_00b63890();
+    t1023 = (int)(t1003 + (int)8248);
+    *(unsigned char*)((char*)(t1003) + 8240) = (unsigned char)((unsigned char)(t1007));
+    *(unsigned char*)((char*)(t1003) + 8241) = (unsigned char)((unsigned char)(t1007));
+    ((C_00b63890*)(t1023))->FUN_00b63890();
+    t1027 = (float)((float)(1.0f));
+    t1028 = (float)((float)(2.0f));
+    *(unsigned char*)((char*)(t1003) + 8280) = (unsigned char)((unsigned char)(t1007));
+    *(int*)((char*)(t1003) + 8284) = (int)((int)(-1));
+    *(float*)((char*)(t1003) + 8304) = (float)(t1027);
+    *(float*)((char*)(t1003) + 8308) = (float)(t1028);
+    *(int*)((char*)(t1003) + 8300) = (int)(t1007);
+    *(int*)((char*)(t1003) + 8312) = (int)(t1007);
+    t1029 = (int)((int)1);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 8296) = (int)(t1029);
+    t1030 = (int)((int)g_0154df28);
+    _ReadWriteBarrier();
+    *(int*)((char*)(t1003) + 8292) = (int)(t1030);
+    *(float*)((char*)(t1003) + 8336) = (float)(t1027);
+    *(float*)((char*)(t1003) + 8340) = (float)(t1028);
+    *(int*)((char*)(t1003) + 8324) = (int)(t1030);
+    *(int*)((char*)(t1003) + 8328) = (int)(t1029);
+    *(int*)((char*)(t1003) + 8332) = (int)(t1007);
+    *(int*)((char*)(t1003) + 8344) = (int)(t1007);
+    _ReadWriteBarrier();
+    t1031 = (int)(t1003 + (int)8356);
+    memset((void*)(t1031), (int)((int)0), (unsigned int)((int)16));
+    *(int*)((char*)(t1003) + 8360) = (int)(t1031);
+    *(int*)((char*)(t1031)) = (int)(t1031);
+    *(int*)((char*)(t1003) + 8364) = (int)(t1007);
+    *(unsigned char*)((char*)(t1003) + 8368) = (unsigned char)((unsigned char)(t1007));
+    *(int*)((char*)(t1003) + 8372) = (int)(t1007);
+    t1033 = (int)(t1003);
+    return (int)(t1033);
+}

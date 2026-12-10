@@ -1,5 +1,3 @@
 00e81f30  305  PARTIAL: cCellMode::Init/Shutdown; the eastl vector DoDestroyValues/DoInsertValue and operator_delete forms are approximated.
 00e82140  81  PARTIAL: SP::sCellResourceLoadFailure; resource-manager key struct and callback call shapes approximate (difftest FAIL eax&0xff).
-00e82420  55  PARTIAL: intrusive list find-or-insert; the else/tail handling and node ctor argument packing differ (difftest FAIL execution).
 00e82520  183  PARTIAL: RGB packing from 4 custom xmm-register float args (custom register ABI); body is a stub.
-00e82920  66  PARTIAL: terrain sphere position; NounManager/GetCurrentTerrainSphere call shapes differ (difftest FAIL memory). [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#4 return target]

@@ -7,7 +7,6 @@
                and the per-buffer allocator call are present but the allocator
                vtable slot/argument setup is wrong; difftest FAILs on written
                memory (0xcccccccc vs 0). flags /O2 /MD /Gy /TP /arch:SSE
-00fd9de0  116  first-alliance test: incomplete. The mission/avatar checks are
                present but the GetSpaceRelationshipTuning / tuning-threshold /
                FUN_01041c50 tail is missing. flags /O2 /MD /Gy /TP /arch:SSE
 00fd9ea0  128  key dispatch: incomplete. The 0x4c/0x52/0x59 branches and the

@@ -5,3 +5,4 @@ slices/s00fef140/s00fef140.cpp  ?FUN_00fef6b0@@YAXXZ  00fef6b0  /O2 /MD /Gy /EHs
 slices/s00fef140/s00fef140.cpp  ?FUN_00fef6d0@@YAPAUcReqElem@@PAU1@00@Z  00fef6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fef140/s00fef140.cpp  ?FUN_00fef810@@YAPAXPAUcReqElem@@00@Z  00fef810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00fef140/s00fef140.cpp  ?FUN_00fefe70@@YAXI@Z  00fefe70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00fef140/s00fef140_lift.cpp  @FUN_00fef140@12  00fef140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

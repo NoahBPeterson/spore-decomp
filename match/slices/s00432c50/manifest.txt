@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00432c50/s00432c50_lift.cpp  ?FUN_00432c50@D_00432c50@@QAEXMMMMMMMMM@Z  00432c50  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE

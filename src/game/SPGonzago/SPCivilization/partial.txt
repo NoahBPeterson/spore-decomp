@@ -1,2 +1,1 @@
 # va  reason
-00bf1ba0 199 /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (only 0/400 inputs valid; the original dereferences the id literal 0x018c6de8 as a noun-type pointer and the selection tag 0x0137e8e0, so every run faults on the pool soup before any instruction completes): ours 38 vs 199 bytes, the CreateNoun(id) + vtable-slot-0xc + "select" shape and the vtable slot-0x10/0x18 notify walk are reconstructed but the harness cannot exercise the 0x1bc0..0x1c6f tail that shares this VA row's function bounds, so the body is a reduced reconstruction. flags: /O2 /MD /Gy /EHsc /TP
