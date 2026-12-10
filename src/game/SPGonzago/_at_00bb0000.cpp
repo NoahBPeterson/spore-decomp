@@ -87,8 +87,6 @@ static inline int CountFaces(int p) {
 extern "C" void* FUN_010212a0();   // GetActivePlanetRecord
 extern "C" int   TerraDistClass(float x, float y);        // 0xfc2080
 extern "C" extern unsigned char DAT_014665e0[];
-extern "C" extern unsigned char DAT_014665e1[];
-extern "C" extern unsigned char DAT_014665e2[];
 #pragma intrinsic(sqrt)
 #pragma intrinsic(fabs)
 typedef unsigned char byte;
@@ -839,9 +837,10 @@ void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
         if ((st[2] & 1) != 0)
             s = -inv;
 
-        unsigned char b0 = DAT_014665e0[idx];
-        unsigned char b1 = DAT_014665e1[idx];
-        unsigned char b2 = DAT_014665e2[idx];
+        const unsigned char* axes = &DAT_014665e0[idx];
+        unsigned char b0 = axes[0];
+        unsigned char b1 = axes[1];
+        unsigned char b2 = axes[2];
         float dir[4];
         dir[b0] = s * gx;
         dir[b1] = inv * gy;
@@ -944,9 +943,10 @@ void __stdcall FUN_00bbdff0(float* param_1, float param_2)
         if ((st[2] & 1) != 0)
             s = -inv;
 
-        unsigned char b0 = DAT_014665e0[idx];
-        unsigned char b1 = DAT_014665e1[idx];
-        unsigned char b2 = DAT_014665e2[idx];
+        const unsigned char* axes = &DAT_014665e0[idx];
+        unsigned char b0 = axes[0];
+        unsigned char b1 = axes[1];
+        unsigned char b2 = axes[2];
         float dir[4];
         dir[b0] = s * gx;
         dir[b1] = inv * gy;

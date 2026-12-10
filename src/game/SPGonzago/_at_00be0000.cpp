@@ -543,6 +543,7 @@ struct SpVector_s00be_e450 {
     Vector3_s00be_e450* mpEnd;
     Vector3_s00be_e450* mpCapacity;
     sp_vector_allocator mAllocator;
+    uint32_t mAllocatorPad;
     void DoInsertValue(Vector3_s00be_e450* position, const Vector3_s00be_e450& value);   // 0x004b5ad0
     void resize(int n);                                            // 0x00473810
     Vector3_s00be_e450* erase(Vector3_s00be_e450* first, Vector3_s00be_e450* last);                 // 0x0050f740
@@ -1901,7 +1902,7 @@ bool Spatial::LoadModelWalls(int arg)
         READ_FLOAT_PROP(0x4408ed6, mInnerRadius);
         READ_FLOAT_PROP(0x4408ed7, mOuterRadius);
 
-        for (int row = 0; row < 14; ++row) {
+        for (unsigned row = 0; row < 14; ++row) {
             uint8_t* bytes = 0;
             uint32_t cnt = 0;
             if (GetPropertyAsBytes(mpModel->mpProps, g_LinkRowIds[row], &cnt, &bytes)) {
