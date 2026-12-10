@@ -153,8 +153,16 @@ struct RefCounted {
 struct cAnimatingCreature {
     int  Release();                         // 0xa05270
 };
+struct cSPUICustomRenderer {
+    void AddLayer(void* layer, uint32_t a, uint32_t b);      // 0x80f360
+};
 struct cSPUIModelsAndEffectsRenderer {
     int  Release();                         // 0x80df80
+    void* GetModelWorld();                  // 0x80db70
+    void* GetEffectsWorld();                // 0x80db90
+    void Init(uint32_t a, uint32_t b, void* lighting);       // 0x80fa00
+    void SetInnerFlag(uint8_t v);           // 0x80d5c0
+    cSPUICustomRenderer* GetInnerA();       // 0x80d5a0
 };
 
 struct eGameMode {
@@ -272,12 +280,6 @@ void* SP_LightingManager();                 // 0x67dd90
 void* SP_LayerManager();                    // 0x67cb20
 void* FUN_0080ed50();                       // 0x80ed50
 void  FUN_0080df50(void* p);                // 0x80df50
-void  FUN_0080fa00(int id, uint32_t tag, void* obj);   // 0x80fa00
-void  FUN_0080d5c0(int on);                 // 0x80d5c0
-void* FUN_0080db90();                       // 0x80db90
-void* FUN_0080db70(int a, int b, int c, int d);  // 0x80db70
-void* FUN_0080d5a0(void* obj, int a, int b);     // 0x80d5a0
-void  FUN_0080f360(void* obj, void* a, void* b);// 0x80f360
 
 struct CommCtl {                            // the renderer objects (vtbl at +0)
     virtual void v00();                     // +0x00
@@ -285,7 +287,7 @@ struct CommCtl {                            // the renderer objects (vtbl at +0)
     virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
     virtual void Slot18(void* p);           // +0x18
-    virtual void Slot1c(void* p);           // +0x1c
+    virtual void Slot1c(void* world, int a, int b, int c, int d);   // +0x1c
     virtual void v20();
 };
 
@@ -294,7 +296,7 @@ struct CommUiObj {                          // CommScreen-N widget returned by L
     virtual void v04();                     // +0x04
     uint32_t pad08[0x18 / 4 - 2];
     virtual void Slot18(void* p);           // +0x18
-    virtual void Slot1c(void* p);           // +0x1c
+    virtual void Slot1c(void* world, int a, int b, int c, int d);   // +0x1c
 };
 
 struct LayerMgrApi {
@@ -383,26 +385,26 @@ void Gonzago::InitCommScreen()
                 ((cSPUIModelsAndEffectsRenderer*)old)->Release();
         }
     }
-    FUN_0080fa00(0x17f40c6, 0x5df87d7, r0);
-    FUN_0080fa00(0x17f40c9, 0x5df87d8, r1);
-    FUN_0080d5c0(1);
-    FUN_0080d5c0(1);
+    mpA1c->Init(0x17f40c6, 0x5df87d7, r0);
+    mpA20->Init(0x17f40c9, 0x5df87d8, r1);
+    mpA1c->SetInnerFlag(1);
+    mpA20->SetInnerFlag(1);
 
     {
         CommUiObj* w0 = GetLayerMgr()->Find(L"CommScreen-0");
         AssignUiSlot(&mpA24, w0);
         CommUiObj* w = (CommUiObj*)mpA24;
-        w->Slot18(FUN_0080db90());
-        w->Slot1c(FUN_0080db70(1, 1, 1, 0));
-        FUN_0080f360(mpA24, FUN_0080d5a0(mpA24, 0xe, 0), 0);
+        w->Slot18(mpA1c->GetEffectsWorld());
+        w->Slot1c(mpA1c->GetModelWorld(), 1, 1, 1, 0);
+        mpA1c->GetInnerA()->AddLayer(mpA24, 0xe, 0);
     }
     {
         CommUiObj* w1 = GetLayerMgr()->Find(L"CommScreen-1");
         AssignUiSlot(&mpA28, w1);
         CommUiObj* w = (CommUiObj*)mpA28;
-        w->Slot18(FUN_0080db90());
-        w->Slot1c(FUN_0080db70(1, 1, 1, 0));
-        FUN_0080f360(mpA28, FUN_0080d5a0(mpA28, 0xe, 0), 0);
+        w->Slot18(mpA20->GetEffectsWorld());
+        w->Slot1c(mpA20->GetModelWorld(), 1, 1, 1, 0);
+        mpA20->GetInnerA()->AddLayer(mpA28, 0xe, 0);
     }
 
     if (mpA2c) {
