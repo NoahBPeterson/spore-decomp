@@ -36,4 +36,3 @@ extern "C" int __fastcall FUN_006afa90(char* self, int edx_unused, int a4)
     }
     return (int)(t1003);
 }
-
