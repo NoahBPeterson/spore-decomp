@@ -64,7 +64,7 @@ void  FUN_00cd98e0(int);                                    // 0x00cd98e0
 extern void*  DAT_0169b2c8;                                 // 0x0169b2c8  the mode object (pointer)
 extern void*  DAT_0157f18c;                                 // 0x0157f18c
 extern void*  DAT_01581288;                                 // 0x01581288
-extern void*  DAT_0164dc58;                                 // 0x0164dc58
+extern uint32_t DAT_0164dc58;                                 // 0x0164dc58
 extern void*  DAT_015fd928;                                 // 0x015fd928
 extern float  DAT_014771f8;                                 // 0x014771f8
 extern float  DAT_014763b8;                                 // 0x014763b8
@@ -841,7 +841,7 @@ void FUN_00cde2f0()
         if (k == 0x0a || k == 0x10)
             sel = (p->m10 & 0x30) ? *(uint32_t*)p->mp00 : (uint32_t)p->mp00;
         else
-            sel = (uint32_t)DAT_0164dc58;
+            sel = *(&DAT_0164dc58);
     }
 
     cRowSet2* set   = ((cSelf*)FUN_00b3d300())->FUN_00b21340(
@@ -853,7 +853,7 @@ void FUN_00cde2f0()
         sel = (uint32_t)limit;
 
     ((cSelf*)&((cMode*)DAT_0169b2c8)->mSub.mpVec2Begin)->FUN_00cd7c70((int)sel);
-    sphere->m10f4 = (float)sel;
+    sphere->m10f4 = (float)(int)sel;
 
     void* obj = ((cSelf*)((cSelf*)FUN_00b3d300())->FUN_00bfc5f0())->FUN_00c90460();
     if (obj)
