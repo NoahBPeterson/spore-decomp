@@ -2057,7 +2057,7 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   void Init(Key_s005f_5080* key, void* a, void* b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uint32_t scale);  // 0x005f5000
   void InitInternal(IWindow_s005f_5080* base, IWindow_s005f_5080* modelWindow, uint32_t a3, uint32_t a4,
                     uint32_t b5, uint32_t b6, uint32_t a7, uint32_t a8);  // 0x005f3b20
-  void RotateModel(uint32_t flags);       // 0x005f55e0
+  void RotateModel();                     // 0x005f55e0 (ret 0, virtual slot 26)
   void LoadModel();                       // 0x005f5b40
   void ShutDownModel();                   // 0x005f5df0
   void AddModelKey(const Key_s005f_5080& key);       // 0x005f58f0
@@ -4940,8 +4940,8 @@ void FUN_005f5080()
 
 // @ 0x005f55e0
 namespace SP {
-void cSPSwatch_s005f_5080::RotateModel(uint32_t flags)
-{ (void)flags; }
+void cSPSwatch_s005f_5080::RotateModel()
+{ /* partial: the 775-byte rotation of the model's transforms is not reconstructed */ }
 }  // namespace SP
 
 // @ 0x005f58f0
@@ -5669,16 +5669,18 @@ int FUN_00ece3b0(int* pSource)
 }
 
 // @ 0x00eceab0
-void FUN_00eceab0(int pHolder, int pNewItem)
+// Member of an unnamed owner class (ecx = this, four stack arguments, ret 16); modelled as __fastcall with a dummy edx.
+void __fastcall FUN_00eceab0(char* self, int edxDummy, int pNewItem, int a2, int a3, int a4)
 {
-    // reference-counted palette-item assignment + property push; partial.
-    int* cur = *(int**)(pHolder + 4);
+    // reference-counted palette-item assignment (this+0x24) + property push; partial: the rest of the 1293-byte body is not reconstructed.
+    (void)edxDummy; (void)a2; (void)a3; (void)a4;
+    int* cur = *(int**)(self + 0x24);
     if ((int*)pNewItem != cur) {
         if (pNewItem)
-            ((void(__thiscall*)(void*))(((void**)(pNewItem))[1]))((void*)pNewItem);
-        *(int*)(pHolder + 4) = pNewItem;
+            ((void(__thiscall*)(void*))(((void**)(*(void***)pNewItem))[1]))((void*)pNewItem);
+        *(int*)(self + 0x24) = pNewItem;
         if (cur)
-            ((void(__thiscall*)(void*))(((void**)cur)[2]))(cur);
+            ((void(__thiscall*)(void*))(((void**)(*(void***)cur))[2]))(cur);
     }
     int* pm = (int*)SP_PropertyManager();
     C1(pm, 0x2c, 0);
