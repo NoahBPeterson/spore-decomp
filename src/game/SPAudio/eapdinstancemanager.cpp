@@ -78,6 +78,7 @@ public:
 
     bool      Init(uint32_t size, uint32_t a2, uint32_t a3);  // 0xa65f90
     bool      FlushAll();                                     // 0xa65fe0
+    bool      RemoveInstance(uint32_t key);                   // 0xa65cd0
     void*     InsertParam(void* out, uint32_t* key);          // 0xa66070
     uint32_t  AddInstance(uint32_t glist);                    // 0xa66300
     void      Construct(void* a, void* b);                    // 0xa66780
@@ -85,7 +86,6 @@ public:
 };
 void  PdInletRelease(void* self, void* a, void* b, void* c);      // 0xa65db0
 void  PdOutletInit(void* self, void* a, void* b, void* c);        // 0xa65e40
-void  PdSymRelease(void* self, uint32_t a);                       // 0xa65cd0
 void  PdPatchInsert(void* out, void* a, void* b);                 // 0xa65bb0
 // ---- items of slice s00a65f90 end
 
@@ -109,7 +109,7 @@ bool InstanceManager::FlushAll()
         node = *b;
     }
     while (node != h.mpBucketArray[h.mnBucketCount]) {
-        PdSymRelease(this, node->mKey);
+        RemoveInstance(node->mKey);
         node = *h.mpBucketArray;
         if (!node) {
             HashNode** b = h.mpBucketArray + 1;

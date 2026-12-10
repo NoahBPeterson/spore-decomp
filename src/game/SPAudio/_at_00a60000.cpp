@@ -133,7 +133,9 @@ namespace Eapd {
 void      DoInsertValue(void* vec, void* val, int off);               // 0x011e0744
 }
 namespace Eapd {
-void      SetSeed(void* rng, uint seed);                              // 0x00936090
+struct RandomLC {
+    void SetSeed(uint seed);   // 0x00936090
+};
 }
 namespace Eapd {
 uint      GetRandomSeed();                                            // 0x00a5eca0
@@ -1151,7 +1153,7 @@ void* table_new(void* a1, void* a2, int argc, t_atom* argv)
     *(int*)((char*)x + 0x34) = val2;
     *(void**)((char*)x + 0x38) = buf;
     if (randW)
-        SetSeed((char*)x + 0x3c, GetRandomSeed());
+        ((RandomLC*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
     if (sym7.mHash != gEmptySymbol.mHash)
         pd_bind(x, *(t_symbol*)((char*)x + 0x28));
     void* r = EapdBindRemove(sHashA);
