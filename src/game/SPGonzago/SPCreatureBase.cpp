@@ -5344,7 +5344,7 @@ struct CreatureBase_s00c1_4350 {
     void DoHitGround();
     void OnStartSwimming();
     void NotifySummarizer();
-    int  WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot);
+    char WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int bUnused);   // 0x00c14ef0 (ret 0x14)
     void* CreateBodyEffectByIndex(int partIdx, uint32_t visualEffectId, uint32_t id);
     bool DetachBodyEffectById(void* handle, void* slotArg2);
     void DetachAllBodyEffects();
@@ -5356,8 +5356,8 @@ struct CreatureBase_s00c1_4350 {
     int  InterruptAnimation(uint32_t id, int slotArg, int slotArg2);   // 0x00c12310
     int  FUN_00c0e040();                                        // 0x00c0e040
     void FUN_00c0c630(int a, int* b, int* c, int* d);           // 0x00c0c630
-    int  FUN_00c0e2c0(int a);                                   // 0x00c0e2c0
-    int  FUN_00c0e170(int a);                                   // 0x00c0e170
+    char FUN_00c0e2c0(int a);                                   // 0x00c0e2c0
+    char FUN_00c0e170(int a);                                   // 0x00c0e170
     void FUN_00c0cff0(int a);                                   // 0x00c0cff0
 };
 void*  EAAllocate(uint32_t size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
@@ -11344,10 +11344,11 @@ void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t key)
 }
 
 // @ 0x00c14ef0
-int CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot)
+char CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int bUnused)
 {
+    (void)bUnused;
     *out = 0xffffffff;
-    int ret;
+    char ret;
     if (otherSlot != 0) {
         ret = FUN_00c0e2c0(otherSlot);
     } else {
