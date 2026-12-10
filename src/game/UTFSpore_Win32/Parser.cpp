@@ -2415,8 +2415,7 @@ void SubstituteParameters(cArguments* params, cArguments* values, cString8* text
             } while (i < params->NumArguments());
         }
         if (i == params->NumArguments()) {
-            cString8 msg;
-            msg.append("Unknown parameter: ", "Unknown parameter: " + 19);
+            cString8 msg("Unknown parameter: ", 0);
             unsigned totalLeft = text->size() - amp;
             unsigned lenLeft = start - amp;
             msg.append(text->mpBegin + amp, text->mpBegin + amp + (totalLeft < lenLeft ? totalLeft : lenLeft));

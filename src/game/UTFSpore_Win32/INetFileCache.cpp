@@ -286,7 +286,7 @@ struct HashTable {                  // object at INetFileCache+0x34
     struct Tag1 { Tag1() {} };
     struct Tag2 { Tag2() {} };
     Iter FindAs(const char* const& key, Tag1, Tag2);   // 0x948300 (find_as<const char*>)
-    InsertResult* DoInsert(InsertResult* out, const Pair* v);   // 0x948cb0
+    InsertResult* DoInsert(InsertResult* out, const Pair* v, Tag1 tag);   // 0x948cb0
 };
 }
 }
@@ -1002,7 +1002,7 @@ bool INetFileCache_s0094_7d50::ForceAllDataToLocation(unsigned loc)
 
 // @ 0x00948cb0
 namespace EA { namespace Internet {
-InsertResult* HashTable::DoInsert(InsertResult* out, const Pair* v)
+InsertResult* HashTable::DoInsert(InsertResult* out, const Pair* v, Tag1)
 {
     unsigned h = 0x811c9dc5;
     const char* cp = v->first.mpBegin;
