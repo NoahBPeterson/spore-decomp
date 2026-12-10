@@ -100,6 +100,7 @@ struct cSPUICursorManager : cSPUICursorManagerPrimaryBase, cSPUICursorManagerSec
   bool SetCursorVisibility(uint8_t visible);                                      // 0x008013d0
   bool IsDefaultCursor();                                                         // 0x00801400
   cISPUICursorAttachment* GetAttachment();                                        // 0x00801920
+  uint32_t GetCursor();                                                           // 0x008013c0
   void* GetSystem();                                                              // 0x008013b0
   void SetFlag(bool on);                                                          // 0x00801930
   int Init();                                                                     // 0x008014c0
