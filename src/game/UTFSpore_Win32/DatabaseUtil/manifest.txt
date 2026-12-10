@@ -4,3 +4,4 @@
 ../src/game/UTFSpore_Win32/DatabaseUtil.cpp  _FUN_008ddb90  008ddb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseUtil.cpp  _FUN_008ddb00  008ddb00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseUtil.cpp  _FUN_008dd820  008dd820  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabaseUtil.cpp  ?DefaultCreateNameFromKey@ResourceMan@EA@@YAXABVKey@12@AAV?$basic_string@_WVallocator@eastl@@@eastl@@PBVManager@12@PBVDatabase@12@PB_W@Z  008ddc80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

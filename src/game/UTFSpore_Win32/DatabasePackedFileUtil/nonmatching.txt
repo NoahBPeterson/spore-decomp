@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+008dd250  60  frame: complete CopyDatabaseRecord (469 vs 470 bytes); retail keeps the result byte and the record pointer in stack slots (the pointer reuses an argument slot) and the destination in ebx, ours keeps the result in bl; same type checks, raw read/write, record stream copy and deletes
+008dd430  40  regalloc: complete CopyDatabaseRecords (203 vs 213 bytes); retail keeps the end pointer in a stack slot and the first database in ebx, ours uses edi/ebx differently; same lock calls, key-list fetch and per-key copy
