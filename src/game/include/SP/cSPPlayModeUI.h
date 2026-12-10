@@ -264,6 +264,7 @@ class cSPPlayModeUI : public EA::UTFWin::IWinProc /* +0x0 */, public EA::RefCoun
   // virtual int Release();                                               // slot 2, (no retail slot) (declared above)
   virtual int GetRefCount() const;                                       // slot 3, (no retail slot), inherited from EA::RefCountVTemplate<int>
 
+  void AttachWinProc();                                                  // 0x00634b10
   void Update(unsigned int);                                             // 0x00634c80
   EA::UTFWin::IWindow * FindPlayModeUIWindow(unsigned int);              // 0x00634dc0
   EA::UTFWin::IWindow * FindEditorUIWindow(unsigned int);                // 0x00634e40

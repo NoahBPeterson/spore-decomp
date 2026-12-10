@@ -1,0 +1,11 @@
+{
+  "SP::cSPPlayModeUI": {
+    "extra_methods": [
+      {
+        "decl": "void AttachWinProc()",
+        "va": "00634b10",
+        "evidence": "retail 0x00634b10 (byte-exact, SPEditors/SPPlayModeUI.cpp) finds the layout windows 0x5b5ef50 and 0x5650568 and calls IWindow::AddProc (vtable +0x104) with this; the dev PDB has no method of that name (dev inlined it into Init)"
+      }
+    ]
+  }
+}

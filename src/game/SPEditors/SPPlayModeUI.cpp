@@ -6,6 +6,7 @@
 
 #include "game/types.h"
 #include "EA/Stopwatch.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cAppModeEditorBase.h"
 #include "SP/cSPEditorUI.h"
 #include "SP/cSPPlayModeUI.h"
@@ -1040,14 +1041,14 @@ template <class T> static inline const T& MinRef(const T& a, const T& b) { retur
 // ---- items of slice s0091b5d0 end
 
 // @ 0x00634b10
-void cSPPlayModeUI_s0063_4490::AttachWinProc()
+void SP::cSPPlayModeUI::AttachWinProc()
 {
-    UIWin* w = mLayout.FindWindowByID(0x5b5ef50, true);
+    EA::UTFWin::IWindow* w = mLayout.FindWindowByID(0x5b5ef50, true);
     if (w)
-        w->SetTooltip(this);
+        w->AddProc(this);
     w = mLayout.FindWindowByID(0x5650568, true);
     if (w)
-        w->SetTooltip(this);
+        w->AddProc(this);
 }
 
 // @ 0x00634b60
@@ -1117,18 +1118,18 @@ void cSPPlayModeUI_s0063_4490::UpdateButtonEffects(int unused)
 }
 
 // @ 0x00634dc0
-UIWin* cSPPlayModeUI_s0063_4490::FindPlayModeUIWindow(uint32_t id)
+EA::UTFWin::IWindow* SP::cSPPlayModeUI::FindPlayModeUIWindow(unsigned int id)
 {
-    UIObjVec* objs = mLayout.GetObjects();
-    int n = (int)(objs->mpEnd - objs->mpBegin);
+    const eastl::vector<EA::COM::IUnknown32*, eastl::sp_vector_allocator>& objs = mLayout.GetObjects();
+    int n = (int)(objs.mpEnd - objs.mpBegin);
     for (int i = 0; i < n; ++i) {
-        UIWin* obj = objs->mpBegin[i];
+        EA::COM::IUnknown32* obj = objs.mpBegin[i];
         if (obj) {
-            UIWin* win = (UIWin*)obj->QueryProc(0xeeee8218);
+            EA::UTFWin::IWindow* win = static_cast<EA::UTFWin::IWindow*>(obj->AsInterface(static_cast<EA::COM::InterfaceId>(0xeeee8218)));
             if (win) {
-                if (win->GetID() == id)
+                if (win->GetId() == id)
                     return win;
-                UIWin* r = win->FindChild(id, true);
+                EA::UTFWin::IWindow* r = win->GetChild(id, true);
                 if (r)
                     return r;
             }
@@ -1151,37 +1152,36 @@ int cSPPlayModeUI_s0063_4490::FUN_00634e50()
 }
 
 // @ 0x00634e60
-uint8_t cSPPlayModeUI_s0063_4490::IsItemVisible(uint32_t id)
+bool SP::cSPPlayModeUI::GetItemVisible(unsigned int id)
 {
-    uint8_t result = 0;
-    UIWin* w = FindPlayModeUIWindow(id);
+    bool result = false;
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
     if (w) {
-        result = w->GetFlags();
-        result &= 1;
+        result = (w->GetFlags() & 1) != 0;
     }
     return result;
 }
 
 // @ 0x00634e90
-void cSPPlayModeUI_s0063_4490::SetHighlight(uint32_t id, bool v)
+void SP::cSPPlayModeUI::SetHighlight(unsigned int id, bool v)
 {
-    UIWin* w = FindPlayModeUIWindow(id);
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
     if (w)
-        w->QueryProc(0x8ed27e7a)->SetFlags(8, v);
+        static_cast<UIProc*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)))->SetFlags(8, v);
 }
 
 // @ 0x00634ec0
-void cSPPlayModeUI_s0063_4490::SetSelected(uint32_t id, bool v)
+void SP::cSPPlayModeUI::SetSelected(unsigned int id, bool v)
 {
-    UIWin* w = FindPlayModeUIWindow(id);
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
     if (w)
-        w->QueryProc(0x8ed27e7a)->SetFlags(4, v);
+        static_cast<UIProc*>(w->AsInterface(static_cast<EA::COM::InterfaceId>(0x8ed27e7a)))->SetFlags(4, v);
 }
 
 // @ 0x00634ef0
-void cSPPlayModeUI_s0063_4490::SetEnabled(uint32_t id, bool v)
+void SP::cSPPlayModeUI::SetEnabled(unsigned int id, bool v)
 {
-    UIWin* w = FindPlayModeUIWindow(id);
+    EA::UTFWin::IWindow* w = FindPlayModeUIWindow(id);
     if (w)
         w->SetFlag(2, v);
 }
