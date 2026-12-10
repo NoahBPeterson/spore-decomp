@@ -48,7 +48,7 @@ struct cXHTMLControlAppearance {
   virtual ~cXHTMLControlAppearance();              // 0x621f00 (the VA is the ??_G deleting dtor)
   static void operator delete(void* p) { EA_Free(p); }
   void Apply(WinXHTML* w);                         // 0x621bf0
-  bool CreateHitMaskFromResource(int* p1, int* p2, void** out);  // 0x621db0
+  bool CreateHitMaskFromResource(int* group, int* name, void** out);  // 0x621db0
 };
 void __fastcall ControlDrawableVecDtor(void* self);   // 0x00621ea0 (thiscall; ecx = &vector)
 namespace eastl {
@@ -177,9 +177,9 @@ static inline ScrollbarDrawable* NewScroll() {
   return m ? new (m) ScrollbarDrawable : 0;
 }
 #define IMG(set, name, slot)                                                        \
+  img.reset();                                                                      \
   if (CreateImageFromResource(0x2f7d0004, 0x11c0bde, name, (Image**)&img, 0, -1, -1)) \
-    (set).SetImage(slot, img);                                                      \
-  img.reset();
+    (set).SetImage(slot, img);
 // ---- items of slice s00622130 end
 
 // @ 0x00621cc0
@@ -218,21 +218,23 @@ ControlDrawable* UninitCopyBackward(ControlDrawable* first, ControlDrawable* las
 }
 
 // @ 0x00621db0
-bool cXHTMLControlAppearance::CreateHitMaskFromResource(int* name, int* appearance, void** out)
+bool cXHTMLControlAppearance::CreateHitMaskFromResource(int* group, int* name, void** out)
 {
-  uint32_t hash = Hash_FNV1_String16(name, 0x811c9dc5, 0);   // FNV over the wide name
+  // retail does not read `this`: the first stack argument is the resource group (a number passed as int*), the
+  // second the wide-character name that is hashed
+  uint32_t hash = Hash_FNV1_String16(name, 0x811c9dc5, 0);
 
   // Two 3-dword request descriptors built on the stack; slot 3 takes desc2 first
   // and desc1 last.
   DESC1 desc1;
   desc1.hash  = hash;
   desc1.kind  = 0x19aef76u;
-  desc1.owner = appearance;
+  desc1.owner = group;
 
   DESC2 desc2;
   desc2.hash  = hash;
   desc2.magic = 0x2f7d0004u;
-  desc2.owner = appearance;
+  desc2.owner = group;
 
   *out = 0;
   void* req = 0;
@@ -242,16 +244,16 @@ bool cXHTMLControlAppearance::CreateHitMaskFromResource(int* name, int* appearan
   bool ok = ((bool(__thiscall*)(void*, void*, void**, int, int, int, void*))Vt(mgr)[3])
                 (mgr, &desc2, &req, 0, 0, 0, &desc1);
   if (ok) {
-    if (appearance == 0) return false;
-    void* r = ((void*(__thiscall*)(void*, uint32_t))Vt(appearance)[3])(appearance, 0xf074e1c8);
+    if (req == 0) return false;
+    void* r = ((void*(__thiscall*)(void*, uint32_t))Vt(req)[3])(req, 0xf074e1c8);
     if (r) {
       *out = r;
       ((void(__thiscall*)(void*))Vt(r)[0])(r);
-      if (appearance) ((void(__thiscall*)(void*))Vt(appearance)[1])(appearance);
+      if (req) ((void(__thiscall*)(void*))Vt(req)[1])(req);
       return true;
     }
   }
-  if (appearance) ((void(__thiscall*)(void*))Vt(appearance)[1])(appearance);
+  if (req) ((void(__thiscall*)(void*))Vt(req)[1])(req);
   return false;
 }
 
@@ -292,6 +294,9 @@ ControlDrawable* eastl::vector_s0062_1830::erase(ControlDrawable* first, Control
   return first;
 }
 
+extern "C" char g_13eb430[];                                                 // 0x013eb430 kEditorAllocName
+ControlDrawable* __cdecl FUN_00621d10(ControlDrawable* first, ControlDrawable* last, ControlDrawable* dest);   // 0x00621d10
+
 // @ 0x00621fc0
 void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const ControlDrawable& value)
 {
@@ -301,7 +306,8 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
   ControlDrawable** pCap = (ControlDrawable**)((char*)self + 8);
   ControlDrawable* end = *pEnd;
   if (end != *pCap) {
-    if (position <= end && end < (ControlDrawable*)pEnd) position += 1;
+    const ControlDrawable* pValue = &value;
+    if (!(pValue < position) && pValue < end) pValue += 1;    // the value lives in this vector: it moves up one slot
     if (end) {
       end->mId = end[-1].mId;
       end->mpDrawable = end[-1].mpDrawable;
@@ -309,8 +315,8 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
         ((void(__thiscall*)(Drawable*))Vt(end->mpDrawable)[0])(end->mpDrawable);
     }
     UninitCopyBackward(position, end - 1, end);
-    position->mId = value.mId;
-    Drawable* p = value.mpDrawable;
+    position->mId = pValue->mId;
+    Drawable* p = pValue->mpDrawable;
     Drawable* old = position->mpDrawable;
     if (p != old) {
       if (p) ((void(__thiscall*)(Drawable*))Vt(p)[0])(p);
@@ -326,10 +332,10 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
   else cap = n * 2;
   ControlDrawable* newBuf = 0;
   if (cap != 0)
-    newBuf = (ControlDrawable*)EA_Allocate(cap * 8, "Editor", 0, 0,
+    newBuf = (ControlDrawable*)EA_Allocate(cap * 8, g_13eb430, 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   ControlDrawable* mid = UninitCopy(*pBegin, position, newBuf);
-  UninitCopyBackward(*pBegin, position, newBuf);
+  FUN_00621d10(*pBegin, position, newBuf);
   if (mid) {
     mid->mId = value.mId;
     mid->mpDrawable = value.mpDrawable;
@@ -337,6 +343,7 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
       ((void(__thiscall*)(Drawable*))Vt(mid->mpDrawable)[0])(mid->mpDrawable);
   }
   ControlDrawable* tail = UninitCopy(position, end, mid + 1);
+  FUN_00621d10(position, end, mid + 1);
   if (*pBegin && *(int*)((char*)*pBegin - 4) != 0) EA_Free(*pBegin);
   *pBegin = newBuf;
   *pEnd = tail;
@@ -346,12 +353,13 @@ void eastl::vector_s0062_1830::DoInsertValue(ControlDrawable* position, const Co
 // @ 0x00622130
 bool cXHTMLControlAppearance31::Init()
 {
+  ControlDrawable_s0062_2130 cd;
   ref_ptr<Image> img;
   ref_ptr<StdDrawable> p(NewStd());
-  ControlDrawable_s0062_2130 cd;
 
   // button
-  IMG(p->set, L"button-generic-norm", 0);
+  if (CreateImageFromResource(0x2f7d0004, 0x11c0bde, L"button-generic-norm", (Image**)&img, 0, -1, -1))
+    p->set.SetImage(0, img);
   IMG(p->set, L"button-generic-hl", 2);
   IMG(p->set, L"button-generic-act", 3);
   IMG(p->set, L"button-generic-off", 1);
@@ -359,13 +367,16 @@ bool cXHTMLControlAppearance31::Init()
   if (CreateHitMaskFromResource(0x11c0bde, L"button-generic-hitmask", (HitMask**)&mask))
     p->set.SetHitMask(mask);
   p->set.SetMode(2);
-  cd.d = p->GetDrawable(0x6ec581fd);
+  RefObj* first = p->GetDrawable(0x6ec581fd);   // cd.d is still null here: no old value to release
+  if (first) {
+    first->AddRef();
+    cd.d.mp = first;
+  }
   mVec.push_back(cd);
   cd.id = 2;
 
   // checkbox
   p = NewStd();
-  img.reset();
   IMG(p->set, L"button-chckbox-norm", 0);
   IMG(p->set, L"button-chckbox-hl", 2);
   IMG(p->set, L"button-chckbox-act", 3);
@@ -384,7 +395,6 @@ bool cXHTMLControlAppearance31::Init()
 
   // radio
   p = NewStd();
-  img.reset();
   IMG(p->set, L"radiobox-norm", 0);
   IMG(p->set, L"radiobox-hl", 2);
   IMG(p->set, L"radiobox-act", 3);
@@ -403,7 +413,6 @@ bool cXHTMLControlAppearance31::Init()
 
   // text
   p = NewStd();
-  img.reset();
   IMG(p->set, L"text-bakgrnd", 0);
   p->set.SetMode(2);
   cd.d = p->GetDrawable(0x6ec581fd);
@@ -411,7 +420,6 @@ bool cXHTMLControlAppearance31::Init()
 
   // vertical scrollbar
   mpScroll1 = NewScroll();
-  img.reset();
   IMG(mpScroll1->set, L"scroll-arrows-up", 1);
   IMG(mpScroll1->set, L"scroll-thumb", 3);
   IMG(mpScroll1->set, L"scroll-thumb-bkgrnd", 4);
@@ -420,7 +428,6 @@ bool cXHTMLControlAppearance31::Init()
 
   // horizontal scrollbar
   mpScroll2 = NewScroll();
-  img.reset();
   IMG(mpScroll2->set, L"scroll-arrows-left", 1);
   IMG(mpScroll2->set, L"scroll-thumb-hrz", 3);
   IMG(mpScroll2->set, L"scroll-thumb-bkgrnd-hrz", 4);
