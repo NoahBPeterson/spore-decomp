@@ -17,18 +17,18 @@
 // unnamed callees (address in the comment)
 // ---------------------------------------------------------------------------
 void* GetManager();                                    // 0x67dcd0 EA::ResourceMan::GetManager
-void* __stdcall FUN_00b3d2a0(void* out, void* key, int one);  // 0xb3d2a0 SP::StarManager
-void  FUN_00b8dd60(void* self, void* out);             // 0xb8dd60 (thiscall)
+void* __cdecl SP_StarManager();                        // 0xb3d2a0 SP::StarManager
 struct Thunk {
-    void  doDde0(void* key3);      // 0xb8dde0 (thiscall)
-    void* do8010();                // 0xba8010 (thiscall)
+    void  doDde0(void* key3, int h);   // 0xb8dde0 (thiscall, ret 8)
+    void* FUN_00b8dd60(void* out);     // 0xb8dd60 (thiscall, ret 4)
+    void* do8010(void* out, void* key); // 0xba8010 (thiscall, ret 8)
 };
+struct CharString { void assign(void* b, void* e); };  // 0x454cb0 eastl::basic_string<char>::assign (thiscall, ret 8)
 void* FUN_00f48a80();                                  // 0xf48a80
 void  FUN_00bba640();                                  // 0xbba640
 void  FUN_00ba6660(void* star);                        // 0xba6660
 void* EAAllocate(unsigned size, const char* pool, int a, int b, int c, int d); // 0xf473a0
 void  __cdecl operator_delete(void* p);                // 0xf47380
-void  __cdecl FUN_00454cb0(void*, void*);              // 0x454cb0 eastl::basic_string<char>::assign
 int   __cdecl FUN_00472fe0(void*, const char*, ...);   // 0x472fe0 eastl::basic_string<char>::sprintf
 void* __cdecl FUN_0093c570(void* out, void* self, int* x); // 0x93c570 EA::ConvertToString8
 void* __cdecl FUN_00618890(void* out, void* rhs);      // 0x618890 eastl::operator+
@@ -118,7 +118,7 @@ bool cStarManager::Measure(cStarRecord* key)
         return true;
 
     int cached;
-    FUN_00b8dd60(this, &cached);
+    ((Thunk*)cur)->FUN_00b8dd60(&cached);
     int measured = (int)key;
     bool equal = (cached == measured);
     if (equal)
@@ -143,10 +143,6 @@ bool cStarManager::Measure(cStarRecord* key)
     void* mgr2 = GetManager();
     (*(void(__thiscall**)(void*, int*, WStr*))(*(uint32_t**)mgr2 + 0x1f))(mgr2, &vals[1], &a);
 
-    void* out;
-    int* p = (int*)FUN_00b3d2a0(&out, (void*)measured, 1);
-    void* r = ((Thunk*)p)->do8010();
-
     struct WStr8 {
         uint32_t mpBegin;
         uint32_t mpEnd;
@@ -169,12 +165,12 @@ bool cStarManager::Measure(cStarRecord* key)
     char* conv = (char*)FUN_0093c570(&wide, (char*)this + 0x60, (int*)&s);
     operator_delete(0);
     operator_delete(0);
-    FUN_00454cb0(conv, *(void**)(conv + 4));
+    ((CharString*)&s)->assign(((void**)conv)[0], ((void**)conv)[1]);
 
     // refresh the cached star with the freshly measured value
-    void* out2;
-    int* p2 = (int*)FUN_00b3d2a0(&out2, (void*)measured, 1);
-    void* r2 = ((Thunk*)p2)->do8010();
+    int out2[3];
+    void* r2 = ((Thunk*)SP_StarManager())->do8010(out2, mStar);
+    ((Thunk*)cur)->doDde0(r2, 1);
 
     operator_delete(0);
     return equal;

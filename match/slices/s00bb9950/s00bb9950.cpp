@@ -55,7 +55,7 @@ struct Vec {              // eastl::vector, 0x14 bytes (empty allocator tail)
     void Dtor();                        // 0xae6970
     void Erase(void* first, void* last);// 0xe25bd0
     void Reserve(int n);                // 0xd01790
-    void PushBackGrow(void* p);         // 0xaea5d0
+    void PushBackGrow(void* pos, void* p); // 0xaea5d0
 };
 
 struct RefObj {
@@ -934,7 +934,7 @@ void cStarRecord::CachePlanetRecords()
             if (pr != 0)
                 pr->AddRef();
         } else {
-            mPlanets.PushBackGrow(&pr);
+            mPlanets.PushBackGrow(mPlanets.mpEnd, &pr);
         }
 
         if (pr != 0)
@@ -966,7 +966,7 @@ Vec* cStarRecord::GetPlanetRecords()
                 if (pr != 0)
                     ((RefObj*)pr)->AddRef();
             } else {
-                field_98.PushBackGrow(&pr);
+                field_98.PushBackGrow(field_98.mpEnd, &pr);
             }
         }
     }
