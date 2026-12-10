@@ -9257,6 +9257,7 @@ static inline float AbsC210(float v) { return (float)fabs(v); }
 
 // @ 0x0049c210
 namespace SP { namespace EditorUtils {
+static inline cSPVector3_s0049_c210& RowOfC210(void* base, int i) { return ((cSPVector3_s0049_c210*)base)[i]; }
 cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s0049_c210* block, float x, float y, float z)
 {
     if (!block) {
@@ -9281,7 +9282,7 @@ cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s00
         } else {
             right = kUp;
         }
-        cSPVector3_s0049_c210 fwd = (&block->mRestPose)[0];
+        cSPVector3_s0049_c210 fwd = RowOfC210(&block->mRestPose, 0);
         fwd[2] = g_1485378;
         cSPVector3_s0049_c210 tmp1;
         fwd = *NormalizedSafe(&tmp1, &fwd);
@@ -9291,7 +9292,7 @@ cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s00
             cSPVector3_s0049_c210 tmp2;
             up = *CrossVec(&tmp2, &fwd, &right);
         } else {
-            up = (&block->mRestPose)[2];
+            up = RowOfC210(&block->mRestPose, 2);
             up[2] = g_1485378;
             cSPVector3_s0049_c210 tmp3;
             up = *NormalizedSafe(&tmp3, &up);
