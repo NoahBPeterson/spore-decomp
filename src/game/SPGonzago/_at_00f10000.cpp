@@ -565,7 +565,7 @@ extern "C" void  __fastcall FUN_00e0a400(void*);  // 0x00e0a400  dtor helper on 
 extern "C" void  FUN_00e0a4c0(void*, void*, void*); // 0x00e0a4c0 (self, arg)
 extern "C" void* __fastcall eastl_vector_dtor(void*);  // 0x005c7f10  vector<...>::~vector (thiscall)
 extern "C" void  FUN_00eadb10(void*, int);   // 0x00eadb10
-extern "C" void  FUN_00eed9c0(void*, void*); // 0x00eed9c0
+extern "C" char  FUN_00eed9c0(void*, void*); // 0x00eed9c0
 extern "C" void  FUN_00eeda20(void*, void*); // 0x00eeda20
 extern "C" void* FUN_0067cb30();             // 0x0067cb30
 extern "C" void  FUN_00610cb0(void*, void*, void*); // 0x00610cb0  PostTxn0x18
@@ -4354,60 +4354,68 @@ int RewardUI::FUN_00f133d0(uint32_t, int* msg)
     return 1;
 }
 
-// @ 0x00f135b0
-extern "C" int __fastcall FUN_00f135b0(void* this_, int)
+extern "C" void __cdecl FUN_00b5f950();                  // 0x00b5f950 AutoRefCount<IWinText>::operator=
+extern "C" void __cdecl FUN_005508a0();                  // 0x005508a0 Meta: the local machine's id
+static void ReleaseRef_f135b0(void* p)
 {
-    char* self = (char*)this_;
+    if (p)
+        ((FnV)(*(void***)p)[4 / 4])(p);
+}
+// @ 0x00f135b0
+bool cSPUIProgress::FUN_00f135b0(int bFlag)
+{
     void** am = (void**)FUN_00607a60();
-    if (((FnP)(*(void***)am)[0x24 / 4])(am))
-        return 0;
+    if ((char)(int)((FnP)(*(void***)am)[0x24 / 4])(am))
+        return false;
     if (!*(uint32_t*)(g_pMagic + 0xd0))
-        return 0;
+        return false;
 
     char* t = *(char**)(*(char**)(g_pMagic + 0x74) + 0x10);
-    uint32_t a = *(uint32_t*)(t + 8);
-    uint32_t b = *(uint32_t*)(t + 0x10);
-
     struct { uint32_t k0; uint32_t k1; uint32_t k2; } key;
-    key.k0 = a;
+    key.k0 = *(uint32_t*)(t + 8);
     key.k1 = 0x30bdee3;
-    key.k2 = b;
-    uint32_t holder = 0;
-    uint32_t out = 0;
+    key.k2 = *(uint32_t*)(t + 0x10);
+    void* pMeta = 0;
+    void* pHolder = 0;
 
     void** mgr = (void**)EA_ResourceMan_GetManager();
-    uint32_t dummy = 0;
-    if (holder) {
-        holder = 0;
-        ((FnV)(*(void***)holder)[4 / 4])((void*)holder);
+    typedef bool (__thiscall* FnLookup)(void*, void*, void*, int, int, int, int);
+    if (((FnLookup)(*(void***)mgr)[0xc / 4])(mgr, &key, &pHolder, 0, 0, 0, 0)) {
+        void* q = pHolder ? ((FnPI)(*(void***)pHolder)[0xc / 4])(pHolder, 0x30bdee3) : 0;
+        ((void (__thiscall*)(void*, void*))FUN_00b5f950)(&pMeta, q);
     }
-    if (!((FnPII)(*(void***)mgr)[0xc / 4])(mgr, (int)&key, (int)&out))
-        return 0;
-    holder = out;
-    void* meta = (void*)((FnPI)(*(void***)holder)[0xc / 4])((void*)holder, 0x30bdee3);
-    if (!meta)
-        return 0;
-    void* idp = ((FnP)(*(void***)meta)[0])(meta);
-    uint64_t id = *(uint64_t*)idp;
-    if (id == 0xffffffffffffffffull) {
-        // release and fail
-        if (holder)
-            ((FnV)(*(void***)holder)[4 / 4])((void*)holder);
-        if (meta)
-            ((FnV)(*(void***)meta)[4 / 4])(meta);
-        return 0;
+    if (!pMeta) {
+        ReleaseRef_f135b0(pHolder);
+        return false;
     }
+
+    uint64_t id = *(uint64_t*)((void* (__thiscall*)(void*))FUN_005507a0)(pMeta);
+    if (id == ~0ull || id < 0xffffffffull) {
+        ReleaseRef_f135b0(pHolder);
+        ReleaseRef_f135b0(pMeta);
+        return false;
+    }
+
     void** am2 = (void**)FUN_00607a60();
-    uint64_t myId = 0;
-    ((FnP)(*(void***)am2)[0x40 / 4])(am2);
-    // compare - returns ecx:edx
-    (void)myId;
-    (void)dummy;
-    if (holder)
-        ((FnV)(*(void***)holder)[4 / 4])((void*)holder);
-    if (meta)
-        ((FnV)(*(void***)meta)[4 / 4])(meta);
-    return 0;
+    int64_t myId = ((int64_t (__thiscall*)(void*))(*(void***)am2)[0x40 / 4])(am2);
+    if (((int64_t (__thiscall*)(void*))FUN_005508a0)(pMeta) == myId) {
+        ReleaseRef_f135b0(pHolder);
+        ReleaseRef_f135b0(pMeta);
+        return false;
+    }
+
+    bool bResult = true;
+    if ((char)bFlag) {
+        uint32_t srv[3];
+        srv[0] = 0xffffffffu;
+        srv[1] = 0x7fffffffu;
+        srv[2] = 0x7fffffffu;
+        bool bFound = FUN_00eed9c0(*(char**)(*(char**)(g_pMagic + 0x74) + 0x10) + 8, srv) != 0;
+        bResult = !(bFound && srv[2] != 0x7fffffffu);
+    }
+    ReleaseRef_f135b0(pHolder);
+    ReleaseRef_f135b0(pMeta);
+    return bResult;
 }
 
 // @ 0x00f13810
@@ -4690,7 +4698,7 @@ extern "C" int __fastcall FUN_00f13b10(void* self)
 
     FUN_00e0a4c0((*(cSPUILayout**)(s + 0x18))->FindWindowByID(0x7c7e1b0, true), (void*)0x15ad8c0, 0);
 
-    FUN_00f135b0(s, 0);
+    ((cSPUIProgress*)s)->FUN_00f135b0(0);
     {
         void* w = (*(cSPUILayout**)(s + 0x18))->FindWindowByID(0x7e20437, true);
         if (w)
