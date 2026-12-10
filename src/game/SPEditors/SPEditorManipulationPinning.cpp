@@ -734,8 +734,27 @@ void Stub_005b1c80()
 {}
 
 // @ 0x005b1cd0
-void Stub_005b1cd0()
-{}
+void __cdecl Stub_005b1cd0(float* out, const float* pa, const float* pb, float t)
+{
+  struct Quat { float x, y, z, w; };
+  Quat a = *(const Quat*)pa;
+  Quat b = *(const Quat*)pb;
+  float dot = a.y * b.y + a.w * b.w + a.z * b.z + a.x * b.x;
+  if (dot > 0.0f) {
+    float dw = b.w - a.w;
+    float dy = (b.y - a.y) * t;
+    out[1] = a.y + dy;
+    out[0] = a.x + (b.x - a.x) * t;
+    out[2] = a.z + (b.z - a.z) * t;
+    out[3] = a.w + dw * t;
+  } else {
+    float nt = -t;
+    out[0] = a.x + (a.x + b.x) * nt;
+    out[2] = a.z + (a.z + b.z) * nt;
+    out[1] = a.y + (a.y + b.y) * nt;
+    out[3] = a.w + (a.w + b.w) * nt;
+  }
+}
 
 // @ 0x005b1e30
 namespace SP {
